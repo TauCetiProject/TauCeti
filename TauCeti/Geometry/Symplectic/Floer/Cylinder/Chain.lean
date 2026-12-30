@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Logic.Relation
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
-public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Neck
+public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Neck.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import Mathlib.Data.Finset.DenselyOrdered
+import TauCeti.Geometry.Symplectic.Floer.Cylinder.Neck.Compactness
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.MetricSpace.DiagonalHeights
@@ -125,9 +126,14 @@ private theorem eq_of_neck (hu : ∀ n, ω.IsFloerNeck H J K E (S n) (u n))
   rw [← dist_eq_norm] at h
   linarith [dist_triangle_left (z 0) (y 0) (u n (b n - r, 0)), min_le_right (δ / 2) (ε / 2)]
 
-/-- **Necks do not pass near two orbits of the same action.** If Floer necks `u_n` in a compact set,
-of bounded energy, pass near the orbit `y` at the heights `τ_n` and near the orbit `x` at the
-heights `ρ_n`, and if `A_H(y) = A_H(x)`, then `y = x`. -/
+/-- **Necks do not pass near two orbits of the same action.** Let `H` be smooth and one-periodic,
+with globally Lipschitz suspended Hamiltonian vector field, so that its evolution is defined, and
+let `J` be smooth, one-periodic and tamed by `ω` on the compact set `K`, in which all one-periodic
+orbits of `H` are nondegenerate. Let `u_n` be Floer necks in `K` over open intervals `S_n`, of
+energy at most `E`, that pass near the orbit `y` at the heights `τ_n` and near the orbit `x` at the
+heights `ρ_n`: the points `u_n(τ_n, 0)` tend to `y(0)`, the actions of the loops `u_n(τ_n + r, ·)`
+to `A_H(y)` for every `r`, and `τ_n + r ∈ S_n` for large `n`; similarly for `x`. If
+`A_H(y) = A_H(x)`, then `y = x`. -/
 theorem eq_of_hamiltonianAction_eq (hu : ∀ n, ω.IsFloerNeck H J K E (S n) (u n))
     (hyper : Periodic y 1) (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
     (hyK : ∀ t, y t ∈ K) (hτ : ∀ r, ∀ᶠ n in atTop, τ n + r ∈ S n)
@@ -297,12 +303,16 @@ private theorem exists_heights_of_tendsto_comp_add (hu : ∀ n, ω.IsFloerNeck H
 Lipschitz suspended Hamiltonian vector field, so that its evolution is defined, and let `J` be
 smooth, one-periodic and tamed by `ω` on the compact set `K`, in which all one-periodic orbits of
 `H` are nondegenerate. Let `u_n` be Floer necks in `K` over open intervals `S_n`, of energy at most
-`E`, that pass near the orbit `y` at the heights `τ_n` and near the orbit `x` at the heights `ρ_n`.
+`E`, that pass near the orbit `y` at the heights `τ_n`: the points `u_n(τ_n, 0)` tend to `y(0)`, the
+actions of the loops `u_n(τ_n + r, ·)` to `A_H(y)` for every `r`, and `τ_n + r ∈ S_n` for large `n`.
+Let `x` be an orbit in `K` such that the actions of the loops `u_n(ρ_n + r, ·)` tend to `A_H(x)` for
+every `r`, with `ρ_n + r ∈ S_n` for large `n`; the points `u_n(ρ_n, 0)` need not converge.
 
 If `A_H(y) < A_H(x)`, then there are an orbit `y₁` with `A_H(y) < A_H(y₁) ≤ A_H(x)`, a connecting
-trajectory `g` in `K` from `y` to `y₁`, and heights `σ_n` above the `τ_n` with
-`σ_n - τ_n → ∞` such that, along a subsequence, the translates `u_n(· + (σ_n, 0))` converge to `g`
-in `C¹`, locally uniformly on the plane. Along this subsequence the necks pass near `y₁`. -/
+trajectory `g` in `K` from `y` to `y₁`, and heights `σ_n` such that, along a subsequence,
+`σ_n - τ_n → ∞` and `ρ_n - σ_n → ∞`, so that `σ_n + r ∈ S_n` for large `n`, for every `r`, and the
+translates `u_n(· + (σ_n, 0))` converge to `g` in `C¹`, locally uniformly on the plane. Along this
+subsequence the necks pass near `y₁`. -/
 theorem exists_subseq_isConnectingTrajectory_of_hamiltonianAction_lt
     (hu : ∀ n, ω.IsFloerNeck H J K E (S n) (u n))
     (hyper : Periodic y 1) (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
@@ -316,7 +326,7 @@ theorem exists_subseq_isConnectingTrajectory_of_hamiltonianAction_lt
       (𝓝 (ω.hamiltonianAction H x)))
     (hlt : ω.hamiltonianAction H y < ω.hamiltonianAction H x) :
     ∃ (φ : ℕ → ℕ) (σ : ℕ → ℝ) (y₁ : ℝ → V) (g : ℝ × ℝ → V), StrictMono φ ∧
-      (∀ r, ∀ᶠ n in atTop, τ (φ n) + r < σ n) ∧
+      (∀ r, ∀ᶠ n in atTop, τ (φ n) + r < σ n) ∧ (∀ r, ∀ᶠ n in atTop, σ n < ρ (φ n) + r) ∧
       (∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t) ∧
       ω.IsConnectingTrajectory H J K y y₁ g ∧
       ω.hamiltonianAction H y < ω.hamiltonianAction H y₁ ∧
@@ -367,7 +377,8 @@ theorem exists_subseq_isConnectingTrajectory_of_hamiltonianAction_lt
     (fun n ↦ hS (φ n)) (fun n ↦ hu (φ n)) hyper hy hyK (fun r ↦ hφt.eventually (hτ r))
     (huy.comp hφt) (fun r ↦ (hAy r).comp hφt) (fun r ↦ hφt.eventually (hσS r))
     (fun r ↦ hφt.eventually (hτσ r)) hy₀ hgc hgu hAg hy₀A
-  exact ⟨φ, fun n ↦ σ (φ n), y₁, g, hφ, fun r ↦ hφt.eventually (hτσ r), hy₁, hgc, hyc.trans hy₁c,
+  exact ⟨φ, fun n ↦ σ (φ n), y₁, g, hφ, fun r ↦ hφt.eventually (hτσ r),
+    fun r ↦ hφt.eventually (hσρ r), hy₁, hgc, hyc.trans hy₁c,
     le_of_tendsto' hA₁ fun s ↦ (hyx s).2, hconv, hdconv,
     exists_heights_of_tendsto_comp_add hH hHper hJ hK hJt (fun n ↦ hS (φ n)) (fun n ↦ hu (φ n))
       (fun r ↦ hφt.eventually (hσS r)) hy₁ hgc hgu hAg⟩
@@ -407,7 +418,7 @@ theorem reflTransGen_isActionIncreasingConnection
   · obtain rfl := eq_of_hamiltonianAction_eq hH hHper hJ hJper hK hJt hL hnd hS hu hyper hy hyK hτ
       huy hAy hxper hx hxK hρ hux hAx heq
     exact .refl
-  obtain ⟨φ, σ, y₁, g, hφ, -, hy₁, hg, hyy₁, hy₁x, -, -, τ', hτ', huy₁, hAy₁⟩ :=
+  obtain ⟨φ, σ, y₁, g, hφ, -, -, hy₁, hg, hyy₁, hy₁x, -, -, τ', hτ', huy₁, hAy₁⟩ :=
     exists_subseq_isConnectingTrajectory_of_hamiltonianAction_lt hH hHper hJ hJper hK hJt hL hnd hS
       hu hyper hy hyK hτ huy hAy hxper hx hxK hρ hAx hlt
   have hφt := hφ.tendsto_atTop

@@ -62,10 +62,7 @@ private theorem setLIntegral_floerEnergyDensity_le_of_forall_eventually_le {ω :
       ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u n) z) ≤ C) :
     ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt v z) ≤ C := by
   -- The energy over `S ∩ U_j` is lower semicontinuous, and `S` is the union of these sets.
-  have hS' : ⋃ j, S ∩ U j = S := by rw [← inter_iUnion, inter_eq_left.2 hS]
-  rw [← hS']
-  refine le_of_tendsto' (tendsto_setLIntegral_of_monotone fun i j hij ↦
-    inter_subset_inter_right S (hmono hij)) fun j ↦ ?_
+  refine setLIntegral_le_of_forall_inter_le hmono hS tendsto_const_nhds (.of_forall fun j ↦ ?_)
   obtain ⟨N, hN⟩ := eventually_atTop.1 ((hu j).and (hC j))
   have hUW : U j ⊆ ⋃ j, U j := subset_iUnion U j
   have hUj : U j ×ˢ (univ : Set V) ⊆ (⋃ j, U j) ×ˢ univ := prod_mono hUW subset_rfl

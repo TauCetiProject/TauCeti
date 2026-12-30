@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Logic.Relation
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
-public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Neck
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Asymptotic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import TauCeti.Geometry.Symplectic.Floer.Cylinder.Chain
+import TauCeti.Geometry.Symplectic.Floer.Cylinder.Neck.Compactness
 import TauCeti.Topology.MetricSpace.DiagonalHeights
 import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -36,14 +36,13 @@ finite chain of connecting trajectories in `K`, along each of which the action i
 break off, for instance for reasons of index.
 
 A half-cylinder is a Floer neck over the heights `(a, ∞)`
-(`TauCeti.SymplecticForm.IsFloerHalfCylinder.isFloerNeck`). The `u_n` pass near `y` at heights
-`τ_n → ∞` which grow slowly, and near `x` at heights which grow fast, so the chain is that of
+(`TauCeti.SymplecticForm.IsFloerNeck`). The `u_n` pass near `y` at heights `τ_n → ∞` which grow
+slowly, and near `x` at heights which grow fast, so the chain is that of
 `TauCeti.SymplecticForm.IsFloerNeck.reflTransGen_isActionIncreasingConnection`, where it is found
 one link at a time.
 
 ## Main results
 
-* `TauCeti.SymplecticForm.IsFloerHalfCylinder.isFloerNeck`: a half-cylinder is a neck.
 * `TauCeti.SymplecticForm.exists_subseq_tendstoLocallyUniformly_isConnectingTrajectory_of_ne`: if
   the end `y` of the limit is not `x`, translates of the half-cylinders converge in `C¹` to the
   first trajectory of the chain, which starts at `y`.
@@ -77,23 +76,6 @@ namespace TauCeti.SymplecticForm
 
 namespace IsFloerHalfCylinder
 
-section NormedSpace
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {K : Set V}
-  {E a : ℝ} {x : ℝ → V} {u : ℝ × ℝ → V}
-
-/-- A Floer half-cylinder on `(a, ∞) × ℝ` is a Floer neck over the heights `(a, ∞)`. -/
-theorem isFloerNeck (h : ω.IsFloerHalfCylinder H J K E a x u) :
-    ω.IsFloerNeck H J K E (Ioi a) u where
-  contDiffOn := h.contDiffOn
-  periodic := h.periodic
-  mem := h.mem
-  isComplexLinearMap := h.isComplexLinearMap
-  setLIntegral_floerEnergyDensity_le := h.setLIntegral_floerEnergyDensity_le
-
-end NormedSpace
-
 section Data
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -116,7 +98,7 @@ theorem tendstoLocallyUniformly_fderiv_comp_add {ι : Type*} {l : Filter ι}
     (hv : ∀ z, Tendsto (fun k ↦ u k (z + (σ k, 0))) l (𝓝 (v z))) :
     TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (u k) (z + (σ k, 0))) (fderiv ℝ v) l :=
   IsFloerNeck.tendstoLocallyUniformly_fderiv_comp_add hH hHper hJ hK hJt (S := fun _ ↦ Ioi a)
-    (hu.mono fun _ h ↦ h.isFloerNeck)
+    (hu.mono fun _ h ↦ h.toIsFloerNeck)
     (fun r ↦ (hσ.eventually_gt_atTop (a - r)).mono fun _ hk ↦ sub_lt_iff_lt_add.1 hk) hv
 
 /-- **Convergence of the actions of translates.** Let `u_k` be, for large `k`, Floer half-cylinders
@@ -130,7 +112,7 @@ theorem tendsto_hamiltonianAction_comp_add {ι : Type*} {l : Filter ι}
     Tendsto (fun k ↦ ω.hamiltonianAction H fun t ↦ u k (s + σ k, t)) l
       (𝓝 (ω.hamiltonianAction H fun t ↦ g (s, t))) :=
   IsFloerNeck.tendsto_hamiltonianAction_comp_add hH hHper hJ hK hJt (S := fun _ ↦ Ioi a)
-    (hu.mono fun _ h ↦ h.isFloerNeck)
+    (hu.mono fun _ h ↦ h.toIsFloerNeck)
     (fun r ↦ (hσ.eventually_gt_atTop (a - r)).mono fun _ hk ↦ sub_lt_iff_lt_add.1 hk) hug s
 
 end Data
@@ -184,8 +166,8 @@ private theorem exists_heights_end {u : ℕ → ℝ × ℝ → V}
     filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually_ge_atTop |r|] with n hn
     have hr := (abs_le.1 hn).1
     have har : a < ρ n + r := (hρa n).trans_le (by linarith)
-  · exact (hρA n).le.trans ((hu n).monotoneOn_hamiltonianAction (hH.of_le (by simp)) hJt (hρa n)
-      har (by linarith))
+  · exact (hρA n).le.trans ((hu n).monotoneOn_hamiltonianAction isOpen_Ioi (hH.of_le (by simp)) hJt
+      (hρa n) har (by linarith))
   · exact (hu n).hamiltonianAction_le (hH.of_le (by simp)) hHper hJ.continuous hK hJt hJper har
 
 /-- **The first trajectory broken off half-cylinders.** Let `H` be smooth and one-periodic, with
@@ -229,24 +211,25 @@ theorem exists_subseq_tendstoLocallyUniformly_isConnectingTrajectory_of_ne {u : 
   obtain ⟨τ, hτ, -, huy, hAy⟩ := exists_tendsto_atTop_tendsto_apply_and_tendsto_apply_add (b := a)
     (p := fun n s ↦ u n (s, 0)) (α := fun n s ↦ ω.hamiltonianAction H (fun t ↦ u n (s, t)))
     tendsto_natCast_atTop_atTop huv hAuv (.of_forall fun n ↦
-      ((hu n).monotoneOn_hamiltonianAction (hH.of_le (by simp)) hJt).mono Ioo_subset_Ioi_self)
+      ((hu n).monotoneOn_hamiltonianAction isOpen_Ioi (hH.of_le (by simp)) hJt).mono
+        Ioo_subset_Ioi_self)
     hvy hAvy
   obtain ⟨ρ, hρ, hux, hAx⟩ := exists_heights_end hH hHper hJ hJper hK hJt hu
   have hyx : ω.hamiltonianAction H y ≤ ω.hamiltonianAction H x := by
     refine le_of_tendsto (hAy 0) ((hmem hτ 0).mono fun n hn ↦ ?_)
     exact (hu n).hamiltonianAction_le (hH.of_le (by simp)) hHper hJ.continuous hK hJt hJper hn
   have hlt := hyx.lt_of_ne fun h ↦ hne (IsFloerNeck.eq_of_hamiltonianAction_eq hH hHper hJ hJper
-    hK hJt hL hnd (fun _ ↦ isOpen_Ioi) (fun n ↦ (hu n).isFloerNeck) hyper hy hyK (hmem hτ) huy hAy
+    hK hJt hL hnd (fun _ ↦ isOpen_Ioi) (fun n ↦ (hu n).toIsFloerNeck) hyper hy hyK (hmem hτ) huy hAy
     (hu 0).end_periodic hx hxK (hmem hρ) hux hAx h)
-  obtain ⟨φ, σ, y₁, g, hφ, hσ, hy₁, hg, hyy₁, hy₁x, hconv, hdconv, τ', hτ', huy₁, hAy₁⟩ :=
+  obtain ⟨φ, σ, y₁, g, hφ, hσ, -, hy₁, hg, hyy₁, hy₁x, hconv, hdconv, τ', hτ', huy₁, hAy₁⟩ :=
     IsFloerNeck.exists_subseq_isConnectingTrajectory_of_hamiltonianAction_lt hH hHper hJ hJper hK
-      hJt hL hnd (fun _ ↦ isOpen_Ioi) (fun n ↦ (hu n).isFloerNeck) hyper hy hyK (hmem hτ) huy hAy
+      hJt hL hnd (fun _ ↦ isOpen_Ioi) (fun n ↦ (hu n).toIsFloerNeck) hyper hy hyK (hmem hτ) huy hAy
       (hu 0).end_periodic hx hxK (hmem hρ) hAx hlt
   have hφt := hφ.tendsto_atTop
   exact ⟨φ, σ, y₁, g, hφ, tendsto_atTop_mono' _ ((hσ 0).mono fun n hn ↦ by simpa using hn.le)
     (hτ.comp hφt), hy₁, hg, hyy₁, hconv, hdconv,
     IsFloerNeck.reflTransGen_isActionIncreasingConnection hH hHper hJ hJper hK hJt hL hnd
-      (fun _ ↦ isOpen_Ioi) (fun n ↦ (hu (φ n)).isFloerNeck) hg.right_periodic hy₁
+      (fun _ ↦ isOpen_Ioi) (fun n ↦ (hu (φ n)).toIsFloerNeck) hg.right_periodic hy₁
       (hg.right_mem hK.isClosed) hτ' huy₁ hAy₁ (hu 0).end_periodic hx hxK
       (fun r ↦ hφt.eventually (hmem hρ r)) (hux.comp hφt) (fun r ↦ (hAx r).comp hφt) hy₁x⟩
 
@@ -315,8 +298,8 @@ theorem exists_eq_comp_add_of_tendstoLocallyUniformly_comp_add {ι : Type*} {l :
         hug' s').mono_left hU) ?_
     filter_upwards [hd.eventually_ge_atTop (s - s'), hU hu, hU (hσ.eventually_gt_atTop (a - s))]
       with k hk huk hσk
-    exact huk.monotoneOn_hamiltonianAction (hH.of_le (by simp)) hJt (mem_Ioi.2 (by linarith))
-      (mem_Ioi.2 (by linarith)) (by linarith)
+    exact huk.monotoneOn_hamiltonianAction isOpen_Ioi (hH.of_le (by simp)) hJt
+      (mem_Ioi.2 (by linarith)) (mem_Ioi.2 (by linarith)) (by linarith)
   rcases U.tendsto_atBot_or_nhds_or_atTop fun k ↦ τ k - σ k with h | ⟨e, he⟩ | h
   · exact (key hτ hσ hg' hg hug' hug
       (by simpa [comp_def] using tendsto_neg_atBot_atTop.comp h)).elim

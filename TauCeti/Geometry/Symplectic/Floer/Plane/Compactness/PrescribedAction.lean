@@ -342,7 +342,7 @@ theorem isFloerHalfCylinder_comp_realChart_of_mem_floerPlanes
       (by simpa using hKH) hH (hKs.of_le (by simp)) (hKt.of_le (by simp))
   have hHd (t : ℝ) : Differentiable ℝ (H t) :=
     (hHs.differentiable one_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
-  exact ⟨((contDiff_of_mem_floerPlanes (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu).comp
+  exact ⟨⟨((contDiff_of_mem_floerPlanes (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu).comp
       (contDiff_realChart positive.contDiff_cylindricalEndLift)).contDiffOn,
     fun s _ ↦ periodic_comp_realChart_cylindricalEndLift positive u s,
     fun _ _ _ ↦ apply_mem_of_mem_floerPlanes hu _,
@@ -350,7 +350,7 @@ theorem isFloerHalfCylinder_comp_realChart_of_mem_floerPlanes
       hu (le_of_lt hz.1),
     (setLIntegral_floerEnergyDensity_comp_realChart_le hKH hH hHd
       (contDiff_one_of_mem_floerPlanes hu)).trans
-        (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hu), huy⟩
+        (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hu)⟩, huy⟩
 
 /-- **The actions on the end of a Floer plane.** Let `K` be equal to `H(t) dt` beyond the height
 `T₀` of the end, for a `1`-periodic `C¹` Hamiltonian `H`, and suppose that there the structures
