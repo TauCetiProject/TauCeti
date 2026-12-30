@@ -68,13 +68,15 @@ theorem leastPositiveLabel_le_castSucc_iff {x : Fin (n + 1) → ℤ} {j : Fin n}
   rintro rfl
   exact (Fin.castSucc_lt_last j).not_ge hi
 
-/-- For a vector with nonnegative coordinates, the label is at most `j < n` exactly when the
-partial sum `x₀ + ⋯ + xⱼ` is positive. -/
-theorem leastPositiveLabel_le_castSucc_iff_prefixSum {x : Fin (n + 1) → ℤ} (hx : ∀ i, 0 ≤ x i)
-    {j : Fin n} : leastPositiveLabel x ≤ j.castSucc ↔ 0 < prefixSum (j.val + 1) x := by
+/-- For a vector whose coordinates up to `j < n` are nonnegative, the label is at most `j`
+exactly when the partial sum `x₀ + ⋯ + xⱼ` is positive. -/
+theorem leastPositiveLabel_le_castSucc_iff_prefixSum {x : Fin (n + 1) → ℤ} {j : Fin n}
+    (hx : ∀ i ≤ j.castSucc, 0 ≤ x i) :
+    leastPositiveLabel x ≤ j.castSucc ↔ 0 < prefixSum (j.val + 1) x := by
   have h := prefixSum_val_add_one_eq_sum_Iic x j.castSucc
   rw [Fin.val_castSucc] at h
-  rw [leastPositiveLabel_le_castSucc_iff, h, sum_pos_iff_of_nonneg fun i _ ↦ hx i]
+  rw [leastPositiveLabel_le_castSucc_iff, h,
+    sum_pos_iff_of_nonneg fun i hi ↦ hx i (mem_Iic.mp hi)]
   simp
 
 /-- **The labelling by the least positive coordinate is a Sperner labelling** of the `N`-th
@@ -138,7 +140,7 @@ theorem fst_eq_single_last_of_mem_fullyLabelledCells_leastPositiveLabel
   refine eq_of_sum_eq_of_forall_prefixSum_eq ?_ fun j ↦ ?_
   · rw [(mem_kuhnCells.1 hcell).2]
     simp
-  · have hj := (leastPositiveLabel_le_castSucc_iff_prefixSum hnonneg (j := j)).not.1
+  · have hj := (leastPositiveLabel_le_castSucc_iff_prefixSum fun i _ ↦ hnonneg i).not.1
       (by simp only [ht]; exact not_le.2 (Fin.castSucc_lt_last j))
     rw [prefixSum_kuhnVertex] at hj
     rw [prefixSum_single, Fin.val_last, ite_eq_right_iff.2 (by omega)]
