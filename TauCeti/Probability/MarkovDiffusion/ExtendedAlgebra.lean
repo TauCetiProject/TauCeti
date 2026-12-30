@@ -152,16 +152,21 @@ theorem ext {𝓐₁ 𝓐₂ : T.ExtendedAlgebra} (hA : 𝓐₁.A = 𝓐₂.A)
       simpa only [Γ, f.property, g.property, and_self, dite_true] using
         hΓ f f.property g g.property)
 
-/-- The extended generator preserves `A`. -/
-theorem L_mem (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) (hf : f ∈ 𝓐.A) : 𝓐.L f ∈ 𝓐.A := by
-  rw [L_eq_generator hf]
-  exact (𝓐.generator ⟨f, hf⟩).property
+/-- The extended generator takes values in `A`. -/
+theorem L_mem (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) : 𝓐.L f ∈ 𝓐.A := by
+  by_cases hf : f ∈ 𝓐.A
+  · rw [L_eq_generator hf]
+    exact (𝓐.generator ⟨f, hf⟩).property
+  · simp [hf]
 
 /-- The extended carré du champ takes values in `A`. -/
-theorem Γ_mem (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) (hf : f ∈ 𝓐.A)
-    (g : E → ℝ) (hg : g ∈ 𝓐.A) : 𝓐.Γ f g ∈ 𝓐.A := by
-  rw [Γ_eq_carreDuChamp hf hg]
-  exact (𝓐.carreDuChamp ⟨f, hf⟩ ⟨g, hg⟩).property
+theorem Γ_mem (𝓐 : T.ExtendedAlgebra) (f g : E → ℝ) : 𝓐.Γ f g ∈ 𝓐.A := by
+  by_cases hf : f ∈ 𝓐.A
+  · by_cases hg : g ∈ 𝓐.A
+    · rw [Γ_eq_carreDuChamp hf hg]
+      exact (𝓐.carreDuChamp ⟨f, hf⟩ ⟨g, hg⟩).property
+    · simp [hg]
+  · simp [hf]
 
 /-- The fundamental identity expressing the extended carré du champ via the generator. -/
 theorem Γ_ae_eq_half_sub (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) (hf : f ∈ 𝓐.A)
@@ -171,9 +176,10 @@ theorem Γ_ae_eq_half_sub (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) (hf : f ∈
     L_eq_generator (mul_mem hf hg)] using 𝓐.carreDuChamp_ae_eq_half_sub ⟨f, hf⟩ ⟨g, hg⟩
 
 /-- The extended carré du champ is nonnegative on the diagonal. -/
-theorem Γ_self_nonneg (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) (hf : f ∈ 𝓐.A) :
-    0 ≤ᵐ[T.μ] 𝓐.Γ f f := by
-  simpa only [Γ_eq_carreDuChamp hf hf] using 𝓐.carreDuChamp_self_nonneg ⟨f, hf⟩
+theorem Γ_self_nonneg (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) : 0 ≤ᵐ[T.μ] 𝓐.Γ f f := by
+  by_cases hf : f ∈ 𝓐.A
+  · simpa only [Γ_eq_carreDuChamp hf hf] using 𝓐.carreDuChamp_self_nonneg ⟨f, hf⟩
+  · exact Eventually.of_forall fun x ↦ by simp [hf]
 
 /-- The second-order chain rule on the extended algebra. -/
 theorem L_comp (𝓐 : T.ExtendedAlgebra) {k : ℕ} (ψ : (Fin k → ℝ) → ℝ)
@@ -248,7 +254,7 @@ theorem ae_eq_of_forall_integral_mul_eq (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A)
 /-- The extended generator agrees a.e. with the test generator on `A₀`. -/
 theorem L_ae_eq (hf : f ∈ T.A₀) : 𝓐.L f =ᵐ[T.μ] T.L f := by
   have hfA := 𝓐.A₀_le f hf
-  refine ae_eq_of_forall_integral_mul_eq (𝓐.L_mem f hfA) (𝓐.A₀_le _ (T.L_mem f hf))
+  refine ae_eq_of_forall_integral_mul_eq (𝓐.L_mem f) (𝓐.A₀_le _ (T.L_mem f hf))
     fun h hh _ ↦ ?_
   rw [𝓐.integral_mul_L_eq_integral_mul_L f hfA h hh, integral_mul_L_comm hh hf]
 
@@ -263,7 +269,7 @@ theorem integral_Γ_eq_neg_integral_mul_L (𝓐 : T.ExtendedAlgebra) (f : E → 
   have hi₀ := (integrable_of_mem (T.L_mem _ hfg)).congr hLfg.symm
   have hi₁ := (integrable_of_mem (𝓐.mul_mem_A₀ f hf _ (T.L_mem g hg))).congr hLg.symm
   have hi₂ : Integrable (fun x ↦ g x * 𝓐.L f x) T.μ :=
-    (integrable_of_mem (𝓐.mul_mem_A₀ _ (𝓐.L_mem f hf) g hg)).congr
+    (integrable_of_mem (𝓐.mul_mem_A₀ _ (𝓐.L_mem f) g hg)).congr
       (Eventually.of_forall fun x ↦ mul_comm (𝓐.L f x) (g x))
   have hi₀₁ : Integrable (fun x ↦ 𝓐.L (f * g) x - f x * 𝓐.L g x) T.μ := hi₀.sub hi₁
   rw [integral_congr_ae (𝓐.Γ_ae_eq_half_sub f hf g (𝓐.A₀_le g hg)), integral_div,
@@ -272,16 +278,17 @@ theorem integral_Γ_eq_neg_integral_mul_L (𝓐 : T.ExtendedAlgebra) (f : E → 
   ring
 
 /-- Integration by parts with the extended generator and one test function. -/
-theorem integral_mul_L (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) (hf : f ∈ 𝓐.A)
-    (g : E → ℝ) (hg : g ∈ T.A₀) :
+theorem integral_mul_L (𝓐 : T.ExtendedAlgebra) (f g : E → ℝ) (hg : g ∈ T.A₀) :
     ∫ x, g x * 𝓐.L f x ∂T.μ = -∫ x, 𝓐.Γ f g x ∂T.μ := by
-  rw [𝓐.integral_Γ_eq_neg_integral_mul_L f hf g hg, neg_neg,
-    𝓐.integral_mul_L_eq_integral_mul_L f hf g hg]
+  by_cases hf : f ∈ 𝓐.A
+  · rw [𝓐.integral_Γ_eq_neg_integral_mul_L f hf g hg, neg_neg,
+      𝓐.integral_mul_L_eq_integral_mul_L f hf g hg]
+  · simp [hf]
 
 /-- The extended generator depends only on the a.e. class of its argument in `A`. -/
 theorem L_congr_ae (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) (hfg : f =ᵐ[T.μ] g) :
     𝓐.L f =ᵐ[T.μ] 𝓐.L g := by
-  refine ae_eq_of_forall_integral_mul_eq (𝓐.L_mem f hf) (𝓐.L_mem g hg) fun h hh _ ↦ ?_
+  refine ae_eq_of_forall_integral_mul_eq (𝓐.L_mem f) (𝓐.L_mem g) fun h hh _ ↦ ?_
   rw [𝓐.integral_mul_L_eq_integral_mul_L f hf h hh, 𝓐.integral_mul_L_eq_integral_mul_L g hg h hh]
   exact integral_congr_ae (hfg.mul_right (f₃ := T.L h))
 
@@ -302,10 +309,14 @@ theorem Γ_ae_eq (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) : 𝓐.Γ f g =ᵐ[T.μ
   ring
 
 /-- The extended carré du champ is symmetric. -/
-theorem Γ_comm (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) : 𝓐.Γ f g =ᵐ[T.μ] 𝓐.Γ g f := by
-  filter_upwards [𝓐.Γ_ae_eq_half_sub f hf g hg, 𝓐.Γ_ae_eq_half_sub g hg f hf] with x h₁ h₂
-  rw [mul_comm g f] at h₂
-  linarith
+theorem Γ_comm (𝓐 : T.ExtendedAlgebra) (f g : E → ℝ) : 𝓐.Γ f g =ᵐ[T.μ] 𝓐.Γ g f := by
+  by_cases hf : f ∈ 𝓐.A
+  · by_cases hg : g ∈ 𝓐.A
+    · filter_upwards [𝓐.Γ_ae_eq_half_sub f hf g hg, 𝓐.Γ_ae_eq_half_sub g hg f hf] with x h₁ h₂
+      rw [mul_comm g f] at h₂
+      linarith
+    · simp [hg]
+  · simp [hf]
 
 /-- The extended carré du champ respects a.e. equality in both arguments. -/
 theorem Γ_congr_ae {f' g' : E → ℝ} (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A)
@@ -320,9 +331,11 @@ theorem Γ_congr_ae {f' g' : E → ℝ} (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A)
 /-- F5: the extended carré du champ satisfies the diffusion property. -/
 theorem Γ_comp (𝓐 : T.ExtendedAlgebra) {k : ℕ} (ψ : (Fin k → ℝ) → ℝ)
     (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (f : Fin k → E → ℝ) (hf : ∀ i, f i ∈ 𝓐.A)
-    (g : E → ℝ) (hg : g ∈ 𝓐.A) :
+    (g : E → ℝ) :
     𝓐.Γ (fun x ↦ ψ (fun i ↦ f i x)) g =ᵐ[T.μ] fun x ↦
       ∑ i, fderiv ℝ ψ (fun j ↦ f j x) (Pi.single i 1) * 𝓐.Γ (f i) g x := by
+  rcases em' (g ∈ 𝓐.A) with hg | hg
+  · exact Eventually.of_forall fun x ↦ by simp [hg]
   let u := fun x ↦ ψ (fun i ↦ f i x)
   let F : Fin (k + 1) → E → ℝ := Fin.cons g f
   have hF : ∀ i, F i ∈ 𝓐.A := Fin.forall_fin_succ.2 ⟨hg, hf⟩
@@ -357,7 +370,7 @@ theorem Γ_comp (𝓐 : T.ExtendedAlgebra) {k : ℕ} (ψ : (Fin k → ℝ) → �
   rw [hprod] at hL
   -- Subtract the generator terms from the fundamental identity and combine the mixed sums.
   filter_upwards [hL, 𝓐.L_comp ψ hψ f hf, L_mul (𝓐.comp_mem ψ hψ f hf) hg,
-    eventually_all.2 (fun i ↦ Γ_comm hg (hf i))] with x hL hx hmul hcomm
+    eventually_all.2 (fun i ↦ 𝓐.Γ_comm g (f i))] with x hL hx hmul hcomm
   simp only [hpartial, hsecond,
     Fin.sum_univ_succ, Fin.cases_zero, Fin.cases_succ, zero_mul, zero_add] at hL
   simp only [hℓ, hτ, F, Fin.tail_def, Fin.cons_zero, Fin.cons_succ] at hL
@@ -374,7 +387,7 @@ theorem comp_mem_of_contDiff {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ�
 
 /-- The unary chain rule on the extended algebra, with no restriction on `ψ 0`. -/
 theorem Γ_comp_left {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hf : f ∈ 𝓐.A)
-    (hg : g ∈ 𝓐.A) : 𝓐.Γ (ψ ∘ f) g =ᵐ[T.μ] fun x ↦ deriv ψ (f x) * 𝓐.Γ f g x := by
+    (g : E → ℝ) : 𝓐.Γ (ψ ∘ f) g =ᵐ[T.μ] fun x ↦ deriv ψ (f x) * 𝓐.Γ f g x := by
   have hd (z : Fin 1 → ℝ) :
       fderiv ℝ (fun z : Fin 1 → ℝ ↦ ψ (z 0)) z (Pi.single 0 1) = deriv ψ (z 0) := by
     simpa only [Fin.prod_univ_one, Function.update_self] using
@@ -382,13 +395,13 @@ theorem Γ_comp_left {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (
         (fun i ↦ hψ.differentiable (by simp) (z i)) 0
   simpa only [Fin.sum_univ_one, hd, Function.comp_def] using
     𝓐.Γ_comp (fun z : Fin 1 → ℝ ↦ ψ (z 0)) (hψ.comp (contDiff_apply ℝ _ 0))
-      (fun _ ↦ f) (fun _ ↦ hf) g hg
+      (fun _ ↦ f) (fun _ ↦ hf) g
 
 /-- The unary chain rule in the second argument of the extended carré du champ. -/
-theorem Γ_comp_right {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hg : g ∈ 𝓐.A)
+theorem Γ_comp_right {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (g : E → ℝ)
     (hf : f ∈ 𝓐.A) : 𝓐.Γ g (ψ ∘ f) =ᵐ[T.μ] fun x ↦ deriv ψ (f x) * 𝓐.Γ g f x :=
-  (Γ_comm hg (comp_mem_of_contDiff hψ hf)).trans <|
-    (Γ_comp_left hψ hf hg).trans (EventuallyEq.rfl.mul (Γ_comm hf hg))
+  (𝓐.Γ_comm g (ψ ∘ f)).trans <|
+    (Γ_comp_left hψ hf g).trans (EventuallyEq.rfl.mul (𝓐.Γ_comm f g))
 
 /-- The generator chain rule for a continuous linear outer function. -/
 private theorem L_comp_clm {k : ℕ} (ℓ : (Fin k → ℝ) →L[ℝ] ℝ) {v : Fin k → E → ℝ}
@@ -404,68 +417,82 @@ theorem L_add (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) : 𝓐.L (f + g) =ᵐ[T.μ
     (v := ![f, g]) (fun i ↦ by fin_cases i <;> simpa)
   simpa [Fin.sum_univ_two, Pi.add_def] using hs
 
-/-- The extended generator is homogeneous on `A`. -/
-theorem L_smul (c : ℝ) (hf : f ∈ 𝓐.A) : 𝓐.L (c • f) =ᵐ[T.μ] c • 𝓐.L f := by
-  have hs := L_comp_clm (𝓐 := 𝓐) (c • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℝ) 0)
-    (v := ![f]) (fun i ↦ by fin_cases i; simpa)
-  simpa [Pi.smul_def] using hs
+/-- The extended generator vanishes on constants. -/
+theorem L_const (𝓐 : T.ExtendedAlgebra) (c : ℝ) : 𝓐.L (fun _ ↦ c) =ᵐ[T.μ] 0 := by
+  simpa [Pi.zero_def] using
+    𝓐.L_comp (k := 0) (fun _ ↦ c) contDiff_const (fun i ↦ i.elim0) (fun i ↦ i.elim0)
+
+/-- The extended carré du champ vanishes when its first argument is constant. -/
+theorem Γ_const_left (𝓐 : T.ExtendedAlgebra) (c : ℝ) (g : E → ℝ) :
+    𝓐.Γ (fun _ ↦ c) g =ᵐ[T.μ] 0 := by
+  simpa [Pi.zero_def] using
+    𝓐.Γ_comp (k := 0) (fun _ ↦ c) contDiff_const (fun i ↦ i.elim0) (fun i ↦ i.elim0) g
+
+/-- The extended carré du champ vanishes when its second argument is constant. -/
+theorem Γ_const_right (𝓐 : T.ExtendedAlgebra) (c : ℝ) (g : E → ℝ) :
+    𝓐.Γ g (fun _ ↦ c) =ᵐ[T.μ] 0 :=
+  (𝓐.Γ_comm g fun _ ↦ c).trans (𝓐.Γ_const_left c g)
+
+/-- The extended generator is homogeneous. -/
+theorem L_smul (𝓐 : T.ExtendedAlgebra) (c : ℝ) (f : E → ℝ) :
+    𝓐.L (c • f) =ᵐ[T.μ] c • 𝓐.L f := by
+  by_cases hf : f ∈ 𝓐.A
+  · have hs := L_comp_clm (𝓐 := 𝓐)
+      (c • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℝ) 0)
+      (v := ![f]) (fun i ↦ by fin_cases i; simpa)
+    simpa [Pi.smul_def] using hs
+  · rcases eq_or_ne c 0 with rfl | hc
+    · simpa [Pi.zero_def] using 𝓐.L_const 0
+    · have hcf : c • f ∉ 𝓐.A := (𝓐.A.toSubmodule.smul_mem_iff hc).not.2 hf
+      simp [hf, hcf]
 
 /-- The extended carré du champ is additive in its first argument. -/
-theorem Γ_add_left (hf : f ∈ 𝓐.A) (hh : h ∈ 𝓐.A) (hg : g ∈ 𝓐.A) :
+theorem Γ_add_left (hf : f ∈ 𝓐.A) (hh : h ∈ 𝓐.A) (g : E → ℝ) :
     𝓐.Γ (f + h) g =ᵐ[T.μ] 𝓐.Γ f g + 𝓐.Γ h g := by
   have hs := 𝓐.Γ_comp (fun z : Fin 2 → ℝ ↦ ∑ i, z i) (by fun_prop)
-    ![f, h] (fun i ↦ by fin_cases i <;> simpa) g hg
+    ![f, h] (fun i ↦ by fin_cases i <;> simpa) g
   simp only [fderiv_sum_apply_single, one_mul] at hs
   simpa [Fin.sum_univ_two, Pi.add_def] using hs
 
 /-- The extended carré du champ is homogeneous in its first argument. -/
-theorem Γ_smul_left (c : ℝ) (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) :
+theorem Γ_smul_left (𝓐 : T.ExtendedAlgebra) (c : ℝ) (f g : E → ℝ) :
     𝓐.Γ (c • f) g =ᵐ[T.μ] c • 𝓐.Γ f g := by
-  simpa [Function.comp_def, Pi.smul_def, smul_eq_mul, deriv_const_mul] using
-    Γ_comp_left (ψ := fun y : ℝ ↦ c * y) (by fun_prop) hf hg
+  by_cases hf : f ∈ 𝓐.A
+  · simpa [Function.comp_def, Pi.smul_def, smul_eq_mul, deriv_const_mul] using
+      Γ_comp_left (ψ := fun y : ℝ ↦ c * y) (by fun_prop) hf g
+  · rcases eq_or_ne c 0 with rfl | hc
+    · simpa [Pi.zero_def] using 𝓐.Γ_const_left 0 g
+    · have hcf : c • f ∉ 𝓐.A := (𝓐.A.toSubmodule.smul_mem_iff hc).not.2 hf
+      simp [hf, hcf]
 
 /-- The Leibniz rule for the extended carré du champ in its first argument. -/
-theorem Γ_mul_left (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) (hh : h ∈ 𝓐.A) :
+theorem Γ_mul_left (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) (h : E → ℝ) :
     𝓐.Γ (f * g) h =ᵐ[T.μ] f * 𝓐.Γ g h + g * 𝓐.Γ f h := by
   have he := 𝓐.Γ_comp (fun z : Fin 2 → ℝ ↦ ∏ i, z i) (by fun_prop)
-    ![f, g] (fun i ↦ by fin_cases i <;> simpa) h hh
+    ![f, g] (fun i ↦ by fin_cases i <;> simpa) h
   simp only [fderiv_prod_apply_single, Fin.sum_univ_two] at he
   have h₀ : Finset.univ.erase (0 : Fin 2) = {1} := by decide
   have h₁ : Finset.univ.erase (1 : Fin 2) = {0} := by decide
   simpa [h₀, h₁, Fin.prod_univ_two, Pi.mul_def, Pi.add_def, add_comm] using he
 
 /-- The extended carré du champ is additive in its second argument. -/
-theorem Γ_add_right (hg : g ∈ 𝓐.A) (hf : f ∈ 𝓐.A) (hh : h ∈ 𝓐.A) :
+theorem Γ_add_right (g : E → ℝ) (hf : f ∈ 𝓐.A) (hh : h ∈ 𝓐.A) :
     𝓐.Γ g (f + h) =ᵐ[T.μ] 𝓐.Γ g f + 𝓐.Γ g h :=
-  (Γ_comm hg (add_mem hf hh)).trans <|
-    (Γ_add_left hf hh hg).trans ((Γ_comm hf hg).add (Γ_comm hh hg))
+  (𝓐.Γ_comm g (f + h)).trans <|
+    (Γ_add_left hf hh g).trans ((𝓐.Γ_comm f g).add (𝓐.Γ_comm h g))
 
 /-- The extended carré du champ is homogeneous in its second argument. -/
-theorem Γ_smul_right (c : ℝ) (hg : g ∈ 𝓐.A) (hf : f ∈ 𝓐.A) :
+theorem Γ_smul_right (𝓐 : T.ExtendedAlgebra) (c : ℝ) (g f : E → ℝ) :
     𝓐.Γ g (c • f) =ᵐ[T.μ] c • 𝓐.Γ g f :=
-  (Γ_comm hg (SMulMemClass.smul_mem c hf)).trans <|
-    (Γ_smul_left c hf hg).trans ((Γ_comm hf hg).const_smul c)
+  (𝓐.Γ_comm g (c • f)).trans <|
+    (𝓐.Γ_smul_left c f g).trans ((𝓐.Γ_comm f g).const_smul c)
 
 /-- The Leibniz rule for the extended carré du champ in its second argument. -/
-theorem Γ_mul_right (hh : h ∈ 𝓐.A) (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) :
+theorem Γ_mul_right (h : E → ℝ) (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) :
     𝓐.Γ h (f * g) =ᵐ[T.μ] f * 𝓐.Γ h g + g * 𝓐.Γ h f :=
-  (Γ_comm hh (mul_mem hf hg)).trans <|
-    (Γ_mul_left hf hg hh).trans
-      ((EventuallyEq.rfl.mul (Γ_comm hg hh)).add (EventuallyEq.rfl.mul (Γ_comm hf hh)))
-
-/-- The extended generator vanishes on constants. -/
-theorem L_const (c : ℝ) : 𝓐.L (fun _ ↦ c) =ᵐ[T.μ] 0 := by
-  simpa [Pi.zero_def] using
-    𝓐.L_comp (k := 0) (fun _ ↦ c) contDiff_const (fun i ↦ i.elim0) (fun i ↦ i.elim0)
-
-/-- The extended carré du champ vanishes when its first argument is constant. -/
-theorem Γ_const_left (c : ℝ) (hg : g ∈ 𝓐.A) : 𝓐.Γ (fun _ ↦ c) g =ᵐ[T.μ] 0 := by
-  simpa [Pi.zero_def] using
-    𝓐.Γ_comp (k := 0) (fun _ ↦ c) contDiff_const (fun i ↦ i.elim0) (fun i ↦ i.elim0) g hg
-
-/-- The extended carré du champ vanishes when its second argument is constant. -/
-theorem Γ_const_right (c : ℝ) (hg : g ∈ 𝓐.A) : 𝓐.Γ g (fun _ ↦ c) =ᵐ[T.μ] 0 :=
-  (Γ_comm hg (𝓐.A.algebraMap_mem c)).trans (Γ_const_left c hg)
+  (𝓐.Γ_comm h (f * g)).trans <|
+    (Γ_mul_left hf hg h).trans
+      ((EventuallyEq.rfl.mul (𝓐.Γ_comm g h)).add (EventuallyEq.rfl.mul (𝓐.Γ_comm f h)))
 
 /-- The energy density vanishes exactly for functions that are constant almost everywhere. -/
 theorem Γ_self_ae_eq_zero_iff (hf : f ∈ 𝓐.A) :
@@ -475,13 +502,12 @@ theorem Γ_self_ae_eq_zero_iff (hf : f ∈ 𝓐.A) :
     exact 𝓐.connexity ⟨f, hf⟩
   · rintro ⟨c, hc⟩
     have hcA : (fun _ : E ↦ c) ∈ 𝓐.A := 𝓐.A.algebraMap_mem c
-    exact (Γ_congr_ae hf hf hcA hcA hc hc).trans (Γ_const_left c hcA)
+    exact (Γ_congr_ae hf hf hcA hcA hc hc).trans (𝓐.Γ_const_left c _)
 
 /-- The chain rule in both slots on the diagonal of the extended carré du champ. -/
 theorem Γ_comp_self {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hf : f ∈ 𝓐.A) :
     𝓐.Γ (ψ ∘ f) (ψ ∘ f) =ᵐ[T.μ] fun x ↦ deriv ψ (f x) ^ 2 * 𝓐.Γ f f x := by
-  have hc := comp_mem_of_contDiff hψ hf
-  filter_upwards [Γ_comp_left hψ hf hc, Γ_comp_right hψ hf hf] with x h₁ h₂
+  filter_upwards [Γ_comp_left hψ hf (ψ ∘ f), Γ_comp_right hψ f hf] with x h₁ h₂
   rw [h₁, h₂]
   ring
 
