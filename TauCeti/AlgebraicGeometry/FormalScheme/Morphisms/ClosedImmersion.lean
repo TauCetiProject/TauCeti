@@ -161,7 +161,9 @@ theorem of_comp_of_isEmbedding (f : X ⟶ Y) (g : Y ⟶ Z) (hg : Topology.IsEmbe
     IsClosedImmersion f := by
   -- `(f ≫ g).hom` is by definition the composite of the morphisms of locally ringed spaces
   have hbase : Topology.IsClosedEmbedding f.hom.base := .of_comp hg (isClosedEmbedding (f ≫ g).hom)
-  refine ⟨⟨hbase, fun x ↦ ?_⟩, ?_⟩
+  refine { isClosedEmbedding := hbase
+           stalkMap_surjective := fun x ↦ ?_
+           isFiniteType_ker := ?_ }
   · have h := stalkMap_surjective (f ≫ g).hom x
     rw [show (f ≫ g).hom.stalkMap x = g.hom.stalkMap (f.hom.base x) ≫ f.hom.stalkMap x from
       LocallyRingedSpace.stalkMap_comp f.hom g.hom x] at h
