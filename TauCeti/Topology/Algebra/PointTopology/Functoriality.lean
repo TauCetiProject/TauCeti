@@ -30,7 +30,7 @@ construction of topological groups of rational points and integral points.
 
 ## References
 
-* B. Conrad, *Weil and Grothendieck approaches to adelic points*, Prop. 2.1 and Exercises 2.2–2.3.
+* B. Conrad, *Weil and Grothendieck approaches to adelic points*, Prop. 2.1 and Examples 2.2–2.3.
 * The surjective-precomposition argument follows Andrew Yang and Christian Merten's
   `CommRingCat.HomTopology.isClosedEmbedding_precomp_of_surjective` in Mathlib.
 -/
