@@ -185,8 +185,7 @@ private theorem exists_isPicardStep (hW : IsFilteredPreBrownianReal ℱ W P)
       (hω T).integrable one_le_two
   have hξp : IsStronglyProgressive ℱ fun (_ : ℝ≥0) ↦ ξ :=
     (isStronglyPredictable_const_bot (by rwa [bot_eq_zero])).isStronglyProgressive
-  have hbp := (hBf hb).isStronglyPredictable.isStronglyProgressive.integral_Ioc nnvolume 0
-  simp only [← timeMeasure_eq_nnvolume_restrict] at hbp
+  have hbp := (hBf hb).isStronglyPredictable.isStronglyProgressive.integral_timeMeasure
   have hYc : ∀ᵐ ω ∂P, Continuous fun t ↦
       ξ ω + (∫ s, b s (H s ω) ∂timeMeasure t) + J t ω := by
     filter_upwards [hi, hJ.ae_continuous] with ω h1 h2

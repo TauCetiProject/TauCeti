@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Horizon
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.StochasticExponential
-import Mathlib.Probability.StrongLaw
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Energy
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
@@ -16,6 +15,7 @@ import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Independence.ConvergingDensities
 import TauCeti.Probability.Independence.ExponentialMoments
 import TauCeti.Probability.Process.TimeIntegral
+import TauCeti.Probability.StrongLaw
 
 /-!
 # Girsanov's theorem
@@ -26,7 +26,7 @@ of a predictable process `H`. Suppose that the stochastic exponential
 with this density the process `W t - ∫ s in (0, min t T], H s` is again a pre-Brownian motion for
 the same filtration, and its paths are almost surely continuous if those of `W` are. The drift stops
 at `T`, so that the statement concerns all times; without stopping it, the process is a Brownian
-motion on `[0, T]`. For a constant `H` see
+motion on `[0, T]` if the paths of `W` are almost surely continuous there. For a constant `H` see
 `TauCeti.Probability.IsFilteredPreBrownianReal.sub_mul_min_tilted_mul_eval`.
 
 The expectation is one if `H` is bounded on `(0, T]`
@@ -55,8 +55,9 @@ independence of the past pass to the limit
 * `TauCeti.Probability.IsItoIntegral.isBrownianReal_sub_integral_of_integral_eq_one`: if moreover
   the paths of `W` are almost surely continuous, then under the new measure this process is a
   Brownian motion, also with almost surely continuous paths.
-* `TauCeti.Probability.IsItoIntegral.isBrownianOn_sub_integral`: under the same measure
-  `W t - ∫ s in (0, t], H s` is a Brownian motion on the horizon `[0, T]`.
+* `TauCeti.Probability.IsItoIntegral.isBrownianOn_sub_integral`: if the paths of `W` are
+  almost surely continuous on `[0, T]`, then under the same measure `W t - ∫ s in (0, t], H s` is a
+  Brownian motion on the horizon `[0, T]`.
 * `TauCeti.Probability.IsItoIntegral.isFilteredPreBrownianReal_sub_integral` and
   `TauCeti.Probability.IsItoIntegral.isBrownianReal_sub_integral`: the case of an `H` which is
   bounded on `(0, T]`.
@@ -184,13 +185,6 @@ private theorem setIntegral_mul_exp (hI : IsItoIntegral ℱ P W H I)
   rw [stochasticExponential_ite_add_indicator B H I hst htU (le_max_right _ _) a (h _), hs, ht,
     mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one]
 
-/-- The time integral of a predictable process, stopped at `T`, is adapted. -/
-private theorem adapted_integral_min (hH : IsStronglyPredictable ℱ H) (T : ℝ≥0) :
-    Adapted ℱ fun t ω ↦ ∫ s, H s ω ∂timeMeasure (min t T) := fun t ↦ by
-  simp only [timeMeasure_eq_nnvolume_restrict]
-  exact ((hH.isStronglyProgressive.integral_Ioc TauCeti.nnvolume 0).stronglyAdapted
-    (min t T)).measurable.mono (ℱ.mono (min_le_left _ _)) le_rfl
-
 /-- **Girsanov's theorem for a bounded integrand.** Let `W` be a real pre-Brownian motion for the
 filtration `ℱ`, and let `I` be an Itô integral against `W` of a predictable process `H` which is
 bounded on `(0, T]`. Under the measure with density `exp (I T - 1/2 ∫ s in (0, T], H s ^ 2)` the
@@ -219,7 +213,8 @@ theorem isFilteredPreBrownianReal_sub_integral (hI : IsItoIntegral ℱ P W H I)
       hZ.aemeasurable.restrict
   let X (t : ℝ≥0) (ω : Ω) : ℝ := W t ω - ∫ s, H s ω ∂timeMeasure (min t T)
   have hX : Adapted ℱ X := fun t ↦
-    (hW.adapted t).sub (adapted_integral_min hI.isStronglyPredictable T t)
+    (hW.adapted t).sub (hI.isStronglyPredictable.isStronglyProgressive
+      |>.stronglyAdapted_integral_timeMeasure_min T t).measurable
   have key {s t : ℝ≥0} (hst : s ≤ t) : HasLaw (X t - X s) (gaussianReal 0 (t - s)) Q ∧
       Indep (.comap (X t - X s) inferInstance) (ℱ s) Q := by
     refine hasLaw_and_indep_of_setIntegral_exp_eq
@@ -234,9 +229,15 @@ theorem isFilteredPreBrownianReal_sub_integral (hI : IsItoIntegral ℱ P W H I)
   filter_upwards [hQP.ae_le hW.eval_zero_ae_eq_zero] with ω hω
   simp [X, hω]
 
-private theorem tendsto_truncation {α : Type*} (f : α → ℝ) (x : α) :
-    Tendsto (truncation f · x) atTop (𝓝 (f x)) :=
-  tendsto_const_nhds.congr' ((eventually_gt_atTop |f x|).mono fun _ h ↦ (truncation_eq_self h).symm)
+/-- Truncating the values of a predictable process gives a predictable process. -/
+private theorem isStronglyPredictable_truncation (hH : IsStronglyPredictable ℱ H) (A : ℝ) :
+    IsStronglyPredictable ℱ fun t ω ↦ truncation (H · ω) A t := by
+  have h : Function.uncurry (fun t ω ↦ truncation (H · ω) A t) =
+      truncation (Function.uncurry H) A := by
+    ext p
+    simp only [truncation, Function.uncurry_def, Function.comp_apply]
+  rw [IsStronglyPredictable, h]
+  exact StronglyMeasurable.truncation hH A
 
 /-- The Itô integrals of the truncations of `H` converge in probability to the one of `H`. -/
 private theorem exists_isItoIntegral_truncation (hI : IsItoIntegral ℱ P W H I)
@@ -245,8 +246,7 @@ private theorem exists_isItoIntegral_truncation (hI : IsItoIntegral ℱ P W H I)
       (∀ n : ℕ, IsItoIntegral ℱ P W (fun t ω ↦ truncation (H · ω) n t) (J n)) ∧
       TendstoInMeasure P (J · T) atTop (I T) := by
   have hloc (n : ℕ) : LocallyBrownianIntegrable ℱ P fun t ω ↦ truncation (H · ω) n t := by
-    refine ⟨((measurable_id.indicator measurableSet_Ioc).comp
-      hI.isStronglyPredictable.measurable).stronglyMeasurable, ?_⟩
+    refine ⟨isStronglyPredictable_truncation hI.isStronglyPredictable n, ?_⟩
     filter_upwards [hI.locallyBrownianIntegrable.ae_memLp] with ω h S
     exact (h S).of_le (h S).aestronglyMeasurable.truncation
       (.of_forall fun t ↦ abs_truncation_le_abs_self _ _ t)
@@ -256,17 +256,6 @@ private theorem exists_isItoIntegral_truncation (hI : IsItoIntegral ℱ P W H I)
     (.of_forall fun ω ↦ .of_forall fun n ↦ .of_forall fun s ↦ abs_truncation_le_abs_self _ _ s)
     (.of_forall fun ω ↦ .of_forall fun s ↦
       (tendsto_truncation (H · ω) s).comp tendsto_natCast_atTop_atTop)⟩
-
-/-- The integrals of the squares of the truncations of a function in `L²` converge. -/
-private theorem tendsto_integral_truncation_sq {α : Type*} {_ : MeasurableSpace α} {μ : Measure α}
-    {f : α → ℝ} (hf : MemLp f 2 μ) :
-    Tendsto (fun A ↦ ∫ x, truncation f A x ^ 2 ∂μ) atTop (𝓝 (∫ x, f x ^ 2 ∂μ)) := by
-  refine tendsto_integral_filter_of_dominated_convergence (f · ^ 2)
-    (.of_forall fun A ↦ hf.aestronglyMeasurable.truncation.pow 2)
-    (.of_forall fun A ↦ .of_forall fun x ↦ ?_) hf.integrable_sq
-    (.of_forall fun x ↦ (tendsto_truncation f x).pow 2)
-  rw [norm_of_nonneg (sq_nonneg _)]
-  exact sq_le_sq.2 (abs_truncation_le_abs_self _ _ _)
 
 /-- **Girsanov's theorem.** Let `W` be a real pre-Brownian motion for the filtration `ℱ`, and let
 `I` be an Itô integral of `H` against `W`. If `exp (I T - 1/2 ∫ s in (0, T], H s ^ 2)` has
@@ -286,7 +275,8 @@ theorem isFilteredPreBrownianReal_sub_integral_of_integral_eq_one (hI : IsItoInt
   let Y (n : ℕ) (t : ℝ≥0) (ω : Ω) : ℝ :=
     W t ω - ∫ s, truncation (H · ω) (ns n) s ∂timeMeasure (min t T)
   have hX : Adapted ℱ X := fun t ↦
-    (hW.adapted t).sub (adapted_integral_min hI.isStronglyPredictable T t)
+    (hW.adapted t).sub (hI.isStronglyPredictable.isStronglyProgressive
+      |>.stronglyAdapted_integral_timeMeasure_min T t).measurable
   -- the theorem for the bounded integrands
   have hY (n : ℕ) := (hJ (ns n)).isFilteredPreBrownianReal_sub_integral (T := T) hW
     (.of_forall fun p ↦ abs_truncation_le_bound (H · p.2) (ns n) p.1)
@@ -299,7 +289,7 @@ theorem isFilteredPreBrownianReal_sub_integral_of_integral_eq_one (hI : IsItoInt
     filter_upwards [hJT, hpath] with ω hJT h
     simp only [stochasticExponential_def]
     exact ENNReal.tendsto_ofReal ((continuous_exp.tendsto _).comp (hJT.sub
-      (((tendsto_integral_truncation_sq h).comp hns').div_const 2)))
+      (((tendsto_integral_truncation_pow h).comp hns').div_const 2)))
   have key {s t : ℝ≥0} (hst : s ≤ t) := hasLaw_and_indep_withDensity_of_tendsto (l := atTop)
     (Y := fun n ↦ Y n t - Y n s) (Y₀ := X t - X s) (ℱ.le s)
     (fun n ↦ ((hJ (ns n)).aestronglyMeasurable_stochasticExponential hW.adapted
@@ -350,9 +340,8 @@ theorem isBrownianOn_sub_integral (hI : IsItoIntegral ℱ P W H I)
       (withDensity_absolutelyContinuous _ _).ae_le
         hI.locallyBrownianIntegrable.ae_memLp_timeMeasure] with ω hω hH
     exact (hω.sub (continuousOn_integral_timeMeasure ((hH T).integrable one_le_two))).congr hstop
-  · have h := (hW.adapted t).sub (adapted_integral_min hI.isStronglyPredictable t t)
-    simp only [min_self] at h
-    exact h.stronglyMeasurable
+  · exact (hW.adapted t).stronglyMeasurable.sub
+      (hI.isStronglyPredictable.isStronglyProgressive.integral_timeMeasure.stronglyAdapted t)
 
 /-- **Girsanov's theorem for a bounded integrand**, with continuous paths. Let `W` be a real
 Brownian motion for the filtration `ℱ` with almost surely continuous paths, and let `I` be an Itô

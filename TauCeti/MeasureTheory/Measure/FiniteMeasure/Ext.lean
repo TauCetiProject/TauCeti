@@ -310,17 +310,12 @@ theorem eq_of_forall_lintegral_le_of_measure_univ_le {E : Type*} [TopologicalSpa
   refine ext_of_forall_lintegral_eq_of_IsFiniteMeasure fun g ↦ (h g).antisymm ?_
   -- apply the bound to `c - g`, where `c` is an upper bound of `g`
   obtain ⟨c, hc⟩ : ∃ c : ℝ≥0, ∀ x, g x ≤ c := ⟨_, BoundedContinuousFunction.NNReal.upper_bound g⟩
-  let g' : E →ᵇ ℝ≥0 := .mkOfBound ⟨fun x ↦ c - g x, by fun_prop⟩ c fun x y ↦ by
-    rw [NNReal.dist_eq, abs_le]
-    have h1 : ((c - g x : ℝ≥0) : ℝ) ≤ c := NNReal.coe_le_coe.2 tsub_le_self
-    have h2 : ((c - g y : ℝ≥0) : ℝ) ≤ c := NNReal.coe_le_coe.2 tsub_le_self
-    constructor <;> simp only [ContinuousMap.coe_mk] <;>
-      linarith [(c - g x).coe_nonneg, (c - g y).coe_nonneg]
+  let g' : E →ᵇ ℝ≥0 := BoundedContinuousFunction.const E c - g
   have hadd (κ : Measure E) : ∫⁻ x, g x ∂κ + ∫⁻ x, g' x ∂κ = c * κ univ := by
     rw [← lintegral_add_left g.continuous.measurable.coe_nnreal_ennreal, ← lintegral_const]
     exact lintegral_congr fun x ↦ by
-      rw [← ENNReal.coe_add]
-      exact congrArg _ (add_tsub_cancel_of_le (hc x))
+      rw [sub_apply, BoundedContinuousFunction.const_apply,
+        ← ENNReal.coe_add, add_tsub_cancel_of_le (hc x)]
   have hfin : ∫⁻ x, g' x ∂ν ≠ ∞ := (g'.lintegral_lt_top_of_nnreal ν).ne
   refine ENNReal.le_of_add_le_add_right hfin ?_
   rw [hadd ν, hle.antisymm' hmass, ← hadd μ]

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Probability.Kernel.MeasurableIntegral
 public import Mathlib.Probability.Process.Stopping
-import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Kernel.Composition.MapComap
+public import TauCeti.Probability.Process.TimeMeasure
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 
 /-!
@@ -18,7 +18,10 @@ Time integration of a strongly progressive process remains strongly progressive 
 original filtration. The integrating measure may depend on the sample, provided its restriction
 to each time horizon is an s-finite kernel measurable at that horizon. This applies to signed
 and Banach-valued drift integrals, without integrability in the sample variable or usual
-conditions on the filtration. The integrals run over all times up to `t`, or over `(a, t]`.
+conditions on the filtration. The integrals run over all times up to `t`, or over `(a, t]`. For
+Lebesgue measure on `(0, t]` see `MeasureTheory.IsStronglyProgressive.integral_timeMeasure`, and
+`MeasureTheory.IsStronglyProgressive.stronglyAdapted_integral_timeMeasure_min` for the integral
+stopped at a fixed time.
 Stopping the integral over all times up to `t` at `τ`, for a measure that does not depend on the
 sample, gives the integral over the times up to `t` and up to `τ`
 (`MeasureTheory.stoppedProcess_setIntegral_Iic`).
@@ -140,6 +143,22 @@ theorem IsStronglyProgressive.integral_Ioc (hH : IsStronglyProgressive F H)
   have h (t : ι) : (μ.restrict (Ioi a)).restrict (Iic t) = μ.restrict (Ioc a t) := by
     rw [Measure.restrict_restrict measurableSet_Iic, inter_comm, Ioi_inter_Iic]
   simpa only [h] using hH.integral_Iic (μ.restrict (Ioi a))
+
+/-- The time integral `t ↦ ∫ s in (0, t], H s` of a strongly progressive process is strongly
+progressive. No integrability is required. -/
+theorem IsStronglyProgressive.integral_timeMeasure {F : Filtration ℝ≥0 ‹MeasurableSpace Ω›}
+    {H : ℝ≥0 → Ω → E} (hH : IsStronglyProgressive F H) :
+    IsStronglyProgressive F fun t ω ↦ ∫ s, H s ω ∂TauCeti.Probability.timeMeasure t := by
+  simpa only [TauCeti.Probability.timeMeasure_eq_nnvolume_restrict] using
+    hH.integral_Ioc TauCeti.nnvolume 0
+
+/-- The time integral `t ↦ ∫ s in (0, min t T], H s` of a strongly progressive process, stopped at a
+fixed time `T`, is strongly adapted. No integrability is required. -/
+theorem IsStronglyProgressive.stronglyAdapted_integral_timeMeasure_min
+    {F : Filtration ℝ≥0 ‹MeasurableSpace Ω›} {H : ℝ≥0 → Ω → E} (hH : IsStronglyProgressive F H)
+    (T : ℝ≥0) :
+    StronglyAdapted F fun t ω ↦ ∫ s, H s ω ∂TauCeti.Probability.timeMeasure (min t T) := fun t ↦
+  (hH.integral_timeMeasure.stronglyAdapted (min t T)).mono (F.mono (min_le_left t T))
 
 /-- Let `P` be an s-finite measure on `Ω`, and let `μ` be a measure on `ℝ≥0` which is finite on
 `[0, t]`, for instance Lebesgue measure. Let `Z` be a process which is a.e. strongly measurable

@@ -158,10 +158,9 @@ integrand `H` is strongly adapted. -/
 theorem _root_.MeasureTheory.StronglyAdapted.stochasticExponential (hI : StronglyAdapted ℱ I)
     (hH : IsStronglyProgressive ℱ H) :
     StronglyAdapted ℱ (TauCeti.Probability.stochasticExponential I H) := fun t ↦ by
-  simp only [funext (stochasticExponential_def I H t), div_eq_mul_inv, sq,
-    timeMeasure_eq_nnvolume_restrict]
+  simp only [funext (stochasticExponential_def I H t), div_eq_mul_inv, sq]
   exact continuous_exp.comp_stronglyMeasurable ((hI t).sub
-    ((((hH.mul hH).integral_Ioc TauCeti.nnvolume 0).stronglyAdapted t).mul_const _))
+    (((hH.mul hH).integral_timeMeasure.stronglyAdapted t).mul_const _))
 
 /-- On a horizon `[0, T]` on which `H` is bounded by `K`, there are elementary exponentials whose
 heights are bounded by `K` and which converge in probability to the stochastic exponential of an Itô

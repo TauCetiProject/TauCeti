@@ -54,8 +54,14 @@ array indexed by `ℕ × ℕ`, the entries of the square corner `Fin n × Fin n`
 segment of length `n ^ 2` of the shell-by-shell enumeration `Nat.unpair`. In both cases the strong
 law then controls the averages over these corners.
 
+The file starts with convergence results for Mathlib's truncations `ProbabilityTheory.truncation`,
+which replace the values of a function outside `(-A, A]` by `0`.
+
 ## Main results
 
+* `ProbabilityTheory.tendsto_truncation`, `ProbabilityTheory.tendsto_integral_truncation_pow` — as
+  `A → ∞`, the truncations of `f` converge pointwise to `f`, and the integrals of their `n`-th
+  powers converge to the one of `f ^ n` if `f` is in `Lⁿ`.
 * `TauCeti.ae_tendsto_sampleMean_of_hasLaw` — the strong law for a statistic of pairwise independent
   samples of a common law.
 * `TauCeti.ae_tendsto_sampleMean_of_iid` and `TauCeti.tendstoInMeasure_sampleMean_of_iid` —
@@ -129,6 +135,39 @@ noncomputable section
 open Filter MeasureTheory ProbabilityTheory
 
 open scoped Topology ENNReal NNReal
+
+namespace ProbabilityTheory
+
+variable {α : Type*}
+
+/-- Truncations of a strongly measurable function are strongly measurable. This is the version of
+Mathlib's `MeasureTheory.AEStronglyMeasurable.truncation` without a measure. -/
+theorem _root_.MeasureTheory.StronglyMeasurable.truncation {_ : MeasurableSpace α} {f : α → ℝ}
+    (hf : StronglyMeasurable f) (A : ℝ) : StronglyMeasurable (truncation f A) := by
+  simpa only [ProbabilityTheory.truncation] using
+    ((measurable_id.indicator measurableSet_Ioc).comp hf.measurable).stronglyMeasurable
+
+/-- The truncations of a function converge pointwise to the function. -/
+theorem tendsto_truncation (f : α → ℝ) (x : α) :
+    Tendsto (truncation f · x) atTop (𝓝 (f x)) :=
+  tendsto_const_nhds.congr' ((eventually_gt_atTop |f x|).mono fun _ h ↦ (truncation_eq_self h).symm)
+
+/-- The integrals of the `n`-th powers of the truncations of a function in `Lⁿ` converge to the
+integral of its `n`-th power. Mathlib's `ProbabilityTheory.tendsto_integral_truncation` is the case
+`n = 1`. -/
+theorem tendsto_integral_truncation_pow {_ : MeasurableSpace α} {μ : Measure α} {f : α → ℝ} {n : ℕ}
+    (hf : MemLp f n μ) :
+    Tendsto (fun A ↦ ∫ x, truncation f A x ^ n ∂μ) atTop (𝓝 (∫ x, f x ^ n ∂μ)) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  refine tendsto_integral_filter_of_dominated_convergence (‖f ·‖ ^ n)
+    (.of_forall fun A ↦ hf.aestronglyMeasurable.truncation.pow n)
+    (.of_forall fun A ↦ .of_forall fun x ↦ ?_) (hf.integrable_norm_pow hn)
+    (.of_forall fun x ↦ (tendsto_truncation f x).pow n)
+  rw [norm_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (abs_truncation_le_abs_self f A x) n
+
+end ProbabilityTheory
 
 namespace TauCeti
 

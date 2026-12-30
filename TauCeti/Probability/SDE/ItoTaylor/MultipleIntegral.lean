@@ -290,8 +290,7 @@ theorem exists_isMultipleItoIntegral
       have hJ : IsMultipleItoIntegral ℱ P W g (α ++ [0]) fun t ω ↦ ∫ s, K s ω ∂timeMeasure t :=
         .time α K _ hK (hKc.mono fun ω hω T ↦
           memLp_one_iff_integrable.1 (hω.memLp_timeMeasure 1 T)) .rfl
-      refine ⟨_, hJ, ?_, hJ.ae_continuous_of_ne_nil (by simp)⟩
-      simpa only [timeMeasure_eq_nnvolume_restrict] using hKprog.integral_Ioc nnvolume 0
+      exact ⟨_, hJ, hKprog.integral_timeMeasure, hJ.ae_continuous_of_ne_nil (by simp)⟩
     | succ j =>
       have hj : j.succ ∈ α ++ [j.succ] := List.mem_append_right _ (List.mem_singleton_self _)
       obtain ⟨H, I, -, hH, hI, hIprog, -⟩ :=
