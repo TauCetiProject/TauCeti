@@ -566,7 +566,10 @@ theorem isEquivalence_ofHomRevFunctor (hE : E ≤ isomorphisms C) :
     have : IsIso r := hE _ hr
     refine ⟨(inv r ≫ l).op, ?_⟩
     simp only [ofHomRevFunctor_map, Functor.id_map, Quiver.Hom.unop_op]
-    exact homMk_eq_homMk_iff.2 ⟨(asIso r).symm, by simp, by simp⟩⟩
+    rw [← homMk_id_right _ _ (E.id_mem _)]
+    -- Unfold the identity functor on the source of the reversed map.
+    erw [homMk_eq_homMk_iff]
+    exact ⟨(asIso r).symm, by simp, by simp⟩⟩
   essSurj := ⟨fun X ↦ ⟨.op X.obj, ⟨Iso.refl X⟩⟩⟩
 
 /-- If all right legs are isomorphisms, the category of correspondences is `Cᵒᵖ`. -/
