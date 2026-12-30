@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
-public import TauCeti.AlgebraicGeometry.Morphisms.ArcCover
+public import TauCeti.AlgebraicGeometry.Morphisms.ArcCover.Basic
 public import TauCeti.Topology.Spectral.Submersion
 import Mathlib.AlgebraicGeometry.Properties
 import TauCeti.RingTheory.Spectrum.Prime.Interval.Valuation
@@ -63,9 +63,11 @@ theorem IsArcCover.exists_specializes_of_covBy (f : Y ⟶ X) [IsArcCover f]
   obtain ⟨a, b, hab, ha, hb⟩ :=
     IsArcCover.exists_specializes f (Spec.map (CommRingCat.ofHom φ) ≫ i)
   -- The test sends the generic and closed points to the two stalk primes.
-  erw [Scheme.Hom.comp_apply, Spec.map_apply, CommRingCat.hom_ofHom, hφ] at ha
-  erw [Scheme.Hom.comp_apply, Spec.map_apply, CommRingCat.hom_ofHom, hφ'] at hb
-  exact ⟨a, b, hab, ha.trans hp, hb.trans hq⟩
+  have hmap (w : Spec (.of V)) :
+      (Spec.map (CommRingCat.ofHom φ) ≫ i) w = i (PrimeSpectrum.comap φ w) := by
+    rw [Scheme.Hom.comp_apply, Spec.map_apply, CommRingCat.hom_ofHom]
+  exact ⟨a, b, hab, ha.trans ((hmap _).trans ((congrArg i hφ).trans hp)),
+    hb.trans ((hmap _).trans ((congrArg i hφ').trans hq))⟩
 
 /-- A quasi-compact arc-cover from a quasi-separated scheme to a quasi-compact scheme
 is a spectral submersion. -/
@@ -91,8 +93,8 @@ theorem IsArcCover.of_isSpectralSubmersion [QuasiSeparatedSpace Y]
     hf.exists_specializes_of_forall_eq_or_eq
       (specializes_closedPoint (⊥ : PrimeSpectrum V)) IsLocalRing.Ring.KrullDimLE.eq_bot_or_eq_top
 
-/-- To detect arc-covers it suffices to test spectral submersiveness after base change to
-valuation spectra of rank at most one. -/
+/-- A quasi-separated morphism is an arc-cover if it is a spectral submersion after every
+base change to a valuation spectrum of rank at most one. -/
 theorem IsArcCover.of_forall_isSpectralSubmersion (f : Y ⟶ X) [QuasiSeparated f]
     (h : ∀ (V : Type u) [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V]
       (g : Spec (.of V) ⟶ X), IsSpectralSubmersion (pullback.snd f g)) :

@@ -269,17 +269,20 @@ theorem isArcCover_iff_exists_specializes_of_valuationRing {V : Type u} [CommRin
   suffices IsArcCover (Y.fromSpecStalk b ≫ f) from IsArcCover.of_comp (Y.fromSpecStalk b) f
   obtain ⟨φ, hφ⟩ := Spec.map_surjective (Y.fromSpecStalk b ≫ f)
   rw [← hφ, IsArcCover.SpecMap_iff, RingHom.isArcCover_iff_exists_isPrime_le_of_valuationRing]
+  have hmap (w : Spec (Y.presheaf.stalk b)) :
+      PrimeSpectrum.comap φ.hom w = f (Y.fromSpecStalk b w) := by
+    refine (Spec.map_apply φ w).symm.trans ?_
+    rw [hφ, Scheme.Hom.comp_apply]
   refine ⟨p.asIdeal, maximalIdeal _, p.isPrime, inferInstance, le_maximalIdeal p.isPrime.ne_top,
     ?_, ?_⟩
-  · have he : Spec.map φ p = (⊥ : PrimeSpectrum V) := by
-      rw [hφ, Scheme.Hom.comp_apply, hp, ha]
-    erw [Spec.map_apply, PrimeSpectrum.ext_iff, PrimeSpectrum.comap_asIdeal,
-      PrimeSpectrum.asIdeal_bot] at he
+  · have he := (hmap p).trans ((congrArg f hp).trans ha)
+    exact (PrimeSpectrum.comap_asIdeal φ.hom p).symm.trans
+      ((PrimeSpectrum.ext_iff.mp he).trans PrimeSpectrum.asIdeal_bot)
+  · have he := (hmap (closedPoint (Y.presheaf.stalk b))).trans
+      ((congrArg f Scheme.fromSpecStalk_closedPoint).trans hb)
+    -- The ideal of the closed point is the maximal ideal on both spectra.
+    rw [PrimeSpectrum.ext_iff, PrimeSpectrum.comap_asIdeal] at he
     exact he
-  · have he : Spec.map φ (closedPoint (Y.presheaf.stalk b)) = closedPoint V := by
-      erw [hφ, Scheme.Hom.comp_apply, Scheme.fromSpecStalk_closedPoint, hb]
-    erw [Spec.map_apply, PrimeSpectrum.ext_iff, PrimeSpectrum.comap_asIdeal] at he
-    simpa only [closedPoint] using he
 
 /-- A Milnor square gives an arc-cover of schemes: if `f : A →+* B` carries the ideal `I`
 bijectively onto an ideal of `B`, then `Spec (A ⧸ I) ⨿ Spec B ⟶ Spec A` is an arc-cover. -/
