@@ -84,8 +84,9 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   `TauCeti.TateModule.ker_proj`; when the transition maps are surjective, the projection induces
   `T_p A / p^n ≅ A[p^n]` (`TauCeti.TateModule.quotientEquivLevel`).
 * `TauCeti.TateModule.mem_maximalIdeal_pow_smul_top_iff`: the same kernel as the `ℤ_p`-submodule
-  `𝔪^n T_p A`, for `𝔪` the maximal ideal of `ℤ_p`. So the endomorphism of `T_p A` induced by `f` is
-  the identity modulo `𝔪^n` exactly when `f` fixes `A[p^n]`
+  `𝔪^n T_p A`, for `𝔪` the maximal ideal of `ℤ_p`. So, when the projection to `A[p^n]` is
+  surjective, the endomorphism of `T_p A` induced by `f` is the identity modulo `𝔪^n` exactly when
+  `f` fixes `A[p^n]`
   (`TauCeti.TateModule.range_mapLinearMap_sub_one_le_maximalIdeal_pow_smul_top_iff`).
 * `TauCeti.TateModule.eq_one_of_isOfFinOrder_of_forall_proj_eq`: **Serre's lemma**. An
   endomorphism of finite order of `T_p A` inducing the identity on `A[p^k]`, with `p^k ≥ 3`, is the
