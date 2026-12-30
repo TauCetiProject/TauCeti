@@ -61,15 +61,17 @@ such as `∃ x, x = x`, holds exactly in the nonempty structures.
 `FirstOrder.Language.Sentence.realize_cardGe_two_iff` says that Mathlib's sentence
 `Sentence.cardGe L 2`, asserting two distinct elements, holds exactly in the nontrivial structures.
 
-`FirstOrder.Language.Formula.exists_forall_realize_of_forall_realize_imp` and
-`FirstOrder.Language.Formula.exists_forall_realize_image_relabel_of_forall_realize_imp` transfer
-finite satisfiability for formulas in finitely many additional variables `γ`: if every formula
-true at a tuple `a` is true at a tuple `b`, then any finite set of formulas in those finitely
-many additional variables `γ` that has a common solution over `a` has one over `b` (and any set
-of such formulas that is finitely satisfiable over `a` remains finitely satisfiable over `b`
-after relabelling parameters along a map `r : α → β`). This is how partial types in finitely many
-variables with parameters move along elementary embeddings and along embeddings of substructures
-into models of a theory with quantifier elimination.
+`FirstOrder.Language.Formula.exists_forall_realize_of_forall_realize_imp` transfers satisfiability
+of finite sets of formulas in finitely many additional variables `γ`: if every formula true at a
+tuple `a : α → M` is true at a tuple `b : α → N`, then any finite set of formulas in those finitely
+many additional variables `γ` that has a common solution over `a` has one over `b`.
+`FirstOrder.Language.Formula.exists_forall_realize_image_relabel_of_forall_realize_imp` states the
+relabelled form for a map `r : α → β`: if every formula true at `a : α → M` is true at
+`b ∘ r : α → N`, then any set of formulas in finitely many additional variables `γ` that is
+finitely satisfiable over `a` remains finitely satisfiable over `b` after relabelling its
+parameters along `r`. This is how partial types in finitely many variables with parameters move
+along elementary embeddings and along embeddings of substructures into models of a theory with
+quantifier elimination.
 -/
 
 public section
