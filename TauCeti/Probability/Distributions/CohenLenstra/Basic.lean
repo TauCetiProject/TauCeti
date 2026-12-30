@@ -207,8 +207,9 @@ theorem half_lt_cohenLenstraConstant (hp : p ≠ 1) {u : ℕ} (h : p ≠ 2 ∨ u
     · have hp₃ : (3 : ℝ) ≤ p := by exact_mod_cast (show 3 ≤ p by omega)
       have : x ≤ q := pow_le_of_le_one hq₀.le hq₁.le u.succ_ne_zero
       nlinarith
-  have hc : cohenLenstraConstant p u = ∏' n : ℕ, (1 - x * q ^ n) :=
-    tprod_congr fun n ↦ by ring
+  have hc : cohenLenstraConstant p u = ∏' n : ℕ, (1 - x * q ^ n) := by
+    rw [cohenLenstraConstant_def]
+    exact tprod_congr fun n ↦ by simp only [x, q]; ring
   rw [hc]
   refine lt_of_lt_of_le ?_
     (one_sub_mul_one_sub_div_le_tprod_one_sub_mul_pow (by linarith) hq₀.le hq₁)

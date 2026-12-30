@@ -199,9 +199,7 @@ theorem eq_cohenLenstraWeight_of_surjectionMoment_eq (hp : p.Prime) (hpu : p ≠
     (tendsto_pow_atTop_nhds_zero_of_lt_one hβ₀ hβ₁) fun n ↦ hpow n X
   -- `ν(X)` is finite, being at most the total mass `⟨Sur(-, 0)⟩_ν = 1`.
   have hfin : ν X ≠ ∞ := by
-    have h0 := hν 0
-    rw [surjectionMoment_zero_right, card_toGroup, fst_zero, pow_zero, Nat.cast_one, inv_one,
-      one_pow] at h0
+    have h0 : ∑' X, ν X = 1 := by simpa [surjectionMoment_zero_right] using hν 0
     exact ne_top_of_le_ne_top ENNReal.one_ne_top (h0 ▸ le_tsum ν X)
   have : NeZero p := ⟨hp.ne_zero⟩
   have hw : (0 : ℝ) < (Nat.card (toGroup p X) : ℝ) ^ u * Nat.card (toGroup p X ≃+ toGroup p X) :=
