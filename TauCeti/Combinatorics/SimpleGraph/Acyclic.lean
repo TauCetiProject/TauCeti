@@ -42,6 +42,8 @@ its finite subgraphs are.
   complement is acyclic exactly when the graphs induced on `s` and on the complement are.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
+* `SimpleGraph.IsAcyclic.exists_card_neighborFinset_inter_le_one`: every nonempty finite set of
+  vertices in a locally finite forest contains a vertex with at most one neighbour in the set.
 * `SimpleGraph.IsAcyclic.exists_degree_eq_one_of_ne_bot`: a locally finite forest with finitely
   many edges and at least one edge has a vertex of degree one.
 * `SimpleGraph.exists_isCycle_of_forall_degree_ne_one`: a locally finite graph with finitely many
@@ -208,6 +210,22 @@ theorem IsAcyclic.exists_degree_le_one {V : Type*} {G : SimpleGraph V}
   have hle : ∑ _v : V, 2 ≤ ∑ v, G.degree v := Finset.sum_le_sum fun v _ ↦ h v
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_eq_nat_card] at hle
   omega
+
+open Finset in
+/-- Every nonempty finite set of vertices in a locally finite forest contains a vertex with at
+most one neighbour in the set. -/
+theorem IsAcyclic.exists_card_neighborFinset_inter_le_one {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} [G.LocallyFinite] (hG : G.IsAcyclic) {W : Finset V} (hW : W.Nonempty) :
+    ∃ v ∈ W, #(G.neighborFinset v ∩ W) ≤ 1 := by
+  have : Nonempty (W : Set V) := hW.to_subtype
+  classical
+  obtain ⟨⟨v, hv⟩, hdeg⟩ := (hG.induce (W : Set V)).exists_degree_le_one
+  refine ⟨v, hv, ?_⟩
+  have hmap : ((G.induce (W : Set V)).neighborFinset ⟨v, hv⟩).map (.subtype (· ∈ W)) =
+      G.neighborFinset v ∩ W := by
+    ext x; simp
+  rw [← hmap, Finset.card_map, card_neighborFinset_eq_degree]
+  exact hdeg
 
 /-- **A forest with finitely many edges and an edge has a leaf**: a vertex of degree one. -/
 theorem IsAcyclic.exists_degree_eq_one_of_ne_bot {V : Type*} {G : SimpleGraph V}

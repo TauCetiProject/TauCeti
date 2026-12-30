@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Fintype.Card
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Data.Finset.Laminar
@@ -34,7 +35,15 @@ unchanged (`SimpleGraph.Reachable.reachable_deleteEdges_sup_edge_eq`); this is t
 for spanning forests.
 
 The side of `u` can also be recognized without walks: in a preconnected graph it is the unique set
-containing `u` but not `v` that no other edge leaves (`SimpleGraph.edgeSide_eq_of_forall_adj`).
+containing `u` but not `v` that no other edge leaves (`SimpleGraph.edgeSide_eq_of_forall_adj`),
+and `s(u, v)` is the only edge with one end on `G.edgeSide u v` and the other off it
+(`SimpleGraph.Adj.eq_of_mem_edgeSide_of_notMem`). In a forest, distinct bridges at `v` have
+disjoint far sides (`SimpleGraph.IsBridge.disjoint_edgeSide_of_adj`,
+`SimpleGraph.IsAcyclic.pairwiseDisjoint_edgeSide_neighborFinset`), deleting `u` from
+`G.edgeSide u v` leaves the union of the sides of neighbours `w ≠ v` of `u`
+(`SimpleGraph.IsAcyclic.biUnion_edgeSide_erase_neighborFinset`, and in a tree
+`SimpleGraph.IsTree.biUnion_edgeSide_neighborFinset`), and for an edge `uv`, membership in
+`G.edgeSide u v` is characterized by distance (`SimpleGraph.IsAcyclic.mem_edgeSide_iff_dist_eq`).
 This identifies the sides of a tree after local changes to its edges. In a tree, the bipartitions
 given by the sides of two edges never cross (`SimpleGraph.IsTree.not_crosses_edgeSide`), so the
 edges of a tree determine a non-crossing family of cuts. The main case needs only
@@ -355,5 +364,128 @@ theorem IsPath.mem_edges_iff_notMem_edgeSide (hG : G.IsAcyclic) {p : G.Walk s t}
   exact not_congr ⟨(mem_edgeSide.mp hs).trans, (mem_edgeSide.mp hs).symm.trans⟩
 
 end Walk
+
+/-- The only edge leaving the side of `u` for `s(u, v)` is `s(u, v)` itself: if `a` lies on the
+side of `u`, `b` lies off it, and `a` is adjacent to `b`, then `a = u` and `b = v`. -/
+theorem Adj.eq_of_mem_edgeSide_of_notMem {a b : V} (hab : G.Adj a b)
+    (ha : a ∈ G.edgeSide u v) (hb : b ∉ G.edgeSide u v) : a = u ∧ b = v := by
+  have he : s(a, b) = s(u, v) := by
+    by_contra hne
+    exact hb ((hab.mem_edgeSide_iff hne).mp ha)
+  rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact ⟨rfl, rfl⟩
+  · exact (hb (self_mem_edgeSide G b a)).elim
+
+/-- If `s(u₁, v)` and `s(u₂, v)` are bridges at `v` with `u₁ ≠ u₂` and `v` adjacent to `u₂`,
+their far sides are disjoint. -/
+theorem IsBridge.disjoint_edgeSide_of_adj {u₁ u₂ : V} (h₁ : G.IsBridge s(u₁, v))
+    (h₂ : G.IsBridge s(u₂, v)) (hu₂ : G.Adj v u₂) (hne : u₁ ≠ u₂) :
+    Disjoint (G.edgeSide u₁ v) (G.edgeSide u₂ v) := by
+  classical
+  refine Finset.disjoint_left.mpr fun z hz₁ hz₂ ↦ ?_
+  obtain ⟨q⟩ := mem_edgeSide.mp hz₂
+  have hne_v : ∀ w ∈ q.support, w ≠ v := by
+    intro w hw h
+    subst h
+    exact h₂.notMem_edgeSide (mem_edgeSide.mpr (q.takeUntil w hw).reachable)
+  have hstep : ∀ {a b : V} (p : (G.deleteEdges {s(u₂, v)}).Walk a b),
+      (∀ w ∈ p.support, w ≠ v) → (a ∈ G.edgeSide u₁ v ↔ b ∈ G.edgeSide u₁ v) := by
+    intro a b p
+    induction p with
+    | nil => intro _; exact Iff.rfl
+    | @cons a b c hab p ih =>
+      intro hp
+      have ha := hp a (Walk.start_mem_support _)
+      have hb := hp b (by simp)
+      exact ((deleteEdges_adj.mp hab).1.mem_edgeSide_iff_of_ne ha hb).trans
+        (ih fun w hw ↦ hp w (by simp [hw]))
+  exact h₁.notMem_edgeSide_of_adj hu₂ hne.symm ((hstep q hne_v).mpr hz₁)
+
+/-- In a finite acyclic graph, the sides of the neighbours of `v` are pairwise disjoint. -/
+theorem IsAcyclic.pairwiseDisjoint_edgeSide_neighborFinset (hG : G.IsAcyclic) (v : V)
+    [Fintype (G.neighborSet v)] :
+    (G.neighborFinset v : Set V).PairwiseDisjoint (fun u ↦ G.edgeSide u v) := by
+  intro u₁ hu₁ u₂ hu₂ hne
+  have h₁ := (mem_neighborFinset G v u₁).mp hu₁
+  have h₂ := (mem_neighborFinset G v u₂).mp hu₂
+  exact (isAcyclic_iff_forall_adj_isBridge.mp hG h₁.symm).disjoint_edgeSide_of_adj
+    (isAcyclic_iff_forall_adj_isBridge.mp hG h₂.symm) h₂ hne
+
+/-- In a finite acyclic graph, deleting `u` from `G.edgeSide u v` leaves the union of the sides
+`G.edgeSide w u` over neighbours `w ≠ v` of `u`. -/
+theorem IsAcyclic.biUnion_edgeSide_erase_neighborFinset [DecidableEq V] (hG : G.IsAcyclic)
+    (u v : V) [Fintype (G.neighborSet u)] :
+    ((G.neighborFinset u).erase v).biUnion (fun w ↦ G.edgeSide w u) =
+      (G.edgeSide u v).erase u := by
+  ext z
+  simp only [Finset.mem_biUnion, Finset.mem_erase, mem_neighborFinset]
+  constructor
+  · rintro ⟨w, ⟨hwv, huw⟩, hzw⟩
+    have hbr := isAcyclic_iff_forall_adj_isBridge.mp hG huw.symm
+    refine ⟨fun h ↦ hbr.notMem_edgeSide (h ▸ hzw), ?_⟩
+    obtain ⟨q⟩ := mem_edgeSide.mp hzw
+    have hne_u : ∀ a ∈ q.support, a ≠ u := by
+      intro a ha h
+      subst h
+      exact hbr.notMem_edgeSide (mem_edgeSide.mpr (q.takeUntil a ha).reachable)
+    have hq : (G.deleteEdges {s(u, v)}).Reachable w z :=
+      ⟨q.transfer _ fun e he ↦ by
+        rw [edgeSet_deleteEdges]
+        refine ⟨edgeSet_mono (G.deleteEdges_le _) (q.edges_subset_edgeSet he), ?_⟩
+        rintro rfl
+        exact hne_u u (q.fst_mem_support_of_mem_edges he) rfl⟩
+    have hadj : (G.deleteEdges {s(u, v)}).Adj u w := deleteEdges_adj.mpr ⟨huw, fun he ↦ by
+      rcases Sym2.eq_iff.mp he with ⟨_, rfl⟩ | ⟨rfl, rfl⟩
+      exacts [hwv rfl, huw.ne rfl]⟩
+    exact mem_edgeSide.mpr (hadj.reachable.trans hq)
+  · rintro ⟨hzu, hzv⟩
+    obtain ⟨w, huw, hzw⟩ := (mem_edgeSide.mp hzv).exists_adj_reachable_deleteEdges hzu
+    obtain ⟨huw, hne⟩ := deleteEdges_adj.mp huw
+    refine ⟨w, ⟨fun h ↦ hne (h ▸ rfl), huw⟩, mem_edgeSide.mpr ?_⟩
+    exact hzw.mono (deleteEdges_mono (G.deleteEdges_le _))
+
+/-- In a finite tree, the sides of the neighbours of `v` cover every vertex other than `v`. -/
+theorem IsTree.biUnion_edgeSide_neighborFinset [DecidableEq V] (hG : G.IsTree) (v : V)
+    [Fintype (G.neighborSet v)] :
+    (G.neighborFinset v).biUnion (fun u ↦ G.edgeSide u v) = Finset.univ.erase v := by
+  have hself : G.edgeSide v v = Finset.univ := by
+    ext z
+    simp only [mem_edgeSide, Finset.mem_univ, iff_true]
+    have hdel : G.deleteEdges {s(v, v)} = G :=
+      deleteEdges_eq_self.mpr (Set.disjoint_singleton_right.mpr (by simp))
+    rw [hdel]
+    exact hG.connected v z
+  rw [← Finset.erase_eq_of_notMem (G.notMem_neighborFinset_self v),
+    hG.isAcyclic.biUnion_edgeSide_erase_neighborFinset v v, hself]
+
+/-- In a finite forest, for an edge `uv`, a vertex `x` lies on the side of `u` exactly when `x`
+is at distance `G.dist u x + 1` from `v`. -/
+theorem IsAcyclic.mem_edgeSide_iff_dist_eq (hG : G.IsAcyclic) (huv : G.Adj u v) :
+    x ∈ G.edgeSide u v ↔ G.dist v x = G.dist u x + 1 := by
+  classical
+  have hfwd : ∀ {a b : V}, G.Adj a b → x ∈ G.edgeSide a b → G.dist b x = G.dist a x + 1 := by
+    intro a b hab hx
+    have hreach : G.Reachable a x := (mem_edgeSide.mp hx).mono (G.deleteEdges_le _)
+    obtain ⟨p, hp, hpdist⟩ := hreach.exists_path_of_dist
+    obtain ⟨q, hq, hqdist⟩ := (hab.reachable.symm.trans hreach).exists_path_of_dist
+    have hb : b ∉ p.support := fun hb ↦ by
+      have hbr := isAcyclic_iff_forall_adj_isBridge.mp hG hab
+      have he : s(a, b) ∈ (p.takeUntil b hb).edges :=
+        ((hp.takeUntil hb).mem_edges_iff_notMem_edgeSide hG
+          (self_mem_edgeSide G a b)).mpr hbr.notMem_edgeSide
+      exact ((hp.mem_edges_iff_notMem_edgeSide hG (self_mem_edgeSide G a b)).mp
+        (by rw [← p.take_spec hb, Walk.edges_append]; exact List.mem_append_left _ he)) hx
+    have heq : q = Walk.cons hab.symm p := congrArg Subtype.val <|
+      (hG.subsingleton_path b x).elim ⟨q, hq⟩ ⟨_, hp.cons hb⟩
+    rw [← hqdist, heq, Walk.length_cons, hpdist]
+  refine ⟨hfwd huv, fun hdist ↦ ?_⟩
+  have hreach : G.Reachable v x := by
+    by_contra hnr
+    have := G.dist_eq_zero_of_not_reachable hnr
+    omega
+  rcases (huv.reachable.trans hreach).mem_edgeSide_or_mem_edgeSide (v := v) with hx | hx
+  · exact hx
+  · have := hfwd huv.symm hx
+    omega
 
 end SimpleGraph

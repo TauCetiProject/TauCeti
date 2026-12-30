@@ -63,6 +63,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   lowers each degree by the degree in the graph that these edges form.
 * `SimpleGraph.sum_ncard_edgeSet_induce_compl_singleton` — summing edge counts over vertex
   deletions counts each edge once for every vertex other than its two endpoints.
+* `SimpleGraph.filter_edgeFinset_subset_eq_union_erase` — the edges with both endpoints in `W`
+  partition into those inside `W.erase v` and those from `v` to its neighbours in `W`.
 * `SimpleGraph.card_edgeFinset_top_inter_sym2` — the complete graph has `(#s).choose 2` edges
   inside a finset `s` of vertices.
 * `SimpleGraph.card_edgeFinset_eq_card_choose_two_iff` — a graph on `n` vertices is complete
@@ -371,6 +373,29 @@ theorem card_vertexBoundary_singleton [DecidableEq V] (G : SimpleGraph V) [G.Loc
   rw [vertexBoundary_singleton, card_neighborFinset_eq_degree]
 
 end VertexBoundary
+
+/-- The edges of `G` with both endpoints in `W` partition into those inside `W.erase v` and
+the edges from `v` to its neighbours in `W`. -/
+theorem filter_edgeFinset_subset_eq_union_erase [DecidableEq V] (G : SimpleGraph V)
+    [Fintype G.edgeSet] {v : V} [Fintype (G.neighborSet v)] {W : Finset V} (hv : v ∈ W) :
+    G.edgeFinset.filter (fun e => e.toFinset ⊆ W) =
+      G.edgeFinset.filter (fun e => e.toFinset ⊆ W.erase v) ∪
+        (G.neighborFinset v ∩ W).image (fun u => s(v, u)) := by
+  ext e
+  induction e using Sym2.ind with
+  | _ a b =>
+    simp only [mem_filter, mem_edgeFinset, mem_edgeSet, mem_union, mem_image, mem_inter,
+      mem_neighborFinset, Sym2.toFinset_mk_eq, insert_subset_iff, singleton_subset_iff,
+      mem_erase, Sym2.eq_iff]
+    constructor
+    · rintro ⟨hab, haW, hbW⟩
+      by_cases hav : a = v
+      · exact Or.inr ⟨b, ⟨hav ▸ hab, hbW⟩, Or.inl ⟨hav.symm, rfl⟩⟩
+      · by_cases hbv : b = v
+        · exact Or.inr ⟨a, ⟨hbv ▸ hab.symm, haW⟩, Or.inr ⟨hbv.symm, rfl⟩⟩
+        · exact Or.inl ⟨hab, ⟨hav, haW⟩, ⟨hbv, hbW⟩⟩
+    · rintro (⟨hab, ⟨_, haW⟩, ⟨_, hbW⟩⟩ | ⟨u, ⟨hvu, huW⟩, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩)
+      exacts [⟨hab, haW, hbW⟩, ⟨hvu, hv, huW⟩, ⟨hvu.symm, huW, hv⟩]
 
 variable [Fintype V] [DecidableEq V]
 

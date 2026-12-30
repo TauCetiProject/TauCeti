@@ -189,86 +189,23 @@ section Factorization
 
 variable {f g : (∀ v, X v) → ℝ≥0}
 
-/-- When every variable outside `A` lies in `B ∪ S`, a configuration `y` agreeing with `x` on
-`A ∪ S` and a configuration `z` agreeing with `x` on `B ∪ S` combine into the configuration equal
-to `z` on `A` and to `y` off `A`. So, for `f` a function of the variables in `A ∪ S` and `g` one of
-those in `B ∪ S`, the sum of `f * g` over the configurations agreeing with `x` on `S` is the
-product of the sum of `g` over the first kind and the sum of `f` over the second. -/
-private theorem sum_mul_sum_eq_sum_mul (hAB : Disjoint A B) (hAS : Disjoint A S)
-    (hoff : ∀ v, v ∉ A → v ∈ B ∪ S) (hf : DependsOn f (A ∪ S : Set V))
-    (hg : DependsOn g (B ∪ S : Set V)) (x : ∀ v, X v) :
-    (∑ y ∈ univ.filter fun y : ∀ v, X v => ∀ v ∈ A ∪ S, y v = x v, g y) *
-      ∑ z ∈ univ.filter fun z : ∀ v, X v => ∀ v ∈ B ∪ S, z v = x v, f z =
-      ∑ w ∈ univ.filter fun w : ∀ v, X v => ∀ v ∈ S, w v = x v, f w * g w := by
-  rw [sum_mul_sum, ← sum_product']
-  refine sum_nbij' (fun yz => A.piecewise yz.2 yz.1)
-    (fun w => (A.piecewise x w, A.piecewise w x)) ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨y, z⟩ h
-    simp only [mem_product, mem_filter, mem_univ, true_and] at h ⊢
-    intro v hv
-    rw [piecewise_eq_of_notMem _ _ _ (disjoint_right.1 hAS hv)]
-    exact h.1 v (mem_union_right A hv)
-  · intro w hw
-    simp only [mem_product, mem_filter, mem_univ, true_and, mem_union] at hw ⊢
-    constructor
-    · rintro v (hv | hv)
-      · rw [piecewise_eq_of_mem _ _ _ hv]
-      · rw [piecewise_eq_of_notMem _ _ _ (disjoint_right.1 hAS hv), hw v hv]
-    · rintro v hv
-      have hvA : v ∉ A := fun h' => hv.elim (disjoint_left.1 hAB h') (disjoint_left.1 hAS h')
-      rw [piecewise_eq_of_notMem _ _ _ hvA]
-  · rintro ⟨y, z⟩ h
-    simp only [mem_product, mem_filter, mem_univ, true_and] at h
-    refine Prod.ext (funext fun v => ?_) (funext fun v => ?_) <;> by_cases hv : v ∈ A
-    · simp only [piecewise_eq_of_mem _ _ _ hv]
-      exact (h.1 v (mem_union_left S hv)).symm
-    · simp only [piecewise_eq_of_notMem _ _ _ hv]
-    · simp only [piecewise_eq_of_mem _ _ _ hv]
-    · simp only [piecewise_eq_of_notMem _ _ _ hv]
-      exact (h.2 v (hoff v hv)).symm
-  · intro w _
-    ext v
-    by_cases hv : v ∈ A <;> simp [piecewise_eq_of_mem, piecewise_eq_of_notMem, hv]
-  · rintro ⟨y, z⟩ h
-    simp only [mem_product, mem_filter, mem_univ, true_and] at h
-    dsimp only
-    rw [mul_comm]
-    congr 1
-    · refine hf fun v hv => ?_
-      by_cases hvA : v ∈ A
-      · rw [piecewise_eq_of_mem _ _ _ hvA]
-      · have hvS : v ∈ S := by simpa [hvA] using hv
-        rw [piecewise_eq_of_notMem _ _ _ hvA, h.1 v (mem_union_right A hvS),
-          h.2 v (mem_union_right B hvS)]
-    · refine hg fun v hv => ?_
-      have hvA : v ∉ A := fun h' => by
-        rcases hv with hv | hv
-        exacts [disjoint_left.1 hAB h' hv, disjoint_left.1 hAS h' hv]
-      rw [piecewise_eq_of_notMem _ _ _ hvA]
-
-/-- The factorization criterion when `A`, `B`, `S` cover all the variables and `A` is disjoint
-from `B` and from `S`. -/
-private theorem condIndep_of_eq_mul_of_partition (hAB : Disjoint A B) (hAS : Disjoint A S)
+/-- The factorization criterion when `A`, `B`, `S` cover all the variables and `A ∩ B ⊆ S`. -/
+private theorem condIndep_of_eq_mul_of_partition (hAB : A ∩ B ⊆ S)
     (hcover : A ∪ B ∪ S = univ) (hf : DependsOn f (A ∪ S : Set V))
     (hg : DependsOn g (B ∪ S : Set V)) (hp : ∀ x, p x = f x * g x) : CondIndep p A B S :=
   condIndep_iff.2 fun x => by
-    have hoff : ∀ v, v ∉ A → v ∈ B ∪ S := fun v hv => by
-      have := mem_univ v
-      rw [← hcover, union_assoc, mem_union] at this
-      exact this.resolve_left hv
     -- The margins on `A ∪ S` and on `B ∪ S` pull out the factor that is constant there.
-    have hmA : margin p (A ∪ S) x =
-        f x * ∑ y ∈ univ.filter fun y : ∀ v, X v => ∀ v ∈ A ∪ S, y v = x v, g y := by
-      rw [margin_def, mul_sum]
+    have hmA : margin p (A ∪ S) x = f x * margin g (A ∪ S) x := by
+      rw [margin_def, margin_def, mul_sum]
       refine sum_congr rfl fun y hy => ?_
       rw [hp, hf fun v hv => (mem_filter.1 hy).2 v (by simpa using hv)]
-    have hmB : margin p (B ∪ S) x =
-        g x * ∑ z ∈ univ.filter fun z : ∀ v, X v => ∀ v ∈ B ∪ S, z v = x v, f z := by
-      rw [margin_def, mul_sum]
+    have hmB : margin p (B ∪ S) x = g x * margin f (B ∪ S) x := by
+      rw [margin_def, margin_def, mul_sum]
       refine sum_congr rfl fun z hz => ?_
       rw [hp, hg fun v hv => (mem_filter.1 hz).2 v (by simpa using hv), mul_comm]
-    have hmS : margin p S x = _ := (margin_def.trans (sum_congr rfl fun w _ => hp w)).trans
-      (sum_mul_sum_eq_sum_mul hAB hAS hoff hf hg x).symm
+    have hmS : margin p S x = margin f (B ∪ S) x * margin g (A ∪ S) x := by
+      rw [show p = fun y => f y * g y from funext hp]
+      exact margin_mul_of_inter_subset hAB hcover hf hg x
     rw [hcover, margin_univ, hp, hmA, hmB, hmS]
     ring
 
@@ -287,8 +224,9 @@ theorem condIndep_of_eq_mul (hAB : A ∩ B ⊆ S) (hf : DependsOn f (A ∪ S : S
     simp only [A', mem_union, mem_compl, mem_sdiff, mem_univ, iff_true]
     tauto
   have h := condIndep_of_eq_mul_of_partition (A := A') (B := B \ S) (S := S)
-    (disjoint_left.2 fun v hv hv' => by simp_all [A']) (disjoint_left.2 fun v hv hv' => by
-      simp_all [A'])
+    (fun v hv => by
+      simp only [A', mem_inter, mem_compl, mem_union, not_or, mem_sdiff] at hv
+      exact absurd hv.2.1 hv.1.1)
     hcover (hf.mono fun v hv => by
       simp only [A', Set.mem_union, mem_coe, mem_compl, mem_union, not_or] at hv ⊢
       by_cases hvS : v ∈ S
