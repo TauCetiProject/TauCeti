@@ -334,6 +334,7 @@ def relativePicardGrpPresheafForgetIso : relativePicardGrpPresheaf f ⋙ forget 
 
 /-- `relativePicardGrpPresheafForgetIso` sends the relative Picard class of a line-bundle class to
 the image in the fppf sheafification of the additive section it represents. -/
+@[simp↓]
 theorem relativePicardGrpPresheafForgetIso_hom_app_mk (T : (Over S)ᵒᵖ)
     (a : LineBundleClass (pullback T.unop.hom f)) :
     (relativePicardGrpPresheafForgetIso f).hom.app T
