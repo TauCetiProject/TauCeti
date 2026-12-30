@@ -289,8 +289,8 @@ for the functor `single C _ 0`, followed by `MixedComplex.totalSingleIso`. -/
 lemma totalMixedComplexSingleIso_hom : X.totalMixedComplexSingleIso.hom =
     MixedComplex.totalMap (X.mapMixedComplexIso _).inv ≫ X.mixedComplex.totalSingleIso.hom := (rfl)
 
-/-- The inverse of `totalMixedComplexSingleIso` is that of `MixedComplex.totalSingleIso`, followed by
-the morphism induced by `mapMixedComplexIso`. -/
+/-- The inverse of `totalMixedComplexSingleIso` is that of `MixedComplex.totalSingleIso`, followed
+by the morphism induced by `mapMixedComplexIso`. -/
 lemma totalMixedComplexSingleIso_inv : X.totalMixedComplexSingleIso.inv =
     X.mixedComplex.totalSingleIso.inv ≫ MixedComplex.totalMap (X.mapMixedComplexIso _).hom := (rfl)
 

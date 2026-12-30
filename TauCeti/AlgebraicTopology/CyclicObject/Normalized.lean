@@ -85,18 +85,6 @@ private lemma cyclicOperator_pow_comp_eq_zero {f : X.toSimplicial _⦋n + 1⦌ �
         | succ n => rw [← reassoc_of% (X.t_comp_σ_succ i), hσ', comp_zero]
     · rw [X.extraDegeneracy_comp_t_assoc, hσ', comp_zero]
 
-/-- Before a morphism which vanishes on the degeneracies, `(1 - T) s` agrees with the extra
-degeneracy `s`. -/
-private lemma extraDegeneracy_comp_one_sub_cyclicOperator_comp
-    {f : X.toSimplicial _⦋n + 1⦌ ⟶ T} (hf : DegeneraciesVanish (X := X.toSimplicial) f) :
-    X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫ f =
-      X.extraDegeneracy n ≫ f := by
-  have h : X.extraDegeneracy n ≫ (X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫ f = 0 := by
-    rw [X.extraDegeneracy_comp_cyclicOperator_asHom_assoc, Preadditive.zsmul_comp, Category.assoc,
-      hf.σ_comp, comp_zero, smul_zero]
-  rw [End.sub_asHom, End.one_asHom, Preadditive.sub_comp, Preadditive.comp_sub, h, sub_zero,
-    Category.id_comp]
-
 /-- **Connes' operator descends to the normalized quotient.** If a morphism `f` vanishes on the
 degeneracies, then so does its composite with `B = (1 - T) s N`. -/
 lemma degeneraciesVanish_cyclicNorm_extraDegeneracy_one_sub_cyclicOperator_comp
@@ -104,7 +92,7 @@ lemma degeneraciesVanish_cyclicNorm_extraDegeneracy_one_sub_cyclicOperator_comp
     (hf : DegeneraciesVanish (X := X.toSimplicial) f) :
     DegeneraciesVanish (X := X.toSimplicial) ((X.toPrecyclic.cyclicNorm n).asHom ≫
       X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫ f) := by
-  rw [X.extraDegeneracy_comp_one_sub_cyclicOperator_comp hf]
+  rw [X.extraDegeneracy_comp_one_sub_cyclicOperator_asHom_comp hf]
   cases n with
   | zero => simp
   | succ n =>
@@ -241,7 +229,7 @@ lemma normalizedMixedComplex_B (n : ℕ) :
       (X.normalizedMixedComplexXIso n).hom ≫
         (X.normalizedRetract.i.f n ≫ (X.toPrecyclic.cyclicNorm n).asHom ≫ X.extraDegeneracy n ≫
           X.normalizedRetract.r.f (n + 1)) ≫ (X.normalizedMixedComplexXIso (n + 1)).inv := by
-  have h := X.extraDegeneracy_comp_one_sub_cyclicOperator_comp
+  have h := X.extraDegeneracy_comp_one_sub_cyclicOperator_asHom_comp
     (degeneraciesVanish_normalizedMooreComplexRetract_r_f X.toSimplicial (n + 1))
   rw [← normalizedRetract_r_f] at h
   -- `normalizedMixedComplex` is by definition an `ofRetract`.

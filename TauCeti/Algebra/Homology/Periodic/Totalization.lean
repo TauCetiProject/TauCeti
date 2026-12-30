@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Generation
 public import TauCeti.Algebra.Homology.Periodic.Acyclic
 public import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
 public import TauCeti.Algebra.Homology.TotalComplex.Additive
+import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
 # Totalization of periodic double complexes
@@ -99,10 +100,12 @@ lemma ιTotal_zmod_d (p : ℤ) (q r r' : ZMod n)
         subst h h'
         simp only [ComplexShape.π_up_int_up_zmod]
         abel)) := by
-  simp [total_d, d₁_eq L (ComplexShape.up (ZMod n)) (rfl : (ComplexShape.up ℤ).Rel p (p + 1)) q r'
-    (by subst h h'; simp only [ComplexShape.π_up_int_up_zmod, Int.cast_add, Int.cast_one]; abel),
-    d₂_eq L (ComplexShape.up (ZMod n)) p (rfl : (ComplexShape.up (ZMod n)).Rel q (q + 1)) r'
-    (by subst h h'; simp only [ComplexShape.π_up_int_up_zmod]; abel)]
+  rw [L.ιTotal_total_d_of_rel _ (ComplexShape.up_mk p (p + 1) rfl)
+    (ComplexShape.up_mk q (q + 1) rfl) h (by
+      subst h h'
+      simp only [ComplexShape.π_up_int_up_zmod, Int.cast_add, Int.cast_one]
+      abel)]
+  simp
 
 /-- The total complex of a double complex of `n`-periodic complexes concentrated in the column `c`
 is that column shifted by `-c`: in degree `r` the isomorphism is the inclusion of the term
