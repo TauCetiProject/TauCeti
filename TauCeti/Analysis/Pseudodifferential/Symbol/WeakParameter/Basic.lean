@@ -53,6 +53,8 @@ The symbol at the spectral parameter `λ` is `a(x, ξ, λ⁻¹)`. This is the cl
   `TauCeti.WeakParameterSymbol.bddAbove_seminorm_iteratedDerivSymbol` and
   `TauCeti.WeakParameterSymbol.exists_bound_iteratedDerivSymbol` say that the seminorms and the
   estimates on compact sets of the latter are bounded uniformly in `r`.
+  `TauCeti.WeakParameterSymbol.exists_forall_seminorm_apply_iteratedDerivSymbol_le` is the same
+  for the images under a continuous linear map between spaces of symbols.
   `TauCeti.WeakParameterSymbol.eval` is the value at an arbitrary `r`, zero for `r ∉ R`, with
   estimates uniform in `r ∈ ℂ` (`TauCeti.WeakParameterSymbol.exists_bound_eval`).
 * `TauCeti.WeakParameterSymbol.inclusion`: the class grows with `m` and with `d`, and it is a
@@ -382,6 +384,21 @@ theorem bddAbove_seminorm_iteratedDerivSymbol (a : WeakParameterSymbol n R V W d
   refine ⟨C, ?_⟩
   rintro _ ⟨r, rfl⟩
   exact Symbol.seminorm_le_bound K α β _ hC fun x hx ξ => hCb x hx ξ r r.property
+
+/-- **Uniform estimates for images.** A continuous linear map `L` between spaces of symbols sends
+the `j`-th parameter derivatives `∂_r^j a(·, ·, r)`, `r ∈ R`, to symbols whose seminorms are bounded
+uniformly in `r`: they form a bounded set of symbols. -/
+theorem exists_forall_seminorm_apply_iteratedDerivSymbol_le {V' W' : Type*} [NormedAddCommGroup V']
+    [NormedSpace ℂ V'] [NormedAddCommGroup W'] [NormedSpace ℂ W'] {μ : ℝ}
+    (a : WeakParameterSymbol n R V W d m) (j : ℕ)
+    (L : Symbol n V W (m + d * j) →L[ℂ] Symbol n V' W' μ)
+    (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    ∃ C, ∀ r (hr : r ∈ R), Symbol.seminorm K α β (L (a.iteratedDerivSymbol j hr)) ≤ C := by
+  obtain ⟨s, C, hC, h⟩ := Symbol.exists_seminorm_apply_le_sum L K α β
+  choose D hD using fun i : TopologicalSpace.Compacts (CoordinateSpace n) × List (Fin n) ×
+    List (Fin n) ↦ a.bddAbove_seminorm_iteratedDerivSymbol j i.1 i.2.1 i.2.2
+  exact ⟨C * ∑ i ∈ s, D i, fun r hr ↦ (h _).trans <| mul_le_mul_of_nonneg_left
+    (Finset.sum_le_sum fun i _ ↦ hD i ⟨⟨r, hr⟩, rfl⟩) hC⟩
 
 /-- **Uniform estimates on compact sets.** The `j`-th parameter derivatives
 `∂_r^j a(·, ·, r)`, `r ∈ R`, form a family of symbols of order `m + d j` whose estimates on a

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Analysis.Convex.SupportFunction
+public import TauCeti.Analysis.Convex.SupportFunction.Integrable
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
 import TauCeti.MeasureTheory.Integral.FiniteExtrema
@@ -112,12 +112,11 @@ theorem gaussianWidth_nonneg {K : Set E} (hK : Bornology.IsBounded K) : 0 ≤ K.
   rcases K.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
   · simp
   rw [gaussianWidth_eq_integral_realSupportFunction]
-  by_cases hi : Integrable K.realSupportFunction (stdGaussian E)
-  · have hz : ∫ g, ⟪a, g⟫ ∂stdGaussian E = 0 := integral_strongDual_stdGaussian (innerSL ℝ a)
-    rw [← hz]
-    exact integral_mono (IsGaussian.integrable_id.const_inner a) hi fun g ↦
+  have hz : ∫ g, ⟪a, g⟫ ∂stdGaussian E = 0 := integral_strongDual_stdGaussian (innerSL ℝ a)
+  rw [← hz]
+  exact integral_mono (IsGaussian.integrable_id.const_inner a)
+    (IsGaussian.integrable_id.realSupportFunction hK) fun g ↦
       le_realSupportFunction ha (hK.image_inner g).bddAbove
-  · rw [integral_undef hi]
 
 omit [BorelSpace E] in
 /-- Taking the convex hull of a set does not change its Gaussian width. -/
