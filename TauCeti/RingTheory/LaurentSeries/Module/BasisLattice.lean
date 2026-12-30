@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.Algebra.Module.Lattice.ZPowLattice
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
-import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
 /-!
@@ -84,8 +83,11 @@ namespace Submodule
 /-- Every lattice is `⨁ᵢ k⟦X⟧ bᵢ` for some basis `b`. -/
 theorem IsFullLattice.exists_laurentLattice_zero_eq (L : Submodule k⟦X⟧ V)
     [L.IsFullLattice k⸨X⸩] :
-    ∃ b : Basis (Fin (finrank k⸨X⸩ V)) k⸨X⸩ V, b.laurentLattice 0 = L :=
-  IsFullLattice.exists_zpowLattice_zero_eq (K := k⸨X⸩) L unitX
+    ∃ b : Basis (Fin (finrank k⸨X⸩ V)) k⸨X⸩ V, b.laurentLattice 0 = L := by
+  have := IsLattice.free k⸨X⸩ L
+  have : Module.Finite k⸨X⸩ V := Module.Finite.of_isFullLattice L
+  obtain ⟨c, hc⟩ := L.exists_basis_eq_span (K := k⸨X⸩) (finBasis k⸨X⸩ V)
+  exact ⟨c, (Basis.zpowLattice_zero _ c unitX).trans hc.symm⟩
 
 variable [Module k V] [IsScalarTower k k⟦X⟧ V]
 

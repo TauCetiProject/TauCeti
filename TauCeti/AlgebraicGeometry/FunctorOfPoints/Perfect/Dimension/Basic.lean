@@ -44,8 +44,8 @@ points, such as universal homeomorphisms.
 * `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.dimension_le`: the dimension is monotone
   for fieldwise embeddings.
 * `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.dimension_le_of_range_subset`: the source
-  of a fieldwise embedding into `F` whose points over perfect fields lift along `G ⟶ F` has at most
-  the dimension of `G`.
+  of a fieldwise embedding into `F` whose points lift along `G ⟶ F` has at most the dimension of
+  `G`.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_iSup` and
   `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_iSup`: the dimension of `F` is the
   supremum of the dimensions of the members of a covering or stratification.
@@ -217,19 +217,16 @@ theorem IsFieldwiseEmbedding.dimension_le {f : G ⟶ F} (hf : IsFieldwiseEmbeddi
     dimension G ≤ dimension F :=
   dimension_le_iff.2 fun x ↦ hf.trdeg_map x ▸ trdeg_le_dimension _
 
-/-- Let `i : H ⟶ F` be a fieldwise embedding. If every element of the image of `i` over a perfect
-field is in the image of `f : G ⟶ F`, then `H` has at most the dimension of `G`. The image of `f`
-may be larger than that of `i`. -/
+/-- Let `i : H ⟶ F` be a fieldwise embedding. If every point of `F` in the image of `i` is in the
+image of `f : G ⟶ F`, then `H` has at most the dimension of `G`. The image of `f` may be larger
+than that of `i`. -/
 theorem IsFieldwiseEmbedding.dimension_le_of_range_subset {H : PerfectFpAlgCat.{w} p k ⥤ Type v}
     {i : H ⟶ F} (hi : IsFieldwiseEmbedding i) (f : G ⟶ F)
-    (h : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → Set.range (i.app K) ⊆ Set.range (f.app K)) :
+    (h : Set.range (pointSet.map i) ⊆ Set.range (pointSet.map f)) :
     dimension H ≤ dimension G :=
   dimension_le_iff.2 fun x ↦ by
-    induction x with | mk K hK x =>
-    obtain ⟨y, hy⟩ := h K hK ⟨x, rfl⟩
-    have hxy : pointSet.map i (pointSet.mk hK x) = pointSet.map f (pointSet.mk hK y) := by
-      rw [pointSet.map_mk, pointSet.map_mk, hy]
-    rw [← hi.trdeg_map, hxy]
+    obtain ⟨y, hy⟩ := h ⟨x, rfl⟩
+    rw [← hi.trdeg_map, ← hy]
     exact (WithBot.coe_le_coe.2 (pointSet.trdeg_map_le f _)).trans (trdeg_le_dimension _)
 
 /-- **The dimension is the supremum over a covering.** If `F` is covered by the images of fieldwise

@@ -144,9 +144,15 @@ theorem dimension_wittBoundedSphericalLocus_le_dimension_wittIteratedSphericalLo
     dimension (wittBoundedSphericalLocus.{w, u} r b (∑ i, μ i)).toFunctor ≤
       dimension (wittIteratedSphericalLocus.{w, u} r b μ).toFunctor := by
   refine (isFieldwiseEmbedding_wittBoundedSphericalLocus_ι b _).dimension_le_of_range_subset
-    ((wittIteratedSphericalLocus r b μ).ι ≫ FunctorToTypes.pi.π _ 0) fun K hK _ ⟨Λ, hΛ⟩ ↦ ?_
+    ((wittIteratedSphericalLocus r b μ).ι ≫ FunctorToTypes.pi.π _ 0) ?_
+  rintro _ ⟨x, rfl⟩
+  induction x with | mk K hK Λ =>
   obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
   obtain ⟨Γ, hΓ, h₀⟩ := exists_mem_wittIteratedSphericalLocus_field Λ.property
-  exact ⟨⟨Γ, hΓ⟩, h₀.trans hΛ⟩
+  refine ⟨pointSet.mk hK ⟨Γ, hΓ⟩, ?_⟩
+  rw [pointSet.map_mk, pointSet.map_mk, NatTrans.comp_app, types_comp_apply,
+    FunctorToTypes.pi.π_app_apply, Subfunctor.ι_app, TypeCat.ofHom_apply, Subfunctor.ι_app,
+    TypeCat.ofHom_apply]
+  exact congrArg (pointSet.mk hK) h₀
 
 end TauCeti.ADLV

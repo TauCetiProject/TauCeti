@@ -288,6 +288,26 @@ theorem wittIteratedSphericalLocusStratum_le :
     wittIteratedSphericalLocusStratum.{w} r b μ ν ≤ wittIteratedSphericalLocus r b μ :=
   inf_le_left
 
+/-- Each endpoint stratum is monotone in the bounds `μ_i` of the steps. -/
+theorem wittIteratedSphericalLocusStratum_mono (h : ∀ i, Majorizes (μ i) (μ' i)) :
+    wittIteratedSphericalLocusStratum.{w} r b μ ν ≤ wittIteratedSphericalLocusStratum r b μ' ν :=
+  inf_le_inf_right _ (wittIteratedSphericalLocus_mono h)
+
+/-- Changing `b` to its `σ`-conjugate `h b σ(h)⁻¹` translates each endpoint stratum by `h`. -/
+theorem preimage_wittIteratedSphericalLocusStratum_twistedConj
+    (h : GL (Fin n) (Localization.Away (p : 𝕎 k))) :
+    (wittIteratedSphericalLocusStratum.{w} r (h * b * (wittFrobeniusGL p (Fin n) r k h)⁻¹) μ
+        ν).preimage (FunctorToTypes.piMap fun _ ↦ wittTranslateHom h) =
+      wittIteratedSphericalLocusStratum r b μ ν := by
+  ext S Λ
+  rw [Subfunctor.preimage_obj, Set.mem_preimage, mem_wittIteratedSphericalLocusStratum,
+    mem_wittIteratedSphericalLocusStratum]
+  refine and_congr ?_ ?_
+  · rw [← preimage_wittIteratedSphericalLocus_twistedConj (b := b) h, Subfunctor.preimage_obj,
+      Set.mem_preimage]
+  · rw [FunctorToTypes.piMap_app_apply, wittTranslateHom_app_apply,
+      smul_mem_wittSphericalLocus_twistedConj_iff]
+
 /-- The stratum of an endpoint only depends on `ν` up to permutation. -/
 @[simp]
 theorem wittIteratedSphericalLocusStratum_comp_perm (σ : Equiv.Perm (Fin n)) :
@@ -301,9 +321,8 @@ embedding. -/
 theorem isFieldwiseEmbedding_wittIteratedSphericalLocusStratum_ι
     (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin d → Fin n → ℤ) (ν : Fin n → ℤ) :
     IsFieldwiseEmbedding (wittIteratedSphericalLocusStratum.{w, u} r b μ ν).ι :=
-  (isFieldwiseEmbedding_wittIteratedSphericalLocus_ι b μ).inf <|
-    isFieldwiseEmbedding_ι_iff.2 fun hK hL φ Λ hΛ ↦
-      isFieldwiseEmbedding_ι_iff.1 (isFieldwiseEmbedding_wittSphericalLocus_ι b ν) hK hL φ (Λ 0) hΛ
+  (isFieldwiseEmbedding_wittIteratedSphericalLocus_ι b μ).inf
+    ((isFieldwiseEmbedding_wittSphericalLocus_ι b ν).preimage _)
 
 variable (r b μ ν) in
 /-- The map from the stratum of the endpoint `ν` to `X_ν(b)`, which sends a chain `Λ₀, …, Λ_d` to
@@ -313,7 +332,7 @@ noncomputable def wittIteratedSphericalLocusStratumToSpherical :
       (wittSphericalLocus r b ν).toFunctor :=
   Subfunctor.lift ((wittIteratedSphericalLocusStratum r b μ ν).ι ≫ FunctorToTypes.pi.π _ 0) <| by
     rintro S _ ⟨Λ, rfl⟩
-    exact (mem_wittIteratedSphericalLocusStratum.mp Λ.property).2
+    simpa using (mem_wittIteratedSphericalLocusStratum.mp Λ.property).2
 
 /-- The map from an endpoint stratum to `X_ν(b)` followed by the inclusion into the affine
 Grassmannian is the projection to the first lattice. -/

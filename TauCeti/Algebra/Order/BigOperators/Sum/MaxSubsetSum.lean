@@ -12,7 +12,6 @@ public import Mathlib.Order.Monotone.Monovary
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Fintype.Fin
-import Mathlib.Data.Fintype.Sort
 import Mathlib.Order.Monotone.MonovaryOrder
 import TauCeti.Data.Finset.Max
 
@@ -371,13 +370,13 @@ theorem _root_.Monovary.maxSubsetSum_add {a b : ι → M} (hab : Monovary a b)
   -- List `ι` so that both vectors decrease; the first `i` indices then attain all three.
   obtain ⟨_, ha, hb⟩ := hab.exists_antitone
   let e := Fintype.orderIsoFinOfCardEq ι rfl
-  have ha' : Antitone (a ∘ e) := ha.comp_monotone e.monotone
-  have hb' : Antitone (b ∘ e) := hb.comp_monotone e.monotone
-  have hab' : Antitone ((a + b) ∘ e) := ha'.add hb'
+  have ha' : Antitone (a ∘ e.toEquiv) := ha.comp_monotone e.monotone
+  have hb' : Antitone (b ∘ e.toEquiv) := hb.comp_monotone e.monotone
+  have hab' : Antitone (a ∘ e.toEquiv + b ∘ e.toEquiv) := ha'.add hb'
   rw [← maxSubsetSum_comp_equiv e.toEquiv i a, ← maxSubsetSum_comp_equiv e.toEquiv i b,
-    ← maxSubsetSum_comp_equiv e.toEquiv i (a + b)]
-  exact (hab'.maxSubsetSum_eq_prefixSum _).trans ((prefixSum_add _ _ _).trans
-    (congrArg₂ _ (ha'.maxSubsetSum_eq_prefixSum _) (hb'.maxSubsetSum_eq_prefixSum _)).symm)
+    ← maxSubsetSum_comp_equiv e.toEquiv i (a + b), Pi.add_comp,
+    hab'.maxSubsetSum_eq_prefixSum, ha'.maxSubsetSum_eq_prefixSum,
+    hb'.maxSubsetSum_eq_prefixSum, prefixSum_add]
 
 end Sorted
 

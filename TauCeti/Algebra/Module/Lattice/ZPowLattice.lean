@@ -17,11 +17,11 @@ Let `R` be a subring of a field `K`, `V` a `K`-vector space with basis `b`, `π`
 `R` these lattices are ordered, intersected and summed coordinatewise in the exponents, and
 multiplying by `π ^ j` adds `j` to every exponent.
 
-Every full lattice over a principal ideal domain is of this form for `e = 0`, and two full lattices
-over a discrete valuation ring are simultaneously of this form for exponents `0` and their
-elementary divisors (`Submodule.exists_eq_zpowLattice`, in
-`TauCeti.Algebra.Module.Lattice.ElementaryDivisors.InfSup`). For `R = k⟦X⟧` and `π = X` these are
-the lattices `Module.Basis.laurentLattice`.
+Every free full lattice is of this form for `e = 0` (`Submodule.exists_basis_eq_span` and
+`Module.Basis.zpowLattice_zero`), and two full lattices over a discrete valuation ring are
+simultaneously of this form for exponents `0` and their elementary divisors
+(`Submodule.exists_eq_zpowLattice`, in `TauCeti.Algebra.Module.Lattice.ElementaryDivisors.InfSup`).
+For `R = k⟦X⟧` and `π = X` these are the lattices `Module.Basis.laurentLattice`.
 
 ## Main definitions
 
@@ -34,8 +34,6 @@ the lattices `Module.Basis.laurentLattice`.
 * `Module.Basis.zpowLattice_inf` and `Module.Basis.zpowLattice_sup`: intersections and sums take
   the maximum and minimum of the exponents.
 * `Module.Basis.zpow_smul_zpowLattice`: multiplying by `π ^ j` adds `j` to every exponent.
-* `Submodule.IsFullLattice.exists_zpowLattice_zero_eq`: every full lattice over a principal ideal
-  domain is spanned by a basis of `V`.
 -/
 
 public section
@@ -51,7 +49,7 @@ variable (R) in
 /-- The `R`-submodule `⨁ᵢ R πᵉⁱ bᵢ` spanned by the vectors `π ^ eᵢ • bᵢ`, for a basis `b` of a
 vector space over `K`, a unit `π` of `K` and a family of integers `e`. It is a full lattice when the
 basis is finite and `R` acts faithfully on `K`. -/
-noncomputable def zpowLattice (b : Basis ι K V) (π : Kˣ) (e : ι → ℤ) : Submodule R V :=
+@[expose] noncomputable def zpowLattice (b : Basis ι K V) (π : Kˣ) (e : ι → ℤ) : Submodule R V :=
   Submodule.span R (Set.range (b.unitsSMul fun i ↦ π ^ e i))
 
 variable {b : Basis ι K V} {π : Kˣ}
@@ -78,8 +76,21 @@ theorem zpowLattice_eq_span {t : R} (hπ : (π : K) = algebraMap R K t) (e : ι 
 
 variable [IsScalarTower R K V]
 
+/-- Multiplying `⨁ᵢ R πᵉⁱ bᵢ` by `π ^ j` adds `j` to every exponent. -/
+theorem zpow_smul_zpowLattice (j : ℤ) (e : ι → ℤ) :
+    π ^ j • b.zpowLattice R π e = b.zpowLattice R π fun i ↦ e i + j := by
+  rw [zpowLattice, zpowLattice]
+  -- `rw [Submodule.smul_span]` fails to match the pointwise action of `Kˣ` syntactically, although
+  -- its instance agrees with the one in the goal up to unfolding.
+  refine (Submodule.smul_span (π ^ j) _).trans ?_
+  rw [Set.smul_set_range]
+  congr 2
+  ext i
+  rw [unitsSMul_apply, unitsSMul_apply, smul_smul, zpow_add, mul_comm]
+
 /-- A vector lies in `⨁ᵢ R πᵉⁱ bᵢ` exactly when its `i`-th coordinate is `π ^ eᵢ` times an element
 of `R`, for every `i`. -/
+@[simp]
 theorem mem_zpowLattice [IsDomain R] [IsTorsionFree R K] {e : ι → ℤ} {v : V} :
     v ∈ b.zpowLattice R π e ↔ ∀ i, ((π : K) ^ e i)⁻¹ * b.repr v i ∈ Set.range (algebraMap R K) := by
   rw [zpowLattice, mem_span_iff_repr_mem]
@@ -118,36 +129,9 @@ theorem zpowLattice_sup {t : R} (hπ : (π : K) = algebraMap R K t) (e f : ι �
   · exact Submodule.mem_sup_right
       (Submodule.subset_span ⟨i, by simp [unitsSMul_apply, min_eq_right h]⟩)
 
-/-- Multiplying `⨁ᵢ R πᵉⁱ bᵢ` by `π ^ j` adds `j` to every exponent. -/
-theorem zpow_smul_zpowLattice [IsDomain R] [IsTorsionFree R K] (j : ℤ) (e : ι → ℤ) :
-    π ^ j • b.zpowLattice R π e = b.zpowLattice R π fun i ↦ e i + j := by
-  ext v
-  refine Submodule.mem_pointwise_smul_iff_inv_smul_mem.trans ?_
-  rw [mem_zpowLattice, mem_zpowLattice]
-  refine forall_congr' fun i ↦ ?_
-  rw [Units.smul_def, map_smul, _root_.smul_apply, smul_eq_mul, ← mul_assoc,
-    Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val, ← mul_inv, ← zpow_add₀ π.ne_zero]
-
 /-- For a finite basis, `⨁ᵢ R πᵉⁱ bᵢ` is a full lattice. -/
 instance isFullLattice_zpowLattice [FaithfulSMul R K] [Finite ι] (b : Basis ι K V) (π : Kˣ)
     (e : ι → ℤ) : (b.zpowLattice R π e).IsFullLattice K :=
   inferInstanceAs ((Submodule.span R _).IsFullLattice K)
 
 end Module.Basis
-
-namespace Submodule
-
-variable {R K V : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] [Field K] [Algebra R K]
-  [IsFractionRing R K] [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
-
-/-- Every full lattice `L` over a principal ideal domain is the span of a basis `b` of `V`, that is,
-`L = ⨁ᵢ R πᵉⁱ bᵢ` with `e = 0`, for every unit `π`. -/
-theorem IsFullLattice.exists_zpowLattice_zero_eq (L : Submodule R V) [L.IsFullLattice K]
-    (π : Kˣ) : ∃ b : Basis (Fin (finrank K V)) K V, b.zpowLattice R π 0 = L := by
-  have := IsLattice.free K L
-  have := IsLattice.finite K L
-  let b := finBasisOfFinrankEq R L (IsFullLattice.finrank_eq K L)
-  exact ⟨b.extendOfIsFullLattice K,
-    (Basis.zpowLattice_zero R _ π).trans (Basis.span_range_extendOfIsFullLattice (K := K) b)⟩
-
-end Submodule

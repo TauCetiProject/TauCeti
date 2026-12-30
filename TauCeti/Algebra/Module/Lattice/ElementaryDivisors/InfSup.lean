@@ -65,15 +65,20 @@ theorem exists_eq_zpowLattice :
     ext i
     simp [hbc]
 
-/-- If `L` is spanned by the vectors `Bᵢ` and `N` by the rescaled vectors `π ^ eᵢ • Bᵢ`, the
-elementary divisors of `(L, N)` are the `eᵢ`. The lattices are given by equations so that their
-`Submodule.IsFullLattice` instances can be arbitrary. -/
+/-- If `L` is spanned by the rescaled vectors `π ^ eᵢ • Bᵢ` and `N` by `π ^ fᵢ • Bᵢ`, the
+elementary divisors of `(L, N)` are the `fᵢ - eᵢ`. The lattices are given by equations so that
+their `Submodule.IsFullLattice` instances can be arbitrary. -/
 theorem latticeElementaryDivisors_eq_of_eq_zpowLattice {ι : Type*} [Fintype ι]
-    {B : Basis ι K V} (hL : L = B.zpowLattice R π 0) {N : Submodule R V} [N.IsFullLattice K]
-    {e : ι → ℤ} (hN : N = B.zpowLattice R π e) :
-    L.latticeElementaryDivisors K N = Finset.univ.val.map e :=
-  latticeElementaryDivisors_eq_of_linearIndependent B.linearIndependent
-    (by rw [hL, Basis.zpowLattice_zero]) ht e (by rw [hN, Basis.zpowLattice_eq_span hπ])
+    {B : Basis ι K V} {e : ι → ℤ} (hL : L = B.zpowLattice R π e) {N : Submodule R V}
+    [N.IsFullLattice K] {f : ι → ℤ} (hN : N = B.zpowLattice R π f) :
+    L.latticeElementaryDivisors K N = Finset.univ.val.map (f - e) := by
+  refine latticeElementaryDivisors_eq_of_linearIndependent
+    (B.unitsSMul fun i ↦ π ^ e i).linearIndependent (by rw [hL, Basis.zpowLattice]) ht (f - e) ?_
+  rw [hN, Basis.zpowLattice]
+  congr 2
+  ext i
+  rw [Basis.unitsSMul_apply, Basis.unitsSMul_apply, Units.smul_def, Units.smul_def, smul_smul,
+    Pi.sub_apply, ← hπ, ← Units.val_zpow_eq_zpow_val, ← Units.val_mul, ← zpow_add, sub_add_cancel]
 
 /-- Rescaling the second lattice by `π ^ j` adds `j` to every elementary divisor. -/
 theorem latticeElementaryDivisors_zpow_smul (j : ℤ) :
@@ -81,7 +86,7 @@ theorem latticeElementaryDivisors_zpow_smul (j : ℤ) :
   obtain ⟨a, B, hD, hL, hM⟩ := exists_eq_zpowLattice ht hπ (L := L) (M := M)
   rw [latticeElementaryDivisors_eq_of_eq_zpowLattice ht hπ hL
     (by rw [hM, Basis.zpow_smul_zpowLattice]), hD, Multiset.map_map]
-  rfl
+  exact Multiset.map_congr rfl fun i _ ↦ by simp
 
 /-- The elementary divisors of `(L, π ^ n L ⊓ M)` are those of `(L, M)` raised to at least `n`. -/
 theorem latticeElementaryDivisors_zpow_smul_inf (n : ℤ) :
@@ -93,7 +98,7 @@ theorem latticeElementaryDivisors_zpow_smul_inf (n : ℤ) :
     rw [Basis.zpow_smul_zpowLattice, Basis.zpowLattice_inf hπ]
     simp only [Pi.zero_apply, zero_add]
   rw [latticeElementaryDivisors_eq_of_eq_zpowLattice ht hπ hL hN, hD, Multiset.map_map]
-  rfl
+  exact Multiset.map_congr rfl fun i _ ↦ by simp
 
 /-- The elementary divisors of `(L, π ^ n L ⊔ M)` are those of `(L, M)` lowered to at most `n`. -/
 theorem latticeElementaryDivisors_zpow_smul_sup (n : ℤ) :
@@ -105,17 +110,7 @@ theorem latticeElementaryDivisors_zpow_smul_sup (n : ℤ) :
     rw [Basis.zpow_smul_zpowLattice, Basis.zpowLattice_sup hπ]
     simp only [Pi.zero_apply, zero_add]
   rw [latticeElementaryDivisors_eq_of_eq_zpowLattice ht hπ hL hN, hD, Multiset.map_map]
-  rfl
-
-omit ht hπ in
-/-- A full sublattice `B ≤ A` with the same index as `A` relative to a third full lattice is `A`. -/
-private theorem eq_of_le_of_lengthIndex_eq {A B C : Submodule R V} [A.IsFullLattice K]
-    [B.IsFullLattice K] [C.IsFullLattice K] (hBA : B ≤ A)
-    (h : lengthIndex C A = lengthIndex C B) : B = A :=
-  hBA.eq_of_not_lt fun hlt ↦ by
-    have hpos := lengthIndex_pos_of_lt K (IsLattice.fg K A) hlt
-    have hadd := lengthIndex_add_lengthIndex K C A B
-    omega
+  exact Multiset.map_congr rfl fun i _ ↦ by simp
 
 /-- **A lattice `N` between `𝔪 L` and `L` is determined by `L` and `M`** when the elementary
 divisors `ωᵢ ∈ {0, 1}` of `(L, N)` and `νᵢ` of `(N, M)` add up to those of `(L, M)`, and an integer
@@ -148,15 +143,15 @@ theorem eq_smul_sup_inf_zpow_smul_of_latticeElementaryDivisors_eq {ι : Type*} [
     have h := latticeElementaryDivisors_zpow_smul_inf ht hπ (L := N') (M := M') 0
     rw [latticeElementaryDivisors_zpow_smul ht hπ, hc, Multiset.map_map, Multiset.map_map] at h
     simp only [zpow_zero, one_smul] at h
-    rw [lengthIndex_eq_sum_latticeElementaryDivisors K, h]
-    rfl
+    rw [lengthIndex_eq_sum_latticeElementaryDivisors K, h, Finset.sum_map_val]
+    simp only [Function.comp_apply]
   have hLMN : lengthIndex L (N ⊓ M') = lengthIndex L (L ⊓ M') := by
     rw [← lengthIndex_add_lengthIndex K L N, lengthIndex_eq_sum_latticeElementaryDivisors K L N,
       hLN, hsum N hNM, hsum L hLM, Finset.sum_map_val, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [Pi.add_apply]
     rcases hk i with h | h <;> omega
-  have hinf : N ⊓ M' = L ⊓ M' := eq_of_le_of_lengthIndex_eq (K := K) (inf_le_inf_right _ hNL)
+  have hinf : N ⊓ M' = L ⊓ M' := eq_of_le_of_lengthIndex_eq K (inf_le_inf_right _ hNL)
     hLMN.symm
   have hle : π • L ⊔ (L ⊓ M') ≤ N := sup_le hπL (hinf ▸ inf_le_left)
   -- Both lattices have index `∑ ωᵢ` in `L`, so they are equal.
@@ -170,7 +165,7 @@ theorem eq_smul_sup_inf_zpow_smul_of_latticeElementaryDivisors_eq {ι : Type*} [
     refine Multiset.map_congr rfl fun i _ ↦ ?_
     simp only [Function.comp_apply, Pi.add_apply]
     rcases hk i with h | h <;> omega
-  refine (eq_of_le_of_lengthIndex_eq (K := K) (C := L) hle ?_).symm
+  refine (eq_of_le_of_lengthIndex_eq K (C := L) hle ?_).symm
   rw [lengthIndex_eq_sum_latticeElementaryDivisors K L N,
     lengthIndex_eq_sum_latticeElementaryDivisors K L (π • L ⊔ (L ⊓ M')), hLN, hY]
 
