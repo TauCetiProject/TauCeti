@@ -16,12 +16,13 @@ The partial Frobenius of a global shtuka `E₀ ⤳ E₁ ⤳ ⋯ ⤳ E_{m + 1}` i
 modification `E₀ ⤳ E₁`. If the modification at the leg `x_i` is an elementary modification of sign
 `μ_i`, so is the modification of the partial Frobenius at the corresponding leg: this is `x_i`, or
 `Frob_S ≫ x_i` for a leg in the first block. So the partial Frobenius acts on shtukas with given
-signs, and each leg keeps its sign while the blocks are rotated.
+signs, and each leg keeps its sign while the blocks are rotated. For the last modification this
+uses the base change of elementary modifications along graphs, so `X` is assumed to be separated.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.isElementaryOfSign.partialFrobenius`: the partial
-  Frobenius preserves the signs of the legs.
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.isElementaryOfSign.partialFrobenius`: for separated `X`,
+  the partial Frobenius preserves the signs of the legs.
 
 ## References
 
@@ -59,8 +60,9 @@ theorem isElementaryOfSign_partialFrobenius_modification_castSucc
     (partialFrobenius_obj_modification_castSucc h E j)).mpr
     (hE.restrictOpenHom (h.castSucc_le j) (e' := asIso _) rfl)
 
-/-- If the first step of a shtuka is an elementary modification of sign `μ` along the graph of `y`,
-the last step of its partial Frobenius is one along the graph of `Frob_S ≫ y`. -/
+/-- Let `X` be separated over `k`. If the first step of a shtuka is an elementary modification of
+sign `μ` along the graph of `y`, the last step of its partial Frobenius is one along the graph of
+`Frob_S ≫ y`. -/
 theorem isElementaryOfSign_partialFrobenius_modification_last [IsSeparated f]
     {y y' : S ⟶ Over.mk f} (hy : qPowerFrobeniusOver k a ha S ≫ y = y')
     (hE : IsElementaryOfSign (graphSection y) μ (E.chain.modification 0)) :
@@ -76,8 +78,9 @@ theorem isElementaryOfSign_partialFrobenius_modification_last [IsSeparated f]
     (partialFrobeniusCastSuccIso h E (Fin.last m)) (partialFrobeniusLastIso h E)
     (partialFrobenius_obj_modification_last h E)).mpr h₂
 
-/-- **The partial Frobenius preserves the signs of the legs.** If a shtuka is elementary of sign
-`μ`, so is its partial Frobenius, with the legs `rotateLegs`: each leg keeps its sign. -/
+/-- **The partial Frobenius preserves the signs of the legs.** Let `X` be separated over `k`. If a
+shtuka is elementary of sign `μ`, so is its partial Frobenius, with the legs `rotateLegs`: each leg
+keeps its sign. -/
 theorem isElementaryOfSign.partialFrobenius [IsSeparated f] {μ : I → ℤˣ}
     (hE : isElementaryOfSign ha c n x μ E) :
     isElementaryOfSign ha (rotateLegs ha (c, x)).1 n (rotateLegs ha (c, x)).2 μ

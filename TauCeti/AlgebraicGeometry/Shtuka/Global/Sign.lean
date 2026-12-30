@@ -32,7 +32,7 @@ even, so there are no shtukas of this kind with a single leg.
   a global shtuka have the same degree;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isElementaryOfSign`: shtukas with given signs at the legs;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isElementaryOfSign.baseChange`: stability under base
-  change;
+  change, for separated `X`;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isElementaryOfSign.sum_eq_zero`: the degree balance;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isEmpty_isElementaryOfSign`: there are no shtukas with
   unbalanced signs.
@@ -67,7 +67,8 @@ open FiniteLocallyFreeSheaf.FixedRank (fiberDegree fiberDegree_congr fiberDegree
 
 variable {I : Type*} [Fintype I] {m : ℕ} {c : I → Fin m} {n : ℕ} {x : I → (S ⟶ Over.mk f)}
 
-/-- **The first and the last bundle of a global shtuka have the same degree** on every fibre
+/-- **The first and the last bundle of a global shtuka have the same degree.** Let `X` be
+quasi-compact and quasi-separated over `k`. Then the two bundles have the same degree on every fibre
 `s × X`, because the last one is the Frobenius twist of the first. No condition on the
 modifications is needed. -/
 theorem fiberDegree_bundle_last [QuasiCompact f] [QuasiSeparated f] (E : GlobalShtuka ha c n x)
@@ -98,7 +99,8 @@ theorem isElementaryOfSign_iff {E : GlobalShtuka ha c n x} :
       ∀ i, IsElementaryOfSign (graphSection (x i)) (μ i) (E.chain.modification (c i)) :=
   isElementaryOfSign_iff_chain.trans ModificationChain.isElementaryOfSign_iff
 
-/-- **Base change** of a shtuka along `φ : S' ⟶ S` preserves the signs at the legs. -/
+/-- **Base change.** Let `X` be separated over `k`. The base change of a shtuka along `φ : S' ⟶ S`
+preserves the signs at the legs. -/
 theorem isElementaryOfSign.baseChange [IsSeparated f] {E : GlobalShtuka ha c n x}
     (hE : isElementaryOfSign ha c n x μ E) (φ : S' ⟶ S) {x' : I → (S' ⟶ Over.mk f)}
     (hx : ∀ i, φ ≫ x i = x' i)

@@ -67,7 +67,7 @@ modifications `M₁ ⟶ M₂` and `M₁ ⟶ M₃` with the same source.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification`: morphisms of
   vector bundles over an open that extend to an elementary modification. The lemmas
   `restrictOpenHom` and `pullbackOpenHom` in its namespace give stability under restriction to
-  smaller opens and under base change.
+  smaller opens and, along the graph of a point of a separated scheme, under base change.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback`: stability under base
   change.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback_baseChangeMap`: the case

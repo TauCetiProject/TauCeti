@@ -27,7 +27,7 @@ the change of the degree (on the fibres), see `IsElementaryOfSign.fiberDegree_eq
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isElementaryOfSign_neg_symm_iff`: passing to the
   inverse changes the sign;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.IsElementaryOfSign.pullbackOpenHom`: stability
-  under base change.
+  under base change along the graph of a point of a separated scheme.
 
 ## References
 

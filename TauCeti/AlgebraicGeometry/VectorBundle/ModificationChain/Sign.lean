@@ -29,7 +29,7 @@ the signs of the steps before `j`.
 * `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign`: chains of elementary
   modifications of given signs;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign.pullback_baseChangeMap`: stability
-  under base change;
+  under base change along the graphs of points of a separated scheme;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign.fiberDegree_bundle`: the degrees
   of the bundles.
 

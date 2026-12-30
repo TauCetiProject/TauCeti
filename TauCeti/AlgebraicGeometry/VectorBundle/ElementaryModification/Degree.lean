@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FiberDegree
 import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
+import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Fibers.Specialization
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
@@ -103,21 +105,19 @@ theorem fiberDegree_eq_add_one {Z S : Scheme.{u}} {g : Z ⟶ S} [IsProper g] {γ
     (hj : j.hom.IsElementaryModification γ) (s : S) :
     fiberDegree g E₂ s = fiberDegree g E₁ s + 1 := by
   let _ := g.fiberOverSpecResidueField s
-  let i := S.fromSpecResidueField s
-  have H : IsPullback (g.fiberι s) (g.fiberToSpecResidueField s) g i := .of_hasPullback g i
-  -- The section of the fibre given by `γ`.
-  let γ' : Spec (S.residueField s) ⟶ g.fiber s := H.lift (i ≫ γ) (𝟙 _) (by simp [hγ])
-  have hγ' : γ' ≫ g.fiberToSpecResidueField s = 𝟙 _ := H.lift_snd _ _ _
+  have H : IsPullback (g.fiberι s) (g.fiberToSpecResidueField s) g (S.fromSpecResidueField s) :=
+    .of_hasPullback _ _
+  have hγ' := g.fiberPointOfSection_fiberToSpecResidueField hγ s
   have := γ.isClosedImmersion_of_comp_eq_id hγ
   have : Flat (γ ≫ g) := by
     rw [hγ]
     infer_instance
   have hj' : ((FiniteLocallyFreeSheaf.pullback (g.fiberι s)).map j).hom.IsElementaryModification
-      γ' :=
+      (g.fiberPointOfSection hγ s) :=
     (Hom.isElementaryModification_pullback_map_hom_iff _ j).mpr
-      (hj.pullback H (H.of_sections hγ hγ' (H.lift_fst _ _ _)).flip)
+      (hj.pullback H (H.of_sections hγ hγ' (g.fiberPointOfSection_fiberι hγ s)).flip)
   have : IsProper (g.fiber s ↘ Spec (.of (S.residueField s))) :=
-    inferInstanceAs (IsProper (pullback.snd g i))
+    g.isProper_fiberToSpecResidueField s
   rw [FixedRank.fiberDegree_def, FixedRank.fiberDegree_def]
   -- The vector bundle underlying `(FixedRank.pullback _).obj E` is the pullback of `E.obj` by
   -- definition (`FixedRank.pullback_obj_obj`), so `hj'` is a statement about these bundles.
