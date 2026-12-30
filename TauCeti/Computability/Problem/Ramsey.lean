@@ -132,25 +132,22 @@ theorem IsColoringSet.unique_color {n k : ℕ} {C : Set ℕ} (h : IsColoringSet 
 /-- The canonical coded coloring associated to a function `f : List ℕ → ℕ` on strictly increasing
 lists of length `n`. -/
 def encodeColoring (n : ℕ) (f : List ℕ → ℕ) : Set ℕ :=
-  {x | ∃ s : List ℕ, s.SortedLT ∧ s.length = n ∧ x = Nat.pair (Encodable.encode s) (f s)}
+  Encodable.encode '' Set.graphOn f {s | s.SortedLT ∧ s.length = n}
 
 /-- Membership characterization for `encodeColoring`. -/
 theorem mem_encodeColoring_iff {n : ℕ} {f : List ℕ → ℕ} {x : ℕ} :
     x ∈ encodeColoring n f ↔
-      ∃ s : List ℕ, s.SortedLT ∧ s.length = n ∧ x = Nat.pair (Encodable.encode s) (f s) :=
-  Iff.rfl
+      ∃ s : List ℕ, s.SortedLT ∧ s.length = n ∧ x = Nat.pair (Encodable.encode s) (f s) := by
+  simp only [encodeColoring, Set.graphOn, Set.image_image, Set.mem_image, Set.mem_ofPred_eq,
+    Encodable.encode_prod_val, Encodable.encode_nat, eq_comm, and_assoc]
 
 @[simp]
 theorem pair_encode_mem_encodeColoring_iff {n : ℕ} {f : List ℕ → ℕ} {s : List ℕ} {c : ℕ} :
     Nat.pair (Encodable.encode s) c ∈ encodeColoring n f ↔
       s.SortedLT ∧ s.length = n ∧ f s = c := by
-  constructor
-  · rintro ⟨s', hs', hlen', heq⟩
-    obtain ⟨henc, hval⟩ := Nat.pair_eq_pair.1 heq
-    obtain rfl := Encodable.encode_injective henc
-    exact ⟨hs', hlen', hval.symm⟩
-  · rintro ⟨hs, hlen, rfl⟩
-    exact ⟨s, hs, hlen, rfl⟩
+  rw [← Encodable.encode_nat c, ← Encodable.encode_prod_val, encodeColoring,
+    Encodable.encode_injective.mem_set_image, Set.mem_graphOn]
+  simp [and_assoc]
 
 /-- Encoding a function `f : List ℕ → ℕ` taking values below `k` on strictly increasing `n`-tuples
 yields a valid coded `k`-coloring when `1 ≤ n`. -/
@@ -161,7 +158,7 @@ theorem isColoringSet_encodeColoring {n k : ℕ} {f : List ℕ → ℕ} (hn : 1 
   · exact pair_encode_mem_encodeColoring_iff.2 ⟨hs, hlen, rfl⟩
   · rintro c ⟨-, hc⟩
     exact (pair_encode_mem_encodeColoring_iff.1 hc).2.2.symm
-  · obtain ⟨s, hs, hlen, rfl⟩ := hx
+  · obtain ⟨s, hs, hlen, rfl⟩ := mem_encodeColoring_iff.1 hx
     exact ⟨s, f s, hs, hlen, hf s hs hlen, rfl⟩
 
 /-- A constant coded coloring of singletons is computable. -/
@@ -175,8 +172,9 @@ theorem computablePred_mem_encodeColoring_one_const (c : ℕ) :
   constructor
   · rintro ⟨⟨⟨s, _⟩, hlen, rfl⟩, rfl⟩
     obtain ⟨a, rfl⟩ := List.length_eq_one_iff.1 hlen
-    exact ⟨[a], by simp [List.sortedLT_iff_pairwise], rfl, rfl⟩
-  · rintro ⟨s, -, hlen, rfl⟩
+    exact mem_encodeColoring_iff.2 ⟨[a], by simp [List.sortedLT_iff_pairwise], rfl, rfl⟩
+  · intro hx
+    obtain ⟨s, -, hlen, rfl⟩ := mem_encodeColoring_iff.1 hx
     exact ⟨⟨(s, c), hlen, rfl⟩, rfl⟩
 
 /-- `H : Set ℕ` is an infinite homogeneous set for the coded `n`-tuple coloring `C`. -/
@@ -311,8 +309,8 @@ theorem instances_srt2_zero : (srt2 0).instances = ∅ := by
 `encodeNatPath f` of functions `f : ℕ → ℕ` with finite range (without fixing a bound as part of
 the input), and solutions are singletons `{i}` whose fiber `f ⁻¹' {i}` is infinite. -/
 def iphp : Problem :=
-  of {X | ∃ f : ℕ → ℕ, (Set.range f).Finite ∧ encodeNatPath f = X}
-    fun X => {Y | ∃ f : ℕ → ℕ, encodeNatPath f = X ∧ ∃ i : ℕ, (f ⁻¹' {i}).Infinite ∧ Y = {i}}
+  of (encodeNatPath '' {f : ℕ → ℕ | (Set.range f).Finite})
+    fun X => {Y | X ∈ encodeNatPath '' {f : ℕ → ℕ | ∃ i : ℕ, (f ⁻¹' {i}).Infinite ∧ Y = {i}}}
 
 /-- Unfolding characterization of the instances of `Problem.iphp`. -/
 theorem mem_instances_iphp {X : Set ℕ} :
@@ -323,13 +321,9 @@ theorem mem_instances_iphp {X : Set ℕ} :
 theorem mem_solutions_iphp {X Y : Set ℕ} :
     Y ∈ iphp.solutions X ↔ ∃ f : ℕ → ℕ, (Set.range f).Finite ∧ encodeNatPath f = X ∧
       ∃ i : ℕ, (f ⁻¹' {i}).Infinite ∧ Y = {i} := by
-  simp only [iphp, mem_solutions_of, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨⟨f, hf, rfl⟩, g, hgf, hi⟩
-    obtain rfl := encodeNatPath_injective hgf
-    exact ⟨g, hf, rfl, hi⟩
-  · rintro ⟨f, hf, rfl, hi⟩
-    exact ⟨⟨f, hf, rfl⟩, f, rfl, hi⟩
+  simp only [iphp, mem_solutions_of, Set.mem_ofPred_eq, ← Set.mem_inter_iff,
+    ← Set.image_inter encodeNatPath_injective]
+  simp [and_left_comm, and_comm]
 
 @[simp]
 theorem encodeNatPath_mem_instances_iphp {f : ℕ → ℕ} :
@@ -407,9 +401,9 @@ theorem iphp_computableEquivalent_id : Problem.iphp ≡_c Problem.id :=
     id_computableReducible_iff.2
       ⟨encodeNatPath fun _ => 0,
         Problem.encodeNatPath_mem_instances_iphp.2 (by simp),
-        (Set.turingReducible_empty_iff _).1
-          ((turingReducible_encodeNatPath_iff_computableIn (fun _ => 0) ∅).2
-            (ComputableIn.const 0))⟩⟩
+        by
+          rw [encodeNatPath_def, ← Nat.pairColumn_eq_range_pair]
+          exact Nat.computablePred_mem_pairColumn 0⟩⟩
 
 /-- `RT¹_k` is computably reducible to `RT¹_j` for all `k : ℕ` and `j ≥ 1`. -/
 theorem rt_one_computableReducible {j k : ℕ} (hj : 1 ≤ j) : Problem.rt 1 k ≤_c Problem.rt 1 j :=
