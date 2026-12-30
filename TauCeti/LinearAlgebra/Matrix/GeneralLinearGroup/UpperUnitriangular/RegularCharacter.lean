@@ -142,6 +142,12 @@ theorem adjacentChar_transvection (ψ : AddChar R M) (a : Fin n → R) (i : Fin 
 
 end Ring
 
+/-- The characters attached to opposite additive characters are inverse to each other. -/
+theorem adjacentChar_mul_adjacentChar_inv {R : Type u} [Ring R] {n : ℕ} {M : Type v} [CommMonoid M]
+    (ψ : AddChar R M) (a : Fin n → R) (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+    adjacentChar ψ a u * adjacentChar ψ⁻¹ a u = 1 := by
+  rw [adjacentChar_apply, adjacentChar_apply, ← mul_apply, mul_inv_cancel, one_apply]
+
 /-! ### Regular characters -/
 
 section
