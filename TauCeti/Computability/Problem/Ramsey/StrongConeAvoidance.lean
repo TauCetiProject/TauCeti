@@ -7,15 +7,14 @@ module
 
 public import TauCeti.Computability.Join
 public import TauCeti.Computability.TuringDegree
-import Mathlib.Data.Nat.Log
 import Mathlib.Data.Nat.Nth
-import Mathlib.Data.Set.Finite.List
 import Mathlib.Order.Ideal
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Primrec.FiniteSet
 import TauCeti.Computability.Primrec.List
-import TauCeti.Data.List.Sections
+import TauCeti.Data.Set.Infinite
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
+import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
 
 /-!
@@ -58,7 +57,6 @@ fail at `k`. Finite colorings follow by induction on the number of colors via `N
 public section
 
 open TauCeti.Oracle.Single TauCeti.ArithmeticalHierarchy TauCeti.SecondOrderArithmetic
-open scoped symmDiff
 
 /-! ### Bit-prefix and `Nat.nth` helpers -/
 
@@ -66,33 +64,6 @@ private theorem mem_equivBitIndices_lt_of_lt_two_pow {d n x : ℕ} (hd : d < 2 ^
     (hx : x ∈ Finset.equivBitIndices d) : x < n :=
   (Nat.pow_lt_pow_iff_right one_lt_two).1
     ((Nat.ge_two_pow_of_testBit (by simpa using hx)).trans_lt hd)
-
-private theorem equivBitIndices_symm_lt_two_pow {E : Finset ℕ} {n : ℕ}
-    (hE : ∀ x ∈ E, x < n) : Finset.equivBitIndices.symm E < 2 ^ n := by
-  by_contra h
-  have hge : 2 ^ n ≤ Finset.equivBitIndices.symm E := Nat.le_of_not_lt h
-  have hne : Finset.equivBitIndices.symm E ≠ 0 := by
-    intro h0; rw [h0] at hge; exact absurd hge (not_le_of_gt (Nat.pos_of_ne_zero (by positivity)))
-  have hlog_ge : n ≤ (Finset.equivBitIndices.symm E).log2 := (Nat.le_log2 hne).2 hge
-  have hmem : (Finset.equivBitIndices.symm E).log2 ∈ E := by
-    have : (Finset.equivBitIndices (Finset.equivBitIndices.symm E)) = E :=
-      Equiv.apply_symm_apply _ _
-    rw [← this]
-    simpa using Nat.testBit_log2 hne
-  exact absurd (hE _ hmem) (not_lt_of_ge hlog_ge)
-
-private theorem range_map_prefix_of_le (f : ℕ → Bool) {m n : ℕ} (hmn : m ≤ n) :
-    (List.range m).map f <+: (List.range n).map f := by
-  rw [List.prefix_iff_getElem?]
-  intro i hi
-  simp only [List.length_map, List.length_range] at hi
-  simp [hi.trans_le hmn]
-
-private theorem extendsBits_range_map_testBit_iff {H : Set ℕ} {d n : ℕ} :
-    H.ExtendsBits ((List.range n).map d.testBit) ↔
-      ∀ x < n, x ∈ H ↔ x ∈ Finset.equivBitIndices d := by
-  rw [Set.extendsBits_iff_getElem]
-  simp
 
 private theorem computableIn_count_mem {S : Set ℕ} [DecidablePred (· ∈ S)] :
     ComputableIn {S.oracle} fun n : ℕ => Nat.count (· ∈ S) n := by
@@ -137,8 +108,7 @@ private def SideWitnesses (A L : Set ℕ) (F : Finset ℕ) (e : Code) (k v : ℕ
   ∃ d < 2 ^ σ.length,
     (∀ x < σ.length, x ∈ Finset.equivBitIndices d → x ∈ L ∧ σ.getD x (!b) = b) ∧
     Code.AgreesAt
-      (Code.bitAnswers
-        (A.joinBits ((List.range σ.length).map (Finset.equivBitIndices.symm F ||| d).testBit)))
+      (Code.bitAnswers (A.joinBits (codeBits (Finset.equivBitIndices.symm F ||| d) σ.length)))
       σ.length e (fun _ => v) k
 
 private theorem sideWitnesses_of_prefix {A L : Set ℕ} {F : Finset ℕ} {e : Code} {k v : ℕ}
@@ -153,8 +123,12 @@ private theorem sideWitnesses_of_prefix {A L : Set ℕ} {F : Finset ℕ} {e : Co
     have hget : τ[x]? = σ[x]? := by
       rw [List.prefix_iff_getElem?.1 hστ x hxσ, List.getElem?_eq_getElem hxσ]
     simpa [List.getD_eq_getElem?_getD, hget] using hbit
-  · exact Code.agreesAt_bitAnswers_of_prefix_of_le
-      (Set.joinBits_prefix_joinBits (range_map_prefix_of_le _ hστ.length_le)) hστ.length_le hag
+  · have hpre : codeBits (Finset.equivBitIndices.symm F ||| d) σ.length <+:
+        codeBits (Finset.equivBitIndices.symm F ||| d) τ.length :=
+      List.prefix_iff_eq_take.2 (by
+        simp [codeBits_def, ← List.map_take, List.take_range, min_eq_left hστ.length_le])
+    exact Code.agreesAt_bitAnswers_of_prefix_of_le
+      (Set.joinBits_prefix_joinBits hpre) hστ.length_le hag
 
 private noncomputable def avoidColorTree (A L : Set ℕ) (F₀ F₁ : Finset ℕ) (e₀ e₁ : Code)
     (k v : ℕ) : Descriptive.tree Bool :=
@@ -194,19 +168,15 @@ private theorem isSigma_zero_sideWitnesses {P A L : Set ℕ}
     (IsSigma.imp (isPi_zero_iff.2 hmemD) (hmemL.and hbit)).forall_lt
       (Primrec.list_length.comp (Primrec.snd.comp Primrec.fst)).computableIn
   have hbits : Primrec fun q : (ℕ × List Bool) × ℕ =>
-      ((List.range q.1.2.length).map (cF ||| q.2).testBit, q.1.2.length, q.1.1, v) := by
+      (codeBits (cF ||| q.2) q.1.2.length, q.1.2.length, q.1.1, v) := by
     have hlor : Primrec fun q : (ℕ × List Bool) × ℕ => cF ||| q.2 :=
       (Primrec.nat_lor.comp (Primrec.const cF) Primrec.snd).of_eq fun _ => by rw [Nat.lor_eq]
-    have hlist : Primrec fun q : (ℕ × List Bool) × ℕ =>
-        (List.range q.1.2.length).map (cF ||| q.2).testBit :=
-      Primrec.list_map
-        (Primrec.list_range.comp (Primrec.list_length.comp (Primrec.snd.comp Primrec.fst)))
-        (Primrec.nat_testBit.comp (hlor.comp Primrec.fst) Primrec.snd).to₂
+    have hlist : Primrec fun q : (ℕ × List Bool) × ℕ => codeBits (cF ||| q.2) q.1.2.length :=
+      primrec₂_codeBits.comp hlor (Primrec.list_length.comp (Primrec.snd.comp Primrec.fst))
     exact hlist.pair ((Primrec.list_length.comp (Primrec.snd.comp Primrec.fst)).pair
       ((Primrec.fst.comp Primrec.fst).pair (Primrec.const v)))
   have hag : IsSigma P 0 fun q : (ℕ × List Bool) × ℕ =>
-      Code.AgreesAt
-        (Code.bitAnswers (A.joinBits ((List.range q.1.2.length).map (cF ||| q.2).testBit)))
+      Code.AgreesAt (Code.bitAnswers (A.joinBits (codeBits (cF ||| q.2) q.1.2.length)))
         q.1.2.length e (fun _ => v) q.1.1 :=
     ((isSigma_zero_agreesAt_joinBits A e).mono_oracle hAP).preimage hbits.computableIn
   have hbound : ComputableIn {P.oracle} fun p : ℕ × List Bool => 2 ^ p.2.length :=
@@ -235,38 +205,11 @@ private theorem isSigma_one_finite_avoidColorTree {P A L : Set ℕ}
     (hAP : TuringReducible A.oracle P.oracle) (hLP : TuringReducible L.oracle P.oracle)
     (F₀ F₁ : Finset ℕ) (e₀ e₁ : Code) (v : ℕ) :
     IsSigma P 1 fun k : ℕ =>
-      (avoidColorTree A L F₀ F₁ e₀ e₁ k v : Set (List Bool)).Finite := by
-  let words : ℕ → List (List Bool) := fun m => (List.replicate m [false, true]).sections
-  have hwords : Primrec words :=
-    Primrec.list_sections.comp
-      (Primrec.list_replicate.comp Primrec.id (Primrec.const [false, true]))
-  have hget : ComputableIn {P.oracle} fun q : (ℕ × ℕ) × ℕ => (q.1.1, (words q.1.2).getD q.2 []) :=
-    (ComputableIn.fst.comp ComputableIn.fst).pair
-      (((Primrec.list_getD []).comp (hwords.comp (Primrec.snd.comp Primrec.fst))
-        Primrec.snd).computableIn)
-  have h0 := (isSigma_zero_sideWitnesses hAP hLP F₀ e₀ v false).preimage hget
-  have h1 := (isSigma_zero_sideWitnesses hAP hLP F₁ e₁ v true).preimage hget
-  have hnot : IsSigma P 0 fun q : (ℕ × ℕ) × ℕ =>
-      (words q.1.2).getD q.2 [] ∉ avoidColorTree A L F₀ F₁ e₀ e₁ q.1.1 v :=
-    (h0.or h1).of_eq fun _ => by simp only [mem_avoidColorTree]; tauto
-  have hbound : ComputableIn {P.oracle} fun p : ℕ × ℕ => (words p.2).length :=
-    (Primrec.list_length.comp (hwords.comp Primrec.snd)).computableIn
-  have hall := hnot.forall_lt hbound
-  refine isSigma_succ_iff.2 ⟨fun p => ∀ σ : List Bool, σ.length = p.2 →
-      σ ∉ avoidColorTree A L F₀ F₁ e₀ e₁ p.1 v,
-    (isPi_zero_iff.2 hall).of_eq fun p => ?_, fun k =>
-    Descriptive.Tree.finite_iff_exists_forall_length_notMem _⟩
-  constructor
-  · intro h σ hσ
-    have hmem : σ ∈ words p.2 :=
-      List.mem_sections_replicate.2 ⟨hσ, fun b _ => by cases b <;> simp⟩
-    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hmem
-    simpa [List.getD_eq_getElem?_getD, hi] using h i hi
-  · intro h i hi
-    have hlen : ((words p.2).getD i []).length = p.2 := by
-      simpa [List.getD_eq_getElem?_getD, hi] using
-        (List.mem_sections_replicate.1 (List.getElem_mem hi)).1
-    exact h _ hlen
+      (avoidColorTree A L F₀ F₁ e₀ e₁ k v : Set (List Bool)).Finite :=
+  isSigma_one_finite_tree (fun k => avoidColorTree A L F₀ F₁ e₀ e₁ k v) <|
+    ((isSigma_zero_sideWitnesses hAP hLP F₀ e₀ v false).or
+      (isSigma_zero_sideWitnesses hAP hLP F₁ e₁ v true)).of_eq fun _ => by
+      simp only [mem_avoidColorTree]; tauto
 
 private theorem not_mem_eval_of_no_sideWitnesses {A L H : Set ℕ} {F : Finset ℕ}
     {e : Code} {k v m₀ : ℕ} {b : Bool} {f : ℕ → Bool}
@@ -274,45 +217,17 @@ private theorem not_mem_eval_of_no_sideWitnesses {A L H : Set ℕ} {F : Finset �
     (hF_lt : ∀ x ∈ F, x < m₀) (hL_ge : ∀ x ∈ L, m₀ ≤ x)
     (hsub₁ : (F : Set ℕ) ⊆ H) (hsub₂ : H ⊆ (F : Set ℕ) ∪ {x ∈ L | f x = b}) :
     v ∉ Code.eval (H.join A).oracle e k := by
-  classical
   intro hv
-  obtain ⟨δ, fuel, dH, hδ, hdH, hout⟩ :=
-    Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle (Set.extendsBits_nil _) hv
-  rw [List.nil_append] at hδ hdH
-  let M := max (max m₀ fuel) δ.length
-  let E := (Finset.range M).filter fun x => m₀ ≤ x ∧ x ∈ H
-  let d := Finset.equivBitIndices.symm E
-  refine hno M ⟨d, equivBitIndices_symm_lt_two_pow fun x hx => by
-      rw [Descriptive.Tree.length_initialSegment]
-      exact Finset.mem_range.1 (Finset.mem_filter.1 hx).1, ?_, ?_⟩
+  obtain ⟨M, -, d, hd_lt, hd, hag⟩ :=
+    exists_agreesAt_joinBits_codeBits_of_mem_eval (L := {x ∈ L | f x = b})
+      hF_lt (fun _ h => hL_ge _ h.1) hsub₁ hsub₂ hv
+  refine hno M ⟨d, by simpa [Descriptive.Tree.length_initialSegment] using hd_lt, ?_, ?_⟩
   · intro x hx hxD
-    rw [Equiv.apply_symm_apply, Finset.mem_filter, Finset.mem_range] at hxD
-    have hxLF : x ∈ L ∧ f x = b :=
-      (hsub₂ hxD.2.2).resolve_left fun hxF => not_lt_of_ge hxD.2.1 (hF_lt x hxF)
+    have ⟨_, _, hxL, hfx⟩ := hd x hxD
     rw [Descriptive.Tree.length_initialSegment] at hx
-    exact ⟨hxLF.1, by
-      simp [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD, hx, hxLF.2]⟩
-  · have hbits : H.ExtendsBits
-        ((List.range M).map (Finset.equivBitIndices.symm F ||| d).testBit) := by
-      rw [extendsBits_range_map_testBit_iff]
-      intro x hx
-      rw [Finset.equivBitIndices_lor, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-        Finset.mem_union, Finset.mem_filter, Finset.mem_range]
-      constructor
-      · intro hxH
-        by_cases hlt : x < m₀
-        · exact Or.inl ((hsub₂ hxH).resolve_right fun h => not_lt_of_ge (hL_ge x h.1) hlt)
-        · exact Or.inr ⟨hx, Nat.le_of_not_lt hlt, hxH⟩
-      · rintro (hxF | ⟨-, -, hxH⟩)
-        · exact hsub₁ hxF
-        · exact hxH
-    have hpre : δ <+:
-        A.joinBits ((List.range M).map (Finset.equivBitIndices.symm F ||| d).testBit) :=
-      hδ.prefix_of_length_le hbits.join_joinBits (by simp [M]; omega)
-    rw [Descriptive.Tree.length_initialSegment]
-    exact Code.agreesAt_bitAnswers_of_prefix_of_le hpre
-      ((le_max_right m₀ fuel).trans (le_max_left _ _))
-      ((Code.agreesAt_iff_of_evaln_eq_some hdH).2 hout)
+    exact ⟨hxL, by
+      simp [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD, hx, hfx]⟩
+  · simpa [Descriptive.Tree.length_initialSegment] using hag
 
 /-! ### Two-color forcing -/
 
@@ -353,18 +268,14 @@ private instance {A C B₀ B₁ : Set ℕ} : Preorder (RT1Cond A C B₀ B₁) wh
 
 private theorem turingReducible_inter_Ici {L P : Set ℕ} (hLP : TuringReducible L.oracle P.oracle)
     (M : ℕ) : TuringReducible (L ∩ Set.Ici M).oracle P.oracle := by
-  have hfin : ((L ∩ Set.Ici M) ∆ L).Finite :=
-    (Set.finite_Iio M).subset fun x hx => by
-      simp only [Set.mem_symmDiff, Set.mem_inter_iff, Set.mem_Ici] at hx
-      by_contra hlt
-      have hge : M ≤ x := Nat.le_of_not_lt hlt
-      tauto
-  exact (isTuringIdeal_setOf_turingReducible P.oracle).mem_iff_of_finite_symmDiff hfin |>.2 hLP
+  rw [← Set.compl_Iio, ← Set.sdiff_eq]
+  exact (isTuringIdeal_setOf_turingReducible P.oracle).diff_mem hLP
+    ((isTuringIdeal_setOf_turingReducible P.oracle).mem_of_finite (Set.finite_Iio M))
 
 private theorem infinite_inter_Ici {L : Set ℕ} (hL : L.Infinite) (M : ℕ) :
-    (L ∩ Set.Ici M).Infinite :=
-  (hL.sdiff (Set.finite_Iio M)).mono fun _ hx => by
-    exact Set.mem_inter hx.1 (Nat.le_of_not_lt hx.2)
+    (L ∩ Set.Ici M).Infinite := by
+  rw [← Set.compl_Iio, ← Set.sdiff_eq]
+  exact hL.sdiff (Set.finite_Iio M)
 
 private theorem infinite_inter_left_of_no_cone_avoiding {A C B₀ B₁ : Set ℕ}
     (hcov : B₀ ∪ B₁ = Set.univ)
@@ -373,17 +284,13 @@ private theorem infinite_inter_left_of_no_cone_avoiding {A C B₀ B₁ : Set ℕ
     (c : RT1Cond A C B₀ B₁) : (c.L ∩ B₀).Infinite := by
   by_contra hfin
   rw [Set.not_infinite] at hfin
-  have hsub : c.L \ (c.L ∩ B₀) ⊆ c.L ∩ B₁ := fun x ⟨hxL, hnot0⟩ =>
-    ⟨hxL, (Set.eq_univ_iff_forall.1 hcov x).resolve_left fun hx0 => hnot0 ⟨hxL, hx0⟩⟩
-  have hHinf : (c.L ∩ B₁).Infinite := (c.hL_inf.sdiff hfin).mono hsub
-  have hred := hnone (c.L ∩ B₁) hHinf (Or.inr Set.inter_subset_right)
-  have hsymm : ((c.L ∩ B₁) ∆ c.L).Finite := hfin.subset fun x hx => by
-    simp only [Set.mem_symmDiff, Set.mem_inter_iff] at hx
-    rcases hx with ⟨⟨hxL, _⟩, hnot⟩ | ⟨hxL, hnot⟩
-    · exact absurd hxL hnot
-    · exact ⟨hxL, (Set.eq_univ_iff_forall.1 hcov x).resolve_right fun hx1 => hnot ⟨hxL, hx1⟩⟩
-  have hHP : TuringReducible (c.L ∩ B₁).oracle c.P.oracle :=
-    (isTuringIdeal_setOf_turingReducible c.P.oracle).mem_iff_of_finite_symmDiff hsymm |>.2 c.hLP
+  let H := c.L \ (c.L ∩ B₀)
+  have hHsub : H ⊆ B₁ := fun x ⟨hxL, hnot0⟩ =>
+    (Set.eq_univ_iff_forall.1 hcov x).resolve_left fun hx0 => hnot0 ⟨hxL, hx0⟩
+  have hred := hnone H (c.hL_inf.sdiff hfin) (Or.inr hHsub)
+  have hHP : TuringReducible H.oracle c.P.oracle :=
+    (isTuringIdeal_setOf_turingReducible c.P.oracle).diff_mem c.hLP
+      ((isTuringIdeal_setOf_turingReducible c.P.oracle).mem_of_finite hfin)
   exact c.hCP (hred.trans (Set.join_turingReducible hHP c.hAP))
 
 private def RT1Cond.swap {A C B₀ B₁ : Set ℕ} (c : RT1Cond A C B₀ B₁) : RT1Cond A C B₁ B₀ :=
@@ -394,49 +301,11 @@ private theorem RT1Cond.swap_le_swap {A C B₀ B₁ : Set ℕ} {c₁ c₂ : RT1C
     (h : c₁ ≤ c₂) : c₁.swap ≤ c₂.swap :=
   ⟨h.2.1, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.2, h.2.2.2.2.2.1⟩
 
-private theorem infinite_inter_of_no_cone_avoiding {A C B₀ B₁ : Set ℕ}
-    (hcov : B₀ ∪ B₁ = Set.univ)
-    (hnone : ∀ H : Set ℕ, H.Infinite → (H ⊆ B₀ ∨ H ⊆ B₁) →
-      TuringReducible C.oracle (H.join A).oracle)
-    (c : RT1Cond A C B₀ B₁) : (c.L ∩ B₀).Infinite ∧ (c.L ∩ B₁).Infinite :=
-  ⟨infinite_inter_left_of_no_cone_avoiding hcov hnone c,
-   infinite_inter_left_of_no_cone_avoiding (B₀ := B₁) (B₁ := B₀)
-     (Set.union_comm B₀ B₁ ▸ hcov) (fun H hH hor => hnone H hH hor.symm) c.swap⟩
-
-private theorem not_mem_eval_of_sideWitnesses_compl {A C H : Set ℕ} {F : Finset ℕ}
-    {e : Code} {k M d : ℕ}
-    (hbits : H.ExtendsBits ((List.range M).map (Finset.equivBitIndices.symm F ||| d).testBit))
-    (hag : Code.AgreesAt
-      (Code.bitAnswers
-        (A.joinBits ((List.range M).map (Finset.equivBitIndices.symm F ||| d).testBit)))
-      M e (fun _ => 1 - C.indicator 1 k) k) :
-    C.indicator 1 k ∉ Code.eval (H.join A).oracle e k := by
-  intro hmem
-  obtain ⟨dH, hdH, hout⟩ := Code.agreesAt_iff.1 hag
-  have hwrong : 1 - C.indicator 1 k ∈ Code.eval (H.join A).oracle e k :=
-    hout ▸ Code.mem_eval_oracle_of_evaln_bitAnswers hbits.join_joinBits hdH
-  have heq := Part.mem_unique hwrong hmem
-  by_cases hk : k ∈ C <;> simp [hk] at heq
-
-private theorem extendsBits_union_of_subset_Ici {F D : Finset ℕ} {L H : Set ℕ} {M : ℕ}
-    (hsub₁ : ((F ∪ D : Finset ℕ) : Set ℕ) ⊆ H)
-    (hsub₂ : H ⊆ ((F ∪ D : Finset ℕ) : Set ℕ) ∪ (L ∩ Set.Ici M)) :
-    H.ExtendsBits ((List.range M).map
-      (Finset.equivBitIndices.symm F ||| Finset.equivBitIndices.symm D).testBit) := by
-  rw [extendsBits_range_map_testBit_iff]
-  intro x hx
-  rw [Finset.equivBitIndices_lor, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-  refine ⟨fun hxH => ?_, fun hxFD => hsub₁ hxFD⟩
-  rcases hsub₂ hxH with h | ⟨-, hge⟩
-  · exact h
-  · exact absurd (hx.trans_le hge) (lt_irrefl x)
-
 private theorem exists_rt1Cond_extend_F₀ {A C B₀ B₁ : Set ℕ} (c : RT1Cond A C B₀ B₁)
     {e : Code} {k M d : ℕ} (hM : c.m ≤ M)
     (hD : ∀ x ∈ Finset.equivBitIndices d, x < M ∧ x ∈ c.L ∧ x ∈ B₀)
     (hag : Code.AgreesAt
-      (Code.bitAnswers
-        (A.joinBits ((List.range M).map (Finset.equivBitIndices.symm c.F₀ ||| d).testBit)))
+      (Code.bitAnswers (A.joinBits (codeBits (Finset.equivBitIndices.symm c.F₀ ||| d) M)))
       M e (fun _ => 1 - C.indicator 1 k) k) :
     ∃ c' : RT1Cond A C B₀ B₁, c ≤ c' ∧
       ∀ H₀, (c'.F₀ : Set ℕ) ⊆ H₀ → H₀ ⊆ (c'.F₀ : Set ℕ) ∪ c'.L →
@@ -458,11 +327,13 @@ private theorem exists_rt1Cond_extend_F₀ {A C B₀ B₁ : Set ℕ} (c : RT1Con
     Set.inter_subset_left, TuringReducible.refl _,
     fun x hx hnx => (hD x ((Finset.mem_union.1 hx).resolve_left hnx)).2.1,
     fun _ h hn => absurd h hn⟩, fun H₀ h1 h2 => ?_⟩
-  have hbits := extendsBits_union_of_subset_Ici
-    (F := c.F₀) (D := D) (L := c.L) (H := H₀) (M := M) h1 h2
-  have hD_eq : Finset.equivBitIndices.symm D = d := Equiv.symm_apply_apply _ _
-  rw [hD_eq] at hbits
-  exact not_mem_eval_of_sideWitnesses_compl hbits hag
+  have heq : Finset.equivBitIndices.symm (c.F₀ ∪ D) = Finset.equivBitIndices.symm c.F₀ ||| d :=
+    Finset.equivBitIndices.injective (by
+      rw [Equiv.apply_symm_apply, Finset.equivBitIndices_lor, Equiv.apply_symm_apply])
+  have hbits : H₀.ExtendsBits (codeBits (Finset.equivBitIndices.symm c.F₀ ||| d) M) :=
+    heq ▸ extendsBits_codeBits_of_subset_union_Ici h1
+      (h2.trans (Set.union_subset_union_right _ Set.inter_subset_right))
+  exact not_mem_eval_indicator_of_agreesAt_compl hbits hag
 
 private theorem exists_rt1Cond_of_finite_tree {A C B₀ B₁ : Set ℕ} (hcov : B₀ ∪ B₁ = Set.univ)
     (c : RT1Cond A C B₀ B₁) (e₀ e₁ : Code) (k : ℕ)
@@ -510,35 +381,30 @@ private theorem exists_rt1Cond_of_infinite_tree {A C B₀ B₁ : Set ℕ}
     (avoidColorTree A c.L c.F₀ c.F₁ e₀ e₁ k (C.indicator 1 k)) hk
     (turingReducible_encode_avoidColorTree c.hAP c.hLP c.F₀ c.F₁ e₀ e₁ k (C.indicator 1 k))
   let P' := ({x : ℕ | f x = true} : Set ℕ).join c.P
-  let S₀ := {x ∈ c.L | f x = false}
-  let S₁ := {x ∈ c.L | f x = true}
-  have hS₀P : TuringReducible S₀.oracle P'.oracle :=
-    isSigma_zero_mem_iff_turingReducible.1
-      ((isSigma_zero_mem_iff_turingReducible.2 (c.hLP.trans Set.turingReducible_join_right)).and
-        (isPi_zero_iff.1 (isPi_not_iff.2
-          (isSigma_zero_mem_iff_turingReducible.2 Set.turingReducible_join_left)))
-        |>.of_eq fun x => by simp [S₀])
-  have hS₁P : TuringReducible S₁.oracle P'.oracle :=
-    isSigma_zero_mem_iff_turingReducible.1
-      ((isSigma_zero_mem_iff_turingReducible.2 (c.hLP.trans Set.turingReducible_join_right)).and
-        (isSigma_zero_mem_iff_turingReducible.2 Set.turingReducible_join_left)
-        |>.of_eq fun x => by simp [S₁])
-  have hsplit : S₀.Infinite ∨ S₁.Infinite := by
-    by_contra h
-    push Not at h
-    refine c.hL_inf ((h.1.union h.2).subset fun x hx => ?_)
-    cases f x <;> simp [S₀, S₁, hx]
-  rcases hsplit with hS₀inf | hS₁inf
-  · refine ⟨⟨c.F₀, c.F₁, c.m, S₀, P', c.hF₀_sub, c.hF₁_sub, c.hF₀_lt, c.hF₁_lt,
-      hS₀inf, fun _ h => c.hL_ge _ h.1, c.hAP.trans Set.turingReducible_join_right, havP, hS₀P⟩,
-      ⟨Finset.Subset.rfl, Finset.Subset.rfl, le_rfl, fun _ h => h.1,
+  let F : Set ℕ := {x : ℕ | f x = true}
+  have hS₀P : TuringReducible (c.L ∩ Fᶜ).oracle P'.oracle :=
+    (c.hLP.trans Set.turingReducible_join_right).inter_oracle
+      (Set.oracle_compl_turingReducible_iff.2 Set.turingReducible_join_left)
+  have hS₁P : TuringReducible (c.L ∩ F).oracle P'.oracle :=
+    (c.hLP.trans Set.turingReducible_join_right).inter_oracle Set.turingReducible_join_left
+  obtain ⟨b, -, hbinf⟩ :=
+    c.hL_inf.exists_infinite_fiber_of_mapsTo (f := f) (Set.mapsTo_univ _ _) Set.finite_univ
+  cases b with
+  | false =>
+    have hS₀_eq : c.L ∩ Fᶜ = {x ∈ c.L | f x = false} := by ext x; simp [F]
+    refine ⟨⟨c.F₀, c.F₁, c.m, c.L ∩ Fᶜ, P', c.hF₀_sub, c.hF₁_sub, c.hF₀_lt, c.hF₁_lt,
+      hS₀_eq ▸ hbinf, fun _ h => c.hL_ge _ h.1, c.hAP.trans Set.turingReducible_join_right,
+      havP, hS₀P⟩,
+      ⟨Finset.Subset.rfl, Finset.Subset.rfl, le_rfl, Set.inter_subset_left,
         Set.turingReducible_join_right, fun _ h hn => absurd h hn, fun _ h hn => absurd h hn⟩,
       Or.inl fun H₀ h1 h2 => not_mem_eval_of_no_sideWitnesses (b := false) (f := f)
         (fun m => (mem_avoidColorTree.1 (Descriptive.Tree.mem_body.1 hf m)).1)
-        c.hF₀_lt c.hL_ge h1 h2⟩
-  · refine ⟨⟨c.F₀, c.F₁, c.m, S₁, P', c.hF₀_sub, c.hF₁_sub, c.hF₀_lt, c.hF₁_lt,
-      hS₁inf, fun _ h => c.hL_ge _ h.1, c.hAP.trans Set.turingReducible_join_right, havP, hS₁P⟩,
-      ⟨Finset.Subset.rfl, Finset.Subset.rfl, le_rfl, fun _ h => h.1,
+        c.hF₀_lt c.hL_ge h1 (hS₀_eq ▸ h2)⟩
+  | true =>
+    refine ⟨⟨c.F₀, c.F₁, c.m, c.L ∩ F, P', c.hF₀_sub, c.hF₁_sub, c.hF₀_lt, c.hF₁_lt,
+      hbinf, fun _ h => c.hL_ge _ h.1, c.hAP.trans Set.turingReducible_join_right,
+      havP, hS₁P⟩,
+      ⟨Finset.Subset.rfl, Finset.Subset.rfl, le_rfl, Set.inter_subset_left,
         Set.turingReducible_join_right, fun _ h hn => absurd h hn, fun _ h hn => absurd h hn⟩,
       Or.inr fun H₁ h1 h2 => not_mem_eval_of_no_sideWitnesses (b := true) (f := f)
         (fun m => (mem_avoidColorTree.1 (Descriptive.Tree.mem_body.1 hf m)).2)
@@ -561,18 +427,10 @@ private theorem exists_rt1Cond_avoiding_pair {A C B₀ B₁ : Set ℕ} (hcov : B
         (avoidColorTree A c.L c.F₀ c.F₁ e₀ e₁ k (C.indicator 1 k) : Set (List Bool)).Infinite := by
       by_contra hall
       push Not at hall
-      have hS : IsSigma c.P 1 (· ∈ C) :=
-        (isSigma_one_finite_avoidColorTree c.hAP c.hLP c.F₀ c.F₁ e₀ e₁ 1).of_eq fun k => by
-          by_cases hk : k ∈ C
-          · simp only [hk, iff_true]; simpa [hk] using hall k
-          · simp only [hk, iff_false]; simpa [hk] using h1 k
-      have hP : IsPi c.P 1 (· ∈ C) :=
-        isSigma_not_iff.1 <|
-          (isSigma_one_finite_avoidColorTree c.hAP c.hLP c.F₀ c.F₁ e₀ e₁ 0).of_eq fun k => by
-            by_cases hk : k ∈ C
-            · simp only [hk, not_true_eq_false, iff_false]; simpa [hk] using h1 k
-            · simp only [hk, not_false_eq_true, iff_true]; simpa [hk] using hall k
-      exact c.hCP (isDelta_one_mem_iff_turingReducible.1 (isDelta_iff.2 ⟨hS, hP⟩))
+      exact c.hCP (turingReducible_of_isSigma_one_indicator
+        (R := fun k v => (avoidColorTree A c.L c.F₀ c.F₁ e₀ e₁ k v : Set (List Bool)).Finite)
+        (isSigma_one_finite_avoidColorTree c.hAP c.hLP c.F₀ c.F₁ e₀ e₁ 1)
+        (isSigma_one_finite_avoidColorTree c.hAP c.hLP c.F₀ c.F₁ e₀ e₁ 0) hall h1)
     obtain ⟨k, hk⟩ := h2
     obtain ⟨c', hle, hav⟩ := exists_rt1Cond_of_infinite_tree c e₀ e₁ k hk
     exact ⟨c', hle, k, hav⟩
@@ -582,7 +440,7 @@ private theorem exists_rt1Cond_grow_F₀ {A C B₀ B₁ : Set ℕ} (hcov : B₀ 
       TuringReducible C.oracle (H.join A).oracle)
     (c : RT1Cond A C B₀ B₁) (n : ℕ) :
     ∃ c' : RT1Cond A C B₀ B₁, (∃ x ∈ c'.F₀, n ≤ x) ∧ c ≤ c' := by
-  obtain ⟨hinf0, -⟩ := infinite_inter_of_no_cone_avoiding hcov hnone c
+  have hinf0 := infinite_inter_left_of_no_cone_avoiding hcov hnone c
   obtain ⟨x, ⟨hxL, hxB0⟩, hxn⟩ := (hinf0.sdiff (Set.finite_Iio n)).nonempty
   refine ⟨⟨insert x c.F₀, c.F₁, max c.m (x + 1), c.L ∩ Set.Ici (max c.m (x + 1)), c.P,
     fun y hy => (Finset.mem_insert.1 hy).elim (fun h => h ▸ hxB0) (fun h => c.hF₀_sub h),
@@ -603,13 +461,10 @@ private theorem RT1Cond.consistent_F₀_iUnion {A C B₀ B₁ : Set ℕ} {seq : 
     (hmono : Monotone seq) (s : ℕ) :
     let H₀ : Set ℕ := ⋃ t, ((seq t).F₀ : Set ℕ)
     ((seq s).F₀ : Set ℕ) ⊆ H₀ ∧ H₀ ⊆ ((seq s).F₀ : Set ℕ) ∪ (seq s).L :=
-  ⟨fun _ hx => Set.mem_iUnion.2 ⟨s, hx⟩, fun x hx => by
-    obtain ⟨t, ht⟩ := Set.mem_iUnion.1 hx
-    by_cases hs : x ∈ (seq s).F₀
-    · exact Or.inl hs
-    · rcases le_total s t with hst | hts
-      · exact Or.inr ((hmono hst).2.2.2.2.2.1 x ht hs)
-      · exact absurd ((hmono hts).1 ht) hs⟩
+  subset_iUnion_and_iUnion_subset_union
+    (F := fun t => ((seq t).F₀ : Set ℕ)) (R := fun s => (seq s).L)
+    (fun _ _ h => Finset.coe_subset.2 (hmono h).1)
+    (fun _ _ hst x ht hs => (hmono hst).2.2.2.2.2.1 x ht hs) s
 
 private noncomputable def rt1Cofinals {A C B₀ B₁ : Set ℕ} (hcov : B₀ ∪ B₁ = Set.univ)
     (hnone : ∀ H : Set ℕ, H.Infinite → (H ⊆ B₀ ∨ H ⊆ B₁) →

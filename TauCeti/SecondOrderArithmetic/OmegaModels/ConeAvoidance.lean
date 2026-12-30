@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Colex
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Join
 public import TauCeti.Computability.SingleOracle.Agreement
 public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
+import Mathlib.Algebra.Order.Ring.GeomSum
 import Mathlib.Data.Set.Finite.List
 import Mathlib.Order.Ideal
 import TauCeti.Computability.Hierarchy.Closure
+import TauCeti.Computability.Primrec.Bitwise
 import TauCeti.Computability.Primrec.List
 import TauCeti.Data.List.Sections
+import TauCeti.Data.Nat.Bit.Indices
 
 /-!
 # The Relativized Simultaneous Cone Avoidance Basis Theorem
@@ -38,6 +42,11 @@ avoiding every cone `C i` simultaneously.
 
 ## Main results
 
+* `TauCeti.SecondOrderArithmetic.isSigma_zero_agreesAt_joinBits`,
+  `TauCeti.SecondOrderArithmetic.codeBits`,
+  `TauCeti.SecondOrderArithmetic.exists_agreesAt_joinBits_codeBits_of_mem_eval`,
+  `TauCeti.SecondOrderArithmetic.turingReducible_of_isSigma_one_indicator`: shared
+  bounded-agreement, bit-prefix, finite-stem witness, and `Σ⁰₁`/`Π⁰₁` forcing helpers.
 * `TauCeti.SecondOrderArithmetic.exists_infinite_subtree_avoiding_code`: a single forcing step
   passing to an infinite `X`-computable subtree on which one program fails at some input against a
   non-`X`-computable set `C`.
@@ -87,6 +96,131 @@ theorem isSigma_zero_agreesAt_joinBits (X : Set ℕ) (e : Code) :
         ((ComputableIn.fst.comp ComputableIn.snd).pair (ComputableIn.const e))).pair
       (ComputableIn.fst.comp (ComputableIn.snd.comp ComputableIn.snd))
   exact isSigma_zero_iff.2 ⟨_, hdec.computableIn.comp hargs, fun _ => decide_eq_true_iff⟩
+
+/-! ### Shared finite-stem and forcing helpers -/
+
+/-- The length-`n` binary prefix encoding the membership bits of `Finset.equivBitIndices d`. -/
+def codeBits (d n : ℕ) : List Bool :=
+  (List.range n).map d.testBit
+
+/-- Unfolding `codeBits`. -/
+theorem codeBits_def (d n : ℕ) : codeBits d n = (List.range n).map d.testBit :=
+  (rfl)
+
+/-- `codeBits` is primitive recursive in the finite-set code and prefix length. -/
+theorem primrec₂_codeBits : Primrec₂ codeBits :=
+  (Primrec.list_map (Primrec.list_range.comp Primrec.snd)
+    (Primrec.nat_testBit.comp (Primrec.fst.comp Primrec.fst) Primrec.snd).to₂).to₂
+
+/-- The length of `codeBits d n` is `n`. -/
+@[simp]
+theorem length_codeBits (d n : ℕ) : (codeBits d n).length = n := by
+  simp [codeBits]
+
+/-- Extending `codeBits d n` means agreeing with `Finset.equivBitIndices d` below `n`. -/
+theorem extendsBits_codeBits_iff {G : Set ℕ} {d n : ℕ} :
+    G.ExtendsBits (codeBits d n) ↔ ∀ x < n, x ∈ G ↔ x ∈ Finset.equivBitIndices d := by
+  rw [Set.extendsBits_iff_getElem]
+  simp [codeBits]
+
+/-- If `F ⊆ G ⊆ F ∪ [m, ∞)`, then `G` extends the length-`m` bit prefix coding `F`. -/
+theorem extendsBits_codeBits_of_subset_union_Ici {F : Finset ℕ} {G : Set ℕ} {m : ℕ}
+    (hsub₁ : (F : Set ℕ) ⊆ G) (hsub₂ : G ⊆ (F : Set ℕ) ∪ Set.Ici m) :
+    G.ExtendsBits (codeBits (Finset.equivBitIndices.symm F) m) := by
+  rw [extendsBits_codeBits_iff]
+  intro x hx
+  simp only [Equiv.apply_symm_apply]
+  refine ⟨fun hxG => ?_, fun hxF => hsub₁ hxF⟩
+  rcases hsub₂ hxG with h | hge
+  · exact h
+  · exact absurd (hx.trans_le hge) (lt_irrefl x)
+
+/-- If `e` agrees with `1 - C.indicator 1 k` on `k` against `A.joinBits w`, then it cannot output
+`C.indicator 1 k` on `k` relative to `G ⊕ A` for any `G` extending `w`. -/
+theorem not_mem_eval_indicator_of_agreesAt_compl {A C G : Set ℕ} {w : List Bool} {e : Code}
+    {k fuel : ℕ} (hbits : G.ExtendsBits w)
+    (hag : Code.AgreesAt (Code.bitAnswers (A.joinBits w)) fuel e
+      (fun _ => 1 - C.indicator 1 k) k) :
+    C.indicator 1 k ∉ Code.eval (G.join A).oracle e k := by
+  intro hmem
+  obtain ⟨dH, hdH, hout⟩ := Code.agreesAt_iff.1 hag
+  have hwrong : 1 - C.indicator 1 k ∈ Code.eval (G.join A).oracle e k :=
+    hout ▸ Code.mem_eval_oracle_of_evaln_bitAnswers hbits.join_joinBits hdH
+  have heq := Part.mem_unique hwrong hmem
+  by_cases hk : k ∈ C <;> simp [hk] at heq
+
+/-- Union of a monotone sequence of stems stays inside `F s ∪ R s` when new elements added after
+stage `s` lie in `R s`. -/
+theorem subset_iUnion_and_iUnion_subset_union {α : Type*} {F R : ℕ → Set α}
+    (hmono : Monotone F) (hnew : ∀ ⦃s t⦄, s ≤ t → ∀ x ∈ F t, x ∉ F s → x ∈ R s) (s : ℕ) :
+    F s ⊆ ⋃ t, F t ∧ (⋃ t, F t) ⊆ F s ∪ R s := by
+  refine ⟨fun _ hx => Set.mem_iUnion.2 ⟨s, hx⟩, fun x hx => ?_⟩
+  obtain ⟨t, ht⟩ := Set.mem_iUnion.1 hx
+  by_cases hs : x ∈ F s
+  · exact Or.inl hs
+  · rcases le_total s t with hst | hts
+    · exact Or.inr (hnew hst x ht hs)
+    · exact absurd (hmono hts ht) hs
+
+/-- Extract a finite oracle witness from a convergent run of `e` on `G ⊕ A`, where `F ⊆ G ⊆ F ∪ L`
+separates a finite stem `F` below `m` from an admissible tail `L` at or above `m`. -/
+theorem exists_agreesAt_joinBits_codeBits_of_mem_eval {A L G : Set ℕ} {F : Finset ℕ}
+    {e : Code} {k v m : ℕ} (hF_lt : ∀ x ∈ F, x < m) (hL_ge : ∀ x ∈ L, m ≤ x)
+    (hsub₁ : (F : Set ℕ) ⊆ G) (hsub₂ : G ⊆ (F : Set ℕ) ∪ L)
+    (hmem : v ∈ Code.eval (G.join A).oracle e k) :
+    ∃ M : ℕ, m ≤ M ∧ ∃ d < 2 ^ M,
+      (∀ x ∈ Finset.equivBitIndices d, m ≤ x ∧ x < M ∧ x ∈ L) ∧
+      Code.AgreesAt
+        (Code.bitAnswers (A.joinBits (codeBits (Finset.equivBitIndices.symm F ||| d) M)))
+        M e (fun _ => v) k := by
+  classical
+  obtain ⟨δ, fuel, dH, hδ, hdH, hout⟩ :=
+    Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle (Set.extendsBits_nil _) hmem
+  rw [List.nil_append] at hδ hdH
+  let M := max (max m fuel) δ.length
+  let E := (Finset.range M).filter fun x => m ≤ x ∧ x ∈ G
+  let d := Finset.equivBitIndices.symm E
+  refine ⟨M, (le_max_left m fuel).trans (le_max_left _ _), d, ?_, fun x hx => ?_, ?_⟩
+  · simpa [d, Finset.equivBitIndices_symm_apply] using
+      Nat.geomSum_lt (m := 2) le_rfl (s := E) fun x hx =>
+        Finset.mem_range.1 (Finset.mem_filter.1 hx).1
+  · rw [Equiv.apply_symm_apply, Finset.mem_filter, Finset.mem_range] at hx
+    have hxL : x ∈ L := (hsub₂ hx.2.2).resolve_left fun hF => not_lt_of_ge hx.2.1 (hF_lt x hF)
+    exact ⟨hx.2.1, hx.1, hxL⟩
+  · have hbits : G.ExtendsBits (codeBits (Finset.equivBitIndices.symm F ||| d) M) := by
+      rw [extendsBits_codeBits_iff]
+      intro x hx
+      rw [Finset.equivBitIndices_lor, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+        Finset.mem_union, Finset.mem_filter, Finset.mem_range]
+      constructor
+      · intro hxG
+        by_cases hlt : x < m
+        · exact Or.inl ((hsub₂ hxG).resolve_right fun h => not_lt_of_ge (hL_ge x h) hlt)
+        · exact Or.inr ⟨hx, Nat.le_of_not_lt hlt, hxG⟩
+      · rintro (hxF | ⟨-, -, hxG⟩)
+        · exact hsub₁ hxF
+        · exact hxG
+    have hpre : δ <+: A.joinBits (codeBits (Finset.equivBitIndices.symm F ||| d) M) :=
+      hδ.prefix_of_length_le hbits.join_joinBits (by simp [M]; omega)
+    exact Code.agreesAt_bitAnswers_of_prefix_of_le hpre
+      ((le_max_right m fuel).trans (le_max_left _ _))
+      ((Code.agreesAt_iff_of_evaln_eq_some hdH).2 hout)
+
+/-- A `Σ⁰₁(X)` forcing predicate separating `C.indicator 1 k` from `1 - C.indicator 1 k` computes
+`C` from `X`. -/
+theorem turingReducible_of_isSigma_one_indicator {X C : Set ℕ} {R : ℕ → ℕ → Prop}
+    (h1 : IsSigma X 1 fun k => R k 1) (h0 : IsSigma X 1 fun k => R k 0)
+    (htrue : ∀ k, R k (C.indicator 1 k)) (hfalse : ∀ k, ¬ R k (1 - C.indicator 1 k)) :
+    TuringReducible C.oracle X.oracle := by
+  have hS : IsSigma X 1 (· ∈ C) := h1.of_eq fun k => by
+    by_cases hk : k ∈ C
+    · simp only [hk, iff_true]; simpa [hk] using htrue k
+    · simp only [hk, iff_false]; simpa [hk] using hfalse k
+  have hP : IsPi X 1 (· ∈ C) := isSigma_not_iff.1 <| h0.of_eq fun k => by
+    by_cases hk : k ∈ C
+    · simp only [hk, not_true_eq_false, iff_false]; simpa [hk] using hfalse k
+    · simp only [hk, not_false_eq_true, iff_true]; simpa [hk] using htrue k
+  exact isDelta_one_mem_iff_turingReducible.1 (isDelta_iff.2 ⟨hS, hP⟩)
 
 /-- The avoidance subtree of `T` removing nodes `w` where `e` agrees with output `v` on input `k`
 within fuel `w.length` against `X.joinBits w`. -/
@@ -249,16 +383,14 @@ theorem exists_infinite_subtree_avoiding_code {X C : Set ℕ}
     exact hnone ⟨avoidTree X T e k (C.indicator 1 k), fun _ hw => (mem_avoidTree.1 hw).1, hinfk,
       turingReducible_encode_avoidTree hTc e k (C.indicator 1 k), k,
       fun _ hf => not_mem_eval_of_branch_avoidTree hf⟩
-  have hiff (k v : ℕ) : (∃ L : ℕ, levelForces X T e k v L) ↔ C.indicator 1 k = v := by
-    obtain ⟨L, hL⟩ := exists_levelForces_of_finite_avoidTree (hfin k)
-    exact ⟨fun ⟨_, hLv⟩ => eq_of_levelForces hinf hL hLv, fun h => ⟨L, h ▸ hL⟩⟩
-  have h1 : IsSigma X 1 (· ∈ C) :=
-    (isSigma_one_exists_levelForces hTc e 1).of_eq fun k => by
-      rw [hiff]; by_cases hk : k ∈ C <;> simp [hk]
-  have h0 : IsPi X 1 (· ∈ C) :=
-    isSigma_not_iff.1 ((isSigma_one_exists_levelForces hTc e 0).of_eq fun k => by
-      rw [hiff]; by_cases hk : k ∈ C <;> simp [hk])
-  exact hCX (isDelta_one_mem_iff_turingReducible.1 (isDelta_iff.2 ⟨h1, h0⟩))
+  exact hCX (turingReducible_of_isSigma_one_indicator
+    (R := fun k v => ∃ L : ℕ, levelForces X T e k v L)
+    (isSigma_one_exists_levelForces hTc e 1) (isSigma_one_exists_levelForces hTc e 0)
+    (fun k => let ⟨L, hL⟩ := exists_levelForces_of_finite_avoidTree (hfin k); ⟨L, hL⟩)
+    (fun k ⟨_, hLv⟩ => by
+      obtain ⟨L, hL⟩ := exists_levelForces_of_finite_avoidTree (hfin k)
+      have heq := eq_of_levelForces hinf hL hLv
+      by_cases hk : k ∈ C <;> simp [hk] at heq))
 
 /-- **Relativized Simultaneous Cone Avoidance Basis Theorem** (Jockusch–Soare; related to the
 Gandy–Kreisel–Tait basis argument in Simpson Lemma VIII.2.23, from which Theorem VIII.2.24 derives

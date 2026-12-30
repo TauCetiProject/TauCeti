@@ -12,6 +12,9 @@ import Mathlib.Data.Set.Finite.Lattice
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Problem.Cohesive.ConeAvoidance
 import TauCeti.Computability.Problem.Ramsey.StrongConeAvoidance
+import TauCeti.Computability.RecursiveIn
+import TauCeti.Computability.SingleOracle.BitString
+import TauCeti.Data.Set.Infinite
 
 /-!
 # Seetapun's theorem (cone avoidance for pair colorings)
@@ -65,14 +68,9 @@ private theorem exists_limit_color_of_isCohesive {α : Type*} [Finite α] {k : �
     (hG : G.IsCohesive fun n =>
       {y | ∃ h : n.unpair.2 < k, c (n.unpair.1, y) = e.symm ⟨n.unpair.2, h⟩})
     (x : ℕ) : ∃ a : α, {y ∈ G | c (x, y) ≠ a}.Finite := by
-  have : Nonempty α := ⟨c (0, 0)⟩
-  have hcov : G ⊆ ⋃ a : α, {y ∈ G | c (x, y) = a} := fun y hy =>
-    Set.mem_iUnion.2 ⟨c (x, y), hy, rfl⟩
-  have hex : ∃ a : α, {y ∈ G | c (x, y) = a}.Infinite := by
-    by_contra h
-    push Not at h
-    exact hG.infinite ((Set.finite_iUnion h).subset hcov)
-  obtain ⟨a, ha⟩ := hex
+  obtain ⟨a, -, ha⟩ :=
+    hG.infinite.exists_infinite_fiber_of_mapsTo (f := fun y => c (x, y))
+      (Set.mapsTo_univ _ _) Set.finite_univ
   refine ⟨a, ?_⟩
   have hcoh := hG.finite_inter_or_finite_diff (Nat.pair x (e a).val)
   have hcol : {y | ∃ h : (Nat.pair x (e a).val).unpair.2 < k,
@@ -104,59 +102,48 @@ private theorem thinPrefix_prefix_succ (H₀ : Set ℕ) (p : ℕ × ℕ → Prop
     thinPrefix H₀ p n <+: thinPrefix H₀ p (n + 1) := by
   simp [thinPrefix]
 
-private theorem thinPrefix_prefix_of_le (H₀ : Set ℕ) (p : ℕ × ℕ → Prop) {m n : ℕ} (h : m ≤ n) :
-    thinPrefix H₀ p m <+: thinPrefix H₀ p n := by
-  induction h with
-  | refl => exact List.prefix_rfl
-  | step _ ih => exact ih.trans (thinPrefix_prefix_succ H₀ p _)
-
-private theorem getD_thinPrefix_eq_of_lt (H₀ : Set ℕ) (p : ℕ × ℕ → Prop) {x n : ℕ} (h : x < n) :
-    (thinPrefix H₀ p n).getD x false = (thinPrefix H₀ p (x + 1)).getD x false := by
-  have hpre := thinPrefix_prefix_of_le H₀ p (Nat.succ_le_of_lt h)
-  have hlt : x < (thinPrefix H₀ p (x + 1)).length := by simp
-  have hget := List.prefix_iff_getElem?.1 hpre x hlt
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, hget, List.getElem?_eq_getElem hlt]
-
-private def thinSet (H₀ : Set ℕ) (p : ℕ × ℕ → Prop) : Set ℕ :=
-  {y | (thinPrefix H₀ p (y + 1)).getD y false = true}
-
-private theorem mem_thinSet_iff {H₀ : Set ℕ} {p : ℕ × ℕ → Prop} {y : ℕ} :
-    y ∈ thinSet H₀ p ↔ y ∈ H₀ ∧ ∀ x < y, x ∈ thinSet H₀ p → p (x, y) := by
+private theorem mem_bitLimit_thinPrefix_iff {H₀ : Set ℕ} {p : ℕ × ℕ → Prop} {y : ℕ} :
+    y ∈ TauCeti.bitLimit (thinPrefix H₀ p) ↔
+      y ∈ H₀ ∧ ∀ x < y, x ∈ TauCeti.bitLimit (thinPrefix H₀ p) → p (x, y) := by
   classical
-  simp only [thinSet, Set.mem_ofPred_eq, thinPrefix, List.getD_eq_getElem?_getD]
+  have hpref := thinPrefix_prefix_succ H₀ p
+  rw [TauCeti.mem_bitLimit_iff_getElem?_of_lt hpref (s := y + 1) (by simp)]
+  simp only [thinPrefix]
   rw [List.getElem?_append_right (by rw [length_thinPrefix]), length_thinPrefix, Nat.sub_self]
-  simp only [List.getElem?_cons_zero, Option.getD_some, decide_eq_true_eq]
+  simp only [List.getElem?_cons_zero, Option.some.injEq, decide_eq_true_eq]
   refine and_congr_right fun _ => forall₂_congr fun x hx => ?_
-  have := getD_thinPrefix_eq_of_lt H₀ p hx
-  simp only [List.getD_eq_getElem?_getD] at this
-  rw [this]
-  rfl
+  have hlt : x < (thinPrefix H₀ p y).length := by simp [hx]
+  have hmem := (TauCeti.extendsBits_bitLimit hpref y).mem_iff_getElem hlt
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some, hmem]
 
-private theorem thinSet_subset (H₀ : Set ℕ) (p : ℕ × ℕ → Prop) : thinSet H₀ p ⊆ H₀ :=
-  fun _ h => (mem_thinSet_iff.1 h).1
+private theorem bitLimit_thinPrefix_subset (H₀ : Set ℕ) (p : ℕ × ℕ → Prop) :
+    TauCeti.bitLimit (thinPrefix H₀ p) ⊆ H₀ :=
+  fun _ h => (mem_bitLimit_thinPrefix_iff.1 h).1
 
-private theorem thinSet_rel {H₀ : Set ℕ} {p : ℕ × ℕ → Prop} {x y : ℕ}
-    (hx : x ∈ thinSet H₀ p) (hy : y ∈ thinSet H₀ p) (hxy : x < y) : p (x, y) :=
-  (mem_thinSet_iff.1 hy).2 x hxy hx
+private theorem bitLimit_thinPrefix_rel {H₀ : Set ℕ} {p : ℕ × ℕ → Prop} {x y : ℕ}
+    (hx : x ∈ TauCeti.bitLimit (thinPrefix H₀ p))
+    (hy : y ∈ TauCeti.bitLimit (thinPrefix H₀ p)) (hxy : x < y) : p (x, y) :=
+  (mem_bitLimit_thinPrefix_iff.1 hy).2 x hxy hx
 
-private theorem infinite_thinSet {H₀ : Set ℕ} {p : ℕ × ℕ → Prop} (hH₀ : H₀.Infinite)
-    (hlim : ∀ x ∈ H₀, {y ∈ H₀ | ¬ p (x, y)}.Finite) : (thinSet H₀ p).Infinite := by
+private theorem infinite_bitLimit_thinPrefix {H₀ : Set ℕ} {p : ℕ × ℕ → Prop} (hH₀ : H₀.Infinite)
+    (hlim : ∀ x ∈ H₀, {y ∈ H₀ | ¬ p (x, y)}.Finite) :
+    (TauCeti.bitLimit (thinPrefix H₀ p)).Infinite := by
   classical
   refine Set.infinite_of_forall_exists_gt fun b => ?_
-  let F := (Finset.range (b + 1)).filter (· ∈ thinSet H₀ p)
+  let F := (Finset.range (b + 1)).filter (· ∈ TauCeti.bitLimit (thinPrefix H₀ p))
   let B : Set ℕ := ⋃ x ∈ F, {y ∈ H₀ | ¬ p (x, y)}
   have hBfin : B.Finite :=
     Set.Finite.biUnion F.finite_toSet fun x hx =>
-      hlim x (thinSet_subset H₀ p (Finset.mem_filter.1 hx).2)
+      hlim x (bitLimit_thinPrefix_subset H₀ p (Finset.mem_filter.1 hx).2)
   have hex : ∃ y, y ∈ H₀ ∧ b < y ∧ y ∉ B := by
     obtain ⟨y, hyH, hyNot⟩ := (hH₀.sdiff (hBfin.union (Set.finite_Iic_nat b))).nonempty
     exact ⟨y, hyH, Nat.lt_of_not_ge fun h => hyNot (Or.inr h), fun h => hyNot (Or.inl h)⟩
   let y₀ := Nat.find hex
   obtain ⟨hy₀H, hby₀, hy₀B⟩ := Nat.find_spec hex
-  by_cases hmid : ∃ z ∈ thinSet H₀ p, b < z ∧ z < y₀
+  by_cases hmid : ∃ z ∈ TauCeti.bitLimit (thinPrefix H₀ p), b < z ∧ z < y₀
   · obtain ⟨z, hz, hbz, -⟩ := hmid
     exact ⟨z, hz, hbz⟩
-  · refine ⟨y₀, mem_thinSet_iff.2 ⟨hy₀H, fun x hxy hx => ?_⟩, hby₀⟩
+  · refine ⟨y₀, mem_bitLimit_thinPrefix_iff.2 ⟨hy₀H, fun x hxy hx => ?_⟩, hby₀⟩
     have hxb : x ≤ b := Nat.le_of_not_lt fun hbx => hmid ⟨x, hx, hbx, hxy⟩
     by_contra hnp
     exact hy₀B (Set.mem_biUnion
@@ -180,34 +167,21 @@ private theorem computableIn_thinPrefix {H₀ A : Set ℕ} {p : ℕ × ℕ → P
       q.1 ∈ H₀ ∧ ∀ x < q.1, q.2.getD x false = true → p (x, q.1) :=
     hmemH.and ((IsSigma.imp (isPi_zero_iff.2 hget) hrel).forall_lt ComputableIn.fst)
   obtain ⟨dec, hdec, hdec_iff⟩ := isSigma_zero_iff.1 hcond
-  have hstep : ComputableIn₂ {(H₀.join A).oracle} fun (_ : ℕ) (q : ℕ × List Bool) =>
-      q.2 ++ [dec q] :=
-    Primrec.list_append.computableIn.comp
-      ((ComputableIn.snd.comp ComputableIn.snd).pair
-        ((Primrec.list_cons.comp Primrec.id (Primrec.const [])).computableIn.comp
-          (hdec.comp ComputableIn.snd)))
-  refine (ComputableIn.nat_rec (f := id) (g := fun _ : ℕ => ([] : List Bool))
-    (h := fun (_ : ℕ) (q : ℕ × List Bool) => q.2 ++ [dec q])
-    ComputableIn.id (ComputableIn.const []) hstep).of_eq fun n => congrArg Part.some ?_
+  let next : List Bool → Bool := fun w => dec (w.length, w)
+  have hnext : ComputableIn {(H₀.join A).oracle} next :=
+    hdec.comp (Primrec.list_length.computableIn.pair ComputableIn.id)
+  refine hnext.nat_rec_append_singleton.of_eq fun n => congrArg Part.some ?_
   induction n with
   | zero => rfl
   | succ n ih =>
-    simp only [id_eq] at ih ⊢
     classical
-    rw [ih, thinPrefix]
-    dsimp only
+    rw [show Nat.rec (motive := fun _ => List Bool) [] (fun _ σ => σ ++ [next σ]) (n + 1) =
+        Nat.rec (motive := fun _ => List Bool) [] (fun _ σ => σ ++ [next σ]) n ++
+          [next (Nat.rec (motive := fun _ => List Bool) [] (fun _ σ => σ ++ [next σ]) n)] from rfl,
+      ih, thinPrefix]
     congr 2
-    exact Bool.eq_iff_iff.2 (by simpa using hdec_iff (n, thinPrefix H₀ p n))
-
-private theorem turingReducible_thinSet {H₀ A : Set ℕ} {p : ℕ × ℕ → Prop}
-    (hp : IsSigma (H₀.join A) 0 p) :
-    TuringReducible (thinSet H₀ p).oracle (H₀.join A).oracle := by
-  have hpref := computableIn_thinPrefix hp
-  have htest : ComputableIn {(H₀.join A).oracle} fun y : ℕ =>
-      (thinPrefix H₀ p (y + 1)).getD y false :=
-    (Primrec.list_getD false).computableIn.comp
-      ((hpref.comp (Primrec.succ.computableIn)).pair ComputableIn.id)
-  exact isSigma_zero_mem_iff_turingReducible.1 (isSigma_zero_iff.2 ⟨_, htest, fun _ => Iff.rfl⟩)
+    exact Bool.eq_iff_iff.2
+      (by simpa [next, length_thinPrefix] using hdec_iff (n, thinPrefix H₀ p n))
 
 /-! ### Seetapun's theorem -/
 
@@ -250,14 +224,17 @@ theorem exists_infinite_pair_monochromatic_not_turingReducible_join {α : Type*}
   let p : ℕ × ℕ → Prop := fun q => c q = a
   have hHlim : ∀ x ∈ H₀, {y ∈ H₀ | ¬ p (x, y)}.Finite := fun x hx =>
     (hlim x).subset fun y ⟨hyH, hnp⟩ => ⟨hH₀sub hyH, by simpa [p, hH₀hom x hx] using hnp⟩
-  let H := thinSet H₀ p
+  let H := TauCeti.bitLimit (thinPrefix H₀ p)
   have hHred : TuringReducible (H.join A).oracle (H₀.join (G.join A)).oracle :=
     Set.join_turingReducible
-      ((turingReducible_thinSet ((hc a).mono_oracle Set.turingReducible_join_right)).trans
+      ((TauCeti.turingReducible_bitLimit_of_computableIn
+          (thinPrefix_prefix_succ H₀ p) (fun x => ⟨x + 1, by simp⟩)
+          (computableIn_thinPrefix ((hc a).mono_oracle Set.turingReducible_join_right))).trans
         (Set.join_turingReducible Set.turingReducible_join_left
           (Set.turingReducible_join_right.trans Set.turingReducible_join_right)))
       (Set.turingReducible_join_right.trans Set.turingReducible_join_right)
-  exact ⟨a, H, infinite_thinSet hH₀inf hHlim, fun x hx y hy hxy => thinSet_rel hx hy hxy,
+  exact ⟨a, H, infinite_bitLimit_thinPrefix hH₀inf hHlim,
+    fun x hx y hy hxy => bitLimit_thinPrefix_rel hx hy hxy,
     fun hred => hH₀avoid (hred.trans hHred)⟩
 
 /-- Specialization of Seetapun's theorem to an `A`-computable coloring `c : ℕ × ℕ → α` into a
@@ -268,13 +245,11 @@ theorem exists_infinite_pair_monochromatic_not_turingReducible_join_of_computabl
     (hc : ComputableIn {A.oracle} c) :
     ∃ a : α, ∃ H : Set ℕ, H.Infinite ∧
       (∀ x ∈ H, ∀ y ∈ H, x < y → c (x, y) = a) ∧
-      ¬ TuringReducible C.oracle (H.join A).oracle :=
-  exists_infinite_pair_monochromatic_not_turingReducible_join hCA c fun a =>
-    isSigma_zero_iff.2 ⟨fun p => Encodable.encode (c p) == Encodable.encode a,
-      Primrec.beq.computableIn.comp
-        (((Primrec.encode.comp Primrec.fst).pair
-          (Primrec.encode.comp Primrec.snd)).computableIn.comp
-            (hc.pair (ComputableIn.const a))),
-      fun p => by simp [Encodable.encode_inj]⟩
+      ¬ TuringReducible C.oracle (H.join A).oracle := by
+  classical
+  exact exists_infinite_pair_monochromatic_not_turingReducible_join hCA c fun a =>
+    isSigma_zero_iff.2 ⟨fun p => decide (c p = a),
+      Primrec.eq.decide.computableIn.comp (hc.pair (ComputableIn.const a)),
+      fun _ => decide_eq_true_iff⟩
 
 end TauCeti.ReverseMathematics
