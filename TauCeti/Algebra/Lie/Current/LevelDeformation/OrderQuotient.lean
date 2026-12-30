@@ -338,20 +338,19 @@ theorem levelOrderQuotientSpecialization_levelParameter_smul
 
 /-- **The specialization intertwines the actions** of `A_ℏ` on the deformation of `U / I_N` and of
 `Û_a` on `U / I_N`, through the specialization `A_ℏ → Û_a`. -/
-theorem levelOrderQuotientSpecialization_smul
-    (hM : smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n)
-      (ModuleCat.of UK (UK ⧸ orderLeftIdeal Φ hΦ hΦs a N)))
-    (x : LevelDeformation Φ hΦ hΦs a) (v : LevelOrderQuotient Φ hΦ hΦs a N) :
+theorem levelOrderQuotientSpecialization_smul (x : LevelDeformation Φ hΦ hΦs a)
+    (v : LevelOrderQuotient Φ hΦ hΦs a N) :
     levelOrderQuotientSpecialization Φ hΦ hΦs a N (x • v) =
-      ModuleTower.limSmul hM (levelSpecialization Φ hΦ hΦs a x)
-        (levelOrderQuotientSpecialization Φ hΦ hΦs a N v) := by
+      ModuleTower.limSmul (smoothModules_natCast_quotient_orderLeftIdeal Φ hΦ hΦs a N)
+        (levelSpecialization Φ hΦ hΦs a x) (levelOrderQuotientSpecialization Φ hΦ hΦs a N v) := by
   -- Let `b` represent the coordinate of `v` of index `1`, and let `u` represent a coordinate of `x`
   -- at a common cutoff of the classes of `b`. Then both sides are the class of `u b`.
   obtain ⟨b, hb⟩ := ModuleTower.quotientsπ_surjective _ _ 1
     ((levelOrderQuotientTower Φ hΦ hΦs a N).limπ 1 v)
   obtain ⟨m, hm⟩ := smoothModules_iff.1
     (smoothModules_levelOrderQuotientTower_obj Φ hΦ hΦs a N 1) (ModuleTower.quotientsπ _ _ 1 b)
-  obtain ⟨m', hm'⟩ := smoothModules_iff.1 hM (Submodule.Quotient.mk (mk b))
+  obtain ⟨m', hm'⟩ := smoothModules_iff.1
+    (smoothModules_natCast_quotient_orderLeftIdeal Φ hΦ hΦs a N) (Submodule.Quotient.mk (mk b))
   obtain ⟨u, hu⟩ := ModuleTower.quotientsπ_surjective _ _ (max m m' + 1)
     ((levelDeformationTower Φ hΦ hΦs a).limπ (max m m' + 1) x)
   have hub : ModuleTower.quotientsπ _ _ 1 (u * b) =
@@ -360,7 +359,7 @@ theorem levelOrderQuotientSpecialization_smul
       (ModuleTower.supPow_antitone _ (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)
         ((le_max_left m m').trans (Nat.le_succ _)) hy)) hu, ← map_smul, smul_eq_mul]
   rw [levelOrderQuotientSpecialization_eq le_rfl hub, levelOrderQuotientSpecialization_eq le_rfl hb,
-    ModuleTower.limSmul_eq_smul hM _ (fun y hy ↦ hm' y (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a
+    ModuleTower.limSmul_eq_smul _ _ (fun y hy ↦ hm' y (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a
       ((le_max_right m m').trans (Nat.le_succ _)) hy))
       (limπ_levelSpecialization Φ hΦ hΦs a hu).symm, map_mul, ← smul_eq_mul,
     Submodule.Quotient.mk_smul, RingHom.coe_coe]
