@@ -19,21 +19,23 @@ Let `C` be a category and `M : C ⥤ A` a diagram in a preadditive category `A` 
 A string `c₀ ⟶ ⋯ ⟶ cₙ` of `C` is a string of objects over its last object `cₙ`, so the category
 chain complex of `M` is the colimit over `t : C` of the category chain complexes of the
 restrictions `Over.forget t ⋙ M` of `M` to the slices `Over t`
-(`TauCeti.isColimitCategoryChainComplexOverCocone`). This is the chain-level form of
-`CategoryTheory.nerve.isColimitOverCocone`, which presents the nerve of `C` as the colimit of the
-nerves of its slices.
+(`CategoryTheory.Functor.isColimitCategoryChainComplexOverCocone`). This is the chain-level form
+of `CategoryTheory.nerve.isColimitOverCocone`, which presents the nerve of `C` as the colimit of
+the nerves of its slices.
 
 Each slice `Over t` has a terminal object, so its higher category homology vanishes. Hence, when `A`
 is abelian and colimits of shape `C` are exact in `A` (for instance, when `C` is a small filtered
 category and `A` is a Grothendieck abelian category), the higher category homology `Hₙ₊₁(C, M)`
-vanishes as well (`TauCeti.isZero_categoryHomology_succ_of_hasExactColimitsOfShape`). So the
-category chain complex
+vanishes as well
+(`CategoryTheory.Functor.isZero_categoryHomology_succ_of_hasExactColimitsOfShape`). So the category
+chain complex
 
 `⋯ → ∐_{c₀ → c₁ → c₂} M(c₀) → ∐_{c₀ → c₁} M(c₀) → ∐_{c₀} M(c₀)`
 
-resolves `colimit M` (`TauCeti.quasiIso_categoryChainComplexToSingle₀_of_hasExactColimitsOfShape`),
+resolves `colimit M`
+(`CategoryTheory.Functor.quasiIso_categoryChainComplexToSingle₀_of_hasExactColimitsOfShape`),
 and it is a projective resolution of `colimit M` when the values of `M` are projective
-(`TauCeti.categoryChainComplexProjectiveResolution`).
+(`CategoryTheory.Functor.categoryChainComplexProjectiveResolution`).
 
 For a directed set `C`, this is B. L. Osofsky's projective resolution of a directed module
 (Osofsky, *Homological dimension and the continuum hypothesis*, §2 and Proposition 3.1), stated
@@ -44,16 +46,18 @@ while the chains here may repeat vertices.
 
 ## Main declarations
 
-* `TauCeti.categoryChainComplexOverDiagram M`: the diagram `t ↦ categoryChainComplex
-  (Over.forget t ⋙ M)` of the category chain complexes of the restrictions of `M` to the slices.
-* `TauCeti.categoryChainComplexOverCocone M`: its cocone with point `categoryChainComplex M`,
-  whose legs are the pushforwards along the forgetful functors `Over t ⥤ C`.
-* `TauCeti.isColimitCategoryChainComplexOverCocone M`: this cocone is a colimit.
-* `TauCeti.isZero_categoryHomology_succ_of_hasExactColimitsOfShape`: `Hₙ₊₁(C, M) = 0` when
-  colimits of shape `C` are exact.
-* `TauCeti.categoryChainComplexProjectiveResolution M`: the projective resolution of `colimit M`
-  by the category chain complex, when colimits of shape `C` are exact and the values of `M` are
-  projective.
+* `CategoryTheory.Functor.categoryChainComplexOverDiagram M`: the diagram
+  `t ↦ categoryChainComplex (Over.forget t ⋙ M)` of the category chain complexes of the
+  restrictions of `M` to the slices.
+* `CategoryTheory.Functor.categoryChainComplexOverCocone M`: its cocone with point
+  `categoryChainComplex M`, whose legs are the pushforwards along the forgetful functors
+  `Over t ⥤ C`.
+* `CategoryTheory.Functor.isColimitCategoryChainComplexOverCocone M`: this cocone is a colimit.
+* `CategoryTheory.Functor.isZero_categoryHomology_succ_of_hasExactColimitsOfShape`:
+  `Hₙ₊₁(C, M) = 0` when colimits of shape `C` are exact.
+* `CategoryTheory.Functor.categoryChainComplexProjectiveResolution M`: the projective resolution
+  of `colimit M` by the category chain complex, when colimits of shape `C` are exact and the
+  values of `M` are projective.
 
 ## References
 
@@ -65,11 +69,11 @@ public section
 
 noncomputable section
 
-open CategoryTheory Category Limits
+open CategoryTheory Category Limits TauCeti
 
 universe u v u' v'
 
-namespace TauCeti
+namespace CategoryTheory.Functor
 
 variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A] [HasCoproducts.{max u v} A]
 
@@ -203,11 +207,10 @@ exact in `A` (for instance, `C` is a small filtered category and `A` is a Grothe
 category), then `Hₙ₊₁(C, M) = 0`. -/
 theorem isZero_categoryHomology_succ_of_hasExactColimitsOfShape (n : ℕ) :
     IsZero (categoryHomology M (n + 1)) :=
-  (IsZero.iff_id_eq_zero _).2 <|
-    (isColimitOfPreserves (HomologicalComplex.homologyFunctor A _ (n + 1))
-      (isColimitCategoryChainComplexOverCocone M)).hom_ext fun t ↦
-        (isZero_categoryHomology_succ_of_isTerminal (Over.forget t ⋙ M) Over.mkIdTerminal
-          n).eq_of_src _ _
+  (isColimitOfPreserves (HomologicalComplex.homologyFunctor A _ (n + 1))
+    (isColimitCategoryChainComplexOverCocone M)).isZero_pt
+    (Functor.isZero _ fun t ↦
+      isZero_categoryHomology_succ_of_isTerminal (Over.forget t ⋙ M) Over.mkIdTerminal n)
 
 /-- **The category chain complex resolves the colimit when colimits are exact.** If colimits of
 shape `C` are exact in `A`, the augmentation `categoryChainComplex M ⟶ colimit M` is a
@@ -243,4 +246,4 @@ lemma categoryChainComplexProjectiveResolution_π [∀ c, Projective (M.obj c)] 
 
 end Resolution
 
-end TauCeti
+end CategoryTheory.Functor
