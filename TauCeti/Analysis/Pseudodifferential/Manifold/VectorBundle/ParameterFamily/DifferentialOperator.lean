@@ -28,8 +28,9 @@ sections to isomorphisms `H^r(M; E) ≃ H^{r + s m}(M; E)` and their inverses, f
 that both depend continuously on `y` in the operator norm
 (`exists_continuous_negPow_posPow_of_mem_differentialOperators` in the namespace
 `TauCeti.IsSectionClassicalElliptic`). The operators `P y` are continuous in `y` on the Sobolev
-scale (`TauCeti.continuous_sectionChartSobolevExtension_of_forall_continuous_apply`), and the
-powers of a continuous family are continuous
+scale by
+`TauCeti.continuous_sectionChartSobolevExtension_of_mem_differentialOperators_of_continuous_apply`,
+and the powers of a continuous family are continuous
 (`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily`).
 
 The hypothesis holds for `P y = Q (c y)` when the operators `Q p` are smooth in a parameter `p` of a
@@ -119,7 +120,8 @@ theorem IsSectionClassicalElliptic.exists_continuous_negPow_posPow_of_mem_differ
         sectionChartSobolevSpace he ψ t ρ hρ b r) :=
   exists_continuous_negPow_posPow hm hA h hpos hker
     (fun y ↦ mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators (hP y))
-    hPe (fun _ ↦ continuous_sectionChartSobolevExtension_of_forall_continuous_apply hP f U hU hcover
-      hPc hψ hρψ le_rfl) s r
+    hPe (fun _ ↦
+      continuous_sectionChartSobolevExtension_of_mem_differentialOperators_of_continuous_apply hP
+        f U hU hcover hPc hψ hρψ le_rfl) s r
 
 end TauCeti

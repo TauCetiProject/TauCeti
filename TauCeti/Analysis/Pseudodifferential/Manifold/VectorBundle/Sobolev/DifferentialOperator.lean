@@ -23,10 +23,10 @@ extends to a bounded operator `H^s(M; E) → H^q(M; F)` for `q ≤ s - m`
 (`TauCeti.sectionChartSobolevExtension`). This file shows that the extension depends continuously
 on `A` in the operator norm, along families `A y` indexed by a topological space such that for every
 smooth section `u` the sections `A y u` depend continuously on `y` in the `C^∞` topology
-`ContMDiffSection.frameTopology`
-(`TauCeti.continuous_sectionChartSobolevExtension_of_forall_continuous_apply`). No local coordinates
-enter the hypothesis; in local coordinates and frames it says that the coefficients of `A y` depend
-continuously on `y` in the `C^∞` topology.
+`ContMDiffSection.frameTopology`; see
+`TauCeti.continuous_sectionChartSobolevExtension_of_mem_differentialOperators_of_continuous_apply`.
+No local coordinates enter the hypothesis; in local coordinates and frames it says that the
+coefficients of `A y` depend continuously on `y` in the `C^∞` topology.
 
 This applies to families `A p` that are smooth in a parameter `p` of a real normed space, in the
 sense that for every smooth section `u` the sections `A p u` are jointly smooth in `p` and the point
@@ -128,8 +128,8 @@ topological space: for every smooth section `u` of `E` the sections `A y u` depe
 frame cutoffs `ρᵢ` equal `1` on `eᵢ⁻¹(supp ψᵢ)`, and for any target chart and frame data for `F`,
 the extensions `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of the `A y` depend continuously on `y` in the
 operator norm. -/
-theorem continuous_sectionChartSobolevExtension_of_forall_continuous_apply {Y : Type*}
-    [TopologicalSpace Y] {m : ℕ}
+theorem continuous_sectionChartSobolevExtension_of_mem_differentialOperators_of_continuous_apply
+    {Y : Type*} [TopologicalSpace Y] {m : ℕ}
     {A : Y → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hA : ∀ y, A y ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ m)
@@ -173,7 +173,7 @@ theorem continuous_sectionChartSobolevExtension_of_mem_differentialOperators {m 
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {s q : ℝ} (hq : q ≤ s - m) :
     Continuous fun p ↦ sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (A p) s q :=
-  continuous_sectionChartSobolevExtension_of_forall_continuous_apply hA
+  continuous_sectionChartSobolevExtension_of_mem_differentialOperators_of_continuous_apply hA
     (fun x ↦ trivializationAt W F x) (fun x ↦ ⟨_, (trivializationAt W F x).open_baseSet⟩)
     (fun _ ↦ subset_rfl) (fun x ↦ ⟨x, FiberBundle.mem_baseSet_trivializationAt' x⟩)
     (fun u ↦ continuous_frameTopology_of_contMDiff _ _ _ (hAs u)) hψ hρψ hq

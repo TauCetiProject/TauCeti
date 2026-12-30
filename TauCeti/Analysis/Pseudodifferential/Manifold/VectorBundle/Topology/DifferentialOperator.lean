@@ -37,8 +37,9 @@ inverses of invertible elliptic operators, then apply to it.
 All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
 
 * `continuous_eval`: joint continuity of `(P, u) ↦ P u`.
-* `continuous_iff_forall_continuous_apply`: for families of differential operators, continuity in
-  the topology of the local symbols is continuity of `y ↦ P y u` for every smooth section `u`.
+* `continuous_iff_forall_continuous_apply_of_mem_differentialOperators`: for families of
+  differential operators, continuity in the topology of the local symbols is continuity of
+  `y ↦ P y u` for every smooth section `u`.
 
 ## The argument
 
@@ -150,7 +151,8 @@ topological space. The family is continuous for the coefficient and remainder se
 symbols, as a family of classical pseudodifferential operators of order `m`, if and only if for
 every smooth section `u` the sections `P y u` depend continuously on `y` in the `C^∞` topology
 `ContMDiffSection.frameTopology` of a covering family of smooth frames. -/
-theorem continuous_iff_forall_continuous_apply {Y : Type*} [TopologicalSpace Y] {m : ℕ}
+theorem continuous_iff_forall_continuous_apply_of_mem_differentialOperators {Y : Type*}
+    [TopologicalSpace Y] {m : ℕ}
     {P : Y → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
       (F := F) (m : ℝ)}
     (hP : ∀ y, (P y).val ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯
