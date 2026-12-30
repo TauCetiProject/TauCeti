@@ -30,7 +30,7 @@ and the real curvature form `f`, by the two integrals
 (`CovariantDerivative.IsHermitianLine.abs_integralTopForm_cutoffCurrent_wedge_add_le` on a
 Hermitian line). With `h = r^(-1/2)`, Taubes's coarse estimates make these `O(h²)` and `O(h)`.
 This file derives the two rates from the coarse estimates for the solutions of
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`, in the setting of
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds`, in the setting of
 `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DBarBound`: the reference connection `∇` is
 adapted to a smooth unit section `u` of the canonical line with `D_∇ u = 0`, `P` is the
 projection onto `ℂ u`, `α = ⟪u, χ⟫ + i ⟪J u, χ⟫`, the solution's connection is `∇' = ∇ + θ ⊗ J`,

@@ -12,8 +12,9 @@ public import TauCeti.Algebra.GroupWithZero.Weight
 # The pointed monoid of the coordinate axes
 
 For a type `ι` let `Π_ι = {0, 1} ∪ {xᵢⁿ : i ∈ ι, n ≥ 1}` be the commutative monoid with zero in
-which `xᵢ xⱼ = 0` for `i ≠ j`. Its pointed monoid algebra is the coordinate ring
-`k[xᵢ : i ∈ ι] / (xᵢ xⱼ : i ≠ j)` of the union of the coordinate axes in affine space.
+which `xᵢ xⱼ = 0` for `i ≠ j`. Its pointed monoid algebra is
+`k[xᵢ : i ∈ ι] / (xᵢ xⱼ : i ≠ j)`. For nonempty `ι` this is the coordinate ring of the union of the
+coordinate axes in affine space, and for empty `ι` it is `k`, the coordinate ring of a point.
 
 A homomorphism of monoids with zero from `Π_ι` to `M₀` is a family of elements of `M₀` whose
 products in pairs are zero. The nonzero elements of `Π_ι` are graded by words in the letters `ι`:
