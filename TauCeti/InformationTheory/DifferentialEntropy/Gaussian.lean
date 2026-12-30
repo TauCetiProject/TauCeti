@@ -173,13 +173,13 @@ private theorem log_det_add_integral_inner_covMatrix [IsProbabilityMeasure μ]
 /-- **The entropy gap to the Gaussian with the same moments.** For a probability measure `μ`
 with a positive definite covariance matrix `Σ`, the divergence of `μ` from `N(∫ x dμ, Σ)` is
 `(1/2) log ((2πe)^d det Σ) - h(μ)` (Polyanskiy–Wu, proof of Theorem 2.8). The second moment is then
-finite (`TauCeti.memLp_id_two_of_covMatrix_diag_ne_zero`). -/
+finite (`TauCeti.memLp_two_id_of_covMatrix_diag_ne_zero`). -/
 theorem klDiv_multivariateGaussian_covMatrix [IsProbabilityMeasure μ]
     (hcov : (covMatrix μ).PosDef) :
     (klDiv μ (multivariateGaussian (∫ x, x ∂μ) (covMatrix μ)) : EReal) =
       ((Real.log ((2 * π * exp 1) ^ Fintype.card ι * (covMatrix μ).det) / 2 : ℝ) : EReal) -
         differentialEntropy μ := by
-  have hμ : MemLp id 2 μ := memLp_id_two_of_covMatrix_diag_ne_zero fun _ ↦ hcov.diag_pos.ne'
+  have hμ : MemLp id 2 μ := memLp_two_id_of_covMatrix_diag_ne_zero fun _ ↦ hcov.diag_pos.ne'
   rw [klDiv_multivariateGaussian_eq_sub_differentialEntropy hμ hcov,
     log_det_add_integral_inner_covMatrix hμ hcov]
 
