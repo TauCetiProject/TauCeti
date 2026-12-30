@@ -5,20 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Spectral.Submersion
+public import TauCeti.Topology.Spectral.ProConstructible
 import TauCeti.Topology.Sober
 
 /-!
-# Immediate specializations and spectral submersions
+# Immediate specializations and constructible sets
 
 To check openness of a constructible subset of a spectral space, it suffices to check
 stability under immediate generalizations. A specialization crossing into the subset can
 be shortened to one with no intermediate point, even in infinite Krull dimension.
 
-Thus lifting immediate specializations suffices for descent of quasi-compact opens.
-Conversely, over a space consisting of a single specialization pair, a spectral submersion
-lifts the pair. These are the topological steps in the spectral characterization of
-arc-covers (Bhatt and Mathew, *The arc-topology*, Proposition 2.19).
+This criterion is used to descend quasi-compact opens along arc-covers in the proof of
+the spectral characterization of arc-covers (Bhatt and Mathew, *The arc-topology*,
+Proposition 2.19).
 -/
 
 public section
@@ -27,7 +26,7 @@ open Set Topology
 
 namespace TauCeti
 
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+variable {X : Type*} [TopologicalSpace X]
 
 attribute [local instance] specializationOrder in
 /-- A constructible subset of a spectral space is open exactly when it contains every
@@ -62,34 +61,5 @@ theorem _root_.Topology.IsConstructible.isOpen_iff_forall_covBy [SpectralSpace X
     have hr : r ∈ ({p} : Set S) :=
       ((subtype_specializes_iff p r).mpr hpz).mem_closed hp rfl
     exact Or.inr (congrArg Subtype.val (mem_singleton_iff.mp hr))
-
-/-- Over a space consisting of a single specialization pair, a spectral submersion lifts
-the pair. The two endpoints may coincide. -/
-theorem IsSpectralSubmersion.exists_specializes_of_forall_eq_or_eq
-    [PrespectralSpace X] [QuasiSober X] [QuasiSeparatedSpace X]
-    [T0Space Y] [PrespectralSpace Y] {f : X → Y} (hf : IsSpectralSubmersion f)
-    {a b : Y} (hab : a ⤳ b) (hY : ∀ y, y = a ∨ y = b) :
-    ∃ x y : X, x ⤳ y ∧ f x = a ∧ f y = b := by
-  by_contra! h
-  have hfin : (univ : Set Y).Finite :=
-    ((finite_singleton b).insert a).subset fun y _ ↦ hY y
-  have : CompactSpace X := isCompact_univ_iff.mp
-    (hf.isSpectralMap.isCompact_preimage_of_isOpen isOpen_univ hfin.isCompact)
-  have hc := (isProConstructible_singleton a).preimage hf.isSpectralMap
-  have hclosed : IsClosed (f ⁻¹' {a}) := by
-    refine hc.isClosed_iff_stableUnderSpecialization.mpr fun x y hxy hx ↦ ?_
-    exact (hY (f y)).resolve_right (h x y hxy hx)
-  have hk := ((isProConstructible_singleton b).preimage hf.isSpectralMap).isCompact
-  have hne : a ≠ b := by
-    obtain ⟨x, hx⟩ := hf.surjective a
-    exact fun e ↦ h x x specializes_rfl hx (hx.trans e)
-  have he : ({b} : Set Y) = {a}ᶜ := by
-    ext y
-    simp only [mem_singleton_iff, mem_compl_iff]
-    exact ⟨fun e ↦ e ▸ Ne.symm hne, (hY y).resolve_left⟩
-  have ho : IsOpen (f ⁻¹' {b}) := by
-    rw [he, preimage_compl]
-    exact hclosed.isOpen_compl
-  exact hne (hab.mem_open (hf.isOpen_of_isOpen_preimage_of_isCompact_preimage ho hk) rfl)
 
 end TauCeti

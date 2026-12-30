@@ -41,6 +41,8 @@ limits and for descent of topological data along such presentations.
   injective spectral submersion is a homeomorphism. For instance, the identity map from the
   constructible topology of a spectral space to the space itself is a bijective spectral map
   that is not a spectral submersion unless the two topologies agree.
+* `TauCeti.IsSpectralSubmersion.exists_specializes_of_forall_eq_or_eq` — a spectral submersion
+  between spectral spaces lifts a specialization whose endpoints exhaust the target.
 
 ## References
 
@@ -179,6 +181,36 @@ theorem isSpectralSubmersion_iff_isClopen_constructibleTopology [CompactSpace X]
       fun _ _ hUo hUc ↦ hf.isOpen_of_isOpen_preimage_of_isCompact_preimage hUo hUc⟩,
     fun ⟨hsurj, hf, h⟩ ↦ ⟨hsurj, hf, fun U hUo hUc ↦
       h U (hf.isClopen_constructibleTopology_of_isOpen_preimage hsurj hUo hUc) hUo hUc⟩⟩
+
+/-- A spectral submersion from a quasi-sober, quasi-separated prespectral space to a T₀
+space consisting of a single specialization pair lifts the pair. The endpoints may coincide. -/
+theorem IsSpectralSubmersion.exists_specializes_of_forall_eq_or_eq
+    [PrespectralSpace X] [QuasiSober X] [QuasiSeparatedSpace X]
+    [T0Space Y] {f : X → Y} (hf : IsSpectralSubmersion f)
+    {a b : Y} (hab : a ⤳ b) (hY : ∀ y, y = a ∨ y = b) :
+    ∃ x y : X, x ⤳ y ∧ f x = a ∧ f y = b := by
+  by_contra! h
+  have hfin : (univ : Set Y).Finite :=
+    ((finite_singleton b).insert a).subset fun y _ ↦ hY y
+  have : Finite Y := Finite.of_finite_univ hfin
+  have : CompactSpace X := isCompact_univ_iff.mp
+    (hf.isSpectralMap.isCompact_preimage_of_isOpen isOpen_univ hfin.isCompact)
+  have hc := (isProConstructible_singleton a).preimage hf.isSpectralMap
+  have hclosed : IsClosed (f ⁻¹' {a}) := by
+    refine hc.isClosed_iff_stableUnderSpecialization.mpr fun x y hxy hx ↦ ?_
+    exact (hY (f y)).resolve_right (h x y hxy hx)
+  have hk := ((isProConstructible_singleton b).preimage hf.isSpectralMap).isCompact
+  have hne : a ≠ b := by
+    obtain ⟨x, hx⟩ := hf.surjective a
+    exact fun e ↦ h x x specializes_rfl hx (hx.trans e)
+  have he : ({b} : Set Y) = {a}ᶜ := by
+    ext y
+    simp only [mem_singleton_iff, mem_compl_iff]
+    exact ⟨fun e ↦ e ▸ Ne.symm hne, (hY y).resolve_left⟩
+  have ho : IsOpen (f ⁻¹' {b}) := by
+    rw [he, preimage_compl]
+    exact hclosed.isOpen_compl
+  exact hne (hab.mem_open (hf.isOpen_of_isOpen_preimage_of_isCompact_preimage ho hk) rfl)
 
 /-! ### Injective spectral submersions -/
 
