@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Data.ENat.Lattice
+public import TauCeti.Data.Setoid.Pair
 import TauCeti.Analysis.InnerProductSpace.Projection.Box
 
 /-!
@@ -100,6 +101,10 @@ def cubeCarrier (x : unitCube k) : Fin k → Option Bool :=
 def cubeVertex (v : Fin k → Bool) : unitCube k :=
   ⟨WithLp.toLp 2 fun i ↦ if v i then 1 else 0, mem_unitCube.2 fun i ↦ by
     cases h : v i <;> simp [h]⟩
+
+theorem cubeCarrier_apply (x : unitCube k) (i : Fin k) :
+    cubeCarrier x i = if x.val i = 0 then some false else if x.val i = 1 then some true else none :=
+  (rfl)
 
 theorem mem_cubeFace {f : Fin k → Option Bool} {x : unitCube k} :
     x ∈ cubeFace f ↔ ∀ i b, f i = some b → x.val i = if b then 1 else 0 := Iff.rfl
@@ -294,32 +299,19 @@ theorem dimension_disjointCubes : (disjointCubes dim).dimension = ⨆ i, (dim i 
 
 /-! ### The loop -/
 
-/-- The fractional part of a number in `[0,1]` vanishes only at the two ends. -/
-private theorem fract_eq_zero_iff_of_mem_Icc {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    Int.fract t = 0 ↔ t = 0 ∨ t = 1 := by
-  refine ⟨fun h ↦ or_iff_not_imp_right.2 fun h1 ↦ ?_, by rintro (rfl | rfl) <;> simp⟩
-  rwa [Int.fract_eq_self.2 ⟨ht.1, ht.2.lt_of_ne h1⟩] at h
-
-/-- A point of `[0,1]` whose coordinate is `0` or `1` is a vertex. -/
-private theorem exists_cubeVertex_eq {x : unitCube 1} (hx : x.val 0 = 0 ∨ x.val 0 = 1) :
-    ∃ v, x = cubeVertex v := by
-  refine ⟨fun _ ↦ decide (x.val 0 = 1), Subtype.ext (PiLp.ext fun i ↦ ?_)⟩
-  obtain rfl := Subsingleton.elim i 0
-  rcases hx with hx | hx <;> simp [hx]
-
-/-- Two points of `[0,1]` with the same fractional part are equal, or both are vertices. -/
-private theorem eq_or_exists_cubeVertex {x y : unitCube 1}
-    (h : Int.fract (x.val 0) = Int.fract (y.val 0)) :
-    x = y ∨ (∃ v, x = cubeVertex v) ∧ ∃ w, y = cubeVertex w := by
-  by_cases hx : Int.fract (x.val 0) = 0
-  · exact .inr ⟨exists_cubeVertex_eq ((fract_eq_zero_iff_of_mem_Icc (coord_mem_Icc x 0)).1 hx),
-      exists_cubeVertex_eq ((fract_eq_zero_iff_of_mem_Icc (coord_mem_Icc y 0)).1 (h ▸ hx))⟩
-  · have key {z : unitCube 1} (hz : Int.fract (z.val 0) ≠ 0) : Int.fract (z.val 0) = z.val 0 :=
-      Int.fract_eq_self.2
-        ⟨(coord_mem_Icc z 0).1, (coord_mem_Icc z 0).2.lt_of_ne fun h1 ↦ hz (by simp [h1])⟩
-    refine .inl (Subtype.ext (PiLp.ext fun i ↦ ?_))
-    obtain rfl := Subsingleton.elim i 0
-    rw [← key hx, h, key (h ▸ hx)]
+/-- The gluing relation of the loop: two points of `[0,1]` are related exactly when they are equal
+or both are vertices. -/
+private theorem pairSetoid_cubeVertex_iff {x y : unitCube 1} :
+    pairSetoid (cubeVertex fun _ ↦ false) (cubeVertex fun _ ↦ true) x y ↔
+      x = y ∨ (∃ v, x = cubeVertex v) ∧ ∃ w, y = cubeVertex w := by
+  have key {z : unitCube 1} : (∃ v, z = cubeVertex v) ↔
+      z = cubeVertex (fun _ ↦ false) ∨ z = cubeVertex fun _ ↦ true := by
+    have hv : ∀ v : Fin 1 → Bool, v = (fun _ ↦ false) ∨ v = fun _ ↦ true := by decide
+    refine ⟨?_, Or.rec (⟨_, ·⟩) (⟨_, ·⟩)⟩
+    rintro ⟨v, rfl⟩
+    simpa only [cubeVertex_inj] using hv v
+  rw [pairSetoid_rel, key, key]
+  grind
 
 /-- The loop: one edge `[0,1]` with its two ends glued. It is a cube complex whose edge is not
 embedded. -/
@@ -327,9 +319,9 @@ embedded. -/
 def loop : CubeComplex.{u} where
   Index := PUnit
   dim _ := 1
-  rel := Setoid.ker fun x ↦ Int.fract (x.snd.val 0)
+  rel := (pairSetoid (cubeVertex fun _ ↦ false) (cubeVertex fun _ ↦ true)).comap Sigma.snd
   injOn_cubeFaceInterior i f x y hx hy h := by
-    obtain h | ⟨⟨v, rfl⟩, w, rfl⟩ := eq_or_exists_cubeVertex (Setoid.ker_def.1 h)
+    obtain h | ⟨⟨v, rfl⟩, w, rfl⟩ := pairSetoid_cubeVertex_iff.1 ((Setoid.comap_rel ..).1 h)
     · exact h
     · rw [mem_cubeFaceInterior_iff, cubeCarrier_cubeVertex] at hx hy
       have hvw := hx.trans hy.symm
@@ -338,7 +330,7 @@ def loop : CubeComplex.{u} where
     rintro i j f g ⟨x, hx⟩ ⟨y, hy⟩ hxf hyg h
     obtain rfl : cubeCarrier x = f := mem_cubeFaceInterior_iff.1 hxf
     obtain rfl : cubeCarrier y = g := mem_cubeFaceInterior_iff.1 hyg
-    obtain rfl | ⟨⟨v, rfl⟩, w, rfl⟩ := eq_or_exists_cubeVertex (Setoid.ker_def.1 h)
+    obtain rfl | ⟨⟨v, rfl⟩, w, rfl⟩ := pairSetoid_cubeVertex_iff.1 ((Setoid.comap_rel ..).1 h)
     · exact ⟨IsometryEquiv.refl _, rfl, fun _ ↦ Setoid.refl' _ _⟩
     · have hsub (v : Fin 1 → Bool) : Subsingleton (cubeFace (cubeCarrier (cubeVertex v))) := by
         simp
@@ -352,12 +344,8 @@ def loop : CubeComplex.{u} where
 /-- Two points of the edge are glued in the loop exactly when they are equal or both ends. -/
 theorem proj_loop_eq_proj_loop_iff {x y : unitCube 1} :
     loop.proj ⟨PUnit.unit, x⟩ = loop.proj ⟨PUnit.unit, y⟩ ↔
-      x = y ∨ (∃ v, x = cubeVertex v) ∧ ∃ w, y = cubeVertex w := by
-  refine ⟨fun h ↦ eq_or_exists_cubeVertex (Setoid.ker_def.1 (proj_eq_proj_iff.1 h)), ?_⟩
-  rintro (rfl | ⟨⟨v, rfl⟩, w, rfl⟩)
-  · rfl
-  · refine proj_eq_proj_iff.2 (Setoid.ker_def.2 ?_)
-    cases hv : v 0 <;> cases hw : w 0 <;> simp [hv, hw]
+      x = y ∨ (∃ v, x = cubeVertex v) ∧ ∃ w, y = cubeVertex w :=
+  proj_eq_proj_iff.trans ((Setoid.comap_rel ..).trans pairSetoid_cubeVertex_iff)
 
 @[simp]
 theorem dimension_loop : loop.dimension = 1 := by

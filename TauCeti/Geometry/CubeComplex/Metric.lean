@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.CubeComplex.Basic
-public import TauCeti.Topology.MetricSpace.StringDist
-import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
+public import TauCeti.Topology.MetricSpace.Gluing.StringDist
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # The ℓ² and ℓ¹ string pseudometrics of a cube complex
@@ -62,54 +62,55 @@ variable {k : ℕ}
 
 /-! ### The ℓ¹ distance on a cube -/
 
-/-- The `ℓ¹` distance `∑ i, |a i - b i|` on the unit cube, as an extended nonnegative real. -/
+/-- The `ℓ¹` distance `∑ i, |a i - b i|` on the unit cube, as an extended nonnegative real: the
+distance of the points in `PiLp 1`. -/
 def cubeEll1Dist (a b : unitCube k) : ℝ≥0∞ :=
-  ∑ i, edist (a.val i) (b.val i)
+  edist (WithLp.toLp 1 (WithLp.ofLp a.val)) (WithLp.toLp 1 (WithLp.ofLp b.val))
 
 theorem cubeEll1Dist_def (a b : unitCube k) :
-    cubeEll1Dist a b = ∑ i, edist (a.val i) (b.val i) := (rfl)
+    cubeEll1Dist a b =
+      edist (WithLp.toLp 1 (WithLp.ofLp a.val)) (WithLp.toLp 1 (WithLp.ofLp b.val)) := (rfl)
+
+theorem cubeEll1Dist_eq_sum (a b : unitCube k) :
+    cubeEll1Dist a b = ∑ i, edist (a.val i) (b.val i) :=
+  PiLp.edist_eq_of_L1 _ _
 
 theorem cubeEll1Dist_eq_ofReal (a b : unitCube k) :
     cubeEll1Dist a b = ENNReal.ofReal (∑ i, |a.val i - b.val i|) := by
-  simp [cubeEll1Dist, edist_dist, Real.dist_eq, ENNReal.ofReal_sum_of_nonneg]
+  simp [cubeEll1Dist, edist_dist, PiLp.dist_eq_of_L1, Real.dist_eq]
 
 @[simp]
-theorem cubeEll1Dist_self (a : unitCube k) : cubeEll1Dist a a = 0 := by simp [cubeEll1Dist]
+theorem cubeEll1Dist_self (a : unitCube k) : cubeEll1Dist a a = 0 := edist_self _
 
-theorem cubeEll1Dist_comm (a b : unitCube k) : cubeEll1Dist a b = cubeEll1Dist b a := by
-  simp [cubeEll1Dist, edist_comm]
+theorem cubeEll1Dist_comm (a b : unitCube k) : cubeEll1Dist a b = cubeEll1Dist b a :=
+  edist_comm _ _
 
 theorem cubeEll1Dist_triangle (a b c : unitCube k) :
-    cubeEll1Dist a c ≤ cubeEll1Dist a b + cubeEll1Dist b c := by
-  rw [cubeEll1Dist, cubeEll1Dist, cubeEll1Dist, ← Finset.sum_add_distrib]
-  exact Finset.sum_le_sum fun i _ ↦ edist_triangle _ _ _
+    cubeEll1Dist a c ≤ cubeEll1Dist a b + cubeEll1Dist b c := edist_triangle _ _ _
 
-theorem cubeEll1Dist_ne_top (a b : unitCube k) : cubeEll1Dist a b ≠ ∞ := by
-  simp [cubeEll1Dist_eq_ofReal]
+theorem cubeEll1Dist_ne_top (a b : unitCube k) : cubeEll1Dist a b ≠ ∞ := edist_ne_top _ _
 
 /-- The Euclidean distance on a cube is at most the `ℓ¹` distance. -/
 theorem edist_le_cubeEll1Dist (a b : unitCube k) : edist a b ≤ cubeEll1Dist a b := by
-  rw [cubeEll1Dist_eq_ofReal, edist_dist, Subtype.dist_eq, EuclideanSpace.dist_eq]
-  refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_iff.2
-    ⟨Finset.sum_nonneg fun _ _ ↦ abs_nonneg _, ?_⟩)
-  simpa [Real.dist_eq] using
-    Finset.sum_sq_le_sq_sum_of_nonneg (s := Finset.univ) fun i _ ↦ abs_nonneg (a.val i - b.val i)
+  rw [cubeEll1Dist_eq_ofReal, Subtype.edist_eq, edist_dist, dist_eq_norm]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa only [PiLp.sub_apply, Real.norm_eq_abs] using PiLp.norm_le_sum_norm (a.val - b.val)
 
 /-- The `ℓ¹` distance on `[0,1]^k` is at most `√k` times the Euclidean distance. -/
 theorem cubeEll1Dist_le_sqrt_mul_edist (a b : unitCube k) :
     cubeEll1Dist a b ≤ ENNReal.ofReal √k * edist a b := by
-  rw [cubeEll1Dist_eq_ofReal, edist_dist, Subtype.dist_eq, EuclideanSpace.dist_eq,
+  rw [cubeEll1Dist_eq_ofReal, Subtype.edist_eq, edist_dist, dist_eq_norm,
     ← ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
   refine ENNReal.ofReal_le_ofReal ?_
-  simpa [Real.dist_eq] using
-    Finset.univ.sum_abs_le_sqrt_card_mul_sqrt_sum_sq fun i ↦ a.val i - b.val i
+  simpa only [PiLp.sub_apply, Real.norm_eq_abs, Fintype.card_fin] using
+    PiLp.sum_norm_le_sqrt_card_mul_norm (a.val - b.val)
 
 /-- Opposite vertices of `[0,1]^k` are at `ℓ¹` distance `k`. -/
 theorem cubeEll1Dist_cubeVertex_not (v : Fin k → Bool) :
     cubeEll1Dist (cubeVertex v) (cubeVertex fun i ↦ !v i) = k := by
   have h (i : Fin k) : edist ((cubeVertex v).val i) ((cubeVertex fun i ↦ !v i).val i) = 1 := by
     cases hv : v i <;> simp [hv, edist_dist]
-  simp only [cubeEll1Dist, h]
+  simp only [cubeEll1Dist_eq_sum, h]
   simp
 
 /-- Opposite vertices of `[0,1]^k` are at Euclidean distance `√k`, so the factor `√k` in
@@ -141,12 +142,12 @@ private theorem edist_cubeSegment_le (a b : unitCube k) (s t : I) :
 
 private theorem cubeEll1Dist_cubeSegment_le (a b : unitCube k) (s t : I) :
     cubeEll1Dist (cubeSegment a b s) (cubeSegment a b t) ≤ cubeEll1Dist a b * edist s t := by
-  rw [cubeEll1Dist, cubeEll1Dist, Finset.sum_mul]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  have hi (r : I) : (cubeSegment a b r).val i = AffineMap.lineMap (a.val i) (b.val i) (r : ℝ) := by
+  have h (r : I) : WithLp.toLp 1 (WithLp.ofLp (cubeSegment a b r).val) =
+      AffineMap.lineMap (WithLp.toLp 1 (WithLp.ofLp a.val)) (WithLp.toLp 1 (WithLp.ofLp b.val))
+        (r : ℝ) := by
     simp [cubeSegment, AffineMap.lineMap_apply]
-  rw [hi, hi, Subtype.edist_eq, eDist_nnDist (a.val i)]
-  exact lipschitzWith_lineMap (𝕜 := ℝ) (a.val i) (b.val i) s t
+  rw [cubeEll1Dist, cubeEll1Dist, h, h, eDist_nnDist (WithLp.toLp 1 (WithLp.ofLp a.val))]
+  exact lipschitzWith_lineMap (𝕜 := ℝ) _ _ s t
 
 /-! ### The string pseudometrics -/
 
@@ -169,6 +170,24 @@ theorem ell2Dist_def (x y : X.Space) :
 
 theorem ell1Dist_def (x y : X.Space) :
     X.ell1Dist x y = stringDist X.proj (fun _ ↦ cubeEll1Dist) x y := (rfl)
+
+@[simp]
+theorem ell2Dist_self (x : X.Space) : X.ell2Dist x x = 0 := stringDist_self x
+
+@[simp]
+theorem ell1Dist_self (x : X.Space) : X.ell1Dist x x = 0 := stringDist_self x
+
+theorem ell2Dist_comm (x y : X.Space) : X.ell2Dist x y = X.ell2Dist y x :=
+  stringDist_comm (fun _ ↦ edist_comm) x y
+
+theorem ell1Dist_comm (x y : X.Space) : X.ell1Dist x y = X.ell1Dist y x :=
+  stringDist_comm (fun _ ↦ cubeEll1Dist_comm) x y
+
+theorem ell2Dist_triangle (x y z : X.Space) :
+    X.ell2Dist x z ≤ X.ell2Dist x y + X.ell2Dist y z := stringDist_triangle x y z
+
+theorem ell1Dist_triangle (x y z : X.Space) :
+    X.ell1Dist x z ≤ X.ell1Dist x y + X.ell1Dist y z := stringDist_triangle x y z
 
 /-- The `ℓ²` string pseudometric is at most the `ℓ¹` string pseudometric. -/
 theorem ell2Dist_le_ell1Dist (x y : X.Space) : X.ell2Dist x y ≤ X.ell1Dist x y :=
@@ -234,7 +253,7 @@ theorem lipschitzWith_toEll2Space_proj (i : X.Index) :
 theorem lipschitzWith_toEll1Space_proj (i : X.Index) :
     LipschitzWith (√(X.dim i)).toNNReal
       fun a : unitCube (X.dim i) ↦ toEll1Space (X.proj ⟨i, a⟩) := fun a b ↦ by
-  rw [edist_toEll1Space]
+  rw [edist_toEll1Space, ENNReal.ofNNReal_toNNReal]
   exact (stringDist_apply_le (C := fun i ↦ unitCube (X.dim i)) i a b).trans
     (cubeEll1Dist_le_sqrt_mul_edist a b)
 
@@ -253,13 +272,13 @@ theorem continuous_toEll1Space : Continuous (toEll1Space (X := X)) :=
 /-- A cube complex with its `ℓ²` string pseudometric is a length space. -/
 instance : IsLengthSpace X.Ell2Space :=
   isLengthSpace_of_edist_eq_stringDist (X := X.Ell2Space) (edist_stringPseudoEMetricSpace _)
-    fun _ a b ↦
+    fun _ a b _ ↦
     ⟨cubeSegment a b, cubeSegment_zero a b, cubeSegment_one a b, edist_cubeSegment_le a b⟩
 
 /-- A cube complex with its `ℓ¹` string pseudometric is a length space. -/
 instance : IsLengthSpace X.Ell1Space :=
   isLengthSpace_of_edist_eq_stringDist (X := X.Ell1Space) (edist_stringPseudoEMetricSpace _)
-    fun _ a b ↦
+    fun _ a b _ ↦
     ⟨cubeSegment a b, cubeSegment_zero a b, cubeSegment_one a b, cubeEll1Dist_cubeSegment_le a b⟩
 
 /-! ### Disjoint unions of cubes -/
@@ -272,14 +291,14 @@ cube. -/
 theorem ell2Dist_disjointCubes (i : ι) (a b : unitCube (dim i)) :
     (disjointCubes dim).ell2Dist ((disjointCubes dim).proj ⟨i, a⟩)
       ((disjointCubes dim).proj ⟨i, b⟩) = edist a b :=
-  stringDist_apply_of_injective (injective_proj_disjointCubes dim) edist_self edist_triangle a b
+  stringDist_apply_eq (fun _ _ h ↦ injective_proj_disjointCubes dim h) edist_self edist_triangle a b
 
 /-- In a disjoint union of cubes the `ℓ¹` string pseudometric is the `ℓ¹` distance on each cube. -/
 @[simp]
 theorem ell1Dist_disjointCubes (i : ι) (a b : unitCube (dim i)) :
     (disjointCubes dim).ell1Dist ((disjointCubes dim).proj ⟨i, a⟩)
       ((disjointCubes dim).proj ⟨i, b⟩) = cubeEll1Dist a b :=
-  stringDist_apply_of_injective (injective_proj_disjointCubes dim) cubeEll1Dist_self
+  stringDist_apply_eq (fun _ _ h ↦ injective_proj_disjointCubes dim h) cubeEll1Dist_self
     cubeEll1Dist_triangle a b
 
 /-- In a disjoint union of cubes, points of distinct cubes are at `ℓ²` string distance `∞`. -/
@@ -287,13 +306,15 @@ theorem ell2Dist_disjointCubes_of_ne {i j : ι} (hij : i ≠ j) (a : unitCube (d
     (b : unitCube (dim j)) :
     (disjointCubes dim).ell2Dist ((disjointCubes dim).proj ⟨i, a⟩)
       ((disjointCubes dim).proj ⟨j, b⟩) = ∞ :=
-  stringDist_eq_top_of_injective (injective_proj_disjointCubes dim) hij a b
+  stringDist_eq_top_of_ne (fun _ _ h ↦ congrArg Sigma.fst (injective_proj_disjointCubes dim h)) hij
+    a b
 
 /-- In a disjoint union of cubes, points of distinct cubes are at `ℓ¹` string distance `∞`. -/
 theorem ell1Dist_disjointCubes_of_ne {i j : ι} (hij : i ≠ j) (a : unitCube (dim i))
     (b : unitCube (dim j)) :
     (disjointCubes dim).ell1Dist ((disjointCubes dim).proj ⟨i, a⟩)
       ((disjointCubes dim).proj ⟨j, b⟩) = ∞ :=
-  stringDist_eq_top_of_injective (injective_proj_disjointCubes dim) hij a b
+  stringDist_eq_top_of_ne (fun _ _ h ↦ congrArg Sigma.fst (injective_proj_disjointCubes dim h)) hij
+    a b
 
 end TauCeti.CubeComplex

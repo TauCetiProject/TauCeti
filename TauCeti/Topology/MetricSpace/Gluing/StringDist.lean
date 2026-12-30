@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.Length
 import TauCeti.Topology.EMetricSpace.BoundedVariation
-import TauCeti.Topology.Path.Variation
+import TauCeti.Topology.MetricSpace.Intrinsic.Basic
 
 /-!
 # The string pseudometric of a glued space
@@ -16,12 +16,13 @@ Let `p : (Σ i, C i) → X` be a map from a disjoint union of cells, usually the
 gluing, and let `d i` be a distance on each cell `C i`. A *string* from `x` to `y` is a finite
 sequence of pairs of points `(aₖ, bₖ)`, each pair in one cell, with `p a₁ = x`, `p bₖ = p aₖ₊₁`
 and `p bₘ = y`. The *string pseudometric* `d(x, y)` is the infimum over the strings from `x` to
-`y` of the total length `∑ₖ d (aₖ, bₖ)`, and `∞` when there is no string. It is the metric that
-polyhedral and cubical complexes carry.
+`y` of the total length `∑ₖ d (aₖ, bₖ)`, and `∞` when there is no string. It is the extended
+pseudometric that polyhedral and cubical complexes carry. Distinct points may be at distance `0`;
+separating them needs further hypotheses on the cells and the gluing.
 
 It is the largest function on `X × X` that vanishes on the diagonal, satisfies the triangle
-inequality and does not increase the distances of the cells (`TauCeti.le_stringDist`). If the two
-ends of every pair in a cell are joined by a segment of the cell, the glued space is a length
+inequality and does not increase the distances of the cells (`TauCeti.le_stringDist`). If any two
+points of a cell at finite distance are joined by a segment of the cell, the glued space is a length
 space (`TauCeti.isLengthSpace_of_edist_eq_stringDist`).
 
 Mathlib's `PseudoMetricSpace.ofPreNNDist` is the corresponding construction from one finite
@@ -74,6 +75,13 @@ def stringDist (p : (Σ i, C i) → X) (d : ∀ i, C i → C i → ℝ≥0∞) (
 
 variable {p : (Σ i, C i) → X} {d d' : ∀ i, C i → C i → ℝ≥0∞} {x y z : X}
   {l l' : List (Σ i, C i × C i)}
+
+theorem stringLength_def (d : ∀ i, C i → C i → ℝ≥0∞) (l : List (Σ i, C i × C i)) :
+    stringLength d l = (l.map fun s ↦ d s.1 s.2.1 s.2.2).sum := (rfl)
+
+theorem stringDist_def (p : (Σ i, C i) → X) (d : ∀ i, C i → C i → ℝ≥0∞) (x y : X) :
+    stringDist p d x y =
+      ⨅ (l : List (Σ i, C i × C i)) (_ : IsString p l x y), stringLength d l := (rfl)
 
 @[simp]
 theorem isString_nil : IsString p [] x y ↔ x = y := Iff.rfl
@@ -197,36 +205,36 @@ theorem stringDist_mono (h : ∀ i a b, d i a b ≤ d' i a b) (x y : X) :
   le_stringDist stringDist_self stringDist_triangle
     (fun i a b ↦ (stringDist_apply_le i a b).trans (h i a b)) x y
 
-/-- If no gluing takes place, that is, `p` is injective, a string stays in one cell. -/
-theorem IsString.fst_eq_of_injective (hp : Function.Injective p) {i j : ι} {a : C i} {b : C j}
+/-- If only points of the same cell are glued to each other, a string stays in one cell. -/
+theorem IsString.fst_eq (hp : ∀ u v, p u = p v → u.1 = v.1) {i j : ι} {a : C i} {b : C j}
     (h : IsString p l (p ⟨i, a⟩) (p ⟨j, b⟩)) : i = j := by
   induction l generalizing i with
-  | nil => exact congrArg Sigma.fst (hp (isString_nil.1 h))
+  | nil => exact hp _ _ (isString_nil.1 h)
   | cons s l ih =>
     obtain ⟨hs, h'⟩ := isString_cons.1 h
-    exact (congrArg Sigma.fst (hp hs)).symm.trans (ih h')
+    exact (hp _ _ hs).symm.trans (ih h')
 
-/-- If no gluing takes place, that is, `p` is injective, points of distinct cells are at string
+/-- If only points of the same cell are glued to each other, points of distinct cells are at string
 distance `∞`. -/
-theorem stringDist_eq_top_of_injective (hp : Function.Injective p) {i j : ι} (hij : i ≠ j)
+theorem stringDist_eq_top_of_ne (hp : ∀ u v, p u = p v → u.1 = v.1) {i j : ι} (hij : i ≠ j)
     (a : C i) (b : C j) : stringDist p d (p ⟨i, a⟩) (p ⟨j, b⟩) = ∞ := by
   simp only [stringDist, iInf_eq_top]
-  exact fun l hl ↦ absurd (hl.fst_eq_of_injective hp) hij
+  exact fun l hl ↦ absurd (hl.fst_eq hp) hij
 
-/-- If no gluing takes place, that is, `p` is injective, the string pseudometric restricts to the
-given distance on each cell. -/
-theorem stringDist_apply_of_injective (hp : Function.Injective p) {i : ι}
+/-- If no point of the cell `C i` is glued to another point, the string pseudometric restricts to
+the given distance on `C i`. -/
+theorem stringDist_apply_eq {i : ι} (hp : ∀ (a : C i) s, p ⟨i, a⟩ = p s → ⟨i, a⟩ = s)
     (hself : ∀ a, d i a a = 0) (htri : ∀ a b c, d i a c ≤ d i a b + d i b c) (a b : C i) :
     stringDist p d (p ⟨i, a⟩) (p ⟨i, b⟩) = d i a b := by
   refine (stringDist_apply_le i a b).antisymm (le_iInf₂ fun l hl ↦ ?_)
   induction l generalizing a with
   | nil =>
-    obtain rfl := sigma_mk_injective (hp (isString_nil.1 hl))
+    obtain rfl := sigma_mk_injective (hp a _ (isString_nil.1 hl))
     simp [hself]
   | cons s l ih =>
     obtain ⟨j, a', c⟩ := s
     obtain ⟨hs, hl'⟩ := isString_cons.1 hl
-    obtain ⟨rfl, hs⟩ := Sigma.mk.inj_iff.1 (hp hs)
+    obtain ⟨rfl, hs⟩ := Sigma.mk.inj_iff.1 (hp a _ hs.symm)
     obtain rfl := eq_of_heq hs
     rw [stringLength_cons]
     exact (htri _ c _).trans (add_le_add_right (ih c hl') _)
@@ -246,43 +254,29 @@ theorem edist_stringPseudoEMetricSpace (hd : ∀ i a b, d i a b = d i b a) (x y 
 
 /-! ### Length structure -/
 
-/-- If any two points `a` and `b` of a cell are joined by a segment in the cell, a curve
-parametrised by `[0, 1]` that is Lipschitz with constant `d i a b`, the string pseudometric is a
-length structure: the segments of the pairs of a string concatenate to a curve no longer than the
-string. -/
+/-- Suppose any two points `a` and `b` of a cell at finite distance are joined by a segment in the
+cell, a curve parametrised by `[0, 1]` that is Lipschitz with constant `d i a b`. Then the string
+pseudometric is a length structure: the segments of the pairs of a string of finite length
+concatenate to a path no longer than the string. -/
 theorem isLengthSpace_of_edist_eq_stringDist [PseudoEMetricSpace X]
     (hX : ∀ x y : X, edist x y = stringDist p d x y)
-    (hseg : ∀ i a b, ∃ c : I → C i, c 0 = a ∧ c 1 = b ∧
+    (hseg : ∀ i a b, d i a b ≠ ∞ → ∃ c : I → C i, c 0 = a ∧ c 1 = b ∧
       ∀ s t, d i (c s) (c t) ≤ d i a b * edist s t) :
     IsLengthSpace X := by
-  -- The segment of one pair, as a path of the glued space.
-  have hpath (i : ι) (a b : C i) (hab : d i a b ≠ ∞) :
-      ∃ γ : Path (p ⟨i, a⟩) (p ⟨i, b⟩), eVariationOn γ univ ≤ d i a b := by
-    obtain ⟨c, rfl, rfl, hc⟩ := hseg i a b
-    have hlip : LipschitzWith (d i (c 0) (c 1)).toNNReal fun t ↦ p ⟨i, c t⟩ := fun s t ↦ by
-      rw [ENNReal.coe_toNNReal hab, hX]
-      exact (stringDist_apply_le i _ _).trans (hc s t)
-    refine ⟨⟨⟨_, hlip.continuous⟩, rfl, rfl⟩, ?_⟩
-    simpa [ENNReal.coe_toNNReal hab] using
-      hlip.lipschitzOnWith.eVariationOn_unitInterval_le (s := univ)
-  -- The paths of the pairs of a string of finite length, concatenated.
-  have hstring (l : List (Σ i, C i × C i)) (x y : X) (hl : IsString p l x y)
-      (htop : stringLength d l ≠ ∞) :
-      ∃ γ : Path x y, eVariationOn γ univ ≤ stringLength d l := by
-    induction l generalizing x with
-    | nil =>
-      obtain rfl := isString_nil.1 hl
-      exact ⟨Path.refl x, by simp⟩
-    | cons s l ih =>
-      obtain ⟨rfl, hl'⟩ := isString_cons.1 hl
-      rw [stringLength_cons] at htop ⊢
-      obtain ⟨γ, hγ⟩ := hpath s.1 s.2.1 s.2.2 (ENNReal.add_ne_top.1 htop).1
-      obtain ⟨δ, hδ⟩ := ih _ hl' (ENNReal.add_ne_top.1 htop).2
-      exact ⟨γ.trans δ, by simpa using add_le_add hγ hδ⟩
-  refine IsLengthSpace.of_exists_eVariationOn_lt fun x y c hc ↦ ?_
-  rw [hX, stringDist_lt_iff] at hc
-  obtain ⟨l, hl, hlc⟩ := hc
-  obtain ⟨γ, hγ⟩ := hstring l x y hl hlc.ne_top
-  exact ⟨γ.extend, isCurveJoining_extend γ, by simpa using hγ.trans_lt hlc⟩
+  refine isLengthSpace_iff_edist_eq_intrinsicEDist.2 fun x y ↦
+    (edist_le_intrinsicEDist x y).antisymm ?_
+  rw [hX]
+  refine le_stringDist intrinsicEDist_self intrinsicEDist_triangle (fun i a b ↦ ?_) x y
+  by_cases hab : d i a b = ∞
+  · simp [hab]
+  -- The segment from `a` to `b`, as a path of the glued space.
+  obtain ⟨c, rfl, rfl, hc⟩ := hseg i a b hab
+  have hlip : LipschitzWith (d i (c 0) (c 1)).toNNReal fun t ↦ p ⟨i, c t⟩ := fun s t ↦ by
+    rw [ENNReal.coe_toNNReal hab, hX]
+    exact (stringDist_apply_le i _ _).trans (hc s t)
+  let γ : Path (p ⟨i, c 0⟩) (p ⟨i, c 1⟩) := ⟨⟨_, hlip.continuous⟩, rfl, rfl⟩
+  refine γ.intrinsicEDist_le_eVariationOn.trans ?_
+  simpa [γ, ENNReal.coe_toNNReal hab] using
+    hlip.lipschitzOnWith.eVariationOn_unitInterval_le (s := univ)
 
 end TauCeti
