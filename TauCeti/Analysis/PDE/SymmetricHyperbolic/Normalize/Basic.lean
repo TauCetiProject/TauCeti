@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
-public import TauCeti.Analysis.Matrix.Sqrt.IteratedFDeriv
+public import TauCeti.Analysis.Matrix.Sqrt.ContDiff
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.Matrix.Sqrt

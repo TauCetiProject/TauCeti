@@ -92,6 +92,8 @@ form `A`, a tensorial two-form with central values.
 * `TauCeti.PrincipalBundle.coe_adCenterProjection_adCurvature`: `F^𝔷_A = d(p_𝔷 ∘ A)`.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_add`:
   `F^𝔷_(A + a) = F^𝔷_A + d^𝔷 a_𝔷`.
+* `TauCeti.PrincipalBundle.adCurvature_add_of_adCenterProjection_eq_self`: `F_(A + a) = F_A + d_A a`
+  when `a` has central values.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_eq_self_iff`: `F^𝔷_A = F_A` exactly when
   the curvature brackets to zero with `𝔨`.
 * `TauCeti.PrincipalBundle.apply_gaugeCurvature_eq_zero_of_adCurvature_eq_baseFormSMul`: a
@@ -397,6 +399,20 @@ theorem adCenterProjection_adCurvature_add (hA : IsConnectionForm A)
   Subtype.ext <| by
     rw [Submodule.coe_add, coe_adCovariantExtDeriv_adCenterProjection,
       coe_adCenterProjection_adCurvature, coe_adCenterProjection_adCurvature, map_add, map_add]
+
+/-- **The curvature is affine in the central directions**: `F_(A + a) = F_A + d_A a` for a tensorial
+one-form `a` with central values, since `[a ∧ a] = 0`. -/
+theorem adCurvature_add_of_adCenterProjection_eq_self (hA : IsConnectionForm A)
+    {a : adTensorialForms G P IB IG 1} (ha : adCenterProjection G P IB IG 1 a = a) :
+    adCurvature hβ (hA.add_isAdTensorialForm (mem_adTensorialForms.1 a.property)) =
+      adCurvature hβ hA + adCovariantExtDeriv hβ hA a := by
+  have hc (x) (v : Fin 1 → TangentSpace (IB.prod IG) x) (z : EG) : β (a.val.val x v) z = 0 :=
+    (Lie.mem_center_iff_of_eq_lie hβ).1 (adCenterProjection_eq_self_iff.1 ha x v) z
+  refine Subtype.ext ?_
+  rw [Submodule.coe_add, coe_adCurvature, coe_adCurvature, coe_adCovariantExtDeriv,
+    gaugeCurvature_add_of_apply_eq_zero β (Lie.skew_of_eq_lie hβ) hc,
+    gaugeCovariantExtDeriv_eq_mextDerivₗ β A fun x v z ↦
+      (Lie.skew_of_eq_lie hβ z _).trans (neg_eq_zero.2 (hc x v z))]
 
 /-- **The central curvatures of two connections** differ by the covariant derivative of the
 central part of their difference: `F^𝔷_A = F^𝔷_A' + d^𝔷 (A - A')_𝔷`. -/

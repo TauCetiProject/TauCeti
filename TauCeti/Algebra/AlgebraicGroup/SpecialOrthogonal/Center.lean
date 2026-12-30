@@ -60,7 +60,7 @@ theorem isCentralPoint_iff_mem_center_pointsMulEquiv
     rw [map_mul, map_mul]
     by_cases hn : 3 ≤ n
     swap
-    · exact Matrix.SpecialOrthogonalGroup.mul_comm_of_le_two (by omega) _ _
+    · exact Matrix.SpecialOrthogonalGroup.mul_comm_of_le_two (by rw [Fintype.card_fin]; omega) _ _
     obtain ⟨c, hc, _, _⟩ :=
       (Matrix.SpecialOrthogonalGroup.mem_center_iff h2 (pointsMulEquiv R n (A := A) g)
         (by simpa using hn)).mp hg
