@@ -16,7 +16,9 @@ For any type of directions, a subset with decidable membership and any target ca
 `multisimplicialOp` reverses the chosen directions by precomposition. The degree tuple
 is unchanged, so in particular the vertices are unchanged. The theorem
 `multisimplicialOp_comp_self` gives the involution law. Reversing no directions gives the identity.
-The reversal defines a self-equivalence. For one direction, evaluation identifies
+The reversal defines a self-equivalence. Evaluation at a selected coordinate gives
+ordinary simplex reversal there. Evaluation at any other coordinate is unchanged.
+For one direction, evaluation identifies
 this reversal with the ordinary simplicial reversal via `Pi.uniqueEquivalence`.
 When a diagram of categories admits partial adjoints along the directions in `J`,
 taking those adjoints reverses the selected edges. The resulting diagram is indexed
@@ -135,48 +137,58 @@ def multisimplicialRevEquivalence :
 instance : (multisimplicialRev J).IsEquivalence :=
   (multisimplicialRevEquivalence J).isEquivalence_functor
 
-/-- Reversal on diagrams is involutive up to natural isomorphism. -/
-@[simps!]
-def multisimplicialOpCompSelfIso :
-    multisimplicialOp J C ⋙ multisimplicialOp J C ≅ 𝟭 _ :=
-  eqToIso (multisimplicialOp_comp_self J C)
-
 /-- Reversal of the selected directions as a self-equivalence on diagrams. -/
 @[simps!]
 def multisimplicialOpEquivalence :
     ((I → SimplexCategoryᵒᵖ) ⥤ C) ≌ ((I → SimplexCategoryᵒᵖ) ⥤ C) :=
-  CategoryTheory.Equivalence.mk (multisimplicialOp J C) (multisimplicialOp J C)
-    (multisimplicialOpCompSelfIso J C).symm (multisimplicialOpCompSelfIso J C)
+  (multisimplicialRevEquivalence J).congrLeft (E := C)
 
 /-- Reversal of the selected directions is an equivalence of diagram categories. -/
 instance : (multisimplicialOp J C).IsEquivalence :=
   (multisimplicialOpEquivalence J C).isEquivalence_functor
 
+/-- Evaluation in a selected direction gives ordinary simplex reversal. -/
+@[simps!]
+def multisimplicialRevEvalMemIso (i : I) (hi : i ∈ J) :
+    multisimplicialRev J ⋙ Pi.eval (fun _ => SimplexCategoryᵒᵖ) i ≅
+      Pi.eval (fun _ => SimplexCategoryᵒᵖ) i ⋙ SimplexCategory.rev.op :=
+  NatIso.ofComponents (fun n => Iso.refl (n i)) (by
+    intro n m f
+    -- Both composites evaluate the same degree, so the components are identities.
+    let a : n i ⟶ m i := (multisimplicialRev J).map f i
+    let b : n i ⟶ m i := (SimplexCategory.rev.map (f i).unop).op
+    have hab : a = b :=
+      (multisimplicialRev_map_apply J f i).trans (ite_eq_left hi)
+    exact (Category.comp_id a).trans (hab.trans (Category.id_comp b).symm))
+
+/-- Evaluation in a direction outside the selection is unchanged. -/
+@[simps!]
+def multisimplicialRevEvalNotMemIso (i : I) (hi : i ∉ J) :
+    multisimplicialRev J ⋙ Pi.eval (fun _ => SimplexCategoryᵒᵖ) i ≅
+      Pi.eval (fun _ => SimplexCategoryᵒᵖ) i :=
+  NatIso.ofComponents (fun n => Iso.refl (n i)) (by
+    intro n m f
+    -- Both composites evaluate the same degree, so the components are identities.
+    let a : n i ⟶ m i := (multisimplicialRev J).map f i
+    let b : n i ⟶ m i := f i
+    have hab : a = b :=
+      (multisimplicialRev_map_apply J f i).trans (ite_eq_right hi)
+    exact (Category.comp_id a).trans (hab.trans (Category.id_comp b).symm))
+
 /-- Evaluating the reversal in the unique direction gives ordinary simplex reversal. -/
 @[simps!]
-def multisimplicialRevEvalIso [DecidablePred (· ∈ (Set.univ : Set Unit))] :
-    multisimplicialRev Set.univ ⋙ (Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor ≅
-      (Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor ⋙ SimplexCategory.rev.op :=
-  NatIso.ofComponents (fun n =>
-    -- Both composites evaluate the unchanged degree in the unique direction.
-    (Iso.refl (n ()) :
-      (multisimplicialRev Set.univ ⋙ (Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor).obj n ≅
-        ((Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor ⋙ SimplexCategory.rev.op).obj n)) (by
-    intro n m f
-    -- Evaluation projects the tuple of maps to its unique coordinate.
-    let a : n () ⟶ m () := (multisimplicialRev Set.univ).map f ()
-    let b : n () ⟶ m () := (SimplexCategory.rev.map (f ()).unop).op
-    have hab : a = b :=
-      (multisimplicialRev_map_apply Set.univ f ()).trans (ite_eq_left (Set.mem_univ ()))
-    exact (Category.comp_id a).trans (hab.trans (Category.id_comp b).symm))
+def multisimplicialRevEvalIso [Unique I] [DecidablePred (· ∈ (Set.univ : Set I))] :
+    multisimplicialRev Set.univ ⋙ (Pi.uniqueEquivalence I SimplexCategoryᵒᵖ).functor ≅
+      (Pi.uniqueEquivalence I SimplexCategoryᵒᵖ).functor ⋙ SimplexCategory.rev.op :=
+  multisimplicialRevEvalMemIso Set.univ default (Set.mem_univ _)
 
 /-- Under precomposition with evaluation, ordinary reversal agrees with reversal in
 the unique direction. -/
 @[simps!]
-def multisimplicialOpSingleDirectionIso [DecidablePred (· ∈ (Set.univ : Set Unit))] :
+def multisimplicialOpSingleDirectionIso [Unique I] [DecidablePred (· ∈ (Set.univ : Set I))] :
     SimplicialObject.opFunctor (C := C) ⋙
-      (Functor.whiskeringLeft _ _ C).obj (Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor ≅
-    (Functor.whiskeringLeft _ _ C).obj (Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor ⋙
+      (Functor.whiskeringLeft _ _ C).obj (Pi.uniqueEquivalence I SimplexCategoryᵒᵖ).functor ≅
+    (Functor.whiskeringLeft _ _ C).obj (Pi.uniqueEquivalence I SimplexCategoryᵒᵖ).functor ⋙
       multisimplicialOp Set.univ C :=
   (Functor.whiskeringLeftObjCompIso _ _).symm ≪≫
     (Functor.whiskeringLeft _ _ C).mapIso multisimplicialRevEvalIso.symm ≪≫
