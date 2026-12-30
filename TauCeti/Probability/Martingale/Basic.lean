@@ -114,11 +114,9 @@ Shorter increments with the same starting date inherit deterministic norm bounds
 inherit Lᵖ integrability for `p ≥ 1` from the containing increment
 (`MeasureTheory.Martingale.memLp_sub_of_le`).
 Nonnegative submartingale values inherit Lᵖ
-integrability from later values for `p ≥ 1` (`MeasureTheory.Submartingale.memLp_of_le`), and
-their norms have nondecreasing set integrals over earlier events
-(`MeasureTheory.Submartingale.setLIntegral_eNorm_le`). The `L¹` norm of a real submartingale at a
-time where its expectation is nonnegative is at most twice its `L¹` norm at any later time
-(`MeasureTheory.Submartingale.integral_norm_le_two_mul`).
+integrability from later values for `p ≥ 1` (`MeasureTheory.Submartingale.memLp_of_le`). The `L¹`
+norm of a real submartingale at a time where its expectation is nonnegative is at most twice its
+`L¹` norm at any later time (`MeasureTheory.Submartingale.integral_norm_le_two_mul`).
 
 If `V / N` is a martingale under `Q` for a real process `N`, then `V` is recovered from its value
 at a later date `j` as `V i = N i * Q[V j / N j | ℱ i]` wherever `N i` does not vanish
@@ -727,33 +725,6 @@ theorem Submartingale.integral_sum_indicator_sub_le [SigmaFiniteFiltration μ �
     _ = ∫ ω, Y (s n) ω ∂μ - ∫ ω, Y (s 0) ω ∂μ :=
         Finset.sum_range_sub (fun k ↦ ∫ ω, Y (s k) ω ∂μ) n
     _ ≤ ∫ ω, Y t ω ∂μ - ∫ ω, Y r ω ∂μ := sub_le_sub (hmono ht) (hmono hr)
-
-/-- **Positive parts of a submartingale in set integrals.** On a σ-finite filtration, the
-nonnegative integral of the positive part of a real submartingale over a set measurable at time
-`i` does not decrease from time `i` to a later time `j`. -/
-theorem Submartingale.setLIntegral_ofReal_le [SigmaFiniteFiltration μ ℱ]
-    (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j) {s : Set Ω} (hs : MeasurableSet[ℱ i] s) :
-    ∫⁻ ω in s, ENNReal.ofReal (Y i ω) ∂μ ≤ ∫⁻ ω in s, ENNReal.ofReal (Y j ω) ∂μ := by
-  have hpos := hY.pos
-  have h (k : ι) : ∫⁻ ω in s, ENNReal.ofReal (Y k ω) ∂μ = ENNReal.ofReal (∫ ω in s, Y⁺ k ω ∂μ) := by
-    rw [ofReal_integral_eq_lintegral_ofReal (hpos.integrable k).integrableOn
-      (Eventually.of_forall fun ω ↦ posPart_nonneg (Y k ω))]
-    exact lintegral_congr fun ω ↦ by simp [posPart_def]
-  rw [h, h]
-  exact ENNReal.ofReal_le_ofReal (hpos.setIntegral_le hij hs)
-
-/-- **Norms of a nonnegative submartingale in set integrals.** On a σ-finite filtration, if a real
-submartingale is almost everywhere nonnegative at time `i`, then the nonnegative integral of its
-norm over a set measurable at time `i` does not decrease from time `i` to a later time `j`. -/
-theorem Submartingale.setLIntegral_eNorm_le [SigmaFiniteFiltration μ ℱ]
-    (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j) (hnn : 0 ≤ᵐ[μ] Y i) {s : Set Ω}
-    (hs : MeasurableSet[ℱ i] s) :
-    ∫⁻ ω in s, ‖Y i ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖Y j ω‖ₑ ∂μ := by
-  calc
-    _ = ∫⁻ ω in s, ENNReal.ofReal (Y i ω) ∂μ :=
-      lintegral_congr_ae <| ae_restrict_of_ae <| hnn.mono fun ω h ↦ Real.eNorm_of_nonneg h
-    _ ≤ ∫⁻ ω in s, ENNReal.ofReal (Y j ω) ∂μ := hY.setLIntegral_ofReal_le hij hs
-    _ ≤ _ := lintegral_mono fun ω ↦ Real.ofReal_le_eNorm _
 
 /-- A height known at an earlier date, paired with a later martingale increment by a continuous
 bilinear map, has integral zero. In the nonintegrable case or for an incomplete codomain, the
