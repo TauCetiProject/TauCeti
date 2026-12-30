@@ -43,8 +43,9 @@ solution of the equations of positive index.
   equivalent to `yᵢ = Pᵢ yₘ`.
 * `Derivation.matrixConnection_eq_zero_iff`: the solutions of the system are the vectors
   `(P₀ f, …, Pₘ f)` with `L f = 0`.
-* `Derivation.coeff_eliminationVector`, `Derivation.coeff_scalarOperator`: the coefficients of `Pᵢ`
-  in degrees at least `m - i`, and those of `L` in degrees above `m`.
+* `Derivation.coeff_eliminationVector`, `Derivation.coeff_scalarOperator`,
+  `Derivation.natDegree_scalarOperator`, `Derivation.leadingCoeff_scalarOperator`: the
+  coefficients, degree, and leading coefficient of `Pᵢ` and `L`.
 * `Derivation.coeff_scalarOperator_eq_trace`: the subleading coefficient of `L` is the trace of `A`.
 * `Derivation.scalarOperator_fin_two`: the operator `L` for matrices of order two.
 * `Derivation.map_scalarOperator`: `L` is natural in the coefficient ring.
@@ -279,6 +280,30 @@ theorem natDegree_scalarOperator_le (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
   natDegree_le_iff.2 fun k hk ↦ by
     rw [D.coeff_scalarOperator A (by omega), ite_eq_right (by omega)]
 
+/-- Over a nontrivial coefficient ring, the scalar operator of a matrix of order `m + 1` has
+degree `m + 1`. -/
+@[simp]
+theorem natDegree_scalarOperator [Nontrivial B] (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
+    (D.scalarOperator A).natDegree = m + 1 :=
+  (D.natDegree_scalarOperator_le A).antisymm
+    (le_natDegree_of_ne_zero (by rw [D.coeff_scalarOperator_succ]; exact one_ne_zero))
+
+/-- The scalar operator of any matrix of order `m + 1` is monic: its leading coefficient is `1`. -/
+@[simp]
+theorem leadingCoeff_scalarOperator (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
+    (D.scalarOperator A).leadingCoeff = 1 := by
+  nontriviality B
+  rw [leadingCoeff_def, D.natDegree_scalarOperator A, D.coeff_scalarOperator_succ]
+
+/-- Over a nontrivial coefficient ring, the scalar operator of a matrix of order `m + 1` is
+nonzero. -/
+theorem scalarOperator_ne_zero [Nontrivial B] (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
+    D.scalarOperator A ≠ 0 := by
+  intro h
+  have h0 := D.leadingCoeff_scalarOperator A
+  rw [h, leadingCoeff_zero] at h0
+  exact zero_ne_one h0
+
 private theorem coeff_matrixConnection_eq_trace (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     coeff (D.matrixConnection A (D.eliminationVector A) 0) m = (-1) ^ m * A.trace := by
   induction m with
@@ -311,6 +336,14 @@ theorem coeff_scalarOperator_eq_trace (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B)
     coeff (D.scalarOperator A) m = A.trace := by
   rw [scalarOperator_def, ← C_neg_one_pow, coeff_C_mul, coeff_matrixConnection_eq_trace,
     neg_one_pow_mul_neg_one_pow_mul]
+
+/-- The scalar operator of a system of order one: `y₀' + a y₀ = 0` gives `X + C a`. -/
+@[simp]
+theorem scalarOperator_fin_one (a : B) :
+    D.scalarOperator !![a] = X + C a := by
+  rw [scalarOperator_def, matrixConnection_apply, Fin.sum_univ_one, ← Fin.last_zero,
+    eliminationVector_last]
+  simp [smul_eq_mul]
 
 /-- The scalar operator of a system of order two: eliminating `y₀ = -(y₁' + d y₁)` from
 `y₀' + a y₀ + b y₁ = 0` gives `y₁'' + (a + d) y₁' + (d' + a d - b) y₁ = 0`. For `d = -a` this is
