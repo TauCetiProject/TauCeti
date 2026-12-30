@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.Combinatorics.Young.CellPoset
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.PPartition
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.MajorIndex
 
 /-!
 # The major index of standard Young tableaux
@@ -34,11 +34,9 @@ of `μ` for a suitable labelling
 (`TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableSchur_eq_pPartitionGenFun`). The
 linear extensions of this poset are the standard tableaux, so Stanley's theorem on P-partitions
 expresses `s_μ(1, q, q², …)` through the comajor indices of the standard tableaux, and the value of
-`s_μ(1, q, q², …)` gives the formula for `comaj`. Since `s_μ` is symmetric, reversing the variables
-shows that the dual poset has the same generating function of P-partitions, and Stanley's theorem
-for the dual poset involves the major indices instead. So `maj` and `comaj` have the same
-distribution on the standard tableaux of shape `μ`
-(`YoungDiagram.sum_pow_majorIndex_eq_sum_pow_comajorIndex`).
+`s_μ(1, q, q², …)` gives the formula for `comaj`. The major and comajor indices have the same
+distribution on the standard tableaux of every skew shape, so in particular on those of shape `μ`
+(`YoungDiagram.sum_pow_majorIndex_eq_sum_pow_comajorIndex`), and this gives the formula for `maj`.
 
 ## Main results
 
@@ -117,18 +115,6 @@ private theorem sum_X_pow_comajorIndex {R : Type*} [CommRing R] :
       (Fintype.card_coe μ.cells),
     sum_descentSet_bottomUpLabel_comp μ fun D => (X : R⟦X⟧) ^ comaj D μ.card]
 
-/-- Stanley's theorem for the dual of the poset of cells of `μ`, with the linear extensions of the
-poset of cells written as standard Young tableaux. -/
-private theorem sum_X_pow_majorIndex :
-    ∑ T : StandardYoungTableau μ, (X : ℤ⟦X⟧) ^ T.majorIndex =
-      pPartitionGenFun ℤ
-          (OrderDual.toDual ∘ bottomUpLabel (μ := μ) ∘ OrderDual.ofDual : (↥μ.cells)ᵒᵈ → _) *
-        ∏ i ∈ range μ.card, (1 - X ^ (i + 1)) := by
-  simp only [StandardYoungTableau.majorIndex_eq_maj]
-  rw [pPartitionGenFun_orderDual_mul_prod_one_sub_X_pow bottomUpLabel_injective (n := μ.card)
-      (Fintype.card_coe μ.cells),
-    sum_descentSet_bottomUpLabel_comp μ fun D => (X : ℤ⟦X⟧) ^ maj D]
-
 /-- The comajor-index formula in `ℤ⟦q⟧`. -/
 private theorem sum_X_pow_comajorIndex_mul_prod_hookLength :
     (∑ T : StandardYoungTableau μ, (X : ℤ⟦X⟧) ^ T.comajorIndex) *
@@ -166,17 +152,12 @@ variable {A : Type*} [CommSemiring A] (q : A)
 theorem sum_pow_majorIndex_eq_sum_pow_comajorIndex :
     ∑ T : StandardYoungTableau μ, q ^ T.majorIndex =
       ∑ T : StandardYoungTableau μ, q ^ T.comajorIndex := by
-  -- the identity holds in `ℤ⟦q⟧`, hence in `ℕ[q]`, hence at every `q`
-  have h : ∑ T : StandardYoungTableau μ, (Polynomial.X : Polynomial ℕ) ^ T.majorIndex =
-      ∑ T : StandardYoungTableau μ, Polynomial.X ^ T.comajorIndex := by
-    refine toIntPowerSeries_injective ?_
-    simp only [map_sum, map_pow, toIntPowerSeries_X]
-    rw [sum_X_pow_majorIndex, sum_X_pow_comajorIndex,
-      pPartitionGenFun_orderDual_of_isSymmetric fun d => ?_]
-    rw [← diagramSchurPoly_eq_pPartitionEnumerator d ℤ (fun _ _ => bottomUpLabel_lt_of_row)
-      fun _ _ _ => bottomUpLabel_lt_of_lt]
-    exact isSymmetric_diagramSchurPoly d ℤ μ
-  simpa only [map_sum, map_pow, Polynomial.aeval_X] using congrArg (Polynomial.aeval q) h
+  -- reindex both sums along the bijection with the standard skew tableaux of shape `μ / ⊥`
+  rw [← (SkewStandardYoungTableau.botEquiv μ).sum_comp,
+    ← (SkewStandardYoungTableau.botEquiv μ).sum_comp]
+  simpa only [SkewStandardYoungTableau.majorIndex_botEquiv,
+    SkewStandardYoungTableau.comajorIndex_botEquiv] using
+    SkewStandardYoungTableau.sum_pow_majorIndex_eq_sum_pow_comajorIndex ⊥ μ q
 
 /-- **The comajor-index formula** for the standard Young tableaux of shape `μ`, with `n` cells:
 `(∑_T q^(comaj T)) · ∏_(u ∈ μ) [h(u)]_q = q^(n(μ)) · [n]_q!`, where `h(u)` is the hook length of the
@@ -236,9 +217,10 @@ theorem stablePrincipalSpecialization_of_stableSchur_mul_qPochhammer {R : Type*}
     stablePrincipalSpecialization R (DirectSum.of _ μ.card (stableSchur R (shapePartition μ))) *
         qPochhammer PowerSeries.X PowerSeries.X μ.card =
       ∑ T : StandardYoungTableau μ, PowerSeries.X ^ T.majorIndex := by
-  rw [qPochhammer_self, stablePrincipalSpecialization_of_stableSchur_eq_pPartitionGenFun
-      (fun _ _ => YoungDiagram.bottomUpLabel_lt_of_row)
-      fun _ _ _ => YoungDiagram.bottomUpLabel_lt_of_lt,
-    ← YoungDiagram.sum_X_pow_comajorIndex, YoungDiagram.sum_pow_majorIndex_eq_sum_pow_comajorIndex]
+  have hbot : (⊥ : YoungDiagram).card = 0 := by simp [YoungDiagram.card]
+  have h := stablePrincipalSpecialization_skewSchur_mul_qPochhammer (R := R) ⊥ μ
+  rw [skewSchur_bot, hbot, Nat.sub_zero] at h
+  rw [h, ← (SkewStandardYoungTableau.botEquiv μ).sum_comp]
+  simp only [SkewStandardYoungTableau.majorIndex_botEquiv]
 
 end TauCeti.SymmetricFunction

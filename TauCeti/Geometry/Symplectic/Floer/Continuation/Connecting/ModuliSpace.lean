@@ -111,10 +111,13 @@ theorem eventually_nhds_connectingCylinderSpace_forall_norm_sub_le
     (TendstoLocallyUniformly.tendsto_at hlim z)
     ((TendstoLocallyUniformly.tendsto_at hvu z).comp hφ.tendsto_atTop)
   subst hfu
-  -- The ends of the cylinders are those of `u`, so the convergence is uniform.
-  obtain ⟨-, -, hunif⟩ := eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq hcyl contDiff_const
-    hH hJ (fun _ _ ↦ rfl) hHper hJper hB hJt (fun n ↦ hE (hmem (φ n))) hf hlim hdlim hLm hLp hndm
-    hndp hxm hxp hxm hxp (fun n ↦ (mem_connectingCylinderSet.1 (hmem (φ n))).2.1)
+  -- The ends of the cylinders are those of `u`, so the convergence is uniform. The lemma on limits
+  -- is for families of data; here the family is constant.
+  obtain ⟨-, -, hunif⟩ := eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq
+    (c := fun _ ↦ ()) (c₀ := ()) (fun _ : Unit ↦ hcyl) (fun _ ↦ contDiff_const) (fun _ ↦ hH)
+    (fun _ ↦ hJ) (fun _ _ _ ↦ rfl) (fun _ ↦ hHper) (fun _ ↦ hJper) hB (fun _ ↦ hJt)
+    (fun n ↦ hE (hmem (φ n))) hf hlim hdlim hLm hLp hndm hndp hxm hxp hxm hxp
+    (fun n ↦ (mem_connectingCylinderSet.1 (hmem (φ n))).2.1)
     (fun n ↦ (mem_connectingCylinderSet.1 (hmem (φ n))).2.2) (mem_connectingCylinderSet.1 hu).2.1
     (mem_connectingCylinderSet.1 hu).2.2 rfl rfl
   obtain ⟨n, hn⟩ := (Metric.tendstoUniformly_iff.1 hunif ε hε).exists

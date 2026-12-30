@@ -11,8 +11,8 @@ public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.MeasureTheory.Group.Circle
 public import TauCeti.Analysis.Complex.LinearIsometryGroup
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.MeasureTheory.Group.Circle.LinearIsometry
 
 /-!
 # The linear reflection in a side direction
@@ -266,19 +266,10 @@ theorem directionReflection_homeomorphCircle' (β : ℝ) (θ : AddCircle (2 * Re
 `TauCeti.circleArcLength` on `Circle`. -/
 theorem measurePreserving_directionReflection (d : Circle) :
     MeasurePreserving (directionReflection d) circleArcLength circleArcLength := by
-  have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
-  obtain ⟨β, rfl⟩ : ∃ β : ℝ, Circle.exp β = d := ⟨_, Circle.exp_arg d⟩
-  have hh : Measurable AddCircle.homeomorphCircle' :=
-    AddCircle.homeomorphCircle'.continuous.measurable
-  have hsub : MeasurePreserving (fun θ : AddCircle (2 * Real.pi) ↦ ((2 * β : ℝ) - θ))
-      volume volume := Measure.measurePreserving_sub_left volume _
-  have hcomp : directionReflection (Circle.exp β) ∘ AddCircle.homeomorphCircle' =
-      AddCircle.homeomorphCircle' ∘ fun θ ↦ ((2 * β : ℝ) - θ) := by
-    funext θ
-    exact directionReflection_homeomorphCircle' β θ
-  have hσ := (continuous_directionReflection (Circle.exp β)).measurable
-  refine ⟨hσ, ?_⟩
-  rw [circleArcLength_def, Measure.map_map hσ hh, hcomp, ← Measure.map_map hh hsub.measurable,
-    hsub.map_eq]
+  have h : ⇑(directionReflection d) = (sideReflection d).circleHomeomorph :=
+    funext fun v => Circle.ext (by
+      rw [LinearIsometryEquiv.coe_circleHomeomorph_apply, coe_directionReflection])
+  rw [h]
+  exact (sideReflection d).measurePreserving_circleHomeomorph
 
 end TauCeti.Billiard

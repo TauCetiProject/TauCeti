@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Breaking
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Gluing.End
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactification
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Order.Filter.AtTopBot.Disjoint
 
@@ -33,11 +34,13 @@ that
 
 When the Conley–Zehnder indices of `x₀` and `x₁` differ by two and the linearized operators on
 `W^{1,2}` of all nonstationary trajectories are onto, there are finitely many once-broken
-trajectories (`TauCeti.SymplecticForm.finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq`). If
-moreover, for some `2 < q < ∞`, the linearized operators on `W^{1,q}` of their members are onto
-with one-dimensional kernels, the theorem applies
+trajectories (`TauCeti.SymplecticForm.finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq`). The
+gluing theorem needs the linearized operators of their members to be onto with one-dimensional
+kernels on `W^{1,q}` for some `2 < q < ∞`. This follows from surjectivity on `W^{1,2}`
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.surjective_floerSobolevOperator_iff` and
+`TauCeti.SymplecticForm.IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq_one`), so the
+theorem applies without a further condition on the operators
 (`TauCeti.SymplecticForm.exists_isCompact_compl_iUnion_range_of_orbitConleyZehnderIndex_eq`).
-Neither of these two regularity conditions is derived from the other here.
 Modulo two, the number of once-broken trajectories is the matrix entry at `(x₀, x₁)` of the square
 of the Floer differential, which counts trajectories modulo translation between orbits of index
 difference one. This file does not show that this number is even. If, in addition, all the
@@ -197,7 +200,7 @@ end Real
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F}
-  {K : Set F} {L : ℝ≥0} {x₀ x₁ : ℝ → F} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+  {K : Set F} {L : ℝ≥0} {x₀ x₁ : ℝ → F}
 
 /-- **The ends of the moduli space for index difference two.** Let `H` and `J` be smooth and
 one-periodic in time, with `J` compatible with `ω = Im ⟪·, ·⟫` and the suspended Hamiltonian vector
@@ -205,8 +208,7 @@ field of `H` globally Lipschitz, and let `K` be a compact set in which all one-p
 nondegenerate. Suppose that the linearized operator on `W^{1,2}` of every nonstationary connecting
 trajectory in `K` is surjective, and that the Conley–Zehnder index of the orbit `x₁` is that of `x₀`
 plus two. Suppose also that the once-broken trajectories in `K` from `x₀` to `x₁` lie in a compact
-set `K₀` of which `K` is a neighbourhood, and that, for some `2 < q < ∞`, the linearized operators
-on `W^{1,q}` of their members are onto with kernels of dimension one.
+set `K₀` of which `K` is a neighbourhood.
 
 Then there are finitely many once-broken trajectories `b` in `K` from `x₀` to `x₁`, and families
 `G b R`, `R > R₀`, of connecting trajectories in `K` from `x₀` to `x₁` whose classes define open
@@ -214,7 +216,7 @@ embeddings of `(R₀, ∞)` into the moduli space, with disjoint images whose un
 complement. As `R → ∞`, the `G b R` converge to the broken trajectory `b`, and their classes leave
 every compact set of the moduli space. -/
 theorem exists_isCompact_compl_iUnion_range_of_orbitConleyZehnderIndex_eq
-    (hq : 2 < q) (hqt : q ≠ ∞) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
@@ -223,7 +225,7 @@ theorem exists_isCompact_compl_iUnion_range_of_orbitConleyZehnderIndex_eq
     (hnd : ∀ y : ℝ → F, Periodic y 1 →
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
       IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-    (hreg₂ : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J K y₀ y₁ v →
+    (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J K y₀ y₁ v →
       (∃ s t, v (s, t) ≠ v (0, t)) →
       Surjective (ω.floerSobolevOperator 2
         (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
@@ -234,16 +236,9 @@ theorem exists_isCompact_compl_iUnion_range_of_orbitConleyZehnderIndex_eq
       ω.orbitConleyZehnderIndex (hH.of_le (by simp))
         (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) + 2)
     {K₀ : Set F} (hK₀ : IsCompact K₀) (hK₀K : K ∈ 𝓝ˢ K₀)
-    (hreg : ∀ x : ℝ → F, (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) →
+    (hmem : ∀ x : ℝ → F, (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) →
       x₀ ≠ x → x ≠ x₁ → ∀ u v, ω.IsConnectingTrajectory H J K x₀ x u →
-      ω.IsConnectingTrajectory H J K x x₁ v → ∀ w ∈ ({u, v} : Set (ℝ × ℝ → F)),
-        (∀ z, w z ∈ K₀) ∧
-        Surjective (ω.floerSobolevOperator q
-          (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-            (fun w ↦ H w.2) w) ∧
-        Module.finrank ℝ (ω.floerSobolevOperator q
-          (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-            (fun w ↦ H w.2) w).ker = 1) :
+      ω.IsConnectingTrajectory H J K x x₁ v → ∀ z, u z ∈ K₀ ∧ v z ∈ K₀) :
     Finite (ω.BrokenModuliSpace H J K x₀ x₁) ∧
     ∃ (R₀ : ℝ) (G : ω.BrokenModuliSpace H J K x₀ x₁ → Ioi R₀ →
         ω.connectingTrajectorySpace H J K x₀ x₁),
@@ -262,17 +257,48 @@ theorem exists_isCompact_compl_iUnion_range_of_orbitConleyZehnderIndex_eq
         Tendsto (fun R ↦ (Quotient.mk _ (G b R) : ω.ConnectingModuliSpace H J K x₀ x₁)) atTop
           (cocompact _) := by
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  have hH₃ : ContDiff ℝ 3 (uncurry H) := hH.of_le (by simp)
+  have hJ₂ := hJ.of_le (m := 2) (by simp)
+  have hcl := hK.isClosed
+  have hcont {y : ℝ → F} (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) :
+      Continuous y := continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt
   have hfin := finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq hω hH hHper hJ hJper hK hJc hL
-    hnd hreg₂ hx₀ hx₁ hindex
-  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω (hH.of_le (by simp))
-    hHper (hJ.of_le (by simp)) hJper hK hJc hL hnd hreg₂
+    hnd hreg hx₀ hx₁ hindex
+  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω hH₃ hHper hJ₂ hJper
+    hK.isClosed hJc hL hnd hreg
   have hμx : μ x₁ = μ x₀ + 2 := by
-    rw [hμcz _ (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt),
-      hμcz _ (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt), hindex]
+    rw [hμcz _ (hcont hx₁), hμcz _ (hcont hx₀), hindex]
   have hne : x₀ ≠ x₁ := by
     rintro rfl
     linarith
-  exact ⟨hfin, exists_isCompact_compl_iUnion_range_connectingModuliSpace hq hqt hH hHper hJ hJper hK
-    (fun t x _ ↦ (hJc t x).tames) hL hnd hx₀ hx₁ hne μ hμ (by linarith) hK₀ hK₀K hreg⟩
+  -- The gluing theorem is applied with the exponent `3`.
+  have : Fact ((1 : ℝ≥0∞) ≤ 3) := ⟨by norm_num⟩
+  have h₂₃ : (2 : ℝ≥0∞) < 3 := by norm_num
+  -- A trajectory along which the index increases by one is regular and rigid on `W^{1,3}`.
+  have hrigid {y₀ y₁ : ℝ → F} (hy₀ : ∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t)
+      (hy₁ : ∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t) (hy : y₀ ≠ y₁)
+      {w : ℝ × ℝ → F} (hw : ω.IsConnectingTrajectory H J K y₀ y₁ w) (h : μ y₁ = μ y₀ + 1) :
+      Surjective (ω.floerSobolevOperator 3
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) w) ∧
+      Module.finrank ℝ (ω.floerSobolevOperator 3
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+          w).ker = 1 := by
+    have hs := hreg _ _ w hw (hw.exists_apply_ne_apply_zero hy)
+    have hnd₀ := hnd _ hw.left_periodic hy₀ (hw.left_mem hcl)
+    have hnd₁ := hnd _ hw.right_periodic hy₁ (hw.right_mem hcl)
+    rw [hμcz _ (hcont hy₀), hμcz _ (hcont hy₁)] at h
+    exact ⟨(hw.surjective_floerSobolevOperator_iff hω hH₃ hHper hJ₂ hJper hJc hL hy₀ hnd₀ hy₁ hnd₁
+        le_rfl ENNReal.ofNat_ne_top h₂₃.le ENNReal.ofNat_ne_top).1 hs,
+      hw.finrank_ker_floerSobolevOperator_eq_one hω hH₃ hHper hJ₂ hJper hJc hL hy₀ hnd₀ hy₁ hnd₁ h
+        hs h₂₃.le ENNReal.ofNat_ne_top⟩
+  refine ⟨hfin, exists_isCompact_compl_iUnion_range_connectingModuliSpace h₂₃ ENNReal.ofNat_ne_top
+    hH hHper hJ hJper hK (fun t x _ ↦ (hJc t x).tames) hL hnd hx₀ hx₁ hne μ hμ (by linarith) hK₀
+    hK₀K fun x hx h₀ h₁ u v hu hv ↦ ?_⟩
+  -- The index increases by one along each of the two members of a broken trajectory.
+  have hμ₀ := hμ _ _ hx₀ hx _ hu (hu.exists_apply_ne_apply_zero h₀)
+  have hμ₁ := hμ _ _ hx hx₁ _ hv (hv.exists_apply_ne_apply_zero h₁)
+  rintro w (rfl | rfl)
+  · exact ⟨fun z ↦ (hmem x hx h₀ h₁ _ _ hu hv z).1, hrigid hx₀ hx h₀ hu (by linarith)⟩
+  · exact ⟨fun z ↦ (hmem x hx h₀ h₁ _ _ hu hv z).2, hrigid hx hx₁ h₁ hv (by linarith)⟩
 
 end TauCeti.SymplecticForm
