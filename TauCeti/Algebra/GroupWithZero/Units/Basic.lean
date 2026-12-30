@@ -53,6 +53,10 @@ The units with a given value `x` form a set with at most one element, so the sub
 generate has values the integer powers of `x`; and a subgroup of units containing the units with
 values `z` and `x` contains those with values `z ^ k * x`.
 
+Every element of a group with zero other than `0` is a unit, and `0` is its own `n`-th root for
+`n ≠ 0`. So if a map to a monoid with zero sends `0` to `0` and every unit to an `n`-th power, all
+its values are `n`-th powers.
+
 ## Main results
 
 * `TauCeti.pow_mul_inv_pow_eq_zpow₀`: `a ^ i * a⁻¹ ^ (n - i) = a ^ (2 * i - n)` for `i ≤ n`.
@@ -72,6 +76,9 @@ values `z` and `x` contains those with values `z ^ k * x`.
   with values `z` and `x` contains those with value `z ^ k * x`.
 * `TauCeti.inv_ne_zero_and_inv_eq_iff_mul_eq_one`: `a⁻¹` is a nonzero `b` exactly when
   `a * b = 1`.
+* `TauCeti.exists_pow_eq_map_of_forall_isUnit`: for `n ≠ 0` and a map `f` from a group with zero to
+  a monoid with zero with `f 0 = 0`, if `f a` has an `n`-th root for every unit `a`, it has one for
+  every `a`.
 * `Units.range_val_eq_compl_zero`: the values of the units of a group with zero are exactly its
   nonzero elements.
 -/
@@ -175,6 +182,16 @@ theorem inv_ne_zero_and_inv_eq_iff_mul_eq_one {G₀ : Type*} [GroupWithZero G₀
     a⁻¹ ≠ 0 ∧ a⁻¹ = b ↔ a * b = 1 :=
   ⟨fun ⟨ha, hb⟩ ↦ hb ▸ mul_inv_cancel₀ (inv_eq_zero.not.1 ha), fun h ↦
     ⟨inv_ne_zero (left_ne_zero_of_mul_eq_one h), inv_eq_of_mul_eq_one_right h⟩⟩
+
+/-- **Roots of all elements from roots of units.** Let `f` be a map from a group with zero to a
+monoid with zero with `f 0 = 0`, for instance a homomorphism of fields, and let `n ≠ 0`. If `f a`
+has an `n`-th root for every unit `a`, then it has one for every `a`. -/
+theorem exists_pow_eq_map_of_forall_isUnit {G₀ M₀ F : Type*} [GroupWithZero G₀]
+    [MonoidWithZero M₀] [FunLike F G₀ M₀] [ZeroHomClass F G₀ M₀] {f : F} {n : ℕ} (hn : n ≠ 0)
+    (h : ∀ a : G₀, IsUnit a → ∃ x : M₀, x ^ n = f a) (a : G₀) : ∃ x : M₀, x ^ n = f a := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · exact ⟨0, by rw [map_zero, zero_pow hn]⟩
+  · exact h a ha.isUnit
 
 end TauCeti
 

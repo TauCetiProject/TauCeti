@@ -68,7 +68,9 @@ one is unique (McDuff–Salamon, Proposition 2.5.1).
   is countable (`ChartedSpace.dense_compl_of_countable`), so the injective points are dense
   (`TauCeti.dense_setOf_isInjectivePoint`), and a somewhere injective curve has an injective point
   in every open subset of the target that it meets
-  (`TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`).
+  (`TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`). If the curve is immersed, the
+  noninjective points are isolated in `S`, hence finite in number, and so are the double points
+  (`TauCeti.IsSomewhereInjective.finite_doublePoints`).
 * **Uniqueness of the underlying simple curve.** Let `u = v₁ ∘ π₁ = v₂ ∘ π₂` with finite
   holomorphic maps `πᵢ : S → Sᵢ` onto compact connected Riemann surfaces and somewhere injective
   `C²` pseudoholomorphic curves `vᵢ : Sᵢ → N`. At two points `z`, `z'` of `S` where `πᵢ` is
@@ -102,6 +104,8 @@ one is unique (McDuff–Salamon, Proposition 2.5.1).
   `TauCeti.IsSomewhereInjective.dense_setOf_isInjectivePoint`: so its injective points are dense.
 * `TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`: a somewhere injective closed
   curve has an injective point in every open set that it meets.
+* `TauCeti.IsSomewhereInjective.finite_doublePoints`: a somewhere injective immersed closed curve
+  has finitely many double points.
 * `TauCeti.existsUnique_biholomorph_of_isSomewhereInjective`: uniqueness of the factorization of
   a closed pseudoholomorphic curve through a somewhere injective one.
 
@@ -348,6 +352,25 @@ theorem IsSomewhereInjective.exists_isInjectivePoint_apply_mem [CompactSpace S]
   obtain ⟨z, hzU, hz⟩ := (h.dense_setOf_isInjectivePoint hu hJu).inter_open_nonempty (u ⁻¹' U)
     (hU.preimage hu.continuous) ⟨z₀, hz₀⟩
   exact ⟨z, hz, hzU⟩
+
+/-- **A simple immersed closed curve has finitely many double points.** Let `u` be a somewhere
+injective `C²` pseudoholomorphic map from a compact connected Hausdorff Riemann surface into a
+Hausdorff almost complex manifold, and suppose that `u` is an immersion. Then there are finitely
+many ordered pairs of distinct points with the same image. -/
+theorem IsSomewhereInjective.finite_doublePoints [CompactSpace S] [ConnectedSpace S]
+    [T2Space S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (h : IsSomewhereInjective 𝓘(ℝ, ℂ) I u) (himm : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) :
+    {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.Finite := by
+  -- The noninjective points are isolated in the compact surface, so there are finitely many.
+  have hfin : (univ \ {z | IsInjectivePoint 𝓘(ℝ, ℂ) I u z}).Finite := by
+    refine isCompact_univ.finite_sdiff_of_mem_codiscreteWithin ?_
+    convert setOf_isInjectivePoint_mem_codiscreteWithin hu hJu
+      ((isSomewhereInjective_iff_forall_germFactorsThrough_imp_eq hu hJu).1 h) using 2
+    exact (eq_univ_of_forall fun z ↦ mfderiv_ne_zero_of_injective (himm z)).symm
+  exact (hfin.prod hfin).subset fun q hq ↦
+    ⟨⟨mem_univ _, fun hq₁ ↦ hq.1 (hq₁.eq_of_apply_eq hq.2.symm).symm⟩,
+      ⟨mem_univ _, fun hq₂ ↦ hq.1 (hq₂.eq_of_apply_eq hq.2)⟩⟩
 
 /-- **A sphere of branch degree one is simple.** A `C²` pseudoholomorphic map `u` of the Riemann
 sphere into a Hausdorff almost complex manifold, such that the branch of `u` at a point
