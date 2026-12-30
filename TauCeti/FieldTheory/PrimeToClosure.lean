@@ -7,10 +7,13 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.FieldTheory.PExtension.Basic
 import Mathlib.FieldTheory.Galois.Sylow
 import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.GroupTheory.Nilpotent
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.PurelyInseparable.Exponent
 
@@ -39,6 +42,8 @@ subextension of a prime-to-`p` closure has degree prime to `p` over `F`.
   finite extension of a prime-to-`p` closure inside `E` has `p`-power degree.
 * `TauCeti.mem_of_maximal_isPExtension_of_aeval_eq_zero`: a prime-to-`p` closure in `E` contains the
   roots in `E` of its nonzero polynomials of degree less than `p`.
+* `TauCeti.exists_isPrimitiveRoot_of_maximal_isPExtension`: a prime-to-`p` closure in a separably
+  closed field contains a primitive `n`-th root of unity when `n ≤ p` is nonzero in the field.
 * `TauCeti.exists_pow_eq_of_maximal_isPExtension`: a prime-to-`p` closure in a separably closed
   field contains `n`-th roots of its elements when `n < p` is nonzero in the field.
 * `TauCeti.maximal_isPExtension_compl_singleton_iff`: for a prime `p` and `E / F` normal, the
@@ -103,6 +108,24 @@ theorem mem_of_maximal_isPExtension_of_aeval_eq_zero {p : ℕ}
       ⟨finrank_pos, fun q _ hq ↦ ((Nat.le_of_dvd finrank_pos hq).trans_lt hlt).ne⟩
   obtain ⟨y, rfl⟩ := mem_bot.1 (adjoin_simple_eq_bot_iff.1 hbot)
   exact y.property
+
+/-- **Roots of unity.** If `K` is a prime-to-`p` closure of `F` in a separably closed field `E`, and
+`n ≤ p` is nonzero in `E`, then `K` contains a primitive `n`-th root of unity. In particular `K`
+contains a primitive `p`-th root of unity if `p` is nonzero in `E`. -/
+theorem exists_isPrimitiveRoot_of_maximal_isPExtension [IsSepClosed E] {p n : ℕ} [NeZero (n : E)]
+    (hK : Maximal (fun M : IntermediateField F E ↦ IsPExtension {p}ᶜ F M) K) (hn : n ≤ p) :
+    ∃ ζ : K, IsPrimitiveRoot ζ n := by
+  have hn0 : 0 < n := NeZero.pos_of_neZero_natCast E
+  have : NeZero n := ⟨hn0.ne'⟩
+  obtain rfl | hn1 := (Nat.one_le_iff_ne_zero.2 hn0.ne').eq_or_lt
+  · exact ⟨1, .one⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E n
+  -- `ζ` is a root of the cyclotomic polynomial, whose degree is less than `n`
+  have hζK : ζ ∈ K := mem_of_maximal_isPExtension_of_aeval_eq_zero hK
+    (Polynomial.cyclotomic_ne_zero n K)
+    (by rw [Polynomial.natDegree_cyclotomic]; exact (Nat.totient_lt n hn1).trans_le hn)
+    (by simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map] using hζ.isRoot_cyclotomic hn0)
+  exact ⟨⟨ζ, hζK⟩, IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ⟩
 
 /-- **Roots of order less than `p`.** If `K` is a prime-to-`p` closure of `F` in a separably closed
 field `E`, and `n < p` is nonzero in `E`, then every element of `K` has an `n`-th root in `K`. -/

@@ -71,9 +71,6 @@ Gille–Szamuely deduce it from a residue comparison (Corollary 7.5.4 and Propos
   transported to `Gal(Kˢ/σ(L))`, is restriction.
 * `TauCeti.kummerTensorCor_kummerTensorBaseChange`: change of field followed by corestriction is
   multiplication by `[L : K]`.
-* `TauCeti.kummerTensorBaseChange_injective`: change of field
-  `H^q(G_K, μₙ^{⊗h}) → H^q(G_L, μₙ^{⊗h})` is injective for `h ≥ 1` when `L/K` is
-  separable and `[L : K]` is prime to `n`.
 * `TauCeti.resMap_kummerCupProduct_eq_res`: the transported cup product of the Kummer classes of
   elements of `K` is the restriction of their cup product over `K`.
 * `TauCeti.kummerTensorCor_kummerCupProduct_snoc`: corestriction of `(a₁) ⌣ ⋯ ⌣ (a_h) ⌣ (b)` is
@@ -373,22 +370,6 @@ theorem kummerTensorCor_kummerTensorBaseChange {h q : ℕ}
     σ.fieldRange.fixingSubgroup
     (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
     (isOpen_fixingSubgroup_fieldRange K L σ) q x
-
-omit [FiniteDimensional K L] in
-/-- **Change of field is injective in degree prime to `n`**: if `L/K` is separable and `[L : K]` is
-prime to `n`, then `H^q(G_K, μₙ^{⊗h}) → H^q(G_L, μₙ^{⊗h})` is injective for `h ≥ 1` and every
-`q`. -/
-theorem kummerTensorBaseChange_injective [Algebra.IsSeparable K L] {h : ℕ} (hh : h ≠ 0) (q : ℕ)
-    (hL : n.Coprime (Module.finrank K L)) :
-    Function.Injective (kummerTensorBaseChange K L n h q) := by
-  -- `[L : K]` acts bijectively on a group killed by `n`, and it factors through the change of field
-  have hd := (nsmul_kummerTensor_bijective_of_coprime (K := K) hh q hL.symm).injective
-  -- an extension of infinite degree is only allowed for `n = 1`, where the source vanishes
-  obtain h0 | h0 := eq_or_ne (Module.finrank K L) 0
-  · exact fun x y _ ↦ hd (by simp only [h0, zero_smul])
-  have := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h0)
-  refine Function.Injective.of_comp (f := kummerTensorCor K n L IsSepClosed.lift h q) ?_
-  simpa only [Function.comp_def, kummerTensorCor_kummerTensorBaseChange] using hd
 
 /-- **Corestriction of a cup product of Kummer classes of the base**: for `a₁, …, a_h ∈ Kˣ`,
 `cor_{L/K} ((a₁) ⌣ ⋯ ⌣ (a_h)) = [L : K] ((a₁) ⌣ ⋯ ⌣ (a_h))`, the cup product on the left being over

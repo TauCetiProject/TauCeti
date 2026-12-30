@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.IntermediateField.Algebraic
-public import TauCeti.RingTheory.MilnorK.Basic
+public import TauCeti.RingTheory.MilnorK.Grading
 
 import Mathlib.Algebra.Colimit.DirectLimit
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
@@ -42,6 +42,9 @@ in `D`, and a class of `D` vanishes exactly when it vanishes at some later stage
   `TauCeti.MilnorK.exists_finiteDimensional_map_algebraMap_eq`: every class of `K_nᴹ(L)` comes from
   `K_nᴹ(E)` for some finitely generated intermediate field `E`, of finite degree over `F` when
   `L / F` is algebraic.
+* `TauCeti.MilnorK.exists_finiteDimensional_nsmul_eq_degreeMap_algebraMap`: a class of `K_nᴹ(F)`
+  that becomes divisible by `m` in `K_nᴹ(L)`, with `L / F` algebraic, is divisible by `m` in
+  `K_nᴹ(E)` for some intermediate field `E` of finite degree over `F`.
 
 ## References
 
@@ -238,5 +241,25 @@ theorem exists_finiteDimensional_map_algebraMap_eq [Algebra.IsAlgebraic F L] {n 
       ∃ y ∈ degree E n, map (algebraMap E L) y = x := by
   obtain ⟨_, ⟨t, rfl⟩, hy⟩ := exists_fg_map_algebraMap_eq F hx
   exact ⟨_, finiteDimensional_adjoin fun y _ ↦ Algebra.IsIntegral.isIntegral y, hy⟩
+
+/-- **Divisibility at a finite stage.** If `L / F` is algebraic and the image of `x ∈ K_nᴹ(F)` in
+`K_nᴹ(L)` is divisible by `m`, then the image of `x` in `K_nᴹ(E)` is divisible by `m` for some
+finite subextension `E` of `L / F`. -/
+theorem exists_finiteDimensional_nsmul_eq_degreeMap_algebraMap [Algebra.IsAlgebraic F L]
+    {m n : ℕ} {x : degree F n} {y : degree L n} (h : m • y = degreeMap (algebraMap F L) n x) :
+    ∃ E : IntermediateField F L, FiniteDimensional F E ∧
+      ∃ z : degree E n, m • z = degreeMap (algebraMap F E) n x := by
+  obtain ⟨E₁, _, z, hz, hzy⟩ := exists_finiteDimensional_map_algebraMap_eq F y.property
+  let d : degree E₁ n := m • ⟨z, hz⟩ - degreeMap (algebraMap F E₁) n x
+  have hd : map (algebraMap E₁ L) d = 0 := by
+    have hy := congrArg Subtype.val h
+    rw [Submodule.coe_smul_of_tower, coe_degreeMap] at hy
+    rw [Submodule.coe_sub, Submodule.coe_smul_of_tower, map_sub, map_nsmul, hzy, hy, coe_degreeMap,
+      map_map, ← IsScalarTower.algebraMap_eq, sub_self]
+  obtain ⟨E₂, _, hE₂⟩ := exists_finiteDimensional_map_algebraMap_eq_zero hd
+  refine ⟨E₂.restrictScalars F, .trans F E₁ E₂, degreeMap (algebraMap E₁ E₂) n ⟨z, hz⟩, ?_⟩
+  have h₂ : degreeMap (algebraMap E₁ E₂) n d = 0 := Subtype.ext (by simpa using hE₂)
+  rw [map_sub, map_nsmul, degreeMap_algebraMap_degreeMap_algebraMap, sub_eq_zero] at h₂
+  exact h₂
 
 end TauCeti.MilnorK
