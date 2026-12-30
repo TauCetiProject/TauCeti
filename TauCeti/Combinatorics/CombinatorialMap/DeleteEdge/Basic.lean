@@ -54,6 +54,9 @@ If `r` and `α r` lie in different faces:
   of the two degrees minus `2`, and the other degrees do not change.
 * `TauCeti.CombinatorialMap.eulerChar_deleteEdge`: the Euler characteristic does not change, if
   a remaining dart starts at the vertex of `r`.
+* `TauCeti.CombinatorialMap.vertexCount_deleteEdge_add_one_of_σ_eq_α_of_σ_α_eq`,
+  `TauCeti.CombinatorialMap.faceCount_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq`: deleting an isolated
+  loop removes one vertex and two faces.
 * `TauCeti.CombinatorialMap.eulerChar_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq`: deleting an
   isolated loop lowers the Euler characteristic by two.
 
@@ -750,15 +753,17 @@ theorem eulerChar_deleteEdge (hr : M.faceOf r ≠ M.faceOf (M.α r))
     eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount]
   omega
 
-/-- Deleting an isolated loop lowers the Euler characteristic by two. -/
-theorem eulerChar_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq (ha : M.σ r = M.α r)
-    (hb : M.σ (M.α r) = r) : (M.deleteEdge r).eulerChar + 2 = M.eulerChar := by
+/-- Deleting an isolated loop removes one vertex. -/
+theorem vertexCount_deleteEdge_add_one_of_σ_eq_α_of_σ_α_eq (ha : M.σ r = M.α r)
+    (hb : M.σ (M.α r) = r) : (M.deleteEdge r).vertexCount + 1 = M.vertexCount := by
+  rw [vertexCount_def, vertexCount_def]
+  exact Function.Semiconj.orbitCount_add_one_of_inducedMap_compl_pair_of_exchange
+    coe_deleteEdge_σ_apply Subtype.val_injective Subtype.range_val ha hb
+
+/-- Deleting an isolated loop removes both of its faces. -/
+theorem faceCount_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq (ha : M.σ r = M.α r)
+    (hb : M.σ (M.α r) = r) : (M.deleteEdge r).faceCount + 2 = M.faceCount := by
   classical
-  have hV : (M.deleteEdge r).vertexCount + 1 = M.vertexCount := by
-    rw [vertexCount_def, vertexCount_def]
-    exact Function.Semiconj.orbitCount_add_one_of_inducedMap_compl_pair_of_exchange
-      coe_deleteEdge_σ_apply Subtype.val_injective Subtype.range_val ha hb
-  have hE := M.edgeCount_deleteEdge_add_one r
   have hr : M.faceOf r ≠ M.faceOf (M.α r) := fun h ↦ σ_ne_α_of_faceOf_eq h (.inl rfl) ha
   have hF : (M.deleteEdge r).faceCount + 1 = orbitCount (openFacePerm M r) := by
     rw [faceCount_def]
@@ -768,6 +773,14 @@ theorem eulerChar_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq (ha : M.σ r = M.α
   have hmerge : orbitCount (openFacePerm M r) + 1 = M.faceCount := by
     rw [openFacePerm, faceCount_def]
     exact orbitCount_swap_mul_add_one_of_not_sameCycle (not_sameCycle_facePerm hr)
+  exact (congrArg Nat.succ hF).trans hmerge
+
+/-- Deleting an isolated loop lowers the Euler characteristic by two. -/
+theorem eulerChar_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq (ha : M.σ r = M.α r)
+    (hb : M.σ (M.α r) = r) : (M.deleteEdge r).eulerChar + 2 = M.eulerChar := by
+  have hV := vertexCount_deleteEdge_add_one_of_σ_eq_α_of_σ_α_eq ha hb
+  have hE := M.edgeCount_deleteEdge_add_one r
+  have hF := faceCount_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq ha hb
   rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount,
     eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount]
   omega
