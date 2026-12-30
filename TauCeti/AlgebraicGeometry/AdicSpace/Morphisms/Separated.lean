@@ -57,9 +57,9 @@ components `𝟙 X`, and its image is closed exactly when that of `pullback.diag
   `V ⟶ Y'` is locally of weakly finite type and `U` is locally stably sheafy.
 * `TauCeti.AdicSpace.isEmbedding_mapDesc_of_mono`: if `U ×_Y V` exists and `g : Y ⟶ Z` is mono,
   the comparison `U ×_Y V ⟶ U ×_Z V` is an embedding on points.
-* `TauCeti.AdicSpace.IsSeparated.isClosed_range_mapDesc`: for `U ⟶ Y` and `V ⟶ Y` locally of
-  weakly finite type and `g` separated, the comparison has closed range if both products exist.
-  For two copies of `f : X ⟶ Y` under these hypotheses,
+* `TauCeti.AdicSpace.IsSeparated.isClosed_range_mapDesc`: for `U ⟶ Y` adic with `U` locally stably
+  sheafy, `V ⟶ Y` locally of weakly finite type and `g` separated, the comparison has closed
+  range if both products exist. For two copies of `f : X ⟶ Y` locally of weakly finite type,
   `IsSeparated.isClosedMap_mapDesc_or_surjective_diagonal` turns a comparison embedding or
   mono first factor into a closed map or a surjective diagonal.
 * `TauCeti.AdicSpace.IsSeparated.comp_of_isClosedMap_or_surjective`: separated `f` and `g` with
@@ -299,16 +299,16 @@ theorem isEmbedding_mapDesc_of_mono (a : U ⟶ Y) (b : V ⟶ Y) (g : Y ⟶ Z)
     [Mono g] [HasPullback a b] : IsEmbedding (pullback.mapDesc a b g).hom.base :=
   (isHomeomorph_hom_base_of_isIso (pullback.mapDesc a b g)).isEmbedding
 
-/-- If `a : U ⟶ Y` and `b : V ⟶ Y` are locally of weakly finite type and `g : Y ⟶ Z` is
-separated, the comparison `U ×_Y V ⟶ U ×_Z V` has closed range whenever both products exist. -/
+/-- Let `a : U ⟶ Y` be adic with `U` locally stably sheafy, `b : V ⟶ Y` locally of weakly
+finite type and `g : Y ⟶ Z` separated. If both products exist, the comparison
+`U ×_Y V ⟶ U ×_Z V` has closed range. Taking `b = 𝟙 Y` gives the graph case. -/
 theorem IsSeparated.isClosed_range_mapDesc {a : U ⟶ Y} {b : V ⟶ Y}
     [HasPullback a b] [HasPullback (a ≫ g) (b ≫ g)] (hg : IsSeparated g)
-    (ha : LocallyOfWeaklyFiniteType a) (hb : LocallyOfWeaklyFiniteType b) :
+    (ha : IsAdic a) (hU : U.IsLocallyStablySheafy) (hb : LocallyOfWeaklyFiniteType b) :
     IsClosed (Set.range (pullback.mapDesc a b g).hom.base) := by
   have := hg.hasPullback
   have hs := isPullback_mapDesc_diagonal a b g
-  have hU := hg.isLocallyStablySheafy.of_locallyOfWeaklyFiniteType ha
-  rw [hs.range_snd_hom_base_of_diagonal (ha.comp hg.locallyOfWeaklyFiniteType).isAdic
+  rw [hs.range_snd_hom_base_of_diagonal (IsAdic.isMultiplicative.comp_mem _ _ ha hg.isAdic)
     (hb.comp hg.locallyOfWeaklyFiniteType) (MorphismProperty.id_mem _ Z) hU]
   exact hg.isClosed_range_diagonal.preimage
     (pullback.map (a ≫ g) (b ≫ g) g g a b (𝟙 Z)
@@ -328,7 +328,7 @@ theorem IsSeparated.comp_of_isClosedMap_or_surjective (hf : IsSeparated f) (hg :
   rcases h with hc | hs
   · exact hc _ hf.isClosed_range_diagonal
   · rw [hs.range_eq, Set.image_univ]
-    exact hg.isClosed_range_mapDesc hf.locallyOfWeaklyFiniteType hf.locallyOfWeaklyFiniteType
+    exact hg.isClosed_range_mapDesc hf.isAdic hf.isLocallyStablySheafy hf.locallyOfWeaklyFiniteType
 
 /-- Let `f` be locally of weakly finite type and `g` separated, with self-products of `f` and
 `f ≫ g`. A comparison embedding or a mono first factor gives a closed comparison map or a
@@ -339,8 +339,9 @@ theorem IsSeparated.isClosedMap_mapDesc_or_surjective_diagonal (hg : IsSeparated
     IsClosedMap (pullback.mapDesc f f g).hom.base ∨
       Function.Surjective (pullback.diagonal f).hom.base := by
   rcases h with he | hm
-  · have hc : IsClosedEmbedding (pullback.mapDesc f f g).hom.base :=
-      ⟨he, hg.isClosed_range_mapDesc hf hf⟩
+  · have hX := hg.isLocallyStablySheafy.of_locallyOfWeaklyFiniteType hf
+    have hc : IsClosedEmbedding (pullback.mapDesc f f g).hom.base :=
+      ⟨he, hg.isClosed_range_mapDesc hf.isAdic hX hf⟩
     exact .inl hc.isClosedMap
   · exact .inr (isHomeomorph_hom_base_of_isIso (pullback.diagonal f)).surjective
 
