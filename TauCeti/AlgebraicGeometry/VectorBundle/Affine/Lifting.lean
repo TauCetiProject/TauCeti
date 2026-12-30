@@ -99,7 +99,7 @@ theorem span_range_presheaf_map_eq_top {U W : X.Opens} (hU : IsAffineOpen U) (hW
     ?_⟩
   rw [← hz, Hom.naturality_apply, map_restrictAppIso_hom_apply, ← ConcreteCategory.comp_apply,
     ← Functor.map_comp]
-  -- Both sides restrict along the inclusion `W ≤ U`.
-  rfl
+  -- Both sides restrict along the inclusion `W ≤ U`, and there is only one such morphism.
+  congr 1
 
 end AlgebraicGeometry.Scheme.Modules
