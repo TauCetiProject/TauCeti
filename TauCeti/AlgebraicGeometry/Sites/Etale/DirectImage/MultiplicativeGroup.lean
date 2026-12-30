@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.MultiplicativeGroup
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback
 import TauCeti.AlgebraicGeometry.Sites.Big.Pushforward
 
 /-!
@@ -30,31 +29,15 @@ with the power maps, so it restricts to the comparison map `f⁻¹ μ_(n,Y) ⟶ 
 composite of the comparison maps along `g` and `f`
 (`AlgebraicGeometry.Scheme.Hom.smallEtalePullbackComp_hom_app_comp_smallEtalePullbackToGmEtale`).
 
-The pullback of étale cohomology along `f` (`CategoryTheory.Sheaf.H.pullback` for the exact functor
-`f⁻¹`) followed by these comparison maps is the pullback
-
-`f^* : Hᵠ(Y_ét, 𝔾_m) → Hᵠ(X_ét, 𝔾_m)`, `f^* : Hᵠ(Y_ét, μ_n) → Hᵠ(X_ét, μ_n)`
-
-(`AlgebraicGeometry.Scheme.Hom.pullbackGmEtaleH`, `AlgebraicGeometry.Scheme.Hom.pullbackMuEtaleH`).
-It is functorial in `f` (`AlgebraicGeometry.Scheme.Hom.pullbackGmEtaleH_id`,
-`AlgebraicGeometry.Scheme.Hom.pullbackGmEtaleH_comp_apply` and their `μ_n` versions), and it
-commutes with the map induced by `μ_n ⊂ 𝔾_m`, with the maps `ζ ↦ ζ ^ m` and with the inclusions
-between the sheaves of roots of unity of different orders
-(`AlgebraicGeometry.Scheme.Hom.pullbackGmEtaleH_map_muToGmEtale`,
-`AlgebraicGeometry.Scheme.Hom.pullbackMuEtaleH_map_muPowEtale`,
-`AlgebraicGeometry.Scheme.Hom.pullbackMuEtaleH_map_muInclEtale`).
-
-## References
-
-* [Stacks Project, Remark 21.14.4 (08J6)](https://stacks.math.columbia.edu/tag/08J6), for the
-  pullback of cohomology along a morphism of sites.
+The pullbacks `f^*` on `Hᵠ(−, 𝔾_m)` and `Hᵠ(−, μ_n)` built from these comparison maps are in
+`TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.MultiplicativeGroup`.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory Limits Opposite Sheaf
+open CategoryTheory Limits Opposite
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -101,11 +84,9 @@ end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-universe u w₁ w₂ w₃
+universe u
 
 variable {X Y Z : Scheme.{u}} (f : X ⟶ Y)
-
-section Sheaves
 
 /-- The comparison map `f⁻¹ 𝔾_(m,Y) ⟶ 𝔾_(m,X)` on the small étale site of `X`: the adjoint of the
 restriction of units `𝔾_(m,Y) ⟶ f_* 𝔾_(m,X)`. -/
@@ -274,125 +255,5 @@ theorem map_muInclEtale_comp_smallEtalePullbackToMuEtale {k n : ℕ} (h : n ∣ 
       f.smallEtalePullbackToMuEtale n ≫ muInclEtale X h := by
   simpa only [muPowEtale_one] using
     f.map_muPowEtale_comp_smallEtalePullbackToMuEtale 1 (h.trans (one_mul k).symm.dvd)
-
-end Sheaves
-
-section Cohomology
-
-variable [HasExt.{w₁} (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u})]
-  [HasExt.{w₂} (Sheaf (smallEtaleTopology Y) AddCommGrpCat.{u})]
-
-/-- The pullback `f^* : Hᵠ(Y_ét, 𝔾_m) → Hᵠ(X_ét, 𝔾_m)`: the pullback of cohomology along the
-inverse image `f⁻¹`, followed by the comparison map `f⁻¹ 𝔾_m ⟶ 𝔾_m`. -/
-def pullbackGmEtaleH (q : ℕ) : (GmEtale Y).H q →+ (GmEtale X).H q :=
-  (H.map f.smallEtalePullbackToGmEtale q).comp (H.pullback (f.smallEtalePullback AddCommGrpCat.{u})
-    (f.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} (AddCommGrpCat.of (ULift ℤ))).inv
-    (GmEtale Y) q)
-
-/-- The pullback on `Hᵠ(−, 𝔾_m)` is the pullback along `f⁻¹` followed by the comparison map. -/
-theorem pullbackGmEtaleH_apply (q : ℕ) (x : (GmEtale Y).H q) :
-    f.pullbackGmEtaleH q x = H.map f.smallEtalePullbackToGmEtale q
-      (H.pullback (f.smallEtalePullback AddCommGrpCat.{u})
-        (f.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} (AddCommGrpCat.of (ULift ℤ))).inv
-        (GmEtale Y) q x) :=
-  (rfl)
-
-/-- The pullback `f^* : Hᵠ(Y_ét, μ_n) → Hᵠ(X_ét, μ_n)`: the pullback of cohomology along the
-inverse image `f⁻¹`, followed by the comparison map `f⁻¹ μ_n ⟶ μ_n`. -/
-def pullbackMuEtaleH (n q : ℕ) : (muEtale Y n).H q →+ (muEtale X n).H q :=
-  (H.map (f.smallEtalePullbackToMuEtale n) q).comp
-    (H.pullback (f.smallEtalePullback AddCommGrpCat.{u})
-      (f.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} (AddCommGrpCat.of (ULift ℤ))).inv
-      (muEtale Y n) q)
-
-/-- The pullback on `Hᵠ(−, μ_n)` is the pullback along `f⁻¹` followed by the comparison map. -/
-theorem pullbackMuEtaleH_apply (n q : ℕ) (y : (muEtale Y n).H q) :
-    f.pullbackMuEtaleH n q y = H.map (f.smallEtalePullbackToMuEtale n) q
-      (H.pullback (f.smallEtalePullback AddCommGrpCat.{u})
-        (f.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} (AddCommGrpCat.of (ULift ℤ))).inv
-        (muEtale Y n) q y) :=
-  (rfl)
-
-/-- In every degree, the pullback commutes with the maps induced by the inclusions
-`μ_n ⟶ 𝔾_m`. -/
-@[simp]
-theorem pullbackGmEtaleH_map_muToGmEtale (n q : ℕ) (y : (muEtale Y n).H q) :
-    f.pullbackGmEtaleH q (H.map (muToGmEtale Y n) q y) =
-      H.map (muToGmEtale X n) q (f.pullbackMuEtaleH n q y) :=
-  H.map_pullback_map _ _ _ _ _ _ (f.smallEtalePullbackToMuEtale_comp_muToGmEtale n).symm y
-
-/-- In every degree, the pullback commutes with the maps `ζ ↦ ζ ^ m` from `μ_k` to `μ_n`, for
-`k ∣ m * n`. -/
-@[simp]
-theorem pullbackMuEtaleH_map_muPowEtale {k n : ℕ} (m : ℕ) (h : k ∣ m * n) (q : ℕ)
-    (y : (muEtale Y k).H q) :
-    f.pullbackMuEtaleH n q (H.map (muPowEtale Y m h) q y) =
-      H.map (muPowEtale X m h) q (f.pullbackMuEtaleH k q y) :=
-  H.map_pullback_map _ _ _ _ _ _ (f.map_muPowEtale_comp_smallEtalePullbackToMuEtale m h) y
-
-/-- In every degree, the pullback commutes with the inclusions `μ_n ⟶ μ_k`, for `n ∣ k`. -/
-@[simp]
-theorem pullbackMuEtaleH_map_muInclEtale {k n : ℕ} (h : n ∣ k) (q : ℕ)
-    (y : (muEtale Y n).H q) :
-    f.pullbackMuEtaleH k q (H.map (muInclEtale Y h) q y) =
-      H.map (muInclEtale X h) q (f.pullbackMuEtaleH n q y) := by
-  simpa only [muPowEtale_one] using
-    f.pullbackMuEtaleH_map_muPowEtale 1 (h.trans (one_mul k).symm.dvd) q y
-
-end Cohomology
-
-section Functoriality
-
-variable (X) [HasExt.{w₁} (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u})]
-
-/-- **Pullback along the identity on `Hᵠ(−, 𝔾_m)`.** -/
-@[simp]
-theorem pullbackGmEtaleH_id (q : ℕ) (x : (GmEtale X).H q) : pullbackGmEtaleH (𝟙 X) q x = x := by
-  rw [pullbackGmEtaleH_apply, smallEtalePullbackToGmEtale_id]
-  exact H.map_sheafPullbackId'_hom_app_pullback (smallEtaleBaseChangeId X) _ q x
-
-/-- **Pullback along the identity on `Hᵠ(−, μ_n)`.** -/
-@[simp]
-theorem pullbackMuEtaleH_id (n q : ℕ) (y : (muEtale X n).H q) :
-    pullbackMuEtaleH (𝟙 X) n q y = y := by
-  rw [pullbackMuEtaleH_apply, smallEtalePullbackToMuEtale_id]
-  exact H.map_sheafPullbackId'_hom_app_pullback (smallEtaleBaseChangeId X) _ q y
-
-variable {X} (g : Y ⟶ Z) [HasExt.{w₂} (Sheaf (smallEtaleTopology Y) AddCommGrpCat.{u})]
-  [HasExt.{w₃} (Sheaf (smallEtaleTopology Z) AddCommGrpCat.{u})]
-
-/-- Pullback of cohomology along `(f ≫ g)⁻¹`, followed by the identification
-`(f ≫ g)⁻¹ ≅ f⁻¹ g⁻¹`, is pullback along `g⁻¹` and then along `f⁻¹`. -/
-private theorem map_smallEtalePullbackComp_hom_app_pullback (G : Sheaf (smallEtaleTopology Z)
-    AddCommGrpCat.{u}) (q : ℕ) (x : G.H q) :
-    H.map ((f.smallEtalePullbackComp g AddCommGrpCat.{u}).hom.app G) q
-        (H.pullback ((f ≫ g).smallEtalePullback AddCommGrpCat.{u})
-          ((f ≫ g).smallEtalePullbackConstantSheafIso AddCommGrpCat.{u}
-            (AddCommGrpCat.of (ULift ℤ))).inv G q x) =
-      H.pullback (f.smallEtalePullback AddCommGrpCat.{u})
-        (f.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} (AddCommGrpCat.of (ULift ℤ))).inv
-        _ q (H.pullback (g.smallEtalePullback AddCommGrpCat.{u})
-          (g.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u}
-            (AddCommGrpCat.of (ULift ℤ))).inv G q x) := by
-  rw [H.map_app_pullback, ← H.pullback_comp_apply, smallEtalePullbackConstantSheafIso_comp]
-  -- The two comparisons `ℤ ⟶ f⁻¹ g⁻¹ ℤ` agree by `smallEtalePullbackConstantSheafIso_comp`.
-  congr 1
-  simp
-
-/-- **Pullback along a composite on `Hᵠ(−, 𝔾_m)`.** -/
-theorem pullbackGmEtaleH_comp_apply (q : ℕ) (x : (GmEtale Z).H q) :
-    (f ≫ g).pullbackGmEtaleH q x = f.pullbackGmEtaleH q (g.pullbackGmEtaleH q x) := by
-  rw [pullbackGmEtaleH_apply, pullbackGmEtaleH_apply, pullbackGmEtaleH_apply,
-    ← smallEtalePullbackComp_hom_app_comp_smallEtalePullbackToGmEtale, H.map_comp_apply,
-    H.map_comp_apply, map_smallEtalePullbackComp_hom_app_pullback, H.pullback_naturality]
-
-/-- **Pullback along a composite on `Hᵠ(−, μ_n)`.** -/
-theorem pullbackMuEtaleH_comp_apply (n q : ℕ) (y : (muEtale Z n).H q) :
-    (f ≫ g).pullbackMuEtaleH n q y = f.pullbackMuEtaleH n q (g.pullbackMuEtaleH n q y) := by
-  rw [pullbackMuEtaleH_apply, pullbackMuEtaleH_apply, pullbackMuEtaleH_apply,
-    ← smallEtalePullbackComp_hom_app_comp_smallEtalePullbackToMuEtale, H.map_comp_apply,
-    H.map_comp_apply, map_smallEtalePullbackComp_hom_app_pullback, H.pullback_naturality]
-
-end Functoriality
 
 end AlgebraicGeometry.Scheme.Hom

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.MultiplicativeGroup
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Kummer.Brauer
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.MultiplicativeGroup
 
 /-!
 # Pullback of the étale Kummer sequence
