@@ -205,8 +205,8 @@ theorem Adapted.isLocalizingSequence_hittingAfter_Ioi [SecondCountableTopology �
       Function.hittingAfter_set_antitone _ ⊥ Ioi_subset_Ici_self
   mono := ae_of_all _ fun ω ↦ (Function.monotone_hittingAfter_Ioi (X · ω) ⊥).comp hcm
 
-/-- The infima of the times at which the norm of an adapted process with càdlàg paths is strictly
-above levels `c n`, nondecreasing and tending to infinity, form a localizing sequence. The
+/-- The infima of the times at which the norm of a strongly adapted process with càdlàg paths is
+strictly above levels `c n`, nondecreasing and tending to infinity, form a localizing sequence. The
 filtration is right-continuous but need not be complete. This is
 `MeasureTheory.Adapted.isLocalizingSequence_hittingAfter_Ioi` for the norm of the process. -/
 theorem StronglyAdapted.isLocalizingSequence_hittingAfter_norm_Ioi [SecondCountableTopology ι]
