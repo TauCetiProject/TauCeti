@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # The affine quotient `X // G` of an affine scheme by an affine group action

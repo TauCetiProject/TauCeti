@@ -7,9 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FieldPoints
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Basic
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
 public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.CategoryTheory.Galois.ContAction
-import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 
 /-!
@@ -38,6 +38,8 @@ in `M`, because every element of its Galois group extends to an automorphism of 
 
 ## Main results
 
+* `TauCeti.FiniteEtaleScheme.fiberEquivAlgPoints_smul`: the action of `Gal(M/K)` on the geometric
+  fibre at `Spec M` is its action on `X(M)`.
 * `TauCeti.FiniteEtaleScheme.algPointsMap_bijective_of_isGalois`: the morphisms `X ⟶ Y` are the
   equivariant maps `X(Ω) → Y(Ω)`, for a separable closure `Ω` of `K`.
 * `TauCeti.FiniteEtaleScheme.algPointsEquiv_specOverMap_comp`: the value of `algPointsEquiv` at the
@@ -75,27 +77,13 @@ private def functorCompιIso :
 
 variable {Ω M : Type u} [Field Ω] [Algebra K Ω] [Field M] [Algebra K M]
 
-variable (X M) in
-/-- The geometric fibre of a finite étale `K`-scheme at `Spec M` is its set of points in `M`. -/
-private def fiberEquivAlgPoints [IsSepClosed M] :
-    (fiber (Spec.algebraMap K M)).obj X ≃ AlgPoints X.obj M :=
-  ((fiberCompInclIso (Spec.algebraMap K M)).app X).toEquiv
-
-private theorem fiberEquivAlgPoints_apply [IsSepClosed M]
+/-- The action of `Gal(M/K)` on the geometric fibre at `Spec M` is its action on points. -/
+@[simp]
+theorem fiberEquivAlgPoints_smul [IsSepClosed M] (σ : Gal(M/K))
     (y : (fiber (Spec.algebraMap K M)).obj X) :
-    fiberEquivAlgPoints X M y = (fiberCompInclIso (Spec.algebraMap K M)).hom.app X y := by
-  rw [fiberEquivAlgPoints, Iso.toEquiv_fun, Iso.app_hom]
-
-private theorem fiberEquivAlgPoints_map [IsSepClosed M] (f : X ⟶ Y)
-    (y : (fiber (Spec.algebraMap K M)).obj X) :
-    fiberEquivAlgPoints Y M ((fiber (Spec.algebraMap K M)).map f y) =
-      fiberEquivAlgPoints X M y ≫ f.hom :=
-  fiberCompInclIso_hom_app_map f y
-
-private theorem fiberEquivAlgPoints_smul [IsSepClosed M] (σ : Gal(M/K))
-    (y : (fiber (Spec.algebraMap K M)).obj X) :
-    fiberEquivAlgPoints X M (σ • y) = σ • fiberEquivAlgPoints X M y :=
-  Over.OverMorphism.ext <| (fiberCompInclIso_hom_app_smul_left K M X σ y).trans
+    fiberEquivAlgPoints X M (σ • y) = σ • fiberEquivAlgPoints X M y := by
+  rw [fiberEquivAlgPoints_apply, fiberEquivAlgPoints_apply]
+  exact Over.OverMorphism.ext <| (fiberCompInclIso_hom_app_smul_left K M X σ y).trans
     (Over.pointGaloisAction_smul_left _ σ _).symm
 
 private theorem algPointsMap_injective [IsSepClosed M] :
