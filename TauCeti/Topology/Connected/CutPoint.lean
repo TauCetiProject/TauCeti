@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Connected.Separates
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Connected.Clopen
 import TauCeti.Topology.Connected.Complement
 
 /-!
@@ -24,13 +26,13 @@ the closure of the other.
 
 ## Main results
 
-* `IsPreconnected.exists_mem_isPreconnected_compl_singleton`: if the complement of a preconnected
-  set is the union of two separated sets, then each of them that is nonempty and contained in a
-  compact set contains a non-cut point.
-* `Set.Separates.exists_separates_isPreconnected_compl_singleton`: in a compact space, a
-  preconnected set that separates two points separates two non-cut points.
-* `IsPreconnected.eq_univ_of_forall_isPreconnected_compl_singleton`: in a compact space, a
-  preconnected set that contains all the non-cut points is the whole space.
+* `IsPreconnected.exists_mem_isPreconnected_compl_singleton`: in a preconnected space, if the
+  complement of a preconnected set is the union of two separated sets, then each of them that is
+  nonempty and contained in a compact set contains a non-cut point.
+* `Set.Separates.exists_separates_isPreconnected_compl_singleton`: in a compact preconnected
+  space, a preconnected set that separates two points separates two non-cut points.
+* `IsPreconnected.eq_univ_of_forall_isPreconnected_compl_singleton`: in a compact preconnected
+  space, a preconnected set that contains all the non-cut points is the whole space.
 * `TauCeti.exists_ne_isPreconnected_compl_singleton`: a compact preconnected space with more than
   one point has two distinct non-cut points.
 
@@ -60,24 +62,18 @@ private theorem _root_.IsPreconnected.exists_compl_singleton_eq_union [Preconnec
     ∃ a b : Set X, {y}ᶜ = a ∪ b ∧ Disjoint (closure a) b ∧ Disjoint a (closure b) ∧ a.Nonempty ∧
       c ⊆ b ∧ closure a ⊆ u := by
   have hyc : y ∉ c := h.ge (.inl hy)
-  obtain ⟨a, b, hab, ha, hb, han, hcb⟩ : ∃ a b : Set X, {y}ᶜ = a ∪ b ∧ Disjoint (closure a) b ∧
-      Disjoint a (closure b) ∧ a.Nonempty ∧ c ⊆ b := by
-    obtain ⟨p, q, hpq⟩ := not_isPreconnected_compl_iff_exists_separates.1 hcut
-    obtain ⟨a, b, hp, hq, hab, ha, hb⟩ := separates_def.1 hpq
-    have hcab : c ⊆ a ∪ b := hab ▸ subset_compl_singleton_iff.2 hyc
-    obtain rfl | ⟨x, hx⟩ := c.eq_empty_or_nonempty
-    · exact ⟨a, b, hab.symm, ha, hb, ⟨p, hp⟩, empty_subset b⟩
-    rcases hcab hx with hxa | hxb
-    · exact ⟨b, a, union_comm a b ▸ hab.symm, hb.symm, ha.symm, ⟨q, hq⟩,
-        hc.subset_left_of_subset_union_of_disjoint_closure ha hb hcab ⟨x, hx, hxa⟩⟩
-    · exact ⟨a, b, hab.symm, ha, hb, ⟨p, hp⟩, hc.subset_left_of_subset_union_of_disjoint_closure
-        hb.symm ha.symm (union_comm a b ▸ hcab) ⟨x, hx, hxb⟩⟩
-  refine ⟨a, b, hab, ha, hb, han, hcb, ?_⟩
+  by_contra H
+  refine hcut <| hc.of_forall_not_separated (subset_compl_singleton_iff.2 hyc)
+    fun b a hba hb ha hcb _ han ↦ ?_
+  replace ha := ha.symm
+  replace hb := hb.symm
+  have hab : {y}ᶜ = a ∪ b := union_comm b a ▸ hba
+  refine H ⟨a, b, hab, ha, hb, han, hcb, ?_⟩
   -- `insert y a` contains `closure a`; it is preconnected and misses `c`, so it lies in `u`.
   have hcl : closure a ⊆ insert y a := fun w hw ↦ or_iff_not_imp_left.2 fun hwy ↦
     (hab.le hwy).resolve_right (ha.notMem_of_mem_left hw)
   have hya : IsPreconnected (insert y a) := singleton_union ▸
-    isPreconnected_singleton.union_of_compl_eq_union (union_comm a b ▸ hab) hb.symm ha.symm
+    isPreconnected_singleton.union_of_compl_eq_union hba hb.symm ha.symm
   refine hcl.trans <| hya.subset_left_of_subset_union_of_disjoint_closure huv hvu ?_
     ⟨y, mem_insert y a, hy⟩
   exact h ▸ insert_subset hyc fun z hz hzc ↦ ha.notMem_of_mem_left (subset_closure hz) (hcb hzc)
@@ -89,48 +85,12 @@ private theorem closure_subset_of_mem [PreconnectedSpace X] {y z : X} {a b a' b'
     (h : {y}ᶜ = a ∪ b) (hab : Disjoint (closure a) b) (hba : Disjoint a (closure b))
     (h' : {z}ᶜ = a' ∪ b') (hab' : Disjoint (closure a') b') (hba' : Disjoint a' (closure b'))
     (hbb' : (b ∩ b').Nonempty) (hz : z ∈ a) : closure a' ⊆ a := by
-  have hzb : z ∉ insert y b := by
-    rintro (rfl | hzb)
-    · exact h.ge (.inl hz) rfl
-    · exact hba.notMem_of_mem_left hz (subset_closure hzb)
-  -- The preconnected set `insert y b` misses `z` and meets `b'`, so it lies in `b'`.
-  have hsub : insert y b ⊆ b' := by
-    have hyb : IsPreconnected (insert y b) := singleton_union ▸
-      isPreconnected_singleton.union_of_compl_eq_union h hab hba
-    refine hyb.subset_left_of_subset_union_of_disjoint_closure hba'.symm hab'.symm ?_
-      (hbb'.mono (inter_subset_inter_left _ (subset_insert y b)))
-    rwa [union_comm, ← h', subset_compl_singleton_iff]
+  have hsub : insert y b ⊆ b' := singleton_union ▸
+    isPreconnected_singleton.union_subset_of_compl_eq_union h hab hba h' hab' hba'
+      (singleton_subset_iff.2 hz) (hbb'.mono (inter_subset_inter_left _ subset_union_right))
   intro w hw
   have hwb : w ∉ insert y b := fun hwb ↦ hab'.notMem_of_mem_left hw (hsub hwb)
   exact (h.le fun hwy ↦ hwb (.inl hwy)).resolve_right fun hwb' ↦ hwb (.inr hwb')
-
-/-- Let `a y`, for `y ∈ u`, be nonempty sets with closures in a compact set `K`, such that `z ∈ a y`
-implies `closure (a z) ⊆ a y`. If any two distinct members of a nonempty set `C ⊆ u` are comparable
-under the relation `z ∈ a y`, then the sets `a y` with `y ∈ C` have a common point. -/
-private theorem _root_.IsCompact.exists_forall_mem_of_isChain {a : u → Set X} (hK : IsCompact K)
-    (haK : ∀ y, closure (a y) ⊆ K) (han : ∀ y, (a y).Nonempty)
-    (haa : ∀ y z : u, (z : X) ∈ a y → closure (a z) ⊆ a y) {C : Set u}
-    (hC : IsChain (fun y z : u ↦ (z : X) ∈ a y) C) (hCn : C.Nonempty) : ∃ x, ∀ y ∈ C, x ∈ a y := by
-  by_cases hlast : ∃ w ∈ C, ∀ y ∈ C, y ≠ w → (w : X) ∈ a y
-  · -- If there is a last index `w`, every point of `a w` lies in all the sets.
-    obtain ⟨w, -, hw⟩ := hlast
-    obtain ⟨x, hx⟩ := han w
-    refine ⟨x, fun y hy ↦ ?_⟩
-    obtain rfl | hyw := eq_or_ne y w
-    · exact hx
-    · exact haa y w (hw y hy hyw) (subset_closure hx)
-  · -- Otherwise, by compactness, the closures have a common point, and it lies in all the sets.
-    push Not at hlast
-    have := hCn.to_subtype
-    have hdir : Directed (· ⊇ ·) fun y : C ↦ closure (a y) :=
-      IsChain.directed (r := fun s t : Set X ↦ s ⊇ t) (f := fun y ↦ closure (a y)) <|
-        hC.mono_rel fun y z hyz ↦ (haa y z hyz).trans subset_closure
-    obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed _ hdir
-      (fun y ↦ (han y).closure) (fun y ↦ hK.of_isClosed_subset isClosed_closure (haK y))
-      fun y ↦ isClosed_closure
-    refine ⟨x, fun w hw ↦ ?_⟩
-    obtain ⟨y, hy, hyw, hwy⟩ := hlast w hw
-    exact haa w y ((hC hy hw hyw).resolve_left hwy) (mem_iInter.1 hx ⟨y, hy⟩)
 
 /-- **Existence of non-cut points on one side.** In a preconnected space let the complement of a
 preconnected set `c` be the union of two sets `u` and `v`, neither of which meets the closure of the
@@ -164,7 +124,8 @@ theorem _root_.IsPreconnected.exists_mem_isPreconnected_compl_singleton [Preconn
   have := hun.to_subtype
   obtain ⟨m, hm⟩ := exists_maximal_of_nonempty_chains_bounded (r := fun y z : u ↦ (z : X) ∈ a y)
     (fun C hC hCn ↦ by
-      obtain ⟨x, hx⟩ := hK.exists_forall_mem_of_isChain (fun y ↦ (hau y).trans huK) han haa hC hCn
+      obtain ⟨x, hx⟩ := hK.exists_forall_mem_of_isChain (fun y _ ↦ (hau y).trans huK)
+        (fun y _ ↦ han y) (fun y _ z _ ↦ haa y z) hC hCn
       obtain ⟨y, hy⟩ := hCn
       exact ⟨⟨x, hau' y (hx y hy)⟩, hx⟩)
     fun {y z _} hyz hzw ↦ haa y z hyz (subset_closure hzw)

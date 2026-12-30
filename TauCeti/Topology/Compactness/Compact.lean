@@ -77,7 +77,10 @@ eventually in `K` to a point `x` is still read through `f` when `x` is the only 
 the value `f x` (`IsCompact.tendsto_nhds_of_unique_preimage`).
 
 A nonempty compact set totally ordered by specialization contains a point specializing all of its
-points (`IsCompact.exists_forall_specializes`).
+points (`IsCompact.exists_forall_specializes`). Nonempty sets `a i` with closures in a compact set
+have a common point if they are nested through points `f i`, that is, `f j ∈ a i` implies
+`closure (a j) ⊆ a i`, and any two of the indices are comparable for the relation `f j ∈ a i`
+(`IsCompact.exists_forall_mem_of_isChain`).
 
 If two functions agree off a compact set, compactness of a closed sublevel passes from one to the
 other (`IsCompact.setOf_le_of_eqOn_compl`).
@@ -692,6 +695,39 @@ theorem isCompact_iff_exists_forall_specializes {K : Set X} (hne : K.Nonempty)
     (hc : IsChain (· ⤳ ·) K) : IsCompact K ↔ ∃ y ∈ K, ∀ z ∈ K, z ⤳ y :=
   ⟨fun h ↦ h.exists_forall_specializes hne hc,
     fun ⟨_, hy, h⟩ ↦ IsCompact.of_forall_specializes hy h⟩
+
+/-- Let `f i` be points and `a i` nonempty sets with closures in a compact set `K`, for `i` in a
+nonempty set `C` of indices, such that `f j ∈ a i` implies `closure (a j) ⊆ a i`. If any two
+distinct members of `C` are comparable under the relation `f j ∈ a i`, then the sets `a i` with
+`i ∈ C` have a common point. The sets `a i` need not be closed. -/
+theorem _root_.IsCompact.exists_forall_mem_of_isChain {ι : Type*} {K : Set X} (hK : IsCompact K)
+    {f : ι → X} {a : ι → Set X} {C : Set ι} (haK : ∀ i ∈ C, closure (a i) ⊆ K)
+    (han : ∀ i ∈ C, (a i).Nonempty) (haa : ∀ i ∈ C, ∀ j ∈ C, f j ∈ a i → closure (a j) ⊆ a i)
+    (hC : IsChain (fun i j ↦ f j ∈ a i) C) (hCn : C.Nonempty) : ∃ x, ∀ i ∈ C, x ∈ a i := by
+  by_cases hlast : ∃ j ∈ C, ∀ i ∈ C, i ≠ j → f j ∈ a i
+  · -- If there is a last index `j`, every point of `a j` lies in all the sets.
+    obtain ⟨j, hj, hlast⟩ := hlast
+    obtain ⟨x, hx⟩ := han j hj
+    refine ⟨x, fun i hi ↦ ?_⟩
+    obtain rfl | hij := eq_or_ne i j
+    · exact hx
+    · exact haa i hi j hj (hlast i hi hij) (subset_closure hx)
+  · -- Otherwise, by compactness, the closures have a common point, and it lies in all the sets.
+    push Not at hlast
+    have := hCn.to_subtype
+    have hdir : Directed (· ⊇ ·) fun i : C ↦ closure (a i) := by
+      rintro ⟨i, hi⟩ ⟨j, hj⟩
+      obtain rfl | hij := eq_or_ne i j
+      · exact ⟨⟨i, hi⟩, subset_rfl, subset_rfl⟩
+      rcases hC hi hj hij with h | h
+      · exact ⟨⟨j, hj⟩, (haa i hi j hj h).trans subset_closure, subset_rfl⟩
+      · exact ⟨⟨i, hi⟩, subset_rfl, (haa j hj i hi h).trans subset_closure⟩
+    obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed _ hdir
+      (fun i ↦ (han i i.property).closure)
+      (fun i ↦ hK.of_isClosed_subset isClosed_closure (haK i i.property)) fun _ ↦ isClosed_closure
+    refine ⟨x, fun j hj ↦ ?_⟩
+    obtain ⟨i, hi, hij, hji⟩ := hlast j hj
+    exact haa j hj i hi ((hC hi hj hij).resolve_left hji) (mem_iInter.1 hx ⟨i, hi⟩)
 
 /-- If maps `f i` converge to `g` continuously within a compact set `A` at every point of `A`,
 that is `f p.1 p.2 → g a` as `p → (l, a)` with the second coordinate in `A`, and `g` maps `A` into
