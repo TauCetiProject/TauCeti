@@ -88,7 +88,7 @@ private theorem map_coact_eq_zero {V : Type*} [AddCommGroup V] [Module R V] {π 
   refine Submodule.smul_induction_on (p := fun m ↦
     TensorProduct.map π (f.toCoalgHom : H →ₗ[R] B) (coact m) = 0) hm (fun a ha m _ ↦ ?_)
       fun m m' hm hm' ↦ ?_
-  · have h0 : f (orbitAlgHom H q a) = 0 := hf <| by
+  · have h0 : f (orbitAlgHom H q a) = 0 := RingHom.mem_ker.mp <| hf <| by
       rw [ComoduleAlgebra.stabilizerHopfIdeal_toIdeal]
       exact Ideal.mem_map_of_mem _ ha
     have h (x : V ⊗[R] H) : (f.toCoalgHom : H →ₗ[R] B).lTensor V

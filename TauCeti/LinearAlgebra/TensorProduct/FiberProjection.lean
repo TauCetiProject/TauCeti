@@ -122,8 +122,12 @@ theorem isFiberProjection_iff_isBaseChange (hπ : ∀ (a : A) (m : M), π (a •
   let : Algebra A R := (q : A →+* R).toAlgebra
   let : Module A V := .compHom V (q : A →+* R)
   have : IsScalarTower A R V := .of_algebraMap_smul fun _ _ ↦ rfl
-  rw [IsBaseChange.iff_of_surjective_algebraMap fun r ↦ ⟨algebraMap R A r, q.commutes r⟩]
-  exact ⟨fun h ↦ ⟨h.surjective, Submodule.ext h.apply_eq_zero_iff⟩,
-    fun h ↦ ⟨h.1, fun m ↦ SetLike.ext_iff.mp h.2 m⟩⟩
+  have hA : algebraMap A R = (q : A →+* R) := RingHom.algebraMap_toAlgebra _
+  let π' : M →ₗ[A] V := { toFun := π, map_add' := π.map_add, map_smul' := hπ }
+  -- By construction, `π'` is the map `π`.
+  have hπ' (m : M) : m ∈ LinearMap.ker π' ↔ π m = 0 := LinearMap.mem_ker
+  rw [IsBaseChange.iff_of_surjective_algebraMap fun r ↦ ⟨algebraMap R A r, q.commutes r⟩, hA]
+  exact ⟨fun h ↦ ⟨h.surjective, Submodule.ext fun m ↦ (hπ' m).trans (h.apply_eq_zero_iff m)⟩,
+    fun h ↦ ⟨h.1, fun m ↦ (hπ' m).symm.trans (SetLike.ext_iff.mp h.2 m)⟩⟩
 
 end TauCeti

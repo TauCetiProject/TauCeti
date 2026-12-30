@@ -242,10 +242,12 @@ private theorem rTensor_comp_coact_injective [Module.FaithfullyFlat D H]
           rw [LinearEquiv.restrictScalars_apply, LinearEquiv.ofBijective_apply, compare_tmul]
         simp [g, he, orbitCoactLinear_apply, TensorProduct.smul_tmul']
   have hg : Function.Injective g := by
+    have hcomp : ⇑(LinearMap.liftBaseChange H (.id : (H ⊗[k] V) ⊗[k] P →ₗ[D] _)) ∘ ⇑(g.lTensor H) =
+        ⇑(e.rTensor P) ∘ ⇑(TensorProduct.AlgebraTensorModule.assoc k D H H M P).symm := funext h
     refine (Module.FaithfullyFlat.lTensor_injective_iff_injective D H
       (N := M ⊗[k] P) (N' := (H ⊗[k] V) ⊗[k] P) g).mp
       (.of_comp (f := LinearMap.liftBaseChange H .id) ?_)
-    rw [show _ ∘ _ = _ from funext h]
+    rw [hcomp]
     exact (e.rTensor P).injective.comp (LinearEquiv.injective _)
   have hgo (x : M ⊗[k] P) : g x = (TensorProduct.comm k V H).toLinearMap.rTensor P
       ((π.rTensor H ∘ₗ coact).rTensor P x) := by
@@ -341,7 +343,8 @@ private theorem liftBaseChange_inducedSubmodule_injective [Module.Flat D H]
     induction x with
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul h t =>
-      have ht : coactFiber H B V t.val = translate V hD hf hs t.val := t.property
+      have ht : coactFiber H B V t.val = translate V hD hf hs t.val :=
+        LinearMap.mem_eqLocus.mp t.property
       rw [LinearMap.liftBaseChange_tmul, map_smul, Submodule.subtype_apply, ht,
         LinearMap.lTensor_tmul, Submodule.subtype_apply]
       induction t.val with
@@ -355,28 +358,6 @@ private theorem liftBaseChange_inducedSubmodule_injective [Module.Flat D H]
 variable {M : Type*} [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
   [Comodule k H M] [IsRelativeHopfModule k H A M] [Module D M] [IsScalarTower A D M]
   [IsScalarTower k D M]
-
-omit [Module A M] [IsScalarTower k A M] [IsRelativeHopfModule k H A M] [Module D M]
-  [IsScalarTower A D M] [IsScalarTower k D M] in
-/-- For a morphism `π` of comodules over `B`, the tensor `∑ π m₀ ⊗ m₁` lies in the equalizer that
-defines the comodule induced from `V`. -/
-private theorem rTensor_coact_rTensor_coact
-    (π : letI := Comodule.Corestrict (M := M) f.toCoalgHom; Comodule.Hom k B M V) (m : M) :
-    letI := Comodule.Corestrict (M := M) f.toCoalgHom
-    (coact (R := k) (C := B) (M := V)).rTensor H (π.toLinearMap.rTensor H (coact m)) =
-      (TensorProduct.assoc k V B H).symm (((f.toCoalgHom : H →ₗ[k] B).rTensor H ∘ₗ
-        Coalgebra.comul).lTensor V (π.toLinearMap.rTensor H (coact m))) := by
-  let := Comodule.Corestrict (M := M) f.toCoalgHom
-  have h : coact (R := k) (C := B) (M := V) ∘ₗ π.toLinearMap =
-      TensorProduct.map π.toLinearMap (f.toCoalgHom : H →ₗ[k] B) ∘ₗ coact (R := k) (C := H) := by
-    ext m
-    rw [LinearMap.comp_apply, Comodule.Hom.coe_toLinearMap, ← π.map_coact_apply,
-      Comodule.corestrict_coact_apply, TensorProduct.map_map, LinearMap.comp_id,
-      LinearMap.id_comp, LinearMap.comp_apply, CoalgHom.toLinearMap_eq_ofClass]
-  rw [← LinearMap.rTensor_comp_apply, h, LinearMap.rTensor_comp_apply,
-    ← Comodule.coassoc_symm_apply, LinearMap.rTensor_def, TensorProduct.map_map_assoc_symm,
-    ← LinearMap.rTensor_def, ← LinearMap.comp_apply, LinearMap.map_comp_lTensor,
-    ← LinearMap.comp_apply (LinearMap.lTensor V _), LinearMap.lTensor_comp_rTensor]
 
 include hD hf hs in
 /-- If `H` is faithfully flat over `D`, then each element of the equalizer that defines the comodule
@@ -396,7 +377,7 @@ private theorem exists_rTensor_coact_eq [Module.FaithfullyFlat D H]
   let φ : M →ₗ[D] inducedSubmodule V hD hf hs :=
     (orbitCoactLinear (π := π.toLinearMap) hD hπ hs).codRestrict _ fun m ↦ by
       rw [orbitCoactLinear_apply, orbitCoact_apply, comm_mem_inducedSubmodule_iff]
-      exact rTensor_coact_rTensor_coact π m
+      exact Comodule.rTensor_coact_rTensor_coact f.toCoalgHom π m
   have hμ (x : H ⊗[D] M) : (inducedSubmodule V hD hf hs).subtype.liftBaseChange H
       (φ.lTensor H x) = compare (π := π.toLinearMap) hD hπ hs x := by
     induction x with
@@ -473,7 +454,8 @@ private theorem rTensor_comp_coact_descent {q : A →ₐ[k] k}
       rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, h])
     simpa using congrArg (TensorProduct.rid k M ∘ Coalgebra.counit.lTensor M) h1
   · have h0 : f (orbitAlgHom H q (a - algebraMap k A (q a))) = 0 :=
-      hf.ge (Ideal.mem_map_of_mem (orbitAlgHom H q : A →+* H) (by simp [RingHom.mem_ker]))
+      RingHom.mem_ker.mp <| hf.ge <|
+        Ideal.mem_map_of_mem (orbitAlgHom H q : A →+* H) (by simp [RingHom.mem_ker])
     rw [map_sub, AlgHom.commutes, map_sub, sub_eq_zero, AlgHomClass.commutes] at h0
     rw [Algebra.smul_def, hA, BialgHom.toCoalgHom_toLinearMap]
     simp [h0, Algebra.smul_def]
