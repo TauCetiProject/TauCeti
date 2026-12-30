@@ -74,6 +74,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   contained in `ball x ε`.
 * `Set.OrdConnected.uIcc_subset_ball_inter` — in `ℝ`, the interval between a point `x` of an
   order-connected set `s` and a point of `ball x ε ∩ s` lies in `ball x ε ∩ s`.
+* `TauCeti.exists_mem_exists_mem_Icc_mem_nhdsWithin` — for points `a` and `b` of any set `I`, a
+  closed interval with endpoints in `I` contains both and is a neighbourhood of `b` within `I`.
 * `Set.OrdConnected.exists_Icc_mem_nhdsWithin` — for points `a` and `b` of an order-connected
   set `I`, a closed interval in `I` contains both and is a neighbourhood of `b` within `I`.
 * `Set.OrdConnected.mem_nhds` — an order-connected set is a neighbourhood of every point strictly
@@ -351,12 +353,11 @@ theorem _root_.Set.OrdConnected.uIcc_subset_ball_inter {s : Set ℝ} (hs : s.Ord
     exact ordConnected_Ioo
   exact (hball.inter hs).uIcc_subset ⟨Metric.mem_ball_self (Metric.pos_of_mem_ball hy.1), hx⟩ hy
 
-/-- For points `a` and `b` of an order-connected set `I`, some closed interval contained in `I`
-contains `a` and `b` and is a neighbourhood of `b` within `I`. -/
-theorem _root_.Set.OrdConnected.exists_Icc_mem_nhdsWithin {α : Type*} [LinearOrder α]
-    [TopologicalSpace α] [OrderClosedTopology α] {I : Set α} (hI : I.OrdConnected) {a b : α}
-    (ha : a ∈ I) (hb : b ∈ I) :
-    ∃ c d, Icc c d ⊆ I ∧ a ∈ Icc c d ∧ b ∈ Icc c d ∧ Icc c d ∈ 𝓝[I] b := by
+/-- For points `a` and `b` of a set `I`, some closed interval with endpoints in `I` contains `a` and
+`b` and is a neighbourhood of `b` within `I`. The set need not be an interval. -/
+theorem exists_mem_exists_mem_Icc_mem_nhdsWithin {α : Type*} [LinearOrder α]
+    [TopologicalSpace α] [OrderClosedTopology α] {I : Set α} {a b : α} (ha : a ∈ I) (hb : b ∈ I) :
+    ∃ c ∈ I, ∃ d ∈ I, a ∈ Icc c d ∧ b ∈ Icc c d ∧ Icc c d ∈ 𝓝[I] b := by
   obtain ⟨c, hcI, hc, hbc⟩ : ∃ c ∈ I, c ≤ min a b ∧ (c < b ∨ ∀ y ∈ I, c ≤ y) := by
     by_cases h : ∃ c ∈ I, c < min a b
     · obtain ⟨c, hcI, hc⟩ := h
@@ -375,10 +376,19 @@ theorem _root_.Set.OrdConnected.exists_Icc_mem_nhdsWithin {α : Type*} [LinearOr
     rcases hbd with hbd | hbd
     · exact (eventually_lt_nhds hbd).mono fun y hy _ ↦ hy.le
     · exact Eventually.of_forall hbd
-  exact ⟨c, d, hI.out hcI hdI, ⟨hc.trans (min_le_left _ _), (le_max_left _ _).trans hd⟩,
+  exact ⟨c, hcI, d, hdI, ⟨hc.trans (min_le_left _ _), (le_max_left _ _).trans hd⟩,
     ⟨hc.trans (min_le_right _ _), (le_max_right _ _).trans hd⟩,
     mem_nhdsWithin_iff_eventually.mpr
       ((hleft.and hright).mono fun y hy hyI ↦ ⟨hy.1 hyI, hy.2 hyI⟩)⟩
+
+/-- For points `a` and `b` of an order-connected set `I`, some closed interval contained in `I`
+contains `a` and `b` and is a neighbourhood of `b` within `I`. -/
+theorem _root_.Set.OrdConnected.exists_Icc_mem_nhdsWithin {α : Type*} [LinearOrder α]
+    [TopologicalSpace α] [OrderClosedTopology α] {I : Set α} (hI : I.OrdConnected) {a b : α}
+    (ha : a ∈ I) (hb : b ∈ I) :
+    ∃ c d, Icc c d ⊆ I ∧ a ∈ Icc c d ∧ b ∈ Icc c d ∧ Icc c d ∈ 𝓝[I] b :=
+  let ⟨c, hc, d, hd, h⟩ := exists_mem_exists_mem_Icc_mem_nhdsWithin ha hb
+  ⟨c, d, hI.out hc hd, h⟩
 
 /-- An order-connected set `S` is a neighbourhood of every point strictly between two points of
 `S`. This is the two-sided analogue of `Set.OrdConnected.mem_nhdsGE` and

@@ -193,25 +193,11 @@ theorem of_forall_Icc
     (h : ∀ a ∈ s, ∀ b ∈ s, a < b → IsLocallyAbsolutelyContinuousCurveOn I γ (Icc a b)) :
     IsLocallyAbsolutelyContinuousCurveOn I γ s := by
   refine ⟨continuousOn_of_forall_Icc fun a ha b hb hab ↦ (h a ha b hb hab).1, fun t ht ↦ ?_⟩
-  obtain ⟨c, hc, hct, hcs⟩ : ∃ c ∈ s, c ≤ t ∧ Ici c ∈ 𝓝[s] t := by
-    by_cases hex : ∃ c ∈ s, c < t
-    · obtain ⟨c, hc, hct⟩ := hex
-      exact ⟨c, hc, hct.le, mem_nhdsWithin_of_mem_nhds (Ici_mem_nhds hct)⟩
-    · exact ⟨t, ht, le_rfl, mem_of_superset self_mem_nhdsWithin
-        fun x hx ↦ not_lt.1 fun hxt ↦ hex ⟨x, hx, hxt⟩⟩
-  obtain ⟨d, hd, htd, hds⟩ : ∃ d ∈ s, t ≤ d ∧ Iic d ∈ 𝓝[s] t := by
-    by_cases hex : ∃ d ∈ s, t < d
-    · obtain ⟨d, hd, htd⟩ := hex
-      exact ⟨d, hd, htd.le, mem_nhdsWithin_of_mem_nhds (Iic_mem_nhds htd)⟩
-    · exact ⟨t, ht, le_rfl, mem_of_superset self_mem_nhdsWithin
-        fun x hx ↦ not_lt.1 fun htx ↦ hex ⟨x, hx, htx⟩⟩
-  have hnhds : Icc c d ∈ 𝓝[s] t := by
-    rw [← Ici_inter_Iic]
-    exact inter_mem hcs hds
-  rcases (hct.trans htd).eq_or_lt with rfl | hcd
+  obtain ⟨c, hc, d, hd, -, htcd, hnhds⟩ := exists_mem_exists_mem_Icc_mem_nhdsWithin ht ht
+  rcases (htcd.1.trans htcd.2).eq_or_lt with rfl | hcd
   · refine ⟨Icc c c, hnhds, ?_⟩
     rw [← uIcc_of_le le_rfl, locallyAbsolutelyContinuousOn_uIcc_iff]
-  · obtain ⟨U, hU, hac⟩ := (h c hc d hd hcd).2 t ⟨hct, htd⟩
+  · obtain ⟨U, hU, hac⟩ := (h c hc d hd hcd).2 t htcd
     exact ⟨U, nhdsWithin_le_of_mem hnhds hU, hac⟩
 
 /-- Local absolute continuity on `s` only depends on the values of the curve on `s`. -/

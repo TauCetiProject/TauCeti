@@ -22,8 +22,6 @@ continuous curve, where `f` is the speed.
 
 ## Main results
 
-* `MeasureTheory.LocallyIntegrableOn.locallyAbsolutelyContinuousOn_intervalIntegral`: primitives
-  are locally absolutely continuous.
 * `MeasureTheory.LocallyIntegrableOn.isOrientedChangeOfParameter_intervalIntegral`: primitives of
   positive functions are oriented changes of parameter.
 -/
@@ -35,24 +33,6 @@ open Set TauCeti
 namespace MeasureTheory.LocallyIntegrableOn
 
 variable {s : Set ℝ} {t₀ : ℝ}
-
-/-- The primitive, based at a point of an interval `s`, of a function that is locally integrable on
-`s` is locally absolutely continuous on `s`. -/
-theorem locallyAbsolutelyContinuousOn_intervalIntegral {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : ℝ → F} (hf : LocallyIntegrableOn f s) (hs : s.OrdConnected)
-    (ht₀ : t₀ ∈ s) : LocallyAbsolutelyContinuousOn (fun x ↦ ∫ r in t₀..x, f r) s := by
-  refine hs.locallyAbsolutelyContinuousOn_iff.2 fun a ha b hb hab ↦ ?_
-  -- The primitive is absolutely continuous on the hull of `a`, `b` and `t₀`.
-  have hmin : min a t₀ ∈ s := min_rec' (· ∈ s) ha ht₀
-  have hmax : max b t₀ ∈ s := max_rec' (· ∈ s) hb ht₀
-  have hle : min a t₀ ≤ max b t₀ := (min_le_right _ _).trans (le_max_right _ _)
-  refine ((hf.intervalIntegrable
-    (hs.uIcc_subset hmin hmax)).absolutelyContinuousOnInterval_intervalIntegral' (c := t₀) ?_).mono
-    ?_
-  · rw [uIcc_of_le hle]
-    exact ⟨min_le_right _ _, le_max_right _ _⟩
-  · rw [uIcc_of_le hle, uIcc_of_le hab]
-    exact Icc_subset_Icc (min_le_left _ _) (le_max_left _ _)
 
 /-- **Primitives of positive functions.** Let `f` be locally integrable on an interval `s` and
 positive at almost every point of `s`. Its primitive based at a point of `s` is an oriented change

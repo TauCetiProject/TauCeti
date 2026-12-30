@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Comparison of metric derivatives
@@ -40,12 +41,7 @@ theorem metricDerivative_le_of_forall_one_lt {X Y : Type*} [PseudoEMetricSpace X
     filter_upwards [nhdsWithin_le_nhds (h r hr)] with u hu
     rw [← mul_div_assoc]
     exact ENNReal.div_le_div_right hu _
-  have hlim : Tendsto (fun r : ℝ≥0 ↦ (r : ℝ≥0∞) * metricDerivative δ t) (𝓝[>] 1)
-      (𝓝 (metricDerivative δ t)) := by
-    have := ENNReal.Tendsto.mul_const (b := metricDerivative δ t)
-      ((ENNReal.continuous_coe.tendsto 1).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 1)))
-      (Or.inl (by simp))
-    simpa using this
-  exact ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono hle)
+  simpa using ENNReal.le_add_of_forall_one_lt_le_add_mul (b := 0) fun r hr ↦ by
+    simpa using hle r hr
 
 end TauCeti

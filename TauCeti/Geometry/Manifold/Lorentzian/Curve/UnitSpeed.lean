@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Inextendible.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.ArcLength.AbsolutelyContinuous
-import TauCeti.Geometry.Manifold.MFDeriv.Curve.Chart
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength.Distance
 
 /-!
@@ -56,22 +55,6 @@ section TopologicalSpace
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   {g : LorentzianMetric I M k} {τ : g.TimeOrientation} {γ : ℝ → M} {a b t₀ : ℝ} {s : Set ℝ}
-
-/-- A future-directed causal curve on a parameter set is locally absolutely continuous there. -/
-theorem IsFutureCausalCurveOn.isLocallyAbsolutelyContinuousCurveOn
-    (h : τ.IsFutureCausalCurveOn γ s) : IsLocallyAbsolutelyContinuousCurveOn I γ s :=
-  .of_forall_Icc fun a ha b hb hab ↦
-    (isFutureCausalCurveOn_iff.1 h a ha b hb hab).isLocallyLipschitzCurveOn
-      |>.isLocallyAbsolutelyContinuousCurveOn
-
-/-- Almost all velocities of a future-directed causal curve on a parameter set are future-directed
-causal. -/
-theorem IsFutureCausalCurveOn.ae_isFutureCausal_curveVelocity (h : τ.IsFutureCausalCurveOn γ s) :
-    ∀ᵐ t, t ∈ s → τ.IsFutureCausal (curveVelocity I γ t) :=
-  ae_of_mem_of_ae_of_mem_inter_Ioo fun a b ha hb hab ↦
-    ((ae_restrict_iff' measurableSet_Icc).1
-      (isFutureCausalCurve_iff.1 (isFutureCausalCurveOn_iff.1 h a ha b hb hab)).2.2).mono
-      fun _ ht hmem ↦ ht (Ioo_subset_Icc_self hmem.2)
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
@@ -162,9 +145,7 @@ theorem IsFutureCausalCurveOn.lipschitzOnWith_one_of_unitSpeed (h : τ.IsFutureC
     (hs : s.OrdConnected) (hunit : ∀ᵐ t, t ∈ s → ‖curveVelocity I γ t‖ = 1) :
     LipschitzOnWith 1 γ s :=
   h.isLocallyAbsolutelyContinuousCurveOn.lipschitzOnWith_of_ae_norm_curveVelocity_le hs
-    (h.ae_isFutureCausal_curveVelocity.mono fun _ ht hts ↦
-      mdifferentiableAt_of_curveVelocity_ne_zero (ht hts).ne_zero)
-    (hunit.mono fun _ ht hts ↦ by simpa using (ht hts).le)
+    h.ae_mdifferentiableAt (hunit.mono fun _ ht hts ↦ by simpa using (ht hts).le)
 
 /-- **Inextendible causal curves are parametrized by `ℝ` with unit speed.** If the auxiliary
 Riemannian metric is complete, every inextendible causal curve is an oriented reparametrization of
@@ -173,22 +154,12 @@ theorem IsInextendibleCausalCurve.exists_unitSpeed_univ (h : τ.IsInextendibleCa
     ∃ δ : ℝ → M, IsOrientedReparametrization γ s δ univ ∧ τ.IsInextendibleCausalCurve δ univ ∧
       ∀ᵐ t, ‖curveVelocity I δ t‖ = 1 := by
   obtain ⟨t₀, ht₀⟩ := h.nonempty
-  have hac := h.isFutureCausalCurveOn.isLocallyAbsolutelyContinuousCurveOn
-  have hv := h.isFutureCausalCurveOn.ae_isFutureCausal_curveVelocity
-  have hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := hv.mono fun _ ht hts ↦
-    mdifferentiableAt_of_curveVelocity_ne_zero (ht hts).ne_zero
-  obtain ⟨δ, -, hrep, hcausal, hunit⟩ :=
-    exists_isFutureCausalCurveOn_unitSpeed hac h.ordConnected hv ht₀
-  have hord := (hac.isOrientedChangeOfParameter_integral_norm_curveVelocity h.ordConnected
-    (hv.mono fun _ ht hts ↦ (ht hts).ne_zero) ht₀).ordConnected_right
-  -- The parameter interval of `δ` is unbounded in both directions.
-  have huniv : (fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) '' s = univ :=
-    hord.isPreconnected.eq_univ_of_unbounded
-      (hac.not_bddBelow_image_integral_norm_curveVelocity h.ordConnected hd
-        h.isPastInextendible ht₀)
-      (hac.not_bddAbove_image_integral_norm_curveVelocity h.ordConnected hd
-        h.isFutureInextendible ht₀)
-  rw [huniv] at hrep hcausal hunit
+  have hc := h.isFutureCausalCurveOn
+  have hac := hc.isLocallyAbsolutelyContinuousCurveOn
+  obtain ⟨δ, -, hrep, hcausal, hunit⟩ := exists_isFutureCausalCurveOn_unitSpeed hac h.ordConnected
+    hc.ae_isFutureCausal_curveVelocity ht₀
+  rw [hac.image_integral_norm_curveVelocity_eq_univ h.ordConnected hc.ae_mdifferentiableAt
+    h.isPastInextendible h.isFutureInextendible ht₀] at hrep hcausal hunit
   exact ⟨δ, hrep, ⟨ordConnected_univ, hcausal,
     hrep.isFutureInextendible_iff.1 h.isFutureInextendible,
     hrep.isPastInextendible_iff.1 h.isPastInextendible⟩, hunit.mono fun _ ht ↦ ht (mem_univ _)⟩
@@ -203,22 +174,10 @@ theorem IsFutureCausalCurveOn.exists_unitSpeed_Ici (h : τ.IsFutureCausalCurveOn
       τ.IsFutureCausalCurveOn δ (Ici 0) ∧ IsFutureInextendible δ (Ici 0) ∧
       ∀ᵐ t, 0 ≤ t → ‖curveVelocity I δ t‖ = 1 := by
   have hac := h.isLocallyAbsolutelyContinuousCurveOn
-  have hv := h.ae_isFutureCausal_curveVelocity
-  have hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := hv.mono fun _ ht hts ↦
-    mdifferentiableAt_of_curveVelocity_ne_zero (ht hts).ne_zero
-  obtain ⟨δ, hδ, hrep, hcausal, hunit⟩ := exists_isFutureCausalCurveOn_unitSpeed hac hs hv ha.1
-  have hord := (hac.isOrientedChangeOfParameter_integral_norm_curveVelocity hs
-    (hv.mono fun _ ht hts ↦ (ht hts).ne_zero) ha.1).ordConnected_right
-  have h0 : (0 : ℝ) ∈ (fun x ↦ ∫ r in a..x, ‖curveVelocity I γ r‖) '' s :=
-    ⟨a, ha.1, intervalIntegral.integral_same⟩
-  have hIci : (fun x ↦ ∫ r in a..x, ‖curveVelocity I γ r‖) '' s = Ici 0 := by
-    refine Subset.antisymm ?_ fun y hy ↦ ?_
-    · rintro _ ⟨x, hx, rfl⟩
-      exact intervalIntegral.integral_nonneg (ha.2 hx) fun _ _ ↦ norm_nonneg _
-    · obtain ⟨z, hz, hyz⟩ := not_bddAbove_iff.1
-        (hac.not_bddAbove_image_integral_norm_curveVelocity hs hd hγ ha.1) y
-      exact hord.out h0 hz ⟨hy, hyz.le⟩
-  rw [hIci] at hrep hcausal hunit
+  obtain ⟨δ, hδ, hrep, hcausal, hunit⟩ :=
+    exists_isFutureCausalCurveOn_unitSpeed hac hs h.ae_isFutureCausal_curveVelocity ha.1
+  rw [hac.image_integral_norm_curveVelocity_eq_Ici hs h.ae_mdifferentiableAt hγ ha]
+    at hrep hcausal hunit
   exact ⟨δ, by simpa using (hδ ha.1).symm, hrep, hcausal, hrep.isFutureInextendible_iff.1 hγ, hunit⟩
 
 /-- **Past inextendible causal curves with a final point are parametrized by `(-∞, 0]` with unit
@@ -231,23 +190,10 @@ theorem IsFutureCausalCurveOn.exists_unitSpeed_Iic (h : τ.IsFutureCausalCurveOn
       τ.IsFutureCausalCurveOn δ (Iic 0) ∧ IsPastInextendible δ (Iic 0) ∧
       ∀ᵐ t, t ≤ 0 → ‖curveVelocity I δ t‖ = 1 := by
   have hac := h.isLocallyAbsolutelyContinuousCurveOn
-  have hv := h.ae_isFutureCausal_curveVelocity
-  have hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := hv.mono fun _ ht hts ↦
-    mdifferentiableAt_of_curveVelocity_ne_zero (ht hts).ne_zero
-  obtain ⟨δ, hδ, hrep, hcausal, hunit⟩ := exists_isFutureCausalCurveOn_unitSpeed hac hs hv ha.1
-  have hord := (hac.isOrientedChangeOfParameter_integral_norm_curveVelocity hs
-    (hv.mono fun _ ht hts ↦ (ht hts).ne_zero) ha.1).ordConnected_right
-  have h0 : (0 : ℝ) ∈ (fun x ↦ ∫ r in a..x, ‖curveVelocity I γ r‖) '' s :=
-    ⟨a, ha.1, intervalIntegral.integral_same⟩
-  have hIic : (fun x ↦ ∫ r in a..x, ‖curveVelocity I γ r‖) '' s = Iic 0 := by
-    refine Subset.antisymm ?_ fun y hy ↦ ?_
-    · rintro _ ⟨x, hx, rfl⟩
-      simpa only [mem_Iic, intervalIntegral.integral_symm x a, neg_nonpos] using
-        intervalIntegral.integral_nonneg (ha.2 hx) fun _ _ ↦ norm_nonneg (curveVelocity I γ _)
-    · obtain ⟨z, hz, hyz⟩ := not_bddBelow_iff.1
-        (hac.not_bddBelow_image_integral_norm_curveVelocity hs hd hγ ha.1) y
-      exact hord.out hz h0 ⟨hyz.le, hy⟩
-  rw [hIic] at hrep hcausal hunit
+  obtain ⟨δ, hδ, hrep, hcausal, hunit⟩ :=
+    exists_isFutureCausalCurveOn_unitSpeed hac hs h.ae_isFutureCausal_curveVelocity ha.1
+  rw [hac.image_integral_norm_curveVelocity_eq_Iic hs h.ae_mdifferentiableAt hγ ha]
+    at hrep hcausal hunit
   exact ⟨δ, by simpa using (hδ ha.1).symm, hrep, hcausal, hrep.isPastInextendible_iff.1 hγ, hunit⟩
 
 end Complete

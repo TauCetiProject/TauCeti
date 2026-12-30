@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Lipschitz.Curve.Velocity
 public import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 public import TauCeti.Geometry.Manifold.Curve.AbsolutelyContinuous
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve.Chart
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.ChangeOfParameter.Primitive
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.IntegrableDeriv
@@ -137,7 +138,9 @@ theorem pathELength_eq_ofReal_integral_norm_curveVelocity
       ENNReal.ofReal_eq_zero, neg_nonpos]
     exact intervalIntegral.integral_nonneg hba fun _ _ ↦ norm_nonneg _
 
-/-- The arc length between two parameters `x ≤ y` is the distance of their arc length parameters. -/
+/-- For a locally absolutely continuous curve on an interval that is differentiable almost
+everywhere, the length between two parameters `a ≤ b` is the distance of their arc length
+parameters, measured from `t₀`. -/
 theorem pathELength_eq_edist_integral (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
     (hs : s.OrdConnected) (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (ht₀ : t₀ ∈ s)
     (ha : a ∈ s) (hb : b ∈ s) (hab : a ≤ b) :
@@ -151,7 +154,8 @@ theorem pathELength_eq_edist_integral (h : IsLocallyAbsolutelyContinuousCurveOn 
       (h.intervalIntegrable_norm_curveVelocity hs hd ht₀ ha),
     abs_of_nonneg (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)]
 
-/-- The arc length is nondecreasing. -/
+/-- The arc length of a locally absolutely continuous curve on an interval that is differentiable
+almost everywhere is nondecreasing. -/
 theorem monotoneOn_integral_norm_curveVelocity (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
     (hs : s.OrdConnected) (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (ht₀ : t₀ ∈ s) :
     MonotoneOn (fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) s := fun x hx y hy hxy ↦ by
@@ -223,8 +227,9 @@ theorem isOrientedChangeOfParameter_integral_norm_curveVelocity_Icc (hab : a ≤
   rwa [hσ.continuousOn.image_Icc_of_monotoneOn hab hσ.strictMonoOn.monotoneOn,
     intervalIntegral.integral_same] at hσ
 
-/-- If `γ = δ ∘ σ` on the parameter interval, with `σ` the arc length of `γ`, then `δ` has unit
-speed at almost every parameter. -/
+/-- Let `γ` be locally absolutely continuous on an interval with nonzero velocity at almost every
+parameter. If `γ = δ ∘ σ` on this interval, with `σ` the arc length of `γ`, then `δ` has unit speed
+at almost every parameter. -/
 theorem ae_norm_curveVelocity_eq_one (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
     (hs : s.OrdConnected) (h0 : ∀ᵐ t, t ∈ s → curveVelocity I γ t ≠ 0) (ht₀ : t₀ ∈ s)
     (hδ : EqOn γ (δ ∘ fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) s) :

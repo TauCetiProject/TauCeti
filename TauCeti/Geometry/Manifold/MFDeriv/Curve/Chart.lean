@@ -17,11 +17,8 @@ trivialization of the tangent bundle at `x`.
 
 ## Main results
 
-* `TauCeti.Manifold.mdifferentiableAt_of_curveVelocity_ne_zero`: a curve is differentiable where its
-  velocity is nonzero.
 * `ContinuousAt.symmL_deriv_extChartAt_comp` and `ContinuousAt.deriv_extChartAt_comp`: velocities
   and derivatives of coordinate curves.
-* `MDifferentiableAt.differentiableAt_extChartAt_comp`: differentiability in coordinates.
 -/
 
 public section
@@ -34,14 +31,8 @@ namespace TauCeti.Manifold
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {γ : 𝕜 → M}
-
-/-- A curve with nonzero velocity at `t` is differentiable there. -/
-theorem mdifferentiableAt_of_curveVelocity_ne_zero {t : 𝕜} (h : curveVelocity I γ t ≠ 0) :
-    MDifferentiableAt 𝓘(𝕜, 𝕜) I γ t :=
-  not_imp_comm.1 curveVelocity_eq_zero_of_not_mdifferentiableAt h
-
-variable [IsManifold I 1 M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {γ : 𝕜 → M}
 
 /-- The inverse of the trivialization at `x` maps the derivative of a curve read in the chart at `x`
 to the velocity of the curve. Differentiability is not needed: otherwise both sides vanish. -/
@@ -61,14 +52,5 @@ theorem _root_.ContinuousAt.deriv_extChartAt_comp {t : 𝕜} {x : M} (hγ : Cont
         (curveVelocity I γ t) := by
   rw [← hγ.symmL_deriv_extChartAt_comp hx, Trivialization.continuousLinearMapAt_symmL]
   rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
-
-/-- The reading of a differentiable map from a normed space in a chart is differentiable wherever
-the value of the map is in the domain of the chart. -/
-theorem _root_.MDifferentiableAt.differentiableAt_extChartAt_comp {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : F → M} {z : F} {x : M}
-    (hf : MDifferentiableAt 𝓘(𝕜, F) I f z) (hx : f z ∈ (extChartAt I x).source) :
-    DifferentiableAt 𝕜 (extChartAt I x ∘ f) z :=
-  mdifferentiableAt_iff_differentiableAt.1
-    ((mdifferentiableAt_extChartAt (by rwa [← extChartAt_source I])).comp z hf)
 
 end TauCeti.Manifold

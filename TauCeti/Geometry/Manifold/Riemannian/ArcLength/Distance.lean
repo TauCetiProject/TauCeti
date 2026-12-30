@@ -12,6 +12,8 @@ import TauCeti.Geometry.Manifold.Curve.Endpoint.Complete
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.MeasureTheory.Function.MetricDerivative.Comparison
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -20,14 +22,21 @@ import TauCeti.Topology.EMetricSpace.Lipschitz
 On a manifold whose extended distance is the Riemannian distance of a continuous Riemannian metric,
 the metric derivative of a curve at a point of differentiability is its Riemannian speed. Hence the
 distance between two points of an absolutely continuous curve that is differentiable almost
-everywhere is at most the length of the curve between them, and a curve of speed at most `K` is
-`K`-Lipschitz. Mathlib's `Manifold.riemannianEDist` is an infimum over `C¹` curves, so this is not
-part of its definition. Differentiability almost everywhere is automatic in finite dimensions, but
-not in general: the curve `t ↦ 1_[0, t]` in `L¹([0, 1])` is Lipschitz and nowhere differentiable, so
-the integral of its speed, with the junk value `0`, vanishes.
+everywhere is at most the length of the curve between them, and if such a curve has speed at most
+`K` almost everywhere, it is `K`-Lipschitz. Mathlib's `Manifold.riemannianEDist` is an infimum over
+`C¹` curves, so this is not part of its definition.
 
-If the Riemannian distance is complete, a curve that is inextendible at one end has infinite length
-towards that end.
+Differentiability almost everywhere is a restriction only if the model space is incomplete: a
+complete model space of a Riemannian manifold is isomorphic to a Hilbert space, where absolutely
+continuous curves are differentiable almost everywhere. It cannot be omitted in general. In
+`C([0, 1])` with the `L²` inner product, the curve `γ t = fun x ↦ max (t - x) 0`, `t ∈ [0, 1]`, is
+`1`-Lipschitz. Its difference quotients at `t ∈ (0, 1)` converge in `L²([0, 1])` to the indicator
+function of `[0, t]`, which is not continuous, so `γ` is not differentiable at `t`. Hence the
+integral of its speed, with the junk value `0`, vanishes.
+
+If the Riemannian distance is complete, a locally absolutely continuous curve on an interval that is
+differentiable almost everywhere and inextendible at one end has infinite length towards that end.
+Its arc length parameters then form a half-line, or all of `ℝ` if it is inextendible at both ends.
 
 ## Main results
 
@@ -39,6 +48,8 @@ In the namespace `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn`:
 * `lipschitzOnWith_of_ae_norm_curveVelocity_le`: curves of bounded speed are Lipschitz.
 * `not_bddAbove_image_integral_norm_curveVelocity` and
   `not_bddBelow_image_integral_norm_curveVelocity`: inextendible curves have infinite length.
+* `image_integral_norm_curveVelocity_eq_univ`, `image_integral_norm_curveVelocity_eq_Ici` and
+  `image_integral_norm_curveVelocity_eq_Iic`: the arc length parameters of inextendible curves.
 -/
 
 public section
@@ -132,7 +143,8 @@ theorem edist_le_pathELength (h : IsLocallyAbsolutelyContinuousCurveOn I γ (Icc
         rw [uIoc_of_le hab, restrict_Ioc_eq_restrict_Icc,
           pathELength_eq_setLIntegral_enorm_curveVelocity_Icc]
 
-/-- The distance between two points of a curve is at most the distance of their arc length
+/-- For a locally absolutely continuous curve on an interval that is differentiable almost
+everywhere, the distance between two points of the curve is at most the distance of their arc length
 parameters. -/
 theorem edist_le_edist_integral_norm_curveVelocity
     (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hs : s.OrdConnected)
@@ -147,8 +159,9 @@ theorem edist_le_edist_integral_norm_curveVelocity
   rw [← h.pathELength_eq_edist_integral hs hd ht₀ ha hb hab]
   exact (h.mono hsub).edist_le_pathELength (hd.mono fun _ ht hmem ↦ ht (hsub hmem)) hab
 
-/-- **Curves of bounded speed are Lipschitz** for the Riemannian distance, on every parameter
-interval and with the same constant. -/
+/-- **Curves of bounded speed are Lipschitz.** A locally absolutely continuous curve on an interval
+that is differentiable with speed at most `K` at almost every parameter is `K`-Lipschitz for the
+Riemannian distance. -/
 theorem lipschitzOnWith_of_ae_norm_curveVelocity_le
     (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hs : s.OrdConnected)
     (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) {K : ℝ≥0}
@@ -170,7 +183,8 @@ theorem lipschitzOnWith_of_ae_norm_curveVelocity_le
           abs_of_nonneg (sub_nonneg.2 hxy)]
 
 /-- **Future inextendible curves have infinite length towards the future** in a complete Riemannian
-manifold: their arc length is not bounded above. -/
+manifold: if a locally absolutely continuous curve on an interval is differentiable almost
+everywhere and future inextendible, then its arc length is not bounded above. -/
 theorem not_bddAbove_image_integral_norm_curveVelocity [CompleteSpace M]
     (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hs : s.OrdConnected)
     (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (hγ : IsFutureInextendible γ s)
@@ -179,13 +193,51 @@ theorem not_bddAbove_image_integral_norm_curveVelocity [CompleteSpace M]
     h.edist_le_edist_integral_norm_curveVelocity hs hd ht₀ hx hy
 
 /-- **Past inextendible curves have infinite length towards the past** in a complete Riemannian
-manifold: their arc length is not bounded below. -/
+manifold: if a locally absolutely continuous curve on an interval is differentiable almost
+everywhere and past inextendible, then its arc length is not bounded below. -/
 theorem not_bddBelow_image_integral_norm_curveVelocity [CompleteSpace M]
     (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hs : s.OrdConnected)
     (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (hγ : IsPastInextendible γ s)
     (ht₀ : t₀ ∈ s) : ¬BddBelow ((fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) '' s) :=
   hγ.not_bddBelow_image (h.monotoneOn_integral_norm_curveVelocity hs hd ht₀) fun _ hx _ hy ↦
     h.edist_le_edist_integral_norm_curveVelocity hs hd ht₀ hx hy
+
+/-- In a complete Riemannian manifold, let `γ` be a locally absolutely continuous curve on an
+interval that is differentiable almost everywhere and inextendible at both ends. Its arc length,
+measured from any parameter, takes all real values. -/
+theorem image_integral_norm_curveVelocity_eq_univ [CompleteSpace M]
+    (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hs : s.OrdConnected)
+    (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (hp : IsPastInextendible γ s)
+    (hf : IsFutureInextendible γ s) (ht₀ : t₀ ∈ s) :
+    (fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) '' s = univ :=
+  (h.locallyIntegrableOn_norm_curveVelocity hs hd).ordConnected_image_primitive hs t₀
+    |>.isPreconnected.eq_univ_of_unbounded
+    (h.not_bddBelow_image_integral_norm_curveVelocity hs hd hp ht₀)
+    (h.not_bddAbove_image_integral_norm_curveVelocity hs hd hf ht₀)
+
+/-- In a complete Riemannian manifold, let `γ` be a locally absolutely continuous curve on an
+interval with least element `t₀` that is differentiable almost everywhere and future inextendible.
+Its arc length measured from `t₀` takes exactly the values in `[0, ∞)`. -/
+theorem image_integral_norm_curveVelocity_eq_Ici [CompleteSpace M]
+    (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hs : s.OrdConnected)
+    (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (hγ : IsFutureInextendible γ s)
+    (ht₀ : IsLeast s t₀) : (fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) '' s = Ici 0 :=
+  (h.locallyIntegrableOn_norm_curveVelocity hs hd).ordConnected_image_primitive hs t₀
+    |>.eq_Ici_of_isLeast
+    (by simpa using (h.monotoneOn_integral_norm_curveVelocity hs hd ht₀.1).map_isLeast ht₀)
+    (h.not_bddAbove_image_integral_norm_curveVelocity hs hd hγ ht₀.1)
+
+/-- In a complete Riemannian manifold, let `γ` be a locally absolutely continuous curve on an
+interval with greatest element `t₀` that is differentiable almost everywhere and past inextendible.
+Its arc length measured from `t₀` takes exactly the values in `(-∞, 0]`. -/
+theorem image_integral_norm_curveVelocity_eq_Iic [CompleteSpace M]
+    (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hs : s.OrdConnected)
+    (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (hγ : IsPastInextendible γ s)
+    (ht₀ : IsGreatest s t₀) : (fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) '' s = Iic 0 :=
+  (h.locallyIntegrableOn_norm_curveVelocity hs hd).ordConnected_image_primitive hs t₀
+    |>.eq_Iic_of_isGreatest
+    (by simpa using (h.monotoneOn_integral_norm_curveVelocity hs hd ht₀.1).map_isGreatest ht₀)
+    (h.not_bddBelow_image_integral_norm_curveVelocity hs hd hγ ht₀.1)
 
 end IsLocallyAbsolutelyContinuousCurveOn
 

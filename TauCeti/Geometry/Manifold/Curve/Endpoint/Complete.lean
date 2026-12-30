@@ -44,8 +44,8 @@ theorem IsFutureInextendible.not_bddAbove_image (hγ : IsFutureInextendible γ s
   have hlim := tendsto_atTop_ciSup (f := fun x : s ↦ σ x)
     (fun x y hxy ↦ hσ x.property y.property hxy)
     (by rwa [← image_eq_range])
-  obtain ⟨p, hp⟩ := hlim.exists_tendsto_of_edist_le (g := fun x : s ↦ γ x)
-    fun x y ↦ h x x.property y y.property
+  obtain ⟨p, hp⟩ := cauchy_map_iff_exists_tendsto.1 <|
+    hlim.cauchy_map.map_of_edist_le (g := fun x : s ↦ γ x) fun x y ↦ h x x.property y y.property
   exact isFutureInextendible_iff.1 hγ ⟨p, hasFutureEndpoint_iff.2 hp⟩
 
 /-- **Past inextendible curves in a complete space have infinite length.** If the nondecreasing
@@ -58,8 +58,8 @@ theorem IsPastInextendible.not_bddBelow_image (hγ : IsPastInextendible γ s)
   have hlim := tendsto_atBot_ciInf (f := fun x : s ↦ σ x)
     (fun x y hxy ↦ hσ x.property y.property hxy)
     (by rwa [← image_eq_range])
-  obtain ⟨p, hp⟩ := hlim.exists_tendsto_of_edist_le (g := fun x : s ↦ γ x)
-    fun x y ↦ h x x.property y y.property
+  obtain ⟨p, hp⟩ := cauchy_map_iff_exists_tendsto.1 <|
+    hlim.cauchy_map.map_of_edist_le (g := fun x : s ↦ γ x) fun x y ↦ h x x.property y y.property
   exact isPastInextendible_iff.1 hγ ⟨p, hasPastEndpoint_iff.2 hp⟩
 
 end TauCeti
