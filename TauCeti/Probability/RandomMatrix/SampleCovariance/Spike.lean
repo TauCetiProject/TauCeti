@@ -340,9 +340,10 @@ private theorem ae_tendsto_spikedCorner {x : ℕ × ℕ → Ω → ℂ} {ν : Me
           (𝓝 (if 1 + √(y : ℝ) < ℓ then (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) else 0)) := by
   have hy' : (0 : ℝ) < y := NNReal.coe_pos.2 hy
   have hqp : ∀ᶠ n in atTop, max (p n - 1) 1 = p n - 1 :=
-    (hp.eventually_max_sub_one_add_eq_of_natCast_div hy' 1).mono fun n hn ↦ by omega
+    ((hp.atTop_of_natCast_div hy' tendsto_id).eventually_max_sub_one_add_eq 1).mono
+      fun n hn ↦ by omega
   filter_upwards [ae_tendsto_iSup_eigenvalues_sampleCovarianceCompanion_and_quadraticForm hx hindep
-    hvar hsub hy (hp.natCast_max_sub_one_div hy' 1)] with ω ⟨hedge, hiso⟩
+    hvar hsub hy (hp.natCast_max_sub_one_div tendsto_id 1)] with ω ⟨hedge, hiso⟩
   exact ⟨tendsto_iSup_eigenvalues_spikedCorner (a := fun ij ↦ x ij ω) hℓ hqp hedge hiso,
     fun e he he₁ ↦ tendsto_norm_sq_apply_zero_spikedCorner (a := fun ij ↦ x ij ω) hy hℓ hqp hedge
       hiso he he₁⟩

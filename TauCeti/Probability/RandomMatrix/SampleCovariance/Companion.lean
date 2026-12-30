@@ -18,8 +18,6 @@ import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
 import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Probability.Independence.Matrix
-import TauCeti.Probability.Independence.Pi
-import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.RandomMatrix.QuadraticForm
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Edge
@@ -51,8 +49,8 @@ The limit of the corresponding matrix of sesquilinear forms is `m(t) • 1`.
   namespace `TauCeti.Probability`: the isotropic law in an independent direction, at every real
   point above the edge.
 * `ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_smul_one_mul`, in the same
-  namespace: the isotropic law in the directions of finitely many further rows, for sub-Gaussian
-  entries, at every real point above the edge.
+  namespace: the isotropic law in the directions of the conjugates of finitely many further rows,
+  for sub-Gaussian entries, at every real point above the edge.
 
 ## References
 
@@ -189,46 +187,27 @@ theorem ae_forall_tendsto_star_dotProduct_inv_sampleCovarianceCompanion_sub_smul
     ((htrace z (ne_of_gt hz.1)).const_mul ((∫ z, ‖z‖ ^ 2 ∂ν₀ : ℝ) : ℂ))
   simpa only [sub_add_cancel, zero_add] using h
 
-/-! ### The isotropic law in the direction of finitely many rows -/
+/-! ### The isotropic law in the directions of finitely many conjugated rows -/
 
 section Rows
 
 variable {r : ℕ}
 
-/-- The combinations of the first `r` rows of the array with coefficients `a` have a common law in
-all columns, with second moment `∑ i, ‖a i‖ ^ 2`. -/
-private lemma exists_hasLaw_sum_star_mul (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P)
-    (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hsub : ∀ ij, IsSubgaussianVector (x ij) K P) (a : Fin r → ℂ) :
-    ∃ ν₀ : Measure ℂ, (∀ j : ℕ, HasLaw (fun ω ↦ ∑ i : Fin r, star (x (i, j) ω) * a i) ν₀ P) ∧
-      ∫ z, ‖z‖ ^ 2 ∂ν₀ = ∑ i, ‖a i‖ ^ 2 := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have hstar : Measurable (star : ℂ → ℂ) := continuous_star.measurable
-  have hcol (j : ℕ) := (Prod.mk_left_injective j).comp (Fin.val_injective (n := r))
-  have hlaw (j : ℕ) := iIndepFun.hasLaw_sum_mul (X := fun (i : Fin r) ω ↦ star (x (i, j) ω))
-    (s := Finset.univ) ((hindep.precomp ((hcol j).comp Subtype.val_injective)).comp (fun _ ↦ star)
-      fun _ ↦ hstar) (fun i _ ↦ (hasLaw_map hstar.aemeasurable).fun_comp (hx (i, j))) a
-  simp only [mul_comm (a _)] at hlaw
-  refine ⟨_, hlaw, ?_⟩
-  have h1 (i : Fin r) : ∫ ω, ‖x (i, 0) ω‖ ^ 2 ∂P = 1 :=
-    ((hx (i, 0)).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)).trans hvar
-  rw [← (hlaw 0).integral_comp (by fun_prop)]
-  exact (integral_norm_sum_star_mul_sq_of_pairwise_indepFun (fun i _ ↦ (hsub (_, 0)).memLp 2)
-    (fun i _ ↦ (hsub (_, 0)).integral_eq_zero)
-    (fun _ _ _ _ ↦ (hindep.precomp (hcol 0)).indepFun) a).trans
-      (Finset.sum_congr rfl fun i _ ↦ (congrArg _ (h1 i)).trans (mul_one _))
-
-/-- The companion of the rows `r, r + 1, …` of the array is independent of the combinations of its
-first `r` rows. -/
+/-- The companion of the rows `r, r + 1, …` of the array is independent of the linear combinations
+of the conjugates of its first `r` rows. -/
 private lemma indepFun_sampleCovarianceCompanion_sum_star_mul (hx : ∀ ij, HasLaw (x ij) ν P)
     (hindep : iIndepFun x P) (a : Fin r → ℂ) (s n : ℕ) :
     IndepFun (fun ω ↦ sampleCovarianceCompanion (fun ij ↦ x (ij.1 + r, ij.2) ω) s n)
-      (fun ω (j : Fin n) ↦ ∑ i : Fin r, star (x (i, j) ω) * a i) P :=
-  (hindep.indepFun_rows_sum_star_mul (fun ij ↦ (hx ij).aemeasurable) continuous_star.measurable
+      (fun ω (j : Fin n) ↦ ∑ i : Fin r, star (x (i, j) ω) * a i) P := by
+  have hrow := iIndepFun.matrix_row (P := P) (X := fun ω ↦ Matrix.of fun i j ↦ x (i, j) ω)
+  simp only [row_of, of_apply] at hrow
+  exact ((hrow hindep fun i j ↦ (hx _).aemeasurable).indepFun_rows_sum_star_mul
+    (fun i ↦ aemeasurable_pi_iff.2 fun j ↦ (hx (i, j)).aemeasurable) continuous_star.measurable
     (f := (· + r)) (g := Fin.val) (s := Finset.univ) (fun k i _ ↦ by omega) a).comp
       (ψ := fun (z : ℕ → ℂ) (j : Fin n) ↦ z j) (measurable_sampleCovarianceCompanion s n)
       (by fun_prop)
 
-/-- **The isotropic law for the companion in the direction of finitely many independent rows.** Let
+/-- **The isotropic law for the companion in the directions of finitely many conjugated rows.** Let
 the entries of an array indexed by `ℕ × ℕ` be independent sub-Gaussian complex variables with a
 common law of unit second absolute moment. Let `q(n) / n → y > 0`, let `Xₙ` be the `q(n) × n` matrix
 of the first `n` entries of the rows `r, …, r + q(n) - 1`, and let `Uₙ` be the `n × r` matrix whose
@@ -250,15 +229,23 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_sm
   have hinj : Function.Injective fun ij : ℕ × ℕ ↦ (ij.1 + r, ij.2) :=
     (add_left_injective r).prodMap Function.injective_id
   have hcol (k : ℕ) := (Prod.mk_left_injective k).comp (Fin.val_injective (n := r))
-  have hrows := (Fin.val_injective (n := r)).prodMap (Function.injective_id (α := ℕ))
-  choose ν₀ hlaw hsq using exists_hasLaw_sum_star_mul (r := r) hx hindep hvar hsub
+  have hrows : Function.Injective fun ij : Fin r × ℕ ↦ ((ij.1 : ℕ), ij.2) :=
+    Fin.val_injective.prodMap Function.injective_id
+  choose ν₀ hlaw hsq using exists_hasLaw_sum_star_mul
+    (X := fun ij : Fin r × ℕ ↦ x (ij.1, ij.2)) (s := Finset.univ) (fun j ↦ hindep.precomp (hcol j))
+    (fun i _ j ↦ hx _) (fun _ _ ↦ hν.integral_eq_zero) (fun _ _ ↦ hν.memLp 2)
+  simp only [hvar, mul_one] at hsq
+  have hcols := iIndepFun.matrix_col (P := P)
+    (X := fun ω ↦ Matrix.of fun (i : Fin r) (j : ℕ) ↦ x (i, j) ω)
+  simp only [col_apply', of_apply] at hcols
+  have hcomb := (hcols (hindep.precomp hrows) fun i j ↦ (hx _).aemeasurable).iIndepFun_sum_star_mul
+    (X := fun ij : Fin r × ℕ ↦ x (ij.1, ij.2)) continuous_star.measurable Finset.univ
   let a (i j : Fin r) (c : ℂ) : Fin r → ℂ := Pi.single i 1 + c • Pi.single j 1
   have hdir := ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
     (ae_ball_iff (Set.toFinite ({0, 1, Complex.I} : Set ℂ)).countable).2 fun c _ ↦
       ae_forall_tendsto_star_dotProduct_inv_sampleCovarianceCompanion_sub_smul_one_mulVec
         (fun ij ↦ hx _) (hindep.precomp hinj) hν.integral_eq_zero hvar (hν.memLp 4) hy hq
-        (hlaw (a i j c)) ((hindep.precomp hrows).iIndepFun_sum_star_mul
-          (fun ij ↦ (hx _).aemeasurable) continuous_star.measurable Finset.univ (a i j c))
+        (hlaw (a i j c)) (hcomb (a i j c))
         (fun k ↦ (hindep.precomp (hcol k)).isSubgaussianVector_sum_star_mul
           (fun i _ ↦ hsub (i, k)) _) fun n ↦
             indepFun_sampleCovarianceCompanion_sum_star_mul hx hindep (a i j c) (q n) n

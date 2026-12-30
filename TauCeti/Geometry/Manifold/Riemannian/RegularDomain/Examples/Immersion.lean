@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Immersion
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.Ball
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.Exterior
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.ProjectionSublevel
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Balls, exteriors and cylinders: the boundary as an immersed hypersurface
@@ -54,16 +55,12 @@ namespace TauCeti
 variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {c : ℝ}
 
-/-- `(√c)⁻¹ (√c)⁻¹ = c⁻¹` for `0 ≤ c`. -/
-private theorem inv_sqrt_mul_inv_sqrt (hc : 0 ≤ c) : (√c)⁻¹ * (√c)⁻¹ = c⁻¹ := by
-  rw [← mul_inv, Real.mul_self_sqrt hc]
-
 omit [FiniteDimensional ℝ E] in
 /-- `((√c)⁻¹ b) • -((√c)⁻¹ • x) = -(c⁻¹ b) • x` for `0 ≤ c`, stated in `E` for use on tangent
 vectors. -/
 private theorem inv_sqrt_mul_smul_neg_inv_sqrt_smul (hc : 0 ≤ c) (b : ℝ) (x : E) :
     ((√c)⁻¹ * b) • -((√c)⁻¹ • x) = -(c⁻¹ * b) • x := by
-  rw [smul_neg, smul_smul, ← neg_smul, ← inv_sqrt_mul_inv_sqrt hc]
+  rw [smul_neg, smul_smul, ← neg_smul, ← Real.inv_sqrt_mul_inv_sqrt hc]
   congr 2
   ring
 
@@ -72,7 +69,7 @@ omit [FiniteDimensional ℝ E] in
 vectors. -/
 private theorem neg_inv_sqrt_mul_smul_inv_sqrt_smul (hc : 0 ≤ c) (b : ℝ) (x : E) :
     (-(√c)⁻¹ * b) • ((√c)⁻¹ • x) = -(c⁻¹ * b) • x := by
-  rw [smul_smul, ← inv_sqrt_mul_inv_sqrt hc]
+  rw [smul_smul, ← Real.inv_sqrt_mul_inv_sqrt hc]
   congr 1
   ring
 

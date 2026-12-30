@@ -149,7 +149,7 @@ theorem card_le_eigenvalues₀_add_mul_mul_conjTranspose_le [DecidableEq m] (hA 
     have hpd := (hA.posDef_smul_one_sub_iff x).2 fun i ↦ by
       rw [← hA.eigenvalues_apply_equivOfCardEq]
       exact hx _
-    have := (RCLike.pos_iff.1 (hpd.dotProduct_mulVec_pos hv)).1
+    have := hpd.re_dotProduct_pos hv
     rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), ← neg_sub, neg_mulVec, dotProduct_neg,
       map_neg] at this
     linarith

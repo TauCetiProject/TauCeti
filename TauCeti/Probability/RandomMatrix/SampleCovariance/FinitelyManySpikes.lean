@@ -8,15 +8,16 @@ module
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
+public import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
 import TauCeti.Analysis.Matrix.Eigenvalues.SpectralProjector
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.SpectralProjector
 import TauCeti.Analysis.Matrix.SampleCovariance.Eigenvalues
 import TauCeti.Analysis.Matrix.SampleCovariance.Spike
 import TauCeti.Analysis.Matrix.SpectralMeasure.ExtremeEigenvalues
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
-import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
 import TauCeti.Probability.Moments.SubGaussian.ToComplex
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Companion
 import TauCeti.Probability.RandomMatrix.SampleCovariance.MarchenkoPastur
@@ -29,24 +30,27 @@ import TauCeti.Topology.Order.Lattice
 
 Let `Xₙ` be the top-left `p(n) × n` corner of an array of independent real or complex entries with a
 common sub-Gaussian law of unit second absolute moment, where `p(n) / n → y > 0`, and let `T` be
-diagonal with entries `τ₀ ≥ ⋯ ≥ τ_{r - 1}` and `τᵢ = 1` for `i ≥ r`. This file describes the largest
+diagonal with spikes `τ₀, …, τ_{r - 1}` and `τᵢ = 1` for `i ≥ r`. This file describes the largest
 eigenvalues of the sample covariance `Sₙ = T^{1/2} Xₙ Xₙᴴ T^{1/2} / n` and their eigenvectors. Here
 `T^{1/2}` has the entries `√τᵢ`, which are `0` for negative `τᵢ`, so `T^{1/2}` is the square root of
 `T₊ = diag(max τᵢ 0)`. A spike `τⱼ > 1 + √y` creates the outlier `τⱼ (1 + y / (τⱼ - 1))` above the
 edge `(1 + √y)²` of the Marchenko–Pastur law `MP_y`; any other spike sends the `j`-th largest
-eigenvalue to the edge. The spectral projector at an outlier, compressed to finitely many
-coordinates, tends to a multiple of the projector on the coordinates of the spikes that create it.
-This covers repeated spikes; the overlaps of individual eigenvectors are computed for simple
-supercritical spikes only, that is, for `τⱼ > 1 + √y` different from all the other `τᵢ`.
+eigenvalue to the edge. For the limits of the ordered eigenvalues, the spikes above `1 + √y` come
+first and in nonincreasing order, and the other spikes follow in any order.
+
+The spectral projector at an outlier, compressed to finitely many coordinates, tends to a multiple
+of the projector on the coordinates of the spikes that create it. This covers repeated spikes; the
+overlaps of individual eigenvectors are computed for simple supercritical spikes only, that is, for
+`τⱼ > 1 + √y` different from all the other `τᵢ`.
 
 ## Proof
 
 The companion `Xₙᴴ T₊ Xₙ / n` has the same nonzero eigenvalues as `Sₙ`. It is a perturbation
-`A + U Θ₊ Uᴴ` of the companion `A` of the rows `r, r + 1, …`, where the columns of `U` come from the
-rows `0, …, r - 1` and `Θ₊` is the block of `T₊` with the entries `max τᵢ 0`, `i < r`. The isotropic
-law for `A` in the directions `U` reduces the claims to the deterministic theorems on finite-rank
-perturbations, and a spectral projector of `Sₙ` is recovered from the functional calculus of its
-companion.
+`A + U Θ₊ Uᴴ` of the companion `A` of the rows `r, r + 1, …`, where the columns of `U` are the
+conjugates of the rows `0, …, r - 1`, divided by `√n`, and `Θ₊` is the block of `T₊` with the
+entries `max τᵢ 0`, `i < r`. The isotropic law for `A` in the directions `U` reduces the claims to
+the deterministic theorems on finite-rank perturbations, and a spectral projector of `Sₙ` is
+recovered from the functional calculus of its companion.
 
 ## Main results
 
@@ -112,23 +116,21 @@ private lemma spikeRows_eq_smul (a : ℕ × ℕ → ℂ) (r n : ℕ) :
   ext j i
   simp only [of_apply, Matrix.smul_apply, conjTranspose_apply, Complex.real_smul]
 
-private lemma inv_sqrt_mul_inv_sqrt_natCast (n : ℕ) :
-    (√(n : ℝ))⁻¹ * (√(n : ℝ))⁻¹ = 1 / (Fintype.card (Fin n) : ℝ) := by
-  rw [← mul_inv, Real.mul_self_sqrt n.cast_nonneg, Fintype.card_fin, one_div]
-
 private lemma spikeRows_mul_mul_conjTranspose (a : ℕ × ℕ → ℂ) (r n : ℕ)
     (D : Matrix (Fin r) (Fin r) ℂ) : spikeRows a r n * D * (spikeRows a r n)ᴴ =
       (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ * D *
         Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j)) := by
   simp only [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, star_trivial,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_sqrt_mul_inv_sqrt_natCast]
+    Matrix.smul_mul, Matrix.mul_smul, smul_smul, Real.inv_sqrt_mul_inv_sqrt n.cast_nonneg,
+    Fintype.card_fin, one_div]
 
 private lemma conjTranspose_spikeRows_mul_mul (a : ℕ × ℕ → ℂ) (r n : ℕ)
     (M : Matrix (Fin n) (Fin n) ℂ) : (spikeRows a r n)ᴴ * M * spikeRows a r n =
       (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j)) * M *
         (Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ) := by
   simp only [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, star_trivial,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_sqrt_mul_inv_sqrt_natCast]
+    Matrix.smul_mul, Matrix.mul_smul, smul_smul, Real.inv_sqrt_mul_inv_sqrt n.cast_nonneg,
+    Fintype.card_fin, one_div]
 
 /-- The companion of the spiked data matrix is a finite-rank perturbation of the companion of the
 rows without a spike. -/
@@ -171,8 +173,8 @@ variable {p : ℕ → ℕ} {a : ℕ × ℕ → ℂ}
 /-- The properties of an array `a` on which the limits of the spiked sample covariances depend. For
 every `r`, the companions of the rows `r, r + 1, …` have no eigenvalue above the edge of `MP_y` in
 the limit, more and more eigenvalues close to the edge, and a Marchenko–Pastur isotropic law in the
-directions of the rows `0, …, r - 1`. Moreover, for large `n`, `p n > r` and these rows, divided by
-`√n`, have squared length at most `2`. -/
+directions of the conjugates of the rows `0, …, r - 1`. Moreover, for large `n`, `p n > r` and these
+rows, divided by `√n`, have squared length at most `2`. -/
 private structure IsGoodArray (y : ℝ≥0) (p : ℕ → ℕ) (a : ℕ × ℕ → ℂ) : Prop where
   size (r : ℕ) : ∀ᶠ n in atTop, max (p n - r) 1 + r = p n
   edge (r : ℕ) (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) : ∀ᶠ n in atTop, ∀ j,
@@ -188,7 +190,8 @@ private structure IsGoodArray (y : ℝ≥0) (p : ℕ → ℕ) (a : ℕ × ℕ �
 
 /-- The eigenvalues of the companions converge. -/
 private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArray y p a)
-    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) (j : ℕ) {μ : ℕ → ℝ}
+    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn (marchenkoPasturSpikeLimit y ∘ τ) (Set.Iio r))
+    (j : ℕ) {μ : ℕ → ℝ}
     (hμ : ∀ᶠ n in atTop, ∃ h : j < Fintype.card (Fin n),
       (isHermitian_spikedCompanion τ a r (max (p n - r) 1) n).eigenvalues₀ ⟨j, h⟩ = μ n) :
     Tendsto μ atTop (𝓝 (marchenkoPasturSpikeLimit y (τ j))) := by
@@ -199,7 +202,7 @@ private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArr
         (h.trans_eq (marchenkoPasturSpikeLimit_max_zero y _).symm))
       (fun _ _ ht h ↦ (one_add_mul_marchenkoPasturCompanion_pos_iff_spikeLimit_lt ht).2
         ((marchenkoPasturSpikeLimit_max_zero y _).trans_lt h))
-      (fun i i' h ↦ monotone_marchenkoPasturSpikeLimit y (hanti i.isLt i'.isLt h)) (i := ⟨j, hj⟩)
+      (fun i i' h ↦ hanti i.isLt i'.isLt h) (i := ⟨j, hj⟩)
       (one_add_sqrt_sq_le_marchenkoPasturSpikeLimit y (τ j))
       (fun _ t ht ↦ (ha.bulk r t ht).eventually_gt_atTop _) hμ
   · rw [spikeLimit_eq_edge hτ hj]
@@ -210,7 +213,8 @@ private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArr
 
 /-- The eigenvalues of the spiked sample covariances converge. -/
 private lemma IsGoodArray.tendsto_eigenvalues₀ (ha : IsGoodArray y p a)
-    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) (j : ℕ) :
+    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn (marchenkoPasturSpikeLimit y ∘ τ) (Set.Iio r))
+    (j : ℕ) :
     Tendsto (fun n ↦ if h : j < Fintype.card (Fin (p n)) then
       (isHermitian_sampleCovariance (spikedCorner τ a (p n) n)).eigenvalues₀ ⟨j, h⟩ else 0)
       atTop (𝓝 (marchenkoPasturSpikeLimit y (τ j))) := by
@@ -299,7 +303,7 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
   have hy' : (0 : ℝ) < y := NNReal.coe_pos.2 hy
   have hinj (r : ℕ) : Function.Injective fun ij : ℕ × ℕ ↦ (ij.1 + r, ij.2) :=
     (add_left_injective r).prodMap Function.injective_id
-  have hq (r : ℕ) := hp.natCast_max_sub_one_div hy' r
+  have hq (r : ℕ) := hp.natCast_max_sub_one_div tendsto_id r
   have (r n : ℕ) : NeZero (max (p n - r) 1) := ⟨by omega⟩
   filter_upwards [ae_all_iff.2 fun r ↦ ae_tendsto_iSup_eigenvalues_sampleCovarianceCompanion
       (x := fun ij ↦ x (ij.1 + r, ij.2)) (fun ij ↦ hx _) (hindep.precomp (hinj r))
@@ -314,8 +318,8 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
         (integrable_of_integral_eq_one hvar)] with ω hedge hbulk hiso hnorm
   have hptop (r : ℕ) : Tendsto (fun n ↦ Fintype.card (Fin (max (p n - r) 1))) atTop atTop := by
     simpa only [Fintype.card_fin] using (hq r).atTop_of_natCast_div hy' tendsto_id
-  refine ⟨hp.eventually_max_sub_one_add_eq_of_natCast_div hy', fun r t ht ↦ ?_, fun r t ht ↦ ?_,
-    hiso, fun r ↦ eventually_all.2 fun i ↦ ?_⟩
+  refine ⟨(hp.atTop_of_natCast_div hy' tendsto_id).eventually_max_sub_one_add_eq,
+    fun r t ht ↦ ?_, fun r t ht ↦ ?_, hiso, fun r ↦ eventually_all.2 fun i ↦ ?_⟩
   · exact eventually_forall_lt_of_tendsto_ciSup (hedge r) ht
   · -- Count at a nonnegative level, where the companion has at least as many eigenvalues.
     refine tendsto_atTop_mono (fun n ↦ ?_) ((hbulk r).card_lt_eigenvalues₀_atTop_of_spectralMeasure
@@ -365,17 +369,20 @@ private lemma ae_isGoodArray_toComplexStarAlgHom (hx : ∀ ij, HasLaw (x ij) ν 
 Benaych-Georges–Nadakuditi). Let the entries of an array indexed by `ℕ × ℕ` be independent real or
 complex variables with a common law `ν` of unit second absolute moment that is sub-Gaussian in every
 direction, for instance real or proper complex Gaussian. Let `p(n) / n → y > 0`, let `Xₙ` be the
-top-left `p(n) × n` corner and `Tₙ = diag(τ₀, …, τ_{p(n) - 1})`, where `τ₀ ≥ ⋯ ≥ τ_{r - 1}` are the
-spikes and `τᵢ = 1` for `i ≥ r`. Then almost surely, for every `j`, the `j`-th largest eigenvalue of
-`Tₙ^{1/2} Xₙ Xₙᴴ Tₙ^{1/2} / n` tends to `τⱼ (1 + y / (τⱼ - 1))` if `τⱼ > 1 + √y` and to the
-Marchenko–Pastur edge `(1 + √y)²` if `τⱼ ≤ 1 + √y`. Eigenvalues are counted from `j = 0` and with
-multiplicity, and spikes may be repeated. A negative `τᵢ` acts as the variance `0`. The `j`-th
-largest eigenvalue is read as `0` for the finitely many `n` with `p(n) ≤ j`. -/
+top-left `p(n) × n` corner and `Tₙ = diag(τ₀, …, τ_{p(n) - 1})`, where `τ₀, …, τ_{r - 1}` are the
+spikes and `τᵢ = 1` for `i ≥ r`. Let the limits `marchenkoPasturSpikeLimit y τᵢ` be nonincreasing in
+`i < r`, that is, let the spikes above `1 + √y` come first and in nonincreasing order; the other
+spikes may follow in any order. This holds if `τ₀ ≥ ⋯ ≥ τ_{r - 1}`, by
+`TauCeti.Probability.monotone_marchenkoPasturSpikeLimit`. Then almost surely, for every `j`, the
+`j`-th largest eigenvalue of `Tₙ^{1/2} Xₙ Xₙᴴ Tₙ^{1/2} / n` tends to `τⱼ (1 + y / (τⱼ - 1))` if
+`τⱼ > 1 + √y` and to the Marchenko–Pastur edge `(1 + √y)²` if `τⱼ ≤ 1 + √y`. Eigenvalues are counted
+from `j = 0` and with multiplicity, and spikes may be repeated. A negative `τᵢ` acts as the variance
+`0`. The `j`-th largest eigenvalue is read as `0` for the finitely many `n` with `p(n) ≤ j`. -/
 theorem ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_sqrt_mul (hx : ∀ ij, HasLaw (x ij) ν P)
     (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν)
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y))
-    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) :
+    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn (marchenkoPasturSpikeLimit y ∘ τ) (Set.Iio r)) :
     ∀ᵐ ω ∂P, ∀ j : ℕ, Tendsto (fun n ↦ if h : j < Fintype.card (Fin (p n)) then
       (isHermitian_sampleCovariance (diagonal (fun i : Fin (p n) ↦ ((√(τ i) : ℝ) : 𝕜)) *
         Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)).eigenvalues₀ ⟨j, h⟩ else 0) atTop
@@ -435,7 +442,7 @@ theorem ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_sqrt_mul
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν)
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y))
-    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) :
+    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn (marchenkoPasturSpikeLimit y ∘ τ) (Set.Iio r)) :
     ∀ᵐ ω ∂P, ∀ j, 1 + √(y : ℝ) < τ j → (∀ i, τ i = τ j → i = j) →
       ∀ e : ∀ n, Fin (p n) → 𝕜, (∀ᶠ n in atTop, ∃ h : j < Fintype.card (Fin (p n)),
           sampleCovariance (diagonal (fun i : Fin (p n) ↦ ((√(τ i) : ℝ) : 𝕜)) *

@@ -283,9 +283,7 @@ parameter within `η` of `x` is at distance at least `δ - η`. -/
 theorem sub_le_norm_eigenvalues_sub {x y : 𝕜} {δ η : ℝ}
     (hx : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - x‖) (hxy : ‖y - x‖ ≤ η) (j : n) :
     δ - η ≤ ‖(hA.eigenvalues j : 𝕜) - y‖ := by
-  have h := norm_add_le ((hA.eigenvalues j : 𝕜) - y) (y - x)
-  rw [sub_add_sub_cancel] at h
-  linarith [hx j]
+  linarith [hx j, norm_sub_le_norm_sub_add_norm_sub (hA.eigenvalues j : 𝕜) y x]
 
 /-- A real number above every eigenvalue of a Hermitian matrix lies outside its real spectrum. -/
 theorem notMem_spectrum_of_forall_eigenvalues_lt {μ : ℝ} (hμA : ∀ j, hA.eigenvalues j < μ) :

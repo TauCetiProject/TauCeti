@@ -215,11 +215,10 @@ open Filter Topology Matrix in
 that `lam j > b` differs from all other `lam i`, and `lam i ≤ b` for `i ≥ r`. For `i = j` and its
 neighbours `i = j - 1` and `i = j + 1`, let the eigenvalue with index `i` of the Hermitian matrices
 `S k`, in decreasing order, tend to `lam i`; the other eigenvalues need not converge. Here the
-eigenvalue with index `i` is read as `0` if `S k` has size at most `i`, so a neighbour that is
-eventually missing must have `lam i = 0`. Then `lam j` has a compact neighbourhood `O` above `b`
-that contains no other `lam i`, such that for all vectors `e k` that are eventually unit
-eigenvectors of `S k` with index `j`, the spectral projector of `S k` on `O` is eventually
-`e k (e k)ᴴ`. -/
+eigenvalue with index `i` is read as `0` if `S k` has size at most `i`. Then `lam j` has a compact
+neighbourhood `O` above `b` that contains no other `lam i`, such that for all vectors `e k` that are
+eventually unit eigenvectors of `S k` with index `j`, the spectral projector of `S k` on `O` is
+eventually `e k (e k)ᴴ`. -/
 theorem Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec {𝕜 κ : Type*} [RCLike 𝕜]
     {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
     {S : ∀ k, Matrix (ι k) (ι k) 𝕜} (hS : ∀ k, (S k).IsHermitian) {lam : ℕ → ℝ} {b : ℝ} {r j : ℕ}

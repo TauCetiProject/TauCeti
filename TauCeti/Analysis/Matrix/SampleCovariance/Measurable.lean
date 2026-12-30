@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Matrix.SampleCovariance.Companion
-public import TauCeti.Analysis.Matrix.SampleSecondMoment
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 
 import TauCeti.Analysis.Matrix.MeasurableSpace

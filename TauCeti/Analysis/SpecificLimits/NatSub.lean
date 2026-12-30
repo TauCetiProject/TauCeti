@@ -20,10 +20,11 @@ filter.
 Subtracting from `m i` does not destroy an upper bound on a product: if `m i * x i → c` with
 `x i ≥ 0`, then `(m i - k i) * x i` is eventually at most `d`, for every `d > c`.
 
-If `k n / n → a` with `a > 0`, then `k n → ∞`, and subtracting a constant `r` from `k n` does not
-change the limit of the proportion. The truncated values `max (k n - r) 1` are positive for every
-`n`, and they are equal to `k n - r` for large `n`. More generally, a sequence with a positive
-limiting proportion is eventually equal to an everywhere positive one.
+If `k n / n → a`, then subtracting a constant `r` from `k n` does not change the limit of the
+proportion, and neither does replacing `k n - r` by `max (k n - r) 1`, which is positive for every
+`n`. If `a > 0`, then `k n → ∞`, so that `max (k n - r) 1` is equal to `k n - r` for large `n`. More
+generally, a sequence with a positive limiting proportion is eventually equal to an everywhere
+positive one.
 
 ## Main results
 
@@ -37,9 +38,10 @@ limiting proportion is eventually equal to an everywhere positive one.
   `k i → ∞`.
 * `Filter.Tendsto.exists_neZero_and_eventually_eq_of_natCast_div`: if `k i / m i → a` with `a > 0`,
   then `k` is eventually equal to a family of positive integers with the same limiting proportion.
-* `Filter.Tendsto.eventually_max_sub_one_add_eq_of_natCast_div`,
-  `Filter.Tendsto.natCast_max_sub_one_div`: `max (k n - r) 1 + r = k n` for large `n`, and
-  `max (k n - r) 1 / n → a`, if `a > 0`.
+* `Filter.Tendsto.eventually_max_sub_one_add_eq`: if `k i → ∞`, then eventually
+  `max (k i - r) 1 + r = k i`.
+* `Filter.Tendsto.natCast_max_sub_one_div`: if `k i / m i → a` and `m i → ∞`, then
+  `max (k i - r) 1 / m i → a`.
 -/
 
 public section
@@ -111,22 +113,32 @@ theorem sub_atTop_of_natCast_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n)
     (ha : a < 1) : Tendsto (fun n ↦ n - k n) atTop atTop :=
   (hk.natCast_sub_div ha.le).atTop_of_natCast_div (sub_pos.2 ha) tendsto_id
 
-/-- If `k n / n → a` with `a > 0`, then `max (k n - r) 1` is `k n - r` for large `n`, and
-`r ≤ k n`. -/
-theorem eventually_max_sub_one_add_eq_of_natCast_div
-    (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (𝓝 a)) (ha : 0 < a) (r : ℕ) :
-    ∀ᶠ n in atTop, max (k n - r) 1 + r = k n := by
-  filter_upwards [(hk.atTop_of_natCast_div ha tendsto_id).eventually_ge_atTop (r + 1)] with n hn
+/-- If `k i → ∞`, then eventually `max (k i - r) 1` is `k i - r`, and `r ≤ k i`. -/
+theorem eventually_max_sub_one_add_eq {ι : Type*} {l : Filter ι} {k : ι → ℕ}
+    (hk : Tendsto k l atTop) (r : ℕ) : ∀ᶠ i in l, max (k i - r) 1 + r = k i := by
+  filter_upwards [hk.eventually_ge_atTop (r + 1)] with i hi
   omega
 
-/-- If `k n / n → a` with `a > 0`, then `max (k n - r) 1 / n → a`. -/
-theorem natCast_max_sub_one_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (𝓝 a))
-    (ha : 0 < a) (r : ℕ) :
-    Tendsto (fun n ↦ ((max (k n - r) 1 : ℕ) : ℝ) / n) atTop (𝓝 a) := by
-  have h := hk.sub (tendsto_natCast_atTop_atTop.const_div_atTop (r : ℝ))
-  rw [sub_zero] at h
-  refine h.congr' ((hk.eventually_max_sub_one_add_eq_of_natCast_div ha r).mono fun n hn ↦ ?_)
-  rw [← sub_div, sub_eq_iff_eq_add.2
-    (by exact_mod_cast hn.symm : (k n : ℝ) = (max (k n - r) 1 : ℕ) + r)]
+/-- If `k i / m i → a`, for natural numbers `k i` and `m i` with `m i → ∞`, then
+`max (k i - r) 1 / m i → a`. -/
+theorem natCast_max_sub_one_div {ι 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Archimedean 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
+    (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (hm : Tendsto m l atTop) (r : ℕ) :
+    Tendsto (fun i ↦ ((max (k i - r) 1 : ℕ) : 𝕜) / m i) l (𝓝 a) := by
+  have hm' : Tendsto (fun i ↦ (m i : 𝕜)) l atTop := tendsto_natCast_atTop_atTop.comp hm
+  have hlow := hk.sub (hm'.const_div_atTop (r : 𝕜))
+  have hup := hk.add (hm'.const_div_atTop (1 : 𝕜))
+  rw [sub_zero] at hlow
+  rw [add_zero] at hup
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlow hup (fun i ↦ ?_) fun i ↦ ?_
+  · dsimp only
+    rw [← sub_div]
+    gcongr
+    rw [sub_le_iff_le_add]
+    exact_mod_cast (by omega : k i ≤ max (k i - r) 1 + r)
+  · dsimp only
+    rw [← add_div]
+    gcongr
+    exact_mod_cast (by omega : max (k i - r) 1 ≤ k i + 1)
 
 end Filter.Tendsto

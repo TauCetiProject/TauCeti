@@ -184,15 +184,15 @@ theorem _root_.Filter.Tendsto.eventually_forall_re_dotProduct_pos_of_diagonal {�
       0 < RCLike.re (star x ⬝ᵥ N a *ᵥ x) := by
   have h := hN.eventually_forall_mem_re_dotProduct_pos (Submodule.pi Sᶜ fun _ ↦ ⊥) fun x hx hx₀ ↦ ?_
   · simpa only [Submodule.mem_pi, Set.mem_compl_iff, Submodule.mem_bot] using h
-  · obtain ⟨i, hi⟩ := Function.ne_iff.1 hx₀
-    have hxS (j : ι) (hj : j ∉ S) : x j = 0 := hx j hj
+  · simp only [Submodule.mem_pi, Set.mem_compl_iff, Submodule.mem_bot] at hx
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hx₀
     simp only [Matrix.star_dotProduct_diagonal_mulVec, map_sum, RCLike.re_ofReal_mul,
       RCLike.ofReal_re]
     refine Finset.sum_pos' (fun j _ ↦ ?_) ⟨i, Finset.mem_univ i, ?_⟩
     · by_cases hj : j ∈ S
       · exact mul_nonneg (hd j hj).le (sq_nonneg _)
-      · simp [hxS j hj]
-    · exact mul_pos (hd i (not_not.1 (mt (hxS i) hi))) (pow_pos (norm_pos_iff.2 hi) 2)
+      · simp [hx j hj]
+    · exact mul_pos (hd i (not_not.1 (mt (hx i) hi))) (pow_pos (norm_pos_iff.2 hi) 2)
 
 /-- Positivity of the real part of the quadratic form on nonzero vectors is an open condition
 on square real or complex matrices, Hermitian or not. -/

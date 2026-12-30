@@ -133,9 +133,11 @@ theorem exists_submodule_finrank_le_card_add_finrank {K V : Type*} [DivisionRing
     ∃ W : Submodule K V, Module.finrank K V ≤ I.card + Module.finrank K W ∧
       ∀ v ∈ W, ∀ i ∈ I, L v i = 0 := by
   let L' := funLeft K K (Subtype.val : I → ι) ∘ₗ L
-  refine ⟨ker L', ?_, fun v hv i hi ↦ congrFun (mem_ker.1 hv) ⟨i, hi⟩⟩
-  rw [← finrank_range_add_finrank_ker L']
-  gcongr
-  simpa using Submodule.finrank_le (range L')
+  refine ⟨ker L', ?_, fun v hv i hi ↦ ?_⟩
+  · rw [← finrank_range_add_finrank_ker L']
+    gcongr
+    simpa using Submodule.finrank_le (range L')
+  · simpa only [L', comp_apply, funLeft_apply, Pi.zero_apply] using
+      congrFun (mem_ker.1 hv) ⟨i, hi⟩
 
 end LinearMap

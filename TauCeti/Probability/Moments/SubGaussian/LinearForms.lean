@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.Probability.Independence.Pi
 import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
@@ -19,6 +20,11 @@ proxy `c`, and the dot products of independent real coordinates, or of the split
 imaginary parts of independent directionally sub-Gaussian complex coordinates, satisfy the
 exponential moment bound `exp (K r² ‖w‖² / 2)`. For independent real or complex `Zᵢ` and
 coefficients `aᵢ`, the form `∑ᵢ star Zᵢ * aᵢ` has proxy `∑ᵢ ‖aᵢ‖₊² Kᵢ`.
+
+If the entries of an array are independent within each column, and the entries of each row `i` have
+a common centred square-integrable law `νᵢ`, then the form with coefficients `aᵢ` in the conjugated
+entries of a column has the same law for every column. Its second moment is
+`∑ᵢ ‖aᵢ‖² ∫ ‖z‖² dνᵢ(z)`.
 
 ## Main results
 
@@ -35,6 +41,9 @@ coefficients `aᵢ`, the form `∑ᵢ star Zᵢ * aᵢ` has proxy `∑ᵢ ‖a�
   `ProbabilityTheory.iIndepFun.integral_matrix_dotProduct_sq`: for a random matrix with
   independent entries, the variance proxy of a unit linear form of a row and the second moment
   of a linear form of a row.
+* `TauCeti.exists_hasLaw_sum_star_mul`: for an array with independent entries in each column and a
+  common centred square-integrable law in each row, the common law of a linear combination of the
+  conjugated rows in all columns, and its second moment.
 
 ## References
 
@@ -162,3 +171,30 @@ theorem integral_matrix_dotProduct_sq
       fun _ _ h ↦ congrArg Prod.snd h).indepFun hjk) x
 
 end ProbabilityTheory.iIndepFun
+
+/-- Let the entries of an array `X` be independent within each column, and let the entries of the
+row `i`, for `i ∈ s`, have a common centred square-integrable law `ν i`. Then the linear combination
+`∑ i ∈ s, star (X (i, j)) * a i` of the conjugated rows has the same law in every column `j`, with
+second moment `∑ i ∈ s, ‖a i‖ ^ 2 * ∫ z, ‖z‖ ^ 2 ∂ν i`. -/
+theorem TauCeti.exists_hasLaw_sum_star_mul {Ω m n 𝕜 : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [Nonempty n] [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {X : m × n → Ω → 𝕜}
+    {ν : m → Measure 𝕜} {s : Finset m} (hindep : ∀ j, iIndepFun (fun i ↦ X (i, j)) P)
+    (hX : ∀ i ∈ s, ∀ j, HasLaw (X (i, j)) (ν i) P) (hmean : ∀ i ∈ s, ∫ z, z ∂ν i = 0)
+    (hL2 : ∀ i ∈ s, MemLp id 2 (ν i)) (a : m → 𝕜) :
+    ∃ ν₀ : Measure 𝕜, (∀ j, HasLaw (fun ω ↦ ∑ i ∈ s, star (X (i, j) ω) * a i) ν₀ P) ∧
+      ∫ z, ‖z‖ ^ 2 ∂ν₀ = ∑ i ∈ s, ‖a i‖ ^ 2 * ∫ z, ‖z‖ ^ 2 ∂ν i := by
+  obtain ⟨j₀⟩ := ‹Nonempty n›
+  have : IsProbabilityMeasure P := (hindep j₀).isProbabilityMeasure
+  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  have hlaw (j : n) := iIndepFun.hasLaw_sum_mul (X := fun i ω ↦ star (X (i, j) ω)) (s := s)
+    (((hindep j).precomp Subtype.val_injective).comp (fun _ ↦ star) fun _ ↦ hstar)
+    (fun i hi ↦ (hasLaw_map hstar.aemeasurable).fun_comp (hX i hi j)) a
+  simp only [mul_comm (a _)] at hlaw
+  refine ⟨_, hlaw, ?_⟩
+  refine ((hlaw j₀).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)).symm.trans <|
+    (integral_norm_sum_star_mul_sq_of_pairwise_indepFun (Z := fun i ↦ X (i, j₀))
+      (fun i hi ↦ (hX i hi j₀).memLp (hL2 i hi))
+      (fun i hi ↦ (hX i hi j₀).integral_eq.trans (hmean i hi))
+      (fun _ _ _ _ ↦ (hindep j₀).indepFun) a).trans ?_
+  exact Finset.sum_congr rfl fun i hi ↦
+    congrArg _ ((hX i hi j₀).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop))
