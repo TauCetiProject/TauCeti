@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Topology
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.TeichmullerSeries
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 public import TauCeti.RingTheory.Valuation.Integers
 public import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Algebra.CharP.Lemmas

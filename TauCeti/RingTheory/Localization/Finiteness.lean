@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.Finiteness
 public import TauCeti.RingTheory.Localization.AtPrime.FractionRing
+import Mathlib.RingTheory.Finiteness.Ideal
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
@@ -22,6 +23,11 @@ over a fraction field inside an extension of prime localizations.
 Finiteness of a module is local on `Spec R` (Mathlib's `Module.Finite.of_localizationSpan`). In
 the form recorded here, it suffices to find, around every closed point of `Spec R`, a basic open
 `D(r)` over which the module is finite.
+
+If the product of two ideals `I` and `J` is finitely generated, for instance zero, then away from
+the common zeros of `I` and `J` the ideal `I` is locally the unit ideal or equal to this product. So
+`I` is finitely generated as soon as it is so near the common zeros, for instance if the ring is
+Noetherian there.
 
 ## Main results
 
@@ -39,6 +45,8 @@ the form recorded here, it suffices to find, around every closed point of `Spec 
   element of `Localization.AtPrime P`.
 * `Module.Finite.of_forall_isMaximal_exists_notMem`: a module is finite as soon as every maximal
   ideal `q` avoids some `r` such that the localization `M_r` is a finite `R_r`-module.
+* `Ideal.fg_of_fg_mul`: if `I * J` is finitely generated and `I` is so near each common zero of `I`
+  and `J`, then `I` is finitely generated.
 -/
 
 public section
@@ -163,5 +171,38 @@ theorem of_forall_isMaximal_exists_notMem
   exact hrq (hle (Ideal.subset_span hr))
 
 end Module.Finite
+
+namespace Ideal
+
+/-- **An ideal is finitely generated if a product with it is, and if it is so near the common
+zeros.** Let `I` and `J` be ideals with `I * J` finitely generated, for instance zero, as for
+`J = (0 : I)`. If every maximal ideal containing both `I` and `J` lies in a basic open `D(g)` such
+that `I` is finitely generated after inverting `g`, for instance if the localization at the powers
+of `g` is Noetherian, then `I` is finitely generated. -/
+theorem fg_of_fg_mul {R : Type*} [CommSemiring R] {I J : Ideal R} (hIJ : (I * J).FG)
+    (h : ∀ m : Ideal R, m.IsMaximal → I ≤ m → J ≤ m →
+      ∃ g ∉ m, (I.map (algebraMap R (Localization.Away g))).FG) : I.FG := by
+  -- The elements `g` such that `I` is finitely generated on `D(g)` generate the unit ideal.
+  refine fg_of_localizationSpan {g | (I.map (algebraMap R (Localization.Away g))).FG} ?_
+    Subtype.property
+  by_contra hne
+  obtain ⟨m, hm, hle⟩ := exists_le_maximal _ hne
+  have key (g : R) (hg : (I.map (algebraMap R (Localization.Away g))).FG) : g ∈ m :=
+    hle (subset_span hg)
+  have htop {K : Ideal R} {g : R} (hg : g ∈ K) :
+      K.map (algebraMap R (Localization.Away g)) = ⊤ :=
+    eq_top_of_isUnit_mem _ (mem_map_of_mem _ hg) (IsLocalization.Away.algebraMap_isUnit g)
+  by_cases hI : I ≤ m
+  · by_cases hJ : J ≤ m
+    · obtain ⟨g, hg, hfg⟩ := h m hm hI hJ
+      exact hg (key g hfg)
+    · obtain ⟨g, hgJ, hg⟩ := not_le_iff_exists_mem_notMem.mp hJ
+      refine hg (key g ?_)
+      rw [← mul_top (I.map _), ← htop hgJ, ← Ideal.map_mul]
+      exact FG.map hIJ _
+  · obtain ⟨g, hgI, hg⟩ := not_le_iff_exists_mem_notMem.mp hI
+    exact hg (key g (htop hgI ▸ fg_top _))
+
+end Ideal
 
 end

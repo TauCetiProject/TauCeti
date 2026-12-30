@@ -49,6 +49,8 @@ index to one of finite index, and in a tower `K ≤ H` the index of `H` divides 
 * `MonoidHom.transfer_top`: the transfer to the improper subgroup `⊤` is `ϕ` itself.
 * `MonoidHom.transfer_comp_subtype`: the transfer of the restriction of `ψ : G →* A` to `H` is
   `g ↦ ψ g ^ [G : H]`.
+* `MonoidHom.existsUnique_comp_subtype_eq`: for a normal subgroup, a conjugation invariant `ϕ`
+  extends uniquely to `G` if every element of the target has a unique `[G : H]`-th root.
 * `MonoidHom.transfer_transfer`: transitivity of the transfer along a tower `K ≤ H ≤ G`.
 * `TauCeti.transfer_eq_prod_lWord`: computation with the transversal words used by
   cohomological corestriction.
@@ -218,6 +220,29 @@ theorem transfer_comp_subtype [H.FiniteIndex] (ψ : G →* A) (g : G) :
   rw [transfer_eq_prod_quotient_orbitRel_zpowers_quot]
   simp only [comp_apply, coe_subtype, map_mul, map_inv, map_pow, inv_mul_cancel_comm,
     Finset.prod_pow_eq_pow_sum, ← index_eq_sum_minimalPeriod H g]
+
+/-- **Extension of invariant homomorphisms.** Let `H` be a normal subgroup and let `A` be a
+commutative group in which every element has a unique `[G : H]`-th root. A homomorphism `H →* A`
+that is invariant under conjugation by `G` extends to a unique homomorphism `G →* A`. If the index
+is infinite, it is `0` by convention, and then `A` is trivial. -/
+theorem existsUnique_comp_subtype_eq [H.Normal]
+    (hA : Function.Bijective fun a : A ↦ a ^ H.index) (ϕ : H →* A)
+    (hϕ : ∀ (g : G) (h : H), ϕ (MulAut.conjNormal g h) = ϕ h) :
+    ∃! ψ : G →* A, ψ.comp H.subtype = ϕ := by
+  obtain h0 | h0 := eq_or_ne H.index 0
+  · have : Subsingleton A := ⟨fun a b ↦ hA.1 (by simp [h0])⟩
+    exact ⟨1, MonoidHom.ext fun _ ↦ Subsingleton.elim _ _,
+      fun _ _ ↦ MonoidHom.ext fun _ ↦ Subsingleton.elim _ _⟩
+  have : H.FiniteIndex := ⟨h0⟩
+  -- The extension is the `[G : H]`-th root of the transfer of `ϕ`.
+  let r : A ≃* A := .ofBijective (powMonoidHom H.index) hA
+  have hr (a : A) : r a = a ^ H.index :=
+    (MulEquiv.ofBijective_apply _ _ a).trans (powMonoidHom_apply _ a)
+  refine ⟨r.symm.toMonoidHom.comp (transfer ϕ), MonoidHom.ext fun h ↦ ?_, ?_⟩
+  · refine (MulEquiv.symm_apply_eq r).2 ?_
+    simp [hr, transfer_apply_of_mem, hϕ, Subgroup.index_eq_card, Fintype.card_eq_nat_card]
+  · rintro ψ rfl
+    exact MonoidHom.ext fun g ↦ ((MulEquiv.symm_apply_eq r).2 (by simp [hr])).symm
 
 /-- **Transitivity of the transfer.** For subgroups `K ≤ H ≤ G` with `K` of finite index (so that
 `H` has finite index too), the transfer from `G` to `K` is the transfer from `G` to `H` of the
