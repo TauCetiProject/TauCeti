@@ -65,8 +65,9 @@ variable
   (b : OrthonormalBasis ι ℝ (TangentSpace I p.1))
   (c : OrthonormalBasis κ ℝ (TangentSpace J p.2))
 
-include h hf
+include h
 
+omit [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)] in
 /-- The horizontal block of the scalar contraction is the base scalar curvature. -/
 private theorem IsWarpedProduct.sum_horizontal_curvature :
     (∑ j, ∑ k, ⟪(leviCivitaConnection (I.prod J) (M × N)).curvatureTensor p
@@ -77,11 +78,12 @@ private theorem IsWarpedProduct.sum_horizontal_curvature :
       (leviCivitaConnection I M).scalarCurvature p.1 := by
   rw [scalarCurvature_eq_sum_inner_curvatureTensor _ _ b]
   simp only [real_inner_comm, h.inner_eq,
-    h.tangentSpaceProdEquiv_curvatureTensor_horizontal (hf.mdifferentiable (by simp)),
+    h.tangentSpaceProdEquiv_curvatureTensor_horizontal,
     ContinuousLinearEquiv.apply_symm_apply, inner_zero_left, mul_zero, add_zero]
 
-include hf₀
+include hf hf₀
 
+omit [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)] in
 /-- One mixed block contributes minus `dim N` times the normalized base Hessian trace. -/
 private theorem IsWarpedProduct.sum_mixed_curvature :
     (∑ j, ∑ k, ⟪(leviCivitaConnection (I.prod J) (M × N)).curvatureTensor p
@@ -99,6 +101,7 @@ private theorem IsWarpedProduct.sum_mixed_curvature :
   rw [← Finset.sum_div, Finset.sum_neg_distrib, ← laplaceBeltrami_eq_sum_hessian I f p.1 b]
   simp [div_eq_mul_inv, mul_assoc]
 
+omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The vertical block contracts fibre curvature and its gradient correction. -/
 private theorem IsWarpedProduct.sum_vertical_curvature :
     (∑ j, ∑ k, ⟪(leviCivitaConnection (I.prod J) (M × N)).curvatureTensor p
@@ -166,7 +169,7 @@ theorem IsWarpedProduct.scalarCurvature :
     ext k
     rw [real_inner_comm]
   simp only [Fintype.sum_sum_type, hB₁, hB₂, Finset.sum_add_distrib]
-  rw [h.sum_horizontal_curvature hf p b, h.sum_mixed_curvature hf p hf₀ b c,
+  rw [h.sum_horizontal_curvature p b, h.sum_mixed_curvature hf p hf₀ b c,
     h.sum_vertical_curvature hf p hf₀ c]
   have hswap := IsMetricCompatible.inner_curvatureTensor_swap_pairs
     (isMetricCompatible_leviCivitaConnection (I.prod J) (M := M × N))

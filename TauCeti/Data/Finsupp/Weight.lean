@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Algebra.Order.Antidiag.Finsupp
+public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Data.Finsupp.Fin
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Option
@@ -20,6 +21,8 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Finsupp.Fin
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
+import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Data.Finset.Finsupp
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Linarith
 
@@ -33,6 +36,9 @@ negatively graded variables bound the degree of elements of powers of the ideal 
 variables.
 
 The weight of a multiset multiplicity function is the sum of the weights of its entries.
+
+The degree is homogeneous for scalar multiplication (`Finsupp.degree_smul`), and a positive
+function has positive degree (`Finsupp.degree_pos`).
 
 Weights also respect scaling of the weight vector and decompose into contributions before, at,
 and after a chosen coordinate in a linear order. These identities support comparisons between
@@ -54,6 +60,10 @@ the full variable type is infinite.
 * `Finsupp.weight_update_zero_add_smul`: omit one coordinate from the
   weight and recover the total by adding it back.
 * `Equiv.finsuppWeightEquiv`: reindexing is a bijection between the corresponding weight fibres.
+* `Finsupp.finite_weight_lt_and_forall_le_one_iff`: for nonnegative weights, when a strict weight
+  sublevel with multiplicities at most one on a set of indices is finite.
+* `Finsupp.finite_weight_lt_iff`: for positive weights in an Archimedean monoid, a strict weight
+  sublevel is finite exactly when finitely many indices have weight below the cutoff.
 * `Finsupp.finite_of_nat_weight_le_of_finite_le`: nonzero natural weights with a finite sublevel
   have finitely many exponent vectors of at most the given weight.
 * `Finsupp.finite_of_nat_weight_eq_of_finite_le`: nonzero natural weights with a finite sublevel
@@ -71,6 +81,9 @@ the full variable type is infinite.
 * `Finsupp.degree_eq_zero_add_tail`, `Finsupp.degree_tail_of_apply_zero`,
   `Finsupp.unique_single_degree`: `degree α = α 0 + degree α.tail`, vanishing at `0` preserves
   degree under `tail`, and in one variable `γ = single default γ.degree`.
+* `Finsupp.eq_of_comp_succAbove_eq_of_degree_eq`, `Finsupp.degree_equivFunOnFinite_symm_insertNth`:
+  a function on `Fin (n + 1)` is determined by its degree and its values away from `i`, and
+  inserting the value `x` at `i` adds `x` to the degree.
 * `Finsupp.mapDomain_apply_eq_degree`: pushed forward to a type with a single element,
   a finitely supported function takes its degree as value.
 * `Finsupp.prod_pow_sumElim`: splitting variables splits the weighted product into two factors.
@@ -302,6 +315,25 @@ theorem degree_eq_zero_add_tail {n : ℕ} {M : Type*} [AddCommMonoid M] (γ : Fi
 `α`. -/
 theorem degree_tail_of_apply_zero {n : ℕ} {M : Type*} [AddCommMonoid M] {α : Fin (n + 1) →₀ M}
     (hα : α 0 = 0) : α.tail.degree = α.degree := by rw [degree_eq_zero_add_tail α, hα, zero_add]
+
+/-- A finitely supported function on `Fin (n + 1)` is determined by its degree and its values away
+from `i`. -/
+theorem eq_of_comp_succAbove_eq_of_degree_eq {n : ℕ} {M : Type*} [AddCommMonoid M]
+    [IsRightCancelAdd M] (i : Fin (n + 1)) {a b : Fin (n + 1) →₀ M}
+    (h : equivFunOnFinite.symm (a ∘ i.succAbove) = equivFunOnFinite.symm (b ∘ i.succAbove))
+    (hd : a.degree = b.degree) : a = b := by
+  have h' (j : Fin n) : a (i.succAbove j) = b (i.succAbove j) :=
+    congrFun (equivFunOnFinite.symm.injective h) j
+  simp only [degree_eq_sum, Fin.sum_univ_succAbove _ i, h', add_left_inj] at hd
+  ext j
+  exact Fin.succAboveCases i hd h' j
+
+/-- Inserting the value `x` at `i` into a finitely supported function on `Fin n` adds `x` to its
+degree. -/
+theorem degree_equivFunOnFinite_symm_insertNth {n : ℕ} {M : Type*} [AddCommMonoid M]
+    (i : Fin (n + 1)) (x : M) (b : Fin n →₀ M) :
+    (equivFunOnFinite.symm (i.insertNth x b : Fin (n + 1) → M)).degree = x + b.degree := by
+  simp [degree_eq_sum, Fin.sum_insertNth]
 
 /-- In a single variable, any finitely supported function equals `single default γ.degree`. -/
 theorem unique_single_degree {σ M : Type*} [Unique σ] [AddCommMonoid M] (γ : σ →₀ M) :
@@ -702,28 +734,68 @@ theorem finite_weightedStrip (B N : ℕ) :
   · exact (finite_of_nat_weight_lt ![1, B] (Fin.forall_fin_two.2 ⟨one_ne_zero, hB.ne'⟩) N).subset
       fun _ h ↦ h.2
 
+/-- For nonnegative weights, a strict weight sublevel with multiplicity at most one on `H` is
+finite exactly when only finitely many indices occur below the cutoff and each index outside `H`
+has a multiple that is not below the cutoff. The latter condition also detects infinitesimal
+weights.
+
+In embedded contact homology the indices are embedded Reeb orbits, the weights are their actions,
+and `H` consists of the hyperbolic orbits, whose multiplicity in an admissible orbit set is at most
+one. -/
+theorem finite_weight_lt_and_forall_le_one_iff {ι M : Type*} [AddCommMonoid M]
+    [Preorder M] [AddLeftMono M] {w : ι → M} {L : M} {H : Set ι} (hw : ∀ i, 0 ≤ w i) :
+    {f : ι →₀ ℕ | weight w f < L ∧ ∀ i ∈ H, f i ≤ 1}.Finite ↔
+      {i | w i < L}.Finite ∧ ∀ i ∉ H, ∃ n : ℕ, ¬ n • w i < L := by
+  classical
+  constructor
+  · intro hf
+    constructor
+    · refine (hf.preimage (single_left_injective one_ne_zero).injOn).subset ?_
+      intro i hi
+      refine ⟨by simpa [weight_single] using hi, fun j _ ↦ ?_⟩
+      rw [single_apply]
+      split <;> simp
+    · intro i hi
+      by_contra! h
+      apply Set.infinite_range_of_injective (single_injective (M := ℕ) i)
+      refine hf.subset ?_
+      rintro _ ⟨n, rfl⟩
+      refine ⟨by simpa [weight_single] using h n, fun j hj ↦ ?_⟩
+      simp [single_eq_of_ne (show j ≠ i from fun e ↦ hi (e ▸ hj))]
+  · rintro ⟨hs, hn⟩
+    have bound (i : ι) : ∃ n : ℕ, ∀ f : ι →₀ ℕ, weight w f < L → (∀ j ∈ H, f j ≤ 1) →
+        f i ≤ n := by
+      by_cases hi : i ∈ H
+      · exact ⟨1, fun _ _ h ↦ h i hi⟩
+      obtain ⟨n, h⟩ := hn i hi
+      refine ⟨n, fun f hf _ ↦ le_of_not_gt fun hlt ↦ h ?_⟩
+      rw [← weight_single]
+      exact (weight_mono_of_nonneg hw (single_le_iff.mpr hlt.le)).trans_lt hf
+    choose b hb using bound
+    refine (hs.toFinset.finsupp fun i ↦ Finset.Iic (b i)).finite_toSet.subset ?_
+    rintro f ⟨hf, ha⟩
+    refine Finset.mem_finsupp_iff.mpr ⟨fun i hi ↦ ?_, fun i _ ↦ Finset.mem_Iic.mpr (hb i f hf ha)⟩
+    have hle : single i 1 ≤ f := single_one_le_iff.mpr hi
+    simpa [weight_single] using (weight_mono_of_nonneg hw hle).trans_lt hf
+
+/-- For positive weights in an Archimedean monoid, there are finitely many multiplicity functions
+of weight below a cutoff exactly when there are finitely many indices below it. -/
+theorem finite_weight_lt_iff {ι M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [AddLeftMono M] [Archimedean M] {w : ι → M} {L : M} (hw : ∀ i, 0 < w i) :
+    {f : ι →₀ ℕ | weight w f < L}.Finite ↔ {i | w i < L}.Finite := by
+  have h (i : ι) : ∃ n : ℕ, ¬ n • w i < L := by
+    obtain ⟨n, hn⟩ := Archimedean.arch L (hw i)
+    exact ⟨n, hn.not_gt⟩
+  simpa [h] using finite_weight_lt_and_forall_le_one_iff (H := ∅) (L := L) (fun i ↦ (hw i).le)
+
 /-- Nonzero natural weights with a finite sublevel set at `n` admit only finitely many exponent
 vectors of weight at most `n`, even in infinitely many variables. -/
 theorem finite_of_nat_weight_le_of_finite_le {σ : Type*} (w : σ → ℕ)
     (hw : ∀ x, w x ≠ 0) (n : ℕ) (hfin : {x | w x ≤ n}.Finite) :
     {d : σ →₀ ℕ | weight w d ≤ n}.Finite := by
-  classical
-  let s : Set σ := {x | w x ≤ n}
-  let e : s ↪ σ := Function.Embedding.subtype _
-  have : Finite s := hfin.to_subtype
-  refine ((finite_of_nat_weight_le (fun x : s => w x) (fun x => hw x) n).image
-    (embDomain e)).subset ?_
-  intro d hd
-  have hs : ↑d.support ⊆ Set.range e := by
-    intro x hx
-    have hxw : w x ≤ n := (le_weight_of_ne_zero' w (mem_support_iff.mp hx)).trans hd
-    exact ⟨⟨x, hxw⟩, rfl⟩
-  refine ⟨comapDomain e d e.injective.injOn, ?_, embDomain_comapDomain hs⟩
-  rw [Set.mem_ofPred_eq]
-  calc
-    _ = weight w (embDomain e (comapDomain e d e.injective.injOn)) := by
-      simp only [weight_apply, sum_embDomain, e, Function.Embedding.subtype_apply]
-    _ ≤ n := by rw [embDomain_comapDomain hs]; exact hd
+  simpa only [Nat.lt_succ_iff] using
+    (finite_weight_lt_iff (L := n + 1) fun x ↦ Nat.pos_of_ne_zero (hw x)).mpr
+      (by simpa only [Nat.lt_succ_iff] using hfin)
 
 /-- Nonzero natural weights with a finite sublevel set at degree n have a finite exponent fibre. -/
 theorem finite_of_nat_weight_eq_of_finite_le {σ : Type*} (w : σ → ℕ)
@@ -898,5 +970,32 @@ theorem coe_shiftedWeightEqEquivSigma_symm_apply (s : β → ℤ) (w : β → σ
   unfold shiftedWeightEqEquivSigma; rfl
 
 end Count
+
+end Finsupp
+
+namespace Finsupp
+
+/-- The degree is homogeneous: `degree (c • f) = c • degree f`. -/
+@[simp]
+theorem degree_smul {σ S R : Type*} [AddCommMonoid R] [DistribSMul S R] (c : S) (f : σ →₀ R) :
+    (c • f).degree = c • f.degree := by
+  rw [degree_apply, degree_apply, Finset.smul_sum,
+    Finset.sum_subset support_smul fun j _ hj ↦ notMem_support_iff.1 hj]
+  simp
+
+/-- Applying an additive map to each coefficient commutes with total degree. -/
+@[simp] theorem degree_mapRange {ι A B : Type*} [AddCommMonoid A] [AddCommMonoid B]
+    {F : Type*} [FunLike F A B] [AddMonoidHomClass F A B] (f : F) (x : ι →₀ A) :
+    (mapRange f (map_zero f) x).degree = f x.degree := by
+  -- Unfold degree to the sum of coefficients to use the mapRange summation formula.
+  change (mapRange f (map_zero f) x).sum (fun _ b ↦ b) = f (x.sum fun _ a ↦ a)
+  rw [Finsupp.sum_mapRange_index (fun _ ↦ rfl), map_finsuppSum]
+
+/-- A positive finitely supported function has positive degree. -/
+theorem degree_pos {σ R : Type*} [AddCommMonoid R] [PartialOrder R] [IsOrderedAddMonoid R]
+    {f : σ →₀ R} (hf : 0 < f) : 0 < f.degree := by
+  obtain ⟨hle, i, hi⟩ := Finsupp.lt_def.1 hf
+  rw [degree_apply]
+  exact (Finset.sum_pos_iff_of_nonneg fun j _ ↦ hle j).2 ⟨i, mem_support_iff.2 hi.ne', hi⟩
 
 end Finsupp

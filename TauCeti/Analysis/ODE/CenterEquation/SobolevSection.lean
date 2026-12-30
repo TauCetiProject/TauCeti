@@ -42,10 +42,11 @@ section `s ↦ x(s)` of an element `x` of `W_u` is its value under these maps.
   `‖x(s)‖ ≤ σ₀^{-1/2} ‖x‖_{W_u}`, so the ball of radius `σ₀^{1/2} r` of `W_u` consists of sections
   with values in the ball of radius `r`.
 * `TauCeti.DegenerateEndWeight.isBigO_evalCLM_one`,
+  `TauCeti.DegenerateEndWeight.isBigO_evalCLM_one_of_eventuallyEq`,
   `TauCeti.DegenerateEndWeight.isBigO_evalCLM_one_atBot_ofVelocity`,
   `TauCeti.DegenerateEndWeight.isBigO_evalCLM_one_atTop_ofVelocity`: a section is bounded along a
-  filter where the weight is bounded below, hence at both ends for the weight of a degenerate tail
-  whose velocity is bounded at `+∞`.
+  filter where the weight is bounded below, such as one where the weight is `‖v‖⁻¹` for a bounded
+  `v`, hence at both ends for the weight of a degenerate tail whose velocity is bounded at `+∞`.
 * `TauCeti.DegenerateEndWeight.continuous_evalCLM_apply`: the section of an element of `W_u` is
   continuous.
 * `TauCeti.DegenerateEndWeight.tendsto_sqrt_weight_smul_evalCLM_cocompact`: the weighted section
@@ -169,6 +170,19 @@ theorem isBigO_evalCLM_one {l : Filter ℝ} {σ₀ : ℝ} (hσ₀ : 0 < σ₀)
   rw [norm_one, mul_one, le_inv_mul_iff₀ (Real.sqrt_pos.2 hσ₀)]
   exact (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hs) (norm_nonneg _)).trans
     (w.sqrt_weight_mul_norm_evalCLM_le q s x)
+
+/-- **Sections of `W_u` are bounded where the velocity is.** If the weight is eventually `‖v‖⁻¹`
+along a filter and `v` is `O(1)` along it, then the section of every element of `W_u` is `O(1)`
+along it. -/
+theorem isBigO_evalCLM_one_of_eventuallyEq {F : Type*} [NormedAddCommGroup F] {l : Filter ℝ}
+    {v : ℝ → F} (hw : w.weight =ᶠ[l] fun s ↦ ‖v s‖⁻¹) (hv : v =O[l] fun _ ↦ (1 : ℝ))
+    (x : w.weightedSobolev q) :
+    (fun s ↦ w.evalCLM q s x) =O[l] fun _ ↦ (1 : ℝ) := by
+  obtain ⟨K, hK, hvK⟩ := hv.exists_pos
+  refine w.isBigO_evalCLM_one q (inv_pos.2 hK) ?_ x
+  filter_upwards [hw, hvK.bound] with s hs hs'
+  rw [hs]
+  exact inv_anti₀ (inv_pos.1 (hs ▸ w.weight_pos s)) (by simpa using hs')
 
 /-! ### The section of an element of `W_u` -/
 
@@ -372,13 +386,10 @@ bounded at `+∞` when the velocity `v` is. -/
 theorem isBigO_evalCLM_one_atTop_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0)
     (hc : 0 < c) (hbdd : v =O[atTop] fun _ ↦ (1 : ℝ))
     (x : (ofVelocity v c a hv hne hc).weightedSobolev q) :
-    (fun s ↦ (ofVelocity v c a hv hne hc).evalCLM q s x) =O[atTop] fun _ ↦ (1 : ℝ) := by
-  obtain ⟨K, hK, hvK⟩ := hbdd.exists_pos
-  refine isBigO_evalCLM_one _ q (inv_pos.2 hK) ?_ x
-  filter_upwards [tailWeight_eventuallyEq_atTop (γ := v) (c := c) (a := a), hvK.bound]
-    with s hs hs'
-  rw [ofVelocity_weight, hs]
-  exact inv_anti₀ (norm_pos_iff.2 (hne s)) (by simpa using hs')
+    (fun s ↦ (ofVelocity v c a hv hne hc).evalCLM q s x) =O[atTop] fun _ ↦ (1 : ℝ) :=
+  isBigO_evalCLM_one_of_eventuallyEq _ q
+    ((tailWeight_eventuallyEq_atTop (γ := v) (c := c) (a := a)).mono fun s hs ↦ by
+      rw [ofVelocity_weight, hs]) hbdd x
 
 end OfVelocity
 

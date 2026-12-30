@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Quotient
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 public import Mathlib.Algebra.Exact.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Subbundle.Section
 
 /-!
 # Sections of smooth quotient bundles
@@ -75,12 +76,9 @@ theorem exact_contMDiffSection_subtype_mkQ :
     have hm (x : B) : σ x ∈ V x := by
       apply (Submodule.Quotient.mk_eq_zero (V x)).1
       exact (hq σ x).symm.trans (DFunLike.congr_fun hσ x)
-    have hd : ContMDiff IB (IB.prod 𝓘(𝕜, ι → 𝕜)) n
-        (fun x ↦ TotalSpace.mk' (ι → 𝕜) (E := fun x ↦ V x) x ⟨σ x, hm x⟩) :=
-      fun x ↦ hV.contMDiffAt_totalSpace_mk le_rfl σ.contMDiff.contMDiffAt hm
-    refine ⟨⟨fun x ↦ ⟨σ x, hm x⟩, hd⟩, ?_⟩
+    refine ⟨hV.mkSection σ hm, ?_⟩
     ext x
-    exact hi _ x
+    exact (hi _ x).trans (hV.coe_mkSection_apply σ hm x)
   · rintro ⟨τ, rfl⟩
     ext x
     exact (hq (i τ) x).trans ((congrArg (V x).mkQ (hi τ x)).trans

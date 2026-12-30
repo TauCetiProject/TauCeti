@@ -12,7 +12,7 @@ public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Probability.Process.Debut
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Order.Cadlag.ClosedRelation
 
 /-!

@@ -9,6 +9,7 @@ public import TauCeti.Probability.BrownianMotion.Filtered
 public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 import TauCeti.Probability.Independence.Completion
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
 
 /-!
 # Vector pre-Brownian motion relative to a filtration
@@ -54,6 +55,9 @@ the coordinates along an orthonormal basis turns the coordinate predicate into t
 * `TauCeti.Probability.IsPreBrownianVector.isFilteredPreBrownianVector_natural`: a vector
   pre-Brownian motion with countably many coordinates is a vector pre-Brownian motion relative to
   its natural filtration.
+* `TauCeti.Probability.IsPreBrownian.isFilteredPreBrownian_natural`: a pre-Brownian motion in a
+  separable Hilbert space with strongly measurable values is a pre-Brownian motion relative to its
+  natural filtration.
 
 ## References
 
@@ -238,5 +242,18 @@ theorem IsPreBrownianVector.isFilteredPreBrownianVector_natural [Countable ι]
     rw [hswap, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (by fun_prop : Measurable
       fun (x : ι → Set.Iic s → ℝ) (u : Set.Iic s) i ↦ x i u).comap_le
+
+/-- A pre-Brownian motion in a separable real Hilbert space, all of whose values are strongly
+measurable, is a pre-Brownian motion relative to its natural filtration. This extends the scalar
+theorem `ProbabilityTheory.IsPreBrownianReal.isFilteredPreBrownianReal_natural` to Hilbert spaces.
+-/
+theorem IsPreBrownian.isFilteredPreBrownian_natural [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    {W : ℝ≥0 → Ω → E} (hW : IsPreBrownian W P) (hmeas : ∀ t, StronglyMeasurable (W t)) :
+    IsFilteredPreBrownian (Filtration.natural W hmeas) W P where
+  toIsPreBrownian := hW
+  adapted := (Filtration.stronglyAdapted_natural hmeas).adapted
+  indep_sub _ _ hst :=
+    hW.hasIndepIncrements.indep_comap_sub_natural hmeas hW.eval_zero_ae_eq_zero hst
 
 end TauCeti.Probability

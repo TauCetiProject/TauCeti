@@ -24,10 +24,10 @@ and `TauCeti.MaxUnramifiedCompletion.newtonCentralizerHom` is the resulting natu
 
 This file assumes that an affine group `Spec J` over `E` represents the functor `J_b`, through an
 isomorphism `α` from its functor of points to `AlgHom.twistedCentralizerFunctor σ b`. For decent `b`
-such a group is constructed in `TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer`. Then
-the homomorphisms above come from a central morphism `ν_{b,J} : D → J_b` of affine groups over `E`.
-It is the unique one whose composite with `J_b → G` over `Breve E` is `ν_b`. If a multiple `r ν_b`
-is a cocharacter of `G` over `Breve E`, then `r ν_{b,J}` is a cocharacter of `J_b` over `E`.
+such a group is constructed in `TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer.Basic`.
+Then the homomorphisms above come from a central morphism `ν_{b,J} : D → J_b` of affine groups over
+`E`. It is the unique one whose composite with `J_b → G` over `Breve E` is `ν_b`. If a multiple
+`r ν_b` is a cocharacter of `G` over `Breve E`, then `r ν_{b,J}` is a cocharacter of `J_b` over `E`.
 
 ## Main definitions
 

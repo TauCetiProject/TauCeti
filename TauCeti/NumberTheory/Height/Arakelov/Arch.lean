@@ -6,12 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import TauCeti.NumberTheory.Height.Arakelov.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Frobenius
+import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
+import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.Height.Arakelov.Extension
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
@@ -43,6 +50,11 @@ algebraic integers (`TauCeti.arch_nonneg`). These are the forms in which the arc
 an integral tensor enters bounds proved with the product formula, whose logarithmic form is
 `TauCeti.GlobalNumberFields.finsum_log_normAbs`.
 
+For a matrix `B` over `K`, `‖B‖_w` is the Frobenius norm of the image of `B` under `w.embedding`
+(`NumberField.InfinitePlace.archNorm_eq_frobenius_norm_map`). So the determinant bounds for complex
+matrices hold at every infinite place: Hadamard's inequality `w (det B) ≤ (‖B‖_w / √N) ^ N` for
+`B` of size `N`, and `w (det B) ≤ ‖B‖_w ^ k ‖B - Z‖_w ^ (N - k)` when `Z` has rank at most `k ≤ N`.
+
 Neither part depends on the number field in which `f` is read. For a finite extension `L / K`, the
 infinite places of `L` above an infinite place `v` of `K` restrict `‖·‖_w` to `‖·‖_v`, and their
 multiplicities add up to `mult v · [L : K]`, so `arch` is unchanged under `K → L`
@@ -57,10 +69,23 @@ the sum of the finite terms (`TauCeti.finsum_logb_iSup_normAbs_algebraMap`).
 
 ## Main results
 
+* `NumberField.InfinitePlace.apply_det_le_archNorm_div_sqrt_pow`: Hadamard's inequality at an
+  infinite place.
+* `NumberField.InfinitePlace.apply_det_le_archNorm_pow_mul_archNorm_sub_pow`: the determinant
+  near a matrix of low rank, at an infinite place.
 * `TauCeti.height2_eq_prod_archNorm_rpow_mul_finprod`: `height2` as a product over the places,
   in terms of `archNorm` and `normAbs`.
 * `TauCeti.logb_height2`: `log₂ height2 f = arch f + ∑_{v finite} log₂ max_i |f i|_v`.
+* `TauCeti.arch_comp_le`: the archimedean size of a nonzero subfamily is at most that of the
+  family.
 * `TauCeti.arch_smul`: `arch (c • f) = ∑_w log₂ |c|_w + arch f`.
+* `TauCeti.sum_logb_normAbs_inr_le_mul_arch_add`: bounds `log₂ w (x) ≤ C log₂ ‖f‖_w + D` at all
+  infinite places `w` give `∑_w log₂ |x|_w ≤ C arch f + D`.
+* `TauCeti.sum_logb_normAbs_inr_det_le`: Hadamard's inequality at all infinite places gives
+  `∑_w log₂ |det B|_w ≤ N arch f - N (1/2) log₂ N` for `B` of size `N` with `‖B‖_w ≤ ‖f‖_w`.
+* `TauCeti.sum_logb_normAbs_inr_prod_le`: the inequality of arithmetic and geometric means at all
+  infinite places, `∑_w log₂ |∏ i, d i|_w ≤ N arch f - N (1/2) log₂ N` for a family `d` of size
+  `N` with `‖d‖_w ≤ ‖f‖_w`.
 * `TauCeti.logb_height2_le_arch_add_sum`: for a family that is integral at every finite place
   outside a finite set `S`, `log₂ height2 f ≤ arch f + ∑_{v ∈ S} log₂ max_i |f i|_v`.
 * `TauCeti.arch_nonneg`: `arch f ≥ 0` for a family of algebraic integers.
@@ -154,6 +179,64 @@ theorem archNorm_comap {L : Type*} [Field L] (w : InfinitePlace L) (φ : K →+*
     (w.comap φ).archNorm f = w.archNorm (φ ∘ f) := by
   simp [archNorm_def]
 
+section Matrix
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The Euclidean norm at `w` of the entries of a matrix `B` over `K` is the Frobenius norm of the
+image of `B` under `w.embedding`. -/
+theorem archNorm_eq_frobenius_norm_map (w : InfinitePlace K) (B : Matrix ι κ K) :
+    w.archNorm (fun p : ι × κ ↦ B p.1 p.2) =
+      (open scoped Matrix.Norms.Frobenius in ‖B.map w.embedding‖) := by
+  open scoped Matrix.Norms.Frobenius in
+  rw [archNorm_def, ← sqrt_sq (norm_nonneg (B.map w.embedding)),
+    Matrix.frobenius_norm_sq_eq_sum_norm_sq, Fintype.sum_prod_type]
+  simp [norm_embedding_eq]
+
+variable [DecidableEq ι]
+
+/-- The Euclidean norm at `w` of the entries of a diagonal matrix is that of its diagonal
+(`Matrix.frobenius_norm_diagonal`). -/
+theorem archNorm_diagonal (w : InfinitePlace K) (d : ι → K) :
+    w.archNorm (fun p : ι × ι ↦ Matrix.diagonal d p.1 p.2) = w.archNorm d := by
+  open scoped Matrix.Norms.Frobenius in
+  rw [archNorm_eq_frobenius_norm_map, Matrix.diagonal_map (map_zero _),
+    Matrix.frobenius_norm_diagonal, archNorm_eq_norm]
+
+/-- **Hadamard's inequality at an infinite place.** For a square matrix `B` of size `N` over `K`,
+`w (det B) ≤ (‖B‖_w / √N) ^ N`, where `‖B‖_w` is the Euclidean norm at `w` of the entries of
+`B`. -/
+theorem apply_det_le_archNorm_div_sqrt_pow (w : InfinitePlace K) (B : Matrix ι ι K) :
+    w B.det ≤ (w.archNorm (fun p : ι × ι ↦ B p.1 p.2) / √(Fintype.card ι : ℝ)) ^
+      Fintype.card ι := by
+  rw [archNorm_eq_frobenius_norm_map, ← norm_embedding_eq, RingHom.map_det,
+    RingHom.mapMatrix_apply]
+  exact Matrix.norm_det_le_frobenius_norm_div_sqrt_pow (B.map w.embedding)
+
+/-- **The determinant near a matrix of low rank, at an infinite place.** For square matrices `B`
+and `Z` of size `N` over `K` with `Z` of rank at most `k ≤ N`,
+`w (det B) ≤ ‖B‖_w ^ k * ‖B - Z‖_w ^ (N - k)`, where `‖·‖_w` is the Euclidean norm at `w` of the
+entries. -/
+theorem apply_det_le_archNorm_pow_mul_archNorm_sub_pow (w : InfinitePlace K)
+    (B Z : Matrix ι ι K) {k : ℕ} (hZ : Z.rank ≤ k) (hk : k ≤ Fintype.card ι) :
+    w B.det ≤ w.archNorm (fun p : ι × ι ↦ B p.1 p.2) ^ k *
+      w.archNorm (fun p : ι × ι ↦ (B - Z) p.1 p.2) ^ (Fintype.card ι - k) := by
+  open scoped Matrix.Norms.L2Operator in
+  rw [archNorm_eq_frobenius_norm_map, archNorm_eq_frobenius_norm_map, ← norm_embedding_eq,
+    RingHom.map_det]
+  refine (Matrix.norm_det_le_l2_opNorm_pow_mul_l2_opNorm_sub_pow _ (Z.map w.embedding)
+    ((Z.rank_map _).trans_le hZ) hk).trans ?_
+  -- The `ℓ²` operator norm is at most the Frobenius norm.
+  rw [RingHom.mapMatrix_apply, ← Matrix.map_sub _ (map_sub w.embedding)]
+  exact mul_le_mul
+    (pow_le_pow_left₀ (norm_nonneg _) (Matrix.l2_opNorm_le_frobenius_norm (B.map w.embedding)) _)
+    (pow_le_pow_left₀ (norm_nonneg _)
+      (Matrix.l2_opNorm_le_frobenius_norm ((B - Z).map w.embedding)) _)
+    (pow_nonneg (norm_nonneg _) _)
+    (pow_nonneg ((norm_nonneg _).trans (Matrix.l2_opNorm_le_frobenius_norm (B.map w.embedding))) _)
+
+end Matrix
+
 end NumberField.InfinitePlace
 
 namespace TauCeti
@@ -180,6 +263,16 @@ theorem arch_comp_equiv {ι : Type*} [Fintype ι] (e : ι ≃ κ) (f : κ → K)
     arch (f ∘ e) = arch f := by
   simp [arch_def]
 
+/-- The archimedean size of a nonzero subfamily is at most that of the family: at every infinite
+place the Euclidean norm of a subfamily is at most that of the family
+(`NumberField.InfinitePlace.archNorm_comp_le`). -/
+theorem arch_comp_le {ι : Type*} [Fintype ι] {e : ι → κ} (he : Function.Injective e) {f : κ → K}
+    (hf : f ∘ e ≠ 0) : arch (f ∘ e) ≤ arch f :=
+  Finset.sum_le_sum fun w _ ↦ mul_le_mul_of_nonneg_left
+    (logb_le_logb_of_le one_lt_two (InfinitePlace.archNorm_pos_iff.2 hf)
+      (InfinitePlace.archNorm_comp_le w he f))
+    (by positivity)
+
 /-- Scaling a nonzero family by `c ≠ 0` adds `∑_w log₂ |c|_w` to its archimedean size, where
 `|c|_w = w c ^ (mult w / [K : ℚ])` is the degree-normalized absolute value
 `TauCeti.GlobalNumberFields.normAbs`. -/
@@ -188,6 +281,69 @@ theorem arch_smul {c : K} (hc : c ≠ 0) {f : κ → K} (hf : f ≠ 0) :
   simp_rw [arch_def, ← sum_add_distrib, InfinitePlace.archNorm_smul,
     logb_mul (InfinitePlace.pos_iff.mpr hc).ne' (InfinitePlace.archNorm_pos_iff.mpr hf).ne',
     normAbs_inr, logb_rpow_eq_mul_logb_of_pos (InfinitePlace.pos_iff.mpr hc), mul_add]
+
+/-- A bound `log₂ w (x) ≤ C log₂ ‖f‖_w + D` at every infinite place `w`, with constants `C` and `D`
+not depending on `w`, gives the bound `C * arch f + D` on the sum of the logarithms `log₂ |x|_w` of
+the degree-normalized absolute values: the weights `n_w = mult w / [K : ℚ]` sum to `1`. -/
+theorem sum_logb_normAbs_inr_le_mul_arch_add {x : K} (f : κ → K) (C D : ℝ)
+    (h : ∀ w : InfinitePlace K, logb 2 (w x) ≤ C * logb 2 (w.archNorm f) + D) :
+    ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) x) ≤ C * arch f + D := by
+  have hd : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.2 finrank_pos
+  have hn : ∑ w : InfinitePlace K, (w.mult : ℝ) / finrank ℚ K = 1 := by
+    rw [← sum_div, ← Nat.cast_sum, InfinitePlace.sum_mult_eq, div_self hd.ne']
+  calc ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) x)
+      = ∑ w : InfinitePlace K, (w.mult : ℝ) / finrank ℚ K * logb 2 (w x) := by
+        refine sum_congr rfl fun w _ ↦ ?_
+        rw [logb, GlobalNumberFields.log_normAbs_inr, mul_div_assoc, ← logb]
+    _ ≤ ∑ w : InfinitePlace K, (w.mult : ℝ) / finrank ℚ K * (C * logb 2 (w.archNorm f) + D) :=
+        sum_le_sum fun w _ ↦ mul_le_mul_of_nonneg_left (h w) (by positivity)
+    _ = C * arch f + D := by
+        simp_rw [mul_add, sum_add_distrib, ← sum_mul, hn, one_mul, arch_def, mul_sum]
+        congr 1
+        exact sum_congr rfl fun w _ ↦ by ring
+
+/-- **Hadamard's inequality over all infinite places.** If `B` is a square matrix of size `N` with
+nonzero determinant, and the Euclidean norm of its entries at every infinite place `w` is at most
+`‖f‖_w`, then the logarithms `log₂ |det B|_w` of the degree-normalized absolute values sum to at
+most `N arch f - N (1/2) log₂ N`. -/
+theorem sum_logb_normAbs_inr_det_le {ι : Type*} [Fintype ι] [DecidableEq ι] {B : Matrix ι ι K}
+    (hB : B.det ≠ 0) (f : κ → K)
+    (hBf : ∀ w : InfinitePlace K, w.archNorm (fun p : ι × ι ↦ B p.1 p.2) ≤ w.archNorm f) :
+    ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) B.det) ≤
+      Fintype.card ι * arch f - Fintype.card ι * (1 / 2 * logb 2 (Fintype.card ι)) := by
+  obtain hN | hN := (Fintype.card ι).eq_zero_or_pos
+  · have := Fintype.card_eq_zero_iff.1 hN
+    simp
+  have hN0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
+  rw [sub_eq_add_neg]
+  refine sum_logb_normAbs_inr_le_mul_arch_add f _ _ fun w ↦ ?_
+  -- `B ≠ 0`, so `‖f‖_w ≥ ‖B‖_w > 0`.
+  have := Fintype.card_pos_iff.1 hN
+  have hB0 : (fun p : ι × ι ↦ B p.1 p.2) ≠ 0 := fun h0 ↦
+    Matrix.ne_zero_of_det_ne_zero hB (Matrix.ext fun i j ↦ congrFun h0 (i, j))
+  have hf0 : 0 < w.archNorm f :=
+    (InfinitePlace.archNorm_pos_iff.2 hB0).trans_le (hBf w)
+  refine (logb_le_logb_of_le one_lt_two (InfinitePlace.pos_iff.2 hB)
+    ((InfinitePlace.apply_det_le_archNorm_div_sqrt_pow w B).trans (pow_le_pow_left₀
+      (div_nonneg (InfinitePlace.archNorm_nonneg _ _) (sqrt_nonneg _))
+      (div_le_div_of_nonneg_right (hBf w) (sqrt_nonneg _)) _))).trans_eq ?_
+  rw [logb_pow, logb_div hf0.ne' (sqrt_pos.2 hN0).ne', sqrt_eq_rpow,
+    logb_rpow_eq_mul_logb_of_pos hN0]
+  ring
+
+/-- **The inequality of arithmetic and geometric means over all infinite places.** If a family `d`
+indexed by a finite type of cardinality `N` has a nonzero product, and its Euclidean norm at every
+infinite place `w` is at most `‖f‖_w`, then the logarithms `log₂ |∏ i, d i|_w` of the
+degree-normalized absolute values sum to at most `N arch f - N (1/2) log₂ N`. This is Hadamard's
+inequality (`TauCeti.sum_logb_normAbs_inr_det_le`) for the diagonal matrix of `d`. -/
+theorem sum_logb_normAbs_inr_prod_le {ι : Type*} [Fintype ι] {d : ι → K} (hd : ∏ i, d i ≠ 0)
+    (f : κ → K) (hdf : ∀ w : InfinitePlace K, w.archNorm d ≤ w.archNorm f) :
+    ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) (∏ i, d i)) ≤
+      Fintype.card ι * arch f - Fintype.card ι * (1 / 2 * logb 2 (Fintype.card ι)) := by
+  classical
+  have h := sum_logb_normAbs_inr_det_le (B := Matrix.diagonal d) (by rwa [Matrix.det_diagonal]) f
+    fun w ↦ (InfinitePlace.archNorm_diagonal w d).trans_le (hdf w)
+  rwa [Matrix.det_diagonal] at h
 
 /-- The Euclidean height as a product over the places: the infinite factors are
 `‖f‖_w ^ (mult w / [K : ℚ])`, and the finite factors are the largest degree-normalized absolute

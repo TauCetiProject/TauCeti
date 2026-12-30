@@ -29,8 +29,7 @@ the algebraic side of base change for graded relative spectra, such as the linea
 The algebra laws of `f^* A` are those of `A`, stated for its unit and homogeneous
 multiplications as morphisms of quasicoherent sheaves (`GradedQuasicoherentAlgebra.one` and
 `GradedQuasicoherentAlgebra.mul`), transported along the strong symmetric monoidal pullback of
-quasicoherent sheaves to modules on `Y`
-(`AlgebraicGeometry.Scheme.Modules.pullbackToModulesBraided`), by the transport lemmas
+quasicoherent sheaves to modules on `Y`, by the transport lemmas
 `CategoryTheory.GradedObject.one_mul_of_laxMonoidal`, `mul_one_of_laxMonoidal`,
 `mul_assoc_of_laxMonoidal` and `mul_comm_of_laxBraided`.
 
@@ -99,7 +98,7 @@ variable {X Y : Scheme.{u}} (f : Y ⟶ X)
 /-- Pullback of quasicoherent sheaves on `X` to modules on `Y`, a strong symmetric monoidal
 functor. -/
 private abbrev pullbackQ : QuasicoherentSheaf X ⥤ Y.Modules :=
-  (ObjectProperty.ι _ : QuasicoherentSheaf X ⥤ X.Modules) ⋙ Scheme.Modules.pullback f
+  QuasicoherentSheaf.toModules X ⋙ Scheme.Modules.pullback f
 
 variable (A : GradedQuasicoherentAlgebra X)
 

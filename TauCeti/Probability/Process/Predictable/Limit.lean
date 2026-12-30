@@ -14,7 +14,7 @@ import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.MonotoneAE
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Progressive
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRight
 import TauCeti.Topology.Order.Monotone.Convergence

@@ -39,11 +39,14 @@ on two-forms, as over a surface.
 
 * `CovariantDerivative.kuranishiThickening`: the smooth `α` with `∇* α = 0` and
   `d_∇* (d_∇ α + Q (α, α)) = 0`.
+* `CovariantDerivative.kuranishiOperator`: the operator
+  `α ↦ (d_∇* d_∇ + ∇ ∇*) α + d_∇* (Q (α, α))`, whose zeros form the thickening.
 
 ## Main results
 
 * `CovariantDerivative.IsMetricCompatible.exists_openPartialHomeomorph_preimage_harmonicOneForms`:
-  Kuranishi's chart, which straightens the thickening onto the harmonic one-forms.
+  Kuranishi's chart, which straightens the thickening onto the harmonic one-forms and commutes with
+  the bundle maps with which Kuranishi's operator commutes.
 * `IsMetricCompatible.smoothFormalAdjoint_eq_zero_and_smoothExteriorCovDeriv_add_eq_zero_iff`:
   the solutions of `∇* α = 0` and `d_∇ α + Q (α, α) = 0` are the elements of the thickening for
   which `Q (α, α)` is orthogonal to `ker d_∇*`.
@@ -110,6 +113,32 @@ theorem mem_kuranishiThickening
         (cov.smoothExteriorCovDeriv α + (Q.clmApply α).clmApply α) = 0 :=
   .rfl
 
+/-- **Kuranishi's operator** `α ↦ (d_∇* d_∇ + ∇ ∇*) α + d_∇* (Q (α, α))` on smooth `V`-valued
+one-forms. For a flat metric connection `∇` on a compact Riemannian manifold, with `covT` the
+Levi-Civita connection, its zeros are the elements of the thickening, see
+`IsMetricCompatible.kuranishiOperator_eq_zero_iff`. -/
+def kuranishiOperator (α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯) :
+    Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯ :=
+  cov.smoothOneFormLaplacian covT α +
+    cov.smoothExteriorCodifferential covT ((Q.clmApply α).clmApply α)
+
+/-- The value of Kuranishi's operator: `(d_∇* d_∇ + ∇ ∇*) α + d_∇* (Q (α, α))`. -/
+theorem kuranishiOperator_apply
+    (α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯) :
+    cov.kuranishiOperator Q covT α = cov.smoothOneFormLaplacian covT α +
+      cov.smoothExteriorCodifferential covT ((Q.clmApply α).clmApply α) :=
+  (rfl)
+
+/-- Kuranishi's operator is `d_∇* (d_∇ α + Q (α, α)) + ∇ (∇* α)`. -/
+theorem kuranishiOperator_eq_add_smoothCovariantDerivative
+    (α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯) :
+    cov.kuranishiOperator Q covT α =
+      cov.smoothExteriorCodifferential covT
+          (cov.smoothExteriorCovDeriv α + (Q.clmApply α).clmApply α) +
+        cov.smoothCovariantDerivative (cov.smoothFormalAdjoint covT α) := by
+  rw [kuranishiOperator_apply, smoothOneFormLaplacian_def, LinearMap.add_apply,
+    LinearMap.comp_apply, LinearMap.comp_apply, map_add, add_right_comm]
+
 end Thickening
 
 /-! ### The zero locus -/
@@ -154,6 +183,17 @@ theorem IsMetricCompatible.smoothFormalAdjoint_eq_zero_and_smoothExteriorCovDeri
     (map_zero _)
   exact ⟨hd, (hcov.smoothExteriorCovDeriv_add_eq_zero_iff hd).1 hF⟩
 
+/-- **Kuranishi's equation.** For a flat metric connection the zeros of Kuranishi's operator are the
+elements of the thickening. -/
+theorem IsMetricCompatible.kuranishiOperator_eq_zero_iff (hcov : cov.IsMetricCompatible)
+    (hflat : ∀ x, cov.curvatureTensor x = 0)
+    {α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯} :
+    cov.kuranishiOperator Q (leviCivitaConnection I M) α = 0 ↔
+      α ∈ cov.kuranishiThickening Q (leviCivitaConnection I M) := by
+  rw [kuranishiOperator_apply,
+    hcov.smoothOneFormLaplacian_add_smoothExteriorCodifferential_eq_zero_iff hflat,
+    mem_kuranishiThickening]
+
 end ZeroLocus
 
 /-! ### The chart -/
@@ -195,26 +235,33 @@ homeomorphism `φ` of the space of `V`-valued one-forms of class `H^s` at `0`, a
 inverse and tangent to the identity, for which the preimage of the harmonic one-forms is the
 thickening `kuranishiThickening`. So the thickening is, near `0`, an analytic submanifold of the
 one-forms of class `H^s`, modelled on the finite-dimensional space of harmonic one-forms
-(`IsMetricCompatible.finiteDimensional_harmonicOneForms`), which is its tangent space at `0`. It
-consists of smooth one-forms. -/
+(`finiteDimensional_harmonicOneForms`), which is its tangent space at `0`. It
+consists of smooth one-forms. The map `φ` commutes with the action on `H^s` of every smooth bundle
+endomorphism of `Hom(TM, V)` with which Kuranishi's operator commutes, such as those induced by the
+parallel automorphisms of `V` which preserve `Q`. -/
 theorem IsMetricCompatible.exists_openPartialHomeomorph_preimage_harmonicOneForms
     (hcov : cov.IsMetricCompatible) (hflat : ∀ x, cov.curvatureTensor x = 0)
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) :
     ∃ φ : OpenPartialHomeomorph (B.sobolevSpace s) (B.sobolevSpace s),
       0 ∈ φ.source ∧ φ 0 = 0 ∧ HasStrictFDerivAt φ (.id ℝ (B.sobolevSpace s)) 0 ∧
       ContDiff ℝ ω φ ∧ ContDiffOn ℝ ω φ.symm φ.target ∧
+      (∀ τ : Cₛ^∞⟮I₀; (CoordinateSpace n →L[ℝ] F) →L[ℝ] CoordinateSpace n →L[ℝ] F,
+          fun x : M ↦ (TangentSpace I₀ x →L[ℝ] V x) →L[ℝ] TangentSpace I₀ x →L[ℝ] V x⟯,
+        (∀ α, cov.kuranishiOperator Q (leviCivitaConnection I₀ M) (τ.clmApply α) =
+          τ.clmApply (cov.kuranishiOperator Q (leviCivitaConnection I₀ M) α)) →
+        ∀ a, φ (B.sobolevMapCLM B τ.contMDiff s a) = B.sobolevMapCLM B τ.contMDiff s (φ a)) ∧
       φ ⁻¹' ((cov.harmonicOneForms (leviCivitaConnection I₀ M)).map (B.ofContMDiffSection s)) =
         B.ofContMDiffSection s '' cov.kuranishiThickening Q (leviCivitaConnection I₀ M) := by
-  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, -, hφk⟩ :=
+  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, -, hφτ, hφk⟩ :=
     (cov.isSectionLaplaceType_smoothOneFormLaplacian
       (leviCivitaConnection I₀ M)).isSectionElliptic.exists_openPartialHomeomorph_add_bilin B
       (cov.smoothExteriorCodifferential_mem_differentialOperators_one (leviCivitaConnection I₀ M))
       Q one_lt_two hs hcov.isCompl_range_ker_smoothOneFormLaplacian
       hcov.range_smoothExteriorCodifferential_le_range_smoothOneFormLaplacian
-  refine ⟨φ, h0, hφ0, hφ', hφ, hφs, Set.ext fun a ↦ ?_⟩
+  refine ⟨φ, h0, hφ0, hφ', hφ, hφs, fun τ hτ ↦ hφτ τ fun α ↦ ?_, Set.ext fun a ↦ ?_⟩
+  · simpa only [kuranishiOperator_apply] using hτ α
   rw [Set.mem_preimage, SetLike.mem_coe, ← hcov.ker_smoothOneFormLaplacian, hφk, Set.mem_image]
   refine exists_congr fun α ↦ and_comm.trans (and_congr_left fun _ ↦ ?_)
-  rw [hcov.smoothOneFormLaplacian_add_smoothExteriorCodifferential_eq_zero_iff hflat,
-    mem_kuranishiThickening]
+  rw [← hcov.kuranishiOperator_eq_zero_iff Q hflat, kuranishiOperator_apply]
 
 end CovariantDerivative

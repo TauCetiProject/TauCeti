@@ -31,6 +31,11 @@ Let `U` be measurable and regularly varying with index `ρ`.
 * `TauCeti.IsRegularlyVarying.potter_bound_of_abs_log_le`: if `x₁ > 0` and `log (U x)` is bounded on
   `[x₁, M]` for every `M`, then for `ε > 0` some `C > 0` satisfies the same bound for `|U y / U x|`
   and all `x, y ≥ x₁`.
+* `TauCeti.IsRegularlyVarying.exists_forall_le_mul_rpow_mul_of_antitone`: if `U` is nonincreasing,
+  `x₁ > 0` and `σ > ρ`, some `C > 0` satisfies `U y ≤ C (y / x) ^ σ U x` for all `y ≥ x ≥ x₁`.
+* `TauCeti.IsRegularlyVarying.exists_forall_inv_comp_mul_le_of_antitone`: the same bound for the
+  reciprocal under a contraction of the argument, `1 / U (δ x) ≤ B δ ^ s / U x` for `s < -ρ`,
+  `0 < δ ≤ 1` and `δ x ≥ x₁ > 0`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow`: for `ε > 0`,
   `x ^ (ρ - ε) ≤ U x ≤ x ^ (ρ + ε)` for all large `x`.
 * `TauCeti.IsRegularlyVarying.tendsto_atTop`, `TauCeti.IsRegularlyVarying.tendsto_nhds_zero`: `U`
@@ -195,6 +200,41 @@ theorem IsRegularlyVarying.potter_bound_of_abs_log_le (h : IsRegularlyVarying ρ
   have hs := hK (log x) (log y) (log_le_log hx₁ hx) (log_le_log hx₁ hy)
   rw [exp_log hx', exp_log hy'] at hs
   exact abs_div_le_mul_max_rpow_of_abs_log_sub_le hx' hy' (exp_pos K) (by rwa [log_exp])
+
+/-- **Potter's bound for a nonincreasing function.** Let `U` be nonincreasing and regularly varying
+with index `ρ`, and let `x₁ > 0` and `σ > ρ`. Then `U y ≤ C (y / x) ^ σ U x` for all `y ≥ x ≥ x₁`,
+for some `C > 0`. -/
+theorem IsRegularlyVarying.exists_forall_le_mul_rpow_mul_of_antitone (h : IsRegularlyVarying ρ U)
+    (hU : Antitone U) {x₁ σ : ℝ} (hx₁ : 0 < x₁) (hσ : ρ < σ) :
+    ∃ C > 0, ∀ x y, x₁ ≤ x → x ≤ y → U y ≤ C * (y / x) ^ σ * U x := by
+  have hpos := h.pos_of_antitone hU
+  obtain ⟨C, hC0, hC⟩ := h.potter_bound_of_abs_log_le hU.measurable hx₁
+    (fun M ↦ ⟨max |Real.log (U M)| |Real.log (U x₁)|, fun x hx ↦ abs_le_max_abs_abs
+      (Real.log_le_log (hpos M) (hU hx.2)) (Real.log_le_log (hpos x) (hU hx.1))⟩) (sub_pos.2 hσ)
+  refine ⟨C, hC0, fun x y hx hxy ↦ ?_⟩
+  have hle := (le_abs_self _).trans (hC x y hx (hx.trans hxy))
+  rw [max_eq_left (Real.rpow_le_rpow_of_exponent_le ((one_le_div (hx₁.trans_le hx)).2 hxy)
+    (by linarith)), add_sub_cancel] at hle
+  exact (div_le_iff₀ (hpos x)).1 hle
+
+/-- **Potter's bound for the reciprocal of a nonincreasing function.** Let `U` be nonincreasing and
+regularly varying with index `ρ`, and let `x₁ > 0` and `s < -ρ`. Then `1 / U (δ x) ≤ B δ ^ s / U x`
+for all `0 < δ ≤ 1` and all `x` with `δ x ≥ x₁`, for some `B > 0`. -/
+theorem IsRegularlyVarying.exists_forall_inv_comp_mul_le_of_antitone (h : IsRegularlyVarying ρ U)
+    (hU : Antitone U) {x₁ s : ℝ} (hx₁ : 0 < x₁) (hs : s < -ρ) :
+    ∃ B > 0, ∀ δ ∈ Set.Ioc (0 : ℝ) 1, ∀ x, x₁ ≤ δ * x →
+      (U (δ * x))⁻¹ ≤ B * δ ^ s * (U x)⁻¹ := by
+  have hpos := h.pos_of_antitone hU
+  obtain ⟨B, hB0, hB⟩ := h.exists_forall_le_mul_rpow_mul_of_antitone hU hx₁ (lt_neg_of_lt_neg hs)
+  refine ⟨B, hB0, fun δ hδ x hx ↦ ?_⟩
+  have hδ0 := hδ.1
+  have hx0 : 0 < x := pos_of_mul_pos_right (hx₁.trans_le hx) hδ0.le
+  have hUx := hpos x
+  have hUy := hpos (δ * x)
+  have hle := hB (δ * x) x hx (mul_le_of_le_one_left hx0.le hδ.2)
+  rw [show x / (δ * x) = δ⁻¹ by field_simp, Real.inv_rpow hδ0.le, Real.rpow_neg hδ0.le,
+    inv_inv] at hle
+  rwa [← div_eq_mul_inv, inv_le_comm₀ hUy (by positivity), inv_div, div_le_iff₀' (by positivity)]
 
 /-- A measurable regularly varying function eventually lies between the powers of index
 `ρ - ε` and `ρ + ε`. At index zero this gives subpolynomial growth and decay. -/

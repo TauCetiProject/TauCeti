@@ -31,6 +31,7 @@ the datum that transversality along the strata refers to, as in the fibre produc
 ## Main results
 
 * `TauCeti.IsCornerChartAt.continuousAt`: the map is continuous at the centre.
+* `TauCeti.IsCornerChartAt.exists_radius_eq`: a corner chart restricts to one of any smaller radius.
 * `TauCeti.IsCornerChartAt.trans_cornerBallCongr`, `TauCeti.IsCornerChartAt.comp`: the depth
   coordinates of a corner chart may be reindexed, and the map composed with a `C¹` map of manifolds.
 * `TauCeti.IsCornerChartAt.range_mfderiv_reindex_comp_inr`,
@@ -93,6 +94,47 @@ theorem continuousAt (h : IsCornerChartAt I χ w g G) : ContinuousAt g w := by
 /-- The radius of the corner ball is positive. -/
 theorem radius_pos (h : IsCornerChartAt I χ w g G) : 0 < δ :=
   dist_nonneg.trans_lt (mem_cornerBall.1 (χ ⟨w, h.mem⟩).property).2
+
+/-- **Restricting a corner chart to a smaller radius.** For `0 < δ' ≤ δ`, the points of a corner
+chart of radius `δ` whose coordinates lie in the corner ball of radius `δ'` form a corner chart of
+radius `δ'`, with the same coordinates and the same extension of the map. -/
+theorem exists_radius_eq (h : IsCornerChartAt I χ w g G) {δ' : ℝ} (hδ' : 0 < δ') (hle : δ' ≤ δ) :
+    ∃ (O' : Set L) (χ' : O' ≃ₜ cornerBall ι F δ'), IsCornerChartAt I χ' w g G ∧
+      ∀ w' : O', ∃ hw' : w'.val ∈ O, (χ' w').val = (χ ⟨w', hw'⟩).val := by
+  have hsub {s : (ι → ℝ) × F} (hs : s ∈ cornerBall ι F δ') : s ∈ cornerBall ι F δ := by
+    rw [mem_cornerBall] at hs ⊢
+    exact ⟨fun i ↦ ⟨(hs.1 i).1, (hs.1 i).2.trans_le hle⟩, hs.2.trans_le hle⟩
+  -- The corner ball of radius `δ'` is open in that of radius `δ`.
+  have hopen : IsOpen {w' : O | (χ w').val ∈ cornerBall ι F δ'} := by
+    have hU : IsOpen {s : (ι → ℝ) × F | (∀ i, s.1 i < δ') ∧ dist s.2 0 < δ'} := by
+      simp only [ofPred_and, ofPred_forall]
+      exact (isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const).inter
+        (isOpen_lt (by fun_prop) continuous_const)
+    convert hU.preimage (continuous_subtypeVal.comp χ.continuous) using 1
+    ext w'
+    have := (mem_cornerBall.1 (χ w').property).1
+    simp only [mem_ofPred_eq, mem_cornerBall, mem_preimage, Function.comp_apply]
+    exact and_congr_left fun _ ↦ forall_congr' fun i ↦ and_iff_right (this i).1
+  let O' : Set L := Subtype.val '' {w' : O | (χ w').val ∈ cornerBall ι F δ'}
+  have hO (w' : O') : w'.val ∈ O := let ⟨v, _, hv⟩ := w'.property; hv ▸ v.property
+  have hχ (w' : O') : (χ ⟨w', hO w'⟩).val ∈ cornerBall ι F δ' := by
+    obtain ⟨_, v, hv, rfl⟩ := w'
+    exact hv
+  let χ' : O' ≃ₜ cornerBall ι F δ' :=
+    { toFun w' := ⟨(χ ⟨w', hO w'⟩).val, hχ w'⟩
+      invFun s := ⟨(χ.symm ⟨s, hsub s.property⟩).val, _, by
+        rw [mem_ofPred_eq, χ.apply_symm_apply]
+        exact s.property, rfl⟩
+      left_inv w' := Subtype.ext (congrArg Subtype.val (χ.symm_apply_apply ⟨w', hO w'⟩) :)
+      right_inv s := Subtype.ext
+        (congrArg Subtype.val (χ.apply_symm_apply ⟨s, hsub s.property⟩) :)
+      continuous_toFun := by fun_prop
+      continuous_invFun := by fun_prop }
+  have h0 : (0 : (ι → ℝ) × F) ∈ cornerBall ι F δ' := by
+    simp [hδ']
+  exact ⟨O', χ', ⟨h.isOpen.isOpenMap_subtypeVal _ hopen,
+    ⟨⟨w, h.mem⟩, by rwa [mem_ofPred_eq, h.apply_self], rfl⟩, h.apply_self, h.contMDiffAt,
+    fun w' ↦ h.apply_eq ⟨w', hO w'⟩⟩, fun w' ↦ ⟨hO w', rfl⟩⟩
 
 /-- **Reindexing the depth coordinates** of a corner chart in which a map is `C¹`. -/
 theorem trans_cornerBallCongr {κ : Type*} [Fintype κ] (h : IsCornerChartAt I χ w g G) (e : ι ≃ κ) :

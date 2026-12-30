@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Real
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 
 /-!
 # Coefficients against a unit vector
@@ -30,6 +31,8 @@ equality, by Pythagoras, when `e` is a unit vector.
 * `TauCeti.norm_inner_sub_one_le`: `‖⟪ξ, x⟫ - 1‖ ≤ ‖x - ξ‖` for a unit vector `ξ`.
 * `TauCeti.norm_inner_le_of_norm_le_one`: `‖⟪e, x⟫‖ ≤ ‖x‖` for `‖e‖ ≤ 1`.
 * `TauCeti.inner_sub_inner_smul_self_eq_zero`: `⟪ξ, x - ⟪ξ, x⟫ ξ⟫ = 0` for a unit vector `ξ`.
+* `TauCeti.real_inner_sub_inner_smul_eq_zero`: for a complex unit vector `v`, the remainder
+  `w - ⟪v, w⟫ v` is orthogonal to `v` and `i v` for the real inner product.
 * `TauCeti.one_sub_inner_ne_zero`: `1 - ⟪b, w⟫ ≠ 0` for `‖b‖ ≤ 1` and `‖w‖ < 1`.
 * `TauCeti.one_sub_inner_ne_zero_of_ne`: `1 - ⟪b, w⟫ ≠ 0` for distinct vectors `b`, `w` of the
   closed unit ball.
@@ -68,6 +71,15 @@ theorem norm_inner_le_of_norm_le_one {F : Type*} [SeminormedAddCommGroup F] [Inn
 theorem inner_sub_inner_smul_self_eq_zero {ξ : E} (hξ : ‖ξ‖ = 1) (x : E) :
     ⟪ξ, x - ⟪ξ, x⟫_𝕜 • ξ⟫_𝕜 = 0 := by
   rw [inner_sub_right, inner_smul_right, inner_self_eq_one_of_norm_eq_one hξ, mul_one, sub_self]
+
+/-- For a complex unit vector `v`, the remainder `w - ⟪v, w⟫ v` is orthogonal to `v` and to `i v`
+for the real inner product. -/
+theorem real_inner_sub_inner_smul_eq_zero {Y : Type*} [NormedAddCommGroup Y]
+    [InnerProductSpace ℂ Y] [InnerProductSpace ℝ Y] {v : Y} (hv : ‖v‖ = 1) (w : Y) :
+    ⟪v, w - ⟪v, w⟫_ℂ • v⟫_ℝ = 0 ∧ ⟪Complex.I • v, w - ⟪v, w⟫_ℂ • v⟫_ℝ = 0 := by
+  have h : ⟪v, w - ⟪v, w⟫_ℂ • v⟫_ℂ = 0 := inner_sub_inner_smul_self_eq_zero hv w
+  rw [inner_real_eq_re_inner ℂ, inner_real_eq_re_inner ℂ, inner_smul_left, h, mul_zero, map_zero,
+    and_self]
 
 variable (𝕜) in
 /-- The coefficient of a point of the open unit ball against a vector of the closed unit ball is

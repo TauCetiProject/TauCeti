@@ -8,6 +8,9 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.MarkovChain.StrongMarkov.Basic
+import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
+import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.SuccessiveVisits
 
@@ -16,13 +19,15 @@ import TauCeti.Probability.Process.SuccessiveVisits
 
 The mass of paths that visit `a` more than `k` times before hitting a set factors into
 the mass of paths reaching `a` first and the `k`th power of the probability of returning
-before entrance. For initial measure `dirac a`, summing these tails yields the diagonal
+before entrance. Summing gives
+`MeasureTheory.Measure.lintegral_encard_before_hittingAfter_eq_markovChainLaw`.
+For initial measure `dirac a`, summing these tails yields the diagonal
 Green function of the killed walk at `a`.
 Both times can be infinite, and a tie at infinity counts as neither event.
 
 The proof adapts the successive-visit strong Markov argument to a random horizon by
 restricting at each visit to the event that the killing set has not yet been reached;
-specializing to `B = ∅` recovers the unrestricted visit tail in
+specializing to `B = ∅` recovers the unrestricted visit tail and mean in
 `TauCeti.Probability.MarkovChain.Visits`.
 
 See Levin and Peres, *Markov chains and mixing times*, second edition, Lemma 9.6.
@@ -98,5 +103,21 @@ theorem markovChainLaw_setOf_lt_encard_before_hittingAfter
     have hE := measurableSet_hittingAfter_coord_lt ha hB 1 0
     rw [← next_visit_before_hitting, ← restrict_apply (hE.preimage hθ), ← map_apply hθ hE,
       hlaw, smul_apply, smul_eq_mul, pow_succ, ← mul_assoc, ← ih]
+
+/-- The integral of the number of visits to `a` strictly before hitting `B`, including time
+zero, is the mass of paths reaching `a` first divided by one minus the probability of
+returning to `a` before hitting `B`. The quotient is in `ℝ≥0∞`, with `0 / 0 = 0`. -/
+theorem lintegral_encard_before_hittingAfter_eq_markovChainLaw
+    (ha : MeasurableSet ({a} : Set α)) (hB : MeasurableSet B) :
+    ∫⁻ x, ({n : ℕ | (n : WithTop ℕ) < Function.hittingAfter x B 0 ∧ x n = a}.encard : ℝ≥0∞)
+        ∂markovChainLaw ν κ =
+      markovChainLaw ν κ {x | Function.hittingAfter x {a} 0 < Function.hittingAfter x B 0} /
+        (1 - markovChainLaw (dirac a) κ
+          {x | Function.hittingAfter x {a} 1 < Function.hittingAfter x B 0}) := by
+  rw [lintegral_enat_eq_tsum]
+  · simp_rw [markovChainLaw_setOf_lt_encard_before_hittingAfter ν κ ha hB]
+    rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, div_eq_mul_inv]
+  · intro k
+    exact measurableSet_lt measurable_const (measurable_encard_before_hittingAfter ha hB 0)
 
 end MeasureTheory.Measure

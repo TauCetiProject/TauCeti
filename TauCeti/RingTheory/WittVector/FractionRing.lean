@@ -218,16 +218,6 @@ theorem image_zpow_mul_iterate_range_algebraMap_eq_iff (a e : ℕ) (m c : ℤ) :
 
 end Domain
 
-/-! ### Inverting the image of `p` -/
-
-/-- If `K(p, k)` is `W(k)[1/p]`, for instance by `isLocalizationAway_p`, and `W(k)` is an
-`R`-algebra, then `K(p, k)` is also the localization of `W(k)` at the image of `p : R`. -/
-instance isLocalizationAway_algebraMap_natCast {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k]
-    {R : Type*} [CommSemiring R] [Algebra R (WittVector p k)]
-    [h : IsLocalization.Away (p : WittVector p k) K(p, k)] :
-    IsLocalization.Away (algebraMap R (WittVector p k) p) K(p, k) := by
-  rwa [map_natCast]
-
 /-! ### The `p`-adic valuation -/
 
 section Valuation

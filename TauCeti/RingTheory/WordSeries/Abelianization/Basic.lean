@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.FreeMonoid.Content
 public import TauCeti.RingTheory.WordSeries.Filtration
+public import TauCeti.RingTheory.WordSeries.Polynomial
 public import Mathlib.RingTheory.MvPowerSeries.Order
 import TauCeti.Order.Filter.TendstoCofinite
+import TauCeti.RingTheory.WordSeries.Inverse
 
 /-!
 # The abelianization of word series
@@ -25,6 +27,12 @@ series without terms of length less than `m` to power series without terms of to
 than `m` (`TauCeti.WordSeries.coeff_abelianize_eq_zero_of_mem_filtration`), that is, to power series
 of order at least `m` (`TauCeti.WordSeries.le_order_abelianize`).
 
+On noncommutative polynomials it is the homomorphism to commutative polynomials that sends each
+generator to the variable of the same name (`FreeAlgebra.abelianize_ofFreeAlgebra`). Over a
+commutative ring a word series is a unit exactly when its abelianization is
+(`TauCeti.WordSeries.isLocalHom_abelianize`), and the abelianization commutes with inverses
+(`TauCeti.WordSeries.abelianize_inverse`).
+
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press, 1999,
@@ -38,7 +46,9 @@ of order at least `m` (`TauCeti.WordSeries.le_order_abelianize`).
   `abelianizeAlgHom` in `EnumerativeCombinatorics/NoncommutativeSeries/Basic.lean`. The other
   statements adapted from `EnumerativeCombinatorics/NoncommutativeSeries/` are `coeff_abelianize` in
   `Abelianization.lean`, `abelianize_ofWord` in `DiagonalSpecialization.lean` and
-  `constantCoeff_abelianize` in `Jacobian.lean`.
+  `constantCoeff_abelianize` in `Jacobian.lean`. The formula for polynomials makes
+  `exists_abelianize_eq_coe_of_mem_polynomials` in `Abelianization.lean` explicit; there the
+  abelianization of a polynomial is shown to be some commutative polynomial.
 * The fiber sum along the content follows Mathlib's `MvPowerSeries.rename`.
 -/
 
@@ -49,6 +59,7 @@ noncomputable section
 open Filter (TendstoCofinite)
 open FreeMonoid (content finite_setOfPred_content_eq mem_wordsOfContent wordsOfContent)
 open Multiplicative (ofAdd)
+open scoped Ring
 
 namespace TauCeti.WordSeries
 
@@ -86,6 +97,8 @@ private theorem abelianizeFun_mul (f g : WordSeries ι R) :
   all_goals simp +contextual [Sigma.forall, ← toAdd_mul]
 
 end Semiring
+
+section CommSemiring
 
 variable [CommSemiring R]
 
@@ -164,5 +177,35 @@ theorem coeff_abelianize_eq_zero_of_mem_filtration {f : WordSeries ι R} {m : �
 theorem le_order_abelianize {f : WordSeries ι R} {m : ℕ} (hf : f ∈ filtration m) :
     m ≤ (abelianize f).order :=
   MvPowerSeries.nat_le_order fun _ hd => coeff_abelianize_eq_zero_of_mem_filtration hf hd
+
+/-- The abelianization of a noncommutative polynomial is its image under the homomorphism to
+commutative polynomials that sends each generator to the variable of the same name. -/
+@[simp] theorem _root_.FreeAlgebra.abelianize_ofFreeAlgebra (p : FreeAlgebra R ι) :
+    abelianize (ofFreeAlgebra R ι p) =
+      (FreeAlgebra.lift R (MvPolynomial.X : ι → MvPolynomial ι R) p : MvPowerSeries ι R) := by
+  have h : abelianize.comp (ofFreeAlgebra R ι) =
+      (MvPolynomial.coeToMvPowerSeries.algHom R).comp (FreeAlgebra.lift R MvPolynomial.X) := by
+    ext1
+    funext i
+    simp
+  simpa using DFunLike.congr_fun h p
+
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R]
+
+/-- Over a commutative ring, a word series is a unit if its abelianization is a unit. -/
+instance isLocalHom_abelianize : IsLocalHom (abelianize : WordSeries ι R →ₐ[R] _) where
+  map_nonunit f hf := isUnit_iff_isUnit_constantCoeff.2 <| by
+    simpa using hf.map MvPowerSeries.constantCoeff
+
+/-- The abelianization commutes with inverses. If `f` is not a unit, both sides are `0`. -/
+@[simp] theorem abelianize_inverse (f : WordSeries ι R) :
+    abelianize f⁻¹ʳ = (abelianize f)⁻¹ʳ :=
+  map_ringInverse abelianize f
+
+end CommRing
 
 end TauCeti.WordSeries
