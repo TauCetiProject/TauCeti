@@ -138,16 +138,13 @@ variable (k R) in
 evaluation are the `R`-points of `Spec H`, by an isomorphism of monoids that is a homeomorphism. No
 compatibility of the topology of `R` with its ring structure is assumed. -/
 noncomputable def affineContinuousMulEquiv (H : Type u) [CommRing H] [Bialgebra k H] :
-    WithConv (H →ₐ[k] R) ≃ₜ* Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom where
-  toHomeomorph := isHomeomorph_ofConv.homeomorph.trans (affineHomeomorph (k := k) (R := R) H)
-  map_mul' x y :=
-    -- Terms, not `rw`: the source `(Spec R).asOver (Spec k)` of `Spec.mapMulEquiv` is `Over.mk` of
+    WithConv (H →ₐ[k] R) ≃ₜ* Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom :=
+  (Spec.mapMulEquiv.trans (overHomMulEquiv R _)).toContinuousMulEquiv fun s ↦
+    -- A term, not `rw`: the source `(Spec R).asOver (Spec k)` of `Spec.mapMulEquiv` is `Over.mk` of
     -- the structure morphism by definition only.
-    (affineHomeomorph_ofConv H (x * y)).trans <|
-      (congrArg (overHomMulEquiv R _) (map_mul Spec.mapMulEquiv x y)).trans <|
-        (map_mul (overHomMulEquiv R _) (Spec.mapMulEquiv x) (Spec.mapMulEquiv y)).trans <|
-          (congrArg₂ (fun a b : Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom ↦ a * b)
-            (affineHomeomorph_ofConv H x) (affineHomeomorph_ofConv H y)).symm
+    (congrArg (fun f ↦ IsOpen (f ⁻¹' s)) (funext (affineHomeomorph_ofConv H))).symm.to_iff.trans
+      (isHomeomorph_ofConv.homeomorph.trans
+        (affineHomeomorph (k := k) (R := R) H)).isOpen_preimage
 
 /-- The point of `Spec H` given by an algebra homomorphism `x` is that of `Spec.homEquivAlgHom`. The
 two sides are points of `(Spec H).asOver (Spec k)` and of `Spec.algebraMap k H`, whose structure
@@ -155,9 +152,8 @@ morphisms agree by definition only, so use this as a term, not in `rw`. -/
 theorem affineContinuousMulEquiv_apply (H : Type u) [CommRing H] [Bialgebra k H]
     (x : WithConv (H →ₐ[k] R)) :
     affineContinuousMulEquiv k R H x = Spec.homEquivAlgHom.symm x.ofConv :=
-  -- By definition `affineContinuousMulEquiv` is `affineHomeomorph` on points.
-  have h : affineContinuousMulEquiv k R H x = affineHomeomorph (k := k) (R := R) H x.ofConv := rfl
-  h.trans (affineHomeomorph_apply H x.ofConv)
+  -- By definition `affineContinuousMulEquiv` is `Spec.mapMulEquiv` followed by `overHomMulEquiv`.
+  (affineHomeomorph_ofConv H x).symm.trans (affineHomeomorph_apply H x.ofConv)
 
 /-- The point of `Spec H` given by an algebra homomorphism `x` is `Spec` of `x`. -/
 @[simp]
