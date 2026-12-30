@@ -23,11 +23,12 @@ Invariance under inversion or negation passes to arbitrary product measures. The
 `TauCeti.isInvInvariant_volume_prod` and `TauCeti.isNegInvariant_volume_prod` specialize this
 to the canonical measure.
 
-Inverting one coordinate preserves a product measure as soon as the inverted factor is inversion
-invariant (`TauCeti.measurePreserving_prodMap_id_inv`), and so does `(x, y) ↦ (y⁻¹, x)`, which
-exchanges the two factors (`TauCeti.measurePreserving_prodMap_inv_id_comp_swap`). The additive
-versions are `TauCeti.measurePreserving_prodMap_id_neg` and, for the quarter turn
-`(x, y) ↦ (-y, x)`, `TauCeti.measurePreserving_prodMap_neg_id_comp_swap`.
+Inverting the second coordinate preserves `μ.prod ν` as soon as `ν` is inversion invariant
+(`TauCeti.measurePreserving_prodMap_id_inv`). If moreover both measures are s-finite, the map
+`(x, y) ↦ (y⁻¹, x)` sends `μ.prod ν` to `ν.prod μ`
+(`TauCeti.measurePreserving_prodMap_inv_id_comp_swap`). The additive versions are
+`TauCeti.measurePreserving_prodMap_id_neg` and, for the quarter turn `(x, y) ↦ (-y, x)`,
+`TauCeti.measurePreserving_prodMap_neg_id_comp_swap`.
 -/
 
 public section

@@ -28,8 +28,8 @@ itself belongs to that algebra.
 
 The Gaussian window is even, real and its own Fourier transform. Combined with the covariance of
 the short-time Fourier transform, this shows that reflection, conjugation and the Fourier
-transform of the signal act on its Gaussian coefficient by volume-preserving changes of variables
-of phase space, so they preserve its integrability and its `L¹` norm.
+transform of the signal act on the modulus of its Gaussian coefficient by volume-preserving changes
+of variables of phase space, so they preserve its integrability and its `L¹` norm.
 
 See Gröchenig, *Foundations of Time-Frequency Analysis*, Chapter 3, and Jakobsen,
 *On a (no longer) new Segal algebra*, §4.
