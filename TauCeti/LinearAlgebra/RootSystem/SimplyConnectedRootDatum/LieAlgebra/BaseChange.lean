@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Matrix.BaseChange
+public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Basic
 public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.CartanType
 
@@ -45,6 +47,12 @@ characteristic enters only afterwards, when the resulting integral data is base 
 * `TauCeti.DynkinType.lieAlgebraBaseChange`: Geck's Lie algebra over `K` for that base.
 * `TauCeti.DynkinType.lieAlgebraBaseChangeEquiv`: the Lie equivalence from the scalar extension of
   the pinned rational Lie algebra.
+
+## Main results
+
+* `TauCeti.DynkinType.root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff`: extending scalars preserves
+  and reflects the relations `d = j a + k b` between roots, for natural numbers `j` and `k`.
+* `TauCeti.DynkinType.isIndivisible_rootSystemBaseChange`: no root over `K` is twice another.
 
 ## References
 
@@ -84,6 +92,28 @@ private theorem algebraMap_rat_abs_intCast (z : ℤ) :
 abbrev rootSystemBaseChange :
     RootPairing (Fin t.numRoots) K (Fin t.rank → K) (Fin t.rank → K) :=
   rootPairingBaseChange K (t.rationalRootSystem ht) (t.toLinearMap_rationalRootSystem ht)
+
+/-- Extending scalars preserves and reflects integral root relations `d = j a + k b` with natural
+coefficients `j` and `k`. -/
+theorem root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff (a b d : Fin t.numRoots) (j k : ℕ) :
+    (t.rootSystemBaseChange ht K).root d =
+        j • (t.rootSystemBaseChange ht K).root a + k • (t.rootSystemBaseChange ht K).root b ↔
+      (t.simplyConnectedRootDatum ht).root d =
+        j • (t.simplyConnectedRootDatum ht).root a +
+          k • (t.simplyConnectedRootDatum ht).root b := by
+  rw [← t.root_rationalRootSystem_eq_nsmul_add_nsmul_iff ht]
+  simp only [root_rootPairingBaseChange, ← map_nsmul, ← map_add, (piAlgebraMap_injective K).eq_iff]
+
+/-- If a root over `K` is not a negative multiple of another, then the two integral
+roots are not opposite. -/
+theorem root_add_root_ne_zero_of_rootSystemBaseChange_ne_neg_smul [PartialOrder K]
+    [ZeroLEOneClass K] {i j : Fin t.numRoots}
+    (hij : ∀ c : K, 0 < c →
+      (t.rootSystemBaseChange ht K).root j ≠ -(c • (t.rootSystemBaseChange ht K).root i)) :
+    (t.simplyConnectedRootDatum ht).root i + (t.simplyConnectedRootDatum ht).root j ≠ 0 := by
+  refine fun h ↦ hij 1 one_pos ?_
+  ext k
+  simp [piAlgebraMap_apply, eq_neg_of_add_eq_zero_right h]
 
 /-- The pinned Bourbaki-numbered base after extending the rational root system to `K`. -/
 abbrev baseChangeBase : (t.rootSystemBaseChange ht K).Base :=
@@ -125,6 +155,12 @@ instance instIsRootSystemRootSystemBaseChange : (t.rootSystemBaseChange ht K).Is
 
 instance instIsReducedRootSystemBaseChange : (t.rootSystemBaseChange ht K).IsReduced :=
   isReduced_rootPairingBaseChange K _ _
+
+/-- Every root of the scalar-extended root system is indivisible: it is not twice another root. -/
+theorem isIndivisible_rootSystemBaseChange (i : Fin t.numRoots) :
+    (t.rootSystemBaseChange ht K).IsIndivisible i :=
+  have : HasUniqueDiv (Fin t.rank → K) := .of_isTorsionFree K _
+  RootPairing.isIndivisible_of_isReduced _ i
 
 /-- The scalar-extended pinned base realizes the same Dynkin type and Bourbaki numbering. -/
 theorem hasCartanType_baseChange :

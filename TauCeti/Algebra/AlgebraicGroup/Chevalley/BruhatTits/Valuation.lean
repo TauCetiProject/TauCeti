@@ -111,7 +111,7 @@ private theorem mul_mul_mem_reflectionCoset {γ δ : Fin t.numRoots}
   have hcoset : (D.bruhatTitsRootDatum K R).reflectionCoset δ =
       (D.bruhatTitsRootDatum K R).reflectionCoset γ := by
     rw [← (D.bruhatTitsRootDatum K R).reflectionCoset_reflectionPerm_self γ,
-      reflectionPerm_rootPairingBaseChange, hδ]
+      reflectionPerm_rootPairingBaseChange, reflectionPerm_rationalRootSystem, hδ]
   have h := D.weylElement_mem_op_smul δ (-(Units.mk0 c hc)⁻¹)
   rw [← D.bruhatTitsRootDatum_reflectionCoset K R, hcoset, weylElement_def, hγ] at h
   simpa using h
@@ -119,7 +119,7 @@ private theorem mul_mul_mem_reflectionCoset {γ δ : Fin t.numRoots}
 /-- The estimate (V5): if `x_{-γ}(d) x_γ(c) x_{-γ}(e)` lies in the reflection coset of `γ`, then
 `d = -c⁻¹`, so `x_{-γ}(d)` has value `-ω c`. -/
 private theorem rootValue_eq_neg {γ δ : Fin t.numRoots}
-    (hδ : (t.rootPairingOver ht R).reflectionPerm γ γ = δ) {u u' u'' : D.points K}
+    (hδ : (t.rootSystemBaseChange ht R).reflectionPerm γ γ = δ) {u u' u'' : D.points K}
     (hu : u ∈ (D.bruhatTitsRootDatum K R).U γ) (hu' : u' ∈ (D.bruhatTitsRootDatum K R).U δ)
     (hu'' : u'' ∈ (D.bruhatTitsRootDatum K R).U δ)
     (h : u' * u * u'' ∈ (D.bruhatTitsRootDatum K R).reflectionCoset γ) :
@@ -131,9 +131,8 @@ private theorem rootValue_eq_neg {γ δ : Fin t.numRoots}
   have hc0 : c.toAdd ≠ 0 := fun hc ↦
     (D.bruhatTitsRootDatum K R).ne_one_of_mul_mul_mem_reflectionCoset hu' hu'' h
       (by simp [toAdd_eq_zero.mp hc])
-  rw [(D.bruhatTitsRootDatum K R).eq_of_mul_mul_mem_reflectionCoset hu' hu'' (hmem _) (hmem _) h
-    (D.mul_mul_mem_reflectionCoset R (c := c.toAdd)
-      (by rw [reflectionPerm_rootPairingBaseChange]) hc0),
+  rw [((D.bruhatTitsRootDatum K R).eq_and_eq_of_mul_mul_mem_reflectionCoset hu' hu'' (hmem _)
+      (hmem _) h (D.mul_mul_mem_reflectionCoset R (c := c.toAdd) (by simp) hc0)).1,
     rootValue_rootSubgroupPoints, rootValue_rootSubgroupPoints, toAdd_ofAdd, ω.map_neg, ω.map_inv]
 
 /-! ### The valuation -/
@@ -148,11 +147,8 @@ noncomputable def bruhatTitsValuation (hω : ∃ x : K, x ≠ 0 ∧ ω x ≠ 0) 
     have he (c : K) : ω c ∈ Set.range fun u : (D.bruhatTitsRootDatum K R).U γ ↦
         D.rootValue ω γ u :=
       ⟨⟨D.rootSubgroupPoints γ K (ofAdd c), by simp⟩, D.rootValue_rootSubgroupPoints ω γ _⟩
-    refine (Set.encard_eq_three.mpr ⟨ω 0, ω 1, ω x, ?_, ?_, ?_, rfl⟩).symm.le.trans
-      (Set.encard_le_encard (Set.insert_subset (he 0) (Set.pair_subset (he 1) (he x))))
-    · simp
-    · rwa [ω.map_zero, ne_comm, Ne, ω.top_iff]
-    · rwa [ω.map_one, ne_comm]
+    exact (ω.three_le_encard_range hx (ω.ne_top_iff.mpr hx0)).trans
+      (Set.encard_le_encard (Set.range_subset_iff.mpr he))
   min_le_apply_mul γ u v := by
     obtain ⟨a, ha⟩ := D.exists_eq_rootSubgroupPoints R u.property
     obtain ⟨b, hb⟩ := D.exists_eq_rootSubgroupPoints R v.property
@@ -170,7 +166,7 @@ noncomputable def bruhatTitsValuation (hω : ∃ x : K, x ≠ 0 ∧ ω x ≠ 0) 
   exists_apply_eq_apply_conj_add γ m hm := by
     rw [bruhatTitsRootDatum_reflectionCoset] at hm
     obtain ⟨c, hc⟩ := D.exists_rootValue_eq_add ω hm
-      (δ := (t.rootPairingOver ht R).reflectionPerm γ γ) (by simp)
+      (δ := (t.rootSystemBaseChange ht R).reflectionPerm γ γ) (by simp)
     refine ⟨c, fun u _ ↦ ?_⟩
     obtain ⟨a, ha⟩ := D.exists_eq_rootSubgroupPoints R u.property
     simpa only [ha] using hc a
@@ -181,12 +177,14 @@ noncomputable def bruhatTitsValuation (hω : ∃ x : K, x ≠ 0 ∧ ω x ≠ 0) 
     rw [hb, rootValue_rootSubgroupPoints] at hv
     rw [ha, hb]
     refine D.commutatorElement_rootSubgroupPoints_mem (u := a.toAdd) (v := b.toAdd)
-      (t.root_add_root_ne_zero_of_rootPairingOver_ne_neg_smul ht R hij) fun δ p q hp hq hδ w hw ↦ ?_
+      (t.root_add_root_ne_zero_of_rootSystemBaseChange_ne_neg_smul ht R hij)
+      fun δ p q hp hq hδ w hw ↦ ?_
     refine Subgroup.subset_closure ⟨δ, p, q, hp, hq,
-      (t.root_rootPairingOver_eq_nsmul_add_nsmul_iff ht R i j δ p q).mpr hδ, by simp, ?_⟩
+      (t.root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff ht R i j δ p q).mpr hδ, by simp, ?_⟩
     rw [rootValue_rootSubgroupPoints]
     exact coe_le_apply_of_mem_zmultiples ω hu hv hw
-  apply_eq_two_smul i j h := absurd h (t.root_rootPairingOver_ne_two_smul ht R i j)
+  apply_eq_two_smul i j h :=
+    absurd h (RootPairing.isIndivisible_iff.mp (t.isIndivisible_rootSystemBaseChange ht R j) i)
   apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset _ u u' u'' h :=
     D.rootValue_eq_neg ω R rfl u.property u'.property u''.property h
 

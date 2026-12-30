@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.Jacobson.Radical
@@ -57,6 +58,8 @@ they induce on the ring.
   `v (±1) = 0` for the units `±1` of `ℤ`.
 * `AddValuation.le_map_nsmul`: `v x ≤ v (n • x)`; so `AddValuation.le_map_of_mem_zmultiples`:
   `v x ≤ v y` for an integral multiple `y` of `x`.
+* `AddValuation.three_le_encard_range`: an additive valuation with a finite nonzero value takes at
+  least three values.
 * `AddValuation.map_eq_zero_of_isUnit`, `AddValuation.map_le_map_of_dvd`: for an additive valuation
   which is nonnegative on the whole ring, units have valuation `0` and divisors have smaller
   valuation.
@@ -218,6 +221,15 @@ theorem le_map_of_mem_zmultiples {R : Type*} [Ring R] (v : AddValuation R Γ₀)
     exact v.le_map_nsmul m x
   · rw [neg_zsmul, natCast_zsmul, v.map_neg]
     exact v.le_map_nsmul m x
+
+/-- An additive valuation with a value `v x` different from `0` and `⊤` takes at least three values,
+namely `v 0 = ⊤`, `v 1 = 0` and `v x`. -/
+theorem three_le_encard_range {R : Type*} [Ring R] (v : AddValuation R Γ₀) {x : R}
+    (hx : v x ≠ 0) (hx' : v x ≠ ⊤) : 3 ≤ (Set.range v).encard := by
+  have h0 : (⊤ : Γ₀) ≠ 0 := fun h ↦ hx' (by rw [← add_zero (v x), ← h, add_top])
+  rw [← Set.encard_eq_three.mpr ⟨⊤, 0, v x, h0, hx'.symm, hx.symm, rfl⟩]
+  exact Set.encard_le_encard (Set.insert_subset ⟨0, v.map_zero⟩
+    (Set.pair_subset ⟨1, v.map_one⟩ ⟨x, rfl⟩))
 
 /-- For an additive valuation which is nonnegative on the whole ring, units have valuation `0`. -/
 theorem map_eq_zero_of_isUnit {R : Type*} [Ring R] {v : AddValuation R Γ₀}

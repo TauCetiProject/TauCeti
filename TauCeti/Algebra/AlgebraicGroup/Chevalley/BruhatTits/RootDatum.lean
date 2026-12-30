@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Root
 public import TauCeti.GroupTheory.BruhatTits.RootDatum
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.BaseChange
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.HeightVector
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Commutator
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
 
@@ -43,6 +43,8 @@ generating exactly when this subgroup is all of `D.points K`.
 * `TauCeti.DynkinType.ChevalleyDatum.positiveSubgroup_bruhatTitsRootDatum` and
   `TauCeti.DynkinType.ChevalleyDatum.negativeSubgroup_bruhatTitsRootDatum`: its positive and
   negative subgroups are the positive and negative points of `D`.
+* `TauCeti.DynkinType.ChevalleyDatum.weylNormalizer_bruhatTitsRootDatum`: its subgroup `N` is the
+  Weyl subgroup of `D`.
 * `TauCeti.DynkinType.ChevalleyDatum.isGenerating_bruhatTitsRootDatum_iff`: it is generating if and
   only if the extended elementary subgroup is the whole group of points.
 
@@ -114,21 +116,21 @@ section RootDatum
 variable (R : Type*) [Field R] [LinearOrder R] [IsStrictOrderedRing R] (K)
 
 private theorem iSup_pos_eq_positivePoints :
-    ⨆ (i) (_ : 0 < (t.rootPairingOver ht R).root' i (t.heightVector ht R)),
+    ⨆ (i) (_ : 0 < (t.rootSystemBaseChange ht R).root' i (t.heightVector ht R)),
       (D.rootSubgroupPoints i K).range = D.positivePoints K := by
-  simp only [root'_rootPairingOver_heightVector_pos_iff, positivePoints_eq_iSup]
+  simp only [root'_rootSystemBaseChange_heightVector_pos_iff, positivePoints_eq_iSup]
 
 private theorem iSup_neg_eq_negativePoints :
-    ⨆ (i) (_ : (t.rootPairingOver ht R).root' i (t.heightVector ht R) < 0),
+    ⨆ (i) (_ : (t.rootSystemBaseChange ht R).root' i (t.heightVector ht R) < 0),
       (D.rootSubgroupPoints i K).range = D.negativePoints K := by
-  simp only [root'_rootPairingOver_heightVector_neg_iff, negativePoints_eq_iSup]
+  simp only [root'_rootSystemBaseChange_heightVector_neg_iff, negativePoints_eq_iSup]
 
 /-- **The Bruhat–Tits root datum of a Chevalley group** ([Bruhat–Tits I], 6.1.3): the torus points
 and the root subgroups of `D` over the field `K`, with the coset `T n_γ(1)` of the Weyl element of
 `γ` as reflection coset. The root pairing is the pinned root datum with scalars extended to the
 ordered field `R`, and the positive roots are those of the pinned base. -/
 noncomputable def bruhatTitsRootDatum :
-    BruhatTits.RootDatum (t.rootPairingOver ht R) (D.points K) where
+    BruhatTits.RootDatum (t.rootSystemBaseChange ht R) (D.points K) where
   T := (D.torusPoints K).range
   U γ := (D.rootSubgroupPoints γ K).range
   reflectionCoset γ :=
@@ -141,12 +143,15 @@ noncomputable def bruhatTitsRootDatum :
     refine Subgroup.commutator_le.mpr ?_
     rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
     refine D.commutatorElement_rootSubgroupPoints_mem (u := u.toAdd) (v := v.toAdd)
-      (t.root_add_root_ne_zero_of_rootPairingOver_ne_neg_smul ht R hij) fun δ p q hp hq hδ w _ ↦ ?_
+      (t.root_add_root_ne_zero_of_rootSystemBaseChange_ne_neg_smul ht R hij)
+      fun δ p q hp hq hδ w _ ↦ ?_
     exact Subgroup.mem_iSup_of_mem δ (Subgroup.mem_iSup_of_mem
-      ⟨p, q, hp, hq, (t.root_rootPairingOver_eq_nsmul_add_nsmul_iff ht R i j δ p q).mpr hδ⟩
+      ⟨p, q, hp, hq, (t.root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff ht R i j δ p q).mpr hδ⟩
       ⟨_, rfl⟩)
-  le_of_root_eq_two_smul i j h := absurd h (t.root_rootPairingOver_ne_two_smul ht R i j)
-  ne_of_root_eq_two_smul i j h := absurd h (t.root_rootPairingOver_ne_two_smul ht R i j)
+  le_of_root_eq_two_smul i j h :=
+    absurd h (RootPairing.isIndivisible_iff.mp (t.isIndivisible_rootSystemBaseChange ht R j) i)
+  ne_of_root_eq_two_smul i j h :=
+    absurd h (RootPairing.isIndivisible_iff.mp (t.isIndivisible_rootSystemBaseChange ht R j) i)
   reflectionCoset_eq γ := ⟨_, rfl⟩
   bruhat γ := by
     rintro _ ⟨⟨c, rfl⟩, hc⟩
@@ -157,11 +162,11 @@ noncomputable def bruhatTitsRootDatum :
   reflection_conjugates i m hm j := by
     have h := D.map_range_rootSubgroupPoints_conj K ⟨m, D.mem_weylSubgroup_of_mem_op_smul hm⟩ j
     rw [D.weylGroupToPerm_weylProjection_of_mem_op_smul hm] at h
-    rw [reflectionPerm_rootPairingBaseChange, ← h]
+    rw [reflectionPerm_rootPairingBaseChange, reflectionPerm_rationalRootSystem, ← h]
     ext g
     simp [Subgroup.mem_smul_pointwise_iff_exists, ConjAct.toConjAct_smul, MulAut.conj_apply]
   positiveVector_regular γ := by
-    rw [root'_rootPairingOver_heightVector, Int.cast_ne_zero]
+    rw [root'_rootSystemBaseChange_heightVector, Int.cast_ne_zero]
     exact (t.rationalBase ht).height_ne_zero γ
   bruhat_separation z hz u hu h := by
     rw [iSup_pos_eq_positivePoints] at hu
@@ -206,6 +211,18 @@ theorem negativeSubgroup_bruhatTitsRootDatum :
     (D.bruhatTitsRootDatum K R).negativeSubgroup = D.negativePoints K := by
   rw [BruhatTits.RootDatum.negativeSubgroup_def]
   exact D.iSup_neg_eq_negativePoints K R
+
+/-- The subgroup `N` of the root datum of `D`, generated by the torus and the reflection cosets, is
+the Weyl subgroup of `D`. -/
+@[simp]
+theorem weylNormalizer_bruhatTitsRootDatum :
+    (D.bruhatTitsRootDatum K R).weylNormalizer = D.weylSubgroup K := by
+  refine le_antisymm (BruhatTits.RootDatum.weylNormalizer_le_iff.mpr
+    ⟨D.range_torusPoints_le_weylSubgroup K, fun _ _ ↦ D.mem_weylSubgroup_of_mem_op_smul⟩) ?_
+  rw [weylSubgroup_def, Subgroup.closure_le, Set.union_subset_iff, Set.range_subset_iff]
+  exact ⟨fun s ↦ BruhatTits.RootDatum.T_le_weylNormalizer ⟨s, rfl⟩, Set.range_subset_iff.mpr
+    fun i ↦ BruhatTits.RootDatum.reflectionCoset_subset_weylNormalizer (t.simpleIndex ht i)
+      (D.weylElement_mem_op_smul _ 1)⟩
 
 /-- The torus and the root subgroups generate the extended elementary subgroup. -/
 theorem bruhatTitsRootDatum_T_sup_iSup_U :
