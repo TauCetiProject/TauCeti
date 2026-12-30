@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Complex.ExpSeries
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Basic
 import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
+import TauCeti.Analysis.Fourier.FourierCoeffOn
 
 /-!
 # Fourier series of Floquet solutions of Mathieu's equation

@@ -32,8 +32,6 @@ exponent `μ` is the sum of `∑ c_n e^{(μ + 2πin/T)z}`, where `c_n` are the F
 
 ## Main results
 
-* `TauCeti.fourierCoeffOn_cexp_mul_eq_integral`: the Fourier coefficients on `[0, T]` of
-  `t ↦ exp (-μt) * f t` as integrals, for `T > 0` and `μ : ℂ`.
 * `TauCeti.twistedFourierCoeff_eq_integral`: the explicit integral formula
   `∫ t in 0..1, exp (-2πi(m + α)t) * s t`.
 * `TauCeti.twistedFourierCoeff_zero`, `TauCeti.twistedFourierCoeff_smul`,
@@ -71,18 +69,6 @@ open Complex Filter Metric Set
 open scoped Real ENNReal Topology
 
 namespace TauCeti
-
-/-- The Fourier coefficients on `[0, T]`, for `T > 0`, of `t ↦ exp (-μt) * f t` as integrals: the
-`n`-th one is `T⁻¹ ∫ t in 0..T, exp (-(μ + 2πin/T)t) * f t`. -/
-theorem fourierCoeffOn_cexp_mul_eq_integral {T : ℝ} (hT : 0 < T) (μ : ℂ) (f : ℝ → ℂ) (n : ℤ) :
-    AddCircle.fourierCoeffOn hT (fun t : ℝ ↦ cexp (-(μ * t)) * f t) n =
-      (T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, cexp (-((μ + n * (2 * π * I / T)) * t)) * f t := by
-  rw [fourierCoeffOn_eq_integral_exp, Complex.real_smul, sub_zero, ofReal_inv]
-  refine congrArg _ (intervalIntegral.integral_congr fun t _ ↦ ?_)
-  simp only [smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
-  congr 2
-  push_cast
-  ring
 
 /-- The `m`-th twisted Fourier coefficient of `s : ℂ → ℂ` with real shift `α`, defined as the
 `m`-th Fourier coefficient on `[0, 1]` of the untwisted restriction `t ↦ exp (-2πiαt) * s t`. -/
