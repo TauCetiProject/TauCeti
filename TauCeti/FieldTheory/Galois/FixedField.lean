@@ -118,8 +118,9 @@ the closure of `H`.
 * `IntermediateField.mem_fixingSubgroup_restrictScalars_adjoin`, with the special case
   `IntermediateField.mem_fixingSubgroup_restrictScalars_adjoin_simple`: an automorphism fixes
   `E(S)`, for an intermediate field `E`, exactly when it fixes `E` and `S`
-* `IntermediateField.inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin_simple`: conjugation by
-  an automorphism `τ` fixing `E` carries the automorphisms fixing `E(τ x)` to those fixing `E(x)`
+* `IntermediateField.inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin`, with the special case
+  `IntermediateField.inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin_simple`: conjugation by
+  an automorphism `τ` fixing `E` carries the automorphisms fixing `E(τ S)` to those fixing `E(S)`
 * `IntermediateField.apply_eq_apply_of_smul_eq_smul`: automorphisms with the same effect on a
   point of a Galois set agree on the field fixed by its stabilizer
 * `IntermediateField.apply_eq_self_of_forall_mem_inf`: inside an extension `Ω / L`, an automorphism
@@ -541,15 +542,23 @@ theorem mem_fixingSubgroup_restrictScalars_adjoin_simple {E : IntermediateField 
     g ∈ (E⟮x⟯.restrictScalars K).fixingSubgroup ↔ g ∈ E.fixingSubgroup ∧ g x = x := by
   rw [mem_fixingSubgroup_restrictScalars_adjoin, Set.forall_mem_singleton]
 
+/-- If `τ` fixes the intermediate field `E` and `g` fixes `E(τ S)`, then `τ⁻¹ g τ` fixes `E(S)`. -/
+theorem inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin {E : IntermediateField K M}
+    {S : Set M} {τ g : M ≃ₐ[K] M} (hτ : τ ∈ E.fixingSubgroup)
+    (hg : g ∈ ((adjoin E (τ '' S)).restrictScalars K).fixingSubgroup) :
+    τ⁻¹ * g * τ ∈ ((adjoin E S).restrictScalars K).fixingSubgroup := by
+  rw [mem_fixingSubgroup_restrictScalars_adjoin, Set.forall_mem_image] at hg
+  refine mem_fixingSubgroup_restrictScalars_adjoin.2
+    ⟨mul_mem (mul_mem (inv_mem hτ) hg.1) hτ, fun x hx ↦ ?_⟩
+  rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, hg.2 hx, ← AlgEquiv.mul_apply, inv_mul_cancel,
+    AlgEquiv.one_apply]
+
 /-- If `τ` fixes the intermediate field `E` and `g` fixes `E(τ x)`, then `τ⁻¹ g τ` fixes `E(x)`. -/
 theorem inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin_simple {E : IntermediateField K M}
     {x : M} {τ g : M ≃ₐ[K] M} (hτ : τ ∈ E.fixingSubgroup)
     (hg : g ∈ (E⟮τ x⟯.restrictScalars K).fixingSubgroup) :
-    τ⁻¹ * g * τ ∈ (E⟮x⟯.restrictScalars K).fixingSubgroup := by
-  rw [mem_fixingSubgroup_restrictScalars_adjoin_simple] at hg ⊢
-  refine ⟨mul_mem (mul_mem (inv_mem hτ) hg.1) hτ, ?_⟩
-  rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, hg.2, ← AlgEquiv.mul_apply, inv_mul_cancel,
-    AlgEquiv.one_apply]
+    τ⁻¹ * g * τ ∈ (E⟮x⟯.restrictScalars K).fixingSubgroup :=
+  inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin hτ (by rwa [Set.image_singleton])
 
 /-- An element lies in the fixed field of its own stabilizer. -/
 theorem mem_fixedField_stabilizer (x : M) :

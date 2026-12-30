@@ -136,6 +136,12 @@ private theorem repr_mem [IsAlgClosed Ω] [CharZero E]
 private abbrev adj (K : IntermediateField E Ω) (t : Ω) : IntermediateField E Ω :=
   K⟮t⟯.restrictScalars E
 
+/-- `Transcendental.adjoin_simple` for the fields `adj K t` and `adj K s`. -/
+private theorem transcendental_adj_exchange {K : IntermediateField E Ω} {s t : Ω}
+    (ht : Transcendental K t) (hs : Transcendental (adj K t) s) : Transcendental (adj K s) t :=
+  -- `K⟮t⟯.restrictScalars E` has the elements of `K⟮t⟯` and the same action on `Ω`, by definition.
+  ht.adjoin_simple hs
+
 /-- Let `d` be a polynomial and `U` a polynomial with coefficients in `V`, both with coefficients
 fixed over `K(t)`, and `y` a vector with `d(s) • y = U(s)`. Let `τ` be an automorphism over `K`
 fixing `s` and `y`, such that `s` is transcendental over `K(t, τ t)`. Then `τ` fixes
@@ -231,10 +237,10 @@ private theorem specialize_mem_fixedBy [IsAlgClosed Ω] [CharZero E]
     let φ : Gal(Ω/K) := K.fixingSubgroupEquiv ⟨τ, hτ⟩
     simpa only [φ, coe_fixingSubgroupEquiv_apply] using
       (transcendental_algHom_iff φ φ.injective).2 ht
-  have hst : Transcendental (adj K s) t := ht.adjoin_simple hs
-  have hrt' : Transcendental (adj K r) t := ht.adjoin_simple hrt
-  have hrτ' : Transcendental (adj K r) (τ t) := hτt.adjoin_simple hrτ
-  have hsr : Transcendental (adj (adj K t) r) s := hs.adjoin_simple hrts
+  have hst : Transcendental (adj K s) t := transcendental_adj_exchange ht hs
+  have hrt' : Transcendental (adj K r) t := transcendental_adj_exchange ht hrt
+  have hrτ' : Transcendental (adj K r) (τ t) := transcendental_adj_exchange hτt hrτ
+  have hsr : Transcendental (adj (adj K t) r) s := transcendental_adj_exchange hs hrts
   -- move `t` to `r`, fixing `s`
   obtain ⟨τ₁, hτ₁, rfl⟩ := hst.exists_mem_fixingSubgroup_apply_eq hrs
   -- move `t` to `τ t`, fixing `r`
