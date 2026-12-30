@@ -38,17 +38,24 @@ variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory C]
 /-- The connecting morphism `K₃ ⟶ K₁⟦1⟧` in the bounded below derived category of a short exact
 sequence `0 ⟶ K₁ ⟶ K₂ ⟶ K₃ ⟶ 0` of bounded below complexes. -/
 def triangleOfSESδ : Q.obj S.X₃ ⟶ (Q.obj S.X₁)⟦(1 : ℤ)⟧ :=
-  Plus.ι.preimage (DerivedCategory.triangleOfSESδ hS ≫
-    (Plus.ι.commShiftIso (1 : ℤ)).inv.app (Q.obj S.X₁))
+  Plus.ι.preimage ((QCompιIso C).hom.app S.X₃ ≫ DerivedCategory.triangleOfSESδ hS ≫
+    ((QCompιIso C).inv.app S.X₁)⟦(1 : ℤ)⟧' ≫ (Plus.ι.commShiftIso (1 : ℤ)).inv.app (Q.obj S.X₁))
 
 /-- In the derived category, the connecting morphism of a short exact sequence of bounded below
-complexes is Mathlib's `DerivedCategory.triangleOfSESδ`. -/
+complexes is Mathlib's `DerivedCategory.triangleOfSESδ`, through the identification
+`DerivedCategory.Plus.QCompιIso`. -/
 @[reassoc]
 lemma ι_map_triangleOfSESδ :
-    Plus.ι.map (triangleOfSESδ hS) ≫ (Plus.ι.commShiftIso (1 : ℤ)).hom.app (Q.obj S.X₁) =
-      DerivedCategory.triangleOfSESδ hS := by
-  rw [triangleOfSESδ, Functor.map_preimage, assoc, Iso.inv_hom_id_app]
-  exact comp_id _
+    Plus.ι.map (triangleOfSESδ hS) ≫ (Plus.ι.commShiftIso (1 : ℤ)).hom.app (Q.obj S.X₁) ≫
+        ((QCompιIso C).hom.app S.X₁)⟦(1 : ℤ)⟧' =
+      (QCompιIso C).hom.app S.X₃ ≫ DerivedCategory.triangleOfSESδ hS := by
+  have h : ((QCompιIso C).inv.app S.X₁)⟦(1 : ℤ)⟧' ≫
+      ((QCompιIso C).hom.app S.X₁)⟦(1 : ℤ)⟧' = 𝟙 _ := by
+    rw [← Functor.map_comp, Iso.inv_hom_id_app, CategoryTheory.Functor.map_id]
+  simp only [triangleOfSESδ, Functor.map_preimage, assoc, Iso.inv_hom_id_app_assoc, h]
+  -- the remaining identity is that of the target of `DerivedCategory.triangleOfSESδ hS`, by the
+  -- definition of the objects of `S.map (CochainComplex.Plus.ι C)`
+  exact congrArg (_ ≫ ·) (comp_id _)
 
 /-- The connecting morphism is natural in the short exact sequence. -/
 @[reassoc]
@@ -57,12 +64,16 @@ lemma triangleOfSESδ_naturality {S₁ S₂ : ShortComplex (CochainComplex.Plus 
     (hS₂ : (S₂.map (CochainComplex.Plus.ι C)).ShortExact) (f : S₁ ⟶ S₂) :
     triangleOfSESδ hS₁ ≫ (Q.map f.τ₁)⟦(1 : ℤ)⟧' = Q.map f.τ₃ ≫ triangleOfSESδ hS₂ := by
   apply Plus.ι.map_injective
-  rw [← cancel_mono ((Plus.ι.commShiftIso (1 : ℤ)).hom.app _), Functor.map_comp, Functor.map_comp,
-    assoc, assoc, Functor.commShiftIso_hom_naturality, ι_map_triangleOfSESδ_assoc,
-    ι_map_triangleOfSESδ]
-  -- `Plus.ι.map (Q.map g)` is by definition `DerivedCategory.Q.map g.hom`
-  exact DerivedCategory.triangleOfSESδ_naturality hS₁ hS₂
+  have h₁ := (QCompιIso C).hom.naturality f.τ₁
+  have h₃ := (QCompιIso C).hom.naturality f.τ₃
+  have h := DerivedCategory.triangleOfSESδ_naturality hS₁ hS₂
     ((CochainComplex.Plus.ι C).mapShortComplex.map f)
+  simp only [Functor.comp_map, Functor.mapShortComplex_map_τ₁,
+    Functor.mapShortComplex_map_τ₃] at h₁ h₃ h
+  rw [← cancel_mono ((Plus.ι.commShiftIso (1 : ℤ)).hom.app _ ≫
+      ((QCompιIso C).hom.app S₂.X₁)⟦(1 : ℤ)⟧'), Functor.map_comp, Functor.map_comp, assoc, assoc,
+    Functor.commShiftIso_hom_naturality_assoc, ι_map_triangleOfSESδ, reassoc_of% h₃, ← h,
+    ← Functor.map_comp, h₁, Functor.map_comp, ι_map_triangleOfSESδ_assoc]
 
 /-- The triangle `K₁ ⟶ K₂ ⟶ K₃ ⟶ K₁⟦1⟧` in the bounded below derived category of a short exact
 sequence of bounded below complexes. -/
@@ -74,14 +85,14 @@ def triangleOfSES : Triangle (DerivedCategory.Plus C) :=
 theorem triangleOfSES_distinguished :
     triangleOfSES hS ∈ distTriang (DerivedCategory.Plus C) := by
   rw [← Plus.ι.map_distinguished_iff]
+  -- the maps of the two triangles are related by the naturality of `QCompιIso` and by
+  -- `ι_map_triangleOfSESδ`
   refine isomorphic_distinguished _ (DerivedCategory.triangleOfSES_distinguished hS) _
-    (Triangle.isoMk _ _ (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_)
-  -- the first two maps of both triangles are by definition `DerivedCategory.Q.map` of the maps of
-  -- the short exact sequence
-  · exact (comp_id _).trans (id_comp _).symm
-  · exact (comp_id _).trans (id_comp _).symm
-  · refine (congrArg (_ ≫ ·) (CategoryTheory.Functor.map_id _ _)).trans ((comp_id _).trans ?_)
-    exact (ι_map_triangleOfSESδ hS).trans (id_comp _).symm
+    (Triangle.isoMk _ _ ((QCompιIso C).app S.X₁) ((QCompιIso C).app S.X₂)
+      ((QCompιIso C).app S.X₃) ?_ ?_ ?_)
+  · exact (QCompιIso C).hom.naturality S.f
+  · exact (QCompιIso C).hom.naturality S.g
+  · exact (assoc _ _ _).trans (ι_map_triangleOfSESδ hS)
 
 end
 

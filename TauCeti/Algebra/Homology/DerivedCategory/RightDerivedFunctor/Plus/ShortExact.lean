@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
-public import Mathlib.Algebra.Homology.ShortComplex.FunctorEquivalence
+public import TauCeti.Algebra.Homology.DerivedCategory.Plus.Injective
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.ShortExact
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Basic
 
@@ -32,8 +32,6 @@ localization of the category of bounded below complexes of injective objects
 
 ## Main declarations
 
-* `DerivedCategory.Plus.natTrans_ext_of_injective`: natural transformations of functors on `D⁺(C)`
-  are determined by their values on complexes with injective terms;
 * `CategoryTheory.ShortComplex.rightDerivedFunctorPlusδ`: the connecting transformation
   `RF₃ ⟶ RF₁⟦1⟧`, described on complexes of injective objects by
   `CategoryTheory.ShortComplex.rightDerivedFunctorPlusUnit_app_comp_rightDerivedFunctorPlusδ_app`
@@ -53,51 +51,6 @@ open CategoryTheory Category Pretriangulated Limits Functor
 noncomputable section
 
 variable {C D : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D]
-
-namespace CochainComplex.Plus
-
-/-- The bounded below derived category of a category with enough injectives is the localization of
-the category of bounded below complexes of injective objects at the quasi-isomorphisms. -/
-instance isLocalization_mapCochainComplexPlus_injectiveObjectι_comp_Q [EnoughInjectives C]
-    [HasDerivedCategory C] :
-    ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q).IsLocalization
-      ((quasiIso C).inverseImage (InjectiveObject.ι C).mapCochainComplexPlus) := by
-  let J := (InjectiveObject.ι C).mapHomotopyCategoryPlus
-  let E := J ⋙ DerivedCategory.Plus.Qh
-  have hE (K L : HomotopyCategory.Plus (InjectiveObject C)) :
-      Function.Bijective (E.map : (K ⟶ L) → _) := by
-    refine (DerivedCategory.Plus.Qh_map_bijective_of_isKInjective _ _ ?_).comp
-      ((FullyFaithful.ofFullyFaithful J).map_bijective K L)
-    obtain ⟨L, rfl⟩ := HomotopyCategory.Plus.quotient_obj_surjective L
-    exact inferInstanceAs (IsKInjective
-      (((InjectiveObject.ι C).mapHomologicalComplex (.up ℤ)).obj L.obj))
-  have : E.Full := ⟨fun {K L} ↦ (hE K L).2⟩
-  have : E.Faithful := ⟨fun {K L} _ _ h ↦ (hE K L).1 h⟩
-  have : E.EssSurj := inferInstanceAs
-    (((InjectiveObject.ι C).mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).EssSurj)
-  have : E.IsEquivalence := { }
-  let e : HomotopyCategory.Plus.quotient (InjectiveObject C) ⋙ E ≅
-      (InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q :=
-    (associator _ _ _).symm ≪≫
-      isoWhiskerRight (InjectiveObject.ι C).quotientCompMapHomotopyCategoryPlusIso _ ≪≫
-        associator _ _ _ ≪≫ isoWhiskerLeft _ (DerivedCategory.Plus.quotientCompQhIso C)
-  exact Functor.IsLocalization.of_iso _ e
-
-end CochainComplex.Plus
-
-namespace DerivedCategory.Plus
-
-/-- Two natural transformations of functors on the bounded below derived category are equal if they
-agree on bounded below complexes with injective terms. -/
-lemma natTrans_ext_of_injective [EnoughInjectives C] [HasDerivedCategory C]
-    {E : Type*} [Category* E] {F G : DerivedCategory.Plus C ⥤ E} {τ τ' : F ⟶ G}
-    (h : ∀ K : CochainComplex.Plus C, (∀ n, Injective (K.obj.X n)) →
-      τ.app (DerivedCategory.Plus.Q.obj K) = τ'.app (DerivedCategory.Plus.Q.obj K)) : τ = τ' :=
-  Localization.natTrans_ext ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q)
-    ((CochainComplex.Plus.quasiIso C).inverseImage (InjectiveObject.ι C).mapCochainComplexPlus)
-    fun K ↦ h _ fun n ↦ (K.obj.X n).property
-
-end DerivedCategory.Plus
 
 namespace CategoryTheory.ShortComplex
 
@@ -306,6 +259,27 @@ def rightDerivedFunctorPlusTriangleMap {S' : ShortComplex (C ⥤ D)} [S'.X₁.Ad
     · exact (NatTrans.rightDerivedFunctorPlus φ.τ₂).naturality f
     · exact (NatTrans.rightDerivedFunctorPlus φ.τ₃).naturality f
 
+/-- The identity of the complex of functors induces the identity of the triangle of derived
+functors. -/
+@[simp]
+lemma rightDerivedFunctorPlusTriangleMap_id :
+    rightDerivedFunctorPlusTriangleMap hS hS (𝟙 S) = 𝟙 _ := by
+  ext X : 2
+  ext1 <;> exact congr_app (NatTrans.rightDerivedFunctorPlus_id _) X
+
+/-- The morphisms of triangles of derived functors induced by morphisms of complexes of functors
+compose. -/
+@[reassoc (attr := simp)]
+lemma rightDerivedFunctorPlusTriangleMap_comp {S' S'' : ShortComplex (C ⥤ D)} [S'.X₁.Additive]
+    [S'.X₂.Additive] [S'.X₃.Additive] [S''.X₁.Additive] [S''.X₂.Additive] [S''.X₃.Additive]
+    (hS' : ∀ I : C, Injective I → (S'.map ((evaluation C D).obj I)).ShortExact)
+    (hS'' : ∀ I : C, Injective I → (S''.map ((evaluation C D).obj I)).ShortExact)
+    (φ : S ⟶ S') (ψ : S' ⟶ S'') :
+    rightDerivedFunctorPlusTriangleMap hS hS' φ ≫ rightDerivedFunctorPlusTriangleMap hS' hS'' ψ =
+      rightDerivedFunctorPlusTriangleMap hS hS'' (φ ≫ ψ) := by
+  ext X : 2
+  ext1 <;> exact (congr_app (NatTrans.rightDerivedFunctorPlus_comp _ _) X).symm
+
 /-- **The triangle of derived functors.** If `0 ⟶ F₁(I) ⟶ F₂(I) ⟶ F₃(I) ⟶ 0` is exact for every
 injective object `I`, then `RF₁(X) ⟶ RF₂(X) ⟶ RF₃(X) ⟶ RF₁(X)⟦1⟧` is a distinguished triangle for
 every `X ∈ D⁺(C)`. -/
@@ -328,11 +302,13 @@ theorem rightDerivedFunctorPlusTriangle_distinguished (X : DerivedCategory.Plus 
     (shortExact_mapCochainComplexPlus_obj fun n ↦ hS _ (hK n))) _
     (((S.rightDerivedFunctorPlusTriangle hS).mapIso e).symm ≪≫ (Triangle.isoMk _ _ u₁ u₂ u₃
       ?_ ?_ ?_).symm)
-  · exact (NatTrans.rightDerivedFunctorPlus_fac_app S.f K).symm
-  · exact (NatTrans.rightDerivedFunctorPlus_fac_app S.g K).symm
-  -- the third map of the triangle of a short exact sequence of complexes is by definition
-  -- `mapCochainComplexPlusδ`
-  · exact (S.rightDerivedFunctorPlusUnit_app_comp_rightDerivedFunctorPlusδ_app hS K).symm
+  · rw [DerivedCategory.Plus.triangleOfSES_mor₁, rightDerivedFunctorPlusTriangle_obj_mor₁]
+    exact (NatTrans.rightDerivedFunctorPlus_fac_app S.f K).symm
+  · rw [DerivedCategory.Plus.triangleOfSES_mor₂, rightDerivedFunctorPlusTriangle_obj_mor₂]
+    exact (NatTrans.rightDerivedFunctorPlus_fac_app S.g K).symm
+  · rw [DerivedCategory.Plus.triangleOfSES_mor₃, rightDerivedFunctorPlusTriangle_obj_mor₃,
+      ← mapCochainComplexPlusδ_def]
+    exact (S.rightDerivedFunctorPlusUnit_app_comp_rightDerivedFunctorPlusδ_app hS K).symm
 
 end CategoryTheory.ShortComplex
 
