@@ -14,7 +14,7 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 The Euler system in material form is solved for the time derivative. So a state `U` and a spatial
 derivative `A'` determine the derivative of a field with value `U` and spatial derivative `A'` which
 solves the equations at the point: the linear map on spacetime which agrees with `A'` on spatial
-vectors and has zero residual. It is the *Cauchy jet* of `A'` at `U`.
+vectors and has zero residual. It is the *Cauchy jet* of `A'` at `U`, and it is linear in `A'`.
 
 ## Main declarations
 
@@ -35,15 +35,15 @@ namespace TauCeti.CompressibleEuler.EquationOfState
 
 variable {n : ℕ} (e : EquationOfState)
 
-/-- The Cauchy jet at the state `U` of a spatial derivative `A'`: the derivative of a field with
-value `U` and spatial derivative `A'` which solves the Euler equations at the point. Its time
-derivative is the one computed from the equations. -/
-noncomputable def cauchyJet (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
-    (A' : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ :=
-  A'.comp (ContinuousLinearMap.snd ℝ ℝ (EuclideanSpace ℝ (Fin n))) -
-    (ContinuousLinearMap.fst ℝ ℝ (EuclideanSpace ℝ (Fin n))).smulRight
-      (e.residual U (A'.comp (ContinuousLinearMap.snd ℝ ℝ (EuclideanSpace ℝ (Fin n)))))
+/-- The Cauchy jet at the state `U` of a spatial derivative `A'`, as a linear function of `A'`: the
+derivative of a field with value `U` and spatial derivative `A'` which solves the Euler equations at
+the point. Its time derivative is the one computed from the equations. -/
+noncomputable def cauchyJet (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →ₗ[ℝ]
+      (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ :=
+  (LinearMap.id - (ContinuousLinearMap.fst ℝ ℝ (EuclideanSpace ℝ (Fin n))).smulRightₗ ∘ₗ
+    e.residual U) ∘ₗ (ContinuousLinearMap.precomp (ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+      (ContinuousLinearMap.snd ℝ ℝ (EuclideanSpace ℝ (Fin n)))).toLinearMap
 
 /-- The Cauchy jet maps `(a, w)` to `A' w - a R`, with `R` the residual of the time-independent
 extension of `A'`. -/
@@ -65,14 +65,11 @@ theorem cauchyJet_zero_mk (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
 theorem residual_cauchyJet (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
     (A' : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     e.residual U (e.cauchyJet U A') = 0 := by
-  rw [cauchyJet, map_sub, residual_fst_smulRight, sub_self]
-
-/-- The Cauchy jet of the zero derivative is zero. -/
-@[simp]
-theorem cauchyJet_zero (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    e.cauchyJet U (0 : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) = 0 := by
-  refine ContinuousLinearMap.ext fun q ↦ ?_
-  simp [cauchyJet_apply]
+  have h : e.cauchyJet U A' = A'.comp (ContinuousLinearMap.snd ℝ ℝ (EuclideanSpace ℝ (Fin n))) -
+      (ContinuousLinearMap.fst ℝ ℝ (EuclideanSpace ℝ (Fin n))).smulRight
+        (e.residual U (A'.comp (ContinuousLinearMap.snd ℝ ℝ (EuclideanSpace ℝ (Fin n))))) :=
+    ContinuousLinearMap.ext (e.cauchyJet_apply U A')
+  rw [h, map_sub, residual_fst_smulRight, sub_self]
 
 /-- **The Cauchy jet is the unique solution of the equations** among the derivatives with the given
 values on spatial vectors. -/

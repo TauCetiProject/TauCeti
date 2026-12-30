@@ -123,8 +123,8 @@ fronts. -/
 theorem IsFutureNullCovector.apply_nullGenerator_eq_zero [CompleteSpace E]
     (h : IsFutureNullCovector κ ζ) : ζ (1, κ.2 - κ.1 • waveNormal ζ) = 0 := by
   rw [Prod.mk_sub_smul, map_sub, map_smul, h.apply_eq,
-    ← norm_mul_inner_waveNormal ζ (waveNormal ζ), real_inner_self_eq_norm_sq,
-    norm_waveNormal h.comp_inr_ne_zero, smul_eq_mul]
+    ← norm_mul_inner_waveNormal ζ (waveNormal ζ),
+    inner_self_eq_one_of_norm_eq_one (norm_waveNormal h.comp_inr_ne_zero), smul_eq_mul]
   ring
 
 end TauCeti.CompressibleEuler

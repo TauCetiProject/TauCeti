@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Topology.Order.LocalExtr
 
 /-!
 # Unique differentiability on one side of a level set
@@ -39,11 +40,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} 
 /-- A point where the derivative of a real function `f` is nonzero is a limit of points where `f` is
 larger. -/
 theorem HasFDerivAt.mem_closure_setOf_lt (hf : HasFDerivAt f f' x) (h₀ : f' ≠ 0) :
-    x ∈ closure {y | f x < f y} := by
-  rw [mem_closure_iff_frequently]
-  intro h
-  have hmax : IsLocalMax f x := h.mono fun y hy ↦ not_lt.1 hy
-  exact h₀ (hmax.hasFDerivAt_eq_zero hf)
+    x ∈ closure {y | f x < f y} :=
+  TauCeti.mem_closure_setOfPred_lt_iff_not_isLocalMax.2 fun hmax ↦ h₀ (hmax.hasFDerivAt_eq_zero hf)
 
 /-- If `s` contains the points of `{y | f x < f y}` near `x`, then every direction `w` with
 `0 < f' w` lies in the tangent cone of `s` at `x`. -/

@@ -129,8 +129,8 @@ theorem materialSymbol_soundVector (hU : (U.1, U.2.2) ∈ e.domain)
     (hζ : IsFutureNullCovector (e.soundSpeed (U.1, U.2.2), U.2.1) ζ) :
     e.materialSymbol U ζ (e.soundVector U (waveNormal ζ)) = 0 := by
   have hρ : U.1 ≠ 0 := (e.domain_subset hU).1.ne'
-  have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 := by
-    rw [real_inner_self_eq_norm_sq, norm_waveNormal hζ.comp_inr_ne_zero, one_pow]
+  have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 :=
+    inner_self_eq_one_of_norm_eq_one (norm_waveNormal hζ.comp_inr_ne_zero)
   rw [materialSymbol_apply_of_isFutureNullCovector hζ,
     pressureVariation_eq_soundSpeed_sq_mul_add hU]
   refine smul_eq_zero_of_right _ ?_
@@ -186,8 +186,8 @@ theorem soundCovector_materialSymbol (hU : (U.1, U.2.2) ∈ e.domain)
     (hζ : IsFutureNullCovector (e.soundSpeed (U.1, U.2.2), U.2.1) ζ)
     (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     e.soundCovector U (waveNormal ζ) (e.materialSymbol U ζ Y) = 0 := by
-  have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 := by
-    rw [real_inner_self_eq_norm_sq, norm_waveNormal hζ.comp_inr_ne_zero, one_pow]
+  have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 :=
+    inner_self_eq_one_of_norm_eq_one (norm_waveNormal hζ.comp_inr_ne_zero)
   rw [materialSymbol_apply_of_isFutureNullCovector hζ, map_smul,
     pressureVariation_eq_soundSpeed_sq_mul_add hU]
   refine smul_eq_zero_of_right _ ?_
@@ -227,8 +227,8 @@ theorem comp_materialSymbol_eq_zero_iff (hU : (U.1, U.2.2) ∈ e.domain)
     rw [LinearMap.comp_apply, LinearMap.smul_apply, soundCovector_materialSymbol hU hζ, smul_zero,
       LinearMap.zero_apply]
   intro h
-  have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 := by
-    rw [real_inner_self_eq_norm_sq, norm_waveNormal hζ.comp_inr_ne_zero, one_pow]
+  have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 :=
+    inner_self_eq_one_of_norm_eq_one (norm_waveNormal hζ.comp_inr_ne_zero)
   have hsmul (a : ℝ) (y : EuclideanSpace ℝ (Fin n)) : l (0, a • y, 0) = a * l (0, y, 0) := by
     have : ((0 : ℝ), a • y, (0 : ℝ)) = a • ((0 : ℝ), y, (0 : ℝ)) := by simp
     rw [this, map_smul, smul_eq_mul]
@@ -283,8 +283,8 @@ theorem exists_materialSymbol_eq (hU : (U.1, U.2.2) ∈ e.domain)
   have ha : a ≠ 0 := by
     rw [haeq]
     exact hζ.norm_comp_inr_pos.ne'
-  have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 := by
-    rw [real_inner_self_eq_norm_sq, norm_waveNormal hζ.comp_inr_ne_zero, one_pow]
+  have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 :=
+    inner_self_eq_one_of_norm_eq_one (norm_waveNormal hζ.comp_inr_ne_zero)
   rw [soundCovector_apply] at hR
   refine ⟨(0, (a * e.soundSpeed (U.1, U.2.2))⁻¹ • R.2.1 -
     ((e.soundSpeed (U.1, U.2.2))⁻¹ * ((U.1)⁻¹ * (e.entropyDerivative (U.1, U.2.2) *

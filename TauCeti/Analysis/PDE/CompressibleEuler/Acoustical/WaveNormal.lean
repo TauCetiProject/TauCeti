@@ -21,6 +21,8 @@ sets of `u` in the time slices, pointing toward increasing `u`.
 ## Main declarations
 
 * `TauCeti.CompressibleEuler.waveNormal`: the wave normal.
+* `TauCeti.CompressibleEuler.inner_waveNormal`: `⟪N, w⟫ = |ζ'|⁻¹ ζ (0, w)`.
+* `TauCeti.CompressibleEuler.waveNormal_eq_zero_iff`: `N = 0` exactly when `ζ' = 0`.
 * `TauCeti.CompressibleEuler.norm_mul_inner_waveNormal`: the spatial part of `ζ` is `|ζ'| ⟪N, ·⟫`.
 * `TauCeti.CompressibleEuler.waveNormal_eq_normalize`: if `ζ (0, w) = ⟪g, w⟫`, the wave normal is
   `g / |g|`.
@@ -49,6 +51,19 @@ noncomputable def waveNormal (ζ : (ℝ × E) →L[ℝ] ℝ) : E :=
 /-- The wave normal is the normalized vector representing the spatial part of the covector. -/
 theorem waveNormal_def (ζ : (ℝ × E) →L[ℝ] ℝ) : waveNormal ζ =
     NormedSpace.normalize ((toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E))) := (rfl)
+
+/-- The wave normal vanishes exactly when the spatial part of the covector does. -/
+@[simp]
+theorem waveNormal_eq_zero_iff :
+    waveNormal ζ = 0 ↔ ζ.comp (ContinuousLinearMap.inr ℝ ℝ E) = 0 := by
+  rw [waveNormal_def, NormedSpace.normalize_eq_zero_iff, LinearIsometryEquiv.map_eq_zero_iff]
+
+/-- The inner product with the wave normal is the spatial part of the covector divided by its norm.
+Both sides are `0` if the spatial part vanishes. -/
+theorem inner_waveNormal (ζ : (ℝ × E) →L[ℝ] ℝ) (w : E) :
+    ⟪waveNormal ζ, w⟫ = ‖ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹ * ζ (0, w) := by
+  rw [waveNormal_def, NormedSpace.normalize, real_inner_smul_left, LinearIsometryEquiv.norm_map,
+    inner_toDual_symm_comp_inr]
 
 /-- The wave normal of a covector with nonzero spatial part is a unit vector. -/
 @[simp]

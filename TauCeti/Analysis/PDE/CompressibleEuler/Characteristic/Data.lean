@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.CauchyJet
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Hypersurface
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.TangentCone.OneSided
 
 /-!
@@ -172,8 +173,7 @@ private theorem hasFDerivAt_slice (h : e.IsCharacteristicData t₀ Λ W φ S₀ 
     HasFDerivAt (fun y ↦ φ (t₀, y))
       ((fderiv ℝ φ (t₀, x)).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))) x :=
   ((h.contDiffOn_phase.contDiffAt (h.isOpen_region.mem_nhds
-    (mem_characteristicEdge.1 hx).1)).differentiableAt one_ne_zero).hasFDerivAt.comp x
-      (hasFDerivAt_prodMk_right t₀ x)
+    (mem_characteristicEdge.1 hx).1)).differentiableAt one_ne_zero).hasFDerivAt_slice_snd
 
 /-- Derivatives within the set carrying the initial data are unique at the edge points, which lie in
 its closure. -/
@@ -296,8 +296,7 @@ theorem inter_lt (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC) (T : ℝ
   have hopen : IsOpen {p : ℝ × EuclideanSpace ℝ (Fin n) | p.1 < T} :=
     isOpen_lt continuous_fst continuous_const
   have hE : characteristicEdge t₀ (W ∩ {p | p.1 < T}) φ ⊆ characteristicEdge t₀ W φ :=
-    fun _ hx ↦ mem_characteristicEdge.2
-      ⟨(mem_characteristicEdge.1 hx).1.1, (mem_characteristicEdge.1 hx).2⟩
+    characteristicEdge_inter.subset.trans inter_subset_left
   have hC : characteristicHypersurface t₀ (W ∩ {p | p.1 < T}) φ =
       characteristicHypersurface t₀ W φ ∩ {p | p.1 < T} := characteristicHypersurface_inter
   have hd (p : ℝ × EuclideanSpace ℝ (Fin n)) (hp : p.1 < T) :
@@ -420,7 +419,7 @@ theorem isCharacteristicData_const {e : EquationOfState} {t₀ : ℝ}
         exact hζ
       innerExpression_eq_zero := fun p _ ↦ by rw [fderivWithin_const_apply, map_zero]
       cauchyJet_eq := fun x _ w _ ↦ by
-        rw [fderivWithin_const_apply, fderivWithin_const_apply, cauchyJet_zero]
+        rw [fderivWithin_const_apply, fderivWithin_const_apply, map_zero]
       exists_isPastCausalCurve := fun _ hp ↦ exists_isPastCausalCurve_const hU hζ x₀ hp }
 
 end EquationOfState

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.InnerExpress
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.TangentCone.Deriv
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.TangentCone.LevelSet
 
@@ -108,11 +107,17 @@ theorem characteristicHypersurface_inter :
   simp only [mem_characteristicHypersurface, mem_inter_iff]
   tauto
 
+/-- The edge in the smaller region `W ∩ V`. -/
+theorem characteristicEdge_inter :
+    characteristicEdge t₀ (W ∩ V) φ = characteristicEdge t₀ W φ ∩ {x | (t₀, x) ∈ V} := by
+  ext x
+  simp only [mem_characteristicEdge, mem_inter_iff, mem_ofPred_eq]
+  tauto
+
 /-- The edge does not change when the region is restricted to `t < T` with `t₀ < T`. -/
 theorem characteristicEdge_inter_lt {T : ℝ} (hT : t₀ < T) :
-    characteristicEdge t₀ (W ∩ {p | p.1 < T}) φ = characteristicEdge t₀ W φ := by
-  ext x
-  simp [hT]
+    characteristicEdge t₀ (W ∩ {p | p.1 < T}) φ = characteristicEdge t₀ W φ :=
+  characteristicEdge_inter.trans (inter_eq_left.2 fun _ _ ↦ hT)
 
 end Sets
 
@@ -132,26 +137,8 @@ theorem exists_hasDerivAt_eventually_mem_characteristicHypersurface (hW : IsOpen
       ∀ᶠ τ in 𝓝[>] 0, γ τ ∈ characteristicHypersurface t₀ W φ := by
   have hstrict : HasStrictFDerivAt φ (fderiv ℝ φ p) p :=
     (hφ.contDiffAt (hW.mem_nhds hp.1)).hasStrictFDerivAt_fderiv one_ne_zero
-  obtain ⟨u, hu⟩ := ContinuousLinearMap.exists_ne_zero hd
-  -- Restrict `φ` to the plane through `p` spanned by `w` and a transverse vector `u`.
-  let g : ℝ × ℝ →L[ℝ] ℝ × E :=
-    (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight w + (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight u
-  have hg (q : ℝ × ℝ) : g q = q.1 • w + q.2 • u := rfl
-  have hg0 : p + g 0 = p := by rw [map_zero, add_zero]
-  have hstrict' : HasStrictFDerivAt (fun q ↦ φ (p + g q)) ((fderiv ℝ φ p).comp g) 0 := by
-    rw [← hg0] at hstrict
-    simpa only [hg0] using hstrict.comp (0 : ℝ × ℝ) (g.hasStrictFDerivAt.const_add p)
-  have hne : (fderiv ℝ φ p).comp g ≠ 0 := fun h ↦ hu (by
-    simpa [hg] using DFunLike.congr_fun h (0, 1))
-  obtain ⟨δ, hδ0, hδ, hmem⟩ := hstrict'.exists_hasDerivAt_eventually_mem_preimage_singleton
-    (v := (1, 0)) (Module.Dual.range_eq_top_of_ne_zero (ContinuousLinearMap.coe_injective.ne hne))
-    (ContinuousLinearMap.ker_closedComplemented_of_finiteDimensional_range _)
-    (LinearMap.mem_ker.2 (by simp [hg, hw]))
-  obtain ⟨γ, hγdef⟩ : ∃ γ : ℝ → ℝ × E, ∀ τ, γ τ = p + g (δ τ) := ⟨_, fun _ ↦ rfl⟩
-  have h0 : γ 0 = p := by rw [hγdef, hδ0, hg0]
-  have hγ : HasDerivAt γ w 0 := by
-    rw [funext hγdef]
-    simpa [hg] using (g.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hδ).const_add p
+  obtain ⟨γ, h0, hγ, hmem⟩ :=
+    hstrict.exists_hasDerivAt_eventually_mem_preimage_singleton_of_ne_zero hd hw
   refine ⟨γ, h0, hγ, ?_⟩
   have hWγ : γ ⁻¹' W ∈ 𝓝 0 :=
     hγ.continuousAt.preimage_mem_nhds (by rw [h0]; exact hW.mem_nhds hp.1)
@@ -163,10 +150,7 @@ theorem exists_hasDerivAt_eventually_mem_characteristicHypersurface (hW : IsOpen
     hmem.filter_mono nhdsWithin_le_nhds] with τ h₁ h₂ h₃
   have h₂' : (γ 0).1 < (γ τ).1 := h₂
   rw [h0] at h₂'
-  have h₃' : φ (γ τ) = φ p := by
-    rw [hγdef]
-    exact h₃.trans (congrArg φ hg0)
-  exact ⟨h₁, hp.2.1.trans h₂'.le, h₃'.trans hp.2.2⟩
+  exact ⟨h₁, hp.2.1.trans h₂'.le, Eq.trans h₃ hp.2.2⟩
 
 /-- Two derivatives of a map within the hypersurface agree on the vectors of `ker dφ(p)` which point
 to the future. -/

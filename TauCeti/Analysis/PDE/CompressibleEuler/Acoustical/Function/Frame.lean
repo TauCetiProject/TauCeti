@@ -84,8 +84,7 @@ theorem transversal_def : transversal W u p =
 theorem inner_waveNormal_fderivWithin (x : E) :
     ⟪waveNormal (fderivWithin ℝ u W p), x⟫ =
       frontSpacing W u p * fderivWithin ℝ u W p (0, x) := by
-  rw [waveNormal_def, NormedSpace.normalize, real_inner_smul_left, LinearIsometryEquiv.norm_map,
-    inner_toDual_symm_comp_inr, frontSpacing_def]
+  rw [inner_waveNormal, frontSpacing_def]
 
 end Complete
 
@@ -114,7 +113,7 @@ variable [CompleteSpace E]
 /-- The transversal is normalized by `T u = 1`. -/
 @[simp] theorem fderivWithin_transversal : fderivWithin ℝ u W p (transversal W u p) = 1 := by
   have h := inner_waveNormal_fderivWithin W u p (waveNormal (fderivWithin ℝ u W p))
-  rw [real_inner_self_eq_norm_sq, norm_waveNormal hd, one_pow] at h
+  rw [inner_self_eq_one_of_norm_eq_one (norm_waveNormal hd)] at h
   rw [transversal_def, h, ← smul_eq_mul, ← map_smul, Prod.smul_mk, smul_zero]
 
 /-- The generator is null, including at a point of zero sound speed. -/
