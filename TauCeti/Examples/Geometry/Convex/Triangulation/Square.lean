@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Convex.Triangulation.Lattice
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
+import TauCeti.Combinatorics.SetFamily.Quadrilateral
 import TauCeti.Examples.Geometry.Convex.LatticeIndex
 import TauCeti.LinearAlgebra.Basis.IntSpan
 
@@ -25,8 +26,10 @@ lattice point is a vertex, all indices are `1`
 ## Main statements
 
 * `TauCeti.Examples.LatticeSquare.exists_isRegular_vertices_eq_corners`: the triangulation exists.
-* `TauCeti.Examples.LatticeSquare.ncard_triangles_eq_two`: it has two triangles.
-* `TauCeti.Examples.LatticeSquare.latticeIndex_eq_four`: every triangle has index `4`.
+* `TauCeti.Examples.LatticeSquare.ncard_triangles_eq_two`: a complex that covers the square and
+  whose vertices are among the corners has two triangles.
+* `TauCeti.Examples.LatticeSquare.latticeIndex_eq_four`: every triangle of a complex whose vertices
+  are among the corners has index `4`.
 
 ## References
 
@@ -66,52 +69,11 @@ theorem exists_isRegular_vertices_eq_corners : ∃ K : SimplicialComplex ℝ (Fi
     ⟨![2, 2], by simp [funext_iff, Fin.forall_fin_two]⟩,
     ⟨![0, 2], by simp [funext_iff, Fin.forall_fin_two]⟩]
 
-/-- Let `F` be a family of subsets of a set of four points in which `{a, c}` and `{b, d}` do not
-both occur in members. If `F` contains a triple with `a, b` and one with `c, d`, then it contains
-exactly two triples. -/
-private theorem ncard_triples_eq_two {α : Type*} [DecidableEq α] {a b c d : α}
-    (hd : [a, b, c, d].Nodup) {F : Set (Finset α)} (hF : ∀ s ∈ F, s ⊆ {a, b, c, d})
-    (h₁ : {a, b, c} ∈ F ∨ {a, b, d} ∈ F) (h₂ : {a, c, d} ∈ F ∨ {b, c, d} ∈ F)
-    (hdisj : ∀ s ∈ F, ∀ t ∈ F, a ∈ s → c ∈ s → b ∈ t → d ∈ t → False) :
-    {s ∈ F | s.card = 3}.ncard = 2 := by
-  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hd
-  obtain ⟨⟨hab, hac, had⟩, ⟨hbc, hbd⟩, hcd, -⟩ := hd
-  have hcard : ({a, b, c, d} : Finset α).card = 4 := by
-    simp [Finset.card_insert_of_notMem, *]
-  -- A triple misses one of the four points.
-  have htriple : ∀ s ∈ F, s.card = 3 →
-      s = {b, c, d} ∨ s = {a, c, d} ∨ s = {a, b, d} ∨ s = {a, b, c} := fun s hs h3 ↦ by
-    obtain ⟨x, hx, hxs⟩ := Finset.exists_mem_notMem_of_card_lt_card (h3.trans_lt (by omega :
-      3 < ({a, b, c, d} : Finset α).card))
-    have hsx : s = ({a, b, c, d} : Finset α).erase x :=
-      Finset.eq_of_subset_of_card_le (Finset.subset_erase.2 ⟨hF s hs, hxs⟩)
-        (by rw [Finset.card_erase_of_mem hx, hcard, h3])
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    obtain rfl | rfl | rfl | rfl := hx <;> rw [hsx] <;> grind
-  rw [Set.ncard_eq_two]
-  rcases h₁ with h₁ | h₁ <;> rcases h₂ with h₂ | h₂
-  · refine ⟨{a, b, c}, {a, c, d}, by grind, Set.ext fun s ↦ ⟨fun ⟨hs, h3⟩ ↦ ?_, ?_⟩⟩
-    · have := hdisj _ h₁ s hs (by simp) (by simp)
-      have := htriple s hs h3
-      grind
-    · rintro (rfl | rfl)
-      · exact ⟨h₁, Finset.card_eq_three.2 ⟨a, b, c, hab, hac, hbc, rfl⟩⟩
-      · exact ⟨h₂, Finset.card_eq_three.2 ⟨a, c, d, hac, had, hcd, rfl⟩⟩
-  · exact (hdisj _ h₁ _ h₂ (by simp) (by simp) (by simp) (by simp)).elim
-  · exact (hdisj _ h₂ _ h₁ (by simp) (by simp) (by simp) (by simp)).elim
-  · refine ⟨{a, b, d}, {b, c, d}, by grind, Set.ext fun s ↦ ⟨fun ⟨hs, h3⟩ ↦ ?_, ?_⟩⟩
-    · have := fun h h' ↦ hdisj s hs _ h₁ h h' (by simp) (by simp)
-      have := htriple s hs h3
-      grind
-    · rintro (rfl | rfl)
-      · exact ⟨h₁, Finset.card_eq_three.2 ⟨a, b, d, hab, had, hbd, rfl⟩⟩
-      · exact ⟨h₂, Finset.card_eq_three.2 ⟨b, c, d, hbc, hbd, hcd, rfl⟩⟩
-
 variable {K : SimplicialComplex ℝ (Fin 2 → ℝ)}
 
-/-- Let `p` be a point of a face `s` of a triangulation whose vertices are the corners of
+/-- Let `p` be a point of a face `s` of a complex whose vertices are among the corners of
 `[0, 2]²`. If a linear function is larger than `r` at `p`, it is so at some corner in `s`. -/
-private theorem exists_corner_mem (hK : K.vertices = {![0, 0], ![2, 0], ![2, 2], ![0, 2]})
+private theorem exists_corner_mem (hK : K.vertices ⊆ {![0, 0], ![2, 0], ![2, 2], ![0, 2]})
     {s : Finset (Fin 2 → ℝ)} (hs : s ∈ K.faces) {p : Fin 2 → ℝ}
     (hp : p ∈ convexHull ℝ (s : Set (Fin 2 → ℝ))) (a b r : ℝ) (h : r < a * p 0 + b * p 1) :
     (r < 0 ∧ ![0, 0] ∈ s) ∨ (r < a * 2 ∧ ![2, 0] ∈ s) ∨ (r < a * 2 + b * 2 ∧ ![2, 2] ∈ s) ∨
@@ -119,14 +81,14 @@ private theorem exists_corner_mem (hK : K.vertices = {![0, 0], ![2, 0], ![2, 2],
   obtain ⟨y, hy, hpy⟩ := ((a • LinearMap.proj 0 + b • LinearMap.proj 1 :
     (Fin 2 → ℝ) →ₗ[ℝ] ℝ).convexOn convex_univ).exists_ge_of_mem_convexHull (Set.subset_univ _) hp
   have hy' : r < a * y 0 + b * y 1 := h.trans_le (by simpa using hpy)
-  obtain rfl | rfl | rfl | rfl := hK.le (SimplicialComplex.mem_vertices_of_mem_faces hs hy)
+  obtain rfl | rfl | rfl | rfl := hK (SimplicialComplex.mem_vertices_of_mem_faces hs hy)
   · exact .inl ⟨by simpa using hy', hy⟩
   · exact .inr (.inl ⟨by simpa using hy', hy⟩)
   · exact .inr (.inr (.inl ⟨by simpa using hy', hy⟩))
   · exact .inr (.inr (.inr ⟨by simpa using hy', hy⟩))
 
 /-- The two diagonals of the square `[0, 2]²` cross, so they are not both edges of a
-triangulation. -/
+simplicial complex. -/
 private theorem diagonal_notMem_faces (h₁ : {![0, 0], ![2, 2]} ∈ K.faces) :
     {![2, 0], ![0, 2]} ∉ K.faces := fun h₂ ↦ by
   have hmem {p q : Fin 2 → ℝ} (hpq : p + q = ![2, 2]) :
@@ -139,19 +101,21 @@ private theorem diagonal_notMem_faces (h₁ : {![0, 0], ![2, 2]} ∈ K.faces) :
   simpa [hdisj.inter_eq] using
     K.inter_subset_convexHull h₁ h₂ ⟨hmem (by simp), hmem (by simp)⟩
 
-/-- A triangulation of the square `[0, 2]²` whose vertices are the four corners has two
-triangles. -/
-theorem ncard_triangles_eq_two (hspace : K.space = Set.Icc 0 2)
-    (hK : K.vertices = {![0, 0], ![2, 0], ![2, 2], ![0, 2]}) :
+/-- A simplicial complex whose vertices are among the corners of the square `[0, 2]²`, and which
+covers the square, has two triangles. -/
+theorem ncard_triangles_eq_two (hspace : Set.Icc 0 2 ⊆ K.space)
+    (hK : K.vertices ⊆ {![0, 0], ![2, 0], ![2, 2], ![0, 2]}) :
     {s ∈ K.faces | s.card = 3}.ncard = 2 := by
   classical
   have hface {s t : Finset (Fin 2 → ℝ)} (hs : s ∈ K.faces) (hts : t ⊆ s) (ht : t.Nonempty) :
       t ∈ K.faces := K.down_closed hs hts ht
-  refine ncard_triples_eq_two (a := ![0, 0]) (b := ![2, 0]) (c := ![2, 2]) (d := ![0, 2])
-    (by simp) (fun s hs x hx ↦ ?_) ?_ ?_ fun s hs t ht has hcs hbt hdt ↦ ?_
-  · simpa using hK.le (SimplicialComplex.mem_vertices_of_mem_faces hs hx)
+  refine Finset.ncard_eq_two_of_subset_powersetCard_three (a := ![0, 0]) (b := ![2, 0])
+    (c := ![2, 2]) (d := ![0, 2]) (by simp)
+    (fun s hs ↦ Finset.mem_coe.2 (Finset.mem_powersetCard.2 ⟨fun x hx ↦ ?_, hs.2⟩)) ?_ ?_
+    fun s ⟨hs, _⟩ t ⟨ht, _⟩ has hcs hbt hdt ↦ ?_
+  · simpa using hK (SimplicialComplex.mem_vertices_of_mem_faces hs.1 hx)
   -- A face over `(1, 1 / 2)` contains the two lower corners and one of the upper corners.
-  · have hp : ![1, 1 / 2] ∈ K.space := hspace.ge (by
+  · have hp : ![1, 1 / 2] ∈ K.space := hspace (by
       norm_num [Set.mem_Icc, Pi.le_def, Fin.forall_fin_two])
     obtain ⟨s, hs, hps⟩ := SimplicialComplex.mem_space_iff.1 hp
     have ha := exists_corner_mem hK hs hps (-1) (-1) (-2) (by norm_num)
@@ -160,10 +124,10 @@ theorem ncard_triangles_eq_two (hspace : K.space = Set.Icc 0 2)
     norm_num at hb
     have hcd := exists_corner_mem hK hs hps 0 1 0 (by norm_num)
     norm_num at hcd
-    exact hcd.imp (fun h ↦ hface hs (by simp [Finset.insert_subset_iff, *]) (by simp))
-      fun h ↦ hface hs (by simp [Finset.insert_subset_iff, *]) (by simp)
+    exact hcd.imp (fun h ↦ ⟨hface hs (by simp [Finset.insert_subset_iff, *]) (by simp), by simp⟩)
+      fun h ↦ ⟨hface hs (by simp [Finset.insert_subset_iff, *]) (by simp), by simp⟩
   -- A face over `(1, 3 / 2)` contains the two upper corners and one of the lower corners.
-  · have hp : ![1, 3 / 2] ∈ K.space := hspace.ge (by
+  · have hp : ![1, 3 / 2] ∈ K.space := hspace (by
       norm_num [Set.mem_Icc, Pi.le_def, Fin.forall_fin_two])
     obtain ⟨s, hs, hps⟩ := SimplicialComplex.mem_space_iff.1 hp
     have hc := exists_corner_mem hK hs hps 1 1 2 (by norm_num)
@@ -172,17 +136,17 @@ theorem ncard_triangles_eq_two (hspace : K.space = Set.Icc 0 2)
     norm_num at hd
     have hab := exists_corner_mem hK hs hps 0 (-1) (-2) (by norm_num)
     norm_num at hab
-    exact hab.imp (fun h ↦ hface hs (by simp [Finset.insert_subset_iff, *]) (by simp))
-      fun h ↦ hface hs (by simp [Finset.insert_subset_iff, *]) (by simp)
+    exact hab.imp (fun h ↦ ⟨hface hs (by simp [Finset.insert_subset_iff, *]) (by simp), by simp⟩)
+      fun h ↦ ⟨hface hs (by simp [Finset.insert_subset_iff, *]) (by simp), by simp⟩
   · exact diagonal_notMem_faces (hface hs (by simp [Finset.insert_subset_iff, *]) (by simp))
       (hface ht (by simp [Finset.insert_subset_iff, *]) (by simp))
 
-/-- In a triangulation whose vertices are the corners of the square `[0, 2]²`, every triangle has
-index `4`. The square contains nine lattice points, so the triangulation misses five of them. -/
-theorem latticeIndex_eq_four (hK : K.vertices = {![0, 0], ![2, 0], ![2, 2], ![0, 2]})
+/-- In a simplicial complex whose vertices are among the corners of the square `[0, 2]²`, every
+triangle has index `4`. The complex need not cover the square. -/
+theorem latticeIndex_eq_four (hK : K.vertices ⊆ {![0, 0], ![2, 0], ![2, 2], ![0, 2]})
     {s : Finset (Fin 2 → ℝ)} (hs : s ∈ K.faces) (hcard : s.card = 3) :
     (span ℤ (Set.range (Pi.basisFun ℝ (Fin 2)))).latticeIndex s = 4 :=
   LatticeIndex.latticeIndex_corners
-    (fun _ hx ↦ hK.le (SimplicialComplex.mem_vertices_of_mem_faces hs hx)) hcard
+    (fun _ hx ↦ hK (SimplicialComplex.mem_vertices_of_mem_faces hs hx)) hcard
 
 end TauCeti.Examples.LatticeSquare
