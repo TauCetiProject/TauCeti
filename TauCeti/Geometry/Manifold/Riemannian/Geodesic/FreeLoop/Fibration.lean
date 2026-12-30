@@ -188,7 +188,7 @@ variable {Y : Type u} [TopologicalSpace Y] (q : C(Y, MooreFreeLoopSpace M))
 
 /-- The end point map of the Moore-path replacement of a map `q : Y → 𝓛M`, as a map to the apex of
 the cocone of closed broken geodesics over the energy carriers. -/
-@[expose] def cyclicDiscreteEnergyCoconeEndpoint :
+def cyclicDiscreteEnergyCoconeEndpoint :
     TopCat.of (MooreReplacement q) ⟶ (cyclicDiscreteEnergyCocone hr hc).pt :=
   TopCat.ofHom (MooreReplacement.endpoint q)
 

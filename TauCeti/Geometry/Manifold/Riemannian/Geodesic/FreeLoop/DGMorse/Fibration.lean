@@ -99,8 +99,9 @@ private theorem homeomorph_mem_freeLoopRegion
     BoundarylessModel.homeomorph (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (Fin (n + 1) → M)
       x.val.1.val ∈ freeLoopRegion hr hc n S := by
   rw [freeLoopRegion_eq_image]
-  exact ⟨x.val.1, (congrArg (· ∈ S) x.property).mpr <|
-    hS _ (hp _) (MooreReplacement.joined_endpoint x.val.2), rfl⟩
+  exact ⟨x.val.1, (congrArg (· ∈ S)
+    (x.property.trans (cyclicDiscreteEnergyCoconeEndpoint_apply hr hc p x.val.2))).mpr <|
+      hS _ (hp _) (MooreReplacement.joined_endpoint x.val.2), rfl⟩
 
 /-- **The homotopy pullback to the region over `S` is the one to the energy carrier**, for a map
 `p : Z → 𝓛M` to a union `S` of path components: every point of the carrier over a point of the
@@ -113,11 +114,13 @@ def freeLoopRegionPullbackIso :
   TopCat.isoOfHomeo
   { toFun y := ⟨(⟨(BoundarylessModel.homeomorph _ _).symm y.val.1.val,
       ((mem_freeLoopRegion hr hc).1 y.val.1.property).choose⟩, y.val.2),
-      (freeLoopRegionMap_apply hr hc _ _).symm.trans y.property⟩
+      (freeLoopRegionMap_apply hr hc _ _).symm.trans
+        (y.property.trans (cyclicDiscreteEnergyCoconeEndpoint_apply hr hc p y.val.2).symm)⟩
     invFun x := ⟨(⟨_, homeomorph_mem_freeLoopRegion hr hc n hS hp x⟩, x.val.2), by
       rw [freeLoopRegionMap_apply hr hc _ (by
         rw [Homeomorph.symm_apply_apply]; exact x.val.1.property)]
-      refine Eq.trans ?_ x.property
+      refine Eq.trans ?_
+        (x.property.trans (cyclicDiscreteEnergyCoconeEndpoint_apply hr hc p x.val.2))
       congr 2
       exact Homeomorph.symm_apply_apply _ _⟩
     left_inv y := Subtype.ext (Prod.ext (Subtype.ext (Homeomorph.apply_symm_apply _ _)) rfl)
@@ -126,6 +129,7 @@ def freeLoopRegionPullbackIso :
     continuous_invFun := by fun_prop }
 
 /-- The identification `freeLoopRegionPullbackIso` keeps the tuple of vertices. -/
+@[simp]
 theorem coe_fst_freeLoopRegionPullbackIso_hom_apply
     (y : MooreReplacementPullback p (freeLoopRegionMap hr hc n S)) :
     ((freeLoopRegionPullbackIso hr hc n hS hp).hom y).val.1.val =
@@ -133,9 +137,28 @@ theorem coe_fst_freeLoopRegionPullbackIso_hom_apply
   (rfl)
 
 /-- The identification `freeLoopRegionPullbackIso` keeps the point of the replacement. -/
+@[simp]
 theorem snd_freeLoopRegionPullbackIso_hom_apply
     (y : MooreReplacementPullback p (freeLoopRegionMap hr hc n S)) :
     ((freeLoopRegionPullbackIso hr hc n hS hp).hom y).val.2 = y.snd :=
+  (rfl)
+
+/-- The inverse of the identification `freeLoopRegionPullbackIso` keeps the tuple of vertices. -/
+@[simp]
+theorem coe_fst_freeLoopRegionPullbackIso_inv_apply
+    (x : ((cyclicDiscreteEnergyCocone hr hc).pullbackFunctor
+      (cyclicDiscreteEnergyCoconeEndpoint hr hc p)).obj n) :
+    ((freeLoopRegionPullbackIso hr hc n hS hp).inv x).fst.val =
+      BoundarylessModel.homeomorph _ _ x.val.1.val :=
+  (rfl)
+
+/-- The inverse of the identification `freeLoopRegionPullbackIso` keeps the point of the
+replacement. -/
+@[simp]
+theorem snd_freeLoopRegionPullbackIso_inv_apply
+    (x : ((cyclicDiscreteEnergyCocone hr hc).pullbackFunctor
+      (cyclicDiscreteEnergyCoconeEndpoint hr hc p)).obj n) :
+    ((freeLoopRegionPullbackIso hr hc n hS hp).inv x).snd = x.val.2 :=
   (rfl)
 
 /-- The identifications `freeLoopRegionPullbackIso` carry the base change of the map repeating the
