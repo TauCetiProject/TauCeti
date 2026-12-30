@@ -177,8 +177,7 @@ theorem integrable_iff_integrable_tsum_norm (hs : IsFundamentalDomain G s μ) {f
   simp only [Function.comp_apply, integrable_count_iff]
   refine and_congr_right fun h ↦ integrable_congr ?_
   filter_upwards [h] with x hx
-  rw [integral_countable (integrable_count_iff.2 hx.norm)]
-  simp
+  exact integral_count_eq_tsum (integrable_count_iff.2 hx.norm)
 
 variable [NormedSpace ℝ E]
 
