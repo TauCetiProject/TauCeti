@@ -29,7 +29,7 @@ vanishes and `H²(S, C_L)` has `#S` elements, and the fundamental class has orde
 
 These are statements about abstract groups. The topology of `W_{L/K}` is not used, and the
 identification of the invariant idele classes of `L` with the idele class group of `K` is not made
-here.
+here. Both are in `TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Reciprocity`.
 
 ## Main definitions
 
