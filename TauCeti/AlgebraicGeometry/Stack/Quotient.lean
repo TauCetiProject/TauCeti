@@ -178,11 +178,11 @@ theorem representableProperty_snd_π_iff (P : MorphismProperty SchemePresheaf.{u
     (toTwoFiberProductCompSnd 𝒢 hX).symm).symm
 
 /-- **Properties of affine morphisms pass from the source map to the quotient.** Let `Q` be a
-property of affine morphisms of schemes which is local on the target and satisfies fppf descent. If
-`s : R ⟶ X` is representable by morphisms of schemes with `Q`, so is the projection
-`X ⟶ [X/R]`. -/
+property of affine morphisms of schemes which is stable under base change, local on the target and
+satisfies fppf descent. If `s : R ⟶ X` is representable by morphisms of schemes with `Q`, so is the
+projection `X ⟶ [X/R]`. -/
 theorem representableProperty_presheaf_π {Q : MorphismProperty Scheme.{u}}
-    [IsZariskiLocalAtTarget Q]
+    [Q.IsStableUnderBaseChange] [IsZariskiLocalAtTarget Q]
     [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] (hQ : Q ≤ @IsAffineHom)
     (hs : Q.presheaf 𝒢.s) :
     RepresentableProperty Q.presheaf (π 𝒢 hX) :=
@@ -209,6 +209,7 @@ theorem smoothAtlas_comp_π
   have : P.IsStableUnderComposition := .inf
   have : IsZariskiLocalAtTarget P := .inf _ _
   have : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := .inf
+  have : Q.IsStableUnderBaseChange := .inf
   have : IsZariskiLocalAtTarget Q := .inf _ _
   have : Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := .inf
   -- The base changes of `s` are surjective because the identities `e : X ⟶ R` are a section of `s`.
