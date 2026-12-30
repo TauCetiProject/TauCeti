@@ -32,21 +32,21 @@ character.
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.CompletedUniversalCover`: the space `U(𝒪_C)`.
-* `TauCeti.ClassFieldTheory.galoisUniversalCover`: the action of the absolute Galois group on
-  `U(𝒪_C)`.
+* `TauCeti.ClassFieldTheory.universalCoverGaloisRepresentation`: the action of the absolute
+  Galois group on `U(𝒪_C)`.
 * `TauCeti.ClassFieldTheory.completedRationalTateModule`: the rational Tate module `V`.
 
 ## Main results
 
 * `TauCeti.ClassFieldTheory.character_toCompletedIntegersEquiv`: the character of the action on
   `𝒪_C` is the Lubin–Tate character.
-* `TauCeti.ClassFieldTheory.galoisUniversalCover_mem_completedRationalTateModule`: the Galois group
-  preserves `V`.
+* `TauCeti.ClassFieldTheory.universalCoverGaloisRepresentation_mem_completedRationalTateModule`:
+  the Galois group preserves `V`.
 * `TauCeti.ClassFieldTheory.finrank_completedRationalTateModule`: `V` is one-dimensional.
 * `TauCeti.ClassFieldTheory.existsUnique_units_smul_eq_of_mem_completedRationalTateModule`:
   `V ∖ {0}` is a torsor under `Kˣ`.
-* `TauCeti.ClassFieldTheory.galoisUniversalCover_eq_lubinTateCharacter_smul`: the Galois group acts
-  on `V` through the Lubin–Tate character.
+* `TauCeti.ClassFieldTheory.universalCoverGaloisRepresentation_eq_lubinTateCharacter_smul`: the
+  Galois group acts on `V` through the Lubin–Tate character.
 
 ## References
 
@@ -96,7 +96,7 @@ theorem isScalarTower_completedUniversalCover :
 
 /-- The action of the absolute Galois group on the points over `𝒪_C` of the universal cover, through
 its action on `𝒪_C`. It is `K`-linear, since the formal module is defined over `𝒪[K]`. -/
-def galoisUniversalCover : Representation K (Field.absoluteGaloisGroup K)
+def universalCoverGaloisRepresentation : Representation K (Field.absoluteGaloisGroup K)
     (CompletedUniversalCover hπ hg) where
   toFun σ :=
     letI := (hg.formalModule hπ).topNilpotentPointModule (CompletedIntegers K)
@@ -111,9 +111,9 @@ def galoisUniversalCover : Representation K (Field.absoluteGaloisGroup K)
 
 /-- The Galois group acts on the coordinates. -/
 @[simp]
-theorem galoisUniversalCover_apply (σ : Field.absoluteGaloisGroup K)
+theorem universalCoverGaloisRepresentation_apply (σ : Field.absoluteGaloisGroup K)
     (x : CompletedUniversalCover hπ hg) :
-    galoisUniversalCover hπ hg σ x = (hg.formalModule hπ).mapUniversalCover π
+    universalCoverGaloisRepresentation hπ hg σ x = (hg.formalModule hπ).mapUniversalCover π
       (σ.toCompletedIntegersEquiv : CompletedIntegers K →A[𝒪[K]] CompletedIntegers K) x :=
   (rfl)
 
@@ -125,11 +125,12 @@ abbrev completedRationalTateModule : Submodule K (CompletedUniversalCover hπ hg
 
 variable {hπ hg} in
 /-- The Galois group preserves the rational Tate module. -/
-theorem galoisUniversalCover_mem_completedRationalTateModule (σ : Field.absoluteGaloisGroup K)
-    {x : CompletedUniversalCover hπ hg} (hx : x ∈ completedRationalTateModule hπ hg) :
-    galoisUniversalCover hπ hg σ x ∈ completedRationalTateModule hπ hg := by
+theorem universalCoverGaloisRepresentation_mem_completedRationalTateModule
+    (σ : Field.absoluteGaloisGroup K) {x : CompletedUniversalCover hπ hg}
+    (hx : x ∈ completedRationalTateModule hπ hg) :
+    universalCoverGaloisRepresentation hπ hg σ x ∈ completedRationalTateModule hπ hg := by
   have := hπ.isLocalizationAway_fractionRing (K := K)
-  rw [galoisUniversalCover_apply]
+  rw [universalCoverGaloisRepresentation_apply]
   exact (hg.formalModule hπ).mapUniversalCover_mem_rationalTateModule _ hx
 
 /-! ### The torsor of nonzero elements of the rational Tate module -/
@@ -193,10 +194,10 @@ theorem character_toCompletedIntegersEquiv (σ : Field.absoluteGaloisGroup K) :
     rfl
 
 /-- **The Galois group acts on the rational Tate module through the Lubin–Tate character.** -/
-theorem galoisUniversalCover_eq_lubinTateCharacter_smul {g : PowerSeries 𝒪[K]}
+theorem universalCoverGaloisRepresentation_eq_lubinTateCharacter_smul {g : PowerSeries 𝒪[K]}
     {hg : IsLubinTateSeries π (Nat.card 𝓀[K]) g} (σ : Field.absoluteGaloisGroup K)
     {x : CompletedUniversalCover hπ hg} (hx : x ∈ completedRationalTateModule hπ hg) :
-    galoisUniversalCover hπ hg σ x =
+    universalCoverGaloisRepresentation hπ hg σ x =
       ((lubinTateCharacter hπ (σ : Field.absoluteGaloisGroupAbelianization K) : 𝒪[K]) : K) • x := by
   have := hπ.isLocalizationAway_fractionRing (K := K)
   -- Compare with the Lubin–Tate polynomial `X ^ q + π X`.
@@ -204,7 +205,7 @@ theorem galoisUniversalCover_eq_lubinTateCharacter_smul {g : PowerSeries 𝒪[K]
     (Finite.one_lt_card (α := 𝓀[K]))
   let _ := (hg.formalModule hπ).topNilpotentPointModule (CompletedIntegers K)
   have := isScalarTower_completedUniversalCover hπ hg
-  rw [galoisUniversalCover_apply, hg.mapUniversalCover_eq_character_smul hπ hf
+  rw [universalCoverGaloisRepresentation_apply, hg.mapUniversalCover_eq_character_smul hπ hf
     (fun m ↦ IsAbsolutelyIntegrallyClosed.splits ((hf.isMonicOfDegree_iterate m).monic.map _)) K _
       hx, character_toCompletedIntegersEquiv, ← algebraMap_smul K (_ : 𝒪[K]) x,
     Algebra.algebraMap_ofSubsemiring_apply]

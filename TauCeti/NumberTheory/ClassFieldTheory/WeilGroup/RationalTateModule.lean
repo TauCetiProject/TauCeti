@@ -40,19 +40,20 @@ parametrizes are not constructed here; the statements are about the universal co
 
 ## Main definitions
 
-* `TauCeti.ClassFieldTheory.weilUniversalCover`: the action of the Weil group on `U(𝒪_C)`.
+* `TauCeti.ClassFieldTheory.universalCoverWeilRepresentation`: the action of the Weil group on
+  `U(𝒪_C)`.
 
 ## Main results
 
 All names are in the namespace `TauCeti.ClassFieldTheory`.
 
-* `coe_universalCoverHomeomorphTopNilpotentPerfection_weilUniversalCover_pow`:
+* `coe_universalCoverHomeomorphTopNilpotentPerfection_universalCoverWeilRepresentation_pow`:
   the action on the tilt.
-* `weilUniversalCover_mem_completedRationalTateModule`: the Weil group preserves `V`.
-* `weilUniversalCover_eq_lubinTateReciprocity_smul` and `lubinTateReciprocity_eq_iff`: the Weil
-  group acts on `V` through the reciprocity map, which is characterized by this.
-* `existsUnique_exists_unit_smul_weilUniversalCover_eq_iff`: the action on components at level
-  `𝒪[K]ˣ`.
+* `universalCoverWeilRepresentation_mem_completedRationalTateModule`: the Weil group preserves `V`.
+* `universalCoverWeilRepresentation_eq_lubinTateReciprocity_smul` and `lubinTateReciprocity_eq_iff`:
+  the Weil group acts on `V` through the reciprocity map, which is characterized by this.
+* `existsUnique_exists_unit_smul_universalCoverWeilRepresentation_eq_iff`: the action on
+  components at level `𝒪[K]ˣ`.
 
 ## References
 
@@ -86,29 +87,32 @@ attribute [local instance] completedUniversalCoverModule
 /-- **The action of the Weil group on the universal cover**: `w ⋆ x = π ^ (-deg w) • w(x)`, where
 `w(x)` is the Galois action through `𝒪_C` and `deg` is `1` on arithmetic Frobenius lifts. On the
 tilt this composes `w` with a power of Frobenius; see
-`coe_universalCoverHomeomorphTopNilpotentPerfection_weilUniversalCover_pow`. -/
-def weilUniversalCover : Representation K (WeilGroup K) (CompletedUniversalCover hπ hg) :=
+`coe_universalCoverHomeomorphTopNilpotentPerfection_universalCoverWeilRepresentation_pow`. -/
+def universalCoverWeilRepresentation :
+    Representation K (WeilGroup K) (CompletedUniversalCover hπ hg) :=
   Representation.charTwist
     (GaloisRep.weilUnramifiedHom K (Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h))⁻¹)
-    ((galoisUniversalCover hπ hg).comp (weilToAbsolute K))
+    ((universalCoverGaloisRepresentation hπ hg).comp (weilToAbsolute K))
 
 /-- The defining formula of the Weil action. -/
-theorem weilUniversalCover_apply {ϖ : Kˣ} (hϖ : (ϖ : K) = π) (w : WeilGroup K)
+theorem universalCoverWeilRepresentation_apply {ϖ : Kˣ} (hϖ : (ϖ : K) = π) (w : WeilGroup K)
     (x : CompletedUniversalCover hπ hg) :
-    weilUniversalCover hπ hg w x = ((ϖ ^ (-(weilDegree K w).toAdd) : Kˣ) : K) •
-      galoisUniversalCover hπ hg (weilToAbsolute K w) x := by
+    universalCoverWeilRepresentation hπ hg w x = ((ϖ ^ (-(weilDegree K w).toAdd) : Kˣ) : K) •
+      universalCoverGaloisRepresentation hπ hg (weilToAbsolute K w) x := by
   obtain rfl : ϖ = Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h) := Units.ext hϖ
-  rw [weilUniversalCover, Representation.charTwist_apply_apply, GaloisRep.weilUnramifiedHom_apply,
-    inv_zpow', MonoidHom.comp_apply]
+  rw [universalCoverWeilRepresentation, Representation.charTwist_apply_apply,
+    GaloisRep.weilUnramifiedHom_apply, inv_zpow', MonoidHom.comp_apply]
 
 variable {hπ hg} in
 /-- The Weil group preserves the rational Tate module. -/
-theorem weilUniversalCover_mem_completedRationalTateModule (w : WeilGroup K)
+theorem universalCoverWeilRepresentation_mem_completedRationalTateModule (w : WeilGroup K)
     {s : CompletedUniversalCover hπ hg}
     (hs : s ∈ completedRationalTateModule hπ hg) :
-    weilUniversalCover hπ hg w s ∈ completedRationalTateModule hπ hg := by
-  rw [weilUniversalCover_apply hπ hg (Units.val_mk0 fun h ↦ hπ.ne_zero (Subtype.ext h))]
-  exact Submodule.smul_mem _ _ (galoisUniversalCover_mem_completedRationalTateModule _ hs)
+    universalCoverWeilRepresentation hπ hg w s ∈ completedRationalTateModule hπ hg := by
+  rw [universalCoverWeilRepresentation_apply hπ hg
+    (Units.val_mk0 fun h ↦ hπ.ne_zero (Subtype.ext h))]
+  exact Submodule.smul_mem _ _
+    (universalCoverGaloisRepresentation_mem_completedRationalTateModule _ hs)
 
 /-! ### The action on the tilt -/
 
@@ -129,14 +133,14 @@ variable {T : Type*} [CommRing T] [Algebra 𝒪[K] T] [UniformSpace T] [IsUnifor
 universal cover with the topologically nilpotent elements of the perfection of `T`, and let `β` be
 the action of `w` on `T`. Then `w` acts on these elements as `β` composed with the `-deg w`-th power
 of the `q`-Frobenius. The statement avoids negative powers by writing `deg w = b - a`. -/
-theorem coe_universalCoverHomeomorphTopNilpotentPerfection_weilUniversalCover_pow
+theorem coe_universalCoverHomeomorphTopNilpotentPerfection_universalCoverWeilRepresentation_pow
     (w : WeilGroup K) {a b : ℕ}
     (hw : (weilDegree K w).toAdd = (b : ℤ) - a) (β : T →A[𝒪[K]] T)
     (hβ : φ.comp ((weilToAbsolute K w).toCompletedIntegersEquiv :
       CompletedIntegers K →A[𝒪[K]] CompletedIntegers K) = β.comp φ)
     (x : CompletedUniversalCover hπ hg) :
     (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs
-        (weilUniversalCover hπ hg w x) : Perfection T p) ^ (p ^ r) ^ b =
+        (universalCoverWeilRepresentation hπ hg w x) : Perfection T p) ^ (p ^ r) ^ b =
       Perfection.map p (β : T →+* T)
         (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs x) ^
           (p ^ r) ^ a := by
@@ -158,12 +162,12 @@ theorem coe_universalCoverHomeomorphTopNilpotentPerfection_weilUniversalCover_po
     rw [← zpow_natCast, ← zpow_add, neg_sub, add_sub_cancel, zpow_natCast]
   have hscalar : (π : K) ^ b * ((ϖ ^ (-((b : ℤ) - a)) : Kˣ) : K) = (π : K) ^ a := by
     simpa only [Units.val_mul, Units.val_pow_eq_pow_val, hϖ] using congrArg Units.val hunits
-  have h : π ^ b • weilUniversalCover hπ hg w x =
-      π ^ a • galoisUniversalCover hπ hg (weilToAbsolute K w) x := by
-    rw [weilUniversalCover_apply hπ hg hϖ, hw, ← algebraMap_smul K (π ^ b),
+  have h : π ^ b • universalCoverWeilRepresentation hπ hg w x =
+      π ^ a • universalCoverGaloisRepresentation hπ hg (weilToAbsolute K w) x := by
+    rw [universalCoverWeilRepresentation_apply hπ hg hϖ, hw, ← algebraMap_smul K (π ^ b),
       ← algebraMap_smul K (π ^ a), smul_smul, map_pow, map_pow,
       Algebra.algebraMap_ofSubsemiring_apply, hscalar]
-  rw [← hpow, h, hpow, galoisUniversalCover_apply,
+  rw [← hpow, h, hpow, universalCoverGaloisRepresentation_apply,
     hg.coe_universalCoverHomeomorphTopNilpotentPerfection_mapUniversalCover hπ hq
       φ hT hker hφ hφs φ hT hker hφ hφs _ β hβ]
 
@@ -179,16 +183,16 @@ variable {K : Type} [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametric
 
 /-- **The Weil group acts on the rational Tate module through the reciprocity map**:
 `w ⋆ s = rec(w) • s`. -/
-theorem weilUniversalCover_eq_lubinTateReciprocity_smul (w : WeilGroup K)
+theorem universalCoverWeilRepresentation_eq_lubinTateReciprocity_smul (w : WeilGroup K)
     {s : CompletedUniversalCover hπ hg}
     (hs : s ∈ completedRationalTateModule hπ hg) :
-    weilUniversalCover hπ hg w s =
+    universalCoverWeilRepresentation hπ hg w s =
       (lubinTateReciprocity hπ (w : TopologicalAbelianization (WeilGroup K)) : K) • s := by
   obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : Kˣ, (ϖ : K) = π :=
     ⟨Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h), rfl⟩
-  rw [weilUniversalCover_apply hπ hg hϖ, lubinTateReciprocity_apply hπ _ hϖ,
+  rw [universalCoverWeilRepresentation_apply hπ hg hϖ, lubinTateReciprocity_apply hπ _ hϖ,
     weilDegreeAbelianization_mk, weilToAbsoluteAbelianization_mk,
-    galoisUniversalCover_eq_lubinTateCharacter_smul hπ _ hs, Units.val_mul, mul_smul]
+    universalCoverGaloisRepresentation_eq_lubinTateCharacter_smul hπ _ hs, Units.val_mul, mul_smul]
   simp
 
 /-- **The reciprocity map is characterized by the torsor**: for one nonzero element `s` of the
@@ -197,15 +201,15 @@ theorem lubinTateReciprocity_eq_iff (w : WeilGroup K)
     {s : CompletedUniversalCover hπ hg}
     (hs : s ∈ completedRationalTateModule hπ hg) (hs₀ : s ≠ 0) {c : Kˣ} :
     lubinTateReciprocity hπ (w : TopologicalAbelianization (WeilGroup K)) = c ↔
-      weilUniversalCover hπ hg w s = (c : K) • s := by
-  rw [weilUniversalCover_eq_lubinTateReciprocity_smul w hs, smul_left_inj hs₀,
+      universalCoverWeilRepresentation hπ hg w s = (c : K) • s := by
+  rw [universalCoverWeilRepresentation_eq_lubinTateReciprocity_smul w hs, smul_left_inj hs₀,
     Units.val_inj]
 
 /-- **The Weil group acts transitively** on the nonzero elements of the rational Tate module. -/
-theorem exists_weilUniversalCover_eq {s t : CompletedUniversalCover hπ hg}
+theorem exists_universalCoverWeilRepresentation_eq {s t : CompletedUniversalCover hπ hg}
     (hs : s ∈ completedRationalTateModule hπ hg) (hs₀ : s ≠ 0)
     (ht : t ∈ completedRationalTateModule hπ hg) (ht₀ : t ≠ 0) :
-    ∃ w : WeilGroup K, weilUniversalCover hπ hg w s = t := by
+    ∃ w : WeilGroup K, universalCoverWeilRepresentation hπ hg w s = t := by
   obtain ⟨c, hc, -⟩ :=
     existsUnique_units_smul_eq_of_mem_completedRationalTateModule hs hs₀ ht ht₀
   obtain ⟨w, hw⟩ := (bijective_lubinTateReciprocity hπ).surjective c
@@ -216,12 +220,12 @@ theorem exists_weilUniversalCover_eq {s t : CompletedUniversalCover hπ hg}
 
 /-- `w • s` and `w' • s` lie in the same component at level `𝒪[K]ˣ` exactly when `w` and `w'` have
 the same degree. -/
-theorem exists_unit_smul_weilUniversalCover_eq_iff (w w' : WeilGroup K)
+theorem exists_unit_smul_universalCoverWeilRepresentation_eq_iff (w w' : WeilGroup K)
     {s : CompletedUniversalCover hπ hg}
     (hs : s ∈ completedRationalTateModule hπ hg) (hs₀ : s ≠ 0) :
-    (∃ u : 𝒪[K]ˣ, ((u : 𝒪[K]) : K) • weilUniversalCover hπ hg w s =
-      weilUniversalCover hπ hg w' s) ↔ weilDegree K w = weilDegree K w' := by
-  simp only [weilUniversalCover_eq_lubinTateReciprocity_smul _ hs,
+    (∃ u : 𝒪[K]ˣ, ((u : 𝒪[K]) : K) • universalCoverWeilRepresentation hπ hg w s =
+      universalCoverWeilRepresentation hπ hg w' s) ↔ weilDegree K w = weilDegree K w' := by
+  simp only [universalCoverWeilRepresentation_eq_lubinTateReciprocity_smul _ hs,
     exists_unit_smul_smul_eq_iff hs₀, normalizedValuation_lubinTateReciprocity,
     weilDegreeAbelianization_mk, inv_inj]
 
@@ -229,16 +233,16 @@ theorem exists_unit_smul_weilUniversalCover_eq_iff (w w' : WeilGroup K)
 degree.** For nonzero elements `s` and `t` of the rational Tate module there is a unique integer `n`
 such that the elements of the Weil group carrying `s` into the component of `t` are those of
 degree `n`. -/
-theorem existsUnique_exists_unit_smul_weilUniversalCover_eq_iff
+theorem existsUnique_exists_unit_smul_universalCoverWeilRepresentation_eq_iff
     {s t : CompletedUniversalCover hπ hg}
     (hs : s ∈ completedRationalTateModule hπ hg) (hs₀ : s ≠ 0)
     (ht : t ∈ completedRationalTateModule hπ hg) (ht₀ : t ≠ 0) :
     ∃! n : Multiplicative ℤ, ∀ w : WeilGroup K,
-      (∃ u : 𝒪[K]ˣ, ((u : 𝒪[K]) : K) • weilUniversalCover hπ hg w s = t) ↔
+      (∃ u : 𝒪[K]ˣ, ((u : 𝒪[K]) : K) • universalCoverWeilRepresentation hπ hg w s = t) ↔
         weilDegree K w = n := by
-  obtain ⟨w₀, rfl⟩ := exists_weilUniversalCover_eq hs hs₀ ht ht₀
-  refine ⟨weilDegree K w₀, fun w ↦ exists_unit_smul_weilUniversalCover_eq_iff w w₀ hs hs₀,
-    fun n hn ↦ ?_⟩
+  obtain ⟨w₀, rfl⟩ := exists_universalCoverWeilRepresentation_eq hs hs₀ ht ht₀
+  refine ⟨weilDegree K w₀,
+    fun w ↦ exists_unit_smul_universalCoverWeilRepresentation_eq_iff w w₀ hs hs₀, fun n hn ↦ ?_⟩
   exact ((hn w₀).1 ⟨1, by simp⟩).symm
 
 end Reciprocity
