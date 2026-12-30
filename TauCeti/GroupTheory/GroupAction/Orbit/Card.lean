@@ -21,6 +21,7 @@ import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.ZMod.QuotientGroup
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Data.Multiset.Fintype
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
@@ -80,7 +81,6 @@ passes from a subgroup to any subgroup relative to which it has finite index.
   under the stabilizer of `x` is as long as the orbit of `x` under the stabilizer of `y`.
 
 * `MulAction.orbitRel.Quotient.card_orbit_ne_zero`: a finite orbit has nonzero natural cardinality.
-* `MulAction.quotientMk_preimage_singleton`: the fibres of the orbit projection are the orbits.
 * `MulAction.orbitRel.Quotient.card_filter_quotient_mk`: the fiber of the orbit quotient
   map has the cardinality of the corresponding orbit.
 
@@ -300,13 +300,6 @@ instance finiteIndex_stabilizer (x : X) [Finite (orbit G x)] :
     (stabilizer G x).FiniteIndex :=
   (finite_orbit_iff_finiteIndex_stabilizer x).mp (Set.toFinite _)
 
-/-- The fibre of the orbit projection through `x` is the orbit of `x`. -/
-@[to_additive /-- The fibre of the additive orbit projection through `x` is the orbit of `x`. -/]
-theorem quotientMk_preimage_singleton (x : X) :
-    Quotient.mk (orbitRel G X) ⁻¹' {Quotient.mk (orbitRel G X) x} = orbit G x := by
-  ext y
-  exact Quotient.eq.trans orbitRel_apply
-
 end OrbitFiniteness
 
 section PairedOrbits
@@ -385,7 +378,7 @@ instance instTendstoCofiniteMk {G V : Type*} [Group G] [MulAction G V] [Finite G
   rw [Filter.tendstoCofinite_iff_finite_preimage_singleton]
   intro q
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
-  rw [quotientMk_preimage_singleton]
+  rw [TauCeti.MulAction.quotientMk_preimage_singleton]
   exact Finite.finite_mulAction_orbit _
 
 end MulAction.orbitRel.Quotient

@@ -21,7 +21,6 @@ import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.Topology.Algebra.GroupAction.CleanNeighbourhood
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 import TauCeti.Topology.OpenPartialHomeomorph.Quotient
-import TauCeti.Topology.Perfect
 
 /-!
 # The quotient of a Riemann surface by a properly discontinuous group action
@@ -158,7 +157,9 @@ theorem exists_orbitRelQuotient_chart_eq_pow [ProperlyDiscontinuousSMul G X] [T2
   rw [mem_preimage, hcs] at hy
   obtain ⟨z, hz, hzy⟩ := hy
   obtain ⟨g, rfl⟩ := quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hzy
-  refine (MDifferentiableAt.comp_quotientMk_smul (n := 1) ?_ one_ne_zero g).mdifferentiableWithinAt
+  refine (MDifferentiableAt.smul_point_of_apply_smul_eq_self (n := 1)
+    (f := c ∘ Quotient.mk (orbitRel G X)) ?_ one_ne_zero
+    fun _ ↦ congrArg c orbitRel.Quotient.quotient_smul_eq).mdifferentiableWithinAt
   exact ((mdifferentiableAt_of_mem_maximalAtlas heA hz).pow _).congr_of_eventuallyEq
     (EqOn.eventuallyEq_of_mem hc (e.open_source.mem_nhds hz))
 
@@ -167,17 +168,13 @@ end Chart
 section Structure
 
 /-- The orbit projection of a properly discontinuous action on a Riemann surface is constant near no
-point `x`: no other point of a clean neighbourhood of `x` lies in the orbit of `x`. -/
-private theorem not_eventuallyConst_quotientMk [ProperlyDiscontinuousSMul G X] [T2Space X] (x : X) :
-    ¬ EventuallyConst (Quotient.mk (orbitRel G X)) (𝓝 x) := by
+point. -/
+private theorem not_eventuallyConst_nhds_quotientMk [ProperlyDiscontinuousSMul G X] [T2Space X]
+    (x : X) : ¬ EventuallyConst (Quotient.mk (orbitRel G X)) (𝓝 x) := by
   have := ContMDiffConstSMul.continuousConstSMul (I := 𝓘(ℂ)) (Γ := G) (M := X) 1
   have := ChartedSpace.locallyCompactSpace ℂ X
   have := (chartAt ℂ x).nhdsNE_neBot (mem_chart_source ℂ x)
-  obtain ⟨W, -, hW⟩ := exists_isGClean_of_properlyDiscontinuousSMul (G := G) x univ univ_mem
-  refine not_eventuallyConst_nhds_of_eventually_ne ?_
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds hW.mem_nhds] with y hyx hyW h
-  obtain ⟨g, rfl⟩ := quotientMk_eq_quotientMk_iff_exists_smul_eq.1 h.symm
-  exact hyx ((hW.smul_mem_iff hW.mem).1 hyW)
+  exact MulAction.not_eventuallyConst_quotientMk x
 
 variable (G X) [ProperlyDiscontinuousSMul G X] [T2Space X] [IsManifold 𝓘(ℂ) 1 X]
 
@@ -224,30 +221,12 @@ variable (G X) in
 /-- **The orbit space is a Riemann surface**: the transition maps between the charts of `X / G` are
 holomorphic. -/
 theorem isManifold_orbitRelQuotient (n : ℕ∞ω) : IsManifold 𝓘(ℂ) n (orbitRel.Quotient G X) := by
-  have hπc : Continuous (Quotient.mk (orbitRel G X)) := continuous_quot_mk
   refine isManifold_of_contDiffOn 𝓘(ℂ) n _ fun c c' hc hc' ↦ ?_
   simp only [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, range_id, preimage_id,
     inter_univ, id_comp, comp_id]
-  refine DifferentiableOn.contDiffOn (fun t ht ↦ ?_) (c.symm ≫ₕ c').open_source
-  rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at ht
-  obtain ⟨z, hz⟩ := Quotient.mk_surjective (c.symm t)
-  have hzc : Quotient.mk (orbitRel G X) z ∈ c.source := hz ▸ c.map_target ht.1
-  have hzc' : Quotient.mk (orbitRel G X) z ∈ c'.source := hz ▸ ht.2
-  have hN := (c.open_source.preimage hπc).mem_nhds hzc
-  have hN' := (c'.open_source.preimage hπc).mem_nhds hzc'
-  -- The transition map descends `c' ∘ π` along the holomorphic map `c ∘ π`.
-  have key : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (c' ∘ c.symm)
-      ((c ∘ Quotient.mk (orbitRel G X)) z) := by
-    refine mdifferentiableAt_of_comp_of_not_eventuallyConst ?_ (fun h ↦ ?_) ?_
-    · filter_upwards [eventually_mem_nhds_iff.2 hN] with y hy using hc.mdifferentiableAt hy
-    · refine not_eventuallyConst_quotientMk z ((h.comp c.symm).congr ?_)
-      filter_upwards [hN] with y hy using c.left_inv hy
-    · filter_upwards [hN, eventually_mem_nhds_iff.2 hN'] with y hy hy'
-      refine (hc'.mdifferentiableAt hy').congr_of_eventuallyEq ?_
-      filter_upwards [(c.open_source.preimage hπc).mem_nhds hy] with w hw
-      simp only [comp_apply, c.left_inv hw]
-  rw [comp_apply, hz, c.right_inv ht.1] at key
-  exact key.differentiableAt.differentiableWithinAt
+  exact (OpenPartialHomeomorph.differentiableOn_symm_trans_of_comp continuous_quot_mk
+    Quotient.mk_surjective not_eventuallyConst_nhds_quotientMk hc hc').contDiffOn
+      (c.symm ≫ₕ c').open_source
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 variable (G X) in
@@ -258,15 +237,16 @@ theorem t2Space_orbitRelQuotient : T2Space (orbitRel.Quotient G X) := by
   have := ChartedSpace.locallyCompactSpace ℂ X
   exact t2Space_of_properlyDiscontinuousSMul_of_t2Space
 
-/-- **Holomorphic descent to the orbit space.** A map from `X / G` to a Riemann surface is
+/-- **Holomorphic descent to the orbit space.** A map from `X / G` to a complex manifold is
 holomorphic exactly when its pullback along the orbit projection is. -/
-theorem mdifferentiable_comp_quotientMk_iff {Z : Type*} [TopologicalSpace Z] [ChartedSpace ℂ Z]
-    [IsManifold 𝓘(ℂ) 1 Z] {h : orbitRel.Quotient G X → Z} :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (h ∘ Quotient.mk (orbitRel G X)) ↔
-      MDifferentiable 𝓘(ℂ) 𝓘(ℂ) h := by
+theorem mdifferentiable_comp_quotientMk_iff {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+    [CompleteSpace E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'}
+    {Z : Type*} [TopologicalSpace Z] [ChartedSpace H' Z] [IsManifold I' 1 Z]
+    {h : orbitRel.Quotient G X → Z} :
+    MDifferentiable 𝓘(ℂ) I' (h ∘ Quotient.mk (orbitRel G X)) ↔ MDifferentiable 𝓘(ℂ) I' h := by
   have := isManifold_orbitRelQuotient G X 1
   exact mdifferentiable_comp_iff_of_surjective (mdifferentiable_quotientMk G X)
-    Quotient.mk_surjective not_eventuallyConst_quotientMk
+    Quotient.mk_surjective not_eventuallyConst_nhds_quotientMk
 
 variable (G) in
 /-- **The local multiplicity of the orbit projection** at `x` is the number of rotation constants at
@@ -300,6 +280,7 @@ theorem localMultiplicity_quotientMk_mul_card_germKernel (x : X) :
 variable (G) in
 /-- **The local multiplicity of the orbit projection** of a faithful action on a connected surface
 is the order of the stabilizer. -/
+@[simp]
 theorem localMultiplicity_quotientMk_eq_card_stabilizer [PreconnectedSpace X] [FaithfulSMul G X]
     (x : X) : localMultiplicity (Quotient.mk (orbitRel G X)) x = Nat.card (stabilizer G x) := by
   have : Finite (stabilizer G x) := ProperlyDiscontinuousSMul.finite_stabilizer x
@@ -326,7 +307,7 @@ noncomputable def quotientFiniteHolomorphicMap [Nonempty X] :
     by_contra! h
     let x₀ := Classical.arbitrary X
     have : Nonempty (orbitRel.Quotient G X) := ⟨Quotient.mk _ x₀⟩
-    exact not_eventuallyConst_quotientMk (G := G) x₀
+    exact not_eventuallyConst_nhds_quotientMk (G := G) x₀
       (eventuallyConst_iff_exists_eventuallyEq.2 ⟨_, .of_forall fun x ↦ h x x₀⟩)
   finite_fiber := Filter.TendstoCofinite.finite_preimage_singleton (Quotient.mk (orbitRel G X))
 
@@ -370,6 +351,7 @@ theorem degree_quotientMk_mul_card_ker [ConnectedSpace X] :
 
 /-- **The degree of the orbit projection** of a faithful action of a finite group on a connected
 surface is the order of the group. -/
+@[simp]
 theorem degree_quotientMk [ConnectedSpace X] [FaithfulSMul G X] :
     degree (Quotient.mk (orbitRel G X)) = Nat.card G := by
   rw [← degree_quotientMk_mul_card_ker G X, ker_toPermHom_eq_bot, Subgroup.card_bot, mul_one]

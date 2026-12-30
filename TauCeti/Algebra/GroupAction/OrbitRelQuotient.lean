@@ -34,6 +34,8 @@ equivariant maps and invariant subsets live in
   the orbit of the chosen representative `Quotient.out`.
 * `TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq`: two points have the same
   orbit class exactly when one is a translate of the other.
+* `TauCeti.MulAction.quotientMk_preimage_singleton`: the fibres of the orbit projection are the
+  orbits.
 * `TauCeti.MulAction.exists_smul_out_eq`: every point of an orbit is a translate of the chosen
   representative `Quotient.out` of that orbit.
 * `TauCeti.MulAction.injOn_quotientMk_slice`: if the slice map `(g, s) ↦ g • σ s` is injective
@@ -184,6 +186,15 @@ lemma MulAction.transversalEquivOrbitRelQuotient_symm_mk_mem_orbit {s : Set X}
 lemma MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq {x y : X} :
     Quotient.mk (MulAction.orbitRel G X) x = Quotient.mk _ y ↔ ∃ g : G, g • x = y := by
   rw [eq_comm, Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+
+/-- The fibre of the orbit projection through `x` is the orbit of `x`. -/
+@[to_additive AddAction.quotientMk_preimage_singleton
+/-- The fibre of the additive orbit projection through `x` is the orbit of `x`. -/]
+lemma MulAction.quotientMk_preimage_singleton (x : X) :
+    Quotient.mk (MulAction.orbitRel G X) ⁻¹' {Quotient.mk (MulAction.orbitRel G X) x} =
+      MulAction.orbit G x := by
+  ext y
+  exact Quotient.eq.trans MulAction.orbitRel_apply
 
 /-- Equality of bottom-subgroup orbit classes is equality of representatives. -/
 @[simp]

@@ -163,7 +163,8 @@ theorem mdifferentiableAt_of_comp_quotientMk {E' : Type*} [NormedAddCommGroup E'
   have hm : Nat.card (stabilizer Γ q.out) = 1 := by
     rw [← hg, stabilizer_smul_eq_stabilizer_map_conj, hz, Subgroup.map_bot, Subgroup.card_bot]
   set z₀ := q.out with _
-  have hFg := hF.comp_quotientMk_smul (n := ∞) (by simp) g
+  have hFg := hF.smul_point_of_apply_smul_eq_self (n := ∞) (by simp) (g := g)
+    fun _ ↦ congrArg F orbitRel.Quotient.quotient_smul_eq
   rw [hg] at hFg
   -- The inverse of the disc coordinate at `z₀`, as a function on `ℂ`.
   set ψ : ℂ → ℂ := fun w ↦ ((z₀ : ℂ) - conj (z₀ : ℂ) * w) / (1 - w) with hψ

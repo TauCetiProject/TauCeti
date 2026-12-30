@@ -23,6 +23,7 @@ import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.ExtChartAt.SelfModel
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
 # Chart transitions of a complex curve are analytic
@@ -75,7 +76,7 @@ holomorphic, and that a homeomorphism from an open subset of a complex curve ont
 * `IsHomeomorph.mdifferentiable_symm` and `Homeomorph.mdifferentiable_symm`: the inverse of a
   holomorphic homeomorphism between complex curves is holomorphic.
 * `TauCeti.mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE`: Riemann's removable singularity
-  theorem on complex curves.
+  theorem for maps from a complex curve to a complex manifold.
 * `TauCeti.mdifferentiableAt_of_comp_of_injOn`: a continuous lift through a locally injective
   holomorphic map of a holomorphic map is holomorphic.
 * `OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn_symm`: a homeomorphism from an open subset
@@ -405,45 +406,37 @@ private theorem mdifferentiableAt_of_differentiableAt_chartAt (hc : ContinuousAt
   refine ⟨hc, ?_⟩
   simpa [writtenInExtChartAt, Function.comp_def, mfld_simps] using hF.differentiableWithinAt
 
-variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
-
-/-- **Riemann's removable singularity theorem on complex curves.** A map between complex curves
-that is continuous at `x` and holomorphic at every point of a punctured neighbourhood of `x` is
-holomorphic at `x`. This is Mathlib's
-`Complex.differentiableOn_compl_singleton_and_continuousAt_iff` read in charts. -/
-theorem mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE (hc : ContinuousAt f x)
-    (hf : ∀ᶠ y in 𝓝[≠] x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f y) :
-    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f x := by
+/-- **Riemann's removable singularity theorem on complex curves.** A map from a complex curve to a
+complex manifold, modelled on a complete space, that is continuous at `x` and holomorphic at every
+point of a punctured neighbourhood of `x` is holomorphic at `x`. This is Mathlib's
+`Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt` read in charts. -/
+theorem mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE [IsManifold 𝓘(ℂ) 1 X] {E' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E'] {H' : Type*} [TopologicalSpace H']
+    {I' : ModelWithCorners ℂ E' H'} {Z : Type*} [TopologicalSpace Z] [ChartedSpace H' Z]
+    [IsManifold I' 1 Z] {f : X → Z} {x : X} (hc : ContinuousAt f x)
+    (hf : ∀ᶠ y in 𝓝[≠] x, MDifferentiableAt 𝓘(ℂ) I' f y) : MDifferentiableAt 𝓘(ℂ) I' f x := by
+  rw [mdifferentiableAt_iff_target]
+  refine ⟨hc, ?_⟩
+  set F : X → E' := extChartAt I' (f x) ∘ f
+  -- Near `x` but off `x`, the reading `F` of `f` in the chart at `f x` is holomorphic.
+  have hF : ∀ᶠ y in 𝓝[≠] x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E') F y := by
+    filter_upwards [hf, nhdsWithin_le_nhds (hc.preimage_mem_nhds
+      ((chartAt H' (f x)).open_source.mem_nhds (mem_chart_source H' (f x))))] with y hy hyx
+    exact (mdifferentiableAt_extChartAt hyx).comp y hy
+  have hFc : ContinuousAt F x := (continuousAt_extChartAt (f x)).comp hc
   set c := chartAt ℂ x
-  set c' := chartAt ℂ (f x)
   have hcx : x ∈ c.source := mem_chart_source ℂ x
-  have hc'fx : f x ∈ c'.source := mem_chart_source ℂ (f x)
-  have hcont : Tendsto (fun z ↦ f (c.symm z)) (𝓝 (c x)) (𝓝 (f x)) :=
-    hc.tendsto.comp (c.tendsto_symm hcx)
-  obtain ⟨V, hV, hfV⟩ := (eventually_nhdsWithin_iff.1 hf).exists_mem
-  -- The coordinates near `c x` at which the representative is defined, and at which `f` is
-  -- holomorphic unless they are `c x` itself.
-  set s := c.target ∩ c.symm ⁻¹' V ∩ (fun z ↦ f (c.symm z)) ⁻¹' c'.source
-  have hs : s ∈ 𝓝 (c x) :=
-    inter_mem (inter_mem (c.open_target.mem_nhds (c.map_source hcx))
-      ((c.tendsto_symm hcx).eventually hV)) (hcont.eventually (c'.open_source.mem_nhds hc'fx))
-  refine mdifferentiableAt_of_differentiableAt_chartAt hc
-    (?_ : DifferentiableAt ℂ (fun z ↦ c' (f (c.symm z))) (c x))
-  refine ((Complex.differentiableOn_compl_singleton_and_continuousAt_iff hs).mp
-    ⟨fun z hz ↦ ?_, ?_⟩).differentiableAt hs
-  · obtain ⟨⟨⟨hzt, hzV⟩, hzs⟩, hzx⟩ := hz
-    have hne : c.symm z ≠ x := fun h ↦ hzx (by rw [← h, c.right_inv hzt, mem_singleton_iff])
-    have hd := ((mdifferentiableWithinAt_iff_of_mem_maximalAtlas (chart_mem_maximalAtlas x)
-      (chart_mem_maximalAtlas (f x)) (c.map_target hzt) hzs).1
-        (mdifferentiableWithinAt_univ.2 (hfV _ hzV hne))).2
-    simp only [mfld_simps, Function.comp_def] at hd
-    have hu : DifferentiableWithinAt ℂ (fun z ↦ c' (f (c.symm z))) univ z := by
-      convert hd using 1
-      exact (c.right_inv hzt).symm
-    exact hu.mono (subset_univ _)
-  · exact (c'.continuousAt hc'fx).comp_of_eq
-      (hc.comp_of_eq (c.continuousAt_symm (c.map_source hcx)) (c.left_inv hcx))
-      (by rw [c.left_inv hcx])
+  rw [mdifferentiableAt_iff_source_of_mem_source hcx]
+  simp only [mfld_simps, mdifferentiableWithinAt_univ, mdifferentiableAt_iff_differentiableAt]
+  refine (Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt ?_
+    (hFc.comp_of_eq (c.continuousAt_symm (c.map_source hcx)) (c.left_inv hcx))).differentiableAt
+  have hsymm := c.symm.tendsto_nhdsNE (c.map_source hcx)
+  rw [c.left_inv hcx] at hsymm
+  filter_upwards [hsymm.eventually hF,
+    nhdsWithin_le_nhds (c.open_target.mem_nhds (c.map_source hcx))] with z hz hzt
+  exact (hz.comp z (mdifferentiableAt_atlas_symm (chart_mem_atlas ℂ x) hzt)).differentiableAt
+
+variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
 
 /-- A continuous map between complex curves that is holomorphic off a closed discrete set is
 holomorphic everywhere. -/

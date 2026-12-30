@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.CoarseQuotient
+import TauCeti.Analysis.Complex.RiemannSurface.Descent
+import TauCeti.Topology.Algebra.GroupAction.CleanNeighbourhood
+import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
 # Holomorphic descent to the coarse Fuchsian quotient
@@ -22,8 +25,9 @@ holomorphy of the pullback only on the chosen stabilizer ball. The global criter
 Banach space. They use the ordinary orbit quotient, without choosing representatives to
 define the descended function. For maps into a complex manifold,
 `Subgroup.mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk` checks holomorphy at
-an orbit, elliptic or not, from holomorphy of the pullback near one of its points, by reading the
-map in a chart of the target.
+an orbit, elliptic or not, from holomorphy of the pullback near one of its points. It is the descent
+theorem `TauCeti.RiemannSurface.mdifferentiableAt_of_comp_of_not_eventuallyConst` along the orbit
+projection.
 In particular, for properly discontinuous `Δ ≤ Γ` the map `Δ \ ℍ → Γ \ ℍ` of coarse quotients is
 holomorphic (`Subgroup.mdifferentiable_orbitRel_map_of_le`).
 
@@ -106,34 +110,10 @@ theorem mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk {E' : 
     [ChartedSpace H' M'] [IsManifold I' 1 M'] {F : orbitRel.Quotient Γ ℍ → M'} {z : ℍ}
     (hF : ∀ᶠ w in 𝓝 z, MDifferentiableAt 𝓘(ℂ) I' (F ∘ Quotient.mk _) w) :
     MDifferentiableAt 𝓘(ℂ) I' F (Quotient.mk _ z) := by
-  rw [mdifferentiableAt_iff_target]
-  refine ⟨MulAction.isOpenQuotientMap_quotientMk.continuousAt_comp_iff.mp
-    hF.self_of_nhds.continuousAt, ?_⟩
-  set y := F (Quotient.mk _ z)
-  -- Near `z` the pullback lands in the chart at `y`, so its reading in that chart is holomorphic.
-  have hφ : ∀ᶠ w in 𝓝 z,
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E') ((extChartAt I' y ∘ F) ∘ Quotient.mk _) w := by
-    filter_upwards [hF, hF.self_of_nhds.continuousAt.preimage_mem_nhds
-      ((chartAt H' y).open_source.mem_nhds (mem_chart_source H' y))] with w hw hwy
-    exact (mdifferentiableAt_extChartAt hwy).comp w hw
-  -- A stabilizer-ball chart at the orbit of `z` whose ball lies in that neighbourhood.
-  obtain ⟨ε₀, hε₀, hball⟩ := Metric.eventually_nhds_iff_ball.mp hφ
-  obtain ⟨ε, hε, hopen, hεε₀⟩ := (eventually_mem_nhdsWithin.and
-    ((eventually_isOpenEmbedding_orbitRelQuotientMap_stabilizerBall Γ z).and
-      (Ioo_mem_nhdsGT hε₀))).exists
-  let e := stabilizerBallQuotientChart hε hopen
-  have hd := Γ.differentiableOn_comp_stabilizerBallQuotientChart_symm hε hopen
-    (F := extChartAt I' y ∘ F) fun w hw ↦
-      (hball w (ball_subset_ball hεε₀.2.le hw)).mdifferentiableWithinAt
-  have hze : Quotient.mk (orbitRel Γ ℍ) z ∈ e.source := by
-    rw [mem_stabilizerBallQuotientChart_source_iff hε hopen]
-    exact ⟨1, by simpa using hε⟩
-  have he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 (orbitRel.Quotient Γ ℍ) :=
-    IsManifold.subset_maximalAtlas (stabilizerBallQuotientChart_mem_atlas Γ hε hopen)
-  rw [← mdifferentiableWithinAt_univ,
-    mdifferentiableWithinAt_iff_source_of_mem_maximalAtlas he hze]
-  simp only [mfld_simps, mdifferentiableWithinAt_univ, mdifferentiableAt_iff_differentiableAt]
-  exact hd.differentiableAt (e.open_target.mem_nhds (e.map_source hze))
+  have := (chartAt ℂ z).nhdsNE_neBot (mem_chart_source ℂ z)
+  exact TauCeti.RiemannSurface.mdifferentiableAt_of_comp_of_not_eventuallyConst
+    (.of_forall (mdifferentiable_quotientMk Γ))
+    (TauCeti.MulAction.not_eventuallyConst_quotientMk z) hF
 
 variable {Γ} in
 /-- **The map of coarse quotients for an inclusion of Fuchsian groups is holomorphic.** For

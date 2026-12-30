@@ -41,6 +41,8 @@ Holomorphy of the action is the class `ContMDiffConstSMul 𝓘(ℂ) 1 G X`.
 
 * `TauCeti.RiemannSurface.mfderiv_smul_apply`: the derivative at `x` of the action of `g` is
   multiplication by its rotation constant.
+* `TauCeti.RiemannSurface.rotationConstant_eq_of_eventually_eq_mul`: if `g` is multiplication by
+  `c` in some holomorphic coordinate near `x`, then `c` is its rotation constant.
 * `TauCeti.RiemannSurface.rotationConstant_stabilizerEquivStabilizer`: the rotation constants
   at `x` and `h • x` correspond under conjugation by `h`.
 * `TauCeti.RiemannSurface.exists_linearizingChart`: the linearizing coordinate at `x`.
@@ -95,6 +97,31 @@ theorem mfderiv_smul_apply (x : X) (g : stabilizer G x) (v : TangentSpace 𝓘(�
   -- The two sides are vectors of `T_{g • x} X` and of `T_x X`, and `g • x = x`.
   rfl
 
+/-- If the action of `g` is `ℂ`-linear near its fixed point `x` in a holomorphic chart `e`, it is
+there multiplication by the rotation constant of `g`. -/
+private theorem linear_apply_eq_rotationConstant_mul {x : X} {e : OpenPartialHomeomorph X ℂ}
+    (he : e.MDifferentiable 𝓘(ℂ) 𝓘(ℂ)) (hxe : x ∈ e.source) (g : stabilizer G x) (σ : ℂ →L[ℂ] ℂ)
+    (hσ : ∀ᶠ z in 𝓝 x, e ((g : G) • z) = σ (e z)) (v : ℂ) :
+    σ v = rotationConstant x g * v := by
+  -- Differentiate `e ∘ g = σ ∘ e` at `x`.
+  have hev : e ∘ (fun y : X ↦ (g : G) • y) =ᶠ[𝓝 x] σ ∘ e := hσ
+  obtain ⟨w, rfl⟩ := (he.mfderiv_bijective hxe).2 v
+  rw [← (mdifferentiableAt_smul x g g.property
+    ).mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq g.property hev w]
+  -- `mfderiv_smul_apply` is a statement in `T_{g • x} X`, while `mfderiv e x` is applied in
+  -- `T_x X`. The two spaces agree only up to unfolding `g • x = x`, so `rw` cannot be used here.
+  exact (congrArg _ (mfderiv_smul_apply x g w)).trans ((map_smul _ _ _).trans (smul_eq_mul _ _))
+
+/-- **Recognizing the rotation constant.** If the action of `g` is multiplication by `c` near its
+fixed point `x` in some holomorphic coordinate `e`, then `c` is the rotation constant of `g` at
+`x`. -/
+theorem rotationConstant_eq_of_eventually_eq_mul {x : X} {e : OpenPartialHomeomorph X ℂ}
+    (he : e.MDifferentiable 𝓘(ℂ) 𝓘(ℂ)) (hxe : x ∈ e.source) (g : stabilizer G x) {c : ℂ}
+    (hc : ∀ᶠ z in 𝓝 x, e ((g : G) • z) = c * e z) : (rotationConstant x g : ℂ) = c := by
+  have h := linear_apply_eq_rotationConstant_mul he hxe g (c • ContinuousLinearMap.id ℂ ℂ)
+    (by simpa using hc) 1
+  simpa using h.symm
+
 /-- **Conjugation of rotation constants along an orbit.** The rotation constant of `g` at `x` is
 the rotation constant of `h * g * h⁻¹` at `h • x`. -/
 @[simp]
@@ -142,21 +169,6 @@ theorem card_range_rotationConstant_mul_card_germKernel :
   rw [← Subgroup.card_ker_mul_card_range (rotationConstant x), ker_rotationConstant, mul_comm,
     Nat.card_congr (Subgroup.subgroupOfEquivOfLe (germKernel_le_stabilizer x)).toEquiv]
 
-omit [Finite (stabilizer G x)] in
-/-- If the action of `g` is `ℂ`-linear in a holomorphic chart `e` centred at its fixed point `x`,
-it is there multiplication by the rotation constant of `g`. -/
-private theorem linear_apply_eq_rotationConstant_mul {e : OpenPartialHomeomorph X ℂ}
-    (he : e.MDifferentiable 𝓘(ℂ) 𝓘(ℂ)) (hxe : x ∈ e.source) (g : stabilizer G x) (σ : ℂ →L[ℂ] ℂ)
-    (hσ : ∀ z ∈ e.source, e ((g : G) • z) = σ (e z)) (v : ℂ) :
-    σ v = rotationConstant x g * v := by
-  -- Differentiate `e ∘ g = σ ∘ e` at `x`.
-  have hev : e ∘ (fun y : X ↦ (g : G) • y) =ᶠ[𝓝 x] σ ∘ e := by
-    filter_upwards [e.open_source.mem_nhds hxe] with y hy using hσ y hy
-  obtain ⟨w, rfl⟩ := (he.mfderiv_bijective hxe).2 v
-  rw [← (mdifferentiableAt_smul x g g.property
-    ).mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq g.property hev w]
-  exact (congrArg _ (mfderiv_smul_apply x g w)).trans (map_smul _ _ _)
-
 /-- **The linearizing coordinate.** For a holomorphic action on a Riemann surface with finite
 stabilizer at `x`, every neighbourhood `s` of `x` contains the domain of a holomorphic chart `e`
 centred at `x`, with image a disc, whose domain is invariant under the stabilizer and in which every
@@ -175,7 +187,7 @@ theorem exists_linearizingChart [IsManifold 𝓘(ℂ) 1 X] {s : Set X} (hs : s �
   have hrot (g : stabilizer G x) (v : ℂ) : σ g v = rotationConstant x g * v :=
     linear_apply_eq_rotationConstant_mul
       ⟨he.mdifferentiableOn one_ne_zero, hes.mdifferentiableOn one_ne_zero⟩ hxe g (σ g)
-      (fun z hz ↦ (hσ g z hz).2) v
+      (mem_of_superset (e.open_source.mem_nhds hxe) fun z hz ↦ (hσ g z hz).2) v
   -- Shrink the target of `e` to a disc.
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem (e.open_target.mem_nhds h0)
     ((e.continuousAt_symm h0).preimage_mem_nhds (hx0.symm ▸ hs)))

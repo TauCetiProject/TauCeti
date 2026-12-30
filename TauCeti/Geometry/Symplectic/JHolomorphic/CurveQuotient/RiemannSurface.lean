@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 import TauCeti.Topology.OpenPartialHomeomorph.Quotient
+import TauCeti.Topology.Perfect
 
 /-!
 # The Riemann surface structure of the quotient by coincident branches
@@ -45,11 +46,10 @@ finitely many points of `π(B)`, a Riemann surface for which `π` is holomorphic
   is a holomorphic chart (`TauCeti.CoincidentBranchQuotient.exists_isHolomorphicChart_eq_pow`). It
   is injective there because, off `B`, the `e_z` points of a fibre near `z` exhaust the `e_z`
   solutions `w` of `χ(w) ^ e_z = c`.
-* **Transition maps are holomorphic.** On the overlap of two holomorphic charts, the transition map
-  is holomorphic over the points off `π(B)`, since `π` is injective near points off `B`. Each of
-  the finitely many points of `π(B)` in the overlap has a punctured neighbourhood on which the
-  transition map is holomorphic, and the transition map is continuous there, so it is holomorphic
-  by Riemann's removable singularity theorem
+* **Transition maps are holomorphic.** The map `π` has finite fibres, so it is constant near no
+  point, and the transition map `e' ∘ e⁻¹` between two holomorphic charts is the descent of `e' ∘ π`
+  along the holomorphic map `e ∘ π`. By the open mapping theorem and the local inverses of `e ∘ π`
+  at its unramified points, it is holomorphic, including at the points of `π(B)`
   (`OpenPartialHomeomorph.IsHolomorphicChart.differentiableOn_symm_trans`,
   `TauCeti.CoincidentBranchQuotient.isManifold`).
 * **The quotient map.** `π` is holomorphic (`TauCeti.CoincidentBranchQuotient.mdifferentiable_mk`),
@@ -262,87 +262,19 @@ theorem exists_isHolomorphicChart_mem_source (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 
 
 /-! ### The transition maps -/
 
-/-- Over a point `e⁻¹(t)` off `π(B)`, the transition map `e' ∘ e⁻¹` between two holomorphic charts
-is holomorphic at `t`. Near `t`, the map `σ = Φ⁻¹ ∘ e⁻¹`, for a local inverse `Φ⁻¹` of `π`, is a
-local lift of `e⁻¹` through `π` (`π ∘ σ = e⁻¹`) and a local right inverse of the injective
-holomorphic map `e ∘ π`, hence holomorphic; and `e' ∘ e⁻¹ = (e' ∘ π) ∘ σ` near `t`. -/
-private theorem differentiableAt_symm_trans_of_notMem (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
-    {e e' : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ} (he : e.IsHolomorphicChart)
-    (he' : e'.IsHolomorphicChart) {t : ℂ} (ht : t ∈ e.target) (ht' : e.symm t ∈ e'.source)
-    (hB : e.symm t ∉ mk I u '' criticalValuePreimage I u) :
-    DifferentiableAt ℂ (e' ∘ e.symm) t := by
-  obtain ⟨w, hw⟩ := mk_surjective (e.symm t)
-  have hwB : w ∉ criticalValuePreimage I u := fun h ↦ hB ⟨w, h, hw⟩
-  obtain ⟨Φ, hwΦ, hΦ⟩ := isLocalHomeomorphOn_mk hu hJu hne w hwB
-  have hqΦ : e.symm t ∈ Φ.target := by
-    rw [← hw, hΦ]
-    exact Φ.map_source hwΦ
-  -- The local lift `σ = Φ⁻¹ ∘ e⁻¹` of `e⁻¹` through `π`.
-  set σ : ℂ → S := Φ.symm ∘ e.symm
-  have hσt : σ t = w := by
-    simp only [σ, Function.comp_apply, ← hw, hΦ, Φ.left_inv hwΦ]
-  have hσc : ContinuousAt σ t := (Φ.continuousAt_symm hqΦ).comp (e.continuousAt_symm ht)
-  have hmkσ : ∀ᶠ t' in 𝓝 t, t' ∈ e.target ∧ mk I u (σ t') = e.symm t' := by
-    filter_upwards [e.open_target.mem_nhds ht,
-      (e.continuousAt_symm ht).preimage_mem_nhds (Φ.open_target.mem_nhds hqΦ)] with t' ht'e ht'Φ
-    refine ⟨ht'e, ?_⟩
-    rw [hΦ]
-    exact Φ.right_inv ht'Φ
-  have hwe : w ∈ mk I u ⁻¹' e.source := by
-    rw [mem_preimage, hw]
-    exact e.map_target ht
-  have hσ : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) σ t := by
-    refine mdifferentiableAt_of_comp_of_injOn (g := e ∘ mk I u) hσc ?_ ?_ ?_
-    · rw [hσt]
-      filter_upwards [(e.open_source.preimage continuous_mk).mem_nhds hwe] with y hy
-      exact he y hy
-    · -- `e ∘ π` is injective on `Φ.source ∩ π⁻¹(e.source)`, where `π = Φ`.
-      refine ⟨Φ.source ∩ mk I u ⁻¹' e.source, hσt ▸ inter_mem (Φ.open_source.mem_nhds hwΦ)
-        ((e.open_source.preimage continuous_mk).mem_nhds hwe), fun y₁ hy₁ y₂ hy₂ h ↦ ?_⟩
-      refine Φ.injOn hy₁.1 hy₂.1 ?_
-      rw [← hΦ]
-      exact e.injOn hy₁.2 hy₂.2 h
-    · -- `(e ∘ π) ∘ σ` is the identity near `t`.
-      filter_upwards [eventually_eventually_nhds.2 hmkσ] with t' ht'
-      refine mdifferentiableAt_id.congr_of_eventuallyEq ?_
-      filter_upwards [ht'] with t'' ht''
-      simp only [Function.comp_apply, ht''.2, e.right_inv ht''.1, id_eq]
-  have he'w : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (e' ∘ mk I u) (σ t) := hσt ▸ he' w (by rwa [hw])
-  have hcomp : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) ((e' ∘ mk I u) ∘ σ) t := he'w.comp t hσ
-  refine mdifferentiableAt_iff_differentiableAt.1 (hcomp.congr_of_eventuallyEq ?_)
-  filter_upwards [hmkσ] with t' ht'
-  simp only [Function.comp_apply, ht'.2]
-
 /-- **The transition maps between holomorphic charts of `S / Γ` are holomorphic** on the overlap
-`e(e.source ∩ e'.source)`. At a point `t` of the overlap with `e⁻¹(t)` off the finite set `π(B)`
-this follows from the holomorphy of the local sections of `π`. If `e⁻¹(t) ∈ π(B)`, the transition
-map is holomorphic on a punctured neighbourhood of `t`, whose image under `e⁻¹` avoids `π(B)`, and
-it is continuous at `t`, so it is holomorphic at `t` by the removable singularity theorem. -/
+`e(e.source ∩ e'.source)`: since `π` has finite fibres, it is constant near no point, and the
+transition map `e' ∘ e⁻¹` is the descent of the holomorphic map `e' ∘ π` along `e ∘ π`. -/
 theorem _root_.OpenPartialHomeomorph.IsHolomorphicChart.differentiableOn_symm_trans
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {e e' : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ} (he : e.IsHolomorphicChart)
     (he' : e'.IsHolomorphicChart) : DifferentiableOn ℂ (e' ∘ e.symm) (e.symm ≫ₕ e').source := by
-  have hu₂ := hJu.contMDiff_two hu
-  have := t2Space hu₂ hJu hne
-  have hfin : (mk I u '' criticalValuePreimage I u).Finite :=
-    (finite_criticalValuePreimage hu hJu hne).image _
-  have hopen := (e.symm ≫ₕ e').open_source
-  rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at hopen
-  intro t ht
-  rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at ht
-  refine DifferentiableAt.differentiableWithinAt ?_
-  by_cases hB : e.symm t ∉ mk I u '' criticalValuePreimage I u
-  · exact differentiableAt_symm_trans_of_notMem hu₂ hJu hne he he' ht.1 ht.2 hB
-  -- Near `t` but off `t`, the points of the overlap are mapped by `e⁻¹` off the finite set `π(B)`.
-  have hev : ∀ᶠ t' in 𝓝[≠] t, DifferentiableAt ℂ (e' ∘ e.symm) t' := by
-    filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds ht),
-      (e.symm.tendsto_nhdsNE ht.1).eventually (nhdsNE_le_cofinite _ hfin.compl_mem_cofinite)]
-      with t' ht' hB'
-    exact differentiableAt_symm_trans_of_notMem hu₂ hJu hne he he' ht'.1 ht'.2 hB'
-  exact (Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt hev
-    ((e'.continuousAt ht.2).comp (e.continuousAt_symm ht.1))).differentiableAt
+  refine OpenPartialHomeomorph.differentiableOn_symm_trans_of_comp continuous_mk mk_surjective
+    (fun z ↦ ?_) (fun z hz ↦ (he z hz).mdifferentiableWithinAt)
+    fun z hz ↦ (he' z hz).mdifferentiableWithinAt
+  have := (chartAt ℂ z).nhdsNE_neBot (mem_chart_source ℂ z)
+  exact not_eventuallyConst_nhds_of_finite_preimage_singleton (finite_preimage_mk hu hJu hne _)
 
 /-! ### The Riemann surface `S / Γ` -/
 

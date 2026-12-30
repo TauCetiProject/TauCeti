@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
-public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 
@@ -57,8 +56,9 @@ underlying real manifold.
   translations `y ↦ g • y` of an action by `C^n` maps, with `n ≠ 0`, are differentiable.
 * `MDifferentiableAt.smul_point_of_apply_smul`: differentiability of a map with
   `f (g • y) = r • f y` at `x` gives its differentiability at the moved point `g • x`.
-* `MDifferentiableAt.comp_quotientMk_smul`: if the pullback of a map on the orbit space is
-  differentiable at `x`, then it is differentiable at every point of the orbit of `x`.
+* `MDifferentiableAt.smul_point_of_apply_smul_eq`,
+  `MDifferentiableAt.smul_point_of_apply_smul_eq_self`: the same for a map with
+  `f (g • y) = φ (f y)`, where `φ` is differentiable at `f x`, and for a map invariant under `g`.
 * `ContMDiffConstSMul.mfderiv_const_smul_comp`, `ContMDiffConstSMul.mfderiv_inv_smul_mfderiv_smul`,
   `ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul`,
   `ContMDiffConstSMul.injective_mfderiv_const_smul`: the differentials of these translations
@@ -242,6 +242,50 @@ theorem ContMDiffSMul.mdifferentiable_const_smul {𝕜 : Type*} [NontriviallyNor
     [ContMDiffSMul I I' n G M] (hn : n ≠ 0) (g : G) : MDifferentiable I' I' fun y : M ↦ g • y :=
   (ContMDiffSMul.contMDiff_const_smul (I := I) (n := n) g).mdifferentiable hn
 
+/-- **Differentiability transports along a semiconjugacy.** If `f (g • y) = φ (f y)` for every `y`,
+where `g` acts by a `C^n` map with `n ≠ 0`, `f` is differentiable at `x`, and `φ` is differentiable
+at `f x`, then `f` is differentiable at `g • x`, since `f = φ ∘ f ∘ (g⁻¹ • ·)`. -/
+@[to_additive /-- **Differentiability transports along an additive semiconjugacy.** If
+`f (g +ᵥ y) = φ (f y)` for every `y`, where `g` acts by a `C^n` map with `n ≠ 0`, `f` is
+differentiable at `x`, and `φ` is differentiable at `f x`, then `f` is differentiable at
+`g +ᵥ x`. -/]
+theorem MDifferentiableAt.smul_point_of_apply_smul_eq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+    {Γ : Type*} [Group Γ] [MulAction Γ M] {n : ℕ∞ω} [ContMDiffConstSMul I n Γ M]
+    {f : M → N} {φ : N → N} {x : M} (hφ : MDifferentiableAt J J φ (f x))
+    (hfx : MDifferentiableAt I J f x) (hn : n ≠ 0) {g : Γ} (hf : ∀ y, f (g • y) = φ (f y)) :
+    MDifferentiableAt I J f (g • x) := by
+  have hcomp : f = (φ ∘ f) ∘ fun y : M ↦ g⁻¹ • y := funext fun y ↦ by
+    rw [Function.comp_apply, Function.comp_apply, ← hf, smul_inv_smul]
+  rw [hcomp]
+  exact MDifferentiableAt.comp_of_eq (hg := hφ.comp x hfx)
+    (hf := (contMDiff_const_smul (I := I) (n := n) g⁻¹).mdifferentiableAt hn)
+    (hy := inv_smul_smul g x)
+
+/-- **Differentiability of an invariant map transports along orbits.** If `f (g • y) = f y` for
+every `y`, where `g` acts by a `C^n` map with `n ≠ 0`, and `f` is differentiable at `x`, then `f` is
+differentiable at `g • x`. This applies to the pullback of a map on the orbit space. -/
+@[to_additive /-- **Differentiability of an invariant map transports along additive orbits.** If
+`f (g +ᵥ y) = f y` for every `y`, where `g` acts by a `C^n` map with `n ≠ 0`, and `f` is
+differentiable at `x`, then `f` is differentiable at `g +ᵥ x`. This applies to the pullback of a map
+on the orbit space. -/]
+theorem MDifferentiableAt.smul_point_of_apply_smul_eq_self {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+    {Γ : Type*} [Group Γ] [MulAction Γ M] {n : ℕ∞ω} [ContMDiffConstSMul I n Γ M]
+    {f : M → N} {x : M} (hfx : MDifferentiableAt I J f x) (hn : n ≠ 0) {g : Γ}
+    (hf : ∀ y, f (g • y) = f y) : MDifferentiableAt I J f (g • x) :=
+  mdifferentiableAt_id.smul_point_of_apply_smul_eq hfx hn hf
+
 /-- **Differentiability transports along equivariance.** If `f (g • y) = r • f y` for every `y`,
 where `g` and `r` act by `C^n` maps with `n ≠ 0`, and `f` is differentiable at `x`, then `f` is
 differentiable at `g • x`, since `f = (r • ·) ∘ f ∘ (g⁻¹ • ·)`. -/
@@ -258,39 +302,9 @@ theorem MDifferentiableAt.smul_point_of_apply_smul {𝕜 : Type*} [NontriviallyN
     {Γ R : Type*} [Group Γ] [MulAction Γ M] [SMul R N] {n : ℕ∞ω} [ContMDiffConstSMul I n Γ M]
     [ContMDiffConstSMul J n R N] {f : M → N} {x : M} (hfx : MDifferentiableAt I J f x)
     (hn : n ≠ 0) {g : Γ} {r : R} (hf : ∀ y, f (g • y) = r • f y) :
-    MDifferentiableAt I J f (g • x) := by
-  have hcomp : f = (fun y : N ↦ r • y) ∘ f ∘ fun y : M ↦ g⁻¹ • y := funext fun y ↦ by
-    rw [Function.comp_apply, Function.comp_apply, ← hf, smul_inv_smul]
-  rw [hcomp]
-  exact ((contMDiff_const_smul (I := J) (n := n) r).mdifferentiableAt hn).comp _
-    (MDifferentiableAt.comp_of_eq (hg := hfx)
-      (hf := (contMDiff_const_smul (I := I) (n := n) g⁻¹).mdifferentiableAt hn)
-      (hy := inv_smul_smul g x))
-
-/-- Let `F` be a map on the orbit space of an action by `C^n` maps, with `n ≠ 0`. If the pullback of
-`F` along the orbit projection is differentiable at `x`, then it is differentiable at `g • x`,
-being invariant under `g`. -/
-@[to_additive /-- Let `F` be a map on the orbit space of an additive action by `C^n` maps, with
-`n ≠ 0`. If the pullback of `F` along the orbit projection is differentiable at `x`, then it is
-differentiable at `g +ᵥ x`, being invariant under `g`. -/]
-theorem MDifferentiableAt.comp_quotientMk_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
-    {Γ : Type*} [Group Γ] [MulAction Γ M] {n : ℕ∞ω} [ContMDiffConstSMul I n Γ M]
-    {F : MulAction.orbitRel.Quotient Γ M → N} {x : M}
-    (hF : MDifferentiableAt I J (F ∘ Quotient.mk (MulAction.orbitRel Γ M)) x) (hn : n ≠ 0)
-    (g : Γ) : MDifferentiableAt I J (F ∘ Quotient.mk (MulAction.orbitRel Γ M)) (g • x) := by
-  have hinv : F ∘ Quotient.mk (MulAction.orbitRel Γ M) =
-      (F ∘ Quotient.mk (MulAction.orbitRel Γ M)) ∘ fun y : M ↦ g⁻¹ • y := funext fun y ↦
-    congrArg F MulAction.orbitRel.Quotient.quotient_smul_eq.symm
-  rw [hinv]
-  exact MDifferentiableAt.comp_of_eq (hg := hF)
-    (hf := (contMDiff_const_smul (I := I) (n := n) g⁻¹).mdifferentiableAt hn)
-    (hy := inv_smul_smul g x)
+    MDifferentiableAt I J f (g • x) :=
+  ((contMDiff_const_smul (I := J) (n := n) r).mdifferentiableAt hn).smul_point_of_apply_smul_eq
+    hfx hn hf
 
 /-- **Chain rule for translations.** For an action by `C^n` maps, with `n ≠ 0`, the differential
 of the translation by `h` at `x`, followed by that of the translation by `g` at `y = h • x`, is the

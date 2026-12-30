@@ -7,13 +7,16 @@ module
 
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 public import Mathlib.GroupTheory.GroupAction.Pointwise
+public import Mathlib.Order.Filter.EventuallyConst
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Separation.Hausdorff
 
 import Mathlib.Tactic.Group
 import Mathlib.Topology.Algebra.ProperAction.CompactlyGenerated
 import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Topology.Algebra.ProperAction.Slice
+import TauCeti.Topology.Perfect
 
 /-!
 # `G`-clean neighbourhoods
@@ -56,6 +59,8 @@ set `U`, means that `U` is disjoint from its translates by the elements not fixi
   space, every neighbourhood of a point contains a `G`-clean neighbourhood of it.
 * `TauCeti.MulAction.exists_isGClean_of_properlyDiscontinuousSMul`: the same for a properly
   discontinuous action on a locally compact Hausdorff space.
+* `TauCeti.MulAction.not_eventuallyConst_quotientMk`: the orbit projection of such an action is not
+  constant near a point which is not isolated.
 * `TauCeti.MulAction.IsGClean.smul_mem_iff`: for `y ∈ U`, `g • y ∈ U` exactly when `g • x = x`.
 * `TauCeti.MulAction.IsGClean.inter`, `TauCeti.MulAction.IsGClean.smul`: clean neighbourhoods of
   `x` are closed under intersection, and translating one by `g` gives a clean neighbourhood of
@@ -243,6 +248,19 @@ theorem exists_isGClean_of_properlyDiscontinuousSMul [ProperlyDiscontinuousSMul 
   obtain ⟨U, hUV, hUo, hxU, hs, hd⟩ :=
     ProperSMul.exists_isOpen_image_smul_eq_and_disjoint G x hV
   exact ⟨U, hUV, hUo, hxU, hs, fun g hg ↦ (hd g hg).symm⟩
+
+/-- The orbit projection of a properly discontinuous action by continuous maps on a locally compact
+Hausdorff space is not constant near a point `x` which is not isolated: no other point of a clean
+neighbourhood of `x` lies in the orbit of `x`. -/
+theorem not_eventuallyConst_quotientMk [ProperlyDiscontinuousSMul G X] [ContinuousConstSMul G X]
+    [T2Space X] [LocallyCompactSpace X] (x : X) [(𝓝[≠] x).NeBot] :
+    ¬ Filter.EventuallyConst (Quotient.mk (orbitRel G X)) (𝓝 x) := by
+  obtain ⟨W, -, hW⟩ := exists_isGClean_of_properlyDiscontinuousSMul (G := G) x Set.univ
+    Filter.univ_mem
+  refine not_eventuallyConst_nhds_of_eventually_ne ?_
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds hW.mem_nhds] with y hyx hyW h
+  obtain ⟨g, rfl⟩ := quotientMk_eq_quotientMk_iff_exists_smul_eq.1 h.symm
+  exact hyx ((hW.smul_mem_iff hW.mem).1 hyW)
 
 end Clean
 
