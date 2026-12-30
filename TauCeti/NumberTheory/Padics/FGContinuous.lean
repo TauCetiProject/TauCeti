@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.ModuleTopology
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
@@ -28,7 +29,9 @@ element of `M` is killed by a power of `p`, for instance if `M` is an `𝔽_p`-a
 the FG-continuous functions are the locally constant ones
 (`TauCeti.fgContinuous_padicInt_iff_isLocallyConstant`). If `M` is a finite-dimensional
 vector space over `ℚ_p`, they are all the functions that are continuous for the `p`-adic topology
-(`TauCeti.fgContinuous_padicInt_iff_continuous`), which can have infinite image.
+(`TauCeti.fgContinuous_padicInt_iff_continuous`), which can have infinite image. For functions on a
+compact space to an arbitrary vector space over `ℚ_p`, FG-continuity over `ℤ_p` and over `ℚ_p` are
+the same (`TauCeti.fgContinuous_padicInt_iff_padic`).
 
 The same dichotomy holds for the `Λ`-linear representations of a locally compact group `W` on `M`,
 if `Λ` is a ring that acts `ℤ_p`-linearly on `M` and `M` is finitely generated over `Λ`. Those that
@@ -74,6 +77,22 @@ theorem fgContinuous_padicInt_iff_continuous {V : Type*} [AddCommGroup V] [Modul
   let b := Module.finBasis ℚ_[p] V
   fgContinuous_iff_continuous_of_isOpen (Submodule.fg_span (Set.finite_range b))
     b.isOpen_span_padicInt
+
+/-- On a compact space, the functions to a vector space over `ℚ_p` that are FG-continuous over `ℤ_p`
+are those that are FG-continuous over `ℚ_p`. The space must be compact: the inclusion of `ℚ_p` in
+itself is FG-continuous over `ℚ_p` only. -/
+theorem fgContinuous_padicInt_iff_padic {M : Type*} [AddCommGroup M] [Module ℚ_[p] M]
+    [Module ℤ_[p] M] [IsScalarTower ℤ_[p] ℚ_[p] M] {f : S → M} :
+    FGContinuous ℤ_[p] f ↔ FGContinuous ℚ_[p] f := by
+  refine ⟨.of_isScalarTower, fun hf ↦ ?_⟩
+  obtain ⟨N, h, hN, hf⟩ := fgContinuous_iff.1 hf
+  let _ : TopologicalSpace N := moduleTopology ℚ_[p] N
+  have : IsModuleTopology ℚ_[p] N := ⟨rfl⟩
+  have : Module.Finite ℚ_[p] N := .of_fg hN
+  have := IsModuleTopology.isTopologicalAddGroup ℚ_[p] N
+  have := IsModuleTopology.toContinuousSMul ℚ_[p] N
+  have : T2Space N := t2Space_moduleTopology
+  exact (fgContinuous_padicInt_iff_continuous.2 hf).map (N.subtype.restrictScalars ℤ_[p])
 
 end TauCeti
 

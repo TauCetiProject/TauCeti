@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Henselian.Strict
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
@@ -43,6 +44,8 @@ Similarly, any absolutely integrally closed local ring is henselian.
   closed, so is the residue field.
 * `TauCeti.ValuationRing.isStrictlyHenselianLocalRing`,
   `TauCeti.ValuationRing.isAlgClosed_residueField`: the specialisations to valuation rings.
+* `ValuationSubring.isSepClosed_residueField`: the residue field of a valuation subring of a
+  separably closed field is separably closed, as an instance.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.henselianLocalRing`: an absolutely integrally closed local
   ring is henselian.
 
@@ -205,3 +208,9 @@ theorem isAlgClosed_residueField [IsAlgClosed K] : IsAlgClosed (ResidueField V) 
   isAlgClosed_residueField_of_isIntegrallyClosed K
 
 end TauCeti.ValuationRing
+
+/-- **The residue field of a valuation subring of a separably closed field is separably closed.**
+The field is determined by the subring, so this can be an instance. -/
+instance ValuationSubring.isSepClosed_residueField {K : Type*} [Field K] [IsSepClosed K]
+    (O : ValuationSubring K) : IsSepClosed (ResidueField O) :=
+  (TauCeti.ValuationRing.isStrictlyHenselianLocalRing O K).isSepClosed_residueField

@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.GroupTheory.Solvable
+public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.GroupTheory.Solvable.Basic
 import TauCeti.LinearAlgebra.ExtensionBasis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Solvable
@@ -48,6 +49,8 @@ residual Galois representations, where it survives the solvable base changes of 
   representation with nonsolvable image is irreducible.
 * `Representation.not_isSolvable_range_asGroupHom_comp_subtype`: restriction to a normal subgroup
   with solvable quotient keeps the image nonsolvable.
+* `Representation.isSolvable_range_asGroupHom_ofGL_iff`: for a matrix representation `ρ`, the
+  image of `ofGL ρ` is solvable exactly when the image of `ρ` in `GL_n(k)` is.
 
 ## References
 
@@ -152,5 +155,25 @@ theorem not_isSolvable_range_asGroupHom_comp_subtype {ρ : Representation k G V}
   exact h (ρ.asGroupHom.isSolvable_range_of_isSolvable_map N)
 
 end Restriction
+
+section OfGL
+
+variable [CommSemiring k] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The image of the representation `ofGL ρ` of a matrix representation `ρ : G →* GL_n(k)` is
+solvable exactly when the image of `ρ` in `GL_n(k)` is: the two images correspond under the
+isomorphism of `GL_n(k)` with the automorphisms of `kⁿ`. -/
+@[simp]
+theorem isSolvable_range_asGroupHom_ofGL_iff (ρ : G →* GL n k) :
+    Group.IsSolvable (ofGL ρ).asGroupHom.range ↔ Group.IsSolvable ρ.range := by
+  let e : GL n k →* ((n → k) →ₗ[k] n → k)ˣ := Units.map Matrix.toLinAlgEquiv'.toMonoidHom
+  have hcomp : (ofGL ρ).asGroupHom = e.comp ρ := by
+    ext g : 2
+    exact LinearMap.ext fun v ↦ by simp [asGroupHom_apply, e, Matrix.toLinAlgEquiv'_apply]
+  rw [hcomp, MonoidHom.range_comp]
+  exact (Subgroup.equivMapOfInjective ρ.range e
+    (Units.map_injective Matrix.toLinAlgEquiv'.injective)).isSolvable_congr.symm
+
+end OfGL
 
 end Representation

@@ -48,6 +48,8 @@ determine a continuous determinant on that Galois group.
   subset are equal.
 * `TauCeti.Determinant.eq_of_charpoly_frobenius`: continuous determinants on a group agreeing at
   a family of elements with dense conjugates are equal.
+* `TauCeti.Determinant.eq_of_charpoly_frobenius_of_isLocallyConstant`: the same over a ring
+  without topology, for determinants with locally constant characteristic coefficients.
 
 ## References
 
@@ -193,6 +195,23 @@ theorem eq_of_charpoly_frobenius {G V : Type*} [Group G] [TopologicalSpace G] [T
   refine D.eq_of_charpoly_eq_of_dense E hD hE hdense ?_
   rintro _ ⟨v, k, rfl⟩
   rw [charpoly_of_mul_mul_inv, charpoly_of_mul_mul_inv, h]
+
+/-- **Uniqueness from Frobenius density over a discrete ring.** Two determinants on a group `G`,
+with values in a ring `B` carrying no topology, whose characteristic coefficients are locally
+constant functions on `G` and whose characteristic polynomials agree at every `Frob v` are equal,
+provided the conjugates of the elements `Frob v` are dense in `G`. -/
+theorem eq_of_charpoly_frobenius_of_isLocallyConstant {B G V : Type*} [CommRing B] [Group G]
+    [TopologicalSpace G] (Frob : V → G) (hdense : Dense {g : G | ∃ v h, g = h * Frob v * h⁻¹})
+    (D E : Determinant B (MonoidAlgebra B G) d)
+    (hD : ∀ i, IsLocallyConstant fun g : G ↦ (D.charpoly (MonoidAlgebra.of B G g)).coeff i)
+    (hE : ∀ i, IsLocallyConstant fun g : G ↦ (E.charpoly (MonoidAlgebra.of B G g)).coeff i)
+    (h : ∀ v, D.charpoly (MonoidAlgebra.of B G (Frob v)) =
+      E.charpoly (MonoidAlgebra.of B G (Frob v))) :
+    D = E := by
+  let : TopologicalSpace B := ⊥
+  have : DiscreteTopology B := ⟨rfl⟩
+  exact eq_of_charpoly_frobenius Frob hdense D E (fun i ↦ (hD i).continuous)
+    (fun i ↦ (hE i).continuous) h
 
 end Determinant
 

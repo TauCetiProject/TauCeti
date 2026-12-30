@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Algebra.Group.Indicator
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Order.Filter.Defs
+import Mathlib.Order.Filter.Basic
 import Mathlib.Tactic.Ring
 
 /-!
@@ -29,13 +31,18 @@ coordinate, is unchanged by `b ↦ b + n * c` for every `n ∈ ℤ`
 for a function `c`-periodic in its first coordinate
 (`Function.apply_add_int_mul_of_periodic_fst`). A function
 that agrees with `f ∘ φ` along a line `{a} × γ` has every period that `φ` has along that line
-(`Function.periodic_of_forall_comp_eq`). If the end of one periodic slice matches the start of
+(`Function.periodic_of_forall_comp_eq`). A function on a product periodic in its second
+coordinate that eventually agrees, along a nontrivial filter in the first coordinate, with a
+function `x` of the second forces `x` to have the same period
+(`Function.periodic_of_eventually_eq`). If the end of one periodic slice matches the start of
 another, the opposite endpoints also match (`Function.apply_seam_symm_of_periodic_snd`).
 
 A function with period `c` composed with the reflection `x ↦ -x` still has period `c`
-(`Function.Periodic.comp_neg`). An even function with period `2 c` is symmetric about `c`,
-`f (c - x) = f (c + x)` (`Function.Periodic.sub_eq_add_of_even`); for instance an even potential
-of period `2 c` in Hill's equation, whose solutions then reflect about `c`.
+(`Function.Periodic.comp_neg`). A function into a torsion-free additive group has antiperiod
+`0` only if it is zero (`Function.antiperiodic_zero_iff`). An even function with period `2 c` is
+symmetric about `c`, `f (c - x) = f (c + x)` (`Function.Periodic.sub_eq_add_of_even`); for
+instance an even potential of period `2 c` in Hill's equation, whose solutions then reflect about
+`c`.
 Conversely, reflection symmetry about `c` characterizes period or antiperiod `2 • c` for even
 and odd functions (`Function.Even.periodic_iff_forall_sub_eq_add`,
 `Function.Even.antiperiodic_iff_forall_sub_eq_neg_add`,
@@ -114,10 +121,28 @@ theorem periodic_of_forall_comp_eq {γ δ ε : Type*} [Add γ] {φ : δ × γ �
     (hfg : ∀ b, f (φ (a, b)) = g b) : Periodic g c := fun b ↦ by
   rw [← hfg, ← hfg, hφ]
 
+/-- If a map `u` of period `c` in its second variable eventually agrees along a nontrivial filter
+in the first variable with a function `x` of the second, then `x` has period `c`. For instance, the
+Hamiltonian at an end of a Floer cylinder inherits the periodicity of the perturbation. -/
+theorem periodic_of_eventually_eq {γ δ : Type*} [AddZeroClass γ] [Add δ] {u : γ × δ → β}
+    {x : δ → β} {c : δ} {l : Filter γ} [l.NeBot] (hu : ∀ z, u (z + (0, c)) = u z)
+    (h : ∀ᶠ s in l, ∀ t, u (s, t) = x t) :
+    Periodic x c := by
+  obtain ⟨s, hs⟩ := h.exists
+  exact periodic_of_forall_comp_eq (f := id)
+    (fun t ↦ by rw [← hu (s, t), Prod.mk_add_mk, add_zero]) hs
+
 /-- A function with period `c`, composed with the reflection `x ↦ -x`, has period `c`. -/
 theorem Periodic.comp_neg {γ : Type*} [AddCommGroup γ] {f : γ → β} {c : γ} (h : Periodic f c) :
     Periodic (fun x ↦ f (-x)) c := by
   simpa only [zero_sub] using h.const_sub 0
+
+/-- A function with antiperiod `0` into a torsion-free additive group is zero, since there the
+only element equal to its own negative is zero. -/
+theorem antiperiodic_zero_iff {γ δ : Type*} [AddZeroClass γ] [AddGroup δ] [IsAddTorsionFree δ]
+    {f : γ → δ} : Antiperiodic f 0 ↔ f = 0 :=
+  ⟨fun h ↦ funext fun x ↦ self_eq_neg.1 (by simpa only [add_zero] using h x),
+    fun h x ↦ by simp [h]⟩
 
 section Reflection
 

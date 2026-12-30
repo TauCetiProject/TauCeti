@@ -59,6 +59,8 @@ modulo a maximal ideal.
   `Σ i, ν (b i) * D (K (b.coord i)) = D (K ν)` for a linear map `K` from the dual to the module.
 * `Module.Basis.sum_dual_apply_smul_coord_of_forall_notMem`: a functional which vanishes on almost
   all basis vectors is a combination of coordinates.
+* `Module.Basis.preimage_singleton_eq_preimage_apply`: a level of a map to the dual is the level of
+  its values at the basis vectors.
 * `Module.Basis.dualBasis_dualBasis`: the double dual basis is the evaluation image of the basis.
 * `Module.Basis.equiv_dualBasis_apply_apply`: identifying a module with the dual by sending a basis
   to a dual basis pairs vectors by the dot product of their coordinates.
@@ -150,6 +152,15 @@ theorem sum_dual_apply_smul_coord_of_forall_notMem (b : Basis ι R M) (f : Modul
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, coord_apply, repr_self,
     Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq']
   exact ite_eq_left_iff.2 fun hi ↦ (h i hi).symm
+
+/-- A level `μ⁻¹(c)` of a map `μ` to the dual of a module, such as a moment map, is the level of `μ`
+read in a basis `b` of the module. -/
+theorem preimage_singleton_eq_preimage_apply {X : Type*} (b : Basis ι R M)
+    (μ : X → Module.Dual R M) (c : Module.Dual R M) :
+    μ ⁻¹' {c} = (fun x i ↦ μ x (b i)) ⁻¹' {fun i ↦ c (b i)} := by
+  ext x
+  simpa only [Set.mem_preimage, Set.mem_singleton_iff] using
+    ⟨fun hx ↦ hx ▸ rfl, fun hx ↦ b.ext fun i ↦ congrFun hx i⟩
 
 end Comm
 

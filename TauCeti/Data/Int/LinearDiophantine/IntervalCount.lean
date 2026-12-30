@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Cast.Field
+import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -26,7 +28,9 @@ If `p = 0` or `(a₁ + a₂) (N - 1) < p`, two solutions of the congruence `a₂
 `I²` give the same value of `a₁ n₂ - a₂ n₁`, because the difference of the two values is divisible
 by `p` and, for `p ≠ 0`, smaller than `p` in absolute value. So the bound for one level `c` also
 bounds the solutions of the congruence. This is the count of Treviño's Lemma 5 for the
-multiplicative energy in Burgess's method.
+multiplicative energy in Burgess's method. Without a bound on `N`, if `gcd(a₁, a₂)` is coprime to
+`p`, the levels `a₁ n₂ - a₂ n₁` of the solutions are multiples of `gcd(a₁, a₂) p` in an interval of
+length `(a₁ + a₂) (N - 1)`, and the bound for one level times their number bounds the solutions.
 
 For `a₁ = a₂ = a` the congruence says that the additive order `q` of `a` in `ZMod p` divides
 `n₁ - n₂`. If `q = 0` or `N ≤ q`, the solutions are exactly the `N` pairs `n₁ = n₂`; this step
@@ -44,6 +48,9 @@ The bounds take values in any linear ordered semifield.
   `a₂ (n₁ - n₁') = a₁ (n₂ - n₂')` in `ℤ` when `p = 0` or `(a₁ + a₂) (N - 1) < p`.
 * `Int.card_filter_mul_eq_mul_le_max`: at most `N gcd(a₁, a₂) / max(a₁, a₂) + 1` solutions of
   `a₂ n₁ ≡ a₁ n₂ (mod p)` in `I²` when `p = 0` or `(a₁ + a₂) (N - 1) < p`.
+* `Int.card_filter_mul_eq_mul_le_mul`: at most
+  `((a₁ + a₂) (N - 1) / (g p) + 1) (N g / max(a₁, a₂) + 1)` solutions of the congruence in `I²`
+  for `g = gcd(a₁, a₂)` coprime to `p`.
 * `Int.card_filter_mul_eq_mul_self_of_addOrderOf`: exactly `N` solutions of `a n₁ = a n₂` in
   `I²` for an element `a` of a ring of additive order `0` or at least `N`;
   `Int.card_filter_mul_eq_mul_self`: the case `0 < a` and `a N ≤ p`;
@@ -188,6 +195,79 @@ theorem card_filter_mul_eq_mul_le_max {p a₁ a₂ : ℕ} (ha : 0 < max a₁ a�
   obtain ⟨hnI, hn'⟩ := mem_filter.mp hn
   have key := mul_sub_eq_mul_sub_of_cast_mul_eq h hnI hn₀I hn' hn₀'
   exact mem_filter.mpr ⟨hnI, by linear_combination -key⟩
+
+/-- If `gcd(a₁, a₂)` is coprime to `p` and `a₂ n₁ ≡ a₁ n₂ (mod p)`, then `gcd(a₁, a₂) p` divides
+`a₁ n₂ - a₂ n₁`: `gcd(a₁, a₂)` divides `a₁` and `a₂`, and `p` divides the difference by the
+congruence. -/
+private theorem gcd_mul_dvd_mul_sub_mul_of_cast_mul_eq {p a₁ a₂ : ℕ}
+    (hp : (Nat.gcd a₁ a₂).Coprime p) {n : ℤ × ℤ} (h : (a₂ : ZMod p) * n.1 = a₁ * n.2) :
+    ((Nat.gcd a₁ a₂ * p : ℕ) : ℤ) ∣ (a₁ : ℤ) * n.2 - a₂ * n.1 := by
+  have hg : (Nat.gcd a₁ a₂ : ℤ) ∣ (a₁ : ℤ) * n.2 - a₂ * n.1 :=
+    dvd_sub (dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_left _ _)))
+      (dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_right _ _)))
+  have hpd : (p : ℤ) ∣ (a₁ : ℤ) * n.2 - a₂ * n.1 := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    push_cast
+    linear_combination -h
+  rw [Int.natCast_dvd] at hg hpd ⊢
+  exact hp.mul_dvd_of_dvd_of_dvd hg hpd
+
+/-- **Treviño's count for one pair of multipliers, at every level.** If `0 < max(a₁, a₂)` and
+`g = gcd(a₁, a₂)` is coprime to `p`, at most
+`((a₁ + a₂) (N - 1) / (g p) + 1) (N g / max(a₁, a₂) + 1)` pairs `(n₁, n₂) ∈ (M, M + N]²` satisfy
+`a₂ n₁ ≡ a₁ n₂ (mod p)`: the value `a₁ n₂ - a₂ n₁` of such a pair is a multiple of `g p` in an
+interval of length `(a₁ + a₂) (N - 1)`, and each value is taken by at most
+`N g / max(a₁, a₂) + 1` pairs. Unlike `Int.card_filter_mul_eq_mul_le_max`, this needs no upper
+bound on `N`. -/
+theorem card_filter_mul_eq_mul_le_mul {p a₁ a₂ : ℕ} (ha : 0 < max a₁ a₂)
+    (hp : (Nat.gcd a₁ a₂).Coprime p) (M : ℤ) (N : ℕ) :
+    (#{n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N) | (a₂ : ZMod p) * n.1 = a₁ * n.2} : K) ≤
+      ((((a₁ + a₂) * (N - 1) : ℕ) : K) / (Nat.gcd a₁ a₂ * p) + 1) *
+        (N * Nat.gcd a₁ a₂ / max a₁ a₂ + 1) := by
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp only [Nat.cast_zero, add_zero, Ioc_self, empty_product, filter_empty, card_empty]
+    positivity
+  set g := Nat.gcd a₁ a₂
+  set S := {n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N) | (a₂ : ZMod p) * n.1 = a₁ * n.2}
+  -- The levels: the multiples of `g p` between the extreme values of `a₁ n₂ - a₂ n₁`.
+  set L : Finset ℤ := {c ∈ Icc ((a₁ : ℤ) * (M + 1) - a₂ * (M + N)) (a₁ * (M + N) - a₂ * (M + 1)) |
+    ((g * p : ℕ) : ℤ) ∣ c}
+  have hmaps : Set.MapsTo (fun n : ℤ × ℤ ↦ (a₁ : ℤ) * n.2 - a₂ * n.1) S L := by
+    intro n hn
+    obtain ⟨hnI, hn'⟩ := mem_filter.mp hn
+    simp only [mem_product, mem_Ioc] at hnI
+    have ha₁ : (0 : ℤ) ≤ a₁ := Nat.cast_nonneg _
+    have ha₂ : (0 : ℤ) ≤ a₂ := Nat.cast_nonneg _
+    refine mem_filter.mpr ⟨mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
+    · nlinarith [mul_le_mul_of_nonneg_left (Int.add_one_le_of_lt hnI.2.1) ha₁,
+        mul_le_mul_of_nonneg_left hnI.1.2 ha₂]
+    · nlinarith [mul_le_mul_of_nonneg_left hnI.2.2 ha₁,
+        mul_le_mul_of_nonneg_left (Int.add_one_le_of_lt hnI.1.1) ha₂]
+    · exact gcd_mul_dvd_mul_sub_mul_of_cast_mul_eq hp hn'
+  have hL : (#L : K) ≤ (((a₁ + a₂) * (N - 1) : ℕ) : K) / (g * p) + 1 := by
+    have hlen : ((a₁ : ℤ) * (M + N) - a₂ * (M + 1) - (a₁ * (M + 1) - a₂ * (M + N))).toNat =
+        (a₁ + a₂) * (N - 1) := by
+      have : (a₁ : ℤ) * (M + N) - a₂ * (M + 1) - (a₁ * (M + 1) - a₂ * (M + N)) =
+          (((a₁ + a₂) * (N - 1) : ℕ) : ℤ) := by
+        push_cast [Nat.cast_sub hN]
+        ring
+      rw [this, Int.toNat_natCast]
+    have h := Int.card_Icc_filter_dvd_le ((a₁ : ℤ) * (M + 1) - a₂ * (M + N))
+      (a₁ * (M + N) - a₂ * (M + 1)) (g * p)
+    rw [hlen] at h
+    calc (#L : K) ≤ (((a₁ + a₂) * (N - 1) / (g * p) : ℕ) : K) + 1 := by exact_mod_cast h
+      _ ≤ _ := by
+        gcongr
+        exact_mod_cast Nat.cast_div_le
+  calc (#S : K) = ∑ c ∈ L, (#{n ∈ S | (a₁ : ℤ) * n.2 - a₂ * n.1 = c} : K) := by
+        rw [card_eq_sum_card_fiberwise hmaps, Nat.cast_sum]
+    _ ≤ ∑ _c ∈ L, (N * g / max a₁ a₂ + 1 : K) := by
+        refine sum_le_sum fun c _ ↦ le_trans ?_ (card_filter_mul_sub_mul_eq_le_max ha M N c)
+        refine Nat.cast_le.mpr (card_le_card fun n hn ↦ ?_)
+        simp only [S, mem_filter] at hn ⊢
+        exact ⟨hn.1.1, hn.2⟩
+    _ = #L * (N * g / max a₁ a₂ + 1) := by rw [sum_const, nsmul_eq_mul]
+    _ ≤ _ := by gcongr
 
 /-- If the additive order of an element `a` of a ring `R` is `0` or at least `N`, the pairs
 `(n₁, n₂) ∈ (M, M + N]²` with `a n₁ = a n₂` in `R` are the `N` pairs with `n₁ = n₂`. -/

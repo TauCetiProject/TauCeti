@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # Generators and toral scalars of a quantized enveloping algebra
@@ -83,10 +84,8 @@ variable {D q} in
 /-- The generator norms `(qᵢ - qᵢ⁻¹)⁻¹` are units if `q ≠ 0` and `qᵢ² ≠ 1`. -/
 theorem isUnit_inv_pow_symmetrizer_sub_inv (hq : q ≠ 0)
     (hq2 : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1) (i : ι) :
-    IsUnit (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ := by
-  have hqi : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
-  exact (inv_ne_zero (sub_ne_zero.mpr fun h =>
-    hq2 i (by rw [sq]; exact (mul_eq_one_iff_eq_inv₀ hqi).mpr h))).isUnit
+    IsUnit (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ :=
+  (inv_ne_zero ((sub_inv_eq_zero_iff (pow_ne_zero _ hq)).not.mpr (hq2 i))).isUnit
 
 end QuantizedEnvelopingAlgebra
 
@@ -126,6 +125,15 @@ theorem cartanBraiding_inv_mul_cancel (D : CartanDatum ι X Y) {q : K} (hq : q �
     cartanBraiding D q⁻¹ i j * cartanBraiding D q i j = 1 := by
   rw [cartanBraiding_apply, cartanBraiding_apply, inv_pow, inv_zpow]
   exact inv_mul_cancel₀ (zpow_ne_zero _ (pow_ne_zero _ hq))
+
+/-- For a Cartan datum at `q ≠ 0`, the bicharacter `χᵢⱼ = qᵢ^(aᵢⱼ)` satisfies `χᵢᵢⁿ χᵢⱼ² = 1` for
+`j ≠ i` and `n = -aᵢⱼ`. -/
+theorem cartanBraiding_self_pow_mul_sq (D : CartanDatum ι X Y) {q : K} (hq : q ≠ 0) {i j : ι}
+    (hij : i ≠ j) :
+    cartanBraiding D q i i ^ (-D.cartan i j).toNat * cartanBraiding D q i j ^ 2 = 1 := by
+  rw [cartanBraiding_self, pow_right_comm, ← zpow_natCast (q ^ D.symmetrizer i),
+    D.natCast_toNat_neg_cartan hij, ← cartanBraiding_inv_apply, ← mul_pow,
+    cartanBraiding_inv_mul_cancel D hq, one_pow]
 
 /-- A homomorphism of fields maps the bicharacter at `q` to the bicharacter at the image of `q`. -/
 theorem map_cartanBraiding (D : CartanDatum ι X Y) {L : Type*} [Field L] (φ : K →+* L) (q : K)
@@ -179,6 +187,12 @@ theorem torusScale_neg_simpleTorus (i : ι) :
     torusScale D q (-D.simpleTorus i) = cartanBraiding D q i := by
   ext j
   rw [torusScale_apply, map_neg, neg_neg, zpow_pairing_simpleTorus, cartanBraiding_apply]
+
+/-- The scaling `θⱼ ↦ q^⟨αⱼ, dᵢhᵢ⟩ θⱼ` by which `Kᵢ` acts on the positive half is the scaling
+`θⱼ ↦ χ i j θⱼ` of the skew Leibniz rules. -/
+theorem zpow_pairing_root_simpleTorus_eq_cartanBraiding (i : ι) :
+    (fun j => q ^ D.pairing (D.root j) (D.simpleTorus i)) = cartanBraiding D q i :=
+  funext fun j => by rw [cartanBraiding_apply, zpow_pairing_simpleTorus]
 
 variable {q} in
 /-- The scalings of `Kᵢ` and `Kᵢ⁻¹` are mutually inverse. -/

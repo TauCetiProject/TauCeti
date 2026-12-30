@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 
 /-!
@@ -30,6 +32,9 @@ need not be singular values.
   with no sign condition on the diagonal.
 * `Matrix.IsControllable.diagonal_entry_pos_of_lyapunov`: each nonnegative
   diagonal entry is positive over a linearly ordered commutative ring.
+* `Matrix.charpoly_mul_gramians`: for a controllable and observable system and `Z`, `Y` with
+  orthonormal columns, the nonnegative `η i` are positive and the characteristic polynomial of
+  `P * Q` is `∏ i, (X - η i ^ 2)`.
 
 ## References
 
@@ -75,5 +80,22 @@ theorem IsControllable.diagonal_entry_pos_of_lyapunov [Fintype p] {C : Matrix p 
     (hQ : Aᵀ * (L * Lᵀ) + L * Lᵀ * A + Cᵀ * C = 0)
     (h : Uᵀ * L = Z * diagonal η * Yᵀ) (i : n) (hη : 0 ≤ η i) : 0 < η i :=
   lt_of_le_of_ne hη (hc.diagonal_entry_ne_zero_of_lyapunov ho hP hQ h i).symm
+
+/-- **Hankel singular values.** Let `P = U * Uᵀ` and `Q = L * Lᵀ` solve the controllability and
+observability Lyapunov equations of a controllable and observable system, and let
+`Uᵀ * L = Z * diagonal η * Yᵀ` with `η ≥ 0`, one entry per state, and `Z`, `Y` with orthonormal
+columns. Then every `η i` is positive and the characteristic polynomial of `P * Q` is
+`∏ i, (X - η i ^ 2)`: the eigenvalues of `P * Q` are the `η i ^ 2`, with multiplicity. -/
+theorem charpoly_mul_gramians [Fintype p] {C : Matrix p n K} (hc : IsControllable A B)
+    (ho : IsObservable A C) {u v : Type*} [Fintype u] [Fintype v] {P Q : Matrix n n K}
+    {U : Matrix n u K} {L : Matrix n v K} {Z : Matrix u n K} {Y : Matrix v n K} {η : n → K}
+    (hP : A * P + P * Aᵀ + B * Bᵀ = 0) (hQ : Aᵀ * Q + Q * A + Cᵀ * C = 0)
+    (hU : P = U * Uᵀ) (hL : Q = L * Lᵀ) (hZ : Zᵀ * Z = 1) (hY : Yᵀ * Y = 1)
+    (hsvd : Uᵀ * L = Z * diagonal η * Yᵀ) (hη : ∀ i, 0 ≤ η i) :
+    (∀ i, 0 < η i) ∧ (P * Q).charpoly = ∏ i, (Polynomial.X - Polynomial.C (η i ^ 2)) := by
+  subst hU hL
+  refine ⟨fun i ↦ hc.diagonal_entry_pos_of_lyapunov ho hP hQ hsvd i (hη i), ?_⟩
+  rw [charpoly_mul_transpose_self_mul_mul_transpose_self U le_rfl hZ hY hsvd, Nat.sub_self,
+    pow_zero, one_mul]
 
 end Matrix

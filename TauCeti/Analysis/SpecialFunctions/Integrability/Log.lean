@@ -95,8 +95,11 @@ logarithmic derivative of a gamma factor.
 * `TauCeti.locallyIntegrable_log_norm`: `x ↦ log ‖x‖` is locally integrable.
 * `TauCeti.integrable_log_norm_sub_of_notMem`: the log kernel is integrable against a finite
   measure when the pole lies outside a compact carrier.
-* `TauCeti.locallyIntegrable_log_norm_sub`: the translated kernel `w ↦ log ‖z - w‖` is locally
-  integrable.
+* `TauCeti.locallyIntegrable_log_norm_sub`, `TauCeti.locallyIntegrable_log_norm_sub_right`: the
+  translated kernels `w ↦ log ‖z - w‖` and `w ↦ log ‖w - z‖` are locally integrable.
+* `ContinuousOn.locallyIntegrableOn_of_tendsto_sub_log`: a function that is continuous off `p` with
+  a logarithmic singularity at `p` is locally integrable; `ContinuousOn.update_sub_log_norm_sub` is
+  the continuity of the function without its logarithm.
 * `TauCeti.integrableOn_closedBall_log_norm_sub`, `TauCeti.integrableOn_ball_log_norm_sub`: the
   translated kernel is integrable on every closed and open ball.
 * `TauCeti.intervalIntegrable_log_pow`: `t ↦ (log t) ^ k` is interval integrable.
@@ -414,6 +417,48 @@ theorem locallyIntegrable_log_norm_sub {E : Type*} [NormedAddCommGroup E] [Norme
     [μ.IsAddHaarMeasure] (z : E) :
     LocallyIntegrable (fun w : E ↦ Real.log ‖z - w‖) μ :=
   locallyIntegrable_log_norm.comp_sub_left z
+
+/-- On a finite-dimensional real normed space with an additive Haar measure, the function
+`w ↦ log ‖w - z‖`, with its singularity at `z`, is locally integrable. -/
+theorem locallyIntegrable_log_norm_sub_right {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] (z : E) :
+    LocallyIntegrable (fun w : E ↦ Real.log ‖w - z‖) μ := by
+  simpa only [norm_sub_rev z] using locallyIntegrable_log_norm_sub (μ := μ) z
+
+/-- Removing the logarithm from a function `u` on a set `s` with a logarithmic singularity at `p`,
+and filling in the limit at `p`, gives a function continuous on `s`. The limit is taken within
+`s \ {p}`, so `p` may be a boundary point of `s`. -/
+theorem _root_.ContinuousOn.update_sub_log_norm_sub {E F : Type*} [NormedAddCommGroup E]
+    [DecidableEq E] [NormedAddCommGroup F] [NormedSpace ℝ F] {u : E → F} {s : Set E} {p : E}
+    {c b : F} (hu : ContinuousOn u (s \ {p}))
+    (hlog : Tendsto (fun x ↦ u x - Real.log ‖x - p‖ • c) (𝓝[s \ {p}] p) (𝓝 b)) :
+    ContinuousOn (Function.update (fun x ↦ u x - Real.log ‖x - p‖ • c) p b) s := by
+  refine continuousOn_update_iff.2 ⟨hu.sub (ContinuousOn.smul (fun x hx ↦ ?_) continuousOn_const),
+    fun _ ↦ hlog⟩
+  exact ((continuous_id.sub continuous_const).norm.continuousAt.log
+    (norm_ne_zero_iff.2 (sub_ne_zero.2 hx.2))).continuousWithinAt
+
+/-- On a finite-dimensional real normed space with an additive Haar measure, a function that is
+continuous on a measurable set `s` off a point `p` and has a logarithmic singularity at `p` is
+locally integrable on `s`. The limit is taken within `s \ {p}`, so `p` may be a boundary point of
+`s`. -/
+theorem _root_.ContinuousOn.locallyIntegrableOn_of_tendsto_sub_log {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {u : E → F} {s : Set E} {p : E} {c b : F} (hu : ContinuousOn u (s \ {p}))
+    (hs : MeasurableSet s)
+    (hlog : Tendsto (fun x ↦ u x - Real.log ‖x - p‖ • c) (𝓝[s \ {p}] p) (𝓝 b)) :
+    LocallyIntegrableOn u s μ := by
+  classical
+  cases subsingleton_or_nontrivial E
+  · exact continuous_of_discreteTopology.continuousOn.locallyIntegrableOn hs
+  have hl : LocallyIntegrable (fun x ↦ Real.log ‖x - p‖ • c) μ :=
+    fun x ↦ (locallyIntegrable_log_norm_sub_right p x).imp fun _ h ↦ ⟨h.1, h.2.smul_const c⟩
+  refine (((hu.update_sub_log_norm_sub hlog).locallyIntegrableOn hs).add
+    (hl.locallyIntegrableOn _)).congr ?_
+  filter_upwards [compl_mem_ae_iff.2 (measure_singleton p)] with x hx
+  simp [Function.update_of_ne hx]
 
 /-- On a finite-dimensional real normed space with an additive Haar measure, the logarithmic
 kernel `w ↦ log ‖z - w‖` is integrable on every closed ball. -/

@@ -23,7 +23,7 @@ bounded in `L²`, the vacuum defect `1 - |χ|²` has `L²` norm `O(r^(-1/2))` an
 norm `O(√r)`, the sizes these quantities have when a defect of order one and curvature of order `r`
 concentrate in a tube of radius `r^(-1/2)` about a surface.
 This file proves these bounds for the solutions of
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`: a Clifford module bundle with a
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds`: a Clifford module bundle with a
 reference connection `∇`, twisted by a real one-form `θ` to `∇' = ∇ + θ ⊗ J`, whose curvature
 two-form `dθ` is read in the frames `τ` as `G : M → ⋀² U`, and a field `Ω` of self-dual two-vectors
 of norm `√2` read from a coclosed two-form `ω₀` of `M`. The derivatives are measured in the
@@ -230,13 +230,12 @@ private theorem le_add_mul_of_le_add_add_mul {a b vol L C r : ℝ} (hr : 1 ≤ r
 
 end Integrals
 
-/-- A symmetric idempotent `p` splits `‖s‖² = ‖p s‖² + ‖s - p s‖²`; this is the splitting
-`|φ|² + |β|² = |χ|²` of a spinor into its components below. -/
-private theorem norm_sq_add_norm_sq_sub_eq_norm_sq {G : Type*} [NormedAddCommGroup G]
-    [InnerProductSpace ℝ G] {p : G →L[ℝ] G} (hadj : ∀ u v, ⟪p u, v⟫ = ⟪u, p v⟫)
-    (hpp : ∀ s, p (p s) = p s) (s : G) : ‖p s‖ ^ 2 + ‖s - p s‖ ^ 2 = ‖s‖ ^ 2 := by
-  rw [(⟨LinearMap.ext hpp, hadj⟩ : (p : G →ₗ[ℝ] G).IsSymmetricProjection).norm_sq_eq_add_norm_sq s]
-  simp
+/-- For `w = max (1 - a) 0` and `a, b ≥ 0`: `w² ≤ w ≤ |1 - (a + b)| + b`, since `0 ≤ w ≤ 1`. -/
+private theorem max_one_sub_sq_le {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    max (1 - a) 0 ^ 2 ≤ |1 - (a + b)| + b := by
+  refine (sq_le (le_max_right _ _) (max_le (by linarith) zero_le_one)).trans
+    (max_le ?_ (by positivity))
+  linarith [le_abs_self (1 - (a + b))]
 
 /-! ### The energy bound for solutions -/
 
@@ -297,7 +296,8 @@ omit [MeasurableSpace M] [BorelSpace M] hΩ hΩ₂ hδ hΩω in
 private theorem norm_sq_add_norm_sq_le_two {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r) (hrK : C ^ 2 + 8 * C ≤ r)
     (x : M) : ‖P x (σ x)‖ ^ 2 + ‖σ x - P x (σ x)‖ ^ 2 ≤ 2 := by
-  rw [norm_sq_add_norm_sq_sub_eq_norm_sq (hPadj x) (hPP x)]
+  refine ((ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x)
+    (hPadj x)).norm_sq_eq_add_norm_sub_apply_sq (σ x)).symm.trans_le ?_
   exact norm_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ
     hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK x
 
@@ -339,7 +339,10 @@ theorem integral_innerCovariantDerivative_le_of_diracOperator_eq_zero {C : ℝ}
     hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM
     hδ hΩω hC
     hr0
-  simp only [← fun y ↦ norm_sq_add_norm_sq_sub_eq_norm_sq (hPadj y) (hPP y) (σ y)] at hL
+  have hsplit (y : M) : ‖σ y‖ ^ 2 = ‖P y (σ y)‖ ^ 2 + ‖σ y - P y (σ y)‖ ^ 2 :=
+    (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP y)
+      (hPadj y)).norm_sq_eq_add_norm_sub_apply_sq (σ y)
+  simp only [hsplit] at hL
   -- The two terms of the integrated inequality for `φ`, and `∫ |φ|² ≤ 2 Vol(M)`.
   have hφ₂ := integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl
     hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR
@@ -418,12 +421,12 @@ theorem inv_mul_integral_norm_smul_add_hodgeStar_sq_le_of_diracOperator_eq_zero 
       hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ hC hr1
       hr32 hrK y
     set w := max (1 - ‖P y (σ y)‖ ^ 2) 0
-    -- `w² ≤ w ≤ |1 - |χ|²| + |β|²`, since `0 ≤ w ≤ 1` and `|χ|² = |φ|² + |β|²`.
-    have hw : w ^ 2 ≤ |1 - ‖σ y‖ ^ 2| + ‖σ y - P y (σ y)‖ ^ 2 := by
-      rw [← norm_sq_add_norm_sq_sub_eq_norm_sq (hPadj y) (hPP y)]
-      refine (sq_le (le_max_right _ _) (max_le (by linarith [sq_nonneg ‖P y (σ y)‖])
-        zero_le_one)).trans (max_le ?_ (by positivity))
-      linarith [le_abs_self (1 - (‖P y (σ y)‖ ^ 2 + ‖σ y - P y (σ y)‖ ^ 2))]
+    -- `w² ≤ |1 - |χ|²| + |β|²`, since `|χ|² = |φ|² + |β|²`.
+    have hsplit : ‖σ y‖ ^ 2 = ‖P y (σ y)‖ ^ 2 + ‖σ y - P y (σ y)‖ ^ 2 :=
+      (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP y)
+        (hPadj y)).norm_sq_eq_add_norm_sub_apply_sq (σ y)
+    have hw : w ^ 2 ≤ |1 - ‖σ y‖ ^ 2| + ‖σ y - P y (σ y)‖ ^ 2 :=
+      hsplit ▸ max_one_sub_sq_le (sq_nonneg _) (sq_nonneg _)
     -- `|G⁺|² ≤ (r w / (4 √2) + k)² ≤ r² w² / 16 + 2 k²`.
     have h₁ : ‖(2⁻¹ : ℝ) • (G y + o.hodgeStar hkl (G y))‖ ^ 2 ≤ r ^ 2 * w ^ 2 / 16 + 2 * k ^ 2 := by
       have hGk : ‖(2⁻¹ : ℝ) • (G y + o.hodgeStar hkl (G y))‖ ≤ r / (4 * √2) * w + k := by

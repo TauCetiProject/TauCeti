@@ -16,8 +16,9 @@ would make immediate stopping optimal. For the actual reward, the thresholds tie
 candidates. For three through ten candidates the maximizing threshold is unique. At four
 candidates the second threshold wins with probability `11 / 24`.
 
-`TauCeti.Examples.secretaryThreshold_secretaryValue_table` gives the exact optimal thresholds
-and winning probabilities for three through ten candidates.
+`TauCeti.Examples.secretaryThreshold_two_table` gives both winning probabilities for two
+candidates, and `TauCeti.Examples.secretaryThreshold_secretaryValue_table` gives the exact optimal
+thresholds and winning probabilities for three through ten candidates.
 
 ## References
 
@@ -48,9 +49,11 @@ end FirstCandidate
 -- With a single candidate the rule takes the only candidate.
 example : secretaryThreshold 1 = 1 ∧ secretaryValue 1 = 1 := by simp
 
--- With two candidates, both rules win half the time. The least optimal threshold is one.
-example : secretaryThreshold 2 = 1 ∧ thresholdWinProb 2 1 = 1 / 2 ∧
-    thresholdWinProb 2 2 = 1 / 2 ∧ secretaryValue 2 = 1 / 2 := by
+/-- With two candidates, both threshold rules win half the time. The least optimal threshold is
+one. -/
+public theorem secretaryThreshold_two_table :
+    secretaryThreshold 2 = 1 ∧ thresholdWinProb 2 1 = 1 / 2 ∧ thresholdWinProb 2 2 = 1 / 2 ∧
+      secretaryValue 2 = 1 / 2 := by
   have ht : secretaryThreshold 2 = 1 := by
     refine le_antisymm ((secretaryThreshold_le_iff le_rfl).mpr ?_) (one_le_secretaryThreshold 2)
     norm_num

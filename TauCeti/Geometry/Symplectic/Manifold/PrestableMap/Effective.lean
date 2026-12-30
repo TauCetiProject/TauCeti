@@ -38,12 +38,12 @@ the positivity of the realized effective classes in genus zero.
 **Vanishing in any genus.** The statements which involve no choice of `P` hold for components of
 any genus, and are proved through the curve classes of `J`
 (`TauCeti.SmoothAlmostComplexStructure.IsCurveClass`) and the de Rham period of `σ` instead. Let the
-components `C i` be compact connected Riemann surfaces. Minus the class of a component on which `u`
-is not constant is a curve class (`TauCeti.isCurveClass_neg_mapFundamentalClass`), on which the
+components `C i` be compact connected Riemann surfaces. The class of a component on which `u` is
+not constant is a curve class (`TauCeti.isCurveClass_mapFundamentalClass`), on which the
 period of `σ` is positive
 (`TauCeti.SmoothAlmostComplexStructure.IsCurveClass.closedFormHomologyPeriod_pos`), and a component
 on which `u` is constant has class zero (`TauCeti.mapFundamentalClass_comp_sigmaMk_eq_zero`). So
-the area `TauCeti.areaHom σ A`, which is minus the period of `σ` on `A`, is the sum of the
+the area `TauCeti.areaHom σ A`, which is the period of `σ` on `A`, is the sum of the
 nonnegative areas of the components
 (`TauCeti.areaHom_mapFundamentalClass_comp_sigmaMk_nonneg`), and it is positive exactly when `u` is
 not constant on some component.

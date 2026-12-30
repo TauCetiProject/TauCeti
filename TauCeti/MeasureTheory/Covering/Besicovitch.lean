@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 /-!
 # Besicovitch covering: density points, subspaces and Lebesgue differentiation
@@ -33,12 +34,24 @@ which `s` fills at most a fraction `c < 1`
 a finite-dimensional real normed space with a Haar measure this applies to porous sets
 (`TauCeti.measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff`).
 
+The topological Besicovitch covering theorem gives, for radii bounded above at the points of a
+set `s`, finitely many countable families of points of `s` with disjoint closed balls whose open
+balls cover `s` (`Besicovitch.exists_countable_disjoint_covering_families`). Summing over these
+families compares a measure with a set function that is superadditive on disjoint balls, as in
+maximal inequalities.
+
 The Besicovitch covering property passes to subspaces (`Isometry.hasBesicovitchCovering`), so
 an open subset of a finite-dimensional real normed space has it too. This lets differentiation
 theorems apply to measures that are only locally finite on an open set, such as derivative
 measures of functions of locally bounded variation. For such measures, the Besicovitch Vitali
 family gives the Lebesgue differentiation theorem along concentric closed balls,
 `Besicovitch.ae_tendsto_average_closedBall`.
+
+For two locally finite measures `μ` and `ρ`, the ratio `μ (closedBall x r) / ρ (closedBall x r)`
+tends, at `μ`-almost every point, to the inverse of the Radon–Nikodym derivative of `ρ` with
+respect to `μ` (`Besicovitch.ae_tendsto_div_inv_rnDeriv`). It tends to infinity only on a
+`ρ`-null set (`Besicovitch.measure_setOf_tendsto_div_top_eq_zero`), and at `μ`-almost every
+point of a `ρ`-null set (`Besicovitch.measure_sdiff_setOf_tendsto_div_top_eq_zero`).
 -/
 
 public section
@@ -126,6 +139,42 @@ instance Subtype.hasBesicovitchCovering {α : Type*} [MetricSpace α] [HasBesico
     (p : α → Prop) : HasBesicovitchCovering (Subtype p) :=
   isometry_subtypeVal.hasBesicovitchCovering
 
+/-! ### Countable covering families -/
+
+namespace Besicovitch
+
+variable {X : Type*} [MetricSpace X] [SecondCountableTopology X]
+
+/-- **The Besicovitch covering theorem, with countable families of points.** If there are no
+satellite configurations with `N + 1` points, then for every set `s` and radii `r x ∈ (0, R]` at
+its points there are `N` countable subsets of `s`, each with pairwise disjoint closed balls
+`closedBall x (r x)`, whose open balls `ball x (r x)` together cover `s`. This is the topological
+theorem `Besicovitch.exist_disjoint_covering_families` for the ball package of `s`; countability
+comes from second countability, since the balls have positive radii. -/
+theorem exists_countable_disjoint_covering_families {N : ℕ} {τ : ℝ} (hτ : 1 < τ)
+    (hN : IsEmpty (SatelliteConfig X N τ)) (s : Set X) {r : X → ℝ} {R : ℝ}
+    (hr : ∀ x ∈ s, 0 < r x) (hR : ∀ x ∈ s, r x ≤ R) :
+    ∃ t : Fin N → Set X, (∀ i, t i ⊆ s) ∧ (∀ i, (t i).Countable) ∧
+      (∀ i, (t i).PairwiseDisjoint fun x => closedBall x (r x)) ∧
+      s ⊆ ⋃ i, ⋃ x ∈ t i, ball x (r x) := by
+  let a : BallPackage s X :=
+    { c := fun x => x
+      r := fun x => r x
+      rpos := fun x => hr x x.property
+      r_bound := R
+      r_le := fun x => hR x x.property }
+  obtain ⟨u, hu, hcov⟩ := exist_disjoint_covering_families hτ hN a
+  have hts (i : Fin N) : ((↑) '' u i : Set X) ⊆ s := Subtype.coe_image_subset _ _
+  have hdisj (i : Fin N) :
+      ((↑) '' u i : Set X).PairwiseDisjoint fun x => closedBall x (r x) :=
+    Subtype.val_injective.injOn.pairwiseDisjoint_image.2 (hu i)
+  refine ⟨fun i => (↑) '' u i, hts, fun i => ?_, hdisj, fun x hx => ?_⟩
+  · exact (hdisj i).countable_of_nonempty_interior fun y hy =>
+      (nonempty_ball.2 (hr y (hts i hy))).mono ball_subset_interior_closedBall
+  · simpa [a] using hcov ⟨⟨x, hx⟩, rfl⟩
+
+end Besicovitch
+
 /-! ### Differentiation along concentric closed balls -/
 
 namespace Besicovitch
@@ -144,6 +193,53 @@ theorem ae_tendsto_average_closedBall (μ : Measure β) [IsLocallyFiniteMeasure 
     ∀ᵐ x ∂μ, Tendsto (fun r => ⨍ y in closedBall x r, f y ∂μ) (𝓝[>] 0) (𝓝 (f x)) := by
   filter_upwards [(Besicovitch.vitaliFamily μ).ae_tendsto_average hf] with x hx
     using hx.comp (Besicovitch.tendsto_filterAt μ x)
+
+end Besicovitch
+
+/-! ### Ratios of two measures on small balls -/
+
+namespace Besicovitch
+
+variable {β : Type*} [MetricSpace β] [MeasurableSpace β] [BorelSpace β]
+  [SecondCountableTopology β] [HasBesicovitchCovering β]
+
+open MeasureTheory
+
+/-- For locally finite measures `μ` and `ρ`, at `μ`-almost every point `x` the ratio
+`μ (closedBall x r) / ρ (closedBall x r)` tends to the inverse of the Radon–Nikodym derivative of
+`ρ` with respect to `μ` as `r → 0⁺`. -/
+theorem ae_tendsto_div_inv_rnDeriv (μ ρ : Measure β) [IsLocallyFiniteMeasure μ]
+    [IsLocallyFiniteMeasure ρ] :
+    ∀ᵐ x ∂μ, Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0)
+      (𝓝 (ρ.rnDeriv μ x)⁻¹) := by
+  filter_upwards [ae_tendsto_rnDeriv ρ μ, (Besicovitch.vitaliFamily μ).ae_eventually_measure_pos]
+    with x hx hpos
+  refine (tendsto_inv_iff.2 hx).congr' ?_
+  filter_upwards [(tendsto_filterAt μ x).eventually hpos,
+    (tendsto_filterAt μ x).eventually ((Besicovitch.vitaliFamily μ).eventually_measure_lt_top x)]
+    with r h0 htop
+  exact ENNReal.inv_div (.inl htop.ne) (.inl h0.ne')
+
+/-- For locally finite measures `μ` and `ρ`, the ratio `μ (closedBall x r) / ρ (closedBall x r)`
+tends to infinity as `r → 0⁺` only on a `ρ`-null set. -/
+theorem measure_setOf_tendsto_div_top_eq_zero (μ ρ : Measure β) [IsLocallyFiniteMeasure μ]
+    [IsLocallyFiniteMeasure ρ] :
+    ρ {x | Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0) (𝓝 ∞)} = 0 := by
+  refine measure_mono_null ?_ (ae_iff.1 ((ae_tendsto_rnDeriv μ ρ).and (μ.rnDeriv_lt_top ρ)))
+  rintro x hx ⟨h, hlt⟩
+  exact hlt.ne (tendsto_nhds_unique h hx)
+
+/-- For locally finite measures `μ` and `ρ` and a `ρ`-null set `T`, at `μ`-almost every point `x`
+of `T` the ratio `μ (closedBall x r) / ρ (closedBall x r)` tends to infinity as `r → 0⁺`. -/
+theorem measure_sdiff_setOf_tendsto_div_top_eq_zero (μ ρ : Measure β) [IsLocallyFiniteMeasure μ]
+    [IsLocallyFiniteMeasure ρ] {T : Set β} (hT : ρ T = 0) :
+    μ (T \ {x | Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0) (𝓝 ∞)}) =
+      0 := by
+  refine measure_mono_null ?_ (ae_iff.1
+    ((Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero (ν := μ) hT).and
+      (ae_tendsto_div_inv_rnDeriv μ ρ)))
+  rintro x ⟨hxT, hxN⟩ ⟨h0, h⟩
+  exact hxN (by simpa [h0 hxT] using h)
 
 end Besicovitch
 

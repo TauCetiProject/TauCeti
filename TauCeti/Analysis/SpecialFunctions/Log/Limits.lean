@@ -20,7 +20,8 @@ direction, `log (y + 1)` grows sublinearly. At `0`, the product `log x · log (1
 this fixes the constant in Euler's reflection formula for the dilogarithm. Also as `t → 0+`,
 the derivative `log (1 - exp (-t))` of `t ↦ Li₂(exp (-t))` tends to `-∞`.
 Near `0`, a positive power `x ^ σ` beats every power of `1 + |log x|`, uniformly on `(0, 1]` up to
-a constant of size `σ⁻ᵏ`.
+a constant of size `σ⁻ᵏ`. A quantity that stays above `log y` up to a constant tends to infinity
+with `y`.
 
 ## Main results
 
@@ -29,12 +30,15 @@ a constant of size `σ⁻ᵏ`.
 * `ENNReal.tendsto_ofReal_log_add_one_div_natCast_atTop`: the same limit along `ℕ`, in `ℝ≥0∞`.
 * `Real.tendsto_pow_log_add_div_add_atTop`: more generally `log (x + a) ^ n / (x + b) → 0` as
   `x → ∞`, for all shifts `a`, `b`.
+* `Real.tendsto_mul_log_add_div_atTop`: `(a * log x + b) / x → 0` as `x → ∞`, for all `a`, `b`.
 * `Real.tendsto_rpow_mul_one_add_abs_log_pow_nhdsGT_zero`: `x ^ σ (1 + |log x|) ^ k → 0` as
   `x → 0+`, for `σ > 0`.
 * `Real.rpow_mul_one_add_abs_log_pow_le`: the bound `x ^ σ (1 + |log x|) ^ k ≤ exp σ k! / σ ^ k`
   for `0 < x ≤ 1`.
 * `Real.tendsto_log_mul_log_one_sub_nhdsGT_zero`: `log x · log (1 - x) → 0` as `x → 0+`.
 * `Real.tendsto_log_one_sub_exp_neg_nhdsGT_zero`: `log (1 - exp (-t)) → -∞` as `t → 0+`.
+* `Real.tendsto_atTop_of_isBoundedUnder_sub_log`: if `y → ∞` and `x - log y` is bounded below, then
+  `x → ∞`.
 
 Adapted from Giada Franz’s formalization in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory),
@@ -58,6 +62,14 @@ theorem tendsto_log_div_nhdsNE_zero {δ : ℝ} (hδ : δ ≠ 0) :
   simp only [Function.comp_apply, Real.log_div hδ hε]
   ring
 
+/-- If `y → ∞` and `x - log y` is bounded below, for instance because it converges, then
+`x → ∞`. -/
+theorem tendsto_atTop_of_isBoundedUnder_sub_log {ι : Type*} {l : Filter ι} {x y : ι → ℝ}
+    (hy : Tendsto y l atTop) (h : l.IsBoundedUnder (· ≥ ·) fun i ↦ x i - log (y i)) :
+    Tendsto x l atTop := by
+  obtain ⟨b, hb⟩ := h.eventually_ge
+  simpa using tendsto_atTop_add_left_of_le' l b hb (tendsto_log_atTop.comp hy)
+
 /-- For all shifts `a`, `b` and every `n : ℕ`, `log (x + a) ^ n / (x + b) → 0` as `x → ∞`. -/
 theorem tendsto_pow_log_add_div_add_atTop (a b : ℝ) (n : ℕ) :
     Tendsto (fun x : ℝ ↦ Real.log (x + a) ^ n / (x + b)) atTop (𝓝 0) := by
@@ -71,6 +83,13 @@ theorem tendsto_pow_log_add_div_add_atTop (a b : ℝ) (n : ℕ) :
 theorem tendsto_log_add_one_div_atTop :
     Tendsto (fun y : ℝ ↦ Real.log (y + 1) / y) atTop (𝓝 0) := by
   simpa using tendsto_pow_log_add_div_add_atTop 1 0 1
+
+/-- For all real `a` and `b`, `(a * log x + b) / x → 0` as `x → ∞`. -/
+theorem tendsto_mul_log_add_div_atTop (a b : ℝ) :
+    Tendsto (fun x : ℝ ↦ (a * log x + b) / x) atTop (𝓝 0) := by
+  have hlog : Tendsto (fun x : ℝ ↦ log x / x) atTop (𝓝 0) := by
+    simpa using tendsto_pow_log_add_div_add_atTop 0 0 1
+  simpa [add_div, mul_div_assoc] using (hlog.const_mul a).add (tendsto_id.const_div_atTop b)
 
 /-- For `σ > 0` and `k : ℕ`, `x ^ σ * (1 + |log x|) ^ k → 0` as `x → 0+`: a positive power of
 `x` beats every power of the logarithm. -/

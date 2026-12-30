@@ -17,8 +17,9 @@ Let `f : ι → α` be a family in a linear order whose sublevel sets `{i | f i 
 on an infinite index type `ι`. Then `ι` can be enumerated by `ℕ` so that the values of `f` are
 listed in nondecreasing order, each value repeated as often as it is taken
 (`exists_equiv_monotone_comp_of_finite_setOf_le`), and along any such enumeration the values tend
-to infinity (`tendsto_comp_atTop_of_finite_setOf_le`). The finiteness hypothesis is the field of
-`Northcott f`, taken as an explicit hypothesis.
+to infinity (`tendsto_comp_atTop_of_finite_setOf_le`). The same holds for an infinite subset of `ι`
+(`Set.Infinite.exists_injective_monotone_comp_range_eq_of_finite_sep_le`). The finiteness
+hypothesis is the field of `Northcott f`, taken as an explicit hypothesis.
 
 This is how the eigenvalues of an operator with discrete spectrum, such as the Dirichlet
 eigenvalues of an elliptic operator on a bounded domain, are written as a sequence
@@ -70,6 +71,19 @@ theorem exists_equiv_monotone_comp_of_finite_setOf_le {ι α : Type*} [Infinite 
     rw [hre, hre]
     exact (Nat.Subtype.orderIsoOfNat (range r)).monotone hmn)
   exact hkey_le hkmn
+
+/-- **Nondecreasing enumeration of a set.** If only finitely many points `i` of an infinite set `s`
+satisfy `f i ≤ a`, for each `a`, then a sequence lists every point of `s` exactly once, with `f`
+nondecreasing along it. -/
+theorem _root_.Set.Infinite.exists_injective_monotone_comp_range_eq_of_finite_sep_le
+    {ι α : Type*} [LinearOrder α] {s : Set ι} (hs : s.Infinite) (f : ι → α)
+    (hf : ∀ a, {i ∈ s | f i ≤ a}.Finite) :
+    ∃ e : ℕ → ι, Function.Injective e ∧ Monotone (f ∘ e) ∧ range e = s := by
+  have := hs.to_subtype
+  obtain ⟨e, he⟩ := exists_equiv_monotone_comp_of_finite_setOf_le (fun i : s ↦ f i) fun a ↦
+    ((hf a).preimage Subtype.val_injective.injOn).subset fun i hi ↦ ⟨i.property, hi⟩
+  refine ⟨_, Subtype.val_injective.comp e.injective, he, ?_⟩
+  rw [e.surjective.range_comp, Subtype.range_coe]
 
 /-- Along any injective enumeration `e : ℕ → ι`, a family with finite sublevel sets tends to
 infinity. -/

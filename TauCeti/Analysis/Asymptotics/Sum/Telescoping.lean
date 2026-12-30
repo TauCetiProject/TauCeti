@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
 
 /-!
@@ -28,7 +29,9 @@ Telescoping also turns a bound on the increments of a convergent sequence into a
 convergence: if `v n → L` and `v (m + 1) - v m = O(m^{-(k + 1)})`, then `v n - L = O(n^{-k})`
 (`TauCeti.isBigO_sub_of_tendsto_of_isBigO_succ_sub`), since the terms `m^{-(k + 1)}` are dominated
 by those of the telescoping series `∑ (m^{-k} - (m + 1)^{-k})`
-(`TauCeti.inv_pow_succ_le_mul_inv_pow_sub_inv_pow`).
+(`TauCeti.inv_pow_succ_le_mul_inv_pow_sub_inv_pow`). Iterating this bounds solutions of a
+perturbed recursion: if `r n → 0` and `r (n + 1) = r n + O(n^{-2}) ‖r n‖ + O(n^{-(k + 1)})`, then
+`r n = O(n^{-k})` (`TauCeti.isBigO_inv_pow_of_tendsto_of_isBigO_succ_sub_sub`).
 
 The Stolz–Cesàro theorem also has a form for sequences tending to `0`: if `v → 0`, if the real
 sequence `w` is eventually nonincreasing, and if the increments of `v` are `o` of those of `w`,
@@ -136,6 +139,30 @@ theorem isBigO_sub_of_tendsto_of_isBigO_succ_sub {E : Type*} [NormedAddCommGroup
   rw [Real.norm_of_nonneg (by positivity)]
   refine le_of_tendsto (tendsto_const_nhds.sub hv).norm (eventually_atTop.2 ⟨n, fun M hM => ?_⟩)
   exact (htel hn hM).trans (by gcongr; simp)
+
+/-- **A rate of convergence for a perturbed recursion.** Suppose `r n → 0` and
+`r (n + 1) = r n + O(n^{-2}) ‖r n‖ + s n` with `s n = O(n^{-(k + 1)})`. Then `r n = O(n^{-k})`. -/
+theorem isBigO_inv_pow_of_tendsto_of_isBigO_succ_sub_sub {E : Type*} [NormedAddCommGroup E]
+    {r s : ℕ → E} (hr : Tendsto r atTop (𝓝 0)) {k : ℕ}
+    (h : (fun n => r (n + 1) - r n - s n) =O[atTop] fun n => ((n : ℝ) ^ 2)⁻¹ * ‖r n‖)
+    (hs : s =O[atTop] fun n => ((n : ℝ) ^ (k + 1))⁻¹) :
+    r =O[atTop] fun n => ((n : ℝ) ^ k)⁻¹ := by
+  -- Bootstrap: a bound `O(n^{-j})` for `j < k` improves to `O(n^{-(j + 1)})`.
+  suffices ∀ j ≤ k, r =O[atTop] fun n => ((n : ℝ) ^ j)⁻¹ from this k le_rfl
+  intro j hj
+  induction j with
+  | zero => simpa using hr.isBigO_one ℝ
+  | succ j ih =>
+    have h1 : (fun n : ℕ => ((n : ℝ) ^ 2)⁻¹ * ‖r n‖) =O[atTop] fun n => ((n : ℝ) ^ (j + 1 + 1))⁻¹ :=
+      ((isBigO_refl (fun n : ℕ => ((n : ℝ) ^ 2)⁻¹) atTop).mul (ih (by omega)).norm_left).congr_right
+        fun n => by rw [← mul_inv, ← pow_add, add_comm 2 j]
+    have h2 : (fun n : ℕ => ((n : ℝ) ^ (k + 1))⁻¹) =O[atTop]
+        fun n => ((n : ℝ) ^ (j + 1 + 1))⁻¹ := by
+      simpa only [Function.comp_def, inv_pow] using
+        (isBigO_pow_pow_nhds_zero_of_le (𝕜 := ℝ) (by omega : j + 1 + 1 ≤ k + 1)).comp_tendsto
+          tendsto_inv_atTop_nhds_zero_nat
+    have hinc := ((h.trans h1).add (hs.trans h2)).congr_left fun n => sub_add_cancel _ (s n)
+    simpa using isBigO_sub_of_tendsto_of_isBigO_succ_sub hr hinc
 
 /-- **Stolz–Cesàro for sequences tending to `0`.** Let `v` be a sequence in a seminormed group
 tending to `0`, and `w` an eventually nonincreasing real sequence. If

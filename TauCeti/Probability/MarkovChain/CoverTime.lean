@@ -188,7 +188,8 @@ theorem toENNReal_coverTime_eq_add_indicator [DecidableEq S] {B : Finset S} {y :
     obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hlt.ne_top
     -- Since `y` is not visited before time `n`, its entrance time counts from time `n`.
     rw [stoppedValue_of_eq hn.symm,
-      hittingAfter_eq_hittingAfter_shift_iterate_add (hn.trans_le hlt.le), ← hn, add_comm]
+      hittingAfter_eq_hittingAfter_shift_iterate_add (s := {y}) (x := ω) (m := 0) (n := n)
+        (by rw [zero_add]; exact hn.trans_le hlt.le), ← hn, add_comm]
     exact ENat.toENNReal_add _ _
   · rw [Set.indicator_of_notMem hlt, add_zero, hB, max_eq_right (not_lt.mp hlt)]
 
@@ -246,8 +247,10 @@ theorem coverTime_eq_coverTime_shift_iterate_add {A : Finset S} (hA : A.Nonempty
     coverTime A ω = coverTime A ((shift S)^[n] ω) + n := by
   refine le_antisymm (coverTime_le_coverTime_shift_iterate_add A ω n) ?_
   obtain ⟨z, hz, hzeq⟩ := exists_mem_coverTime_eq hA ((shift S)^[n] ω)
-  rw [hzeq, ← hittingAfter_eq_hittingAfter_shift_iterate_add
-    (hn.trans (Function.hittingAfter_set_antitone ω 0 (Set.singleton_subset_iff.mpr hz)))]
+  rw [hzeq, ← hittingAfter_eq_hittingAfter_shift_iterate_add (s := {z}) (x := ω) (m := 0)
+    (n := n) (by
+      rw [zero_add]
+      exact hn.trans (Function.hittingAfter_set_antitone ω 0 (Set.singleton_subset_iff.mpr hz)))]
   exact hittingAfter_le_coverTime hz ω
 
 /-- On each path, at most one state `y ∈ B` is still unvisited when the other states of `B`

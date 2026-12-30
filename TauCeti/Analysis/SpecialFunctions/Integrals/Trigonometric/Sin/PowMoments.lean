@@ -98,16 +98,12 @@ private theorem mul_sinPowMomentFactor_zero (ν : ℂ) :
 2 cos(πν/2)`. -/
 private theorem one_sub_sq_mul_sinPowMomentFactor_one (ν : ℂ) :
     (1 - ν ^ 2) * sinPowMomentFactor ν 1 = 2 * cos (π * ν / 2) := by
-  have h := inv_Gamma_mul_inv_Gamma_one_sub ((1 + ν) / 2)
-  rw [one_div_Gamma_eq_self_mul_one_div_Gamma_add_one ((1 + ν) / 2),
-    one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (1 - (1 + ν) / 2)] at h
-  have hs : sin (π * ((1 + ν) / 2)) = cos (π * ν / 2) := by
-    have e : (π : ℂ) * ((1 + ν) / 2) = π * ν / 2 + π / 2 := by ring
-    rw [e, sin_add_pi_div_two]
-  have e₁ : 1 + (((1 : ℕ) : ℂ) + ν) / 2 = (1 + ν) / 2 + 1 := by push_cast; ring
-  have e₂ : 1 + (((1 : ℕ) : ℂ) - ν) / 2 = 1 - (1 + ν) / 2 + 1 := by push_cast; ring
+  have h := mul_inv_Gamma_three_div_two_add_mul_inv_Gamma_three_div_two_sub (ν / 2)
+  rw [← mul_div_assoc] at h
+  have e₁ : 1 + (((1 : ℕ) : ℂ) + ν) / 2 = 3 / 2 + ν / 2 := by push_cast; ring
+  have e₂ : 1 + (((1 : ℕ) : ℂ) - ν) / 2 = 3 / 2 - ν / 2 := by push_cast; ring
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  rw [sinPowMomentFactor, e₁, e₂, ← hs]
+  rw [sinPowMomentFactor, e₁, e₂]
   linear_combination (norm := (field_simp; ring)) (2 * π) * h
 
 /-- Two integrations by parts: for a solution of `g'' = -ν² g`,

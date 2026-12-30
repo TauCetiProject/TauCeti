@@ -334,12 +334,11 @@ theorem finite_setOf_exists_mem_effectiveClasses_areaHom_le
   obtain rfl | ⟨ι, Flag, _, _, _, _, C, _, _, _, _, _, _, d, _, m, u, hu, -, -, rfl⟩ := hA
   · exact Set.mem_insert _ _
   refine Set.mem_insert_of_mem _ (hF p hu ?_)
-  -- The period is minus the area, which is nonnegative and at most `c`.
+  -- The period is the area, which is nonnegative and at most `c`.
   have hnn := areaHom_normalizationClass_nonneg (u := ⟨u, hu.continuous⟩) hu.contMDiff
     hu.isPseudoholomorphic (hσ p)
   rw [areaHom_apply] at hnn hc
-  rw [abs_le]
-  constructor <;> linarith
+  rwa [abs_of_nonneg hnn]
 
 /-- **Coefficients supported on effective classes form a Novikov series.** Under the hypotheses of
 `TauCeti.finite_setOf_exists_mem_effectiveClasses_areaHom_le`, a coefficient function on

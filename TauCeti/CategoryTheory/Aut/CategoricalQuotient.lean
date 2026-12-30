@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.IsLimit
+public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.SingleObj
 
 /-!
@@ -35,6 +36,14 @@ categorical quotients, such as their uniqueness up to isomorphism, are those of 
 * `TauCeti.CategoryTheory.IsCategoricalQuotient.hom_ext`,
   `TauCeti.CategoryTheory.IsCategoricalQuotient.eq_desc`: a morphism out of the quotient is
   determined by its composite with the quotient morphism.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.comp_isIso`: a categorical quotient followed by an
+  isomorphism is a categorical quotient.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.comp_iff_of_surjective`: restricting an action along
+  a surjective homomorphism does not change its categorical quotients.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.isIso_of_forall_eq_one`: the categorical quotient by
+  a trivial action is an isomorphism.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.of_map`: a functor which reflects colimits, such as
+  `Over S ⥤ C`, reflects categorical quotients.
 -/
 
 public section
@@ -82,6 +91,24 @@ theorem of_existsUnique_comp_eq (hq : ∀ g, (ρ g).asIso.hom ≫ q = q)
       simpa using s.w (j := SingleObj.star G) (j' := SingleObj.star G) g
     exact ⟨f', fun _ ↦ hf', fun f'' hf'' ↦ huniq f'' (hf'' (SingleObj.star G))⟩⟩
 
+/-- **A functor which reflects colimits reflects categorical quotients.** For the functor
+`Over.forget S`, this says that an invariant morphism over `S` is a categorical quotient among
+objects over `S` if it is one in `C`. -/
+theorem of_map {D : Type*} [Category* D] (F : C ⥤ D) [ReflectsColimitsOfShape (SingleObj G) F]
+    (hq : ∀ g, (ρ g).asIso.hom ≫ q = q)
+    (h : IsCategoricalQuotient ((F.mapAut X).comp ρ) (F.map q)) : IsCategoricalQuotient ρ q where
+  asIso_hom_comp := hq
+  nonempty_isColimit := by
+    let e : SingleObj.functor ((Aut.toEnd (X := X)).comp ρ) ⋙ F ≅
+        SingleObj.functor ((Aut.toEnd (X := F.obj X)).comp ((F.mapAut X).comp ρ)) :=
+      NatIso.ofComponents fun _ ↦ Iso.refl _
+    -- the legs of the two cocones are both `F.map q`, by definition
+    exact ⟨isColimitOfReflects F <| ((IsColimit.precomposeHomEquiv e _).symm
+      h.nonempty_isColimit.some).ofIsoColimit <|
+      Cocone.ext (Iso.refl _) fun _ ↦ (Category.comp_id _).trans (Category.id_comp _)⟩
+
+section
+
 variable (h : IsCategoricalQuotient ρ q)
 
 include h
@@ -105,6 +132,34 @@ theorem comp_desc {Z : C} (f : X ⟶ Z) (hf : ∀ g, (ρ g).asIso.hom ≫ f = f)
 theorem eq_desc {Z : C} {f : X ⟶ Z} (hf : ∀ g, (ρ g).asIso.hom ≫ f = f) {f' : Y ⟶ Z}
     (hf' : q ≫ f' = f) : f' = h.desc f hf :=
   h.hom_ext (hf'.trans (h.comp_desc f hf).symm)
+
+/-- A categorical quotient followed by an isomorphism is a categorical quotient. -/
+theorem comp_isIso {Z : C} (e : Y ⟶ Z) [IsIso e] : IsCategoricalQuotient ρ (q ≫ e) where
+  asIso_hom_comp g := h.asIso_hom_comp_assoc g e
+  nonempty_isColimit :=
+    let i : Y ≅ Z := asIso e
+    ⟨h.nonempty_isColimit.some.ofIsoColimit (Cocone.ext i)⟩
+
+/-- The categorical quotient by an action which is trivial is an isomorphism. -/
+theorem isIso_of_forall_eq_one (hρ : ∀ g, ρ g = 1) : IsIso q := by
+  have h₁ (g : G) : (ρ g).asIso.hom ≫ 𝟙 X = 𝟙 X := by simp [hρ]
+  exact ⟨h.desc (𝟙 X) h₁, h.comp_desc _ _, h.hom_ext (by simp)⟩
+
+end
+
+/-- **Categorical quotients only depend on the image of the action.** If the action of `K` is the
+restriction of the action `ρ` of `G` along a surjective homomorphism `K →* G`, then the categorical
+quotients by `K` are those by `G`. -/
+theorem comp_iff_of_surjective {K : Type*} [Monoid K] {f : K →* G} (hf : Function.Surjective f) :
+    IsCategoricalQuotient (ρ.comp f) q ↔ IsCategoricalQuotient ρ q := by
+  have key {Z : C} (k : X ⟶ Z) : (∀ a, (ρ.comp f a).asIso.hom ≫ k = k) ↔
+      ∀ g, (ρ g).asIso.hom ≫ k = k :=
+    (hf.forall (p := fun g ↦ (ρ g).asIso.hom ≫ k = k)).symm
+  constructor <;> intro h
+  · exact of_existsUnique_comp_eq ((key q).mp h.asIso_hom_comp) fun Z k hk ↦
+      ⟨h.desc k ((key k).mpr hk), h.comp_desc _ _, fun _ ↦ h.eq_desc _⟩
+  · exact of_existsUnique_comp_eq ((key q).mpr h.asIso_hom_comp) fun Z k hk ↦
+      ⟨h.desc k ((key k).mp hk), h.comp_desc _ _, fun _ ↦ h.eq_desc _⟩
 
 end IsCategoricalQuotient
 

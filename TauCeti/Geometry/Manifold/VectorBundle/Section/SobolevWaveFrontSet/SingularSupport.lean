@@ -204,7 +204,7 @@ theorem waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet
   · -- Otherwise `T` is microlocally `H^s` for every `s` on a neighbourhood of `p`.
     by_contra hW'
     refine hT (isMicrolocallySmoothAt_iff_eventually_forall_isMicrolocallySobolevAt.2 ?_)
-    filter_upwards [hW, (isOpen_zeroSectionCompl (E →L[ℝ] ℝ)
+    filter_upwards [hW, (isOpen_zeroSectionCompl ℝ (E →L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)).mem_nhds (mem_zeroSectionCompl.2 hp)]
       with q hqW hq s
     by_contra hs

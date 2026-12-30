@@ -202,7 +202,7 @@ theorem IsPoissonRandomMeasure.measure_apply_ne_zero_le
         measure_mono fun _ hω h0 ↦ hω (measure_mono_null (subset_toMeasurable Λ A) h0)
     _ = 1 - P {ω | N ω B = 0} := prob_compl_eq_one_sub hm
     _ = 1 - ENNReal.expNeg (Λ B) := by rw [h.measure_apply_eq_zero_eq_expNeg hB]
-    _ ≤ Λ B := (ENNReal.one_sub_expNeg_le_min _).trans (min_le_left _ _)
+    _ ≤ Λ B := ENNReal.one_sub_expNeg_le _
     _ = Λ A := measure_toMeasurable A
 
 /-- A measurable set `A` of finite intensity receives no point of a Poisson random measure with

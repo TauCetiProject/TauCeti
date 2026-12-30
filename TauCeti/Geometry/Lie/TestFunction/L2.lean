@@ -18,7 +18,8 @@ A test function on a manifold `M` (a smooth compactly supported complex function
 every measure that is finite on compact sets. This file forgets a test function to a compactly
 supported continuous function (`TauCeti.LieTestFunction.toCompactlySupportedContinuousMap`),
 defines its class in `L²(M, μ)` as a complex-linear map (`TauCeti.LieTestFunction.toL2`) through
-`CompactlySupportedContinuousMap.toLp`, computes the inner product of two classes
+`CompactlySupportedContinuousMap.toLp`, computes the inner product of a class with an element of
+`L²(M, μ)` (`TauCeti.LieTestFunction.inner_toL2_left`) and of two classes
 (`TauCeti.LieTestFunction.inner_toL2`), identifies the classes of the conjugate `ū`
 (`TauCeti.LieTestFunction.toL2_conj`) and of the composite `u ∘ Φ` with a measure-preserving
 diffeomorphism (`TauCeti.LieTestFunction.toL2_compDiffeomorph`), and shows that the map is
@@ -84,13 +85,22 @@ theorem toL2_conj (u : LieTestFunction I M) :
     coeFn_toL2 μ u] with x h₁ h₂ h₃
   rw [h₁, h₂, Pi.star_apply, h₃, conj_apply, RCLike.star_def]
 
+/-- The `L²` inner product of the class of a test function `u` with any `v ∈ L²(M, μ)` is
+`∫ conj(u) v dμ`. -/
+theorem inner_toL2_left (u : LieTestFunction I M) (v : Lp ℂ 2 μ) :
+    ⟪toL2 μ u, v⟫_ℂ = ∫ x, conj (u x) * v x ∂μ := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_toL2 μ u] with x hu
+  rw [hu, RCLike.inner_apply, mul_comm]
+
 /-- The `L²` inner product of the classes of two test functions is `∫ conj(u) v dμ`. -/
 theorem inner_toL2 (u v : LieTestFunction I M) :
     ⟪toL2 μ u, toL2 μ v⟫_ℂ = ∫ x, conj (u x) * v x ∂μ := by
-  rw [L2.inner_def]
+  rw [inner_toL2_left]
   refine integral_congr_ae ?_
-  filter_upwards [coeFn_toL2 μ u, coeFn_toL2 μ v] with x hu hv
-  rw [hu, hv, RCLike.inner_apply, mul_comm]
+  filter_upwards [coeFn_toL2 μ v] with x hv
+  rw [hv]
 
 /-- A test function is determined by its class in `L²(M, μ)` when `μ` charges every nonempty open
 set. -/
