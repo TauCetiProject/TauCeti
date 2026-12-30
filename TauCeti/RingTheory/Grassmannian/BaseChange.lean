@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import TauCeti.Algebra.TensorProduct.Ideal
 public import TauCeti.RingTheory.Grassmannian.Basic
 
 import Mathlib.RingTheory.Flat.Equalizer
@@ -27,9 +28,12 @@ kernels are transitive along towers of coefficient algebras.
 
 The extended kernel is spanned by the tensors `1 ⊗ x` (`toSubmodule_baseChange_eq_span`).
 Extension of scalars commutes with transport along a linear equivalence
-(`grassmannianCongr_baseChange`). Base change along an isomorphism `A ≃ B` of coefficient algebras
-is a bijection on points (`mapEquiv`). On quotients of finite powers `Aᶥ` and `Bᶥ` this holds for
-every isomorphism of rings (`piMapEquiv`).
+(`grassmannianCongr_baseChange`); for a linear isomorphism `M ≃ H` with an `R`-algebra carrying
+the kernel onto an ideal `J`, the transported extended kernel is the ideal `A ⊗ J`
+(`toSubmodule_grassmannianCongr_baseChange_eq_restrictScalars_rightTensorIdeal`). Base change
+along an isomorphism `A ≃ B` of coefficient algebras is a bijection on points (`mapEquiv`). On
+quotients of finite powers `Aᶥ` and `Bᶥ` this holds for every isomorphism of rings
+(`piMapEquiv`).
 
 Let `f : M → N` be linear over `R`, and let `V` be a point of `M` over `R` and `V'` a point of
 `N` over `A` of the same quotient rank. Suppose the kernel of `V'` contains `f(V)`. If the map
@@ -115,48 +119,6 @@ theorem grassmannianCongr_lid_baseChange (P : G(k, M; R)) :
   ext : 1
   simp [Submodule.baseChange_eq_span, ← TensorProduct.toLinearMap_symm_lid, ← Submodule.map_comp]
 
-/-- Extending scalars of a point `P` of `G(k, M; R)` from `R` to itself and transporting it along
-`R ⊗[R] e` for a linear isomorphism `e : M ≃ₗ[R] M'` gives the point of `G(k, R ⊗[R] M'; R)` whose
-kernel is the preimage under `R ⊗[R] M' ≃ M'` of the image under `e` of the kernel of `P`. -/
-theorem toSubmodule_grassmannianCongr_baseChange_self {M' : Type*} [AddCommGroup M']
-    [Module R M'] (e : M ≃ₗ[R] M') (P : G(k, M; R)) :
-    ((e.baseChange R R M M').grassmannianCongr (P.baseChange R)).toSubmodule =
-      (P.toSubmodule.map e.toLinearMap).comap (TensorProduct.lid R M').toLinearMap := by
-  have hlid (x : R ⊗[R] M) :
-      TensorProduct.lid R M' (e.baseChange R R M M' x) = e (TensorProduct.lid R M x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul r m => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have hP : (P.baseChange R).toSubmodule.map (TensorProduct.lid R M).toLinearMap =
-      P.toSubmodule := by
-    rw [← LinearEquiv.toSubmodule_grassmannianCongr_apply, grassmannianCongr_lid_baseChange]
-  have hx (x : R ⊗[R] M') : e.symm (TensorProduct.lid R M' x) =
-      TensorProduct.lid R M ((e.baseChange R R M M').symm x) := by
-    rw [LinearEquiv.symm_apply_eq, ← hlid, LinearEquiv.apply_symm_apply]
-  ext x
-  rw [LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map_equiv, Submodule.mem_comap,
-    LinearEquiv.coe_toLinearMap, Submodule.mem_map_equiv, hx, ← hP, Submodule.mem_map_equiv,
-    LinearEquiv.symm_apply_apply]
-
-/-- Let `e : M ≃ₗ[R] H` identify `M` with an `R`-algebra `H`, and let `P` be a point of
-`G(k, M; R)` whose kernel is carried by `e` onto an ideal `J` of `H`. Then extending scalars of `P`
-from `R` to itself and transporting it along `R ⊗[R] e` gives the point of `G(k, R ⊗[R] H; R)`
-whose kernel is the extension of `J` along `H → R ⊗[R] H`. -/
-theorem toSubmodule_grassmannianCongr_baseChange_self_eq_restrictScalars_map {H : Type*}
-    [Ring H] [Algebra R H] (e : M ≃ₗ[R] H) (P : G(k, M; R)) (J : Ideal H)
-    (hJ : J.restrictScalars R = P.toSubmodule.map e.toLinearMap) :
-    ((e.baseChange R R M H).grassmannianCongr (P.baseChange R)).toSubmodule =
-      (J.map (Algebra.TensorProduct.includeRight : H →ₐ[R] R ⊗[R] H)).restrictScalars R := by
-  rw [toSubmodule_grassmannianCongr_baseChange_self, ← hJ]
-  -- `H → R ⊗[R] H` is the inverse of `R ⊗[R] H ≃ H`, so extension along it is preimage under `lid`
-  have h : ((Algebra.TensorProduct.includeRight : H →ₐ[R] R ⊗[R] H) : H →+* R ⊗[R] H) =
-      ((Algebra.TensorProduct.lid R H).toRingEquiv.symm : H →+* R ⊗[R] H) := by
-    ext h
-    simp
-  rw [h, Ideal.map_symm, ← Algebra.TensorProduct.lid_toLinearEquiv]
-  -- both sides are the preimage of `J` under `lid`
-  rfl
-
 /-- **Points along an isomorphism of coefficient algebras.** An isomorphism `f : A ≃ₐ[R] B`
 identifies the points of the Grassmannian of `M` over `A` with those over `B`, by base change along
 `f`. -/
@@ -232,6 +194,23 @@ theorem grassmannianCongr_baseChange {M' : Type*} [AddCommGroup M'] [Module R M'
   rw [LinearEquiv.toSubmodule_grassmannianCongr_apply, LinearEquiv.coe_baseChange,
     toSubmodule_baseChange, toSubmodule_baseChange,
     LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.baseChange_map]
+
+variable (A) in
+/-- Let `e : M ≃ₗ[R] H` identify `M` with an `R`-algebra `H`, and let `P` be a point of
+`G(k, M; R)` whose kernel is carried by `e` onto an ideal `J` of `H`. Then extending scalars of `P`
+to `A` and transporting it along `A ⊗[R] e` gives the point of `G(k, A ⊗[R] H; A)` whose kernel is
+the ideal `A ⊗ J` of `A ⊗[R] H` generated by `J`. -/
+theorem toSubmodule_grassmannianCongr_baseChange_eq_restrictScalars_rightTensorIdeal {H : Type*}
+    [Ring H] [Algebra R H] (P : G(k, M; R)) (e : M ≃ₗ[R] H) (J : Ideal H)
+    (hJ : J.restrictScalars R = P.toSubmodule.map e.toLinearMap) :
+    ((e.baseChange R A M H).grassmannianCongr (P.baseChange A)).toSubmodule =
+      (Ideal.rightTensorIdeal R A J).restrictScalars A := by
+  rw [grassmannianCongr_baseChange, toSubmodule_baseChange,
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, ← hJ]
+  -- both sides are `A ⊗ J`, compared as `R`-submodules
+  refine Submodule.restrictScalars_injective R _ _ ?_
+  rw [Submodule.restrictScalars_restrictScalars,
+    Ideal.restrictScalars_rightTensorIdeal_eq_baseChange]
 
 section Span
 

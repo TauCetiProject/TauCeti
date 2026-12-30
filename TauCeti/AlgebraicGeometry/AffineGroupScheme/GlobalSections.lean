@@ -188,8 +188,11 @@ isomorphism of schemes. -/
 @[simp]
 theorem globalSectionsBialgEquivOfIso_apply
     (e : Grp.mk (G.asOver (Spec R)) ≅ Grp.mk (G'.asOver (Spec R))) (x : Γ(G', ⊤)) :
-    globalSectionsBialgEquivOfIso R e x = e.hom.hom.hom.left.appTop x :=
-  globalSectionsBialgHomOfHom_apply R e.hom x
+    globalSectionsBialgEquivOfIso R e x = e.hom.hom.hom.left.appTop x := by
+  -- the underlying map is the one `CommRingCat.globalSectionsBialgHomOfHom` builds from `e.hom`
+  rw [globalSectionsBialgEquivOfIso, CommHopfAlgCat.ofIso_apply, Iso.unop_hom,
+    Functor.FullyFaithful.preimageIso_hom, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
+    ← globalSectionsBialgHomOfHom_apply R e.hom x, globalSectionsBialgHomOfHom]
 
 end Hom
 

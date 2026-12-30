@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.GlobalSections
+public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Coordinate
 
-import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
 
 /-!
 # Closed subgroup schemes of affine group schemes are cut out by Hopf ideals
@@ -25,9 +26,11 @@ surjective bialgebra map `Γ(Y, ⊤) → Γ(V(I), ⊤)` given by pullback of fun
 
 This is the ideal-sheaf form, over an arbitrary affine group scheme, of one direction of the
 classification of closed subgroup schemes of `Spec H` by Hopf ideals of `H`
-(`TauCeti.CommHopfAlgCat.hopfIdealOrderIsoClosedSubgroup`). It is used to read off the Hopf-ideal
-condition on the affine pieces of a closed subgroup scheme of a group scheme with affine structure
-morphism.
+(`TauCeti.CommHopfAlgCat.hopfIdealOrderIsoClosedSubgroup`). Applied to the affine pieces
+`G ×_X Spec Γ(X, U)` of a group scheme `G` over `X` whose structure morphism is affine, it shows
+that a closed subgroup scheme of `G` is cut out over each affine open `U` of `X` by a Hopf ideal of
+the coordinate Hopf algebra over `Γ(X, U)`
+(`AlgebraicGeometry.Scheme.IdealSheafData.isHopfIdeal_ideal_comap_pullbackFst`).
 
 ## References
 
@@ -76,5 +79,23 @@ theorem isHopfIdeal_ideal_top (I : Y.IdealSheafData)
     exact iff_of_eq (congrArg (· = 0) (CommRingCat.globalSectionsBialgHomOfHom_apply R e x))
   rw [← hker]
   infer_instance
+
+/-- **Closed subgroup schemes are cut out by Hopf ideals over affine opens of the base.** Let `G`
+be a group scheme over `X` whose structure morphism is affine, and `I` an ideal sheaf on `G` whose
+closed subscheme is a subgroup scheme of `G`. Over an affine open `U` of `X`, the ideal of
+`V(I) ×_X U` in the affine group scheme `G ×_X U` over `Spec Γ(X, U)` is a Hopf ideal. -/
+theorem isHopfIdeal_ideal_comap_pullbackFst {X : Scheme.{u}} {G : Over X} [GrpObj G]
+    [IsAffineHom G.hom] (I : G.left.IdealSheafData)
+    (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ G.hom)),
+      IsMonHom (Over.homMk I.subschemeι : Over.mk (I.subschemeι ≫ G.hom) ⟶ G))
+    (U : X.affineOpens) :
+    ((I.comap (Limits.pullback.fst G.hom U.property.fromSpec)).ideal
+      ⟨⊤, isAffineOpen_top _⟩).IsHopfIdeal Γ(X, U.val) := by
+  -- the inverse image of `V(I)` in the base change `G ×_X U` is a subgroup scheme of it
+  have h := TauCeti.GroupScheme.exists_grpObj_isMonHom_comap
+    (G' := ((Over.pullback U.property.fromSpec).mapGrp.obj (Grp.mk G)).X)
+    (g := Limits.pullback.fst G.hom U.property.fromSpec) Limits.pullback.condition
+    (TauCeti.GroupScheme.pullback_mul_left_fst (G := G) U.property.fromSpec) I hI
+  exact isHopfIdeal_ideal_top (R := Γ(X, U.val)) _ h
 
 end AlgebraicGeometry.Scheme.IdealSheafData

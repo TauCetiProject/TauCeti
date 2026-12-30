@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Grassmannian.BaseChange
 public import TauCeti.RingTheory.Grassmannian.ClosedCondition
 
 import TauCeti.Algebra.Bialgebra.BaseChange
-import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 
 /-!
@@ -27,8 +26,11 @@ a two-sided Hopf ideal is a closed condition on the Grassmannian: there is an id
 `N.hopfIdealLocus` of `A` such that, for every `R`-algebra map `f : A → B`, the base change of `N`
 to `B` is a two-sided Hopf ideal of `B ⊗[R] H` exactly when `f` kills `N.hopfIdealLocus`
 (`Module.Grassmannian.hopfIdealLocus_le_ker_iff`). The formation of the ideal commutes with base
-change (`Module.Grassmannian.hopfIdealLocus_map`). This is the input for cutting out, inside the
-Grassmannian scheme, the closed subscheme which parametrises the subgroup schemes of rank `k`.
+change (`Module.Grassmannian.hopfIdealLocus_map`). A point over `R` whose kernel is a two-sided Hopf
+ideal of `H`, extended to `A`, lies on the locus
+(`Module.Grassmannian.hopfIdealLocus_grassmannianCongr_baseChange_eq_bot`). This is the input for
+cutting out, inside the Grassmannian scheme, the closed subscheme which parametrises the subgroup
+schemes of rank `k`.
 
 The ideal is the sum of five contents, one for each condition. Write `π : A ⊗[R] H → Q` for the
 quotient by `N`. The image of `N` under the counit, under `π ∘ S` for the antipode `S`, under
@@ -440,31 +442,29 @@ theorem hopfIdealLocus_grassmannianCongr (e : H ≃ₐc[R] H') (N : G(k, A ⊗[R
 
 end Congr
 
-section Self
+section BaseChangeHopfIdeal
 
 variable {R : Type u} [CommRing R] {k : ℕ} {M : Type v} [AddCommGroup M] [Module R M]
-  {H : Type*} [CommRing H] [HopfAlgebra R H]
+  {H : Type*} [Ring H] [HopfAlgebra R H] (A : Type u) [CommRing A] [Algebra R A]
 
-/-- Let `e : M ≃ₗ[R] H` identify `M` with a commutative Hopf algebra `H` over `R`, and let `P` be
-a point of `G(k, M; R)` whose kernel is carried by `e` onto a Hopf ideal of `H`. Then extending
-scalars of `P` from `R` to itself and transporting it along `R ⊗[R] e` gives a point of
-`G(k, R ⊗[R] H; R)` on the Hopf-ideal locus. -/
-theorem hopfIdealLocus_grassmannianCongr_baseChange_self_eq_bot (e : M ≃ₗ[R] H)
-    (P : G(k, M; R)) (J : Ideal H) [J.IsHopfIdeal R]
+/-- Let `e : M ≃ₗ[R] H` identify `M` with a Hopf algebra `H` over `R`, and let `P` be a point of
+`G(k, M; R)` whose kernel is carried by `e` onto a two-sided Hopf ideal `J` of `H`. Then extending
+scalars of `P` to `A` and transporting it along `A ⊗[R] e` gives a point of `G(k, A ⊗[R] H; A)` on
+the Hopf-ideal locus. -/
+theorem hopfIdealLocus_grassmannianCongr_baseChange_eq_bot (P : G(k, M; R)) (e : M ≃ₗ[R] H)
+    (J : Ideal H) [J.IsTwoSided] [J.IsHopfIdeal R]
     (hJ : J.restrictScalars R = P.toSubmodule.map e.toLinearMap) :
-    ((e.baseChange R R M H).grassmannianCongr (P.baseChange R)).hopfIdealLocus = ⊥ := by
-  -- the kernel is the preimage of `J` under the bialgebra isomorphism `R ⊗[R] H ≃ H`
-  let J' : TauCeti.HopfIdeal R H := TauCeti.HopfIdeal.ofIsHopfIdeal (R := R) J
-  refine (hopfIdealLocus_eq_bot_iff _).2 ⟨(J'.comapOfSurjective
-    (Bialgebra.TensorProduct.lid R H).toBialgHom
-    (Bialgebra.TensorProduct.lid R H).surjective).toIdeal, ?_, inferInstance, inferInstance⟩
-  ext x
-  rw [Submodule.restrictScalars_mem, TauCeti.HopfIdeal.mem_toIdeal,
-    toSubmodule_grassmannianCongr_baseChange_self, ← hJ]
-  refine TauCeti.HopfIdeal.mem_comapOfSurjective.trans ?_
-  rw [← TauCeti.HopfIdeal.mem_toIdeal, TauCeti.HopfIdeal.ofIsHopfIdeal_toIdeal]
-  rfl
+    ((e.baseChange R A M H).grassmannianCongr (P.baseChange A)).hopfIdealLocus = ⊥ := by
+  -- the point is the base change along `R → A` of the transported point over `R`
+  rw [grassmannianCongr_baseChange, ← map_baseChange (Algebra.ofId R A)]
+  refine hopfIdealLocus_map_eq_bot ?_ _
+  -- over `R`, the bialgebra isomorphism `R ⊗[R] H ≃ H` carries its kernel onto `J`
+  refine (hopfIdealLocus_eq_bot_iff _).2
+    ((Bialgebra.TensorProduct.lid R H).exists_isHopfIdeal_map_iff.1 ⟨J, ?_, ‹_›, ‹_›⟩)
+  rw [Bialgebra.TensorProduct.lid_toAlgEquiv, ← AlgEquiv.toLinearEquiv_toLinearMap,
+    Algebra.TensorProduct.lid_toLinearEquiv, ← LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    grassmannianCongr_lid_baseChange, LinearEquiv.toSubmodule_grassmannianCongr_apply, hJ]
 
-end Self
+end BaseChangeHopfIdeal
 
 end Module.Grassmannian
