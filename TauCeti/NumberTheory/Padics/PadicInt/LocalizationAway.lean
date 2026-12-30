@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Multiplicity
-import TauCeti.RingTheory.LocalRing.GenericFibre
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.Localization.Ideal
 
 /-!
@@ -58,8 +58,8 @@ finite extension of `ℚ_p`, inverting `p` in an `O`-algebra is the same as inve
 * `IsLocalization.Away.toPadic_mk'` and `IsLocalization.Away.toPadic_injective`: `ℤ[1/p] → ℚ_p`
   sends `b / s` to `b / s`, and is injective.
 * `IsLocalization.Away.exists_intCast_eq_of_norm_toPadic_le_one`: `ℤ[1/p] ∩ ℤ_p = ℤ`.
-* `TauCeti.PadicInt.isLocalization_away_natCast_iff`: for `O` integral over `ℤ_p` with uniformizer `π`,
-  inverting `p` in an `O`-algebra is the same as inverting `π`.
+* `TauCeti.PadicInt.isLocalization_away_natCast_iff`: for `O` integral over `ℤ_p` with uniformizer
+  `π`, inverting `p` in an `O`-algebra is the same as inverting `π`.
 -/
 
 public section

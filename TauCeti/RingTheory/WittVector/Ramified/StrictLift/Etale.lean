@@ -100,11 +100,11 @@ private theorem formallyEtale_algebraMap_comp_map_id (hπ' : π' ∈ nonZeroDivi
   let : Algebra U S' := ((c : S →+* S').comp (algebraMap U S)).toAlgebra
   have : IsScalarTower U S S' := .of_algebraMap_eq fun _ ↦ rfl
   have hUS (u : U) : c (algebraMap U S u) = algebraMap O' S' (algebraMap U O' u) := by
-    have h₁ := hU.coefficientMapEquiv_tmul hρ hρ' 1 (algebraMap U S u)
-    have h₂ := hU.coefficientMapEquiv_tmul hρ hρ' (algebraMap U O' u) 1
-    rw [Algebra.algebraMap_eq_smul_one, ← TensorProduct.smul_tmul,
-      ← Algebra.algebraMap_eq_smul_one, h₂] at h₁
-    simpa [c, Algebra.algebraMap_eq_smul_one u] using h₁.symm
+    have h := congrArg (hU.coefficientMapEquiv hρ hρ')
+      (Algebra.TensorProduct.tmul_one_eq_one_tmul (A := O') (B := S) u)
+    rw [hU.coefficientMapEquiv_tmul, hU.coefficientMapEquiv_tmul, map_one, map_one, mul_one,
+      one_mul] at h
+    exact h.symm
   have : IsScalarTower U O' S' := .of_algebraMap_eq fun u ↦ hUS u
   -- The square `U → O' → S'`, `U → S → S'` is a pushout.
   have : Algebra.IsPushout U O' S S' := by

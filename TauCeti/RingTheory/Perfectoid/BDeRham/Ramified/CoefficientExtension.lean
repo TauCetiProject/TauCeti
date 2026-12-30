@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Map
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.CoefficientExtension
 
 import TauCeti.RingTheory.Etale.Lifting
-import TauCeti.RingTheory.LocalRing.GenericFibre
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 
 /-!
 # Independence of the completed local period ring of the coefficient ring
@@ -106,6 +106,17 @@ local notation "B'⁺" => BDeRhamPlus π' R p f' Q'
 -- localized ring, which is not definitionally equal to it.
 attribute [local instance high] Ring.toIntAlgebra
 
+omit [Finite (ResidueField O)] [Finite (ResidueField O')] [Fact (π ∈ nonZeroDivisors O)]
+  [Fact (π' ∈ nonZeroDivisors O')] [CharP (R ⧸ Ideal.span {algebraMap O R π}) p]
+  [IsAdicComplete (Ideal.span {algebraMap O R π}) R]
+  [CharP (R ⧸ Ideal.span {algebraMap O' R π'}) p]
+  [IsAdicComplete (Ideal.span {algebraMap O' R π'}) R] in
+/-- The ring `R[1/π]` is also the localization of `R` away from `π'`. -/
+local instance isLocalization_away_localizationAway [Algebra.IsIntegral O O'] :
+    IsLocalization.Away (algebraMap O' R π') (Localization.Away (algebraMap O R π)) :=
+  (IsLocalRing.isLocalization_away_algebraMap_iff (π := π) (ϖ := π') Fact.out Fact.out _).1
+    inferInstance
+
 section Integral
 
 variable [Algebra.IsIntegral O O']
@@ -160,9 +171,6 @@ theorem comap_untiltIdeal_coefficientMapAway :
     (untiltIdeal π' R p f' Q').comap (coefficientMapAway π π' R p f f' Q Q') =
       untiltIdeal π R p f Q := by
   let C := Localization.Away (algebraMap O R π)
-  have : IsLocalization.Away (algebraMap O' R π') C :=
-    (IsLocalRing.isLocalization_away_algebraMap_iff (π := π) (ϖ := π') Fact.out Fact.out C).1
-      inferInstance
   ext x
   rw [Ideal.mem_comap, mem_untiltIdeal_iff π' R p f' Q' C, mem_untiltIdeal_iff π R p f Q C,
     fontaineThetaAway_coefficientMapAway]
@@ -344,9 +352,6 @@ theorem comap_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap_of_fg (h : (untiltIdeal
     (bDeRhamPlusIdeal π' R p f' Q').comap (bDeRhamPlusCoefficientMap π π' R p f f' Q Q') =
       bDeRhamPlusIdeal π R p f Q := by
   let C := Localization.Away (algebraMap O R π)
-  have : IsLocalization.Away (algebraMap O' R π') C :=
-    (IsLocalRing.isLocalization_away_algebraMap_iff (π := π) (ϖ := π') Fact.out Fact.out C).1
-      inferInstance
   refine le_antisymm (fun x hx ↦ ?_) (Ideal.map_le_iff_le_comap.1
     (map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap_le π π' R p f f' Q Q'))
   -- Fontaine's map over `O'` kills the image of `x`, so the one over `O` kills `x`.
@@ -396,9 +401,6 @@ theorem bDeRhamPlusCoefficientMap_bijective
       (fontaineThetaAway π R p f Q (Localization.Away (algebraMap O R π)))) :
     Function.Bijective (bDeRhamPlusCoefficientMap π π' R p f f' Q Q') := by
   let C := Localization.Away (algebraMap O R π)
-  have : IsLocalization.Away (algebraMap O' R π') C :=
-    (IsLocalRing.isLocalization_away_algebraMap_iff (π := π) (ϖ := π') Fact.out Fact.out C).1
-      inferInstance
   let := coefficientAwayAlgebra π π' R p f f' Q Q'
   have : Algebra.FormallyEtale L L' := formallyEtale_coefficientMapAway π π' R p f f' Q Q'
   refine AdicCompletion.mapₐ_bijective _ _ (Algebra.FormallyEtale.quotientMap_pow_bijective
@@ -429,6 +431,20 @@ theorem bDeRhamPlusCoefficientEquiv_apply (x : B⁺) :
       bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x :=
   (rfl)
 
+/-- The inverse of `bDeRhamPlusCoefficientEquiv` cancels `bDeRhamPlusCoefficientMap`. -/
+@[simp]
+theorem bDeRhamPlusCoefficientEquiv_symm_bDeRhamPlusCoefficientMap (x : B⁺) :
+    (bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ).symm
+      (bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x) = x :=
+  (bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ).symm_apply_apply x
+
+/-- `bDeRhamPlusCoefficientMap` cancels the inverse of `bDeRhamPlusCoefficientEquiv`. -/
+@[simp]
+theorem bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientEquiv_symm (x : B'⁺) :
+    bDeRhamPlusCoefficientMap π π' R p f f' Q Q'
+      ((bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ).symm x) = x :=
+  (bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ).apply_symm_apply x
+
 /-- The inverse of `bDeRhamPlusCoefficientEquiv` is compatible with Fontaine's maps. -/
 @[simp]
 theorem fontaineThetaBDeRhamPlus_bDeRhamPlusCoefficientEquiv_symm
@@ -439,7 +455,7 @@ theorem fontaineThetaBDeRhamPlus_bDeRhamPlusCoefficientEquiv_symm
         ((bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ).symm x) =
       fontaineThetaBDeRhamPlus π' R p f' Q' C x := by
   rw [← fontaineThetaBDeRhamPlus_bDeRhamPlusCoefficientMap π π' R p f f' Q Q' C,
-    ← bDeRhamPlusCoefficientEquiv_apply π π' R p f f' Q Q' hθ, RingEquiv.apply_symm_apply]
+    bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientEquiv_symm]
 
 variable (h : (untiltIdeal π R p f Q).FG)
 
@@ -501,6 +517,16 @@ theorem bDeRhamCoefficientEquivOfFG_algebraMap (x : B⁺) :
       algebraMap B'⁺ (BDeRham π' R p f' Q') (bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x) :=
   IsLocalization.ringEquivOfRingEquiv_eq _ x
 
+/-- The inverse of `bDeRhamCoefficientEquivOfFG` extends that of `bDeRhamPlusCoefficientEquiv`. -/
+@[simp]
+theorem bDeRhamCoefficientEquivOfFG_symm_algebraMap (x : B'⁺) :
+    (bDeRhamCoefficientEquivOfFG π π' R p f f' Q Q' hθ h).symm
+        (algebraMap B'⁺ (BDeRham π' R p f' Q') x) =
+      algebraMap B⁺ (BDeRham π R p f Q)
+        ((bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ).symm x) := by
+  rw [RingEquiv.symm_apply_eq, bDeRhamCoefficientEquivOfFG_algebraMap,
+    bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientEquiv_symm]
+
 end Surjective
 
 section IntegralPerfectoid
@@ -553,6 +579,15 @@ theorem bDeRhamCoefficientEquiv_algebraMap (x : B⁺) :
     bDeRhamCoefficientEquiv π π' R p f f' Q Q' (algebraMap B⁺ (BDeRham π R p f Q) x) =
       algebraMap B'⁺ (BDeRham π' R p f' Q') (bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x) :=
   bDeRhamCoefficientEquivOfFG_algebraMap π π' R p f f' Q Q' _ _ x
+
+/-- The inverse of `bDeRhamCoefficientEquiv` extends that of `bDeRhamPlusCoefficientEquiv`. -/
+@[simp]
+theorem bDeRhamCoefficientEquiv_symm_algebraMap (x : B'⁺) :
+    (bDeRhamCoefficientEquiv π π' R p f f' Q Q').symm (algebraMap B'⁺ (BDeRham π' R p f' Q') x) =
+      algebraMap B⁺ (BDeRham π R p f Q) ((bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q'
+        (surjective_fontaineThetaAway π R p f Q _
+          surjective_fontaineTheta_of_isIntegralPerfectoid)).symm x) :=
+  bDeRhamCoefficientEquivOfFG_symm_algebraMap π π' R p f f' Q Q' _ _ x
 
 end IntegralPerfectoid
 

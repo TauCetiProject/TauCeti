@@ -32,6 +32,8 @@ gives the result.
 
 ## Main results
 
+* `TauCeti.RamifiedWittVector.surjective_fontaineThetaAway_iff_surjective_fontaineThetaInvertP`:
+  after inverting `p`, one Fontaine map is surjective exactly when the other one is.
 * `TauCeti.RamifiedWittVector.bDeRhamPlusEquivPTypical_algebraMap`: it extends
   `wittVectorPreTiltEquiv`.
 * `TauCeti.RamifiedWittVector.fontaineThetaBDeRhamPlus_bDeRhamPlusEquivPTypical`: it is compatible
@@ -91,6 +93,18 @@ theorem fontaineThetaInvertP_awayWittVectorPreTiltEquiv (hq : Nat.card (ResidueF
         L →+* Localization.Away (p : R)) :=
     IsLocalization.ringHom_ext (.powers (algebraMap O W p)) (RingHom.ext fun y ↦ by simp)
   exact congr($key x)
+
+/-- Fontaine's map after inverting `p` is surjective exactly when Mathlib's `p`-typical one is, for
+every localization `C` of `R` away from the image of `p`. -/
+theorem surjective_fontaineThetaAway_iff_surjective_fontaineThetaInvertP
+    (hq : Nat.card (ResidueField O) = p) (C : Type*) [CommRing C] [Algebra O C] [Algebra R C]
+    [IsScalarTower O R C] [IsLocalization.Away (algebraMap O R p) C] :
+    Function.Surjective (fontaineThetaAway (p : O) R p f Q C) ↔
+      Function.Surjective (fontaineThetaInvertP R p) := by
+  rw [surjective_fontaineThetaAway_iff (p : O) R p f Q C (Localization.Away (p : R)),
+    ← (awayWittVectorPreTiltEquiv (R := R) (f := f) (Q := Q) hq).surjective.of_comp_iff]
+  exact iff_of_eq (congrArg _
+    (_root_.funext (fontaineThetaInvertP_awayWittVectorPreTiltEquiv hq)).symm)
 
 /-- The ideal of the untilt corresponds to the kernel of Mathlib's Fontaine map after inverting
 `p`. -/
