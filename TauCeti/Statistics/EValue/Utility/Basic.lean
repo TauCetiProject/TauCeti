@@ -50,6 +50,8 @@ e-variable to maximize an expected utility.
 * `TauCeti.EVarUtility.le_add_deriv_mul_sub`: the tangent inequality
   `U x ≤ U y + U.deriv y * (x - y)`, for all `x` and `y` in `[0, ∞]` for which the two terms of
   the right side are not opposite infinities.
+* `TauCeti.EVarUtility.deriv_mul_sub_eq`: the first-order term `U.deriv y * (x - y)` as a
+  difference of two elements of `[0, ∞]`.
 * `TauCeti.EVarUtility.deriv_mul_sub_add_deriv_mul_sub_nonneg`,
   `TauCeti.EVarUtility.deriv_mul_sub_add_deriv_mul_sub_pos`: the monotonicity of the derivative, as
   the sign of `U.deriv x * (y - x) + U.deriv y * (x - y)`.
@@ -440,6 +442,17 @@ theorem le_add_deriv_mul_sub {x y : ℝ≥0∞}
           rw [sub_zero]
           exact_mod_cast this) x
   · exact U.le_add_deriv_mul_sub_of_ne h0 htop
+
+/-- The first-order term `U'(x) (y - x)` is the difference of `U'(x) y` and `U'(x) x`, computed in
+`[0, ∞]`. This holds for all `x` and `y` in `[0, ∞]`; if the two products are `∞`, both sides are
+`-∞`. -/
+theorem deriv_mul_sub_eq (x y : ℝ≥0∞) :
+    U.deriv x * ((y : EReal) - x) =
+      (((U.deriv x).toENNReal * y : ℝ≥0∞) : EReal) - ((U.deriv x).toENNReal * x : ℝ≥0∞) := by
+  rw [EReal.coe_ennreal_mul, EReal.coe_ennreal_mul, EReal.coe_toENNReal (U.deriv_nonneg x)]
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · exact EReal.mul_sub_of_nonneg_of_ne_top (U.deriv_nonneg x) (U.deriv_ne_top hx)
 
 /-! ### Monotonicity of the derivative -/
 
