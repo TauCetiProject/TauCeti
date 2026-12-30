@@ -9,7 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Hermitian.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Basic
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.AlgebraicGeometry.WeilDivisor.Action
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.FunctionField.Hermitian.WeierstrassGaps
@@ -35,7 +35,9 @@ closure of `𝔽₃` this is `216`.
 
 The proof reads off the Riemann–Roch spaces at `P_∞`. Its Weierstrass semigroup is `⟨q, q + 1⟩`
 (`TauCeti.IsHermitianCoordinates.isPoleNumber_iff_mem_closure_of_ord_x_neg`), so `1, …, q - 1` are
-gaps, `L(q P_∞)` is spanned by `1, x` and `L((q + 1) P_∞)` by `1, x, y`. An automorphism fixing
+gaps, `L(q P_∞)` is spanned by `1, x` and `L((q + 1) P_∞)` by `1, x, y`
+(`TauCeti.IsHermitianCoordinates.exists_eq_of_mem_riemannRochSpace`,
+`TauCeti.IsHermitianCoordinates.exists_eq_of_mem_riemannRochSpace_succ`). An automorphism fixing
 `P_∞` preserves these spaces, so `σ x = a x + b` and `σ y = e y + d x + c`. Substituting into the
 Hermitian equation and using `y ^ q = x ^ (q + 1) - y` gives a relation between
 `1, x, x ^ q, x ^ (q + 1), y`. These have the pairwise distinct orders `0, -q, -q², -q (q + 1),
@@ -44,9 +46,6 @@ conditions on `a`, `b` and `c`.
 
 ## Main results
 
-* `TauCeti.IsHermitianCoordinates.exists_eq_of_mem_riemannRochSpace` and
-  `TauCeti.IsHermitianCoordinates.exists_eq_of_mem_riemannRochSpace_succ`: `L(q P_∞)` consists of
-  the `a x + b`, and `L((q + 1) P_∞)` of the `e y + d x + c`.
 * `TauCeti.IsHermitianCoordinates.exists_apply_eq_of_smul_eq_self`: the automorphisms fixing `P_∞`
   are affine, with the parameters above.
 * `TauCeti.IsHermitianCoordinates.finite_stabilizer` and
@@ -75,33 +74,6 @@ variable {x y : F}
 
 section Count
 
-variable [DecidableEq K]
-
-/-- `X ^ m - X` has at most `m` roots. -/
-private theorem card_roots_X_pow_sub_X_le {m : ℕ} (hm : 1 < m) :
-    (X ^ m - X : K[X]).roots.toFinset.card ≤ m :=
-  (Multiset.toFinset_card_le _).trans ((card_roots' _).trans (natDegree_X_pow_sub_X hm).le)
-
-/-- The roots of `X ^ m - X` are the `a` with `a ^ m = a`. -/
-private theorem mem_roots_X_pow_sub_X {m : ℕ} (hm : 1 < m) {a : K} :
-    a ∈ (X ^ m - X : K[X]).roots.toFinset ↔ a ^ m = a := by
-  simp [mem_roots (X_pow_sub_X_ne_zero hm), sub_eq_zero]
-
-/-- `X ^ m + X - t` has at most `m` roots. -/
-private theorem card_roots_X_pow_add_X_sub_C_le {m : ℕ} (hm : 1 < m) (t : K) :
-    (X ^ m + X - C t : K[X]).roots.toFinset.card ≤ m := by
-  refine (Multiset.toFinset_card_le _).trans ((card_roots' _).trans ?_)
-  simpa [sub_eq_add_neg] using
-    (natDegree_X_pow_add_C_mul_X_add_C (1 : K) (-t) hm).le
-
-/-- The roots of `X ^ m + X - t` are the `c` with `c ^ m + c = t`. -/
-private theorem mem_roots_X_pow_add_X_sub_C {m : ℕ} (hm : 1 < m) {t c : K} :
-    c ∈ (X ^ m + X - C t : K[X]).roots.toFinset ↔ c ^ m + c = t := by
-  have hmonic : (X ^ m + X - C t : K[X]).Monic := by
-    simpa [sub_eq_add_neg] using monic_X_pow_add_C_mul_X_pow_add_C hm (1 : K) (-t)
-  simp [mem_roots hmonic.ne_zero, sub_eq_zero]
-
-omit [DecidableEq K] in
 /-- The parameters `(a, b, c)` with `a ≠ 0`, `a ^ (q ^ 2) = a`, `b ^ (q ^ 2) = b` and
 `c ^ q + c = b ^ (q + 1)` lie in a finset of at most `q³ (q² - 1)` elements. -/
 private theorem exists_finset_params {q : ℕ} (hq : 1 < q) :
@@ -112,116 +84,27 @@ private theorem exists_finset_params {q : ℕ} (hq : 1 < q) :
   set R := (X ^ q ^ 2 - X : K[X]).roots.toFinset
   set S : K → Finset K := fun b ↦ (X ^ q + X - C (b ^ (q + 1)) : K[X]).roots.toFinset
   refine ⟨(R.erase 0) ×ˢ R.biUnion fun b ↦ {b} ×ˢ S b, ?_, fun a b c ha0 ha hb hc ↦ ?_⟩
-  · have hR := card_roots_X_pow_sub_X_le (K := K) hq2
+  · have hR := card_roots_toFinset_X_pow_sub_X_le (R := K) hq2
     have hR0 : (R.erase 0).card ≤ q ^ 2 - 1 := by
-      rw [Finset.card_erase_of_mem ((mem_roots_X_pow_sub_X hq2).mpr (zero_pow (by omega)))]
+      rw [Finset.card_erase_of_mem
+        (Multiset.mem_toFinset.mpr ((mem_roots_X_pow_sub_X hq2).mpr (zero_pow (by omega))))]
       omega
     have hRS : (R.biUnion fun b ↦ {b} ×ˢ S b).card ≤ q ^ 3 := by
       have hS (b : K) : ({b} ×ˢ S b).card ≤ q := by
         simpa only [Finset.card_product, Finset.card_singleton, one_mul] using
-          card_roots_X_pow_add_X_sub_C_le hq (b ^ (q + 1))
+          card_roots_toFinset_X_pow_add_X_sub_C_le hq (b ^ (q + 1))
       calc (R.biUnion fun b ↦ {b} ×ˢ S b).card ≤ R.card * q :=
             Finset.card_biUnion_le_card_mul (β := K × K) R _ q fun b _ ↦ hS b
         _ ≤ q ^ 2 * q := Nat.mul_le_mul_right _ hR
         _ = q ^ 3 := by ring
     rw [Finset.card_product, mul_comm]
     exact Nat.mul_le_mul hRS hR0
-  · simp only [Finset.mem_product, Finset.mem_erase, Finset.mem_biUnion, Finset.mem_singleton]
+  · simp only [Finset.mem_product, Finset.mem_erase, Finset.mem_biUnion, Finset.mem_singleton,
+      Multiset.mem_toFinset, R, S]
     exact ⟨⟨ha0, (mem_roots_X_pow_sub_X hq2).mpr ha⟩, b, (mem_roots_X_pow_sub_X hq2).mpr hb,
       rfl, (mem_roots_X_pow_add_X_sub_C hq).mpr hc⟩
 
 end Count
-
-/-! ### Riemann–Roch spaces at infinity -/
-
-section RiemannRoch
-
-variable {q : ℕ} (h : IsHermitianCoordinates K q x y) (hq : 1 < q) (hchar : (q : K) = 0)
-  {P : Place K F} (hP : P.ord x < 0)
-include h hq hchar hP
-
-omit h hchar hP in
-/-- The elements `1 ≤ m ≤ q + 1` of `⟨q, q + 1⟩` are `q` and `q + 1`. -/
-private theorem mem_closure_iff_of_le {m : ℕ} (h1 : 1 ≤ m) (hm : m ≤ q + 1) :
-    m ∈ AddSubmonoid.closure ({q, q + 1} : Set ℕ) ↔ m = q ∨ m = q + 1 := by
-  simp only [AddSubmonoid.mem_closure_pair, smul_eq_mul]
-  refine ⟨fun ⟨i, j, hij⟩ ↦ ?_, ?_⟩
-  · rcases i with _ | _ | i <;> rcases j with _ | _ | j <;> first | omega | nlinarith
-  · rintro (rfl | rfl)
-    exacts [⟨1, 0, by ring⟩, ⟨0, 1, by ring⟩]
-
-/-- `ℓ(m P_∞) = m - q + 2` for `q ≤ m ≤ q + 1`: the gaps up to `m` are `1, …, q - 1`. -/
-private theorem dim_zsmul_ofPoint_eq {m : ℕ} (hm₁ : q ≤ m) (hm₂ : m ≤ q + 1) :
-    Divisor.dim ((m : ℤ) • WeilDivisor.ofPoint P) = m - q + 2 := by
-  classical
-  have hgaps : P.gapNumbersUpTo m = Finset.Icc 1 (q - 1) := by
-    ext i
-    rw [Place.mem_gapNumbersUpTo_iff, Finset.mem_Icc, Place.isGap_iff_not_isPoleNumber,
-      h.isPoleNumber_iff_mem_closure_of_ord_x_neg hq hchar hP]
-    constructor
-    · rintro ⟨h1, him, hi⟩
-      rw [mem_closure_iff_of_le hq h1 (him.trans hm₂)] at hi
-      omega
-    · rintro ⟨h1, hi⟩
-      refine ⟨h1, by omega, ?_⟩
-      rw [mem_closure_iff_of_le hq h1 (by omega)]
-      omega
-  have := P.card_gapNumbersUpTo_add_dim h.isFunctionField (h.isIntegrallyClosedIn hq)
-    (h.degree_eq_one_of_ord_x_neg hq hP) m
-  rw [hgaps, Nat.card_Icc] at this
-  omega
-
-omit hchar in
-/-- The functions `x` and `y` are regular away from `P_∞`. -/
-private theorem ord_nonneg_of_ne {Q : Place K F} (hQ : Q ≠ P) : 0 ≤ Q.ord x ∧ 0 ≤ Q.ord y := by
-  have hx : 0 ≤ Q.ord x := not_lt.mp fun hlt ↦ hQ ((h.existsUnique_ord_x_neg hq).unique hlt hP)
-  exact ⟨hx, h.ord_y_nonneg_of_ord_x_nonneg hq hx⟩
-
-/-- **`L(q P_∞)` is spanned by `1` and `x`**: every function whose only pole is `P_∞`, of order at
-most `q`, is `a x + b` for constants `a` and `b`. -/
-theorem exists_eq_of_mem_riemannRochSpace {f : F}
-    (hf : f ∈ riemannRochSpace ((q : ℤ) • WeilDivisor.ofPoint P)) :
-    ∃ a b : K, f = algebraMap K F a * x + algebraMap K F b := by
-  have hx0 := h.transcendental_x.ne_zero
-  have hxP := h.ord_x_eq_of_ord_x_neg hq hP
-  have hv0 : ∀ i, ![1, x] i ≠ 0 := fun i ↦ by fin_cases i <;> simp [hx0]
-  have hvP : ∀ i, P.ord (![1, x] i) = ![0, -(q : ℤ)] i := fun i ↦ by
-    fin_cases i <;> simp [hxP]
-  obtain ⟨c, hc⟩ := exists_sum_smul_eq_of_mem_riemannRochSpace (P := P) h.isFunctionField hv0
-    (fun i j hij ↦ by
-      simp only [hvP] at hij
-      fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> omega)
-    (fun i ↦ (mem_riemannRochSpace_zsmul_ofPoint_iff (hv0 i)).mpr
-      ⟨by rw [hvP]; fin_cases i <;> simp, fun Q hQ ↦ by
-        have := h.ord_nonneg_of_ne hq hP hQ
-        fin_cases i <;> simp [this.1]⟩)
-    (by rw [h.dim_zsmul_ofPoint_eq hq hchar hP le_rfl (by omega)]; simp) hf
-  exact ⟨c 1, c 0, by simp [← hc, Fin.sum_univ_two, Algebra.smul_def, add_comm]⟩
-
-/-- **`L((q + 1) P_∞)` is spanned by `1`, `x` and `y`**: every function whose only pole is `P_∞`,
-of order at most `q + 1`, is `e y + d x + c` for constants `c`, `d` and `e`. -/
-theorem exists_eq_of_mem_riemannRochSpace_succ {f : F}
-    (hf : f ∈ riemannRochSpace (((q + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P)) :
-    ∃ e d c : K, f = algebraMap K F e * y + algebraMap K F d * x + algebraMap K F c := by
-  have hx0 := h.transcendental_x.ne_zero
-  have hy0 := h.transcendental_y.ne_zero
-  have hxP := h.ord_x_eq_of_ord_x_neg hq hP
-  have hyP := h.ord_y_eq_of_ord_x_neg hq hP
-  have hv0 : ∀ i, ![1, x, y] i ≠ 0 := fun i ↦ by fin_cases i <;> simp [hx0, hy0]
-  have hvP : ∀ i, P.ord (![1, x, y] i) = ![0, -(q : ℤ), -((q : ℤ) + 1)] i := fun i ↦ by
-    fin_cases i <;> simp [hxP, hyP]
-  obtain ⟨c, hc⟩ := exists_sum_smul_eq_of_mem_riemannRochSpace (P := P) h.isFunctionField hv0
-    (fun i j hij ↦ by
-      simp only [hvP] at hij
-      fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> omega)
-    (fun i ↦ (mem_riemannRochSpace_zsmul_ofPoint_iff (hv0 i)).mpr
-      ⟨by rw [hvP]; fin_cases i <;> simp, fun Q hQ ↦ by
-        have := h.ord_nonneg_of_ne hq hP hQ
-        fin_cases i <;> simp [this.1, this.2]⟩)
-    (by rw [h.dim_zsmul_ofPoint_eq hq hchar hP (by omega) le_rfl]; simp) hf
-  exact ⟨c 2, c 1, c 0, by simp [← hc, Fin.sum_univ_three, Algebra.smul_def]; ring⟩
-
-end RiemannRoch
 
 /-! ### The stabilizer of the place at infinity -/
 
@@ -245,13 +128,13 @@ private theorem exists_apply_eq_add_of_smul_eq {σ : F ≃ₐ[K] F} (hσ : σ �
     have hD : σ • (m • WeilDivisor.ofPoint P) = m • WeilDivisor.ofPoint P := by
       rw [smul_comm, WeilDivisor.smul_ofPoint, hσ]
     exact hD ▸ (mem_riemannRochSpace_smul_iff σ _).mpr hf
-  have hreg := fun Q (hQ : Q ≠ P) ↦ h.ord_nonneg_of_ne hq hP hQ
   have hx : x ∈ riemannRochSpace (((p ^ n : ℕ) : ℤ) • WeilDivisor.ofPoint P) :=
     (mem_riemannRochSpace_zsmul_ofPoint_iff h.transcendental_x.ne_zero).mpr
-      ⟨(h.ord_x_eq_of_ord_x_neg hq hP).ge, fun Q hQ ↦ (hreg Q hQ).1⟩
+      ⟨(h.ord_x_eq_of_ord_x_neg hq hP).ge, fun _ hQ ↦ h.ord_x_nonneg_of_ne hq hP hQ⟩
   have hy : y ∈ riemannRochSpace (((p ^ n + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P) :=
     (mem_riemannRochSpace_zsmul_ofPoint_iff h.transcendental_y.ne_zero).mpr
-      ⟨by rw [h.ord_y_eq_of_ord_x_neg hq hP]; push_cast; rfl, fun Q hQ ↦ (hreg Q hQ).2⟩
+      ⟨by rw [h.ord_y_eq_of_ord_x_neg hq hP]; push_cast; rfl,
+        fun _ hQ ↦ h.ord_y_nonneg_of_ne hq hP hQ⟩
   obtain ⟨a, b, hσx⟩ := h.exists_eq_of_mem_riemannRochSpace hq hchar hP (hmem hx)
   obtain ⟨e, d, c, hσy⟩ := h.exists_eq_of_mem_riemannRochSpace_succ hq hchar hP (hmem hy)
   exact ⟨a, b, e, d, c, hσx, hσy⟩

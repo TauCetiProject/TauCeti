@@ -36,6 +36,9 @@ and the genus is `q(q - 1)/2`. For `y ^ 3 + y = x ^ 4` in characteristic `3` the
   `TauCeti.IsHermitianCoordinates.ord_y_eq_of_ord_x_neg` and
   `TauCeti.IsHermitianCoordinates.ord_x_eq_of_ord_x_neg`: the pole of `x` is rational, and `y` and
   `x` have orders `-(q + 1)` and `-q` there.
+* `TauCeti.IsHermitianCoordinates.ord_x_nonneg_of_ne` and
+  `TauCeti.IsHermitianCoordinates.ord_y_nonneg_of_ne`: `x` and `y` are regular away from the pole
+  of `x`.
 * `TauCeti.IsHermitianCoordinates.two_mul_genus_eq`: `2g = q(q - 1)` when `q = 0` in `K`.
 * `TauCeti.IsHermitianCoordinates.genus_eq_three`: `y ^ 3 + y = x ^ 4` in characteristic `3` has
   genus `3`.
@@ -138,6 +141,18 @@ theorem ord_y_eq_of_ord_x_neg (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0) :
   have hy := h.mul_ord_y_eq hq hP
   rw [h.ord_x_eq_of_ord_x_neg hq hP] at hy
   exact mul_left_cancel₀ (by omega : (q : ℤ) ≠ 0) (by linear_combination hy)
+
+/-- **`x` is regular away from its pole**: for Hermitian coordinates with `q > 1`, `x` has no pole
+at any place other than the pole `P` of `x`. -/
+theorem ord_x_nonneg_of_ne (hq : 1 < q) {P Q : Place K F} (hP : P.ord x < 0) (hQ : Q ≠ P) :
+    0 ≤ Q.ord x :=
+  not_lt.mp fun hlt ↦ hQ ((h.existsUnique_ord_x_neg hq).unique hlt hP)
+
+/-- **`y` is regular away from the pole of `x`**: for Hermitian coordinates with `q > 1`, `y` has
+no pole at any place other than the pole `P` of `x`. -/
+theorem ord_y_nonneg_of_ne (hq : 1 < q) {P Q : Place K F} (hP : P.ord x < 0) (hQ : Q ≠ P) :
+    0 ≤ Q.ord y :=
+  h.ord_y_nonneg_of_ord_x_nonneg hq (h.ord_x_nonneg_of_ne hq hP hQ)
 
 end RationalBase
 

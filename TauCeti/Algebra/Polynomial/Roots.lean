@@ -12,6 +12,7 @@ public import Mathlib.Order.Filter.Basic
 public import TauCeti.Algebra.Ring.Semireal
 import Mathlib.Algebra.Polynomial.FieldDivision
 import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Data.Multiset.Filter
@@ -47,6 +48,11 @@ and a monic polynomial of positive degree that takes the value `c` at `natDegree
 Multiplying `p` by `X - C a` at a point `a` where `p` does not vanish adds exactly one distinct
 root (`Polynomial.card_roots_toFinset_X_sub_C_mul`); this is the counting step of root-interlacing
 arguments, which add the endpoints of an interval to the roots produced by Rolle's theorem.
+Over a domain and for `1 < m`, the roots of `X ^ m - X` are the `a` with `a ^ m = a`
+(`Polynomial.mem_roots_X_pow_sub_X`) and those of `X ^ m + X - C t` are the `c` with
+`c ^ m + c = t` (`Polynomial.mem_roots_X_pow_add_X_sub_C`); each polynomial has at most `m` distinct
+roots (`Polynomial.card_roots_toFinset_X_pow_sub_X_le`,
+`Polynomial.card_roots_toFinset_X_pow_add_X_sub_C_le`).
 
 Over an arbitrary commutative ring, distinct points are not enough (in `ZMod 4`, `2 * X` has the
 simple roots `0` and `2` but degree `1`), but points whose pairwise differences are units are: the
@@ -600,6 +606,29 @@ theorem card_roots_toFinset_X_sub_C_mul [DecidableEq R] {p : R[X]} {a : R} (ha :
   rw [roots_mul (mul_ne_zero (X_sub_C_ne_zero a) hp), roots_X_sub_C, Multiset.toFinset_add,
     Multiset.toFinset_singleton, ← Finset.insert_eq, Finset.card_insert_of_notMem]
   rwa [Multiset.mem_toFinset, mem_roots hp, IsRoot.def]
+
+/-- For `1 < m`, the roots of `X ^ m - X` are the `a` with `a ^ m = a`. -/
+theorem mem_roots_X_pow_sub_X {m : ℕ} (hm : 1 < m) {a : R} :
+    a ∈ (X ^ m - X : R[X]).roots ↔ a ^ m = a := by
+  simp [mem_roots (X_pow_sub_X_ne_zero hm), sub_eq_zero]
+
+/-- For `1 < m`, `X ^ m - X` has at most `m` distinct roots. -/
+theorem card_roots_toFinset_X_pow_sub_X_le [DecidableEq R] {m : ℕ} (hm : 1 < m) :
+    (X ^ m - X : R[X]).roots.toFinset.card ≤ m :=
+  (Multiset.toFinset_card_le _).trans ((card_roots' _).trans (natDegree_X_pow_sub_X hm).le)
+
+/-- For `1 < m`, the roots of `X ^ m + X - C t` are the `c` with `c ^ m + c = t`. -/
+theorem mem_roots_X_pow_add_X_sub_C {m : ℕ} (hm : 1 < m) {t c : R} :
+    c ∈ (X ^ m + X - C t : R[X]).roots ↔ c ^ m + c = t := by
+  have hmonic : (X ^ m + X - C t : R[X]).Monic := by
+    simpa [sub_eq_add_neg] using monic_X_pow_add_C_mul_X_pow_add_C hm (1 : R) (-t)
+  simp [mem_roots hmonic.ne_zero, sub_eq_zero]
+
+/-- For `1 < m`, `X ^ m + X - C t` has at most `m` distinct roots. -/
+theorem card_roots_toFinset_X_pow_add_X_sub_C_le [DecidableEq R] {m : ℕ} (hm : 1 < m) (t : R) :
+    (X ^ m + X - C t : R[X]).roots.toFinset.card ≤ m := by
+  refine (Multiset.toFinset_card_le _).trans ((card_roots' _).trans ?_)
+  simpa [sub_eq_add_neg] using (natDegree_X_pow_add_C_mul_X_add_C (1 : R) (-t) hm).le
 
 section RootsFactor
 
