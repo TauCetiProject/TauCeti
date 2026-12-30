@@ -78,7 +78,8 @@ private theorem iteratedDeriv_neg_weierstrassPExcept (t : ℍ) {x : ℂ}
       -((n + 1)! : ℕ) * iteratedLatticeSum (n + 2) (-x) t := by
   cases n with
   | zero =>
-    rw [iteratedDeriv_zero, zero_add, zero_add, hx, ← weierstrassP_add_quasiPeriod]
+    rw [iteratedDeriv_zero, zero_add, zero_add, hx,
+      ← t.weierstrassP_periodPair_add_quasiPeriod_ω₂_eq_iteratedLatticeSum]
     simp
     ring
   | succ n =>
@@ -90,7 +91,8 @@ private theorem iteratedDeriv_neg_weierstrassPExcept (t : ℍ) {x : ℂ}
     rw [iteratedDeriv_succ', hd, iteratedDeriv_fun_neg, iteratedDeriv_comp_add_const]
     beta_reduce
     rw [zero_add, ← iteratedDeriv_succ', t.periodPair.iteratedDeriv_weierstrassPExcept_self,
-      ite_eq_right (Nat.succ_ne_zero n), sumInvPow_periodPair t x (by omega), neg_mul]
+      ite_eq_right (Nat.succ_ne_zero n), t.sumInvPow_periodPair_eq_iteratedLatticeSum x (by omega),
+      neg_mul]
 
 /-! ### The common argument -/
 

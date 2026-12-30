@@ -235,7 +235,8 @@ open scoped PeriodPair
 
 /-- `℘(x) + η₁` is the lattice sum of order `2` with shift `-x`. Here `η₁` is the quasi-period
 of `1`. -/
-theorem weierstrassP_add_quasiPeriod (t : UpperHalfPlane) (x : ℂ) :
+theorem _root_.UpperHalfPlane.weierstrassP_periodPair_add_quasiPeriod_ω₂_eq_iteratedLatticeSum
+    (t : UpperHalfPlane) (x : ℂ) :
     ℘[t.periodPair] x + t.periodPair.quasiPeriod ⟨_, t.periodPair.ω₂_mem_lattice⟩ =
       iteratedLatticeSum 2 (-x) t := by
   have h := (t.hasSum_weierstrassP_periodPair_rows x).add t.hasSum_quasiPeriod_ω₂_periodPair
@@ -247,7 +248,8 @@ theorem weierstrassP_add_quasiPeriod (t : UpperHalfPlane) (x : ℂ) :
   ring_nf
 
 /-- For `k ≥ 3` Mathlib's shifted lattice sum at `x` is the lattice sum with shift `-x`. -/
-theorem sumInvPow_periodPair (t : UpperHalfPlane) (x : ℂ) {k : ℕ} (hk : 3 ≤ k) :
+theorem _root_.UpperHalfPlane.sumInvPow_periodPair_eq_iteratedLatticeSum
+    (t : UpperHalfPlane) (x : ℂ) {k : ℕ} (hk : 3 ≤ k) :
     t.periodPair.sumInvPow x k = iteratedLatticeSum k (-x) t := by
   have ht : (t : ℂ).im ≠ 0 := t.im_ne_zero
   have hL : t.periodPair.lattice = (PeriodPair.ofReal 1 (t : ℂ) one_ne_zero ht).lattice := by
