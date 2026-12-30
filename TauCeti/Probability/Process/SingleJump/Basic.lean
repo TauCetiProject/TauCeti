@@ -53,7 +53,8 @@ process at time `t` differ by the integral of `ξ 1_{S < ∞}` over `{t < S}`
 measurable with respect to the σ-algebra `𝓕_S` of events known at time `S`, then `singleJump S ξ`
 is adapted
 (`MeasureTheory.stronglyAdapted_singleJump`), and its value at time `t` is already known at time
-`min S t` (`MeasureTheory.IsStoppingTime.stronglyMeasurable_singleJump_min_const`).
+`min S t` (`MeasureTheory.IsStoppingTime.stronglyMeasurable_singleJump_min_const`). The latter also
+holds up to null sets (`MeasureTheory.IsStoppingTime.aestronglyMeasurable_singleJump_min_const`).
 
 ## References
 
@@ -395,5 +396,17 @@ theorem IsStoppingTime.stronglyMeasurable_singleJump_min_const {mΩ : Measurable
     {ξ : Ω → E} (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ) (t : ι) :
     StronglyMeasurable[(hS.min_const t).measurableSpace] (singleJump S ξ t) :=
   hS.stronglyMeasurable_indicator_le_min_const hξ t
+
+/-- If `ξ 1_{S < ∞}` is almost everywhere equal to a variable known at the stopping time `S`, then
+the value at time `t` of the single-jump process is almost everywhere equal to a variable known at
+time `min S t`. -/
+theorem IsStoppingTime.aestronglyMeasurable_singleJump_min_const {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [LinearOrder ι] [TopologicalSpace E] [Zero E] {𝓕 : Filtration ι mΩ}
+    {S : Ω → WithTop ι} {ξ : Ω → E} (hS : IsStoppingTime 𝓕 S)
+    (hξ : AEStronglyMeasurable[hS.measurableSpace] ({ω | S ω < ⊤}.indicator ξ) μ) (t : ι) :
+    AEStronglyMeasurable[(hS.min_const t).measurableSpace] (singleJump S ξ t) μ := by
+  refine ⟨_, hS.stronglyMeasurable_singleJump_min_const hξ.stronglyMeasurable_mk t, ?_⟩
+  rw [← singleJump_indicator_lt_top]
+  exact hξ.ae_eq_mk.indicator
 
 end MeasureTheory

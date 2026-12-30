@@ -39,6 +39,7 @@ gives the following, with no progressivity assumption:
 * `MeasureTheory.Martingale.setIntegral_stoppedValue_eq`: `∫_A M_τ = ∫_A M_t` for every event `A` of
   the past of `τ`, and `MeasureTheory.Martingale.setIntegral_indicator_stoppedValue_eq` is the same
   statement on the event `{τ ≤ t}` for an unbounded `τ`;
+* `MeasureTheory.Martingale.condExp_sub_stoppedValue_ae_eq_zero`: `E[M_t - M_τ | ℱ_τ] = 0`;
 * `MeasureTheory.Martingale.integral_sq_norm_sub_norm_stoppedValue_le`:
   `E (‖M_τ‖ - ‖M_σ‖)² ≤ E[‖M_τ‖² - ‖M_σ‖²]` for `σ ≤ τ ≤ t` when `M_t ∈ L²`;
 * `MeasureTheory.Martingale.integral_stoppedValue_sub_eq`: if `X - A` is such a martingale, then
@@ -217,6 +218,21 @@ theorem setIntegral_stoppedValue_eq (hM : Martingale M ℱ μ)
     (.of_forall fun n ↦ hM.integrable_stoppedValue_of_countable_range (hρ n) (hc n) (hρt n))
     hL1 A) ?_
   simpa only [hsamp] using tendsto_const_nhds
+
+/-- For a martingale with almost surely right-continuous paths and a stopping time `τ ≤ t`, the
+increment `M_t - M_τ` is centered given the past of `τ`. No progressivity is needed: `M_τ` itself
+need not be measurable for the past of `τ`. -/
+theorem condExp_sub_stoppedValue_ae_eq_zero (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ)
+    (hb : ∀ ω, τ ω ≤ t) :
+    μ[fun ω ↦ M t ω - stoppedValue M τ ω | hτ.measurableSpace] =ᵐ[μ] 0 := by
+  have hint := hM.integrable_stoppedValue hcont hτ hb
+  refine (ae_eq_condExp_of_forall_setIntegral_eq hτ.measurableSpace_le
+    ((hM.integrable t).sub hint) (fun _ _ _ ↦ integrableOn_zero) (fun A hA _ ↦ ?_)
+    aestronglyMeasurable_zero).symm
+  rw [integral_sub' (hM.integrable t).integrableOn hint.integrableOn,
+    hM.setIntegral_stoppedValue_eq hcont hτ hb hA]
+  simp
 
 /-- For a martingale with almost surely right-continuous paths, a stopping time `τ` and a time `t`,
 the value at `τ` on the event `{τ ≤ t}` is integrable. The time `τ` may be unbounded. -/

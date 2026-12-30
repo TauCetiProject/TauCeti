@@ -92,22 +92,25 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {L : ι → Ω → E} {ξ : Ω → F}
 
 omit [CompleteSpace F] [CompleteSpace G] in
-/-- The product of the left value `L_{S−}` with a jump in `L²` at time `S` is integrable at every
-time. -/
+/-- The product of the left value `L_{S−}` with a jump at time `S` is integrable at every time at
+which the jump is in `L²`. -/
 private theorem integrable_singleJump_bilin_leftLimProcess (hL : IsSquareIntegrable L 𝓕 P)
-    (B : E →L[ℝ] F →L[ℝ] G) (hS : IsStoppingTime 𝓕 S)
-    (hξ2 : MemLp ({ω | S ω < ⊤}.indicator ξ) 2 P) (t : ι) :
+    (B : E →L[ℝ] F →L[ℝ] G) (hS : IsStoppingTime 𝓕 S) {t : ι}
+    (hξ2 : MemLp (singleJump S ξ t) 2 P) :
     Integrable (singleJump S (fun ω ↦ B (stoppedValue (leftLimProcess L) S ω) (ξ ω)) t) P := by
-  have h := (hL.memLp_two_indicator_stoppedValue_leftLimProcess hS).integrable_indicator_bilin B hξ2
-  simpa only [singleJump_indicator_lt_top] using hS.integrable_singleJump h t
+  have h := hS.memLp_singleJump (hL.memLp_two_indicator_stoppedValue_leftLimProcess hS) t
+  rw [singleJump_indicator_lt_top, singleJump_eq_indicator] at h
+  rw [singleJump_eq_indicator] at hξ2 ⊢
+  exact h.integrable_indicator_bilin B hξ2
 
 /-- **Product of a square-integrable martingale with a centered jump.** Let `L` be a
-square-integrable martingale, `S` a stopping time, and `ξ` known at time `S` with `ξ 1_{S < ∞}` in
-`L²` and centered given the strict past of `S`. Then
-`B (L, ξ 1_{[[S, ∞[[}) - B (L_S - L_{S−}, ξ) 1_{[[S, ∞[[}` is a martingale. -/
+square-integrable martingale, `S` a stopping time, and `ξ` known at time `S`, with `ξ 1_{S < ∞}`
+integrable and centered given the strict past of `S`, and `ξ 1_{S ≤ t}` in `L²` for every time `t`.
+Then `B (L, ξ 1_{[[S, ∞[[}) - B (L_S - L_{S−}, ξ) 1_{[[S, ∞[[}` is a martingale. -/
 theorem martingale_bilin_singleJump_sub (hL : IsSquareIntegrable L 𝓕 P) (B : E →L[ℝ] F →L[ℝ] G)
     (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
-    (hξ2 : MemLp ({ω | S ω < ⊤}.indicator ξ) 2 P)
+    (hξint : Integrable ({ω | S ω < ⊤}.indicator ξ) P)
+    (hξ2 : ∀ t, MemLp (singleJump S ξ t) 2 P)
     (hcond : P[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[P] 0) :
     Martingale (fun t ω ↦ B (L t ω) (singleJump S ξ t ω) - singleJump S
       (fun ω ↦ B (stoppedValue L S ω - stoppedValue (leftLimProcess L) S ω) (ξ ω)) t ω) 𝓕 P := by
@@ -115,40 +118,47 @@ theorem martingale_bilin_singleJump_sub (hL : IsSquareIntegrable L 𝓕 P) (B : 
   have hrc (ω : Ω) := (hL.isCadlag ω).isRightContinuous
   exact hL.martingale.bilin_singleJump_sub_of_memLp B
     hL.isStronglyProgressive
-    (.of_forall hrc) hL.memLp_two hS hξ hξ2 hcond
+    (.of_forall hrc) hL.memLp_two hS hξ hξint hξ2 hcond
     (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
       (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S)
-    (hL.integrable_singleJump_bilin_leftLimProcess B hS hξ2)
+    fun t ↦ hL.integrable_singleJump_bilin_leftLimProcess B hS (hξ2 t)
 
-/-- **Expected product with a centered jump**, at a fixed time: if `L` is a square-integrable
-martingale, `S` is a stopping time, and `ξ` is known at time `S` with `ξ 1_{S < ∞}` in `L²` and
-centered given the strict past of `S`, then
+/-- **Expected product with a centered jump**, at a fixed time `t`: if `L` is a square-integrable
+martingale, `S` is a stopping time, `ξ 1_{S < ∞}` is integrable, centered given the strict past of
+`S`, and almost surely equal to a random variable known at time `S`, and `ξ 1_{S ≤ t}` is in `L²` at
+this time `t`, then
 `E[B (L_t, ξ 1_{S ≤ t})] = E[B (L_S - L_{S−}, ξ) 1_{S ≤ t}]`. -/
 theorem integral_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P) (B : E →L[ℝ] F →L[ℝ] G)
-    (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
-    (hξ2 : MemLp ({ω | S ω < ⊤}.indicator ξ) 2 P)
-    (hcond : P[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[P] 0) (t : ι) :
+    (hS : IsStoppingTime 𝓕 S)
+    (hξ : AEStronglyMeasurable[hS.measurableSpace] ({ω | S ω < ⊤}.indicator ξ) P)
+    (hξint : Integrable ({ω | S ω < ⊤}.indicator ξ) P) {t : ι}
+    (hξ2 : MemLp (singleJump S ξ t) 2 P)
+    (hcond : P[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[P] 0) :
     ∫ ω, B (L t ω) (singleJump S ξ t ω) ∂P = ∫ ω, singleJump S
       (fun ω ↦ B (stoppedValue L S ω - stoppedValue (leftLimProcess L) S ω) (ξ ω)) t ω ∂P := by
   exact hL.martingale.integral_bilin_singleJump_of_memLp B
-    (.of_forall fun ω ↦ (hL.isCadlag ω).isRightContinuous) (hL.memLp_two t) hS hξ hξ2 hcond
+    (.of_forall fun ω ↦ (hL.isCadlag ω).isRightContinuous) (hL.memLp_two t) hS hξ hξint hξ2
+    hcond
     (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
       (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S).aestronglyMeasurable
-    (hL.integrable_singleJump_bilin_leftLimProcess B hS hξ2 t)
+    (hL.integrable_singleJump_bilin_leftLimProcess B hS hξ2)
 
-/-- **Expected product with a centered jump**, at infinity: under the assumptions of
-`TauCeti.IsSquareIntegrable.integral_bilin_singleJump`, where in particular `ξ` is known at the
-stopping time `S`, the expectations `E[B (L_t, ξ 1_{S ≤ t})]` converge to
-`E[B (L_S - L_{S−}, ξ) 1_{S < ∞}]` as `t → ∞`. -/
+/-- **Expected product with a centered jump**, at infinity: if `ξ 1_{S < ∞}` is in `L²`,
+centered given the strict past of `S`, and almost surely equal to a random variable known at time
+`S`, then the expectations `E[B (L_t, ξ 1_{S ≤ t})]` converge to `E[B (L_S - L_{S−}, ξ) 1_{S < ∞}]`
+as `t → ∞`. The value at a fixed time `t` is given by
+`TauCeti.IsSquareIntegrable.integral_bilin_singleJump`. -/
 theorem tendsto_integral_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P)
-    (B : E →L[ℝ] F →L[ℝ] G)
-    (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
+    (B : E →L[ℝ] F →L[ℝ] G) (hS : IsStoppingTime 𝓕 S)
+    (hξ : AEStronglyMeasurable[hS.measurableSpace] ({ω | S ω < ⊤}.indicator ξ) P)
     (hξ2 : MemLp ({ω | S ω < ⊤}.indicator ξ) 2 P)
     (hcond : P[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[P] 0) :
     Tendsto (fun t ↦ ∫ ω, B (L t ω) (singleJump S ξ t ω) ∂P) atTop
       (𝓝 (∫ ω, {ω | S ω < ⊤}.indicator (fun ω ↦
         B (stoppedValue L S ω - stoppedValue (leftLimProcess L) S ω) (ξ ω)) ω ∂P)) := by
-  simp only [hL.integral_bilin_singleJump B hS hξ hξ2 hcond]
+  have hξt (t : ι) : MemLp (singleJump S ξ t) 2 P := by
+    simpa only [singleJump_indicator_lt_top] using hS.memLp_singleJump hξ2 t
+  simp only [hL.integral_bilin_singleJump B hS hξ (hξ2.integrable one_le_two) (hξt _) hcond]
   set f : Ω → G := fun ω ↦ B (stoppedValue L S ω - stoppedValue (leftLimProcess L) S ω) (ξ ω)
   have hint : Integrable ({ω | S ω < ⊤}.indicator f) P := by
     exact (hL.memLp_two_indicator_sub_leftLimProcess hS).integrable_indicator_bilin B hξ2
@@ -162,20 +172,19 @@ theorem tendsto_integral_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P)
       norm_singleJump_le S ({ω | S ω < ⊤}.indicator f) t ω
 
 /-- If the square-integrable martingale `L` almost surely does not jump at the stopping time `S`,
-and `ξ` is known at time `S` with `ξ 1_{S < ∞}` in `L²` and centered given the strict past of `S`,
-then the product `B (L, ξ 1_{[[S, ∞[[})` is a martingale. The absence of a jump is the equality
-`L_{S−} = L_S` on `{S < ∞}`; it is no condition at the initial time. -/
+and `ξ` is known at time `S`, with `ξ 1_{S < ∞}` integrable and centered given the strict past of
+`S`, and `ξ 1_{S ≤ t}` in `L²` for every time `t`, then the product `B (L, ξ 1_{[[S, ∞[[})` is a
+martingale. The absence of a jump is the equality `L_{S−} = L_S` on `{S < ∞}`; it is no condition at
+the initial time. -/
 theorem martingale_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P) (B : E →L[ℝ] F →L[ℝ] G)
     (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
-    (hξ2 : MemLp ({ω | S ω < ⊤}.indicator ξ) 2 P)
+    (hξint : Integrable ({ω | S ω < ⊤}.indicator ξ) P)
+    (hξ2 : ∀ t, MemLp (singleJump S ξ t) 2 P)
     (hcond : P[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[P] 0)
     (hjump : ∀ᵐ ω ∂P, S ω < ⊤ → stoppedValue (leftLimProcess L) S ω = stoppedValue L S ω) :
     Martingale (fun t ω ↦ B (L t ω) (singleJump S ξ t ω)) 𝓕 P := by
-  borelize ι
-  have hrc (ω : Ω) := (hL.isCadlag ω).isRightContinuous
   refine hL.martingale.bilin_singleJump_of_memLp B
-    hL.isStronglyProgressive
-    (.of_forall hrc) hL.memLp_two hS hξ hξ2 hcond ?_
+    (.of_forall fun ω ↦ (hL.isCadlag ω).isRightContinuous) hL.memLp_two hS hξ hξint hξ2 hcond ?_
   refine (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
     (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S).aestronglyMeasurable.congr ?_
   filter_upwards [hjump] with ω hω
@@ -231,8 +240,9 @@ theorem inner_eq_integral_of_indist_singleJump (X : SquareIntegrable E P 𝓕)
   refine (tendsto_nhds_unique (X.tendsto_integral_inner Z) ?_).trans (integral_congr_ae
     (f := {ω | S ω < ⊤}.indicator
       fun ω ↦ ⟪stoppedValue X S ω - stoppedValue (leftLimProcess X) S ω, ζ ω⟫) ?_)
-  · refine (X.isSquareIntegrable.tendsto_integral_bilin_singleJump (innerSL ℝ) hS hζ hζ2
-      hζcond).congr fun t ↦ integral_congr_ae ?_
+  · refine (X.isSquareIntegrable.tendsto_integral_bilin_singleJump (innerSL ℝ) hS
+      (hζ.indicator hS.measurableSet_lt_top).aestronglyMeasurable hζ2 hζcond).congr
+        fun t ↦ integral_congr_ae ?_
     filter_upwards [hZζ.ae_eq_eval t] with ω hω
     rw [hω, innerSL_apply_apply]
   · filter_upwards [hζξ] with ω h
@@ -252,7 +262,9 @@ theorem isStronglyOrthogonal_of_indist_singleJump (X : SquareIntegrable E P 𝓕
     IsStronglyOrthogonal X Z 𝓕 P := by
   obtain ⟨ζ, hζ, hζ2, hζcond, -, hZζ⟩ := exists_jump_of_indist_singleJump hS hcond hZ
   refine isStronglyOrthogonal_iff.2 <| (X.isSquareIntegrable.martingale_bilin_singleJump
-    (innerSL ℝ) hS hζ hζ2 hζcond hjump).congr
+    (innerSL ℝ) hS hζ (hζ2.integrable one_le_two)
+    (fun t ↦ by simpa only [singleJump_indicator_lt_top] using hS.memLp_singleJump hζ2 t)
+    hζcond hjump).congr
       (fun t ↦ (X.isSquareIntegrable.martingale.stronglyAdapted t).inner
         (Z.isSquareIntegrable.martingale.stronglyAdapted t)) fun t ↦ ?_
   filter_upwards [hZζ.ae_eq_eval t] with ω hω

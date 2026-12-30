@@ -22,7 +22,8 @@ import TauCeti.Probability.Independence.Integration
 `MeasureTheory.StronglyAdapted.martingale_iff_setIntegral_eq` characterizes martingales
 among adapted integrable processes by equality of set integrals at two dates. This is useful
 for transporting martingales between measures without comparing conditional-expectation
-representatives.
+representatives. An adapted integrable process whose increments are centered given the past is a
+martingale (`MeasureTheory.StronglyAdapted.martingale_of_condExp_sub_eq_zero`).
 
 An adapted integrable process whose increments are independent of the past becomes a martingale
 when its mean is subtracted (`MeasureTheory.StronglyAdapted.martingale_sub_integral_of_indep_sub`).
@@ -243,6 +244,20 @@ theorem StronglyAdapted.martingale_iff_setIntegral_eq {Ω ι E : Type*}
   exact (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hint t)
     (fun _ _ _ ↦ (hint s).integrableOn) (fun A hA _ ↦ h s t hst A hA)
     (hX s).aestronglyMeasurable).symm
+
+/-- An adapted integrable process whose increments are centered given the past is a martingale.
+This is `MeasureTheory.martingale_of_condExp_sub_eq_zero_nat` for an arbitrary time index, where
+the increments between any two times are needed. -/
+theorem StronglyAdapted.martingale_of_condExp_sub_eq_zero {Ω ι E : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Preorder ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E}
+    (hX : StronglyAdapted ℱ X) (hint : ∀ t, Integrable (X t) μ)
+    (h : ∀ ⦃s t⦄, s ≤ t → μ[X t - X s | ℱ s] =ᵐ[μ] 0) : Martingale X ℱ μ := by
+  refine ⟨hX, fun {s t} hst ↦ ?_⟩
+  filter_upwards [condExp_sub (hint t) (hint s) (ℱ s), h hst] with ω h1 h2
+  rw [h1, Pi.sub_apply, condExp_of_stronglyMeasurable (ℱ.le s) (hX s) (hint s)] at h2
+  exact sub_eq_zero.1 h2
 
 /-- **Independent increments give a martingale.** Let `X` be an adapted integrable process
 such that every increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`. Then `X t - E[X t]` is a
