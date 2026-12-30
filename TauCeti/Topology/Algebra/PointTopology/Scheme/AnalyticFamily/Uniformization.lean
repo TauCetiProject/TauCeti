@@ -500,6 +500,13 @@ theorem continuous_of_complex {e : V →+ Additive (Points (R := ℂ) A.hom)}
     (h : IsUniformization e) : Continuous e :=
   continuous_iff_continuousAt.2 fun z ↦ (h.isAnalyticFamilyAt_toMul z).continuousAt
 
+/-- A uniformised group of complex points is connected, being the image of a complex vector
+space. -/
+theorem connectedSpace_points {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) : ConnectedSpace (Points (R := ℂ) A.hom) :=
+  (Additive.toMul.surjective.comp h.surjective).connectedSpace
+    (continuous_toMul.comp h.continuous_of_complex)
+
 /-- The quotient of the source of a uniformisation of the complex points by its kernel is
 compact. -/
 theorem compactSpace_quotient_ker [FiniteDimensional ℂ V]

@@ -25,7 +25,10 @@ algebras (Melrose, *Introduction to Microlocal Analysis*, §5.3).
 * **Grading by real orders.** The family `m ↦ Ψ^m` of submodules of the endomorphisms of
   `C^∞(M, ℂ)` is a graded monoid indexed by `ℝ`: `1 ∈ Ψ^0` and `Ψ^m Ψ^m' ⊆ Ψ^(m + m')`
   (`TauCeti.instGradedMonoidClassicalPseudodifferentialOperators`). Orders whose difference is
-  not an integer are not comparable, as for classical symbols.
+  not an integer only share the operators of order `-∞`
+  (`TauCeti.classicalPseudodifferentialOperators_inf_eq_smoothingPseudodifferentialOperators`),
+  and on a nonempty manifold of positive dimension `Ψ^m' ⊆ Ψ^m` holds only when `m - m'` is a
+  natural number (`TauCeti.classicalPseudodifferentialOperators_le_iff`).
 * **Filtration by integer orders.** The family `k ↦ Ψ^k` over `k ∈ ℤ` is increasing, so it is a
   ring filtration of the endomorphisms of `C^∞(M, ℂ)` in the sense of Mathlib's
   `IsRingFiltration`, with `Ψ^(k - 1)` as the part below `k`

@@ -544,6 +544,12 @@ theorem mem_range_toUnitIntervalMap_iff {g : C(I, A)} :
 def map (φ : A →⋆ₙₐ[ℂ] B) : CStarSuspension A →⋆ₙₐ[ℂ] CStarSuspension B :=
   ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom (Ioo (0 : ℝ) 1) φ (map_continuous φ)
 
+/-- `CStarSuspension.map φ` is postcomposition with `φ` on `C₀((0, 1), A)`. -/
+theorem map_eq_compLeftNonUnitalStarAlgHom (φ : A →⋆ₙₐ[ℂ] B) :
+    map φ = ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom (Ioo (0 : ℝ) 1) φ
+      (map_continuous φ) := by
+  rw [map]
+
 @[simp] theorem map_apply (φ : A →⋆ₙₐ[ℂ] B) (f : CStarSuspension A) (t : Ioo (0 : ℝ) 1) :
     map φ f t = φ (f t) :=
   ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom_apply _ φ _ f t

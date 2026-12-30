@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Condensed.RestrictScalars
 public import TauCeti.Condensed.Solid
 
-import Mathlib.Algebra.Polynomial.Monomial
+import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Condensed.Solid.Discrete
+import TauCeti.Condensed.Solid.RestrictScalars
+import TauCeti.RingTheory.Noetherian.ULift
 
 /-!
 # Solid condensed modules over a general ring
@@ -38,13 +41,18 @@ its formal properties:
   restricted module is a polynomial test of the original one;
 * over `ℤ[X]` itself it implies `CondensedMod.IsSolid`, by the identity test
   (`CondensedMod.IsPolynomialSolid.isSolid`);
-* every discrete condensed module satisfies it (`CondensedMod.isPolynomialSolid_of_isDiscrete`).
+* every discrete condensed module satisfies it (`CondensedMod.isPolynomialSolid_of_isDiscrete`);
+* when `R` is finitely generated as an abelian group, a single test `φ : ℤ[X] →+* R` already
+  detects `CondensedMod.IsSolid R` (`RingHom.isSolid_restrictScalars_iff`);
+* it agrees with `CondensedMod.IsSolid R` when `R` is finitely generated as an abelian group, for
+  example for `R = ℤ` and `R = ℤ/n` (`CondensedMod.isPolynomialSolid_iff_isSolid`).
 
 The ring `ℤ[X]` is the polynomial ring over the universe-lifted integers `ULift ℤ`, so that it
 lives in the same universe as the coefficient rings of `CondensedMod`.
 
-The comparison with `CondensedMod.IsSolid R` for finite type `ℤ`-algebras `R` (in particular
-`R = ℤ`) is not proved here: it needs the structure theory of solid modules over `ℤ[X]`.
+The comparison with `CondensedMod.IsSolid R` for finite type `ℤ`-algebras `R` which are not finite
+over `ℤ`, such as `R = ℤ[X]`, is not proved here: it needs the structure theory of solid modules
+over `ℤ[X]`.
 
 ## References
 
@@ -165,5 +173,13 @@ again discrete, hence solid. -/
 instance isPolynomialSolid_of_isDiscrete (A : CondensedMod.{u} R) [A.IsDiscrete] :
     A.IsPolynomialSolid :=
   ⟨fun _ ↦ inferInstance⟩
+
+/-- If the ring `R` is finitely generated as an abelian group, then a condensed `R`-module is
+polynomially solid if and only if it is solid. -/
+theorem isPolynomialSolid_iff_isSolid [Module.Finite ℤ R] (A : CondensedMod.{u} R) :
+    A.IsPolynomialSolid ↔ A.IsSolid := by
+  have h (φ : (ULift.{u + 1} ℤ)[X] →+* R) :=
+    φ.isSolid_restrictScalars_iff (Ideal.fg_of_isNoetherianRing _) A
+  simp only [isPolynomialSolid_iff_forall_isSolid, h, forall_const]
 
 end CondensedMod

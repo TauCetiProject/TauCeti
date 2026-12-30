@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.Realization.Demazure
 public import TauCeti.GroupTheory.Coxeter.Realization.RankTwo
+public import TauCeti.GroupTheory.Coxeter.Realization.TypeA
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.Coxeter.Length
 import TauCeti.GroupTheory.Coxeter.Basic
@@ -21,6 +22,9 @@ import TauCeti.GroupTheory.Coxeter.Basic
   `2`; its base change to `ℚ` is, since `2` is a unit there.
 * For Cartan integers `a_st = a_ts = -1`, as in type `A₂`, the two-colored quantum number `[3]`
   vanishes, and the rank-two formula reads `st(α_s) = α_t`.
+* In the `gl_2` realization over `ℤ`, `α_1^∨(x_1) = 1`, `α_1^∨(x_2) = -1` and the reflection swaps
+  `x_1` and `x_2`. Over `ZMod 2` the reflection fixes the root `α_1 = -α_1`, so the realization,
+  faithful on `k^2`, is not faithful on the span of the root.
 -/
 
 public section
@@ -131,3 +135,36 @@ example {s t : B} (hst : P.cartanMatrix s t = -1) (hts : P.cartanMatrix t s = -1
   simpa [hst, hts, twoColoredQInt_add_two, -twoColoredQInt_self] using h
 
 end TypeATwo
+
+/-! ### The `gl_2` realization -/
+
+section GeneralLinear
+
+open TauCeti
+
+/-- In the `gl_2` realization over `ℤ`, the coroot takes the value `1` on `x_1`. -/
+example : (glRealization ℤ 2).coroot 0 (Finsupp.single 0 1) = 1 := by
+  simp [Finsupp.single_apply, Fin.ext_iff]
+
+/-- In the `gl_2` realization over `ℤ`, the coroot takes the value `-1` on `x_2`. -/
+example : (glRealization ℤ 2).coroot 0 (Finsupp.single 1 1) = -1 := by
+  simp [Finsupp.single_apply, Fin.ext_iff]
+
+/-- In the `gl_2` realization over `ℤ`, the reflection sends `x_1` to `x_2`. -/
+example : (glRealization ℤ 2).reflection 0 (Finsupp.single 0 1) = Finsupp.single 1 1 := by
+  rw [reflection_glRealization_single]
+  simp [BraidGroup.transposition_eq_swap_castSucc_succ]
+
+/-- Over `ZMod 2` the reflection of the `gl_2` realization fixes the root `α_1 = -α_1`. -/
+example :
+    (glRealization (ZMod 2) 2).reflection 0 ((glRealization (ZMod 2) 2).root 0) =
+      (glRealization (ZMod 2) 2).root 0 := by
+  rw [CoxeterMatrix.Realization.reflection_root_self]
+  exact ZModModule.neg_eq_self _
+
+/-- The root `α_1` of the `gl_2` realization over `ZMod 2` is not zero. -/
+example : (glRealization (ZMod 2) 2).root 0 ≠ 0 := by
+  intro h
+  simpa [Finsupp.single_apply, Fin.ext_iff] using Finsupp.ext_iff.1 h 0
+
+end GeneralLinear

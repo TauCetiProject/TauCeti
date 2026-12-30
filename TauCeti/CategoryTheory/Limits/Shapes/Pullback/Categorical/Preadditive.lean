@@ -20,8 +20,10 @@ whenever its compositions with both projections are additive; in particular the 
 functors are, and preserves zero morphisms when they do. The componentwise bicone is a bilimit under
 preservation of zero morphisms and of the two relevant biproducts, without additivity. When `A` and
 `C` have zero objects (respectively binary biproducts), so does `F ⊡ G`, computed componentwise
-using the preserved zero objects (respectively biproducts) in `B`. The fully faithful embedding
-`toComma F G` into the comma category is additive.
+using the preserved zero objects (respectively biproducts) in `B`. Biproducts of the two families of
+components, the first of them preserved by `F`, and a compatible isomorphism in `B` form a biproduct
+in `F ⊡ G` (`CategoryTheory.Limits.CategoricalPullback.biconeMkIsBilimit`). The fully faithful
+embedding `toComma F G` into the comma category is additive.
 -/
 
 public section
@@ -70,6 +72,116 @@ instance preservesZeroMorphisms_map {A' : Type u₄} {B' : Type u₅} {C' : Type
   -- The components of `(map ψ).map 0` are `ψ.left.map 0` and `ψ.right.map 0`, by `map_map_fst` and
   -- `map_map_snd`.
   map_zero _ _ := hom_ext (ψ.left.map_zero _ _) (ψ.right.map_zero _ _)
+
+section Bicone
+
+variable {J : Type*} {x : J → F ⊡ G} (b₁ : Bicone fun j ↦ (x j).fst) (b₂ : Bicone fun j ↦ (x j).snd)
+  (w : F.obj b₁.pt ≅ G.obj b₂.pt)
+  (hπ : ∀ j, F.map (b₁.π j) ≫ (x j).iso.hom = w.hom ≫ G.map (b₂.π j))
+  (hι : ∀ j, F.map (b₁.ι j) ≫ w.hom = (x j).iso.hom ≫ G.map (b₂.ι j))
+
+/-- A bicone in `F ⊡ G` from bicones of the two families of components and an isomorphism of the
+images of their points that is compatible with the projections and inclusions. -/
+-- As for `binaryBicone`, its point must reduce in the types of the formulas for the arrows.
+@[expose, simps]
+def biconeMk : Bicone x where
+  pt := ⟨b₁.pt, b₂.pt, w⟩
+  π j := ⟨b₁.π j, b₂.π j, hπ j⟩
+  ι j := ⟨b₁.ι j, b₂.ι j, hι j⟩
+  ι_π i j := by
+    obtain rfl | h := eq_or_ne i j
+    · simpa using hom_ext (bicone_ι_π_self b₁ i) (bicone_ι_π_self b₂ i)
+    · simpa [h] using hom_ext (bicone_ι_π_ne b₁ h) (bicone_ι_π_ne b₂ h)
+
+variable {b₁ b₂} [PreservesBiproduct (fun j ↦ (x j).fst) F]
+
+omit [G.PreservesZeroMorphisms] in
+include hπ in
+/-- Compatibility with the isomorphisms of a pair of morphisms into the points of the components can
+be checked after composing with the projections. -/
+private theorem map_comp_eq_of_comp_π {y : F ⊡ G} (hb₁ : b₁.IsBilimit) (f₁ : y.fst ⟶ b₁.pt)
+    (f₂ : y.snd ⟶ b₂.pt) (h : ∀ k, F.map (f₁ ≫ b₁.π k) ≫ (x k).iso.hom =
+      y.iso.hom ≫ G.map (f₂ ≫ b₂.π k)) :
+    F.map f₁ ≫ w.hom = y.iso.hom ≫ G.map f₂ := by
+  -- The summands of `F.mapBicone b₁` are the objects `F.obj (x k).fst` only by unfolding a
+  -- composite of functions, so the type of the goal is given.
+  refine (Iso.eq_comp_inv w).1 <| (isBilimitOfPreserves F hb₁).isLimit.hom_ext fun ⟨k⟩ ↦
+    (?_ : F.map f₁ ≫ F.map (b₁.π k) = _ ≫ F.map (b₁.π k))
+  rw [← cancel_mono (x k).iso.hom, ← F.map_comp, h, Category.assoc, hπ, Category.assoc,
+    Category.assoc, Iso.inv_hom_id_assoc, G.map_comp]
+
+omit [G.PreservesZeroMorphisms] in
+include hι in
+/-- Compatibility with the isomorphisms of a pair of morphisms out of the points of the components
+can be checked after composing with the inclusions. -/
+private theorem map_comp_eq_of_ι_comp {y : F ⊡ G} (hb₁ : b₁.IsBilimit) (f₁ : b₁.pt ⟶ y.fst)
+    (f₂ : b₂.pt ⟶ y.snd) (h : ∀ k, F.map (b₁.ι k ≫ f₁) ≫ y.iso.hom =
+      (x k).iso.hom ≫ G.map (b₂.ι k ≫ f₂)) :
+    F.map f₁ ≫ y.iso.hom = w.hom ≫ G.map f₂ := by
+  -- As above, the type of the goal is given because of the summands of `F.mapBicone b₁`.
+  refine (isBilimitOfPreserves F hb₁).isColimit.hom_ext fun ⟨k⟩ ↦
+    (?_ : F.map (b₁.ι k) ≫ _ = F.map (b₁.ι k) ≫ _)
+  rw [← F.map_comp_assoc, h, reassoc_of% hι k, G.map_comp]
+
+omit [G.PreservesZeroMorphisms] in
+include hπ in
+/-- For biproducts, the first of them preserved by `F`, compatibility of the isomorphism `w` with
+the projections implies its compatibility with the inclusions, the last hypothesis of
+`CategoryTheory.Limits.CategoricalPullback.biconeMk`. -/
+theorem map_ι_comp_eq_of_map_π_comp_eq (hb₁ : b₁.IsBilimit) (j : J) :
+    F.map (b₁.ι j) ≫ w.hom = (x j).iso.hom ≫ G.map (b₂.ι j) := by
+  refine map_comp_eq_of_comp_π w hπ hb₁ _ _ fun k ↦ ?_
+  obtain rfl | h := eq_or_ne j k
+  · simp
+  -- `G` sends the zero morphism between the summands `j` and `k` to zero, since the zero morphism
+  -- from `b₂.pt` to the summand `k` factors through both of their projections.
+  have h₀ : (x j).iso.hom ≫ G.map (0 : (x j).snd ⟶ (x k).snd) = 0 := by
+    have hG : G.map (b₂.π j) ≫ G.map (0 : (x j).snd ⟶ (x k).snd) =
+        G.map (b₂.π k) ≫ G.map (0 : (x k).snd ⟶ (x k).snd) := by
+      rw [← G.map_comp, ← G.map_comp, comp_zero, comp_zero]
+    have hF (i : J) : F.map (b₁.ι j) ≫ w.hom ≫ G.map (b₂.π i) =
+        F.map (b₁.ι j ≫ b₁.π i) ≫ (x i).iso.hom := by
+      rw [← hπ, F.map_comp_assoc]
+    have := congrArg (F.map (b₁.ι j) ≫ w.hom ≫ ·) hG
+    simpa [reassoc_of% hF, bicone_ι_π_ne b₁ h] using this
+  rw [bicone_ι_π_ne b₁ h, bicone_ι_π_ne b₂ h, h₀, F.map_zero, zero_comp]
+
+private noncomputable def biconeMkIsLimit (hb₁ : b₁.IsBilimit) (hb₂ : b₂.IsBilimit) :
+    IsLimit (biconeMk b₁ b₂ w hπ hι).toCone :=
+  let s₁ (s : Cone (Discrete.functor x)) := Fan.mk s.pt.fst fun j ↦ (s.π.app ⟨j⟩).fst
+  let s₂ (s : Cone (Discrete.functor x)) := Fan.mk s.pt.snd fun j ↦ (s.π.app ⟨j⟩).snd
+  { lift s := ⟨hb₁.isLimit.lift (s₁ s), hb₂.isLimit.lift (s₂ s),
+      map_comp_eq_of_comp_π w hπ hb₁ _ _ fun k ↦
+        (congrArg (F.map · ≫ (x k).iso.hom) (hb₁.isLimit.fac (s₁ s) ⟨k⟩)).trans <|
+          (s.π.app ⟨k⟩).w.trans <|
+            congrArg (s.pt.iso.hom ≫ G.map ·) (hb₂.isLimit.fac (s₂ s) ⟨k⟩).symm⟩
+    fac s j := hom_ext (hb₁.isLimit.fac (s₁ s) j) (hb₂.isLimit.fac (s₂ s) j)
+    uniq s m h := hom_ext
+      (hb₁.isLimit.uniq (s₁ s) m.fst fun j ↦ congrArg Hom.fst (h j))
+      (hb₂.isLimit.uniq (s₂ s) m.snd fun j ↦ congrArg Hom.snd (h j)) }
+
+private noncomputable def biconeMkIsColimit (hb₁ : b₁.IsBilimit) (hb₂ : b₂.IsBilimit) :
+    IsColimit (biconeMk b₁ b₂ w hπ hι).toCocone :=
+  let s₁ (s : Cocone (Discrete.functor x)) := Cofan.mk s.pt.fst fun j ↦ (s.ι.app ⟨j⟩).fst
+  let s₂ (s : Cocone (Discrete.functor x)) := Cofan.mk s.pt.snd fun j ↦ (s.ι.app ⟨j⟩).snd
+  { desc s := ⟨hb₁.isColimit.desc (s₁ s), hb₂.isColimit.desc (s₂ s),
+      map_comp_eq_of_ι_comp w hι hb₁ _ _ fun k ↦
+        (congrArg (F.map · ≫ s.pt.iso.hom) (hb₁.isColimit.fac (s₁ s) ⟨k⟩)).trans <|
+          (s.ι.app ⟨k⟩).w.trans <|
+            congrArg ((x k).iso.hom ≫ G.map ·) (hb₂.isColimit.fac (s₂ s) ⟨k⟩).symm⟩
+    fac s j := hom_ext (hb₁.isColimit.fac (s₁ s) j) (hb₂.isColimit.fac (s₂ s) j)
+    uniq s m h := hom_ext
+      (hb₁.isColimit.uniq (s₁ s) m.fst fun j ↦ congrArg Hom.fst (h j))
+      (hb₂.isColimit.uniq (s₂ s) m.snd fun j ↦ congrArg Hom.snd (h j)) }
+
+/-- A bicone in `F ⊡ G` is a biproduct when its two components are, if `F` preserves the first of
+them. Then `G` preserves the second, by the compatibility of `w`. -/
+noncomputable def biconeMkIsBilimit (hb₁ : b₁.IsBilimit) (hb₂ : b₂.IsBilimit) :
+    (biconeMk b₁ b₂ w hπ hι).IsBilimit where
+  isLimit := biconeMkIsLimit w hπ hι hb₁ hb₂
+  isColimit := biconeMkIsColimit w hπ hι hb₁ hb₂
+
+end Bicone
 
 section BinaryBicone
 
