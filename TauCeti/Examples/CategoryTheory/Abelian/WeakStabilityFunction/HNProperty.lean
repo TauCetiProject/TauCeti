@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction.Basic
+import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Noetherian
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Noetherian
@@ -176,6 +177,10 @@ theorem isEmpty_hnFiltration_rankOp_polynomialModule :
   have h : (quotientSequence k (X * p)).g.hom.hom p = 0 := by
     rw [← hq]
     simp only [FGModuleCat.hom_hom_comp, LinearMap.comp_apply, hpv', map_zero]
+  have hg : (quotientSequence k (X * p)).g.hom.hom =
+      Submodule.mkQ (M := polynomialModule k) (Ideal.span {X * p}) :=
+    FGModuleCat.hom_hom_ofHom _
+  rw [hg, Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk] at h
   exact not_isUnit_X ((mul_dvd_right_iff_isUnit hp₀).1
     ((Ideal.Quotient.eq_zero_iff_dvd (X * p) p).1 h))
 
