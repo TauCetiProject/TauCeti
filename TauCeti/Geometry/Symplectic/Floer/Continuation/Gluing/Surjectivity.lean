@@ -38,9 +38,6 @@ rigid. Regularity and the index enter only through it. So this is a conditional 
 surjectivity of the gluing map, as `TauCeti.Geometry.Symplectic.Floer.Gluing.Surjectivity` is for
 trajectories.
 
-Cylinders from which a trajectory breaks off at the positive end are treated in
-`TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.PositiveEnd`, by reflection.
-
 * **`C¹` convergence.** The convergence is locally uniform, and the derivatives converge too
   (`TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_comp_sub_of_mem_floerCylinderSet` and
   `TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_of_mem_floerCylinderSet`): the cylinders
@@ -55,6 +52,9 @@ Cylinders from which a trajectory breaks off at the positive end are treated in
   after a small change of the neck length, since `u` crosses the hyperplane transversely
   (`TauCeti.SymplecticForm.`
   `exists_tendsto_zero_eventually_eq_preglue_sub_of_mem_connectingCylinderSet`).
+
+Cylinders from which a trajectory breaks off at the positive end are treated in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.PositiveEnd`, by reflection.
 
 ## References
 

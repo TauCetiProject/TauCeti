@@ -12,12 +12,13 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Analysis.Sobolev.Cylinder.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.Surjectivity
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Continuation cylinders breaking at the positive end are glued
@@ -42,7 +43,9 @@ The proof reflects the cylinder by `z ↦ -z`. This turns the homotopy into one 
 `(-H₊(-t), J₊(-t))` to `(-H₋(-t), J₋(-t))`, the trajectory `u` into one of the negative end of the
 reflected homotopy (`TauCeti.SymplecticForm.IsConnectingTrajectory.comp_neg`), and the pre-glued
 maps into pre-glued maps (`TauCeti.Floer.preglue_neg`). It acts on `W^{1,q}(ℝ × S¹, V)` by the
-isometry `TauCeti.CylinderSobolev.reflection`, so the hypothesis on the `ξ_R` is preserved.
+isometry `TauCeti.CylinderSobolev.reflection`, so the hypothesis on the `ξ_R` is preserved. The
+case of a transverse crossing follows from this one by a change of the neck length, as at the
+negative end.
 
 ## Main results
 
@@ -213,33 +216,33 @@ theorem exists_tendsto_zero_eventually_eq_preglue_sub_of_mem_connectingCylinderS
     ∃ s : ι → ℝ, Tendsto s l (𝓝 0) ∧
       ∀ᶠ k in l, ∀ z, w k z = preglue x v u (R k - s k) (z - (R k - s k, 0)) +
         continuousValue q (ξ (R k - s k)) (z - (R k - s k, 0)) := by
-  have hHm := hcyl.periodic_hamiltonian_neg hHper
-  have hHp := hcyl.periodic_hamiltonian_pos hHper
-  have hz (k : ι) (z : ℝ × ℝ) : -(z - (2 * R k, 0)) = -z + (2 * R k, 0) := by
-    rw [neg_sub', sub_neg_eq_add]
-  obtain ⟨s, hs, key⟩ := exists_tendsto_zero_eventually_eq_preglue_sub_of_mem_connectingCylinderSet
-    (by simpa only [neg_zero] using hcyl.comp_neg) hH.uncurry_neg_comp_neg
-    (fun s t ↦ Periodic.comp_neg (f := fun t y ↦ -H (-s, t) y) (fun t ↦ by simp only [hHper]) t)
-    (contDiff_almostComplex_comp_neg hJ)
-    (fun s t ↦ Periodic.comp_neg (f := fun t ↦ J (-s, t)) (hJper (-s)) t) hB (fun z ↦ hJt (-z))
-    (ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hLp)
-    (ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hLm)
-    (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hLp _
-      ((hcyl.contDiff_endData_pos hJ hH).2.of_le (by simp)) hHp hndp)
-    (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hLm _
-      ((hcyl.contDiff_endData_neg hJ hH).2.of_le (by simp)) hHm hndm)
-    (ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField hx₁)
-    (ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField hx)
-    (ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField hx₀)
-    (hu.comp_neg hHp) ((comp_neg_mem_connectingCylinderSet_zero_iff hHper).2 hv)
-    (w := fun k z ↦ w k (-z))
-    (fun k ↦ (comp_neg_mem_connectingCylinderSet_zero_iff hHper).2 (hw k)) hR
-    (fun z ↦ by simpa only [hz] using hwu (-z)) (fun z ↦ hwv (-z)) hq hqt (zu := -zu) (lu := lu)
-    (by simpa [fderiv_comp_neg] using hlu) hr
-    (eventually_forall_eq_reflection_of_comp_neg hHper hq hqt hξ)
-  refine ⟨s, hs, ?_⟩
-  filter_upwards [key] with k hk z
-  simpa only [neg_neg, preglue_add_continuousValue_reflection hq hqt, reflection_reflection]
-    using hk (-z)
+  obtain ⟨s, hs, hsu⟩ := exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt
+    (f := fun k z ↦ w k (z + (2 * R k, 0))) (l := l) univ_mem
+    (.of_forall fun k ↦ by
+      obtain ⟨⟨E, hE⟩, -, -⟩ := mem_connectingCylinderSet.1 (hw k)
+      exact ((contDiff_of_mem_floerCylinderSet (n := 1) hE).continuous.comp
+        (by fun_prop)).continuousOn)
+    (.of_forall hwu)
+    (((hu.contDiff_nat 1).differentiable one_ne_zero zu).hasFDerivAt.hasLineDerivAt (1, 0)) hlu
+  have hshift (k : ι) (z : ℝ × ℝ) :
+      z + (2 * (R k + s k / 2), 0) = z + (s k, 0) + (2 * R k, 0) := by
+    ext
+    · simp
+      ring
+    · simp
+  have hs2 : Tendsto (fun k ↦ -(s k / 2)) l (𝓝 0) := by simpa using (hs.div_const 2).neg
+  refine ⟨_, hs2, eventually_eq_preglue_add_continuousValue_of_mem_connectingCylinderSet_atTop
+    hcyl hH hHper hJ hJper hB hJt hLm hLp hndm hndp hx₀ hx hx₁ hv hu hw
+    (by simpa [sub_eq_add_neg] using hR.atTop_add hs2.neg) hwv ?_ hq hqt
+    (hsu.mono fun k hk ↦ by simpa [hshift] using hk) hr hξ⟩
+  obtain ⟨E, hE⟩ := exists_connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hB hJt hx₀
+    hx₁
+  have hwu' := tendstoLocallyUniformly_comp_sub_of_mem_floerCylinderSet hcyl contDiff_const
+    (hH.of_le (by simp)) (hJ.of_le (by simp)) (fun _ _ ↦ rfl) hHper hB hJt (fun k ↦ hE (hw k))
+    (a := fun k ↦ -(2 * R k, 0)) (by simpa only [sub_neg_eq_add] using hwu)
+  simpa only [hshift, sub_neg_eq_add, Prod.mk_zero_zero, add_zero] using
+    (hwu'.comp_add_of_tendsto (hu.contDiff_nat 0).continuous
+      (hs.prodMk_nhds tendsto_const_nhds :
+        Tendsto (fun k ↦ ((s k, 0) : ℝ × ℝ)) l (𝓝 0))).tendsto_at
 
 end TauCeti.SymplecticForm

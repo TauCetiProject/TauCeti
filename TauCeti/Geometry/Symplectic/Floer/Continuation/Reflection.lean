@@ -37,7 +37,7 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
 
-/-- The reflection `J(-z)` of a smooth family of almost complex structures is smooth. -/
+/-- If a family `J` of almost complex structures is `Cⁿ`, then so is its reflection `J(-z)`. -/
 theorem Floer.contDiff_almostComplex_comp_neg {n : WithTop ℕ∞}
     (hJ : ContDiff ℝ n
       fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) :
