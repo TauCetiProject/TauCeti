@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Topology.Algebra.Group.Height
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
@@ -35,6 +36,10 @@ functions of rapid decay with respect to `H` integrable against every power of `
   `σ`-finite.
 * `TauCeti.GroupHeight.HasIntegrableInvPow.of_hasModerateGrowth`: the condition depends on the
   height only up to polynomial equivalence.
+* `TauCeti.GroupHeight.exists_rpow_mul_le`: `H (x * y) ^ N ≤ C * (H x ^ N * H y ^ M)` for every real
+  exponent `N`, with `M` depending on `N`.
+* `TauCeti.GroupHeight.HasIntegrableInvPow.exists_integrableOn_univ_prod`: for a height on a product
+  `G × G'`, a negative power is integrable on `G × S` with `S` compact, if this holds on `G`.
 -/
 
 public section
@@ -127,5 +132,72 @@ theorem HasIntegrableInvPow.of_hasModerateGrowth (h : H.HasIntegrableInvPow μ)
   rw [Real.norm_of_nonneg (inv_nonneg.2 hx'.le)]
   field_simp
   linarith
+
+omit [MeasurableSpace G] [OpensMeasurableSpace G] in
+variable (H) in
+/-- **Real powers of a height at a product.** For every real exponent `N`, also a negative one, the
+function `H (x * y) ^ N` is bounded by `H x ^ N`, with the same exponent, times a power of `H y`. -/
+theorem exists_rpow_mul_le (N : ℝ) :
+    ∃ (C : ℝ) (M : ℕ), 0 < C ∧ ∀ x y, H (x * y) ^ N ≤ C * (H x ^ N * H y ^ M) := by
+  obtain ⟨C, hC, hmul⟩ := H.exists_mul_le
+  obtain ⟨C', k, hC', hinv⟩ := H.exists_inv_le
+  have hle {t : ℝ} {n : ℕ} (h : t ≤ n) (y : G) : H y ^ t ≤ H y ^ n := by
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le (H.one_le y) h
+  rcases le_total 0 N with hN | hN
+  · refine ⟨C ^ N, ⌈N⌉₊, by positivity, fun x y ↦ ?_⟩
+    refine (Real.rpow_le_rpow (H.nonneg _) (hmul x y) hN).trans ?_
+    rw [Real.mul_rpow hC.le (mul_nonneg (H.nonneg x) (H.nonneg y)),
+      Real.mul_rpow (H.nonneg x) (H.nonneg y)]
+    have := Real.rpow_nonneg (H.nonneg x) N
+    gcongr
+    exact hle (Nat.le_ceil N) y
+  · -- For a negative exponent use `H x ≤ C * H (x * y) * H y⁻¹`.
+    have hx (x y : G) : H x ≤ C * C' * H y ^ k * H (x * y) := calc
+      H x ≤ C * (H (x * y) * H y⁻¹) := by simpa using hmul (x * y) y⁻¹
+      _ ≤ C * (H (x * y) * (C' * H y ^ k)) := by
+        have := H.nonneg (x * y)
+        gcongr
+        exact hinv y
+      _ = _ := by ring
+    refine ⟨(C * C') ^ (-N), ⌈k * -N⌉₊, by positivity, fun x y ↦ ?_⟩
+    have hxy := H.pos (x * y)
+    have hy := H.pos y
+    have h := Real.rpow_le_rpow_of_nonpos (H.pos x) (hx x y) hN
+    rw [Real.mul_rpow (by positivity) hxy.le, Real.mul_rpow (by positivity) (by positivity)] at h
+    calc H (x * y) ^ N
+        = (C * C') ^ (-N) *
+            (((C * C') ^ N * (H y ^ k) ^ N * H (x * y) ^ N) * (H y ^ k) ^ (-N)) := by
+          rw [Real.rpow_neg (by positivity), Real.rpow_neg (by positivity)]
+          field_simp
+      _ ≤ (C * C') ^ (-N) * (H x ^ N * H y ^ ⌈k * -N⌉₊) := by
+        have := Real.rpow_nonneg (H.nonneg x) N
+        gcongr
+        rw [← Real.rpow_natCast, ← Real.rpow_mul hy.le]
+        exact hle (Nat.le_ceil _) y
+
+/-- **Integrability on a product with a compact factor.** If the restriction of a height `K` on
+`G × G'` to `G` has an integrable negative power, then some negative power of `K` is integrable on
+`G × S` for every compact measurable set `S`. The exponent does not depend on `S`. -/
+theorem HasIntegrableInvPow.exists_integrableOn_univ_prod [SecondCountableTopology G]
+    {G' : Type*} [TopologicalSpace G'] [Group G'] [MeasurableSpace G'] [OpensMeasurableSpace G']
+    {ν : Measure G'} [SFinite ν] [IsFiniteMeasureOnCompacts ν] {K : GroupHeight (G × G')}
+    (hK : K.restrictFst.HasIntegrableInvPow μ) :
+    ∃ N : ℕ, ∀ S : Set G', IsCompact S → MeasurableSet S →
+      IntegrableOn (fun p ↦ (K p ^ N)⁻¹) (Set.univ ×ˢ S) (μ.prod ν) := by
+  have := hK.sigmaFinite
+  obtain ⟨N, hN⟩ := hK
+  refine ⟨N, fun S hS hSm ↦ ?_⟩
+  obtain ⟨C, -, h⟩ := K.exists_forall_mem_le_restrictFst hS
+  have : IsFiniteMeasure (ν.restrict S) := isFiniteMeasure_restrict.2 hS.measure_lt_top.ne
+  rw [IntegrableOn, ← Measure.prod_restrict, Measure.restrict_univ]
+  refine ((hN.comp_fst (ν.restrict S)).const_mul (C ^ N)).mono'
+    (K.continuous.measurable.pow_const N).inv.aestronglyMeasurable ?_
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem hSm)]
+    with p hp
+  have hp' := pow_pos (K.pos p) N
+  rw [Real.norm_of_nonneg (inv_nonneg.2 hp'.le), ← div_eq_mul_inv, inv_eq_one_div,
+    div_le_div_iff₀ hp' (pow_pos (K.restrictFst.pos _) N), one_mul, ← mul_pow]
+  exact pow_le_pow_left₀ (K.restrictFst.nonneg _) (h p.1 p.2 hp).2 N
 
 end TauCeti.GroupHeight

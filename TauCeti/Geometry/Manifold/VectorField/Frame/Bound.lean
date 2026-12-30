@@ -46,6 +46,10 @@ topology.
 ## Main results
 
 * `IsLocalFrameOn.exists_norm_iteratedFDerivWithin_extChartAt_symm_le`: the chart-derivative bound.
+* `IsLocalFrameOn.exists_fderiv_comp_extChartAt_symm_eq_sum`: the first derivative in a chart as a
+  combination of the frame derivatives, with smooth coefficients independent of the function.
+* `IsLocalFrameOn.contMDiff_add_one_of_frameDeriv`: a differentiable function with `C^n` frame
+  derivatives is `C^(n + 1)`.
 -/
 
 public section
@@ -148,18 +152,14 @@ private theorem contDiffOn_inverse_chartFrame {V : ι → Π x : M, TangentSpace
 
 /-- In the chart, the derivative of `f ∘ ψ⁻¹` is `a ↦ ∑ j, a_j • L_j f (ψ⁻¹ y)` composed with
 the inverse of the frame. -/
-private theorem fderivWithin_comp_extChartAt_symm_eq {V : ι → Π x : M, TangentSpace I x}
-    {U : Set M} (hU : IsOpen U) (hV : IsLocalFrameOn I E ∞ V U) {f : M → F}
-    (hf : ContMDiffOn I 𝓘(ℝ, F) ∞ f U) (x : M) :
-    EqOn (fderivWithin ℝ (f ∘ (extChartAt I x).symm)
-        ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U))
-      (fun y ↦ ContinuousLinearMap.compL ℝ E (ι → ℝ) F
+private theorem fderiv_comp_extChartAt_symm_eq {V : ι → Π x : M, TangentSpace I x} {U : Set M}
+    (hV : IsLocalFrameOn I E ∞ V U) {f : M → F} (x : M) {y : E}
+    (hy : y ∈ (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U)
+    (hf : MDifferentiableAt I 𝓘(ℝ, F) f ((extChartAt I x).symm y)) :
+    fderiv ℝ (f ∘ (extChartAt I x).symm) y = ContinuousLinearMap.compL ℝ E (ι → ℝ) F
         (∑ j, ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ι → ℝ) F (ContinuousLinearMap.proj j)
           (frameDeriv I V j f ((extChartAt I x).symm y)))
-        (chartFrame I V x y).inverse)
-      ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U) := by
-  intro y hy
-  rw [fderivWithin_of_isOpen (isOpen_extChartAt_target_inter_preimage hU x) hy]
+        (chartFrame I V x y).inverse := by
   ext e
   have he : e = chartFrame I V x y ((chartFrame I V x y).inverse e) := by
     rw [← coe_chartFrameEquiv hV x hy, ContinuousLinearMap.inverse_equiv]
@@ -168,14 +168,56 @@ private theorem fderivWithin_comp_extChartAt_symm_eq {V : ι → Π x : M, Tange
   -- The pullbacks are typed as tangent vectors of the model space, so state linearity at `E`.
   have hsum (L : E →L[ℝ] F) (c : ι → ℝ) (m : ι → E) :
       L (∑ j, c j • m j) = ∑ j, c j • L (m j) := by simp
-  have hfy : MDifferentiableAt I 𝓘(ℝ, F) f ((extChartAt I x).symm y) :=
-    (hf.contMDiffAt (hU.mem_nhds hy.2)).mdifferentiableAt (by simp)
   rw [chartFrame_apply]
   refine (hsum (fderiv ℝ (f ∘ (extChartAt I x).symm) y) _ _).trans ?_
-  simp only [fderiv_comp_extChartAt_symm_mpullback_eq_frameDeriv V _ hy.1 hfy,
+  simp only [fderiv_comp_extChartAt_symm_mpullback_eq_frameDeriv V _ hy.1 hf,
     ContinuousLinearMap.compL_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
     FunLike.coe_sum, Finset.sum_apply, ContinuousLinearMap.smulRightL_apply_apply,
     ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.proj_apply]
+
+/-- **The differential in a chart from the frame derivatives.** Let `V` be a smooth frame on `U` and
+`ψ = extChartAt I x` a chart. There are smooth covector fields `A j` on the part of the chart target
+mapped into `U`, independent of `f`, with `D(f ∘ ψ⁻¹) y = ∑ j, A j y ⊗ L_j f (ψ⁻¹ y)` for every
+function `f` differentiable at `ψ⁻¹ y`. -/
+theorem _root_.IsLocalFrameOn.exists_fderiv_comp_extChartAt_symm_eq_sum
+    {V : ι → Π x : M, TangentSpace I x} {U : Set M} (hV : IsLocalFrameOn I E ∞ V U) (x : M) :
+    ∃ A : ι → E → E →L[ℝ] ℝ,
+      (∀ j, ContDiffOn ℝ ∞ (A j) ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U)) ∧
+      ∀ (f : M → F), ∀ y ∈ (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U,
+        MDifferentiableAt I 𝓘(ℝ, F) f ((extChartAt I x).symm y) →
+        fderiv ℝ (f ∘ (extChartAt I x).symm) y =
+          ∑ j, (A j y).smulRight (frameDeriv I V j f ((extChartAt I x).symm y)) := by
+  refine ⟨fun j y ↦ ContinuousLinearMap.comp (.proj j) (chartFrame I V x y).inverse,
+    fun j ↦ contDiffOn_const.clm_comp (contDiffOn_inverse_chartFrame hV x), fun f y hy hf ↦ ?_⟩
+  rw [fderiv_comp_extChartAt_symm_eq hV x hy hf]
+  ext e
+  simp
+
+omit [Fintype ι] in
+/-- **Regularity along a frame.** On a boundaryless manifold with a finite smooth global frame, a
+differentiable function whose derivatives along the frame are `C^n` is `C^(n + 1)`. -/
+theorem _root_.IsLocalFrameOn.contMDiff_add_one_of_frameDeriv [Finite ι]
+    {V : ι → Π x : M, TangentSpace I x} (hV : IsLocalFrameOn I E ∞ V univ) {n : ℕ} {f : M → F}
+    (hf : MDifferentiable I 𝓘(ℝ, F) f) (h : ∀ j, ContMDiff I 𝓘(ℝ, F) n (frameDeriv I V j f)) :
+    ContMDiff I 𝓘(ℝ, F) (n + 1) f := by
+  have := Fintype.ofFinite ι
+  intro x
+  obtain ⟨A, hA, hfA⟩ := hV.exists_fderiv_comp_extChartAt_symm_eq_sum (F := F) x
+  simp only [preimage_univ, inter_univ] at hA hfA
+  have hT := isOpen_extChartAt_target (I := I) x
+  have hψ : ContMDiffOn 𝓘(ℝ, E) I ∞ (extChartAt I x).symm (extChartAt I x).target :=
+    contMDiffOn_extChartAt_symm x
+  have hs : ContDiffOn ℝ (n + 1) (f ∘ (extChartAt I x).symm) (extChartAt I x).target := by
+    rw [contDiffOn_succ_iff_fderiv_of_isOpen hT]
+    refine ⟨fun y hy ↦ ((hf _).comp_mdifferentiableWithinAt y
+      ((hψ y hy).mdifferentiableWithinAt (by simp))).differentiableWithinAt, by simp, ?_⟩
+    have hj (j : ι) : ContDiffOn ℝ n (frameDeriv I V j f ∘ (extChartAt I x).symm)
+        (extChartAt I x).target :=
+      ((h j).comp_contMDiffOn (hψ.of_le (by simp))).contDiffOn
+    exact (ContDiffOn.sum (s := Finset.univ) fun j _ ↦ ((hA j).of_le (by simp)).smulRight
+      (hj j)).congr fun y hy ↦ hfA f y hy (hf _)
+  exact contMDiffAt_iff_source.2
+    (hs.contMDiffOn.contMDiffAt (hT.mem_nhds (mem_extChartAt_target x))).contMDiffWithinAt
 
 /-- **One step of the chart-derivative bound.** The derivative of order `k + 1` of `f ∘ ψ⁻¹` is
 bounded through the Leibniz rule by the derivatives of order at most `k` of the functions
@@ -214,7 +256,9 @@ private theorem norm_iteratedFDerivWithin_succ_le {V : ι → Π x : M, TangentS
       (S j).norm_iteratedFDerivWithin_comp_left ((hH j).contDiffWithinAt hy) hT hy
         (by simp : (i : ℕ∞ω) ≤ ∞))
   rw [← norm_iteratedFDerivWithin_fderivWithin hT hy,
-    iteratedFDerivWithin_congr (fderivWithin_comp_extChartAt_symm_eq hU hV hf x) hy]
+    iteratedFDerivWithin_congr (fun z hz ↦ (fderivWithin_of_isOpen
+      (isOpen_extChartAt_target_inter_preimage hU x) hz).trans <| fderiv_comp_extChartAt_symm_eq hV
+        x hz <| (hf.contMDiffAt (hU.mem_nhds hz.2)).mdifferentiableAt (by simp)) hy]
   refine ((ContinuousLinearMap.compL ℝ E (ι → ℝ) F)
     |>.norm_iteratedFDerivWithin_le_of_bilinear_of_le_one hΛ
       (contDiffOn_inverse_chartFrame hV x) hT hy (by simp)
