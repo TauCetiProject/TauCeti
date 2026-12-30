@@ -241,8 +241,9 @@ theorem IsMixedLaw.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero
   rw [hz_eq, ← finFrameVector_add, zero_add, sub_add_cancel, sub_add_cancel]
 
 include h₄ h₇ in
-/-- **The finite zero term preserves the finite part.** Let `T` have the mixed law of `D` and let
-`g` be adapted to `t`. Then `Z_f` sends `𝒮_f(V)` into `𝒮_f(V₀)`. -/
+/-- **The finite zero term preserves the finite part.** Let `E` contain primitive fourth and
+seventh roots of unity, let `T` have the mixed law of `D` and let `g` be adapted to `t`. Then
+`Z_f` sends `𝒮_f(V)` into `𝒮_f(V₀)`. -/
 theorem IsAdapted.finZeroTerm_mem_finitePart {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
     (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) {f : W.spaceOfData s}
     (hf : f ∈ W.finitePart s) :

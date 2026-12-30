@@ -77,9 +77,10 @@ theorem IsMixedLaw.finHeisenbergOp_finZeroTerm_dataVacuum (hT : D.IsMixedLaw W T
   rw [← hT.finZeroTerm_finHeisenbergOp_finFrameVector x b, finFrameVector_one_one_zero,
     W.finHeisenbergOp_dataVacuum s hb]
 
-/-- **The finite zero term of the vacuum as a sum over coset representatives.** Let `T` have the
-mixed law of `D`, `T_0 ≠ 0`, and let `g` be adapted to `t`. For any finite family `r : R → 𝔸_f^{n₀}`
-of representatives of `D.zeroTermLattice` modulo `Ô^{n₀}`, there is `c ≠ 0` such that
+/-- **The finite zero term of the vacuum as a sum over coset representatives.** Let `E` contain
+primitive fourth and seventh roots of unity, let `T` have the mixed law of `D`, `T_0 ≠ 0`, and let
+`g` be adapted to `t`. For any finite family `r : R → 𝔸_f^{n₀}` of representatives of
+`D.zeroTermLattice` modulo `Ô^{n₀}`, there is `c ≠ 0` such that
 `Z_f(vac) = c • ∑ a : R, ϱ_f(r a) vac₀`. -/
 theorem IsAdapted.exists_finZeroTerm_dataVacuum_eq_sum {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)

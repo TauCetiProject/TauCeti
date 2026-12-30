@@ -250,7 +250,8 @@ theorem exists_forall_mem_integralAdeles_finiteSplitting_ι_mul_add_k_mul {ζ₄
   simpa only [adelicFramesAt_snd, Prod.snd_one, frameScaling_one, Matrix.mul_one,
     adelicFrames_snd_eq_fromCols_finiteSplitting, mul_fromCols, fromCols_apply_inr] using hh_int
 
-/-- The zero-term lattice `D.zeroTermLattice` is the image of `Ô^{n₀}` under some `g ∈ G_f(n₀)`. -/
+/-- When `E` contains primitive fourth and seventh roots of unity, `D.zeroTermLattice` is the
+image of `Ô^{n₀}` under some `g ∈ G_f(n₀)`. -/
 theorem exists_zeroTermLattice_eq_map {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) :
     ∃ g : finiteAdelicUnitaryGroup E n₀,
