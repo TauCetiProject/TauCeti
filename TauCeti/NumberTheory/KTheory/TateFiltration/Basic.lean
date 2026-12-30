@@ -37,9 +37,9 @@ the Steinberg relations between them maps onto `tateFiltration F S`, but the map
   `tateFiltration F S` for some finite `S`.
 * `TauCeti.AlgebraicK2.iSup_tateFiltration_image_Iio_eq_top`: the steps attached to an enumeration
   of the primes have union `K₂(F)`.
-* `TauCeti.AlgebraicK2.tameSymbol_eq_one_of_mem_tateFiltration`: the tame symbols at the primes
-  outside `S` are trivial on `tateFiltration F S`. As an inclusion of subgroups this is
-  `TauCeti.AlgebraicK2.tateFiltration_le_iInf_ker`.
+* `TauCeti.AlgebraicK2.algebraicK2TameSymbolHom_eq_one_of_mem_tateFiltration`: the tame symbols
+  at the primes outside `S` are trivial on `tateFiltration F S`. As an inclusion of subgroups this
+  is `TauCeti.AlgebraicK2.tateFiltration_le_iInf_ker`.
 * `TauCeti.AlgebraicK2.tateFiltration_empty`: the filtration starts with the symbols of units of
   `R`.
 * `TauCeti.AlgebraicK2.map_symbolSubgroup_le_iInf_ker`: these lie in the tame kernel.
@@ -151,7 +151,7 @@ theorem iSup_tateFiltration_image_Iio_eq_top {e : ℕ → HeightOneSpectrum R}
 
 /-- **The tame symbol at a prime outside `S`** is trivial on the step of Tate's filtration at
 `S`. -/
-theorem tateFiltration_le_ker_tameSymbol (hv : v ∉ S) :
+theorem tateFiltration_le_ker_algebraicK2TameSymbolHom (hv : v ∉ S) :
     tateFiltration F S ≤ (v.valuation F).algebraicK2TameSymbolHom.ker :=
   tateFiltration_le_iff.2 fun a ha b hb ↦
     (v.valuation F).algebraicK2TameSymbolHom_steinbergSymbol_coe_coe
@@ -159,15 +159,15 @@ theorem tateFiltration_le_ker_tameSymbol (hv : v ∉ S) :
       ⟨b, (Valuation.mem_unitGroup_iff ..).2 (hb v hv)⟩ _
 
 /-- A class in the step of Tate's filtration at `S` has trivial tame symbol at `v ∉ S`. -/
-theorem tameSymbol_eq_one_of_mem_tateFiltration (hv : v ∉ S) {x : AlgebraicK2 F}
+theorem algebraicK2TameSymbolHom_eq_one_of_mem_tateFiltration (hv : v ∉ S) {x : AlgebraicK2 F}
     (hx : x ∈ tateFiltration F S) : (v.valuation F).algebraicK2TameSymbolHom x = 1 :=
-  tateFiltration_le_ker_tameSymbol hv hx
+  tateFiltration_le_ker_algebraicK2TameSymbolHom hv hx
 
 /-- The step of Tate's filtration at `S` lies in the subgroup of the classes with trivial tame
 symbol at every prime outside `S`. -/
 theorem tateFiltration_le_iInf_ker :
     tateFiltration F S ≤ ⨅ v ∉ S, (v.valuation F).algebraicK2TameSymbolHom.ker :=
-  le_iInf₂ fun _ hv ↦ tateFiltration_le_ker_tameSymbol hv
+  le_iInf₂ fun _ hv ↦ tateFiltration_le_ker_algebraicK2TameSymbolHom hv
 
 variable (R F) in
 /-- **Step zero** of Tate's filtration is the image in `K₂(F)` of the subgroup of `K₂(R)` generated

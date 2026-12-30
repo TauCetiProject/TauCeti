@@ -85,7 +85,8 @@ noncomputable def tateGradedResidue (hv : v ∉ S) :
     TateGraded F S v →* (IsLocalRing.ResidueField (v.valuation F).valuationSubring)ˣ :=
   QuotientGroup.lift _
     ((v.valuation F).algebraicK2TameSymbolHom.comp (tateFiltration F (insert v S)).subtype)
-    fun _ hx ↦ tameSymbol_eq_one_of_mem_tateFiltration hv (Subgroup.mem_subgroupOf.1 hx)
+    fun _ hx ↦ algebraicK2TameSymbolHom_eq_one_of_mem_tateFiltration hv
+      (Subgroup.mem_subgroupOf.1 hx)
 
 variable {F}
 
