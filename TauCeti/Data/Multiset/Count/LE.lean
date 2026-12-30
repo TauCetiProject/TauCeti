@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 public import Mathlib.Data.Multiset.Count
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Finset.Max
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Finset.Range
 
@@ -24,15 +23,15 @@ least as many elements (`Multiset.countP_mono_left`). A multiset is determined b
 numbers of its elements at least `a`, for `a` ranging over its elements
 (`Multiset.eq_of_forall_mem_countP_ge_eq`).
 
-In particular, a multiset `s` of natural numbers is determined by its *initial counts*
-`countP (· ≤ n) s`, the numbers of its elements of size at most `n`
-(`Multiset.ext_countP_le`). Its sum is read off the complementary counts:
+Dually, a multiset `s` in a partial order is determined by its *initial counts* `countP (· ≤ a) s`,
+the numbers of its elements at most `a` (`Multiset.ext_countP_le`). For natural numbers, the sum is
+read off the complementary counts:
 `s.sum = ∑_{k < B} countP (k < ·) s` for every bound `B` on the elements of `s`
 (`Multiset.sum_eq_sum_range_countP_lt`), each element `x` being counted once for every `k < x`.
 
-Suppose that `s` and `t` have the same cardinality and that, for every `n`, `t` has at least as many
-elements of size at most `n` as `s` does. Then `t` is pointwise smaller than `s` after sorting, so
-`t.sum ≤ s.sum`, and equality of the sums forces `s = t`
+Suppose that the multisets `s` and `t` of natural numbers have the same cardinality and that, for
+every `n`, `t` has at least as many elements of size at most `n` as `s` does. Then `t` is pointwise
+smaller than `s` after sorting, so `t.sum ≤ s.sum`, and equality of the sums forces `s = t`
 (`Multiset.eq_of_forall_countP_le_le_of_sum_le`).
 
 This is the combinatorial step in comparing the degrees of homogeneous generators of two graded
@@ -85,32 +84,32 @@ theorem countP_mono_left {α : Type*} {p q : α → Prop} [DecidablePred p] [Dec
   induction s using Quot.inductionOn with
   | h l => simpa using List.countP_mono_left (p := (p ·)) (q := (q ·)) (by simpa using h)
 
-/-- **A multiset in a linear order is determined by its upper counts.** If, for every element `a`
+/-- **A multiset in a partial order is determined by its upper counts.** If, for every element `a`
 of `s` or `t`, the multisets `s` and `t` have the same number of elements at least `a`, then
 `s = t`. -/
-theorem eq_of_forall_mem_countP_ge_eq {α : Type*} [LinearOrder α] {s t : Multiset α}
-    (h : ∀ a ∈ s + t, s.countP (a ≤ ·) = t.countP (a ≤ ·)) : s = t := by
-  ext a
-  by_cases ha : a ∈ s + t
-  · -- Above `a`, the least element `b` of `s + t` past `a` turns `a < ·` into `b ≤ ·`.
-    have hlt : s.countP (a < ·) = t.countP (a < ·) := by
-      rcases ((s + t).toFinset.filter (a < ·)).eq_empty_or_nonempty with hU | hU
-      · have hno (x : α) (hx : x ∈ s + t) : ¬a < x := fun hax ↦
-          (Finset.notMem_empty x) (hU ▸ Finset.mem_filter.2 ⟨mem_toFinset.2 hx, hax⟩)
-        rw [countP_eq_zero.2 fun x hx ↦ hno x (mem_add.2 (Or.inl hx)),
-          countP_eq_zero.2 fun x hx ↦ hno x (mem_add.2 (Or.inr hx))]
-      · obtain ⟨hbst, hab⟩ := Finset.mem_filter.1 (Finset.min'_mem _ hU)
-        have hiff (x : α) (hx : x ∈ s + t) : (a < x) = (_ ≤ x) := propext
-          ⟨fun hax ↦ Finset.min'_le _ x (Finset.mem_filter.2 ⟨mem_toFinset.2 hx, hax⟩),
-            hab.trans_le⟩
-        rw [countP_congr rfl fun x hx ↦ hiff x (mem_add.2 (Or.inl hx)),
-          countP_congr rfl fun x hx ↦ hiff x (mem_add.2 (Or.inr hx)),
-          h _ (mem_toFinset.1 hbst)]
-    have := h a ha
-    rw [countP_ge_eq_count_add_countP_gt, countP_ge_eq_count_add_countP_gt, hlt] at this
-    omega
-  · rw [count_eq_zero.2 fun has ↦ ha (mem_add.2 (Or.inl has)),
-      count_eq_zero.2 fun hat ↦ ha (mem_add.2 (Or.inr hat))]
+theorem eq_of_forall_mem_countP_ge_eq {α : Type*} [PartialOrder α] [DecidableLE α]
+    {s t : Multiset α} (h : ∀ a ∈ s + t, s.countP (a ≤ ·) = t.countP (a ≤ ·)) : s = t := by
+  classical
+  by_contra hst
+  -- Take a maximal element `a` whose multiplicities in `s` and `t` differ.
+  obtain ⟨b, hb⟩ : ∃ b, s.count b ≠ t.count b := by simpa [Multiset.ext] using hst
+  have hmem {c : α} (hc : s.count c ≠ t.count c) : c ∈ s + t := by
+    by_contra hcst
+    simp_all
+  obtain ⟨a, ha⟩ := ((s + t).toFinset.filter fun c ↦ s.count c ≠ t.count c).exists_maximal
+    ⟨b, by simpa [hb] using hmem hb⟩
+  obtain ⟨-, hne⟩ := Finset.mem_filter.1 ha.prop
+  have hlt : s.filter (a < ·) = t.filter (a < ·) := by
+    ext c
+    rw [count_filter, count_filter]
+    split_ifs with hac
+    · by_contra hc
+      exact ha.not_gt (Finset.mem_filter.2 ⟨mem_toFinset.2 (hmem hc), hc⟩) hac
+    · rfl
+  have := h a (hmem hne)
+  rw [countP_ge_eq_count_add_countP_gt, countP_ge_eq_count_add_countP_gt,
+    countP_eq_card_filter (a < ·), hlt, ← countP_eq_card_filter] at this
+  exact hne (Nat.add_right_cancel this)
 
 /-- The number of elements larger than `a` is the multiplicity of `a + 1` plus the number of
 elements larger than `a + 1`. -/
@@ -122,11 +121,12 @@ theorem countP_lt_eq_count_add_one_add_countP_add_one_lt (s : Multiset ℕ) (a :
     simp only [countP_cons, count_cons, ih]
     split_ifs <;> omega
 
-/-- **A multiset of natural numbers is determined by its initial counts.** If, for every `n`, the
-multisets `s` and `t` have the same number of elements of size at most `n`, then `s = t`. -/
-theorem ext_countP_le {s t : Multiset ℕ}
-    (h : ∀ n, s.countP (· ≤ n) = t.countP (· ≤ n)) : s = t :=
-  eq_of_forall_mem_countP_ge_eq (α := ℕᵒᵈ) fun n _ ↦ h n
+/-- **A multiset in a partial order is determined by its initial counts.** If, for every `a`, the
+multisets `s` and `t` have the same number of elements at most `a`, then `s = t`. -/
+theorem ext_countP_le {α : Type*} [PartialOrder α] [DecidableLE α] {s t : Multiset α}
+    (h : ∀ a, s.countP (· ≤ a) = t.countP (· ≤ a)) : s = t :=
+  -- In the order dual, the elements at least `a` are those at most `a`.
+  eq_of_forall_mem_countP_ge_eq (α := αᵒᵈ) fun a _ ↦ h a
 
 /-- **The sum of a multiset of natural numbers from its counts.** If every element of `s` is at
 most `B`, then `s.sum` is the sum over `k < B` of the number of elements of `s` larger than `k`. -/
