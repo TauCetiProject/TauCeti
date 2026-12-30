@@ -31,9 +31,8 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
   the closed immersion of the diagonal torus into `SO(q_{2n})`.
 * `splitEvenDiagonalTorus_comp_splitDicksonKernelInclusion`: the diagonal tori of `SO(q_{2n})` and
   of `ker(det)` agree in `O(q_{2n})`.
-* `splitEvenDetKernelRestriction_comp_splitEvenDiagonalTorusCoordinateMap` and
-  `splitEvenDetKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap`: the diagonal tori and the
-  root subgroups of `SO(q_{2n})` and of `ker(det)` agree in `ker(det)`.
+* `splitEvenDetKernelRestriction_comp_splitEvenDiagonalTorusCoordinateMap`: the diagonal tori of
+  `SO(q_{2n})` and of `ker(det)` agree in `ker(det)`.
 * `splitEvenDiagonalTorusPoints`: the torus as a homomorphism of groups of Hopf points.
 * `pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusPoints`: on points, `t` goes to
   `diag(t₁, …, tₙ, tₙ⁻¹, …, t₁⁻¹)`.
@@ -106,17 +105,6 @@ theorem splitEvenDetKernelRestriction_comp_splitEvenDiagonalTorusCoordinateMap :
       splitFormDiagonalTorusCoordinateMap R (2 * n) :=
   QuadraticOrthogonal.splitEvenDetKernelRestriction_comp
     (mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap R n)
-
-variable {n} in
-/-- Restricting functions from `ker(det) ⊆ O(q_{2n})` to `SO(q_{2n})` and then to a root subgroup is
-restricting them to the root subgroup. -/
-@[reassoc (attr := simp)]
-theorem splitEvenDetKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap
-    (α : SplitFormRootIndex (2 * n)) :
-    QuadraticOrthogonal.splitEvenDetKernelRestriction R n ≫ splitEvenRootSubgroupCoordinateMap α R =
-      splitFormRootSubgroupCoordinateMap α R :=
-  QuadraticOrthogonal.splitEvenDetKernelRestriction_comp
-    (mkQuotient_comp_splitEvenRootSubgroupCoordinateMap α R)
 
 /-- The coordinate morphism of the diagonal torus of `SO(q_{2n})` is surjective. -/
 theorem splitEvenDiagonalTorusCoordinateMap_surjective :

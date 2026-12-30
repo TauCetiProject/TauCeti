@@ -126,7 +126,7 @@ ring, for the diagonal split maximal torus. -/
 noncomputable def splitEvenRootGroups :
     (splitEvenSplitMaximalTorus R n).RootGroups (evenRootDatum.{u} (2 * n / 2)) :=
   rootGroupsOfSurjective (QuadraticOrthogonal.splitEvenDetKernelRestriction R n)
-    (splitEvenDetKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap R)
+    (splitEvenDetKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap · R)
     (by rw [splitEvenSplitMaximalTorus_coordinateMap,
       splitEvenDetKernelRestriction_comp_splitEvenDiagonalTorusCoordinateMap])
     exists_evenRootDatum_root_eq_iff_two_mul dotProduct_self_mul_evenRootDatum_toLinearMap_coroot
