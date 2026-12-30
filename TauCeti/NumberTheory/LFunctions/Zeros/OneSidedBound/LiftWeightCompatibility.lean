@@ -305,6 +305,14 @@ theorem hasWeightTamePart_chiM :
   simpa only [neg_zero, zero_mul, zpow_one] using
     (D.exists_hasWeightTamePart_auxiliaryResidueChar 0 1).choose_spec.2
 
+/-- The `k`-th power of `χ_M` has weight zero and tame part `ω ^ k` at the auxiliary places. -/
+theorem hasWeightTamePart_chiM_zpow (k : ℤ) :
+    (P.hostCMType s).HasWeightTamePart 0
+      (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ k) (D.chiM ^ k) := by
+  have hψ := funext fun w : D.auxiliaryPrimePlaces ↦
+    Pi.pow_apply (fun u : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar u) k w
+  simpa only [← Pi.zero_def, smul_zero, hψ] using D.hasWeightTamePart_chiM.zpow k
+
 local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
   (GlobalNumberFields.ideleNormMap (maximalRealSubfield E) E))
 

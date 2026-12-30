@@ -20,7 +20,6 @@ bound `4b`: `p_* = (μ_j⁰ υ₁ ^ n, z_*)` with `z_* = 7 (m / 2) + ⌊k / 2⌋
 `n = j + ⌊(t - 11m - 1) / 2⌋`, weight `-(κ_j - n)` and tame part `ω ^ j`; and
 `p_± = (υ₁ ^ (-z_±) χ_M ^ (±j), z_±)` with `z₊ = m`, `z₋ = m / 2`, weight `-z_±` and tame part
 `ω ^ (±j)`. The conditions follow from `m ≤ r`, `10 r ≤ r ^ 8` and `κ_j ≤ 2b`.
-`AdmissibleData.exists_emptyRow` gives the empty-row pair at half an even rank between `2` and `t`.
 
 ## Main definitions
 
@@ -31,8 +30,6 @@ bound `4b`: `p_* = (μ_j⁰ υ₁ ^ n, z_*)` with `z_* = 7 (m / 2) + ⌊k / 2⌋
 
 ## References
 
-`AdmissibleData.exists_emptyRow` follows `New.Data.exists_hasEmptyRow` in
-`grh/src/New/OneLift/HeckeValues/AlgebraicPartSize.lean` at the revision below.
 Adapts `New.Data.signPoint`, `New.Data.mainPairPoint` and `New.Data.exchangePair` in
 `grh/src/New/OneLift/ComparisonOperator/ThreeExchanges.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision
@@ -171,83 +168,41 @@ theorem hasWeightTamePart_zpow_mul_chiM_zpow (plus : Bool) (j : ℕ) :
       (W.υ.normOneRestriction ^ (-(D.signPoint plus : ℤ)) *
         D.chiM ^ (if plus then (j : ℤ) else -j)) := by
   have hυ := W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)
-  convert hυ.zpow_mul_of_weight_one
-    (D.hasWeightTamePart_chiM.zpow (if plus then (j : ℤ) else -j)) (-(D.signPoint plus : ℤ)) using 1
-  funext w
-  cases plus <;> simp
-
-private theorem zpow_mul_apply_one {υ μ : U →ₜ* Circle} (k : ℤ) {y : U}
-    (hυ : υ y = 1) (hμ : μ y = 1) : (υ ^ k * μ) y = 1 := by
-  rw [mul_apply, ContinuousMonoidHom.zpow_apply, hυ, hμ, one_zpow, mul_one]
+  simpa only [Pi.zero_apply, add_zero] using hυ.zpow_mul_of_weight_one
+    (D.hasWeightTamePart_chiM_zpow (if plus then (j : ℤ) else -j)) (-(D.signPoint plus : ℤ))
 
 /-- The pair `p_± = (υ₁ ^ (-z_±) χ_M ^ (±j), z_±)` of the first two exchanges, with `p₊` for
-`true` and `p₋` for `false`; see `hasWeightTamePart_zpow_mul_chiM_zpow`. -/
+`true` and `p₋` for `false`. -/
 def signExchangePair (plus : Bool) (j : ℕ) :
-    CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces (5 * 3 ^ D.e') (4 * D.b) := by
-  let k : ℤ := if plus then (j : ℤ) else -j
-  have hψ := funext fun w : D.auxiliaryPrimePlaces ↦ map_zpow (Pi.evalMonoidHom _ w)
-    (fun u : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar u) k
-  simp only [Pi.evalMonoidHom_apply] at hψ
-  have hχ : (P.hostCMType s).HasWeightTamePart 0
-      (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ k) (D.chiM ^ k) := by
-    simpa only [← Pi.zero_def, smul_zero, hψ] using D.hasWeightTamePart_chiM.zpow k
-  have hz := D.signPoint_mem_Icc plus
-  refine CriticalPair.ofWeightZero W.isSplitting.hasWeightTamePart_normOneRestriction hχ ?_
-    (Nat.succ_le_iff.mp hz.1) (hz.2.trans (D.chainLength_le_rank.trans (by omega))) ?_
-  · intro y hy
-    refine D.zpow_mul_apply_one _ (W.υ.normOneRestriction_apply_of_mem_principalSubgroup y hy) ?_
-    rw [ContinuousMonoidHom.zpow_apply, D.chiM_apply_eq_one hy, one_zpow]
-  · have hb : x ≤ D.b := by simpa only [pow_one] using D.pow_x_le_b (n := 1) (by decide)
-    exact hz.2.trans (D.chainLength_le_cutoff.trans (hb.trans (by omega)))
+    CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces (5 * 3 ^ D.e') (4 * D.b) :=
+  CriticalPair.ofWeightZero W.isSplitting.hasWeightTamePart_normOneRestriction
+    (D.hasWeightTamePart_chiM_zpow (if plus then (j : ℤ) else -j))
+    (fun y hy ↦ by
+      simp only [mul_apply, ContinuousMonoidHom.zpow_apply,
+        W.υ.normOneRestriction_apply_of_mem_principalSubgroup y hy, D.chiM_apply_eq_one hy,
+        one_zpow, mul_one])
+    (Nat.succ_le_iff.mp (D.signPoint_mem_Icc plus).1)
+    ((D.signPoint_mem_Icc plus).2.trans (D.chainLength_le_rank.trans (by omega)))
+    (by
+      have hb : x ≤ D.b := by simpa only [pow_one] using D.pow_x_le_b (n := 1) (by decide)
+      exact (D.signPoint_mem_Icc plus).2.trans
+        (D.chainLength_le_cutoff.trans (hb.trans (by omega))))
 
 /-- The point of `p_±` is `z_±`. -/
 @[simp] theorem signExchangePair_point (plus : Bool) (j : ℕ) :
     (D.signExchangePair W plus j).point = D.signPoint plus := by
-  simp only [signExchangePair, CriticalPair.ofWeightZero_projections]
+  rw [signExchangePair, CriticalPair.ofWeightZero_point]
 
 /-- The character of `p_±` is `υ₁ ^ (-z_±) χ_M ^ (±j)`. -/
 @[simp] theorem signExchangePair_character (plus : Bool) (j : ℕ) :
     (D.signExchangePair W plus j).character =
       W.υ.normOneRestriction ^ (-(D.signPoint plus : ℤ)) *
         D.chiM ^ (if plus then (j : ℤ) else -j) := by
-  simp only [signExchangePair, CriticalPair.ofWeightZero_projections]
+  rw [signExchangePair, CriticalPair.ofWeightZero_character]
 
 /-- The pair `p_±` has weight `-z_±` at every place. -/
 theorem negWeight_signExchangePair (plus : Bool) (j : ℕ) :
-    (D.signExchangePair W plus j).negWeight = fun _ ↦ D.signPoint plus :=
-  by rw [signExchangePair, CriticalPair.ofWeightZero_negWeight]
-
-/-- At every even rank `n` between `2` and `t`, an automorphic character `μ` of weight zero and
-chosen tame part `ψ` gives a critical pair with point `n / 2`, constant negative weight `n / 2`,
-and tame part `ψ`. Twisting back by the restriction of the Weil splitting character recovers `μ`. -/
-theorem exists_emptyRow {n : ℕ} (hn : Even n) (htwo : 2 ≤ n) (hnt : n ≤ 5 * 3 ^ D.e')
-    {μ : U →ₜ* Circle}
-    {ψ : (v : D.auxiliaryPrimePlaces) → (IsLocalRing.ResidueField
-      (v.val.adicCompletionIntegers E))ˣ →* Circle}
-    (hμ : (P.hostCMType s).HasWeightTamePart 0 ψ μ)
-    (hauto : ∀ y : U, y.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → μ y = 1) :
-    ∃ p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces (5 * 3 ^ D.e') (4 * D.b),
-      2 * p.point = n ∧ p.negWeight = (fun _ ↦ n / 2) ∧
-        (P.hostCMType s).HasWeightTamePart (fun _ ↦ -((n / 2 : ℕ) : ℤ)) ψ p.character ∧
-        p.character * W.υ.normOneRestriction ^ (n / 2) = μ := by
-  have hr : 3 ^ D.e' ≤ D.b := calc
-    _ ≤ 3 * x ^ 5 := D.rank_mem.2
-    _ ≤ x ^ 6 := by simpa only [pow_succ' x 5] using
-      Nat.mul_le_mul_right (x ^ 5) ((by decide : 3 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff)
-    _ ≤ D.b := D.pow_x_le_b (by decide)
-  have hυ := W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)
-  have hp (y : U) (hy : y.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) :
-      ((W.υ.normOneRestriction : U →ₜ* Circle) ^ (-((n / 2 : ℕ) : ℤ)) * μ) y = 1 :=
-    D.zpow_mul_apply_one _ (W.υ.normOneRestriction_apply_of_mem_principalSubgroup y hy) (hauto y hy)
-  have hz : 0 < n / 2 := by omega
-  have ht : n / 2 ≤ 5 * 3 ^ D.e' := by omega
-  have hB : n / 2 ≤ 4 * D.b := by omega
-  refine ⟨CriticalPair.ofWeightZero hυ hμ hp hz ht hB, ?_,
-    CriticalPair.ofWeightZero_negWeight hυ hμ hp hz ht hB,
-    CriticalPair.ofWeightZero_hasWeightTamePart hυ hμ hp hz ht hB, ?_⟩
-  · obtain ⟨m, hm⟩ := hn
-    simp only [CriticalPair.ofWeightZero_projections]
-    omega
-  · simp only [CriticalPair.ofWeightZero_projections, zpow_neg, zpow_natCast, inv_mul_cancel_comm]
+    (D.signExchangePair W plus j).negWeight = fun _ ↦ D.signPoint plus := by
+  simp only [signExchangePair, CriticalPair.ofWeightZero_negWeight]
 
 end TauCeti.OneSidedBound.AdmissibleData
