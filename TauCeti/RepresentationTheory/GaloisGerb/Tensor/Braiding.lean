@@ -17,10 +17,14 @@ For two representations of the same gerb with the same weight action,
 because `q + p = p + q`. The inverse is the reverse swap (`braiding_inv`), so the
 two swaps compose to the identity (`braiding_hom_comp_braiding_hom`).
 
+The lemma `braiding_hom_hom_hom` identifies the underlying linear map, and
+`braiding_inv_tmul` computes the inverse on pure tensors.
+
 ## References
 
 * R. Kottwitz, *B(G) for all local and global fields*, §2.
-* `TauCeti.SemilinearTensor.comm` and `GroupExtension.GerbRep.tensorProduct_induction_on`.
+* `GroupExtension.GerbRep.tensorMap` was the model for the original grading proof.
+* `TauCeti.InternalGrading.tensorProduct_piece_eq_map_comm` describes the swapped grading.
 -/
 
 public section
@@ -40,20 +44,18 @@ variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
 /-- The forward map used for both directions of the symmetry. -/
 private noncomputable def swapHom : V.tensorProduct W ⟶ W.tensorProduct V := by
   letI := MulSemiringAction.compHom K S.rightHom
-  let T := (SemilinearTensor.comm K V.toEquivariant W.toEquivariant).toLinearMap
-  refine ⟨⟨T, fun g z ↦ SemilinearTensor.comm_smul g z⟩, ?_⟩
+  refine ⟨⟨(SemilinearTensor.comm K V.toEquivariant W.toEquivariant).toLinearMap,
+    fun g z ↦ SemilinearTensor.comm_smul g z⟩, ?_⟩
   intro n z hz
-  let P := ((W.tensorProduct V).grading.piece n).comap T
-  -- Inverse-image membership gives a submodule predicate for the induction.
-  change z ∈ P
-  apply V.tensorProduct_induction_on W (motive := fun t ↦ t ∈ P) hz
-  · rintro p q rfl u hu y hy
-    -- Expose the linear equivalence on the underlying tensor carrier.
-    change SemilinearTensor.comm K _ _ (tmul K u y) ∈ (W.tensorProduct V).grading.piece (p + q)
-    rw [SemilinearTensor.comm_tmul, add_comm p q]
-    exact W.tmul_mem_tensorProduct V hy hu
-  · exact P.zero_mem
-  · exact fun _ _ ↦ P.add_mem
+  rw [tensorProduct_grading] at hz ⊢
+  let x : SemilinearTensor K V.toEquivariant W.toEquivariant := z
+  have hx := ((V.grading.tensorProduct W.grading).mem_map_piece_iff
+    (equiv K V.toEquivariant W.toEquivariant K).symm n x).mp hz
+  refine ((W.grading.tensorProduct V.grading).mem_map_piece_iff
+    (equiv K W.toEquivariant V.toEquivariant K).symm n (SemilinearTensor.comm K _ _ x)).mpr ?_
+  rw [LinearEquiv.symm_symm, equiv_comm, InternalGrading.tensorProduct_piece_eq_map_comm,
+    InternalGrading.apply_mem_map_piece_iff]
+  exact hx
 
 /-- The two maps in the construction are mutually inverse. -/
 private theorem swapHom_comp : swapHom V W ≫ swapHom W V = 𝟙 (V.tensorProduct W) := by
@@ -61,11 +63,14 @@ private theorem swapHom_comp : swapHom V W ≫ swapHom W V = 𝟙 (V.tensorProdu
   apply hom_ext
   apply EquivariantModuleCat.hom_ext
   rw [comp_hom, EquivariantModuleCat.comp_hom, id_hom, EquivariantModuleCat.id_hom]
-  apply SemilinearTensor.ext
-  intro u y
-  -- Unbundle both maps to use the pure tensor computation twice.
-  change SemilinearTensor.comm K _ _ (SemilinearTensor.comm K _ _ (tmul K u y)) = tmul K u y
-  rw [SemilinearTensor.comm_tmul, SemilinearTensor.comm_tmul]
+  apply LinearMap.ext
+  intro z
+  apply (equiv K V.toEquivariant W.toEquivariant K).injective
+  let x : SemilinearTensor K V.toEquivariant W.toEquivariant := z
+  -- The composition has a bundled carrier, so expose both private arrows before rewriting.
+  change equiv K _ _ K (SemilinearTensor.comm K _ _ (SemilinearTensor.comm K _ _ x)) =
+    equiv K _ _ K x
+  rw [equiv_comm, equiv_comm, TensorProduct.comm_comm]
 
 /-- Swap the factors of the tensor product, preserving the grading and diagonal action. -/
 noncomputable def braiding : V.tensorProduct W ≅ W.tensorProduct V where
@@ -74,16 +79,31 @@ noncomputable def braiding : V.tensorProduct W ≅ W.tensorProduct V where
   hom_inv_id := swapHom_comp V W
   inv_hom_id := swapHom_comp W V
 
+/-- The underlying linear map of the braiding is the semilinear tensor symmetry. -/
+theorem braiding_hom_hom_hom :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (braiding V W).hom.hom.hom =
+      (SemilinearTensor.comm K V.toEquivariant W.toEquivariant).toLinearMap :=
+  (rfl)
+
 /-- On a pure tensor the braiding interchanges the two vectors. -/
 @[simp] theorem braiding_hom_tmul (u : V.toEquivariant) (y : W.toEquivariant) :
     letI := MulSemiringAction.compHom K S.rightHom
     (braiding V W).hom.hom.hom (tmul K u y) = tmul K y u := by
   let := MulSemiringAction.compHom K S.rightHom
+  rw [braiding_hom_hom_hom]
   exact SemilinearTensor.comm_tmul u y
 
 -- Use this explicitly to preserve the normal form for Iso.hom_inv_id.
 /-- The inverse braiding swaps the factors in the opposite order. -/
 theorem braiding_inv : (braiding V W).inv = (braiding W V).hom := (rfl)
+
+/-- On a pure tensor the inverse braiding interchanges the two vectors. -/
+@[simp] theorem braiding_inv_tmul (y : W.toEquivariant) (u : V.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (braiding V W).inv.hom.hom (tmul K y u) = tmul K u y := by
+  let := MulSemiringAction.compHom K S.rightHom
+  rw [braiding_inv, braiding_hom_tmul]
 
 /-- Swapping the factors twice gives the identity of the graded representation. -/
 @[reassoc (attr := simp)] theorem braiding_hom_comp_braiding_hom :

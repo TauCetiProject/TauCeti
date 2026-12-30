@@ -45,6 +45,7 @@ linear equivalence `TauCeti.SemilinearTensor.equiv`.
 * `TauCeti.SemilinearTensor.comm`, `TauCeti.SemilinearTensor.lid`,
   `TauCeti.SemilinearTensor.rid`, `TauCeti.SemilinearTensor.assoc`: the symmetry, unitors and
   associator of `L`-modules on semilinear tensor products.
+* `TauCeti.SemilinearTensor.equiv_comm` identifies this symmetry with the ordinary tensor swap.
 
 ## Main results
 
@@ -402,6 +403,12 @@ def assoc :
           (equiv L D _ L).symm
 
 variable {L D D' D''}
+
+/-- The canonical identification with the ordinary tensor product intertwines the two swaps. -/
+@[simp]
+theorem equiv_comm (z : SemilinearTensor L D D') :
+    equiv L D' D L (comm L D D' z) = TensorProduct.comm L D D' (equiv L D D' L z) :=
+  (rfl)
 
 @[simp]
 theorem comm_tmul (x : D) (y : D') : comm L D D' (tmul L x y) = tmul L y x :=
