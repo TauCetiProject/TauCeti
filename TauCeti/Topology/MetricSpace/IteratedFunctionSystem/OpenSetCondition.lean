@@ -21,7 +21,8 @@ dimension (the theorem of Moran and Hutchinson).
 
 The *strong open set condition* for a set `K` (in applications, the attractor of `F`), defined as
 `TauCeti.IFS.StrongOpenSetCondition`, asks in addition that `U` meet `K`. It implies the open set
-condition (`TauCeti.IFS.StrongOpenSetCondition.openSetCondition`).
+condition (`TauCeti.IFS.StrongOpenSetCondition.openSetCondition`). A system of at most one map
+satisfies it for every nonempty `K` (`TauCeti.IFS.strongOpenSetCondition_of_subsingleton`).
 
 This file proves the facts about the open set condition that hold in every metric space.
 
@@ -88,6 +89,13 @@ theorem StrongOpenSetCondition.openSetCondition (h : F.StrongOpenSetCondition K)
     F.OpenSetCondition :=
   let ⟨U, hUo, hU₀, hU, hdisj⟩ := h
   ⟨U, hUo, hU₀.mono inter_subset_left, hU, hdisj⟩
+
+/-- A system of at most one map satisfies the strong open set condition for every nonempty set `K`,
+with the whole space as the open set. If a system of one map has an attractor, this applies to it;
+the attractor is then the fixed point of the map (`TauCeti.IFS.isAttractor_singleton_iff`). -/
+theorem strongOpenSetCondition_of_subsingleton [Subsingleton ι] (hK : K.Nonempty) :
+    F.StrongOpenSetCondition K :=
+  ⟨univ, isOpen_univ, by simpa using hK, fun _ ↦ mapsTo_univ _ _, Subsingleton.pairwise⟩
 
 /-- If every map is injective on `U` and sends it into itself, with pairwise disjoint images
 `F i '' U`, then the images of `U` under two words neither of which is a prefix of the other are

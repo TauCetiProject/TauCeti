@@ -28,7 +28,9 @@ applied last) and the ratio `F.wordRatio w = F.ratio i₁ * ⋯ * F.ratio iₙ`;
 identity and the ratio `1`. The composite of a word is Lipschitz with the ratio of the word
 (`TauCeti.IFS.lipschitzWith_wordMap`), and the ratio of a word of length `n` is at most
 `F.maxRatio ^ n`, where `F.maxRatio` is the supremum of the ratios
-(`TauCeti.IFS.wordRatio_le_maxRatio_pow`).
+(`TauCeti.IFS.wordRatio_le_maxRatio_pow`). A family of nonempty words is itself an iterated function
+system, `TauCeti.IFS.wordSystem`, with the composites of the words as maps and the ratios of the
+words as ratios.
 
 An attractor is the union of its images under the words of each fixed length
 (`TauCeti.IFS.IsAttractor.iUnion_wordMap_image_eq`), and the image of a set under the word `w`
@@ -248,6 +250,14 @@ theorem wordRatio_le_one (w : List ι) : F.wordRatio w ≤ 1 := by
   | nil => simp
   | cons i w ih => simpa using mul_le_one (F.ratio_le_one i) ih
 
+/-- The ratio of a nonempty word is less than one. -/
+theorem wordRatio_lt_one {w : List ι} (hw : w ≠ []) : F.wordRatio w < 1 := by
+  cases w with
+  | nil => exact absurd rfl hw
+  | cons i w =>
+    rw [wordRatio_cons]
+    exact mul_lt_one_of_lt_of_le (F.ratio_lt_one i) (F.wordRatio_le_one w)
+
 /-- The ratio of a word of length `n` is at most the `n`-th power of the largest ratio. -/
 theorem wordRatio_le_maxRatio_pow (w : List ι) : F.wordRatio w ≤ F.maxRatio ^ w.length := by
   induction w with
@@ -278,6 +288,45 @@ word times the diameter of the set. -/
 theorem diam_wordMap_image_le (w : List ι) {s : Set X} (hs : Bornology.IsBounded s) :
     diam (F.wordMap w '' s) ≤ F.wordRatio w * diam s :=
   (F.lipschitzWith_wordMap w).diam_image_le s hs
+
+/-! ### The system of a family of words -/
+
+/-- The iterated function system of a family `u` of nonempty words: its maps are the composites
+`F.wordMap (u k)`, with the ratios `F.wordRatio (u k)`. -/
+def wordSystem {κ : Type*} (u : κ → List ι) (hu : ∀ k, u k ≠ []) : IFS κ X where
+  toFun k := F.wordMap (u k)
+  ratio k := F.wordRatio (u k)
+  ratio_pos k := F.wordRatio_pos (u k)
+  ratio_lt_one k := F.wordRatio_lt_one (hu k)
+  lipschitz k := F.lipschitzWith_wordMap (u k)
+
+@[simp]
+theorem wordSystem_apply {κ : Type*} (u : κ → List ι) (hu : ∀ k, u k ≠ []) (k : κ) :
+    F.wordSystem u hu k = F.wordMap (u k) :=
+  (rfl)
+
+@[simp]
+theorem wordSystem_ratio {κ : Type*} (u : κ → List ι) (hu : ∀ k, u k ≠ []) (k : κ) :
+    (F.wordSystem u hu).ratio k = F.wordRatio (u k) :=
+  (rfl)
+
+/-- The composite of the system of a family of words along the word `l` is the composite of the
+original system along the concatenation of the words `u k`, for the letters `k` of `l`. -/
+@[simp]
+theorem wordMap_wordSystem {κ : Type*} (u : κ → List ι) (hu : ∀ k, u k ≠ []) (l : List κ) :
+    (F.wordSystem u hu).wordMap l = F.wordMap (l.flatMap u) := by
+  induction l with
+  | nil => simp
+  | cons k l ih => rw [wordMap_cons, ih, wordSystem_apply, List.flatMap_cons, wordMap_append]
+
+/-- The ratio of the word `l` in the system of a family of words is the ratio, in the original
+system, of the concatenation of the words `u k`, for the letters `k` of `l`. -/
+@[simp]
+theorem wordRatio_wordSystem {κ : Type*} (u : κ → List ι) (hu : ∀ k, u k ≠ []) (l : List κ) :
+    (F.wordSystem u hu).wordRatio l = F.wordRatio (l.flatMap u) := by
+  induction l with
+  | nil => simp
+  | cons k l ih => simp [ih]
 
 /-! ### Restriction to an invariant set -/
 
@@ -386,6 +435,15 @@ theorem exists_inter_subset_image (hK : F.IsAttractor K) {δ : ℝ}
 /-- The image of an attractor under any word is contained in the attractor. -/
 theorem wordMap_image_subset (hK : F.IsAttractor K) (w : List ι) : F.wordMap w '' K ⊆ K :=
   (F.mapsTo_wordMap hK.mapsTo w).image_subset
+
+/-- If the images of an attractor under a family of nonempty words cover it, then it is an attractor
+of the system of these words. -/
+protected theorem wordSystem {κ : Type*} (hK : F.IsAttractor K) {u : κ → List ι}
+    (hu : ∀ k, u k ≠ []) (hcover : K ⊆ ⋃ k, F.wordMap (u k) '' K) :
+    (F.wordSystem u hu).IsAttractor K where
+  isCompact := hK.isCompact
+  nonempty := hK.nonempty
+  iUnion_image_eq := (iUnion_subset fun k ↦ hK.wordMap_image_subset (u k)).antisymm hcover
 
 /-- An attractor lies in every nonempty closed set preserved by all maps of the system. -/
 theorem subset_of_isClosed (hK : F.IsAttractor K) {s : Set X} (hs : IsClosed s)
