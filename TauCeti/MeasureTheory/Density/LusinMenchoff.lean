@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # The Lusin–Menchoff theorem
@@ -27,16 +28,18 @@ with outer measure, and `E` need not be measurable.
 ## Proof
 
 The complement of `X` is exhausted by countably many sets `C n ∩ W n` with `C n` of finite measure
-and `W n` open, such that the balls centred at points of `X` that meet `W n` have measure bounded
-below. Hence a measurable hull of the complement of `E` can be covered, away from `X`, by open
-subsets of the `W n` whose total excess takes at most the proportion `r` of a small ball of radius
-`r` centred at a point of `X`. The complement of their union is closed, and removing countably many
-points from it makes it perfect, by the Cantor–Bendixson theorem.
+and `W n` open. For each `x ∈ X` and all sufficiently small `r > 0` (depending on `x` alone),
+whenever `closedBall x r` meets `W n`, the product `r * μ (closedBall x r)` is bounded below by
+a positive constant depending only on `n`. Hence a measurable hull of the complement of `E` can
+be covered, away from `X`, by open subsets of the `W n` whose total excess takes at most the
+proportion `r` of a small ball of radius `r` centred at a point of `X`. The complement of their
+union is closed, and removing countably many points from it makes it perfect, by the
+Cantor–Bendixson theorem.
 
 ## References
 
-* A. M. Bruckner, *Differentiation of Real Functions*, CRM Monograph Series 5, AMS 1994,
-  Chapter II, Theorem 6.4, p. 27.
+* A. M. Bruckner, *Differentiation of Real Functions*, Lecture Notes in Mathematics 659,
+  Springer, 1978, Chapter II, Theorem 6.4, p. 27.
 -/
 
 public section
@@ -89,44 +92,6 @@ private theorem exists_isOpen_exhaustion (μ : Measure α) [IsLocallyFiniteMeasu
   exact (hmK n x (hKmono hjn hj)).trans
     (measure_mono (eball_subset_closedEBall.trans (closedEBall_subset_closedEBall har.le)))
 
-/-- Let `C n` be sets of finite measure, `W n` open sets and `e n > 0`. The part of a set `A` in the
-union of the sets `C n ∩ W n` has an open neighborhood `U` such that, for every set `B`, the
-measure of the part of `U` in `B` outside the measurable hull of `A` is at most any common upper
-bound `b` of the numbers `e n` for which `W n` meets `B`. -/
-private theorem exists_isOpen_superset_forall_measure_sdiff_inter_le {β : Type*}
-    [TopologicalSpace β] [MeasurableSpace β] {μ : Measure β} [μ.OuterRegular] {C W : ℕ → Set β}
-    {e : ℕ → ℝ≥0∞} (hC : ∀ n, μ (C n) ≠ ∞) (hW : ∀ n, IsOpen (W n)) (he : ∀ n, e n ≠ 0)
-    (A : Set β) :
-    ∃ U, IsOpen U ∧ A ∩ ⋃ n, C n ∩ W n ⊆ U ∧ ∀ (B : Set β) (b : ℝ≥0∞),
-      (∀ n, (W n ∩ B).Nonempty → e n ≤ b) → μ ((U \ toMeasurable μ A) ∩ B) ≤ b := by
-  set H := toMeasurable μ A
-  obtain ⟨c, hc, hc₁⟩ := ENNReal.exists_pos_sum_of_countable' (ε := 1) one_ne_zero ℕ
-  -- open sets `V n` around `H ∩ C n` with small excess
-  choose V hHV hV _ hμV using fun n ↦ ((measurableSet_toMeasurable μ A).inter
-    (measurableSet_toMeasurable μ (C n))).exists_isOpen_sdiff_lt
-    (measure_ne_top_of_subset inter_subset_right (by rw [measure_toMeasurable]; exact hC n))
-    (mul_ne_zero (hc n).ne' (he n))
-  refine ⟨⋃ n, V n ∩ W n, isOpen_iUnion fun n ↦ (hV n).inter (hW n),
-    fun y ⟨hyA, hy⟩ ↦ ?_, fun B b hb ↦ ?_⟩
-  · obtain ⟨n, hyC, hyW⟩ := mem_iUnion.1 hy
-    exact mem_iUnion.2
-      ⟨n, hHV n ⟨subset_toMeasurable μ A hyA, subset_toMeasurable μ (C n) hyC⟩, hyW⟩
-  have hn (n : ℕ) : μ (((V n ∩ W n) \ H) ∩ B) ≤ c n * b := by
-    rcases (W n ∩ B).eq_empty_or_nonempty with hWB | hWB
-    · have hempty : ((V n ∩ W n) \ H) ∩ B = ∅ :=
-        subset_empty_iff.1 fun y hy ↦ hWB.subset ⟨hy.1.1.2, hy.2⟩
-      simp [hempty]
-    calc μ (((V n ∩ W n) \ H) ∩ B) ≤ μ (V n \ (H ∩ toMeasurable μ (C n))) :=
-          measure_mono fun y hy ↦ ⟨hy.1.1.1, fun h ↦ hy.1.2 h.1⟩
-      _ ≤ c n * e n := (hμV n).le
-      _ ≤ c n * b := by gcongr; exact hb n hWB
-  rw [iUnion_sdiff, iUnion_inter]
-  calc μ (⋃ n, ((V n ∩ W n) \ H) ∩ B) ≤ ∑' n, c n * b :=
-        (measure_iUnion_le _).trans (tsum_le_tsum hn)
-    _ ≤ b := by
-        rw [ENNReal.tsum_mul_right]
-        exact mul_le_of_le_one_left' hc₁.le
-
 /-- **The Lusin–Menchoff theorem.** If every point of a closed set `X ⊆ E` is a density point of
 `E`, then there is a perfect set `P` with `X ⊆ P ⊆ E` such that every point of `X` is a density
 point of `P`. The set `E` need not be measurable. -/
@@ -138,7 +103,7 @@ theorem exists_perfect_isDensityPoint [BorelSpace α] [IsLocallyFiniteMeasure μ
   choose hC hW he using hCW
   -- an open set `U` that contains `Eᶜ` and has density zero at the points of `X`
   obtain ⟨U, hU, hEU, hUr⟩ :=
-    exists_isOpen_superset_forall_measure_sdiff_inter_le hC hW he Eᶜ
+    Measure.OuterRegular.exists_isOpen_superset_forall_measure_sdiff_inter_le hC hW he Eᶜ
   have hUE : Uᶜ ⊆ E := fun y hy ↦ by
     by_contra hyE
     exact hy (hEU ⟨hyE, hcover fun hyX ↦ hyE (hXE hyX)⟩)

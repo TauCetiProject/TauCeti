@@ -97,7 +97,7 @@ theorem _root_.IsCompact.exists_pos_forall_le_measure_eball {K : Set X} (hK : Is
   · exact ⟨1, one_pos, by simp⟩
   obtain ⟨x, -, hx⟩ := ((lowerSemicontinuous_measure_eball μ r).lowerSemicontinuousOn K
     ).exists_isMinOn hne hK
-  exact ⟨μ (eball x r), isOpen_eball.measure_pos μ ⟨x, mem_eball_self hr.bot_lt⟩, hx⟩
+  exact ⟨μ (eball x r), Metric.measure_eball_pos μ x hr, hx⟩
 
 end PseudoEMetricSpace
 
