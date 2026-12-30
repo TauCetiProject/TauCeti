@@ -51,7 +51,8 @@ to define congruence level subgroups.
 * `TauCeti.GSp.multiplier`: the similitude multiplier `GSp l R →* Rˣ`, for nonempty `l`.
 * `TauCeti.GSp.siegelCocharacter`: the cocharacter `c ↦ diag(1, c)`, a section of the multiplier;
   `TauCeti.GSp.siegelCocharacterFin` is the same cocharacter in `Fin (m + m)` coordinates, scaling
-  `TauCeti.JFin` by `c` (`TauCeti.GSp.siegelCocharacterFin_mul_JFin_mul_transpose`).
+  `TauCeti.JFin` by `c` (`TauCeti.GSp.siegelCocharacterFin_mul_JFin_mul_transpose`), with diagonal
+  matrix (`TauCeti.GSp.coe_siegelCocharacterFin_eq_diagonal`).
 * `TauCeti.GSp.scalar`: the central scalar inclusion, with multiplier equal to the scalar squared.
 * `TauCeti.GSp.map`: the morphism induced by a ring morphism of value rings.
 * `TauCeti.GSp.ofSymplecticGroup`: Mathlib's symplectic group, read into the similitude group.
@@ -594,6 +595,25 @@ theorem coe_siegelCocharacterFin (c : Rˣ) :
     MonoidHom.coe_ofClass, Subgroup.coe_subtype, Function.comp_apply,
     GeneralLinearGroup.reindex_apply, Units.coe_map, coe_siegelCocharacter,
     MulEquiv.coe_toMulEquiv, coe_reindexRingEquiv, reindex_apply]
+
+/-- The matrix of the Siegel cocharacter is diagonal, with `m` entries `1` followed by `m` entries
+`c`. -/
+theorem coe_siegelCocharacterFin_eq_diagonal (c : Rˣ) :
+    (siegelCocharacterFin m c : Matrix (Fin (m + m)) (Fin (m + m)) R) =
+      diagonal fun k ↦ Sum.elim (fun _ ↦ 1) (fun _ ↦ (c : R)) (finSumFinEquiv.symm k) := by
+  rw [coe_siegelCocharacterFin, smul_one_eq_diagonal, ← diagonal_one, fromBlocks_diagonal,
+    submatrix_diagonal_equiv]
+  -- The two diagonals are the same composition of `Sum.elim` with `finSumFinEquiv.symm`.
+  rfl
+
+/-- Multiplying a matrix by the Siegel cocharacter on the right does not change which entries
+vanish. -/
+theorem mul_siegelCocharacterFin_apply_eq_zero_iff {ι : Type*} (M : Matrix ι (Fin (m + m)) R)
+    (c : Rˣ) (i : ι) (j : Fin (m + m)) :
+    (M * (siegelCocharacterFin m c : Matrix (Fin (m + m)) (Fin (m + m)) R)) i j = 0 ↔
+      M i j = 0 := by
+  rw [coe_siegelCocharacterFin_eq_diagonal, mul_diagonal]
+  rcases finSumFinEquiv.symm j with k | k <;> simp
 
 /-- **The Siegel cocharacter scales `Jₘ` by `c`**: `μ(c) Jₘ μ(c)ᵀ = c Jₘ`. -/
 theorem siegelCocharacterFin_mul_JFin_mul_transpose (c : Rˣ) :

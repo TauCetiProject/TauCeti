@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedAction.ChevalleyTwist
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QuasiRMatrix.Bar
-import TauCeti.Algebra.TensorProduct.External
+import TauCeti.Algebra.TensorProduct.External.Basic
 import TauCeti.RingTheory.MvPowerSeries.Semiconj
 import TauCeti.RingTheory.MvPowerSeries.SumSMul
 

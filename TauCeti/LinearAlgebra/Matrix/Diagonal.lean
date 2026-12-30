@@ -55,6 +55,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `a` and `b`.
 * `Matrix.map_diagonal_mulSingle`: mapping `diag(1, …, a, …, 1)` entrywise by a function preserving
   `0` and `1` produces `diag(1, …, f a, …, 1)`.
+* `Matrix.mul_mul_le_mul_diagonal_mul_apply`: an entry of `L * diagonal d * U` is at least each
+  term of the sum defining it, for nonnegative factors.
 * `Matrix.diagonalMapAlgHom`: diagonal matrices over an `R`-algebra with entries coming from `R`,
   as a homomorphism of algebras; it is injective if the scalars act faithfully.
 * `TauCeti.diagonal_mul_single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on the left and right by
@@ -117,6 +119,17 @@ namespace Matrix
 theorem dvd_diagonal_apply {ι α : Type*} [DecidableEq ι] [MonoidWithZero α]
     (d : ι → α) (i j : ι) : d j ∣ diagonal d i j := by
   by_cases hij : i = j <;> simp [diagonal, hij]
+
+/-- If row `i` of `L`, the vector `d` and column `j` of `U` are nonnegative, then the entry `(i, j)`
+of `L * diagonal d * U` is at least each of the terms `L i k * d k * U k j` whose sum it is. -/
+theorem mul_mul_le_mul_diagonal_mul_apply {l m o R : Type*} [Fintype m] [DecidableEq m]
+    [Semiring R] [PartialOrder R] [IsOrderedRing R] {L : Matrix l m R} {d : m → R}
+    {U : Matrix m o R} {i : l} {j : o} (hL : ∀ k, 0 ≤ L i k) (hd : ∀ k, 0 ≤ d k)
+    (hU : ∀ k, 0 ≤ U k j) (k : m) : L i k * d k * U k j ≤ (L * diagonal d * U) i j := by
+  rw [Matrix.mul_apply]
+  simp only [mul_diagonal]
+  exact Finset.single_le_sum (f := fun k ↦ L i k * d k * U k j)
+    (fun k _ ↦ mul_nonneg (mul_nonneg (hL k) (hd k)) (hU k)) (Finset.mem_univ k)
 
 /-- A `2 × 2` matrix is diagonal exactly when its two off-diagonal entries vanish. -/
 theorem isDiag_fin_two_iff {α : Type*} [Zero α] {A : Matrix (Fin 2) (Fin 2) α} :

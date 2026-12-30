@@ -22,6 +22,7 @@ import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
 
@@ -56,11 +57,14 @@ The coordinates also give:
   the second one, no inversion of `y⁻¹` is orthogonal to `λ`
   (`iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq_finiteFactor_add`,
   `iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq_finiteFactor_add`);
-* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), the orders
-  of the determinants of its diagonal blocks
-  (`TauCeti.GeneralLinear.ord_det_toBlock_iwahoriWeylLift`), and a sufficient condition on the
-  entries of an integral matrix for conjugation by a lift to map it into the Iwahori subgroup
-  (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`);
+* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), its action
+  on column vectors (`TauCeti.GeneralLinear.iwahoriWeylLift_mulVec_apply`), the orders of the
+  determinants of its diagonal blocks
+  (`TauCeti.GeneralLinear.ord_det_toBlock_iwahoriWeylLift`) and of the whole matrix
+  (`TauCeti.GeneralLinear.ord_det_iwahoriWeylLift`), its action on transvections by conjugation
+  (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`), and a
+  sufficient condition on the entries of an integral matrix for conjugation by a lift to map it into
+  the Iwahori subgroup (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`);
 * the Iwahori–Bruhat decomposition: over a discretely valued field, the values of this lift
   represent all double cosets of the Iwahori subgroup
   (`TauCeti.GeneralLinear.exists_mem_doubleCoset_iwahoriWeylLift`).
@@ -72,7 +76,7 @@ for the affine root hyperplanes and the extended affine Weyl group.
 public section
 
 open Function Equiv
-open scoped WithZero
+open scoped Matrix WithZero
 
 namespace TauCeti.GeneralLinear
 
@@ -172,6 +176,27 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_symm_apply_affineCoreflection
         swap p.val.1.down p.val.2.down⟩ := by
   apply (diagonalExtendedAffineWeylGroupMulEquiv n).symm_apply_eq.mpr
   exact Subtype.ext (coe_diagonalExtendedAffineWeylGroupMulEquiv_eq_affineCoreflection p c).symm
+
+/-- The transposition of the two coordinates of a root corresponds to the reflection in that root.
+This is not a simp lemma, because `diagonalExtendedAffineWeylGroupMulEquiv_inr` computes the image
+of every permutation. -/
+theorem diagonalExtendedAffineWeylGroupMulEquiv_inr_swap (p : DiagonalRootIndex.{u} n) :
+    diagonalExtendedAffineWeylGroupMulEquiv n
+        (SemidirectProduct.inr (swap p.val.1.down p.val.2.down)) =
+      (diagonalRootDatum n).weylGroupToExtendedAffine (RootPairing.weylGroup.ofIdx _ p) := by
+  obtain ⟨⟨⟨i⟩, ⟨j⟩⟩, hij⟩ := p
+  rw [diagonalExtendedAffineWeylGroupMulEquiv_inr,
+    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap i j fun h ↦ hij (congrArg ULift.up h)]
+
+/-- The transposition of the coordinates `k` and `k + 1` corresponds to the reflection in the
+`k`-th simple root. -/
+theorem diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ (k : Fin n) :
+    diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
+        (SemidirectProduct.inr (swap k.castSucc k.succ)) =
+      (diagonalRootDatum (n + 1)).weylGroupToExtendedAffine
+        (RootPairing.weylGroup.ofIdx _ (diagonalSimpleRootIndex n k)) := by
+  simpa only [diagonalSimpleRootIndex_fst, diagonalSimpleRootIndex_snd] using
+    diagonalExtendedAffineWeylGroupMulEquiv_inr_swap (diagonalSimpleRootIndex.{u} n k)
 
 /-- The linear part of an extended affine Weyl element acts by permuting coordinates. -/
 @[simp]
@@ -502,6 +527,22 @@ theorem _root_.Units.iwahoriWeylLift_mem_monomialGL {n : ℕ} (u : kˣ)
   rw [iwahoriWeylLift_apply]
   exact diagGL_mul_permutationGL_mem_monomialGL _ _
 
+/-- The lift of `(a, σ)` acts on column vectors by moving the coordinate at `σ⁻¹ i` to `i` and
+multiplying it by `u ^ (-a i)`. -/
+theorem iwahoriWeylLift_mulVec_apply (u : kˣ)
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) (x : ι → k) (i : ι) :
+    ((iwahoriWeylLift u g).val *ᵥ x) i = (u ^ (-(g.left i).toAdd) : kˣ) * x (g.right⁻¹ i) := by
+  simp [iwahoriWeylLift_apply, ← Matrix.mulVec_mulVec, Matrix.mulVec_diagonal,
+    Matrix.permMatrix_mulVec]
+
+/-- If `σ` preserves the labelling `τ` of the coordinates, then the lift of `(a, σ)` lies in the
+Levi subgroup of `τ`, the block-diagonal matrices for `τ`. -/
+theorem iwahoriWeylLift_mem_leviSubgroup {α : Type*} {τ : ι → α} (u : kˣ)
+    {g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} (hg : ∀ i, τ (g.right i) = τ i) :
+    iwahoriWeylLift u g ∈ leviSubgroup τ k := by
+  rw [iwahoriWeylLift_apply]
+  exact mul_mem (diagGL_mem_leviSubgroup τ _) (permutationGL_mem_leviSubgroup hg)
+
 /-- Conjugation by the lift of `(a, σ)` moves the entry of a matrix at `(σ⁻¹ i, σ⁻¹ j)` to the
 position `(i, j)` and multiplies it by `u ^ (a j - a i)`. -/
 theorem coe_iwahoriWeylLift_mul_mul_inv_apply (u : kˣ)
@@ -540,6 +581,31 @@ theorem ord_det_toBlock_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
     simp [Valuation.ord_def, map_units_zpow]
   rw [hblock, ← Matrix.GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul, v.ord_units_mul,
     hdiag, hsign, add_zero]
+
+/-- The order of the determinant of the lift of `(a, σ)` is `-(∑ a i) ord u`. -/
+theorem ord_det_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) :
+    v.ord (iwahoriWeylLift u g).val.det = -(∑ i, (g.left i).toAdd) * v.ord (u : k) := by
+  -- the whole matrix is the block at all indices
+  have h := ord_det_toBlock_iwahoriWeylLift v u (g := g) (P := fun _ ↦ True) fun _ ↦ Iff.rfl
+  have hdet : ((iwahoriWeylLift u g).val.toBlock (fun _ ↦ True) fun _ ↦ True).det =
+      (iwahoriWeylLift u g).val.det :=
+    Matrix.det_submatrix_equiv_self (Equiv.subtypeUnivEquiv fun _ ↦ trivial) _
+  simpa [hdet] using h
+
+/-- Conjugation by the inverse of the lift of `(a, σ)` sends the transvection `1 + c E_ij` to
+`1 + u ^ (a i - a j) c E_(σ⁻¹ i, σ⁻¹ j)`. -/
+theorem iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift (u : kˣ)
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) {i j : ι} (hij : i ≠ j) (c : k) :
+    (iwahoriWeylLift u g)⁻¹ * transvectionUnit hij c * iwahoriWeylLift u g =
+      transvectionUnit (g.right⁻¹.injective.ne hij)
+        ((u ^ ((g.left i).toAdd - (g.left j).toAdd) : kˣ) * c) := by
+  have h := diagGL_mul_transvectionUnit_mul_inv hij (fun i ↦ u ^ (g.left i).toAdd) c
+  rw [mul_right_comm, ← Units.val_mul, ← zpow_neg, ← zpow_add, ← sub_eq_add_neg] at h
+  rw [iwahoriWeylLift_apply, ← permutationGL_inv_mul_transvectionUnit_mul_permutationGL _ hij, ← h,
+    mul_inv_rev, ← map_inv Matrix.GeneralLinearGroup.diagonal,
+    ← map_inv Matrix.GeneralLinearGroup.diagonal]
+  simp only [Pi.inv_def, zpow_neg, inv_inv, mul_assoc]
 
 /-- A ring homomorphism sends the lift for `u` to the lift for the image of `u`. -/
 @[simp]
