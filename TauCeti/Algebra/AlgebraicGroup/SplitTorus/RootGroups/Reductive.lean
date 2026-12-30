@@ -150,7 +150,7 @@ the torus. Then it is nontrivial on every root group: otherwise it would be triv
 `α_i^∨`, but `α_i^∨(c)` acts on `x_i` by `c²`. -/
 private theorem baseChange_rootHom_comp_ne (i : ι) {Q : CommHopfAlgCat.{u} k}
     (p : Q ⟶ CommHopfAlgCat.baseChange (K := k) H)
-    (hT : Function.Surjective (p ≫ (T.baseChange k).coordinateMap).hom) :
+    (hT : Function.Surjective ((T.coordinateMap.hom.monoidAlgebraBaseChange k).comp p.hom)) :
     ((gaScalarTensorBialgEquiv (k := R) (K := k)).toBialgHom.comp
       (Bialgebra.TensorProduct.map (BialgHom.id k k) (D.rootHom i).hom)).comp p.hom ≠
       (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k Q) := by
@@ -170,9 +170,8 @@ private theorem baseChange_rootHom_comp_ne (i : ι) {Q : CommHopfAlgCat.{u} k}
       Bialgebra.unitBialgHom_apply]
   have hT' : Function.Surjective
       ((Bialgebra.TensorProduct.map (BialgHom.id k k) T.coordinateMap.hom).comp p.hom) := by
-    rw [baseChange_coordinateMap, ← Category.assoc] at hT
-    simpa using CommHopfAlgCat.comp_iso_hom_surjective hT
-      (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso R k _).symm
+    rw [BialgHom.monoidAlgebraBaseChange_def, BialgHom.comp_assoc, BialgHom.coe_comp] at hT
+    exact hT.of_comp_left (EquivLike.injective (MonoidAlgebra.scalarTensorBialgEquiv R k))
   -- On points, the restriction of `G_k → Q` to the torus is injective.
   have hq : Function.Injective (q.comp T.coordinateMap.hom.mapDomain) := by
     rw [MonoidHom.comp_assoc, BialgHom.baseChangePointsMulEquiv_comp_mapDomain,
@@ -225,12 +224,17 @@ private theorem kernelHopfIdeal_eq_augmentation [P.IsReduced]
       (CommHopfAlgCat.kernelHopfIdeal p)) :=
     ((smoothUnipotentCommHopfAlgProperty_iff k _).mp hU).1
   have hπ : (T.baseChange k).coordinateMap.hom = T.coordinateMap.hom.monoidAlgebraBaseChange k :=
-    BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext_ring <| AlgHom.ext fun _ ↦ by simp
+    BialgHom.ext fun y ↦ by
+      rw [baseChange_coordinateMap, CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_baseChangeMap,
+        BialgHom.monoidAlgebraBaseChange_def, BialgHom.comp_apply, BialgHom.comp_apply,
+        DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso_hom_apply,
+        BialgEquiv.coe_toBialgHom]
   refine p.kernelHopfIdeal_eq_augmentation_of_dualCotangentMap_injective hconn
     (dualCotangentMap_injective_of_forall_ne (T.baseChange k) P
       (x := fun i ↦ (gaScalarTensorBialgEquiv (k := R) (K := k)).toBialgHom.comp
         (Bialgebra.TensorProduct.map (BialgHom.id k k) (D.rootHom i).hom))
-      (fun i ↦ ?_) ?_ p hp hT fun i ↦ D.baseChange_rootHom_comp_ne k i p hT)
+      (fun i ↦ ?_) ?_ p hp hT fun i ↦ D.baseChange_rootHom_comp_ne k i p <| by
+        rwa [CommHopfAlgCat.hom_comp, hπ] at hT)
   · rw [hπ]
     exact (D.hasConjugationWeight i).baseChange k
   · have h := Derivation.range_dualCotangentMap_baseChange_sup_iSup_eq_top k
