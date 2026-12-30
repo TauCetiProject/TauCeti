@@ -202,9 +202,7 @@ private theorem sub_le_hilbertSchmidtInner_of_norm_sub_le {σ τ : Cₛ^∞⟮I�
     (α x - cov σ x) (cov σ x))).1
   have hn : Module.finrank ℝ (TangentSpace I₀ x) = n :=
     finrank_euclideanSpace_fin
-  have h₂ : ‖cov σ x‖ ^ 2 ≤ cov.innerCovariantDerivative σ σ x := by
-    have h := cov.norm_le_sqrt_innerCovariantDerivative σ x
-    exact (Real.le_sqrt (by positivity) (cov.innerCovariantDerivative_self_nonneg σ x)).1 h
+  have h₂ := cov.norm_sq_le_innerCovariantDerivative σ x
   rw [ContinuousLinearMap.hilbertSchmidtInner_sub_left, hn, ← innerCovariantDerivative_def] at h₁
   have h₃ : n * ‖α x - cov σ x‖ * ‖cov σ x‖ ≤
       n * ε / 2 * (‖τ x‖ ^ 2 + 3 * ‖cov σ x‖ ^ 2) :=
