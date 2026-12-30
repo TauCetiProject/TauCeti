@@ -128,12 +128,9 @@ theorem exists_affineDynkinType_of_submatrix_eq_cartanMatrix {ι : Type*} [Finty
   -- The Cartan matrix of `s` is symmetric along with `C`, so `s` is simply laced.
   have hsl : s.IsSimplyLaced := DynkinType.isSimplyLaced_of_isSymm_cartanMatrix hs <|
     IsSymm.ext fun i j ↦ by
-      rw [← e₀.apply_symm_apply i, ← e₀.apply_symm_apply j, ← he₀, ← he₀]
-      exact hC.apply _ _
+      simpa only [he₀, Equiv.apply_symm_apply] using hC.apply (e₀.symm i) (e₀.symm j)
   obtain ⟨t, ht, rfl⟩ := s.exists_affineDynkinType_finiteType_eq hs hsl
-  have hrange : Set.range (Subtype.val : {i // i ≠ i₀} → ι) = {i₀}ᶜ := by
-    ext i
-    simp
+  have hrange : Set.range (Subtype.val : {i // i ≠ i₀} → ι) = {i₀}ᶜ := by ext; simp
   have hsub : C.submatrix Subtype.val Subtype.val = t.finiteType.cartanMatrix.submatrix e₀ e₀ :=
     Matrix.ext he₀
   -- The values of `δ` away from `i₀`, in the Bourbaki numbering, form a dominant root.
