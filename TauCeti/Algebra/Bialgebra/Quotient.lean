@@ -33,6 +33,7 @@ of a `TauCeti.HopfIdeal`, use `Bialgebra.Quotient.liftBialgHom I.toIdeal` direct
 
 ## Main results
 
+* `Bialgebra.Quotient.ker_mkBialgHom`: the kernel of the quotient morphism `H → H ⧸ J` is `J`.
 * `Bialgebra.Quotient.liftBialgHom_injective`: the induced morphism is injective when `J` contains
   the kernel of `f`.
 
@@ -69,6 +70,12 @@ theorem ker_mkBialgHom_toLinearMap :
     LinearMap.ker ((mkBialgHom (R := R) J).toCoalgHom : H →ₗ[R] H ⧸ J) = J.restrictScalars R := by
   ext x
   simp [Ideal.Quotient.eq_zero_iff_mem]
+
+/-- The kernel of the ring homomorphism underlying the quotient bialgebra morphism by `J` is `J`. -/
+@[simp]
+theorem ker_mkBialgHom : RingHom.ker (mkBialgHom (R := R) J : H →+* H ⧸ J) = J := by
+  ext x
+  simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
 
 /-- The ring homomorphism underlying the quotient bialgebra morphism is surjective. -/
 instance instRingHomSurjectiveMkBialgHom :
