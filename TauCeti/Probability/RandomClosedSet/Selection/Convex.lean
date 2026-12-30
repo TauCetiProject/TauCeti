@@ -39,8 +39,9 @@ function, since a nonempty bounded closed convex set is determined by its suppor
   convex.
 * `MeasureTheory.Measure.convex_selectionExpectation`: the selection expectation of an almost
   surely nonempty, integrably bounded random closed set that is almost surely convex, or taken
-  for a measure without atoms, is convex and is the only nonempty compact convex set whose support
-  function is the mean support function.
+  for a measure without atoms, is convex, and every nonempty compact convex set whose support
+  function is the mean support function equals it. That the selection expectation is itself such a
+  set is `MeasureTheory.Measure.selectionExpectation_spec`.
 
 ## References
 
@@ -100,8 +101,10 @@ attribute [local instance] TauCeti.fellMeasurableSpace
 /-- **Convexity and uniqueness of the selection expectation.** In a proper real inner product
 space, let `Z` be an almost surely nonempty, integrably bounded random closed set, and suppose that
 `Z` is almost surely convex or that the finite measure `P` has no atoms. Then the selection
-expectation of `Z` is convex, and it is the unique nonempty compact convex set whose support
-function is the mean support function `u ↦ ∫ ω, h_{Z ω}(u) ∂P`. -/
+expectation of `Z` is convex, and every nonempty compact convex set whose support function is the
+mean support function `u ↦ ∫ ω, h_{Z ω}(u) ∂P` equals it. The existence half, that the selection
+expectation is itself nonempty and compact with this support function, is
+`MeasureTheory.Measure.selectionExpectation_spec`. -/
 theorem convex_selectionExpectation [IsFiniteMeasure P] (hZ : Measurable Z)
     (hne : ∀ᵐ ω ∂P, (Z ω : Set E).Nonempty) (hb : P.IsIntegrablyBounded fun ω ↦ (Z ω : Set E))
     (h : (∀ᵐ ω ∂P, Convex ℝ (Z ω : Set E)) ∨ NoAtoms P) :
