@@ -29,6 +29,8 @@ these constructions involves the group algebra, so the scalars only need to form
   equivalence of index types; its underlying linear equivalence is `DirectSum.lequivCongrLeft`.
 * `Representation.IntertwiningMap.lof`: the inclusion of a summand into a direct sum of
   representations; its underlying linear map is `DirectSum.lof`.
+* `Representation.IntertwiningMap.component`: the projection of a direct sum of representations to
+  a summand; its underlying linear map is `DirectSum.component`.
 * `Representation.IntertwiningMap.directSumToModule`: the intertwining map out of a direct sum of
   representations given by intertwining maps out of the summands; its underlying linear map is
   `DirectSum.toModule`.
@@ -141,6 +143,30 @@ theorem directSumEquivCongrLeft_symm_lof [DecidableEq ι] [DecidableEq κ] (j : 
 
 end Reindex
 
+section Component
+
+variable (ρ : ∀ i, Representation k G (V i))
+
+/-- **The projection to a summand** of a direct sum of representations. The underlying linear map
+is `DirectSum.component`. -/
+def IntertwiningMap.component (i : ι) : IntertwiningMap (directSum ρ) (ρ i) where
+  toLinearMap := DirectSum.component k ι V i
+  isIntertwining' g := by
+    ext x
+    simp [directSum_apply, ← DirectSum.apply_eq_component]
+
+@[simp]
+theorem IntertwiningMap.component_toLinearMap (i : ι) :
+    (IntertwiningMap.component ρ i).toLinearMap = DirectSum.component k ι V i :=
+  (rfl)
+
+@[simp]
+theorem IntertwiningMap.component_apply (i : ι) (x : ⨁ i, V i) :
+    IntertwiningMap.component ρ i x = x i :=
+  (rfl)
+
+end Component
+
 section Internal
 
 variable [DecidableEq ι]
@@ -165,6 +191,14 @@ variable (ρ : ∀ i, Representation k G (V i)) in
 theorem IntertwiningMap.lof_apply (i : ι) (v : V i) :
     IntertwiningMap.lof ρ i v = DirectSum.lof k ι V i v :=
   (rfl)
+
+variable (ρ : ∀ i, Representation k G (V i)) in
+/-- The projection to a summand is a left inverse of its inclusion. -/
+@[simp]
+theorem IntertwiningMap.component_comp_lof (i : ι) :
+    (IntertwiningMap.component ρ i).comp (IntertwiningMap.lof ρ i) = IntertwiningMap.id (ρ i) := by
+  ext v
+  simp
 
 variable (ρ : ∀ i, Representation k G (V i)) in
 /-- The inclusion of a summand into a direct sum of representations is injective. -/

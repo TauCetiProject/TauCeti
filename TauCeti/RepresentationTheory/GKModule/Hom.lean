@@ -23,8 +23,12 @@ A **morphism** of `(𝔤, K)`-modules `M → N` is a `𝔤`-module morphism comm
   `c`, as a `(𝔤, K)`-submodule.
 * `TauCeti.GKModule.Hom.ker φ`, `TauCeti.GKModule.Hom.range φ`: the kernel and the range of a
   morphism, as `(𝔤, K)`-submodules.
+* The morphisms `M → N` form a vector space over `k`.
 * `TauCeti.GKSubmodule.comap`, `TauCeti.GKSubmodule.incl` and `TauCeti.GKModule.Hom.codRestrict`
   for taking inverse images and restricting morphisms to submodules.
+* `TauCeti.GKModule.Hom.rangeRestrict`: the codomain restricted to the range.
+* `TauCeti.GKSubmodule.mkQ` and `TauCeti.GKModule.Hom.liftOfSurjective`: the projection onto a
+  quotient, and factorization through a surjective morphism.
 
 ## Main statements
 
@@ -189,6 +193,61 @@ theorem comp_assoc (χ : Hom P Q) (ψ : Hom N P) (φ : Hom M N) :
     (χ.comp ψ).comp φ = χ.comp (ψ.comp φ) :=
   ext fun _ ↦ rfl
 
+instance instZero : Zero (Hom M N) where
+  zero := { toLieModuleHom := 0, map_ρ := fun _ _ ↦ by simp }
+
+instance : IsZeroApply (Hom M N) where
+  zero_apply _ := rfl
+
+instance instAdd : Add (Hom M N) where
+  add φ ψ :=
+    { toLieModuleHom := φ.toLieModuleHom + ψ.toLieModuleHom, map_ρ := fun _ _ ↦ by simp }
+
+instance : IsAddApply (Hom M N) where
+  add_apply _ _ _ := rfl
+
+instance instSub : Sub (Hom M N) where
+  sub φ ψ :=
+    { toLieModuleHom := φ.toLieModuleHom - ψ.toLieModuleHom, map_ρ := fun _ _ ↦ by simp }
+
+instance : IsSubApply (Hom M N) where
+  sub_apply _ _ _ := rfl
+
+instance instNeg : Neg (Hom M N) where
+  neg φ := { toLieModuleHom := -φ.toLieModuleHom, map_ρ := fun _ _ ↦ by simp }
+
+instance : IsNegApply (Hom M N) where
+  neg_apply _ _ := rfl
+
+instance instNSMul : SMul ℕ (Hom M N) where
+  smul n φ := { toLieModuleHom := n • φ.toLieModuleHom, map_ρ := fun _ _ ↦ by simp }
+
+instance : IsSMulApply ℕ (Hom M N) where
+  smul_apply _ _ _ := rfl
+
+instance instZSMul : SMul ℤ (Hom M N) where
+  smul n φ := { toLieModuleHom := n • φ.toLieModuleHom, map_ρ := fun _ _ ↦ by simp }
+
+instance : IsSMulApply ℤ (Hom M N) where
+  smul_apply _ _ _ := rfl
+
+instance instSMul : SMul k (Hom M N) where
+  smul c φ := { toLieModuleHom := c • φ.toLieModuleHom, map_ρ := fun _ _ ↦ by simp }
+
+instance : IsSMulApply k (Hom M N) where
+  smul_apply _ _ _ := rfl
+
+/-- The morphisms between two `(𝔤, K)`-modules form an additive group under pointwise
+addition. -/
+instance instAddCommGroup : AddCommGroup (Hom M N) := fast_instance% FunLike.addCommGroup
+
+/-- The morphisms between two `(𝔤, K)`-modules form a vector space. -/
+instance instModule : Module k (Hom M N) := fast_instance% FunLike.module
+
+/-- The eigenspace of `f` for `c` is the kernel of the endomorphism `f - c`. -/
+theorem ker_sub_smul_id (f : Hom M M) (c : k) : (f - c • id M).ker = f.eigenspace c :=
+  GKSubmodule.ext fun v ↦ by simp [sub_eq_zero]
+
 /-- The inverse morphism of a bijective morphism of `(𝔤, K)`-modules. -/
 noncomputable def inverse (φ : Hom M N) (h : Function.Bijective φ) : Hom N M :=
   let e := Equiv.ofBijective φ h
@@ -210,6 +269,30 @@ theorem inverse_bijective (φ : Hom M N) (h : Function.Bijective φ) :
     Function.Bijective (φ.inverse h) :=
   (Equiv.ofBijective φ h).symm.bijective
 
+/-- A morphism `f` that vanishes on the kernel of a surjective morphism `q` factors through
+`q`. -/
+noncomputable def liftOfSurjective (q : Hom M P) (hq : Function.Surjective q) (f : Hom M N)
+    (h : q.ker ≤ f.ker) : Hom P N :=
+  let l := q.toLieModuleHom.toLinearMap.liftOfSurjective hq ⟨f.toLieModuleHom.toLinearMap, h⟩
+  have hl (v : V) : l (q v) = f v :=
+    LinearMap.equivOfSurjective_apply (f := q.toLieModuleHom.toLinearMap) hq h
+  { toLinearMap := l
+    map_lie' := by
+      intro x w
+      obtain ⟨v, rfl⟩ := hq w
+      change l ⁅x, q v⁆ = ⁅x, l (q v)⁆
+      rw [← q.map_lie, hl, hl, f.map_lie]
+    map_ρ := by
+      intro a w
+      obtain ⟨v, rfl⟩ := hq w
+      change l (P.ρ a (q v)) = N.ρ a (l (q v))
+      rw [← q.map_ρ_apply, hl, hl, f.map_ρ_apply] }
+
+@[simp]
+theorem liftOfSurjective_apply (q : Hom M P) (hq : Function.Surjective q) (f : Hom M N)
+    (h : q.ker ≤ f.ker) (v : V) : q.liftOfSurjective hq f h (q v) = f v :=
+  LinearMap.equivOfSurjective_apply (f := q.toLieModuleHom.toLinearMap) hq h
+
 /-- A morphism whose image lies in a submodule, with codomain restricted to that submodule. -/
 def codRestrict (φ : Hom M N) (S : GKSubmodule N) (h : ∀ v, φ v ∈ S) :
     Hom M (N.submodule S) where
@@ -223,6 +306,24 @@ def codRestrict (φ : Hom M N) (S : GKSubmodule N) (h : ∀ v, φ v ∈ S) :
 theorem codRestrict_apply_coe (φ : Hom M N) (S : GKSubmodule N) (h : ∀ v, φ v ∈ S) (v : V) :
     (φ.codRestrict S h v : W) = φ v :=
   (rfl)
+
+/-- A morphism with codomain restricted to its range. -/
+def rangeRestrict (φ : Hom M N) : Hom M (N.submodule φ.range) :=
+  φ.codRestrict φ.range fun v ↦ mem_range.2 ⟨v, rfl⟩
+
+@[simp]
+theorem rangeRestrict_apply_coe (φ : Hom M N) (v : V) : (φ.rangeRestrict v : W) = φ v :=
+  φ.codRestrict_apply_coe _ _ v
+
+theorem rangeRestrict_surjective (φ : Hom M N) : Function.Surjective φ.rangeRestrict := by
+  rintro ⟨w, hw⟩
+  obtain ⟨v, rfl⟩ := mem_range.1 hw
+  exact ⟨v, Subtype.ext (φ.rangeRestrict_apply_coe v)⟩
+
+@[simp]
+theorem ker_rangeRestrict (φ : Hom M N) : φ.rangeRestrict.ker = φ.ker :=
+  GKSubmodule.ext fun v ↦ by
+    rw [mem_ker, mem_ker, ← φ.rangeRestrict_apply_coe, ZeroMemClass.coe_eq_zero]
 
 end Hom
 
@@ -270,6 +371,22 @@ theorem range_incl (S : GKSubmodule M) : S.incl.range = S :=
 theorem incl_comp_codRestrict (S : GKSubmodule N) (φ : M.Hom N) (h : ∀ v, φ v ∈ S) :
     S.incl.comp (φ.codRestrict S h) = φ :=
   GKModule.Hom.ext fun _ ↦ rfl
+
+/-- The projection of a `(𝔤, K)`-module onto the quotient by a `(𝔤, K)`-submodule. -/
+def mkQ (S : GKSubmodule M) : M.Hom (M.quotient S) where
+  toLieModuleHom := LieSubmodule.Quotient.mk' S.toLieSubmodule
+  map_ρ a v := (M.quotient_ρ_apply_mk S a v).symm
+
+@[simp]
+theorem mkQ_apply (S : GKSubmodule M) (v : V) : S.mkQ v = LieSubmodule.Quotient.mk v :=
+  (rfl)
+
+theorem mkQ_surjective (S : GKSubmodule M) : Function.Surjective S.mkQ :=
+  LieSubmodule.Quotient.surjective_mk' S.toLieSubmodule
+
+@[simp]
+theorem ker_mkQ (S : GKSubmodule M) : S.mkQ.ker = S :=
+  toLieSubmodule_injective (LieSubmodule.Quotient.mk'_ker S.toLieSubmodule)
 
 end GKSubmodule
 
