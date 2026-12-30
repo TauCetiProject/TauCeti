@@ -205,12 +205,12 @@ theorem homLift_ofHomRev {α : Sort*}
   rw [← homMk_id_right _ _ (Wᵣ.id_mem Y), homLift_homMk]
 
 @[simp]
-theorem ofHom_id (X : C) : ofHom (𝟙 X) (Wᵣ.id_mem X) = 𝟙 (mk Wₗ Wᵣ X) :=
-  homMk_id X
+theorem ofHom_id (X : C) : ofHom (𝟙 X) (Wᵣ.id_mem X) = 𝟙 (mk Wₗ Wᵣ X) := by
+  rw [← homMk_id_left (Wₗ.id_mem X), homMk_id]
 
 @[simp]
-theorem ofHomRev_id (X : C) : ofHomRev (𝟙 X) (Wₗ.id_mem X) = 𝟙 (mk Wₗ Wᵣ X) :=
-  homMk_id X
+theorem ofHomRev_id (X : C) : ofHomRev (𝟙 X) (Wₗ.id_mem X) = 𝟙 (mk Wₗ Wᵣ X) := by
+  rw [← homMk_id_right _ _ (Wᵣ.id_mem X), homMk_id]
 
 /-- A reversed morphism followed by a span has the composite as left leg. -/
 @[reassoc (attr := simp)]
@@ -409,7 +409,7 @@ variable {X Y Z M : C}
 
 /-- A property of correspondences holds if it holds for the class of every span. -/
 @[elab_as_elim]
-theorem homMk_induction {motive : (mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y) → Prop}
+theorem hom_induction {motive : (mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y) → Prop}
     (h : ∀ (M : C) (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y) (hr : Wᵣ r), motive (homMk l hl r hr))
     (f : mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y) : motive f := by
   obtain ⟨M, l, hl, r, hr, rfl⟩ := homMk_surjective f
@@ -532,13 +532,15 @@ theorem isIso_homMk_iff {l : M ⟶ X} {hl : Wₗ l} {r : M ⟶ Y}
 
 @[simp]
 theorem isIso_ofHom_iff {f : X ⟶ Y} {hf : Wᵣ f} :
-    IsIso (ofHom f hf : mk Wₗ Wᵣ X ⟶ _) ↔ IsIso f :=
-  isIso_homMk_iff.trans (and_iff_right inferInstance)
+    IsIso (ofHom f hf : mk Wₗ Wᵣ X ⟶ _) ↔ IsIso f := by
+  rw [← homMk_id_left (Wₗ.id_mem X), isIso_homMk_iff]
+  exact and_iff_right inferInstance
 
 @[simp]
 theorem isIso_ofHomRev_iff {f : X ⟶ Y} {hf : Wₗ f} :
-    IsIso (ofHomRev f hf : mk Wₗ Wᵣ Y ⟶ _) ↔ IsIso f :=
-  isIso_homMk_iff.trans (and_iff_left inferInstance)
+    IsIso (ofHomRev f hf : mk Wₗ Wᵣ Y ⟶ _) ↔ IsIso f := by
+  rw [← homMk_id_right _ _ (Wᵣ.id_mem X), isIso_homMk_iff]
+  exact and_iff_left inferInstance
 
 /-- **Isomorphisms of correspondences.** A correspondence `X ⟶ Y` is an isomorphism exactly when it
 is `ofIso e` for an isomorphism `e` of `C`. -/

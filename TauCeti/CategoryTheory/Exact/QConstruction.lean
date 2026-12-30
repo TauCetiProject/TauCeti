@@ -176,7 +176,7 @@ theorem hom_induction {X Y : C} {motive : (mk E X ⟶ mk E Y) → Prop}
     (h : ∀ (M : C) (p : M ⟶ X) (hp : E.IsDeflation p) (i : M ⟶ Y) (hi : E.IsInflation i),
       motive (homMk p hp i hi))
     (f : mk E X ⟶ mk E Y) : motive f :=
-  CorrespondenceCat.homMk_induction h f
+  CorrespondenceCat.hom_induction h f
 
 /-- A function on spans `X ↞ M ↣ Y` that takes the same value on spans related by an isomorphism
 of their middle objects compatible with both legs descends to the Q-morphisms `X ⟶ Y`. -/
