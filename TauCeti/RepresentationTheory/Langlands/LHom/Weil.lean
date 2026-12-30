@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Norm
 public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
+import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 import TauCeti.RepresentationTheory.Langlands.LGroup.Unipotent
 
 /-!
@@ -47,15 +48,12 @@ theorem exists_not_isAdmissible_weilGroup {A : _root_.CommHopfAlgCat ℂ} (σ : 
     (hτ : τ = 1) :
     ∃ φ : LHom σ τ, ¬ φ.IsAdmissible ∧ ∀ w, GeneralLinear.pointsMulEquiv 2 (φ.cocycle w) =
       transvectionUnit (zero_ne_one' (Fin 2)) (Real.log (weilAbsNorm K w : ℝˣ) : ℂ) := by
-  -- The logarithm of the norm is the multiple `log q` of the degree.
-  let ν : WeilGroup K →* Multiplicative ℂ :=
-    (zmultiplesHom ℂ (Real.log (Nat.card 𝓀[K]) : ℂ)).toMultiplicative.comp (weilDegree K)
-  have hν : Continuous ν := by
-    rw [MonoidHom.coe_comp]
-    exact continuous_of_discreteTopology.comp (continuous_weilDegree K)
+  -- The logarithm of the norm is the unramified character with value `log q` at Frobenius lifts.
+  let ν : WeilGroup K →ₜ* Multiplicative ℂ :=
+    GaloisRep.weilUnramifiedCharacter K (.ofAdd (Real.log (Nat.card 𝓀[K]) : ℂ))
   let f := GeneralLinear.rootSubgroupCoordinateMap (R := ℂ) (zero_ne_one' (Fin 2))
-  refine ⟨ofCocycle σ (LGroup.unipotentCocycle hτ f ν) (LGroup.continuous_unipotentCocycle hτ f hν),
-    fun h ↦ ?_, fun w ↦ ?_⟩
+  refine ⟨ofCocycle σ (LGroup.unipotentCocycle hτ f ν)
+    (LGroup.continuous_unipotentCocycle hτ f ν.continuous), fun h ↦ ?_, fun w ↦ ?_⟩
   · -- The value at an element of degree `1` is not semisimple, because `log q ≠ 0`.
     obtain ⟨w, hw⟩ := surjective_weilDegree K (.ofAdd 1)
     have hs := h.isSemisimple_pointHom_inr w
