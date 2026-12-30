@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import TauCeti.FieldTheory.Finite.Irreducible.Count
 public import TauCeti.FieldTheory.Finite.Irreducible.Lyndon
-import Mathlib.Algebra.Polynomial.SpecificDegree
+import TauCeti.FieldTheory.GaloisGroups.FactorDegrees
 
 /-!
 # Examples for the number of monic irreducible polynomials over a finite field
@@ -46,11 +46,8 @@ section F2
 example : monicIrreduciblesOfDegree (ZMod 2) 2 = {X ^ 2 + X + 1} := by
   have hdeg : (X ^ 2 + X + 1 : (ZMod 2)[X]).natDegree = 2 := by compute_degree!
   have hmem : X ^ 2 + X + 1 ∈ monicIrreduciblesOfDegree (ZMod 2) 2 := by
-    refine mem_monicIrreduciblesOfDegree_iff.mpr ⟨by monicity!,
-      irreducible_of_degree_le_three_of_not_isRoot (by simp [hdeg]) fun x ↦ ?_, hdeg⟩
-    rw [IsRoot.def, eval_add, eval_add, eval_pow, eval_X, eval_one]
-    revert x
-    decide
+    exact mem_monicIrreduciblesOfDegree_iff.mpr
+      ⟨by monicity!, irreducible_X_sq_add_X_add_one_zmod_two, hdeg⟩
   have hcard := card_add_mul_ncard_monicIrreduciblesOfDegree (K := ZMod 2) Nat.prime_two
   rw [Nat.card_zmod] at hcard
   obtain ⟨p, hp⟩ := Set.ncard_eq_one.mp

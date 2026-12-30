@@ -60,8 +60,7 @@ example : (riffleShuffle 2 2).real {Equiv.swap 0 1} = 1 / 4 := by
 
 /-- Two successive `2`-shuffles of two cards give the identity the mass `5 / 8`, the mass that the
 `4`-shuffle gives it. -/
-example [MeasurableMul₂ (Equiv.Perm (Fin 2))] :
-    (riffleShuffle 2 2 ∗ₘ riffleShuffle 2 2).real {1} = 5 / 8 := by
+example : (riffleShuffle 2 2 ∗ₘ riffleShuffle 2 2).real {1} = 5 / 8 := by
   rw [riffleShuffle_mconv, riffleShuffle_real_singleton, inv_one, Equiv.Perm.card_descentSet,
     Equiv.Perm.descentCount_one]
   norm_num [Nat.choose]
