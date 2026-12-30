@@ -50,8 +50,7 @@ private theorem lintegral_quarter (Z : Bool → ℝ≥0∞) :
   have h2 : ((unitInterval.toNNReal (σ quarter) : NNReal) : ℝ≥0∞) = 3 / 4 := by
     rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by finiteness)]
     norm_num
-  rw [Probability.lintegral_bernoulliMeasure, ENNReal.smul_def, ENNReal.smul_def, h1, h2,
-    smul_eq_mul, smul_eq_mul]
+  simp only [Probability.lintegral_bernoulliMeasure, ENNReal.smul_def, smul_eq_mul, h1, h2]
 
 /-- The likelihood ratio is an e-variable for `{Ber (1/4)}`. -/
 theorem lintegral_ratio_le_one : ∫⁻ b, ratio b ∂Ber(true, false, quarter) ≤ 1 := by
@@ -82,8 +81,7 @@ theorem lintegral_div_ratio_le {Z : Bool → ℝ≥0∞}
     norm_num
   rw [h_univ, measure_univ]
   refine le_of_eq_of_le ?_ hZ
-  rw [lintegral_quarter, Probability.lintegral_bernoulliMeasure, symm_half, toNNReal_half,
-    ← h1, ← h2]
+  rw [lintegral_quarter, Probability.lintegral_bernoulliMeasure, ← h1, ← h2]
   simp [ENNReal.smul_def, div_eq_mul_inv, mul_left_comm, mul_comm]
 
 /-- For two independent observations, the numeraire is the product of the likelihood ratios. Its
