@@ -11,6 +11,7 @@ public import Mathlib.Data.Pi.Interval
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.RingTheory.Localization.Defs
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Algebra.Field.ZMod
@@ -148,6 +149,12 @@ The index type `α` may be infinite, and then the rank is `n`.
 
 * `TauCeti.det_vandermonde_eq_prod_finStrictUpper`: the Vandermonde determinant as one product
   over the pairs `i < j`.
+* `TauCeti.isUnit_det_vandermonde_iff`: the Vandermonde determinant is a unit exactly when the
+  differences of distinct nodes are units.
+* `TauCeti.isUnit_algebraMap_sub_of_isLocalizationAway_det_vandermonde`: in a localization away
+  from the Vandermonde determinant, the differences of distinct nodes are units.
+* `TauCeti.algebraMap_injective_of_isLocalizationAway_det_vandermonde`: over a domain, the base
+  ring embeds into a localization away from the Vandermonde determinant of distinct nodes.
 * `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
   as a product over strictly increasing pairs of indices.
 * `TauCeti.det_vandermonde_comp_perm`: permuting the nodes multiplies the Vandermonde determinant by
@@ -243,6 +250,16 @@ theorem det_vandermonde_eq_prod_finStrictUpper {R : Type*} [CommRing R] {n : ℕ
   exact (Fintype.prod_equiv (Equiv.subtypeProdEquivSigmaSubtype fun i j : Fin n ↦ i < j) _ _
     fun _ ↦ rfl).symm
 
+/-- The Vandermonde determinant of `v` is a unit exactly when the differences `v i - v j` of
+distinct nodes are units. -/
+theorem isUnit_det_vandermonde_iff {R : Type*} [CommRing R] {n : ℕ} {v : Fin n → R} :
+    IsUnit (vandermonde v).det ↔ Pairwise fun i j ↦ IsUnit (v i - v j) := by
+  simp only [det_vandermonde, IsUnit.prod_iff, Finset.mem_Ioi, Finset.mem_univ, true_imp_iff]
+  refine ⟨fun h i j hij ↦ ?_, fun h i j hij ↦ h hij.ne'⟩
+  rcases hij.lt_or_gt with hij | hij
+  · simpa using (h i j hij).neg
+  · exact h j i hij
+
 /-- The absolute Vandermonde determinant to any natural power is the corresponding product
 of powered absolute gaps. -/
 theorem abs_det_vandermonde_pow_eq_prod {R : Type*} [CommRing R] [LinearOrder R]
@@ -274,6 +291,26 @@ theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing 
     (f : R →+* S) (v : Fin n → R) :
     f (vandermonde v).det = (vandermonde fun i ↦ f (v i)).det := by
   simp only [det_vandermonde, map_prod, map_sub]
+
+/-- In a localization away from the Vandermonde determinant of `v`, the differences of distinct
+nodes become units. -/
+theorem isUnit_algebraMap_sub_of_isLocalizationAway_det_vandermonde {R : Type*} (S : Type*)
+    [CommRing R] [CommRing S] [Algebra R S] {n : ℕ} {v : Fin n → R}
+    [IsLocalization (Submonoid.powers (vandermonde v).det) S] {i j : Fin n} (hij : i ≠ j) :
+    IsUnit (algebraMap R S (v i - v j)) := by
+  have h := IsLocalization.map_units S (⟨_, Submonoid.mem_powers _⟩ :
+    Submonoid.powers (vandermonde v).det)
+  rw [RingHom.map_det_vandermonde, isUnit_det_vandermonde_iff] at h
+  simpa using h hij
+
+/-- Over a domain, the base ring embeds into a localization away from the Vandermonde
+determinant of pairwise distinct nodes. -/
+theorem algebraMap_injective_of_isLocalizationAway_det_vandermonde {R S : Type*} [CommRing R]
+    [IsDomain R] [CommRing S] [Algebra R S] {n : ℕ} {v : Fin n → R} (hv : Function.Injective v)
+    [IsLocalization (Submonoid.powers (vandermonde v).det) S] :
+    Function.Injective (algebraMap R S) :=
+  IsLocalization.injective S
+    (powers_le_nonZeroDivisors_of_noZeroDivisors (det_vandermonde_ne_zero_iff.2 hv))
 
 /-- Permuting the nodes does not change the absolute value of the Vandermonde determinant, which
 it multiplies by the sign of the permutation (`TauCeti.det_vandermonde_comp_perm`). Only a lattice
