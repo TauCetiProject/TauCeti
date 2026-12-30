@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope
+public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
