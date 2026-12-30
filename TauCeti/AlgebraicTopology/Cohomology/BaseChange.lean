@@ -150,6 +150,10 @@ private theorem cochainValuesEquiv_eq_of_restrictScalars_eq {p : ℕ}
       (α ≫ ModuleCat.unitToRestrictScalars f)) ⟨1⟩
   rw [TauCeti.cochainValuesEquiv_apply, TauCeti.cochainValuesEquiv_apply]
   rw [← Category.assoc] at h₁
+  conv at h₂ =>
+    rhs
+    rw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.comp_apply,
+      ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap, ULift.moduleEquiv_apply]
   exact (((restrictScalarsChainMap_uliftUnit_comp_map_apply f β σ).symm.trans h₁.symm).trans
     h₂).trans (ModuleCat.unitToRestrictScalars_apply f _)
 
