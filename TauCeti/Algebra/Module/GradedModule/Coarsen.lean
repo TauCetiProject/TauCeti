@@ -41,6 +41,9 @@ super (parity-graded) object, for example when Koszul signs only depend on parit
 
 * `TauCeti.coarsenGrading_le_iff`: the universal property of the coarsened pieces, and
   `TauCeti.coarsenGrading_induction`: the corresponding induction principle on elements.
+* `TauCeti.iSup_coarsenGrading`: coarsening preserves the supremum of a family, and
+  `iSupIndep.coarsenGrading`: over a ring, coarsening preserves independence. The family need not
+  span the module.
 * `TauCeti.coarsenGrading_apply_of_injective`: coarsening along an injective map keeps each piece.
 * `TauCeti.decompose_coarsenGrading`: the coarsened homogeneous components are the sums of the
   original components in each fibre.
@@ -106,6 +109,23 @@ theorem le_coarsenGrading (ℳ : ι → Submodule R M) (f : ι → κ) (i : ι) 
 theorem mem_coarsenGrading_of_mem {ℳ : ι → Submodule R M} (f : ι → κ) {i : ι} {x : M}
     (hx : x ∈ ℳ i) : x ∈ coarsenGrading ℳ f (f i) :=
   le_coarsenGrading ℳ f i hx
+
+/-- Coarsening a family of submodules does not change its supremum. -/
+@[simp]
+theorem iSup_coarsenGrading (ℳ : ι → Submodule R M) (f : ι → κ) :
+    ⨆ k, coarsenGrading ℳ f k = ⨆ i, ℳ i :=
+  le_antisymm (iSup_le fun _ ↦ coarsenGrading_le_iff.mpr fun _ _ ↦ le_iSup ℳ _)
+    (iSup_le fun i ↦ (le_coarsenGrading ℳ f i).trans (le_iSup _ (f i)))
+
+/-- **Coarsening an independent family of submodules along any map of index types gives an
+independent family**, for modules over a ring. -/
+theorem _root_.iSupIndep.coarsenGrading {S N : Type*} [Ring S] [AddCommGroup N] [Module S N]
+    {𝒩 : ι → Submodule S N} (h : iSupIndep 𝒩) (f : ι → κ) :
+    iSupIndep (TauCeti.coarsenGrading 𝒩 f) := fun k ↦
+  (h.disjoint_biSup_biSup (s := f ⁻¹' {k}) (t := (f ⁻¹' {k})ᶜ) disjoint_compl_right).mono
+    (coarsenGrading_le_iff.mpr fun _ hi ↦ le_biSup 𝒩 (Set.mem_preimage.mpr hi))
+    (iSup₂_le fun _ hj ↦ coarsenGrading_le_iff.mpr fun i hi ↦
+      le_biSup 𝒩 (show i ∈ (f ⁻¹' {k})ᶜ from fun hk ↦ hj (hi.symm.trans hk)))
 
 /-- Coarsening along an injective map of index types merges no pieces: the coarsened piece of
 degree `f i` is `ℳ i`. -/
