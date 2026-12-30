@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Pairing
 import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrix
-import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
 

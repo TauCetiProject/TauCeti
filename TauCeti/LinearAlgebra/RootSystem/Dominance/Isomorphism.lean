@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.Basic
-import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.IntegralDominance
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.SimpleRoots

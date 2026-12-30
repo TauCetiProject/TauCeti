@@ -7,15 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 import Mathlib.Tactic.LinearCombination
-import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
-import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
-# Pairings with the simple roots of a base
-
-A root pairing with a base is crystallographic (`RootPairing.Base.isCrystallographic`): all pairings
-`⟨αᵢ, αⱼ^∨⟩` are integers, because roots and coroots are integer combinations of the simple ones.
-So integrality need not be assumed of a root pairing given with a base.
+# Distinct simple roots pair nonpositively
 
 Let `b` be a base of a root pairing over a partially ordered commutative ring in which addition
 is monotone and `0 ≤ 1`. For distinct simple roots `αᵢ` and `αⱼ`, the root
@@ -24,12 +18,11 @@ sign. Its coefficient on `αᵢ` is `1`, so its coefficient `-⟨αᵢ, αⱼ^�
 on `αⱼ` is nonnegative: `⟨αᵢ, αⱼ^∨⟩ ≤ 0` (`RootPairing.Base.pairing_le_zero_of_ne`).
 
 Mathlib's `RootPairing.Base.pairingIn_le_zero_of_ne` is the integral form of this for a finite
-crystallographic root pairing over a domain. Here the root pairing need not be finite, the ring need
-not be a domain, and integrality is not a hypothesis.
+crystallographic root pairing over a domain. Here the root pairing need be neither finite nor
+crystallographic.
 
 ## Main results
 
-* `RootPairing.Base.isCrystallographic`: a root pairing with a base is crystallographic.
 * `RootPairing.Base.pairing_le_zero_of_ne`: distinct simple roots pair nonpositively.
 
 ## References
@@ -41,20 +34,6 @@ not be a domain, and integrality is not a hypothesis.
 public section
 
 namespace RootPairing.Base
-
-/-- **A root pairing with a base is crystallographic**, over any commutative ring: every pairing
-`⟨αᵢ, αⱼ^∨⟩` is an integer, so `[P.IsCrystallographic]` need not be assumed when a base is given. -/
-theorem isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) :
-    P.IsCrystallographic := by
-  refine ⟨fun i j ↦ ?_⟩
-  -- `αᵢ - sₖ αᵢ` is a difference of two roots, so the simple coroots are integral on `αᵢ`
-  obtain ⟨z, hz⟩ := P.exists_intCast_eq_coroot'_of_forall_mem_support b (x := P.root i)
-    (fun k hk ↦ b.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan hk <| by
-      rw [← root_reflectionPerm]
-      exact sub_mem (Submodule.subset_span (Set.mem_range_self i))
-        (Submodule.subset_span (Set.mem_range_self _))) j
-  exact ⟨z, by simpa using hz.symm⟩
 
 variable {ι R M N : Type*} [CommRing R] [PartialOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}

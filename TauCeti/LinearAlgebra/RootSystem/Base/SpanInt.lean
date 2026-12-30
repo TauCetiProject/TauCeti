@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # The span of the roots and the simple roots of a base
@@ -29,6 +30,7 @@ Mathlib's `RootPairing.Base.induction_reflect` on `P`.
   an integer value on a weight that its reflection moves by an element of the root lattice.
 * `RootPairing.Base.rootSpan_addMonoidHom_ext`: an additive map out of the root lattice is
   determined by its values on the simple roots.
+* `RootPairing.Base.isCrystallographic`: a root pairing which has a base is crystallographic.
 * `RootPairing.Base.root_mem_span_int_of_reflectionPerm_eq`: the roots of `Q` lie in the `ℤ`-span
   of `{Q.root i : i ∈ b.support}`.
 -/
@@ -67,6 +69,21 @@ theorem Base.rootSpan_addMonoidHom_ext {ι R M N G : Type*} [CommRing R] [AddCom
   AddMonoidHom.eq_of_eqOn_dense (by
     rw [← Submodule.span_int_eq_addSubgroupClosure, b.spanIntRootSupport,
       Submodule.top_toAddSubgroup]) (Set.forall_mem_image.2 h)
+
+/-- **A root pairing which has a base is crystallographic**: its pairings `⟨αⱼ, αᵢ^∨⟩` are integers,
+over every commutative ring of scalars. So `[P.IsCrystallographic]` need not be assumed when a base
+is given. -/
+theorem Base.isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) :
+    P.IsCrystallographic := by
+  refine ⟨fun j i ↦ ?_⟩
+  -- `αⱼ - sₖ αⱼ` is a difference of two roots, so the simple coroots are integral on `αⱼ`.
+  obtain ⟨z, hz⟩ := P.exists_intCast_eq_coroot'_of_forall_mem_support b (x := P.root j)
+    (fun k hk ↦ b.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan hk <| by
+      rw [← root_reflectionPerm]
+      exact sub_mem (Submodule.subset_span (Set.mem_range_self j))
+        (Submodule.subset_span (Set.mem_range_self _))) i
+  exact ⟨z, by rw [algebraMap_int_eq, Int.coe_castRingHom, ← hz, root_coroot'_eq_pairing]⟩
 
 /-- **The roots of a crystallographic pairing with the reflection permutations of `P` lie in the
 `ℤ`-span of its simple roots for a base of `P`.** This extends Mathlib's

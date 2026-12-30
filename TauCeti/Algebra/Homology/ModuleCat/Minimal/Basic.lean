@@ -29,6 +29,9 @@ isomorphism of complexes. No boundedness, freeness, or Noetherian hypothesis is 
 This rigidity allows properties of the actual terms and differentials, such as periodic
 tails, to be recovered from minimal representatives in the homotopy category.
 
+Minimality passes to retracts of complexes (`HomologicalComplex.IsMinimal.of_retract`), and so
+along isomorphisms (`HomologicalComplex.IsMinimal.of_iso`).
+
 ## References
 
 * D. Eisenbud, *Commutative Algebra with a View Toward Algebraic Geometry*, Section 20:
@@ -76,18 +79,27 @@ theorem isMinimal_iff_range_le_maximalIdeal_smul [IsLocalRing R] : K.IsMinimal �
       IsLocalRing.maximalIdeal R • (⊤ : Submodule R (K.X j)) := by
   rw [isMinimal_iff, IsLocalRing.ringJacobson_eq_maximalIdeal]
 
+/-- Let `N` be a retract of `C` by chain maps `i : N ⟶ C` and `s : C ⟶ N`. If a differential of `C`
+sends the image of `i` into `I` times its target, then the corresponding differential of `N` lands
+in `I` times its target. -/
+theorem range_d_le_smul_top_of_retract {N C : HomologicalComplex (ModuleCat.{v} R) c}
+    (i : N ⟶ C) (s : C ⟶ N) (h : i ≫ s = 𝟙 N) (I : Ideal R) {k l : ι}
+    (hkl : ∀ x, (C.d k l).hom ((i.f k).hom x) ∈ I • (⊤ : Submodule R (C.X l))) :
+    LinearMap.range (N.d k l).hom ≤ I • (⊤ : Submodule R (N.X l)) := by
+  rintro _ ⟨x, rfl⟩
+  have hd : N.d k l = i.f k ≫ C.d k l ≫ s.f l := by
+    rw [← Category.assoc, i.comm, Category.assoc, ← comp_f, h, id_f, Category.comp_id]
+  rw [hd]
+  exact Submodule.smul_top_le_comap_smul_top I (s.f l).hom (hkl x)
+
+/-- A retract of a minimal complex is minimal. -/
+theorem IsMinimal.of_retract (hK : K.IsMinimal) (i : L ⟶ K) (s : K ⟶ L) (h : i ≫ s = 𝟙 L) :
+    L.IsMinimal :=
+  fun k l ↦ range_d_le_smul_top_of_retract i s h _ fun _ ↦ hK.d_apply_mem k l _
+
 /-- Minimality is preserved by isomorphisms of complexes. -/
-theorem IsMinimal.of_iso (hK : K.IsMinimal) (e : K ≅ L) : L.IsMinimal := by
-  intro i j y hy
-  obtain ⟨x, rfl⟩ := hy
-  have hm := (Submodule.smul_top_le_comap_smul_top (Ring.jacobson R) (e.hom.f j).hom)
-    (hK.d_apply_mem i j ((e.inv.f i).hom x))
-  have he := congrArg (fun a : L.X i ⟶ L.X j ↦ a.hom x)
-    (e.inv.comm_assoc i j (e.hom.f j))
-  simp only [← comp_f, e.inv_hom_id, id_f, Category.comp_id,
-    ModuleCat.hom_comp, LinearMap.comp_apply] at he
-  rw [← he]
-  exact hm
+theorem IsMinimal.of_iso (hK : K.IsMinimal) (e : K ≅ L) : L.IsMinimal :=
+  hK.of_retract e.inv e.hom e.inv_hom_id
 
 /-- Homotopic maps between minimal complexes agree modulo the radical in every degree. -/
 theorem IsMinimal.sub_mem_of_homotopy (hK : K.IsMinimal) (hL : L.IsMinimal)

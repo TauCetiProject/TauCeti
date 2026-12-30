@@ -12,6 +12,7 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
@@ -232,8 +233,8 @@ theorem finite_floerPlanes_of_injective
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u)))
     (hbreak : ∀ b ∈ Icc (a - E) a, (ω.floerPlanes K J H B E b).Nonempty → b = a) :
     (ω.floerPlanes K J H B E a).Finite := by
-  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
+  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) :=
+    ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t
   -- A sequence of them has a subsequence converging to one of them, which is isolated.
   rw [← image_id (ω.floerPlanes K J H B E a)]
   refine finite_image_of_forall_exists_strictMono_eventually_eq fun w hw ↦ ?_
@@ -290,8 +291,8 @@ theorem finite_floerPlanes_of_surjective_of_index_eq_zero
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
       ω.hamiltonianAction H y ∉ Ico (a - E) a) :
     (ω.floerPlanes K J H B E a).Finite := by
-  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
+  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) :=
+    ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t
   exact finite_floerPlanes_of_injective hKH hH hB hJeq hL hnd hKs hKt hJ hJt
     (fun u hu ↦ (ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ (hfin u hu)
       (hsurj u hu) (hindex u hu)).injective)
@@ -401,16 +402,15 @@ theorem finite_floerPlanes_perturbation_negative (hH : Periodic H 1)
   have hrev {y : ℝ → V} := ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
     (H := H) (x := y)
   refine finite_floerPlanes_perturbation_positive (T₀ := T₀) (Je := fun t ↦ Je (-t)) hH'
-    hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL'
+    hHs.uncurry_neg_comp_neg hB
+    (fun _ hζ ↦ apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ) hL'
     (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
       (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hsurj hindex fun y hyper hy hyB hA ↦ ?_
-  · -- The end lift of the negative plane is that of the positive plane after `ζ ↦ -ζ`.
-    exact apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
-  · -- Reversing time negates the action.
-    have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
-    simp only [neg_neg] at h
-    rw [h] at hA
-    exact hgap (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) (fun t ↦ hyB (-t))
-      ⟨by linarith [hA.2], by linarith [hA.1]⟩
+  -- Reversing time negates the action.
+  have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
+  simp only [neg_neg] at h
+  rw [h] at hA
+  exact hgap (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) (fun t ↦ hyB (-t))
+    ⟨by linarith [hA.2], by linarith [hA.1]⟩
 
 end TauCeti.SymplecticForm
