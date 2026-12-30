@@ -120,7 +120,8 @@ theorem qDist_ofFn (f g : Fin n → α) :
       dist (α := orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp 2 fun _ : Fin n ↦ α))
         ⟦toLp 2 f⟧ ⟦toLp 2 g⟧ := by
   rw [← (isLeast_qDist f g).csInf_eq, sInf_range, orbitRel.Quotient.dist_mk_mk]
-  exact DomMulAct.mk.iInf_congr fun _ ↦ rfl
+  refine DomMulAct.mk.iInf_congr fun σ ↦ ?_
+  rw [← toLp_smul, DomMulAct.perm_smul_eq_comp, Equiv.symm_apply_apply]
 
 /-- Matching distance is symmetric. -/
 theorem qDist_comm (s t : Sym α n) : qDist s t = qDist t s := by
@@ -151,8 +152,8 @@ theorem qDist_eq_zero_iff {β : Type*} [MetricSpace β] {s t : Sym β n} :
   rw [qDist_ofFn, orbitRel.Quotient.dist_mk_mk_eq_zero_iff (Set.finite_range _).isClosed,
     mk_toLp_eq_mk_toLp_iff]
 
-/-- In a seminormed group the squared matching distance is the minimum sum of squared
-displacements over permutations of the second tuple. -/
+/-- In a seminormed additive commutative group the squared matching distance is the minimum
+sum of squared displacements over permutations of the second tuple. -/
 theorem isLeast_qDist_sq_norm {E : Type*} [SeminormedAddCommGroup E] (f g : Fin n → E) :
     IsLeast (Set.range fun σ : Equiv.Perm (Fin n) ↦ ∑ i, ‖f i - g (σ i)‖ ^ 2)
       (qDist (ofFn f) (ofFn g) ^ 2) := by
