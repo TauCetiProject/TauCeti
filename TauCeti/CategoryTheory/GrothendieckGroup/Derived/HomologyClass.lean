@@ -90,26 +90,15 @@ noncomputable def homologyClass (hK : (TStructure.t.bounded ⊓ homologyIn P) K)
   ∑ n ∈ (bounded_iff_exists_finset_isZero_homology.1 hK.1).choose,
     (n.negOnePow : ℤ) • .of ⟨(homologyFunctor A n).obj K, (homologyIn_iff _).1 hK.2 n⟩
 
-private lemma of_homology_eq_zero (hK : homologyIn P K) {n : ℤ}
-    (hn : IsZero ((homologyFunctor A n).obj K)) :
-    (.of ⟨(homologyFunctor A n).obj K, (homologyIn_iff K).1 hK n⟩ :
-      AbelianK0 P.FullSubcategory) = 0 :=
-  AbelianK0.of_eq_zero_of_isZero
-    (.of_full_of_faithful_of_isZero P.ι ⟨_, (homologyIn_iff K).1 hK n⟩ hn)
-
 /-- The homology class of `K` is `∑ n ∈ s, (-1)ⁿ [Hⁿ(K)]`, for any finite set `s` of degrees outside
 which the homology of `K` vanishes. -/
 theorem homologyClass_eq_sum (hK : (TStructure.t.bounded ⊓ homologyIn P) K) {s : Finset ℤ}
     (hs : ∀ n ∉ s, IsZero ((homologyFunctor A n).obj K)) :
     homologyClass hK = ∑ n ∈ s, (n.negOnePow : ℤ) •
       (.of ⟨(homologyFunctor A n).obj K, (homologyIn_iff _).1 hK.2 n⟩ :
-        AbelianK0 P.FullSubcategory) := by
-  have h := (bounded_iff_exists_finset_isZero_homology.1 hK.1).choose_spec
-  simpa only [homologyClass, finiteEulerSum_def] using finiteEulerSum_eq_of_eq_zero
-    (fun n ↦ (.of ⟨(homologyFunctor A n).obj K, (homologyIn_iff _).1 hK.2 n⟩ :
-      AbelianK0 P.FullSubcategory))
-    (fun n _ hn ↦ of_homology_eq_zero hK.2 (h n hn))
-    (fun n _ hn ↦ of_homology_eq_zero hK.2 (hs n hn))
+        AbelianK0 P.FullSubcategory) :=
+  AbelianK0.sum_negOnePow_of_eq_of_isZero _
+    (bounded_iff_exists_finset_isZero_homology.1 hK.1).choose_spec hs
 
 /-- **The homology class is additive on distinguished triangles.** -/
 theorem homologyClass_of_distTriang {T : Triangle (DerivedCategory A)} (hT : T ∈ distTriang _)

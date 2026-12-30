@@ -218,9 +218,8 @@ theorem torPairing_assoc [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSubcateg
       AddMonoidHom.compHom).comp (torPairing hX h₁₂₃')
   suffices f = g from DFunLike.congr_fun (DFunLike.congr_fun (DFunLike.congr_fun this x) y) z
   refine AbelianK0.hom_ext fun F ↦ AbelianK0.hom_ext fun G ↦ AbelianK0.hom_ext fun H ↦ ?_
-  -- the two sides are by definition the values of `f` and `g`
-  change torPairing hX h₁₂₃ (torPairing hX h₁₂ (.of F) (.of G)) (.of H) =
-    torPairing hX h₁₂₃' (.of F) (torPairing hX h₂₃ (.of G) (.of H))
+  simp only [f, g, AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply,
+    AddMonoidHom.flip_apply]
   have hF := (bounded_inf_homologyIn_singleFunctor_obj_iff F.obj 0).2 F.property
   have hH := (bounded_inf_homologyIn_singleFunctor_obj_iff H.obj 0).2 H.property
   have hFG := bounded_inf_homologyIn_derivedTensor_single_single hX h₁₂ F.obj G.obj F.property

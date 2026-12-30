@@ -357,15 +357,15 @@ instance preservesFiniteColimits_ιOfLE (h : P ≤ Q)
 `P.FullSubcategory` in the ambient category does. -/
 instance preservesFiniteLimits_ιOfLE_of_ι (h : P ≤ Q) [PreservesFiniteLimits P.ι] :
     PreservesFiniteLimits (ιOfLE h) :=
-  have := preservesFiniteLimits_of_natIso (ιOfLECompιIso h).symm
-  preservesFiniteLimits_of_reflects_of_preserves _ Q.ι
+  -- `ιOfLE h` is by definition the lift of `P.ι` through `Q.FullSubcategory`
+  inferInstanceAs (PreservesFiniteLimits (Q.lift P.ι fun X ↦ h _ X.property))
 
 /-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite colimits when the inclusion of
 `P.FullSubcategory` in the ambient category does. -/
 instance preservesFiniteColimits_ιOfLE_of_ι (h : P ≤ Q) [PreservesFiniteColimits P.ι] :
     PreservesFiniteColimits (ιOfLE h) :=
-  have := preservesFiniteColimits_of_natIso (ιOfLECompιIso h).symm
-  preservesFiniteColimits_of_reflects_of_preserves _ Q.ι
+  -- `ιOfLE h` is by definition the lift of `P.ι` through `Q.FullSubcategory`
+  inferInstanceAs (PreservesFiniteColimits (Q.lift P.ι fun X ↦ h _ X.property))
 
 end Exactness
 
