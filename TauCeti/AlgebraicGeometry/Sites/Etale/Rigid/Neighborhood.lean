@@ -331,13 +331,6 @@ section Pullback
 variable (f : S ⟶ T) (φ : Spec (.of s.Ω) ⟶ Spec (.of t.Ω))
   (hφ : φ ≫ t.hom = s.hom ≫ f)
 
-/-- The base change of a rigid neighbourhood to a locally Noetherian scheme is locally
-connected. -/
-instance locallyConnectedSpace_pullback [IsLocallyNoetherian S] (U : RigidNeighborhood t) :
-    LocallyConnectedSpace (Limits.pullback U.hom f : Scheme.{u}) :=
-  have := LocallyOfFiniteType.isLocallyNoetherian (pullback.snd U.hom f)
-  inferInstance
-
 section Objectwise
 
 variable (U : RigidNeighborhood t) [LocallyConnectedSpace (Limits.pullback U.hom f : Scheme.{u})]
@@ -429,8 +422,10 @@ end Objectwise
 
 variable [IsLocallyNoetherian S]
 
-/-- Rigid pullback as a functor between the categories of rigid neighbourhoods. -/
-@[expose]
+/-- Rigid pullback as a functor between the categories of rigid neighbourhoods. It unfolds in
+implicit arguments, so that its value at `U` is recognized as `U.pullback f φ hφ` in the types of
+composites. -/
+@[expose, implicit_reducible]
 noncomputable def pullbackFunctor : RigidNeighborhood t ⥤ RigidNeighborhood s where
   obj U := U.pullback f φ hφ
   map {_ V} a := (V.pullbackHomEquiv f φ hφ (by simp)).symm
@@ -444,21 +439,11 @@ theorem pullbackFunctor_obj (U : RigidNeighborhood t) :
   (rfl)
 
 /-- The projections from the rigid pullbacks are natural in the rigid neighbourhood. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem pullbackFunctor_map_left_pullbackProj {U V : RigidNeighborhood t} (a : U ⟶ V) :
     ((pullbackFunctor f φ hφ).map a).left ≫ (V.pullbackProj f φ hφ).left =
       (U.pullbackProj f φ hφ).left ≫ a.left :=
   pullbackHomEquiv_symm_left_pullbackProj f φ hφ V _ _
-
-/-- The associated form of `pullbackFunctor_map_left_pullbackProj`. It is stated by hand because
-`reassoc` does not see through `(pullbackFunctor f φ hφ).obj V = V.pullback f φ hφ` to associate the
-composite to the right. -/
-@[simp]
-theorem pullbackFunctor_map_left_pullbackProj_assoc {U V : RigidNeighborhood t} (a : U ⟶ V)
-    {Z : Scheme.{u}} (h : V.left ⟶ Z) :
-    ((pullbackFunctor f φ hφ).map a).left ≫ (V.pullbackProj f φ hφ).left ≫ h =
-      (U.pullbackProj f φ hφ).left ≫ a.left ≫ h :=
-  pullbackHomEquiv_symm_left_pullbackProj_assoc f φ hφ V _ _ h |>.trans (Category.assoc _ _ _)
 
 /-- Rigid pullback along the identity is the identity: the component of `U` through the chosen
 lift is `U`. -/
@@ -469,6 +454,18 @@ noncomputable def pullbackId :
       ((U.pullbackHomEquiv (𝟙 S) (𝟙 _) (by simp) (by simp)).symm
         ((HomOver.id U).ofEq (by simp) (by simp))))
     (by intros; exact Subsingleton.elim _ _)
+
+/-- The comparison of the rigid pullback along the identity with the identity is the projection. -/
+@[simp]
+theorem pullbackId_hom_app_left (U : RigidNeighborhood s) :
+    (pullbackId.hom.app U).left = (U.pullbackProj (𝟙 S) (𝟙 _) (by simp)).left :=
+  (rfl)
+
+/-- The inverse comparison for the identity is a section of the projection. -/
+@[reassoc (attr := simp)]
+theorem pullbackId_inv_app_left_pullbackProj (U : RigidNeighborhood s) :
+    (pullbackId.inv.app U).left ≫ (U.pullbackProj (𝟙 S) (𝟙 _) (by simp)).left = 𝟙 U.left :=
+  pullbackHomEquiv_symm_left_pullbackProj _ _ _ U _ _
 
 /-- **Iterated rigid pullback.** Rigid pullback along a composite `R ⟶ S ⟶ T` is rigid pullback to
 `S` followed by rigid pullback to `R`. -/
@@ -487,6 +484,29 @@ noncomputable def pullbackComp [IsLocallyNoetherian R] (g : R ⟶ S)
         ((((U.pullback f φ hφ).pullbackProj g ψ hψ).comp (U.pullbackProj f φ hφ)).ofEq
           (by simp) (by simp))))
     (by intros; exact Subsingleton.elim _ _)
+
+/-- The comparison of the rigid pullback along a composite with the iterated rigid pullback,
+followed by the two projections, is the projection. -/
+@[reassoc (attr := simp)]
+theorem pullbackComp_hom_app_left_pullbackProj [IsLocallyNoetherian R] (g : R ⟶ S)
+    (ψ : Spec (.of r.Ω) ⟶ Spec (.of s.Ω)) (hψ : ψ ≫ s.hom = r.hom ≫ g)
+    (U : RigidNeighborhood t) :
+    ((pullbackComp f φ hφ g ψ hψ).hom.app U).left ≫
+        ((U.pullback f φ hφ).pullbackProj g ψ hψ).left ≫ (U.pullbackProj f φ hφ).left =
+      (U.pullbackProj (g ≫ f) (ψ ≫ φ) (by simp [hφ, reassoc_of% hψ])).left :=
+  (pullbackHomEquiv_symm_left_pullbackProj_assoc _ _ _ _ _ _ _).trans
+    (pullbackHomEquiv_symm_left_pullbackProj _ _ _ _ _ _)
+
+/-- The inverse comparison for a composite, followed by the projection, is the composite of the two
+projections. -/
+@[reassoc (attr := simp)]
+theorem pullbackComp_inv_app_left_pullbackProj [IsLocallyNoetherian R] (g : R ⟶ S)
+    (ψ : Spec (.of r.Ω) ⟶ Spec (.of s.Ω)) (hψ : ψ ≫ s.hom = r.hom ≫ g)
+    (U : RigidNeighborhood t) :
+    ((pullbackComp f φ hφ g ψ hψ).inv.app U).left ≫
+        (U.pullbackProj (g ≫ f) (ψ ≫ φ) (by simp [hφ, reassoc_of% hψ])).left =
+      ((U.pullback f φ hφ).pullbackProj g ψ hψ).left ≫ (U.pullbackProj f φ hφ).left :=
+  pullbackHomEquiv_symm_left_pullbackProj _ _ _ _ _ _
 
 end Pullback
 

@@ -223,12 +223,14 @@ theorem total_ofHom_id (U : RigidCover X) : (ofHom (𝟙 U)).total = 𝟙 U.tota
   (congrArg (Sigma.map' id) (funext fun i ↦ RigidNeighborhood.id_left (U i))).trans
     Sigma.map'_id_id
 
+@[simp, reassoc]
 theorem total_ofHom_comp {U V W : RigidCover X} (a : U ⟶ V) (b : V ⟶ W) :
     (ofHom (a ≫ b)).total = (ofHom a).total ≫ (ofHom b).total := by
   unfold total RigidCover.total
   rw [Sigma.map'_comp_map']
   exact congrArg (Sigma.map' id) (funext fun i ↦ RigidNeighborhood.comp_left (a i) (b i))
 
+@[simp, reassoc]
 theorem total_comp (a : HomOver F U V) (b : HomOver G V W) :
     (a.comp b).total = a.total ≫ b.total := by
   unfold total RigidCover.total
@@ -331,6 +333,30 @@ noncomputable def pullbackId : pullback (𝟙 X) ≅ 𝟭 (RigidCover X) :=
     (fun U ↦ Pi.isoMk fun i ↦ RigidNeighborhood.pullbackId.app (U i))
     (by intros; exact Subsingleton.elim _ _)
 
+@[simp]
+theorem pullbackId_hom_app_apply (U : RigidCover X) (i : X.ι) :
+    pullbackId.hom.app U i = RigidNeighborhood.pullbackId.hom.app (U i) :=
+  (rfl)
+
+@[simp]
+theorem pullbackId_inv_app_apply (U : RigidCover X) (i : X.ι) :
+    pullbackId.inv.app U i = RigidNeighborhood.pullbackId.inv.app (U i) :=
+  (rfl)
+
+/-- On total spaces, the comparison of the rigid pullback along the identity with the identity is
+the projection. -/
+@[simp]
+theorem total_pullbackId_hom_app (U : RigidCover X) :
+    (HomOver.ofHom (pullbackId.hom.app U)).total = (pullbackProj (𝟙 X) U).total :=
+  congrArg HomOver.total (Subsingleton.elim _ _)
+
+/-- On total spaces, the inverse comparison for the identity is a section of the projection. -/
+@[reassoc (attr := simp)]
+theorem total_pullbackId_inv_app_pullbackProj (U : RigidCover X) :
+    (HomOver.ofHom (pullbackId.inv.app U)).total ≫ (pullbackProj (𝟙 X) U).total = 𝟙 U.total := by
+  rw [← total_pullbackId_hom_app, ← HomOver.total_ofHom_comp, Iso.inv_hom_id_app]
+  exact HomOver.total_ofHom_id U
+
 /-- **Iterated rigid pullback.** Rigid pullback along a composite is the composite of the rigid
 pullbacks. -/
 noncomputable def pullbackComp [IsLocallyNoetherian Z.scheme] (G : Z ⟶ X) (F : X ⟶ Y) :
@@ -340,6 +366,47 @@ noncomputable def pullbackComp [IsLocallyNoetherian Z.scheme] (G : Z ⟶ X) (F :
   NatIso.ofComponents
     (fun U ↦ Pi.isoMk fun i ↦ (e i).app (U (F.index (G.index i))))
     (by intros; exact Subsingleton.elim _ _)
+
+@[simp]
+theorem pullbackComp_hom_app_apply [IsLocallyNoetherian Z.scheme] (G : Z ⟶ X) (F : X ⟶ Y)
+    (U : RigidCover Y) (i : Z.ι) :
+    (pullbackComp G F).hom.app U i =
+      (RigidNeighborhood.pullbackComp F.base (F.field (G.index i)) (F.w (G.index i))
+        G.base (G.field i) (G.w i)).hom.app (U (F.index (G.index i))) :=
+  (rfl)
+
+@[simp]
+theorem pullbackComp_inv_app_apply [IsLocallyNoetherian Z.scheme] (G : Z ⟶ X) (F : X ⟶ Y)
+    (U : RigidCover Y) (i : Z.ι) :
+    (pullbackComp G F).inv.app U i =
+      (RigidNeighborhood.pullbackComp F.base (F.field (G.index i)) (F.w (G.index i))
+        G.base (G.field i) (G.w i)).inv.app (U (F.index (G.index i))) :=
+  (rfl)
+
+/-- On total spaces, the comparison of the rigid pullback along a composite with the iterated rigid
+pullback, followed by the two projections, is the projection. -/
+@[reassoc (attr := simp)]
+theorem total_pullbackComp_hom_app_pullbackProj [IsLocallyNoetherian Z.scheme] (G : Z ⟶ X)
+    (F : X ⟶ Y) (U : RigidCover Y) :
+    (HomOver.ofHom ((pullbackComp G F).hom.app U)).total ≫
+        (pullbackProj G ((pullback F).obj U)).total ≫ (pullbackProj F U).total =
+      (pullbackProj (G ≫ F) U).total := by
+  ext1 i
+  simp only [HomOver.ι_total_assoc, HomOver.ι_total, HomOver.ofHom_apply_left,
+    pullbackComp_hom_app_apply, pullbackProj_apply]
+  exact RigidNeighborhood.pullbackComp_hom_app_left_pullbackProj_assoc F.base _ _ G.base _ _
+    (U (F.index (G.index i))) (U.ι _)
+
+/-- On total spaces, the inverse comparison for a composite, followed by the projection, is the
+composite of the two projections. -/
+@[reassoc (attr := simp)]
+theorem total_pullbackComp_inv_app_pullbackProj [IsLocallyNoetherian Z.scheme] (G : Z ⟶ X)
+    (F : X ⟶ Y) (U : RigidCover Y) :
+    (HomOver.ofHom ((pullbackComp G F).inv.app U)).total ≫ (pullbackProj (G ≫ F) U).total =
+      (pullbackProj G ((pullback F).obj U)).total ≫ (pullbackProj F U).total := by
+  rw [← total_pullbackComp_hom_app_pullbackProj, ← HomOver.total_ofHom_comp_assoc,
+    Iso.inv_hom_id_app]
+  exact (congrArg (· ≫ _) (HomOver.total_ofHom_id _)).trans (Category.id_comp _)
 
 end Pullback
 
