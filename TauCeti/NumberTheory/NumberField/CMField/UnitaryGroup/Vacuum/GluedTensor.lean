@@ -48,9 +48,13 @@ translations, the *plain tensor* and the *glued tensor* are `∑_x Ψ(x) • pla
   `TauCeti.WeilData.gluedTensor_eq_chainGluing_comp_plainTensor`: the glued vacuum and glued
   tensor are the images of the plain vacuum and plain tensor under `chainGluing`.
 * `TauCeti.WeilData.gluedVacuum_eq_sum`: expanding the glued vacuum over tuples of residue classes.
-* `TauCeti.WeilData.ChainTranslation.gluingShift_eq_ofPairs`,
-  `TauCeti.WeilData.ChainTranslation.isSupportedOn_gluingShift`: the pairs in a residue shift and
-  its support at the gluing places and their conjugates.
+* `TauCeti.WeilData.ChainTranslation.gluingShift_def`,
+  `TauCeti.WeilData.ChainTranslation.gluingShift_two_mul`,
+  `TauCeti.WeilData.ChainTranslation.gluingShift_two_mul_add_one`,
+  `TauCeti.WeilData.ChainTranslation.gluingShift_of_ge`: the residue shift interleaves pole
+  columns and rows within the chain and vanishes beyond it.
+* `TauCeti.WeilData.ChainTranslation.isSupportedOn_gluingShift`: the residue shift is supported
+  at the gluing places and their conjugates.
 * `TauCeti.WeilData.gluedVacuum_eq_sum_plainVacuum`: the glued vacuum is a residue sum of shifted
   plain vacua when the original translation pairs integrally with each shift at each step.
 * `TauCeti.WeilData.gluedTensor_eq_sum_plainVacuum`: the same expansion for a coefficient function
@@ -103,12 +107,34 @@ noncomputable def gluingShift (last : ∀ i, X (2 * i)) {p : ℕ}
       poleRow (c := X (2 * ((i : ℕ) + 1))) P N (last ((i : ℕ) + 1)) (y i))
 
 /-- The residue shift is the chain translation formed by interleaving its pole columns and rows. -/
-theorem gluingShift_eq_ofPairs (last : ∀ i, X (2 * i)) {p : ℕ}
+theorem gluingShift_def (last : ∀ i, X (2 * i)) {p : ℕ}
     (y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N) : gluingShift P N last y =
       ofPairs fun i ↦
         (poleColumn P N (last i) (y i),
           poleRow (c := X (2 * ((i : ℕ) + 1))) P N (last ((i : ℕ) + 1)) (y i)) :=
   (rfl)
+
+/-- The residue shift at the even step of a double lift is its pole column. -/
+@[simp]
+theorem gluingShift_two_mul (last : ∀ i, X (2 * i)) {p : ℕ}
+    (y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N) (i : Fin p) :
+    gluingShift P N last y (2 * (i : ℕ)) = poleColumn P N (last i) (y i) := by
+  simp only [gluingShift_def, ofPairs_two_mul]
+
+/-- The residue shift at the odd step of a double lift is its pole row. -/
+@[simp]
+theorem gluingShift_two_mul_add_one (last : ∀ i, X (2 * i)) {p : ℕ}
+    (y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N) (i : Fin p) :
+    gluingShift P N last y (2 * (i : ℕ) + 1) =
+      poleRow P N (last ((i : ℕ) + 1)) (y i) := by
+  simp only [gluingShift_def, ofPairs_two_mul_add_one]
+
+/-- The residue shift vanishes at every step from position `2 * p` onward. -/
+@[simp]
+theorem gluingShift_of_ge (last : ∀ i, X (2 * i)) {p : ℕ}
+    (y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N) {j : ℕ} (hj : 2 * p ≤ j) :
+    gluingShift P N last y j = 0 := by
+  simp only [gluingShift_def, ofPairs_of_ge _ hj]
 
 /-- The residue shift is supported at the gluing places and their conjugates. -/
 theorem isSupportedOn_gluingShift (last : ∀ i, X (2 * i)) {p : ℕ}
@@ -116,13 +142,13 @@ theorem isSupportedOn_gluingShift (last : ∀ i, X (2 * i)) {p : ℕ}
     IsSupportedOn ((P : Set _) ∪ conjPlace ⁻¹' (P : Set _)) (gluingShift P N last y) := by
   refine isSupportedOn_iff_forall.2 fun j a v hv ↦ ?_
   by_cases hj : 2 * p ≤ j
-  · rw [gluingShift_eq_ofPairs, ofPairs_of_ge _ hj, Pi.zero_apply, FiniteAdeleRing.zero_apply]
+  · rw [gluingShift_of_ge P N last y hj, Pi.zero_apply, FiniteAdeleRing.zero_apply]
   obtain ⟨i, rfl | rfl⟩ := Nat.even_or_odd' j
   · let i' : Fin p := ⟨i, by omega⟩
-    rw [gluingShift_eq_ofPairs, ofPairs_two_mul _ i']
+    rw [gluingShift_two_mul P N last y i']
     exact poleColumn_apply_of_notMem (last i') (y i') a (fun h ↦ hv (Or.inl h))
   · let i' : Fin p := ⟨i, by omega⟩
-    rw [gluingShift_eq_ofPairs, ofPairs_two_mul_add_one _ i']
+    rw [gluingShift_two_mul_add_one P N last y i']
     exact poleRow_apply_of_notMem (c := X (2 * ((i' : ℕ) + 1)))
       (last ((i' : ℕ) + 1)) (y i') a (fun h ↦ hv (Or.inr h))
 
@@ -300,8 +326,7 @@ theorem gluedVacuum_eq_sum_plainVacuum (c : ℂ) (s : ∀ j, X (j + 1) × X j �
   congr 1
   funext i
   rw [← htranslate (2 * (i : ℕ)) (by omega), ← htranslate (2 * (i : ℕ) + 1) (by omega)]
-  simp only [z, ChainTranslation.gluingShift_eq_ofPairs, ChainTranslation.ofPairs_two_mul,
-    ChainTranslation.ofPairs_two_mul_add_one]
+  simp only [z, ChainTranslation.gluingShift_two_mul, ChainTranslation.gluingShift_two_mul_add_one]
 
 /-- With no places to glue at, the glued vacuum of a translation is its plain vacuum. -/
 @[simp]
