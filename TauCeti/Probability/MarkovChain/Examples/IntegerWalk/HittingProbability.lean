@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Basic
-import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
+import TauCeti.Probability.MarkovChain.HitBefore
+import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
 # Descent probabilities of nearest-neighbor integer walks
@@ -59,10 +60,8 @@ theorem integerWalk_markovChainLaw_dirac_setOf_exists_le_le {p : unitInterval} (
     have h3 : (a + m + 1 - a).toNat = m + 1 := by omega
     have hp1 : (unitInterval.toNNReal p : ℝ≥0∞) = ENNReal.ofReal p := by
       rw [← unitInterval.coe_toNNReal, ENNReal.ofReal_coe_nnreal]
-    have hq1 : (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) = ENNReal.ofReal (1 - p) := by
-      rw [← unitInterval.coe_symm_eq, ← unitInterval.coe_toNNReal, ENNReal.ofReal_coe_nnreal]
     rw [integerWalk_apply, lintegral_bernoulliMeasure]
-    simp only [h1, h2, h3, ENNReal.smul_def, smul_eq_mul, hp1, hq1]
+    simp only [h1, h2, h3, ENNReal.smul_def, smul_eq_mul, hp1, unitInterval.coe_toNNReal_symm]
     rw [← ENNReal.ofReal_mul hp.le, ← ENNReal.ofReal_mul hq,
       ← ENNReal.ofReal_add (by positivity) (by positivity)]
     refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
