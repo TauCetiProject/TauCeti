@@ -97,8 +97,9 @@ theorem isForestCode_iff_forestWalk (hx : x ∈ PiNat.wordCylinder w) :
 theorem neg_lt_forestWalk {n : ℕ} (h : ∀ j ≤ n, forestWalk x j ≠ -r) :
     -(r : ℤ) < forestWalk x n := by
   by_contra! hn
-  obtain ⟨j, hj, hjr⟩ := Nat.exists_mem_Icc_eq_of_le_succ (f := fun i ↦ -forestWalk x i)
-    (y := (r : ℤ)) n.zero_le (fun i _ _ ↦ by rw [forestWalk_succ, Order.succ_eq_add_one]; omega)
+  obtain ⟨j, hj, hjr⟩ := TauCeti.exists_mem_Icc_eq_of_le_succ (f := fun i ↦ -forestWalk x i)
+    (y := (r : ℤ)) n.zero_le
+    (fun i _ _ ↦ by rw [Order.succ_eq_add_one, forestWalk_succ, Order.succ_eq_add_one]; omega)
     (by simp) (by omega)
   exact h j hj.2 (by omega)
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Probability.Process.HittingTime
-import TauCeti.Order.Filter.AtTopBot
+import TauCeti.Order.Filter.AtTopBot.Tendsto
 import TauCeti.Order.WithBot
 import TauCeti.Probability.BrownianMotion.Level.Hit
 import TauCeti.Probability.BrownianMotion.Martingale

@@ -142,7 +142,8 @@ theorem Function.hittingAfter_singleton_eq_iff_of_le_succ {α : Type*} [LinearOr
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦
     ⟨fun h s hs ↦ lt_of_not_ge fun hys ↦ ?_, fun h s hs ↦ (h s hs).ne⟩
   obtain ⟨i, hi, hfi⟩ :=
-    Nat.exists_mem_Icc_eq_of_le_succ hs.1 (fun i hi _ ↦ hstep i hi) h₀ hys
+    TauCeti.exists_mem_Icc_eq_of_le_succ hs.1
+      (fun i hi _ ↦ by simpa only [Order.succ_eq_add_one] using hstep i hi) h₀ hys
   exact h i ⟨hi.1, hi.2.trans_lt hs.2⟩ hfi
 
 /-- For `t₀ ≤ t₁`, the hitting time of `A` between `t₀` and `t₁` is `t` exactly when

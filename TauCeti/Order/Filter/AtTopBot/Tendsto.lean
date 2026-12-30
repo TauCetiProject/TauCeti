@@ -6,18 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.AtTopBot.Tendsto
+public import Mathlib.Order.WithBot
 
 /-!
-# Functions tending to infinity eventually exceed bounded sets
+# General `Tendsto` lemmas for `atTop` and `atBot`
 
-A function `f` that tends to `atTop` along a filter `l` eventually exceeds every element of a set
-bounded above (`Filter.Tendsto.eventually_forall_lt_of_bddAbove`), and dually a function tending to
-`atBot` eventually lies below every element of a set bounded below. This is the uniform version of
-Mathlib's `Filter.Tendsto.eventually_gt_atTop` over a bounded set of thresholds.
+This file collects elementary convergence lemmas for `Filter.atTop` and `Filter.atBot`:
 
-Conversely, a function that is monotone on a set belonging to `atTop`, such as a half-line, and
-unbounded above there tends to `atTop` (`MonotoneOn.tendsto_atTop_atTop_of_not_bddAbove`). This is
-the `MonotoneOn` form of Mathlib's `Filter.tendsto_atTop_atTop_of_monotone'`.
+* `Filter.Tendsto.eventually_forall_lt_of_bddAbove` (and dual `eventually_forall_gt_of_bddBelow`):
+  a function tending to `atTop` eventually exceeds every element of a set bounded above, the
+  uniform version of Mathlib's `Filter.Tendsto.eventually_gt_atTop`.
+* `MonotoneOn.tendsto_atTop_of_tendsto_comp` (and dual `MonotoneOn.tendsto_atBot_of_tendsto_comp`):
+  if `f` is monotone on `[a, ∞)`, `g` eventually takes values in `[a, ∞)` along `l`, and `f ∘ g`
+  tends to `+∞` along `l`, then `g` tends to `+∞` along `l`.
+* `Filter.Tendsto.eventually_inf_coe_eq` (and dual `Filter.Tendsto.eventually_sup_coe_eq`):
+  truncating a finite `WithTop` element at a function tending to `+∞` eventually leaves it
+  unchanged.
+* `MonotoneOn.tendsto_atTop_atTop_of_not_bddAbove` (and dual
+  `MonotoneOn.tendsto_atBot_atBot_of_not_bddBelow`): a function that is monotone on a set belonging
+  to `atTop` and unbounded above there tends to `atTop`, the `MonotoneOn` form of Mathlib's
+  `Filter.tendsto_atTop_atTop_of_monotone'`.
 -/
 
 public section
@@ -35,6 +43,33 @@ theorem Tendsto.eventually_forall_lt_of_bddAbove [NoTopOrder β] {f : α → β}
   obtain ⟨b, hb⟩ := hs
   filter_upwards [hf.eventually_gt_atTop b] with x hx y hy
   exact (hb hy).trans_lt hx
+
+/-- If `f` is monotone on `[a, ∞)`, `g` eventually takes values in `[a, ∞)` along `l`, and
+`f ∘ g` tends to `+∞` along `l`, then `g` tends to `+∞` along `l`. -/
+@[to_dual
+/-- If `f` is monotone on `(-∞, a]`, `g` eventually takes values in `(-∞, a]` along `l`, and
+`f ∘ g` tends to `-∞` along `l`, then `g` tends to `-∞` along `l`. -/]
+theorem _root_.MonotoneOn.tendsto_atTop_of_tendsto_comp {γ : Type*} [LinearOrder α]
+    [NoTopOrder β] {f : α → β} {a : α} (hmono : MonotoneOn f (Set.Ici a)) {g : γ → α}
+    {l : Filter γ} (hga : ∀ᶠ x in l, a ≤ g x) (hfg : Tendsto (f ∘ g) l atTop) :
+    Tendsto g l atTop := by
+  refine tendsto_atTop.2 fun M ↦ ?_
+  filter_upwards [hga, hfg.eventually_gt_atTop (f (max M a))] with x hax hcx
+  exact (le_max_left M a).trans (hmono.reflect_lt (le_max_right M a) hax hcx).le
+
+/-- If `f` tends to `+∞` along `l`, then truncating a finite element of `WithTop ι` at `f x`
+eventually leaves it unchanged. -/
+@[to_dual
+/-- If `f` tends to `-∞` along `l`, then taking the supremum of a non-bottom element of
+`WithBot ι` with `f x` eventually leaves it unchanged. -/]
+theorem Tendsto.eventually_inf_coe_eq {ι : Type*} [SemilatticeInf ι] {f : α → ι}
+    {l : Filter α} (hf : Tendsto f l atTop) {τ : WithTop ι} (hfin : τ ≠ ⊤) :
+    ∀ᶠ x in l, (f x : WithTop ι) ⊓ τ = τ := by
+  cases τ with
+  | top => exact absurd rfl hfin
+  | coe s =>
+    filter_upwards [hf.eventually_ge_atTop s] with x hx
+    exact inf_eq_right.mpr (WithTop.coe_le_coe.mpr hx)
 
 end Filter
 

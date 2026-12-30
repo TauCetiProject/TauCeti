@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.SuccPred.Basic
+public import Mathlib.Order.SuccPred.Archimedean
 public import Mathlib.Data.Int.Basic
 import Mathlib.Order.Interval.Set.ProjIcc
 import Mathlib.Order.SuccPred.Int
@@ -13,42 +13,39 @@ import Mathlib.Order.SuccPred.Int
 /-!
 # Discrete intermediate values
 
-A sequence in a partially ordered successor order that increases by at most one successor at
-each step attains every value between its initial and final values. Downward jumps and repeated
-values are allowed (`Nat.exists_mem_Icc_eq_of_le_succ`). For integer-valued functions on
-integer intervals, `TauCeti.exists_eq_of_le_add_one` gives the version for downward steps.
+A function `f : ι → α` from a succ-archimedean partially ordered successor order to a partially
+ordered successor order that increases by at most one successor at each step attains every value
+`y` in the directed interval `f a ≤ y ≤ f b` at an index in `[a, b]`, with downward jumps and
+repeated values allowed (`TauCeti.exists_mem_Icc_eq_of_le_succ`). For integer-valued functions on
+integer intervals, `TauCeti.exists_eq_of_le_add_one` gives the version for downward steps of at
+most one.
 
 This separates finite level crossing from the limit argument in
-`Filter.Tendsto.map_atTop_eq_of_le_succ`: a sequence tending to infinity with eventually bounded
-upward steps takes every sufficiently large value.
+`Filter.Tendsto.map_atTop_eq_of_le_succ`: a function tending to infinity whose upward steps are
+eventually bounded by one successor takes every sufficiently large value.
 -/
 
 public section
 
-namespace Nat
+namespace TauCeti
 
-/-- **Discrete intermediate value theorem.** If a sequence increases by at most one successor
-at each step between `a` and `b`, then it attains every value between `f a` and `f b` at an index
-in `[a, b]`. No restriction is imposed on downward jumps. -/
-theorem exists_mem_Icc_eq_of_le_succ {α : Type*} [PartialOrder α] [SuccOrder α]
-    {f : ℕ → α} {a b : ℕ} {y : α} (hab : a ≤ b)
-    (hstep : ∀ i, a ≤ i → i < b → f (i + 1) ≤ Order.succ (f i))
+/-- **Discrete intermediate value theorem.** If `f : ι → α` increases by at most one successor at
+each step between `a` and `b` (`a ≤ b`), then it attains every value `y` with `f a ≤ y ≤ f b` at
+an index in `[a, b]`. No restriction is imposed on downward jumps. -/
+theorem exists_mem_Icc_eq_of_le_succ {ι α : Type*} [PartialOrder ι] [SuccOrder ι]
+    [IsSuccArchimedean ι] [PartialOrder α] [SuccOrder α] {f : ι → α} {a b : ι} {y : α}
+    (hab : a ≤ b) (hstep : ∀ i, a ≤ i → i < b → f (Order.succ i) ≤ Order.succ (f i))
     (ha : f a ≤ y) (hb : y ≤ f b) : ∃ i ∈ Set.Icc a b, f i = y := by
   by_contra! hne
   have hlt : ∀ i, a ≤ i → i ≤ b → f i < y := fun i hai ↦ by
-    induction i, hai using Nat.le_induction with
-    | base => exact fun _ ↦ ha.lt_of_ne (hne a ⟨le_rfl, hab⟩)
-    | succ i hai ih =>
-      intro hib
-      have hle : f (i + 1) ≤ y :=
-        (hstep i hai (Nat.lt_of_succ_le hib)).trans
-          (Order.succ_le_of_lt (ih (Nat.le_of_succ_le hib)))
-      exact hle.lt_of_ne (hne (i + 1) ⟨hai.trans (Nat.le_succ i), hib⟩)
+    refine Succ.rec (fun _ ↦ ha.lt_of_ne (hne a ⟨le_rfl, hab⟩)) (fun j haj ih hjb ↦ ?_) hai
+    rcases eq_or_lt_of_le (Order.le_succ j) with hj | hj
+    · exact hj ▸ ih (hj.symm ▸ hjb)
+    · have hjb_lt : j < b := hj.trans_le hjb
+      have hle : f (Order.succ j) ≤ y :=
+        (hstep j haj hjb_lt).trans (Order.succ_le_of_lt (ih hjb_lt.le))
+      exact hle.lt_of_ne (hne (Order.succ j) ⟨haj.trans (Order.le_succ j), hjb⟩)
   exact (hlt b hab le_rfl).not_ge hb
-
-end Nat
-
-namespace TauCeti
 
 /-- An integer-valued function on a nonempty integer interval takes the value `k` if it
 starts at or above `k`, ends at or below `k`, and drops by at most one per step. -/
@@ -56,26 +53,21 @@ theorem exists_eq_of_le_add_one {l u k : ℤ} (hlu : l ≤ u) (f : Set.Icc l u �
     (hl : k ≤ f ⟨l, le_rfl, hlu⟩) (hu : f ⟨u, hlu, le_rfl⟩ ≤ k)
     (hstep : ∀ i j : Set.Icc l u, (j : ℤ) = i + 1 → f i ≤ f j + 1) :
     ∃ i, f i = k := by
-  let n := (u - l).toNat
-  have hn : l + (n : ℤ) = u := by omega
-  let v (i : ℕ) := Set.projIcc l u hlu (l + (i : ℤ))
-  let g (i : ℕ) := -f (v i)
-  have hfirst : g 0 ≤ -k := by
-    simpa only [g, v, Int.natCast_zero, add_zero, Set.projIcc_left, neg_le_neg_iff] using hl
-  have hlast : -k ≤ g n := by
-    simpa only [g, v, hn, Set.projIcc_right, neg_le_neg_iff] using hu
-  have hv (i : ℕ) (hi : i ≤ n) : (v i : ℤ) = l + (i : ℤ) := by
-    have hmem : l + (i : ℤ) ∈ Set.Icc l u := ⟨by omega, by omega⟩
-    exact congrArg Subtype.val (Set.projIcc_of_mem hlu hmem)
-  have hsucc (i : ℕ) (_ : 0 ≤ i) (hi : i < n) : g (i + 1) ≤ Order.succ (g i) := by
-    have hnext : (v (i + 1) : ℤ) = (v i : ℤ) + 1 := by
-      rw [hv i (by omega), hv (i + 1) (by omega)]
-      omega
-    have h := hstep (v i) (v (i + 1)) hnext
-    rw [Order.succ_eq_add_one]
+  let g (i : ℤ) : ℤ := -f (Set.projIcc l u hlu i)
+  have hfirst : g l ≤ -k := by
+    simpa only [g, Set.projIcc_left, neg_le_neg_iff] using hl
+  have hlast : -k ≤ g u := by
+    simpa only [g, Set.projIcc_right, neg_le_neg_iff] using hu
+  have hsucc (i : ℤ) (hli : l ≤ i) (hiu : i < u) : g (Order.succ i) ≤ Order.succ (g i) := by
+    rw [Order.succ_eq_add_one, Order.succ_eq_add_one]
+    have h1 : (Set.projIcc l u hlu i : ℤ) = i :=
+      congrArg Subtype.val (Set.projIcc_of_mem hlu ⟨hli, hiu.le⟩)
+    have h2 : (Set.projIcc l u hlu (i + 1) : ℤ) = i + 1 :=
+      congrArg Subtype.val (Set.projIcc_of_mem hlu ⟨by omega, by omega⟩)
+    have h := hstep (Set.projIcc l u hlu i) (Set.projIcc l u hlu (i + 1)) (by omega)
     dsimp only [g]
     omega
-  obtain ⟨i, _, hi⟩ := Nat.exists_mem_Icc_eq_of_le_succ (Nat.zero_le n) hsucc hfirst hlast
-  exact ⟨v i, neg_injective hi⟩
+  obtain ⟨i, -, hgi⟩ := exists_mem_Icc_eq_of_le_succ hlu hsucc hfirst hlast
+  exact ⟨Set.projIcc l u hlu i, neg_injective hgi⟩
 
 end TauCeti

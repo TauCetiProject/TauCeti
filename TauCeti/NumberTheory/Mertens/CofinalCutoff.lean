@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
+import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import TauCeti.NumberTheory.Mertens.Basic
 import TauCeti.Order.Filter.AtTopBot
 
@@ -42,10 +43,10 @@ condition.
   squaring block `(n, n ^ 2]` is `log 2 + O(1 / log n)`.
 * `TauCeti.tendsto_sum_sdiff_primesLE_inv_of_tendsto_log_div`: the reciprocal prime sums over the
   blocks `(B k, B (k + 1)]` tend to zero.
-* `TauCeti.tendsto_sum_primesLE_comp_iff_of_tendsto_log_div`: ordered sums of `f` with
+* `Filter.Tendsto.tendsto_sum_primesLE_comp_iff_of_tendsto_log_div`: ordered sums of `f` with
   `‖f p‖ ≤ C / p` converge along `B` exactly when they converge.
-* `TauCeti.tendsto_prod_primesLE_comp_iff_of_tendsto_log_div`: the same for ordered products of
-  `g` with `‖g p - 1‖ ≤ C / p`.
+* `Filter.Tendsto.tendsto_prod_primesLE_comp_iff_of_tendsto_log_div`: the same for ordered products
+  of `g` with `‖g p - 1‖ ≤ C / p`.
 
 ## References
 
@@ -127,12 +128,13 @@ private theorem tendsto_sum_sdiff_primesLE_block_inv {κ : ℕ → ℕ} (hκ : T
 and let the cutoffs `B k` tend to infinity and satisfy `log B (k + 1) / log B k → 1`. Then the sums
 of `f` over the primes `p ≤ B k` converge exactly when the ordered sums over the primes `p ≤ n` do.
 -/
-theorem tendsto_sum_primesLE_comp_iff_of_tendsto_log_div {E : Type*} [SeminormedAddCommGroup E]
-    {f : ℕ → E} {C : ℝ} (hf : ∀ p, p.Prime → ‖f p‖ ≤ C / p) {L : E} :
+theorem _root_.Filter.Tendsto.tendsto_sum_primesLE_comp_iff_of_tendsto_log_div
+    {E : Type*} [SeminormedAddCommGroup E] {f : ℕ → E} {C : ℝ}
+    (hf : ∀ p, p.Prime → ‖f p‖ ≤ C / p) {L : E} :
     Tendsto (fun k ↦ ∑ p ∈ Nat.primesLE (B k), f p) atTop (𝓝 L) ↔
       Tendsto (fun n ↦ ∑ p ∈ Nat.primesLE n, f p) atTop (𝓝 L) := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp hB⟩
-  obtain ⟨κ, hκ, hblock⟩ := hB.exists_tendsto_atTop_le_lt_succ
+  obtain ⟨κ, hκ, hblock⟩ := exists_tendsto_atTop_le_lt_succ (not_bddAbove_of_tendsto_atTop hB)
   have hS := (tendsto_sum_sdiff_primesLE_block_inv hB hlog hκ hblock).const_mul C
   rw [mul_zero] at hS
   have hdiff : Tendsto (fun n ↦ ∑ p ∈ Nat.primesLE n, f p - ∑ p ∈ Nat.primesLE (B (κ n)), f p)
@@ -148,12 +150,13 @@ theorem tendsto_sum_primesLE_comp_iff_of_tendsto_log_div {E : Type*} [Seminormed
 prime `p`, and let the cutoffs `B k` tend to infinity and satisfy `log B (k + 1) / log B k → 1`.
 Then the products of `g` over the primes `p ≤ B k` converge exactly when the ordered products over
 the primes `p ≤ n` do. -/
-theorem tendsto_prod_primesLE_comp_iff_of_tendsto_log_div {R : Type*} [NormedCommRing R]
-    [NormOneClass R] {g : ℕ → R} {C : ℝ} (hg : ∀ p, p.Prime → ‖g p - 1‖ ≤ C / p) {L : R} :
+theorem _root_.Filter.Tendsto.tendsto_prod_primesLE_comp_iff_of_tendsto_log_div
+    {R : Type*} [SeminormedCommRing R] {g : ℕ → R} {C : ℝ}
+    (hg : ∀ p, p.Prime → ‖g p - 1‖ ≤ C / p) {L : R} :
     Tendsto (fun k ↦ ∏ p ∈ Nat.primesLE (B k), g p) atTop (𝓝 L) ↔
       Tendsto (fun n ↦ ∏ p ∈ Nat.primesLE n, g p) atTop (𝓝 L) := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp hB⟩
-  obtain ⟨κ, hκ, hblock⟩ := hB.exists_tendsto_atTop_le_lt_succ
+  obtain ⟨κ, hκ, hblock⟩ := exists_tendsto_atTop_le_lt_succ (not_bddAbove_of_tendsto_atTop hB)
   have hS := (tendsto_sum_sdiff_primesLE_block_inv hB hlog hκ hblock).const_mul C
   rw [mul_zero] at hS
   replace hS := (Real.continuous_exp.tendsto 0).comp hS
@@ -164,10 +167,12 @@ theorem tendsto_prod_primesLE_comp_iff_of_tendsto_log_div {R : Type*} [NormedCom
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) (.of_forall fun n ↦ ?_)
       (by simpa using hS.sub_const 1)
-    have hprod := (Nat.primesLE n \ Nat.primesLE (B (κ n))).norm_prod_one_add_sub_one_le
-      fun p ↦ g p - 1
+    have hprod := Finset.norm_prod_one_add_sub_one_le_prod_one_add_norm_sub_one
+      (Nat.primesLE n \ Nat.primesLE (B (κ n))) fun p ↦ g p - 1
     simp only [add_sub_cancel] at hprod
-    refine hprod.trans (sub_le_sub_right (Real.exp_le_exp.mpr ?_) 1)
+    refine hprod.trans <| (sub_le_sub_right
+      (Real.prod_one_add_le_exp_sum _ fun _ ↦ norm_nonneg _) 1).trans ?_
+    refine sub_le_sub_right (Real.exp_le_exp.mpr ?_) 1
     rw [mul_sum]
     exact sum_le_sum fun p hp ↦
       (hg p (Nat.prime_of_mem_primesLE (mem_sdiff.mp hp).1)).trans_eq (div_eq_mul_inv _ _)

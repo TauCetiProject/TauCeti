@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Topology.Order.IntermediateValue
 
-import TauCeti.Order.Filter.AtTopBot
+import TauCeti.Order.Filter.AtTopBot.Tendsto
 
 /-!
 # Inversion of `f(x) ∼ x` (DLMF 2.2.1–2.2.2)
