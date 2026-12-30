@@ -38,10 +38,10 @@ not needed.
 
 ## Implementation notes
 
-Both directions use the average of `π k (π y ξ)` over `k ∈ K`. It is defined weakly, by the
-Fréchet–Riesz theorem, as the vector `z` with `⟪u, z⟫ = ∫ k, ⟪u, π (k * y) ξ⟫ ∂ν` for every `u`, so
-that `K` need not be compact or second countable. In the first direction `z` is `K`-fixed, and in
-the second it is `φ y • ξ`.
+The forward direction uses the Pettis average of `π k (π y v)` over `k ∈ K`, which is
+`K`-fixed. In the converse, the functional equation determines the Dunford integral on
+inner products with the cyclic orbit. Density extends the formula to all vectors without
+assuming completeness.
 
 ## References
 
@@ -53,7 +53,7 @@ the second it is `φ y • ξ`.
 
 public section
 
-open InnerProductSpace MeasureTheory
+open InnerProductSpace MeasureTheory TauCeti
 open scoped ComplexConjugate ComplexOrder
 
 variable {𝕜 : Type*} [RCLike 𝕜] {G : Type*} [Group G] [TopologicalSpace G]
@@ -80,19 +80,14 @@ theorem isSphericalFunction_inner [CompleteSpace V] [IsProbabilityMeasure ν]
     fun x y ↦ ?_⟩
   · rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp,
       hvK b b.property, hπ.inner_map_right, hvK _ (inv_mem a.property)]
-  obtain ⟨z, hz⟩ := hπ.exists_forall_inner_eq_integral (ν := ν) (ξ := π y v) (by
-    simp only [← mul_apply_eq_comp, ← map_mul]
-    exact hc.comp (by fun_prop : Continuous fun k : K ↦ (k : G) * y))
-  simp only [← mul_apply_eq_comp, ← map_mul] at hz
-  -- the average `z` of `π k (π y v)` is fixed by `K`, so it is a multiple of `v`
-  have hzK : z ∈ (π.restrict K.subtype).invariants := mem_invariants_restrict.2 fun k₀ hk₀ ↦ by
-    refine ext_inner_left 𝕜 fun u ↦ ?_
-    rw [hπ.inner_map_right, hz, hz,
-      ← integral_mul_left_eq_self (fun k : K ↦ ⟪u, π (k * y) v⟫_𝕜) ⟨k₀, hk₀⟩]
-    refine integral_congr_ae (.of_forall fun k ↦ ?_)
-    simp only [Subgroup.coe_mul, mul_assoc k₀]
-    rw [map_mul π k₀, mul_apply_eq_comp, hπ.inner_map_right k₀]
-  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (hfix ▸ hzK)
+  have hcont : Continuous fun k ↦ (π.restrict K.subtype) k (π y v) := by
+    simp only [restrict_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul]
+    exact hc.comp (by fun_prop : Continuous fun k : K ↦ (k : G) * y)
+  have hz := (hπ.restrict K.subtype).inner_pettisIntegral_orbit (μ := ν) hcont
+  have hzK := pettisIntegral_apply_mem_invariants ν (π.restrict K.subtype) (π y v)
+  obtain ⟨c, hcavg⟩ := Submodule.mem_span_singleton.1 (hfix ▸ hzK)
+  rw [← hcavg] at hz
+  simp only [restrict_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul] at hz
   -- the multiple is `⟪v, π y v⟫`
   have hcy : c = ⟪v, π y v⟫_𝕜 := by
     have h := hz v
@@ -109,16 +104,18 @@ theorem isSphericalFunction_inner [CompleteSpace V] [IsProbabilityMeasure ν]
 /-- **Uniqueness of the `K`-fixed line.** If `ξ` is a cyclic vector of a unitary representation and
 its coefficient `g ↦ ⟪ξ, π g ξ⟫` is a spherical function, then the `K`-fixed vectors are the line
 through `ξ`. -/
-theorem invariants_restrict_eq_span_singleton [CompleteSpace V] (hπ : π.IsUnitary) {ξ : V}
+theorem invariants_restrict_eq_span_singleton (hπ : π.IsUnitary) {ξ : V}
     (hcyc : (Submodule.span 𝕜 (Set.range fun g ↦ π g ξ)).topologicalClosure = ⊤)
     (hφ : K.IsSphericalFunction ν fun g ↦ ⟪ξ, π g ξ⟫_𝕜) :
     (π.restrict K.subtype).invariants = Submodule.span 𝕜 {ξ} := by
   have := hφ.isProbabilityMeasure
-  have hpos := hπ.posSemidef_inner_map_inv_mul ξ
-  have hc : Continuous fun g ↦ π g ξ :=
-    ((hpos.gnsIsometry hπ fun _ ↦ rfl).continuous.comp
-      (hpos.continuous_gnsVector hφ.continuous.continuousAt)).congr
-        (hpos.gnsIsometry_gnsVector hπ fun _ ↦ rfl)
+  have hc : Continuous fun g ↦ π g ξ := by
+    refine continuous_iff_continuousAt.2 fun x ↦
+      tendsto_of_tendsto_inner_of_norm_eq (𝕜 := 𝕜)
+        (.of_forall fun g ↦ by simp only [hπ.norm_map]) ?_
+    have h := hφ.continuous.comp (continuous_const_mul x⁻¹)
+    simpa only [Function.comp_def, map_mul, mul_apply_eq_comp, hπ.inner_map_right x⁻¹,
+      inv_inv] using h.tendsto x
   -- two vectors agree when they have the same inner products with the orbit of `ξ`
   have hext {a b : V} (h : ∀ x, ⟪π x ξ, a⟫_𝕜 = ⟪π x ξ, b⟫_𝕜) : a = b :=
     (Submodule.dense_iff_topologicalClosure_eq_top.2 hcyc).eq_of_inner_right_of_span
@@ -126,14 +123,20 @@ theorem invariants_restrict_eq_span_singleton [CompleteSpace V] (hπ : π.IsUnit
   refine le_antisymm (fun w hw ↦ ?_) ?_
   · have hwK := mem_invariants_restrict.1 hw
     refine Submodule.mem_span_singleton.2 ⟨⟪ξ, w⟫_𝕜, hext fun y ↦ ?_⟩
-    obtain ⟨z, hz⟩ := hπ.exists_forall_inner_eq_integral (ν := ν) (ξ := π y ξ) (by
-      simp only [← mul_apply_eq_comp, ← map_mul]
+    have hint := (hπ.restrict K.subtype).weaklyIntegrable_orbit (μ := ν) (ξ := π y ξ) (by
+      simp only [restrict_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul]
       exact hc.comp (by fun_prop : Continuous fun k : K ↦ (k : G) * y))
-    simp only [← mul_apply_eq_comp, ← map_mul] at hz
-    -- the average of `π k (π y ξ)` is a multiple of `ξ`, by the functional equation
-    have hzξ : z = ⟪ξ, π y ξ⟫_𝕜 • ξ := hext fun x ↦ by
+    let L := (dunfordSetIntegral _ hint Set.univ).comp (innerSL 𝕜)
+    have hz (u : V) : L u = ∫ k : K, ⟪u, π (k * y) ξ⟫_𝕜 ∂ν := by
+      simp only [L, ContinuousLinearMap.comp_apply, dunfordSetIntegral_apply,
+        Measure.restrict_univ, innerSL_apply_apply, restrict_apply, Subgroup.coe_subtype,
+        ← mul_apply_eq_comp, ← map_mul]
+    have hzξ : L = innerSLFlip 𝕜 (⟪ξ, π y ξ⟫_𝕜 • ξ) := by
+      apply ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 hcyc)
+      rintro _ ⟨x, rfl⟩
       have h := hφ.integral_eq_mul x⁻¹ y
-      rw [hz, inner_smul_right, mul_comm, ← inv_inv x, ← hπ.inner_map_right, ← h]
+      rw [hz, innerSLFlip_apply_apply, inner_smul_right, mul_comm, ← inv_inv x,
+        ← hπ.inner_map_right, ← h]
       refine integral_congr_ae (.of_forall fun k ↦ ?_)
       simp only [mul_assoc x⁻¹]
       rw [map_mul π x⁻¹, mul_apply_eq_comp, hπ.inner_map_right x⁻¹]
@@ -141,8 +144,8 @@ theorem invariants_restrict_eq_span_singleton [CompleteSpace V] (hπ : π.IsUnit
     have hk (k : K) : ⟪w, π (k * y) ξ⟫_𝕜 = ⟪w, π y ξ⟫_𝕜 := by
       rw [map_mul, mul_apply_eq_comp, hπ.inner_map_right, hwK _ (inv_mem k.property)]
     have h : ⟪w, π y ξ⟫_𝕜 = ⟪ξ, π y ξ⟫_𝕜 * ⟪w, ξ⟫_𝕜 := by
-      simpa only [hk, hzξ, inner_smul_right, integral_const, probReal_univ, one_smul] using
-        (hz w).symm
+      simpa only [hk, hzξ, innerSLFlip_apply_apply, inner_smul_right, integral_const,
+        probReal_univ, one_smul] using (hz w).symm
     rw [← inner_conj_symm, ← inner_conj_symm (π y ξ) w, h, inner_smul_left, map_mul]
     simp [mul_comm]
   · rw [Submodule.span_singleton_le_iff_mem, mem_invariants_restrict]
