@@ -102,10 +102,9 @@ All in the `TauCeti.PDE` namespace.
   and `exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPow_le_of_le_mul` and
   `exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le_of_le_mul`: the interior,
   boundary-point and global estimates normalized by the ellipticity constant.
-* `exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow_le`: the scaled
-  interior estimate on concentric balls, with the `L²` norm of `u`.
-* `exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow_le_of_ae_abs_le`: the
-  same with the supremum of `|u|`.
+* `exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow_le_of_le_mul`: the
+  scaled interior estimate on concentric balls, with the `L²` norm of `u`. The same name with
+  `_of_ae_abs_le` inserted before `_of_le_mul` is the variant with the supremum of `|u|`.
 * `existsUnique_energyFormH1_eq_and_norm_le_and_holderOnWith_gradient_closure_of_morreyNormPow_le`:
   well-posedness of the Dirichlet problem for `c ≥ 0`, with bounds by the data.
 
@@ -707,7 +706,7 @@ All data are measured on `B(x₀, 2r)` only, and every term of `Q` scales like `
 of `G`. For `h = 0` this is
 `exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_le_mul`. With `f = 0`
 and `q = ∞` it gives the full exponent `β = α` for a datum measured in the Morrey norm alone. -/
-theorem exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow_le
+theorem exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow_le_of_le_mul
     {α β : ℝ≥0} (hβ : 0 < β) (hβα : β ≤ α) (hα1 : α < 1) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {ratio M : ℝ} :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
@@ -775,7 +774,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow
 
 /-- **The interior Schauder estimate with a datum in a Morrey space, in scaled form with the
 supremum of `|u|`.** This is
-`exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow_le` with the
+`exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow_le_of_le_mul` with the
 scaled `L²` norm of `u` replaced by a bound `M_u` for `|u|` almost everywhere on `B(x₀, 2r)`: with
 `d = n + 1` and the hypotheses there, the precise representative of `∇u` is `β`-Hölder on
 `B(x₀, r)` with constant `C r^{-(1+β)} Q`, and `r ‖∇u(x)‖ ≤ C Q` on `B(x₀, r)`, where
@@ -784,7 +783,8 @@ scaled `L²` norm of `u` replaced by a bound `M_u` for `|u|` almost everywhere o
 
 and `C` depends only on `n`, `α`, `β`, `q`, a bound `ratio` for `Λ / λ` and a bound `M` for
 `r^α K_a / λ`. -/
-theorem exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow_le_of_ae_abs_le
+theorem
+exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow_le_of_ae_abs_le_of_le_mul
     {α β : ℝ≥0} (hβ : 0 < β) (hβα : β ≤ α) (hα1 : α < 1) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {ratio M : ℝ} :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
@@ -817,7 +817,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow
             (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
           r ^ (1 + (α : ℝ)) * (KG + Kh)) / lam) := by
   obtain ⟨C, hC, hmain⟩ :=
-    exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow_le (n := n)
+    exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow_le_of_le_mul (n := n)
       hβ hβα hα1 hq hβq (ratio := ratio) (M := M)
   obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 2 ^ (((n : ℝ) + 1) / 2) *
       √(volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) := ⟨_, rfl⟩
