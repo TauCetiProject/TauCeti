@@ -85,7 +85,7 @@ Clifford multiplication by the vector frame
 structure
 (`TauCeti.OrthonormalFrameBundle.vectorFrame_canonicalSpinCStructureInl_apply_apply`), and the
 positive model half-spinor of `u₀`
-(`TauCeti.OrthonormalFrameBundle.halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors`).
+(`TauCeti.SpinCStructure.halfSpinorFrame_mem_positiveHalfSpinors`).
 
 ## Smoothness assumptions
 
@@ -265,8 +265,7 @@ theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
     (hκc := SpinCStructure.halfSpinorFrame_cliffordMulL _ rfl p')
     (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
     (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
-    (hu₀ := halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ
-      hρ hJV hu p)
+    (hu₀ := SpinCStructure.halfSpinorFrame_mem_positiveHalfSpinors _ p' _)
 
 include hJV hu in
 /-- **Taubes's identity `D⁺_{A₀} u₀ = 0`.** Under the hypotheses of
@@ -520,8 +519,7 @@ theorem two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_
     (hκc := SpinCStructure.halfSpinorFrame_cliffordMulL _ rfl p')
     (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
     (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
-    (hu₀ := halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ
-      hρ hJV hu p)
+    (hu₀ := SpinCStructure.halfSpinorFrame_mem_positiveHalfSpinors _ p' _)
     (hD₀ := diracOperator_unitSectionConnection_canonicalSpinor_eq_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ
       b ρ hρ hJV hu hs A' cov hW he hu₁ hcov hA' htor hJT hφ hφJ hdφ)
     (b := RoughForm.evalL a.val x)
