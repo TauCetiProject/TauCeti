@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Real.OfDigits
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CodingMap
 
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
+
 /-!
 # The iterated function system of base `b` expansions
 
@@ -32,24 +34,20 @@ namespace TauCeti
 variable {b : ℕ}
 
 /-- The maps `x ↦ (x + d) / b` which put the digit `d` in front of a base `b` expansion. -/
-noncomputable def digitIFS (hb : 1 < b) : IFS (Fin b) ℝ where
-  toFun d x := (x + (d : ℕ)) / b
-  ratio _ := (b : ℝ≥0)⁻¹
-  ratio_pos _ := inv_pos.2 (Nat.cast_pos.2 (zero_lt_one.trans hb))
-  ratio_lt_one _ := inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 hb)
-  lipschitz _ := LipschitzWith.of_dist_le_mul fun x y ↦ by
-    rw [Real.dist_eq, Real.dist_eq, ← sub_div, add_sub_add_right_eq_sub, abs_div, Nat.abs_cast,
-      NNReal.coe_inv, NNReal.coe_natCast, div_eq_inv_mul]
+noncomputable def digitIFS (hb : 1 < b) : IFS (Fin b) ℝ :=
+  smulAddIFS (fun _ ↦ (b : ℝ)⁻¹) (fun d ↦ (d : ℕ) / b)
+    (fun _ ↦ inv_ne_zero (Nat.cast_ne_zero.2 (Nat.ne_zero_of_lt hb)))
+    (fun _ ↦ by simpa using inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 hb))
 
 /-- The map of the digit `d` is `x ↦ (x + d) / b`. -/
 @[simp]
-theorem digitIFS_apply (hb : 1 < b) (d : Fin b) (x : ℝ) : digitIFS hb d x = (x + (d : ℕ)) / b :=
-  (rfl)
+theorem digitIFS_apply (hb : 1 < b) (d : Fin b) (x : ℝ) : digitIFS hb d x = (x + (d : ℕ)) / b := by
+  rw [digitIFS, smulAddIFS_apply, smul_eq_mul, inv_mul_eq_div, ← add_div]
 
 /-- Every map of the system has the ratio `b⁻¹`. -/
 @[simp]
-theorem digitIFS_ratio (hb : 1 < b) (d : Fin b) : (digitIFS hb).ratio d = (b : ℝ≥0)⁻¹ :=
-  (rfl)
+theorem digitIFS_ratio (hb : 1 < b) (d : Fin b) : (digitIFS hb).ratio d = (b : ℝ≥0)⁻¹ := by
+  simp [digitIFS]
 
 /-- The value of a base `b` expansion is a coding map for `TauCeti.digitIFS`. -/
 theorem isCodingMap_ofDigits (hb : 1 < b) : (digitIFS hb).IsCodingMap Real.ofDigits where

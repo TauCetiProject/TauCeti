@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.ReImTopology
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Digits
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.OpenSetCondition
-public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.MulAdd
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
@@ -27,7 +27,7 @@ measure is positive, the attractor is the closure of its interior
 (`TauCeti.IFS.IsAttractor.closure_interior_eq_of_hausdorffMeasure_pos`). This file has systems for
 which all three conditions hold, systems for which all three fail, and sets with and without
 interior points. Most of the systems consist of maps `z ↦ a i * z + b i` of `ℝ` or `ℂ`
-(`TauCeti.mulAddIFS`).
+(`TauCeti.smulAddIFS`).
 
 The three conditions hold for
 
@@ -64,13 +64,13 @@ namespace TauCeti.Examples
 
 /-- The system `x ↦ x/2`, `x ↦ 1 - x/2` on `ℝ`. -/
 noncomputable def reflectionIFS : IFS (Fin 2) ℝ :=
-  mulAddIFS ![1 / 2, -1 / 2] ![0, 1] (by simp [Fin.forall_fin_two])
+  smulAddIFS (𝕜 := ℝ) ![1 / 2, -1 / 2] ![0, 1] (by simp [Fin.forall_fin_two])
     (by norm_num [Fin.forall_fin_two, abs_of_pos, abs_of_neg])
 
 @[simp]
 theorem reflectionIFS_apply (i : Fin 2) (x : ℝ) :
-    reflectionIFS i x = ![1 / 2, -1 / 2] i * x + ![0, 1] i :=
-  mulAddIFS_apply _ _ _ _ i x
+    reflectionIFS i x = ![1 / 2, -1 / 2] i * x + ![0, 1] i := by
+  rw [reflectionIFS, smulAddIFS_apply, smul_eq_mul]
 
 @[simp]
 theorem reflectionIFS_ratio (i : Fin 2) : reflectionIFS.ratio i = 2⁻¹ := by
@@ -79,7 +79,7 @@ theorem reflectionIFS_ratio (i : Fin 2) : reflectionIFS.ratio i = 2⁻¹ := by
 
 /-- The maps `x ↦ x/2`, `x ↦ 1 - x/2` form a similarity system. -/
 theorem isSimilarity_reflectionIFS : reflectionIFS.IsSimilarity :=
-  isSimilarity_mulAddIFS _ _ _ _
+  isSimilarity_smulAddIFS _ _ _ _
 
 /-- The similarity dimension of `x ↦ x/2`, `x ↦ 1 - x/2` is `1`. -/
 theorem sum_reflectionIFS_ratio_rpow : ∑ i, reflectionIFS.ratio i ^ (1 : ℝ) = 1 := by
@@ -117,15 +117,15 @@ theorem strongOpenSetCondition_reflectionIFS :
 /-- The system of the four maps `z ↦ (ρ z + d)/2`, `d ∈ {0, 1, i, 1 + i}`, of `ℂ`, where
 `ρ z = i z + 1` is the rotation by a right angle about the centre of the unit square. -/
 noncomputable def quarterTurnIFS : IFS (Fin 4) ℂ :=
-  mulAddIFS (fun _ ↦ Complex.I / 2)
+  smulAddIFS (𝕜 := ℂ) (fun _ ↦ Complex.I / 2)
     ![1 / 2, (1 + 1) / 2, (1 + Complex.I) / 2, (1 + (1 + Complex.I)) / 2]
     (fun _ ↦ by simp) (fun _ ↦ by simp; norm_num)
 
 @[simp]
 theorem quarterTurnIFS_apply (i : Fin 4) (z : ℂ) :
     quarterTurnIFS i z = Complex.I / 2 * z +
-      ![1 / 2, (1 + 1) / 2, (1 + Complex.I) / 2, (1 + (1 + Complex.I)) / 2] i :=
-  mulAddIFS_apply _ _ _ _ i z
+      ![1 / 2, (1 + 1) / 2, (1 + Complex.I) / 2, (1 + (1 + Complex.I)) / 2] i := by
+  rw [quarterTurnIFS, smulAddIFS_apply, smul_eq_mul]
 
 @[simp]
 theorem quarterTurnIFS_ratio (i : Fin 4) : quarterTurnIFS.ratio i = 2⁻¹ := by
@@ -134,7 +134,7 @@ theorem quarterTurnIFS_ratio (i : Fin 4) : quarterTurnIFS.ratio i = 2⁻¹ := by
 
 /-- The four quarter turns form a similarity system. -/
 theorem isSimilarity_quarterTurnIFS : quarterTurnIFS.IsSimilarity :=
-  isSimilarity_mulAddIFS _ _ _ _
+  isSimilarity_smulAddIFS _ _ _ _
 
 /-- The similarity dimension of the four quarter turns is `2`. -/
 theorem sum_quarterTurnIFS_ratio_rpow : ∑ i, quarterTurnIFS.ratio i ^ (2 : ℝ) = 1 := by
@@ -195,16 +195,16 @@ theorem strongOpenSetCondition_quarterTurnIFS :
 
 /-- The system `x ↦ x/3`, `x ↦ (x + 1)/3`, `x ↦ (x + 3)/3` on `ℝ`. -/
 noncomputable def overlapIFS : IFS (Fin 3) ℝ :=
-  mulAddIFS (fun _ ↦ 1 / 3) ![0, 1 / 3, 1] (by simp) (by norm_num [abs_of_pos])
+  smulAddIFS (𝕜 := ℝ) (fun _ ↦ 1 / 3) ![0, 1 / 3, 1] (by simp) (by norm_num [abs_of_pos])
 
 @[simp]
 theorem overlapIFS_apply (i : Fin 3) (x : ℝ) :
-    overlapIFS i x = 1 / 3 * x + ![0, 1 / 3, 1] i :=
-  mulAddIFS_apply _ _ _ _ i x
+    overlapIFS i x = 1 / 3 * x + ![0, 1 / 3, 1] i := by
+  rw [overlapIFS, smulAddIFS_apply, smul_eq_mul]
 
 /-- The maps `x ↦ x/3`, `x ↦ (x + 1)/3`, `x ↦ (x + 3)/3` form a similarity system. -/
 theorem isSimilarity_overlapIFS : overlapIFS.IsSimilarity :=
-  isSimilarity_mulAddIFS _ _ _ _
+  isSimilarity_smulAddIFS _ _ _ _
 
 @[simp]
 theorem overlapIFS_ratio (i : Fin 3) : overlapIFS.ratio i = 3⁻¹ := by
@@ -262,20 +262,19 @@ theorem not_openSetCondition_overlapIFS : ¬overlapIFS.OpenSetCondition :=
 /-- The attractor of `x ↦ x/3`, `x ↦ (x + 1)/3`, `x ↦ (x + 3)/3` has empty interior. -/
 theorem interior_eq_empty_of_isAttractor_overlapIFS {K : Set ℝ} (hK : overlapIFS.IsAttractor K) :
     interior K = ∅ := by
-  by_contra h
-  have := Real.dimH_of_nonempty_interior (ne_empty_iff_nonempty.1 h)
-  simpa [this] using dimH_lt_one_of_isAttractor_overlapIFS hK
+  refine interior_eq_empty_iff_dense_compl.2 (dense_compl_of_dimH_lt_finrank ?_)
+  simpa using dimH_lt_one_of_isAttractor_overlapIFS hK
 
 /-! ### A similarity dimension larger than the dimension of the space -/
 
 /-- The system `x ↦ 3x/4`, `x ↦ (3x + 1)/4` on `ℝ`. -/
 noncomputable def threeQuartersIFS : IFS (Fin 2) ℝ :=
-  mulAddIFS (fun _ ↦ 3 / 4) ![0, 1 / 4] (by simp) (by norm_num [abs_of_pos])
+  smulAddIFS (𝕜 := ℝ) (fun _ ↦ 3 / 4) ![0, 1 / 4] (by simp) (by norm_num [abs_of_pos])
 
 @[simp]
 theorem threeQuartersIFS_apply (i : Fin 2) (x : ℝ) :
-    threeQuartersIFS i x = 3 / 4 * x + ![0, 1 / 4] i :=
-  mulAddIFS_apply _ _ _ _ i x
+    threeQuartersIFS i x = 3 / 4 * x + ![0, 1 / 4] i := by
+  rw [threeQuartersIFS, smulAddIFS_apply, smul_eq_mul]
 
 @[simp]
 theorem threeQuartersIFS_ratio (i : Fin 2) : threeQuartersIFS.ratio i = 3 / 4 := by
@@ -284,7 +283,7 @@ theorem threeQuartersIFS_ratio (i : Fin 2) : threeQuartersIFS.ratio i = 3 / 4 :=
 
 /-- The maps `x ↦ 3x/4`, `x ↦ (3x + 1)/4` form a similarity system. -/
 theorem isSimilarity_threeQuartersIFS : threeQuartersIFS.IsSimilarity :=
-  isSimilarity_mulAddIFS _ _ _ _
+  isSimilarity_smulAddIFS _ _ _ _
 
 /-- The attractor of `x ↦ 3x/4`, `x ↦ (3x + 1)/4` is `[0, 1]`. -/
 theorem isAttractor_threeQuartersIFS : threeQuartersIFS.IsAttractor (Icc 0 1) where
@@ -332,12 +331,12 @@ theorem not_openSetCondition_threeQuartersIFS : ¬threeQuartersIFS.OpenSetCondit
 /-- The system of the maps `z ↦ z/3 + 2p/3` of the plane `ℂ`, where `p` is one of the corners `0`,
 `1`, `1/2 + (√3/2) i` of an equilateral triangle. -/
 noncomputable def thinGasketIFS : IFS (Fin 3) ℂ :=
-  mulAddIFS (fun _ ↦ 1 / 3) ![0, 2 / 3, 2 / 3 * ⟨1 / 2, √3 / 2⟩] (by simp) (by norm_num)
+  smulAddIFS (𝕜 := ℂ) (fun _ ↦ 1 / 3) ![0, 2 / 3, 2 / 3 * ⟨1 / 2, √3 / 2⟩] (by simp) (by norm_num)
 
 @[simp]
 theorem thinGasketIFS_apply (i : Fin 3) (z : ℂ) :
-    thinGasketIFS i z = 1 / 3 * z + ![0, 2 / 3, 2 / 3 * ⟨1 / 2, √3 / 2⟩] i :=
-  mulAddIFS_apply _ _ _ _ i z
+    thinGasketIFS i z = 1 / 3 * z + ![0, 2 / 3, 2 / 3 * ⟨1 / 2, √3 / 2⟩] i := by
+  rw [thinGasketIFS, smulAddIFS_apply, smul_eq_mul]
 
 @[simp]
 theorem thinGasketIFS_ratio (i : Fin 3) : thinGasketIFS.ratio i = 3⁻¹ := by
@@ -346,7 +345,7 @@ theorem thinGasketIFS_ratio (i : Fin 3) : thinGasketIFS.ratio i = 3⁻¹ := by
 
 /-- The maps `z ↦ z/3 + 2p/3` form a similarity system. -/
 theorem isSimilarity_thinGasketIFS : thinGasketIFS.IsSimilarity :=
-  isSimilarity_mulAddIFS _ _ _ _
+  isSimilarity_smulAddIFS _ _ _ _
 
 /-- The similarity dimension of the maps `z ↦ z/3 + 2p/3` is `1`. -/
 theorem sum_thinGasketIFS_ratio_rpow : ∑ i, thinGasketIFS.ratio i ^ (1 : ℝ) = 1 := by

@@ -310,6 +310,24 @@ theorem wordSystem_ratio {κ : Type*} (u : κ → List ι) (hu : ∀ k, u k ≠ 
     (F.wordSystem u hu).ratio k = F.wordRatio (u k) :=
   (rfl)
 
+/-- The composite of the system of a family of words along the word `l` is the composite of the
+original system along the concatenation of the words `u k`, for the letters `k` of `l`. -/
+@[simp]
+theorem wordMap_wordSystem {κ : Type*} (u : κ → List ι) (hu : ∀ k, u k ≠ []) (l : List κ) :
+    (F.wordSystem u hu).wordMap l = F.wordMap (l.flatMap u) := by
+  induction l with
+  | nil => simp
+  | cons k l ih => rw [wordMap_cons, ih, wordSystem_apply, List.flatMap_cons, wordMap_append]
+
+/-- The ratio of the word `l` in the system of a family of words is the ratio, in the original
+system, of the concatenation of the words `u k`, for the letters `k` of `l`. -/
+@[simp]
+theorem wordRatio_wordSystem {κ : Type*} (u : κ → List ι) (hu : ∀ k, u k ≠ []) (l : List κ) :
+    (F.wordSystem u hu).wordRatio l = F.wordRatio (l.flatMap u) := by
+  induction l with
+  | nil => simp
+  | cons k l ih => simp [ih]
+
 /-! ### Restriction to an invariant set -/
 
 /-- The restriction of an iterated function system to a set `s` that every map sends into itself:
