@@ -31,10 +31,10 @@ For each kind of instance the file proves a semantic characterization in terms o
 `satisfies_deltaCAInstance`, `satisfies_sepInstance`, together with `satisfies_setInd` and one
 lemma per basic axiom), so that arguments inside models never unpack de Bruijn formulas by hand.
 Finally it proves the elementary relations between the systems: every model of `RCA₀` satisfies
-`Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd`, coded sets are closed under intersection
-(`exists_inter_codedSet`) and bounded restriction (`exists_codedSet_subset_of_bounded`) under
-`Σ⁰₀` comprehension, and every model of `ACA₀` satisfies full arithmetical induction, `Σ⁰₁`
-separation and `RCA₀`.
+`Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd` (and in particular contains the universal coded
+set `codedUniv`), coded sets are closed under intersection (`exists_inter_codedSet`) and bounded
+restriction (`exists_codedSet_subset_of_bounded`) under `Σ⁰₀` comprehension, and every model of
+`ACA₀` satisfies full arithmetical induction, `Σ⁰₁` separation and `RCA₀`.
 
 ## References
 
@@ -541,6 +541,26 @@ theorem exists_codedSet_subset_of_bounded (hCA : M ⊨ sigma0kCA 0) {r : N → N
   obtain ⟨Z, hZ⟩ := hP b
   obtain ⟨Y, hY⟩ := exists_inter_codedSet hCA F Z
   exact ⟨Y, fun i => (hY i).trans (and_congr_right fun hi => by rw [hZ i]; simp [hb i hi])⟩
+
+/-- The full carrier `Set.univ` is coded in any model of `Σ⁰₀` comprehension. -/
+theorem univ_mem_sets (hCA : M ⊨ sigma0kCA 0) : (Set.univ : Set N) ∈ M.sets := by
+  let φ : BareFormula L2 1 0 := ⊤
+  have hφ : φ.IsSigma0 0 := .of_isSigma00 (by simp [φ])
+  obtain ⟨U, hU⟩ :=
+    (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 0 0 φ hφ) Fin.elim0 Fin.elim0
+  have heq : (U : Set N) = Set.univ := Set.ext fun x => by simpa [φ] using hU x
+  exact heq ▸ U.coe_mem_sets
+
+/-- The universal coded set `N` in a model of `Σ⁰₀` comprehension. -/
+def codedUniv (hCA : M ⊨ sigma0kCA 0) : CodedSet M :=
+  ⟨Set.univ, univ_mem_sets hCA⟩
+
+@[simp] theorem coe_codedUniv (hCA : M ⊨ sigma0kCA 0) : (codedUniv hCA : Set N) = Set.univ :=
+  (rfl)
+
+@[simp] theorem mem_codedUniv (hCA : M ⊨ sigma0kCA 0) (x : N) : x ∈ codedUniv hCA := by
+  rw [codedUniv, CodedSet.mem_mk]
+  exact Set.mem_univ x
 
 /-- Induction along a `Σ⁰ₖ` formula in a model of `Σ⁰ₖ` induction, for a predicate `P` on `N`
 that the formula defines with number parameters `ρ` and set parameters `σ`: if `P 0` holds and
