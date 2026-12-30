@@ -15,13 +15,13 @@ import TauCeti.RingTheory.Localization.IsSumSq
 # The Pythagoras number of the rationals
 
 The Pythagoras number of `ℚ` is `4` (`TauCeti.pythagorasNumber_rat`). Four squares suffice by
-Lagrange's theorem (`TauCeti.exists_sum_four_sq_eq_of_nonneg`). After clearing denominators,
+Lagrange's theorem (`Rat.exists_sum_four_sq_eq_of_nonneg`). After clearing denominators,
 `Int.eq_zero_of_mul_sq_eq_sum_three_sq` rules out a representation of `7` by three rational squares.
 -/
 
 public section
 
-namespace TauCeti
+namespace Rat
 
 /-- **Lagrange's four-square theorem for nonnegative rationals.** Every nonnegative rational
 number is a sum of four rational squares. -/
@@ -39,13 +39,17 @@ theorem exists_sum_four_sq_eq_of_nonneg {q : ℚ} (hq : 0 ≤ q) :
     exact_mod_cast h
   rw [h', sq, ← mul_assoc, Rat.mul_den_eq_num]
 
+end Rat
+
+namespace TauCeti
+
 /-- The Pythagoras number of `ℚ` is `4`: every sum of squares is a sum of four squares by Lagrange's
 theorem, and `7` is not a sum of three squares. -/
 @[simp]
 theorem pythagorasNumber_rat : pythagorasNumber ℚ = 4 := by
   refine le_antisymm ?_ ?_
   · refine pythagorasNumber_le_iff.2 fun x hx ↦ ?_
-    obtain ⟨u, hu⟩ := exists_sum_four_sq_eq_of_nonneg hx.nonneg
+    obtain ⟨u, hu⟩ := Rat.exists_sum_four_sq_eq_of_nonneg hx.nonneg
     exact ⟨u, hu.symm⟩
   · by_contra! hlt
     have hle : pythagorasNumber ℚ ≤ (3 : ℕ) := by

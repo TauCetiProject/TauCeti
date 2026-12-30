@@ -31,7 +31,7 @@ For every `t : ℚ`, `t ∈ ℤ` if and only if for all `a, b : ℚ` there exist
 theorem kills one of the guard factors `(a + A)` or `(b + A)`. When `a > 0` and `b > 0`, both
 guard factors are strictly positive, so `F = 0` cuts out the semilocal trace set
 `T_{a,b} = S_{a,b} + S_{a,b}`. Intersecting over all positive pairs `(a, b)` recovers `ℤ` by
-`TauCeti.mem_semilocalTraceSet_iff_of_pos`, since every prime `p` ramifies in some `ℍ[ℚ,a,b]`
+`TauCeti.mem_semilocalTraceSet_rat_iff_of_pos`, since every prime `p` ramifies in some `ℍ[ℚ,a,b]`
 with `a, b > 0`.
 
 ## Main definitions
@@ -52,7 +52,7 @@ with `a, b > 0`.
   `∀ a b : ℚ, ∃ u v, F(a, b, t, u, v) = 0`.
 * `TauCeti.totalDegree_twoUniversalIntegerExistentialMvPolynomial_le`: degree in the seven
   existential variables is at most `8`.
-* `TauCeti.coeff_twoUniversalIntegerMvPolynomial_top` and
+* `TauCeti.coeff_twoUniversalIntegerMvPolynomial_eq_one` and
   `TauCeti.totalDegree_twoUniversalIntegerMvPolynomial`: the monomial `a² b² u₃⁸` has coefficient
   `1` and the total degree of `F` is `12`.
 
@@ -133,7 +133,7 @@ theorem exists_twoUniversalIntegerPolynomial_eq_zero_iff_mem_semilocalTraceSet {
 `twoUniversalIntegerPolynomial a b t u v = 0`. -/
 theorem exists_twoUniversalIntegerPolynomial_eq_zero_of_nonpos_left {a : ℚ} (ha : a ≤ 0) (b t : ℚ) :
     ∃ (u : Fin 4 → ℚ) (v : Fin 3 → ℚ), twoUniversalIntegerPolynomial a b t u v = 0 := by
-  obtain ⟨u, hu⟩ := exists_sum_four_sq_eq_of_nonneg (neg_nonneg.mpr ha)
+  obtain ⟨u, hu⟩ := Rat.exists_sum_four_sq_eq_of_nonneg (neg_nonneg.mpr ha)
   exact ⟨u, 0, twoUniversalIntegerPolynomial_eq_zero_of_add_sum_sq_eq_zero_left b t 0
     (by rw [hu, add_neg_cancel])⟩
 
@@ -142,7 +142,7 @@ theorem exists_twoUniversalIntegerPolynomial_eq_zero_of_nonpos_left {a : ℚ} (h
 theorem exists_twoUniversalIntegerPolynomial_eq_zero_of_nonpos_right (a : ℚ) {b : ℚ} (hb : b ≤ 0)
     (t : ℚ) :
     ∃ (u : Fin 4 → ℚ) (v : Fin 3 → ℚ), twoUniversalIntegerPolynomial a b t u v = 0 := by
-  obtain ⟨u, hu⟩ := exists_sum_four_sq_eq_of_nonneg (neg_nonneg.mpr hb)
+  obtain ⟨u, hu⟩ := Rat.exists_sum_four_sq_eq_of_nonneg (neg_nonneg.mpr hb)
   exact ⟨u, 0, twoUniversalIntegerPolynomial_eq_zero_of_add_sum_sq_eq_zero_right a t 0
     (by rw [hu, add_neg_cancel])⟩
 
@@ -163,7 +163,7 @@ theorem two_universal_integer_formula (t : ℚ) :
     rw [exists_twoUniversalIntegerPolynomial_eq_zero_iff_mem_semilocalTraceSet ha hb]
     let au : ℚˣ := Units.mk0 a ha.ne'
     let bu : ℚˣ := Units.mk0 b hb.ne'
-    exact (mem_semilocalTraceSet_iff_of_pos au bu (Or.inl ha) n).mpr fun p _ _ ↦ by
+    exact (mem_semilocalTraceSet_rat_iff_of_pos au bu (Or.inl ha) n).mpr fun p _ _ ↦ by
       rw [Rat.cast_intCast]; exact Padic.norm_int_le_one n
   · intro h
     have hden : t.den = 1 := Padic.forall_norm_rat_le_one_iff_den_eq_one.mp fun p ↦ by
@@ -171,13 +171,14 @@ theorem two_universal_integer_formula (t : ℚ) :
       obtain ⟨a, b, ha, hb, hram⟩ := QuaternionAlgebra.exists_pos_pos_isRamifiedAtPrime p.val
       have ht : t ∈ semilocalTraceSet (a : ℚ) b :=
         (exists_twoUniversalIntegerPolynomial_eq_zero_iff_mem_semilocalTraceSet ha hb t).mp (h a b)
-      exact (mem_semilocalTraceSet_iff_of_pos a b (Or.inl ha) t).mp ht p.val hram
+      exact (mem_semilocalTraceSet_rat_iff_of_pos a b (Or.inl ha) t).mp ht p.val hram
     exact ⟨t.num, Rat.intCast_num_of_den_eq_one hden⟩
 
 /-! ### Multivariate polynomial syntax and degree bounds -/
 
-/-- `twoUniversalIntegerPolynomial` as a multivariate polynomial over `ℤ` in the three universal
-variables `a, b, t` (`Fin 3`) and the seven existential variables `u : Fin 4`, `v : Fin 3`. -/
+/-- `twoUniversalIntegerPolynomial` as a multivariate polynomial over `ℤ` in the two universal
+variables `a, b` and the free variable `t` (together indexed by `Fin 3`), and the seven
+existential variables `u : Fin 4`, `v : Fin 3`. -/
 noncomputable def twoUniversalIntegerMvPolynomial :
     MvPolynomial (Fin 3 ⊕ Fin 4 ⊕ Fin 3) ℤ :=
   let a : MvPolynomial (Fin 3 ⊕ Fin 4 ⊕ Fin 3) ℤ := MvPolynomial.X (.inl 0)
@@ -329,6 +330,10 @@ private def topIncl : Fin 3 → TopVar := ![.inl 0, .inl 1, .inr (.inl 3)]
 private theorem topIncl_injective : Function.Injective topIncl := by
   intro i j h; fin_cases i <;> fin_cases j <;> simp [topIncl] at h ⊢
 
+private theorem topIncl_zero : topIncl 0 = .inl 0 := rfl
+private theorem topIncl_one : topIncl 1 = .inl 1 := rfl
+private theorem topIncl_two : topIncl 2 = .inr (.inl 3) := rfl
+
 private theorem killCompl_twoUniversalIntegerMvPolynomial :
     MvPolynomial.killCompl topIncl_injective twoUniversalIntegerMvPolynomial =
       (MvPolynomial.X 0 + MvPolynomial.X 2 ^ 2) * (MvPolynomial.X 1 + MvPolynomial.X 2 ^ 2) *
@@ -336,10 +341,7 @@ private theorem killCompl_twoUniversalIntegerMvPolynomial :
   have hnot (x : TopVar) (hx : ∀ j : Fin 3, topIncl j ≠ x) : x ∉ Set.range topIncl := by
     simpa only [Set.mem_range, not_exists] using hx
   simp only [twoUniversalIntegerMvPolynomial, Fin.sum_univ_four, map_mul, map_add, map_sub,
-    map_pow, map_one, map_ofNat,
-    show (.inl 0 : TopVar) = topIncl 0 from rfl,
-    show (.inl 1 : TopVar) = topIncl 1 from rfl,
-    show (.inr (.inl 3) : TopVar) = topIncl 2 from rfl,
+    map_pow, map_one, map_ofNat, ← topIncl_zero, ← topIncl_one, ← topIncl_two,
     MvPolynomial.killCompl_X topIncl_injective,
     MvPolynomial.killCompl_X_of_notMem_range topIncl_injective
       (hnot (.inl 2) fun j ↦ by fin_cases j <;> simp [topIncl]),
@@ -358,7 +360,7 @@ private theorem killCompl_twoUniversalIntegerMvPolynomial :
   ring
 
 /-- The coefficient of `a² b² u₃⁸` in `twoUniversalIntegerMvPolynomial` is `1`. -/
-theorem coeff_twoUniversalIntegerMvPolynomial_top :
+theorem coeff_twoUniversalIntegerMvPolynomial_eq_one :
     twoUniversalIntegerMvPolynomial.coeff
       (Finsupp.single (.inl 0) 2 + Finsupp.single (.inl 1) 2 + Finsupp.single (.inr (.inl 3)) 8) =
       1 := by
@@ -423,7 +425,7 @@ theorem totalDegree_twoUniversalIntegerMvPolynomial :
   let d : TopVar →₀ ℕ :=
     Finsupp.single (.inl 0) 2 + Finsupp.single (.inl 1) 2 + Finsupp.single (.inr (.inl 3)) 8
   have hne : twoUniversalIntegerMvPolynomial.coeff d ≠ 0 := by
-    rw [coeff_twoUniversalIntegerMvPolynomial_top]; norm_num
+    rw [coeff_twoUniversalIntegerMvPolynomial_eq_one]; norm_num
   have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hne)
   have hsum : d.sum (fun _ e ↦ e) = 12 := by
     simp [d, Finsupp.sum_add_index', Finsupp.sum_single_index]

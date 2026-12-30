@@ -9,6 +9,9 @@ public import TauCeti.Algebra.Quaternion.SplittingCriterion
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Hom
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.SquareClass
+import TauCeti.LinearAlgebra.QuadraticForm.Representation
 
 /-!
 # The norm-equation Hilbert symbol
@@ -262,37 +265,32 @@ theorem hilbertSymbol_eq_neg_one_iff_anisotropic_weightedSumSquares_neg_mul (a b
     hilbertSymbol a b = -1 ↔
       (QuadraticMap.weightedSumSquares K ![(a : K), b, -((a : K) * b)]).Anisotropic := by
   rw [← Int.units_ne_iff_eq_neg, Ne, hilbertSymbol_eq_one_iff_not_anisotropic_weightedSumSquares,
-    not_not]
-  have ha0 : (a : K) ≠ 0 := a.ne_zero
-  have hb0 : (b : K) ≠ 0 := b.ne_zero
-  constructor
-  · intro h v hv
-    have hv' := h ![v 2, (a : K)⁻¹ * v 1, (b : K)⁻¹ * v 0] <| by
-      simp only [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul] at hv ⊢
-      have : (a : K) * (v 0 * v 0) + (b : K) * (v 1 * v 1) +
-          -((a : K) * b) * (v 2 * v 2) = 0 := hv
-      field_simp
-      linear_combination -this
-    have h0 : v 2 = 0 := congrFun hv' 0
-    have h1 : (a : K)⁻¹ * v 1 = 0 := congrFun hv' 1
-    have h2 : (b : K)⁻¹ * v 0 = 0 := congrFun hv' 2
-    funext i; fin_cases i
-    · exact (mul_eq_zero.mp h2).resolve_left (inv_ne_zero hb0)
-    · exact (mul_eq_zero.mp h1).resolve_left (inv_ne_zero ha0)
-    · exact h0
-  · intro h v hv
-    have hv' := h ![(b : K) * v 2, (a : K) * v 1, v 0] <| by
-      simp only [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul] at hv ⊢
-      linear_combination -((a : K) * b) * hv
-    have h0 : (b : K) * v 2 = 0 := congrFun hv' 0
-    have h1 : (a : K) * v 1 = 0 := congrFun hv' 1
-    have h2 : v 0 = 0 := congrFun hv' 2
-    funext i; fin_cases i
-    · exact h2
-    · exact (mul_eq_zero.mp h1).resolve_left ha0
-    · exact (mul_eq_zero.mp h0).resolve_left hb0
+    not_not, ← QuadraticMap.anisotropic_smul_iff (-(a * b)).isUnit,
+    QuadraticMap.smul_weightedSumSquares]
+  have hsmul :
+      ((-(a * b) : Kˣ) : K) • ![(1 : K), -(a : K), -(b : K)] =
+        fun i : Fin 3 ↦ ((![-(a * b), a * a * b, a * b * b] i : Kˣ) : K) := by
+    funext i
+    fin_cases i <;> simp
+    ring
+  rw [hsmul, ← QuadraticMap.weightedSumSquares_units]
+  have hsq : QuadraticMap.Equivalent
+      (QuadraticMap.weightedSumSquares K (![-(a * b), a * a * b, a * b * b] : Fin 3 → Kˣ))
+      (QuadraticMap.weightedSumSquares K (![-(a * b), b, a] : Fin 3 → Kˣ)) := by
+    refine equivalent_weightedSumSquares_of_isSquare_div fun i ↦ ?_
+    fin_cases i
+    · exact ⟨1, by simp⟩
+    · exact ⟨a, by ext; simp⟩
+    · exact ⟨b, by simp [mul_left_comm, mul_comm]⟩
+  rw [QuadraticMap.weightedSumSquares_units] at hsq
+  have hperm :
+      (QuadraticMap.weightedSumSquares K
+        fun i : Fin 3 ↦ ((![-(a * b), b, a] i : Kˣ) : K)).Equivalent
+        (QuadraticMap.weightedSumSquares K ![(a : K), b, -((a : K) * b)]) := by
+    refine QuadraticForm.equivalent_weightedSumSquares_of_comp_eq (Equiv.swap (0 : Fin 3) 2)
+      fun i ↦ ?_
+    fin_cases i <;> simp [Equiv.swap_apply_of_ne_of_ne]
+  exact (hsq.trans hperm).anisotropic_iff
 
 /-- Isomorphic quaternion algebras have the same norm-equation sign. -/
 theorem hilbertSymbol_eq_of_nonempty_algEquiv {a b c d : Kˣ}

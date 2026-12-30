@@ -54,12 +54,13 @@ semilocal trace set `TauCeti.semilocalTraceSet a b` ($T_{a,b} = S_{a,b} + S_{a,b
   nonarchimedean local field in which `2` is invertible, when `(a, b)_K = -1`.
 * `TauCeti.mem_quaternionTraceSet_rat_iff_local` and `TauCeti.mem_quaternionTraceSet_rat_iff`:
   Hasse–Minkowski characterization of `S_{a,b}` over `ℚ`.
-* `TauCeti.mem_semilocalTraceSet_rat_iff`, `TauCeti.mem_semilocalTraceSet_iff_of_pos`,
-  `TauCeti.mem_semilocalTraceSet_iff_of_neg`,
+* `TauCeti.mem_semilocalTraceSet_rat_iff`, `TauCeti.mem_semilocalTraceSet_rat_iff_of_pos`,
+  `TauCeti.mem_semilocalTraceSet_rat_iff_of_neg`,
   `TauCeti.semilocalTraceSet_eq_univ_of_ramifiedFinitePlaces_eq_empty`, and
   `TauCeti.mem_semilocalTraceUnits_rat_iff`: Koenigsmann's characterization of `T_{a,b}` and
   `T_{a,b}ˣ`.
-* `TauCeti.mem_add_semilocalTraceSet_iff`: the intersection formula for `T_{a,b} + T_{c,d}`.
+* `TauCeti.mem_add_semilocalTraceSet_rat_iff_of_pos`: the intersection formula for
+  `T_{a,b} + T_{c,d}`.
 
 ## References
 
@@ -141,8 +142,8 @@ theorem mem_quaternionTraceSet_iff_of_hilbertSymbol_eq_neg_one {K : Type*} [Fiel
   have hsq_eq : IsSquare (t ^ 2 - 4) ↔ IsSquare (c : K) := by
     have : t ^ 2 - 4 = (2 : K) ^ 2 * c := by simp only [c, Units.val_mk0]; field_simp; ring
     rw [this, (IsUnit.mk0 _ h2).isSquare_sq_mul_iff]
-  rw [← hQw, show (t / 2) ^ 2 - 1 = (c : K) from rfl, ← mem_unitValueSet,
-    or_iff_right hz, hsq_eq]
+  have hc : (c : K) = (t / 2) ^ 2 - 1 := Units.val_mk0 _
+  rw [← hQw, ← hc, ← mem_unitValueSet, or_iff_right hz, hsq_eq]
   exact (not_iff_comm.mp hiff).symm
 
 /-! ### `p`-adic integrality and local sum decomposition -/
@@ -388,14 +389,6 @@ private theorem exists_not_isSquare_sq_sub_four_and_not_isSquare_sub_sq_sub_four
 
 /-! ### Hasse–Minkowski characterization of `S_{a,b}` over `ℚ` -/
 
--- `Rat.HeightOneSpectrum.adicCompletion.padicEquiv` is stated for
--- `HeightOneSpectrum.instAlgebraAdicCompletion`, whereas elaboration on `v.adicCompletion ℚ` can
--- find `DivisionRing.toRatAlgebra`; we pin the instance inside this helper.
-private noncomputable def adicCompletionPadicEquiv (v : HeightOneSpectrum (𝓞 ℚ)) :
-    v.adicCompletion ℚ ≃+* ℚ_[Rat.HeightOneSpectrum.primesEquiv v] :=
-  let _ : Algebra ℚ (v.adicCompletion ℚ) := HeightOneSpectrum.instAlgebraAdicCompletion _ ℚ v
-  (Rat.HeightOneSpectrum.adicCompletion.padicEquiv v).toAlgEquiv.toRingEquiv
-
 private theorem represents_weightedSumSquares_map_iff_mem_quaternionTraceSet
     {B : Type*} [Field B] [Invertible (2 : B)] (φ : ℚ →+* B) (a b : ℚˣ) (t : ℚ) :
     Represents (weightedSumSquares B fun i ↦ φ (![(a : ℚ), b, -((a : ℚ) * b)] i))
@@ -404,13 +397,31 @@ private theorem represents_weightedSumSquares_map_iff_mem_quaternionTraceSet
   rw [mem_quaternionTraceSet_iff_represents]
   have hw : (fun i ↦ φ (![(a : ℚ), b, -((a : ℚ) * b)] i)) = ![(a : B), b, -((a : B) * b)] := by
     funext i
-    fin_cases i
-    · exact eq_ratCast φ (a : ℚ)
-    · exact eq_ratCast φ (b : ℚ)
-    · change φ (-((a : ℚ) * b)) = -((a : B) * b)
-      rw [map_neg, map_mul, eq_ratCast, eq_ratCast]
+    fin_cases i <;> simp [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
+      map_neg, map_mul, eq_ratCast]
   rw [hw]
   simp only [map_sub, map_pow, map_div₀, map_one, map_ofNat, eq_ratCast]
+
+private theorem represents_adicCompletionRingEquivPadic_iff_mem_quaternionTraceSet
+    (v : HeightOneSpectrum (𝓞 ℚ)) (a b : ℚˣ) (t : ℚ) :
+    let e := Rat.HeightOneSpectrum.adicCompletionRingEquivPadic v
+    Represents
+        (weightedSumSquares ℚ_[Rat.HeightOneSpectrum.primesEquiv v] fun i ↦
+          e ((@algebraMap ℚ (v.adicCompletion ℚ) _ _
+            (HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v))
+            (![(a : ℚ), b, -((a : ℚ) * b)] i)))
+        (e ((@algebraMap ℚ (v.adicCompletion ℚ) _ _
+          (HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v)) ((t / 2) ^ 2 - 1))) ↔
+      (t : ℚ_[Rat.HeightOneSpectrum.primesEquiv v]) ∈
+        quaternionTraceSet (a : ℚ_[Rat.HeightOneSpectrum.primesEquiv v]) b := by
+  intro e
+  let _ : Invertible (2 : ℚ_[Rat.HeightOneSpectrum.primesEquiv v]) :=
+    invertibleOfNonzero two_ne_zero
+  let φ : ℚ →+* ℚ_[Rat.HeightOneSpectrum.primesEquiv v] :=
+    e.toRingHom.comp (@algebraMap ℚ (v.adicCompletion ℚ) _ _
+      (HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v))
+  simpa only [φ, RingHom.comp_apply, RingEquiv.coe_toRingHom] using
+    represents_weightedSumSquares_map_iff_mem_quaternionTraceSet φ a b t
 
 /-- A rational number belongs to `S_{a,b}` over `ℚ` if and only if it belongs to `S_{a,b}` over
 `ℚ_[p]` for every prime `p` and over `ℝ`. -/
@@ -421,33 +432,15 @@ theorem mem_quaternionTraceSet_rat_iff_local (a b : ℚˣ) (t : ℚ) :
   let w : Fin 3 → ℚ := ![(a : ℚ), b, -((a : ℚ) * b)]
   rw [mem_quaternionTraceSet_iff_represents, QuadraticForm.represents_iff_locallyRepresentsScalar,
     QuadraticForm.locallyRepresentsScalar_weightedSumSquares_iff_of_ringEquiv
-      adicCompletionPadicEquiv w]
+      Rat.HeightOneSpectrum.adicCompletionRingEquivPadic w]
   refine and_congr ?_ ?_
   · constructor
     · intro h p hp
       obtain ⟨v, hv⟩ := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).surjective ⟨p, hp.out⟩
       obtain rfl : (Rat.HeightOneSpectrum.primesEquiv v : ℕ) = p := congrArg Subtype.val hv
-      let _ : Invertible (2 : ℚ_[Rat.HeightOneSpectrum.primesEquiv v]) :=
-        invertibleOfNonzero two_ne_zero
-      let φ : ℚ →+* ℚ_[Rat.HeightOneSpectrum.primesEquiv v] :=
-        (adicCompletionPadicEquiv v).toRingHom.comp
-          (@algebraMap ℚ (v.adicCompletion ℚ) _ _
-            (HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v))
-      have hvv : Represents (weightedSumSquares ℚ_[Rat.HeightOneSpectrum.primesEquiv v]
-          fun i ↦ φ (![(a : ℚ), b, -((a : ℚ) * b)] i)) (φ ((t / 2) ^ 2 - 1)) := by
-        simpa only [φ, w, RingHom.comp_apply, RingEquiv.coe_toRingHom] using h v
-      exact (represents_weightedSumSquares_map_iff_mem_quaternionTraceSet φ a b t).mp hvv
+      exact (represents_adicCompletionRingEquivPadic_iff_mem_quaternionTraceSet v a b t).mp (h v)
     · intro h v
-      let _ : Fact (Rat.HeightOneSpectrum.primesEquiv v : ℕ).Prime :=
-        ⟨(Rat.HeightOneSpectrum.primesEquiv v).property⟩
-      let _ : Invertible (2 : ℚ_[Rat.HeightOneSpectrum.primesEquiv v]) :=
-        invertibleOfNonzero two_ne_zero
-      let φ : ℚ →+* ℚ_[Rat.HeightOneSpectrum.primesEquiv v] :=
-        (adicCompletionPadicEquiv v).toRingHom.comp
-          (@algebraMap ℚ (v.adicCompletion ℚ) _ _
-            (HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v))
-      have hvv := (represents_weightedSumSquares_map_iff_mem_quaternionTraceSet φ a b t).mpr (h _)
-      simpa only [φ, w, RingHom.comp_apply, RingEquiv.coe_toRingHom] using hvv
+      exact (represents_adicCompletionRingEquivPadic_iff_mem_quaternionTraceSet v a b t).mpr (h _)
   · exact ⟨fun h ↦ (represents_weightedSumSquares_map_iff_mem_quaternionTraceSet
         (embedding_of_isReal Rat.isReal_infinitePlace) a b t).mp
         (h ⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩),
@@ -496,17 +489,6 @@ theorem mem_quaternionTraceSet_rat_iff (a b : ℚˣ) (t : ℚ) :
 
 /-! ### Koenigsmann's semilocal integrality theorem (Proposition 6 and Remark 8(a)) -/
 
-private noncomputable def ramifiedPrimes (a b : ℚˣ) : Finset Nat.Primes :=
-  (QuaternionAlgebra.ramifiedFinitePlaces a b).map
-    (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).toEmbedding
-
-private theorem mem_ramifiedPrimes {a b : ℚˣ} {p : Nat.Primes} :
-    p ∈ ramifiedPrimes a b ↔ QuaternionAlgebra.IsRamifiedAtPrime a b p := by
-  simp only [ramifiedPrimes, Finset.mem_map_equiv, QuaternionAlgebra.mem_ramifiedFinitePlaces]
-  obtain ⟨v, hv⟩ := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).surjective p
-  rw [← hv, Equiv.symm_apply_apply, ← QuaternionAlgebra.isRamifiedAtPrime_natGenerator_iff v]
-  rfl
-
 private theorem exists_interior_trace_split (a b : ℚˣ) (x : ℚ)
     (hpadic : ∀ (p : ℕ) [Fact p.Prime], QuaternionAlgebra.IsRamifiedAtPrime a b p →
       ‖(x : ℚ_[p])‖ ≤ 1)
@@ -515,7 +497,7 @@ private theorem exists_interior_trace_split (a b : ℚˣ) (x : ℚ)
       (∀ (p : ℕ) [Fact p.Prime], QuaternionAlgebra.IsRamifiedAtPrime a b p →
         ¬IsSquare ((s : ℚ_[p]) ^ 2 - 4) ∧ ¬IsSquare (((x - s : ℚ) : ℚ_[p]) ^ 2 - 4)) ∧
       ((a : ℚ) < 0 ∧ (b : ℚ) < 0 → |s| ≤ 2 ∧ |x - s| ≤ 2) := by
-  let S := ramifiedPrimes a b
+  let S := QuaternionAlgebra.ramifiedPrimes a b
   let U : ∀ p : S, Set ℚ_[p.val] := fun p ↦
     {s | ¬IsSquare (s ^ 2 - 4) ∧ ¬IsSquare (((x : ℚ_[p.val]) - s) ^ 2 - 4)}
   let V : Set ℝ :=
@@ -526,7 +508,7 @@ private theorem exists_interior_trace_split (a b : ℚˣ) (x : ℚ)
     exact (hopen.preimage (by fun_prop)).inter (hopen.preimage (by fun_prop))
   have hUne : ∀ p : S, (U p).Nonempty := fun p ↦ by
     obtain ⟨s, hs₁, hs₂⟩ := exists_not_isSquare_sq_sub_four_and_not_isSquare_sub_sq_sub_four
-      p.val (hpadic p.val (mem_ramifiedPrimes.mp p.property))
+      p.val (hpadic p.val (QuaternionAlgebra.mem_ramifiedPrimes.mp p.property))
     exact ⟨s, hs₁, hs₂⟩
   have hVopen : IsOpen V := by dsimp only [V]; split_ifs <;> [exact isOpen_Ioo; exact isOpen_univ]
   have hVne : V.Nonempty := by
@@ -538,7 +520,7 @@ private theorem exists_interior_trace_split (a b : ℚˣ) (x : ℚ)
   obtain ⟨s, hsU, hsV⟩ := GlobalNumberFields.exists_rat_mem_padic_and_real S U V
     hUopen hUne hVopen hVne
   refine ⟨s, fun p hp hram ↦ ?_, fun hneg ↦ ?_⟩
-  · have hv := hsU ⟨⟨p, hp.out⟩, mem_ramifiedPrimes.mpr hram⟩
+  · have hv := hsU ⟨⟨p, hp.out⟩, QuaternionAlgebra.mem_ramifiedPrimes.mpr hram⟩
     exact ⟨hv.1, by simpa [Rat.cast_sub] using hv.2⟩
   · simp only [V, hneg, and_self, ↓reduceIte, Set.mem_Ioo, max_lt_iff, lt_min_iff] at hsV
     exact ⟨abs_le.mpr ⟨by exact_mod_cast hsV.1.1.le, by exact_mod_cast hsV.2.1.le⟩,
@@ -586,7 +568,7 @@ theorem mem_semilocalTraceSet_rat_iff (a b : ℚˣ) (x : ℚ) :
 
 /-- When `a > 0` or `b > 0`, `T_{a,b}` is the intersection of `ℤ_(p)` over all primes `p` at which
 `ℍ[ℚ,a,b]` ramifies. -/
-theorem mem_semilocalTraceSet_iff_of_pos (a b : ℚˣ) (h : 0 < (a : ℚ) ∨ 0 < (b : ℚ)) (x : ℚ) :
+theorem mem_semilocalTraceSet_rat_iff_of_pos (a b : ℚˣ) (h : 0 < (a : ℚ) ∨ 0 < (b : ℚ)) (x : ℚ) :
     x ∈ semilocalTraceSet (a : ℚ) b ↔
       ∀ (p : ℕ) [Fact p.Prime], QuaternionAlgebra.IsRamifiedAtPrime a b p → ‖(x : ℚ_[p])‖ ≤ 1 := by
   rw [mem_semilocalTraceSet_rat_iff]
@@ -596,7 +578,8 @@ theorem mem_semilocalTraceSet_iff_of_pos (a b : ℚˣ) (h : 0 < (a : ℚ) ∨ 0 
 
 /-- When `a < 0` and `b < 0`, `T_{a,b}` is the intersection of `[-4, 4]` with `ℤ_(p)` over all
 primes `p` at which `ℍ[ℚ,a,b]` ramifies. -/
-theorem mem_semilocalTraceSet_iff_of_neg (a b : ℚˣ) (ha : (a : ℚ) < 0) (hb : (b : ℚ) < 0) (x : ℚ) :
+theorem mem_semilocalTraceSet_rat_iff_of_neg (a b : ℚˣ) (ha : (a : ℚ) < 0) (hb : (b : ℚ) < 0)
+    (x : ℚ) :
     x ∈ semilocalTraceSet (a : ℚ) b ↔
       (∀ (p : ℕ) [Fact p.Prime], QuaternionAlgebra.IsRamifiedAtPrime a b p →
           ‖(x : ℚ_[p])‖ ≤ 1) ∧ |x| ≤ 4 := by
@@ -635,8 +618,9 @@ theorem semilocalTraceSet_eq_univ_of_ramifiedFinitePlaces_eq_empty (a b : ℚˣ)
   simp only [Set.mem_univ, iff_true, mem_semilocalTraceSet_rat_iff, hnot_neg, IsEmpty.forall_iff,
     and_true]
   intro p hp hram
-  have hmem : (⟨p, hp.out⟩ : Nat.Primes) ∈ ramifiedPrimes a b := mem_ramifiedPrimes.mpr hram
-  rw [ramifiedPrimes, h, Finset.map_empty] at hmem
+  have hmem : (⟨p, hp.out⟩ : Nat.Primes) ∈ QuaternionAlgebra.ramifiedPrimes a b :=
+    QuaternionAlgebra.mem_ramifiedPrimes.mpr hram
+  rw [(QuaternionAlgebra.ramifiedPrimes_eq_empty_iff a b).mpr h] at hmem
   exact (Finset.notMem_empty _ hmem).elim
 
 private theorem exists_add_semilocal_split (a b c d : ℚˣ) (x : ℚ) :
@@ -647,8 +631,8 @@ private theorem exists_add_semilocal_split (a b c d : ℚˣ) (x : ℚ) :
         ¬QuaternionAlgebra.IsRamifiedAtPrime a b p → ‖((x - y : ℚ) : ℚ_[p])‖ ≤ 1) ∧
       |x - y| ≤ 4 := by
   classical
-  let S₁ := ramifiedPrimes a b
-  let S₂ := ramifiedPrimes c d
+  let S₁ := QuaternionAlgebra.ramifiedPrimes a b
+  let S₂ := QuaternionAlgebra.ramifiedPrimes c d
   let U : ∀ p : ↥(S₁ ∪ S₂), Set ℚ_[p.val] := fun p ↦
     if p.val ∈ S₁ then Metric.closedBall 0 1
     else Metric.closedBall (x : ℚ_[p.val]) 1
@@ -669,12 +653,12 @@ private theorem exists_add_semilocal_split (a b c d : ℚˣ) (x : ℚ) :
       U ⟨q, Finset.mem_union_right S₁ hq₂⟩ = Metric.closedBall (x : ℚ_[q]) 1 :=
     ite_eq_right hq₁
   refine ⟨y, fun p hp hram ↦ ?_, fun p hp hram₂ hnot₁ ↦ ?_, ?_⟩
-  · have hp₁ : (⟨p, hp.out⟩ : Nat.Primes) ∈ S₁ := mem_ramifiedPrimes.mpr hram
+  · have hp₁ : (⟨p, hp.out⟩ : Nat.Primes) ∈ S₁ := QuaternionAlgebra.mem_ramifiedPrimes.mpr hram
     have hyp := hyU ⟨⟨p, hp.out⟩, Finset.mem_union_left S₂ hp₁⟩
     rw [hU₁ hp₁, Metric.mem_closedBall, dist_zero_right] at hyp
     convert hyp
-  · have hp₂ : (⟨p, hp.out⟩ : Nat.Primes) ∈ S₂ := mem_ramifiedPrimes.mpr hram₂
-    have hp₁ : (⟨p, hp.out⟩ : Nat.Primes) ∉ S₁ := mt mem_ramifiedPrimes.mp hnot₁
+  · have hp₂ : (⟨p, hp.out⟩ : Nat.Primes) ∈ S₂ := QuaternionAlgebra.mem_ramifiedPrimes.mpr hram₂
+    have hp₁ : (⟨p, hp.out⟩ : Nat.Primes) ∉ S₁ := mt QuaternionAlgebra.mem_ramifiedPrimes.mp hnot₁
     have hyp := hyU ⟨⟨p, hp.out⟩, Finset.mem_union_right S₁ hp₂⟩
     rw [hU₂ hp₂ hp₁, Metric.mem_closedBall, dist_eq_norm, norm_sub_rev] at hyp
     rw [Rat.cast_sub]
@@ -695,7 +679,7 @@ private theorem mem_add_semilocalTraceSet_iff_left_pos (a b c d : ℚˣ)
       (((mem_semilocalTraceSet_rat_iff c d z).mp hz).1 p hcd))
   · intro hcommon
     obtain ⟨y, hy₁, hxy₂, hreal⟩ := exists_add_semilocal_split a b c d x
-    refine ⟨y, (mem_semilocalTraceSet_iff_of_pos a b hpos y).mpr hy₁, x - y, ?_,
+    refine ⟨y, (mem_semilocalTraceSet_rat_iff_of_pos a b hpos y).mpr hy₁, x - y, ?_,
       add_sub_cancel y x⟩
     refine (mem_semilocalTraceSet_rat_iff c d (x - y)).mpr ⟨fun p _ hram₂ ↦ ?_, fun _ ↦ hreal⟩
     by_cases hram₁ : QuaternionAlgebra.IsRamifiedAtPrime a b p
@@ -707,7 +691,7 @@ private theorem mem_add_semilocalTraceSet_iff_left_pos (a b c d : ℚˣ)
 /-- **Koenigsmann's Remark 8(a).** When at least one of `a, b, c, d ∈ ℚˣ` is positive, the sum
 `T_{a,b} + T_{c,d}` consists of the rational numbers that are `p`-adically integral at every prime
 `p` where both `ℍ[ℚ,a,b]` and `ℍ[ℚ,c,d]` are ramified. -/
-theorem mem_add_semilocalTraceSet_iff (a b c d : ℚˣ)
+theorem mem_add_semilocalTraceSet_rat_iff_of_pos (a b c d : ℚˣ)
     (hpos : 0 < (a : ℚ) ∨ 0 < (b : ℚ) ∨ 0 < (c : ℚ) ∨ 0 < (d : ℚ)) (x : ℚ) :
     x ∈ semilocalTraceSet (a : ℚ) b + semilocalTraceSet (c : ℚ) d ↔
       ∀ (p : ℕ) [Fact p.Prime], QuaternionAlgebra.IsRamifiedAtPrime a b p →
