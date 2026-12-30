@@ -35,12 +35,14 @@ variable {α : ℝ}
 /-- **Characterization of the normalized stable law.** The Laplace exponent at strictly
 positive arguments suffices. Finiteness of the exponential moments follows from the formula,
 since the exponent would be zero at any argument without a finite moment. -/
-theorem eq_stableMeasure_iff_logLaplace {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hα : α ∈ Ioc 1 2) :
+theorem eq_stableMeasure_iff_logLaplace {μ : Measure ℝ} (hα : α ∈ Ioc 1 2) :
     μ = stableMeasure α 1 (stableScale α) (stableLocation α) ↔
       ∀ s : ℝ, 0 < s → logLaplace μ s = s ^ α := by
   refine ⟨fun h s hs ↦ ?_, fun h ↦ ?_⟩
   · rw [h, logLaplace_def, cgf_id_stableMeasure_stableScale hα hs.le]
+  have : NeZero μ := ⟨by
+    rintro rfl
+    simpa [logLaplace_def] using h 1 one_pos⟩
   have := isProbabilityMeasure_stableMeasure (α := α) ⟨zero_lt_one.trans hα.1, hα.2⟩
     (β := 1) (by simp) (stableScale α) (stableLocation α)
   -- Both transforms are finite on the negative half-line. Tilt inside that half-line.
@@ -98,20 +100,20 @@ theorem _root_.TauCeti.HasLevyTriplet.levyMeasure_of_stableMeasure_stableScale
     (hα : α ∈ Ioc 1 2) :
     T.levyMeasure = volume.withDensity (fun x : ℝ ↦
       if 0 < x then ENNReal.ofReal (x ^ (-(α + 1)) / Real.Gamma (-α)) else 0) := by
-  rw [h.levyMeasure_of_stableMeasure, stableLevyMeasure_def,
-    ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
-  congr 1
-  funext x
-  rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (by positivity)]
+  rw [h.levyMeasure_of_stableMeasure]
   rcases hα.2.eq_or_lt with rfl | hlt
   · have hg : Real.Gamma (-2) = 0 := by simpa using Real.Gamma_neg_nat_eq_zero 2
-    simp [stableLevyDensity_eq_zero_of_not, hg]
-  rcases eq_or_ne x 0 with rfl | hx
+    simp [stableLevyMeasure_eq_zero_of_not, hg]
+  have hs := coe_stableScale_pos hα
+  rw [← map_const_mul_stableLevyMeasure _ _ hs,
+    map_const_mul_stableLevyMeasure_eq_withDensity ⟨zero_lt_one.trans hα.1, hlt⟩
+      (by simp) hs, sub_self, mul_zero, Real.toNNReal_zero, one_add_one_eq_two,
+    mul_assoc _ _ (2 : ℝ), stableScale_rpow_mul_levyCoeff hα]
+  congr 1 with x
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · simp [hx, hx.not_gt]
   · simp
-  rw [stableLevyDensity_of_ne_zero ⟨zero_lt_one.trans hα.1, hlt⟩ (by simp) hx]
-  by_cases hx' : 0 < x
-  · simp only [hx', ↓reduceIte, abs_of_pos hx', one_add_one_eq_two]
-    rw [← mul_assoc, stableScale_rpow_mul_levyCoeff hα, div_eq_inv_mul]
-  · simp [hx']
+  · rw [powerLevyDensity_of_pos _ _ _ hx, ite_eq_left hx, ENNReal.ofNNReal_toNNReal,
+      ← ENNReal.ofReal_mul' (by positivity), neg_add', div_eq_inv_mul]
 
 end TauCeti.Probability

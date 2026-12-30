@@ -30,13 +30,12 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {B : ℝ≥0 → Ω �
   have hL : IsLevyProcess (fun t ω ↦ √2 * B t ω) P := by
     simpa using (IsLevyProcess.of_isBrownianReal hB hm).affine 0 (√2)
   rw [isStableSpectrallyPositive_iff (by norm_num) hL]
-  have h := gaussianReal_map_const_mul (μ := 0) (v := 1) (√2)
-  rw [← (hB.hasLaw_eval 1).map_eq, Measure.map_map (by fun_prop) (hm 1)] at h
   have hvar : NNReal.mk ((√2) ^ 2) (sq_nonneg _) = 2 := by
     ext
     simp [Real.sq_sqrt]
+  have h := (gaussianReal_const_mul (hB.hasLaw_eval 1) (√2)).map_eq
   rw [hvar] at h
-  simpa [Function.comp_def] using h
+  simpa using h
 
 /-- The time-one Gaussian density at the origin is `1 / (2 √π)`. -/
 example : stableDensity 2 1 0 = 1 / (2 * √π) := by

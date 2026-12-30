@@ -243,6 +243,19 @@ theorem shift (hX : IsLevyProcessInLaw X P) (s : ℝ≥0) :
   hX.of_identDistrib (fun _ ↦ (hX.measurable _).sub (hX.measurable s)) <|
     (hasLaw_map (Measurable.of_eval hX.measurable).aemeasurable).identDistrib (hX.hasLaw_shift s)
 
+/-- Running a Lévy process in law at constant speed `c` preserves the Lévy property in law.
+Speed zero gives a process almost surely constant at zero. -/
+theorem comp_const_mul (hX : IsLevyProcessInLaw X P) (c : ℝ≥0) :
+    IsLevyProcessInLaw (fun t ↦ X (c * t)) P where
+  measurable t := hX.measurable _
+  ae_eval_zero := by simpa using hX.ae_eval_zero
+  hasIndepIncrements := hX.hasIndepIncrements.comp_monotone
+    (fun _ _ h ↦ mul_le_mul_of_nonneg_left h zero_le)
+  identDistrib_eval_add_sub s t := by
+    rw [mul_add]
+    exact hX.identDistrib_eval_add_sub _ _
+  tendstoInMeasure t := (hX.tendstoInMeasure _).comp ((continuous_const_mul c).tendsto t)
+
 end IsLevyProcessInLaw
 
 /-- **Continuity at fixed times.** For every fixed time `u`, almost every path of a Lévy process is

@@ -9,11 +9,9 @@ public import TauCeti.Probability.Distributions.Stable.LogLaplace
 public import TauCeti.Probability.LevyProcesses.CadlagLaw
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
 import TauCeti.Probability.Distributions.Stable.Classification
-import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.Distributions.Stable.Support
-import TauCeti.Probability.InfinitelyDivisible.Uniqueness
-import TauCeti.Probability.LevyProcesses.LogLaplace
-import TauCeti.Probability.LevyProcesses.Scaling
+import TauCeti.Probability.LevyProcesses.PathLaw
+import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 import TauCeti.Probability.LevyProcesses.Subordinator
 
@@ -85,7 +83,6 @@ spectral positivity as well as the Laplace exponent formula. -/
 theorem isStableSpectrallyPositive_iff (hα : α ∈ Ioc 1 2) (hX : IsLevyProcess X P) :
     IsStableSpectrallyPositive α X P ↔
       P.map (X 1) = stableMeasure α 1 (stableScale α) (stableLocation α) := by
-  have := (Measure.isProbabilityMeasure_map_iff (hX.aemeasurable 1)).2 hX.isProbabilityMeasure
   refine ⟨fun h ↦ (eq_stableMeasure_iff_logLaplace hα).2 fun s hs ↦ h.logLaplace_eq s hs.le,
     fun h ↦ ⟨hX.isSpectrallyPositive_of_map_one_eq_stableMeasure
       (Ioc_subset_Icc_self hα) (stableScale_pos hα) h, ?_⟩⟩
@@ -100,19 +97,12 @@ theorem gaussVar_eq_zero (hX : IsStableSpectrallyPositive α X P) (hα : α ∈ 
     (hT : HasLevyTriplet (P.map (X 1)) T) : T.gaussVar = 0 := by
   have h := Ioo_subset_Ioc_self hα
   rw [(isStableSpectrallyPositive_iff h hX.isSpectrallyPositive.isLevyProcess).1 hX] at hT
-  rw [hT.unique (hasLevyTriplet_stableMeasure ⟨zero_lt_one.trans hα.1, hα.2⟩ (by simp)
-    (stableScale_pos h).ne' _), LevyTriplet.mapAffine_gaussVar,
-    stableLevyTriplet_gaussVar, mul_zero]
+  exact hT.gaussVar_eq_zero_of_stableMeasure hα.2
 
 /-- The Laplace exponent at time `t` is `s ↦ t s ^ α`. -/
 theorem logLaplace_map (hX : IsStableSpectrallyPositive α X P) (t : ℝ≥0) {s : ℝ} (hs : 0 ≤ s) :
     logLaplace (P.map (X t)) s = t * s ^ α := by
-  have hL := hX.isSpectrallyPositive.isLevyProcess
-  obtain ⟨T, hT⟩ := hL.exists_hasLevyTriplet
-  have hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x := by
-    have h := (hL.ae_forall_leftLim_le_iff hT).1 hX.isSpectrallyPositive.ae_leftLim_le
-    simpa [ae_iff, Iio_def] using h
-  rw [hL.logLaplace_map hT hν t hs, ← hT.logLaplace_eq hν hs, hX.logLaplace_eq s hs]
+  rw [hX.isSpectrallyPositive.logLaplace_map t hs, hX.logLaplace_eq s hs]
 
 /-- At positive times the rescaled marginal `t ^ (-1 / α) X_t` has the law of `X₁`. -/
 theorem map_const_mul (hX : IsStableSpectrallyPositive α X P) (hα : α ∈ Ioc 1 2)
@@ -120,7 +110,6 @@ theorem map_const_mul (hX : IsStableSpectrallyPositive α X P) (hα : α ∈ Ioc
     P.map (fun ω ↦ (t : ℝ) ^ (-1 / α) * X t ω) = P.map (X 1) := by
   have hL := hX.isSpectrallyPositive.isLevyProcess
   have hm := (hL.measurable t).const_mul ((t : ℝ) ^ (-1 / α))
-  have := (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 hL.isProbabilityMeasure
   rw [(isStableSpectrallyPositive_iff hα hL).1 hX, eq_stableMeasure_iff_logLaplace hα]
   intro s hs
   have ht' := NNReal.coe_pos.2 ht
@@ -178,7 +167,8 @@ end IsStableSpectrallyPositive
 /-- **Existence and uniqueness on path space.** Exactly one law on real càdlàg paths makes
 the coordinate process spectrally positive stable with Laplace exponent `s ↦ s ^ α`. -/
 theorem existsUnique_isStableSpectrallyPositive (hα : α ∈ Ioc 1 2) :
-    ∃! Q : Measure (Cadlag ℝ), IsStableSpectrallyPositive α (fun t x ↦ x t) Q := by
+    ∃! Q : Measure (Cadlag ℝ), IsStableSpectrallyPositive α Cadlag.coord Q := by
+  rw [show @Cadlag.coord ℝ _ = fun t x ↦ x t by funext t x; simp]
   have h := isStableLawWithIndex_stableMeasure (α := α) ⟨zero_lt_one.trans hα.1, hα.2⟩
     (β := 1) (by simp) (stableScale_pos hα) (stableLocation α)
   obtain ⟨Q, ⟨hQ, h1⟩, hu⟩ := h.isStableLaw.isInfinitelyDivisible.existsUnique_levyLaw
