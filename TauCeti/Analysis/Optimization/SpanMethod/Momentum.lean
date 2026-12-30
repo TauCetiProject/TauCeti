@@ -14,7 +14,8 @@ public import TauCeti.Analysis.Optimization.SpanMethod.Basic
 A first-order method is a *span method* (`TauCeti.IsSpanFirstOrder`) if each iterate `x k` lies in
 `x 0` plus the span of the gradients at `x 0, …, x (k - 1)`. Lower complexity bounds are proved for
 all span methods at once. This file shows that the usual gradient methods belong to the class: it
-is enough that every step combines gradients and iterates already seen
+is enough that each displacement `x (k + 1) - x 0` is a linear combination of the gradients at
+`x 0, …, x k` and of the displacements `x i - x 0`, `i ≤ k`
 (`TauCeti.IsSpanFirstOrder.of_forall_succ_sub_mem`), so gradient descent with any step sizes and
 the heavy-ball method, with step sizes and momenta that may change from step to step, are span
 methods. No assumption on the function is needed.

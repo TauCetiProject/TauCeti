@@ -50,8 +50,8 @@ and after the solution is reached are treated alike.
 * `Matrix.krylov_succ_eq_sup_span_direction_hsIterate`,
   `Matrix.star_direction_dotProduct_mulVec_direction_hsIterate_eq_zero`: each direction `p_k`
   extends `K_k(A, r₀)` to `K_(k+1)(A, r₀)`, and the directions are mutually `A`-conjugate.
-* `Matrix.krylov_eq_span_residual`: the residuals of the first `k` conjugate gradient iterates span
-  `K_k(A, r₀)`.
+* `Matrix.PosDef.krylov_eq_span_residual`: the residuals of the first `k` conjugate gradient
+  iterates span `K_k(A, r₀)`.
 * `Matrix.energyNorm_fst_hsIterate_sq_sub_sq`: the `k`-th step lowers the squared energy norm of the
   error by `γ_k r_k* r_k`.
 * `Matrix.hsStepSize_hsIterate_pos_iff`: the step size is a positive real number exactly as long as
@@ -337,7 +337,7 @@ private theorem direction_sub_residual_hsIterate_mem_krylov (hA : A.PosDef) (b x
 /-- **The residuals span the Krylov spaces.** For positive definite `A`, the Krylov space
 `K_k(A, b − A x₀)` is spanned by the residuals `b − A x i` of the first `k` conjugate gradient
 iterates. By `Matrix.star_residual_dotProduct_residual_eq_zero` they are mutually orthogonal. -/
-theorem krylov_eq_span_residual (hA : A.PosDef) {x : ℕ → ι → 𝕜}
+theorem PosDef.krylov_eq_span_residual (hA : A.PosDef) {x : ℕ → ι → 𝕜}
     (hx : ∀ i, IsCGIterate A b x₀ i (x i)) (k : ℕ) :
     krylov A (b - A *ᵥ x₀) k = span 𝕜 ((fun i ↦ b - A *ᵥ x i) '' Set.Iio k) := by
   induction k with

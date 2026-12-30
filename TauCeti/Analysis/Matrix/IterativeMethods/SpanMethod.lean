@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Optimization.SpanMethod.Basic
 import TauCeti.Analysis.Matrix.IterativeMethods.HestenesStiefel
 
 /-!
-# First-order methods on quadratic functions are Krylov methods
+# First-order span methods on quadratic functions are Krylov methods
 
 Minimizing the quadratic function `f y = ⟪A y, y⟫ / 2 - ⟪b, y⟫` of a real positive definite matrix
 `A` is solving `A x = b`, and the gradient of `f` at `y` is `A y - b`, the negative of the residual.
@@ -35,7 +35,7 @@ symmetric matrix this is
 
 * `TauCeti.isSpanFirstOrder_iff_sub_mem_span_residual`: the span condition in terms of residuals.
 * `TauCeti.IsSpanFirstOrder.sub_mem_krylov`: the iterates lie in the affine Krylov spaces.
-* `TauCeti.isSpanFirstOrder_of_isCGIterate`: conjugate gradients is a span method.
+* `Matrix.PosDef.isSpanFirstOrder_of_isCGIterate`: conjugate gradients is a span method.
 * `Matrix.IsCGIterate.isLeast_energyNorm_sub_isSpanFirstOrder`: the energy error of the `k`-th
   conjugate gradient iterate is the least one among all span methods from the same starting point.
 * `TauCeti.IsSpanFirstOrder.ncard_support_le_of_mulVec_eq`: a lower bound for the number of
@@ -85,18 +85,18 @@ theorem IsSpanFirstOrder.sub_mem_krylov (hx : IsSpanFirstOrder f x)
   sub_mem_krylov_of_forall_sub_mem_span (x := fun i ↦ ofLp (x i))
     ((isSpanFirstOrder_iff_sub_mem_span_residual hf).1 hx) k
 
-/-- **Conjugate gradients is a span method.** For positive definite `A`, the conjugate gradient
-iterates for `A x = b` form a span method for every function with gradient `y ↦ A y - b`. -/
-theorem isSpanFirstOrder_of_isCGIterate (hA : A.PosDef)
-    (hf : ∀ y, ∇ f y = toEuclideanCLM (𝕜 := ℝ) A y - toLp 2 b) {x₀ : ι → ℝ} {x : ℕ → ι → ℝ}
-    (hx : ∀ k, IsCGIterate A b x₀ k (x k)) : IsSpanFirstOrder f fun k ↦ toLp 2 (x k) := by
-  refine (isSpanFirstOrder_iff_sub_mem_span_residual hf).2 fun k ↦ ?_
-  rw [← krylov_eq_span_residual hA hx k, isCGIterate_zero_iff.1 (hx 0)]
-  exact (hx k).sub_mem_krylov
-
 end TauCeti
 
 open TauCeti
+
+/-- **Conjugate gradients is a span method.** For positive definite `A`, the conjugate gradient
+iterates for `A x = b` form a span method for every function with gradient `y ↦ A y - b`. -/
+theorem Matrix.PosDef.isSpanFirstOrder_of_isCGIterate (hA : A.PosDef)
+    (hf : ∀ y, ∇ f y = toEuclideanCLM (𝕜 := ℝ) A y - toLp 2 b) {x₀ : ι → ℝ} {x : ℕ → ι → ℝ}
+    (hx : ∀ k, IsCGIterate A b x₀ k (x k)) : IsSpanFirstOrder f fun k ↦ toLp 2 (x k) := by
+  refine (isSpanFirstOrder_iff_sub_mem_span_residual hf).2 fun k ↦ ?_
+  rw [← hA.krylov_eq_span_residual hx k, isCGIterate_zero_iff.1 (hx 0)]
+  exact (hx k).sub_mem_krylov
 
 /-- **Conjugate gradients is the optimal span method.** Let `A` be positive definite and let `f`
 have gradient `y ↦ A y - b`. Among all span methods on `f` started at `x₀`, the least energy norm of
@@ -108,7 +108,7 @@ theorem Matrix.IsCGIterate.isLeast_energyNorm_sub_isSpanFirstOrder (hA : A.PosDe
       energyNorm A (ofLp (z k) - A⁻¹ *ᵥ b) = e} (energyNorm A (x - A⁻¹ *ᵥ b)) := by
   constructor
   · have hz := isCGIterate_fst_hsIterate hA b x₀
-    exact ⟨_, isSpanFirstOrder_of_isCGIterate hA hf hz, isCGIterate_zero_iff.1 (hz 0),
+    exact ⟨_, hA.isSpanFirstOrder_of_isCGIterate hf hz, isCGIterate_zero_iff.1 (hz 0),
       by rw [hx.unique hA (hz k)]⟩
   · rintro _ ⟨z, hz, rfl, rfl⟩
     exact hx.energyNorm_le (hz.sub_mem_krylov hf k)
