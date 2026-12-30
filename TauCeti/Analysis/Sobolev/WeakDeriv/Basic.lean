@@ -19,7 +19,7 @@ public import Mathlib.Analysis.Distribution.Distribution
 -- `HasWeakFDerivOn.locallyIntegrableOn_deriv`.
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 -- This import is private: `TestFunction.coe_monoCLM_of_le` is used only inside the proofs of
--- `TestFunction.setIntegral_mul_monoCLM` and `TestFunction.setIntegral_inner_gradient_monoCLM`.
+-- `TestFunction.setIntegral_monoCLM_smul` and `TestFunction.setIntegral_inner_gradient_monoCLM`.
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 -- This import is private: the inverse Riesz map `toDualSymmL` is used only inside the proof of
 -- `HasWeakFDerivOn.locallyIntegrableOn_gradient`.
@@ -235,9 +235,10 @@ weaken them for no gain.
 * `TestFunction.setIntegral_inner_gradient_eq_integral_inner_gradient`: the gradient of a test
   function vanishes off its support, so pairings with it may be integrated over any set
   containing it.
-* `TestFunction.setIntegral_mul_monoCLM` and `TestFunction.setIntegral_inner_gradient_monoCLM`:
-  for a test function `φ` on `B ⊆ Ω`, regarded as one on `Ω`, the integrals `∫_Ω k φ` and
-  `∫_Ω ⟨g, ∇φ⟩` equal those over `B`.
+* `TestFunction.setIntegral_monoCLM_smul` and `TestFunction.setIntegral_inner_gradient_monoCLM`:
+  for a test function `φ` on `B ⊆ Ω`, regarded as one on `Ω`, the integrals `∫_Ω φ • w` and
+  `∫_Ω ⟨g, ∇φ⟩` equal those over `B`; `TestFunction.setIntegral_mul_monoCLM` is the first of these
+  for a real-valued function, with the test function on the right.
 * `TauCeti.HasWeakLineDerivOn.ae_eq` and `TauCeti.HasWeakFDerivOn.ae_eq`: for a
   finite-dimensional `E` with its Borel σ-algebra, uniqueness almost everywhere on `Ω`.
 * `TauCeti.HasWeakLineDerivOn.ae_eq_zero_of_isOpen`: under the same assumptions, a weak line
@@ -506,14 +507,20 @@ theorem setIntegral_smul_eq_integral_smul {n : ℕ∞} {w : E → F} (φ : 𝓓^
 
 omit [OpensMeasurableSpace E] in
 /-- A test function `φ` on `B ⊆ Ω`, regarded as a test function on `Ω`, vanishes off `B`, so
-integrating `k φ` over `Ω` is the same as integrating it over `B`. -/
+integrating `φ • w` over `Ω` is the same as integrating it over `B`. -/
+theorem _root_.TestFunction.setIntegral_monoCLM_smul {n : ℕ∞} {B : Opens E} (φ : 𝓓^{n}(B, ℝ))
+    (hB : B ≤ Ω) (w : E → F) :
+    ∫ x in Ω, (TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, ℝ)) x • w x ∂μ = ∫ x in B, φ x • w x ∂μ := by
+  rw [setIntegral_smul_eq_integral_smul, setIntegral_smul_eq_integral_smul,
+    TestFunction.coe_monoCLM_of_le le_rfl hB]
+
+omit [OpensMeasurableSpace E] in
+/-- The form of `TestFunction.setIntegral_monoCLM_smul` for a real-valued function `k`, with the
+test function on the right: the integral of `k φ` over `Ω` is the integral over `B`. -/
 theorem _root_.TestFunction.setIntegral_mul_monoCLM {n : ℕ∞} {B : Opens E} (φ : 𝓓^{n}(B, ℝ))
     (hB : B ≤ Ω) (k : E → ℝ) :
     ∫ x in Ω, k x * (TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, ℝ)) x ∂μ = ∫ x in B, k x * φ x ∂μ := by
-  have hint {U : Opens E} (χ : 𝓓^{n}(U, ℝ)) :
-      ∫ x in U, k x * χ x ∂μ = ∫ x, k x * χ x ∂μ := by
-    simpa only [smul_eq_mul, mul_comm] using setIntegral_smul_eq_integral_smul (μ := μ) (w := k) χ
-  rw [hint, hint, TestFunction.coe_monoCLM_of_le le_rfl hB]
+  simpa only [smul_eq_mul, mul_comm] using φ.setIntegral_monoCLM_smul (μ := μ) hB k
 
 omit [OpensMeasurableSpace E] in
 /-- The direction-`v` derivative of a test function on `Ω` vanishes off `Ω` too, so the same
