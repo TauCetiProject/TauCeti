@@ -50,7 +50,7 @@ The proof has three steps. Suppose first that the entries of `t` are distinct.
 
 public section
 
-open Matrix MulAction TauCeti IsLocalRing
+open Matrix MulAction TauCeti IsLocalRing TauCeti.IsDiscreteValuationRing
 open scoped ENNReal
 
 namespace HeckeRing.GLn
@@ -97,17 +97,17 @@ variable [Finite (ResidueField O)]
 private theorem prod_ennAbs_mul_tsum_kernel_comp_perm_of_injective
     (hκ : ∀ (g : GL m K) x y, κ (g • x) (g • y) = κ x y) {t : m → Kˣ}
     (ht : Function.Injective t) (σ : Equiv.Perm m) :
-    (∏ p : m × m with p.1 < p.2, O.ennAbs (t (σ p.1))) *
+    (∏ p : m × m with p.1 < p.2, ennAbs O K (t (σ p.1))) *
         ∑' x : orbit (upperUnitriangularGroup m K) x₀,
           κ x₀ (GeneralLinearGroup.diagonal (t ∘ σ) • (x : _ ⧸ _)) =
-      (∏ p : m × m with p.1 < p.2, O.ennAbs (t p.1)) *
+      (∏ p : m × m with p.1 < p.2, ennAbs O K (t p.1)) *
         ∑' x : orbit (upperUnitriangularGroup m K) x₀,
           κ x₀ (GeneralLinearGroup.diagonal t • (x : _ ⧸ _)) := by
   have h {t : m → Kˣ} (ht : Function.Injective t) :
-      (∏ p : m × m with p.1 < p.2, O.ennAbs (t p.1)) *
+      (∏ p : m × m with p.1 < p.2, ennAbs O K (t p.1)) *
         ∑' x : orbit (upperUnitriangularGroup m K) x₀,
           κ x₀ (GeneralLinearGroup.diagonal t • (x : _ ⧸ _)) =
-      (∏ p : m × m with p.1 < p.2, O.ennAbs (t p.1 - t p.2)) *
+      (∏ p : m × m with p.1 < p.2, ennAbs O K (t p.1 - t p.2)) *
         ∑' x : orbit (upperUnitriangularGroup m K) x₀,
           κ x (GeneralLinearGroup.diagonal t • (x : _ ⧸ _)) := by
     have h := tsum_kernel_upperUnitriangularGroup (fun g _ ↦ hκ g) ht
@@ -122,8 +122,8 @@ private theorem prod_ennAbs_mul_tsum_kernel_comp_perm_of_injective
   rw [h ht]
   refine (h (ht.comp σ.injective)).trans ?_
   rw [tsum_kernel_self_diagonal_comp_perm fun g _ ↦ hκ g]
-  exact congrArg (· * _) (prod_filter_lt_comp_perm (fun i j ↦ O.ennAbs (t i - t j)) σ
-    fun i j ↦ by simpa using O.ennAbs_neg (t j - t i))
+  exact congrArg (· * _) (prod_filter_lt_comp_perm (fun i j ↦ ennAbs O K (t i - t j)) σ
+    fun i j ↦ by simpa using ennAbs_neg O (t j - t i : K))
 
 /-- **Twisted Weyl invariance of constant terms.** Let `κ` be an invariant kernel on
 `GL_m(K) ⧸ GL_m(O)` and `S(t)` the sum of `κ x₀ (t • x)` over the orbit of the base point `x₀` under
@@ -131,10 +131,10 @@ the upper unitriangular group. Then `∏_{i < j} |t i| * S(t)` does not change w
 diagonal matrix `t` are permuted. -/
 theorem prod_ennAbs_mul_tsum_kernel_comp_perm
     (hκ : ∀ (g : GL m K) x y, κ (g • x) (g • y) = κ x y) (t : m → Kˣ) (σ : Equiv.Perm m) :
-    (∏ p : m × m with p.1 < p.2, O.ennAbs (t (σ p.1))) *
+    (∏ p : m × m with p.1 < p.2, ennAbs O K (t (σ p.1))) *
         ∑' x : orbit (upperUnitriangularGroup m K) x₀,
           κ x₀ (GeneralLinearGroup.diagonal (t ∘ σ) • (x : _ ⧸ _)) =
-      (∏ p : m × m with p.1 < p.2, O.ennAbs (t p.1)) *
+      (∏ p : m × m with p.1 < p.2, ennAbs O K (t p.1)) *
         ∑' x : orbit (upperUnitriangularGroup m K) x₀,
           κ x₀ (GeneralLinearGroup.diagonal t • (x : _ ⧸ _)) := by
   -- `O` has infinitely many units, so multiplying by some of them makes the entries distinct
@@ -143,9 +143,10 @@ theorem prod_ennAbs_mul_tsum_kernel_comp_perm
       Units.map_injective (f := (algebraMap O K : O →* K)) (FaithfulSMul.algebraMap_injective O K)
   choose u hu using hu
   obtain rfl : (fun i ↦ Units.map (algebraMap O K : O →* K) (u i) * t i) = t' := funext hu
-  have habs (i : m) : O.ennAbs ((Units.map (algebraMap O K : O →* K) (u i) * t i : Kˣ) : K) =
-      O.ennAbs (t i) := by
-    simp [O.algebraMap_apply]
+  have habs (i : m) : ennAbs O K ((Units.map (algebraMap O K : O →* K) (u i) * t i : Kˣ) : K) =
+      ennAbs O K (t i) := by
+    rw [Units.val_mul, map_mul, Units.coe_map, MonoidHom.coe_ofClass,
+      ennAbs_algebraMap_units, one_mul]
   have hsum (s : m → Kˣ) (v : m → Oˣ) : ∑' x : orbit (upperUnitriangularGroup m K) x₀,
         κ x₀ (GeneralLinearGroup.diagonal
           (fun i ↦ Units.map (algebraMap O K : O →* K) (v i) * s i) • (x : _ ⧸ _)) =

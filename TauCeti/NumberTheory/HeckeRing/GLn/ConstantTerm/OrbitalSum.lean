@@ -41,7 +41,7 @@ product. The proof removes one positive root at a time, and only uses the scalin
 -/
 
 public section
-open Matrix HeckeRing.GLn MulAction TauCeti IsLocalRing
+open Matrix HeckeRing.GLn MulAction TauCeti IsLocalRing TauCeti.IsDiscreteValuationRing
 open scoped ENNReal
 
 namespace HeckeRing.GLn
@@ -86,7 +86,7 @@ theorem tsum_kernel_rootIdealGroup {t : m → Kˣ} (S : Finset (m × m))
     (hS : ∀ q ∈ S, ∀ i j, i ≤ q.1 → q.2 ≤ j → (i, j) ∈ S) (b : upperTriangularGroup m K)
     (hb : UpperTriangularGroup.diag b = t) :
     ∑' x : orbit (rootIdealGroup K (S : Set (m × m))) x₀, κ x₀ ((b : GL m K) • (x : _ ⧸ _)) =
-      (∏ p ∈ S, O.ennAbs (1 - ((t p.1)⁻¹ * t p.2 : Kˣ))) *
+      (∏ p ∈ S, ennAbs O K (1 - ((t p.1)⁻¹ * t p.2 : Kˣ))) *
         ∑' x : orbit (rootIdealGroup K (S : Set (m × m))) x₀, κ x ((b : GL m K) • (x : _ ⧸ _)) := by
   classical
   induction S using Finset.strongInduction generalizing b with | _ S ih
@@ -144,7 +144,7 @@ theorem tsum_kernel_upperUnitriangularGroup
     {t : m → Kˣ} (ht : Function.Injective t) (b : upperTriangularGroup m K)
     (hb : UpperTriangularGroup.diag b = t) :
     ∑' x : orbit (upperUnitriangularGroup m K) x₀, κ x₀ ((b : GL m K) • (x : _ ⧸ _)) =
-      (∏ p : m × m with p.1 < p.2, O.ennAbs (1 - ((t p.1)⁻¹ * t p.2 : Kˣ))) *
+      (∏ p : m × m with p.1 < p.2, ennAbs O K (1 - ((t p.1)⁻¹ * t p.2 : Kˣ))) *
         ∑' x : orbit (upperUnitriangularGroup m K) x₀, κ x ((b : GL m K) • (x : _ ⧸ _)) := by
   have h := tsum_kernel_rootIdealGroup (Finset.univ.filter fun p : m × m ↦ p.1 < p.2)
     (fun g hg ↦ hκ g (rootIdealGroup_le_upperUnitriangularGroup hg))

@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import Mathlib.SetTheory.Cardinal.ENNReal
 import TauCeti.Algebra.BigOperators.FiberCard
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.WeylInvariance
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
@@ -20,11 +21,11 @@ import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 /-!
 # Twisted Weyl invariance of the constant terms of spherical Hecke functions on `GL_m`
 
-Let `O` be a valuation subring of a field `K` that is a discrete valuation ring with uniformizer `ϖ`
-and residue field of `q` elements, let `N` be the upper unitriangular group, and let `f` be a
-Hecke function of level `GL_m(O)` with values in a commutative semiring `A`. For `a : m → ℤ` put
+Let `R` be a discrete valuation ring with fraction field `K`, uniformizer `ϖ` and residue field of
+`q` elements, let `N` be the upper unitriangular group, and let `f` be a Hecke function of level
+`GL_m(R)` with values in a commutative semiring `A`. For `a : m → ℤ` put
 
-`S_f(a) = ∑ f(ϖ ^ a n)`, the sum over `n ∈ N ⧸ N(O)`,
+`S_f(a) = ∑ f(ϖ ^ a n)`, the sum over `n ∈ N ⧸ N(R)`,
 
 the coefficient at `a` of the unnormalized Satake transform of `f`. This file proves that `S_f` is
 invariant under the permutations of `m` up to an explicit power of `q`. For any `A` this is an
@@ -38,7 +39,8 @@ The values of `f` are arbitrary, so the statement is reduced to one about the nu
 at which `f(ϖ ^ a n)` takes a given nonzero value. These numbers are constant terms of an invariant
 kernel with values in `ℝ≥0∞`, and `HeckeRing.GLn.prod_ennAbs_mul_tsum_kernel_comp_perm` applies.
 This needs a finite residue field. If the residue field is infinite, then `Nat.card` gives `q = 0`,
-but both sums vanish unless `a` is constant, so the results hold in this case too.
+but both sums vanish unless `a` is constant, so the results hold in this case too. The proof is
+written for a valuation subring `O` of `K`; the image of `R` in `K` is one.
 
 ## Main results
 
@@ -105,8 +107,8 @@ variable [Finite (ResidueField O)]
 /-- The twisted symmetry for the number of cosets at which `f` has a given value. If there are
 infinitely many, then `Nat.card` gives zero. -/
 private theorem pow_mul_card_comp_perm (f : (integralGL O K m).HeckeFunctionAlgebra A) {ϖ : Kˣ}
-    {ϖ' : O} (hϖ : Irreducible ϖ') (h : (ϖ' : K) = ϖ) (a : m → ℤ) (σ : Equiv.Perm m) {k l : ℕ}
-    (hkl : (k : ℤ) - l = ∑ p : m × m with p.1 < p.2, (a (σ p.1) - a p.1)) (c : A) :
+    {ϖ' : O} (hϖ : Irreducible ϖ') (h : algebraMap O K ϖ' = ϖ) (a : m → ℤ) (σ : Equiv.Perm m)
+    {k l : ℕ} (hkl : (k : ℤ) - l = ∑ p : m × m with p.1 < p.2, (a (σ p.1) - a p.1)) (c : A) :
     Nat.card (ResidueField O) ^ l * Nat.card {n : upperUnitriangularGroup m K ⧸ N₀ //
         f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a (σ i)) * (n.out : GL m K)) = c} =
       Nat.card (ResidueField O) ^ k * Nat.card {n : upperUnitriangularGroup m K ⧸ N₀ //
@@ -121,8 +123,8 @@ private theorem pow_mul_card_comp_perm (f : (integralGL O K m).HeckeFunctionAlge
   simp only [Function.comp_def] at key
   simp only [Units.val_zpow_eq_zpow_val, ← h] at key
   rw [← natCast_card_eq_tsum_kernel, ← natCast_card_eq_tsum_kernel,
-    ValuationSubring.prod_ennAbs_zpow_of_irreducible hϖ _ fun p : m × m ↦ a (σ p.1),
-    ValuationSubring.prod_ennAbs_zpow_of_irreducible hϖ _ fun p : m × m ↦ a p.1] at key
+    IsDiscreteValuationRing.prod_ennAbs_zpow_of_irreducible K hϖ _ fun p : m × m ↦ a (σ p.1),
+    IsDiscreteValuationRing.prod_ennAbs_zpow_of_irreducible K hϖ _ fun p : m × m ↦ a p.1] at key
   rw [Finset.sum_sub_distrib] at hkl
   have hq0 : (Nat.card (ResidueField O) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   have hq := ENNReal.natCast_ne_top (Nat.card (ResidueField O))
@@ -140,7 +142,7 @@ private theorem pow_mul_card_comp_perm (f : (integralGL O K m).HeckeFunctionAlge
 /-- The twisted symmetry over any coefficients, for a finite residue field. -/
 private theorem pow_mul_finsum_apply_diagonal_comp_perm_of_finite
     (f : (integralGL O K m).HeckeFunctionAlgebra A) {ϖ : Kˣ} {ϖ' : O}
-    (hϖ : Irreducible ϖ') (h : (ϖ' : K) = ϖ) (a : m → ℤ) (σ : Equiv.Perm m) {k l : ℕ}
+    (hϖ : Irreducible ϖ') (h : algebraMap O K ϖ' = ϖ) (a : m → ℤ) (σ : Equiv.Perm m) {k l : ℕ}
     (hkl : (k : ℤ) - l = ∑ p : m × m with p.1 < p.2, (a (σ p.1) - a p.1)) :
     (Nat.card (ResidueField O) : A) ^ l * ∑ᶠ n : upperUnitriangularGroup m K ⧸ N₀,
         f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a (σ i)) * (n.out : GL m K)) =
@@ -171,7 +173,7 @@ omit [IsDiscreteValuationRing O] in
 `ϖ ^ b N`. -/
 private theorem apply_diagonal_mul_eq_zero_of_infinite [Infinite (ResidueField O)]
     (f : (integralGL O K m).HeckeFunctionAlgebra A) {ϖ : Kˣ} {ϖ' : O} (hϖ : Irreducible ϖ')
-    (h : (ϖ' : K) = ϖ) {b : m → ℤ} {i j : m} (hb : b i < b j)
+    (h : algebraMap O K ϖ' = ϖ) {b : m → ℤ} {i j : m} (hb : b i < b j)
     (n : upperUnitriangularGroup m K ⧸ N₀) :
     f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ b i) * (n.out : GL m K)) = 0 := by
   by_contra hne
@@ -187,19 +189,18 @@ private theorem apply_diagonal_mul_eq_zero_of_infinite [Infinite (ResidueField O
     ← UpperTriangularGroup.diag_apply_val, ← UpperTriangularGroup.diag_apply_val, hg,
     ← Units.val_inv_eq_inv_val] at hmem
   have hpow : (((ϖ ^ b j)⁻¹ : Kˣ) : K) * (ϖ ^ b i : Kˣ) = (ϖ' : K) ^ (b i - b j) := by
-    rw [h, ← Units.val_zpow_eq_zpow_val, ← Units.val_mul, _root_.zpow_sub, mul_comm]
+    rw [← O.algebraMap_apply, h, ← Units.val_zpow_eq_zpow_val, ← Units.val_mul, _root_.zpow_sub,
+      mul_comm]
   rw [hpow, ← O.valuation_le_one_iff, map_zpow₀] at hmem
   have hlt := (O.valuation_lt_one_iff ϖ').1 hϖ.not_isUnit
   have h0 : 0 < O.valuation (ϖ' : K) := by simpa [pos_iff_ne_zero] using hϖ.ne_zero
   exact hmem.not_gt (one_lt_zpow_of_neg₀ h0 hlt (sub_neg.2 hb))
 
-/-- **Twisted Weyl invariance of the Satake transform of `GL_m`, over any coefficients.** Write
-`S_f(a)` for the sum of `f (ϖ ^ a * n)` over `n ∈ N ⧸ N(O)`. If the natural numbers `k` and `l`
-satisfy `k - l = ∑_{i < j} a_{σ i} - ∑_{i < j} a_i`, then `q ^ l * S_f(a ∘ σ) = q ^ k * S_f(a)`.
-Here `q` need not be invertible in the coefficients. -/
-theorem pow_mul_finsum_apply_diagonal_comp_perm
+/-- `Subgroup.HeckeFunctionAlgebra.pow_mul_finsum_apply_diagonal_comp_perm` for a valuation
+subring. -/
+private theorem pow_mul_finsum_apply_diagonal_comp_perm_valuationSubring
     (f : (integralGL O K m).HeckeFunctionAlgebra A) {ϖ : Kˣ} {ϖ' : O}
-    (hϖ : Irreducible ϖ') (h : (ϖ' : K) = ϖ) (a : m → ℤ) (σ : Equiv.Perm m) {k l : ℕ}
+    (hϖ : Irreducible ϖ') (h : algebraMap O K ϖ' = ϖ) (a : m → ℤ) (σ : Equiv.Perm m) {k l : ℕ}
     (hkl : (k : ℤ) - l = ∑ p : m × m with p.1 < p.2, (a (σ p.1) - a p.1)) :
     (Nat.card (ResidueField O) : A) ^ l * ∑ᶠ n : upperUnitriangularGroup m K ⧸ N₀,
         f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a (σ i)) * (n.out : GL m K)) =
@@ -221,18 +222,51 @@ theorem pow_mul_finsum_apply_diagonal_comp_perm
       exact_mod_cast hkl
     simp_rw [hkl', fun i ↦ ha (σ i) i]
 
+variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K]
+  [IsFractionRing R K]
+
+local notation "N(R)" => Subgroup.subgroupOf (integralGL R K m) (upperUnitriangularGroup m K)
+
+/-- **Twisted Weyl invariance of the Satake transform of `GL_m`, over any coefficients.** Write
+`S_f(a)` for the sum of `f (ϖ ^ a * n)` over `n ∈ N ⧸ N(R)`. If the natural numbers `k` and `l`
+satisfy `k - l = ∑_{i < j} a_{σ i} - ∑_{i < j} a_i`, then `q ^ l * S_f(a ∘ σ) = q ^ k * S_f(a)`.
+Here `q` need not be invertible in the coefficients. -/
+theorem pow_mul_finsum_apply_diagonal_comp_perm
+    (f : (integralGL R K m).HeckeFunctionAlgebra A) {ϖ : Kˣ} {ϖ' : R}
+    (hϖ : Irreducible ϖ') (h : algebraMap R K ϖ' = ϖ) (a : m → ℤ) (σ : Equiv.Perm m) {k l : ℕ}
+    (hkl : (k : ℤ) - l = ∑ p : m × m with p.1 < p.2, (a (σ p.1) - a p.1)) :
+    (Nat.card (ResidueField R) : A) ^ l * ∑ᶠ n : upperUnitriangularGroup m K ⧸ N(R),
+        f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a (σ i)) * (n.out : GL m K)) =
+      (Nat.card (ResidueField R) : A) ^ k * ∑ᶠ n : upperUnitriangularGroup m K ⧸ N(R),
+        f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a i) * (n.out : GL m K)) := by
+  -- `R` is isomorphic to the valuation subring `O` of its valuation, and `GL_m(R) = GL_m(O)`
+  let v := ValuationRing.valuation R K
+  let e : R ≃+* v.valuationSubring := ValuationRing.equivInteger R K
+  have := IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing e
+  have hGL : integralGL R K m = integralGL v.valuationSubring K m :=
+    (ValuationRing.integers R K).range_map_algebraMap_integer.symm.trans v.integralGL_integer_eq
+  have hq : Nat.card (ResidueField R) = Nat.card (ResidueField v.valuationSubring) :=
+    Nat.card_congr (ResidueField.mapEquiv e).toEquiv
+  have he : algebraMap v.valuationSubring K (e ϖ') = ϖ := by
+    rw [v.valuationSubring.algebraMap_apply, ← h]
+    exact ValuationRing.coe_equivInteger_apply R K ϖ'
+  revert f
+  rw [hGL, hq]
+  exact fun f ↦ pow_mul_finsum_apply_diagonal_comp_perm_valuationSubring f
+    ((MulEquiv.irreducible_iff e).2 hϖ) he a σ hkl
+
 /-- **Twisted Weyl invariance of the Satake transform of `GL_m`.** Write `S_f(a)` for the sum of
-`f (ϖ ^ a * n)` over `n ∈ N ⧸ N(O)`. If `q` is a unit of the coefficients, then
+`f (ϖ ^ a * n)` over `n ∈ N ⧸ N(R)`. If `q` is a unit of the coefficients, then
 `q ^ (-∑_{i < j} a_i) * S_f(a)` does not change when `a` is permuted. -/
 theorem zpow_mul_finsum_apply_diagonal_comp_perm
-    (f : (integralGL O K m).HeckeFunctionAlgebra A) {ϖ : Kˣ} {ϖ' : O}
-    (hϖ : Irreducible ϖ') (h : (ϖ' : K) = ϖ) {u : Aˣ}
-    (hu : (u : A) = Nat.card (ResidueField O)) (a : m → ℤ) (σ : Equiv.Perm m) :
+    (f : (integralGL R K m).HeckeFunctionAlgebra A) {ϖ : Kˣ} {ϖ' : R}
+    (hϖ : Irreducible ϖ') (h : algebraMap R K ϖ' = ϖ) {u : Aˣ}
+    (hu : (u : A) = Nat.card (ResidueField R)) (a : m → ℤ) (σ : Equiv.Perm m) :
     ((u ^ (-∑ p : m × m with p.1 < p.2, a (σ p.1)) : Aˣ) : A) *
-        ∑ᶠ n : upperUnitriangularGroup m K ⧸ N₀,
+        ∑ᶠ n : upperUnitriangularGroup m K ⧸ N(R),
           f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a (σ i)) * (n.out : GL m K)) =
       ((u ^ (-∑ p : m × m with p.1 < p.2, a p.1) : Aˣ) : A) *
-        ∑ᶠ n : upperUnitriangularGroup m K ⧸ N₀,
+        ∑ᶠ n : upperUnitriangularGroup m K ⧸ N(R),
           f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a i) * (n.out : GL m K)) := by
   set D := ∑ p : m × m with p.1 < p.2, (a (σ p.1) - a p.1) with hD
   rw [Finset.sum_sub_distrib] at hD
@@ -250,18 +284,18 @@ theorem zpow_mul_finsum_apply_diagonal_comp_perm
   rw [pow_mul_finsum_apply_diagonal_comp_perm f hϖ h a σ hD']
 
 /-- **Weyl invariance of the normalized Satake transform of `GL_m`.** Write `S_f(a)` for the sum of
-`f (ϖ ^ a * n)` over `n ∈ N ⧸ N(O)`. If `s` is a unit of the coefficients with `s ^ 2 = q`, then
+`f (ϖ ^ a * n)` over `n ∈ N ⧸ N(R)`. If `s` is a unit of the coefficients with `s ^ 2 = q`, then
 `s ^ (-∑_{i < j} (a_i - a_j)) * S_f(a)` does not change when `a` is permuted. The twist is the
 square root of the modulus character of the upper triangular group at `ϖ ^ a`. -/
 theorem zpow_mul_finsum_apply_diagonal_comp_perm_of_sq
-    (f : (integralGL O K m).HeckeFunctionAlgebra A) {ϖ : Kˣ} {ϖ' : O}
-    (hϖ : Irreducible ϖ') (h : (ϖ' : K) = ϖ) {s : Aˣ}
-    (hs : (s : A) ^ 2 = Nat.card (ResidueField O)) (a : m → ℤ) (σ : Equiv.Perm m) :
+    (f : (integralGL R K m).HeckeFunctionAlgebra A) {ϖ : Kˣ} {ϖ' : R}
+    (hϖ : Irreducible ϖ') (h : algebraMap R K ϖ' = ϖ) {s : Aˣ}
+    (hs : (s : A) ^ 2 = Nat.card (ResidueField R)) (a : m → ℤ) (σ : Equiv.Perm m) :
     ((s ^ (-∑ p : m × m with p.1 < p.2, (a (σ p.1) - a (σ p.2))) : Aˣ) : A) *
-        ∑ᶠ n : upperUnitriangularGroup m K ⧸ N₀,
+        ∑ᶠ n : upperUnitriangularGroup m K ⧸ N(R),
           f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a (σ i)) * (n.out : GL m K)) =
       ((s ^ (-∑ p : m × m with p.1 < p.2, (a p.1 - a p.2)) : Aˣ) : A) *
-        ∑ᶠ n : upperUnitriangularGroup m K ⧸ N₀,
+        ∑ᶠ n : upperUnitriangularGroup m K ⧸ N(R),
           f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a i) * (n.out : GL m K)) := by
   have hparity := sum_filter_lt_sub_comp_perm_sub a σ
   rw [two_nsmul, Finset.sum_sub_distrib (fun p : m × m ↦ a (σ p.1)) fun p ↦ a p.1] at hparity

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.AbsoluteValue
-public import TauCeti.Topology.Algebra.InfiniteSum.QuotientGroup
+public import TauCeti.Topology.Algebra.InfiniteSum.Subgroup.Quotient
 import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
 
 /-!
@@ -15,8 +15,9 @@ import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
 Let `O` be a valuation subring of a field `K` that is a discrete valuation ring with finite residue
 field of `q` elements. If `K` is complete, hence a local field, then multiplication by `a ∈ Kˣ`
 scales a Haar measure of `K` by the normalized absolute value `|a|`, with `|ϖ| = q⁻¹` for a
-uniformizer `ϖ` (`ValuationSubring.ennAbs`). This file proves the discrete form of this statement,
-for sums over `K ⧸ O` instead of integrals. It needs neither completeness nor a topology on `K`.
+uniformizer `ϖ` (`TauCeti.IsDiscreteValuationRing.ennAbs`). This file proves the discrete form of
+this statement, for sums over `K ⧸ O` instead of integrals. It needs neither completeness nor a
+topology on `K`.
 
 ## Main results
 
@@ -28,7 +29,7 @@ public section
 
 open scoped ENNReal
 
-open IsLocalRing
+open IsLocalRing TauCeti.IsDiscreteValuationRing
 
 namespace ValuationSubring
 
@@ -40,7 +41,7 @@ refine those of `O`, with index `|a|⁻¹`. -/
 private theorem tsum_quotient_out_eq_ennAbs_mul_of_mem {f : K → ℝ≥0∞}
     (hf : ∀ x, ∀ y ∈ O, f (x + y) = f x) {a : O} (ha : a ≠ 0) :
     ∑' q : K ⧸ O.toSubring.toAddSubgroup, f q.out =
-      O.ennAbs a * ∑' q : K ⧸ O.toSubring.toAddSubgroup, f (a * q.out) := by
+      ennAbs O K a * ∑' q : K ⧸ O.toSubring.toAddSubgroup, f (a * q.out) := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
   obtain ⟨k, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible ha hϖ
   set a : O := u * ϖ ^ k
@@ -68,8 +69,11 @@ private theorem tsum_quotient_out_eq_ennAbs_mul_of_mem {f : K → ℝ≥0∞}
         O.relIndex_leAddSubgroup_pow_of_irreducible hϖ]
     have := Nat.finite_of_card_ne_zero (h.trans_ne (pow_ne_zero _ Nat.card_pos.ne'))
     rw [← Nat.cast_pow, ← h, ENat.card_eq_coe_natCard, ENat.toENNReal_coe]
-  have h3 : O.ennAbs (a : K) = ((Nat.card (ResidueField O) : ℝ≥0∞) ^ k)⁻¹ := by
-    simpa [a, ENNReal.zpow_neg] using ennAbs_zpow_of_irreducible (K := K) hϖ k
+  have h3 : ennAbs O K (a : K) = ((Nat.card (ResidueField O) : ℝ≥0∞) ^ k)⁻¹ := by
+    have hu : ennAbs O K (algebraMap O K u) = 1 := ennAbs_algebraMap_units u
+    have hk := ennAbs_zpow_of_irreducible K hϖ k
+    rw [O.algebraMap_apply] at hu hk
+    simpa [a, hu, ENNReal.zpow_neg] using hk
   rw [h1, AddSubgroup.tsum_quotient_out_of_le hle hf, h2, h3, ← mul_assoc, ENNReal.inv_mul_cancel,
     one_mul]
   · exact pow_ne_zero _ (Nat.cast_ne_zero.2 Nat.card_pos.ne')
@@ -80,7 +84,7 @@ translation by `O`, then the sum of `f` over `K ⧸ O` is `|a|` times the sum of
 theorem tsum_quotient_out_eq_ennAbs_mul {a : K} (ha : a ≠ 0) {f : K → ℝ≥0∞}
     (hf : ∀ x, ∀ y ∈ O, f (x + y) = f x) (hfa : ∀ x, ∀ y ∈ O, f (a * (x + y)) = f (a * x)) :
     ∑' q : K ⧸ O.toSubring.toAddSubgroup, f q.out =
-      O.ennAbs a * ∑' q : K ⧸ O.toSubring.toAddSubgroup, f (a * q.out) := by
+      ennAbs O K a * ∑' q : K ⧸ O.toSubring.toAddSubgroup, f (a * q.out) := by
   obtain h | h := O.mem_or_inv_mem a
   · exact tsum_quotient_out_eq_ennAbs_mul_of_mem hf (a := ⟨a, h⟩)
       (by simpa [Subtype.ext_iff] using ha)
