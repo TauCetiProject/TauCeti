@@ -117,7 +117,7 @@ private theorem ringKrullDim_quotient_span_singleton {g : MvPowerSeries FreePara
     (hm : constantCoeff g ∈ maximalIdeal O) :
     ringKrullDim (MvPowerSeries FreeParam O ⧸ Ideal.span {g}) = ringKrullDim O + 3 := by
   have h := TauCeti.MvPowerSeries.ringKrullDim_quotient_span_singleton_add_one
-    (mem_nonZeroDivisors_of_ne_zero hg) hm
+    (mem_nonZeroDivisors_of_ne_zero hg) (by rwa [IsLocalRing.ringJacobson_eq_maximalIdeal])
   rw [Nat.card_eq_fintype_card, show Fintype.card FreeParam = 3 + 1 by decide, Nat.cast_add,
     Nat.cast_one, ← add_assoc] at h
   exact ENat.WithBot.add_one_cancel.1 (by exact_mod_cast h)
