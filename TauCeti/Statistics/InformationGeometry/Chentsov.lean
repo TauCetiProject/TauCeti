@@ -37,12 +37,13 @@ The proof follows Chentsov.
   (`LinearMap.BilinForm.exists_eq_mul_sum_mul_of_forall_comp_perm`): its matrix in the projected
   coordinate vectors `eᵢ - (1 / n, …, 1 / n)` has one value on the diagonal and one off it. So the
   form at the centre of `S_n` is `a n` times the Fisher–Rao form.
-* For positive integers `k₁, …, k_m` with sum `N`, the congruent embedding
-  `TauCeti.CongruentEmbedding.split` that splits block `i` into `kᵢ` equal parts maps the point
-  `(k₁ / N, …, k_m / N)` of `S_m` to the centre of `S_N`
-  (`TauCeti.CongruentEmbedding.toLinearMap_split_div_sum`). By invariance of both forms, the form
-  at this point is `a N` times the Fisher–Rao form. Equal parts `kᵢ = m'` give `a (m * m') = a m`
-  for `m ≥ 2`, so all the constants `a n`, `n ≥ 2`, agree.
+* The Fisher–Rao form is nonzero on the tangent space at the centre of `S_2`. Splitting
+  each of its two coordinates into `N` equal parts therefore gives `a (2 * N) = a 2` for
+  every positive `N`. For positive integers `kᵢ` with sum `N`, use
+  `TauCeti.CongruentEmbedding.split` to split coordinate `i` into `2 * kᵢ` equal parts.
+  This sends `(k₁ / N, …, k_m / N)` to the centre of `S_{2N}`
+  (`TauCeti.CongruentEmbedding.toLinearMap_split_div_sum`). By invariance, the form at
+  the original point is `a 2` times the Fisher–Rao form.
 * The points `(k₁ / N, …, k_m / N)` lie in `S_m`
   (`TauCeti.natCast_div_sum_mem_openStdSimplex`) and are dense in it
   (`TauCeti.openStdSimplex_subset_closure_natCast_div_sum`), and both sides are continuous in the
@@ -50,6 +51,9 @@ The proof follows Chentsov.
 
 ## Main results
 
+* `TauCeti.eq_mul_of_invariant_of_eq_mul_const` proves the splitting, comparison and density
+  steps for invariant scalar families on tuples of tangent vectors. Both the Fisher–Rao and
+  Amari–Chentsov uniqueness theorems use this result.
 * `TauCeti.exists_eq_smul_fisherRao_of_invariant`: Čencov's theorem for bilinear forms.
 * `TauCeti.exists_pos_eq_smul_fisherRao_of_invariant_metric`: the constant is positive for forms
   that are positive definite on the tangent spaces.
@@ -74,6 +78,66 @@ namespace TauCeti
 
 /-! ### Čencov's theorem -/
 
+/-- Two continuous scalar families on tuples of tangent vectors, invariant under congruent
+embeddings and proportional at each centre with a positive number of coordinates, are proportional
+everywhere provided the second family is nonzero on some tangent tuple at one such centre.
+The factor at that centre works in every dimension. -/
+theorem eq_mul_of_invariant_of_eq_mul_const {κ : Type*}
+    (H G : ∀ m : ℕ, (Fin m → ℝ) → (κ → Fin m → ℝ) → ℝ)
+    (hH : ∀ m (u : κ → Fin m → ℝ), (∀ i, u i ∈ singleParityCheckCode ℝ (Fin m)) →
+      ContinuousOn (fun p ↦ H m p u) (openStdSimplex ℝ (Fin m)))
+    (hG : ∀ m (u : κ → Fin m → ℝ), (∀ i, u i ∈ singleParityCheckCode ℝ (Fin m)) →
+      ContinuousOn (fun p ↦ G m p u) (openStdSimplex ℝ (Fin m)))
+    (hIH : ∀ m n (e : CongruentEmbedding m n), ∀ p ∈ openStdSimplex ℝ (Fin m),
+      ∀ u : κ → Fin m → ℝ, (∀ i, u i ∈ singleParityCheckCode ℝ (Fin m)) →
+        H n (e.toLinearMap p) (fun i ↦ e.toLinearMap (u i)) = H m p u)
+    (hIG : ∀ m n (e : CongruentEmbedding m n), ∀ p ∈ openStdSimplex ℝ (Fin m),
+      ∀ u : κ → Fin m → ℝ, (∀ i, u i ∈ singleParityCheckCode ℝ (Fin m)) →
+        G n (e.toLinearMap p) (fun i ↦ e.toLinearMap (u i)) = G m p u)
+    {a : ℕ → ℝ} (ha : ∀ n, 0 < n → ∀ u : κ → Fin n → ℝ,
+      (∀ i, u i ∈ singleParityCheckCode ℝ (Fin n)) →
+      H n (fun _ ↦ (n : ℝ)⁻¹) u = a n * G n (fun _ ↦ (n : ℝ)⁻¹) u)
+    {r : ℕ} (hr : 0 < r) {v : κ → Fin r → ℝ} (hv : ∀ i, v i ∈ singleParityCheckCode ℝ (Fin r))
+    (hne : G r (fun _ ↦ (r : ℝ)⁻¹) v ≠ 0)
+    (m : ℕ) (p : Fin m → ℝ) (hp : p ∈ openStdSimplex ℝ (Fin m))
+    (u : κ → Fin m → ℝ) (hu : ∀ i, u i ∈ singleParityCheckCode ℝ (Fin m)) :
+    H m p u = a r * G m p u := by
+  -- Splitting takes rational points to centres.
+  have split {n : ℕ} [NeZero n] (k : Fin n → ℕ) (hk : ∀ i, 0 < k i)
+      (x : κ → Fin n → ℝ) (hx : ∀ i, x i ∈ singleParityCheckCode ℝ (Fin n)) :
+      H n (fun i ↦ (k i : ℝ) / (∑ j, k j : ℕ)) x =
+        a (∑ j, k j) * G n (fun i ↦ (k i : ℝ) / (∑ j, k j : ℕ)) x := by
+    let e := CongruentEmbedding.split k hk
+    have hq := natCast_div_sum_mem_openStdSimplex (R := ℝ) hk
+    rw [← hIH n _ e _ hq x hx, ← hIG n _ e _ hq x hx]
+    unfold e
+    rw [CongruentEmbedding.toLinearMap_split_div_sum]
+    exact ha _ (sum_pos (fun j _ ↦ hk j) univ_nonempty) _ fun i ↦
+      e.toLinearMap_mem_singleParityCheckCode (hx i)
+  -- Equal blocks compare the centre in dimension r with every multiple of r.
+  have : NeZero r := ⟨hr.ne'⟩
+  have hc (N : ℕ) (hN : 0 < N) : a (r * N) = a r := by
+    have hq : (fun _ : Fin r ↦ (N : ℝ) / (∑ _ : Fin r, N : ℕ)) = fun _ ↦ (r : ℝ)⁻¹ := by
+      funext _
+      rw [show ∑ _ : Fin r, N = r * N by simp, Nat.cast_mul]
+      field_simp
+    have he := split (fun _ : Fin r ↦ N) (fun _ ↦ hN) v hv
+    rw [hq, ha r hr v hv, show ∑ _ : Fin r, N = r * N by simp] at he
+    exact mul_right_cancel₀ hne he.symm
+  have : NeZero m := ⟨by
+    rintro rfl
+    simpa using (mem_openStdSimplex_iff_sum_eq_one.mp hp).2⟩
+  refine Set.EqOn.of_subset_closure (f := fun q ↦ H m q u) (g := fun q ↦ a r * G m q u)
+    ?_ (hH m u hu) ((hG m u hu).const_mul _) ?_
+    (openStdSimplex_subset_closure_natCast_div_sum (Fin m)) hp
+  · rintro _ ⟨k, hk, rfl⟩
+    have hN : 0 < ∑ j, k j := sum_pos (fun j _ ↦ hk j) univ_nonempty
+    have he := split (fun i ↦ r * k i) (fun i ↦ Nat.mul_pos hr (hk i)) u hu
+    simpa only [← mul_sum, hc _ hN, Nat.cast_mul,
+      mul_div_mul_left _ _ (Nat.cast_ne_zero.2 hr.ne' : (r : ℝ) ≠ 0)] using he
+  · rintro _ ⟨k, hk, rfl⟩
+    exact natCast_div_sum_mem_openStdSimplex hk
+
 section Chentsov
 
 variable (h : (m : ℕ) → (Fin m → ℝ) → LinearMap.BilinForm ℝ (Fin m → ℝ))
@@ -84,80 +148,21 @@ private theorem exists_eq_mul_fisherRao_const
     (hinv : ∀ m n (e : CongruentEmbedding m n), ∀ p ∈ openStdSimplex ℝ (Fin m),
       ∀ u ∈ singleParityCheckCode ℝ (Fin m), ∀ v ∈ singleParityCheckCode ℝ (Fin m),
         h n (e.toLinearMap p) (e.toLinearMap u) (e.toLinearMap v) = h m p u v)
-    (n : ℕ) :
+    (n : ℕ) (hn : 0 < n) :
     ∃ a : ℝ, ∀ u ∈ singleParityCheckCode ℝ (Fin n), ∀ v ∈ singleParityCheckCode ℝ (Fin n),
       h n (fun _ ↦ (n : ℝ)⁻¹) u v = a * fisherRao (fun _ ↦ (n : ℝ)⁻¹) u v := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · exact ⟨0, fun u hu v _ ↦ by
-      have hu0 : u = 0 := eq_zero_of_mem_singleParityCheckCode hu
-      rw [hu0, map_zero, LinearMap.zero_apply, zero_mul]⟩
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  have hc : (fun _ : Fin n ↦ (n : ℝ)⁻¹) ∈ openStdSimplex ℝ (Fin n) :=
-    mem_openStdSimplex_iff_sum_eq_one.2 ⟨fun _ ↦ inv_pos.2 (Nat.cast_pos.2 hn), by simp [hn']⟩
+  have : NeZero n := ⟨hn.ne'⟩
+  have hc := inv_natCast_mem_openStdSimplex (R := ℝ) (ι := Fin n)
+  rw [Fintype.card_fin] at hc
   obtain ⟨a, ha⟩ := (h n fun _ ↦ (n : ℝ)⁻¹).exists_eq_mul_sum_mul_of_forall_comp_perm
-    (fun _ ↦ by simpa only [Fintype.card_fin] using hn') fun σ u hu v hv ↦ by
+    (fun _ ↦ by simpa only [Fintype.card_fin] using hn'.isUnit) fun σ u hu v hv ↦ by
       simpa only [CongruentEmbedding.toLinearMap_ofPerm_apply, Function.comp_def] using
         hinv n n (CongruentEmbedding.ofPerm σ) _ hc u hu v hv
   refine ⟨a / n, fun u hu v hv ↦ ?_⟩
   rw [ha u hu v hv, fisherRao_def]
   simp only [div_inv_eq_mul, ← sum_mul]
   field_simp
-
-/-- If an invariant family of bilinear forms is `a` times the Fisher–Rao form at the centre of
-`S_N`, `N = ∑ j, k j`, then it is `a` times the Fisher–Rao form at the point `(k i / N)ᵢ` of
-`S_m`: the splitting embedding maps this point to the centre. -/
-private theorem eq_mul_fisherRao_natCast_div_sum
-    (hinv : ∀ m n (e : CongruentEmbedding m n), ∀ p ∈ openStdSimplex ℝ (Fin m),
-      ∀ u ∈ singleParityCheckCode ℝ (Fin m), ∀ v ∈ singleParityCheckCode ℝ (Fin m),
-        h n (e.toLinearMap p) (e.toLinearMap u) (e.toLinearMap v) = h m p u v)
-    {m : ℕ} {k : Fin m → ℕ} (hk : ∀ i, 0 < k i) {a : ℝ}
-    (ha : ∀ u ∈ singleParityCheckCode ℝ (Fin (∑ j, k j)),
-      ∀ v ∈ singleParityCheckCode ℝ (Fin (∑ j, k j)),
-        h (∑ j, k j) (fun _ ↦ ((∑ j, k j : ℕ) : ℝ)⁻¹) u v =
-          a * fisherRao (fun _ ↦ ((∑ j, k j : ℕ) : ℝ)⁻¹) u v)
-    {u v : Fin m → ℝ} (hu : u ∈ singleParityCheckCode ℝ (Fin m))
-    (hv : v ∈ singleParityCheckCode ℝ (Fin m)) :
-    h m (fun i ↦ (k i : ℝ) / (∑ j, k j : ℕ)) u v =
-      a * fisherRao (fun i ↦ (k i : ℝ) / (∑ j, k j : ℕ)) u v := by
-  rcases m.eq_zero_or_pos with rfl | hm
-  · have hu0 : u = 0 := eq_zero_of_mem_singleParityCheckCode hu
-    rw [hu0, map_zero, LinearMap.zero_apply,
-      fisherRao_zero_left, mul_zero]
-  have : NeZero m := ⟨hm.ne'⟩
-  rw [← hinv m _ (CongruentEmbedding.split k hk) _ (natCast_div_sum_mem_openStdSimplex hk) u hu
-      v hv, CongruentEmbedding.toLinearMap_split_div_sum,
-    ha _ (CongruentEmbedding.toLinearMap_mem_singleParityCheckCode _ hu) _
-      (CongruentEmbedding.toLinearMap_mem_singleParityCheckCode _ hv),
-    ← CongruentEmbedding.toLinearMap_split_div_sum k hk, fisherRao_congruentEmbedding]
-
-/-- The constants of an invariant family of bilinear forms at the centres of `S_m` and of
-`S_{m m'}` agree, for `m ≥ 2`: splitting every block into `m'` equal parts maps the one centre
-to the other. -/
-private theorem eq_of_eq_mul_fisherRao_const
-    (hinv : ∀ m n (e : CongruentEmbedding m n), ∀ p ∈ openStdSimplex ℝ (Fin m),
-      ∀ u ∈ singleParityCheckCode ℝ (Fin m), ∀ v ∈ singleParityCheckCode ℝ (Fin m),
-        h n (e.toLinearMap p) (e.toLinearMap u) (e.toLinearMap v) = h m p u v)
-    {a : ℕ → ℝ}
-    (ha : ∀ n, ∀ u ∈ singleParityCheckCode ℝ (Fin n),
-      ∀ v ∈ singleParityCheckCode ℝ (Fin n),
-        h n (fun _ ↦ (n : ℝ)⁻¹) u v = a n * fisherRao (fun _ ↦ (n : ℝ)⁻¹) u v)
-    {m m' : ℕ} (hm : 2 ≤ m) (hm' : 0 < m') : a (m * m') = a m := by
-  have hm0 : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hm'0 : (m' : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hm'.ne'
-  have hN : ∑ _j : Fin m, m' = m * m' := by simp
-  have hp : (fun _ : Fin m ↦ (m' : ℝ) / (∑ _j : Fin m, m' : ℕ)) = fun _ ↦ (m : ℝ)⁻¹ := by
-    funext _
-    rw [hN, Nat.cast_mul]
-    field_simp
-  let u : Fin m → ℝ := Pi.single ⟨0, by omega⟩ 1 - Pi.single ⟨1, by omega⟩ 1
-  have hu : u ∈ singleParityCheckCode ℝ (Fin m) := single_sub_single_mem_singleParityCheckCode _ _
-  have hu0 : u ≠ 0 :=
-    sub_ne_zero.mpr ((Pi.single_left_injective one_ne_zero).ne (by simp [Fin.ext_iff]))
-  have h1 := eq_mul_fisherRao_natCast_div_sum h hinv (k := fun _ : Fin m ↦ m') (fun _ ↦ hm')
-    (ha _) hu hu
-  rw [hp, ha m u hu u hu, hN] at h1
-  exact (mul_right_cancel₀ (fisherRao_self_pos (fun _ ↦ inv_pos.2 (by positivity)) hu0).ne'
-    h1).symm
 
 /-- **Čencov's theorem for bilinear forms.** A family `h m p` of bilinear forms on the spaces
 `Fin m → ℝ`, continuous in the base point `p` on the open simplices and invariant under all
@@ -173,31 +178,19 @@ theorem exists_eq_smul_fisherRao_of_invariant
     ∃ c : ℝ, ∀ m, ∀ p ∈ openStdSimplex ℝ (Fin m),
       ∀ u ∈ singleParityCheckCode ℝ (Fin m), ∀ v ∈ singleParityCheckCode ℝ (Fin m),
         h m p u v = c * fisherRao p u v := by
-  choose a ha using exists_eq_mul_fisherRao_const h hinv
-  have hconst (n : ℕ) (hn : 2 ≤ n) : a n = a 2 := by
-    rw [← eq_of_eq_mul_fisherRao_const h hinv ha hn two_pos, mul_comm,
-      eq_of_eq_mul_fisherRao_const h hinv ha le_rfl (by omega)]
+  choose! a ha using exists_eq_mul_fisherRao_const h hinv
+  have hx := single_sub_single_mem_singleParityCheckCode (R := ℝ) (0 : Fin 2) 1
+  have hx0 : (Pi.single 0 1 - Pi.single 1 1 : Fin 2 → ℝ) ≠ 0 :=
+    sub_ne_zero.mpr ((Pi.single_left_injective one_ne_zero).ne zero_ne_one)
   refine ⟨a 2, fun m p hp u hu v hv ↦ ?_⟩
-  rcases lt_or_ge m 2 with hm | hm
-  · -- For `m ≤ 1` the only tangent vector is `0`.
-    have : Subsingleton (Fin m) := Fin.subsingleton_iff_le_one.2 (by omega)
-    have hu0 : u = 0 := eq_zero_of_mem_singleParityCheckCode hu
-    simp [hu0]
-  have : NeZero m := ⟨by omega⟩
-  -- The two sides are continuous in `p` and agree at the points `(k i / ∑ j, k j)ᵢ`.
-  refine Set.EqOn.of_subset_closure (f := fun p ↦ h m p u v)
-    (g := fun p ↦ a 2 * fisherRao p u v) ?_ (hcont m u hu v hv)
-    ((continuousOn_fisherRao u v).const_mul _) ?_
-    (openStdSimplex_subset_closure_natCast_div_sum (Fin m)) hp
-  · rintro _ ⟨k, hk, rfl⟩
-    have hN : 2 ≤ ∑ j, k j := by
-      calc 2 ≤ m := hm
-        _ = ∑ _j : Fin m, 1 := by simp
-        _ ≤ ∑ j, k j := sum_le_sum fun j _ ↦ hk j
-    rw [← hconst _ hN]
-    exact eq_mul_fisherRao_natCast_div_sum h hinv hk (ha _) hu hv
-  · rintro _ ⟨k, hk, rfl⟩
-    exact natCast_div_sum_mem_openStdSimplex hk
+  exact eq_mul_of_invariant_of_eq_mul_const (κ := Fin 2)
+    (fun n q x ↦ h n q (x 0) (x 1)) (fun _ q x ↦ fisherRao q (x 0) (x 1))
+    (fun n x hx ↦ hcont n _ (hx 0) _ (hx 1)) (fun _ _ _ ↦ continuousOn_fisherRao _ _)
+    (fun n l e q hq x hx ↦ hinv n l e q hq _ (hx 0) _ (hx 1))
+    (fun _ _ e _ _ _ _ ↦ fisherRao_congruentEmbedding e _ _ _)
+    (a := a) (fun n hn x hx ↦ ha n hn _ (hx 0) _ (hx 1)) two_pos (v := fun _ ↦ _) (fun _ ↦ hx)
+    (fisherRao_self_pos (fun _ ↦ by positivity) hx0).ne' m p hp ![u, v]
+    (by intro i; fin_cases i <;> assumption)
 
 /-- **Čencov's theorem for metrics.** If moreover each form `h m p` is positive definite on the
 tangent space at the points of the open simplices, then the constant is positive: the invariant
@@ -216,8 +209,7 @@ theorem exists_pos_eq_smul_fisherRao_of_invariant_metric
         h m p u v = c * fisherRao p u v := by
   obtain ⟨c, hc⟩ := exists_eq_smul_fisherRao_of_invariant h hcont hinv
   refine ⟨c, ?_, hc⟩
-  have hp : (fun _ : Fin 2 ↦ (2 : ℝ)⁻¹) ∈ openStdSimplex ℝ (Fin 2) :=
-    mem_openStdSimplex_iff_sum_eq_one.2 ⟨fun _ ↦ by positivity, by norm_num⟩
+  have hp := inv_natCast_mem_openStdSimplex (R := ℝ) (ι := Fin 2)
   have hu := single_sub_single_mem_singleParityCheckCode (R := ℝ) (0 : Fin 2) 1
   have hu0 : (Pi.single 0 1 - Pi.single 1 1 : Fin 2 → ℝ) ≠ 0 :=
     sub_ne_zero.mpr ((Pi.single_left_injective one_ne_zero).ne zero_ne_one)
