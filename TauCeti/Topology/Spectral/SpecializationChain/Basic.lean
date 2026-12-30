@@ -41,6 +41,8 @@ partial order, so a chain is nondegenerate exactly when its vertices are pairwis
   `TauCeti.specializationChainSpace.σ_apply_coe`.
 * `TauCeti.specializationChainSpace.objZeroHomeomorph`: the degree-zero space is `X` with its
   constructible topology.
+* `TauCeti.specializationChainSpace.exists_edge_of_specializes`: every specialization of
+  vertices occurs as the two faces of an edge.
 * `TauCeti.specializationChainSpace.firstVertex`: the first-vertex maps `γₙ`, with
   `TauCeti.specializationChainSpace.firstVertex_specializes_firstVertex_map`.
 * `TauCeti.isClosed_specializationChains`: on a prespectral space the chains form a closed subset
@@ -157,6 +159,22 @@ theorem objZeroHomeomorph_symm_apply_coe (y : WithConstructibleTopology X) (i : 
 theorem specializes_of_le {n : SimplexCategoryᵒᵖ} (x : (specializationChainSpace X).obj n)
     {i j : Fin (n.unop.len + 1)} (hij : i ≤ j) : (x.val i).ofTopology ⤳ (x.val j).ofTopology :=
   x.property hij
+
+/-- Every specialization between vertices occurs as the two faces of an edge. -/
+theorem exists_edge_of_specializes (a b : (specializationChainSpace X) _⦋0⦌)
+    (hab : (a.val 0).ofTopology ⤳ (b.val 0).ofTopology) :
+    ∃ e : (specializationChainSpace X) _⦋1⦌,
+      (specializationChainSpace X).δ 1 e = a ∧
+      (specializationChainSpace X).δ 0 e = b := by
+  refine ⟨⟨![a.val 0, b.val 0], mem_specializationChains_iff.mpr ?_⟩, ?_, ?_⟩
+  · intro i j hij
+    fin_cases i <;> fin_cases j
+    · exact specializes_rfl
+    · exact hab
+    · exact absurd hij (by decide : ¬ (1 : Fin 2) ≤ 0)
+    · exact specializes_rfl
+  -- In degree zero each face has just one coordinate.
+  all_goals exact (objZeroHomeomorph X).injective rfl
 
 variable [PrespectralSpace X]
 
