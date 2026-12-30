@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.AdjoinRoot.Polynomial
 public import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.GCDMonoid.Multiset
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Norm.NonZeroDivisors
 import TauCeti.RingTheory.Polynomial.Factors
 import TauCeti.RingTheory.Polynomial.Roots
@@ -201,11 +202,8 @@ theorem normLift_eq_of_degree_lt (hP : P.Monic) {f : (AdjoinRoot P)[X]} {F : R[X
   have hmk : AdjoinRoot.mk (P.map C) (normLift hP f) = AdjoinRoot.mk (P.map C) F := by
     rw [← AdjoinRoot.polynomialEquiv_eq_mk_normLift, ← h, ← AdjoinRoot.polynomialEquiv_symm_mk,
       RingEquiv.apply_symm_apply]
-  have hlt : (normLift hP f - F).degree < (P.map C).degree := by
-    rw [hdeg]
-    exact (degree_sub_le _ _).trans_lt (max_lt (degree_normLift_lt hP f) hF)
-  rw [← sub_eq_zero, ← (modByMonic_eq_self_iff (hP.map C)).2 hlt]
-  exact (modByMonic_eq_zero_iff_dvd (hP.map C)).2 (AdjoinRoot.mk_eq_mk.1 hmk)
+  exact (AdjoinRoot.mk_eq_mk_iff_of_degree_lt (hP.map C)
+    (by rw [hdeg]; exact degree_normLift_lt hP f) (by rwa [hdeg])).1 hmk
 
 /-- A polynomial over the base ring lifts to a constant in `y` when `P` is nonconstant. -/
 @[simp]
@@ -360,9 +358,8 @@ theorem isUnit_adjoinRootNorm_iff (hP : P.Monic) {f : (AdjoinRoot P)[X]} :
 
 /-- The norm preserves divisibility. -/
 theorem adjoinRootNorm_dvd_adjoinRootNorm (hP : P.Monic) {f g : (AdjoinRoot P)[X]} (h : f ∣ g) :
-    adjoinRootNorm hP f ∣ adjoinRootNorm hP g := by
-  obtain ⟨c, rfl⟩ := h
-  exact ⟨_, adjoinRootNorm_mul hP f c⟩
+    adjoinRootNorm hP f ∣ adjoinRootNorm hP g :=
+  _root_.map_dvd (adjoinRootNormHom hP) h
 
 /-- **The norm as a product of conjugates**: if `P` splits in a domain `Ω`, that is, has `deg P`
 roots there, counted with multiplicity, then the image of `N(f)` in `Ω[x]` is the product of the
@@ -523,8 +520,7 @@ theorem associated_prod_gcd_of_squarefree_adjoinRootNorm (hP : P.Monic)
     have h := pairwise_isCoprime_map_primeFactors φ N
       (mem_primeFactors.2 (Multiset.mem_toFinset.1 hG))
       (mem_primeFactors.2 (Multiset.mem_toFinset.1 hG')) hne
-    exact (h.of_isCoprime_of_dvd_left (gcd_dvd_right f _)).of_isCoprime_of_dvd_right
-      (gcd_dvd_right f _)
+    exact h.mono (gcd_dvd_right f _) (gcd_dvd_right f _)
 
 omit [DecidableEq K] in
 /-- **Irreducibility of the gcds with the factors of the norm**: for `P` irreducible and `N(f)`
