@@ -159,8 +159,8 @@ private theorem mem_range_and_lift_eq_smul {V : Type*}
   let c : framedFlatRegularLocus IB IG hβ y₀ hy₀ :=
     ⟨_, (smul_mem_framedFlatRegularLocus_iff hβ hy₀ (QuotientGroup.mk u)).2 (τ v).property⟩
   have hc : framedFlatRegularLocusHolonomy IB IG hβ y₀ hy₀ c = σ w := Subtype.ext <| by
-    rw [coe_framedFlatRegularLocusHolonomy, framedFlatModuliHolonomy_mk_smul, h, ← hτ v hv,
-      coe_framedFlatRegularLocusHolonomy]
+    rw [coe_framedFlatRegularLocusHolonomy, framedFlatModuliHolonomy_smul,
+      quotientBasedGaugeGroupEquivRange_mk, h, ← hτ v hv, coe_framedFlatRegularLocusHolonomy]
   exact ⟨⟨c, hc⟩, congrArg Subtype.val <|
     (isOpenEmbedding_framedFlatRegularLocusHolonomy hβ hy₀).injective <|
       (hτ w ⟨c, hc⟩).trans hc.symm⟩

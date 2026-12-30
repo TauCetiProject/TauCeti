@@ -398,17 +398,6 @@ theorem framedFlatModuliHolonomy_smul (hβ : ∀ a b : GroupLieAlgebra IG G, β 
   rw [MulAction.orbitRel.Quotient.mk_smul_mk, framedFlatModuliHolonomy_mk,
     framedFlatModuliHolonomy_mk, quotientBasedGaugeGroupEquivRange_mk, flatHolonomy_smul]
 
-/-- The framed holonomy map intertwines the action of the class of a gauge function `u` modulo the
-based gauge group with conjugation by `u(x₀)`. -/
-theorem framedFlatModuliHolonomy_mk_smul (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
-    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
-    (u : gaugeGroup G P IB IG) (c : framedFlatModuli IB IG hβ x₀) :
-    framedFlatModuliHolonomy IB IG hβ x₀ hx₀
-        ((QuotientGroup.mk u : gaugeGroup G P IB IG ⧸ basedGaugeGroup IB IG x₀) • c) =
-      ConjAct.toConjAct ((u : ManifoldTotalSpace G P → G) x₀) •
-        framedFlatModuliHolonomy IB IG hβ x₀ hx₀ c := by
-  rw [framedFlatModuliHolonomy_smul, quotientBasedGaugeGroupEquivRange_mk]
-
 variable (IB IG) in
 /-- The **holonomy map of the moduli space** of flat connections: the conjugacy class of the
 holonomy representation `π₁(B, b) →* G` based at a point `x₀` over `b`, which is invariant under
