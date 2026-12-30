@@ -558,7 +558,8 @@ variable (σ : ι ≃ κ) (he : ∀ i, e' (σ i) = e i) (hσD : D'.submatrix σ 
 /-- **Relabelling the generators.** A bijection `σ` of the generators which preserves the degrees
 and the entries of the matrices, `e' (σ i) = e i` and `D' (σ i) (σ k) = D i k`, gives an
 isomorphism of the complexes of the graded matrices, sending each generator `i` to `σ i`
-(`TauCeti.gradedMatrixComplexIsoOfEquiv_hom_f_basis`). -/
+(`TauCeti.gradedMatrixComplexIsoOfEquiv_hom_f_basis`), with inverse sending `k` to `σ.symm k`
+(`TauCeti.gradedMatrixComplexIsoOfEquiv_inv_f_basis`). -/
 def gradedMatrixComplexIsoOfEquiv :
     gradedMatrixComplex e D hD hDD ≅ gradedMatrixComplex e' D' hD' hDD' :=
   let σ' (a : A) : {i // e i = a} ≃ {k // e' k = a} := σ.subtypeEquiv fun i ↦ by rw [he]
@@ -577,6 +578,25 @@ theorem gradedMatrixComplexIsoOfEquiv_hom_f_basis (a : A) (i : {i // e i = a}) :
       gradedMatrixComplexBasis e' D' hD' hDD' a ⟨σ i, (he i).trans i.property⟩ := by
   rw [gradedMatrixComplexIsoOfEquiv, Iso.symm_hom, isoGradedMatrixComplexOfBasis_inv_f_basis,
     Basis.reindex_apply, Equiv.symm_symm, Equiv.subtypeEquiv_apply]
+
+/-- The inverse of `TauCeti.gradedMatrixComplexIsoOfEquiv` sends each generator `k` to
+`σ.symm k`. -/
+@[simp]
+theorem gradedMatrixComplexIsoOfEquiv_inv_f_basis (a : A) (k : {k // e' k = a}) :
+    ((gradedMatrixComplexIsoOfEquiv (hD := hD) (hDD := hDD) (hD' := hD') (hDD' := hDD') σ he
+        hσD).inv.f a).hom (gradedMatrixComplexBasis e' D' hD' hDD' a k) =
+      gradedMatrixComplexBasis e D hD hDD a
+        ⟨σ.symm k, (he _).symm.trans ((congrArg e' (σ.apply_symm_apply k)).trans k.property)⟩ := by
+  have hk : gradedMatrixComplexBasis e' D' hD' hDD' a k =
+      ((gradedMatrixComplexIsoOfEquiv (hD := hD) (hDD := hDD) (hD' := hD') (hDD' := hDD') σ he
+        hσD).hom.f a).hom (gradedMatrixComplexBasis e D hD hDD a
+          ⟨σ.symm k,
+            (he _).symm.trans ((congrArg e' (σ.apply_symm_apply k)).trans k.property)⟩) := by
+    rw [gradedMatrixComplexIsoOfEquiv_hom_f_basis]
+    exact congrArg _ (Subtype.ext (σ.apply_symm_apply k).symm)
+  rw [hk, ← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f,
+    Iso.hom_inv_id, HomologicalComplex.id_f]
+  exact ModuleCat.id_apply _ _
 
 end OfEquiv
 

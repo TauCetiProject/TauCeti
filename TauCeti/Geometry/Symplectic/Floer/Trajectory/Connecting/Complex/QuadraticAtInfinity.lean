@@ -16,8 +16,9 @@ Let `V` be a finite-dimensional real inner product space with a symplectic form 
 `ω(v, J₀ w) = ⟪v, w⟫` for an almost complex structure `J₀`, for instance a complex inner product
 space with `ω = Im ⟪·, ·⟫` and `J₀` the multiplication by `i`. Let `H` be a Hamiltonian which is
 `a ‖x‖² + b(t)` outside the ball of radius `R`, with a slope `a` that is not an integer multiple of
-`π`, and let `J` be a family of almost complex structures of contact type outside this ball. Then
-all one-periodic orbits of `H` and all connecting trajectories between them lie in the ball. So the
+`π`, and let `J` be a family of almost complex structures which outside this ball are of contact
+type and satisfy `ω(v, J v) ≥ 0`. Then all one-periodic orbits of `H` and all connecting
+trajectories between them lie in the ball. So the
 Floer complex can be formed from *all* orbits and *all* trajectories in `V`: the set `K` in which
 the orbits and trajectories of `TauCeti.SymplecticForm.floerComplex` are counted may be all of `V`,
 or any other set containing the ball, and the complex does not depend on it.
@@ -26,14 +27,15 @@ For every set `K` containing the ball, this file proves:
 
 * its Floer complex is that of the ball, by the isomorphism sending each orbit to itself
   (`TauCeti.SymplecticForm.floerComplexIsoOfClosedBallSubset`);
-* the orbits `x` with `-A_H(x) < c` span a subcomplex, whose quotient is the complex of the other
-  orbits (`TauCeti.SymplecticForm.actionShortComplex_floerTwistingCocycle_shortExact`), for
-  coefficients in any differential graded module, since the differential strictly raises the
-  action
+* if moreover `H` is one-periodic in time and `J` is tamed by `ω` everywhere, the orbits `x` with
+  `-A_H(x) < c` span a subcomplex, whose quotient is the complex of the other orbits
+  (`TauCeti.SymplecticForm.actionShortComplex_floerTwistingCocycle_shortExact`), for coefficients
+  in any differential graded module, since then the differential strictly raises the action
   (`TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero_of_closedBall_subset`).
 
-That there are finitely many orbits is
-`TauCeti.SymplecticForm.finite_periodicOrbitsIn_of_eq_mul_norm_sq_add`, and that the Floer matrix
+If the one-periodic orbits are nondegenerate and the suspended Hamiltonian vector field is globally
+Lipschitz, there are finitely many of them, by
+`TauCeti.SymplecticForm.finite_periodicOrbitsIn_of_eq_mul_norm_sq_add`. That the Floer matrix
 squares to zero for regular data is
 `TauCeti.SymplecticForm.floerMatrix_mul_self_eq_zero_of_closedBall_subset`.
 
@@ -77,7 +79,8 @@ complex structure `J₀`. For a Hamiltonian which is `a ‖x‖² + b(t)` outsid
 with `a` not an integer multiple of `π`, and almost complex structures of contact type with
 `ω(v, J v) ≥ 0` there, the Floer complex of the ball is isomorphic to that of every set `K`
 containing the ball, by the isomorphism sending each orbit to itself
-(`TauCeti.SymplecticForm.floerComplexIsoOfClosedBallSubset_hom_f_basis`). -/
+(`TauCeti.SymplecticForm.floerComplexIsoOfClosedBallSubset_hom_f_basis`,
+`TauCeti.SymplecticForm.floerComplexIsoOfClosedBallSubset_inv_f_basis`). -/
 noncomputable def floerComplexIsoOfClosedBallSubset :
     ω.floerComplex J (closedBall 0 R) hH₂ hsq₀ ≅ ω.floerComplex J K hH₂ hsq :=
   ω.floerComplexIsoOfEquiv J _ hH₂ hsq₀ (periodicOrbitsInClosedBallEquiv hg hR ha hHR hK)
@@ -94,6 +97,20 @@ theorem floerComplexIsoOfClosedBallSubset_hom_f_basis (n : ℤ)
       ω.floerComplexBasis J K hH₂ hsq n ⟨periodicOrbitsInClosedBallEquiv hg hR ha hHR hK x,
         (floerDegree_periodicOrbitsInClosedBallEquiv hg hR ha hHR hK hH₂ x).trans x.property⟩ :=
   ω.floerComplexIsoOfEquiv_hom_f_basis J _ hH₂ hsq₀ _ _ _ n x
+
+/-- The inverse of `TauCeti.SymplecticForm.floerComplexIsoOfClosedBallSubset` sends each orbit in
+`K` to the same orbit in the ball. -/
+@[simp]
+theorem floerComplexIsoOfClosedBallSubset_inv_f_basis (n : ℤ)
+    (y : {y : ω.periodicOrbitsIn H K // floerDegree hH₂ y = n}) :
+    ((floerComplexIsoOfClosedBallSubset hg hR ha hHR hK hJ hJx hJt (hsq₀ := hsq₀)
+        (hsq := hsq)).inv.f n).hom (ω.floerComplexBasis J K hH₂ hsq n y) =
+      ω.floerComplexBasis J (closedBall 0 R) hH₂ hsq₀ n
+        ⟨(periodicOrbitsInClosedBallEquiv hg hR ha hHR hK).symm y,
+          (floerDegree_periodicOrbitsInClosedBallEquiv hg hR ha hHR hK hH₂ _).symm.trans
+            ((congrArg _ ((periodicOrbitsInClosedBallEquiv hg hR ha hHR hK).apply_symm_apply
+              y)).trans y.property)⟩ :=
+  ω.floerComplexIsoOfEquiv_inv_f_basis J _ hH₂ hsq₀ _ _ _ n y
 
 end Complex
 
@@ -112,12 +129,12 @@ variable {A : Type uA} {M : Type uM} [Ring A] [Algebra (ZMod 2) A] [AddCommGroup
   {dM : M →ₗ[ZMod 2] M}
 
 /-- **The action filtration of the Floer complex.** Let `ω(v, J₀ w) = ⟪v, w⟫` for an almost complex
-structure `J₀`. For a Hamiltonian which is `a ‖x‖² + b(t)` outside the ball of radius `R`, with `a`
-not an integer multiple of `π`, and almost complex structures tamed by `ω` and of contact type
-outside the ball, let `K` be a set containing the ball, for instance all of `V`. For every `c`, the
-Floer complex with coefficients in a differential graded module `M`, restricted to the orbits `x`
-in `K` with `-A_H(x) < c`, is a subcomplex of the Floer complex, whose quotient is the complex of
-the orbits with `-A_H(x) ≥ c`. -/
+structure `J₀`. For a Hamiltonian which is one-periodic in time and `a ‖x‖² + b(t)` outside the ball
+of radius `R`, with `a` not an integer multiple of `π`, and almost complex structures tamed by `ω`
+and of contact type outside the ball, let `K` be a set containing the ball, for instance all of
+`V`. For every `c`, the Floer complex with coefficients in a differential graded module `M`,
+restricted to the orbits `x` in `K` with `-A_H(x) < c`, is a subcomplex of the Floer complex, whose
+quotient is the complex of the orbits with `-A_H(x) ≥ c`. -/
 theorem actionShortComplex_floerTwistingCocycle_shortExact (hHper : Periodic H 1)
     (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJx : ∀ t x, R < ‖x‖ → ∀ v, ⟪x, J t x v⟫ = -ω x v) (hJt : ∀ t x, ω.Tames (J t x))

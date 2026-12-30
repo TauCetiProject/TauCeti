@@ -32,12 +32,13 @@ in two forms.
   in `M`: it is the tensor product of `M` with the Floer complex
   (`TauCeti.SymplecticForm.tensorFloerComplexIso`).
 
-**The action filtration.** Floer trajectories raise the action
-`TauCeti.SymplecticForm.hamiltonianAction`, so the differential lowers its negative
-`-A_H(x) = -½ ∫ ω(x, x') dt - ∫ H(t, x(t)) dt`, the action in the convention of the reference by
-Barraud, Damian, Humilière and Oancea. In the form
+**The action filtration.** When the nonzero entries of the Floer matrix raise the action
+`TauCeti.SymplecticForm.hamiltonianAction`, as they do for a one-periodic `H` and a compact set `K`
+on which `ω` tames `J` (`TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero`), the
+differential lowers its negative `-A_H(x) = -½ ∫ ω(x, x') dt - ∫ H(t, x(t)) dt`, the action in the
+convention of the reference by Barraud, Damian, Humilière and Oancea. In the form
 `TauCeti.SymplecticForm.floerTwistingCocycle_m_eq_zero_of_neg_hamiltonianAction_lt` this is the
-hypothesis of the general results on action filtrations of twisted complexes: the orbits with
+hypothesis of the general results on action filtrations of twisted complexes: then the orbits with
 `-A_H < b` span a subcomplex, whose quotient is the complex of the orbits with `-A_H ≥ b`
 (`TauCeti.TwistingCocycle.actionShortComplex_shortExact`), and the classes represented below the
 level `b` are the image of the cohomology of the subcomplex
@@ -154,6 +155,19 @@ theorem floerComplexIsoOfEquiv_hom_f_basis (e : ω.periodicOrbitsIn H K ≃ ω.p
       ω.floerComplexBasis J' K' hH' hsq' n ⟨e x, (hdeg x).trans x.property⟩ :=
   gradedMatrixComplexIsoOfEquiv_hom_f_basis e hdeg hmat n x
 
+/-- The inverse of `TauCeti.SymplecticForm.floerComplexIsoOfEquiv` sends each orbit `y` to
+`e.symm y`. -/
+@[simp]
+theorem floerComplexIsoOfEquiv_inv_f_basis (e : ω.periodicOrbitsIn H K ≃ ω.periodicOrbitsIn H' K')
+    (hdeg : ∀ x, floerDegree hH' (e x) = floerDegree hH x)
+    (hmat : (ω.floerMatrix J' K' hH').submatrix e e = ω.floerMatrix J K hH) (n : ℤ)
+    (y : {y : ω.periodicOrbitsIn H' K' // floerDegree hH' y = n}) :
+    ((ω.floerComplexIsoOfEquiv J K hH hsq (hsq' := hsq') e hdeg hmat).inv.f n).hom
+        (ω.floerComplexBasis J' K' hH' hsq' n y) =
+      ω.floerComplexBasis J K hH hsq n
+        ⟨e.symm y, (hdeg _).symm.trans ((congrArg _ (e.apply_symm_apply y)).trans y.property)⟩ :=
+  gradedMatrixComplexIsoOfEquiv_inv_f_basis e hdeg hmat n y
+
 end Complex
 
 /-- The Floer matrix raises the degree, written as the double negative `-(-floerDegree hH x)` of
@@ -218,7 +232,8 @@ theorem op_floerTwistingCocycle_m_smul (x y : ω.periodicOrbitsIn H K) (α : M) 
 module `M` over `𝒜`, the twisted complex of the Floer twisting cocycle with coefficients in `M` is
 the tensor product of the underlying complex of `M` with the Floer complex over `ZMod 2`. It sends
 `α ⊗ x` to `α ⊗ x`
-(`twistedCochainComplexXEquiv_tensorFloerComplexIso_hom_f_ιTensorObj_tmul_basis`). The space `V` and
+(`twistedCochainComplexXEquiv_tensorFloerComplexIso_hom_f_ιTensorObj_tmul_basis`), and so does its
+inverse (`tensorFloerComplexIso_inv_f_twistedCochainComplexXEquiv_symm_single`). The space `V` and
 the module `M` live in the universe of `ZMod 2`, where the monoidal category of complexes is
 formed. -/
 def tensorFloerComplexIso :
@@ -256,6 +271,39 @@ theorem twistedCochainComplexXEquiv_tensorFloerComplexIso_hom_f_ιTensorObj_tmul
   open TwistingCocycle in
   exact twistedCochainComplexXEquiv_twistedCochainComplexMatrixTensorIso_hom_f_ιTensorObj_tmul_basis
     hM _ _ _ hsq _ p q n hpq α _
+
+/-- The inverse of `TauCeti.SymplecticForm.tensorFloerComplexIso` sends `α ⊗ x` to `α ⊗ x`: the
+family `Pi.single x α`, for an orbit `x` and an element `α` of degree `n - floerDegree hH x` of the
+coefficients, goes to the tensor product of `α` with the orbit `x` of degree `floerDegree hH x`. -/
+@[simp]
+theorem tensorFloerComplexIso_inv_f_twistedCochainComplexXEquiv_symm_single
+    [DecidableEq (ω.periodicOrbitsIn H K)] (n : ℤ) (x : ω.periodicOrbitsIn H K)
+    (α : (gradedCochainComplex ℳ dM hM.isHomogeneous (fun _ x ↦ hM.sq_zero x)).X
+      (n + -floerDegree hH x))
+    (hα : Pi.single x (gradedCochainComplexXEquiv (n + -floerDegree hH x) α : M) ∈
+      twistedTotalGrading ℳ (fun x ↦ -floerDegree hH x) n) :
+    ((tensorFloerComplexIso J K hH hsq hM).inv.f n).hom
+        ((twistedCochainComplexXEquiv (floerTwistingCocycle J K hH h hsq).mem_graded
+          (floerTwistingCocycle J K hH h hsq).twisting hM n).symm
+            ⟨Pi.single x (gradedCochainComplexXEquiv (n + -floerDegree hH x) α : M), hα⟩) =
+      (HomologicalComplex.ιTensorObj
+        (gradedCochainComplex ℳ dM hM.isHomogeneous (fun _ x ↦ hM.sq_zero x))
+        (ω.floerComplex J K hH hsq) (n + -floerDegree hH x) (floerDegree hH x) n (by ring)).hom
+          (α ⊗ₜ ω.floerComplexBasis J K hH hsq (floerDegree hH x) ⟨x, rfl⟩) := by
+  have hsingle : (twistedCochainComplexXEquiv (floerTwistingCocycle J K hH h hsq).mem_graded
+      (floerTwistingCocycle J K hH h hsq).twisting hM n).symm
+        ⟨Pi.single x (gradedCochainComplexXEquiv (n + -floerDegree hH x) α : M), hα⟩ =
+      ((tensorFloerComplexIso J K hH hsq hM).hom.f n).hom
+        ((HomologicalComplex.ιTensorObj
+          (gradedCochainComplex ℳ dM hM.isHomogeneous (fun _ x ↦ hM.sq_zero x))
+          (ω.floerComplex J K hH hsq) (n + -floerDegree hH x) (floerDegree hH x) n (by ring)).hom
+            (α ⊗ₜ ω.floerComplexBasis J K hH hsq (floerDegree hH x) ⟨x, rfl⟩)) :=
+    (twistedCochainComplexXEquiv _ _ hM n).symm_apply_eq.2 <| Subtype.ext
+      (twistedCochainComplexXEquiv_tensorFloerComplexIso_hom_f_ιTensorObj_tmul_basis J K hH hsq hM
+        _ _ n _ α ⟨x, rfl⟩).symm
+  rw [hsingle, ← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f,
+    Iso.hom_inv_id, HomologicalComplex.id_f]
+  exact ModuleCat.id_apply _ _
 
 end Tensor
 
