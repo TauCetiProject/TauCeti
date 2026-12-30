@@ -73,6 +73,11 @@ decomposition law above `2` in that case.
 * `TauCeti.Multiquadratic.exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three`: every
   prime above `2` has an inertia element negating a given square root of an integer that is `2` or
   `3` modulo `4`.
+* `TauCeti.Multiquadratic.forall_mem_inertia_apply_eq_self_iff`: congruences deciding whether
+  `ℚ(√a, √e)` is unramified over `ℚ(√a)` at `2`, for `a` and `e` not divisible by `4`.
+* `TauCeti.Multiquadratic.exists_mem_stabilizer_apply_eq_self_and_apply_eq_neg`: every prime above
+  `2` has a decomposition element fixing a given square root of an integer that is `2` or `3` modulo
+  `4` and negating a given square root of an integer that is `5` modulo `8`.
 * `TauCeti.Multiquadratic.card_inertia_le_four` and
   `TauCeti.Multiquadratic.ramificationIdx_le_four`: the inertia group above `2` has at most four
   elements.
@@ -143,44 +148,69 @@ theorem exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three [IsGalois �
   exact ⟨τ, hτ, (AlgEquiv.apply_div_eq_neg_iff τ he'
     (map_intCast τ e)).mp hτx⟩
 
-/-! ### Inertia elements fixing products of roots -/
+/-! ### Inertia elements fixing or negating products of roots -/
+
+section MulRoots
+
+variable {x y : K} {a e : ℤ} (hx : x ^ 2 = algebraMap ℤ K a) (hy : y ^ 2 = algebraMap ℤ K e)
+  (Q : Ideal (𝓞 K)) [Q.LiesOver (span {(2 : ℤ)})]
+
+/-- Inertia above `2` fixes `w` when `w / 2` squares to an integer that is `1` modulo `4`. -/
+private theorem apply_eq_self_of_div_two {τ : K ≃ₐ[ℚ] K} (hτ : τ ∈ Q.inertia (K ≃ₐ[ℚ] K)) {w : K}
+    {c : ℤ} (hw : (w / 2) ^ 2 = algebraMap ℤ K c) (hc : c % 4 = 1) : τ w = w := by
+  have h := apply_eq_self_of_mem_inertia_of_mod_four_eq_one hw hc Q hτ
+  rwa [map_div₀, map_ofNat, div_left_inj₀ two_ne_zero] at h
+
+include hx hy
+
+/-- Inertia above `2` fixes `√a √e` when `a` and `e` are both `3` modulo `4`. -/
+private theorem apply_mul_eq_mul_of_mod_four_eq_three {τ : K ≃ₐ[ℚ] K}
+    (hτ : τ ∈ Q.inertia (K ≃ₐ[ℚ] K)) (ha : a % 4 = 3) (he : e % 4 = 3) : τ (x * y) = x * y :=
+  apply_eq_self_of_mem_inertia_of_mod_four_eq_one (c := a * e)
+    (by rw [mul_pow, hx, hy, map_mul]) (by rw [Int.mul_emod, ha, he]; norm_num) Q hτ
+
+/-- Inertia above `2` fixes `√a √e` when `a` and `e` are even, not divisible by `4` and congruent
+modulo `8`: then `√a √e / 2` squares to the product of two odd integers congruent modulo `4`. -/
+private theorem apply_mul_eq_mul_of_mod_eight_eq {τ : K ≃ₐ[ℚ] K}
+    (hτ : τ ∈ Q.inertia (K ≃ₐ[ℚ] K)) (ha4 : ¬(4 : ℤ) ∣ a) (ha : 2 ∣ a) (he : 2 ∣ e)
+    (hae : a % 8 = e % 8) : τ (x * y) = x * y := by
+  have h := mul_div_intCast_sq_eq hx hy ha he (c := 2) (by norm_num)
+  rw [Int.cast_ofNat] at h
+  refine apply_eq_self_of_div_two Q hτ h ?_
+  rcases (by omega : a / 2 % 4 = 1 ∨ a / 2 % 4 = 3) with h | h <;>
+    rw [Int.mul_emod, h, (by omega : e / 2 % 4 = a / 2 % 4), h] <;> norm_num
+
+/-- For `a`, `e` not divisible by `4`, some inertia element above `2` negates `√a √e` when `e` is
+not `1 mod 4` and neither of the previous two lemmas applies: then `a e`, or `a e / 4` if `a` and
+`e` are even, is `2` or `3` modulo `4`. -/
+private theorem exists_mem_inertia_apply_mul_eq_neg [IsGalois ℚ K] [Q.IsPrime]
+    (ha : ¬(4 : ℤ) ∣ a) (he : ¬(4 : ℤ) ∣ e)
+    (h : ¬(e % 4 = 1 ∨ (a % 4 = 3 ∧ e % 4 = 3) ∨ (e % 2 = 0 ∧ e % 8 = a % 8))) :
+    ∃ τ ∈ Q.inertia (K ≃ₐ[ℚ] K), τ (x * y) = -(x * y) := by
+  by_cases h2 : a % 4 = 2 ∧ e % 4 = 2
+  · have hxy := mul_div_intCast_sq_eq hx hy (by omega) (by omega) (c := 2) (by norm_num)
+    rw [Int.cast_ofNat] at hxy
+    obtain ⟨τ, hτ, hτx⟩ := exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three hxy (.inr (by
+      rcases (by omega : a / 2 % 4 = 1 ∧ e / 2 % 4 = 3 ∨ a / 2 % 4 = 3 ∧ e / 2 % 4 = 1) with
+        ⟨h, h'⟩ | ⟨h, h'⟩ <;> rw [Int.mul_emod, h, h'] <;> norm_num)) Q
+    exact ⟨τ, hτ, (AlgEquiv.apply_div_eq_neg_iff τ two_ne_zero (map_ofNat τ 2)).mp hτx⟩
+  · refine exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three (c := a * e)
+      (by rw [mul_pow, hx, hy, map_mul]) ?_ Q
+    rcases (by omega : a % 4 = 1 ∧ e % 4 = 2 ∨ a % 4 = 1 ∧ e % 4 = 3 ∨ a % 4 = 2 ∧ e % 4 = 3 ∨
+      a % 4 = 3 ∧ e % 4 = 2) with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩ <;>
+      rw [Int.mul_emod, h, h'] <;> norm_num
+
+end MulRoots
 
 section Fixing
 
 variable (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i)) (hd : ∀ i, ¬ (4 : ℤ) ∣ d i)
-  (Q : Ideal (𝓞 K)) [Q.LiesOver (span {(2 : ℤ)})] {τ : K ≃ₐ[ℚ] K}
-  (hτ : τ ∈ Q.inertia (K ≃ₐ[ℚ] K))
 
 section MemInertia
 
-include hτ
-
-/-- Inertia above `2` fixes `w` when `w / 2` squares to an integer that is `1` modulo `4`. -/
-private theorem apply_eq_self_of_div_two {w : K} {c : ℤ} (hw : (w / 2) ^ 2 = algebraMap ℤ K c)
-    (hc : c % 4 = 1) : τ w = w := by
-  have h := apply_eq_self_of_mem_inertia_of_mod_four_eq_one hw hc Q hτ
-  rwa [map_div₀, map_ofNat, div_left_inj₀ two_ne_zero] at h
-
-include hr
-
-/-- Inertia above `2` fixes `rᵢ rⱼ` when `dᵢ` and `dⱼ` are both `3` modulo `4`. -/
-private theorem apply_mul_eq_mul_of_mod_four_eq_three {i j : ι} (hi : d i % 4 = 3)
-    (hj : d j % 4 = 3) : τ (r i * r j) = r i * r j :=
-  apply_eq_self_of_mem_inertia_of_mod_four_eq_one (c := d i * d j)
-    (by rw [mul_pow, hr i, hr j, map_mul]) (by rw [Int.mul_emod, hi, hj]; norm_num) Q hτ
-
-include hd
-
-/-- Inertia above `2` fixes `rᵢ rⱼ` when `dᵢ` and `dⱼ` are even and congruent modulo `8`: then
-`rᵢ rⱼ / 2` squares to the product of two odd integers congruent modulo `4`. -/
-private theorem apply_mul_eq_mul_of_mod_eight_eq {i j : ι} (hi : 2 ∣ d i) (hj : 2 ∣ d j)
-    (hij : d i % 8 = d j % 8) : τ (r i * r j) = r i * r j := by
-  have hi4 := hd i
-  have h := mul_div_intCast_sq_eq (hr i) (hr j) hi hj (c := 2) (by norm_num)
-  rw [Int.cast_ofNat] at h
-  refine apply_eq_self_of_div_two Q hτ h ?_
-  rcases (by omega : d i / 2 % 4 = 1 ∨ d i / 2 % 4 = 3) with h | h <;>
-    rw [Int.mul_emod, h, (by omega : d j / 2 % 4 = d i / 2 % 4), h] <;> norm_num
+variable (Q : Ideal (𝓞 K)) [Q.LiesOver (span {(2 : ℤ)})] {τ : K ≃ₐ[ℚ] K}
+  (hτ : τ ∈ Q.inertia (K ≃ₐ[ℚ] K))
+include hτ hr hd
 
 /-- Inertia above `2` fixes `r_b r_c rᵢ` when `d_b` is `3` modulo `4` and `d_c`, `dᵢ` are even and
 incongruent modulo `8`: then `r_b r_c rᵢ / 2` squares to the product of three odd integers, two of
@@ -204,6 +234,49 @@ private theorem root_ne_zero (i : ι) : r i ≠ 0 :=
   ne_zero_of_pow_eq_intCast two_ne_zero (hr i) fun h => hd i (h ▸ dvd_zero 4)
 
 end Fixing
+
+/-! ### Inertia over a quadratic field -/
+
+/-- **Inertia over a quadratic field at `2`.** Let `a`, `e` be integers not divisible by `4` with
+square roots `x`, `y` in a number field `K` that is Galois over `ℚ`, and let `Q` be a prime of `𝓞 K`
+above `2`. The elements of the inertia group of `Q` that fix `x` all fix `y`, that is, `ℚ(√a, √e)`
+is unramified over `ℚ(√a)` below `Q`, exactly when `e ≡ 1 mod 4`, or `a ≡ e ≡ 3 mod 4`, or `e` is
+even and `e ≡ a mod 8`. -/
+theorem forall_mem_inertia_apply_eq_self_iff [IsGalois ℚ K] {a e : ℤ} (ha : ¬(4 : ℤ) ∣ a)
+    (he : ¬(4 : ℤ) ∣ e) {x y : K} (hx : x ^ 2 = algebraMap ℤ K a) (hy : y ^ 2 = algebraMap ℤ K e)
+    (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(2 : ℤ)})] :
+    (∀ τ ∈ Q.inertia (K ≃ₐ[ℚ] K), τ x = x → τ y = y) ↔
+      e % 4 = 1 ∨ (a % 4 = 3 ∧ e % 4 = 3) ∨ (e % 2 = 0 ∧ e % 8 = a % 8) := by
+  have hx0 : x ≠ 0 := ne_zero_of_pow_eq_intCast two_ne_zero hx fun h ↦ ha (h ▸ dvd_zero 4)
+  have hy0 : y ≠ 0 := ne_zero_of_pow_eq_intCast two_ne_zero hy fun h ↦ he (h ▸ dvd_zero 4)
+  constructor
+  · intro h
+    by_contra hcond
+    -- Inertia elements `τ`, `ρ` negating `y` and `x y` both negate `x`, so `τ ρ` fixes `x` and
+    -- negates `y`.
+    have hneg {σ : K ≃ₐ[ℚ] K} (hσ : σ ∈ Q.inertia (K ≃ₐ[ℚ] K)) (hσy : σ y = -y) : σ x = -x :=
+      (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq σ hx).resolve_left fun h1 ↦
+        self_ne_neg.mpr hy0 ((h σ hσ h1).symm.trans hσy)
+    obtain ⟨τ, hτ, hτy⟩ :=
+      exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three hy (by omega) Q
+    obtain ⟨ρ, hρ, hρv⟩ := exists_mem_inertia_apply_mul_eq_neg hx hy Q ha he hcond
+    rw [map_mul] at hρv
+    have hρx : ρ x = -x := (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq ρ hx).resolve_left fun h1 ↦ by
+      rw [h ρ hρ h1, h1] at hρv
+      exact self_ne_neg.mpr (mul_ne_zero hx0 hy0) hρv
+    have hρy : ρ y = y := by
+      rw [hρx, neg_mul, neg_inj] at hρv
+      exact mul_left_cancel₀ hx0 hρv
+    have h2 := hneg (mul_mem hτ hρ) (by simp [hρy, hτy])
+    exact self_ne_neg.mpr hx0 (by simpa [hρx, hneg hτ hτy] using h2)
+  · intro hcond τ hτ hτx
+    have hreg : IsLeftRegular x := (IsRegular.of_ne_zero hx0).left
+    rcases hcond with he1 | ⟨ha3, he3⟩ | ⟨he2, hea⟩
+    · exact apply_eq_self_of_mem_inertia_of_mod_four_eq_one hy he1 Q hτ
+    · exact (AlgEquiv.apply_mul_eq_mul_iff τ hreg hτx).mp
+        (apply_mul_eq_mul_of_mod_four_eq_three hx hy Q hτ ha3 he3)
+    · exact (AlgEquiv.apply_mul_eq_mul_iff τ hreg hτx).mp
+        (apply_mul_eq_mul_of_mod_eight_eq hx hy Q hτ ha (by omega) (by omega) hea.symm)
 
 /-! ### Counting inertia elements -/
 
@@ -244,11 +317,11 @@ private theorem card_inertia_le_four_of_mod_four_eq_three {b c : ι} (hb : d b %
   refine eq_one_of_mem_inertia hr htop Q hτ (fun i hi => ?_) fun i hi => ?_
   · exact (AlgEquiv.apply_mul_eq_mul_iff τ
       (IsRegular.of_ne_zero (root_ne_zero hr hd b)).left hτb).mp
-      (apply_mul_eq_mul_of_mod_four_eq_three hr Q hτ hb hi)
+      (apply_mul_eq_mul_of_mod_four_eq_three (hr b) (hr i) Q hτ hb hi)
   · by_cases hci : d c % 8 = d i % 8
     · exact (AlgEquiv.apply_mul_eq_mul_iff τ
         (IsRegular.of_ne_zero (root_ne_zero hr hd c)).left hτc).mp
-        (apply_mul_eq_mul_of_mod_eight_eq hr hd Q hτ hc hi hci)
+        (apply_mul_eq_mul_of_mod_eight_eq (hr c) (hr i) Q hτ (hd c) hc hi hci)
     · exact (AlgEquiv.apply_mul_eq_mul_iff τ
         (IsRegular.of_ne_zero (mul_ne_zero (root_ne_zero hr hd b) (root_ne_zero hr hd c))).left
         (by rw [map_mul, hτb, hτc])).mp
@@ -275,10 +348,10 @@ private theorem card_inertia_le_four_of_mod_eight {c₂ c₆ : ι} (h₂ : d c�
     by_cases hi₂ : d i % 8 = 2
     · exact (AlgEquiv.apply_mul_eq_mul_iff τ
         (IsRegular.of_ne_zero (root_ne_zero hr hd c₂)).left hτ₂).mp
-        (apply_mul_eq_mul_of_mod_eight_eq hr hd Q hτ hd₂ hi (by omega))
+        (apply_mul_eq_mul_of_mod_eight_eq (hr c₂) (hr i) Q hτ (hd c₂) hd₂ hi (by omega))
     · exact (AlgEquiv.apply_mul_eq_mul_iff τ
         (IsRegular.of_ne_zero (root_ne_zero hr hd c₆)).left hτ₆).mp
-        (apply_mul_eq_mul_of_mod_eight_eq hr hd Q hτ hd₆ hi (by omega))
+        (apply_mul_eq_mul_of_mod_eight_eq (hr c₆) (hr i) Q hτ (hd c₆) hd₆ hi (by omega))
 
 /-- Outside the cases of ramification index `4`, the inertia group above `2` has at most two
 elements: an inertia element is determined by its sign on a single root. -/
@@ -293,7 +366,7 @@ private theorem card_inertia_le_two
     exact eq_one_of_mem_inertia hr htop Q hτ
       (fun i hi => (AlgEquiv.apply_mul_eq_mul_iff τ
         (IsRegular.of_ne_zero (root_ne_zero hr hd b)).left hτb).mp
-        (apply_mul_eq_mul_of_mod_four_eq_three hr Q hτ hb hi))
+        (apply_mul_eq_mul_of_mod_four_eq_three (hr b) (hr i) Q hτ hb hi))
       fun i hi => absurd (Or.inl ⟨b, i, hb, hi⟩) hcond
   by_cases hC : ∃ c, 2 ∣ d c
   · obtain ⟨c, hc⟩ := hC
@@ -303,7 +376,7 @@ private theorem card_inertia_le_two
     refine eq_one_of_mem_inertia hr htop Q hτ (fun i hi => absurd ⟨i, hi⟩ hB) fun i hi => ?_
     refine (AlgEquiv.apply_mul_eq_mul_iff τ
       (IsRegular.of_ne_zero (root_ne_zero hr hd c)).left hτc).mp
-      (apply_mul_eq_mul_of_mod_eight_eq hr hd Q hτ hc hi ?_)
+      (apply_mul_eq_mul_of_mod_eight_eq (hr c) (hr i) Q hτ (hd c) hc hi ?_)
     have hc4 := hd c
     have hi4 := hd i
     by_contra hne
@@ -343,37 +416,18 @@ private theorem card_inertia_eq_four
   have h2 : IsLeftRegular (2 : K) := (IsRegular.of_ne_zero two_ne_zero).left
   rcases hcond with ⟨b, c, hb, hc⟩ | ⟨c₂, c₆, h₂, h₆⟩
   · have hc4 := hd c
-    refine Subgroup.card_eq_four_of_exists_apply_eq_neg _ h2
+    exact Subgroup.card_eq_four_of_exists_apply_eq_neg _ h2
       (card_inertia_le_four_of_mod_four_eq_three hr htop hd Q hb hc)
       (mul_ne_zero (root_ne_zero hr hd b) (root_ne_zero hr hd c))
       (exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three (hr b) (Or.inr hb) Q)
       (exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three (hr c) (Or.inl (by omega)) Q)
-      (exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three (c := d b * d c)
-        (by rw [mul_pow, hr b, hr c, map_mul]) (Or.inl ?_) Q)
-    -- `d b * d c = 2 (d b * u)` with `d b * u` odd.
-    obtain ⟨u, hu⟩ := hc
-    rw [hu] at hc4 ⊢
-    have hodd : d b * u % 2 = 1 := by
-      rw [Int.mul_emod, (by omega : d b % 2 = 1), (by omega : u % 2 = 1)]
-      norm_num
-    rw [show d b * (2 * u) = 2 * (d b * u) by ring]
-    omega
-  · have hd₂ : 2 ∣ d c₂ := by omega
-    have hd₆ : 2 ∣ d c₆ := by omega
-    refine Subgroup.card_eq_four_of_exists_apply_eq_neg _ h2
+      (exists_mem_inertia_apply_mul_eq_neg (hr b) (hr c) Q (hd b) hc4 (by omega))
+  · exact Subgroup.card_eq_four_of_exists_apply_eq_neg _ h2
       (card_inertia_le_four_of_mod_eight hr htop hd Q h₂ h₆)
       (mul_ne_zero (root_ne_zero hr hd c₂) (root_ne_zero hr hd c₆))
       (exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three (hr c₂) (Or.inl (by omega)) Q)
-      (exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three (hr c₆) (Or.inl (by omega)) Q) ?_
-    -- `r c₂ * r c₆ / 2` squares to `(d c₂ / 2) (d c₆ / 2) ≡ 3 (mod 4)`.
-    have h := mul_div_intCast_sq_eq (hr c₂) (hr c₆) hd₂ hd₆ (c := 2) (by norm_num)
-    rw [Int.cast_ofNat] at h
-    obtain ⟨τ, hτ, hτx⟩ := exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three h
-      (Or.inr (by
-        rw [Int.mul_emod, (by omega : d c₂ / 2 % 4 = 1), (by omega : d c₆ / 2 % 4 = 3)]
-        norm_num)) Q
-    exact ⟨τ, hτ, (AlgEquiv.apply_div_eq_neg_iff τ two_ne_zero
-      (map_ofNat τ 2)).mp hτx⟩
+      (exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three (hr c₆) (Or.inl (by omega)) Q)
+      (exists_mem_inertia_apply_mul_eq_neg (hr c₂) (hr c₆) Q (hd c₂) (hd c₆) (by omega))
 
 /-- **The ramification index above `2` is at most `4`.** Let `K` be generated over `ℚ` by square
 roots of integers not divisible by `4`, and let `Q` be a prime of `𝓞 K` above `2`. Then the
@@ -454,6 +508,28 @@ index-two subgroup containing the inertia group and avoiding `φ` cuts out a qua
 `y`, so `s ≡ 5 (mod 8)`. -/
 
 section ResidueDegree
+
+open scoped Pointwise in
+/-- **A decomposition element fixing `√a` and negating `√b`.** Let `K / ℚ` be Galois, let `x, y ∈ K`
+square to integers `a ≡ 2` or `3 (mod 4)` and `b ≡ 5 (mod 8)`, and let `Q` be a prime of `𝓞 K` above
+`2`. Then some element of the decomposition group of `Q` fixes `x` and negates `y`. -/
+theorem exists_mem_stabilizer_apply_eq_self_and_apply_eq_neg [IsGalois ℚ K] {x y : K} {a b : ℤ}
+    (hx : x ^ 2 = algebraMap ℤ K a) (hy : y ^ 2 = algebraMap ℤ K b) (ha : a % 4 = 2 ∨ a % 4 = 3)
+    (hb : b % 8 = 5) (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(2 : ℤ)})] :
+    ∃ φ ∈ MulAction.stabilizer (K ≃ₐ[ℚ] K) Q, φ x = x ∧ φ y = -y := by
+  -- A Frobenius element `φ` negates `y`. If it negates `x`, correct it by an inertia element that
+  -- negates `x` and fixes `y`.
+  have : Q.LiesOver (span {((2 : ℕ) : ℤ)}) := by simpa
+  obtain ⟨φ, hφ⟩ := exists_isArithFrobAt_int_of_liesOver (p := 2) Q
+  have hφy : φ y = -y := (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq φ hy).resolve_left fun h ↦ by
+    have := (isArithFrobAt_apply_sqrt_eq_self_iff_mod_eight hy (by omega) Q hφ).mp h
+    omega
+  rcases AlgEquiv.apply_eq_or_eq_neg_of_sq_eq φ hx with h | h
+  · exact ⟨φ, hφ.mem_stabilizer, h, hφy⟩
+  · obtain ⟨σ, hσ, hσx⟩ := exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three hx ha Q
+    have hσy := apply_eq_self_of_mem_inertia_of_mod_four_eq_one hy (by omega) Q hσ
+    exact ⟨φ * σ, mul_mem hφ.mem_stabilizer (inertia_le_stabilizer Q hσ), by simp [hσx, h],
+      by simp [hσy, hφy]⟩
 
 /-- **Residue degree two above `2`, intrinsically.** Let `K / ℚ` be Galois with group of exponent
 dividing two, and let `Q` be a prime of `𝓞 K` above `2`, ramified or not. Then `Q` has residue

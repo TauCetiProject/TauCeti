@@ -57,6 +57,8 @@ at `f x`.
 * `OpenPartialHomeomorph.mfderiv_symm_apply_of_hasMFDerivAt_id`: if an open partial homeomorphism
   into its model space has the identity as differential at a point sent to `0`, so does its inverse
   at `0`.
+* `OpenPartialHomeomorph.mfderiv_symm_comp_subtype_apply_of_hasMFDerivAt_id`: the restriction of
+  such an inverse to a subspace `V` has the inclusion of `V` as differential at `0`.
 * `OpenPartialHomeomorph.mvfderiv_eq_fderiv_symm_trans_comp`: for open partial homeomorphisms
   `ψ₁`, `ψ₂` into normed spaces, the differential of `ψ₂` is that of `ψ₁` followed by the
   derivative of the transition `ψ₂ ∘ ψ₁⁻¹`.
@@ -220,6 +222,20 @@ theorem mfderiv_symm_apply_of_hasMFDerivAt_id (e : OpenPartialHomeomorph M E) {x
     rw [hsymm0, he.mfderiv]
     rfl
   exact (h₁ _).symm.trans (e.mfderiv_apply_mfderiv_symm_apply h0 hed hes w)
+
+/-- **Restricted inverse charts.** Let `e` be an open partial homeomorphism from `M` into its model
+space with `e x = 0` and the identity as differential at `x`, and let `V` be a subspace of the model
+space. The restriction `v ↦ e.symm v` of the inverse to `V` has the inclusion of `V` as
+differential at `0`. This is `OpenPartialHomeomorph.mfderiv_symm_apply_of_hasMFDerivAt_id` composed
+with the inclusion. -/
+theorem mfderiv_symm_comp_subtype_apply_of_hasMFDerivAt_id (e : OpenPartialHomeomorph M E) {x : M}
+    (hx : x ∈ e.source) (hex : e x = 0) (hes : MDifferentiableAt 𝓘(𝕜, E) I e.symm 0)
+    (he : HasMFDerivAt I 𝓘(𝕜, E) e x (ContinuousLinearMap.id 𝕜 E)) (V : Submodule 𝕜 E) (v : V) :
+    mfderiv 𝓘(𝕜, V) I (fun v : V ↦ e.symm (v : E)) 0 v = (v : E) := by
+  have h := mfderiv_comp_apply (I := 𝓘(𝕜, V)) (I' := 𝓘(𝕜, E)) (I'' := I) (f := V.subtypeL)
+    (g := e.symm) (0 : V) hes V.subtypeL.mdifferentiableAt v
+  rw [V.subtypeL.mfderiv_eq] at h
+  exact h.trans (e.mfderiv_symm_apply_of_hasMFDerivAt_id hx hex hes he v)
 
 section Transition
 

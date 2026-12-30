@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Malliavin.Skorokhod
+public import TauCeti.Probability.Malliavin.Divergence
+public import TauCeti.Probability.Malliavin.Skorokhod.Basic
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Integral.Prod.Support
+import TauCeti.Probability.Malliavin.Skorokhod.Divergence
 
 /-!
 # The Skorokhod integral of a random function against white noise
@@ -40,6 +42,10 @@ field, integrated over time when the noise is only in space.
 * `TauCeti.IsIsonormal.isSkorokhodIntegralFun_mul_sub_inner`: `W(k) h` has integral
   `W(k) W(h) - ⟪k, h⟫`. For `k = h` this is the Wick square `W(h)² - ‖h‖²`
   (`TauCeti.IsIsonormal.isSkorokhodIntegralFun_mul_self_sub_norm_sq`).
+* `TauCeti.IsIsonormal.isSkorokhodIntegralFun_iff_isDivergence`: for a random function that is
+  jointly measurable for `W`, almost surely integrable over `R` and has a class in `L²(P; L²(μ))`,
+  a square-integrable functional `S` of `W` is its Skorokhod integral if and only if `S` is a
+  divergence of that class.
 
 ## References
 
@@ -219,6 +225,24 @@ theorem isSkorokhodIntegralFun_mul_self_sub_norm_sq (hW : IsIsonormal W P)
       (fun ω ↦ W (h2.toLp h) ω ^ 2 - ‖h2.toLp h‖ ^ 2) := by
   simpa only [sq, real_inner_self_eq_norm_mul_norm] using
     hW.isSkorokhodIntegralFun_mul_sub_inner hb (h2.toLp h) hm h1 h2
+
+/-- **Agreement with the divergence.** Let `g` be a random function, jointly measurable for `W` and
+almost surely integrable over `R`, whose sections are almost surely those of `u ∈ L²(P; L²(μ))`, and
+let `S` be a version of `G ∈ L²(P)` measurable for `W`. Then `S` is the Skorokhod integral of `g` if
+and only if `G` is a divergence of `u`. -/
+theorem isSkorokhodIntegralFun_iff_isDivergence (hW : IsIsonormal W P) (hb : ∀ n, MemLp (b n) ∞ μ)
+    {g : R → Ω → ℝ} {S : Ω → ℝ} {u : Lp (Lp ℝ 2 μ) 2 P} {G : Lp ℝ 2 P}
+    (hg : Measurable[Prod.instMeasurableSpace (m₂ := isonormalSigma W)] (Function.uncurry g))
+    (hgi : ∀ᵐ ω ∂P, Integrable (g · ω) μ) (hgu : ∀ᵐ ω ∂P, u ω =ᵐ[μ] (g · ω)) (hS : S =ᵐ[P] G)
+    (hSm : Measurable[isonormalSigma W] S) :
+    IsSkorokhodIntegralFun P W b g S ↔ IsDivergence W P u G := by
+  have hcoord (n : ℕ) : (fun ω ↦ ∫ y, b n y * g y ω ∂μ) =ᵐ[P] fun ω ↦ ⟪b n, u ω⟫ := by
+    filter_upwards [hgu] with ω hω
+    exact (L2.inner_eq_integral_mul hω).symm
+  rw [← hW.isSkorokhodIntegral_iff_isDivergence hcoord (fun n ↦
+    let _ : MeasurableSpace Ω := isonormalSigma W
+    Lp.measurable_integral_mul ENNReal.ofNat_ne_top (b n) hg) hS hSm]
+  exact ⟨fun h ↦ h.isSkorokhodIntegral, fun h ↦ ⟨hb, hg, hgi, h⟩⟩
 
 end IsIsonormal
 

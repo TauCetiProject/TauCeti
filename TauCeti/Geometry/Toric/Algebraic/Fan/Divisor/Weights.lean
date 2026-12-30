@@ -270,6 +270,15 @@ theorem exists_coneDivisorWeights_eq_vadd {sigma : Phi.cones}
       Phi.coneDivisorWeights sigma a = m +ᵥ (dualSemigroup Phi.lattice sigma.val : Set (N →+ ℤ)) :=
   (exists_forall_ray_le_eq_neg hsigma a).imp fun _ ↦ coneDivisorWeights_eq_vadd
 
+/-- If `m` satisfies the Cartier equations `m v_ρ = -a ρ` on the rays of a cone, then a character
+`u` is a weight of the divisor on that cone exactly when `u - m` lies in its dual semigroup. -/
+theorem mem_coneDivisorWeights_iff_sub_mem_dualSemigroup {sigma : Phi.cones} {a : Phi.Ray → ℤ}
+    {m u : N →+ ℤ}
+    (hm : ∀ rho : Phi.Ray, rho.toCone ≤ sigma → m rho.primitiveGenerator = -a rho) :
+    u ∈ Phi.coneDivisorWeights sigma a ↔ u - m ∈ dualSemigroup Phi.lattice sigma.val := by
+  rw [coneDivisorWeights_eq_vadd hm, Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
+    neg_add_eq_sub, SetLike.mem_coe]
+
 /-- The difference of two local Cartier characters for the same divisor belongs to the
 dual semigroup of their overlap. Swapping the charts gives the inverse transition character. -/
 theorem sub_mem_dualSemigroup_inf {sigma tau : Phi.cones} {a : Phi.Ray → ℤ} {m n : N →+ ℤ}

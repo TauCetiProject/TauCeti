@@ -7,10 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import Mathlib.Probability.Kernel.Defs
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Probability.Kernel.Finite
 
 /-!
 # The intensity measure of a random measure
@@ -44,6 +46,8 @@ A random measure on `X` is a map `N : Ω → Measure X` on a measure space `(Ω,
   is almost everywhere measurable.
 * `AEMeasurable.lintegral_bind_map_prodMk`, `AEMeasurable.bind_map_prodMk_apply_prod`: the mixture
   of these marked random measures.
+* `MeasureTheory.Measure.exists_isSFiniteKernel_ae_eq`: a random measure with σ-finite intensity
+  agrees almost everywhere with an s-finite kernel.
 
 ## References
 
@@ -197,6 +201,13 @@ theorem _root_.AEMeasurable.bind_map_prodMk_apply_prod {β : Type*} [MeasurableS
   rw [bind_apply (hB.prod hL) (hN.map_prodMk hY),
     ← lintegral_indicator₀ (hY.nullMeasurableSet_preimage hL)]
   exact lintegral_congr fun ω ↦ map_prodMk_const_apply_prod _ _ hB hL
+
+/-- A random measure with σ-finite intensity agrees almost everywhere with an s-finite kernel. -/
+theorem exists_isSFiniteKernel_ae_eq (hN : AEMeasurable N P) [SigmaFinite (intensity P N)] :
+    ∃ κ : ProbabilityTheory.Kernel Ω X,
+      ProbabilityTheory.IsSFiniteKernel κ ∧ ∀ᵐ ω ∂P, κ ω = N ω := by
+  obtain ⟨C, hC, -, hCuniv, -, hfin⟩ := exists_partition_intensity_ne_top hN
+  exact TauCeti.ProbabilityTheory.Kernel.exists_isSFiniteKernel_ae_eq hN hC hCuniv hfin
 
 /-- The intensity of an enumerated point measure `∑_{n < κ} δ_{Y n}` is the sum over `n` of the
 laws of the points `Y n` on the events `{n < κ}`. In particular it is s-finite whenever `P` is. -/

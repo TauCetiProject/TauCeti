@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DeltaRing.QDividedPower
+public import TauCeti.RingTheory.DeltaRing.QDividedPower.IteratedNumerator
+public import TauCeti.RingTheory.DividedPowers.PDFiltration
 public import TauCeti.RingTheory.QHodge.NaiveFiltration
+import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.Polynomial.QInteger
-import TauCeti.RingTheory.PowerSeries.QInteger
 
 /-!
-# Lifting the divided power `(x ^ α) ^ p / p` to the naive `q`-Hodge filtration
+# Lifting iterated divided powers to the naive `q`-Hodge filtration
 
 Let `Q` be a `δ`-ring for a prime `p` with an element `q`, and let `π : Q → D` and `c : Q → K⟦X⟧` be
 comparison data for `h = q - 1` in the sense of `TauCeti.QHodge.IsRationalComparison`, with `p`
@@ -19,42 +20,57 @@ invertible in `K`. Let `F` be a filtration of `D`, and let `x ∈ Q` and `α ≠
 `π x ^ α ∈ F¹` and `[p]_q` divides `φ (x ^ α)`. This is the situation of the `q`-divided power
 envelope `Q` and the divided power envelope `D` of the ideal `(x ^ α)`.
 
-Then the `p`-th step of the naive filtration contains an element `y` with `p π y = (π x ^ α) ^ p`.
-If `D` has no `p`-torsion, this says that `y` lifts `(π x ^ α) ^ p / p`, which has degree `p` in the
-divided power filtration. To construct the lift write `p = (q - 1) ^ (p - 1) a + [p]_q b` and put
+Write `γ y = y ^ p / p`. Its `n`-fold iterate is `y ^ (p ^ n) / p ^ (1 + p + ⋯ + p ^ (n - 1))`, and
+`γ^n (π x ^ α)` has degree `p ^ n` in the divided power filtration. This file lifts it to the step
+of order `p ^ n` of the naive filtration. The lift is
 
-`Γ = φ x - [p]_q b δ x = x ^ p + (q - 1) ^ (p - 1) a δ x`.
+`Γ_n ^ α / ∏_{i = 1}^n Φ_{p ^ i}(q) ^ (p ^ (n - i))`,
 
-The first expression shows that `[p]_q` divides `Γ ^ α`, and the second one that `Γ ^ α` lies in
-the `p`-th step, because `α ≠ 1`. As `[p]_q` becomes invertible in `K⟦X⟧`, the quotient
-`Γ ^ α / [p]_q` is in the `p`-th step too. Its reduction multiplied by `p` is `(π x ^ α) ^ p`, since
-`[p]_q` reduces to `p`. For `p = 2` one can take `a = -1` and `b = 1`, and the lift is
+where `Γ_n` is the element `TauCeti.QCrys.iteratedNumerator`. The quotient exists if `δ q = 0` and
+`p` is a nonzerodivisor modulo the denominator. For `n = 1` neither is needed. In this case
+`Γ₁ = φ x - [p]_q b δ x` for some `b`, and for `p = 2` one can take `b = 1`, so that the lift is
 `(x ^ 2 - (q - 1) δ x) ^ α / (1 + q)`.
 
-This is the first step of the recursive construction of Meyer and Wagner. For the `p`-completed
-envelopes and `α ≥ 2` they lift all the iterated divided powers of `x ^ α`, and deduce that the
-naive filtration is a `q`-deformation of the divided power filtration.
+Let `p` be a nonzerodivisor of `D` and let the integers prime to `p` be units in `D`. Then all
+divided powers can be expressed through the iterates of `γ`. Consider an ideal with divided powers
+that is generated, as a divided power ideal, by elements `π (x i) ^ α i` as above, for a family of
+elements `x i` and exponents `α i ≠ 1`. In other words, the positive divided powers of these
+elements generate it as an ideal, as they do in a divided power envelope. Suppose that its divided
+power filtration is saturated, that is, the preimage of its extension to `K`. If the lifts exist,
+which holds under the conditions above, then they and `q - 1` generate the naive filtration, and
+this is a `q`-deformation of the divided power filtration. Here "generated" has its algebraic
+meaning, without completion.
 
 ## Main results
 
-* `TauCeti.QHodge.IsRationalComparison.mem_naiveFiltration_ideal_of_qInteger_mul_eq`: the quotient
-  `Γ ^ α / [p]_q` lies in the `p`-th step.
-* `TauCeti.QHodge.IsRationalComparison.natCast_mul_apply_of_qInteger_mul_eq`: its reduction.
-* `TauCeti.QHodge.IsRationalComparison.exists_mem_naiveFiltration_ideal_natCast_mul_apply_eq`: the
-  existence of the lift.
+* `TauCeti.QHodge.IsRationalComparison.mem_naiveFiltration_ideal_of_iteratedDenominator_mul_eq`: the
+  quotient lies in the step of order `p ^ n`.
+* `TauCeti.QHodge.IsRationalComparison.natCast_pow_mul_apply_of_iteratedDenominator_mul_eq`: its
+  reduction.
+* `TauCeti.QHodge.IsRationalComparison.exists_mem_naiveFiltration_ideal_natCast_pow_mul_apply_eq`:
+  the existence of the lift, and
+  `TauCeti.QHodge.IsRationalComparison.exists_mem_naiveFiltration_ideal_natCast_mul_apply_eq` for
+  `n = 1`.
+* `TauCeti.QHodge.IsRationalComparison.naiveFiltration_pdAlgFiltration_eq_adjoin`: generation of the
+  naive filtration by `h` and any lifts of the iterated divided powers, and
+  `TauCeti.QHodge.IsRationalComparison.naiveFiltration_pdAlgFiltration_eq_adjoin_of_mul_eq`
+  for the lifts above.
+* `TauCeti.QHodge.IsRationalComparison.map_naiveFiltration_pdAlgFiltration`: the naive filtration
+  reduces to the divided power filtration. If lifts are given, this is
+  `TauCeti.QHodge.IsRationalComparison.map_naiveFiltration_pdAlgFiltration_of_exists_lift`.
 
 ## References
 
-* F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Example 4.24,
-  where a lift is given by a different formula.
 * S. Meyer and F. Wagner, *q-Hodge complexes and refined TC⁻*, arXiv:2410.23115v4, §3.2,
-  Paragraph 3.15 and Lemma 3.16. The element `Γ` is the element `Γ₁` of the proof of that lemma,
-  which constructs lifts of all the iterated divided powers.
+  Paragraph 3.15 and Lemma 3.16, for the lifts and the generation of the filtration.
+* F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Theorem 4.22(a), for the
+  statement that the naive filtration is a `q`-deformation, and Example 4.24, where a lift for
+  `n = 1` is given by a different formula.
 -/
 
 public section
 
-open PowerSeries
+open Finset PowerSeries
 
 namespace TauCeti.QHodge
 
@@ -62,51 +78,125 @@ open DeltaRing QCrys
 
 namespace IsRationalComparison
 
-section Unit
+section Generation
 
-variable {Q D K : Type*} [CommRing Q] [CommRing D] [CommRing K] [Algebra D K] {q : Q} {π : Q →+* D}
-  {c : Q →+* K⟦X⟧}
+variable {p : ℕ} [Fact p.Prime] {Q D K ι : Type*} [CommRing Q] [CommRing D] [CommRing K]
+  [Algebra D K] {h : Q} {π : Q →+* D} {c : Q →+* K⟦X⟧} (H : IsRationalComparison h π c)
+  {z : ι → D} {J : Ideal D} (hJ : DividedPowers J)
+  (hJz : DividedPowers.SubDPIdeal.span hJ (Set.range z) = ⊤)
+  (hF : (hJ.pdAlgFiltration.map (algebraMap D K)).comap (algebraMap D K) = hJ.pdAlgFiltration)
+  (hpD : IsLeftRegular (p : D)) (hu : ∀ m : ℕ, p.Coprime m → IsUnit (m : D))
+include H hJz hF hpD hu
 
-/-- If `n` is invertible in `K`, the comparison map sends the `q`-integer `[n]_q` to a unit. -/
-theorem isUnit_apply_qInteger (H : IsRationalComparison (q - 1) π c) {n : ℕ}
-    (hn : IsUnit (n : K)) : IsUnit (c (qInteger q n)) := by
-  have hq : c q = 1 + X := by rw [← H.map_self, map_sub, map_one, add_sub_cancel]
-  rwa [map_qInteger, hq, isUnit_qInteger_one_add_X_iff]
+/-- The divided power filtration is contained in the filtration generated by the images of lifts
+`y (i, n)` of the iterated divided powers of the generators `z i`. That `z i` lies in `J` follows
+from the degree of `y (i, 0)`. -/
+private theorem pdFiltration_le_adjoin_of_lift {y : ι × ℕ → Q}
+    (hy : ∀ j, y j ∈ (naiveFiltration hJ.pdAlgFiltration c).ideal (p ^ j.2))
+    (hyz : ∀ i n, (p : D) ^ (∑ j ∈ range n, p ^ j) * π (y (i, n)) = z i ^ p ^ n) (n : ℕ) :
+    hJ.pdFiltration n ≤ (AlgFiltration.adjoin (fun j : ι × ℕ ↦ p ^ j.2) (π ∘ y)).ideal n := by
+  refine hJ.pdFiltration_le_adjoin_of_natCast_pow_mul_eq hpD hu (fun i ↦ ?_) hJz hyz n
+  have hz : π (y (i, 0)) = z i := by simpa using hyz i 0
+  simpa [hz] using H.naiveFiltration_ideal_le_comap_proj hF _ (hy (i, 0))
 
-end Unit
+/-- **Generation of the naive filtration by lifts of iterated divided powers**: let `J` be an ideal
+of `D` with divided powers, generated as a divided power ideal by elements `z i`, such that its
+divided power filtration is saturated. Let `p` be a nonzerodivisor of `D`, and let the integers
+prime to `p` be units in `D`. If `y (i, n)` lies in the step of order `p ^ n` of the naive
+filtration and lifts the `n`-fold iterate of `w ↦ w ^ p / p` at `z i`, for all `i` and `n`, then the
+naive filtration is generated by `h` in degree one and the elements `y (i, n)` in degree
+`p ^ n`. -/
+theorem naiveFiltration_pdAlgFiltration_eq_adjoin {y : ι × ℕ → Q}
+    (hy : ∀ j, y j ∈ (naiveFiltration hJ.pdAlgFiltration c).ideal (p ^ j.2))
+    (hyz : ∀ i n, (p : D) ^ (∑ j ∈ range n, p ^ j) * π (y (i, n)) = z i ^ p ^ n) :
+    naiveFiltration hJ.pdAlgFiltration c = AlgFiltration.adjoin
+      (fun j : Option (ι × ℕ) ↦ j.elim 1 fun j ↦ p ^ j.2) (fun j ↦ j.elim h y) :=
+  H.naiveFiltration_eq_adjoin hF hy fun n ↦ by
+    simpa using H.pdFiltration_le_adjoin_of_lift hJ hJz hF hpD hu hy hyz n
 
-variable {p : ℕ} [Fact p.Prime] {Q D K : Type*} [CommRing Q] [DeltaRing p Q] [CommRing D]
-  [CommRing K] [Algebra D K] {q : Q} {π : Q →+* D} {c : Q →+* K⟦X⟧}
-  (H : IsRationalComparison (q - 1) π c) {F : AlgFiltration D}
+/-- Let `J` be an ideal of `D` with divided powers, generated as a divided power ideal by elements
+`z i`, such that its divided power filtration is saturated. Let `p` be a nonzerodivisor of `D`, and
+let the integers prime to `p` be units in `D`. If the `n`-fold iterate of `w ↦ w ^ p / p` at `z i`
+lifts to the step of order `p ^ n` of the naive filtration, for all `i` and `n`, then the image of
+the naive filtration in `D` is the divided power filtration of `J`. -/
+theorem map_naiveFiltration_pdAlgFiltration_of_exists_lift
+    (hz : ∀ i n, ∃ y ∈ (naiveFiltration hJ.pdAlgFiltration c).ideal (p ^ n),
+      (p : D) ^ (∑ j ∈ range n, p ^ j) * π y = z i ^ p ^ n) :
+    (naiveFiltration hJ.pdAlgFiltration c).map π = hJ.pdAlgFiltration := by
+  choose y hy hyz using hz
+  refine H.map_naiveFiltration_eq_of_le_adjoin hF (d := fun j : ι × ℕ ↦ p ^ j.2)
+    (y := fun j ↦ y j.1 j.2) (fun j ↦ hy j.1 j.2) fun n ↦ ?_
+  simpa using H.pdFiltration_le_adjoin_of_lift hJ hJz hF hpD hu (y := fun j ↦ y j.1 j.2)
+    (fun j ↦ hy j.1 j.2) hyz n
+
+end Generation
+
+variable {p : ℕ} [Fact p.Prime] {Q D K : Type*} [CommRing Q] [CommRing D] [CommRing K]
+  [Algebra D K] {q : Q} {π : Q →+* D} {c : Q →+* K⟦X⟧} (H : IsRationalComparison (q - 1) π c)
 include H
 
-/-- Let `p` be invertible in `K`, write `p = (q - 1) ^ (p - 1) a + [p]_q b`, and let `α ≠ 1` and
-`π x ^ α ∈ F¹`. If `[p]_q y = (φ x - [p]_q b δ x) ^ α`, then `y` lies in the `p`-th step of the
-naive filtration. -/
-theorem mem_naiveFiltration_ideal_of_qInteger_mul_eq (hp : IsUnit (p : K)) {α : ℕ}
-    (hα : α ≠ 1) {x a b y : Q} (hx : π x ^ α ∈ F.ideal 1)
-    (hab : (p : Q) = (q - 1) ^ (p - 1) * a + qInteger q p * b)
-    (hy : qInteger q p * y = (frobenius p Q x - qInteger q p * (b * delta p x)) ^ α) :
-    y ∈ (naiveFiltration F c).ideal p := by
-  have hq : (q - 1) ^ (p - 1) ∈ (naiveFiltration F c).ideal (p - 1) := by
-    simpa using SetLike.pow_mem_graded (p - 1) (H.self_mem_naiveFiltration_ideal_one (F := F))
-  have hmem := (naiveFiltration F c).add_pow_mem_of_pow_mem (Fact.out : p.Prime).ne_one hα
-    (H.mem_naiveFiltration_ideal_one_of_map_mem (F := F) (x := x ^ α) (by simpa using hx))
-    (Ideal.mul_mem_right (a * delta p x) _ hq)
-  rw [← frobenius_sub_qInteger_mul_eq hab, ← hy, naiveFiltration_ideal, Ideal.mem_comap, map_mul,
-    Ideal.unit_mul_mem_iff_mem _ (H.isUnit_apply_qInteger hp)] at hmem
-  rwa [naiveFiltration_ideal, Ideal.mem_comap]
+/-- If `p` is invertible in `K`, the comparison map sends `∏ Φ_{p ^ i}(q) ^ (p ^ (n - i))` to a
+unit. -/
+theorem isUnit_apply_iteratedDenominator (hp : IsUnit (p : K)) (n : ℕ) :
+    IsUnit (c (iteratedDenominator p q n)) := by
+  rw [H.isUnit_apply_iff, map_iteratedDenominator, H.proj_eq_one,
+    iteratedDenominator_at_one, map_pow, map_natCast]
+  exact hp.pow _
 
-/-- Write `p = (q - 1) ^ (p - 1) a + [p]_q b`. If `[p]_q y = (φ x - [p]_q b δ x) ^ α`, then
-`p π y = (π x ^ α) ^ p`. -/
-theorem natCast_mul_apply_of_qInteger_mul_eq {α : ℕ} {x a b y : Q}
-    (hab : (p : Q) = (q - 1) ^ (p - 1) * a + qInteger q p * b)
-    (hy : qInteger q p * y = (frobenius p Q x - qInteger q p * (b * delta p x)) ^ α) :
-    (p : D) * π y = (π x ^ α) ^ p := by
-  have hq : π q = 1 := by rw [← sub_eq_zero, ← map_one π, ← map_sub, H.proj_self_eq_zero]
-  have hp : p - 1 ≠ 0 := Nat.sub_ne_zero_of_lt (Fact.out : p.Prime).one_lt
-  have h := congrArg π (hy.trans (congrArg (· ^ α) (frobenius_sub_qInteger_mul_eq hab)))
-  simpa [map_qInteger, hq, hp, ← pow_mul, mul_comm p α] using h
+variable [DeltaRing p Q] {F : AlgFiltration D} {a b : ℕ → Q}
+  (hab : ∀ n, (p : Q) = (q - 1) ^ (p ^ (n + 1)).totient * a n +
+    (Polynomial.cyclotomic (p ^ (n + 1)) Q).eval q * b n)
+
+section Lift
+
+include hab
+
+/-- Let `a_n` and `b_n` satisfy `p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n`. Let `p`
+be invertible in `K`, and let `α ≠ 1` and `π x ^ α ∈ F¹`. If the product of `y` and
+`∏_{i = 1}^n Φ_{p ^ i}(q) ^ (p ^ (n - i))` is `Γ_n ^ α`, then `y` lies in the step of order `p ^ n`
+of the naive filtration. -/
+theorem mem_naiveFiltration_ideal_of_iteratedDenominator_mul_eq (hp : IsUnit (p : K)) {α n : ℕ}
+    (hα : α ≠ 1) {x y : Q} (hx : π x ^ α ∈ F.ideal 1)
+    (hy : iteratedDenominator p q n * y = iteratedNumerator p q b x n ^ α) :
+    y ∈ (naiveFiltration F c).ideal (p ^ n) := by
+  have hmem := iteratedNumerator_pow_mem hab hα (F := naiveFiltration F c)
+    H.self_mem_naiveFiltration_ideal_one
+    (H.mem_naiveFiltration_ideal_one_of_map_mem (x := x ^ α) (by simpa using hx)) n
+  rwa [← hy, naiveFiltration_ideal, Ideal.mem_comap, map_mul,
+    Ideal.unit_mul_mem_iff_mem _ (H.isUnit_apply_iteratedDenominator hp n), ← Ideal.mem_comap,
+    ← naiveFiltration_ideal] at hmem
+
+/-- Let `a_n` and `b_n` satisfy `p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n`. If the
+product of `y` and `∏_{i = 1}^n Φ_{p ^ i}(q) ^ (p ^ (n - i))` is `Γ_n ^ α`, then
+`p ^ (1 + p + ⋯ + p ^ (n - 1)) π y = (π x ^ α) ^ (p ^ n)`. -/
+theorem natCast_pow_mul_apply_of_iteratedDenominator_mul_eq {α n : ℕ} {x y : Q}
+    (hy : iteratedDenominator p q n * y = iteratedNumerator p q b x n ^ α) :
+    (p : D) ^ (∑ i ∈ range n, p ^ i) * π y = (π x ^ α) ^ p ^ n := by
+  have h := congrArg π hy
+  simp only [map_mul, map_iteratedDenominator, H.proj_eq_one, iteratedDenominator_at_one, map_pow,
+    map_iteratedNumerator_of_map_eq_one hab H.proj_eq_one] at h
+  rw [h]
+  ring
+
+end Lift
+
+/-- **Lifting the iterated divided powers of `x ^ α`**: let `δ q = 0`, let `p` be invertible in `K`,
+let `α ≠ 1` and `π x ^ α ∈ F¹`, and suppose that `[p]_q` divides `φ (x ^ α)` and that `p` is a
+nonzerodivisor modulo `∏_{i = 1}^n Φ_{p ^ i}(q) ^ (p ^ (n - i))`. Then the step of order `p ^ n` of
+the naive filtration contains an element `y` with
+`p ^ (1 + p + ⋯ + p ^ (n - 1)) π y = (π x ^ α) ^ (p ^ n)`. If `D` has no `p`-torsion, this says that
+`y` lifts the `n`-fold iterate of `z ↦ z ^ p / p` at `π x ^ α`. -/
+theorem exists_mem_naiveFiltration_ideal_natCast_pow_mul_apply_eq (hq : delta p q = 0)
+    (hp : IsUnit (p : K)) {α : ℕ} (hα : α ≠ 1) {x : Q} (hx : π x ^ α ∈ F.ideal 1)
+    (hxq : x ^ α ∈ frobeniusPreimageIdeal p q) {n : ℕ}
+    (hreg : IsSMulRegular (Q ⧸ Ideal.span {iteratedDenominator p q n}) (p : Q)) :
+    ∃ y ∈ (naiveFiltration F c).ideal (p ^ n),
+      (p : D) ^ (∑ i ∈ range n, p ^ i) * π y = (π x ^ α) ^ p ^ n := by
+  choose a b hab using
+    Polynomial.exists_natCast_eq_sub_one_pow_mul_add_eval_cyclotomic_prime_pow_mul p q
+  obtain ⟨y, hy⟩ := iteratedDenominator_dvd_iteratedNumerator_pow (x := x) hab hq hα hxq hreg
+  exact ⟨y, H.mem_naiveFiltration_ideal_of_iteratedDenominator_mul_eq hab hp hα hx hy.symm,
+    H.natCast_pow_mul_apply_of_iteratedDenominator_mul_eq hab hy.symm⟩
 
 /-- **Lifting `(x ^ α) ^ p / p`**: let `p` be invertible in `K`, let `α ≠ 1` and `π x ^ α ∈ F¹`, and
 suppose that `[p]_q` divides `φ (x ^ α)`. Then the `p`-th step of the naive filtration contains an
@@ -114,10 +204,62 @@ element `y` with `p π y = (π x ^ α) ^ p`. If `D` has no `p`-torsion, this det
 theorem exists_mem_naiveFiltration_ideal_natCast_mul_apply_eq (hp : IsUnit (p : K)) {α : ℕ}
     (hα : α ≠ 1) {x : Q} (hx : π x ^ α ∈ F.ideal 1) (hxq : x ^ α ∈ frobeniusPreimageIdeal p q) :
     ∃ y ∈ (naiveFiltration F c).ideal p, (p : D) * π y = (π x ^ α) ^ p := by
-  obtain ⟨a, b, hab⟩ := exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul p q
-  obtain ⟨y, hy⟩ := qInteger_dvd_frobenius_sub_pow hxq (b * delta p x)
-  exact ⟨y, H.mem_naiveFiltration_ideal_of_qInteger_mul_eq hp hα hx hab hy.symm,
-    H.natCast_mul_apply_of_qInteger_mul_eq hab hy.symm⟩
+  choose a b hab using
+    Polynomial.exists_natCast_eq_sub_one_pow_mul_add_eval_cyclotomic_prime_pow_mul p q
+  obtain ⟨y, hy⟩ : iteratedDenominator p q 1 ∣ iteratedNumerator p q b x 1 ^ α := by
+    simpa [iteratedNumerator_succ] using
+      qInteger_dvd_frobenius_sub_pow hxq (b 0 * delta p x)
+  exact ⟨y, by simpa using
+      H.mem_naiveFiltration_ideal_of_iteratedDenominator_mul_eq hab hp hα hx hy.symm,
+    by simpa using H.natCast_pow_mul_apply_of_iteratedDenominator_mul_eq hab hy.symm⟩
+
+section PDFiltration
+
+variable {ι : Type*} {x : ι → Q} {α : ι → ℕ} {J : Ideal D} (hJ : DividedPowers J)
+  (hxJ : ∀ i, π (x i) ^ α i ∈ J)
+  (hJx : DividedPowers.SubDPIdeal.span hJ (Set.range fun i ↦ π (x i) ^ α i) = ⊤)
+  (hF : (hJ.pdAlgFiltration.map (algebraMap D K)).comap (algebraMap D K) = hJ.pdAlgFiltration)
+  (hα : ∀ i, α i ≠ 1) (hp : IsUnit (p : K)) (hpD : IsLeftRegular (p : D))
+  (hu : ∀ m : ℕ, p.Coprime m → IsUnit (m : D))
+include hxJ hJx hF hα hp hpD hu
+
+include hab in
+/-- **Generation of the naive filtration by the quotients of the `Γ_n ^ α`**: let `J` be an ideal of
+`D` with divided powers, generated as a divided power ideal by elements `π (x i) ^ α i ∈ J` with
+`α i ≠ 1`, such that its divided power filtration is saturated. Let `p` be a nonzerodivisor of `D`
+that is invertible in `K`, and let the integers prime to `p` be units in `D`. Let `a_n` and `b_n`
+satisfy
+`p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n`, and define the elements `Γ_n` by these
+`b_n`. If `y (i, n)` is the quotient of the power `Γ_n ^ α i` for `x i` by
+`∏_{j = 1}^n Φ_{p ^ j}(q) ^ (p ^ (n - j))`, then the naive filtration is generated by `q - 1` in
+degree one and the elements `y (i, n)` in degree `p ^ n`. -/
+theorem naiveFiltration_pdAlgFiltration_eq_adjoin_of_mul_eq {y : ι × ℕ → Q}
+    (hy : ∀ i n, iteratedDenominator p q n * y (i, n) = iteratedNumerator p q b (x i) n ^ α i) :
+    naiveFiltration hJ.pdAlgFiltration c = AlgFiltration.adjoin
+      (fun j : Option (ι × ℕ) ↦ j.elim 1 fun j ↦ p ^ j.2) (fun j ↦ j.elim (q - 1) y) :=
+  H.naiveFiltration_pdAlgFiltration_eq_adjoin hJ hJx hF hpD hu
+    (fun j ↦ H.mem_naiveFiltration_ideal_of_iteratedDenominator_mul_eq hab hp (hα j.1)
+      (by simpa using hxJ j.1) (hy j.1 j.2))
+    fun i n ↦ H.natCast_pow_mul_apply_of_iteratedDenominator_mul_eq hab (hy i n)
+
+/-- **The naive filtration is a `q`-deformation of the divided power filtration**: let `J` be an
+ideal of `D` with divided powers, generated as a divided power ideal by elements
+`π (x i) ^ α i ∈ J` with `α i ≠ 1` such that `[p]_q` divides `φ (x i ^ α i)`, and let its divided
+power filtration be saturated. Let `δ q = 0`, let `p` be a nonzerodivisor of `D` that is invertible
+in `K`, and also one modulo `∏_{j = 1}^n Φ_{p ^ j}(q) ^ (p ^ (n - j))` in `Q` for all `n`, and let
+the integers prime to `p` be units in `D`. Then the image of the naive filtration in `D` is the
+divided power filtration of `J`.
+By `TauCeti.QHodge.IsRationalComparison.map_naiveFiltration_eq_iff` its reduction modulo `q - 1` is
+then isomorphic to it. -/
+theorem map_naiveFiltration_pdAlgFiltration (hq : delta p q = 0)
+    (hxq : ∀ i, x i ^ α i ∈ frobeniusPreimageIdeal p q)
+    (hreg : ∀ n, IsSMulRegular (Q ⧸ Ideal.span {iteratedDenominator p q n}) (p : Q)) :
+    (naiveFiltration hJ.pdAlgFiltration c).map π = hJ.pdAlgFiltration :=
+  H.map_naiveFiltration_pdAlgFiltration_of_exists_lift hJ hJx hF hpD hu fun i n ↦
+    H.exists_mem_naiveFiltration_ideal_natCast_pow_mul_apply_eq hq hp (hα i)
+      (by simpa using hxJ i) (hxq i) (hreg n)
+
+end PDFiltration
 
 end IsRationalComparison
 
