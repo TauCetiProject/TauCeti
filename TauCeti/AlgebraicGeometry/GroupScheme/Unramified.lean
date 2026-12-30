@@ -27,7 +27,8 @@ A group scheme locally of finite type is formally unramified over its base preci
 section is an open immersion, since the diagonal is a base change of the unit section
 (`TauCeti.GroupScheme.formallyUnramified_hom_iff_isOpenImmersion_one`).
 
-A homomorphism from a connected group scheme to a separated unramified group scheme is trivial
+A homomorphism from a connected group scheme to a separated unramified group scheme, locally of
+finite type over the base, is trivial
 (`CategoryTheory.Grp.eq_zero_of_preconnectedSpace_of_formallyUnramified`).
 -/
 
@@ -60,7 +61,7 @@ open TauCeti.AlgebraicGeometry (IsFirstOrderThickening)
 variable {S : Scheme.{u}} {G H : Grp (Over S)}
 
 /-- A homomorphism from a group scheme with preconnected underlying space to a separated and
-unramified group scheme over the same base is trivial. -/
+unramified group scheme, locally of finite type over the same base, is trivial. -/
 theorem eq_zero_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace G.X.left]
     [IsSeparated H.X.hom] [FormallyUnramified H.X.hom] [LocallyOfFiniteType H.X.hom] (f : G ⟶ H) :
     f = 0 := by

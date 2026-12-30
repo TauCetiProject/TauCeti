@@ -310,4 +310,18 @@ noncomputable def hopfSpecCoordinateHopfAlgebraIso :
     (hopfSpec (.of R)).obj (op G.coordinateHopfAlgebra.obj) ≅ G :=
   FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso R ⟨⟨G, _⟩, _⟩
 
+/-- The isomorphism `G.hopfSpecCoordinateHopfAlgebraIso` is the one for the finite-type affine group
+scheme `G` in `FiniteTypeAffineGroupSchemeCat`, after its source is rewritten with
+`coordinateHopfAlgebra_def`. -/
+theorem hopfSpecCoordinateHopfAlgebraIso_def :
+    G.hopfSpecCoordinateHopfAlgebraIso =
+      eqToIso (congrArg (fun H : FiniteTypeCommHopfAlgCat.{u, u} R ↦
+          (hopfSpec (.of R)).obj (op H.obj)) G.coordinateHopfAlgebra_def) ≪≫
+        FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso R
+          ⟨⟨G, (affineGroupSchemeProperty_iff _).2 inferInstance⟩,
+            (finiteTypeAffineGroupSchemeProperty_iff _ _).2 inferInstance⟩ :=
+  -- `coordinateHopfAlgebra_def` holds by definition, so `eqToIso` is an identity, and the second
+  -- factor is the definition of the left side.
+  (Iso.refl_trans _).symm
+
 end CategoryTheory.Grp

@@ -42,9 +42,10 @@ they differ.
 * `TauCeti.AlgebraicGeometry.exists_opens_ι_comp_left_eq`: if the equalizer of `a` and `b` is open,
   they agree on a neighbourhood of each of its points.
 * `TauCeti.AlgebraicGeometry.surjective_fiberSubsetOpen_equalizer_ι_comp_snd`: for a universally
-  closed and universally injective morphism `Z ⟶ S`, such as a closed immersion, the open locus in
-  `X ×_S T` where a surjection `X ×_S Z ⟶ P` and a morphism `T ×_S Z ⟶ P` agree over `Z` surjects
-  onto `T`.
+  closed and universally injective morphism `Z ⟶ S`, such as a closed immersion, and a surjective
+  morphism `X ⟶ S`, the locus in `X ×_S T` where a surjection `X ×_S Z ⟶ P` and a morphism
+  `T ×_S Z ⟶ P` agree over `Z` surjects onto `T`, if the two agree on an open subscheme of
+  `X ×_S T ×_S Z`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_comp_iff`: the equalizer of `y ≫ a` and `y ≫ b`
   is empty exactly when the image of `y` misses the equalizer of `a` and `b`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_iff_of_isPullback`: viewing points of a base

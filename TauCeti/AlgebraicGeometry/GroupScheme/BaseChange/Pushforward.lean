@@ -26,11 +26,11 @@ groups `G ⟶ i_* P` on the big site of `S`, for any subcanonical topology: a po
 to the composite `T ×_S Z ⟶ G ×_S Z ⟶ P`.
 
 Suppose that `i` is universally closed and universally injective, for instance a closed immersion,
-that `G` is smooth over `S` and that `q` is a surjection onto an unramified group scheme, for
-instance an étale one. Then `G ⟶ i_* P` is locally surjective for the étale topology, although `P`
-lives only over `Z`. So the subgroup of points of `G` whose restriction to `Z` lies in the kernel of
-`q` is the kernel of a surjection of étale sheaves of groups. When this subgroup is represented by a
-group scheme `N`, this is an exact sequence
+that `G` is smooth over `S` and that `q` is a surjection onto an unramified group scheme locally of
+finite type, for instance an étale one. Then `G ⟶ i_* P` is locally surjective for the étale
+topology, although `P` lives only over `Z`. So the subgroup of points of `G` whose restriction to
+`Z` lies in the kernel of `q` is the kernel of a surjection of étale sheaves of groups. When this
+subgroup is represented by a group scheme `N`, this is an exact sequence
 `1 ⟶ N ⟶ G ⟶ i_* P ⟶ 1`, and nonabelian cohomology applies to it
 (`CategoryTheory.Sheaf.IsGroupExtension`).
 
