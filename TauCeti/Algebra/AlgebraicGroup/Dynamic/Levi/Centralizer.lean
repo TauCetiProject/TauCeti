@@ -147,17 +147,16 @@ theorem leviDefiningHopfIdeal_eq_centralizerHopfIdeal
 central**, as a point of `G` with values in `R[T;T⁻¹]`. -/
 theorem leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint (l : H →ₐc[R] LaurentPolynomial R) :
     leviDefiningHopfIdeal l = ⊥ ↔ HopfAlgebra.IsCentralPoint (toConv l.toAlgHom) := by
-  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
-  have h : toConv (e.toBialgHom.comp l).toAlgHom =
-      AlgHom.mapValue e.toAlgEquiv.toAlgHom (toConv l.toAlgHom) := by
-    ext
-    simp
-  have h' : AlgHom.mapValue e.symm.toAlgEquiv.toAlgHom (toConv (e.toBialgHom.comp l).toAlgHom) =
-      toConv l.toAlgHom := by
-    ext
-    simp
-  rw [leviDefiningHopfIdeal_eq_centralizerHopfIdeal, centralizerHopfIdeal_eq_bot_iff_isCentralPoint]
-  exact ⟨fun hl ↦ h' ▸ hl.mapValue _, fun hl ↦ h ▸ hl.mapValue _⟩
+  -- The identification of `R[T;T⁻¹]` with the group algebra of `Multiplicative ℤ` preserves and
+  -- reflects centrality.
+  obtain ⟨e, h⟩ : ∃ e : LaurentPolynomial R ≃ₐ[R] MonoidAlgebra R (Multiplicative ℤ),
+      toConv ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toAlgHom =
+        AlgHom.mapValue e.toAlgHom (toConv l.toAlgHom) :=
+    ⟨(AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toAlgEquiv, by ext; simp⟩
+  rw [leviDefiningHopfIdeal_eq_centralizerHopfIdeal, centralizerHopfIdeal_eq_bot_iff_isCentralPoint,
+    h]
+  exact HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective (φ := e.toAlgHom)
+    (LinearEquiv.rTensor H e.toLinearEquiv).injective
 
 /-- The cocharacter `l` as a cocharacter of its dynamic Levi `Z(l)`. -/
 noncomputable def leviCocharacter (l : H →ₐc[R] LaurentPolynomial R) :

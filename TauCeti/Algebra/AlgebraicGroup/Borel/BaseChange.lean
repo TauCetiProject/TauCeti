@@ -34,8 +34,6 @@ the base change of the coordinate quotient by `CommHopfAlgCat.quotientBaseChange
   extension.
 * `TauCeti.HopfIdeal.IsBorel.isBorelCandidate`: a Borel subgroup over an arbitrary field is a
   Borel candidate over that field.
-* `TauCeti.HopfIdeal.isBorel_bot_iff`: the whole group is a Borel subgroup of itself exactly when it
-  is smooth, geometrically connected and geometrically solvable.
 
 ## References
 
@@ -115,31 +113,6 @@ theorem isBorelCandidate (hI : IsBorel k H I) :
   exact hIK.of_baseChange
 
 end HopfIdeal.IsBorel
-
-/-- **The whole group is a Borel subgroup of itself exactly when it is smooth, geometrically
-connected and geometrically solvable.** The whole group is cut out by the zero Hopf ideal. -/
-theorem HopfIdeal.isBorel_bot_iff {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
-    [Algebra.FiniteType k H] :
-    IsBorel k H ⊥ ↔ smoothCommHopfAlgProperty k H ∧
-      geometricallyConnectedCommHopfAlgProperty k H ∧
-        geometricallySolvablePointsCommHopfAlgProperty k H := by
-  let e := CommHopfAlgCat.quotientBotIso H
-  constructor
-  · intro h
-    have h := h.isBorelCandidate
-    exact ⟨(smoothCommHopfAlgProperty k).prop_of_iso e h.smooth,
-      (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso e h.geometricallyConnected,
-      (geometricallySolvablePointsCommHopfAlgProperty k).prop_of_iso e h.geometricallySolvable⟩
-  · rintro ⟨hsm, hconn, hsolv⟩
-    have h : IsBorelCandidate k ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩ ⊥ :=
-      .mk ((smoothCommHopfAlgProperty k).prop_of_iso e.symm hsm)
-        ((geometricallyConnectedCommHopfAlgProperty k).prop_of_iso e.symm hconn)
-        ((geometricallySolvablePointsCommHopfAlgProperty k).prop_of_iso e.symm hsolv)
-    have hK := h.baseChange (K := AlgebraicClosure k)
-    refine (isBorel_iff_isBorelOverAlgClosed_baseChange k H ⊥).mpr
-      ((isBorelOverAlgClosed_iff _ _ _).mpr ⟨inferInstance, hK, fun J _ _ ↦ ?_⟩)
-    rw [CommHopfAlgCat.baseChangeHopfIdeal_bot]
-    exact bot_le
 
 end
 

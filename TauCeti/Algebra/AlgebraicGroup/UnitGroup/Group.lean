@@ -278,32 +278,32 @@ theorem adjoin_coordinate_union_antipode_eq_top [Finite ι] :
   -- Hence the identity of `H` factors through `B`.
   have h : AlgHom.mapValue B.val ((pointsMulEquiv R A B).symm u') = toConv (AlgHom.id R H) := by
     refine (pointsMulEquiv R A H).injective (Units.ext ?_)
-    rw [pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
+    rw [pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, Units.coe_map, MonoidHom.coe_ofClass]
     exact hu
   refine Algebra.eq_top_iff.mpr fun y ↦ ?_
   have hy := DFunLike.congr_fun (congrArg ofConv h) y
-  rw [AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv, AlgHom.id_apply] at hy
-  exact hy ▸ Subtype.property _
+  rw [AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv, AlgHom.id_apply, AlgHom.comp_apply,
+    Subalgebra.val_apply] at hy
+  exact hy ▸ SetLike.coe_mem _
 
 end Coordinates
 
+open scoped IsMulCommutative in
 /-- The unit group of a commutative algebra is commutative. -/
 instance isCocomm_coordinateHopfAlgebra (R A : Type u) [CommRing R] [Ring A] [Algebra R A]
     [IsMulCommutative A] [Module.Finite R A] [Module.Free R A] :
     Coalgebra.IsCocomm R (coordinateHopfAlgebra R A) := by
-  let : CommRing A := { ‹Ring A› with mul_comm := mul_comm' }
   refine (HopfAlgebra.commute_includeLeft_includeRight_iff_isCocomm R _).mp ?_
-  refine (pointsMulEquiv R A _).injective ?_
-  rw [map_mul, map_mul]
-  exact mul_comm (G := (A ⊗[R] (coordinateHopfAlgebra R A ⊗[R] coordinateHopfAlgebra R A))ˣ) _ _
+  refine (pointsMulEquiv R A _).injective (Units.ext ?_)
+  rw [map_mul, map_mul, Units.val_mul, Units.val_mul, mul_comm]
 
 /-- If the unit group of `A` is commutative, so is `A`: over `E ⊗[R] E`, for `E` the dual numbers,
 the units `1 + a (ε ⊗ 1)` and `1 + b (1 ⊗ ε)` commute, and the coefficients of `ε ⊗ ε` in their two
 products are `a * b` and `b * a`. -/
 private theorem mul_comm_of_isCocomm {R A E : Type u} [CommRing R] [Ring A] [Algebra R A]
     [Module.Finite R A] [Module.Free R A] [Coalgebra.IsCocomm R (coordinateHopfAlgebra R A)]
-    [CommRing E] [Algebra R E] {ε : E} (hε : ε * ε = 0) {φ : E →ₗ[R] R}
-    (hφ : φ 1 = 0) (hφε : φ ε = 1) (a b : A) : a * b = b * a := by
+    [CommRing E] [Algebra R E] {ε : E} (hε : ε * ε = 0) {φ : E →ₗ[R] R} (hφ : φ ε = 1) (a b : A) :
+    a * b = b * a := by
   let g (c : A) (s : E ⊗[R] E) (hs : s * s = 0) : (A ⊗[R] (E ⊗[R] E))ˣ :=
     ⟨1 + c ⊗ₜ s, 1 - c ⊗ₜ s, by simp [mul_sub, add_mul, hs], by simp [mul_add, sub_mul, hs]⟩
   let x := g a (ε ⊗ₜ 1) (by simp [hε])
@@ -312,15 +312,26 @@ private theorem mul_comm_of_isCocomm {R A E : Type u} [CommRing R] [Ring A] [Alg
     obtain ⟨p, hp⟩ := (pointsMulEquiv R A (E ⊗[R] E)).surjective x
     obtain ⟨q, hq⟩ := (pointsMulEquiv R A (E ⊗[R] E)).surjective y
     rw [← hp, ← hq, ← map_mul, mul_comm, map_mul]
-  have h := congrArg (fun z ↦ TensorProduct.rid R A
-    (LinearMap.lTensor A (LinearMap.mul' R R ∘ₗ TensorProduct.map φ φ) (Units.val z))) h
-  simpa [x, y, g, mul_add, add_mul, Algebra.TensorProduct.one_def, hφ, hφε] using h
+  -- Subtracting `1` from both units leaves the two pure tensors, which therefore commute.
+  have h₁ : Commute (1 + a ⊗ₜ[R] (ε ⊗ₜ[R] (1 : E))) (1 + b ⊗ₜ[R] ((1 : E) ⊗ₜ[R] ε)) := by
+    rw [commute_iff_eq]
+    simpa only [x, y, g, Units.val_mul] using congrArg Units.val h
+  have h₂ : Commute (a ⊗ₜ[R] (ε ⊗ₜ[R] (1 : E))) (b ⊗ₜ[R] ((1 : E) ⊗ₜ[R] ε)) := by
+    simpa only [add_sub_cancel_left] using
+      (h₁.sub_left (Commute.one_left _)).sub_right (Commute.one_right _)
+  have h₃ : (a * b) ⊗ₜ[R] (ε ⊗ₜ[R] ε) = (b * a) ⊗ₜ[R] (ε ⊗ₜ[R] ε) := by
+    simpa only [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul] using h₂.eq
+  -- Now read off the coefficient of `ε ⊗ ε`.
+  let ψ : A ⊗[R] (E ⊗[R] E) →ₗ[R] A :=
+    TensorProduct.rid R A ∘ₗ LinearMap.lTensor A (LinearMap.mul' R R ∘ₗ TensorProduct.map φ φ)
+  have hψ (c : A) : ψ (c ⊗ₜ (ε ⊗ₜ ε)) = c := by simp [ψ, hφ]
+  rw [← hψ (a * b), h₃, hψ]
 
 /-- **The unit group of an algebra is commutative exactly when the algebra is.** -/
 theorem isCocomm_coordinateHopfAlgebra_iff {R A : Type u} [CommRing R] [Ring A] [Algebra R A]
     [Module.Finite R A] [Module.Free R A] :
     Coalgebra.IsCocomm R (coordinateHopfAlgebra R A) ↔ IsMulCommutative A :=
   ⟨fun _ ↦ ⟨⟨mul_comm_of_isCocomm (E := DualNumber R) (φ := TrivSqZeroExt.sndHom R R)
-    DualNumber.eps_mul_eps (by simp) (by simp)⟩⟩, fun _ ↦ inferInstance⟩
+    DualNumber.eps_mul_eps (by simp)⟩⟩, fun _ ↦ inferInstance⟩
 
 end TauCeti.UnitGroup
