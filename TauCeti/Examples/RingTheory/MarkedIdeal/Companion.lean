@@ -11,8 +11,9 @@ public import TauCeti.RingTheory.MarkedIdeal.Companion
 /-!
 # Examples of companions of marked ideals
 
-These examples compute `TauCeti.MarkedIdeal.companion` in Włodarczyk's test cases, in
-`ℚ[x, y]` with `x = X 0` and `y = X 1`:
+These examples compute `TauCeti.MarkedIdeal.companion` for a marked monomial ideal and its
+factorization in `ℚ[x, y]` with `x = X 0` and `y = X 1`, in the two branches `c < b` and `b ≤ c`
+of the definition, and for the trivial factorization with empty boundary:
 
 * for `(x³ y², 4)` with monomial factor `(x³)`, residual factor `(y²)` and residual maximum
   `c = 2 < 4`, the companion is the marked sum `(y², 2) + (x³, 2) = ((y⁴, x⁶), 4)`;
@@ -24,7 +25,7 @@ These examples compute `TauCeti.MarkedIdeal.companion` in Włodarczyk's test cas
 ## References
 
 * J. Włodarczyk, *Simple Hironaka resolution in characteristic zero*, J. Amer. Math. Soc. 18
-  (2005), Definition 3.0.10 and Step 2a.
+  (2005), Definition 3.0.10 and Step 2a, for the definition of the companion.
 -/
 
 public section

@@ -33,7 +33,8 @@ a regular ring. Throughout, `c > 0` only needs to bound the order of `N` on the 
 The remaining case `c = 0`, in which `N` has order zero along the cosupport of `(I, b)`, is the
 monomial case. Then the cosupport lies in the open set `D(N) = Spec R \ V(N)`, on which `N` is
 locally the unit ideal (`IsLocalization.AtPrime.map_eq_top_of_not_le`), so that `I` and `M` have
-the same localizations there and the same order (`Ideal.orderAt_mul_of_not_le`). This needs no
+the same localizations there (`TauCeti.MarkedIdeal.map_ideal_eq_map_of_not_le`) and the same order
+(`Ideal.orderAt_mul_of_not_le`). This needs no
 hypothesis on `R`.
 
 ## Main definitions
@@ -50,6 +51,8 @@ hypothesis on `R`.
 * `TauCeti.MarkedIdeal.orderAt_companion_le_mark` and
   `TauCeti.MarkedIdeal.orderAt_companion_eq_mark`: the companion has maximal order, attained on
   its cosupport.
+* `TauCeti.MarkedIdeal.map_ideal_eq_map_of_not_le`: away from the zero locus of `N`, the ideals
+  `M N` and `M` have the same localizations.
 * `TauCeti.MarkedIdeal.cosupport_eq_inter_compl_zeroLocus`: if `N` has order zero along the
   cosupport of `(M N, b)`, this cosupport is that of `(M, b)` within `D(N)`.
 
@@ -217,6 +220,14 @@ end Regular
 section Monomial
 
 variable {P : MarkedIdeal R} {M N : Ideal R}
+
+/-- Away from the zero locus of `N`, the ideal `M N` of `(M N, b)` and the factor `M` have the same
+localization, since `N` becomes the unit ideal there. No hypothesis on the ring is needed. -/
+theorem map_ideal_eq_map_of_not_le (hI : P.ideal = M * N) {p : PrimeSpectrum R}
+    (hp : ¬ N ≤ p.asIdeal) :
+    P.ideal.map (algebraMap R (Localization.AtPrime p.asIdeal)) =
+      M.map (algebraMap R (Localization.AtPrime p.asIdeal)) := by
+  rw [hI, Ideal.map_mul, IsLocalization.AtPrime.map_eq_top_of_not_le _ hp, Ideal.mul_top]
 
 /-- Away from the zero locus of `N`, the marked ideals `(M N, b)` and `(M, b)` have the same
 cosupport. No hypothesis on the ring is needed. -/
