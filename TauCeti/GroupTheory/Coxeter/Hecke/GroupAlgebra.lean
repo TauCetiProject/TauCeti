@@ -43,14 +43,11 @@ variable {W : Type*} [Group W] (cs : CoxeterSystem M W)
 
 private noncomputable def toGroupAlgebra (hc : c = 0) :
     M.HeckeAlgebra c →ₐ[R] MonoidAlgebra R W :=
-  CoxeterMatrix.HeckeAlgebra.lift (fun i ↦ MonoidAlgebra.single (cs.simple i) 1)
-    (fun i ↦ by
-      rw [hc, zero_smul, zero_add, MonoidAlgebra.single_mul_single, cs.simple_mul_simple_self,
-        one_mul, MonoidAlgebra.one_def])
-    (fun i j ↦ by
-      have h := congrArg (MonoidAlgebra.of R W) (cs.wordProd_braidWord_eq i j)
-      simpa only [wordProd, map_list_prod, List.map_map, Function.comp_def,
-        MonoidAlgebra.of_apply] using h)
+  let f := fun i ↦ MonoidAlgebra.single (cs.simple i) (1 : R)
+  have h := M.isLiftable_iff.mp
+    (cs.isLiftable_of_monoidHom (MonoidAlgebra.of R W) (f := f)
+      (fun i ↦ MonoidAlgebra.of_apply ..))
+  CoxeterMatrix.HeckeAlgebra.lift f (by simpa [hc] using h.1) h.2
 
 private theorem toGroupAlgebra_T (hc : c = 0) (i : B) :
     toGroupAlgebra cs hc (T M c i) = MonoidAlgebra.single (cs.simple i) 1 :=
