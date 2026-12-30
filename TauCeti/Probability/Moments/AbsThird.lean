@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -27,6 +25,9 @@ proof: with `m = E|X|`,
 since `E[m² (|X| - m)] = 0`. In Stein's method it turns a bound of the form
 `2 E[X²] E|X| + E|X|³` on a single summand into `3 E|X|³`.
 
+Lyapunov's inequality itself, for the exponents `2` and `3`, is `E[X²] ^ (3 / 2) ≤ E|X|³`, stated
+here with `√E[X²] ^ 3`. It is the integral of `3 s x² ≤ 2 |x|³ + s³` for `s = √E[X²]`.
+
 Centring costs at most a constant factor: `E|X - E[X]|³ ≤ 8 E|X|³`, which is the case of exponent
 `3` of the bound on the mean oscillation in `TauCeti.MeasureTheory.Integral.Average.Oscillation`. So
 a bound on third absolute moments, uniform over a family of laws, gives one on third absolute
@@ -41,6 +42,7 @@ the terms `x|x|y` and `x y|y|` have mean `0`, gives
 
 * `MeasureTheory.MemLp.integral_sq_mul_integral_abs_le_integral_abs_pow_three`:
   `E[X²] · E|X| ≤ E|X|³`.
+* `MeasureTheory.MemLp.sqrt_integral_sq_pow_three_le`: Lyapunov's inequality `√E[X²] ^ 3 ≤ E|X|³`.
 * `MeasureTheory.MemLp.integral_abs_sub_pow_three_prod_le`: for a centred `X` and an independent
   copy `X′`, `E|X′ - X|³ ≤ 2 (E|X|³ + E[X²] · E|X|)`.
 * `MeasureTheory.AEStronglyMeasurable.memLp_three_and_integral_abs_sub_integral_pow_three_le`: for
@@ -86,6 +88,27 @@ theorem integral_sq_mul_integral_abs_le_integral_abs_pow_three {X : Ω → ℝ} 
   simp only [hexp] at hnonneg
   rw [integral_add (by fun_prop) (by fun_prop), hA, hB] at hnonneg
   nlinarith
+
+/-- **Lyapunov's inequality** between the second and the third absolute moment: for a random
+variable with a finite third moment, `√(∫ X²) ^ 3 ≤ ∫ |X|³`. -/
+theorem sqrt_integral_sq_pow_three_le {X : Ω → ℝ} (hX : MemLp X 3 μ) :
+    √(∫ ω, X ω ^ 2 ∂μ) ^ 3 ≤ ∫ ω, |X ω| ^ 3 ∂μ := by
+  set s := √(∫ ω, X ω ^ 2 ∂μ)
+  have hs : s ^ 2 = ∫ ω, X ω ^ 2 ∂μ := Real.sq_sqrt (integral_nonneg fun ω ↦ sq_nonneg _)
+  have h2 : Integrable (fun ω ↦ X ω ^ 2) μ := (hX.mono_exponent (by norm_num)).integrable_sq
+  have h3 : Integrable (fun ω ↦ |X ω| ^ 3) μ := by
+    simpa only [Real.norm_eq_abs] using hX.integrable_norm_pow' (p := 3)
+  -- Integrate the pointwise inequality `3 s x² ≤ 2 |x|³ + s³`.
+  have h : ∫ ω, 3 * s * X ω ^ 2 ∂μ ≤ ∫ ω, (2 * |X ω| ^ 3 + s ^ 3) ∂μ := by
+    refine integral_mono (h2.const_mul _) ((h3.const_mul _).add (integrable_const _)) fun ω ↦ ?_
+    have hx := abs_nonneg (X ω)
+    have hs0 : 0 ≤ s := Real.sqrt_nonneg _
+    beta_reduce
+    rw [← sq_abs (X ω)]
+    nlinarith [mul_nonneg (add_nonneg (mul_nonneg zero_le_two hx) hs0) (sq_nonneg (|X ω| - s))]
+  rw [integral_const_mul, ← hs, integral_add (h3.const_mul _) (integrable_const _),
+    integral_const_mul, integral_const, probReal_univ, one_smul] at h
+  linarith
 
 /-- Let `X` be a centred real random variable with a finite third moment on a probability space, and
 `X′` an independent copy of `X`, realized as `X` of the second coordinate on the product of the
