@@ -40,7 +40,7 @@ Infinitary formulas are not modelled by extending Mathlib's finitary `BoundedFor
   `BoundedFormulaInf` API applies definitionally; `FormulaInf`, `SentenceInf`, `Formulaω` and
   `Sentenceω`.
 * The derived connectives `not`, `⊤`, `⊥`, `⊓`, `⊔`, `iff` and `ex`, the quantifier closures
-  `alls` and `exs`, and the block quantifications `exsLast k` and `allsLast k` of the last `k`
+  `alls` and `exs`, and the block quantifications `exsLast` and `allsLast` of the last `k`
   slots.
 * `FirstOrder.Language.BoundedFormulaInf.IsAtomic`: equations and relational atoms.
 * `FirstOrder.Language.BoundedFormulaInf.iterate_not_injective`: the iterated negations of a

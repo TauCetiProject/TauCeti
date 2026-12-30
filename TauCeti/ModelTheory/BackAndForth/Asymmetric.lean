@@ -133,15 +133,10 @@ private theorem comp_step {α : Ordinal.{o}} {U : Type u₁} {V : Type u₂}
     (h : BFLe (L := L) (α + 1) n u v) : BFLe (L := L) (α + 1) m (u ∘ g) (v ∘ g) := by
   refine (add_one α _ _).mpr fun l y => ?_
   obtain ⟨x, hx⟩ := (add_one α u v).mp h l y
-  let g' : Fin (m + l) → Fin (n + l) :=
-    Fin.addCases (fun i => Fin.castAdd l (g i)) (Fin.natAdd n)
-  have hv : append v y ∘ g' = append (v ∘ g) y :=
-    funext fun i => Fin.addCases (fun j => by simp [g']) (fun j => by simp [g']) i
-  have hu : append u x ∘ g' = append (u ∘ g) x :=
-    funext fun i => Fin.addCases (fun j => by simp [g']) (fun j => by simp [g']) i
+  let g' : Fin (m + l) → Fin (n + l) := Fin.append (Fin.castAdd l ∘ g) (Fin.natAdd n)
   have hres := ih g' hx
-  rw [hv, hu] at hres
-  exact ⟨x, hres⟩
+  rw [Fin.comp_append, Fin.comp_append] at hres
+  exact ⟨x, by simpa only [Function.comp_def, Fin.append_left, Fin.append_right] using hres⟩
 
 private theorem comp_pair (α : Ordinal.{o}) :
     (∀ {n m : ℕ} {a : Fin n → M} {b : Fin n → N} (g : Fin m → Fin n),
@@ -165,8 +160,7 @@ theorem comp {α : Ordinal.{o}} (h : BFLe (L := L) α n a b) {m : ℕ} (g : Fin 
 theorem flip {α : Ordinal.{o}} (h : BFLe (L := L) (α + 1) n a b) :
     BFLe (L := L) α n b a := by
   obtain ⟨x, hx⟩ := (add_one α a b).mp h 0 Fin.elim0
-  rw [Fin.append_right_nil b Fin.elim0 rfl, Fin.append_right_nil a x rfl] at hx
-  exact hx.comp (Fin.cast (Nat.add_zero n).symm)
+  simpa only [Function.comp_def, Fin.append_left] using hx.comp (Fin.castAdd 0)
 
 private theorem of_add_one_pair (α : Ordinal.{o}) :
     (∀ {n : ℕ} {a : Fin n → M} {b : Fin n → N},
@@ -229,23 +223,8 @@ theorem iff_of_pos {α : Ordinal.{o}} (hα : 0 < α) (a : Fin n → M) (b : Fin 
     obtain ⟨x, hx⟩ := h l y
     exact ⟨x, hx.mono (Order.le_of_lt_succ hβ)⟩
   · refine ⟨fun h β hβ => (add_one β a b).mp ((limit hlim a b).mp h (β + 1) (hlim.add_one_lt hβ)),
-      fun h => (limit hlim a b).mpr fun γ hγ => ?_⟩
-    rcases Ordinal.zero_or_succ_or_isSuccLimit γ with rfl | ⟨δ, rfl⟩ | hγlim
-    · obtain ⟨x, hx⟩ := h 0 hα 0 Fin.elim0
-      rw [Fin.append_right_nil b Fin.elim0 rfl, Fin.append_right_nil a x rfl] at hx
-      exact zero.mpr (zero.mp (hx.comp (Fin.cast (Nat.add_zero n).symm))).symm
-    · rw [Order.succ_eq_add_one] at hγ ⊢
-      exact (add_one δ a b).mpr (h δ (lt_trans (lt_add_one δ) hγ))
-    · refine (limit hγlim a b).mpr fun δ hδ => ?_
-      exact ((add_one δ a b).mpr (h δ (lt_trans hδ hγ))).of_add_one
-
-/-- Every tuple is `BFLe`-related to itself at every level. -/
-@[refl, simp]
-theorem refl (α : Ordinal.{o}) (a : Fin n → M) : BFLe (L := L) α n a a := by
-  induction α using Ordinal.limitRecOn generalizing n with
-  | zero => exact zero.mpr (SameAtomicType.refl a)
-  | add_one α ih => exact (add_one α a a).mpr fun l y => ⟨y, ih _⟩
-  | limit α hα ih => exact (limit hα a a).mpr fun β hβ => ih β hβ a
+      fun h => (limit hlim a b).mpr fun γ hγ =>
+        ((add_one γ a b).mpr (h γ hγ)).of_add_one⟩
 
 private theorem trans_pair (α : Ordinal.{o}) :
     (∀ {n : ℕ} {a : Fin n → M} {b : Fin n → N} {c : Fin n → P},
@@ -366,56 +345,36 @@ theorem BFEquiv.bfLe {β : Ordinal.{o}} {n : ℕ} {a : Fin n → M} {b : Fin n �
     (h : BFEquiv (L := L) (ω * β) n a b) : BFLe (L := L) β n a b :=
   (bfEquiv_bfLe_pair (M := M) (N := N) β).1 h
 
+/-- Every tuple is `BFLe`-related to itself at every level. -/
+@[refl, simp]
+theorem BFLe.refl (α : Ordinal.{o}) {n : ℕ} (a : Fin n → M) : BFLe (L := L) α n a a :=
+  (BFEquiv.refl (L := L) (ω * α) a).bfLe
+
 /-- An isomorphism carries every tuple to a tuple `BFLe`-equivalent to it at every level. -/
 theorem _root_.FirstOrder.Language.Equiv.bfLe (e : M ≃[L] N) (α : Ordinal.{o}) {n : ℕ}
     (a : Fin n → M) : BFLe (L := L) α n a (e ∘ a) :=
   (e.bfEquiv (ω * α) a).bfLe
 
-private theorem bfLe_bfEquiv_two_mul_step {β : Ordinal.{o}} {U : Type u₁} {V : Type u₂}
-    [L.Structure U] [L.Structure V]
-    (ih₁ : ∀ {n : ℕ} {u : Fin n → U} {v : Fin n → V},
-      BFLe (L := L) (2 * β) n u v → BFEquiv (L := L) β n u v)
-    (ih₂ : ∀ {n : ℕ} {v : Fin n → V} {u : Fin n → U},
-      BFLe (L := L) (2 * β) n v u → BFEquiv (L := L) β n v u)
-    {n : ℕ} {u : Fin n → U} {v : Fin n → V}
-    (h : BFLe (L := L) (2 * (β + 1)) n u v) : BFEquiv (L := L) (β + 1) n u v := by
-  have heq : (2 : Ordinal.{o}) * (β + 1) = (2 * β + 1) + 1 := by
-    rw [mul_add_one, ← one_add_one_eq_two, add_assoc]
-  rw [heq] at h
-  refine (BFEquiv.add_one β u v).mpr ⟨ih₁ h.of_add_one.of_add_one, fun x => ?_, fun y => ?_⟩
-  · obtain ⟨w, hw⟩ := (BFLe.add_one (2 * β) v u).mp h.flip 1 (fun _ => x)
-    rw [Fin.append_right_eq_snoc, Fin.append_right_eq_snoc] at hw
-    exact ⟨w 0, ih₁ hw⟩
-  · obtain ⟨w, hw⟩ := (BFLe.add_one (2 * β) u v).mp h.of_add_one 1 (fun _ => y)
-    rw [Fin.append_right_eq_snoc, Fin.append_right_eq_snoc] at hw
-    exact ⟨w 0, (ih₂ hw).symm⟩
-
-private theorem bfLe_bfEquiv_two_mul_limit {β : Ordinal.{o}} (hβ : Order.IsSuccLimit β)
-    {U : Type u₁} {V : Type u₂} [L.Structure U] [L.Structure V]
-    (ih : ∀ γ < β, ∀ {n : ℕ} {u : Fin n → U} {v : Fin n → V},
-      BFLe (L := L) (2 * γ) n u v → BFEquiv (L := L) γ n u v)
-    {n : ℕ} {u : Fin n → U} {v : Fin n → V}
-    (h : BFLe (L := L) (2 * β) n u v) : BFEquiv (L := L) β n u v :=
-  (BFEquiv.limit hβ u v).mpr fun γ hγ => ih γ hγ (h.mono (mul_le_mul_right hγ.le 2))
-
-private theorem bfLe_bfEquiv_two_mul_pair (β : Ordinal.{o}) :
-    (∀ {n : ℕ} {a : Fin n → M} {b : Fin n → N},
-      BFLe (L := L) (2 * β) n a b → BFEquiv (L := L) β n a b) ∧
-    (∀ {n : ℕ} {b : Fin n → N} {a : Fin n → M},
-      BFLe (L := L) (2 * β) n b a → BFEquiv (L := L) β n b a) := by
-  induction β using Ordinal.limitRecOn with
-  | zero =>
-    exact ⟨fun h => BFEquiv.zero.mpr h.sameAtomicType, fun h => BFEquiv.zero.mpr h.sameAtomicType⟩
-  | add_one β ih => exact ⟨bfLe_bfEquiv_two_mul_step ih.1 ih.2, bfLe_bfEquiv_two_mul_step ih.2 ih.1⟩
-  | limit β hβ ih =>
-    exact ⟨bfLe_bfEquiv_two_mul_limit hβ (fun γ hγ => (ih γ hγ).1),
-      bfLe_bfEquiv_two_mul_limit hβ (fun γ hγ => (ih γ hγ).2)⟩
-
 /-- `BFLe` at level `2 * β` implies `BFEquiv` at level `β`, using the symmetry step
 `a ≤_{γ+1} b → b ≤_γ a`. -/
 theorem BFLe.bfEquiv_of_two_mul {β : Ordinal.{o}} {n : ℕ} {a : Fin n → M} {b : Fin n → N}
-    (h : BFLe (L := L) (2 * β) n a b) : BFEquiv (L := L) β n a b :=
-  (bfLe_bfEquiv_two_mul_pair (M := M) (N := N) β).1 h
+    (h : BFLe (L := L) (2 * β) n a b) : BFEquiv (L := L) β n a b := by
+  induction β using Ordinal.limitRecOn generalizing n with
+  | zero => exact BFEquiv.zero.mpr h.sameAtomicType
+  | add_one β ih =>
+    have heq : (2 : Ordinal.{o}) * (β + 1) = (2 * β + 1) + 1 := by
+      rw [mul_add_one, ← one_add_one_eq_two, add_assoc]
+    rw [heq] at h
+    refine (BFEquiv.add_one β a b).mpr ⟨ih h.of_add_one.of_add_one, fun x => ?_, fun y => ?_⟩
+    · obtain ⟨w, hw⟩ := (BFLe.add_one (2 * β) b a).mp h.flip 1 (fun _ => x)
+      rw [Fin.append_right_eq_snoc, Fin.append_right_eq_snoc] at hw
+      exact ⟨w 0, ih hw⟩
+    · obtain ⟨w, hw⟩ := (BFLe.add_one (2 * β + 1) a b).mp h 1 (fun _ => y)
+      have hw' := hw.flip
+      rw [Fin.append_right_eq_snoc, Fin.append_right_eq_snoc] at hw'
+      exact ⟨w 0, ih hw'⟩
+  | limit β hβ ih =>
+    exact (BFEquiv.limit hβ a b).mpr fun γ hγ => ih γ hγ (h.mono (mul_le_mul_right hγ.le 2))
 
 /-- At any limit ordinal, `2 * α = α`, so `BFLe α` implies `BFEquiv α`. -/
 theorem BFLe.bfEquiv_of_isSuccLimit {α : Ordinal.{o}} (hα : Order.IsSuccLimit α)
