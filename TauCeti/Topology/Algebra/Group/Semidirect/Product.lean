@@ -8,8 +8,10 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousOn
+public import Mathlib.Topology.IsLocalHomeomorph
 import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Topology of semidirect products
@@ -191,6 +193,21 @@ theorem isOpenQuotientMap_map {N' G' : Type*} [Group N'] [Group G']
     simp
   rw [he]
   exact (hfn.prodMap hfg).comp homeomorphProd.isOpenQuotientMap
+
+/-- Compatible homomorphisms that are local homeomorphisms induce a local homeomorphism on
+semidirect products. -/
+theorem isLocalHomeomorph_map {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    {fn : N →* N'} {fg : G →* G'}
+    {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
+    (hfn : IsLocalHomeomorph fn) (hfg : IsLocalHomeomorph fg) :
+    IsLocalHomeomorph (map fn fg h) := by
+  have he : ⇑(map fn fg h) = homeomorphProd.symm ∘ Prod.map fn fg ∘ homeomorphProd := by
+    funext x
+    ext <;> simp
+  rw [he]
+  exact homeomorphProd.symm.isLocalHomeomorph.comp
+    ((hfn.prodMap hfg).comp homeomorphProd.isLocalHomeomorph)
 
 /-- When multiplication in the target is continuous, a homomorphism defined by compatible
 maps out of a semidirect product is continuous exactly when both factor maps are continuous. -/

@@ -22,9 +22,13 @@ cluster in bond percolation and to the subtree of vertices with infinite lines o
 See Lyons and Peres, *Probability on Trees and Networks*, Propositions 5.9 and 5.28.
 
 * `LocallyFiniteTree.keptAddress_bijOn` identifies the vertices before and after renumbering.
-* `LocallyFiniteTree.child_keptTree` describes the subtrees at the children of the new root.
+* `LocallyFiniteTree.child_keptTree` describes the subtrees at the children of the new root, and
+  `LocallyFiniteTree.ofFn_child_keptTree` lists all of them.
+* `LocallyFiniteTree.keptTree_congr`: the kept tree only depends on which non-root vertices are
+  kept.
 * `LocallyFiniteTree.measurable_keptTree` gives joint measurability in the tree and the set of
-  addresses to keep.
+  addresses to keep, and `LocallyFiniteTree.measurable_keptTree_foldl_child` measurability in the
+  tree when the kept vertices are those whose subtree lies in a given measurable set.
 -/
 
 public section
@@ -39,6 +43,23 @@ variable (T : LocallyFiniteTree) (keep : Set (List ℕ))
 noncomputable def keptChildren (x : List ℕ) : List ℕ := by
   classical
   exact (List.Ico 1 (T.val x + 1)).filter fun j ↦ decide (x ++ [j] ∈ keep)
+
+/-- The kept children of `x` are the letters `1, …, d(x)`, filtered by membership of the child in
+`keep`. -/
+theorem keptChildren_def [DecidablePred (· ∈ keep)] (x : List ℕ) :
+    T.keptChildren keep x = (List.range' 1 (T.val x)).filter (x ++ [·] ∈ keep) := by
+  simp only [keptChildren, List.Ico, Nat.add_sub_cancel]
+  congr!
+
+/-- The kept children of the root are the letters `1, …, d` for `d` the number of children of the
+root, filtered by membership of the child in `keep`. -/
+theorem keptChildren_nil_eq_filter_ofFn [DecidablePred (· ∈ keep)] :
+    T.keptChildren keep [] =
+      (List.ofFn fun i : Fin T.rootDegree ↦ (i : ℕ) + 1).filter ([·] ∈ keep) := by
+  have hrange : List.range' 1 (T.val []) = List.ofFn fun i : Fin T.rootDegree ↦ (i : ℕ) + 1 := by
+    rw [← rootDegree_eq]
+    exact List.ext_getElem (by simp) fun i _ _ ↦ by simp [add_comm]
+  simp [keptChildren_def, hrange]
 
 /-- A child index is listed exactly when the child lies in the prescribed set. -/
 @[simp] theorem mem_keptChildren {x : List ℕ} {j : ℕ} :
@@ -231,6 +252,44 @@ theorem child_keptTree {j : ℕ} (hj : (T.keptTree keep).IsVertex [j]) :
   funext u
   rw [keptAddress_cons, keptChildren_child]
 
+/-- The subtrees at the children of the root of the kept tree, in order, are the kept subtrees of
+the original subtrees at the kept children of the root. This is `child_keptTree` for all the
+children at once. -/
+theorem ofFn_child_keptTree :
+    List.ofFn (fun l : Fin (T.keptTree keep).rootDegree ↦ (T.keptTree keep).child ((l : ℕ) + 1)) =
+      (T.keptChildren keep []).map fun i ↦ (T.child i).keptTree ((i :: ·) ⁻¹' keep) := by
+  refine List.ext_getElem (by simp) fun l hl hl' ↦ ?_
+  have hl : l < (T.keptTree keep).rootDegree := by simpa using hl
+  have hl' : l < (T.keptChildren keep []).length := by simpa using hl'
+  rw [List.getElem_ofFn, List.getElem_map,
+    T.child_keptTree keep (isVertex_singleton.2 ⟨by omega, by simpa using hl⟩),
+    Nat.add_sub_cancel, List.getD_eq_getElem _ _ hl']
+
+variable {T keep} in
+/-- The kept tree only depends on which non-root vertices are kept. -/
+theorem keptTree_congr {keep' : Set (List ℕ)}
+    (h : ∀ x, T.IsVertex x → x ≠ [] → (x ∈ keep ↔ x ∈ keep')) :
+    T.keptTree keep = T.keptTree keep' := by
+  classical
+  have hchildren (x : List ℕ) (hx : T.IsVertex x) :
+      T.keptChildren keep x = T.keptChildren keep' x := by
+    rw [keptChildren_def, keptChildren_def]
+    refine List.filter_congr fun j hj ↦ decide_eq_decide.2 (h _ ?_ (by simp))
+    rw [List.mem_range'_1] at hj
+    exact isVertex_append_singleton.2 ⟨hx, hj.1, by omega⟩
+  have haddr (u : List ℕ) (hu : (T.keptTree keep).IsVertex u) :
+      T.keptAddress keep u = T.keptAddress keep' u := by
+    induction u using List.reverseRecOn with
+    | nil => simp
+    | append_singleton u j ih =>
+      have hu := hu.of_append
+      rw [keptAddress_append_singleton, keptAddress_append_singleton, ← ih hu,
+        hchildren _ (T.keptAddress_mapsTo keep hu).1]
+  rw [keptTree_def, keptTree_def, prune_eq_prune_iff]
+  intro u hu
+  have hu : (T.keptTree keep).IsVertex u := by rwa [keptTree_def, isVertex_prune]
+  rw [← haddr u hu, hchildren _ (T.keptAddress_mapsTo keep hu).1]
+
 /-- If the keep set contains all non-root vertices, the kept tree is the original tree. -/
 theorem keptTree_eq_self (hkeep : ∀ x, T.IsVertex x → x ≠ [] → x ∈ keep) :
     T.keptTree keep = T := by
@@ -312,5 +371,12 @@ theorem measurable_keptTree :
   exact Measurable.eval_index (g := fun p x ↦ (p.1.keptChildren p.2 x).length)
     (Measurable.of_eval fun x ↦ measurable_list_length.comp (measurable_keptChildren x))
     (measurable_keptAddress u)
+
+/-- For a measurable set `A` of trees, the tree of the vertices whose subtree is in `A` depends
+measurably on the tree. -/
+theorem measurable_keptTree_foldl_child {A : Set LocallyFiniteTree} (hA : MeasurableSet A) :
+    Measurable fun T : LocallyFiniteTree ↦ T.keptTree {x | x.foldl child T ∈ A} :=
+  measurable_keptTree.comp <| measurable_id.prodMk <| measurable_set_iff.2 fun x ↦
+    measurableSet_setOfPred.1 (x.measurable_foldl_child hA)
 
 end TauCeti.LocallyFiniteTree

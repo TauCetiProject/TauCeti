@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.TensorProduct.Enveloping
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
+public import TauCeti.RingTheory.Flat.Balanced.Basic
 public import TauCeti.RingTheory.HochschildHomology.Bar.Resolution
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.CancelBaseChange
+import TauCeti.RingTheory.Flat.Balanced.Homology
 
 /-!
 # Hochschild chains as the tensor product with the bar complex
@@ -40,6 +42,8 @@ It is given low priority so that it does not compete with the structure of the b
 * `TauCeti.hochschildBarChainsTensorEquiv_lTensor_hochschildBarBoundary`: the equivalences turn
   `M ⊗ b'` into the Hochschild boundary.
 * `TauCeti.hochschildBarTensorIso_hom_naturality`: naturality in the bimodule.
+* `TauCeti.isZero_hochschildHomology_succ_of_flat_tensor`: `HHₙ₊₁(A, P ⊗[k] V)` vanishes if
+  the right `Aᵉ`-module `P` is flat.
 
 ## References
 
@@ -140,6 +144,25 @@ theorem hochschildBarChainsTensorEquiv_rTensor {N : Type u} [AddCommGroup N] [Mo
         hochschildBarChainsTensorEquiv_tmul, LinearMap.rTensor_tmul,
         LinearMap.restrictScalars_apply, LinearMap.map_smul_left_of_envelopingRightModule,
         LinearMap.map_smul_right_of_envelopingRightModule]
+
+/-- **Vanishing for flat coefficients**: let `P` be a flat right module over the enveloping algebra
+and `V` any `k`-module. Then `HHₙ₊₁(A, M) = 0` for the bimodule `M = P ⊗[k] V`, given here with an
+equivalence `e` of right modules over the enveloping algebra. For `P = Aᵉ` the bimodule is the one
+extended from `V`. No flatness over `k` is needed, as the bar complex is contractible over `k`. -/
+theorem isZero_hochschildHomology_succ_of_flat_tensor {P V : Type u} [AddCommGroup P] [Module k P]
+    [Module (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ P] [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ P]
+    [Module.BalancedFlat (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ P] [AddCommGroup V] [Module k V]
+    (e : P ⊗[k] V ≃ₗ[(A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ] M) (n : ℕ) :
+    Limits.IsZero (hochschildHomology k A M (n + 1)) :=
+  isZero_hochschildHomology_succ_of_exact <| (Function.Exact.iff_of_ladder_linearEquiv
+    (e₁ := hochschildBarChainsTensorEquiv k A M (n + 2))
+    (e₂ := hochschildBarChainsTensorEquiv k A M (n + 1))
+    (e₃ := hochschildBarChainsTensorEquiv k A M n)
+    (LinearMap.ext fun x ↦ (hochschildBarChainsTensorEquiv_lTensor_hochschildBarBoundary x).symm)
+    (LinearMap.ext fun x ↦
+      (hochschildBarChainsTensorEquiv_lTensor_hochschildBarBoundary x).symm)).2
+    (BalancedTensorProduct.lTensor_exact_of_flat_of_rTensor_exact e
+      (exact_rTensor_hochschildBarBoundary V n))
 
 end Chains
 

@@ -34,6 +34,7 @@ No inner product instance on the algebraic dual is installed.
 
 ## Main results
 
+* `InnerProductSpace.toDual_eq_innerSL`: `toDual 𝕜 E w = innerSL 𝕜 w`.
 * `InnerProductSpace.toDual_symm_innerSL`: `(toDual 𝕜 E).symm (innerSL 𝕜 w) = w`.
 * `InnerProductSpace.innerSL_toDual_symm`: `innerSL 𝕜 ((toDual 𝕜 E).symm q) = q`.
 * `InnerProductSpace.inner_toDual_symm_right`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q x)`.
@@ -133,10 +134,16 @@ section Complete
 
 variable [CompleteSpace E]
 
+/-- The Riesz isomorphism sends `w` to the functional `innerSL 𝕜 w = ⟪w, ·⟫`. -/
+-- Not a simp lemma: simp lemmas such as `IsCoercive.solutionOfFunctional_toDual` have
+-- `toDual 𝕜 E w` in their left-hand sides.
+theorem toDual_eq_innerSL (w : E) : toDual 𝕜 E w = innerSL 𝕜 w :=
+  ContinuousLinearMap.ext fun v ↦ by rw [toDual_apply_apply, innerSL_apply_apply]
+
 /-- The inverse Riesz isomorphism sends the functional `innerSL 𝕜 w = ⟪w, ·⟫` back to `w`. -/
 @[simp]
 theorem toDual_symm_innerSL (w : E) : (toDual 𝕜 E).symm (innerSL 𝕜 w) = w :=
-  (toDual 𝕜 E).symm_apply_eq.2 (by ext; simp)
+  (toDual 𝕜 E).symm_apply_eq.2 (toDual_eq_innerSL w).symm
 
 /-- The functional `⟪(toDual 𝕜 E).symm q, ·⟫` represented by the inverse Riesz isomorphism is
 `q`. -/

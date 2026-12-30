@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Progressive
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Version
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 

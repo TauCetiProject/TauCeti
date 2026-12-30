@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PolynomialLaw.Determinant
 public import TauCeti.RingTheory.Pseudocharacter.Basic
 import Mathlib.Algebra.MvPolynomial.Rename
+import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
@@ -26,8 +27,11 @@ of `X₀ ⋯ Xₙ₋₁` is the alternating cycle sum `TauCeti.cycleSum` of the 
 
 * `TauCeti.Determinant.coeff_rid_toFun_one_add_sum_X_tmul`: the multilinear Amitsur formula,
   the coefficient of `X₀ ⋯ Xₙ₋₁` in `D(1 + ∑ᵢ Xᵢ rᵢ)` is `cycleSum D.trace r`.
+* `TauCeti.Determinant.factorial_mul_charCoeff`: `k! Λₖ(x)` is the alternating cycle sum of the
+  trace at `(x, …, x)`.
 * `TauCeti.Determinant.isPseudocharacter_trace`: the trace of a `d`-dimensional determinant is
   a `d`-dimensional pseudocharacter.
+* `TauCeti.isPseudocharacter_traceLinearMap`: the matrix trace is a pseudocharacter.
 
 ## Implementation notes
 
@@ -321,7 +325,7 @@ private theorem coeff_genericPoly_eq_cycleSum :
     rw [genericPoly, Finset.univ_eq_empty, Finset.sum_empty, add_zero,
       D.isMultiplicative.toFun_one, _root_.map_one,
       Subsingleton.elim (Finsupp.equivFunOnFinite.symm 1) 0, AddMonoidAlgebra.coeff_one_zero]
-    simp [cycleSum_def]
+    simp
   | n + 1, r => by
     rw [← Fin.snoc_init_self r, cycleSum_snoc D.trace_mul_comm]
     simp only [← coeff_genericPoly_eq_cycleSum]
@@ -341,6 +345,23 @@ theorem coeff_rid_toFun_one_add_sum_X_tmul {n : ℕ} (r : Fin n → R) :
   ext i
   simp [Finsupp.single_apply]
 
+/-- **The characteristic coefficients in terms of the trace.** For a determinant `D` and every `k`,
+`k! Λₖ(x)` is the alternating cycle sum `∑_{σ ∈ Sₖ} sgn(σ) ∏ Tr(x^{ℓ})` of the trace of `D` at
+`(x, …, x)`, the product running over the lengths `ℓ` of the cycles of `σ`. For `k = d` this is
+`d! D(x)`. -/
+theorem factorial_mul_charCoeff (k : ℕ) (x : R) :
+    k.factorial * D.charCoeff k x = cycleSum D.trace fun _ : Fin k ↦ x := by
+  rw [← D.coeff_genericPoly_eq_cycleSum, genericPoly, ← sum_tmul, add_comm,
+    D.rid_toFun_tmul_add_one]
+  have hdeg : ∑ i, (Finsupp.equivFunOnFinite.symm 1 : Fin k →₀ ℕ) i = k := by simp
+  have hmul : Nat.multinomial Finset.univ (Finsupp.equivFunOnFinite.symm 1 : Fin k →₀ ℕ) =
+      k.factorial := by simp [Nat.multinomial]
+  simp only [coeff_sum, algebraMap_eq, coeff_C_mul, coeff_sum_X_pow_eq_ite, hdeg, hmul, mul_ite,
+    mul_zero, Finset.sum_ite_eq, Finset.mem_range]
+  split_ifs with hk
+  · rw [mul_comm]
+  · rw [D.charCoeff_eq_zero (by omega), mul_zero]
+
 /-- **The trace of a determinant is a pseudocharacter** (Chenevier, Lemma 1.12(iii)): the trace
 of a `d`-dimensional determinant is a `d`-dimensional pseudocharacter, over any commutative ring.
 The cycle-sum identity in `d + 1` variables is the coefficient of `X₀ ⋯ X_d` in `D(1 + ∑ᵢ Xᵢ rᵢ)`,
@@ -351,5 +372,14 @@ theorem isPseudocharacter_trace : IsPseudocharacter D.trace d where
   cycleSum_eq_zero x := by
     rw [← D.coeff_genericPoly_eq_cycleSum]
     exact D.coeff_genericPoly_eq_zero x (by simp)
+
+/-- The matrix trace is a pseudocharacter whose dimension is the size of the matrices, over any
+commutative ring. -/
+theorem _root_.TauCeti.isPseudocharacter_traceLinearMap (n A : Type*) [Fintype n]
+    [DecidableEq n] [CommRing A] :
+    IsPseudocharacter (Matrix.traceLinearMap n A A) (Fintype.card n) := by
+  convert (algHomDet (AlgHom.id A (Matrix n n A))).isPseudocharacter_trace using 1
+  ext x
+  simp
 
 end TauCeti.Determinant

@@ -157,10 +157,8 @@ theorem faceOf_α_eq_of_isBridge {d : D} (h : M.multigraph.IsBridge (M.edgeOf d)
     induction k with
     | zero => simpa using hαS
     | succ k ih =>
-      have hx : ¬ M.facePerm^[k + 1] d = M.facePerm^[0] d := by
-        rw [faceDegree_def] at hk
-        rw [iterate_eq_iterate_iff_of_lt_minimalPeriod hk (by omega)]
-        exact k.succ_ne_zero
+      have hx : M.facePerm^[k + 1] d ≠ d :=
+        mt (M.iterate_facePerm_eq_self_iff hk).1 k.succ_ne_zero
       have hface : M.faceOf (M.facePerm^[k + 1] d) = M.faceOf d :=
         congrFun (iterate_invariant (funext M.faceOf_facePerm) (k + 1)) d
       have hedge : M.edgeOf (M.facePerm^[k + 1] d) ∉ M.multigraph.edgeCut S := by
@@ -174,7 +172,7 @@ theorem faceOf_α_eq_of_isBridge {d : D} (h : M.multigraph.IsBridge (M.edgeOf d)
       tauto
   obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hd
   refine hout k (by omega) ?_
-  rwa [← Nat.succ_eq_add_one, ← hk, faceDegree_def, iterate_minimalPeriod]
+  rwa [← Nat.succ_eq_add_one, ← hk, iterate_facePerm_faceDegree]
 
 /-- In a planar map, if the two darts of an edge lie in one face, then no word in `σ` and in the
 edge involution with this edge removed carries one of these darts to the other. -/

@@ -97,11 +97,11 @@ theorem ofReal_abs_characteristicNumber_negInner_le_energy :
 
 /-- For a potential of finite energy in dimension four the integral defining the characteristic
 number `χ_f(A)` converges absolutely, for every bilinear form `f`. -/
-theorem IsFiniteEnergyPotential.integrableOn_bilinearWedgePow
-    (hA : S.IsFiniteEnergyPotential Ω A μ) (h : S.HasCurvatureOn Ω A F μ)
-    (f : S.NormedLieAlgebra [×2]→L[ℝ] ℝ) :
+theorem HasCurvatureOn.integrableOn_bilinearWedgePow_of_energy_lt_top
+    (h : S.HasCurvatureOn Ω A F μ) (hE : S.energy Ω A μ < ∞)
+    (e : OrthonormalBasis (Fin 4) ℝ E) (f : S.NormedLieAlgebra [×2]→L[ℝ] ℝ) :
     IntegrableOn (fun x => f.bilinearWedgePow (F x) e) Ω μ :=
-  h.integrableOn_bilinearWedgePow (by exact_mod_cast h.energy_lt_top_iff.1 hA.energy_lt_top)
+  h.integrableOn_bilinearWedgePow (by exact_mod_cast h.energy_lt_top_iff.1 hE)
     two_ne_zero e f
 
 /-- **The topological lower bound of the energy**: a finite-energy connection in dimension four has

@@ -54,6 +54,7 @@ set of the earlier ones.
   prepending.
 * `Fin.tail_tail_comp_swap_zero_one`: exchanging the first two entries leaves
   `Fin.tail (Fin.tail a)` unchanged.
+* `Fin.tail_apply_zero`: the first entry of the tail is the second entry of the tuple.
 * `Fin.tail_snoc`: dropping the first entry commutes with appending a last one.
 * `Fin.snoc_const_succ`: a constant tuple of length `n + 1` with an entry appended is the constant
   tuple of length `n` with the same entry appended and the constant prepended.
@@ -137,9 +138,6 @@ set of the earlier ones.
   right to left somewhere or never leaves the right summand once it has entered it.
 * `Fin.existsUnique_isLeft_castSucc_and_isRight_succ`: a tuple in `α ⊕ β` from the left summand to
   the right one that never steps back steps from left to right exactly once.
-* `Fin.comp_succ_succAbove_comp_predAbove`: when adjacent entries at `p.castSucc` and `p.succ`
-  agree, deleting `p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers the
-  tuple.
 * `Fin.insertNth_comp_succAbove_eq_comp_swap`: inserting `f i.castSucc` at `i.succ.succ` and
   deleting `i.castSucc.castSucc` swaps the entries of `f` at `i.castSucc` and `i.succ`.
 * `Fin.ofFn_drop_eq_drop_ofFn`: dropping the first `s` entries of a tuple is `List.drop s` of
@@ -218,6 +216,11 @@ theorem tail_tail_comp_swap_zero_one {n : ℕ} (a : Fin (n + 2) → α) :
     tail (tail (a ∘ Equiv.swap 0 1)) = tail (tail a) :=
   funext fun r => by
     simp [tail, Equiv.swap_apply_of_ne_of_ne (succ_ne_zero _) (succ_succ_ne_one r)]
+
+/-- The first entry of the tail of `a` is the entry of `a` in position `1`. -/
+@[simp]
+theorem tail_apply_zero {n : ℕ} {α : Fin (n + 2) → Sort*} (a : ∀ i, α i) : tail a 0 = a 1 :=
+  rfl
 
 /-- Dropping the first entry of `Fin.snoc a x` is appending `x` to the tail of `a`. -/
 theorem tail_snoc {n : ℕ} (a : Fin (n + 1) → α) (x : α) :
@@ -883,17 +886,6 @@ theorem existsUnique_isLeft_castSucc_and_isRight_succ {α β : Type*} {n : ℕ}
     omega
   · have := hmono (castSucc_lt_iff_succ_le.mp (castSucc_lt_castSucc_iff.mpr h))
     omega
-
-/-- When `f` takes equal values at the adjacent indices `p.castSucc` and `p.succ`, deleting
-`p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers `f`. -/
-theorem comp_succ_succAbove_comp_predAbove {α : Type*} {n : ℕ} {f : Fin (n + 1) → α} {p : Fin n}
-    (hf : f p.castSucc = f p.succ) :
-    (f ∘ p.succ.succAbove) ∘ p.predAbove = f := by
-  funext i
-  by_cases hi : i = p.succ
-  · subst hi
-    simp [hf]
-  · simp [Function.comp_apply, Fin.succ_succAbove_predAbove hi]
 
 /-- Inserting `f i.castSucc` at position `i.succ.succ` into a tuple `f : Fin (n + 2) → α` and then
 deleting position `i.castSucc.castSucc` swaps the entries at `i.castSucc` and `i.succ`. -/

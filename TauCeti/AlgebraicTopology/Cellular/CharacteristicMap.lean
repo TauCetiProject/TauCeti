@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Excision
 public import TauCeti.AlgebraicTopology.Singular.Excision
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Push
-public import TauCeti.Topology.CWComplex.Classical.OpenCells
+public import TauCeti.Topology.CWComplex.Classical.OpenCells.Basic
 
 /-!
 # The characteristic maps of the `n`-cells induce isomorphisms on relative homology and cohomology

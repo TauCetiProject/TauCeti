@@ -15,6 +15,7 @@ public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.RCLike.Basic
 import TauCeti.Topology.Algebra.Star.RealModule
+import TauCeti.Topology.Algebra.UnitaryGroup
 
 /-!
 # The unitary group as an embedded Lie subgroup, and its Lie algebra
@@ -55,6 +56,8 @@ unitary group, and is not treated here.
 * `TauCeti.Lie.matrixUnitaryEmbeddedLieSubgroupData`: the native matrix unitary subgroup data.
 * `TauCeti.Lie.matrixUnitaryChartedSpace`, `TauCeti.Lie.matrixUnitaryLieGroup`: its native
   closed-subgroup charts and real Lie-group structure for arbitrary finite matrix indices.
+* `TauCeti.Lie.matrixUnitaryCompactSpace`: the unitary matrix group is compact, for the topology of
+  its Lie-group structure.
 
 * `TauCeti.Lie.forall_lieExp_mem_unitarySubgroup_iff_mem_skewAdjoint`: in algebra coordinates, the
   abstract exponential line of `x` stays unitary exactly when `x` is skew-adjoint.
@@ -203,6 +206,13 @@ instance matrixUnitaryLieGroup :
       (I := 𝓘(ℝ, Matrix n n 𝕜)) (unitarySubgroup (GL n 𝕜))).toSubmodule) ∞
       (unitarySubgroup (GL n 𝕜)) :=
   (matrixUnitaryEmbeddedLieSubgroupData (n := n) (𝕜 := 𝕜)).lieGroup
+
+variable (n 𝕜) in
+/-- The unitary subgroup of `GL n 𝕜` is compact, for the topology of its Lie-group structure, that
+of the operator norm. This is the entrywise topology by definition
+(`Matrix.linftyOpTopologicalSpace_eq`), but not up to instance reducibility. -/
+instance matrixUnitaryCompactSpace : CompactSpace (unitarySubgroup (GL n 𝕜)) :=
+  isCompact_iff_compactSpace.1 Matrix.GeneralLinearGroup.isCompact_unitarySubgroup
 
 end Matrix
 

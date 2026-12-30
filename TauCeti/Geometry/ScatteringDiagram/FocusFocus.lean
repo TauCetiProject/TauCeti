@@ -268,10 +268,7 @@ private def modelToSlab (k : ℕ) : ModelAlgebra K k →ₐ[K] TargetSlab K k :=
     (algebraMap (BaseRing K k)[T;T⁻¹] (TargetSlab K k) (T (-1)))
     (NodeAlgebra.coord (slabParam K k) 0) (NodeAlgebra.coord (slabParam K k) 1)
     (by rw [← map_mul, ← T_add]; simp)
-    (by
-      have hroot : AdjoinRoot.root (Polynomial.X ^ (k + 1) : Polynomial K) ^ (k + 1) = 0 := by
-        simpa using AdjoinRoot.eval₂_root (Polynomial.X ^ (k + 1) : Polynomial K)
-      rw [← map_pow, ← map_pow, hroot, map_zero, map_zero])
+    (by rw [← map_pow, ← map_pow, AdjoinRoot.root_X_pow_pow_eq_zero, map_zero, map_zero])
     (by simp [NodeAlgebra.coord_zero_mul_coord_one, slabParam_def])
 
 private theorem modelToSlab_baseToModel (k : ℕ) (a : BaseRing K k) :

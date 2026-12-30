@@ -31,8 +31,9 @@ Cartier divisor with the degree of the original divisor. On the semilocal invers
 of a point of the target curve, its left-hand side is the sum of the multiplicities at
 the points above it, weighted by their residue degrees.
 
-The proof computes the length of `B/aB` in two ways. The torsion-free module formula
-`TauCeti.length_quotient_lsmul_eq_finrank_mul_ord` computes it using the generic rank;
+The proof computes the length of `B/aB` in two ways. The torsion-free algebra formula
+`TauCeti.length_quotient_span_singleton_algebraMap_eq_finrank_mul_ord` computes it using the
+generic rank;
 `TauCeti.length_quotient_span_singleton_eq_finsum_ord` decomposes it into local orders.
 The localizations may be chosen arbitrarily, so the result applies to scheme stalks
 without requiring them to be the concrete `Localization.AtPrime` types.
@@ -69,16 +70,8 @@ theorem finsum_ord_algebraMap_mul_length_quotient_eq_finrank_mul_ord {a : A} (ha
   have : IsDomain A := .of_faithfulSMul A B
   rw [Nat.cast_mul, ENat.natCast_toNat (Ring.ord_ne_top (mem_nonZeroDivisors_of_ne_zero ha))]
   have hab : algebraMap A B a ≠ 0 := (FaithfulSMul.algebraMap_eq_zero_iff A B).not.mpr ha
-  have hrange : LinearMap.range (LinearMap.lsmul A B a) =
-      (Ideal.span {algebraMap A B a}).restrictScalars A := by
-    -- `LinearMap.lsmul A B a` is defeq to `Algebra.lsmul A A B a`, the form that
-    -- `Algebra.lmul_algebraMap` rewrites into multiplication by `algebraMap A B a`.
-    change LinearMap.range (Algebra.lsmul A A B a) = _
-    rw [← Algebra.lmul_algebraMap]
-    exact Ideal.range_mul B _
-  have hlen := length_quotient_lsmul_eq_finrank_mul_ord (M := B) ha
-  rw [hrange, (Submodule.Quotient.restrictScalarsEquiv A _).length_eq,
-    length_quotient_span_singleton_eq_finsum_ord hab] at hlen
+  have hlen := length_quotient_span_singleton_algebraMap_eq_finrank_mul_ord (B := B) ha
+  rw [length_quotient_span_singleton_eq_finsum_ord hab] at hlen
   refine (finsum_congr fun m ↦ ?_).trans hlen
   rw [Ring.ord_algebraMap_isLocalization m.asIdeal.primeCompl (Localization.AtPrime m.asIdeal),
     m.length_residueField_localization_eq]

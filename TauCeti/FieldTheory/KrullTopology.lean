@@ -50,6 +50,8 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   multiplication by the automorphisms fixing a finite set of integral elements is locally constant.
 * `Units.stabilizer_isOpen_of_isIntegral`: the stabilizer of a unit of `L` whose underlying
   element is integral over `K` is open in `Gal(L/K)`.
+* `TauCeti.continuousSMul_units_of_isIntegral`: the Galois action on the discrete units of an
+  algebraic extension is continuous.
 * `AlgHom.stabilizer_isOpen_of_finiteType`: the stabilizer of a point `A →ₐ[K] L` with integral
   values of a `K`-algebra of finite type, under the postcomposition action of `Gal(L/K)`, is open.
 * `AlgHom.stabilizer_isOpen`: the stabilizer of a point `A →ₐ[K] L` of a finite-dimensional
@@ -87,9 +89,6 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 * `IntermediateField.isOpen_ker_comp_restrictNormalHom`: an additive homomorphism from
   `Gal(E/K)` for a finite normal intermediate field `E`, read on `Gal(L/K)` through restriction,
   has open kernel.
-* `IntermediateField.range_restrictScalarsHom_mem_nhds_one`: for a finite-dimensional intermediate
-  field `E` of `L/K`, the image of `AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)` is a
-  Krull neighbourhood of `1`.
 * `TauCeti.continuousSMul_forcedDiscrete`: for an algebraic extension `L/K`, `ForcedDiscrete L` is
   a discrete `Gal(L/K)`-module.
 -/
@@ -196,16 +195,6 @@ theorem IntermediateField.isOpen_ker_comp_restrictNormalHom {A : Type*} [AddZero
   rw [Additive.mem_toAddSubgroup, ← IntermediateField.restrictNormalHom_ker,
     MonoidHom.mem_ker] at hx
   simp [hx]
-
-open scoped Topology in
-/-- For a finite-dimensional intermediate field `E` of `L/K`, the image of
-`AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)` is a Krull neighbourhood of `1`. -/
-theorem IntermediateField.range_restrictScalarsHom_mem_nhds_one (E : IntermediateField K L)
-    [FiniteDimensional K E] :
-    Set.range (AlgEquiv.restrictScalarsHom K : (L ≃ₐ[E] L) →* (L ≃ₐ[K] L)) ∈
-      𝓝 (1 : L ≃ₐ[K] L) := by
-  refine Filter.mem_of_superset (E.fixingSubgroup_isOpen.mem_nhds (one_mem _)) fun σ hσ ↦
-    ⟨E.fixingSubgroupEquiv ⟨σ, hσ⟩, E.restrictScalars_fixingSubgroupEquiv ⟨σ, hσ⟩⟩
 
 /-- **Conjugation transports fixing subgroups.** For an isomorphism `e : L ≃ₐ[K] L'` of field
 extensions of `K`, the conjugate `e ∘ σ ∘ e⁻¹` of `σ ∈ Gal(L/K)` fixes an intermediate field `E`
@@ -484,6 +473,12 @@ theorem AlgEquiv.autCongrContinuousMulEquiv_symm {L' : Type*} [Field L'] [Algebr
   (rfl)
 
 namespace TauCeti
+
+/-- The Galois group of an algebraic extension acts continuously on its discrete units. -/
+theorem continuousSMul_units_of_isIntegral [Algebra.IsIntegral K L] [TopologicalSpace Lˣ]
+    [DiscreteTopology Lˣ] : ContinuousSMul Gal(L/K) Lˣ :=
+  continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦
+    x.stabilizer_isOpen_of_isIntegral (Algebra.IsIntegral.isIntegral _)
 
 /-- **`L` is a discrete `Gal(L/K)`-module for an algebraic extension `L/K`**: every element of `L`
 is integral over `K`, so its stabilizer is open for the Krull topology. -/

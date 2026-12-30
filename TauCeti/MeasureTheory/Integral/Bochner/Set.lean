@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -98,6 +99,11 @@ their `L¹` distance.
   finitely many pairwise disjoint measurable subsets of `T` and the rest of `T`.
 * `MeasureTheory.setIntegral_Ioc_add_setIntegral_Ioc`: the integrals over the adjacent intervals
   `(a, b]` and `(b, c]` add up to the integral over `(a, c]`, against any measure.
+* `MeasureTheory.setIntegral_prod_eq_setIntegral_prod_univ_indicator`: the integral over a rectangle
+  `S × B` of a function of the second coordinate is the integral over the strip `S × β` of its
+  product with the indicator of `B`.
+* `MeasureTheory.IntegrableOn.hasSum_setIntegral_Ioc`: along an unbounded monotone sequence `u`,
+  the integrals over the intervals `(u n, u (n + 1)]` add up to the integral over `(u 0, ∞)`.
 * `MeasureTheory.setIntegral_sub_const`: on a set `s` of finite measure,
   `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
@@ -606,6 +612,18 @@ theorem setIntegral_Ioc_add_setIntegral_Ioc {α E : Type*} [LinearOrder α] [Top
     (hf.mono_set (Ioc_subset_Ioc_right hbc)) (hf.mono_set (Ioc_subset_Ioc_left hab)),
     Ioc_union_Ioc_eq_Ioc hab hbc]
 
+/-- For a monotone sequence `u` that is not bounded above, the integrals of `f` over the intervals
+`(u n, u (n + 1)]` add up to its integral over `(u 0, ∞)`. The measure may charge points. -/
+theorem IntegrableOn.hasSum_setIntegral_Ioc {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure α} {f : α → E} {u : ℕ → α} (hf : IntegrableOn f (Ioi (u 0)) μ)
+    (hu : Monotone u) (hbdd : ¬BddAbove (range u)) :
+    HasSum (fun n ↦ ∫ x in Ioc (u n) (u (n + 1)), f x ∂μ) (∫ x in Ioi (u 0), f x ∂μ) := by
+  have hunion : ⋃ n, Ioc (u n) (u (n + 1)) = Ioi (u 0) :=
+    iUnion_Ioc_map_succ_eq_Ioi (fun n ↦ hu n.zero_le) hbdd
+  rw [← hunion] at hf ⊢
+  exact hasSum_integral_iUnion (fun _ ↦ measurableSet_Ioc) hu.pairwise_disjoint_on_Ioc_succ hf
+
 /-- Subtracting a constant `c` from a function integrable on a set `s` of finite measure subtracts
 `μ(s) • c` from its integral over `s`. -/
 theorem setIntegral_sub_const {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
@@ -679,6 +697,17 @@ theorem integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le {α 
     ((ae_restrict_iff₀ (aestronglyMeasurable_const.nullMeasurableSet_le hf)).2
       (ae_of_all _ hf0)) hΩS hE0 hE
 
+/-- The integral over `S × B` of a function `f` of the second coordinate is the integral over
+`S × β` of `f` times the indicator of `B`. -/
+theorem setIntegral_prod_eq_setIntegral_prod_univ_indicator {α β E : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure (α × β)) (S : Set α)
+    {B : Set β} (hB : MeasurableSet B) (f : β → E) :
+    ∫ p in S ×ˢ B, f p.2 ∂μ = ∫ p in S ×ˢ univ, B.indicator f p.2 ∂μ := by
+  simp only [← indicator_comp_right (s := B) (g := f) Prod.snd]
+  rw [setIntegral_indicator (measurable_snd hB), ← univ_prod, prod_inter_prod, inter_univ,
+    univ_inter]
+  rfl
+
 variable {α : Type*} {m : MeasurableSpace α} {μ : Measure α} {E : Type*} [NormedAddCommGroup E]
   [NormedSpace ℝ E]
 
@@ -750,3 +779,13 @@ theorem ContinuousOn.setIntegral_pos_of_mem_closure_interior {α : Type*} [Topol
   refine (((hf.mono interior_subset).isOpen_inter_preimage isOpen_interior isOpen_Ioi).measure_pos μ
     ⟨z, hz, hUf ⟨hzU, interior_subset hz⟩⟩).trans_le (measure_mono fun y hy ↦ ?_)
   exact ⟨ne_of_gt hy.2, interior_subset hy.1⟩
+
+/-- A nonnegative integrable function with zero set integral vanishes on the interior
+if it is continuous there and the measure is positive on nonempty open sets.
+This generalizes the vanishing step of `Function.Periodic.eqOn_zero_of_intervalIntegral_eq_zero`. -/
+theorem ContinuousOn.eqOn_zero_of_setIntegral_eq_zero {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] {μ : Measure α} [μ.IsOpenPosMeasure] {s : Set α} {f : α → ℝ}
+    (hf : ContinuousOn f (interior s)) (hfi : IntegrableOn f s μ)
+    (h0 : 0 ≤ᵐ[μ.restrict s] f) (h : ∫ x in s, f x ∂μ = 0) : EqOn f 0 (interior s) :=
+  Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset interior_subset
+    ((integral_eq_zero_iff_of_nonneg_ae h0 hfi).mp h)) isOpen_interior hf continuousOn_const

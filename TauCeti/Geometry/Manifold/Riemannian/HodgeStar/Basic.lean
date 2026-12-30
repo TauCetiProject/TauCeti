@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Analysis.InnerProductSpace.Covector
-import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
@@ -41,7 +40,7 @@ the frame `(∂ᵢ)` of a tangent trivialization the star is computed by
 `(⋆α)(w) = ∑ α(∂_{i₁}, …, ∂_{iₖ}) vol(gⁱ¹ʲ∂ⱼ, …, gⁱᵏʲ∂ⱼ, w)` through the inverse metric `gⁱʲ`
 (`Orientation.formHodgeStar_apply_eq_volumeForm_mul_sum`), and the inverse metric, the volume form
 and the coefficients of `α` are all `C^n`. Smoothness is tested on the values on fixed tuples of
-model vectors (`TauCeti.contMDiffAt_continuousAlternatingMap_apply`).
+model vectors (`TauCeti.RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply`).
 
 ## Main definitions
 
@@ -73,6 +72,10 @@ model vectors (`TauCeti.contMDiffAt_continuousAlternatingMap_apply`).
 * `TauCeti.RoughForm.hodgeStar_eq_compContinuousLinearMap_of_inner_eq`,
   `TauCeti.RoughForm.exists_inner_ιMulti_eq`: a `k`-form read in an oriented isometric frame is
   represented by a `k`-vector `G` of the same norm, and `⋆G` represents its Hodge star.
+* `TauCeti.RoughForm.hodgeStar_eq_of_inner_eq`: a vector representing `⋆α` in the frame is `⋆G`;
+  in particular the vector representing a self-dual form is self-dual.
+* `TauCeti.RoughForm.alternatingFormInner_smul_add_smul_hodgeStar_of_inner_eq`: in the middle
+  degree, `a α + b ⋆α` then has pointwise norm `|a G + b ⋆G|`.
 * `TauCeti.RoughForm.hodgeStar_ofFunction`, `TauCeti.RoughForm.hodgeStar_smul_riemannianVolumeForm`:
   `⋆f = f vol` and `⋆(f vol) = f`.
 * `TauCeti.SmoothForm.coe_hodgeStar_ofFunction_one`,
@@ -83,8 +86,11 @@ model vectors (`TauCeti.contMDiffAt_continuousAlternatingMap_apply`).
 * `TauCeti.RoughForm.hodgeStar_hodgeStar_of_even`,
   `TauCeti.RoughForm.alternatingFormInner_hodgeStar_left`: in an even middle degree the star is
   an involution and is pointwise self-adjoint.
-* `TauCeti.RoughForm.wedge_self_apply_eq_alternatingFormInner_hodgeStar`: `α ∧ α = ⟨α, ⋆α⟩ vol` for
-  any middle-degree form `α`.
+* `TauCeti.RoughForm.wedge_apply_eq_alternatingFormInner_hodgeStar`: `α ∧ β = ⟨β, ⋆α⟩ vol` for
+  a `k`-form `α` and an `l`-form `β` in dimension `k + l`, with the case `α = β` in
+  `TauCeti.RoughForm.wedge_self_apply_eq_alternatingFormInner_hodgeStar`.
+* `TauCeti.IsSmoothForm.continuous_alternatingFormInner_hodgeStar`: the pairing `⟨β, ⋆α⟩` of
+  continuous forms is continuous for a continuous metric.
 * `TauCeti.RoughForm.hodgeStar_model_apply`, `TauCeti.RoughForm.hodgeStar_model`: on a
   finite-dimensional inner product space `V` with its standard Riemannian metric and a constant
   orientation, the Hodge star is the Hodge star `Orientation.formHodgeStar` of `V` applied
@@ -191,6 +197,22 @@ theorem alternatingFormInner_hodgeStar_left (o : Manifold.Orientation I M (Fin (
   rw [hodgeStar_apply, hodgeStar_apply]
   exact (o.orientationAt x).alternatingFormInner_formHodgeStar_left hk _ (α x) (β x)
 
+/-- The wedge of a `k`-form `α` and an `l`-form `β` in dimension `k + l` is `α ∧ β = ⟨β, ⋆α⟩ vol`,
+where `vol` is the Riemannian volume form. -/
+theorem wedge_apply_eq_alternatingFormInner_hodgeStar
+    (o : Manifold.Orientation I M (Fin (k + l))) (α : RoughForm I M ℝ k) (β : RoughForm I M ℝ l)
+    (x : M) (v : Fin (k + l) → TangentSpace I x) :
+    α.wedge β x v =
+      alternatingFormInner (TangentSpace I x) l (β x) (hodgeStar o rfl α x) *
+        riemannianVolumeForm o x v := by
+  -- Graded commutativity supplies the same sign as applying the star twice.
+  have h := wedge_hodgeStar_apply o (Nat.add_comm l k) β (hodgeStar o rfl α) x
+    (v ∘ Fin.cast (Nat.add_comm l k))
+  rw [hodgeStar_hodgeStar, Pi.smul_apply, ContinuousAlternatingMap.wedge_smul_right] at h
+  rw [wedge_comm]
+  simpa only [wedge_def, wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def,
+    _root_.smul_apply, Function.comp_def, finCongr_apply, Fin.cast_cast, Fin.cast_eq_self] using h
+
 /-- The wedge square of a middle-degree form is `α ∧ α = ⟨α, ⋆α⟩ vol`, where `vol`
 is the Riemannian volume form. -/
 theorem wedge_self_apply_eq_alternatingFormInner_hodgeStar
@@ -198,15 +220,8 @@ theorem wedge_self_apply_eq_alternatingFormInner_hodgeStar
     (v : Fin (k + k) → TangentSpace I x) :
     α.wedge α x v =
       alternatingFormInner (TangentSpace I x) k (α x) (hodgeStar o rfl α x) *
-        riemannianVolumeForm o x v := by
-  -- Graded commutativity supplies the same sign as applying the middle-degree star twice.
-  calc
-    _ = (-1 : ℝ) ^ (k * k) • α.wedge α x v := by simpa using wedge_comm α α x v
-    _ = _ := by
-      have h := wedge_hodgeStar_apply o rfl α (hodgeStar o rfl α) x v
-      rw [hodgeStar_hodgeStar, Pi.smul_apply, ContinuousAlternatingMap.wedge_smul_right] at h
-      simpa only [wedge_def, wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def,
-        _root_.smul_apply, Function.comp_def, finCongr_apply, Fin.cast_eq_self] using h
+        riemannianVolumeForm o x v :=
+  wedge_apply_eq_alternatingFormInner_hodgeStar o α α x v
 
 /-- Reversing the orientation negates the Hodge star. -/
 @[simp]
@@ -332,15 +347,53 @@ theorem hodgeStar_eq_compContinuousLinearMap_of_inner_eq {τ : TangentSpace I x 
       (alternatingFormEquiv U l (o.hodgeStar hkl G)).compContinuousLinearMap
         τ.toContinuousLinearMap := by
   let := oM.fact_finrank_tangentSpace x
-  have hα : α x = (alternatingFormEquiv U k G).compContinuousLinearMap τ.toContinuousLinearMap :=
-    ContinuousAlternatingMap.ext fun v ↦ by
-      simpa [alternatingFormEquiv_apply] using (hG v).symm
+  have hα := τ.eq_compContinuousLinearMap_alternatingFormEquiv hG
   have h := (oM.orientationAt x).formHodgeStar_compContinuousLinearMap τ
     (hkl.trans ((Fact.out : finrank ℝ U = m).trans (oM.fact_finrank_tangentSpace x).out.symm)) hkl
     (alternatingFormEquiv U k G)
   rw [hτo, Orientation.formHodgeStar_alternatingFormEquiv] at h
   rw [hodgeStar_apply, hα]
   exact h.symm
+
+/-- **The vector representing the Hodge star in an oriented isometric frame.** Let
+`τ : T_x M ≃ U` be an isometry carrying the orientation of `T_x M` to `o`. If the `k`-vector `G`
+represents the `k`-form `α` at `x`, `⟪G, τ v₁ ∧ ⋯ ∧ τ vₖ⟫ = α(v)`, and the `l`-vector `G'`
+represents `⋆α` at `x`, then `⋆G = G'`. In the middle degree, taking `G' = G` shows that the vector
+representing a form with `⋆α = α` at `x` satisfies `⋆G = G`. -/
+theorem hodgeStar_eq_of_inner_eq {τ : TangentSpace I x ≃ₗᵢ[ℝ] U}
+    (hτo : Orientation.map (Fin m) τ.toLinearEquiv (oM.orientationAt x) = o)
+    {α : RoughForm I M ℝ k} {G : ⋀[ℝ]^k U} {G' : ⋀[ℝ]^l U}
+    (hG : ∀ v, ⟪G, exteriorPower.ιMulti ℝ k (τ ∘ v)⟫_ℝ = α x v)
+    (hG' : ∀ v, ⟪G', exteriorPower.ιMulti ℝ l (τ ∘ v)⟫_ℝ =
+      hodgeStar oM (hkl.trans Fact.out) α x v) :
+    o.hodgeStar hkl G = G' := by
+  refine exteriorPower.ext_inner_ιMulti fun w ↦ ?_
+  obtain ⟨v, rfl⟩ := τ.surjective.comp_left w
+  rw [hG', hodgeStar_eq_compContinuousLinearMap_of_inner_eq o hkl oM hτo hG]
+  simp [alternatingFormEquiv_apply]
+
+/-- **The combinations of a form and its Hodge star in an oriented isometric frame.** Let
+`τ : T_x M ≃ U` be an isometry carrying the orientation of `T_x M` to `o`, and let the `k`-vector
+`G` represent the middle-degree form `α` at `x`, `⟪G, τ v₁ ∧ ⋯ ∧ τ vₖ⟫ = α(v)`. Then the `k`-form
+`a α + b ⋆α` has pointwise norm `|a G + b ⋆G|` at `x`. -/
+theorem alternatingFormInner_smul_add_smul_hodgeStar_of_inner_eq (hkk : k + k = finrank ℝ U)
+    {τ : TangentSpace I x ≃ₗᵢ[ℝ] U}
+    (hτo : Orientation.map (Fin m) τ.toLinearEquiv (oM.orientationAt x) = o)
+    {α : RoughForm I M ℝ k} {G : ⋀[ℝ]^k U}
+    (hG : ∀ v, ⟪G, exteriorPower.ιMulti ℝ k (τ ∘ v)⟫_ℝ = α x v) (a b : ℝ) :
+    alternatingFormInner (TangentSpace I x) k
+        (a • α x + b • hodgeStar oM (hkk.trans Fact.out) α x)
+        (a • α x + b • hodgeStar oM (hkk.trans Fact.out) α x) =
+      ‖a • G + b • o.hodgeStar hkk G‖ ^ 2 := by
+  have hcomb : a • α x + b • hodgeStar oM (hkk.trans Fact.out) α x =
+      (alternatingFormEquiv U k (a • G + b • o.hodgeStar hkk G)).compContinuousLinearMap
+        τ.toContinuousLinearMap := by
+    rw [hodgeStar_eq_compContinuousLinearMap_of_inner_eq o hkk oM hτo hG,
+      τ.eq_compContinuousLinearMap_alternatingFormEquiv hG]
+    ext v
+    simp
+  rw [hcomb, LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap,
+    alternatingFormInner_alternatingFormEquiv, real_inner_self_eq_norm_sq]
 
 /-- **Forms in an oriented isometric frame.** Let `τ : T_x M ≃ U` be an isometry carrying the
 orientation of `T_x M` to `o`. Every `k`-form `α` at `x` is represented by a `k`-vector `G` of `U`,
@@ -558,10 +611,7 @@ theorem RoughForm.contMDiffAt_hodgeStar (o : Manifold.Orientation I M (Fin m)) (
   classical
   -- Read in the trivialization at `x`, it suffices that each value on a fixed tuple `v` of model
   -- vectors is `C^n` at `x`.
-  simp only [contMDiffAt_section_iff,
-    FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
-    contMDiffAt_continuousAlternatingMap_apply,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply] at hφ ⊢
+  rw [RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply] at hφ ⊢
   intro v
   set e := trivializationAt E (TangentSpace I) x
   have hm : finrank ℝ E = m := by simpa using o.card_eq.symm
@@ -671,6 +721,19 @@ theorem contMDiff_formHodgeStar_totalSpace (o : Manifold.Orientation I M (Fin m)
     (contMDiff_formHodgeStarCLM o hkl)
 
 end Smooth
+
+/-- The pairing `⟨β, ⋆α⟩` of a continuous `l`-form `β` with the Hodge star of a continuous `k`-form
+`α` is continuous, for a continuous metric on a manifold of dimension `k + l`. -/
+theorem IsSmoothForm.continuous_alternatingFormInner_hodgeStar
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) {α : RoughForm I M ℝ k}
+    {β : RoughForm I M ℝ l} (hα : IsSmoothForm I 0 α) (hβ : IsSmoothForm I 0 β) :
+    Continuous fun x ↦ alternatingFormInner (TangentSpace I x) l (β x)
+      (RoughForm.hodgeStar o hkl α x) := by
+  have : IsManifold I ((0 : WithTop ℕ∞) + 1) M := by rwa [zero_add]
+  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+    IsContinuousRiemannianBundle.toIsContMDiffZero
+  exact hβ.continuous_alternatingFormInner (hα.hodgeStar o hkl)
 
 /-- **A continuous top form is a continuous function times the volume form**, for a continuous
 metric: the `C^0` case of

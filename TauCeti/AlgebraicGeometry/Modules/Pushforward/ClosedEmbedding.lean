@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
-import TauCeti.Topology.Sheaves.ClosedEmbedding
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.ClosedEmbedding
 
 /-!
 # Exact pushforward of modules along closed embeddings
@@ -19,8 +19,9 @@ Pushforward along `f` is exact on all sheaves of modules. So it commutes with th
 of complexes of modules, and injective-resolution computations of higher direct images need no
 quasicoherence or flatness assumption on the coefficient.
 
-Exactness is reflected by the exact faithful functor to abelian sheaves, using
-`TauCeti.Topology.exact_pushforward_of_isClosedEmbedding` on their underlying spaces.
+This is the case of schemes of
+`TauCeti.SheafOfModules.preservesFiniteColimits_pushforward_of_isClosedEmbedding`, which holds for
+closed embeddings of ringed spaces.
 
 ## Main results
 
@@ -49,31 +50,29 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
+/-- Pushforward along a morphism that is a closed embedding of topological spaces preserves finite
+colimits of module sheaves. -/
+theorem preservesFiniteColimits_pushforward_of_isClosedEmbedding
+    (hf : Topology.IsClosedEmbedding f) :
+    Limits.PreservesFiniteColimits (Scheme.Modules.pushforward f) :=
+  -- `Scheme.Modules.pushforward f` is by definition the direct image of `SheafOfModules` along
+  -- `f.toRingCatSheafHom`
+  TauCeti.SheafOfModules.preservesFiniteColimits_pushforward_of_isClosedEmbedding
+    f.toRingCatSheafHom hf
+
 /-- Pushforward along a morphism that is a closed embedding of topological spaces is exact on all
 module sheaves. -/
 theorem exact_pushforward_of_isClosedEmbedding (hf : Topology.IsClosedEmbedding f)
     (S : ShortComplex X.Modules) (hS : S.Exact) :
-    (S.map (Scheme.Modules.pushforward f)).Exact := by
-  let G := TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf Y
-  apply G.reflects_exact_of_faithful
-  have hS' := hS.map (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X)
-  have h := TauCeti.Topology.exact_pushforward_of_isClosedEmbedding f.base hf _ hS'
-  -- The forgetful functors and pushforward agree on the underlying abelian sheaves.
-  exact h
+    (S.map (Scheme.Modules.pushforward f)).Exact :=
+  have := f.preservesFiniteColimits_pushforward_of_isClosedEmbedding hf
+  hS.map _
 
 /-- Pushforward along a morphism that is a closed embedding of topological spaces preserves homology
 of complexes of module sheaves. -/
 theorem preservesHomology_pushforward_of_isClosedEmbedding (hf : Topology.IsClosedEmbedding f) :
     (Scheme.Modules.pushforward f).PreservesHomology :=
   Functor.preservesHomology_of_map_exact _ (f.exact_pushforward_of_isClosedEmbedding hf)
-
-/-- Pushforward along a morphism that is a closed embedding of topological spaces preserves finite
-colimits of module sheaves. -/
-theorem preservesFiniteColimits_pushforward_of_isClosedEmbedding
-    (hf : Topology.IsClosedEmbedding f) :
-    Limits.PreservesFiniteColimits (Scheme.Modules.pushforward f) := by
-  have := f.preservesHomology_pushforward_of_isClosedEmbedding hf
-  exact Functor.preservesFiniteColimits_of_preservesHomology _
 
 section ClosedImmersion
 

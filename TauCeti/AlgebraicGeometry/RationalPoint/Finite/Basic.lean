@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.RationalPoint.Count
+import Mathlib.CategoryTheory.Comma.Over.Pullback
 import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
@@ -135,6 +136,24 @@ theorem finite_points {L : Type u} [Field L] [Algebra k L] [Finite L] {X : Schem
   let 𝒰 : X.OpenCover := X.affineCover.finiteSubcover
   have (i : 𝒰.I₀) := finite_points_of_isAffine (𝒰.f i ≫ a) L
   exact Finite.of_surjective _ (sigma_points_surjective a 𝒰 L)
+
+/-- A scheme of finite type over an arbitrary base has finitely many points above
+any given point of the base valued in a finite field. -/
+theorem finite_over_hom {B : Scheme.{u}} {L : Type u} [Field L] [Finite L]
+    (s : Spec (.of L) ⟶ B) (Y : Over B) [QuasiCompact Y.hom] [LocallyOfFiniteType Y.hom] :
+    Finite (Over.mk s ⟶ Y) := by
+  -- By the pullback adjunction these points are sections of the fibre over s.
+  let T := Over.mk (𝟙 (Spec (.of L)))
+  let e : (Over.map s).obj T ≅ Over.mk s := Over.isoMk (Iso.refl _) (by simp [T])
+  have h := (Limits.pullback.snd Y.hom s).finite_points (L := L)
+  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id] at h
+  -- The structure map of the pullback in Over is the second projection.
+  have : Finite (T ⟶ (Over.pullback s).obj Y) :=
+    Finite.of_injective (fun x : T ⟶ (Over.pullback s).obj Y ↦
+      (⟨x.left, Over.w x⟩ : {y : Spec (.of L) ⟶ Limits.pullback Y.hom s //
+        y ≫ Limits.pullback.snd Y.hom s = 𝟙 _}))
+      fun _ _ hx ↦ Over.OverMorphism.ext (congrArg Subtype.val hx)
+  exact Finite.of_equiv _ (((Over.mapPullbackAdj s).homEquiv T Y).symm.trans e.homFromEquiv)
 
 /-- **The number of points of a scheme of finite type grows polynomially with the field.** Let
 `a : X ⟶ Spec k` be quasi-compact and locally of finite type. There are natural numbers `C` and

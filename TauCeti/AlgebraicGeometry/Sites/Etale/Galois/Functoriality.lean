@@ -36,6 +36,15 @@ natural morphisms between scalar extensions are equivariant. Each is the map of 
   For a field extension `k ⊆ k'` and compatible separable closures this is the equivariance of
   `Hⁿ(X_{k^sep}, pr⁻¹ F) → Hⁿ((X_{k'})_{k'^sep}, pr⁻¹ F)` along restriction `G_{k'} → G_k`.
 
+The file also records how these pullbacks compose and how `ρ` acts on them.
+
+* **Functoriality of the pullbacks along comparison maps.** For `R`-algebra maps `φ : K → L` and
+  `ψ : L → M`, the pullback along the comparison map `X_M ⟶ X_K` of `ψ ∘ φ` is the composite of
+  the pullbacks along those of `φ` and `ψ`, and the identity algebra map gives the identity.
+* **`ρ(σ)` as a pullback.** `ρ(σ)` is the pullback along the comparison map `σ_X` of `σ`, so for
+  `φ : K → Ω` it sends the pullback `φ^* x` of `x ∈ Hⁿ(X_K, pr⁻¹ F)` to `(σ ∘ φ)^* x`. In
+  particular `ρ(σ)` fixes `φ^* x` whenever `σ ∘ φ = φ`.
+
 ## Main results
 
 * `TauCeti.smallEtaleGaloisAction_smallEtaleCoverMap_genericFiberMapOfHom`: pullback along a
@@ -46,6 +55,9 @@ natural morphisms between scalar extensions are equivariant. Each is the map of 
   `Ω` along an isomorphism `τ` intertwines `ρ(σ)` with `ρ(τ σ τ⁻¹)`.
 * `TauCeti.smallEtaleGaloisAction_smallEtaleCoverMap_genericFiberTowerIso`: pullback along a change
   of the base ring intertwines compatible automorphisms.
+* `TauCeti.smallEtaleCoverMapOver_genericFiberMap_comp`: pullbacks along comparison maps compose.
+* `TauCeti.smallEtaleGaloisAction_smallEtaleCoverMapOver_genericFiberMap_eq_comp`: the rule
+  `ρ(σ)(φ^* x) = (σ ∘ φ)^* x`.
 
 ## References
 
@@ -136,6 +148,94 @@ theorem smallEtaleGaloisAction_autCongr_smallEtaleCoverMapOver_genericFiberMap (
     (AlgHom.ext fun y ↦ by simp [AlgEquiv.autCongr_apply]) F x
 
 end ChangeOfAlgebra
+
+section Comp
+
+variable (R : Type u) {K L M : Type u} [CommRing R] [CommRing K] [CommRing L] [CommRing M]
+  [Algebra R K] [Algebra R L] [Algebra R M]
+variable {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
+variable [HasExt.{w} (Sheaf ((genericFiber R K toBase).left.smallEtaleTopology) AddCommGrpCat.{u})]
+  [HasExt.{w} (Sheaf ((genericFiber R L toBase).left.smallEtaleTopology) AddCommGrpCat.{u})]
+
+omit [HasExt.{w} (Sheaf ((genericFiber R L toBase).left.smallEtaleTopology) AddCommGrpCat.{u})] in
+/-- The pullback along the comparison map of the identity algebra map is the identity. -/
+theorem smallEtaleCoverMapOver_genericFiberMap_id
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ) :
+    (genericFiberι R K toBase).smallEtaleCoverMapOver (genericFiberι R K toBase)
+        (genericFiberMap R (AlgHom.id R K) toBase) (genericFiberMap_genericFiberι R _ toBase) F n =
+      AddMonoidHom.id _ := by
+  simp only [genericFiberMap_id, Scheme.Hom.smallEtaleCoverMapOver_id]
+
+variable [HasExt.{w} (Sheaf ((genericFiber R M toBase).left.smallEtaleTopology) AddCommGrpCat.{u})]
+
+/-- **Pullbacks along comparison maps compose.** For `R`-algebra maps `φ : K → L` and
+`ψ : L → M`, the pullback `Hⁿ(X_K, pr⁻¹ F) →+ Hⁿ(X_M, pr⁻¹ F)` along the comparison map of
+`ψ ∘ φ` is the pullback along that of `φ` followed by the pullback along that of `ψ`. -/
+theorem smallEtaleCoverMapOver_genericFiberMap_comp (φ : K →ₐ[R] L) (ψ : L →ₐ[R] M)
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) {n : ℕ}
+    (x : Sheaf.H (((genericFiberι R K toBase).smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
+    (genericFiberι R K toBase).smallEtaleCoverMapOver (genericFiberι R M toBase)
+        (genericFiberMap R (ψ.comp φ) toBase) (genericFiberMap_genericFiberι R _ toBase) F n x =
+      (genericFiberι R L toBase).smallEtaleCoverMapOver (genericFiberι R M toBase)
+        (genericFiberMap R ψ toBase) (genericFiberMap_genericFiberι R ψ toBase) F n
+        ((genericFiberι R K toBase).smallEtaleCoverMapOver (genericFiberι R L toBase)
+          (genericFiberMap R φ toBase) (genericFiberMap_genericFiberι R φ toBase) F n x) := by
+  simp only [genericFiberMap_comp]
+  exact Scheme.Hom.smallEtaleCoverMapOver_comp ..
+
+end Comp
+
+section Pullback
+
+variable (R : Type u) {K Ω : Type u} [CommRing R] [CommRing K] [CommRing Ω] [Algebra R K]
+  [Algebra R Ω]
+variable {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
+variable [HasExt.{w} (Sheaf ((genericFiber R Ω toBase).left.smallEtaleTopology) AddCommGrpCat.{u})]
+
+/-- **The Galois action is a pullback.** `ρ(σ)` is the pullback along the comparison map
+`σ_X : X_Ω ⟶ X_Ω` of `σ`, over `X`. -/
+theorem smallEtaleGaloisAction_apply_eq_smallEtaleCoverMapOver (σ : Ω ≃ₐ[R] Ω)
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) {n : ℕ}
+    (x : Sheaf.H (((genericFiberι R Ω toBase).smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
+    smallEtaleGaloisAction R Ω toBase F n σ x =
+      (genericFiberι R Ω toBase).smallEtaleCoverMapOver (genericFiberι R Ω toBase)
+        (genericFiberMap R (σ : Ω →ₐ[R] Ω) toBase) (genericFiberMap_genericFiberι R _ toBase) F n
+        x := by
+  rw [smallEtaleGaloisAction_apply, Scheme.Hom.smallEtaleCoverMapOver_eq_smallEtaleCoverAction]
+
+variable [HasExt.{w} (Sheaf ((genericFiber R K toBase).left.smallEtaleTopology) AddCommGrpCat.{u})]
+
+/-- **The Galois action on a pullback from `X_K`.** For an `R`-algebra map `φ : K → Ω` and an
+`R`-algebra automorphism `σ` of `Ω`, `ρ(σ)` sends the pullback of `x ∈ Hⁿ(X_K, pr⁻¹ F)` along the
+comparison map of `φ` to the pullback of `x` along the comparison map of `σ ∘ φ`. -/
+theorem smallEtaleGaloisAction_smallEtaleCoverMapOver_genericFiberMap_eq_comp (φ : K →ₐ[R] Ω)
+    (σ : Ω ≃ₐ[R] Ω) (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) {n : ℕ}
+    (x : Sheaf.H (((genericFiberι R K toBase).smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
+    smallEtaleGaloisAction R Ω toBase F n σ
+        ((genericFiberι R K toBase).smallEtaleCoverMapOver (genericFiberι R Ω toBase)
+          (genericFiberMap R φ toBase) (genericFiberMap_genericFiberι R φ toBase) F n x) =
+      (genericFiberι R K toBase).smallEtaleCoverMapOver (genericFiberι R Ω toBase)
+        (genericFiberMap R ((σ : Ω →ₐ[R] Ω).comp φ) toBase)
+        (genericFiberMap_genericFiberι R _ toBase) F n x := by
+  rw [smallEtaleGaloisAction_apply_eq_smallEtaleCoverMapOver,
+    smallEtaleCoverMapOver_genericFiberMap_comp]
+
+/-- **Automorphisms fixing the image of `K` fix the classes pulled back from `X_K`.** If an
+`R`-algebra automorphism `σ` of `Ω` satisfies `σ ∘ φ = φ` for `φ : K → Ω`, then `ρ(σ)` fixes the
+pullback of every class of `Hⁿ(X_K, pr⁻¹ F)` along the comparison map of `φ`. -/
+theorem smallEtaleGaloisAction_smallEtaleCoverMapOver_genericFiberMap_of_comp_eq
+    (φ : K →ₐ[R] Ω) {σ : Ω ≃ₐ[R] Ω} (hσ : (σ : Ω →ₐ[R] Ω).comp φ = φ)
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) {n : ℕ}
+    (x : Sheaf.H (((genericFiberι R K toBase).smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
+    smallEtaleGaloisAction R Ω toBase F n σ
+        ((genericFiberι R K toBase).smallEtaleCoverMapOver (genericFiberι R Ω toBase)
+          (genericFiberMap R φ toBase) (genericFiberMap_genericFiberι R φ toBase) F n x) =
+      (genericFiberι R K toBase).smallEtaleCoverMapOver (genericFiberι R Ω toBase)
+        (genericFiberMap R φ toBase) (genericFiberMap_genericFiberι R φ toBase) F n x := by
+  rw [smallEtaleGaloisAction_smallEtaleCoverMapOver_genericFiberMap_eq_comp]
+  simp only [hσ]
+
+end Pullback
 
 section Tower
 

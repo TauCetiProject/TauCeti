@@ -19,9 +19,10 @@ import TauCeti.RepresentationTheory.Tensor.Coinvariants
 The tensor power `(ℂᵈ)^{⊗n}` is a right module over `ℂ[Sₙ]` through `v · σ = σ⁻¹ v`, and the
 complex Specht module `S^μ` of a partition `μ` of `n` is a left module, so they have a balanced
 tensor product `(ℂᵈ)^{⊗n} ⊗_{ℂ[Sₙ]} S^μ`: the quotient of `(ℂᵈ)^{⊗n} ⊗ S^μ` by the balancing
-relations `(v · σ) ⊗ s - v ⊗ (σ · s)`, `TauCeti.balancedSchurRelations d n μ`. The general linear
-group `GL d ℂ`, acting diagonally on the tensor power, commutes with `Sₙ` and so acts on it.
-This file proves that it is the Schur functor `𝕊^μ(ℂᵈ)` (`TauCeti.balancedSchurPresentation`):
+relations `(v · σ) ⊗ s - v ⊗ (σ · s)`, `TauCeti.balancedSchurRelations d n μ`. Applying the same
+linear map `ℂᵈ → ℂᵉ` in all `n` slots preserves these relations. In particular, the diagonal
+action of `GL d ℂ` descends to the quotient.
+`TauCeti.balancedSchurPresentation` identifies the quotient with the Schur functor `𝕊^μ(ℂᵈ)`:
 there is a surjective, `GL d ℂ`-equivariant linear map `(ℂᵈ)^{⊗n} ⊗ S^μ → 𝕊^μ(ℂᵈ)` whose kernel
 is exactly the span of the balancing relations. This is the classical definition
 `𝕊^μ V = V^{⊗n} ⊗_{ℂ[Sₙ]} S^μ` of the Schur functor, compared with its construction as the image
@@ -43,7 +44,8 @@ itself (`TauCeti.exists_retract_spechtModuleℂ`). The image of `c_μ` is the We
 ## Main results
 
 * `TauCeti.coinvariantsKer_tprod_eq_balancedSchurRelations`: they are the coinvariant kernel.
-* `TauCeti.balancedSchurRelations_le_comap_rTensor`: they are invariant under `GL d ℂ`.
+* `TauCeti.balancedSchurRelations_le_comap_rTensor`: `f^{⊗n} ⊗ id` sends relations to relations
+  for every linear map `f : ℂᵈ → ℂᵉ`.
 * `TauCeti.balancedSchurRelations_le_ker_lift_iff`: a bilinear map factors through the quotient
   exactly when it is balanced.
 * `TauCeti.balancedSchurPresentation`: **the balanced tensor presentation**: the quotient by them
@@ -116,17 +118,19 @@ theorem balancedSchurRelations_le_ker_lift_iff {M : Type*} [AddCommGroup M] [Mod
     rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub, TensorProduct.lift.tmul,
       TensorProduct.lift.tmul, h, sub_self]
 
-/-- **The balancing relations are invariant under `GL d ℂ`** acting on the tensor-power factor,
-because that action commutes with the permutation of the tensor factors. So `GL d ℂ` acts on the
-balanced tensor product. -/
-theorem balancedSchurRelations_le_comap_rTensor (g : GL (Fin d) ℂ) :
-    balancedSchurRelations d n μ ≤ (balancedSchurRelations d n μ).comap
-      ((tensorPowerRep ℂ d n g).rTensor (spechtModuleℂ μ)) := by
+/-- **Linear maps preserve the balancing relations.** The map `f^{⊗n} ⊗ id` sends the relation
+for `v, s, σ` to the relation for `f^{⊗n} v, s, σ`, since `f^{⊗n}` commutes with permuting the
+tensor factors. Taking `f = stdRep ℂ d g` recovers invariance under `GL d ℂ` by
+`Representation.tensorPower_apply`. -/
+theorem balancedSchurRelations_le_comap_rTensor {e : ℕ} (f : (Fin d → ℂ) →ₗ[ℂ] (Fin e → ℂ)) :
+    balancedSchurRelations d n μ ≤ (balancedSchurRelations e n μ).comap
+      ((PiTensorProduct.map fun _ : Fin n => f).rTensor (spechtModuleℂ μ)) := by
   rw [balancedSchurRelations_def, Submodule.span_le]
   rintro _ ⟨v, s, σ, rfl⟩
-  simp only [SetLike.mem_coe, Submodule.mem_comap, map_sub, LinearMap.rTensor_tmul,
-    tensorPowerRep_permTensorAction_apply]
-  exact sub_mem_balancedSchurRelations d n μ _ s σ
+  simpa only [SetLike.mem_coe, Submodule.mem_comap, map_sub, LinearMap.rTensor_tmul,
+    permTensorAction_apply, LinearEquiv.coe_toLinearMap,
+    PiTensorProduct.map_reindex (f := fun _ : Fin n => f) σ⁻¹ v] using
+    sub_mem_balancedSchurRelations e n μ (PiTensorProduct.map (fun _ : Fin n => f) v) s σ
 
 /-- **The balanced tensor presentation of the Schur functor.** There is a surjective linear map
 `(ℂᵈ)^{⊗n} ⊗ S^μ → 𝕊^μ(ℂᵈ)` whose kernel is exactly the span of the balancing relations

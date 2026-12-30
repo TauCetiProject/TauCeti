@@ -8,9 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.Invariant
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-public import Mathlib.Probability.StrongLaw
-public import TauCeti.Probability.Process.Excursion.MarkovChain
-import TauCeti.Probability.MarkovChain.Returns
+import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # Sums over a return cycle and the cycle formula
@@ -43,10 +41,7 @@ invariant measure `μ` is `μ {x} • λ_x`. The cycle formula gives
 state has infinite mass and every `μ`-integrable function vanishes everywhere.
 
 These identities are the basic input of the regenerative approach to limit theorems for additive
-functionals `∑_{k < n} h (X_k)`. On a countable state space, the sums of `h` over the successive
-return cycles of the chain started at a recurrent state `x` are independent copies of
-`cycleSum x h`, so by the strong law of large numbers their averages converge almost surely to
-`∫ h ∂λ_x`.
+functionals `∑_{k < n} h (X_k)`.
 
 ## Main definitions
 
@@ -76,13 +71,14 @@ return cycles of the chain started at a recurrent state `x` are independent copi
 * `ProbabilityTheory.Kernel.Invariant.integrable_of_integrable_cycleSum`: on a
   counting-measure-irreducible chain with a finite invariant measure `μ`, a function `f` is
   `μ`-integrable if the cycle sum of `‖f - c‖` is integrable for some constant `c`.
-* `ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_smul_sum_excursion`: the strong law of
-  large numbers for the Banach-valued sums over successive return cycles.
+* `ProbabilityTheory.Kernel.cycleSum_ae_eq_zero_of_eq_sub`: on a countable state space, the cycle
+  sum of a coboundary along the transitions, `h y = u y - u z` whenever `κ y {z} > 0`, vanishes
+  almost surely, by telescoping along the path.
 
 ## References
 
 * R. Durrett, *Probability: Theory and Examples*, 5th edition, Cambridge University Press, 2019,
-  Theorem 5.5.7 and Exercise 5.6.5.
+  Theorem 5.5.7.
 * J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, Theorem 1.7.5.
 -/
 
@@ -516,54 +512,30 @@ theorem Invariant.integrable_of_integrable_cycleSum [IsFiniteMeasure μ] (hμ : 
 
 end Irreducible
 
-/-! ### The strong law for the sums over successive excursions -/
+/-! ### Cycle sums of coboundaries -/
 
-section Excursion
+section Coboundary
 
-variable [Countable α] [CompleteSpace E]
+variable [Countable α]
 
-/-- **The strong law for excursion sums.** At a recurrent state `x` of a chain on a countable
-state space, let `h`, with values in a Banach space, be integrable for the cycle occupation
-measure. The sums `h x + ∑_{y ∈ excursion w x j} h y` of `h` over the successive return cycles of
-the chain started at `x` are independent copies of the cycle sum of `h`, so their averages converge
-almost surely to `∫ h ∂(κ.cycleOccupation x)`. -/
-theorem IsRecurrent.ae_tendsto_inv_smul_sum_excursion (hx : κ.IsRecurrent x) {h : α → E}
-    (hh : Integrable h (κ.cycleOccupation x)) :
-    ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ,
-      Tendsto (fun N : ℕ => (N : ℝ)⁻¹ • ∑ j ∈ range N, (h x + ((excursion w x j).map h).sum))
-        atTop (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
-  borelize E
-  set P := markovChainLaw (Measure.dirac x) κ
-  have hret : ∀ᵐ w ∂P, {n | w n = x}.Infinite :=
-    (κ.ae_infinite_setOf_eq_markovChainLaw_dirac_iff x).mpr (isRecurrent_iff.mp hx)
-  set G : List α → E := fun l => h x + (l.map h).sum
-  set F : ℕ → (ℕ → α) → E := fun j => G ∘ excursionProcess (fun n (w : ℕ → α) => w n) x j
-  have hF : ∀ j w, F j w = h x + ((excursion w x j).map h).sum := fun j w => by
-    simp [F, G, excursionProcess_apply]
-  have hG : Measurable G := Measurable.of_discrete
-  have hexc : ∀ j, AEMeasurable (excursionProcess (fun n (w : ℕ → α) => w n) x j) P := fun j =>
-    aemeasurable_excursionProcess (fun i => (measurable_pi_apply i).aemeasurable) x
-      (measurableSet_singleton x) j
-  have hlaw : ∀ j, P.map (excursionProcess (fun n (w : ℕ → α) => w n) x j) = excursionLaw κ x :=
-    fun j => map_excursionProcess_eq_excursionLaw j
-      (hret.mono fun _ hw => exists_visitCount_of_infinite hw (j + 1))
-  have hindep : ProbabilityTheory.iIndepFun F P :=
-    (iIndepFun_excursionProcess hret).comp (fun _ => G) fun _ => hG
-  have hident : ∀ j, IdentDistrib (F j) (F 0) P P := fun j =>
-    (IdentDistrib.mk (hexc j) (hexc 0) ((hlaw j).trans (hlaw 0).symm)).comp hG
-  -- The sum over the first cycle is the cycle sum, whose law the cycle formula controls.
-  have hF0 : F 0 =ᵐ[P] cycleSum x h := by
-    filter_upwards [hx.ae_hittingAfter_one_ne_top, markovChainLaw_dirac_ae_apply_zero κ x]
-      with w hw h0
-    rw [hF]
-    exact (cycleSum_eq_add_sum_excursion_zero h0 hw h).symm
-  have hint : Integrable (F 0) P := (integrable_cycleSum hh).congr hF0.symm
-  have hmean : ∫ w, F 0 w ∂P = ∫ y, h y ∂κ.cycleOccupation x := by
-    rw [integral_congr_ae hF0, hx.integral_cycleSum hh]
-  filter_upwards [strong_law_ae F hint (fun i j hij => hindep.indepFun hij) hident] with w hw
-  rw [hmean] at hw
-  simpa only [hF] using hw
+variable (x) in
+/-- **Coboundaries have vanishing cycle sums.** On a countable state space, if `h y = u y - u z`
+along every transition `y → z` of positive mass, then the cycle sum of `h` from `x` vanishes almost
+surely for the chain started at `x`: on a path that returns to `x` it telescopes to `u x - u x`, and
+on a path that does not return it is the empty sum. -/
+theorem cycleSum_ae_eq_zero_of_eq_sub {G : Type*} [AddCommGroup G] {h u : α → G}
+    (hu : ∀ y z, 0 < κ y {z} → h y = u y - u z) :
+    cycleSum x h =ᵐ[markovChainLaw (Measure.dirac x) κ] 0 := by
+  filter_upwards [κ.ae_forall_sum_range_eq_sub hu (Measure.dirac x),
+    markovChainLaw_dirac_ae_apply_zero κ x] with w hw h0
+  by_cases hT : Function.hittingAfter w {x} 1 = ⊤
+  · exact cycleSum_of_hittingAfter_eq_top hT h
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hT
+  have hwn : w n = x := by
+    have hmem := Function.hittingAfter_mem_of_ne_top hT
+    rwa [← hn, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe] at hmem
+  rw [cycleSum_of_hittingAfter_eq hn.symm, hw n, h0, hwn, sub_self, Pi.zero_apply]
 
-end Excursion
+end Coboundary
 
 end ProbabilityTheory.Kernel
