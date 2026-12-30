@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.Reciprocity
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.CharacterCarry
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Cyclotomic.Input
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Compositum
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
 # The character formula for the global Artin map
@@ -79,43 +78,31 @@ private theorem inv_symm_H2π_characterCarryCocycles₂
     (globalGroundEquiv K (.ofMul c))
   set χ' := χ.comp
     (MulEquiv.toAdditive (e.trans φ.autCongr.symm).abelianizationCongr).toAddMonoidHom
+  -- the image of `c` in the idele classes of `E`
+  let xE : (ideleClassRep K E).ρ.invariants :=
+    ⟨.ofMul (ideleClassExtension K E c), fun σ ↦
+      congrArg Additive.ofMul (smul_ideleClassExtension σ c)⟩
+  have hφ := ideleClassEquiv_ideleClassExtension K L (e := RingEquiv.refl K) (f := (φ : L ≃+* E))
+    (fun y ↦ φ.commutes y) c
+  rw [ideleClassEquiv_refl, MulEquiv.refl_apply] at hφ
   refine Eq.trans ?_ ((globalClassFormation K).character_artinMap _ a χ')
   rw [← LinearEquiv.apply_symm_apply
     ((NormalLayer.ofOpenNormal V).groundLevelEquiv (globalFormation K)) a,
     NormalLayer.artinCharacterCup_groundLevelEquiv_eq_H2π, ideleClassCohomologyCongr_apply,
-    NormalLayer.ideleClassCohomologyEquiv_symm_apply, mapIso_hom, mapIso_hom, H2π_comp_map_apply,
-    H2π_comp_map_apply]
-  congr 2
-  refine cocycles₂_ext fun g h ↦ ?_
-  rw [mapCocycles₂_apply, mapCocycles₂_apply, characterCarryCocycles₂_apply,
-    characterCarryCocycles₂_apply, map_zsmul, map_zsmul]
-  congr 1
+    NormalLayer.ideleClassCohomologyEquiv_symm_apply, mapIso_hom, mapIso_hom,
+    map_H2π_characterCarryCocycles₂ (b := xE) _ _ _ ?_, map_H2π_characterCarryCocycles₂
+      (b := ((NormalLayer.ofOpenNormal V).groundLevelEquiv (globalFormation K)).symm a) _ _ _ ?_]
   · have hχ' : χ'.comp Group.Abelianization.of.toAdditive =
-        (χ.comp Group.Abelianization.of.toAdditive).comp
-          (e.trans φ.autCongr.symm).toMonoidHom.toAdditive :=
+        ((χ.comp Group.Abelianization.of.toAdditive).comp
+          φ.autCongr.symm.toMonoidHom.toAdditive).comp e.toMonoidHom.toAdditive :=
       AddMonoidHom.ext fun _ ↦ by simp [χ']
-    rw [hχ']
-    exact (ContCohomology.characterCarry_comp _ (e.trans φ.autCongr.symm).toMonoidHom g h).symm
+    exact congrArg (fun ψ ↦ (globalClassFormation K).inv _ (H2π _ (characterCarryCocycles₂ ψ _ _)))
+      hχ'.symm
   · refine Subtype.ext ?_
-    rw [NormalLayer.groundLevelEquiv_symm_apply_coe, NormalLayer.groundEquivOfOpenNormal_apply_coe,
-      hx]
-    have hφ := ideleClassEquiv_ideleClassExtension K L (e := RingEquiv.refl K) (f := (φ : L ≃+* E))
-      (fun y ↦ φ.commutes y) c
-    rw [ideleClassEquiv_refl, MulEquiv.refl_apply] at hφ
-    refine (congrArg (fun y ↦ (ideleClassLevelEquiv hE (.ofMul y) :
-      (globalFormation K).toRep.V)) hφ).trans ?_
-    -- Compare the two levels through the bottom subextension.
-    let B : IntermediateField K (SeparableClosure K) :=
-      (⊥ : FiniteGaloisIntermediateField K (SeparableClosure K))
-    have : NumberField B := inferInstanceAs
-      (NumberField (⊥ : FiniteGaloisIntermediateField K (SeparableClosure K)))
-    let := (IntermediateField.inclusion (bot_le : B ≤ E)).toRingHom.toAlgebra
-    have : IsScalarTower B E (SeparableClosure K) := .of_algebraMap_eq fun _ ↦ rfl
-    have : IsScalarTower K B E := .of_algebraMap_eq fun _ ↦ rfl
-    induction c using QuotientGroup.induction_on with | H b => ?_
-    rw [ideleClassExtension_mk, ideleClassLevelEquiv_mk, globalGroundEquiv_mk,
-      ← ideleExtension_comp K B E, MonoidHom.comp_apply,
-      ideleCoeffOfIntermediateField_ideleExtension, ideleCoeffOfIntermediateField_coe]
+    rw [NormalLayer.groundLevelEquiv_symm_apply_coe, NormalLayer.groundEquivOfOpenNormal_apply_coe]
+    exact coe_ideleClassLevelEquiv_ideleClassExtension_ground K hE c
+  · rw [hx]
+    exact hφ
 
 /-- **The character formula for the global Artin map.** Let `χ` be a character of `Gal(L/K)ᵃᵇ` with
 values in `ℚ/ℤ`, and let `x` be the image in `C_L` of an idele class `c` of `K`. The class of the

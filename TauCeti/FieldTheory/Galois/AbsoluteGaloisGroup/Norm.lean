@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 public import TauCeti.FieldTheory.Normal.Embeddings
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.GroupTheory.Coset.Transport
 
 /-!
 # The norm of a finite subextension as a product over the absolute Galois group
@@ -36,9 +37,10 @@ sum `x ↦ ∑ u, t u • x` over a transversal is the standard degree-zero core
 `Kˢ` fixed by `Gal(Kˢ/σ(L))`, that sum is the norm of `L/K`.
 
 Separability of `L/K` is not assumed. An embedding of `L` into a separable closure of `K` forces
-it by Mathlib's `Algebra.IsSeparable.of_algHom`. Finiteness of `L/K` is used twice: it bounds the
-index of `Gal(Kˢ/σ(L))` by `[L : K]`, so that the coset space is a finite index set, and it is the
-hypothesis of Mathlib's product formula for the norm, `Algebra.norm_eq_prod_embeddings`.
+it by Mathlib's `Algebra.IsSeparable.of_algHom`. Finiteness of `L/K` bounds the index of
+`Gal(Kˢ/σ(L))` by `[L : K]`, so that the coset space is a finite index set and the product makes
+sense. The formula is the case `M = Kˢ` of `AlgEquiv.algebraMap_norm_eq_prod_of_bijective`, which
+is about a tower `K ⊆ L ⊆ M` with `M/K` normal.
 
 The same holds relatively. For open subgroups `W` and `W'` of `G_K` with fixed fields `E ⊆ E'`,
 the cosets of `W'` in `W` are the `E`-embeddings of `E'` into `Kˢ`, so the norm of `E'/E` is the
@@ -94,7 +96,8 @@ theorem algebraMap_norm_eq_prod_transversal
       Gal(SeparableClosure K/K)).range = σ.fieldRange.fixingSubgroup :=
     (range_restrictScalarsHom_eq_embeddingSubgroup K L _).trans (embeddingSubgroup_def K L _)
   exact AlgEquiv.algebraMap_norm_eq_prod_of_bijective
-    (AlgEquiv.bijective_mul_restrictScalarsHom hH ht) b
+    ((MonoidHom.bijective_mul_iff_bijective_mk (AlgEquiv.restrictScalarsHom_injective K) hH).2
+      (by simp only [ht]; exact Function.bijective_id)) b
 
 omit σ in
 /-- **The norm of a finite separable extension is the product of its conjugates in `Kˢ`**: the

@@ -10,7 +10,6 @@ import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Character.Formula
 import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Transfer
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Compositum
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
 # Restriction of the cohomology of the idele classes to an intermediate field
@@ -125,21 +124,6 @@ theorem ideleClassRes_ideleClassInfl (M : Type) [Field M] [NumberField M] [Algeb
       (AlgEquiv.restrictNormalHom_comp_restrictScalarsHom K L M E).symm
       (MonoidHom.comp_id _) n).symm)) x
 
-/-- The restriction of the carry class of a character `χ` of `Gal(L/K)` is the carry class of the
-restriction of `χ` to `Gal(L/E)`. -/
-private theorem ideleClassRes_H2π_characterCarryCocycles₂
-    (χ : Additive Gal(L/K) →+ AddCircle (1 : ℚ)) (x : (ideleClassRep K L).ρ.invariants)
-    (y : (ideleClassRep E L).ρ.invariants)
-    (hxy : (y : ideleClassRep E L) = (x : ideleClassRep K L)) :
-    ideleClassRes K E L 2 (groupCohomology.H2π _ (characterCarryCocycles₂ χ _ x)) =
-      groupCohomology.H2π _ (characterCarryCocycles₂
-        (χ.comp (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).toAdditive) _ y) := by
-  rw [ideleClassRes_apply, groupCohomology.H2π_comp_map_apply]
-  refine congrArg _ (groupCohomology.cocycles₂_ext fun g h ↦ ?_)
-  rw [mapCocycles₂_apply, characterCarryCocycles₂_apply, characterCarryCocycles₂_apply, map_zsmul,
-    ContCohomology.characterCarry_comp, hxy]
-  exact congrArg _ (Rep.mapOfMulDistribMulAction_hom_apply _ _ _ _)
-
 variable [NumberField K] [NumberField E] [IsGalois K L] [IsGalois E L]
 
 /-- **Restriction multiplies the invariant by the degree**: for `K ⊆ E ⊆ L`, the invariant over `E`
@@ -170,7 +154,10 @@ theorem ideleClassInv_ideleClassRes (x : groupCohomology (ideleClassRep K L) 2) 
   rw [← ideleClassInv_ideleClassInfl (M := M), ← ideleClassRes_ideleClassInfl, hx,
     ← ideleClassInv_ideleClassInfl (K := K) (M := M), hx,
     ideleClassInv_H2π_characterCarryCocycles₂ ι χ c y hy,
-    ideleClassRes_H2π_characterCarryCocycles₂ K E M _ y y' hyy']
+    ideleClassRes_apply, map_H2π_characterCarryCocycles₂ (b := y') _ _ _ ?_]
+  swap
+  · rw [hyy']
+    exact Rep.mapOfMulDistribMulAction_hom_apply _ _ _ _
   have hχ : (χ.comp Group.Abelianization.of.toAdditive).comp r.toAdditive =
       (χ.comp (Group.Abelianization.map r).toAdditive).comp Group.Abelianization.of.toAdditive :=
     AddMonoidHom.ext fun _ ↦ by simp

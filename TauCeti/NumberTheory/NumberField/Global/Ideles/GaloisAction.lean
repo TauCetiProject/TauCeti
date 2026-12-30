@@ -228,9 +228,9 @@ instance faithfulSMul_ideleClassGroup : FaithfulSMul (L ≃ₐ[K] L) (IdeleClass
   refine ⟨fun {σ τ} h ↦ AlgEquiv.ext fun a ↦ ?_⟩
   rcases eq_or_ne a 0 with rfl | ha
   · rw [map_zero, map_zero]
-  -- Compare `σ` and `τ` on the class of the idele with finite part `a` and infinite part `1`. If they
-  -- agree there, then `(σ a)⁻¹ * τ a` in the finite part and `1` in the infinite part is a principal
-  -- idele, so `σ a = τ a`.
+  -- Compare `σ` and `τ` on the class of the idele with finite part `a` and infinite part `1`. If
+  -- they agree there, then `(σ a)⁻¹ * τ a` in the finite part and `1` in the infinite part is a
+  -- principal idele, so `σ a = τ a`.
   let x (b : Lˣ) :=
     IdeleGroup.ofFiniteIdele (𝓞 L) L (FiniteAdeleRing.unitEmbedding (𝓞 L) L b)
   have hx (ρ : L ≃ₐ[K] L) (b : Lˣ) : ρ • x b = x (ρ • b) := by

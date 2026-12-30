@@ -104,25 +104,6 @@ theorem Section.transfer_eq_prod [Fintype G] (σ : S.Section) {e : E} {m : G →
   transfer_eq_prod_of_bijective σ (by simp only [σ.rightHom_section]; exact Function.bijective_id)
     _ hm
 
-/-- **The transfer is invariant under morphisms that are bijective on the quotients.** Let `ρ` be a
-morphism of extensions that is the identity on the kernel `M` and lies over a bijection of the
-quotients. Then the transfer of `ρ e` is the transfer of `e`. -/
-theorem transfer_apply_of_bijective {E₁ G₁ : Type*} [Group E₁] [Group G₁]
-    {S₁ : GroupExtension M E₁ G₁} [Finite G] [Finite G₁] {p : G₁ →* G}
-    (hp : Function.Bijective p) {ρ : E₁ →* E} (hinl : ρ.comp S₁.inl = S.inl)
-    (hright : S.rightHom.comp ρ = p.comp S₁.rightHom) (e : E₁) :
-    S.transfer (ρ e) = S₁.transfer e := by
-  have := Fintype.ofFinite G₁
-  let σ := S₁.surjInvRightHom
-  choose m hm using fun g ↦ S₁.exists_eq_inl_mul_of_rightHom_eq
-    (e := σ g * e) (e' := σ (g * S₁.rightHom e)) (by simp)
-  rw [σ.transfer_eq_prod hm]
-  have hσ (g : G₁) : S.rightHom (ρ (σ g)) = p g := by
-    rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, σ.rightHom_section]
-  refine transfer_eq_prod_of_bijective (fun g ↦ ρ (σ g)) (by simpa only [hσ] using hp)
-    (· * S₁.rightHom e) fun g ↦ ?_
-  rw [← map_mul, hm, map_mul, ← hinl, MonoidHom.comp_apply]
-
 /-- **On a section the transfer is the product of Nakayama** of the factor set `α`: the transfer of
 `σ g` is the product of the values `α (h, g)`. -/
 theorem Section.transfer_section [Fintype G] (σ : S.Section) (g : G) :
@@ -210,6 +191,22 @@ theorem InducesAction.transfer_apply_eq_prod_smul {E₁ G₁ : Type*} [Group E�
     (fun x ↦ (x.1, x.2 * S₁.rightHom e)) fun x ↦ ?_
   rw [mul_assoc, ← map_mul, hm, map_mul, τ.inl_smul hS, ← MonoidHom.comp_apply ρ, hinl]
   group
+
+omit [MulDistribMulAction G M] in
+/-- **The transfer is invariant under morphisms that are bijective on the quotients.** Let `ρ` be a
+morphism of extensions that is the identity on the kernel `M` and lies over a bijection of the
+quotients. Then the transfer of `ρ e` is the transfer of `e`. -/
+theorem transfer_apply_of_bijective {E₁ G₁ : Type*} [Group E₁] [Group G₁]
+    {S₁ : GroupExtension M E₁ G₁} [Finite G] [Finite G₁] {p : G₁ →* G}
+    (hp : Function.Bijective p) {ρ : E₁ →* E} (hinl : ρ.comp S₁.inl = S.inl)
+    (hright : S.rightHom.comp ρ = p.comp S₁.rightHom) (e : E₁) :
+    S.transfer (ρ e) = S₁.transfer e := by
+  let := S.conjugationAction
+  have hf : Function.Bijective fun x : Unit × G₁ ↦ (1 : G) * p x.2 := by
+    simp only [one_mul]
+    exact hp.comp (Equiv.punitProd G₁).bijective
+  rw [S.inducesAction_conjugationAction.transfer_apply_eq_prod_smul hinl hright (f := fun _ ↦ 1) hf,
+    Fintype.prod_unique, one_smul]
 
 /-- The values of the transfer are fixed by `G`. -/
 theorem InducesAction.smul_transfer [Finite G] (hS : S.InducesAction) (g : G) (e : E) :

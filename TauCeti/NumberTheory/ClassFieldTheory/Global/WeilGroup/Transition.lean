@@ -172,9 +172,7 @@ theorem exists_eq_conj_relativeGlobalWeilTransition
     (inducesAction_relativeGlobalWeilExtension K L) fun u hu ↦ ?_
   have : Subsingleton (groupCohomology.H1 (ideleClassRep K L)) :=
     subsingleton_groupCohomology_one_ideleClassRep K L
-  exact groupCohomology.isMulCoboundary₁_of_mem_coboundaries₁ _ <|
-    (groupCohomology.H1π_eq_zero_iff (groupCohomology.cocyclesOfIsMulCocycle₁ hu)).1
-      (Subsingleton.elim _ _)
+  exact groupCohomology.isMulCoboundary₁_of_subsingleton_H1 hu
 
 /-- The transition map of `K ⊆ L ⊆ L` is the conjugation by an element of `C_L`. -/
 theorem exists_relativeGlobalWeilTransition_self_eq_conj :

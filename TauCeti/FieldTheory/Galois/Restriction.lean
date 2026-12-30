@@ -18,6 +18,7 @@ import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.GroupTheory.Coset.Transport
 import TauCeti.GroupTheory.IsPerfect
 import TauCeti.RingTheory.Norm.Embeddings
 
@@ -112,9 +113,9 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.index_range_restrictScalarsHom`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and `L/K`
   separable, `Subgroup.index` of the image of `Gal(M/L)` in `Gal(M/K)` equals `Module.finrank K L`
   (both return `0` when `L/K` is infinite).
-* `AlgEquiv.bijective_mul_restrictScalarsHom`, `AlgEquiv.algebraMap_norm_eq_prod_of_bijective`: in
-  a tower `K ⊆ L ⊆ M`, representatives of the cosets of `Gal(M/L)` in `Gal(M/K)` give a unique
-  factorization of each element of `Gal(M/K)`, and the norm of `L/K` is the product over them.
+* `AlgEquiv.algebraMap_norm_eq_prod_of_bijective`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and
+  `L/K` separable, the norm of `L/K` is the product over representatives of the cosets of
+  `Gal(M/L)` in `Gal(M/K)`.
 * `AlgEquiv.restrictNormalHom_comp_restrictScalarsHom`: in a tower `K ⊆ E ⊆ L ⊆ M`, restriction
   from `M` to `L` commutes with the inclusions of the automorphisms over `E` in those over `K`.
 * `MonoidHom.kerEquivOfRestrictNormalHom`: if `f : G →* G'` corresponds to restriction
@@ -661,22 +662,6 @@ theorem AlgEquiv.index_range_restrictScalarsHom [Normal K M] [Algebra.IsSeparabl
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.index_embeddingSubgroup]
 
 variable {K L M} in
-/-- **Representatives of the cosets of `Gal(M/L)` in `Gal(M/K)`.** Let `H` be the image of
-`Gal(M/L)` in `Gal(M/K)`. If `t` chooses an element of each coset of `H`, then every element of
-`Gal(M/K)` is `t u * σ` for exactly one coset `u` and exactly one `σ ∈ Gal(M/L)`. -/
-theorem AlgEquiv.bijective_mul_restrictScalarsHom
-    {H : Subgroup Gal(M/K)} (hH : (restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range = H)
-    {t : Gal(M/K) ⧸ H → Gal(M/K)} (ht : ∀ u, (t u : Gal(M/K) ⧸ H) = u) :
-    Function.Bijective fun x : (Gal(M/K) ⧸ H) × Gal(M/L) ↦ t x.1 * restrictScalarsHom K x.2 := by
-  have hmk (u) (σ : Gal(M/L)) : (t u * restrictScalarsHom K σ : Gal(M/K) ⧸ H) = u := by
-    rw [QuotientGroup.mk_mul_of_mem _ (hH.le ⟨σ, rfl⟩), ht]
-  refine ⟨fun ⟨u, σ⟩ ⟨v, τ⟩ h ↦ ?_, fun g ↦ ?_⟩
-  · obtain rfl : u = v := by rw [← hmk u σ, ← hmk v τ]; exact congrArg _ h
-    exact Prod.ext rfl (restrictScalarsHom_injective K (mul_left_cancel h))
-  · obtain ⟨σ, hσ⟩ := hH.ge (QuotientGroup.eq.1 (ht g))
-    exact ⟨(g, σ), by simp only [hσ, mul_inv_cancel_left]⟩
-
-variable {K L M} in
 /-- **The norm as a product over coset representatives.** Let `K ⊆ L ⊆ M` with `M/K` normal and
 `L/K` separable. If every element of `Gal(M/K)` is `f i * σ` for exactly one `i` in a finite type
 and exactly one `σ ∈ Gal(M/L)`, then the image of `N_{L/K} y` in `M` is the product of the
@@ -689,14 +674,8 @@ theorem AlgEquiv.algebraMap_norm_eq_prod_of_bijective [Normal K M] [Algebra.IsSe
   have hH : (restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range = H :=
     TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup K L M
   -- The `f i` represent the cosets of `H`, which are the embeddings of `L` into `M`.
-  have he : Function.Bijective fun i ↦ (f i : Gal(M/K) ⧸ H) := by
-    refine ⟨fun i j h ↦ ?_, fun u ↦ ?_⟩
-    · obtain ⟨σ, hσ⟩ := hH.ge (QuotientGroup.eq.1 h)
-      exact congrArg Prod.fst <| hf.1 (a₁ := (i, σ)) (a₂ := (j, 1)) <| by
-        simp only [hσ, mul_inv_cancel_left, map_one, mul_one]
-    · induction u using QuotientGroup.induction_on with | H g => ?_
-      obtain ⟨⟨i, σ⟩, rfl⟩ := hf.2 g
-      exact ⟨i, (QuotientGroup.mk_mul_of_mem _ (hH.le ⟨σ, rfl⟩)).symm⟩
+  have he : Function.Bijective fun i ↦ (f i : Gal(M/K) ⧸ H) :=
+    (MonoidHom.bijective_mul_iff_bijective_mk (restrictScalarsHom_injective K) hH).1 hf
   let φ := IsScalarTower.toAlgHom K L M
   let e : ι ≃ (L →ₐ[K] M) := (Equiv.ofBijective _ he).trans <|
     (Subgroup.quotientEquivOfEq (TauCeti.embeddingSubgroup_def K L M)).trans

@@ -45,6 +45,8 @@ cocycle is the cocycle of two-periodicity (`TauCeti.ContCohomology.characterCarr
 
 ## Main results
 
+* `TauCeti.groupCohomology.map_H2π_characterCarryCocycles₂`: carry classes are functorial in the
+  group and in the representation.
 * `TauCeti.TateCohomology.characterConnectingClass_eq_H2π`: `δχ` is the class of the integer
   carry cocycle of `χ`.
 * `TauCeti.TateCohomology.cup_characterConnectingClass_eq_H2π`: `a ∪ δχ` is the class of the
@@ -81,6 +83,19 @@ theorem characterCarryCocycles₂_apply (χ : Additive G →+ AddCircle (1 : ℚ
     (a : A.ρ.invariants) (g h : G) :
     characterCarryCocycles₂ χ A a (g, h) = ContCohomology.characterCarry χ g h • (a : A) :=
   (rfl)
+
+/-- **Functoriality of carry classes.** Let `f : H →* G` and let `φ : A ⟶ B` be a map of
+representations along `f` that sends the invariant `a` to the invariant `b`. The induced map
+`H²(G, A) → H²(H, B)` sends the carry class of `χ` and `a` to the carry class of `χ ∘ f` and `b`. -/
+theorem map_H2π_characterCarryCocycles₂ {H : Type} [Group H] (χ : Additive G →+ AddCircle (1 : ℚ))
+    {A : Rep ℤ G} {B : Rep ℤ H} (f : H →* G) (φ : Rep.res f A ⟶ B) {a : A.ρ.invariants}
+    {b : B.ρ.invariants} (hab : φ.hom (a : A) = b) :
+    groupCohomology.map f φ 2 (H2π A (characterCarryCocycles₂ χ A a)) =
+      H2π B (characterCarryCocycles₂ (χ.comp f.toAdditive) B b) := by
+  rw [H2π_comp_map_apply]
+  refine congrArg _ (cocycles₂_ext fun g h ↦ ?_)
+  rw [mapCocycles₂_apply, characterCarryCocycles₂_apply, characterCarryCocycles₂_apply, map_zsmul,
+    ContCohomology.characterCarry_comp, hab]
 
 end TauCeti.groupCohomology
 
