@@ -147,8 +147,7 @@ private theorem gen_mul_ofPair (i : Option S) (w : SkewExteriorAlgebra R p S ×
 private theorem exists_ofPair (x : SkewExteriorAlgebra R p (Option S)) : ∃ w, ofPair p w = x := by
   -- The range of `ofPair p` contains `1` and is stable under left multiplication by the
   -- generators, hence by the whole algebra.
-  change x ∈ LinearMap.range (ofPair p)
-  rw [← mul_one x, ← smul_eq_mul]
+  rw [← LinearMap.mem_range, ← mul_one x, ← smul_eq_mul]
   refine Submodule.smul_mem_of_mem_adjoin _ ?_
     (adjoin_range_gen (R := R) (p := p) ▸ Algebra.mem_top) ⟨(1, 0), by simp [ofPair_apply]⟩
   rintro _ ⟨i, rfl⟩ _ ⟨w, rfl⟩
@@ -276,6 +275,14 @@ theorem death_map_some_mul (hp : p ^ 2 = 1) {k : ZMod 2} {y : SkewExteriorAlgebr
   rw [optionEquivProd_symm_apply, mul_add, ← mul_assoc, map_add, death_mul_map_some,
     death_mul_map_some, death_map_some, death_map_some_mul_gen_none hp hy, zero_mul, zero_add,
     death_map_some_add_gen_none_mul, smul_mul_assoc]
+
+/-- Left multiplication by the generator of a surviving circle passes through the death up to
+`p`. -/
+@[simp]
+theorem death_gen_some_mul (hp : p ^ 2 = 1) (s : S) (x : SkewExteriorAlgebra R p (Option S)) :
+    death hp (gen R p (some s) * x) = p • (gen R p s * death hp x) := by
+  rw [← map_gen, death_map_some_mul hp (TauCeti.GradedAlgebra.mem_wordSpan_self (gen R p) _ s),
+    ZMod.val_one, pow_one]
 
 /-- The map of circles `Option.map g` commutes with the birth. -/
 private theorem map_optionMap_map_some {T : Type*} (g : S → T) (u : SkewExteriorAlgebra R p S) :

@@ -289,8 +289,10 @@ theorem ker_map (f : S → T) :
         rw [AlgHom.comp_apply, map_gen, RingCon.mkₐ_apply, RingCon.mkₐ_apply, RingCon.eq,
           TwoSidedIdeal.rel_iff]
         exact TwoSidedIdeal.subset_span ⟨_, i, Function.invFun_eq ⟨i, rfl⟩, rfl⟩
-    have key (y : SkewExteriorAlgebra R p S) : y - map R p (Function.invFun f ∘ f) y ∈ I :=
-      (TwoSidedIdeal.rel_iff _ _ _).1 <| (RingCon.eq _).1 (congr($hI y)).symm
+    have key (y : SkewExteriorAlgebra R p S) : y - map R p (Function.invFun f ∘ f) y ∈ I := by
+      have h := DFunLike.congr_fun hI y
+      rw [AlgHom.comp_apply, RingCon.mkₐ_apply, RingCon.mkₐ_apply] at h
+      rw [← TwoSidedIdeal.rel_iff, ← RingCon.eq, h]
     simpa [← map_map, hx] using key x
   · rintro _ ⟨i, j, h, rfl⟩
     simp [SetLike.mem_coe, TwoSidedIdeal.mem_ker, h]
