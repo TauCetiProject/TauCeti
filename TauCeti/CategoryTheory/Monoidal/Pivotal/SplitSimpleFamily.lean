@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Trace
-public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
+public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Matrix
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.ScalarTrace
 
 /-!
@@ -78,29 +77,13 @@ variable {κ : ι → Type*} [∀ i, Fintype (κ i)] (b : ∀ i, Module.Basis (�
 
 include hs hM
 
-omit [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear R C] [RigidCategory C]
-  [PivotalCategory C] in
-/-- An endomorphism `f` of `X` is a sum of composites through members of the family, which compose
-in the other order to the diagonal entries of the matrices of `f`. -/
-private theorem exists_sum_sum_comp_eq :
-    ∃ c : ∀ i, κ i → (S i ⟶ X), ∑ i ∈ s, ∑ k, (f ≫ b i k) ≫ c i k = f ∧
-      ∀ i ∈ s, ∀ k, c i k ≫ f ≫ b i k = M i k k • 𝟙 (S i) := by
-  classical
-  choose c hc using fun i ↦ hS.exists_homToDual i X (b i)
-  refine ⟨fun i ↦ c i, ?_, fun i hi k ↦ ?_⟩
-  · have hs' (i) (hi : i ∉ s) (g : S i ⟶ X) : g = 0 :=
-      hS.hom_ext_of_basis (b i) fun k ↦ by rw [hs i hi (b i k), comp_zero, comp_zero]
-    simp only [Category.assoc, ← Preadditive.comp_sum]
-    rw [hS.sum_sum_comp_eq_id X s hs' c (fun i ↦ b i) hc, Category.comp_id]
-  · simp [hM i hi, Preadditive.comp_sum, hc]
-
 /-- **The left trace in bases.** If an endomorphism `f` of `X` has the matrix `M i` on a basis of
 `X ⟶ S i`, then its left trace is the sum of the traces of the `M i` times the left dimensions of
 the `S i`. The sum is over a finite set of indices outside of which `X` has no nonzero morphism to
 the family. -/
 theorem leftTrace_eq_sum_matrixTrace_smul :
     leftTrace f = ∑ i ∈ s, (M i).trace • leftDim (S i) := by
-  obtain ⟨c, hc, hcM⟩ := hS.exists_sum_sum_comp_eq f s hs b hM
+  obtain ⟨c, hc, hcM⟩ := hS.exists_sum_comp_eq_and_comp_eq_smul f s hs b hM
   conv_lhs => rw [← hc]
   simp only [leftTrace_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
@@ -114,7 +97,7 @@ the `S i`. The sum is over a finite set of indices outside of which `X` has no n
 the family. -/
 theorem rightTrace_eq_sum_matrixTrace_smul :
     rightTrace f = ∑ i ∈ s, (M i).trace • rightDim (S i) := by
-  obtain ⟨c, hc, hcM⟩ := hS.exists_sum_sum_comp_eq f s hs b hM
+  obtain ⟨c, hc, hcM⟩ := hS.exists_sum_comp_eq_and_comp_eq_smul f s hs b hM
   conv_lhs => rw [← hc]
   simp only [rightTrace_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
@@ -123,21 +106,6 @@ theorem rightTrace_eq_sum_matrixTrace_smul :
   rw [rightTrace_comm, hcM i hi, rightTrace_smul, rightTrace_id, Matrix.diag_apply]
 
 end Matrix
-
-omit [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear R C] [RigidCategory C]
-  [PivotalCategory C] in
-/-- Precomposition with `f` has a matrix on some basis of each module `X ⟶ S i`. -/
-private theorem exists_basis_matrix :
-    ∃ (κ : ι → Type) (_ : ∀ i, Fintype (κ i)) (b : ∀ i, Module.Basis (κ i) R (X ⟶ S i))
-      (M : ∀ i, Matrix (κ i) (κ i) R), (∀ i k, f ≫ b i k = ∑ l, M i k l • b i l) ∧
-        ∀ i, (M i).trace = LinearMap.trace R (X ⟶ S i) (Linear.leftComp R (S i) f) := by
-  choose κ _ _ _ b _ using fun i ↦ hS.exists_dual_bases i X
-  refine ⟨κ, inferInstance, b,
-    fun i ↦ (LinearMap.toMatrix (b i) (b i) (Linear.leftComp R (S i) f)).transpose,
-    fun i k ↦ ?_, fun i ↦ ?_⟩
-  · simp only [Matrix.transpose_apply, LinearMap.toMatrix_apply, Linear.leftComp_apply,
-      Module.Basis.sum_repr]
-  · rw [Matrix.trace_transpose, LinearMap.trace_eq_matrix_trace R (b i)]
 
 include hs
 
@@ -148,7 +116,7 @@ nonzero morphism to the family. -/
 theorem leftTrace_eq_sum_trace_smul :
     leftTrace f = ∑ i ∈ s,
       LinearMap.trace R (X ⟶ S i) (Linear.leftComp R (S i) f) • leftDim (S i) := by
-  obtain ⟨κ, _, b, M, hM, htr⟩ := hS.exists_basis_matrix f
+  obtain ⟨κ, _, b, M, hM, htr⟩ := hS.exists_basis_comp_eq_sum_and_trace_eq f
   simp only [hS.leftTrace_eq_sum_matrixTrace_smul f s hs b fun i _ ↦ hM i, htr]
 
 /-- **The right trace through a split simple family.** The right trace of an endomorphism `f` of
@@ -158,7 +126,7 @@ nonzero morphism to the family. -/
 theorem rightTrace_eq_sum_trace_smul :
     rightTrace f = ∑ i ∈ s,
       LinearMap.trace R (X ⟶ S i) (Linear.leftComp R (S i) f) • rightDim (S i) := by
-  obtain ⟨κ, _, b, M, hM, htr⟩ := hS.exists_basis_matrix f
+  obtain ⟨κ, _, b, M, hM, htr⟩ := hS.exists_basis_comp_eq_sum_and_trace_eq f
   simp only [hS.rightTrace_eq_sum_matrixTrace_smul f s hs b fun i _ ↦ hM i, htr]
 
 end Trace
