@@ -43,7 +43,8 @@ space then carries the metric `min_{c ∈ S¹} d(v, c w)`.
 * `MulAction.orbitRel.Quotient.instPseudoMetricSpace`: the orbit-space pseudometric of an
   isometric action, inducing the quotient topology.
 * `MulAction.orbitRel.Quotient.dist_mk_mk`: `dist ⟦x⟧ ⟦y⟧ = ⨅ g : G, dist x (g • y)`.
-* `MulAction.orbitRel.Quotient.dist_mk_mk_le`: the quotient map is `1`-Lipschitz.
+* `MulAction.orbitRel.Quotient.dist_mk_mk_le`, `MulAction.orbitRel.Quotient.lipschitzWith_mk`: the
+  quotient map is `1`-Lipschitz.
 * `MulAction.orbitRel.Quotient.ball_mk`: balls in the orbit space are images of balls.
 * `MulAction.orbitRel.Quotient.dist_mk_mk_eq_zero_iff`: definiteness at a closed orbit.
 * `MulAction.orbitRel.Quotient.exists_dist_mk_mk_eq`: for a compact group the infimum is
@@ -195,6 +196,11 @@ theorem dist_mk_mk (x y : X) :
 @[to_additive /-- The quotient map to the orbit space does not increase distances. -/]
 theorem dist_mk_mk_le (x y : X) : dist (⟦x⟧ : orbitRel.Quotient G X) ⟦y⟧ ≤ dist x y :=
   infDist_le_dist_of_mem (MulAction.mem_orbit_self y)
+
+/-- The quotient map to the orbit space is `1`-Lipschitz. -/
+@[to_additive /-- The quotient map to the orbit space is `1`-Lipschitz. -/]
+theorem lipschitzWith_mk : LipschitzWith 1 (Quotient.mk (orbitRel G X)) :=
+  .mk_one dist_mk_mk_le
 
 /-- The ball of radius `ε` about the orbit of `x` is the image of the ball of radius `ε`
 about `x`. -/
