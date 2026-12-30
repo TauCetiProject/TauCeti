@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.Projective.Semilinear
+public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RingTheory.Etale.Torsor.Basic
 
 import Mathlib.RingTheory.Flat.Stability
@@ -205,6 +206,27 @@ theorem flat_tensorProduct_monoidAlgebra [CommRing Λ] [Algebra Λ A] [Algebra �
   have := (‹IsFiniteEtaleTorsor G A B›).faithfullyFlat
   have := Module.Flat.tensorProduct_of_flat (R := Λ) (B := A) (M := N) B
   MonoidAlgebra.flat_of_sum_smul_eq_one (exists_sum_smul_eq_one G A B) (single_smul_smul_tmul h)
+
+open scoped MonoidAlgebra in
+/-- The deck representation on the pulled-back coefficient is flat over the group ring
+when the coefficient is flat over the base ring. -/
+theorem flat_asModule_tprod_trivial (R G A B N : Type*) [CommRing R] [CommGroup G] [Finite G]
+    [CommRing A] [CommRing B] [Algebra A B] [Algebra R A] [Algebra R B] [IsScalarTower R A B]
+    [MulSemiringAction G B] [SMulCommClass G A B] [IsFiniteEtaleTorsor G A B]
+    [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N] [Module.Flat R N] :
+    Module.Flat R[G] (((Representation.ofDistribMulAction A G B).tprod
+      (Representation.trivial A G N)).restrictScalars R).asModule := by
+  let ρ := ((Representation.ofDistribMulAction A G B).tprod
+    (Representation.trivial A G N)).restrictScalars R
+  -- Read the group-ring action of the type synonym on the underlying tensor product
+  -- to apply the flatness criterion for a specified action.
+  let : Module R[G] (B ⊗[A] N) := inferInstanceAs (Module R[G] ρ.asModule)
+  have : IsScalarTower R R[G] (B ⊗[A] N) := inferInstanceAs (IsScalarTower R R[G] ρ.asModule)
+  refine flat_tensorProduct_monoidAlgebra (Λ := R) (G := G) (A := A) (B := B) (N := N) ?_
+  intro g b x
+  exact (ρ.single_smul 1 g (ρ.asModuleEquiv.symm (b ⊗ₜ[A] x))).trans (by
+    simp [ρ]
+    rfl)
 
 /-- **Coefficient modules of a torsor under a commutative `p`-group are free over the group
 algebra.** Let `B` be a finite étale `G`-torsor over `A`, for a finite commutative `p`-group `G`,
