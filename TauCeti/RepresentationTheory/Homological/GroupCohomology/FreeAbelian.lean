@@ -243,6 +243,8 @@ private theorem resolutionHomEquiv_d_comp {n : ℕ} (f : Q.complex.X n ⟶ A)
   rw [resolutionHomEquiv_apply, ← Category.assoc, hd, Category.assoc, hf]
   refine (comp_apply _ _ _).trans ?_
   refine (asModuleEquiv_ofModuleMonoidAlgebraHomLinearEquiv_apply _ _).symm.trans ?_
+  refine (congrArg (fun x : P.complex.X n ↦ A.ρ.asModuleEquiv (g x))
+    (ofModuleMonoidAlgebra_map_hom_apply (P.complex.d (n + 1) n) (β (n + 1) s))).trans ?_
   exact hβ n g s
 
 /-- The maps from a term of the Koszul resolution to `A` are the Koszul cochains. -/
@@ -424,11 +426,15 @@ private theorem mappedComparison_hom_f_zero (f : trivial k G k ⟶ A)
     (resolutionHomEquiv_apply A P Q e β g s)).trans ?_
   refine (congrArg (fun a : ofModuleMonoidAlgebra.obj (P.complex.X 0) ⟶ A ↦
     a.hom (β 0 s)) he).trans ?_
-  -- The inverse unit acts by the underlying module equivalence.
   refine (Rep.comp_apply (ofModuleMonoidAlgebra.map (P.π.f 0))
     ((equivalenceModuleMonoidAlgebra.unitIso.app (trivial k G k)).inv ≫ f) (β 0 s)).trans ?_
-  refine (Rep.comp_apply (equivalenceModuleMonoidAlgebra.unitIso.app (trivial k G k)).inv
+  rw [Iso.app_inv]
+  refine (Rep.comp_apply (equivalenceModuleMonoidAlgebra.unitIso.inv.app (trivial k G k))
     f _).trans ?_
+  refine (congrArg f.hom
+    (equivalenceModuleMonoidAlgebra_unitIso_inv_app_hom_apply (trivial k G k) _)).trans ?_
+  refine (congrArg (fun x ↦ f.hom ((trivial k G k).ρ.asModuleEquiv x))
+    (ofModuleMonoidAlgebra_map_hom_apply (P.π.f 0) (β 0 s))).trans ?_
   rw [hJ']
   exact (congrArg f.hom (koszulModuleResolution_π_f_zero_basis.{u, v} b s)).trans hf
 

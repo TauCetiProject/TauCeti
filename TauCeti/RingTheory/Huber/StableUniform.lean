@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.LocalizationTopology.CompleteSeparated.Basic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Trivial
 public import TauCeti.RingTheory.Huber.Uniform
+import TauCeti.RingTheory.Huber.LocalizationTopology.Retraction
 
 /-!
 # Stably uniform Tate rings
@@ -45,12 +46,17 @@ the Buzzard–Verberkmoes sheafiness criterion.
   rational localizations over one pair of definition.
 * `TauCeti.Huber.IsStablyUniform.isUniform`: a stably uniform complete Hausdorff Tate ring is
   uniform.
+* `TauCeti.Huber.IsStablyUniform.of_leftInverse`: a Tate ring `A` is stably uniform if some
+  continuous homomorphism from `A` to a stably uniform Tate ring has a continuous `A`-linear
+  retraction.
 
 ## References
 
 * D. Hansen, K. S. Kedlaya, *Sheafiness criteria for Huber rings*, Definitions 2.3 and 3.13.
 * K. Buzzard, A. Verberkmoes, *Stably uniform affinoids are sheafy*, J. reine angew. Math. 740
   (2018), 25–39.
+* K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: foundations*, Remark 2.8.12, for the
+  descent of stable uniformity along retractions.
 -/
 
 public section
@@ -137,5 +143,38 @@ theorem IsStablyUniform.isUniform {A : Type*} [CommRing A] [UniformSpace A]
     simpa only [e] using
       P.continuous_toCompletionLocEquivDenomOne_symm T hTpb S
   exact (isUniform_iff_of_ringEquiv e he he').mpr hloc
+
+variable {A} in
+/-- **Stable uniformity descends along retractions**: let `f : A → B` be a continuous homomorphism
+from a Tate ring to a stably uniform Tate ring. If `f` has a continuous `A`-linear left inverse,
+then `A` is stably uniform. Indeed `A⟨T/s⟩ → B⟨f(T)/f(s)⟩` then has a continuous left inverse as
+well, and so `A⟨T/s⟩` carries the topology induced from a uniform ring. -/
+theorem IsStablyUniform.of_leftInverse {B : Type*} [CommRing B] [TopologicalSpace B]
+    [IsTopologicalRing B] [IsTateRing B] [IsStablyUniform B] (f : A →+* B) (hf : Continuous f)
+    (σ : B →+ A) (hσ : Continuous σ) (hmul : ∀ a b, σ (f a * b) = a * σ b)
+    (hσf : Function.LeftInverse σ f) : IsStablyUniform A where
+  isUniform_rationalLocalization P T s hT := by
+    classical
+    obtain ⟨P'⟩ := IsHuberRing.nonempty_pairOfDefinition (A := B)
+    have hT' : IsOpen (Ideal.span ((T.image f : Finset B) : Set B) : Set B) := by
+      rw [Finset.coe_image, ← Ideal.map_span]
+      exact IsTateRing.isOpen_map_of_isOpen f hT
+    let hden := P.hasDenominatorPower_of_isOpen_span T s (Localization.Away s) hT
+    let _ := P.locUniformSpace T s (Localization.Away s) hden
+    have _ := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
+    have _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
+    have _ := P.isTateRing_completion_locTopology_of_isTateRing T s (Localization.Away s) hden
+    let hden' := P'.hasDenominatorPower_of_isOpen_span _ (f s) (Localization.Away (f s)) hT'
+    let _ := P'.locUniformSpace _ (f s) (Localization.Away (f s)) hden'
+    have _ := P'.isUniformAddGroup_locUniformSpace _ (f s) (Localization.Away (f s)) hden'
+    have _ := P'.isTopologicalRing_locUniformSpace _ (f s) (Localization.Away (f s)) hden'
+    have _ : IsUniform (UniformSpace.Completion (Localization.Away (f s))) :=
+      IsStablyUniform.isUniform_rationalLocalization P' _ (f s) hT'
+    obtain ⟨τ, hτ, -, -, hτf⟩ := P.exists_continuous_leftInverse_completionLocMap T s
+      (Localization.Away s) P' f (T.image f) (f s) (Localization.Away (f s)) rfl σ hmul hden hden'
+      hf.continuousAt (fun _ ↦ Finset.mem_image_of_mem f) (fun _ ↦ Finset.mem_image.mp) hσ hσf
+    obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer
+      (A := UniformSpace.Completion (Localization.Away s))
+    exact .of_isInducing hϖ (hτf.isEmbedding hτ (P.continuous_completionLocMap ..)).isInducing
 
 end TauCeti.Huber

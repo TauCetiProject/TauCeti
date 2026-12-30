@@ -17,6 +17,9 @@ The functor `Rep.ofModuleMonoidAlgebra` views a `k[G]`-module `N` as a represent
 additive, and the morphisms from its value on `N` to a representation `A` are the `k[G]`-linear maps
 from `N` to the module of `A`. If `N` is free, they are the families of elements of `A` indexed by a
 basis of `N`. This computes the complex of maps from a free resolution to `A`.
+The lemmas `Rep.ofModuleMonoidAlgebra_map_hom_apply` and
+`Rep.ofModuleMonoidAlgebra_map_hom_apply_eq` evaluate mapped morphisms and their equalities.
+`Rep.equivalenceModuleMonoidAlgebra_unitIso_inv_app_hom_apply` evaluates the inverse unit.
 For a monoid `G` and a commutative ring `k`, this functor also transports projective resolutions.
 
 ## Main definitions
@@ -49,6 +52,30 @@ variable {k : Type u} {G : Type v} [CommRing k] [Monoid G]
 
 /-- The functor from monoid algebra modules to representations preserves addition of morphisms. -/
 instance : (ofModuleMonoidAlgebra.{w} (k := k) (G := G)).Additive := ⟨rfl⟩
+
+/-- Viewing a module map as a morphism of representations preserves its values. -/
+@[simp]
+theorem ofModuleMonoidAlgebra_map_hom_apply {M N : ModuleCat.{w} k[G]} (f : M ⟶ N) (x : M) :
+    (ofModuleMonoidAlgebra.map f).hom x = f.hom x :=
+  -- Restriction of scalars keeps the underlying function of the module map.
+  (rfl)
+
+-- Simplify the equality before the value rule leaves its type on the restricted module.
+/-- Equality of a mapped value with an element of `N` can be checked in `N` itself. -/
+@[simp↓ high]
+theorem ofModuleMonoidAlgebra_map_hom_apply_eq {M N : ModuleCat.{w} k[G]}
+    (f : M ⟶ N) (x : M) (y : N) :
+    (ofModuleMonoidAlgebra.map f).hom x = y ↔ f.hom x = y :=
+  iff_of_eq (congrArg (fun z : N ↦ z = y) (ofModuleMonoidAlgebra_map_hom_apply f x))
+
+-- Evaluate before Functor.comp_obj and Functor.id_obj simplify the types of the morphism.
+/-- The inverse unit sends a module element to the corresponding vector of the representation. -/
+@[simp↓ high]
+theorem equivalenceModuleMonoidAlgebra_unitIso_inv_app_hom_apply (Y : Rep.{w} k G)
+    (x : Y.ρ.asModule) :
+    (equivalenceModuleMonoidAlgebra.unitIso.inv.app Y).hom x = Y.ρ.asModuleEquiv x :=
+  -- The inverse of unitIsoAddEquiv forgets the restriction of scalars before asModuleEquiv.
+  (rfl)
 
 variable (N : ModuleCat.{w} k[G]) (A : Rep.{w} k G)
 
