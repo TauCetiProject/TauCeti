@@ -510,6 +510,9 @@ theorem mfderiv_mulInvariantExp_apply (x v : E) :
   have h := LeftInvariantDerivation.mfderiv_lieExp_apply (e.symm x) (e.symm v)
   dsimp only at h
   rw [show lieExp (e.symm x) = mulInvariantExp (I := I) (G := G) x from (congrFun hfun x).symm] at h
+  -- The left side of the goal is the composite of the differential of `lieExp` with `e.symm`,
+  -- applied to `v`. It agrees with that of `h` by unfolding the composition, the coercion of
+  -- `e.symm` to a continuous linear map and `NormedSpace.fromTangentSpace`, which is the identity.
   refine h.trans (congrArg₂ _ ?_ rfl)
   -- Conjugation by `e` is a continuous algebra isomorphism carrying `ad (e.symm x)` to `ad x`, so
   -- it carries the regularized quotient of the one to that of the other.
