@@ -6,24 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum
+import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
 # Singular functions of a plane sector
 
-The plane sector `K_ω = {r e^{iθ} : r > 0, 0 < θ < ω}` has homogeneous harmonic singular
-functions written with the principal complex power `z ^ s`:
+In the rotated sector `{z ≠ 0 : |arg z| < ω / 2}` the homogeneous harmonic singular functions
+are written with the principal complex power `z ^ s`:
 
 * `TauCeti.PDE.sectorDirichletSingular ω z = Re (z ^ (π / ω))`, the Dirichlet singular
-  function, which vanishes on both sides of the rotated sector `|arg z| = ω / 2`;
+  function, which vanishes on both sides `|arg z| = ω / 2`;
 * `TauCeti.PDE.sectorDirichletDual ω z = Re (z ^ (-π / ω))`, the dual Dirichlet singular
   function, with the same boundary values;
 * `TauCeti.PDE.mixedSingular z = Im (√z)`, the mixed singular function of the upper half-plane,
-  which is real on `[0, ∞)`.
+  which vanishes on `[0, ∞)` because the principal square root is real there.
 
-Their boundary and reality properties are
-`TauCeti.PDE.sectorDirichletSingular_eq_zero_of_arg`,
+For `0 < ω < 2π` these formulas give the singular functions of the sector `K_ω = {r e^{iθ} :
+r > 0, 0 < θ < ω}` after rotation by `ω / 2`; the boundary results below are stated for the
+more general values of `ω` allowed by their proofs.
+
+Their values and boundary properties are
+`TauCeti.PDE.sectorDirichletSingular_def`, `TauCeti.PDE.sectorDirichletDual_def`,
+`TauCeti.PDE.mixedSingular_def`, `TauCeti.PDE.sectorDirichletSingular_eq_zero_of_arg`,
 `TauCeti.PDE.sectorDirichletDual_eq_zero_of_arg` and `TauCeti.PDE.mixedSingular_ofReal`.
 
 ## References
@@ -56,44 +64,41 @@ def sectorDirichletDual (ω : ℝ) (z : ℂ) : ℝ :=
 def mixedSingular (z : ℂ) : ℝ :=
   (z ^ (1 / 2 : ℂ)).im
 
+/-- The value of the Dirichlet singular function is `Re (z ^ (π / ω))`. -/
+theorem sectorDirichletSingular_def (ω : ℝ) (z : ℂ) :
+    sectorDirichletSingular ω z = (z ^ ((π / ω : ℝ) : ℂ)).re := (rfl)
+
+/-- The value of the dual Dirichlet singular function is `Re (z ^ (-π / ω))`. -/
+theorem sectorDirichletDual_def (ω : ℝ) (z : ℂ) :
+    sectorDirichletDual ω z = (z ^ (-(π / ω : ℝ) : ℂ)).re := (rfl)
+
+/-- The value of the mixed singular function is `Im (z ^ (1 / 2))`. -/
+theorem mixedSingular_def (z : ℂ) : mixedSingular z = (z ^ (1 / 2 : ℂ)).im := (rfl)
+
 /-- The Dirichlet singular function `S_ω` vanishes on both sides `|arg z| = ω / 2` of the
 rotated sector. -/
-theorem sectorDirichletSingular_eq_zero_of_arg {ω : ℝ} (hω : 0 < ω) {z : ℂ}
+@[simp] theorem sectorDirichletSingular_eq_zero_of_arg {ω : ℝ} (hω : 0 < ω) {z : ℂ}
     (hz : |Complex.arg z| = ω / 2) : sectorDirichletSingular ω z = 0 := by
-  rw [sectorDirichletSingular, Complex.cpow_ofReal_re]
-  have hωne : ω ≠ 0 := hω.ne'
-  rcases eq_or_eq_neg_of_abs_eq hz with h | h
-  · rw [h]
-    have hp : ω / 2 * (Real.pi / ω) = Real.pi / 2 := by
-      field_simp [hωne]
-    rw [hp, Real.cos_pi_div_two, mul_zero]
-  · rw [h]
-    have hp : -(ω / 2) * (Real.pi / ω) = -(Real.pi / 2) := by
-      field_simp [hωne]
-    rw [hp, Real.cos_neg, Real.cos_pi_div_two, mul_zero]
+  rw [sectorDirichletSingular_def]
+  have hβ : 0 < ω / π := div_pos hω Real.pi_pos
+  have h := TauCeti.im_I_mul_cpow_inv_eq_zero (w := z) (β := ω / π) hβ (by
+    intro _
+    rw [hz]
+    field_simp [Real.pi_ne_zero])
+  rw [inv_div] at h
+  simpa [Complex.I_mul_im] using h
 
 /-- The dual Dirichlet singular function `S_ω⁻` vanishes on both sides `|arg z| = ω / 2` of the
 rotated sector. -/
-theorem sectorDirichletDual_eq_zero_of_arg {ω : ℝ} (hω : 0 < ω) {z : ℂ}
+@[simp] theorem sectorDirichletDual_eq_zero_of_arg {ω : ℝ} (hω : 0 < ω) {z : ℂ}
     (hz : |Complex.arg z| = ω / 2) : sectorDirichletDual ω z = 0 := by
-  rw [sectorDirichletDual]
-  have hcast : -((Real.pi / ω : ℝ) : ℂ) = ((-(Real.pi / ω) : ℝ) : ℂ) := by simp
-  rw [hcast, Complex.cpow_ofReal_re]
-  have hωne : ω ≠ 0 := hω.ne'
-  rcases eq_or_eq_neg_of_abs_eq hz with h | h
-  · rw [h]
-    have hp : ω / 2 * -(Real.pi / ω) = -(Real.pi / 2) := by
-      field_simp [hωne]
-    rw [hp, Real.cos_neg, Real.cos_pi_div_two, mul_zero]
-  · rw [h]
-    have hp : -(ω / 2) * -(Real.pi / ω) = Real.pi / 2 := by
-      field_simp [hωne]
-    rw [hp, Real.cos_pi_div_two, mul_zero]
+  rw [sectorDirichletDual_def, Complex.cpow_neg, Complex.inv_re]
+  have hre : (z ^ ((π / ω : ℝ) : ℂ)).re = 0 := by
+    simpa [sectorDirichletSingular_def] using sectorDirichletSingular_eq_zero_of_arg hω hz
+  rw [hre, zero_div]
 
 /-- The mixed singular function `Im √z` vanishes on the closed positive real axis. -/
-theorem mixedSingular_ofReal {x : ℝ} (hx : 0 ≤ x) : mixedSingular (x : ℂ) = 0 := by
-  have hhalf : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by norm_num
-  rw [mixedSingular, hhalf, Complex.cpow_ofReal_im, Complex.arg_ofReal_of_nonneg hx]
-  simp
+@[simp] theorem mixedSingular_ofReal {x : ℝ} (hx : 0 ≤ x) : mixedSingular (x : ℂ) = 0 := by
+  rw [mixedSingular_def, ← Complex.ofReal_sqrt_eq_cpow hx, Complex.ofReal_im]
 
 end TauCeti.PDE
