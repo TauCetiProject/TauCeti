@@ -76,7 +76,7 @@ variable {κ : Type*} [Fintype κ]
 include hΘ in
 /-- A linear relation between the operators `Ad(u(x₀))`, for `u` in the stabilizer of `Θ`, holds
 between the actions of the `u` on `ad(P)`-valued one-forms of class `H^s`. -/
-private theorem linearCombination_sobolevMapCLM_gaugeActionOneForm_eq_zero
+theorem linearCombination_sobolevMapCLM_gaugeActionOneForm_eq_zero
     (x₀ : ManifoldTotalSpace G P) {c : gaugeStabilizer Θ →₀ ℝ}
     (hc : ∀ v : AdjointModule IG G, Finsupp.linearCombination ℝ (fun u : gaugeStabilizer Θ ↦
       ((u : gaugeGroup G P 𝓘(ℝ, E) IG) : ManifoldTotalSpace G P → G) x₀ • v) c = 0) :

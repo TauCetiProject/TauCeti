@@ -24,15 +24,18 @@ either Sobolev norm by the other. When `D` is a lower-order derivative and `L` a
 the statement is an inverse inequality: on a finite-dimensional space of polynomials, a lower
 derivative bounds a higher one.
 
-Applied to the linear combinations of a family, this bounds a family of operators `T i` by
-`C ‖f i‖` when every linear relation between vectors `f i` of a finite-dimensional space also holds
-between the `T i`: then `T i` is the image of `f i` under a bounded linear map.
+Similarly, a family of operators `T i` is bounded by `C ‖f i‖` when every linear relation between
+vectors `f i` of a finite-dimensional space also holds between the `T i`: then `T i` is the image of
+`f i` under a bounded linear map.
 
 ## Main results
 
 * `LinearMap.exists_norm_le_mul_norm_of_inf_ker_le`: on a finite-dimensional subspace, a linear map
   into a normed space dominates every linear map into a seminormed space that vanishes on its
   kernel there.
+* `TauCeti.exists_forall_apply_eq_of_ker_linearCombination_le`: a family of operators whose
+  linear relations include those of a family `f` in a finite-dimensional space is the image of `f`
+  under a continuous linear map.
 * `TauCeti.exists_forall_norm_apply_le_mul_of_ker_linearCombination_le`: a family of operators whose
   linear relations include those of a family `f` in a finite-dimensional space is bounded by a
   constant multiple of `‖f i‖`.
@@ -74,6 +77,27 @@ end LinearMap
 
 namespace TauCeti
 
+/-- **Operators with the linear relations of a family of vectors are linear images of it.** Let
+`f i` be vectors in a finite-dimensional normed space `V`, and `T i` operators between normed spaces
+such that every linear relation between the `f i` holds between the `T i`. Then there is a
+continuous linear map `L` on `V` with `L (f i) = T i` for every `i`. -/
+theorem exists_forall_apply_eq_of_ker_linearCombination_le {𝕜 ι V X Y : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    [FiniteDimensional 𝕜 V] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] {f : ι → V} {T : ι → X →L[𝕜] Y}
+    (h : LinearMap.ker (Finsupp.linearCombination 𝕜 f) ≤
+      LinearMap.ker (Finsupp.linearCombination 𝕜 T)) :
+    ∃ L : V →L[𝕜] X →L[𝕜] Y, ∀ i, L (f i) = T i := by
+  -- The map is determined on the span of the `f i`; extend it to `V`.
+  obtain ⟨L, hL⟩ := ((LinearMap.ker (Finsupp.linearCombination 𝕜 f)).liftQ _ h ∘ₗ
+    (Finsupp.linearCombination 𝕜 f).quotKerEquivRange.symm.toLinearMap).exists_extend
+  refine ⟨LinearMap.toContinuousLinearMap L, fun i ↦ ?_⟩
+  have hi := LinearMap.congr_fun hL
+    ⟨_, LinearMap.mem_range_self (Finsupp.linearCombination 𝕜 f) (Finsupp.single i 1)⟩
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.quotKerEquivRange_symm_apply_image, Submodule.mkQ_apply, Submodule.liftQ_apply] at hi
+  simpa using hi
+
 /-- **Operators with the linear relations of a family of vectors are bounded by them.** Let `f i`
 be vectors in a finite-dimensional normed space `V`, and `T i` operators between normed spaces such
 that every linear relation between the `f i` holds between the `T i`. Then the `T i` are bounded in
@@ -86,12 +110,7 @@ theorem exists_forall_norm_apply_le_mul_of_ker_linearCombination_le {𝕜 ι V X
     (h : LinearMap.ker (Finsupp.linearCombination 𝕜 f) ≤
       LinearMap.ker (Finsupp.linearCombination 𝕜 T)) :
     ∃ C, ∀ i x, ‖T i x‖ ≤ C * ‖f i‖ * ‖x‖ := by
-  have : FiniteDimensional 𝕜 (Submodule.map (Finsupp.linearCombination 𝕜 f) ⊤) :=
-    FiniteDimensional.finiteDimensional_submodule _
-  obtain ⟨C, hC⟩ := LinearMap.exists_norm_le_mul_norm_of_inf_ker_le
-    (Finsupp.linearCombination 𝕜 T) (S := ⊤) (inf_le_right.trans h)
-  refine ⟨C, fun i ↦ (T i).le_of_opNorm_le ?_⟩
-  have hi := hC (Finsupp.single i 1) Submodule.mem_top
-  rwa [Finsupp.linearCombination_single, Finsupp.linearCombination_single, one_smul, one_smul] at hi
+  obtain ⟨L, hL⟩ := exists_forall_apply_eq_of_ker_linearCombination_le h
+  exact ⟨‖L‖, fun i ↦ (T i).le_of_opNorm_le (hL i ▸ L.le_opNorm (f i))⟩
 
 end TauCeti
