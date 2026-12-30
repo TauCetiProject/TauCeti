@@ -296,14 +296,8 @@ theorem baseChangeRingHom_surjective (h : Function.Surjective (algebraMap R A)) 
     Function.Surjective (baseChangeRingHom R A L) := by
   intro y
   obtain ⟨t, rfl⟩ := (baseChangeAlgEquiv R A L).surjective y
-  induction t using TensorProduct.inductionOn with
-  | tmul a u =>
-    obtain ⟨r, rfl⟩ := h a
-    exact ⟨r • u, by rw [baseChangeRingHom_smul, baseChangeAlgEquiv_tmul]⟩
-  | add s t hs ht =>
-    obtain ⟨u, hu⟩ := hs
-    obtain ⟨v, hv⟩ := ht
-    exact ⟨u + v, by rw [map_add, hu, hv, map_add]⟩
+  obtain ⟨u, rfl⟩ := TensorProduct.mk_surjective R (UniversalEnvelopingAlgebra R L) A h t
+  exact ⟨u, by rw [TensorProduct.mk_apply, baseChangeAlgEquiv_tmul, one_smul]⟩
 
 variable (L) (J : Ideal R)
 

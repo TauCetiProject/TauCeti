@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.BaseChange.Basic
 public import TauCeti.Algebra.Lie.Subalgebra.SMulTop
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Abelian
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Adic.Completion
 public import TauCeti.Algebra.Lie.UniversalEnveloping.BaseChange
-import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.RingTheory.AdicCompletion.Filtered
 
 /-!
@@ -168,15 +168,15 @@ variable {I L}
 
 /-- `Ideal.envelopingAdicCompletionQuotientSymmetricAlgebraEquiv` sends the class of the image of
 `u ∈ U(L)` to the element of the symmetric algebra corresponding to its reduction
-`baseChangeRingHom u`. The instance argument follows from `h`; it is only needed to state the
-right-hand side. -/
+`baseChangeRingHom u`. -/
 @[simp]
-theorem envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion
-    [IsLieAbelian ((R ⧸ I) ⊗[R] L)] (hI : I.FG)
+theorem envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion (hI : I.FG)
     (h : ∀ x y : L, ⁅x, y⁆ ∈ I • (⊤ : Submodule R L)) (u : UniversalEnvelopingAlgebra R L) :
     I.envelopingAdicCompletionQuotientSymmetricAlgebraEquiv L hI h
         (Ideal.Quotient.mk _
           ((I.map (algebraMap R (UniversalEnvelopingAlgebra R L))).algFiltration.toCompletion u)) =
+      letI := LieAlgebra.ExtendScalars.isLieAbelian_of_lie_mem_smul_top (A := R ⧸ I)
+        (fun _ hr ↦ Ideal.Quotient.eq_zero_iff_mem.2 hr) h
       (TauCeti.UniversalEnvelopingAlgebra.symmetricAlgebraEquiv (R ⧸ I) ((R ⧸ I) ⊗[R] L)).symm
         (UniversalEnvelopingAlgebra.baseChangeRingHom R (R ⧸ I) L u) := by
   rw [envelopingAdicCompletionQuotientSymmetricAlgebraEquiv, AlgEquiv.ofCommutes_apply,
@@ -185,7 +185,6 @@ theorem envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion
 
 /-- `Ideal.envelopingAdicCompletionQuotientSymmetricAlgebraEquiv` sends the class of `ι x` to the
 generator `1 ⊗ x` of the symmetric algebra. -/
--- The `simp`-normal form is the primed version, since `simp` unfolds `ι` through `ι_apply`.
 theorem envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion_ι (hI : I.FG)
     (h : ∀ x y : L, ⁅x, y⁆ ∈ I • (⊤ : Submodule R L)) (x : L) :
     I.envelopingAdicCompletionQuotientSymmetricAlgebraEquiv L hI h
@@ -197,20 +196,6 @@ theorem envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion_ι
   rw [envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion,
     UniversalEnvelopingAlgebra.baseChangeRingHom_ι,
     TauCeti.UniversalEnvelopingAlgebra.symmetricAlgebraEquiv_symm_ι]
-
-/-- The `simp`-normal form of
-`Ideal.envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion_ι`, with `ι R x`
-written as `mkAlgHom R L (TensorAlgebra.ι R x)`. -/
-@[simp]
-theorem envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion_ι' (hI : I.FG)
-    (h : ∀ x y : L, ⁅x, y⁆ ∈ I • (⊤ : Submodule R L)) (x : L) :
-    I.envelopingAdicCompletionQuotientSymmetricAlgebraEquiv L hI h
-        (Ideal.Quotient.mk _
-          ((I.map (algebraMap R (UniversalEnvelopingAlgebra R L))).algFiltration.toCompletion
-            (UniversalEnvelopingAlgebra.mkAlgHom R L (TensorAlgebra.ι R x)))) =
-      SymmetricAlgebra.ι (R ⧸ I) ((R ⧸ I) ⊗[R] L) (1 ⊗ₜ[R] x) := by
-  rw [← UniversalEnvelopingAlgebra.ι_apply,
-    envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion_ι]
 
 /-- The inverse of `Ideal.envelopingAdicCompletionQuotientSymmetricAlgebraEquiv` sends the
 generator `1 ⊗ x` to the class of `ι x`. -/
