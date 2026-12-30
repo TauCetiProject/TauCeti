@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Topology.Semicontinuity.Defs
 public import TauCeti.Topology.Order.Cadlag.Jumps
-import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.QuadraticSums.Jumps
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.GridCell
@@ -225,11 +224,9 @@ theorem summable_norm_of_forall_norm_le_mul_sq (hf : IsCadlag f)
       ‖r (x, y)‖ ≤ c * ‖y - x‖ ^ 2)
     (hsq : Summable fun s : Ioc a t ↦ ‖f s - g s‖ ^ 2) :
     Summable fun s : Ioc a t ↦ ‖r (g s, f s)‖ := by
-  refine TauCeti.summable_norm_of_forall_norm_le_mul_sq
-    (hr _ (hf.isCompact_closure_image (isCompact_Icc (a := a) (b := t)))) (fun s ↦ ?_)
-    (fun s ↦ subset_closure (mem_image_of_mem f (Ioc_subset_Icc_self s.property))) hsq
-  exact isClosed_closure.mem_of_tendsto_coe_Iio_atTop s.property.1 (hg s s.property)
-    fun _ hx ↦ subset_closure (mem_image_of_mem f ⟨hx.1, hx.2.le.trans s.property.2⟩)
+  obtain ⟨δ, hδ, c, h⟩ := hr _ (hf.isCompact_closure_image (isCompact_Icc (a := a) (b := t)))
+  exact hf.summable_norm_of_forall_norm_le_mul (w := fun p ↦ ‖p.2 - p.1‖ ^ 2) hg hδ
+    (fun x hx y hy hxy ↦ h x hx y hy (dist_eq_norm_sub' x y ▸ hxy)) hsq
 
 /-- **Pathwise sums of a second-order remainder.** Let `f` be a càdlàg path with left values `g`,
 and let `r` be continuous with `r (x, y) = o(‖y - x‖ ^ 2)` uniformly on compact sets. Along finer
