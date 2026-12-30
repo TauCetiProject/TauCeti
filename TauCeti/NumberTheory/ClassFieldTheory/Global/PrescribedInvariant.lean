@@ -143,66 +143,42 @@ private def placeIdele {E : Ω} {v : HeightOneSpectrum (𝓞 K)} (w : HeightOneS
   IdeleGroup.ofAdicCompletion _ _ w
     (Units.map (algebraMap (v.adicCompletion K) (w.adicCompletion E)) π)
 
-/-- The idele concentrated at `w` has component `π` at `w`. -/
-private theorem ideleFiniteCoord_placeIdele_self {E : Ω} {v : HeightOneSpectrum (𝓞 K)}
-    (w : HeightOneSpectrum (𝓞 E)) [w.asIdeal.LiesOver v.asIdeal] (π : (v.adicCompletion K)ˣ) :
-    w.ideleFiniteCoord (placeIdele w π) =
-      Units.map (algebraMap (v.adicCompletion K) (w.adicCompletion E)) π :=
-  HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_self w _
-
-/-- The idele concentrated at `w` has component `1` away from `w`. -/
-private theorem ideleFiniteCoord_placeIdele_of_ne {E : Ω} {v : HeightOneSpectrum (𝓞 K)}
-    {w' w : HeightOneSpectrum (𝓞 E)} [w.asIdeal.LiesOver v.asIdeal] (h : w' ≠ w)
-    (π : (v.adicCompletion K)ˣ) :
-    w'.ideleFiniteCoord (placeIdele w π) = 1 :=
-  HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne w' h _
-
 /-- At `v`, the coordinate of the idele concentrated above `v` with component `π` is `π`. -/
 private theorem exists_ideleCoeffComponent_placeIdele {E : Ω} {v : HeightOneSpectrum (𝓞 K)}
     (w : HeightOneSpectrum (𝓞 E)) [w.asIdeal.LiesOver v.asIdeal] (π : (v.adicCompletion K)ˣ) :
     ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
       ideleCoeffComponent τ (ideleCoeffOf K E (.ofMul (placeIdele w π))) =
         (baseUnitsEquivInvariants _ (.ofMul π) : UnitsCoeff _) := by
-  obtain ⟨τ', τ, h⟩ :=
-    exists_ideleCoeffComponent_ideleCoeffOfIntermediateField_eq (v := v) w
-  have h := h (placeIdele w π)
-  simp only [ideleCoeffOfIntermediateField_coe] at h
-  have h2 := ideleFiniteCoord_placeIdele_self w π
-  -- Term-mode `trans` chains: rewriting the coordinates with `rw` is far slower.
-  exact ⟨τ, Additive.toMul.injective (h.trans ((congrArg (Units.map (τ' : w.adicCompletion E →*
-    SeparableClosure (v.adicCompletion K))) h2).trans
-      (Units.ext ((τ'.commutes (π : v.adicCompletion K)).trans
-        (congrArg Units.val (toMul_coe_baseUnitsEquivInvariants _ (.ofMul π))).symm))))⟩
+  let τ' : w.adicCompletion E →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K) :=
+    IsSepClosed.lift
+  obtain ⟨τ, hτ⟩ := IsSepClosed.exists_comp_eq_of_isSeparable E.val
+    ((τ'.restrictScalars K).comp (IsScalarTower.toAlgHom K E (w.adicCompletion E)))
+  have h := ideleCoeffComponent_ofAdicCompletion_self E.val w
+    (Units.map (algebraMap (v.adicCompletion K) (w.adicCompletion E)) π) τ' τ fun x ↦
+      congrArg (fun ψ : E →ₐ[K] _ ↦ ψ x) hτ
+  rw [ideleCoeffOfAlgHom_val, ideleCoeffOfIntermediateField_coe] at h
+  exact ⟨τ, h.trans (Additive.toMul.injective (Units.ext
+    ((τ'.commutes (π : v.adicCompletion K)).trans
+      (congrArg Units.val (toMul_coe_baseUnitsEquivInvariants _ (.ofMul π))).symm)))⟩
 
 /-- Away from `v`, the coordinates of the idele concentrated above `v` vanish. -/
-private theorem exists_ideleCoeffComponent_placeIdele_eq_zero {E : Ω}
+private theorem ideleCoeffComponent_placeIdele_eq_zero {E : Ω}
     {v : HeightOneSpectrum (𝓞 K)} (w : HeightOneSpectrum (𝓞 E)) [w.asIdeal.LiesOver v.asIdeal]
-    (π : (v.adicCompletion K)ˣ) {v' : HeightOneSpectrum (𝓞 K)} (hv : v' ≠ v) :
-    ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v'.adicCompletion K),
-      ideleCoeffComponent τ (ideleCoeffOf K E (.ofMul (placeIdele w π))) = 0 := by
-  obtain ⟨w', rfl⟩ := HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 E) v'
-  obtain ⟨τ', τ, h⟩ := exists_ideleCoeffComponent_ideleCoeffOfIntermediateField_eq
-    (v := w'.under (𝓞 K)) w'
-  have h := h (placeIdele w π)
-  simp only [ideleCoeffOfIntermediateField_coe] at h
-  have hw : w' ≠ w := by
-    rintro rfl
-    exact hv (HeightOneSpectrum.ext (Ideal.LiesOver.over (P := w'.asIdeal)).symm)
-  have h2 := ideleFiniteCoord_placeIdele_of_ne hw π
-  exact ⟨τ, Additive.toMul.injective (h.trans ((congrArg (Units.map (τ' : w'.adicCompletion E →*
-    SeparableClosure ((w'.under (𝓞 K)).adicCompletion K))) h2).trans (map_one _)))⟩
+    (π : (v.adicCompletion K)ˣ) {v' : HeightOneSpectrum (𝓞 K)} (hv : v' ≠ v)
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure (v'.adicCompletion K)) :
+    ideleCoeffComponent τ (ideleCoeffOf K E (.ofMul (placeIdele w π))) = 0 := by
+  rw [← ideleCoeffOfIntermediateField_coe E, ← ideleCoeffOfAlgHom_val]
+  exact ideleCoeffComponent_ofAdicCompletion_eq_zero E.val w _ τ fun _ _ ↦
+    hv (HeightOneSpectrum.ext ((Ideal.LiesOver.over (P := w.asIdeal) (p := v'.asIdeal)).trans
+      (Ideal.LiesOver.over (P := w.asIdeal) (p := v.asIdeal)).symm))
 
 /-- At the infinite places, the coordinates of an idele concentrated at a finite place vanish. -/
 private theorem ideleCoeffInfiniteComponent_placeIdele {E : Ω} {v : HeightOneSpectrum (𝓞 K)}
     (w : HeightOneSpectrum (𝓞 E)) [w.asIdeal.LiesOver v.asIdeal] (π : (v.adicCompletion K)ˣ)
     {u : InfinitePlace K} (τ : SeparableClosure K →ₐ[K] SeparableClosure u.Completion) :
     ideleCoeffInfiniteComponent τ (ideleCoeffOf K E (.ofMul (placeIdele w π))) = 0 := by
-  -- The infinite part of `IdeleGroup.ofAdicCompletion` is `1` by definition.
-  have h1 : ((placeIdele w π : IdeleGroup (𝓞 E) E) : AdeleRing (𝓞 E) E).1 = 1 := rfl
-  have hc := toMul_ideleCoeffInfiniteComponent_ideleCoeffOfIntermediateField τ E (placeIdele w π)
-  simp only [ideleCoeffOfIntermediateField_coe] at hc
-  refine Additive.toMul.injective (Units.ext (hc.trans ?_))
-  simp only [h1, map_one, toMul_zero, Units.val_one]
+  rw [← ideleCoeffOfIntermediateField_coe E, ← ideleCoeffOfAlgHom_val]
+  exact ideleCoeffInfiniteComponent_ofAdicCompletion E.val w _ τ
 
 /-- **A carry class of an idele concentrated at a finite place is supported there**: for an idele
 of `E = K` concentrated at a place `w` above `v`, the localizations of the carry class `a ∪ δχ`
@@ -220,10 +196,11 @@ private theorem ideleLocalization_characterCarryCocycle_placeIdele {E : Ω}
   refine Prod.ext (DFinsupp.ext fun v' ↦ ?_) (funext fun u ↦ ?_)
   · obtain rfl | hv' := eq_or_ne v' v
     · rw [DFinsupp.single_eq_same]
-    obtain ⟨τ', hτ'⟩ := exists_ideleCoeffComponent_placeIdele_eq_zero (E := E) w π hv'
     rw [DFinsupp.single_eq_of_ne hv']
     exact (ideleLocalization_fst_apply _ _).trans
-      (ideleBrLocalization_characterCarryCocycle_eq_zero_of_component_eq_zero τ' χ hχ _ hτ')
+      (ideleBrLocalization_characterCarryCocycle_eq_zero_of_component_eq_zero
+        (IsSepClosed.lift : SeparableClosure K →ₐ[K] SeparableClosure (v'.adicCompletion K)) χ hχ _
+        (ideleCoeffComponent_placeIdele_eq_zero w π hv' _))
   · exact (ideleLocalization_snd_apply _ _).trans
       (ideleInfiniteBrLocalization_characterCarryCocycle_eq_zero_of_component_eq_zero
         (IsSepClosed.lift : SeparableClosure K →ₐ[K] SeparableClosure u.Completion) χ hχ _

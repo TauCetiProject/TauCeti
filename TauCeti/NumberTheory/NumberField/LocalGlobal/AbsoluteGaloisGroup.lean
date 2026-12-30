@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.SeparableClosure
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 import TauCeti.FieldTheory.IsSepClosed
+import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 
@@ -55,6 +57,8 @@ Galois cohomology.
   along every embedding of separable closures.
 * `AlgHom.mem_fixingSubgroup_fieldRange_of_forall_apply_algebraMap`: an automorphism over `K_v`
   fixing the image of a number field `L` under `τ' : L_w →ₐ[K_v] Ω` fixes all of `τ'.fieldRange`.
+* `AlgHom.doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one`: embeddings of `Kˢ` that extend to
+  the same completion of `L` lie in one double coset of the image of `G_{K_v}`.
 
 ## References
 
@@ -176,6 +180,43 @@ theorem mem_fixingSubgroup_fieldRange_of_forall_apply_algebraMap {K L Ω : Type*
         algebraMap L (w.adicCompletion L) a := by simp [eSemi]
   rw [htmul]
   simp only [map_mul, AlgHom.commutes, AlgEquiv.commutes, hfixL]
+
+/-- **Embeddings through one place of `L` lie in one double coset.** If `τ ∘ ι` and `τ ∘ s ∘ ι` both
+extend to embeddings of the same completion `L_w`, then `s` lies in the double coset
+`φ_τ(G_{K_v}) · 1 · U` for every subgroup `U` of `G_K` that contains the subgroup fixing `ι(L)`. -/
+theorem doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one {K L : Type*}
+    [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
+    (ι : L →ₐ[K] SeparableClosure K) (w : HeightOneSpectrum (𝓞 L))
+    {v : HeightOneSpectrum (𝓞 K)} [w.asIdeal.LiesOver v.asIdeal]
+    (τ' τ'₁ : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K))
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
+    (hτ : ∀ x : L, τ (ι x) = τ' (algebraMap L (w.adicCompletion L) x)) (s : AbsoluteGaloisGroup K)
+    (hs : ∀ x : L, τ.comp (s : SeparableClosure K →ₐ[K] SeparableClosure K) (ι x) =
+      τ'₁ (algebraMap L (w.adicCompletion L) x)) {U : Subgroup (AbsoluteGaloisGroup K)}
+    (hU : ι.fieldRange.fixingSubgroup ≤ U) :
+    DoubleCoset.mk (absoluteGaloisGroupMap τ :
+        AbsoluteGaloisGroup (v.adicCompletion K) →* AbsoluteGaloisGroup K).range U s =
+      DoubleCoset.mk _ _ 1 := by
+  -- The two embeddings of `L_w` differ by an automorphism `g₀` of `K_vˢ`: `g₀ ∘ τ' = τ'₁`. Then `s`
+  -- agrees with `φ_τ(g₀)` on `ι(L)`.
+  let g₀ : AbsoluteGaloisGroup (v.adicCompletion K) :=
+    (τ'.equivFieldRange.symm.trans τ'₁.equivFieldRange).liftNormal _
+  have hg₀ (y : w.adicCompletion L) : g₀ (τ' y) = τ'₁ y :=
+    AlgHom.liftNormal_equivFieldRange_apply τ' τ'₁ y
+  have hmem : (absoluteGaloisGroupMap τ g₀)⁻¹ * s ∈ ι.fieldRange.fixingSubgroup := by
+    rw [IntermediateField.mem_fixingSubgroup_iff]
+    rintro _ ⟨x, rfl⟩
+    have h' : τ (s (ι x)) = τ (absoluteGaloisGroupMap τ g₀ (ι x)) := by
+      rw [absoluteGaloisGroupMap_commutes]
+      have h1 := hs x
+      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at h1
+      rw [h1, ← hg₀]
+      exact congrArg g₀ (hτ x).symm
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    rw [AlgEquiv.mul_apply, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq]
+    exact τ.injective h'
+  rw [eq_comm, DoubleCoset.eq]
+  exact ⟨_, ⟨g₀, rfl⟩, _, hU hmem, by rw [mul_one]; exact (mul_inv_cancel_left _ _).symm⟩
 
 end AlgHom
 

@@ -549,7 +549,9 @@ theorem explicitMap2_mk_eq_zero [ContinuousMul G] [ContinuousMul H]
     (hequiv : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (c : Z2 G M)
     (hc : ∀ p, f ((c : G × G → M) p) = 0) :
     explicitMap2 G M H N φ f hf hequiv (c : H2 G M) = 0 := by
-  have h : cocyclesMap2 G M H N φ f hf hequiv c = 0 := Subtype.ext (funext fun _ ↦ hc _)
+  have h : cocyclesMap2 G M H N φ f hf hequiv c = 0 :=
+    Subtype.ext (funext fun ⟨g, k⟩ ↦
+      (cocyclesMap2_apply G M H N φ f hf hequiv c g k).trans (hc _))
   rw [explicitMap2_mk, h, QuotientAddGroup.mk_zero]
 
 /-- Equality of compatible pairs gives equality of the induced maps on explicit `H²`. -/

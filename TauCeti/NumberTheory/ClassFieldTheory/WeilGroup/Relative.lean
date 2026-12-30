@@ -98,7 +98,7 @@ the Galois action is equivalent to the relative Weil extension exactly when its 
 theorem nonempty_equiv_relativeLocalWeilExtension_iff {E : Type*} [Group E]
     {S : GroupExtension Lˣ E Gal(L/K)} (hS : S.InducesAction) (σ : S.Section) (hσ : σ 1 = 1) :
     Nonempty (S.Equiv (relativeLocalWeilExtension K L)) ↔
-      localUnitsInv K L (factorSet σ hσ hS).cohomologyClass =
+      unitsInv K L (factorSet σ hσ hS).cohomologyClass =
         ((1 / Module.finrank K L : ℚ) : AddCircle (1 : ℚ)) := by
   rw [← eq_unitsFundamentalClass_iff, ← cohomologyClass_relativeLocalWeilFactorSet]
   exact nonempty_equiv_groupExtension_iff (relativeLocalWeilFactorSet K L) σ hσ hS

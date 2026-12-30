@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.CorestrictionLocalization
-import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
 
 /-!
 # Local invariants of classes concentrated at one place
@@ -19,9 +19,10 @@ are ideles of `L` that are `1` outside one finite place `w`.
 Let `w` lie above the place `v` of `K` and let the embedding `τ : Kˢ → K_vˢ` extend, on `L`, an
 embedding `τ'` of `L_w`. The coordinate along `τ` of such an idele is its component at `w`, read
 through `τ'`. Its coordinate along any embedding that reads another place of `L` is `1`. The
-conjugate `τ ∘ s` reads `w` only for `s` in the double coset `φ_τ(G_{K_v}) · 1 · G_L`. So the Mackey
-formula for the corestriction from `U ⊇ G_L` to `G_K` has at most one nonzero term, and the sum of
-the local invariants of the class is the invariant of its localization along `τ`
+conjugate `τ ∘ s` reads `w` only for `s` in the double coset `φ_τ(G_{K_v}) · 1 · G_L`
+(`AlgHom.doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one`). So the Mackey formula for the
+corestriction from `U ⊇ G_L` to `G_K` has at most one nonzero term, and the sum of the local
+invariants of the class is the invariant of its localization along `τ`
 (`ideleSumLocalInv_eq_subgroupInvMap_of_ofAdicCompletion`).
 
 ## Main results
@@ -30,8 +31,6 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 
 * `ideleCoeffComponent_ofAdicCompletion_eq_zero`: the coordinates of an idele concentrated at `w`
   vanish along the embeddings that do not read `w`.
-* `doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one`: embeddings through one place of `L` lie
-  in one double coset.
 * `ideleSumLocalInv_eq_subgroupInvMap_of_ofAdicCompletion`: the sum of the local invariants of a
   class concentrated at one place.
 
@@ -115,41 +114,6 @@ theorem ideleCoeffInfiniteComponent_ofAdicCompletion {u : InfinitePlace K}
 
 end Concentrated
 
-/-- **Embeddings through one place of `L` lie in one double coset.** If `τ ∘ ι` and `τ ∘ s ∘ ι` both
-extend to embeddings of the same completion `L_w`, then `s` lies in the double coset
-`φ_τ(G_{K_v}) · 1 · U` for every subgroup `U` of `G_K` that contains the subgroup fixing `ι(L)`. -/
-theorem doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one (ι : L →ₐ[K] SeparableClosure K)
-    (w : HeightOneSpectrum (𝓞 L))
-    {v : HeightOneSpectrum (𝓞 K)} [w.asIdeal.LiesOver v.asIdeal]
-    (τ' τ'₁ : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K))
-    (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
-    (hτ : ∀ x : L, τ (ι x) = τ' (algebraMap L (w.adicCompletion L) x)) (s : AbsoluteGaloisGroup K)
-    (hs : ∀ x : L, τ.comp (s : SeparableClosure K →ₐ[K] SeparableClosure K) (ι x) =
-      τ'₁ (algebraMap L (w.adicCompletion L) x)) {U : Subgroup (AbsoluteGaloisGroup K)}
-    (hU : ι.fieldRange.fixingSubgroup ≤ U) :
-    DoubleCoset.mk (absoluteGaloisGroupMap τ :
-        AbsoluteGaloisGroup (v.adicCompletion K) →* AbsoluteGaloisGroup K).range U s =
-      DoubleCoset.mk _ _ 1 := by
-  -- The two embeddings of `L_w` differ by an automorphism `g₀` of `K_vˢ`: `g₀ ∘ τ' = τ'₁`. Then `s`
-  -- agrees with `φ_τ(g₀)` on `ι(L)`.
-  let g₀ : AbsoluteGaloisGroup (v.adicCompletion K) :=
-    (τ'.equivFieldRange.symm.trans τ'₁.equivFieldRange).liftNormal _
-  have hg₀ (y : w.adicCompletion L) : g₀ (τ' y) = τ'₁ y :=
-    AlgHom.liftNormal_equivFieldRange_apply τ' τ'₁ y
-  have hmem : (absoluteGaloisGroupMap τ g₀)⁻¹ * s ∈ ι.fieldRange.fixingSubgroup := by
-    rw [IntermediateField.mem_fixingSubgroup_iff]
-    rintro _ ⟨x, rfl⟩
-    have h' : τ (s (ι x)) = τ (absoluteGaloisGroupMap τ g₀ (ι x)) := by
-      rw [absoluteGaloisGroupMap_commutes]
-      have h1 := hs x
-      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at h1
-      rw [h1, ← hg₀]
-      exact congrArg g₀ (hτ x).symm
-    -- The value of `ι` is written through its underlying ring homomorphism in `AlgHom.fieldRange`.
-    exact (congrArg _ (τ.injective h')).trans (AlgEquiv.symm_apply_apply _ _)
-  rw [eq_comm, DoubleCoset.eq]
-  exact ⟨_, ⟨g₀, rfl⟩, _, hU hmem, by rw [mul_one]; exact (mul_inv_cancel_left _ _).symm⟩
-
 /-! ### Layer classes concentrated at one place -/
 
 /-- **The sum of the local invariants of a class concentrated at one place.** Let `L` be a number
@@ -200,6 +164,6 @@ theorem ideleSumLocalInv_eq_subgroupInvMap_of_ofAdicCompletion
     obtain ⟨b, hb⟩ := hz p
     rw [hb]
     exact ideleCoeffComponent_ofAdicCompletion_eq_zero ι w b _ fun τ'₁ hτ'₁ ↦
-      hs (doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one ι w τ' τ'₁ τ hτ s hτ'₁ hι)
+      hs (ι.doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one w τ' τ'₁ τ hτ s hτ'₁ hι)
 
 end TauCeti.ClassFieldTheory

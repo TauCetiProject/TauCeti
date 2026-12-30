@@ -114,6 +114,8 @@ private def ideleClassLevelHom :
       isIntertwining' := fun γ ↦ by
         induction γ using QuotientGroup.induction_on with
         | H u =>
+          -- `γ` acts on the source as `p γ`, by definition: `Rep.coe_res_obj_ρ'` and
+          -- `Rep.ofMulDistribMulAction_ρ_apply_apply`.
           refine LinearMap.ext fun c ↦ Subtype.ext ?_
           refine Eq.trans ?_ ((coe_ideleClassLevel_smul M ι hM (u : AbsoluteGaloisGroup K)
             (q (p (u : M.Gal))) (hp u) (Additive.toMul c)).trans
@@ -164,6 +166,8 @@ private def unitsLevelHom :
       isIntertwining' := fun γ ↦ by
         induction γ using QuotientGroup.induction_on with
         | H u =>
+          -- `γ` acts on the source as `p γ`, by definition: `Rep.coe_res_obj_ρ'` and
+          -- `Rep.ofMulDistribMulAction_ρ_apply_apply`.
           refine LinearMap.ext fun b ↦ Subtype.ext ?_
           refine Eq.trans ?_ (M.rep_ρ_mk_apply_coe _ u _).symm
           refine Eq.trans ?_ (ideleCoeffEquivIdeleFormation_smul K (u : AbsoluteGaloisGroup K) _)
@@ -219,7 +223,7 @@ private theorem ideleSumLocalInv_map_unitsLevelHom
     (x : groupCohomology (Rep.ofMulDistribMulAction Gal(w.adicCompletion L/v.adicCompletion K)
       (w.adicCompletion L)ˣ) 2) :
     ideleSumLocalInv K M (groupCohomology.map p (unitsLevelHom w M ι hM p hp) 2 x) =
-      localUnitsInv (v.adicCompletion K) (w.adicCompletion L) x := by
+      unitsInv (v.adicCompletion K) (w.adicCompletion L) x := by
   let τ' : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K) :=
     IsSepClosed.lift
   obtain ⟨τ, hτ⟩ : ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
@@ -263,7 +267,7 @@ private theorem ideleSumLocalInv_map_unitsLevelHom
     exact congrArg₂ (fun σ σ' ↦ τ' ((Additive.toMul (c (σ, σ')) : (w.adicCompletion L)ˣ) :
       w.adicCompletion L)) (hpg g) (hpg h)
   · refine (subgroupInvMap_explicitRes2 _ _ _ _).trans ?_
-    rw [Subgroup.index_eq_one.2 htop, one_smul, localUnitsInv_eq τ', relBrInfl_H2π]
+    rw [Subgroup.index_eq_one.2 htop, one_smul, unitsInv_eq τ', relBrInfl_H2π]
 
 /-- On the cohomology of `L_wˣ`, the map `L_wˣ → C_L` followed by `ideleClassLevelHom` factors
 through the ideles: both send a unit to the class of the idele of `L` concentrated at `w`. -/
@@ -430,7 +434,7 @@ theorem map_unitsFundamentalClass_eq_map_ideleClassFundamentalClass
     refine ((globalClassFormation K).eq_fundamentalClass_iff _).2 ?_
     rw [map_ideleClassLevelHom_map_toRepHom w M ι hM p hp hq l hl, globalClassFormation_inv,
       globalInv_ideleToClassH2, ideleSumLocalInv_map_unitsLevelHom w M ι hM p hp hground,
-      localUnitsInv_unitsFundamentalClass, NormalLayer.degree_eq_natCard_gal,
+      unitsInv_unitsFundamentalClass, NormalLayer.degree_eq_natCard_gal,
       Nat.card_congr (Equiv.ofBijective p hpb), IsGalois.card_aut_eq_finrank]
   · -- On the right, restriction to `Gal(L_w/K_v)` is the restriction to the layer `M`.
     have hres (c : Additive (IdeleClassGroup (𝓞 L) L)) :

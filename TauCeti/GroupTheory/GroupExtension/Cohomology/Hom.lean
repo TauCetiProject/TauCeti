@@ -98,6 +98,7 @@ theorem exists_hom_over_iff_map_cohomologyClass_eq (q : H →* G)
 on the kernel `N` of `T` through `q` and assume `H¹(H, N) = 0`. Then two homomorphisms over `q` with
 the same restriction to the kernel are conjugate by an element of `N`. -/
 theorem _root_.GroupExtension.InducesAction.exists_conj_of_comp_inl_eq
+    {G : Type*} [Group G] [MulDistribMulAction G N] {T : GroupExtension N E' G}
     {M : Type*} [Group M] {S : GroupExtension M E H} (hT : T.InducesAction) (q : H →* G)
     (hq : ∀ (h : H) (n : N), h • n = q h • n)
     [Subsingleton (groupCohomology (Rep.ofMulDistribMulAction H N) 1)] (φ φ' : E →* E')

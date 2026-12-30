@@ -252,6 +252,7 @@ theorem invMap_ideleBrLocalization_explicitCor2_of_eq_zero {v : HeightOneSpectru
   · have hτ₁ : τ.comp ((r (DoubleCoset.mk _ U 1) : AbsoluteGaloisGroup K) :
         SeparableClosure K →ₐ[K] SeparableClosure K) = τ := by
       rw [hr₀]
+      -- The unit of `G_K` is the identity map of `Kˢ` by definition.
       rfl
     exact subgroupInvMap_explicitMap2_congr U hU hτ₁ x
 
