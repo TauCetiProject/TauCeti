@@ -554,15 +554,6 @@ private noncomputable def tilted (r : ℝ≥0) (G : ℝ × ℝ → M → ℝ) (m
     (p : M) : ℝ :=
   G (shiftPoint r σ z) p + m * EReal.tanh (z.1 + σ)
 
-private theorem contDiff_tanh_coe_add (σ : EReal) :
-    ContDiff ℝ (⊤ : ℕ∞) fun z : ℝ × ℝ ↦ EReal.tanh (z.1 + σ) := by
-  induction σ with
-  | bot => simpa using contDiff_const
-  | coe c =>
-    simp only [← EReal.coe_add, EReal.tanh_coe]
-    exact Real.contDiff_tanh.comp (contDiff_fst.add contDiff_const)
-  | top => simpa using contDiff_const
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M] [TopologicalSpace H] [NormedAddCommGroup E]
   [NormedSpace ℝ E] in
@@ -655,7 +646,8 @@ private theorem IsHomotopyData.antitone_action_sub (h : IsHomotopyData ω α r G
   have hsmooth : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞)
       (uncurry (tilted r G m x.val.1)) :=
     (h.contMDiff_shiftPoint _).add
-      ((contDiff_const.mul (contDiff_tanh_coe_add x.val.1)).contMDiff.comp contMDiff_fst)
+      ((contDiff_const.mul ((EReal.contDiff_tanh_coe_add x.val.1).comp contDiff_fst)).contMDiff.comp
+        contMDiff_fst)
   have hle := h.isNondegenerate.neg_pathIntegral_sub_integral_le_sub_integral_Icc_of_mextDeriv_eq
     h.mextDeriv_eq (hsmooth.of_le (by simp)) (x.property.contMDiff.of_le (by simp))
     (fun z ↦ x.property.apply_add_one z.1 z.2) hab
