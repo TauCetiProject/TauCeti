@@ -139,6 +139,7 @@ theorem exists_isPullback_of_isPullback_of_fg {E Ω : Type u} [Field E] [CharZer
     have hg : (g.restrictScalars E : Ω →+* Ω) = (g : Ω →+* Ω) :=
       RingHom.ext fun a ↦ by simp only [RingHom.coe_coe, AlgEquiv.restrictScalars_apply]
     rw [hσs, specComap_algEquiv, specComap_algEquiv, hg]
+  -- `L` is the fixed field of `Gal(Ω/L)` by the instance `TauCeti.IsAlgClosed.isGaloisGroup`.
   obtain ⟨q, hq, -⟩ := existsUnique_comp_eq_and_isPullback_of_isInvariant hσs' hP₀
     (fun g ↦ hσπ₀ _ (L.restrictScalars_mem_fixingSubgroup g)) hP fun g ↦ hσπ _
   exact ⟨X, f, π, q, hX, hP, hσπ, hq⟩

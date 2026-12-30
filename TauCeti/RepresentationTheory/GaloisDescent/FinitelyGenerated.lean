@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.Algebra.Polynomial.Module.Basic
+import TauCeti.FieldTheory.FG
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
