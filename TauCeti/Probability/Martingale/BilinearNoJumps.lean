@@ -19,7 +19,6 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 import TauCeti.Probability.Martingale.SecondMoment
-import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.DenseGrid
 
@@ -250,20 +249,6 @@ private theorem norm_integral_smul_sub_le (hX : Martingale X 𝓕 P) (hY : Marti
     linarith [norm_sub_le (x m ω) (x σ ω), hbound m le_rfl, hbound σ hσ]
   · rw [Set.indicator_of_notMem hω, hD, hσm (hAc hω), sub_self, norm_zero]
 
-/-- If the measure is σ-finite on `𝓕 s` and `X t ∈ Lᵖ`, the values of a martingale `X` at the times
-of a countable subset of `[s, t]` are almost surely bounded by one random variable in `Lᵖ`. -/
-private theorem exists_memLp_forall_mem_norm_le (hX : Martingale X 𝓕 P) {s t : ι} (hst : s ≤ t)
-    [SigmaFinite (P.trim (𝓕.le s))] {D : Set ι} (hD : D.Countable) (hDst : D ⊆ Set.Icc s t)
-    (hp : 1 < p) (hXt : MemLp (X t) p P) :
-    ∃ S : Ω → ℝ, MemLp S p P ∧ ∀ᵐ ω ∂P, ∀ r ∈ D, ‖X r ω‖ ≤ S ω := by
-  -- The filtration is σ-finite from time `s` on.
-  have hτ : Monotone ((↑) : Set.Ici s → ι) := fun _ _ h ↦ h
-  have : SigmaFiniteFiltration P (𝓕.comp hτ) :=
-    Filtration.sigmaFiniteFiltration_comp_of_le hτ (n := s) Subtype.property
-  obtain ⟨S, hS, hXS⟩ := (hX.comp hτ).martingaleOnCover.exists_memLp_forall_mem_norm_le
-    (n := ⟨t, hst⟩) (hD.preimage Subtype.val_injective) (fun _ hr ↦ (hDst hr).2) hp hXt
-  exact ⟨S, hS, hXS.mono fun ω h r hr ↦ h ⟨r, (hDst hr).1⟩ hr⟩
-
 variable [TopologicalSpace ι] [OrderTopology ι]
 
 omit [CompleteSpace E] [CompleteSpace F] in
@@ -337,9 +322,9 @@ private theorem setIntegral_bilin_sub_eq_zero (hX : Martingale X 𝓕 P) (hY : M
   let D : Set ι := Set.range fun a : ℕ × ℕ ↦ u a.1 a.2
   have hD : D ⊆ Set.Icc s t := Set.range_subset_iff.2 fun a ↦ hmem a.1 a.2
   obtain ⟨S, hS, hXS⟩ :=
-    exists_memLp_forall_mem_norm_le hX hst (Set.countable_range _) hD hp (hXp t)
+    hX.exists_memLp_forall_mem_norm_le_of_subset_Icc (Set.countable_range _) hD hp (hXp t)
   obtain ⟨R, hR, hYR⟩ :=
-    exists_memLp_forall_mem_norm_le hY hst (Set.countable_range _) hD hq (hYq t)
+    hY.exists_memLp_forall_mem_norm_le_of_subset_Icc (Set.countable_range _) hD hq (hYq t)
   replace hXS : ∀ᵐ ω ∂P, ∀ k i, ‖X (u k i) ω‖ ≤ S ω := hXS.mono fun ω h k i ↦ h _ ⟨(k, i), rfl⟩
   replace hYR : ∀ᵐ ω ∂P, ∀ k i, ‖Y (u k i) ω‖ ≤ R ω := hYR.mono fun ω h k i ↦ h _ ⟨(k, i), rfl⟩
   -- The variation of `Y` over all the points of the grids bounds the variation along each grid.
