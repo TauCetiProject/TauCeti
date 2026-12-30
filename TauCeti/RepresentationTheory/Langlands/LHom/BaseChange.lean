@@ -113,10 +113,14 @@ theorem baseChange_hom (φ : LHom σ τ)
     (φ.baseChange E' h).hom = baseChangeMap (K := E') φ.hom :=
   (rfl)
 
+-- `simp` indexes the type of the points of a base change differently in a lemma and in a goal.
+-- Without `no_index` on this type, here and in `isLocallyConstant_baseChange_cocycle_iff`, it never
+-- applies the lemma.
 @[simp]
 theorem baseChange_cocycle_apply (φ : LHom σ τ)
     {h : Continuous fun w ↦ AlgHom.pointsBaseChange E' (φ.cocycle w)} (w : W) :
-    (φ.baseChange E' h).cocycle w = AlgHom.pointsBaseChange E' (φ.cocycle w) :=
+    DFunLike.coe (F := no_index _) (φ.baseChange E' h).cocycle w =
+      AlgHom.pointsBaseChange E' (φ.cocycle w) :=
   CrossedCocycle.map_apply _ (pointsBaseChange_pointsAction τ) φ.cocycle w
 
 /-- The base change of the identity is the identity. -/
@@ -190,7 +194,8 @@ theorem baseChange_cocycle_apply_eq_one_iff [FaithfulSMul E E'] {φ : LHom σ τ
 @[simp]
 theorem isLocallyConstant_baseChange_cocycle_iff [FaithfulSMul E E'] {φ : LHom σ τ}
     {h : Continuous fun w ↦ AlgHom.pointsBaseChange E' (φ.cocycle w)} :
-    IsLocallyConstant (φ.baseChange E' h).cocycle ↔ IsLocallyConstant φ.cocycle := by
+    IsLocallyConstant (Y := no_index _) (no_index ⇑(φ.baseChange E' h).cocycle) ↔
+      IsLocallyConstant φ.cocycle := by
   have heq : ⇑(φ.baseChange E' h).cocycle = AlgHom.pointsBaseChange E' ∘ φ.cocycle :=
     funext fun w ↦ φ.baseChange_cocycle_apply E' w
   rw [heq]
