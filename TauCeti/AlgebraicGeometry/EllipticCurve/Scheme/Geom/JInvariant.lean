@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Glue
+import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.JInvariant
 
 /-!
@@ -108,10 +109,8 @@ private theorem comp_jChartMap {S' X' : Scheme.{u}} {π' : X' ⟶ S'} {zero' : S
     {k : PointedWeierstrassChart π' zero'} {c : PointedWeierstrassChart π zero}
     {h : k.base ⟶ c.base} (hh : h ≫ c.baseMap = k.baseMap ≫ f) :
     h ≫ c.jChartMap = k.jChartMap := by
-  refine (AffineSpace.toSpecMvPolyIntEquiv PUnit).injective (funext fun i ↦ ?_)
-  rw [AffineSpace.toSpecMvPolyIntEquiv_comp, jChartMap, jChartMap, Equiv.apply_symm_apply,
-    Equiv.apply_symm_apply]
-  exact appTop_jSection hg h0 hh
+  rw [jChartMap, jChartMap, AffineSpace.comp_toSpecMvPolyIntEquiv_symm, Function.comp_def,
+    appTop_jSection hg h0 hh]
 
 end PointedWeierstrassChart
 
@@ -213,9 +212,8 @@ zero section to the zero section satisfies `f ≫ jMap E = jMap E'`. -/
 @[reassoc]
 theorem comp_jMap_of_isPullback (hg : IsPullback g E'.structureMap E.structureMap f)
     (h0 : E'.zero ≫ g = f ≫ E.zero) : f ≫ E.jMap = E'.jMap := by
-  rw [jMap_eq, jMap_eq, ← appTop_j_of_isPullback hg h0]
-  refine (AffineSpace.toSpecMvPolyIntEquiv PUnit).injective (funext fun _ ↦ ?_)
-  rw [AffineSpace.toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  rw [jMap_eq, jMap_eq, ← appTop_j_of_isPullback hg h0,
+    AffineSpace.comp_toSpecMvPolyIntEquiv_symm, Function.comp_def]
 
 /-- **The `j`-invariant is an isomorphism invariant.** Elliptic curves over `S` whose total spaces
 are isomorphic over `S`, by an isomorphism carrying the zero section to the zero section, have the

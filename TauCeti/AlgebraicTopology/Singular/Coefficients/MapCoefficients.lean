@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.MapHomologicalComplex
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Pairing
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.MapCoefficients
 
 /-!
 # Changing the category of coefficients of singular homology

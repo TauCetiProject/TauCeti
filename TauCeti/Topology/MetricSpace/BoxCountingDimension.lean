@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
+import TauCeti.Analysis.SpecialFunctions.Pow.GrowthExponent
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Topology.MetricSpace.CoveringNumbers
@@ -34,6 +36,8 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
 
 ## Main results
 
+* `TauCeti.upperBoxDim_def` and `TauCeti.lowerBoxDim_def`: defining expressions of `upperBoxDim`
+  and `lowerBoxDim`.
 * `TauCeti.upperBoxDim_le_iff` and `TauCeti.lowerBoxDim_le_iff`: the dimension is at most `D`
   exactly when, for every exponent `d > D`, the covering numbers are eventually (respectively
   frequently) at most `ε ^ (-d)`.
@@ -54,6 +58,8 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
   dimensions infinite.
 * `TauCeti.upperBoxDim_mono` and `TauCeti.lowerBoxDim_mono`: both dimensions are monotone in the
   set, although the covering number itself is not.
+* `Isometry.upperBoxDim_image` and `Isometry.lowerBoxDim_image`: isometries preserve both
+  dimensions.
 * `TauCeti.upperBoxDim_union`: the upper dimension of a union is the maximum of the two dimensions,
   using `Metric.coveringNumber_union_le`.
 * `TauCeti.max_lowerBoxDim_le_lowerBoxDim_union`: the lower dimension of a union is at least the
@@ -97,6 +103,16 @@ arbitrarily small `ε > 0`. It is `∞` when no exponent qualifies. -/
 noncomputable def lowerBoxDim (A : Set X) : ℝ≥0∞ :=
   ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
     (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)
+
+/-- Defining expression of `upperBoxDim`. -/
+theorem upperBoxDim_def :
+    upperBoxDim A = ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+      (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := (rfl)
+
+/-- Defining expression of `lowerBoxDim`. -/
+theorem lowerBoxDim_def :
+    lowerBoxDim A = ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+      (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := (rfl)
 
 /-- An exponent at which the covering numbers are eventually bounded bounds the upper box-counting
 dimension. -/
@@ -168,31 +184,10 @@ theorem upperBoxDim_le_of_eventually_geometric_le_mul {c r : ℝ≥0} (hc : 0 < 
     (h : ∀ᶠ m : ℕ in atTop, (coveringNumber (c * r ^ m) A : ℝ≥0∞) ≤
       C * ((c * r ^ m : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ)) :
     upperBoxDim A ≤ d := by
-  obtain ⟨M, hM⟩ := eventually_atTop.1 h
-  refine upperBoxDim_le_of_eventually_le_mul (C := C * (r : ℝ≥0∞)⁻¹ ^ (d : ℝ))
-    (ENNReal.mul_ne_top hC (ENNReal.rpow_ne_top_of_nonneg d.coe_nonneg
-      (ENNReal.inv_ne_top.2 (ENNReal.coe_ne_zero.2 hr₀.ne')))) ?_
-  filter_upwards [Ioo_mem_nhdsGT (mul_pos hc (pow_pos hr₀ (M + 1)))] with ε ⟨hε₀, hε⟩
-  -- `ε` lies between two consecutive radii of the sequence.
-  obtain ⟨m, hm₁, hm₂⟩ := exists_nat_pow_near_of_lt_one (x := ε / c) (div_pos hε₀ hc)
-    ((div_lt_iff₀' hc).2 (hε.trans_le (mul_le_mul_right (pow_le_one₀ hr₀.le hr₁.le) c))).le hr₀ hr₁
-  rw [lt_div_iff₀' hc] at hm₁
-  rw [div_le_iff₀' hc] at hm₂
-  have hMm : M ≤ m + 1 := by
-    have hlt := (pow_lt_pow_iff_right_of_lt_one₀ hr₀ hr₁).1
-      (lt_of_mul_lt_mul_left (hm₁.trans hε) hc.le)
-    lia
-  have hinv : ((c * r ^ (m + 1) : ℝ≥0) : ℝ≥0∞)⁻¹ ≤ (r : ℝ≥0∞)⁻¹ * (ε : ℝ≥0∞)⁻¹ := by
-    rw [← ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inl ENNReal.coe_ne_top), ← ENNReal.coe_mul]
-    refine ENNReal.inv_le_inv.2 (ENNReal.coe_le_coe.2 ?_)
-    rw [pow_succ, ← mul_assoc, mul_comm r]
-    gcongr
-  calc (coveringNumber ε A : ℝ≥0∞) ≤ coveringNumber (c * r ^ (m + 1)) A :=
-        ENat.toENNReal_le.2 (coveringNumber_anti hm₁.le)
-    _ ≤ C * ((c * r ^ (m + 1) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hM _ hMm
-    _ ≤ C * ((r : ℝ≥0∞)⁻¹ * (ε : ℝ≥0∞)⁻¹) ^ (d : ℝ) := by gcongr
-    _ = C * (r : ℝ≥0∞)⁻¹ ^ (d : ℝ) * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ d.coe_nonneg, mul_assoc]
+  rw [upperBoxDim_def, AntitoneOn.iInf_eventually_le_inv_rpow_eq_geometric
+    (fun _ _ _ _ hle => ENat.toENNReal_le.2 (coveringNumber_anti hle)) hc hr₀ hr₁]
+  exact ((tendsto_mul_pow_nhdsGT_zero hc hr₀ hr₁).iInf_eventually_le_inv_rpow_le_of_le_mul hC h)
+    |>.trans (iInf₂_le d (.of_forall fun _ => le_rfl))
 
 /-- The lower box-counting dimension is at most the upper one. -/
 theorem lowerBoxDim_le_upperBoxDim : lowerBoxDim A ≤ upperBoxDim A :=
@@ -350,6 +345,16 @@ theorem lowerBoxDim_mono (hAB : A ⊆ B) : lowerBoxDim A ≤ lowerBoxDim B := by
       (coveringNumber (ε / 2) B : ℝ≥0∞) ≤ ((ε / 2 : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ))
       (by simpa using frequently_coveringNumber_le_of_lowerBoxDim_lt hBd₀)
   exact hB.mp (eventually_coveringNumber_le_of_subset hAB (ENNReal.coe_lt_coe.1 hd₀d))
+
+/-- An isometry preserves the upper box-counting dimension. -/
+theorem _root_.Isometry.upperBoxDim_image {Y : Type*} [PseudoEMetricSpace Y] {f : X → Y}
+    (hf : Isometry f) (A : Set X) : upperBoxDim (f '' A) = upperBoxDim A := by
+  simp only [upperBoxDim, hf.coveringNumber_image_eq]
+
+/-- An isometry preserves the lower box-counting dimension. -/
+theorem _root_.Isometry.lowerBoxDim_image {Y : Type*} [PseudoEMetricSpace Y] {f : X → Y}
+    (hf : Isometry f) (A : Set X) : lowerBoxDim (f '' A) = lowerBoxDim A := by
+  simp only [lowerBoxDim, hf.coveringNumber_image_eq]
 
 /-- The lower box-counting dimension of `A ∪ B` is at least the maximum of the lower dimensions
 of `A` and `B`. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.Basic
 
@@ -68,6 +69,8 @@ This file also records the chart-data compatibilities for derived atlases (`ofBa
 * `TauCeti.SobolevSection.chartValueL_add_ae_coord`,
   `TauCeti.SobolevSection.chartValueL_smul_ae_coord`: the chart data of a sum or a multiple are the
   coordinates of the sum or the multiple of the sections.
+* `TauCeti.SobolevSection.value_restrictL_ae_eq_repr_coord`: on an open subset of a chart image, the
+  restricted chart components are the coordinates of the reading of a representing section.
 * `TauCeti.SobolevSection.represents_lowerOrdersL_iff`,
   `TauCeti.SobolevSection.represents_lowerOrderL_iff`: forgetting the highest derivatives keeps
   the representatives; `TauCeti.SobolevSection.exists_represents_of_le` lowers the order of a
@@ -453,6 +456,19 @@ variable {A μ p k} in
 almost everywhere with the reading `A.coord i s`. -/
 abbrev SobolevSection.Represents (w : SobolevSection A μ p k) (s : ∀ x, V x) : Prop :=
   ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s
+
+variable {A μ p k} in
+/-- If the chart data of `w` in chart `i` are the reading of a section `s`, then on every open set
+`U` inside the chart image `A.image i` the restriction of the `j`-th chart-`i` component of `w` has
+the values of the `j`-th coordinate of `A.coord i s` in the basis `Module.finBasis ℝ F`. -/
+theorem SobolevSection.value_restrictL_ae_eq_repr_coord {w : SobolevSection A μ p k}
+    {s : ∀ x, V x} {i : Fin A.n}
+    (hs : A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s)
+    {U : Opens E} (hU : U ≤ A.image i) (j : Fin (Module.finrank ℝ F)) :
+    (Wkp.value k (Wkp.restrictL hU k ((w : A.sectionChartData.SobolevData μ p k) i j)) : E → ℝ)
+      =ᵐ[μ.restrict U] fun y ↦ (Module.finBasis ℝ F).repr (A.coord i s y) j :=
+  (Wkp.value_restrictL_ae hU k _).trans (ae_restrict_of_ae_restrict_of_subset
+    (SetLike.coe_subset_coe.2 hU) (SectionChartData.value_ae_eq_repr_coord hs j))
 
 variable {A μ p k} in
 /-- Representatives of two Sobolev sections add to a representative of their sum. -/

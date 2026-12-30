@@ -64,6 +64,9 @@ finite presentation over non-discrete rank-one valuation rings.
 * `Module.isCoherent_iff_of_surjective`, `Ideal.Quotient.isCoherent_iff`,
   `TauCeti.IsCoherentRing.quotient`: scalar restriction along a surjective finitely presented
   algebra and coherence of quotients by finitely generated ideals.
+* `Module.IsCoherent.of_restrictScalars_isCoherent`, `TauCeti.IsCoherentRing.of_finitePresentation`:
+  along a module-finite algebra, coherence over the base implies coherence over the algebra; so an
+  algebra finitely presented as a module over a coherent ring is a coherent ring.
 * `Module.IsCoherent.quotient_span_singleton_pow`: if `f` is a nonzerodivisor and `R ⧸ (f)` is a
   coherent `R`-module, then so is `R ⧸ (f ^ n)` for every `n`;
   `TauCeti.IsCoherentRing.quotient_span_singleton_pow` is the same statement for coherent rings.
@@ -539,9 +542,30 @@ theorem TauCeti.IsCoherentRing.annihilator [TauCeti.IsCoherentRing R] [Module.Is
   rw [hker]
   infer_instance
 
-section SurjectiveAlgebra
+section RestrictScalars
 
 variable {P : Type*} [AddCommGroup P] [Module R P] [Module S P] [IsScalarTower R S P]
+
+variable (R) in
+/-- If `S` is an `R`-algebra that is finite as an `R`-module, then an `S`-module that is coherent
+over `R` is coherent over `S`. -/
+theorem Module.IsCoherent.of_restrictScalars_isCoherent [Module.Finite R S]
+    [hR : Module.IsCoherent R P] : Module.IsCoherent S P := by
+  have : Module.Finite S P := Module.Finite.of_restrictScalars_finite R S P
+  refine ⟨fun K hK ↦ ?_⟩
+  have : Module.FinitePresentation R (K.restrictScalars R) :=
+    hR.finitePresentation_of_fg (hK.restrictScalars (R := R))
+  have : Module.FinitePresentation R K :=
+    .of_equiv ((K.restrictScalarsEquiv R).restrictScalars R)
+  exact .of_restrictScalars_finitePresentation R S K
+
+variable (R S) in
+/-- A commutative algebra that is finitely presented as a module over a coherent ring is a
+coherent ring; for instance `ι → R` for a finite type `ι`. -/
+theorem TauCeti.IsCoherentRing.of_finitePresentation [TauCeti.IsCoherentRing R]
+    [Module.FinitePresentation R S] : TauCeti.IsCoherentRing S :=
+  have : Module.IsCoherent R S := TauCeti.IsCoherentRing.isCoherent_of_finitePresentation
+  Module.IsCoherent.of_restrictScalars_isCoherent R
 
 /-- Along a surjective `R`-algebra `S` that is finitely presented as an `R`-module, an `S`-module
 `P` is coherent over `S` if and only if it is coherent over `R`
@@ -566,17 +590,10 @@ theorem Module.isCoherent_iff_of_surjective
     have hKS_fg : KS.FG := Submodule.FG.of_restrictScalars R hK
     have : Module.FinitePresentation S KS := hS.finitePresentation_of_fg hKS_fg
     exact .trans R KS S
-  · intro hR
-    have : Module.Finite S P := Module.Finite.of_restrictScalars_finite R S P
-    refine ⟨fun K hK ↦ ?_⟩
-    have hKR_fg : (K.restrictScalars R).FG := hK.restrictScalars_of_surjective hsurj
-    have : Module.FinitePresentation R (K.restrictScalars R) :=
-      hR.finitePresentation_of_fg hKR_fg
-    have : Module.FinitePresentation R K :=
-      .of_equiv ((K.restrictScalarsEquiv R).restrictScalars R)
-    exact .of_restrictScalars_finitePresentation R S K
+  · intro _
+    exact Module.IsCoherent.of_restrictScalars_isCoherent R
 
-end SurjectiveAlgebra
+end RestrictScalars
 
 /-- For a finitely generated ideal `I` of `R`, an `(R ⧸ I)`-module `P` is coherent over `R ⧸ I` if
 and only if it is coherent over `R` (Stacks, Lemma 10.90.6, Tag 05CU). -/

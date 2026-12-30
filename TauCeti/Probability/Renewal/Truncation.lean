@@ -8,14 +8,15 @@ module
 public import TauCeti.MeasureTheory.Integral.Convolution.Tail
 public import TauCeti.Probability.Renewal.LocalBound
 public import TauCeti.Probability.Renewal.Equation
-import Mathlib.Analysis.SumIntegralComparisons
+import TauCeti.Analysis.SumIntegralComparisons
 
 /-!
 # Uniform truncation of monotone renewal forcing
 
-For nonnegative, nonincreasing, integrable forcing on the half-line, the part of the renewal
-convolution where the age is at least `N` tends to zero uniformly in time. This permits
-compact-support truncation before approximating the forcing by step functions. The estimate
+For an increment law which is a probability measure `μ` on `ℝ≥0` with `μ {0} < 1`, and
+nonincreasing, integrable forcing on the half-line, which is then nonnegative, the part
+of the renewal convolution where the age is at least `N` tends to zero uniformly in time. This
+permits compact-support truncation before approximating the forcing by step functions. The estimate
 uses the local renewal bound and the integral test, not a renewal limit theorem.
 
 For a forcing function `h : ℝ≥0 → ℝ`, Lebesgue integrability on the half-line is expressed as
@@ -38,10 +39,11 @@ namespace MeasureTheory.Measure
 
 variable (μ : Measure ℝ≥0) [IsProbabilityMeasure μ]
 
-/-- Integrable nonnegative monotone forcing has uniformly negligible distant tails against
-the renewal measure. Thus truncation is uniform over all finite observation times. -/
+/-- For a probability measure `μ` with `μ {0} < 1`, integrable nonincreasing forcing has uniformly
+negligible distant tails against the renewal measure of `μ`. Thus truncation is uniform over all
+finite observation times. -/
 theorem tendsto_iSup_lintegral_renewalMeasure_tail (hμ : μ {0} < 1)
-    {h : ℝ≥0 → ℝ} (hh : Antitone h) (h₀ : ∀ x, 0 ≤ h x)
+    {h : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) :
     Tendsto (fun N : ℕ => ⨆ t : ℝ≥0,
       ∫⁻ s in Iic t ∩ {s | (N : ℝ≥0) ≤ t - s}, ENNReal.ofReal (h (t - s))
@@ -49,25 +51,22 @@ theorem tendsto_iSup_lintegral_renewalMeasure_tail (hμ : μ {0} < 1)
   have hanti : AntitoneOn (fun x : ℝ => h x.toNNReal) (Ici 0) :=
     fun _ _ _ _ hab => hh (Real.toNNReal_mono hab)
   have hsum : Summable (fun n : ℕ => h n) := by
-    simpa using hanti.summable_of_integrableOn_Ioi_zero hint (fun x _ => h₀ x.toNNReal)
-  have hsum' : (∑' n : ℕ, ENNReal.ofReal (h n)) ≠ ∞ := by
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun n : ℕ => h₀ n) hsum]
-    exact ENNReal.ofReal_ne_top
+    simpa using (hanti.summable_mul_natCast_iff one_pos).2 hint
   exact μ.renewalMeasure.tendsto_iSup_lintegral_antitone_sub_tail
     (fun a => μ.renewalMeasure_Icc_add_le a 1) (μ.renewalMeasure_Iic_lt_top hμ 1).ne
-    (fun _ _ hab => ENNReal.ofReal_le_ofReal (hh hab)) hsum'
+    (fun _ _ hab => ENNReal.ofReal_le_ofReal (hh hab)) hsum.tsum_ofReal_ne_top
 
 open TauCeti.Probability
 
-/-- Removing the initial segment of a nonnegative integrable monotone forcing function
-makes its renewal convolution tend uniformly to zero. This is the uniform error estimate
-for compact-support truncation of the forcing. -/
+/-- For a probability measure `μ` with `μ {0} < 1`, removing the initial segment of an integrable
+nonincreasing forcing function makes its renewal convolution tend uniformly to zero. This is the
+uniform error estimate for compact-support truncation of the forcing. -/
 theorem tendstoUniformly_renewalConv_indicator_Ici (μ : Measure ℝ≥0) [IsProbabilityMeasure μ]
-    (hμ : μ {0} < 1) {h : ℝ≥0 → ℝ} (hh : Antitone h) (h₀ : ∀ x, 0 ≤ h x)
+    (hμ : μ {0} < 1) {h : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) :
     TendstoUniformly (fun N : ℕ => renewalConv ((Ici (N : ℝ≥0)).indicator h) μ.renewalMeasure)
       0 atTop := by
-  have hlim := μ.tendsto_iSup_lintegral_renewalMeasure_tail hμ hh h₀ hint
+  have hlim := μ.tendsto_iSup_lintegral_renewalMeasure_tail hμ hh hint
   refine EMetric.tendstoUniformly_iff.2 fun ε hε => ?_
   filter_upwards [hlim.eventually_lt_const hε] with N hN t
   have hset : MeasurableSet {s : ℝ≥0 | (N : ℝ≥0) ≤ t - s} := by measurability
@@ -82,7 +81,7 @@ theorem tendstoUniformly_renewalConv_indicator_Ici (μ : Measure ℝ≥0) [IsPro
       simp [eDist_eq_eNorm_sub]
     _ ≤ ∫⁻ s in Iic t ∩ {s | (N : ℝ≥0) ≤ t - s}, ENNReal.ofReal (h (t - s))
         ∂μ.renewalMeasure := by
-      simpa only [Real.eNorm_of_nonneg (h₀ _)] using
+      simpa only [Real.eNorm_of_nonneg (hh.nonneg_of_integrableOn_Ioi_toNNReal hint _)] using
         (eNorm_integral_le_lintegral_eNorm (fun s => h (t - s)))
     _ ≤ ⨆ u : ℝ≥0, ∫⁻ s in Iic u ∩ {s | (N : ℝ≥0) ≤ u - s},
         ENNReal.ofReal (h (u - s)) ∂μ.renewalMeasure := le_iSup (fun u =>

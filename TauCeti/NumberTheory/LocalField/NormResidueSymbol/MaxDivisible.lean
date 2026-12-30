@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.Divisible.MaxDivisible
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
 public import TauCeti.RingTheory.MilnorK.Basic
 import TauCeti.FieldTheory.MilnorK.PDivisible
-import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.LocalField.EqualCharacteristic
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Functoriality
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Nondegeneracy
@@ -113,7 +113,7 @@ private theorem exists_nsmul_eq_symbol_of_not_dvd {ℓ : ℕ} (hℓ : ℓ.Prime)
   have h1 (x : K) (hx : x ^ ℓ = 1) : x = 1 := by
     by_contra hne
     exact h (IsPrimitiveRoot.of_pow_eq_one_of_ne_one hx hne).dvd_natCard_torsion_units
-  -- The degree of `L = K(μ_ℓ)` over `K` is at most `ℓ - 1`, hence prime to `ℓ`.
+  -- The degree of `L = K(μ_ℓ)` over `K` is prime to `ℓ`.
   let L := CyclotomicField ℓ K
   have : FiniteDimensional K L := IsCyclotomicExtension.finiteDimensional {ℓ} K L
   have : IsGalois K L := IsCyclotomicExtension.isGalois {ℓ} K L
@@ -123,8 +123,7 @@ private theorem exists_nsmul_eq_symbol_of_not_dvd {ℓ : ℕ} (hℓ : ℓ.Prime)
   have := algebraicExtension_valuativeExtension K L
   have : HasEnoughRootsOfUnity L ℓ := ⟨⟨_, IsCyclotomicExtension.zeta_spec ℓ K L⟩, inferInstance⟩
   have hcop : ℓ.Coprime (Module.finrank K L) :=
-    Nat.coprime_of_lt_prime Module.finrank_pos.ne'
-      ((IsCyclotomicExtension.finrank_le_totient K L).trans_lt (Nat.totient_lt ℓ hℓ.one_lt)) hℓ
+    hℓ.coprime_iff_not_dvd.2 (IsCyclotomicExtension.not_dvd_finrank K hℓ.one_lt L)
   -- Over `L` the symbol `{a, b}` has trivial norm-residue symbol, so it is divisible by `ℓ`.
   obtain ⟨y, hy⟩ : ∃ y : SymbolGroup L, ℓ • y = map (algebraMap K L) (symbol a b) := by
     rw [map_symbol]

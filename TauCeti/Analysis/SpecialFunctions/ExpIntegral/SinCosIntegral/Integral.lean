@@ -14,8 +14,9 @@ The integrals over a quarter period DLMF 6.7.9–6.7.10 and the integral DLMF 6.
 
 DLMF 6.7.9–6.7.10 come from integrating `Ein′(w) = (1 − e^{−w})/w` along the quarter circles
 `w = z e^{±it}`, `0 ≤ t ≤ π/2`, which gives
-`∫₀^{π/2} e^{−z e^{±it}} dt = π/2 ± i (Ein(±iz) − Ein(z))`. DLMF 6.7.11 splits `cos(bt)` into
-`e^{±ibt}` and recognises the defining integrals of `Ein(a ± ib)` and `Ein(±ib)`.
+`∫₀^{π/2} e^{−z e^{±it}} dt = π/2 ± i (Ein(±iz) − Ein(z))`. DLMF 6.7.11 is the
+difference of `∫₀¹ (1 − e^{−at} cos(bt))/t dt = (Ein(a + ib) + Ein(a − ib))/2`
+(`Complex.integral_one_sub_cexp_neg_mul_mul_cos_mul_div`) and the defining integral of `Cin(b)`.
 
 ## Main results
 
@@ -131,26 +132,13 @@ theorem expIntegralEin_sub_cosIntegralCin (z : ℂ) :
 theorem integral_one_sub_cexp_neg_mul_cos_mul_div (a b : ℂ) :
     ∫ t in (0 : ℝ)..1, (1 - cexp (-(a * t))) * Complex.cos (b * t) / t =
       (expIntegralEin (a + b * I) + expIntegralEin (a - b * I)) / 2 - cosIntegralCin b := by
-  have hint (w : ℂ) := (intervalIntegrable_one_sub_exp_neg_mul_div w).const_mul 2⁻¹
-  -- both sides are half-sums of `Ein` values, written as the defining integrals of `Ein`
-  have hEin : (expIntegralEin (a + b * I) + expIntegralEin (a - b * I)) / 2 =
-      2⁻¹ * expIntegralEin (a + b * I) + 2⁻¹ * expIntegralEin (a - b * I) := by ring
-  have hCin : cosIntegralCin b = 2⁻¹ * expIntegralEin (I * b) + 2⁻¹ * expIntegralEin (-I * b) := by
-    rw [cosIntegralCin_eq_expIntegralEin]
-    ring
-  rw [hEin, hCin, ← integral_add_expIntegralEin, ← integral_add_expIntegralEin,
-    ← intervalIntegral.integral_sub ((hint _).add (hint _)) ((hint _).add (hint _))]
-  refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  have e₁ : cexp (-((a + b * I) * t)) = cexp (-(a * t)) * cexp (-(b * t) * I) := by
-    rw [← Complex.exp_add]
-    ring_nf
-  have e₂ : cexp (-((a - b * I) * t)) = cexp (-(a * t)) * cexp (b * t * I) := by
-    rw [← Complex.exp_add]
-    ring_nf
-  have e₃ : cexp (-(I * b * t)) = cexp (-(b * t) * I) := by ring_nf
-  have e₄ : cexp (-(-I * b * t)) = cexp (b * t * I) := by ring_nf
-  rw [e₁, e₂, e₃, e₄]
-  linear_combination (1 - cexp (-(a * t))) / (2 * t) * Complex.two_cos (b * t)
+  -- the integrand of `Cin(b)` is the case `a = 0` of `(1 − e^{−at} cos(bt))/t`
+  have hint := intervalIntegrable_one_sub_cexp_neg_mul_mul_cos_mul_div 0 b
+  simp only [zero_mul, neg_zero, Complex.exp_zero, one_mul] at hint
+  rw [← integral_one_sub_cexp_neg_mul_mul_cos_mul_div, cosIntegralCin_def,
+    ← intervalIntegral.integral_sub
+      (intervalIntegrable_one_sub_cexp_neg_mul_mul_cos_mul_div a b) hint]
+  exact intervalIntegral.integral_congr fun t _ ↦ by ring
 
 /-- **DLMF 6.7.11**: `∫₀¹ (1 − e^{−at}) cos(bt)/t dt = Re Ein(a + ib) − Cin(b)` for real `a`
 and `b`. -/

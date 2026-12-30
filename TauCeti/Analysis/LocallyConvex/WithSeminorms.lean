@@ -126,6 +126,36 @@ theorem continuous_of_seminorm_sub_le {𝕜 𝕜' E F ι ι' X : Type*} [NormedF
   exact squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun t ↦ hC t t₀)
     (by simpa using (tendsto_finsetSum s fun j _ ↦ hg' j).const_mul C)
 
+/-- A bilinear map is jointly continuous if each output seminorm is bounded by a constant
+times a product of finite sums of the defining seminorms of the two inputs. -/
+theorem continuous_bilinear_of_seminorm_le {𝕜 E F G ι κ σ : Type*} [NormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G]
+    {p : SeminormFamily 𝕜 E ι} {q : SeminormFamily 𝕜 F κ} {r : SeminormFamily 𝕜 G σ}
+    (hp : WithSeminorms p) (hq : WithSeminorms q) (hr : WithSeminorms r)
+    (B : E →ₗ[𝕜] F →ₗ[𝕜] G)
+    (h : ∀ i, ∃ (s : Finset ι) (t : Finset κ) (C : ℝ), ∀ x y,
+      r i (B x y) ≤ C * (∑ j ∈ s, p j x) * ∑ k ∈ t, q k y) :
+    Continuous fun z : E × F ↦ B z.1 z.2 := by
+  have := hp.isTopologicalAddGroup
+  have := hq.isTopologicalAddGroup
+  refine continuous_iff_continuousAt.2 fun z ↦ hr.tendsto_nhds_iff_tendsto_zero.2 fun i ↦ ?_
+  obtain ⟨s, t, C, bound⟩ := h i
+  let P (x : E) := ∑ j ∈ s, p j x
+  let Q (y : F) := ∑ k ∈ t, q k y
+  have hP : Continuous P := continuous_finsetSum s fun j _ ↦ hp.continuous_seminorm j
+  have hQ : Continuous Q := continuous_finsetSum t fun k _ ↦ hq.continuous_seminorm k
+  -- Split the difference at the old first argument and the new second argument.
+  let M (w : E × F) := C * P (w.1 - z.1) * Q w.2 + C * P z.1 * Q (w.2 - z.2)
+  have hM : Continuous M :=
+    ((continuous_const.mul (hP.comp (continuous_fst.sub continuous_const))).mul
+      (hQ.comp continuous_snd)).add
+        (continuous_const.mul (hQ.comp (continuous_snd.sub continuous_const)))
+  refine squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun w ↦ ?_) (hM.tendsto' z 0 (by simp [M, P, Q]))
+  rw [← sub_add_sub_cancel _ (B z.1 w.2) _, ← LinearMap.map_sub₂, ← map_sub]
+  exact (map_add_le_add _ _ _).trans (add_le_add (bound _ _) (bound _ _))
+
 variable {𝕜 E ι β : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [UniformSpace E] [IsUniformAddGroup E] {p : SeminormFamily 𝕜 E ι}
 

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.Algebra.Lie.TraceForm
+public import TauCeti.Algebra.Lie.GeneralLinear.Basic
+public import TauCeti.Algebra.Lie.Killing.DualBasis
 
 import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 import TauCeti.Algebra.Lie.GeneralLinear.Killing
@@ -31,6 +33,9 @@ where the trace-squared term vanishes on trace-free matrices.
 ## Main results
 
 * `LieAlgebra.SpecialLinear.killingForm_apply`: `κ(X, Y) = 2 n trace (X * Y)` on `sl n R`.
+* `LieAlgebra.SpecialLinear.sum_apply_slProjection_single`: the contraction of a bilinear map
+  against the projections of the matrix units is `2 n` times its contraction against a basis and
+  its Killing dual.
 
 ## References
 
@@ -43,7 +48,7 @@ public section
 
 namespace LieAlgebra.SpecialLinear
 
-open Matrix
+open Matrix TauCeti
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -87,5 +92,32 @@ theorem killingForm_apply (X Y : sl n R) :
     rw [← hK, Matrix.killingForm_apply, mem_sl_iff.mp X.property,
       mem_sl_iff.mp Y.property]
     ring
+
+/-- **The Casimir contraction of `sl n K` in matrix units.** If `Ēᵢⱼ` is the projection of the
+matrix unit `Eᵢⱼ` to `sl n K` and `b'` is the basis dual to `b` under the Killing form, then
+`∑ᵢⱼ f(Ēᵢⱼ, Ēⱼᵢ) = 2 n ∑ₖ f(bₖ, b'ₖ)` for every bilinear map `f`. -/
+theorem sum_apply_slProjection_single {K W ι : Type*} [Field K] [Invertible (Fintype.card n : K)]
+    [IsKilling K (sl n K)] [AddCommGroup W] [Module K W] [Fintype ι] [DecidableEq ι]
+    (f : sl n K →ₗ[K] sl n K →ₗ[K] W) (b : Module.Basis ι K (sl n K)) :
+    ∑ i, ∑ j, f (slProjection K n (Matrix.single i j 1)) (slProjection K n (Matrix.single j i 1)) =
+      (2 * Fintype.card n : K) • ∑ k, f (b k) (killingDualBasis b k) := by
+  have hb (k : ι) :
+      b k = ∑ i, ∑ j, (b k : Matrix n n K) i j • slProjection K n (Matrix.single i j 1) := by
+    conv_lhs => rw [← slProjection_coe (b k), matrix_eq_sum_single (b k : Matrix n n K)]
+    simp only [map_sum, ← map_smul, smul_single, smul_eq_mul, mul_one]
+  have hκ (k : ι) (i j : n) :
+      killingForm K (sl n K) (slProjection K n (Matrix.single j i 1)) (b k) =
+        2 * Fintype.card n * (b k : Matrix n n K) i j := by
+    simp [killingForm_apply, sub_mul, Matrix.trace_single_mul, mem_sl_iff.mp (b k).property]
+  calc _ = ∑ i, ∑ j, ∑ k, (2 * Fintype.card n * (b k : Matrix n n K) i j) •
+          f (slProjection K n (Matrix.single i j 1)) (killingDualBasis b k) := by
+        simp only [← hκ, LinearMap.sum_apply_smul_apply_dualBasis]
+    _ = _ := by
+        -- Expand the first argument `b k` in the projections of the matrix units.
+        have hf (k : ι) := congrArg (f · (killingDualBasis b k)) (hb k)
+        simp only [hf, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, mul_smul,
+          Finset.smul_sum]
+        rw [Finset.sum_comm (s := (Finset.univ : Finset ι))]
+        exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm
 
 end LieAlgebra.SpecialLinear
