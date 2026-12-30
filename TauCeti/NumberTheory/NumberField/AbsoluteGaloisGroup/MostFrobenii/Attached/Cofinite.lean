@@ -21,8 +21,9 @@ agree with the system at all but finitely many places of prime norm.
 Such a representation is attached along most Frobenii. Over a number field and a Hausdorff
 topological coefficient field, suppose that two finite-dimensional continuous representations
 carry their module topologies and one is attached at almost all places. The other is attached
-along most Frobenii exactly if the representations are continuously isomorphic. A continuous
-equivariant isomorphism transfers exact attachment with the same exceptions.
+along most Frobenii exactly if the representations are continuously isomorphic.
+`Iso.isUnramifiedAt_and_frob_charpoly_eq_iff` transfers the local conditions at each place, so
+the same finite exceptional set works for either representation.
 
 ## Main definitions
 
@@ -34,6 +35,9 @@ equivariant isomorphism transfers exact attachment with the same exceptions.
 
 * `TauCeti.ContinuousRep.IsAttachedAtAlmostAllPlaces.isAttached`: exact attachment of a
   finite-dimensional continuous representation implies attachment along most Frobenii.
+* `TauCeti.ContinuousRep.Iso.isUnramifiedAt_and_frob_charpoly_eq_iff`: unramifiedness and
+  agreement with the polynomial system at a fixed place are invariant under continuous
+  equivariant isomorphisms of finite-dimensional representations.
 * `TauCeti.ContinuousRep.Iso.isAttachedAtAlmostAllPlaces_iff`: attachment at almost all places
   is invariant under continuous equivariant isomorphisms of finite-dimensional representations.
 * `TauCeti.ContinuousRep.IsAttachedAtAlmostAllPlaces.isAttached_iff_nonempty_iso`: if one
@@ -62,7 +66,7 @@ variable {F K M N : Type*} [Field F] [Field K]
   [AddCommGroup N] [Module K N] [TopologicalSpace N] [FiniteDimensional K N]
   {ρ : ContinuousRep (Field.absoluteGaloisGroup F) K M}
   {σ : ContinuousRep (Field.absoluteGaloisGroup F) K N}
-  {P : HeightOneSpectrum (𝓞 F) → K[X]}
+  {P P' : HeightOneSpectrum (𝓞 F) → K[X]}
 
 /-- A finite-dimensional continuous representation `ρ` is attached to `P` at almost all places
 if it is semisimple and, at all but finitely many finite places of prime norm, it is unramified
@@ -77,7 +81,26 @@ structure IsAttachedAtAlmostAllPlaces (ρ : ContinuousRep (Field.absoluteGaloisG
     ∀ᶠ w : HeightOneSpectrum (𝓞 F) in cofinite, (Nat.card (𝓞 F ⧸ w.asIdeal)).Prime →
       ρ.IsUnramifiedAt w ∧ ∀ y : FrobeniusDatum F, y.place = w → (ρ y.frob).charpoly = P w
 
+/-- Attachment at almost all places is semisimplicity together with unramifiedness and exact
+agreement with `P` for all but finitely many places of prime norm. -/
+theorem isAttachedAtAlmostAllPlaces_iff :
+    ρ.IsAttachedAtAlmostAllPlaces P ↔ ρ.toRepresentation.IsSemisimpleRepresentation ∧
+      ∀ᶠ w : HeightOneSpectrum (𝓞 F) in cofinite, (Nat.card (𝓞 F ⧸ w.asIdeal)).Prime →
+        ρ.IsUnramifiedAt w ∧ ∀ y : FrobeniusDatum F, y.place = w → (ρ y.frob).charpoly = P w :=
+  ⟨fun h ↦ ⟨h.isSemisimple, h.eventually_unramified_charpoly_eq⟩,
+    fun ⟨hs, h⟩ ↦ ⟨hs, h⟩⟩
+
 namespace IsAttachedAtAlmostAllPlaces
+
+/-- Attachment at almost all places only depends on the system at almost all places of prime
+norm. -/
+theorem congr (h : ρ.IsAttachedAtAlmostAllPlaces P)
+    (hP : ∀ᶠ w : HeightOneSpectrum (𝓞 F) in cofinite,
+      (Nat.card (𝓞 F ⧸ w.asIdeal)).Prime → P w = P' w) : ρ.IsAttachedAtAlmostAllPlaces P' where
+  isSemisimple := h.isSemisimple
+  eventually_unramified_charpoly_eq := by
+    filter_upwards [h.eventually_unramified_charpoly_eq, hP] with w hw hPw hp
+    simpa only [← hPw hp] using hw hp
 
 /-- A finite-dimensional continuous representation attached at almost all places is attached
 along most Frobenii. -/
@@ -89,23 +112,33 @@ theorem isAttached [TopologicalSpace K] (hρ : ρ.IsAttachedAtAlmostAllPlaces P)
   rw [hx]
   exact (hy y.prime_natCard).2 y rfl
 
-/-- A finite-dimensional continuous representation isomorphic to one attached at almost all
-places is attached at almost all places, with the same exceptional places. -/
-private theorem of_iso (hρ : ρ.IsAttachedAtAlmostAllPlaces P) (e : Iso σ ρ) :
-    σ.IsAttachedAtAlmostAllPlaces P where
-  isSemisimple := e.toRepresentationEquiv.isSemisimpleRepresentation_iff.mpr hρ.isSemisimple
-  eventually_unramified_charpoly_eq :=
-    hρ.eventually_unramified_charpoly_eq.mono fun _ hw hp ↦
-      ⟨e.isUnramifiedAt_iff.mpr (hw hp).1, fun y hy ↦
-        (e.charpoly_apply_eq y.frob).trans ((hw hp).2 y hy)⟩
-
 end IsAttachedAtAlmostAllPlaces
+
+/-- Two systems that agree at almost all places of prime norm have the same representations
+attached at almost all places. -/
+theorem isAttachedAtAlmostAllPlaces_congr
+    (hP : ∀ᶠ w : HeightOneSpectrum (𝓞 F) in cofinite,
+      (Nat.card (𝓞 F ⧸ w.asIdeal)).Prime → P w = P' w) :
+    ρ.IsAttachedAtAlmostAllPlaces P ↔ ρ.IsAttachedAtAlmostAllPlaces P' :=
+  ⟨(·.congr hP), (·.congr (hP.mono fun _ hw hp ↦ (hw hp).symm))⟩
+
+/-- A continuous equivariant isomorphism preserves and reflects unramifiedness and the prescribed
+Frobenius characteristic polynomials at a fixed place. In particular, the same exceptional
+places work for either representation. -/
+theorem Iso.isUnramifiedAt_and_frob_charpoly_eq_iff (e : Iso ρ σ) (w : HeightOneSpectrum (𝓞 F)) :
+    (ρ.IsUnramifiedAt w ∧ ∀ y : FrobeniusDatum F, y.place = w → (ρ y.frob).charpoly = P w) ↔
+    (σ.IsUnramifiedAt w ∧ ∀ y : FrobeniusDatum F, y.place = w → (σ y.frob).charpoly = P w) := by
+  simp only [e.isUnramifiedAt_iff, e.charpoly_apply_eq]
 
 /-- Attachment at almost all places is invariant under a continuous equivariant isomorphism of
 finite-dimensional representations. -/
 theorem Iso.isAttachedAtAlmostAllPlaces_iff (e : Iso ρ σ) :
-    ρ.IsAttachedAtAlmostAllPlaces P ↔ σ.IsAttachedAtAlmostAllPlaces P :=
-  ⟨fun hρ ↦ hρ.of_iso e.symm, fun hσ ↦ hσ.of_iso e⟩
+    ρ.IsAttachedAtAlmostAllPlaces P ↔ σ.IsAttachedAtAlmostAllPlaces P := by
+  rw [ContinuousRep.isAttachedAtAlmostAllPlaces_iff (ρ := ρ),
+    ContinuousRep.isAttachedAtAlmostAllPlaces_iff (ρ := σ)]
+  exact and_congr e.toRepresentationEquiv.isSemisimpleRepresentation_iff
+    (Filter.eventually_congr (Eventually.of_forall fun w ↦
+      imp_congr_right fun _ ↦ e.isUnramifiedAt_and_frob_charpoly_eq_iff w))
 
 namespace IsAttachedAtAlmostAllPlaces
 
@@ -116,8 +149,7 @@ carry their module topologies. -/
 theorem isAttached_iff_nonempty_iso [NumberField F] [TopologicalSpace K] [IsTopologicalRing K]
     [T2Space K] [IsModuleTopology K M] [IsModuleTopology K N]
     (hρ : ρ.IsAttachedAtAlmostAllPlaces P) : σ.IsAttached P id ↔ Nonempty (Iso σ ρ) :=
-  ⟨fun hσ ↦ hσ.nonempty_iso hρ.isAttached (fun _ ↦ inferInstance),
-    fun ⟨e⟩ ↦ (e.isAttachedAtAlmostAllPlaces_iff.mpr hρ).isAttached⟩
+  hρ.isAttached.isAttached_iff_nonempty_iso fun _ ↦ inferInstance
 
 end IsAttachedAtAlmostAllPlaces
 
