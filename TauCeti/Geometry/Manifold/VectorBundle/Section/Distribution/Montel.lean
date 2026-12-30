@@ -56,8 +56,14 @@ instance instMontelSpace : MontelSpace ℝ (BundleTest I F V) := by
   obtain ⟨K, hK⟩ := exists_compacts_forall_tsupport_subset_of_isVonNBounded hb
   -- `s` is the image of a closed bounded set of smooth sections supported in `K`.
   let j := ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) (n := ∞) K
-  have hj : IsEmbedding j :=
-    isEmbedding_ofSupportedIn (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U hU K
+  -- `j` is the embedding of `K`-supported sections followed by the homeomorphism onto the tests.
+  have hj : IsEmbedding j := by
+    let _ := compactlySupportedTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U hU
+    have h := (ofCompactlySupportedCLE (fun x : M ↦ trivializationAt F V x) U hU
+      hcover).toHomeomorph.isEmbedding.comp
+        (isEmbedding_ofSupportedIn (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U hU K)
+    rwa [ContinuousLinearEquiv.coe_toHomeomorph, ← ContinuousLinearEquiv.coe_toLinearEquiv,
+      ofCompactlySupportedCLE_toLinearEquiv] at h
   have : MontelSpace ℝ (supportedIn I F ∞ V K) := .of_isClosedEmbedding
     (supportedIn I F ∞ V K).subtypeL (isClosed_supportedIn (fun x : M ↦ trivializationAt F V x) U hU
       hcover K.isCompact.isClosed).isClosedEmbedding_subtypeVal

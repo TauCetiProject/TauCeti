@@ -9,9 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 import TauCeti.Analysis.LocallyConvex.ClosedGraph
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Cutoff
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.DoubleDual
 
 /-!
@@ -28,13 +26,6 @@ sections of `V` is continuous for the `C^∞` topology as soon as every pairing 
 continuous (`ContMDiffSection.continuous_of_forall_continuous_ofSection_apply`). No estimate of the
 derivatives of `L a` is needed. The space `A` may be a space of distributional sections
 (`TauCeti.BundleTest.instBarrelledSpaceDual`), which is not metrizable.
-
-## Main results
-
-* `TauCeti.BundleDistribution.continuous_ofSection_apply`: `u ↦ ∫ φ (u)` is continuous on the smooth
-  sections.
-* `ContMDiffSection.continuous_of_forall_continuous_ofSection_apply`: the closed graph theorem for
-  linear maps from a barrelled space to the smooth sections.
 
 ## References
 
@@ -58,28 +49,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   {ι : Type*} (e : ι → Trivialization F (π F V)) [∀ i, MemTrivializationAtlas (e i)]
   (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
-  [MeasurableSpace E] [BorelSpace E] [I.Boundaryless]
-
-/-- **The pairing `u ↦ ∫ φ (u)` with a fixed dual-density test `φ` is continuous on the smooth
-sections** `u` of `V`, compactly supported or not, for the `C^∞` topology of any covering family of
-frames. -/
-theorem TauCeti.BundleDistribution.continuous_ofSection_apply (hcover : ∀ x, ∃ i, x ∈ U i)
-    (φ : DualDensityTest I M F V) :
-    letI := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
-    Continuous fun u : Cₛ^∞⟮I; F, V⟯ ↦ BundleDistribution.ofSection I F (⇑u) φ := by
-  let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
-  -- The pairing depends only on `g u`, for a cutoff `g` equal to `1` on the support of `φ`.
-  obtain ⟨g, hg, hg1⟩ := φ.isCompact_tsupport.exists_contMDiffMap_one_nhds_hasCompactSupport I
-  refine ((BundleTest.ofSectionApplyCLM φ).continuous.comp
-    (BundleTest.continuous_cutoff e U hU hcover hg)).congr fun u ↦ ?_
-  rw [Function.comp_apply, BundleTest.ofSectionApplyCLM_apply,
-    ofSection_apply ((BundleTest.contMDiff _).continuous.locallyIntegrableSection I),
-    ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection I)]
-  congr 1
-  funext x
-  by_cases hx : φ x = 0
-  · simp [hx]
-  · simp [hg1.self_of_nhdsSet x (subset_closure hx)]
 
 /-- **The closed graph theorem for linear maps into the smooth sections.** Let `L` be a linear map
 from a barrelled space `A` to the smooth sections of a bundle `V` of finite rank. If for every

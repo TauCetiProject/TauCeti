@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.Regularization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Barrelled
@@ -33,16 +34,15 @@ topology of the space of all distributions. There are two ways to control them:
   (`TauCeti.continuousOn_testSectionSmoothingExtension`). So it is continuous when `M` is compact
   (`TauCeti.continuous_testSectionSmoothingExtension`).
 
-A properly supported smoothing operator `P` acts on all distributional sections, with values in the
-smooth sections (`TauCeti.sectionSmoothingExtension`). This map is characterized by
-`TauCeti.sectionSmoothingExtension_eq_iff`, extends `P`
-(`TauCeti.sectionSmoothingExtension_ofSection`) and is continuous
-(`TauCeti.continuous_sectionSmoothingExtension`).
-
 The proof uses neither the kernel of `A` nor estimates. The pairing of `A (g T)` with a dual-density
 test `φ` is `T (g Aᵗ φ)`, which is continuous in `T`. The distributional sections form a barrelled
 space (`TauCeti.BundleTest.instBarrelledSpaceDual`) and the smooth sections a Fréchet space, so the
 closed graph theorem applies (`ContMDiffSection.continuous_of_forall_continuous_ofSection_apply`).
+
+A properly supported smoothing operator `P` acts continuously on all distributional sections, with
+values in the smooth sections (`TauCeti.sectionSmoothingExtension`). On the compactly supported
+ones this action agrees with that of the restriction of `P` to bundle tests
+(`TauCeti.testSectionSmoothingExtension_comp_toSection`).
 
 ## References
 
@@ -156,95 +156,21 @@ theorem continuous_testSectionSmoothingExtension [CompactSpace M] (hcover : ∀ 
 
 /-! ### Properly supported smoothing operators -/
 
-section ProperSupport
-
-variable {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-
-variable (P) in
-/-- **The extension of a properly supported smoothing operator** `P : Γ(E) → Γ(F)` to all
-distributional sections `T` of `E`, with values in the smooth sections of `F`. The smooth section
-`P T` is the one whose distributional section is the image of `T` under the action
-`ContinuousLinearMap.extendBundleDistributionCLM` of `P` on distributional sections
-(`TauCeti.ofSection_sectionSmoothingExtension`). The map is real linear, since distributional
-sections are real functionals. -/
-noncomputable def sectionSmoothingExtension
-    (hP : P ∈ sectionSmoothingPseudodifferentialOperators) :
-    BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E →ₗ[ℝ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
-  have : FiniteDimensional ℝ W := FiniteDimensional.complexToReal W
-  have hP0 : P ∈ sectionClassicalPseudodifferentialOperators 0 :=
+/-- **Agreement with the extension of a properly supported smoothing operator.** For a properly
+supported smoothing operator `P : Γ(E) → Γ(F)` and a compactly supported distributional section `T`
+of `E`, the extension of the restriction of `P` to bundle tests sends `T` to the smooth section
+`P T`. -/
+theorem testSectionSmoothingExtension_comp_toSection
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionSmoothingPseudodifferentialOperators)
+    (hPt : P ∘ₗ BundleTest.toSection ℂ _ V E ∈ testSectionSmoothingPseudodifferentialOperators)
+    (T : BundleDistribution.compactlySupported 𝓘(ℝ, CoordinateSpace n) M V E) :
+    testSectionSmoothingExtension (P ∘ₗ BundleTest.toSection ℂ _ V E) hPt T =
+      sectionSmoothingExtension P hP T.val := by
+  have hP0 :=
     sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0 hP
-  LinearMap.codRestrictOfInjective
-    (BundleTest.sectionPseudodifferentialCLM P hP0).extendBundleDistributionCLM.toLinearMap
-    (BundleDistribution.ofContMDiffSection _ W F) BundleDistribution.ofContMDiffSection_injective
-    fun T ↦ BundleDistribution.mem_range_ofContMDiffSection_iff.2 <|
-      BundleTest.singularSupport_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_empty
-        hP0 hP T
-
-/-- The distributional section of the smooth section `P T` is the image of `T` under the action of
-`P` on distributional sections, where `P` is regarded as an operator of any order `m`. -/
-theorem ofSection_sectionSmoothingExtension {m : ℝ}
-    (hPm : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hP : P ∈ sectionSmoothingPseudodifferentialOperators)
-    (T : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
-    BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) W (⇑(sectionSmoothingExtension P hP T)) =
-      (BundleTest.sectionPseudodifferentialCLM P hPm).extendBundleDistributionCLM T := by
-  have : FiniteDimensional ℝ W := FiniteDimensional.complexToReal W
-  -- The action of `P` on bundle tests does not depend on the order.
-  have h : BundleTest.sectionPseudodifferentialCLM P hPm =
-      BundleTest.sectionPseudodifferentialCLM P
-        (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
-          0 hP) :=
-    ContinuousLinearMap.ext fun s ↦ by
-      simp only [BundleTest.sectionPseudodifferentialCLM_eq_testLinearMap]
-  rw [← BundleDistribution.ofContMDiffSection_apply, h]
-  exact LinearMap.codRestrictOfInjective_comp_apply ..
-
-/-- The smooth section `P T` is the only one whose distributional section is the image of `T` under
-the action of `P`. -/
-theorem sectionSmoothingExtension_eq_iff {m : ℝ}
-    (hPm : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hP : P ∈ sectionSmoothingPseudodifferentialOperators)
-    {T : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E}
-    {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} :
-    sectionSmoothingExtension P hP T = u ↔
-      (BundleTest.sectionPseudodifferentialCLM P hPm).extendBundleDistributionCLM T =
-        BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) W (⇑u) := by
-  have : FiniteDimensional ℝ W := FiniteDimensional.complexToReal W
-  rw [← BundleDistribution.ofContMDiffSection_injective.eq_iff,
-    BundleDistribution.ofContMDiffSection_apply, BundleDistribution.ofContMDiffSection_apply,
-    ofSection_sectionSmoothingExtension hPm]
-
-/-- **Agreement on smooth inputs.** The extension of a properly supported smoothing operator `P` to
-distributional sections sends the distributional section of a smooth section `u` to `P u`. -/
-@[simp]
-theorem sectionSmoothingExtension_ofSection
-    (hP : P ∈ sectionSmoothingPseudodifferentialOperators)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    sectionSmoothingExtension P hP (BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V (⇑u)) =
-      P u :=
-  (sectionSmoothingExtension_eq_iff
-    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
-      0 hP) hP).2
-    (BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_ofSection _ u)
-
-/-- **Properly supported smoothing operators are continuous from distributional sections to smooth
-sections.** If `P : Γ(E) → Γ(F)` is a properly supported smoothing operator, then `T ↦ P T` is
-continuous from the distributional sections of `E` to the smooth sections of `F` with the `C^∞`
-topology of any covering family of frames. -/
-theorem continuous_sectionSmoothingExtension (hcover : ∀ x, ∃ i, x ∈ U i)
-    (hP : P ∈ sectionSmoothingPseudodifferentialOperators) :
-    letI := ContMDiffSection.frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e U hU
-    Continuous (sectionSmoothingExtension P hP) := by
-  have : FiniteDimensional ℝ V := FiniteDimensional.complexToReal V
-  have : FiniteDimensional ℝ W := FiniteDimensional.complexToReal W
-  refine ContMDiffSection.continuous_of_forall_continuous_ofSection_apply e U hU hcover _
-    fun φ ↦ ?_
-  simp_rw [ofSection_sectionSmoothingExtension
-    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
-      0 hP) hP]
-  exact (ContinuousEvalConst.continuous_eval_const φ).comp (ContinuousLinearMap.continuous _)
-
-end ProperSupport
+  rw [testSectionSmoothingExtension_eq_iff,
+    extendCompactlySupportedBundleDistribution_comp_toSection hP0,
+    ofSection_sectionSmoothingExtension hP0 hP]
 
 end TauCeti

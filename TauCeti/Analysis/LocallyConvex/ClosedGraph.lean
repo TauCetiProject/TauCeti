@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Module.LocallyConvex
 import TauCeti.Analysis.LocallyConvex.Barrel
+import TauCeti.Topology.Algebra.Module.Graph
 import TauCeti.Topology.Algebra.OpenMapping.Complete
 
 /-!
@@ -104,12 +105,8 @@ Fréchet space, and let `g` be an injective continuous map from `F` to a Hausdor
 is continuous, then `e` is continuous. -/
 theorem continuous_of_injective_comp_of_barrelledSpace {X : Type*} [TopologicalSpace X] [T2Space X]
     (e : E →ₗ[𝕜] F) {g : F → X} (hg : Continuous g) (hg_inj : Function.Injective g)
-    (h : Continuous (g ∘ e)) : Continuous e := by
-  refine e.continuous_of_isClosed_graph_of_barrelledSpace ?_
-  have : (e.graph : Set (E × F)) = {q | g q.2 = (g ∘ e) q.1} := by
-    ext q
-    simp [LinearMap.mem_graph_iff, hg_inj.eq_iff]
-  rw [this]
-  exact isClosed_eq (hg.comp continuous_snd) (h.comp continuous_fst)
+    (h : Continuous (g ∘ e)) : Continuous e :=
+  e.continuous_of_isClosed_graph_of_barrelledSpace <|
+    e.isClosed_graph_of_continuous_comp_of_injective hg hg_inj h
 
 end LinearMap

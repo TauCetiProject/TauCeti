@@ -140,10 +140,9 @@ theorem continuous_cutoff (hcover : ∀ x, ∃ i, x ∈ U i) {g : C^∞⟮I, M; 
   let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
     (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
   let K : Compacts M := ⟨tsupport g, hg⟩
-  have hK (u : Cₛ^∞⟮I; F, V⟯) : g • u ∈ ContMDiffSection.supportedIn I F ∞ V K := by
-    refine ContMDiffSection.mem_supportedIn.2 ?_
-    rw [ContMDiffSection.tsupport_def]
-    exact closure_mono fun x hx h ↦ hx (by simp [h])
+  have hK (u : Cₛ^∞⟮I; F, V⟯) : g • u ∈ ContMDiffSection.supportedIn I F ∞ V K :=
+    ContMDiffSection.mem_supportedIn.2
+      ((ContMDiffSection.tsupport_smul_function_subset g u).trans inter_subset_left)
   refine ((continuous_ofSupportedIn K).comp
     ((ContMDiffSection.continuous_smul_function_frameTopology _ _ _ g).subtype_mk hK)).congr
       fun u ↦ BundleTest.ext fun x ↦ ?_
