@@ -23,7 +23,7 @@ prime idele classes have prime density `0`:
 `∑_v χ(ϖ_v) N(v) ^ (-s) = O(1)`  as `s → 1⁺`,
 
 the sum being over the places of degree one
-(`TauCeti.GlobalNumberFields.HeckeCharacter.hasPrimeDensity_primeIdeleClass`, which also allows
+(`TauCeti.GlobalNumberFields.HeckeCharacter.hasPrimeDensity_zero_primeIdeleClass`, which also allows
 `|χ|` to be a positive power of the norm, where the series converges at `s = 1`). For two unitary
 characters this is the orthogonality relation at the primes: `χ₁ χ₂⁻¹` has density `1` if
 `χ₁ = χ₂` and `0` otherwise.
@@ -101,7 +101,7 @@ private theorem eq_zero_of_hasPrimeDensity_neg_of_sq_eq_one {χ : HeckeCharacter
   exact Nat.lt_one_iff.mp (mod_cast this)
 
 /-- A unitary Hecke character `χ ≠ 1` has prime density `0`. -/
-private theorem hasPrimeDensity_primeIdeleClass_of_shift_eq_zero {χ : HeckeCharacter K}
+private theorem hasPrimeDensity_zero_primeIdeleClass_of_shift_eq_zero {χ : HeckeCharacter K}
     (hχ₀ : χ.shift = 0) (hχ : χ ≠ 1) :
     HasPrimeDensity (fun v ↦ (χ (primeIdeleClass K v) : ℂ)) 0 := by
   choose ϖ hϖ hclass using exists_isUniformizer_primeIdeleClass_eq K
@@ -129,10 +129,11 @@ private theorem hasPrimeDensity_primeIdeleClass_of_shift_eq_zero {χ : HeckeChar
 example a unitary one (`σ = 0`), its values at the prime idele classes have prime density `0`. For
 `σ < 0` there may be no prime density: the series of `‖·‖ ^ σ` is `∑ N(v) ^ (-σ - s)`, which
 diverges for `s` near `1`. The trivial character has density `1`. -/
-theorem hasPrimeDensity_primeIdeleClass {χ : HeckeCharacter K} (hχ₀ : 0 ≤ χ.shift) (hχ : χ ≠ 1) :
+theorem hasPrimeDensity_zero_primeIdeleClass {χ : HeckeCharacter K} (hχ₀ : 0 ≤ χ.shift)
+    (hχ : χ ≠ 1) :
     HasPrimeDensity (fun v ↦ (χ (primeIdeleClass K v) : ℂ)) 0 := by
   rcases hχ₀.eq_or_lt with h0 | h0
-  · exact hasPrimeDensity_primeIdeleClass_of_shift_eq_zero h0.symm hχ
+  · exact hasPrimeDensity_zero_primeIdeleClass_of_shift_eq_zero h0.symm hχ
   refine hasPrimeDensity_zero_of_summable <|
     (summable_absNorm_rpow_primes_of_one_lt (lt_add_of_pos_right 1 h0)).congr fun v ↦ ?_
   have hN : (0 : ℝ) < Ideal.absNorm v.asIdeal := two_pos.trans_le (two_le_absNorm_asIdeal_real v)

@@ -21,8 +21,8 @@ Let `f` be a newform of weight `k` and level `N`, and divide its Satake paramete
 `p ^ ((k - 1) / 2)`, so that for `p ∤ N` their product has absolute value `1`. For
 no formal sum `s` of blocks `(μ, n)` of Hecke characters of `ℚ` do these numbers agree at almost all
 primes with the Satake parameters `heckeSatake v s`
-(`TauCeti.Langlands.not_eventually_map_div_satakeParameters_eq_heckeSatake`). The characters are
-arbitrary: they need not be unitary or of finite order.
+(`TauCeti.Langlands.not_eventually_map_unitaryEigenvalue_satakeParameters_eq_heckeSatake`). The
+characters are arbitrary: they need not be unitary or of finite order.
 
 In terms of automorphic representations, the cuspidal representation `π_f` of `GL₂` is not nearly
 equivalent to
@@ -46,7 +46,7 @@ Hecke characters, `|λ(p)|²` would have density at least `2`:
 * for the block `(μ, 1)`, `|λ(p)| = p ^ (1/2) + p ^ (-1/2)`;
 * for `χ₁` and `χ₂` with `|χ₁| = |χ₂|⁻¹` not constant, `|λ(p)| → ∞`;
 * for unitary `χ₁` and `χ₂`, `|λ(p)|² = 2 + 2 Re (χ₁ χ₂⁻¹)(p)`, of density `4` if `χ₁ = χ₂` and `2`
-  otherwise (`TauCeti.GlobalNumberFields.HeckeCharacter.hasPrimeDensity_primeIdeleClass`).
+  otherwise (`TauCeti.GlobalNumberFields.HeckeCharacter.hasPrimeDensity_zero_primeIdeleClass`).
 
 ## References
 
@@ -68,19 +68,19 @@ variable {N : ℕ} [NeZero N] {k : ℤ}
 eigenvalue and `|A| |B| = 1`. -/
 private theorem add_eq_and_norm_mul_norm_eq_one (f : Newform N k) {p : ℕ} (hp : p ≠ 0)
     (hpN : p.Coprime N) {A B : ℂ}
-    (h : (f.satakeParameters p).map (· / (((p : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ)) = {A, B}) :
-    A + B = (qExpansion 1 f.toCuspForm).coeff p /
-        (((p : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ) ∧ ‖A‖ * ‖B‖ = 1 := by
+    (h : (f.satakeParameters p).map (unitaryEigenvalue k p) = {A, B}) :
+    A + B = unitaryEigenvalue k p ((qExpansion 1 f.toCuspForm).coeff p) ∧ ‖A‖ * ‖B‖ = 1 := by
   constructor
-  · simpa [h] using Multiset.sum_map_div (f.satakeParameters p) id
-      (((p : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ)
-  · simpa [h] using f.norm_prod_map_div_satakeParameters hp hpN
+  · rw [← f.sum_map_unitaryEigenvalue_satakeParameters, h]
+    simp
+  · rw [← f.norm_prod_map_unitaryEigenvalue_satakeParameters_eq_one hp hpN, h]
+    simp
 
 /-- The mean square of the normalised eigenvalues of a newform at the primes is at most one. -/
 private theorem re_le_one_of_le_norm_sq (f : Newform N k) {a A B : HeightOneSpectrum (𝓞 ℚ) → ℂ}
     {l : ℂ} (ha : HasPrimeDensity a l) {C : ℝ} (haC : ∀ᶠ v in cofinite, (a v).re ≤ C)
     (h : ∀ᶠ v in cofinite, (f.satakeParameters (Ideal.absNorm v.asIdeal)).map
-      (· / (((Ideal.absNorm v.asIdeal : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ)) = {A v, B v})
+      (unitaryEigenvalue k (Ideal.absNorm v.asIdeal)) = {A v, B v})
     (haf : ∀ᶠ v in cofinite, ‖A v‖ * ‖B v‖ = 1 → (a v).re ≤ ‖A v + B v‖ ^ 2) :
     l.re ≤ 1 := by
   refine CuspForm.re_le_one_of_hasPrimeDensity_of_le_norm_sq f.toCuspForm
@@ -95,7 +95,7 @@ private theorem re_le_one_of_le_norm_sq (f : Newform N k) {a A B : HeightOneSpec
 private theorem not_eventually_eq_heckeSatake_block (f : Newform N k) (μ : HeckeCharacter ℚ) :
     ¬ ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite,
       (f.satakeParameters (Ideal.absNorm v.asIdeal)).map
-        (· / (((Ideal.absNorm v.asIdeal : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ)) =
+        (unitaryEigenvalue k (Ideal.absNorm v.asIdeal)) =
       heckeSatake v {(μ, 1)} := by
   intro h
   have key := re_le_one_of_le_norm_sq f (hasPrimeDensity_const (K := ℚ) 2) (C := 2)
@@ -150,7 +150,7 @@ private theorem eventually_two_le_norm_add_sq {χ₁ χ₂ : HeckeCharacter ℚ}
 private theorem not_eventually_eq_heckeSatake_pair (f : Newform N k) (χ₁ χ₂ : HeckeCharacter ℚ) :
     ¬ ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite,
       (f.satakeParameters (Ideal.absNorm v.asIdeal)).map
-        (· / (((Ideal.absNorm v.asIdeal : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ)) =
+        (unitaryEigenvalue k (Ideal.absNorm v.asIdeal)) =
       heckeSatake v {(χ₁, 0), (χ₂, 0)} := by
   intro h
   replace h := h.mono fun v hv ↦ hv.trans (show heckeSatake v {(χ₁, 0), (χ₂, 0)} =
@@ -166,7 +166,7 @@ private theorem not_eventually_eq_heckeSatake_pair (f : Newform N k) (χ₁ χ�
           HasPrimeDensity (fun v ↦ (ψ (primeIdeleClass ℚ v) : ℂ)) m := by
         by_cases hψ : ψ = 1
         · exact ⟨1, zero_le_one, by simpa [hψ] using hasPrimeDensity_const (K := ℚ) 1⟩
-        · exact ⟨0, le_rfl, mod_cast HeckeCharacter.hasPrimeDensity_primeIdeleClass hψ₀.ge hψ⟩
+        · exact ⟨0, le_rfl, mod_cast HeckeCharacter.hasPrimeDensity_zero_primeIdeleClass hψ₀.ge hψ⟩
       have key := re_le_one_of_le_norm_sq f
         ((hasPrimeDensity_const (K := ℚ) 2).add (hm.const_mul 2)) (C := 4)
         (.of_forall fun v ↦ ?_) h (.of_forall fun v _ ↦ le_of_eq ?_)
@@ -199,11 +199,11 @@ private theorem not_eventually_eq_heckeSatake_pair (f : Newform N k) (χ₁ χ�
 `α / p ^ ((k - 1) / 2)`, for the Satake parameters `α` of `f` at `p`, do not agree with the
 parameters `heckeSatake v s` at almost all primes. The blocks `s = {(μ, 1)}` are the
 one-dimensional representations `μ ∘ det` of `GL₂`, and `s = {(χ₁, 0), (χ₂, 0)}` is `χ₁ ⊞ χ₂`. -/
-theorem not_eventually_map_div_satakeParameters_eq_heckeSatake (f : Newform N k)
+theorem not_eventually_map_unitaryEigenvalue_satakeParameters_eq_heckeSatake (f : Newform N k)
     (s : Multiset (HeckeCharacter ℚ × ℕ)) :
     ¬ ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite,
       (f.satakeParameters (Ideal.absNorm v.asIdeal)).map
-        (· / (((Ideal.absNorm v.asIdeal : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ)) =
+        (unitaryEigenvalue k (Ideal.absNorm v.asIdeal)) =
       heckeSatake v s := by
   intro h
   obtain ⟨v, hv⟩ := h.exists
@@ -219,8 +219,8 @@ theorem not_eventually_map_div_satakeParameters_eq_heckeSatake (f : Newform N k)
 example (μ : HeckeCharacter ℚ) :
     ¬ ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite,
       (discriminantNewform.satakeParameters (Ideal.absNorm v.asIdeal)).map
-        (· / (((Ideal.absNorm v.asIdeal : ℝ) ^ ((((12 : ℤ) : ℝ) - 1) / 2) : ℝ) : ℂ)) =
+        (unitaryEigenvalue 12 (Ideal.absNorm v.asIdeal)) =
       heckeSatake v {(μ, 1)} :=
-  not_eventually_map_div_satakeParameters_eq_heckeSatake discriminantNewform _
+  not_eventually_map_unitaryEigenvalue_satakeParameters_eq_heckeSatake discriminantNewform _
 
 end TauCeti.Langlands

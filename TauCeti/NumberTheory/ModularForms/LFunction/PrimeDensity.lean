@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.PrimeDensity
 public import TauCeti.NumberTheory.ArithmeticFunction.HeckeEigensequence
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.NumberTheory.ModularForms.UnitaryEigenvalue
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.MultiplicativeBound
 import TauCeti.NumberTheory.ModularForms.LFunction.Basic
 
@@ -44,15 +44,14 @@ variable {k : ℤ} {Γ : Subgroup (GL (Fin 2) ℝ)}
 variable {F : Type*} [FunLike F ℍ ℂ] [CuspFormClass F Γ k]
 
 /-- The Rankin–Selberg series in the unitary normalisation. -/
-private theorem norm_sq_div_rpow_div_rpow_eq (f : F) (hΓ : (1 : ℝ) ∈ Γ.strictPeriods) (s : ℝ)
+private theorem norm_unitaryEigenvalue_sq_div_rpow (f : F) (hΓ : (1 : ℝ) ∈ Γ.strictPeriods) (s : ℝ)
     (n : ℕ) :
-    ‖(qExpansion 1 f).coeff n / ((n : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ)‖ ^ 2 / (n : ℝ) ^ s =
+    ‖unitaryEigenvalue k n ((qExpansion 1 f).coeff n)‖ ^ 2 / (n : ℝ) ^ s =
       ‖(qExpansion 1 f).coeff n‖ ^ 2 / (n : ℝ) ^ (k + s - 1) := by
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [CuspFormClass.qExpansion_coeff_zero f one_pos hΓ]
+  · simp [CuspFormClass.qExpansion_coeff_zero f one_pos hΓ, unitaryEigenvalue_def]
   have hn' : (0 : ℝ) < n := by positivity
-  rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (by positivity), div_pow,
-    Real.rpow_div_two_sq hn'.le, div_div, ← Real.rpow_add hn']
+  rw [norm_unitaryEigenvalue_sq, div_div, ← Real.rpow_add hn']
   ring_nf
 
 /-- **The mean square of the Hecke eigenvalues at the primes is at most one.** Let `f` be a cusp
@@ -66,17 +65,16 @@ theorem re_le_one_of_hasPrimeDensity_of_le_norm_sq [Γ.IsArithmetic] (f : F)
     {a : HeightOneSpectrum (𝓞 ℚ) → ℂ} {l : ℂ} (ha : HasPrimeDensity a l) {B : ℝ}
     (haB : ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite, (a v).re ≤ B)
     (haf : ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite, (a v).re ≤
-      ‖(qExpansion 1 f).coeff (Ideal.absNorm v.asIdeal) /
-        ((Ideal.absNorm v.asIdeal : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ)‖ ^ 2) :
+      ‖unitaryEigenvalue k (Ideal.absNorm v.asIdeal)
+        ((qExpansion 1 f).coeff (Ideal.absNorm v.asIdeal))‖ ^ 2) :
     l.re ≤ 1 := by
   refine ha.re_le_of_le_multiplicative (g := fun n ↦
-    ‖(qExpansion 1 f).coeff n / ((n : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ)‖ ^ 2)
+    ‖unitaryEigenvalue k n ((qExpansion 1 f).coeff n)‖ ^ 2)
     (by simp [he.apply_one]) (fun {m n} hmn ↦ ?_) (fun n ↦ sq_nonneg _) (fun s hs ↦ ?_) ?_ haB haf
-  · rw [he.apply_mul_of_coprime hmn, Nat.cast_mul, Real.mul_rpow m.cast_nonneg n.cast_nonneg,
-      Complex.ofReal_mul, mul_div_mul_comm, norm_mul, mul_pow]
-  · simpa only [norm_sq_div_rpow_div_rpow_eq f hΓ] using
+  · rw [he.apply_mul_of_coprime hmn, unitaryEigenvalue_mul, norm_mul, mul_pow]
+  · simpa only [norm_unitaryEigenvalue_sq_div_rpow f hΓ] using
       summable_norm_sq_qExpansion_coeff_div_rpow f one_pos hΓ hs
-  · simpa only [norm_sq_div_rpow_div_rpow_eq f hΓ, Real.rpow_neg_one] using
+  · simpa only [norm_unitaryEigenvalue_sq_div_rpow f hΓ, Real.rpow_neg_one] using
       tsum_norm_sq_qExpansion_coeff_div_rpow_isBigO f one_pos hΓ
 
 end CuspForm
