@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma.Symm
 import Mathlib.Algebra.Group.Submonoid.Finsupp
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Alternating.Sum
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Denominator
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.Vector
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
@@ -155,11 +156,8 @@ omit [Finite ι] in
 nonzero. -/
 theorem finite_setOf_vermaMultiplicity_dotAction_ne_zero (hq : IsGenericQuantumParameter q)
     (ξ : X) : {w : D.weylGroup | vermaMultiplicity D q (D.dotAction w 0 + ξ) ≠ 0}.Finite := by
-  refine (finite_setOf_weightSpace_vermaModule_dotAction_ne_bot hq D.isDominant_zero (-ξ)).subset
-    fun w hw hbot => hw ?_
-  have h := VermaModule.finrank_weightSpace_eq_vermaMultiplicity (D := D) hq.ne_zero
-    (D.dotAction w 0) (-ξ)
-  rwa [hbot, finrank_bot, sub_neg_eq_add, eq_comm] at h
+  simpa only [sub_neg_eq_add] using D.isDominant_zero.finite_setOf_apply_dotAction_sub_ne_zero
+    (fun _ => exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq) (-ξ)
 
 variable {K' : Type*} [Field K'] {q' : K'}
 
@@ -169,42 +167,14 @@ theorem vermaMultiplicity_eq_vermaMultiplicity (hq : IsGenericQuantumParameter q
     (hq' : IsGenericQuantumParameter q') (ξ : X) :
     vermaMultiplicity D q ξ = vermaMultiplicity D q' ξ := by
   classical
-  -- It suffices to consider `ξ ∈ Q⁺`.
-  suffices key : ∀ γ : ι →₀ ℕ,
-      vermaMultiplicity D q (D.degreeWeight γ) = vermaMultiplicity D q' (D.degreeWeight γ) by
-    by_cases h : ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ
-    · obtain ⟨γ, rfl⟩ := h
-      exact key γ
-    · rw [not_ne_iff.mp fun h0 => h (exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq h0),
-        not_ne_iff.mp fun h0 => h (exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq' h0)]
-  intro γ
-  induction hn : γ.degree using Nat.strong_induction_on generalizing γ with
-  | _ n ih
-  subst hn
-  -- In the denominator identity at `γ`, the terms with `w ≠ 1` have smaller height.
-  have hterm (w : D.weylGroup) (hw : w ≠ 1) :
-      vermaMultiplicity D q (D.dotAction w 0 + D.degreeWeight γ) =
-        vermaMultiplicity D q' (D.dotAction w 0 + D.degreeWeight γ) := by
-    obtain ⟨c, hc, hcw⟩ := D.isDominant_zero.exists_dotAction_add_eq w
-    have hc0 : 0 < c.degree :=
-      (Nat.pos_of_ne_zero (D.weylCoxeterSystem.length_eq_zero_iff.not.mpr hw)).trans_le hc
-    by_cases h : ∃ δ : ι →₀ ℕ, D.degreeWeight δ = D.dotAction w 0 + D.degreeWeight γ
-    · obtain ⟨δ, hδ⟩ := h
-      have hsum : γ = δ + c := D.degreeWeight_injective <| by
-        rw [map_add, hδ, add_right_comm, hcw, zero_add]
-      rw [← hδ]
-      exact ih _ (by rw [hsum, map_add]; omega) δ rfl
-    · rw [not_ne_iff.mp fun h0 => h (exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq h0),
-        not_ne_iff.mp fun h0 => h (exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq' h0)]
-  have h := (finsum_weylGroup_vermaMultiplicity (D := D) hq (D.degreeWeight γ)).trans
-    (finsum_weylGroup_vermaMultiplicity (D := D) hq' (D.degreeWeight γ)).symm
-  rw [← sub_eq_zero, ← finsum_sub_distrib
-    ((finite_setOf_vermaMultiplicity_dotAction_ne_zero hq (D.degreeWeight γ)).subset
-      fun w hw h0 => hw (by simp only [h0, Nat.cast_zero, mul_zero]))
-    ((finite_setOf_vermaMultiplicity_dotAction_ne_zero hq' (D.degreeWeight γ)).subset
-      fun w hw h0 => hw (by simp only [h0, Nat.cast_zero, mul_zero])),
-    finsum_eq_single _ (1 : D.weylGroup) fun w hw => by rw [hterm w hw, sub_self]] at h
-  simpa [sub_eq_zero] using h
+  have h := D.eq_of_finsum_dotAction_eq (p := fun ξ => (vermaMultiplicity D q ξ : ℤ))
+    (p' := fun ξ => (vermaMultiplicity D q' ξ : ℤ))
+    (fun ξ h => exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq (Nat.cast_ne_zero.mp h))
+    (fun ξ h => exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq' (Nat.cast_ne_zero.mp h))
+    fun ξ => by
+      simp only [smul_eq_mul, finsum_weylGroup_vermaMultiplicity hq,
+        finsum_weylGroup_vermaMultiplicity hq']
+  exact Nat.cast_injective (congrFun h ξ)
 
 /-- **The weight multiplicities of `M(λ)` are the same for all fields and all generic parameters.**
 -/
