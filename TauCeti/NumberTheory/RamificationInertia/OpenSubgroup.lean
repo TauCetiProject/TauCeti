@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Subfield
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.RingTheory.RamificationInertia.Bijective
 
 /-!
@@ -149,9 +149,14 @@ theorem inertiaDeg_under_fixedField_eq_one_of_stabilizer_le (Q : Ideal (𝓞 L))
     obtain ⟨a, ha⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 hf).2
       (Quotient.mk _ y)
     obtain ⟨a, rfl⟩ := Quotient.mk_surjective a
-    refine ⟨a, Quotient.eq.2 ?_⟩
-    -- Both memberships say that `a - x` lies in `Q`.
-    exact (Quotient.eq (I := Q.under (𝓞 M))).1 ha
+    -- `x` and its copy `y` in `𝓞 M` have the same image in `𝓞 L`, so `a - x` lies in `Q`.
+    have hyx : algebraMap (𝓞 M) (𝓞 L) y = algebraMap (𝓞 ↥(fixedField H)) (𝓞 L) x :=
+      RingOfIntegers.coe_injective rfl
+    rw [Quotient.algebraMap_mk_of_liesOver, Quotient.eq, mem_under, map_sub, hyx,
+      ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 M) (𝓞 L)] at ha
+    refine ⟨a, ?_⟩
+    rwa [RingHom.comp_apply, Quotient.eq, mem_under, map_sub,
+      ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 ↥(fixedField H)) (𝓞 L)]
   simpa only [mk_ker] using inertiaDeg_ker_eq_one_of_surjective_comp hsurj
 
 end Ideal
