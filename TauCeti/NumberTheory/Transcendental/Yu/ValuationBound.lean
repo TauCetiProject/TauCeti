@@ -16,35 +16,42 @@ import TauCeti.NumberTheory.Padics.Factorial
 `‖Ψ‖`, `Ψ = ∏ j, σ(β_j) ^ b_j - 1`, from below at some stage `J`, provided the first analytic term
 is smaller than the arithmetic bound at every stage. Both sides of that comparison, and the lower
 bound itself, still contain `p`-adic norms of factorials and powers of the radius `c = p ^ θ`. This
-file removes them, so that both the hypotheses and the conclusion are inequalities between real
-parameters, the form in which Yu's Proposition 2.1 is stated:
+file removes them, so that the two stage inequalities assumed and the conclusion are inequalities
+between real parameters:
 
 * **Legendre's bounds.** `p ^ (-m / (p - 1)) ≤ ‖m!‖` (`Padic.rpow_neg_div_le_norm_factorial`)
-  and `‖m!‖ ≤ p ^ (log_p m + 1 - m / (p - 1))` (`Padic.norm_factorial_le_rpow_log_add_one_sub_div`)
+  and `‖m!‖ ≤ p ^ (Nat.log p m + 1 - m / (p - 1))`
+  (`Padic.norm_factorial_le_rpow_log_add_one_sub_div`)
   turn the factorials into powers of `p`; the radius is `c = p ^ θ`.
 * **The coefficient `b_n`.** The hypothesis `p ^ (-θ) ≤ Ξ ‖b_n‖` already present gives
   `‖b_n‖⁻¹ ≤ Ξ c`, so `b_n` leaves the lower bound.
 
-The result, `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin`, says: if at every
-stage `J < J₀`
+The result, `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin`, says: under the
+height, Kummer-degree, root-of-unity and norm hypotheses of the lower bound, if at every stage
+`J < J₀`
 
 `log C + E_J log p < -ρ Z_J`, where
 `E_J = (L₀ + 1)(L₋₁ + 1)(θ + 1 / (p - 1))`
-`  - (T_J + 1 - T_{J+1})(θ g_J - (q - 1)(log_p m_J + 1 - m_J / (p - 1)))`,
+`  - (T_J + 1 - T_{J+1})(θ g_J - (q - 1)(Nat.log p m_J + 1 - m_J / (p - 1)))`,
 
-with `g_J` the number of `0 ≤ s < N'_J` prime to `q` and `m_J = ⌊N'_J / q⌋`, and
+with `Z_J` the arithmetic exponent defined in the docstring of
+`TauCeti.Yu.exists_exp_neg_le_mul_norm_prod_zpow_sub_one_of_finrank_adjoin`, `g_J` the number of
+`0 ≤ s < N'_J` prime to `q` and `m_J = ⌊N'_J / q⌋`, and
 
 `ρ Z_J + log C + T_J log ((L₋₁ + 1) Ξ max(N'_J, 1)) + log Ξ`
 `  + (T_J + 1)(θ max(g_J, 1) + (N'_J - 1) / (p - 1)) log p < U log p`,
 
-then `p ^ (-U) < ‖Ψ‖`. Since the norm of `K` extends that of `ℚ_p`, `-log_p ‖Ψ‖` is the valuation
-of `Ψ` normalized by `ord_p p = 1` (it is `ord_𝔭 Ψ / e` for a prime `𝔭` of ramification index
-`e`), so this is Yu's conclusion `ord_p Ψ < U` under inequalities between real parameters only.
+then `p ^ (-U) < ‖Ψ‖`. Since the norm of `K` extends that of `ℚ_p`, `-log ‖Ψ‖ / log p` is the
+valuation of `Ψ` normalized by `ord_p p = 1` (it is `ord_𝔭 Ψ / e` for a prime `𝔭` of ramification
+index `e`), so this is the conclusion `ord_p Ψ < U` of Yu's Proposition 2.1. It is obtained
+conditionally on the two stage inequalities above, which replace Yu's own parameter inequalities;
+deriving the stage inequalities from Yu's parameter inequalities is not done here.
 
 ## Main results
 
-* `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin`: Yu's Proposition 2.1,
-  `ord_p Ψ < U`, under real stage inequalities in the parameters.
+* `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin`: the conclusion
+  `ord_p Ψ < U` of Yu's Proposition 2.1, conditionally on two real stage inequalities that
+  replace Yu's parameter inequalities.
 
 ## References
 
@@ -63,7 +70,8 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- **The first analytic term in powers of `p`.** With `c = p ^ θ`, Legendre's bounds give
 `C (c ^ (L₋₁ + 1) / ‖(L₋₁ + 1)!‖) ^ (L₀ + 1) (‖m!‖ ^ (q - 1) / c ^ g) ^ k ≤ C p ^ E` for the
-exponent `E = (L₀ + 1)(L₋₁ + 1)(θ + 1 / (p - 1)) - k (θ g - (q - 1)(log_p m + 1 - m / (p - 1)))`. -/
+exponent
+`E = (L₀ + 1)(L₋₁ + 1)(θ + 1 / (p - 1)) - k (θ g - (q - 1)(Nat.log p m + 1 - m / (p - 1)))`. -/
 private theorem first_term_le {C θ : ℝ} (hC : 0 ≤ C) (L₁ L₀ m q g k : ℕ) (hq : 1 ≤ q) :
     C * (((p : ℝ) ^ θ) ^ (L₁ + 1) / ‖(((L₁ + 1)! : ℕ) : ℤ_[p])‖) ^ (L₀ + 1) *
         (‖((m ! : ℕ) : ℤ_[p])‖ ^ (q - 1) / ((p : ℝ) ^ θ) ^ g) ^ k ≤
@@ -101,7 +109,8 @@ private theorem first_term_le {C θ : ℝ} (hC : 0 ≤ C) (L₁ L₀ m q g k : �
 /-- **The lower bound in powers of `p`.** With `c = p ^ θ` and `‖b_n‖⁻¹ ≤ Ξ c`, the right-hand side
 of Yu's lower bound at a stage is at most `‖Ψ‖ exp S`, where
 `S = log C + T log ((L₋₁ + 1) Ξ max(N, 1)) + log Ξ + (T + 1)(θ max(g, 1) + (N - 1) / (p - 1)) log p`
-and `g` is the exponent of `c` in the factor `c ^ (g - 1) / ‖(N - 1)!‖`. -/
+where `c` occurs with exponent `g - 1` in the factor `c ^ (g - 1) / ‖(N - 1)!‖`; in the
+application `g` is the number of `0 ≤ s < N` prime to `q`. -/
 private theorem right_side_le {C θ Ξ ψ β : ℝ} (hψ : 0 ≤ ψ) (hβ : 0 < β)
     (hΞβ : (p : ℝ) ^ (-θ) ≤ Ξ * β) (L₁ N g T : ℕ) :
     C * (L₁ + 1) ^ T * ψ / β * (((p : ℝ) ^ θ) ^ (g - 1) / ‖(((N - 1)! : ℕ) : ℤ_[p])‖) ^ (T + 1) *
@@ -169,7 +178,7 @@ exponent `Z_J`, write `θ = theta p e`, `g_J` for the number of integers `0 ≤ 
 
 `log C + E_J log p < -ρ Z_J`, with
 `E_J = (L₀ + 1)(L₋₁ + 1)(θ + 1 / (p - 1))`
-`  - (T_J + 1 - T_{J+1})(θ g_J - (q - 1)(log_p m_J + 1 - m_J / (p - 1)))`,
+`  - (T_J + 1 - T_{J+1})(θ g_J - (q - 1)(Nat.log p m_J + 1 - m_J / (p - 1)))`,
 
 which bounds the first analytic term of stage `J`, and that
 
@@ -177,9 +186,9 @@ which bounds the first analytic term of stage `J`, and that
 `  + (T_J + 1)(θ max(g_J, 1) + (N'_J - 1) / (p - 1)) log p < U log p`.
 
 Then `p ^ (-U) < ‖Ψ‖` for `Ψ = ∏ j, σ(β_j) ^ b_j - 1`: the valuation of `Ψ`, normalized by
-`ord_p p = 1`, is less than `U`. This is the conclusion of Yu 1990, Proposition 2.1, with the two
-stage inequalities in place of Yu's parameter inequalities, which are to imply them; `log_p` is
-`Nat.log p`. -/
+`ord_p p = 1`, is less than `U`. This is the conclusion of Yu 1990, Proposition 2.1, conditionally
+on the two stage inequalities in place of Yu's parameter inequalities; deriving the stage
+inequalities from Yu's parameter inequalities is not done here. -/
 theorem rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin
     [CompleteSpace K]
     {E F : Type*} [Field E] [NumberField E] [Field F] [NumberField F] [Algebra E F]
