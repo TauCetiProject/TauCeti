@@ -5,32 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
-public import Mathlib.Probability.HasLaw
-public import Mathlib.Probability.Independence.Basic
-import TauCeti.Probability.Independence.Pi
+public import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
-# Second moments of linear forms in independent entries
+# Second moments of linear forms in independent variables
 
-The second moment of a linear form in independent centred square-integrable variables is the sum of
-their second moments weighted by the squared absolute values of the coefficients. This file states
-the consequences for random matrices and arrays; the entries need no further moments.
-
-* For a real random matrix `A` with independent entries, the linear form `Aᵢ ⬝ᵥ x` of a row with
-  centred square-integrable entries has second moment `∑ⱼ xⱼ² E[Aᵢⱼ²]`.
-* Let the entries of a real or complex array be independent within each column, and let the entries
-  of each row `i` have a common centred square-integrable law `νᵢ`. Then the form with coefficients
-  `aᵢ` in the conjugated entries of a column has the same law for every column, with second moment
-  `∑ᵢ ‖aᵢ‖² ∫ ‖z‖² dνᵢ(z)`.
+The second moment of a linear form in pairwise independent centred square-integrable variables is
+the sum of their second moments weighted by the squared absolute values of the coefficients. This is
+Bienaymé's identity `TauCeti.integral_norm_sum_sq_of_pairwise_indepFun` for the weighted variables.
+For a real random matrix `A` it gives the second moment `∑ⱼ xⱼ² E[Aᵢⱼ²]` of the linear form
+`Aᵢ ⬝ᵥ x` of a row with pairwise independent centred square-integrable entries.
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.integral_matrix_dotProduct_sq`: the second moment of a linear form
-  of a row of a random matrix with independent entries.
-* `TauCeti.exists_hasLaw_sum_star_mul`: the common law, in all columns, of a linear combination of
-  finitely many conjugated rows, and its second moment.
+* `TauCeti.integral_norm_sum_star_mul_sq_of_pairwise_indepFun`: the second moment of a linear form
+  in the conjugates of real or complex variables.
+* `TauCeti.integral_sq_sum_mul_of_pairwise_indepFun`: the second moment of a linear form in real
+  variables.
+* `TauCeti.integral_matrix_dotProduct_sq_of_pairwise_indepFun`: the second moment of a linear form
+  of a row of a real random matrix.
 -/
 
 public section
@@ -38,46 +32,43 @@ public section
 open MeasureTheory ProbabilityTheory
 open scoped Matrix
 
-/-- If the entries of a random matrix are independent and those of row `i` are centered and
-square-integrable, then the second moment of a linear form `A_i ⬝ᵥ x` of row `i` is
-`∑ j, x j ^ 2 * E[A_ij²]`. -/
-theorem ProbabilityTheory.iIndepFun.integral_matrix_dotProduct_sq {Ω m n : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} [Fintype n] {A : Ω → Matrix m n ℝ}
-    (hindep : iIndepFun (fun ij : m × n ↦ fun ω ↦ A ω ij.1 ij.2) P) (i : m)
-    (hL2 : ∀ j, MemLp (fun ω ↦ A ω i j) 2 P) (hmean : ∀ j, ∫ ω, A ω i j ∂P = 0)
-    (x : n → ℝ) :
-    ∫ ω, (A ω i ⬝ᵥ x) ^ 2 ∂P = ∑ j, x j ^ 2 * ∫ ω, A ω i j ^ 2 ∂P := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  simp only [dotProduct, mul_comm (A _ _ _) (x _)]
-  exact TauCeti.integral_sq_sum_mul_of_pairwise_indepFun (fun j _ ↦ hL2 j) (fun j _ ↦ hmean j)
-    (fun _ _ _ _ hjk ↦ (hindep.precomp (g := fun j : n ↦ (i, j))
-      fun _ _ h ↦ congrArg Prod.snd h).indepFun hjk) x
+namespace TauCeti
 
-/-- Let `s` be a finite set of rows of an array `X`. Let the entries in these rows be independent
-within each column, and let those of the row `i ∈ s` have a common centred square-integrable law
-`ν i`. Then the linear combination `∑ i ∈ s, star (X (i, j)) * a i` of the conjugated rows has the
-same law in every column `j`, with second moment `∑ i ∈ s, ‖a i‖ ^ 2 * ∫ z, ‖z‖ ^ 2 ∂ν i`. -/
-theorem TauCeti.exists_hasLaw_sum_star_mul {Ω m n 𝕜 : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [Nonempty n] [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {X : m × n → Ω → 𝕜}
-    {ν : m → Measure 𝕜} {s : Finset m}
-    (hindep : ∀ j, iIndepFun (s.restrict fun i ↦ X (i, j)) P)
-    (hX : ∀ i ∈ s, ∀ j, HasLaw (X (i, j)) (ν i) P) (hmean : ∀ i ∈ s, ∫ z, z ∂ν i = 0)
-    (hL2 : ∀ i ∈ s, MemLp id 2 (ν i)) (a : m → 𝕜) :
-    ∃ ν₀ : Measure 𝕜, (∀ j, HasLaw (fun ω ↦ ∑ i ∈ s, star (X (i, j) ω) * a i) ν₀ P) ∧
-      ∫ z, ‖z‖ ^ 2 ∂ν₀ = ∑ i ∈ s, ‖a i‖ ^ 2 * ∫ z, ‖z‖ ^ 2 ∂ν i := by
-  obtain ⟨j₀⟩ := ‹Nonempty n›
-  have : IsProbabilityMeasure P := (hindep j₀).isProbabilityMeasure
-  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
-  have hlaw (j : n) := iIndepFun.hasLaw_sum_mul (X := fun i ω ↦ star (X (i, j) ω)) (s := s)
-    ((hindep j).comp (fun _ ↦ star) fun _ ↦ hstar)
-    (fun i hi ↦ (hasLaw_map hstar.aemeasurable).fun_comp (hX i hi j)) a
-  simp only [mul_comm (a _)] at hlaw
-  refine ⟨_, hlaw, ?_⟩
-  refine ((hlaw j₀).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)).symm.trans <|
-    (integral_norm_sum_star_mul_sq_of_pairwise_indepFun (Z := fun i ↦ X (i, j₀))
-      (fun i hi ↦ (hX i hi j₀).memLp (hL2 i hi))
-      (fun i hi ↦ (hX i hi j₀).integral_eq.trans (hmean i hi))
-      (fun i hi k hk hik ↦ (hindep j₀).indepFun (i := ⟨i, hi⟩) (j := ⟨k, hk⟩)
-        (Subtype.coe_ne_coe.1 hik)) a).trans ?_
-  exact Finset.sum_congr rfl fun i hi ↦
-    congrArg _ ((hX i hi j₀).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop))
+variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
+
+/-- For pairwise independent centered square-integrable real or complex variables `Z i`, `i ∈ s`,
+the second moment of `∑ i ∈ s, star (Z i) * a i` is `∑ i ∈ s, ‖a i‖ ^ 2 * E‖Z i‖ ^ 2`. -/
+theorem integral_norm_sum_star_mul_sq_of_pairwise_indepFun {𝕜 : Type*} [RCLike 𝕜]
+    [MeasurableSpace 𝕜] [BorelSpace 𝕜] {s : Finset ι} {Z : ι → Ω → 𝕜}
+    (hZ : ∀ i ∈ s, MemLp (Z i) 2 μ) (hmean : ∀ i ∈ s, ∫ ω, Z i ω ∂μ = 0)
+    (hind : Set.Pairwise ↑s fun i j ↦ Z i ⟂ᵢ[μ] Z j) (a : ι → 𝕜) :
+    ∫ ω, ‖∑ i ∈ s, star (Z i ω) * a i‖ ^ 2 ∂μ = ∑ i ∈ s, ‖a i‖ ^ 2 * ∫ ω, ‖Z i ω‖ ^ 2 ∂μ := by
+  rw [integral_norm_sum_sq_of_pairwise_indepFun (X := fun i ω ↦ star (Z i ω) * a i)
+    (fun i hi ↦ (hZ i hi).star.mul_const _)
+    (fun i hi ↦ by simp [integral_mul_const, integral_conj, hmean i hi])
+    fun i hi j hj hij ↦ (hind hi hj hij).comp (φ := fun z ↦ star z * a i)
+      (ψ := fun z ↦ star z * a j) (by fun_prop) (by fun_prop)]
+  simp only [norm_mul, norm_star, mul_pow, integral_mul_const, mul_comm]
+
+/-- The second moment of a linear form in pairwise independent centered coordinates is the
+sum of the coordinate second moments weighted by the squared coefficients. -/
+theorem integral_sq_sum_mul_of_pairwise_indepFun {s : Finset ι}
+    {X : ι → Ω → ℝ} (hX : ∀ i ∈ s, MemLp (X i) 2 μ) (hmean : ∀ i ∈ s, ∫ ω, X i ω ∂μ = 0)
+    (hind : Set.Pairwise ↑s fun i j ↦ X i ⟂ᵢ[μ] X j) (a : ι → ℝ) :
+    ∫ ω, (∑ i ∈ s, a i * X i ω) ^ 2 ∂μ = ∑ i ∈ s, a i ^ 2 * ∫ ω, X i ω ^ 2 ∂μ := by
+  simpa only [star_trivial, Real.norm_eq_abs, sq_abs, mul_comm] using
+    integral_norm_sum_star_mul_sq_of_pairwise_indepFun hX hmean hind a
+
+/-- If the entries of row `i` of a random matrix are pairwise independent, centered and
+square-integrable, then the second moment of a linear form `A_i ⬝ᵥ x` of this row is
+`∑ j, x j ^ 2 * E[A_ij²]`. The other rows are arbitrary. -/
+theorem integral_matrix_dotProduct_sq_of_pairwise_indepFun {m n : Type*} [Fintype n]
+    {A : Ω → Matrix m n ℝ} (i : m) (hL2 : ∀ j, MemLp (fun ω ↦ A ω i j) 2 μ)
+    (hmean : ∀ j, ∫ ω, A ω i j ∂μ = 0)
+    (hind : Pairwise fun j k ↦ (fun ω ↦ A ω i j) ⟂ᵢ[μ] fun ω ↦ A ω i k) (x : n → ℝ) :
+    ∫ ω, (A ω i ⬝ᵥ x) ^ 2 ∂μ = ∑ j, x j ^ 2 * ∫ ω, A ω i j ^ 2 ∂μ := by
+  simp only [dotProduct, mul_comm (A _ _ _) (x _)]
+  exact integral_sq_sum_mul_of_pairwise_indepFun (fun j _ ↦ hL2 j) (fun j _ ↦ hmean j)
+    (fun _ _ _ _ hjk ↦ hind hjk) x
+
+end TauCeti

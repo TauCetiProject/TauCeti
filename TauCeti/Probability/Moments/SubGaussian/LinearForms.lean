@@ -59,16 +59,16 @@ theorem isSubgaussianVector_sum_star_mul {𝕜 : Type*} [RCLike 𝕜] [Measurabl
     TauCeti.IsSubgaussianVector (fun ω ↦ ∑ i ∈ s, star (Z i ω) * a i)
       (∑ i ∈ s, ‖a i‖₊ ^ 2 * K i) P := by
   refine TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦ ?_
-  have h := HasSubgaussianMGF.sum_of_iIndepFun
-    (hindep.comp (fun i z ↦ RCLike.re (star (star u * a i) * z)) fun i ↦
-      Continuous.measurable (by fun_prop)) (s := Finset.univ) fun i _ ↦
-        TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hZ i i.property)
-          (star u * a i)
+  have hcomp := hindep.comp (fun i z ↦ RCLike.re (star (star u * a i) * z)) fun i ↦
+    Continuous.measurable (by fun_prop)
+  simp only [Finset.restrict_def, Function.comp_def] at hcomp
+  have h := HasSubgaussianMGF.sum_of_iIndepFun hcomp (s := Finset.univ) fun i _ ↦
+    TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hZ i i.property) (star u * a i)
   convert h using 1
   · funext ω
     rw [Finset.mul_sum, map_sum, ← Finset.sum_coe_sort]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Function.comp_apply, Finset.restrict_def, ← RCLike.conj_re]
+    rw [← RCLike.conj_re]
     congr 1
     simp only [map_mul, star_mul, RCLike.star_def, RCLike.conj_conj]
     ring
@@ -125,7 +125,8 @@ theorem integral_exp_mul_sum_elim_re_im_dotProduct_le {Z : ι → Ω → ℂ} (h
     simp [dotProduct, u, Finset.sum_add_distrib]
   have hsub := TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1
     ((hindep.restrict Finset.univ).isSubgaussianVector_sum_star_mul
-      (fun i _ ↦ TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 (hZ i)) u) 1
+      (fun i _ ↦ TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2
+        (by simpa only [RCLike.re_eq_complex_re] using hZ i)) u) 1
   simp only [← hdot, nnNorm_one, one_pow, one_mul] at hsub
   refine ⟨hsub.integrable_exp_mul r, ?_⟩; rw [← mgf]; refine (hsub.mgf_le r).trans_eq ?_
   congr 1; push_cast

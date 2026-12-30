@@ -95,6 +95,8 @@ spectral measures of a sample covariance matrix `X * Xᴴ / n` and of its compan
   integrals and its resolvent transform when `A.charpoly = X ^ k * B.charpoly`;
 * `Matrix.spectralMeasure_conjTranspose_mul_self`, `Matrix.spectralMeasure_mul_conjTranspose_self`
   — the zero-mass correction between the spectral measures of `Aᴴ * A` and `A * Aᴴ`;
+* `Matrix.IsHermitian.spectralMeasure_real_apply` — the spectral measure of a measurable set is the
+  proportion of sorted eigenvalues in it;
 * `Matrix.IsHermitian.spectralMeasure_real_Iic`, `Matrix.IsHermitian.spectralMeasure_real_Ioi` —
   the distribution function of the spectral measure is the proportion of eigenvalues at most `t`,
   and its right tail is the proportion of eigenvalues above `t`.
@@ -216,16 +218,24 @@ theorem spectralMeasure_apply (A : Matrix n n 𝕜) (hA : A.IsHermitian) {s : Se
   empiricalMeasureOfFintype_apply hs
 
 open Finset in
+/-- The mass that the spectral measure gives to a measurable set is the proportion of sorted
+eigenvalues in the set, counted with multiplicity. -/
+theorem IsHermitian.spectralMeasure_real_apply {A : Matrix n n 𝕜} (hA : A.IsHermitian) {s : Set ℝ}
+    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
+    (A.spectralMeasure hA : Measure ℝ).real s =
+      (#{i | hA.eigenvalues₀ i ∈ s} : ℝ) / Fintype.card n := by
+  rw [Measure.real, spectralMeasure_eq_empiricalMeasureOfFintype_eigenvalues₀,
+    empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
+    empiricalFiniteMeasure_apply_eq_card_filter hs, Fintype.card_fin]
+  simp [div_eq_inv_mul]
+
+open Finset in
 /-- The distribution function of the spectral measure at `t` is the proportion of eigenvalues at
 most `t`, counted with multiplicity. -/
 theorem IsHermitian.spectralMeasure_real_Iic {A : Matrix n n 𝕜} (hA : A.IsHermitian) (t : ℝ) :
     (A.spectralMeasure hA : Measure ℝ).real (Set.Iic t) =
       (#{i | hA.eigenvalues₀ i ≤ t} : ℝ) / Fintype.card n := by
-  classical
-  rw [Measure.real, spectralMeasure_eq_empiricalMeasureOfFintype_eigenvalues₀,
-    empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
-    empiricalFiniteMeasure_apply_eq_card_filter measurableSet_Iic, Fintype.card_fin]
-  simp [div_eq_inv_mul]
+  simpa only [Set.mem_Iic] using hA.spectralMeasure_real_apply (measurableSet_Iic (a := t))
 
 open Finset in
 /-- The mass of the spectral measure above `t` is the proportion of eigenvalues above `t`, counted
@@ -233,11 +243,7 @@ with multiplicity. -/
 theorem IsHermitian.spectralMeasure_real_Ioi {A : Matrix n n 𝕜} (hA : A.IsHermitian) (t : ℝ) :
     (A.spectralMeasure hA : Measure ℝ).real (Set.Ioi t) =
       (#{i | t < hA.eigenvalues₀ i} : ℝ) / Fintype.card n := by
-  classical
-  rw [Measure.real, spectralMeasure_eq_empiricalMeasureOfFintype_eigenvalues₀,
-    empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
-    empiricalFiniteMeasure_apply_eq_card_filter measurableSet_Ioi, Fintype.card_fin]
-  simp [div_eq_inv_mul]
+  simpa only [Set.mem_Ioi] using hA.spectralMeasure_real_apply (measurableSet_Ioi (a := t))
 
 /-- The spectral measure's atom at zero is the proportion of zero eigenvalues, expressed in terms
 of the matrix rank. -/

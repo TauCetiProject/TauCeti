@@ -25,7 +25,8 @@ independent. The index types need not be finite.
 For an array `X` and deterministic coefficients `a`, the vector with the coordinates
 `∑ i ∈ s, star (X (i, j)) * a i` is a linear combination of finitely many entrywise starred rows.
 If the columns of `X`, restricted to the rows in `s`, are independent, then so are its coordinates.
-If the rows of `X` are independent, then it is independent of all the rows that do not enter it.
+If the rows in `s` and a family of further rows are independent, then the combination is
+independent of the further rows.
 
 For finite index types, `TauCeti.Probability.hasLaw_map_pi_matrix_iff` characterizes reshaped
 product laws by entry independence and marginal laws.
@@ -145,26 +146,29 @@ theorem iIndepFun_sum_star_mul {X : m × n → Ω → R} {s : Finset m}
     fun i _ ↦ (hstar.comp (measurable_pi_apply i)).mul_const (a i)
   simpa only [Function.comp_def, hsum] using h
 
-/-- For an array with independent rows, the rows `f k` are jointly independent of every linear
-combination `∑ i ∈ s, star (X (g i, ·)) * a i` of finitely many other rows `g i`, starred
-entrywise. The entries within a row may be dependent. -/
-theorem indepFun_rows_sum_star_mul {κ : Type*} {X : m × n → Ω → R}
-    (hX : iIndepFun (fun i ω j ↦ X (i, j) ω) P) (hm : ∀ i, AEMeasurable (fun ω j ↦ X (i, j) ω) P)
-    (hstar : Measurable (star : R → R)) {f : κ → m} {g : ι → m} {s : Finset ι}
-    (hfg : ∀ k, ∀ i ∈ s, f k ≠ g i) (a : ι → R) :
+/-- Let the rows `f k` and finitely many rows `g i`, `i ∈ s`, of an array be independent, and let no
+`f k` be one of these `g i`. Then the rows `f k` are jointly independent of every linear combination
+`∑ i ∈ s, star (X (g i, ·)) * a i` of the rows `g i`, starred entrywise. The entries within a row
+may be dependent, and nothing is assumed of the other rows. -/
+theorem indepFun_rows_sum_star_mul {κ : Type*} {X : m × n → Ω → R} {f : κ → m} {g : ι → m}
+    {s : Finset ι} (hX : iIndepFun (fun (i : ↥(Set.range f ∪ g '' s)) ω j ↦ X (i, j) ω) P)
+    (hm : ∀ i ∈ Set.range f ∪ g '' s, AEMeasurable (fun ω j ↦ X (i, j) ω) P)
+    (hstar : Measurable (star : R → R)) (hfg : ∀ k, ∀ i ∈ s, f k ≠ g i) (a : ι → R) :
     IndepFun (fun ω (kj : κ × n) ↦ X (f kj.1, kj.2) ω)
       (fun ω j ↦ ∑ i ∈ s, star (X (g i, j) ω) * a i) P := by
-  have h := hX.indepFun_set₀ (I := Set.range f) (J := (Set.range f)ᶜ) disjoint_compl_right hm
-  have hg (i : s) : g i ∈ (Set.range f)ᶜ := by
+  let I : Set ↥(Set.range f ∪ g '' s) := {i | (i : m) ∈ Set.range f}
+  have h := hX.indepFun_set₀ (I := I) (J := Iᶜ) disjoint_compl_right fun i ↦ hm i i.property
+  let f' (k : κ) : I := ⟨⟨f k, .inl (Set.mem_range_self k)⟩, Set.mem_range_self k⟩
+  let g' (i : s) : ↥Iᶜ := ⟨⟨g i, .inr (Set.mem_image_of_mem g i.property)⟩, by
     rintro ⟨k, hk⟩
-    exact hfg k i i.property hk
+    exact hfg k i i.property hk⟩
   have hsum (ω : Ω) (j : n) : ∑ i ∈ s.attach, star (X (g i, j) ω) * a i =
       ∑ i ∈ s, star (X (g i, j) ω) * a i := s.sum_attach fun i ↦ star (X (g i, j) ω) * a i
-  have h' := h.comp (φ := fun z (kj : κ × n) ↦ z ⟨f kj.1, Set.mem_range_self kj.1⟩ kj.2)
-    (ψ := fun z j ↦ ∑ i ∈ s.attach, star (z ⟨g i, hg i⟩ j) * a i) (by fun_prop)
+  have h' := h.comp (φ := fun z (kj : κ × n) ↦ z (f' kj.1) kj.2)
+    (ψ := fun z j ↦ ∑ i ∈ s.attach, star (z (g' i) j) * a i) (by fun_prop)
     (measurable_pi_iff.2 fun j ↦ Finset.measurable_sum _ fun i _ ↦
       (hstar.comp (by fun_prop)).mul_const (a i))
-  simpa only [Function.comp_def, hsum] using h'
+  simpa only [Function.comp_def, f', g', hsum] using h'
 
 end LinearCombination
 

@@ -9,6 +9,7 @@ public import TauCeti.Probability.Moments.HansonWright
 public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
@@ -24,7 +25,9 @@ This estimate controls the replacement of quadratic forms by normalized traces i
 self-consistency arguments. For the vector of the coordinates divided by the square root of their
 number `n`, the deviation from the normalized trace has probability exponentially small in `n`. If
 `K` does not depend on `n`, the deviation thus tends to zero almost surely along any sequence of
-such vectors and independent Hermitian matrices. For the columns of a sample covariance matrix see
+such vectors and independent Hermitian matrices. For zero matrices and the spectral parameter `i`
+this is the almost sure convergence of the squared norms of such vectors. For the columns of a
+sample covariance matrix see
 `TauCeti.Probability.RandomMatrix.SampleCovariance.PopulationCovariance.Concentration`. The
 spectral parameter can be in either open half-plane; no independence of real and imaginary parts
 within a complex coordinate is assumed.
@@ -127,7 +130,8 @@ theorem
       2 * exp (Fintype.card ι * -(1 / 150528 *
         min (t ^ 2 * |z.im| ^ 2 / (K : ℝ) ^ 2) (t * |z.im| / K))) := by
   have h := hind.measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_smul_trace_gt_le
-    (fun i ↦ TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hZ i)) hv hA hherm
+    (fun i ↦ by simpa only [RCLike.re_eq_complex_re] using
+      TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hZ i)) hv hA hherm
     hAZ z (1 / Fintype.card ι : ℝ) le_rfl (t := t)
   have hform (ω : Ω) : star (fun i ↦ (((√(Fintype.card ι))⁻¹ : ℝ) : ℂ) * Z i ω) ⬝ᵥ
       (A ω - z • 1)⁻¹ *ᵥ (fun i ↦ (((√(Fintype.card ι))⁻¹ : ℝ) : ℂ) * Z i ω) -
@@ -181,5 +185,36 @@ theorem ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_mul_normalizedRes
   rw [← ofReal_measureReal]
   refine ENNReal.ofReal_le_ofReal ((measureReal_mono fun ω hω ↦ ?_).trans h)
   exact (half_lt_self hε).trans_le (by simpa only [Set.mem_ofPred_eq, dist_zero_right] using hω)
+
+/-- **Almost-sure convergence of the norm of a normalized vector.** For every `n` let
+`Z n 0, …, Z n (n - 1)` be independent complex variables with common second absolute moment `v n`,
+sub-Gaussian in every direction with a variance proxy `K` that does not depend on `n`. Then, with
+any coupling across `n`, almost surely the squared Euclidean norm of the vector
+`(Z n 0, …, Z n (n - 1)) / √n` minus `v n` tends to `0`. -/
+theorem ae_tendsto_sum_norm_inv_sqrt_mul_sq_sub
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {K : ℝ≥0} {Z : ∀ n, Fin n → Ω → ℂ}
+    (hind : ∀ n, iIndepFun (Z n) P) (hZ : ∀ n i, IsSubgaussianVector (Z n i) K P) {v : ℕ → ℝ}
+    (hv : ∀ n i, ∫ ω, ‖Z n i ω‖ ^ 2 ∂P = v n) :
+    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ ∑ i, ‖(((√n)⁻¹ : ℝ) : ℂ) * Z n i ω‖ ^ 2 - v n) atTop
+      (𝓝 0) := by
+  have : IsProbabilityMeasure P := (hind 0).isProbabilityMeasure
+  -- The resolvent of the zero matrix at the point `i` is `i • 1`.
+  have hinv (n : ℕ) : ((0 : Matrix (Fin n) (Fin n) ℂ) - Complex.I • 1)⁻¹ = Complex.I • 1 :=
+    inv_eq_right_inv (by simp [smul_smul])
+  have htrace {n : ℕ} (hn : n ≠ 0) :
+      (0 : Matrix (Fin n) (Fin n) ℂ).normalizedResolventTrace Complex.I = Complex.I := by
+    rw [normalizedResolventTrace_def, hinv, trace_smul, trace_one, Fintype.card_fin, smul_eq_mul,
+      mul_left_comm, inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), mul_one]
+  have h := ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_mul_normalizedResolventTrace
+    hind hZ hv (A := fun _ _ ↦ 0) (fun _ ↦ aemeasurable_const)
+      (fun _ ↦ .of_forall fun _ ↦ isHermitian_zero) (fun _ ↦ indepFun_const_left _ _)
+        (z := Complex.I) (by simp)
+  filter_upwards [h] with ω hω
+  have him := (Complex.continuous_im.tendsto _).comp hω
+  rw [Complex.zero_im] at him
+  refine him.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
+  rw [Function.comp_apply, htrace hn, hinv, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul,
+    ← ofReal_sum_norm_sq_eq_dotProduct_star_self, mul_comm _ Complex.I, ← mul_sub,
+    RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_sub, Complex.I_mul_im, Complex.ofReal_re]
 
 end TauCeti.Probability
