@@ -178,6 +178,15 @@ theorem mem_gradedModuleOfSteenrodSq_piece_iff {d : ℤ} {x : M} :
     x ∈ (gradedModuleOfSteenrodSq ℳ hℳ).grading.piece d ↔ x ∈ ℳ d :=
   Iff.rfl
 
+/-- A subobject of `gradedModuleOfSteenrodSq ℳ hℳ` is homogeneous if and only if it is homogeneous
+for the grading `ℳ`. -/
+theorem isHomogeneous_gradedModuleOfSteenrodSq_iff {P : Type*} [SetLike P M] (U : P) :
+    DirectSum.SetLike.IsHomogeneous (M := gradedModuleOfSteenrodSq ℳ hℳ)
+      (gradedModuleOfSteenrodSq ℳ hℳ).grading.piece U ↔
+        DirectSum.SetLike.IsHomogeneous ℳ U :=
+  haveI := gradedSMul_grading hℳ
+  GradedModuleCat.isHomogeneous_ofAddSubgroups_iff grading ℳ U
+
 variable (V : Type v) [AddCommGroup V] [Module (ZMod 2) V] (d : ℤ)
 
 /-- The vector space `V` over `𝔽₂`, as a graded module over the mod 2 Steenrod algebra which is

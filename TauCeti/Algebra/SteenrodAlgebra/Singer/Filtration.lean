@@ -145,10 +145,7 @@ theorem mem_filtration_iff {v : SingerModule M} : v ∈ filtration ℳ c n ↔
         exact hs.not_gt hr
       · simp [hsr]
     simpa only [AddMonoidHom.mem_ker, g, AddMonoidHom.mk'_apply] using hg hv
-  · rw [← sum_single_coeff v]
-    refine sum_mem fun r _ ↦ ?_
-    rw [← DirectSum.sum_support_decompose ℳ (coeff r v), map_sum]
-    refine sum_mem fun e _ ↦ ?_
+  · refine mem_of_forall_single_decompose_mem (ℳ := ℳ) fun r e ↦ ?_
     obtain hr | hr := lt_or_ge r (c * (e - n))
     · simp [h r e hr]
     · exact single_mem_filtration hr (SetLike.coe_mem _)
@@ -179,14 +176,11 @@ theorem isHomogeneous_filtration :
 step can be taken to be a natural number. -/
 theorem exists_natCast_mem_filtration (hc : 0 < c) (v : SingerModule M) :
     ∃ n : ℕ, v ∈ filtration ℳ c n := by
-  classical
   have hdir : Directed (· ≤ ·) fun n : ℕ ↦ filtration ℳ c n :=
     ((monotone_filtration hc.le).comp Nat.mono_cast).directed_le
   refine (AddSubgroup.mem_iSup_of_directed hdir).1 ?_
-  rw [← sum_single_coeff v]
-  refine sum_mem fun r _ ↦ ?_
-  rw [← DirectSum.sum_support_decompose ℳ (coeff r v), map_sum]
-  refine sum_mem fun e _ ↦ AddSubgroup.mem_iSup_of_mem (e + |r|).toNat ?_
+  refine mem_of_forall_single_decompose_mem (ℳ := ℳ) fun r e ↦
+    AddSubgroup.mem_iSup_of_mem (e + |r|).toNat ?_
   refine single_mem_filtration ?_ (SetLike.coe_mem _)
   have h := mul_le_mul_of_nonneg_left (show e - (e + |r|).toNat ≤ -|r| by lia) hc.le
   have := mul_le_mul_of_nonneg_right (show 1 ≤ c by lia) (abs_nonneg r)
@@ -201,11 +195,9 @@ theorem iSup_filtration (hc : 0 < c) : ⨆ n, filtration ℳ c n = ⊤ :=
 variable (ℳ) in
 /-- The steps of the filtration have intersection zero. -/
 theorem iInf_filtration (hc : 0 < c) : ⨅ n, filtration ℳ c n = ⊥ := by
-  classical
-  refine eq_bot_iff.2 fun v hv ↦ AddSubgroup.mem_bot.2 (ext fun r ↦ ?_)
-  rw [← DirectSum.sum_support_decompose ℳ (coeff r v), map_zero]
-  refine Finset.sum_eq_zero fun e _ ↦ ?_
-  refine mem_filtration_iff.1 (AddSubgroup.mem_iInf.1 hv (e - |r| - 1)) r e ?_
+  refine eq_bot_iff.2 fun v hv ↦ mem_of_forall_single_decompose_mem (ℳ := ℳ) fun r e ↦ ?_
+  rw [mem_filtration_iff.1 (AddSubgroup.mem_iInf.1 hv (e - |r| - 1)) r e ?_, map_zero]
+  · exact zero_mem _
   have := mul_le_mul_of_nonneg_right (show 1 ≤ c by lia) (show 0 ≤ |r| + 1 by positivity)
   linarith [le_abs_self r]
 

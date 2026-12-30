@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Submodule.DirectedUnion
 
 A homogeneous submodule `U` of a graded module `M` is a graded module, whose elements of degree `p`
 are those of `M` which lie in `U`. This file defines this graded module and its inclusion into `M`.
+A graded map to `M` whose range lies in `U` factors uniquely through this inclusion.
 
 An increasing family of homogeneous submodules is a diagram of graded modules. If the index set is
 directed and the submodules exhaust `M`, then `M` is the colimit of this diagram. This is the graded
@@ -24,13 +25,13 @@ version of `TauCeti.ModuleCat.submoduleCoconeIsColimit`.
 
 * `TauCeti.GradedModuleCat.submoduleObj`, `TauCeti.GradedModuleCat.submoduleι`: a homogeneous
   submodule as a graded module, with its inclusion.
+* `TauCeti.GradedModuleCat.submoduleLift`: the factorization through this inclusion of a graded map
+  whose range lies in the submodule.
 * `TauCeti.GradedModuleCat.submoduleFunctor`, `TauCeti.GradedModuleCat.submoduleCocone`: the diagram
   given by an increasing family of homogeneous submodules, and the cocone of inclusions.
 
 ## Main results
 
-* `TauCeti.GradedModuleCat.finite_submoduleObj_piece`: a piece of a homogeneous submodule is finite
-  if the submodule has only finitely many elements of that degree.
 * `TauCeti.GradedModuleCat.submoduleCoconeIsColimit`: a graded module is the colimit of a directed
   family of homogeneous submodules which exhausts it.
 -/
@@ -59,28 +60,39 @@ abbrev submoduleObj : GradedModuleCat.{v} 𝒜 where
   gradedSMul := inferInstance
 
 /-- The inclusion of a homogeneous submodule. -/
-@[expose]
 def submoduleι : M.submoduleObj U hU ⟶ M :=
   ofHom U.subtype (M.grading.isHomogeneous_subtype _ _)
 
 /-- The linear map underlying `submoduleι` is the inclusion of the submodule. -/
 @[simp]
 theorem hom_submoduleι : (M.submoduleι U hU).hom = U.subtype :=
-  rfl
+  (rfl)
 
 instance : Mono (M.submoduleι U hU) where
   right_cancellation _ _ h := hom_ext <| (LinearMap.cancel_left U.injective_subtype).1 <| by
     simpa only [hom_comp, hom_submoduleι] using congrArg Hom.hom h
 
-variable {U} in
-/-- The piece of degree `d` of a homogeneous submodule `U` is finite if `U` contains only finitely
-many elements of degree `d`. -/
-theorem finite_submoduleObj_piece {d : ℤ} (h : ((U : Set M) ∩ M.grading.piece d).Finite) :
-    Finite ((M.submoduleObj U hU).grading.piece d) :=
-  have := h.to_subtype
-  .of_injective (fun x ↦ (⟨x.val.val, x.val.property,
-    (M.grading.mem_submodule_piece U hU).1 x.property⟩ : ↥((U : Set M) ∩ M.grading.piece d)))
-    fun _ _ hxy ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj hxy))
+variable {M U} {X : GradedModuleCat.{v} 𝒜} (f : X ⟶ M) (hf : LinearMap.range f.hom ≤ U)
+
+/-- A graded map whose range lies in a homogeneous submodule, as a graded map to this submodule. It
+is the only factorization of `f` through `submoduleι`, which is a monomorphism. -/
+def submoduleLift : X ⟶ M.submoduleObj U hU :=
+  ofHom (N := M.submoduleObj U hU)
+    (f.hom.codRestrict U fun x ↦ hf (LinearMap.mem_range_self f.hom x))
+    (LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
+      rw [InternalGrading.mem_submodule_piece, add_zero]
+      exact map_mem f hx)
+
+/-- The linear map underlying `submoduleLift` is the corestriction to the submodule. In particular,
+it has the same values as `f`, by `LinearMap.codRestrict_apply`. -/
+@[simp]
+theorem hom_submoduleLift : (submoduleLift hU f hf).hom =
+    f.hom.codRestrict U fun x ↦ hf (LinearMap.mem_range_self f.hom x) :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+theorem submoduleLift_comp_submoduleι : submoduleLift hU f hf ≫ M.submoduleι U hU = f :=
+  hom_ext <| by simp
 
 end Object
 
@@ -94,10 +106,9 @@ inclusions as transition maps. -/
 @[expose]
 def submoduleFunctor : ι ⥤ GradedModuleCat.{v} 𝒜 where
   obj i := M.submoduleObj (U i) (hU' i)
-  map {i j} f := ofHom (M := M.submoduleObj (U i) (hU' i)) (N := M.submoduleObj (U j) (hU' j))
-    (Submodule.inclusion (hU f.le)) (LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ by simpa using hx)
-  map_id _ := rfl
-  map_comp _ _ := rfl
+  map {i j} f := submoduleLift (hU' j) (M.submoduleι (U i) (hU' i)) (by simpa using hU f.le)
+  map_id i := (cancel_mono (M.submoduleι (U i) (hU' i))).1 (by simp)
+  map_comp {_ _ l} _ _ := (cancel_mono (M.submoduleι (U l) (hU' l))).1 (by simp)
 
 @[simp]
 theorem submoduleFunctor_obj (i : ι) :
@@ -108,7 +119,7 @@ theorem submoduleFunctor_obj (i : ι) :
 @[simp]
 theorem hom_submoduleFunctor_map {i j : ι} (f : i ⟶ j) :
     ((M.submoduleFunctor hU hU').map f).hom = Submodule.inclusion (hU f.le) :=
-  rfl
+  (rfl)
 
 /-- The inclusions of an increasing family of homogeneous submodules of `M`, as a cocone with
 point `M`. -/

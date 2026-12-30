@@ -150,14 +150,9 @@ theorem monotone_filtrationSubmodule : Monotone (filtrationSubmodule M) := fun _
 
 /-- The submodules `filtrationSubmodule M n` are homogeneous. -/
 theorem isHomogeneous_filtrationSubmodule (n : ℤ) :
-    SetLike.IsHomogeneous (gradedObj M).grading.piece (filtrationSubmodule M n) := by
-  have := gradedSMul_grading
-    (ℳ := SingerModule.grading fun d ↦ (M.grading.piece d).toAddSubgroup)
-    (fun _ _ ↦ bockstein_smul_mem_grading) fun i _ _ ↦
-      reducedPower_smul_mem_grading (bockstein_smul_mem_piece M) (reducedPower_smul_mem_piece M) i
-  exact (GradedModuleCat.isHomogeneous_ofAddSubgroups_iff _ _ _).2 fun d _ hv ↦
-    mem_filtrationSubmodule_iff.2 <|
-      isHomogeneous_filtration d (mem_filtrationSubmodule_iff.1 hv)
+    SetLike.IsHomogeneous (gradedObj M).grading.piece (filtrationSubmodule M n) :=
+  (isHomogeneous_gradedObj_iff _).2 fun d _ hv ↦ mem_filtrationSubmodule_iff.2 <|
+    isHomogeneous_filtration d (mem_filtrationSubmodule_iff.1 hv)
 
 /-- The submodules `filtrationSubmodule M n` exhaust the Singer construction. -/
 theorem iSup_filtrationSubmodule : ⨆ n, filtrationSubmodule M n = ⊤ :=
@@ -220,7 +215,8 @@ theorem finite_filtrationFunctor_obj_piece [∀ e, Module.Finite (ZMod p) (M.gra
   have h := finite_filtration_inf_grading (ℳ := fun e ↦ (M.grading.piece e).toAddSubgroup)
     (prime_sub_one_pos p).le (b := b) (fun e he ↦ by simp [hb e he]) n d
   have : Finite (((filtrationFunctor M).obj n).grading.piece d) :=
-    (gradedObj M).finite_submoduleObj_piece (isHomogeneous_filtrationSubmodule M n) <|
+    (gradedObj M).grading.finite_submodule_piece_of_finite_inter
+      (isHomogeneous_filtrationSubmodule M n) <|
       (Set.finite_coe_iff.1 h).subset fun _ hv ↦
         ⟨mem_filtrationSubmodule_iff.1 hv.1, mem_gradedObj_piece_iff.1 hv.2⟩
   exact .of_finite

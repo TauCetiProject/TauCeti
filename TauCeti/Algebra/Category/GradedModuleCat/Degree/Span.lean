@@ -153,7 +153,7 @@ module whose pieces of degree in `S` vanish. It is unique, since the projection 
 quotient is an epimorphism. -/
 def degreeSpanQuotientLift : M.degreeSpanQuotient S ⟶ N :=
   (cokernelIsColimit (M.degreeSpanι S)).desc <| CokernelCofork.ofπ f <|
-    hom_ext (LinearMap.ext fun x ↦ degreeSpan_le_ker hN f x.property)
+    hom_ext <| LinearMap.ext fun x ↦ by simpa using degreeSpan_le_ker hN f x.property
 
 /-- Composing the projection onto the quotient with the factorization of `f` recovers `f`. -/
 @[reassoc (attr := simp)]
