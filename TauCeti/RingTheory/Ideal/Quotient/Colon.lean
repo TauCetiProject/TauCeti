@@ -39,7 +39,7 @@ finite-dimensional, counting dimensions along this sequence gives
 * `IsSMulRegular.colon_singleton_eq`: `(I : b) = I` for a nonzerodivisor `b` modulo `I`.
 * `Ideal.isSMulRegular_quotient_of_isUnit_algebraMap`: an element that becomes a unit in an algebra
   is a nonzerodivisor modulo every ideal contracted from that algebra.
-* `IsSMulRegular.mul_mem_sup_span_mul_iff` and `IsSMulRegular.inf_sup_span_singleton`: a
+* `IsSMulRegular.mul_mem_sup_span_singleton_mul_iff` and `IsSMulRegular.inf_sup_span_singleton`: a
   nonzerodivisor `b` modulo `I` cancels from membership in `I + (b c)`, and
   `I ∩ (W + (b)) = W + b I` for `W ⊆ I`.
 * `TauCeti.ColonQuotient.mulColon`: multiplication by `b` from `B ⧸ (J : b)` to `B ⧸ J`.
@@ -90,8 +90,8 @@ theorem Ideal.isSMulRegular_quotient_of_isUnit_algebraMap {A B : Type*} [CommRin
 
 /-- A nonzerodivisor `b` modulo an ideal `I` of a commutative ring can be cancelled from membership
 in `I` modulo a multiple of `b`. -/
-theorem IsSMulRegular.mul_mem_sup_span_mul_iff {A : Type*} [CommRing A] {I : Ideal A} {b : A}
-    (hb : IsSMulRegular (A ⧸ I) b) {a c : A} :
+theorem IsSMulRegular.mul_mem_sup_span_singleton_mul_iff {A : Type*} [CommRing A] {I : Ideal A}
+    {b : A} (hb : IsSMulRegular (A ⧸ I) b) {a c : A} :
     b * a ∈ I ⊔ Ideal.span {b * c} ↔ a ∈ I ⊔ Ideal.span {c} := by
   simp only [Submodule.mem_sup, Ideal.mem_span_singleton]
   constructor

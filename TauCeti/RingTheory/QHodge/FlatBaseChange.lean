@@ -265,7 +265,7 @@ theorem isAdicComplete_span_singleton :
 
 /-- The quotient `D'` of `Q'` is derived complete for the powers of `ϖ`. It need not be
 separated. -/
-theorem isDerivedComplete_span_singleton
+theorem isDerivedComplete_span_singleton_proj
     (H' : IsRationalComparison (ι (1 ⊗ₜ h)) (π' : Q' →+* D') (c' : Q' →+* K'⟦X⟧)) :
     IsDerivedComplete (Ideal.span {algebraMap A A' ϖ}) D' := by
   have := B.isAdicComplete_span_singleton
@@ -362,7 +362,7 @@ theorem comap_map_completedBaseChange {F : AlgFiltration D} (hK : IsUnit (algebr
     have hreg : IsSMulRegular (D ⧸ F.ideal n) (algebraMap A D ϖ ^ s) :=
       Ideal.isSMulRegular_quotient_of_isUnit_algebraMap
         (by rw [← AlgFiltration.map_ideal, ← AlgFiltration.comap_ideal, hF]) hs
-    rwa [Submodule.restrictScalars_mem, ← hreg.mul_mem_sup_span_mul_iff, ← pow_add]
+    rwa [Submodule.restrictScalars_mem, ← hreg.mul_mem_sup_span_singleton_mul_iff, ← pow_add]
   refine add_mem ?_
     (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
   rw [← Ideal.map_map_includeRightRingHom_sup_span_pow]
@@ -519,8 +519,8 @@ theorem map_naiveFiltration_completedBaseChange_eq {F : AlgFiltration D}
   let u := π'.toLinearMap ∘ₗ ((naiveFiltration (F.completedBaseChange ϖ δ)
     (c' : Q' →+* K'⟦X⟧)).ideal n).subtype.restrictScalars A'
   have hu : ((F.completedBaseChange ϖ δ).ideal n : Set D') ⊆ LinearMap.range u := by
-    refine hcomplete.subset_range_of_subset_range_add_smul (B.isDerivedComplete_span_singleton H')
-      (Ideal.mem_span_singleton_self _) u fun y hy ↦ ?_
+    refine hcomplete.subset_range_of_subset_range_add_smul
+      (B.isDerivedComplete_span_singleton_proj H') (Ideal.mem_span_singleton_self _) u fun y hy ↦ ?_
     have hy₁ := AlgFiltration.mem_completedBaseChange_ideal.1 hy 1
     rw [← h, AlgFiltration.map_ideal, ← B.map_proj_map, pow_one] at hy₁
     have hsup := sup_le_sup_right (Ideal.map_mono (f := (π' : Q' →+* D'))
