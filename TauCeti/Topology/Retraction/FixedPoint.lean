@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homeomorph.Defs
+import Mathlib.Dynamics.FixedPoints.Basic
 
 /-!
 # The fixed-point property passes to retracts
@@ -32,8 +33,7 @@ theorem Function.LeftInverse.forall_exists_isFixedPt {r : X → Y} {i : Y → X}
     (hX : ∀ f : C(X, X), ∃ x, IsFixedPt f x) :
     ∀ g : C(Y, Y), ∃ y, IsFixedPt g y := fun g ↦ by
   obtain ⟨x, hx⟩ := hX ⟨i ∘ g ∘ r, hi.comp ((map_continuous g).comp hr)⟩
-  exact ⟨r x, by
-    simpa only [IsFixedPt, ContinuousMap.coe_mk, comp_apply, h (g (r x))] using congrArg r hx⟩
+  exact ⟨r x, hx.map fun z ↦ by simp only [ContinuousMap.coe_mk, comp_apply, h (g (r z))]⟩
 
 /-- Homeomorphic spaces have the fixed-point property together: every continuous self-map of `X`
 has a fixed point exactly when every continuous self-map of `Y` does. -/
