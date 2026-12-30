@@ -158,7 +158,7 @@ theorem isCharacterConjugation_trans_conjIso_iff
   have h' := (isCharacterConjugation_conjIso hT g⁻¹).trans h
   rw [Iso.trans_assoc, ← GaloisPoints.conjIso_mul, mul_inv_cancel, GaloisPoints.conjIso_one,
     Iso.trans_refl] at h'
-  have hu : (MulEquiv.refl _).trans u = u := MulEquiv.ext fun _ ↦ rfl
+  have hu : (MulEquiv.refl _).trans u = u := by ext; simp
   rwa [hu] at h'
 
 /-- **Isomorphisms induced by conjugation match the absolute roots.** -/
@@ -167,9 +167,8 @@ theorem IsCharacterConjugation.apply_mem_absoluteRoots_iff (h : IsCharacterConju
     Additive.ofMul (u χ) ∈ T'.absoluteRoots hT' ↔ Additive.ofMul χ ∈ T.absoluteRoots hT := by
   rw [HopfIdeal.mem_absoluteRoots_iff, HopfIdeal.mem_absoluteRoots_iff, toMul_ofMul, toMul_ofMul,
     (isCharacterConjugation_iff.mp h).apply_mem_nontrivialAdjointWeights_iff,
-    ← Derivation.nontrivialAdjointWeights_comp_bialgEquiv (_root_.CommHopfAlgCat.ofIso e)]
-  -- The bialgebra map underlying `CommHopfAlgCat.ofIso e` is `e.hom.hom` by definition.
-  rfl
+    ← Derivation.nontrivialAdjointWeights_comp_bialgEquiv (_root_.CommHopfAlgCat.ofIso e),
+    CommHopfAlgCat.coe_ofIso]
 
 /-- **The absolute Galois group acts on the isomorphisms induced by conjugation**: if `u` is induced
 by conjugation through `ψ`, and `σ(ψ) = ψ ∘ Ad(g)` for a point `g` of `G` over the algebraic
@@ -212,6 +211,9 @@ theorem exists_isCharacterConjugation
       BialgHom.characterRestriction_eq_iff, map_zero]
   let ε : FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H' ≅
       FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H := ObjectProperty.isoMk _ e
+  have hε : FiniteTypeCommHopfAlgCat.toBialgHom ε.hom = e.hom.hom := by
+    simp only [ε, ObjectProperty.isoMk_hom, FiniteTypeCommHopfAlgCat.toBialgHom,
+      ObjectProperty.homMk_hom]
   have he : Function.Surjective e.hom.hom := (ConcreteCategory.bijective_of_isIso e.hom).2
   obtain ⟨g, hg⟩ := h'.exists_conjugate_eq (h.comapOfIso ε)
   simp only [isCharacterConjugation_iff]
@@ -219,8 +221,7 @@ theorem exists_isCharacterConjugation
     (by rw [BialgHom.coe_comp]; exact (hsurj hT).comp he) (hsurj hT')
     (Eq.trans ?_ (hg.symm.trans (congrArg (conjugate · g) ?_)))
   · ext x
-    rw [mem_comapOfSurjective]
-    exact (mem_kerOfSurjective ..).trans (hker hT (e.hom.hom x))
+    rw [mem_comapOfSurjective, mem_kerOfSurjective, BialgHom.comp_apply, hε, hker hT]
   · ext x
     exact ((mem_kerOfSurjective ..).trans (hker hT' x)).symm
 

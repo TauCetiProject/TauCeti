@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinvariants
-public import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Coinvariants
 
 /-!
@@ -23,10 +22,6 @@ rather than having `Coinvariants (ρ.comp ψ)` as its source. It therefore appli
 which is a restriction by a theorem and not by definition, and its identity and composition laws are
 equalities between maps with the same source.
 
-An equivalence of representations of `G` induces an isomorphism on coinvariants
-(`Representation.Coinvariants.congr`), also after restriction to `G'`, and these isomorphisms
-commute with the maps `V_{G'} → V_G`.
-
 For a normal subgroup `S` of a group `G`, the group `G` acts on `V_S`, and `V_S → V_G` identifies
 `V_G` with the coinvariants of this action. The action is Mathlib's `Representation.toCoinvariants`;
 `Representation.toCoinvariantsOfEq` is the same action for a representation of `S` which is the
@@ -34,8 +29,6 @@ restriction of `ρ` by a theorem.
 
 ## Main definitions
 
-* `Representation.Coinvariants.congr e`: the isomorphism of coinvariants induced by an equivalence
-  of representations `e`.
 * `Representation.Coinvariants.compMap ρ ψ h`: the map `V_{G'} → V_G` for `h : ρ' = ρ.comp ψ`.
 * `Representation.toCoinvariantsOfEq ρ S h`: the action of `G` on `V_S`, for a normal subgroup `S`
   and `h : ρ' = ρ.comp S.subtype`.
@@ -44,8 +37,8 @@ restriction of `ρ` by a theorem.
 
 * `Representation.Coinvariants.compMap_bijective`: the map `V_{G'} → V_G` is bijective if `ρ'` and
   `ρ` have the same operators, for instance if `ψ` is surjective.
-* `Representation.Coinvariants.compMap_congr_res`: the isomorphisms induced by an equivalence of
-  representations of `G` commute with the maps `V_{G'} → V_G`.
+* `Representation.Coinvariants.compMap_comp_map`: the maps `V_{G'} → V_G` commute with those induced
+  by intertwining maps.
 * `Representation.Coinvariants.ker_compMap_subtype`: the kernel of `V_S → V_G` is the coinvariant
   kernel of the action of `G` on `V_S`.
 * `Representation.coinvariantsKer_eq_range_of_forall_map_mem_zpowers`: if `G'` acts through the
@@ -57,43 +50,6 @@ restriction of `ρ` by a theorem.
 public section
 
 namespace Representation.Coinvariants
-
-section Congr
-
-variable {k G V W U : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
-  [AddCommGroup W] [Module k W] [AddCommGroup U] [Module k U] {ρ : Representation k G V}
-  {σ : Representation k G W} {τ : Representation k G U}
-
-/-- **An equivalence of representations induces an isomorphism on coinvariants.** -/
-noncomputable def congr (e : ρ.Equiv σ) : Coinvariants ρ ≃ₗ[k] Coinvariants σ :=
-  .ofBijective (map ρ σ e.toIntertwiningMap)
-    (e.toIntertwiningMap.coinvariantsMap_bijective e.toLinearEquiv.bijective)
-
-/-- The isomorphism on coinvariants sends the class of `v` to the class of `e v`. -/
-@[simp]
-theorem congr_mk (e : ρ.Equiv σ) (v : V) : congr e (mk ρ v) = mk σ (e v) := by
-  rw [congr, LinearEquiv.ofBijective_apply]
-  exact map_mk ..
-
-variable (ρ) in
-/-- The identity induces the identity on coinvariants. -/
-@[simp]
-theorem congr_refl : congr (.refl ρ) = LinearEquiv.refl k (Coinvariants ρ) :=
-  LinearEquiv.toLinearMap_injective <| hom_ext <| LinearMap.ext fun v ↦ by simp
-
-/-- A composite equivalence induces the composite on coinvariants. -/
-@[simp]
-theorem congr_trans (e : ρ.Equiv σ) (e' : σ.Equiv τ) :
-    congr (e.trans e') = (congr e).trans (congr e') :=
-  LinearEquiv.toLinearMap_injective <| hom_ext <| LinearMap.ext fun v ↦ by simp
-
-/-- The inverse equivalence induces the inverse on coinvariants. -/
-@[simp]
-theorem congr_symm (e : ρ.Equiv σ) : congr e.symm = (congr e).symm :=
-  LinearEquiv.toLinearMap_injective <| hom_ext <| LinearMap.ext fun w ↦ by
-    simp [LinearEquiv.eq_symm_apply]
-
-end Congr
 
 variable {k G G' G'' V : Type*} [CommRing k] [Monoid G] [Monoid G'] [Monoid G''] [AddCommGroup V]
   [Module k V] (ρ : Representation k G V) {ρ' : Representation k G' V} (ψ : G' →* G)
@@ -144,14 +100,14 @@ theorem compMap_comp {ρ'' : Representation k G'' V} (φ : G'' →* G') (h' : ρ
       compMap ρ (ψ.comp φ) (by rw [h', h, MonoidHom.comp_assoc]) :=
   hom_ext <| by simp only [LinearMap.comp_assoc, compMap_comp_mk]
 
-/-- **The isomorphisms induced by an equivalence of representations of `G` commute with the maps
-`V_{G'} → V_G`.** -/
-@[simp]
-theorem compMap_congr_res {W : Type*} [AddCommGroup W] [Module k W] {ρ : Representation k G V}
-    {σ : Representation k G W} (e : ρ.Equiv σ) (ψ : G' →* G) (c : Coinvariants (ρ.comp ψ)) :
-    compMap σ ψ rfl (congr (e.res ψ) c) = congr e (compMap ρ ψ rfl c) := by
-  obtain ⟨v, rfl⟩ := mk_surjective _ c
-  simp
+/-- **The maps `V_{G'} → V_G` are natural in `V`**: let `f : V → W` be an intertwining map for `G`
+and let `f'` be the same map as an intertwining map for the restrictions to `G'`. The maps which
+`f'` and `f` induce on coinvariants commute with `V_{G'} → V_G` and `W_{G'} → W_G`. -/
+theorem compMap_comp_map {W : Type*} [AddCommGroup W] [Module k W] {σ : Representation k G W}
+    (f : ρ.IntertwiningMap σ) {σ' : Representation k G' W} (h' : σ' = σ.comp ψ)
+    {f' : ρ'.IntertwiningMap σ'} (hf : ∀ v, f' v = f v) :
+    compMap σ ψ h' ∘ₗ map ρ' σ' f' = map ρ σ f ∘ₗ compMap ρ ψ h :=
+  hom_ext <| LinearMap.ext fun v ↦ by simp [hf]
 
 /-- The kernel of `V_{G'} → V_G` is the image of the coinvariant kernel of `ρ`. -/
 theorem ker_compMap : LinearMap.ker (compMap ρ ψ h) = (ker ρ).map (mk ρ') := by

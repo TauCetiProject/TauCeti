@@ -36,7 +36,8 @@ Here the point is existentially quantified, and there are two subgroups.
 * `BialgHom.isConjugationEquiv_refl`, `BialgHom.IsConjugationEquiv.symm` and
   `BialgHom.IsConjugationEquiv.trans`: these isomorphisms form a groupoid.
 * `BialgHom.IsConjugationEquiv.comp_right`: homomorphisms of affine groups preserve them.
-* `BialgHom.exists_isConjugationEquiv`: they exist for conjugate diagonalizable subgroups.
+* `BialgHom.exists_isConjugationEquiv`: they exist for conjugate closed diagonalizable
+  subgroups over a base with connected spectrum.
 * `BialgHom.isConjugationEquiv_self_iff`: for one subgroup they are the Weyl group.
 * `BialgHom.IsConjugationEquiv.symm_trans_trans_mem_weylGroup_iff`: they match the Weyl groups.
 * `BialgHom.IsConjugationEquiv.apply_mem_nontrivialAdjointWeights_iff`: they match the nontrivial
@@ -137,9 +138,9 @@ variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGrou
   [ConnectedSpace (PrimeSpectrum R)] {π : H →ₐc[R] MonoidAlgebra R X}
   {ρ : H →ₐc[R] MonoidAlgebra R Y}
 
-/-- **Conjugate diagonalizable subgroups have isomorphic character groups**, through an isomorphism
-induced by conjugation: here `D(X)` and `D(Y)` are closed subgroups of `G` with
-`D(X) = g D(Y) g⁻¹`. -/
+/-- **Over a base with connected spectrum, conjugate diagonalizable subgroups have isomorphic
+character groups**, through an isomorphism induced by conjugation: here `D(X)` and `D(Y)` are closed
+subgroups of `G` with `D(X) = g D(Y) g⁻¹`. -/
 theorem exists_isConjugationEquiv (hπ : Function.Surjective π) (hρ : Function.Surjective ρ)
     {g : WithConv (H →ₐ[R] R)}
     (h : HopfIdeal.kerOfSurjective π hπ = (HopfIdeal.kerOfSurjective ρ hρ).conjugate g) :

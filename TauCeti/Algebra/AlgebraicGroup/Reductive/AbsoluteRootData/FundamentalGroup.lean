@@ -46,7 +46,8 @@ In contrast, the Galois modules `X_*(T)` and `X_*(T')` need not be isomorphic.
 * `TauCeti.AbsoluteRootData.IsConjugation.fundamentalGroupEquiv_eq`: every conjugation of maximal
   tori induces the canonical isomorphism.
 * `TauCeti.AbsoluteRootData.fundamentalGroupEquiv_fundamentalGroupRepresentation`: the canonical
-  isomorphism commutes with the Galois actions.
+  isomorphism commutes with the actions of the Galois automorphisms which change `ψ` by an inner
+  automorphism.
 * `TauCeti.AbsoluteRootData.fundamentalGroupEquiv_self`,
   `TauCeti.AbsoluteRootData.fundamentalGroupEquiv_trans` and
   `TauCeti.AbsoluteRootData.fundamentalGroupEquiv_symm`: the canonical isomorphisms are compatible.
@@ -241,8 +242,7 @@ of `π₁(GL₂)`, although it is not trivial on the cocharacters of the torus. 
 theorem fundamentalGroupEquiv_conjIso (g : GaloisPoints k H.obj (AlgebraicClosure k)) :
     D.fundamentalGroupEquiv D (GaloisPoints.conjIso g) =
       LinearEquiv.refl ℤ D.fundamentalGroup := by
-  rw [← Iso.refl_trans (GaloisPoints.conjIso g), fundamentalGroupEquiv_trans_conjIso,
-    fundamentalGroupEquiv_self]
+  rw [fundamentalGroupEquiv, comparison_conjIso, Equiv.fundamentalGroupEquiv_id]
 
 /-- **The canonical isomorphisms of algebraic fundamental groups compose.** -/
 @[simp]

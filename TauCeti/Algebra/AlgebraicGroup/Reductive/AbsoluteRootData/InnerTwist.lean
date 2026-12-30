@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.InnerTwist
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.FundamentalGroup
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
+import TauCeti.RepresentationTheory.Coinvariants.Congr
 
 /-!
 # Inner twists and the algebraic fundamental group
@@ -47,13 +48,17 @@ coordinate algebra of `G'` to that of `G`. The case `G' = G`, with `ψ` the iden
   based root data of an inner twist commutes with the Galois actions.
 * `TauCeti.AbsoluteRootData.ker_galoisAction_eq_of_isInnerTwist`: the same Galois automorphisms act
   trivially on the based root data of `G` and `G'`.
-* `TauCeti.AbsoluteRootData.fundamentalGroupRepresentationEquiv_trans_conjIso`: the isomorphism of
-  Galois modules only depends on `ψ` up to inner automorphisms.
+* `TauCeti.AbsoluteRootData.fundamentalGroupRepresentationEquiv_trans_conjIso` and
+  `TauCeti.AbsoluteRootData.fundamentalGroupCoinvariantsEquiv_trans_conjIso`: the isomorphisms of
+  Galois modules and on coinvariants only depend on `ψ` up to inner automorphisms.
 * `TauCeti.AbsoluteRootData.compMap_fundamentalGroupCoinvariantsEquiv`: the isomorphisms on
   coinvariants commute with the projections `π₁(G)_Γ' → π₁(G)_Γ`.
 
 ## References
 
+* M. Kisin, K. Madapusi Pera, S. W. Shin, *Honda–Tate theory for Shimura varieties*, Duke Math. J.
+  171 (2022), Notational conventions, for the invariance of the algebraic fundamental group under
+  inner twists.
 * M. Borovoi, *Abelian Galois cohomology of reductive groups*, Mem. Amer. Math. Soc. 626 (1998),
   §1.
 * T. A. Springer, *Reductive groups*, §3.2.
@@ -128,6 +133,14 @@ theorem fundamentalGroupRepresentationEquiv_trans_conjIso (h : IsInnerTwist e)
   ext c
   simp
 
+/-- **Inner automorphisms of `G` induce the identity of the Galois module `π₁(G)`.** -/
+@[simp]
+theorem fundamentalGroupRepresentationEquiv_conjIso
+    (g : GaloisPoints k H.obj (AlgebraicClosure k)) :
+    D.fundamentalGroupRepresentationEquiv D (isInnerTwist_conjIso g) = .refl _ := by
+  ext c
+  simp
+
 /-- **The isomorphisms of Galois modules of inner twists compose.** -/
 @[simp]
 theorem fundamentalGroupRepresentationEquiv_trans (h : IsInnerTwist e) (h' : IsInnerTwist e') :
@@ -142,8 +155,10 @@ twist. -/
 @[simp]
 theorem fundamentalGroupRepresentationEquiv_symm (h : IsInnerTwist e) :
     (D.fundamentalGroupRepresentationEquiv D' h).symm =
-      D'.fundamentalGroupRepresentationEquiv D h.symm :=
-  Representation.Equiv.ext <| funext <| LinearEquiv.congr_fun (D.fundamentalGroupEquiv_symm D' e)
+      D'.fundamentalGroupRepresentationEquiv D h.symm := by
+  ext c
+  apply EquivLike.injective (D.fundamentalGroupRepresentationEquiv D' h)
+  simp
 
 /-! ### Coinvariants -/
 
@@ -163,15 +178,37 @@ groups. -/
 @[simp]
 theorem fundamentalGroupCoinvariantsEquiv_mk (h : IsInnerTwist e) (c : D.fundamentalGroup) :
     D.fundamentalGroupCoinvariantsEquiv D' f h (Coinvariants.mk _ c) =
-      Coinvariants.mk _ (D.fundamentalGroupEquiv D' e c) :=
-  (Coinvariants.congr_mk ((D.fundamentalGroupRepresentationEquiv D' h).res f) c).trans <|
-    congrArg _ <| (Representation.Equiv.res_apply _ f c).trans <|
-      D.fundamentalGroupRepresentationEquiv_apply D' h c
+      Coinvariants.mk _ (D.fundamentalGroupEquiv D' e c) := by
+  rw [fundamentalGroupCoinvariantsEquiv]
+  -- The semiring structure on `ℤ` is found through its commutative ring structure in the general
+  -- lemma, and directly here. The two agree only after unfolding, so `rw` does not apply the lemma.
+  exact (Coinvariants.congr_mk _ c).trans <| by
+    rw [Representation.Equiv.res_apply, fundamentalGroupRepresentationEquiv_apply]
 
 /-- The isomorphism on coinvariants for an absolute root datum and itself is the identity. -/
 @[simp]
 theorem fundamentalGroupCoinvariantsEquiv_self :
     D.fundamentalGroupCoinvariantsEquiv D f (isInnerTwist_refl _ _) = .refl ℤ _ := by
+  ext c
+  obtain ⟨c, rfl⟩ := Coinvariants.mk_surjective _ c
+  simp
+
+/-- **The isomorphism on coinvariants only depends on the inner twist `ψ` up to inner automorphisms
+of `G`**: `ψ` and `ψ ∘ Ad(g)` give the same one. -/
+@[simp]
+theorem fundamentalGroupCoinvariantsEquiv_trans_conjIso (h : IsInnerTwist e)
+    (g : GaloisPoints k H.obj (AlgebraicClosure k)) :
+    D.fundamentalGroupCoinvariantsEquiv D' f ((isInnerTwist_conjIso g).trans h) =
+      D.fundamentalGroupCoinvariantsEquiv D' f h := by
+  ext c
+  obtain ⟨c, rfl⟩ := Coinvariants.mk_surjective _ c
+  simp
+
+/-- Inner automorphisms of `G` induce the identity on the coinvariants of `π₁(G)`. -/
+@[simp]
+theorem fundamentalGroupCoinvariantsEquiv_conjIso
+    (g : GaloisPoints k H.obj (AlgebraicClosure k)) :
+    D.fundamentalGroupCoinvariantsEquiv D f (isInnerTwist_conjIso g) = .refl ℤ _ := by
   ext c
   obtain ⟨c, rfl⟩ := Coinvariants.mk_surjective _ c
   simp
@@ -206,7 +243,15 @@ theorem compMap_fundamentalGroupCoinvariantsEquiv (φ : Γ' →* Γ) (h : IsInne
       D.fundamentalGroupCoinvariantsEquiv D' f h
         (Coinvariants.compMap (D.fundamentalGroupRepresentation.comp f) φ
           (MonoidHom.comp_assoc φ f _).symm c) := by
-  obtain ⟨c, rfl⟩ := Coinvariants.mk_surjective _ c
-  simp
+  have h' := Coinvariants.compMap_comp_map (D.fundamentalGroupRepresentation.comp f) φ
+    (MonoidHom.comp_assoc φ f _).symm
+    ((D.fundamentalGroupRepresentationEquiv D' h).res f).toIntertwiningMap
+    (MonoidHom.comp_assoc φ f _).symm
+    (f' := ((D.fundamentalGroupRepresentationEquiv D' h).res (f.comp φ)).toIntertwiningMap)
+    fun c ↦ by simp
+  rw [← Coinvariants.toLinearMap_congr, ← Coinvariants.toLinearMap_congr] at h'
+  rw [fundamentalGroupCoinvariantsEquiv, fundamentalGroupCoinvariantsEquiv]
+  -- As in `fundamentalGroupCoinvariantsEquiv_mk`, the structures on `ℤ` agree after unfolding.
+  exact LinearMap.congr_fun h' c
 
 end TauCeti.AbsoluteRootData

@@ -264,10 +264,11 @@ theorem isConjugationEquiv_characterRestriction_iff
 
 variable {hK hK'}
 
-/-- **The automorphisms of the splitting field preserve the isomorphisms induced by conjugation**:
-if `w` is induced by conjugation in `G'_K`, through the homomorphism `ψ : G_K → G'_K` with
-coordinate map `e`, then the conjugate of `w` by the actions of `σ` on the characters of `T_K` and
-of `T'_K` is induced by conjugation through the conjugate of `ψ` by `σ`. -/
+/-- **The automorphisms of the splitting field carry the isomorphisms induced by conjugation through
+`ψ` to those induced through the conjugates of `ψ`**: if `w` is induced by conjugation in `G'_K`,
+through the homomorphism `ψ : G_K → G'_K` with coordinate map `e`, then the conjugate of `w` by the
+actions of `σ` on the characters of `T_K` and of `T'_K` is induced by conjugation through the
+conjugate of `ψ` by `σ`. -/
 theorem IsConjugationEquiv.conj_toMulAut (σ : K ≃ₐ[k] K)
     {w : GroupLike K (K ⊗[k] A) ≃* GroupLike K (K ⊗[k] B)}
     (hw : ((f.characterRestriction hK).comp e).IsConjugationEquiv

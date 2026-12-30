@@ -47,8 +47,8 @@ and `f` are given by coordinate maps in the opposite direction.
 
 ## Main results
 
-* `TauCeti.RigidInnerTwist.isInnerTwist`: the isomorphism `ψ` of a rigid inner twist is an inner
-  twist in the sense of `TauCeti.GaloisPoints.IsInnerTwist`.
+* `TauCeti.RigidInnerTwist.isInnerTwist`: if `π` is surjective, the isomorphism `ψ` of a rigid
+  inner twist is an inner twist in the sense of `TauCeti.GaloisPoints.IsInnerTwist`.
 * `TauCeti.RigidInnerTwist.hom_ext`: an isomorphism `(f, g)` is determined by `g`.
 
 ## References

@@ -56,12 +56,16 @@ for the inner forms of `G`.
   `TauCeti.AbsoluteRootData.symm_comparison`: the canonical equivalences are compatible.
 * `TauCeti.AbsoluteRootData.comparison_trans_conjIso`: the canonical equivalence only depends on `ψ`
   up to inner automorphisms.
+* `TauCeti.AbsoluteRootData.comparison_conjIso`: the canonical equivalence of an absolute root datum
+  with itself through an inner automorphism is the identity.
 * `TauCeti.AbsoluteRootData.IsConjugation.torusGaloisAction_mul_inv_mem_weylGroup`: conjugations
-  intertwine the Galois actions on the root data of the tori up to the Weyl group.
+  intertwine the actions on the root data of the tori, up to the Weyl group, of the Galois
+  automorphisms which change `ψ` by an inner automorphism.
 * `TauCeti.AbsoluteRootData.autCongr_comparison_galoisAction`: the canonical equivalence intertwines
-  the Galois actions on the based root data.
-* `TauCeti.AbsoluteRootData.galoisAction_eq_one_congr`: whether a Galois automorphism acts trivially
-  on the based root datum depends only on the group.
+  the actions of these Galois automorphisms on the based root data.
+* `TauCeti.AbsoluteRootData.galoisAction_eq_one_congr`: a Galois automorphism which changes `ψ` by
+  an inner automorphism acts trivially on the based root datum of `D` exactly when it does on that
+  of `D'`.
 
 ## References
 
@@ -233,8 +237,8 @@ conjugation**: `ψ` and `ψ ∘ Ad(g)` induce the same ones. -/
 @[simp]
 theorem isConjugation_trans_conjIso_iff {f : D.rootDatum.Equiv D'.rootDatum}
     (g : GaloisPoints k H.obj (AlgebraicClosure k)) :
-    D.IsConjugation D' (e ≪≫ GaloisPoints.conjIso g) f ↔ D.IsConjugation D' e f :=
-  HopfIdeal.isCharacterConjugation_trans_conjIso_iff g
+    D.IsConjugation D' (e ≪≫ GaloisPoints.conjIso g) f ↔ D.IsConjugation D' e f := by
+  rw [isConjugation_iff, HopfIdeal.isCharacterConjugation_trans_conjIso_iff, isConjugation_iff]
 
 /-- The inverse of an equivalence induced by conjugation through `ψ` is induced by conjugation
 through `ψ⁻¹`. -/
@@ -379,6 +383,14 @@ theorem comparison_trans_conjIso (g : GaloisPoints k H.obj (AlgebraicClosure k))
     D.comparison D' (e ≪≫ GaloisPoints.conjIso g) = D.comparison D' e :=
   comparison_eq_iff.mpr ⟨(isConjugation_trans_conjIso_iff g).mpr (D.isConjugation_comparison D' e),
     D.map_base_comparison D' e⟩
+
+variable (D) in
+/-- The canonical equivalence of an absolute root datum with itself through an inner automorphism of
+`G` is the identity. -/
+@[simp]
+theorem comparison_conjIso (g : GaloisPoints k H.obj (AlgebraicClosure k)) :
+    D.comparison D (GaloisPoints.conjIso g) = Equiv.id D.rootDatum := by
+  rw [← Iso.refl_trans (GaloisPoints.conjIso g), comparison_trans_conjIso, comparison_self]
 
 variable (D D' D'' e e') in
 /-- **The canonical equivalences are compatible with composition.** -/

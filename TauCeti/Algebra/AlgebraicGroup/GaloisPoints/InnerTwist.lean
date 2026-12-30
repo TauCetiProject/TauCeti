@@ -13,15 +13,17 @@ public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 Let `G` and `G'` be affine groups over a commutative ring `k`, and let `L` be a commutative
 `k`-algebra, for instance an algebraic closure of a field `k`. An isomorphism `ψ : G_L ≃ G'_L` is
 an *inner twist* if it is Galois-equivariant up to inner automorphisms: for every automorphism `σ`
-of `L` over `k` there is a point `g ∈ G(L)` with `σ(ψ) = ψ ∘ Ad(g)`. Then `G'` is an inner form of
-`G`. The predicate `TauCeti.GaloisPoints.IsInnerTwist` only asserts that the points `g` exist. They
-need not form a cocycle, as they are determined by `ψ` only up to the center, whereas pure and rigid
-inner twists (`TauCeti.PureInnerTwist` and `TauCeti.RigidInnerTwist`) contain a choice of a cocycle.
+of `L` over `k` there is a point `g ∈ G(L)` with `σ(ψ) = ψ ∘ Ad(g)`. The predicate
+`TauCeti.GaloisPoints.IsInnerTwist` only asserts that the points `g` exist. They need not form a
+cocycle, as they are determined by `ψ` only up to the center, whereas pure and rigid inner twists
+(`TauCeti.PureInnerTwist` and `TauCeti.RigidInnerTwist`) contain a choice of a cocycle.
 
-The inner automorphisms are those of points of `G(L)`. Over an algebraically closed field `L` and
-for `G` of finite type, every `L`-point of `G` modulo its center lifts to `G(L)`, so this is the
-usual definition. Over other `L` an inner automorphism of `G_L` can fail to come from a point of
-`G(L)`.
+If `L` is a Galois extension of a field `k`, then an inner twist makes `G'` an inner form of `G`. If
+moreover `L` is an algebraic closure of `k`, so that `k` is perfect, and `G` is of finite type, then
+this is the usual definition, because every `L`-point of `G` modulo its center lifts to `G(L)`. For
+other `L`, an inner automorphism of `G_L` can fail to come from a point of `G(L)`. If `L` is not a
+Galois extension of `k`, then the predicate is only the condition above: `L` can have few
+automorphisms over `k`, and `G'` need not be an inner form of `G`.
 
 Affine groups are represented by their coordinate Hopf algebras, so `ψ` is given by its coordinate
 map `e`, from the coordinate algebra of `G'_L` to that of `G_L`.
