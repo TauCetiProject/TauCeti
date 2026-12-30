@@ -80,7 +80,8 @@ theorem isUniformEmbedding_tensorProductToHahnModule [Module.Projective R V] :
 
 /-- **Currents are vector-valued Laurent series**, topologically: for a finitely presented
 coefficient module the coefficient comparison `R((t)) ⊗[R] V → V((t))` is a homeomorphism, linear
-over `R((t))`. -/
+over `R((t))`. The algebraic equivalence `HahnModule.tensorProductEquiv` has the same forward map;
+it is stated over commutative semirings, and there only for finite free modules. -/
 def hahnModuleEquiv [Module.FinitePresentation R V] :
     currentAlgebra R V ≃L[R⸨X⸩] _root_.HahnModule ℤ R V :=
   let e := LinearEquiv.ofBijective _
