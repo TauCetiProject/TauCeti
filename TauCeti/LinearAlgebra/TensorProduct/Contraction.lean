@@ -22,6 +22,8 @@ has this property for all tensors (`LinearMap.sum_tensorComponent_tmul`).
 
 ## Main results
 
+* `LinearMap.apply_tensorComponent_unit_products`: contracting two overlapping tensors in
+  either order reduces to a product in their common factor.
 * `TensorProduct.smul_eq_zero_of_sum_tmul_eq_zero`: if `∑ₙ pₙ ⊗ wₙ = 0` and `φ(wₙ) = 0` for `n ≠ m`,
   then `φ(wₘ) pₘ = 0`.
 * `Submodule.FG.exists_forall_sum_tensorComponent_tmul_eq`: the reconstruction of the tensors
@@ -70,3 +72,31 @@ theorem Submodule.FG.exists_forall_sum_tensorComponent_tmul_eq {R W : Type*} [Co
   have := congrArg (v.lTensor M) (LinearMap.sum_tensorComponent_tmul (fun j ↦ Pi.single j 1)
     (fun j ↦ .proj j) (fun x ↦ (pi_eq_sum_univ' x).symm) (c.lTensor M z))
   simpa only [map_sum, LinearMap.lTensor_tmul, LinearMap.tensorComponent_lTensor, hz] using this
+
+namespace LinearMap
+
+open TensorProduct
+
+/-- Pair the products of `u ⊗ 1` and `1 ⊗ v` with three linear functionals. Contracting the
+outer factors first leaves a product in the middle algebra, in the same order. -/
+theorem apply_tensorComponent_unit_products {R A B C : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [Semiring B] [Algebra R B] [Semiring C] [Algebra R C]
+    (f : A →ₗ[R] R) (g : B →ₗ[R] R) (h : C →ₗ[R] R) (u : A ⊗[R] B) (v : B ⊗[R] C) :
+    let L := TensorProduct.assoc R A B C (u ⊗ₜ[R] 1)
+    let P := (1 : A) ⊗ₜ[R] v
+    let x := TensorProduct.lid R B (f.rTensor B u)
+    let y := tensorComponent h v
+    let pair := f ∘ₗ tensorComponent g ∘ₗ (tensorComponent h).lTensor A
+    pair (L * P) = g (x * y) ∧ pair (P * L) = g (y * x) := by
+  dsimp only
+  induction u using TensorProduct.inductionOn with
+  | add u u' hu hu' =>
+    simp only [add_tmul, map_add, add_mul, mul_add, hu.1, hu.2, hu'.1, hu'.2, and_self]
+  | tmul a b =>
+    induction v using TensorProduct.inductionOn with
+    | add v v' hv hv' =>
+      simp only [tmul_add, map_add, add_mul, mul_add, hv.1, hv.2, hv'.1, hv'.2, and_self]
+    | tmul c d =>
+      simp [mul_comm, mul_assoc]
+
+end LinearMap

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 /-!
 # Transposition of convolution
 
-A pair of linear maps from a coalgebra to a finite projective algebra and their
+Linear maps from a module with comultiplication to a finite projective algebra and their
 transposes give the same scalar when convolved and paired. This allows convolution
 identities such as the weak antipode laws to pass to the dual.
 -/
@@ -22,7 +22,7 @@ open scoped Coalgebra
 
 namespace TauCeti.ConvolutionDual
 
-variable {R A B : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] [Coalgebra R A]
+variable {R A B : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] [CoalgebraStruct R A]
   [Semiring B] [Algebra R B] [Module.Finite R B] [Module.Projective R B]
 
 /-- If `F` and `G` are transposes of `f` and `g`, then the convolution of `F` and `G`

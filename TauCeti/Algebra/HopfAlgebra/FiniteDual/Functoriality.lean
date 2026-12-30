@@ -222,6 +222,26 @@ theorem tensor_eq_of_forall_tensorComponent_evalAlgEquiv_eq {M : Type*} [AddComm
   rw [← hφ]
   exact h _
 
+open LinearMap (tensorComponent) in
+variable {k H} in
+/-- Triple tensors of finite duals are determined by pairing with all triples of elements
+of the original algebra. -/
+theorem triple_ext {s t : ConvolutionDual k H ⊗[k]
+    (ConvolutionDual k H ⊗[k] ConvolutionDual k H)}
+    (h : ∀ a b c : H,
+      let pair := (evalAlgEquiv k H a).ofConv ∘ₗ tensorComponent (evalAlgEquiv k H b).ofConv ∘ₗ
+        (tensorComponent (evalAlgEquiv k H c).ofConv).lTensor (ConvolutionDual k H)
+      pair s = pair t) : s = t := by
+  apply (TensorProduct.assoc k _ _ _).symm.injective
+  apply tensor_eq_of_forall_tensorComponent_evalAlgEquiv_eq
+  intro c
+  apply tensor_eq_of_forall_tensorComponent_evalAlgEquiv_eq
+  intro b
+  apply WithConv.ofConv_injective
+  ext a
+  simpa only [LinearMap.comp_apply, evalAlgEquiv_apply_apply,
+    LinearMap.tensorComponent_assoc_symm] using h a b c
+
 end AlgebraEvaluation
 
 section Evaluation

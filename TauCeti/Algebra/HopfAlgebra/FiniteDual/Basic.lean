@@ -70,7 +70,7 @@ namespace ConvolutionDual
 section Evaluation
 
 variable {k : Type u} {H : Type v} [CommSemiring k] [AddCommMonoid H] [Module k H]
-  [Coalgebra k H]
+  [CoalgebraStruct k H]
 
 open scoped _root_.Coalgebra
 
@@ -377,6 +377,14 @@ theorem evalAlgEquiv_symm_apply_apply
     phi.ofConv ((evalAlgEquiv k H).symm Phi) = Phi.ofConv phi := by
   rw [← evalAlgEquiv_apply_apply]
   simp
+
+variable {k H} in
+/-- Pairing the dual coproduct with evaluations at `x` and `y` evaluates the functional
+at their product. -/
+theorem mul_map_eval_comul (φ : ConvolutionDual k H) (x y : H) :
+    LinearMap.mul' k k (TensorProduct.map (evalAlgEquiv k H x).ofConv
+      (evalAlgEquiv k H y).ofConv (Coalgebra.comul φ)) = φ.ofConv (x * y) := by
+  rw [← LinearMap.convMul_apply, ← map_mul, evalAlgEquiv_apply_apply]
 
 end AlgebraEvaluation
 
