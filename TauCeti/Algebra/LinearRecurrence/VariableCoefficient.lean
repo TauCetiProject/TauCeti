@@ -339,13 +339,13 @@ when the initial value vanishes, as it does for the denominator continuants. -/
 theorem IsRecurrenceSolution.mul_of_succ_eq_mul [NonUnitalCommSemiring K]
     {a b c d f : ℕ → K}
     (hf : IsRecurrenceSolution a b f)
-    (hd : ∀ n, 1 ≤ n → d (n + 1) = d n * c n) (h₀ : d 1 = d 0 * c 0 ∨ f 0 = 0) :
+    (hd : ∀ n, 1 ≤ n → d (n + 1) = d n * c n) (h₀ : d 1 * f 0 = d 0 * c 0 * f 0) :
     IsRecurrenceSolution (fun n => c (n - 1) * c n * a n) (fun n => c n * b n)
       (fun n => d n * f n) := by
   refine isRecurrenceSolution_iff.2 fun n hn => ?_
   have hprev : d n * f (n - 1) = d (n - 1) * c (n - 1) * f (n - 1) := by
     rcases hn.eq_or_lt with rfl | h
-    · rcases h₀ with h | h <;> simp [h]
+    · exact h₀
     · rw [← hd _ (by omega : 1 ≤ n - 1), Nat.sub_add_cancel hn]
   rw [hd n hn, hf.eq hn]
   rw [mul_add, ← mul_assoc (d n * c n) (a n), mul_right_comm (d n * c n) (a n),

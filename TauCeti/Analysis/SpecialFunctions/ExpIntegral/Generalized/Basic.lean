@@ -437,6 +437,7 @@ theorem expIntegralELog_one_left (w : ℂ) :
 
 /-- The junk value `E_p(x) = 0` for `Re p ≥ 1` and `x ≤ 0`: the ray integral defining
 `Γ(1 − p, x)` diverges at `t = −x`, so its Bochner integral is zero. -/
+@[simp]
 theorem expIntegralE_ofReal_of_nonpos {p : ℂ} {x : ℝ} (hp : 1 ≤ p.re) (hx : x ≤ 0) :
     expIntegralE p x = 0 := by
   rw [expIntegralE_ofReal, integral_undef, mul_zero]

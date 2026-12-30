@@ -321,9 +321,9 @@ theorem contFrac_contsAux_mul_mul {a b c : ℕ → K} (n : ℕ) :
       ⟨(∏ k ∈ range n, c k) * ((contFrac a b).contsAux n).a,
         (∏ k ∈ Ico 1 n, c k) * ((contFrac a b).contsAux n).b⟩ := by
   have ha := IsRecurrenceSolution.mul_of_succ_eq_mul (c := c) (d := fun m => ∏ k ∈ range m, c k)
-    (contFrac_contsAux_a_recurrence a b) (fun m _ => prod_range_succ c m) (Or.inl (by simp))
+    (contFrac_contsAux_a_recurrence a b) (fun m _ => prod_range_succ c m) (by simp)
   have hb := IsRecurrenceSolution.mul_of_succ_eq_mul (c := c) (d := fun m => ∏ k ∈ Ico 1 m, c k)
-    (contFrac_contsAux_b_recurrence a b) (fun _ hm => prod_Ico_succ_top hm c) (Or.inr (by simp))
+    (contFrac_contsAux_b_recurrence a b) (fun _ hm => prod_Ico_succ_top hm c) (by simp)
   rw [eq_contsAux_of_recurrence ha n, eq_contsAux_of_recurrence hb n]
   simp
 
