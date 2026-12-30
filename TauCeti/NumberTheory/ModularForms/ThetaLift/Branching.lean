@@ -55,6 +55,45 @@ theorem definiteColumnCount_def (k step m a first tail h : ℕ) :
       ∑ j ∈ range m, if h = k + j * (2 * step) then (if j = 0 then first else tail) else 0 :=
   (rfl)
 
+/-- When the initial rank is not `1`, the multiplicity at height `1` is the extra count `a`. -/
+@[simp] theorem definiteColumnCount_one {k : ℕ} (hk : k ≠ 1) (step m a first tail : ℕ) :
+    definiteColumnCount k step m a first tail 1 = a := by
+  rw [definiteColumnCount_def, ite_eq_left rfl, add_eq_left]
+  refine sum_eq_zero fun j _ ↦ ite_eq_right fun h ↦ ?_
+  rcases Nat.eq_zero_or_pos j with rfl | hj
+  · exact hk (by simpa using h.symm)
+  · rcases Nat.eq_zero_or_pos step with rfl | hs
+    · exact hk (by simpa using h.symm)
+    · have := Nat.le_mul_of_pos_left (2 * step) hj
+      omega
+
+/-- For `k ≠ 1`, positive half-increment `step`, and `u < m`, the multiplicity at the `u`-th
+starting rank `k + u * (2 * step)` is `first` if `u = 0` and `tail` otherwise. -/
+theorem definiteColumnCount_startRank {k step m u : ℕ} (hk : k ≠ 1) (hs : 0 < step)
+    (hu : u < m) (a first tail : ℕ) :
+    definiteColumnCount k step m a first tail (k + u * (2 * step)) =
+      if u = 0 then first else tail := by
+  have h1 : k + u * (2 * step) ≠ 1 := by
+    rcases Nat.eq_zero_or_pos u with rfl | hupos
+    · simpa using hk
+    · have := Nat.le_mul_of_pos_left (2 * step) hupos
+      omega
+  rw [definiteColumnCount_def, ite_eq_right h1, zero_add, sum_eq_single u]
+  · rw [ite_eq_left rfl]
+  · intro r _ hne
+    refine ite_eq_right fun heq ↦ hne ?_
+    exact (Nat.mul_right_cancel (by omega : 0 < 2 * step) (Nat.add_left_cancel heq)).symm
+  · exact fun hnot ↦ (hnot (mem_range.mpr hu)).elim
+
+/-- Adding one step does not change the multiplicity at any height other than the new starting
+rank `k + m * (2 * step)`. -/
+theorem definiteColumnCount_succ_of_ne {k step m h : ℕ} (hh : h ≠ k + m * (2 * step))
+    (a first tail : ℕ) :
+    definiteColumnCount k step (m + 1) a first tail h =
+      definiteColumnCount k step m a first tail h := by
+  rw [definiteColumnCount_def, definiteColumnCount_def, sum_range_succ, ← add_assoc,
+    ite_eq_right hh, add_zero]
+
 /-- Increasing the numbers of columns at the first and subsequent ranks increases every
 column multiplicity, as does increasing the extra height-one count. -/
 theorem definiteColumnCount_mono {k step m a a' first first' tail tail' : ℕ}
@@ -244,18 +283,12 @@ theorem definiteTopWeight_eq_rowLen_liftDiagram {k step j : ℕ}
     (i : Fin (k + (j + 1) * (2 * step) - 1 + 1)) :
     definiteTopWeight k step j a g (κ + 3 * g) e i =
       (liftDiagram k (2 * step) j a κ g).rowLen i + e := by
-  have hlt : k + j * (2 * step) < k + (j + 1) * (2 * step) - 1 + 1 := by
-    rw [Nat.succ_mul j]
+  have hn : 0 < k + (j + 1) * (2 * step) := by
+    rw [Nat.add_mul j 1, one_mul]
     omega
-  rw [definiteTopWeight_apply, columnHighestWeight_def, add_comm e,
-    rowLen_liftDiagram_eq_sum_definiteColumnCount, Nat.cast_sum]
-  congr 1
-  symm
-  refine sum_subset (Ioc_subset_Ioo_right hlt) fun h hh hout ↦ ?_
-  have hgt : k + j * (2 * step) < h :=
-    lt_of_not_ge fun hle ↦ hout (mem_Ioc.mpr ⟨(mem_Ioo.mp hh).1, hle⟩)
-  have hne : h ≠ 1 := by omega
-  rw [definiteColumnCount_of_gt_lastRank hgt, ite_eq_right hne, Nat.cast_zero]
+  rw [definiteTopWeight_apply, columnHighestWeight_def, liftDiagram_eq_ofColCounts hr hs,
+    YoungDiagram.rowLen_ofColCounts, Nat.cast_sum, add_comm]
+  simp only [Nat.sub_add_cancel hn]
 
 /-- On the old rows, the next diagram is the current weight plus the next lift weight
 minus half the next rank. Here `w` is the current lift weight, so the next is `w + 2g`. -/

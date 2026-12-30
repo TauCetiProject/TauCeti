@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.OfColCounts
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Branching
@@ -40,7 +41,6 @@ stage `j + 1`.
 
 ## Main definitions
 
-* `TauCeti.OneSidedBound.AdmissibleData.upperChainRank`: the rank `n_j = k + j (t + 1)` of `X_j`.
 * `TauCeti.OneSidedBound.AdmissibleData.upperChainRow`: the marked last row of `X_j`.
 * `TauCeti.OneSidedBound.AdmissibleData.upperChainLevel`: the level `K_j` on `U(X_j)`.
 * `TauCeti.OneSidedBound.AdmissibleData.upperChainColumnCount`: the column multiplicities of the
@@ -61,11 +61,15 @@ stage `j + 1`.
   `TauCeti.OneSidedBound.AdmissibleData.upperChainWeightRep_zero`,
   `TauCeti.OneSidedBound.AdmissibleData.upperChainLevelForms_zero`: stage `0` agrees with the
   source level, weight, representation, and forms.
-* `TauCeti.OneSidedBound.AdmissibleData.upperChainWeightDiagram_eq_ofColCounts`: the stage-`j`
-  weight diagram agrees with `YoungDiagram.ofColCounts` of `upperChainColumnCount j`.
+* `TauCeti.OneSidedBound.AdmissibleData.upperChainWeightDiagram_eq_ofColCounts`,
+  `TauCeti.OneSidedBound.AdmissibleData.card_filter_colLen_upperChainWeightDiagram`: the stage-`j`
+  weight diagram agrees with `YoungDiagram.ofColCounts` of `upperChainColumnCount j`, and its
+  columns of height `h` are counted by `upperChainColumnCount j v h`.
 * `TauCeti.OneSidedBound.AdmissibleData.rowLen_upperChainWeightDiagram_succ_of_lt`,
-  `TauCeti.OneSidedBound.AdmissibleData.rowLen_upperChainWeightDiagram_succ_of_le`: uniform
-  stage-to-stage row recursion for `upperChainWeightDiagram`.
+  `TauCeti.OneSidedBound.AdmissibleData.rowLen_upperChainWeightDiagram_succ_of_le`,
+  `TauCeti.OneSidedBound.AdmissibleData.colLen_zero_upperChainWeightDiagram_succ_le`,
+  `TauCeti.OneSidedBound.AdmissibleData.colLen_zero_upperChainWeightDiagram_lt`: uniform
+  stage-to-stage row recursion and row-count bounds for `upperChainWeightDiagram`.
 * `TauCeti.OneSidedBound.AdmissibleData.mackeySubgroup_upperChainLevel_eq_bot`,
   `TauCeti.OneSidedBound.AdmissibleData.finite_quotient_upperChainLevel`: every level `K_j` is free
   and has finitely many rational classes.
@@ -118,42 +122,11 @@ private theorem two_mul_halfStep : 2 * halfStep = step := by
   obtain ⟨m, hm⟩ := hstep
   omega
 
-/-- The rank `n_j = k + (t + 1) j` of the `j`-th definite unitary space `X_j`, where
-`k = 3 ^ D.e' + 1 - 2 ^ D.e` is the source rank and `t = 5 · 3 ^ D.e'`. -/
-abbrev upperChainRank (j : ℕ) : ℕ :=
-  k + step * j
-
-/-- Unfolding lemma for `upperChainRank`. -/
-theorem upperChainRank_def (j : ℕ) : D.upperChainRank j = k + step * j := (rfl)
-
-/-- At stage `0`, the upper chain rank is the source rank `k = 3 ^ D.e' + 1 - 2 ^ D.e`. -/
-@[simp] theorem upperChainRank_zero : D.upperChainRank 0 = k := (rfl)
-
-/-- Advancing one stage adds `5 · 3 ^ D.e' + 1` to the rank. -/
-theorem upperChainRank_succ (j : ℕ) :
-    D.upperChainRank (j + 1) = D.upperChainRank j + step := by
-  simp only [upperChainRank_def, Nat.mul_succ]
-  omega
-
-/-- Every upper chain rank is at least the source rank `k`. -/
-theorem sourceRank_le_upperChainRank (j : ℕ) : k ≤ D.upperChainRank j :=
-  Nat.le_add_right _ _
-
-/-- Every upper chain rank is positive. -/
-theorem upperChainRank_pos (j : ℕ) : 0 < D.upperChainRank j :=
-  (Nat.zero_lt_one.trans D.one_lt_sourceRank).trans_le (D.sourceRank_le_upperChainRank j)
-
-/-- The upper chain ranks are strictly increasing. -/
-theorem upperChainRank_strictMono : StrictMono D.upperChainRank :=
-  strictMono_nat_of_lt_succ fun j ↦ by
-    rw [upperChainRank_succ]
-    omega
-
 /-- Every upper chain rank `n_j` is even, as both `k` and `5 · 3 ^ D.e' + 1` are even. -/
 theorem even_upperChainRank (j : ℕ) : Even (D.upperChainRank j) := by
   have hstep : Even step := ⟨halfStep, by have := D.two_mul_halfStep; omega⟩
   rw [upperChainRank_def]
-  exact (even_sourceRank_of_pow D.e_pos.ne').add (hstep.mul_right j)
+  exact (even_sourceRank_of_pow D.e_pos.ne').add (hstep.mul_left j)
 
 /-- The marked row of the `j`-th definite space `X_j`: its last index. -/
 def upperChainRow (j : ℕ) : Fin (D.upperChainRank j) :=
@@ -167,7 +140,7 @@ def upperChainRow (j : ℕ) : Fin (D.upperChainRank j) :=
 @[simp] theorem upperChainRow_zero : D.upperChainRow 0 = D.sourceRow := by
   ext
   have := D.chainLength_le_rank
-  simp only [val_upperChainRow, upperChainRank_zero, val_sourceRow]
+  rw [val_upperChainRow, val_sourceRow, upperChainRank_zero]
   omega
 
 /-- The level `K_j` of stage `j`: the integral points of `U(X_j)` congruent to `1` modulo the
@@ -247,29 +220,26 @@ theorem upperChainColumnCount_def (j : ℕ) (v : InfinitePlace E) (h : ℕ) :
 elsewhere. -/
 @[simp] theorem upperChainColumnCount_one (j : ℕ) (v : InfinitePlace E) :
     D.upperChainColumnCount j v 1 =
-      if P.hostPlaceEquiv s v ∈ D.aPlaces then x * D.b else 0 := by
-  rw [upperChainColumnCount_def, ThetaLift.definiteColumnCount_def, ite_eq_left rfl, add_eq_left]
-  refine sum_eq_zero fun u _ ↦ ite_eq_right ?_
-  have := D.one_lt_sourceRank
-  omega
+      if P.hostPlaceEquiv s v ∈ D.aPlaces then x * D.b else 0 :=
+  ThetaLift.definiteColumnCount_one D.one_lt_sourceRank.ne' _ _ _ _ _
 
 /-- At every stage `j + 1 ≥ 1`, the column multiplicity at the source rank `k` is
 `κ_1(v) - ⌊n_1 / 2⌋`, where `κ_1(v) = D.liftWeight 1 (P.hostPlaceEquiv (22 * D.e) v)`. -/
 @[simp] theorem upperChainColumnCount_succ_sourceRank (j : ℕ) (v : InfinitePlace E) :
     D.upperChainColumnCount (j + 1) v k =
       D.liftWeight 1 (P.hostPlaceEquiv s v) - (k + step) / 2 := by
-  rw [upperChainColumnCount_def, ThetaLift.definiteColumnCount_def,
-    ite_eq_right D.one_lt_sourceRank.ne', zero_add, sum_eq_single 0]
-  · simp only [zero_mul, add_zero, ↓reduceIte]
-    congr 1
-    have := D.two_mul_halfStep
+  have hs : 0 < halfStep := by
+    have : 1 ≤ 3 ^ D.e' := Nat.one_le_pow _ _ (by decide)
     omega
-  · intro u _ hne
-    refine ite_eq_right ?_
-    rw [D.two_mul_halfStep]
-    have : 0 < u * step := Nat.mul_pos (Nat.pos_of_ne_zero hne) (Nat.succ_pos _)
-    omega
-  · exact fun hnot ↦ (hnot (mem_range.mpr (Nat.succ_pos j))).elim
+  have h := ThetaLift.definiteColumnCount_startRank D.one_lt_sourceRank.ne' hs (Nat.succ_pos j)
+    (if P.hostPlaceEquiv s v ∈ D.aPlaces then x * D.b else 0)
+    (D.liftWeight 1 (P.hostPlaceEquiv s v) - (k / 2 + halfStep))
+    (2 * (((3 : ℕ) ^ D.e') ^ 8 - halfStep))
+  simp only [zero_mul, add_zero, ↓reduceIte] at h
+  rw [upperChainColumnCount_def, h]
+  congr 1
+  have := D.two_mul_halfStep
+  omega
 
 /-- At stage `j`, the column multiplicity at any earlier positive-stage rank `n_{u+1}` with
 `u + 1 < j` is `Δ - (t + 1) = 2 (3 ^ D.e') ^ 8 - (5 · 3 ^ D.e' + 1)`. -/
@@ -277,71 +247,54 @@ theorem upperChainColumnCount_upperChainRank_succ {u j : ℕ} (hu : u + 1 < j)
     (v : InfinitePlace E) :
     D.upperChainColumnCount j v (D.upperChainRank (u + 1)) =
       2 * ((3 : ℕ) ^ D.e') ^ 8 - step := by
-  have hgt : k < D.upperChainRank (u + 1) := by
-    rw [upperChainRank_def]
-    exact Nat.lt_add_of_pos_right (Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _))
-  rw [upperChainColumnCount_def, ThetaLift.definiteColumnCount_def,
-    ite_eq_right (D.one_lt_sourceRank.trans hgt).ne', zero_add, sum_eq_single (u + 1)]
-  · rw [upperChainRank_def, D.two_mul_halfStep, mul_comm step (u + 1), ite_eq_left rfl,
-      ite_eq_right (Nat.succ_ne_zero u), Nat.mul_sub, D.two_mul_halfStep]
-  · intro r _ hne
-    refine ite_eq_right ?_
+  have hs : 0 < halfStep := by
+    have : 1 ≤ 3 ^ D.e' := Nat.one_le_pow _ _ (by decide)
+    omega
+  have hr : D.upperChainRank (u + 1) = k + (u + 1) * (2 * halfStep) := by
     rw [upperChainRank_def, D.two_mul_halfStep]
-    intro heq
-    have : (u + 1) * step = r * step := by linarith
-    exact hne (Nat.eq_of_mul_eq_mul_right (Nat.succ_pos _) this).symm
-  · exact fun hnot ↦ (hnot (mem_range.mpr hu)).elim
+  rw [upperChainColumnCount_def, hr,
+    ThetaLift.definiteColumnCount_startRank D.one_lt_sourceRank.ne' hs hu,
+    ite_eq_right (Nat.succ_ne_zero u), Nat.mul_sub, D.two_mul_halfStep]
 
-/-- Advancing from stage `j` to stage `j + 1` preserves all column multiplicities strictly below
-`n_j`. -/
-theorem upperChainColumnCount_succ_of_lt (j : ℕ) (v : InfinitePlace E) {h : ℕ}
-    (hh : h < D.upperChainRank j) :
-    D.upperChainColumnCount (j + 1) v h = D.upperChainColumnCount j v h := by
-  rw [upperChainColumnCount_def, upperChainColumnCount_def, ThetaLift.definiteColumnCount_def,
-    ThetaLift.definiteColumnCount_def, sum_range_succ]
-  congr 1
-  rw [add_eq_left]
-  refine ite_eq_right ?_
-  rw [D.two_mul_halfStep, mul_comm j step]
-  exact hh.ne
+/-- Advancing from stage `j` to stage `j + 1` preserves all column multiplicities at heights other
+than `n_j`. -/
+theorem upperChainColumnCount_succ_of_ne (j : ℕ) (v : InfinitePlace E) {h : ℕ}
+    (hh : h ≠ D.upperChainRank j) :
+    D.upperChainColumnCount (j + 1) v h = D.upperChainColumnCount j v h :=
+  ThetaLift.definiteColumnCount_succ_of_ne (by rwa [D.two_mul_halfStep, ← upperChainRank_def]) _ _ _
 
 /-- At stage `j + 1`, no column has height strictly greater than `n_j`. -/
 theorem upperChainColumnCount_succ_eq_zero_of_gt (j : ℕ) (v : InfinitePlace E) {h : ℕ}
     (hh : D.upperChainRank j < h) :
     D.upperChainColumnCount (j + 1) v h = 0 := by
   have hgt : k + j * (2 * halfStep) < h := by
-    rw [D.two_mul_halfStep, mul_comm j step]
+    rw [D.two_mul_halfStep, ← upperChainRank_def]
     exact hh
   have h1 : h ≠ 1 :=
     (D.one_lt_sourceRank.trans ((D.sourceRank_le_upperChainRank j).trans_lt hh)).ne'
   rw [upperChainColumnCount_def, ThetaLift.definiteColumnCount_of_gt_lastRank hgt, ite_eq_right h1]
 
 /-- The determinant shift `e_j(v)` of stage `j` at an infinite place `v`: `0` at stage `0`, and
-`⌊n_{j-1} / 2⌋ - κ_j(v)` for `j ≥ 1`, where
-`κ_j(v) = D.liftWeight j (P.hostPlaceEquiv (22 * D.e) v)`. -/
+`D.gridWeight true (j - 1) (D.upperChainRank (j - 1)) v = ⌊n_{j-1} / 2⌋ - κ_j(v)` for `j ≥ 1`,
+where `κ_j(v) = D.liftWeight j (P.hostPlaceEquiv (22 * D.e) v)`. -/
 abbrev upperChainDetShift : ℕ → InfinitePlace E → ℤ
   | 0, _ => 0
-  | j + 1, v =>
-    ((D.upperChainRank j / 2 : ℕ) : ℤ) - D.liftWeight (j + 1) (P.hostPlaceEquiv s v)
+  | j + 1, v => D.gridWeight true j (D.upperChainRank j) v
 
 /-- At stage `0`, the determinant shift is `0`. -/
 theorem upperChainDetShift_zero (v : InfinitePlace E) :
     D.upperChainDetShift 0 v = 0 := (rfl)
 
-/-- At stage `j + 1`, the determinant shift is `⌊n_j / 2⌋ - κ_{j+1}(v)`, where
-`κ_{j+1}(v) = D.liftWeight (j + 1) (P.hostPlaceEquiv (22 * D.e) v)`. -/
+/-- At stage `j + 1`, the determinant shift is `D.gridWeight true j (D.upperChainRank j) v`,
+i.e. `⌊n_j / 2⌋ - κ_{j+1}(v)`. -/
 theorem upperChainDetShift_succ (j : ℕ) (v : InfinitePlace E) :
-    D.upperChainDetShift (j + 1) v =
-      ((D.upperChainRank j / 2 : ℕ) : ℤ) - D.liftWeight (j + 1) (P.hostPlaceEquiv s v) := (rfl)
+    D.upperChainDetShift (j + 1) v = D.gridWeight true j (D.upperChainRank j) v := (rfl)
 
 /-- The lift-weight compatibility identity for stage `j → j + 1`: subtracting the lift character
-weight `⌊n_{j+1} / 2⌋ - κ_{j+1}(v)` (where
-`κ_{j+1}(v) = D.liftWeight (j + 1) (P.hostPlaceEquiv (22 * D.e) v)`) from `e_j(v)` yields the
-stage-`(j + 1)` column count at height `n_j`. -/
+weight `D.gridWeight true j (D.upperChainRank (j + 1)) v = ⌊n_{j+1} / 2⌋ - κ_{j+1}(v)` from
+`e_j(v)` yields the stage-`(j + 1)` column count at height `n_j`. -/
 theorem upperChainDetShift_sub_eq_columnCount (j : ℕ) (v : InfinitePlace E) :
-    D.upperChainDetShift j v -
-        (((D.upperChainRank (j + 1) / 2 : ℕ) : ℤ) -
-          D.liftWeight (j + 1) (P.hostPlaceEquiv s v)) =
+    D.upperChainDetShift j v - D.gridWeight true j (D.upperChainRank (j + 1)) v =
       (D.upperChainColumnCount (j + 1) v (D.upperChainRank j) : ℤ) := by
   have hg : 5 * 3 ^ D.e' ≤ ((3 : ℕ) ^ D.e') ^ 8 := D.five_mul_rank_le_halfGap
   have hr : 3 ≤ 3 ^ D.e' := le_self_pow (by decide) D.e'_pos.ne'
@@ -352,7 +305,8 @@ theorem upperChainDetShift_sub_eq_columnCount (j : ℕ) (v : InfinitePlace E) :
     have hk : k ≤ 3 ^ D.e' + 1 := Nat.sub_le _ _
     have hle : (k + step) / 2 ≤ D.liftWeight 1 (P.hostPlaceEquiv s v) := by omega
     rw [upperChainRank_zero, upperChainColumnCount_succ_sourceRank, upperChainRank_succ,
-      upperChainRank_zero, upperChainDetShift_zero, Nat.zero_add]
+      upperChainRank_zero, upperChainDetShift_zero, gridWeight_def]
+    simp only [Bool.not_true, Bool.toNat_false, add_zero, Nat.zero_add]
     omega
   | succ j =>
     have hdiv : D.upperChainRank (j + 2) / 2 = D.upperChainRank j / 2 + step := by
@@ -363,8 +317,10 @@ theorem upperChainDetShift_sub_eq_columnCount (j : ℕ) (v : InfinitePlace E) :
       simp only [liftWeight_def]
       ring
     have hstep : step ≤ 2 * ((3 : ℕ) ^ D.e') ^ 8 := by omega
-    rw [upperChainDetShift_succ,
-      D.upperChainColumnCount_upperChainRank_succ (Nat.lt_succ_self (j + 1)), hdiv, hw]
+    rw [upperChainDetShift_succ, gridWeight_def, gridWeight_def,
+      D.upperChainColumnCount_upperChainRank_succ (Nat.lt_succ_self (j + 1))]
+    simp only [Bool.not_true, Bool.toNat_false, add_zero]
+    rw [hdiv, hw]
     omega
 
 /-- The Young diagram of the weight on `X_j` at an infinite place `v`: `sourceWeightDiagram v` at
@@ -412,7 +368,7 @@ theorem upperChainWeightDiagram_eq_ofColCounts (j : ℕ) (v : InfinitePlace E) :
     have hdiag := ThetaLift.liftDiagram_eq_ofColCounts hr hs
       (if P.hostPlaceEquiv s v ∈ D.aPlaces then x * D.b else 0)
       (D.cutoffWeight (P.hostPlaceEquiv s v)) (((3 : ℕ) ^ D.e') ^ 8)
-    rw [D.two_mul_halfStep, mul_comm (j + 1) step] at hdiag
+    rw [D.two_mul_halfStep] at hdiag
     rw [upperChainWeightDiagram_succ, hdiag, upperChainRank_def]
     refine congrArg (YoungDiagram.ofColCounts _) (funext fun h ↦ ?_)
     rw [upperChainColumnCount_def, D.liftWeight_eq_cutoffWeight_add]
@@ -431,7 +387,7 @@ theorem rowLen_upperChainWeightDiagram_succ_of_lt (j : ℕ) (v : InfinitePlace E
   rw [← sum_subset (Ioc_subset_Ioo_right hlt) (fun h hh hout ↦ ?_),
     ← Finset.insert_right_Ioo hi, sum_insert (by simp), add_comm]
   · congr 1
-    exact sum_congr rfl fun h hh ↦ D.upperChainColumnCount_succ_of_lt j v (mem_Ioo.mp hh).2
+    exact sum_congr rfl fun h hh ↦ D.upperChainColumnCount_succ_of_ne j v (mem_Ioo.mp hh).2.ne
   · exact D.upperChainColumnCount_succ_eq_zero_of_gt j v
       (lt_of_not_ge fun hle ↦ hout (mem_Ioc.mpr ⟨(mem_Ioo.mp hh).1, hle⟩))
 
@@ -440,26 +396,64 @@ theorem rowLen_upperChainWeightDiagram_succ_of_le (j : ℕ) (v : InfinitePlace E
     (hi : D.upperChainRank j ≤ i) :
     (D.upperChainWeightDiagram (j + 1) v).rowLen i = 0 := by
   rw [upperChainWeightDiagram_succ]
-  exact ThetaLift.rowLen_liftDiagram_eq_zero (by rw [upperChainRank_def, mul_comm] at hi; exact hi)
-    _ _ _
+  exact ThetaLift.rowLen_liftDiagram_eq_zero (by rwa [← upperChainRank_def]) _ _ _
+
+/-- At stage `j + 1`, the weight diagram has at most `n_j` rows. -/
+theorem colLen_zero_upperChainWeightDiagram_succ_le (j : ℕ) (v : InfinitePlace E) :
+    (D.upperChainWeightDiagram (j + 1) v).colLen 0 ≤ D.upperChainRank j :=
+  YoungDiagram.rowLen_eq_zero_iff.mp (D.rowLen_upperChainWeightDiagram_succ_of_le j v le_rfl)
+
+/-- At every stage `j`, the weight diagram has fewer than `n_j` rows. -/
+theorem colLen_zero_upperChainWeightDiagram_lt (j : ℕ) (v : InfinitePlace E) :
+    (D.upperChainWeightDiagram j v).colLen 0 < D.upperChainRank j := by
+  rw [upperChainWeightDiagram_eq_ofColCounts]
+  exact YoungDiagram.colLen_zero_ofColCounts_lt (D.upperChainRank_pos j) _
+
+/-- The number of columns of height `h` in `upperChainWeightDiagram j v` is
+`upperChainColumnCount j v h`, for every `h : ℕ`. -/
+theorem card_filter_colLen_upperChainWeightDiagram (j : ℕ) (v : InfinitePlace E) (h : ℕ) :
+    #{i : Fin ((D.upperChainWeightDiagram j v).rowLen 0) |
+      (D.upperChainWeightDiagram j v).colLen i = h} = D.upperChainColumnCount j v h := by
+  rcases Nat.eq_zero_or_pos h with rfl | hh
+  · rw [YoungDiagram.card_filter_colLen_eq_zero, upperChainColumnCount_def,
+      ThetaLift.definiteColumnCount_def, ite_eq_right (by decide), zero_add]
+    symm
+    refine sum_eq_zero fun u _ ↦ ite_eq_right ?_
+    have := D.one_lt_sourceRank
+    omega
+  rcases lt_or_ge h (D.upperChainRank j) with hlt | hge
+  · rw [YoungDiagram.card_filter_colLen_eq_columnMultiplicity _ hh,
+      upperChainWeightDiagram_eq_ofColCounts, YoungDiagram.columnMultiplicity_ofColCounts _ hh hlt]
+  · have hlhs : #{i : Fin ((D.upperChainWeightDiagram j v).rowLen 0) |
+        (D.upperChainWeightDiagram j v).colLen i = h} = 0 :=
+      card_eq_zero.2 <| filter_eq_empty_iff.2 fun i _ hi ↦
+        (((D.upperChainWeightDiagram j v).colLen_anti 0 i (Nat.zero_le _)).trans_lt
+          (D.colLen_zero_upperChainWeightDiagram_lt j v)).not_ge (hi ▸ hge)
+    rw [hlhs]
+    symm
+    cases j with
+    | zero =>
+      rw [upperChainColumnCount_zero, ite_eq_right]
+      exact (D.one_lt_sourceRank.trans_le hge).ne'
+    | succ j =>
+      exact D.upperChainColumnCount_succ_eq_zero_of_gt j v
+        ((D.upperChainRank_strictMono (Nat.lt_succ_self j)).trans_le hge)
 
 /-- **Harish-Chandra weight correspondence along the upper chain.** For every stage `j`, the
 doubled Harish-Chandra parameters of stage `j` in rank `n_j` correspond, under
-`TauCeti.ParamsCorrespond` for the lift character shifts `e_{j+1}` and `⌊n_{j+1} / 2⌋ - κ_{j+1}`
-(where `κ_{j+1}(v) = D.liftWeight (j + 1) (P.hostPlaceEquiv (22 * D.e) v)`), exactly to the
-doubled Harish-Chandra parameters of stage `j + 1` in rank `n_{j+1}`. -/
+`TauCeti.ParamsCorrespond` for the lift character shifts `e_{j+1}` and
+`D.gridWeight true j (D.upperChainRank (j + 1))`, exactly to the doubled Harish-Chandra parameters
+of stage `j + 1` in rank `n_{j+1}`. -/
 theorem paramsCorrespond_upperChain_iff (j : ℕ)
     {l : InfinitePlace E → Fin (D.upperChainRank j) → ℤ}
     {l' : InfinitePlace E → Fin (D.upperChainRank (j + 1)) → ℤ}
     (hl : ∀ v, IsDoubledHCParameter (D.upperChainColumnCount j v)
       (D.upperChainDetShift j v) (l v)) :
     ParamsCorrespond (D.upperChainDetShift (j + 1))
-        (fun v ↦ ((D.upperChainRank (j + 1) / 2 : ℕ) : ℤ) -
-          D.liftWeight (j + 1) (P.hostPlaceEquiv s v)) l l' 1 1 ↔
+        (D.gridWeight true j (D.upperChainRank (j + 1))) l l' 1 1 ↔
       ∀ v, IsDoubledHCParameter (D.upperChainColumnCount (j + 1) v)
         (D.upperChainDetShift (j + 1) v) (l' v) := by
-  have hc : (fun v ↦ ((D.upperChainRank (j + 1) / 2 : ℕ) : ℤ) -
-      D.liftWeight (j + 1) (P.hostPlaceEquiv s v)) ≤ D.upperChainDetShift j := fun v ↦ by
+  have hc : D.gridWeight true j (D.upperChainRank (j + 1)) ≤ D.upperChainDetShift j := fun v ↦ by
     have h := D.upperChainDetShift_sub_eq_columnCount j v
     linarith [Nat.cast_nonneg (α := ℤ) (D.upperChainColumnCount (j + 1) v (D.upperChainRank j))]
   have hlt : Fintype.card (Fin (D.upperChainRank j)) <
@@ -471,12 +465,11 @@ theorem paramsCorrespond_upperChain_iff (j : ℕ)
   have hκ : ∀ h < Fintype.card (Fin (D.upperChainRank (j + 1))),
       (if h < Fintype.card (Fin (D.upperChainRank j)) then D.upperChainColumnCount j v h
        else if h = Fintype.card (Fin (D.upperChainRank j)) then
-         (D.upperChainDetShift j v - (((D.upperChainRank (j + 1) / 2 : ℕ) : ℤ) -
-           D.liftWeight (j + 1) (P.hostPlaceEquiv s v))).toNat
+         (D.upperChainDetShift j v - D.gridWeight true j (D.upperChainRank (j + 1)) v).toNat
        else 0) = D.upperChainColumnCount (j + 1) v h := fun h _ ↦ by
     simp only [Fintype.card_fin, D.upperChainDetShift_sub_eq_columnCount j v, Int.toNat_natCast]
     split_ifs with h1 h2
-    · exact (D.upperChainColumnCount_succ_of_lt j v h1).symm
+    · exact (D.upperChainColumnCount_succ_of_ne j v h1.ne).symm
     · rw [h2]
     · exact (D.upperChainColumnCount_succ_eq_zero_of_gt j v
         (lt_of_le_of_ne (not_lt.mp h1) (Ne.symm h2))).symm
