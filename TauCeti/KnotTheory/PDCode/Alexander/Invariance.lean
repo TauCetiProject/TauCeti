@@ -304,7 +304,8 @@ theorem alexanderGenerator_reidemeisterOne_inr (s : Fin 4) :
     simpa [D'] using D'.alexanderGenerator_edgePair (PDCode.halfEdgeSuccEquiv n (.inr 2))
   have r0 := D'.alexanderGenerator_crossing_add_two (Fin.last n) 0
   have r1 := D'.alexanderGenerator_crossing_add_two (Fin.last n) 1
-  simp only [D', crossing_reidemeisterOne_last, Fin.isValue, Fin.reduceAdd, zero_add] at r0 r1
+  simp only [D', toPDCode_reidemeisterOne, PDCode.crossing_reidemeisterOne_last, Fin.isValue,
+    Fin.reduceAdd, zero_add] at r0 r1
   rw [arc23] at r1
   suffices key : ∀ s, D'.alexanderGenerator (.inl (PDCode.halfEdgeSuccEquiv n (.inr s))) =
       D'.alexanderGenerator (.inl (PDCode.halfEdgeSuccEquiv n (.inr 0))) from
@@ -355,11 +356,11 @@ private def reidemeisterOneHom :
     (fun i slot ↦ by
       induction i using Fin.lastCases with
       | last =>
-        simp only [crossing_reidemeisterOne_last, Sum.elim_inl, Equiv.symm_apply_apply,
-          Sum.elim_inr]
+        simp only [toPDCode_reidemeisterOne, PDCode.crossing_reidemeisterOne_last, Sum.elim_inl,
+          Equiv.symm_apply_apply, Sum.elim_inr]
         rw [← add_smul, add_sub_cancel, one_smul]
       | cast i =>
-        simpa [crossing_reidemeisterOne_castSucc] using
+        simpa [PDCode.crossing_reidemeisterOne_castSucc] using
           D.alexanderGenerator_crossing_add_two i slot)
 
 private theorem reidemeisterOneHom_alexanderGenerator (g) :
@@ -394,7 +395,7 @@ private def reidemeisterOneInvHom :
       simpa [PDCode.reidemeisterOne_edgePair_inl_of_ne _ _ _ hy hy'] using
         (D.reidemeisterOne h b).alexanderGenerator_edgePair (PDCode.halfEdgeSuccEquiv n (.inl y)))
     (fun i slot ↦ by
-      simpa [crossing_reidemeisterOne_castSucc] using
+      simpa [PDCode.crossing_reidemeisterOne_castSucc] using
         (D.reidemeisterOne h b).alexanderGenerator_crossing_add_two i.castSucc slot)
 
 private theorem reidemeisterOneInvHom_alexanderGenerator (g) :

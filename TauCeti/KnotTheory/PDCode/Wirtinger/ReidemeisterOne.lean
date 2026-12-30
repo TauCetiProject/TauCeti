@@ -124,13 +124,13 @@ private noncomputable def wirtingerGroupReidemeisterOneHom :
         toPDCode_reidemeisterOne, reidemeisterOne_edgePair_inl_of_ne _ _ _ hx hx'])
     (fun i ↦ by
       have := (D.reidemeisterOne h b).meridian_overSlot_add_two i.castSucc
-      rwa [overSlot_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
-        crossing_reidemeisterOne_castSucc] at this)
+      rwa [toPDCode_reidemeisterOne, overSlot_reidemeisterOne_castSucc,
+        crossing_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc] at this)
     (fun i ↦ by
-      have := (D.reidemeisterOne h b).meridian_underOut i.castSucc
-      rwa [underOut_reidemeisterOne_castSucc, underIn_reidemeisterOne_castSucc,
-        overSlot_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
-        crossingSign_reidemeisterOne_castSucc] at this)
+      simpa only [underOut_reidemeisterOne_castSucc, underIn_reidemeisterOne_castSucc,
+        toPDCode_reidemeisterOne, overSlot_reidemeisterOne_castSucc,
+        crossing_reidemeisterOne_castSucc, crossingSign_reidemeisterOne_castSucc] using
+        (D.reidemeisterOne h b).meridian_underOut i.castSucc)
 
 /-- The value of a half-edge of the code with a kink under the inverse map: an old half-edge
 keeps its meridian and a slot of the kink gets the meridian of the cut arc. -/
@@ -166,21 +166,23 @@ private noncomputable def wirtingerGroupReidemeisterOneInvHom :
       induction i using Fin.lastCases with
       | last => simp
       | cast i =>
-        rw [overSlot_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
-          crossing_reidemeisterOne_castSucc, reidemeisterOneInvValue_inl,
-          reidemeisterOneInvValue_inl]
+        rw [toPDCode_reidemeisterOne, overSlot_reidemeisterOne_castSucc,
+          crossing_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
+          reidemeisterOneInvValue_inl, reidemeisterOneInvValue_inl]
         exact D.meridian_overSlot_add_two i)
     (fun i ↦ by
       induction i using Fin.lastCases with
       | last =>
-        simp only [underOut_eq_ite, underIn_eq_ite, crossing_reidemeisterOne_last]
+        simp only [underOut_eq_ite, underIn_eq_ite, toPDCode_reidemeisterOne,
+          crossing_reidemeisterOne_last]
         split_ifs <;>
           simp only [reidemeisterOneInvValue_inr, zpow_neg,
             (Commute.zpow_self (D.meridian h) _).mul_inv_cancel]
       | cast i =>
         rw [underOut_reidemeisterOne_castSucc, underIn_reidemeisterOne_castSucc,
-          overSlot_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
-          crossingSign_reidemeisterOne_castSucc, reidemeisterOneInvValue_inl,
+          toPDCode_reidemeisterOne, overSlot_reidemeisterOne_castSucc,
+          crossing_reidemeisterOne_castSucc, crossingSign_reidemeisterOne_castSucc,
+          reidemeisterOneInvValue_inl,
           reidemeisterOneInvValue_inl, reidemeisterOneInvValue_inl]
         exact D.meridian_underOut i)
 

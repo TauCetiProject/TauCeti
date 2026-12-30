@@ -172,6 +172,19 @@ variable (D : PDCode n) (h : Fin (4 * n)) (b : Bool)
       halfEdgeSuccEquiv n (.inr slot) := by
   simp [reidemeisterOne, Equiv.permCongr_apply]
 
+/-- The old crossings of the code with a kink keep their half-edges, stated through the
+crossing-slot accessor. -/
+theorem crossing_reidemeisterOne_castSucc (i : Fin n) (slot : Fin 4) :
+    (D.reidemeisterOne h b).crossing i.castSucc slot =
+      halfEdgeSuccEquiv n (.inl (D.crossing i slot)) := by
+  simp
+
+/-- The slots of the kink are the four new half-edges, stated through the crossing-slot
+accessor. -/
+theorem crossing_reidemeisterOne_last (slot : Fin 4) :
+    (D.reidemeisterOne h b).crossing (Fin.last n) slot = halfEdgeSuccEquiv n (.inr slot) := by
+  simp
+
 /-- The old crossings keep their over-strands. -/
 @[simp] theorem reidemeisterOne_overPair_castSucc (i : Fin n) :
     (D.reidemeisterOne h b).overPair i.castSucc = D.overPair i := by
@@ -181,6 +194,11 @@ variable (D : PDCode n) (h : Fin (4 * n)) (b : Bool)
 @[simp] theorem reidemeisterOne_overPair_last :
     (D.reidemeisterOne h b).overPair (Fin.last n) = b := by
   simp [reidemeisterOne]
+
+/-- Old over-strand slots are unchanged by inserting a kink. -/
+@[simp] theorem overSlot_reidemeisterOne_castSucc (i : Fin n) :
+    (D.reidemeisterOne h b).overSlot i.castSucc = D.overSlot i := by
+  simp [overSlot_def]
 
 /-- The move keeps the crossing-free circles. -/
 @[simp] theorem reidemeisterOne_crossinglessComponentCount :

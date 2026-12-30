@@ -108,7 +108,7 @@ theorem underIn_eq_ite (D : OrientedPDCode n) (i : Fin n) :
   unfold underIn
   rw [Equiv.symm_apply_eq]
   split_ifs <;> simp only [PDCode.crossing_apply, halfEdgeDataEquiv_crossing]
-  all_goals cases hp : D.overPair i <;> simp_all [overSlot_def, PDCode.isOver_def]
+  all_goals cases hp : D.overPair i <;> simp_all [PDCode.overSlot_def, PDCode.isOver_def]
 
 /-- The outgoing coordinate half-edge has the usual crossing-slot formula. -/
 theorem underOut_eq_ite (D : OrientedPDCode n) (i : Fin n) :
@@ -120,7 +120,7 @@ theorem underOut_eq_ite (D : OrientedPDCode n) (i : Fin n) :
   unfold underOut
   rw [Equiv.symm_apply_eq]
   split_ifs <;> simp only [PDCode.crossing_apply, halfEdgeDataEquiv_crossing]
-  all_goals cases hp : D.overPair i <;> simp_all [overSlot_def, PDCode.isOver_def]
+  all_goals cases hp : D.overPair i <;> simp_all [PDCode.overSlot_def, PDCode.isOver_def]
 
 /-- Outgoing half-edges are equivalently crossings together with an over/under choice. -/
 def outgoingHalfEdgeDataEquiv (D : OrientedPDCode n) :
