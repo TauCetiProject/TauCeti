@@ -91,7 +91,8 @@ variable {hp} in
 /-- A homomorphism from the universal algebra is zero on the ideal of `η` exactly when its relative
 pseudocharacter has the projection `η`. -/
 theorem projectionIdeal_le_ker_iff {η : Γ →* Q} {ψ : UniversalAlgebra r Γ →ₐ[O] A} :
-    projectionIdeal hp η ≤ RingHom.ker (ψ : UniversalAlgebra r Γ →+* A) ↔ (homEquiv ψ).HasProjection hp η := by
+    projectionIdeal hp η ≤ RingHom.ker (ψ : UniversalAlgebra r Γ →+* A) ↔
+      (homEquiv ψ).HasProjection hp η := by
   simp only [projectionIdeal_le_iff, hasProjection_iff, RingHom.sub_mem_ker_iff_eq,
     homEquiv_toAlgHom_apply]
   simp
