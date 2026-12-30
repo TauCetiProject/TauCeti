@@ -9,19 +9,21 @@ public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.Squarefree
 public import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.FieldTheory.Finite.Irreducible.Count
 import TauCeti.NumberTheory.Divisors
 import TauCeti.RingTheory.Polynomial.Factors
 import TauCeti.RingTheory.Polynomial.Monic.Factorization
+import TauCeti.RingTheory.Polynomial.Monic.Multiplicative
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.EulerTransform
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
-# The weighted Euler product for monic squarefree polynomials
+# Euler products over the monic irreducible polynomials
 
 Over a finite field, weighting a monic squarefree polynomial with `k` irreducible factors
 by `c ^ k` gives the generating series `∏_P (1 + c X ^ deg P)`, indexed by the monic
@@ -30,6 +32,21 @@ first Euler product in the proof of Lemma 7.4 of T. Browning and W. Sawin, *A ge
 version of the circle method*, Ann. of Math. 191 (2020). Gauss’s formula for the number
 of irreducibles in each degree and the integral cyclotomic identity give the ordinary
 Euler product and all its integer powers.
+
+A family `c f k`, for `f` a monic irreducible polynomial and `k` a natural number, with `c f 0 = 1`,
+defines the function `p ↦ ∏_f c f (v_f(p))` of monic polynomials, where `v_f(p)` is the multiplicity
+of `f` in `p` (see `TauCeti.RingTheory.Polynomial.Monic.Multiplicative`). Its generating series is
+the Euler product
+`∑_{p monic} (∏_f c f (v_f(p))) X ^ deg p = ∏_f ∑_k c f k X ^ (k deg f)`, for every topology on the
+coefficients.
+
+## Main results
+
+* `TauCeti.hasProd_weightedSquarefreeSeries`: the product `∏_P (1 + c X ^ deg P)`.
+* `TauCeti.hasProd_expand_invOneSubPow_monicIrreducible`: the integer powers of the ordinary Euler
+  product.
+* `TauCeti.Polynomial.hasProd_expand_monicIrreducible`: the Euler product of a function given by
+  local factors.
 -/
 
 public section
@@ -251,3 +268,52 @@ theorem hasProd_expand_invOneSubPow_monicIrreducible [Finite F] (k : ℤ) :
     exact (hneg.pow (n + 1)).congr_fun fun _ ↦ rfl
 
 end TauCeti
+
+namespace TauCeti.Polynomial
+
+open _root_.Polynomial
+
+/-- **The Euler product of a multiplicative function of monic polynomials.** Over a finite field,
+let `G f` be a power series with constant coefficient `1` for every monic irreducible polynomial
+`f`. Then `∏_f (G f)(X ^ deg f)` converges coefficientwise, for every topology on the coefficients,
+and the coefficient of `X ^ n` in the product is the sum over the monic polynomials `p` of degree
+`n` of `∏_f [X ^ v_f(p)] (G f)`, with `v_f(p)` the multiplicity of `f` in `p`. -/
+theorem hasProd_expand_monicIrreducible {F R : Type*} [Field F] [Finite F] [CommRing R]
+    [TopologicalSpace R] {G : MonicIrreducible F → PowerSeries R}
+    (hG : ∀ f, PowerSeries.constantCoeff (G f) = 1) :
+    HasProd (fun f : MonicIrreducible F ↦
+        PowerSeries.expand f.val.natDegree f.property.2.natDegree_pos.ne' (G f))
+      (PowerSeries.mk fun n ↦ ∑ p ∈ monicsOfDegree F n,
+        ∏ᶠ f : MonicIrreducible F, PowerSeries.coeff (multiplicity f.val p) (G f)) := by
+  classical
+  let m (f : MonicIrreducible F) : ℕ+ := ⟨f.val.natDegree, f.property.2.natDegree_pos⟩
+  have hm (n : ℕ) : {f | (m f : ℕ) ≤ n}.Finite := finite_monicIrreducible_natDegree_le F n
+  have hG0 (f : MonicIrreducible F) : PowerSeries.coeff 0 (G f) = 1 := by
+    rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, hG]
+  have hsupp {n : ℕ} {t : MonicIrreducible F →₀ ℕ} :
+      t ∈ (hm n).toFinset.weightedFinsuppAntidiag m n ↔
+        (t.prod fun g k ↦ g.val ^ k).natDegree = n := by
+    rw [mem_weightedFinsuppAntidiag_iff_weight_eq fun f hf ↦ (hm n).mem_toFinset.mpr hf,
+      natDegree_finsuppMonicFactorization, Finsupp.weight_apply]
+    simp only [smul_eq_mul, mul_comm, m, PNat.mk_coe]
+  suffices h : (PowerSeries.mk fun n ↦ ∑ p ∈ monicsOfDegree F n,
+      ∏ᶠ f : MonicIrreducible F, PowerSeries.coeff (multiplicity f.val p) (G f)) =
+        PowerSeries.mk fun n ↦ PowerSeries.coeff n
+          (∏ f ∈ (hm n).toFinset, PowerSeries.expand (m f) (m f).ne_zero (G f)) by
+    rw [h]
+    exact PowerSeries.hasProd_expand hm hG
+  ext n
+  rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk, PowerSeries.coeff_prod_expand]
+  symm
+  refine sum_bij (fun t _ ↦ t.prod fun g k ↦ g.val ^ k) (fun t ht ↦ ?_)
+    (fun t _ u _ h ↦ finsupp_prod_pow_injective h) (fun p hp ↦ ?_) fun t ht ↦ ?_
+  · rw [mem_monicsOfDegree]
+    exact ⟨t.monic_prod_pow, hsupp.mp ht⟩
+  · obtain ⟨hp, hn⟩ := mem_monicsOfDegree.mp hp
+    obtain ⟨t, rfl⟩ := hp.exists_finsupp_prod_pow_eq
+    exact ⟨t, hsupp.mpr hn, rfl⟩
+  · rw [finprod_multiplicity_finsupp_prod_pow (c := fun f k ↦ PowerSeries.coeff k (G f)) hG0]
+    exact (Finsupp.prod_of_support_subset t (mem_weightedFinsuppAntidiag.mp ht).1
+      (fun f k ↦ PowerSeries.coeff k (G f)) fun f _ ↦ hG0 f).symm
+
+end TauCeti.Polynomial

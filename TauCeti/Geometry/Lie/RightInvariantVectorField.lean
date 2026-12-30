@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Analysis.Normed.Module.Seminorm.Comparison
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Related
@@ -56,6 +57,9 @@ compare the two fields in the infinitesimal adjoint calculation.
 * `contMDiff_mvfderiv_mulRightInvariantVectorField`: differentiating a smooth vector-valued
   function along a right-invariant field gives a smooth function.
 * `rightInvariantDerivative`: right-invariant differentiation bundled as a smooth scalar function.
+* `ModelWithCorners.exists_norm_mvfderiv_extChartAt_mulRightInvariantVectorField_le`: near any
+  point, the chart coordinates of a right-invariant field are bounded by a multiple of the
+  generator norm, uniformly in the generator.
 * `TauCeti.exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le`: a `C¹` function of
   compact support on a group with `C¹` multiplication modelled on a proper space changes at rate
   at most `C ‖v‖` along `v^R`, uniformly in `v` and the point.
@@ -390,6 +394,19 @@ theorem contMDiff_mulRightInvariantVectorFieldEquiv_symm {m n : ℕ∞ω} [LieGr
 
 end TauCeti
 
+/-- Local regularity of the time-dependent right-invariant field. It suffices for the
+coefficient to be `C^m` at the time in question. -/
+theorem ContDiffAt.contMDiffAt_mulRightInvariantVectorField_comp {m n : ℕ∞ω}
+    [ContMDiffMul I n G] {a : 𝕜 → E} {u : 𝕜} (ha : ContDiffAt 𝕜 m a u) (hmn : m + 1 ≤ n)
+    (g : G) :
+    let _ : IsManifold I 1 G := IsManifold.of_le (le_add_self.trans hmn)
+    ContMDiffAt (𝓘(𝕜, 𝕜).prod I) I.tangent m
+      (fun p : 𝕜 × G ↦
+        (⟨p.2, mulRightInvariantVectorField (I := I) (a p.1) p.2⟩ : TangentBundle I G)) (u, g) := by
+  intro
+  exact (contMDiff_mulRightInvariantVectorField_modelSpace hmn).contMDiffAt.comp _
+    ((ha.contMDiffAt.comp _ contMDiffAt_fst).prodMk contMDiffAt_snd)
+
 /-- For a `C^m` curve `a` in the Lie algebra and multiplication of class `C^n`, `m + 1 ≤ n`, the
 time-dependent vector field `(t, g) ↦ (a t)^R g` is jointly `C^m`. -/
 theorem contMDiff_mulRightInvariantVectorField_comp {m n : ℕ∞ω} [ContMDiffMul I n G]
@@ -398,9 +415,8 @@ theorem contMDiff_mulRightInvariantVectorField_comp {m n : ℕ∞ω} [ContMDiffM
     ContMDiff (𝓘(𝕜, 𝕜).prod I) I.tangent m
       (fun p : 𝕜 × G ↦
         (⟨p.2, mulRightInvariantVectorField (I := I) (a p.1) p.2⟩ : TangentBundle I G)) := by
-  intro
-  exact (contMDiff_mulRightInvariantVectorField_modelSpace hmn).comp
-    ((ha.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+  intro _ p
+  exact ha.contDiffAt.contMDiffAt_mulRightInvariantVectorField_comp hmn p.2
 
 /-- Differentiating a smooth vector-valued function along a right-invariant vector field gives a
 smooth function. -/
@@ -427,6 +443,34 @@ theorem rightInvariantDerivative_apply
     rightInvariantDerivative v f g =
       mvfderiv I f g (mulRightInvariantVectorField v g) :=
   by simp only [rightInvariantDerivative, ContMDiffMap.coeFn_mk]
+
+open Filter Set Topology in
+variable (I) [ContMDiffMul I 1 G] in
+/-- Near `x`, the norm of a right-invariant field in the chart at `x` is bounded by a constant
+times the norm of its generator. The constant and neighborhood are independent of the generator. -/
+theorem ModelWithCorners.exists_norm_mvfderiv_extChartAt_mulRightInvariantVectorField_le (x : G) :
+    ∃ C > 0, ∃ W ∈ 𝓝 x, W ⊆ (chartAt H x).source ∧
+      ∀ (w : E), ∀ g ∈ W, ‖mvfderiv I (extChartAt I x) g
+          (mulRightInvariantVectorField (w : GroupLieAlgebra I G) g)‖ ≤ C * ‖w‖ := by
+  -- The generator lives in the Lie algebra, definitionally the model space `E`.
+  let L (g : G) : E →L[𝕜] E := (mvfderiv I (extChartAt I x) g).comp
+    (mulRightInvariantVectorFieldEquiv I g : GroupLieAlgebra I G →L[𝕜] TangentSpace I g)
+  let p (g : G) := (normSeminorm 𝕜 E).comp (L g).toLinearMap
+  have hp (g : G) (w : E) : p g w = ‖mvfderiv I (extChartAt I x) g
+      (mulRightInvariantVectorField (w : GroupLieAlgebra I G) g)‖ :=
+    congrArg (fun v ↦ ‖mvfderiv I (extChartAt I x) g v‖)
+      (mulRightInvariantVectorFieldEquiv_apply g w)
+  have hcont : ContinuousAt (fun q : G × E ↦ p q.1 q.2) (x, 0) := by
+    simp only [hp]
+    have h := (contMDiff_mulRightInvariantVectorField_modelSpace (I := I) (G := G)
+      (m := 0) (n := 1) (by simp)).continuous.comp continuous_swap
+    exact ((contMDiffAt_extChartAt (I := I) (x := x) (n := 1)).contMDiffAt_mvfderiv_apply
+      (p := ⟨x, mulRightInvariantVectorField (I := I) (0 : E) x⟩) (m := 0) (by simp)
+      |>.continuousAt.comp_of_eq (h.continuousAt (x := (x, 0))) rfl).norm
+  obtain ⟨C, hC, h⟩ := hcont.exists_eventually_forall_seminorm_le_mul_norm
+  refine ⟨C, hC, {g | ∀ w, p g w ≤ C * ‖w‖} ∩ (chartAt H x).source,
+    inter_mem h (chart_source_mem_nhds H x), inter_subset_right, fun w g hg ↦ ?_⟩
+  exact (hp g w).symm.trans_le (hg.1 w)
 
 open scoped Topology in
 /-- **Bounded rate of change along right-invariant fields.** A `C¹` function `f` of compact

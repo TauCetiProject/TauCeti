@@ -44,10 +44,12 @@ surjective, and so is that of every nonstationary connecting trajectory in `B` o
 
 For regular data, if the index of `z` is that of `x` plus one, a sequence of cylinders from `x` to
 `z` of bounded energy has a subsequence converging in `C¹` on compact sets, either to a cylinder
-from `x` to `z` or to the cylinder component of a once-broken cylinder, for which a complementary
-connecting trajectory exists
+from `x` to `z` or to the cylinder component of a once-broken cylinder. In the second case,
+translates of the subsequence converge to the connecting trajectory of the once-broken cylinder
 (`exists_subseq_tendstoUniformly_or_broken_of_orbitConleyZehnderIndex_eq_add_one`, in the namespace
-`TauCeti.SymplecticForm`). Convergence of translates to that trajectory is not proved.
+`TauCeti.SymplecticForm`). So the once-broken cylinders account for all the ends of the space of
+cylinders from `x` to `z`
+(`TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Breaking`).
 
 Only solutions with values in `B` are counted. The numbers of once-broken cylinders are expected to
 be even when `B` satisfies an a priori bound: every finite-energy Floer cylinder of the homotopy
@@ -155,8 +157,8 @@ private theorem finite_and_floerMatrix_mul_continuationMatrix
       hLm hLp (hndm _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
         (periodicOrbitsIn.apply_mem y)) (hndp _ (periodicOrbitsIn.periodic z)
         (periodicOrbitsIn.hasDerivAt z) (periodicOrbitsIn.apply_mem z)) (hy.trans h.symm)
-    have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHm) hω hHmper hJmper hB
-      hJmc hLm hndm hregm hHm' hJm hy
+    have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHm) hω hHmper hJmper
+      hJmc hLm hndm hregm hB hHm' hJm hy
     exact ⟨inferInstance, by
       rw [floerMatrix_apply_of_floerDegree_eq hy, hΦ, Nat.card_prod, Nat.cast_mul]⟩
   · -- Otherwise there is no trajectory from `x` to `y` or no cylinder from `y` to `z`.
@@ -164,7 +166,7 @@ private theorem finite_and_floerMatrix_mul_continuationMatrix
         ω.connectingCylinderSet J (fun _ _ ↦ 0) H B y z) := by
       refine ⟨fun p ↦ hy ?_⟩
       have : Nonempty (ω.ConnectingModuliSpace Hm Jm B x y) := ⟨p.1⟩
-      have h₁ := floerDegree_add_one_le (hH₂ := hHm) hω hHmper hJmper hB hJmc hLm hndm hregm
+      have h₁ := floerDegree_add_one_le (hH₂ := hHm) hω hHmper hJmper hJmc hLm hndm hregm
         (hHm'.of_le (by simp)) (hJm.of_le (by simp)) hxy.symm
       have h₂ := floerDegree_le_of_nonempty_connectingCylinderSet (hHm := hHm) (hHp := hHp) hω hcyl
         contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJc hLm hLp hreg
@@ -199,8 +201,8 @@ private theorem finite_and_continuationMatrix_mul_floerMatrix
         (periodicOrbitsIn.apply_mem x)) (hndp _ (periodicOrbitsIn.periodic y)
         (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.apply_mem y)) hy
     have hz : floerDegree hHp z = floerDegree hHp y + 1 := h.trans (by rw [hy])
-    have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHp) hω hHpper hJpper hB
-      hJpc hLp hndp hregp hHp' hJp hz
+    have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHp) hω hHpper hJpper
+      hJpc hLp hndp hregp hB hHp' hJp hz
     exact ⟨inferInstance, by
       rw [floerMatrix_apply_of_floerDegree_eq hz, hΦ, Nat.card_prod, Nat.cast_mul]⟩
   · -- Otherwise there is no cylinder from `x` to `y` or no trajectory from `y` to `z`.
@@ -208,7 +210,7 @@ private theorem finite_and_continuationMatrix_mul_floerMatrix
         ω.ConnectingModuliSpace Hp Jp B y z) := by
       refine ⟨fun p ↦ hy ?_⟩
       have : Nonempty (ω.ConnectingModuliSpace Hp Jp B y z) := ⟨p.2⟩
-      have h₁ := floerDegree_add_one_le (hH₂ := hHp) hω hHpper hJpper hB hJpc hLp hndp hregp
+      have h₁ := floerDegree_add_one_le (hH₂ := hHp) hω hHpper hJpper hJpc hLp hndp hregp
         (hHp'.of_le (by simp)) (hJp.of_le (by simp)) hyz
       have h₂ := floerDegree_le_of_nonempty_connectingCylinderSet (hHm := hHm) (hHp := hHp) hω hcyl
         contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJc hLm hLp hreg

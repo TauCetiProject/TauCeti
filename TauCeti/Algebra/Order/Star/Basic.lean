@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Tactic.Abel
 public import Mathlib.Algebra.Order.Ring.Star
 import TauCeti.Algebra.Group.Idempotent
+import TauCeti.Algebra.Ring.Units
 import TauCeti.Algebra.Star.Projection.Commute
 
 /-!
@@ -41,6 +42,14 @@ and the complementary projection satisfies the union bound
 -/
 
 public section
+
+/-- A self-adjoint unit in a nontrivial star-ordered semiring has nonzero sum with its inverse. -/
+theorem IsSelfAdjoint.val_add_val_inv_ne_zero {R : Type*} [Semiring R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] [Nontrivial R] {q : Rˣ} (hq : IsSelfAdjoint (q : R)) :
+    (q : R) + ↑q⁻¹ ≠ 0 := by
+  apply right_ne_zero_of_mul (a := (q : R))
+  rw [q.val_mul_val_add_val_inv]
+  exact (add_pos_of_pos_of_nonneg zero_lt_one hq.sq_nonneg).ne'
 
 /-- In a star-ordered ring, a left inverse `b` of a nonnegative element `a`, `b * a = 1`, is
 nonnegative: `b * a * star b = star b` is nonnegative. -/
