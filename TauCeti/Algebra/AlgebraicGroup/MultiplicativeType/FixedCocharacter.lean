@@ -84,8 +84,9 @@ variable {H} {σ : L ≃ₐ[k] L}
 it. -/
 @[simp]
 theorem mem_fixedCocharacters_iff {l : Multiplicative (CocharacterGroup k L H)} :
-    l ∈ fixedCocharacters H σ ↔ cocharacterAut H σ l.toAdd = l.toAdd :=
-  mem_fixedSubgroup.trans Multiplicative.toAdd.injective.eq_iff.symm
+    l ∈ fixedCocharacters H σ ↔ cocharacterAut H σ l.toAdd = l.toAdd := by
+  rw [fixedCocharacters, mem_fixedSubgroup, ← Multiplicative.toAdd.injective.eq_iff]
+  simp
 
 /-- A cocharacter is fixed by `σ` exactly when it has the same pairing with `σ χ` as with `χ`, for
 every character `χ`. -/
@@ -180,8 +181,8 @@ variable {H' H'' : Type*} [CommSemiring H'] [HopfAlgebra k H'] [CommSemiring H''
 is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/
 noncomputable def _root_.BialgHom.fixedCocharactersMap (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) :
     fixedCocharacters H' σ →* fixedCocharacters H σ :=
-  (cocharacterMap L φ).toAddMonoidHom.toMultiplicative.fixedSubgroupMap <| MonoidHom.ext fun l ↦
-    congrArg Multiplicative.ofAdd (cocharacterMap_cocharacterAut φ σ l.toAdd)
+  (cocharacterMap L φ).toAddMonoidHom.toMultiplicative.fixedSubgroupMap <| MonoidHom.ext fun l ↦ by
+    simp [cocharacterMap_cocharacterAut]
 
 @[simp]
 theorem _root_.BialgHom.toAdd_coe_fixedCocharactersMap (φ : H →ₐc[k] H')

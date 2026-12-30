@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.NumberTheory.LocalField.CharacterValuation
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.Topology.Algebra.Group.CompactElements
+public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Topology
 import TauCeti.Topology.Algebra.Group.DiscreteCoordinates
 import TauCeti.Topology.Algebra.PointTopology.Bounded
 import TauCeti.Topology.Algebra.ValuativeRel.NormalizedValuation
@@ -127,9 +129,9 @@ theorem mem_ker_torusValuation_iff {t : WithConv (H →ₐ[E] E)} :
 -- Not `@[simp]`: `isUniformizer_def` simplifies the hypothesis, so `simp` could not discharge it.
 theorem torusValuation_pointOfFixedCocharacter {π : Eˣ} (hπ : IsUniformizer E π)
     (l : fixedCocharacters H (frobenius E)) :
-    torusValuation hsplit (pointOfFixedCocharacter hsplit (fixedPoints_frobenius E) π l) = l :=
-  fixedCocharacterOfPoint_pointOfFixedCocharacter hsplit _ _
-    (normalizedValuation_algebraMap_of_isUniformizer hπ) l
+    torusValuation hsplit (pointOfFixedCocharacter hsplit (fixedPoints_frobenius E) π l) = l := by
+  rw [torusValuation, fixedCocharacterOfPoint_pointOfFixedCocharacter hsplit _ _
+    (normalizedValuation_algebraMap_of_isUniformizer hπ)]
 
 /-- Every Frobenius-fixed cocharacter is the valuation of a rational point. -/
 theorem torusValuation_surjective : Function.Surjective (torusValuation hsplit) := fun l ↦
@@ -148,8 +150,8 @@ theorem torusValuation_eq_one_of_smul_eq_inv
 theorem torusValuation_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra E H']
     (hsplit' : SplitsOver E (Breve E) H') (φ : H →ₐc[E] H') (t : WithConv (H' →ₐ[E] E)) :
     torusValuation hsplit (BialgHom.mapDomain φ t) =
-      φ.fixedCocharactersMap (frobenius E) (torusValuation hsplit' t) :=
-  fixedCocharacterOfPoint_mapDomain hsplit _ hsplit' φ t
+      φ.fixedCocharactersMap (frobenius E) (torusValuation hsplit' t) := by
+  rw [torusValuation, torusValuation, fixedCocharacterOfPoint_mapDomain hsplit _ hsplit']
 
 /-! ### The kernel of the valuation -/
 
@@ -223,8 +225,9 @@ variable [Coalgebra.IsCocomm E H]
 /-- **The kernel of the valuation is the group of compact elements** of `T(E)`. -/
 theorem compactElements_eq_ker_torusValuation :
     compactElements (WithConv (H →ₐ[E] E)) = (torusValuation hsplit).ker := by
-  refine le_antisymm (fun t ht ↦ (fixedCocharacterOfPoint_eq_one_iff hsplit _).mpr fun χ ↦ ?_)
+  refine le_antisymm (fun t ht ↦ (mem_ker_torusValuation_iff hsplit).mpr fun χ ↦ ?_)
     ((torusValuation hsplit).ker.le_compactElements (isCompact_ker_torusValuation hsplit))
+  rw [← Valuation.normalizedValuation_eq_one_iff]
   -- The valuation of `χ(t)` is a compact element of the discrete torsion-free group `ℤ`.
   let f : WithConv (H →ₐ[E] E) →* Multiplicative ℤ :=
     ((valuation (Breve E)).normalizedValuation.comp (MonoidHom.eval (N := (Breve E)ˣ) χ)).comp <|
@@ -277,7 +280,7 @@ theorem apply_eq_one_of_mem_unramifiedCharacters_of_torusValuation_eq_one
     (hθ : θ ∈ unramifiedCharacters (WithConv (H →ₐ[E] E)) M) {t : WithConv (H →ₐ[E] E)}
     (ht : torusValuation hsplit t = 1) : θ t = 1 :=
   mem_unramifiedCharacters_iff.mp hθ t <|
-    (compactElements_eq_ker_torusValuation hsplit).ge ht
+    (compactElements_eq_ker_torusValuation hsplit).ge (MonoidHom.mem_ker.mpr ht)
 
 variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 

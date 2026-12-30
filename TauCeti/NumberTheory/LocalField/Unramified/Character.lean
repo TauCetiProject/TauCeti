@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Uniformizer
-public import TauCeti.NumberTheory.LocalField.Units.Decomposition
+public import TauCeti.NumberTheory.LocalField.Units.CompactElements
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
-public import TauCeti.Topology.Algebra.Group.CompactElements
 import TauCeti.NumberTheory.LocalField.DiscreteValuation
 import TauCeti.NumberTheory.LocalField.Henselian
 
@@ -49,8 +48,6 @@ geometric Frobenius to `λ`.
   the unramified character of its value at a uniformizer.
 * `TauCeti.exists_eq_unramifiedCharacter_iff`: a continuous character is unramified exactly when
   it is trivial on `U(K,0)`.
-* `TauCeti.compactElements_units_eq_unitFiltration_zero`: `U(K,0)` is the group of compact elements
-  of `Kˣ`.
 * `TauCeti.mem_unramifiedCharacters_iff_exists_eq_unramifiedCharacter`: the characters `μ_a` are the
   homomorphisms that are trivial on the compact elements of `Kˣ`.
 * `TauCeti.unramifiedCharacter_injective`: `a ↦ μ_a` is injective.
@@ -158,15 +155,6 @@ theorem exists_eq_unramifiedCharacter_iff {δ : Kˣ →ₜ* G} :
   · obtain ⟨π, hπ⟩ := exists_isUniformizer K
     exact ⟨δ π, ContinuousMonoidHom.ext <| apply_eq_unramifiedCharacter_of_isUniformizer
       (δ := δ.toMonoidHom) hδ hπ⟩
-
-variable (K) in
-/-- The compact elements of `Kˣ` are the units `U(K,0) = 𝒪[K]ˣ` of the valuation ring. -/
--- Not in `Units.Decomposition`: importing `CompactElements` there would add its Mathlib imports,
--- and their `simp` lemmas, to every module that uses the decomposition of `Kˣ`.
-theorem compactElements_units_eq_unitFiltration_zero : compactElements Kˣ = unitFiltration K 0 :=
-  le_antisymm (((normalizedValuation K).compactElements_le_ker
-    (continuous_normalizedValuation K)).trans_eq (ker_normalizedValuation K))
-    ((unitFiltration K 0).le_compactElements (isCompact_unitFiltration 0))
 
 /-- The homomorphisms from `Kˣ` to a commutative group `G` which are trivial on the compact elements
 of `Kˣ` are the unramified characters `μ_a`. -/
