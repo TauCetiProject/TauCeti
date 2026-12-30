@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
+import TauCeti.Algebra.Polynomial.Eval.Mem
 import TauCeti.RingTheory.Derivation.Leibniz
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
@@ -504,11 +505,10 @@ open Polynomial in
 `d * m`. -/
 theorem aeval_mem_differentialOperators {D : N →ₗ[R] N} {m d : ℕ}
     (hD : D ∈ differentialOperators R A N N m) {q : R[X]} (hq : q.natDegree ≤ d) :
-    aeval D q ∈ differentialOperators R A N N (d * m) := by
-  rw [aeval_eq_sum_range]
-  exact sum_mem fun i hi ↦ Submodule.smul_mem _ _ (differentialOperators_mono
-    (Nat.mul_le_mul_right m ((Finset.mem_range_succ_iff.1 hi).trans hq))
-    (pow_mem_differentialOperators hD i))
+    aeval D q ∈ differentialOperators R A N N (d * m) :=
+  Submodule.aeval_mem_of_pow_mem _ q fun i hi ↦ differentialOperators_mono
+    (Nat.mul_le_mul_right m ((le_natDegree_of_mem_supp i hi).trans hq))
+    (pow_mem_differentialOperators hD i)
 
 /-- The commutator with multiplication by `a` is a derivation of the commutator bracket of
 endomorphisms: `[⁅P, Q⁆, a] = ⁅[P, a], Q⁆ + ⁅P, [Q, a]⁆`. -/

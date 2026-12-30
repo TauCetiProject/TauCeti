@@ -46,7 +46,7 @@ This file proves Harish-Chandra's theorem that there is a compactly supported sm
    and left-invariant
    (`TauCeti.adelicSmoothFunctions.exists_elliptic_forall_complexifyLinearMap_slice_eq_zero`).
 3. Solutions of an elliptic left-invariant equation have the mean value property
-   (`TauCeti.LieTestFunction.exists_conj_invariant_forall_integral_mul_eq_of_elliptic`).
+   (`TauCeti.LieTestFunction.exists_apply_mul_mul_inv_eq_forall_integral_mul_eq_of_elliptic`).
 
 The group `G` need not be connected, and `K` may act nontrivially on `Z`.
 
@@ -188,8 +188,9 @@ theorem exists_lieTestFunction_forall_integral_mul_eq
   have := I.t2Space_of_lieGroup (G := G) ∞
   have := C.sigmaCompactSpace
   obtain ⟨m, P, hP, hPL, hPf⟩ := exists_elliptic_forall_complexifyLinearMap_slice_eq_zero C hfK hfZ
-  obtain ⟨α, hα, h⟩ := LieTestFunction.exists_conj_invariant_forall_integral_mul_eq_of_elliptic
-    μ C.isCompact_fixedSubgroup P hP hPL
+  obtain ⟨α, hα, h⟩ :=
+    LieTestFunction.exists_apply_mul_mul_inv_eq_forall_integral_mul_eq_of_elliptic
+      μ C.isCompact_fixedSubgroup P hP hPL
   refine ⟨α, hα, fun x t ↦ ?_⟩
   simp only [← slice_apply]
   refine h (slice I G t f) (fun k hk ↦ ?_) x

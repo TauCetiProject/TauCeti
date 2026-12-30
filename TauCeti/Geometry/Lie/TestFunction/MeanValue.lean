@@ -33,8 +33,9 @@ nonzero covector. This file constructs a test function `α` on `G`, invariant un
 `∫ α(y) u(g y) dμ(y) = u(g)` for all `g : G`
 
 for every smooth function `u` on `G` all of whose right translates by elements of `K` are killed by
-`D` (`TauCeti.LieTestFunction.exists_conj_invariant_forall_integral_mul_eq_of_elliptic`). The left
-side is the action of `α` on `u` by right translation.
+`D`
+(`TauCeti.LieTestFunction.exists_apply_mul_mul_inv_eq_forall_integral_mul_eq_of_elliptic`). The
+left side is the action of `α` on `u` by right translation.
 
 At `g = 1` and without `K`, this is the mean value property of elliptic equations
 (`TauCeti.IsClassicalElliptic.exists_forall_integral_mul_eq`), and left invariance of `D` gives it
@@ -46,10 +47,10 @@ Haar measure on `G` is invariant under conjugation by `K`.
 * `TauCeti.LieTestFunction.exists_forall_integral_mul_eq`: for an elliptic operator `D`, not
   necessarily left-invariant, and `x : G` there is a test function `α` with `∫ α u dμ = u x`
   whenever `D u = 0`.
-* `TauCeti.LieTestFunction.exists_conj_invariant_forall_integral_mul_eq`: averaging of a test
+* `TauCeti.LieTestFunction.exists_apply_mul_mul_inv_eq_forall_integral_mul_eq`: averaging of a test
   function over the conjugates by a compact subgroup.
-* `TauCeti.LieTestFunction.exists_conj_invariant_forall_integral_mul_eq_of_elliptic`: the statement
-  above.
+* `TauCeti.LieTestFunction.exists_apply_mul_mul_inv_eq_forall_integral_mul_eq_of_elliptic`: the
+  statement above.
 
 ## References
 
@@ -111,7 +112,7 @@ theorem LieTestFunction.exists_forall_integral_mul_eq [T2Space G] [SigmaCompactS
 /-- **Averaging a test function over the conjugates by a compact subgroup** `K`. The average `b` of
 `a` is invariant under conjugation by `K`. If a continuous function `f` has the same integral `c`
 against all the `K`-conjugates of `a`, then `c` is also its integral against `b`. -/
-theorem LieTestFunction.exists_conj_invariant_forall_integral_mul_eq
+theorem LieTestFunction.exists_apply_mul_mul_inv_eq_forall_integral_mul_eq
     {μ : Measure G} [μ.IsHaarMeasure] {K : Subgroup G} (hK : IsCompact (K : Set G))
     (a : LieTestFunction I G) :
     ∃ b : LieTestFunction I G, (∀ k ∈ K, ∀ x, b (k * x * k⁻¹) = b x) ∧
@@ -134,13 +135,9 @@ theorem LieTestFunction.exists_conj_invariant_forall_integral_mul_eq
     hx ⟨(k, _), ⟨mem_univ _, h⟩, by simp [mul_assoc]⟩
   refine ⟨⟨fun x ↦ ∫ k : K, a (k * x * (k : G)⁻¹) ∂haarProb K, fun x₀ ↦ ?_,
     .intro hC fun x hx ↦ by simp [hC0 x hx]⟩, fun k hk x ↦ ?_, fun f c hf hfc ↦ ?_⟩
-  · have h := hK.contMDiffAt_parametric_setIntegral (μ := (haarProb K).map (Subtype.val : K → G))
-      (n := ⊤) (x₀ := x₀) (measure_ne_top _ _) (f := fun x k ↦ a (k * x * k⁻¹)) fun k _ ↦ hsm _
-    refine h.congr_of_eventuallyEq (.of_forall fun x ↦ ?_)
-    have hm := (MeasurableEmbedding.subtypeVal hK.measurableSet).setIntegral_map
-      (μ := haarProb K) (fun k ↦ a (k * x * k⁻¹)) K
-    rw [Subtype.coe_preimage_self, setIntegral_univ] at hm
-    exact hm.symm
+  · simpa using isCompact_univ.contMDiffAt_parametric_setIntegral_comp (J := I) (n := ⊤) (x₀ := x₀)
+      (measure_ne_top (haarProb K) univ) (Φ := fun x k ↦ a (k * x * k⁻¹)) (q := ((↑) : K → G))
+      continuous_subtypeVal.continuousOn fun k _ ↦ hsm _
   · have h := integral_mul_right_eq_self (μ := haarProb K)
       (fun l : K ↦ a (l * x * (l : G)⁻¹)) ⟨k, hk⟩
     simpa [mul_assoc] using h
@@ -164,7 +161,7 @@ differential operator whose principal symbol vanishes at no nonzero covector, an
 compact subgroup. There is a test function `α`, invariant under conjugation by `K`, such that
 `∫ α(y) u(g y) dμ(y) = u(g)` for all `g`, for every smooth function `u` all of whose right
 translates by elements of `K` are solutions of `D u = 0`. -/
-theorem LieTestFunction.exists_conj_invariant_forall_integral_mul_eq_of_elliptic [T2Space G]
+theorem LieTestFunction.exists_apply_mul_mul_inv_eq_forall_integral_mul_eq_of_elliptic [T2Space G]
     [SigmaCompactSpace G] (μ : Measure G) [μ.IsHaarMeasure] {K : Subgroup G}
     (hK : IsCompact (K : Set G)) {m : ℕ}
     (D : differentialOperators ℝ C^∞⟮I, G; ℝ⟯ C^∞⟮I, G; ℝ⟯ C^∞⟮I, G; ℝ⟯ m)
@@ -176,7 +173,7 @@ theorem LieTestFunction.exists_conj_invariant_forall_integral_mul_eq_of_elliptic
         (∀ k ∈ K, ContMDiffMap.complexifyLinearMap D.val (u.comp (𝑹 I k)) = 0) →
           ∀ g, ∫ y, α y * u (g * y) ∂μ = u g := by
   obtain ⟨a, ha⟩ := LieTestFunction.exists_forall_integral_mul_eq μ D hD 1
-  obtain ⟨α, hα, h⟩ := a.exists_conj_invariant_forall_integral_mul_eq (μ := μ) hK
+  obtain ⟨α, hα, h⟩ := a.exists_apply_mul_mul_inv_eq_forall_integral_mul_eq (μ := μ) hK
   refine ⟨α, hα, fun u hu g ↦ h (fun y ↦ u (g * y)) (u g) ?_ fun k hk ↦ ?_⟩
   · have := topologicalGroup_of_lieGroup I ∞ (G := G)
     exact u.contMDiff.continuous.comp (continuous_const_mul g)
