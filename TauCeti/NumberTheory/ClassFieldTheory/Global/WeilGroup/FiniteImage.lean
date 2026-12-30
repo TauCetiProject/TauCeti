@@ -9,10 +9,11 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 
-import TauCeti.GroupTheory.GroupExtension.Lift
+import TauCeti.GroupTheory.GroupExtension.Basic
 import TauCeti.GroupTheory.Index.Map
 import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.Existence
 import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.IdentityComponent
 
@@ -132,8 +133,6 @@ theorem finite_range_of_isOpen_ker_relativeGlobalWeilGroup {φ : RelativeGlobalW
   have := IdeleClassGroup.finiteIndex_of_isOpen
     ((isOpen_ker_comp_inl_relativeGlobalWeilExtension_iff φ).2 hφ)
   have := (relativeGlobalWeilExtension K L).finiteIndex_range_inl
-  have := Subgroup.finiteIndex_map (relativeGlobalWeilExtension K L).inl
-    (φ.comp (relativeGlobalWeilExtension K L).inl).ker
   refine φ.finite_range_of_le_ker (H := (φ.comp (relativeGlobalWeilExtension K L).inl).ker.map
     (relativeGlobalWeilExtension K L).inl) ?_
   rw [Subgroup.map_le_iff_le_comap, MonoidHom.comap_ker]

@@ -12,7 +12,6 @@ public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
 
 /-!
@@ -41,8 +40,6 @@ group.
   every positive real number is the idele class norm of an element of the identity component.
 * `TauCeti.GlobalNumberFields.IdeleClassGroup.compactSpace_quotient_connectedComponentOfOne`:
   the quotient of `C_K` by its identity component is compact.
-* `TauCeti.GlobalNumberFields.IdeleClassGroup.finiteIndex_of_isOpen`: every open subgroup of `C_K`
-  has finite index.
 * `TauCeti.GlobalNumberFields.iInf_raySubgroup`: the intersection of all ray subgroups is the
   identity component.
 
@@ -117,15 +114,6 @@ instance compactSpace_quotient_connectedComponentOfOne :
   refine ⟨?_⟩
   rw [← himage]
   exact (isCompact_normOne K).image QuotientGroup.continuous_mk
-
-variable {K}
-
-/-- Every open subgroup of the idele class group has finite index, because it contains a ray
-subgroup. -/
-theorem finiteIndex_of_isOpen {U : Subgroup (IdeleClassGroup (𝓞 K) K)}
-    (hU : IsOpen (U : Set (IdeleClassGroup (𝓞 K) K))) : U.FiniteIndex :=
-  have ⟨_, h⟩ := exists_raySubgroup_le_of_isOpen U hU
-  Subgroup.finiteIndex_of_le h
 
 end IdeleClassGroup
 

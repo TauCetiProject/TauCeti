@@ -49,8 +49,8 @@ for instance the local factor `[E₂(K) : φ E₁(K)] / #E₁(K)[φ]` of an isog
   kernel cardinality along a commutative square with group isomorphisms.
 * `MonoidHom.finite_range_of_le_ker` and its additive form `AddMonoidHom.finite_range_of_le_ker`:
   a homomorphism whose kernel contains a subgroup of finite index has finite range.
-* `Subgroup.finiteIndex_map` and its additive form `AddSubgroup.finiteIndex_map`: a homomorphism
-  whose range has finite index maps subgroups of finite index to subgroups of finite index.
+* `Subgroup.finiteIndex_map` and its additive form `AddSubgroup.finiteIndex_map`: the instance that
+  the image of a subgroup of finite index has finite index if the range of the homomorphism does.
 
 For a subgroup `H` and a surjective homomorphism `f` with proof `hf`, use
 `H.index_map_mul_relIndex_ker f hf`. The same dot notation works for additive subgroups.
@@ -155,7 +155,7 @@ theorem relIndex_map_map_dvd (f : G →* G') (H K : Subgroup G) :
 finite index. -/
 @[to_additive /-- The image of an additive subgroup of finite index under a homomorphism whose range
 has finite index has finite index. -/]
-theorem finiteIndex_map (f : G →* G') [f.range.FiniteIndex] (H : Subgroup G) [H.FiniteIndex] :
+instance finiteIndex_map (f : G →* G') [f.range.FiniteIndex] (H : Subgroup G) [H.FiniteIndex] :
     (H.map f).FiniteIndex := by
   have : (H ⊔ f.ker).FiniteIndex := finiteIndex_of_le le_sup_left
   refine ⟨?_⟩

@@ -11,7 +11,7 @@ import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.ExistenceInduction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
 import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.Kummer
-import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 
 /-!
 # Global existence
