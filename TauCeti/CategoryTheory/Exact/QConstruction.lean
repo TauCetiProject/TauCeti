@@ -309,7 +309,8 @@ theorem homMk_id_right {X Y : C} (p : X ⟶ Y) (hp : E.IsDeflation p) (hi : E.Is
     homMk p hp (𝟙 X) hi = ofDeflation p hp :=
   CorrespondenceCat.homMk_id_right (Wₗ := E.deflations) (Wᵣ := E.inflations) p hp hi
 
-/-- Evaluate a descended function on the inflation leg of a span. -/
+/-- On the Q-morphism of an inflation `i : X ↣ Y`, `homLift F hF` takes the value of
+`F` on the span `X ↞ X ↣ Y`. -/
 @[simp]
 theorem homLift_ofInflation {X Y : C} {α : Sort*}
     (F : ∀ (M : C) (p : M ⟶ X), E.IsDeflation p → ∀ i : M ⟶ Y, E.IsInflation i → α)
@@ -321,7 +322,8 @@ theorem homLift_ofInflation {X Y : C} {α : Sort*}
     homLift F hF (ofInflation i hi) = F X (𝟙 X) (E.isDeflation_id X) i hi := by
   rw [← homMk_id_left (E.isDeflation_id X), homLift_homMk]
 
-/-- Evaluate a descended function on the deflation leg of a span. -/
+/-- On the reversed Q-morphism of a deflation `p : Y ↠ X`, `homLift F hF` takes the
+value of `F` on the span `X ↞ Y ↣ Y`. -/
 @[simp]
 theorem homLift_ofDeflation {X Y : C} {α : Sort*}
     (F : ∀ (M : C) (p : M ⟶ X), E.IsDeflation p → ∀ i : M ⟶ Y, E.IsInflation i → α)

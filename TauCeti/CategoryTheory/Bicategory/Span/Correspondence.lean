@@ -590,7 +590,8 @@ section Isomorphisms
 variable {E : MorphismProperty C} [E.ContainsIdentities] [E.IsStableUnderComposition]
   [(⊤ : MorphismProperty C).HasPullbacksAgainst E] [E.IsStableUnderBaseChangeAgainst ⊤]
 
-/-- If all right legs are isomorphisms, each correspondence is a reversed morphism of `C`. -/
+/-- If every morphism of `E` is an isomorphism, the functor
+`Cᵒᵖ ⥤ CorrespondenceCat C ⊤ E` that reverses morphisms is an equivalence. -/
 theorem isEquivalence_ofHomRevFunctor (hE : E ≤ isomorphisms C) :
     (ofHomRevFunctor (Wₗ := ⊤) (Wᵣ := E) (𝟭 C) fun _ _ _ ↦ trivial).IsEquivalence where
   full := ⟨fun {X Y} f ↦ by
