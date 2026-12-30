@@ -162,8 +162,8 @@ theorem primrec₂_splitCode (b : Bool) : Primrec₂ (splitCode b) :=
 Sacks splitting of `c₀` against `c₁`. No hypothesis on `c₀` or `c₁` is needed. -/
 theorem dom_eval_splitCode {b : Bool} {c₀ c₁ : Nat.Partrec.Code} {x : ℕ} :
     ((splitCode b c₀ c₁).eval x).Dom ↔ x ∈ splitHalf c₀.domStage c₁.domStage b := by
-  rw [show (splitCode b c₀ c₁).eval x = splitCodeSearch ((b, c₀, c₁), x) from
-    partrec_splitCodeSearch.to₂.eval_specialize_nat (b, c₀, c₁) x]
+  conv_lhs =>
+    rw [splitCode, ← Encodable.encode_nat x, partrec_splitCodeSearch.to₂.eval_specialize_nat]
   simpa [splitCodeSearch] using
     Nat.rfind_dom (p := fun s => Part.some (decide (x ∈ halfStage c₀.domStage c₁.domStage b s)))
 

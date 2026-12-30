@@ -194,9 +194,8 @@ theorem eval_specialize_eq (hf : Partrec₂ f) (a : α) (n : ℕ) :
         (f a b).map Encodable.encode := by
   have h := congrFun (Nat.Partrec.Code.exists_code.1 hf).choose_spec
     (Nat.pair (Encodable.encode a) n)
-  rw [specialize, Nat.Partrec.Code.eval_curry]
-  change (Nat.Partrec.Code.exists_code.1 hf).choose.eval (Nat.pair (Encodable.encode a) n) = _
-  rw [h, Encodable.decode_prod_val, Nat.unpair_pair, Encodable.encodek]
+  rw [specialize, Nat.Partrec.Code.eval_curry, specializeMaster, h, Encodable.decode_prod_val,
+    Nat.unpair_pair, Encodable.encodek]
   cases Encodable.decode (α := β) n <;> simp
 
 /-- Evaluating `hf.specialize a` on an encoded input `b` returns the encoded output of `f a b`. -/

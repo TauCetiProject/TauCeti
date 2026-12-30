@@ -272,17 +272,18 @@ theorem isSigma_one_empty_iff_rePred : IsSigma ∅ 1 p ↔ REPred p := by
 theorem _root_.RecursiveIn.isSigma_one_mem_graph {β : Type*} [Primcodable β] {f : α →. β}
     (hf : RecursiveIn {Z.oracle} f) : IsSigma Z 1 (· ∈ f.graph) := by
   let : DecidableEq β := Encodable.decidableEqOfEncodable β
-  have hg : RecursiveIn {Z.oracle} (fun p : α × β => (f p.1).map (·, p.2)) :=
+  let g : α × β →. β × β := fun p => (f p.1).map (·, p.2)
+  have hg : RecursiveIn {Z.oracle} g :=
     (Nat.RecursiveIn.pair (hf.comp ComputableIn.fst) ComputableIn.snd).of_eq fun n => by
       cases decode (α := α × β) n <;>
-        simp [Seq.seq, Part.map_eq_map, Part.map_map, Part.bind_some_eq_map, encode_prod_val,
+        simp [g, Seq.seq, Part.map_eq_map, Part.map_map, Part.bind_some_eq_map, encode_prod_val,
           Function.comp_def]
   have hdiag : IsSigma Z 1 (· ∈ {q : β × β | q.1 = q.2}) :=
     (isSigma_zero_iff.2 ⟨fun q : β × β => decide (q.1 = q.2),
       Primrec.eq.decide.computableIn, fun _ => by simp⟩).one_of_zero
   exact (hg.isSigma_one_mem_preimage hdiag).of_eq fun p => by
-    change (∃ q, q.1 = q.2 ∧ q ∈ (f p.1).map (·, p.2)) ↔ p.2 ∈ f p.1
-    simp
+    rw [PFun.mem_preimage]
+    simp [g, PFun.graph]
 
 /-- The evaluation graph `v ∈ (Denumerable.ofNat Nat.Partrec.Code e).eval n` of universal
 partial-recursive evaluation is `Σ⁰₁` relative to any oracle `Z`. -/

@@ -352,6 +352,8 @@ private theorem partrec₂_prodFn : _root_.Partrec₂ prodFn := by
       (ofNat Partrec.Code r.1.1.2).eval (encode (r.1.2.map fun x => x.unpair.2)) :=
     Partrec.Code.partrec₂_eval_ofNat.comp
       (Computable.snd.comp (Computable.fst.comp Computable.fst)) (hl₂.comp Computable.fst)
+  unfold _root_.Partrec₂ prodFn
+  simp only [Part.mul_def]
   exact hf₁.bind ((hf₂.map (_root_.Primrec.nat_mul.to_comp.comp
     (Computable.snd.comp Computable.fst) Computable.snd).to₂).to₂)
 
@@ -383,8 +385,7 @@ theorem treeSet_prodCode (e₁ e₂ : ℕ) :
         l.map (fun x => x.unpair.2) ∈ e₂.treeSet} := by
   ext l
   rw [mem_treeSet, eval_prodCode, Part.mul_def]
-  change 1 ∈ Part.bind _ _ ↔ _
-  simp only [Part.mem_bind_iff, Part.mem_map_iff, mem_treeSet, Set.mem_ofPred_eq]
+  simp only [Part.bind_eq_bind, Part.mem_bind_iff, Part.mem_map_iff, mem_treeSet, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨a, ha, b, hb, hmul⟩
     obtain ⟨rfl, rfl⟩ := mul_eq_one.1 hmul
