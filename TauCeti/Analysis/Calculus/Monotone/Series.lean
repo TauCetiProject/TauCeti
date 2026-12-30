@@ -86,7 +86,7 @@ private theorem ae_forall_differentiableAt (hf : ∀ i, MonotoneOn (f i) (Icc a 
 /-- **Fubini's theorem on termwise differentiation**, on an interval. If the functions `f i` are
 monotone on `[a, b]` and the family `f i` is summable at `a` and at `b`, then at almost every point
 `x` of `(a, b)` the family of the derivatives is summable and its sum is the derivative of
-`∑' i, f i` at `x`. -/
+`fun y ↦ ∑' i, f i y` at `x`. -/
 theorem ae_hasDerivAt_tsum_of_monotoneOn_Icc (hf : ∀ i, MonotoneOn (f i) (Icc a b))
     (ha : Summable fun i ↦ f i a) (hb : Summable fun i ↦ f i b) :
     ∀ᵐ x, x ∈ Ioo a b → Summable (fun i ↦ deriv (f i) x) ∧
@@ -124,7 +124,7 @@ theorem ae_hasDerivAt_tsum_of_monotoneOn_Icc (hf : ∀ i, MonotoneOn (f i) (Icc 
 
 /-- **Fubini's theorem on termwise differentiation.** If the functions `f i` are monotone and the
 family `f i x` is summable at every `x`, then at almost every `x` the family of the derivatives is
-summable and its sum is the derivative of `∑' i, f i` at `x`. -/
+summable and its sum is the derivative of `fun y ↦ ∑' i, f i y` at `x`. -/
 theorem ae_hasDerivAt_tsum_of_monotone (hf : ∀ i, Monotone (f i))
     (hs : ∀ x, Summable fun i ↦ f i x) :
     ∀ᵐ x, Summable (fun i ↦ deriv (f i) x) ∧
