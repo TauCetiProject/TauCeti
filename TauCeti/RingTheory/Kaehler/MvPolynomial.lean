@@ -26,6 +26,8 @@ derivations dual to the basis `d (X i)` of the Kähler differentials are the par
 * `KaehlerDifferential.mvPolynomial_D_apply`: the corresponding sum over `i : σ` when `[Fintype σ]`.
 * `KaehlerDifferential.dualDerivation_mvPolynomialBasis`: the derivation dual to `d (X i)` is
   `MvPolynomial.pderiv i`.
+* `KaehlerDifferential.mvPolynomial_D_eq_zero_iff`: `D R (MvPolynomial σ R) p = 0` if and only
+  if every partial derivative of `p` vanishes.
 -/
 
 public section
@@ -63,5 +65,12 @@ theorem dualDerivation_mvPolynomialBasis (i : σ) :
     (mvPolynomialBasis R σ).dualDerivation i = MvPolynomial.pderiv i :=
   Derivation.ext fun p ↦ by
     rw [Module.Basis.dualDerivation_apply, mvPolynomialBasis_repr_apply]
+
+/-- The universal Kähler differential of a multivariate polynomial vanishes if and only if all
+of its formal partial derivatives vanish. -/
+theorem mvPolynomial_D_eq_zero_iff (p : MvPolynomial σ R) :
+    KaehlerDifferential.D R (MvPolynomial σ R) p = 0 ↔ ∀ i, MvPolynomial.pderiv i p = 0 := by
+  rw [← (mvPolynomialBasis R σ).repr.map_eq_zero_iff, Finsupp.ext_iff]
+  simp [mvPolynomialBasis_repr_apply]
 
 end KaehlerDifferential
