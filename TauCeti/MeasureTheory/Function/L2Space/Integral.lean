@@ -12,7 +12,10 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 # `L²` pairings, membership and pointwise bounds
 
 The `L²` inner product of real functions `f` and `d` is `∫ f g` for any `g` equal to `d` almost
-everywhere (`MeasureTheory.L2.inner_eq_integral_mul`). A real function bounded in `L¹ ∩ L^∞` is
+everywhere (`MeasureTheory.L2.inner_eq_integral_mul`). In real or complex `L²`, if a real function
+`h` represents `u`, then `⟪u, f⟫ = ∫ h f dμ` (`MeasureTheory.L2.inner_eq_integral_algebraMap_mul`).
+
+A real function bounded in `L¹ ∩ L^∞` is
 in `L²`, with `‖f‖₂ ≤ √(M A)` when `∫ |f| ≤ A` and `|f| ≤ M` almost everywhere
 (`TauCeti.memLp_two_of_bounds`). A bounded function on a set of finite measure, extended by zero,
 is in `L²` (`TauCeti.memLp_two_indicator`). If `C ≥ 0`, `g² ≤ C ∫_s g²` on `s`, and `∫_s g² = g a`
@@ -39,8 +42,8 @@ theorem MeasureTheory.L2.inner_eq_integral_mul {f d : Lp ℝ 2 μ} {g : α → �
   refine integral_congr_ae (hd.mono fun x hx ↦ ?_)
   simp [hx, mul_comm]
 
-/-- If the left argument of an `L²` inner product is represented by a real function,
-conjugation leaves it unchanged. -/
+/-- If `u` agrees almost everywhere with a real function `h` in `L²(μ; 𝕜)`, then
+`⟪u, f⟫ = ∫ h f dμ` for every `f` in that space. Conjugation fixes the real values of `h`. -/
 theorem MeasureTheory.L2.inner_eq_integral_algebraMap_mul {𝕜 : Type*} [RCLike 𝕜]
     {h : α → ℝ} {u : Lp 𝕜 2 μ}
     (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (h x)) (f : Lp 𝕜 2 μ) :
