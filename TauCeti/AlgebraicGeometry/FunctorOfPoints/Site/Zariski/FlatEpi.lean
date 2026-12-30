@@ -21,8 +21,7 @@ prime spectra are jointly surjective (`ofArrows_mem_zariskiTopology_iff_of_flat_
 For finite families this amounts to faithful flatness of the map to the product.
 The resulting basis is stable under base change and composition and generates the same
 topology as principal localizations (`flatEpiPrecoverage_toGrothendieck`). In particular the
-Zariski topology is coarser than the fppf and fpqc topologies
-(`zariskiTopology_le_fppfTopologyAlgebraic`, `zariskiTopology_le_fpqcTopology`).
+Zariski topology is coarser than the fppf topology (`zariskiTopology_le_fppfTopologyAlgebraic`).
 
 Since these families are fppf covering families, every Zariski cover is an algebraic fppf
 cover (`zariskiTopology_le_fppfTopologyAlgebraic`), and hence an fpqc cover
@@ -115,11 +114,6 @@ theorem zariskiTopology_le_fppfTopologyAlgebraic :
   rw [zariskiTopology_def, fppfTopologyAlgebraic_def]
   exact Precoverage.toGrothendieck_mono fun _ _ hS ↦
     (mem_flatEpiPrecoverage_iff.mp (zariskiPrecoverage_le_flatEpiPrecoverage R _ hS)).1
-
-variable (R) in
-/-- The algebraic Zariski topology is coarser than the fpqc topology. -/
-theorem zariskiTopology_le_fpqcTopology : zariskiTopology R ≤ fpqcTopology R :=
-  (zariskiTopology_le_fppfTopologyAlgebraic R).trans (fppfTopologyAlgebraic_le_fpqcTopology R)
 
 /-- A family of finitely presented flat epimorphisms that is jointly surjective on prime
 spectra admits a finite principal refinement. Over each member of the refinement, one of the
