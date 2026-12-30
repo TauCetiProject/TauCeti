@@ -64,7 +64,8 @@ theorem familyBound_le_mul_of_momentBound (hr : B ≠ 0 ∨ eLpNorm id r ν ≠ 
   · have hr := hr.resolve_left (not_not_intro hB)
     have hx (x : X) : x = 0 := by
       have hz := hin' 1 (fun _ ↦ x)
-      rw [lawNorm_of_subsingleton (0 : Fin 1), hB, ENNReal.coe_zero, zero_mul] at hz
+      rw [aestronglyMeasurable_id.lawNorm_of_subsingleton (0 : Fin 1), hB,
+        ENNReal.coe_zero, zero_mul] at hz
       exact eNorm_eq_zero.mp ((mul_eq_zero.mp (nonpos_iff_eq_zero.mp hz)).resolve_left hr)
     refine familyBound_le_of_forall fun k T _ x ↦ ?_
     have hz : (fun i ↦ T i (x i)) = 0 := by ext i; simp only [hx, map_zero, Pi.zero_apply]

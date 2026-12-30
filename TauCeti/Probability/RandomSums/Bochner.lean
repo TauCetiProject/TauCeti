@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Norm.Double
 public import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Moment comparison for random sums in Bochner spaces
@@ -31,7 +35,11 @@ of the values at almost every point integrates to an estimate in `Lˢ(μ; E)`.
 For a random sum of strongly measurable functions, viewed as one function on the product of the
 spatial space and the coefficient space, the `Lᵖ` norm is the spatial `Lᵖ` norm of the pointwise
 random norms for every exponent `p`
-(`MeasureTheory.eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm`).
+(`MeasureTheory.eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm`). Conversely, the `Lˢ` norm of a finite
+random sum in `Lˢ(μ; E)`, `1 ≤ s < ∞`, is the joint `Lˢ` norm of the sum of any representatives on
+that product space (`TauCeti.eLpNorm_sum_smul_Lp_eq_eLpNorm_prod`). For independent coefficients of
+a common law `ν` on any probability space, this computes `lawNorm ν s` in `Lˢ(μ; E)`
+(`ProbabilityTheory.iIndepFun.lawNorm_Lp_eq_eLpNorm_prod`).
 
 These statements rest on the two halves of mixed-norm Minkowski for one finite sum in
 `TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum`. For `p ≤ s`
@@ -42,6 +50,10 @@ holds (`TauCeti.eLpNorm_finsetSum_smul_Lp_le_eLpNorm_eLpNorm`).
 On a probability space, for all `p` and `1 ≤ s < ∞`, the `p`-moment of a finite sum in
 `Lˢ(μ; E)` lies between the `Lˢ(μ)` norms of the pointwise moments at the exponents `min p s` and
 `max p s` (`TauCeti.eLpNorm_finsetSum_smul_Lp_mem_Icc`), with no comparison of moments assumed.
+
+Moments of random sums in `Lˢ(μ; E)` are lower semicontinuous for almost everywhere convergence in
+the spatial variable, for every `1 ≤ s ≤ ∞` and every moment, by Fatou's lemma in the spatial and
+then in the coefficient variable (`TauCeti.eLpNorm_sum_smul_Lp_le_liminf_of_ae_tendsto`).
 
 The coefficients may have any joint law. The spatial measure is arbitrary, and the fibre
 need not be complete. Localizing the finitely many Bochner functions to their common
@@ -55,7 +67,7 @@ need not be complete. Localizing the finitely many Bochner functions to their co
 
 public section
 
-open MeasureTheory
+open Filter MeasureTheory Topology
 open scoped ENNReal
 
 namespace TauCeti
@@ -79,6 +91,21 @@ theorem eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm (ha : ∀ i, AEStronglyMeasurable
   (eLpNorm_finsetSum_smul_Lp_le_eLpNorm_eLpNorm Finset.univ (fun i _ ↦ ha i) le_rfl hs f).antisymm
     (eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp Finset.univ (fun i _ ↦ ha i) le_rfl hs f)
 
+/-- At a common finite exponent `s`, the `Lˢ(P)` norm of a finite coefficient sum in `Lˢ(μ; E)` is
+the joint `Lˢ` norm, in the spatial and the coefficient variables, of the coefficient sum of any
+representatives. The coefficients need not be independent, and the spatial measure need not be
+σ-finite. -/
+theorem eLpNorm_sum_smul_Lp_eq_eLpNorm_prod (ha : ∀ i, AEStronglyMeasurable (a i) P)
+    (hs : s ≠ ∞) {F : ι → Lp E s μ} {f : ι → T → E} (h : ∀ i, F i =ᵐ[μ] f i) :
+    eLpNorm (fun ω ↦ ∑ i, a i ω • F i) s P =
+      eLpNorm (fun z : T × Ω ↦ ∑ i, a i z.2 • f i z.1) s (μ.prod P) := by
+  rw [eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm ha hs, eLpNorm_prod_eq_eLpNorm_eLpNorm
+    (aestronglyMeasurable_finsetSum_snd_smul_fst Finset.univ (fun i _ ↦ ha i) fun i _ ↦
+      (Lp.aestronglyMeasurable (F i)).congr (h i))]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [ae_all_iff.2 h] with t ht
+  simp only [ht]
+
 /-- A moment comparison for finite sums in a normed space passes to its Bochner `Lˢ` space
 with the same constant when `p ≤ s ≤ q` and `s < ∞`. The coefficients need not be independent,
 and the spatial measure need not be σ-finite. -/
@@ -98,6 +125,29 @@ theorem eLpNorm_sum_smul_Lp_le_of_forall (ha : ∀ i, AEStronglyMeasurable (a i)
         (.of_forall fun t ↦ by simpa only [eNorm_eq_self] using h (fun i ↦ f i t))
     _ ≤ _ := mul_le_mul_right (eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp
       Finset.univ (fun i _ ↦ ha i) hps hs f) C
+
+omit [SFinite P] in
+/-- **Fatou's lemma for random sums in a Bochner space.** If finitely many sequences in
+`Lˢ(μ; E)`, `1 ≤ s ≤ ∞`, converge almost everywhere on the spatial space, then every moment `p` of
+the coefficient sum of the limits is at most the lower limit of the moments along the sequence. The
+exponents `p` and `s` are unrelated, the coefficients need not be independent, and no convergence in
+norm is assumed. -/
+theorem eLpNorm_sum_smul_Lp_le_liminf_of_ae_tendsto (ha : ∀ i, AEStronglyMeasurable (a i) P)
+    {f : ℕ → ι → Lp E s μ} {g : ι → Lp E s μ}
+    (h : ∀ i, ∀ᵐ t ∂μ, Tendsto (fun n ↦ f n i t) atTop (𝓝 (g i t))) :
+    eLpNorm (fun ω ↦ ∑ i, a i ω • g i) p P ≤
+      liminf (fun n ↦ eLpNorm (fun ω ↦ ∑ i, a i ω • f n i) p P) atTop := by
+  have hm (F : ι → Lp E s μ) : AEStronglyMeasurable (fun ω ↦ ∑ i, a i ω • F i) P := by fun_prop
+  -- Fatou's lemma in the spatial variable, for fixed coefficients.
+  have hle (ω : Ω) : ‖∑ i, a i ω • g i‖ₑ ≤ liminf (fun n ↦ ‖∑ i, a i ω • f n i‖ₑ) atTop := by
+    have hs (F : ι → Lp E s μ) : AEStronglyMeasurable (fun t ↦ ∑ i, a i ω • F i t) μ := by fun_prop
+    simp only [Lp.eNorm_sum_smul_eq_eLpNorm]
+    refine Lp.eLpNorm_lim_le_liminf_eLpNorm (fun n ↦ hs (f n)) _ (hs g) ?_
+    filter_upwards [ae_all_iff.2 h] with t ht
+    exact tendsto_finsetSum _ fun i _ ↦ (ht i).const_smul (a i ω)
+  -- Fatou's lemma in the coefficient variable.
+  simp_rw [← eLpNorm_eNorm _ (hm _)]
+  exact eLpNorm_le_liminf_of_ae_le_liminf (fun n ↦ (hm (f n)).eNorm) (hm g).eNorm (.of_forall hle)
 
 end NormedRing
 
@@ -180,6 +230,19 @@ theorem lawNorm_Lp_eq_eLpNorm_lawNorm [SigmaFinite ν] [Fact (1 ≤ s)] (hs : s 
   simp only [lawNorm_def]
   exact TauCeti.eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm
     (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable) hs f
+
+/-- For independent coefficients `aᵢ` of common law `ν` on a probability space `(Ω, P)` and
+`1 ≤ s < ∞`, the random norm of order `s` of finitely many elements of `Lˢ(μ; E)` is the joint `Lˢ`
+norm of `(t, ω) ↦ ∑ i, aᵢ(ω) • fᵢ(t)`, for any representatives `fᵢ`. The spatial measure need not be
+σ-finite. -/
+theorem _root_.ProbabilityTheory.iIndepFun.lawNorm_Lp_eq_eLpNorm_prod {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {a : ι → Ω → 𝕜} (hi : ProbabilityTheory.iIndepFun a P)
+    (ha : ∀ i, ProbabilityTheory.HasLaw (a i) ν P) [Fact (1 ≤ s)] (hs : s ≠ ∞)
+    {F : ι → Lp E s μ} {f : ι → T → E} (h : ∀ i, F i =ᵐ[μ] f i) :
+    lawNorm ν s F = eLpNorm (fun z : T × Ω ↦ ∑ i, a i z.2 • f i z.1) s (μ.prod P) := by
+  have := hi.isProbabilityMeasure
+  rw [← hi.eLpNorm_sum_smul_eq_lawNorm ha, TauCeti.eLpNorm_sum_smul_Lp_eq_eLpNorm_prod
+    (fun i ↦ (ha i).aemeasurable.aestronglyMeasurable) hs h]
 
 /-- **Fubini's theorem for double random norms in a Bochner space.** At a common finite exponent
 `s`, the double random norm of an array of elements of `Lˢ(μ; E)` is the `Lˢ(μ)` norm of the
