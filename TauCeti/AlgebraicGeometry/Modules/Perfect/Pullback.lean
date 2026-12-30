@@ -6,26 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Derived.BaseChange
-public import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Comparison
+public import TauCeti.AlgebraicGeometry.Modules.Perfect.Basic
 import TauCeti.AlgebraicGeometry.Modules.StrictlyPerfect.KFlat
 
 /-!
-# Derived pullback of perfect and pseudo-coherent objects
+# Derived pullback of perfect objects
 
 Let `f : X ⟶ Y` be an arbitrary morphism of schemes. The derived pullback
-`Lf^* : D(𝒪_Y) ⥤ D(𝒪_X)` (`AlgebraicGeometry.Scheme.Hom.derivedPullback`) preserves the local
-finiteness conditions on objects of the derived category:
-
-* `AlgebraicGeometry.Scheme.Modules.isPerfect_derivedPullback`: `Lf^*` sends perfect objects to
-  perfect objects;
-* `AlgebraicGeometry.Scheme.Modules.isPseudoCoherentGE_derivedPullback`: it sends
-  `m`-pseudo-coherent objects to `m`-pseudo-coherent objects, for every integer `m`;
-* `TauCeti.AlgebraicGeometry.PseudoCoherence.IsPseudoCoherentComplex.derivedPullback`: hence it
-  preserves pseudo-coherence.
-
-No hypothesis on `f` or on the schemes is needed: perfectness and pseudo-coherence are the local
-criteria of `AlgebraicGeometry.Scheme.Modules.isPerfect` and
-`AlgebraicGeometry.Scheme.Modules.isPseudoCoherentGE`.
+`Lf^* : D(𝒪_Y) ⥤ D(𝒪_X)` (`AlgebraicGeometry.Scheme.Hom.derivedPullback`) sends perfect objects to
+perfect objects (`AlgebraicGeometry.Scheme.Modules.isPerfect_derivedPullback`). No hypothesis on
+`f` or on the schemes is needed: perfectness is the local criterion of
+`AlgebraicGeometry.Scheme.Modules.isPerfect`. The analogous statement for pseudo-coherence is
+`AlgebraicGeometry.Scheme.Modules.isPseudoCoherentGE_derivedPullback`.
 
 A strictly perfect complex is bounded with finite locally free, hence flat, terms, so it is K-flat
 (`AlgebraicGeometry.Scheme.Modules.isKFlat_of_isStrictlyPerfect`). Its derived pullback is therefore
@@ -35,16 +27,13 @@ its termwise pullback, which is again strictly perfect
 morphism `P ⟶ E|_U`. Open base change for the derived pullback
 (`AlgebraicGeometry.Scheme.Hom.restrictDerivedPullbackIso`) identifies the restriction of `Lf^* E`
 to `f ⁻¹ᵁ U` with `L(f ∣_ U)^* (E|_U)`, which receives the derived pullback of `P ⟶ E|_U` from the
-termwise pullback of `P`. For perfectness this morphism is an isomorphism. For `m`-pseudo-coherence
-its cone has no cohomology in degrees `≥ m`, and this is preserved because `Lf^*` is triangulated
-and right t-exact (`AlgebraicGeometry.Scheme.Hom.rightTExact_derivedPullback`).
+termwise pullback of `P`. When `E` is perfect this morphism is an isomorphism.
 
 ## References
 
 * [Stacks Project, Lemma 20.49.6](https://stacks.math.columbia.edu/tag/09UA), derived pullback of
   perfect complexes, [Lemma 20.46.4](https://stacks.math.columbia.edu/tag/09U6), pullback of
-  strictly perfect complexes, and [Section 20.47](https://stacks.math.columbia.edu/tag/08CB), whose
-  pullback lemma for `m`-pseudo-coherent objects is proved here in the same way.
+  strictly perfect complexes.
 * R. W. Thomason and T. Trobaugh, *Higher algebraic K-theory of schemes and of derived categories*,
   2.5.1.
 -/
@@ -52,7 +41,6 @@ and right t-exact (`AlgebraicGeometry.Scheme.Hom.rightTExact_derivedPullback`).
 public section
 
 open CategoryTheory DerivedCategory
-open TauCeti.AlgebraicGeometry.PseudoCoherence
 
 universe w w' u
 
@@ -74,31 +62,5 @@ theorem isPerfect_derivedPullback (f : X ⟶ Y) {E : DerivedCategory Y.Modules}
   exact ⟨f ⁻¹ᵁ U, hx, _, isStrictlyPerfect_pullback (f ∣_ U) hP,
     ⟨((f ∣_ U).derivedPullbackKFlatIso P).symm ≪≫ (f ∣_ U).derivedPullback.mapIso e ≪≫
       ((Scheme.Hom.restrictDerivedPullbackIso f U).app E).symm⟩⟩
-
-/-- **Derived pullback preserves `m`-pseudo-coherence.** For an arbitrary morphism of schemes
-`f : X ⟶ Y` and an `m`-pseudo-coherent object `E` of `D(𝒪_Y)`, the derived pullback `Lf^* E` is
-`m`-pseudo-coherent. -/
-theorem isPseudoCoherentGE_derivedPullback (f : X ⟶ Y) {m : ℤ} {E : DerivedCategory Y.Modules}
-    (hE : isPseudoCoherentGE Y m E) : isPseudoCoherentGE X m (f.derivedPullback.obj E) := by
-  refine (isPseudoCoherentGE_iff _ _).2 fun x ↦ ?_
-  obtain ⟨U, hx, P, hP, g, hg⟩ := (isPseudoCoherentGE_iff _ E).1 hE (f x)
-  let := HasDerivedCategory.standard U.toScheme.Modules
-  let := HasDerivedCategory.standard (f ⁻¹ᵁ U).toScheme.Modules
-  have := isKFlat_of_isStrictlyPerfect hP
-  exact ⟨f ⁻¹ᵁ U, hx, _, isStrictlyPerfect_pullback (f ∣_ U) hP,
-    ((f ∣_ U).derivedPullbackKFlatIso P).inv ≫ (f ∣_ U).derivedPullback.map g ≫
-      ((Scheme.Hom.restrictDerivedPullbackIso f U).app E).inv,
-    MorphismProperty.RespectsIso.precomp _ _ _ (MorphismProperty.RespectsIso.postcomp _ _ _
-      (Functor.homologyEpiIsoAbove_map_of_rightTExact _ hg))⟩
-
-/-- **Derived pullback preserves pseudo-coherence.** For an arbitrary morphism of schemes
-`f : X ⟶ Y`, the derived pullback `Lf^* E` of a pseudo-coherent object `E` of `D(𝒪_Y)` is
-pseudo-coherent. -/
-theorem _root_.TauCeti.AlgebraicGeometry.PseudoCoherence.IsPseudoCoherentComplex.derivedPullback
-    {E : DerivedCategory Y.Modules} (hE : IsPseudoCoherentComplex E) (f : X ⟶ Y) :
-    IsPseudoCoherentComplex (f.derivedPullback.obj E) :=
-  isPseudoCoherentComplex_iff_forall_isPseudoCoherentGE.2 fun _ ↦
-    isPseudoCoherentGE_derivedPullback f
-      (isPseudoCoherentComplex_iff_forall_isPseudoCoherentGE.1 hE _)
 
 end AlgebraicGeometry.Scheme.Modules

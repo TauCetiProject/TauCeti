@@ -566,6 +566,25 @@ def derivedRestrictFactorshPullback :
   (Modules.restrictFunctor j).mapDerivedCategoryFactorsh ≪≫
     Functor.isoWhiskerRight (NatIso.mapHomotopyCategory (restrictFunctorIsoPullback j) (.up ℤ)) Qh
 
+/-- On a complex `K`, the identification `K|_X ≅ j^* K` is the comparison of derived restriction
+with termwise restriction, followed by the identification of restriction with pullback. -/
+@[reassoc]
+lemma derivedRestrictFactorshPullback_hom_app (K : HomotopyCategory Y.Modules (.up ℤ)) :
+    (derivedRestrictFactorshPullback j).hom.app K =
+      (Modules.restrictFunctor j).mapDerivedCategoryFactorsh.hom.app K ≫
+        Qh.map ((NatIso.mapHomotopyCategory (restrictFunctorIsoPullback j) (.up ℤ)).hom.app K) := by
+  simp [derivedRestrictFactorshPullback]
+
+/-- On a complex `K`, the inverse of the identification `K|_X ≅ j^* K` is the identification of
+pullback with restriction, followed by the comparison of termwise restriction with derived
+restriction. -/
+@[reassoc]
+lemma derivedRestrictFactorshPullback_inv_app (K : HomotopyCategory Y.Modules (.up ℤ)) :
+    (derivedRestrictFactorshPullback j).inv.app K =
+      Qh.map ((NatIso.mapHomotopyCategory (restrictFunctorIsoPullback j) (.up ℤ)).inv.app K) ≫
+        (Modules.restrictFunctor j).mapDerivedCategoryFactorsh.inv.app K := by
+  simp [derivedRestrictFactorshPullback]
+
 /-- Derived restriction along an open immersion `j` is a left derived functor of pullback along
 `j`, because restriction is exact. -/
 instance isLeftDerivedFunctor_derivedRestrict :
