@@ -312,6 +312,6 @@ theorem eq_singleton_zero_of_normalIncidenceSign_ne_zero
       (by simp) hdim hf) hZ).1 hR
   rw [eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_normalIncidenceSign_ne_zero f J hn hdim hJ
     hf hsign hs hs0 fun i ↦ (Multiset.mem_singleton.1 (hx i)).symm]
-  rfl
+  simp only [Pi.zero_apply]
 
 end TauCeti.SmoothEmbedding

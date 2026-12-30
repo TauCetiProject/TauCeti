@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Nondegenerate
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.BundleEquiv
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Hom
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Reparametrization.Covering
 
 /-!
@@ -112,20 +112,37 @@ theorem IsNondegenerateOnCovers.eq_zero_of_range_eq {T : NormallyFramedTorus J h
   -- vanishes.
   have hD := SmoothEmbedding.isRealCauchyRiemannOperator_normalCauchyRiemannOperator
     (f := T.toSmoothEmbedding) (hn := hn) ℂ ℂ (by simp) hdim T.isPseudoholomorphic
+  have hcomp_apply (x : R) : φ.toContMDiffMap.comp ψ x = φ (ψ x) := ContMDiffMap.comp_apply _ _ x
+  have hcov' : IsCoveringMap (φ.toContMDiffMap.comp ψ) := by
+    rw [show ⇑(φ.toContMDiffMap.comp ψ) = φ.toHomeomorph ∘ ψ from
+      funext fun x ↦ by rw [hcomp_apply, Function.comp_apply, Diffeomorph.coe_toHomeomorph]]
+    exact hcov.homeomorph_comp φ.toHomeomorph
+  have hfin' : (φ.toContMDiffMap.comp ψ ⁻¹' {φ y}).Finite :=
+    hfin.subset fun x hx ↦ by
+      rw [mem_preimage, mem_singleton_iff, hcomp_apply] at hx
+      exact mem_preimage.2 (mem_singleton_iff.2 (φ.injective hx))
+  have hσ' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 (fun x ↦ TotalSpace.mk' ℂ
+      (E := (φ.toContMDiffMap.comp ψ : R → ℂ ⧸ T.lattice) *ᵖ JNT.Fiber) x (Φ (ψ x) (σ x))) :=
+    (Bundle.Pullback.contMDiff_comp_clm_bundle_apply (θ := φ.toContMDiffMap)
+      (SmoothEmbedding.contMDiff_normalCompEquiv ℂ hn hn hdim hJT hJ hcomp (m := ∞) (by simp)
+        (by simp)) (by simp) hσ).congr fun x ↦
+      congrArg (TotalSpace.mk x)
+        (congrFun (ContinuousLinearEquiv.coe_restrictScalars' ℝ (Φ (ψ x))).symm (σ x))
   have h0 : (fun z ↦ Φ (ψ z) (σ z)) = 0 := by
     refine hD.eq_zero_of_isCoveringMap T.contMDiff_frame
       (isNondegenerateOnCovers_iff_isNondegenerateOnFiniteCovers.1 hT)
-      (φ := φ.toContMDiffMap.comp ψ) (hφ.comp hψ) (hcov.homeomorph_comp φ.toHomeomorph) (y := φ y)
-      ?_ (contMDiff_bundleEquiv_comp (θ := φ.toContMDiffMap)
-        (SmoothEmbedding.contMDiff_normalCompEquiv ℂ hn hn hdim hJT hJ hcomp (m := ∞) (by simp)
-          (by simp)) (by simp) hσ) (funext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_)
+      (φ := φ.toContMDiffMap.comp ψ) (hφ.comp hψ) hcov' hfin'
+      hσ' (funext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_)
       T.frame_ne_zero
-    · refine hfin.subset fun x hx ↦ φ.injective ?_
-      exact hx
-    · refine (SmoothEmbedding.cauchyRiemannOperatorPullback_normalCompEquiv hn hdim hJT hJ hcomp
-        T.isPseudoholomorphic hf hφ hψ (hσ.mdifferentiable one_ne_zero x) v).trans ?_
-      rw [hσ0]
-      exact map_zero _
+    refine (SmoothEmbedding.cauchyRiemannOperatorPullback_normalCompEquiv hn hdim hJT hJ hcomp
+      T.isPseudoholomorphic hφ hψ (hσ.mdifferentiable one_ne_zero x) v).trans
+      ((congrArg (Φ (ψ x)) ?_).trans ((Φ (ψ x)).map_zero.trans ?_))
+    -- The fibre of `ψ*N_f` at `x` is by definition that of `N_f` at `ψ x`, and likewise for `φ ∘ ψ`
+    -- and the normal line of `T`, so after evaluation `rfl` identifies the zeros of the two fibres.
+    · rw [hσ0, Pi.zero_apply, zero_apply]
+      rfl
+    · rw [Pi.zero_apply, zero_apply]
+      rfl
   exact funext fun x ↦ (Φ (ψ x)).map_eq_zero_iff.1 (congrFun h0 x)
 
 end TauCeti.NormallyFramedTorus

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.VectorBundle.Pullback.Hom
@@ -34,6 +35,14 @@ iterated pullback `f*(g*W)` are those of the pullback `(g ∘ f)*W` along the co
 bundles (`Bundle.Pullback.contMDiff_idEquiv`, `Bundle.Pullback.contMDiff_compEquiv`), so they act
 on distributional sections: this is how the pullback of distributional sections is compared along
 the identity and along composites.
+
+Let `θ : N → N'` and `ψ : M → N` be `C^n` maps, and let `W` and `V` be vector bundles over `N` and
+`N'`. A `C^n` bundle map `Φ : W → θ*V` over `N` acts on sections over `M`: it carries a section `σ`
+of `ψ*W` to the section `x ↦ Φ (ψ x) (σ x)` of the pullback `(θ ∘ ψ)*V` along the composite. This
+preserves `C^m` sections for `m ≤ n` (`Bundle.Pullback.contMDiff_comp_clm_bundle_apply`) and
+sections differentiable at a point (`Bundle.Pullback.mdifferentiableAt_comp_clm_bundle_apply`). So
+does a bundle map `θ*V → W` in the other direction
+(`Bundle.Pullback.mdifferentiableAt_clm_bundle_apply_of_comp`).
 -/
 
 public noncomputable section
@@ -137,6 +146,89 @@ theorem homDiffeomorph_symm_apply (f : K) (hf : ContMDiff IB' IB n f)
     (p : TotalSpace (F₁ →L[𝕜] F₂) ((f : B' → B) *ᵖ (fun b ↦ E₁ b →L[𝕜] E₂ b))) :
     (homDiffeomorph f hf).symm p = ⟨p.proj, (homEquiv f p.proj).symm p.snd⟩ :=
   (rfl)
+
+section CompApply
+
+variable {EM HM M EN HN N EN' HN' N' F G : Type*}
+  [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [TopologicalSpace HM] {I : ModelWithCorners 𝕜 EM HM}
+  [TopologicalSpace M] [ChartedSpace HM M]
+  [NormedAddCommGroup EN] [NormedSpace 𝕜 EN] [TopologicalSpace HN] {I' : ModelWithCorners 𝕜 EN HN}
+  [TopologicalSpace N] [ChartedSpace HN N]
+  [NormedAddCommGroup EN'] [NormedSpace 𝕜 EN'] [TopologicalSpace HN']
+  {I'' : ModelWithCorners 𝕜 EN' HN'} [TopologicalSpace N'] [ChartedSpace HN' N']
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {V : N' → Type*} [TopologicalSpace (TotalSpace F V)] [∀ y, AddCommGroup (V y)]
+  [∀ y, Module 𝕜 (V y)] [∀ y, TopologicalSpace (V y)] [FiberBundle F V] [VectorBundle 𝕜 F V]
+  {W : N → Type*} [TopologicalSpace (TotalSpace G W)] [∀ y, AddCommGroup (W y)]
+  [∀ y, Module 𝕜 (W y)] [∀ y, TopologicalSpace (W y)] [FiberBundle G W] [VectorBundle 𝕜 G W]
+  {θ : C^n⟮I', N; I'', N'⟯} {ψ : C^n⟮I, M; I', N⟯}
+
+section Forward
+
+variable [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul 𝕜 (V y)]
+  {Φ : ∀ y, W y →L[𝕜] ((θ : N → N') *ᵖ V) y}
+
+/-- **A bundle map over a smooth map acts on `C^m` sections of pullbacks.** Let
+`Φ y : W y → V (θ y)` be a `C^n` family of linear maps covering a `C^n` map `θ`, and let `ψ` be a
+`C^n` map to the base of `W`. For `m ≤ n`, if `σ` is a `C^m` section of `ψ*W`, then
+`x ↦ Φ (ψ x) (σ x)` is a `C^m` section of `(θ ∘ ψ)*V`. -/
+theorem contMDiff_comp_clm_bundle_apply
+    (hΦ : ContMDiff I' (I'.prod 𝓘(𝕜, G →L[𝕜] F)) n fun y ↦
+      TotalSpace.mk' (G →L[𝕜] F) (E := fun y ↦ W y →L[𝕜] ((θ : N → N') *ᵖ V) y) y (Φ y))
+    {m : WithTop ℕ∞} (hm : m ≤ n) {σ : Π x, ((ψ : M → N) *ᵖ W) x}
+    (hσ : ContMDiff I (I.prod 𝓘(𝕜, G)) m
+      fun x ↦ TotalSpace.mk' G (E := (ψ : M → N) *ᵖ W) x (σ x)) :
+    ContMDiff I (I.prod 𝓘(𝕜, F)) m
+      fun x ↦ TotalSpace.mk' F (E := (θ.comp ψ : M → N') *ᵖ V) x (Φ (ψ x) (σ x)) :=
+  (contMDiff_mk_iff (θ.comp ψ) ((θ.comp ψ).contMDiff.of_le hm)).2 <|
+    (contMDiff_lift θ (θ.contMDiff.of_le hm)).comp <|
+      ((hΦ.comp ψ.contMDiff).of_le hm).clm_bundle_apply <|
+        (contMDiff_mk_iff ψ (ψ.contMDiff.of_le hm)).1 hσ
+
+/-- **A bundle map over a smooth map acts on differentiable sections of pullbacks.** Let
+`Φ y : W y → V (θ y)` be a `C^n` family of linear maps covering a `C^n` map `θ`, and let `ψ` be a
+`C^n` map to the base of `W`, with `n ≠ 0`. If a section `σ` of `ψ*W` is differentiable at `z`, then
+so is the section `x ↦ Φ (ψ x) (σ x)` of `(θ ∘ ψ)*V`. -/
+theorem mdifferentiableAt_comp_clm_bundle_apply (hn : n ≠ 0)
+    (hΦ : ContMDiff I' (I'.prod 𝓘(𝕜, G →L[𝕜] F)) n fun y ↦
+      TotalSpace.mk' (G →L[𝕜] F) (E := fun y ↦ W y →L[𝕜] ((θ : N → N') *ᵖ V) y) y (Φ y))
+    {σ : Π x, ((ψ : M → N) *ᵖ W) x} {z : M}
+    (hσ : MDifferentiableAt I (I.prod 𝓘(𝕜, G))
+      (fun x ↦ TotalSpace.mk' G (E := (ψ : M → N) *ᵖ W) x (σ x)) z) :
+    MDifferentiableAt I (I.prod 𝓘(𝕜, F))
+      (fun x ↦ TotalSpace.mk' F (E := (θ.comp ψ : M → N') *ᵖ V) x (Φ (ψ x) (σ x))) z := by
+  refine TauCeti.Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt (I := I'') (θ.comp ψ) ?_
+  have h₁ := (mdifferentiableAt_lift ψ (ψ.contMDiff.mdifferentiableAt hn)).comp z hσ
+  have h₂ := ((hΦ.comp ψ.contMDiff).mdifferentiableAt hn (x := z)).clm_bundle_apply h₁
+  exact (mdifferentiableAt_lift (F := F) (E := V) (I := I'') θ
+    (p := ⟨ψ z, Φ (ψ z) (σ z)⟩) (θ.contMDiff.mdifferentiableAt hn)).comp z h₂
+
+end Forward
+
+/-- **A bundle map over a smooth map acts on differentiable sections of pullbacks**, in the other
+direction. Let `Ψ y : V (θ y) → W y` be a `C^n` family of linear maps, for a `C^n` map `θ`, and let
+`ψ` be a `C^n` map to the base of `W`, with `n ≠ 0`. If a section `τ` of `(θ ∘ ψ)*V` is
+differentiable at `z`, then so is the section `x ↦ Ψ (ψ x) (τ x)` of `ψ*W`. -/
+theorem mdifferentiableAt_clm_bundle_apply_of_comp
+    [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul 𝕜 (W y)] (hn : n ≠ 0)
+    {Ψ : ∀ y, ((θ : N → N') *ᵖ V) y →L[𝕜] W y}
+    (hΨ : ContMDiff I' (I'.prod 𝓘(𝕜, F →L[𝕜] G)) n fun y ↦
+      TotalSpace.mk' (F →L[𝕜] G) (E := fun y ↦ ((θ : N → N') *ᵖ V) y →L[𝕜] W y) y (Ψ y))
+    {τ : Π x, ((θ.comp ψ : M → N') *ᵖ V) x} {z : M}
+    (hτ : MDifferentiableAt I (I.prod 𝓘(𝕜, F))
+      (fun x ↦ TotalSpace.mk' F (E := (θ.comp ψ : M → N') *ᵖ V) x (τ x)) z) :
+    MDifferentiableAt I (I.prod 𝓘(𝕜, G))
+      (fun x ↦ TotalSpace.mk' G (E := (ψ : M → N) *ᵖ W) x (Ψ (ψ x) (τ x))) z := by
+  refine TauCeti.Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt (I := I') ψ ?_
+  have h₁ : MDifferentiableAt I (I'.prod 𝓘(𝕜, F))
+      (fun x ↦ TotalSpace.mk' F (E := (θ : N → N') *ᵖ V) (ψ x) (τ x)) z := by
+    have h := (mdifferentiableAt_lift (F := F) (E := V) (I := I'') (θ.comp ψ)
+      (p := ⟨z, τ z⟩) ((θ.comp ψ).contMDiff.mdifferentiableAt hn)).comp z hτ
+    rw [mdifferentiableAt_totalSpace_iff] at h ⊢
+    exact ⟨ψ.contMDiff.mdifferentiableAt hn, h.2⟩
+  exact ((hΨ.comp ψ.contMDiff).mdifferentiableAt hn (x := z)).clm_bundle_apply h₁
+
+end CompApply
 
 section Dual
 

@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Oper
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Reparametrization.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.BundleEquiv
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Reparametrization
 
 /-!
 # The normal operator on coverings of a reparametrized curve
@@ -24,7 +23,7 @@ operator of an embedded curve has a kernel on its coverings depends only on the 
 
 The map `ψ` need not be a covering: any pseudoholomorphic map will do. The proof combines the
 naturality of the normal operator under `φ`
-(`TauCeti.SmoothEmbedding.normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right`) with the
+(`TauCeti.SmoothEmbedding.normalCompEquiv_normalCauchyRiemannOperator`) with the
 naturality of pullbacks under bundle isomorphisms
 (`TauCeti.IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_comp_apply_of_bundleEquiv`).
 
@@ -84,8 +83,8 @@ be pseudoholomorphic embeddings, for a pseudoholomorphic diffeomorphism `φ : M'
 the pullback along `ψ` of the normal operator of `g` is the pullback along `φ ∘ ψ` of the normal
 operator of `f`, on the sections `σ` of `ψ*N_g` differentiable at the point in question. -/
 theorem cauchyRiemannOperatorPullback_normalCompEquiv
-    (hf : IsPseudoholomorphic j J f) (hg : IsPseudoholomorphic j' J g)
-    (hφ : IsPseudoholomorphic j' j φ) {ψ : C^∞⟮I₁, R; I₀, M'⟯} (hψ : IsPseudoholomorphic i j' ψ)
+    (hf : IsPseudoholomorphic j J f) (hφ : IsPseudoholomorphic j' j φ)
+    {ψ : C^∞⟮I₁, R; I₀, M'⟯} (hψ : IsPseudoholomorphic i j' ψ)
     {σ : letI := g.normalSpaceFiberBundle hn hdim
       letI := g.normalSpaceVectorBundle hn hdim
       Π x, ((ψ : R → M') *ᵖ (JNg).Fiber) x} {x : R}
@@ -118,17 +117,13 @@ theorem cauchyRiemannOperatorPullback_normalCompEquiv
   have := g.contMDiffVectorBundle_normalComplexStructure hn J G (m := ∞) (by simp) hdim hJg
   have : IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y) :=
     .of_le (n := ∞) (by simp)
+  have hg : IsPseudoholomorphic j' J g := h ▸ hf.comp hφ
   have hΦ := contMDiff_normalCompEquiv G hn hn hdim hJ hJg h (m := ∞) (by simp) (by simp)
   refine (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := g) (hn := hn) P G
       (by simp) hdim hg).cauchyRiemannOperatorPullback_comp_apply_of_bundleEquiv
     (θ := φ.toContMDiffMap) hψ hΦ (fun s hs hs' v ↦ ?_) hσ v
-  -- The normal operator of `g` is that of `f` pulled back along `φ`, under the normal maps.
-  refine ((JN).fiberEquiv (φ (ψ x))).injective
-    ((fiberEquiv_normalCompEquiv hn hn hdim hJ hJg h (ψ x) _).trans ?_)
-  exact normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right hn hn h (by simp) (by simp)
-    hdim (.of_forall hf.isPseudoholomorphicAt) (.of_forall hφ.isPseudoholomorphicAt) hJ hJg
-    (hs.self_of_nhds.mdifferentiableAt (by simp)) hs'
-    (.of_forall fun z ↦
-      normalMap_fiberEquiv_normalCompEquiv_symm hn hn hdim hJ hJg h z (s (φ z))) v
+  exact normalCompEquiv_normalCauchyRiemannOperator hn hn hdim hJ hJg h (by simp) (by simp)
+    (.of_forall hf.isPseudoholomorphicAt) (.of_forall hφ.isPseudoholomorphicAt)
+    (hs.self_of_nhds.mdifferentiableAt (by simp)) hs' v
 
 end TauCeti.SmoothEmbedding
