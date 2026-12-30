@@ -32,8 +32,9 @@ identity and the ratio `1`. The composite of a word is Lipschitz with the ratio 
 
 An attractor is the union of its images under the words of each fixed length
 (`TauCeti.IFS.IsAttractor.iUnion_wordMap_image_eq`), and the image of a set under the word `w`
-has diameter at most `F.wordRatio w` times the diameter of the set
-(`TauCeti.IFS.ediam_wordMap_image_le`, `TauCeti.IFS.diam_wordMap_image_le`). A fixed point of
+has extended diameter at most `F.wordRatio w` times that of the set
+(`TauCeti.IFS.ediam_wordMap_image_le`; `TauCeti.IFS.diam_wordMap_image_le` is the version for the
+real-valued diameter of a bounded set). A fixed point of
 one of the maps lies in every attractor (`TauCeti.IFS.IsAttractor.mem_of_isFixedPt`), and for
 finitely many maps the images of a point of an attractor under all words are dense in it
 (`TauCeti.IFS.IsAttractor.closure_range_wordMap`). If the `δ`-thickenings of the images of an
@@ -427,7 +428,7 @@ theorem iUnion_wordMap_image_eq (hK : F.IsAttractor K) (n : ℕ) :
   exact mem_iUnion₂.2 ⟨w, hw, hxw⟩
 
 /-- The image of an attractor under a word has diameter at most the ratio of the word times the
-diameter of the attractor (Hutchinson 1981, 3.1(3)(ii)). -/
+diameter of the attractor (Hutchinson 1981, 3.1(1)). -/
 theorem diam_wordMap_image_le (hK : F.IsAttractor K) (w : List ι) :
     diam (F.wordMap w '' K) ≤ F.wordRatio w * diam K :=
   F.diam_wordMap_image_le w hK.isCompact.isBounded
@@ -440,8 +441,8 @@ theorem mem_of_isFixedPt (hK : F.IsAttractor K) {i : ι} {x : X} (hx : IsFixedPt
     (hK.mapsTo i) ((F.contractingWith i).restrict _) hy (edist_ne_top _ _)
   exact (F.contractingWith i).fixedPoint_unique' hx hz ▸ hzK
 
-/-- For finitely many maps, the images of any point of an attractor under all words are dense in
-the attractor (Hutchinson 1981, 3.1(3)(iii)). -/
+/-- For finitely many maps, the images of any point `p` of an attractor under all words are dense in
+the attractor. This is a consequence of Hutchinson 1981, 3.1(3)(viii), for the set `{p}`. -/
 theorem closure_range_wordMap [Finite ι] (hK : F.IsAttractor K) {p : X} (hp : p ∈ K) :
     closure (range fun w : List ι ↦ F.wordMap w p) = K := by
   refine (closure_minimal (range_subset_iff.2 fun w ↦ hK.wordMap_image_subset w
