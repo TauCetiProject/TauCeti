@@ -33,8 +33,11 @@ gives the single-chart affine Gauss–Manin action on relative de Rham cohomolog
 * `Derivation.deRhamCohomologyLieDeriv_eq_of_algebraMap_eq`,
   `Derivation.Compatible.deRhamCohomologyLieDeriv_eq_of_snd_eq`: the action depends only on the
   values of `δ` on `R`, so two lifts of the same derivation of `R` act in the same way.
-* `Derivation.deRhamCohomologyLieDeriv_mem_cohomologyGrading`: `deRhamCohomologyLieDeriv` preserves
-  each degree of de Rham cohomology.
+* `Derivation.deRhamCohomologyLieDeriv_mem_cohomologyGrading`,
+  `Derivation.deRhamCohomologyLieDeriv_iterate_mem_cohomologyGrading`: `deRhamCohomologyLieDeriv`
+  and its iterates preserve each degree of de Rham cohomology.
+* `Derivation.deRhamCohomologyLieDeriv_eq_zero_of_apply_algebraMap_eq_zero`: a derivation
+  vanishing on `R` acts trivially on relative de Rham cohomology.
 * `Derivation.algebraMap_smul_deRhamCohomologyLieDeriv`: `R`-linearity in the derivation,
   `L_{r • δ} = r • L_δ`.
 * `Derivation.deRhamCohomologyLieDeriv_pPow`: `L_{δ ^ p} = (L_δ) ^ p` in exponential
@@ -120,12 +123,38 @@ theorem deRhamCohomologyLieDeriv_mem_cohomologyGrading (δ : Derivation k S S)
   (isDGAlgebra R S).cohomologyMap_mem_cohomologyGrading (isDGAlgebra R S) _ _
     (fun _ ha ↦ δ.deRhamLieDeriv_mem_grading hδ ha) hx
 
+/-- Every iterate of `deRhamCohomologyLieDeriv` preserves each degree of de Rham cohomology. -/
+theorem deRhamCohomologyLieDeriv_iterate_mem_cohomologyGrading (δ : Derivation k S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
+    (n : ℕ) {m : ℤ} {x : (isDGAlgebra R S).Cohomology}
+    (hx : x ∈ (isDGAlgebra R S).cohomologyGrading m) :
+    (δ.deRhamCohomologyLieDeriv hδ)^[n] x ∈ (isDGAlgebra R S).cohomologyGrading m := by
+  induction n with
+  | zero => exact hx
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact δ.deRhamCohomologyLieDeriv_mem_cohomologyGrading hδ ih
+
 /-- `deRhamCohomologyLieDeriv` annihilates the unit `1` of de Rham cohomology. -/
 @[simp]
 theorem deRhamCohomologyLieDeriv_one (δ : Derivation k S S)
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
     δ.deRhamCohomologyLieDeriv hδ 1 = 0 :=
   (isDGAlgebra R S).cohomologyMap_one (isDGAlgebra R S) _ _ (by simp)
+
+/-- `deRhamCohomologyLieDeriv` annihilates natural-number scalars in de Rham cohomology. -/
+@[simp]
+theorem deRhamCohomologyLieDeriv_natCast (δ : Derivation k S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) (n : ℕ) :
+    δ.deRhamCohomologyLieDeriv hδ (n : (isDGAlgebra R S).Cohomology) = 0 := by
+  rw [← nsmul_one, map_nsmul, deRhamCohomologyLieDeriv_one, smul_zero]
+
+/-- `deRhamCohomologyLieDeriv` annihilates integer scalars in de Rham cohomology. -/
+@[simp]
+theorem deRhamCohomologyLieDeriv_intCast (δ : Derivation k S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) (z : ℤ) :
+    δ.deRhamCohomologyLieDeriv hδ (z : (isDGAlgebra R S).Cohomology) = 0 := by
+  rw [← zsmul_one, map_zsmul, deRhamCohomologyLieDeriv_one, smul_zero]
 
 /-- `deRhamCohomologyLieDeriv` is a derivation for the product on de Rham cohomology. -/
 @[simp]
@@ -144,6 +173,14 @@ theorem deRhamCohomologyLieDeriv_zero
   ((isDGAlgebra R S).cohomologyMap_congr (isDGAlgebra R S) _ _
     (AddMonoidHom.ext fun _ ↦ by simp [deRhamLieDeriv_zero h₀])).trans
     ((isDGAlgebra R S).cohomologyMap_zero (isDGAlgebra R S))
+
+/-- A derivation vanishing on `R` acts trivially on relative de Rham cohomology. -/
+theorem deRhamCohomologyLieDeriv_eq_zero_of_apply_algebraMap_eq_zero {δ : Derivation k S S}
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
+    (h0 : ∀ r : R, δ (algebraMap R S r) = 0) :
+    δ.deRhamCohomologyLieDeriv hδ = 0 :=
+  (deRhamCohomologyLieDeriv_eq_of_algebraMap_eq hδ (fun _ ↦ by simp)
+    (fun r ↦ by simpa using h0 r)).trans (deRhamCohomologyLieDeriv_zero _)
 
 /-- `deRhamCohomologyLieDeriv` is additive in the derivation. -/
 theorem deRhamCohomologyLieDeriv_add {δ₁ δ₂ : Derivation k S S}
