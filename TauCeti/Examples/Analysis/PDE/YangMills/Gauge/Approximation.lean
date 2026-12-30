@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
+import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 
 /-!
 # Checks for the localized approximation of critical gauge transformations
@@ -36,22 +37,10 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The closures of the two open half-balls cut out by a hyperplane through the centre meet. -/
 theorem zero_mem_closure_halfBall_inter_closure_halfBall {e : E} (he : e ≠ 0) :
     (0 : E) ∈ closure (ball 0 1 ∩ {x | ⟪e, x⟫ < 0}) ∩ closure (ball 0 1 ∩ {x | 0 < ⟪e, x⟫}) := by
-  have hlim (c : ℝ) : Tendsto (fun t : ℝ => (c * t) • e) (𝓝[>] 0) (𝓝 0) := by
-    have : Continuous fun t : ℝ => (c * t) • e := by fun_prop
-    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-  have he2 : 0 < ⟪e, e⟫ := real_inner_self_pos.2 he
-  refine ⟨mem_closure_of_tendsto (hlim (-1)) ?_, mem_closure_of_tendsto (hlim 1) ?_⟩
-  · filter_upwards [(hlim (-1)).eventually (ball_mem_nhds 0 one_pos), self_mem_nhdsWithin]
-      with t ht ht0
-    refine ⟨ht, ?_⟩
-    rw [mem_ofPred_eq, real_inner_smul_right]
-    have := mul_pos (mem_Ioi.1 ht0) he2
-    linarith
-  · filter_upwards [(hlim 1).eventually (ball_mem_nhds 0 one_pos), self_mem_nhdsWithin]
-      with t ht ht0
-    refine ⟨ht, ?_⟩
-    rw [mem_ofPred_eq, real_inner_smul_right, one_mul]
-    exact mul_pos ht0 he2
+  have key {ν : E} (hν : ν ≠ 0) : (0 : E) ∈ closure (ball 0 1 ∩ {x | 0 < ⟪ν, x⟫}) := by
+    simpa only [inter_comm, real_inner_comm] using mem_closure_setOf_lt_inner_inter (c := 0) hν
+      (inner_zero_left ν).ge isOpen_ball (mem_ball_self one_pos)
+  exact ⟨by simpa using key (neg_ne_zero.2 he), key he⟩
 
 /-- **Approximation across a hyperplane.** Let `d` be the dimension, `1 ≤ k < d`, and let
 `O ∈ G^{k,d/k}_loc(Ω)`, where `Ω` contains the closed unit ball. Then `O` is the limit in
