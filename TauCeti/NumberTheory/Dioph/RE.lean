@@ -9,13 +9,13 @@ public import Mathlib.Computability.RE
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.NumberTheory.Dioph
 import Mathlib.Computability.Primrec.List
-import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Algebra.EuclideanDomain.Int
 import TauCeti.Computability.Primrec.Int
 import TauCeti.Computability.Primrec.MvPolynomial
 import TauCeti.Computability.RE
 import TauCeti.NumberTheory.Dioph.NormalForm
+import TauCeti.RingTheory.MvPolynomial.Noetherian
 
 /-!
 # Diophantine sets are recursively enumerable
@@ -83,19 +83,13 @@ system has an integer solution is recursively enumerable. The system may be infi
 theorem rePred_exists_forall_eval_eq_zero {ι : Type*} {n m : ℕ}
     (p : ι → MvPolynomial (Fin n ⊕ Fin m) ℤ) :
     REPred fun a : Fin n → ℤ => ∃ x : Fin m → ℤ, ∀ i, eval (Sum.elim a x) (p i) = 0 := by
-  -- By Hilbert's basis theorem the equations generate a finitely generated ideal, and the system
-  -- has the same solutions as the finite system of its generators.
-  obtain ⟨s, hs⟩ := IsNoetherian.noetherian (Ideal.span (Set.range p))
+  -- By Hilbert's basis theorem a finite subfamily of the equations has the same solutions.
+  obtain ⟨s, hs⟩ := MvPolynomial.exists_finite_vanishing_subfamily p
   have h : REPred fun ax : (Fin n → ℤ) × (Fin m → ℤ) =>
-      ∀ q ∈ s, eval (id ∘ Sum.elim ax.1 ax.2) q = 0 :=
-    REPred.forall_mem_finset fun q _ =>
-      (Primrec.eq.comp (primrec_eval_sumElim Primrec.id q) (Primrec.const 0) :
+      ∀ i ∈ s, eval (id ∘ Sum.elim ax.1 ax.2) (p i) = 0 :=
+    REPred.forall_mem_finset fun i _ =>
+      (Primrec.eq.comp (primrec_eval_sumElim Primrec.id (p i)) (Primrec.const 0) :
         PrimrecPred _).computablePred.to_re
-  have key (f : MvPolynomial (Fin n ⊕ Fin m) ℤ →+* ℤ) :
-      (∀ q ∈ s, f q = 0) ↔ ∀ i, f (p i) = 0 := by
-    have : ↑s ⊆ SetLike.coe (RingHom.ker f) ↔ Set.range p ⊆ SetLike.coe (RingHom.ker f) := by
-      rw [← Ideal.span_le, ← Ideal.span_le, Ideal.span, hs]
-    simpa [Set.subset_def] using this
-  exact (REPred.exists h).of_eq fun a => exists_congr fun x => by simpa using key _
+  exact (REPred.exists h).of_eq fun a => exists_congr fun x => hs (Sum.elim a x)
 
 end TauCeti
