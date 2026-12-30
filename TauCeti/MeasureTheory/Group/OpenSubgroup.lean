@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Integral.ComapSubtype
 public import TauCeti.MeasureTheory.Integral.PeakFunction
 public import TauCeti.MeasureTheory.Measure.Regular
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.GroupTheory.Coset.Invariant
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -265,12 +266,6 @@ theorem setIntegral_smul_eq_integral_comap {E : Type*} [NormedAddCommGroup E] [N
 
 end LeftCoset
 
-private theorem eqOn_const_leftCoset {G E : Type*} [Group G] {K : Subgroup G} {f : G → E}
-    (hfK : ∀ a, ∀ u ∈ K, f (a * u) = f a) (a : G) :
-    Set.EqOn (fun _ ↦ f a) f (a • (K : Set G)) := by
-  intro g hg
-  rw [← hfK a _ ((mem_leftCoset_iff a).mp hg), mul_inv_cancel_left]
-
 section CosetSum
 
 variable {G E : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G] [OpensMeasurableSpace G]
@@ -293,7 +288,7 @@ theorem integrable_of_mul_right_invariant_of_finite_coset_support [MeasurableCon
   intro q _
   have hq : μ (q.out • (H : Set G)) ≠ ⊤ := by rwa [measure_smul]
   exact (integrableOn_const (C := f q.out) hq).congr_fun
-    (eqOn_const_leftCoset hfH q.out) (H.isOpen.measurableSet.const_smul q.out)
+    (QuotientGroup.eqOn_const_leftCoset hfH q.out) (H.isOpen.measurableSet.const_smul q.out)
 
 omit [MeasurableMul G] in
 /-- **Integral of a function invariant under an open subgroup.** Suppose left translations are
@@ -319,7 +314,7 @@ theorem integral_eq_measureReal_smul_sum [MeasurableConstSMul G G] [μ.IsMulLeft
         integral_finsetSum _ fun q _ => hf.indicator (hs q)
     _ = ∑ q ∈ T, μ.real H • f q.out := by
         refine Finset.sum_congr rfl fun q _ => ?_
-        have hc := eqOn_const_leftCoset hfH q.out
+        have hc := QuotientGroup.eqOn_const_leftCoset hfH q.out
         rw [integral_indicator (hs q), setIntegral_congr_fun (hs q) hc.symm, setIntegral_const]
         simp only [measureReal_def, measure_smul]
     _ = μ.real H • ∑ q ∈ T, f q.out := (Finset.smul_sum ..).symm
