@@ -34,7 +34,7 @@ coordinate `i`, and the coordinate relabelling
 `MeasurableEquiv.arrowCongr' σ.symm (MeasurableEquiv.refl β)` with precomposition by `σ`.
 `MeasurableEquiv.boolArrowEquivProd` lifts `Equiv.boolArrowEquivProd` to `(Bool → α) ≃ᵐ α × α`.
 Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` and its inverse.
-Integer powers of a measurable automorphism are measurable.
+Integer powers of a measurable automorphism are measurable, and its natural powers are its iterates.
 
 ## Main declarations
 
@@ -50,7 +50,7 @@ Integer powers of a measurable automorphism are measurable.
 * `MeasurableEquiv.boolArrowEquivProd`
 * `MeasurableEquiv.arrowProdEquivProdArrow_apply` and
   `MeasurableEquiv.arrowProdEquivProdArrow_symm_apply`
-* `MeasurableEquiv.measurable_toEquiv_zpow`
+* `MeasurableEquiv.measurable_toEquiv_zpow` and `MeasurableEquiv.toEquiv_zpow_natCast_apply`
 * `MeasurableEquiv.subtypePerm`: the restriction of a measurable automorphism to an invariant set
 -/
 
@@ -245,6 +245,11 @@ theorem MeasurableEquiv.measurable_toEquiv_zpow {α : Type*} [MeasurableSpace α
     exact hσ.comp e.measurable
   · rw [Equiv.Perm.coe_mul, Equiv.Perm.coe_inv, MeasurableEquiv.coe_toEquiv_symm]
     exact hσ.comp e.symm.measurable
+
+/-- Natural powers of a measurable automorphism, as a permutation, are its iterates. -/
+theorem MeasurableEquiv.toEquiv_zpow_natCast_apply {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
+    (n : ℕ) (x : α) : (e.toEquiv ^ (n : ℤ)) x = e^[n] x := by
+  rw [zpow_natCast, ← Equiv.Perm.iterate_eq_pow, MeasurableEquiv.coe_toEquiv]
 
 /-- The restriction of a measurable automorphism to an invariant set, which need not be measurable.
 This is `Equiv.Perm.subtypePerm` for measurable equivalences. -/

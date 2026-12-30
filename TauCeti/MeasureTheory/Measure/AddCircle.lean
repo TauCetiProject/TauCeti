@@ -24,15 +24,15 @@ For a map of circles induced by a measurable lift, `AddCircle.map_volume_eq_of_l
 the pushforward of circle volume by applying the lift on any fundamental interval and projecting
 to the target circle.
 
-Reading an additive-circle point in the chart `[a, a + T)` sends circle volume to
-restricted Lebesgue measure. For a law with density relative to normalized Haar measure,
-the real chart density is the lifted density divided by the period `T`. Composing the covering
-map with the chart `[b, b + T)` shows that reduction modulo `T` into `[b, b + T)` sends Lebesgue
-measure on any interval `(a, a + T]` to Lebesgue measure on `[b, b + T)`
-(`TauCeti.measurePreserving_toIcoMod_restrict_Ioc`); for `T = 1` and `b = 0` this is the
-fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`). In particular rotation of the
-circle `ℝ / ℤ`, read in the chart `[0, 1)`, preserves Lebesgue measure on `[0, 1)`
-(`TauCeti.measurePreserving_fract_add_restrict_Ico`).
+Reading an additive-circle point in the chart `[a, a + T)` is measurable
+(`AddCircle.measurable_coe_equivIco`) and sends circle volume to restricted Lebesgue measure. For a
+law with density relative to normalized Haar measure, the real chart density is the lifted density
+divided by the period `T`. Composing the covering map with the chart `[b, b + T)` shows that
+reduction modulo `T` into `[b, b + T)` sends Lebesgue measure on any interval `(a, a + T]` to
+Lebesgue measure on `[b, b + T)` (`TauCeti.measurePreserving_toIcoMod_restrict_Ioc`); for `T = 1`
+and `b = 0` this is the fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`). In
+particular rotation of the circle `ℝ / ℤ`, read in the chart `[0, 1)`, preserves Lebesgue measure on
+`[0, 1)` (`TauCeti.measurePreserving_fract_add_restrict_Ico`).
 
 The covering map also preserves the volume of each set, measurable or not, that lies in one period
 (`AddCircle.volume_image_coe`), so an arc of the circle has the length of the interval it lifts to.
@@ -203,17 +203,21 @@ theorem integral_fourier_haarAddCircle (n : ℤ) :
   simpa [fourierCoeff, fourier_zero, Pi.single_apply, eq_comm] using
     congrFun (fourierCoeff_fourier (T := T) n) 0
 
+/-- The representative in `[a, a + T)` of a point of the circle depends measurably on the point. -/
+@[fun_prop]
+theorem measurable_coe_equivIco (a : ℝ) :
+    Measurable fun θ : AddCircle T ↦ (equivIco T a θ : ℝ) :=
+  measurable_subtypeVal.comp (measurableEquivIco T a).measurable
+
 /-- Reading a circle point in `[a, a + T)` sends circle volume to Lebesgue measure
 restricted to that interval. -/
 theorem map_coe_equivIco_volume (a : ℝ) :
     (volume : Measure (AddCircle T)).map (fun θ ↦ (equivIco T a θ : ℝ)) =
       volume.restrict (Ico a (a + T)) := by
-  have hm : Measurable fun θ ↦ (equivIco T a θ : ℝ) :=
-    measurable_subtypeVal.comp (measurableEquivIco T a).measurable
   have hproj : (volume.restrict (Ico a (a + T))).map ((↑) : ℝ → AddCircle T) = volume := by
     rw [Measure.restrict_congr_set Ico_ae_eq_Ioc]
     exact (AddCircle.measurePreserving_mk T a).map_eq
-  rw [← hproj, Measure.map_map hm AddCircle.measurable_mk']
+  rw [← hproj, Measure.map_map (measurable_coe_equivIco a) AddCircle.measurable_mk']
   convert (Measure.map_id (μ := volume.restrict (Ico a (a + T)))) using 1
   apply Measure.map_congr
   filter_upwards [ae_restrict_mem measurableSet_Ico] with x hx
@@ -226,13 +230,11 @@ length `T`, with Lebesgue measure, onto `[b, b + T)`: it factors through the cov
 theorem _root_.TauCeti.measurePreserving_toIcoMod_restrict_Ioc (a b : ℝ) :
     MeasurePreserving (toIcoMod hT.out b) (volume.restrict (Ioc a (a + T)))
       (volume.restrict (Ico b (b + T))) := by
-  have hg : Measurable fun θ : AddCircle T ↦ (equivIco T b θ : ℝ) :=
-    measurable_subtypeVal.comp (measurableEquivIco T b).measurable
   have hmod : toIcoMod hT.out b =
       (fun θ : AddCircle T ↦ (equivIco T b θ : ℝ)) ∘ ((↑) : ℝ → AddCircle T) :=
     rfl
   refine ⟨TauCeti.measurable_toIcoMod hT.out b, ?_⟩
-  rw [hmod, ← Measure.map_map hg AddCircle.measurable_mk',
+  rw [hmod, ← Measure.map_map (measurable_coe_equivIco b) AddCircle.measurable_mk',
     (AddCircle.measurePreserving_mk T a).map_eq, map_coe_equivIco_volume]
 
 /-- **The fractional part is measure preserving** from any half-open interval `(a, a + 1]` of

@@ -14,12 +14,14 @@ import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Dynamics.BirkhoffSum.SkewProduct
+import TauCeti.Dynamics.Ergodic.CircleExtension
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.IncreasingSigmaAlgebras
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.PartitionEntropy.Mismatch
+import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
 # Entropy of circle extensions
@@ -44,8 +46,6 @@ label `(a x, arc of z)`, for a finite label `a`, by `h(T) + log (L * N + 1) / L`
 
 ## Main results
 
-* `TauCeti.measurePreserving_circleExtension`: a circle extension of a map preserving `μ` preserves
-  the product of `μ` with the Haar probability of the circle.
 * `TauCeti.measureEntropy_circleExtension`: the entropy of a circle extension is that of the base.
 * `TauCeti.measureEntropy_circleExtension_prod`: the case of a product measure.
 -/
@@ -73,6 +73,14 @@ private theorem arcIndex_fract (N : ℕ) (y : ℝ) : arcIndex N (Int.fract y) = 
 private theorem measurable_arcIndex (N : ℕ) : Measurable (arcIndex N) :=
   (measurable_of_countable fun k : ℤ ↦ (k : ZMod N)).comp
     (Int.measurable_floor.comp (measurable_const_mul _))
+
+/-- The representative of the arc index of a point `y` of `[0, 1)` is `⌊N * y⌋₊`. -/
+private theorem val_arcIndex {N : ℕ} [NeZero N] {y : ℝ} (hy : y ∈ Ico (0 : ℝ) 1) :
+    (arcIndex N y).val = ⌊(N : ℝ) * y⌋₊ := by
+  have h0 : (0 : ℝ) ≤ N * y := mul_nonneg N.cast_nonneg hy.1
+  have hlt : ⌊(N : ℝ) * y⌋₊ < N := (Nat.floor_lt h0).2 <|
+    mul_lt_of_lt_one_right (Nat.cast_pos.2 (NeZero.pos N)) hy.2
+  rw [arcIndex, ← Int.natCast_floor_eq_floor h0, Int.cast_natCast, ZMod.val_natCast_of_lt hlt]
 
 /-- The arc of a point does not change if the point moves slightly to the right. -/
 private theorem eventually_arcIndex_eq (N : ℕ) (y : ℝ) :
@@ -136,23 +144,17 @@ private theorem measurable_roundUp (M : ℕ) : Measurable (roundUp M) := by
 
 private theorem tendsto_roundUp {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     Tendsto (fun M : ℕ ↦ ((roundUp M t : ℕ) : ℝ) / ((M : ℝ) + 1)) atTop (𝓝[≥] t) := by
-  have hbound (M : ℕ) : t ≤ ((roundUp M t : ℕ) : ℝ) / ((M : ℝ) + 1) ∧
-      ((roundUp M t : ℕ) : ℝ) / ((M : ℝ) + 1) ≤ t + 1 / ((M : ℝ) + 1) := by
-    have hM : (0 : ℝ) < (M : ℝ) + 1 := by positivity
-    have h1 : ⌈((M : ℝ) + 1) * t⌉₊ ≤ M + 1 := by
+  have hval (M : ℕ) : (roundUp M t : ℕ) = ⌈t * ((M : ℝ) + 1)⌉₊ := by
+    have h : ⌈((M : ℝ) + 1) * t⌉₊ ≤ M + 1 := by
       rw [Nat.ceil_le]
       push_cast
-      exact mul_le_of_le_one_right hM.le ht.2
-    have h2 := Nat.le_ceil (((M : ℝ) + 1) * t)
-    have h3 := (Nat.ceil_lt_add_one (mul_nonneg hM.le ht.1)).le
-    simp only [roundUp, min_eq_left h1]
-    constructor
-    · rwa [le_div_iff₀' hM]
-    · rwa [div_le_iff₀' hM, mul_add, mul_one_div_cancel hM.ne']
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, .of_forall fun M ↦ (hbound M).1⟩
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
-    (fun M ↦ (hbound M).1) fun M ↦ (hbound M).2
-  simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+      exact mul_le_of_le_one_right (by positivity) ht.2
+    simp only [roundUp, min_eq_left h, mul_comm t]
+  simp only [hval]
+  refine tendsto_nhdsWithin_iff.2 ⟨(tendsto_nat_ceil_mul_div_atTop ht.1).comp
+    (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop), .of_forall fun M ↦ ?_⟩
+  rw [mem_Ici, le_div_iff₀ (by positivity)]
+  exact Nat.le_ceil _
 
 /-! ### The position of a point of the circle -/
 
@@ -179,7 +181,7 @@ private theorem circlePos_add (z w : AddCircle p) :
   ring
 
 private theorem measurable_circlePos : Measurable (circlePos : AddCircle p → ℝ) :=
-  (measurable_subtypeVal.comp (AddCircle.measurableEquivIco p 0).measurable).div_const p
+  (AddCircle.measurable_coe_equivIco 0).div_const p
 
 /-- The position generates the Borel sets of the circle. -/
 private theorem le_comap_circlePos :
@@ -193,17 +195,11 @@ private theorem le_comap_circlePos :
 /-- The position is the limit of the end points of the dyadic arcs containing the point. -/
 private theorem tendsto_val_arcIndex {y : ℝ} (hy : y ∈ Ico (0 : ℝ) 1) :
     Tendsto (fun k : ℕ ↦ ((arcIndex (2 ^ k) y).val : ℝ) / (2 ^ k : ℕ)) atTop (𝓝 y) := by
-  have hval (k : ℕ) : ((arcIndex (2 ^ k) y).val : ℝ) = ⌊(2 ^ k : ℕ) * y⌋₊ := by
-    have h0 : (0 : ℝ) ≤ (2 ^ k : ℕ) * y := mul_nonneg (Nat.cast_nonneg _) hy.1
-    have hlt : ⌊((2 ^ k : ℕ) : ℝ) * y⌋₊ < 2 ^ k := by
-      rw [Nat.floor_lt h0]
-      exact mul_lt_of_lt_one_right (by positivity) hy.2
-    rw [arcIndex, ← Int.natCast_floor_eq_floor h0, Int.cast_natCast, ZMod.val_natCast_of_lt hlt]
   have h2 : Tendsto (fun k : ℕ ↦ 2 ^ k) atTop atTop :=
     tendsto_pow_atTop_atTop_of_one_lt one_lt_two
   refine ((tendsto_nat_floor_mul_div_atTop hy.1).comp
     (tendsto_natCast_atTop_atTop.comp h2)).congr fun k ↦ ?_
-  simp only [comp_apply, hval, mul_comm y]
+  simp only [comp_apply, val_arcIndex hy, mul_comm y]
 
 /-- Each dyadic arc of the circle is contained in one of twice the length. -/
 private theorem comap_arcIndex_le_succ (k : ℕ) :
@@ -214,17 +210,11 @@ private theorem comap_arcIndex_le_succ (k : ℕ) :
         fun z ↦ arcIndex (2 ^ (k + 1)) (circlePos z) := by
     funext z
     have hz := circlePos_mem z
-    have h0 (j : ℕ) : (0 : ℝ) ≤ (2 ^ j : ℕ) * circlePos z := mul_nonneg (Nat.cast_nonneg _) hz.1
-    have hlt : ⌊((2 ^ (k + 1) : ℕ) : ℝ) * circlePos z⌋₊ < 2 ^ (k + 1) := by
-      rw [Nat.floor_lt (h0 _)]
-      exact mul_lt_of_lt_one_right (by positivity) hz.2
-    rw [comp_apply, arcIndex, arcIndex, ← Int.natCast_floor_eq_floor (h0 _),
-      ← Int.natCast_floor_eq_floor (h0 _), Int.cast_natCast, Int.cast_natCast,
-      ZMod.val_natCast_of_lt hlt, ← Nat.floor_div_ofNat]
     have hhalf : ((2 ^ (k + 1) : ℕ) : ℝ) * circlePos z / 2 = (2 ^ k : ℕ) * circlePos z := by
       push_cast
       ring
-    rw [hhalf]
+    rw [comp_apply, val_arcIndex hz, ← Nat.floor_div_ofNat, hhalf, ← val_arcIndex hz,
+      ZMod.natCast_zmod_val]
   rw [h, ← MeasurableSpace.comap_comp]
   exact MeasurableSpace.comap_mono (measurable_of_countable _).comap_le
 
@@ -458,15 +448,6 @@ theorem measureEntropy_circleExtension [IsZeroOrProbabilityMeasure ρ]
     .of_eval fun i ↦ hb''.comp (measurable_id.prodMk measurable_const)
   exact (partitionEntropyRate_comp_le _ _ fun u : (ZMod (2 ^ k) → Fin n) × ZMod (2 ^ k) ↦
     u.1 u.2).trans (partitionEntropyRate_circleExtension_le hT hf hG ha (2 ^ k))
-
-/-- A circle extension of a map preserving an s-finite measure `μ` preserves the product of `μ` with
-the Haar probability of the circle. -/
-theorem measurePreserving_circleExtension {μ : Measure X} [SFinite μ]
-    (hT : MeasurePreserving T μ μ) (hf : Measurable f) :
-    MeasurePreserving (fun q : X × AddCircle p ↦ (T q.1, f q.1 + q.2))
-      (μ.prod AddCircle.haarAddCircle) (μ.prod AddCircle.haarAddCircle) :=
-  hT.skew_product (g := fun x z ↦ f x + z) (by fun_prop)
-    (.of_forall fun x ↦ (measurePreserving_add_left _ (f x)).map_eq)
 
 /-- **Entropy of circle extensions, for a product measure.** If `T` preserves the probability
 measure `μ`, the map `(x, z) ↦ (T x, f x + z)` of `X × AddCircle p` has entropy `h_μ(T)` for the
