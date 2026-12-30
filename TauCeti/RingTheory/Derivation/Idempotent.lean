@@ -33,4 +33,28 @@ theorem apply_eq_zero_of_isIdempotentElem (D : Derivation R A M) {e : A}
   have := D.leibniz e e
   grind [smul_add, smul_smul, he.eq]
 
+/-- A derivation commutes with multiplication by any idempotent. -/
+theorem apply_mul_of_isIdempotentElem (D : Derivation R A M) {e : A}
+    (he : IsIdempotentElem e) (a : A) : D (e * a) = e • D a := by
+  rw [D.leibniz, D.apply_eq_zero_of_isIdempotentElem he, smul_zero, add_zero]
+
+/-- Every iterate of a derivation commutes with multiplication by an idempotent. -/
+theorem iterate_mul_of_isIdempotentElem {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [IsCancelAdd A] (D : Derivation R A A) {e : A} (he : IsIdempotentElem e)
+    (n : ℕ) (a : A) : D^[n] (e * a) = e * D^[n] a := by
+  have hDe : D e = 0 := by
+    have h := D.leibniz e e
+    rw [he.eq, smul_eq_mul] at h
+    have he' : e * D e = 0 := by
+      have := congrArg (e * ·) h
+      rw [mul_add, ← mul_assoc, he.eq] at this
+      exact by simpa using this.symm
+    rw [he', add_zero] at h
+    exact h
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, D.leibniz, hDe,
+      smul_zero, add_zero, smul_eq_mul]
+
 end Derivation
