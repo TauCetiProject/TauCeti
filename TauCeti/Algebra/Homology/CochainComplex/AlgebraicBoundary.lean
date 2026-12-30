@@ -19,9 +19,10 @@ dual coordinate first, so a pair `(α, x)` consists of a functional on `C^(n-p)`
 and an element of `C^(p+1)`. The two summands pair by signed evaluation.
 
 The main results are `isStrict_boundary_iff` (strictness is equivalent to termwise
-reflexivity), `comap_boundaryIso_hom` (isometries induce isometries) and
-`boundarySplitting` (the shifted dual is Lagrangian when the terms are reflexive).
-In particular no Poincaré hypothesis on `S` is needed. The underlying sequence
+reflexivity), `comap_boundaryIso_hom` (pairing-preserving chain isomorphisms induce
+pairing-preserving boundary isomorphisms) and `boundarySplitting` (the adjoint sequence
+splits degreewise for reflexive terms). For finite projective terms this makes the
+shifted dual Lagrangian. No Poincaré hypothesis on `S` is needed. The underlying sequence
 `C∨[-n] ⟶ cone(S.adjoint) ⟶ C[1]` is `mappingCone.triangleRotateShortComplex`.
 For reflexive terms, the pairing identifies this quotient with the shifted dual
 of the first term.
@@ -181,22 +182,27 @@ section Isometry
 
 variable {T : SymmetricStructure D n ε} (e : C ≅ D) (he : T.comap e.hom = S)
 
-include he in
-/-- An isometry intertwines the adjoints by its action on the source and the
-transpose of its inverse on the target. -/
-theorem adjoint_comp_of_comap_eq :
-    S.adjoint ≫ (TauCeti.linearHomComplexPrecomp R e.inv _)⟦-n⟧' = e.hom ≫ T.adjoint := by
-  rw [← he, adjoint_comap]
-  simp only [Category.assoc, ← Functor.map_comp,
-    ← TauCeti.linearHomComplexPrecomp_comp, e.inv_hom_id, TauCeti.linearHomComplexPrecomp_id,
-    CategoryTheory.Functor.map_id, Category.comp_id]
-
-/-- The isomorphism of algebraic boundaries induced by an isometry. -/
+/-- The isomorphism of algebraic boundaries induced by a pairing-preserving chain isomorphism. -/
 def boundaryIso : mappingCone S.adjoint ≅ mappingCone T.adjoint :=
   mappingCone.mapIso e (asIso ((TauCeti.linearHomComplexPrecomp R e.inv _)⟦-n⟧'))
     (S.adjoint_comp_of_comap_eq e he)
 
-/-- On boundary coordinates an isometry acts by its inverse transpose and itself. -/
+/-- The boundary isomorphism acts on the included shifted dual by the inverse transpose. -/
+@[reassoc (attr := simp)]
+theorem inr_boundaryIso_hom :
+    mappingCone.inr S.adjoint ≫ (S.boundaryIso e he).hom =
+      (TauCeti.linearHomComplexPrecomp R e.inv _)⟦-n⟧' ≫ mappingCone.inr T.adjoint :=
+  (mappingCone.triangleMap _ _ _ _ (S.adjoint_comp_of_comap_eq e he)).comm₂
+
+/-- On the cone quotient the boundary isomorphism induces the shifted chain isomorphism. -/
+@[reassoc (attr := simp)]
+theorem boundaryIso_hom_triangle_mor₃ :
+    (S.boundaryIso e he).hom ≫ (mappingCone.triangle T.adjoint).mor₃ =
+      (mappingCone.triangle S.adjoint).mor₃ ≫ e.hom⟦(1 : ℤ)⟧' :=
+  (mappingCone.triangleMap _ _ _ _ (S.adjoint_comp_of_comap_eq e he)).comm₃.symm
+
+/-- In boundary coordinates a pairing-preserving chain isomorphism acts by its
+inverse transpose on the functional and by itself on the vector. -/
 @[simp]
 theorem boundaryXEquiv_boundaryIso_hom_f {p q : ℤ} (h : p + q = n - 1)
     (x : (mappingCone S.adjoint).X p) :
@@ -230,9 +236,8 @@ theorem boundaryXEquiv_inr_f {p q : ℤ} (h : p + q = n - 1)
       S.boundaryXEquiv h (((mappingCone.inr S.adjoint).f p).hom α)) =
       (linearDualXEquiv C (p := q + 1) (n := p + -n) (by omega) α, 0) := by
   rw [boundaryXEquiv_apply]
-  rw [← ModuleCat.comp_apply, mappingCone.inr_f_snd_v, ← ModuleCat.comp_apply,
-    mappingCone.inr_f_fst_v]
-  rfl
+  simp only [mappingCone.inr_f_snd_v_apply, mappingCone.inr_f_fst_v_apply,
+    ModuleCat.hom_zero, LinearMap.zero_apply]
 
 /-- The graded inclusion of the shifted source places a vector in the second coordinate. -/
 @[simp]
@@ -329,8 +334,9 @@ instance isIso_boundaryQuotientAdjoint [∀ i, Module.IsReflexive R (C.X i)] :
   exact (MulAction.bijective σ).comp
     (e.dualMap.bijective.comp (Module.bijective_dual_eval R (C.X (p + 1))))
 
-/-- The shifted dual is Lagrangian in the boundary. In each degree the inclusion
-and its adjoint quotient form a split exact sequence. -/
+/-- For reflexive terms, the inclusion of the shifted dual and its adjoint quotient
+form a degreewise split exact sequence. The splitting transports Mathlib's
+`mappingCone.triangleRotateShortComplexSplitting` along `boundaryQuotientAdjoint`. -/
 def boundarySplitting [∀ i, Module.IsReflexive R (C.X i)] (p : ℤ) :
     ((ShortComplex.mk _ _ S.inr_boundary_adjoint_precomp_inr).map
       (HomologicalComplex.eval _ _ p)).Splitting :=
@@ -344,13 +350,13 @@ def boundarySplitting [∀ i, Module.IsReflexive R (C.X i)] (p : ℤ) :
 
 variable [∀ i, Module.IsReflexive R (C.X i)]
 
-/-- The retraction in the Lagrangian splitting projects to the functional. -/
+/-- The retraction in the adjoint sequence projects to the functional. -/
 @[simp]
 theorem boundarySplitting_r (p : ℤ) :
     (S.boundarySplitting p).r = (mappingCone.snd S.adjoint).v p p (add_zero p) := by
   simp [boundarySplitting]
 
-/-- The section in the Lagrangian splitting uses the inverse quotient adjoint
+/-- The section in the adjoint sequence uses the inverse quotient adjoint
 and the negative of the graded inclusion of the source. -/
 @[simp]
 theorem boundarySplitting_s (p : ℤ) :

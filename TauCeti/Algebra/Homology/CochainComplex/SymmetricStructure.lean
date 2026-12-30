@@ -268,6 +268,16 @@ theorem adjoint_comap :
   rw [linearDualXEquiv_linearHomComplexPrecomp_f_apply, linearDualXEquiv_adjoint_f_apply,
     linearDualXEquiv_adjoint_f_apply, comap_pairing]
 
+/-- A pairing-preserving chain isomorphism intertwines the adjoints via the
+transpose of its inverse. -/
+theorem adjoint_comp_of_comap_eq {T : SymmetricStructure D n ε} (e : C ≅ D)
+    (he : T.comap e.hom = S) :
+    S.adjoint ≫ (TauCeti.linearHomComplexPrecomp R e.inv _)⟦-n⟧' = e.hom ≫ T.adjoint := by
+  rw [← he, adjoint_comap]
+  simp only [Category.assoc, ← Functor.map_comp,
+    ← TauCeti.linearHomComplexPrecomp_comp, e.inv_hom_id, TauCeti.linearHomComplexPrecomp_id,
+    CategoryTheory.Functor.map_id, Category.comp_id]
+
 variable {φ} in
 /-- Pulling back along an isomorphism preserves and reflects strictness. -/
 theorem isStrict_comap_iff [IsIso φ] : (S.comap φ).IsStrict ↔ S.IsStrict := by
