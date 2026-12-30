@@ -115,10 +115,6 @@ private theorem exists_eq_mul_of_mem_slopeSubgroup
   exact ⟨y, hy, z, hz, h.symm⟩
 
 omit [IsStrictOrderedRing R] in
-omit [IsStrictOrderedRing R] in
-omit [IsStrictOrderedRing R] in
-omit [IsStrictOrderedRing R] in
-omit [IsStrictOrderedRing R] in
 variable {f g} in
 private theorem slopeSubgroup_le_iSup_U {p q : R → Prop} (h : ∀ j, p (g (P.root j) / f (P.root j)) →
     q (g (P.root j) / f (P.root j))) : φ.slopeSubgroup f g θ p ≤
