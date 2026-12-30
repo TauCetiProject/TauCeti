@@ -142,6 +142,19 @@ lemma isRelativeEffectiveCartier_legsIdeal [IsSeparated f] [SmoothOfRelativeDime
     (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
       (graphSection_fst (x i))) _
 
+/-- If `f` is separated and locally of finite type, the divisor `∑ a_i Γ_{x_i}` of the legs in a
+block, which is the closed subscheme cut out by their ideal, is finite over `T`. -/
+instance isFinite_legsIdeal_subschemeι_comp [IsSeparated f] [LocallyOfFiniteType f]
+    (p : I → Fin k) (x : I → (T ⟶ Over.mk f)) (a : I → ℕ) (j : Fin k) :
+    IsFinite ((legsIdeal p x a j).subschemeι ≫ pullback.fst T.hom f) := by
+  classical
+  -- The ideal is a product of kernels of graphs, the one of `x_i` occurring `a i` times.
+  have h : legsIdeal p x a j = ∏ y ∈ ({i | p i = j} : Finset I).sigma fun i ↦ Finset.range (a i),
+      (graphSection (x y.fst)).ker := by
+    simp [legsIdeal_def, Finset.prod_sigma]
+  rw [h]
+  exact isFinite_prod_ker_finset fun y _ ↦ graphSection_fst (x y.fst)
+
 end LegsIdeal
 
 namespace BDGrassmannian
