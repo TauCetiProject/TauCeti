@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.LinearAlgebra.BilinearForm.SelfAdjoint
 
 /-!
 # The determinant of an isometry
@@ -75,5 +76,33 @@ theorem IsAlt.specialIsometryWithin_eq_top {K V : Type*} [Field K] [AddCommGroup
     B.specialIsometryWithin = ⊤ := by
   refine (Subgroup.eq_top_iff' _).mpr fun g ↦ mem_specialIsometryWithin_iff.mpr (Units.ext ?_)
   simpa using (mem_isometryGroup.mp g.property).det_eq_one_of_isAlt hB hnd
+
+/-- An isometry of a nondegenerate symmetric form has determinant one if it centralizes an
+invertible skew-adjoint endomorphism, in characteristic different from two. -/
+theorem IsSymm.isometryDet_eq_one_of_ker_eq_bot {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] [FiniteDimensional K V] {B : LinearMap.BilinForm K V} (hs : B.IsSymm)
+    (hB : B.Nondegenerate) (h2 : (2 : K) ≠ 0) {A : End K V} (hA : B.IsSkewAdjoint A)
+    (hk : ker A = ⊥) (g : B.isometryGroup) (hg : (g : V ≃ₗ[K] V).conj A = A) :
+    B.isometryDet g = 1 := by
+  let A' := B.compLeft A
+  have ha : A'.IsAlt := hs.isAlt_compLeft_of_skewAdjoint (IsRegular.of_ne_zero h2).left hA
+  have hi := LinearMap.ker_eq_bot.mp hk
+  have hj := LinearMap.surjective_of_injective hi
+  have hnd : A'.Nondegenerate := by
+    constructor
+    · intro x hx
+      exact hi (by simpa using hB.1 _ hx)
+    · intro y hy
+      apply hB.2 y
+      intro z
+      obtain ⟨x, rfl⟩ := hj z
+      exact hy x
+  have hc (x : V) : (g : V ≃ₗ[K] V) (A x) = A ((g : V ≃ₗ[K] V) x) := by
+    simpa [LinearEquiv.conj_apply] using DFunLike.congr_fun hg ((g : V ≃ₗ[K] V) x)
+  let u : A'.isometryGroup := ⟨g, mem_isometryGroup_iff.mpr fun x y ↦ by
+    simp only [A', compLeft_apply, ← hc]
+    exact mem_isometryGroup_iff.mp g.property _ _⟩
+  simpa only [isometryDet_apply] using mem_specialIsometryWithin_iff.mp
+    (show u ∈ A'.specialIsometryWithin by rw [ha.specialIsometryWithin_eq_top hnd]; trivial)
 
 end LinearMap.BilinForm

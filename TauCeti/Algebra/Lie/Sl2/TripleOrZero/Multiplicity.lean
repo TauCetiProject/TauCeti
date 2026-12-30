@@ -65,6 +65,21 @@ variable {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
   [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] [FiniteDimensional K M]
   {h e f : L}
 
+omit [IsAlgClosed K] in
+/-- If the neutral element has nonzero kernel, there is a nonzero space of primitive vectors of
+even weight. -/
+theorem exists_even_primitive (t : IsSl2TripleOrZero h e f)
+    (hk : LinearMap.ker (toEnd K L M h) ≠ ⊥) :
+    ∃ n : ℕ, Even n ∧
+      (LinearMap.ker (toEnd K L M e) ⊓
+        (toEnd K L M h).eigenspace (n : K) : Submodule K M) ≠ ⊥ := by
+  by_contra! H
+  have hz := t.finrank_eigenspace_intCast_eq_finsum (K := K) (M := M) 0
+  rw [Int.cast_zero, End.eigenspace_zero] at hz
+  rw [finsum_eq_zero_of_forall_eq_zero fun k ↦ by
+    rw [Int.natAbs_zero, Nat.zero_add, H _ (even_two_mul k), finrank_bot]] at hz
+  exact hk (Submodule.finrank_eq_zero.mp hz)
+
 /-- **The multiplicity of `V(n)` in the restriction along a triple is `d_n - d_(n+2)`.** For a
 zero-inclusive triple `(h, e, f)` and a finite-dimensional `L`-module `M`, the multiplicity of
 `V(n)` in `M` restricted to `sl₂` along the triple, plus the dimension of the eigenspace of `h` at

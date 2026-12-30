@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Isometry
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.SpecialIsometry
-import TauCeti.Algebra.Lie.Dual
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.Sl2.Generated
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.InvariantForm
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Multiplicity
+import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup.OrthogonalSum
 
 /-!
 # Special orthogonal conjugacy of zero-inclusive triples
@@ -46,53 +49,6 @@ variable {K V : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
   [FiniteDimensional K V] {B : LinearMap.BilinForm K V}
   {h e f h' e' f' : skewAdjointLieSubalgebra B}
 
-private theorem det_eq_one_of_ker_eq_bot (hs : B.IsSymm) (hB : B.Nondegenerate)
-    (hk : ker (h : End K V) = ⊥) (g : B.isometryGroup)
-    (hg : (g : V ≃ₗ[K] V).conj (h : End K V) = h) :
-    B.isometryDet g = 1 := by
-  let A : LinearMap.BilinForm K V := B.compl₁₂ (h : End K V) LinearMap.id
-  have hA : A.IsAlt := fun x ↦ by
-    have hx := skewAdjointLieSubalgebra.apply_left h x x
-    rw [hs.eq x ((h : End K V) x), eq_neg_iff_add_eq_zero, ← two_mul] at hx
-    exact (mul_eq_zero.mp hx).resolve_left two_ne_zero
-  have hi := ker_eq_bot.mp hk
-  have hj := LinearMap.surjective_of_injective hi
-  have hAnd : A.Nondegenerate := ⟨fun x hx ↦ hi (by simpa using hB.1 _ hx), fun y hy ↦
-    hB.2 y fun z ↦ by obtain ⟨x, rfl⟩ := hj z; exact hy x⟩
-  have hc (x : V) : (g : V ≃ₗ[K] V) ((h : End K V) x) =
-      (h : End K V) ((g : V ≃ₗ[K] V) x) := by
-    simpa [LinearEquiv.conj_apply] using DFunLike.congr_fun hg ((g : V ≃ₗ[K] V) x)
-  let u : A.isometryGroup := ⟨g, mem_isometryGroup_iff.mpr fun x y ↦ by
-    simp only [A, compl₁₂_apply, id_apply, ← hc]
-    exact mem_isometryGroup_iff.mp g.property _ _⟩
-  simpa only [isometryDet_apply] using mem_specialIsometryWithin_iff.mp
-    (show u ∈ A.specialIsometryWithin by rw [IsAlt.specialIsometryWithin_eq_top hA hAnd]; trivial)
-
-variable [IsAlgClosed K]
-
-private theorem exists_even_primitive (t : IsSl2TripleOrZero h e f)
-    (hk : ker (h : End K V) ≠ ⊥) :
-    ∃ n : ℕ, Even n ∧
-      (ker (toEnd K _ V e) ⊓ (toEnd K _ V h).eigenspace (n : K) : Submodule K V) ≠ ⊥ := by
-  let := LieRingModule.compLieHom V (t.toLieHom K)
-  have := LieModule.compLieHom (R := K) V (t.toLieHom K)
-  by_contra! H
-  have hz := t.finrank_eigenspace_eq_finsum_isotypicMultiplicity (K := K) (M := V) 0
-  have hm (k : ℕ) :
-      isotypicMultiplicity K (SpecialLinear.sl (Fin 2) K) V (Sl2Std K (2 * k)) = 0 := by
-    rw [t.isotypicMultiplicity_eq_finrank_ker_toEnd_e_inf_eigenspace (M := V),
-      H _ (even_two_mul k), finrank_bot]
-  rw [Int.cast_zero, End.eigenspace_zero] at hz
-  have hsum : (∑ᶠ k : ℕ, isotypicMultiplicity K (SpecialLinear.sl (Fin 2) K) V
-      (Sl2Std K ((0 : ℤ).natAbs + 2 * k))) = 0 := by
-    calc
-      _ = ∑ᶠ _ : ℕ, (0 : ℕ) := finsum_congr fun k ↦ by
-        rw [Int.natAbs_zero, zero_add]
-        exact hm k
-      _ = 0 := finsum_zero
-  rw [hsum] at hz
-  exact hk (Submodule.finrank_eq_zero.mp hz)
-
 private theorem exists_odd_nondegenerate_summand (t : IsSl2TripleOrZero h e f)
     (hs : B.IsSymm) (hB : B.Nondegenerate) (hk : ker (h : End K V) ≠ ⊥) :
     letI := LieRingModule.compLieHom V (t.toLieHom K)
@@ -104,16 +60,14 @@ private theorem exists_odd_nondegenerate_summand (t : IsSl2TripleOrZero h e f)
   have hinv : B.lieInvariant (SpecialLinear.sl (Fin 2) K) := fun A x y ↦ by
     simpa only [LieRingModule.compLieHom_apply] using
       B.lieInvariant_skewAdjointLieSubalgebra (t.toLieHom K A) x y
-  obtain ⟨n, hn, hP⟩ := exists_even_primitive t hk
+  obtain ⟨n, hn, hP⟩ := t.exists_even_primitive (K := K) (M := V) (by
+    simpa only [LieSubalgebra.toEnd_eq, LieModule.toEnd_module_end, LieHom.id_apply] using hk)
+  let := Submodule.nontrivial_iff_ne_bot.mpr hP
   have hnd := t.nondegenerate_primitiveForm B.lieInvariant_skewAdjointLieSubalgebra hB n
   have hsP := isSymm_primitiveForm_of_isSymm
     (h := h) (e := e) (f := f) B.lieInvariant_skewAdjointLieSubalgebra hs hn
   let := invertibleOfNonzero (two_ne_zero : (2 : K) ≠ 0)
-  have hnz : B.primitiveForm h e f n ≠ 0 := by
-    obtain ⟨v, hv, hv₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hP
-    intro hz
-    exact hv₀ (congrArg Subtype.val (hnd.1 ⟨v, hv⟩ fun w ↦ by simp [hz]))
-  obtain ⟨⟨v, hv⟩, hvB⟩ := exists_bilinForm_self_ne_zero hnz (isSymm_iff.mp hsP)
+  obtain ⟨⟨v, hv⟩, hvB⟩ := exists_bilinForm_self_ne_zero hnd.ne_zero (isSymm_iff.mp hsP)
   have hv₀ : v ≠ 0 := by
     intro hv₀
     exact hvB (by simp [primitiveForm_apply, hv₀])
@@ -122,18 +76,16 @@ private theorem exists_odd_nondegenerate_summand (t : IsSl2TripleOrZero h e f)
     ⟨hv₀, by simpa [LieRingModule.compLieHom_apply, End.mem_eigenspace_iff] using hv.2,
       by simpa [LieRingModule.compLieHom_apply, LinearMap.mem_ker] using hv.1⟩
   let W := LieSubmodule.lieSpan K (SpecialLinear.sl (Fin 2) K) ({v} : Set V)
-  obtain ⟨E⟩ := Sl2Std.nonempty_lieModuleEquiv_lieSpan_singleton P
-  have hdim : finrank K W = n + 1 := E.toLinearEquiv.finrank_eq.trans Sl2Std.finrank_eq
+  have hdim : finrank K W = n + 1 :=
+    finrank_lieSpan_singleton (toLieSubalgebra_isSl2Triple_single_eq_top _) P
   have hvW : v ∈ W := LieSubmodule.subset_lieSpan (by simp)
   have hfW : ∀ w ∈ W, (toEnd K (skewAdjointLieSubalgebra B) V f) w ∈ W := by
     intro w hw
     have hw' := W.lie_mem (x := SpecialLinear.single 1 0 one_ne_zero 1) hw
     rw [LieRingModule.compLieHom_apply, t.toLieHom_single_one_zero K] at hw'
     exact hw'
-  have hvfW (k : ℕ) : (toEnd K (skewAdjointLieSubalgebra B) V f ^ k) v ∈ W := by
-    induction k with
-    | zero => simpa using hvW
-    | succ k ih => simpa only [pow_succ', mul_apply_eq_comp] using hfW _ ih
+  have hvfW (k : ℕ) : (toEnd K (skewAdjointLieSubalgebra B) V f ^ k) v ∈ W :=
+    Module.End.pow_apply_mem_of_forall_mem k hfW v hvW
   have : LieModule.IsIrreducible K (SpecialLinear.sl (Fin 2) K) W := isIrreducible_lieSpan_singleton
     (toLieSubalgebra_isSl2Triple_single_eq_top _) P
   have hW : (B.restrict W.toSubmodule).Nondegenerate := by
@@ -150,7 +102,7 @@ private theorem exists_odd_nondegenerate_summand (t : IsSl2TripleOrZero h e f)
         _ = 0 := by rw [hz, BilinForm.zero_apply]
   exact ⟨W, hdim.symm ▸ hn.add_odd odd_one, hW⟩
 
-private theorem exists_negating_isometry (t : IsSl2TripleOrZero h e f)
+private theorem exists_isometryDet_eq_neg_one_conj_eq_of_ker_ne_bot (t : IsSl2TripleOrZero h e f)
     (hs : B.IsSymm) (hB : B.Nondegenerate) (hk : ker (h : End K V) ≠ ⊥) :
     ∃ g : B.isometryGroup, B.isometryDet g = -1 ∧
       ∀ X : skewAdjointLieSubalgebra B, X = h ∨ X = e ∨ X = f →
@@ -162,31 +114,32 @@ private theorem exists_negating_isometry (t : IsSl2TripleOrZero h e f)
       B.lieInvariant_skewAdjointLieSubalgebra (t.toLieHom K A) x y
   obtain ⟨W, hodd, hW⟩ := exists_odd_nondegenerate_summand t hs hB hk
   let U := InvariantForm.orthogonal B hinv W
-  let J := W.toSubmodule.prodEquivOfIsCompl U.toSubmodule
-    (B.isCompl_orthogonal_of_restrict_nondegenerate hs.isRefl hW)
-  have hJ (z : W × U) : J z = (z.1 : V) + (z.2 : V) := rfl
-  let D := (LinearEquiv.neg K (M := W)).prodCongr (LinearEquiv.refl K U)
-  let r := J.symm.trans (D.trans J)
-  have hr (x : W × U) : r (J x) = J (-x.1, x.2) := by simp [r, D]
-  have horth (x : W) (y : U) : B x y = 0 :=
-    (InvariantForm.mem_orthogonal B hinv W y).mp y.property x x.property
-  let g : B.isometryGroup := ⟨r, mem_isometryGroup_iff.mpr fun x y ↦ by
-    obtain ⟨a, rfl⟩ := J.surjective x
-    obtain ⟨b, rfl⟩ := J.surjective y
-    rw [hr, hr]
-    simp only [hJ]
-    simp [map_add, horth, hs.eq (a.2 : V) (b.1 : V)]⟩
+  have hcomp : IsCompl W.toSubmodule U.toSubmodule :=
+    B.isCompl_orthogonal_of_restrict_nondegenerate hs.isRefl hW
+  let J := W.toSubmodule.prodEquivOfIsCompl U.toSubmodule hcomp
+  have hJ (z : W × U) : J z = (z.1 : V) + (z.2 : V) :=
+    W.toSubmodule.coe_prodEquivOfIsCompl' _ hcomp z
+  let p : (B.domRestrict₁₂ W.toSubmodule W.toSubmodule).isometryGroup ×
+      (B.domRestrict₁₂ U.toSubmodule U.toSubmodule).isometryGroup :=
+    (⟨LinearEquiv.neg K, (B.domRestrict₁₂ _ _).neg_mem_isometryGroup⟩, 1)
+  let g : B.isometryGroup := LinearMap.isometryGroupProdHom hs.isRefl hcomp p
+  let r : V ≃ₗ[K] V := g
+  have hr (x : W × U) : r (J x) = J (-x.1, x.2) := by
+    rw [hJ, hJ, LieSubmodule.coe_neg]
+    have hact := LinearMap.isometryGroupProdHom_apply_add hs.isRefl hcomp p x.1 x.2
+    simp only [p, Subgroup.coe_one, LinearEquiv.neg_apply, Submodule.coe_neg] at hact
+    exact hact
   refine ⟨g, ?_, fun X hX ↦ ?_⟩
-  · apply Units.ext
+  · let D := (LinearEquiv.neg K (M := W)).prodCongr (LinearEquiv.refl K U)
     rw [isometryDet_apply]
-    calc
-      _ = LinearMap.det ((D : W × U →ₗ[K] W × U)) := by
-        rw [LinearEquiv.coe_det, ← LinearMap.det_conj _ J]
-        rfl
-      _ = -1 := by
-        rw [show (D : W × U →ₗ[K] W × U) =
-          ((-1 : K) • (LinearMap.id : End K W)).prodMap LinearMap.id from by ext <;> simp [D],
-          det_prodMap, det_smul, det_id, det_id, mul_one, mul_one, hodd.neg_one_pow]
+    have hr' : r = (J.symm.trans D).trans J := by
+      ext x
+      obtain ⟨z, rfl⟩ := J.surjective x
+      simpa [D] using hr z
+    change LinearEquiv.det r = -1
+    rw [hr', LinearEquiv.det_conj]
+    simp only [D, LinearEquiv.det_prodCongr, LinearEquiv.det_refl, mul_one]
+    rw [LinearEquiv.det_eq_pow_of_forall_eq_smul _ (-1) (by simp), hodd.neg_one_pow]
   · have hc (A : SpecialLinear.sl (Fin 2) K) (x : V) : r ⁅A, x⁆ = ⁅A, r x⁆ := by
       obtain ⟨a, rfl⟩ := J.surjective x
       have hj (z : W × U) : ⁅A, J z⁆ = J ((⁅A, z.1⁆ : W), (⁅A, z.2⁆ : U)) := by
@@ -210,11 +163,11 @@ theorem exists_isometryDet_eq_neg_one_conj_eq_iff (t : IsSl2TripleOrZero h e f)
       (g : V ≃ₗ[K] V).conj (e : End K V) = e ∧ (g : V ≃ₗ[K] V).conj (f : End K V) = f) ↔
       ker (h : End K V) ≠ ⊥ := by
   refine ⟨fun ⟨g, hd, hh, _, _⟩ hk ↦ ?_, fun hk ↦ ?_⟩
-  · have := det_eq_one_of_ker_eq_bot hs hB hk g hh
-    have heq : (-1 : K) = 1 := congrArg Units.val (hd.symm.trans this)
-    have htwo : (2 : K) = 0 := by linear_combination -heq
-    exact two_ne_zero htwo
-  · obtain ⟨g, hd, hg⟩ := exists_negating_isometry t hs hB hk
+  · have hdet := hs.isometryDet_eq_one_of_ker_eq_bot hB two_ne_zero
+      ((mem_skewAdjointSubmodule _).mp h.property) hk g hh
+    exact (notMem_specialIsometryWithin_iff two_ne_zero hB.1).mpr hd
+      (mem_specialIsometryWithin_iff.mpr (by simpa only [← isometryDet_apply] using hdet))
+  · obtain ⟨g, hd, hg⟩ := exists_isometryDet_eq_neg_one_conj_eq_of_ker_ne_bot t hs hB hk
     exact ⟨g, hd, hg h (Or.inl rfl), hg e (Or.inr (Or.inl rfl)), hg f (Or.inr (Or.inr rfl))⟩
 
 /-- Two orthogonal conjugates of a triple are special orthogonally conjugate exactly when the
@@ -230,21 +183,24 @@ theorem exists_specialIsometryWithin_conj_eq_iff (t : IsSl2TripleOrZero h e f)
         (b : V ≃ₗ[K] V).conj (f : End K V)) ↔
       B.isometryDet a = B.isometryDet b ∨ ker (h : End K V) ≠ ⊥ := by
   have conj_mul (u v : B.isometryGroup) (X : End K V) :
-      (↑(u * v) : V ≃ₗ[K] V).conj X = (u : V ≃ₗ[K] V).conj ((v : V ≃ₗ[K] V).conj X) := rfl
+      (↑(u * v) : V ≃ₗ[K] V).conj X =
+        (u : V ≃ₗ[K] V).conj ((v : V ≃ₗ[K] V).conj X) := by
+    rw [Subgroup.coe_mul, LinearEquiv.mul_eq_trans, ← LinearEquiv.conj_trans,
+      LinearEquiv.trans_apply]
   constructor
   · rintro ⟨g, hg, hh, _, _⟩
     by_cases hk : ker (h : End K V) = ⊥
     · left
       let c := b⁻¹ * (g * a)
       have hc : (c : V ≃ₗ[K] V).conj (h : End K V) = h := by
-        rw [show c = b⁻¹ * (g * a) from rfl, conj_mul, conj_mul, hh]
+        simp only [c, conj_mul, hh, Subgroup.coe_inv]
         exact (b : V ≃ₗ[K] V).conj_symm_conj _
-      have hdet := det_eq_one_of_ker_eq_bot hs hB hk c hc
+      have hdet := hs.isometryDet_eq_one_of_ker_eq_bot hB two_ne_zero
+        ((mem_skewAdjointSubmodule _).mp h.property) hk c hc
       have hgdet : B.isometryDet g = 1 := by
         rw [isometryDet_apply]
         exact mem_specialIsometryWithin_iff.mp hg
-      rw [show c = b⁻¹ * (g * a) from rfl, map_mul, map_mul, map_inv, hgdet, one_mul,
-        inv_mul_eq_one] at hdet
+      simp only [c, map_mul, map_inv, hgdet, one_mul, inv_mul_eq_one] at hdet
       exact hdet.symm
     · exact Or.inr hk
   · intro H
@@ -263,12 +219,15 @@ theorem exists_specialIsometryWithin_conj_eq_iff (t : IsSl2TripleOrZero h e f)
           rw [ha, hx]
         exact ⟨hc _ hh, hc _ he, hc _ hf⟩
     rcases eq_or_ne (B.isometryDet a) (B.isometryDet b) with hab | hab
-    · exact ⟨1, by simp [hab], rfl, rfl, rfl⟩
+    · refine ⟨1, by simp [hab], ?_⟩
+      simp only [Subgroup.coe_one, LinearEquiv.one_eq_refl, LinearEquiv.conj_refl, and_self]
     · obtain ⟨c, hc, hh, he, hf⟩ :=
         (t.exists_isometryDet_eq_neg_one_conj_eq_iff hs hB).2 (H.resolve_left hab)
       refine ⟨c, ?_, hh, he, hf⟩
-      rcases hB.1.isometryDet_eq_one_or_eq_neg_one a with ha | ha <;>
-        rcases hB.1.isometryDet_eq_one_or_eq_neg_one b with hb | hb <;> simp [ha, hb, hc] at hab ⊢
+      have hratio := (notMem_specialIsometryWithin_iff two_ne_zero hB.1 (g := b⁻¹ * a)).mp
+        (by simpa only [mem_specialIsometryWithin_iff, ← isometryDet_apply, map_mul, map_inv,
+          inv_mul_eq_one] using hab.symm)
+      simpa only [map_mul, map_inv] using hc.trans hratio.symm
 
 /-- The orthogonal orbit splits into two special orthogonal classes exactly when the neutral
 endomorphism is injective and the standard module has positive dimension. Splitting is expressed
@@ -282,8 +241,8 @@ theorem exists_not_exists_specialIsometryWithin_conj_eq_iff (t : IsSl2TripleOrZe
       ker (h : End K V) = ⊥ ∧ 0 < finrank K V := by
   classical
   have hcriterion (r : B.isometryGroup) := t.exists_specialIsometryWithin_conj_eq_iff hs hB 1 r
-  have hone (X : End K V) : (↑(1 : B.isometryGroup) : V ≃ₗ[K] V).conj X = X := rfl
-  simp only [hone, map_one] at hcriterion
+  simp only [Subgroup.coe_one, LinearEquiv.one_eq_refl, LinearEquiv.conj_refl, map_one]
+    at hcriterion
   simp_rw [hcriterion, not_or, not_not]
   constructor
   · rintro ⟨r, hr, hk⟩
@@ -295,12 +254,11 @@ theorem exists_not_exists_specialIsometryWithin_conj_eq_iff (t : IsSl2TripleOrZe
   · rintro ⟨hk, hV⟩
     have : Nontrivial V := Module.finrank_pos_iff.mp hV
     obtain ⟨r, hr⟩ := hs.exists_isometryDet_eq_neg_one
+    have hr' := (notMem_specialIsometryWithin_iff two_ne_zero hB.1).mpr hr
     refine ⟨r, ?_, hk⟩
-    rw [hr]
-    intro heq
-    have heq' : (1 : K) = -1 := congrArg Units.val heq
-    have htwo : (2 : K) = 0 := by linear_combination heq'
-    exact two_ne_zero htwo
+    simpa only [mem_specialIsometryWithin_iff, ← isometryDet_apply, eq_comm] using hr'
+
+variable [IsAlgClosed K]
 
 /-- When the neutral endomorphism has nonzero kernel, the standard weight filtration determines
 the triple up to conjugacy by determinant-one isometries. -/
@@ -316,6 +274,7 @@ theorem finrank_weightFiltration_eq_iff_exists_specialIsometryWithin
   obtain ⟨g, hg, hh, he, hf⟩ := hO.mp hd
   obtain ⟨u, hu, kuh, kue, kuf⟩ :=
     (t.exists_specialIsometryWithin_conj_eq_iff hs hB 1 ⟨g, hg⟩).mpr (Or.inr hk)
+  simp only [Subgroup.coe_one, LinearEquiv.one_eq_refl, LinearEquiv.conj_refl] at kuh kue kuf
   exact ⟨u, hu, kuh.trans hh, kue.trans he, kuf.trans hf⟩
 
 end TauCeti.IsSl2TripleOrZero
