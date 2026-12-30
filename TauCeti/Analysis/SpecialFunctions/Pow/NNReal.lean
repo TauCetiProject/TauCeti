@@ -213,6 +213,7 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for `0 < x`.
 * `ENNReal.div_ofReal_rpow_of_pos`: `(a / ofReal x) ^ p = a ^ p * ofReal (x ^ (-p))` for `0 < x`
   and any real `p`.
+* `ENNReal.ofReal_inv_rpow`: `ofReal (x⁻¹ ^ q) = (ofReal x)⁻¹ ^ q` for `0 < x` and any real `q`.
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
 * `ENNReal.natCast_rpow_eq_ofReal`: `(n : ℝ≥0∞) ^ q = ofReal ((n : ℝ) ^ q)` for a natural `n ≠ 0`.
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
@@ -245,6 +246,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   and any real exponent `d`.
 * `ENNReal.coe_inv_rpow_ne_top`: `(a : ℝ≥0∞)⁻¹ ^ d ≠ ∞` for nonzero `a : ℝ≥0` and any real
   exponent `d`.
+* `ENNReal.eventually_inv_rpow_lt_mul`: `ε⁻¹ ^ d < c * ε⁻¹ ^ d'` for small `ε > 0`, for
+  nonzero `c` and `d < d'`.
 * `ENNReal.ofReal_inv_sqrt_le_enorm_rpow`: `ofReal (√x)⁻¹ ≤ ‖x‖ₑ ^ (-2⁻¹)` for every real `x`.
 * `ENNReal.ofReal_inv_sqrt_le_of_pow_three_le`: `y³ ≤ 2 |d|` gives `1 / √d ≤ √2 y^(-3/2)`.
 * `ENNReal.exists_enorm_sub_rpow_neg_half_mul_le`: for three distinct points `eᵢ`, the product of
@@ -718,6 +721,12 @@ theorem div_ofReal_rpow_of_pos {p x : ℝ} (hx : 0 < x) (a : ℝ≥0∞) :
   rw [div_eq_mul_inv, mul_rpow_eq_ite, ite_eq_right_iff.2 (by simp [hx]), inv_rpow, ← rpow_neg,
     ofReal_rpow_of_pos hx]
 
+/-- For a positive real `x` and any real exponent `q`,
+`ENNReal.ofReal (x⁻¹ ^ q) = (ENNReal.ofReal x)⁻¹ ^ q`. -/
+theorem ofReal_inv_rpow {x : ℝ} (hx : 0 < x) (q : ℝ) :
+    ENNReal.ofReal (x⁻¹ ^ q) = (ENNReal.ofReal x)⁻¹ ^ q := by
+  rw [← ofReal_rpow_of_pos (inv_pos.2 hx), ofReal_inv_of_pos hx]
+
 /-- For any nonnegative real base `x` and any real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`. Equality holds except when `x = 0` and `p < 0`,
 where the left-hand side is `0` and the right-hand side is `∞`. -/
@@ -939,6 +948,19 @@ theorem coe_inv_rpow_ne_top {a : ℝ≥0} (ha : a ≠ 0) (d : ℝ) :
     (a : ℝ≥0∞)⁻¹ ^ d ≠ ∞ :=
   ENNReal.rpow_ne_top_of_ne_zero (ENNReal.inv_ne_zero.2 coe_ne_top)
     (ENNReal.inv_ne_top.2 (coe_ne_zero.2 ha))
+
+/-- Raising the exponent strictly beats any nonzero constant factor: for `c ≠ 0` and `d < d'`,
+`ε⁻¹ ^ d < c * ε⁻¹ ^ d'` for all small `ε > 0` in `ℝ≥0`. -/
+theorem eventually_inv_rpow_lt_mul {c : ℝ≥0∞} (hc : c ≠ 0) {d d' : ℝ} (hdd' : d < d') :
+    ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, (ε : ℝ≥0∞)⁻¹ ^ d < c * (ε : ℝ≥0∞)⁻¹ ^ d' := by
+  filter_upwards [(tendsto_inv_rpow_nhdsGT_zero (sub_pos.2 hdd')).eventually_const_lt
+      (ENNReal.inv_lt_top.2 (pos_iff_ne_zero.2 hc)), self_mem_nhdsWithin] with ε hcε hε
+  have h0 : (ε : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 coe_ne_top
+  have htop : (ε : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (coe_ne_zero.2 (ne_of_gt hε))
+  have hpow0 : (ε : ℝ≥0∞)⁻¹ ^ d ≠ 0 := (rpow_pos (pos_iff_ne_zero.2 h0) htop).ne'
+  have hpowtop : (ε : ℝ≥0∞)⁻¹ ^ d ≠ ∞ := rpow_ne_top_of_ne_zero h0 htop
+  rw [ENNReal.inv_lt_iff_inv_lt, ← rpow_neg, neg_sub, rpow_sub _ _ h0 htop] at hcε
+  exact (ENNReal.div_lt_iff (.inr hpow0) (.inr hpowtop)).mp hcε
 
 /-- A quantity bounded below by `a * n ^ c` at every positive natural `n`, for some `a ≠ 0` and
 `c > 0`, is infinite. -/
