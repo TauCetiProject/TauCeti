@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
@@ -17,6 +18,7 @@ import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
@@ -52,9 +54,11 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 
 * `HeckeRing.GLn.mem_integralGL_iff`: `g ∈ GL_ι(R)` exactly when `g` is the image of an integral
   matrix with unit determinant.
-* `HeckeRing.GLn.permutationGL_mem_integralGL` and
-  `HeckeRing.GLn.diagonal_unitsMap_mem_integralGL`: the permutation matrices and the diagonal
-  matrices with entries in `Rˣ` lie in `GL_ι(R)`.
+* `HeckeRing.GLn.mem_integralGL_iff_forall_apply_mem`: for a valuation subring `O` of a field,
+  `g ∈ GL_ι(O)` exactly when the entries of `g` and of `g⁻¹` are in `O`.
+* `HeckeRing.GLn.permutationGL_mem_integralGL`, `HeckeRing.GLn.diagonal_unitsMap_mem_integralGL`
+  and `HeckeRing.GLn.transvectionUnit_algebraMap_mem_integralGL`: the permutation matrices, the
+  diagonal matrices with entries in `Rˣ` and the transvections over `R` lie in `GL_ι(R)`.
 * `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
   right cosets of `GL_ι(R)`, `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly when `GL_ι(R) g = GL_ι(R) h`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
@@ -105,6 +109,15 @@ theorem mem_integralGL_iff {g : GL ι K} :
   · rintro ⟨A, hA, hAg⟩
     exact ⟨GeneralLinearGroup.mk'' A hA, Units.ext hAg⟩
 
+/-- An invertible matrix over a field `F` comes from `GL_ι(O)`, for a valuation subring `O` of `F`,
+exactly when its entries and the entries of its inverse are in `O`. -/
+theorem mem_integralGL_iff_forall_apply_mem {F : Type*} [Field F] {O : ValuationSubring F}
+    {g : GL ι F} :
+    g ∈ integralGL O F ι ↔ (∀ i j, (g : Matrix ι ι F) i j ∈ O) ∧
+      ∀ i j, ((g⁻¹ : GL ι F) : Matrix ι ι F) i j ∈ O := by
+  rw [integralGL, O.map_algebraMap_eq_map_subtype]
+  exact GeneralLinearGroup.mem_range_map_subtype_iff O.toSubring
+
 /-- The permutation matrices lie in `GL_ι(R)`. -/
 theorem permutationGL_mem_integralGL (σ : Equiv.Perm ι) :
     TauCeti.permutationGL (k := K) σ ∈ integralGL R K ι :=
@@ -115,6 +128,11 @@ theorem diagonal_unitsMap_mem_integralGL (u : ι → Rˣ) :
     GeneralLinearGroup.diagonal (fun i ↦ Units.map (algebraMap R K : R →* K) (u i)) ∈
       integralGL R K ι :=
   ⟨GeneralLinearGroup.diagonal u, TauCeti.map_diagGL _ u⟩
+
+/-- The transvections `x_{ij}(c)` with `c ∈ R` lie in `GL_ι(R)`. -/
+theorem transvectionUnit_algebraMap_mem_integralGL {i j : ι} (hij : i ≠ j) (c : R) :
+    TauCeti.transvectionUnit hij (algebraMap R K c) ∈ integralGL R K ι :=
+  ⟨TauCeti.transvectionUnit hij c, TauCeti.map_transvectionUnit _ hij c⟩
 
 /-- Inverse transpose preserves `GL_ι(R)`. Not tagged `@[simp]` because `integralGL` is an `abbrev`
 for `MonoidHom.range`, so `MonoidHom.mem_range` already simplifies the left-hand side (`simpNF`). -/

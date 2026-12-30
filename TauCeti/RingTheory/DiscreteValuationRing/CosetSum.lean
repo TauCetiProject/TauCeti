@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.AbsoluteValue
 public import TauCeti.Topology.Algebra.InfiniteSum.QuotientGroup
+import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
 
 /-!
 # Scaling sums over the cosets of a discrete valuation ring
@@ -45,43 +46,38 @@ private theorem tsum_quotient_out_eq_ennAbs_mul_of_mem {f : K → ℝ≥0∞}
   set a : O := u * ϖ ^ k
   have ha' : (a : K) ≠ 0 := by simpa using ha
   set M := O.toSubring.toAddSubgroup
-  have hmap : M.map (AddAut.mulLeft (Units.mk0 (a : K) ha')).toAddMonoidHom =
-      O.valuation.leAddSubgroup (O.valuation ((ϖ : K) ^ k)) := by
+  -- multiplication by `a`, an additive automorphism of `K`
+  let ψ : K ≃+ K := .ofBijective (AddMonoidHom.mulLeft (a : K)) (mulLeft_bijective₀ _ ha')
+  have hψ (y : K) : ψ y = a * y := AddEquiv.ofBijective_apply _ _ y
+  have hmap : M.map ψ.toAddMonoidHom = O.valuation.leAddSubgroup (O.valuation ((ϖ : K) ^ k)) := by
     have hv : O.valuation (a : K) = O.valuation ((ϖ : K) ^ k) := by
       simp [a, (O.valuation_eq_one_iff _).1 u.isUnit]
     ext x
-    rw [Valuation.mem_leAddSubgroup_iff, ← hv, O.valuation_le_iff, AddSubgroup.mem_map]
-    -- `AddAut.mulLeft` sends `y` to `a * y` by definition
-    exact ⟨fun ⟨y, hy, h⟩ ↦ ⟨⟨y, hy⟩, (mul_comm _ _).trans h⟩,
-      fun ⟨y, h⟩ ↦ ⟨y, y.property, (mul_comm _ _).trans h⟩⟩
-  have hle : M.map (AddAut.mulLeft (Units.mk0 (a : K) ha')).toAddMonoidHom ≤ M := by
+    simp [M, ← hv, O.valuation_le_iff, hψ, mul_comm (a : K)]
+  have hle : M.map ψ.toAddMonoidHom ≤ M := by
     rintro _ ⟨x, hx, rfl⟩
-    exact O.mul_mem _ _ a.property hx
-  have h1 := AddSubgroup.tsum_quotient_out_comp_addEquiv M
-    (AddAut.mulLeft (Units.mk0 (a : K) ha')) (f := f) fun x y hy ↦
-      hf x _ (O.mul_mem _ _ a.property hy)
-  have h2 := AddSubgroup.tsum_quotient_out_of_le hle (f := f) hf
-  have h3 : (ENat.card (M ⧸ (M.map
-      (AddAut.mulLeft (Units.mk0 (a : K) ha')).toAddMonoidHom).addSubgroupOf M) : ℝ≥0∞) =
-        (Nat.card (ResidueField O) : ℝ≥0∞) ^ k := by
-    have h : Nat.card (M ⧸ (M.map
-        (AddAut.mulLeft (Units.mk0 (a : K) ha')).toAddMonoidHom).addSubgroupOf M) =
-          Nat.card (ResidueField O) ^ k := by
-      rw [hmap]
-      exact O.relIndex_leAddSubgroup_pow hϖ k
+    simpa [M, hψ] using O.mul_mem _ _ a.property hx
+  have h1 := AddSubgroup.tsum_quotient_out_comp_addEquiv M ψ (f := f) fun x y hy ↦
+    hf x _ (hψ y ▸ O.mul_mem _ _ a.property hy)
+  simp only [hψ] at h1
+  have h2 : (ENat.card (M ⧸ (M.map ψ.toAddMonoidHom).addSubgroupOf M) : ℝ≥0∞) =
+      (Nat.card (ResidueField O) : ℝ≥0∞) ^ k := by
+    have h : Nat.card (M ⧸ (M.map ψ.toAddMonoidHom).addSubgroupOf M) =
+        Nat.card (ResidueField O) ^ k := by
+      rw [← AddSubgroup.index_eq_card, ← AddSubgroup.relIndex, hmap,
+        O.relIndex_leAddSubgroup_pow_of_irreducible hϖ]
     have := Nat.finite_of_card_ne_zero (h.trans_ne (pow_ne_zero _ Nat.card_pos.ne'))
     rw [← Nat.cast_pow, ← h, ENat.card_eq_coe_natCard, ENat.toENNReal_coe]
-  have h4 : O.ennAbs (a : K) = ((Nat.card (ResidueField O) : ℝ≥0∞) ^ k)⁻¹ := by
-    rw [Subring.coe_mul, map_mul, ennAbs_eq_one_of_isUnit u.isUnit, one_mul, Subring.coe_pow,
-      ← zpow_natCast, ennAbs_zpow hϖ, ENNReal.zpow_neg, zpow_natCast]
-  rw [h3] at h2
-  have h5 : ∑' q : K ⧸ M, f (a * q.out) = _ := h1.trans h2
-  rw [h5, h4, ← mul_assoc, ENNReal.inv_mul_cancel, one_mul]
+  have h3 : O.ennAbs (a : K) = ((Nat.card (ResidueField O) : ℝ≥0∞) ^ k)⁻¹ := by
+    rw [Subring.coe_mul, map_mul, ennAbs_eq_one_iff.2 u.isUnit, one_mul, Subring.coe_pow,
+      ← zpow_natCast, ennAbs_zpow_of_irreducible hϖ, ENNReal.zpow_neg, zpow_natCast]
+  rw [h1, AddSubgroup.tsum_quotient_out_of_le hle hf, h2, h3, ← mul_assoc, ENNReal.inv_mul_cancel,
+    one_mul]
   · exact pow_ne_zero _ (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   · exact ENNReal.pow_ne_top (ENNReal.natCast_ne_top _)
 
-/-- **Scaling a sum over `K ⧸ O`.** If both `f` and `x ↦ f (a * x)` are invariant under translation
-by `O`, then the sum of `f` over `K ⧸ O` is `|a|` times the sum of `x ↦ f (a * x)`. -/
+/-- **Scaling a sum over `K ⧸ O`.** For `a ≠ 0`, if both `f` and `x ↦ f (a * x)` are invariant under
+translation by `O`, then the sum of `f` over `K ⧸ O` is `|a|` times the sum of `x ↦ f (a * x)`. -/
 theorem tsum_quotient_out_eq_ennAbs_mul {a : K} (ha : a ≠ 0) {f : K → ℝ≥0∞}
     (hf : ∀ x, ∀ y ∈ O, f (x + y) = f x) (hfa : ∀ x, ∀ y ∈ O, f (a * (x + y)) = f (a * x)) :
     ∑' q : K ⧸ O.toSubring.toAddSubgroup, f q.out =

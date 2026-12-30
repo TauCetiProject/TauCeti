@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Data.Set.Card
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import Mathlib.GroupTheory.Index
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Values of a valuation whose maximal ideal is principal
@@ -37,6 +40,9 @@ discreteness of `v` is assumed: the value group may have higher rank.
 * `ValuationSubring.valuation_lt_one_of_span_eq_maximalIdeal`,
   `ValuationSubring.valuation_le_of_span_eq_maximalIdeal`: a generator of the maximal ideal of a
   valuation subring has the largest value below `1`.
+* `ValuationSubring.relIndex_leAddSubgroup_pow_of_irreducible`: for an irreducible element `ϖ` of
+  a valuation subring `A`, the index of `ϖ ^ k A` in `A` is the `k`-th power of the number of
+  residues.
 * `ValuationSubring.exists_eq_sum_add_pow_mul`: if the residues of `A` are represented by a ring
   `K` and `ϖ ≠ 0` has the largest value below `1`, every element of `A` has a `ϖ`-adic expansion
   `∑_{i < n} aᵢ ϖ ^ i + ϖ ^ n z` with digits `aᵢ` from `K`.
@@ -198,6 +204,21 @@ theorem valuation_le_of_span_eq_maximalIdeal {π : A} (hπ : Ideal.span {π} = m
     (A.valuation_lt_one_iff ⟨y, (A.valuation_le_one_iff y).mp hy.le⟩).mpr hy)
   rw [← show (a : F) * π = y from congrArg Subtype.val ha, map_mul]
   exact mul_le_of_le_one_left' (A.valuation_le_one a)
+
+/-- For an irreducible element `ϖ` of a valuation subring `A`, the index of `{z | v z ≤ v (ϖ ^ k)}`
+in `A` is `q ^ k`, where `q = Nat.card (IsLocalRing.ResidueField A)`. -/
+theorem relIndex_leAddSubgroup_pow_of_irreducible (A : ValuationSubring F) {ϖ : A}
+    (hϖ : Irreducible ϖ) (k : ℕ) :
+    (A.valuation.leAddSubgroup (A.valuation ((ϖ : F) ^ k))).relIndex A.toSubring.toAddSubgroup =
+      Nat.card (ResidueField A) ^ k := by
+  have hspan := hϖ.maximalIdeal_eq_of_preValuationRing.symm
+  have hlt := valuation_lt_one_of_span_eq_maximalIdeal hspan
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, A.relIndex_leAddSubgroup_mul (by simpa using pow_le_one hlt.le k) hlt.le
+      (by simpa using hϖ.ne_zero), ih, A.relIndex_leAddSubgroup_eq_card_residueField hlt
+        fun _ ↦ valuation_le_of_span_eq_maximalIdeal hspan, pow_succ]
 
 section Expansion
 

@@ -10,12 +10,11 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
+import Mathlib.SetTheory.Cardinal.ENNReal
 import TauCeti.Algebra.BigOperators.FiberCard
-import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.WeylInvariance
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -97,56 +96,17 @@ private theorem natCast_card_eq_tsum_kernel (f : (integralGL O K m).HeckeFunctio
     f.apply_out, smul_eq_mul]
   simp [Set.indicator_apply]
 
-/-- If the residue field is infinite, a Hecke function of level `GL_m(O)` can only be nonzero at an
-upper triangular matrix with diagonal `t` if the quotients of the entries of `t` are in `O`:
-otherwise the left cosets of the products with the transvections over `O` would be infinitely many.
--/
-private theorem inv_mul_mem_of_apply_ne_zero [Infinite (ResidueField O)]
-    (f : (integralGL O K m).HeckeFunctionAlgebra A) {g : upperTriangularGroup m K}
-    (hg : f g ≠ 0) {i j : m} (hij : i ≠ j) :
-    ((UpperTriangularGroup.diag g i)⁻¹ * UpperTriangularGroup.diag g j : K) ∈ O := by
-  classical
-  choose ρ hρ using residue_surjective (R := O)
-  have hT (c : O) : transvectionUnit hij (c : K) ∈ integralGL O K m :=
-    ⟨transvectionUnit hij c, map_transvectionUnit _ hij c⟩
-  have := f.isHeckeFunction.finite_support.to_subtype
-  obtain ⟨x, y, hxy, h⟩ : ∃ x y : ResidueField O, x ≠ y ∧
-      ((transvectionUnit hij (ρ x : K) * g : GL m K) : GL m K ⧸ integralGL O K m) =
-        (transvectionUnit hij (ρ y : K) * g : GL m K) := by
-    obtain ⟨x, y, hxy, h⟩ := Finite.exists_ne_map_eq_of_infinite fun x : ResidueField O ↦
-      (⟨((transvectionUnit hij (ρ x : K) * g : GL m K) : GL m K ⧸ integralGL O K m),
-        by simpa [f.isHeckeFunction.mul_left _ (hT (ρ x))] using hg⟩ :
-          {q : GL m K ⧸ integralGL O K m | f q.out ≠ 0})
-    exact ⟨x, y, hxy, congrArg Subtype.val h⟩
-  have hd : IsUnit (-ρ x + ρ y) := by
-    rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_add, map_neg, hρ, hρ, neg_add_eq_sub,
-      sub_ne_zero]
-    exact hxy.symm
-  have hmem := QuotientGroup.eq.1 h
-  rw [integralGL, O.map_algebraMap_eq_map_subtype] at hmem
-  have hentry := ((GeneralLinearGroup.mem_range_map_subtype_iff O.toSubring).1 hmem).1 i j
-  have hprod : (transvectionUnit hij (ρ x : K) * (g : GL m K))⁻¹ *
-      (transvectionUnit hij (ρ y : K) * (g : GL m K)) =
-        (g : GL m K)⁻¹ * transvectionUnit hij ((-ρ x + ρ y : O) : K) * (g : GL m K) := by
-    push_cast
-    rw [transvectionUnit_add, ← transvectionUnit_inv]
-    simp [mul_assoc]
-  rw [hprod, UpperTriangularGroup.coe_inv_mul_transvectionUnit_mul_apply] at hentry
-  replace hentry := (O.valuation_le_one_iff _).2 hentry
-  rw [← O.valuation_le_one_iff]
-  simpa only [map_mul, (O.valuation_eq_one_iff _).1 hd, mul_one, Units.val_inv_eq_inv_val]
-    using hentry
-
 variable [IsDiscreteValuationRing O]
 
 section Finite
 
 variable [Finite (ResidueField O)]
 
-/-- The twisted symmetry for the number of cosets at which `f` has a given nonzero value. -/
+/-- The twisted symmetry for the number of cosets at which `f` has a given value. If there are
+infinitely many, then `Nat.card` gives zero. -/
 private theorem pow_mul_card_comp_perm (f : (integralGL O K m).HeckeFunctionAlgebra A) {ϖ : Kˣ}
     {ϖ' : O} (hϖ : Irreducible ϖ') (h : (ϖ' : K) = ϖ) (a : m → ℤ) (σ : Equiv.Perm m) {k l : ℕ}
-    (hkl : (k : ℤ) - l = ∑ p : m × m with p.1 < p.2, (a (σ p.1) - a p.1)) {c : A} (hc : c ≠ 0) :
+    (hkl : (k : ℤ) - l = ∑ p : m × m with p.1 < p.2, (a (σ p.1) - a p.1)) (c : A) :
     Nat.card (ResidueField O) ^ l * Nat.card {n : upperUnitriangularGroup m K ⧸ N₀ //
         f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a (σ i)) * (n.out : GL m K)) = c} =
       Nat.card (ResidueField O) ^ k * Nat.card {n : upperUnitriangularGroup m K ⧸ N₀ //
@@ -163,18 +123,10 @@ private theorem pow_mul_card_comp_perm (f : (integralGL O K m).HeckeFunctionAlge
   have key := prod_ennAbs_mul_tsum_kernel_comp_perm
     (κ := fun x y ↦ if f (x.out⁻¹ * y.out) = c then 1 else 0) hκ (fun i ↦ ϖ ^ a i) σ
   simp only [Function.comp_def] at key
-  have hfin (g : GL m K) :
-      Finite {n : upperUnitriangularGroup m K ⧸ N₀ // f (g * (n.out : GL m K)) = c} :=
-    Set.Finite.to_subtype (s := {n | f (g * (n.out : GL m K)) = c})
-      ((f.finite_support_apply_mul_out _ g).subset fun n hn ↦
-        Function.mem_support.2 (Eq.trans_ne hn hc))
-  have h1 := hfin (GeneralLinearGroup.diagonal fun i ↦ ϖ ^ a (σ i))
-  have h2 := hfin (GeneralLinearGroup.diagonal fun i ↦ ϖ ^ a i)
   simp only [Units.val_zpow_eq_zpow_val, ← h] at key
   rw [← natCast_card_eq_tsum_kernel, ← natCast_card_eq_tsum_kernel,
-    ValuationSubring.prod_ennAbs_zpow hϖ _ fun p : m × m ↦ a (σ p.1),
-    ValuationSubring.prod_ennAbs_zpow hϖ _ fun p : m × m ↦ a p.1, ENat.card_eq_coe_natCard,
-    ENat.card_eq_coe_natCard, ENat.toENNReal_coe, ENat.toENNReal_coe] at key
+    ValuationSubring.prod_ennAbs_zpow_of_irreducible hϖ _ fun p : m × m ↦ a (σ p.1),
+    ValuationSubring.prod_ennAbs_zpow_of_irreducible hϖ _ fun p : m × m ↦ a p.1] at key
   rw [Finset.sum_sub_distrib] at hkl
   have hq0 : (Nat.card (ResidueField O) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   have hq := ENNReal.natCast_ne_top (Nat.card (ResidueField O))
@@ -183,6 +135,10 @@ private theorem pow_mul_card_comp_perm (f : (integralGL O K m).HeckeFunctionAlge
   simp only [← mul_assoc, ← ENNReal.zpow_add hq0 hq] at this
   rw [add_neg_cancel_right, show l + ∑ p : m × m with p.1 < p.2, a (σ p.1) +
     -∑ p : m × m with p.1 < p.2, a p.1 = (k : ℤ) by linarith, zpow_natCast, zpow_natCast] at this
+  -- pass from `ENat.card` to `Nat.card`
+  replace this := congrArg ENNReal.toReal this
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_natCast,
+    ENNReal.toReal_enatCard] at this
   exact_mod_cast this
 
 /-- The twisted symmetry over any coefficients, for a finite residue field. -/
@@ -208,13 +164,38 @@ private theorem pow_mul_finsum_apply_diagonal_comp_perm_of_finite
         (Finset.mem_image_of_mem _ (h2.mem_toFinset.2 hn)))).symm)
   rw [Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  obtain rfl | hc := eq_or_ne c 0
-  · simp
-  · have := congrArg (Nat.cast (R := A)) (pow_mul_card_comp_perm f hϖ h a σ hkl hc)
-    push_cast at this
-    rw [nsmul_eq_mul, nsmul_eq_mul, ← mul_assoc, ← mul_assoc, this]
+  have := congrArg (Nat.cast (R := A)) (pow_mul_card_comp_perm f hϖ h a σ hkl c)
+  push_cast at this
+  rw [nsmul_eq_mul, nsmul_eq_mul, ← mul_assoc, ← mul_assoc, this]
 
 end Finite
+
+omit [IsDiscreteValuationRing O] in
+/-- If the residue field is infinite and `ϖ ^ b` is not a scalar matrix, then `f` vanishes on
+`ϖ ^ b N`. -/
+private theorem apply_diagonal_mul_eq_zero_of_infinite [Infinite (ResidueField O)]
+    (f : (integralGL O K m).HeckeFunctionAlgebra A) {ϖ : Kˣ} {ϖ' : O} (hϖ : Irreducible ϖ')
+    (h : (ϖ' : K) = ϖ) {b : m → ℤ} {i j : m} (hb : b i < b j)
+    (n : upperUnitriangularGroup m K ⧸ N₀) :
+    f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ b i) * (n.out : GL m K)) = 0 := by
+  by_contra hne
+  have hn := UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup n.out.property
+  let g : upperTriangularGroup m K := UpperTriangularGroup.diagonalHom (fun i ↦ ϖ ^ b i) * ⟨_, hn⟩
+  have hg : UpperTriangularGroup.diag g = fun i ↦ ϖ ^ b i := by
+    rw [map_mul, UpperTriangularGroup.diag_diagonalHom,
+      (UpperTriangularGroup.diag_eq_one_iff (g := ⟨_, hn⟩)).2 n.out.property, mul_one]
+  have hmem := f.isHeckeFunction.inv_apply_mul_apply_mem_of_apply_ne_zero (g := g)
+    (by simpa [g, UpperTriangularGroup.coe_diagonalHom] using hne) j j i i
+  rw [val_inv_apply_self_of_mem_blockTriangularGroup Function.injective_id
+      (mem_blockTriangularGroup_iff.2 (UpperTriangularGroup.mem_iff.1 g.property)),
+    ← UpperTriangularGroup.diag_apply_val, ← UpperTriangularGroup.diag_apply_val, hg,
+    ← Units.val_inv_eq_inv_val] at hmem
+  have hpow : (((ϖ ^ b j)⁻¹ : Kˣ) : K) * (ϖ ^ b i : Kˣ) = (ϖ' : K) ^ (b i - b j) := by
+    rw [h, ← Units.val_zpow_eq_zpow_val, ← Units.val_mul, _root_.zpow_sub, mul_comm]
+  rw [hpow, ← O.valuation_le_one_iff, map_zpow₀] at hmem
+  have hlt := (O.valuation_lt_one_iff ϖ').1 hϖ.not_isUnit
+  have h0 : 0 < O.valuation (ϖ' : K) := by simpa [pos_iff_ne_zero] using hϖ.ne_zero
+  exact hmem.not_gt (one_lt_zpow_of_neg₀ h0 hlt (sub_neg.2 hb))
 
 /-- **Twisted Weyl invariance of the Satake transform of `GL_m`, over any coefficients.** Write
 `S_f(a)` for the sum of `f (ϖ ^ a * n)` over `n ∈ N ⧸ N(O)`. If the natural numbers `k` and `l`
@@ -231,26 +212,11 @@ theorem pow_mul_finsum_apply_diagonal_comp_perm
   obtain hfin | hinf := finite_or_infinite (ResidueField O)
   · exact pow_mul_finsum_apply_diagonal_comp_perm_of_finite f hϖ h a σ hkl
   -- if the residue field is infinite, both sums vanish unless `a` is constant
-  have hzero (b : m → ℤ) {i j : m} (hb : b i < b j) (n : upperUnitriangularGroup m K ⧸ N₀) :
-      f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ b i) * (n.out : GL m K)) = 0 := by
-    by_contra hne
-    have hn := UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup n.out.property
-    let g : upperTriangularGroup m K := UpperTriangularGroup.diagonalHom (fun i ↦ ϖ ^ b i) * ⟨_, hn⟩
-    have hg : UpperTriangularGroup.diag g = fun i ↦ ϖ ^ b i := by
-      rw [map_mul, UpperTriangularGroup.diag_diagonalHom,
-        (UpperTriangularGroup.diag_eq_one_iff (g := ⟨_, hn⟩)).2 n.out.property, mul_one]
-    have hmem := inv_mul_mem_of_apply_ne_zero f (g := g)
-      (by simpa [g, UpperTriangularGroup.coe_diagonalHom] using hne) (i := j) (j := i)
-      (fun hij ↦ hb.ne (congrArg b hij.symm))
-    rw [hg, ← O.valuation_le_one_iff, ← Units.val_mul, ← _root_.zpow_neg, ← _root_.zpow_add,
-      Units.val_zpow_eq_zpow_val, map_zpow₀, ← h, neg_add_eq_sub] at hmem
-    have hlt := (O.valuation_lt_one_iff ϖ').1 hϖ.not_isUnit
-    have h0 : 0 < O.valuation (ϖ' : K) := by simpa [pos_iff_ne_zero] using hϖ.ne_zero
-    exact hmem.not_gt (one_lt_zpow_of_neg₀ h0 hlt (sub_neg.2 hb))
   by_cases ha : ∃ i j, a i < a j
   · obtain ⟨i, j, hij⟩ := ha
-    simp_rw [hzero a hij, hzero (fun i ↦ a (σ i)) (i := σ.symm i) (j := σ.symm j)
-      (by simpa using hij)]
+    simp_rw [apply_diagonal_mul_eq_zero_of_infinite f hϖ h hij,
+      apply_diagonal_mul_eq_zero_of_infinite f hϖ h (b := fun i ↦ a (σ i)) (i := σ.symm i)
+        (j := σ.symm j) (by simpa using hij)]
     simp
   · have ha (i j : m) : a i = a j :=
       le_antisymm (not_lt.1 fun h ↦ ha ⟨j, i, h⟩) (not_lt.1 fun h ↦ ha ⟨i, j, h⟩)
@@ -273,15 +239,18 @@ theorem zpow_mul_finsum_apply_diagonal_comp_perm
         ∑ᶠ n : upperUnitriangularGroup m K ⧸ N₀,
           f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a i) * (n.out : GL m K)) := by
   set D := ∑ p : m × m with p.1 < p.2, (a (σ p.1) - a p.1) with hD
-  have key := congrArg (((u ^ (-∑ p : m × m with p.1 < p.2, a (σ p.1) - (-D).toNat) : Aˣ) : A) * ·)
-    (pow_mul_finsum_apply_diagonal_comp_perm f hϖ h a σ (Int.toNat_sub_toNat_neg D))
-  simp only [← hu, ← Units.val_pow_eq_pow_val, ← mul_assoc, ← Units.val_mul, ← zpow_natCast,
-    ← _root_.zpow_add] at key
   rw [Finset.sum_sub_distrib] at hD
   have hD' := Int.toNat_sub_toNat_neg D
-  convert key using 4
-  · ring
-  · linarith
+  -- both twists are multiples of the powers of `q` in the statement with natural exponents
+  set c : Aˣ := u ^ (-∑ p : m × m with p.1 < p.2, a (σ p.1) - (-D).toNat)
+  have hσ : u ^ (-∑ p : m × m with p.1 < p.2, a (σ p.1)) = c * u ^ (-D).toNat := by
+    rw [← zpow_natCast, ← _root_.zpow_add, sub_add_cancel]
+  have h1 : u ^ (-∑ p : m × m with p.1 < p.2, a p.1) = c * u ^ D.toNat := by
+    rw [← zpow_natCast, ← _root_.zpow_add]
+    congr 1
+    linarith
+  rw [hσ, h1, Units.val_mul, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, hu,
+    mul_assoc, mul_assoc, pow_mul_finsum_apply_diagonal_comp_perm f hϖ h a σ hD']
 
 /-- **Weyl invariance of the normalized Satake transform of `GL_m`.** Write `S_f(a)` for the sum of
 `f (ϖ ^ a * n)` over `n ∈ N ⧸ N(O)`. If `s` is a unit of the coefficients with `s ^ 2 = q`, then
@@ -297,23 +266,24 @@ theorem zpow_mul_finsum_apply_diagonal_comp_perm_of_sq
       ((s ^ (-∑ p : m × m with p.1 < p.2, (a p.1 - a p.2)) : Aˣ) : A) *
         ∑ᶠ n : upperUnitriangularGroup m K ⧸ N₀,
           f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a i) * (n.out : GL m K)) := by
-  have key := congrArg (((s ^ (∑ p : m × m with p.1 < p.2, (a p.1 + a p.2)) : Aˣ) : A) * ·)
-    (zpow_mul_finsum_apply_diagonal_comp_perm f hϖ h (u := s ^ 2) (by simpa using hs) a σ)
-  let _ : LocallyFiniteOrderTop m :=
-    .ofIci m (fun a ↦ Finset.univ.filter (a ≤ ·)) fun _ _ ↦ by simp
-  have hpairs (F : m → m → ℤ) :
-      ∑ p : m × m with p.1 < p.2, F p.1 p.2 = ∑ i, ∑ j ∈ Finset.Ioi i, F i j :=
-    Finset.sum_finset_product' _ _ _ fun p ↦ by simp
-  have hsymm := (hpairs fun i j ↦ a (σ i) + a (σ j)).trans <|
-    (sum_sum_Ioi_comp_perm (fun i j ↦ a i + a j) σ fun i j ↦ add_comm _ _).trans
-      (hpairs fun i j ↦ a i + a j).symm
-  simp only [← mul_assoc, ← Units.val_mul, ← zpow_natCast, ← _root_.zpow_mul,
-    ← _root_.zpow_add] at key
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib] at key hsymm ⊢
-  convert key using 4
-  · push_cast
+  have hparity := sum_filter_lt_sub_comp_perm_sub a σ
+  rw [two_nsmul, Finset.sum_sub_distrib (fun p : m × m ↦ a (σ p.1)) fun p ↦ a p.1] at hparity
+  -- both twists are the same multiple of the integral ones
+  set c : Aˣ := s ^ (2 * ∑ p : m × m with p.1 < p.2, a p.1 -
+    ∑ p : m × m with p.1 < p.2, (a p.1 - a p.2))
+  have hσ : s ^ (-∑ p : m × m with p.1 < p.2, (a (σ p.1) - a (σ p.2))) =
+      c * (s ^ 2) ^ (-∑ p : m × m with p.1 < p.2, a (σ p.1)) := by
+    rw [← zpow_natCast, ← _root_.zpow_mul, ← _root_.zpow_add]
+    congr 1
+    push_cast
     linarith
-  · push_cast
+  have h1 : s ^ (-∑ p : m × m with p.1 < p.2, (a p.1 - a p.2)) =
+      c * (s ^ 2) ^ (-∑ p : m × m with p.1 < p.2, a p.1) := by
+    rw [← zpow_natCast, ← _root_.zpow_mul, ← _root_.zpow_add]
+    congr 1
+    push_cast
     ring
+  rw [hσ, h1, Units.val_mul, Units.val_mul, mul_assoc, mul_assoc,
+    zpow_mul_finsum_apply_diagonal_comp_perm f hϖ h (u := s ^ 2) (by simpa using hs) a σ]
 
 end Subgroup.HeckeFunctionAlgebra

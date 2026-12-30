@@ -15,8 +15,9 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Normalizer
 /-!
 # Sums over the orbits of a subgroup, and orbital sums of a kernel
 
-Let `G` act on `X` and let `κ : X → X → ℝ≥0∞` be an invariant kernel, `κ (g x) (g y) = κ x y`. For a
-subgroup `H`, a point `x₀` and an element `m` normalizing `H`, this file compares the two sums
+Let `G` act on `X`, let `H` be a subgroup and let `κ : X → X → ℝ≥0∞` be an `H`-invariant kernel,
+`κ (h x) (h y) = κ x y`. For a point `x₀` and an element `m` normalizing `H`, this file compares the
+two sums
 
 * `∑' x : orbit H x₀, κ x₀ (m • x)`, a discrete constant term, and
 * `∑' x : orbit H x₀, κ x (m • x)`, a discrete orbital integral.
@@ -25,19 +26,19 @@ For `X = G ⧸ K` and `κ (g K) (h K) = f (g⁻¹ h)` they are `∑ f(m n)` and 
 `H` modulo `H ∩ K`. The comparison is motivated by Haar integrals. If `H` is a unimodular locally
 compact group and `H ∩ K` is compact and open in it, then up to a common constant the two sums are
 the integrals of `f(m n)` and of `f(n⁻¹ m n)` over `H`. If moreover `n ↦ m⁻¹ n⁻¹ m n` is a bijection
-of `H` that scales its Haar measure by `c⁻¹`, then the integrals differ by the factor `c`. The main
-result is one step of the proof of such a statement by induction on a filtration of `H`, and it uses
-neither a measure nor a topology on `G`.
+of `H` that multiplies the Haar measure of sets by `c`, then the integral of `f(m n)` is `c` times
+that of `f(n⁻¹ m n)`. The main result is one step of the proof of such a statement by induction on a
+filtration of `H`, and it uses neither a measure nor a topology on `G`.
 
 ## Main results
 
 * `MulAction.tsum_orbit_smul`: translating an orbit sum by an element of the normalizer.
 * `MulAction.tsum_smul_of_smul_mem_iff`: the sum of a function that is invariant under a group `T`,
   over a set `s` that meets every `T`-orbit, does not change under translation by an element that
-  normalizes both `T` and a subgroup `T₀`. Here `T₀` controls which elements of `T` preserve `s`:
-  they are those in `T₀`, and they form a normal subgroup of `T`.
-* `MulAction.tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_step`: passing from a normal subgroup
-  `V` of `H` to `H`, when `H ⧸ V` is the image of an additive group `Q`.
+  normalizes both `T` and a subgroup `T₀`. Here `T₀ ∩ T` is normal in `T`, and for every `x ∈ s` and
+  `g ∈ T` the point `g • x` is in `s` if and only if `g ∈ T₀`.
+* `MulAction.tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_mem_normalizer`: passing from a
+  normal subgroup `V` of `H` to `H`, when `H ⧸ V` is the image of an additive group `Q`.
 
 ## References
 
@@ -85,8 +86,9 @@ private theorem exists_forall_smul_smul_mem {T T₀ : Subgroup G} [hn : (T₀.su
   have hmem : h * g⁻¹ ∈ T := mul_mem hh (inv_mem hg)
   have h₀ : h * g⁻¹ ∈ T₀ := (hs _ hx _ hmem).1 (by simpa [mul_smul, Subgroup.smul_def] using hy)
   have hmem' := (hw _).1 hmem
-  have h₀' : l * (w * (h * g⁻¹) * w⁻¹) * l⁻¹ ∈ T₀ :=
-    hn.conj_mem ⟨_, hmem'⟩ (Subgroup.mem_subgroupOf.2 ((hw₀ _).1 h₀)) ⟨l, hl⟩
+  have h₀' : l * (w * (h * g⁻¹) * w⁻¹) * l⁻¹ ∈ T₀ := by
+    simpa only [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv] using
+      hn.conj_mem ⟨_, hmem'⟩ (Subgroup.mem_subgroupOf.2 ((hw₀ _).1 h₀)) ⟨l, hl⟩
   convert (hs _ hlx _ (mul_mem (mul_mem hl hmem') (inv_mem hl))).2 h₀' using 1
   simp [mul_smul, Subgroup.smul_def]
 
@@ -145,22 +147,25 @@ variable {Q : Type*} [AddGroup Q] {Q₀ : AddSubgroup Q} {V H : Subgroup G} {x�
   {s : Multiplicative Q →* G}
 
 /-- Let `H = s(Q) V`, with `s(Q)` normalizing `V`, and let `Q₀` be the subgroup of those `q` for
-which `s(q)` keeps `x₀` in its `V`-orbit. Then the `H`-orbit of `x₀` is the disjoint union over
-`q ∈ Q ⧸ Q₀` of the translates by `s(q)` of its `V`-orbit. -/
+which `s(q)` keeps `x₀` in its `V`-orbit. Then the sum of `F` over the `H`-orbit of `x₀` is the sum
+over `q ∈ Q ⧸ Q₀` of the sums of `F (s(q) • y)` over `y` in its `V`-orbit, because the `H`-orbit is
+the disjoint union of the translates by `s(q)` of the `V`-orbit. -/
 theorem tsum_orbit_eq_tsum_quotient_tsum_orbit
     (hH : ∀ g, g ∈ H ↔ ∃ q, ∃ v ∈ V, g = s (.ofAdd q) * v)
     (hV : ∀ q, s (.ofAdd q) ∈ Subgroup.normalizer (V : Set G))
     (hQ : ∀ q, s (.ofAdd q) • x₀ ∈ orbit V x₀ ↔ q ∈ Q₀) (F : X → ℝ≥0∞) :
     ∑' x : orbit H x₀, F x = ∑' q : Q ⧸ Q₀, ∑' y : orbit V x₀, F (s (.ofAdd q.out) • (y : X)) := by
-  -- `Q` acts on `X` through `s`, and `q ∈ Q` maps the `V`-orbit of `x₀` onto that of `s(q) x₀`
+  -- `Q` acts on `X` through `s`; `hvadd` unfolds this action, through the type tags
   let _ : AddAction Q X := AddAction.compHom X (MonoidHom.toAdditiveRight s)
-  have hvadd (q : Q) : q +ᵥ orbit V x₀ = orbit V (s (.ofAdd q) • x₀) :=
-    V.image_smul_orbit_of_mem_normalizer (hV q) x₀
+  have hvadd (q : Q) (x : X) : q +ᵥ x = s (.ofAdd q) • x := rfl
+  have horb (q : Q) : q +ᵥ orbit V x₀ = orbit V (s (.ofAdd q) • x₀) := by
+    rw [← Set.image_vadd, Set.image_congr fun x _ ↦ hvadd q x]
+    exact V.image_smul_orbit_of_mem_normalizer (hV q) x₀
   have hset : orbit H x₀ = ⋃ q : Q ⧸ Q₀, q.out +ᵥ orbit V x₀ := by
     rw [QuotientAddGroup.iUnion_out_vadd_eq fun q hq ↦
-      (hvadd q).trans (orbit_eq_iff.2 ((hQ q).2 hq))]
+      (horb q).trans (orbit_eq_iff.2 ((hQ q).2 hq))]
     ext x
-    simp only [Set.mem_iUnion, hvadd, ← V.image_smul_orbit_of_mem_normalizer (hV _) x₀]
+    simp only [Set.mem_iUnion, horb, ← V.image_smul_orbit_of_mem_normalizer (hV _) x₀]
     constructor
     · rintro ⟨⟨h, hh⟩, rfl⟩
       obtain ⟨q, v, hv, rfl⟩ := (hH h).1 hh
@@ -169,19 +174,20 @@ theorem tsum_orbit_eq_tsum_quotient_tsum_orbit
       exact ⟨⟨s (.ofAdd q) * v, (hH _).2 ⟨_, v, v.property, rfl⟩⟩,
         by simp [mul_smul, Subgroup.smul_def]⟩
   have hdisj := QuotientAddGroup.pairwise_disjoint_out_vadd (H := Q₀) (V := orbit V x₀)
-    fun q hq ↦ hvadd q ▸ (orbit.eq_or_disjoint _ _).resolve_left
+    fun q hq ↦ horb q ▸ (orbit.eq_or_disjoint _ _).resolve_left
       fun h ↦ hq ((hQ q).1 (orbit_eq_iff.1 h))
   rw [hset]
   refine (tsum_iUnion fun _ _ _ _ h ↦ hdisj h).trans (tsum_congr fun q ↦ ?_)
-  rw [hvadd, tsum_orbit_smul (hV _) F x₀]
+  rw [horb, tsum_orbit_smul (hV _) F x₀]
 
 /-- **Comparing a constant term with an orbital sum, one step at a time.** Let `H = s(Q) V` as in
 `MulAction.tsum_orbit_eq_tsum_quotient_tsum_orbit`, and suppose that `s(q)⁻¹ m s(q)` is
 `m s(φ(q))` up to `V`. If summing over `Q ⧸ Q₀` a function of `φ(q)` rather than of `q` costs a
 factor `c`, and the comparison for `V` holds with the factor `c'` at each conjugate of `m` by
-`s(Q)`, then the comparison for `H` holds at `m` with the factor `c * c'`. -/
-theorem tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_step {κ : X → X → ℝ≥0∞}
-    (hκ : ∀ (g : G) (x y : X), κ (g • x) (g • y) = κ x y)
+`s(Q)`, then the comparison for `H` holds at `m` with the factor `c * c'`. The kernel `κ` only has
+to be invariant under `s(Q)`. -/
+theorem tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_mem_normalizer {κ : X → X → ℝ≥0∞}
+    (hκ : ∀ q x y, κ (s (.ofAdd q) • x) (s (.ofAdd q) • y) = κ x y)
     (hH : ∀ g, g ∈ H ↔ ∃ q, ∃ v ∈ V, g = s (.ofAdd q) * v)
     (hV : ∀ q, s (.ofAdd q) ∈ Subgroup.normalizer (V : Set G))
     (hQ : ∀ q, s (.ofAdd q) • x₀ ∈ orbit V x₀ ↔ q ∈ Q₀)
@@ -211,7 +217,7 @@ theorem tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_step {κ : X → X → 
   have hf (q : Q) : f ((s (.ofAdd q))⁻¹ * m * s (.ofAdd q)) =
       c' * ∑' y : orbit V x₀, κ (s (.ofAdd q) • (y : X)) ((m * s (.ofAdd q)) • (y : X)) := by
     refine (hc' q).trans (congrArg _ (tsum_congr fun y ↦ ?_))
-    rw [← hκ (s (.ofAdd q)), smul_smul, ← mul_assoc, mul_inv_cancel_left]
+    rw [← hκ q, smul_smul, ← mul_assoc, mul_inv_cancel_left]
   rw [tsum_orbit_eq_tsum_quotient_tsum_orbit hH hV hQ fun x ↦ κ x₀ (m • x),
     tsum_orbit_eq_tsum_quotient_tsum_orbit hH hV hQ fun x ↦ κ x (m • x)]
   calc

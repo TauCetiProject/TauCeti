@@ -35,23 +35,23 @@ theorem Subgroup.tsum_quotient_out_of_le {G : Type*} [Group G] {L M : Subgroup G
     {f : G → ℝ≥0∞} (hf : ∀ g, ∀ k ∈ M, f (g * k) = f g) :
     ∑' q : G ⧸ L, f q.out = ENat.card (M ⧸ L.subgroupOf M) * ∑' q : G ⧸ M, f q.out := by
   let e := Subgroup.quotientEquivProdOfLE hLM
-  have he (q : G ⧸ L) : f (e q).1.out = f q.out := by
-    induction q using QuotientGroup.induction_on with | _ g
-    have h1 : (e g).1 = (g : G ⧸ M) := by
-      rw [Subgroup.quotientEquivProdOfLE_apply]
-      exact Quotient.map'_mk'' id (fun _ _ h ↦
-        QuotientGroup.leftRel_apply.2 (hLM (QuotientGroup.leftRel_apply.1 h))) g
-    rw [h1, QuotientGroup.apply_out_mk hf, QuotientGroup.apply_out_mk fun g k hk ↦ hf g k (hLM hk)]
+  -- the first component of `e` is the map `G ⧸ L → G ⧸ M` by definition
+  have he (q : G ⧸ L) : f (e q).1.out = f q.out :=
+    (Subgroup.apply_eq_apply_quotientMapOfLE hLM (f' := fun q ↦ f q.out)
+      (f := fun q ↦ f q.out) (fun g ↦ by
+      rw [QuotientGroup.apply_out_mk hf, QuotientGroup.apply_out_mk fun g k hk ↦
+        hf g k (hLM hk)]) q).symm
   calc
     _ = ∑' p : (G ⧸ M) × (M ⧸ L.subgroupOf M), f p.1.out := by
       simp_rw [← he]
       exact e.tsum_eq fun p ↦ f p.1.out
     _ = _ := by rw [tsum_prod']; simp only [ENNReal.tsum_const, ENNReal.tsum_mul_left]
 
-/-- Reindexing a sum over the cosets of `L` along an isomorphism `ψ`: the sum of `f ∘ ψ` over
-`G ⧸ L` is the sum of `f` over `G' ⧸ ψ(L)`. -/
-@[to_additive /-- Reindexing a sum over the cosets of `L` along an isomorphism `ψ`: the sum of
-`f ∘ ψ` over `G ⧸ L` is the sum of `f` over `G' ⧸ ψ(L)`. -/]
+/-- Reindexing a sum over the cosets of `L` along an isomorphism `ψ`: if `f` is right invariant
+under `ψ(L)`, then the sum of `f ∘ ψ` over `G ⧸ L` is the sum of `f` over `G' ⧸ ψ(L)`. -/
+@[to_additive /-- Reindexing a sum over the cosets of `L` along an isomorphism `ψ`: if `f` is
+invariant under translation by `ψ(L)`, then the sum of `f ∘ ψ` over `G ⧸ L` is the sum of `f` over
+`G' ⧸ ψ(L)`. -/]
 theorem Subgroup.tsum_quotient_out_comp_mulEquiv {G G' M : Type*} [Group G] [Group G']
     [AddCommMonoid M] [TopologicalSpace M] (L : Subgroup G) (ψ : G ≃* G') {f : G' → M}
     (hf : ∀ g, ∀ k ∈ L, f (g * ψ k) = f g) :

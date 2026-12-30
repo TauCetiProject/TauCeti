@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
@@ -28,6 +29,7 @@ single root.
 
 ## Main results
 
+* `TauCeti.mem_rootIdealGroup_iff_forall_apply_eq_zero`: its elements, for an ideal `S`.
 * `TauCeti.upperTriangularGroup_le_normalizer_rootIdealGroup`: it is normalized by the upper
   triangular group.
 * `TauCeti.mem_rootIdealGroup_iff_exists_eq_transvectionUnit_mul`: splitting off one root
@@ -47,23 +49,11 @@ open Matrix
 
 namespace TauCeti
 
-variable {m R : Type*} [Fintype m] [LinearOrder m]
-
-section Ring
-
-variable [Ring R]
+variable {m R : Type*} [Fintype m] [LinearOrder m] [CommRing R]
 
 /-- Every nonzero entry of `A` is weakly above and to the right of a position in `S`. -/
 private def IsSupportedAbove (S : Set (m × m)) (A : Matrix m m R) : Prop :=
   ∀ i j, A i j ≠ 0 → ∃ p ∈ S, i ≤ p.1 ∧ p.2 ≤ j
-
-omit [Fintype m] in
-private theorem IsSupportedAbove.add {S : Set (m × m)} {A B : Matrix m m R}
-    (hA : IsSupportedAbove S A) (hB : IsSupportedAbove S B) : IsSupportedAbove S (A + B) := by
-  intro i j h
-  by_cases hij : A i j = 0
-  · exact hB i j fun h' ↦ h (by simp [hij, h'])
-  · exact hA i j hij
 
 private theorem IsSupportedAbove.mul_right {S : Set (m × m)} {A B : Matrix m m R}
     (hA : IsSupportedAbove S A) (hB : B.IsUpperTriangular) : IsSupportedAbove S (A * B) := by
@@ -84,25 +74,11 @@ variable (R) in
 weakly above and to the right of a position in `S`. If `S` consists of positions above the diagonal
 and is closed under moving up and to the right, these are the upper unitriangular matrices whose
 entries above the diagonal vanish outside `S`. -/
-def rootIdealGroup (S : Set (m × m)) : Subgroup (GL m R) where
-  carrier := {g | g ∈ upperUnitriangularGroup m R ∧
-    IsSupportedAbove S ((g : Matrix m m R) - 1)}
-  one_mem' := ⟨one_mem _, by simp [IsSupportedAbove]⟩
-  mul_mem' {g h} hg hh := by
-    refine ⟨mul_mem hg.1 hh.1, ?_⟩
-    have : ((g * h : GL m R) : Matrix m m R) - 1 =
-        ((g : Matrix m m R) - 1) * (h : Matrix m m R) + ((h : Matrix m m R) - 1) := by
-      rw [Units.val_mul]; noncomm_ring
-    rw [this]
-    exact (hg.2.mul_right (UpperUnitriangularGroup.mem_iff.1 hh.1).isUpperTriangular).add hh.2
-  inv_mem' {g} hg := by
-    refine ⟨inv_mem hg.1, ?_⟩
-    have : ((g⁻¹ : GL m R) : Matrix m m R) - 1 =
-        ((g : Matrix m m R) - 1) * (-((g⁻¹ : GL m R) : Matrix m m R)) := by
-      rw [mul_neg, sub_mul, Units.mul_inv, one_mul, neg_sub]
-    rw [this]
-    exact hg.2.mul_right
-      (UpperUnitriangularGroup.mem_iff.1 (inv_mem hg.1)).isUpperTriangular.neg
+def rootIdealGroup (S : Set (m × m)) : Subgroup (GL m R) :=
+  agreeWithOneOn (fun i j ↦ j ≤ i ∨ ¬ ∃ p ∈ S, i ≤ p.1 ∧ p.2 ≤ j) R fun i k j h ↦ by
+    by_contra! hn
+    obtain ⟨⟨hik, p, hp, hi, hk⟩, hkj, -⟩ := hn
+    exact h.elim (hik.trans hkj).not_ge fun h ↦ h ⟨p, hp, hi, hk.trans hkj.le⟩
 
 variable {S : Set (m × m)} {g : GL m R}
 
@@ -112,29 +88,61 @@ the diagonal is weakly above and to the right of a position in `S`. -/
 theorem mem_rootIdealGroup_iff :
     g ∈ rootIdealGroup R S ↔ g ∈ upperUnitriangularGroup m R ∧
       ∀ i j, i < j → (g : Matrix m m R) i j ≠ 0 → ∃ p ∈ S, i ≤ p.1 ∧ p.2 ≤ j := by
-  refine and_congr_right fun hg ↦ ⟨fun h i j hij hne ↦ h i j ?_, fun h i j hne ↦ ?_⟩
-  · rwa [Matrix.sub_apply, one_apply_ne hij.ne, sub_zero]
+  rw [rootIdealGroup, mem_agreeWithOneOn, UpperUnitriangularGroup.mem_iff, isUpperUnitriangular_iff]
+  refine ⟨fun h ↦ ⟨⟨fun i j hji ↦ ?_, fun i ↦ ?_⟩, fun i j hij hne ↦ ?_⟩, ?_⟩
+  · rw [h i j (.inl hji.le), one_apply_ne hji.ne']
+  · rw [h i i (.inl le_rfl), one_apply_eq]
+  · by_contra hn
+    exact hne (by rw [h i j (.inr hn), one_apply_ne hij.ne])
+  · rintro ⟨⟨hlow, hdiag⟩, h⟩ i j hij
+    obtain hlt | rfl | hlt := lt_trichotomy i j
+    · rw [one_apply_ne hlt.ne]
+      exact by_contra fun hne ↦ hij.elim hlt.not_ge fun hn ↦ hn (h i j hlt hne)
+    · rw [hdiag, one_apply_eq]
+    · rw [hlow hlt, one_apply_ne hlt.ne']
+
+private theorem mem_rootIdealGroup_iff_isSupportedAbove :
+    g ∈ rootIdealGroup R S ↔ g ∈ upperUnitriangularGroup m R ∧
+      IsSupportedAbove S ((g : Matrix m m R) - 1) := by
+  refine mem_rootIdealGroup_iff.trans <| and_congr_right fun hg ↦
+    ⟨fun h i j hne ↦ ?_, fun h i j hij hne ↦ h i j ?_⟩
   · have hg' := UpperUnitriangularGroup.mem_iff.1 hg
     obtain hij | rfl | hij := lt_trichotomy i j
     · exact h i j hij (by rwa [Matrix.sub_apply, one_apply_ne hij.ne, sub_zero] at hne)
     · exact absurd (by simp [hg'.apply_diag]) hne
     · exact absurd (by simp [hg'.isUpperTriangular hij, one_apply_ne hij.ne']) hne
+  · rwa [Matrix.sub_apply, one_apply_ne hij.ne, sub_zero]
+
+/-- If `S` is closed under moving up and to the right, the elements of `rootIdealGroup R S` are the
+upper unitriangular matrices whose entries above the diagonal vanish outside `S`. -/
+theorem mem_rootIdealGroup_iff_forall_apply_eq_zero
+    (hS : ∀ q ∈ S, ∀ i j, i ≤ q.1 → q.2 ≤ j → (i, j) ∈ S) :
+    g ∈ rootIdealGroup R S ↔ g ∈ upperUnitriangularGroup m R ∧
+      ∀ i j, i < j → (i, j) ∉ S → (g : Matrix m m R) i j = 0 := by
+  refine mem_rootIdealGroup_iff.trans <| and_congr_right fun _ ↦
+    ⟨fun h i j hij hn ↦ by_contra fun hne ↦ ?_, fun h i j hij hne ↦
+      ⟨(i, j), by_contra fun hn ↦ hne (h i j hij hn), le_rfl, le_rfl⟩⟩
+  obtain ⟨p, hp, hi, hj⟩ := h i j hij hne
+  exact hn (hS p hp i j hi hj)
 
 /-- The elements of `rootIdealGroup R S` are upper unitriangular. -/
 theorem rootIdealGroup_le_upperUnitriangularGroup :
-    rootIdealGroup R S ≤ upperUnitriangularGroup m R := fun _ h ↦ h.1
+    rootIdealGroup R S ≤ upperUnitriangularGroup m R := fun _ h ↦
+  (mem_rootIdealGroup_iff.1 h).1
 
 /-- A larger set of positions gives a larger group. -/
 theorem rootIdealGroup_mono {S T : Set (m × m)} (h : S ⊆ T) :
     rootIdealGroup R S ≤ rootIdealGroup R T := fun _ hg ↦
-  ⟨hg.1, fun i j hne ↦ (hg.2 i j hne).imp fun _ hq ↦ ⟨h hq.1, hq.2⟩⟩
+  have hg := mem_rootIdealGroup_iff.1 hg
+  mem_rootIdealGroup_iff.2 ⟨hg.1, fun i j hij hne ↦
+    (hg.2 i j hij hne).imp fun _ hq ↦ ⟨h hq.1, hq.2⟩⟩
 
 /-- The empty set of roots gives the trivial group. -/
 @[simp]
 theorem rootIdealGroup_empty : rootIdealGroup R (∅ : Set (m × m)) = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ Units.ext <| Matrix.ext fun i j ↦ ?_
   by_contra hne
-  obtain ⟨p, hp, -⟩ := hg.2 i j (sub_ne_zero.2 hne)
+  obtain ⟨p, hp, -⟩ := (mem_rootIdealGroup_iff_isSupportedAbove.1 hg).2 i j (sub_ne_zero.2 hne)
   exact hp
 
 /-- The set of all positive roots gives the whole upper unitriangular group. -/
@@ -187,11 +195,12 @@ theorem mem_rootIdealGroup_sdiff_singleton_iff (hlt : p.1 < p.2)
     fun h ↦ mem_rootIdealGroup_sdiff_singleton_of_apply_eq_zero hS h.1 h.2⟩
 
 /-- Clearing the entry of `g` at a position `p` above the diagonal by a transvection. -/
-theorem transvectionUnit_inv_mul_mem_rootIdealGroup (hlt : p.1 < p.2)
+theorem transvectionUnit_inv_mul_mem_rootIdealGroup_sdiff_singleton (hlt : p.1 < p.2)
     (hS : ∀ q ∈ S, ∀ i j, i ≤ q.1 → q.2 ≤ j → (i, j) ∈ S) (hg : g ∈ rootIdealGroup R S) :
     (transvectionUnit hlt.ne ((g : Matrix m m R) p.1 p.2))⁻¹ * g ∈
       rootIdealGroup R (S \ {p}) := by
-  obtain ⟨u, -, hu, h⟩ := UpperUnitriangularGroup.exists_eq_transvectionUnit_mul hlt hg.1
+  obtain ⟨u, -, hu, h⟩ := UpperUnitriangularGroup.exists_eq_transvectionUnit_mul hlt
+    (rootIdealGroup_le_upperUnitriangularGroup hg)
   have hu' : (transvectionUnit hlt.ne ((g : Matrix m m R) p.1 p.2))⁻¹ * g = u :=
     inv_mul_eq_iff_eq_mul.2 h
   refine mem_rootIdealGroup_sdiff_singleton_of_apply_eq_zero hS (mul_mem (inv_mem ?_) hg)
@@ -208,18 +217,18 @@ theorem mem_rootIdealGroup_iff_exists_eq_transvectionUnit_mul (hlt : p.1 < p.2) 
     (hS : ∀ q ∈ S, ∀ i j, i ≤ q.1 → q.2 ≤ j → (i, j) ∈ S) :
     g ∈ rootIdealGroup R S ↔ ∃ c, ∃ v ∈ rootIdealGroup R (S \ {p}),
       g = transvectionUnit hlt.ne c * v := by
-  refine ⟨fun hg ↦ ⟨_, _, transvectionUnit_inv_mul_mem_rootIdealGroup hlt hS hg,
+  refine ⟨fun hg ↦ ⟨_, _, transvectionUnit_inv_mul_mem_rootIdealGroup_sdiff_singleton hlt hS hg,
     (mul_inv_cancel_left _ _).symm⟩, ?_⟩
   rintro ⟨c, v, hv, rfl⟩
   exact mul_mem (transvectionUnit_mem_rootIdealGroup hlt hpS c)
     (rootIdealGroup_mono Set.sdiff_subset hv)
 
-end Ring
-
 /-- The upper triangular group normalizes `rootIdealGroup R S`. -/
-theorem upperTriangularGroup_le_normalizer_rootIdealGroup [CommRing R] {S : Set (m × m)} :
+theorem upperTriangularGroup_le_normalizer_rootIdealGroup :
     upperTriangularGroup m R ≤ Subgroup.normalizer (rootIdealGroup R S : Set (GL m R)) := by
-  refine Subgroup.le_normalizer_iff.2 fun b hb g hg ↦ ⟨Subgroup.le_normalizer_iff.1
+  refine Subgroup.le_normalizer_iff.2 fun b hb g hg ↦ ?_
+  replace hg := mem_rootIdealGroup_iff_isSupportedAbove.1 hg
+  refine mem_rootIdealGroup_iff_isSupportedAbove.2 ⟨Subgroup.le_normalizer_iff.1
     (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup m R) b hb g hg.1, ?_⟩
   have : ((b * g * b⁻¹ : GL m R) : Matrix m m R) - 1 =
       (b : Matrix m m R) * ((g : Matrix m m R) - 1) * ((b⁻¹ : GL m R) : Matrix m m R) := by
@@ -232,8 +241,8 @@ theorem upperTriangularGroup_le_normalizer_rootIdealGroup [CommRing R] {S : Set 
 Conjugating `b` by the transvection `1 + c E_p` multiplies it on the right by
 `1 + (1 - t₁⁻¹ t₂) c E_p`, up to an element of `rootIdealGroup R (S \ {p})`; here `t₁` and `t₂` are
 the entries of `t` at the row and the column of `p`. -/
-theorem exists_transvectionUnit_inv_mul_mul_eq [CommRing R] {S : Set (m × m)} {p : m × m}
-    (hlt : p.1 < p.2) (hpS : p ∈ S) (hS : ∀ q ∈ S, ∀ i j, i ≤ q.1 → q.2 ≤ j → (i, j) ∈ S)
+theorem exists_transvectionUnit_inv_mul_mul_eq (hlt : p.1 < p.2) (hpS : p ∈ S)
+    (hS : ∀ q ∈ S, ∀ i j, i ≤ q.1 → q.2 ≤ j → (i, j) ∈ S)
     (b : upperTriangularGroup m R) (c : R) :
     ∃ v ∈ rootIdealGroup R (S \ {p}),
       (transvectionUnit hlt.ne c)⁻¹ * (b : GL m R) * transvectionUnit hlt.ne c =
@@ -248,10 +257,12 @@ theorem exists_transvectionUnit_inv_mul_mul_eq [CommRing R] {S : Set (m × m)} {
   have hentry : (h : Matrix m m R) p.1 p.2 =
       (1 - ((UpperTriangularGroup.diag b p.1)⁻¹ * UpperTriangularGroup.diag b p.2 : Rˣ)) * c := by
     rw [coe_mul_transvectionUnit_apply, ite_eq_left rfl,
-      (UpperUnitriangularGroup.mem_iff.1 hs'.1).apply_diag, transvectionUnit_inv,
-      UpperTriangularGroup.coe_inv_mul_transvectionUnit_mul_apply, Units.val_mul]
+      (UpperUnitriangularGroup.mem_iff.1
+        (rootIdealGroup_le_upperUnitriangularGroup hs')).apply_diag, transvectionUnit_inv,
+      UpperTriangularGroup.coe_inv_mul_transvectionUnit_mul_apply_same, Units.val_mul]
     ring
-  refine ⟨_, transvectionUnit_inv_mul_mem_rootIdealGroup hlt hS (mul_mem hs' hs), ?_⟩
+  refine ⟨_, transvectionUnit_inv_mul_mem_rootIdealGroup_sdiff_singleton hlt hS
+    (mul_mem hs' hs), ?_⟩
   rw [hentry, mul_assoc (b : GL m R), mul_inv_cancel_left]
   simp only [mul_assoc, mul_inv_cancel_left]
 
