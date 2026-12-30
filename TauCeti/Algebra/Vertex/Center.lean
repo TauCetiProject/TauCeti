@@ -8,13 +8,16 @@ module
 public import TauCeti.Algebra.Vertex.Borcherds.Basic
 public import TauCeti.Algebra.Vertex.SkewSymmetry
 public import Mathlib.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.Semisimple.CentralCharacter
 
 /-!
 # The center of a formal vertex algebra
 
 The center consists of states killed by all nonnegative products. Its multiplication is the
 negative-one product and translation is a derivation. The vertex algebra is a module over its
-center, a central state acting by its negative-one mode. The finite-sum proofs follow the
+center, a central state acting by its negative-one mode, and this action has values in the center
+of the algebra of the endomorphisms commuting with it
+(`TauCeti.FormalVertexAxioms.centerEndHom`). The finite-sum proofs follow the
 commutative vertex algebra arguments in Fedor K. Popov and Leonardo Rastelli's Lean_VOA,
 `VOA/Core/Commutativity.lean`, revision faedf8eb9e3fe275d3ac09e645aac694e496e965.
 The native statements retain the arbitrary commutative scalar ring and use unique divisibility
@@ -194,6 +197,18 @@ instance : SMulCommClass A.center R V where
 /-- The action of the center is compatible with the scalars. -/
 instance : IsScalarTower R A.center V where
   smul_assoc r z v := by simp [center_smul_def]
+
+/-- The action of the center, with values in the center of the algebra of the endomorphisms of the
+vertex algebra that commute with it. -/
+def centerEndHom : A.center →ₐ[R] Subalgebra.center R (Module.End A.center V) :=
+  (centerToCenterEnd R A.center V).comp (Subalgebra.centerEquivSelf R A.center).symm
+
+/-- The endomorphism attached to a central state is its action. -/
+@[simp]
+theorem coe_centerEndHom_apply (z : A.center) (v : V) :
+    (A.centerEndHom z : Module.End A.center V) v = z • v := by
+  rw [centerEndHom, AlgHom.comp_apply, coe_centerToCenterEnd_apply, centerToEnd_apply,
+    AlgEquiv.coe_toAlgHom, Subalgebra.coe_centerEquivSelf_symm_apply]
 
 /-- The canonical derivation on the commutative center algebra is translation. -/
 def centerDerivation : Derivation R A.center A.center where

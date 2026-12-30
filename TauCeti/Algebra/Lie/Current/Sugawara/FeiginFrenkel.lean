@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Current.Sugawara.OperCharacter
 public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
 public import TauCeti.Algebra.Lie.Sl2.Killing
 public import TauCeti.RingTheory.JetAlgebra.Derivation
+import TauCeti.Algebra.Lie.Current.OrderQuotient.Symbol
 import TauCeti.Algebra.Lie.Current.Sugawara.Symbol
 import TauCeti.Algebra.Lie.Killing.ArcCasimir
 import TauCeti.Algebra.Lie.SpecialLinear.ArcInvariants
@@ -47,7 +48,7 @@ characters `Z → R` (`TauCeti.CurrentAlgebra.slTwoCentralCharacterEquiv`).
 
 The isomorphism and the characters are the case `L = sl₂` of
 `TauCeti.CurrentAlgebra.sugawaraOperEquiv` and `TauCeti.CurrentAlgebra.operCentralCharacterEquiv`,
-which hold for every `L` whose modes topologically generate the critical center.
+which hold for every nontrivial `L` whose modes topologically generate the critical center.
 
 **Method.** Injectivity and the statement on topologies hold for every nontrivial `L` with
 nondegenerate Killing form, and are proved in `TauCeti.Algebra.Lie.Current.Sugawara.Independence`.
@@ -114,8 +115,6 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
   {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
 
 local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
-local notation "E" => LieAlgebra.ofTwoCocycle c
-local notation "B" => orderExtensionLieSubalgebra Φ hΦ hΦs
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 local notation "Z" => Subalgebra.center K Û
 

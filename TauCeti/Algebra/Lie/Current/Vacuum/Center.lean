@@ -21,6 +21,10 @@ for Loop Groups, §3.3.1, Lemma 3.3.2. The main results are:
 * The center is the common kernel of the nonnegative formal-current actions.
 * The modes of a central state commute with the action of the enveloping algebra, so the action
   of the center on the vacuum module is by endomorphisms of that module.
+* The enveloping algebra acts by endomorphisms of the vacuum module over the center
+  (`TauCeti.CurrentAlgebra.centerEndAction`). Those that kill the vacuum form a left ideal, stable
+  under right multiplication by the currents of nonnegative order, whose preimage is the left ideal
+  induced from the character of `L[[t]] ⊕ K`.
 * Vacuum values of completed-enveloping central elements are vertex-central.
 
 These results include arbitrary levels and invariant symmetric forms, without a conformal vector.
@@ -178,6 +182,56 @@ instance : SMulCommClass (CentralQuotient R (centralElement c) a)
   smul_comm u z m := by
     rw [FormalVertexAxioms.center_smul_def, FormalVertexAxioms.center_smul_def,
       ncoeff_vacuumFormalVertexAxioms_field_apply_smul_of_mem_center Φ hΦ hΦs a z.property]
+
+/-- The action of `U(ĝ)` on the vacuum module, by endomorphisms commuting with the action of the
+center of the affine vertex algebra. -/
+def centerEndAction : UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle c) →ₐ[R]
+    Module.End (vacuumFormalVertexAxioms Φ hΦ hΦs a).center (VacuumModule Φ hΦ hΦs a) :=
+  (Algebra.lsmul R (vacuumFormalVertexAxioms Φ hΦ hΦs a).center (VacuumModule Φ hΦ hΦs a)).comp
+    (CentralQuotient.mk (centralElement c) a)
+
+/-- An element `u` of `U(ĝ)` acts on the vacuum module by its class in `U(ĝ) / (ι K - a)`. -/
+@[simp]
+theorem centerEndAction_apply (u : UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle c))
+    (v : VacuumModule Φ hΦ hΦs a) :
+    centerEndAction Φ hΦ hΦs a u v = CentralQuotient.mk (centralElement c) a u • v := by
+  rw [centerEndAction, AlgHom.comp_apply, Algebra.lsmul_coe]
+
+/-- The elements of `U(ĝ)` that kill the vacuum form the left ideal induced from the character of
+`L[[t]] ⊕ K`. -/
+theorem centerEndAction_mem_torsionOf_vacuum_iff
+    {u : UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle c)} :
+    centerEndAction Φ hΦ hΦs a u ∈ Ideal.torsionOf
+        (Module.End (vacuumFormalVertexAxioms Φ hΦ hΦs a).center (VacuumModule Φ hΦ hΦs a))
+        (VacuumModule Φ hΦ hΦs a) (vacuum Φ hΦ hΦs a) ↔
+      u ∈ Submodule.span (UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle c))
+        (Set.range fun x : orderExtensionLieSubalgebra Φ hΦ hΦs 0 ↦
+          UniversalEnvelopingAlgebra.ι R (x : LieAlgebra.ofTwoCocycle c) -
+            algebraMap R (UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle c))
+              (orderCharacter Φ hΦ hΦs a 0 x)) := by
+  rw [Ideal.mem_torsionOf_iff, Module.End.smul_def, centerEndAction_apply, smul_vacuum_eq_zero_iff,
+    ← mk_mem_orderLeftIdeal_iff, Nat.cast_zero]
+
+/-- The currents of nonnegative order kill the vacuum, so right multiplication by them sends every
+endomorphism to one that kills the vacuum. -/
+theorem mul_centerEndAction_mem_torsionOf_vacuum {u : currentAlgebra R L}
+    (hu : u ∈ orderSubmodule R L 0)
+    (φ : Module.End (vacuumFormalVertexAxioms Φ hΦ hΦs a).center (VacuumModule Φ hΦ hΦs a)) :
+    φ * centerEndAction Φ hΦ hΦs a (UniversalEnvelopingAlgebra.ι R (ofProd c (u, 0))) ∈
+      Ideal.torsionOf
+        (Module.End (vacuumFormalVertexAxioms Φ hΦ hΦs a).center (VacuumModule Φ hΦ hΦs a))
+        (VacuumModule Φ hΦ hΦs a) (vacuum Φ hΦ hΦs a) := by
+  have h0 := envelopingι_smul_vacuum (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) hu
+  rw [LieAlgebra.ofTwoCocycle.envelopingι_apply, CentralQuotient.ι_apply] at h0
+  rw [Ideal.mem_torsionOf_iff, Module.End.smul_def, mul_apply_eq_comp, centerEndAction_apply, h0,
+    map_zero]
+
+/-- On the vacuum a central state of the affine vertex algebra acts by creating itself. -/
+@[simp]
+theorem center_vacuumFormalVertexAxioms_smul_vacuum
+    (z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) :
+    z • vacuum Φ hΦ hΦs a = (z : VacuumModule Φ hΦ hΦs a) := by
+  rw [← vacuumFormalVertexAxioms_vacuum Φ hΦ hΦs a, FormalVertexAxioms.center_smul_vacuum]
 
 /-- Central elements of the completed enveloping algebra give nonnegative-current invariant
 vacuum values, hence vertex-central states. -/
