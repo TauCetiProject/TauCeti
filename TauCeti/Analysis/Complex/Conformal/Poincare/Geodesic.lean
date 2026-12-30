@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Conformal.Poincare.Isometry.Equiv
+import TauCeti.Analysis.Complex.Conformal.Hyperbolic.ClosedForm
 
 /-!
 # The Poincaré disc is a geodesic metric space
@@ -49,6 +50,9 @@ passes one of them.
 * `TauCeti.PoincareDisc.radialGeodesic` — the unit-speed geodesic line through the origin in
   direction `u : Circle`, namely `t ↦ u * Real.tanh t`, together with
   `TauCeti.PoincareDisc.isometry_radialGeodesic` saying it is an isometric embedding of `ℝ`.
+* `TauCeti.tendsto_pseudoHyperbolicExpr_mul_tanh_atTop`,
+  `TauCeti.PoincareDisc.tendsto_dist_radialGeodesic_atTop` — along the radial geodesics in two
+  different directions, the pseudo-hyperbolic expression tends to `1` and the distance to `+∞`.
 * `TauCeti.PoincareDisc.exists_radialGeodesic_eq` — every point of the disc is reached by the
   radial geodesic in its own direction, at time its distance to the origin.
 * `TauCeti.PoincareDisc.geodesicLine` — the same line based at an arbitrary point `a` instead of
@@ -78,7 +82,8 @@ public section
 
 namespace TauCeti
 
-open _root_.Complex Metric Set
+open _root_.Complex Filter Metric Set Topology
+open scoped NNReal
 
 /-! ### The hyperbolic distance along a Euclidean diameter -/
 
@@ -119,6 +124,22 @@ theorem hyperbolicDist_mul_tanh_of_norm_eq_one {u : ℂ} (hu : ‖u‖ = 1) (s t
     abs_lt.2 ⟨Real.neg_one_lt_tanh r, Real.tanh_lt_one r⟩
   rw [hyperbolicDist_mul_ofReal_of_norm_eq_one hu (habs s) (habs t), Real.artanh_tanh,
     Real.artanh_tanh]
+
+/-- If `u` lies on the unit circle and `v ≠ u`, then the pseudo-hyperbolic expression of
+`u * Real.tanh t` and `v * Real.tanh t` tends to `1` as `t → ∞`. For `v` on the unit circle too,
+these are the points at time `t` of the radial geodesics in the directions `u` and `v`. -/
+theorem tendsto_pseudoHyperbolicExpr_mul_tanh_atTop {u v : ℂ} (hu : ‖u‖ = 1) (huv : u ≠ v) :
+    Tendsto (fun t : ℝ ↦ pseudoHyperbolicExpr (u * Real.tanh t) (v * Real.tanh t)) atTop (𝓝 1) := by
+  have hone := pseudoHyperbolicExpr_eq_one_of_norm_eq_one_of_ne hu huv
+  have hden : 1 - (starRingEnd ℂ) v * u ≠ 0 := fun h ↦ by
+    simp [pseudoHyperbolicExpr_def, h] at hone
+  have htanh : Tendsto (fun t ↦ (Real.tanh t : ℂ)) atTop (𝓝 1) :=
+    (Complex.continuous_ofReal.tendsto' 1 1 Complex.ofReal_one).comp Real.tendsto_tanh_atTop
+  have hmul (z : ℂ) : Tendsto (fun t ↦ z * (Real.tanh t : ℂ)) atTop (𝓝 z) := by
+    simpa only [mul_one] using htanh.const_mul z
+  rw [← hone]
+  exact (continuousAt_pseudoHyperbolicExpr_of_den_ne_zero hden).tendsto.comp
+    ((hmul u).prodMk_nhds (hmul v))
 
 namespace PoincareDisc
 
@@ -163,6 +184,25 @@ theorem isometry_radialGeodesic (u : Circle) : Isometry (radialGeodesic u) :=
   Isometry.of_dist_eq fun s t => by
     rw [dist_eq, coe_radialGeodesic, coe_radialGeodesic,
       hyperbolicDist_mul_tanh_of_norm_eq_one (Circle.norm_coe u), Real.dist_eq]
+
+/-- The forward half of a radial geodesic of the Poincaré disc is a geodesic ray. -/
+theorem isometry_radialGeodesic_coe (u : Circle) :
+    Isometry fun t : ℝ≥0 ↦ radialGeodesic u t :=
+  (isometry_radialGeodesic u).comp NNReal.isometry_coe
+
+/-- Radial geodesics of the Poincaré disc in different directions diverge. -/
+theorem tendsto_dist_radialGeodesic_atTop {u v : Circle} (huv : u ≠ v) :
+    Tendsto (fun t ↦ dist (radialGeodesic u t) (radialGeodesic v t)) atTop atTop := by
+  -- The hyperbolic tangent of the distance is the pseudo-hyperbolic expression, which tends to `1`.
+  have hdist (t : ℝ) : Real.tanh (dist (radialGeodesic u t) (radialGeodesic v t)) =
+      pseudoHyperbolicExpr (u * Real.tanh t) (v * Real.tanh t) := by
+    rw [dist_eq, tanh_hyperbolicDist (toUnitDisc _).norm_lt_one (toUnitDisc _).norm_lt_one,
+      coe_radialGeodesic, coe_radialGeodesic]
+  have hlim := tendsto_pseudoHyperbolicExpr_mul_tanh_atTop (Circle.norm_coe u)
+    (Circle.coe_injective.ne huv)
+  refine tendsto_atTop.2 fun C ↦ ?_
+  filter_upwards [hlim.eventually_const_lt (Real.tanh_lt_one C)] with t ht
+  exact (Real.tanh_strictMono.lt_iff_lt.1 (ht.trans_eq (hdist t).symm)).le
 
 /-- The radial geodesic in direction `u` is at hyperbolic distance `|t|` from the origin at
 time `t`.

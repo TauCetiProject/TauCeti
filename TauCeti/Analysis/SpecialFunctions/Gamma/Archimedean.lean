@@ -6,6 +6,7 @@ Authors: OpenAI Codex, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Log
 
 /-!
 # Zero locus, relations, regularity, norms, and integer values of the archimedean gamma factors
@@ -45,6 +46,8 @@ and `(2π) ^ (-s.re)`. Taking norms and real logarithms separates those exponent
   `Gammaℝ` is nonzero is not a pole `-2n`, and `Gammaℝ` stays nonzero after a shift by two.
 * `Complex.differentiableAt_Gammaℝ`, `Complex.differentiableAt_Gammaℂ`,
   `Complex.continuousAt_Gammaℝ`, `Complex.continuousAt_Gammaℂ`: regularity away from the poles.
+* `TauCeti.Gammaℝ_eq_exp_logGamma_sub`: `Γℝ(s) = exp (log Γ(s/2) - (s/2) log π)` on the slit
+  plane.
 * `Complex.norm_Gammaℝ`, `Complex.norm_Gammaℝ_ofReal`, `Complex.norm_Gammaℂ`,
   `Complex.log_norm_Gammaℝ`, `Complex.log_norm_Gammaℂ`: norm and log-norm identities.
 * `Complex.Gammaℝ_two_mul_natCast_add_one`, `Complex.Gammaℝ_neg_two_mul_natCast_sub_one`: the
@@ -61,6 +64,12 @@ and `(2π) ^ (-s.re)`. Taking norms and real logarithms separates those exponent
 public section
 
 namespace Complex
+
+/-- The reciprocal of the real archimedean gamma factor as a quotient. Both sides vanish
+at the poles of `Gammaℝ`. -/
+theorem pi_cpow_div_Gamma_eq_inv_Gammaℝ (s : ℂ) :
+    (Real.pi : ℂ) ^ (s / 2) / Gamma (s / 2) = (Gammaℝ s)⁻¹ := by
+  rw [Gammaℝ_def, neg_div, cpow_neg, mul_inv, inv_inv, div_eq_mul_inv]
 
 /-- The real-place gamma factor is analytic wherever it is nonzero. -/
 @[fun_prop]
@@ -260,6 +269,20 @@ theorem analyticAt_inv_Gammaℝ_pow_mul_inv_Gammaℂ_pow (r₁ r₂ : ℕ) (s : 
     AnalyticAt ℂ (fun z : ℂ ↦ (Complex.Gammaℝ z)⁻¹ ^ r₁ * (Complex.Gammaℂ z)⁻¹ ^ r₂) s :=
   ((Complex.differentiable_Gammaℝ_inv.analyticAt s).pow r₁).mul
     ((Complex.differentiable_Gammaℂ_inv.analyticAt s).pow r₂)
+
+open Complex
+open scoped Real
+
+/-- On the slit plane, `Γℝ(s) = exp (log Γ(s/2) - (s/2) log π)`, with the branch
+`TauCeti.logGamma` of `log Γ`. -/
+theorem Gammaℝ_eq_exp_logGamma_sub {s : ℂ} (hs : s ∈ slitPlane) :
+    Gammaℝ s = exp (logGamma (s / 2) - s / 2 * Real.log π) := by
+  have hhalf : s / 2 ∈ slitPlane := by simpa [mem_slitPlane_iff] using hs
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  symm
+  rw [exp_sub, exp_logGamma hhalf, Gammaℝ_def, cpow_def_of_ne_zero hπ,
+    ← ofReal_log Real.pi_pos.le, div_eq_mul_inv, ← exp_neg]
+  ring_nf
 
 end TauCeti
 

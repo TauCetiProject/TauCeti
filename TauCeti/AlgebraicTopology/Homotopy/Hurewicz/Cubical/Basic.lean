@@ -31,13 +31,13 @@ cubes of one dimension more.
 
 * A homotopy `H` relative to the boundary from `p` to `q` sweeps out an `(n + 2)`-cube
   (`TauCeti.SingularCube.prism`), with time as the first coordinate. Its two faces in the first
-  coordinate are `p` and `q`, and all of its other faces are constant, so its boundary is `p - q`.
+  coordinate are `p` and `q`, and all of its other faces are constant, so its boundary is `q - p`.
 * Mathlib represents the product `[p] * [q]` by the concatenation `f = transAt 0 q p`, which runs
   `q` on the first half of the first coordinate and `p` on the second half. Precomposing `f` with
   the reparametrisation `(s, t, w) ↦ (s / 2 + t (1 - s / 2), w)` gives an `(n + 2)`-cube whose
   faces are `f` and `p` for `s = 0, 1`, `q` and the constant cube for `t = 0, 1`, and constant
   cubes in the remaining coordinates. Constant cubes of positive dimension are degenerate, so its
-  boundary is `f - p - q` in the normalized chains.
+  boundary is `p + q - f` in the normalized chains.
 
 In normalized cubical chains a generalized loop is itself a cycle, with no choice of
 representative or of a generator of the homology of the cube. This makes the cubical Hurewicz map
@@ -95,8 +95,8 @@ variable (R : Type*) [Ring R]
 /-- The `i`-th term of the boundary of a cube vanishes when the cube's two `i`-faces coincide. -/
 private lemma boundaryTerm_eq_zero_of_face_eq (c : SingularCube X (n + 1)) (i : Fin (n + 1))
     (h : SingularCube.face i 0 c = SingularCube.face i 1 c) :
-    (-1 : R) ^ (i : ℕ) • (NormalizedCubicalChain.ofCube X R (SingularCube.face i 0 c) -
-      NormalizedCubicalChain.ofCube X R (SingularCube.face i 1 c)) = 0 := by
+    (-1 : R) ^ (i : ℕ) • (NormalizedCubicalChain.ofCube X R (SingularCube.face i 1 c) -
+      NormalizedCubicalChain.ofCube X R (SingularCube.face i 0 c)) = 0 := by
   rw [h, sub_self, smul_zero]
 
 /-- A generalized loop is a cycle of the normalized cubical chains. -/
@@ -124,13 +124,13 @@ private lemma face_succ_prism_eq_const {p q : Ω^ (Fin (n + 1)) X x}
   exact (H.eq_fst _ hb).trans (GenLoop.boundary p _ hb)
 
 /-- The boundary of the cube swept out by a homotopy relative to the boundary from `p` to `q` is
-`p - q`. -/
+`q - p`. -/
 private lemma boundary_ofCube_prism {p q : Ω^ (Fin (n + 1)) X x}
     (H : p.val.HomotopyRel q.val (Cube.boundary (Fin (n + 1)))) :
     NormalizedCubicalChain.boundary X R (n + 1) (NormalizedCubicalChain.ofCube X R
       (SingularCube.prism H.toHomotopy (ContinuousMap.id _))) =
-      NormalizedCubicalChain.ofCube X R (p : SingularCube X (n + 1)) -
-        NormalizedCubicalChain.ofCube X R (q : SingularCube X (n + 1)) := by
+      NormalizedCubicalChain.ofCube X R (q : SingularCube X (n + 1)) -
+        NormalizedCubicalChain.ofCube X R (p : SingularCube X (n + 1)) := by
   rw [NormalizedCubicalChain.boundary_ofCube, Fin.sum_univ_succ, SingularCube.face_zero_prism,
     SingularCube.face_one_prism,
     Finset.sum_eq_zero fun j _ ↦ boundaryTerm_eq_zero_of_face_eq R _ _ <|
@@ -235,13 +235,13 @@ private lemma face_succ_succ_addCube (p q : Ω^ (Fin (n + 1)) X x) (j : Fin n) {
   rw [SingularCube.face_apply, addCube_apply, ContinuousMap.const_apply]
   exact GenLoop.boundary _ _ ⟨j.succ, by rwa [addPoint_insertNth_succ_succ_succ]⟩
 
-/-- The boundary of `addCube p q` is `transAt 0 q p - p - q` in the normalized chains. -/
+/-- The boundary of `addCube p q` is `p + q - transAt 0 q p` in the normalized chains. -/
 private lemma boundary_ofCube_addCube (p q : Ω^ (Fin (n + 1)) X x) :
     NormalizedCubicalChain.boundary X R (n + 1) (NormalizedCubicalChain.ofCube X R
       (addCube p q)) =
-      NormalizedCubicalChain.ofCube X R (transAt 0 q p : SingularCube X (n + 1)) -
-        (NormalizedCubicalChain.ofCube X R (p : SingularCube X (n + 1)) +
-          NormalizedCubicalChain.ofCube X R (q : SingularCube X (n + 1))) := by
+      NormalizedCubicalChain.ofCube X R (p : SingularCube X (n + 1)) +
+          NormalizedCubicalChain.ofCube X R (q : SingularCube X (n + 1)) -
+        NormalizedCubicalChain.ofCube X R (transAt 0 q p : SingularCube X (n + 1)) := by
   rw [NormalizedCubicalChain.boundary_ofCube, Fin.sum_univ_succ, Fin.sum_univ_succ,
     Finset.sum_eq_zero fun j _ ↦ boundaryTerm_eq_zero_of_face_eq R _ _ <|
       (face_succ_succ_addCube p q j (.inl rfl)).trans
@@ -249,7 +249,7 @@ private lemma boundary_ofCube_addCube (p q : Ω^ (Fin (n + 1)) X x) :
   simp only [Fin.succ_zero_eq_one, face_zero_zero_addCube, face_zero_one_addCube,
     face_one_zero_addCube, face_one_one_addCube, NormalizedCubicalChain.ofCube_eq_zero,
     SingularCube.isDegenerate_const]
-  simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_smul, sub_zero,
+  simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_smul, zero_sub,
     add_zero]
   abel
 
@@ -298,7 +298,7 @@ theorem homologyπ_eq_cubicalHurewicz (p : Ω^ (Fin (n + 1)) X x)
 /-- Homotopic generalized loops have the same cubical Hurewicz class. -/
 theorem cubicalHurewicz_eq_of_homotopic {p q : Ω^ (Fin (n + 1)) X x}
     (h : _root_.GenLoop.Homotopic p q) : cubicalHurewicz R p = cubicalHurewicz R q := by
-  obtain ⟨H⟩ := h
+  obtain ⟨H⟩ := h.symm
   refine HomologicalComplex.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d _
     (m := n + 2)
     (NormalizedCubicalChain.ofCube X R (SingularCube.prism H.toHomotopy (ContinuousMap.id _))) ?_
@@ -312,6 +312,7 @@ theorem cubicalHurewicz_eq_of_homotopic {p q : Ω^ (Fin (n + 1)) X x}
 private lemma cubicalHurewicz_transAt (p q : Ω^ (Fin (n + 1)) X x) :
     cubicalHurewicz R (transAt 0 q p) = cubicalHurewicz R p + cubicalHurewicz R q := by
   rw [cubicalHurewicz, cubicalHurewicz, cubicalHurewicz, ← map_add]
+  refine Eq.symm ?_
   refine HomologicalComplex.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d _
     (m := n + 2) (NormalizedCubicalChain.ofCube X R (addCube p q)) ?_
   rw [map_add, iCycles_cubicalCycle, iCycles_cubicalCycle, iCycles_cubicalCycle,

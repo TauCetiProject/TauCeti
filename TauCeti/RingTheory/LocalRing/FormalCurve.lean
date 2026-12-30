@@ -11,9 +11,9 @@ public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 public import TauCeti.RingTheory.PowerSeries.Ideal
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Smooth.AdicCompletion
-import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
+import TauCeti.RingTheory.LocalRing.Retraction
 import TauCeti.RingTheory.MvPowerSeries.Cotangent
 
 /-!
@@ -52,10 +52,7 @@ variable {k A B : Type*} [Field k] [CommRing A] [IsLocalRing A] [Algebra k A]
 /-- A formal curve takes the maximal ideal to power series without constant term. -/
 theorem constantCoeff_apply_eq_zero_of_mem_maximalIdeal (φ : A →ₐ[k] k⟦X⟧) {a : A}
     (ha : a ∈ maximalIdeal A) : constantCoeff (φ a) = 0 := by
-  let s : A →ₐ[k] k := (constantCoeffAlgHom k).comp φ
-  rw [← ker_eq_maximalIdeal (s : A →+* k) s.augmentation_surjective] at ha
-  simpa only [s, RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply,
-    constantCoeffAlgHom_apply] using ha
+  simpa using ((constantCoeffAlgHom k).comp φ).mem_maximalIdeal_iff_apply_eq_zero.1 ha
 
 /-- The derivative at the closed point of a formal curve `φ : A → k⟦X⟧`: the functional on
 `𝔪 ⧸ 𝔪 ^ 2` taking the class of `a` to the linear coefficient of `φ a`. -/

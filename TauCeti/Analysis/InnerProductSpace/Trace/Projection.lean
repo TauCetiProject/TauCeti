@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import TauCeti.LinearAlgebra.Trace.Prod
 
 /-!
@@ -27,6 +28,8 @@ trace pairing `tr (A† B)`.
 
 ## Main statements
 
+* `Submodule.trace_starProjection_mul_starProjection_eq_sum`: the trace `tr(P_T P_S)`
+  is the sum of `‖P_T bᵢ‖²` over an orthonormal basis `b` of `S`, viewed in the scalar field.
 * `LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner`: the trace of the
   compression of `T` to `W` is its diagonal sum along an orthonormal basis of `W`.
 * `LinearMap.re_trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_re_inner`: the same
@@ -228,3 +231,26 @@ theorem trace_adjoint_sub_normalPart_comp_normalPart_eq_zero (Θ Δ : E →ₗ[�
 end NormalPart
 
 end LinearMap
+
+namespace Submodule
+
+/-- The trace of the product of two orthogonal projections is the sum of squared lengths
+of the first projections of an orthonormal basis of the second subspace. -/
+theorem trace_starProjection_mul_starProjection_eq_sum {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    (T S : Submodule 𝕜 E) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 𝕜 S) :
+    LinearMap.trace 𝕜 E (T.starProjection * S.starProjection).toLinearMap =
+      ((∑ i, ‖T.starProjection (b i : E)‖ ^ 2 : ℝ) : 𝕜) := by
+  have hS : S.starProjection.toLinearMap =
+      S.subtype ∘ₗ S.orthogonalProjectionOnto.toLinearMap := by
+    ext x
+    exact S.starProjection_apply x
+  rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.toLinearMap_comp, hS,
+    ← LinearMap.comp_assoc, LinearMap.trace_comp_comm',
+    LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner _ S b]
+  push_cast
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Submodule.inner_starProjection_left_of_mem (T.starProjection_apply_mem (b i : E)),
+    inner_self_eq_norm_sq_to_K]
+
+end Submodule

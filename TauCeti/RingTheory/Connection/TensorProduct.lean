@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Connection.Contraction
 public import TauCeti.RingTheory.Connection.DeRham
 public import TauCeti.RingTheory.Connection.Evaluation
+public import TauCeti.RingTheory.Connection.Flat
 
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
@@ -52,12 +53,14 @@ structure on modules with connection.
   `K ⊗ 1 + 1 ⊗ K'`.
 * `TauCeti.ModuleConnection.IsIntegrable.tensor`: the tensor product of integrable connections is
   integrable.
-* `TauCeti.ModuleConnection.IsHorizontal.map`: tensor products of horizontal maps are horizontal.
+* `TauCeti.ModuleConnection.IsHorizontal.map`: tensor products of horizontal maps are horizontal,
+  and `TauCeti.ModuleConnection.IsSemilinearHorizontal.map` is the statement for semilinear maps.
 * `TauCeti.ModuleConnection.isHorizontal_tensor_comm`,
   `TauCeti.ModuleConnection.isHorizontal_tensor_assoc`,
   `TauCeti.ModuleConnection.isHorizontal_tensor_lid`,
   `TauCeti.ModuleConnection.isHorizontal_tensor_rid`: the canonical isomorphisms of the tensor
   product are horizontal.
+* `TauCeti.ModuleConnection.IsFlat.tensor`: the tensor product of flat connections is flat.
 
 ## References
 
@@ -164,20 +167,49 @@ theorem isHorizontal_iff_tmul (c₁ : ModuleConnection d (M ⊗[A] N)) (c₂ : M
 
 /-! ### Horizontal maps -/
 
-/-- **Functoriality of the tensor product connection**: the tensor product of horizontal maps is
-horizontal. -/
+section Semilinear
+
+variable {S B Ω' Q Q' : Type*} [CommSemiring S] [CommSemiring B] [Algebra S B]
+  [AddCommMonoid Ω'] [Module B Ω'] [Module S Ω'] {d' : Derivation S B Ω'} {g : A →+* B}
+  [AddCommMonoid Q] [Module B Q] [AddCommMonoid Q'] [Module B Q']
+
+/-- **Functoriality of the tensor product connection**: the tensor product of two semilinear maps
+that are horizontal along the same map of one-forms is horizontal along this map. -/
+theorem IsSemilinearHorizontal.map {c₁ : ModuleConnection d M} {c₁' : ModuleConnection d' Q}
+    {c₂ : ModuleConnection d N} {c₂' : ModuleConnection d' Q'} {φ : Ω →ₛₗ[g] Ω'}
+    {f : M →ₛₗ[g] Q} {h : N →ₛₗ[g] Q'} (hf : c₁.IsSemilinearHorizontal c₁' φ f)
+    (hh : c₂.IsSemilinearHorizontal c₂' φ h) :
+    (c₁.tensor c₂).IsSemilinearHorizontal (c₁'.tensor c₂') φ (TensorProduct.map f h) := by
+  refine (isSemilinearHorizontal_iff _ _ _ _).2 fun z ↦ ?_
+  induction z using TensorProduct.inductionOn with
+  | tmul m n =>
+    have h₁ (x : M ⊗[A] Ω) : ((TensorProduct.mk B Q Q').flip (h n)).rTensor Ω'
+        (TensorProduct.map f φ x) = TensorProduct.map (TensorProduct.map f h) φ
+          (((TensorProduct.mk A M N).flip n).rTensor Ω x) := by
+      induction x using TensorProduct.inductionOn with
+      | tmul m ω => simp
+      | add x y hx hy => simp only [map_add, hx, hy]
+    have h₂ (x : N ⊗[A] Ω) : (TensorProduct.mk B Q Q' (f m)).rTensor Ω'
+        (TensorProduct.map h φ x) = TensorProduct.map (TensorProduct.map f h) φ
+          ((TensorProduct.mk A M N m).rTensor Ω x) := by
+      induction x using TensorProduct.inductionOn with
+      | tmul n ω => simp
+      | add x y hx hy => simp only [map_add, hx, hy]
+    rw [TensorProduct.map_tmul, tensor_tmul, tensor_tmul,
+      (isSemilinearHorizontal_iff _ _ _ _).mp hf m, (isSemilinearHorizontal_iff _ _ _ _).mp hh n,
+      map_add, h₁, h₂]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end Semilinear
+
+/-- The tensor product of horizontal maps is horizontal. -/
 theorem IsHorizontal.map {c₁ : ModuleConnection d M} {c₁' : ModuleConnection d M'}
     {c₂ : ModuleConnection d N} {c₂' : ModuleConnection d N'} {f : M →ₗ[A] M'} {g : N →ₗ[A] N'}
     (hf : c₁.IsHorizontal c₁' f) (hg : c₂.IsHorizontal c₂' g) :
-    (c₁.tensor c₂).IsHorizontal (c₁'.tensor c₂') (TensorProduct.map f g) := by
-  refine (isHorizontal_iff_tmul _ _ _).2 fun m n ↦ ?_
-  have h₁ : TensorProduct.map f g ∘ₗ (TensorProduct.mk A M N).flip n =
-      (TensorProduct.mk A M' N').flip (g n) ∘ₗ f := by ext; simp
-  have h₂ : TensorProduct.map f g ∘ₗ TensorProduct.mk A M N m =
-      TensorProduct.mk A M' N' (f m) ∘ₗ g := by ext; simp
-  rw [TensorProduct.map_tmul, tensor_tmul, tensor_tmul, (isHorizontal_iff _ _ _).mp hf m,
-    (isHorizontal_iff _ _ _).mp hg n, map_add]
-  simp only [← LinearMap.rTensor_comp_apply, h₁, h₂]
+    (c₁.tensor c₂).IsHorizontal (c₁'.tensor c₂') (TensorProduct.map f g) :=
+  (isSemilinearHorizontal_id_iff _ _ _).mp <|
+    ((isSemilinearHorizontal_id_iff _ _ _).mpr hf).map
+      ((isSemilinearHorizontal_id_iff _ _ _).mpr hg)
 
 /-- The symmetry `M ⊗ N ≃ N ⊗ M` is horizontal for the tensor product connections. -/
 theorem isHorizontal_tensor_comm (c : ModuleConnection d M) (c' : ModuleConnection d N) :
@@ -383,5 +415,30 @@ theorem IsIntegrable.tensor {c : ModuleConnection d M} {c' : ModuleConnection d 
   exact (isIntegrable_iff_tmul _ hD).2 fun m n ↦ by simp [curvature_tensor_tmul, hc, hc']
 
 end Ring
+
+section Flat
+
+variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+/-- The tensor product of two flat connections is flat. -/
+theorem IsFlat.tensor {c₁ : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c₂ : ModuleConnection (KaehlerDifferential.D R A) N}
+    (h₁ : c₁.IsFlat) (h₂ : c₂.IsFlat) : (c₁.tensor c₂).IsFlat := by
+  rw [isFlat_iff]
+  intro D E
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | tmul m n =>
+    have hm := LinearMap.congr_fun (h₁.evalDerivation_lie D E) m
+    have hn := LinearMap.congr_fun (h₂.evalDerivation_lie D E) n
+    simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp] at hm hn ⊢
+    simp only [evalDerivation_tensor_tmul, map_add, hm, hn, sub_tmul, tmul_sub]
+    abel
+  | add x y ihx ihy =>
+    simp only [map_add, ihx, ihy]
+
+end Flat
 
 end TauCeti.ModuleConnection

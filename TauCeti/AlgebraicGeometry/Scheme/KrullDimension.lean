@@ -76,6 +76,8 @@ an irreducibility assumption on the group.
   scheme is the supremum of the Krull dimensions of the members of an open cover.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion`: the image of a
   preimmersion has the Krull dimension of its source.
+* `AlgebraicGeometry.Scheme.IdealSheafData.topologicalKrullDim_subscheme`: the closed subscheme cut
+  out by an ideal sheaf has the Krull dimension of the support of the ideal sheaf.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one`: the
   reduced closure of a codimension-one point of a scheme of dimension at most two has dimension at
   most one.
@@ -114,6 +116,10 @@ an irreducibility assumption on the group.
   subset of a finite-type scheme over a field has the dimension of its closure.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_closure_sdiff_lt_of_isLocallyClosed`: the boundary
   of a nonempty locally closed subset has strictly smaller dimension than the subset.
+
+On `Spec R` for a Noetherian ring `R`, Krull's principal ideal theorem says that the local ring at
+a prime spanned by a non-zero-divisor has dimension one
+(`TauCeti.AlgebraicGeometry.ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton`).
 
 On any scheme, a closed set on which the local rings all have the same finite Krull dimension
 consists of closed points, since a proper generization has a local ring of smaller dimension
@@ -156,14 +162,21 @@ theorem topologicalKrullDim_range_of_isPreimmersion {X Y : Scheme.{u}} (f : X �
     [IsPreimmersion f] : topologicalKrullDim (Set.range f) = topologicalKrullDim X :=
   f.isEmbedding.toHomeomorph.symm.isHomeomorph.topologicalKrullDim_eq
 
+/-- The closed subscheme cut out by an ideal sheaf has the Krull dimension of the support of the
+ideal sheaf. -/
+theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.topologicalKrullDim_subscheme
+    {X : Scheme.{u}} (I : X.IdealSheafData) :
+    topologicalKrullDim I.subscheme = topologicalKrullDim (I.support : Set X) := by
+  rw [← topologicalKrullDim_range_of_isPreimmersion I.subschemeι, I.range_subschemeι]
+
 /-- The reduced closure of a codimension-one point of a scheme of dimension at most two is a
 scheme of dimension at most one. -/
 theorem topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one {X : Scheme.{u}}
     (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
     topologicalKrullDim (Scheme.IdealSheafData.vanishingIdeal
       (⟨closure {(η : X)}, isClosed_closure⟩ : TopologicalSpace.Closeds X)).subscheme ≤ 1 := by
-  rw [← topologicalKrullDim_range_of_isPreimmersion (Scheme.IdealSheafData.subschemeι _),
-    Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
+  rw [Scheme.IdealSheafData.topologicalKrullDim_subscheme,
+    Scheme.IdealSheafData.coe_support_vanishingIdeal]
   refine topologicalKrullDim_closure_singleton_le_of_not_isMax (d := 1) ?_ ?_
   · intro x
     exact WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim x).trans hdim)
@@ -190,6 +203,17 @@ theorem Scheme.coheight_lt_top {X : Scheme.{u}} [IsLocallyNoetherian X] (x : X) 
 theorem Scheme.coheight_eq_of_ringKrullDim_stalk_eq {X : Scheme.{u}} {x : X} {n : ℕ∞}
     (h : ringKrullDim (X.presheaf.stalk x) = n) : Order.coheight x = n :=
   WithBot.coe_injective ((ringKrullDim_stalk_eq_coheight x).symm.trans h)
+
+/-- **Krull's principal ideal theorem on `Spec`.** In a Noetherian ring, the local ring at a prime
+spanned by a non-zero-divisor has Krull dimension one. -/
+theorem ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton {R : CommRingCat.{u}}
+    [IsNoetherianRing R] {x : Spec R} {r : R} (hx : x.asIdeal = Ideal.span {r})
+    (hr : r ∈ nonZeroDivisors R) :
+    ringKrullDim ((Spec R).presheaf.stalk x) = 1 := by
+  have hu : ¬IsUnit r := fun h ↦ x.isPrime.ne_top (hx ▸ Ideal.span_singleton_eq_top.mpr h)
+  rw [ringKrullDim_stalk_eq_coheight, ← idealHeight_eq_coheight, hx,
+    Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors hr hu]
+  exact WithBot.coe_one
 
 /-- **Points of constant finite local dimension are closed.** If the local rings at the points of
 a closed set `Z` all have the same finite Krull dimension, every point of `Z` is closed: a proper
@@ -316,20 +340,17 @@ theorem topologicalKrullDim_preimage_pullback_fst_eq_of_field {k : Type u} [Fiel
   let φ := Spec.map (CommRingCat.ofHom (algebraMap k K))
   let π := pullback.fst G.hom φ
   let I := Scheme.IdealSheafData.vanishingIdeal Z
-  have hr : Set.range I.subschemeι = (Z : Set G.left) := by
-    rw [I.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
-  have hl : Set.range (I.comap π).subschemeι = π ⁻¹' (Z : Set G.left) := by
-    rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.support_comap]
-    exact congrArg (Set.preimage π) (Scheme.IdealSheafData.coe_support_vanishingIdeal Z)
+  have hI : (I.support : Set G.left) = Z := Scheme.IdealSheafData.coe_support_vanishingIdeal Z
+  have hπ : ((I.comap π).support : Set _) = π ⁻¹' (Z : Set G.left) := by
+    rw [Scheme.IdealSheafData.support_comap]
+    exact congrArg (Set.preimage π) hI
   calc
-    _ = topologicalKrullDim (Set.range (I.comap π).subschemeι) :=
-      congrArg (fun W : Set _ ↦ topologicalKrullDim W) hl.symm
-    _ = topologicalKrullDim (I.comap π).subscheme :=
-      topologicalKrullDim_range_of_isPreimmersion _
+    _ = topologicalKrullDim (I.comap π).subscheme := by
+      rw [Scheme.IdealSheafData.topologicalKrullDim_subscheme, hπ]
     _ = _ := (I.comapPullbackFstIso G.hom φ).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq
     _ = _ := topologicalKrullDim_pullback_Spec_map_of_field (L := K) (I.subschemeι ≫ G.hom)
-    _ = _ := (topologicalKrullDim_range_of_isPreimmersion I.subschemeι).symm.trans
-      (congrArg (fun W : Set G.left ↦ topologicalKrullDim W) hr)
+    _ = _ := I.topologicalKrullDim_subscheme.trans
+      (congrArg (fun W : Set G.left ↦ topologicalKrullDim W) hI)
 
 /-- **Dimension under extension of the base field, for a cartesian square.** If `X'` is the base
 change of a scheme `X` locally of finite type over a field `K` along `Spec K' ⟶ Spec K`, then

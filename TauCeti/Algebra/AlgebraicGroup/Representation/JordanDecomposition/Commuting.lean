@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.LinearAlgebra.JordanChevalley.Commuting
+import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
 
 /-!
@@ -14,7 +15,8 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
 
 The Jordan decomposition of algebraic-group points respects commuting products. If two points
 commute, then all of their reconstructed Jordan factors commute across the two decompositions,
-and the semisimple and unipotent parts of their product are the corresponding products.
+and the semisimple and unipotent parts of their product are the corresponding products. In
+particular the decomposition respects powers. It also respects conjugation.
 
 The proof checks the linear result in every finite-dimensional comodule and then uses Tannakian
 reconstruction to separate points. This compatibility is a standard structural property of the
@@ -36,6 +38,11 @@ pointwise Jordan decomposition.
   commuting product is the componentwise product.
 * `TauCeti.HopfAlgebra.Point.semisimplePart_mul_of_commute` and
   `TauCeti.HopfAlgebra.Point.unipotentPart_mul_of_commute`: the two factor formulas.
+* `TauCeti.HopfAlgebra.Point.semisimplePart_pow` and `TauCeti.HopfAlgebra.Point.unipotentPart_pow`:
+  the factors of a power.
+* `TauCeti.HopfAlgebra.Point.jordanDecomposition_mul_mul_inv`: the ordered decomposition of a
+  conjugate, with the factor formulas `TauCeti.HopfAlgebra.Point.semisimplePart_mul_mul_inv` and
+  `TauCeti.HopfAlgebra.Point.unipotentPart_mul_mul_inv`.
 
 ## References
 
@@ -150,6 +157,48 @@ theorem jordanDecomposition_mul_of_commute
       semisimplePart_mul_of_commute k H K hgh
   · simpa only [jordanDecomposition_snd] using
       unipotentPart_mul_of_commute k H K hgh
+
+/-- The semisimple part of a power of a point is the power of its semisimple part. -/
+@[simp]
+theorem semisimplePart_pow (g : WithConv (H →ₐ[k] K)) (n : ℕ) :
+    semisimplePart k H K (g ^ n) = semisimplePart k H K g ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, semisimplePart_one]
+  | succ n ih =>
+    rw [pow_succ, semisimplePart_mul_of_commute k H K (Commute.pow_self g n), ih, pow_succ]
+
+/-- The unipotent part of a power of a point is the power of its unipotent part. -/
+@[simp]
+theorem unipotentPart_pow (g : WithConv (H →ₐ[k] K)) (n : ℕ) :
+    unipotentPart k H K (g ^ n) = unipotentPart k H K g ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, unipotentPart_one]
+  | succ n ih =>
+    rw [pow_succ, unipotentPart_mul_of_commute k H K (Commute.pow_self g n), ih, pow_succ]
+
+/-- The Jordan decomposition of a conjugate of a point is the conjugate of its Jordan
+decomposition. -/
+theorem jordanDecomposition_mul_mul_inv (g h : WithConv (H →ₐ[k] K)) :
+    jordanDecomposition k H K (h * g * h⁻¹) =
+      (h * semisimplePart k H K g * h⁻¹, h * unipotentPart k H K g * h⁻¹) := by
+  refine ((eq_jordanDecomposition_iff k H K _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩).symm
+  · exact (isSemisimplePoint_def _).mp ((isSemisimplePoint_conj_iff _ h).mpr
+      ((isSemisimplePoint_def _).mpr (isSemisimple_pointsAction_semisimplePart k H K g)))
+  · exact (isUnipotentPoint_conj_iff _ h).mpr (isUnipotentPoint_unipotentPart k H K g)
+  · exact (commute_semisimplePart_unipotentPart k H K g).conj h
+  · rw [conj_mul, semisimplePart_mul_unipotentPart]
+
+/-- The semisimple part of a conjugate of a point is the conjugate of its semisimple part. -/
+@[simp]
+theorem semisimplePart_mul_mul_inv (g h : WithConv (H →ₐ[k] K)) :
+    semisimplePart k H K (h * g * h⁻¹) = h * semisimplePart k H K g * h⁻¹ := by
+  rw [← jordanDecomposition_fst, jordanDecomposition_mul_mul_inv]
+
+/-- The unipotent part of a conjugate of a point is the conjugate of its unipotent part. -/
+@[simp]
+theorem unipotentPart_mul_mul_inv (g h : WithConv (H →ₐ[k] K)) :
+    unipotentPart k H K (h * g * h⁻¹) = h * unipotentPart k H K g * h⁻¹ := by
+  rw [← jordanDecomposition_snd, jordanDecomposition_mul_mul_inv]
 
 end Point
 end TauCeti.HopfAlgebra

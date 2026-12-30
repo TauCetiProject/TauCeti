@@ -10,8 +10,6 @@ public import TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.WittVector
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
-import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
-import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Companion
 import TauCeti.RingTheory.Isocrystal.MazurInequality
@@ -236,13 +234,11 @@ theorem affineDeligneLusztigPoints_nonempty_iff_breve {E : Type*} [Field E] [Val
       (GeneralLinearGroup.map (algebraMap 𝒪[Breve E] (Breve E))).range b
         (GeneralLinearGroup.diagonal fun i ↦ u ^ w i)).Nonempty ↔
       (newtonVectorEquiv hπ n (.mk _ b) : Fin n → ℚ) ∈ admissibleNewtonVectors w := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  refine of_integer_breve (E := E) fun hσ hf hφ h ↦ ?_
+  obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
   have hb := (newtonVectorEquiv_mk_eq_iff hπ (b := b)).1 rfl
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply] at hb hu
-  rw [affineDeligneLusztigPoints_nonempty_iff_of_hasNewtonSlopes (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ hπ.algebraMap_integer_breve (by simp)
+  rw [← hϖπ] at hb hu
+  rw [affineDeligneLusztigPoints_nonempty_iff_of_hasNewtonSlopes hσ hf hφ hϖ hφϖ
     hu (IsNewtonVector.antitone (Subtype.property _)) hb hw,
     mem_admissibleNewtonVectors, and_iff_right (Subtype.property _)]
 

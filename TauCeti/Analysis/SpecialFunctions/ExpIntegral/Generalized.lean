@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
 
 /-!
 # The generalized exponential integral
@@ -37,6 +38,9 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
   `slitPlane` by rotating the ray;
 * `TauCeti.expIntegralE_eq_mul_integral_div_one_add`: DLMF 8.19.4 (equivalently 2.11.5),
   `E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt` for `Re z > 0`, `Re p > 0`;
+* `TauCeti.exists_norm_expIntegralE_le`: `‖E_p(z)‖ ≤ C (Re z)^{−c} e^{−Re z/2}` for `Re z > 0`,
+  when `c ≥ 0` and `c > 1 − Re p`, and `TauCeti.isBigO_expIntegralE_add_ofReal`:
+  `E_p(z + t) = O(e^{−t/2})` as `t → +∞`;
 * `TauCeti.cpow_one_sub_mul_expIntegralE`: `z^{1−p} E_p(z) = Γ(1 − p, z)` for `z ≠ 0`, the
   identity behind DLMF 8.22.1;
 * `TauCeti.expIntegralE_add_one`: the recurrence DLMF 8.19.12, `p E_{p+1}(z) + z E_p(z) = e^{−z}`;
@@ -51,6 +55,8 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
   `TauCeti.expIntegralELog_natCast_add_one_add_two_pi_mul_I`, its limiting form
   `E_{n+1}(e^{w + 2πim}) = E_{n+1}(e^w) − 2πim (−1)ⁿ e^{nw}/n!` at the positive integers, with
   the monodromy `E₁(e^{w + 2πim}) = E₁(e^w) − 2πim` (DLMF 6.4.2) as its case `n = 0`;
+* `TauCeti.expIntegralELog_add_two_pi_I`, `TauCeti.expIntegralELog_sub_two_pi_I`: the monodromy
+  over one turn, `m = ±1`, in a form that holds for every `p`;
 * the special values `E₀(z) = e^{−z}/z`, `E₁(z) = Γ(0, z)` and `E₂(z) = e^{−z} − z E₁(z)`.
 
 * `TauCeti.expIntegralE_one_eq_integral`, `TauCeti.expIntegralE_one_eq_exp_neg_mul_integral`,
@@ -62,7 +68,8 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 * `TauCeti.norm_expIntegralE_one_le`: `‖E₁(z)‖ ≤ 1/‖z‖` for `Re z ≥ 0`.
 * `TauCeti.norm_expIntegralE_one_le_exp_div_abs_im`: `‖E₁(z)‖ ≤ e^{−Re z}/|Im z|` off the real
   axis.
-* `TauCeti.tendsto_expIntegralE_one_atTop`: `E₁(x) → 0` as `x → +∞`.
+* `TauCeti.tendsto_expIntegralE_one_mul_add`: `E₁(a (t + b)) → 0` as `t → +∞` for `Re a ≥ 0` and
+  `a ≠ 0`, with the case `E₁(x) → 0` as `x → +∞`, `TauCeti.tendsto_expIntegralE_one_atTop`.
 
 The integral representations of `E₁` hold for every `z`, as identities between Bochner integrals;
 for `z` on the closed negative real axis these are junk values.
@@ -83,7 +90,7 @@ public section
 
 noncomputable section
 
-open Complex Filter MeasureTheory Set
+open Asymptotics Complex Filter MeasureTheory Set
 open scoped Nat Real Topology ComplexConjugate
 
 namespace TauCeti
@@ -110,6 +117,13 @@ def expIntegralELog (p w : ℂ) : ℂ :=
 /-- The defining formula of `TauCeti.expIntegralELog`. -/
 theorem expIntegralELog_def (p w : ℂ) :
     expIntegralELog p w = cexp ((p - 1) * w) * upperIncompleteGammaLog (1 - p) w := (rfl)
+
+/-- `z^{1−p} E_p(z) = Γ(1 − p, z)` for `z ≠ 0`. This is the identity behind the terminant
+DLMF 8.22.1, `F_p(z) = Γ(p)/(2π) E_p(z) = Γ(p)/(2π) z^{p−1} Γ(1 − p, z)`. -/
+theorem cpow_one_sub_mul_expIntegralE (p : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    z ^ (1 - p) * expIntegralE p z = upperIncompleteGamma (1 - p) z := by
+  rw [expIntegralE_def, ← mul_assoc, ← cpow_add _ _ hz, sub_add_sub_cancel', sub_self, cpow_zero,
+    one_mul]
 
 /-! ### Integral representations -/
 
@@ -140,18 +154,11 @@ theorem expIntegralE_eq_exp_neg_mul_kummerLaplace (p : ℂ) {z : ℂ} (hz : z �
 /-- **DLMF 8.19.3**: for `Re z > 0`, `E_p(z) = ∫₁^∞ e^{−zt} t^{−p} dt`. -/
 theorem expIntegralE_eq_integral (p : ℂ) {z : ℂ} (hz : 0 < z.re) :
     expIntegralE p z = ∫ t in Ioi (1 : ℝ), cexp (-(z * t)) * (t : ℂ) ^ (-p) := by
-  rw [expIntegralE_eq_exp_neg_mul_kummerLaplace p (mem_slitPlane_iff.2 (Or.inl hz)),
-    kummerLaplace_eq_integral_of_re_pos 0 (-p) hz, ← integral_const_mul]
-  -- substitute `t = 1 + s`, which maps `(0, ∞)` onto `(1, ∞)`
-  have hshift := (measurePreserving_add_left volume (1 : ℝ)).setIntegral_preimage_emb
-    (MeasurableEquiv.addLeft (1 : ℝ)).measurableEmbedding
-    (fun t : ℝ => cexp (-(z * t)) * (t : ℂ) ^ (-p)) (Ioi 1)
-  rw [preimage_const_add_Ioi, sub_self] at hshift
-  rw [← hshift]
-  refine setIntegral_congr_fun measurableSet_Ioi fun s _ => ?_
-  rw [pow_zero, mul_one, ofReal_add, ofReal_one, show -(z * (1 + s)) = -z + -z * s by ring,
-    Complex.exp_add]
-  ring
+  have hz0 := slitPlane_ne_zero (Or.inl hz)
+  -- multiply by `z^{1−p}`, which turns the left side into `Γ(1 − p, z)`
+  refine mul_left_cancel₀ (cpow_ne_zero_iff.2 (Or.inl hz0) : z ^ (1 - p) ≠ 0) ?_
+  rw [cpow_one_sub_mul_expIntegralE p hz0,
+    upperIncompleteGamma_eq_cpow_mul_integral_Ioi_one _ hz, sub_sub_cancel_left]
 
 /-- **DLMF 8.19.4** (equivalently DLMF 2.11.5): for `Re z > 0` and `Re p > 0`,
 `E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt`. This is DLMF 8.6.4
@@ -166,12 +173,58 @@ theorem expIntegralE_eq_mul_integral_div_one_add {p z : ℂ} (hp : 0 < p.re) (hz
   rw [expIntegralE_def, upperIncompleteGamma_eq_exp_neg_div_Gamma_mul_integral ha hz,
     sub_sub_cancel, neg_sub, ← mul_assoc, mul_div_assoc]
 
-/-- `z^{1−p} E_p(z) = Γ(1 − p, z)` for `z ≠ 0`. This is the identity behind the terminant
-DLMF 8.22.1, `F_p(z) = Γ(p)/(2π) E_p(z) = Γ(p)/(2π) z^{p−1} Γ(1 − p, z)`. -/
-theorem cpow_one_sub_mul_expIntegralE (p : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    z ^ (1 - p) * expIntegralE p z = upperIncompleteGamma (1 - p) z := by
-  rw [expIntegralE_def, ← mul_assoc, ← cpow_add _ _ hz, sub_add_sub_cancel', sub_self, cpow_zero,
-    one_mul]
+/-! ### Decay in the right half-plane -/
+
+/-- For `c ≥ 0` and `c > 1 − Re p` there is a constant `C` with
+`‖E_p(z)‖ ≤ C (Re z)^{−c} e^{−Re z/2}` for all `z` with `Re z > 0`. -/
+theorem exists_norm_expIntegralE_le {p : ℂ} {c : ℝ} (hc : 0 ≤ c) (hcp : 1 - p.re < c) :
+    ∃ C, 0 ≤ C ∧ ∀ z : ℂ, 0 < z.re →
+      ‖expIntegralE p z‖ ≤ C * z.re ^ (-c) * Real.exp (-(z.re / 2)) := by
+  obtain ⟨M, hM0, hM⟩ := exists_rpow_mul_exp_neg_mul_le hc (one_half_pos (α := ℝ))
+  have hlt : -p.re - c < -1 := by linarith
+  refine ⟨M * ∫ s in Ioi (1 : ℝ), s ^ (-p.re - c),
+    mul_nonneg hM0 (setIntegral_nonneg measurableSet_Ioi fun s hs ↦
+      Real.rpow_nonneg (zero_le_one.trans (le_of_lt hs)) _), fun z hz ↦ ?_⟩
+  rw [expIntegralE_eq_integral p hz, mul_assoc, mul_right_comm, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le
+    ((integrableOn_Ioi_rpow_of_lt hlt one_pos).const_mul _) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+  have hs1 : 1 < s := hs
+  have hs0 : 0 < s := one_pos.trans hs1
+  have hzs : 0 < z.re * s := mul_pos hz hs0
+  -- `e^{−xs} ≤ e^{−x/2} e^{−xs/2}` and `(xs)^c e^{−xs/2} ≤ M`
+  have h1 : Real.exp (-(z.re * s)) ≤
+      Real.exp (-(z.re / 2)) * Real.exp (-(1 / 2 * (z.re * s))) := by
+    rw [← Real.exp_add, Real.exp_le_exp]
+    nlinarith
+  have h2 : Real.exp (-(1 / 2 * (z.re * s))) ≤ M * (z.re * s) ^ (-c) := by
+    rw [Real.rpow_neg hzs.le, ← div_eq_mul_inv, le_div_iff₀ (by positivity), mul_comm]
+    exact hM _ hzs.le
+  calc ‖cexp (-(z * s)) * (s : ℂ) ^ (-p)‖ = Real.exp (-(z.re * s)) * s ^ (-p.re) := by
+        rw [norm_mul, Complex.norm_exp, norm_cpow_eq_rpow_re_of_pos hs0, neg_re, neg_re,
+          re_mul_ofReal]
+    _ ≤ Real.exp (-(z.re / 2)) * (M * (z.re * s) ^ (-c)) * s ^ (-p.re) := by
+        gcongr
+        exact h1.trans (by gcongr)
+    _ = _ := by
+        rw [Real.mul_rpow hz.le hs0.le, sub_eq_add_neg, Real.rpow_add hs0]
+        ring
+
+/-- `E_p(z + t) = O(e^{−t/2})` as `t → +∞`, along the horizontal ray from any `z`. -/
+theorem isBigO_expIntegralE_add_ofReal (p z : ℂ) :
+    (fun t : ℝ ↦ expIntegralE p (z + t)) =O[atTop] fun t ↦ Real.exp (-(1 / 2) * t) := by
+  obtain ⟨C, hC0, hC⟩ := exists_norm_expIntegralE_le (p := p) (c := |1 - p.re| + 1)
+    (by positivity) (by linarith [le_abs_self (1 - p.re)])
+  refine IsBigO.of_bound (C * Real.exp (-(z.re / 2))) ?_
+  filter_upwards [eventually_ge_atTop (1 - z.re)] with t ht
+  have hre : (z + t).re = z.re + t := by simp
+  refine (hC (z + t) (by rw [hre]; linarith)).trans ?_
+  have h1 : (z.re + t) ^ (-(|1 - p.re| + 1)) ≤ 1 :=
+    Real.rpow_le_one_of_one_le_of_nonpos (by linarith) (neg_nonpos.2 (by positivity))
+  rw [hre, Real.norm_of_nonneg (Real.exp_nonneg _), mul_assoc C (Real.exp _), ← Real.exp_add,
+    show -((z.re + t) / 2) = -(z.re / 2) + -(1 / 2) * t by ring]
+  gcongr
+  exact mul_le_of_le_one_right hC0 h1
 
 /-! ### Recurrence and holomorphy -/
 
@@ -311,6 +364,43 @@ theorem expIntegralELog_natCast_add_one_add_two_pi_mul_I (n : ℕ) (w : ℂ) (m 
     show (1 : ℂ) - (n + 1) = -n by ring, he, h]
   ring
 
+/-- **The monodromy of `E_p` over one positive turn**, for every `p`:
+`E_p(e^{w + 2πi}) = E_p(e^w) + 2πi e^{pπi} Γ(p)⁻¹ e^{(p−1)w}`. This is DLMF 8.19.18 at `m = 1`, with
+its limiting values at `p ∈ ℤ`. -/
+theorem expIntegralELog_add_two_pi_I (p w : ℂ) :
+    expIntegralELog p (w + 2 * π * I) =
+      expIntegralELog p w + 2 * π * I * cexp (p * π * I) / Gamma p * cexp ((p - 1) * w) := by
+  have h := exp_mul_upperIncompleteGammaLog_add_pi_mul_I_sub (1 - p) (w + π * I)
+  rw [add_sub_cancel_right, sub_sub_cancel, show w + π * I + π * I = w + 2 * π * I by ring] at h
+  have h₁ : cexp ((p - 1) * (w + π * I)) * cexp (-(π * I * (1 - p))) =
+      cexp ((p - 1) * (w + 2 * π * I)) := by
+    rw [← Complex.exp_add]
+    ring_nf
+  have h₂ : cexp ((p - 1) * (w + π * I)) * cexp (π * I * (1 - p)) = cexp ((p - 1) * w) := by
+    rw [← Complex.exp_add]
+    ring_nf
+  have h₃ : cexp ((p - 1) * (w + π * I)) = -(cexp (p * π * I) * cexp ((p - 1) * w)) := by
+    rw [← Complex.exp_add, ← Complex.exp_sub_pi_mul_I]
+    ring_nf
+  rw [expIntegralELog_def, expIntegralELog_def]
+  linear_combination cexp ((p - 1) * (w + π * I)) * h -
+    upperIncompleteGammaLog (1 - p) (w + 2 * π * I) * h₁ +
+    upperIncompleteGammaLog (1 - p) w * h₂ - 2 * π * I * (Gamma p)⁻¹ * h₃
+
+/-- **The monodromy of `E_p` over one negative turn**, for every `p`:
+`E_p(e^{w − 2πi}) = E_p(e^w) − 2πi e^{−pπi} Γ(p)⁻¹ e^{(p−1)w}`. This is DLMF 8.19.18 at `m = −1`,
+with its limiting values at `p ∈ ℤ`. -/
+theorem expIntegralELog_sub_two_pi_I (p w : ℂ) :
+    expIntegralELog p (w - 2 * π * I) =
+      expIntegralELog p w - 2 * π * I * cexp (-(p * π * I)) / Gamma p * cexp ((p - 1) * w) := by
+  have h := expIntegralELog_add_two_pi_I p (w - 2 * π * I)
+  have he : cexp (p * π * I) * cexp ((p - 1) * (w - 2 * π * I)) =
+      cexp (-(p * π * I)) * cexp ((p - 1) * w) := by
+    rw [← Complex.exp_add, ← Complex.exp_add, show p * π * I + (p - 1) * (w - 2 * π * I) =
+      -(p * π * I) + (p - 1) * w + 2 * π * I by ring, Complex.exp_periodic]
+  rw [sub_add_cancel] at h
+  linear_combination -h - 2 * π * I / Gamma p * he
+
 /-! ### Special values -/
 
 /-- `E₀(z) = e^{−z}/z`, DLMF 8.19.5 at `n = 0`. -/
@@ -432,16 +522,36 @@ theorem expIntegralE_one_conj (z : ℂ) : expIntegralE 1 (conj z) = conj (expInt
   simp only [expIntegralE_one_eq_integral, ← integral_conj, map_div₀, ← Complex.exp_conj, map_neg,
     map_add, Complex.conj_ofReal]
 
+/-- `E₁(a (t + b)) → 0` as `t → ∞`, for `Re a ≥ 0` and `a ≠ 0`. -/
+theorem tendsto_expIntegralE_one_mul_add {a : ℂ} (ha0 : a ≠ 0) (ha : 0 ≤ a.re) (b : ℂ) :
+    Tendsto (fun t : ℝ ↦ expIntegralE 1 (a * (t + b))) atTop (𝓝 0) := by
+  have hre (t : ℝ) : (a * (t + b)).re = a.re * t + (a * b).re := by simp [mul_add]
+  have him (t : ℝ) : (a * (t + b)).im = a.im * t + (a * b).im := by simp [mul_add]
+  rcases ha.eq_or_lt with h0 | hpos
+  · -- `Re (a (t + b))` is constant and `|Im (a (t + b))| → ∞`
+    have him0 : a.im ≠ 0 := fun h ↦ ha0 (Complex.ext h0.symm h)
+    have hlim : Tendsto (fun t : ℝ ↦ |(a * (t + b)).im|) atTop atTop := by
+      simp only [him]
+      rcases him0.lt_or_gt with h | h
+      · exact tendsto_abs_atBot_atTop.comp
+          (tendsto_atBot_add_const_right _ _ (tendsto_id.const_mul_atTop_of_neg h))
+      · exact tendsto_abs_atTop_atTop.comp
+          (tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop h))
+    refine squeeze_zero_norm' ?_ (hlim.const_div_atTop (Real.exp (-(a * b).re)))
+    filter_upwards [hlim.eventually_gt_atTop 0] with t ht
+    simpa [hre, ← h0] using norm_expIntegralE_one_le_exp_div_abs_im (abs_pos.1 ht)
+  · -- `Re (a (t + b)) → ∞`
+    have hlim : Tendsto (fun t : ℝ ↦ (a * (t + b)).re) atTop atTop := by
+      simp only [hre]
+      exact tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop hpos)
+    refine squeeze_zero_norm' ?_ hlim.inv_tendsto_atTop
+    filter_upwards [hlim.eventually_gt_atTop 0] with t ht
+    exact (norm_expIntegralE_one_le ht.le).trans
+      (inv_anti₀ ht (Complex.re_le_norm _))
+
 /-- `E₁(x) → 0` as `x → +∞` along the real axis. -/
 theorem tendsto_expIntegralE_one_atTop :
     Tendsto (fun x : ℝ ↦ expIntegralE 1 x) atTop (𝓝 0) := by
-  refine squeeze_zero_norm' ?_ Real.tendsto_exp_neg_atTop_nhds_zero
-  filter_upwards [eventually_ge_atTop 1] with x hx
-  rw [expIntegralE_one_ofReal, Complex.norm_real, ← integral_exp_neg_Ioi x]
-  refine norm_integral_le_of_norm_le (integrableOn_exp_neg_Ioi x) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have ht1 : 1 ≤ t := hx.trans (le_of_lt ht)
-  rw [norm_div, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_of_nonneg (by linarith)]
-  exact div_le_self (Real.exp_pos _).le ht1
+  simpa using tendsto_expIntegralE_one_mul_add one_ne_zero (by simp) 0
 
 end TauCeti

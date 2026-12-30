@@ -24,6 +24,8 @@ For `p = 0` there are no moves and the core is the starting diagram. Each remova
 
 ## Main results
 
+* `YoungDiagram.terminal_iff_forall_mem_betaSet`: a diagram is terminal exactly when no bead can
+  slide down.
 * `YoungDiagram.terminal_iff_runnerLevels_eq_range`: terminal diagrams have exactly the
   packed displays.
 * `YoungDiagram.IsCoreOf.runnerLevels_eq_range`: the packed abacus of a core.
@@ -31,6 +33,8 @@ For `p = 0` there are no moves and the core is the starting diagram. Each remova
   `YoungDiagram.core`.
 * `YoungDiagram.core_eq_iff_card_runnerLevels_eq`: the runner-count criterion for equal cores.
 * `YoungDiagram.core_eq_self_iff`: the diagrams that are their own cores are the terminal ones.
+* `YoungDiagram.core_eq_self_iff_forall_mem_betaSet`: the same condition on the beads.
+* `YoungDiagram.core_eq_self_of_dvd`: a `p`-core has no rim hook of size divisible by `p`.
 * `YoungDiagram.card_eq_card_core_add_mul_weight`: a diagram has `p` times its `p`-weight
   `YoungDiagram.weight p μ` more cells than its `p`-core.
 * `YoungDiagram.RemovesHook.weight_eq_add_one`: each removal lowers the weight by one.
@@ -110,24 +114,31 @@ theorem _root_.Relation.ReflTransGen.card_runnerLevels_eq_of_removesHook
     exact (ih ((colLen_le_of_le step.isRimHook.le 0).trans hμ)).trans
       (step.card_runnerLevels_eq hμ i).symm
 
+/-- If `r` covers all rows of `κ`, no rim hook of size `p` can be removed exactly when every bead
+of the display has a bead `p` places below it, as long as there is such a place. For `p = 0` both
+conditions hold trivially. -/
+theorem terminal_iff_forall_mem_betaSet (hκ : κ.colLen 0 ≤ r) :
+    (∀ ν, ¬ RemovesHook p κ ν) ↔ ∀ x, x + p ∈ κ.betaSet r → x ∈ κ.betaSet r := by
+  refine ⟨fun h x hx ↦ ?_, fun h ν hν ↦ ?_⟩
+  · by_contra hgap
+    obtain ⟨ν, hν, -⟩ := exists_removesHook_of_mem_betaSet hκ hx hgap
+    exact h ν hν
+  · obtain ⟨-, x, hx, hfree, he⟩ := (removesHook_iff_betaSet hκ).mp hν
+    have := h x (he ▸ mem_insert_self ..)
+    grind
+
 /-- If `r` covers all rows of `κ`, no rim hook of size `p` can be removed exactly when
 all runners are packed from level zero. For `p = 0` both conditions are vacuous. -/
 theorem terminal_iff_runnerLevels_eq_range (hκ : κ.colLen 0 ≤ r) :
     (∀ ν, ¬ RemovesHook p κ ν) ↔
       ∀ i : Fin p, κ.runnerLevels r i = range (κ.runnerLevels r i).card := by
+  rw [terminal_iff_forall_mem_betaSet hκ]
   simp only [eq_range_card_iff, mem_runnerLevels, Nat.mul_succ, ← add_assoc]
-  constructor
-  · intro ht i k hk
-    by_contra hgap
-    obtain ⟨ν, step, _⟩ := exists_removesHook_of_mem_betaSet hκ hk hgap
-    exact ht ν step
-  · intro hdown ν step
-    rcases Nat.eq_zero_or_pos p with rfl | hp
-    · exact not_removesHook_zero step
-    obtain ⟨_, x, _, _, he⟩ := (removesHook_iff_betaSet hκ).mp step
-    have h := hdown ⟨x % p, Nat.mod_lt _ hp⟩ (x / p)
-    rw [Nat.mod_add_div, he] at h
-    simp [hp.ne'] at h
+  refine ⟨fun h i k ↦ h _, fun h x hx ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · exact hx
+  · simpa only [Nat.mod_add_div] using
+      h ⟨x % p, Nat.mod_lt _ hp⟩ (x / p) (by rwa [Nat.mod_add_div])
 
 /-- A `p`-core of `μ` is a diagram reached by removing rim hooks of size `p` until none remain. -/
 structure IsCoreOf (p : ℕ) (κ μ : YoungDiagram) : Prop where
@@ -195,6 +206,22 @@ theorem IsCoreOf.eq_core (h : IsCoreOf p κ μ) : κ = core p μ :=
 /-- A diagram is its own `p`-core exactly when no rim hook of size `p` can be removed. -/
 theorem core_eq_self_iff : core p κ = κ ↔ ∀ ν, ¬ RemovesHook p κ ν :=
   ⟨fun h ↦ h ▸ (isCoreOf_core p κ).terminal, fun h ↦ (IsCoreOf.eq_core ⟨.refl, h⟩).symm⟩
+
+/-- **The abacus of a core**: if `r` covers all rows of `μ`, then `μ` is its own `p`-core exactly
+when every bead of its display has a bead `p` places below it, as long as there is such a place. -/
+theorem core_eq_self_iff_forall_mem_betaSet (hμ : μ.colLen 0 ≤ r) :
+    core p μ = μ ↔ ∀ x, x + p ∈ μ.betaSet r → x ∈ μ.betaSet r :=
+  core_eq_self_iff.trans (terminal_iff_forall_mem_betaSet hμ)
+
+/-- **A `p`-core has no rim hook of size divisible by `p`**: it is its own `q`-core for every
+multiple `q` of `p`. -/
+theorem core_eq_self_of_dvd {q : ℕ} (h : core p μ = μ) (hpq : p ∣ q) : core q μ = μ := by
+  obtain ⟨k, rfl⟩ := hpq
+  rw [core_eq_self_iff_forall_mem_betaSet le_rfl] at h ⊢
+  intro x hx
+  induction k with
+  | zero => simpa using hx
+  | succ k ih => exact ih (h _ (by rwa [mul_add_one, ← add_assoc] at hx))
 
 /-- The `p`-core of a `p`-core is itself. -/
 @[simp] theorem core_core (p : ℕ) (μ : YoungDiagram) : core p (core p μ) = core p μ :=

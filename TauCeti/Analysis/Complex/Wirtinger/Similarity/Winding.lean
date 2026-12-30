@@ -11,10 +11,10 @@ public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Complex.Conformal.ArgumentPrinciple
-import TauCeti.Analysis.Complex.Wirtinger.Potential
 import TauCeti.Analysis.Complex.Wirtinger.Similarity.Basic
 import TauCeti.Analysis.Contour.Winding.Number.Homotopy
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 
 /-!
 # Winding numbers of nearly holomorphic sections around their zeros
@@ -46,9 +46,10 @@ bounded at the scale of the zeros of `α`, this is the positivity of the winding
 a normal disc around circles enclosing its zeros, which makes the charge of such a circle
 positive.
 
-The proof has three steps, each a statement of its own. The bounded integrating factor and the
-holomorphic approximation are proved in `TauCeti.Analysis.Complex.Wirtinger.Potential`, and the
-counting step in `TauCeti.Analysis.Complex.Conformal.ArgumentPrinciple`.
+The proof has three steps, each a statement of its own. The first two are proved in
+`TauCeti.Analysis.Complex.Wirtinger.Potential` and combined in
+`TauCeti.exists_contDiff_analyticOnNhd_norm_exp_neg_mul_sub_le`; the counting step is proved in
+`TauCeti.Analysis.Complex.Conformal.ArgumentPrinciple`.
 
 * **A bounded integrating factor.** The Cauchy transform `g = T(ψ a)` of `a` cut off to the disc
   solves `bar∂g = a` on a smaller disc and is bounded by `4 R B`
@@ -110,45 +111,23 @@ private lemma exists_exp_neg_mul {f a : ℂ → ℂ} {c : ℂ} {ρ R B ε m : �
       (∀ z, f z = 0 → F z = 0) ∧
       (∀ z ∈ sphere c ρ, Real.exp (-(4 * R * B)) * m ≤ ‖F z‖) ∧
       ∀ z ∈ closedBall c ρ, ‖F z - k z‖ ≤ 4 * R * (Real.exp (4 * R * B) * ε) := by
-  have hR' : (ρ + R) / 2 < R := by linarith
-  obtain ⟨g, hg, hga⟩ := exists_contDiff_conjWirtingerDeriv_apply_one_eq_and_norm_le hR' ha hB
-  have hsub : closedBall c ((ρ + R) / 2) ⊆ ball c R := closedBall_subset_ball hR'
+  obtain ⟨g, k, hg, hk, hgk⟩ :=
+    exists_contDiff_analyticOnNhd_norm_exp_neg_mul_sub_le hρR hf ha hB hε
   have hsph : ∀ θ, circleMap c ρ θ ∈ sphere c ρ := circleMap_mem_sphere c hρ
-  have hsphB : sphere c ρ ⊆ closedBall c ((ρ + R) / 2) :=
-    sphere_subset_closedBall.trans (closedBall_subset_closedBall (by linarith))
-  have hε₀ : 0 ≤ ε := (norm_nonneg _).trans (hε c (mem_ball_self (hρ.trans_lt hρR)))
-  -- `‖exp (-g)‖` lies between `exp (-4 R B)` and `exp (4 R B)` on the smaller disc.
-  have hexp {z : ℂ} (hz : z ∈ closedBall c ((ρ + R) / 2)) :
-      Real.exp (-(4 * R * B)) ≤ ‖exp (-g z)‖ ∧ ‖exp (-g z)‖ ≤ Real.exp (4 * R * B) := by
-    have hgz := (hga z hz).2
-    have hre := abs_re_le_norm (g z)
-    rw [norm_exp, neg_re]
-    exact ⟨Real.exp_le_exp.2 (by linarith [le_abs_self (g z).re]),
-      Real.exp_le_exp.2 (by linarith [neg_abs_le (g z).re])⟩
-  set F : ℂ → ℂ := fun z ↦ exp (-g z) * f z with hF_def
-  have hF : ContDiffOn ℝ 1 F (ball c R) := (hg.neg.cexp.contDiffOn).mul hf
-  have hdF : ∀ z ∈ ball c ((ρ + R) / 2), ‖conjWirtingerDeriv F z 1‖ ≤
-      Real.exp (4 * R * B) * ε := fun z hz ↦ by
-    have hzR := hsub (ball_subset_closedBall hz)
-    rw [hF_def, conjWirtingerDeriv_exp_neg_mul_apply_one (hg.differentiable one_ne_zero z)
-      ((hf.differentiableOn one_ne_zero z hzR).differentiableAt (isOpen_ball.mem_nhds hzR)),
-      (hga z (ball_subset_closedBall hz)).1, norm_mul]
-    exact mul_le_mul (hexp (ball_subset_closedBall hz)).2 (hε z hzR) (norm_nonneg _)
-      (Real.exp_pos _).le
-  obtain ⟨k, hk, hFk⟩ := exists_analyticOnNhd_norm_sub_le_of_norm_conjWirtingerDeriv_apply_one_le
-    (by linarith : ρ < (ρ + R) / 2) (hF.mono (ball_subset_ball hR'.le)) hdF
-  refine ⟨F, k, (IsPiecewiseC1On.of_contDiffOn (hF.comp_contDiff (contDiff_circleMap c ρ)
+  refine ⟨fun z ↦ exp (-g z) * f z, k, (IsPiecewiseC1On.of_contDiffOn
+    (((hg.neg.cexp.contDiffOn).mul hf).comp_contDiff (contDiff_circleMap c ρ)
     fun θ ↦ sphere_subset_ball hρR (hsph θ)).contDiffOn).absolutelyContinuousOnInterval, hk, ?_,
-    fun z hz ↦ by simp [hF_def, hz], fun z hz ↦ ?_, fun z hz ↦ ?_⟩
+    fun z hz ↦ by simp [hz], fun z hz ↦ ?_, fun z hz ↦ (hgk z hz).2⟩
   · -- The factor `exp (-g)` does not change the winding number.
     have hfγ : ContDiff ℝ 1 (f ∘ circleMap c ρ) :=
-      hf.comp_contDiff (contDiff_circleMap c ρ) fun θ ↦ hsphB.trans hsub (hsph θ)
+      hf.comp_contDiff (contDiff_circleMap c ρ) fun θ ↦ sphere_subset_ball hρR (hsph θ)
     exact (Contour.windingNumber_exp_mul (hg.comp (contDiff_circleMap c ρ)).neg hfγ
       (congrArg (fun z ↦ -g z) (circleMap_neg_pi c ρ)) (congrArg f (circleMap_neg_pi c ρ))
       fun t _ ↦ norm_pos_iff.1 (hm₀.trans_le (hm _ (hsph t)))).symm
-  · rw [hF_def, norm_mul]
-    exact mul_le_mul (hexp (hsphB hz)).1 (hm z hz) hm₀.le (norm_nonneg _)
-  · exact (hFk z hz).trans (by gcongr)
+  · rw [norm_mul]
+    refine mul_le_mul ((Real.exp_le_exp.2 ?_).trans (exp_neg_norm_le_norm_exp _)) (hm z hz) hm₀.le
+      (norm_nonneg _)
+    simpa using (hgk z (sphere_subset_closedBall hz)).1
 
 /-- **A nearly holomorphic function winds nonnegatively.** Let `f` be `C¹` on the disc
 `|z - c| < R` with `‖bar∂f - a f‖ ≤ ε` there, for a `C¹` coefficient `a` with `‖a‖ ≤ B`, and let

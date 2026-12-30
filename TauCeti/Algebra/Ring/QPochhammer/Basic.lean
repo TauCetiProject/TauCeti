@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Int.MulPred
 
@@ -88,6 +89,8 @@ factorial.
   Over a field, `TauCeti.qPochhammer_inv_pow_eq_div` is the quotient form.
 * `TauCeti.prod_div_pow_sub_one_eq`: in a field, with `t = x⁻¹`,
   `∏_{j = 1}^{d} x / (x ^ j - 1) = t^{d(d-1)/2} / (t; t)_d`.
+* `TauCeti.prod_pow_succ_sub_one_eq`: in a field, with `t = x⁻¹`,
+  `∏_{j = 1}^{d} (x ^ j - 1) = x^{d(d+1)/2} (t; t)_d`.
 * `TauCeti.qPochhammerInt_natCast`: on natural indices `(a; q)_j` is the finite product.
 * `TauCeti.qPochhammerInt_neg_natCast_mul_qPochhammer`: `(a; q)_{-n} (a q⁻ⁿ; q)_n = 1`.
 * `TauCeti.qPochhammerInt_add`: concatenation `(a; q)_{i + j} = (a; q)_i (a q ^ i; q)_j` for all
@@ -469,6 +472,34 @@ theorem prod_div_pow_sub_one_eq {x : K} (hx : x ≠ 0) (d : ℕ) :
     ∏ j ∈ range d, x / (x ^ (j + 1) - 1) = x⁻¹ ^ d.choose 2 / qPochhammer x⁻¹ x⁻¹ d := by
   rw [prod_congr rfl fun j _ ↦ div_pow_succ_sub_one_eq hx j, prod_div_distrib, prod_pow_eq_pow_sum,
     sum_range_id, Nat.choose_two_right, qPochhammer_def]
+
+/-- With `t = x⁻¹`, `∏_{j = 1}^{d} (x ^ j - 1) = x^{d(d-1)/2 + d} (t; t)_d`. -/
+theorem prod_pow_succ_sub_one_eq {x : K} (hx : x ≠ 0) (d : ℕ) :
+    ∏ j ∈ range d, (x ^ (j + 1) - 1) = x ^ (d.choose 2 + d) * qPochhammer x⁻¹ x⁻¹ d := by
+  have hsum : ∑ j ∈ range d, (j + 1) = d.choose 2 + d := by
+    simp [sum_add_distrib, sum_range_id, Nat.choose_two_right]
+  rw [prod_pow_sub_one hx (range d) (· + 1), hsum]
+  simp only [qPochhammer_self, inv_pow]
+
+/-- Reversing a shifted finite quotient removes negative powers of the base. In particular,
+this identity does not divide by either parameter. -/
+theorem qPochhammer_div_qPochhammer_mul_inv_pow (a b : K) {q : K} (hq : q ≠ 0) (n : ℕ) :
+    qPochhammer (b * (q ^ n)⁻¹) q n / qPochhammer (a * (q ^ n)⁻¹) q n =
+      ∏ r ∈ range n, (b - q ^ (r + 1)) / (a - q ^ (r + 1)) := by
+  rw [qPochhammer_def, qPochhammer_def, ← prod_div_distrib, ← prod_range_reflect]
+  refine prod_congr rfl fun r hr ↦ ?_
+  have hrn : r + 1 ≤ n := mem_range.mp hr
+  have hp : q ^ n = q ^ (n - 1 - r) * q ^ (r + 1) := by
+    rw [← pow_add]
+    congr 1
+    omega
+  rw [hp]
+  have hfactor (c : K) :
+      1 - c * (q ^ (n - 1 - r) * q ^ (r + 1))⁻¹ * q ^ (n - 1 - r) =
+        (q ^ (r + 1) - c) / q ^ (r + 1) := by
+    field_simp [hq]
+  rw [hfactor, hfactor, div_div_div_cancel_right₀ (pow_ne_zero _ hq)]
+  rw [← neg_sub b (q ^ (r + 1)), ← neg_sub a (q ^ (r + 1)), neg_div_neg_eq]
 
 end Field
 

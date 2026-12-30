@@ -29,6 +29,10 @@ facet diameter. Both have the same order as the squared gradient error in the ce
 We use the Sobolev trace for both quantities. Evaluating a representative of the volume
 gradient on a facet would depend on the choice of representative.
 
+In every positive dimension, a single polynomial of degree at most `m` approximates an
+`H^{m+1}` function in L² on the cell and its Sobolev trace in L² on each facet. Applying
+this result componentwise gives the comparison polynomial for Raviart–Thomas approximation.
+
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements II: Galerkin Approximation, Elliptic and Mixed
@@ -117,21 +121,9 @@ private theorem exists_approximation_facetTrace_le (σ : ℝ) (m : ℕ) :
                 ‖tr₂(K) a (Wkp.firstOrder m (Wkp.lineDerivL (K.facetNormal a) (m + 1) w))‖ ^ 2) ≤
               C * (K.cellDiam ^ (m + 1) * Wkp.seminorm (m + 2) (m + 2) le_rfl u) ^ 2 := by
   obtain ⟨B, _, happrox⟩ := exists_bramble_hilbert_of_cellDiam_le (d := n + 2) (p := 2) σ (m + 1)
-  obtain ⟨D, hD, htrace⟩ := exists_norm_facetTrace_le (n := n + 1) (p := 2)
-    ENNReal.ofNat_ne_top σ
+  obtain ⟨D, hD, htrace⟩ := exists_cellDiam_mul_norm_facetTrace_sq_le (n := n + 1) σ
   refine ⟨(1 + (n + 3) * (|σ| + 1) * (2 * D) ^ 2) * B ^ 2, by positivity, fun K hK u ↦ ?_⟩
-  -- Use the same squared trace estimate on the error and on its normal derivative.
-  have htr (a : Vertex) (v : W1p volume K.cellOpen 2) :
-      K.cellDiam * ‖tr₂(K) a v‖ ^ 2 ≤
-        (D * (‖W1p.value v‖ + K.cellDiam * ‖W1p.gradient v‖)) ^ 2 := by
-    have hh := K.cellDiam_pos
-    have h := htrace K hK a v
-    simp only [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat,
-      Real.rpow_neg hh.le, ← Real.sqrt_eq_rpow] at h
-    rw [← div_eq_mul_inv, div_mul_eq_mul_div] at h
-    conv_lhs => rw [← Real.sq_sqrt hh.le, ← mul_pow]
-    exact pow_le_pow_left₀ (by positivity) ((mul_comm _ _).trans_le
-      ((le_div_iff₀ (Real.sqrt_pos.2 hh)).1 h)) 2
+  have htr := htrace K hK
   obtain ⟨f, hf, w, hw, hsem⟩ := happrox K hK u
   obtain ⟨q, hq, rfl⟩ := (mem_polynomialsDegLE_iff _).mp hf
   refine ⟨q, hq, w, ?_, ?_⟩
@@ -158,19 +150,6 @@ private theorem exists_approximation_facetTrace_le (σ : ℝ) (m : ℕ) :
       push_cast
       dsimp [A]
       ring
-
-private theorem integral_facetTrace_sub_sq {K : Cell} (a : Vertex)
-    {u v : W1p volume K.cellOpen 2} {f : E → ℝ} (hf : Continuous f)
-    (hv : W1p.value v =ᵐ[volume.restrict (K.cellOpen : Set E)] f) :
-    (∫ x in (K.faceOpposite a).closedInterior, (tr₂(K) a u x - f x) ^ 2 ∂μHE[n + 1]) =
-      ‖tr₂(K) a (u - v)‖ ^ 2 := by
-  rw [map_sub]
-  symm
-  apply L2.norm_sq_eq_integral_sq_of_ae_eq
-  filter_upwards [Lp.coeFn_sub (tr₂(K) a u) (tr₂(K) a v),
-    K.facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin ENNReal.ofNat_ne_top a
-      hf.continuousOn hv] with x h₁ h₂
-  exact h₁.trans (congrArg (tr₂(K) a u x - ·) h₂)
 
 /-- On shape-regular simplices of dimension at least two, a single polynomial of degree
 at most `m + 1` approximates an `H^{m+2}` function to order `m + 1` in the augmented energy
@@ -216,8 +195,59 @@ theorem exists_polynomial_sipg_approximation (σ : ℝ) (m : ℕ) :
       filter_upwards [hn] with x hx
       rw [hx, q.fderiv_polynomialEvalₗ_apply, normalComp_def]
       simp only [polyGradient_apply, mul_comm]
-    rw [K.normalDerivTrace_apply, integral_facetTrace_sub_sq a hc.continuous hv,
-      integral_facetTrace_sub_sq a (continuous_normalComp _ _) hn']
+    rw [K.normalDerivTrace_apply,
+      K.integral_facetTrace_sub_sq finrank_euclideanSpace_fin a hc.continuous.continuousOn hv,
+      K.integral_facetTrace_sub_sq finrank_euclideanSpace_fin a
+        (continuous_normalComp _ _).continuousOn hn']
     rw [← Wkp.firstOrder_sub, sub_sub_cancel, ← Wkp.firstOrder_sub, ← map_sub, sub_sub_cancel]
+
+/-- On a shape-regular simplex of positive dimension, a single polynomial of degree
+at most `m` approximates an `H^{m+1}` function to order `m + 1` in L² and to order `m + 1/2`
+in L² on each facet. The same estimates apply to the components of a flux field. -/
+theorem exists_polynomial_approximation_facetTrace (σ : ℝ) (m : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin (n + 1))) (n + 1),
+      K.cellDiam ≤ σ * K.cellInball → ∀ u : Wkp volume K.cellOpen 2 (m + 1),
+      ∃ q : MvPolynomial (Fin (n + 1)) ℝ, q.totalDegree ≤ m ∧
+        (∫ x in K.closedInterior, (Wkp.value (m + 1) u x - polynomialEvalₗ _ q x) ^ 2) ≤
+          C * (K.cellDiam ^ (m + 1) * Wkp.seminorm (m + 1) (m + 1) le_rfl u) ^ 2 ∧
+        ∀ a, K.cellDiam * (∫ x in (K.faceOpposite a).closedInterior,
+          (tr₂(K) a (Wkp.firstOrder m u) x - polynomialEvalₗ _ q x) ^ 2 ∂μHE[n]) ≤
+          C * (K.cellDiam ^ (m + 1) * Wkp.seminorm (m + 1) (m + 1) le_rfl u) ^ 2 := by
+  obtain ⟨B, _, happrox⟩ := exists_bramble_hilbert_of_cellDiam_le (d := n + 1) (p := 2) σ m
+  obtain ⟨D, hD, ht⟩ := exists_cellDiam_mul_norm_facetTrace_sq_le (n := n) σ
+  refine ⟨max (B ^ 2) ((2 * D * B) ^ 2), by positivity, fun K hK u ↦ ?_⟩
+  obtain ⟨f, hf, w, hw, hsem⟩ := happrox K hK u
+  obtain ⟨q, hq, rfl⟩ := (mem_polynomialsDegLE_iff _).mp hf
+  let A := B * K.cellDiam ^ (m + 1) * Wkp.seminorm (m + 1) (m + 1) le_rfl u
+  have hv : ‖Wkp.value (m + 1) w‖ ≤ A := by
+    rw [← Wkp.seminorm_zero_apply _ (Nat.zero_le _)]
+    exact hsem 0 (Nat.zero_le _)
+  refine ⟨q, hq, ?_, fun a ↦ ?_⟩
+  · rw [K.convex_closedInterior.restrict_eq_restrict_interior volume, ← K.coe_cellOpen,
+      ← L2.norm_sq_eq_integral_sq_of_ae_eq hw]
+    refine (pow_le_pow_left₀ (norm_nonneg _) hv 2).trans ?_
+    dsimp [A]
+    rw [mul_assoc, mul_pow]
+    exact mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _)
+  have hp : W1p.value (Wkp.firstOrder m (u - w)) =ᵐ[volume.restrict (K.cellOpen : Set _)]
+      polynomialEvalₗ _ q := by
+    rw [Wkp.value_firstOrder]
+    filter_upwards [Wkp.value_sub_ae _ u w, hw] with x hx he
+    rw [hx, Pi.sub_apply, he, sub_sub_cancel]
+  rw [K.integral_facetTrace_sub_sq finrank_euclideanSpace_fin a
+      (q.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn hp,
+    Wkp.firstOrder_sub, sub_sub_cancel]
+  have hg := hsem 1 (Nat.succ_pos m)
+  rw [Wkp.seminorm_one_apply, Nat.add_sub_cancel] at hg
+  have hg' : K.cellDiam * ‖W1p.gradient (Wkp.firstOrder m w)‖ ≤ A :=
+    (mul_le_mul_of_nonneg_left hg K.cellDiam_nonneg).trans_eq (by dsimp [A]; rw [pow_succ]; ring)
+  refine (ht K hK a (Wkp.firstOrder m w)).trans ?_
+  rw [Wkp.value_firstOrder]
+  have hh := K.cellDiam_nonneg
+  refine (pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_left
+    (add_le_add hv hg') hD) 2).trans ?_
+  refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _))
+  dsimp [A]
+  exact le_of_eq (by ring)
 
 end TauCeti

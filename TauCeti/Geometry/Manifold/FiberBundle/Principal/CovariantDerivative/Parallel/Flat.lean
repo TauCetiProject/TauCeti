@@ -18,8 +18,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B` over a connected
 finite-dimensional base without boundary, with Lie algebra `𝔤`, and fix a point `x₀` of the total
 space over `b`. Its holonomy representation `ρ : π₁(B, b) →* G`
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`) is defined on homotopy classes of
-continuous loops, through the covering of the base by the total space with the leaf topology of
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`) is defined on based homotopy
+classes of continuous loops, through the covering by the total space with the leaf topology of
 `A`. Composed with the adjoint representation it makes `𝔤` a representation `𝔤_(Ad ρ)` of the
 fundamental group. This file proves that evaluation at `x₀` identifies the parallel sections of the
 adjoint bundle, the space `H⁰_A(B; ad P) = ker (d_A : Ω⁰(B; ad P) → Ω¹(B; ad P))`, with the
@@ -183,8 +183,6 @@ theorem evalKerAdCovariantDeriv_mem_invariants (hA : IsConnectionForm A)
   conv_lhs => rw [← hconst]
   exact Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv _ _
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
-
 include hβ in
 /-- **The holonomy invariants of a flat connection are the invariants of `𝔤_(Ad ρ)`.** Over a
 connected finite-dimensional base without boundary, an element of the Lie algebra is fixed by the
@@ -197,6 +195,7 @@ theorem holonomyInvariants_eq_invariants [PreconnectedSpace B] (hA : IsConnectio
     holonomyInvariants A x₀ =
       Representation.invariants ((Lie.adjointRepresentation ℝ IG G).comp
         (WithHorizontalLeafTopology.holonomy hp x₀ hx₀)) := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   ext v
   refine ⟨fun hv ↦ ?_, fun hv ↦ mem_holonomyInvariants.2 fun h hh ↦ ?_⟩
   · -- `v` is the value of a parallel section, which is invariant under the holonomy

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Gluing
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Unique
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -40,6 +41,9 @@ This file proves that the gluing construction is locally onto, uniformly in `R`,
   solution of norm at most `r₀` with that kernel component
   (`exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueComposition`):
   `w_k` is the solution that the gluing construction attaches to a small kernel element.
+* **Uniqueness.** If moreover the operators `D_{w_R}` are injective, then for every large `R` there
+  is exactly one solution `w_R + ξ` with `‖ξ‖ ≤ r₀`
+  (`exists_pos_eventually_ae_floerConformal_preglueComposition_add_iff_eq`).
 
 The plumbed spheres move with `R`: the fourth puncture `ψ(1)` approaches `c_q` as the neck grows.
 The radius `r₀` is uniform because it only involves the norms of the Sobolev embeddings
@@ -48,20 +52,23 @@ The radius `r₀` is uniform because it only involves the norms of the Sobolev e
 `ρ_R^(-1/2) ∂t w_R` and on the defect of `w_R` that the Newton step already uses
 (`TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le`
 and, in the namespace `TauCeti.SymplecticForm`,
-`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueComposition_le`). The two
+`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueComposition_le`). The
 results are the statements for a family of domains of
-`TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family`, in the namespace
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family` and
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Unique`, in the namespace
 `TauCeti.SymplecticForm`
 (`exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq_of_forall`,
-`exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_of_forall`), applied to
+`exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_of_forall`,
+`exists_pos_eventually_ae_floerConformal_add_iff_eq_of_forall`), applied to
 the plumbed spheres, on which `C²` maps with `Lᵖ` orthonormal jets have their jets in `W^{1,p}_0`
 (`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_movingEnds`).
 
-As in the Newton step, the uniformly bounded right inverses of `D_{w_R}` are a hypothesis (for
-regular pieces they are constructed in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization`), and the
-convergence of the jets of `w_k - w_{R_k}` in `Lᵖ` is assumed rather than derived from convergence
-of the `w_k` to the broken configuration. The target is a symplectic vector space.
+As in the Newton step, the uniformly bounded right inverses of `D_{w_R}` are a hypothesis, and so is
+the convergence of the jets of `w_k - w_{R_k}` in `Lᵖ`. For regular pieces the right inverses are
+constructed in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization`, and
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Limit` derives the convergence of
+the jets from convergence of the `w_k` to the broken configuration without loss of energy. The
+target is a symplectic vector space.
 
 ## References
 
@@ -358,6 +365,79 @@ exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueComposition_a
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
     (.of_forall fun _ ↦ finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hκ hp hpt
     (.of_forall fun _ ↦ hE _) hw hB' hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+
+/-- **Uniqueness of the solutions near two rigid pairs of pants broken at an orbit.** Under the
+hypotheses of `TauCeti.SymplecticForm.`
+`exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_add`, suppose that for every
+large `R` the linearized operator `D_{w_R}` along the pre-glued composition
+`w_R = preglueComposition q x u u' R` has a right inverse of norm at most `C₁` and zero kernel. Then
+there are a radius `r₀ > 0`, a constant `C'` and sections `ξ_R` with `‖ξ_R‖ ≤ C' e^{-κ R}` and
+`‖ξ_R‖ ≤ r₀`, for every large `R`, such that for `‖η‖ ≤ r₀` the map `w_R + η` solves the Floer
+equation of `J_R` and `K_R` in jet form if and only if `η = ξ_R`.
+
+Since the kernels vanish, the graph of
+`exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueComposition_add_sub_apply_eq`
+is a point. -/
+theorem exists_pos_eventually_ae_floerConformal_preglueComposition_add_iff_eq
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal)
+    (hD : ∀ᶠ R in atTop, (ω.floerConformalW1pOperator
+      (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+      (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) p
+      (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (preglueComposition q x u u' R)).ker = ⊥) :
+    ∃ r₀ > 0, ∃ C', ∃ ξ : (R : ℝ) → W1p V
+        (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+        (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) p,
+      ∀ᶠ R in atTop, ‖ξ R‖ ≤ C' * Real.exp (-(κ * R)) ∧ ‖ξ R‖ ≤ r₀ ∧
+        ∀ η : W1p V (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+            (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) p,
+          ‖η‖ ≤ r₀ →
+          ((∀ᵐ z ∂areaMeasure
+              (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+              (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]),
+            (√(movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z))⁻¹ •
+                  fderiv ℝ (preglueComposition q x u u' R) z (1, 0) +
+                ((η : Lp (V × V × V) p (areaMeasure
+                    (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+                    (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])))
+                  z).2.1 +
+              (J R z (preglueComposition q x u u' R z + continuousValue p
+                  (hasBoundedGeometry_movingEndsWeight
+                    ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) η z)).toLinearMap
+                ((√(movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z))⁻¹ •
+                    fderiv ℝ (preglueComposition q x u u' R) z (0, 1) +
+                  ((η : Lp (V × V × V) p (areaMeasure
+                      (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+                      (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])))
+                    z).2.2) +
+              ω.floerConformalZerothOrder
+                (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+                (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+                (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R)
+                  (Complex.equivRealProdCLM.symm z) x 1)
+                (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
+                  Complex.I) z
+                (preglueComposition q x u u' R z + continuousValue p
+                  (hasBoundedGeometry_movingEndsWeight
+                    ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) η z) = 0) ↔
+            η = ξ R) := by
+  -- The Sobolev embeddings, the `t`-derivative and the defect are bounded uniformly in `R`.
+  obtain ⟨E, B', CF, hE, hB', hF⟩ := ω.exists_uniform_bounds_preglueComposition hq hrq hr hab hHa
+    hHas hHs hJe hJb hJa hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x huB hu'B hp hpt
+  -- The pre-glued composition is continuous on the plumbed sphere.
+  have hxc : ContDiff ℝ 0 x :=
+    contDiff_zero.2 (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
+  have hw := (eventually_contDiffOn_preglueComposition hq hrq hr hxc hxp (hu.of_le zero_le_one)
+    (hu'.of_le zero_le_one)).mono fun _ h ↦ h.continuousOn
+  exact ω.exists_pos_eventually_ae_floerConformal_add_iff_eq_of_forall
+    (w := fun R ↦ preglueComposition q x u u' R)
+    (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
+    (.of_forall fun _ ↦ finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hκ hp hpt
+    (.of_forall fun _ ↦ hE _) hw hB' hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hD
 
 /-- **Floer solutions on the plumbed spheres converging to two pairs of pants broken at an orbit
 are glued solutions.** Under the hypotheses of

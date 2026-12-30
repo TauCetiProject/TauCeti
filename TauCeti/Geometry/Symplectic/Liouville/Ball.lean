@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.NormedSpace
-public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous
+public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus

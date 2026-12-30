@@ -13,14 +13,17 @@ public import Mathlib.Algebra.SkewPolynomial.Basic
 
 Mathlib's `SkewPolynomial R` is the skew monoid algebra of `Multiplicative ℕ` over `R`, twisted by
 an action `[MulSemiringAction (Multiplicative ℕ) R]`, and `SkewPolynomial.coeff p n` reads the
-coefficient of `p` at `ofAdd n`. This file relates the two coefficient functions and computes the
-coefficients of a product as a twisted convolution, the case of the monoid `Multiplicative ℕ` of
-Mathlib's `SkewMonoidAlgebra.coeff_mul_antidiagonal_of_finset`.
+coefficient of `p` at `ofAdd n`. In the skew polynomial ring with `X * a = φ a * X`, multiplying
+`f = ∑ aₙ Xⁿ` by a constant `a` on the left gives `∑ a aₙ Xⁿ`, multiplying it by `a` on the right
+gives `∑ aₙ φⁿ(a) Xⁿ`, and multiplying two skew polynomials gives the twisted convolution
+`∑_{i + j = n} pᵢ (ofAdd i • q_j)`.
 
 ## Main statements
 
 * `SkewPolynomial.coeff_eq_skewMonoidAlgebra_coeff`: the coefficients of a skew polynomial are
   those of the underlying skew monoid algebra.
+* `SkewPolynomial.coeff_C_mul`: the coefficients of `a f`.
+* `SkewPolynomial.coeff_mul_C`: the coefficients of `f a`.
 * `SkewPolynomial.coeff_mul`: the coefficient in degree `n` of `p * q` is
   `∑_{i + j = n} pᵢ (ofAdd i • q_j)`.
 -/
@@ -39,9 +42,26 @@ variable {R : Type*} [Semiring R]
 theorem coeff_eq_skewMonoidAlgebra_coeff (p : SkewPolynomial R) (n : ℕ) :
     p.coeff n = SkewMonoidAlgebra.coeff p (ofAdd n) := rfl
 
+section
+
+variable [MulSemiringAction (Multiplicative ℕ) R]
+
+/-- The coefficients of `a f` are the products `a aₙ`. -/
+@[simp]
+theorem coeff_C_mul (a : R) (f : SkewPolynomial R) (n : ℕ) :
+    (C a * f).coeff n = a * f.coeff n :=
+  SkewMonoidAlgebra.coeff_single_one_mul f a (.ofAdd n)
+
+/-- The coefficients of `f a` are the products `aₙ φⁿ(a)`, for `φ` the twist. -/
+@[simp]
+theorem coeff_mul_C (f : SkewPolynomial R) (a : R) (n : ℕ) :
+    (f * C a).coeff n = f.coeff n * φ^[n] a := by
+  rw [φ_iterate_apply]
+  exact SkewMonoidAlgebra.coeff_mul_single_one f a (.ofAdd n)
+
 /-- The coefficients of a product of skew polynomials are given by the twisted convolution
 `(p * q)ₙ = ∑_{i + j = n} pᵢ (ofAdd i • q_j)`. -/
-theorem coeff_mul [MulSemiringAction (Multiplicative ℕ) R] (p q : SkewPolynomial R) (n : ℕ) :
+theorem coeff_mul (p q : SkewPolynomial R) (n : ℕ) :
     (p * q).coeff n =
       ∑ x ∈ Finset.antidiagonal n, p.coeff x.1 * (ofAdd x.1 • q.coeff x.2) := by
   rw [coeff_eq_skewMonoidAlgebra_coeff,
@@ -50,5 +70,7 @@ theorem coeff_mul [MulSemiringAction (Multiplicative ℕ) R] (p q : SkewPolynomi
       (by simp [← ofAdd_add]),
     Finset.sum_map]
   simp [coeff_eq_skewMonoidAlgebra_coeff]
+
+end
 
 end SkewPolynomial

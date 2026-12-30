@@ -36,6 +36,9 @@ homotopy equivalence it is weakly equivalent to `P_b X`
 
 * `TauCeti.MooreReplacement.mem_serreFibrations_endpoint`: the end point map of the Moore-path
   replacement is a Serre fibration.
+* `TauCeti.MooreReplacement.Fiber.isWeakHomotopyEquivalence_squareMap`: a commutative square whose
+  maps of total spaces and of bases are weak homotopy equivalences induces a weak homotopy
+  equivalence of the Moore-path fibres.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl`: for a Serre
   fibration, the fibre is weakly equivalent to the fibre of its Moore-path replacement.
 * `TauCeti.MoorePathPullback.isWeakHomotopyEquivalence_toMoorePathFrom`: the pullback of the based
@@ -60,6 +63,37 @@ fibration, since it is a Hurewicz fibration
 theorem mem_serreFibrations_endpoint {E B : Type u} [TopologicalSpace E] [TopologicalSpace B]
     (p : C(E, B)) : TopCat.serreFibrations (_root_.TopCat.ofHom (endpoint p)) :=
   (isHurewiczFibration_endpoint.{0} p).mem_serreFibrations
+
+/-- **Moore-path fibres are invariant under weak homotopy equivalences.** Let `p' ∘ h = g ∘ p` be a
+commutative square of continuous maps with `g b = b'`. If `h` and `g` are weak homotopy
+equivalences, so is the map `(e, γ) ↦ (h e, g ∘ γ)` of fibres over `b` and `b'` of the Moore-path
+replacements. No fibration hypothesis on `p` or `p'` is needed. -/
+theorem Fiber.isWeakHomotopyEquivalence_squareMap {E E' B B' : Type u} [TopologicalSpace E]
+    [TopologicalSpace E'] [TopologicalSpace B] [TopologicalSpace B'] {p : C(E, B)} {p' : C(E', B')}
+    {b : B} {b' : B'} {h : C(E, E')} {g : C(B, B')} (hh : h.IsWeakHomotopyEquivalence)
+    (hg : g.IsWeakHomotopyEquivalence) (hsq : p'.comp h = g.comp p) (hb : g b = b') :
+    (squareMap h g hsq hb).IsWeakHomotopyEquivalence := by
+  subst hb
+  -- The map of total spaces of the replacements, over `g` and compatible with the projections.
+  have hF : (MooreReplacement.squareMap h g hsq).IsWeakHomotopyEquivalence :=
+    (isWeakHomotopyEquivalence_proj p').of_postcomp
+      (proj_comp_squareMap h g hsq ▸ hh.comp (isWeakHomotopyEquivalence_proj p))
+  let sq : CommSq (_root_.TopCat.ofHom (MooreReplacement.squareMap h g hsq))
+      (_root_.TopCat.ofHom (endpoint p)) (_root_.TopCat.ofHom (endpoint p'))
+      (_root_.TopCat.ofHom g) :=
+    ⟨_root_.TopCat.hom_ext (endpoint_comp_squareMap h g hsq)⟩
+  -- On fibres it is `Fiber.squareMap`, through the identifications with the fibres of the end point
+  -- maps.
+  have key := TopCat.isWeakHomotopyEquivalence_fiberMap (mem_serreFibrations_endpoint p)
+    (mem_serreFibrations_endpoint p') sq hF hg b
+  convert (Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff (homeomorphEndpointFiber p b)
+    (homeomorphEndpointFiber p' (g b)).symm (sq.fiberMap b).hom).2 key using 1
+  ext x : 1
+  have hy := sq.fiberMap_apply_coe b (homeomorphEndpointFiber p b x)
+  rw [coe_homeomorphEndpointFiber_apply] at hy
+  exact Fiber.ext ((val_squareMap h g hsq rfl x).trans (hy.symm.trans
+    (val_homeomorphEndpointFiber_symm_apply p' (g b)
+      (sq.fiberMap b (homeomorphEndpointFiber p b x))).symm))
 
 end TauCeti.MooreReplacement
 

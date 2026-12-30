@@ -6,8 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Orbit
+import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 import TauCeti.CategoryTheory.Monoidal.Grp.Translation.EquivalenceRelation
 
 /-!
@@ -18,7 +18,9 @@ fppf quotient `G/N` has quotient projection with kernel pair `G × N`. The isomo
 sends `(g, n)` to `(g, gn)`; its second component is `TauCeti.rightTranslationAlong` for the
 inclusion `N ⟶ G`, the underlying morphism of `TauCeti.CommHopfAlgCat.quotientSpecι`. This gives the
 scheme-level torsor identity, retaining all equations on arbitrary test algebras, without
-smoothness or reducedness assumptions.
+smoothness or reducedness assumptions. Conversely, a scheme `X` with an fppf locally surjective
+morphism `G ⟶ X` that has this kernel pair represents `G/N`
+(`CommHopfAlgCat.fppfHomogeneousQuotientIsoPointsSheafOfIsKernelPair`).
 
 The coset-fibre criterion is supplied by
 `CommHopfAlgCat.mapMulEquiv_comp_representedQuotientProjection_eq_iff`; full faithfulness
@@ -48,20 +50,6 @@ variable {R : Type u} [CommRing R] (H : CommHopfAlgCat.{u} R) (I : HopfIdeal R H
 
 variable {X : Over (Spec (CommRingCat.of R))}
   (e : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X)
-
-/-- On affine points, the right action multiplies by the image of the subgroup point. -/
-@[reassoc]
-theorem lift_mapMulEquiv_comp_rightTranslationAlong (A : CommAlgCat.{u} R)
-    (g : HopfAlgebra.points (R := R) (H := H) A)
-    (n : HopfAlgebra.points (R := R) (H := quotient H I) A) :
-    lift (Spec.mapMulEquiv g) (Spec.mapMulEquiv n) ≫ rightTranslationAlong ((Spec.map
-        (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
-        (Spec (CommRingCat.of R))) =
-      Spec.mapMulEquiv (g * quotientPointsHom H I A n) := by
-  rw [lift_comp_rightTranslationAlong,
-    ← mapMulEquiv_mapDomain A (mkQuotient H I).hom n,
-    ← coe_quotientPointsHom H I A]
-  exact (map_mul Spec.mapMulEquiv g (quotientPointsHom H I A n)).symm
 
 /-- The right subgroup action fixes the represented quotient projection. -/
 @[reassoc]
@@ -152,6 +140,81 @@ theorem isPullback_representedQuotientTorsor :
   · rintro ⟨g⟩ ⟨g'⟩ h
     obtain ⟨n, hn⟩ := exists_lift_comp_rightTranslationAlong_eq H I e A g g' (congrArg ULift.down h)
     exact ⟨ULift.up (lift g n), ULift.ext (lift_fst _ _), ULift.ext hn⟩
+
+/-- Two affine points of `G` have the same image under a morphism whose kernel pair is `G × N`
+exactly when they lie in the same left coset of `N`. -/
+private theorem mapMulEquiv_comp_eq_iff_of_isKernelPair
+    (q : (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⟶ X)
+    (hq : IsKernelPair q (fst _ _) (rightTranslationAlong ((Spec.map
+      (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
+      (Spec (CommRingCat.of R)))))
+    {A : CommAlgCat.{u} R} (g g' : HopfAlgebra.points (R := R) (H := H) A) :
+    Spec.mapMulEquiv g ≫ q = Spec.mapMulEquiv g' ≫ q ↔
+      g⁻¹ * g' ∈ quotientPointsSubgroup H I A := by
+  rw [comp_eq_iff_exists_mul_comp_of_isKernelPair_rightTranslationAlong _ q hq,
+    Spec.mapMulEquiv.surjective.exists, quotientPointsSubgroup, MonoidHom.mem_range]
+  refine exists_congr fun n ↦ ?_
+  rw [← lift_comp_rightTranslationAlong, lift_mapMulEquiv_comp_rightTranslationAlong,
+    Spec.mapMulEquiv.injective.eq_iff, eq_inv_mul_iff_mul_eq]
+
+/-- A morphism whose kernel pair is `G × N` is invariant under right translation by points of
+`N`. -/
+private theorem mapMulEquiv_mul_comp_of_isKernelPair
+    (q : (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⟶ X)
+    (hq : IsKernelPair q (fst _ _) (rightTranslationAlong ((Spec.map
+      (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
+      (Spec (CommRingCat.of R)))))
+    {A : CommAlgCat.{u} R} (g : HopfAlgebra.points (R := R) (H := H) A)
+    (n : quotientPointsSubgroup H I A) :
+    Spec.mapMulEquiv (g * n.val) ≫ q = Spec.mapMulEquiv g ≫ q :=
+  ((mapMulEquiv_comp_eq_iff_of_isKernelPair H I q hq g (g * n.val)).2
+    (by rw [inv_mul_cancel_left]; exact n.property)).symm
+
+/-- **Recognizing the quotient by its kernel pair.** A morphism `q : G ⟶ X` over `R` which is
+locally surjective on fppf sheaves of points and whose kernel pair is `G × N`, with maps
+`(g, n) ↦ g` and `(g, n) ↦ gn`, exhibits `X` as representing `G/N`. This is the converse of
+`isPullback_representedQuotientTorsor`. -/
+def fppfHomogeneousQuotientIsoPointsSheafOfIsKernelPair
+    (q : (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⟶ X)
+    [Sheaf.IsLocallySurjective ((CommAlgCat.pointsSheafFunctor R).map q)]
+    (hq : IsKernelPair q (fst _ _) (rightTranslationAlong ((Spec.map
+      (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
+      (Spec (CommRingCat.of R))))) :
+    fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X :=
+  fppfHomogeneousQuotientIsoPointsSheaf H I q
+    (fun _ g n ↦ mapMulEquiv_mul_comp_of_isKernelPair H I q hq g n)
+    (fun _ g g' ↦ (mapMulEquiv_comp_eq_iff_of_isKernelPair H I q hq g g').1)
+
+/-- The forward morphism of `fppfHomogeneousQuotientIsoPointsSheafOfIsKernelPair` is the sheaf-level
+quotient descent of `specPointsHomEquiv H X q`. -/
+@[simp]
+theorem fppfHomogeneousQuotientIsoPointsSheafOfIsKernelPair_hom
+    (q : (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⟶ X)
+    [Sheaf.IsLocallySurjective ((CommAlgCat.pointsSheafFunctor R).map q)]
+    (hq : IsKernelPair q (fst _ _) (rightTranslationAlong ((Spec.map
+      (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
+      (Spec (CommRingCat.of R))))) :
+    (fppfHomogeneousQuotientIsoPointsSheafOfIsKernelPair H I q hq).hom =
+      (fppfHomogeneousQuotientHomEquiv H I (CommAlgCat.pointsSheaf X)).symm
+        ⟨specPointsHomEquiv H X q, fun _ g n ↦ by
+          rw [specPointsHomEquiv_apply_app_apply, specPointsHomEquiv_apply_app_apply,
+            mapMulEquiv_mul_comp_of_isKernelPair H I q hq g n]⟩ := by
+  rw [fppfHomogeneousQuotientIsoPointsSheafOfIsKernelPair,
+    fppfHomogeneousQuotientIsoPointsSheaf_hom]
+
+/-- Under `fppfHomogeneousQuotientIsoPointsSheafOfIsKernelPair`, `representedQuotientProjection` is
+`q`. -/
+@[simp]
+theorem representedQuotientProjection_fppfHomogeneousQuotientIsoPointsSheafOfIsKernelPair
+    (q : (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⟶ X)
+    [Sheaf.IsLocallySurjective ((CommAlgCat.pointsSheafFunctor R).map q)]
+    (hq : IsKernelPair q (fst _ _) (rightTranslationAlong ((Spec.map
+      (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
+      (Spec (CommRingCat.of R))))) :
+    representedQuotientProjection H I
+      (fppfHomogeneousQuotientIsoPointsSheafOfIsKernelPair H I q hq) = q := by
+  rw [fppfHomogeneousQuotientIsoPointsSheafOfIsKernelPair,
+    representedQuotientProjection_fppfHomogeneousQuotientIsoPointsSheaf]
 
 /-- The torsor isomorphism `G × N ≅ G ×_(G/N) G`, sending `(g,n)` to `(g,gn)`. -/
 def representedQuotientTorsorIso :

@@ -48,6 +48,8 @@ with `endOfPoint M`.
   `K ⊗[k] M`, for a `K`-valued point `b`, are computed by the twisted norms of `b`.
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEquiv`: on the regular comodule,
   the scalar-extended action of a point is right translation by the lifted point.
+* `WithConv.ofConv_endOfPoint_regular`: the value of `g` at the translate of a function by
+  `p` is the value of `g p` at the function.
 -/
 
 public section
@@ -188,10 +190,8 @@ theorem smul_endOfPoint (σ : K ≃ₐ[k] K) (g : WithConv (H →ₐ[k] K)) (x :
     σ • endOfPoint M g.ofConv x =
       endOfPoint M (AlgHom.mapValue (σ : K →ₐ[k] K) g).ofConv (σ • x) := by
   have h := LinearMap.congr_fun (rTensor_comp_endOfPoint M (σ : K →ₐ[k] K) g.ofConv) x
-  have hσ (y : K ⊗[k] M) : (σ : K →ₐ[k] K).toLinearMap.rTensor M y = σ • y := by
-    rw [AlgEquiv.toAlgHom_toLinearMap, LinearMap.rTensor_def, ScalarAut.tensorProductMap_eq_smul]
-  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hσ,
-    AlgHom.mapValue_apply, ofConv_toConv] using h
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    ScalarAut.rTensor_toLinearMap_eq_smul, AlgHom.mapValue_apply, ofConv_toConv] using h
 
 /-- **Iterates of a twisted Frobenius.** The `n`-th iterate of the `σ`-semilinear map `x ↦ b (σ x)`
 of `K ⊗[k] M` is `x ↦ N_n(b) (σ ^ n x)`, where `N_n(b) = b σ(b) ⋯ σ^(n-1)(b)` is the twisted norm of
@@ -254,5 +254,24 @@ theorem _root_.TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEqu
   rw [← lid_endOfPoint_regular, ← basePointsRepresentation_apply, h]
 
 end Regular
+
+/-- The value of a point `g` of `K ⊗[k] H` at the translate of a function `x` by a `K`-valued point
+`p` of `H` is the value of `g p` at `x`. -/
+@[simp]
+theorem _root_.WithConv.ofConv_endOfPoint_regular {k : Type u} {H : Type v} {K : Type x}
+    [CommSemiring k] [Semiring H] [Bialgebra k H] [CommSemiring K] [Algebra k K]
+    (g : WithConv (K ⊗[k] H →ₐ[K] K)) (p : WithConv (H →ₐ[k] K)) (x : K ⊗[k] H) :
+    g.ofConv (endOfPoint H p.ofConv x) = (g * AlgHom.baseChangePointsMulEquiv p).ofConv x := by
+  obtain ⟨g, rfl⟩ := AlgHom.baseChangePointsMulEquiv.surjective g
+  rw [← map_mul]
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul s h =>
+    rw [endOfPoint_tmul, map_smul, instSelf_coact, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+      AlgHom.baseChangePointsMulEquiv_apply_ofConv, AlgHom.liftEquiv_tmul, AlgHom.convMul_apply]
+    congr 1
+    induction Coalgebra.comul (R := k) h with
+    | add a b ha hb => simp only [map_add, ha, hb]
+    | tmul a b => simp [mul_comm]
 
 end TauCeti.Comodule

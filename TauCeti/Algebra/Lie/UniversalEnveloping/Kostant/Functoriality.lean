@@ -21,7 +21,8 @@ simp lemma `BialgHomClass.map_antipode`, applied to `kostantFormMap f e h`.
 The compatibility proofs use `mapBialgHom` on rational enveloping algebras and the faithful
 inclusion `kostantTensorMap` of the integral tensor square into the rational tensor square.
 No generation, finite-dimensionality, or Chevalley relations are needed. Identity and
-composition laws make the construction functorial in the Lie map.
+composition laws make the construction functorial in the Lie map. The inclusion of one Kostant form
+in another is a bialgebra homomorphism as well (`kostantFormInclusion`).
 
 A Lie equivalence gives the bialgebra equivalence `kostantFormBialgEquiv`. Two families that
 generate the same Kostant form give the same integral bialgebra, through the identity on underlying
@@ -71,35 +72,40 @@ private theorem kostantTensorMap_comp_map {I' J' : Type*} {e' : I' → M} {h' : 
       ((Algebra.TensorProduct.map F F).restrictScalars ℤ).comp (kostantTensorMap e h) :=
   Algebra.TensorProduct.ext' fun x y => by simp [hφ]
 
-private theorem kostantTensorMap_map_restriction (t : K e h ⊗[ℤ] K e h) :
-    kostantTensorMap (fun i => f (e i)) (fun i => f (h i))
-        (Algebra.TensorProduct.map (kostantRestriction f e h) (kostantRestriction f e h) t) =
-      Algebra.TensorProduct.map (map ℚ f) (map ℚ f) (kostantTensorMap e h t) :=
-  DFunLike.congr_fun (kostantTensorMap_comp_map e h _ _ (coe_kostantRestriction f e h)) t
+/-- An integral algebra map between Kostant forms that restricts a rational bialgebra homomorphism
+is a bialgebra homomorphism. -/
+private noncomputable def kostantFormHomOfRestrict {I' J' : Type*} {e' : I' → M} {h' : J' → M}
+    (φ : K e h →ₐ[ℤ] kostantForm e' h')
+    (F : U →ₐc[ℚ] _root_.UniversalEnvelopingAlgebra ℚ M)
+    (hφ : ∀ x, (φ x : _root_.UniversalEnvelopingAlgebra ℚ M) = F x) :
+    K e h →ₐc[ℤ] kostantForm e' h' :=
+  .ofAlgHom φ
+    (by
+      ext x
+      apply Int.cast_injective (α := ℚ)
+      simp only [AlgHom.comp_apply, Bialgebra.counitAlgHom_apply, kostantForm_counit,
+        AlgHom.toLinearMap_apply, intCast_kostantFormCounit_apply, hφ]
+      -- The underlying algebra homomorphism of `F` has the values of `F` by definition.
+      exact DFunLike.congr_fun (BialgHom.counitAlgHom_comp F) (x : U))
+    (by
+      ext x
+      apply kostantTensorMap_injective e' h'
+      have ht := DFunLike.congr_fun
+        (kostantTensorMap_comp_map e h φ (AlgHom.ofClass F) hφ) (kostantFormComul e h x)
+      simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+        kostantTensorMap_kostantFormComul_apply] at ht
+      simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, kostantForm_comul,
+        AlgHom.toLinearMap_apply, kostantTensorMap_kostantFormComul_apply, hφ]
+      -- As above, for `F` and for the two factors of `F ⊗ F`.
+      exact ht.trans (DFunLike.congr_fun (BialgHom.map_comp_comulAlgHom F) (x : U)))
 
 /-- A Lie homomorphism induces a bialgebra homomorphism of the Kostant integral forms
 attached to a family and its image. Thus comultiplication and counit commute with integral
 transport, before extending scalars to the rationals. -/
 noncomputable def kostantFormMap :
     K e h →ₐc[ℤ] kostantForm (fun i => f (e i)) (fun i => f (h i)) :=
-  .ofAlgHom (kostantRestriction f e h)
-    (by
-      ext x
-      apply Int.cast_injective (α := ℚ)
-      simp only [AlgHom.comp_apply, Bialgebra.counitAlgHom_apply, kostantForm_counit,
-        AlgHom.toLinearMap_apply, intCast_kostantFormCounit_apply, coe_kostantRestriction]
-      simpa only [AlgHom.comp_apply, mapBialgHom_toAlgHom,
-        Bialgebra.counitAlgHom_apply] using
-        DFunLike.congr_fun (BialgHom.counitAlgHom_comp (mapBialgHom ℚ f)) (x : U))
-    (by
-      ext x
-      apply kostantTensorMap_injective (fun i => f (e i)) (fun i => f (h i))
-      simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, kostantForm_comul,
-        AlgHom.toLinearMap_apply, kostantTensorMap_map_restriction,
-        kostantTensorMap_kostantFormComul_apply, coe_kostantRestriction]
-      simpa only [AlgHom.comp_apply, mapBialgHom_toAlgHom,
-        Bialgebra.comulAlgHom_apply] using
-        DFunLike.congr_fun (BialgHom.map_comp_comulAlgHom (mapBialgHom ℚ f)) (x : U))
+  kostantFormHomOfRestrict e h (kostantRestriction f e h) (mapBialgHom ℚ f)
+    fun x => (coe_kostantRestriction f e h x).trans (by simp [← mapBialgHom_toAlgHom])
 
 /-- The integral bialgebra map agrees with the rational enveloping-algebra map. -/
 @[simp]
@@ -199,35 +205,22 @@ theorem coe_kostantFormBialgEquiv_symm_apply (g : L ≃ₗ⁅ℚ⁆ M) (e : I �
 
 variable {I' J' : Type*} {e' : I' → L} {h' : J' → L}
 
-private theorem kostantTensorMap_map_subringCongr (heq : K e h = K e' h')
-    (t : K e h ⊗[ℤ] K e h) :
-    kostantTensorMap e' h' (Algebra.TensorProduct.map
-        (RingEquiv.subringCongr heq).toIntAlgEquiv.toAlgHom
-        (RingEquiv.subringCongr heq).toIntAlgEquiv.toAlgHom t) = kostantTensorMap e h t := by
-  have := DFunLike.congr_fun (kostantTensorMap_comp_map e h
-    (RingEquiv.subringCongr heq).toIntAlgEquiv.toAlgHom (AlgHom.id ℚ U) fun x => by simp) t
-  simpa using this
+/-- The inclusion of a Kostant form in a larger one is a bialgebra homomorphism. -/
+noncomputable def kostantFormInclusion (hle : K e h ≤ K e' h') : K e h →ₐc[ℤ] K e' h' :=
+  kostantFormHomOfRestrict e h (Subring.inclusion hle).toIntAlgHom (BialgHom.id ℚ U)
+    fun _ => by simp
+
+/-- The inclusion of Kostant forms is the identity on underlying elements. -/
+@[simp]
+theorem coe_kostantFormInclusion_apply (hle : K e h ≤ K e' h') (x : K e h) :
+    (kostantFormInclusion e h hle x : U) = x :=
+  (rfl)
 
 /-- Two families that generate the same Kostant form give the same integral bialgebra: the
 identity on underlying elements is a bialgebra equivalence. -/
 noncomputable def kostantFormBialgEquivOfEq (heq : K e h = K e' h') : K e h ≃ₐc[ℤ] K e' h' :=
-  .ofAlgEquiv (RingEquiv.subringCongr heq).toIntAlgEquiv
-    (by
-      ext x
-      apply Int.cast_injective (α := ℚ)
-      simp only [AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, RingEquiv.coe_toIntAlgEquiv,
-        Function.comp_apply, Bialgebra.counitAlgHom_apply, kostantForm_counit,
-        AlgHom.toLinearMap_apply, intCast_kostantFormCounit_apply,
-        RingEquiv.coe_subringCongr_apply])
-    (by
-      ext x
-      apply kostantTensorMap_injective e' h'
-      simp only [AlgHom.coe_comp, Function.comp_apply, Bialgebra.comulAlgHom_apply,
-        kostantForm_comul, AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom,
-        RingEquiv.coe_toIntAlgEquiv, kostantTensorMap_kostantFormComul_apply,
-        RingEquiv.coe_subringCongr_apply]
-      exact (kostantTensorMap_map_subringCongr e h heq _).trans
-        (kostantTensorMap_kostantFormComul_apply e h x))
+  .ofBialgHom (kostantFormInclusion e h heq.le) (kostantFormInclusion e' h' heq.ge)
+    (BialgHom.ext fun _ => Subtype.ext <| by simp) (BialgHom.ext fun _ => Subtype.ext <| by simp)
 
 /-- The bialgebra equivalence between equal Kostant forms is the identity on underlying
 elements. -/
