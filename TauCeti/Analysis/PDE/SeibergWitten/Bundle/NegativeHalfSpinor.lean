@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Spinor
-public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line.Basic
+public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
 public import TauCeti.Geometry.Symplectic.Complex.ZeroOneCovector
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 import TauCeti.Geometry.Symplectic.Complex.AntilinearPart

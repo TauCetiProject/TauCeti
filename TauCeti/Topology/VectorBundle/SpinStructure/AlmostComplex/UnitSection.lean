@@ -170,8 +170,8 @@ theorem isLocallyTrivialReduction_unitaryFrames_inter_sectionFrames
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
   refine isLocallyTrivialReduction_of_forall_exists_section fun x ↦ ?_
   -- A continuous local unitary frame `τ` near `x`.
-  obtain ⟨t, hxt, -⟩ :=
-    exists_trivialization_unitaryFrames hJ hJ₂ hJ₀ finrank_euclideanSpace_fin hF x
+  obtain ⟨t, hxt, -⟩ := isLocallyTrivialReduction_iff.1
+    (isLocallyTrivialReduction_unitaryFrames hJ hJ₂ hJ₀ finrank_euclideanSpace_fin hF) x
   let τ : B → OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin 4)) := fun b ↦
     (t.toOpenPartialHomeomorph.symm (b, 1) : unitaryFrames F J J₀)
   have hτ : ContinuousOn τ t.baseSet :=
@@ -340,7 +340,7 @@ private theorem continuous_toCanonicalSpinC :
         (unitarySectionFrameLift hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁).P ↦
       (⟨p.proj, toUnitaryFrame hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁ p.snd⟩ :
         TotalSpace (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ hF).P) := by
-    refine (isInducing_reductionLift_toFrame _).continuous_iff.2 ?_
+    refine (isInducing_unitaryFrameLift_toFrame hJ hJ₂ hJ₀ hF).continuous_iff.2 ?_
     refine (unitarySectionFrameLift hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁).continuous_toFrame.congr
       fun p ↦ ?_
     -- Both sides are the frame underlying `p`: `toUnitaryFrame` only forgets the condition

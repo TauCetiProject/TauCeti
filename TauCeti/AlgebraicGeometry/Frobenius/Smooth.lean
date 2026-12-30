@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 public import Mathlib.AlgebraicGeometry.ResidueField
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # The relative Frobenius of a smooth morphism is finite locally free
@@ -43,6 +44,8 @@ of a scheme étale over `𝔸(Fin n; S)` is flat of rank `p ^ n`
   `AlgebraicGeometry.Scheme.Hom.locallyOfFinitePresentation_iterateRelativeFrobenius`).
 * `AlgebraicGeometry.Scheme.Hom.finrank_relativeFrobenius_of_smoothOfRelativeDimension`: for `π`
   smooth of relative dimension `n`, the relative Frobenius has constant rank `p ^ n`.
+* `AlgebraicGeometry.Scheme.Hom.finrank_relativeFrobenius_of_smooth`: for smooth `π` of relative
+  dimension `d x` near each point `x`, the rank at the point corresponding to `x` is `p ^ d x`.
 * `Scheme.Hom.finrank_relativeFrobenius_of_smoothOfRelativeDimension_fromSpecResidueField`:
   for finite flat relative Frobenius, the rank at points over `s` is `p ^ n` if the fibre over
   `s` is smooth of dimension `n`.
@@ -95,6 +98,43 @@ theorem finrank_relativeFrobenius_of_smoothOfRelativeDimension (n : ℕ)
   let g' (i : 𝒰.I₀) : 𝒰.X i ⟶ 𝔸(ULift.{u} (Fin n); S) := g i
   have (i : 𝒰.I₀) : Etale (g' i) := (hg i).1
   simpa using finrank_relativeFrobenius_of_openCover π hS 𝒰 g' fun i ↦ (hg i).2
+
+omit [Smooth π] in
+/-- **The rank of the relative Frobenius near a point.** Let the relative Frobenius of `π : X ⟶ S`
+be finite and flat, and let the restriction of `π` to an open subscheme `V` of `X` be smooth of
+relative dimension `n`. Then the relative Frobenius of `X` has rank `p ^ n` at every point of the
+twist `X^{(p)}` that lies over `V`. -/
+theorem finrank_relativeFrobenius_apply_of_fst_mem [Flat (π.relativeFrobenius p hS)]
+    [IsFinite (π.relativeFrobenius p hS)] (V : X.Opens) (n : ℕ)
+    [SmoothOfRelativeDimension n (V.ι ≫ π)] (y : ↥(pullback π (S.frobenius p hS)))
+    (hy : pullback.fst π (S.frobenius p hS) y ∈ V) :
+    (π.relativeFrobenius p hS).finrank y = p ^ n := by
+  have h := (isPullback_relativeFrobenius_of_etale hS π V.ι rfl).flip
+  -- The twist of `V` maps onto the part of the twist of `X` over `V`.
+  obtain ⟨z, rfl⟩ : y ∈ Set.range (pullback.map (V.ι ≫ π) (S.frobenius p hS) π (S.frobenius p hS)
+      V.ι (𝟙 S) (𝟙 S) (by simp) (by simp)) := by
+    rw [Scheme.Pullback.range_map, Scheme.Opens.range_ι]
+    exact ⟨hy, pullback.snd π (S.frobenius p hS) y, by simp⟩
+  rw [← finrank_of_isPullback _ _ _ _ h,
+    finrank_relativeFrobenius_of_smoothOfRelativeDimension _ hS n]
+
+omit [Smooth π] in
+/-- **The rank of the relative Frobenius of a smooth morphism.** Let `π : X ⟶ S` be smooth of
+relative dimension `d x` on a neighborhood of each point `x` of `X`. The relative Frobenius of `X`,
+which is finite locally free, has rank `p ^ d x` at the point of the twist `X^{(p)}` that
+corresponds to `x`. The relative dimension may vary with `x`. -/
+theorem finrank_relativeFrobenius_of_smooth (d : X → ℕ)
+    (hd : ∀ x, ∃ V : X.Opens, x ∈ V ∧ SmoothOfRelativeDimension (d x) (V.ι ≫ π)) :
+    (π.relativeFrobenius p hS).finrank =
+      fun y ↦ p ^ d (pullback.fst π (S.frobenius p hS) y) := by
+  choose V hV hVd using hd
+  have : IsZariskiLocalAtSource @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
+  have : Smooth π :=
+    IsZariskiLocalAtSource.of_forall_exists_ι_comp fun x ↦
+      ⟨V x, hV x, have := hVd x; SmoothOfRelativeDimension.smooth (d x) _⟩
+  ext y
+  have := hVd (pullback.fst π (S.frobenius p hS) y)
+  exact π.finrank_relativeFrobenius_apply_of_fst_mem hS (V _) _ y (hV _)
 
 omit [Smooth π] in
 /-- If relative Frobenius is finite flat and the fibre over `s` is smooth of relative dimension

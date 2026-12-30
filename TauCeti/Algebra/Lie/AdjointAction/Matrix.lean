@@ -24,7 +24,9 @@ Over any commutative ring, the matrix of a nilpotent `ad y` is nilpotent
 (`Module.Basis.isNilpotent_toMatrixAlgEquiv_ad`), and the invertible matrix `Module.Basis.toGL` of
 the inner automorphism `exp (ad y)` is the exponential of that matrix (`Module.Basis.toGL_expAd`).
 Conjugating the matrix of `ad x` by the matrix of a Lie automorphism `e` gives the matrix of
-`ad (e x)` (`Module.Basis.toGL_mul_toMatrixAlgEquiv_ad_mul_inv`).
+`ad (e x)` (`Module.Basis.toGL_mul_toMatrixAlgEquiv_ad_mul_inv`), and the matrix of an endomorphism
+commutes with the matrix of `ad y` exactly when the endomorphism commutes with bracketing by `y`
+(`Module.Basis.commute_toMatrix_ad_iff`).
 -/
 
 public section
@@ -44,6 +46,15 @@ variable {R : Type*} [CommRing R] [LieAlgebra R L] {ι : Type*} [Fintype ι] [De
 theorem isNilpotent_toMatrixAlgEquiv_ad {x : L} (hx : IsNilpotent (ad R L x)) :
     IsNilpotent (LinearMap.toMatrixAlgEquiv b (ad R L x)) :=
   hx.map (LinearMap.toMatrixAlgEquiv b)
+
+/-- The matrix of an endomorphism `f` commutes with the matrix of `ad y` exactly when `f`
+commutes with bracketing by `y`. -/
+theorem commute_toMatrix_ad_iff {f : Module.End R L} {y : L} :
+    Commute (LinearMap.toMatrix b b f) (LinearMap.toMatrix b b (ad R L y)) ↔
+      ∀ x, f ⁅y, x⁆ = ⁅y, f x⁆ := by
+  rw [commute_iff_eq, ← LinearMap.toMatrix_mul, ← LinearMap.toMatrix_mul,
+    (LinearMap.toMatrix b b).injective.eq_iff, LinearMap.ext_iff]
+  simp
 
 /-- Conjugating the matrix of `ad x` by the invertible matrix of a Lie automorphism `e` gives the
 matrix of `ad (e x)`. -/
