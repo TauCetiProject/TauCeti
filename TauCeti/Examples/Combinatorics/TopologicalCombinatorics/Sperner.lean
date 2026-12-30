@@ -102,48 +102,6 @@ theorem isSpernerLabelling_leastPositiveLabel (hN : 0 < N) :
 
 /-! ### The corner cell at `(0, …, 0, N)` -/
 
-/-- For `N > 0`, the only cell with base point `(0, …, 0, N)` is the one whose steps are taken in
-decreasing order, from the last step `e_(n-1) - e_n` down to `e_0 - e_1`. -/
-theorem single_last_mem_kuhnCells_iff (hN : 0 < N) {σ : Equiv.Perm (Fin n)} :
-    (Pi.single (Fin.last n) (N : ℤ), σ) ∈ kuhnCells n N ↔ σ = Fin.revPerm := by
-  have hpre (j : Fin n) : prefixSum (j.val + 1) (Pi.single (Fin.last n) (N : ℤ)) = 0 := by
-    rw [prefixSum_single, Fin.val_last, ite_eq_right_iff]
-    omega
-  simp only [mem_kuhnCells_iff_prefixSum, hpre, Finset.sum_pi_single', mem_univ, ite_true, le_refl,
-    Nat.cast_pos, hN, and_self, true_and, monotone_const, implies_true, true_implies]
-  constructor
-  · intro h
-    -- `σ⁻¹ ∘ rev` is strictly monotone, hence the identity
-    have hmono : StrictMono (σ.symm ∘ Fin.rev) := fun i j hij ↦ h (Fin.rev_lt_rev.2 hij)
-    refine Equiv.ext fun k ↦ ?_
-    have := congrFun hmono.eq_id (Fin.rev (σ k))
-    simp only [Function.comp_apply, Fin.rev_rev, id_eq, Equiv.symm_apply_apply] at this
-    exact (Fin.rev_rev (σ k)).symm.trans (congrArg Fin.rev this).symm
-  · rintro rfl i j hij
-    simpa [Fin.revPerm_symm] using hij
-
-/-- The partial sums of the vertex `t` of the corner cell: `x₀ + ⋯ + xⱼ` is `1` once the step
-`e_j - e_(j+1)` has been taken, and `0` before. -/
-theorem prefixSum_kuhnVertex_single_last_revPerm (t : Fin (n + 1)) (j : Fin n) :
-    prefixSum (j.val + 1) (kuhnVertex (Pi.single (Fin.last n) (N : ℤ)) Fin.revPerm t) =
-      if j.rev.castSucc < t then 1 else 0 := by
-  rw [prefixSum_kuhnVertex, prefixSum_single, Fin.val_last, ite_eq_right_iff.2 (by omega), zero_add,
-    Fin.revPerm_symm, Fin.revPerm_apply]
-
-/-- The vertex `t` of the corner cell is `e_(n-t) + (N - 1) e_n`: the base point `(0, …, 0, N)` for
-`t = 0`, and otherwise the base point with one unit moved from the last coordinate to the
-coordinate `n - t`. -/
-theorem kuhnVertex_single_last_revPerm (t : Fin (n + 1)) :
-    kuhnVertex (Pi.single (Fin.last n) (N : ℤ)) Fin.revPerm t =
-      Pi.single t.rev 1 + Pi.single (Fin.last n) ((N : ℤ) - 1) := by
-  refine eq_of_sum_eq_of_forall_prefixSum_eq ?_ fun j ↦ ?_
-  · simp only [sum_kuhnVertex, Pi.add_apply, sum_add_distrib, sum_pi_single', mem_univ, ite_true]
-    omega
-  · rw [prefixSum_kuhnVertex_single_last_revPerm, prefixSum_add, prefixSum_single, prefixSum_single,
-      Fin.val_last, ite_eq_right_iff.2 (by omega : n < j.val + 1 → (N : ℤ) - 1 = 0), add_zero]
-    simp only [Fin.lt_def, Fin.val_castSucc, Fin.val_rev]
-    split_ifs <;> omega
-
 /-- The vertex `t` of the corner cell carries the label `n - t`. -/
 theorem leastPositiveLabel_kuhnVertex_single_last_revPerm (t : Fin (n + 1)) :
     leastPositiveLabel (kuhnVertex (Pi.single (Fin.last n) (N : ℤ)) Fin.revPerm t) = t.rev := by
@@ -207,12 +165,6 @@ positive scale. -/
 theorem card_fullyLabelledCells_leastPositiveLabel (hN : 0 < N) :
     #(fullyLabelledCells n N leastPositiveLabel) = 1 := by
   rw [fullyLabelledCells_leastPositiveLabel hN, card_singleton]
-
-/-- The base point `(0, …, 0, N)` of the corner cell has owner `0`. -/
-@[simp] theorem kuhnOwner_single_last : kuhnOwner (Pi.single (Fin.last n) (N : ℤ)) = 0 := by
-  apply (ZMod.finEquiv (n + 1)).injective
-  rw [finEquiv_kuhnOwner, sum_eq_single (Fin.last n) (fun i _ hi ↦ by simp [hi]) (by simp)]
-  simp
 
 /-- **Owners in the fully labelled corner cell**: if every agent labels by the least positive
 coordinate, then at the vertex of the corner cell owned by `p` the label is `n - p`, so the agents

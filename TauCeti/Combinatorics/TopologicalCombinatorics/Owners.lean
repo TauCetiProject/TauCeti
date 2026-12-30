@@ -130,4 +130,11 @@ theorem labels_kuhnVertexByOwner_bijective_iff {α : Type*} {n : ℕ} (v : Fin (
     (kuhnOwner_kuhnVertex_bijective v σ).of_comp_iff
       (fun p => L p (kuhnVertexByOwner v σ p)) |>.symm
 
+/-- The base point `(0, …, 0, N)` of the corner cell has owner `0`. -/
+@[simp] theorem kuhnOwner_single_last {n N : ℕ} :
+    kuhnOwner (Pi.single (Fin.last n) (N : ℤ)) = 0 := by
+  apply (ZMod.finEquiv (n + 1)).injective
+  rw [finEquiv_kuhnOwner, Finset.sum_eq_single (Fin.last n) (fun i _ hi ↦ by simp [hi]) (by simp)]
+  simp
+
 end TauCeti.TopologicalCombinatorics
