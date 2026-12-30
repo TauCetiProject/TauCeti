@@ -142,27 +142,13 @@ theorem pairThetaKernel_theta (W : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrim
     (O.pairThetaKernel W h₄ h₇ hθ).θ = θ :=
   W.pairThetaKernel_theta (O.charWAut W) (O.charVAut W) h₄ h₇ hθ
 
-private theorem det_ofFinite_eq_detNormOne {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ)
-    (k : finiteAdelicUnitaryGroup E ι) :
-    adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s k) = detNormOne E ι k :=
-  Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite k)
-
-private theorem normOneRestriction_upsilon_det_ofFinite (W : WeilData Φ)
-    {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ)
-    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι) :
-    HeckeCharacter.normOneRestriction W.υ
-      (adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s k)) = 1 := by
-  rw [det_ofFinite_eq_detNormOne]
-  simpa using (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := ∅)).apply_detNormOne
-    ⟨k, hk⟩
-
 /-- On determinants of integral finite points of `U(V)`, `O.charWAut` is `1`. -/
 theorem coe_charWAut_det_ofFinite (W : WeilData Φ) {k' : finiteAdelicUnitaryGroup E (Fin n)}
     (hk' : k' ∈ integralAdelicUnitaryGroup E (Fin n)) :
     ((O.charWAut W).val (adelicUnitaryGroup.det E 1 (adelicUnitaryGroup.ofFinite E 1 k')) : ℂ) =
       1 := by
-  rw [O.coe_charWAut_apply, charW_apply, normOneRestriction_upsilon_det_ofFinite W 1 hk', one_pow,
-    Circle.coe_one]
+  rw [charWAut_def, Subgroup.coe_pow, _root_.pow_apply,
+    W.isSplitting.normOneAutomorphicRestriction_det_ofFinite 1 hk', one_pow, Units.val_one]
 
 /-- On determinants of integral finite points of `U(W)`, `O.charVAut` is the product of
 `O.chosenDetChar` and the tame parts at the twist places applied to the determinants of the
@@ -174,12 +160,15 @@ theorem coe_charVAut_det_ofFinite (W : WeilData Φ) {k : finiteAdelicUnitaryGrou
       (O.chosenDetChar (fun w ↦ residueProj E r w.val ⟨k, hk⟩) : ℂ) *
         ∏ w : O.twist,
           (O.twistTamePart w (GeneralLinearGroup.det (residueProj E r w.val ⟨k, hk⟩)) : ℂ) := by
-  rw [O.coe_charVAut_apply, charV_apply, normOneRestriction_upsilon_det_ofFinite W O.signs hk,
-    one_pow, mul_one, det_ofFinite_eq_detNormOne]
-  have hker : normOneIdelesEquivKer E⁺ E (detNormOne E r k) =
-      detNormOne E r k :=
+  rw [charVAut_def, Subgroup.coe_mul, Subgroup.coe_pow, _root_.mul_apply, _root_.pow_apply,
+    W.isSplitting.normOneAutomorphicRestriction_det_ofFinite O.signs hk, one_pow, mul_one,
+    coe_circleNormOneAutomorphicCharacter_apply, ContinuousMonoidHom.coe_comp,
+    Function.comp_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom]
+  have hker : normOneIdelesEquivKer E⁺ E
+      (adelicUnitaryGroup.det E O.signs (adelicUnitaryGroup.ofFinite E O.signs k)) =
+      adelicUnitaryGroup.det E O.signs (adelicUnitaryGroup.ofFinite E O.signs k) :=
     Subtype.ext (by simp)
-  rw [hker, O.hasWeightTamePart.apply_detNormOne ⟨k, hk⟩]
+  rw [hker, O.hasWeightTamePart.apply_det_ofFinite O.signs ⟨k, hk⟩]
   classical
   rw [Circle.coe_prod, ← Fintype.prod_equiv
     (Equiv.Finset.disjUnionEquiv O.chosen O.twist O.disjoint) _ _ (fun _ ↦ rfl),

@@ -13,8 +13,9 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
-import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -161,13 +162,11 @@ theorem map_quotientCompletedIdealResidue_kronecker_mulVec {κ : Type*} [Fintype
       (((integralAdelicUnitaryReduction E κ N k')⁻¹ : GL κ _) : Matrix κ κ _) *
         Matrix.of (Function.curry y) *
         ((integralAdelicUnitaryReduction E ι N k : GL ι _) : Matrix ι ι _) := by
-    -- `Matrix.of` is definitionally the identity on functions, so
-    -- `Function.uncurry (Matrix.of (Function.curry y)) = y` (`Function.uncurry_curry`) and
-    -- `Matrix.of (Function.curry (Function.uncurry Z)) = Z` (`Function.curry_uncurry`).
-    have hy : y = Function.uncurry (Matrix.of (Function.curry y)) :=
-      (Function.uncurry_curry y).symm
-    conv_lhs => rw [hy, Matrix.kronecker_mulVec_uncurry, Matrix.transpose_transpose]
-    exact Function.curry_uncurry _
+    simpa only [Units.smul_def, smul_eq_mulVec, GeneralLinearGroup.coe_kroneckerHom,
+      GeneralLinearGroup.coe_inv_inverseTranspose, Matrix.transpose_transpose] using
+      GeneralLinearGroup.of_curry_kroneckerHom_smul
+        (integralAdelicUnitaryReduction E κ N k')⁻¹
+        (GeneralLinearGroup.inverseTranspose (integralAdelicUnitaryReduction E ι N k))⁻¹ y
   rw [hmul, Matrix.map_mul, Matrix.map_mul,
     residueProj_eq_map_integralAdelicUnitaryReduction hw,
     residueProj_eq_map_integralAdelicUnitaryReduction hw,

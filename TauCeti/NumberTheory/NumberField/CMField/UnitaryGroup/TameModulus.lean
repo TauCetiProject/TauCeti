@@ -41,9 +41,12 @@ components of `k` at `Q`. The restriction `υ_1` of a splitting character `υ` t
   `ν(det k) = χ_Q(det k_Q)`.
 * `TauCeti.CMType.HasWeightTamePart.apply_detNormOne_eq_semilocalCharacter_of_mem_integralOn`:
   `ν(det g) = χ_Q(det g_Q)` for every `g ∈ G_f` integral outside `Q ∪ conj Q`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.normOneAutomorphicRestriction_detNormOne`:
-  `υ_1(det k) = 1`.
-* `TauCeti.CMType.HasWeightTamePart.apply_detNormOne`: `ν(det k) = ∏_{v ∈ Q} ψ_v(det(k mod v))`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.normOneAutomorphicRestriction_detNormOne`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.normOneAutomorphicRestriction_det_ofFinite`:
+  `υ_1(det k) = 1` and `υ_1(det (1, k)) = 1`.
+* `TauCeti.CMType.HasWeightTamePart.apply_detNormOne`: `ν(det k) = ∏_{v ∈ Q} ψ_v(det(k mod v))`,
+  and `TauCeti.CMType.HasWeightTamePart.apply_det_ofFinite`: the same for `k` as a point of the
+  adelic group.
 * `TauCeti.CMType.IsTameFor.apply_detNormOne`: `ν(det k) = χ(det(k mod 𝔪))`, and
   `TauCeti.CMType.IsTameFor.apply_det_ofFinite`: the same for `k` as a point of the adelic group.
 * `TauCeti.CMType.HasWeightTamePart.apply_detNormOne_eq_one_of_mem_principalUnitaryLevel`,
@@ -98,6 +101,19 @@ theorem HasWeightTamePart.apply_detNormOne {Q : Finset (HeightOneSpectrum (𝓞 
   congr 1
   exact Subtype.ext <| (congrArg (IdeleGroup.toFiniteIdele (𝓞 E) E) (coe_detNormOne _)).trans
     (IdeleGroup.toFiniteIdele_ofFiniteIdele (𝓞 E) E _)
+
+/-- If `ν` has weight `e` and tame part `ψ` on `Q`, then
+`ν(det (1, k)) = ∏_{v ∈ Q} ψ_v(det(k mod v))` for the point `(1, k)` of the adelic unitary group
+of any signs with finite part `k ∈ K₀`. -/
+theorem HasWeightTamePart.apply_det_ofFinite {Q : Finset (HeightOneSpectrum (𝓞 E))}
+    {e : InfinitePlace E → ℤ}
+    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    {ν : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ ν) (s : ι → ℤˣ)
+    (k : integralAdelicUnitaryGroup E ι) :
+    ν (adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s k)) =
+      ∏ v : Q, ψ v (GeneralLinearGroup.det (residueProj E ι v.val k)) := by
+  rw [← h.apply_detNormOne]
+  exact congrArg ν (Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite _))
 
 /-- **Characters on determinants of a principal level.** If `ν` has weight `e` and a tame part `ψ`
 that is trivial at the places not dividing `N`, then `ν(det k) = 1` for `k` in the principal level
@@ -281,6 +297,16 @@ theorem normOneAutomorphicRestriction_detNormOne {υ : HeckeCharacter E} (hυ : 
     (normOneAutomorphicRestriction υ).val (finiteAdelicUnitaryGroup.detNormOne E ι k) = 1 := by
   rw [normOneAutomorphicRestriction_apply, finiteAdelicUnitaryGroup.coe_detNormOne]
   exact hυ.apply_ofFiniteIdele (integralAdelicUnitaryGroup.det_mem_integralUnits ⟨k, hk⟩)
+
+/-- The restriction `υ_1` of a splitting character `υ` to the norm-one ideles is `1` at the
+determinant of `(1, k)` in the adelic unitary group of any signs, for `k ∈ K₀`. -/
+theorem normOneAutomorphicRestriction_det_ofFinite {υ : HeckeCharacter E} (hυ : υ.IsSplitting Φ)
+    (s : ι → ℤˣ) {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι) :
+    (normOneAutomorphicRestriction υ).val
+        (adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s k)) = 1 := by
+  rw [← hυ.normOneAutomorphicRestriction_detNormOne hk]
+  exact congrArg (normOneAutomorphicRestriction υ).val
+    (Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite k))
 
 end TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting
 
