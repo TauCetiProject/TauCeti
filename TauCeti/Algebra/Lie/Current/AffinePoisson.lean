@@ -233,6 +233,19 @@ theorem algHom_ext_of_forall_hamiltonian {S : Type*} [Semiring S] [Algebra k S] 
   algHom_ext_of_continuous hφ hψ fun i j ↦ by
     rw [← hamiltonian_single_tmul b, h]
 
+/-- A continuous linear map `φ` on the functions on connections takes `H_x` to `ℓ x`, for a
+continuous linear map `ℓ` on the currents, if it takes every coordinate `q_(i,j)` to the value of
+`ℓ` at the mode `t^(-1-j) ⊗ b i`. -/
+theorem apply_hamiltonian_eq_of_continuous {M : Type*} [AddCommMonoid M] [Module k M]
+    [TopologicalSpace M] [T2Space M] {φ : LaurentCoordinateAlgebra ι k →ₗ[k] M}
+    (hφ : Continuous φ) {ℓ : currentAlgebra k L →ₗ[k] M} (hℓ : Continuous ℓ)
+    (h : ∀ i j, φ (coord i j) = ℓ (HahnSeries.single (-1 - j) 1 ⊗ₜ b i)) (x : currentAlgebra k L) :
+    φ (hamiltonian b x) = ℓ x := by
+  refine LinearMap.congr_fun (linearMap_ext_of_continuous b.span_eq (φ := φ ∘ₗ hamiltonian b)
+    (hφ.comp (continuous_hamiltonian b)) hℓ ?_) x
+  rintro n _ ⟨i, rfl⟩
+  simpa [← hamiltonian_single_tmul b] using h i (-1 - n)
+
 end Hamiltonian
 
 /-! ### Extension of linear maps on the currents -/
@@ -273,13 +286,9 @@ end Module
 @[simp]
 theorem hamiltonianLift_hamiltonian [LieRing L] [LieAlgebra k L] (b : Basis ι k L)
     (ℓ : currentAlgebra k L →L[k] S) (x : currentAlgebra k L) :
-    hamiltonianLift b ℓ (hamiltonian b x) = ℓ x := by
-  refine LinearMap.congr_fun (linearMap_ext_of_continuous b.span_eq
-    (φ := (hamiltonianLift b ℓ).toLinearMap ∘ₗ hamiltonian b) (ψ := ℓ.toLinearMap)
-    ((continuous_hamiltonianLift b ℓ).comp (continuous_hamiltonian b)) ℓ.continuous ?_) x
-  rintro n _ ⟨i, rfl⟩
-  obtain ⟨j, rfl⟩ : ∃ j, n = -1 - j := ⟨-1 - n, by ring⟩
-  simp [hamiltonian_single_tmul]
+    hamiltonianLift b ℓ (hamiltonian b x) = ℓ x :=
+  apply_hamiltonian_eq_of_continuous b (φ := (hamiltonianLift b ℓ).toLinearMap)
+    (continuous_hamiltonianLift b ℓ) ℓ.continuous (hamiltonianLift_coord b ℓ) x
 
 end Lift
 
@@ -687,22 +696,11 @@ theorem evalConnection_hamiltonian_eq_relativeResidueProductPairing {S : Type*} 
   -- Both sides are continuous in `x`, and on the modes this is the definition of the coordinates.
   let _ : TopologicalSpace S := ⊥
   have : DiscreteTopology S := ⟨rfl⟩
-  refine LinearMap.congr_fun (linearMap_ext_of_continuous b.span_eq
-    (φ := (evalConnection b κ A).toLinearMap ∘ₗ hamiltonian b)
-    ((continuous_evalConnection b κ A).comp (continuous_hamiltonian b))
-    (isLocallyConstant_relativeResidueProductPairing κ A).continuous ?_) x
-  rintro n _ ⟨i, rfl⟩
-  obtain ⟨j, rfl⟩ : ∃ j, n = -1 - j := ⟨-1 - n, by ring⟩
-  simp [hamiltonian_single_tmul, connectionCoordinates_apply,
-    relativeResidueProductPairing_single_tmul_right]
-
-/-- The value of the linear function of the mode `t^(-1-j) ⊗ x` at a connection `d + A dt` over a
-commutative `k`-algebra is the coefficient of order `j` of `κ(A, x)`. -/
-theorem evalConnection_hamiltonian_single_tmul {S : Type*} [CommRing S] [Algebra k S]
-    (A : S⸨X⸩ ⊗[k] L) (j : ℤ) (x : L) :
-    evalConnection b κ A (hamiltonian b (HahnSeries.single (-1 - j) 1 ⊗ₜ x)) =
-      (LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ x)).coeff j := by
-  simp [relativeResidueProductPairing_single_tmul_right]
+  exact apply_hamiltonian_eq_of_continuous b (φ := (evalConnection b κ A).toLinearMap)
+    (continuous_evalConnection b κ A)
+    (isLocallyConstant_relativeResidueProductPairing κ A).continuous
+    (fun i j ↦ by
+      simp [connectionCoordinates_apply, relativeResidueProductPairing_single_tmul_right]) x
 
 /-- **The value of a linear function at a connection** is the residue pairing:
 `H_x(A) = Res κ(A, x) dt`. -/

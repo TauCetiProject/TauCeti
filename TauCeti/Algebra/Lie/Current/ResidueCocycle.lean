@@ -287,18 +287,17 @@ variable {R L} (S : Type*) [CommRing S] [Algebra R S]
 `S`, it takes `A ∈ S⸨X⸩ ⊗[R] L` and a current `u` over `R` to `Res Φ(A, u) dt ∈ S`, for the
 `S⸨X⸩`-bilinear extension of `Φ`. On pure tensors it is `(f ⊗ x, g ⊗ y) ↦ Res(f g dt) Φ(x, y)`. -/
 def relativeResidueProductPairing : S⸨X⸩ ⊗[R] L →ₗ[S] currentAlgebra R L →ₗ[R] S :=
-  LinearMap.mk₂' S R (fun A u ↦ (LinearMap.BilinForm.baseChange S⸨X⸩ Φ A
-      ((HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor L u)).coeff (-1))
-    (fun A B u ↦ by simp) (fun c A u ↦ by rw [LinearMap.map_smul_of_tower]; simp)
-    (fun A u v ↦ by simp) (fun r A u ↦ by simp)
+  (((LinearMap.BilinForm.baseChange S⸨X⸩ Φ).restrictScalars₁₂ S R).compl₂
+    ((HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor L)).compr₂
+      (HahnSeries.coeff.linearMap (-1))
 
 variable {S} (A : S⸨X⸩ ⊗[R] L)
 
 /-- The relative residue product pairing is the residue of the `S⸨X⸩`-bilinear extension of `Φ`. -/
 theorem relativeResidueProductPairing_apply (u : currentAlgebra R L) :
     relativeResidueProductPairing Φ S A u = (LinearMap.BilinForm.baseChange S⸨X⸩ Φ A
-      ((HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor L u)).coeff (-1) :=
-  (rfl)
+      ((HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor L u)).coeff (-1) := by
+  simp [relativeResidueProductPairing]
 
 /-- The relative residue product pairing on pure tensors. -/
 @[simp]
