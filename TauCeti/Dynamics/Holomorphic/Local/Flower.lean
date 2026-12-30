@@ -38,6 +38,9 @@ has both.
 ## Main definitions
 
 * `TauCeti.flowerPetal n c R`: an explicit petal of order `n` around the vector `c`.
+* `TauCeti.petalCoord n a`: the coordinate `w = -1 / (n a z ^ n)` in which a germ
+  `z + a z ^ (n + 1) + ⋯` is close to the translation by `1`.
+* `TauCeti.petalInv n c`: its inverse on the petals around `c`.
 
 ## Main results
 
@@ -49,6 +52,8 @@ has both.
   `TauCeti.eventually_isRepellingPetal_flowerPetal`: the petal around a single attracting or
   repelling vector.
 * `TauCeti.exists_eventually_iterate_mem_flowerPetal`: orbits converging to `0` enter the petals.
+* `TauCeti.bijOn_petalCoord_flowerPetal`: for `n a c ^ n = -1`, the coordinate `TauCeti.petalCoord`
+  maps the petal `flowerPetal n c R` bijectively onto the region `R < Re w + |Im w|`, `w ≠ 0`.
 
 No flower contains a periodic orbit other than `{0}`
 (`TauCeti.IsLeauFatouFlower.eq_of_isPeriodicPt`), and if `g` is continuous on the closure of an
@@ -104,9 +109,7 @@ private lemma inv_re_add_abs_im (t : ℂ) :
     (t⁻¹).re + |(t⁻¹).im| = (t.re + |t.im|) / ‖t‖ ^ 2 := by
   rw [inv_re, inv_im, abs_div, abs_neg, normSq_eq_norm_sq, abs_of_nonneg (sq_nonneg ‖t‖), add_div]
 
-/-- In the coordinate `w = t⁻¹`, the region `R ‖t‖ ^ 2 < Re t + |Im t|` defining `flowerPetal` is
-`R < Re w + |Im w|`. -/
-theorem lt_inv_re_add_abs_im_iff {t : ℂ} (ht : t ≠ 0) :
+private lemma lt_inv_re_add_abs_im_iff {t : ℂ} (ht : t ≠ 0) :
     R < (t⁻¹).re + |(t⁻¹).im| ↔ R * ‖t‖ ^ 2 < t.re + |t.im| := by
   rw [inv_re_add_abs_im, lt_div_iff₀ (by positivity)]
 
@@ -253,6 +256,105 @@ theorem zero_mem_closure_flowerPetal (hn : n ≠ 0) (c : ℂ) (R : ℝ) :
   filter_upwards [self_mem_nhdsWithin, h1.eventually (gt_mem_nhds one_pos)] with s (hs : 0 < s) hs1
   simp only [norm_real, Real.norm_eq_abs, sq_abs, ofReal_re, ofReal_im, abs_zero, add_zero]
   nlinarith
+
+/-! ### The coordinate on the model petals -/
+
+section Coordinate
+
+variable {a w z : ℂ}
+
+/-- The coordinate `w = -1 / (n a z ^ n)` near `0`, in which a germ `z + a z ^ (n + 1) + ⋯` is close
+to the translation by `1`. If `n a c ^ n = -1`, it is `(c / z) ^ n`, the coordinate `1 / t` of the
+definition of `flowerPetal n c R`. -/
+def petalCoord (n : ℕ) (a z : ℂ) : ℂ := (-(n * a * z ^ n))⁻¹
+
+/-- The defining formula of `TauCeti.petalCoord`. -/
+theorem petalCoord_def (n : ℕ) (a z : ℂ) : petalCoord n a z = (-(n * a * z ^ n))⁻¹ := by
+  rw [petalCoord]
+
+/-- The inverse `w ↦ c w ^ (-1 / n)` of `TauCeti.petalCoord` on the petals around `c`, for
+`n a c ^ n = -1`. -/
+def petalInv (n : ℕ) (c w : ℂ) : ℂ := c * w⁻¹ ^ (n⁻¹ : ℂ)
+
+/-- The defining formula of `TauCeti.petalInv`. -/
+theorem petalInv_def (n : ℕ) (c w : ℂ) : petalInv n c w = c * w⁻¹ ^ (n⁻¹ : ℂ) := by
+  rw [petalInv]
+
+/-- `TauCeti.petalInv` is a right inverse of the coordinate `TauCeti.petalCoord`. -/
+theorem petalCoord_petalInv (hc : n * a * c ^ n = -1) (w : ℂ) :
+    petalCoord n a (petalInv n c w) = w := by
+  have hn : n ≠ 0 := by rintro rfl; simp at hc
+  rw [petalCoord, petalInv, mul_pow, cpow_nat_inv_pow _ hn,
+    show -(n * a * (c ^ n * w⁻¹)) = w⁻¹ by linear_combination (-w⁻¹) * hc, inv_inv]
+
+/-- On the petals around `c`, `TauCeti.petalInv` is a left inverse of the coordinate
+`TauCeti.petalCoord`. -/
+theorem petalInv_petalCoord_of_mem (hc : n * a * c ^ n = -1)
+    (hz : z ∈ flowerPetal n c R) : petalInv n c (petalCoord n a z) = z := by
+  obtain ⟨t, -, rfl⟩ := mem_flowerPetal.1 hz
+  have ht : c * t ^ (n⁻¹ : ℂ) = petalInv n c t⁻¹ := by rw [petalInv, inv_inv]
+  rw [ht, petalCoord_petalInv hc]
+
+/-- `TauCeti.petalInv` maps the region `R < Re w + |Im w|`, and in particular the half-plane
+`R < Re w` if `R ≥ 0`, into the petal `TauCeti.flowerPetal n c R`. -/
+theorem petalInv_mem_flowerPetal (n : ℕ) (c : ℂ) (hw : w ≠ 0) (h : R < w.re + |w.im|) :
+    petalInv n c w ∈ flowerPetal n c R :=
+  mem_flowerPetal.2 ⟨w⁻¹, (lt_inv_re_add_abs_im_iff (inv_ne_zero hw)).1 (by rwa [inv_inv]), rfl⟩
+
+/-- Conversely, `TauCeti.petalCoord` maps the petal `TauCeti.flowerPetal n c R` into the region
+`R < Re w + |Im w|`. -/
+theorem lt_petalCoord_re_add_abs_im_of_mem (hc : n * a * c ^ n = -1)
+    (hz : z ∈ flowerPetal n c R) : R < (petalCoord n a z).re + |(petalCoord n a z).im| := by
+  obtain ⟨t, ht, rfl⟩ := mem_flowerPetal.1 hz
+  have ht0 : t ≠ 0 := by rintro rfl; simp at ht
+  rw [show c * t ^ (n⁻¹ : ℂ) = petalInv n c t⁻¹ by rw [petalInv, inv_inv],
+    petalCoord_petalInv hc]
+  exact (lt_inv_re_add_abs_im_iff ht0).2 ht
+
+/-- For `n a c ^ n = -1`, the coordinate `TauCeti.petalCoord` maps the petal
+`TauCeti.flowerPetal n c R` bijectively onto the region `R < Re w + |Im w|`, `w ≠ 0`, with inverse
+`TauCeti.petalInv`. -/
+theorem bijOn_petalCoord_flowerPetal (hc : n * a * c ^ n = -1) (R : ℝ) :
+    BijOn (petalCoord n a) (flowerPetal n c R) {w | w ≠ 0 ∧ R < w.re + |w.im|} := by
+  have hn : n ≠ 0 := by rintro rfl; simp at hc
+  have hc0 : c ≠ 0 := by rintro rfl; simp [hn] at hc
+  refine InvOn.bijOn (f' := petalInv n c) ⟨fun z hz => petalInv_petalCoord_of_mem hc hz,
+    fun w _ => petalCoord_petalInv hc w⟩
+    (fun z hz => ⟨fun h => ?_, lt_petalCoord_re_add_abs_im_of_mem hc hz⟩)
+    fun w hw => petalInv_mem_flowerPetal n c hw.1 hw.2
+  have h' := petalInv_petalCoord_of_mem hc hz
+  rw [h, petalInv, inv_zero, petalMap_zero hn c] at h'
+  exact zero_notMem_flowerPetal hc0 R (h' ▸ hz)
+
+/-- The norm of `TauCeti.petalInv n c w` is `‖c‖ ‖w‖ ^ (-1 / n)`. -/
+theorem norm_petalInv (c w : ℂ) : ‖petalInv n c w‖ = ‖c‖ * ‖w‖ ^ (-(n : ℝ)⁻¹) := by
+  rw [petalInv, norm_mul, show (n⁻¹ : ℂ) = ((n : ℝ)⁻¹ : ℝ) by push_cast; rfl, norm_cpow_real,
+    norm_inv, Real.inv_rpow (norm_nonneg _), Real.rpow_neg (norm_nonneg _)]
+
+/-- The coordinate `TauCeti.petalCoord` is holomorphic away from `0`. -/
+theorem differentiableAt_petalCoord (n : ℕ) (a : ℂ) (hz : z ≠ 0) :
+    DifferentiableAt ℂ (petalCoord n a) z := by
+  rcases eq_or_ne ((n : ℂ) * a) 0 with hna | hna
+  · have h : petalCoord n a = fun _ => 0 := funext fun z => by
+      rw [petalCoord, hna, zero_mul, neg_zero, inv_zero]
+    rw [h]
+    exact differentiableAt_const _
+  exact (by fun_prop : DifferentiableAt ℂ (fun z => -(n * a * z ^ n)) z).inv (by simp [hna, hz])
+
+/-- The inverse `TauCeti.petalInv` of the coordinate is holomorphic on the slit plane. -/
+theorem differentiableAt_petalInv (n : ℕ) (c : ℂ) (hw : w ∈ slitPlane) :
+    DifferentiableAt ℂ (petalInv n c) w := by
+  have hw0 : w ≠ 0 := slitPlane_ne_zero hw
+  have hinv : w⁻¹ ∈ slitPlane := by
+    have hns : 0 < normSq w := normSq_pos.2 hw0
+    rw [mem_slitPlane_iff] at hw ⊢
+    rw [inv_re, inv_im]
+    rcases hw with h | h
+    · exact .inl (div_pos h hns)
+    · exact .inr (div_ne_zero (neg_ne_zero.2 h) hns.ne')
+  exact ((differentiableAt_inv hw0).cpow_const hinv).const_mul c
+
+end Coordinate
 
 /-! ### How the model petals fit together -/
 

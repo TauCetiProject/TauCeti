@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 public import Mathlib.Analysis.Complex.Convex
-public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.PSeries
@@ -16,6 +15,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.Dynamics.AbelEquation
 public import TauCeti.Dynamics.Holomorphic.Local.Flower
 public import TauCeti.Dynamics.Holomorphic.Local.TangentToIdentity
+import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 import TauCeti.Analysis.ODE.Gronwall.Discrete
 
 /-!
@@ -34,12 +34,6 @@ near `∞`, defined on a right half-plane. The first part of this file solves Ab
 solution to the petals `TauCeti.flowerPetal n c R` around the attracting directions of `g`, and
 spreads it from the part of the petal lying over the half-plane to the whole petal along the orbits,
 by `TauCeti.exists_eqOn_differentiableOn_apply_eq_add_one`.
-
-## Main definitions
-
-* `TauCeti.petalCoord n a`: the coordinate `w = -1 / (n a z ^ n)` in which the germ is close to the
-  translation by `1`.
-* `TauCeti.petalInv n c`: its inverse on the petals around `c`.
 
 ## Main results
 
@@ -114,13 +108,11 @@ private lemma norm_sub_sub_le (hδ : 0 < δ) (hG : DifferentiableOn ℂ G {w | R
     simp only [sub_re] at h1
     simp only [mem_ofPred_eq]
     linarith [(abs_le.1 (h1.trans hz)).1]
-  have hd : DiffContOnCl ℂ ε (ball w (w.re / 2)) := by
-    refine DifferentiableOn.diffContOnCl ?_
-    rw [closure_ball w hr.ne']
-    exact hεd.mono fun z hz => show R < z.re by linarith [show w.re / 2 ≤ z.re from hball hz]
-  have hle := norm_deriv_le_of_forall_mem_sphere_norm_le hr hd
-    (C := M * (w.re / 2) ^ (-δ)) fun z hz => by
-      have hz' : w.re / 2 ≤ z.re := hball (sphere_subset_closedBall hz)
+  have hsub : closedBall w (w.re / 2) ⊆ {z | R < z.re} := fun z hz =>
+    show R < z.re by linarith [show w.re / 2 ≤ z.re from hball hz]
+  have hle := norm_deriv_le_of_forall_mem_closedBall_norm_le hεd hr hsub
+    (M := M * (w.re / 2) ^ (-δ)) fun z hz => by
+      have hz' : w.re / 2 ≤ z.re := hball hz
       exact (hGM z (by linarith)).trans (mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow_of_nonpos hr hz' (by linarith)) hM)
   calc ‖deriv ε w‖ ≤ M * (w.re / 2) ^ (-δ) / (w.re / 2) := hle
@@ -197,14 +189,11 @@ private lemma IsGoodLevel.re_add_half_le (ht : IsGoodLevel R M δ t) (hδ : 0 < 
 private lemma IsGoodLevel.le_re_iterate (ht : IsGoodLevel R M δ t) (hδ : 0 < δ)
     (hGM : ∀ w : ℂ, R < w.re → ‖G w - (w + 1)‖ ≤ M * w.re ^ (-δ)) {w : ℂ} (hw : t ≤ w.re)
     (k : ℕ) : w.re + k / 2 ≤ (G^[k] w).re := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [iterate_succ_apply']
-    have := ht.re_add_half_le hδ hGM (w := G^[k] w)
-      (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
-    push_cast
-    linarith
+  have h := add_nsmul_le_apply_iterate (f := re) (P := {w : ℂ | t ≤ w.re} ) (s := 1 / 2)
+    (fun w (hw : t ≤ w.re) => show t ≤ (G w).re by linarith [ht.re_add_half_le hδ hGM hw])
+    (fun w hw => ht.re_add_half_le hδ hGM hw) hw k
+  rw [nsmul_eq_mul] at h
+  linarith
 
 private lemma IsGoodLevel.mapsTo (ht : IsGoodLevel R M δ t) (hδ : 0 < δ)
     (hGM : ∀ w : ℂ, R < w.re → ‖G w - (w + 1)‖ ≤ M * w.re ^ (-δ)) :
@@ -368,50 +357,6 @@ section Germ
 
 variable {n : ℕ} {a c : ℂ} {g : ℂ → ℂ}
 
-/-- The coordinate `w = -1 / (n a z ^ n)` near `0`, in which a germ `z + a z ^ (n + 1) + ⋯` is close
-to the translation by `1`. -/
-def petalCoord (n : ℕ) (a z : ℂ) : ℂ := (-(n * a * z ^ n))⁻¹
-
-/-- The defining formula of `TauCeti.petalCoord`. -/
-theorem petalCoord_def (n : ℕ) (a z : ℂ) : petalCoord n a z = (-(n * a * z ^ n))⁻¹ := by
-  rw [petalCoord]
-
-/-- The inverse `w ↦ c w ^ (-1 / n)` of `TauCeti.petalCoord` on the petals around `c`, for
-`n a c ^ n = -1`. -/
-def petalInv (n : ℕ) (c w : ℂ) : ℂ := c * w⁻¹ ^ (n⁻¹ : ℂ)
-
-/-- The defining formula of `TauCeti.petalInv`. -/
-theorem petalInv_def (n : ℕ) (c w : ℂ) : petalInv n c w = c * w⁻¹ ^ (n⁻¹ : ℂ) := by
-  rw [petalInv]
-
-/-- `TauCeti.petalInv` is a right inverse of the coordinate `TauCeti.petalCoord`. -/
-theorem petalCoord_petalInv (hn : n ≠ 0) (hc : n * a * c ^ n = -1) (w : ℂ) :
-    petalCoord n a (petalInv n c w) = w := by
-  rw [petalCoord, petalInv, mul_pow, cpow_nat_inv_pow _ hn,
-    show -(n * a * (c ^ n * w⁻¹)) = w⁻¹ by linear_combination (-w⁻¹) * hc, inv_inv]
-
-/-- On the petals around `c`, `TauCeti.petalInv` is a left inverse of the coordinate
-`TauCeti.petalCoord`. -/
-theorem petalInv_petalCoord_of_mem (hn : n ≠ 0) (hc : n * a * c ^ n = -1) {R : ℝ} {z : ℂ}
-    (hz : z ∈ flowerPetal n c R) : petalInv n c (petalCoord n a z) = z := by
-  obtain ⟨t, -, rfl⟩ := mem_flowerPetal.1 hz
-  have ht : c * t ^ (n⁻¹ : ℂ) = petalInv n c t⁻¹ := by rw [petalInv, inv_inv]
-  rw [ht, petalCoord_petalInv hn hc]
-
-/-- `TauCeti.petalInv` maps the region `R < Re w + |Im w|`, and in particular the half-plane
-`R < Re w` if `R ≥ 0`, into the petal `TauCeti.flowerPetal n c R`. -/
-theorem petalInv_mem_flowerPetal (n : ℕ) (c : ℂ) {R : ℝ} {w : ℂ} (hw : w ≠ 0)
-    (h : R < w.re + |w.im|) : petalInv n c w ∈ flowerPetal n c R :=
-  mem_flowerPetal.2 ⟨w⁻¹, (lt_inv_re_add_abs_im_iff (inv_ne_zero hw)).1 (by rwa [inv_inv]), rfl⟩
-
-private lemma norm_petalInv (c w : ℂ) : ‖petalInv n c w‖ = ‖c‖ * ‖w‖ ^ (-(n : ℝ)⁻¹) := by
-  rw [petalInv, norm_mul, show (n⁻¹ : ℂ) = ((n : ℝ)⁻¹ : ℝ) by push_cast; rfl, norm_cpow_real,
-    norm_inv, Real.inv_rpow (norm_nonneg _), Real.rpow_neg (norm_nonneg _)]
-
-private lemma differentiableAt_petalCoord (hna : (n : ℂ) * a ≠ 0) {z : ℂ} (hz : z ≠ 0) :
-    DifferentiableAt ℂ (petalCoord n a) z :=
-  (by fun_prop : DifferentiableAt ℂ (fun z => -(n * a * z ^ n)) z).inv (by simp [hna, hz])
-
 /-- Near `0`, an analytic germ `g z = z + a z ^ (n + 1) + ⋯` is holomorphic, vanishes only at `0`,
 and moves the coordinate `TauCeti.petalCoord` by `1` up to an error `O(z)`. -/
 private lemma exists_pos_forall_petalCoord (hn : n ≠ 0) (ha : a ≠ 0) (hg : AnalyticAt ℂ g 0)
@@ -425,7 +370,9 @@ private lemma exists_pos_forall_petalCoord (hn : n ≠ 0) (ha : a ≠ 0) (hg : A
     filter_upwards [nhdsWithin_le_nhds hg.eventually_analyticAt,
       (tendsto_div_self_of_isLittleO_sub_add_mul_pow hn hga).eventually_ne one_ne_zero,
       hCE.bound] with z hza hqz hzE
-    exact ⟨hza.differentiableAt, fun h => hqz (by simp [h]), hzE⟩
+    exact ⟨hza.differentiableAt, fun h => hqz (by simp [h]), by
+      rw [petalCoord_def, petalCoord_def]
+      exact hzE⟩
   obtain ⟨ρ, hρ, hρloc⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hloc)
   exact ⟨ρ, hρ, C, hC0, fun z hz hzρ => hρloc (by rwa [dist_zero_right]) hz⟩
 
@@ -439,7 +386,6 @@ private lemma exists_nearTranslation (hc : n * a * c ^ n = -1) (hg : AnalyticAt 
   have hn : n ≠ 0 := by rintro rfl; simp at hc
   have ha : a ≠ 0 := by rintro rfl; simp at hc
   have hc0 : c ≠ 0 := by rintro rfl; simp [hn] at hc
-  have hna : (n : ℂ) * a ≠ 0 := mul_ne_zero (Nat.cast_ne_zero.2 hn) ha
   obtain ⟨ρ, hρ, C, hC0, hloc⟩ := exists_pos_forall_petalCoord hn ha hg hga
   have hδ : (0 : ℝ) < (n : ℝ)⁻¹ := by positivity
   have hZt : Tendsto (fun r : ℝ => ‖c‖ * r ^ (-(n : ℝ)⁻¹)) atTop (𝓝 0) := by
@@ -454,22 +400,20 @@ private lemma exists_nearTranslation (hc : n * a * c ^ n = -1) (hg : AnalyticAt 
       rw [norm_petalInv]
       gcongr ‖c‖ * ?_
       exact Real.rpow_le_rpow_of_nonpos hre (re_le_norm w) (by linarith)
-    refine ⟨hw0, mul_ne_zero hc0 (by simp [cpow_eq_zero_iff, hw0]), hle.trans_lt
+    refine ⟨hw0, by rw [petalInv_def]; exact mul_ne_zero hc0 (by simp [cpow_eq_zero_iff, hw0]),
+      hle.trans_lt
       (lt_of_le_of_lt ?_ hR₁ρ), hle⟩
     gcongr ‖c‖ * ?_
     exact Real.rpow_le_rpow_of_nonpos hR₁ hw.le (by linarith)
   refine ⟨R₁, C * ‖c‖, fun w (hw : R₁ < w.re) => ?_, fun w hw => ?_⟩
-  · obtain ⟨hw0, hZ0, hZρ, -⟩ := hZw hw
-    have hslit : w⁻¹ ∈ slitPlane := by
-      rw [mem_slitPlane_iff, inv_re]
-      exact .inl (div_pos (hR₁.trans hw) (normSq_pos.2 hw0))
+  · obtain ⟨-, hZ0, hZρ, -⟩ := hZw hw
     have hZd : DifferentiableAt ℂ (petalInv n c) w :=
-      ((differentiableAt_inv hw0).cpow_const hslit).const_mul c
+      differentiableAt_petalInv n c (.inl (hR₁.trans hw))
     obtain ⟨hgd, hg0, -⟩ := hloc _ hZ0 hZρ
-    exact ((differentiableAt_petalCoord hna hg0).comp w (hgd.comp w hZd)).differentiableWithinAt
+    exact ((differentiableAt_petalCoord n a hg0).comp w (hgd.comp w hZd)).differentiableWithinAt
   · obtain ⟨-, hZ0, hZρ, hZle⟩ := hZw hw
     have h := (hloc _ hZ0 hZρ).2.2
-    rw [petalCoord_petalInv hn hc] at h
+    rw [petalCoord_petalInv hc] at h
     calc _ = ‖petalCoord n a (g (petalInv n c w)) - w - 1‖ := by ring_nf
       _ ≤ C * ‖petalInv n c w‖ := h
       _ ≤ C * (‖c‖ * w.re ^ (-(n : ℝ)⁻¹)) := by gcongr
@@ -517,16 +461,10 @@ eventually reaches the half-plane `R' < Re`. -/
 private lemma exists_lt_re_iterate {P : Set ℂ} {W : ℂ → ℂ} (hgP : MapsTo g P P)
     (hre : ∀ z ∈ P, (W z).re + 3 / 4 ≤ (W (g z)).re) (R' : ℝ) {z : ℂ} (hz : z ∈ P) :
     ∃ k, R' < (W (g^[k] z)).re := by
-  have hk (k : ℕ) : (W z).re + 3 / 4 * k ≤ (W (g^[k] z)).re := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [iterate_succ_apply']
-      have := hre _ (hgP.iterate k hz)
-      push_cast
-      linarith
-  obtain ⟨k, hk'⟩ := exists_nat_gt ((R' - (W z).re) * (4 / 3))
-  exact ⟨k, by linarith [hk k]⟩
+  obtain ⟨k, hk⟩ := exists_nat_gt ((R' - (W z).re) * (4 / 3))
+  have h := add_nsmul_le_apply_iterate (f := fun z => (W z).re) hgP hre hz k
+  rw [nsmul_eq_mul] at h
+  exact ⟨k, by linarith⟩
 
 /-- On an attracting petal `flowerPetal n c R` inside a neighbourhood as in
 `TauCeti.exists_nhds_injOn`, the Fatou coordinate of the germ on a half-plane in the coordinate
@@ -541,7 +479,6 @@ private lemma exists_fatou_coordinate_of_isAttractingPetal (hc : n * a * c ^ n =
       (∀ z ∈ flowerPetal n c R, α (g z) = α z + 1) ∧
       ∃ R'' ≥ R', ∀ w : ℂ, R'' < w.re → α (petalInv n c w) = A w := by
   have hn : n ≠ 0 := by rintro rfl; simp at hc
-  have ha : a ≠ 0 := by rintro rfl; simp at hc
   have hc0 : c ≠ 0 := by rintro rfl; simp [hn] at hc
   set P := flowerPetal n c R
   set W := petalCoord n a
@@ -549,9 +486,9 @@ private lemma exists_fatou_coordinate_of_isAttractingPetal (hc : n * a * c ^ n =
   have hz0 {z : ℂ} (hz : z ∈ P) : z ≠ 0 := fun h => zero_notMem_flowerPetal hc0 R (h ▸ hz)
   have hgP : MapsTo g P P := hP.mapsTo (zero_notMem_flowerPetal hc0 R) hinj
   have hWd {z : ℂ} (hz : z ∈ P) : DifferentiableAt ℂ W z :=
-    differentiableAt_petalCoord (mul_ne_zero (Nat.cast_ne_zero.2 hn) ha) (hz0 hz)
+    differentiableAt_petalCoord n a (hz0 hz)
   have hWg {z : ℂ} (hz : z ∈ P) : W (g z) = W (g (petalInv n c (W z))) := by
-    rw [petalInv_petalCoord_of_mem hn hc hz]
+    rw [petalInv_petalCoord_of_mem hc hz]
   have hre (z : ℂ) (hz : z ∈ P) : (W z).re + 3 / 4 ≤ (W (g z)).re := by
     have h := (abs_le.1 ((abs_re_le_norm _).trans (hN z (hPN hz) (hz0 hz)).2)).1
     simp only [sub_re, one_re] at h
@@ -574,14 +511,14 @@ private lemma exists_fatou_coordinate_of_isAttractingPetal (hc : n * a * c ^ n =
     rw [hWg hz.1]
     exact hAabel _ hz.2
   have hαinj : InjOn (fun z => A (W z)) P₀ := fun z hz z' hz' h => by
-    rw [← petalInv_petalCoord_of_mem hn hc hz.1, ← petalInv_petalCoord_of_mem hn hc hz'.1]
+    rw [← petalInv_petalCoord_of_mem hc hz.1, ← petalInv_petalCoord_of_mem hc hz'.1]
     exact congrArg (petalInv n c) (hAinj hz.2 hz'.2 h)
-  obtain ⟨β, hβeq, hβd, hβabel⟩ := exists_eqOn_differentiableOn_apply_eq_add_one hP.isOpen hP₀
+  obtain ⟨β, hβeq, hβd, hβabel⟩ := exists_eqOn_differentiableOn_apply_eq_add_one hP₀
     hgP hgP₀ (fun z hz => (hN z (hPN hz) (hz0 hz)).1.differentiableWithinAt) hαd hαabel hent
   refine ⟨β, hβd, injOn_of_apply_eq_add_one hgP hgP₀ (hinj.mono hPN) hβabel
     (hαinj.congr hβeq.symm) hent, hβabel, max R' (max R 0), le_max_left _ _, fun w hw => ?_⟩
   obtain ⟨hwR', hwR, hw0⟩ := by simpa only [max_lt_iff] using hw
-  have hWw : W (petalInv n c w) = w := petalCoord_petalInv hn hc w
+  have hWw : W (petalInv n c w) = w := petalCoord_petalInv hc w
   have hmem : petalInv n c w ∈ P := petalInv_mem_flowerPetal n c (fun h => by simp [h] at hw0)
     (by linarith [abs_nonneg w.im])
   simpa only [hWw] using hβeq ⟨hmem, by simpa only [mem_preimage, mem_Ioi, hWw] using hwR'⟩
