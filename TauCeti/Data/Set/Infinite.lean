@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Basic.Countable.Defs
 public import Mathlib.Order.Filter.AtTopBot.Defs
+public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Set.Piecewise
 import Mathlib.Order.Filter.AtTopBot.Basic
@@ -24,7 +25,9 @@ A set is infinite exactly when it contains injective tuples of every finite leng
 (`Set.forall_exists_injective_iff_infinite`).
 
 The pigeonhole principle for sets: a map from an infinite set into a finite set has an infinite
-fiber (`Set.Infinite.exists_infinite_fiber_of_mapsTo`).
+fiber (`Set.Infinite.exists_infinite_fiber_of_mapsTo`). Intersecting an infinite subset of a locally
+finite linear order with bottom with a tail `Set.Ici a` remains infinite
+(`Set.Infinite.inter_Ici`).
 
 Conversely, the image `f '' S` is finite if along a subsequence of every sequence in `S` the values
 of `f` are eventually constant (`Set.finite_image_of_forall_exists_strictMono_eventually_eq`). This
@@ -62,6 +65,13 @@ theorem exists_infinite_fiber_of_mapsTo {ι β : Type*} {X : Set ι} {T : Set β
     ∃ c ∈ T, {x ∈ X | f x = c}.Infinite := by
   by_contra! h
   exact hX ((hT.biUnion h).subset fun x hx ↦ mem_biUnion (hf hx) ⟨hx, rfl⟩)
+
+/-- Intersecting an infinite subset of a locally finite linear order with bottom with a tail
+`Set.Ici a` remains infinite. -/
+theorem inter_Ici {α : Type*} [LinearOrder α] [LocallyFiniteOrderBot α]
+    {s : Set α} (hs : s.Infinite) (a : α) : (s ∩ Set.Ici a).Infinite := by
+  rw [← Set.compl_Iio, ← Set.sdiff_eq]
+  exact hs.sdiff (Set.finite_Iio a)
 
 end Set.Infinite
 

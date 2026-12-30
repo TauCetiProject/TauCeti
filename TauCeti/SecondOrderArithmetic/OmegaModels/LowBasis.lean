@@ -8,8 +8,8 @@ module
 public import TauCeti.Computability.Join
 public import TauCeti.Computability.Jump.Low
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
+import TauCeti.Computability.Hierarchy.FiniteSet
 import TauCeti.Computability.Hierarchy.Post
-import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Computability.SingleOracle.Relative
 import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
@@ -137,11 +137,6 @@ private theorem isSigma_zero_notMem_filteredTree {X : Set ℕ} {T : Descriptive.
   have hmemT : IsSigma X 0 (fun w : List Bool => w ∈ (T : Set (List Bool))) :=
     ((isSigma_zero_mem_iff_turingReducible.2 hTc).preimage Primrec.encode.computableIn).of_eq
       fun _ => Encodable.encode_injective.mem_set_image
-  have htestBit : IsSigma X 0 fun r : (ℕ × List Bool) × ℕ =>
-      r.2 ∈ Finset.equivBitIndices r.1.1 :=
-    (isSigma_zero_empty_iff_computablePred.2
-      (Primrec.mem_equivBitIndices.comp
-        (Primrec.fst.comp Primrec.fst) Primrec.snd).computablePred).of_empty
   have hhalts₀ : IsSigma X 0 fun q : ℕ × List Bool => haltsAt X q.1 q.2 = false :=
     isSigma_zero_iff.2 ⟨fun q => !(haltsAt X q.1 q.2),
       ComputableIn.comp (f := Bool.not) (g := fun q : ℕ × List Bool => haltsAt X q.1 q.2)
@@ -151,10 +146,7 @@ private theorem isSigma_zero_notMem_filteredTree {X : Set ℕ} {T : Descriptive.
     hhalts₀.preimage (ComputableIn.snd.pair (ComputableIn.snd.comp ComputableIn.fst))
   have hF : IsSigma X 0 fun p : ℕ × List Bool =>
       ∀ e ∈ Finset.equivBitIndices p.1, haltsAt X e p.2 = false :=
-    ((IsSigma.imp (isPi_zero_iff.2 htestBit) hhalts).forall_lt ComputableIn.fst).of_eq fun p =>
-      ⟨fun h e he => h e (e.lt_two_pow_self.trans_le
-          (Nat.ge_two_pow_of_testBit (by simpa using he))) he,
-        fun h e _ he => h e he⟩
+    hhalts.forall_mem_equivBitIndices ComputableIn.fst
   exact (isSigma_not_iff.2 (isPi_zero_iff.2 ((hmemT.preimage ComputableIn.snd).and hF))).of_eq
     fun _ => not_congr mem_filteredTree.symm
 
@@ -238,7 +230,7 @@ theorem low_basis_theorem (X : Set ℕ) (T : Descriptive.tree Bool)
   obtain ⟨finDec, hfinDec, hfinDec_iff⟩ :=
     isSigma_zero_iff.1 (isDelta_two_iff_isSigma_zero_jump.1
       (isSigma_one_finite_tree (fun code => filteredTree X T (Finset.equivBitIndices code))
-        (isSigma_zero_notMem_filteredTree hTc)).delta_succ)
+        (isSigma_zero_notMem_filteredTree hTc).one_of_zero).delta_succ)
   let stageCode : ℕ → ℕ := forcingStageCode finDec
   let dec : ℕ → Bool := fun e => finDec (stageCode e ||| 2 ^ e)
   have hdec_comp : ComputableIn {X.jump.oracle} dec :=

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Nat.Nth
 import Mathlib.Order.Preorder.Finite
+import TauCeti.Data.Set.Infinite
 
 /-!
 # Cohesive sets
@@ -29,6 +30,8 @@ and the set of the `n`-th elements of the `n`-th stages is almost contained in e
 
 * `Set.exists_isCohesive`: every sequence of sets of naturals has a cohesive set.
 * `Set.IsCohesive.mono`: an infinite subset of a cohesive set is cohesive.
+* `Set.IsCohesive.exists_finite_ne_of_forall_exists_eq`: a finite coloring whose color fibers
+  appear in `R` is eventually constant on a cohesive set.
 
 ## References
 
@@ -63,6 +66,24 @@ theorem IsCohesive.mono {G H : Set ℕ} {R : ℕ → Set ℕ} (h : IsCohesive G 
     (hH : H.Infinite) : IsCohesive H R :=
   ⟨hH, fun i => (h.2 i).imp (fun hi => hi.subset (inter_subset_inter_left _ hHG))
     fun hi => hi.subset (sdiff_subset_sdiff_left hHG)⟩
+
+/-- If `G` is cohesive for a sequence `R` containing every color fiber `{y | f y = a}` of a
+finite coloring `f : ℕ → α`, then `f` is eventually constant on `G`: some color `a : α` fails
+only finitely often on `G`. -/
+theorem IsCohesive.exists_finite_ne_of_forall_exists_eq {α : Type*} [Finite α]
+    {R : ℕ → Set ℕ} {G : Set ℕ} (hG : G.IsCohesive R) (f : ℕ → α)
+    (hfib : ∀ a : α, ∃ i, R i = {y | f y = a}) :
+    ∃ a : α, {y ∈ G | f y ≠ a}.Finite := by
+  obtain ⟨a, -, ha⟩ :=
+    hG.infinite.exists_infinite_fiber_of_mapsTo (f := f)
+      (Set.mapsTo_univ _ _) Set.finite_univ
+  obtain ⟨i, hi⟩ := hfib a
+  refine ⟨a, ?_⟩
+  have hcoh := hG.finite_inter_or_finite_diff i
+  rw [hi] at hcoh
+  rcases hcoh with hinter | hdiff
+  · exact absurd ha (Set.not_infinite.2 hinter)
+  · exact hdiff
 
 /-- One refinement step towards a cohesive set: the part of `G` inside `T` if it is infinite,
 and the part of `G` outside `T` otherwise. -/

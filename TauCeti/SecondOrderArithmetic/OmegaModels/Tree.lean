@@ -61,7 +61,7 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
 * `TauCeti.SecondOrderArithmetic.isPi_one_isExtendable`: extendability in an `X`-computable binary
   tree is `Π⁰₁(X)`.
 * `TauCeti.SecondOrderArithmetic.isSigma_one_finite_tree`: finiteness of a uniform family of
-  binary trees with `Σ⁰₀(X)` nonmembership is `Σ⁰₁(X)`.
+  binary trees with `Σ⁰₁(X)` nonmembership (uniformly co-c.e. trees) is `Σ⁰₁(X)`.
 * `TauCeti.SecondOrderArithmetic.computableIn_jump_leftmostPath`,
   `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_turingReducible_jump`: relativized
   Kleene's basis theorem—every infinite `X`-computable binary tree has an `X'`-computable leftmost
@@ -559,10 +559,10 @@ theorem isPi_one_isExtendable {X : Set ℕ} {T : Set (List Bool)}
   exact TauCeti.ArithmeticalHierarchy.isPi_succ_iff.mpr ⟨_, hmat, fun _ => isExtendable_iff⟩
 
 /-- Finiteness of a uniform family of binary trees `T : ι → Descriptive.tree Bool` whose
-nonmembership relation `w ∉ T a` is `Σ⁰₀(X)` is a `Σ⁰₁(X)` predicate. -/
+nonmembership relation `w ∉ T a` is `Σ⁰₁(X)` (uniformly co-c.e. trees) is a `Σ⁰₁(X)` predicate. -/
 theorem isSigma_one_finite_tree {ι : Type*} [Primcodable ι] {X : Set ℕ}
     (T : ι → Descriptive.tree Bool)
-    (hT : TauCeti.ArithmeticalHierarchy.IsSigma X 0 fun p : ι × List Bool => p.2 ∉ T p.1) :
+    (hT : TauCeti.ArithmeticalHierarchy.IsSigma X 1 fun p : ι × List Bool => p.2 ∉ T p.1) :
     TauCeti.ArithmeticalHierarchy.IsSigma X 1 fun a : ι =>
       (T a : Set (List Bool)).Finite := by
   have hidx : Primrec fun q : (ι × ℕ) × ℕ => (q.1.1, (List.allBoolLists q.1.2).getD q.2 []) :=
@@ -577,10 +577,8 @@ theorem isSigma_one_finite_tree {ι : Type*} [Primcodable ι] {X : Set ℕ}
       (∀ w : List Bool, w.length = p.2 → w ∉ T p.1) := fun p => by
     simp_rw [← List.mem_allBoolLists, List.forall_mem_iff_getElem]
     exact forall₂_congr fun i hi => by rw [List.getD_eq_getElem _ [] hi]
-  exact TauCeti.ArithmeticalHierarchy.isSigma_succ_iff.2
-    ⟨fun p => ∀ w : List Bool, w.length = p.2 → w ∉ T p.1,
-     (TauCeti.ArithmeticalHierarchy.isPi_zero_iff (Z := X) (α := ι × ℕ)).2 (hall.of_eq hiff),
-     fun a => Descriptive.Tree.finite_iff_exists_forall_length_notMem (T a)⟩
+  exact ((hall.of_eq hiff).exists_nat).of_eq fun a =>
+    (Descriptive.Tree.finite_iff_exists_forall_length_notMem (T a)).symm
 
 private theorem exists_computableIn_jump_nextBit {X : Set ℕ} {T : Set (List Bool)}
     (hTc : TuringReducible (encodeTree T).oracle X.oracle) :

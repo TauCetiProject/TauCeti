@@ -8,19 +8,20 @@ module
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Problem.Reducibility
 import Mathlib.Order.Ideal
-import TauCeti.Computability.Hierarchy.Closure
-import TauCeti.Computability.Primrec.FiniteSet
+import TauCeti.Computability.Hierarchy.FiniteSet
+import TauCeti.Computability.SingleOracle.FiniteStem
+import TauCeti.Data.Nat.Bit.Indices
 import TauCeti.Data.Set.Infinite
-import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
+import TauCeti.Data.Set.Lattice
 
 /-!
 # Cone avoidance for cohesiveness
 
 This file proves simultaneous countable cone avoidance for the cohesiveness problem `COH`: given
 an oracle `A : Set ℕ`, a countable family `C : ι → Set ℕ` of sets not Turing reducible to `A`, and
-a sequence of sets `R : ℕ → Set ℕ` uniformly decidable in `A` (`IsSigma A 0`), there exists a set
-`G` cohesive for `R` such that no `C i` is Turing reducible to `G ⊕ A`
-(`Set.exists_isCohesive_forall_not_turingReducible_join`).
+a sequence of sets `R : ℕ → Set ℕ` individually decidable in `A` (`∀ i, IsSigma A 0 (· ∈ R i)`),
+there exists a set `G` cohesive for `R` such that no `C i` is Turing reducible to `G ⊕ A`
+(`TauCeti.ReverseMathematics.exists_isCohesive_forall_not_turingReducible_join`).
 
 The proof forces over conditions `(F, m, σ)` consisting of a finite initial part `F ⊆ {0, …, m-1}`
 of the cohesive set and a finite binary commitment `σ` whose cylinder reservoir
@@ -38,9 +39,9 @@ neither `ω`-model reduces nor computably reduces to `COH` (`not_tj_omegaModelRe
 
 ## Main results
 
-* `Set.exists_isCohesive_forall_not_turingReducible_join`: simultaneous countable cone avoidance
-  for `A`-computable sequences of sets.
-* `Set.exists_isCohesive_not_turingReducible_join`: single-cone corollary.
+* `TauCeti.ReverseMathematics.exists_isCohesive_forall_not_turingReducible_join`: simultaneous
+  countable cone avoidance for sequences of individually `A`-computable sets.
+* `TauCeti.ReverseMathematics.exists_isCohesive_not_turingReducible_join`: single-cone corollary.
 * `TauCeti.ReverseMathematics.Problem.coh_admitsConeAvoidance`: `Problem.coh` admits cone
   avoidance.
 * `TauCeti.ReverseMathematics.exists_isTuringIdeal_modelsProblem_coh_not_mem`: existence of a
@@ -58,6 +59,8 @@ public section
 
 open TauCeti.Oracle.Single TauCeti.ArithmeticalHierarchy TauCeti.SecondOrderArithmetic
 
+namespace TauCeti.ReverseMathematics
+
 /-! ### Cohesive reservoirs -/
 
 /-- Elements agreeing with the finite binary commitment `σ` on the first `σ.length` sets of `R`. -/
@@ -65,15 +68,13 @@ private def cohReservoir (R : ℕ → Set ℕ) (σ : List Bool) : Set ℕ :=
   {x | ({i | x ∈ R i} : Set ℕ).ExtendsBits σ}
 
 private theorem isSigma_zero_cohReservoir {A : Set ℕ} {R : ℕ → Set ℕ}
-    (hR : IsSigma A 0 fun p : ℕ × ℕ => p.2 ∈ R p.1) (σ : List Bool) :
+    (hR : ∀ i, IsSigma A 0 (· ∈ R i)) (σ : List Bool) :
     IsSigma A 0 (· ∈ cohReservoir R σ) := by
   have hcoord : ∀ i : Fin σ.length, IsSigma A 0 fun x : ℕ => x ∈ R i.val ↔ σ[i.val] = true := by
     intro i
-    have hRi : IsSigma A 0 fun x : ℕ => x ∈ R i.val :=
-      hR.preimage ((ComputableIn.const i.val).pair ComputableIn.id)
     cases h : σ[i.val] with
-    | true => exact hRi.of_eq fun _ => by simp
-    | false => exact (isPi_zero_iff.1 (isPi_not_iff.2 hRi)).of_eq fun _ => by simp
+    | true => exact (hR i.val).of_eq fun _ => by simp
+    | false => exact (isPi_zero_iff.1 (isPi_not_iff.2 (hR i.val))).of_eq fun _ => by simp
   refine (IsSigma.forall_mem_finset (s := (Finset.univ : Finset (Fin σ.length)))
     fun i _ => hcoord i).of_eq fun x => ?_
   simp [cohReservoir, Set.extendsBits_iff_getElem, Fin.forall_iff]
@@ -115,8 +116,8 @@ private def CohCond.Consistent {R : ℕ → Set ℕ} (c : CohCond R) (G : Set �
   (c.F : Set ℕ) ⊆ G ∧ G ⊆ (c.F : Set ℕ) ∪ (cohReservoir R c.σ ∩ Set.Ici c.m)
 
 private theorem CohCond.extendsBits_of_consistent {R : ℕ → Set ℕ} {c : CohCond R} {G : Set ℕ}
-    (hG : c.Consistent G) : G.ExtendsBits (codeBits (Finset.equivBitIndices.symm c.F) c.m) :=
-  extendsBits_codeBits_of_subset_union_Ici hG.1
+    (hG : c.Consistent G) : G.ExtendsBits ((Finset.equivBitIndices.symm c.F).codeBits c.m) :=
+  Set.extendsBits_codeBits_of_subset_union_Ici hG.1
     (hG.2.trans (Set.union_subset_union_right _ Set.inter_subset_right))
 
 private instance {R : ℕ → Set ℕ} : Preorder (CohCond R) where
@@ -133,7 +134,8 @@ private instance {R : ℕ → Set ℕ} : Preorder (CohCond R) where
 private theorem CohCond.consistent_iUnion {R : ℕ → Set ℕ} {seq : ℕ → CohCond R}
     (hmono : Monotone seq) (s : ℕ) :
     (seq s).Consistent (⋃ t, ((seq t).F : Set ℕ)) :=
-  subset_iUnion_and_iUnion_subset_union (F := fun t => ((seq t).F : Set ℕ))
+  Monotone.subset_iUnion_and_iUnion_subset_union
+    (F := fun t => ((seq t).F : Set ℕ))
     (R := fun s => cohReservoir R (seq s).σ ∩ Set.Ici (seq s).m)
     (fun _ _ h => Finset.coe_subset.2 (hmono h).1)
     (fun _ _ hst x ht hs => ((hmono hst).2.2.2 x ht hs).symm) s
@@ -146,20 +148,16 @@ private def ForcesVal {R : ℕ → Set ℕ} (A : Set ℕ) (c : CohCond R) (e : C
   ∃ M : ℕ, c.m ≤ M ∧ ∃ d : ℕ,
     (∀ x ∈ Finset.equivBitIndices d, c.m ≤ x ∧ x < M ∧ x ∈ cohReservoir R c.σ) ∧
     Code.AgreesAt
-      (Code.bitAnswers (A.joinBits (codeBits (Finset.equivBitIndices.symm c.F ||| d) M)))
+      (Code.bitAnswers (A.joinBits ((Finset.equivBitIndices.symm c.F ||| d).codeBits M)))
       M e (fun _ => v) k
 
 private theorem isSigma_one_forcesVal {A : Set ℕ} {R : ℕ → Set ℕ}
-    (hR : IsSigma A 0 fun p : ℕ × ℕ => p.2 ∈ R p.1) (c : CohCond R) (e : Code) (v : ℕ) :
+    (hR : ∀ i, IsSigma A 0 (· ∈ R i)) (c : CohCond R) (e : Code) (v : ℕ) :
     IsSigma A 1 fun k => ForcesVal A c e k v := by
   have hge : IsSigma A 0 fun p : (ℕ × ℕ) × ℕ => c.m ≤ p.1.2 :=
     (isSigma_zero_empty_iff_computablePred.2
       (Primrec.nat_le.comp (Primrec.const c.m)
         (Primrec.snd.comp Primrec.fst)).computablePred).of_empty
-  have hmemD : IsSigma A 0 fun q : ((ℕ × ℕ) × ℕ) × ℕ => q.2 ∈ Finset.equivBitIndices q.1.2 :=
-    (isSigma_zero_empty_iff_computablePred.2
-      (Primrec.mem_equivBitIndices.comp
-        (Primrec.snd.comp Primrec.fst) Primrec.snd).computablePred).of_empty
   have hbounds : IsSigma A 0 fun q : ((ℕ × ℕ) × ℕ) × ℕ =>
       c.m ≤ q.2 ∧ q.2 < q.1.1.2 ∧ q.2 ∈ cohReservoir R c.σ := by
     have h1 : IsSigma A 0 fun q : ((ℕ × ℕ) × ℕ) × ℕ => c.m ≤ q.2 :=
@@ -169,23 +167,18 @@ private theorem isSigma_one_forcesVal {A : Set ℕ} {R : ℕ → Set ℕ}
       (isSigma_zero_empty_iff_computablePred.2
         (Primrec.nat_lt.comp Primrec.snd
           (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))).computablePred).of_empty
-    exact (h1.and h2).and ((isSigma_zero_cohReservoir hR c.σ).preimage ComputableIn.snd)
-      |>.of_eq fun _ => by tauto
+    exact ((h1.and h2).and ((isSigma_zero_cohReservoir hR c.σ).preimage ComputableIn.snd)).of_eq
+      fun _ => by tauto
   have hvalid : IsSigma A 0 fun p : (ℕ × ℕ) × ℕ =>
-      ∀ x < p.2, x ∈ Finset.equivBitIndices p.2 →
-        c.m ≤ x ∧ x < p.1.2 ∧ x ∈ cohReservoir R c.σ :=
-    (IsSigma.imp (isPi_zero_iff.2 hmemD) hbounds).forall_lt ComputableIn.snd
-  have hag := isSigma_zero_agreesAt_joinBits_codeBits_lor A (Finset.equivBitIndices.symm c.F) e v
-  have hbody := ((hge.and hvalid).and hag).succ
-  refine (hbody.exists_nat.exists_nat).of_eq fun k => exists_congr fun M => ?_
-  constructor
-  · rintro ⟨d, ⟨hM, hvalid⟩, hag⟩
-    refine ⟨hM, d, fun x hx => hvalid x ?_ hx, hag⟩
-    have hx' : x ∈ d.bitIndices.toFinset := by simpa [Finset.equivBitIndices_apply] using hx
-    exact (Finset.lt_geomSum_of_mem (n := 2) le_rfl hx').trans_eq
-      (Finset.sum_toFinset_bitIndices_two_pow d)
-  · rintro ⟨hM, d, hvalid, hag⟩
-    exact ⟨d, ⟨hM, fun x _ hx => hvalid x hx⟩, hag⟩
+      ∀ x ∈ Finset.equivBitIndices p.2, c.m ≤ x ∧ x < p.1.2 ∧ x ∈ cohReservoir R c.σ :=
+    hbounds.forall_mem_equivBitIndices ComputableIn.snd
+  have hag := A.isSigma_zero_agreesAt_joinBits_codeBits_lor (Finset.equivBitIndices.symm c.F) e v
+  exact (((hge.and hvalid).and hag).succ.exists_nat.exists_nat).of_eq fun _ => by
+    simp only [ForcesVal]
+    exact exists_congr fun _ => by
+      constructor
+      · rintro ⟨d, ⟨hM, hval⟩, hag⟩; exact ⟨hM, d, hval, hag⟩
+      · rintro ⟨hM, d, hval, hag⟩; exact ⟨d, ⟨hM, hval⟩, hag⟩
 
 private theorem not_mem_eval_of_forcesVal_compl {R : ℕ → Set ℕ} {A C : Set ℕ} {c : CohCond R}
     {e : Code} {k : ℕ} (hF : ForcesVal A c e k (1 - C.indicator 1 k)) :
@@ -204,22 +197,22 @@ private theorem not_mem_eval_of_forcesVal_compl {R : ℕ → Set ℕ} {A C : Set
   · have hD : x ∈ D := (Finset.mem_union.1 hx).resolve_left hnx
     exact ⟨(hd x hD).1, (hd x hD).2.2⟩
   · intro G hG hmem
-    have hbits : G.ExtendsBits (codeBits (Finset.equivBitIndices.symm c.F ||| d) M) := by
+    have hbits : G.ExtendsBits ((Finset.equivBitIndices.symm c.F ||| d).codeBits M) := by
       have h := CohCond.extendsBits_of_consistent hG
-      rwa [show c'.F = c.F ∪ D from rfl, Finset.equivBitIndices_symm_union,
-        Equiv.symm_apply_apply] at h
-    exact not_mem_eval_indicator_of_agreesAt_compl hbits hag hmem
+      dsimp only [c', D] at h
+      rwa [Finset.equivBitIndices_symm_union, Equiv.symm_apply_apply] at h
+    exact hbits.not_mem_eval_indicator_of_agreesAt_compl hag hmem
 
 private theorem forcesVal_of_mem_eval {R : ℕ → Set ℕ} {A : Set ℕ} {c : CohCond R} {G : Set ℕ}
     {e : Code} {k v : ℕ} (hG : c.Consistent G) (hmem : v ∈ Code.eval (G.join A).oracle e k) :
     ForcesVal A c e k v := by
-  obtain ⟨M, hM, d, -, hd, hag⟩ := exists_agreesAt_joinBits_codeBits_of_mem_eval
-    (L := cohReservoir R c.σ ∩ Set.Ici c.m) c.hF_lt (fun _ h => h.2) hG.1 hG.2 hmem
-  exact ⟨M, hM, d, fun x hx => ⟨(hd x hx).1, (hd x hx).2.1, (hd x hx).2.2.1⟩, hag⟩
+  obtain ⟨M, hM, d, -, hd, hag⟩ :=
+    Code.exists_agreesAt_joinBits_codeBits_of_mem_eval hG.1 hG.2 hmem
+  exact ⟨M, hM, d, hd, hag⟩
 
 private theorem exists_cohCond_avoiding_code {R : ℕ → Set ℕ} {A C : Set ℕ}
     (hCA : ¬ TuringReducible C.oracle A.oracle)
-    (hR : IsSigma A 0 fun p : ℕ × ℕ => p.2 ∈ R p.1) (c : CohCond R) (e : Code) :
+    (hR : ∀ i, IsSigma A 0 (· ∈ R i)) (c : CohCond R) (e : Code) :
     ∃ c' : CohCond R, c ≤ c' ∧
       ∃ k : ℕ, ∀ G, c'.Consistent G → C.indicator 1 k ∉ Code.eval (G.join A).oracle e k := by
   by_cases h1 : ∃ k : ℕ, ForcesVal A c e k (1 - C.indicator 1 k)
@@ -274,11 +267,11 @@ private theorem isCohesive_of_consistent {R : ℕ → Set ℕ} {seq : ℕ → Co
 
 /-- **Simultaneous countable cone avoidance for cohesiveness** (Dzhafarov–Mummert, Lemma 8.5.6):
 for any oracle `A`, any countable family `C : ι → Set ℕ` with `∀ i, ¬ (C i ≤_T A)`, and any
-sequence `R : ℕ → Set ℕ` uniformly decidable in `A`, there exists a set `G` cohesive for `R` such
-that no `C i` is Turing reducible to `G ⊕ A`. -/
-theorem Set.exists_isCohesive_forall_not_turingReducible_join {ι : Type*} [Countable ι]
+sequence `R : ℕ → Set ℕ` of individually `A`-decidable sets, there exists a set `G` cohesive for
+`R` such that no `C i` is Turing reducible to `G ⊕ A`. -/
+theorem exists_isCohesive_forall_not_turingReducible_join {ι : Type*} [Countable ι]
     {A : Set ℕ} {C : ι → Set ℕ} (hCA : ∀ i : ι, ¬ TuringReducible (C i).oracle A.oracle)
-    {R : ℕ → Set ℕ} (hR : IsSigma A 0 fun p : ℕ × ℕ => p.2 ∈ R p.1) :
+    {R : ℕ → Set ℕ} (hR : ∀ i, IsSigma A 0 (· ∈ R i)) :
     ∃ G : Set ℕ, G.IsCohesive R ∧ ∀ i : ι, ¬ TuringReducible (C i).oracle (G.join A).oracle := by
   let c₀ : CohCond R :=
     ⟨∅, 0, [], fun _ h => by simp at h, by
@@ -317,26 +310,25 @@ theorem Set.exists_isCohesive_forall_not_turingReducible_join {ι : Type*} [Coun
   rw [he, Set.oracle_apply]; exact Part.mem_some _
 
 /-- **Single-cone avoidance for cohesiveness** (Dzhafarov–Mummert, Lemma 8.5.6): for any sets
-`A, C` with `¬ (C ≤_T A)` and any sequence `R : ℕ → Set ℕ` uniformly decidable in `A`, there is a
-set `G` cohesive for `R` such that `¬ (C ≤_T G ⊕ A)`. -/
-theorem Set.exists_isCohesive_not_turingReducible_join {A C : Set ℕ}
+`A, C` with `¬ (C ≤_T A)` and any sequence `R : ℕ → Set ℕ` of individually `A`-decidable sets,
+there is a set `G` cohesive for `R` such that `¬ (C ≤_T G ⊕ A)`. -/
+theorem exists_isCohesive_not_turingReducible_join {A C : Set ℕ}
     (hCA : ¬ TuringReducible C.oracle A.oracle)
-    {R : ℕ → Set ℕ} (hR : IsSigma A 0 fun p : ℕ × ℕ => p.2 ∈ R p.1) :
+    {R : ℕ → Set ℕ} (hR : ∀ i, IsSigma A 0 (· ∈ R i)) :
     ∃ G : Set ℕ, G.IsCohesive R ∧ ¬ TuringReducible C.oracle (G.join A).oracle := by
-  obtain ⟨G, hG, hav⟩ := Set.exists_isCohesive_forall_not_turingReducible_join
+  obtain ⟨G, hG, hav⟩ := exists_isCohesive_forall_not_turingReducible_join
     (C := fun _ : Unit => C) (fun _ => hCA) hR
   exact ⟨G, hG, hav ()⟩
-
-namespace TauCeti.ReverseMathematics
 
 /-- **The cohesiveness problem `COH` admits cone avoidance** (Dzhafarov–Mummert, Lemma 8.5.6). -/
 theorem Problem.coh_admitsConeAvoidance : Problem.coh.AdmitsConeAvoidance := by
   rw [Problem.admitsConeAvoidance_iff]
   intro A C R hCA _ hRA
   let R' : ℕ → Set ℕ := fun i => {x | Nat.pair i x ∈ R}
-  have hR : IsSigma A 0 fun p : ℕ × ℕ => p.2 ∈ R' p.1 :=
-    (isSigma_zero_mem_iff_turingReducible.2 hRA).preimage Primrec₂.natPair.computableIn
-  obtain ⟨G, hG, hav⟩ := Set.exists_isCohesive_not_turingReducible_join (R := R') hCA hR
+  have hR : ∀ i, IsSigma A 0 (· ∈ R' i) := fun i =>
+    (isSigma_zero_mem_iff_turingReducible.2 hRA).preimage
+      (Primrec₂.natPair.comp (Primrec.const i) Primrec.id).computableIn
+  obtain ⟨G, hG, hav⟩ := exists_isCohesive_not_turingReducible_join (R := R') hCA hR
   exact ⟨G, Problem.mem_solutions_coh.2 hG, hav⟩
 
 /-- Whenever `C` is not Turing reducible to `A`, there is a countable Turing ideal containing `A`,
@@ -344,23 +336,15 @@ omitting `C`, and satisfying `COH`. -/
 theorem exists_isTuringIdeal_modelsProblem_coh_not_mem {A C : Set ℕ}
     (hCA : ¬ TuringReducible C.oracle A.oracle) :
     ∃ S : Set (Set ℕ), IsTuringIdeal S ∧ S.Countable ∧ A ∈ S ∧ C ∉ S ∧
-      ModelsProblem S Problem.coh := by
-  obtain ⟨S, hS, hcnt, hAS, hsub, hcoh⟩ :=
-    exists_isTuringIdeal_mem_subset (C := {X : Set ℕ | ¬ TuringReducible C.oracle X.oracle})
-      (P := Problem.coh) (A₀ := A) hCA (fun _ _ hY hXY h => hY (h.trans hXY))
-      fun B R hB hR hRB =>
-        Problem.admitsConeAvoidance_iff.1 Problem.coh_admitsConeAvoidance B C R hB hR hRB
-  exact ⟨S, hS, hcnt, hAS, fun hCS => hsub hCS (TuringReducible.refl _), hcoh⟩
+      ModelsProblem S Problem.coh :=
+  Problem.coh_admitsConeAvoidance.exists_isTuringIdeal_modelsProblem_not_mem hCA
 
 /-- The Turing jump problem does not `ω`-model reduce to `COH`. -/
-theorem not_tj_omegaModelReducible_coh : ¬ Problem.tj ≤_ω Problem.coh := by
-  intro h
-  obtain ⟨S, hS, -, -, hnot, hcoh⟩ :=
-    exists_isTuringIdeal_modelsProblem_coh_not_mem (Set.not_jump_turingReducible ∅)
-  exact hnot (modelsProblem_tj_iff.1 (omegaModelReducible_iff.1 h S hS hcoh) ∅ hS.empty_mem)
+theorem not_tj_omegaModelReducible_coh : ¬ Problem.tj ≤_ω Problem.coh :=
+  Problem.coh_admitsConeAvoidance.not_tj_omegaModelReducible
 
 /-- The Turing jump problem does not computably reduce to `COH`. -/
 theorem not_tj_computableReducible_coh : ¬ Problem.tj ≤_c Problem.coh :=
-  fun h => not_tj_omegaModelReducible_coh h.omegaModelReducible
+  Problem.coh_admitsConeAvoidance.not_tj_computableReducible
 
 end TauCeti.ReverseMathematics

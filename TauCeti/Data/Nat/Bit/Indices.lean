@@ -84,6 +84,12 @@ theorem equivBitIndices_lor_two_pow (n x : ℕ) :
     equivBitIndices (n ||| 2 ^ x) = insert x (equivBitIndices n) := by
   rw [← equivBitIndices.eq_symm_apply, equivBitIndices_symm_insert, Equiv.symm_apply_apply]
 
+/-- Every element of a binary finite-set code below `2 ^ n` is strictly less than `n`. -/
+theorem mem_equivBitIndices_lt_of_lt_two_pow {d n x : ℕ} (hd : d < 2 ^ n)
+    (hx : x ∈ equivBitIndices d) : x < n :=
+  (Nat.pow_lt_pow_iff_right one_lt_two).1
+    ((Nat.ge_two_pow_of_testBit (by simpa using hx)).trans_lt hd)
+
 /-- Binary difference decodes to finite-set difference. -/
 theorem equivBitIndices_ldiff (m n : ℕ) :
     equivBitIndices (Nat.ldiff m n) = equivBitIndices m \ equivBitIndices n := by
