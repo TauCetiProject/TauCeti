@@ -175,6 +175,13 @@ theorem load_sub (e : E) : G.load (f - g) e = G.load f e - G.load g e := by
 theorem load_smul (c : ℝ) (e : E) : G.load (c • f) e = c * G.load f e := by
   simp [load_def, mul_sum]
 
+/-- A flow on a single route loads exactly the resources of that route, each by its amount. -/
+@[simp]
+theorem load_single [DecidableEq K] (k : K) [DecidableEq (P k)] (p : P k) (c : ℝ) (e : E) :
+    G.load (Pi.single k (Pi.single p c)) e = if e ∈ G.uses k p then c else 0 := by
+  rw [load_def, sum_eq_single_of_mem k (mem_univ k) fun i _ hi ↦ by simp [Pi.single_eq_of_ne hi]]
+  simp [Pi.single_apply]
+
 /-- Resource loads vary continuously with the flow. -/
 @[fun_prop]
 theorem continuous_load (e : E) : Continuous (fun f ↦ G.load f e) := by
