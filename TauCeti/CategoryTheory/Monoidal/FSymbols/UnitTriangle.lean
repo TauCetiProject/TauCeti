@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Pre
-import TauCeti.Algebra.Group.RegularIdempotent
+import Mathlib.Algebra.Group.Idempotent
+import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 
 /-!
 # The unit triangles of F-symbols
@@ -51,19 +52,28 @@ private theorem unit_third {a b d : ι} (h : P.PentagonAt a b N.unit N.unit d) :
       (Matrix.of fun l i ↦
         P.Finv a b N.unit d ⟨b, N.unitRight b, l⟩ ⟨d, i, N.unitRight d⟩) = 1 := by
   have hd (a : ι) : (default : Fin (N.N a N.unit a)) = N.unitRight a := Subsingleton.elim _ _
-  apply IsIdempotentElem.eq_one_and_eq_one_of_left_inverse
-  · rw [isIdempotentElem_iff]
+  let A : Matrix (Fin (N.N a b d)) (Fin (N.N a b d)) R := Matrix.of fun i l ↦
+    P.F a b N.unit d ⟨d, i, N.unitRight d⟩ ⟨b, N.unitRight b, l⟩
+  let B : Matrix (Fin (N.N a b d)) (Fin (N.N a b d)) R := Matrix.of fun l i ↦
+    P.Finv a b N.unit d ⟨b, N.unitRight b, l⟩ ⟨d, i, N.unitRight d⟩
+  have hA : IsIdempotentElem A := by
+    rw [isIdempotentElem_iff]
     ext i n
     have hp := P.pentagonAt_iff .. |>.mp h d d N.unit b i (N.unitRight d) (N.unitRight d)
       (N.unitLeft N.unit) (N.unitRight b) n
     rw [Fintype.sum_eq_single b fun t ht ↦ Fintype.sum_eq_zero _ fun x ↦
       absurd (N.eq_of_unit_right x) ht.symm] at hp
-    simpa [hd, P.triangle, Matrix.mul_apply] using hp.symm
-  · ext l n
+    simpa [A, hd, P.triangle, Matrix.mul_apply] using hp.symm
+  have hBA : B * A = 1 := by
+    ext l n
     have hp := congr($(P.Finv_mul_F a b N.unit d) ⟨b, N.unitRight b, l⟩ ⟨b, N.unitRight b, n⟩)
     rw [Matrix.mul_apply, Fintype.sum_sigma, Fintype.sum_eq_single d fun e he ↦
       Fintype.sum_eq_zero _ fun x ↦ absurd (N.eq_of_unit_right x.2) he] at hp
-    simpa [hd, Fintype.sum_prod_type, Matrix.mul_apply, Matrix.one_apply] using hp
+    simpa [A, B, hd, Fintype.sum_prod_type, Matrix.mul_apply, Matrix.one_apply] using hp
+  -- `A` is idempotent, and invertible since it is square with a left inverse.
+  have hA' : A = 1 :=
+    (IsIdempotentElem.iff_eq_one_of_isUnit (.of_mul_eq_one_right B hBA)).mp hA
+  exact ⟨hA', by rwa [hA', mul_one] at hBA⟩
 
 /-- **The unit triangle in the third slot**: `F^{abu}_d` is the identity matrix, for the canonical
 identification of its rows and columns. Only the pentagon at `(a, b, u, u, d)` is used. -/
@@ -83,19 +93,28 @@ private theorem unit_first {b c d : ι} (h : P.PentagonAt N.unit N.unit b c d) :
       (Matrix.of fun k j ↦
         P.Finv N.unit b c d ⟨d, k, N.unitLeft d⟩ ⟨b, N.unitLeft b, j⟩) = 1 := by
   have hd (a : ι) : (default : Fin (N.N N.unit a a)) = N.unitLeft a := Subsingleton.elim _ _
-  apply IsIdempotentElem.eq_one_and_eq_one_of_left_inverse
-  · rw [isIdempotentElem_iff]
+  let A : Matrix (Fin (N.N b c d)) (Fin (N.N b c d)) R := Matrix.of fun j k ↦
+    P.F N.unit b c d ⟨b, N.unitLeft b, j⟩ ⟨d, k, N.unitLeft d⟩
+  let B : Matrix (Fin (N.N b c d)) (Fin (N.N b c d)) R := Matrix.of fun k j ↦
+    P.Finv N.unit b c d ⟨d, k, N.unitLeft d⟩ ⟨b, N.unitLeft b, j⟩
+  have hA : IsIdempotentElem A := by
+    rw [isIdempotentElem_iff]
     ext j k
     have hp := P.pentagonAt_iff .. |>.mp h N.unit b d d (N.unitRight N.unit) (N.unitLeft b) j k
       (N.unitLeft d) (N.unitLeft d)
     rw [Fintype.sum_eq_single b fun t ht ↦ Fintype.sum_eq_zero _ fun x ↦
       absurd (N.eq_of_unit_left x) ht.symm] at hp
-    simpa [hd, P.triangle, Matrix.mul_apply] using hp.symm
-  · ext k n
+    simpa [A, hd, P.triangle, Matrix.mul_apply] using hp.symm
+  have hBA : B * A = 1 := by
+    ext k n
     have hp := congr($(P.Finv_mul_F N.unit b c d) ⟨d, k, N.unitLeft d⟩ ⟨d, n, N.unitLeft d⟩)
     rw [Matrix.mul_apply, Fintype.sum_sigma, Fintype.sum_eq_single b fun e he ↦
       Fintype.sum_eq_zero _ fun x ↦ absurd (N.eq_of_unit_left x.1) he.symm] at hp
-    simpa [hd, Fintype.sum_prod_type, Matrix.mul_apply, Matrix.one_apply] using hp
+    simpa [A, B, hd, Fintype.sum_prod_type, Matrix.mul_apply, Matrix.one_apply] using hp
+  -- `A` is idempotent, and invertible since it is square with a left inverse.
+  have hA' : A = 1 :=
+    (IsIdempotentElem.iff_eq_one_of_isUnit (.of_mul_eq_one_right B hBA)).mp hA
+  exact ⟨hA', by rwa [hA', mul_one] at hBA⟩
 
 /-- **The unit triangle in the first slot**: `F^{ubc}_d` is the identity matrix, for the canonical
 identification of its rows and columns. Only the pentagon at `(u, u, b, c, d)` is used. -/

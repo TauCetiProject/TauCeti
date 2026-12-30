@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reach
 import TauCeti.CategoryTheory.Monoidal.FSymbols.UnitTriangle
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -60,8 +61,7 @@ private theorem eq_of_forall_sum_F_mul_eq {a b c d f : ι} (k : Fin (N.N b c f))
     Matrix.submatrix_mul_submatrix_eq_one hs (P.Finv_mul_F a b c d)
   have h' : (P.F a b c d).submatrix id s *ᵥ x = (P.F a b c d).submatrix id s *ᵥ y :=
     funext fun ⟨e, i, j⟩ ↦ by simpa [Matrix.mulVec, dotProduct] using h e i j
-  rw [← Matrix.one_mulVec x, ← hF, ← Matrix.mulVec_mulVec, h', Matrix.mulVec_mulVec, hF,
-    Matrix.one_mulVec]
+  exact Matrix.mulVec_injective_of_mul_eq_one hF h'
 
 /-- Multiplication by the rows `(e, i, -)` of an F-matrix can be cancelled on the right. -/
 private theorem eq_of_forall_sum_mul_F_eq {a b c d e : ι} (i : Fin (N.N a b e))
@@ -74,8 +74,10 @@ private theorem eq_of_forall_sum_mul_F_eq {a b c d e : ι} (i : Fin (N.N a b e))
     Matrix.submatrix_mul_submatrix_eq_one hs (P.F_mul_Finv a b c d)
   have h' : x ᵥ* (P.F a b c d).submatrix s id = y ᵥ* (P.F a b c d).submatrix s id :=
     funext fun ⟨f, k, l⟩ ↦ by simpa [Matrix.vecMul, dotProduct] using h f k l
-  rw [← Matrix.vecMul_one x, ← hF, ← Matrix.vecMul_vecMul, h', Matrix.vecMul_vecMul, hF,
-    Matrix.vecMul_one]
+  -- The rows of the F-matrix are the columns of its transpose.
+  have hF' : ((P.Finv a b c d).submatrix id s)ᵀ * ((P.F a b c d).submatrix s id)ᵀ = 1 := by
+    rw [← Matrix.transpose_mul, hF, Matrix.transpose_one]
+  exact Matrix.mulVec_injective_of_mul_eq_one hF' (by simpa only [Matrix.mulVec_transpose] using h')
 
 variable {P} {Q : PreFSymbols R N} {G : Set ι}
 
