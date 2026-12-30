@@ -31,7 +31,9 @@ are independent Gaussian random variables indexed by any type
 `X (f s) - X (g s)` of its values (`ProbabilityTheory.IsGaussianProcess.sub_comp`), by
 subtracting a deterministic function (`ProbabilityTheory.IsGaussianProcess.sub_const`), and by
 measure completion,
-and independence of jointly Gaussian processes is equivalent to vanishing cross-covariances.
+and independence of jointly Gaussian processes is equivalent to vanishing cross-covariances. The
+values of one real Gaussian process are independent exactly when they are pairwise uncorrelated
+(`ProbabilityTheory.IsGaussianProcess.iIndepFun_iff_pairwise_covariance_eq_zero`).
 `IsGaussianProcess.comp_left_of_measurable` also handles fibrewise measurable continuous linear
 maps without requiring the source measurable space to be Borel.
 The images of one Gaussian random vector under a family of continuous linear maps form a Gaussian
@@ -304,6 +306,15 @@ theorem iIndepFun_iff_covariance_eq_zero {S : T → Type*} {X : (t : T) → S t 
   have := hX.isProbabilityMeasure; rw [hX.iIndepFun_iff_covariance_inner]
   exact ⟨fun h t₁ t₂ ht s₁ s₂ ↦ by simpa using h t₁ t₂ ht s₁ s₂ 1 1, fun h t₁ t₂ ht s₁ s₂ _ _ ↦ by
     simp [covariance_mul_const_left, covariance_mul_const_right, h t₁ t₂ ht s₁ s₂]⟩
+
+/-- The values of a real Gaussian process are independent iff they are pairwise uncorrelated. -/
+theorem iIndepFun_iff_pairwise_covariance_eq_zero {X : T → Ω → ℝ} (hX : IsGaussianProcess X P) :
+    iIndepFun X P ↔ Pairwise fun s t ↦ cov[X s, X t; P] = 0 := by
+  have := hX.isProbabilityMeasure
+  refine ⟨fun h s t hst ↦ (h.indepFun hst).covariance_eq_zero (hX.hasGaussianLaw_eval s).memLp_two
+    (hX.hasGaussianLaw_eval t).memLp_two, fun h ↦ iIndepFun_iff_finset.2 fun I ↦ ?_⟩
+  exact (hX.hasGaussianLaw I).iIndepFun_of_covariance_eq_zero fun s t hst ↦
+    h (Subtype.coe_ne_coe.2 hst)
 
 /-- Two jointly Gaussian processes are independent iff their dual functionals are uncorrelated. -/
 theorem indepFun_iff_covariance_strongDual [NormedSpace ℝ E] [CompleteSpace E] {S : Type*}
