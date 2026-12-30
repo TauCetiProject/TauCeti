@@ -232,8 +232,9 @@ theorem intertwiningMapBaseChangeEquivOfFree_symm_baseChange [Module.Free K L]
 /-! ### Flat scalar extension
 
 If `V` is finitely presented over `K`, then `L ⊗ Hom_K(V, W) ≃ Hom_L(L ⊗ V, L ⊗ W)` for flat `L`,
-and the intertwiners are the common kernel of the maps `f ↦ f ∘ ρ t - σ t ∘ f`, which flat scalar
-extension preserves if there are finitely many of them. -/
+and the intertwiners are the common kernel of the intertwining defects `f ↦ σ t ∘ f - f ∘ ρ t`,
+which flat scalar extension preserves if there are finitely many of them. For a finite monoid all
+elements can be used. -/
 
 section Flat
 
@@ -245,7 +246,8 @@ private theorem intertwiningMapBaseChangeHom_bijective_of_flat {T : Set G} (hT :
     Function.Bijective (intertwiningMapBaseChangeHom (L := L) ρ σ) := by
   have : Finite T := hT
   let i := IntertwiningMap.toLinearMapl ρ σ
-  let c := (Module.FinitePresentation.isBaseChange_map K V W L).equiv
+  have hb := Module.FinitePresentation.isBaseChange_map K V W L
+  let c := hb.equiv
   have hc (a : L) (f : V →ₗ[K] W) : c (a ⊗ₜ f) = a • f.baseChange L := by
     simp [c, IsBaseChange.equiv_tmul]
   have hci (x : L ⊗[K] IntertwiningMap ρ σ) :
@@ -260,27 +262,20 @@ private theorem intertwiningMapBaseChangeHom_bijective_of_flat {T : Set G} (hT :
     have h := congrArg IntertwiningMap.toLinearMap hxy
     rwa [toLinearMap_intertwiningMapBaseChangeHom, toLinearMap_intertwiningMapBaseChangeHom, hci,
       hci] at h
-  -- The intertwiners are the common kernel of the maps `d t : f ↦ f ∘ ρ t - σ t ∘ f` for `t ∈ T`.
-  let d (t : T) : (V →ₗ[K] W) →ₗ[K] V →ₗ[K] W :=
-    LinearMap.lcomp K W (ρ t) - LinearMap.llcomp K V W W (σ t)
-  have hd (t : T) (x : L ⊗[K] (V →ₗ[K] W)) :
-      c ((d t).lTensor L x) = c x ∘ₗ baseChange L ρ t - baseChange L σ t ∘ₗ c x := by
-    induction x with
-    | add x y hx hy => simp only [map_add, hx, hy, LinearMap.add_comp, LinearMap.comp_add]; abel
-    | tmul a f =>
-      rw [LinearMap.lTensor_tmul, hc, hc]
-      ext v
-      simp [d, smul_sub]
+  -- The intertwiners are the common kernel of the intertwining defects at the elements of `T`.
   obtain ⟨y, hy⟩ : c.symm F.toLinearMap ∈ LinearMap.range (i.range.subtype.lTensor L) := by
-    refine TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero d (Q := ⊤)
+    refine TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero
+      (fun t : T ↦ intertwiningDefectAt ρ σ t) (Q := ⊤)
       (fun f _ hf ↦ ?_)
       (LinearMap.lTensor_surjective L (LinearMap.range_eq_top.1 (Submodule.range_subtype ⊤)) _)
       fun t ↦ c.injective ?_
-    · -- the two terms of `d t f` are the composites by definition
-      exact ⟨LinearMap.intertwiningMap_of_isIntertwiningMap _ _ f
-        (h f fun t ht ↦ sub_eq_zero.1 (hf ⟨t, ht⟩)).isIntertwining, rfl⟩
-    · rw [hd, map_zero, LinearEquiv.apply_symm_apply]
-      exact sub_eq_zero.2 (F.isIntertwining' t)
+    · exact ⟨LinearMap.intertwiningMap_of_isIntertwiningMap _ _ f
+        (h f fun t ht ↦ intertwiningDefectAt_eq_zero_iff.1 (hf ⟨t, ht⟩)).isIntertwining,
+          LinearMap.ext fun v ↦ by
+            rw [IntertwiningMap.toLinearMapl_apply, IntertwiningMap.toLinearMap_apply,
+              LinearMap.toIntertwiningMap]⟩
+    · rw [← intertwiningDefectAt_homBaseChangeEquiv hb, map_zero, LinearEquiv.apply_symm_apply]
+      exact intertwiningDefectAt_eq_zero_iff.2 (F.isIntertwining' t)
   obtain ⟨x, rfl⟩ := LinearMap.lTensor_surjective L i.surjective_rangeRestrict y
   refine ⟨x, IntertwiningMap.ext ?_⟩
   rw [toLinearMap_intertwiningMapBaseChangeHom, hci, ← c.apply_symm_apply F.toLinearMap, ← hy,

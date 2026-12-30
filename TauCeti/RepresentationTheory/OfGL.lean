@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 public import TauCeti.RepresentationTheory.Intertwining.Conj
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -158,28 +159,19 @@ theorem nonempty_equiv_iff_exists_matrix {K G V W ι : Type*} [CommSemiring K] [
     (σ : Representation K G W) :
     Nonempty (ρ.Equiv σ) ↔ ∃ P : GL ι K, ∀ g,
       P.val * LinearMap.toMatrix b b (ρ g) = LinearMap.toMatrix c c (σ g) * P.val := by
-  have key (f : V →ₗ[K] W) (g : G) : f ∘ₗ ρ g = σ g ∘ₗ f ↔
-      LinearMap.toMatrix b c f * LinearMap.toMatrix b b (ρ g) =
-        LinearMap.toMatrix c c (σ g) * LinearMap.toMatrix b c f := by
-    rw [← LinearMap.toMatrix_comp, ← LinearMap.toMatrix_comp, EmbeddingLike.apply_eq_iff_eq]
-  refine ⟨fun ⟨e⟩ ↦ ⟨⟨LinearMap.toMatrix b c e.toLinearMap,
-    LinearMap.toMatrix c b e.symm.toLinearMap, ?_, ?_⟩,
-      fun g ↦ (key _ g).1 (e.isIntertwining' g)⟩, fun ⟨P, hP⟩ ↦ ?_⟩
-  · rw [← LinearMap.toMatrix_comp, ← LinearMap.toMatrix_id c]
-    exact congrArg _ (LinearMap.ext e.apply_symm_apply)
-  · rw [← LinearMap.toMatrix_comp, ← LinearMap.toMatrix_id b]
-    exact congrArg _ (LinearMap.ext e.symm_apply_apply)
-  · let e : V ≃ₗ[K] W := .ofLinearMap (Matrix.toLin b c P.val) (Matrix.toLin c b P⁻¹.val)
-      (by rw [← Matrix.toLin_mul, P.mul_inv, Matrix.toLin_one])
-      (by rw [← Matrix.toLin_mul, P.inv_mul, Matrix.toLin_one])
-    exact ⟨.mk e fun g ↦ (key _ g).2 (by simpa [e] using hP g)⟩
+  refine ⟨fun ⟨e⟩ ↦ ⟨e.toLinearEquiv.toMatrixGL b c, fun g ↦
+    LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b c (e.isIntertwining' g)⟩, fun ⟨P, hP⟩ ↦ ?_⟩
+  obtain ⟨e, rfl⟩ := (LinearEquiv.toMatrixGLEquiv b c).surjective P
+  refine ⟨.mk e fun g ↦ (LinearMap.toMatrix b c).injective ?_⟩
+  rw [LinearMap.toMatrix_comp b b c, LinearMap.toMatrix_comp b c c]
+  simpa using hP g
 
-/-- An equivalence between two `Representation.ofGL` representations over a commutative ring yields
-a conjugating matrix `Q : GL n R` with `ρ₀ g = Q * ρ₁ g * Q⁻¹` for all `g`. -/
-theorem Equiv.exists_conj_ofGL {R : Type*} [CommRing R] {ρ₀ ρ₁ : Γ →* GL n R}
+/-- An equivalence between two `Representation.ofGL` representations over a commutative semiring
+yields a conjugating matrix `Q : GL n A` with `ρ₀ g = Q * ρ₁ g * Q⁻¹` for all `g`. -/
+theorem Equiv.exists_conj_ofGL {ρ₀ ρ₁ : Γ →* GL n A}
     (e : Representation.Equiv (ofGL ρ₀) (ofGL ρ₁)) :
-    ∃ Q : GL n R, ∀ g : Γ, ρ₀ g = Q * ρ₁ g * Q⁻¹ := by
-  obtain ⟨Q, hQ⟩ := (nonempty_equiv_iff_exists_matrix (Pi.basisFun R n) (Pi.basisFun R n) _ _).1
+    ∃ Q : GL n A, ∀ g : Γ, ρ₀ g = Q * ρ₁ g * Q⁻¹ := by
+  obtain ⟨Q, hQ⟩ := (nonempty_equiv_iff_exists_matrix (Pi.basisFun A n) (Pi.basisFun A n) _ _).1
     ⟨e.symm⟩
   refine ⟨Q, fun g ↦ eq_mul_inv_iff_mul_eq.2 <| Units.ext ?_⟩
   simpa [ofGL_apply, LinearMap.toMatrix_eq_toMatrix'] using (hQ g).symm

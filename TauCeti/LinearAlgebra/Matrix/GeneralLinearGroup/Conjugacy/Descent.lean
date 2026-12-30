@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
+import TauCeti.RepresentationTheory.BaseChange.OfGL
 import TauCeti.RepresentationTheory.OfGL
 
 /-!

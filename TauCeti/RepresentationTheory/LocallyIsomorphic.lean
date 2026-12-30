@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Finiteness.Descent
 import Mathlib.RingTheory.LocalProperties.FinitePresentation
 import Mathlib.RingTheory.LocalProperties.Projective
 import Mathlib.RingTheory.Localization.Finiteness
+import TauCeti.LinearAlgebra.TensorProduct.Rearrange
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
 import TauCeti.RepresentationTheory.Intertwining.Span
@@ -370,17 +371,18 @@ variable (κ S L : Type*) [CommRing κ] [Algebra R κ] [CommRing S] [Algebra R S
   {X Y Z : Type*} [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y] [AddCommGroup Z]
   [Module R Z]
 
-variable (R X) in
-/-- The extensions of scalars of `X` from `R` to `L` through `κ` and through `S` agree. -/
-private noncomputable def tower : L ⊗[κ] (κ ⊗[R] X) ≃ₗ[L] L ⊗[S] (S ⊗[R] X) :=
-  AlgebraTensorModule.cancelBaseChange R κ L L X ≪≫ₗ
-    (AlgebraTensorModule.cancelBaseChange R S L L X).symm
-
 /-- An isomorphism `S ⊗ Y ≃ S ⊗ Z`, extended to `L` and read as an isomorphism between extensions of
 scalars through `κ`. -/
 private noncomputable def conj (φ : S ⊗[R] Y ≃ₗ[S] S ⊗[R] Z) :
     L ⊗[κ] (κ ⊗[R] Y) ≃ₗ[L] L ⊗[κ] (κ ⊗[R] Z) :=
-  tower R κ S L Y ≪≫ₗ φ.baseChange S L _ _ ≪≫ₗ (tower R κ S L Z).symm
+  AlgebraTensorModule.baseChangeBaseChangeComm R κ S L Y ≪≫ₗ φ.baseChange S L _ _ ≪≫ₗ
+    AlgebraTensorModule.baseChangeBaseChangeComm R S κ L Z
+
+private theorem conj_symm (φ : S ⊗[R] Y ≃ₗ[S] S ⊗[R] Z) :
+    (conj κ S L φ).symm = conj κ S L φ.symm := by
+  refine LinearEquiv.ext fun x ↦ ?_
+  simp only [conj, LinearEquiv.trans_symm, AlgebraTensorModule.baseChangeBaseChangeComm_symm,
+    LinearEquiv.baseChange_symm, LinearEquiv.trans_apply]
 
 /-- If composition with `φ` maps `U` into the span of `U'` over `S`, then composition with `conj φ`
 maps the span of `U` over `κ` into the span of `U'` over `L`. -/
@@ -394,18 +396,19 @@ private theorem conj_comp_mem_span {U : Submodule R (X →ₗ[R] Y)} {U' : Submo
   | mem u hu =>
     obtain ⟨u, hu, rfl⟩ := hu
     have key : (conj κ S L φ).toLinearMap ∘ₗ (u.baseChange κ).baseChange L =
-        (tower R κ S L Z).symm.toLinearMap ∘ₗ
-          (φ.toLinearMap ∘ₗ u.baseChange S).baseChange L ∘ₗ (tower R κ S L X).toLinearMap := by
+        (AlgebraTensorModule.baseChangeBaseChangeComm R S κ L Z).toLinearMap ∘ₗ
+          (φ.toLinearMap ∘ₗ u.baseChange S).baseChange L ∘ₗ
+            (AlgebraTensorModule.baseChangeBaseChangeComm R κ S L X).toLinearMap := by
       ext x
-      simp [conj, tower]
-    refine Eq.subst (motive := (· ∈ _)) key.symm ?_
+      simp [conj]
+    rw [LinearMap.baseChangeHom_apply, key]
     generalize φ.toLinearMap ∘ₗ u.baseChange S = x, h u hu = hx
     induction hx using Submodule.span_induction with
     | mem x hx =>
       obtain ⟨u, hu, rfl⟩ := hx
       refine Submodule.subset_span ⟨_, Submodule.subset_span ⟨u, hu, rfl⟩, ?_⟩
       ext w
-      simp [tower]
+      simp
     | zero => simp
     | add x y _ _ hx hy =>
       rw [LinearMap.baseChange_add, LinearMap.add_comp, LinearMap.comp_add]
@@ -462,11 +465,13 @@ private theorem exists_bijective_baseChange_residueField (S : Type*) [CommRing S
     (e : (ρ.baseChange S).Equiv (σ.baseChange S)) (p : Ideal R) [p.IsPrime] :
     ∃ u : IntertwiningMap σ ρ, Function.Bijective (u.toLinearMap.baseChange p.ResidueField) := by
   have hσρ (g) : (σ g, ρ g) ∈ Submodule.span R ((fun t ↦ (σ t, ρ t)) '' T) := by
-    have := Submodule.mem_map_of_mem (f := (LinearEquiv.prodComm R _ _).toLinearMap) (hG g)
-    rwa [Submodule.map_span, Set.image_image] at this
+    simpa [Submodule.map_span, Set.image_image] using
+      Submodule.mem_map_of_mem (f := (LinearEquiv.prodComm R _ _).toLinearMap) (hG g)
   have hσσ (g) : (σ g, σ g) ∈ Submodule.span R ((fun t ↦ (σ t, σ t)) '' T) := by
-    have := Submodule.mem_map_of_mem (f := (LinearMap.snd R _ _).prod (.snd R _ _)) (hG g)
-    rwa [Submodule.map_span, Set.image_image] at this
+    simpa [Submodule.map_span, Set.image_image] using
+      Submodule.mem_map_of_mem (f := (LinearMap.snd R _ _).prod (.snd R _ _)) (hG g)
+  have he : e.symm.toLinearEquiv.symm = e.toLinearEquiv :=
+    LinearEquiv.ext fun x ↦ (LinearEquiv.symm_apply_eq _).2 (by simp)
   let κ := p.ResidueField
   let L := κ ⊗[R] S
   let : Algebra S L := Algebra.TensorProduct.rightAlgebra
@@ -484,10 +489,12 @@ private theorem exists_bijective_baseChange_residueField (S : Type*) [CommRing S
       rintro _ ⟨u, rfl⟩
       have := toLinearMap_mem_span S hT hσρ (e.symm.toIntertwiningMap.comp (u.baseChange S))
       rwa [IntertwiningMap.comp_toLinearMap, IntertwiningMap.toLinearMap_baseChange] at this))
-    (conj_comp_mem_span κ S L e.toLinearEquiv (by
+    (by
+      rw [conj_symm, he]
+      refine conj_comp_mem_span κ S L e.toLinearEquiv ?_
       rintro _ ⟨u, rfl⟩
       have := toLinearMap_mem_span S hT hσσ (e.toIntertwiningMap.comp (u.baseChange S))
-      rwa [IntertwiningMap.comp_toLinearMap, IntertwiningMap.toLinearMap_baseChange] at this))
+      rwa [IntertwiningMap.comp_toLinearMap, IntertwiningMap.toLinearMap_baseChange] at this)
   -- Up to a scalar, `h` comes from an intertwiner over `R`.
   obtain ⟨s, hs, _, ⟨u, rfl⟩, hsu⟩ := exists_smul_eq_baseChange p U' hh
   have hs : algebraMap R κ s ≠ 0 := by simpa [κ] using hs
@@ -521,13 +528,13 @@ theorem of_nonempty_equiv_baseChange (S : Type*) [CommRing S] [Algebra R S]
   exact LinearMap.bijective_of_surjective_of_surjective_baseChange B hf _
     (conj A S B e.symm.toLinearEquiv).symm.surjective
 
-/-- Locally isomorphic representations become isomorphic over a faithfully flat algebra: a finite
-product of localizations. -/
+/-- Locally isomorphic representations become isomorphic over some faithfully flat `R`-algebra. -/
 theorem exists_faithfullyFlat_nonempty_equiv_baseChange {R : Type u} [CommRing R] [Module R V]
     [Module R W] {ρ : Representation R G V} {σ : Representation R G W}
     (h : ρ.IsLocallyIsomorphic σ) :
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S), Module.FaithfullyFlat R S ∧
       Nonempty ((ρ.baseChange S).Equiv (σ.baseChange S)) := by
+  -- The algebra is a finite product of localizations.
   obtain ⟨t, ht, hff⟩ := TauCeti.exists_finset_faithfullyFlat_pi_localizationAway
     (P := fun s : R ↦ Nonempty ((ρ.baseChange (Localization.Away s)).Equiv
       (σ.baseChange (Localization.Away s)))) fun m hm ↦ h ⟨m, hm.isPrime⟩

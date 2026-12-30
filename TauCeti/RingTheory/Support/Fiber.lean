@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Support
 import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 
 /-!
 # The support of a finite module and the rank of its reductions
@@ -79,17 +81,13 @@ theorem LinearMap.exists_surjective_baseChange_away_of_residueField {R M N : Typ
     (u : M →ₗ[R] N) (𝔭 : Ideal R) [𝔭.IsPrime]
     (hu : Function.Surjective (u.baseChange 𝔭.ResidueField)) :
     ∃ f ∉ 𝔭, Function.Surjective (u.baseChange (Localization.Away f)) := by
-  have h : ⟨𝔭, ‹_›⟩ ∉ Module.support R (N ⧸ range u) := by
-    rw [Module.mem_support_iff_nontrivial_residueField_tensorProduct,
-      not_nontrivial_iff_subsingleton]
-    refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-    obtain ⟨n, rfl⟩ := lTensor_surjective 𝔭.ResidueField (Submodule.mkQ_surjective _) x
-    exact (lTensor_exact 𝔭.ResidueField (exact_map_mkQ_range u) (Submodule.mkQ_surjective _) n).2
-      (hu n)
-  rw [Module.mem_support_iff_of_finite, not_le_iff_exists_mem_notMem] at h
-  obtain ⟨f, hf, hfp⟩ := h
-  refine ⟨f, hfp, baseChange_surjective_of_isTorsion'_coker (S := .powers f) u ?_ ?_⟩
+  have h : Subsingleton (𝔭.ResidueField ⊗[R] (N ⧸ range u)) :=
+    (Submodule.baseChange_eq_top_iff_subsingleton _ _).1 <| by
+      rw [← range_baseChange, range_eq_top.2 hu]
+  obtain ⟨f, hf, hfN⟩ := Module.exists_algebraMap_ne_zero_and_smul_eq_zero h
+  refine ⟨f, Ideal.algebraMap_residueField_eq_zero.not.1 hf,
+    baseChange_surjective_of_isTorsion'_coker (S := .powers f) u ?_ ?_⟩
   · rintro _ ⟨n, rfl⟩
     rw [map_pow]
     exact (IsLocalization.Away.algebraMap_isUnit f).pow n
-  · exact fun {x} ↦ ⟨⟨f, Submonoid.mem_powers f⟩, Module.mem_annihilator.1 hf x⟩
+  · exact fun {x} ↦ ⟨⟨f, Submonoid.mem_powers f⟩, hfN x⟩

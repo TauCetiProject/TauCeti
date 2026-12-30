@@ -179,28 +179,57 @@ private def descendRestrict {Λ Λ' : D.Lattice} (f : S ⊗[R] P.obj Λ →ₗ[S
     (hf : ∀ x ∈ descendObj g Λ, f x ∈ descendObj g Λ') : descendObj g Λ →ₗ[R] descendObj g Λ' :=
   (f.restrictScalars R).restrict hf
 
+/-- The action of the order on the descended module at `Λ`. -/
+private def descendAction (Λ : D.Lattice) (a : D.order) : Module.End R (descendObj g Λ) :=
+  descendRestrict g ((P.baseChange S).action Λ a) fun _ ↦ action_mem_descendObj a
+
+private theorem coe_descendAction {Λ : D.Lattice} (a : D.order) (x : descendObj g Λ) :
+    (descendAction g Λ a x).val = (P.baseChange S).action Λ a x.val :=
+  rfl
+
+/-- The structure maps between the descended modules. -/
+private def descendMap (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ') :
+    descendObj g Λ →ₗ[R] descendObj g Λ' :=
+  descendRestrict g ((P.baseChange S).map b h) fun _ ↦ map_mem_descendObj b h
+
+private theorem coe_descendMap (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ')
+    (x : descendObj g Λ) : (descendMap g b h x).val = (P.baseChange S).map b h x.val :=
+  rfl
+
 /-- **The descended periodic system** of an automorphism `g` of `(S ⊗ S) ⊗ P`: the vectors `x` of
 `S ⊗ P_Λ` with `g (x ⊗ 1) = 1 ⊗ x`, with the structure maps of `S ⊗ P`. -/
 def descend : PeriodicSystem.{u, max v w} D R where
+  -- By `coe_descendAction` and `coe_descendMap`, every law is the law for `S ⊗ P` at `x.val`. This
+  -- vector has type `S ⊗[R] P.obj Λ`, which is `(P.baseChange S).obj Λ` by definition
+  -- (`baseChange_obj`), so the equations are composed, not rewritten.
   obj Λ := descendObj g Λ
   action Λ :=
-    { toFun a := descendRestrict g ((P.baseChange S).action Λ a) fun _ ↦ action_mem_descendObj a
-      map_one' := LinearMap.ext fun x ↦ Subtype.ext <|
+    { toFun := descendAction g Λ
+      map_one' := LinearMap.ext fun x ↦ Subtype.ext <| (coe_descendAction ..).trans <|
         LinearMap.congr_fun (_root_.map_one ((P.baseChange S).action Λ)) x.val
-      map_mul' a b := LinearMap.ext fun x ↦ Subtype.ext <|
-        LinearMap.congr_fun (map_mul ((P.baseChange S).action Λ) a b) x.val
-      map_zero' := LinearMap.ext fun x ↦ Subtype.ext <|
+      map_mul' a b := LinearMap.ext fun x ↦ Subtype.ext <| (coe_descendAction ..).trans <|
+        (LinearMap.congr_fun (map_mul ((P.baseChange S).action Λ) a b) x.val).trans <| .symm <|
+          (coe_descendAction ..).trans <|
+            congrArg ((P.baseChange S).action Λ a) (coe_descendAction g b x)
+      map_zero' := LinearMap.ext fun x ↦ Subtype.ext <| (coe_descendAction ..).trans <|
         LinearMap.congr_fun (_root_.map_zero ((P.baseChange S).action Λ)) x.val
-      map_add' a b := LinearMap.ext fun x ↦ Subtype.ext <|
-        LinearMap.congr_fun (map_add ((P.baseChange S).action Λ) a b) x.val }
-  action_algebraMap Λ c x := Subtype.ext <|
+      map_add' a b := LinearMap.ext fun x ↦ Subtype.ext <| (coe_descendAction ..).trans <|
+        (LinearMap.congr_fun (map_add ((P.baseChange S).action Λ) a b) x.val).trans <| .symm <|
+          congrArg₂ (· + ·) (coe_descendAction g a x) (coe_descendAction g b x) }
+  action_algebraMap Λ c x := Subtype.ext <| (coe_descendAction ..).trans <|
     ((P.baseChange S).action_algebraMap Λ c x.val).trans <| by
       rw [IsScalarTower.algebraMap_apply O R S]
       exact algebraMap_smul S _ x.val
-  map b Λ Λ' h := descendRestrict g ((P.baseChange S).map b h) fun _ ↦ map_mem_descendObj b h
-  map_action b Λ Λ' h a x := Subtype.ext <| (P.baseChange S).map_action b h a x.val
-  map_map b c Λ Λ' Λ'' h h' h'' x := Subtype.ext <| (P.baseChange S).map_map b c h h' h'' x.val
-  map_eq_action b a hab Λ h x := Subtype.ext <| (P.baseChange S).map_eq_action b a hab h x.val
+  map b _ _ h := descendMap g b h
+  map_action b Λ Λ' h a x := Subtype.ext <| (coe_descendMap ..).trans <|
+    (congrArg ((P.baseChange S).map b h) (coe_descendAction g a x)).trans <|
+      ((P.baseChange S).map_action b h a x.val).trans <| .symm <| (coe_descendAction ..).trans <|
+        congrArg ((P.baseChange S).action Λ' _) (coe_descendMap g b h x)
+  map_map b c Λ Λ' Λ'' h h' h'' x := Subtype.ext <| (coe_descendMap ..).trans <|
+    (congrArg ((P.baseChange S).map c h') (coe_descendMap g b h x)).trans <|
+      ((P.baseChange S).map_map b c h h' h'' x.val).trans (coe_descendMap ..).symm
+  map_eq_action b a hab Λ h x := Subtype.ext <| (coe_descendMap ..).trans <|
+    ((P.baseChange S).map_eq_action b a hab h x.val).trans (coe_descendAction ..).symm
 
 /-- The inclusion of the descended module at `Λ` into `S ⊗ P_Λ`. -/
 def descendVal (Λ : D.Lattice) : (descend g).obj Λ →ₛₗ[algebraMap R S] (P.baseChange S).obj Λ where
@@ -259,10 +288,13 @@ def descendIso : ((descend g).baseChange S).Iso (P.baseChange S) :=
     fun b _ _ h ↦ descendVal_map g b h) fun Λ ↦ by
     have h := isBaseChange_subtype_descendObj hg Λ
     have he : ((Hom.liftBaseChange (descendVal g) (descendVal_action g)
-        fun b _ _ h ↦ descendVal_map g b h).hom Λ).toLinearMap = h.equiv.toLinearMap :=
-      baseChange_linearMap_ext fun m ↦
-        (Hom.liftBaseChange_hom_tmul _ _ _ Λ 1 m).trans (h.equiv_tmul 1 m).symm
-    exact (congrArg (fun f : _ →ₗ[S] _ ↦ Function.Bijective f) he).mpr h.equiv.bijective
+        fun b _ _ h ↦ descendVal_map g b h).hom Λ).toLinearMap =
+          (descendObj g Λ).subtype.liftBaseChange S :=
+      -- The vector `descendVal g Λ m` is `m.val` by definition. It lies in `(P.baseChange S).obj Λ`,
+      -- which is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`).
+      baseChange_linearMap_ext fun m ↦ (Hom.liftBaseChange_hom_tmul _ _ _ Λ 1 m).trans
+        ((descendObj g Λ).subtype.liftBaseChange_tmul S 1 m).symm
+    exact (congrArg (fun f : _ →ₗ[S] _ ↦ Function.Bijective f) he).mpr h.liftBaseChange_bijective
 
 @[simp]
 theorem descendIso_equiv_toBaseChange (Λ : D.Lattice) (x : (descend g).obj Λ) :
@@ -299,10 +331,10 @@ section IsLocallyStandard
 private def repₛₗ (P : PeriodicSystem.{u, w} D R) (Λ : D.Lattice) :
     D.order →ₛₗ[algebraMap O R] Module.End R (P.obj Λ) where
   toFun := P.rep Λ
-  map_add' := map_add (P.action Λ)
+  map_add' a b := by simp only [rep_apply, map_add]
   map_smul' c a := LinearMap.ext fun m ↦ by
-    rw [rep_apply, Algebra.smul_def, map_mul]
-    exact P.action_algebraMap Λ c _
+    rw [rep_apply, rep_apply, Algebra.smul_def, map_mul, mul_apply_eq_comp, action_algebraMap,
+      LinearMap.smul_apply]
 
 private theorem repₛₗ_apply (P : PeriodicSystem.{u, w} D R) (Λ : D.Lattice) (a : D.order) :
     repₛₗ P Λ a = P.rep Λ a :=

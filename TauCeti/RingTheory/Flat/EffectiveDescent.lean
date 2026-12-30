@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import TauCeti.RingTheory.TensorProduct.Maps
 
+import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Flat.Amitsur.Basic
 import TauCeti.RingTheory.TensorProduct.Assoc
@@ -141,12 +142,14 @@ theorem Module.Flat.isBaseChange_subtype_eqLocus [Module.Flat R S] [Module S M]
   · refine Module.Flat.lTensor_preserves_injective_linearMap N.subtype N.injective_subtype ?_
     rw [← key, ← key]
     exact congrArg θ hxy
-  · -- The coaction of `m` is killed by the base change of the equalizer pair, by coassociativity.
-    have hexact : Function.Exact N.subtype (θ.restrictScalars R - TensorProduct.mk R S M 1) :=
-      fun m ↦ ⟨fun h ↦ ⟨⟨m, sub_eq_zero.mp h⟩, rfl⟩,
-        by rintro ⟨a, rfl⟩; exact sub_eq_zero.mpr a.property⟩
-    obtain ⟨x, hx⟩ := (Module.Flat.lTensor_exact S hexact (θ m)).mp <| by
-      rw [LinearMap.lTensor_sub, LinearMap.sub_apply, coassoc, sub_self]
+  · -- By coassociativity `θ m` lies in the equalizer of the base changes, which is that of `S ⊗ N`.
+    have hm : θ m ∈ LinearMap.eqLocus (AlgebraTensorModule.lTensor S S (θ.restrictScalars R))
+        (AlgebraTensorModule.lTensor S S (TensorProduct.mk R S M 1)) := by
+      rw [LinearMap.mem_eqLocus, AlgebraTensorModule.coe_lTensor, AlgebraTensorModule.coe_lTensor]
+      exact coassoc m
+    rw [Module.Flat.eqLocus_lTensor_eq] at hm
+    obtain ⟨x, hx⟩ := hm
+    rw [AlgebraTensorModule.coe_lTensor] at hx
     exact ⟨x, hinj ((key x).trans hx)⟩
 
 section Cocycle
@@ -351,10 +354,11 @@ private theorem baseChangeHom_bijective [Module.Flat R S] :
   have h : IsBaseChange S (D.descended.val.toLinearMap : D.descended →ₗ[R] B) :=
     Module.Flat.isBaseChange_subtype_eqLocus D.coaction.toLinearMap
       (fun b ↦ (hm _).trans (D.counit_coaction b)) D.coassoc
-  have he : D.baseChangeHom.toLinearMap = h.equiv.toLinearMap := by
+  have he : D.baseChangeHom.toLinearMap = D.descended.val.toLinearMap.liftBaseChange S := by
     ext a
     simp [baseChangeHom]
-  exact (congrArg (fun f : _ →ₗ[S] _ ↦ Function.Bijective f) he).mpr h.equiv.bijective
+  rw [← AlgHom.coe_toLinearMap, he]
+  exact h.liftBaseChange_bijective
 
 /-- **Effectivity of flat descent for algebras.** If `S` is flat over `R`, every descent datum
 on `B` is effective: the descended algebra base changes back to `B`, via `s ⊗ a ↦ s • a`. -/
