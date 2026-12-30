@@ -15,9 +15,9 @@ public import TauCeti.Topology.PathSpace.Moore.Truncate
 
 Real runs form a Polish space. The run constantly equal to a path of length one is coherent and its
 lifetime never vanishes, yet its duration is `0`: in `ℝ≥0`, the supremum of the unbounded set of
-times of positive lifetime is `0`. Minimal lifetimes and frozen runs vary continuously. Truncating a
-fixed path `w` at a continuously varying length `f s` gives a coherent run, with lifetime
-`min (f s) w.length` at time `s`.
+times of positive lifetime is `0`. Minimal lifetimes and frozen runs vary continuously, and `simp`
+computes the minimal lifetime of a shifted run. Truncating a fixed path `w` at a continuously
+varying length `f s` gives a coherent run, with lifetime `min (f s) w.length` at time `s`.
 -/
 
 public section
@@ -36,6 +36,11 @@ times. -/
 example {X : Type*} [TopologicalSpace X] :
     Continuous fun p : Run X × ℝ≥0 × ℝ≥0 ↦ p.1.life.uIccInf p.2.1 p.2.2 := by
   fun_prop
+
+/-- The minimal lifetime of a shifted run is the minimal lifetime between the shifted times. -/
+example {X : Type*} [TopologicalSpace X] (W : Run X) (s a b : ℝ≥0) :
+    (W.shift s).life.uIccInf a b = W.life.uIccInf (s + a) (s + b) := by
+  simp
 
 /-- Freezing a run at a time is jointly continuous in the run and the time. -/
 example {X : Type*} [TopologicalSpace X] :

@@ -173,11 +173,6 @@ theorem life_shift (W : Run X) (s : ℝ≥0) : (W.shift s).life = W.life.comp (.
 theorem tip_shift (W : Run X) (s : ℝ≥0) : (W.shift s).tip = W.tip.comp (.addLeft s) := by
   rw [shift_eq_comp, tip_comp]
 
-/-- The minimal lifetime of a shifted run is the minimal lifetime between the shifted times. -/
-theorem uIccInf_life_shift (W : Run X) (s a b : ℝ≥0) :
-    (W.shift s).life.uIccInf a b = W.life.uIccInf (s + a) (s + b) := by
-  rw [life_shift, ContinuousMap.uIccInf_comp_addLeft]
-
 /-- Shifting is jointly continuous in the run and the time. -/
 theorem continuous_shift : Continuous fun p : Run X × ℝ≥0 ↦ p.1.shift p.2 :=
   ContinuousMap.continuous_of_continuous_uncurry _ <| by
