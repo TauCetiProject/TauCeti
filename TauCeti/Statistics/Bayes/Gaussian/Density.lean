@@ -55,7 +55,7 @@ theorem likelihood_gaussianPotential {Γ : Matrix κ κ ℝ} (hΓ : 0 < Γ.det)
       (2 * Real.pi) ^ (-(Fintype.card κ : ℝ) / 2) * Γ.det ^ (-(1 : ℝ) / 2) := by
     simp [multivariateGaussianPDFReal_def]
   simp only [multivariateGaussianPDF_def]
-  rw [← hzero, multivariateGaussianPDFReal_zero_sub,
+  rw [← hzero, multivariateGaussianPDFReal_sub, zero_add,
     multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential Γ G,
     ENNReal.ofReal_mul hK.le,
     ENNReal.inv_mul_cancel_left (ENNReal.ofReal_pos.2 hK).ne' ENNReal.ofReal_ne_top,

@@ -94,7 +94,7 @@ theorem _root_.Matrix.lintegral_multivariateGaussianPDF_linearGaussian (A : Matr
       rw [← withDensity_apply _ hs, ← multivariateGaussian_eq_withDensity hS, ← hlaw,
         ← multivariateGaussian_eq_withDensity hΓ, ← lintegral_indicator_one hs,
         lintegral_map (measurable_one.indicator hs) (by fun_prop)]) y
-  simpa only [one_mul, multivariateGaussianPDF_zero_sub] using heq
+  simpa only [one_mul, multivariateGaussianPDF_sub, zero_add] using heq
 
 /-- **Bayes' formula for a linear Gaussian problem.** The prior `N(m₀, C)` weighted by the density
 of `N(A u, Γ)` at the data point `y` is the density of `N(A m₀, A C Aᵀ + Γ)` at `y` times the
@@ -108,7 +108,7 @@ theorem _root_.Matrix.withDensity_multivariateGaussianPDF_linearGaussian (A : Ma
         multivariateGaussian (m₀ + (kalmanGain A Γ C).toEuclideanLin (y - A.toEuclideanLin m₀))
           (measurementUpdate A Γ C) := by
   have hw := likelihood_gaussianPotential hΓ.det_pos A.toEuclideanLin y
-  simp only [multivariateGaussianPDF_zero_sub] at hw
+  simp only [multivariateGaussianPDF_sub, zero_add] at hw
   have hS := hC.posDef_innovationCov hΓ A
   rw [← bayesPosterior_linearGaussian A Γ hΓ C hC m₀ y,
     bayesPosterior_eq_smul_withDensity_of_likelihood_eq (ae_of_all _ hw),

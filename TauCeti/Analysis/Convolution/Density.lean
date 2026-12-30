@@ -107,7 +107,7 @@ theorem conv_withDensity_eq_withDensity_lintegral (ν : Measure G) [SFinite ν] 
 depends continuously on the evaluation point. -/
 theorem continuous_lintegral_mul_sub {𝓧 E : Type*} [MeasurableSpace 𝓧] [Sub E]
     [TopologicalSpace E] [ContinuousSub E] [FirstCountableTopology E]
-    [MeasurableSpace E] [BorelSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E]
     {ν : Measure 𝓧} {w : 𝓧 → ℝ≥0∞} (hw : AEMeasurable w ν) (hwi : ∫⁻ y, w y ∂ν ≠ ∞)
     {g : 𝓧 → E} (hg : AEMeasurable g ν) {p : E → ℝ≥0∞} (hp : Continuous p) {C : ℝ≥0∞}
     (hC : C ≠ ∞) (hpC : ∀ x, p x ≤ C) :
