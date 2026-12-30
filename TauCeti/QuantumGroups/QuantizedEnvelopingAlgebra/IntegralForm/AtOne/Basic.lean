@@ -27,7 +27,7 @@ This file also defines the quotient `IntegralFormAtOne D R` of `U_R` by the rela
 `y ∈ Y`, with its universal property and the images of the divided powers and of the toral binomials
 of degree one. The definition makes sense for every commutative `A`-algebra `R`; the relations
 between these elements when `v = 1` in `R` are in
-`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ClassicalRelations`.
+`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Classical.Relations`.
 
 ## Main definitions
 
@@ -36,6 +36,7 @@ between these elements when `v = 1` in `R` are in
 * `IntegralFormAtOne.dividedE`, `IntegralFormAtOne.dividedF`, `IntegralFormAtOne.toralH`,
   `IntegralFormAtOne.simpleH`: the images of the divided powers and of the toral binomials of
   degree one.
+* `IntegralFormAtOne.map`: the map of quotients for an `R`-algebra `S`.
 
 ## Main results
 
@@ -304,6 +305,42 @@ theorem lift_simpleH {B : Type*} [Semiring B] [Algebra R B]
     (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1}) (i : ι) :
     lift D R f (simpleH D R i) = f.val (specializedSimpleToralBinomial D R i 1) := by
   rw [simpleH_def, lift_mk]
+
+/-! ### Change of the coefficient ring -/
+
+section Map
+
+variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S]
+
+/-- The homomorphism from the quotient of `U_R` by the relations `K_y = 1` to that of `U_S`, for an
+`R`-algebra `S`. -/
+noncomputable def map : IntegralFormAtOne D R →ₐ[R] IntegralFormAtOne D S :=
+  lift D R ⟨((mk D S).restrictScalars R).comp (specializedMap D R S), fun y => by simp⟩
+
+variable {D R}
+
+@[simp]
+theorem map_mk (x : IntegralFormBaseChange D R) :
+    map D R S (mk D R x) = mk D S (specializedMap D R S x) := by
+  rw [map, lift_mk, AlgHom.comp_apply, AlgHom.restrictScalars_apply]
+
+@[simp]
+theorem map_dividedE (i : ι) (n : ℕ) : map D R S (dividedE D R i n) = dividedE D S i n := by
+  simp [dividedE_def]
+
+@[simp]
+theorem map_dividedF (i : ι) (n : ℕ) : map D R S (dividedF D R i n) = dividedF D S i n := by
+  simp [dividedF_def]
+
+@[simp]
+theorem map_toralH (y : Y) : map D R S (toralH D R y) = toralH D S y := by
+  simp [toralH_def]
+
+@[simp]
+theorem map_simpleH (i : ι) : map D R S (simpleH D R i) = simpleH D S i := by
+  simp [simpleH_def]
+
+end Map
 
 end IntegralFormAtOne
 

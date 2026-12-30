@@ -52,9 +52,10 @@ exponentially damped vertical-line remainder.
 * `TauCeti.sum_Icc_eq_abelPlana_sub`: the general complex Abel–Plana formula (without assuming `f`
   is real on `[a, n]`), assuming `(f(c + i y) - f(c - i y)) / (e^{2πy} - 1)` is integrable on
   `(0, ∞)` at `c = a` and `c = n`.
-* `TauCeti.sum_Icc_eq_abelPlana`: the exact Abel–Plana formula (DLMF 2.10.2) for `f` real on
-  `[a, n]`, assuming `Im f(c + i y) / (e^{2πy} - 1)` is integrable on `(0, ∞)` at `c = a` and
-  `c = n`.
+* `TauCeti.sum_Icc_eq_abelPlana`: the Abel–Plana formula for `f` real on `[a, n]`, assuming
+  `Im f(c + i y) / (e^{2πy} - 1)` is integrable on `(0, ∞)` at `c = a` and `c = n`. DLMF 2.10.2 is
+  this formula with the integral at `c = n` expanded in Bernoulli numbers
+  (`TauCeti.exists_sum_Icc_eq_abelPlana_bernoulli`).
 
 The uniform `o(e^{2π|Im z|})` hypothesis can be verified from polynomial-times-exponential strip
 bounds using `TauCeti.tendsto_mul_exp_neg_mul_abs_im_of_norm_le` (with `r = 2 * π`) or
@@ -75,7 +76,8 @@ quarter-box indent around an integer `k` to `f(k) / 4` via `Complex.log` on `Com
 
 ## References
 
-* NIST *Digital Library of Mathematical Functions*, §2.10(i), formula 2.10.2.
+* NIST *Digital Library of Mathematical Functions*, §2.10(i), formula 2.10.2, where the integral at
+  the upper endpoint is expanded in Bernoulli numbers.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Chapter 8, §3.2–3.3.
 -/
 
@@ -791,7 +793,8 @@ theorem sum_Icc_eq_abelPlana_sub {f : ℂ → ℂ} {a n : ℤ} (han : a ≤ n)
     fun ε hε => combined_strip_identity han hε.1 hε.2 hf hcont hgrowth hinta hintn
   linear_combination tendsto_nhds_unique ((hlim_seg.add hlim_caps).congr' heq_ev) hlim_rhs
 
-/-- **The Abel–Plana formula** (DLMF 2.10.2, exact form). Let `a ≤ n` be integers and let `f` be
+/-- **The Abel–Plana formula**, with both boundary integrals; DLMF 2.10.2 expands the one at `n` in
+Bernoulli numbers. Let `a ≤ n` be integers and let `f` be
 holomorphic on `verticalStrip a n` and continuous on `verticalClosedStrip a n`, with
 `f(z) = o(e^{2π|Im z|})` uniformly in the strip, `f` real on `[a, n]`, and
 `y ↦ Im f(c + iy) / (e^{2πy} - 1)` integrable on `(0, ∞)` at `c = a` and `c = n`. Then

@@ -15,7 +15,7 @@ import Mathlib.RingTheory.Localization.Cardinality
 
 These bounds control the size of the rings on rational charts of an adic space.
 
-* `TauCeti.Huber.PairOfDefinition.mk_completionLocObj_le` bounds the cardinality of the
+* `TauCeti.Huber.PairOfDefinition.lift_mk_completionLocObj_le` bounds the cardinality of the
   completed localisation at a finite set of numerators and a denominator satisfying
   `HasDenominatorPower` for a pair of definition of a topological ring. The localisation
   away from the denominator may lie in a different universe from the base ring.
@@ -41,7 +41,7 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 /-- For a pair of definition `P` of a topological ring `A`, finite numerators `T` and denominator
 `s` satisfying `hden`, the completed rational localisation on a localisation `S` away from
 `s` has cardinality at most `#A ^ ℵ₀` after lifting to a common universe. -/
-theorem PairOfDefinition.mk_completionLocObj_le (S : Type v) [CommRing S] [Algebra A S]
+theorem PairOfDefinition.lift_mk_completionLocObj_le (S : Type v) [CommRing S] [Algebra A S]
     [IsLocalization.Away s S] (hden : P.HasDenominatorPower T s S) :
     lift.{u} #(P.completionLocObj T s S hden).obj ≤ lift.{v} #A ^ ℵ₀ := by
   let _ := P.locUniformSpace T s S hden
@@ -64,7 +64,7 @@ theorem mk_ratLoc_le (hden : P.HasDenominatorPower T s (Localization.Away s)) :
   let _ := P.locUniformSpace T s (Localization.Away s) hden
   let _ := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
   let _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
-  have h := P.mk_completionLocObj_le T s (Localization.Away s) hden
+  have h := P.lift_mk_completionLocObj_le T s (Localization.Away s) hden
   rw [P.completionLocObj_obj T s (Localization.Away s) hden, TopCommRingCat.coe_of] at h
   simpa using h
 
