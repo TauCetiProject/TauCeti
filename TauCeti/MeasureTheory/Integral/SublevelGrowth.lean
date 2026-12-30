@@ -9,12 +9,12 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.Calculus.PowerGrowth
 import TauCeti.Analysis.SpecialFunctions.RadialCutoff
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Integral.Radial.CutoffLimit
 
 /-!
 # Growth of integrals over sublevel sets from an Euler inequality for cutoffs
@@ -53,9 +53,6 @@ namespace TauCeti
 
 private theorem one_lt_sq_div_sq {a t : ℝ} (ht : 0 < t) (h : t < a) : 1 < a ^ 2 / t ^ 2 :=
   (one_lt_div (by positivity)).2 (pow_lt_pow_left₀ h ht.le two_ne_zero)
-
-private theorem one_le_sq_div_sq {a t : ℝ} (ht : 0 < t) (h : t ≤ a) : 1 ≤ a ^ 2 / t ^ 2 :=
-  (one_le_div (by positivity)).2 (pow_le_pow_left₀ ht.le h 2)
 
 /-- The derivative of `t ↦ χ (a / t²)`. -/
 private theorem hasDerivAt_comp_div_sq {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) (a : ℝ) {t : ℝ}
@@ -142,61 +139,39 @@ theorem monotoneOn_exp_mul_setIntegral_comp_sq_div_sq_mul_div_pow (hU : Measurab
       linarith)
   simpa only [Real.rpow_natCast] using this
 
-omit [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] in
-/-- On `U`, the density smoothed by a cutoff `χ ≤ 1` vanishing on `[1, ∞)` is at most the density
-restricted to the sublevel set. -/
-private theorem comp_sq_div_sq_mul_le_indicator (he0 : ∀ x ∈ U, 0 ≤ e x) (hχle : ∀ s, χ s ≤ 1)
-    (hχ1 : ∀ s, 1 ≤ s → χ s = 0) (ht : 0 < t) {x : X} (hx : x ∈ U) :
-    χ (f x ^ 2 / t ^ 2) * e x ≤ {x ∈ U | f x < t}.indicator e x := by
-  by_cases hxS : x ∈ {x ∈ U | f x < t}
-  · rw [indicator_of_mem hxS]
-    exact mul_le_of_le_one_left (he0 x hx) (hχle _)
-  · rw [indicator_of_notMem hxS,
-      hχ1 _ (one_le_sq_div_sq ht (not_lt.1 fun h ↦ hxS ⟨hx, h⟩)), zero_mul]
-
-/-- The integrals smoothed by the cutoffs `TauCeti.radialCutoffDeriv n` at radius `t` converge to
-the integral over the sublevel set `{x ∈ U | f x < t}`. -/
-private theorem tendsto_setIntegral_radialCutoffDeriv [T2Space X] (hU : MeasurableSet U)
-    (hf : ContinuousOn f U) (he : ContinuousOn e U) (hf0 : ∀ x ∈ U, 0 ≤ f x)
-    (he0 : ∀ x ∈ U, 0 ≤ e x) (ht : 0 < t) (hK : IsCompact {x ∈ U | f x ≤ t}) :
-    Tendsto (fun n : ℕ ↦ ∫ x in U, radialCutoffDeriv n (f x ^ 2 / t ^ 2) * e x ∂μ) atTop
-      (𝓝 (∫ x in U, {x ∈ U | f x < t}.indicator e x ∂μ)) := by
-  refine tendsto_integral_of_dominated_convergence _
-    (fun n ↦ (integrableOn_comp_sq_div_sq_mul hU hf he
-      (contDiff_radialCutoffDeriv n (n := 0)).continuous
-      (fun s hs ↦ radialCutoffDeriv_of_one_le hs.le) ht hK).aestronglyMeasurable)
-    ((he.integrableOn_sep_lt hK).integrable_indicator (hf.measurableSet_sep_lt hU t)).integrableOn
-    (fun n ↦ ae_restrict_of_forall_mem hU fun x hx ↦ ?_)
-    (ae_restrict_of_forall_mem hU fun x hx ↦ ?_)
-  · rw [Real.norm_of_nonneg (mul_nonneg (radialCutoffDeriv_nonneg _ _) (he0 x hx))]
-    exact comp_sq_div_sq_mul_le_indicator he0 (radialCutoffDeriv_le_one n)
-      (fun s ↦ radialCutoffDeriv_of_one_le) ht hx
-  · have h := (tendsto_radialCutoffDeriv (f x ^ 2 / t ^ 2)).mul_const (e x)
-    by_cases hxt : f x < t
-    · have hlt : f x ^ 2 / t ^ 2 < 1 :=
-        (div_lt_one (by positivity)).2 (pow_lt_pow_left₀ hxt (hf0 x hx) two_ne_zero)
-      simpa [indicator, hx, hxt, hlt] using h
-    · simpa [indicator, hxt, (one_le_sq_div_sq ht (not_lt.1 hxt)).not_gt] using h
-
-/-- **Growth of integrals over sublevel sets.** Let `f ≥ 0` and `e ≥ 0` be continuous on a
+/-- **Growth of integrals over sublevel sets.** Let `f ≥ 0` and `e` be continuous on a
 measurable set `U`, with `{x ∈ U | f x ≤ t}` compact for `t < r`. Suppose that for every
 nonincreasing `C¹` cutoff `χ` vanishing on `(1, ∞)` the smoothed integral `I(t) = ∫_U χ(f² / t²) e`
 satisfies `(k - c t) I(t) ≤ t I'(t)` for `0 < t < r`. Then `e^{c t} (∫_{f < t} e) / t ^ k` is
 nondecreasing in `t ∈ (0, r)`. -/
 theorem monotoneOn_exp_mul_setIntegral_sep_lt_div_pow [T2Space X] (hU : MeasurableSet U)
     (hf : ContinuousOn f U) (he : ContinuousOn e U) (hf0 : ∀ x ∈ U, 0 ≤ f x)
-    (he0 : ∀ x ∈ U, 0 ≤ e x) (hK : ∀ t < r, IsCompact {x ∈ U | f x ≤ t}) {k : ℕ} {c : ℝ}
+    (hK : ∀ t < r, IsCompact {x ∈ U | f x ≤ t}) {k : ℕ} {c : ℝ}
     (hE : ∀ χ : ℝ → ℝ, ContDiff ℝ 1 χ → Antitone χ → (∀ s, 1 < s → χ s = 0) → ∀ t ∈ Ioo 0 r,
       (k - c * t) * ∫ x in U, χ (f x ^ 2 / t ^ 2) * e x ∂μ ≤
         t * ∫ x in U, deriv χ (f x ^ 2 / t ^ 2) * (-2 * f x ^ 2 / t ^ 3) * e x ∂μ) :
     MonotoneOn (fun t ↦ Real.exp (c * t) * (∫ x in {x ∈ U | f x < t}, e x ∂μ) / t ^ k)
       (Ioo 0 r) := by
-  have hset (t : ℝ) : ∫ x in U, {x ∈ U | f x < t}.indicator e x ∂μ =
-      ∫ x in {x ∈ U | f x < t}, e x ∂μ := by
-    rw [setIntegral_indicator (hf.measurableSet_sep_lt hU t), inter_eq_right.2 (sep_subset _ _)]
-  have hlim {t : ℝ} (ht : t ∈ Ioo 0 r) := ((tendsto_setIntegral_radialCutoffDeriv (μ := μ) hU hf
-    he hf0 he0 ht.1 (hK t ht.2)).const_mul (Real.exp (c * t))).div_const (t ^ k)
-  simp only [hset] at hlim
+  -- With `f²` on `U` as the radial function, the sublevel sets of the cut-off limit
+  -- `TauCeti.tendsto_integral_radialCutoffDeriv_div_mul` are those of `f` in `U`.
+  have hr : Measurable (U.indicator fun x ↦ f x ^ 2) := (hf.pow 2).measurable_indicator hU
+  have hsub {t : ℝ} (ht : 0 < t) :
+      {y | U.indicator (fun x ↦ f x ^ 2) y ≤ t ^ 2} ∩ U = {x ∈ U | f x ≤ t} ∧
+        {y | U.indicator (fun x ↦ f x ^ 2) y < t ^ 2} ∩ U = {x ∈ U | f x < t} := by
+    refine ⟨?_, ?_⟩ <;> ext x <;> simp only [mem_inter_iff, mem_ofPred_eq] <;> rw [and_comm] <;>
+      refine and_congr_right fun hx ↦ ?_ <;> rw [indicator_of_mem hx]
+    exacts [pow_le_pow_iff_left₀ (hf0 x hx) ht.le two_ne_zero,
+      pow_lt_pow_iff_left₀ (hf0 x hx) ht.le two_ne_zero]
+  have hlim {t : ℝ} (ht : t ∈ Ioo 0 r) : Tendsto (fun n : ℕ ↦ Real.exp (c * t) *
+      (∫ x in U, radialCutoffDeriv n (f x ^ 2 / t ^ 2) * e x ∂μ) / t ^ k) atTop
+        (𝓝 (Real.exp (c * t) * (∫ x in {x ∈ U | f x < t}, e x ∂μ) / t ^ k)) := by
+    have hg : IntegrableOn e {y | U.indicator (fun x ↦ f x ^ 2) y ≤ t ^ 2} (μ.restrict U) := by
+      rw [IntegrableOn, Measure.restrict_restrict' hU, (hsub ht.1).1]
+      exact (he.mono (sep_subset _ _)).integrableOn_compact (hK t ht.2)
+    have h := tendsto_integral_radialCutoffDeriv_div_mul hr hg (pow_pos ht.1 2) le_rfl
+    rw [Measure.restrict_restrict' hU, (hsub ht.1).2] at h
+    exact ((h.congr fun n ↦ setIntegral_congr_fun hU fun x hx ↦ by
+      simp only [indicator_of_mem hx]).const_mul (Real.exp (c * t))).div_const (t ^ k)
   -- Let the cutoffs increase to the indicator of `(-∞, 1)`.
   refine fun s hs t ht hst ↦ le_of_tendsto_of_tendsto' (hlim hs) (hlim ht) fun n ↦ ?_
   have hχ : ContDiff ℝ 1 (radialCutoffDeriv n) := contDiff_radialCutoffDeriv n (n := 1)

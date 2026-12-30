@@ -333,8 +333,8 @@ theorem monotoneOn_exp_mul_setIntegral_norm_fderiv_one_sq_div_sq {U : Set ℂ} {
   have hdu : ContinuousOn (fderiv ℝ u) U := hu.continuousOn_fderiv_of_isOpen hU one_le_two
   have hcu : ContinuousOn u U := hu.continuousOn
   refine monotoneOn_exp_mul_setIntegral_sep_lt_div_pow hU.measurableSet (by fun_prop)
-    ((hdu.clm_apply continuousOn_const).norm.pow 2) (fun _ _ ↦ norm_nonneg _)
-    (fun _ _ ↦ sq_nonneg _) hK fun χ hχ hχa hχ1 t ht ↦ ?_
+    ((hdu.clm_apply continuousOn_const).norm.pow 2) (fun _ _ ↦ norm_nonneg _) hK
+    fun χ hχ hχa hχ1 t ht ↦ ?_
   simpa [mul_assoc] using two_sub_mul_setIntegral_le hU hu hC hCR hχ hχa hχ1 ht.1 (hK t ht.2)
 
 /-- **Lower density at an immersed point.** For small `s`, the area of `u` over the preimage of the
