@@ -491,8 +491,9 @@ theorem fieldSectionNorm_neg (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ)
 
 /-- A constant factor `c` multiplies the norms of the sections by `|c|`. -/
 theorem fieldSectionNorm_const_smul (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (c : ℝ) (s : ℝ≥0)
-    (ω : Ω) : ν.fieldSectionNorm (c • g) s ω = ‖c‖ * ν.fieldSectionNorm g s ω :=
-  lpNorm_const_smul c (fun y ↦ g s y ω) ν
+    (ω : Ω) : ν.fieldSectionNorm (c • g) s ω = ‖c‖ * ν.fieldSectionNorm g s ω := by
+  rw [fieldSectionNorm_def, fieldSectionNorm_def, ← coe_nnNorm]
+  exact lpNorm_const_smul c (fun y ↦ g s y ω) ν
 
 omit [SFinite ν] in
 /-- The norm of a section that is not square integrable is zero. -/
@@ -579,8 +580,11 @@ theorem aemeasurable_fieldEnergy {P : Measure Ω} [SFinite P] {T : ℝ≥0}
       (.of_forall fun ω ↦ (Measure.fieldEnergy_of_not_sfinite hν g T ω).symm)
   -- exchange the sample point and the point of `E`
   have he := measurePreserving_prodRightComm (Probability.timeMeasure T) ν P
-  exact ((hg.comp_quasiMeasurePreserving he.quasiMeasurePreserving).eNorm.pow_const 2)
-    |>.lintegral_prod_left'
+  have hm : AEMeasurable (fun z : (ℝ≥0 × E) × Ω ↦ ‖g z.1.1 z.1.2 z.2‖ₑ ^ 2)
+      (((Probability.timeMeasure T).prod ν).prod P) :=
+    (hg.comp_quasiMeasurePreserving he.quasiMeasurePreserving).eNorm.pow_const 2
+  refine AEMeasurable.congr ?_ (.of_forall fun ω ↦ (Measure.fieldEnergy_def ν g T ω).symm)
+  exact hm.lintegral_prod_left'
 
 /-- The mean energy of an almost everywhere jointly measurable field is its squared `L²` norm in
 time, sample point and space. -/

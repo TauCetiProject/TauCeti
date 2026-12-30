@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.Indicator
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Stopping Brownian integrands
@@ -139,7 +140,7 @@ theorem LocallyBrownianIntegrable.tendsto_measure_lintegral_ite_le_dyadicCeilTim
       tendsto_lintegral_eNorm_sq_ite_le_sub
         ((AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top
           hT.aestronglyMeasurable).mp hT).ne
-        (Probability.ae_coe_ne_timeMeasure T (σ ω)) (tendsto_dyadicCeilTime (σ ω))
+        ((Probability.timeMeasure T).ae_coe_ne (σ ω)) (tendsto_dyadicCeilTime (σ ω))
     exact (hD0.eventually (eventually_lt_nhds hε)).mono fun k hk ↦ by simp [hk.not_ge]
 
 end TauCeti

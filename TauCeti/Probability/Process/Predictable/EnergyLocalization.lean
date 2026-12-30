@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.Predictable.Field
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StochasticInterval
 
@@ -129,7 +130,7 @@ theorem tendsto_fieldEnergy_ite_le_sub {ι : Type*} {l : Filter ι} {τ : ι →
         fun (s : ℝ≥0) y ω ↦ if (s : WithTop ℝ≥0) ≤ σ ω then g s y ω else 0) T ω) l (𝓝 0) := by
   simp only [fieldEnergy_def, Pi.sub_apply] at hfin ⊢
   exact tendsto_lintegral_eNorm_sq_ite_le_sub hfin
-    (Measure.quasiMeasurePreserving_fst.ae (Probability.ae_coe_ne_timeMeasure T (σ ω))) hlim
+    (Measure.quasiMeasurePreserving_fst.ae ((Probability.timeMeasure T).ae_coe_ne (σ ω))) hlim
 
 /-! ### Stopping when the energy reaches a level -/
 
@@ -209,10 +210,12 @@ theorem isLocalizingSequence_energyLocalizer [SFinite ν] (hg : IsPredictableFie
     (hfin : ∀ T, ∀ᵐ ω ∂P, ν.fieldEnergy g T ω < ∞) :
     IsLocalizingSequence ℱ
       (fun n : ℕ ↦ nnvolume.energyLocalizer (ν.fieldSectionNorm g) ((n : ℝ≥0) + 1)) P :=
-  hg.isStronglyPredictable_fieldSectionNorm.isLocalizingSequence_energyLocalizer nnvolume <|
-    (ae_forall_fieldEnergy_lt_top hfin).mono fun ω hω T ↦
+  hg.isStronglyPredictable_fieldSectionNorm.isLocalizingSequence_energyLocalizer nnvolume
+    ((ae_forall_fieldEnergy_lt_top hfin).mono fun ω hω T ↦
       (Measure.accumulatedEnergy_fieldSectionNorm_le
-        (hg.measurable_section ω).aemeasurable).trans_lt (hω T)
+        (hg.measurable_section ω).aemeasurable).trans_lt (hω T))
+    (Nat.mono_cast.add_const 1)
+    (tendsto_atTop_mono (fun _ ↦ le_add_of_nonneg_right zero_le_one) tendsto_natCast_atTop_atTop)
 
 /-- **Localization by the energy.** The energy of a predictable field is almost surely finite at
 every horizon if and only if there is a localizing sequence along which the stopped fields have

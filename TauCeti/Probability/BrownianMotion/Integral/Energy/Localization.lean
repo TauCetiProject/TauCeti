@@ -82,7 +82,8 @@ filtration. -/
 theorem isLocalizingSequence_energyLocalizer (hH : LocallyBrownianIntegrable ℱ P H) :
     IsLocalizingSequence ℱ (fun n : ℕ ↦ nnvolume.energyLocalizer H ((n : ℝ≥0) + 1)) P :=
   hH.isStronglyPredictable.isLocalizingSequence_energyLocalizer nnvolume
-    hH.ae_accumulatedEnergy_lt_top
+    hH.ae_accumulatedEnergy_lt_top (Nat.mono_cast.add_const 1)
+    (tendsto_atTop_mono (fun _ ↦ le_add_of_nonneg_right zero_le_one) tendsto_natCast_atTop_atTop)
 
 /-- On one sample-full event and each finite horizon, the closed-level stopped cutoffs
 eventually recover the original integrand everywhere on that horizon. -/

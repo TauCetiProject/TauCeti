@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.LocalProperty
 public import TauCeti.Probability.Process.AccumulatedEnergy
 public import TauCeti.Probability.Process.HittingTime
 public import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.LevelLocalizer
 
 /-!
 # Closed-level raw energy localizers
@@ -16,8 +17,8 @@ public import TauCeti.Probability.Process.Stopping
 The first closed-level hit of the repaired accumulated square-energy clock is a stopping
 time on the original filtration. Up to and including that time the repaired clock is bounded
 by the level. For paths with finite energy on every finite horizon these localizers tend to
-infinity, so for a predictable process whose paths almost surely have this property, those of the
-levels `n + 1` form a localizing sequence
+infinity, so for a predictable process whose paths almost surely have this property, those of
+increasing levels tending to infinity form a localizing sequence
 (`MeasureTheory.IsStronglyPredictable.isLocalizingSequence_energyLocalizer`). Neither right
 continuity nor completeness of the filtration is required.
 
@@ -152,14 +153,19 @@ theorem isStoppingTime_energyLocalizer (hH : IsStronglyPredictable ℱ H) (C : �
       μ).stronglyAdapted t).measurable
 
 /-- If the accumulated energy of a predictable process is almost surely finite at every horizon, its
-closed-level hits of the levels `n + 1` form a localizing sequence on the original filtration. -/
+closed-level hits of increasing levels `c n` tending to infinity form a localizing sequence on the
+original filtration. -/
 theorem isLocalizingSequence_energyLocalizer {P : Measure Ω} (hH : IsStronglyPredictable ℱ H)
-    (hfin : ∀ᵐ ω ∂P, ∀ t, μ.accumulatedEnergy H t ω < ∞) :
-    IsLocalizingSequence ℱ (fun n : ℕ ↦ μ.energyLocalizer H ((n : ℝ≥0) + 1)) P where
-  isStoppingTime _ := hH.isStoppingTime_energyLocalizer μ _
-  mono := .of_forall fun ω ↦ (μ.monotone_energyLocalizer H ω).comp fun _ _ hij ↦
-    add_le_add (Nat.cast_le.2 hij) le_rfl
-  tendsto_top := hfin.mono fun ω hω ↦ (μ.tendsto_energyLocalizer H ω hω).comp
-    (tendsto_atTop_mono (fun _ ↦ le_add_of_nonneg_right zero_le_one) tendsto_natCast_atTop_atTop)
+    (hfin : ∀ᵐ ω ∂P, ∀ t, μ.accumulatedEnergy H t ω < ∞) {c : ℕ → ℝ≥0} (hcm : Monotone c)
+    (hc : Tendsto c atTop atTop) :
+    IsLocalizingSequence ℱ (fun n ↦ μ.energyLocalizer H (c n)) P := by
+  have hA :=
+    (hH.finiteEnergyCutoff μ).isStronglyProgressive.isStronglyPredictable_accumulatedEnergy μ
+  simp only [Measure.energyLocalizer_def]
+  exact Adapted.isLocalizingSequence_hittingAfter_Ici (fun t ↦ (hA.stronglyAdapted t).measurable)
+    (fun ω _ ↦ (μ.continuous_accumulatedEnergy_finiteEnergyCutoff H ω).continuousWithinAt)
+    (μ.monotone_accumulatedEnergy _) P
+    (hfin.mono fun ω hω t ↦ ((μ.accumulatedEnergy_finiteEnergyCutoff_le H t ω).trans_lt (hω t)).ne)
+    (ENNReal.tendsto_coe_nhds_top.2 hc) (ENNReal.coe_mono.comp hcm) 0
 
 end MeasureTheory.IsStronglyPredictable
