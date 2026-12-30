@@ -13,6 +13,7 @@ import Mathlib.Algebra.DirectSum.Internal
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Compact
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Composition
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Elliptic
 import TauCeti.Topology.Algebra.IsOpenUnits
 
@@ -178,9 +179,9 @@ theorem continuousAt_of_comp_eq_id {X : Type*} [TopologicalSpace X]
       simpa only [zero_add] using
         comp_mem_sectionClassicalPseudodifferentialOperators B.property (Q x₀).property⟩
   have hL : Continuous L :=
-    continuous_mk_congr (neg_add_cancel m) (continuous_comp.comp (.prodMk_right (Q x₀)))
+    continuous_mk_congr (neg_add_cancel m) (continuous_const_comp (Q x₀))
   have hR : Continuous R :=
-    continuous_mk_congr (zero_add (-m)) (continuous_comp.comp (.prodMk_left (Q x₀)))
+    continuous_mk_congr (zero_add (-m)) (continuous_comp_const (Q x₀))
   have hL₁ : L (P x₀) = 1 := Subtype.ext (hQP.self_of_nhds.trans coe_one_eq_id.symm)
   have hu : ContinuousAt (fun x ↦ L (P x)) x₀ := hL.continuousAt.comp hP
   have hinv : ContinuousAt (fun x ↦ Ring.inverse (L (P x))) x₀ := by
