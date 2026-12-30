@@ -46,6 +46,8 @@ trivial at complementary sets of places
 
 ## Main definitions
 
+* `IsDedekindDomain.FiniteAdeleRing.adelicFrameChange x`: the group homomorphism
+  `GL_n(K) → GL_n(𝔸ᶠ)`, `y ↦ x⁻¹ y x`, expressing a rational matrix in the adelic frame `x`.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionMatrix K v`: the multiplicative map
   `M_n(K_v) → M_n(𝔸ᶠ)` placing a matrix at `v`, with the identity matrix at the other places.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL K v`: the induced group homomorphism
@@ -163,6 +165,19 @@ theorem map_proj_map_algebraMap (γ : GL ι K) (v : HeightOneSpectrum R) :
         (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ) =
       Matrix.GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) γ :=
   Matrix.GeneralLinearGroup.map_algHom_map_algebraMap (proj K v).toAlgHom γ
+
+/-- The homomorphism expressing a rational matrix in the adelic frame `x`. -/
+def adelicFrameChange (x : GL ι (FiniteAdeleRing R K)) : GL ι K →* GL ι (FiniteAdeleRing R K) :=
+  (MulAut.conj x⁻¹).toMonoidHom.comp
+    (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)))
+
+/-- Expressing a rational matrix in the adelic frame `x` conjugates its image by `x⁻¹`. -/
+@[simp]
+theorem adelicFrameChange_apply (x : GL ι (FiniteAdeleRing R K)) (y : GL ι K) :
+    adelicFrameChange x y =
+      x⁻¹ * Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) y * x := by
+  simp only [adelicFrameChange, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
+    inv_inv]
 
 /-- Two elements of `GL_n(𝔸ᶠ)` **commute when their components commute at every place**. -/
 theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}
