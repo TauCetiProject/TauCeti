@@ -8,10 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 public import Mathlib.Geometry.Manifold.SmoothApprox
-public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Geometry.Manifold.Homotopy.TimeCollar
 public import Mathlib.Geometry.Manifold.Instances.Icc
-public import TauCeti.AlgebraicTopology.FundamentalGroup.OfCurve
 import TauCeti.Geometry.Manifold.ModelTransport.Interior
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 import TauCeti.Topology.MetricSpace.ContinuousRadius
@@ -64,7 +62,12 @@ from `f` to `r ∘ G` which is constant on `S` and stays in `D`.
 The source `N` may have boundary or corners; it is Hausdorff and σ-compact, so that it has
 smooth partitions of unity. The target `M` has no boundary points: the embedded theorems in
 `TauCeti.SmoothEmbedding` assume that its model is boundaryless (`[J.Boundaryless]`), the
-theorems in `ContinuousMap` and `Path` only `[BoundarylessManifold J M]`.
+theorems in `ContinuousMap` only `[BoundarylessManifold J M]`.
+
+For path and loop classes, the universal cover gives smooth representatives even for targets
+with corners and without a separation assumption. See `Path.exists_homotopic_contMDiff_extend`
+and `FundamentalGroup.exists_contMDiff_ofCurve_eq` in
+`TauCeti.Geometry.Manifold.Instances.UniversalCover`.
 
 ## Main results
 
@@ -92,11 +95,6 @@ theorems in `ContinuousMap` and `Path` only `[BoundarylessManifold J M]`.
 * `ContinuousMap.Homotopic.exists_contMDiff_homotopy_Icc`: homotopic `C^n` maps from a compact
   manifold into a Hausdorff target without boundary points are joined by a `C^n` homotopy
   parametrized by `[0, 1]`.
-* `Path.exists_homotopic_contMDiff_extend`: every path in a Hausdorff manifold without boundary
-  points is homotopic, relative to its endpoints, to a path whose extension to `ℝ` is `C^n`.
-* `FundamentalGroup.exists_contMDiff_ofCurve_eq`: every element of the fundamental group of
-  such a manifold is the class of a `C^n` loop, so an invariant of homotopy classes which is known
-  on smooth loops, such as the holonomy representation of a flat connection, is known everywhere.
 
 ## References
 
@@ -432,102 +430,3 @@ theorem Homotopic.exists_contMDiff_homotopy_Icc [CompactSpace N] {f₀ f₁ : C(
 end Approximation
 
 end ContinuousMap
-
-namespace Path
-
-variable {F G M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
-  [TopologicalSpace M] [ChartedSpace G M] [IsManifold J ∞ M] [BoundarylessManifold J M]
-  [T2Space M] {x y : M}
-
-/-- **Smooth representatives of path classes.** Every path in a Hausdorff manifold without boundary
-points is homotopic, relative to its endpoints, to a path whose extension to `ℝ`, constant before
-`0` and after `1`, is `C^n`. -/
-theorem exists_homotopic_contMDiff_extend (n : ℕ∞) (γ : Path x y) :
-    ∃ γ' : Path x y, γ.Homotopic γ' ∧ ContMDiff 𝓘(ℝ, ℝ) J n γ'.extend := by
-  -- Run through `γ` on `[1/3, 2/3]`, so that the map is constant near `(-∞, 0] ∪ [1, ∞)`, and
-  -- smooth it relative to that set.
-  let f : C(ℝ, M) := ⟨fun t ↦ γ.extend (3 * t - 1), by fun_prop⟩
-  have hf₀ {t : ℝ} (ht : t < 1 / 3) : f t = x := γ.extend_of_le_zero (by linarith)
-  have hf₁ {t : ℝ} (ht : 2 / 3 < t) : f t = y := γ.extend_of_one_le (by linarith)
-  set S : Set ℝ := Iic 0 ∪ Ici 1
-  set U : Set ℝ := Iio (1 / 3) ∪ Ioi (2 / 3)
-  have hSU : S ⊆ U := by
-    rintro t (ht | ht)
-    · exact Or.inl (lt_of_le_of_lt (mem_Iic.1 ht) (by norm_num))
-    · exact Or.inr (lt_of_lt_of_le (by norm_num) (mem_Ici.1 ht))
-  have hU : U ∈ 𝓝ˢ S := ((isOpen_Iio.union isOpen_Ioi).mem_nhdsSet).2 hSU
-  have hfU : ContMDiffOn 𝓘(ℝ, ℝ) J n f U := by
-    rintro t (ht | ht)
-    · refine (contMDiffAt_const (c := x)).congr_of_eventuallyEq ?_ |>.contMDiffWithinAt
-      filter_upwards [Iio_mem_nhds ht] with s hs using hf₀ hs
-    · refine (contMDiffAt_const (c := y)).congr_of_eventuallyEq ?_ |>.contMDiffWithinAt
-      filter_upwards [Ioi_mem_nhds ht] with s hs using hf₁ hs
-  have hrange : range f ⊆ range γ := by
-    rintro _ ⟨t, rfl⟩
-    exact γ.extend_range ▸ mem_range_self _
-  obtain ⟨g, hg, hfg⟩ := f.exists_contMDiff_homotopicRel_of_isCompact_closure_range
-    (I := 𝓘(ℝ, ℝ)) n ((isCompact_range γ.continuous).closure_of_subset hrange)
-    (isClosed_Iic.union isClosed_Ici) hU hfU
-  have hg₀ {t : ℝ} (ht : t ≤ 0) : g t = x :=
-    (hfg.fst_eq_snd (Or.inl ht)).symm.trans (hf₀ (by linarith))
-  have hg₁ {t : ℝ} (ht : 1 ≤ t) : g t = y :=
-    (hfg.fst_eq_snd (Or.inr ht)).symm.trans (hf₁ (by linarith))
-  let ι : C(unitInterval, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
-  let γ' : Path x y := ⟨g.comp ι, hg₀ le_rfl, hg₁ le_rfl⟩
-  have hext : γ'.extend = g := by
-    ext t
-    rcases le_or_gt t 0 with h₀ | h₀
-    · rw [γ'.extend_of_le_zero h₀, hg₀ h₀]
-    rcases le_or_gt 1 t with h₁ | h₁
-    · rw [γ'.extend_of_one_le h₁, hg₁ h₁]
-    exact γ'.extend_apply ⟨h₀.le, h₁.le⟩
-  refine ⟨γ', ?_, hext ▸ hg⟩
-  -- `f` on the unit interval is a reparametrization of `γ`, and it is homotopic to `γ'`.
-  let ρ : C(unitInterval, unitInterval) :=
-    ⟨fun t ↦ projIcc 0 1 zero_le_one (3 * t - 1), by fun_prop⟩
-  have hρ₀ : ρ 0 = 0 := Subtype.ext (by simp [ρ, projIcc_of_le_left])
-  have hρ₁ : ρ 1 = 1 := Subtype.ext (by norm_num [ρ, projIcc_of_right_le])
-  have hfx : f 0 = x := hf₀ (by norm_num)
-  have hfy : f 1 = y := hf₁ (by norm_num)
-  let γ₀ : Path x y := ⟨f.comp ι, hfx, hfy⟩
-  have hfγ : γ.reparam ρ ρ.continuous hρ₀ hρ₁ = γ₀ :=
-    -- `Path.extend` is defined as `IccExtend zero_le_one γ`, which `IccExtend_apply` rewrites as
-    -- `γ ∘ projIcc 0 1 zero_le_one`; Mathlib proves `Path.extend_apply` in the same way.
-    Path.ext (funext fun t ↦ by
-      change γ (ρ t) = γ.extend (3 * t - 1)
-      exact (IccExtend_apply zero_le_one γ _).symm)
-  -- A homotopy of paths is by definition a homotopy relative to the endpoints `{0, 1}`.
-  have hpath : γ₀.Homotopic γ' :=
-    (hfg.precomp ι).mono fun t ht ↦ by
-      rcases ht with rfl | rfl
-      exacts [Or.inl le_rfl, Or.inr le_rfl]
-  exact (hfγ ▸ ⟨Path.Homotopy.reparam γ ρ ρ.continuous hρ₀ hρ₁⟩ : γ.Homotopic γ₀).trans hpath
-
-end Path
-
-namespace TauCeti.FundamentalGroup
-
-variable {F G M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [TopologicalSpace G] [TopologicalSpace M] [ChartedSpace G M]
-
-variable (J : ModelWithCorners ℝ F G) [IsManifold J ∞ M] [BoundarylessManifold J M] [T2Space M] in
-/-- **Smooth representatives of the fundamental group.** Every element of the fundamental group of
-a Hausdorff finite-dimensional manifold without boundary points is the class of the restriction to
-`[0, 1]` of a `C^n` curve, for every `n ≤ ∞`. -/
-theorem _root_.FundamentalGroup.exists_contMDiff_ofCurve_eq (n : ℕ∞) {x : M}
-    (c : _root_.FundamentalGroup M x) :
-    ∃ (γ : ℝ → M) (hγ : ContMDiff 𝓘(ℝ, ℝ) J n γ) (h₀ : γ 0 = x) (h₁ : γ 1 = x),
-      ofCurve hγ.continuous h₀ h₁ = c := by
-  obtain ⟨p, hp⟩ := Path.Homotopic.Quotient.mk_surjective c.toPath
-  obtain ⟨p', h, hp'⟩ := p.exists_homotopic_contMDiff_extend (J := J) n
-  refine ⟨p'.extend, hp', p'.extend_zero, p'.extend_one, ?_⟩
-  -- The affine reparametrization `τ ↦ p'.extend (0 + τ (1 - 0))` of the loop class is `p'`.
-  have hp'' : ofCurve hp'.continuous p'.extend_zero p'.extend_one = .fromPath (.mk p') := by
-    rw [ofCurve_eq_fromPath]
-    congr 2
-    ext τ
-    simp [Path.ofLine]
-  rw [hp'', ← Path.Homotopic.Quotient.eq.2 h, hp]
-
-end TauCeti.FundamentalGroup

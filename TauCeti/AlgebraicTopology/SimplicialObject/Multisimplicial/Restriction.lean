@@ -22,6 +22,7 @@ direction edges outside `J`. For the empty set it is the identity after reindexi
 
 * Y. Liu and W. Zheng, *Enhanced six operations and base change theorem for higher
   Artin stacks*, arXiv:1211.5948v4, Proposition 2.2.4 and Remark 2.2.5(1).
+* Mathlib's `CategoryTheory.NatTrans.pi'` and `Functor.isInitialConst` for the degree maps.
 * Mathlib's `CategoryTheory.Functor.whiskeringLeft` for the comparison.
 * `CategoryTheory.SimplicialObject.multisimplicialDiagonal` and `directionEdgeMap`.
 -/
@@ -81,12 +82,25 @@ lemma insertZeroDegrees_map_of_notMem (h : i ∉ J) :
 
 variable (J)
 
+/-- The natural transformation inserting degeneracies in the selected directions. -/
+private def diagonalDegreeNatTrans :
+    (Functor.pi' fun _ : ↥(Jᶜ) => 𝟭 SimplexCategoryᵒᵖ) ⋙ insertZeroDegrees J ⟶
+      Functor.pi' (fun _ : I => 𝟭 SimplexCategoryᵒᵖ) :=
+  NatTrans.pi' fun i =>
+    if h : i ∈ J then
+      eqToHom (by
+        rw [Functor.assoc, insertZeroDegrees, Functor.pi'_eval, dite_eq_left h]
+        -- Precomposition leaves both the object and map of a constant functor unchanged.
+        rfl) ≫
+        (Functor.isInitialConst _ SimplexCategory.isTerminalZero.op).to (𝟭 _)
+    else
+      eqToHom (by
+        simp only [Functor.assoc, insertZeroDegrees, Functor.pi'_eval, dite_eq_right h])
+
 /-- The unique degeneracy in the directions of `J` and the identity elsewhere. -/
 def diagonalDegreeMap (n : SimplexCategoryᵒᵖ) :
-    (insertZeroDegrees J).obj (fun _ => n) ⟶ (fun _ => n) := fun i =>
-  if h : i ∈ J then
-    eqToHom (insertZeroDegrees_obj_of_mem _ h) ≫ (SimplexCategory.isTerminalZero.from n.unop).op
-  else eqToHom (insertZeroDegrees_obj_of_notMem _ h)
+    (insertZeroDegrees J).obj (fun _ => n) ⟶ (fun _ => n) :=
+  (diagonalDegreeNatTrans J).app n
 
 variable {J}
 
@@ -96,13 +110,15 @@ lemma diagonalDegreeMap_of_mem (n : SimplexCategoryᵒᵖ) (h : i ∈ J) :
     diagonalDegreeMap J n i =
       eqToHom (insertZeroDegrees_obj_of_mem _ h) ≫
         (SimplexCategory.isTerminalZero.from n.unop).op := by
-  rw [diagonalDegreeMap, dite_eq_left h]
+  exact (SimplexCategory.isTerminalZero.op.ofIso
+    (CategoryTheory.eqToIso (insertZeroDegrees_obj_of_mem (fun _ => n) h).symm)).hom_ext _ _
 
 /-- The retained component identifies the same degree on both sides. -/
 @[simp]
 lemma diagonalDegreeMap_of_notMem (n : SimplexCategoryᵒᵖ) (h : i ∉ J) :
     diagonalDegreeMap J n i = eqToHom (insertZeroDegrees_obj_of_notMem _ h) := by
-  rw [diagonalDegreeMap, dite_eq_right h]
+  simp only [diagonalDegreeMap, diagonalDegreeNatTrans, NatTrans.pi'_app,
+    dite_eq_right h, eqToHom_app]
 
 variable (J)
 
@@ -111,22 +127,7 @@ variable (J)
 lemma diagonalDegreeMap_naturality {m n : SimplexCategoryᵒᵖ} (g : m ⟶ n) :
     (insertZeroDegrees J).map (fun _ => g) ≫ diagonalDegreeMap J n =
       diagonalDegreeMap J m ≫ (fun _ => g) := by
-  apply Pi.ext
-  intro i
-  rw [Pi.comp_apply, Pi.comp_apply]
-  by_cases h : i ∈ J
-  · exact (SimplexCategory.isTerminalZero.op.ofIso
-      (CategoryTheory.eqToIso (insertZeroDegrees_obj_of_mem (fun _ => m) h).symm)).hom_ext _ _
-  · rw [insertZeroDegrees_map_of_notMem _ h, diagonalDegreeMap_of_notMem _ h,
-      diagonalDegreeMap_of_notMem _ h]
-    simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-
-/-- The natural transformation inserting degeneracies in the selected directions. -/
-private def diagonalDegreeNatTrans :
-    (Functor.pi' fun _ : ↥(Jᶜ) => 𝟭 SimplexCategoryᵒᵖ) ⋙ insertZeroDegrees J ⟶
-      Functor.pi' (fun _ : I => 𝟭 SimplexCategoryᵒᵖ) where
-  app := diagonalDegreeMap J
-  naturality _ _ := diagonalDegreeMap_naturality J
+  exact (diagonalDegreeNatTrans J).naturality g
 
 variable {C : Type v} [Category.{w} C] (X : (I → SimplexCategoryᵒᵖ) ⥤ C)
 

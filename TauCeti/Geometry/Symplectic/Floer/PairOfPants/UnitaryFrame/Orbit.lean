@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Exis
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -152,45 +153,13 @@ private theorem eventually_forall_mem_of_tendsto {q : Puncture}
     ∀ᶠ T in atTop, ∀ z, T < (positiveEndCoord q z).1 →
       (((positiveEndCoord q z).2 : AddCircle (1 : ℝ)), u z) ∈ W := by
   obtain ⟨T₁, hT₁⟩ := eventually_atTop.1
-    (eventually_forall_of_periodic_of_forall_eventually_prod_nhds one_pos
-      (p := fun ζ ↦ ((ζ.2 : AddCircle (1 : ℝ)), u (positiveEndChart q ζ)) ∈ W)
-      (fun s t ↦ by simp only [AddCircle.coe_add_period, positiveEndChart_add_one])
-      fun t _ ↦ (tendsto_coe_snd_positiveEndChart hu t).eventually (hW.mem_nhds (hWx t)))
+    (eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc one_pos
+      (f := u ∘ positiveEndChart q) (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one])
+      hu hW fun t _ ↦ hWx t)
   filter_upwards [eventually_ge_atTop T₁, eventually_ge_atTop 0] with T hT hT0 z hz
   have h := hT₁ (positiveEndCoord q z).1 (hT.trans hz.le) (positiveEndCoord q z).2
-  rwa [Prod.mk.eta, positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
+  rwa [comp_apply, Prod.mk.eta, positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
     (hT0.trans_lt hz)] at h
-
-omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
-  [CompactSpace M] in
-/-- A frame `ψ` along `u` which far out on the end `q` is `Θ(t)(u)`, for a `Cⁿ` family `Θ` on a
-neighbourhood `W` of the far points `(t, u(s, t))`, is `Cⁿ` there. -/
-private theorem contMDiffOn_of_eq_orbitFrame {q : Puncture} {T : ℝ} (hT : 0 ≤ T)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal)
-    {W : Set (AddCircle (1 : ℝ) × M)} {Θ : AddCircle (1 : ℝ) → ∀ y, F →L[ℝ] TangentSpace I y}
-    (hΘ : ContMDiffOn ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) I.tangent n
-      (fun p : (AddCircle (1 : ℝ) × M) × F ↦ (⟨p.1.2, Θ p.1.1 p.1.2 p.2⟩ : TangentBundle I M))
-      (W ×ˢ univ))
-    (hmem : ∀ z, T < (positiveEndCoord q z).1 →
-      (((positiveEndCoord q z).2 : AddCircle (1 : ℝ)), u z) ∈ W)
-    {ψ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
-    (hψ : ∀ z, T < (positiveEndCoord q z).1 → ∀ v,
-      ψ z v = Θ ((positiveEndCoord q z).2 : AddCircle (1 : ℝ)) (u z) v) :
-    ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n
-      (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, ψ p.1 p.2⟩ : TangentBundle I M))
-      (endRegion q T ×ˢ univ) := by
-  have hφ : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) n
-      (fun p : (ℝ × ℝ) × F ↦ ((((positiveEndCoord q p.1).2 : AddCircle (1 : ℝ)), u p.1), p.2))
-      (endRegion q T ×ˢ univ) := fun p hp ↦ by
-    have hz := mem_endRegion.1 hp.1
-    have hS := mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord (hT.trans_lt hz.2)
-    refine ((ContMDiffAt.prodMk ?_ ?_).prodMk contMDiffAt_snd).contMDiffWithinAt
-    · exact (contMDiffAt_coe_snd_positiveEndCoord q hz.1).comp p contMDiffAt_fst
-    · exact (hu.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).comp p
-        contMDiffAt_fst
-  refine (hΘ.comp hφ fun p hp ↦ ⟨hmem p.1 (mem_endRegion.1 hp.1).2, mem_univ _⟩).congr
-    fun p hp ↦ ?_
-  simp only [comp_apply, hψ p.1 (mem_endRegion.1 hp.1).2]
 
 omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
   [CompactSpace M] in
@@ -288,20 +257,22 @@ private theorem exists_isPairOfPantsFrame_eq_orbitFrame (hσ : σ.IsSymplectic)
           (g (positiveEndCoord .inf z).2 v) := by
   classical
   -- The frames `ψ_q = Θ_q(t)(u)` along the ends, and `ρ_q` along the orbits.
-  let e₀ : F ≃L[ℝ] E := ContinuousLinearEquiv.ofFinrankEq hF
-  let ψ (q : Puncture) (z : ℝ × ℝ) : F ≃L[ℝ] TangentSpace I (u z) :=
-    if h : (Θ q ((positiveEndCoord q z).2 : AddCircle (1 : ℝ)) (u z)).IsInvertible then
-      h.toContinuousLinearEquiv else e₀
+  choose ψ hψs hψ' using fun q ↦ exists_contMDiffOn_frame_eq_of_isInvertible
+    (fun _ ↦ (ContinuousLinearEquiv.ofFinrankEq hF : F ≃L[ℝ] E)) (hΘ q)
+    (fun z hz ↦ (contMDiffAt_coe_snd_positiveEndCoord q (mem_endRegion.1 hz).1).contMDiffWithinAt)
+    (hus.mono fun z hz ↦ mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord
+      (hT.trans_lt (mem_endRegion.1 hz).2))
+    (S := endRegion q T) (fun z hz ↦ hmem q z (mem_endRegion.1 hz).2) fun z hz ↦
+      (hΘW q _ _ (hmem q z (mem_endRegion.1 hz).2)).1
   have hψ (q : Puncture) (z : ℝ × ℝ) (hz : T < (positiveEndCoord q z).1) (v : F) :
-      ψ q z v = Θ q ((positiveEndCoord q z).2 : AddCircle (1 : ℝ)) (u z) v := by
-    simp only [ψ, (hΘW q _ _ (hmem q z hz)).1, ↓reduceDIte,
-      ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv_apply]
+      ψ q z v = Θ q ((positiveEndCoord q z).2 : AddCircle (1 : ℝ)) (u z) v :=
+    hψ' q z (mem_endRegion_of_lt_fst_positiveEndCoord hT hz) v
   have hWρ (q : Puncture) (t : 𝕀) :
       (((q.endSign * t : ℝ) : AddCircle (1 : ℝ)), orbitLoop (x q) t) ∈ W q := by
     simpa only [endSign_mul_endSign_mul, orbitLoop_apply] using hWx q (q.endSign * t)
   let ρ (q : Puncture) (t : 𝕀) : F ≃L[ℝ] TangentSpace I (orbitLoop (x q) t) :=
     if h : (Θ q ((q.endSign * t : ℝ) : AddCircle (1 : ℝ)) (orbitLoop (x q) t)).IsInvertible then
-      h.toContinuousLinearEquiv else e₀
+      h.toContinuousLinearEquiv else (ContinuousLinearEquiv.ofFinrankEq hF : F ≃L[ℝ] E)
   have hρ (q : Puncture) (t : 𝕀) (v : F) :
       ρ q t v = Θ q ((q.endSign * t : ℝ) : AddCircle (1 : ℝ)) (orbitLoop (x q) t) v := by
     simp only [ρ, (hΘW q _ _ (hWρ q t)).1, ↓reduceDIte,
@@ -330,7 +301,7 @@ private theorem exists_isPairOfPantsFrame_eq_orbitFrame (hσ : σ.IsSymplectic)
   -- The extension of the frames `ψ_q` to all of `u`.
   obtain ⟨χ, ρ', g, hχs, hχJ, hχf, -, -, hg, hg1, hχψ, hχg⟩ :=
     hσ.isNondegenerate.exists_isPairOfPantsFrame_unitary (J := fun z ↦ J z (u z)) hJω hJ
-      hT (lt_add_one T) (fun q ↦ contMDiffOn_of_eq_orbitFrame hT hus (hΘ q) (hmem q) (hψ q))
+      hT (lt_add_one T) hψs
       (fun q z hz v ↦ by simpa only [hψ q z hz, hJz q z hz] using (hΘW q _ _ (hmem q z hz)).2.1 v)
       (fun q z hz v w ↦ by simpa only [hψ q z hz] using (hΘW q _ _ (hmem q z hz)).2.2 v w)
       (fun q ↦ isSymplecticFrame_of_eq_orbitFrame (hWρ q) (hΘ q).continuousOn

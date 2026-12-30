@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Unive
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CoveringLift
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
-import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 
 /-!
 # Lifting flat bundles along a covering homomorphism
@@ -81,7 +80,7 @@ variable {B H : Type*} {G : Type u}
 variable [PrincipalBundle H P] [IsManifold IB ∞ B] [LieGroup IG ∞ G] [LieGroup IH ∞ H]
   [ContMDiffFiberBundle ∞ H P IB IH] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
   [FiniteDimensional ℝ EH] [IB.Boundaryless] [IG.Boundaryless] [IH.Boundaryless]
-  [T2Space B] {β : EG →L[ℝ] EG →L[ℝ] EG} {β' : EH →L[ℝ] EH →L[ℝ] EH} {φ : G →* H}
+  {β : EG →L[ℝ] EG →L[ℝ] EG} {β' : EH →L[ℝ] EH →L[ℝ] EH} {φ : G →* H}
 
 section Lift
 
@@ -136,6 +135,8 @@ theorem exists_flatHolonomy_eq_comp (hβ : ∀ a b : GroupLieAlgebra IG G, β a 
     (hy.trans h₀.symm) (h₁.trans h₀.symm)
 
 end Lift
+
+variable [T2Space B]
 
 /-- **A principal bundle with a flat connection whose holonomy lifts is itself lifted.** If the
 holonomy of a flat connection on `P` factors as `φ ∘ σ`, then the flat `G`-bundle of `σ` maps to `P`
