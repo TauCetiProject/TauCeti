@@ -77,6 +77,12 @@ namespace IsomonodromyGroupoid
 
 variable {D : Derivation R B B} {c : X → Derivation R H (Bialgebra.CounitAlgebra R H B)}
 
+/-- Every arrow of the isomonodromy groupoid is invertible. The instance is stated for a general
+coefficient ring because it is not found by unfolding over rings such as `R[ε]⸨X⸩`, where the group
+structure on the points is only recognized up to unfolding of the ring structure. -/
+instance isGroupoid : IsGroupoid (D.IsomonodromyGroupoid c) :=
+  inferInstance
+
 variable (D c) in
 /-- The objects of the isomonodromy groupoid are the parameters of the family. -/
 def objEquiv : X ≃ D.IsomonodromyGroupoid c := Equiv.refl _
