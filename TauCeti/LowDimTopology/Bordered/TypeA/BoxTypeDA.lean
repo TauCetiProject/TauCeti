@@ -1207,10 +1207,14 @@ noncomputable def typeABoxModule [CharP R 2]
     -- the differential and product terms of the blocks, and these insertions are the
     -- differential and product terms of the relation. In characteristic two the sum vanishes.
     obtain ⟨K, hK⟩ := P.exists_isFiniteUpTo Mm h n
+    have hupd {E} (hE : E ∈ P.twistMatrices n) (k : ℕ) (hk : K ≤ k) (l : Fin k) :=
+      hK k hk n le_rfl (Function.update (fun _ => P.blockMatrix a) l E)
+        ((Function.forall_update_iff _ fun _ F => F ∈ P.twistMatrices n).2
+          ⟨hE, fun _ _ => P.blockMatrix_mem_twistMatrices a⟩)
     rw [P.ungradedStasheffComp_typeABoxAct Mm h,
       ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential_twistedDifferential_eq_sum
-        (P.blockMatrix_mem_twistMatrices a) (P.map_blockMatrix_mem_twistMatrices a)
-        (P.curvature_mem_twistMatrices a) fun k hk => hK k hk n le_rfl,
+        (fun k hk => hK k hk n le_rfl _ fun _ => P.blockMatrix_mem_twistMatrices a)
+        (hupd (P.map_blockMatrix_mem_twistMatrices a)) (hupd (P.curvature_mem_twistMatrices a)),
       P.curvature_blockMatrix a, P.sum_matrixAct_update_curvature Mm hK]
     rw [add_assoc, add_self_eq_zero_of_charTwo R]
 
