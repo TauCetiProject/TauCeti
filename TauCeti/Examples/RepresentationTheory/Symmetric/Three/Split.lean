@@ -7,10 +7,10 @@ module
 
 public import Mathlib.RepresentationTheory.FDRep
 public import TauCeti.RepresentationTheory.Symmetric.Modular.Three.CharTwo
-public import TauCeti.RepresentationTheory.Symmetric.Three.Endomorphism
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Simple.Basic
+import TauCeti.RepresentationTheory.Symmetric.Standard.Endomorphism
 
 /-!
 # Examples: every field of characteristic `2` splits `S₃`
@@ -22,7 +22,7 @@ primitive cube root of unity, already splits `S₃`: its simple modules are the 
 two-dimensional standard representation
 (`Representation.IsIrreducible.nonempty_equiv_trivial_or_standard_perm_fin_three`), and both have
 only scalar endomorphisms (`FDRep.finrank_end_eq_one_of_finrank_eq_one` and
-`TauCeti.finrank_intertwiningMap_standardRepresentation_fin_three`). So the root-of-unity
+`TauCeti.finrank_intertwiningMap_standardRepresentation`). So the root-of-unity
 hypothesis of that theorem is sufficient, not necessary.
 
 * `TauCeti.Examples.SymmetricThreeSplit.finrank_end_eq_one_perm_fin_three`: over every field of
@@ -50,6 +50,6 @@ theorem finrank_end_eq_one_perm_fin_three [CharP k 2] (V : FDRep k (Equiv.Perm (
   · rw [FDRep.finrank_end_eq_finrank_moduleEnd,
       ← (IntertwiningMap.equivAlgEnd V.ρ).toLinearEquiv.finrank_eq,
       (Equiv.intertwiningMapCongr e e).finrank_eq,
-      finrank_intertwiningMap_standardRepresentation_fin_three]
+      finrank_intertwiningMap_standardRepresentation]
 
 end TauCeti.Examples.SymmetricThreeSplit
