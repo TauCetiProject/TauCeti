@@ -76,12 +76,8 @@ example : ∀ᵐ T ∂bgwLaw offspringLaw,
     (T.IsFinite →
       Tendsto (fun n : ℕ ↦ (T.generationSize n : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 0)) := by
   filter_upwards [ae_tendsto_generationSize offspringLaw] with T hT
-  refine ⟨fun hinf ↦ by simpa [offspringMean_offspringLaw] using hT hinf, fun hfin ↦ ?_⟩
-  obtain ⟨N, hN⟩ := LocallyFiniteTree.isFinite_iff_exists_generationSize_eq_zero.1 hfin
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_ge_atTop N, eventually_gt_atTop 0] with n hn h0
-  rw [T.generationSize_eq_zero_of_le hn hN]
-  simp [h0]
+  exact ⟨fun hinf ↦ by simpa [offspringMean_offspringLaw] using hT hinf,
+    LocallyFiniteTree.tendsto_generationSize_rpow_inv_of_isFinite⟩
 
 end Supercritical
 
