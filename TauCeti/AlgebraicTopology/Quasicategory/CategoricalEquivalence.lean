@@ -171,7 +171,7 @@ lemma exists_isEquivalence_of_iso {f g : X ⟶ Y} (e : f ≅ g) :
       HomotopyCategory.mk ((ihomObj₀Equiv X.obj Y.obj).symm g.hom) :=
     eqToIso (homEquiv_eq_mk f).symm ≪≫ CatEnrichedOrdinary.isoEquiv e ≪≫
       eqToIso (homEquiv_eq_mk g)
-  obtain ⟨α, hα, h⟩ := HomotopyCategory.exists_isEquivalence_homMk_eq_hom φ
+  obtain ⟨α, hα, h⟩ := φ.exists_isEquivalence_homMk_eq_hom
   exact ⟨α, hα,
     h.trans (congrArg (eqToHom _ ≫ · ≫ eqToHom _) (CatEnrichedOrdinary.isoEquiv_apply_hom e))⟩
 
