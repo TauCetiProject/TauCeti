@@ -383,7 +383,7 @@ theorem isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv {m : Kˣ} (hm : κ f 
 basis `p () = e`, so that `q` is the coordinate of the Drinfeld–Sokolov normal form
 `d + (f + q(t) ⊗ e) dt`, then the Drinfeld–Sokolov bracket for the form `κ` is `κ(f, e)⁻¹` times the
 explicit bracket on the functions of `PGL₂`-opers. Such a basis exists if the Cartan subalgebra has
-dimension one (`IsSl2Triple.exists_basis_ker_ad_e_of_finrank_eq_one`). -/
+dimension one (`IsSl2Triple.exists_basis_ker_ad_e_of_finrank_cartan_eq_one`). -/
 theorem drinfeldSokolovOperPoisson_eq_smul_completedOperPoisson
     (p : Basis Unit K (ad K 𝔤 e).ker) (hp : (p () : 𝔤) = e) :
     drinfeldSokolovOperPoisson c hκ hκ.isSymm_of_isKilling hκb t p =

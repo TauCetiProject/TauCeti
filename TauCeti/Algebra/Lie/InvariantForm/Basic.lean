@@ -77,6 +77,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   invariant.
 * `LinearMap.BilinForm.lieInvariant.isSymm_of_derivedSeries_one_eq_top`: an invariant form on a
   perfect Lie algebra is symmetric.
+* `LinearMap.BilinForm.lieInvariant.apply_lie_assoc`: an invariant form on a Lie algebra satisfies
+  `Φ ⁅a, b⁆ c = Φ a ⁅b, c⁆`.
 * `LinearMap.BilinForm.lieInvariant.apply_lie_cyclic`: a symmetric invariant form satisfies
   `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`.
 * `LinearMap.BilinForm.lieInvariant.lie_apply_eq`: an invariant form intertwines a Lie module with
@@ -207,13 +209,15 @@ theorem apply_lie_cyclic (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a b c : L
     Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c := by
   rw [hΦ, ← lie_skew a b, map_neg, LinearMap.neg_apply, hΦs.eq]
 
+/-- **Associativity of an invariant form** on a Lie algebra: `Φ ⁅a, b⁆ c = Φ a ⁅b, c⁆`. -/
+theorem apply_lie_assoc (hΦ : Φ.lieInvariant L) (a b c : L) : Φ ⁅a, b⁆ c = Φ a ⁅b, c⁆ := by
+  rw [← lie_skew, map_neg, LinearMap.neg_apply, hΦ, neg_neg]
+
 /-- An invariant form on a Lie algebra is symmetric when one of the arguments is a bracket. -/
 theorem apply_lie_comm (hΦ : Φ.lieInvariant L) (a b c : L) : Φ ⁅a, b⁆ c = Φ c ⁅a, b⁆ := by
-  have h (x y z : L) : Φ ⁅x, y⁆ z = Φ x ⁅y, z⁆ := by
-    rw [← lie_skew, map_neg, LinearMap.neg_apply, hΦ, neg_neg]
   calc Φ ⁅a, b⁆ c = -Φ b ⁅a, c⁆ := hΦ a b c
     _ = Φ b ⁅c, a⁆ := by rw [← lie_skew a c, map_neg, neg_neg]
-    _ = Φ ⁅b, c⁆ a := (h b c a).symm
+    _ = Φ ⁅b, c⁆ a := (hΦ.apply_lie_assoc b c a).symm
     _ = -Φ c ⁅b, a⁆ := hΦ b c a
     _ = Φ c ⁅a, b⁆ := by rw [← lie_skew b a, map_neg, neg_neg]
 
@@ -229,8 +233,7 @@ theorem isSymm_of_derivedSeries_one_eq_top {R L : Type*} [CommRing R] [LieRing L
 `y`. -/
 theorem apply_lie_of_lie_eq_smul (hΦ : Φ.lieInvariant L) {h x v : L} {c : R}
     (hx : ⁅h, x⁆ = c • v) (y : L) : Φ h ⁅x, y⁆ = c * Φ v y := by
-  rw [← neg_eq_iff_eq_neg.2 (hΦ x h y), ← lie_skew x h, hx]
-  simp [smul_eq_mul]
+  rw [← hΦ.apply_lie_assoc, hx, map_smul, LinearMap.smul_apply, smul_eq_mul]
 
 /-- For an invariant form on a Lie algebra and commuting `p` and `X`, the form
 `(A, C) ↦ Φ ⁅A, p⁆ ⁅C, X⁆` is symmetric. No symmetry of `Φ` is needed. -/

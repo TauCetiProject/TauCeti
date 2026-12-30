@@ -125,8 +125,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `IsSl2Triple.finrank_range_ad_e_add_finrank_cartan`: the nilpositive element of a triple with
   neutral element `2ρ^∨` has a centralizer of dimension `dim H`, and `[L, e]` has dimension
   `dim L - dim H`.
-* `IsSl2Triple.exists_basis_ker_ad_e_of_finrank_eq_one`: if `dim H = 1`, then `e` is a basis of
-  `ker (ad e)`.
+* `IsSl2Triple.exists_basis_ker_ad_e_of_finrank_cartan_eq_one`: if `dim H = 1`, then `e` is a basis
+  of `ker (ad e)`.
 * `IsSl2Triple.isCentralizerRegular_e` and `IsSl2Triple.isCentralizerRegular_e_iff`: the
   nilpositive element of a triple with dominant neutral element `h` is regular exactly when
   `h = 2ρ^∨`.
@@ -484,8 +484,8 @@ attribute [local instance] TauCeti.finite_of_isKilling
 
 /-- **Rank one**: for an `sl₂` triple `(2ρ^∨, e, f)`, if the Cartan subalgebra has dimension one,
 `e` is a basis of `ker (ad e)`. -/
-theorem exists_basis_ker_ad_e_of_finrank_eq_one {K L : Type*} [Field K] [CharZero K] [LieRing L]
-    [LieAlgebra K L] [IsKilling K L] {H : LieSubalgebra K L} [H.IsCartanSubalgebra]
+theorem exists_basis_ker_ad_e_of_finrank_cartan_eq_one {K L : Type*} [Field K] [CharZero K]
+    [LieRing L] [LieAlgebra K L] [IsKilling K L] {H : LieSubalgebra K L} [H.IsCartanSubalgebra]
     [IsTriangularizable K H L] {b : (rootSystem H).Base} {e f : L}
     (t : IsSl2Triple ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L) e f)
     (hH : finrank K H = 1) :
