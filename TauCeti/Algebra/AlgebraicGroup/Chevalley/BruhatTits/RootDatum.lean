@@ -9,9 +9,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Root
 public import TauCeti.GroupTheory.BruhatTits.RootDatum
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Commutator
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 
 /-!
@@ -127,12 +129,16 @@ theorem commutatorElement_rootSubgroupPoints_mem_of_root_ne_neg {R : Type*} [Com
       (t.rootSystemBaseChange ht R).root δ = p • (t.rootSystemBaseChange ht R).root i +
         q • (t.rootSystemBaseChange ht R).root j →
       ∀ w ∈ AddSubgroup.zmultiples (u ^ p * v ^ q), D.rootSubgroupPoints δ A (ofAdd w) ∈ H) :
-    ⁅D.rootSubgroupPoints i A (ofAdd u), D.rootSubgroupPoints j A (ofAdd v)⁆ ∈ H :=
-  D.commutatorElement_rootSubgroupPoints_mem
-    (fun h ↦ hij (eq_neg_of_add_eq_zero_right
-      ((t.root_rootSystemBaseChange_add_root_eq_zero_iff ht R i j).mpr h)))
-    fun δ p q hp hq hδ ↦ hH δ p q hp hq
-      ((t.root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff ht R i j δ p q).mpr hδ)
+    ⁅D.rootSubgroupPoints i A (ofAdd u), D.rootSubgroupPoints j A (ofAdd v)⁆ ∈ H := by
+  have : CharZero R := Algebra.charZero_of_charZero ℚ R
+  have hpair (a b : Fin t.numRoots) : (t.rootSystemBaseChange ht R).pairingIn ℤ a b =
+      (t.simplyConnectedRootDatum ht).pairingIn ℤ a b := by
+    rw [pairingIn_rootPairingBaseChange, pairingIn_rationalRootSystem]
+  refine D.commutatorElement_rootSubgroupPoints_mem (fun h ↦ hij (eq_neg_of_add_eq_zero_right
+    ((RootPairing.root_add_eq_zero_iff_of_pairingIn (Equiv.refl _) hpair i j).mpr h)))
+    fun δ p q hp hq hδ ↦ hH δ p q hp hq ?_
+  rwa [root_rootPairingBaseChange_eq_nsmul_add_nsmul_iff,
+    root_rationalRootSystem_eq_nsmul_add_nsmul_iff]
 
 /-! ### The root datum -/
 
@@ -144,15 +150,15 @@ private theorem iSup_pos_eq_positivePoints :
     ⨆ (i) (_ : 0 < (t.rootSystemBaseChange ht R).root' i
         ((t.baseChangeBase ht R).fundamentalCoweightSum Finset.univ)),
       (D.rootSubgroupPoints i K).range = D.positivePoints K := by
-  simp only [root'_fundamentalCoweightSum_baseChangeBase, positivePoints_eq_iSup,
-    ← t.weightDegree_root_pos_iff ht, weightDegree_root, Int.cast_pos]
+  simp only [RootPairing.Base.root'_fundamentalCoweightSum_univ, height_rootPairingBaseChangeBase,
+    positivePoints_eq_iSup, ← t.weightDegree_root_pos_iff ht, weightDegree_root, Int.cast_pos]
 
 private theorem iSup_neg_eq_negativePoints :
     ⨆ (i) (_ : (t.rootSystemBaseChange ht R).root' i
         ((t.baseChangeBase ht R).fundamentalCoweightSum Finset.univ) < 0),
       (D.rootSubgroupPoints i K).range = D.negativePoints K := by
-  simp only [root'_fundamentalCoweightSum_baseChangeBase, negativePoints_eq_iSup,
-    ← t.weightDegree_root_neg_iff ht, weightDegree_root, Int.cast_lt_zero]
+  simp only [RootPairing.Base.root'_fundamentalCoweightSum_univ, height_rootPairingBaseChangeBase,
+    negativePoints_eq_iSup, ← t.weightDegree_root_neg_iff ht, weightDegree_root, Int.cast_lt_zero]
 
 /-- **The Bruhat–Tits root datum of a Chevalley group** ([Bruhat–Tits I], 6.1.3): the torus points
 and the root subgroups of `D` over the field `K`, with the coset `T n_γ(1)` of the Weyl element of
@@ -192,8 +198,8 @@ noncomputable def bruhatTitsRootDatum :
     ext g
     simp [Subgroup.mem_smul_pointwise_iff_exists, ConjAct.toConjAct_smul, MulAut.conj_apply]
   positiveVector_regular γ := by
-    rw [root'_fundamentalCoweightSum_baseChangeBase, Int.cast_ne_zero]
-    exact (t.rationalBase ht).height_ne_zero γ
+    rw [RootPairing.Base.root'_fundamentalCoweightSum_univ, Int.cast_ne_zero]
+    exact RootPairing.Base.height_ne_zero _ γ
   bruhat_separation z hz u hu h := by
     rw [iSup_pos_eq_positivePoints] at hu
     rw [iSup_neg_eq_negativePoints] at h

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Matrix.BaseChange
-public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Basic
 public import Mathlib.RingTheory.Flat.Basic
@@ -50,11 +49,7 @@ characteristic enters only afterwards, when the resulting integral data is base 
 
 ## Main results
 
-* `TauCeti.DynkinType.root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff`: extending scalars preserves
-  and reflects the relations `d = j a + k b` between roots, for natural numbers `j` and `k`.
 * `TauCeti.DynkinType.isIndivisible_rootSystemBaseChange`: no root over `K` is twice another.
-* `TauCeti.DynkinType.root'_fundamentalCoweightSum_baseChangeBase`: every root takes its height as
-  value at the sum of the fundamental coweights.
 
 ## References
 
@@ -94,26 +89,6 @@ private theorem algebraMap_rat_abs_intCast (z : ℤ) :
 abbrev rootSystemBaseChange :
     RootPairing (Fin t.numRoots) K (Fin t.rank → K) (Fin t.rank → K) :=
   rootPairingBaseChange K (t.rationalRootSystem ht) (t.toLinearMap_rationalRootSystem ht)
-
-/-- Extending scalars preserves and reflects integral root relations `d = j a + k b` with natural
-coefficients `j` and `k`. -/
-theorem root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff (a b d : Fin t.numRoots) (j k : ℕ) :
-    (t.rootSystemBaseChange ht K).root d =
-        j • (t.rootSystemBaseChange ht K).root a + k • (t.rootSystemBaseChange ht K).root b ↔
-      (t.simplyConnectedRootDatum ht).root d =
-        j • (t.simplyConnectedRootDatum ht).root a +
-          k • (t.simplyConnectedRootDatum ht).root b := by
-  rw [← t.root_rationalRootSystem_eq_nsmul_add_nsmul_iff ht]
-  simp only [root_rootPairingBaseChange, ← map_nsmul, ← map_add, (piAlgebraMap_injective K).eq_iff]
-
-/-- Extending scalars preserves and reflects opposite roots. -/
-theorem root_rootSystemBaseChange_add_root_eq_zero_iff (a b : Fin t.numRoots) :
-    (t.rootSystemBaseChange ht K).root a + (t.rootSystemBaseChange ht K).root b = 0 ↔
-      (t.simplyConnectedRootDatum ht).root a + (t.simplyConnectedRootDatum ht).root b = 0 := by
-  rw [root_rootPairingBaseChange, root_rootPairingBaseChange, ← map_add,
-    map_eq_zero_iff _ (piAlgebraMap_injective K)]
-  simp only [funext_iff, Pi.add_apply, Pi.zero_apply, root_rationalRootSystem]
-  norm_cast
 
 /-- The pinned Bourbaki-numbered base after extending the rational root system to `K`. -/
 abbrev baseChangeBase : (t.rootSystemBaseChange ht K).Base :=
@@ -161,26 +136,6 @@ theorem isIndivisible_rootSystemBaseChange (i : Fin t.numRoots) :
     (t.rootSystemBaseChange ht K).IsIndivisible i :=
   have : HasUniqueDiv (Fin t.rank → K) := .of_isTorsionFree K _
   RootPairing.isIndivisible_of_isReduced _ i
-
-/-- At the sum of all fundamental coweights every root takes its height, relative to the pinned
-base, as value. -/
-theorem root'_fundamentalCoweightSum_baseChangeBase (γ : Fin t.numRoots) :
-    (t.rootSystemBaseChange ht K).root' γ
-        ((t.baseChangeBase ht K).fundamentalCoweightSum Finset.univ) =
-      ((t.rationalBase ht).height γ : K) := by
-  classical
-  set v := (t.baseChangeBase ht K).fundamentalCoweightSum Finset.univ
-  -- Evaluation at `v`, as an additive map on the rational weight space.
-  let g : (Fin t.rank → ℚ) →+ K :=
-    ((t.rootSystemBaseChange ht K).toLinearMap.flip v).toAddMonoidHom.comp
-      (Pi.algebraMap (Fin t.rank) ℚ K).toAddMonoidHom
-  have hg (i : Fin t.numRoots) :
-      g ((t.rationalRootSystem ht).root i) = (t.rootSystemBaseChange ht K).root' i v := by
-    simp [g]
-  rw [← hg, (t.rationalBase ht).apply_root_eq_height_zsmul g (c := 1) fun j hj ↦ ?_, zsmul_one]
-  rw [hg, (t.baseChangeBase ht K).root'_fundamentalCoweightSum Finset.univ
-    ⟨j, by rwa [support_rootPairingBaseChangeBase]⟩]
-  simp
 
 /-- The scalar-extended pinned base realizes the same Dynkin type and Bourbaki numbering. -/
 theorem hasCartanType_baseChange :
