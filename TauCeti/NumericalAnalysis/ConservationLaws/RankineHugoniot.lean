@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.BumpFunction.GraphTrace
 import TauCeti.Analysis.Calculus.FDeriv.Galilean
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Algebra.Support
@@ -258,23 +259,12 @@ theorem exists_nonneg_integral_line_pos (s : ℝ) :
     ∃ φ : ℝ × ℝ → ℝ, ContDiff ℝ 1 φ ∧ HasCompactSupport φ ∧ (∀ z, 0 ≤ φ z) ∧
       0 < ∫ t in Ioi 0, φ (t, s * t) := by
   let b : ContDiffBump (1 : ℝ) := ⟨1, 2, by norm_num, by norm_num⟩
-  let c : ContDiffBump (0 : ℝ) := ⟨1, 2, by norm_num, by norm_num⟩
-  let ψ (p : ℝ × ℝ) := b p.1 * c p.2
-  have hψs : HasCompactSupport ψ := by
-    refine HasCompactSupport.intro (b.hasCompactSupport.prod c.hasCompactSupport) fun y hy ↦ ?_
-    simp only [mem_prod, not_and_or] at hy
-    rcases hy with h | h
-    · simp only [ψ, image_eq_zero_of_notMem_tsupport h, zero_mul]
-    · simp only [ψ, image_eq_zero_of_notMem_tsupport h, mul_zero]
-  let G := galileanLinearEquiv (.refl ℝ ℝ) (-s)
-  refine ⟨ψ ∘ G, ((b.contDiff.comp contDiff_fst).mul (c.contDiff.comp contDiff_snd)).comp
-    G.contDiff, hψs.comp_homeomorph G.toHomeomorph,
-    fun z ↦ mul_nonneg (b.nonneg' _) (c.nonneg' _), ?_⟩
-  have hc : c 0 = 1 := c.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [c]))
+  obtain ⟨φ, hφ, hφc, -, htr, hφ0⟩ := exists_contDiff_hasCompactSupport_graph_trace_eq (n := 1)
+    (W := univ) (s := fun t ↦ s * t) isOpen_univ (contDiff_const.mul contDiff_id) b.contDiff
+    b.hasCompactSupport fun _ _ ↦ mem_univ _
+  refine ⟨φ, hφ, hφc, hφ0 b.nonneg', ?_⟩
   have hb : b 1 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [b]))
-  have he (t : ℝ) : (ψ ∘ G) (t, s * t) = b t := by
-    simp [ψ, G, hc, mul_comm]
-  simp_rw [he]
+  simp_rw [htr]
   have hbi : Integrable b := b.continuous.integrable_of_hasCompactSupport b.hasCompactSupport
   rw [integral_pos_iff_support_of_nonneg b.nonneg' hbi.integrableOn,
     Measure.restrict_apply b.continuous.isOpen_support.measurableSet]

@@ -66,7 +66,9 @@ Local integrability on the trace `U ∩ s` of a closed set on an open set is loc
 `U` for the measure restricted to `s`.
 
 A function locally integrable on `s` up to the closure of a null-measurable set `t`, cut off to
-`t`, is locally integrable on `s` (`MeasureTheory.LocallyIntegrableOn.indicator_of_closure`).
+`t`, is locally integrable on `s` (`MeasureTheory.LocallyIntegrableOn.indicator_of_closure`), and
+two such functions on the two sides of `t` glue to one
+(`MeasureTheory.LocallyIntegrableOn.piecewise`).
 
 A function locally integrable on `s` stays so after multiplication by a measurable factor that is
 bounded where the function does not vanish
@@ -744,6 +746,24 @@ theorem indicator_of_closure (hf : LocallyIntegrableOn f (s ∩ closure t) μ)
       (integrableOn_indicator_iff ht).2 (integrableOn_empty.mono_set ?_)⟩
     rintro z ⟨hz, hz'⟩
     exact hz' (subset_closure hz)
+
+/-- Gluing a function locally integrable on `s` up to the closure of a null-measurable set `t`
+with one locally integrable on `s` up to the closure of `tᶜ` gives a function locally integrable
+on `s`. -/
+theorem piecewise [DecidablePred (· ∈ t)] {g : X → ε}
+    (hf : LocallyIntegrableOn f (s ∩ closure t) μ) (hg : LocallyIntegrableOn g (s ∩ closure tᶜ) μ)
+    (ht : NullMeasurableSet t μ) : LocallyIntegrableOn (t.piecewise f g) s μ := by
+  intro x hx
+  obtain ⟨U, hU, hfU⟩ := hf.indicator_of_closure ht x hx
+  obtain ⟨V, hV, hgV⟩ := hg.indicator_of_closure ht.compl x hx
+  have h₀ : NullMeasurableSet t (μ.restrict (U ∩ V)) := ht.mono Measure.restrict_le_self
+  refine ⟨U ∩ V, Filter.inter_mem hU hV, Integrable.piecewise h₀ ?_ ?_⟩
+  · rw [IntegrableOn, Measure.restrict_restrict₀ h₀]
+    exact ((integrableOn_indicator_iff ht).1 hfU).mono_set
+      (inter_subset_inter_right _ inter_subset_left)
+  · rw [IntegrableOn, Measure.restrict_restrict₀ h₀.compl]
+    exact ((integrableOn_indicator_iff ht.compl).1 hgV).mono_set
+      (inter_subset_inter_right _ inter_subset_right)
 
 end ClosureCutoff
 
