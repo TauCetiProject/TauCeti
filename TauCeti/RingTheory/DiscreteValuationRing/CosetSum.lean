@@ -9,8 +9,8 @@ public import Mathlib.Data.Int.WithZero
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import TauCeti.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Topology.Algebra.InfiniteSum.QuotientGroup
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
-import TauCeti.RingTheory.LocalRing.Card
 
 /-!
 # Scaling sums over the cosets of a discrete valuation ring
@@ -44,20 +44,14 @@ theorem relIndex_leAddSubgroup_pow {K : Type*} [Field K] (O : ValuationSubring K
     [IsDiscreteValuationRing O] {ϖ : O} (hϖ : Irreducible ϖ) (k : ℕ) :
     (O.valuation.leAddSubgroup (O.valuation ((ϖ : K) ^ k))).relIndex O.toSubring.toAddSubgroup =
       Nat.card (ResidueField O) ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, relIndex_leAddSubgroup_mul O (by simpa using pow_le_one (O.valuation_le_one ϖ) k)
-      (O.valuation_le_one ϖ) (by simpa using hϖ.ne_zero), ih, pow_succ,
-      relIndex_leAddSubgroup_eq_card_residueField O]
-    · exact (O.valuation_lt_one_iff ϖ).1 hϖ.not_isUnit
-    · intro x hx
-      have hxO : x ∈ O := (O.valuation_le_one_iff x).1 hx.le
-      obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.1
-        (hϖ.maximalIdeal_eq ▸ (O.valuation_lt_one_iff ⟨x, hxO⟩).2 hx)
-      have hy' : (y : K) * ϖ = x := congrArg Subtype.val hy
-      rw [← hy', map_mul]
-      exact mul_le_of_le_one_left' (O.valuation_le_one y)
+  have h : (O.valuation.leAddSubgroup (O.valuation ((ϖ : K) ^ k))).addSubgroupOf
+      O.toSubring.toAddSubgroup = (Ideal.span {ϖ ^ k}).toAddSubgroup := by
+    ext x
+    rw [AddSubgroup.mem_addSubgroupOf, Valuation.mem_leAddSubgroup_iff, O.valuation_le_iff]
+    refine Iff.trans ?_ (Ideal.mem_span_singleton' (α := O)).symm
+    simp [Subtype.ext_iff]
+  rw [AddSubgroup.relIndex, h, ← TauCeti.IsDiscreteValuationRing.cardQuot_span_pow hϖ k,
+    Submodule.cardQuot]
 
 variable {K : Type*} [Field K] (O : ValuationSubring K) [IsDiscreteValuationRing O]
   [Finite (ResidueField O)]
@@ -121,13 +115,10 @@ private theorem tsum_quotient_out_eq_ennAbs_mul_of_mem {f : K → ℝ≥0∞}
     have hv : O.valuation (a : K) = O.valuation ((ϖ : K) ^ k) := by
       simp [a, (O.valuation_eq_one_iff _).1 u.isUnit]
     ext x
-    rw [Valuation.mem_leAddSubgroup_iff, ← hv]
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      exact (map_mul O.valuation (a : K) y).trans_le
-        (mul_le_of_le_one_right' ((O.valuation_le_one_iff y).2 hy))
-    · refine fun hx ↦ ⟨(a : K)⁻¹ * x, (O.valuation_le_one_iff _).1 ?_, mul_inv_cancel_left₀ ha' x⟩
-      rwa [map_mul, map_inv₀, inv_mul_le_one₀ (by simpa [pos_iff_ne_zero] using ha)]
+    rw [Valuation.mem_leAddSubgroup_iff, ← hv, O.valuation_le_iff, AddSubgroup.mem_map]
+    -- `AddAut.mulLeft` sends `y` to `a * y` by definition
+    exact ⟨fun ⟨y, hy, h⟩ ↦ ⟨⟨y, hy⟩, (mul_comm _ _).trans h⟩,
+      fun ⟨y, h⟩ ↦ ⟨y, y.property, (mul_comm _ _).trans h⟩⟩
   have hle : M.map (AddAut.mulLeft (Units.mk0 (a : K) ha')).toAddMonoidHom ≤ M := by
     rintro _ ⟨x, hx, rfl⟩
     exact O.mul_mem _ _ a.property hx

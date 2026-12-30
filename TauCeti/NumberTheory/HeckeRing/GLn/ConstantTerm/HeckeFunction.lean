@@ -11,11 +11,13 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Algebra.BigOperators.FiberCard
-import TauCeti.Algebra.BigOperators.Sym
+import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Data.Matrix.Basis
-import TauCeti.GroupTheory.Coset.SubgroupOf
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.WeylInvariance
 
 /-!
@@ -79,24 +81,20 @@ private theorem natCast_card_eq_tsum_kernel (f : (integralGL O K m).HeckeFunctio
     (ENat.card {n : upperUnitriangularGroup m K ⧸ N₀ // f (g * (n.out : GL m K)) = c} : ℝ≥0∞) =
       ∑' x : orbit (upperUnitriangularGroup m K) x₀,
         if f ((x₀).out⁻¹ * (g • (x : GL m K ⧸ integralGL O K m)).out) = c then 1 else 0 := by
-  let j := (integralGL O K m).quotientSubgroupOfToQuotient (upperUnitriangularGroup m K)
-  have hj (n : upperUnitriangularGroup m K ⧸ N₀) : j n = ((n.out : GL m K) : GL m K ⧸ _) := by
+  have hstab : N₀ = stabilizer (upperUnitriangularGroup m K) x₀ := by
+    rw [← stabilizer_subgroupOf, stabilizer_quotient]
+  let e : upperUnitriangularGroup m K ⧸ N₀ ≃ orbit (upperUnitriangularGroup m K) x₀ :=
+    (Subgroup.quotientEquivOfEq hstab).trans (orbitEquivQuotientStabilizer _ x₀).symm
+  have he (n : upperUnitriangularGroup m K ⧸ N₀) :
+      (e n : GL m K ⧸ integralGL O K m) = ((n.out : GL m K) : GL m K ⧸ _) := by
     conv_lhs => rw [← QuotientGroup.out_eq' n]
-    exact Subgroup.quotientSubgroupOfToQuotient_apply_mk _ _ _
-  have hrange : orbit (upperUnitriangularGroup m K) x₀ = Set.range j := by
-    ext x
-    constructor
-    · rintro ⟨n, rfl⟩
-      exact ⟨(n : _ ⧸ N₀), by simp [j, Subgroup.smul_def]⟩
-    · rintro ⟨n, rfl⟩
-      exact ⟨n.out, by simp [hj, Subgroup.smul_def]⟩
-  rw [hrange, tsum_range (fun x : GL m K ⧸ integralGL O K m ↦
-    if f ((x₀).out⁻¹ * (g • x).out) = c then (1 : ℝ≥0∞) else 0)
-    (Subgroup.quotientSubgroupOfToQuotient_injective _ _), ← ENNReal.tsum_one]
+    simp only [e, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
+      orbitEquivQuotientStabilizer_symm_apply]
+    simp [Subgroup.smul_def]
+  rw [← e.tsum_eq, ← ENNReal.tsum_one]
   refine (tsum_subtype {n : upperUnitriangularGroup m K ⧸ N₀ | f (g * (n.out : GL m K)) = c}
     fun _ ↦ (1 : ℝ≥0∞)).trans (tsum_congr fun n ↦ ?_)
-  rw [f.isHeckeFunction.apply_out_inv_mul, show (integralGL O K m).quotientSubgroupOfToQuotient
-    (upperUnitriangularGroup m K) n = _ from hj n, MulAction.Quotient.smul_mk, inv_one, one_mul,
+  rw [f.isHeckeFunction.apply_out_inv_mul, he, MulAction.Quotient.smul_mk, inv_one, one_mul,
     f.apply_out, smul_eq_mul]
   simp [Set.indicator_apply]
 
@@ -116,28 +114,27 @@ private theorem inv_mul_mem_of_apply_ne_zero [Infinite (ResidueField O)]
   obtain ⟨x, y, hxy, h⟩ : ∃ x y : ResidueField O, x ≠ y ∧
       ((transvectionUnit hij (ρ x : K) * g : GL m K) : GL m K ⧸ integralGL O K m) =
         (transvectionUnit hij (ρ y : K) * g : GL m K) := by
-    by_contra! hinj
-    refine not_injective_infinite_finite (fun x : ResidueField O ↦
-      (⟨((transvectionUnit hij (ρ x : K) * g : GL m K) : GL m K ⧸ integralGL O K m), ?_⟩ :
-        {q : GL m K ⧸ integralGL O K m | f q.out ≠ 0}))
-      fun x y hxy ↦ of_not_not fun hne ↦ hinj x y hne (congrArg Subtype.val hxy)
-    simpa [f.isHeckeFunction.mul_left _ (hT (ρ x))] using hg
+    obtain ⟨x, y, hxy, h⟩ := Finite.exists_ne_map_eq_of_infinite fun x : ResidueField O ↦
+      (⟨((transvectionUnit hij (ρ x : K) * g : GL m K) : GL m K ⧸ integralGL O K m),
+        by simpa [f.isHeckeFunction.mul_left _ (hT (ρ x))] using hg⟩ :
+          {q : GL m K ⧸ integralGL O K m | f q.out ≠ 0})
+    exact ⟨x, y, hxy, congrArg Subtype.val h⟩
   have hd : IsUnit (-ρ x + ρ y) := by
     rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_add, map_neg, hρ, hρ, neg_add_eq_sub,
       sub_ne_zero]
     exact hxy.symm
-  obtain ⟨k, hk⟩ := QuotientGroup.eq.1 h
-  have hentry := (k.val i j).property
+  have hmem := QuotientGroup.eq.1 h
+  rw [integralGL, O.map_algebraMap_eq_map_subtype] at hmem
+  have hentry := ((GeneralLinearGroup.mem_range_map_subtype_iff O.toSubring).1 hmem).1 i j
   have hprod : (transvectionUnit hij (ρ x : K) * (g : GL m K))⁻¹ *
       (transvectionUnit hij (ρ y : K) * (g : GL m K)) =
         (g : GL m K)⁻¹ * transvectionUnit hij ((-ρ x + ρ y : O) : K) * (g : GL m K) := by
     push_cast
     rw [transvectionUnit_add, ← transvectionUnit_inv]
     simp [mul_assoc]
-  rw [← ValuationSubring.algebraMap_apply, ← GeneralLinearGroup.map_apply, hk, hprod,
-    Units.val_mul, Units.val_mul, coe_transvectionUnit_eq_one_add_single, mul_add, mul_one, add_mul,
-    Units.inv_mul, Matrix.add_apply, one_apply_ne hij, zero_add, mul_single_mul_apply,
-    ← UpperTriangularGroup.diag_apply_val, ← Subgroup.coe_inv,
+  rw [hprod, Units.val_mul, Units.val_mul, coe_transvectionUnit_eq_one_add_single, mul_add,
+    mul_one, add_mul, Units.inv_mul, Matrix.add_apply, one_apply_ne hij, zero_add,
+    mul_single_mul_apply, ← UpperTriangularGroup.diag_apply_val, ← Subgroup.coe_inv,
     ← UpperTriangularGroup.diag_apply_val, map_inv, Pi.inv_apply] at hentry
   convert O.mul_mem _ _ hentry (hd.unit⁻¹ : Oˣ).val.property using 1
   have hd' : ((-ρ x + ρ y : O) : K) * ((hd.unit⁻¹ : Oˣ) : O) = 1 :=
@@ -156,13 +153,8 @@ private theorem prod_ennAbs_zpow {ϖ : Kˣ} {ϖ' : O} (hϖ : Irreducible ϖ') (h
     {ι : Type*} (s : Finset ι) (a : ι → ℤ) :
     ∏ i ∈ s, O.ennAbs ((ϖ ^ a i : Kˣ) : K) =
       (Nat.card (ResidueField O) : ℝ≥0∞) ^ (-∑ i ∈ s, a i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.sum_insert hi, ih, neg_add, ENNReal.zpow_add
-      (Nat.cast_ne_zero.2 Nat.card_pos.ne') (ENNReal.natCast_ne_top _), Units.val_zpow_eq_zpow_val,
-      ← h, O.ennAbs_zpow hϖ]
+  rw [← map_prod, ← Units.coe_prod, Finset.prod_zpow_eq_zpow_sum, Units.val_zpow_eq_zpow_val, ← h,
+    O.ennAbs_zpow hϖ]
 
 /-- The twisted symmetry for the number of cosets at which `f` has a given nonzero value. -/
 private theorem pow_mul_card_comp_perm (f : (integralGL O K m).HeckeFunctionAlgebra A) {ϖ : Kˣ}
@@ -318,7 +310,14 @@ theorem zpow_mul_finsum_apply_diagonal_comp_perm_of_sq
           f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a i) * (n.out : GL m K)) := by
   have key := congrArg (((s ^ (∑ p : m × m with p.1 < p.2, (a p.1 + a p.2)) : Aˣ) : A) * ·)
     (zpow_mul_finsum_apply_diagonal_comp_perm f hϖ h (u := s ^ 2) (by simpa using hs) a σ)
-  have hsymm := Finset.sum_filter_lt_comp_perm (fun i j ↦ a i + a j) (fun i j ↦ add_comm _ _) σ
+  let _ : LocallyFiniteOrderTop m :=
+    .ofIci m (fun a ↦ Finset.univ.filter (a ≤ ·)) fun _ _ ↦ by simp
+  have hpairs (F : m → m → ℤ) :
+      ∑ p : m × m with p.1 < p.2, F p.1 p.2 = ∑ i, ∑ j ∈ Finset.Ioi i, F i j :=
+    Finset.sum_finset_product' _ _ _ fun p ↦ by simp
+  have hsymm := (hpairs fun i j ↦ a (σ i) + a (σ j)).trans <|
+    (sum_sum_Ioi_comp_perm (fun i j ↦ a i + a j) σ fun i j ↦ add_comm _ _).trans
+      (hpairs fun i j ↦ a i + a j).symm
   simp only [← mul_assoc, ← Units.val_mul, ← zpow_natCast, ← _root_.zpow_mul,
     ← _root_.zpow_add] at key
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib] at key hsymm ⊢

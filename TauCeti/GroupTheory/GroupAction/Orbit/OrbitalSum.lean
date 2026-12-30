@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.GroupTheory.GroupAction.Quotient
+import Mathlib.GroupTheory.GroupAction.Blocks
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Normalizer
 
 /-!
@@ -43,7 +46,7 @@ induction on a filtration of `H`, and it uses neither a measure nor a topology o
 public section
 
 open MulAction
-open scoped ENNReal
+open scoped ENNReal Pointwise
 
 namespace MulAction
 
@@ -93,7 +96,6 @@ theorem tsum_smul_of_smul_mem_iff {T T₀ : Subgroup G} (hT : ∀ g ∈ T, ∀ h
     {φ : X → M} (hφ : ∀ g ∈ T, ∀ x : X, φ (g • x) = φ x) :
     ∑' x : s, φ (w • (x : X)) = ∑' x : s, φ x := by
   choose l hlT hls using exists_forall_smul_smul_mem hT hex hs hw hw₀
-  rw [Subgroup.mem_normalizer_iff] at hw hw₀
   have hq {g : G} (hg : g ∈ T) (x : X) :
       Quotient.mk (orbitRel T X) (g • x) = Quotient.mk (orbitRel T X) x :=
     Quotient.sound (mem_orbit x (⟨g, hg⟩ : T))
@@ -102,24 +104,24 @@ theorem tsum_smul_of_smul_mem_iff {T T₀ : Subgroup G} (hT : ∀ g ∈ T, ∀ h
     refine ⟨fun x y hxy ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩
     · have h : l (Quotient.mk _ (x : X)) • w • (x : X) = l (Quotient.mk _ (y : X)) • w • (y : X) :=
         congrArg Subtype.val hxy
-      have hxy' : (x : X) =
-          (w⁻¹ * ((l (Quotient.mk _ (x : X)))⁻¹ * l (Quotient.mk _ (y : X))) * w) • (y : X) := by
-        simp only [mul_smul, ← h, inv_smul_smul]
-      have hmem := (hw (w⁻¹ * ((l (Quotient.mk _ (x : X)))⁻¹ * l (Quotient.mk _ (y : X))) * w)).2
-        (by simpa [mul_assoc] using mul_mem (inv_mem (hlT _)) (hlT _))
-      have hl := congrArg l ((congrArg _ hxy').trans (hq hmem y))
-      rw [hl] at h
+      have hcl : Quotient.mk (orbitRel T X) (x : X) = Quotient.mk (orbitRel T X) (y : X) := by
+        refine (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv T ⟨w, hw⟩).injective ?_
+        rw [TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply,
+          TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply]
+        exact (hq (hlT _) _).symm.trans ((congrArg _ h).trans (hq (hlT _) _))
+      rw [hcl] at h
       exact Subtype.ext (MulAction.injective _ (MulAction.injective _ h))
     · obtain ⟨g, hg, hgy⟩ := hex (w⁻¹ • y)
       set L := l (Quotient.mk _ (g • w⁻¹ • y))
-      have hk : w * g * w⁻¹ * L ∈ T := mul_mem ((hw g).1 hg) (hlT _)
+      have hwg : w * g * w⁻¹ ∈ T := (Subgroup.mem_normalizer_iff.1 hw g).1 hg
+      have hk : w * g * w⁻¹ * L ∈ T := mul_mem hwg (hlT _)
       have hk₀ : w * g * w⁻¹ * L ∈ T₀ := (hs y hy _ hk).1 <| by
-        rw [← hT L (hlT _) _ ((hw g).1 hg)]
+        rw [← hT L (hlT _) _ hwg]
         simpa [mul_smul] using hls _ _ hgy rfl
       have hk' : w⁻¹ * (w * g * w⁻¹ * L)⁻¹ * w ∈ T :=
-        (hw _).2 (by simpa [mul_assoc] using inv_mem hk)
+        (Subgroup.mem_normalizer_iff''.1 hw _).1 (inv_mem hk)
       have hk₀' : w⁻¹ * (w * g * w⁻¹ * L)⁻¹ * w ∈ T₀ :=
-        (hw₀ _).2 (by simpa [mul_assoc] using inv_mem hk₀)
+        (Subgroup.mem_normalizer_iff''.1 hw₀ _).1 (inv_mem hk₀)
       refine ⟨⟨_, (hs _ hgy _ hk').2 hk₀'⟩, Subtype.ext ?_⟩
       refine (congrArg (· • _) (congrArg l (hq hk' _))).trans ?_
       simp [L, mul_smul]
@@ -141,37 +143,28 @@ theorem tsum_orbit_eq_tsum_quotient_tsum_orbit
     (hV : ∀ q, s (.ofAdd q) ∈ Subgroup.normalizer (V : Set G))
     (hQ : ∀ q, s (.ofAdd q) • x₀ ∈ orbit V x₀ ↔ q ∈ Q₀) (F : X → ℝ≥0∞) :
     ∑' x : orbit H x₀, F x = ∑' q : Q ⧸ Q₀, ∑' y : orbit V x₀, F (s (.ofAdd q.out) • (y : X)) := by
-  have hkV (k : Q) (hk : k ∈ Q₀) : (s (.ofAdd k))⁻¹ • x₀ ∈ orbit V x₀ := by
-    simpa using (hQ (-k)).2 (neg_mem hk)
-  have hset : orbit H x₀ = ⋃ q : Q ⧸ Q₀, orbit V (s (.ofAdd q.out) • x₀) := by
+  -- `Q` acts on `X` through `s`, and `q ∈ Q` maps the `V`-orbit of `x₀` onto that of `s(q) x₀`
+  let _ : AddAction Q X := AddAction.compHom X (MonoidHom.toAdditiveRight s)
+  have hvadd (q : Q) : q +ᵥ orbit V x₀ = orbit V (s (.ofAdd q) • x₀) :=
+    V.image_smul_orbit_of_mem_normalizer (hV q) x₀
+  have hset : orbit H x₀ = ⋃ q : Q ⧸ Q₀, q.out +ᵥ orbit V x₀ := by
+    rw [QuotientAddGroup.iUnion_out_vadd_eq fun q hq ↦
+      (hvadd q).trans (orbit_eq_iff.2 ((hQ q).2 hq))]
     ext x
-    simp only [Set.mem_iUnion, ← V.image_smul_orbit_of_mem_normalizer (hV _) x₀]
+    simp only [Set.mem_iUnion, hvadd, ← V.image_smul_orbit_of_mem_normalizer (hV _) x₀]
     constructor
     · rintro ⟨⟨h, hh⟩, rfl⟩
       obtain ⟨q, v, hv, rfl⟩ := (hH h).1 hh
-      obtain ⟨k, hk⟩ := QuotientAddGroup.mk_out_eq_add Q₀ q
-      refine ⟨q, (s (.ofAdd k))⁻¹ • v • x₀, ?_, ?_⟩
-      · have := V.image_smul_orbit_of_mem_normalizer (inv_mem (hV k)) x₀
-        rw [← orbit_eq_iff.2 (hkV k k.property)]
-        exact this ▸ ⟨v • x₀, ⟨⟨v, hv⟩, rfl⟩, rfl⟩
-      · simp [hk, mul_smul, Subgroup.smul_def]
+      exact ⟨q, v • x₀, ⟨⟨v, hv⟩, rfl⟩, by simp [mul_smul, Subgroup.smul_def]⟩
     · rintro ⟨q, _, ⟨v, rfl⟩, rfl⟩
-      exact ⟨⟨s (.ofAdd q.out) * v, (hH _).2 ⟨_, v, v.property, rfl⟩⟩,
+      exact ⟨⟨s (.ofAdd q) * v, (hH _).2 ⟨_, v, v.property, rfl⟩⟩,
         by simp [mul_smul, Subgroup.smul_def]⟩
-  have hdisj : Set.univ.PairwiseDisjoint fun q : Q ⧸ Q₀ ↦ orbit V (s (.ofAdd q.out) • x₀) := by
-    intro q _ q' _ hne
-    refine Set.disjoint_left.2 fun x hx hx' ↦ hne ?_
-    have h : orbit V (s (.ofAdd q.out) • x₀) = orbit V (s (.ofAdd q'.out) • x₀) :=
-      (orbit_eq_iff.2 hx).symm.trans (orbit_eq_iff.2 hx')
-    rw [← QuotientAddGroup.out_eq' q, ← QuotientAddGroup.out_eq' q', QuotientAddGroup.eq]
-    refine (hQ _).1 ?_
-    rw [← V.image_smul_orbit_of_mem_normalizer (hV _) x₀] at h
-    obtain ⟨y, hy, hyq⟩ := h.symm ▸ mem_orbit_self (M := V) (s (.ofAdd q'.out) • x₀)
-    rw [ofAdd_add, ofAdd_neg, map_mul, map_inv, mul_smul, ← hyq]
-    simpa using hy
-  simp_rw [tsum_orbit_smul (hV _) F x₀]
+  have hdisj := QuotientAddGroup.pairwise_disjoint_out_vadd (H := Q₀) (V := orbit V x₀)
+    fun q hq ↦ hvadd q ▸ (orbit.eq_or_disjoint _ _).resolve_left
+      fun h ↦ hq ((hQ q).1 (orbit_eq_iff.1 h))
   rw [hset]
-  exact tsum_iUnion hdisj
+  refine (tsum_iUnion fun _ _ _ _ h ↦ hdisj h).trans (tsum_congr fun q ↦ ?_)
+  rw [hvadd, tsum_orbit_smul (hV _) F x₀]
 
 /-- **Comparing a constant term with an orbital sum, one step at a time.** Let `H = s(Q) V` as in
 `MulAction.tsum_orbit_eq_tsum_quotient_tsum_orbit`, and suppose that `s(q)⁻¹ m s(q)` is

@@ -9,6 +9,9 @@ public import TauCeti.GroupTheory.GroupAction.Orbit.OrbitalSum
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RootIdeal
 public import TauCeti.RingTheory.DiscreteValuationRing.CosetSum
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # Constant terms and orbital sums on `GL_m(K) ⧸ GL_m(O)`
@@ -65,10 +68,9 @@ private theorem transvectionUnit_smul_mem_orbit_iff {S : Set (m × m)} {p : m ×
     have hv' := (mem_rootIdealGroup_diff_singleton_iff hlt hS hp).1 (inv_mem hv)
     have hvN := UpperUnitriangularGroup.mem_iff.1
       (rootIdealGroup_le_upperUnitriangularGroup hv'.1)
-    obtain ⟨k, hk⟩ := hmem
-    have := (k.val p.1 p.2).property
-    rwa [← ValuationSubring.algebraMap_apply, ← GeneralLinearGroup.map_apply, hk,
-      coe_mul_transvectionUnit_apply, ite_eq_left rfl, hv'.2, hvN.apply_diag, zero_add,
+    rw [integralGL, O.map_algebraMap_eq_map_subtype] at hmem
+    have := ((GeneralLinearGroup.mem_range_map_subtype_iff O.toSubring).1 hmem).1 p.1 p.2
+    rwa [coe_mul_transvectionUnit_apply, ite_eq_left rfl, hv'.2, hvN.apply_diag, zero_add,
       one_mul] at this
   · convert mem_orbit_self _ using 1
     rw [MulAction.Quotient.smul_mk, QuotientGroup.eq]
@@ -107,8 +109,7 @@ theorem tsum_kernel_rootIdealGroup (hκ : ∀ (g : GL m K) x y, κ (g • x) (g 
     exact ht p hpS
   rw [← Finset.mul_prod_erase S _ hpS]
   have hB (c : K) : transvectionUnit hpl.ne c ∈ upperTriangularGroup m K :=
-    UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup
-      (rootIdealGroup_le_upperUnitriangularGroup (transvectionUnit_mem_rootIdealGroup hpl hpS c))
+    transvectionUnit_mem_upperTriangularGroup hpl c
   refine tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_step hκ
     (V := rootIdealGroup K ((S : Set (m × m)) \ {p})) (s := transvectionHom hpl.ne)
     (Q₀ := O.toSubring.toAddSubgroup) (φ := fun c ↦ (1 - ((t p.1)⁻¹ * t p.2 : Kˣ)) * c)

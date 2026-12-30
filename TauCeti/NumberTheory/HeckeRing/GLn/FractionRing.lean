@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
@@ -52,6 +53,7 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 
 * `HeckeRing.GLn.mem_integralGL_iff`: `g ∈ GL_ι(R)` exactly when `g` is the image of an integral
   matrix with unit determinant.
+* `HeckeRing.GLn.permutationGL_mem_integralGL`: the permutation matrices lie in `GL_ι(R)`.
 * `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
   right cosets of `GL_ι(R)`, `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly when `GL_ι(R) g = GL_ι(R) h`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
@@ -101,6 +103,11 @@ theorem mem_integralGL_iff {g : GL ι K} :
     exact ⟨k, isUnits_det_units k, rfl⟩
   · rintro ⟨A, hA, hAg⟩
     exact ⟨GeneralLinearGroup.mk'' A hA, Units.ext hAg⟩
+
+/-- The permutation matrices lie in `GL_ι(R)`. -/
+theorem permutationGL_mem_integralGL (σ : Equiv.Perm ι) :
+    TauCeti.permutationGL (k := K) σ ∈ integralGL R K ι :=
+  ⟨TauCeti.permutationGL σ, TauCeti.map_permutationGL _ σ⟩
 
 /-- Inverse transpose preserves `GL_ι(R)`. Not tagged `@[simp]` because `integralGL` is an `abbrev`
 for `MonoidHom.range`, so `MonoidHom.mem_range` already simplifies the left-hand side (`simpNF`). -/

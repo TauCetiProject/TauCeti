@@ -22,9 +22,7 @@ one element for each increasing pair `a < b` of `s` with `s(a, b) ∈ F`. Summin
 (`Finset.sum_eq_sum_sum_ite_lt_of_subset_sym2`); this is Mathlib's
 `Finset.sum_sym2_filter_not_isDiag` restricted to `F`, written as a double sum so that it can be
 compared term by term with other double sums over `a < b`. Over a finite type the cardinality form
-is `Finset.card_eq_sum_sum_ite_lt_of_forall_mk_notMem`. For a symmetric function the sum over the
-increasing pairs does not see the order, so it is invariant under permutations
-(`Finset.sum_filter_lt_comp_perm`, and `Finset.prod_filter_lt_comp_perm` for products).
+is `Finset.card_eq_sum_sum_ite_lt_of_forall_mk_notMem`.
 
 Without an order, every unordered pair `s(a, b)` with `a ≠ b` comes from exactly the two ordered
 pairs `(a, b)` and `(b, a)`, so a double sum over ordered pairs of distinct points is twice the sum
@@ -76,32 +74,6 @@ theorem card_eq_sum_sum_ite_lt_of_forall_mk_notMem [Fintype α] (F : Finset (Sym
   rw [card_eq_sum_ones]
   exact sum_eq_sum_sum_ite_lt_of_subset_sym2 (fun e _ => by simp)
     (fun a _ => hF a) _
-
-/-- A sum of a symmetric function over the increasing pairs `a < b` of a finite linear order is a
-sum over unordered pairs, so it is unchanged when a permutation is applied to both entries. -/
-theorem sum_filter_lt_comp_perm {ι M : Type*} [Fintype ι] [LinearOrder ι] [AddCommMonoid M]
-    (F : ι → ι → M) (hF : ∀ i j, F i j = F j i) (σ : Equiv.Perm ι) :
-    ∑ p : ι × ι with p.1 < p.2, F (σ p.1) (σ p.2) = ∑ p : ι × ι with p.1 < p.2, F p.1 p.2 := by
-  let F' : Sym2 ι → M := Sym2.lift ⟨F, hF⟩
-  have h (s : ι → ι) : ∑ p : ι × ι with p.1 < p.2, F (s p.1) (s p.2) =
-      ∑ x ∈ univ.sym2 with ¬ x.IsDiag, F' (x.map s) := by
-    rw [sum_sym2_filter_not_isDiag]
-    refine sum_congr ?_ fun _ _ ↦ rfl
-    ext p
-    simpa using fun h ↦ ne_of_lt h
-  refine (h σ).trans (Eq.trans ?_ (h id).symm)
-  refine sum_bij (fun x _ ↦ x.map σ) (fun x hx ↦ ?_)
-    (fun x _ y _ hxy ↦ Sym2.map.injective σ.injective hxy) (fun x hx ↦ ?_) fun x _ ↦ by simp
-  · simpa [Sym2.isDiag_map σ.injective] using hx
-  · refine ⟨x.map σ.symm, ?_, by simp [Sym2.map_map]⟩
-    simpa [Sym2.isDiag_map σ.symm.injective] using hx
-
-/-- A product of a symmetric function over the increasing pairs `a < b` of a finite linear order is
-unchanged when a permutation is applied to both entries. -/
-theorem prod_filter_lt_comp_perm {ι M : Type*} [Fintype ι] [LinearOrder ι] [CommMonoid M]
-    (F : ι → ι → M) (hF : ∀ i j, F i j = F j i) (σ : Equiv.Perm ι) :
-    ∏ p : ι × ι with p.1 < p.2, F (σ p.1) (σ p.2) = ∏ p : ι × ι with p.1 < p.2, F p.1 p.2 :=
-  sum_filter_lt_comp_perm (M := Additive M) F hF σ
 
 end Finset
 

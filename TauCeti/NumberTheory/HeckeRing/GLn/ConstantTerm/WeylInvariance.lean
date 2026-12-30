@@ -7,8 +7,11 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.OrbitalSum
 import Mathlib.Combinatorics.Hall.Basic
-import TauCeti.Algebra.BigOperators.Sym
+import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.Group.Subgroup.Normalizer
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 
 /-!
@@ -66,12 +69,6 @@ private theorem diagonal_unitsMap_mem_integralGL (u : m → Oˣ) :
   ⟨GeneralLinearGroup.diagonal u, map_diagGL _ u⟩
 
 omit [IsDiscreteValuationRing O] in
-/-- The permutation matrices lie in `GL_m(O)`. -/
-private theorem permutationGL_mem_integralGL (σ : Equiv.Perm m) :
-    permutationGL (k := K) σ ∈ integralGL O K m :=
-  ⟨permutationGL σ, map_permutationGL _ σ⟩
-
-omit [IsDiscreteValuationRing O] in
 /-- By the Iwasawa decomposition, every point can be moved into the `N`-orbit of the base point by a
 diagonal matrix. -/
 private theorem exists_diagonal_smul_mem_orbit (x : GL m K ⧸ integralGL O K m) :
@@ -79,16 +76,14 @@ private theorem exists_diagonal_smul_mem_orbit (x : GL m K ⧸ integralGL O K m)
       orbit (upperUnitriangularGroup m K) x₀ := by
   induction x using QuotientGroup.induction_on with | _ g
   obtain ⟨u, hu, t, σ, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_permutationGL_mul O g
-  refine ⟨t⁻¹, ⟨(GeneralLinearGroup.diagonal t)⁻¹ * u * GeneralLinearGroup.diagonal t, ?_⟩, ?_⟩
-  · have := (Subgroup.mem_normalizer_iff.1
-      (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup m K
-        (inv_mem (diagGL_mem_upperTriangularGroup t))) u).1 hu
-    rwa [inv_inv] at this
-  · rw [map_inv]
-    simp only [Subgroup.smul_def, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
-    refine QuotientGroup.eq.2 ?_
-    simpa [mul_assoc] using
-      mul_mem (permutationGL_mem_integralGL (O := O) σ) (Subgroup.map_le_range _ _ hk)
+  refine ⟨t⁻¹, ⟨_, (Subgroup.mem_normalizer_iff''.1
+    (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup m K
+      (diagGL_mem_upperTriangularGroup t)) u).1 hu⟩, ?_⟩
+  rw [map_inv]
+  simp only [Subgroup.smul_def, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
+  refine QuotientGroup.eq.2 ?_
+  simpa [mul_assoc] using
+    mul_mem (permutationGL_mem_integralGL (R := O) σ) (Subgroup.map_le_range _ _ hk)
 
 omit [IsDiscreteValuationRing O] in
 /-- A diagonal matrix maps a point of the `N`-orbit of the base point into this orbit exactly when
@@ -114,18 +109,19 @@ private theorem diagonal_smul_mem_orbit_iff {x : GL m K ⧸ integralGL O K m}
         (UpperTriangularGroup.diag_eq_one_iff (g := ⟨u, hle hu⟩)).2 hu, inv_one, one_mul, mul_one]
       refine Eq.trans (congrArg _ (Subtype.ext ?_)) (UpperTriangularGroup.diag_diagonalHom _)
       exact (UpperTriangularGroup.coe_diagonalHom _).symm
-    have hmem (w : upperTriangularGroup m K) (hw : (w : GL m K) ∈ integralGL O K m) (i : m) :
-        (UpperTriangularGroup.diag w i : K) ∈ O := by
-      obtain ⟨k, hk⟩ := hw
-      rw [UpperTriangularGroup.diag_apply_val, ← hk]
-      exact (k.val i i).property
-    have h1 := hmem g hg
-    have h2 := hmem g⁻¹ (inv_mem hg)
-    simp only [map_inv, Pi.inv_apply, hdiag] at h1 h2
-    convert diagonal_unitsMap_mem_integralGL fun i ↦
-      (⟨⟨_, h1 i⟩, ⟨_, h2 i⟩, Subtype.ext (by simp), Subtype.ext (by simp)⟩ : Oˣ) using 2
-    ext i
-    rfl
+    rw [integralGL, O.map_algebraMap_eq_map_subtype] at hg ⊢
+    have hg' := (GeneralLinearGroup.mem_range_map_subtype_iff O.toSubring).1 hg
+    have hentry (s : m → Kˣ) (hs : ∀ i, (s i : K) ∈ O.toSubring) (i j : m) :
+        (GeneralLinearGroup.diagonal s : Matrix m m K) i j ∈ O.toSubring := by
+      rw [GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_apply]
+      split_ifs
+      exacts [hs i, zero_mem _]
+    refine (GeneralLinearGroup.mem_range_map_subtype_iff O.toSubring).2
+      ⟨hentry t fun i ↦ ?_, map_inv GeneralLinearGroup.diagonal t ▸ hentry t⁻¹ fun i ↦ ?_⟩
+    · rw [← hdiag, UpperTriangularGroup.diag_apply_val]
+      exact hg'.1 i i
+    · rw [← hdiag, ← map_inv, UpperTriangularGroup.diag_apply_val, Subgroup.coe_inv]
+      exact hg'.2 i i
   · intro ht
     refine ⟨⟨_, (Subgroup.mem_normalizer_iff.1
       (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup m K hd) u).1 hu⟩, ?_⟩
@@ -145,31 +141,20 @@ theorem tsum_kernel_self_diagonal_comp_perm
         κ x (GeneralLinearGroup.diagonal (t ∘ σ) • (x : _ ⧸ _)) =
       ∑' x : orbit (upperUnitriangularGroup m K) x₀,
         κ x (GeneralLinearGroup.diagonal t • (x : _ ⧸ _)) := by
-  have hperm : GeneralLinearGroup.diagonal t * permutationGL (k := K) σ =
-      permutationGL σ * GeneralLinearGroup.diagonal (t ∘ σ) := by
-    rw [permutationGL_mul_diagGL]
-    simp
-  have hnorm (τ : Equiv.Perm m) (g : GL m K)
-      (hg : g ∈ (GeneralLinearGroup.diagonal : (m → Kˣ) →* GL m K).range) :
-      permutationGL τ * g * (permutationGL τ)⁻¹ ∈
-        (GeneralLinearGroup.diagonal : (m → Kˣ) →* GL m K).range := by
-    obtain ⟨s, rfl⟩ := hg
-    rw [permutationGL_mul_diagGL, mul_inv_cancel_right]
-    exact ⟨_, rfl⟩
   have key := tsum_smul_of_smul_mem_iff (T := (GeneralLinearGroup.diagonal (R := K)).range)
     (T₀ := integralGL O K m) (s := orbit (upperUnitriangularGroup m K) x₀) (w := permutationGL σ)
     (φ := fun x ↦ κ x (GeneralLinearGroup.diagonal t • x)) ?_ (fun x ↦ ?_) ?_
-    (Subgroup.mem_normalizer_iff.2 fun g ↦ ⟨hnorm σ g, fun hg ↦ ?_⟩)
+    (MonoidHom.mem_normalizer_range_of_surjective _ (σ⁻¹).injective.surjective_comp_right
+      fun s ↦ by rw [permutationGL_mul_diagGL, mul_inv_cancel_right, Function.comp_def])
     (Subgroup.le_normalizer (permutationGL_mem_integralGL σ)) ?_
   · refine Eq.trans (tsum_congr fun x ↦ ?_) key
-    rw [smul_smul, hperm, mul_smul, hκ]
+    rw [smul_smul, diagGL_mul_permutationGL, mul_smul, hκ, Function.comp_def]
   · rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
     rw [← map_mul, mul_comm, map_mul]
   · obtain ⟨a, ha⟩ := exists_diagonal_smul_mem_orbit x
     exact ⟨_, ⟨a, rfl⟩, ha⟩
   · rintro x hx _ ⟨a, rfl⟩
     exact diagonal_smul_mem_orbit_iff hx a
-  · simpa [mul_assoc] using hnorm σ⁻¹ _ hg
   · rintro _ ⟨a, rfl⟩ x
     rw [smul_smul, ← map_mul, mul_comm, map_mul, mul_smul, hκ]
 
@@ -204,8 +189,15 @@ private theorem prod_ennAbs_mul_tsum_kernel_comp_perm_of_injective
   rw [h ht]
   refine (h (ht.comp σ.injective)).trans ?_
   rw [tsum_kernel_self_diagonal_comp_perm hκ]
-  exact congrArg (· * _) (Finset.prod_filter_lt_comp_perm
-    (fun i j ↦ O.ennAbs (t i - t j)) (fun i j ↦ by simpa using O.ennAbs_neg (t j - t i)) σ)
+  let _ : LocallyFiniteOrderTop m :=
+    .ofIci m (fun a ↦ Finset.univ.filter (a ≤ ·)) fun _ _ ↦ by simp
+  have hpairs (F : m → m → ℝ≥0∞) :
+      ∏ p : m × m with p.1 < p.2, F p.1 p.2 = ∏ i, ∏ j ∈ Finset.Ioi i, F i j :=
+    Finset.prod_finset_product' _ _ _ fun p ↦ by simp
+  refine congrArg (· * _) ((hpairs fun i j ↦ O.ennAbs (t (σ i) - t (σ j))).trans (Eq.trans ?_
+    (hpairs fun i j ↦ O.ennAbs (t i - t j)).symm))
+  exact prod_prod_Ioi_comp_perm (fun i j ↦ O.ennAbs (t i - t j)) σ
+    fun i j ↦ by simpa using O.ennAbs_neg (t j - t i)
 
 omit [Fintype m] [LinearOrder m] [Finite (ResidueField O)] in
 /-- Finitely many elements of `Kˣ` become distinct after multiplying them by suitable units of `O`.

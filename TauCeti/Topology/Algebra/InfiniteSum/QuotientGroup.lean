@@ -53,12 +53,8 @@ theorem Subgroup.tsum_quotient_out_comp_mulEquiv {G G' M : Type*} [Group G] [Gro
     [AddCommMonoid M] [TopologicalSpace M] (ψ : G ≃* G') (L : Subgroup G) {f : G' → M}
     (hf : ∀ g, ∀ k ∈ L, f (g * ψ k) = f g) :
     ∑' q : G ⧸ L, f (ψ q.out) = ∑' q : G' ⧸ L.map ψ.toMonoidHom, f q.out := by
-  let e : G ⧸ L ≃ G' ⧸ L.map ψ.toMonoidHom := Quotient.congr ψ.toEquiv fun a b ↦ by
-    simp [QuotientGroup.leftRel_apply, ← map_inv, ← map_mul]
-  rw [← e.tsum_eq]
-  refine tsum_congr fun q ↦ ?_
-  induction q using QuotientGroup.induction_on with | _ g
-  rw [QuotientGroup.apply_out_mk (f := fun g ↦ f (ψ g)) fun g k hk ↦ by rw [map_mul, hf _ k hk]]
-  refine (QuotientGroup.apply_out_mk (H := L.map ψ.toMonoidHom) ?_ (ψ g)).symm
+  rw [← (Equiv.ofBijective _ (Subgroup.mk_mulEquiv_out_bijective ψ (H := L)
+    (H' := L.map ψ.toMonoidHom) fun _ ↦ by simp)).tsum_eq]
+  refine tsum_congr fun q ↦ (QuotientGroup.apply_out_mk (H := L.map ψ.toMonoidHom) ?_ _).symm
   rintro g _ ⟨k, hk, rfl⟩
   exact hf g k hk

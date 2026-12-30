@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
 
 /-!
@@ -135,18 +136,14 @@ theorem rootIdealGroup_setOf_lt :
 /-- The upper triangular group normalizes `rootIdealGroup R S`. -/
 theorem upperTriangularGroup_le_normalizer_rootIdealGroup :
     upperTriangularGroup m R ≤ Subgroup.normalizer (rootIdealGroup R S : Set (GL m R)) := by
-  have key (b g : GL m R) (hb : b ∈ upperTriangularGroup m R) (hg : g ∈ rootIdealGroup R S) :
-      b * g * b⁻¹ ∈ rootIdealGroup R S := by
-    refine ⟨(Subgroup.mem_normalizer_iff.1
-      (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup m R hb) g).1 hg.1, ?_⟩
-    have : ((b * g * b⁻¹ : GL m R) : Matrix m m R) - 1 =
-        (b : Matrix m m R) * ((g : Matrix m m R) - 1) * ((b⁻¹ : GL m R) : Matrix m m R) := by
-      rw [mul_sub, sub_mul, mul_one, Units.mul_inv, Units.val_mul, Units.val_mul]
-    rw [this]
-    exact (hg.2.mul_left (UpperTriangularGroup.mem_iff.1 hb)).mul_right
-      (UpperTriangularGroup.mem_iff.1 (inv_mem hb))
-  refine fun b hb ↦ Subgroup.mem_normalizer_iff.2 fun g ↦ ⟨key b g hb, fun h ↦ ?_⟩
-  simpa [mul_assoc] using key b⁻¹ _ (inv_mem hb) h
+  refine Subgroup.le_normalizer_iff.2 fun b hb g hg ↦ ⟨Subgroup.le_normalizer_iff.1
+    (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup m R) b hb g hg.1, ?_⟩
+  have : ((b * g * b⁻¹ : GL m R) : Matrix m m R) - 1 =
+      (b : Matrix m m R) * ((g : Matrix m m R) - 1) * ((b⁻¹ : GL m R) : Matrix m m R) := by
+    rw [mul_sub, sub_mul, mul_one, Units.mul_inv, Units.val_mul, Units.val_mul]
+  rw [this]
+  exact (hg.2.mul_left (UpperTriangularGroup.mem_iff.1 hb)).mul_right
+    (UpperTriangularGroup.mem_iff.1 (inv_mem hb))
 
 section Step
 
@@ -155,9 +152,8 @@ variable {p : m × m}
 /-- The root subgroup of a position in `S` is contained in `rootIdealGroup R S`. -/
 theorem transvectionUnit_mem_rootIdealGroup (hlt : p.1 < p.2) (hp : p ∈ S) (c : R) :
     transvectionUnit hlt.ne c ∈ rootIdealGroup R S := by
-  refine mem_rootIdealGroup_iff.2 ⟨?_, fun i j hij hne ↦ ⟨p, hp, ?_⟩⟩
-  · rw [← UpperUnitriangularGroup.coe_transvection hlt c]
-    exact (UpperUnitriangularGroup.transvection hlt c).property
+  refine mem_rootIdealGroup_iff.2
+    ⟨transvectionUnit_mem_upperUnitriangularGroup hlt c, fun i j hij hne ↦ ⟨p, hp, ?_⟩⟩
   rw [coe_transvectionUnit_apply_of_ne _ hij.ne] at hne
   obtain ⟨rfl, rfl⟩ := of_not_not fun h ↦ hne (ite_eq_right h)
   exact ⟨le_rfl, le_rfl⟩
@@ -224,11 +220,8 @@ theorem exists_transvectionUnit_inv_mul_mul_eq (hlt : p.1 < p.2) (hpS : p ∈ S)
   set s := transvectionUnit (A := R) hlt.ne c
   set h : GL m R := (b : GL m R)⁻¹ * s⁻¹ * b * s
   have hs : s ∈ rootIdealGroup R S := transvectionUnit_mem_rootIdealGroup hlt hpS c
-  have hh : h ∈ rootIdealGroup R S := by
-    refine mul_mem ?_ hs
-    simpa using (Subgroup.mem_normalizer_iff.1
-      (upperTriangularGroup_le_normalizer_rootIdealGroup (S := S) (inv_mem b.property)) s⁻¹).1
-        (inv_mem hs)
+  have hh : h ∈ rootIdealGroup R S := mul_mem ((Subgroup.mem_normalizer_iff''.1
+    (upperTriangularGroup_le_normalizer_rootIdealGroup b.property) s⁻¹).1 (inv_mem hs)) hs
   have hentry : (h : Matrix m m R) p.1 p.2 =
       (1 - ((UpperTriangularGroup.diag b p.1)⁻¹ * UpperTriangularGroup.diag b p.2 : Rˣ)) * c := by
     have hb : (((b : GL m R)⁻¹ : GL m R) : Matrix m m R) p.1 p.1 =
