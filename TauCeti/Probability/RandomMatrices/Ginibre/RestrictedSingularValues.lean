@@ -38,6 +38,9 @@ the closed unit ball.
 * `TauCeti.Probability.gordon_tail_upper`: the upper tail
   `P(sup_{u ∈ K} ‖Γ u‖ ≥ 1 + w(K)/√d + t) ≤ exp (-d t² / 2)` for `K` in the closed unit ball and
   `t ≥ 0`.
+* `TauCeti.Probability.gordon_tail`: the two tails together, for `K` in the unit sphere: the
+  probability that `‖Γ u‖` leaves `(1 - (w(K) + 1)/√d - t, 1 + w(K)/√d + t)` for some `u ∈ K` is
+  at most `2 exp (-d t² / 2)`.
 
 ## Implementation notes
 
@@ -204,5 +207,41 @@ theorem gordon_tail_upper [DecidableEq n] {K : Set (EuclideanSpace ℝ n)}
     Real.norm_of_nonneg (inv_nonneg.mpr hc.le), le_inv_mul_iff₀ hc, mul_add, mul_one,
     mul_div_cancel₀ _ hc.ne'] at hx ⊢
   linarith
+
+/-- **Gordon's two-sided tail for restricted singular values.** Let `K` be a set of unit vectors
+and `Γ = d^{-1/2} G` for a standard Gaussian matrix `G` with `d` rows. For `t ≥ 0`, the
+probability that `‖Γ u‖` lies outside `(1 - (w(K) + 1)/√d - t, 1 + w(K)/√d + t)` for some `u ∈ K`
+is at most `2 exp (-d t² / 2)`, where `w(K)` is the Gaussian width of `K`. -/
+theorem gordon_tail [DecidableEq n] {K : Set (EuclideanSpace ℝ n)} (hK : K ⊆ sphere 0 1) {t : ℝ}
+    (ht : 0 ≤ t) :
+    (stdGaussian (EuclideanSpace ℝ (m × n))).real
+        {x | ∃ u ∈ K,
+          ‖((√(Fintype.card m : ℝ))⁻¹ • toMatrix x).toEuclideanLin u‖ ∉
+            Set.Ioo (1 - (K.gaussianWidth + 1) / √(Fintype.card m : ℝ) - t)
+              (1 + K.gaussianWidth / √(Fintype.card m : ℝ) + t)} ≤
+      2 * Real.exp (-(Fintype.card m : ℝ) * t ^ 2 / 2) := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp only [Set.mem_empty_iff_false, false_and, exists_false, Set.ofPred_false,
+      measureReal_empty]
+    positivity
+  set Γ : EuclideanSpace ℝ (m × n) → EuclideanSpace ℝ n →ₗ[ℝ] EuclideanSpace ℝ m :=
+    fun x ↦ ((√(Fintype.card m : ℝ))⁻¹ • toMatrix x).toEuclideanLin
+  -- The stretches `‖Γ u‖` over `u ∈ K` are bounded below by `0` and above by the norm of `Γ`.
+  have hbdd (x) : BddAbove (Set.range fun u : K ↦ ‖Γ x u‖) := by
+    refine ⟨‖LinearMap.toContinuousLinearMap (Γ x)‖, ?_⟩
+    rintro _ ⟨u, rfl⟩
+    have h := (LinearMap.toContinuousLinearMap (Γ x)).le_opNorm (u : EuclideanSpace ℝ n)
+    rwa [LinearMap.coe_toContinuousLinearMap', mem_sphere_zero_iff_norm.mp (hK u.property),
+      mul_one] at h
+  refine (measureReal_mono fun x hx ↦ ?_).trans ((measureReal_union_le _ _).trans
+    ((add_le_add (gordon_tail_lower hne hK ht)
+      (gordon_tail_upper (hK.trans sphere_subset_closedBall) ht)).trans_eq (two_mul _).symm))
+  obtain ⟨u, hu, hx⟩ := hx
+  rw [Set.mem_Ioo, not_and_or, not_lt, not_lt] at hx
+  rcases hx with hx | hx
+  · have hbdd' : BddBelow (Set.range fun v : K ↦ ‖Γ x v‖) :=
+      ⟨0, by rintro _ ⟨v, rfl⟩; exact norm_nonneg _⟩
+    exact Or.inl ((ciInf_le hbdd' (⟨u, hu⟩ : K)).trans hx)
+  · exact Or.inr (hx.trans (le_ciSup (hbdd x) (⟨u, hu⟩ : K)))
 
 end TauCeti.Probability

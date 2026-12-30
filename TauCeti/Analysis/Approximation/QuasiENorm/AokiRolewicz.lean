@@ -323,15 +323,19 @@ private def rhoNormOf (hρ₀ : 0 < ρ) (hρ₁ : ρ ≤ 1) : QuasiENorm 𝕜 X 
       simp only [ENNReal.rpow_inv_rpow hρ₀.ne']
       exact N.rpowDecompInf_add_le ρ x y)
 
+/-- An exponent `ρ` with `N.K ≤ 2 ^ (ρ⁻¹ - 1)` satisfies `1 ≤ ρ⁻¹`, that is `0 < ρ ≤ 1`, since
+`N.K ≥ 1`. -/
+theorem one_le_inv_of_K_le (hK : (N.K : ℝ≥0∞) ≤ 2 ^ (ρ⁻¹ - 1)) : 1 ≤ ρ⁻¹ := by
+  by_contra! h
+  have h₁ : (2 : ℝ≥0∞) ^ (ρ⁻¹ - 1) < 1 :=
+    ENNReal.rpow_lt_one_of_one_lt_of_neg (by norm_num) (sub_neg.2 h)
+  exact (hK.trans_lt h₁).not_ge (by exact_mod_cast N.one_le_K)
+
 /-- **Aoki–Rolewicz theorem.** A quasi-norm `N` with `N.K ≤ 2 ^ (ρ⁻¹ - 1)` is equivalent to a
 `ρ`-norm `N'`: `N' ≤ N ≤ 4 ^ ρ⁻¹ N'`. Since `N.K ≥ 1`, the hypothesis forces `0 < ρ ≤ 1`. -/
 theorem exists_isRhoNorm_le_le (hK : (N.K : ℝ≥0∞) ≤ 2 ^ (ρ⁻¹ - 1)) :
     ∃ N' : QuasiENorm 𝕜 X, N'.IsRhoNorm ρ ∧ (∀ x, N' x ≤ N x) ∧ ∀ x, N x ≤ 4 ^ ρ⁻¹ * N' x := by
-  have hinv : 1 ≤ ρ⁻¹ := by
-    by_contra! h
-    have h₁ : (2 : ℝ≥0∞) ^ (ρ⁻¹ - 1) < 1 :=
-      ENNReal.rpow_lt_one_of_one_lt_of_neg (by norm_num) (sub_neg.2 h)
-    exact (hK.trans_lt h₁).not_ge (by exact_mod_cast N.one_le_K)
+  have hinv : 1 ≤ ρ⁻¹ := N.one_le_inv_of_K_le hK
   have hρ : 0 < ρ := inv_pos.1 (zero_lt_one.trans_le hinv)
   have hρ₁ : ρ ≤ 1 := (one_le_inv₀ hρ).1 hinv
   refine ⟨N.rhoNormOf hρ hρ₁, isRhoNorm_ofRpowAddLe _ hρ hρ₁ _ _, fun x => ?_, fun x => ?_⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Semiconjugate endomorphisms and automorphisms of `AdjoinRoot`
@@ -39,6 +40,9 @@ Such a lift `g` is uniquely determined by `σ` and `g (AdjoinRoot.root q)`, its 
   automorphisms of `AdjoinRoot q`, derived directly from the ring-endomorphism API.
 * `AdjoinRoot.semiconj_mapAlgEquiv`, `AdjoinRoot.orderOf_mapAlgEquiv`: semiconjugacy and order
   preservation for `AdjoinRoot.mapAlgEquiv σ q q h`.
+* `AdjoinRoot.exists_algEquiv_semiconj_of_eval₂_eq_zero`: an automorphism `σ` of a field `L`
+  over `E` extends to `AdjoinRoot f`, for `f` irreducible over `L`, with any root of the
+  `σ`-conjugate of `f` as the image of the adjoined root.
 
 Adapted and generalized from `New.orderOf_eq_of_semiconj` in
 `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
@@ -207,5 +211,29 @@ theorem orderOf_algEquiv_eq_prime_of_semiconj (hof : Function.Injective (of q)) 
   rw [orderOf_algEquiv_eq_of_semiconj hof hg hroot, orderOf_eq_prime hσ_pow hσ]
 
 end AlgEquivs
+
+/-- **Lifting an automorphism to a simple extension.** Let `σ` be an automorphism of a field `L`
+over a commutative ring `E`, let `f` be irreducible over `L`, and let `z` be a root in
+`AdjoinRoot f` of the polynomial obtained from `f` by applying `σ` to its coefficients. Then `σ`
+extends to an automorphism of `AdjoinRoot f` over `E` that sends the adjoined root to `z`. -/
+theorem exists_algEquiv_semiconj_of_eval₂_eq_zero {E L : Type*} [CommRing E] [Field L] [Algebra E L]
+    {f : L[X]} [hf : Fact (Irreducible f)] (σ : L ≃ₐ[E] L)
+    {z : AdjoinRoot f} (hz : f.eval₂ ((of f).comp (σ : L →+* L)) z = 0) :
+    ∃ τ : AdjoinRoot f ≃ₐ[E] AdjoinRoot f, Function.Semiconj (of f) σ τ ∧ τ (root f) = z := by
+  let g : L[X] := f.map (σ : L →+* L)
+  have hg : Fact (Irreducible g) :=
+    ⟨(MulEquiv.irreducible_iff (Polynomial.mapEquiv (σ : L ≃+* L))).2 hf.out⟩
+  -- `L[X] / (g) → L[X] / (f)`, `X ↦ z`, is an `L`-algebra homomorphism between fields of the same
+  -- finite degree over `L`, so it is bijective.
+  let ψ : AdjoinRoot g →ₐ[L] AdjoinRoot f :=
+    liftAlgHom g (Algebra.ofId L _) z (by simpa [g, eval₂_map] using hz)
+  have : FiniteDimensional L (AdjoinRoot g) := (powerBasis hg.out.ne_zero).finite
+  have hdim : Module.finrank L (AdjoinRoot g) = Module.finrank L (AdjoinRoot f) :=
+    finrank_quotient_span_eq_natDegree.trans <|
+      (natDegree_map _).trans finrank_quotient_span_eq_natDegree.symm
+  refine ⟨(mapAlgEquiv σ f g (.refl _)).trans ((ψ.algEquivOfFinrankEq hdim).restrictScalars E),
+    fun x ↦ ?_, ?_⟩
+  · simp [ψ, AdjoinRoot.algebraMap_eq]
+  · simp [ψ]
 
 end AdjoinRoot

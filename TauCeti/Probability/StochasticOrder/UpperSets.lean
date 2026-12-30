@@ -13,7 +13,9 @@ import Mathlib.MeasureTheory.Measure.Regular
 /-!
 # Stochastic order on preordered measurable spaces
 
-`TauCeti.StochasticLE μ ν` compares the masses of all measurable upper sets. It is reflexive
+`TauCeti.StochasticLE μ ν` compares the masses of all measurable upper sets. For finite measures
+of equal total mass it compares the masses of measurable lower sets the other way round
+(`StochasticLE.measure_le_of_isLowerSet`). It is reflexive
 and transitive on any preordered measurable space, and is preserved by measurable monotone maps.
 An almost surely ordered coupling implies this comparison, without topological assumptions, and
 so do almost surely ordered random variables on one space.
@@ -71,6 +73,16 @@ variable {α β : Type*} [MeasurableSpace α] [Preorder α]
 theorem StochasticLE.measure_le (h : StochasticLE μ ν) {s : Set α}
     (hs : MeasurableSet s) (hu : IsUpperSet s) : μ s ≤ ν s :=
   h s hs hu
+
+/-- Between finite measures of equal total mass, stochastic comparison orders the masses of every
+measurable lower set the other way round. -/
+theorem StochasticLE.measure_le_of_isLowerSet [IsFiniteMeasure μ] (h : StochasticLE μ ν)
+    (huniv : μ univ = ν univ) {s : Set α} (hs : MeasurableSet s) (hl : IsLowerSet s) :
+    ν s ≤ μ s := by
+  have : IsFiniteMeasure ν := ⟨huniv ▸ measure_lt_top μ univ⟩
+  rw [← compl_compl s, measure_compl hs.compl (measure_ne_top ν _),
+    measure_compl hs.compl (measure_ne_top μ _), huniv]
+  exact tsub_le_tsub_left (h.measure_le hs.compl hl.compl) _
 
 /-- Stochastic comparison is reflexive. -/
 @[simp, refl]

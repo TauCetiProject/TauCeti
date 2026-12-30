@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Alteration.MaximallyPFinite
 public import TauCeti.AlgebraicGeometry.Sites.Etale.PDecomposed
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
 
+import TauCeti.CategoryTheory.Sites.CoverPreserving
 import TauCeti.CategoryTheory.Sites.Precoverage
 
 /-!
@@ -45,6 +46,13 @@ Over a locally noetherian base every covering sieve is surjective on points, for
 test for all covering families over a locally noetherian base in the three cases above.
 For proper singleton families this gives an exact criterion
 (`generate_singleton_mem_alterationTopology_iff`).
+
+Coverings pull back along a flat morphism `g : S' ⟶ S` (Orgogozo, Exposé II, 2.3.4). For `P` as
+above, the base change functor `X ↦ (X ×_S S')_red` sends generating families on alt/S to
+generating families on alt/S' (`Alt.map_baseChange_mem_precoverage`). Over a locally noetherian
+`S` it is therefore cover-preserving (`Alt.coverPreserving_baseChange`), and continuous since it
+also preserves finite limits (`Alt.isContinuous_baseChange`). No noetherian hypothesis on `S'` is
+needed.
 -/
 
 public section
@@ -501,5 +509,55 @@ theorem generate_singleton_mem_alterationTopology_iff
     exact hy
   · rintro ⟨hs, hd⟩
     exact generate_singleton_mem_alterationTopology f hd
+
+namespace Alt
+
+variable {S' : Scheme.{u}} (g : S' ⟶ S) [Flat g]
+
+omit [IsLocallyNoetherian S] in
+/-- **Flat base change of the generating families.** Let `g : S' ⟶ S` be flat, and suppose that `P`
+contains no prime, or every prime but at most one. Base change along `g` sends the generating
+families of the topology of `P`-alterations on alt/S to generating families on alt/S'. -/
+theorem map_baseChange_mem_precoverage
+    (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
+    {X : S.Alt} {R : Presieve X} (hR : R ∈ precoverage S P X) :
+    R.map (baseChange g) ∈ precoverage S' P ((baseChange g).obj X) := by
+  rw [mem_precoverage_iff, mem_decomposedEtalePrecoverage_iff, mem_properPrecoverage_iff] at hR ⊢
+  rcases hR with ⟨he, hx⟩ | ⟨⟨Y, f, hf⟩, hR⟩
+  · refine .inl ⟨?_, fun x' ↦ ?_⟩
+    · rintro _ _ ⟨hf⟩
+      have := he _ hf
+      infer_instance
+    · obtain ⟨Y, f, hf, y, hy, hd⟩ := hx (baseChangeFst g X x')
+      obtain ⟨y', -, hy', hd'⟩ := exists_isPNumber_residueDegree_baseChange_map g f hP hy hd
+      exact ⟨_, _, Presieve.map.of hf, y', hy', hd'⟩
+  · refine .inr ⟨⟨_, _, Presieve.map.of hf⟩, ?_⟩
+    rintro _ _ ⟨hf⟩
+    obtain ⟨hp, hs, hm⟩ := hR _ hf
+    exact ⟨inferInstance, inferInstance, isMaximallyPFinite_baseChange_map g _ hP hm⟩
+
+/-- **Flat base change of alteration coverings.** Let `S` be locally noetherian and `g : S' ⟶ S`
+flat, and suppose that `P` contains no prime, or every prime but at most one. Then base change
+`X ↦ (X ×_S S')_red` carries covering sieves of the topology of `P`-alterations on alt/S to
+covering sieves of the topology of `P`-alterations on alt/S'. -/
+theorem coverPreserving_baseChange
+    (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton) :
+    CoverPreserving (S.alterationTopology P) (S'.alterationTopology P) (baseChange g) := by
+  have := isStableUnderBaseChange_precoverage (S := S) hP
+  rw [alterationTopology_eq_toGrothendieck, ← Precoverage.toGrothendieck_toCoverage]
+  exact Coverage.coverPreserving_of_generators _ _ _ fun hR ↦
+    generate_mem_alterationTopology (map_baseChange_mem_precoverage g hP hR)
+
+/-- Under the hypotheses of `AlgebraicGeometry.Scheme.Alt.coverPreserving_baseChange`, base change
+of alterations is a continuous functor for the topologies of `P`-alterations: it preserves finite
+limits and covers. -/
+theorem isContinuous_baseChange
+    (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton) :
+    (baseChange g).IsContinuous (S.alterationTopology P) (S'.alterationTopology P) :=
+  have := flat_of_preservesFiniteLimits (baseChange g)
+  Functor.isContinuous_of_coverPreserving (compatiblePreservingOfFlat _ _)
+    (coverPreserving_baseChange g hP)
+
+end Alt
 
 end AlgebraicGeometry.Scheme

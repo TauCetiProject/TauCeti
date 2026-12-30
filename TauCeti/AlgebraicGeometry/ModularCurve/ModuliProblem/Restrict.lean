@@ -22,6 +22,8 @@ restriction is represented by the base change of `U` (`ModuliProblem.restrictRep
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.restrict P p`: the restriction to `Ell/B'`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.restrictCompIso`: restriction along a composite of two
+  morphisms is the composite of the two restrictions.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.restrict`: relative-representability data of
   the restriction.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.restrictRepresentableBy`: the restriction of a problem
@@ -73,6 +75,48 @@ theorem restrictFibreIso_inv_app (P : ModuliProblem B) (X : EllObj B') (T : (Ove
     (P.restrictFibreIso p X).inv.app T =
       P.map ((X.baseChangeFunctorCompMapIso p).hom.app T.unop).op :=
   (rfl)
+
+/-- Restriction along `p : B' ⟶ B` and then along `q : B'' ⟶ B'` is restriction along their
+composite `r`. -/
+def restrictCompIso (P : ModuliProblem B) {B'' : Scheme.{u}} {q : B'' ⟶ B'} {p : B' ⟶ B}
+    {r : B'' ⟶ B} (h : q ≫ p = r) : (P.restrict p).restrict q ≅ P.restrict r :=
+  Functor.isoWhiskerRight (NatIso.op (EllObj.mapCompIso h)).symm P
+
+/-- The components of `restrictCompIso` are the maps of `P` along the components of
+`EllObj.mapCompIso`, which are identities on bases and on total spaces. -/
+@[simp]
+theorem restrictCompIso_hom_app (P : ModuliProblem B) {B'' : Scheme.{u}} {q : B'' ⟶ B'}
+    {p : B' ⟶ B} {r : B'' ⟶ B} (h : q ≫ p = r) (X : (EllObj B'')ᵒᵖ) :
+    (P.restrictCompIso h).hom.app X = P.map ((EllObj.mapCompIso h).inv.app X.unop).op :=
+  (rfl)
+
+/-- The components of the inverse of `restrictCompIso` are the maps of `P` along the components of
+`EllObj.mapCompIso`, which are identities on bases and on total spaces. -/
+@[simp]
+theorem restrictCompIso_inv_app (P : ModuliProblem B) {B'' : Scheme.{u}} {q : B'' ⟶ B'}
+    {p : B' ⟶ B} {r : B'' ⟶ B} (h : q ≫ p = r) (X : (EllObj B'')ᵒᵖ) :
+    (P.restrictCompIso h).inv.app X = P.map ((EllObj.mapCompIso h).hom.app X.unop).op :=
+  (rfl)
+
+/-- Let `s` be a level structure on `Y`. Pulling it back to the base change of `Y`, and then along
+an arrow `k` of `Ell/B'` to this base change, is pulling it back along the composite of `k` with the
+projection to `Y`. -/
+theorem restrict_map_pullbackHom {X : EllObj B'} {Y : EllObj B} (k : X ⟶ Y.pullback p)
+    (s : P.obj (op Y)) :
+    (P.restrict p).map k.op (P.map (Y.pullbackHom p).op s) =
+      P.map ((EllObj.map p).map k ≫ Y.pullbackHom p).op s := by
+  rw [op_comp, Functor.map_comp_apply]
+  -- `(P.restrict p).map k.op` is `P.map ((EllObj.map p).map k).op` by definition of `restrict`
+  rfl
+
+/-- Let `k` be the arrow to the base change of `Y` which corresponds to an arrow `f` to `Y`. The
+pullback along `k` of the level structure which `s` induces on the base change is the pullback of
+`s` along `f`. -/
+theorem restrict_map_pullbackHomEquiv_symm {X : EllObj B'} {Y : EllObj B}
+    (f : (EllObj.map p).obj X ⟶ Y) (s : P.obj (op Y)) :
+    (P.restrict p).map ((EllObj.pullbackHomEquiv p X Y).symm f).op
+        (P.map (Y.pullbackHom p).op s) = P.map f.op s := by
+  rw [restrict_map_pullbackHom, EllObj.map_pullbackHomEquiv_symm_comp_pullbackHom]
 
 /-- The restriction of a relatively representable problem is relatively representable, by the same
 schemes. -/

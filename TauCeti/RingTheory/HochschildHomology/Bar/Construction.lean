@@ -33,6 +33,7 @@ construction over `k`. The map `h` commutes with the right action of `A` and not
 ## Main definitions
 
 * `TauCeti.hochschildBarChains`: the terms `Bₙ(A)`.
+* `TauCeti.hochschildBarChainsEquiv`: `Bₙ(A) ≃ Aᵉ ⊗[k] A^{⊗n}`.
 * `TauCeti.hochschildBarSimplicial`: the bar construction as a simplicial `Aᵉ`-module.
 * `TauCeti.hochschildBarFace`, `TauCeti.hochschildBarDegeneracy`: its faces and degeneracies.
 * `TauCeti.hochschildBarBoundary`: the alternating sum `b'` of the faces.
@@ -46,6 +47,8 @@ construction over `k`. The map `h` commutes with the right action of `A` and not
   in degree zero and `b' h + h b' = id` in positive degrees, where `b'` is the alternating sum of
   the faces.
 * `TauCeti.hochschildBarHomotopy_one_tmul_smul`: `h` commutes with the right action of `A`.
+* `TauCeti.exact_rTensor_hochschildBarBoundary`: the bar complex stays exact in positive degrees
+  after tensoring over `k` with any `k`-module.
 
 ## References
 
@@ -210,6 +213,24 @@ theorem hochschildBarDegeneracy_tmul_tprod {n : ℕ} (i : Fin (n + 1)) (a b : A)
   rw [hochschildBarDegeneracy_apply, hochschildChainDegeneracy_tmul_tprod]
 
 end Tensors
+
+/-- The terms of the bar complex are extended from `k`: `Bₙ(A) ≃ Aᵉ ⊗[k] A^{⊗n}`, sending
+`a₀ ⊗ ⋯ ⊗ aₙ₊₁` to `(a₀ ⊗ op aₙ₊₁) ⊗ (a₁ ⊗ ⋯ ⊗ aₙ)`. -/
+noncomputable def hochschildBarChainsEquiv (n : ℕ) :
+    hochschildBarChains k A n ≃ₗ[A ⊗[k] Aᵐᵒᵖ] (A ⊗[k] Aᵐᵒᵖ) ⊗[k] ⨂[k]^n A :=
+  TensorProduct.AlgebraTensorModule.congr (InnerBimodule.linearEquiv k A) (LinearEquiv.refl k _)
+
+/-- The equivalence `Bₙ(A) ≃ Aᵉ ⊗[k] A^{⊗n}` on pure tensors. -/
+@[simp]
+theorem hochschildBarChainsEquiv_tmul (n : ℕ) (x : InnerBimodule k A) (y : ⨂[k]^n A) :
+    hochschildBarChainsEquiv k A n (x ⊗ₜ y) = x.toEnveloping ⊗ₜ y :=
+  congrArg (· ⊗ₜ y) (InnerBimodule.linearEquiv_apply x)
+
+/-- The inverse equivalence `Aᵉ ⊗[k] A^{⊗n} ≃ Bₙ(A)` on pure tensors. -/
+@[simp]
+theorem hochschildBarChainsEquiv_symm_tmul (n : ℕ) (e : A ⊗[k] Aᵐᵒᵖ) (y : ⨂[k]^n A) :
+    (hochschildBarChainsEquiv k A n).symm (e ⊗ₜ y) = .of e ⊗ₜ y := by
+  simp [LinearEquiv.symm_apply_eq]
 
 -- The action `(c ⊗ op d) • a = c * a * d` of the enveloping algebra on `A`.
 attribute [local instance] instModuleTensorProductMop
@@ -406,5 +427,24 @@ theorem hochschildBarBoundary_hochschildBarHomotopy_add_hochschildBarHomotopy {n
   simp only [hochschildBarFace_zero_hochschildBarHomotopy,
     hochschildBarFace_succ_hochschildBarHomotopy, Fin.val_succ, pow_succ, Fin.val_zero, pow_zero,
     one_smul, mul_neg, mul_one, neg_smul, Finset.sum_neg_distrib, neg_add_cancel_right]
+
+/-- For every `k`-module `V`, the sequence `Bₙ₊₂(A) ⊗ V → Bₙ₊₁(A) ⊗ V → Bₙ(A) ⊗ V` is exact, by the
+contracting homotopy. No flatness over `k` is needed. -/
+theorem exact_rTensor_hochschildBarBoundary (V : Type*) [AddCommGroup V] [Module k V] (n : ℕ) :
+    Function.Exact (((hochschildBarBoundary k A (n + 1)).restrictScalars k).rTensor V)
+      (((hochschildBarBoundary k A n).restrictScalars k).rTensor V) := by
+  have h : (hochschildBarBoundary k A (n + 1)).restrictScalars k ∘ₗ
+        hochschildBarHomotopy k A (n + 1) +
+      hochschildBarHomotopy k A n ∘ₗ (hochschildBarBoundary k A n).restrictScalars k = .id :=
+    LinearMap.ext hochschildBarBoundary_hochschildBarHomotopy_add_hochschildBarHomotopy
+  have hb : (hochschildBarBoundary k A n).restrictScalars k ∘ₗ
+      (hochschildBarBoundary k A (n + 1)).restrictScalars k = 0 := LinearMap.ext fun x ↦ by
+    simp [hochschildBarBoundary_apply, hochschildBoundary_hochschildBoundary]
+  refine fun x ↦ ⟨fun hx ↦ ⟨(hochschildBarHomotopy k A (n + 1)).rTensor V x, ?_⟩, ?_⟩
+  · have := LinearMap.congr_fun (congrArg (LinearMap.rTensor V) h) x
+    simpa [LinearMap.rTensor_add, LinearMap.rTensor_comp, hx] using this
+  · rintro ⟨y, rfl⟩
+    rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hb, LinearMap.rTensor_zero,
+      LinearMap.zero_apply]
 
 end TauCeti

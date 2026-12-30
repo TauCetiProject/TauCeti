@@ -700,26 +700,62 @@ theorem imageT_inv : imageT⁻¹ = imageT :=
   -- itself.
   Equiv.ext fun _ ↦ rfl
 
-/-! ### The images and the generators of the model as words in each other -/
+/-- The image of a point under `imageU` is its field in the table `imageUTable`. -/
+theorem imageU_apply (x : Fin 4060) :
+    imageU x = Fin.ofNat 4060 (Nat.bitField 12 imageUTable x) := rfl
 
-/- An equation `σ = w` between a permutation given by a table and a word is checked as
-`σ⁻¹ * w = 1`, one row of points at a time. -/
+/-- The image of a point under the inverse of `imageU` is its field in the table
+`imageUInvTable`. -/
+theorem imageU_inv_apply (x : Fin 4060) :
+    imageU⁻¹ x = Fin.ofNat 4060 (Nat.bitField 12 imageUInvTable x) := rfl
+
+/-- The image of a point under `imageV` is its field in the table `imageVTable`. -/
+theorem imageV_apply (x : Fin 4060) :
+    imageV x = Fin.ofNat 4060 (Nat.bitField 12 imageVTable x) := rfl
+
+/-- The image of a point under `imageT` is its field in the table `imageTTable`. -/
+theorem imageT_apply (x : Fin 4060) :
+    imageT x = Fin.ofNat 4060 (Nat.bitField 12 imageTTable x) := rfl
+
+/-! ### Tables of the images
+
+The equations and the relators below are checked by comparing tables of permutations
+(`Equiv.Perm.eq_of_table`, `Equiv.Perm.eq_one_of_table`). The tables of the three images and of
+their inverses are read from the tables above. -/
+
+instance : Equiv.Perm.HasTable 12 70 58 imageU :=
+  .ofBitField 12 imageUTable (by decide) imageU_apply
+
+instance : Equiv.Perm.HasTable 12 70 58 imageU⁻¹ :=
+  .ofBitField 12 imageUInvTable (by decide) imageU_inv_apply
+
+instance : Equiv.Perm.HasTable 12 70 58 imageV :=
+  .ofBitField 12 imageVTable (by decide) imageV_apply
+
+instance : Equiv.Perm.HasTable 12 70 58 imageT :=
+  .ofBitField 12 imageTTable (by decide) imageT_apply
+
+instance : Equiv.Perm.HasTable 12 70 58 imageV⁻¹ := .copy inferInstance imageV_inv
+
+instance : Equiv.Perm.HasTable 12 70 58 imageT⁻¹ := .copy inferInstance imageT_inv
+
+/-! ### The images and the generators of the model as words in each other -/
 
 /-- The image of `v` is the square of the second generator of the model. -/
 theorem imageV_eq : imageV = b * b :=
-  inv_mul_eq_one.mp (Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel))
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of `t` as a word of 20 letters in the generators of the model. -/
 theorem imageT_eq :
     imageT = a * b * b * a * b * b * a * b * a * b * b * a * b⁻¹ * a * b * b * a * b * b * a :=
-  inv_mul_eq_one.mp (Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel))
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of `u` as a word of 52 letters in the generators of the model. -/
 theorem imageU_eq :
     imageU = b * a * b * a * b * b * a * b⁻¹ * a * b * b * a * b * b * a * b * a * b * a * b * b *
       a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b * b * a * b * b * a * b⁻¹ * a * b * b *
       a * b * b * a * b * b * a * b * a * b⁻¹ :=
-  inv_mul_eq_one.mp (Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel))
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The first generator of the model as a word of 31 letters in the three images. -/
 theorem a_eq :
@@ -727,14 +763,14 @@ theorem a_eq :
       imageT * imageU⁻¹ * imageT * imageV * imageU⁻¹ * imageT * imageU * imageT * imageU * imageV *
       imageU⁻¹ * imageT * imageU⁻¹ * imageT * imageV * imageT * imageU * imageU * imageT * imageV *
       imageU :=
-  inv_mul_eq_one.mp (Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel))
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The second generator of the model as a word of 29 letters in the three images. -/
 theorem b_eq :
     b = imageT * imageV * imageT * imageU * imageU * imageT * imageU * imageT * imageV * imageT *
       imageU * imageT * imageU⁻¹ * imageT * imageU * imageT * imageV * imageT * imageU * imageV *
       imageT * imageU * imageV * imageU⁻¹ * imageT * imageU⁻¹ * imageT * imageU * imageU :=
-  inv_mul_eq_one.mp (Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel))
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-! ### The assignment and the relators -/
 
@@ -786,7 +822,7 @@ theorem range_presentationImage :
 
 /- The twelve relators are checked one at a time, in the order of the transcription. The first two
 say that the images of `v` and `t` are involutions, which their definitions already checked; for
-each of the others the kernel evaluates the word at every point. The commutators are those of the
+each of the others the kernel computes the table of the word. The commutators are those of the
 source, written with Mathlib's `⁅x, y⁆ = x * y * x⁻¹ * y⁻¹` at inverted arguments. -/
 private theorem relator0 : imageV ^ 2 = 1 := by
   rw [pow_two, mul_eq_one_iff_eq_inv, imageV_inv]
@@ -795,40 +831,40 @@ private theorem relator1 : imageT ^ 2 = 1 := by
   rw [pow_two, mul_eq_one_iff_eq_inv, imageT_inv]
 
 private theorem relator2 : imageU ^ 4 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator3 : (imageU * imageV) ^ 7 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator4 : (imageU ^ 2 * imageV) ^ 3 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator5 : ⁅imageT⁻¹, (imageV * imageU * imageV)⁻¹⁆ = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator6 : ⁅imageT⁻¹, (imageU⁻¹ * imageV * imageU)⁻¹⁆ = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator7 : (imageU * imageT) ^ 10 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator8 : (imageU * imageV * imageU * imageT) ^ 13 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator9 :
     (imageU * ⁅imageT⁻¹, imageU⁻¹⁻¹⁆ *
       ⁅(imageU⁻¹ ^ 2 * imageT * imageU ^ 2)⁻¹, ⁅imageU⁻¹⁻¹, imageT⁻¹⁆⁻¹⁆) ^ 3 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator10 :
     (imageU * (imageU * imageV)⁻¹ * imageT * (imageU * imageV) * (imageT * imageU ^ 2) ^ 4 *
       (imageU * imageV)⁻¹ * imageT * imageU * imageV) ^ 2 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator11 :
     (imageU * imageV * imageT * imageV *
       ⁅((imageU * imageV)⁻¹ * imageT * imageU * imageV)⁻¹, imageU⁻¹⁆ ^ 2) ^ 2 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- **The relators of `Ru` hold in the model.** All twelve transcribed relators of the
 presentation of `Ru` evaluate to `1` at `presentationImage`. -/

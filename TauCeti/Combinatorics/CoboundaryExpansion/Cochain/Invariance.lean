@@ -227,17 +227,12 @@ theorem gaugeDist_eq_ciInf_sum_edgeCost [Fintype V] [LinearOrder V] (ℓ : Group
   rw [gaugeDist_def]
   exact iInf_congr fun β => α.cost_eq_sum_edges ℓ β
 
-/-- Under a conjugation-invariant norm, the holonomy norm around three mutually adjacent vertices
-is bounded above by the cost of any gauge `β`. -/
-theorem norm_holonomy_le_cost [Fintype V] [LinearOrder V] {ℓ : GroupNorm G}
-    (hℓ : ℓ.toGroupSeminorm.IsConjInvariant) (α : Cochain X G) (β : V → G) {u v w : V}
+/-- For any group norm, the norm of the holonomy around three mutually adjacent vertices
+after applying a gauge is bounded above by the cost of that gauge. -/
+theorem norm_holonomy_smul_le_cost [Fintype V] [LinearOrder V] (ℓ : GroupNorm G)
+    (α : Cochain X G) (β : V → G) {u v w : V}
     (huv : X.Adj u v) (hvw : X.Adj v w) (hwu : X.Adj w u) :
-    ℓ (α.holonomy u v w) ≤ α.cost ℓ β := by
-  suffices h1 : ∀ γ : Cochain X G, ℓ (γ.holonomy u v w) ≤ γ.cost ℓ 1 by
-    have hconj : ℓ ((β • α).holonomy u v w) = ℓ (α.holonomy u v w) := by
-      rw [holonomy_smul β α huv hvw hwu]; exact hℓ.map_inv_mul_mul _ (β u)
-    simpa [hconj, cost_smul] using h1 (β • α)
-  intro γ
+    ℓ ((β • α).holonomy u v w) ≤ α.cost ℓ β := by
   have he₁ : ({u, v} : Finset V) ∈ X.edges := (X.adj_iff_pair_mem_edges u v).mp huv
   have he₂ : ({v, w} : Finset V) ∈ X.edges := (X.adj_iff_pair_mem_edges v w).mp hvw
   have he₃ : ({w, u} : Finset V) ∈ X.edges := (X.adj_iff_pair_mem_edges w u).mp hwu
@@ -246,14 +241,25 @@ theorem norm_holonomy_le_cost [Fintype V] [LinearOrder V] {ℓ : GroupNorm G}
     rintro (⟨rfl, _⟩ | ⟨rfl, _⟩) <;> contradiction
   have hsub : ({{u, v}, {v, w}, {w, u}} : Finset (Finset V)) ⊆ X.edges := by
     simp [insert_subset_iff, he₁, he₂, he₃]
-  have hsum := sum_le_sum_of_subset_of_nonneg hsub fun e _ _ => γ.edgeCost_nonneg ℓ 1 e
-  rw [← γ.cost_eq_sum_edges ℓ 1,
+  have hsum := sum_le_sum_of_subset_of_nonneg hsub fun e _ _ => α.edgeCost_nonneg ℓ β e
+  rw [← α.cost_eq_sum_edges ℓ β,
     sum_insert (by simp [hne huv.ne hwu.ne.symm, (hne hwu.ne hvw.ne.symm).symm]),
     sum_pair (hne hvw.ne huv.ne.symm),
-    γ.edgeCost_pair ℓ 1 he₁, γ.edgeCost_pair ℓ 1 he₂, γ.edgeCost_pair ℓ 1 he₃] at hsum
-  simp only [Pi.one_apply, inv_one, one_mul, mul_one, ← add_assoc] at hsum
-  rw [holonomy_def]
+    α.edgeCost_pair ℓ β he₁, α.edgeCost_pair ℓ β he₂, α.edgeCost_pair ℓ β he₃,
+    ← add_assoc] at hsum
+  rw [holonomy_def, smul_apply_of_adj β α huv, smul_apply_of_adj β α hvw,
+    smul_apply_of_adj β α hwu]
   exact ((map_mul_le_add ℓ _ _).trans (add_le_add (map_mul_le_add ℓ _ _) le_rfl)).trans hsum
+
+/-- Under a conjugation-invariant norm, the holonomy norm around three mutually adjacent vertices
+is bounded above by the cost of any gauge `β`. -/
+theorem norm_holonomy_le_cost [Fintype V] [LinearOrder V] {ℓ : GroupNorm G}
+    (hℓ : ℓ.toGroupSeminorm.IsConjInvariant) (α : Cochain X G) (β : V → G) {u v w : V}
+    (huv : X.Adj u v) (hvw : X.Adj v w) (hwu : X.Adj w u) :
+    ℓ (α.holonomy u v w) ≤ α.cost ℓ β := by
+  have h := α.norm_holonomy_smul_le_cost ℓ β huv hvw hwu
+  rw [holonomy_smul β α huv hvw hwu] at h
+  exact (hℓ.map_inv_mul_mul (α.holonomy u v w) (β u)).symm.trans_le h
 
 /-- Under a conjugation-invariant norm, the holonomy norm around three mutually adjacent vertices
 bounds `gaugeDist` from below. -/

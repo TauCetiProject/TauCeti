@@ -7,12 +7,9 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
-import Mathlib.Analysis.Normed.Group.ControlledClosure
-import Mathlib.Analysis.Normed.Group.HomCompletion
-import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Normed.Group.ControlledClosure
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.Topology.MetricSpace.Ultra.Completion
-import TauCeti.Topology.MetricSpace.Ultra.Prod
 
 /-!
 # Gluing functions on two overlapping relative period annuli
@@ -37,16 +34,18 @@ A bounded ramified Witt vector `x` is a sum `u + v` of bounded vectors such that
 `[r, s']` and the norm of `v` on `[s, t]` are at most the norm of `x` on `[s, s']`
 (`TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussNorm_le`). The idea is the one for Laurent
 series, with powers of the variable replaced by the size of the coordinates: the coordinates of `x`
-with `f(xₙ) ≥ 1` go into `u`, and the others into `v`.
+with `f(xₙ) ≥ 1` go into `u`, and the others into `v`. With the condition `f(xₙ) ≥ δ ^ qⁿ` instead,
+where `q` is the cardinality of the residue field, one of the two functions can be made small on the
+circle with exponent `r` or `t`, at the cost of a constant factor in the bound of the other.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.norm_eq_max_norm_intervalRingRestrict`: the norm of `B_[r,t]` is the
-  maximum of the norms of the restrictions to `[r, s']` and `[s, t]`.
 * `TauCeti.RamifiedWittVector.existsUnique_intervalRingRestrict_eq`: functions on the two annuli
   that agree on the overlap glue uniquely.
 * `TauCeti.RamifiedWittVector.exists_intervalRingRestrict_sub_eq`: every function on the overlap is
   a difference of functions on the two annuli of at most the same norm.
+* `TauCeti.RamifiedWittVector.exists_intervalRingRestrict_sub_eq_norm_le_rpow`: such a difference
+  with a threshold `δ > 0`, which controls the norms of the two functions on the outer circles.
 
 ## References
 
@@ -59,7 +58,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing UniformSpace NormedAddCommGroup
+open IsLocalRing UniformSpace
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -79,40 +78,117 @@ local notation "L[" hr ", " hs "]" => IntervalLocalization hpow hπ hc hr hs
 /-- The interval ring of an interval. -/
 local notation "B[" hr ", " hs "]" => IntervalRing hpow hπ hc hr hs
 
-/-- **The norm of a function on an annulus is the maximum of its norms on two annuli that
-cover it.** -/
-theorem norm_eq_max_norm_intervalRingRestrict
-    (x : B[hr, ((hr.trans_le hrs).trans_le hss').trans_le hst]) :
-    ‖x‖ = max ‖intervalRingRestrict hpow hπ hc hr _ le_rfl (hrs.trans hss') hst x‖
-      ‖intervalRingRestrict hpow hπ hc hr _ hrs (hss'.trans hst) le_rfl x‖ := by
-  refine le_antisymm ?_ (max_le (norm_intervalRingRestrict_le ..) (norm_intervalRingRestrict_le ..))
-  induction x using Completion.induction_on with
-  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-  | ih x =>
-    obtain ⟨x, ⟨_, n, rfl⟩, rfl⟩ :=
-      IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
-    simp only [intervalRingRestrict_coe_mk', Completion.norm_coe, IntervalLocalization.norm_mk']
-    have := pow_pos hc.1 n
-    rw [max_div_div_right this.le]
-    exact div_le_div_of_nonneg_right (max_le_max (le_max_left _ _) (le_max_right _ _)) this.le
-
 variable (hpow hc hr) in
 /-- **Splitting functions on the overlap of two annuli**, for fractions `x / πⁿ` of bounded vectors:
-these are sums of functions on the two annuli of at most the same norm. -/
-private theorem exists_add_eq_norm_mk'_le (x : Wᵇ)
+these are sums of functions on the two annuli, with a threshold `δ > 0` that controls the norms of
+the summands on the outer circles. -/
+private theorem exists_add_eq_norm_mk'_le {δ : ℝ} (hδ : 0 < δ) (x : Wᵇ)
     (m : Submonoid.powers (algebraMap O Wᵇ π)) : ∃ u v : Wᵇ, u + v = x ∧
-      ‖IsLocalization.mk' L[hr, (hr.trans_le hrs).trans_le hss'] u m‖ ≤
+      ‖IsLocalization.mk' L[hr, hr] u m‖ ≤ δ ^ (r - s) *
+        ‖IsLocalization.mk' L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hss'] x m‖ ∧
+      ‖IsLocalization.mk' L[((hr.trans_le hrs).trans_le hss').trans_le hst,
+          ((hr.trans_le hrs).trans_le hss').trans_le hst] v m‖ ≤ δ ^ (t - s') *
+        ‖IsLocalization.mk' L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hss'] x m‖ ∧
+      ‖IsLocalization.mk' L[hr, (hr.trans_le hrs).trans_le hss'] u m‖ ≤ max (δ ^ (r - s)) 1 *
         ‖IsLocalization.mk' L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hss'] x m‖ ∧
       ‖IsLocalization.mk' L[hr.trans_le hrs, ((hr.trans_le hrs).trans_le hss').trans_le hst] v m‖ ≤
-        ‖IsLocalization.mk' L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hss'] x m‖ := by
-  obtain ⟨u, v, huv, h⟩ := exists_add_eq_forall_gaussNorm_le _ _ hπ x
+        max 1 (δ ^ (t - s')) *
+          ‖IsLocalization.mk' L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hss'] x m‖ := by
+  obtain ⟨u, v, huv, h⟩ := exists_add_eq_forall_gaussNorm_le _ _ hπ hδ x
   obtain ⟨_, n, rfl⟩ := m
   have hs := hr.trans_le hrs
-  have := pow_pos hc.1 n
-  refine ⟨u, v, huv, ?_, ?_⟩ <;>
-    rw [IntervalLocalization.norm_mk', IntervalLocalization.norm_mk'] <;> gcongr ?_ / _
-  · exact max_le_max (h hc.1.le hc.2.le hr hrs).1 (h hc.1.le hc.2.le (hs.trans_le hss') le_rfl).1
-  · exact max_le_max (h hc.1.le hc.2.le hs le_rfl).2 (h hc.1.le hc.2.le (hs.trans_le hss') hst).2
+  have hn := pow_pos hc.1 n
+  have hu := (h hc.1.le hc.2.le hr hrs).1
+  have hu' := (h hc.1.le hc.2.le (hs.trans_le hss') le_rfl).1
+  have hv := (h hc.1.le hc.2.le (hs.trans_le hss') hst).2
+  have hv' := (h hc.1.le hc.2.le hs le_rfl).2
+  rw [sub_self, Real.rpow_zero] at hu' hv'
+  have h0 {ρ : ℝ} := gaussNorm_nonneg (c := c) (ρ := ρ) (apply_nonneg f)
+    (x : RamifiedWittVector π A)
+  simp only [IntervalLocalization.norm_mk', max_self, ← mul_div_assoc,
+    max_mul_of_nonneg _ _ (h0.trans (le_max_left _ _))]
+  refine ⟨u, v, huv, ?_, ?_, ?_, ?_⟩ <;> gcongr ?_ / _
+  · exact hu.trans (by gcongr; exact le_max_left _ _)
+  · exact hv.trans (by gcongr; exact le_max_right _ _)
+  · exact max_le_max (hu.trans (by gcongr; exact le_max_left _ _))
+      (hu'.trans (by gcongr; exact le_max_right _ _))
+  · exact max_le_max (hv'.trans (by gcongr; exact le_max_left _ _))
+      (hv.trans (by gcongr; exact le_max_right _ _))
+
+/-- The splitting with a threshold for a fraction `x / πⁿ` on the overlap. -/
+private theorem exists_restrict_sub_restrict_eq_coe {δ : ℝ} (hδ : 0 < δ)
+    (w : L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hss']) :
+    ∃ (y : B[hr, (hr.trans_le hrs).trans_le hss'])
+      (z : B[hr.trans_le hrs, ((hr.trans_le hrs).trans_le hss').trans_le hst]),
+      intervalRingRestrict hpow hπ hc hr _ hrs hss' le_rfl y -
+          intervalRingRestrict hpow hπ hc _ _ le_rfl hss' hst z = w ∧
+        ‖intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (hrs.trans hss') y‖ ≤
+          δ ^ (r - s) * ‖w‖ ∧
+        ‖intervalRingRestrict hpow hπ hc _ _ (hss'.trans hst) le_rfl le_rfl z‖ ≤
+          δ ^ (t - s') * ‖w‖ ∧
+        ‖y‖ ≤ max (δ ^ (r - s)) 1 * ‖w‖ ∧ ‖z‖ ≤ max 1 (δ ^ (t - s')) * ‖w‖ := by
+  obtain ⟨x, m, rfl⟩ := IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) w
+  obtain ⟨u, v, rfl, h⟩ := exists_add_eq_norm_mk'_le hpow hc hr hrs hss' hst hδ x m
+  refine ⟨(IsLocalization.mk' L[hr, (hr.trans_le hrs).trans_le hss'] u m : L[hr, _]),
+    -(IsLocalization.mk' L[hr.trans_le hrs, ((hr.trans_le hrs).trans_le hss').trans_le hst] v m :
+      L[hr.trans_le hrs, ((hr.trans_le hrs).trans_le hss').trans_le hst]), ?_, ?_⟩
+  · rw [map_neg, sub_neg_eq_add, intervalRingRestrict_coe_mk', intervalRingRestrict_coe_mk',
+      ← Completion.coe_add, IsLocalization.mk'_add_mk'_same]
+  · simpa only [map_neg, norm_neg, intervalRingRestrict_coe_mk', Completion.norm_coe] using h
+
+/-- **Splitting a function on the overlap of two annuli with a threshold.** Every function `w` on
+the overlap is a difference of functions `y` and `z` on the two annuli, where the threshold `δ > 0`
+controls the norms on the two outer circles: if `r < s`, then for large `δ` the function `y` is
+small on the circle with exponent `r`, and if `s' < t`, then for small `δ` the function `z` is small
+on the circle with exponent `t`. -/
+theorem exists_intervalRingRestrict_sub_eq_norm_le_rpow {δ : ℝ} (hδ : 0 < δ)
+    (w : B[hr.trans_le hrs, (hr.trans_le hrs).trans_le hss']) :
+    ∃ (y : B[hr, (hr.trans_le hrs).trans_le hss'])
+      (z : B[hr.trans_le hrs, ((hr.trans_le hrs).trans_le hss').trans_le hst]),
+      intervalRingRestrict hpow hπ hc hr _ hrs hss' le_rfl y -
+          intervalRingRestrict hpow hπ hc _ _ le_rfl hss' hst z = w ∧
+        ‖intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (hrs.trans hss') y‖ ≤
+          δ ^ (r - s) * ‖w‖ ∧
+        ‖intervalRingRestrict hpow hπ hc _ _ (hss'.trans hst) le_rfl le_rfl z‖ ≤
+          δ ^ (t - s') * ‖w‖ ∧
+        ‖y‖ ≤ max (δ ^ (r - s)) 1 * ‖w‖ ∧ ‖z‖ ≤ max 1 (δ ^ (t - s')) * ‖w‖ := by
+  let g₁ := intervalRingRestrict hpow hπ hc hr ((hr.trans_le hrs).trans_le hss') hrs hss' le_rfl
+  let g₂ := intervalRingRestrict hpow hπ hc (hr.trans_le hrs)
+    (((hr.trans_le hrs).trans_le hss').trans_le hst) le_rfl hss' hst
+  -- The difference of the two restrictions, as a map on the product with the maximum norm.
+  let g := (AddMonoidHom.ofClass g₁).comp (.fst _ _) - (AddMonoidHom.ofClass g₂).comp (.snd _ _)
+  have hg (y z) : g (y, z) = g₁ y - g₂ z := by simp [g]
+  have hgc : Continuous g := by
+    refine .congr (f := fun p ↦ g₁ p.1 - g₂ p.2) ?_ fun p ↦ (hg p.1 p.2).symm
+    fun_prop
+  have split := exists_restrict_sub_restrict_eq_coe (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
+    hrs hss' hst hδ
+  have hκ₁ : 0 < δ ^ (r - s) := by positivity
+  have hκ₂ : 0 < δ ^ (t - s') := by positivity
+  generalize δ ^ (r - s) = κ₁ at split hκ₁ ⊢
+  generalize δ ^ (t - s') = κ₂ at split hκ₂ ⊢
+  -- Split a fraction `x` near `w`, and lift the remainder `w - x`, which is as small as needed.
+  obtain ⟨x, p, hp, hp', hxw⟩ := AddMonoidHom.exists_apply_eq_sub_coe_norm_le hgc (fun x ↦ by
+    obtain ⟨y, z, h, -, -, hy, hz⟩ := split x
+    exact ⟨(y, z), by rw [hg, h],
+      (max_le_max hy hz).trans_eq (max_mul_of_nonneg _ _ (norm_nonneg x)).symm⟩) w
+    (show 0 < min (min κ₁ κ₂) 1 by positivity)
+  obtain ⟨y, z, h, hy, hz, hy', hz'⟩ := split x
+  -- Both summands satisfy each of the bounds.
+  have add_le {E : Type _} [SeminormedAddCommGroup E] [IsUltrametricDist E] {u v : E} {κ : ℝ}
+      (hu : ‖u‖ ≤ κ * ‖x‖) (hv : ‖v‖ ≤ ‖p‖) (hκ : min (min κ₁ κ₂) 1 ≤ κ) :
+      ‖u + v‖ ≤ κ * ‖w‖ := by
+    have : 0 ≤ κ := le_trans (by positivity) hκ
+    exact (IsUltrametricDist.norm_add_le_max _ _).trans
+      (max_le (hu.trans (by gcongr)) (hv.trans (hp'.trans (by gcongr))))
+  refine ⟨y + p.1, z + p.2, ?_, ?_, ?_, add_le hy' (norm_fst_le p) (by simp),
+    add_le hz' (norm_snd_le p) (by simp)⟩
+  · rw [← Prod.mk.eta (p := p), hg] at hp
+    rw [map_add, map_add, add_sub_add_comm, h, hp, add_sub_cancel]
+  · rw [map_add]
+    exact add_le hy ((norm_intervalRingRestrict_le ..).trans (norm_fst_le p)) (by simp)
+  · rw [map_add]
+    exact add_le hz ((norm_intervalRingRestrict_le ..).trans (norm_snd_le p)) (by simp)
 
 /-- **Every function on the overlap of two annuli is a difference of functions on the two annuli**
 of at most the same norm. -/
@@ -123,45 +199,9 @@ theorem exists_intervalRingRestrict_sub_eq
       intervalRingRestrict hpow hπ hc hr _ hrs hss' le_rfl y -
           intervalRingRestrict hpow hπ hc _ _ le_rfl hss' hst z = w ∧
         ‖y‖ ≤ ‖w‖ ∧ ‖z‖ ≤ ‖w‖ := by
-  let g₁ := intervalRingRestrict hpow hπ hc hr ((hr.trans_le hrs).trans_le hss') hrs hss' le_rfl
-  let g₂ := intervalRingRestrict hpow hπ hc (hr.trans_le hrs)
-    (((hr.trans_le hrs).trans_le hss').trans_le hst) le_rfl hss' hst
-  -- The difference of the two restrictions, as a bounded map on the product with the maximum norm.
-  let g := AddMonoidHom.mkNormedAddGroupHom ((AddMonoidHom.ofClass g₁).comp (.fst _ _) -
-      (AddMonoidHom.ofClass g₂).comp (.snd _ _)) 1
-    fun p ↦ by
-      rw [one_mul]
-      exact (IsUltrametricDist.norm_sub_le_max _ _).trans <| max_le_max
-        (norm_intervalRingRestrict_le ..) (norm_intervalRingRestrict_le ..)
-  have hg (y z) : g (y, z) = g₁ y - g₂ z := by simp [g]
-  -- Fractions of bounded vectors lift without increasing the norm.
-  have lift (x : L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hss']) :
-      ∃ p, g p = toCompl x ∧ ‖p‖ ≤ 1 * ‖x‖ := by
-    obtain ⟨x, m, rfl⟩ := IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
-    obtain ⟨u, v, rfl, hu, hv⟩ := exists_add_eq_norm_mk'_le hpow hc hr hrs hss' hst x m
-    refine ⟨(IsLocalization.mk' L[hr, (hr.trans_le hrs).trans_le hss'] u m,
-      -(IsLocalization.mk' L[hr.trans_le hrs, ((hr.trans_le hrs).trans_le hss').trans_le hst] v m :
-        L[hr.trans_le hrs, ((hr.trans_le hrs).trans_le hss').trans_le hst])), ?_, ?_⟩
-    · rw [hg, map_neg, sub_neg_eq_add, intervalRingRestrict_coe_mk', intervalRingRestrict_coe_mk',
-        ← Completion.coe_add, IsLocalization.mk'_add_mk'_same, toCompl_apply]
-    · rw [one_mul, Prod.norm_def, norm_neg, Completion.norm_coe, Completion.norm_coe]
-      exact max_le hu hv
-  rcases eq_or_ne w 0 with rfl | hw
-  · exact ⟨0, 0, by simp⟩
-  -- Lift a fraction `x` near `w`, and the small remainder `w - x` with a factor `2` in the norm.
-  obtain ⟨x, hx⟩ := Completion.denseRange_coe.exists_dist_lt w (half_pos (norm_pos_iff.2 hw))
-  rw [dist_eq_norm] at hx
-  obtain ⟨p, hp, hpx⟩ := lift x
-  obtain ⟨p', hp', hpx'⟩ := controlled_closure_range_of_complete norm_toCompl one_pos one_pos lift
-    (w - x) (denseRange_toCompl _)
-  have hxw : ‖x‖ ≤ ‖w‖ := by
-    rw [← Completion.norm_coe]
-    exact IsUltrametricDist.norm_le_of_norm_sub_le le_rfl <|
-      (norm_sub_rev _ _).trans_le (hx.le.trans (half_le_self (norm_nonneg _)))
-  have hle : ‖p + p'‖ ≤ ‖w‖ :=
-    (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (by linarith) (by linarith))
-  refine ⟨(p + p').1, (p + p').2, ?_, (norm_fst_le _).trans hle, (norm_snd_le _).trans hle⟩
-  rw [← hg, Prod.mk.eta, map_add, hp, hp', toCompl_apply, add_sub_cancel]
+  obtain ⟨y, z, h, -, -, hy, hz⟩ :=
+    exists_intervalRingRestrict_sub_eq_norm_le_rpow hrs hss' hst one_pos w
+  exact ⟨y, z, h, by simpa using hy, by simpa using hz⟩
 
 variable (hpow hr) in
 /-- The distance in an interval ring of two fractions with the same denominator. -/
@@ -207,7 +247,9 @@ private theorem exists_dist_intervalRingRestrict_lt
     · rw [h, dist_eq_norm, ← map_sub]
       exact (norm_intervalRingRestrict_le ..).trans_lt (by rwa [← dist_eq_norm])
   -- Split the difference as `u + v`. Then `a - u = b + v` gives the approximation.
-  obtain ⟨u, v, huv, hu, hv⟩ := exists_add_eq_norm_mk'_le hpow hc hr hrs hss' hst (a - b) m
+  obtain ⟨u, v, huv, -, -, hu, hv⟩ :=
+    exists_add_eq_norm_mk'_le hpow hc hr hrs hss' hst one_pos (a - b) m
+  simp only [Real.one_rpow, max_self, one_mul] at hu hv
   refine ⟨(IsLocalization.mk' L[hr, ((hr.trans_le hrs).trans_le hss').trans_le hst] (a - u) m :
     L[hr, ((hr.trans_le hrs).trans_le hss').trans_le hst]), ?_, ?_⟩ <;>
     rw [intervalRingRestrict_coe_mk']
@@ -235,7 +277,7 @@ theorem existsUnique_intervalRingRestrict_eq
       intervalRingRestrict hpow hπ hc hr _ hrs (hss'.trans hst) le_rfl x)
   have hρ : Isometry ρ := .of_dist_eq fun x x' ↦ by
     rw [Prod.dist_eq, dist_eq_norm, dist_eq_norm, dist_eq_norm, ← map_sub, ← map_sub,
-      ← norm_eq_max_norm_intervalRingRestrict hrs hss' hst]
+      ← norm_eq_max_norm_intervalRingRestrict (hrs.trans hss') hst hrs (hss'.trans hst)]
   have hyz : (y, z) ∈ Set.range ρ := by
     rw [← hρ.isClosedEmbedding.isClosed_range.closure_eq, Metric.mem_closure_range_iff]
     intro ε hε

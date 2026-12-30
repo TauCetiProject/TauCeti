@@ -40,16 +40,24 @@ in general, since the first page of the index spectral sequence is a sum over th
 `M`, while that of the Serre spectral sequence is a sum over the cells of `C`.
 
 This is the comparison of spectral sequences in the fibration theorem of Barraud, Damian,
-Humilière and Oancea (BDHO Theorem 7.2.1) for every Brown model. The isomorphism is not claimed to
-be induced by the fibration comparison of `M` itself. For the DG Morse complex of a Morse
-function on a manifold in `Type` with base in `Type`, with no condition on the indices of its
-critical points, apply these results to its Brown model
+Humilière and Oancea (BDHO Theorem 7.2.1) for every Brown model over a CW base. The isomorphism is
+not claimed to be induced by the fibration comparison of `M` itself. Over a path-connected base with
+no CW structure, such as a closed connected manifold, the corresponding statement for a Serre
+fibration is `TauCeti.BrownModel.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence`. For
+the DG Morse complex of a Morse function on a manifold in `Type` with base in `Type`, with no
+condition on the indices of its critical points, apply these results to its Brown model
 `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`: the dot-notation term
 `(hX.morseBrownModel h hf hc hdense hθ K Γ hε).exists_forall_isIso_hom_serreSpectralSequence`
-applied to `τ hW hp`, and likewise for the cubical version. This Morse case is conditional on the
-hypothesis `hε` of `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`, that the path-loop
-augmentation of the evaluated Latour cells is a quasi-isomorphism, which is not discharged in
-general.
+applied to `τ hW hp`, and likewise for the cubical version. The hypothesis `hε` of
+`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`, that the path-loop augmentation of the evaluated
+Latour cells is a quasi-isomorphism, holds over every commutative ring when `θ` is a weak homotopy
+equivalence and the chains of the cell chain system `Γ` represent fundamental classes of the Latour
+cells (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
+`exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_isRepresenting`). For a
+chain system `S` on the trajectory spaces over which such a `Γ` exists
+(`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`), the Barraud–Cornea cocycle of `S` is
+therefore the cocycle of a Brown model
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`).
 
 ## Main results
 

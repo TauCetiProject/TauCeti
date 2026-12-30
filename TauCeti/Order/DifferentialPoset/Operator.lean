@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.Module.Defs
 public import TauCeti.Order.DifferentialPoset.Basic
 
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
@@ -35,8 +36,14 @@ lower covers of `t` and `v`, so the commutation relation compares these numbers.
 
 * `TauCeti.downOp_upOp_apply`, `TauCeti.upOp_downOp_apply`: the two composites in terms of the
   numbers of common covers.
+* `TauCeti.finsum_upOp_smul`, `TauCeti.finsum_downOp_smul`: the up and down operators are adjoint.
 * `TauCeti.IsDifferential.downOp_upOp`: in an `r`-differential poset, `D (U f) = U (D f) + r • f`,
   for functions with values in any commutative additive monoid.
+* `TauCeti.IsDifferential.finsum_upOp`: in an `r`-differential poset, `∑ U f = ∑ D f + r • ∑ f` for
+  functions `f` with finite support.
+* `TauCeti.IsDifferential.downOp_succ_of_succ_eq_upOp_add`: in an `r`-differential poset, if
+  `D (w 0) = 0` and `w (n + 1) = U (w n) + E (w n)`, where `E` commutes with `D` and with natural
+  multiples, then `D (w (n + 1)) = r (n + 1) w n`.
 * `TauCeti.isDifferential_iff_downOp_upOp_sub`: for `r > 0`, a graded poset with finite principal
   down-sets is `r`-differential if and only if `D (U f) - U (D f) = r • f` for all functions `f`
   with values in a fixed ring of characteristic zero, such as `ℤ`.
@@ -185,6 +192,47 @@ theorem upOp_downOp_apply {t : P} (ht : {u | u ⋖ t}.Finite)
   rw [← ncard_preimage_of_injective_subset_range toDual.injective (by simp)]
   simp
 
+/-- The up operator is adjoint to the down operator: summing over the covers `s ⋖ t`, by `t` or by
+`s`, gives `∑ (U f) t • g t = ∑ f s • (D g) s` when `f` has finite support and the elements of its
+support have finitely many upper covers. -/
+theorem finsum_upOp_smul {R : Type*} [Semiring R] [Module R M] {f : P → R}
+    (hf : HasFiniteSupport f) (h : ∀ s ∈ support f, {u | s ⋖ u}.Finite) (g : P → M) :
+    ∑ᶠ t, upOp f t • g t = ∑ᶠ s, f s • downOp g s := by
+  classical
+  let F (s t : P) : M := if s ⋖ t then f s • g t else 0
+  have hF : HasFiniteSupport (uncurry F) := by
+    refine (hf.biUnion fun s hs ↦ (h s hs).image (Prod.mk s)).subset fun x hx ↦ ?_
+    have hx' : x.1 ⋖ x.2 := by
+      by_contra hc
+      exact hx (ite_eq_right hc)
+    have hfx : f x.1 ≠ 0 := fun h0 ↦ hx (by simp [F, uncurry, h0])
+    exact mem_biUnion hfx ⟨x.2, hx', rfl⟩
+  calc ∑ᶠ t, upOp f t • g t = ∑ᶠ t, ∑ᶠ s, F s t := by
+        refine finsum_congr fun t ↦ ?_
+        rw [upOp_apply, finsum_mem_def, finsum_smul' <| hf.subset <|
+          support_indicator.trans_subset inter_subset_right]
+        exact finsum_congr fun s ↦ by by_cases hs : s ⋖ t <;> simp [F, hs]
+    _ = ∑ᶠ s, ∑ᶠ t, F s t := (finsum_comm hF).symm
+    _ = ∑ᶠ s, f s • downOp g s := by
+        refine finsum_congr fun s ↦ ?_
+        by_cases hs : f s = 0
+        · simp [F, hs]
+        rw [downOp_apply, smul_finsum_mem (h s hs)]
+        exact finsum_congr fun t ↦ by by_cases ht : s ⋖ t <;> simp [F, ht]
+
+/-- The down operator is adjoint to the up operator: summing over the covers `s ⋖ t`, by `s` or by
+`t`, gives `∑ (D f) s • g s = ∑ f t • (U g) t` when `f` has finite support and the elements of its
+support have finitely many lower covers. -/
+theorem finsum_downOp_smul {R : Type*} [Semiring R] [Module R M] {f : P → R}
+    (hf : HasFiniteSupport f) (h : ∀ t ∈ support f, {s | s ⋖ t}.Finite) (g : P → M) :
+    ∑ᶠ s, downOp f s • g s = ∑ᶠ t, f t • upOp g t := by
+  have hdual := finsum_upOp_smul (f := f ∘ ofDual) (g := g ∘ ofDual)
+    ((hf.preimage ofDual.injective.injOn).subset fun _ ht ↦ ht) fun t ht ↦
+      ((h (ofDual t) ht).preimage ofDual.injective.injOn).subset fun _ hu ↦ hu.ofDual
+  rw [upOp_comp_ofDual, downOp_comp_ofDual] at hdual
+  rw [← finsum_comp_equiv ofDual, ← finsum_comp_equiv ofDual (f := fun t ↦ f t • upOp g t)]
+  exact hdual
+
 /-- The value of `D U` at the basis vector of `s`, read at `t`, counts the common upper covers of
 `s` and `t`. No finiteness is needed: both sides are `0` if there are infinitely many. -/
 theorem downOp_upOp_single_apply [DecidableEq P] (s t : P) (x : M) :
@@ -227,6 +275,50 @@ theorem IsDifferential.downOp_upOp [AddCommMonoid M] (hP : IsDifferential P r) (
   obtain rfl | hv := eq_or_ne v t
   · simp [hP.ncard_upperCovers, add_smul]
   · simp [hv, hP.ncard_commonUpperCovers hv.symm]
+
+/-- In an `r`-differential poset, let `w` be a sequence of functions with `D (w 0) = 0` and
+`w (n + 1) = U (w n) + E (w n)`, where `E` commutes with the down operator `D` and with natural
+multiples. Then `D` lowers the sequence: `D (w (n + 1)) = r (n + 1) w n`. -/
+theorem IsDifferential.downOp_succ_of_succ_eq_upOp_add [AddCommMonoid M] (hP : IsDifferential P r)
+    {E : (P → M) → P → M} (hE : ∀ f, downOp (E f) = E (downOp f))
+    (hE_smul : ∀ (c : ℕ) (f : P → M), E (c • f) = c • E f) {w : ℕ → P → M}
+    (h₀ : downOp (w 0) = 0) (hw : ∀ n, w (n + 1) = upOp (w n) + E (w n)) (n : ℕ) :
+    downOp (w (n + 1)) = (r * (n + 1)) • w n := by
+  have hstep (n : ℕ) :
+      downOp (w (n + 1)) = upOp (downOp (w n)) + E (downOp (w n)) + r • w n := by
+    rw [hw, downOp_add hP.finite_upperCovers, hP.downOp_upOp, hE, add_right_comm]
+  induction n with
+  | zero =>
+    have hE₀ : E 0 = 0 := by simpa using hE_smul 0 0
+    simp [hstep, h₀, hE₀]
+  | succ n ih =>
+    calc downOp (w (n + 1 + 1))
+        = upOp (downOp (w (n + 1))) + E (downOp (w (n + 1))) + r • w (n + 1) := hstep (n + 1)
+      _ = (r * (n + 1)) • (upOp (w n) + E (w n)) + r • w (n + 1) := by
+          rw [ih, upOp_smul hP.finite_lowerCovers, hE_smul, smul_add]
+      _ = (r * (n + 1 + 1)) • w (n + 1) := by rw [← hw, ← add_smul, ← mul_add_one]
+
+/-- In an `r`-differential poset, every element has `r` more upper covers than lower covers, so for
+a function `f` with finite support the sum of the values of `U f` is the sum of the values of `D f`
+plus `r` times the sum of the values of `f`. -/
+theorem IsDifferential.finsum_upOp {R : Type*} [Semiring R] (hP : IsDifferential P r) {f : P → R}
+    (hf : HasFiniteSupport f) :
+    ∑ᶠ t, upOp f t = ∑ᶠ t, downOp f t + r • ∑ᶠ t, f t := by
+  have hone (t : P) : downOp (1 : P → R) t = upOp (1 : P → R) t + r • 1 := by
+    simp only [downOp_apply, upOp_apply, Pi.one_apply, finsum_mem_const, hP.ncard_upperCovers,
+      add_smul]
+  calc ∑ᶠ t, upOp f t
+      = ∑ᶠ t, upOp f t • (1 : P → R) t := by simp
+    _ = ∑ᶠ t, f t • downOp (1 : P → R) t :=
+        finsum_upOp_smul hf (fun s _ ↦ hP.finite_upperCovers s) _
+    _ = ∑ᶠ t, (f t • upOp (1 : P → R) t + r • f t) :=
+        finsum_congr fun t ↦ by rw [hone, smul_add, smul_comm (f t) r, smul_eq_mul _ 1, mul_one]
+    _ = ∑ᶠ t, f t • upOp (1 : P → R) t + ∑ᶠ t, r • f t :=
+        finsum_add_distrib (hf.subset fun t ht ↦ left_ne_zero_of_smul ht)
+          (hf.subset fun t ht ↦ right_ne_zero_of_smul ht)
+    _ = ∑ᶠ t, downOp f t + r • ∑ᶠ t, f t := by
+        rw [← finsum_downOp_smul hf fun s _ ↦ hP.finite_lowerCovers s, smul_finsum' _ hf]
+        simp
 
 /-- **Stanley's characterization of differential posets.** Let `r` be positive and let `P` be a
 graded poset with a least element and finite principal down-sets. Then `P` is `r`-differential if

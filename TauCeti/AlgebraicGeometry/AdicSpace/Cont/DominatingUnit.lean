@@ -30,7 +30,9 @@ Lemma 7.31 spends that exponent at a pseudouniformiser `ϖ`. The set `ϖᵐ · I
 neighbourhood of zero — multiplication by the unit `ϖᵐ` is an open map, and the image of an ideal
 of definition is an open neighbourhood of zero — and every `a = ϖᵐ y` in it satisfies
 `v a = v ϖᵐ · v y < v ϖᵐ ≤ v f`, strictly because `y` is topologically nilpotent. Corollary 7.32
-then reads off a unit inside that neighbourhood, which is what the Tate hypothesis is for.
+then reads off a unit inside that neighbourhood, which is what the Tate hypothesis is for in
+Wedhorn. He states Lemma 7.31 for every affinoid ring; the argument here uses a pseudouniformiser,
+so the lemma is proved here for Tate rings only.
 
 ## The hypothesis is continuity, not the plus ring
 
@@ -49,8 +51,8 @@ over `TauCeti.ValuationSpectrum.cont A`. They apply verbatim in Wedhorn's settin
   strictly dominated by any element outside the support.
 * `TauCeti.ValuationSpectrum.exists_subset_basicOpen_pow`: the collapsed cover — some power of a
   topologically nilpotent element is dominated by `f` throughout `X`.
-* `TauCeti.ValuationSpectrum.exists_mem_nhds_zero_forall_vlt`: **Lemma 7.31** — a neighbourhood of
-  zero all of whose elements are strictly dominated by `f` throughout `X`.
+* `TauCeti.ValuationSpectrum.exists_mem_nhds_zero_forall_vlt`: **Lemma 7.31** for Tate rings — a
+  neighbourhood of zero all of whose elements are strictly dominated by `f` throughout `X`.
 * `TauCeti.ValuationSpectrum.exists_unit_forall_vlt`: **Corollary 7.32** — a unit strictly
   dominated by `f` throughout `X`.
 
@@ -146,8 +148,9 @@ theorem exists_subset_basicOpen_pow {X : Set (Spv A)} (hXcont : X ⊆ cont A) (h
 
 variable [IsTopologicalRing A] [IsTateRing A]
 
-/-- **Wedhorn Lemma 7.31.** For `X` a quasi-compact set of continuous points of a Tate ring at
-which `f` does not vanish, some neighbourhood of zero is strictly dominated by `f` throughout `X`.
+/-- **Wedhorn Lemma 7.31, for Tate rings.** For `X` a quasi-compact set of continuous points of a
+Tate ring at which `f` does not vanish, some neighbourhood of zero is strictly dominated by `f`
+throughout `X`.
 
 The neighbourhood is `ϖᵐ · I` for a pseudouniformiser `ϖ`, the exponent `m` supplied by
 `exists_subset_basicOpen_pow`, and `I` the image of an ideal of definition. Its elements

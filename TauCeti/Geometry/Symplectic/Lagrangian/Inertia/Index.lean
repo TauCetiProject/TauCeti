@@ -21,8 +21,9 @@ on `L₁ × L₂ × L₃` is the *inertia form* of the triple, and its signature
 the *inertia index* `τ(L₁, L₂, L₃)` of Kashiwara and Schapira, also called the Maslov index of a
 triple of Lagrangians. In microlocal sheaf theory it fixes the degree shift of a microstalk: for a
 sheaf whose microsupport is a smooth Lagrangian `Λ` near `p`, the microstalk at `p` computed with a
-test function `φ` is shifted by `½(τ(λ₀, T_pΛ, T_pΛ_φ) + n - dim(λ₀ ∩ T_pΛ))`, where `λ₀` is the
-tangent space of the cotangent fibre and `Λ_φ` the graph of `dφ`.
+test function `φ` such that the graph `Λ_φ` of `dφ` meets `Λ` transversely at `p` is shifted by
+`½(τ(λ₀, T_pΛ, T_pΛ_φ) + n - dim(λ₀ ∩ T_pΛ))`, where `λ₀` is the tangent space of the cotangent
+fibre.
 
 The cyclic order of the three terms of `q` is part of the definition: with `σ(x₁, x₃)` in place of
 `σ(x₃, x₁)` the index changes. The computed value
@@ -143,6 +144,23 @@ private theorem inertiaIndex_eq_neg_of_equivalent {σ' : SymplecticForm W}
 section Symmetry
 
 variable (σ L₁ L₂ L₃)
+
+/-- Replacing the last cyclic pairing by the pairing in the opposite order
+negates the signature. In a symplectic plane, choose a vertical vector `v` and
+a horizontal vector `w` with `σ v w = 1`. For the lines spanned in order by
+`v`, `w` and the graph direction `w - v`, the signature changes from `+1` to `-1`. -/
+theorem signature_eq_neg_inertiaIndex_of_reverse_last
+    (Q : QuadraticForm ℝ (L₁ × L₂ × L₃))
+    (hQ : ∀ x, Q x = σ x.1 x.2.1 + σ x.2.1 x.2.2 + σ x.1 x.2.2) :
+    (sigPos Q : ℤ) - sigNeg Q = -σ.inertiaIndex L₁ L₂ L₃ := by
+  let e := (LinearEquiv.refl ℝ L₁).prodCongr
+    ((LinearEquiv.neg ℝ (M := ↥L₂)).prodCongr (LinearEquiv.refl ℝ L₃))
+  have h : Q.Equivalent (-σ.inertiaForm L₁ L₂ L₃) := by
+    refine ⟨⟨e, ?_⟩⟩
+    rintro ⟨x, y, z⟩
+    rw [hQ]
+    simp [e, inertiaForm_apply, ← σ.neg_eq x z, add_comm, add_left_comm]
+  rw [inertiaIndex_def, h.sigPos_eq, h.sigNeg_eq, sigPos_neg, sigNeg_neg, neg_sub]
 
 /-- The inertia index is invariant under cyclic permutations of its entries. -/
 theorem inertiaIndex_rotate : σ.inertiaIndex L₂ L₃ L₁ = σ.inertiaIndex L₁ L₂ L₃ := by

@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Brea
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Heights
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # The heights of the levels along an end of the pair of pants
@@ -171,7 +170,7 @@ theorem exists_pos_forall_exists_strictMono_heights_positiveEndChart (hω : ω.I
   have : T2Space M := .of_injective_continuous he_inj he.continuous
   obtain ⟨δ, hδ, ℓ, hℓ, hheights⟩ := hω.exists_pos_forall_exists_strictMono_heights_of_floer_Ioi
     hH₂ (periodic_positiveEndHamiltonian hH) hJ hX he he_inj hde hc hJc hiso
-    (hω.finite_periodicSolutions_hamiltonianVectorField hH₂ hnd)
+  replace hheights := hheights hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, fun T₀ K J u hKH hJe hu hfl B hB hBk x₁ hx₁ hux₁ ↦ ?_⟩
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer half-cylinders of the end data.
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)

@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Tower.BaseChange
 public import TauCeti.Algebra.Lie.Current.BaseChange.Enveloping
 public import TauCeti.Algebra.Lie.Current.Completion
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Extension of scalars for the completed enveloping algebra
@@ -59,6 +61,9 @@ ideals.
   uniqueness of the action of `S ⊗[R] Û` on a smooth module.
 * `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal_iff`: for `S`
   finitely presented over `R`, the comparison matches the kernels of the projections to `U / I_n`.
+* `TauCeti.CurrentAlgebra.hasSum_completedEnvelopingBaseChangeHom_map`: for `S` finitely
+  presented over `R`, a map `S → T` of `R`-algebras preserves convergence in the completed
+  enveloping algebras over `S` and `T`.
 
 ## References
 
@@ -70,7 +75,7 @@ public section
 
 noncomputable section
 
-open TensorProduct TauCeti.UniversalEnvelopingAlgebra
+open TauCeti.UniversalEnvelopingAlgebra TensorProduct Topology
 open LieAlgebra.ofTwoCocycle (centralElement envelopingι)
 
 namespace TauCeti.CurrentAlgebra
@@ -240,6 +245,58 @@ theorem completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal_iff
     (fun n ↦ map_envelopingBaseChangeHom_orderLeftIdeal_le S Φ hΦ hΦs a n)
     (envelopingBaseChangeHom_bijective S Φ hΦ hΦs a)
     (orderLeftIdeal_baseChange S Φ hΦ hΦs a n).le
+
+variable {S Φ hΦ hΦs a} in
+/-- One inclusion of the left ideals holds for every `S`: the comparison maps the extension of
+scalars of the kernel of the projection to `U / I_n` over `R` to the kernel over `S`. -/
+theorem completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal {n : ℕ}
+    {z : S ⊗[R] CompletedEnveloping Φ hΦ hΦs a}
+    (hz : z ∈ ((completedOrderLeftIdeal Φ hΦ hΦs a n).restrictScalars R).baseChange S) :
+    completedEnvelopingBaseChangeHom S Φ hΦ hΦs a z ∈
+      completedOrderLeftIdeal ΦS hΦS hΦsS aS n := by
+  refine (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a).toLinearMap.map_mem_of_mem_baseChange
+    (q := (completedOrderLeftIdeal ΦS hΦS hΦsS aS n).restrictScalars S) (fun x hx ↦ ?_) hz
+  rw [Submodule.restrictScalars_mem, mem_completedOrderLeftIdeal] at hx
+  rw [AlgHom.toLinearMap_apply, Submodule.restrictScalars_mem, mem_completedOrderLeftIdeal,
+    limπ_completedEnvelopingBaseChangeHom_tmul 1 (b := 0) (by rw [hx, map_zero]), tmul_zero,
+    map_zero, map_zero]
+
+variable {S Φ hΦ hΦs a} in
+/-- **Convergence is preserved by maps of coefficients**: let `φ : S → T` be a map of `R`-algebras,
+with `S` finitely presented as an `R`-module. If the images of elements `z i` of `S ⊗[R] Û` in the
+completed enveloping algebra over `S` have the sum given by `w`, then the images of the
+`(φ ⊗ Û) (z i)` in the completed enveloping algebra over `T` have the sum given by
+`(φ ⊗ Û) w`. -/
+theorem hasSum_completedEnvelopingBaseChangeHom_map [Module.FinitePresentation R S] {T : Type*}
+    [CommRing T] [Algebra R T] (φ : S →ₐ[R] T) {ι : Type*}
+    {z : ι → S ⊗[R] CompletedEnveloping Φ hΦ hΦs a} {w : S ⊗[R] CompletedEnveloping Φ hΦ hΦs a}
+    (h : HasSum (fun i ↦ completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (z i))
+      (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a w)) :
+    HasSum (fun i ↦ completedEnvelopingBaseChangeHom T Φ hΦ hΦs a
+        (Algebra.TensorProduct.map φ (.id R (CompletedEnveloping Φ hΦ hΦs a)) (z i)))
+      (completedEnvelopingBaseChangeHom T Φ hΦ hΦs a
+        (Algebra.TensorProduct.map φ (.id R (CompletedEnveloping Φ hΦ hΦs a)) w)) := by
+  -- Give `S ⊗[R] Û` the topology of the completed enveloping algebra over `S`.
+  let : TopologicalSpace (S ⊗[R] CompletedEnveloping Φ hΦ hΦs a) :=
+    .induced (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a) inferInstance
+  have hS : IsInducing (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a) := .induced _
+  have : IsTopologicalAddGroup (S ⊗[R] CompletedEnveloping Φ hΦ hΦs a) :=
+    isTopologicalAddGroup_induced (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a)
+  let F := (completedEnvelopingBaseChangeHom T Φ hΦ hΦs a).toRingHom.comp
+    (Algebra.TensorProduct.map φ (.id R (CompletedEnveloping Φ hΦ hΦs a))).toRingHom
+  have hF : Continuous F := by
+    refine continuous_of_continuousAt_zero F ?_
+    rw [ContinuousAt, map_zero, hS.nhds_eq_comap, map_zero,
+      ((hasBasis_nhds_zero_completedOrderLeftIdeal ΦS hΦS hΦsS aS).comap _).tendsto_iff
+        (hasBasis_nhds_zero_completedOrderLeftIdeal _ _ _ _)]
+    refine fun n _ ↦ ⟨n, trivial, fun x hx ↦
+      completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal ?_⟩
+    rw [Set.mem_preimage, SetLike.mem_coe,
+      completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal_iff] at hx
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← AlgHom.rTensor_toLinearMap_apply]
+    simpa only [Submodule.map_id, LinearMap.rTensor_def] using Submodule.map_mem_baseChange
+      ((completedOrderLeftIdeal Φ hΦ hΦs a n).restrictScalars R) φ.toLinearMap .id hx
+  simpa [F, Function.comp_def] using ((hS.hasSum_iff _ _).1 h).map F hF
 
 /-! ### The isomorphism -/
 

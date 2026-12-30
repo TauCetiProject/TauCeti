@@ -71,20 +71,9 @@ theorem exists_finrank_eq_and_brBaseChange_eq_zero (K : Type) [Field K] [NumberF
       Module.finrank K L = n ∧ brBaseChange K L x = 0 := by
   obtain ⟨L, _, _, _, hL, hloc, hreal⟩ :=
     NumberField.exists_forall_finrank_adicCompletion_eq K (brauerSupport K x) hn
-  refine ⟨L, inferInstance, inferInstance, inferInstance, hL, ?_⟩
-  have hxL : n • brBaseChange K L x = 0 := by rw [← map_nsmul, hx, map_zero]
-  refine brBaseChange_eq_zero_of_dvd_finrank_adicCompletion K L hx
-    (fun w hv ↦ (hloc _ hv w).symm.dvd) ?_
-  intro w
-  rcases Nat.even_or_odd n with heven | hodd
-  · have := hreal heven
-    exact infiniteInvAt_eq_zero_of_isComplex L w (IsTotallyComplex.isComplex w) _
-  · -- The invariant at `w` is killed by the coprime integers `n` and `2`.
-    have h2 := AddSubgroup.torsionBy.nsmul_iff.1
-      (infiniteInvAt_mem_torsionBy_two L w (brBaseChange K L x))
-    have hn' : n • infiniteInvAt L w (brBaseChange K L x) = 0 := by
-      rw [← map_nsmul, hxL, map_zero]
-    exact (nsmul_eq_zero_iff_of_coprime hodd.coprime_two_right).mp ⟨hn', h2⟩
+  exact ⟨L, inferInstance, inferInstance, inferInstance, hL,
+    brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even_imp_isTotallyComplex K L hx
+      (fun w hv ↦ (hloc _ hv w).symm.dvd) hreal⟩
 
 end TauCeti.ClassFieldTheory
 
@@ -137,19 +126,17 @@ end TauCeti.BrauerGroup
 namespace BrauerGroup
 
 open TauCeti TauCeti.ClassFieldTheory
-open TauCeti.BrauerGroup (mk orderOf_mk_dvd_index index_dvd_orderOf_of_ringEquiv)
+open TauCeti.BrauerGroup (mk index_dvd_orderOf_of_ringEquiv)
 
 variable {K : Type u} [Field K] [NumberField K]
 
 /-- **Period equals index over a number field**: the order of a Brauer class of a number field is
 the degree of its division algebra. -/
 theorem orderOf_eq_index (x : BrauerGroup.{u, u} K) : orderOf x = x.index := by
-  refine Nat.dvd_antisymm ?_ ?_
-  · induction x using TauCeti.BrauerGroup.inductionOn with
-    | h A => exact index_mk A ▸ orderOf_mk_dvd_index A
-  · have : Small.{0} K := Module.Finite.small.{0} ℚ K
-    have : NumberField (Shrink.{0} K) := .of_ringEquiv K _ (Shrink.ringEquiv K).symm
-    exact index_dvd_orderOf_of_ringEquiv (Shrink.ringEquiv K) x
+  refine Nat.dvd_antisymm (orderOf_dvd_index x) ?_
+  have : Small.{0} K := Module.Finite.small.{0} ℚ K
+  have : NumberField (Shrink.{0} K) := .of_ringEquiv K _ (Shrink.ringEquiv K).symm
+  exact index_dvd_orderOf_of_ringEquiv (Shrink.ringEquiv K) x
 
 /-- **Representatives of prescribed degree.** A Brauer class of a number field killed by `a ≥ 1` is
 the class of a central simple algebra of degree `a`. -/

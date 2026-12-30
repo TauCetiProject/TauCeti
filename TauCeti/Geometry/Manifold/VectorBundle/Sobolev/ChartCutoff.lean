@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Topology.Algebra.Module.RealAdditive
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
@@ -51,7 +52,9 @@ where `ρₓ sⱼ` is the `j`-th coordinate of `s` in the chart and the frame of
 `vᵢⱼ` are in `X`, and agrees with `T` on the tests supported in `K`
 when `vᵢⱼ = ψᵢ T_{bⱼ}`. So `N`, applied to the functionals rebuilt from tuples in `X`, is an
 everywhere defined linear map from tuples in `X` to `Y`, which is bounded by the closed graph
-theorem.
+theorem. If `N a` depends additively on a parameter `a` in an F-space and the values `N a T f` are
+continuous in `a`, then, again by the closed graph theorem, these bounded maps depend continuously
+on `a` in the operator norm.
 
 On a compact manifold the cutoffs of a square chart partition (`TauCeti.SquareChartPartition`,
 `TauCeti.SquareChartPartition.bundleChartCutoff`) do not vanish simultaneously anywhere. There the
@@ -65,6 +68,8 @@ condition `∑ᵢ χᵢ² = 1` gives the simpler reconstruction
 * `TauCeti.BundleChartCutoff.memSobolev_localization` and
   `TauCeti.BundleChartCutoff.memBesov_localization`: the localizations of a functional locally of
   class `H^{s,p}` or `B^s_{p,q}` near the support of the cutoff lie in `H^{s,p}` or `B^s_{p,q}`.
+* `TauCeti.BundleChartCutoff.exists_continuousLinearMap_of_isLocallyAt`: interior estimates for
+  families `N a`, with bounds depending continuously on `a`.
 * `TauCeti.BundleChartCutoff.exists_forall_norm_le_of_isLocallyAt`: interior estimates from local
   regularity.
 
@@ -369,6 +374,83 @@ private theorem exists_reconstruction [Finite κ] {X : Type*} [TopologicalSpace 
     · simp [hx]
     · rw [hρ1 x (hs (subset_closure hx)), one_smul]
 
+/-- **Interior estimates for families, from local regularity.** Let `K ⊆ M` be compact and let
+`N a` be linear maps from functionals on bundle tests to tempered distributions, additive in the
+parameter `a` in a real F-space `A`, for instance a Fréchet space, such that every value `N a T f`
+depends continuously on `a` and only involves the values of `T` on two tests supported in `K`. Let
+`X` and `Y` be Banach spaces continuously embedded in the tempered distributions and `R` an
+invariant notion of local regularity such that the elements of `X` satisfy `R` everywhere, in the
+form that the real part of every product `χ x`, `x ∈ X`, does, and such that `N a T ∈ Y` for every
+functional `T` satisfying `R` near every point.
+
+Suppose that at each point of `K` one of the finitely many cutoffs `ψᵢ` does not vanish, and let
+`(bⱼ)` be a basis of the model fibre. There are bounded operators `Λ a` from the tuples `(xᵢⱼ)` in
+`X` to `Y`, depending continuously on `a` in the operator norm, with `Λ a (xᵢⱼ) = N a T` for every
+functional `T` whose localizations `ψᵢ T_{bⱼ}` are the elements `xᵢⱼ` of `X`. The functional `T`
+need not satisfy `R` near every point. -/
+theorem exists_continuousLinearMap_of_isLocallyAt [Finite ι] [Finite κ]
+    (C : ι → BundleChartCutoff I F V) (b : Module.Basis κ ℝ F) {K : Set M} (hK : IsCompact K)
+    (hKC : K ⊆ ⋃ i, (C i).support)
+    {A : Type*} [AddCommGroup A] [Module ℝ A] [UniformSpace A] [IsUniformAddGroup A]
+    [CompleteSpace A] [(𝓝 (0 : A)).IsCountablyGenerated] [T0Space A] [ContinuousSMul ℝ A]
+    {N : A →+ (BundleTest I F V →L_c[ℝ] ℝ) →ₗ[ℝ] 𝓢'(E, ℂ)}
+    (hN : ∀ a f, ∃ g g' : BundleTest I F V, closure {x | g x ≠ 0} ⊆ K ∧
+      closure {x | g' x ≠ 0} ⊆ K ∧ ∀ T, N a T f = (T g : ℂ) + Complex.I * (T g' : ℂ))
+    (hNc : ∀ T f, Continuous fun a ↦ N a T f)
+    {R : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} (hR : IsInvariantLocalRegularity R)
+    {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
+    (jX : X →L[ℝ] 𝓢'(E, ℂ)) {jY : Y →L[ℝ] 𝓢'(E, ℂ)} (hjY : Function.Injective jY)
+    (hjX : ∀ a (Ω : Opens E) (χ : 𝓓(Ω, ℂ)), ∀ y ∈ Ω, R Ω (mapCLM (ofRealCLM ∘L reCLM)
+      (TemperedDistribution.toDistribution Ω
+        (TemperedDistribution.smulLeftCLM ℂ (χ : E → ℂ) (jX a)))) y)
+    (hNY : ∀ a T, (∀ x, BundleTest.IsLocallyAt R T x) → N a T ∈ range jY) :
+    ∃ Λ : A →L[ℝ] (ι × κ → X) →L[ℝ] Y, ∀ (a : A) (T : BundleTest I F V →L_c[ℝ] ℝ)
+      (x : ι × κ → X), (∀ k, jX (x k) = (C k.1).localization (b k.2) T) →
+        jY (Λ a x) = N a T := by
+  have := Fintype.ofFinite ι
+  have := Fintype.ofFinite κ
+  obtain ⟨S, hSc, hSR, hST⟩ := exists_reconstruction (X := ι × κ → X) C b hK hKC
+  -- `N a` only sees a functional near `K`, where the reconstruction reproduces it.
+  have hNS (a T) : N a (S fun k ↦ (C k.1).localization (b k.2) T) = N a T := by
+    ext f
+    obtain ⟨g, g', hg, hg', hf⟩ := hN a f
+    rw [hf, hf, hST T g hg, hST T g' hg']
+  choose L hL using fun (a : A) (x : ι × κ → X) ↦
+    hNY a (S fun k ↦ jX (x k)) (hSR R hR _ fun k ↦ hjX (x k))
+  let Λ (a : A) : (ι × κ → X) →ₗ[ℝ] Y :=
+    { toFun := L a
+      map_add' x x' := hjY <| by
+        rw [map_add, hL, hL, hL, ← map_add, ← map_add]
+        exact congrArg (N a ∘ S) (funext fun k ↦ map_add jX _ _)
+      map_smul' r x := hjY <| by
+        rw [RingHom.id_apply, map_smul, hL, hL, ← map_smul, ← map_smul]
+        exact congrArg (N a ∘ S) (funext fun k ↦ map_smul jX _ _) }
+  have hΛ (a : A) : Continuous (Λ a) := by
+    refine (Λ a).continuous_of_injective_comp_eq (X := 𝓢'(E, ℂ)) (g := jY)
+      (f := fun x ↦ N a (S fun k ↦ jX (x k))) ?_ jY.continuous hjY (hL a)
+    refine PointwiseConvergenceCLM.continuous_of_continuous_eval fun f ↦ ?_
+    obtain ⟨g, g', -, -, hf⟩ := hN a f
+    have hv (k : ι × κ) : Continuous fun x : ι × κ → X ↦ jX (x k) :=
+      jX.continuous.comp (continuous_apply k)
+    simp only [hf]
+    exact (continuous_ofReal.comp (hSc _ hv g)).add
+      (continuous_const.mul (continuous_ofReal.comp (hSc _ hv g')))
+  let Λ' (a : A) : (ι × κ → X) →L[ℝ] Y := ⟨Λ a, hΛ a⟩
+  have hΛ' (a x) : jY (Λ' a x) = N a (S fun k ↦ jX (x k)) := hL a x
+  -- The bounded operators `Λ' a` depend continuously on `a`, since the values `N a T f` do.
+  have hcont : Continuous Λ' := continuous_of_forall_continuous_apply_apply
+    (j := (jY : Y →+ 𝓢'(E, ℂ))) hjY jY.continuous
+    (fun a a' x ↦ by simp [hΛ']) fun x ↦ by
+      refine PointwiseConvergenceCLM.continuous_of_continuous_eval fun f ↦ ?_
+      simpa [hΛ'] using hNc _ f
+  refine ⟨(AddMonoidHom.mk' Λ' fun a a' ↦ ContinuousLinearMap.ext fun x ↦ hjY <| by
+    simp [hΛ']).toRealLinearMap hcont, fun a T x hx ↦ ?_⟩
+  rw [← hNS a T, ← funext hx]
+  -- `AddMonoidHom.toRealLinearMap` and `AddMonoidHom.mk'` only repackage `Λ'`.
+  change jY (Λ' a x) = _
+  exact hΛ' a x
+
 /-- **Interior estimates from local regularity.** Let `K ⊆ M` be compact and let `N` be a linear map
 from functionals on bundle tests to tempered distributions such that every value `N T f` only
 involves the values of `T` on two tests supported in `K`. Let `X` and `Y` be Banach spaces
@@ -398,35 +480,21 @@ theorem exists_forall_norm_le_of_isLocallyAt [Fintype ι] [Fintype κ]
     ∃ c : ℝ, 0 ≤ c ∧ ∀ (T : BundleTest I F V →L_c[ℝ] ℝ) (a : ι × κ → X),
       (∀ k, jX (a k) = (C k.1).localization (b k.2) T) →
         ∃ y, jY y = N T ∧ ‖y‖ ≤ c * ‖a‖ := by
-  obtain ⟨S, hSc, hSR, hST⟩ := exists_reconstruction (X := ι × κ → X) C b hK hKC
-  -- `N` only sees a functional near `K`, where the reconstruction reproduces it.
-  have hNS (T) : N (S fun k ↦ (C k.1).localization (b k.2) T) = N T := by
-    ext f
+  -- The family `r ↦ r N` over `ℝ`.
+  let N' : ℝ →+ (BundleTest I F V →L_c[ℝ] ℝ) →ₗ[ℝ] 𝓢'(E, ℂ) :=
+    (LinearMap.toSpanSingleton ℝ _ N).toAddMonoidHom
+  have hN' (r : ℝ) (f) : ∃ g g' : BundleTest I F V, closure {x | g x ≠ 0} ⊆ K ∧
+      closure {x | g' x ≠ 0} ⊆ K ∧ ∀ T, N' r T f = (T g : ℂ) + Complex.I * (T g' : ℂ) := by
     obtain ⟨g, g', hg, hg', hf⟩ := hN f
-    rw [hf, hf, hST T g hg, hST T g' hg']
-  choose L hL using fun a : ι × κ → X ↦ hNY (S fun k ↦ jX (a k)) (hSR R hR _ fun k ↦ hjX (a k))
-  let Λ : (ι × κ → X) →ₗ[ℝ] Y :=
-    { toFun := L
-      map_add' a a' := hjY <| by
-        rw [map_add, hL, hL, hL, ← map_add, ← map_add]
-        exact congrArg (N ∘ S) (funext fun k ↦ map_add jX _ _)
-      map_smul' r a := hjY <| by
-        rw [RingHom.id_apply, map_smul, hL, hL, ← map_smul, ← map_smul]
-        exact congrArg (N ∘ S) (funext fun k ↦ map_smul jX _ _) }
-  have hΛ : Continuous Λ := by
-    refine Λ.continuous_of_injective_comp_eq (X := 𝓢'(E, ℂ)) (g := jY)
-      (f := fun a ↦ N (S fun k ↦ jX (a k))) ?_ jY.continuous hjY hL
-    refine PointwiseConvergenceCLM.continuous_of_continuous_eval fun f ↦ ?_
-    obtain ⟨g, g', -, -, hf⟩ := hN f
-    have hv (k : ι × κ) : Continuous fun a : ι × κ → X ↦ jX (a k) :=
-      jX.continuous.comp (continuous_apply k)
-    simp only [hf]
-    exact (continuous_ofReal.comp (hSc _ hv g)).add
-      (continuous_const.mul (continuous_ofReal.comp (hSc _ hv g')))
-  refine ⟨‖(⟨Λ, hΛ⟩ : (ι × κ → X) →L[ℝ] Y)‖, norm_nonneg _, fun T a ha ↦ ⟨Λ a, ?_,
-    (⟨Λ, hΛ⟩ : (ι × κ → X) →L[ℝ] Y).le_opNorm a⟩⟩
-  rw [← hNS T, ← funext ha]
-  exact hL a
+    exact ⟨r • g, r • g', (BundleTest.tsupport_smul_subset r g).trans hg,
+      (BundleTest.tsupport_smul_subset r g').trans hg', fun T ↦ by simp [N', hf]; ring⟩
+  obtain ⟨Λ, hΛ⟩ := exists_continuousLinearMap_of_isLocallyAt C b hK hKC hN'
+    (fun T f ↦ (continuous_ofReal.mul continuous_const).congr fun r ↦ (by simp [N'] :
+      (r : ℂ) * N T f = N' r T f)) hR jX hjY hjX fun r T hT ↦ by
+      obtain ⟨y, hy⟩ := hNY T hT
+      exact ⟨r • y, by simp [N', hy]⟩
+  exact ⟨‖Λ 1‖, norm_nonneg _, fun T a ha ↦
+    ⟨Λ 1 a, by simpa [N'] using hΛ 1 T a ha, (Λ 1).le_opNorm a⟩⟩
 
 end BundleChartCutoff
 

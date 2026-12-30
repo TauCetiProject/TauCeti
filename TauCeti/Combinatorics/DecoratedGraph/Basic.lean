@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.DecoratedGraph.LogLabel
+import TauCeti.Algebra.CharP.Two
 import TauCeti.Data.ZMod.Cast
 import TauCeti.Data.ZMod.Two
 
@@ -313,8 +314,7 @@ theorem isReciprocity_iff (Φ : DecoratedGraph ℓ L V level) (h2 : ℓ = 2) :
       ((Φ.label v w).cast : ZMod 2) + (Φ.label w v).cast =
         if level v = 1 ∧ level w = 1 then 1 else 0 := by
   refine forall₂_congr fun v w ↦ imp_congr_right fun _ ↦ ?_
-  rw [Φ.cast_labelTwo_of_eq_two h2, Φ.cast_labelTwo_of_eq_two h2, ite_zero_mul_ite_zero, one_mul,
-    add_comm, CharTwo.eq_add_iff_add_eq]
+  rw [Φ.cast_labelTwo_of_eq_two h2, Φ.cast_labelTwo_of_eq_two h2, eq_add_ite_mul_ite_iff_of_charTwo]
 
 /-! ### Scaling -/
 

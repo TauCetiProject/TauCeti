@@ -19,9 +19,12 @@ import TauCeti.Topology.Order.GridCell
 /-!
 # Finite grids in nonnegative real intervals
 
-Every compact nonnegative real interval admits a monotone grid with prescribed positive
-cell count and mesh at most the interval length divided by that count. These grids allow
-pathwise variation estimates to be applied on intervals with arbitrary endpoints.
+The uniform grid of `[a, b]` with `n` cells has the points `a + i (b - a) / n`
+(`NNReal.uniformGrid`). It is monotone, runs from `a` to `b`, and its cells have length
+`(b - a) / n`. In particular every compact nonnegative real interval admits a monotone grid with
+prescribed positive cell count and mesh at most the interval length divided by that count
+(`NNReal.exists_monotone_grid`). These grids allow pathwise variation estimates to be applied on
+intervals with arbitrary endpoints.
 
 Rounding times up to the grid of mesh `1 / (m + 1)` with `NNReal.ceilGrid` gives maps that
 lie above their argument, are zero at zero and compare with rounding down by
@@ -56,27 +59,45 @@ open scoped Topology
 
 namespace NNReal
 
+/-- The point `a + i (b - a) / n` of the uniform grid of `[a, b]` with `n` cells. -/
+noncomputable def uniformGrid (a b : ℝ≥0) (n i : ℕ) : ℝ≥0 := a + i * ((b - a) / n)
+
+/-- The defining formula for `uniformGrid`. -/
+theorem uniformGrid_def (a b : ℝ≥0) (n i : ℕ) :
+    uniformGrid a b n i = a + i * ((b - a) / n) := uniformGrid.eq_1 a b n i
+
+/-- The uniform grid of `[a, b]` starts at `a`. -/
+@[simp] theorem uniformGrid_zero (a b : ℝ≥0) (n : ℕ) : uniformGrid a b n 0 = a := by
+  simp [uniformGrid_def]
+
+/-- The uniform grid of `[a, b]` with `n` cells ends at `b`. -/
+@[simp] theorem uniformGrid_self {a b : ℝ≥0} (hab : a ≤ b) {n : ℕ} (hn : n ≠ 0) :
+    uniformGrid a b n n = b := by
+  rw [uniformGrid_def, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), add_tsub_cancel_of_le hab]
+
+/-- Consecutive points of the uniform grid of `[a, b]` with `n` cells differ by `(b - a) / n`. -/
+theorem uniformGrid_succ (a b : ℝ≥0) (n i : ℕ) :
+    uniformGrid a b n (i + 1) = uniformGrid a b n i + (b - a) / n := by
+  rw [uniformGrid_def, uniformGrid_def, Nat.cast_succ, add_mul, one_mul, add_assoc]
+
+/-- The points of a uniform grid are nondecreasing. -/
+theorem monotone_uniformGrid (a b : ℝ≥0) (n : ℕ) : Monotone (uniformGrid a b n) :=
+  monotone_nat_of_le_succ fun i ↦ by rw [uniformGrid_succ]; exact le_self_add
+
+/-- Consecutive points of the uniform grid of `[a, b]` with `n` cells are at distance
+`(b - a) / n`. -/
+theorem dist_uniformGrid_succ (a b : ℝ≥0) (n i : ℕ) :
+    dist (uniformGrid a b n (i + 1)) (uniformGrid a b n i) = ((b - a : ℝ≥0) : ℝ) / n := by
+  rw [NNReal.dist_eq, uniformGrid_succ, NNReal.coe_add, add_sub_cancel_left, NNReal.abs_eq,
+    NNReal.coe_div, NNReal.coe_natCast]
+
 /-- A compact nonnegative real interval has a monotone grid with `n` cells, the prescribed
 endpoints, and mesh at most its length divided by `n`. Degenerate intervals are allowed. -/
 theorem exists_monotone_grid (S T : ℝ≥0) (hST : S ≤ T) (n : ℕ) (hn : 0 < n) :
     ∃ u : ℕ → ℝ≥0, Monotone u ∧ u 0 = S ∧ u n = T ∧
-      ∀ i, dist (u (i + 1)) (u i) ≤ ((T - S : ℝ≥0) : ℝ) / n := by
-  let u (i : ℕ) : ℝ≥0 := S + i * (T - S) / n
-  have hu : Monotone u := by
-    intro i j hij
-    dsimp [u]
-    gcongr
-  refine ⟨u, hu, by simp [u], ?_, ?_⟩
-  · have hn' : (n : ℝ≥0) ≠ 0 := by exact_mod_cast hn.ne'
-    simp only [u, mul_div_cancel_left₀ _ hn']
-    exact add_tsub_cancel_of_le hST
-  · intro i
-    rw [NNReal.dist_eq]
-    simp only [u, NNReal.coe_add, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_natCast]
-    push_cast
-    have he : ((S : ℝ) + (i + 1 : ℝ) * (T - S : ℝ≥0) / n) -
-        (S + i * (T - S : ℝ≥0) / n) = (T - S : ℝ≥0) / n := by ring
-    rw [he, abs_of_nonneg (by positivity)]
+      ∀ i, dist (u (i + 1)) (u i) ≤ ((T - S : ℝ≥0) : ℝ) / n :=
+  ⟨uniformGrid S T n, monotone_uniformGrid S T n, uniformGrid_zero S T n,
+    uniformGrid_self hST hn.ne', fun i ↦ (dist_uniformGrid_succ S T n i).le⟩
 
 /-- `ceilGrid m t` is the least point of the grid of mesh `1 / (m + 1)` at or above `t`. -/
 noncomputable def ceilGrid (m : ℕ) (t : ℝ≥0) : ℝ≥0 :=
@@ -209,7 +230,8 @@ theorem exists_tendsto_grid_div {t : ℝ≥0} (ht0 : 0 < t) {N : ℕ} (htN : t �
     have h := TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc
       (J := Icc (0 : ℝ≥0) (N : ℝ≥0)) (r := 0) (u := u) (N := M)
       (show (0 : ℝ≥0) ∈ Icc (0 : ℝ≥0) (N : ℝ≥0) from ⟨le_rfl, zero_le⟩)
-      hu hfine ⟨⟨ht0.le, htN⟩, ht0⟩ hji
+      hu (fun _ hc _ _ hcd ↦ TauCeti.eventually_exists_mem_Ico hfine hc hcd)
+      ⟨⟨ht0.le, htN⟩, ht0⟩ hji
     rw [map_coe_Iio_atTop t] at h
     simpa only [u] using h
   have hright : Tendsto (fun n : ℕ ↦ ((i n : ℝ≥0) + 1) / (n : ℝ≥0)) atTop (𝓝[≥] t) := by
