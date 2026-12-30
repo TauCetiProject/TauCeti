@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import Mathlib.RingTheory.Valuation.Basic
@@ -45,12 +46,17 @@ minimal in their columns, and entries below the diagonal which are zero or of va
 require nonzero diagonal entries: otherwise `!![0, 1; 0, 1]` would pass. A zero-size matrix has
 determinant `1` and satisfies every hypothesis.
 
+For an upper triangular matrix the determinant is the product of the diagonal entries, so its
+valuation is determined by theirs without any dominance.
+
 ## Main results
 
 * `Matrix.valuation_det_eq_prod_diag_of_col`: column form. If `v (M i j) ≤ v (M j j)` for
   `i < j` and `v (M i j) < v (M j j)` for `j < i`, then `v M.det = ∏ j, v (M j j)`.
 * `Matrix.valuation_det_eq_prod_diag_of_row`: the row form, with strict inequality to the right
   of the diagonal.
+* `Matrix.valuation_det_of_isUpperTriangular`: if `M` is upper triangular with diagonal entries of
+  valuations `exp (a i)`, then `v M.det = exp (∑ i, a i)`.
 * `Matrix.det_ne_zero_of_valuation_col`, `Matrix.det_ne_zero_of_valuation_row`: in the column
   and row forms, nonzero diagonal valuations give a nonzero determinant.
 * `Matrix.padicValuation_det_eq_prod_diag`, `Matrix.det_ne_zero_of_padicValRat`,
@@ -66,6 +72,7 @@ determinant `1` and satisfies every hypothesis.
 public section
 
 open Equiv Finset
+open scoped WithZero
 
 namespace Matrix
 
@@ -110,6 +117,14 @@ theorem valuation_det_eq_prod_diag_of_row (M : Matrix n n R) (v : Valuation R Γ
     v M.det = ∏ i, v (M i i) := by
   simpa only [det_transpose, transpose_apply] using
     valuation_det_eq_prod_diag_of_col Mᵀ v (fun i j h => hle j i h) fun i j h => hlt j i h
+
+/-- **Valuation of a triangular determinant.** If the diagonal entries of an upper triangular matrix
+have valuations `exp (a i)`, then its determinant has valuation `exp (∑ i, a i)`. -/
+theorem valuation_det_of_isUpperTriangular {Γ : Type*} [AddCommMonoid Γ] [LinearOrder Γ]
+    [IsOrderedCancelAddMonoid Γ] {v : Valuation R Γᵐ⁰} {M : Matrix n n R} (hM : M.IsUpperTriangular)
+    {a : n → Γ} (ha : ∀ i, v (M i i) = WithZero.exp (a i)) :
+    v M.det = WithZero.exp (∑ i, a i) := by
+  simp only [det_of_isUpperTriangular hM, map_prod, ha, WithZero.exp_sum]
 
 /-- **Nonvanishing of a determinant with a dominant diagonal.** In the column form of
 `Matrix.valuation_det_eq_prod_diag_of_col`, if moreover no diagonal entry has valuation zero, then
