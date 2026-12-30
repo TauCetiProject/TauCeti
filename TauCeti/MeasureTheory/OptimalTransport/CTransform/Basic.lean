@@ -380,8 +380,10 @@ theorem _root_.Continuous.iInf_sub [TopologicalSpace X] [CompactSpace X] [Topolo
   -- The transform is uniformly continuous in the section `c (·, y)`, an element of `C(X, ℝ)`.
   have h : UniformEquicontinuous fun (x : X) (f : C(X, ℝ)) ↦ f x :=
     fun _ hU ↦ ContinuousMap.hasBasis_compactConvergenceUniformity_of_compact.mem_of_mem hU
-  exact (UniformEquicontinuous.iInf_sub (c := fun z : X × C(X, ℝ) ↦ z.2 z.1) h).continuous.comp
-    (ContinuousMap.curry ⟨fun z : Y × X ↦ c (z.2, z.1), by fun_prop⟩).continuous
+  have h' := (UniformEquicontinuous.iInf_sub (φ := φ) (c := fun z : X × C(X, ℝ) ↦ z.2 z.1)
+    h).continuous.comp' (ContinuousMap.curry ⟨fun z : Y × X ↦ c (z.2, z.1), by fun_prop⟩).continuous
+  simp only [ContinuousMap.curry_apply, ContinuousMap.coe_mk] at h'
+  exact h'
 
 /-- **Regularity of conjugate potentials.** Let `c` be a bounded uniformly continuous cost on a
 product of uniform spaces, and let `φ`, `ψ` be real potentials each of which is the real infimal
