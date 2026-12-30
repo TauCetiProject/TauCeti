@@ -37,8 +37,10 @@ file defines the joint law of input and output, the output law and the informati
   is at most the joint measure of the set, for every measurable structure on `A` and `B`.
 * `TauCeti.jointMeasure_singleton`: with measurable singletons, the joint law gives `(a, b)`
   the mass `ENNReal.ofReal (p a * W a b)`.
-* `TauCeti.jointMeasure_real_eq_sum`: with measurable singletons and nonnegative masses, the
-  joint measure of a set is the sum of the masses over the set.
+* `TauCeti.jointMeasure_real_eq_sum`: with nonnegative masses, the joint measure of a measurable
+  set is the sum of the masses over the set.
+* `TauCeti.jointMeasure_real_eq_sum_of_measurableSingletonClass`: with measurable singletons, the
+  same formula for every set.
 * `TauCeti.isProbabilityMeasure_jointMeasure`: for an input law and a channel, the joint law is
   a probability measure.
 * `TauCeti.jointMeasure_real_preimage_fst`, `TauCeti.jointMeasure_real_preimage_snd`: the
@@ -102,18 +104,24 @@ theorem jointMeasure_singleton [MeasurableSingletonClass A] [MeasurableSingleton
     jointMeasure p W {x} = ENNReal.ofReal (p x.1 * W x.1 x.2) := by
   rw [jointMeasure, ← Measure.sum_fintype, Measure.sum_smul_dirac_singleton]
 
-/-- With measurable singletons and nonnegative masses, the joint measure of a set is the sum of
-the masses `p a * W a b` over the set. -/
-theorem jointMeasure_real_eq_sum [MeasurableSingletonClass A] [MeasurableSingletonClass B]
-    {p : A → ℝ} {W : A → B → ℝ} (h : ∀ a b, 0 ≤ p a * W a b) (s : Set (A × B)) :
+/-- With nonnegative masses, the joint measure of a measurable set is the sum of the masses
+`p a * W a b` over the set. -/
+theorem jointMeasure_real_eq_sum {p : A → ℝ} {W : A → B → ℝ} (h : ∀ a b, 0 ≤ p a * W a b)
+    {s : Set (A × B)} (hs : MeasurableSet s) :
     (jointMeasure p W).real s = ∑ x, s.indicator (fun x => p x.1 * W x.1 x.2) x := by
-  classical
-  have hx (x : A × B) : (jointMeasure p W).real {x} = p x.1 * W x.1 x.2 := by
-    rw [measureReal_def, jointMeasure_singleton, ENNReal.toReal_ofReal (h x.1 x.2)]
-  calc (jointMeasure p W).real s = ∑ x ∈ s.toFinset, (jointMeasure p W).real {x} := by
-        rw [sum_measureReal_singleton, Set.coe_toFinset]
-    _ = ∑ x, s.indicator (fun x => p x.1 * W x.1 x.2) x := by
-        simp [hx, Set.indicator_apply, ← sum_filter, Set.filter_mem_univ_eq_toFinset]
+  rw [measureReal_def, jointMeasure_apply,
+    ENNReal.toReal_sum fun x _ => ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)]
+  refine sum_congr rfl fun x _ => ?_
+  rw [Measure.dirac_apply' x hs]
+  by_cases hx : x ∈ s <;> simp [hx, h x.1 x.2]
+
+/-- With measurable singletons and nonnegative masses, the joint measure of every set is the sum
+of the masses `p a * W a b` over the set. -/
+theorem jointMeasure_real_eq_sum_of_measurableSingletonClass [MeasurableSingletonClass A]
+    [MeasurableSingletonClass B] {p : A → ℝ} {W : A → B → ℝ} (h : ∀ a b, 0 ≤ p a * W a b)
+    (s : Set (A × B)) :
+    (jointMeasure p W).real s = ∑ x, s.indicator (fun x => p x.1 * W x.1 x.2) x :=
+  jointMeasure_real_eq_sum h .of_discrete
 
 /-- For an input law `p` and a channel `W`, the joint law is a probability measure. -/
 theorem isProbabilityMeasure_jointMeasure {p : A → ℝ} (hp : ∀ a, 0 ≤ p a)
@@ -183,22 +191,24 @@ end outputLaw
 
 section marginals
 
-variable [Fintype A] [Fintype B] [MeasurableSpace A] [MeasurableSingletonClass A]
-  [MeasurableSpace B] [MeasurableSingletonClass B]
+variable [Fintype A] [Fintype B] [MeasurableSpace A] [MeasurableSpace B]
 
 /-- The first marginal of the joint law is the input law. -/
-theorem jointMeasure_real_preimage_fst {p : A → ℝ} (hp : ∀ a, 0 ≤ p a) {W : A → B → ℝ}
-    (hW : IsChannel W) (a : A) : (jointMeasure p W).real (Prod.fst ⁻¹' {a}) = p a := by
+theorem jointMeasure_real_preimage_fst [MeasurableSingletonClass A] {p : A → ℝ}
+    (hp : ∀ a, 0 ≤ p a) {W : A → B → ℝ} (hW : IsChannel W) (a : A) :
+    (jointMeasure p W).real (Prod.fst ⁻¹' {a}) = p a := by
   classical
-  rw [jointMeasure_real_eq_sum fun a b => mul_nonneg (hp a) (hW.nonneg a b)]
+  rw [jointMeasure_real_eq_sum (fun a b => mul_nonneg (hp a) (hW.nonneg a b))
+    (measurable_fst (measurableSet_singleton a))]
   simp [Set.indicator_apply, Fintype.sum_prod_type, ← mul_sum, hW.sum_eq_one]
 
 /-- The second marginal of the joint law is the output law. -/
-theorem jointMeasure_real_preimage_snd {p : A → ℝ} (hp : ∀ a, 0 ≤ p a) {W : A → B → ℝ}
-    (hW : ∀ a b, 0 ≤ W a b) (b : B) :
+theorem jointMeasure_real_preimage_snd [MeasurableSingletonClass B] {p : A → ℝ}
+    (hp : ∀ a, 0 ≤ p a) {W : A → B → ℝ} (hW : ∀ a b, 0 ≤ W a b) (b : B) :
     (jointMeasure p W).real (Prod.snd ⁻¹' {b}) = outputLaw p W b := by
   classical
-  rw [jointMeasure_real_eq_sum fun a b => mul_nonneg (hp a) (hW a b)]
+  rw [jointMeasure_real_eq_sum (fun a b => mul_nonneg (hp a) (hW a b))
+    (measurable_snd (measurableSet_singleton b))]
   simp [Set.indicator_apply, Fintype.sum_prod_type]
 
 end marginals
