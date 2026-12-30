@@ -13,6 +13,7 @@ import TauCeti.Analysis.Inequalities.Hardy.Euclidean.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -23,7 +24,8 @@ and let `u` be a compactly supported real `C²` function on `E`. Rellich's inequ
 
 `(n (n - 4) / 4)² ∫ u² / ‖x‖⁴ ≤ ∫ (Δu)²`.
 
-For `n ≥ 5` both sides are finite. For `n = 4` the constant is zero and the inequality is trivial.
+For `n ≥ 5` both sides are finite. For `n = 4` the constant is zero and the inequality is trivial;
+the integral of `u² / ‖x‖⁴` is then infinite unless `u` vanishes at the origin.
 The constant is best possible (`TauCeti.rellich_sharp`, in the file
 `TauCeti.Analysis.Inequalities.Rellich.Sharp`).
 
@@ -32,6 +34,8 @@ The constant is best possible (`TauCeti.rellich_sharp`, in the file
 * `TauCeti.integral_norm_gradient_sq_div_norm_sq_eq`: for `n ≥ 5`,
   `∫ ‖∇u‖² / ‖x‖² = -∫ u Δu / ‖x‖² - (n - 4) ∫ u² / ‖x‖⁴`.
 * `TauCeti.rellich_integral_le`: Rellich's inequality between Bochner integrals, for `n ≥ 4`.
+* `TauCeti.lintegral_enorm_sq_div_enorm_pow_four_lt_top_iff`: for continuous compactly supported
+  `u` with `u 0 ≠ 0`, the integral of `u² / ‖x‖⁴` is finite exactly when `n ≥ 5`.
 * `TauCeti.rellich_le`: Rellich's inequality between extended integrals, for `n ≥ 4`.
 
 ## Method
@@ -266,6 +270,45 @@ theorem rellich_integral_le (hn : 4 ≤ finrank ℝ E) (hu : ContDiff ℝ 2 u)
     nlinarith [sq_nonneg (k * (u x / ‖x‖ ^ 2) + Δ u x)]
   nlinarith [mul_le_mul_of_nonneg_left hlow hk0]
 
+/-- For continuous compactly supported `u` in dimension at least five, the integral of `u² / ‖x‖⁴`
+is the same as an extended integral. -/
+private theorem lintegral_enorm_sq_div_enorm_pow_four_eq (hn : 5 ≤ finrank ℝ E) (hu : Continuous u)
+    (hc : HasCompactSupport u) :
+    ∫⁻ x, ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 ∂μ = ENNReal.ofReal (∫ x, u x ^ 2 / ‖x‖ ^ 4 ∂μ) := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  rw [ofReal_integral_eq_lintegral_ofReal (integrable_sq_div_norm_pow_four hn hu hc)
+    (.of_forall fun x ↦ by positivity)]
+  refine lintegral_congr_ae ?_
+  filter_upwards [μ.ae_ne 0] with x hx
+  rw [ENNReal.ofReal_div_of_pos (by positivity), Real.enorm_sq_eq_ofReal_sq, ← ofReal_norm x,
+    ENNReal.ofReal_pow (norm_nonneg x)]
+
+/-- **Finiteness of the integral in Rellich's inequality.** For a continuous compactly supported
+function `u` with `u 0 ≠ 0`, the integral of `u² / ‖x‖⁴` is finite exactly when the dimension is at
+least five. -/
+theorem lintegral_enorm_sq_div_enorm_pow_four_lt_top_iff (hu : Continuous u)
+    (hc : HasCompactSupport u) (h0 : u 0 ≠ 0) :
+    ∫⁻ x, ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 ∂μ < ⊤ ↔ 5 ≤ finrank ℝ E := by
+  refine ⟨fun h ↦ ?_, fun hn ↦ ?_⟩
+  · by_contra! hn
+    refine h.ne ?_
+    have hu0 : ‖u 0‖ₑ ^ 2 ≠ 0 := by simpa using h0
+    rcases subsingleton_or_nontrivial E with hE | hE
+    · have h (x : E) : ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 = ⊤ := by
+        simp [Subsingleton.elim x 0, ENNReal.div_zero hu0]
+      simp [h, ENNReal.top_mul, NeZero.ne μ]
+    simp_rw [div_eq_mul_inv, mul_comm (‖u _‖ₑ ^ 2)]
+    refine LowerSemicontinuousAt.lintegral_mul_eq_top (b := (0 : E))
+      (by fun_prop : Continuous fun x ↦ ‖u x‖ₑ ^ 2).continuousAt.lowerSemicontinuousAt hu0
+      fun S hS ↦ ?_
+    have hs : (-4 : ℝ) ≤ -(finrank ℝ E : ℝ) :=
+      neg_le_neg (by exact_mod_cast Nat.lt_succ_iff.1 hn)
+    simpa [ENNReal.rpow_neg] using
+      setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (mu := μ) hs
+        (mem_interior_iff_mem_nhds.2 hS)
+  · rw [lintegral_enorm_sq_div_enorm_pow_four_eq hn hu hc]
+    exact ENNReal.ofReal_lt_top
+
 /-- **Rellich's inequality.** For a compactly supported real `C²` function `u` on an inner product
 space of dimension `n ≥ 4`, `(n (n - 4) / 4)² ∫ u² / ‖x‖⁴ ≤ ∫ (Δu)²`, as extended integrals. For
 `n = 4` the constant is zero and the statement is trivial. -/
@@ -275,17 +318,10 @@ theorem rellich_le (hn : 4 ≤ finrank ℝ E) (hu : ContDiff ℝ 2 u) (hc : HasC
       ∫⁻ x, ‖Δ u x‖ₑ ^ 2 ∂μ := by
   obtain hn4 | hn5 := hn.eq_or_lt
   · simp [← hn4]
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have hI := integrable_sq_div_norm_pow_four (μ := μ) hn5 hu.continuous hc
   have hD : Integrable (fun x ↦ Δ u x ^ 2) μ :=
     hu.continuous_laplacian.integrable_sq_of_hasCompactSupport hc.laplacian
-  have hL : ∫⁻ x, ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 ∂μ = ENNReal.ofReal (∫ x, u x ^ 2 / ‖x‖ ^ 4 ∂μ) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hI (.of_forall fun x ↦ by positivity)]
-    refine lintegral_congr_ae ?_
-    filter_upwards [μ.ae_ne 0] with x hx
-    rw [ENNReal.ofReal_div_of_pos (by positivity), Real.enorm_sq_eq_ofReal_sq, ← ofReal_norm x,
-      ENNReal.ofReal_pow (norm_nonneg x)]
-  simp_rw [hL, Real.enorm_sq_eq_ofReal_sq]
+  simp_rw [lintegral_enorm_sq_div_enorm_pow_four_eq hn5 hu.continuous hc,
+    Real.enorm_sq_eq_ofReal_sq]
   rw [← ofReal_integral_eq_lintegral_ofReal hD (.of_forall fun x ↦ sq_nonneg _),
     ← ENNReal.ofReal_mul (sq_nonneg _)]
   exact ENNReal.ofReal_le_ofReal (rellich_integral_le hn hu hc)
