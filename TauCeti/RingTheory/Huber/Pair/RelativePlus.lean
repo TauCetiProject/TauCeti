@@ -50,6 +50,7 @@ noncomputable def relativePlus (f : Hom S T) : Pair B where
       T.isRingOfIntegralElements.le_powerBoundedSubring
 
 /-- The plus ring of the relative pair is the plus closure of the image. -/
+@[simp]
 theorem relativePlus_plus (f : Hom S T) :
     f.relativePlus.plus = plusClosure (f.toRingHom '' S.plus) := (rfl)
 
@@ -118,6 +119,7 @@ theorem toRingHom_mapRelativePlus (h : Hom T U) {f : Hom S T} {g : Hom S U}
     (e : h.comp f = g) : (h.mapRelativePlus e).toRingHom = h.toRingHom := (rfl)
 
 /-- The induced map commutes with the maps from the source. -/
+@[simp]
 theorem mapRelativePlus_comp_toRelativePlus (h : Hom T U) {f : Hom S T} {g : Hom S U}
     (e : h.comp f = g) : (h.mapRelativePlus e).comp f.toRelativePlus = g.toRelativePlus := by
   apply Hom.ext
@@ -125,6 +127,7 @@ theorem mapRelativePlus_comp_toRelativePlus (h : Hom T U) {f : Hom S T} {g : Hom
     congrArg Hom.toRingHom e
 
 /-- The induced map commutes with the maps to the original targets. -/
+@[simp]
 theorem fromRelativePlus_comp_mapRelativePlus (h : Hom T U) {f : Hom S T} {g : Hom S U}
     (e : h.comp f = g) : g.fromRelativePlus.comp (h.mapRelativePlus e) =
       h.comp f.fromRelativePlus := by
