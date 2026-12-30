@@ -392,8 +392,8 @@ end TauCeti
 
 namespace StarAlgHom
 
-variable {B C : Type*} [CStarAlgebra B] [CStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
-  (f : B →⋆ₐ[ℂ] C)
+variable {B C : Type*} [Semiring B] [Algebra ℂ B] [Star B]
+  [CStarAlgebra C] [PartialOrder C] [StarOrderedRing C] (f : B →⋆ₐ[ℂ] C)
 
 /-- The left action of `B` on the right Hilbert `C`-module `C` through a unital `⋆`-homomorphism
 `f : B → C`: the element `b` acts by left multiplication by `f b`. -/
