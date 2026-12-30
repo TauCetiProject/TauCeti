@@ -461,6 +461,24 @@ theorem _root_.List.IsTableauRows.appendToRow [Preorder α] {rows : List (List �
         | nil => simp at hk
         | cons lower rows => simpa [TauCeti.appendToRow] using hab
 
+/-- If the insertion of `x` into `rows` for a comparison `r` ends above row `s`, it does not affect
+a letter `k` at the end of row `s`, whatever `k` is. Row `s` is one of the rows or the new row just
+below them. -/
+theorem rowInsertBy_appendToRow_of_rowInsertIndexBy_lt {r : α → α → Prop} [DecidableRel r] {x : α}
+    (k : α) {s : ℕ} {rows : List (List α)} (hs : s ≤ rows.length)
+    (h : rowInsertIndexBy r x rows < s) :
+    rowInsertBy r x (appendToRow k s rows) = appendToRow k s (rowInsertBy r x rows) := by
+  induction rows generalizing x s with
+  | nil => simp_all
+  | cons row rows ih =>
+    obtain _ | s := s
+    · simp at h
+    cases hb : (bumpFirst (r x) x row).2 with
+    | none => simp [rowInsertBy_cons_of_eq_none _ hb]
+    | some y =>
+      rw [rowInsertIndexBy_cons_of_eq_some _ hb] at h
+      simp [rowInsertBy_cons_of_eq_some _ hb, ih (by simpa using hs) (Nat.lt_of_succ_lt_succ h)]
+
 /-! ### Removing the last letter of a row -/
 
 /-- Remove the last letter of row `k` of a list of rows, deleting the row if it becomes empty.
@@ -826,17 +844,8 @@ theorem rowInsert_appendToRow {x k : α} {s : ℕ} {rows : List (List α)} (hx :
 end of row `s`, whatever `k` is. Row `s` is one of the rows or the new row just below them. -/
 theorem rowInsert_appendToRow_of_rowInsertIndex_lt {x : α} (k : α) {s : ℕ} {rows : List (List α)}
     (hs : s ≤ rows.length) (h : rowInsertIndex x rows < s) :
-    rowInsert x (appendToRow k s rows) = appendToRow k s (rowInsert x rows) := by
-  induction rows generalizing x s with
-  | nil => simp_all
-  | cons row rows ih =>
-    obtain _ | s := s
-    · simp at h
-    cases hb : (rowBump x row).2 with
-    | none => simp [rowInsert_cons_of_eq_none _ hb]
-    | some y =>
-      rw [rowInsertIndex_cons_of_eq_some _ hb] at h
-      simp [rowInsert_cons_of_eq_some _ hb, ih (by simpa using hs) (Nat.lt_of_succ_lt_succ h)]
+    rowInsert x (appendToRow k s rows) = appendToRow k s (rowInsert x rows) :=
+  rowInsertBy_appendToRow_of_rowInsertIndexBy_lt k hs h
 
 /-- **The new cell of an insertion past a larger letter.** In the situation of
 `TauCeti.rowInsert_appendToRow`, the new cell is in the same row as for the insertion of `x` into

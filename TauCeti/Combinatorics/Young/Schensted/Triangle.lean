@@ -197,15 +197,12 @@ theorem wordShape_filter_gt_covBy {w : List α} {k : α} (hk : w.count k = 1) :
     rw [← length_eq_one_iff, ← hk, count_eq_countP, countP_map, countP_eq_length_filter]
     exact congrArg length (filter_congr fun x _ => (Bool.beq_eq_decide_eq (f x) k).symm)
   have hc' (x) : x ∈ v ∧ f x = k ↔ x = c := by simpa using congrArg (x ∈ ·) hc
-  obtain ⟨hcv, hck⟩ := (hc' c).mpr rfl
-  have hle (x) (hx : x ∈ v) : k ≤ f x ↔ c ≤ x := by
-    refine ⟨fun h => ?_, fun h => hck ▸ hf h⟩
-    obtain h | h := h.eq_or_lt
-    · exact ((hc' x).mp ⟨hx, h.symm⟩).ge
-    · exact (hf.reflect_lt (hck ▸ h)).le
-  have hlt (x) (hx : x ∈ v) : k < f x ↔ c < x := by
-    have := hc' x
-    grind
+  obtain ⟨hcv, rfl⟩ := (hc' c).mpr rfl
+  have hle (x) (hx : x ∈ v) : f c ≤ f x ↔ c ≤ x :=
+    le_iff_le_iff_lt_iff_lt.mpr
+      (hf.lt_iff_lt_of_eq_imp_le fun he => ((hc' x).mp ⟨hx, he.symm⟩).ge)
+  have hlt (x) (hx : x ∈ v) : f c < f x ↔ c < x :=
+    hf.lt_iff_lt_of_eq_imp_le fun he => ((hc' x).mp ⟨hx, he⟩).le
   have hfilter : (v.filter (c ≤ ·)).filter (c < ·) = v.filter (c < ·) := by
     rw [filter_filter]
     exact filter_congr fun x _ => by grind
