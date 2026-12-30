@@ -169,15 +169,13 @@ private theorem transpose_signMatrix_mul_apply (h : S ⊆ S') (c : Fin n → K) 
           signFactor S b ε s (Fin.cast (congrFun (dim_diagonal c) s) j')
       else 0 := by
   simp only [Matrix.mul_apply, Matrix.transpose_apply, signMatrix, Matrix.of_apply]
-  rw [Fin.sum_univ_eq_sum_range (fun i => (if (s : X) ∈ S → i = (j : ℕ) then
-    (signFactor S b ε s (Fin.cast (congrFun (dim_diagonal c) s) j) : ℤ) else 0) *
-      if (s : X) ∈ S → i = (j' : ℕ) then
-        (signFactor S b ε s (Fin.cast (congrFun (dim_diagonal c) s) j') : ℤ) else 0)]
   by_cases hs : (s : X) ∈ S
-  · have hj' : (j' : ℕ) < (pad h (diagonal (fun _ => n) c)).dim s := by
+  · -- The row `i = j'` of the column `j'` is the only nonzero one.
+    have hj' : (j' : ℕ) < (pad h (diagonal (fun _ => n) c)).dim s := by
       simpa [dim_pad_of_mem h _ hs] using j'.isLt
-    simp only [hs, true_implies, ite_mul, zero_mul, mul_ite, mul_zero]
-    simp [Finset.sum_ite_eq', Finset.mem_range.2 hj', eq_comm]
+    rw [Finset.sum_eq_single ⟨j', hj'⟩ (fun i _ hi => by simp [hs, Fin.ext_iff.not.1 hi])
+      (by simp)]
+    simp [hs, eq_comm]
   · simp [hs]
 
 /-- **Averaging over the signs.** Summed over all sign choices, the Gram matrices of the sign
@@ -202,9 +200,10 @@ private theorem sum_transpose_kroneckerPi_signMatrix_mul (h : S ⊆ S') (c : Fin
     have hprod (ε : S' × Fin n → ℤˣ) :
         ∏ s, ((signFactor S b ε s (xh s) : ℤˣ) : ℤ) * (signFactor S b ε s (xh' s) : ℤ) =
           (signProd S ε xh : ℤ) * signProd S ε xh' := by
-      rw [Finset.prod_mul_distrib, ← Units.coe_prod, ← Units.coe_prod, prod_signFactor,
-        prod_signFactor, ← hb', ← Units.val_mul, ← Units.val_mul, mul_mul_mul_comm,
-        Int.units_mul_self, one_mul]
+      -- The two factors at `b` agree, and the square of a sign is `1`.
+      have hsq := Int.units_coe_mul_self (signProd S ε fun _ => xh b)
+      simp only [Finset.prod_mul_distrib, ← Units.coe_prod, prod_signFactor, ← hb', Units.val_mul]
+      linear_combination (signProd S ε xh * signProd S ε xh' : ℤ) * hsq
     rw [Finset.sum_congr rfl fun ε _ => (ite_eq_left_of_eq_true _ _ (eq_true hS)).trans (hprod ε),
       sum_signProd_mul_signProd]
     push_cast
@@ -217,12 +216,11 @@ private theorem sum_transpose_kroneckerPi_signMatrix_mul (h : S ⊆ S') (c : Fin
     rw [Finset.sum_congr rfl fun ε _ => ite_eq_right_of_eq_false _ _ (eq_false hS),
       Finset.sum_const_zero, ite_eq_right_of_eq_false _ _ (eq_false hne), Nat.cast_zero]
 
-/-- **Contracting a diagonal tensor with random signs.** For `S ⊆ S'` with `S` nonempty, the
-diagonal tensor with diagonal `c` on `S'` restricts to the diagonal tensor with diagonal `c` on
-`S`, padded to `S'`, by matrices that contract the legs at the sites outside `S` with covectors of
-signs `±1` and multiply the indices at one site of `S` by signs. These signs can be chosen so that
-the restriction does not increase the sum of the squared Euclidean norms of a given family `E` at
-the infinite places in a finite set `P`: averaged over all sign choices, that sum is unchanged. -/
+/-- **Contracting a diagonal tensor without raising the norm of an error.** For `S ⊆ S'` with `S`
+nonempty, a finite set `P` of infinite places and any family `E` in the format of the diagonal
+tensor with diagonal `c` on `S'`, there are matrices `A s` over `K` whose Kronecker product maps
+that diagonal tensor to the diagonal tensor with diagonal `c` on `S`, padded to `S'`, and does not
+increase the sum over `w ∈ P` of the squared Euclidean norms of `E` at `w`. -/
 theorem exists_kroneckerPi_mulVec_diagonal_eq_and_sum_archNorm_sq_le (h : S ⊆ S')
     (hS : S.Nonempty) (c : Fin n → K) (P : Finset (InfinitePlace K))
     (E : (∀ s, Fin ((diagonal (fun _ : S' => n) c).dim s)) → K) :

@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.Height.Arakelov.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.InnerProductSpace.NormDet.Frobenius
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
@@ -125,14 +126,6 @@ theorem archNorm_eq_norm (w : InfinitePlace K) (f : κ → K) :
     w.archNorm f = ‖WithLp.toLp 2 (fun x ↦ w.embedding (f x))‖ := by
   simp [archNorm_def, EuclideanSpace.norm_eq, norm_embedding_eq]
 
-open scoped Matrix in
-/-- The square of `archNorm`, read in `ℂ`, is the Hermitian square `∑ x, conj (u x) * u x` of the
-image `u` of the family under `w.embedding`. -/
-theorem ofReal_archNorm_sq (w : InfinitePlace K) (f : κ → K) :
-    ((w.archNorm f ^ 2 : ℝ) : ℂ) = star (w.embedding ∘ f) ⬝ᵥ (w.embedding ∘ f) := by
-  rw [archNorm_def, sq_sqrt (sum_nonneg fun _ _ ↦ sq_nonneg _)]
-  simp [dotProduct, Complex.conj_mul', norm_embedding_eq]
-
 theorem archNorm_nonneg (w : InfinitePlace K) (f : κ → K) : 0 ≤ w.archNorm f :=
   sqrt_nonneg _
 
@@ -211,10 +204,12 @@ to `N ‖f‖_w²`. -/
 theorem sum_archNorm_map_intCast_mulVec_sq (w : InfinitePlace K) {Ξ : Type*} [Fintype Ξ]
     [DecidableEq κ] (M : Ξ → Matrix ι κ ℤ) {N : ℕ}
     (hM : ∑ e, (M e)ᵀ * M e = (N : Matrix κ κ ℤ)) (f : κ → K) :
-    ∑ e, w.archNorm ((M e).map (Int.cast : ℤ → K) *ᵥ f) ^ 2 = N * w.archNorm f ^ 2 := by
-  set v : κ → ℂ := w.embedding ∘ f
+    ∑ e, w.archNorm ((M e).map (Int.castRingHom K) *ᵥ f) ^ 2 = N * w.archNorm f ^ 2 := by
+  set v : κ → ℂ := fun x => w.embedding (f x)
   set A : Ξ → Matrix ι κ ℂ := fun e => (M e).map (Int.castRingHom ℂ)
-  have hmap (e : Ξ) : w.embedding ∘ ((M e).map (Int.cast : ℤ → K) *ᵥ f) = A e *ᵥ v := by
+  -- The image in `ℂ` of `M e *ᵥ f` is `A e *ᵥ v`.
+  have hmap (e : Ξ) :
+      (fun y => w.embedding (((M e).map (Int.castRingHom K) *ᵥ f) y)) = A e *ᵥ v := by
     ext y
     simp [A, v, Matrix.mulVec, dotProduct]
   -- The Gram identity, read in `ℂ`.
@@ -225,20 +220,24 @@ theorem sum_archNorm_map_intCast_mulVec_sq (w : InfinitePlace K) {Ξ : Type*} [F
         simp [A]
       rw [hAH, RingHom.mapMatrix_apply, Matrix.map_mul]
     rw [sum_congr rfl fun e _ => hAA e, ← map_sum, hM, map_natCast]
-  have key : ((∑ e, w.archNorm ((M e).map (Int.cast : ℤ → K) *ᵥ f) ^ 2 : ℝ) : ℂ) =
+  -- The squared norms are the Hermitian squares `star u ⬝ᵥ u` in `ℂ`.
+  have key : ((∑ e, w.archNorm ((M e).map (Int.castRingHom K) *ᵥ f) ^ 2 : ℝ) : ℂ) =
       ((N * w.archNorm f ^ 2 : ℝ) : ℂ) :=
-    calc ((∑ e, w.archNorm ((M e).map (Int.cast : ℤ → K) *ᵥ f) ^ 2 : ℝ) : ℂ)
+    calc ((∑ e, w.archNorm ((M e).map (Int.castRingHom K) *ᵥ f) ^ 2 : ℝ) : ℂ)
         = ∑ e, star (A e *ᵥ v) ⬝ᵥ (A e *ᵥ v) := by
           rw [Complex.ofReal_sum]
-          exact sum_congr rfl fun e _ => by rw [ofReal_archNorm_sq, hmap]
+          refine sum_congr rfl fun e _ => ?_
+          rw [archNorm_eq_norm, hmap]
+          exact (EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 (A e *ᵥ v))).symm
       _ = ∑ e, star v ⬝ᵥ (((A e)ᴴ * A e) *ᵥ v) :=
           sum_congr rfl fun e _ => by
             rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec]
       _ = star v ⬝ᵥ ((N : Matrix κ κ ℂ) *ᵥ v) := by
           rw [← dotProduct_sum, ← Matrix.sum_mulVec, hA]
       _ = ((N * w.archNorm f ^ 2 : ℝ) : ℂ) := by
-          rw [Matrix.natCast_mulVec, dotProduct_smul, ← ofReal_archNorm_sq, Complex.ofReal_mul,
-            Complex.ofReal_natCast, smul_eq_mul]
+          rw [Matrix.natCast_mulVec, dotProduct_smul, smul_eq_mul, archNorm_eq_norm,
+            Complex.ofReal_mul, Complex.ofReal_natCast]
+          exact congrArg _ (EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 v))
   exact_mod_cast key
 
 variable [DecidableEq ι]
