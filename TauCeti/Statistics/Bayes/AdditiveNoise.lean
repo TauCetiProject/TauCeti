@@ -44,8 +44,8 @@ density of the law of `y`.
 
 For general proportional likelihoods see `TauCeti.Statistics.Bayes.Posterior`.
 
-* `TauCeti.ae_evidence_ne_top_of_likelihood_eq` gives almost everywhere finite evidence.
-* `TauCeti.setLIntegral_bayesPosterior_of_likelihood_eq` gives the rectangle identity.
+* `TauCeti.ae_evidence_ne_top_additiveNoise` gives almost everywhere finite evidence.
+* `TauCeti.setLIntegral_bayesPosterior_additiveNoise` gives the rectangle identity.
 * `TauCeti.bayes_additiveNoise`: **Bayes' theorem for additive noise**.
 * `TauCeti.bayesPosterior_ae_eq_condDistrib_additiveNoise`,
   `TauCeti.bayesPosterior_ae_eq_posterior_additiveNoise`: agreement with Mathlib’s conditional
@@ -78,7 +78,7 @@ variable [AddGroup E] [MeasurableSub₂ E] [ν.IsAddRightInvariant] in
 /-- **The evidence is finite almost everywhere.** If the likelihood is `c(y) ρ(y - G u)` for almost
 every `y` and almost every `u`, with `G` and `ρ` a.e. measurable and `ρ` of finite integral for `ν`,
 the evidence of a finite prior is finite for `ν`-almost every `y`. -/
-theorem ae_evidence_ne_top_of_likelihood_eq [IsFiniteMeasure μ₀] (hG : AEMeasurable G μ₀)
+theorem ae_evidence_ne_top_additiveNoise [IsFiniteMeasure μ₀] (hG : AEMeasurable G μ₀)
     (hρ : AEMeasurable ρ ν) (hρ₁ : ∫⁻ z, ρ z ∂ν ≠ ∞) {c : E → ℝ≥0∞}
     (hΦρ : ∀ᵐ y ∂ν, ∀ᵐ u ∂μ₀, likelihood Φ y u = c y * ρ (y - G u)) :
     ∀ᵐ y ∂ν, evidence μ₀ Φ y ≠ ∞ := by
@@ -91,7 +91,7 @@ variable [AddCommGroup E] [MeasurableSub₂ E] [ν.IsAddRightInvariant]
 suppose the data density is finite `ν`-a.e. and the likelihood matches `c(y) ρ(y - G u)`
 for almost every observation under the data law and almost every unknown under the prior.
 Then the joint law gives `A × B` the mass `∫_B μʸ(A) d(law of y)`. -/
-theorem setLIntegral_bayesPosterior_of_likelihood_eq [SFinite μ₀] (hG : AEMeasurable G μ₀)
+theorem setLIntegral_bayesPosterior_additiveNoise [SFinite μ₀] (hG : AEMeasurable G μ₀)
     (hρ : AEMeasurable ρ ν) (hfin : ∀ᵐ y ∂ν, ∫⁻ u, ρ (y - G u) ∂μ₀ ≠ ∞) {c : E → ℝ≥0∞}
     (hΦρ : ∀ᵐ y ∂(μ₀.prod (ν.withDensity ρ)).map (fun p ↦ G p.1 + p.2),
       ∀ᵐ u ∂μ₀, likelihood Φ y u = c y * ρ (y - G u))
@@ -134,7 +134,7 @@ theorem bayes_additiveNoise {X E : Type*} [MeasurableSpace X] [MeasurableSpace E
   ⟨fun y ↦ evidence_pos (NeZero.ne μ₀)
       (((hρ.comp_aemeasurable (aemeasurable_const.sub hG)).const_mul (c y)).congr
         (Filter.EventuallyEq.symm (hΦρ y))),
-    ae_evidence_ne_top_of_likelihood_eq hG hρ.aemeasurable hρ₁ (ae_of_all _ hΦρ),
+    ae_evidence_ne_top_additiveNoise hG hρ.aemeasurable hρ₁ (ae_of_all _ hΦρ),
     fun ⟨_, hM⟩ y ↦ evidence_ne_top_of_likelihood_eq (hΦρ y) ENNReal.coe_ne_top
       (ae_of_all _ fun _ ↦ hM _),
     by simp_rw [add_comm (G _)]; exact map_add_prod_withDensity μ₀ hG hρ.aemeasurable,
@@ -144,7 +144,7 @@ theorem bayes_additiveNoise {X E : Type*} [MeasurableSpace X] [MeasurableSpace E
       (fun y ↦ by
         filter_upwards [hΦρ y, hG.ae_eq_mk] with u hu heq
         simpa only [heq] using hu) A,
-      (setLIntegral_bayesPosterior_of_likelihood_eq hG
+      (setLIntegral_bayesPosterior_additiveNoise hG
         hρ.aemeasurable (ae_lintegral_sub_ne_top hG hρ.aemeasurable hρ₁)
         (ae_of_all _ hΦρ) A B).symm⟩⟩
 

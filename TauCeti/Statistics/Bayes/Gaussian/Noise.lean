@@ -73,7 +73,7 @@ theorem bayes_gaussianNoise [MeasurableSpace X] (μ₀ : Measure X) [IsProbabili
   have hρ := (measurable_multivariateGaussianPDF 0 Γ).aemeasurable (μ := volume)
   have hfin := ae_lintegral_sub_ne_top hG hρ
     (by rw [lintegral_multivariateGaussianPDF_eq_one hΓ]; exact ENNReal.one_ne_top)
-  exact (setLIntegral_bayesPosterior_of_likelihood_eq hG hρ hfin
+  exact (setLIntegral_bayesPosterior_additiveNoise hG hρ hfin
     (ae_of_all _ fun y ↦ ae_of_all _ fun u ↦ likelihood_gaussianPotential hΓ.det_pos G y u)
     A B).symm
 
