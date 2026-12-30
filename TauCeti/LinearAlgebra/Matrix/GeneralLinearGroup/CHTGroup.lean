@@ -15,7 +15,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import TauCeti.Algebra.Lie.Matrix.NegTranspose
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.PGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut.InverseTranspose
@@ -274,12 +276,9 @@ theorem squareGL_def (x : CHTGroup n R) : squareGL x = (x ^ 2).left.1 := (rfl)
 
 /-- The square of an element of `𝒢_n(R)` is `(h_γ, ν(γ)²)`. -/
 theorem sq_eq_inl (x : CHTGroup n R) : x ^ 2 = inl (squareGL x, multiplier x ^ 2) := by
-  have hr : (x ^ 2).right = 1 := by
-    rw [sq, mul_right]
-    rcases Multiplicative.eq_one_or_eq_ofAdd_one x.right with h | h <;>
-      simp [h, ofAdd_one_mul_ofAdd_one]
-  have hx : x ^ 2 = inl (x ^ 2).left := by ext <;> simp [hr]
-  rw [← map_pow, hx, multiplier_inl, squareGL, ← hx]
+  have hx : inl (x ^ 2).left = x ^ 2 := inl_left_of_right_eq_one <| by
+    rw [SemidirectProduct.pow_right, Multiplicative.pow_eq_one_of_module_zmod]
+  rw [← map_pow, ← hx, multiplier_inl, squareGL, hx]
 
 /-- `h_γ = g²` for `γ = (g, μ)` in the identity component. -/
 @[simp]
@@ -330,8 +329,7 @@ theorem exists_squareGL_conj_eq {x : CHTGroup n R} (hx : x.right ≠ 1) (z : CHT
       have hxr := (Multiplicative.eq_one_or_eq_ofAdd_one x.right).resolve_left hx
       rw [mul_right, inv_right, hzr, hxr, mul_inv_cancel]
     have hw : z = inl (z * x⁻¹).left * x := by
-      rw [← mul_inv_eq_iff_eq_mul]
-      ext <;> simp [hr]
+      rw [inl_left_of_right_eq_one hr, inv_mul_cancel_right]
     refine ⟨(z * x⁻¹).left.1, ?_⟩
     rw [← key]
     congr 1
@@ -394,11 +392,8 @@ theorem isPGroup_ker_map {p : ℕ} (f : R →+* S) (hf : RingHom.ker f ≤ nilra
   have hker := (GeneralLinearGroup.isPGroup_ker_map (n := n) f hf hp).ker_prodMap
     (f.isPGroup_ker_unitsMap (fun _ h ↦ mem_nilradical.1 (hf (RingHom.mem_ker.2 h))) hp)
   -- The kernel lies in the identity component, where it is the kernel on `GL_n(R) × Rˣ`.
-  refine (hker.map inl).to_le fun x hx ↦ ?_
-  obtain ⟨hr, hg, hu⟩ := (mem_ker_map_iff f).1 hx
-  refine Subgroup.mem_map.2 ⟨x.left, MonoidHom.mem_ker.2 ?_, ?_⟩
-  · rw [MonoidHom.coe_prodMap, Prod.map_apply, hg, hu, Prod.mk_one_one]
-  · ext <;> simp [hr]
+  rw [map, ker_map_of_injective_right _ _ Function.injective_id]
+  exact hker.map inl
 
 /-- The component of the square in `GL_n` is natural in the coefficient ring. -/
 @[simp]

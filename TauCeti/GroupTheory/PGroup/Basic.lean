@@ -198,17 +198,15 @@ theorem _root_.IsPGroup.exists_pow_map_eq_and_coprime_orderOf {G₀ G₁ G₂ H�
         (orderOf (x₂ ^ N)).Coprime p := by
   have hlcm {a b : ℕ} (ha : a.Coprime p) (hb : b.Coprime p) : (a.lcm b).Coprime p :=
     .coprime_dvd_left (Nat.lcm_dvd_mul a b) (ha.mul_left hb)
-  obtain ⟨N, hN, hoN⟩ := (h₀.ker_prodMap (h₁.ker_prodMap h₂)).exists_pow_map_eq_and_orderOf_eq
-    (g := (x₀, x₁, x₂)) (by
-      simpa only [MonoidHom.coe_prodMap, Prod.map_apply, Prod.orderOf_mk] using
-        hlcm o₀ (hlcm o₁ o₂))
+  have ho : (orderOf (f₀.prodMap (f₁.prodMap f₂) (x₀, x₁, x₂))).Coprime p := by
+    simpa only [MonoidHom.coe_prodMap, Prod.map_apply, Prod.orderOf_mk] using hlcm o₀ (hlcm o₁ o₂)
+  obtain ⟨N, hN, hoN⟩ :=
+    (h₀.ker_prodMap (h₁.ker_prodMap h₂)).exists_pow_map_eq_and_orderOf_eq ho
+  rw [← hoN, Prod.pow_mk, Prod.pow_mk] at ho
   simp only [Prod.pow_mk, MonoidHom.coe_prodMap, Prod.map_apply, Prod.mk.injEq] at hN
-  simp only [Prod.pow_mk, MonoidHom.coe_prodMap, Prod.map_apply, Prod.orderOf_mk] at hoN
-  have ho := hlcm o₀ (hlcm o₁ o₂)
-  rw [← hoN] at ho
-  exact ⟨N, hN, ho.coprime_dvd_left (Nat.dvd_lcm_left _ _),
-    ho.coprime_dvd_left ((Nat.dvd_lcm_left _ _).trans (Nat.dvd_lcm_right _ _)),
-    ho.coprime_dvd_left ((Nat.dvd_lcm_right _ _).trans (Nat.dvd_lcm_right _ _))⟩
+  have ho' := ho.coprime_dvd_left orderOf_snd_dvd_orderOf
+  exact ⟨N, hN, ho.coprime_dvd_left orderOf_fst_dvd_orderOf,
+    ho'.coprime_dvd_left orderOf_fst_dvd_orderOf, ho'.coprime_dvd_left orderOf_snd_dvd_orderOf⟩
 
 /-- Finitely supported functions into an additive `p`-group form an additive `p`-group. -/
 theorem _root_.IsAddPGroup.finsupp {ι M : Type*} [AddGroup M] {p : ℕ}
