@@ -17,6 +17,7 @@ public import TauCeti.Dynamics.Holomorphic.Local.Flower
 public import TauCeti.Dynamics.Holomorphic.Local.TangentToIdentity
 import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 import TauCeti.Analysis.ODE.Gronwall.Discrete
+import TauCeti.Order.Iterate
 
 /-!
 # Fatou coordinates
@@ -189,7 +190,7 @@ private lemma IsGoodLevel.re_add_half_le (ht : IsGoodLevel R M δ t) (hδ : 0 < 
 private lemma IsGoodLevel.le_re_iterate (ht : IsGoodLevel R M δ t) (hδ : 0 < δ)
     (hGM : ∀ w : ℂ, R < w.re → ‖G w - (w + 1)‖ ≤ M * w.re ^ (-δ)) {w : ℂ} (hw : t ≤ w.re)
     (k : ℕ) : w.re + k / 2 ≤ (G^[k] w).re := by
-  have h := add_nsmul_le_apply_iterate (f := re) (P := {w : ℂ | t ≤ w.re} ) (s := 1 / 2)
+  have h := MapsTo.add_nsmul_le_apply_iterate (u := re) (s := {w : ℂ | t ≤ w.re}) (c := 1 / 2)
     (fun w (hw : t ≤ w.re) => show t ≤ (G w).re by linarith [ht.re_add_half_le hδ hGM hw])
     (fun w hw => ht.re_add_half_le hδ hGM hw) hw k
   rw [nsmul_eq_mul] at h
@@ -400,9 +401,8 @@ private lemma exists_nearTranslation (hc : n * a * c ^ n = -1) (hg : AnalyticAt 
       rw [norm_petalInv]
       gcongr ‖c‖ * ?_
       exact Real.rpow_le_rpow_of_nonpos hre (re_le_norm w) (by linarith)
-    refine ⟨hw0, by rw [petalInv_def]; exact mul_ne_zero hc0 (by simp [cpow_eq_zero_iff, hw0]),
-      hle.trans_lt
-      (lt_of_le_of_lt ?_ hR₁ρ), hle⟩
+    refine ⟨hw0, by simp [petalInv_eq_zero_iff hn, hc0, hw0],
+      hle.trans_lt (lt_of_le_of_lt ?_ hR₁ρ), hle⟩
     gcongr ‖c‖ * ?_
     exact Real.rpow_le_rpow_of_nonpos hR₁ hw.le (by linarith)
   refine ⟨R₁, C * ‖c‖, fun w (hw : R₁ < w.re) => ?_, fun w hw => ?_⟩
@@ -462,7 +462,7 @@ private lemma exists_lt_re_iterate {P : Set ℂ} {W : ℂ → ℂ} (hgP : MapsTo
     (hre : ∀ z ∈ P, (W z).re + 3 / 4 ≤ (W (g z)).re) (R' : ℝ) {z : ℂ} (hz : z ∈ P) :
     ∃ k, R' < (W (g^[k] z)).re := by
   obtain ⟨k, hk⟩ := exists_nat_gt ((R' - (W z).re) * (4 / 3))
-  have h := add_nsmul_le_apply_iterate (f := fun z => (W z).re) hgP hre hz k
+  have h := hgP.add_nsmul_le_apply_iterate (u := fun z => (W z).re) hre hz k
   rw [nsmul_eq_mul] at h
   exact ⟨k, by linarith⟩
 

@@ -280,6 +280,15 @@ def petalInv (n : ℕ) (c w : ℂ) : ℂ := c * w⁻¹ ^ (n⁻¹ : ℂ)
 theorem petalInv_def (n : ℕ) (c w : ℂ) : petalInv n c w = c * w⁻¹ ^ (n⁻¹ : ℂ) := by
   rw [petalInv]
 
+/-- The inverse coordinate `TauCeti.petalInv` maps `0` to `0`. -/
+@[simp]
+theorem petalInv_zero (hn : n ≠ 0) (c : ℂ) : petalInv n c 0 = 0 := by
+  rw [petalInv, inv_zero, petalMap_zero hn c]
+
+/-- The inverse coordinate `TauCeti.petalInv n c` vanishes only at `0`, unless `c = 0`. -/
+theorem petalInv_eq_zero_iff (hn : n ≠ 0) : petalInv n c w = 0 ↔ c = 0 ∨ w = 0 := by
+  simp [petalInv, cpow_eq_zero_iff, hn]
+
 /-- `TauCeti.petalInv` is a right inverse of the coordinate `TauCeti.petalCoord`. -/
 theorem petalCoord_petalInv (hc : n * a * c ^ n = -1) (w : ℂ) :
     petalCoord n a (petalInv n c w) = w := by
@@ -323,7 +332,7 @@ theorem bijOn_petalCoord_flowerPetal (hc : n * a * c ^ n = -1) (R : ℝ) :
     (fun z hz => ⟨fun h => ?_, lt_petalCoord_re_add_abs_im_of_mem hc hz⟩)
     fun w hw => petalInv_mem_flowerPetal n c hw.1 hw.2
   have h' := petalInv_petalCoord_of_mem hc hz
-  rw [h, petalInv, inv_zero, petalMap_zero hn c] at h'
+  rw [h, petalInv_zero hn c] at h'
   exact zero_notMem_flowerPetal hc0 R (h' ▸ hz)
 
 /-- The norm of `TauCeti.petalInv n c w` is `‖c‖ ‖w‖ ^ (-1 / n)`. -/

@@ -24,8 +24,6 @@ starting in `P` entering a set `P₀` that `g` maps into itself.
 ## Main results
 
 * `TauCeti.apply_iterate_eq_add`: along `k` steps of an orbit in `P`, a solution increases by `k`.
-* `TauCeti.add_nsmul_le_apply_iterate`: the inequality version, for a quantity increasing by at
-  least `s` at each step.
 * `TauCeti.injOn_of_apply_eq_add_one`: if `g` is injective on `P`, a solution on `P` that is
   injective on `P₀` is injective on `P`.
 * `TauCeti.exists_eq_apply_iterate_sub_and_apply_eq_add_one`: a solution on `P₀` extends, by
@@ -52,17 +50,6 @@ theorem apply_iterate_eq_add (hgP : MapsTo g P P) (hβ : ∀ x ∈ P, β (g x) =
   induction k with
   | zero => simp
   | succ k ih => rw [iterate_succ_apply', hβ _ (hgP.iterate k hx), ih, Nat.cast_succ, add_assoc]
-
-/-- A quantity `f` that increases by at least `s` at each step of `g` on a set mapped into itself
-by `g` increases by at least `k • s` along `k` steps of an orbit. -/
-theorem add_nsmul_le_apply_iterate {B : Type*} [AddMonoid B] [Preorder B] [AddRightMono B]
-    {f : X → B} {s : B} (hgP : MapsTo g P P) (hf : ∀ x ∈ P, f x + s ≤ f (g x)) {x : X}
-    (hx : x ∈ P) (k : ℕ) : f x + k • s ≤ f (g^[k] x) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [iterate_succ_apply', succ_nsmul, ← add_assoc]
-    exact (add_le_add_left ih s).trans (hf _ (hgP.iterate k hx))
 
 /-- Injectivity of a solution of Abel's equation `β (g x) = β x + 1` spreads along orbits. Let `g`
 be injective on a set `P` that it maps into itself, and let every orbit starting in `P` enter a set
