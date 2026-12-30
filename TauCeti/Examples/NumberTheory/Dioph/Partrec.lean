@@ -28,20 +28,18 @@ theorem diophPFun_ppred :
 
 /-- The halting set on input `0` is Diophantine. -/
 theorem dioph_halting :
-    _root_.Dioph {v : Fin 1 → ℕ | ((Nat.Partrec.Code.ofNatCode (v 0)).eval 0).Dom} := by
-  refine ((ComputablePred.halting_problem_re 0).dioph_encoded).ext fun v => ?_
-  constructor
-  · rintro ⟨c, hc, hdom⟩
-    have hce : c = Nat.Partrec.Code.ofNatCode (v 0) := by
-      rw [← Nat.Partrec.Code.ofNatCode_eq, ← hc, Denumerable.ofNat_encode]
-    simpa [hce] using hdom
-  · intro hdom
-    refine ⟨Nat.Partrec.Code.ofNatCode (v 0), ?_, hdom⟩
-    rw [← Nat.Partrec.Code.ofNatCode_eq, Denumerable.encode_ofNat]
+    _root_.Dioph {v : Fin 1 → ℕ | ((Nat.Partrec.Code.ofNatCode (v 0)).eval 0).Dom} :=
+  ((ComputablePred.halting_problem_re 0).dioph_encoded).ext fun v => by
+    have hcode (c : Nat.Partrec.Code) :
+        Encodable.encode c = v 0 ↔ c = Nat.Partrec.Code.ofNatCode (v 0) := by
+      simpa [Denumerable.eqv, Nat.Partrec.Code.ofNatCode_eq] using
+        ((Denumerable.eqv Nat.Partrec.Code).eq_symm_apply (x := v 0) (y := c)).symm
+    simp [hcode]
 
-/-- If `f 0` is undefined and `f 1 = 0`, then `Nat.rfind` diverges and the certified minimization
-graph condition fails at every candidate `n`. -/
-theorem rfind_eq_none_of_zero_none :
+/-- For the concrete partial function `f` that is undefined at `0` and returns `0` at every
+positive input, `0 ∈ f 1`, `Nat.rfind` diverges, and the certified minimization graph condition
+fails at every candidate `n`. -/
+theorem rfind_undefined_first_example :
     let f : ℕ →. ℕ := fun n => if n = 0 then Part.none else Part.some 0
     0 ∈ f 1 ∧
       Nat.rfind (fun m => (fun k => decide (k = 0)) <$> f m) = Part.none ∧

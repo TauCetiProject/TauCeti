@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Computability.RE
 public import Mathlib.NumberTheory.Dioph
+import TauCeti.Logic.Encodable.Pi
 import TauCeti.NumberTheory.Dioph.Beta
 import TauCeti.NumberTheory.Dioph.BoundedForall
 import TauCeti.NumberTheory.Dioph.NormalForm
@@ -37,15 +38,15 @@ Diophantine graph (and finite integer-polynomial normal form) for `Nat.Partrec.C
   graphs and domains of `Nat.Partrec` functions are Diophantine.
 * `Nat.Primrec.diophFn`, `Nat.Primrec.diophFn_comp`:
   primitive recursive functions on `ℕ` are Diophantine.
-* `Dioph.encode_finArrow_dioph`: the `Primcodable.finArrow` encoding
+* `TauCeti.encode_finArrow_dioph`: the `Primcodable.finArrow` encoding
   `(Fin n → ℕ) → ℕ` is Diophantine.
 * `Partrec.dioph_encoded_mem`, `Partrec.diophPFun`, `Computable.diophFn`, `Primrec.diophFn`:
   partial recursive, computable, and primitive recursive functions have Diophantine graphs.
 * `REPred.dioph_encoded`, `REPred.dioph`, `REPred.dioph_nat`:
   recursively enumerable predicates on `Primcodable` types, `Fin n → ℕ`, and `ℕ` are
   Diophantine.
-* `Dioph.eval_diophPFun`, `Dioph.eval_dom_dioph`, `Dioph.exists_universal_code_mvPolynomial`,
-  `Dioph.exists_universal_dom_mvPolynomial`:
+* `TauCeti.eval_graph_dioph`, `TauCeti.eval_diophPFun`, `TauCeti.eval_dom_dioph`,
+  `TauCeti.exists_universal_code_mvPolynomial`, `TauCeti.exists_universal_dom_mvPolynomial`:
   universal Diophantine computation graph and finite integer-polynomial normal forms for
   `Nat.Partrec.Code.eval`.
 
@@ -65,15 +66,8 @@ open Dioph Vector3
 open scoped Vector3
 
 /-- The finite iteration used by `Nat.Partrec.prec`. -/
-private def precIter (f g : ℕ →. ℕ) (a : ℕ) : ℕ →. ℕ
-  | 0 => f a
-  | y + 1 => (precIter f g a y).bind fun i => g (Nat.pair a (Nat.pair y i))
-
-private theorem precIter_eq_rec (f g : ℕ →. ℕ) (a n : ℕ) :
-    precIter f g a n = n.rec (f a) fun y IH => IH.bind fun i => g (Nat.pair a (Nat.pair y i)) := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [precIter, ih]
+private def precIter (f g : ℕ →. ℕ) (a n : ℕ) : Part ℕ :=
+  n.rec (f a) fun y IH => IH.bind fun i => g (Nat.pair a (Nat.pair y i))
 
 private theorem exists_run_of_mem_precIter {f g : ℕ →. ℕ} {a : ℕ} :
     ∀ {n z : ℕ}, z ∈ precIter f g a n →
@@ -83,8 +77,10 @@ private theorem exists_run_of_mem_precIter {f g : ℕ →. ℕ} {a : ℕ} :
         s ⟨n, by omega⟩ = z
   | 0, z, hz => ⟨fun _ => z, hz, fun _ hy => absurd hy (Nat.not_lt_zero _), rfl⟩
   | n + 1, z, hz => by
-    rw [precIter, Part.mem_bind_iff] at hz
-    obtain ⟨i, hi, hzi⟩ := hz
+    unfold precIter at hz
+    obtain ⟨i, hi, hzi⟩ := Part.mem_bind_iff.1 <|
+      (Nat.rec_add_one (motive := fun _ => Part ℕ) (f a)
+        (fun y IH => IH.bind fun i => g (Nat.pair a (Nat.pair y i))) n) ▸ hz
     obtain ⟨s, hs0, hsstep, hslast⟩ := exists_run_of_mem_precIter hi
     refine ⟨Fin.snoc s z, ?_, ?_, Fin.snoc_last _ _⟩
     · simpa [Fin.snoc_castSucc] using hs0
@@ -106,8 +102,11 @@ private theorem mem_precIter_of_beta {f g : ℕ →. ℕ} {a n u : ℕ}
     ∀ k ≤ n, Nat.beta u k ∈ precIter f g a k
   | 0, _ => h0
   | k + 1, hk => by
-    rw [precIter, Part.mem_bind_iff]
-    exact ⟨Nat.beta u k, mem_precIter_of_beta h0 hstep k (by omega), hstep k (by omega)⟩
+    unfold precIter
+    exact (Nat.rec_add_one (motive := fun _ => Part ℕ) (f a)
+      (fun y IH => IH.bind fun i => g (Nat.pair a (Nat.pair y i))) k).symm ▸
+      Part.mem_bind_iff.2 ⟨Nat.beta u k, mem_precIter_of_beta h0 hstep k (by omega),
+        hstep k (by omega)⟩
 
 /-- Membership in a primitive-recursion step holds exactly when some Gödel β-code stores a valid
 computation run starting in `f a`, obeying the step relation `g` at every index `y < n`, and
@@ -152,6 +151,26 @@ private theorem dioph_graph_prec {f g : ℕ →. ℕ}
     (mem_prec_iff (f := f) (g := g)
       (a := (v &1).unpair.1) (n := (v &1).unpair.2) (z := v &0)).symm
 
+/-- Membership in a zero-minimization `Nat.rfind` holds at `n` exactly when `0 ∈ f n` and
+every earlier index `m < n` produces some positive output `k + 1`. -/
+private theorem mem_rfind_zero_iff {f : ℕ →. ℕ} {n : ℕ} :
+    n ∈ Nat.rfind (fun m => (fun k => decide (k = 0)) <$> f m) ↔
+      0 ∈ f n ∧ ∀ m < n, ∃ k, k + 1 ∈ f m := by
+  refine (@Nat.mem_rfind (fun m => (fun k => decide (k = 0)) <$> f m) n).trans ?_
+  constructor
+  · rintro ⟨h0, hm⟩
+    obtain ⟨r, hr, hreq⟩ := (Part.mem_map_iff _).1 h0
+    have hr0 : r = 0 := by simpa using hreq
+    refine ⟨hr0 ▸ hr, fun m hlt => ?_⟩
+    obtain ⟨r', hr', hr'eq⟩ := (Part.mem_map_iff _).1 (hm hlt)
+    have hr'ne : r' ≠ 0 := by simpa using hr'eq
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr'ne
+    exact ⟨k, hr'⟩
+  · rintro ⟨h0, hm⟩
+    refine ⟨(Part.mem_map_iff _).2 ⟨0, h0, by simp⟩, fun {m} hlt => ?_⟩
+    obtain ⟨k, hk⟩ := hm m hlt
+    exact (Part.mem_map_iff _).2 ⟨k + 1, hk, by simp⟩
+
 /-- Minimization `Nat.rfind` preserves having a Diophantine graph. Every earlier index `m < n`
 must be defined with a nonzero output, written as `k + 1` for some witness `k`. -/
 private theorem dioph_graph_rfind {f : ℕ →. ℕ}
@@ -166,27 +185,8 @@ private theorem dioph_graph_rfind {f : ℕ →. ℕ}
     dioph_comp2 (S := fun z x => z ∈ f x) (D&0 D+ D.1) (pair_dioph (D&3) (D&1)) ihf
   have hmin : Dioph {v : Vector3 ℕ 2 | ∀ m < v &0, ∃ k, k + 1 ∈ f (Nat.pair (v &1) m)} :=
     (vec_forall_lt_dioph (D&0) <| (D∃) 3 hminBody).ext fun _ => Iff.rfl
-  refine (hzero D∧ hmin).ext fun v => ?_
-  have key :
-      (0 ∈ f (Nat.pair (v &1) (v &0)) ∧
-        ∀ m < v &0, ∃ k, k + 1 ∈ f (Nat.pair (v &1) m)) ↔
-      v &0 ∈ Nat.rfind fun n => (fun m => decide (m = 0)) <$> f (Nat.pair (v &1) n) := by
-    refine Iff.trans ?_ (@Nat.mem_rfind
-      (fun n => (fun m => decide (m = 0)) <$> f (Nat.pair (v &1) n)) (v &0)).symm
-    constructor
-    · rintro ⟨h0, hm⟩
-      refine ⟨(Part.mem_map_iff _).2 ⟨0, h0, by simp⟩, fun {m} hlt => ?_⟩
-      obtain ⟨k, hk⟩ := hm m hlt
-      exact (Part.mem_map_iff _).2 ⟨k + 1, hk, by simp⟩
-    · rintro ⟨h0, hm⟩
-      obtain ⟨r, hr, hreq⟩ := (Part.mem_map_iff _).1 h0
-      have hr0 : r = 0 := by simpa using hreq
-      refine ⟨hr0 ▸ hr, fun m hlt => ?_⟩
-      obtain ⟨r', hr', hr'eq⟩ := (Part.mem_map_iff _).1 (hm hlt)
-      have hr'ne : r' ≠ 0 := by simpa using hr'eq
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr'ne
-      exact ⟨k, hr'⟩
-  exact key
+  exact (hzero D∧ hmin).ext fun v =>
+    (mem_rfind_zero_iff (f := fun m => f (Nat.pair (v &1) m)) (n := v &0)).symm
 
 /-- Every `Nat.Partrec` partial function has a Diophantine graph on `Vector3 ℕ 2`. -/
 private theorem dioph_graph_vec {f : ℕ →. ℕ} (hf : Nat.Partrec f) :
@@ -214,10 +214,7 @@ private theorem dioph_graph_vec {f : ℕ →. ℕ} (hf : Nat.Partrec f) :
       dioph_comp2 (S := fun z x => z ∈ g' x) (D&0) (D&2) ihg D∧
         dioph_comp2 (S := fun z x => z ∈ f' x) (D&1) (D&0) ihf).ext fun v => ?_
     exact (Part.mem_bind_iff (f := g' (v &1)) (g := f') (b := v &0)).symm
-  | @prec f' g' _ _ ihf ihg =>
-    exact (dioph_graph_prec ihf ihg).ext fun v => by
-      simp only [Nat.unpaired, precIter_eq_rec]
-      exact Iff.rfl
+  | prec _ _ ihf ihg => exact dioph_graph_prec ihf ihg
   | rfind _ ihf => exact dioph_graph_rfind ihf
 
 /-- If `f : ℕ →. ℕ` is partial recursive and `g, h` are Diophantine functions, then the set
@@ -267,18 +264,9 @@ theorem diophFn {f : ℕ → ℕ} (hf : Nat.Primrec f) :
 
 end Nat.Primrec
 
-namespace Dioph
+namespace TauCeti
 
-/-- The `Primcodable.finArrow` encoding `(Fin n → ℕ) → ℕ` (used by `Partrec` and `REPred` on
-finite tuples) agrees with `Encodable.encode` on `List.ofFn`. -/
-private theorem encode_finArrow_eq_encode_ofFn {n : ℕ} (v : Fin n → ℕ) :
-    @Encodable.encode (Fin n → ℕ) Primcodable.finArrow.toEncodable v =
-      Encodable.encode (List.ofFn v) := by
-  have h1 : @Encodable.encode (Fin n → ℕ) Primcodable.finArrow.toEncodable v =
-      Encodable.encode (List.Vector.ofFn v) :=
-    Encodable.encode_ofEquiv (Equiv.vectorEquivFin ℕ n).symm v
-  exact h1.trans <| (Encodable.Subtype.encode_eq (List.Vector.ofFn v)).trans
-    (congrArg Encodable.encode (List.Vector.toList_ofFn v))
+open Dioph
 
 /-- The `Primcodable.finArrow` encoding `(Fin n → ℕ) → ℕ` (used by `Partrec` and `REPred` on
 finite tuples) is a Diophantine function. -/
@@ -307,7 +295,7 @@ theorem encode_finArrow_dioph {n : ℕ} :
     rw [heq]
     exact pair_dioph (proj_dioph 0) (reindex_diophFn Fin.succ ih) D+ D.1
 
-end Dioph
+end TauCeti
 
 namespace Partrec
 
@@ -332,17 +320,11 @@ theorem dioph_encoded_mem {α β : Type*} [Primcodable α] [Primcodable β] {γ 
 
 /-- Every partial recursive function `(Fin n → ℕ) →. ℕ` is a Diophantine partial function. -/
 theorem diophPFun {n : ℕ} {f : (Fin n → ℕ) →. ℕ} (hf : Partrec f) :
-    DiophPFun f := by
-  refine (hf.dioph_encoded_mem (reindex_diophFn some encode_finArrow_dioph)
-    (proj_dioph Option.none)).ext fun v => ?_
-  simp only [Set.mem_ofPred_eq, Function.comp_def, Encodable.encode_nat, PFun.graph]
-  constructor
-  · rintro ⟨a, b, ha, rfl, hb⟩
-    have hva : a = v ∘ some := Primcodable.finArrow.toEncodable.encode_injective ha
-    subst hva
-    exact hb
-  · intro hv
-    exact ⟨v ∘ some, v Option.none, rfl, rfl, hv⟩
+    DiophPFun f :=
+  (hf.dioph_encoded_mem (reindex_diophFn some TauCeti.encode_finArrow_dioph)
+    (proj_dioph Option.none)).ext fun v => by
+    simp [Set.mem_ofPred_eq, Function.comp_def, Encodable.encode_nat, PFun.graph,
+      Encodable.encode_inj]
 
 end Partrec
 
@@ -377,14 +359,9 @@ open Dioph
 Diophantine function `g`, the set `{v | ∃ a, encode a = g v ∧ p a}` is Diophantine. -/
 theorem dioph_encoded_comp {α : Type*} [Primcodable α] {γ : Type}
     {p : α → Prop} (hp : REPred p) {g : (γ → ℕ) → ℕ} (dg : DiophFn g) :
-    Dioph {v | ∃ a : α, Encodable.encode a = g v ∧ p a} := by
-  refine (Partrec.dioph_encoded_mem hp dg (const_dioph 0)).ext fun v => ?_
-  simp only [Set.mem_ofPred_eq, Function.const_apply, Part.mem_assert_iff, Part.mem_some_iff]
-  constructor
-  · rintro ⟨a, _, ha, _, hp, _⟩
-    exact ⟨a, ha, hp⟩
-  · rintro ⟨a, ha, hp⟩
-    exact ⟨a, (), ha, rfl, hp, trivial⟩
+    Dioph {v | ∃ a : α, Encodable.encode a = g v ∧ p a} :=
+  (Partrec.dioph_encoded_mem hp dg (const_dioph (Encodable.encode ()))).ext fun v => by
+    simp [Set.mem_ofPred_eq, Part.mem_assert_iff, Unique.exists_iff]
 
 /-- For a recursively enumerable predicate `p : α → Prop` on a `Primcodable` type, the set of
 natural-number codes of elements satisfying `p` is Diophantine. -/
@@ -394,14 +371,9 @@ theorem dioph_encoded {α : Type*} [Primcodable α] {p : α → Prop} (hp : REPr
 
 /-- Every recursively enumerable subset of `Fin n → ℕ` is Diophantine. -/
 theorem dioph {n : ℕ} {S : Set (Fin n → ℕ)} (h : REPred fun x => x ∈ S) :
-    Dioph S := by
-  refine (h.dioph_encoded_comp encode_finArrow_dioph).ext fun v => ?_
-  constructor
-  · rintro ⟨a, ha, haS⟩
-    have : a = v := Primcodable.finArrow.toEncodable.encode_injective ha
-    rwa [← this]
-  · intro hv
-    exact ⟨v, rfl, hv⟩
+    Dioph S :=
+  (h.dioph_encoded_comp TauCeti.encode_finArrow_dioph).ext fun v => by
+    simp [Encodable.encode_inj]
 
 /-- Pulling back a recursively enumerable predicate on `ℕ` along a Diophantine function yields a
 Diophantine set. -/
@@ -417,7 +389,9 @@ theorem dioph_nat {S : Set ℕ} (h : REPred fun x => x ∈ S) :
 
 end REPred
 
-namespace Dioph
+namespace TauCeti
+
+open Dioph
 
 /-- The universal graph `{(e, x, y) | y ∈ (Nat.Partrec.Code.ofNatCode e).eval x}` is
 Diophantine. -/
@@ -425,18 +399,12 @@ theorem eval_graph_dioph :
     Dioph {v : Fin 3 → ℕ | v 2 ∈ (Nat.Partrec.Code.ofNatCode (v 0)).eval (v 1)} := by
   refine (Nat.Partrec.Code.eval_part.dioph_encoded_mem
     (pair_dioph (proj_dioph 0) (proj_dioph 1)) (proj_dioph 2)).ext fun v => ?_
-  simp only [Set.mem_ofPred_eq, Encodable.encode_nat]
-  constructor
-  · rintro ⟨⟨c, x⟩, y, hcx, rfl, hy⟩
-    rw [Encodable.encode_prod_val, Encodable.encode_nat, Nat.pair_eq_pair] at hcx
-    obtain ⟨hc, rfl⟩ := hcx
-    have hce : c = Nat.Partrec.Code.ofNatCode (v 0) := by
-      rw [← Nat.Partrec.Code.ofNatCode_eq, ← hc, Denumerable.ofNat_encode]
-    simpa [hce] using hy
-  · intro hv
-    refine ⟨(Nat.Partrec.Code.ofNatCode (v 0), v 1), v 2, ?_, rfl, hv⟩
-    rw [Encodable.encode_prod_val, Encodable.encode_nat, ← Nat.Partrec.Code.ofNatCode_eq,
-      Denumerable.encode_ofNat]
+  have hcode (c : Nat.Partrec.Code) :
+      Encodable.encode c = v 0 ↔ c = Nat.Partrec.Code.ofNatCode (v 0) := by
+    simpa [Denumerable.eqv, Nat.Partrec.Code.ofNatCode_eq] using
+      ((Denumerable.eqv Nat.Partrec.Code).eq_symm_apply (x := v 0) (y := c)).symm
+  simp [Set.mem_ofPred_eq, Prod.exists, Encodable.encode_prod_val, Encodable.encode_nat,
+    Nat.pair_eq_pair, hcode]
 
 /-- The universal evaluator `(e, x) ↦ (Nat.Partrec.Code.ofNatCode e).eval x` is a Diophantine
 partial function. -/
@@ -480,4 +448,4 @@ theorem exists_universal_dom_mvPolynomial :
   have := hp ![Encodable.encode c, x]
   simpa [← Nat.Partrec.Code.ofNatCode_eq, Denumerable.ofNat_encode] using this
 
-end Dioph
+end TauCeti
