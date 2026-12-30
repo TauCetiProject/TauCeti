@@ -29,11 +29,8 @@ the chosen row label and columns whose labels are at most the chosen column labe
 
 ## Provenance
 
-The rectangular comparison generalizes the argument in
-`TauCeti.AgreesWithStringMap.mul_mul_apply` from
-`IndefiniteUnitaryGroup/Graded/Bessel/Agrees.lean` at `feb454ca0870`.
-
-Adapted from `New.IsBorelMatrix.mul_mul_inv_apply` in
+`Matrix.BlockTriangular.mul_mul_apply_of_apply_eq_zero` is adapted from
+`New.IsBorelMatrix.mul_mul_inv_apply` in
 `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` of
 leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
