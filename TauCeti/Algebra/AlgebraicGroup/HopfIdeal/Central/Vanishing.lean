@@ -26,6 +26,8 @@ and of the closure lets point separation reduce it to commutation of rational po
 
 ## Main declarations
 
+* `TauCeti.HopfAlgebra.isCentralPoint_iff_forall_commute_of_vanishingIdeal_eq_bot`: a rational point
+  is central exactly when it commutes with a Zariski dense subgroup of the rational points.
 * `TauCeti.HopfAlgebra.isCentralPoint_iff_mem_center_of_vanishingIdeal_top_eq_bot`: a rational point
   is central exactly when it commutes with all rational points, if these are Zariski dense.
 * `TauCeti.HopfIdeal.isCentral_vanishingIdeal_iff`: the closure of `S` is central exactly when
@@ -49,27 +51,36 @@ namespace HopfAlgebra
 
 variable {k H : Type*} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
 
-/-- **Centrality can be tested on a Zariski dense group of rational points.** If the rational points
-of an affine group over a field `k` are Zariski dense, then a rational point is central, that is, it
-commutes with all points over every `k`-algebra, exactly when it lies in the center of the group of
-rational points. -/
-theorem isCentralPoint_iff_mem_center_of_vanishingIdeal_top_eq_bot
-    (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
-    {g : WithConv (H →ₐ[k] k)} :
-    IsCentralPoint g ↔ g ∈ Subgroup.center (WithConv (H →ₐ[k] k)) := by
-  refine ⟨fun hg ↦ Subgroup.mem_center_iff.mpr fun h ↦ (hg.commute h).symm, fun hg ↦ ?_⟩
+/-- **Centrality can be tested on a Zariski dense subgroup.** Let `S` be a Zariski dense subgroup of
+the rational points of an affine group over a field `k`. A rational point is central, that is, it
+commutes with all points over every `k`-algebra, exactly when it commutes with the elements of
+`S`. -/
+theorem isCentralPoint_iff_forall_commute_of_vanishingIdeal_eq_bot
+    {S : Subgroup (WithConv (H →ₐ[k] k))} (hS : HopfIdeal.vanishingIdeal S = ⊥)
+    {g : WithConv (H →ₐ[k] k)} : IsCentralPoint g ↔ ∀ h ∈ S, Commute g h := by
+  refine ⟨fun hg h _ ↦ hg.commute h, fun hg ↦ ?_⟩
   rw [isCentralPoint_iff_forall_map_comul_eq]
   refine fun x ↦ (Algebra.TensorProduct.lid k H).injective (sub_eq_zero.mp ?_)
-  refine HopfIdeal.vanishingIdeal_top_eq_bot_iff.mp hk _ fun h ↦ ?_
+  refine HopfIdeal.vanishingIdeal_eq_bot_iff.mp hS _ fun h hh ↦ ?_
   -- Evaluating the two sides at the rational point `h` gives `g * h` and `h * g`.
-  have hc := congr($(Subgroup.mem_center_iff.mp hg (toConv h)).ofConv x)
+  have hc := congr($((hg h hh).eq).ofConv x)
   rw [AlgHom.convMul_apply, AlgHom.convMul_apply] at hc
   rw [map_sub, sub_eq_zero]
-  refine Eq.trans ?_ (hc.symm.trans ?_)
+  refine Eq.trans ?_ (hc.trans ?_)
   all_goals
     induction Coalgebra.comul (R := k) x using TensorProduct.inductionOn with
     | add z w hz hw => simp only [map_add, hz, hw]
     | tmul z w => simp [mul_comm]
+
+/-- If the rational points of an affine group over a field `k` are Zariski dense, then a rational
+point is central, that is, it commutes with all points over every `k`-algebra, exactly when it lies
+in the center of the group of rational points. -/
+theorem isCentralPoint_iff_mem_center_of_vanishingIdeal_top_eq_bot
+    (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
+    {g : WithConv (H →ₐ[k] k)} :
+    IsCentralPoint g ↔ g ∈ Subgroup.center (WithConv (H →ₐ[k] k)) := by
+  simp [isCentralPoint_iff_forall_commute_of_vanishingIdeal_eq_bot hk, Subgroup.mem_center_iff,
+    commute_iff_eq, eq_comm]
 
 end HopfAlgebra
 

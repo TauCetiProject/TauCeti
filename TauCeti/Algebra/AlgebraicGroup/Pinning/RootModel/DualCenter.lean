@@ -32,15 +32,14 @@ point of the dual torus that takes the value `χ [y]` at the character `y : Y`.
 
 The homomorphism from `Hom((π₁)_W, Aˣ)` to `G'(A)` and the formula for the action of `W` on the
 points given by homomorphisms `π₁ → Aˣ` are stated over any base ring with connected spectrum. The
-results on central points need a field. Those that describe all central points, which are
-`dualCenterPointsMulEquiv`, `PinnedAction.range_coinvariantsPoints` and
+results on central points are stated over a field. Those that describe all central points, which are
+`centerPointsMulEquiv`, `PinnedAction.range_coinvariantsPoints` and
 `PinnedAction.coinvariantsPointsMulEquiv`, assume that the maximal torus of `G'` contains the
-centre. This holds in characteristic zero (`TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`).
+centre. This holds in characteristic zero
+(`TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`).
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.RootModel.dualCenterPointsMulEquiv`: the points of `Z(G')(A)` are the
-  homomorphisms `π₁ → Aˣ`.
 * `TauCeti.SplitMaximalTorus.RootModel.coinvariantsPoints`: the homomorphism from
   `Hom((π₁)_W, Aˣ)` to `G'(A)`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.coinvariantsPointsMulEquiv`: the points of
@@ -78,101 +77,46 @@ section Coinvariants
 variable [CommRing k] [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Module.Projective k (Bialgebra.CotangentSpace k H)]
   {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (N : T.RootModel B b.flip)
-  {W : Type*} [Group W] (a : W →* b.basedAut)
+  {W : Type*} [Monoid W] (μ : W →* P.Aut)
 
 /-- The homomorphism from `Hom((π₁)_W, Aˣ)` to the points of the dual group over `A`, where `(π₁)_W`
-is the group of coinvariants of `W` on `π₁ = Y ⧸ ℤΦ^∨`. A homomorphism `χ` goes to the point of the
+is the group of coinvariants of an action of `W` on `π₁ = Y ⧸ ℤΦ^∨` that comes from an action `μ` on
+the root datum. A homomorphism `χ` goes to the point of the
 dual torus that takes the value of `χ` at the class of `y` on each character `y : Y`. -/
 def coinvariantsPoints (A : Type*) [CommRing A] [Algebra k A] :
-    (Multiplicative (Representation.Coinvariants
-      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* Aˣ) →*
-        WithConv (H →ₐ[k] A) :=
+    (Multiplicative (Representation.Coinvariants (P.fundamentalGroupRepresentation μ)) →* Aˣ) →*
+      WithConv (H →ₐ[k] A) :=
   N.torusPoints.comp <| MonoidHom.compHom'
-    (P.hodgeSharp (b.basedAut.subtype.comp a)).toAddMonoidHom.toMultiplicative
+    (P.hodgeSharp μ).toAddMonoidHom.toMultiplicative
 
 /-- The point attached to a homomorphism on the coinvariants is the point of the dual torus given by
 its composite with the projection `RootPairing.hodgeSharp` from `Y` to `(π₁)_W`. -/
 @[simp]
 theorem coinvariantsPoints_apply {A : Type*} [CommRing A] [Algebra k A]
-    (χ : Multiplicative (Representation.Coinvariants
-      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* Aˣ) :
-    N.coinvariantsPoints a A χ = N.torusPoints (χ.comp
-      (P.hodgeSharp (b.basedAut.subtype.comp a)).toAddMonoidHom.toMultiplicative) :=
+    (χ : Multiplicative (Representation.Coinvariants (P.fundamentalGroupRepresentation μ)) →* Aˣ) :
+    N.coinvariantsPoints μ A χ =
+      N.torusPoints (χ.comp (P.hodgeSharp μ).toAddMonoidHom.toMultiplicative) :=
   (rfl)
 
 /-- Distinct homomorphisms on the coinvariants give distinct points of the dual group. -/
 theorem coinvariantsPoints_injective (A : Type*) [CommRing A] [Algebra k A] :
-    Function.Injective (N.coinvariantsPoints a A) := fun χ ψ h ↦ by
+    Function.Injective (N.coinvariantsPoints μ A) := fun χ ψ h ↦ by
   -- Writing groups multiplicatively does not change the underlying map.
-  have hs : Function.Surjective
-      (P.hodgeSharp (b.basedAut.subtype.comp a)).toAddMonoidHom.toMultiplicative :=
-    P.hodgeSharp_surjective _
+  have hs : Function.Surjective (P.hodgeSharp μ).toAddMonoidHom.toMultiplicative :=
+    P.hodgeSharp_surjective μ
   rwa [coinvariantsPoints_apply, coinvariantsPoints_apply, N.torusPoints_injective.eq_iff,
     MonoidHom.cancel_right hs] at h
 
 /-- The points attached to homomorphisms on the coinvariants are natural in the `k`-algebra. -/
 theorem mapValue_coinvariantsPoints {A A' : Type*} [CommRing A] [Algebra k A] [CommRing A']
     [Algebra k A'] (f : A →ₐ[k] A') (χ : Multiplicative (Representation.Coinvariants
-      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* Aˣ) :
-    f.mapValue (N.coinvariantsPoints a A χ) =
-      N.coinvariantsPoints a A' ((Units.map f.toMonoidHom).comp χ) := by
+      (P.fundamentalGroupRepresentation μ)) →* Aˣ) :
+    f.mapValue (N.coinvariantsPoints μ A χ) =
+      N.coinvariantsPoints μ A' ((Units.map f.toMonoidHom).comp χ) := by
   rw [coinvariantsPoints_apply, coinvariantsPoints_apply, N.mapValue_torusPoints,
     MonoidHom.comp_assoc]
 
 end Coinvariants
-
-section DualCenter
-
-variable [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  [ConnectedSpace (PrimeSpectrum H)] {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
-  (N : T.RootModel B b.flip)
-
-/-- The point of the dual torus given by a homomorphism `π₁ → Aˣ` is central in the dual group,
-where `π₁ = Y ⧸ ℤΦ^∨`. -/
-theorem isCentralPoint_torusPoints_comp_mkQ_corootSpan {A : Type*} [CommRing A] [Algebra k A]
-    (χ : Multiplicative (Y ⧸ P.corootSpan ℤ) →* Aˣ) : HopfAlgebra.IsCentralPoint
-      (N.torusPoints (χ.comp (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative)) :=
-  -- The root lattice of `P.flip` is the coroot lattice of `P` by `RootPairing.rootSpan_flip`, an
-  -- equality that holds by definition.
-  N.isCentralPoint_torusPoints_comp_mkQ χ
-
-variable (hZ : T.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H)
-include hZ
-
-/-- **The centre of the dual group is `Hom(π₁, 𝔾ₘ)`.** If the maximal torus of the dual group
-contains the centre, the central `A`-points of the dual group are the homomorphisms `π₁ → Aˣ`,
-where `π₁ = Y ⧸ ℤΦ^∨`. This is `centerPointsMulEquiv` for the root datum `P.flip`. It is natural in
-`A` by `mapValue_dualCenterPointsMulEquiv`. -/
-def dualCenterPointsMulEquiv (A : Type*) [CommRing A] [Algebra k A] :
-    (Multiplicative (Y ⧸ P.corootSpan ℤ) →* Aˣ) ≃* HopfAlgebra.center k H A :=
-  -- The root lattice of `P.flip` is the coroot lattice of `P` by definition.
-  N.centerPointsMulEquiv hZ A
-
-/-- The parametrization of the central points of the dual group is the one of `centerPointsMulEquiv`
-for the root datum `P.flip`, whose root lattice is the coroot lattice of `P`. -/
-theorem dualCenterPointsMulEquiv_def (A : Type*) [CommRing A] [Algebra k A] :
-    N.dualCenterPointsMulEquiv hZ A = N.centerPointsMulEquiv hZ A :=
-  (rfl)
-
-/-- The central point attached to `χ : π₁ → Aˣ` is the point of the dual torus given by `χ` on the
-classes of cocharacters. -/
-@[simp]
-theorem coe_dualCenterPointsMulEquiv_apply {A : Type*} [CommRing A] [Algebra k A]
-    (χ : Multiplicative (Y ⧸ P.corootSpan ℤ) →* Aˣ) :
-    (N.dualCenterPointsMulEquiv hZ A χ : WithConv (H →ₐ[k] A)) =
-      N.torusPoints (χ.comp (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) :=
-  -- The root lattice of `P.flip` is the coroot lattice of `P` by definition.
-  N.coe_centerPointsMulEquiv_apply hZ χ
-
-/-- The parametrization of the central points of the dual group is natural in the `k`-algebra. -/
-theorem mapValue_dualCenterPointsMulEquiv {A A' : Type*} [CommRing A] [Algebra k A] [CommRing A']
-    [Algebra k A'] (f : A →ₐ[k] A') (χ : Multiplicative (Y ⧸ P.corootSpan ℤ) →* Aˣ) :
-    f.mapValue (N.dualCenterPointsMulEquiv hZ A χ : WithConv (H →ₐ[k] A)) =
-      N.dualCenterPointsMulEquiv hZ A' ((Units.map f.toMonoidHom).comp χ) := by
-  rw [coe_dualCenterPointsMulEquiv_apply, coe_dualCenterPointsMulEquiv_apply,
-    N.mapValue_torusPoints, MonoidHom.comp_assoc]
-
-end DualCenter
 
 section PinnedAction
 
@@ -185,8 +129,8 @@ include L
 /-- **The action on the points given by `π₁` is dual to the action on `π₁`.** For `χ : π₁ → Aˣ`, an
 element `w` maps the point of the dual torus given by `χ` to the point given by `χ ∘ w⁻¹`, where `w`
 acts on `π₁ = Y ⧸ ℤΦ^∨` through its action on cocharacters. Over a field these points are central
-(`isCentralPoint_torusPoints_comp_mkQ_corootSpan`), and they are all central points if the torus
-contains the centre (`dualCenterPointsMulEquiv`). -/
+(`isCentralPoint_torusPoints_comp_mkQ`), and they are all central points if the torus contains the
+centre (`centerPointsMulEquiv`). -/
 theorem PinnedAction.pointsAction_torusPoints_comp_mkQ
     {A : Type*} [CommRing A] [Algebra k A] (w : W)
     (χ : Multiplicative (Y ⧸ P.corootSpan ℤ) →* Aˣ) :
@@ -235,7 +179,7 @@ include L hZ
 the centre, then for every `k`-algebra `A` the central `A`-points of `G'` fixed by `W` are the
 points of the dual torus given by homomorphisms `(π₁)_W → Aˣ`. -/
 theorem PinnedAction.range_coinvariantsPoints (A : Type*) [CommRing A] [Algebra k A] :
-    (N.coinvariantsPoints a A).range = HopfAlgebra.center k H A ⊓
+    (N.coinvariantsPoints (b.basedAut.subtype.comp a) A).range = HopfAlgebra.center k H A ⊓
       ⨅ w, fixedSubgroup (pointsAction L.coordinate A w : _ →* _) := by
   have := p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace
   ext g
@@ -251,11 +195,16 @@ theorem PinnedAction.range_coinvariantsPoints (A : Type*) [CommRing A] [Algebra 
       simp [RootPairing.hodgeSharp_apply]
     rw [coinvariantsPoints_apply, h, L.forall_pointsAction_torusPoints_comp_mkQ_eq_iff,
       MonoidHom.coinvariantsKer_le_ker_iff]
-    exact ⟨HopfAlgebra.mem_center.mpr (N.isCentralPoint_torusPoints_comp_mkQ_corootSpan _),
+    -- The root lattice of `P.flip` is the coroot lattice of `P` by definition, see
+    -- `RootPairing.rootSpan_flip`. So the statements on `P.flip` apply to `π₁`.
+    exact ⟨HopfAlgebra.mem_center.mpr (N.isCentralPoint_torusPoints_comp_mkQ _),
       fun w x ↦ by simp [-RootPairing.fundamentalGroupRepresentation_comp]⟩
   · rintro ⟨hg, hfix⟩
-    obtain ⟨χ, hχ⟩ := (N.dualCenterPointsMulEquiv hZ A).surjective ⟨g, hg⟩
-    obtain rfl := (N.coe_dualCenterPointsMulEquiv_apply hZ χ).symm.trans (congrArg Subtype.val hχ)
+    obtain ⟨χ, rfl⟩ : ∃ χ : Multiplicative (Y ⧸ P.corootSpan ℤ) →* Aˣ, N.torusPoints
+        (χ.comp (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) = g := by
+      obtain ⟨χ, hχ⟩ := (N.centerPointsMulEquiv hZ A).surjective ⟨g, hg⟩
+      -- Here too, the root lattice of `P.flip` is the coroot lattice of `P` by definition.
+      exact ⟨χ, (N.coe_centerPointsMulEquiv_apply hZ χ).symm.trans (congrArg Subtype.val hχ)⟩
     rw [L.forall_pointsAction_torusPoints_comp_mkQ_eq_iff,
       MonoidHom.coinvariantsKer_le_ker_iff] at hfix
     let ψ := Representation.Coinvariants.lift
@@ -277,7 +226,7 @@ def PinnedAction.coinvariantsPointsMulEquiv (A : Type*) [CommRing A] [Algebra k 
       (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* Aˣ) ≃*
       ↥(HopfAlgebra.center k H A ⊓
         ⨅ w, fixedSubgroup (pointsAction L.coordinate A w : _ →* _)) :=
-  (MonoidHom.ofInjective (N.coinvariantsPoints_injective a A)).trans
+  (MonoidHom.ofInjective (N.coinvariantsPoints_injective (b.basedAut.subtype.comp a) A)).trans
     (MulEquiv.subgroupCongr (L.range_coinvariantsPoints hZ A))
 
 /-- The fixed central point attached to `χ : (π₁)_W → Aˣ` is the point `coinvariantsPoints` of the
@@ -286,7 +235,8 @@ dual torus. -/
 theorem PinnedAction.coe_coinvariantsPointsMulEquiv_apply {A : Type*} [CommRing A] [Algebra k A]
     (χ : Multiplicative (Representation.Coinvariants
       (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* Aˣ) :
-    (L.coinvariantsPointsMulEquiv hZ A χ : WithConv (H →ₐ[k] A)) = N.coinvariantsPoints a A χ := by
+    (L.coinvariantsPointsMulEquiv hZ A χ : WithConv (H →ₐ[k] A)) =
+      N.coinvariantsPoints (b.basedAut.subtype.comp a) A χ := by
   rw [coinvariantsPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     MonoidHom.ofInjective_apply]
 

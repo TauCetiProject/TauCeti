@@ -88,8 +88,10 @@ theorem PinnedAction.inl_torusPoints_comp_mkQ_mem_center_iff
         χ.ker := by
   have := p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace
   rw [SemidirectProduct.inl_mem_center_iff, L.forall_pointsAction_torusPoints_comp_mkQ_eq_iff]
+  -- The root lattice of `P.flip` is the coroot lattice of `P` by definition, see
+  -- `RootPairing.rootSpan_flip`.
   exact and_iff_right (HopfAlgebra.center_le_center
-    (HopfAlgebra.mem_center.mpr (N.isCentralPoint_torusPoints_comp_mkQ_corootSpan χ)))
+    (HopfAlgebra.mem_center.mpr (N.isCentralPoint_torusPoints_comp_mkQ χ)))
 
 variable (hZ : p.torus.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H)
   (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
@@ -112,7 +114,8 @@ def PinnedAction.comapInlCenterMulEquiv :
 theorem PinnedAction.coe_comapInlCenterMulEquiv_apply
     (χ : Multiplicative (Representation.Coinvariants
       (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* kˣ) :
-    (L.comapInlCenterMulEquiv hZ hk χ : WithConv (H →ₐ[k] k)) = N.coinvariantsPoints a k χ := by
+    (L.comapInlCenterMulEquiv hZ hk χ : WithConv (H →ₐ[k] k)) =
+      N.coinvariantsPoints (b.basedAut.subtype.comp a) k χ := by
   rw [comapInlCenterMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     coe_coinvariantsPointsMulEquiv_apply]
 

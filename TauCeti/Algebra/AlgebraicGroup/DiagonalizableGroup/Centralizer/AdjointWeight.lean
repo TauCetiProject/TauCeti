@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.InfinitesimalNeighborhood
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
@@ -183,21 +183,11 @@ theorem charOfPoint_eq_one_of_isCentralPoint_mapDomain {k H X : Type*} [Field k]
     DiagonalizableGroup.charOfPoint t.ofConv x = 1 := by
   obtain ⟨v, hv, hv0⟩ :=
     (Submodule.ne_bot_iff _).mp (Derivation.mem_nontrivialAdjointWeights.mp hx).2
-  let := Derivation.adjointComodule (R := k) (H := H)
-  have hg : HopfAlgebra.IsCentralPoint
-      (Derivation.pointInCounitAlgebra A (BialgHom.mapDomain π t)) := by
-    convert ht.mapValue (Bialgebra.CounitAlgebra.algEquivSelf k H A).symm.toAlgHom using 1
-    ext h
-    apply (Bialgebra.CounitAlgebra.algEquivSelf k H A).injective
-    simp
-  -- The point fixes `1 ⊗ v` since it is central, and scales it by `t x` since `v` has weight `x`.
-  have hfix := (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A)).injective <|
-    (Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint
-      (CommAlgCat.of k A) (BialgHom.mapDomain π t) ((1 : A) ⊗ₜ[k] v)).trans
-      (Derivation.adDerivation_eq_self_of_isCentralPoint _ hg)
-  rw [BialgHom.mapDomain_apply, ofConv_toConv] at hfix
-  have hscale := (Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace π t.ofConv 1 hv).symm.trans
-    hfix
+  -- The point scales `1 ⊗ v` by `t x` since `v` has weight `x`, and fixes it since it is central.
+  have hscale := (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A)).injective <|
+    (Derivation.adDerivation_tmul_of_mem_adjointWeightSpace π t 1 hv).symm.trans <| by
+      rw [Derivation.adDerivation_pointsMulEquiv_symm,
+        Derivation.adjointRepresentation_eq_one_of_isCentralPoint ht, one_apply_eq_self]
   have hinj := Module.Flat.lTensor_preserves_injective_linearMap (M := A)
     (LinearMap.toSpanSingleton k _ v)
     (LinearMap.ker_eq_bot.mp (LinearMap.ker_toSpanSingleton k hv0))
