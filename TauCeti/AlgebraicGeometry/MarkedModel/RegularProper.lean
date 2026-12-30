@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Noetherian
+public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
@@ -18,9 +19,11 @@ import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
+import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
@@ -86,6 +89,12 @@ regular total space, that is, every morphism out of it to such a marked model is
 * `TauCeti.RegularProperModel.finite_setOf_not_smooth_and_irreducibleSpace_fiber`: over a Dedekind
   domain with fraction field `F`, a model of a smooth geometrically connected scheme has smooth
   irreducible fibre over all but finitely many maximal ideals.
+* `TauCeti.RegularProperModel.relativeDimensionLE_toBase` and
+  `TauCeti.RegularProperModel.topologicalKrullDim_X_le`: the fibres of a model have at most the
+  dimension of the generic fibre, and the total space at most that plus the dimension of the base.
+* `TauCeti.RegularProperModel.isMulTorsion_units_residueField`: if the residue fields of a Dedekind
+  base have torsion unit groups, so have those of a model of a curve at its points of codimension
+  two.
 * `TauCeti.RegularProperModel.finite_setOf_exists_ord_ne_zero`: a rational function has zeros or
   poles along the fibres over finitely many nonzero prime ideals of the base.
 * `TauCeti.RegularProperModel.exists_genericFibreInclusion_eq_or_exists_asIdeal_eq`: a
@@ -503,6 +512,75 @@ theorem exists_genericFibreInclusion_eq_or_exists_asIdeal_eq (M : RegularProperM
     exact .inl ⟨⟨x, by rw [← M.coheight_genericFibreInclusion, hx, y.property]⟩, hx⟩
   · exact .inr ⟨⟨_, (M.toBase y).isPrime, hy⟩, rfl⟩
 
+/-- **The fibres of a model are no larger than the generic fibre.** If `C` has dimension at most
+`d`, then so has every fibre of a regular proper model of `C`. -/
+theorem relativeDimensionLE_toBase (M : RegularProperModel O F C toField) {d : ℕ}
+    (hC : topologicalKrullDim C ≤ d) : RelativeDimensionLE d M.toBase := by
+  have : IsDomain O := (IsFractionRing.injective O F).isDomain
+  rw [relativeDimensionLE_iff_topologicalKrullDim_fiber_genericPoint_le]
+  have h := topologicalKrullDim_fiber_of_isPullback M.isPullback_genericFibreInclusion
+    (genericPoint (Spec (.of F)))
+  have : IsDominant (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
+    ⟨RingHom.denseRange_comap_of_injective _ (IsFractionRing.injective O F)⟩
+  rw [topologicalKrullDim_fiber_of_subsingleton, Scheme.Hom.genericPoint_eq_of_isDominant] at h
+  exact h ▸ hC
+
+/-- The dimension of the total space of a regular proper model of `C` over a noetherian ring `O` is
+at most the sum of the dimensions of `C` and of `O`. -/
+theorem topologicalKrullDim_X_le [IsNoetherianRing O] (M : RegularProperModel O F C toField) :
+    topologicalKrullDim M.X ≤ topologicalKrullDim C + ringKrullDim O := by
+  have : IsDomain O := (IsFractionRing.injective O F).isDomain
+  induction h : topologicalKrullDim C with
+  | bot =>
+    have := topologicalKrullDim_eq_bot_iff.1 h
+    have : IsEmpty M.X := by
+      rw [← Set.univ_eq_empty_iff, ← M.genericFibreInclusion.denseRange.closure_range,
+        Set.range_eq_empty, closure_empty]
+    simp [topologicalKrullDim_eq_bot_iff.2 this]
+  | coe d =>
+    induction d with
+    | top =>
+      obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists.1
+        (ringKrullDim_eq_bot_iff_subsingleton.not.2 (not_subsingleton O))
+      rw [← hn, ← WithBot.coe_add, top_add]
+      exact le_top
+    | coe d =>
+      have := M.relativeDimensionLE_toBase (d := d) h.le
+      exact (topologicalKrullDim_le_add_of_relativeDimensionLE (d := d) M.toBase).trans_eq
+        ((add_comm _ _).trans (congrArg _ (topologicalKrullDim_Spec _)))
+
+/-- A regular proper model of a curve over a Dedekind domain has dimension at most two. -/
+theorem topologicalKrullDim_X_le_two [IsDedekindDomain O]
+    (M : RegularProperModel O F C toField) (hC : topologicalKrullDim C ≤ 1) :
+    topologicalKrullDim M.X ≤ 2 :=
+  M.topologicalKrullDim_X_le.trans
+    ((add_le_add hC (Ring.krullDimLE_iff.1 inferInstance)).trans_eq one_add_one_eq_two)
+
+/-- If the residue fields of the Dedekind domain `O` have torsion unit groups, then so have those of
+a regular proper model of a curve at the points of codimension two, which are closed points of the
+closed fibres. -/
+theorem isMulTorsion_units_residueField [IsDedekindDomain O]
+    (M : RegularProperModel O F C toField)
+    (hO : ∀ p : HeightOneSpectrum O, IsMulTorsion (O ⧸ p.asIdeal)ˣ)
+    (hC : topologicalKrullDim C ≤ 1) {x : M.X} (hx : Order.coheight x = 2) :
+    IsMulTorsion (M.X.residueField x)ˣ := by
+  have hp0 : (M.toBase x).asIdeal ≠ ⊥ := fun h ↦ by
+    obtain ⟨z, rfl⟩ := M.mem_range_genericFibreInclusion_iff.2 h
+    rw [coheight_genericFibreInclusion] at hx
+    have h2 := (coheight_le_topologicalKrullDim z).trans hC
+    rw [hx] at h2
+    exact absurd h2 (by decide)
+  let p : HeightOneSpectrum O := ⟨(M.toBase x).asIdeal, (M.toBase x).isPrime, hp0⟩
+  have hmax : (M.toBase x).asIdeal.IsMaximal := p.isMaximal
+  have hxc : IsClosed {x} := isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight (n := 2)
+    (M.topologicalKrullDim_X_le_two hC) hx.ge
+  let e := (RingEquiv.ofBijective _
+    (Ideal.bijective_algebraMap_quotient_residueField (M.toBase x).asIdeal)).trans
+      (Scheme.Spec.residueFieldIso (.of O) (M.toBase x)).commRingCatIsoToRingEquiv.symm
+  exact M.toBase.isMulTorsion_units_residueField_of_isClosed hxc
+    ((hO p).of_surjective (f := (Units.mapEquiv e.toMulEquiv).toMonoidHom)
+      (Units.mapEquiv e.toMulEquiv).surjective)
+
 section Integral
 
 variable [IsIntegral C] (M : RegularProperModel O F C toField)
@@ -536,6 +614,16 @@ theorem functionFieldEquiv_symm_apply (g : M.X.functionField) :
     M.functionFieldEquiv.symm g = M.genericFibreInclusion.functionFieldMap g := by
   rw [RingEquiv.symm_apply_eq, functionFieldEquiv_functionFieldMap]
 
+/-- The generic point of the total space is the image of the generic point of `C`, seen on
+`Spec M.X.functionField` through `functionFieldEquiv`. -/
+@[reassoc (attr := simp)]
+theorem SpecMap_functionFieldEquiv_fromSpecFunctionField_genericFibreInclusion :
+    Spec.map (CommRingCat.ofHom (M.functionFieldEquiv : C.functionField →+* M.X.functionField)) ≫
+      Scheme.fromSpecFunctionField C ≫ M.genericFibreInclusion =
+        Scheme.fromSpecFunctionField M.X := by
+  rw [functionFieldEquiv, Scheme.Hom.functionFieldEquiv_symm_toRingHom, CommRingCat.ofHom_hom,
+    ← Category.assoc, ← Scheme.Hom.fromBaseFunctionField_def, Scheme.Hom.fromBaseFunctionField_comp]
+
 /-- **Orders on the generic fibre.** The order at a point `x` of the marked generic fibre of a
 rational function on the model is its order on `C`. -/
 @[simp]
@@ -552,14 +640,11 @@ domain) such that `f` has nonzero order at some codimension-one point over `p`. 
 theorem finite_setOf_exists_ord_ne_zero [IsNoetherianRing O] (f : C.functionField) :
     {p : HeightOneSpectrum O | ∃ y : CodimensionOnePoint M.X,
       (M.toBase y).asIdeal = p.asIdeal ∧ M.X.ord (M.functionFieldEquiv f) y ≠ 0}.Finite := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  have h := (SchemeWeilDivisor.finite_support_orderAt (Additive.ofMul
-    (Units.map (M.functionFieldEquiv : C.functionField →* M.X.functionField) (.mk0 f hf)))).image
-      fun y : CodimensionOnePoint M.X ↦ (M.toBase y).asIdeal
+  have h := (SchemeWeilDivisor.finite_setOf_ord_ne_zero (M.functionFieldEquiv f)).image
+    fun y : CodimensionOnePoint M.X ↦ (M.toBase y).asIdeal
   refine (h.preimage HeightOneSpectrum.asIdeal_injective.injOn).subset ?_
   rintro p ⟨y, hp, hy⟩
-  exact ⟨y, by simpa [SchemeWeilDivisor.orderAt_apply] using hy, hp⟩
+  exact ⟨y, hy, hp⟩
 
 /-- **Units of the base have order zero on a model**, at every point of the total space. -/
 theorem ord_functionFieldEquiv_algebraMap_units [IsNoetherianRing O] [C.Over (Spec (.of F))]

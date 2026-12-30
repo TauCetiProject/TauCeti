@@ -518,8 +518,6 @@ variable
       Complex.I) z) (G' R z y) y)
   (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ LG)
   (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-  (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-    (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)) y)
   (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
     (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
       Complex.I)) y)
@@ -768,7 +766,7 @@ theorem eventually_eq_preglueComposition_add_continuousValue_of_tendsto {r₀ : 
 
 include hq hrq hr hab hHa hHb hHaper hHbper hJb hJa hJbT hJaT hJainf hW hJbe hJae hK hKW hJbt hJat
   hLb hLa hndb hnda hx hxper hxK hy hyper hyK hy' hy'per hy'K hu hu' huF hu'F hκ₀ hux huy hu'x hu'y
-  hp hpt hJ₁ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQu hQu' hR hw hwF
+  hp hpt hJ₁ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQu hQu' hR hw hwF
 
 /-- **Floer solutions on plumbed spheres converging to two regular pairs of pants broken at an orbit
 are glued solutions.** Let `H_a`, `H_b` be `C³` Hamiltonians of period one with `H_b(q) = H_a(∞)`,
@@ -970,7 +968,7 @@ exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueCom
       ((hJ₁.and (eventually_gt_atTop 2)).mono fun _ h ↦
         ω.continuousOn_floerConformalZerothOrder_plumbedPerturbation hq hrq hr hab hHaper hHbper
           hHa₁ hHb₁ (by linarith [h.2]) h.1.continuousOn) hJ'c hG'c hJC hJ hJ'K hJ'L
-      hG hG'K hG'L hKs hKt hQ hu hu' hR (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim⟩
+      hG hG'K hG'L hKt hQ hu hu' hR (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim⟩
 
 end Regular
 

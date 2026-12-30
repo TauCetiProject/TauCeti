@@ -8,9 +8,11 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.FieldTheory.IsSepClosed
+public import TauCeti.AlgebraicGeometry.ResidueDegree
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Morphisms out of an étale scheme over a field are determined by geometric points
@@ -30,6 +32,8 @@ yet its inclusion into the additive group is not the zero homomorphism.
 
 * `TauCeti.AlgebraicGeometry.hom_ext_of_etale_of_isSepClosed`: morphisms from an étale `K`-scheme
   to a separated `K`-scheme agreeing on all `Ω`-valued points are equal.
+* `AlgebraicGeometry.Scheme.Hom.residueDegree_eq_one_of_etale_comp`: over a separably closed field,
+  the points in the image of a scheme that is étale over the field have residue degree one.
 
 ## References
 
@@ -64,3 +68,16 @@ theorem hom_ext_of_etale_of_isSepClosed {K Ω : Type u} [Field K] [Field Ω] [Is
     (hcover ▸ dense_univ) fun x ↦ congrArg CommaMorphism.left (h x)
 
 end TauCeti.AlgebraicGeometry
+
+/-- Let `X` be a scheme over a separably closed field and `g : Y ⟶ X` a morphism such that `Y` is
+étale over the field. Every point of `X` in the image of `g` has residue degree one. -/
+@[simp]
+theorem AlgebraicGeometry.Scheme.Hom.residueDegree_eq_one_of_etale_comp.{u}
+    {K : Type u} [Field K] [IsSepClosed K] {X Y : Scheme.{u}} (f : X ⟶ Spec (.of K)) (g : Y ⟶ X)
+    [Etale (g ≫ f)] (y : Y) : f.residueDegree (g y) = 1 := by
+  -- The point `y` is the image of a section of `Y`.
+  obtain ⟨s, hs, rfl⟩ := Scheme.exists_fac_of_etale_of_isSepClosed (g ≫ f) (𝟙 _) y
+    (Subsingleton.elim _ _)
+  rw [← Scheme.Hom.comp_apply]
+  exact TauCeti.AlgebraicGeometry.residueDegree_eq_one_of_section
+    ((Category.assoc _ _ _).trans hs) _
