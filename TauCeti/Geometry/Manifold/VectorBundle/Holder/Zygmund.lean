@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.BundleDistribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov
+public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
-import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov.OfSection
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 import TauCeti.Topology.VectorBundle.Section.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Atlas
 
 /-!
 # The Hölder–Zygmund spaces of sections are the Hölder spaces
@@ -83,8 +84,9 @@ The section reading as `χᵢ c⁻¹ ∑ⱼ Re gᵢⱼ eⱼ` in chart `i` and va
 continuous, where `eⱼ` is the predual basis of the model fibre and `c` the factor between two Haar
 measures. Each of them pairs a test as the sum of the real parts of the `gᵢⱼ` at its localizations
 (`TauCeti.FiniteBundleAtlas.ofSection_apply_eq_sum_re_testLocalization`), so the sum of these
-sections has distributional section `T`. Being continuous, it lies in
-`C^{k,α}(V)` by the first part.
+sections has distributional section `T`. Being continuous, it lies in `C^{k,α}(V)` by the first
+part. The same construction gives a `Cⁿ` section when the localizations are `Cⁿ` functions
+(`TauCeti.FiniteBundleAtlas.exists_contMDiff_ofSection_eq_of_localization_eq`).
 
 For the norms, the evaluation of the distributional section of `w` at a test `ψ` is bounded by a
 multiple of the supremum of the readings of `w` in the charts of `A`
@@ -229,6 +231,47 @@ private theorem ofSection_sqrtNormalized_smul_chartSection_apply (i : Fin A.n)
   rw [A.coord_sqrtNormalized_smul_chartSection ρ hρ _ hyi]
   simp only [Basis.sumReSmulPredualVector_apply, hy]
 
+/-- **Sections from regular localizations.** Let `T` be a distributional section of `V` whose
+localizations, for the square chart partition built from the finite bundle atlas `A` and a
+subordinate partition of unity, are the tempered distributions of bounded continuous functions
+`gᵢⱼ` of class `Cⁿ`. Then `T` is the distributional section of a `Cⁿ` section. -/
+theorem exists_contMDiff_ofSection_eq_of_localization_eq {n : ℕ∞}
+    {T : BundleDistribution 𝓘(ℝ, E) M F V} {g : Fin A.n → Fin (finrank ℝ (F →L[ℝ] ℝ)) → E →ᵇ ℂ}
+    (hg : ∀ i j, (𝒫).localization i j T =
+      ((BoundedContinuousFunction.toLpTop volume ℂ (g i j) : Lp ℂ ∞ volume) : 𝓢'(E, ℂ)))
+    (hgn : ∀ i j, ContDiff ℝ n (g i j)) :
+    ∃ s : ∀ x, V x, ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n
+      (fun x ↦ TotalSpace.mk' F x (s x)) ∧ BundleDistribution.ofSection 𝓘(ℝ, E) F s = T := by
+  -- The section `∑ᵢ uᵢ`, where `uᵢ` reads as `ρᵢ • c⁻¹ • ∑ⱼ Re gᵢⱼ • eⱼ` in chart `i`.
+  set c := Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E)
+  let u (i : Fin A.n) : ∀ x, V x := fun x ↦ ρ.sqrtNormalized i x •
+    A.chartSection i
+      ((finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector (c : ℝ)⁻¹ fun j y ↦ g i j y) x
+  have := IsManifold.of_le (I := 𝓘(ℝ, E)) (M := M) (m := n) (n := ∞) (by exact_mod_cast le_top)
+  have := ContMDiffVectorBundle.of_le (F := F) (E := V) (IB := 𝓘(ℝ, E)) (m := n) (n := ∞)
+    (by exact_mod_cast le_top)
+  have hG (i : Fin A.n) : ContDiff ℝ n
+      ((finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector (c : ℝ)⁻¹ fun j y ↦ g i j y) := by
+    rw [funext (Basis.sumReSmulPredualVector_apply _ _ _)]
+    exact contDiff_const.smul (.sum fun j _ ↦
+      (Complex.reCLM.contDiff.comp (hgn i j)).smul contDiff_const)
+  have hu (i : Fin A.n) : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n
+      fun x ↦ TotalSpace.mk' F x (u i x) :=
+    A.contMDiff_smul_chartSection ((ρ.sqrtNormalized i).contMDiff.of_le (by exact_mod_cast le_top))
+      (A.image i).isOpen
+      ((hρ.tsupport_sqrtNormalized_subset i).trans (A.dom_subset_dom_inter_preimage_image i))
+      (hG i).contDiffOn
+  refine ⟨fun x ↦ ∑ i, u i x, .sum_section fun i _ ↦ hu i, ?_⟩
+  -- It reconstructs `T` from its localizations.
+  ext ψ
+  rw [BundleDistribution.ofSection_sum _ fun i _ ↦ (hu i).continuous.locallyIntegrableSection _,
+    ← (𝒫).reconstruction_localization T,
+    SquareChartPartition.reconstruction_apply, Fintype.sum_prod_type]
+  simp only [FunLike.coe_sum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [ofSection_sqrtNormalized_smul_chartSection_apply ρ hρ i _ (hu i).continuous]
+  simp_rw [hg i]
+
 end Surjective
 
 open MeasureTheory Module in
@@ -247,31 +290,11 @@ theorem exists_memHolderSection_ofSection_eq (hα0 : 0 < α) (hα1 : α < 1)
     ((B.memBesov_iff_memBesov φ _).1 hT).mono (le_add_of_nonneg_left k.cast_nonneg) le_rfl
   choose g hg using fun i j ↦
     (TemperedDistribution.memBesov_iff_exists_holderSpace φ hα0 hα1).1 (hP.localization i j)
-  -- The section `∑ᵢ uᵢ`, where `uᵢ` reads as `ρᵢ • c⁻¹ • ∑ⱼ Re gᵢⱼ • eⱼ` in chart `i`.
-  set c := Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E)
-  let u (i : Fin A.n) : ∀ x, V x := fun x ↦ ρ.sqrtNormalized i x •
-    A.chartSection i
-      ((finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector (c : ℝ)⁻¹
-        fun j y ↦ (g i j).toBoundedContinuousFunction y) x
-  have hu (i : Fin A.n) : Continuous fun x ↦ TotalSpace.mk' F x (u i x) :=
-    contMDiff_zero_iff.1 (A.contMDiff_smul_chartSection (n := 0)
-      ((ρ.sqrtNormalized i).contMDiff.of_le bot_le) (A.image i).isOpen
-      ((hρ.tsupport_sqrtNormalized_subset i).trans (A.dom_subset_dom_inter_preimage_image i))
-      (contDiff_zero.2 ((finBasis ℝ (F →L[ℝ] ℝ)).continuous_sumReSmulPredualVector _ fun j ↦
-        (g i j).toBoundedContinuousFunction.continuous)).contDiffOn)
-  have hs : Continuous fun x ↦ TotalSpace.mk' F x (∑ i, u i x) :=
-    continuous_iff_continuousAt.2 fun x ↦ ContinuousAt.sum_section ℝ fun i _ ↦ (hu i).continuousAt
-  -- It reconstructs `T` from its localizations.
-  have hsT : BundleDistribution.ofSection 𝓘(ℝ, E) F (fun x ↦ ∑ i, u i x) = T := by
-    ext ψ
-    rw [BundleDistribution.ofSection_sum _ fun i _ ↦ (hu i).locallyIntegrableSection _,
-      ← (A.dualDensitySquareChartPartition ρ hρ).reconstruction_localization T,
-      SquareChartPartition.reconstruction_apply, Fintype.sum_prod_type]
-    simp only [FunLike.coe_sum, Finset.sum_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [ofSection_sqrtNormalized_smul_chartSection_apply ρ hρ i _ (hu i)]
-    simp_rw [hg i]
-  exact ⟨_, (memBesov_ofSection_iff_memHolderSection B φ hα0 hα1 hs).1 (hsT ▸ hT), hsT⟩
+  obtain ⟨s, hs, hsT⟩ := A.exists_contMDiff_ofSection_eq_of_localization_eq ρ hρ (n := 0)
+    (g := fun i j ↦ (g i j).toBoundedContinuousFunction) (fun i j ↦ (hg i j).symm)
+    fun i j ↦ contDiff_zero.2 (g i j).toBoundedContinuousFunction.continuous
+  exact ⟨s, (memBesov_ofSection_iff_memHolderSection B φ hα0 hα1
+    (contMDiff_zero_iff.1 hs)).1 (hsT ▸ hT), hsT⟩
 
 /-- **The Hölder–Zygmund distributional sections are the Hölder sections.** For `0 < α < 1`, a
 distributional section of `V` is `B^{k+α}_{∞,∞}`, that is in the Hölder–Zygmund space `𝒞^{k+α}`,
