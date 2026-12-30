@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdjoinRoot.Factors
-import TauCeti.Algebra.GroupWithZero.Units.CardPowEq
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.EulerCriterion
 import TauCeti.FieldTheory.Finite.Irreducible
+import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.Polynomial.DegreeLT
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Equal-degree splitting for odd `q`
@@ -110,18 +111,19 @@ theorem ncard_signs_mul_two_pow (hq : Odd (Nat.card K)) {d : ℕ} (hsq : Squaref
   have hF (p : f.Factors) : ringChar (AdjoinRoot (p : K[X])) ≠ 2 :=
     TauCeti.FiniteField.ringChar_ne_two_of_odd_card ((hcard p).symm ▸ hq.pow)
   have he (p : f.Factors) : e = (Nat.card (AdjoinRoot (p : K[X])) - 1) / 2 := by rw [hcard]
+  have hdvd (p : f.Factors) : e ∣ Nat.card (AdjoinRoot (p : K[X])) - 1 :=
+    ⟨2, by rw [hcard]; omega⟩
+  have he0 (p : f.Factors) : e ≠ 0 :=
+    (Nat.pos_of_dvd_of_pos (hdvd p) (Nat.sub_pos_of_lt Finite.one_lt_card)).ne'
   -- At each factor, the condition on the residue `y` prescribes the value `±1` of `y ^ e`.
   have key (p : f.Factors) (y : AdjoinRoot (p : K[X])) :
       (y ≠ 0 ∧ (y ^ e = 1 ↔ (p : K[X]) ∈ S)) ↔ y ^ e = if (p : K[X]) ∈ S then 1 else -1 := by
-    rw [he p]
     by_cases hp : (p : K[X]) ∈ S
     · simp only [hp, iff_true, ite_true, and_iff_right_iff_imp]
       rintro h rfl
-      have h1 := Finite.one_lt_card (α := AdjoinRoot (p : K[X]))
-      rw [hcard] at h1
-      rw [zero_pow (by rw [hcard]; omega)] at h
+      rw [zero_pow (he0 p)] at h
       exact zero_ne_one h
-    · simp only [hp, iff_false, ite_false]
+    · simp only [hp, iff_false, ite_false, he p]
       exact (TauCeti.FiniteField.pow_card_sub_one_div_two_eq_neg_one_iff (hF p)).symm
   have hset : {a : K[X] | a.degree < f.natDegree ∧ IsCoprime a f ∧ ∀ g ∈ normalizedFactors f,
       (g ∣ a ^ e - 1 ↔ g ∈ S)} = {a : K[X] | a.degree < f.natDegree ∧
@@ -134,10 +136,12 @@ theorem ncard_signs_mul_two_pow (hq : Odd (Nat.card K)) {d : ℕ} (hsq : Squaref
       map_pow, map_one, sub_eq_zero, Ne]
   have hcount (p : f.Factors) :
       {y : AdjoinRoot (p : K[X]) | y ^ e = if (p : K[X]) ∈ S then 1 else -1}.ncard = e := by
-    rw [he p]
     split_ifs
-    · exact TauCeti.ncard_pow_eq_one ⟨2, by rw [hcard]; omega⟩
-    · exact TauCeti.FiniteField.ncard_pow_card_sub_one_div_two_eq_neg_one (hF p)
+    · obtain ⟨ζ, hζ⟩ := TauCeti.exists_isPrimitiveRoot_of_dvd_natCard_sub_one
+        (F := AdjoinRoot (p : K[X])) (hdvd p)
+      exact hζ.ncard_setOf_pow_eq_one (he0 p)
+    · rw [he p]
+      exact TauCeti.FiniteField.ncard_pow_card_sub_one_div_two_eq_neg_one (hF p)
   rw [hset, AdjoinRoot.ncard_degree_lt_forall_mk_mem hsq, Finset.prod_congr rfl fun p _ ↦ hcount p,
     Finset.prod_const, Finset.card_univ, Factors.normalizedFactors_eq_map_univ_val hsq,
     Multiset.card_map, Finset.card_val, Finset.card_univ, ← mul_pow]
