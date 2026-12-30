@@ -105,11 +105,11 @@ theorem hasDerivAt_inner_sphereProductFlow (ht₁ : t < r₁ ^ 2 / 2) (ht₂ : t
   · have h := ricciTensor_sphereRoundMetricOfRadius hr₁ p.1
       (TauCeti.Manifold.tangentSpaceProdEquiv p u).1 (TauCeti.Manifold.tangentSpaceProdEquiv p v).1
     norm_num only [Nat.cast_ofNat, one_div] at h
-    exact h
+    simpa only [ContMDiffRiemannianMetric.ricciTensor_def] using h
   · have h := ricciTensor_sphereRoundMetricOfRadius hr₂ p.2
       (TauCeti.Manifold.tangentSpaceProdEquiv p u).2 (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
     norm_num only [Nat.cast_ofNat, one_div] at h
-    exact h
+    simpa only [ContMDiffRiemannianMetric.ricciTensor_def] using h
 
 /-- The two scalar curvatures add, each with its own shrinking squared radius. -/
 @[simp]

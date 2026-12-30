@@ -49,6 +49,10 @@ are then compact. The definition of the operator only needs `F` to be a Banach s
 * `TauCeti.WeakDerivStep.weakFDeriv_lineSuperposition_ae`: the chain rule for its weak derivative.
 * `TauCeti.WeakDerivStep.contDiffOn_lineSuperposition`: if `ψ` is `C^{n+1}` on `O`, then the
   superposition operator is `C^n` on the paths with graph in `O`.
+* `TauCeti.WeakDerivStep.contDiffOn_prev_lineSuperposition`,
+  `TauCeti.WeakDerivStep.hasFDerivAt_prev_lineSuperposition`: with values in `Lᵖ(ℝ, G)`, the
+  superposition operator is as regular as `ψ`, and its derivative is multiplication by the partial
+  derivative of `ψ` in space.
 
 ## References
 
@@ -632,6 +636,56 @@ theorem weakFDeriv_lineSuperposition_ae (hψ : ContDiffOn ℝ 1 ψ O) (ha : ψ (
   obtain ⟨η, hη, -, hη'⟩ := exists_forall_toZeroAtInfty_eq hp h hO hψ ha hb hξ
   rw [lineSuperposition_eq_of_forall hp hη, hη']
   exact coeFn_derivLp hp h hO hψ hξ
+
+/-- Near a path with graph in `O`, the `Lᵖ` component of the superposition operator is the class of
+the composite. -/
+private theorem eventuallyEq_prev_lineSuperposition (hψ : ContDiffOn ℝ 1 ψ O) (ha : ψ (a, 0) = 0)
+    (hb : ψ (b, 0) = 0) {ξ₀ : SobolevPath p F} (hξ₀ : ∀ s, (s, toZeroAtInfty hp ξ₀ s) ∈ O) :
+    (fun ξ ↦ prev _ (lineSuperposition hp ψ ξ)) =ᶠ[𝓝 ξ₀] valueLp hp ψ := by
+  filter_upwards [(isOpen_setOf_forall_mk_mem hp h hO).mem_nhds hξ₀] with ξ hξ
+  obtain ⟨η, hη, hη₁, -⟩ := exists_forall_toZeroAtInfty_eq hp h hO hψ ha hb hξ
+  rw [lineSuperposition_eq_of_forall hp hη, hη₁]
+
+/-- **The derivative of the superposition operator with values in `Lᵖ`** is multiplication by the
+partial derivative of `ψ` in the space variable. If `ψ` is `C¹` on `O`, stationary at the ends, and
+vanishes at the origin there, then at a path `ξ₀` with graph in `O` the map `ξ ↦ ψ (·, ξ)` into
+`Lᵖ(ℝ, G)` has derivative `L`, for the bounded operator `L` given almost everywhere by
+`L η s = Dψ (s, ξ₀ s) (0, η s)`. -/
+theorem hasFDerivAt_prev_lineSuperposition (hψ : ContDiffOn ℝ 1 ψ O) (ha : ψ (a, 0) = 0)
+    (hb : ψ (b, 0) = 0) {ξ₀ : SobolevPath p F} (hξ₀ : ∀ s, (s, toZeroAtInfty hp ξ₀ s) ∈ O)
+    {L : SobolevPath p F →L[ℝ] Lp G p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hL : ∀ η, L η =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
+      fderiv ℝ ψ (s, toZeroAtInfty hp ξ₀ s) (0, toZeroAtInfty hp η s)) :
+    HasFDerivAt (fun ξ ↦ prev _ (lineSuperposition hp ψ ξ)) L ξ₀ := by
+  have hLeq : L = valueFDeriv hp a b ψ ξ₀ := by
+    ext1 η
+    refine Lp.ext ?_
+    filter_upwards [hL η, coeFn_valueFDeriv hp h hO hψ hξ₀ η] with s h₁ h₂
+    rw [h₁, h₂, spaceFDeriv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
+  rw [hLeq]
+  exact (hasFDerivAt_valueLp hp h hO hψ ha hb hξ₀).congr_of_eventuallyEq
+    (eventuallyEq_prev_lineSuperposition hp h hO hψ ha hb hξ₀)
+
+/-- **Regularity of the superposition operator with values in `Lᵖ`.** Let `F` be finite-dimensional
+(proper). If `ψ` is `C^n`, `n ≥ 1`, on the open set `O`, stationary at the ends, and vanishes at the
+origin there, then `ξ ↦ ψ (·, ξ)` is `C^n` from the paths with graph in `O` to `Lᵖ(ℝ, G)`. Unlike in
+`TauCeti.WeakDerivStep.contDiffOn_lineSuperposition`, no derivative is lost. -/
+theorem contDiffOn_prev_lineSuperposition {n : ℕ∞} (hn : 1 ≤ n) (hψ : ContDiffOn ℝ n ψ O)
+    (ha : ψ (a, 0) = 0) (hb : ψ (b, 0) = 0) :
+    ContDiffOn ℝ n (fun ξ : SobolevPath p F ↦ prev _ (lineSuperposition hp ψ ξ))
+      {ξ | ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O} := by
+  have hψ₁ : ContDiffOn ℝ 1 ψ O := hψ.of_le (by exact_mod_cast hn)
+  have key (k : ℕ) (hk : ContDiffOn ℝ (k + 1) ψ O) :
+      ContDiffOn ℝ (k + 1) (fun ξ : SobolevPath p F ↦ prev _ (lineSuperposition hp ψ ξ))
+        {ξ | ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O} := fun ξ₀ hξ₀ ↦
+    ((contDiffAt_valueLp hp h hO hk ha hb hξ₀).congr_of_eventuallyEq
+      (eventuallyEq_prev_lineSuperposition hp h hO hψ₁ ha hb hξ₀)).contDiffWithinAt
+  induction n using ENat.recTopCoe with
+  | top =>
+    exact contDiffOn_infty.2 fun k ↦ (key k (hψ.of_le (by exact_mod_cast le_top))).of_le (by simp)
+  | coe n =>
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (by exact_mod_cast hn : 1 ≤ n)
+    exact_mod_cast key k (by exact_mod_cast hψ)
 
 /-- The regularity of the superposition operator, for a finite order. -/
 private theorem contDiffOn_lineSuperposition_nat {n : ℕ} (hψ : ContDiffOn ℝ (n + 1) ψ O)

@@ -26,10 +26,15 @@ matrix. Here `diag(z, 1)` is read in `U(n + 1)^Φ` through
 * `TauCeti.CMType.exists_eq_smul_of_intertwines_blockSuccWeightRep`: the same for
   `TauCeti.CMType.blockSuccWeightRep`, the weight representation read through `blockSuccEquiv`,
   with the multiple written as a linear map on Weyl coordinates.
+* `TauCeti.CMType.coords_branchingIntertwiner`: the branching intertwiner acts on Weyl
+  coordinates by its matrix.
 
 ## Main definitions
 
 * `TauCeti.CMType.blockSuccWeightRep`: `ρ_{ν,e}` on the group of `n` and one definite line.
+* `TauCeti.CMType.branchingIntertwiner`: for an equivariant branching matrix `br`, the linear map
+  with matrix `br` in Weyl coordinates, as an intertwining map from `z ↦ ρ_{ν,e}(diag(z, 1))` to
+  `ρ_{κ₀,e}`.
 
 ## Attribution
 
@@ -160,6 +165,48 @@ theorem exists_eq_smul_of_intertwines_blockSuccWeightRep {n : ℕ}
     simpa only [blockSuccWeightRep_apply] using hT z w
   refine ⟨C, LinearMap.ext fun w ↦ DualWeylModule.WeylCoord.ext ?_⟩
   rw [hC, LinearMap.smul_apply, DualWeylModule.WeylCoord.coords_smul,
+    DualWeylModule.WeylCoord.coords_arrowCongr_toLin']
+
+/-- **The branching intertwiner.** Let `br` be a matrix from the coordinates of the weight `ν` of
+`U(n + 1)` to those of `κ₀` of `U(n)` with `br ρ_ν(glBlockSucc g) = ρ_{κ₀}(g) br` for every family
+`g` of invertible matrices. The linear map with matrix `br` in Weyl coordinates intertwines
+`z ↦ ρ_{ν,e}(diag(z, 1))`, for `blockSuccWeightRep`, with the weight representation `ρ_{κ₀,e}` of
+`U(n)^Φ`. When at every place `τ` the diagram `ν τ` has at most `n + 1` rows, `κ₀ τ` has at
+most `n` rows, and the highest weights of `κ₀ τ` and `ν τ`, both shifted by `e τ`, interlace, a
+nonzero such `br` exists by
+`TauCeti.DualWeylModule.exists_ne_zero_prodSchurRep_glBlockSucc_equivariant`. -/
+noncomputable def branchingIntertwiner {n : ℕ} {ν κ₀ : InfinitePlace E → YoungDiagram}
+    [∀ τ, DecidableEq (BoundedSSYT (n + 1) (ν τ))] [∀ τ, DecidableEq (BoundedSSYT n (κ₀ τ))]
+    (e : InfinitePlace E → ℤ)
+    (br : Matrix (∀ τ, BoundedSSYT n (κ₀ τ)) (∀ τ, BoundedSSYT (n + 1) (ν τ)) ℂ)
+    (hbr : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
+      br * (DualWeylModule.prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
+          (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
+        (DualWeylModule.prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) * br) :
+    Representation.IntertwiningMap (MonoidHom.comp (Φ.blockSuccWeightRep n ν e)
+      (MonoidHom.comp (infiniteAdelicUnitaryGroup.sumHom E 1 1)
+        (MonoidHom.inl _ _))) (Φ.schurWeightRep n κ₀ e) :=
+  LinearMap.intertwiningMap_of_isIntertwiningMap _ _
+    ((DualWeylModule.WeylCoord.toCoords _ ν).symm.arrowCongr
+      (DualWeylModule.WeylCoord.toCoords _ κ₀).symm (Matrix.toLin' br))
+    fun z w ↦ DualWeylModule.WeylCoord.ext <| by
+      simp only [MonoidHom.comp_apply, MonoidHom.inl_apply, blockSuccWeightRep_apply,
+        DualWeylModule.WeylCoord.coords_arrowCongr_toLin', coords_schurWeightRep_apply,
+        unitaryAt_blockSuccEquiv_sumHom, RingHom.map_glBlockSucc, mulVec_mulVec, hbr]
+
+/-- The branching intertwiner acts on Weyl coordinates by `br`. -/
+@[simp]
+theorem coords_branchingIntertwiner {n : ℕ} {ν κ₀ : InfinitePlace E → YoungDiagram}
+    [∀ τ, DecidableEq (BoundedSSYT (n + 1) (ν τ))] [∀ τ, DecidableEq (BoundedSSYT n (κ₀ τ))]
+    (e : InfinitePlace E → ℤ)
+    (br : Matrix (∀ τ, BoundedSSYT n (κ₀ τ)) (∀ τ, BoundedSSYT (n + 1) (ν τ)) ℂ)
+    (hbr : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
+      br * (DualWeylModule.prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
+          (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
+        (DualWeylModule.prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) * br)
+    (w : DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n + 1) ν) :
+    (Φ.branchingIntertwiner e br hbr w).coords = br *ᵥ w.coords := by
+  simp only [branchingIntertwiner, LinearMap.toIntertwiningMap,
     DualWeylModule.WeylCoord.coords_arrowCongr_toLin']
 
 end CMType

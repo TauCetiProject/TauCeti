@@ -11,7 +11,7 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.Analysis.Normed.Ring.UnitBall
-import TauCeti.RingTheory.Norm.Minpoly
+import TauCeti.RingTheory.Norm.Minpoly.Basic
 
 /-!
 # Basic properties of polynomial spectral values and spectral norms
