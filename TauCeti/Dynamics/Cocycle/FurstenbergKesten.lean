@@ -10,6 +10,8 @@ public import TauCeti.Dynamics.Cocycle.LyapunovExponent
 public import TauCeti.Dynamics.Cocycle.VolumeGrowth
 import Mathlib.Dynamics.Ergodic.Function
 import TauCeti.Dynamics.BirkhoffSum.Integrable
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
+import TauCeti.Probability.Ergodic.InfiniteMeasure
 import TauCeti.Probability.Ergodic.Kingman
 
 /-!
@@ -30,6 +32,12 @@ sums of `k (log⁺ ‖A‖ + log⁺ ‖A⁻¹‖)`, so its terms are integrable 
 For `k > dim E` the exterior power vanishes, and all the statements hold with the value `0` by the
 convention `Real.log 0 = 0`.
 
+The almost everywhere convergence and the integrability of the limits hold for every invariant
+measure, finite or not. By
+`MeasureTheory.MeasurePreserving.exists_monotone_invariant_tendsto_birkhoffAverage_norm` they
+reduce to the finite case: outside countably many invariant sets of finite measure the Birkhoff
+averages of `k (log⁺ ‖A‖ + log⁺ ‖A⁻¹‖)`, and hence the growth rates, tend to `0`.
+
 Once the limits exist, the log-concavity of `k ↦ log ‖⋀ᵏ A_n‖` passes to them, so the exponents
 are almost everywhere in decreasing order. The rates and the exponents are almost everywhere
 invariant under `T` as soon as the generator is almost everywhere invertible. Under the
@@ -40,6 +48,9 @@ almost everywhere constant for ergodic `T`.
 
 * `MeasureTheory.MeasurePreserving.tendsto_lyapunovSum`: **the Furstenberg–Kesten theorem** for
   every exterior power.
+* `MeasureTheory.MeasurePreserving.ae_tendsto_lyapunovSum`,
+  `MeasureTheory.MeasurePreserving.integrable_lyapunovSum`: the almost everywhere convergence and
+  the integrability of the limits, for an arbitrary invariant measure.
 * `MeasureTheory.MeasurePreserving.tendsto_log_norm_cocycle`: the two extremal exponents.
 * `MeasureTheory.MeasurePreserving.tendsto_integral_log_norm_cocycle`: `(1 / n) log ‖A_n‖`
   converges in `L¹` to the top exponent, and its integral to the integral of the top exponent.
@@ -139,22 +150,84 @@ theorem tendsto_lyapunovSum [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ
     rw [hgx]
   · rwa [integral_congr_ae hg_eq]
 
-/-- Under the Furstenberg–Kesten hypotheses, each Lyapunov exponent is integrable,
-in particular almost everywhere measurable. -/
-theorem integrable_lyapunovExponent [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
+/-- **Almost everywhere convergence in the Furstenberg–Kesten theorem**, for an arbitrary invariant
+measure: under the integrability hypotheses of
+`MeasureTheory.MeasurePreserving.tendsto_lyapunovSum`, `(1 / n) log ‖⋀ᵏ A_n‖` converges almost
+everywhere to `lyapunovSum A T k`. -/
+theorem ae_tendsto_lyapunovSum (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ)
+    (hinv : ∀ᵐ x ∂μ, IsUnit (A x)) (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
+    (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) (k : ℕ) :
+    ∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm k (cocycle A T n x))) atTop
+      (𝓝 (lyapunovSum A T k x)) := by
+  set u : Ω → ℝ := fun y ↦ k * (Real.posLog ‖A y‖ + Real.posLog ‖(A y)⁻¹ʳ‖)
+  have hu : Integrable u μ := (hA₁.add hA₂).const_mul (k : ℝ)
+  obtain ⟨S, -, hS, h₀⟩ := hT.exists_monotone_invariant_tendsto_birkhoffAverage_norm hu.norm
+  -- On the invariant sets `S j` of finite measure the theorem applies.
+  have hmem : ∀ᵐ x ∂μ.restrict (⋃ j, S j), Tendsto (fun n : ℕ ↦
+      (n : ℝ)⁻¹ * Real.log (wedgeNorm k (cocycle A T n x))) atTop (𝓝 (lyapunovSum A T k x)) := by
+    refine (ae_restrict_iUnion_iff _ _).2 fun j ↦ ?_
+    obtain ⟨hSm, hfin, hpre⟩ := hS j
+    have : IsFiniteMeasure (μ.restrict (S j)) := isFiniteMeasure_restrict.2 hfin.ne
+    have hTj : MeasurePreserving T (μ.restrict (S j)) (μ.restrict (S j)) := by
+      simpa only [hpre] using hT.restrict_preimage₀ hSm
+    exact (hTj.tendsto_lyapunovSum hA.restrict (ae_restrict_of_ae hinv) hA₁.integrableOn
+      hA₂.integrableOn k).1
+  filter_upwards [(ae_restrict_iff'₀ (.iUnion fun j ↦ (hS j).1)).1 hmem,
+    ae_all_iff.2 (hT.quasiMeasurePreserving.ae_abs_log_wedgeNorm_cocycle_le hinv k)] with x hx hle
+  by_cases hxS : x ∈ ⋃ j, S j
+  · exact hx hxS
+  -- Off these sets the averages of `u` tend to `0`, and the growth rate vanishes.
+  have hlim : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm k (cocycle A T n x))) atTop
+      (𝓝 0) := by
+    refine squeeze_zero_norm (fun n ↦ ?_) (h₀ x hxS)
+    rw [norm_mul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ)⁻¹), birkhoffAverage,
+      smul_eq_mul]
+    gcongr
+    exact (hle n).trans (Finset.sum_le_sum fun j _ ↦ le_abs_self _)
+  rwa [lyapunovSum_eq_of_tendsto hlim]
+
+/-- Under the integrability hypotheses of the Furstenberg–Kesten theorem, each sum of the first
+Lyapunov exponents is integrable, for an arbitrary invariant measure. -/
+theorem integrable_lyapunovSum (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ)
+    (hinv : ∀ᵐ x ∂μ, IsUnit (A x)) (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
+    (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) (k : ℕ) :
+    Integrable (lyapunovSum A T k) μ := by
+  set u : Ω → ℝ := fun y ↦ k * (Real.posLog ‖A y‖ + Real.posLog ‖(A y)⁻¹ʳ‖)
+  have hu : Integrable u μ := (hA₁.add hA₂).const_mul (k : ℝ)
+  have hu₀ : 0 ≤ u := fun y ↦
+    mul_nonneg k.cast_nonneg (add_nonneg Real.posLog_nonneg Real.posLog_nonneg)
+  have hlim := hT.ae_tendsto_lyapunovSum hA hinv hA₁ hA₂ k
+  refine ⟨aestronglyMeasurable_of_tendsto_ae atTop (fun n ↦
+    (hA.log_wedgeNorm_cocycle hT.quasiMeasurePreserving k n).const_mul _) hlim, ?_⟩
+  refine ((lintegral_mono_ae ?_).trans
+    (hT.lintegral_toENNReal_limsup_birkhoffAverage_le hu (ae_of_all _ hu₀))).trans_lt
+      ENNReal.ofReal_lt_top
+  filter_upwards [hlim,
+    ae_all_iff.2 (hT.quasiMeasurePreserving.ae_abs_log_wedgeNorm_cocycle_le hinv k)] with x hx hle
+  rw [Real.eNorm_eq_ofReal_abs, ← EReal.real_coe_toENNReal]
+  refine EReal.toENNReal_le_toENNReal ?_
+  rw [← (EReal.tendsto_coe.2 hx.abs).limsup_eq]
+  refine limsup_le_limsup (.of_forall fun n ↦ EReal.coe_le_coe_iff.2 ?_)
+  rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ)⁻¹), birkhoffAverage, smul_eq_mul]
+  gcongr
+  exact hle n
+
+/-- Under the integrability hypotheses of the Furstenberg–Kesten theorem, each Lyapunov exponent is
+integrable, in particular almost everywhere measurable, for an arbitrary invariant measure. -/
+theorem integrable_lyapunovExponent (hT : MeasurePreserving T μ μ)
     (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
     (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
     (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) (i : ℕ) :
     Integrable (lyapunovExponent A T i) μ := by
-  have h k := (hT.tendsto_lyapunovSum hA hinv hA₁ hA₂ k).2.1
+  have h := hT.integrable_lyapunovSum hA hinv hA₁ hA₂
   rw [funext (lyapunovExponent_def A T i)]
   exact (h (i + 1)).sub (h i)
 
-/-- **The extremal Lyapunov exponents.** Under the hypotheses of the Furstenberg–Kesten theorem,
-almost everywhere the operator norm `‖A_n‖` grows at the exponential rate of the exponent of index
-`0`, and the conorm `‖A_n⁻¹‖⁻¹` at that of the exponent of index `dim E - 1`. For `E = 0` both
-rates are `0`. -/
-theorem tendsto_log_norm_cocycle [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
+/-- **The extremal Lyapunov exponents.** Under the integrability hypotheses of the
+Furstenberg–Kesten theorem, almost everywhere the operator norm `‖A_n‖` grows at the exponential
+rate of the exponent of index `0`, and the conorm `‖A_n⁻¹‖⁻¹` at that of the exponent of
+index `dim E - 1`. For `E = 0` both rates are `0`. -/
+theorem tendsto_log_norm_cocycle (hT : MeasurePreserving T μ μ)
     (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
     (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
     (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) :
@@ -163,7 +236,7 @@ theorem tendsto_log_norm_cocycle [IsFiniteMeasure μ] (hT : MeasurePreserving T 
         (𝓝 (lyapunovExponent A T 0 x)) ∧
       Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log ‖(cocycle A T n x)⁻¹ʳ‖⁻¹) atTop
         (𝓝 (lyapunovExponent A T (finrank ℝ E - 1) x)) := by
-  have h k := (hT.tendsto_lyapunovSum hA hinv hA₁ hA₂ k).1
+  have h := hT.ae_tendsto_lyapunovSum hA hinv hA₁ hA₂
   filter_upwards [h 1, h (finrank ℝ E), h (finrank ℝ E - 1),
     ae_all_iff.2 (hT.quasiMeasurePreserving.ae_isUnit_cocycle hinv)] with x h₁ hd hd' hx
   refine ⟨by simpa using h₁, ?_⟩
@@ -191,15 +264,15 @@ theorem tendsto_integral_log_norm_cocycle [IsFiniteMeasure μ] (hT : MeasurePres
 
 /-! ### Order of the exponents -/
 
-/-- **The Lyapunov exponents are in decreasing order.** Under the hypotheses of the
+/-- **The Lyapunov exponents are in decreasing order.** Under the integrability hypotheses of the
 Furstenberg–Kesten theorem, almost everywhere `λ_j ≤ λ_i` for `i ≤ j < dim E`, where
 `λ_i = lyapunovExponent A T i`. -/
-theorem ae_antitoneOn_lyapunovExponent [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
+theorem ae_antitoneOn_lyapunovExponent (hT : MeasurePreserving T μ μ)
     (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
     (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
     (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) :
     ∀ᵐ x ∂μ, AntitoneOn (fun i ↦ lyapunovExponent A T i x) (Set.Iio (finrank ℝ E)) := by
-  have h k := (hT.tendsto_lyapunovSum hA hinv hA₁ hA₂ k).1
+  have h := hT.ae_tendsto_lyapunovSum hA hinv hA₁ hA₂
   filter_upwards [ae_all_iff.2 h,
     ae_all_iff.2 (hT.quasiMeasurePreserving.ae_isUnit_cocycle hinv)] with x hx hunit
   exact antitoneOn_lyapunovExponent_of_tendsto hunit fun k _ ↦ ⟨_, hx k⟩

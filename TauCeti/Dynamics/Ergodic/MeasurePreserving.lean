@@ -20,6 +20,8 @@ import Mathlib.Order.SuccPred.IntervalSucc
 
 ## Main results
 
+* `MeasureTheory.MeasurePreserving.restrict_preimage₀` — a measure-preserving map preserves the
+  measures restricted to `f ⁻¹' s` and `s`, for a null-measurable set `s`.
 * `MeasureTheory.MeasurePreserving.restrict_of_preimage_eq` and
   `MeasureTheory.MeasurePreserving.symm_restrict_of_preimage_eq` — a measure-preserving map, and
   the inverse of a measure-preserving measurable equivalence, preserve the measures restricted to
@@ -64,6 +66,17 @@ namespace MeasureTheory.MeasurePreserving
 variable {α β : Type*} {m : MeasurableSpace β}
   [mα : MeasurableSpace α] [mβ : MeasurableSpace β]
   {μ : Measure α} {ν : Measure β} {f g : α → β}
+
+/-- A measure-preserving `f` is measure-preserving between the restrictions of the measures to
+`f ⁻¹' s` and to `s`, for a null-measurable set `s`. Mathlib's
+`MeasureTheory.MeasurePreserving.restrict_preimage` is the case of a measurable set. -/
+theorem restrict_preimage₀ (hf : MeasurePreserving f μ ν) {s : Set β}
+    (hs : NullMeasurableSet s ν) :
+    MeasurePreserving f (μ.restrict (f ⁻¹' s)) (ν.restrict s) := by
+  obtain ⟨t, ht, hst⟩ := hs
+  rw [Measure.restrict_congr_set hst,
+    Measure.restrict_congr_set (hf.quasiMeasurePreserving.preimage_ae_eq hst)]
+  exact hf.restrict_preimage ht
 
 /-- If `t = f ⁻¹' s` for a measurable `s`, a measure-preserving `f` is measure-preserving between
 the restrictions of the measures to `t` and to `s`. -/

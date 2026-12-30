@@ -25,9 +25,9 @@ The quantity `χ(x, v)` is the exponent of `v` at `x`.
   every generator.
 * `TauCeti.slowSubspace_eq_vectorExponentSublevel`: the slow subspace `V_t(x)` is
   `{v | χ(x, v) ≤ t}`.
-* `MeasureTheory.MeasurePreserving.ae_maxExponent_cocycle_eq`: under the hypotheses of the
-  Furstenberg–Kesten theorem, on a nonzero space, the maximal exponent of the cocycle is almost
-  everywhere the top Lyapunov exponent.
+* `MeasureTheory.MeasurePreserving.ae_maxExponent_cocycle_eq`: under the integrability
+  hypotheses of the Furstenberg–Kesten theorem, on a nonzero space, the maximal exponent of the
+  cocycle is almost everywhere the top Lyapunov exponent.
 
 ## References
 
@@ -97,10 +97,10 @@ open scoped Ring
 variable {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {T : Ω → Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Ω → E →L[ℝ] E}
 
-/-- **Agreement with the top Lyapunov exponent.** Under the hypotheses of the Furstenberg–Kesten
-theorem, on a nonzero space, the maximal exponent `χ(x)` of the cocycle is almost everywhere the
-top Lyapunov exponent `λ_0(x)`. -/
-theorem ae_maxExponent_cocycle_eq [Nontrivial E] [IsFiniteMeasure μ]
+/-- **Agreement with the top Lyapunov exponent.** Under the integrability hypotheses of the
+Furstenberg–Kesten theorem, on a nonzero space, the maximal exponent `χ(x)` of the cocycle is almost
+everywhere the top Lyapunov exponent `λ_0(x)`. The invariant measure need not be finite. -/
+theorem ae_maxExponent_cocycle_eq [Nontrivial E]
     (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ)
     (hinv : ∀ᵐ x ∂μ, IsUnit (A x)) (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
     (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) :
