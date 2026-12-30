@@ -181,19 +181,6 @@ private theorem exists_not_isSquareAt (hσ : H.IsCrossingSign σ) (hD0 : 0 ≤ D
   obtain ⟨m', hm', e⟩ := hM m hm₁
   exact hgrid.gridCorner_ne_opposite hσ (Nat.zero_le _) hm' le_rfl hj.le (e.trans hm.symm)
 
-omit [Fintype Point] [DecidableEq Region] in
-/-- Four times the point measure of a domain is an integer of the parity of the corner there. -/
-private theorem exists_four_mul_pointMeasure_eq (D : Region → ℤ) (p : Point) :
-    ∃ m : ℤ, 4 * H.pointMeasure D p =
-      ((H.alphaArcBoundary (H.alphaBoundary D) p + 2 * m : ℤ) : ℚ) := by
-  have h₁ := H.pointMeasure_eq_sum_regionAt D ⟨p, true, true⟩
-  have h₂ := H.alphaArcBoundary_alphaBoundary_eq_corner D ⟨p, true, true⟩
-  rw [ite_eq_left ((isPositive_iff _).mpr rfl)] at h₂
-  refine ⟨D (H.regionAt ⟨p, true, true⟩) + D (H.regionAt (opposite ⟨p, true, true⟩)), ?_⟩
-  rw [h₁, h₂, mul_div_cancel₀ _ four_ne_zero]
-  push_cast
-  ring
-
 variable [Fintype Region] {χ : Region → ℤ}
 
 /-- A domain of index at most one and nonnegative Euler measure which moves only the point on the

@@ -323,6 +323,55 @@ theorem alphaArcBoundary_alphaBoundary_eq_corner (D : Region → ℤ) (c : Corne
   rcases c with ⟨p, _ | _, _ | _⟩ <;>
     simp [regionAt, crossAlpha, crossBeta, opposite, IsPositive] <;> ring
 
+/-- Four times the point measure of a domain is an integer of the parity of the corner there. -/
+theorem exists_four_mul_pointMeasure_eq (D : Region → ℤ) (p : Point) :
+    ∃ m : ℤ, 4 * H.pointMeasure D p =
+      ((H.alphaArcBoundary (H.alphaBoundary D) p + 2 * m : ℤ) : ℚ) := by
+  have h₁ := H.pointMeasure_eq_sum_regionAt D ⟨p, true, true⟩
+  have h₂ := H.alphaArcBoundary_alphaBoundary_eq_corner D ⟨p, true, true⟩
+  rw [ite_eq_left ((isPositive_iff _).mpr rfl)] at h₂
+  refine ⟨D (H.regionAt ⟨p, true, true⟩) + D (H.regionAt (opposite ⟨p, true, true⟩)), ?_⟩
+  rw [h₁, h₂, mul_div_cancel₀ _ four_ne_zero]
+  push_cast
+  ring
+
+/-- Where the boundary of the `α`-part of the boundary of a nonnegative domain has a corner whose
+coefficient has the sign of the quadrant `c`, the domain covers `c` or the opposite quadrant. -/
+theorem one_le_regionAt_or_one_le_regionAt_opposite {D : Region → ℤ} (hD : 0 ≤ D)
+    (c : Corner Point)
+    (h : 0 < (if c.IsPositive then -1 else 1) * H.alphaArcBoundary (H.alphaBoundary D) c.point) :
+    1 ≤ D (H.regionAt c) ∨ 1 ≤ D (H.regionAt c.opposite) := by
+  have h₁ : 0 ≤ D (H.regionAt c.crossAlpha) := hD _
+  have h₂ : 0 ≤ D (H.regionAt c.crossBeta) := hD _
+  rw [H.alphaArcBoundary_alphaBoundary_eq_corner] at h
+  split_ifs at h <;> omega
+
+variable {H} in
+/-- A nonnegative domain from `x` to `y` covers a positive quadrant at every point of `x` which is
+not used by `y`. -/
+theorem IsDomainBetween.exists_isPositive_one_le {x y : H.Generator} {D : Region → ℤ}
+    (hD : H.IsDomainBetween x y D) (hD0 : 0 ≤ D) {a : Fin n} (ha : H.point x a ≠ H.point y a) :
+    ∃ c : Corner Point, c.point = H.point x a ∧ c.IsPositive ∧ 1 ≤ D (H.regionAt c) := by
+  let q : Corner Point := ⟨H.point x a, true, true⟩
+  have hq : q.IsPositive := q.isPositive_iff.mpr rfl
+  rcases H.one_le_regionAt_or_one_le_regionAt_opposite hD0 q (by
+    rw [ite_eq_left hq, hD.alphaArcBoundary_alphaBoundary_point_left ha]; norm_num) with h | h
+  · exact ⟨q, rfl, hq, h⟩
+  · exact ⟨q.opposite, point_opposite q, q.isPositive_opposite.mpr hq, h⟩
+
+variable {H} in
+/-- A nonnegative domain from `x` to `y` covers a quadrant which is not positive at every point of
+`y` which is not used by `x`. -/
+theorem IsDomainBetween.exists_not_isPositive_one_le {x y : H.Generator} {D : Region → ℤ}
+    (hD : H.IsDomainBetween x y D) (hD0 : 0 ≤ D) {a : Fin n} (ha : H.point x a ≠ H.point y a) :
+    ∃ c : Corner Point, c.point = H.point y a ∧ ¬c.IsPositive ∧ 1 ≤ D (H.regionAt c) := by
+  let q : Corner Point := ⟨H.point y a, true, false⟩
+  have hq : ¬q.IsPositive := fun h => Bool.false_ne_true ((q.isPositive_iff.mp h).symm)
+  rcases H.one_le_regionAt_or_one_le_regionAt_opposite hD0 q (by
+    rw [ite_eq_right hq, hD.alphaArcBoundary_alphaBoundary_point_right ha]; norm_num) with h | h
+  · exact ⟨q, rfl, hq, h⟩
+  · exact ⟨q.opposite, point_opposite q, by simpa using hq, h⟩
+
 /-! ### Steps along the curves -/
 
 /-- The step along the `α`-curve: from a quadrant, follow the `α`-arc on its boundary to the other
@@ -481,6 +530,13 @@ region. -/
 theorem regionAt_crossBeta_alphaStep : H.regionAt (H.alphaStep c).crossBeta = H.regionAt c := by
   rcases c with ⟨p, _ | _, l⟩ <;> simp [alphaStep, crossBeta, regionAt]
 
+/-- The quadrant opposite the end of an `α`-step is in the region across the `α`-curve from the
+quadrant where the step starts. -/
+@[simp]
+theorem regionAt_opposite_alphaStep :
+    H.regionAt (H.alphaStep c).opposite = H.regionAt c.crossAlpha := by
+  rw [← crossBeta_crossAlpha, ← alphaStep_crossAlpha, regionAt_crossBeta_alphaStep]
+
 variable {H σ}
 
 /-- The region at a corner in terms of the `β`-arcs. -/
@@ -518,7 +574,7 @@ theorem sub_crossAlpha_alphaStep (D : Region → ℤ) (c : Corner Point) :
         (if c.IsPositive then 1 else -1) *
           H.alphaArcBoundary (H.alphaBoundary D) (H.alphaStep c).point := by
   rw [H.alphaArcBoundary_alphaBoundary_eq_corner D (H.alphaStep c), regionAt_crossBeta_alphaStep,
-    ← crossBeta_crossAlpha, ← alphaStep_crossAlpha, regionAt_crossBeta_alphaStep]
+    regionAt_opposite_alphaStep]
   simp only [isPositive_alphaStep]
   split_ifs <;> ring
 
@@ -577,8 +633,7 @@ private theorem IsCrossingSign.regionAt_corners (hσ : H.IsCrossingSign σ) (c :
           H.regionAt (H.alphaStep (H.betaStep σ c)).opposite = H.regionAt c := by
   refine ⟨H.regionAt_crossBeta_alphaStep c, hσ.regionAt_crossAlpha_betaStep c, ?_, ?_⟩
   · rw [hσ.regionAt_opposite_betaStep, regionAt_crossBeta_alphaStep]
-  · rw [← crossBeta_crossAlpha, ← alphaStep_crossAlpha, regionAt_crossBeta_alphaStep,
-      hσ.regionAt_crossAlpha_betaStep]
+  · rw [regionAt_opposite_alphaStep, hσ.regionAt_crossAlpha_betaStep]
 
 /-- If the corners at the other ends of the two arcs bounding the quadrant `c` differ, then the
 opposite of the end of the two steps from `c`, taken in either order, is not `c`. -/

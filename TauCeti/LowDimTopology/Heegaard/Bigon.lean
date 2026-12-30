@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Heegaard.Corner
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
 
 /-!
@@ -75,32 +76,20 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 section Sides
 
-/-- The corners of a region with two corners to the left of the `α`-arc starting at `p` are the
-corner at the start of the arc and the one at its end. -/
-private theorem eq_or_eq_of_cornerRegion_eq (hr : H.cornerCount r = 2) (hp : H.alphaLeft p = r)
-    {k : Fin 4} (hq : H.cornerRegion q k = r) :
-    (q = p ∧ k = 2) ∨ (q = H.alphaNext p ∧ k = 0) := by
-  classical
-  have hsub : ({(p, 2), (H.alphaNext p, 0)} : Finset (Point × Fin 4)) ⊆
-      ({c : Point × Fin 4 | H.cornerRegion c.1 c.2 = r} : Finset (Point × Fin 4)) := by
-    simp [Finset.insert_subset_iff, cornerRegion_eq, hp]
-  have heq := Finset.eq_of_subset_of_card_le hsub (by
-    rw [← H.cornerCount_eq_card, hr, Finset.card_pair (by simp)])
-  have hmem : (q, k) ∈ ({(p, 2), (H.alphaNext p, 0)} : Finset (Point × Fin 4)) := by
-    rw [heq]
-    simpa using hq
-  simpa using hmem
-
 /-- A bigon is to the left of only one `α`-arc. -/
 theorem alphaLeft_eq_iff_of_cornerCount_eq_two (hr : H.cornerCount r = 2)
     (hp : H.alphaLeft p = r) : H.alphaLeft q = r ↔ q = p := by
-  refine ⟨fun hq => ?_, fun hq => hq ▸ hp⟩
-  simpa using eq_or_eq_of_cornerRegion_eq hr hp (q := q) (k := 2) (by simpa [cornerRegion_eq])
+  have h := regionAt_eq_iff_of_cornerCount_eq_two (H := H) (c := ⟨p, true, true⟩)
+    (by rwa [regionAt_mk_true_true, hp]) (d := ⟨q, true, true⟩)
+  rw [regionAt_mk_true_true, regionAt_mk_true_true, hp] at h
+  simp [h, Corner.ext_iff]
 
 /-- A bigon to the left of an `α`-arc is to the right of none. -/
 theorem alphaRight_ne_of_cornerCount_eq_two (hr : H.cornerCount r = 2) (hp : H.alphaLeft p = r)
     (q : Point) : H.alphaRight q ≠ r := fun hq => by
-  simpa using eq_or_eq_of_cornerRegion_eq hr hp (q := q) (k := 3) (by simpa [cornerRegion_eq])
+  have h := (regionAt_eq_iff_of_cornerCount_eq_two (H := H) (c := ⟨p, true, true⟩)
+    (by rwa [regionAt_mk_true_true, hp]) (d := ⟨q, true, false⟩)).mp (by simp [hp, hq])
+  simp [Corner.ext_iff] at h
 
 /-- **The two sides of a bigon start at the same point**, when the bigon is to the left of an
 `α`-arc and to the right of a `β`-arc. -/

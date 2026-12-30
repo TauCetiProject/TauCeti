@@ -112,11 +112,6 @@ theorem bigonDomain_def : H.bigonDomain σ c k l =
     H.gridDomain σ c (2 * k + 1) l + H.gridDomain σ (H.gridCorner σ c 0 l) (k + 1) 1 :=
   (rfl)
 
-omit [DecidableEq Region] in
-private theorem gridCorner_gridCorner_zero (i j : ℕ) :
-    H.gridCorner σ (H.gridCorner σ c 0 j) i 0 = H.gridCorner σ c i j := by
-  rw [gridCorner_zero_right, ← gridCorner_add_left, add_zero]
-
 /-- The bigon explored in zero steps is the region of the corner. -/
 @[simp]
 theorem bigonDomain_zero_zero : H.bigonDomain σ c 0 0 = Pi.single (H.regionAt c) 1 := by
@@ -133,7 +128,7 @@ theorem bigonDomain_eq_zero {r : Region}
     gridDomain_eq_zero, add_zero]
   intro i hi j hj
   obtain rfl : j = 0 := by omega
-  rw [gridCorner_gridCorner_zero]
+  rw [gridCorner_gridCorner_zero_left, zero_add]
   exact h i (by omega) l le_rfl
 
 variable [Fintype Point]
@@ -145,7 +140,7 @@ private theorem gridCorner_eq_opposite_betaStep (hσ : H.IsCrossingSign σ)
     (hij : i + j = 2 * k + 1) :
     H.gridCorner σ c j l = (H.betaStep σ (H.gridCorner σ c i l)).opposite := by
   have e (i : ℕ) : H.gridCorner σ c i l = (H.alphaStep ^ i) (H.gridCorner σ c 0 l) := by
-    rw [← gridCorner_gridCorner_zero, gridCorner_zero_right]
+    rw [← gridCorner_zero_right, gridCorner_gridCorner_zero_left, zero_add]
   rw [e i, e j]
   exact hσ.alphaStep_pow_eq_opposite_betaStep (fun i hi => e i ▸ hsq i hi) (e k ▸ h2) hij
 
@@ -242,8 +237,8 @@ private theorem of_regionAt_eq (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon �
 
 /-- The regions of an embedded bigon are distinct, except that the last row runs twice through the
 regions before its fold. -/
-theorem eq_of_regionAt_eq (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x y c k l) {i j i' j' : ℕ}
-    (hi : i < 2 * k + 1) (hj : j ≤ l) (hi' : i' < 2 * k + 1) (hj' : j' ≤ l)
+theorem eq_or_add_eq_of_regionAt_eq (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x y c k l)
+    {i j i' j' : ℕ} (hi : i < 2 * k + 1) (hj : j ≤ l) (hi' : i' < 2 * k + 1) (hj' : j' ≤ l)
     (e : H.regionAt (H.gridCorner σ c i j) = H.regionAt (H.gridCorner σ c i' j')) :
     j = j' ∧ (i = i' ∨ j = l ∧ i + i' = 2 * k) := by
   have hp (i j : ℕ) := (H.isPositive_gridCorner σ c i j).mpr h.isPositive
@@ -269,7 +264,8 @@ theorem bigonDomain_le_one (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x 
     refine mod_cast card_le_one.mpr ?_
     rintro ⟨i, j⟩ hp ⟨i', j'⟩ hp'
     simp only [mem_filter, mem_product, mem_range] at hp hp'
-    have := h.eq_of_regionAt_eq hσ hp.1.1 hp.1.2.le hp'.1.1 hp'.1.2.le (hp.2.trans hp'.2.symm)
+    have := h.eq_or_add_eq_of_regionAt_eq hσ hp.1.1 hp.1.2.le hp'.1.1 hp'.1.2.le
+      (hp.2.trans hp'.2.symm)
     exact Prod.ext (by omega) this.1
   have h₂ : H.gridDomain σ (H.gridCorner σ c 0 l) (k + 1) 1 r ≤ 1 := by
     rw [gridDomain_apply]
@@ -278,8 +274,8 @@ theorem bigonDomain_le_one (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x 
     simp only [mem_filter, mem_product, mem_range, Nat.lt_one_iff] at hp hp'
     obtain ⟨⟨hi, rfl⟩, hr⟩ := hp
     obtain ⟨⟨hi', rfl⟩, hr'⟩ := hp'
-    rw [gridCorner_gridCorner_zero] at hr hr'
-    have := h.eq_of_regionAt_eq hσ (by omega) le_rfl (by omega) le_rfl (hr.trans hr'.symm)
+    rw [gridCorner_gridCorner_zero_left, zero_add] at hr hr'
+    have := h.eq_or_add_eq_of_regionAt_eq hσ (by omega) le_rfl (by omega) le_rfl (hr.trans hr'.symm)
     exact Prod.ext (by omega) rfl
   rw [bigonDomain_def, Pi.add_apply, Pi.one_apply]
   by_cases hr : ∃ i < 2 * k + 1, ∃ j < l, H.regionAt (H.gridCorner σ c i j) = r
@@ -287,8 +283,8 @@ theorem bigonDomain_le_one (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x 
     rwa [gridDomain_eq_zero (c := H.gridCorner σ c 0 l), add_zero]
     intro i' hi' j' hj' e
     obtain rfl : j' = 0 := by omega
-    rw [gridCorner_gridCorner_zero] at e
-    have := h.eq_of_regionAt_eq hσ (by omega) le_rfl hi hj.le e
+    rw [gridCorner_gridCorner_zero_left, zero_add] at e
+    have := h.eq_or_add_eq_of_regionAt_eq hσ (by omega) le_rfl hi hj.le e
     omega
   · push Not at hr
     rwa [gridDomain_eq_zero hr, zero_add]
@@ -299,9 +295,10 @@ theorem one_le_bigonDomain (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x 
     1 ≤ H.bigonDomain σ c k l (H.regionAt (H.gridCorner σ c i j)) := by
   have hrow {i : ℕ} (hi : i ≤ k) :
       1 ≤ H.bigonDomain σ c k l (H.regionAt (H.gridCorner σ c i l)) := by
-    rw [← gridCorner_gridCorner_zero]
-    exact le_add_of_nonneg_of_le (gridDomain_nonneg _)
-      (one_le_gridDomain (Nat.lt_succ_of_le hi) one_pos)
+    have h₁ := one_le_gridDomain (H := H) (σ := σ) (c := H.gridCorner σ c 0 l)
+      (Nat.lt_succ_of_le hi) one_pos
+    rw [gridCorner_gridCorner_zero_left, zero_add] at h₁
+    exact le_add_of_nonneg_of_le (gridDomain_nonneg _) h₁
   rcases hj.lt_or_eq with hj | rfl
   · exact le_add_of_le_of_nonneg (one_le_gridDomain hi hj) (gridDomain_nonneg _)
   · rcases le_or_gt i k with hik | hik
@@ -337,7 +334,7 @@ private theorem isSquareGrid_row (h : H.IsEmptyBigon σ x y c k l) :
     H.IsSquareGrid σ (H.gridCorner σ c 0 l) k 1 :=
   isSquareGrid_iff.mpr fun i hi j hj => by
     obtain rfl : j = 0 := by omega
-    rw [gridCorner_gridCorner_zero]
+    rw [gridCorner_gridCorner_zero_left, zero_add]
     exact h.isSquareAt i hi
 
 omit [Fintype Point] in
@@ -345,7 +342,7 @@ private theorem bigonDomain_eq_add_single : H.bigonDomain σ c k l = H.gridDomai
     (H.gridDomain σ (H.gridCorner σ c 0 l) k 1 +
       Pi.single (H.regionAt (H.gridCorner σ c k l)) 1) := by
   rw [bigonDomain_def, gridDomain_def (k := k + 1), sum_range_succ, sum_range_one,
-    gridCorner_gridCorner_zero, ← gridDomain_def]
+    gridCorner_gridCorner_zero_left, zero_add, ← gridDomain_def]
 
 /-- The domain of a bigon from `x` to `y` is a domain from `x` to `y`. -/
 theorem isDomainBetween (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x y c k l) :
@@ -357,7 +354,7 @@ theorem isDomainBetween (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x y c
   -- The end of a `β`-arc across the folded row is on this row again.
   have hend {i : ℕ} (hi : i ≤ k) : (H.gridCorner σ (H.gridCorner σ c 0 l) i 1).point =
       (H.gridCorner σ c (2 * k + 1 - i) l).point := by
-    rw [hrow.gridCorner_succ_right hσ hi one_pos, gridCorner_gridCorner_zero,
+    rw [hrow.gridCorner_succ_right hσ hi one_pos, gridCorner_gridCorner_zero_left, zero_add,
       gridCorner_eq_opposite_betaStep hσ h.isSquareAt h.cornerCount_eq_two (i := i)
         (j := 2 * k + 1 - i) (by omega), point_opposite]
   have hα : H.alphaArcBoundary (H.alphaBoundary (H.bigonDomain σ c k l)) =
@@ -368,7 +365,8 @@ theorem isDomainBetween (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x y c
       h.isSquareGrid.alphaArcBoundary_alphaBoundary_gridDomain hσ h.isPositive,
       hrow.alphaArcBoundary_alphaBoundary_gridDomain hσ (hpos 0 l),
       alphaArcBoundary_alphaBoundary_single_of_cornerCount_eq_two h.cornerCount_eq_two (hpos k l),
-      hend k.zero_le, hend le_rfl, gridCorner_gridCorner_zero, ← gridCorner_succ_left,
+      hend k.zero_le, hend le_rfl, gridCorner_gridCorner_zero_left, zero_add,
+      ← gridCorner_succ_left,
       Nat.sub_zero, show 2 * k + 1 - k = k + 1 by omega]
     abel
   refine isDomainBetween_iff.mpr ⟨hα, ?_⟩
@@ -472,7 +470,7 @@ theorem bigonDomain_mem_hatDomains (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBig
       hχ k (by omega) l le_rfl, h.cornerCount_eq_two]
     · norm_num
     · obtain rfl : j = 0 := by omega
-      rw [gridCorner_gridCorner_zero]
+      rw [gridCorner_gridCorner_zero_left, zero_add]
       exact hχ i (by omega) l le_rfl
   have hout (i : Fin n) (hi : i ≠ a) :
       H.pointMeasure (H.bigonDomain σ c k l) (H.point x i) = 0 := by
@@ -499,7 +497,6 @@ regions, and the first row ends at a corner of `D` of the opposite sign. -/
 private structure IsSweptRows (N k l : ℕ) : Prop where
   convex : HasConvexCorners H D
   sign : H.IsCrossingSign σ
-  isPositive : c.IsPositive
   lt_width : k < N
   grid : H.IsSquareGrid σ c N l
   isSquareAt : ∀ i < k, H.IsSquareAt σ (H.gridCorner σ c i l)
@@ -564,58 +561,34 @@ private theorem eq_zero (h : IsSweptRows H σ c D N k l) {i j : ℕ} (hi : i ≤
   rw [← h.grid.regionAt_opposite_gridCorner_succ h.sign hi hj] at h₁
   rw [← regionAt_crossBeta_gridCorner_succ] at h₂
   rw [← point_opposite]
-  exact h.convex.eq_zero (by simp) (opposite_ne_crossBeta _).symm h₁ h₂
+  exact h.convex.alphaArcBoundary_alphaBoundary_eq_zero (by simp) (opposite_ne_crossBeta _).symm h₁
+    h₂
 
 /-- **The swept bigon is embedded**: the points of the closed grid are distinct. -/
 private theorem eq_of_point_eq (h : IsSweptRows H σ c D N k l) {i j i' j' : ℕ} (hi : i ≤ N)
     (hj : j ≤ l) (hi' : i' ≤ N) (hj' : j' ≤ l)
     (e : (H.gridCorner σ c i j).point = (H.gridCorner σ c i' j').point) : i = i' ∧ j = j' := by
-  wlog hii : i ≤ i' generalizing i j i' j'
-  · exact (this hi' hj' hi hj e.symm (by omega)).imp Eq.symm Eq.symm
-  replace e := (eq_or_eq_opposite_of_point_eq e (by simp)).resolve_right
-    (h.grid.gridCorner_ne_opposite h.sign hi hj hi' hj')
   have h₀ := h.corner_zero
   have h₁ := h.corner_width
-  -- The closed grid does not return to the corner `c`.
-  have hc {a b : ℕ} (ha : a ≤ N) (hb : b ≤ l) (e : H.gridCorner σ c 0 0 = H.gridCorner σ c a b) :
-      a = 0 ∧ b = 0 := by
-    rw [gridCorner_zero_zero] at e
+  refine h.grid.eq_of_point_eq h.sign (fun a ha b hb e => ?_) (fun a ha b hb _ hb₀ e => ?_)
+    hi hj hi' hj' e
+  · -- The closed grid does not return to the corner `c`.
     by_contra hab
     rcases Nat.lt_or_ge 0 b with hb₀ | hb₀
     · have := h.eq_zero ha hb (.inl hb₀)
-      rw [← e] at this
+      rw [e] at this
       omega
     · obtain rfl : b = 0 := by omega
       rcases ha.lt_or_eq with ha | rfl
       · have := h.eq_zero ha.le hb (.inr ⟨by omega, ha⟩)
-        rw [← e] at this
+        rw [e] at this
         omega
-      · rw [← e] at h₁
+      · rw [e] at h₁
         omega
-  -- Move back along the `α`-curves to the first column.
-  obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le hii
-  have e₁ : H.gridCorner σ c 0 j = H.gridCorner σ c a j' := by
-    rw [gridCorner_add_left, ← add_zero i, gridCorner_add_left, add_zero] at e
-    exact (H.alphaStep ^ i).injective e
-  -- Move back along the `β`-curves to the first row.
-  have back (t : ℕ) {b b' : ℕ} := h.grid.gridCorner_eq_of_add_right h.sign (i := 0) (i' := a)
-    (j := b) (j' := b') (t := t) N.zero_le (by omega)
-  rcases le_total j j' with hjj | hjj
-  · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le' hjj
-    have := hc (by omega) (by omega) (back j (b := 0) (b' := b) (by omega) hj' (by simpa using e₁))
+  · -- Move along the `α`-curves until the end of the first row.
+    have := h.eq_zero (N.sub_le a) hb (.inl hb₀)
+    rw [H.gridCorner_sub_eq_of_gridCorner_zero_eq σ c ha e] at this
     omega
-  · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le' hjj
-    have e₂ := back j' (b := b) (b' := 0) hj (by omega) (by simpa using e₁)
-    rcases Nat.eq_zero_or_pos b with rfl | hb
-    · have := hc (by omega) l.zero_le e₂
-      omega
-    · -- Move along the `α`-curves until the end of the first row.
-      have e₃ : H.gridCorner σ c (N - a) b = H.gridCorner σ c N 0 := by
-        rw [← add_zero (N - a), gridCorner_add_left, e₂, ← gridCorner_add_left,
-          Nat.sub_add_cancel (by omega)]
-      have := h.eq_zero (N.sub_le a) (by omega) (.inl hb)
-      rw [e₃] at this
-      omega
 
 /-- At every point of the closed grid some quadrant has nonzero multiplicity. -/
 private theorem exists_one_le (h : IsSweptRows H σ c D N k l) {i j : ℕ} (hi : i ≤ N) (hj : j ≤ l) :
@@ -636,7 +609,6 @@ regions of `D` which have not two corners are squares. -/
 private structure HasSides (N M : ℕ) : Prop where
   convex : HasConvexCorners H D
   sign : H.IsCrossingSign σ
-  isPositive : c.IsPositive
   isSquareAt : ∀ d, 1 ≤ D (H.regionAt d) → H.cornerCount (H.regionAt d) ≠ 2 → H.IsSquareAt σ d
   width_pos : 0 < N
   height_pos : 0 < M
@@ -646,9 +618,11 @@ private structure HasSides (N M : ℕ) : Prop where
   corner_height : H.alphaArcBoundary (H.alphaBoundary D) (H.gridCorner σ c 0 M).point = 1
   width : ∀ i < N, D (H.regionAt (H.gridCorner σ c i 0)) -
       D (H.regionAt (H.gridCorner σ c i 0).crossAlpha) = 1 ∧
+    1 ≤ D (H.regionAt (H.gridCorner σ c i 0)) ∧
     (0 < i → H.alphaArcBoundary (H.alphaBoundary D) (H.gridCorner σ c i 0).point = 0)
   height : ∀ j < M, D (H.regionAt (H.gridCorner σ c 0 j)) -
       D (H.regionAt (H.gridCorner σ c 0 j).crossBeta) = 1 ∧
+    1 ≤ D (H.regionAt (H.gridCorner σ c 0 j)) ∧
     (0 < j → H.alphaArcBoundary (H.alphaBoundary D) (H.gridCorner σ c 0 j).point = 0)
 
 /-- A convex corner of a domain has two sides. -/
@@ -656,32 +630,14 @@ private theorem exists_hasSides (hσ : H.IsCrossingSign σ) (hD : HasConvexCorne
     (hsq : ∀ d, 1 ≤ D (H.regionAt d) → H.cornerCount (H.regionAt d) ≠ 2 → H.IsSquareAt σ d)
     (hc : c.IsPositive) (hc₁ : 1 ≤ D (H.regionAt c))
     (hc₀ : H.alphaArcBoundary (H.alphaBoundary D) c.point ≠ 0) : ∃ N M, HasSides H σ c D N M := by
-  obtain ⟨N, hN, hN₁, hN₂⟩ := hD.exists_side H.alphaStep crossAlpha H.isPositive_alphaStep
-    (fun d hd => by simpa [hd] using H.sub_crossAlpha_alphaStep D d)
-    (fun _ hd h₁ h => (hD.eq_one hd h h₁).2.1) hc hc₁ hc₀
-  obtain ⟨M, hM, hM₁, hM₂⟩ := hD.exists_side (H.betaStep σ) crossBeta (H.isPositive_betaStep σ)
-    (fun d hd => by simpa [hd] using hσ.sub_crossBeta_betaStep D d)
-    (fun _ hd h₁ h => (hD.eq_one hd h h₁).2.2.1) hc hc₁ hc₀
-  simp only [← H.gridCorner_zero_right σ] at hN₁ hN₂
-  simp only [← gridCorner_zero_left] at hM₁ hM₂
-  obtain ⟨hc₂, -, -, hc₃⟩ := hD.eq_one hc hc₀ hc₁
-  exact ⟨N, M, hD, hσ, hc, hsq, hN, hM, hc₂, hc₃, hN₁, hM₁, hN₂, hM₂⟩
+  obtain ⟨N, M, hN, hM, hN₁, hM₁, hN₂, hM₂⟩ := hD.exists_sides hσ hc hc₁ hc₀
+  simp only [← H.gridCorner_zero_right σ, ← gridCorner_zero_left] at hN₁ hM₁ hN₂ hM₂
+  exact ⟨N, M, hD, hσ, hsq, hN, hM, hD.regionAt_eq_one hc₀ hc₁,
+    hD.alphaArcBoundary_alphaBoundary_eq_neg_one hc hc₀ hc₁, hN₁, hM₁, hN₂, hM₂⟩
 
 namespace HasSides
 
 variable {N M : ℕ}
-
-private theorem one_le_width (h : HasSides H σ c D N M) {i : ℕ} (hi : i < N) :
-    1 ≤ D (H.regionAt (H.gridCorner σ c i 0)) := by
-  have := (h.width i hi).1
-  have := h.convex.nonneg_regionAt (H.gridCorner σ c i 0).crossAlpha
-  omega
-
-private theorem one_le_height (h : HasSides H σ c D N M) {j : ℕ} (hj : j < M) :
-    1 ≤ D (H.regionAt (H.gridCorner σ c 0 j)) := by
-  have := (h.height j hj).1
-  have := h.convex.nonneg_regionAt (H.gridCorner σ c 0 j).crossBeta
-  omega
 
 /-- As long as the previous rows have no bigon, the multiplicities along a row differ from those
 along the first row by a constant. -/
@@ -691,15 +647,16 @@ private theorem add_one (h : HasSides H σ c D N M) (hl : l < M)
       D (H.regionAt (H.gridCorner σ c i 0)) + D (H.regionAt (H.gridCorner σ c 0 j)) :=
   h.convex.regionAt_gridCorner_add_one h.sign (l := l + 1)
     (fun i hi j hj h' => h.isSquareAt _ h' (hno j (by omega) i hi)) h.eq_one
-    (fun _ => h.one_le_width) (fun _ hj => h.one_le_height (by omega)) hi (Nat.lt_succ_of_le hj)
+    (fun i hi => (h.width i hi).2.1) (fun j hj => (h.height j (by omega)).2.1) hi
+    (Nat.lt_succ_of_le hj)
 
 /-- As long as the previous rows have no bigon, a row has nonzero multiplicity. -/
 private theorem one_le (h : HasSides H σ c D N M) (hl : l < M)
     (hno : ∀ j < l, ∀ i < N, H.cornerCount (H.regionAt (H.gridCorner σ c i j)) ≠ 2)
     (i : ℕ) (hi : i < N) (j : ℕ) (hj : j ≤ l) : 1 ≤ D (H.regionAt (H.gridCorner σ c i j)) := by
   have := h.add_one hl hno hi.le hj
-  have := h.one_le_width hi
-  have := h.one_le_height (hj.trans_lt hl)
+  have := (h.width i hi).2.1
+  have := (h.height j (hj.trans_lt hl)).2.1
   omega
 
 /-- If the domain has a single corner of the opposite sign, then some row meets a bigon: otherwise
@@ -723,7 +680,8 @@ private theorem exists_cornerCount_eq_two (h : HasSides H σ c D N M)
   rw [← regionAt_crossBeta_gridCorner_succ, Nat.sub_add_cancel hN] at h₂
   rw [← hgrid.regionAt_crossAlpha_gridCorner_succ h.sign N.zero_le hl, Nat.sub_add_cancel hM,
     ← e] at h₃
-  have h₄ := h.convex.eq_zero (by simp) (crossAlpha_ne_crossBeta _) h₂ h₃
+  have h₄ := h.convex.alphaArcBoundary_alphaBoundary_eq_zero (by simp) (crossAlpha_ne_crossBeta _)
+    h₂ h₃
   have h₅ := h.corner_width
   rw [point_crossBeta] at h₄
   omega
@@ -746,7 +704,6 @@ private theorem exists_isSweptRows (h : HasSides H σ c D N M)
   exact ⟨Nat.find hex', Nat.find hex, {
     convex := h.convex
     sign := h.sign
-    isPositive := h.isPositive
     lt_width := hk
     grid := isSquareGrid_iff.mpr fun i hi j hj =>
       h.isSquareAt _ (h₁ i hi j hj.le) (hno j hj i hi)
@@ -757,8 +714,8 @@ private theorem exists_isSweptRows (h : HasSides H σ c D N M)
     one_le := h₁
     corner_zero := h.corner_zero
     corner_width := h.corner_width
-    width := fun i hi => (h.width i hi).2
-    height := fun j hj => (h.height j (by omega)).2
+    width := fun i hi => (h.width i hi).2.2
+    height := fun j hj => (h.height j (by omega)).2.2
     drop := (h.height _ hl).1
     add_one := fun i hi => h.add_one hl hno hi le_rfl }⟩
 
