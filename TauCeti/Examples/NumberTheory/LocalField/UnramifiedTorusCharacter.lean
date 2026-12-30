@@ -53,9 +53,8 @@ example (hsplit : SplitsOver E (Breve E) H) (χ : GroupLike E H)
     (s : WithConv (MonoidAlgebra A (fixedCocharacters H (frobenius E)) →ₐ[A] A))
     (t : WithConv (H →ₐ[E] E)) :
     (torusUnramifiedCharactersEquiv hsplit s : WithConv (H →ₐ[E] E) →* Aˣ) t =
-      DiagonalizableGroup.pointsMulEquiv s l ^
-        (normalizedValuation E (χ.characterValue E t)).toAdd := by
-  have h : torusValuation hsplit t = l ^ (normalizedValuation E (χ.characterValue E t)).toAdd :=
+      DiagonalizableGroup.pointsMulEquiv s l ^ (characterValuation E H E t χ).toAdd := by
+  have h : torusValuation hsplit t = l ^ (characterValuation E H E t χ).toAdd :=
     Subtype.ext <| MonoidHom.intDual_eq_of_eqOn_dense (X := CharacterGroup E (Breve E) H) hχ <| by
       rintro _ rfl
       simp [hl]
@@ -76,7 +75,7 @@ example : compactElements (WithConv (H →ₐ[E] E)) = ⊤ := by
 
 example : unramifiedCharacters (WithConv (H →ₐ[E] E)) Aˣ = ⊥ :=
   (Subgroup.eq_bot_iff_forall _).mpr fun _ hθ ↦ MonoidHom.ext fun t ↦
-    apply_eq_one_of_mem_unramifiedCharacters hsplit hθ
+    apply_eq_one_of_mem_unramifiedCharacters_of_torusValuation_eq_one hsplit hθ
       (torusValuation_eq_one_of_smul_eq_inv hsplit hinv t)
 
 end Inversion

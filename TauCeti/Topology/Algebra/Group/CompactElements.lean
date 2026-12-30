@@ -22,9 +22,9 @@ them. In particular compact elements can be detected in the quotient by a compac
 For discrete groups they are exactly the torsion elements. These facts identify the compact
 factor in decompositions of locally compact abelian groups.
 
-A character of a commutative group is unramified when it is trivial on the compact elements. For the
-multiplicative group of a nonarchimedean local field, or the group of rational points of a torus over
-it, these are the usual unramified characters. They form a subgroup of the character group,
+A character of a commutative group is unramified when it is trivial on the compact elements. For
+the multiplicative group of a nonarchimedean local field, or the group of rational points of a torus
+over it, these are the usual unramified characters. They form a subgroup of the character group,
 `TauCeti.unramifiedCharacters`, and they are smooth if the compact elements form an open subgroup.
 
 ## References

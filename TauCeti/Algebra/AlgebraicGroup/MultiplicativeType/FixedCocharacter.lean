@@ -118,9 +118,8 @@ theorem mem_fixedCocharacters_iff_of_swap {l : Multiplicative (CocharacterGroup 
   refine ⟨fun h ↦ ?_, fun h χ ↦ ?_⟩
   · have hσ : σ • c.symm (1, .ofAdd 1) = c.symm (.ofAdd 1, 1) := c.injective (by simp [hc])
     rw [← hσ, h]
-  · rw [MonoidHom.intDual_apply_ofMul_eq_add c l.toAdd (σ • χ),
-      MonoidHom.intDual_apply_ofMul_eq_add c l.toAdd χ, hc, h, Prod.fst_swap, Prod.snd_swap,
-      add_comm]
+  · rw [c.intDual_apply_ofMul_eq_add l.toAdd (σ • χ), c.intDual_apply_ofMul_eq_add l.toAdd χ, hc,
+      h, Prod.fst_swap, Prod.snd_swap, add_comm]
 
 /-- If `σ` exchanges the two coordinates, evaluation at the first coordinate character is a
 bijection from the fixed cocharacters to `ℤ`. -/
@@ -130,7 +129,7 @@ private theorem bijective_eval_coordinate :
   refine ⟨(injective_iff_map_eq_one _).mpr fun l hl ↦ ?_, fun n ↦ ?_⟩
   · have h₀ : l.val.toAdd (.ofMul (c.symm (.ofAdd 1, 1))) = 0 := by simpa using hl
     refine Subtype.ext (Multiplicative.toAdd.injective (LinearMap.ext fun χ ↦ ?_))
-    rw [← ofMul_toMul χ, MonoidHom.intDual_apply_ofMul_eq_add c,
+    rw [← ofMul_toMul χ, c.intDual_apply_ofMul_eq_add,
       ← (mem_fixedCocharacters_iff_of_swap c hc).mp l.property, h₀]
     simp
   · -- The diagonal cocharacter with both coordinates `n`.
@@ -159,7 +158,7 @@ theorem toAdd_fixedCocharactersMulEquivOfSwap_symm_apply_ofMul (n : Multiplicati
         Multiplicative (CocharacterGroup k L H)).toAdd (.ofMul χ) =
       ((c χ).1.toAdd + (c χ).2.toAdd) * n.toAdd := by
   obtain ⟨l, rfl⟩ := (fixedCocharactersMulEquivOfSwap c hc).surjective n
-  rw [MulEquiv.symm_apply_apply, MonoidHom.intDual_apply_ofMul_eq_add c,
+  rw [MulEquiv.symm_apply_apply, c.intDual_apply_ofMul_eq_add,
     ← (mem_fixedCocharacters_iff_of_swap c hc).mp l.property, ← add_mul,
     fixedCocharactersMulEquivOfSwap_apply, toAdd_ofAdd]
 

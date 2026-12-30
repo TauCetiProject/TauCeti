@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.FixedCocharacter
 public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
+public import TauCeti.NumberTheory.LocalField.CharacterValuation
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.Topology.Algebra.Group.CompactElements
 import TauCeti.Topology.Algebra.Group.DiscreteCoordinates
@@ -101,13 +102,13 @@ theorem toAdd_torusValuation_apply_ofMul (t : WithConv (H →ₐ[E] E))
   rw [torusValuation, coe_fixedCocharacterOfPoint, toAdd_cocharacterOfPoint_apply_ofMul]
 
 /-- For a character `χ` defined over `E`, the pairing of the valuation of `t` with `χ` is the
-normalized valuation in `E` of the value `χ(t)`. -/
+normalized valuation in `E` of the value `χ(t)`, that is, `characterValuation E H E t χ`. -/
 @[simp↓]
 theorem toAdd_torusValuation_groupLikeBaseChange (t : WithConv (H →ₐ[E] E)) (χ : GroupLike E H) :
     (torusValuation hsplit t : Multiplicative (CocharacterGroup E (Breve E) H)).toAdd
         (.ofMul (groupLikeBaseChange χ)) =
-      (normalizedValuation E (χ.characterValue E t)).toAdd := by
-  rw [toAdd_torusValuation_apply_ofMul, ← normalizedValuation_algebraMap]
+      (characterValuation E H E t χ).toAdd := by
+  rw [toAdd_torusValuation_apply_ofMul, characterValuation_apply, ← normalizedValuation_algebraMap]
   congr 2
   ext
   simp
@@ -209,8 +210,9 @@ theorem isCompact_ker_torusValuation :
     simpa [Algebra.ofId_apply] using
       hδ _ fun χ ↦ ((mem_ker_torusValuation_iff hsplit).mp ht χ).le
   choose γ hγ using hbound
-  exact (isClosed_ker_torusValuation hsplit).isCompact_withConv_of_forall_apply_mem
-    (fun f ↦ IsNonarchimedeanLocalField.isCompact_closedBall E (γ f)) fun t ht f ↦ hγ f t ht
+  exact (isClosed_ker_torusValuation hsplit).isCompact_withConv_of_forall_apply_mem (a := id)
+    (by simp) (fun f ↦ IsNonarchimedeanLocalField.isCompact_closedBall E (γ f))
+    fun t ht f ↦ hγ f t ht
 
 /-! ### The quotient by the compact elements -/
 
@@ -272,7 +274,8 @@ variable {M : Type*} [CommGroup M]
 
 include hsplit in
 /-- An unramified character is trivial on the points of trivial valuation. -/
-theorem apply_eq_one_of_mem_unramifiedCharacters {θ : WithConv (H →ₐ[E] E) →* M}
+theorem apply_eq_one_of_mem_unramifiedCharacters_of_torusValuation_eq_one
+    {θ : WithConv (H →ₐ[E] E) →* M}
     (hθ : θ ∈ unramifiedCharacters (WithConv (H →ₐ[E] E)) M) {t : WithConv (H →ₐ[E] E)}
     (ht : torusValuation hsplit t = 1) : θ t = 1 :=
   mem_unramifiedCharacters_iff.mp hθ t <|
