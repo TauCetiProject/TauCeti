@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Family
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.KoszulVariation
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Koszul.Variation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
@@ -43,7 +43,7 @@ Consequently the derivative at `t` of `s ↦ ∇^{c s}_v Y` depends only on `c t
 The proof differentiates the Koszul formula `2 g_s(∇ˢ_X Y, Z) = K_{g_s}(X, Y, Z)` in `s`. The
 parameter derivative of the Koszul expression is the Koszul expression of `h`
 (`TauCeti.Manifold.hasDerivAt_koszulBilinear`, in
-`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.KoszulVariation`).
+`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Koszul.Variation`).
 Differentiability of `s ↦ ∇ˢ_v Y` comes from writing it as `g_s⁻¹` applied to half the Koszul
 covector, and the identity
 `TauCeti.Manifold.koszulBilinear_sub_two_mul_apply_eq_derivBilinearTensor` turns
