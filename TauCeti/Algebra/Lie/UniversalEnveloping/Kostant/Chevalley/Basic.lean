@@ -22,6 +22,8 @@ ordered products of divided powers of root vectors.
 
 * `RootPairing.ChevalleyLieAlgebra.ringChoose_cartan_mem_kostantForm`: the form contains the
   binomial coefficients of the Cartan vector of every cocharacter.
+* `RootPairing.ChevalleyLieAlgebra.kostantForm_root_cartan_eq`: the form does not depend on the
+  basis `bY`.
 * `RootPairing.ChevalleyLieAlgebra.span_kostantForm_root_cartan_eq_top`: the form spans the rational
   enveloping algebra.
 * `RootPairing.ChevalleyLieAlgebra.rootMonomial`: the product of the divided powers of the root
@@ -59,6 +61,18 @@ theorem ringChoose_cartan_mem_kostantForm (y : Y) (n : ℕ) :
   ringChoose_mem_kostantForm_of_mem_span _ _
     (fun j k ↦ tmul_cartan_lie_tmul_cartan c (bY j) (bY k))
     (tmul_cartan_mem_span_tmul_cartan_basis c bY y) n
+
+/-- The Kostant form over the full cocharacter lattice does not depend on the integral basis of the
+lattice. -/
+theorem kostantForm_root_cartan_eq {J' : Type*} (bY' : Basis J' ℤ Y) :
+    kostantForm E H = kostantForm E fun j ↦ (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY' j) :=
+  kostantForm_eq_of_cartan_span_eq _ _ _
+    (fun i j ↦ tmul_cartan_lie_tmul_cartan c (bY i) (bY j))
+    (le_antisymm
+      (Submodule.span_le.2 <| range_subset_iff.2 fun j ↦
+        tmul_cartan_mem_span_tmul_cartan_basis c bY' (bY j))
+      (Submodule.span_le.2 <| range_subset_iff.2 fun j ↦
+        tmul_cartan_mem_span_tmul_cartan_basis c bY (bY' j)))
 
 /-- The Kostant form over the full cocharacter lattice spans the rational enveloping algebra. -/
 theorem span_kostantForm_root_cartan_eq_top :

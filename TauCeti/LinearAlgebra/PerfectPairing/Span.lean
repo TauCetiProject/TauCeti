@@ -8,11 +8,15 @@ module
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 
 /-!
-# Pairings between cyclic spans
+# Perfect pairings and spans
 
 A bilinear pairing whose value on two generators is a unit restricts to a perfect pairing between
 their cyclic spans, identifying each cyclic span with the dual of the other. The ambient modules
 may be different, and the coefficient ring need only be a commutative semiring.
+
+If `p : M × N → R` is a perfect pairing and `b` is a basis of `N`, a family in `M` spans `M` exactly
+when its families of coordinates `j ↦ p m (b j)` span all functions on the index of `b`
+(`LinearMap.span_range_apply_basis_eq_top_iff`).
 -/
 
 public section
@@ -54,5 +58,19 @@ theorem isPerfPair_compl₁₂_span_singleton_of_isUnit (B : M →ₗ[R] N →�
       rfl
     rw [hflip]
     exact compl₁₂_span_singleton_bijective_of_isUnit B.flip hxy
+
+/-- For a perfect pairing `p` of `M` and `N` and a basis `b` of `N`, a family of vectors spans `M`
+exactly when the families of their coordinates `j ↦ p m (b j)` span `J → R`. -/
+theorem span_range_apply_basis_eq_top_iff {J κ : Type*} (p : M →ₗ[R] N →ₗ[R] R) [p.IsPerfPair]
+    (b : Module.Basis J R N) {m : κ → M} :
+    Submodule.span R (Set.range fun k j ↦ p (m k) (b j)) = ⊤ ↔
+      Submodule.span R (Set.range m) = ⊤ := by
+  let e : M ≃ₗ[R] (J → R) :=
+    (LinearEquiv.ofBijective p (IsPerfPair.bijective_left p)).trans (b.constr R).symm
+  have he : (fun k j ↦ p (m k) (b j)) = e ∘ m := by
+    ext k j
+    simp [e, Module.Basis.constr_symm_apply]
+  rw [he, Set.range_comp, ← LinearEquiv.coe_toLinearMap, ← Submodule.map_span]
+  exact Submodule.map_eq_top_iff
 
 end LinearMap
