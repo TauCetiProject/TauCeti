@@ -10,6 +10,8 @@ public import TauCeti.FieldTheory.FunctionField.Gonality.Basic
 public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.RingTheory.TensorProduct.Reduced
 import TauCeti.FieldTheory.FunctionField.Automorphism.FixedField
+import TauCeti.FieldTheory.FunctionField.Gonality.Extension
+import TauCeti.FieldTheory.FunctionField.Gonality.Index
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 import TauCeti.FieldTheory.FunctionField.SeparablyGenerated
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
@@ -18,8 +20,13 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 # Bielliptic function fields
 
 A function field is bielliptic over `k` if an order-two subgroup of its `k`-automorphism group has
-fixed field of genus one. Castelnuovo–Severi bounds the genus of a field with two distinct
-index-two subfields. In particular, two bielliptic quotients can coexist only in genus at most five.
+fixed field of genus one (`TauCeti.isBielliptic_iff`). The quotient need not have a `k`-rational
+place.
+
+For geometrically reduced function fields with exact constants, Castelnuovo–Severi implies that
+in genus at least six the bielliptic subgroup, if it exists, is unique and normal. In genus at
+least five the gonality is at least four, and over algebraically closed constants it is exactly
+four.
 -/
 
 public section
@@ -34,6 +41,11 @@ variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 The involution is represented by the order-two subgroup it generates. -/
 def IsBielliptic (k F : Type*) [Field k] [Field F] [Algebra k F] : Prop :=
   ∃ H : Subgroup (F ≃ₐ[k] F), Nat.card H = 2 ∧ genus k (IntermediateField.fixedField H) = 1
+
+/-- Biellipticity is equivalent to having an order-two subgroup with genus-one fixed field. -/
+theorem isBielliptic_iff : IsBielliptic k F ↔
+    ∃ H : Subgroup (F ≃ₐ[k] F), Nat.card H = 2 ∧ genus k (IntermediateField.fixedField H) = 1 :=
+  Iff.rfl
 
 /-- Two distinct index-two subfields give the double-cover case of Castelnuovo–Severi. -/
 theorem genus_le_two_mul_genus_add_two_mul_genus_add_one_of_finrank_eq_two
@@ -98,7 +110,8 @@ has a unique order-two subgroup with genus-one fixed field. -/
 theorem IsBielliptic.existsUnique [Algebra.IsGeometricallyReduced k F]
     (h : IsBielliptic k F) (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
     (hg : 6 ≤ genus k F) :
-    ∃! H : Subgroup (F ≃ₐ[k] F), Nat.card H = 2 ∧ genus k (IntermediateField.fixedField H) = 1 := by
+    ∃! H : Subgroup (F ≃ₐ[k] F),
+      Nat.card H = 2 ∧ genus k (IntermediateField.fixedField H) = 1 := by
   obtain ⟨H, hcard, hgenus⟩ := h
   exact ⟨H, ⟨hcard, hgenus⟩, fun _ h' ↦
     eq_of_card_eq_two_of_genus_fixedField_eq_one hF hex hg h'.1 hcard h'.2 hgenus⟩
@@ -121,17 +134,10 @@ theorem IsBielliptic.gonality_le_four [IsAlgClosed k] (h : IsBielliptic k F)
   obtain ⟨H, hcard, hgenus⟩ := h
   have : Finite H := Nat.finite_of_card_ne_zero (hcard ▸ two_ne_zero)
   have hE := hF.fixedField H
-  have hgon : gonality k (IntermediateField.fixedField H) ≤ 2 := by
-    obtain ⟨P⟩ := Place.nonempty hE
-    have hP : Divisor.degree (Finsupp.single P (1 : ℤ)) = 1 := by
-      simpa using P.degree_eq_one_of_isAlgClosed_of_isFunctionField hE
-    simpa [hgenus] using gonality_le_genus_add_one hE isIntegrallyClosedIn_of_isAlgClosed hP
-  calc
-    gonality k F ≤ Module.finrank (IntermediateField.fixedField H) F *
-        gonality k (IntermediateField.fixedField H) := gonality_le_finrank_mul_gonality hE
-    _ ≤ 4 := by
-      rw [Subgroup.finrank_fixedField_eq_card H, hcard]
-      exact Nat.mul_le_mul_left 2 hgon
+  have hgon := (isEllipticFunctionField_of_genus_eq_one hE hgenus).gonality_eq_two hE
+  have hbound := gonality_le_finrank_mul_gonality (F' := F) hE
+  rw [Subgroup.finrank_fixedField_eq_card H, hcard, hgon] at hbound
+  exact hbound
 
 /-- In genus at least five a geometrically reduced bielliptic function field with exact constants
 admits no pencil of degree at most three. A pencil in the genus-one quotient would have ambient
