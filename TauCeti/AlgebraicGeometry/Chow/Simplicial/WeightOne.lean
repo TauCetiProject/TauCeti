@@ -26,8 +26,10 @@ higher Chow groups.
 
 The algebraic `n`-simplex over `k` is an affine space, so its ring of functions is factorial and its
 units are the constants. A divisor on it is therefore a difference `div f - div g` of principal
-cycles, with `f` and `g` unique up to constants, and it is face-admissible exactly when `f` and `g`
-can be chosen without zeros at the vertices of the simplex. This gives two facts.
+cycles of nonzero functions. It determines the rational function `f / g` up to a nonzero constant,
+but not `f` and `g` themselves, which can be multiplied by a common factor. It is face-admissible
+exactly when `f` and `g` can be chosen without zeros at the vertices of the simplex. This gives two
+facts.
 
 * The quotient `f(j) / f(i)` of the values at two vertices depends only on the cycle `div f`. It
   defines the homomorphism `Chow.simplicialCyclesVertexRatio k i j` from the admissible cycles to
