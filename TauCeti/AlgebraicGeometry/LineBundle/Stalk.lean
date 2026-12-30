@@ -33,7 +33,8 @@ the same points: twisting does not change the support.
 * `AlgebraicGeometry.Scheme.Modules.free_stalk_of_isInvertible` and
   `AlgebraicGeometry.Scheme.Modules.finrank_stalk_of_isInvertible`: the stalk is free of rank one.
 * `AlgebraicGeometry.Scheme.Modules.span_germ_trivializationGenerator`: the germ of the basis
-  section of a rank-one trivialization generates the stalk.
+  section of a rank-one trivialization generates the stalk, so
+  `AlgebraicGeometry.Scheme.Modules.exists_span_singleton_eq_top`: every stalk has a generator.
 * `AlgebraicGeometry.Scheme.Modules.bijective_toSpanSingleton_of_span_eq_top`: every generator
   of the stalk of an invertible sheaf is a basis of it, and
   `AlgebraicGeometry.Scheme.Modules.span_smul_eq_top_iff`: a multiple `a • g` generates the stalk
@@ -74,6 +75,12 @@ theorem span_germ_trivializationGenerator {V : X.Opens}
   rw [← TopCat.Presheaf.germ_res_apply M.presheaf i _ hxWV, ← germ_smul,
     ← eq_trivializationCoordinate_smul_map_trivializationGenerator,
     TopCat.Presheaf.germ_res_apply]
+
+/-- Every stalk of an invertible sheaf has a generator over the local ring. -/
+theorem exists_span_singleton_eq_top :
+    ∃ g : M.presheaf.stalk x, Submodule.span (X.presheaf.stalk x) {g} = ⊤ := by
+  obtain ⟨V, t, hxV⟩ := exists_mem_trivialization M x
+  exact ⟨_, span_germ_trivializationGenerator M x t hxV⟩
 
 /-- **The stalk of an invertible sheaf is free of rank one.** The stalk `M_x` of an invertible
 sheaf is isomorphic to the local ring `𝒪_{X,x}` as a module over it. -/
