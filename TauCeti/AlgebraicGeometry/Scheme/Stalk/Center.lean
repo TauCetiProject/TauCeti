@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.Valuation.Discrete.LocalizationAtCenter
 

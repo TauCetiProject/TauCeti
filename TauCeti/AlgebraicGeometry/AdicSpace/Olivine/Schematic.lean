@@ -11,7 +11,7 @@ import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Center
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Microbial
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.RestrictToConvex
 import TauCeti.RingTheory.Huber.OpenIdeal
-import TauCeti.RingTheory.Valuation.Center
+import TauCeti.RingTheory.Valuation.Center.Basic
 import TauCeti.RingTheory.Valuation.RestrictToConvex
 import TauCeti.Topology.Spectral.ProConstructible
 

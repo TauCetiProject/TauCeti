@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import Mathlib.RingTheory.Valuation.Integral
 public import TauCeti.FieldTheory.FunctionField.Place.Adic
+import TauCeti.RingTheory.Valuation.Center.Comparison
 
 /-!
 # Affine models: a place finite on a Dedekind subring is one of its height one primes
@@ -207,14 +208,9 @@ theorem forall_algebraMap_mem_integers_iff_of_isLocalization_atPrime {A : Type*}
       Ideal.IsPrime.ne_top' hle
     exact fun a ↦ ⟨P.mem_integers_iff.mp (hA a), fun ha ↦
       (P.mem_center_asIdeal hA).mp (heq.symm ▸ ha)⟩
-  · have hA (a : A) : algebraMap A F a ∈ P.integers := P.mem_integers_iff.mpr (h a).1
-    have heq : 𝔪 = (P.center hA).asIdeal := (inferInstance : 𝔪.IsMaximal).eq_of_le
-      (P.center hA).isPrime.ne_top fun a ha ↦ (P.mem_center_asIdeal hA).mpr ((h a).2 ha)
-    have hc : P.integers.IsCenteredAt 𝔪 :=
-      ⟨hA, fun a ↦ by
-        rw [heq, P.mem_center_asIdeal hA,
-          ← P.mem_maximalIdeal_iff_valuation_lt_one (f := ⟨_, hA a⟩),
-          ← ValuationSubring.coe_mem_nonunits_iff]⟩
+  · have hc : P.integers.IsCenteredAt 𝔪 := by
+      rw [P.integers_def]
+      exact Valuation.isCenteredAt_valuationSubring_iff_of_isMaximal.mpr h
     exact (hc.map_of_isLocalization (S := D) 𝔪.primeCompl disjoint_compl_left).algebraMap_mem
 
 /-- The centre of `P` on its own valuation ring `𝒪_P` is the maximal ideal of `𝒪_P`. -/

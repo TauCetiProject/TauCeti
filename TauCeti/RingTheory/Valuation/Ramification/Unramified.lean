@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Unramified.Locus
 public import Mathlib.RingTheory.Valuation.RamificationGroup
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.RingTheory.Unramified.Diagonal
 import TauCeti.RingTheory.Unramified.LocalRing

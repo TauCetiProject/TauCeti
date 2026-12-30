@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.RingTheory.Invariant.Profinite

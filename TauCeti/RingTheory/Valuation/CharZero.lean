@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Int.Basic
 import Mathlib.RingTheory.Valuation.LocalSubring
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
-import TauCeti.RingTheory.Valuation.Center
+import TauCeti.RingTheory.Valuation.Center.Basic
 import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Valuation.ValuationSubring
 

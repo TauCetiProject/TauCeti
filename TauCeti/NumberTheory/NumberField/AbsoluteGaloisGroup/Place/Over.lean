@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.Ideal.Over
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic

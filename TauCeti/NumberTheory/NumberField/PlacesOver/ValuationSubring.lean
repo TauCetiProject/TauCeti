@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.AbsoluteValue.Place
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 public import Mathlib.FieldTheory.Galois.Basic
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 
 import Mathlib.NumberTheory.Padics.Complex
 import TauCeti.NumberTheory.NumberField.PlacesOver.Galois

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 public import Mathlib.RingTheory.FiniteType
 import TauCeti.FieldTheory.FunctionField.Place.Zeros
 

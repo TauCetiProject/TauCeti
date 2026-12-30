@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.LocalSubring
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 public import TauCeti.RingTheory.Valuation.Composite.Basic
 import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 import TauCeti.RingTheory.Valuation.ValuationSubring

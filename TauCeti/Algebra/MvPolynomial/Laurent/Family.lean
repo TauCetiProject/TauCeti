@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.Branch
 public import TauCeti.Algebra.MvPolynomial.Laurent.TorusMultiplicity
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
 import TauCeti.FieldTheory.FunctionField.AffineModel.Family
 import TauCeti.FieldTheory.FunctionField.Place.Center
 import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
 import TauCeti.FieldTheory.RatFunc.Specialization
-import TauCeti.RingTheory.Valuation.CenterComparison
+import TauCeti.RingTheory.Valuation.Center.Comparison
 
 /-!
 # Root counts in one-parameter families of Laurent systems
@@ -91,6 +92,12 @@ theorem specialize_single (ε : R) (m : K →₀ ℤ) (r : R[X]) :
     specialize ε (single m r) = single m (r.eval ε) := by
   simp [specialize_def, Polynomial.coe_aeval_eq_eval]
 
+/-- Specialization fixes the variables. -/
+@[simp]
+theorem specialize_X (ε : R) (i : K) :
+    specialize ε (LaurentRing.X i : LaurentRing R[X] K) = LaurentRing.X i := by
+  simp [X_def]
+
 @[simp]
 theorem coeff_specialize (ε : R) (f : LaurentRing R[X] K) (m : K →₀ ℤ) :
     (specialize ε f).coeff m = (f.coeff m).eval ε := by
@@ -117,19 +124,11 @@ theorem single_zero_X_sub_algebraMap (ε : R) :
 theorem ker_specialize (ε : R) :
     RingHom.ker (specialize (K := K) ε).toRingHom =
       Ideal.span {single 0 Polynomial.X - algebraMap R _ ε} := by
-  rw [single_zero_X_sub_algebraMap]
-  refine le_antisymm (fun f hf ↦ ?_) ?_
-  · rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hf
-    have hcoeff (m : K →₀ ℤ) : Polynomial.X - Polynomial.C ε ∣ f.coeff m := by
-      rw [Polynomial.dvd_iff_isRoot, Polynomial.IsRoot.def, ← coeff_specialize, hf]
-      simp
-    rw [← f.sum_coeff_single]
-    refine Ideal.sum_mem _ fun m _ ↦ ?_
-    obtain ⟨g, hg⟩ := hcoeff m
-    rw [hg]
-    exact Ideal.mem_span_singleton.mpr ⟨single m g, by rw [single_mul_single, zero_add]⟩
-  · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
-    simp
+  rw [single_zero_X_sub_algebraMap, specialize_def, AlgHom.toRingHom_eq_coe,
+    AddMonoidAlgebra.toRingHom_mapAlgHom, AddMonoidAlgebra.ker_mapRingHom, AlgHom.toRingHom_eq_coe,
+    Polynomial.coe_aeval_eq_evalRingHom, Polynomial.ker_evalRingHom, Ideal.map_span,
+    Set.image_singleton]
+  simp
 
 end Specialize
 

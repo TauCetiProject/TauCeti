@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Valuation.RamificationGroup
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup

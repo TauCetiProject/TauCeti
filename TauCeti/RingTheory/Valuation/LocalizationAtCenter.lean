@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Localization.AsSubring
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.Localization.AsSubring
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 import TauCeti.RingTheory.Frobenius
 import TauCeti.RingTheory.Valuation.Ramification.Group
 
@@ -45,7 +45,7 @@ For Dedekind `B` itself, at a nonzero prime, the localization is Mathlib's
 
 The predicate `ValuationSubring.IsCenteredAt A P` (`A` contains `B` and `P` is its centre on `B`)
 and its equivariance `ValuationSubring.IsCenteredAt.smul` are in
-`TauCeti/RingTheory/Valuation/Center.lean`.
+`TauCeti/RingTheory/Valuation/Center/Basic.lean`.
 
 ## Main definitions
 

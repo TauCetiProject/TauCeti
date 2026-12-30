@@ -11,7 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.CohenMacaulay.Ring
 public import TauCeti.RingTheory.Length.LocalMultiplicity
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 public import TauCeti.RingTheory.Ideal.MinimalPrime.Regular
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.FieldTheory.FunctionField.AffineModel.Dimension
@@ -27,7 +27,7 @@ import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Parameter
 import TauCeti.RingTheory.LaurentSeries.RatFunc
-import TauCeti.RingTheory.Valuation.CenterComparison
+import TauCeti.RingTheory.Valuation.Center.Comparison
 
 /-!
 # Conservation of number in a one-parameter family of affine schemes
@@ -606,16 +606,10 @@ theorem exists_isLostZero_of_ratFunc (ψ : A →ₐ[k] RatFunc k) (hψ : ∀ a �
     exact one_pos
   · -- a place finite on `A` has order zero on the units of `A`
     rw [← hP]
-    have hmem := hPp'.algebraMap_mem
-    obtain ⟨v, hv⟩ := hu.exists_right_inv
-    have huv := congrArg (algebraMap A (FractionRing (A ⧸ q))) hv
-    rw [map_mul, map_one] at huv
-    have h := P.ord_mul (left_ne_zero_of_mul_eq_one huv) (right_ne_zero_of_mul_eq_one huv)
-    rw [huv, P.ord_one] at h
-    have hu0 : 0 ≤ P.ord (algebraMap A (FractionRing (A ⧸ q)) u) :=
-      P.mem_integers_iff_ord_nonneg.mp (hmem u)
-    have hv0 : 0 ≤ P.ord (algebraMap A (FractionRing (A ⧸ q)) v) :=
-      P.mem_integers_iff_ord_nonneg.mp (hmem v)
-    omega
+    have hne := (hu.map (algebraMap A (FractionRing (A ⧸ q)))).ne_zero
+    refine le_antisymm (not_lt.mp fun h ↦ ?_)
+      (P.mem_integers_iff_ord_nonneg.mp (hPp'.algebraMap_mem u))
+    exact p'.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _
+      ((Place.ord_pos_iff_mem_of_isCenteredAt hPp' hne).mp h) hu)
 
 end Ideal

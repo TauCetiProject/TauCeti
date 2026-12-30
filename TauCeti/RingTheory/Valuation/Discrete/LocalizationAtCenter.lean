@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic

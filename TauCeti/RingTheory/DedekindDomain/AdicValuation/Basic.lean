@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.Surjective
 -- Proof-only: the ramification comparison of adic valuations.
@@ -31,7 +31,7 @@ The adic valuation is trivial on any semifield of constants acting on `R`: every
 constant is a unit of `R`, so it lies outside every prime ideal.
 
 The general centre construction and its membership lemmas are in
-`TauCeti.RingTheory.Valuation.Center`. There, `Valuation.heightOneSpectrum` bundles a nonzero
+`TauCeti.RingTheory.Valuation.Center.Basic`. There, `Valuation.heightOneSpectrum` bundles a nonzero
 prime ideal as `HeightOneSpectrum R`; the Dedekind assumption here makes it a height one prime.
 
 The value group of the adic valuation itself is read off from Mathlib's definition, and this file

@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
 
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
-import TauCeti.RingTheory.Valuation.Center
+import TauCeti.RingTheory.Valuation.Center.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 

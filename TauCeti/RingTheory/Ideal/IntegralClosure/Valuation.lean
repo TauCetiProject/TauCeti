@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Ideal.IntegralClosure
-public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Center.Basic
 import TauCeti.RingTheory.Ideal.IntegralClosure.MinimalPrimes
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Valuation.Ideal.Map
