@@ -41,6 +41,8 @@ intervals.
 * `Set.definable_withConstants_iff`, `Set.definable_withConstants_univ_iff`: adding constants
   interpreted in the parameter set (or in `M`, when all parameters are allowed) does not change
   definability.
+* `Set.Definable.of_definable_symbols`: definability transfers from any language whose function
+  and relation symbols are interpreted by definable functions and sets.
 * `Set.DefinableFun.ofPred_lt`: comparison of two definable functions in a definable order.
 * `Set.DefinableFun.definable_setOf_mem_or_exists_lt_lt`: the preimage of a finite union of points
   and open intervals under a definable function.
@@ -152,6 +154,79 @@ theorem definable_withConstants_univ_iff {s : Set (α → M)} {γ : Type*} [L[[�
     [(L.lhomWithConstants γ).IsExpansionOn M] :
     (univ : Set M).Definable L[[γ]] s ↔ (univ : Set M).Definable L s :=
   definable_withConstants_iff fun _ => mem_univ _
+
+/-- If the function symbols of `L'` are interpreted by `L`-definable functions with parameters
+in `A`, then substituting `L`-definable functions for the variables of an `L'`-term gives an
+`L`-definable function. Mirrors `TauCeti.OMinimalStructure.definableFunOn_term_realize`. -/
+private theorem definableFun_term_realize {L' : FirstOrder.Language} [L'.Structure M]
+    (hfun : ∀ {k} (f : L'.Functions k), A.DefinableFun L (Structure.funMap f))
+    {β : Type*} (t : L'.Term β) {v : β → (α → M) → M}
+    (hv : ∀ i, A.DefinableFun L (v i)) :
+    A.DefinableFun L fun x => t.realize fun i => v i x := by
+  induction t with
+  | var i => exact hv i
+  | func f ts ih => exact (hfun f).comp (fun i => ih i)
+
+/-- If the symbols of `L'` are interpreted by `L`-definable sets and functions with parameters
+in `A`, then substituting `L`-definable functions for the variables of an `L'`-formula gives an
+`L`-definable set. Mirrors `TauCeti.OMinimalStructure.definable_setOf_realize`. -/
+private theorem definable_setOf_realize {L' : FirstOrder.Language} [L'.Structure M]
+    (hfun : ∀ {k} (f : L'.Functions k), A.DefinableFun L (Structure.funMap f))
+    (hrel : ∀ {k} (r : L'.Relations k), A.Definable L {x : Fin k → M | Structure.RelMap r x})
+    {β : Type*} {k : ℕ} (φ : L'.BoundedFormula β k) {γ : Type*}
+    {v : β → (γ → M) → M} (hv : ∀ i, A.DefinableFun L (v i))
+    {w : Fin k → (γ → M) → M} (hw : ∀ j, A.DefinableFun L (w j)) :
+    A.Definable L {x : γ → M | φ.Realize (fun i => v i x) fun j => w j x} := by
+  induction φ generalizing γ with
+  | falsum => simp [BoundedFormula.Realize]
+  | equal t₁ t₂ =>
+    have hterm (t : L'.Term _) :
+        A.DefinableFun L fun x => t.realize (Sum.elim (fun i => v i x) fun j => w j x) := by
+      convert definableFun_term_realize hfun t (v := Sum.elim v w) (Sum.forall.2 ⟨hv, hw⟩) using 3
+      ext (i | j) <;> simp
+    simpa [BoundedFormula.Realize] using (hterm t₁).ofPred_eq (hterm t₂)
+  | rel r ts =>
+    have hterm (t : L'.Term _) :
+        A.DefinableFun L fun x => t.realize (Sum.elim (fun i => v i x) fun j => w j x) := by
+      convert definableFun_term_realize hfun t (v := Sum.elim v w) (Sum.forall.2 ⟨hv, hw⟩) using 3
+      ext (i | j) <;> simp
+    simpa [BoundedFormula.Realize] using (hrel r).preimage_map (fun i => hterm (ts i))
+  | imp φ ψ ihφ ihψ =>
+    simpa only [BoundedFormula.realize_imp] using (ihφ hv hw).ofPred_imp (ihψ hv hw)
+  | @all k φ ih =>
+    have hlift {f : (γ → M) → M} (hf : A.DefinableFun L f) :
+        A.DefinableFun L fun u : γ ⊕ Unit → M => f (u ∘ Sum.inl) := by
+      rw [DefinableFun]
+      convert hf.preimage_comp (Option.map Sum.inl) using 1
+      ext z
+      simp [Function.tupleGraph, Function.comp_def]
+    have hw' (j : Fin (k + 1)) : A.DefinableFun L fun u : γ ⊕ Unit → M =>
+        (Fin.snoc (fun j => w j (u ∘ Sum.inl)) (u (Sum.inr ())) : Fin (k + 1) → M) j := by
+      induction j using Fin.lastCases with
+      | last => simpa using DefinableFun.proj L
+      | cast j => simpa using hlift (hw j)
+    have h := (ih (fun i => hlift (hv i)) hw').ofPred_forall
+      (p := fun x y => φ.Realize (fun i => v i x) (Fin.snoc (fun j => w j x) y))
+    simpa only [BoundedFormula.realize_all] using h
+
+/-- If every function symbol of `L'` is interpreted by an `L`-definable function with parameters
+in `A` and every relation symbol of `L'` defines an `L`-definable set with parameters in `A`, then
+every subset definable in `L'` with parameters in `A` is definable in `L` with parameters in `A`.
+-/
+theorem Definable.of_definable_symbols {L' : FirstOrder.Language} [L'.Structure M]
+    {s : Set (α → M)} (hs : A.Definable L' s)
+    (hfun : ∀ {k} (f : L'.Functions k), A.DefinableFun L (Structure.funMap f))
+    (hrel : ∀ {k} (r : L'.Relations k), A.Definable L {x : Fin k → M | Structure.RelMap r x}) :
+    A.Definable L s := by
+  obtain ⟨φ, rfl⟩ := definable_iff_exists_formula_sum.1 hs
+  have h := definable_setOf_realize hfun hrel φ
+    (v := Sum.elim (fun a _ => (a : M)) fun i x => x i) (w := finZeroElim)
+    (Sum.forall.2 ⟨fun a => definableFun_const L α a.property, fun _ => DefinableFun.proj L⟩)
+    finZeroElim
+  convert h using 2
+  ext x
+  refine iff_of_eq (congrArg₂ (BoundedFormula.Realize φ) (funext ?_) (Subsingleton.elim _ _))
+  rintro (a | i) <;> simp
 
 section Order
 

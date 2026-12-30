@@ -9,9 +9,9 @@ public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.RingLanguage
 public import TauCeti.ModelTheory.OMinimal.FirstOrder
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.OMinimal
+import TauCeti.ModelTheory.Algebra.OrderedRing.Definability
 import TauCeti.ModelTheory.OMinimal.Connected
 import TauCeti.ModelTheory.OMinimal.OneVariable
-import TauCeti.ModelTheory.OMinimal.Semialgebraic
 import TauCeti.Topology.Order.Frontier
 
 /-!
@@ -194,25 +194,8 @@ theorem definable_mul_toOMinimalStructure (hL : L.IsOMinimalExpansion) :
 /-- Every semialgebraic subset of `σ → ℝ` is definable in any o-minimal expansion of `ℝ`. -/
 theorem definable_of_isSemialgebraic (hL : L.IsOMinimalExpansion) {σ : Type*}
     {s : Set (σ → ℝ)} (hs : IsSemialgebraic s) :
-    (univ : Set ℝ).Definable L s := by
-  obtain ⟨N, a, T, hT, hTa⟩ :=
-    (hs.preimage_comp (Sum.inl : σ → σ ⊕ Fin 0)).exists_sumElim_mem_iff
-  let e : Fin N ⊕ Fin 0 ≃ Fin N := Equiv.sumEmpty (Fin N) (Fin 0)
-  have hdef : (univ : Set ℝ).Definable L ((fun x : Fin N → ℝ => x ∘ e) ⁻¹' T) :=
-    hL.definable_toOMinimalStructure_iff.1 <|
-      hL.toOMinimalStructure.definable_of_isSemialgebraic
-        hL.definable_add_toOMinimalStructure hL.definable_mul_toOMinimalStructure
-        (hT.preimage_comp e)
-  have hpre : (fun v : σ → ℝ => v ∘ a) ⁻¹' ((fun x : Fin N → ℝ => x ∘ e) ⁻¹' T) = s := by
-    ext v
-    have hv : (v ∘ a) ∘ e = Sum.elim (v ∘ a) Fin.elim0 := by
-      ext (i | j)
-      · rfl
-      · exact j.elim0
-    have hcomp : Sum.elim v Fin.elim0 ∘ Sum.inl = v := by ext i; rfl
-    simpa only [mem_preimage, hv, hcomp] using (hTa v Fin.elim0).symm
-  rw [← hpre]
-  exact hdef.preimage_comp a
+    (univ : Set ℝ).Definable L s :=
+  hs.definable_of_definable_lt_add_mul hL.definable_lt hL.definable_add hL.definable_mul
 
 /-- Every subset of `σ → ℝ` definable with real parameters in the ordered field `ℝ` is definable in
 any o-minimal expansion of `ℝ`. -/
@@ -222,7 +205,9 @@ theorem definable_of_definable_orderedRing (hL : L.IsOMinimalExpansion) {σ : Ty
       letI := Language.orderStructure ℝ
       (univ : Set ℝ).Definable (Language.ring.sum Language.order) s) :
     (univ : Set ℝ).Definable L s :=
-  hL.definable_of_isSemialgebraic (isSemialgebraic_iff_definable_real.2 hs)
+  letI := FirstOrder.Ring.compatibleRingOfRing ℝ
+  letI := Language.orderStructure ℝ
+  hs.of_definable_lt_add_mul hL.definable_lt hL.definable_add hL.definable_mul
 
 /-- A reduct of an o-minimal expansion of `ℝ` in which `+` and `*` remain definable with real
 parameters is again an o-minimal expansion of `ℝ`; the strict order is then definable as

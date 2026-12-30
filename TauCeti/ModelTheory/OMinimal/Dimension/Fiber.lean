@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.OMinimal.Dimension.Basic
-import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Dimension of fibres and products

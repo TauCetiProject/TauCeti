@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.Basic
-public import Mathlib.Topology.LocallyFinite
 import Mathlib.Order.Preorder.Finite
 import TauCeti.Topology.Connected.Basic
 

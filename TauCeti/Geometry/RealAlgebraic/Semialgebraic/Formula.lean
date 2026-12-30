@@ -9,6 +9,7 @@ public import Mathlib.ModelTheory.Complexity
 public import Mathlib.ModelTheory.Definability
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
 public import TauCeti.ModelTheory.Algebra.OrderedRing.SignCondition
+import TauCeti.ModelTheory.Definability.Basic
 
 /-!
 # Semialgebraic sets are the quantifier-free definable sets
@@ -30,6 +31,10 @@ from `R`.
   `r ∈ R`. The strict inequality `0 < p` is expressed as the negation `¬ p ≤ 0`.
 * `TauCeti.IsSemialgebraic.definable`: hence every semialgebraic set is definable with parameters,
   in the sense of Mathlib's `Set.Definable`.
+* `TauCeti.IsSemialgebraic.definable_of_definable_lt_add_mul`: more generally, over any linearly
+  ordered commutative ring (without requiring compatibility of the order with the ring operations),
+  every semialgebraic set is definable with parameters in any first-order structure in which `<`,
+  `+`, and `*` are definable with parameters.
 
 The converse of the last statement, that every definable set is semialgebraic, is quantifier
 elimination; over a real closed field it is the Tarski–Seidenberg theorem.
@@ -133,5 +138,45 @@ theorem IsSemialgebraic.definable {s : Set (σ → R)} (hs : IsSemialgebraic s) 
   simp only [Set.mem_ofPred_eq, Formula.realize_relabel]
   congr! 1
   ext (r | i) <;> simp
+
+end TauCeti
+
+namespace TauCeti
+
+/-- **Semialgebraic sets are definable in any structure with definable order and ring operations.**
+Over a commutative ring carrying a linear order, which need not be compatible with the ring
+operations, every semialgebraic subset of `σ → R` is definable with parameters in any first-order
+structure on `R` in which `<`, `+`, and `*` are definable with parameters. -/
+theorem IsSemialgebraic.definable_of_definable_lt_add_mul {R : Type*} [CommRing R]
+    [LinearOrder R] {L : FirstOrder.Language} [L.Structure R] {σ : Type*} {s : Set (σ → R)}
+    (hs : IsSemialgebraic s)
+    (hlt : (Set.univ : Set R).Definable L {x : Fin 2 → R | x 0 < x 1})
+    (hadd : (Set.univ : Set R).Definable L {x : Fin 3 → R | x 0 + x 1 = x 2})
+    (hmul : (Set.univ : Set R).Definable L {x : Fin 3 → R | x 0 * x 1 = x 2}) :
+    (Set.univ : Set R).Definable L s := by
+  have haddFun : (Set.univ : Set R).DefinableFun L fun x : Fin 2 → R => x 0 + x 1 := by
+    rw [Set.definableFun_iff_definable_setOf_eq_tail]
+    convert hadd.preimage_comp (![1, 2, 0] : Fin 3 → Fin 3) using 1
+    ext z
+    simp [Fin.tail_def, eq_comm]
+  have hmulFun : (Set.univ : Set R).DefinableFun L fun x : Fin 2 → R => x 0 * x 1 := by
+    rw [Set.definableFun_iff_definable_setOf_eq_tail]
+    convert hmul.preimage_comp (![1, 2, 0] : Fin 3 → Fin 3) using 1
+    ext z
+    simp [Fin.tail_def, eq_comm]
+  have heval (p : MvPolynomial σ R) :
+      (Set.univ : Set R).DefinableFun L fun x : σ → R => eval x p := by
+    induction p using MvPolynomial.induction_on with
+    | C a => simpa using FirstOrder.Language.definableFun_const L σ (Set.mem_univ a)
+    | add p q hp hq =>
+      simpa using haddFun.comp (Fin.forall_fin_two.2 ⟨hp, hq⟩ :
+        (Set.univ : Set R).DefinableMap L fun x => ![eval x p, eval x q])
+    | mul_X p i hp =>
+      simpa using hmulFun.comp (Fin.forall_fin_two.2 ⟨hp, Set.DefinableFun.proj L⟩ :
+        (Set.univ : Set R).DefinableMap L fun x => ![eval x p, x i])
+  exact setOf_isSemialgebraic_subset (Set.isSetAlgebra_setOf_definable L Set.univ σ)
+    (fun p => (heval p).ofPred_eq_const (Set.mem_univ 0))
+    (fun p => (FirstOrder.Language.definableFun_const L σ (Set.mem_univ 0)).ofPred_lt (heval p) hlt)
+    hs
 
 end TauCeti

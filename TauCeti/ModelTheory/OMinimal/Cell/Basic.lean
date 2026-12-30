@@ -10,10 +10,10 @@ public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.Order.Basic
 public import TauCeti.Geometry.RealAlgebraic.Stack.Basic
 public import TauCeti.ModelTheory.OMinimal.Basic
-import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
 import TauCeti.Geometry.RealAlgebraic.Stack.Fiber
+import TauCeti.ModelTheory.OMinimal.OrderedGroup
 import TauCeti.Topology.LocallyClosed
 
 /-!
@@ -69,9 +69,9 @@ endpoints, so that every fibre of a band is infinite.
   an open map.
 * `TauCeti.OMinimalStructure.isCell_univ`, `TauCeti.OMinimalStructure.isCell_singleton`: the whole
   space is a cell of dimension `n`, and a point is a cell of dimension `0`.
-* `TauCeti.OMinimalStructure.exists_band_section`: over a strictly ordered field with continuous
-  addition, separately continuous multiplication, and definable `+`, every band over a definable
-  base admits a continuous definable section.
+* `TauCeti.OMinimalStructure.exists_band_section`: over a nontrivial ordered abelian group with the
+  order topology and definable `+`, every band over a definable base admits a continuous definable
+  section.
 
 ## References
 
@@ -390,11 +390,11 @@ end Interior
 
 end IsCell
 
-/-- Over a strictly ordered field with continuous addition and separately continuous multiplication
-in which `+` is definable, any band between optional continuous definable functions `l < u` over a
-definable base `D` admits a continuous definable section. -/
-theorem exists_band_section {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    [TopologicalSpace R] [ContinuousAdd R] [SeparatelyContinuousMul R] {S : OMinimalStructure R}
+/-- Over a nontrivial ordered abelian group with the order topology in which `+` is definable,
+any band between optional continuous definable functions `l < u` over a definable base `D` admits
+a continuous definable section. -/
+theorem exists_band_section {R : Type*} [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R]
+    [Nontrivial R] [TopologicalSpace R] [OrderTopology R] {S : OMinimalStructure R}
     {n : ℕ} (hadd : S.Definable 3 {x | x 2 = x 0 + x 1}) {D : Set (Fin n → R)}
     (hD : S.Definable n D) {l u : Option ((Fin n → R) → R)}
     (hl : ∀ f ∈ l, S.DefinableFunOn f D ∧ ContinuousOn f D)
@@ -402,36 +402,44 @@ theorem exists_band_section {R : Type*} [Field R] [LinearOrder R] [IsStrictOrder
     (hlu : ∀ f ∈ l, ∀ g ∈ u, ∀ y ∈ D, f y < g y) :
     ∃ s : (Fin n → R) → R, S.DefinableFunOn s D ∧ ContinuousOn s D ∧
       ∀ y ∈ D, (∀ f ∈ l, f y < s y) ∧ ∀ g ∈ u, s y < g y := by
+  obtain ⟨c, hc⟩ := exists_ne (0 : R)
+  obtain ⟨a, ha⟩ : ∃ a : R, 0 < a :=
+    (lt_or_gt_of_ne hc).elim (fun h => ⟨-c, neg_pos.2 h⟩) fun h => ⟨c, h⟩
   cases l with
   | none =>
     cases u with
     | none => exact ⟨fun _ => 0, definableFunOn_const hD 0, continuousOn_const, by simp⟩
     | some g =>
       obtain ⟨hg, hgc⟩ := hu g rfl
-      refine ⟨fun y => g y + (-1), hg.add hadd (definableFunOn_const hD (-1)),
-        hgc.add continuousOn_const, fun _ _ => by simp⟩
+      refine ⟨fun y => g y + (-a), hg.add hadd (definableFunOn_const hD (-a)),
+        hgc.add continuousOn_const, fun _ _ => by simp [ha]⟩
   | some f =>
     obtain ⟨hf, hfc⟩ := hl f rfl
     cases u with
     | none =>
-      refine ⟨fun y => f y + 1, hf.add hadd (definableFunOn_const hD 1),
-        hfc.add continuousOn_const, fun _ _ => by simp⟩
+      refine ⟨fun y => f y + a, hf.add hadd (definableFunOn_const hD a),
+        hfc.add continuousOn_const, fun _ _ => by simp [ha]⟩
     | some g =>
       obtain ⟨hg, hgc⟩ := hu g rfl
-      have hdef : S.DefinableFunOn (fun y => (2 : R)⁻¹ * (f y + g y)) D := by
+      let e : R ≃o R := StrictMono.orderIsoOfSurjective (fun x : R => x + x)
+        (fun _ _ h => add_lt_add h h) fun y => by
+          obtain ⟨x, hx⟩ := exists_nsmul_eq_of_definable_add hadd two_ne_zero y
+          exact ⟨x, by simpa [two_nsmul] using hx⟩
+      have hdef : S.DefinableFunOn (fun y => e.symm (f y + g y)) D := by
         rw [definableFunOn_iff_tail]
         have h0 := definableFunOn_apply hD.setOf_tail_mem 0
         convert (h0.add hadd h0).definable_inter_setOf_eq (hf.add hadd hg).comp_tail using 1
         ext z
         simp only [mem_inter_iff, mem_ofPred_eq, and_congr_right_iff]
         intro _
-        exact ⟨fun h => by rw [h]; ring, fun h => by
-          have : 2 * z 0 = f (Fin.tail z) + g (Fin.tail z) := by rw [two_mul, h]
-          exact (eq_inv_mul_iff_mul_eq₀ two_ne_zero).2 this⟩
-      refine ⟨fun y => (2 : R)⁻¹ * (f y + g y), hdef,
-        (continuous_const_mul (2 : R)⁻¹).comp_continuousOn (hfc.add hgc), fun y hy => ?_⟩
+        exact e.eq_symm_apply
+      have he (x : R) : e x = x + x := rfl
+      refine ⟨fun y => e.symm (f y + g y), hdef,
+        e.symm.continuous.comp_continuousOn (hfc.add hgc), fun y hy => ?_⟩
       have hfg := hlu f rfl g rfl y hy
       simp only [Option.mem_def, Option.some.injEq]
-      refine ⟨fun _ h => by subst h; linarith, fun _ h => by subst h; linarith⟩
+      refine ⟨fun _ h => ?_, fun _ h => ?_⟩
+      · exact h ▸ e.lt_symm_apply.2 (by rw [he]; exact add_lt_add_of_le_of_lt le_rfl hfg)
+      · exact h ▸ e.symm_apply_lt.2 (by rw [he]; exact add_lt_add_of_lt_of_le hfg le_rfl)
 
 end TauCeti.OMinimalStructure

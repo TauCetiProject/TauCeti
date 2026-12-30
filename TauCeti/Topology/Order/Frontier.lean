@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.WithBot
 public import Mathlib.Topology.Order.Basic
 import TauCeti.Data.Finset.Max
 import TauCeti.MeasureTheory.SetAlgebra
