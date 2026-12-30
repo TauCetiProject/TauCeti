@@ -191,9 +191,10 @@ variable {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W'] {σ : W →*
   (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (f w)).asIso.hom)
   (K : Type w) [CommRing K] [Algebra k K]
 
-/-- **Isomorphic actions have isomorphic L-groups.** An isomorphism of affine groups `G ≅ G'`, given
-by `e` on coordinate rings, that is equivariant along `f : W ≃* W'` induces the isomorphism
-`(g, w) ↦ (e g, f w)` of L-groups. -/
+/-- **Isomorphic actions have isomorphic L-groups.** Let `e : H ≅ H'` be an isomorphism of
+coordinate rings, so an isomorphism of affine groups `G' ≅ G`, that is equivariant along
+`f : W ≃* W'`. Then its inverse `G ≅ G'` and `f` give the isomorphism `(g, w) ↦ (e⁻¹ g, f w)` of
+L-groups. -/
 def congr : LGroup σ K ≃* LGroup σ' K :=
   (map e.inv f (fun w ↦ by exact (CommSq.mk (h w).symm).horiz_inv.w.symm) K).toMulEquiv
     (map e.hom f.symm (fun w ↦ by simpa using h (f.symm w)) K)
@@ -214,7 +215,8 @@ theorem congr_left (x : LGroup σ K) :
 theorem congr_right (x : LGroup σ K) : (congr e f h K x).right = f x.right := by
   rw [congr_apply, map_right, MonoidHom.coe_ofClass]
 
-/-- On `G(K)` the isomorphism of L-groups is the isomorphism of affine groups. -/
+/-- On `G(K)` the isomorphism of L-groups is the isomorphism of affine groups given by the inverse
+of `e`. -/
 @[simp]
 theorem congr_inl (g : WithConv (H →ₐ[k] K)) :
     congr e f h K (inl g) = inl (BialgHom.mapDomain e.inv.hom g) := by

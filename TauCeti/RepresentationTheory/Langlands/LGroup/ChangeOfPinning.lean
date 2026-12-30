@@ -18,10 +18,10 @@ compares the L-groups for two pinned groups over a domain of characteristic zero
 
 Let `G` and `G'` be pinned groups with root models for based root data on which `Γ` acts, let `g` be
 an equivalence of the root data that intertwines these actions, and let `L` and `L'` be lifts of the
-actions to `G` and `G'`. An isomorphism `G ≅ G'` that is pinned over `g` is unique and equivariant,
-so it induces an isomorphism `G(K) ⋊ Γ ≅ G'(K) ⋊ Γ` over `Γ`. It is natural in `K`, and it is
-compatible with composition of equivalences. The existence of a pinned isomorphism over `g` is the
-isomorphism theorem for pinned groups. It is a hypothesis here.
+actions to `G` and `G'`. An isomorphism `G' ≅ G` that is pinned over `g` is unique and
+equivariant, so its inverse induces an isomorphism `G(K) ⋊ Γ ≅ G'(K) ⋊ Γ` over `Γ`. It is natural in
+`K`, and it is compatible with composition of equivalences. The existence of a pinned isomorphism
+over `g` is the isomorphism theorem for pinned groups. It is a hypothesis here.
 
 If both pinnings belong to the same group and a rational point `x` conjugates one to the other, the
 isomorphism is `(y, γ) ↦ (x y x⁻¹, γ)`. By `changeOfPinning_eq` it is the same for all such `x`.
@@ -83,8 +83,8 @@ variable {ι X Y ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup 
   (ha' : ∀ γ, (a'' γ : P''.Aut) = g'.autCongr (a' γ : P'.Aut))
 
 /-- **Change of pinning.** A pinned isomorphism over an equivalence of root data that intertwines
-two based actions of `Γ` gives an isomorphism of the L-groups for the lifts of these actions. It is
-the identity on `Γ`. -/
+two based actions of `Γ` gives, through its inverse, an isomorphism of the L-groups for the lifts of
+these actions. It is the identity on `Γ`. -/
 def changeOfPinning : LGroup L.coordinate K ≃* LGroup L'.coordinate K :=
   congr e (.refl Γ) (fun γ ↦ he.coordinate_hom_comp L L' (ha γ)) K
 

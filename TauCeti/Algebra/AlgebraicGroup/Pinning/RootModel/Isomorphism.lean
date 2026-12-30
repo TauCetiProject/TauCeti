@@ -87,6 +87,13 @@ theorem characterCongr_characterEquiv (g : P.Equiv P') (x : X) :
     M.characterCongr M' g (M.characterEquiv x) = M'.characterEquiv (g.weightEquiv x) := by
   simp [characterCongr]
 
+/-- The character of the root `i` goes to the character of the root `g i`. -/
+theorem characterCongr_characterEquiv_root (g : P.Equiv P') (i : ι) :
+    M.characterCongr M' g (M.characterEquiv (P.root i)) =
+      M'.characterEquiv (P'.root (g.indexEquiv i)) := by
+  rw [characterCongr_characterEquiv, RootPairing.Equiv.weightEquiv_apply,
+    RootPairing.Hom.root_weightMap_apply]
+
 /-- The inverse isomorphism of character lattices is given by the inverse equivalence. -/
 @[simp]
 theorem characterCongr_symm (g : P.Equiv P') :
@@ -198,10 +205,8 @@ theorem IsPinnedIso.eq [IsDomain k] [CharZero k] {f : H ≅ H'} (he : M.IsPinned
 theorem IsPinnedIso.hom_comp_coordinateMap (h : M.IsPinnedIso M' g e) :
     e.hom ≫ p'.torus.coordinateMap =
       p.torus.coordinateMap ≫
-        (SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom := by
-  simpa only [Pinning.comapOfIso_torus, Pinning.reindex_torus,
-    SplitMaximalTorus.comapOfIso_coordinateMap, SplitMaximalTorus.reindex_coordinateMap] using
-    congrArg (fun q ↦ q.torus.coordinateMap) (isPinnedIso_iff.mp h)
+        (SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom :=
+  Pinning.hom_comp_coordinateMap_of_comapOfIso_eq_reindex (isPinnedIso_iff.mp h)
 
 /-- **A pinned isomorphism on the points of the tori.** The point of a homomorphism `t` on the
 weights of `P'` goes to the point of the composite of `t` with `g`. -/
@@ -217,19 +222,18 @@ theorem IsPinnedIso.mapDomain_torusPoints (h : M.IsPinnedIso M' g e) {R : Type*}
 /-- A pinned isomorphism preserves the Borel subgroups. -/
 theorem IsPinnedIso.hom_mem_borel_iff (h : M.IsPinnedIso M' g e) (f : H) :
     e.hom.hom f ∈ p'.borel ↔ f ∈ p.borel := by
-  have hB := congrArg Pinning.borel (isPinnedIso_iff.mp h)
-  rw [Pinning.comapOfIso_borel, Pinning.reindex_borel] at hB
-  rw [← hB, HopfIdeal.mem_comapOfSurjective]
+  rw [← Pinning.comapOfSurjective_borel_of_comapOfIso_eq_reindex (isPinnedIso_iff.mp h),
+    HopfIdeal.mem_comapOfSurjective]
 
 /-- **The equivalence of root data below a pinned isomorphism matches the bases.** -/
 theorem IsPinnedIso.map_base_eq (h : M.IsPinnedIso M' g e) : b.map g = b' := by
   classical
   refine RootPairing.Base.ext (Finset.ext fun j ↦ ?_)
   obtain ⟨i, rfl⟩ := g.indexEquiv.surjective j
-  have hα := p'.isSimpleRoot_comapOfIso_iff e (M'.characterEquiv (P'.root (g.indexEquiv i)))
-  rw [isPinnedIso_iff.mp h, Pinning.isSimpleRoot_reindex_iff, characterCongr_symm,
-    characterCongr_characterEquiv, RootPairing.Equiv.weightEquiv_symm,
-    RootPairing.Equiv.weightEquiv_symm_root, isSimpleRoot_root_iff, isSimpleRoot_root_iff] at hα
+  have hα := Pinning.isSimpleRoot_symm_iff_of_comapOfIso_eq_reindex (isPinnedIso_iff.mp h)
+    (M'.characterEquiv (P'.root (g.indexEquiv i)))
+  rw [← characterCongr_characterEquiv_root M M', AddEquiv.symm_apply_apply,
+    characterCongr_characterEquiv_root, isSimpleRoot_root_iff, isSimpleRoot_root_iff] at hα
   rw [← hα]
   simp
 
@@ -237,17 +241,10 @@ theorem IsPinnedIso.map_base_eq (h : M.IsPinnedIso M' g e) : b.map g = b' := by
 theorem IsPinnedIso.dualCotangentMap_simpleRootVector (h : M.IsPinnedIso M' g e) (i : b.support)
     (j : b'.support) (hij : g.indexEquiv i = j) :
     Derivation.dualCotangentMap e.hom.hom (M'.simpleRootVector j) = M.simpleRootVector i := by
-  have hx : (M.characterCongr M' g).symm (M'.characterEquiv (P'.root j)) =
-      M.characterEquiv (P.root i) := by
-    rw [characterCongr_symm, characterCongr_characterEquiv, RootPairing.Equiv.weightEquiv_symm,
-      ← hij, RootPairing.Equiv.weightEquiv_symm_root]
-  have hv := Pinning.rootVector_congr (isPinnedIso_iff.mp h) (M'.characterEquiv (P'.root j))
-    ((p'.isSimpleRoot_comapOfIso_iff e _).mpr ((M'.isSimpleRoot_root_iff j).mpr j.property))
-    ((p.isSimpleRoot_reindex_iff _ _).mpr
-      (hx ▸ (M.isSimpleRoot_root_iff i).mpr i.property))
-  rw [Pinning.comapOfIso_rootVector, Pinning.reindex_rootVector] at hv
-  rw [simpleRootVector_eq_rootVector, simpleRootVector_eq_rootVector, hv]
-  exact congrArg p.rootVector (Subtype.ext hx)
+  rw [simpleRootVector_eq_rootVector, simpleRootVector_eq_rootVector,
+    Pinning.dualCotangentMap_rootVector_of_comapOfIso_eq_reindex (isPinnedIso_iff.mp h)]
+  refine congrArg p.rootVector (Subtype.ext ((AddEquiv.symm_apply_eq _).mpr ?_))
+  rw [characterCongr_characterEquiv_root, hij]
 
 /-- **Pinned isomorphisms in terms of the torus, the Borel subgroup and the simple root vectors.**
 On the torus it suffices to test the universal point, whose coordinates are the weights of `P'`. -/
@@ -266,7 +263,7 @@ theorem isPinnedIso_iff_forall :
   have hc : e.hom ≫ p'.torus.coordinateMap = p.torus.coordinateMap ≫
       (SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom := by
     refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun f ↦
-      M'.injective_torusPointsMulEquiv_of ?_)
+      M'.torusPointsMulEquiv_universal_injective ?_)
     have hf := DFunLike.congr_fun (congrArg WithConv.ofConv htorus) f
     rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
       ← torusPointsMulEquiv_apply_characterCoordinateRingIso M M'] at hf
@@ -281,8 +278,7 @@ theorem isPinnedIso_iff_forall :
   · -- A simple root of both pinnings comes from a simple root of `P` and from its image in `P'`.
     obtain ⟨i, hi, hiα⟩ := (M.isSimpleRoot_iff _).mp ((p.isSimpleRoot_reindex_iff _ _).mp hα')
     have hj : M'.characterEquiv (P'.root (g.indexEquiv i)) = α := by
-      rw [← (M.characterCongr M' g).apply_symm_apply α, ← hiα, characterCongr_characterEquiv,
-        ← RootPairing.Equiv.weightEquiv_symm_root g i, LinearEquiv.apply_symm_apply]
+      rw [← characterCongr_characterEquiv_root M M', hiα, AddEquiv.apply_symm_apply]
     have hj' : g.indexEquiv i ∈ b'.support := by
       rw [← M'.isSimpleRoot_root_iff, hj, ← p'.isSimpleRoot_comapOfIso_iff e]
       exact hα

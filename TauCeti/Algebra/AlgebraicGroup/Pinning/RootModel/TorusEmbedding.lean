@@ -64,7 +64,7 @@ theorem torusPointsMulEquiv_apply_single (t : Multiplicative X →* Rˣ)
     pointsMulEquiv_torusPointsMulEquiv]
 
 /-- The point of the torus with the weights as coordinates is injective on functions. -/
-theorem injective_torusPointsMulEquiv_of :
+theorem torusPointsMulEquiv_universal_injective :
     Function.Injective (M.torusPointsMulEquiv (k := k)
       (MonoidAlgebra.of k (Multiplicative X)).toHomUnits).ofConv := by
   let φ := AddEquiv.toMultiplicative M.characterEquiv.symm.toAddEquiv
