@@ -20,6 +20,9 @@ substitution that turns integrals over a half-line into integrals over `(0, π)`
 
 * `TauCeti.cos_half_sq`, `TauCeti.sin_half_sq`: the half-angle identities
   `cos² (θ/2) = (1 + cos θ)/2` and `sin² (θ/2) = (1 - cos θ)/2`.
+* `Complex.cos_half_sq`, `Complex.sin_half_sq`, `Complex.cosh_half_sq`, `Complex.sinh_half_sq`:
+  the same identities for a complex angle, and `cosh² (z/2) = (cosh z + 1)/2` and
+  `sinh² (z/2) = (cosh z - 1)/2`.
 * `TauCeti.sqrt_two_sub_two_mul_cos`: for `θ ∈ [0, 2π]`, the unit circle chord has length
   `√(2 - 2 cos θ) = 2 sin (θ/2)`.
 * `TauCeti.one_sub_cos_pos`, `TauCeti.one_add_cos_pos`: positivity of `1 ∓ cos θ`.
@@ -107,3 +110,27 @@ theorem sqrt_one_sub_sin_div_sqrt_one_add_sin {θ : ℝ} (hc0 : 0 ≤ cos θ) :
   rw [hc, div_eq_div_iff (sqrt_pos.2 hpos).ne' hpos.ne', mul_assoc, mul_self_sqrt hpos.le]
 
 end TauCeti
+
+namespace Complex
+
+/-- The half-angle identity `cos² (θ/2) = (1 + cos θ) / 2` for complex `θ`. -/
+theorem cos_half_sq (θ : ℂ) : cos (θ / 2) ^ 2 = (1 + cos θ) / 2 := by
+  have h := cos_two_mul (θ / 2)
+  rw [mul_div_cancel₀ _ two_ne_zero] at h
+  linear_combination -h / 2
+
+/-- The half-angle identity `sin² (θ/2) = (1 - cos θ) / 2` for complex `θ`. -/
+theorem sin_half_sq (θ : ℂ) : sin (θ / 2) ^ 2 = (1 - cos θ) / 2 := by
+  linear_combination sin_sq_add_cos_sq (θ / 2) - cos_half_sq θ
+
+/-- The half-argument identity `cosh² (z/2) = (cosh z + 1) / 2` for complex `z`. -/
+theorem cosh_half_sq (z : ℂ) : cosh (z / 2) ^ 2 = (cosh z + 1) / 2 := by
+  have h := cosh_two_mul (z / 2)
+  rw [mul_div_cancel₀ _ two_ne_zero] at h
+  linear_combination (cosh_sq_sub_sinh_sq (z / 2) - h) / 2
+
+/-- The half-argument identity `sinh² (z/2) = (cosh z - 1) / 2` for complex `z`. -/
+theorem sinh_half_sq (z : ℂ) : sinh (z / 2) ^ 2 = (cosh z - 1) / 2 := by
+  linear_combination cosh_half_sq z - cosh_sq_sub_sinh_sq (z / 2)
+
+end Complex

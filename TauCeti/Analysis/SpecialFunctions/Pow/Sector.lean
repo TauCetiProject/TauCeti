@@ -40,7 +40,8 @@ from its principal root is `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc`.
 * `TauCeti.cos_mul_norm_rpow_le_re_cpow` bounds the real part of `z ^ y` below by
   `cos (y π) ‖z‖ ^ y` on the whole plane, for `|y| ≤ 1`.
 * `TauCeti.div_cpow_of_re_nonneg_of_re_pos`: `(x / y) ^ w = x ^ w / y ^ w` for `x` in the closed
-  and `y` in the open right half-plane.
+  and `y` in the open right half-plane; `TauCeti.sq_cpow_div_two`: `(x ^ 2) ^ (w / 2) = x ^ w` for
+  `x` in the open right half-plane.
 * `TauCeti.mul_exp_mul_I_cpow_of_arg_eq`: `(z e^{iφ})^s = e^{iφs} z^s` when the principal phase
   of `z e^{iφ}` is `arg z + φ`.
 * `TauCeti.neg_cpow_of_arg_nonpos`, `TauCeti.neg_cpow_of_arg_pos`: `(-z)^s = e^{±iπs} z^s`, with
@@ -266,6 +267,11 @@ theorem div_cpow_of_re_nonneg_of_re_pos {x y : ℂ} (hx : 0 ≤ x.re) (hy : 0 < 
     rw [arg_inv, ite_eq_right hy']
     constructor <;> linarith
   rw [div_eq_mul_inv, Complex.mul_cpow harg, inv_cpow _ _ hy', ← div_eq_mul_inv]
+
+/-- In the open right half-plane a principal power of a square halves the exponent:
+`(x²)^{w/2} = x^w` for `Re x > 0`. The case `w = 1` is Mathlib's `Complex.sq_cpow_two_inv`. -/
+theorem sq_cpow_div_two {x : ℂ} (hx : 0 < x.re) (w : ℂ) : (x ^ 2) ^ (w / 2) = x ^ w := by
+  rw [sq, mul_cpow_of_re_pos hx hx, ← cpow_add _ _ (ne_zero_of_re_pos hx), add_halves]
 
 end TauCeti
 
