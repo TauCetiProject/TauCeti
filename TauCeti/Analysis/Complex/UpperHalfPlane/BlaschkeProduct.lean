@@ -299,7 +299,7 @@ theorem im_div_le_mul_one_sub_norm_upperHalfPlaneBlaschkeFactor (hz : 0 < z.im) 
     l.im / (1 + ‖l‖ ^ 2) ≤
       (1 + ‖z‖) ^ 2 / z.im * (1 - ‖upperHalfPlaneBlaschkeFactor l z‖) := by
   have hd := sub_conj_ne_zero_of_im_nonneg hz.le hl
-  have hd0 : 0 < ‖z - conj l‖ := norm_pos_iff.2 hd
+  have : 0 < ‖z - conj l‖ := norm_pos_iff.2 hd
   have h1 : 2 * z.im * l.im / ‖z - conj l‖ ^ 2 ≤ 1 - ‖upperHalfPlaneBlaschkeFactor l z‖ := by
     have h := one_sub_norm_sq_upperHalfPlaneBlaschkeFactor hl (sub_ne_zero.1 hd)
     have h' : 4 * z.im * l.im / ‖z - conj l‖ ^ 2 = 2 * (2 * z.im * l.im / ‖z - conj l‖ ^ 2) := by
