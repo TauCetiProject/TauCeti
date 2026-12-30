@@ -377,8 +377,10 @@ private theorem negativePoints_mem_range_of_forall_dvd [ValuationRing O] {v u : 
     rw [← inv_inv v, ← h]
     group
   obtain ⟨c, hc⟩ := hdvd e 1
-  obtain ⟨u₂, hu₂, h₂⟩ := D.exists_mem_positivePoints_mul_torusPoints_eq hu₁ s₁
-  obtain ⟨u₃, hu₃, h₃⟩ := D.exists_mem_positivePoints_mul_torusPoints_eq (inv_mem hu₁) s
+  rw [positivePoints_def] at hu₁
+  obtain ⟨u₂, hu₂, h₂⟩ := D.exists_mem_subsystemPoints_mul_torusPoints_eq hu₁ s₁
+  obtain ⟨u₃, hu₃, h₃⟩ := D.exists_mem_subsystemPoints_mul_torusPoints_eq (inv_mem hu₁) s
+  rw [← positivePoints_def] at hu₂ hu₃
   refine (D.mem_range_of_map_eq_mul (IsFractionRing.injective O K) (k := e⁻¹) (s := s₁) (c := c)
     hv hu₂ ?_ ?_).1
   · rw [mul_assoc, ← h₂, map_inv, h]
@@ -402,8 +404,10 @@ private theorem positivePoints_mem_range_of_forall_dvd [ValuationRing O] {v u : 
     u ∈ (φ).range := by
   obtain ⟨v₁, hv₁, s₁, e, -, h⟩ := D.exists_mem_negativePoints_mul_torusPoints_mul_map_eq O u
   obtain ⟨c, hc⟩ := hdvd 1 e⁻¹
-  obtain ⟨v₂, hv₂, h₂⟩ := D.exists_mem_negativePoints_torusPoints_mul_eq (inv_mem hv₁) s₁⁻¹
-  obtain ⟨v₃, hv₃, h₃⟩ := D.exists_mem_negativePoints_torusPoints_mul_eq hv₁ s
+  rw [negativePoints_def] at hv₁
+  obtain ⟨v₂, hv₂, h₂⟩ := D.exists_mem_subsystemPoints_torusPoints_mul_eq (inv_mem hv₁) s₁⁻¹
+  obtain ⟨v₃, hv₃, h₃⟩ := D.exists_mem_subsystemPoints_torusPoints_mul_eq hv₁ s
+  rw [← negativePoints_def] at hv₂ hv₃
   refine (D.mem_range_of_map_eq_mul (IsFractionRing.injective O K) (k := e) (s := s₁⁻¹) (c := c)
     hv₂ hu ?_ ?_).2
   · rw [← h₂, ← h, map_inv]
