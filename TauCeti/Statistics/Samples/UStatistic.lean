@@ -11,11 +11,12 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import TauCeti.Statistics.Estimation.Unbiased
 import Mathlib.Data.Fin.Tuple.Embedding
 import Mathlib.Data.Fintype.CardEmbedding
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Probability.HasLaw
 import TauCeti.Data.Fintype.Card.Embedding
-import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 
 /-!
 # U-statistics
@@ -55,6 +56,8 @@ the U-statistic is `0`; for `m = 0` it is the constant value of `h` at the empty
   `TauCeti.memLp_uStatistic_sub_sub_mul_sum`: that difference is square integrable
   for square-integrable `h` and `g`.
 * `TauCeti.memLp_uStatistic` preserves membership in `Lᵖ` under finite product laws.
+* `TauCeti.uStatistic_congr_ae`: for a σ-finite `P`, kernels that agree `Pᵐ`-almost everywhere have
+  U-statistics that agree `Pⁿ`-almost everywhere.
 * `TauCeti.integrable_uStatistic`: under a finite law `P`, the U-statistic of a `Pᵐ`-integrable
   kernel is `Pⁿ`-integrable.
 * `TauCeti.integral_uStatistic`: for a probability measure `P`, `m ≤ n` and `h` integrable under
@@ -270,6 +273,26 @@ theorem memLp_uStatistic {P : Measure E} [IsFiniteMeasure P] {p : ENNReal}
   refine funext (uStatistic_eq_sum_embedding m n h) ▸ ?_
   exact (memLp_finsetSum _ fun f _ ↦ hh.comp_measurePreserving
     (measurePreserving_pi_comp_embedding (fun _ : Fin n ↦ Q) f)).const_mul _
+
+/-- Kernels that agree almost everywhere under `Pᵐ` have U-statistics that agree almost everywhere
+under `Pⁿ`, for a σ-finite measure `P`. -/
+theorem uStatistic_congr_ae {P : Measure E} [SigmaFinite P] {h₁ h₂ : (Fin m → E) → ℝ}
+    (h : h₁ =ᵐ[Measure.pi fun _ ↦ P] h₂) :
+    uStatistic m n h₁ =ᵐ[Measure.pi fun _ ↦ P] uStatistic m n h₂ := by
+  have hf (f : Fin m ↪ Fin n) : ∀ᵐ x ∂(Measure.pi fun _ ↦ P), h₁ (x ∘ f) = h₂ (x ∘ f) := by
+    rcases n with _ | n
+    · have (j : {j // j ∉ Set.range f}) : IsProbabilityMeasure P := j.val.elim0
+      exact (measurePreserving_pi_comp_embedding (fun _ ↦ P) f).quasiMeasurePreserving.ae h
+    rcases eq_zero_or_neZero P with rfl | _
+    · have h0 : (Measure.pi fun _ : Fin (n + 1) ↦ (0 : Measure E)) = 0 :=
+        Measure.measure_univ_eq_zero.1 (by simp [Measure.pi_univ])
+      simp [h0]
+    -- `P` has the same null sets as the probability measure `P.toFinite`.
+    exact (Measure.AbsolutelyContinuous.pi fun _ ↦ absolutelyContinuous_toFinite P).ae_le
+      ((measurePreserving_pi_comp_embedding (fun _ ↦ P.toFinite) f).quasiMeasurePreserving.ae
+        ((Measure.AbsolutelyContinuous.pi fun _ ↦ toFinite_absolutelyContinuous P).ae_le h))
+  filter_upwards [ae_all_iff.2 hf] with x hx
+  simp only [uStatistic_eq_sum_embedding, hx]
 
 /-- For a finite measure `P` on `E`, if the kernel is integrable under `Pᵐ`, then the U-statistic
 is integrable under `Pⁿ`. -/
