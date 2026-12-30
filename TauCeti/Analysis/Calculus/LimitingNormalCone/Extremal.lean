@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Analysis.Calculus.LimitingNormalCone
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 
 /-!
 # The extremal principle for limiting normal cones
@@ -27,8 +27,6 @@ point of these unit vectors is the required normal.
 
 ## Main results
 
-* `IsLocalMinOn.neg_mem_regularNormalCone`: at a local minimum on `C`, the negative of the
-  derivative is a regular normal to `C`.
 * `TauCeti.exists_ne_zero_mem_limitingNormalCone_of_extremal`: the extremal principle.
 
 ## References
@@ -44,17 +42,6 @@ public section
 
 open Filter Set Topology
 
-/-- **Fermat's rule on a set.** If `f` has a local minimum on `C` at `x ∈ C` and is differentiable
-there within `C`, the negative of its derivative is a regular normal to `C` at `x`. -/
-theorem IsLocalMinOn.neg_mem_regularNormalCone {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {C : Set E} {x : E} {f : E → ℝ} {f' : StrongDual ℝ E} (h : IsLocalMinOn f C x)
-    (hf : HasFDerivWithinAt f f' C x) (hx : x ∈ C) : -f' ∈ TauCeti.regularNormalCone C x := by
-  refine TauCeti.mem_regularNormalCone_iff.2 ⟨hx, fun ε hε ↦ ?_⟩
-  filter_upwards [h, hf.isLittleO.bound hε] with y hy hbound
-  rw [Real.norm_eq_abs, abs_le] at hbound
-  rw [neg_apply]
-  linarith [hbound.2]
-
 namespace TauCeti
 
 section Euclidean
@@ -62,18 +49,15 @@ section Euclidean
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [InnerProductSpace ℝ F]
 
-/-- Away from its zeros, the derivative of `z ↦ ‖T (z - b)‖ + ‖T (z - x)‖ ^ 2`. -/
+/-- The derivative of `z ↦ ‖T (z - b)‖ + ‖T (z - x)‖ ^ 2` at `z` where `T (z - b) ≠ 0`. -/
 private theorem hasFDerivAt_norm_add_norm_sq (T : E →L[ℝ] F) {b x z : E} (h : T (z - b) ≠ 0) :
     HasFDerivAt (fun z ↦ ‖T (z - b)‖ + ‖T (z - x)‖ ^ 2)
       ((innerSL ℝ (‖T (z - b)‖⁻¹ • T (z - b) + (2 : ℝ) • T (z - x))).comp T) z := by
   have hsub (y : E) : HasFDerivAt (fun z ↦ T (z - y)) T z :=
-    T.hasFDerivAt.comp z ((hasFDerivAt_id z).sub_const y)
-  have h₁ := (hsub b).norm_sq.sqrt (by simpa using h)
-  simp only [Real.sqrt_sq (norm_nonneg _)] at h₁
-  refine (h₁.add (hsub x).norm_sq).congr_fderiv ?_
+    (hasFDerivAt_comp_sub y).2 T.hasFDerivAt
+  refine (((hsub b).norm h).add (hsub x).norm_sq).congr_fderiv ?_
   ext y
   simp
-  ring
 
 /-- One step of the extremal principle: regular normals at points near `x` whose main parts are
 opposite unit vectors. Here `T` compares the norm of `E` with a Euclidean norm. -/
@@ -135,17 +119,18 @@ point in the neighbourhood `U` of `x`, then some `v ≠ 0` is a limiting normal 
 `-v` a limiting normal to `D` at `x`. The translations are given as values `a k` tending to `0`
 along a filter; it is enough that the condition holds for frequently many `k`. -/
 theorem exists_ne_zero_mem_limitingNormalCone_of_extremal {ι : Type*} {l : Filter ι} {C D : Set E}
-    {x : E} (hC : ∃ V ∈ 𝓝 x, IsClosed (C ∩ V)) (hD : ∃ V ∈ 𝓝 x, IsClosed (D ∩ V))
+    {x : E} (hC : IsLocallyClosedAt C x) (hD : IsLocallyClosedAt D x)
     (hx : x ∈ C ∩ D) {U : Set E} (hU : U ∈ 𝓝 x) {a : ι → E} (ha : Tendsto a l (𝓝 0))
     (hsep : ∃ᶠ k in l, (fun c ↦ c - a k) '' C ∩ D ∩ U = ∅) :
     ∃ v ≠ 0, v ∈ limitingNormalCone C x ∧ -v ∈ limitingNormalCone D x := by
-  obtain ⟨V, hV, hCV⟩ := hC
-  obtain ⟨V', hV', hDV⟩ := hD
+  obtain ⟨V, hV, Z, hZ, hCV⟩ := hC
+  obtain ⟨V', hV', Z', hZ', hDV⟩ := hD
   obtain ⟨r, hr, hB⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (inter_mem (inter_mem hV hV') hU)
-  have hcomp {S V : Set E} (hS : IsClosed (S ∩ V)) (hBV : Metric.closedBall x r ⊆ V) :
+  have hcomp {S V Z : Set E} (hZ : IsClosed Z) (hS : V ∩ S = V ∩ Z)
+      (hBV : Metric.closedBall x r ⊆ V) :
       IsCompact (S ∩ Metric.closedBall x r) := by
-    rw [← inter_eq_right.2 hBV, ← inter_assoc]
-    exact (isCompact_closedBall x r).inter_left hS
+    rw [inter_comm, inter_eq_inter_mono_left hS hBV]
+    exact (isCompact_closedBall x r).inter_right hZ
   let T := (toEuclidean : E ≃L[ℝ] _)
   obtain ⟨δ, hδ, hδB⟩ : ∃ δ > 0, {z | ‖T (z - x)‖ < δ} ⊆ Metric.closedBall x r := by
     have h : Tendsto (fun w ↦ T.symm w + x) (𝓝 0) (𝓝 x) :=
@@ -161,7 +146,7 @@ theorem exists_ne_zero_mem_limitingNormalCone_of_extremal {ι : Type*} {l : Filt
   choose c hc d hd e he hcx hdx hNc hNd using fun n ↦
     exists_mem_regularNormalCone_of_disjoint T.toContinuousLinearMap T.injective (hpos n) hx.1 hx.2
       (Subset.trans (fun z hz ↦ hz.trans_le (div_le_self hδ.le (by simp))) hδB)
-      (hcomp hCV fun z hz ↦ (hB hz).1.1) (hcomp hDV fun z hz ↦ (hB hz).1.2)
+      (hcomp hZ hCV fun z hz ↦ (hB hz).1.1) (hcomp hZ' hDV fun z hz ↦ (hB hz).1.2)
       (fun c hc hcD hcB ↦ (hk n).subset ⟨⟨⟨c, hc, rfl⟩, hcD⟩, (hB hcB).2⟩) (hak n)
   have hlim {u : ℕ → E} (hu : ∀ n : ℕ, ‖T (u n - x)‖ < δ / (n + 1)) :
       Tendsto (fun n ↦ T (u n - x)) atTop (𝓝 0) :=
