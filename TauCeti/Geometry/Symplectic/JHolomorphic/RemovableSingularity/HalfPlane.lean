@@ -32,8 +32,9 @@ infinity is `w = -z⁻¹` rather than `z⁻¹`: the map `w ↦ -w⁻¹` is holom
 and preserves both the closed upper half-plane (`TauCeti.im_neg_inv_nonneg`) and the real
 axis, so the end at infinity of a half-plane becomes a boundary puncture at `0`. The inverted
 map satisfies the hypotheses of the removal of a finite-energy boundary puncture,
-`TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy`
-(`TauCeti.contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy`):
+`TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy`. The first two of the
+following are part of `TauCeti.contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy`, which
+involves no symplectic form:
 
 * it is `C³` and solves the Cauchy–Riemann equation with derivatives within `H`, since the
   derivative of `w ↦ -w⁻¹` is multiplication by `(w ^ 2)⁻¹`, which commutes with `I`
@@ -41,7 +42,9 @@ map satisfies the hypotheses of the removal of a finite-energy boundary puncture
 * its energy is finite: the Cauchy–Riemann equation bounds `‖du‖` by `(1 + M) ‖∂ₛu‖` with `M` a
   bound for `J` on `K`, and the change of variables `z = -w⁻¹` multiplies the area by
   `‖w‖⁻⁴`, the square of the factor `‖w‖⁻²` by which it scales derivatives
-  (`TauCeti.integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq`).
+  (`TauCeti.integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq`);
+* `ω` tames `J` along it with the same constant as along `u`, since `w ↦ -w⁻¹` maps the punctured
+  half-disc into the domain of `u` (`TauCeti.mapsTo_neg_inv_inter_ball_diff_singleton`).
 
 Composing with the Cayley transform `ζ ↦ I (1 + ζ) / (1 - ζ)`, which maps the closed unit disc
 minus `1` onto the closed upper half-plane, this identifies the end of a finite-energy half-plane
@@ -88,9 +91,11 @@ set into a compact set `K` on which `J` is continuous and `J² = -1`, and of fin
 map `w ↦ u (-w⁻¹)` satisfies the same hypotheses on the punctured half-disc
 `{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}`: it is `C³`, solves the Cauchy–Riemann equation with derivatives
 within the closed upper half-plane, maps the real axis into `L` and the punctured half-disc into
-`K`, and has finite energy on the half-disc. These are the hypotheses of the removal of a
-finite-energy boundary puncture at `0`, such as
-`TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy`. -/
+`K`, and has finite energy on the half-disc. These are the hypotheses on the curve in
+`TauCeti.exists_contDiffOn_update_inter_of_finite_energy_of_flatChart`, at the puncture `0`. The
+theorem `TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy` requires in
+addition that a symplectic form tame `J` along `w ↦ u (-w⁻¹)`; this is not part of the conclusion
+here, and follows from taming along `u` by `TauCeti.mapsTo_neg_inv_inter_ball_diff_singleton`. -/
 theorem contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {u : ℂ → E} {J : E → E →L[ℝ] E} {R : ℝ}
     {K L : Set E} (hJ : ContinuousOn J K) (hK : IsCompact K)

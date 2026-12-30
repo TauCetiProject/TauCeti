@@ -207,14 +207,14 @@ namespace IsTotallyRealFlatChart
 
 /-- **Removal of a finite-energy boundary puncture near a point with a flat chart.** Let `e` be a
 flat chart of class `C^(ℓ+1)`, `2 ≤ ℓ`, for `J` and a subset `L` of a real normed space `W`, with
-`J` of class `C^ℓ` and `J² = -1` on the target of `e`, and let `p` be a point of the target.
-There is a neighbourhood `N` of `p` with the following property. Let `x₀` be real and `u` a `C³`
-solution of `∂ₜu = J(u) ∂ₛu` on the punctured closed half-disc `{0 ≤ im z} ∩ B_R(x₀) \ {x₀}`, with
-derivatives within the closed upper half-plane, mapping the real axis into `L` and the punctured
-half-disc into `N`, with finite energy `∫ ‖∂ₛu‖²`. Then `u` has a limit `q ∈ L` at the puncture, and
-the filling `Function.update u x₀ q` is `C^ℓ` on the half-disc `{0 ≤ im z} ∩ B_R(x₀)`, up to the
-real axis and at the puncture, and solves the Cauchy–Riemann equation at each of its points. If
-`p ∉ L`, then `N` can be chosen so that no such `u` exists. -/
+`J` of class `C^ℓ` and `J² = -1` on the target of `e`, and let `p` be a point of the target, not
+necessarily in `L`. There is a neighbourhood `N` of `p` with the following property. Let `x₀` be
+real and `u` a `C³` solution of `∂ₜu = J(u) ∂ₛu` on the punctured closed half-disc
+`{0 ≤ im z} ∩ B_R(x₀) \ {x₀}`, with derivatives within the closed upper half-plane, mapping the real
+axis into `L` and the punctured half-disc into `N`, with finite energy `∫ ‖∂ₛu‖²`. Then `u` has a
+limit `q ∈ L` at the puncture, and the filling `Function.update u x₀ q` is `C^ℓ` on the half-disc
+`{0 ≤ im z} ∩ B_R(x₀)`, up to the real axis and at the puncture, and solves the Cauchy–Riemann
+equation at each of its points. -/
 theorem exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy
     {e : OpenPartialHomeomorph (WithLp 2 (V × V)) W} (he : IsTotallyRealFlatChart ℓ J L e)
     (hℓ : 2 ≤ ℓ) (hJ : ContDiffOn ℝ ℓ J e.target) (hsq : ∀ y ∈ e.target, ∀ w, J y (J y w) = -w)
