@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.
 -- The component formula `Functor.rightDerivedFunctorPlusUnit_app` mentions auxiliary proofs
 -- that are private to its module.
 import all Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
-import TauCeti.Algebra.Homology.Single.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 
 /-!
 # Right acyclic objects and Leray's acyclicity lemma
@@ -207,7 +207,8 @@ theorem isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single [Preserv
       ⟨(CochainComplex.singleFunctor C 0).obj B, 0, inferInstance⟩) := by
   refine ⟨fun h ↦ F.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic _ fun n ↦ ?_,
     fun _ ↦ F.isRightAcyclic_of_isIso_rightDerivedFunctorPlusUnit_app_single B⟩
-  exact ObjectProperty.prop_single_obj_X F.IsRightAcyclic (ComplexShape.up ℤ) 0 h n
+  exact (HomologicalComplex.termsIn_iff.mp
+    ((HomologicalComplex.termsIn_single_iff (c := ComplexShape.up ℤ) (n := (0 : ℤ))).mpr h)) n
 
 /-- **Objects of an adapted class are right acyclic.** Let `P` be a class
 of objects containing the injective objects, closed under isomorphisms and under cokernels of
@@ -222,7 +223,8 @@ theorem isRightAcyclic_of_prop (P : ObjectProperty C)
   have : IsIso (F.rightDerivedFunctorPlusUnit.app
       ⟨(CochainComplex.singleFunctor C 0).obj B, 0, inferInstance⟩) :=
     F.isIso_rightDerivedFunctorPlusUnit_app P hP hF hinj _
-      (P.prop_single_obj_X (ComplexShape.up ℤ) 0 hB)
+      (HomologicalComplex.termsIn_iff.mp
+        ((HomologicalComplex.termsIn_single_iff (c := ComplexShape.up ℤ) (n := (0 : ℤ))).mpr hB))
   exact F.isRightAcyclic_of_isIso_rightDerivedFunctorPlusUnit_app_single B
 
 end CategoryTheory.Functor

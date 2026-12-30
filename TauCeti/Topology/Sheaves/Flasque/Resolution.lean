@@ -58,7 +58,9 @@ existence of the derived categories are kept as instance arguments.
 ## References
 
 * The bounded below flasque quasi-isomorphism result was developed in HodgeConjecture, PR 184,
-  at <https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Lemmas/AlgebraicTopology/Sheaf/FlasqueQuasiIso.lean>.
+  commit `8e2c6e031559b77a70734c30de60f6df95fc7eba`, file
+  `HodgeConjecture/Lemmas/AlgebraicTopology/Sheaf/FlasqueQuasiIso.lean` in
+  <https://github.com/Paul-Lez/HodgeConjecture>.
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Proposition III.1.2A and
   Lemma III.2.4.
 * The Stacks Project, Cohomology of Sheaves, Lemma 20.12.3 (tag 09SY), and Derived Categories,

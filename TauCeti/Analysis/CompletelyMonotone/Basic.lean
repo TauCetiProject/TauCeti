@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Topology.Order.MonotoneConvergence
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.Convex.Function.Topology
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Topology.Order.Monotone.Convergence
 
@@ -70,7 +71,7 @@ point `0`); on the open half-line it agrees with the ordinary iterated derivativ
 * `TauCeti.IsCompletelyMonotoneOnIoi`: the open-half-line analogue, using ordinary iterated
   derivatives on `(0, ∞)`.
 * `TauCeti.IsCompletelyMonotoneOnIoi.convexOn`: a completely monotone function on `(0, ∞)` is
-  convex there.
+  convex there. `TauCeti.IsContinuousCompletelyMonotoneOnIoi.convexOn` is the version on `[0, ∞)`.
 * `TauCeti.isCompletelyMonotoneOnIoi_of_forall_comp_add_const`: complete monotonicity on
   `(0, ∞)` can be checked on the positive translates of a function, the converse of
   `TauCeti.IsCompletelyMonotoneOnIoi.isCompletelyMonotone_comp_add_const`.
@@ -558,6 +559,12 @@ lemma nonneg_zero (hf : IsContinuousCompletelyMonotoneOnIoi f) : 0 ≤ f 0 :=
 lemma le_apply_zero (hf : IsContinuousCompletelyMonotoneOnIoi f) {t : ℝ} (ht : 0 ≤ t) : f t ≤ f 0 :=
   hf.antitoneOn (mem_Ici.mpr le_rfl) (mem_Ici.mpr ht) ht
 
+/-- A closed-half-line completely monotone function is convex on `[0, ∞)`, the end point
+included. -/
+lemma convexOn (hf : IsContinuousCompletelyMonotoneOnIoi f) : ConvexOn ℝ (Ici 0) f := by
+  have h := hf.isCompletelyMonotoneOnIoi.convexOn.closure_of_continuousOn
+    (by simpa only [closure_Ioi] using hf.continuousOn)
+  rwa [closure_Ioi] at h
 
 /-- Closed-half-line complete monotonicity is determined by values on `[0, ∞)`. -/
 lemma congr (hf : IsContinuousCompletelyMonotoneOnIoi f) (h : EqOn g f (Ici 0)) :

@@ -128,6 +128,14 @@ theorem mem_linearLieAlgebra_iff :
     x ∈ G.linearLieAlgebra ↔ ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G :=
   Iff.rfl
 
+/-- For a closed subgroup it suffices to check the exponential line at rational times. -/
+theorem _root_.IsClosed.mem_linearLieAlgebra_iff_forall_rat (hc : IsClosed (G : Set Rˣ)) :
+    x ∈ G.linearLieAlgebra ↔ ∀ q : ℚ, TauCeti.expUnit ((q : ℝ) • x) ∈ G := by
+  rw [mem_linearLieAlgebra_iff]
+  refine ⟨fun h q ↦ h _, fun h t ↦ ?_⟩
+  exact Rat.denseRange_cast.induction_on (p := fun r : ℝ ↦ TauCeti.expUnit (r • x) ∈ G) t
+    (hc.preimage (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const))) h
+
 /-- In algebra coordinates, the exponential line consists of elements underlying units of the
 subgroup. -/
 theorem mem_linearLieAlgebra_iff_forall_exp :

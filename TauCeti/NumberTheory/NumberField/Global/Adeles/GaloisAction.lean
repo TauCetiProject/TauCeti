@@ -28,10 +28,9 @@ action on the finite adeles of `L` is by automorphisms of `K`-algebras
 (`TauCeti.GlobalNumberFields.finiteAdeleGaloisActionAlgEquiv`). Transport of finite adeles preserves
 the integral finite adeles (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_mem_integralAdeles_iff`),
 inducing `TauCeti.GlobalNumberFields.integralAdeleEquiv` on `integralAdeles`. Transport along
-automorphisms of `K` and `L` compatible with `K → L` commutes with the extension of adeles
-(`TauCeti.GlobalNumberFields.adeleEquiv_adeleExtension`); for finite adeles this also holds
-along isomorphisms `K ≃+* K'` and `L ≃+* L'`
-(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_finiteAdeleExtension`), and so with evaluating
+isomorphisms `K ≃+* K'` and `L ≃+* L'` compatible with `K → L` and `K' → L'` commutes with the
+extension of adeles (`TauCeti.GlobalNumberFields.adeleEquiv_adeleExtension`,
+`TauCeti.GlobalNumberFields.finiteAdeleEquiv_finiteAdeleExtension`), and so with evaluating
 polynomials over the finite adeles of `K` at finite adeles of `L`
 (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval`).
 
@@ -719,18 +718,19 @@ theorem finiteAdeleEquiv_aeval [NumberField K] {K' L' : Type*} [Field K'] [Numbe
         (finiteAdeleEquiv_finiteAdeleExtension K L hef a).symm
   exact Polynomial.map_aeval_eq_aeval_map h q y
 
-/-- **Transport commutes with extension of adeles.** If ring automorphisms `e` of `K` and `f` of
-`L` are compatible with `K → L`, then transporting the extension of an adele `a` along `f` is
-extending the transport of `a` along `e`. -/
-theorem adeleEquiv_adeleExtension [NumberField K] {e : K ≃+* K} {f : L ≃+* L}
-    (hef : ∀ x, f (algebraMap K L x) = algebraMap K L (e x)) (a : AdeleRing (𝓞 K) K) :
-    adeleEquiv L L f (adeleExtension (𝓞 K) K (𝓞 L) L a) =
-      adeleExtension (𝓞 K) K (𝓞 L) L (adeleEquiv K K e a) := by
+/-- **Transport commutes with extension of adeles.** If ring isomorphisms `e : K ≃+* K'` and
+`f : L ≃+* L'` are compatible with `K → L` and `K' → L'`, then transporting the extension of an
+adele `a` along `f` is extending the transport of `a` along `e`. -/
+theorem adeleEquiv_adeleExtension [NumberField K] {K' L' : Type*} [Field K'] [NumberField K']
+    [Field L'] [NumberField L'] [Algebra K' L'] {e : K ≃+* K'} {f : L ≃+* L'}
+    (hef : ∀ x, f (algebraMap K L x) = algebraMap K' L' (e x)) (a : AdeleRing (𝓞 K) K) :
+    adeleEquiv L L' f (adeleExtension (𝓞 K) K (𝓞 L) L a) =
+      adeleExtension (𝓞 K') K' (𝓞 L') L' (adeleEquiv K K' e a) := by
   refine RingHom.congr_fun (AdeleRing.ringHom_ext (𝓞 K) K
-    (f := (adeleEquiv L L f).toRingHom.comp (adeleExtension (𝓞 K) K (𝓞 L) L))
-    (g := (adeleExtension (𝓞 K) K (𝓞 L) L).comp (adeleEquiv K K e).toRingHom)
-    ((continuous_adeleEquiv L L f).comp (continuous_adeleExtension ..))
-    ((continuous_adeleExtension ..).comp (continuous_adeleEquiv K K e)) (fun x ↦ ?_)
+    (f := (adeleEquiv L L' f).toRingHom.comp (adeleExtension (𝓞 K) K (𝓞 L) L))
+    (g := (adeleExtension (𝓞 K') K' (𝓞 L') L').comp (adeleEquiv K K' e).toRingHom)
+    ((continuous_adeleEquiv L L' f).comp (continuous_adeleExtension ..))
+    ((continuous_adeleExtension ..).comp (continuous_adeleEquiv K K' e)) (fun x ↦ ?_)
     fun b h₁ h₂ ↦ ?_) a
   · simp [adeleEquiv_algebraMap, adeleExtension_algebraMap, hef]
   · refine Prod.ext ?_ ?_ <;> simp [adeleEquiv_fst, adeleEquiv_snd, h₁, h₂]

@@ -338,6 +338,22 @@ theorem dgTensorMap_comp {A'' B'' : Type*} [Ring A''] [Ring B''] [Algebra R A'']
   dgTensorAlgHom_ext (hA := hA) (hB := hB) (DGAlgHom.ext fun _ ↦ by simp)
     (DGAlgHom.ext fun _ ↦ by simp)
 
+/-- The tensor product of two surjective morphisms is surjective. -/
+theorem dgTensorMap_surjective {f : DGAlgHom hA hA'} {g : DGAlgHom hB hB'}
+    (hf : Function.Surjective f) (hg : Function.Surjective g) :
+    Function.Surjective (dgTensorMap f g) := by
+  intro z
+  obtain ⟨w, rfl⟩ := (GradedTensorProduct.of R 𝒜' ℬ').surjective z
+  induction w using TensorProduct.inductionOn with
+  | tmul a b =>
+    obtain ⟨a, rfl⟩ := hf a
+    obtain ⟨b, rfl⟩ := hg b
+    exact ⟨a ᵍ⊗ₜ[R] b, dgTensorMap_tmul f g a b⟩
+  | add x y hx hy =>
+    obtain ⟨x', hx'⟩ := hx
+    obtain ⟨y', hy'⟩ := hy
+    exact ⟨x' + y', by rw [map_add, hx', hy', map_add]⟩
+
 end Map
 
 section CharTwo
