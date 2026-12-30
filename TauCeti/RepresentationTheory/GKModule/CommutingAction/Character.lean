@@ -35,13 +35,15 @@ field these modules are then all the irreducible subquotients.
 ## Main definitions
 
 * `TauCeti.GKModule.CommutingAction.ofCharacter χ ω`: the one-dimensional joint module.
-* `TauCeti.GKModule.CommutingAction.jointEigenspace A χ ω`: the vectors of `A` on which `𝔤` and `K`
-  act through `χ` and `G` acts through `ω`.
+* `TauCeti.GKModule.jointEigenspace σ ρ χ ω`: the vectors of a Lie module with actions `σ` of `K` and
+  `ρ` of `G` on which `𝔤` and `K` act through `χ` and `G` acts through `ω`.
 * `TauCeti.GKModule.CommutingAction.jointHomOfCharacterEquiv`: the joint intertwiners from the
   one-dimensional module to `A` are the vectors of the joint eigenspace.
 
 ## Main statements
 
+* `TauCeti.GKModule.apply_mem_jointEigenspace`, `TauCeti.GKModule.apply_mem_jointEigenspace_iff`:
+  equivariant maps preserve joint eigenvectors, and injective ones reflect them.
 * `TauCeti.GKModule.CommutingAction.multiplicity_ofCharacter`: the multiplicity of the
   one-dimensional module is the dimension of the joint eigenspace.
 * `TauCeti.GKModule.CommutingAction.exists_jointEigenspace_eq_top`: groups `K` and `G` act on a line
@@ -73,6 +75,73 @@ open _root_.Representation _root_.TauCeti.UniversalEnvelopingAlgebra
 attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] isLieAbelian_of_commRing
 
+/-! ### Joint eigenspaces -/
+
+section JointEigenspace
+
+variable {k 𝔤 K G : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid K] [Monoid G]
+  {Ad : Representation k K 𝔤}
+  {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
+  {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule 𝔤 W] [LieModule k 𝔤 W]
+
+/-- The vectors of a Lie module with actions `σ` of `K` and `ρ` of `G` on which `𝔤` and `K` act
+through the character `χ` of the pair and `G` acts through the character `ω`: the intersection of
+the weight space of `𝔤` and the eigenspaces of `K` and `G`. -/
+def jointEigenspace (σ : Representation k K V) (ρ : Representation k G V) (χ : PairCharacter Ad)
+    (ω : G →* kˣ) : Submodule k V :=
+  (LieModule.weightSpace V χ.toLieCharacter).toSubmodule ⊓ σ.charEigenspace χ.toMonoidHom ⊓
+    ρ.charEigenspace ω
+
+theorem jointEigenspace_def (σ : Representation k K V) (ρ : Representation k G V)
+    (χ : PairCharacter Ad) (ω : G →* kˣ) :
+    jointEigenspace σ ρ χ ω = (LieModule.weightSpace V χ.toLieCharacter).toSubmodule ⊓
+      σ.charEigenspace χ.toMonoidHom ⊓ ρ.charEigenspace ω :=
+  (rfl)
+
+variable {σ : Representation k K V} {ρ : Representation k G V} {σ' : Representation k K W}
+  {ρ' : Representation k G W} {χ ψ : PairCharacter Ad} {ω η : G →* kˣ}
+
+@[simp]
+theorem mem_jointEigenspace {v : V} : v ∈ jointEigenspace σ ρ χ ω ↔
+    (∀ x : 𝔤, ⁅x, v⁆ = χ.toLieCharacter x • v) ∧
+      (∀ a : K, σ a v = (χ.toMonoidHom a : k) • v) ∧ ∀ g : G, ρ g v = (ω g : k) • v := by
+  simp [jointEigenspace_def, LieModule.mem_weightSpace, and_assoc]
+
+/-- A nonzero joint eigenvector determines the characters. -/
+theorem eq_and_eq_of_mem_jointEigenspace {v : V} (hv0 : v ≠ 0) (hv : v ∈ jointEigenspace σ ρ χ ω)
+    (hv' : v ∈ jointEigenspace σ ρ ψ η) : χ = ψ ∧ ω = η := by
+  rw [mem_jointEigenspace] at hv hv'
+  exact ⟨PairCharacter.ext_of_smul_eq hv0 (fun x ↦ (hv.1 x).symm.trans (hv'.1 x))
+      fun a ↦ (hv.2.1 a).symm.trans (hv'.2.1 a),
+    MonoidHom.ext fun g ↦ Units.ext
+      (smul_left_injective k hv0 ((hv.2.2 g).symm.trans (hv'.2.2 g)))⟩
+
+/-- Equivariant maps preserve joint eigenspaces. -/
+theorem apply_mem_jointEigenspace {f : V →ₗ⁅k,𝔤⁆ W} (hσ : σ.IsIntertwiningMap σ' f.toLinearMap)
+    (hρ : ρ.IsIntertwiningMap ρ' f.toLinearMap) {v : V} (hv : v ∈ jointEigenspace σ ρ χ ω) :
+    f v ∈ jointEigenspace σ' ρ' χ ω := by
+  simp only [jointEigenspace_def, Submodule.mem_inf, LieSubmodule.mem_toSubmodule,
+    LieModule.mem_weightSpace] at hv ⊢
+  obtain ⟨⟨h𝔤, hK⟩, hG⟩ := hv
+  refine ⟨⟨fun x ↦ ?_, ?_⟩, ?_⟩
+  · rw [← LieModuleHom.map_lie, h𝔤, map_smul]
+  · simpa using (f.toLinearMap.intertwiningMap_of_isIntertwiningMap σ σ'
+      hσ.isIntertwining).apply_mem_charEigenspace _ hK
+  · simpa using (f.toLinearMap.intertwiningMap_of_isIntertwiningMap ρ ρ'
+      hρ.isIntertwining).apply_mem_charEigenspace _ hG
+
+/-- Injective equivariant maps preserve and reflect joint eigenvectors. -/
+theorem apply_mem_jointEigenspace_iff {f : V →ₗ⁅k,𝔤⁆ W} (hf : Function.Injective f)
+    (hσ : σ.IsIntertwiningMap σ' f.toLinearMap) (hρ : ρ.IsIntertwiningMap ρ' f.toLinearMap)
+    {v : V} : f v ∈ jointEigenspace σ' ρ' χ ω ↔ v ∈ jointEigenspace σ ρ χ ω := by
+  refine ⟨fun h ↦ ?_, apply_mem_jointEigenspace hσ hρ⟩
+  have hσ' (a v) : f (σ a v) = σ' a (f v) := by simpa using hσ.isIntertwining a v
+  have hρ' (g v) : f (ρ g v) = ρ' g (f v) := by simpa using hρ.isIntertwining g v
+  simpa only [mem_jointEigenspace, ← LieModuleHom.map_lie, ← hσ', ← hρ', ← map_smul,
+    hf.eq_iff] using h
+
+end JointEigenspace
+
 namespace CommutingAction
 
 variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid K]
@@ -95,21 +164,8 @@ theorem ofCharacter_def (χ : PairCharacter Ad) (ω : G →* kˣ) :
     ofCharacter χ ω = (trivial Ad G k).twist χ ω :=
   (rfl)
 
-/-- The vectors on which `𝔤` and `K` act through the character `χ` of the pair and `G` acts through
-the character `ω`: the intersection of the weight space of `𝔤` and the eigenspaces of `K` and
-`G`. -/
-def jointEigenspace (A : CommutingAction M G) (χ : PairCharacter Ad) (ω : G →* kˣ) :
-    Submodule k V :=
-  (LieModule.weightSpace V χ.toLieCharacter).toSubmodule ⊓ M.ρ.charEigenspace χ.toMonoidHom ⊓
-    A.ρ.charEigenspace ω
-
-theorem jointEigenspace_def (A : CommutingAction M G) (χ : PairCharacter Ad) (ω : G →* kˣ) :
-    A.jointEigenspace χ ω = (LieModule.weightSpace V χ.toLieCharacter).toSubmodule ⊓
-      M.ρ.charEigenspace χ.toMonoidHom ⊓ A.ρ.charEigenspace ω :=
-  (rfl)
-
-variable {A : CommutingAction M G} {B : CommutingAction N G} {χ ψ : PairCharacter Ad}
-  {ω η : G →* kˣ}
+variable {A : CommutingAction M G} {B : CommutingAction N G} {χ : PairCharacter Ad}
+  {ω : G →* kˣ}
 
 /-- `G` acts on the one-dimensional module of `χ` and `ω` through `ω`. -/
 @[simp]
@@ -118,43 +174,14 @@ theorem ofCharacter_ρ_apply (g : G)
     (ofCharacter χ ω).ρ g w = (ω g : k) • w :=
   ofTwist_injective (by rw [ofCharacter_def, ofTwist_twist_ρ]; simp)
 
-@[simp]
-theorem mem_jointEigenspace {v : V} : v ∈ A.jointEigenspace χ ω ↔
-    (∀ x : 𝔤, ⁅x, v⁆ = χ.toLieCharacter x • v) ∧
-      (∀ a : K, M.ρ a v = (χ.toMonoidHom a : k) • v) ∧ ∀ g : G, A.ρ g v = (ω g : k) • v := by
-  simp [jointEigenspace_def, LieModule.mem_weightSpace, and_assoc]
-
 /-- The joint eigenspace of the trivial characters is the space of joint invariants. -/
 @[simp]
-theorem jointEigenspace_one : A.jointEigenspace 1 1 = A.jointInvariants :=
+theorem jointEigenspace_one : jointEigenspace M.ρ A.ρ (1 : PairCharacter Ad) 1 = A.jointInvariants :=
   Submodule.ext fun v ↦ by simp
-
-/-- Joint intertwiners preserve joint eigenspaces. -/
-theorem map_mem_jointEigenspace {f : M.Hom N}
-    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) {v : V}
-    (hv : v ∈ A.jointEigenspace χ ω) : f v ∈ B.jointEigenspace χ ω := by
-  simp only [jointEigenspace_def, Submodule.mem_inf, LieSubmodule.mem_toSubmodule,
-    LieModule.mem_weightSpace] at hv ⊢
-  obtain ⟨⟨h𝔤, hK⟩, hG⟩ := hv
-  refine ⟨⟨fun x ↦ ?_, ?_⟩, ?_⟩
-  · rw [← Hom.map_lie, h𝔤, map_smul]
-  · simpa only [Hom.coe_toIntertwiningMap] using
-      f.toIntertwiningMap.apply_mem_charEigenspace _ hK
-  · simpa using (f.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _
-      hf.isIntertwining).apply_mem_charEigenspace _ hG
-
-/-- A nonzero joint eigenvector determines the characters. -/
-theorem eq_and_eq_of_mem_jointEigenspace {v : V} (hv0 : v ≠ 0) (hv : v ∈ A.jointEigenspace χ ω)
-    (hv' : v ∈ A.jointEigenspace ψ η) : χ = ψ ∧ ω = η := by
-  rw [mem_jointEigenspace] at hv hv'
-  exact ⟨PairCharacter.ext_of_smul_eq hv0 (fun x ↦ (hv.1 x).symm.trans (hv'.1 x))
-      fun a ↦ (hv.2.1 a).symm.trans (hv'.2.1 a),
-    MonoidHom.ext fun g ↦ Units.ext
-      (smul_left_injective k hv0 ((hv.2.2 g).symm.trans (hv'.2.2 g)))⟩
 
 /-- Every vector of the one-dimensional module of `χ` and `ω` is a joint eigenvector. -/
 @[simp]
-theorem jointEigenspace_ofCharacter : (ofCharacter χ ω).jointEigenspace χ ω = ⊤ :=
+theorem jointEigenspace_ofCharacter : jointEigenspace ((GKModule.trivial Ad k).twist χ).ρ (ofCharacter χ ω).ρ χ ω = ⊤ :=
   eq_top_iff.2 fun w _ ↦ mem_jointEigenspace.2
     ⟨fun x ↦ lie_trivial_twist x w, fun a ↦ trivial_twist_ρ_apply a w,
       fun g ↦ ofCharacter_ρ_apply g w⟩
@@ -166,9 +193,9 @@ theorem isIrreducible_ofCharacter : (ofCharacter χ ω).IsIrreducible :=
 /-- **Evaluation at the generator** identifies the joint intertwiners from the one-dimensional
 module of `χ` and `ω` to `A` with the joint eigenspace of `A`. -/
 def jointHomOfCharacterEquiv (A : CommutingAction M G) (χ : PairCharacter Ad) (ω : G →* kˣ) :
-    (ofCharacter χ ω).jointHom A ≃ₗ[k] A.jointEigenspace χ ω where
+    (ofCharacter χ ω).jointHom A ≃ₗ[k] jointEigenspace M.ρ A.ρ χ ω where
   toFun f := ⟨jointHom.toHom f ((trivialTwistCoord χ).symm 1),
-    map_mem_jointEigenspace (jointHom.isIntertwiningMap_toHom f)
+    apply_mem_jointEigenspace ⟨(jointHom.toHom f).map_ρ⟩ (jointHom.isIntertwiningMap_toHom f)
       (by simp only [jointEigenspace_ofCharacter, Submodule.mem_top])⟩
   map_add' f g := Subtype.ext (by simp)
   map_smul' c f := Subtype.ext (by simp)
@@ -195,7 +222,7 @@ theorem coe_jointHomOfCharacterEquiv_apply (f : (ofCharacter χ ω).jointHom A) 
 
 /-- The intertwiner of a joint eigenvector `v` sends the vector with coordinate `c` to `c • v`. -/
 @[simp]
-theorem jointHomOfCharacterEquiv_symm_apply (v : A.jointEigenspace χ ω)
+theorem jointHomOfCharacterEquiv_symm_apply (v : jointEigenspace M.ρ A.ρ χ ω)
     (w : LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) :
     ((jointHomOfCharacterEquiv A χ ω).symm v : _ →ₗ⁅k,𝔤⁆ V) w = trivialTwistCoord χ w • (v : V) :=
   (rfl)
@@ -203,12 +230,12 @@ theorem jointHomOfCharacterEquiv_symm_apply (v : A.jointEigenspace χ ω)
 /-- **The multiplicity of a one-dimensional joint module** is the dimension of the joint
 eigenspace. -/
 theorem multiplicity_ofCharacter :
-    A.multiplicity (ofCharacter χ ω) = (Module.rank k (A.jointEigenspace χ ω)).toENat := by
+    A.multiplicity (ofCharacter χ ω) = (Module.rank k (jointEigenspace M.ρ A.ρ χ ω)).toENat := by
   simpa [multiplicity_def] using
     congrArg Cardinal.toENat (jointHomOfCharacterEquiv A χ ω).lift_rank_eq
 
 /-- A nonzero joint eigenvector exhibits the one-dimensional module as a joint subquotient. -/
-theorem isSubquotientOf_ofCharacter (h : A.jointEigenspace χ ω ≠ ⊥) :
+theorem isSubquotientOf_ofCharacter (h : jointEigenspace M.ρ A.ρ χ ω ≠ ⊥) :
     (ofCharacter χ ω).IsSubquotientOf A := by
   refine isIrreducible_ofCharacter.isSubquotientOf_of_multiplicity_ne_zero ?_
   rw [Ne, multiplicity_eq_zero_iff, ← Submodule.subsingleton_iff_eq_bot,
@@ -220,12 +247,12 @@ the module of `χ` and `ω` exactly when `𝔤`, `K` and `G` act through these c
 theorem exists_bijective_ofCharacter_iff (h : finrank k V = 1) :
     (∃ q : ((GKModule.trivial Ad k).twist χ).Hom M,
       (ofCharacter χ ω).ρ.IsIntertwiningMap A.ρ q.toLieModuleHom.toLinearMap ∧
-        Function.Bijective q) ↔ A.jointEigenspace χ ω = ⊤ := by
+        Function.Bijective q) ↔ jointEigenspace M.ρ A.ρ χ ω = ⊤ := by
   constructor
   · rintro ⟨q, hq, hb⟩
     refine eq_top_iff.2 fun v _ ↦ ?_
     obtain ⟨w, rfl⟩ := hb.2 v
-    exact map_mem_jointEigenspace hq (by simp only [jointEigenspace_ofCharacter, Submodule.mem_top])
+    exact apply_mem_jointEigenspace ⟨q.map_ρ⟩ hq (by simp only [jointEigenspace_ofCharacter, Submodule.mem_top])
   · intro htop
     have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ h
     have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ h
@@ -268,7 +295,7 @@ of `χ` and `ω` is a joint subquotient of `A` exactly when `A` has a nonzero jo
 theorem isSubquotientOf_ofCharacter_iff
     [IsLieAbelian 𝔤] [Ad.IsTrivial] [IsMulCommutative G] (hK : ∀ a b, Commute (M.ρ a) (M.ρ b))
     (h𝔤 : ∀ v : V, IsCenterFinite k 𝔤 v) (hG : ∀ v, A.ρ.IsGFinite v) :
-    (ofCharacter χ ω).IsSubquotientOf A ↔ A.jointEigenspace χ ω ≠ ⊥ := by
+    (ofCharacter χ ω).IsSubquotientOf A ↔ jointEigenspace M.ρ A.ρ χ ω ≠ ⊥ := by
   refine ⟨fun h ↦ ?_, isSubquotientOf_ofCharacter⟩
   obtain ⟨U, hU, f, hf, hs⟩ := isSubquotientOf_iff_operator.1 h
   have := (isIrreducible_ofCharacter (χ := χ) (ω := ω)).nontrivial
@@ -332,7 +359,7 @@ variable {G : Type*} [Group G]
 /-- **Every joint action of groups on a line is given by characters.** -/
 theorem exists_jointEigenspace_eq_top {K : Type*} [Group K] {Ad : Representation k K 𝔤}
     [IsLieAction Ad] {M : GKModule Ad V} (A : CommutingAction M G) (h : finrank k V = 1) :
-    ∃ (χ : PairCharacter Ad) (ω : G →* kˣ), A.jointEigenspace χ ω = ⊤ := by
+    ∃ (χ : PairCharacter Ad) (ω : G →* kˣ), jointEigenspace M.ρ A.ρ χ ω = ⊤ := by
   have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ h
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ h
@@ -340,8 +367,11 @@ theorem exists_jointEigenspace_eq_top {K : Type*} [Group K] {Ad : Representation
   have hω := A.ρ.apply_eq_detChar_smul_of_finrank_le_one h.le
   let e := LinearEquiv.smul_id_of_finrank_eq_one h
   let c : 𝔤 →ₗ[k] k := e.symm.toLinearMap ∘ₗ (LieModule.toEnd k 𝔤 V).toLinearMap
-  have hc (x : 𝔤) (v : V) : ⁅x, v⁆ = c x • v :=
-    (LinearMap.congr_fun (e.apply_symm_apply (LieModule.toEnd k 𝔤 V x)) v).symm
+  have hc (x : 𝔤) (v : V) : ⁅x, v⁆ = c x • v := by
+    have h := LinearMap.congr_fun (e.apply_symm_apply (LieModule.toEnd k 𝔤 V x)) v
+    rw [LinearEquiv.smul_id_of_finrank_eq_one_apply, LinearMap.smul_apply, LinearMap.id_apply,
+      LieModule.toEnd_apply_apply] at h
+    simpa [c] using h.symm
   have hinj {a b : k} (hab : a • v = b • v) : a = b := smul_left_injective k hv hab
   refine ⟨⟨{ c with map_lie' := fun {x y} ↦ hinj ?_ }, M.ρ.detChar, fun a x ↦ ?_⟩,
     A.ρ.detChar, eq_top_iff.2 fun w _ ↦

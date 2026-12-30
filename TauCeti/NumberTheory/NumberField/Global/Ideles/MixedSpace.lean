@@ -112,10 +112,6 @@ theorem mem_principalMixedSubgroup_iff
   rw [ContinuousMulEquiv.symm_apply_apply]
   exact Subgroup.mem_map_iff_mem (ideleEquivMixedUnitsProd K).injective
 
-theorem ideleEquivMixedUnitsProd_unitEmbedding_mem (x : Kˣ) :
-    ideleEquivMixedUnitsProd K (IdeleGroup.unitEmbedding (𝓞 K) K x) ∈ principalMixedSubgroup K := by
-  simp
-
 /-- **The principal finite ideles have finite index modulo every open subgroup** of the finite
 ideles. For the group of integral units, the index is the class number. -/
 theorem finiteIndex_map_snd_principalMixedSubgroup_sup
@@ -124,7 +120,6 @@ theorem finiteIndex_map_snd_principalMixedSubgroup_sup
   refine finiteIndex_of_isOpen_of_totallyPositiveUnits_le
     (Subgroup.isOpen_mono le_sup_right J.isOpen) fun x _ ↦ Subgroup.mem_sup_left ?_
   exact ⟨ideleEquivMixedUnitsProd K (IdeleGroup.unitEmbedding (𝓞 K) K x),
-    ideleEquivMixedUnitsProd_unitEmbedding_mem x,
-    by simp [IdeleGroup.toFiniteIdele_unitEmbedding]⟩
+    by simp, by simp [IdeleGroup.toFiniteIdele_unitEmbedding]⟩
 
 end TauCeti.GlobalNumberFields

@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Weights.Basic
 public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
 public import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Character
-public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Geometry.Lie.Subgroup.Commutative
@@ -96,36 +94,18 @@ variable (j : K →* G) (ψ : GKModule.PairCharacter ((Lie.complexAd I G).comp j
 
 /-- The smooth functions of finite level on which `𝔤` and `K` act through the character `ψ` of the
 pair, by right differentiation and right translation, and `D` acts by right translation through
-`η`: the intersection of the weight space of `𝔤` and the eigenspaces of `K` and `D`. -/
-def eigenfunctions : Submodule ℂ (adelicSmoothFunctions I G D) :=
-  (LieModule.weightSpace (adelicSmoothFunctions I G D) ψ.toLieCharacter).toSubmodule ⊓
-    Representation.charEigenspace ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp j))
-      ψ.toMonoidHom ⊓ (finiteRightTranslate I G D).charEigenspace η
-
-theorem eigenfunctions_def : eigenfunctions j ψ η =
-    (LieModule.weightSpace (adelicSmoothFunctions I G D) ψ.toLieCharacter).toSubmodule ⊓
-      Representation.charEigenspace ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp j))
-        ψ.toMonoidHom ⊓ (finiteRightTranslate I G D).charEigenspace η :=
-  (rfl)
+`η`. This is the joint eigenspace `TauCeti.GKModule.jointEigenspace` of these actions. -/
+abbrev eigenfunctions : Submodule ℂ (adelicSmoothFunctions I G D) :=
+  GKModule.jointEigenspace ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp j))
+    (finiteRightTranslate I G D) ψ η
 
 variable {j ψ η}
 
-@[simp]
 theorem mem_eigenfunctions {f : adelicSmoothFunctions I G D} : f ∈ eigenfunctions j ψ η ↔
     (∀ X, derivedAction I G D X f = ψ.toLieCharacter X • f) ∧
       (∀ a, rightTranslate I G D (j a, 1) f = (ψ.toMonoidHom a : ℂ) • f) ∧
         ∀ t, finiteRightTranslate I G D t f = (η t : ℂ) • f := by
-  simp [eigenfunctions_def, LieModule.mem_weightSpace, lie_eq_derivedAction, and_assoc]
-
-/-- A nonzero joint eigenfunction determines the characters. -/
-theorem eq_and_eq_of_mem_eigenfunctions {ψ' : GKModule.PairCharacter ((Lie.complexAd I G).comp j)}
-    {η' : D →* ℂˣ} {f : adelicSmoothFunctions I G D} (hf0 : f ≠ 0) (hf : f ∈ eigenfunctions j ψ η)
-    (hf' : f ∈ eigenfunctions j ψ' η') : ψ = ψ' ∧ η = η' := by
-  rw [mem_eigenfunctions] at hf hf'
-  exact ⟨GKModule.PairCharacter.ext_of_smul_eq hf0 (fun X ↦ (hf.1 X).symm.trans (hf'.1 X))
-      fun a ↦ (hf.2.1 a).symm.trans (hf'.2.1 a),
-    MonoidHom.ext fun t ↦ Units.ext
-      (smul_left_injective ℂ hf0 ((hf.2.2 t).symm.trans (hf'.2.2 t)))⟩
+  simp [lie_eq_derivedAction]
 
 /-- A smooth character is an eigenfunction for its archimedean and finite parts. -/
 theorem characterUnit_mem_eigenfunctions (χ : smoothCharacters I G D) :
@@ -156,11 +136,11 @@ include hr hK hD
 
 /-- The joint eigenvectors in a space of functions are the joint eigenfunctions it contains. -/
 theorem jointEigenspace_eq_comap_eigenfunctions :
-    A.jointEigenspace ψ η = (eigenfunctions j ψ η).comap r.toLinearMap := by
+    GKModule.jointEigenspace M.ρ A.ρ ψ η = (eigenfunctions j ψ η).comap r.toLinearMap := by
   ext v
-  simp only [mem_jointEigenspace, Submodule.mem_comap, mem_eigenfunctions,
-    LieModuleHom.coe_toLinearMap, ← lie_eq_derivedAction, ← hK, ← hD, ← LieModuleHom.map_lie,
-    ← map_smul, hr.eq_iff]
+  rw [Submodule.mem_comap, LieModuleHom.coe_toLinearMap]
+  exact (GKModule.apply_mem_jointEigenspace_iff hr ⟨fun a v ↦ by simpa using hK a v⟩
+    ⟨fun t v ↦ by simpa using hD t v⟩).symm
 
 /-- **A smooth character defines an irreducible admissible subquotient** of every space of functions
 containing it. -/
@@ -240,7 +220,7 @@ theorem exists_smoothCharacter_of_mem_eigenfunctions {f : adelicSmoothFunctions 
   have hmem : f ∈ eigenfunctions j (pairCharacter j χ) (finitePart χ) := by
     rw [hfχ]
     exact Submodule.smul_mem _ _ (characterUnit_mem_eigenfunctions χ)
-  obtain ⟨h₁, h₂⟩ := eq_and_eq_of_mem_eigenfunctions hf0 hmem hf
+  obtain ⟨h₁, h₂⟩ := GKModule.eq_and_eq_of_mem_jointEigenspace hf0 hmem hf
   exact ⟨χ, h₁, h₂, hfχ⟩
 
 /-- The joint eigenfunctions for the two parts of a smooth character `χ` are the multiples of
@@ -303,7 +283,7 @@ theorem multiplicity_ofCharacter_eq_one (χ : smoothCharacters I G D)
     A.multiplicity (ofCharacter (pairCharacter j χ) (finitePart χ)) = 1 := by
   obtain ⟨v, hv⟩ := (LieModuleHom.mem_range _ _).1 hχ
   have hv0 : v ≠ 0 := fun h ↦ (characterUnit χ).ne_zero (by rw [← hv, h, map_zero])
-  have h : A.jointEigenspace (pairCharacter j χ) (finitePart χ) = Submodule.span ℂ {v} := by
+  have h : GKModule.jointEigenspace M.ρ A.ρ (pairCharacter j χ) (finitePart χ) = Submodule.span ℂ {v} := by
     rw [jointEigenspace_eq_comap_eigenfunctions hr hK hD, eigenfunctions_eq_span hj, ← hv,
       ← LieModuleHom.coe_toLinearMap, ← Set.image_singleton, ← Submodule.map_span,
       Submodule.comap_map_eq_of_injective hr]
@@ -374,7 +354,7 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_smoothCharacter
     · have := h.isIrreducible.nontrivial
       obtain ⟨w, hw⟩ := exists_ne (0 : W)
       have htop' := (exists_bijective_ofCharacter_iff h1).1 ⟨q', hq', hb'⟩
-      obtain ⟨h₁, h₂⟩ := eq_and_eq_of_mem_jointEigenspace hw
+      obtain ⟨h₁, h₂⟩ := GKModule.eq_and_eq_of_mem_jointEigenspace hw
         (htop' ▸ Submodule.mem_top) (htop ▸ Submodule.mem_top)
       exact pairCharacter_prod_finitePart_injective hj (Prod.ext h₁ h₂)
   · rintro ⟨χ, ⟨hχ, q, hq, hb⟩, -⟩
