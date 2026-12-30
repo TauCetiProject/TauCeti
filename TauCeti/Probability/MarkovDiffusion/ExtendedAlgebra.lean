@@ -9,9 +9,9 @@ public import TauCeti.Probability.MarkovDiffusion.Semigroup
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Order.Filter.Ring
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Pi.FinTail
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 
 /-!
 # Extended algebras for diffusion triples
@@ -339,41 +339,20 @@ theorem Γ_comp (𝓐 : T.ExtendedAlgebra) {k : ℕ} (ψ : (Fin k → ℝ) → �
   let u := fun x ↦ ψ (fun i ↦ f i x)
   let F : Fin (k + 1) → E → ℝ := Fin.cons g f
   have hF : ∀ i, F i ∈ 𝓐.A := Fin.forall_fin_succ.2 ⟨hg, hf⟩
-  let τ := Pi.compRightL ℝ (fun _ : Fin (k + 1) ↦ ℝ) Fin.succ
-  let ℓ := ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (k + 1) ↦ ℝ) 0
-  let θ := fun z ↦ ψ (τ z) * ℓ z
-  have hθ : ContDiff ℝ (⊤ : ℕ∞) θ := hψ.comp_continuousLinearMap.mul ℓ.contDiff
-  have hτ : ⇑τ = Fin.tail := Fin.coe_compRightL_succ
-  have hℓ (z : Fin (k + 1) → ℝ) : ℓ z = z 0 := rfl
-  have hpartial (z : Fin (k + 1) → ℝ) (i : Fin (k + 1)) :
-      fderiv ℝ θ z (Pi.single i 1) = Fin.cases (ψ (τ z))
-        (fun j ↦ ℓ z * fderiv ℝ ψ (τ z) (Pi.single j 1)) i := by
-    have hd : HasFDerivAt θ _ z :=
-      ((hψ.differentiable (by simp) (τ z)).hasFDerivAt.comp_continuousLinearMap τ z).fun_mul
-        ℓ.hasFDerivAt
-    rw [hd.fderiv]
-    refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [hℓ, hτ]
-  have hsecond (z : Fin (k + 1) → ℝ) (i j : Fin (k + 1)) :
-      fderiv ℝ (fderiv ℝ θ) z (Pi.single i 1) (Pi.single j 1) =
-        Fin.cases (Fin.cases 0 (fun t ↦ fderiv ℝ ψ (τ z) (Pi.single t 1)) j)
-          (fun s ↦ Fin.cases (fderiv ℝ ψ (τ z) (Pi.single s 1))
-            (fun t ↦ ℓ z * fderiv ℝ (fderiv ℝ ψ) (τ z) (Pi.single s 1) (Pi.single t 1)) j) i := by
-    have hd := fderiv_fderiv_mul_comp_apply (η := id) τ ℓ (y := z)
-      (hψ.contDiffAt.of_le (by simp)) contDiff_id.contDiffAt (Pi.single i 1) (Pi.single j 1)
-    rw [show fderiv ℝ (fderiv ℝ θ) z (Pi.single i 1) (Pi.single j 1) = _ from hd]
-    refine Fin.cases ?_ (fun s ↦ ?_) i <;> refine Fin.cases ?_ (fun t ↦ ?_) j <;>
-      simp [hℓ, hτ, iteratedDeriv_id]
-  have hprod : (fun x ↦ θ fun i ↦ F i x) = u * g := by
+  have hprod : (fun x ↦ ψ (Fin.tail fun i ↦ F i x) * F 0 x) = u * g := by
     ext x
-    simp [θ, F, u, hτ, hℓ, Fin.tail_def]
-  have hL := 𝓐.L_comp θ hθ F hF
+    simp [F, u, Fin.tail_def]
+  have hL := 𝓐.L_comp _ hψ.comp_finTail_mul F hF
   rw [hprod] at hL
   -- Subtract the generator terms from the fundamental identity and combine the mixed sums.
   filter_upwards [hL, 𝓐.L_comp ψ hψ f hf, L_mul (𝓐.comp_mem ψ hψ f hf) hg,
     eventually_all.2 (fun i ↦ 𝓐.Γ_comm g (f i))] with x hL hx hmul hcomm
-  simp only [hpartial, hsecond,
-    Fin.sum_univ_succ, Fin.cases_zero, Fin.cases_succ, zero_mul, zero_add] at hL
-  simp only [hℓ, hτ, F, Fin.tail_def, Fin.cons_zero, Fin.cons_succ] at hL
+  simp only [fderiv_comp_finTail_mul_apply (hψ.differentiable (by simp) _),
+    fderiv_fderiv_comp_finTail_mul_apply (hψ.contDiffAt.of_le (by simp)), Fin.sum_univ_succ,
+    Fin.tail_single_zero, Fin.tail_single_succ, map_zero, zero_apply, Pi.single_eq_same,
+    Pi.single_eq_of_ne' (Fin.succ_ne_zero _), mul_one, one_mul, mul_zero, zero_mul, add_zero,
+    zero_add] at hL
+  simp only [F, Fin.tail_def, Fin.cons_zero, Fin.cons_succ] at hL
   simp only [Pi.add_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul] at hmul
   simp only [hcomm, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum] at hL
   rw [hx, mul_add] at hmul

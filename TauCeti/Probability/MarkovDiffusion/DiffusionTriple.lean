@@ -14,8 +14,8 @@ public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Pi.FinTail
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
 /-!
@@ -390,15 +390,6 @@ theorem Γ_comp_self {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (
 /-! `comp_mul_mem` and `Γ_comp_mul` write `φ(f) h` as `ψ(h, f₁, …, f_k)` for
 `ψ z = φ(z₁, …, z_k) z₀`, which is smooth and vanishes at the origin even when `φ 0 ≠ 0`. -/
 
-/-- `z ↦ φ(z₁, …, z_k) z₀` is smooth when `φ` is. -/
-private theorem contDiff_comp_finTail_mul {k : ℕ} {φ : (Fin k → ℝ) → ℝ}
-    (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) :
-    ContDiff ℝ (⊤ : ℕ∞) fun z : Fin (k + 1) → ℝ ↦
-      φ (Fin.tail z) * z 0 := by
-  have hτ := (Pi.compRightL ℝ (fun _ : Fin (k + 1) ↦ ℝ) Fin.succ).contDiff (n := (⊤ : ℕ∞))
-  rw [Fin.coe_compRightL_succ] at hτ
-  exact (hφ.comp hτ).mul (contDiff_apply ℝ _ 0)
-
 /-- The tuple `(h, f₁, …, f_k)` consists of test functions. -/
 private theorem cons_mem {k : ℕ} {f : Fin k → E → ℝ} (hh : h ∈ T.A₀) (hf : ∀ i, f i ∈ T.A₀) :
     ∀ i, (Fin.cons h f : Fin (k + 1) → E → ℝ) i ∈ T.A₀ :=
@@ -409,8 +400,7 @@ no condition on `φ 0`. -/
 theorem comp_mul_mem {k : ℕ} {φ : (Fin k → ℝ) → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ)
     {f : Fin k → E → ℝ} (hf : ∀ i, f i ∈ T.A₀) (hh : h ∈ T.A₀) :
     (fun x ↦ φ (fun i ↦ f i x) * h x) ∈ T.A₀ := by
-  simpa [Fin.tail_def] using T.comp_mem _ (contDiff_comp_finTail_mul hφ) (by simp) _
-    (cons_mem hh hf)
+  simpa [Fin.tail_def] using T.comp_mem _ hφ.comp_finTail_mul (by simp) _ (cons_mem hh hf)
 
 /-- The diffusion property for `φ(f₁, …, f_k) h`, with `φ` smooth but not necessarily vanishing
 at the origin: `Γ(φ(f) h, g) = φ(f) Γ(h, g) + h Σᵢ ∂ᵢφ(f) Γ(fᵢ, g)`. -/
@@ -419,22 +409,12 @@ theorem Γ_comp_mul {k : ℕ} {φ : (Fin k → ℝ) → ℝ} (hφ : ContDiff ℝ
     T.Γ (fun x ↦ φ (fun i ↦ f i x) * h x) g =ᵐ[T.μ] fun x ↦
       φ (fun i ↦ f i x) * T.Γ h g x +
         h x * ∑ i, fderiv ℝ φ (fun j ↦ f j x) (Pi.single i 1) * T.Γ (f i) g x := by
-  let τ := Pi.compRightL ℝ (fun _ : Fin (k + 1) ↦ ℝ) Fin.succ
-  have hτ : ⇑τ = Fin.tail := Fin.coe_compRightL_succ
-  have hd (z : Fin (k + 1) → ℝ) : HasFDerivAt (fun z ↦ φ (Fin.tail z) * z 0)
-      (φ (Fin.tail z) • ContinuousLinearMap.proj 0 + z 0 • (fderiv ℝ φ (Fin.tail z)).comp τ) z := by
-    have hτd := τ.hasFDerivAt (x := z)
-    rw [hτ] at hτd
-    exact ((hφ.differentiable (by simp) _).hasFDerivAt.comp z hτd).mul (hasFDerivAt_apply 0 z)
-  filter_upwards [T.Γ_comp _ (contDiff_comp_finTail_mul hφ) (by simp) _ (cons_mem hh hf) g hg]
-    with x hx
+  filter_upwards [T.Γ_comp _ hφ.comp_finTail_mul (by simp) _ (cons_mem hh hf) g hg] with x hx
   -- evaluate the derivative of `ψ` at the basis vectors, then the tuple `(h, f₁, …, f_k)`
-  rw [(hd _).fderiv] at hx
-  simp only [Fin.sum_univ_succ, add_apply, smul_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, hτ,
-    Fin.tail_single_zero, Fin.tail_single_succ, map_zero,
-    Pi.single_eq_same, Pi.single_eq_of_ne' (Fin.succ_ne_zero _), smul_eq_mul, mul_one, mul_zero,
-    add_zero, zero_add, Fin.cons_zero] at hx
+  simp only [fderiv_comp_finTail_mul_apply (hφ.differentiable (by simp) _), Fin.sum_univ_succ,
+    Fin.tail_single_zero, Fin.tail_single_succ, map_zero, Pi.single_eq_same,
+    Pi.single_eq_of_ne' (Fin.succ_ne_zero _), mul_one, mul_zero, add_zero, zero_add,
+    Fin.cons_zero] at hx
   simp only [Fin.tail_def, Fin.cons_succ] at hx
   rw [hx, Finset.mul_sum]
   simp only [mul_assoc]
