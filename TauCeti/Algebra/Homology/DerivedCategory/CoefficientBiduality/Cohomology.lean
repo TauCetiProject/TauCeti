@@ -49,7 +49,8 @@ variable (R : Type u) [CommRing R] [Module.Injective R R]
 
 local notation "C" => ModuleCat R
 local notation "D" => DerivedCategory C
-local notation "G" => derivedCoefficientDual R
+local notation "G" =>
+  derivedDual R (Functor.obj (DerivedCategory.singleFunctor C 0) (ModuleCat.of R R))
 local notation "H" => DerivedCategory.homologyFunctor C
 local notation "q" => HomotopyCategory.quotient C (ComplexShape.up ℤ)
 local notation "coeff" => Functor.obj (CochainComplex.singleFunctor C 0) (ModuleCat.of R R)

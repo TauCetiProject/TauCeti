@@ -330,22 +330,27 @@ theorem isIso_derivedHomothety_iff_quasiIso_linearHomComplexUnit
     rw [one_smul] at h1
     rw [h1, derivedHomHomologyLinearEquiv_apply]
     simp only [f, Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply]
-    -- The goal mentions the K-injective replacement of `ω` itself rather than the local
-    -- definition `I`, which `rw` does not unfold.
+    -- The homothety `linearHomComplexUnit A I` has source `𝟙_`, which is the single complex
+    -- `A[0]` of the goal only after unfolding Mathlib's `HomologicalComplex.tensorUnit`.
     erw [homologyLinearEquiv_homologyFunctor_map_linearHomComplexUnit I]
     rw [linearHomComplexHomologyLinearEquiv_symm_mk, Cocycle.equivHomShift_symm_ofHom,
-      Category.id_comp, shiftKInjectiveReplacementIso_hom, Functor.commShiftIso_zero,
-      Functor.commShiftIso_zero]
-    simp only [Functor.CommShift.isoZero_hom_app, Iso.app_inv, asIso_inv, Category.assoc,
-      NatIso.isIso_inv_app, Functor.map_comp]
-    rw [← Functor.map_comp_assoc Qh, ← Functor.map_comp, Iso.inv_hom_id_app]
-    -- The two shift isomorphisms cancel only after unfolding the homotopy category.
-    erw [CategoryTheory.Functor.map_id, Category.id_comp, ← Functor.map_comp_assoc Qh,
-      Iso.inv_hom_id_app, CategoryTheory.Functor.map_id, Category.id_comp]
-    rw [← NatTrans.naturality, Functor.id_map, IsIso.inv_hom_id_assoc]
-    rfl
+      Category.id_comp, shiftKInjectiveReplacementIso_zero_hom]
+    simp only [Iso.app_inv, asIso_inv, NatIso.isIso_inv_app, Category.assoc,
+      ← Functor.map_comp_assoc, ← Functor.map_comp, Iso.inv_hom_id_app]
+    simp only [Functor.id_obj, CategoryTheory.Functor.map_id, IsIso.eq_inv_comp]
+    -- The class of the underlying complex of the replacement is the replacement, by definition of
+    -- the homotopy category, so `Qh` of its identity is the identity of the source of the counit.
+    exact ((congrArg (· ≫ _) (CategoryTheory.Functor.map_id Qh _)).trans (Category.id_comp _)).symm
   rw [key, isIso_comp_left_iff]
   exact (isIso_comp_left_iff _ _).trans (isIso_Qh_map_quotient_map_iff_quasiIso _)
+
+omit [HasDerivedCategory (ModuleCat.{u} A)] in
+/-- The tensor unit of cochain complexes of `A`-modules is `A[0]`, by definition of Mathlib's
+`HomologicalComplex.tensorUnit`. -/
+private theorem tensorUnit_eq_singleFunctor_obj :
+    𝟙_ (CochainComplex (ModuleCat.{u} A) ℤ) =
+      (CochainComplex.singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A) :=
+  (rfl)
 
 /-- The biduality map `A ⟶ RHom(RHom(A, ω), ω)` of `A` placed in degree `0` is an isomorphism
 exactly when the homothety map `A ⟶ RHom_A(ω, ω)` is: under `RHom(A, ω) ≅ ω` the biduality map
@@ -356,7 +361,8 @@ theorem isIso_derivedBidual_app_singleFunctor_iff (ω : DerivedCategory (ModuleC
   let e : (singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A) ≅
       Qh.obj ((HomotopyCategory.quotient _ _).obj (𝟙_ (CochainComplex (ModuleCat.{u} A) ℤ))) :=
     (singleFunctorIsoCompQ (ModuleCat.{u} A) 0).app (ModuleCat.of A A) ≪≫
-      (quotientCompQhIso (ModuleCat.{u} A)).symm.app _
+      (quotientCompQhIso (ModuleCat.{u} A)).symm.app _ ≪≫
+        eqToIso (by rw [tensorUnit_eq_singleFunctor_obj, Functor.comp_obj])
   rw [NatTrans.isIso_app_iff_of_iso _ e, isIso_derivedBidual_app_Qh_iff,
     ← quasiIso_iff_comp_right _ (linearHomComplexPrecomp A
       (linearHomComplexFromTensorUnitIso A ((kInjectiveReplacement _).obj ω).as).inv _),
