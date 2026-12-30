@@ -92,27 +92,30 @@ theorem exists_map_eq_mul_map {A B : Type*} [NormedCommRing A] [IsUltrametricDis
 /-- **Matrices near the identity up to a closed subgroup of matrices.** Let `f` and `g` be
 continuous homomorphisms from the ring of square matrices over `A` to the one over `B`, for
 ultrametric normed rings `A` and `B`, not necessarily commutative, with `A` complete. Let `J` be a
-closed additive subgroup of the matrices over `B`, let `‖F - 1‖ < 1` and `κ < 1`. Suppose that for
-every `ε ∈ (0, ‖F - 1‖]`, every matrix `Y` with `‖Y‖ ≤ ε` is a sum `X + (f V - g V)` up to an error
-of norm at most `κ * ε`, where `X ∈ J` and where `X`, `V`, `f V` and `g V` have norm at most `ε`.
-Then `F * g U = f U * (1 + X)` for an invertible matrix `U` over `A` and some `X ∈ J`, where
-`U - 1`, `f U - 1`, `g U - 1` and `X` have norm at most `‖F - 1‖`.
+closed additive subgroup of the matrices over `B`, and let `κ`, `C * ‖F - 1‖` and `M * ‖F - 1‖` be
+less than one. Suppose that for every `ε ∈ (0, ‖F - 1‖]`, every matrix `Y` with `‖Y‖ ≤ ε` is a sum
+`X + (f V - g V)` up to an error of norm at most `κ * ε`, where `X ∈ J`, and where `X` has norm at
+most `ε`, `V` at most `C * ε`, and `f V` and `g V` at most `M * ε`. Then `F * g U = f U * (1 + X)`
+for an invertible matrix `U` over `A` and some `X ∈ J`, where `U - 1` has norm at most
+`C * ‖F - 1‖`, `f U - 1` and `g U - 1` have norm at most `M * ‖F - 1‖`, and `X` has norm at most
+`‖F - 1‖`.
 
 The homomorphisms need not be given by maps on entries: in the application to Frobenius modules, `g`
 is such a map followed by conjugation with a diagonal matrix. -/
 theorem exists_mul_map_eq_map_mul_one_add {A B : Type*} [NormedRing A] [IsUltrametricDist A]
     [CompleteSpace A] [NormedRing B] [IsUltrametricDist B] {f g : Matrix n n A →+* Matrix n n B}
     (hf : Continuous f) (hg : Continuous g) {J : AddSubgroup (Matrix n n B)}
-    (hJ : IsClosed (J : Set (Matrix n n B))) {F : Matrix n n B} (hF : ‖F - 1‖ < 1) {κ : ℝ}
-    (hκ : κ < 1)
+    (hJ : IsClosed (J : Set (Matrix n n B))) {F : Matrix n n B} {κ : ℝ} {C M : ℝ≥0}
+    (hCF : C * ‖F - 1‖ < 1) (hMF : M * ‖F - 1‖ < 1) (hκ : κ < 1)
     (hfg : ∀ ε, 0 < ε → ε ≤ ‖F - 1‖ → ∀ Y : Matrix n n B, ‖Y‖ ≤ ε → ∃ X ∈ J, ∃ V : Matrix n n A,
-      ‖X‖ ≤ ε ∧ ‖V‖ ≤ ε ∧ ‖f V‖ ≤ ε ∧ ‖g V‖ ≤ ε ∧ ‖Y - (X + (f V - g V))‖ ≤ κ * ε) :
-    ∃ (U : GL n A), ∃ X ∈ J, F * g U = f U * (1 + X) ∧ ‖(U : Matrix n n A) - 1‖ ≤ ‖F - 1‖ ∧
-      ‖f U - 1‖ ≤ ‖F - 1‖ ∧ ‖g U - 1‖ ≤ ‖F - 1‖ ∧ ‖X‖ ≤ ‖F - 1‖ := by
+      ‖X‖ ≤ ε ∧ ‖V‖ ≤ C * ε ∧ ‖f V‖ ≤ M * ε ∧ ‖g V‖ ≤ M * ε ∧ ‖Y - (X + (f V - g V))‖ ≤ κ * ε) :
+    ∃ (U : GL n A), ∃ X ∈ J, F * g U = f U * (1 + X) ∧
+      ‖(U : Matrix n n A) - 1‖ ≤ C * ‖F - 1‖ ∧ ‖f U - 1‖ ≤ M * ‖F - 1‖ ∧
+      ‖g U - 1‖ ≤ M * ‖F - 1‖ ∧ ‖X‖ ≤ ‖F - 1‖ := by
   let _ : NormedRing (Matrix n n A) := elementwiseNormedRing
   let _ : NormedRing (Matrix n n B) := elementwiseNormedRing
   have : CompleteSpace (Matrix n n A) := Matrix.elementwiseCompleteSpace
-  exact RingHom.exists_units_mul_map_eq_map_mul_one_add hf hg hJ hF hκ hfg le_rfl
+  exact RingHom.exists_units_mul_map_eq_map_mul_one_add hf hg hJ hCF hMF hκ hfg le_rfl
 
 section Factorization
 

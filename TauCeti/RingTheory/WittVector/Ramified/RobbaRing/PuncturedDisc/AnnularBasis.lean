@@ -265,8 +265,11 @@ theorem exists_mul_boundaryFrobenius_eq_boundaryRestrict_mul
     (f := (boundaryRestrict hpow hπ hc hr : B₁ →+* B₀).mapMatrix)
     (g := conjFrobenius hpow hπ hc hr d) (continuous_id.matrix_map continuous_boundaryRestrict)
     (continuous_conjFrobenius d) (J := (piIntegral hpow hπ hc hr).matrix)
-    (by simpa only [AddSubgroup.coe_matrix] using isClosed_piIntegral.matrix) hG one_half_lt_one
-    fun ε _ hεG Y hY ↦ exists_matrix_split hA d (hεG.trans_lt hG) Y hY
+    (by simpa only [AddSubgroup.coe_matrix] using isClosed_piIntegral.matrix)
+    (F := G * (Δ₀ d : GL ι B₀)) (C := 1) (M := 1) (by rwa [NNReal.coe_one, one_mul])
+    (by rwa [NNReal.coe_one, one_mul]) one_half_lt_one fun ε _ hεG Y hY ↦ by
+      simpa only [NNReal.coe_one, one_mul] using exists_matrix_split hA d (hεG.trans_lt hG) Y hY
+  rw [NNReal.coe_one, one_mul] at hU hφU
   obtain ⟨M, Y, hY, hMY, hMX⟩ := exists_GL_map_eq_one_add hXJ (hX.trans_lt hG)
   rw [conjFrobenius_apply] at hUX hφU
   refine ⟨U, M * (Δ d)⁻¹, Y, hY, ?_, ?_, hU, hφU⟩
