@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.Topology.VectorBundle.Thom.Space
 
 /-!
@@ -21,8 +22,8 @@ It is continuous when `j` is a closed embedding and the image of the open disc b
 restriction to `D(E)` of an open embedding of the whole total space into a Hausdorff space
 (`TauCeti.isClosedEmbedding_comp_val_discBundle`, `TauCeti.isOpen_image_norm_lt_one`). Applied to
 the inclusion of `X` into its one-point compactification, this gives the collapse
-`OnePoint X → Th(E)`, which is continuous at infinity as well, and for `X = ℝᴺ` a map from the
-`N`-sphere.
+`OnePoint X → Th(E)`, which is continuous at infinity as well
+(`TauCeti.continuous_thomSpaceCollapse_onePoint`); for `X = ℝᴺ` it is a map from the `N`-sphere.
 
 No linear structure is used on the fibres. For a trivial bundle, the collapse onto the one-point
 compactification of the total space is `TauCeti.thomCollapse`.
@@ -39,6 +40,7 @@ public section
 noncomputable section
 
 open Bundle Function Set Topology
+open scoped OnePoint
 
 universe u v
 
@@ -46,6 +48,11 @@ namespace TauCeti
 
 variable {B : Type u} {F : Type*} {E : B → Type u} [∀ b, NormedAddCommGroup (E b)]
   [TopologicalSpace (TotalSpace F E)] {X : Type v}
+
+omit [TopologicalSpace (TotalSpace F E)] in
+/-- The zero section lies in the unit disc bundle. -/
+theorem zeroSection_mem_discBundle (b : B) : zeroSection F E b ∈ discBundle F E :=
+  mem_discBundle.2 (norm_zero.trans_le zero_le_one)
 
 /-- The **Thom collapse** along a map `j : D(E) → X`: the point `j v` goes to the class of `v` in
 the Thom space `D(E)/S(E)`, and every point outside the image of `j` goes to the basepoint. It is
@@ -91,6 +98,22 @@ theorem thomSpaceCollapse_eq_thomSpaceπ_iff (hj : Injective j) {x : X} {v : dis
     exact congrArg j (h.resolve_right fun h ↦ hvS h.2)
   · rw [thomSpaceCollapse_of_notMem_range hx] at h
     exact absurd ((thomSpaceπ_eq_basepoint_iff F E v).1 h.symm) hvS
+
+/-- Collapsing in a larger space restricts to the collapse in the smaller one. In particular the
+collapse from the one-point compactification of `X` restricts to the collapse from `X`. -/
+theorem thomSpaceCollapse_comp_apply {Y : Type*} {g : X → Y} (hg : Injective g) (hj : Injective j)
+    (x : X) : thomSpaceCollapse (g ∘ j) (g x) = thomSpaceCollapse j x := by
+  by_cases hx : x ∈ range j
+  · obtain ⟨v, rfl⟩ := hx
+    rw [thomSpaceCollapse_apply hj]
+    exact thomSpaceCollapse_apply (hg.comp hj) v
+  · rw [thomSpaceCollapse_of_notMem_range hx, thomSpaceCollapse_of_notMem_range]
+    rwa [range_comp, hg.mem_set_image]
+
+/-- The Thom collapse from the one-point compactification sends infinity to the basepoint. -/
+theorem thomSpaceCollapse_infty : thomSpaceCollapse (fun v ↦ (j v : OnePoint X)) ∞ =
+    thomSpaceBasepoint F E :=
+  thomSpaceCollapse_of_notMem_range fun ⟨_, h⟩ ↦ OnePoint.coe_ne_infty _ h
 
 variable [TopologicalSpace X]
 
@@ -150,6 +173,21 @@ theorem continuous_thomSpaceCollapse_of_isOpenEmbedding [ContinuousFiberNorm F E
     Continuous (thomSpaceCollapse fun v : discBundle F E ↦ Φ v) :=
   continuous_thomSpaceCollapse (isClosedEmbedding_comp_val_discBundle hΦ)
     (isOpen_image_norm_lt_one hΦ)
+
+/-- **The Thom collapse from the one-point compactification.** An open embedding `Φ` of the total
+space of a bundle with compact unit disc bundle into a Hausdorff space `X` gives a continuous map
+`OnePoint X → Th(E)`, which sends infinity to the basepoint. The space `X` need not be locally
+compact, so `OnePoint X` need not be Hausdorff. -/
+theorem continuous_thomSpaceCollapse_onePoint [ContinuousFiberNorm F E]
+    [CompactSpace (discBundle F E)] [T2Space X] (hΦ : IsOpenEmbedding Φ) :
+    Continuous (thomSpaceCollapse fun v : discBundle F E ↦ (Φ v : OnePoint X)) := by
+  have hj := isClosedEmbedding_comp_val_discBundle hΦ
+  refine continuous_thomSpaceCollapse (.of_continuous_injective_isClosedMap
+    (OnePoint.continuous_coe.comp hj.continuous) (OnePoint.coe_injective.comp hj.injective)
+    fun s hs ↦ ?_) (isOpen_image_norm_lt_one (OnePoint.isOpenEmbedding_coe.comp hΦ))
+  rw [← image_image (fun x : X ↦ (x : OnePoint X)) fun v : discBundle F E ↦ Φ v,
+    OnePoint.isClosed_image_coe]
+  exact ⟨hj.isClosedMap s hs, hs.isCompact.image hj.continuous⟩
 
 end Tube
 
