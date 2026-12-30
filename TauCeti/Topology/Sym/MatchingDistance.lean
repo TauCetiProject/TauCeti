@@ -119,30 +119,14 @@ end
 
 variable [PseudoMetricSpace α]
 
-/-- The distance between two orbits of ordered tuples is attained by permuting the second. -/
-private theorem exists_dist_mk_toLp_eq (f g : Fin n → α) :
-    ∃ σ : Equiv.Perm (Fin n),
-      dist (α := orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp 2 fun _ : Fin n ↦ α))
-        ⟦toLp 2 f⟧ ⟦toLp 2 g⟧ = dist (toLp 2 f) (toLp 2 (g ∘ σ)) := by
-  have : Finite (Equiv.Perm (Fin n))ᵈᵐᵃ := .of_equiv _ DomMulAct.mk
-  obtain ⟨σ, hσ⟩ := orbitRel.Quotient.exists_dist_mk_mk_eq_of_finite
-    (G := (Equiv.Perm (Fin n))ᵈᵐᵃ) (toLp 2 f) (toLp 2 g)
-  exact ⟨DomMulAct.mk.symm σ, by
-    rw [hσ, ← toLp_smul, DomMulAct.perm_smul_eq_comp]⟩
-
 /-- The matching distance is the distance between the orbits of any two orderings under the
 permutation action on ℓ². -/
 theorem qDist_ofFn (f g : Fin n → α) :
     qDist (ofFn f) (ofFn g) =
       dist (α := orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp 2 fun _ : Fin n ↦ α))
         ⟦toLp 2 f⟧ ⟦toLp 2 g⟧ := by
-  rw [qDist_def]
-  refine IsLeast.csInf_eq ⟨?_, ?_⟩
-  · obtain ⟨σ, hσ⟩ := exists_dist_mk_toLp_eq f g
-    exact ⟨f, g ∘ σ, rfl, ofFn_comp_perm σ g, hσ.symm⟩
-  · rintro _ ⟨u, v, hu, hv, rfl⟩
-    rw [← mk_toLp_eq_mk_toLp_iff.mpr hu, ← mk_toLp_eq_mk_toLp_iff.mpr hv]
-    exact orbitRel.Quotient.dist_mk_mk_le _ _
+  rw [← (isLeast_qDist f g).csInf_eq, sInf_range, orbitRel.Quotient.dist_mk_mk]
+  exact DomMulAct.mk.iInf_congr fun _ ↦ rfl
 
 /-- Matching distance is symmetric. -/
 theorem qDist_comm (s t : Sym α n) : qDist s t = qDist t s := by

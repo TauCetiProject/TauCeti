@@ -40,7 +40,7 @@ theorem dist_sq_eq_sum_dist_sq {β : ι → Type*} [∀ i, Dist (β i)] (x y : P
   rw [← Real.sqrt_eq_rpow, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
 
 /-- Reindexing two finite families along the same equivalence preserves their `Lᵖ` extended
-distance, for every exponent. -/
+distance, for every exponent. The proof follows `PiLp.norm_toLp_comp_equiv`. -/
 theorem edist_toLp_comp_equiv {α κ : Type*} [EDist α] [Fintype κ] (e : κ ≃ ι) (x y : ι → α) :
     edist (WithLp.toLp p (x ∘ e)) (WithLp.toLp p (y ∘ e)) =
       edist (WithLp.toLp p x) (WithLp.toLp p y) := by
