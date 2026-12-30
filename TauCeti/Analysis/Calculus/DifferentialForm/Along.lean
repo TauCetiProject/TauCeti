@@ -208,8 +208,8 @@ theorem extDerivAlong_extDerivAlong_self_apply (P : V →L[𝕜] E) (hω : ContD
     hev.extDeriv_eq, extDeriv_comp_const_add P
       ((hω'.extDerivAlong P h2).differentiableAt one_ne_zero), hx]
 
-/-- **The exterior derivative along a linear map squares to zero** on functions that are `C²` over `ℝ`
-or `ℂ`, or analytic over another field. -/
+/-- **The exterior derivative along a linear map squares to zero** on functions that are `C²` over
+`ℝ` or `ℂ`, or analytic over another field. -/
 theorem extDerivAlong_extDerivAlong_self (P : V →L[𝕜] E) (hω : ContDiff 𝕜 r ω)
     (hr : minSmoothness 𝕜 2 ≤ r) : extDerivAlong P (extDerivAlong P ω) = 0 :=
   funext fun _ ↦ extDerivAlong_extDerivAlong_self_apply P hω.contDiffAt hr

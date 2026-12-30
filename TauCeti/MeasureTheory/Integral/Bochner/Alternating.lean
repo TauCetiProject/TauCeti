@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Orientation.Basis
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
-import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
+import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 
 /-!
 # Integrals of alternating forms
@@ -48,12 +48,14 @@ theorem integrable_pairedWedge_apply {X E F₁ F₂ F₃ : Type*} [TopologicalSp
     [IsFiniteMeasureOnCompacts μ] (B : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {ω : X → E [⋀^Fin k]→L[ℝ] F₁}
     {η : X → E [⋀^Fin l]→L[ℝ] F₂} (v : Fin (k + l) → E) (hω : ContinuousOn ω (tsupport η))
     (hη : Continuous η) (hηc : HasCompactSupport η) :
-    Integrable (fun x ↦ ContinuousAlternatingMap.pairedWedge B B.continuous₂ (ω x) (η x) v) μ :=
-  (integrableOn_iff_integrable_of_support_subset fun x hx ↦
-      subset_tsupport η fun h ↦ hx (by simp [h])).1 <|
-    (((contDiff_const.pairedWedge contDiff_fst contDiff_snd).continuous (𝕜 := ℝ) (n := 0)
-      |>.eval_const v).comp_continuousOn (hω.prodMk hη.continuousOn)).integrableOn_compact' hηc
-      (isClosed_tsupport η).measurableSet
+    Integrable (fun x ↦ ContinuousAlternatingMap.pairedWedge B B.continuous₂ (ω x) (η x) v) μ := by
+  have hB := (ContinuousAlternatingMap.pairedWedgeCLM (E := E) (k := k) (l := l) B).continuous₂
+  have hc := (hB.eval_const v).comp_continuousOn (hω.prodMk hη.continuousOn)
+  simp only [Function.comp_def, Function.uncurry_apply_pair,
+    ContinuousAlternatingMap.pairedWedgeCLM_apply] at hc
+  exact (integrableOn_iff_integrable_of_support_subset fun x hx ↦
+    subset_tsupport η fun h ↦ hx (by simp [h])).1 <|
+      hc.integrableOn_compact' hηc (isClosed_tsupport η).measurableSet
 
 end ContinuousLinearMap
 
