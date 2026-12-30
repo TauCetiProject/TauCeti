@@ -74,6 +74,10 @@ relabelling parameters along a map `j` with `a' ∘ j = a` preserves finite sati
 how partial types with parameters move along elementary embeddings and along embeddings of
 substructures into models of a theory with quantifier elimination.
 
+`FirstOrder.Language.exists_realize_of_finite` shows that over a finite structure, every finitely
+satisfiable set of formulas in finitely many variables over an arbitrary parameter family is
+realized in the structure itself.
+
 `FirstOrder.Language.ElementarilyEquivalent.nonempty_equiv_of_subsingleton` says that any
 structure elementarily equivalent to a subsingleton structure is isomorphic to it.
 -/
@@ -319,22 +323,33 @@ theorem Formula.exists_forall_realize_relabel_image {L : Language} {α β γ M :
   rw [Formula.realize_relabel, Sum.elim_comp_map, Function.comp_id, hj]
   exact hx φ hφ
 
+/-- Over a finite structure, every finitely satisfiable set of formulas in finitely many variables
+over an arbitrary parameter family is realized in the structure itself. -/
+theorem exists_realize_of_finite {L : Language} {M : Type*} [L.Structure M] [Finite M]
+    {ι γ : Type*} [Finite γ] (a : ι → M) (Φ : Set (L.Formula (ι ⊕ γ)))
+    (hΦ : ∀ s : Finset (L.Formula (ι ⊕ γ)), ↑s ⊆ Φ →
+      ∃ x : γ → M, ∀ φ ∈ s, φ.Realize (Sum.elim a x)) :
+    ∃ y : γ → M, ∀ φ ∈ Φ, φ.Realize (Sum.elim a y) := by
+  classical
+  by_contra! h
+  choose φ hφ hfail using h
+  have : Fintype (γ → M) := Fintype.ofFinite (γ → M)
+  obtain ⟨x, hx⟩ := hΦ (Finset.univ.image φ) fun ψ hψ => by
+    obtain ⟨m, -, rfl⟩ := Finset.mem_image.1 hψ
+    exact hφ m
+  exact hfail x (hx (φ x) (Finset.mem_image_of_mem _ (Finset.mem_univ x)))
+
 /-- Any structure elementarily equivalent to a subsingleton structure is isomorphic to it. -/
 theorem ElementarilyEquivalent.nonempty_equiv_of_subsingleton {L : Language} {M N : Type*}
     [L.Structure M] [L.Structure N] [Subsingleton M] (h : M ≅[L] N) :
     Nonempty (M ≃[L] N) := by
-  have hsubN : Subsingleton N := not_nontrivial_iff_subsingleton.1 fun hnt =>
+  have : Subsingleton N := not_nontrivial_iff_subsingleton.1 fun hnt =>
     (not_nontrivial_iff_subsingleton.2 inferInstance)
       (Sentence.realize_cardGe_two_iff.1 <|
         (h.realize_sentence _).2 (Sentence.realize_cardGe_two_iff.2 hnt))
-  have heq : Nonempty (M ≃ N) := by
-    rcases isEmpty_or_nonempty M with hM | hM
-    · have : IsEmpty N := not_nonempty_iff.1 (mt h.nonempty_iff.2 (not_nonempty_iff.2 hM))
-      exact ⟨_root_.Equiv.equivOfIsEmpty M N⟩
-    · have : Nonempty N := h.nonempty
-      exact ⟨⟨fun _ => Classical.arbitrary N, fun _ => Classical.arbitrary M,
-        fun _ => Subsingleton.elim _ _, fun _ => Subsingleton.elim _ _⟩⟩
-  obtain ⟨e⟩ := heq
+  let e : M ≃ N :=
+    equivOfSubsingletonOfSubsingleton (fun m => (h.nonempty_iff.1 ⟨m⟩).some)
+      (fun n => (h.nonempty_iff.2 ⟨n⟩).some)
   refine ⟨{ toEquiv := e, map_fun' := fun _ _ => Subsingleton.elim _ _, map_rel' := ?_ }⟩
   intro n r v
   let σ : L.Sentence := (BoundedFormula.rel r fun i => Term.var (Sum.inr i)).exs

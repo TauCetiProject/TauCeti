@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.LanguageMap
+import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
 # Expansions along composite language maps, and language maps for adjoining constants
@@ -49,7 +50,9 @@ added constants lie in the range of `lhomWithConstants`
 (`FirstOrder.Language.subset_range_lhomWithConstants_onFunction`,
 `FirstOrder.Language.subset_range_lhomWithConstants_onRelation`), and every `L[[γ]]`-structure is
 the expansion of its `L`-reduct by the interpretations of the added constants
-(`FirstOrder.Language.withConstantsStructure_reduct_eq`).
+(`FirstOrder.Language.withConstantsStructure_reduct_eq`), and an infinite cardinal bounding both
+`L.card` and `#α` after universe lifting also bounds `L[[α]].card`
+(`FirstOrder.Language.lift_card_withConstants_le`).
 
 A function symbol of `L[[γ]]` is a function symbol of `L` or one of the added constants
 (`FirstOrder.Language.sigmaFunctionsWithConstantsEquiv`).
@@ -225,6 +228,22 @@ theorem withConstantsStructure_reduct_eq (M : Type*) [S : L[[γ]].Structure M] :
   rcases f with f | c
   · rfl
   · cases k with | zero => rw [Unique.eq_default xs]; rfl | succ _ => exact c.elim
+
+open scoped Cardinal in
+/-- Cross-universe cardinal bound for adjoining constants indexed by `α` to a language `L`: if an
+infinite cardinal `κ` bounds both `L.card` and `#α` after universe lifting, then it also bounds
+`L[[α]].card`. -/
+theorem lift_card_withConstants_le.{u₁, v₁, w₁, w₂} {L : Language.{u₁, v₁}}
+    {α : Type w₂} {κ : Cardinal.{w₁}} (hκ : ℵ₀ ≤ κ)
+    (hL : Cardinal.lift.{w₁} L.card ≤ Cardinal.lift.{max u₁ v₁} κ)
+    (hα : Cardinal.lift.{w₁} #α ≤ Cardinal.lift.{w₂} κ) :
+    Cardinal.lift.{w₁} L[[α]].card ≤ Cardinal.lift.{max u₁ v₁ w₂} κ := by
+  rw [card_withConstants, Cardinal.lift_add, Cardinal.lift_lift, Cardinal.lift_lift]
+  have h1 : Cardinal.lift.{max w₁ w₂} L.card ≤ Cardinal.lift.{max u₁ v₁ w₂} κ := by
+    simpa only [Cardinal.lift_lift] using Cardinal.lift_le.{w₂}.2 hL
+  have h2 : Cardinal.lift.{max u₁ v₁ w₁} #α ≤ Cardinal.lift.{max u₁ v₁ w₂} κ := by
+    simpa only [Cardinal.lift_lift] using Cardinal.lift_le.{max u₁ v₁}.2 hα
+  exact Cardinal.add_le_of_le (Cardinal.aleph0_le_lift.2 hκ) h1 h2
 
 section WithConstantsSymbols
 

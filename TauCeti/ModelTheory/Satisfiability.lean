@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.Equivalence
+public import Mathlib.ModelTheory.Types
 public import TauCeti.ModelTheory.LanguageMap
 import Mathlib.ModelTheory.Skolem
-import Mathlib.ModelTheory.Types
+import TauCeti.ModelTheory.Semantics
 import TauCeti.ModelTheory.Syntax
 
 /-!
@@ -52,6 +53,9 @@ a failed implication modulo `T`.
   formulas with free variables.
 * `FirstOrder.Language.Theory.exists_realize_and_not_realize_of_not_imp`: a failed implication
   modulo `T` has a countermodel.
+* `FirstOrder.Language.exists_completeType_of_forall_finset`: every finitely satisfiable set of
+  formulas in a nonempty family of variables over parameters extends to a complete type over the
+  same parameters.
 * `FirstOrder.Language.ElementaryEmbedding.exists_shrink_card_le` and
   `FirstOrder.Language.exists_elementaryEmbedding_card_le_of_subset`: universe-shrinking and
   range-preserving downward Löwenheim–Skolem embeddings.
@@ -158,6 +162,32 @@ theorem exists_modelType_forall_realize_insert (χ : L.Formula α) (Γ : Set (L.
 
 end Theory
 
+/-- Every finitely satisfiable set of formulas in a nonempty family of variables over parameters
+`a : ι → M` extends to a complete type over the complete theory of `M` expanded by constants for
+the parameters. -/
+theorem exists_completeType_of_forall_finset {L : Language} {M : Type*} [L.Structure M]
+    {ι γ : Type*} [Nonempty γ] (a : ι → M) (Φ : Set (L.Formula (ι ⊕ γ)))
+    (hΦ : ∀ s : Finset (L.Formula (ι ⊕ γ)), ↑s ⊆ Φ →
+      ∃ x : γ → M, ∀ φ ∈ s, φ.Realize (Sum.elim a x)) :
+    letI : (constantsOn ι).Structure M := constantsOn.structure a
+    ∃ p : (L[[ι]].completeTheory M).CompleteType γ,
+      ∀ φ ∈ Φ, Formula.equivSentence
+        (BoundedFormula.constantsVarsEquiv.symm φ : L[[ι]].Formula γ) ∈ p := by
+  classical
+  let : (constantsOn ι).Structure M := constantsOn.structure a
+  obtain ⟨x₀, -⟩ := hΦ ∅ (by simp)
+  let : Nonempty M := ⟨x₀ (Classical.arbitrary γ)⟩
+  let T := L[[ι]].completeTheory M
+  let toF : L.Formula (ι ⊕ γ) → L[[ι]].Formula γ := BoundedFormula.constantsVarsEquiv.symm
+  obtain ⟨N, z, hz⟩ := Theory.exists_modelType_forall_realize_of_finset (T := T) (toF '' Φ)
+    fun s hs => by
+      obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
+      obtain ⟨x, hx⟩ := hΦ t ht
+      refine ⟨Theory.ModelType.of T M, x, fun ψ hψ => ?_⟩
+      obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hψ
+      exact (BoundedFormula.realize_constantsVarsEquiv_symm_withConstants a).2 (hx φ hφ)
+  exact ⟨T.typeOf z, fun φ hφ => Theory.CompleteType.formula_mem_typeOf.2 (hz _ ⟨φ, hφ, rfl⟩)⟩
+
 namespace LEquiv
 
 variable {L : Language.{u, v}} {L' : Language.{u', v'}} (e : L ≃ᴸ L')
@@ -191,25 +221,6 @@ theorem isComplete_onTheory_iff : (e.toLHom.onTheory T).IsComplete ↔ T.IsCompl
 
 end LEquiv
 
-open Cardinal in
-/-- **Downward Löwenheim–Skolem** for countable languages. In any universe there is a
-countable structure embedding elementarily into `M`, even when `M` is finite. -/
-theorem exists_countable_elementaryEmbedding (L : Language.{u, v}) [Countable L.Symbols]
-    (M : Type w) [L.Structure M] :
-    ∃ (A : Type w') (_ : L.Structure A), Countable A ∧ Nonempty (A ↪ₑ[L] M) := by
-  cases finite_or_infinite M with
-  | inl hfin =>
-    let e := equivShrink.{w'} M
-    let : L.Structure (Shrink.{w'} M) := e.inducedStructure
-    exact ⟨_, inferInstance, e.symm.injective.countable,
-      ⟨(e.inducedStructureEquiv (L := L)).symm.toElementaryEmbedding⟩⟩
-  | inr hinf =>
-    obtain ⟨A, e, ha⟩ := exists_elementaryEmbedding_card_eq_of_le L M (ℵ₀ : Cardinal.{w'}) le_rfl
-      (by simpa [Language.card] using
-        lift_le.{w'}.mpr (mk_le_aleph0_iff.mpr (inferInstance : Countable L.Symbols)))
-      (by rw [lift_aleph0, aleph0_le_lift]; exact aleph0_le_mk _)
-    exact ⟨A, inferInstance, mk_le_aleph0_iff.mp ha.le, e⟩
-
 /-- Shrink the domain of an elementary embedding `f : K ↪ₑ[L] N` to universe `w` when its lifted
 cardinality is bounded by a cardinal `θ : Cardinal.{w}`. -/
 theorem ElementaryEmbedding.exists_shrink_card_le.{u₁, v₁, w₀, w₁, w₂}
@@ -223,10 +234,14 @@ theorem ElementaryEmbedding.exists_shrink_card_le.{u₁, v₁, w₀, w₁, w₂}
   let := e.inducedStructure (L := L)
   let g : Shrink.{w₀} K ↪ₑ[L] N :=
     f.comp (e.inducedStructureEquiv (L := L)).symm.toElementaryEmbedding
+  have hg : (g : Shrink.{w₀} K → N) = f ∘ e.symm := funext fun x => by
+    simp only [g, ElementaryEmbedding.comp_apply, Equiv.coe_toElementaryEmbedding,
+      _root_.Equiv.toFun_inducedStructureEquiv_Symm, Function.comp_apply]
   refine ⟨Shrink.{w₀} K, inferInstance, g, ?_, ?_⟩
   · rw [← Cardinal.lift_le.{w₁}, Cardinal.lift_mk_shrink' K]
     exact hK
-  · exact e.symm.surjective.range_comp f
+  · rw [hg]
+    exact e.symm.surjective.range_comp f
 
 /-- **Downward Löwenheim–Skolem with prescribed subset.** Given a subset `S` of `N` and an
 infinite cardinal `θ : Cardinal.{w₀}` at least `Cardinal.mk S` and `L.card`, there is an elementary
@@ -248,5 +263,17 @@ theorem exists_elementaryEmbedding_card_le_of_subset.{u₁, v₁, w₀, w₁}
     obtain ⟨A, _, g, hAcard, hrange⟩ :=
       (ElementaryEmbedding.refl L N).exists_shrink_card_le hgt.le
     exact ⟨A, inferInstance, g, hAcard, fun z _ => hrange ▸ ⟨z, rfl⟩⟩
+
+open Cardinal in
+/-- **Downward Löwenheim–Skolem** for countable languages. In any universe there is a
+countable structure embedding elementarily into `M`, even when `M` is finite. -/
+theorem exists_countable_elementaryEmbedding (L : Language.{u, v}) [Countable L.Symbols]
+    (M : Type w) [L.Structure M] :
+    ∃ (A : Type w') (_ : L.Structure A), Countable A ∧ Nonempty (A ↪ₑ[L] M) := by
+  obtain ⟨A, _, g, hA, -⟩ := exists_elementaryEmbedding_card_le_of_subset L (∅ : Set M)
+    (ℵ₀ : Cardinal.{w'}) le_rfl (by simp)
+    (by simpa [Language.card] using
+      lift_le.{w'}.mpr (mk_le_aleph0_iff.mpr (inferInstance : Countable L.Symbols)))
+  exact ⟨A, inferInstance, mk_le_aleph0_iff.mp hA, ⟨g⟩⟩
 
 end FirstOrder.Language

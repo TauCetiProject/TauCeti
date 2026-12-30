@@ -23,7 +23,9 @@ whole type to be realized. Complete types are maximal
 (`FirstOrder.Language.Theory.CompleteType.eq_of_subset`), so a complete type contained in the
 type of a tuple is that type. The sentences of a type over parameters are read as formulas in
 the parameters and the variables by
-`FirstOrder.Language.Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv`.
+`FirstOrder.Language.Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv`, and
+every finite subset of those formulas for a complete type in finitely many variables is realized
+in `M` (`FirstOrder.Language.Theory.CompleteType.exists_forall_realize_constantsVarsEquiv`).
 A structure whose complete theory admits a complete type is nonempty
 (`FirstOrder.Language.Theory.CompleteType.nonempty_structure`).
 It also provides cardinality bounds on complete-type spaces
@@ -160,6 +162,28 @@ theorem Theory.CompleteType.nonempty_structure {L : Language} {M : Type*} [L.Str
   exact (elementarilyEquivalent_iff.2
     (realize_iff_of_model_completeTheory (L := L) M K)).nonempty
 
+/-- Every finite subset of the `L`-formulas corresponding to a complete type in finitely many
+variables over parameters `a : ι → M` is realized in `M`. -/
+theorem Theory.CompleteType.exists_forall_realize_constantsVarsEquiv.{u, v, w₁, w₂, w₃}
+    {L : Language.{u, v}} {M : Type w₁} [L.Structure M]
+    {ι : Type w₂} {α : Type w₃} [Finite α] (a : ι → M) :
+    letI : (constantsOn ι).Structure M := constantsOn.structure a
+    ∀ (p : (L[[ι]].completeTheory M).CompleteType α) {s : Finset (L.Formula (ι ⊕ α))},
+      (s : Set (L.Formula (ι ⊕ α))) ⊆
+        (fun σ : L[[ι]][[α]].Sentence =>
+          BoundedFormula.constantsVarsEquiv (Formula.equivSentence.symm σ)) ''
+          (p : Set L[[ι]][[α]].Sentence) →
+        ∃ x : α → M, ∀ φ ∈ s, φ.Realize (Sum.elim a x) := by
+  classical
+  let : (constantsOn ι).Structure M := constantsOn.structure a
+  intro p s hs
+  have : Nonempty M := p.nonempty_structure
+  obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
+  obtain ⟨x, hx⟩ := p.exists_forall_mem_typeOf t ht
+  refine ⟨x, fun φ hφ => ?_⟩
+  obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.1 hφ
+  exact (Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a σ x).1 (hx σ hσ)
+
 /-- The complete theory of a subsingleton structure has at most one complete type in any set of
 variables. -/
 theorem Theory.CompleteType.subsingleton_of_subsingleton {L : Language} {M : Type*}
@@ -201,19 +225,6 @@ theorem Theory.CompleteType.card_le.{u, v, w₁} {L : Language.{u, v}} (T : L.Th
   refine (Cardinal.mk_le_of_injective SetLike.coe_injective).trans ?_
   rw [Cardinal.mk_set]
   exact Cardinal.power_le_power_left (by exact_mod_cast (show 2 ≠ 0 by decide)) hSent
-
-/-- Cross-universe cardinal bound for adjoining constants indexed by `α` to a language `L`. -/
-private theorem lift_card_withConstants_le.{u, v, w₁, w₂} {L : Language.{u, v}}
-    {α : Type w₂} {κ : Cardinal.{w₁}} (hκ : ℵ₀ ≤ κ)
-    (hL : Cardinal.lift.{w₁} L.card ≤ Cardinal.lift.{max u v} κ)
-    (hα : Cardinal.lift.{w₁} #α ≤ Cardinal.lift.{w₂} κ) :
-    Cardinal.lift.{w₁} L[[α]].card ≤ Cardinal.lift.{max u v w₂} κ := by
-  rw [card_withConstants, Cardinal.lift_add, Cardinal.lift_lift, Cardinal.lift_lift]
-  have h1 : Cardinal.lift.{max w₁ w₂} L.card ≤ Cardinal.lift.{max u v w₂} κ := by
-    simpa only [Cardinal.lift_lift] using Cardinal.lift_le.{w₂}.2 hL
-  have h2 : Cardinal.lift.{max u v w₁} #α ≤ Cardinal.lift.{max u v w₂} κ := by
-    simpa only [Cardinal.lift_lift] using Cardinal.lift_le.{max u v}.2 hα
-  exact Cardinal.add_le_of_le (Cardinal.aleph0_le_lift.2 hκ) h1 h2
 
 /-- If `κ` is an infinite cardinal bounding both `L.card` and `#α`, then any theory `T` in `L`
 has at most `2 ^ κ` complete `α`-types (after universe lifting). -/
