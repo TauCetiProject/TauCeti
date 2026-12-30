@@ -247,16 +247,17 @@ theorem sum_fiber_eq_sum_liftNormal_mul {R : Type*} [AddCommMonoid R] [FiniteDim
     congrArg Multiplicative.toAdd
       (prod_fiber_eq_prod_liftNormal_mul f hf σ (Multiplicative.ofAdd ∘ φ))
 
-/-- For a finite Galois extension `M/K`, an intermediate field `L` and a homomorphism
-`f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the automorphisms in the fibre of
-`f` over `σ` sum to `σ` composed with the trace of `M/L`. -/
-theorem sum_fiber_apply_eq_algebraMap_trace [FiniteDimensional K M] [IsGalois K M]
-    [DecidableEq Gal(L/K)] (f : Gal(M/K) →* Gal(L/K))
+/-- For a finite normal extension `M/K`, an intermediate field `L` over which `M` is separable and a
+homomorphism `f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the automorphisms in
+the fibre of `f` over `σ` sum to `σ` composed with the trace of `M/L`. -/
+theorem sum_fiber_apply_eq_algebraMap_trace [FiniteDimensional K M] [Normal K M]
+    [Algebra.IsSeparable L M] [DecidableEq Gal(L/K)] (f : Gal(M/K) →* Gal(L/K))
     (hf : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x)) (σ : Gal(L/K)) (z : M) :
     ∑ g ∈ Finset.univ.filter (fun g ↦ f g = σ), g z =
       algebraMap L M (σ (Algebra.trace L M z)) := by
   have : FiniteDimensional L M := Module.Finite.of_restrictScalars_finite K L M
-  have : IsGalois L M := IsGalois.tower_top_of_isGalois K L M
+  have : Normal L M := .tower_top_of_normal K L M
+  have : IsGalois L M := {}
   rw [sum_fiber_eq_sum_liftNormal_mul f hf σ, ← σ.liftNormal_commutes M,
     trace_eq_sum_automorphisms, map_sum]
   simp

@@ -218,41 +218,9 @@ theorem mk_eq_weilArtinMap_smul [Normal K L] {w : WeilGroup K} {τ τ' : WeilGro
       weilArtinMap L (weilRestrict K L ι w • x) := by
   have : FiniteDimensional K L := finite_of_valuativeExtension K L
   rw [mk_eq_weilArtinMap_iff] at hτ ⊢
-  -- `W_K` acts on the algebraic closure of `L` through its identification `ψ` with that of `K`.
-  let ψ := algebraicClosureRingEquiv K L ι
-  let a := Field.absoluteGaloisGroup.toAlgEquiv (weilToAbsolute K w)
-  refine (artinMap_congr (weilRestrict K L ι w).toRingEquiv
-    ((ψ.trans a.toRingEquiv).trans ψ.symm) (fun c ↦ ?_) x (weilToAbsolute L τ) (weilToAbsolute L τ')
-    (fun y ↦ ?_) hτ).trans ?_
-  · apply ψ.injective
-    simp only [RingEquiv.trans_apply, RingEquiv.apply_symm_apply, ψ]
-    rw [algebraicClosureRingEquiv_algebraMap, algebraicClosureRingEquiv_algebraMap]
-    exact (coe_absoluteGaloisGroupRestrictEquiv_apply K _ (ι c)).symm.trans
-      (congrArg Subtype.val (weilRestrict_commutes ι w c).symm)
-  · have h : absoluteGaloisGroupExtend K L ι (weilToAbsolute L τ') * weilToAbsolute K w =
-        weilToAbsolute K w * absoluteGaloisGroupExtend K L ι (weilToAbsolute L τ) := by
-      rw [← weilToAbsolute_weilTransfer, ← weilToAbsolute_weilTransfer, hτ', ← map_mul, ← map_mul,
-        inv_mul_cancel_right]
-    have h' (z) : Field.absoluteGaloisGroup.toAlgEquiv
-        (absoluteGaloisGroupExtend K L ι (weilToAbsolute L τ')) (a z) =
-          a (Field.absoluteGaloisGroup.toAlgEquiv
-            (absoluteGaloisGroupExtend K L ι (weilToAbsolute L τ)) z) := by
-      simpa only [map_mul, AlgEquiv.mul_apply] using
-        DFunLike.congr_fun (congrArg Field.absoluteGaloisGroup.toAlgEquiv h) z
-    have hψ (ρ : WeilGroup L) (z : AlgebraicClosure L) :
-        ψ (Field.absoluteGaloisGroup.toAlgEquiv (weilToAbsolute L ρ) z) =
-          Field.absoluteGaloisGroup.toAlgEquiv
-            (absoluteGaloisGroupExtend K L ι (weilToAbsolute L ρ)) (ψ z) :=
-      (absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv K L ι _ z).symm
-    apply ψ.injective
-    calc
-      ψ (ψ.symm (a (ψ (Field.absoluteGaloisGroup.toAlgEquiv (weilToAbsolute L τ) y))))
-      _ = a (Field.absoluteGaloisGroup.toAlgEquiv
-            (absoluteGaloisGroupExtend K L ι (weilToAbsolute L τ)) (ψ y)) := by
-          rw [ψ.apply_symm_apply, hψ]
-      _ = ψ (Field.absoluteGaloisGroup.toAlgEquiv (weilToAbsolute L τ') (ψ.symm (a (ψ y)))) := by
-          rw [hψ, ψ.apply_symm_apply, h']
-  · exact congrArg _ (AlgEquiv.smul_units_def _ x).symm
+  rw [weilRestrict_apply]
+  refine mk_eq_artinMap_smul ι (weilToAbsolute K w) hτ ?_
+  rw [← weilToAbsolute_weilTransfer, hτ', map_mul, map_mul, map_inv, weilToAbsolute_weilTransfer]
 
 /-- **Norm functoriality in a tower.** Let `K ⊆ L ⊆ M` with `M` embedded in `Kˢ` by `κ`. If
 `w ∈ W_M` represents the Artin symbol of `x ∈ Mˣ`, then the image of `w` in `W_K` is the image of an

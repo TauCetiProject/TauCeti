@@ -335,7 +335,8 @@ theorem cohomologyClass_factorSet_eq_cyclicClass {E : Type*} [Group E]
   have := isCyclic_of_forall_mem_zpowers hg
   let _ := IsCyclic.commGroup (α := L ≃ₐ[K] L)
   rw [cyclicClass_apply]
-  exact GroupExtension.cohomologyClass_factorSet_eq_groupCohomologyπEven hact σ hσ hg he _ ha
+  exact GroupExtension.cohomologyClass_factorSet_eq_groupCohomologyπEven hact σ hσ hg he _
+    (by simpa only [AddEquiv.apply_symm_apply, toMul_ofMul] using ha)
 
 variable [IsGalois K L]
 

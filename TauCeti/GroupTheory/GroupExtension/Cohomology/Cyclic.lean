@@ -58,7 +58,8 @@ theorem cohomologyClass_factorSet_eq_groupCohomologyπEven {G M : Type} [CommGro
   apply Rep.toAdditive.injective
   apply Additive.toMul.injective
   apply S.inl_injective
-  -- the value of the cocycle at `(y, z)` is that of the factor set
+  -- The value of the cocycle at `(y, z)` is that of the factor set. The coefficients of the cocycle
+  -- are `Additive M`, and `Rep.toAdditive` is the identity by definition.
   refine (congrArg S.inl
     (congrFun (factorSet τ hτ₁ hact).coe_toCocycles₂ _)).trans <|
     (inl_factorSet τ hτ₁ hact _ _).trans ?_

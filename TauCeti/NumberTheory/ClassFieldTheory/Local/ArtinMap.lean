@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Formation.FieldArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Restriction
 public import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.NormSubgroup
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgebraicClosure
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ConjugateSubgroups
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.RingTheory.Norm.Equiv
@@ -100,6 +101,8 @@ for instance from a completion of a number field to a concrete model such as `�
   norm of a finite extension.
 * `TauCeti.ClassFieldTheory.artinMap_congr`: the absolute local Artin map is natural for
   isomorphisms of local fields.
+* `TauCeti.ClassFieldTheory.mk_eq_artinMap_smul`: for `L/K` normal, conjugation by `g ∈ G_K` on
+  `G_L^ab` corresponds to the action of the image of `g` in `Gal(L/K)` on `Lˣ`.
 
 ## References
 
@@ -521,6 +524,45 @@ theorem artinMap_congr (e : K ≃+* K')
     eA.symm.normUnits_eq_map x
   rw [← hnorm, ← artinMap_norm K iota x σ hσ, hγ σ σ' hσσ', QuotientGroup.mk_mul,
     QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_inv_cancel_comm]
+
+/-- **The absolute local Artin map is equivariant.** Let `L` be a nonarchimedean local field, finite
+and normal over a field `K` and embedded in `Kˢ` by `ι`. If `τ ∈ G_L` represents the absolute Artin
+symbol of `x ∈ Lˣ`, then the conjugate of `τ` by `g ∈ G_K` represents the absolute Artin symbol of
+`h x`, for `h` the image of `g` in `Gal(L/K)`. -/
+theorem mk_eq_artinMap_smul {K L : Type} [Field K] [Field L] [ValuativeRel L] [TopologicalSpace L]
+    [IsNonarchimedeanLocalField L] [Algebra K L] [FiniteDimensional K L] [Normal K L]
+    (ι : L →ₐ[K] SeparableClosure K) (g : Field.absoluteGaloisGroup K)
+    {τ τ' : Field.absoluteGaloisGroup L} {x : Lˣ}
+    (hτ : (τ : Field.absoluteGaloisGroupAbelianization L) = artinMap L x)
+    (hτ' : absoluteGaloisGroupExtend K L ι τ' = g * absoluteGaloisGroupExtend K L ι τ * g⁻¹) :
+    (τ' : Field.absoluteGaloisGroupAbelianization L) =
+      artinMap L (ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K g) • x) := by
+  -- `G_K` acts on the algebraic closure of `L` through its identification `ψ` with that of `K`.
+  let ψ := algebraicClosureRingEquiv K L ι
+  let a := Field.absoluteGaloisGroup.toAlgEquiv g
+  refine (artinMap_congr (ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K g)).toRingEquiv
+    ((ψ.trans a.toRingEquiv).trans ψ.symm) (fun c ↦ ?_) x τ τ' (fun y ↦ ?_) hτ).trans
+      (congrArg _ (AlgEquiv.smul_units_def _ x).symm)
+  · apply ψ.injective
+    simp only [RingEquiv.trans_apply, RingEquiv.apply_symm_apply, ψ]
+    rw [algebraicClosureRingEquiv_algebraMap, algebraicClosureRingEquiv_algebraMap]
+    exact (coe_absoluteGaloisGroupRestrictEquiv_apply K _ (ι c)).symm.trans
+      (congrArg Subtype.val (ι.restrictNormalHom_commutes _ c).symm)
+  · have h (z) : Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι τ') (a z) =
+        a (Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι τ) z) := by
+      simpa only [map_mul, AlgEquiv.mul_apply] using DFunLike.congr_fun
+        (congrArg Field.absoluteGaloisGroup.toAlgEquiv (eq_mul_inv_iff_mul_eq.1 hτ')) z
+    have hψ (ρ : Field.absoluteGaloisGroup L) (z : AlgebraicClosure L) :
+        ψ (Field.absoluteGaloisGroup.toAlgEquiv ρ z) =
+          Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι ρ) (ψ z) :=
+      (absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv K L ι _ z).symm
+    apply ψ.injective
+    calc
+      ψ (ψ.symm (a (ψ (Field.absoluteGaloisGroup.toAlgEquiv τ y))))
+      _ = a (Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι τ) (ψ y)) := by
+          rw [ψ.apply_symm_apply, hψ]
+      _ = ψ (Field.absoluteGaloisGroup.toAlgEquiv τ' (ψ.symm (a (ψ y)))) := by
+          rw [hψ, ψ.apply_symm_apply, h]
 
 end Congr
 
