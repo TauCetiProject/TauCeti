@@ -240,6 +240,7 @@ theorem isFiniteMeasure_defectMeasure [TopologicalSpace E] [CompactSpace E]
     [IsFiniteMeasureOnCompacts μ] {r : ℝ} {α : E → G} {β : E → F} (hα : Continuous α)
     (hβ : Continuous β) : IsFiniteMeasure (defectMeasure μ r α β) := by
   have hc : Continuous fun y ↦ r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| := by fun_prop
+  rw [defectMeasure_def]
   exact isFiniteMeasure_withDensity_ofReal
     (hc.integrable_of_hasCompactSupport (.of_compactSpace _)).2
 

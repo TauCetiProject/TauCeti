@@ -142,8 +142,7 @@ theorem exists_forall_localMass_formCurrent_le_of_isLargeParameterSolution {Λ :
   rw [Current.localMass_smul, defectMeasure_def, ENNReal.coe_mul, mul_assoc]
   refine mul_le_mul_right ((oM.localMass_formCurrent_le_of_norm_le
     ((f₀ - mextDerivₗ I 1 θ).isSmoothForm.of_le bot_le) hD hF U).trans_eq ?_) _
-  rw [← mul_add, ENNReal.coe_mul, mul_assoc, ENNReal.coe_natCast]
-  rfl
+  rw [← mul_add, ENNReal.coe_mul, mul_assoc, ENNReal.coe_natCast, ENNReal.ofNNReal_toNNReal]
 
 /-- **The mass of the curvature current of a solution is bounded independently of `r`.** On a closed
 symplectic four-manifold with a compatible metric, let `f₀` be a smooth two-form and `Λ ≥ 0`. There

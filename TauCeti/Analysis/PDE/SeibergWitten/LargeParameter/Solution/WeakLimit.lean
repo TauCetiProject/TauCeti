@@ -318,8 +318,7 @@ theorem exists_forall_hausdorffMeasure_le_of_tendsto_of_isLargeParameterSolution
   have hμ : ∀ᶠ i in l, (μ i : Measure M) = defectMeasure (riemannianVolume I M) (r i)
       (fun x ↦ ‖P x (χ i x)‖) (fun x ↦ ‖χ i x - P x (χ i x)‖) := by
     filter_upwards [hsol] with i hi
-    exact congrArg (fun m : FiniteMeasure M ↦ (m : Measure M))
-      (dite_eq_left (hi.isFiniteMeasure_defectMeasure hP))
+    simp only [μ, hi.isFiniteMeasure_defectMeasure hP, ↓reduceDIte, FiniteMeasure.toMeasure_mk]
   have hle : (Ultrafilter.of l : Filter ι) ≤ l := Ultrafilter.of_le l
   obtain ⟨ν, hK, hν⟩ :=
     (isCompact_setOfPred_finiteMeasure_le_of_compactSpace M K).ultrafilter_le_nhds'

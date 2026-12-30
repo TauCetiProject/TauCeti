@@ -139,6 +139,31 @@ private theorem exists_forall_norm_formEquiv_sub_sum_le {κ : Type*} {g : ℕ �
   linarith [norm_formEquiv_sub_sum_smulLeftCLM_le (half_pos hε).le hsum (hχ · x) (hχ₁ x)
     (fun c ↦ hclose c x) hg']
 
+omit [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+/-- On a second countable manifold there is a sequence of smooth functions which approximates every
+smooth function uniformly on every compact set. -/
+private theorem exists_seq_forall_isCompact_abs_sub_lt :
+    ∃ g : ℕ → C^∞⟮I, M; ℝ⟯, ∀ (f : C^∞⟮I, M; ℝ⟯) (K : Set M), IsCompact K → ∀ ε > 0,
+      ∃ n, ∀ x ∈ K, |f x - g n x| < ε := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  -- A dense sequence among the smooth functions, in the compact-open topology.
+  let c (f : C^∞⟮I, M; ℝ⟯) : C(M, ℝ) := ⟨f, f.contMDiff.continuous⟩
+  have : Nonempty (range c) := ⟨⟨_, mem_range_self 0⟩⟩
+  choose g hg using fun n ↦ (denseSeq (range c) n).property
+  refine ⟨g, fun f K hK ε hε ↦ ?_⟩
+  have hnhds : ∀ᶠ h : C(M, ℝ) in 𝓝 (c f), ∀ x ∈ K, dist (c f x) (h x) < ε :=
+    Metric.tendstoUniformlyOn_iff.1
+      (ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.1 tendsto_id K hK) ε hε
+  obtain ⟨n, hn⟩ := (denseRange_denseSeq (range c)).exists_mem_open
+    (isOpen_interior.preimage continuous_subtypeVal)
+    ⟨⟨_, mem_range_self f⟩, mem_interior_iff_mem_nhds.2 hnhds⟩
+  refine ⟨n, fun x hx ↦ ?_⟩
+  have h := interior_subset hn x hx
+  rwa [← hg n, Real.dist_eq] at h
+
 /-- **A countable uniformly dense set of test forms.** On a second countable manifold without
 boundary, with a continuous Riemannian metric, there is a countable set of test `k`-forms such that
 every test `k`-form is within every `ε > 0` of a member of the set in comass, uniformly on the
@@ -146,24 +171,8 @@ manifold. -/
 theorem TestForm.exists_countable_forall_exists_norm_formEquiv_sub_le :
     ∃ D : Set (TestForm I M k), D.Countable ∧ ∀ s : TestForm I M k, ∀ ε > 0, ∃ t ∈ D,
       ∀ x, ‖formEquiv (s - t) x‖ ≤ ε := by
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   obtain ⟨Φ, hΦ⟩ := exists_addMonoidHom_forall_denseRange (I := I) (M := M) (k := k)
-  -- Countably many smooth functions, dense among the smooth functions in the compact-open topology.
-  let c (f : C^∞⟮I, M; ℝ⟯) : C(M, ℝ) := ⟨f, f.contMDiff.continuous⟩
-  have : Nonempty (range c) := ⟨⟨_, mem_range_self 0⟩⟩
-  choose g hg using fun n ↦ (denseSeq (range c) n).property
-  have hdense (f : C^∞⟮I, M; ℝ⟯) (K : Set M) (hK : IsCompact K) (ε : ℝ) (hε : ε > 0) :
-      ∃ n, ∀ x ∈ K, |f x - g n x| < ε := by
-    have hnhds : ∀ᶠ h : C(M, ℝ) in 𝓝 (c f), ∀ x ∈ K, dist (c f x) (h x) < ε :=
-      Metric.tendstoUniformlyOn_iff.1
-        (ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.1 tendsto_id K hK) ε hε
-    obtain ⟨n, hn⟩ := (denseRange_denseSeq (range c)).exists_mem_open
-      (isOpen_interior.preimage continuous_subtypeVal)
-      ⟨⟨_, mem_range_self f⟩, mem_interior_iff_mem_nhds.2 hnhds⟩
-    refine ⟨n, fun x hx ↦ ?_⟩
-    have h := interior_subset hn x hx
-    rwa [← hg n, Real.dist_eq] at h
+  obtain ⟨g, hdense⟩ := exists_seq_forall_isCompact_abs_sub_lt (I := I) (M := M)
   -- The finite sums of products of a function `g n` and a form `Φ c`.
   let S (l : List (ℕ × (ℕ →₀ ℚ))) : TestForm I M k :=
     (l.map fun p ↦ BundleTest.smulLeftCLM (g p.1) (Φ p.2)).sum
@@ -176,6 +185,32 @@ theorem TestForm.exists_countable_forall_exists_norm_formEquiv_sub_le :
   exact ⟨_, mem_range_self (t.toList.map fun c ↦ (n c, c)), fun x ↦ hS ▸ h x⟩
 
 namespace Current
+
+omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+/-- Two currents of mass at most `C` which agree on a set `D` of test forms are equal, if every test
+form is uniformly within every `ε > 0` of a member of `D` in comass. -/
+private theorem eq_of_mass_le_of_forall_mem_eq {D : Set (TestForm I M k)}
+    (hD : ∀ s : TestForm I M k, ∀ ε > 0, ∃ t ∈ D, ∀ x, ‖TestForm.formEquiv (s - t) x‖ ≤ ε)
+    {C : ℝ≥0} {S S' : Current I M k} (hS : mass S ≤ C) (hS' : mass S' ≤ C)
+    (h : ∀ t ∈ D, S t = S' t) : S = S' := by
+  refine DFunLike.ext _ _ fun s ↦ eq_of_forall_dist_le fun ε hε ↦ ?_
+  obtain ⟨t, ht, hst⟩ := hD s (ε / (2 * (C + 1))) (by positivity)
+  -- Both currents change by at most `ε / 2` from `s` to the nearby `t`.
+  have hbound {R : Current I M k} (hR : mass R ≤ C) : |R (s - t)| ≤ ε / 2 := by
+    have h : |R (s - t)| ≤ C * (ε / (2 * (C + 1))) :=
+      TestForm.abs_apply_le_mul_of_forall_norm_formEquiv_le (t := R.toLinearMap)
+        (mass_le_coe_iff.1 hR) (c := ⟨ε / (2 * (C + 1)), by positivity⟩) hst
+    refine h.trans ?_
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) two_pos]
+    nlinarith [C.coe_nonneg]
+  have h₁ := hbound hS
+  have h₂ := hbound hS'
+  rw [map_sub] at h₁ h₂
+  rw [Real.dist_eq]
+  calc |S s - S' s| = |(S s - S t) - (S' s - S' t)| := by rw [h t ht]; ring_nf
+    _ ≤ ε / 2 + ε / 2 := (abs_sub _ _).trans (add_le_add h₁ h₂)
+    _ = ε := add_halves ε
 
 /-- **Weak sequential compactness of mass-bounded currents.** On a second countable manifold without
 boundary, with a continuous Riemannian metric, a sequence of `k`-currents of mass at most `C` has a
@@ -195,24 +230,8 @@ theorem exists_strictMono_tendsto_of_mass_le {T : ℕ → Current I M k} {C : �
     continuous_pi fun d ↦ (continuous_apply (d : TestForm I M k)).comp continuous_subtypeVal
   have hinj : Function.Injective ρ := by
     rintro ⟨_, S, hS, rfl⟩ ⟨_, S', hS', rfl⟩ h
-    refine Subtype.ext (funext fun s ↦ ?_)
-    refine eq_of_forall_dist_le fun ε hε ↦ ?_
-    obtain ⟨t, ht, hst⟩ := hdense s (ε / (2 * (C + 1))) (by positivity)
-    have hbound {R : Current I M k} (hR : mass R ≤ C) : |R (s - t)| ≤ ε / 2 := by
-      have h : |R (s - t)| ≤ C * (ε / (2 * (C + 1))) :=
-        TestForm.abs_apply_le_mul_of_forall_norm_formEquiv_le (t := R.toLinearMap)
-          (mass_le_coe_iff.1 hR) (c := ⟨ε / (2 * (C + 1)), by positivity⟩) hst
-      refine h.trans ?_
-      rw [mul_div_assoc', div_le_div_iff₀ (by positivity) two_pos]
-      nlinarith [C.coe_nonneg]
-    have hSt : S t = S' t := congrFun h ⟨t, ht⟩
-    have h₁ := hbound hS
-    have h₂ := hbound hS'
-    rw [map_sub] at h₁ h₂
-    rw [Real.dist_eq]
-    calc |S s - S' s| = |(S s - S t) - (S' s - S' t)| := by rw [hSt]; ring_nf
-      _ ≤ ε / 2 + ε / 2 := (abs_sub _ _).trans (add_le_add h₁ h₂)
-      _ = ε := add_halves ε
+    exact Subtype.ext (congrArg DFunLike.coe (eq_of_mass_le_of_forall_mem_eq hdense hS hS'
+      fun t ht ↦ congrFun h ⟨t, ht⟩))
   have : FirstCountableTopology K :=
     (hρ.isClosedEmbedding hinj).isInducing.firstCountableTopology
   obtain ⟨⟨_, T₀, hT₀, rfl⟩, φ, hφ, hlim⟩ :=
