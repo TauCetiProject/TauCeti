@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.MulAction
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
-public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
-import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 
 /-!
@@ -19,11 +16,8 @@ from the coordinate algebra of the corresponding general linear group. The same 
 work over all coefficient algebras. Over a field a finite-type affine group admits such a choice
 by the regular comodule construction in `Comodule.exists_coordinateBialgHom_surjective`.
 
-The point maps are injective and natural in the coefficient algebra. Over a topological ring they
-are embeddings for the point topology, with closed image if the ring is T1. Hence, if the affine
-group is of finite type over a field, its group of points with values in `ℝ` or `ℂ` has no small
-subgroups, because an invertible matrix group has none
-(`TauCeti.PointTopology.hasNoSmallSubgroups_of_finiteType`).
+The point maps are injective and natural in the coefficient algebra. Over a topological ring
+they are embeddings for the point topology, with closed image if the ring is T1.
 -/
 
 public section
@@ -131,19 +125,3 @@ theorem isClosedEmbedding_onPoints [T1Space R] : IsClosedEmbedding (e.onPoints R
 end ClosedImmersion
 
 end TauCeti.GeneralLinear
-
-namespace TauCeti.PointTopology
-
-/-- **Matrix groups have no small subgroups.** If `H` is a Hopf algebra of finite type over a field
-`k`, then the group of points of `Spec H` with values in a normed `k`-algebra whose norm is
-homogeneous under integers, for example `ℝ` or `ℂ`, has no small subgroups. -/
-theorem hasNoSmallSubgroups_of_finiteType (k H : Type*) [Field k] [CommSemiring H] [HopfAlgebra k H]
-    [Algebra.FiniteType k H] (R : Type*) [NormedCommRing R] [NormSMulClass ℤ R] [Algebra k R] :
-    HasNoSmallSubgroups (WithConv (H →ₐ[k] R)) := by
-  obtain ⟨e⟩ := GeneralLinear.ClosedImmersion.instNonemptyOfFiniteType (k := k) (H := H)
-  let : NormedRing (Matrix (Fin e.dim) (Fin e.dim) R) := Matrix.linftyOpNormedRing
-  have : NormSMulClass ℤ (Matrix (Fin e.dim) (Fin e.dim) R) := Matrix.linftyOpNormSMulClass
-  exact (hasNoSmallSubgroups_units (Matrix (Fin e.dim) (Fin e.dim) R)).of_injective
-    (e.onPoints R) (e.isEmbedding_onPoints R).continuous.continuousAt (e.onPoints_injective R)
-
-end TauCeti.PointTopology

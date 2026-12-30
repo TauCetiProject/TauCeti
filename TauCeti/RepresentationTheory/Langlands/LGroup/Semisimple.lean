@@ -41,7 +41,9 @@ the image of `w` is nonzero in `K` if `(g, w)` is semisimple
 another finite form and the results on homomorphisms to another L-group assume that the order of the
 image of `w` in the finite group concerned is nonzero in `K`. This holds automatically in
 characteristic zero. If the order of `σ(W)` is nonzero in `K`, then this holds for
-the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_iff`.
+the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_iff`. Restriction of
+the action along a homomorphism `W → W'` (`isSemisimple_map_id_left_iff`) needs no such assumption,
+because semisimplicity on either side implies it.
 
 ## Main definitions
 

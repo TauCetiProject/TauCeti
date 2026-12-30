@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Above
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion.NoSmallSubgroups
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Inertia
 
 /-!

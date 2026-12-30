@@ -50,8 +50,10 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
   subgroup of `W` acts trivially.
-* `TauCeti.Langlands.LGroup.map_injective` and `TauCeti.Langlands.LGroup.map_surjective`:
-  functoriality preserves injectivity and surjectivity.
+* `TauCeti.Langlands.LGroup.map_injective`: the homomorphism of L-groups is injective if the
+  homomorphism of affine groups is a closed immersion and `W → W'` is injective.
+* `TauCeti.Langlands.LGroup.map_surjective`: the homomorphism of L-groups is surjective if the maps
+  on `K`-points and `W → W'` are surjective.
 * `TauCeti.Langlands.LGroup.map_id_left_surjective`: restriction of the action along a surjection
   `W → W'` gives a surjection of L-groups.
 * `TauCeti.Langlands.LGroup.ker_map`: for a closed immersion of affine groups, the kernel of the
