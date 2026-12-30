@@ -469,8 +469,8 @@ most `‖f‖₁`. -/
 theorem sq_eLpNorm_calderonZygmundGood_le [Nonempty ι] (hf : Integrable f) (ht : t ≠ 0) :
     eLpNorm (calderonZygmundGood f t) 2 volume ^ 2 ≤
       2 ^ Fintype.card ι * t * ∫⁻ x, ‖f x‖ₑ :=
-  (eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le (aestronglyMeasurable_calderonZygmundGood hf.1 t)
-    (ae_enorm_calderonZygmundGood_le hf ht)).trans
+  (AEStronglyMeasurable.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le
+    (aestronglyMeasurable_calderonZygmundGood hf.1 t) (ae_enorm_calderonZygmundGood_le hf ht)).trans
       (mul_le_mul_right (lintegral_enorm_calderonZygmundGood_le f t) _)
 
 /-- The good part of an integrable `f` at a finite positive height is in `L²`. -/
@@ -483,7 +483,7 @@ theorem memLp_two_calderonZygmundGood (hf : Integrable f) (ht : t ≠ 0)
       funext fun x => congrArg _ (Subsingleton.elim _ _)
     rw [hconst]
     exact memLp_const _
-  exact memLp_two_of_ae_enorm_le_of_lintegral_ne_top
+  exact AEStronglyMeasurable.memLp_two_of_ae_enorm_le_of_lintegral_ne_top
     (aestronglyMeasurable_calderonZygmundGood hf.1 t) (ae_enorm_calderonZygmundGood_le hf ht)
     (ENNReal.mul_ne_top (by simp) ht')
     ((lintegral_enorm_calderonZygmundGood_le f t).trans_lt hf.2).ne

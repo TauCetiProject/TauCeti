@@ -47,7 +47,7 @@ convergence.
 ## Main declarations
 
 * `MeasureTheory.Lp.ae_enorm_le_tsum_enorm_of_hasSum`: the pointwise bound.
-* `MeasureTheory.Lp.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum`: integrating the pointwise
+* `HasSum.setLIntegral_compl_iUnion_enorm_le_tsum`: integrating the pointwise
   bound, bounds on the integrals of the `‖u i‖` off sets `S i` add up to a bound on the integral
   of `‖v‖` off `⋃ i, S i`.
 * `MeasureTheory.Lp.ae_eq_of_hasSum_of_ae_hasSum`: for a countable family, the sum in `Lᵖ`
@@ -120,7 +120,7 @@ theorem ae_enorm_le_tsum_enorm_of_hasSum {u : κ → Lp E p μ} {v : Lp E p μ} 
 `∫_{α \ S q} ‖u q‖ ≤ c q` for every `q`, then `∫_{α \ ⋃ q, S q} ‖v‖ ≤ ∑ q, c q`. In the proof of
 the Calderón–Zygmund theorem, `u q` is the image of the bad part on the stopping cube `q` and
 `S q` the enlarged ball about that cube. -/
-theorem setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum {u : κ → Lp E p μ} {v : Lp E p μ}
+theorem _root_.HasSum.setLIntegral_compl_iUnion_enorm_le_tsum {u : κ → Lp E p μ} {v : Lp E p μ}
     (h : HasSum u v) {S : κ → Set α} {c : κ → ℝ≥0∞}
     (hc : ∀ q, ∫⁻ x in (S q)ᶜ, ‖u q x‖ₑ ∂μ ≤ c q) :
     ∫⁻ x in (⋃ q, S q)ᶜ, ‖v x‖ₑ ∂μ ≤ ∑' q, c q := by

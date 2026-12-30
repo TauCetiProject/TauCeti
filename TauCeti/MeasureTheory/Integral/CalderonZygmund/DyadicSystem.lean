@@ -22,10 +22,10 @@ a constant times `t`. The constant depends only on doubling and the geometry of 
 
 The bad parts are the restrictions `Q.indicator (f - g)` to the stopping cubes. They have
 integral zero and sum to `f - g` both pointwise and in `L¹`. More generally, the sum converges in
-`Lᵖ` for every finite `p ≥ 1` for which `f - g` belongs to `Lᵖ`. Being bounded by a constant
-times `t` with `L¹` norm at most `‖f‖₁`, the good part lies in `L²`, with
-`‖g‖₂² ≤ C t ‖f‖₁`; this is the input of the `L²` half of the weak type `(1, 1)` argument for
-singular integrals.
+`Lᵖ` for every finite `p ≥ 1` for which `f - g` belongs to `Lᵖ`. Above the global average the
+good part is bounded by a constant times `t`, with `L¹` norm at most `‖f‖₁`, so
+`‖g‖₂² ≤ C t ‖f‖₁`, and at finite heights it lies in `L²`; this is the input of the `L²` half of
+the weak type `(1, 1)` argument for singular integrals.
 
 ## References
 
@@ -207,7 +207,7 @@ theorem sq_eLpNorm_calderonZygmundGood_le [BorelSpace X] [IsLocallyFiniteMeasure
     eLpNorm (𝒟.calderonZygmundGood ν f t) 2 ν ^ 2 ≤
       ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) * t *
         ∫⁻ x, ‖f x‖ₑ ∂ν :=
-  (eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le
+  (AEStronglyMeasurable.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le
     (𝒟.aestronglyMeasurable_calderonZygmundGood hf.1 t)
     (𝒟.ae_enorm_calderonZygmundGood_le hD hf ht)).trans
       (mul_le_mul_right (𝒟.lintegral_enorm_calderonZygmundGood_le ν f t) _)
@@ -217,7 +217,7 @@ is in `L²`. -/
 theorem memLp_two_calderonZygmundGood [BorelSpace X] [IsLocallyFiniteMeasure ν]
     (hD : IsDoubling ν D) (hf : Integrable f ν) (ht : (⨍⁻ y, ‖f y‖ₑ ∂ν) < t) (ht' : t ≠ ∞) :
     MemLp (𝒟.calderonZygmundGood ν f t) 2 ν :=
-  memLp_two_of_ae_enorm_le_of_lintegral_ne_top
+  AEStronglyMeasurable.memLp_two_of_ae_enorm_le_of_lintegral_ne_top
     (𝒟.aestronglyMeasurable_calderonZygmundGood hf.1 t) (𝒟.ae_enorm_calderonZygmundGood_le hD hf ht)
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ht')
     ((𝒟.lintegral_enorm_calderonZygmundGood_le ν f t).trans_lt

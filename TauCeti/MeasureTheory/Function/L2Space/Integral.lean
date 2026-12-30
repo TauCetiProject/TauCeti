@@ -60,9 +60,9 @@ theorem memLp_two_of_bounds {f : α → ℝ} {A M : ℝ} (hM0 : 0 ≤ M) (hf : I
     ∃ hm : MemLp f 2 μ, ‖hm.toLp f‖ ≤ √(M * A) := by
   have hM' : ∀ᵐ y ∂μ, ‖f y‖ₑ ≤ ENNReal.ofReal M := hM.mono fun y hy ↦ by
     rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal hy
-  refine ⟨memLp_two_of_ae_enorm_le_of_lintegral_ne_top hf.1 hM' ENNReal.ofReal_ne_top
+  refine ⟨hf.1.memLp_two_of_ae_enorm_le_of_lintegral_ne_top hM' ENNReal.ofReal_ne_top
     hf.hasFiniteIntegral.ne, (le_abs_self _).trans (Real.abs_le_sqrt ?_)⟩
-  have h := eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le hf.1 hM'
+  have h := hf.1.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le hM'
   rw [← ofReal_integral_norm_eq_lintegral_eNorm hf, ← ENNReal.ofReal_mul hM0] at h
   rw [Lp.norm_toLp, ← ENNReal.toReal_pow]
   calc (eLpNorm f 2 μ ^ 2).toReal ≤ M * ∫ y, ‖f y‖ ∂μ :=

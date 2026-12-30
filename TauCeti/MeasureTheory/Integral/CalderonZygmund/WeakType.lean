@@ -58,8 +58,8 @@ The steps that hold for any measure are shared with the proof on doubling spaces
 inequality for the image of the good part
 (`ContinuousLinearMap.mul_measure_half_lt_enorm_le_of_sq_eLpNorm_le`), the summation of the bounds
 on the images of the bad parts off the enlarged balls
-(`MeasureTheory.Lp.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum`), and the split of
-`{‖T f‖ > t}` along `T f = T g + T b` (`TauCeti.mul_measure_lt_enorm_le_of_ae_eq_add`).
+(`HasSum.setLIntegral_compl_iUnion_enorm_le_tsum`), and the split of `{‖T f‖ > t}` along
+`T f = T g + T b` (`Filter.EventuallyEq.mul_measure_lt_enorm_le_of_ae_eq_add`).
 
 Points of `ℝⁿ` are functions `ι → ℝ`, so distances and balls are taken in the sup norm.
 
@@ -248,9 +248,8 @@ private theorem setLIntegral_compl_enorm_calderonZygmundBad_le
         (c * (2 ^ q.val.1 / 2)))ᶜ,
         ‖T (((Lp.memLp f).sub (memLp_two_calderonZygmundGood hf ht ht')).toLp _) x‖ₑ
       ≤ ∑' q : 𝒬, B * (2 * ∫⁻ x in dyadicCube q.val.1 q.val.2, ‖f x‖ₑ) :=
-        Lp.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum (T.hasSum <|
-          hasSum_toLp_calderonZygmundBad ENNReal.ofNat_ne_top (Lp.memLp f)
-            (memLp_two_calderonZygmundGood hf ht ht')) hb
+        (T.hasSum <| hasSum_toLp_calderonZygmundBad ENNReal.ofNat_ne_top (Lp.memLp f)
+          (memLp_two_calderonZygmundGood hf ht ht')).setLIntegral_compl_iUnion_enorm_le_tsum hb
     _ = 2 * B * ∫⁻ x in ⋃ q ∈ 𝒬, dyadicCube q.1 q.2, ‖f x‖ₑ := by
         rw [lintegral_biUnion (to_countable _) (fun q _ => measurableSet_dyadicCube q.1 q.2)
           pairwiseDisjoint_calderonZygmundCubes, ← ENNReal.tsum_mul_left]
@@ -304,8 +303,8 @@ theorem mul_volume_lt_enorm_le_of_setLIntegral_compl_closedBall_le
     exact (MemLp.toLp_sub _ _).symm
   calc t * volume {x | t < ‖T f x‖ₑ}
       ≤ t * volume {x | t / 2 < ‖T g x‖ₑ} + t * volume Ω + 2 * ∫⁻ x in Ωᶜ, ‖T b x‖ₑ :=
-        mul_measure_lt_enorm_le_of_ae_eq_add (by rw [hfgb, map_add]; exact Lp.coeFn_add _ _)
-          (Lp.aestronglyMeasurable _) Ω t
+        Filter.EventuallyEq.mul_measure_lt_enorm_le_of_ae_eq_add
+          (by rw [hfgb, map_add]; exact Lp.coeFn_add _ _) (Lp.aestronglyMeasurable _).eNorm Ω t
     _ ≤ 4 * 2 ^ Fintype.card ι * ‖T‖ₑ ^ 2 * (∫⁻ x, ‖f x‖ₑ) +
           ENNReal.ofReal c ^ Fintype.card ι * (∫⁻ x, ‖f x‖ₑ) + 2 * (2 * B * ∫⁻ x, ‖f x‖ₑ) :=
         add_le_add (add_le_add (T.mul_measure_half_lt_enorm_le_of_sq_eLpNorm_le hg
