@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.OrthogonalPolynomials.Recurrence
 public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
-import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # The monic and orthonormal forms of the three-term recurrence
@@ -470,16 +469,6 @@ end GramSchmidt
 section L2
 
 variable (hmom : ∀ k : ℕ, MemLp (fun x : ℝ => x ^ k) 2 μ)
-
-/-- The inner product of the classes of two real polynomials is their pairing. -/
-theorem inner_eq_pairing {𝕜 : Type*} [RCLike 𝕜] {q r : ℝ[X]} {u v : Lp 𝕜 2 μ}
-    (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (q.eval x))
-    (hv : v =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (r.eval x)) :
-    inner 𝕜 u v = (pairing μ q r : 𝕜) := by
-  rw [L2.inner_eq_integral_algebraMap_mul hu, pairing_def, ← integral_ofReal]
-  refine integral_congr_ae ?_
-  filter_upwards [hv] with x hx
-  simp [hx]
 
 /-- When every monomial lies in `L²(μ)`, the `L²` inner product of the classes of two polynomials
 is their pairing. -/

@@ -11,7 +11,6 @@ public import TauCeti.Analysis.OrthogonalPolynomials.System
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
-import TauCeti.Analysis.OrthogonalPolynomials.MonicRecurrence
 import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
@@ -56,13 +55,6 @@ open scoped InnerProductSpace
 namespace TauCeti.OrthogonalPolynomials
 
 variable {𝕜 : Type*} [RCLike 𝕜] {μ : Measure ℝ} {p : ℕ → ℝ[X]} {g : ℕ → Lp 𝕜 2 μ}
-
-/-- The squared norm of the class of a real polynomial is its pairing with itself. -/
-private theorem norm_sq_eq_pairing {q : ℝ[X]} {u : Lp 𝕜 2 μ}
-    (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (q.eval x)) : ‖u‖ ^ 2 = pairing μ q q := by
-  have h := inner_eq_pairing hu hu
-  rw [inner_self_eq_norm_sq_to_K] at h
-  exact_mod_cast h
 
 private theorem IsOrthogonal.pairwise_inner_eq_zero (hp : IsOrthogonal μ p)
     (hg : ∀ n, g n =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 ((p n).eval x)) :

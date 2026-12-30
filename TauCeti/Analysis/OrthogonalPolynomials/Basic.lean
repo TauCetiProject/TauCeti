@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
@@ -115,6 +116,23 @@ theorem pairing_def (μ : Measure ℝ) (p q : ℝ[X]) :
 /-! ## The pairing -/
 
 section Pairing
+
+/-- The inner product of the classes of two real polynomials is their pairing. -/
+theorem inner_eq_pairing {𝕜 : Type*} [RCLike 𝕜] {q r : ℝ[X]} {u v : Lp 𝕜 2 μ}
+    (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (q.eval x))
+    (hv : v =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (r.eval x)) :
+    inner 𝕜 u v = (pairing μ q r : 𝕜) := by
+  rw [L2.inner_eq_integral_algebraMap_mul hu, pairing_def, ← integral_ofReal]
+  refine integral_congr_ae ?_
+  filter_upwards [hv] with x hx
+  simp [hx]
+
+/-- The squared norm of the class of a real polynomial is its pairing with itself. -/
+theorem norm_sq_eq_pairing {𝕜 : Type*} [RCLike 𝕜] {q : ℝ[X]} {u : Lp 𝕜 2 μ}
+    (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (q.eval x)) : ‖u‖ ^ 2 = pairing μ q q := by
+  have h := inner_eq_pairing hu hu
+  rw [inner_self_eq_norm_sq_to_K] at h
+  exact_mod_cast h
 
 theorem pairing_comm (μ : Measure ℝ) (p q : ℝ[X]) : pairing μ p q = pairing μ q p := by
   simp only [pairing_def, mul_comm]
