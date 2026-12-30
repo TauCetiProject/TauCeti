@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Op
-public import TauCeti.CategoryTheory.Pi.Basic
-public import Mathlib.CategoryTheory.Whiskering
-public import Mathlib.Data.Set.SymmDiff
 
 /-!
 # Reversal of selected simplicial directions
@@ -23,18 +20,18 @@ The reversal defines a self-equivalence with identity components for the unit an
 Evaluation at a selected coordinate gives
 ordinary simplex reversal there. Evaluation at any other coordinate is unchanged.
 For a diagram pulled back along a selected coordinate, the comparison with ordinary
-simplicial reversal has components given by `SimplicialObject.opObjIso`. For one direction,
-this specializes to the comparison along `Pi.uniqueEquivalence`.
-When a diagram of categories admits partial adjoints along the directions in `J`,
-taking those adjoints reverses the selected edges. The resulting diagram is indexed
-by `X^{op_J}`, the reversal constructed here.
+simplicial reversal has components given by `SimplicialObject.opObjIso`.
+For a diagram pulled back along an unselected coordinate, `multisimplicialOpEvalNotMemIso`
+has identity components. In the construction of partial adjoints, a diagram of categories
+on the diagonal of a multisimplicial set gives a new diagram on the diagonal of its reversal.
+The selected edges then point in the opposite direction.
 
 ## References
 
 * Y. Liu and W. Zheng, *Enhanced six operations and base change theorem for higher
-  Artin stacks*, arXiv:1211.5948v4, Proposition 2.2.4 and Remark 2.2.5.
-  These results use `X^{op_J}` for partial left and right adjoints, respectively.
-  This file proves the reversal laws only.
+  Artin stacks*, arXiv:1211.5948v4, Proposition 2.2.4 and Remark 2.2.5(1).
+  The proposition constructs partial left adjoints on the diagonal with selected directions
+  reversed. The remark gives the right adjoint version. This file constructs the reversal only.
 * Mathlib's `SimplexCategory.rev` and `SimplicialObject.opFunctor` for one direction.
 -/
 
@@ -43,7 +40,7 @@ public section
 open CategoryTheory Opposite
 open scoped symmDiff
 
-namespace TauCeti.Multisimplicial
+namespace TauCeti
 
 variable {I : Type*} (J : Set I) [DecidablePred (· ∈ J)]
 
@@ -355,33 +352,29 @@ def multisimplicialOpEvalMemIso (i : I) (hi : i ∈ J) :
   exact (Category.comp_id _).trans ((Category.id_comp _).trans
     ((congrArg X.map (multisimplicialRevEvalMemIso_hom_app J i hi n)).trans (X.map_id (n i))))
 
-/-- Under precomposition with evaluation, ordinary reversal agrees with reversal in
-the unique direction. -/
-def multisimplicialOpSingleDirectionIso [Unique I] [DecidablePred (· ∈ (Set.univ : Set I))] :
-    SimplicialObject.opFunctor (C := C) ⋙
-      (Functor.whiskeringLeft _ _ C).obj
-        (Pi.uniqueEquivalence (fun _ : I => SimplexCategoryᵒᵖ)).functor ≅
-    (Functor.whiskeringLeft _ _ C).obj
-        (Pi.uniqueEquivalence (fun _ : I => SimplexCategoryᵒᵖ)).functor ⋙
-      multisimplicialOp Set.univ C :=
-  multisimplicialOpEvalMemIso (Set.univ : Set I) C default (Set.mem_univ _)
+/-- Reversal leaves a diagram pulled back along an unselected coordinate unchanged
+up to a natural isomorphism. -/
+def multisimplicialOpEvalNotMemIso (i : I) (hi : i ∉ J) :
+    (Functor.whiskeringLeft _ _ C).obj (Pi.eval (fun _ => SimplexCategoryᵒᵖ) i) ⋙
+      multisimplicialOp J C ≅
+    (Functor.whiskeringLeft _ _ C).obj (Pi.eval (fun _ => SimplexCategoryᵒᵖ) i) :=
+  (Functor.whiskeringLeftObjCompIso _ _).symm ≪≫
+    (Functor.whiskeringLeft _ _ C).mapIso (multisimplicialRevEvalNotMemIso J i hi)
 
-/-- The comparison has component `SimplicialObject.opObjIso.hom` at each degree. -/
-@[simp] lemma multisimplicialOpSingleDirectionIso_hom_app_app
-    [Unique I] [DecidablePred (· ∈ (Set.univ : Set I))]
-    (X : SimplicialObject C)
-    (n : I → SimplexCategoryᵒᵖ) :
-    ((multisimplicialOpSingleDirectionIso (I := I) C).hom.app X).app n =
-      (SimplicialObject.opObjIso (X := X) (n := n default)).hom :=
-  multisimplicialOpEvalMemIso_hom_app_app Set.univ C default (Set.mem_univ _) X n
+/-- The comparison at an unselected coordinate acts by the identity at every degree. -/
+@[simp] lemma multisimplicialOpEvalNotMemIso_hom_app_app (i : I) (hi : i ∉ J)
+    (X : SimplicialObject C) (n : I → SimplexCategoryᵒᵖ) :
+    ((multisimplicialOpEvalNotMemIso J C i hi).hom.app X).app n = 𝟙 (X.obj (n i)) := by
+  -- The whiskering comparison has identity components and the other factor maps the index map.
+  exact (Category.id_comp _).trans
+    ((congrArg X.map (multisimplicialRevEvalNotMemIso_hom_app J i hi n)).trans (X.map_id (n i)))
 
-/-- The inverse comparison has component `SimplicialObject.opObjIso.inv` at each degree. -/
-@[simp] lemma multisimplicialOpSingleDirectionIso_inv_app_app
-    [Unique I] [DecidablePred (· ∈ (Set.univ : Set I))]
-    (X : SimplicialObject C)
-    (n : I → SimplexCategoryᵒᵖ) :
-    ((multisimplicialOpSingleDirectionIso (I := I) C).inv.app X).app n =
-      (SimplicialObject.opObjIso (X := X) (n := n default)).inv :=
-  multisimplicialOpEvalMemIso_inv_app_app Set.univ C default (Set.mem_univ _) X n
+/-- The inverse at an unselected coordinate acts by the identity at every degree. -/
+@[simp] lemma multisimplicialOpEvalNotMemIso_inv_app_app (i : I) (hi : i ∉ J)
+    (X : SimplicialObject C) (n : I → SimplexCategoryᵒᵖ) :
+    ((multisimplicialOpEvalNotMemIso J C i hi).inv.app X).app n = 𝟙 (X.obj (n i)) := by
+  -- In the inverse the identity component of the whiskering comparison comes last.
+  exact (Category.comp_id _).trans
+    ((congrArg X.map (multisimplicialRevEvalNotMemIso_inv_app J i hi n)).trans (X.map_id (n i)))
 
-end TauCeti.Multisimplicial
+end TauCeti
