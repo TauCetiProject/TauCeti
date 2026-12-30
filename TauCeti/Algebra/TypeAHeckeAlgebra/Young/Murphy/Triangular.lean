@@ -77,15 +77,13 @@ private theorem intertwiner_rowSuperstandard (hp : IsUnit P)
       congrArg (c.cellModuleEquiv p) (c.basis_smul p t t ((c.cellModuleEquiv p).symm v))
   have h := congrArg (· *ᵥ v) (he x)
   rw [← mulVec_mulVec, ← mulVec_mulVec, hv, hx, mulVec_smul, mulVec_single_one,
-    ← seminormalBlockRep_apply, seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard] at h
+    ← seminormalBlockRep_apply] at h
   have hne : (c.gramMatrix p).row t ⬝ᵥ v ≠ 0 := by
     intro h0
     rw [h0, zero_smul] at h
-    have hfac : qFactorial ((q : K) ^ 2) n ≠ 0 := by
-      simpa only [qFactorial_eq_prod_Icc, Finset.prod_ne_zero_iff, Finset.mem_Icc, and_imp,
-        Nat.one_le_iff_ne_zero, Nat.pos_iff_ne_zero, additiveContent_natCast] using hn
-    exact smul_ne_zero (prod_qFactorial_parts_ne_zero hfac (ofDual p))
-      (Pi.single_ne_zero_iff.mpr one_ne_zero) h.symm
+    exact seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard_ne_zero hn
+      (ofDual p) h.symm
+  rw [seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard] at h
   have hut : u ≠ t := fun h ↦ hu h.ge
   have h' := congrFun h u
   rw [Pi.smul_apply, Pi.smul_apply, Pi.single_eq_of_ne hut, smul_zero, smul_eq_mul] at h'
@@ -128,8 +126,10 @@ theorem cellRep_murphyCellularBasis_apply_of_seminormalPiEquiv_eq_diagonal
     {u s : StandardYoungTableau (ofPartition (ofDual p))} (hsu : ¬ s < u) :
     (murphyCellularBasis q n).cellRep p a u s = diagonal d u s := by
   obtain ⟨P, hp, he⟩ := exists_isUnit_mul_cellRep_murphyCellularBasis_eq hn p
-  exact apply_eq_diagonal_of_mul_eq_diagonal_mul hp
-    (apply_eq_zero_of_mul_cellRep_murphyCellularBasis_eq hp he)
+  have ht := apply_eq_zero_of_mul_cellRep_murphyCellularBasis_eq hp he
+  have hdiag := (isUnit_iff_isUnit_det P).mp hp
+  rw [det_eq_prod_diag_of_apply_eq_zero_of_not_le ht, IsUnit.prod_univ_iff] at hdiag
+  exact apply_eq_diagonal_of_mul_eq_diagonal_mul (fun i ↦ (hdiag i).isRegular.left) ht
     (by rw [he, ha]) hsu
 
 end Split

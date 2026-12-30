@@ -82,6 +82,53 @@ theorem unitAdditiveContent_one {R : Type*} [Ring R] (c : ℤ) :
     unitAdditiveContent (1 : Rˣ) c = c := by
   cases c <;> simp [unitAdditiveContent, Int.cast_negSucc]
 
+/-- Consecutive contents at a unit parameter differ by the corresponding power of the unit. -/
+theorem unitAdditiveContent_add_one {R : Type*} [Ring R] (Q : Rˣ) (c : ℤ) :
+    unitAdditiveContent Q (c + 1) = unitAdditiveContent Q c + ↑(Q ^ c) := by
+  cases c with
+  | ofNat n =>
+    rw [Int.ofNat_eq_natCast, ← Int.natCast_add_one, unitAdditiveContent_natCast,
+      Finset.sum_range_succ, unitAdditiveContent_natCast, zpow_natCast, Units.val_pow_eq_pow_val]
+  | negSucc n =>
+    rw [show Int.negSucc n + 1 = -(n : ℤ) by omega, unitAdditiveContent_neg_natCast,
+      unitAdditiveContent, Finset.sum_range_succ, zpow_negSucc, ← inv_pow,
+      Units.val_pow_eq_pow_val]
+    abel
+
+/-- The additive content of a sum at a unit parameter, without dividing by `Q - 1`. -/
+theorem unitAdditiveContent_add {R : Type*} [Ring R] (Q : Rˣ) (a b : ℤ) :
+    unitAdditiveContent Q (a + b) =
+      unitAdditiveContent Q a + ↑(Q ^ a) * unitAdditiveContent Q b := by
+  induction b using Int.induction_on with
+  | zero => simp
+  | succ b ih =>
+    rw [← add_assoc, unitAdditiveContent_add_one, ih, unitAdditiveContent_add_one,
+      zpow_add, Units.val_mul, mul_add, add_assoc]
+  | pred b ih =>
+    apply add_right_cancel (b := ((Q ^ (a + (-(b : ℤ) - 1)) : Rˣ) : R))
+    rw [← unitAdditiveContent_add_one, add_assoc, sub_add_cancel, ih, zpow_add,
+      Units.val_mul, add_assoc, ← mul_add, ← unitAdditiveContent_add_one, sub_add_cancel]
+
+/-- Unequal contents less than `n` apart have unit difference whenever all positive quantum
+integers strictly below `n` are units. -/
+theorem isUnit_sub_unitAdditiveContent {R : Type*} [Ring R] (Q : Rˣ) {n : ℕ}
+    (hn : ∀ d : ℕ, 0 < d → d < n → IsUnit (unitAdditiveContent Q d))
+    {x y : ℤ} (hxy : |x - y| < n) (hne : x ≠ y) :
+    IsUnit (unitAdditiveContent Q x - unitAdditiveContent Q y) := by
+  have aux (a b : ℤ) (hab : b < a) (h : a - b < n) :
+      IsUnit (unitAdditiveContent Q a - unitAdditiveContent Q b) := by
+    have hu := hn (a - b).toNat (by omega) (by omega)
+    rw [Int.toNat_of_nonneg (by omega)] at hu
+    have hadd := unitAdditiveContent_add Q b (a - b)
+    rw [add_sub_cancel] at hadd
+    rw [hadd, add_sub_cancel_left]
+    exact (Q ^ b).isUnit.mul hu
+  rw [abs_lt] at hxy
+  rcases hne.lt_or_gt with h | h
+  · rw [← neg_sub]
+    exact (aux y x h (by omega)).neg
+  · exact aux x y h (by omega)
+
 /-- The Laurent-polynomial identity relating unit-parameter additive and multiplicative
 contents, without division by the parameter minus one. -/
 theorem sub_one_mul_unitAdditiveContent {R : Type*} [Ring R] (Q : Rˣ) (c : ℤ) :
@@ -217,19 +264,17 @@ theorem factorial_ne_zero_of_additiveContent_ne_zero {Q : R} (hQ : Q = 1) {n : �
 at `Q = 1`, unlike a computation using division by `Q - 1`. -/
 theorem additiveContent_add_one (Q : R) (c : ℤ) :
     additiveContent Q (c + 1) = additiveContent Q c + Q ^ c := by
-  cases c with
-  | ofNat n =>
-    simp only [Int.ofNat_eq_natCast]
-    rw [← Int.natCast_add_one]
-    simp [additiveContent, Finset.sum_range_succ]
-  | negSucc n =>
-    cases n with
-    | zero => simp [additiveContent]
-    | succ n =>
-      have hi : Int.negSucc (n + 1) + 1 = Int.negSucc n := by omega
-      rw [hi]
-      simp only [additiveContent, Finset.sum_range_succ, zpow_negSucc, inv_pow]
-      abel
+  by_cases hQ : Q = 0
+  · subst Q
+    cases c with
+    | ofNat n =>
+      rw [Int.ofNat_eq_natCast, ← Int.natCast_add_one, additiveContent_natCast,
+        Finset.sum_range_succ, additiveContent_natCast, zpow_natCast]
+    | negSucc n =>
+      rw [show Int.negSucc n + 1 = -(n : ℤ) by omega, additiveContent_neg_natCast]
+      simp [additiveContent, zpow_negSucc]
+  · simpa only [unitAdditiveContent_eq_additiveContent, Units.val_zpow_eq_zpow_val, Units.val_mk0]
+      using unitAdditiveContent_add_one (Units.mk0 Q hQ) c
 
 /-- The Laurent-polynomial identity relating additive and multiplicative contents. -/
 theorem sub_one_mul_additiveContent {Q : R} (hQ : Q ≠ 0) (c : ℤ) :
@@ -262,18 +307,8 @@ theorem additiveContent_ne_zero_of_isGenericQuantumParameter {Q : R}
 `additiveContent_add_one`, it holds also at `Q = 1`. -/
 theorem additiveContent_add {Q : R} (hQ : Q ≠ 0) (a b : ℤ) :
     additiveContent Q (a + b) = additiveContent Q a + Q ^ a * additiveContent Q b := by
-  induction b using Int.induction_on with
-  | zero => simp
-  | succ b ih =>
-    rw [← add_assoc, additiveContent_add_one, ih, additiveContent_add_one, zpow_add₀ hQ]
-    ring
-  | pred b ih =>
-    have h₁ := additiveContent_add_one Q (a + (-(b : ℤ) - 1))
-    have h₂ := additiveContent_add_one Q (-(b : ℤ) - 1)
-    rw [show a + (-(b : ℤ) - 1) + 1 = a + -(b : ℤ) by ring, ih, zpow_add₀ hQ] at h₁
-    rw [sub_add_cancel] at h₂
-    rw [h₂] at h₁
-    linear_combination -h₁
+  simpa only [unitAdditiveContent_eq_additiveContent, Units.val_zpow_eq_zpow_val, Units.val_mk0]
+    using unitAdditiveContent_add (Units.mk0 Q hQ) a b
 
 /-- Negating the content: `[-c]_Q = -Q ^ (-c) * [c]_Q`. -/
 theorem additiveContent_neg {Q : R} (hQ : Q ≠ 0) (c : ℤ) :
@@ -294,16 +329,9 @@ theorem additiveContent_inj {Q : R} (hQ : Q ≠ 0) {n : ℕ}
     additiveContent Q x = additiveContent Q y ↔ x = y := by
   refine ⟨fun h => ?_, congrArg _⟩
   by_contra hne
-  have hzero : additiveContent Q (x - y) = 0 := by
-    have hadd := additiveContent_add hQ y (x - y)
-    rw [add_sub_cancel, h, left_eq_add, mul_eq_zero] at hadd
-    exact hadd.resolve_left (zpow_ne_zero _ hQ)
-  obtain ⟨m, hm | hm⟩ := Int.eq_nat_or_neg (x - y)
-  · rw [hm] at hzero hxy
-    exact hn m (by omega) (by simpa using hxy) hzero
-  · rw [hm, additiveContent_neg_eq_zero_iff hQ] at hzero
-    rw [hm, abs_neg] at hxy
-    exact hn m (by omega) (by simpa using hxy) hzero
+  have hu := isUnit_sub_unitAdditiveContent (Units.mk0 Q hQ) (n := n)
+    (fun d hd hdn ↦ by simpa using hn d hd hdn) hxy hne
+  simpa [h] using hu.ne_zero
 
 /-- Away from `Q = 1`, the additive content is the usual quotient. -/
 theorem additiveContent_eq_div {Q : R} (hQ : Q ≠ 0) (hQ1 : Q ≠ 1) (c : ℤ) :

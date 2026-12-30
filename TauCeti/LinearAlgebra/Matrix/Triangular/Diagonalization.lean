@@ -8,9 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
-# Diagonalization by a triangular change of coordinates
+# Diagonalization by a triangular intertwiner
 
-For a partial order, diagonalization by an invertible lower triangular matrix determines
+For a partial order, a lower triangular intertwiner with regular diagonal entries determines
 all entries outside the strict lower part, including entries at incomparable indices.
 -/
 
@@ -18,15 +18,13 @@ public section
 
 namespace Matrix
 
-/-- If `P` is lower triangular for a partial order and carries `A` to a diagonal matrix,
-then `A` agrees with that diagonal matrix outside the strict lower part. -/
+/-- If a lower triangular `P` with regular diagonal entries intertwines `A` with a diagonal
+matrix, then `A` agrees with that diagonal matrix outside the strict lower part. -/
 theorem apply_eq_diagonal_of_mul_eq_diagonal_mul {ι R : Type*} [PartialOrder ι] [Fintype ι]
-    [DecidableEq ι] [CommRing R] {P A : Matrix ι ι R} {d : ι → R}
-    (hp : IsUnit P) (ht : ∀ i j, ¬ j ≤ i → P i j = 0)
+    [DecidableEq ι] [CommSemiring R] {P A : Matrix ι ι R} {d : ι → R}
+    (hp : ∀ i, IsLeftRegular (P i i)) (ht : ∀ i j, ¬ j ≤ i → P i j = 0)
     (ha : P * A = diagonal d * P) {i j : ι} (hji : ¬ j < i) :
     A i j = diagonal d i j := by
-  have hdiag := (isUnit_iff_isUnit_det P).mp hp
-  rw [det_eq_prod_diag_of_apply_eq_zero_of_not_le ht, IsUnit.prod_univ_iff] at hdiag
   have : WellFoundedLT ι := Finite.to_wellFoundedLT
   induction i using WellFoundedLT.induction with
   | _ i ih =>
@@ -34,8 +32,8 @@ theorem apply_eq_diagonal_of_mul_eq_diagonal_mul {ι R : Type*} [PartialOrder ι
     rw [← col_apply (P * A), col_mul_eq_mulVec_col, diagonal_mul] at h
     rw [mulVec_apply_of_minimal ht (U := {k | ¬ k < i}) _ (fun _ hk hle ↦
       eq_of_le_of_not_lt hle hk), col_apply] at h
-    · apply (hdiag i).mul_right_inj.mp
-      rw [h]
+    · refine hp i (h.trans ?_)
+      dsimp only
       by_cases hij : i = j
       · subst j
         rw [diagonal_apply_eq, mul_comm]
