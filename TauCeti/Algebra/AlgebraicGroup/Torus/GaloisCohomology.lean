@@ -11,10 +11,11 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Inflation
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgClosedResidue
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
-import TauCeti.FieldTheory.Galois.IsGaloisGroup
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
 /-!
@@ -32,8 +33,8 @@ The statement for finite Galois extensions, in terms of cocycles, is
 follows, because a continuous cocycle is inflated from a finite Galois extension.
 
 As a consequence, let `L` be a normal extension of a field `K`, and suppose now that `L` is a
-fraction field as above. Then the cohomology of a torus over `K` can be computed with `L`: inflation
-from `Gal(L/K)` to `Gal(M/K)` is bijective for every normal extension `M/K` that is Galois over `L`.
+fraction field as above. Then, for a torus `T` over `K` and every normal extension `M/K` that is
+Galois over `L`, inflation `H¹(Gal(L/K), T(L)) → H¹(Gal(M/K), T(M))` is bijective.
 
 ## Main results
 
@@ -103,9 +104,9 @@ theorem infl_bijective_of_isAlgClosed_residueField {L M : Type u} [Field L] [Alg
     [IsGalois τ.fieldRange M] :
     Function.Bijective (GaloisPoints.infl T τ) := by
   let := τ.toAlgebra
-  have : IsScalarTower K L M := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
-  -- By the definition of the algebra structure on `M`.
-  have hτ : IsScalarTower.toAlgHom K L M = τ := AlgHom.ext fun _ ↦ rfl
+  have : IsScalarTower K L M := .of_algHom τ
+  have hτ : IsScalarTower.toAlgHom K L M = τ := AlgHom.ext fun x ↦ by
+    rw [IsScalarTower.toAlgHom_apply, AlgHom.algebraMap_toAlgebra_apply]
   have : IsGalois L M := (IsGalois.fieldRange_toAlgHom_iff (K := K)).1 (hτ ▸ inferInstance)
   have : Subsingleton (NonabelianH1 Gal(M/L) (GaloisPoints L (L ⊗[K] T) M)) :=
     (hT.baseChange L).subsingleton_nonabelianH1_of_isAlgClosed_residueField R M

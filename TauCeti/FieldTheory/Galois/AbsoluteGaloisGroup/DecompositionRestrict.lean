@@ -49,9 +49,6 @@ For `F = K`, the separable-closure representative rule is
 
 ## Main results
 
-* `AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom`: restriction of
-  `Gal(Ω/F)` to `Gal(L/K)` along an embedding of `L` into an extension `Ω` of `F` has
-  open kernel.
 * `TauCeti.decompositionRestrict_mk`: the class of `τ` goes to the class of the automorphism `σ`
   of `L` with `j ∘ σ = τ ∘ j`, for every `K`-embedding `j : L →ₐ[K] Fᵃˡᵍ`.
 * `TauCeti.decompositionRestrict_surjective`: for `F = K`, the restriction is onto.
@@ -85,20 +82,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-/-! ### Openness of the kernel of restriction -/
-
-/-- Let `F/K` be an extension, `Ω` an extension of `F` and `K`, and `L/K` finite normal.
-Restriction of `Gal(Ω/F)` to `Gal(L/K)` along a `K`-embedding `j : L →ₐ[K] Ω` has open kernel,
-because it is continuous and `Gal(L/K)` is discrete. -/
-theorem _root_.AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom
-    {K F L Ω : Type*} [Field K] [Field F] [Field L] [Field Ω] [Algebra K F] [Algebra K L]
-    [Algebra F Ω] [Algebra K Ω] [IsScalarTower K F Ω]
-    [FiniteDimensional K L] [Normal K L] (j : L →ₐ[K] Ω) :
-    IsOpen ((j.restrictNormalHom.comp
-      (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))).ker : Set Gal(Ω/F)) :=
-  (MonoidHom.continuous_iff_isOpen_ker _).1 <|
-    j.continuous_restrictNormalHom.comp (AlgEquiv.continuous_restrictScalarsHom K F Ω)
 
 /-! ### The restriction map -/
 

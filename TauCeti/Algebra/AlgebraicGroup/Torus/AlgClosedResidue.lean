@@ -94,14 +94,14 @@ theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surj
   rw [map_mul, map_inv, mul_apply, inv_apply, he, e.apply_symm_apply, hb]
 
 /-- **Cocycles in the points of a split torus.** Let `K` be the fraction field of a henselian
-discrete valuation ring `R` with algebraically closed residue field, `L/K` a finite Galois
+discrete valuation ring `R` with algebraically closed residue field, `L/K` a finite separable
 extension, and `Spec H` an affine group over `K` that splits over `L` and whose group of characters
 over `L` is finitely generated and torsion-free. Then every `1`-cocycle of `Gal(L/K)` in the
 `L`-points of `Spec H` is a coboundary. -/
 theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_isAlgClosed_residueField
     (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R K]
-    [IsFractionRing R K] [IsGalois K L] (hsplit : SplitsOver K L H)
+    [IsFractionRing R K] [Algebra.IsSeparable K L] (hsplit : SplitsOver K L H)
     [Group.FG (CharacterGroup K L H)] [IsMulTorsionFree (CharacterGroup K L H)]
     (c : Gal(L/K) → WithConv (H →ₐ[K] L))
     (hc : ∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[K] L) (c δ)) :
@@ -156,7 +156,7 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
   have : IsMulTorsionFree (MultiplicativeType.CharacterGroup K M T) :=
     isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace M
       (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)
-  refine GaloisPoints.exists_eq_inv_mul_mapValue_of_tower (M := M) c hc
+  refine GaloisPoints.exists_eq_inv_mul_mapValue_of_tower (M := M) c
     (MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surjective
       (hN M) hsplit _ fun γ δ ↦ ?_)
   rw [map_mul, hc, map_mul, GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom]

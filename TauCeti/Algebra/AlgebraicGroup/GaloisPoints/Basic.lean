@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.FieldTheory.KrullTopology
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.FieldTheory.Galois.Basic
-import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Galois.Restriction
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.FiniteType
@@ -257,6 +257,7 @@ theorem mapValue_algEquiv (σ : L ≃ₐ[k] L) (x : GaloisPoints k A L) :
   simp
 
 /-- Extension of scalars is natural in the affine group. -/
+@[simp]
 theorem map_mapValue {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A →ₐc[k] B)
     (τ : L →ₐ[k] M) (x : GaloisPoints k B L) :
     map M φ (mapValue B τ x) = mapValue A τ (map L φ x) := by
@@ -406,14 +407,13 @@ theorem mapValue_toAlgHom_mapValue_restrictNormalHom {K H L M : Type*} [Field K]
   exact DFunLike.congr_fun (AlgHom.mapValue_comp_mapValue_eq h) b
 
 /-- **Coboundaries descend along a tower.** Let `L ⊆ M` be normal extensions of `K` with `M/L`
-Galois, and let `c` be a `1`-cocycle of `Gal(L/K)` in the `L`-points of an affine group. If the
-inflation of `c` to `Gal(M/K)` is a coboundary in the `M`-points, then `c` is a coboundary in the
-`L`-points. -/
+Galois, and let `c` be a map from `Gal(L/K)` to the `L`-points of an affine group. If the inflation
+of `c` to `Gal(M/K)` is a coboundary in the `M`-points, then `c` is a coboundary in the `L`-points.
+In particular `c` is then a `1`-cocycle. -/
 theorem exists_eq_inv_mul_mapValue_of_tower {K H L M : Type*} [Field K] [Semiring H]
     [_root_.HopfAlgebra K H] [Field L] [Field M] [Algebra K L] [Algebra K M] [Algebra L M]
     [IsScalarTower K L M] [Normal K L] [Normal K M] [IsGalois L M]
     (c : Gal(L/K) → WithConv (H →ₐ[K] L))
-    (hc : ∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[K] L) (c δ))
     (h : ∃ b : WithConv (H →ₐ[K] M), ∀ γ : Gal(M/K),
       AlgHom.mapValue (IsScalarTower.toAlgHom K L M) (c (AlgEquiv.restrictNormalHom L γ)) =
         b⁻¹ * AlgHom.mapValue (γ : M →ₐ[K] M) b) :
@@ -423,9 +423,10 @@ theorem exists_eq_inv_mul_mapValue_of_tower {K H L M : Type*} [Field K] [Semirin
   let ι := IsScalarTower.toAlgHom K L M
   have hι : Function.Injective ι := ι.injective
   have h₁ : c 1 = 1 := by
-    have h := hc 1 1
-    rwa [mul_one, AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom, AlgHom.mapValue_id, MonoidHom.id_apply,
-      left_eq_mul] at h
+    have h := hb 1
+    rw [map_one, AlgEquiv.aut_one (A₁ := M), AlgEquiv.refl_toAlgHom, AlgHom.mapValue_id,
+      MonoidHom.id_apply, inv_mul_cancel] at h
+    exact AlgHom.mapValue_injective hι (h.trans (map_one _).symm)
   -- Because `c 1 = 1`, the point `b` is fixed by `Gal(M/L)`, so it comes from `G(L)`.
   have : IsGalois ι.fieldRange M := IsGalois.fieldRange_toAlgHom_iff.2 inferInstance
   obtain ⟨b', hb'⟩ := (mem_range_mapValue_iff ι (x := equiv K H M b)).2 fun γ hγ ↦ by

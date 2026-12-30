@@ -59,11 +59,12 @@ injectivity of inflation then gives the identity, composition, and injectivity l
 ## Main results
 
 * `TauCeti.NonabelianH1.map_injective_of_surjective` and
-  `TauCeti.NonabelianH1.mem_range_map_iff_res_ker_eq_one`: inflation is injective, and its image is
-  the kernel of restriction, for a compatible pair `G' → G`, `A → A'` that is isomorphic to the pair
-  of `G ⧸ N` and `Aᴺ`.
-* `TauCeti.NonabelianH1.Cocycle.exists_map_eq`: for such a pair, a cocycle trivial on the kernel of
-  `G' → G` is induced by a cocycle of `G`.
+  `TauCeti.NonabelianH1.Cocycle.exists_map_eq`: for a compatible pair `G' → G`, `A → A'` that is
+  isomorphic to the pair of `G ⧸ N` and `Aᴺ`, inflation is injective, and a cocycle trivial on the
+  kernel of `G' → G` is induced by a cocycle of `G`. No continuity of the multiplication of `A'` or
+  of the action on `A'` is needed.
+* `TauCeti.NonabelianH1.mem_range_map_iff_res_ker_eq_one`: if the multiplication of `A'` and the
+  action of `G'` on `A'` are continuous, the image of inflation is the kernel of restriction.
 * `TauCeti.NonabelianH1.infl_injective`: inflation is injective; in particular it reflects the
   base point (`TauCeti.NonabelianH1.infl_eq_one_iff`).
 * `TauCeti.NonabelianH1.infl_transition`: inflation commutes with refinement.
@@ -438,7 +439,7 @@ theorem Cocycle.exists_map_eq (h : ∀ (g : G') (a : A), φ (ψ g • a) = g •
     (hψ : Topology.IsQuotientMap ψ) (hφ : Topology.IsEmbedding φ)
     (hfix : ∀ a' : A', (∀ g, ψ g = 1 → g • a' = a') → a' ∈ Set.range φ) {f : Cocycle G' A'}
     (hf : ∀ g, ψ g = 1 → f g = 1) : ∃ e : Cocycle G A, e.map ψ φ h = f := by
-  replace hf : ∀ n ∈ ψ.toMonoidHom.ker, f n = 1 := fun n hn ↦ hf n (MonoidHom.mem_ker.1 hn)
+  replace hf : ∀ n ∈ (ψ : G' →* G).ker, f n = 1 := fun n hn ↦ hf n (MonoidHom.mem_ker.1 hn)
   -- `f` has values in the image of `φ` and is constant on the fibres of `ψ`, so it descends.
   choose d hd using fun g ↦ hfix _ fun n hn ↦
     Cocycle.smul_apply_of_mem hf g (MonoidHom.mem_ker.2 hn)
@@ -457,12 +458,14 @@ theorem Cocycle.exists_map_eq (h : ∀ (g : G') (a : A), φ (ψ g • a) = g •
 /-- **Inflation–restriction along a quotient map.** Let `ψ : G' → G` be a quotient map and
 `φ : A → A'` a topological embedding compatible with `ψ`, whose image is the group of elements of
 `A'` fixed by the kernel of `ψ`. A class in `H¹(G', A')` comes from `H¹(G, A)` exactly when its
-restriction to the kernel of `ψ` is the base point. -/
+restriction to the kernel of `ψ` is the base point. Unlike in `Cocycle.exists_map_eq`, the
+multiplication of `A'` and the action of `G'` on `A'` are assumed to be continuous: a class whose
+restriction is the base point is trivial on the kernel only after a twist. -/
 theorem mem_range_map_iff_res_ker_eq_one [ContinuousMul A'] [ContinuousSMul G' A']
     (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
     (hψ : Topology.IsQuotientMap ψ) (hφ : Topology.IsEmbedding φ)
     (hfix : ∀ a' : A', (∀ g, ψ g = 1 → g • a' = a') → a' ∈ Set.range φ) {c : NonabelianH1 G' A'} :
-    c ∈ Set.range (map ψ φ h) ↔ res ψ.toMonoidHom.ker c = 1 := by
+    c ∈ Set.range (map ψ φ h) ↔ res (ψ : G' →* G).ker c = 1 := by
   constructor
   · rintro ⟨c, rfl⟩
     induction c using induction_on with | mk f =>
@@ -486,10 +489,7 @@ theorem res_eq_one_iff [ContinuousMul A] [ContinuousSMul G A] {c : NonabelianH1 
     (funext (QuotientTopGroup.mk_apply N) ▸ QuotientGroup.isQuotientMap_mk N)
     (by simpa only [funext (ContinuousMonoidHom.subgroupSubtype_apply _)] using .subtypeVal)
     (mem_range_subgroupSubtype N)
-  have hN : (QuotientTopGroup.mk N).toMonoidHom.ker = N := by
-    ext g
-    simp
-  rw [hN] at h
+  rw [QuotientTopGroup.ker_mk] at h
   exact h.symm
 
 /-- A class restricting to the base point of `H¹(N, A)` is inflated from exactly one class of
