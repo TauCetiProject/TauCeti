@@ -61,12 +61,12 @@ frames.
   whose symbols are joined by a straight line of invertible symbols have the same equivariant index.
 * `TauCeti.isLocallyConstant_sectionClassicalClosureEquivariantIndex`: the equivariant index is
   locally constant in families with continuous invertible symbols.
-* `TauCeti.sectionClassicalClosureEquivariantIndex_eq_of_homotopy`: homotopy invariance of the
-  equivariant index in the invariant continuous symbol.
 * `TauCeti.exists_norm_sub_lt_and_sectionClassicalClosureEquivariantIndex_eq`: approximation by
   equivariant elliptic classical operators with the same equivariant index.
 * `TauCeti.sectionClassicalClosureEquivariantIndex_congr`: the equivariant index depends only on the
   symbol, not on `s` nor on the charts and frames.
+* `TauCeti.sectionClassicalClosureEquivariantIndex_eq_of_homotopy`: homotopy invariance of the
+  equivariant index in the invariant continuous symbol.
 
 ## References
 
@@ -229,10 +229,13 @@ theorem sectionClassicalClosureEquivariantIndex_eq_of_forall_bijective_smul_add_
       sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q := ⟨T.val, hTG⟩
   let S' : sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s →ⁱL
       sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q := ⟨T'.val, hTG'⟩
+  rw [sectionClassicalClosureEquivariantIndex_eq_equivariantIndex hψ hρψ hφ hχφ hq hσ hσs hτ hτs hT
+      hTG (S := S) rfl,
+    sectionClassicalClosureEquivariantIndex_eq_equivariantIndex hψ hρψ hφ hχφ hq hσ hσs hτ hτs hT'
+      hTG' (S := S') rfl]
   refine ContIntertwiningMap.equivariantIndex_eq_of_segment (𝕜 := ℂ) (G := G)
-    (E := sectionChartSobolevSpace he ψ t ρ hρ b s) (F := sectionChartSobolevSpace he' φ t' χ hχ b'
-      q)
-    (T := S) (T' := S') _ _ _ _ fun r hr ↦ ?_
+    (E := sectionChartSobolevSpace he ψ t ρ hρ b s)
+    (F := sectionChartSobolevSpace he' φ t' χ hχ b' q) _ _ _ _ fun r hr ↦ ?_
   have hr' : (((1 - r : ℝ) : ℂ) • T + (r : ℂ) • T').val.IsFredholm :=
     isFredholm_of_bijective_sectionClassicalClosurePrincipalSymbol hψ hρψ hφ hχφ hq fun x ξ hξ ↦ by
       simpa only [map_add, map_smul, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
@@ -325,77 +328,6 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (Co
     τ g (f • v) = (a' g).compRightComplexAlgEquiv f • τ g v)
   {m s q : ℝ} (hq : q = s - m)
 
-/-- **Homotopy invariance of the equivariant index in the continuous symbol.** Let a compact Lie
-group `G` act smoothly on a compact manifold `M` of positive dimension, and by smooth isometric
-actions `Φ` on `E` and `Ψ` on `F`. Let `y ↦ S y` be a family of continuous homogeneous symbols of
-degree `m` over a preconnected space, invariant under `G` and bijective at every nonzero covector,
-with readings in charts and trivializations that are jointly continuous in `y`, the position and the
-nonzero frequency. If two equivariant operators `T₀` and `T₁` in the norm closure of the classical
-pseudodifferential operators of order `m` have the symbols `S y₀` and `S y₁`, then they have the
-same equivariant index. -/
-theorem sectionClassicalClosureEquivariantIndex_eq_of_homotopy {X : Type*} [TopologicalSpace X]
-    [PreconnectedSpace X] {S : X → continuousSectionHomogeneousCotangentSymbols n V E W F m}
-    (hSc : ∀ c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M,
-      ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
-        (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀'],
-        ContinuousOn (fun p : X × CoordinateSpace n × CoordinateSpace n ↦
-          chartFrameReading t₀ t₀' c (S p.1).val p.2) (univ ×ˢ chartFrameDomain t₀ t₀' c))
-    (hSb : ∀ y x ξ, ξ ≠ 0 → Function.Bijective ((S y).val x ξ))
-    (hSG : ∀ y g x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (w : E (g⁻¹ • x)),
-      Ψ g x ((S y).val (g⁻¹ • x) (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n)
-        (g • · : M → M) (g⁻¹ • x))) w) = (S y).val x ξ (Φ g x w))
-    {T₀ T₁ : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
-      m s hq}
-    {y₀ y₁ : X}
-    (h₀ : sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
-      T₀ = S y₀)
-    (h₁ : sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
-      T₁ = S y₁)
-    (hTG₀ : ∀ g, T₀.val ∘L sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s g =
-      sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q g ∘L T₀.val)
-    (hTG₁ : ∀ g, T₁.val ∘L sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s g =
-      sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q g ∘L T₁.val) :
-    sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
-        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (T := T₀)
-        (by simpa only [h₀] using hSb y₀) hTG₀ =
-      sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
-        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (T := T₁)
-        (by simpa only [h₁] using hSb y₁) hTG₁ := by
-  -- Lift the homotopy to equivariant operators `T y` with symbols `S y`, by averaging. No
-  -- continuity of the lift is needed.
-  choose T hTG hT using fun y ↦ (exists_comp_eq_and_sectionClassicalClosurePrincipalSymbol_eq_iff
-    (he := he) (ψ := ψ) (t := t) (hρ := hρ) (b := b) (he' := he') (φ := φ) (t' := t') (hχ := hχ)
-    (b' := b') hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ (S := S y)).2 (hSG y)
-  have hTb (y : X) : ∀ x ξ, ξ ≠ 0 → Function.Bijective
-      ((sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
-        (T y)).val x ξ) := by
-    simpa only [hT] using hSb y
-  -- Operators with the same symbol have the same equivariant index.
-  have hind (y : X) {R : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ
-      hχ b' hψ hρψ m s hq}
-      (hR : sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s
-        hq R = S y)
-      (hRG : ∀ g, R.val ∘L sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s g =
-        sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q g ∘L R.val) :
-      sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-          (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
-          (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (T := R)
-          (by simpa only [hR] using hSb y) hRG =
-        sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-          (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
-          (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (hTb y) (hTG y) := by
-    refine sectionClassicalClosureEquivariantIndex_eq_of_forall_bijective_smul_add_smul _ _ _ _ _ _
-      _ _ _ _ _ _ _ fun r _ x ξ hξ ↦ ?_
-    rw [hR, hT, ← add_smul, ← Complex.ofReal_add, sub_add_cancel, Complex.ofReal_one, one_smul]
-    exact hSb y x ξ hξ
-  rw [hind y₀ h₀ hTG₀, hind y₁ h₁ hTG₁]
-  exact (isLocallyConstant_sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-    (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
-    (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (by simpa only [hT] using hSc) hTb
-    hTG).apply_eq_of_preconnectedSpace y₀ y₁
-
 omit [IsTopologicalGroup G] in
 include hΦ hΨ hσΦ hτΨ in
 /-- An equivariant operator `T` with invertible symbol has equivariant classical operators `P` close
@@ -485,11 +417,11 @@ private theorem exists_eq_sectionChartSobolevScaleEquivariantIndex
     _ _ _ _ _ _ _ hP hPe hPG rfl
 
 /-- **Approximation by equivariant elliptic operators of the same equivariant index.** Let a compact
-Lie group `G` act as in `TauCeti.sectionClassicalClosureEquivariantIndex_eq_of_homotopy`. An
-equivariant operator `T` in the norm closure of the classical pseudodifferential operators of order
-`m`, with symbol bijective at every nonzero covector, is a norm limit of extensions of equivariant
-elliptic classical pseudodifferential operators `P : Γ(E) → Γ(F)` of order `m` with the equivariant
-index of `T`. -/
+Lie group `G` act smoothly on a compact manifold `M` of positive dimension, and by smooth isometric
+actions `Φ` on `E` and `Ψ` on `F`. An equivariant operator `T` in the norm closure of the classical
+pseudodifferential operators of order `m`, with symbol bijective at every nonzero covector, is a
+norm limit of extensions of equivariant elliptic classical pseudodifferential operators
+`P : Γ(E) → Γ(F)` of order `m` with the equivariant index of `T`. -/
 theorem exists_norm_sub_lt_and_sectionClassicalClosureEquivariantIndex_eq
     {T : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s
       hq}
@@ -517,7 +449,7 @@ theorem exists_norm_sub_lt_and_sectionClassicalClosureEquivariantIndex_eq
   exact ⟨P, hP, hPe, hPG, hPT, hi⟩
 
 /-- **The equivariant index depends only on the continuous symbol.** Let a compact Lie group `G` act
-as in `TauCeti.sectionClassicalClosureEquivariantIndex_eq_of_homotopy`. Let
+as in `TauCeti.exists_norm_sub_lt_and_sectionClassicalClosureEquivariantIndex_eq`. Let
 `T : H^s(M; E) → H^{s - m}(M; F)` and `T₂ : H^u(M; E) → H^{u - m}(M; F)` be equivariant operators in
 the norm closures of the classical pseudodifferential operators of order `m`, where the Sobolev
 spaces of the two operators may be defined by different charts, cutoffs and frames. If `T` and `T₂`
@@ -573,6 +505,62 @@ theorem sectionClassicalClosureEquivariantIndex_congr {ι₂ κ₂ ι₂' κ₂'
   rw [hi, hi₂, sectionChartSobolevScaleEquivariantIndex_congr he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b'
     hφ hχφ, sectionChartSobolevScaleEquivariantIndex_eq he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
     _ _ _ _ _ _ _ s u]
+
+/-- **Homotopy invariance of the equivariant index in the continuous symbol.** Let a compact Lie
+group `G` act smoothly on a compact manifold `M` of positive dimension, and by smooth isometric
+actions `Φ` on `E` and `Ψ` on `F`. Let `y ↦ S y` be a family of continuous homogeneous symbols of
+degree `m` over a preconnected space, invariant under `G` and bijective at every nonzero covector,
+with readings in charts and trivializations that are jointly continuous in `y`, the position and the
+nonzero frequency. If two equivariant operators `T₀` and `T₁` in the norm closure of the classical
+pseudodifferential operators of order `m` have the symbols `S y₀` and `S y₁`, then they have the
+same equivariant index. -/
+theorem sectionClassicalClosureEquivariantIndex_eq_of_homotopy {X : Type*} [TopologicalSpace X]
+    [PreconnectedSpace X] {S : X → continuousSectionHomogeneousCotangentSymbols n V E W F m}
+    (hSc : ∀ c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M,
+      ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+        (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀'],
+        ContinuousOn (fun p : X × CoordinateSpace n × CoordinateSpace n ↦
+          chartFrameReading t₀ t₀' c (S p.1).val p.2) (univ ×ˢ chartFrameDomain t₀ t₀' c))
+    (hSb : ∀ y x ξ, ξ ≠ 0 → Function.Bijective ((S y).val x ξ))
+    (hSG : ∀ y g x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (w : E (g⁻¹ • x)),
+      Ψ g x ((S y).val (g⁻¹ • x) (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n)
+        (g • · : M → M) (g⁻¹ • x))) w) = (S y).val x ξ (Φ g x w))
+    {T₀ T₁ : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
+      m s hq}
+    {y₀ y₁ : X}
+    (h₀ : sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
+      T₀ = S y₀)
+    (h₁ : sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
+      T₁ = S y₁)
+    (hTG₀ : ∀ g, T₀.val ∘L sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s g =
+      sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q g ∘L T₀.val)
+    (hTG₁ : ∀ g, T₁.val ∘L sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s g =
+      sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q g ∘L T₁.val) :
+    sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
+        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (T := T₀)
+        (by simpa only [h₀] using hSb y₀) hTG₀ =
+      sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
+        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (T := T₁)
+        (by simpa only [h₁] using hSb y₁) hTG₁ := by
+  -- Lift the homotopy to equivariant operators `T y` with symbols `S y`, by averaging. No
+  -- continuity of the lift is needed.
+  choose T hTG hT using fun y ↦ (exists_comp_eq_and_sectionClassicalClosurePrincipalSymbol_eq_iff
+    (he := he) (ψ := ψ) (t := t) (hρ := hρ) (b := b) (he' := he') (φ := φ) (t' := t') (hχ := hχ)
+    (b' := b') hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ (S := S y)).2 (hSG y)
+  have hTb (y : X) : ∀ x ξ, ξ ≠ 0 → Function.Bijective
+      ((sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
+        (T y)).val x ξ) := by
+    simpa only [hT] using hSb y
+  rw [sectionClassicalClosureEquivariantIndex_congr hψ hρψ hφ hχφ hΦ hΨ hσΦ hτΨ hσ hτ hq hψ hρψ hφ
+      hχφ hq (hTb y₀) (hTG y₀) hTG₀ (h₀.trans (hT y₀).symm),
+    sectionClassicalClosureEquivariantIndex_congr hψ hρψ hφ hχφ hΦ hΨ hσΦ hτΨ hσ hτ hq hψ hρψ hφ hχφ
+      hq (hTb y₁) (hTG y₁) hTG₁ (h₁.trans (hT y₁).symm)]
+  exact (isLocallyConstant_sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
+    (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+    (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (by simpa only [hT] using hSc) hTb
+    hTG).apply_eq_of_preconnectedSpace y₀ y₁
 
 end IsometricAction
 
