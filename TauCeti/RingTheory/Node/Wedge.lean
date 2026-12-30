@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Node.EtaleChart
 public import TauCeti.RingTheory.Pullback.TensorProduct
 import TauCeti.RingTheory.Etale.Coordinates
-import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 import TauCeti.RingTheory.RingHom.Etale
 
 /-!

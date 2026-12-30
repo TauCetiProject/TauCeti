@@ -40,7 +40,7 @@ noncomputable section
 namespace TauCeti
 
 open GaloisRep Perfectoid TensorProduct Polynomial _root_.Module Filter
-open scoped TauCeti.Perfectoid.ACris
+open scoped TauCeti.Perfectoid.ACris TauCeti.GaloisRep.PeriodBase
 
 variable {p : ℕ} [Fact p.Prime] {Γ ι S κ K L : Type*} [Monoid Γ]
   [CommSemiring K] [CommRing L] [Algebra ℤ_[p] K] [Algebra K L] [Algebra ℤ_[p] L]
