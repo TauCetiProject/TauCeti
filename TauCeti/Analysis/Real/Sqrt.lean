@@ -11,7 +11,6 @@ public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
 import TauCeti.Algebra.Order.Monoid.WeightedTriangle
 
 /-!
