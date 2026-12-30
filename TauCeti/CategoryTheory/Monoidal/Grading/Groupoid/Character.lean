@@ -42,32 +42,18 @@ namespace TauCeti.UniversalGradingGroupoid
 variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C]
   {A : Type w} [CommGroup A]
 
-/-- The assignment on generators defined by a homomorphism from the universal grading group. -/
-@[simps]
-private def characterPrefunctor (χ : universalGradingGroup C →* A) :
-    UnitConstituent C ⥤q SingleObj A where
-  obj _ := SingleObj.star A
-  map S := χ (universalGradingGroup.degree S.val)
-
-private theorem characterPrefunctor_map_comp (χ : universalGradingGroup C →* A)
-    {E F K : UnitConstituent C} (S : E ⟶ F) (T : F ⟶ K) (U : E ⟶ K)
-    (f : U.val.repr ⟶ S.val.repr ⊗ T.val.repr) (hf : f ≠ 0) :
-    (characterPrefunctor χ).map S ≫ (characterPrefunctor χ).map T =
-      (characterPrefunctor χ).map U := by
-  rw [SingleObj.comp_as_mul, characterPrefunctor_map, characterPrefunctor_map,
-    characterPrefunctor_map, universalGradingGroup.degree_mul _ _ _ f hf, map_mul]
-  exact mul_comm (G := A) _ _
-
-/-- The functor defined by a homomorphism from the universal grading group. -/
+/-- The functor defined by a homomorphism from the universal grading group. The inverse cancels the
+one in `TauCeti.UniversalGradingGroupoid.toSingleObj`. -/
 private def ofCharacter (χ : universalGradingGroup C →* A) :
     UniversalGradingGroupoid C ⥤ SingleObj A :=
-  lift (characterPrefunctor χ) (characterPrefunctor_map_comp χ)
+  toSingleObj C ⋙ SingleObj.mapHom _ _ χ⁻¹
 
 private theorem ofCharacter_map_of_map (χ : universalGradingGroup C →* A)
     {E F : UnitConstituent C} (S : E ⟶ F) :
-    (ofCharacter χ).map ((of C).map S) = χ (universalGradingGroup.degree S.val) :=
-  eq_of_heq ((conj_eqToHom_iff_heq' _ _ _ _).1
-    (lift_map_of_map _ (characterPrefunctor_map_comp χ) S))
+    (ofCharacter χ).map ((of C).map S) = χ (universalGradingGroup.degree S.val) := by
+  have h : χ⁻¹ (universalGradingGroup.degree S.val)⁻¹ = χ (universalGradingGroup.degree S.val) := by
+    simp
+  rw [ofCharacter, Functor.comp_map, toSingleObj_map_of_map, SingleObj.mapHom_apply_map, h]
 
 variable [HasKernels C] [MonoidalPreadditive C]
 
@@ -146,9 +132,7 @@ theorem functorEquiv_vertexGroupEquiv [Simple (𝟙_ C)] (h1 : IsSemisimpleObjec
     universalGradingGroup.hom_ext fun S ↦ by
       have hS := functorEquiv_degree h1 F (loop E S)
       rw [loop_coe] at hS
-      rw [hS, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-        vertexGroupEquiv_symm_degree]
-      rfl
+      simp [r, hS]
   rw [← h]
   simp [r]
 

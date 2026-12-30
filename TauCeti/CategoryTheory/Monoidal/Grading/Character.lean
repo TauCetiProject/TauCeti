@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.Grading.Universal
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
-public import TauCeti.CategoryTheory.Linear.Endomorphism
+public import TauCeti.CategoryTheory.Linear.Automorphism
 
 /-!
 # Characters of the universal grading group from monoidal automorphisms
@@ -63,20 +63,14 @@ private theorem bijective_algebraMap (X : C) [Simple X] :
 
 /-- The scalar by which a monoidal automorphism of the identity acts on a simple object. -/
 private def simpleAutScalar (a : Aut (LaxMonoidalFunctor.of (𝟭 C))) (X : C) [Simple X] : kˣ :=
-  (Units.mapEquiv (RingEquiv.ofBijective _ (bijective_algebraMap hS X)).toMulEquiv).symm
-    ((Aut.unitsEndEquivAut X).symm
-      (Aut.of ((LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.app X)))
+  (Aut.unitsEquivAut (bijective_algebraMap hS X)).symm
+    (Aut.of ((LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.app X))
 
 private theorem simpleAutScalar_smul_id (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
     (X : C) [Simple X] :
     (simpleAutScalar hS a X : k) • 𝟙 X =
       (LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom.app X := by
-  have h := congrArg Units.val ((Units.mapEquiv
-    (RingEquiv.ofBijective _ (bijective_algebraMap hS X)).toMulEquiv).apply_symm_apply
-      ((Aut.unitsEndEquivAut X).symm
-        (Aut.of ((LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.app X))))
-  rw [← End.algebraMap_asHom]
-  exact congrArg End.asHom h
+  rw [simpleAutScalar, Aut.unitsEquivAut_symm_apply_smul_id, Iso.app_hom]
 
 private theorem simpleAutScalar_eq_iff (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
     (X : C) [Simple X] (c : kˣ) : simpleAutScalar hS a X = c ↔

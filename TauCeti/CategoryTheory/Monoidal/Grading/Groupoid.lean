@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.CategoryTheory.Groupoid.FreeGroupoid
 public import TauCeti.CategoryTheory.Monoidal.Grading.Universal
 public import TauCeti.CategoryTheory.Semisimple.Monoidal.Unit
+import TauCeti.CategoryTheory.SingleObj.FunctorGroup
 
 /-!
 # The universal grading groupoid
@@ -288,9 +289,19 @@ private theorem degreePrefunctor_map_comp {E F K : UnitConstituent C} (S : E ⟶
 
 variable (C) in
 /-- The functor from the universal grading groupoid to the universal grading group, as a category
-with one object, which sends the degree of a simple class to the inverse of its degree. -/
-private def toSingleObj : UniversalGradingGroupoid C ⥤ SingleObj (universalGradingGroup C) :=
+with one object, which sends the generator of a simple class to the inverse of its degree. The
+inverse appears because composition in `SingleObj` is multiplication in the opposite order. -/
+def toSingleObj : UniversalGradingGroupoid C ⥤ SingleObj (universalGradingGroup C) :=
   lift (degreePrefunctor C) degreePrefunctor_map_comp
+
+/-- The functor to the universal grading group sends the generator of a simple class to the inverse
+of its degree. -/
+@[simp]
+theorem toSingleObj_map_of_map {E F : UnitConstituent C} (S : E ⟶ F) :
+    (toSingleObj C).map ((of C).map S) =
+      Inv.inv (α := universalGradingGroup C) (universalGradingGroup.degree S.val) :=
+  (lift_map_of_map _ degreePrefunctor_map_comp S).trans
+    ((SingleObj.eqToHom_comp_comp_eqToHom _ _ _).trans (degreePrefunctor_map C S))
 
 /-- The element of the universal grading group defined by a morphism of the groupoid. -/
 private def toGroup {x y : UniversalGradingGroupoid C} (f : x ⟶ y) : universalGradingGroup C :=
@@ -298,9 +309,7 @@ private def toGroup {x y : UniversalGradingGroupoid C} (f : x ⟶ y) : universal
 
 private theorem toGroup_of_map {E F : UnitConstituent C} (S : E ⟶ F) :
     toGroup ((of C).map S) = universalGradingGroup.degree S.val := by
-  have h : (toSingleObj C).map ((of C).map S) = (universalGradingGroup.degree S.val)⁻¹ :=
-    eq_of_heq ((conj_eqToHom_iff_heq' _ _ _ _).1 (lift_map_of_map _ degreePrefunctor_map_comp S))
-  rw [toGroup, h, inv_inv]
+  rw [toGroup, toSingleObj_map_of_map, inv_inv]
 
 private theorem toGroup_id (x : UniversalGradingGroupoid C) : toGroup (𝟙 x) = 1 := by
   rw [toGroup, CategoryTheory.Functor.map_id, SingleObj.id_as_one, inv_one]

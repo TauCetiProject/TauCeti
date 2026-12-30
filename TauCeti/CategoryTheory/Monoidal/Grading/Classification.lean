@@ -125,6 +125,7 @@ theorem functorEquiv_monoidalAutFunctorEquiv (a : Aut (LaxMonoidalFunctor.of (�
   simp [monoidalAutFunctorEquiv]
 
 /-- The automorphism defined by a functor is the one given by the character of the functor. -/
+@[simp]
 theorem monoidalAutFunctorEquiv_symm_apply (F : UniversalGradingGroupoid C ⥤ SingleObj kˣ) :
     (monoidalAutFunctorEquiv hS).symm F = characterMonoidalAut k
       (UniversalGradingGroupoid.functorEquiv
@@ -133,6 +134,7 @@ theorem monoidalAutFunctorEquiv_symm_apply (F : UniversalGradingGroupoid C ⥤ S
 
 /-- The functor of an automorphism `a` sends the generator of a simple class to the value of the
 character of `a` on its degree. -/
+@[simp]
 theorem monoidalAutFunctorEquiv_map_of_map (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
     {E F : UnitConstituent C} (S : E ⟶ F) :
     (monoidalAutFunctorEquiv hS a).map ((UniversalGradingGroupoid.of C).map S) =
