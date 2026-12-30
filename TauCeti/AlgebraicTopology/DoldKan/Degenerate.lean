@@ -49,6 +49,8 @@ computed by generators and relations.
   vanishes when every chain is.
 * `CategoryTheory.SimplicialObject.quasiIso_normalizedQuotientComplexπ`: the quotient map is a
   quasi-isomorphism.
+* `CategoryTheory.SimplicialObject.exists_d_eq_of_mem_degenerateChains`: a degenerate chain which
+  is a cycle is a boundary.
 * `CategoryTheory.SimplicialObject.normalizedQuotientComplexπ_naturality`,
   `CategoryTheory.SimplicialObject.normalizedQuotientComplexSection_naturality`: the
   quotient map and its homotopy inverse are natural in `G`.
@@ -348,6 +350,15 @@ theorem homotopyEquivNormalizedQuotientComplex_inv :
 /-- The quotient map onto the normalized complex is a quasi-isomorphism. -/
 instance quasiIso_normalizedQuotientComplexπ : QuasiIso G.normalizedQuotientComplexπ :=
   G.homotopyEquivNormalizedQuotientComplex.quasiIso_hom
+
+/-- **Degenerate cycles are boundaries.** A degenerate chain which is a cycle is a boundary in
+`K[G]`. In degree zero there are no nonzero degenerate chains. -/
+theorem exists_d_eq_of_mem_degenerateChains {n : ℕ} {x : G _⦋n + 1⦌}
+    (hx : x ∈ G.degenerateChains (n + 1)) (hd : K[G].d (n + 1) n x = 0) :
+    ∃ y, K[G].d (n + 2) (n + 1) y = x := by
+  obtain ⟨y, hy⟩ := G.exists_d_add_eq_PInfty_f_apply hd
+  rw [(G.mem_degenerateChains_iff x).1 hx] at hy
+  exact ⟨-y, by rw [map_neg]; exact neg_eq_of_add_eq_zero_right hy⟩
 
 /-! ### Functoriality -/
 
