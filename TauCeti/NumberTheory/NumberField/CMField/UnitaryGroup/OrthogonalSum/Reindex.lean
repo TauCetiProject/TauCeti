@@ -21,10 +21,14 @@ reindexing commutes with reading the components through a CM type.
 
 * `TauCeti.infiniteAdelicUnitaryGroup.reindexEquiv`: `G_∞(s) ≃ₜ* G_∞(t)` reindexing the matrices
   along `e : ι ≃ κ` with `s ∘ e.symm = t`.
+* `TauCeti.finiteAdelicUnitaryGroup.reindexEquiv`: `G_f(ι) ≃* G_f(κ)` reindexing the matrices
+  along `e : ι ≃ κ`.
 
 ## Main results
 
 * `TauCeti.CMType.unitaryAt_reindexEquiv`: reindexing commutes with reading components.
+* `TauCeti.finiteAdelicUnitaryGroup.reindexEquiv_mem_integralAdelicUnitaryGroup_iff`: reindexing
+  preserves membership in `integralAdelicUnitaryGroup`.
 
 ## Attribution
 
@@ -43,7 +47,7 @@ group, as a topological group.
 
 public section
 
-open Matrix NumberField
+open IsDedekindDomain Matrix NumberField
 
 namespace TauCeti
 
@@ -97,5 +101,58 @@ theorem CMType.unitaryAt_reindexEquiv {E : Type*} [Field E] [CharZero E] [Algebr
   Units.ext <| by
     rw [Equiv.coe_reindexGL, coe_unitaryAt, coe_unitaryAt,
       infiniteAdelicUnitaryGroup.coe_reindexEquiv, Equiv.coe_reindexGL, submatrix_map]
+
+namespace finiteAdelicUnitaryGroup
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+
+private theorem reindexGL_mem_finiteAdelicUnitaryGroup_iff (e : ι ≃ κ)
+    {g : GL ι (FiniteAdeleRing (𝓞 E) E)} :
+    e.reindexGL (FiniteAdeleRing (𝓞 E) E) g ∈ finiteAdelicUnitaryGroup E κ ↔
+      g ∈ finiteAdelicUnitaryGroup E ι := by
+  have h1 : (1 : Matrix κ κ (FiniteAdeleRing (𝓞 E) E)) =
+      Matrix.reindex e e (1 : Matrix ι ι (FiniteAdeleRing (𝓞 E) E)) := by
+    simp
+  rw [finiteAdelicUnitaryGroup, finiteAdelicUnitaryGroup, ← unitaryGroupOf_one,
+    ← unitaryGroupOf_one, h1, Equiv.reindexGL_mem_unitaryGroupOf_iff]
+
+variable (E) in
+/-- The isomorphism of groups `G_f(ι) ≃* G_f(κ)` reindexing the matrices along `e : ι ≃ κ`. -/
+noncomputable def reindexEquiv (e : ι ≃ κ) :
+    finiteAdelicUnitaryGroup E ι ≃* finiteAdelicUnitaryGroup E κ where
+  toFun g := ⟨e.reindexGL (FiniteAdeleRing (𝓞 E) E) g.val,
+    (reindexGL_mem_finiteAdelicUnitaryGroup_iff e).mpr g.prop⟩
+  invFun g := ⟨e.symm.reindexGL (FiniteAdeleRing (𝓞 E) E) g.val,
+    (reindexGL_mem_finiteAdelicUnitaryGroup_iff e.symm).mpr g.prop⟩
+  left_inv g := Subtype.ext (by simp)
+  right_inv g := Subtype.ext (e.reindexGL_apply_symm_reindexGL _ g.val)
+  map_mul' g h := Subtype.ext (map_mul (e.reindexGL (FiniteAdeleRing (𝓞 E) E)) g.val h.val)
+
+/-- `reindexEquiv E e` reindexes the matrix along `e`. -/
+@[simp]
+theorem coe_reindexEquiv (e : ι ≃ κ) (g : finiteAdelicUnitaryGroup E ι) :
+    (reindexEquiv E e g : GL κ (FiniteAdeleRing (𝓞 E) E)) =
+      e.reindexGL (FiniteAdeleRing (𝓞 E) E) g :=
+  (rfl)
+
+/-- The inverse of `reindexEquiv E e` reindexes the matrix along `e.symm`. -/
+@[simp]
+theorem coe_reindexEquiv_symm (e : ι ≃ κ) (g : finiteAdelicUnitaryGroup E κ) :
+    ((reindexEquiv E e).symm g : GL ι (FiniteAdeleRing (𝓞 E) E)) =
+      e.symm.reindexGL (FiniteAdeleRing (𝓞 E) E) g :=
+  (rfl)
+
+/-- Reindexing along `e : ι ≃ κ` preserves membership in `integralAdelicUnitaryGroup`. -/
+@[simp]
+theorem reindexEquiv_mem_integralAdelicUnitaryGroup_iff (e : ι ≃ κ)
+    {g : finiteAdelicUnitaryGroup E ι} :
+    reindexEquiv E e g ∈ integralAdelicUnitaryGroup E κ ↔
+      g ∈ integralAdelicUnitaryGroup E ι := by
+  simp only [mem_integralAdelicUnitaryGroup_iff, coe_reindexEquiv, Equiv.coe_reindexGL,
+    submatrix_apply]
+  exact ⟨fun h i j ↦ by simpa using h (e i) (e j), fun h i j ↦ h (e.symm i) (e.symm j)⟩
+
+end finiteAdelicUnitaryGroup
 
 end TauCeti

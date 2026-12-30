@@ -26,6 +26,8 @@ their theta lifts.
 
 * `TauCeti.OneSidedBound.AdmissibleData.goodIdempotent`: the good idempotent `e₀` of `D`.
 * `TauCeti.OneSidedBound.AdmissibleData.goodForms`: the good forms `e₀ · 𝒜(V)` of `D` on `V`.
+* `TauCeti.OneSidedBound.AdmissibleData.goodProjTranslate`: the scaled projection
+  `|G₀| · e₀ · s` from principal-level forms to good forms.
 
 ## Main results
 
@@ -39,6 +41,8 @@ their theta lifts.
   stable under `∏_w GL_n(𝔽_w)`.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_goodForms_iff`: for characters injective on the
   relevant roots of unity, a form is good exactly when `e₀` fixes it.
+* `TauCeti.OneSidedBound.AdmissibleData.surjective_goodProjTranslate`: under the same
+  injectivity hypothesis, `goodProjTranslate` is surjective onto `D.goodForms`.
 * `TauCeti.OneSidedBound.AdmissibleData.piTensor_mul_goodIdempotent_eq_zero`: for `T w` injective
   on the relevant roots of unity, a pure tensor one of whose factors is a hyperplane character sum
   `∑_h χ⁻¹(det h) h` with `χ ^ q₂(22 e) = 1` multiplies `e₀` to zero.
@@ -233,5 +237,67 @@ theorem asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms
   FramedHermitianSpace.asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms (V := V) (μ := μ)
     (e := e) (w := fun w : D.auxiliaryPrimePlaces ↦ w.val)
     (hsurj := D.residuePi_auxiliaryPrimePlaces_surjective ι) hT hχ hl hy hF
+
+/-- The **scaled good projection translate** `|G₀| · e₀ · s` from forms of principal level at the
+chosen auxiliary places on `V` to the good forms `D.goodForms V μ e T`. -/
+def goodProjTranslate
+    (T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
+    (s₀ : ∀ w : D.auxiliaryPrimePlaces,
+      GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
+    V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val) →ₗ[ℂ]
+      D.goodForms V μ e T :=
+  (Nat.card (∀ w : D.auxiliaryPrimePlaces,
+    GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) •
+    LinearMap.codRestrict (D.goodForms V μ e T)
+      (((V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
+          (D.goodIdempotent T ι)) ∘ₗ
+        V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀)
+      (fun z ↦ by
+        rw [D.goodForms_def]
+        exact ⟨_, rfl⟩)
+
+/-- The underlying principal-level form of `D.goodProjTranslate V μ e T s₀ z` is
+`|G₀| • e₀ (s₀ · z)`. -/
+@[simp] theorem coe_goodProjTranslate_apply
+    (T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
+    (s₀ : ∀ w : D.auxiliaryPrimePlaces,
+      GL ι (ResidueField (w.val.adicCompletionIntegers E)))
+    (z : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
+    (D.goodProjTranslate V μ e T s₀ z :
+        V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) =
+      (Nat.card (∀ w : D.auxiliaryPrimePlaces,
+        GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) •
+        (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
+          (D.goodIdempotent T ι)
+          (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀ z) :=
+  (rfl)
+
+/-- When each `T w` is injective on the relevant roots of unity, the scaled good projection
+translate `|G₀| · e₀ · s₀` is surjective onto `D.goodForms V μ e T`. -/
+theorem surjective_goodProjTranslate
+    {T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ}
+    (hT : ∀ w (Q : Polynomial (ResidueField (w.val.adicCompletionIntegers E))), Irreducible Q →
+      Q.natDegree ≤ Fintype.card ι →
+        Set.InjOn (T w) {y | y ^ (Nat.card (ResidueField (w.val.adicCompletionIntegers E)) ^
+          Q.natDegree - 1) = 1})
+    (s₀ : ∀ w : D.auxiliaryPrimePlaces,
+      GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
+    Function.Surjective (D.goodProjTranslate V μ e T s₀) := by
+  have hcard : (Nat.card (∀ w : D.auxiliaryPrimePlaces,
+      GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  intro y
+  refine ⟨(Nat.card (∀ w : D.auxiliaryPrimePlaces,
+      GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ)⁻¹ •
+      V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀⁻¹ y.val, ?_⟩
+  apply Subtype.ext
+  have hs : V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀
+      (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀⁻¹ y.val) = y.val := by
+    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+  rw [coe_goodProjTranslate_apply, map_smul, map_smul, hs,
+    (D.mem_goodForms_iff V μ e hT).1 y.prop, smul_smul, mul_inv_cancel₀ hcard, one_smul]
 
 end TauCeti.OneSidedBound.AdmissibleData
