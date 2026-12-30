@@ -160,6 +160,13 @@ commutative square `i' ≫ b = a ≫ u(i)`: a class in `Extⁿ(ℤ_{V,U}, G)` is
 def pullback (n : ℕ) : G.relativeH' i n →+ (pb.obj G).relativeH' i' n :=
   pb.mapExtPrecomp (relativeFreeYonedaSheafToPullback pb c i i' a b w) G n
 
+/-- The pullback of relative cohomology is the map on `Ext` groups induced by `pb` and the
+comparison `ℤ_{V',U'} ⟶ pb ℤ_{V,U}`. -/
+lemma pullback_eq_mapExtPrecomp (n : ℕ) :
+    pullback pb c G i i' a b w n =
+      pb.mapExtPrecomp (relativeFreeYonedaSheafToPullback pb c i i' a b w) G n :=
+  (rfl)
+
 /-- The defining formula of `pullback`. -/
 lemma pullback_apply {n : ℕ} (x : G.relativeH' i n) :
     pullback pb c G i i' a b w n x =
@@ -191,10 +198,9 @@ lemma map_pullback {U'' V'' : D} (i'' : U'' ⟶ V'') (a' : U'' ⟶ U') (b' : V''
     RelativeExt.map (freeYonedaSheafFunctor K) (pb.obj G) i' i'' a' b' w' n
         (pullback pb c G i i' a b w n x) =
       pullback pb c G i i'' (a' ≫ a) (b' ≫ b) (by rw [reassoc_of% w', w, Category.assoc]) n x := by
-  rw [RelativeExt.map_apply]
+  rw [RelativeExt.map_apply, pullback_eq_mapExtPrecomp, pullback_eq_mapExtPrecomp]
   refine (pb.mk₀_comp_mapExtPrecomp _ _ x).trans ?_
   rw [relativeCokernelMap_comp_relativeFreeYonedaSheafToPullback]
-  rfl
 
 /-- Pulling back after the map induced by a morphism of pairs in `C` is pulling back along the
 composite square. -/
@@ -205,10 +211,9 @@ lemma pullback_map {U₀ V₀ : C} (i₀ : U₀ ⟶ V₀) (a₀ : U₀ ⟶ U) (b
         (RelativeExt.map (freeYonedaSheafFunctor J) G i i₀ a₀ b₀ w₀ n x) =
       pullback pb c G i i' (a ≫ u.map a₀) (b ≫ u.map b₀)
         (by rw [reassoc_of% w, ← Functor.map_comp, w₀, Functor.map_comp, Category.assoc]) n x := by
-  rw [RelativeExt.map_apply]
+  rw [RelativeExt.map_apply, pullback_eq_mapExtPrecomp, pullback_eq_mapExtPrecomp]
   refine (pb.mapExtPrecomp_mk₀_comp _ _ x).trans ?_
   rw [relativeFreeYonedaSheafToPullback_comp_map_relativeCokernelMap]
-  rfl
 
 end map
 

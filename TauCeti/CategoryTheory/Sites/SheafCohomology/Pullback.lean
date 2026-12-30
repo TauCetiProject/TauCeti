@@ -363,11 +363,12 @@ lemma pullback_comp_map (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C} {V V' 
     (ψ : V ⟶ u.obj U) (j : V' ⟶ V) :
     pullback pb c G n ψ ≫ ((pb.obj G).cohomologyPresheaf n).map j.op =
       pullback pb c G n (j ≫ ψ) := by
+  rw [pullback_eq_mapExtPrecomp, pullback_eq_mapExtPrecomp]
+  -- `Hⁿ(U, G)` is `Ext ℤ[U] G n` up to unfolding `H'`. Read `x` as an extension.
   refine AddCommGrpCat.ext fun (x : Ext ((freeYonedaSheafFunctor J).obj U) G n) ↦ ?_
   refine (Sheaf.cohomologyPresheaf_map_apply _ j n _).trans
-    ((pb.mk₀_comp_mapExtPrecomp _ _ x).trans ?_)
-  rw [← Category.assoc, ← Functor.map_comp, pullback_eq_mapExtPrecomp]
-  rfl
+    ((pb.mk₀_comp_mapExtPrecomp _ _ x).trans (congrArg (fun c ↦ pb.mapExtPrecomp c G n x) ?_))
+  rw [← Category.assoc, ← Functor.map_comp]
 
 /-- Pulling back after restricting along `i : U₁ ⟶ U₂` is pulling back along `ψ ≫ u(i)`. -/
 @[reassoc]
@@ -375,11 +376,14 @@ lemma map_comp_pullback (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U₁ U₂ : C
     (i : U₁ ⟶ U₂) (ψ : V ⟶ u.obj U₁) :
     (G.cohomologyPresheaf n).map i.op ≫ pullback pb c G n ψ =
       pullback pb c G n (ψ ≫ u.map i) := by
+  rw [pullback_eq_mapExtPrecomp, pullback_eq_mapExtPrecomp]
+  -- As in `pullback_comp_map`, read `x` as an extension.
   refine AddCommGrpCat.ext fun (x : Ext ((freeYonedaSheafFunctor J).obj U₂) G n) ↦ ?_
-  refine (congrArg (pullback pb c G n ψ) (Sheaf.cohomologyPresheaf_map_apply G i n x)).trans
-    ((pb.mapExtPrecomp_mk₀_comp _ ((freeYonedaSheafFunctor J).map i) x).trans ?_)
-  rw [Category.assoc, map_comp_app_comp_map, pullback_eq_mapExtPrecomp]
-  rfl
+  refine (congrArg (pb.mapExtPrecomp ((freeYonedaSheafFunctor K).map ψ ≫ c.app U₁) G n)
+    (Sheaf.cohomologyPresheaf_map_apply G i n x)).trans
+      ((pb.mapExtPrecomp_mk₀_comp _ ((freeYonedaSheafFunctor J).map i) x).trans
+        (congrArg (fun c ↦ pb.mapExtPrecomp c G n x) ?_))
+  rw [Category.assoc, map_comp_app_comp_map]
 
 /-- In degree zero, the pullback sends the class of a map `g : ℤ[U] ⟶ G` to the composite
 `ℤ[V] ⟶ ℤ[u(U)] ⟶ pb ℤ[U] ⟶ pb G`. -/
