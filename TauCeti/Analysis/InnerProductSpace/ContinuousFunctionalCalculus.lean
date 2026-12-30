@@ -77,7 +77,8 @@ so it intertwines the two calculi (`ContinuousLinearMap.restrictScalars_cfc`).
   `cfc f a` multiplies `x` by `f μ`, for `f` continuous on the spectrum of `a`.
 * `ContinuousLinearMap.restrictScalars_cfc`: realification commutes with the continuous functional
   calculus.
-* `ContinuousLinearMap.norm_cfc_real_le`: a spectral bound on the operator norm of `f(T)`.
+* `ContinuousLinearMap.instIsometricContinuousFunctionalCalculusRCLikeIsSelfAdjoint`:
+  realification transfers the isometry to operators over any `RCLike` field.
 * `ContinuousLinearMap.smul_one_add_mul_cfc_div`: cancellation of an invertible shift in the
   real functional calculus.
 * `ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`: `(C^{1/2})† C^{1/2} = C` for a positive
@@ -285,13 +286,29 @@ theorem restrictScalars_cfc (f : ℝ → ℝ) (T : E →L[𝕜] E) :
     · rfl
     · exact fun h ↦ hT (isSelfAdjoint_restrictScalars_iff.1 h)
 
-/-- The real functional calculus on bounded operators over an arbitrary `RCLike` field
-respects uniform bounds on the real spectrum. -/
-theorem norm_cfc_real_le {T : E →L[𝕜] E} {f : ℝ → ℝ} {c : ℝ}
-    (hc : 0 ≤ c) (h : ∀ t ∈ spectrum ℝ T, ‖f t‖ ≤ c) : ‖cfc f T‖ ≤ c := by
-  let := InnerProductSpace.rclikeToReal 𝕜 E
-  rw [← norm_restrictScalars (𝕜' := ℝ), restrictScalars_cfc]
-  exact norm_cfc_le hc (by rwa [spectrum_restrictScalars])
+open scoped ContinuousFunctionalCalculus in
+/-- The real functional calculus for self-adjoint operators over `RCLike 𝕜` is isometric:
+restricting scalars preserves both the operator norm and the real spectrum. -/
+instance (priority := low) instIsometricContinuousFunctionalCalculusRCLikeIsSelfAdjoint :
+    IsometricContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint where
+  isometric T hT := by
+    refine AddMonoidHomClass.isometry_of_norm (cfcHom hT (R := ℝ)) fun f ↦ ?_
+    set g : ℝ → ℝ := Function.extend Subtype.val f 0
+    have hgf (x : spectrum ℝ T) : g x = f x := Subtype.val_injective.extend_apply f 0 x
+    have hg : ContinuousOn g (spectrum ℝ T) := by
+      rw [continuousOn_iff_continuous_domRestrict]
+      exact f.continuous.congr fun x ↦ (hgf x).symm
+    rw [cfcHom_eq_cfc_extend 0 hT]
+    let := InnerProductSpace.rclikeToReal 𝕜 E
+    have hsp := spectrum_restrictScalars T
+    rw [← norm_restrictScalars (𝕜' := ℝ), restrictScalars_cfc g T]
+    refine le_antisymm (norm_cfc_le (norm_nonneg f) fun x hx ↦ ?_)
+      ((ContinuousMap.norm_le f (norm_nonneg _)).2 fun x ↦ ?_)
+    · rw [hsp] at hx
+      simpa [hgf ⟨x, hx⟩] using f.norm_coe_le_norm ⟨x, hx⟩
+    · rw [← hgf x]
+      exact norm_apply_le_norm_cfc g (T.restrictScalars ℝ) (by rw [hsp]; exact x.property)
+        (hsp ▸ hg) (isSelfAdjoint_restrictScalars_iff.2 hT)
 
 /-- Multiplication by an invertible shift cancels the denominator in the real calculus.
 The shift need not be positive, and the function need not be continuous. -/
