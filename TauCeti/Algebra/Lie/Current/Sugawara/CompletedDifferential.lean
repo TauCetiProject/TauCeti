@@ -152,10 +152,17 @@ local notation "⟦" ξ ", " η "⟧" => PoissonBracket.completedKoszulBracket
 theorem exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq
     (ξ η : CompletedDifferential Unit K) :
     ∃ c : Û, ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆ =
-      (D₀ ⟦ξ, η⟧ : derivationLieAlgebra K Û) + innerDerivation K c :=
-  (exists_lie_completedLevelDividedDerivation_eq _ _ (isPoissonHom_sugawaraOperHom hΦ hΦs h) _
-    (levelSpecialization_sugawaraOperLift hΦ hΦs h) ξ η).imp fun c hc ↦ by
-      simpa using congrArg (Subtype.val : continuousDerivationLieAlgebra K Û → _) hc
+      (D₀ ⟦ξ, η⟧ : derivationLieAlgebra K Û) + innerDerivation K c := by
+  obtain ⟨_, hb⟩ := AlgHom.exists_lie_completedDifferentialToDerivation_eq_add
+    (levelSpecialization Φ hΦ hΦs a) (levelParameter Φ hΦ hΦs a)
+    (levelParameter_mem_center Φ hΦ hΦs a) (isLeftRegular_levelParameter Φ hΦ hΦs a)
+    (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
+    (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) (isInducing_levelParameter_mul Φ hΦ hΦs a)
+    _ (continuous_sugawaraOperHom hΦ hΦs h) (tendsto_sugawaraOperLift hΦ hΦs h)
+    (levelSpecialization_sugawaraOperLift hΦ hΦs h) (continuous_smul_completedOperPoisson K _)
+    (isPoissonHom_sugawaraOperHom hΦ hΦs h)
+  obtain ⟨_, c, -, -, hc⟩ := hb ξ η
+  exact ⟨c, by simpa using congrArg (Subtype.val : continuousDerivationLieAlgebra K Û → _) hc⟩
 
 end Bracket
 

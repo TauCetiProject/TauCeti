@@ -109,8 +109,10 @@ noncomputable def leftLinearInverseRestrictScalarsFirstOrder :
     rw [firstOrderAlgEquiv_neg, AlgEquiv.aut_inv]
   (firstOrderAlgEquiv e he D).symm.toRingHom.leftLinearRestrictScalarsOfUnits
     (u := fun h ↦ oneAddSmulUnit he (b h))
-    (fun h x ↦ by simpa [hneg] using oneAddSmulUnit_mul_apply he ha hb.neg h x)
-    (fun g h ↦ by simpa using val_oneAddSmulUnit_mul he ha hb.neg g h)
+    (fun h x ↦ by
+      simpa only [hneg, Pi.neg_apply, neg_neg] using oneAddSmulUnit_mul_apply he ha hb.neg h x)
+    (fun g h ↦ by
+      simpa only [Pi.neg_apply, neg_neg] using val_oneAddSmulUnit_mul he ha hb.neg g h)
 
 /-- The lax lineator `T_h F_D M ⟶ F_D T_h M` multiplies the elements of `M` by
 `1 - e • (a h)⁻¹ (b h)`. -/

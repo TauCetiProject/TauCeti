@@ -113,6 +113,8 @@ theorem leftLinearMixedRestriction_μₗ_twistElem (d : Discrete H) (M : ModuleC
   let M₁ := (ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv e he D).toRingHom).obj M
   let M₂ := (ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv f hf E).toRingHom).obj M₁
   let M₃ := (ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv e he D).symm.toRingHom).obj M₂
+  -- Restriction of scalars does not change the carrier: `show M₃ from x` is the element `x` of `M`,
+  -- on which `B` acts as on the restriction `M₃`, and similarly for `x₂`, `x₁` and `hx`.
   let x₃ : M₃ := (1 + f • c') • (show M₃ from x)
   let x₂ : M₂ := (1 + e • b') • (show M₂ from x₃)
   let x₁ : M₁ := (1 - f • c') • (show M₁ from x₂)

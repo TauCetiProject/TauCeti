@@ -45,8 +45,6 @@ The case of interest is the critical level, but the statements do not need a con
 * `TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation_completedD`,
   `TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation_toCompleted`: the values of `θ` at
   `df` and at finite sums `∑ f dg`.
-* `TauCeti.CurrentAlgebra.exists_lie_completedLevelDividedDerivation_eq`: the representatives of
-  `θ ξ` and `θ η` have the bracket of the representative of `θ ⁅ξ, η⁆`, up to an inner derivation.
 * `TauCeti.CurrentAlgebra.continuous_completedCotangentToOuterDerivation`: `θ` is continuous.
 
 ## References
@@ -161,24 +159,6 @@ theorem completedCotangentToOuterDerivation_eq_mkQ
   rw [← AlgHom.completedDifferentialToOuterDerivation_apply,
     ← completedCotangentToOuterDerivation_ofCompletedDifferential hχ hρ hχρ hx hxχ,
     ContinuousLinearEquiv.apply_symm_apply]
-
-include hχρ in
-/-- **The bracket of the derivations attached to continuous differentials.** Let `D_ξ` be the
-derivation attached to `ξ` by lifts `x (i,j)` of `χ q_(i,j)` which tend to zero. Then `⁅D_ξ, D_η⁆`
-differs from the derivation attached to the Koszul bracket of `ξ` and `η` by an inner derivation
-`ad c`. The element `c` is unique up to the center of `Û`. -/
-theorem exists_lie_completedLevelDividedDerivation_eq
-    {x : ι × ℤ → (Subalgebra.center K Û).comap (levelSpecialization Φ hΦ hΦs a)}
-    (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0))
-    (hxχ : ∀ p, levelSpecialization Φ hΦ hΦs a (x p) = χ (coord p.1 p.2))
-    (ξ η : CompletedDifferential ι K) :
-    ∃ c : Û, ⁅completedLevelDividedDerivation hχ hx ξ, completedLevelDividedDerivation hχ hx η⁆ =
-      completedLevelDividedDerivation hχ hx (ρ.completedKoszulBracket hρ ξ η) +
-        continuousInnerDerivation K c := by
-  have hθ := completedCotangentToOuterDerivation_eq_mkQ hχ hρ hχρ hx hxχ
-  rw [← ContinuousOuterDerivation.mkQ_eq_mkQ_iff, LieHom.map_lie]
-  simpa [hθ] using LieHom.map_lie (completedCotangentToOuterDerivation hχ hρ hχρ).toLieHom
-    (ρ.ofCompletedDifferential hρ ξ) (ρ.ofCompletedDifferential hρ η)
 
 /-- On finite sums `∑ f dg` the morphism `θ` on continuous differentials is the morphism `θ` on the
 algebraic differentials of the center, composed with the map of differentials along `χ`. -/
