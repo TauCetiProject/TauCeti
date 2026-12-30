@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.Fourier.Torus.ApproximationNumber
-public import TauCeti.Analysis.InnerProductSpace.Euclidean.LatticeCount
 import TauCeti.Analysis.Asymptotics.Lemmas
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Diagonal
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LatticeCount
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.CountingFunction
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -35,29 +34,6 @@ open scoped NNReal
 
 namespace TauCeti.UnitAddTorus
 
-/-- A single enumeration of the frequencies in order of length gives the approximation
-numbers for every nonnegative Sobolev order, starting with the zero frequency at index zero. -/
-theorem exists_equiv_singularValue_sobolevMultiplier {d : ℕ} (hd : 1 ≤ d) :
-    ∃ e : ℕ ≃ (Fin d → ℤ), Monotone (fun n ↦ ‖latticePoint (e n)‖) ∧
-      ∀ (s : ℝ≥0) (n : ℕ), ((sobolevMultiplier d s).singularValue n : ℝ) =
-        (1 + ‖latticePoint (e n)‖ ^ 2) ^ (-((s : ℝ) / 2)) := by
-  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
-  obtain ⟨e, he⟩ := exists_equiv_monotone_comp_of_finite_setOf_le
-    (fun k : Fin d → ℤ ↦ ‖latticePoint k‖) finite_setOf_norm_latticePoint_le
-  refine ⟨e, he, fun s n ↦ ?_⟩
-  let w := boundedSymbol (sobolevWeight d s) (abs_sobolevWeight_le_one d s)
-  have hw : Antitone fun i ↦ ‖w (e i)‖ := by
-    intro i j hij
-    simp only [w, norm_boundedSymbol_sobolevWeight]
-    apply sobolevWeight_le_sobolevWeight
-    have hij' : ‖latticePoint (e i)‖ ≤ ‖latticePoint (e j)‖ := he hij
-    simpa only [EuclideanSpace.real_norm_sq_eq, latticePoint_apply] using
-      pow_le_pow_left₀ (norm_nonneg _) hij' 2
-  rw [sobolevMultiplier_def, singularValue_fourierMultiplier,
-    lp.singularValue_diagonalCLM_of_equiv _ e hw]
-  simp only [w, coe_nnNorm, norm_boundedSymbol_sobolevWeight, sobolevWeight_def,
-    EuclideanSpace.real_norm_sq_eq, latticePoint_apply]
-
 /-- **Sharp Sobolev asymptotics on the torus.** For every dimension `d ≥ 1` and order `s ≥ 0`,
 the approximation numbers of the embedding from `Hˢ` to `L²`, multiplied by `n ^ (s / d)`,
 tend to the volume of the Euclidean unit ball raised to the power `s / d`. -/
@@ -70,8 +46,11 @@ theorem tendsto_singularValue_sobolevMultiplier {d : ℕ} (hd : 1 ≤ d) (s : �
     tendsto_comp_atTop_of_finite_setOf_le finite_setOf_norm_latticePoint_le e.injective
   have hcount := tendsto_ncard_norm_latticePoint_le_div_pow (Fin d)
   rw [volume_real_unitBall, finrank_euclideanSpace_fin, Fintype.card_fin] at hcount
-  have hmain := tendsto_natCast_div_pow_of_tendsto_ncard
-    finite_setOf_norm_latticePoint_le (e := e) he hcount
+  have hscale : Tendsto (fun R : ℝ ↦ (R - 1) ^ d / R ^ d) atTop (𝓝 1) := by
+    simpa only [sub_eq_add_neg, add_zero, div_pow, one_pow] using
+      (tendsto_add_div_add_atTop (-1 : ℝ) 0).pow d
+  have hmain := tendsto_natCast_div_of_tendsto_ncard (g := fun R ↦ R ^ d)
+    finite_setOf_norm_latticePoint_le (e := e) he hscale hcount
   -- The inhomogeneous weight contributes a factor tending to one.
   have hratio : Tendsto (fun n ↦ r n ^ 2 / (1 + r n ^ 2)) atTop (𝓝 1) := by
     simpa only [Function.comp_def, add_zero, add_comm] using

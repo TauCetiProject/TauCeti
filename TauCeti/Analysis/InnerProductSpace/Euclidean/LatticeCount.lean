@@ -25,15 +25,6 @@ open Filter MeasureTheory Metric Set Topology
 
 namespace TauCeti
 
-/-- The points with integer coordinates are the integer span of the standard basis. -/
-theorem range_latticePoint {ι : Type*} [Fintype ι] :
-    range (latticePoint (ι := ι)) =
-      (Submodule.span ℤ (range (EuclideanSpace.basisFun ι ℝ).toBasis) :
-        Set (EuclideanSpace ℝ ι)) := by
-  ext x
-  rw [SetLike.mem_coe, (EuclideanSpace.basisFun ι ℝ).toBasis.mem_span_iff_repr_mem ℤ]
-  simp [PiLp.ext_iff, Classical.skolem]
-
 /-- The leading coefficient of the number of integer points in expanding Euclidean balls
 is the volume of the unit ball. -/
 theorem tendsto_ncard_norm_latticePoint_le_div_pow (ι : Type*) [Fintype ι] :
@@ -54,6 +45,7 @@ theorem tendsto_ncard_norm_latticePoint_le_div_pow (ι : Type*) [Fintype ι] :
       rw [ZLattice.covolume_eq_measure_fundamentalDomain _ volume
         (ZSpan.isAddFundamentalDomain b.toBasis volume), b.volume_real_fundamentalDomain]
     have hn := Fintype.card_ne_zero (α := ι)
+    -- The reduction to homogeneous sublevel sets follows ZLattice.ncard_closedBall_inter_isBigO.
     have hball (R : ℝ) (hR : 0 ≤ R) :
         {x : EuclideanSpace ℝ ι | x ∈ univ ∧ ‖x‖ ^ Fintype.card ι ≤ R ^ Fintype.card ι} =
           closedBall 0 R := by

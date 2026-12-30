@@ -8,15 +8,15 @@ module
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Data.Set.Card
 import Mathlib.Order.Interval.Set.Nat
-import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Order.Northcott.Enumeration
 
 /-!
-# Inverting a power law for a counting function
+# Inverting counting function asymptotics
 
 For a family `f` with finite sublevel sets, write `N(R)` for the number of indices with
-`f i ≤ R`. If `N(R) / R ^ d → c`, then the values `r n` in nondecreasing order satisfy
-`n / (r n) ^ d → c`. This allows repeated values, as occur for the lengths of integer vectors.
+`f i ≤ R`. Suppose the scale `g` satisfies `g (R - 1) / g R → 1`, as for powers of `R` or
+powers with logarithmic factors. If `N(R) / g R → c`, then the values `r n` in nondecreasing
+order satisfy `n / g (r n) → c`. This allows repeated values, as for integer vector lengths.
 -/
 
 public section
@@ -27,36 +27,40 @@ namespace TauCeti
 
 /-- Invert the asymptotics of a counting function along a nondecreasing enumeration,
 counting each occurrence of a repeated value. -/
-theorem tendsto_natCast_div_pow_of_tendsto_ncard {ι : Type*} {f : ι → ℝ}
+theorem tendsto_natCast_div_of_tendsto_ncard {ι : Type*} {f : ι → ℝ}
     (hf : ∀ R, {i | f i ≤ R}.Finite) {e : ℕ ≃ ι} (he : Monotone (f ∘ e))
-    {d : ℕ} {c : ℝ}
-    (h : Tendsto (fun R : ℝ ↦ ({i | f i ≤ R}.ncard : ℝ) / R ^ d) atTop (𝓝 c)) :
-    Tendsto (fun n : ℕ ↦ (n : ℝ) / f (e n) ^ d) atTop (𝓝 c) := by
+    {g : ℝ → ℝ} {c : ℝ}
+    (hg : Tendsto (fun R ↦ g (R - 1) / g R) atTop (𝓝 1))
+    (h : Tendsto (fun R : ℝ ↦ ({i | f i ≤ R}.ncard : ℝ) / g R) atTop (𝓝 c)) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) / g (f (e n))) atTop (𝓝 c) := by
   let r := f ∘ e
   have hr : Tendsto r atTop atTop :=
     tendsto_comp_atTop_of_finite_setOf_le hf e.injective
   -- Counting at a slightly smaller radius excludes every tie at the current value.
-  have hshift : Tendsto (fun n ↦ ({i | f i ≤ r n - 1}.ncard : ℝ) / r n ^ d) atTop (𝓝 c) := by
-    have hsub := tendsto_atTop_add_const_right atTop (-1) hr
-    have hratio := (tendsto_add_div_add_atTop (-1 : ℝ) 0).comp hr
-    have hlim := (h.comp hsub).mul (hratio.pow d)
-    rw [one_pow, mul_one] at hlim
+  have hshift : Tendsto (fun n ↦ ({i | f i ≤ r n - 1}.ncard : ℝ) / g (r n)) atTop (𝓝 c) := by
+    have hsub : Tendsto (fun n ↦ r n - 1) atTop atTop := by
+      simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-1) hr
+    have hlim := (h.comp hsub).mul (hg.comp hr)
+    rw [mul_one] at hlim
     refine hlim.congr' ?_
-    filter_upwards [hr.eventually (eventually_gt_atTop 1)] with n hn
-    simp only [Function.comp_apply, add_zero, ← sub_eq_add_neg, div_pow]
-    exact div_mul_div_cancel₀ (pow_ne_zero d (sub_pos.mpr hn).ne')
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hshift (h.comp hr) ?_ ?_
-  · filter_upwards [hr.eventually (eventually_ge_atTop 0)] with n hn
-    refine div_le_div_of_nonneg_right (Nat.cast_le.mpr ?_) (pow_nonneg hn d)
-    refine le_trans ?_ (ncard_Iio_nat n).le
+    filter_upwards [(hg.comp hr).eventually_ne one_ne_zero] with n hn
+    exact div_mul_div_cancel₀ (div_ne_zero_iff.mp hn).1
+  -- The distance between the two normalized counts bounds the error for either sign of g.
+  have hgap := (h.comp hr).dist hshift
+  rw [dist_self] at hgap
+  refine (h.comp hr).congr_dist (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) hgap)
+  have hlo : ({i | f i ≤ r n - 1}.ncard : ℝ) ≤ n := by
+    refine Nat.cast_le.mpr (le_trans ?_ (ncard_Iio_nat n).le)
     refine ncard_le_ncard_of_injOn e.symm (fun i hi ↦ ?_) e.symm.injective.injOn
     refine mem_Iio.mpr (lt_of_not_ge ?_)
     intro hni
     have hi' : f (e n) ≤ f i := by simpa using he hni
     exact (sub_lt_self (r n) one_pos).not_ge (hi'.trans hi)
-  · filter_upwards [hr.eventually (eventually_ge_atTop 0)] with n hn
-    refine div_le_div_of_nonneg_right (Nat.cast_le.mpr ?_) (pow_nonneg hn d)
-    refine (ncard_Iio_nat n).ge.trans ?_
+  have hhi : (n : ℝ) ≤ {i | f i ≤ r n}.ncard := by
+    refine Nat.cast_le.mpr ((ncard_Iio_nat n).ge.trans ?_)
     exact ncard_le_ncard_of_injOn e (fun _ hi ↦ he (le_of_lt hi)) e.injective.injOn (hf _)
+  simp only [r, Function.comp_apply, Real.dist_eq, ← sub_div, abs_div] at hlo hhi ⊢
+  rw [abs_of_nonneg (sub_nonneg.mpr hhi), abs_of_nonneg (sub_nonneg.mpr (hlo.trans hhi))]
+  exact div_le_div_of_nonneg_right (sub_le_sub_left hlo _) (abs_nonneg _)
 
 end TauCeti
