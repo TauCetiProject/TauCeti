@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.PowerBasis
+import TauCeti.Algebra.Polynomial.Degree.OneSubXMul
 import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -47,6 +48,10 @@ that is exact on its search space terminates after at most `g` steps.
 * `Matrix.mem_krylov_iff`: `K_k(A, r)` consists of the vectors `p(A) r` with `deg p < k`.
 * `Matrix.inv_mulVec_add_aeval_mulVec_sub_mem_krylov`: for invertible `A` and `p(0) = 1`,
   `deg p ≤ k`, the vector with error `p(A) (x₀ - A⁻¹ b)` lies in `x₀ + K_k(A, b - A x₀)`.
+* `Matrix.exists_sub_mulVec_eq_aeval_mulVec`: the residual `b - A x` of a point `x` of
+  `x₀ + K_k(A, b - A x₀)` is `p(A) (b - A x₀)` with `deg p ≤ k` and `p(0) = 1`.
+* `Matrix.exists_sub_inv_mulVec_eq_aeval_mulVec`: for invertible `A`, the error `x - A⁻¹ b` of a
+  point `x` of `x₀ + K_k(A, b - A x₀)` is `p(A) (x₀ - A⁻¹ b)` with `deg p ≤ k` and `p(0) = 1`.
 * `Matrix.map_mulVecLin_krylov`: if `T A = B T`, then `T` maps `K_k(A, r)` onto `K_k(B, T r)`.
 * `Matrix.krylov_eq_of_krylov_succ_eq`: once two consecutive Krylov spaces agree, all later
   ones agree with them.
@@ -245,6 +250,32 @@ theorem inv_mulVec_add_aeval_mulVec_sub_mem_krylov (hA : IsUnit A) (b x₀ : ι 
   simp only [map_sub, map_mul, aeval_X, map_one, sub_mulVec, one_mulVec, ← mulVec_mulVec,
     mulVec_sub_nonsing_inv_mulVec hA _ b, mulVec_neg]
   abel
+
+/-- **Polynomial form of the residual of a Krylov method.** The residual `b - A x` of a point `x` of
+the affine Krylov space `x₀ + K_k(A, r₀)`, `r₀ = b - A x₀`, is `p(A) r₀` for a polynomial `p` of
+degree at most `k` with `p(0) = 1`. -/
+theorem exists_sub_mulVec_eq_aeval_mulVec {b x₀ x : ι → R} {k : ℕ}
+    (hx : x - x₀ ∈ krylov A (b - A *ᵥ x₀) k) :
+    ∃ p : R[X], p.natDegree ≤ k ∧ p.eval 0 = 1 ∧
+      b - A *ᵥ x = aeval A p *ᵥ (b - A *ᵥ x₀) := by
+  obtain ⟨q, hq, hqx⟩ := mem_krylov_iff.1 hx
+  refine ⟨1 - X * q, natDegree_one_sub_X_mul_le_iff.2 hq, by simp, ?_⟩
+  rw [map_sub, map_one, map_mul, aeval_X, sub_mulVec, one_mulVec, ← mulVec_mulVec, hqx,
+    mulVec_sub, sub_sub_sub_cancel_right]
+
+/-- **Polynomial form of the error of a Krylov method.** For invertible `A`, the error of a point
+`x` of the affine Krylov space `x₀ + K_k(A, b - A x₀)` is `p(A) e₀`, where `e₀ = x₀ - A⁻¹ b`, for a
+polynomial `p` of degree at most `k` with `p(0) = 1`. -/
+theorem exists_sub_inv_mulVec_eq_aeval_mulVec (hA : IsUnit A) {b x₀ x : ι → R} {k : ℕ}
+    (hx : x - x₀ ∈ krylov A (b - A *ᵥ x₀) k) :
+    ∃ p : R[X], p.natDegree ≤ k ∧ p.eval 0 = 1 ∧
+      x - A⁻¹ *ᵥ b = aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b) := by
+  obtain ⟨p, hp, hp0, hpx⟩ := exists_sub_mulVec_eq_aeval_mulVec hx
+  refine ⟨p, hp, hp0, mulVec_injective_of_isUnit hA ?_⟩
+  -- `A` maps the errors to the negatives of the residuals and commutes with `p(A)`.
+  have hcomm : Commute A (aeval A p) := by simpa using (commute_X p).map (aeval A)
+  rw [mulVec_mulVec, hcomm.eq, ← mulVec_mulVec, mulVec_sub_nonsing_inv_mulVec hA,
+    mulVec_sub_nonsing_inv_mulVec hA, mulVec_neg, hpx]
 
 /-- Multiplication by `A` maps `K_k(A, r)` into `K_(k+1)(A, r)`. -/
 theorem mulVec_mem_krylov_succ {k : ℕ} {v : ι → R} (hv : v ∈ krylov A r k) :

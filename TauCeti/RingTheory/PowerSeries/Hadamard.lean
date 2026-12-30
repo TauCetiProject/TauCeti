@@ -60,6 +60,8 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
   as soon as there is a variable, and the diagonal in one variable is the identity.
 * `MvPowerSeries.diagonal_rename`: renaming the variables along a bijection does not change the
   diagonal.
+* `MvPowerSeries.diagonal_prod_X_pow_mul`: multiplying a series by `(x₁ ⋯ x_d)ᵐ` multiplies its
+  diagonal by `Xᵐ`, as soon as there is a variable.
 * `MvPowerSeries.diagonal_toMvPowerSeries_mul`: the diagonal of `f(x) g(y)` is `hadamard f g`.
 * `MvPowerSeries.diagonal_subst_prod_X`, `MvPowerSeries.diagonal_subst_X_mul_X`: the diagonal of
   `f(x₁ ⋯ x_d)` is `f`.
@@ -365,6 +367,26 @@ theorem diagonal_rename {τ : Type*} [Fintype τ] [CommSemiring R] (e : σ ≃ �
     ext i
     simp
   rw [coeff_diagonal, coeff_diagonal, h, coeff_equivMapDomain_rename]
+
+/-- Multiplying a series by the power `(x₁ ⋯ x_d)ᵐ` of the product of all variables multiplies its
+diagonal by `Xᵐ`, as soon as there is a variable. -/
+theorem diagonal_prod_X_pow_mul [CommSemiring R] [Nonempty σ] (m : ℕ) (F : MvPowerSeries σ R) :
+    diagonal ((∏ i, X i) ^ m * F) = PowerSeries.X ^ m * diagonal F := by
+  classical
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ', pow_succ', mul_assoc, mul_assoc, ← ih]
+    generalize (∏ i, X i) ^ m * F = G
+    ext n
+    cases n with
+    | zero => simp
+    | succ n =>
+      have hX : (∏ i, X i : MvPowerSeries σ R) = monomial (∑ i, Finsupp.single i 1) 1 := by
+        simp_rw [X_def, prod_monomial, Finset.prod_const_one]
+      rw [coeff_diagonal, PowerSeries.coeff_succ_X_mul, coeff_diagonal, hX]
+      simp_rw [add_comm n 1, Finsupp.single_add, Finset.sum_add_distrib]
+      rw [coeff_add_monomial_mul, one_mul]
 
 /-- The diagonal of `f(x) g(y)` is the Hadamard product of `f` and `g`. -/
 theorem diagonal_toMvPowerSeries_mul [CommSemiring R] (f g : R⟦X⟧) :

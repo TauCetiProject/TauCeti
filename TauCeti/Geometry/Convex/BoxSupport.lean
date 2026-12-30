@@ -85,18 +85,6 @@ theorem boxSupport_mono (hts : t ⊆ s) : L.boxSupport t ⊆ L.boxSupport s := b
   · simpa [Finset.sum_ite_mem, Finset.inter_eq_right.2 hts] using ha
   · simpa [ite_smul, Finset.sum_ite_mem, Finset.inter_eq_right.2 hts] using haL
 
-/-- A combination of the points of a nonempty set `s ⊆ L` that lies in `L` and has weights of
-integer sum `m` can be changed by integers to have weights of any given integer sum `m'`. -/
-private theorem exists_sum_eq_intCast (hs : (s : Set E) ⊆ L) (hne : s.Nonempty)
-    (hsum : ∑ x ∈ s, a x = m) (hL : ∑ x ∈ s, a x • x ∈ L) (m' : ℤ) :
-    ∃ b : E → ℝ, ∑ x ∈ s, b x = m' ∧ ∑ x ∈ s, b x • x ∈ L ∧ ∀ x, ∃ k : ℤ, b x = a x + k := by
-  classical
-  obtain ⟨p, hp⟩ := hne
-  refine ⟨fun x ↦ a x + ((if x = p then m' - m else 0 : ℤ) : ℝ), ?_, ?_, fun x ↦ ⟨_, rfl⟩⟩
-  · simp [Finset.sum_add_distrib, hsum, hp]
-  · simp only [add_smul, Finset.sum_add_distrib, Int.cast_smul_eq_zsmul]
-    exact L.add_mem hL (sum_mem fun x hx ↦ L.smul_mem _ (hs hx))
-
 /-- If a combination of the points of `s` with weights of integer sum lies in `L` and its weight at
 `v ∈ s` is not an integer, then `v` lies in the box support of `s`. -/
 theorem mem_boxSupport_of_sum_eq_intCast (hs : (s : Set E) ⊆ L) (hv : v ∈ s)

@@ -238,17 +238,17 @@ theorem wassersteinEDist_le_of_isDependencyGraph [Fintype ι] [IsProbabilityMeas
       field_simp
 
 /-- **Normal approximation for `m`-dependent sequences.** Let `Y v`, `v : ℕ`, be independent
-random variables, and let each `X i`, `i : Fin n`, be a centred random variable with a finite
-fourth moment that is measurable with respect to the window `Y i, …, Y (i + m)`, for instance
-`X i = gᵢ(Y i, …, Y (i + m))` with `gᵢ` measurable. If `Var(∑ᵢ Xᵢ) = s²` with `s > 0`, then the
-law of `s⁻¹ ∑ᵢ Xᵢ` is within
+random variables, almost everywhere measurable, and let each `X i`, `i : Fin n`, be a centred
+random variable with a finite fourth moment that is measurable with respect to the window
+`Y i, …, Y (i + m)`, for instance `X i = gᵢ(Y i, …, Y (i + m))` with `gᵢ` measurable. If
+`Var(∑ᵢ Xᵢ) = s²` with `s > 0`, then the law of `s⁻¹ ∑ᵢ Xᵢ` is within
 `(2m + 1)² s⁻³ ∑ᵢ E|Xᵢ|³ + 4 (2m + 1)^(3/2) (√π s²)⁻¹ (∑ᵢ E Xᵢ⁴)^(1/2)`
 of the standard normal law in the `1`-Wasserstein distance. The indices at distance at most `m`
 form a dependency graph (`TauCeti.Probability.isDependencyGraph_of_measurable_Icc`) whose
 neighbourhoods have at most `2m + 1` elements. -/
 theorem wassersteinEDist_le_of_measurable_Icc {n m : ℕ}
     {β : ℕ → Type*} [∀ v, MeasurableSpace (β v)] {Y : ∀ v, Ω → β v}
-    (hY : ∀ v, Measurable (Y v)) (hind : iIndepFun Y P) {X : Fin n → Ω → ℝ}
+    (hY : ∀ v, AEMeasurable (Y v) P) (hind : iIndepFun Y P) {X : Fin n → Ω → ℝ}
     (hXY : ∀ i : Fin n, Measurable[⨆ v ∈ Finset.Icc (i : ℕ) (i + m),
       MeasurableSpace.comap (Y v) inferInstance] (X i))
     (hX : ∀ i, MemLp (X i) 4 P) (hc : ∀ i, P[X i] = 0) {s : ℝ} (hs : 0 < s)

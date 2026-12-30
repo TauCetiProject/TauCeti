@@ -45,6 +45,8 @@ de Rham complexes `TauCeti.DeRham.complexMap f : complex A B ⟶ complex A C`, f
   `Ω•_(S/R) → Ω•_(S/A)` commutes with the de Rham differential.
 * `TauCeti.DeRham.pullback_wedge`, `TauCeti.DeRham.pullback_wedgeLeft`: pullback preserves wedge
   products and left wedging with a `1`-form.
+* `TauCeti.DeRham.pullback_restrictScalars_pullback_toAlgHom`: pulling back a base form
+  along a morphism over the base gives the corresponding base form on the target.
 * `TauCeti.DeRham.pullback_id`, `TauCeti.DeRham.pullback_comp`,
   `TauCeti.DeRham.pullbackLinear_comp`: functoriality of pullback.
 * `TauCeti.DeRham.complexMap_id`, `TauCeti.DeRham.complexMap_comp`: functoriality of the
@@ -256,6 +258,16 @@ theorem pullback_id : (pullback (AlgHom.id A B) n : Forms A B n →ₗ[B] Forms 
 theorem pullback_comp_apply (g : C →ₐ[A] E) (ω : Forms A B n) :
     pullback (g.comp f) n ω = pullback g n (pullback f n ω) :=
   Subtype.ext <| (coe_pullback _ ω).trans <| by simp
+
+/-- A `B`-algebra homomorphism carries forms pulled back from `B` to their pullbacks
+on the target. -/
+@[simp]
+theorem pullback_restrictScalars_pullback_toAlgHom [Algebra B C] [Algebra B E]
+    [IsScalarTower A B C] [IsScalarTower A B E] (g : C →ₐ[B] E) (ω : Forms A B n) :
+    pullback (g.restrictScalars A) n (pullback (IsScalarTower.toAlgHom A B C) n ω) =
+      pullback (IsScalarTower.toAlgHom A B E) n ω := by
+  apply Subtype.ext
+  rw [coe_pullback, coe_pullback, coe_pullback, KaehlerDeRham.map_restrictScalars_map_toAlgHom]
 
 /-- **Functoriality of pullback**: as functions, pullback along `g ∘ f` is `g* ∘ f*`. -/
 theorem pullback_comp (g : C →ₐ[A] E) :

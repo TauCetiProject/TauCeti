@@ -93,10 +93,9 @@ theorem isSemilinearHorizontal_iff_contract (ψ' : Ω' ≃ₗ[B] B)
     LinearMap.tensorComponent_map_of_eq_mul (psi := ψ'.toLinearMap) hψ]
 
 omit [Module R M] [IsScalarTower R A M] in
-/-- For a comparison over a change of base, test horizontality on source generators
-against generators of the target dual. Compatibility of the derivations makes the
-Leibniz terms agree. The projective target factor lets
-`TensorProduct.tensor_eq_of_forall_tensorComponent_eq` detect equality by contraction. -/
+/-- Suppose `φ ∘ d = d' ∘ g`, `Ω'` is projective, `s` spans its dual and `t` spans `M`.
+Then `f` is horizontal along `φ` exactly when `c'.contract ψ (f m)` equals the `ψ`-component
+of `(f ⊗ φ)(c m)` for every `ψ ∈ s` and `m ∈ t`. -/
 theorem isSemilinearHorizontal_iff_contract_on [Module.Projective B Ω']
     (c : ModuleConnection d M) (c' : ModuleConnection d' Q)
     (φ : Ω →ₛₗ[g] Ω') (f : M →ₛₗ[g] Q) (hd : ∀ a, φ (d a) = d' (g a))

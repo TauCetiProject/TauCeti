@@ -50,8 +50,10 @@ construct the Gauss–Manin connection.
 
 * `TauCeti.DeRham.pullback_mem_koszulFiltration`: an `r`-form pulled back from `A` lies in
   `Kʳ Ωʳ_(S/R)`.
-* `TauCeti.DeRham.koszulGradedMap_tmul_pullback`: affine pullback over the base preserves
-  the filtration and acts on the relative factor of graded representatives.
+* `TauCeti.DeRham.pullback_mem_koszulFiltration_of_mem`: pullback along an `A`-algebra map
+  preserves each step `Kʳ`.
+* `TauCeti.DeRham.koszulGradedMap_tmul_pullback`: on graded representatives, pullback fixes
+  the base factor and pulls back the lift of the relative factor.
 * `TauCeti.DeRham.d_mem_koszulFiltration`: the de Rham differential preserves `Kʳ`.
 * `TauCeti.DeRham.koszulGradedMap_tmul_map`: the comparison map sends `α ⊗ η` to the class of
   `α ∧ ξ`, for any lift `ξ` of `η`.
@@ -67,6 +69,9 @@ construct the Gauss–Manin connection.
   (`TauCeti.DeRham.exteriorPower_map_map_d`).
 * `TauCeti.DeRham.koszulGradedMap_sub_boundary` identifies the signed relative boundary
   that makes the Katz–Oda boundary class independent of the chosen lift.
+
+* `TauCeti.DeRham.koszulGradedMap_leibniz`: scaling a lift adds a term involving the
+  differential of the scalar and the relative class of the lift.
 
 ## References
 
@@ -236,6 +241,31 @@ theorem koszulGradedMap_tmul_map {r j : ℕ} (α : Forms R A r) (η : Forms R S 
     LinearMap.rTensor_tmul, Function.Exact.exteriorPowerGradedMap_tmul_map]
   rw [exteriorPowerWedge_baseChangeEquiv_one_tmul]
 
+/-- If `t` represents the differential of an absolute lift `ω` modulo the second Koszul step,
+then `a t + da ⊗ ωrel` represents the differential of the scaled lift. Here `ωrel` is the
+image of `ω` in `Forms A S n`.
+The local function δ writes the output degree as 1 + n for the comparison map. -/
+theorem koszulGradedMap_leibniz {n : ℕ} (a : A) (ω : Forms R S n)
+    (t : Forms R A 1 ⊗[A] Forms A S n) :
+    let δ := fun ξ : Forms R S n ↦
+      (⟨(d R S n ξ).val, by rw [Nat.add_comm 1 n]; exact (d R S n ξ).property⟩ :
+        Forms R S (1 + n))
+    koszulGradedMap R A S 1 n t = Submodule.Quotient.mk (δ ω) →
+      koszulGradedMap R A S 1 n
+        (a • t + (exteriorPower.oneEquiv A Ω[A⁄R]).symm (D R A a) ⊗ₜ
+          exteriorPower.map n (map R A S S) ω) =
+        Submodule.Quotient.mk (δ (algebraMap A S a • ω)) := by
+  intro δ ht
+  rw [map_add, _root_.map_smul, ht, koszulGradedMap_tmul_map,
+    ← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_add]
+  apply congrArg Submodule.Quotient.mk
+  apply Subtype.ext
+  simp only [δ, Submodule.coe_add, Submodule.coe_smul_of_tower, exteriorPower.coe_wedge,
+    d_smul, TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply]
+  rw [algebraMap_smul]
+  rw [← exteriorPower.ι_oneEquiv, oneEquiv_pullback, LinearEquiv.apply_symm_apply,
+    mapSemilinear_D, IsScalarTower.coe_toAlgHom', add_comm]
+
 /-- The range of the comparison map is the image of `Kʳ Ωʳ⁺ʲ_(S/R)` in `Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹`. -/
 theorem range_koszulGradedMap (r j : ℕ) :
     LinearMap.range (koszulGradedMap R A S r j) =
@@ -306,10 +336,6 @@ section Pullback
 variable {T : Type*} [CommRing T] [Algebra R T] [Algebra A T] [IsScalarTower R A T]
   (f : S →ₐ[A] T)
 
-private theorem comp_base_eq :
-    (f.restrictScalars R).comp (IsScalarTower.toAlgHom R A S) = IsScalarTower.toAlgHom R A T :=
-  AlgHom.ext fun a ↦ f.commutes a
-
 /-- An affine pullback over `A` preserves every step of the Koszul filtration. -/
 theorem pullback_mem_koszulFiltration_of_mem {n r : ℕ} {ω : Forms R S n}
     (hω : ω ∈ koszulFiltration R A S n r) :
@@ -345,7 +371,7 @@ theorem koszulGradedMap_tmul_pullback {r j : ℕ} (α : Forms R A r) (η : Forms
   have hw : pullback (f.restrictScalars R) (r + j) (exteriorPower.wedge S Ω[S⁄R] r j
       (pullback (IsScalarTower.toAlgHom R A S) r α) η) = _ :=
     pullback_wedge (f.restrictScalars R) (pullback (IsScalarTower.toAlgHom R A S) r α) η
-  rw [← pullback_comp_apply, comp_base_eq] at hw
+  rw [pullback_restrictScalars_pullback_toAlgHom] at hw
   rwa [hw] at hp
 
 end Pullback

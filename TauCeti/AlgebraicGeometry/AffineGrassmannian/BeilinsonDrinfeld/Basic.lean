@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Graph
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Framed
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
-import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 import TauCeti.Data.Fin.Crossing
 
 /-!
@@ -196,17 +196,43 @@ lemma legsCompl_eq_top {p : I → Fin k} {T : Over B} (x : I → (T ⟶ Over.mk 
     {j : Fin k} (hj : ∀ i, p i ≠ j) : legsCompl p x j = ⊤ :=
   top_le_iff.mp fun _ _ ↦ mem_legsCompl_iff_notMem_support.mpr fun i hi ↦ (hj i hi).elim
 
-/-- If `f` is separated and smooth of relative dimension one, restriction of vector bundles on
-`T ×_B X` to the complement of the graphs of finitely many legs is faithful, because the graphs are
-relative effective Cartier divisors. -/
-instance pullback_legsCompl_faithful [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+/-- If `f` is separated and the graphs of the legs `x_i` in the block `j` are disjoint from those of
+the legs `y_i` in the block `j'`, then the complements of these legs cover `T ×_B X`. -/
+lemma legsCompl_sup_legsCompl_eq_top [IsSeparated f] {k' : ℕ} {p : I → Fin k} {q : J → Fin k'}
+    {T : Over B} {x : I → (T ⟶ Over.mk f)} {y : J → (T ⟶ Over.mk f)} {j : Fin k} {j' : Fin k'}
+    (h : ∀ i i', p i = j → q i' = j' →
+      Disjoint (Set.range (graphSection (x i))) (Set.range (graphSection (y i')))) :
+    legsCompl p x j ⊔ legsCompl q y j' = ⊤ := by
+  refine top_le_iff.mp fun z _ ↦ ?_
+  by_contra hz
+  simp only [TopologicalSpace.Opens.mem_sup, mem_legsCompl_iff, not_or, not_forall, not_not] at hz
+  obtain ⟨⟨i, hi, hz⟩, i', hi', hz'⟩ := hz
+  exact Set.disjoint_left.mp (h i i' hi hi') hz hz'
+
+/-- If `f` is separated and smooth of relative dimension one, the inclusion of
+`legsCompl p x j` is affine, because the graphs of the legs are relative effective Cartier
+divisors. In particular it is quasi-compact. -/
+instance isAffineHom_legsCompl_ι [IsSeparated f] [SmoothOfRelativeDimension 1 f]
     (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
-    (FiniteLocallyFreeSheaf.pullback (legsCompl p x j).ι).Faithful := by
+    IsAffineHom (legsCompl p x j).ι := by
   classical
   rw [legsCompl_def]
-  exact FiniteLocallyFreeSheaf.pullback_ι_faithful_of_isEffectiveCartier
-    (isRelativeEffectiveCartier_prod_ker_finset (f := pullback.fst T.hom f)
-      fun i _ ↦ graphSection_fst (x i)).isEffectiveCartier
+  have h := isRelativeEffectiveCartier_prod_ker_finset (f := pullback.fst T.hom f)
+    (t := {i | p i = j}) fun i _ ↦ graphSection_fst (x i)
+  exact Scheme.IdealSheafData.isAffineHom_support_compl_ι_of_locallyPrincipal _
+    h.isEffectiveCartier.locallyPrincipal
+
+/-- If `f` is separated and smooth of relative dimension one, `legsCompl p x j` is
+scheme-theoretically dense, because the graphs of the legs are relative effective Cartier divisors.
+Together with `isAffineHom_legsCompl_ι` this makes restriction of vector bundles to it faithful. -/
+instance isSchemeTheoreticallyDominant_legsCompl_ι [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
+    IsSchemeTheoreticallyDominant (legsCompl p x j).ι := by
+  classical
+  rw [legsCompl_def]
+  have h := isRelativeEffectiveCartier_prod_ker_finset (f := pullback.fst T.hom f)
+    (t := {i | p i = j}) fun i _ ↦ graphSection_fst (x i)
+  exact h.isEffectiveCartier.isSchemeTheoreticallyDominant_support_compl_ι
 
 /-- Without legs, `legsCompl p x j` is everything, so restriction of vector bundles to it is an
 equivalence. -/
