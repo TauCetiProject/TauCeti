@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Order
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.LeftRightLim
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.Order.MonotoneContinuity
+import TauCeti.Topology.Order.LeftRight
 import TauCeti.Topology.Order.LimWithin
 
 /-!
@@ -19,10 +22,12 @@ mirror image. This file records how both behave under post-composition with a ho
 the reflection `t ↦ -t` of an ordered additive group, along a right limit in a regular space, and
 under lower or upper bounds on `(-∞, t]` or `(-∞, T]`. All these identities hold unconditionally:
 the fallback cases match and no càdlàg hypothesis is required. Post-composition with a map that is
-only continuous at the one-sided limit is covered when that limit exists. Precomposition by an order
-isomorphism also preserves both one-sided limits, without any separation hypothesis on the target.
-The file also computes limits from the left of functions stopped at a constant and the left limit of
-a step function at its jump, when the jump time is not isolated on the left, and shows that `f ∘ g`
+only continuous at the one-sided limit is covered when that limit exists. A bound on the distance
+between two functions passes to their left limits at a point where both have a limit from the left.
+Precomposition by an order isomorphism also preserves both one-sided limits, without any separation
+hypothesis on the target.
+The file also computes limits from the left of functions stopped at a constant and the left limits
+and jumps of a step function, at times which are not isolated on the left, and shows that `f ∘ g`
 has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left with `g s ≤ a` for
 `s < t`, and `f` has a left limit at `a`.
 
@@ -45,13 +50,22 @@ has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left 
 * `Filter.Tendsto.inseparable_leftLim` and `Filter.Tendsto.inseparable_rightLim`: in a preregular
   (R₁) space, a one-sided limit in the sense of Mathlib is inseparable from every limit on that
   side, provided the point is not isolated on that side.
+* `TauCeti.leftLim_sub` and `TauCeti.rightLim_sub`: one-sided limits of a difference of functions
+  which have a limit on that side.
 * `Filter.Tendsto.leftLim_nhdsGT`: if `f` converges from the right at `x` in a regular space, its
   strict left limit also converges from the right to the same limit.
+* `Filter.Tendsto.comp_min_const_of_forall_lt`: the limit of a function stopped at a constant, along
+  times `< t` which eventually pass every `u < t`.
 * `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
   constant.
+* `Monotone.iSup_comp_eq_leftLim` and `Monotone.iInf_comp_eq_rightLim`: a one-sided limit of a
+  monotone function at `a` is the supremum, or infimum, of its values along any family of points
+  strictly on that side of `a` which converges to `a`.
 * `Monotone.exists_tendsto_comp_nhdsLT`: if `g` is monotone with `g s → a` as `s ↑ t` and
   `g s ≤ a` for `s < t`, and `f` has a left limit at `a`, then `f ∘ g` has a left limit at `t`.
-* `TauCeti.leftLim_ite_le`: the left limit of a step function at its jump is the value before it.
+* `TauCeti.leftLim_ite_le`: the left limits of a step function; at its jump, this is the value
+  before the step.
+* `TauCeti.ite_le_sub_leftLim`: the only jump of a step function is the one at its jump time.
 * `TauCeti.leftLim_congr`: the strict left limit at `t` reads the function on `(-∞, t]` only.
 * `TauCeti.leftLim_congr_of_lt`: when it is a limit, it reads the function on `(-∞, t)` only.
 * `CovBy.tendsto_coe_Iio_atTop`: if `t` covers `s`, every function tends to its value at `s` along
@@ -61,11 +75,15 @@ has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left 
 * `TauCeti.leftLim_le_of_forall_le` and `TauCeti.upperBounds_image_Iic_subset_leftLim`: upper bounds
   on `(-∞, t]` or `(-∞, T]` are preserved by `Function.leftLim` in any preorder with closed lower
   rays.
+* `TauCeti.edist_leftLim_le` and `TauCeti.dist_leftLim_le`: a bound on the distance between two
+  functions on `(-∞, t]` near `t` is preserved by `Function.leftLim`, if both have a limit from the
+  left at `t`.
 -/
 
 public section
 
 open Filter Topology Function
+open scoped ENNReal
 
 variable {α β γ : Type*}
 
@@ -222,6 +240,19 @@ theorem Filter.Tendsto.inseparable_leftLim {X Y : Type*} [LinearOrder X] [Topolo
     [(𝓝[<] a).NeBot] (h : Tendsto f (𝓝[<] a) (𝓝 y)) : Inseparable (f.leftLim a) y :=
   tendsto_nhds_unique_inseparable (tendsto_leftLim_of_tendsto ⟨y, h⟩) h
 
+/-- If `f` and `g` have a limit from the left at `a`, then the left limit of their difference is the
+difference of their left limits. The point `a` may be isolated on the left. -/
+@[to_dual /-- If `f` and `g` have a limit from the right at `a`, then the right limit of their
+difference is the difference of their right limits. The point `a` may be isolated on the right. -/]
+theorem TauCeti.leftLim_sub {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [TopologicalSpace Y] [T2Space Y] [Sub Y] [ContinuousSub Y] {f g : X → Y} {a : X}
+    (hf : ∃ y, Tendsto f (𝓝[<] a) (𝓝 y)) (hg : ∃ y, Tendsto g (𝓝[<] a) (𝓝 y)) :
+    leftLim (f - g) a = leftLim f a - leftLim g a := by
+  obtain ha | ha := eq_or_neBot (𝓝[<] a)
+  · simp [leftLim_eq_of_eq_bot _ ha]
+  · exact leftLim_eq_of_tendsto
+      ((tendsto_leftLim_of_tendsto hf).sub (tendsto_leftLim_of_tendsto hg))
+
 section RightConvergence
 
 open Set
@@ -285,23 +316,70 @@ theorem upperBounds_image_Iic_subset_leftLim {X α : Type*} [LinearOrder X] [Top
   rintro c hc _ ⟨t, ht, rfl⟩
   exact leftLim_le_of_forall_le fun s hs => hc ⟨s, hs.trans ht, rfl⟩
 
+/-- If `f` and `g` have limits from the left at `t`, a bound on their extended distance on
+`(-∞, t]` near `t` also bounds the extended distance between their strict left limits at `t`. The
+value at `t` matters only when `t` is isolated on the left. -/
+theorem edist_leftLim_le {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [PseudoEMetricSpace E] {f g : X → E} {t : X} {C : ℝ≥0∞}
+    (hf : ∃ a, Tendsto f (𝓝[<] t) (𝓝 a)) (hg : ∃ a, Tendsto g (𝓝[<] t) (𝓝 a))
+    (h : ∀ᶠ s in 𝓝[≤] t, edist (f s) (g s) ≤ C) : edist (f.leftLim t) (g.leftLim t) ≤ C := by
+  rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
+  · rw [leftLim_eq_of_eq_bot _ hbot, leftLim_eq_of_eq_bot _ hbot]
+    exact h.self_of_nhdsWithin self_mem_Iic
+  · exact le_of_tendsto ((tendsto_leftLim_of_tendsto hf).edist (tendsto_leftLim_of_tendsto hg))
+      (h.filter_mono (nhdsWithin_mono t Iio_subset_Iic_self))
+
+/-- If `f` and `g` have limits from the left at `t`, a bound on their distance on `(-∞, t]` near `t`
+also bounds the distance between their strict left limits at `t`. The value at `t` matters only when
+`t` is isolated on the left. -/
+theorem dist_leftLim_le {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [PseudoMetricSpace E] {f g : X → E} {t : X} {C : ℝ}
+    (hf : ∃ a, Tendsto f (𝓝[<] t) (𝓝 a)) (hg : ∃ a, Tendsto g (𝓝[<] t) (𝓝 a))
+    (h : ∀ᶠ s in 𝓝[≤] t, dist (f s) (g s) ≤ C) : dist (f.leftLim t) (g.leftLim t) ≤ C := by
+  have hC : 0 ≤ C := dist_nonneg.trans (h.self_of_nhdsWithin self_mem_Iic)
+  simp only [← edist_le_ofReal hC] at h ⊢
+  exact edist_leftLim_le hf hg h
+
 end TauCeti
 
 end RightConvergence
+
+/-- Along times `g a < t` which eventually pass every `u < t`, a path stopped at the constant time
+`u` tends to the value `f u` if `u < t`, and to the limit `l` of `f` along these times if `t ≤ u`.
+The times `g a` may stay at the predecessor of `t`, when there is one. -/
+theorem Filter.Tendsto.comp_min_const_of_forall_lt {α X Y : Type*} [LinearOrder X]
+    [TopologicalSpace Y] {k : Filter α} {g : α → X} {f : X → Y} {t : X} {l : Y}
+    (hf : Tendsto (fun a ↦ f (g a)) k (𝓝 l)) (hgt : ∀ᶠ a in k, g a < t)
+    (hg : ∀ u < t, ∀ᶠ a in k, u ≤ g a) (u : X) :
+    Tendsto (fun a ↦ f (min (g a) u)) k (𝓝 (if t ≤ u then l else f u)) := by
+  split_ifs with htu
+  · refine hf.congr' ?_
+    filter_upwards [hgt] with a ha
+    rw [min_eq_left (ha.trans_le htu).le]
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hg u (lt_of_not_ge htu)] with a ha
+    rw [min_eq_right ha]
 
 /-- Along times increasing strictly to `t`, a path stopped at the constant time `u` tends to the
 value `f u` if `u < t`, and to the left limit `l` of `f` at `t` if `t ≤ u`. -/
 theorem Filter.Tendsto.comp_min_const_nhdsLT {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [ClosedIicTopology X] [TopologicalSpace Y] {f : X → Y} {t : X} {l : Y}
     (hf : Tendsto f (𝓝[<] t) (𝓝 l)) (u : X) :
-    Tendsto (fun s ↦ f (min s u)) (𝓝[<] t) (𝓝 (if t ≤ u then l else f u)) := by
-  split_ifs with htu
-  · refine hf.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    rw [min_eq_left (le_of_lt (lt_of_lt_of_le hs htu))]
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [Ioo_mem_nhdsLT (lt_of_not_ge htu)] with s hs
-    rw [min_eq_right hs.1.le]
+    Tendsto (fun s ↦ f (min s u)) (𝓝[<] t) (𝓝 (if t ≤ u then l else f u)) :=
+  hf.comp_min_const_of_forall_lt self_mem_nhdsWithin
+    (fun _ hu ↦ mem_of_superset (Ioo_mem_nhdsLT hu) fun _ hs ↦ hs.1.le) u
+
+/-- The left limit of a monotone function `f` at `a` is the supremum of the values of `f` along any
+family of points `u i < a` which converges to `a`. -/
+@[to_dual /-- The right limit of a monotone function `f` at `a` is the infimum of the values of `f`
+along any family of points `u i > a` which converges to `a`. -/]
+theorem Monotone.iSup_comp_eq_leftLim {ι X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [ConditionallyCompleteLinearOrder Y] [TopologicalSpace Y] [OrderTopology Y]
+    {f : X → Y} (hf : Monotone f) {l : Filter ι} [l.NeBot] {u : ι → X} {a : X}
+    (hua : ∀ i, u i < a) (hu : Tendsto u l (𝓝 a)) : ⨆ i, f (u i) = leftLim f a :=
+  iSup_eq_of_forall_le_of_tendsto (fun i ↦ hf.le_leftLim (hua i)) <|
+    (hf.tendsto_leftLim a).comp <|
+      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hu (.of_forall hua)
 
 /-- Let `g` be monotone with `g s → a` as `s ↑ t` and `g s ≤ a` for `s < t`. If `f` has a left limit
 at `a`, then `f ∘ g` has a left limit at `t`. -/
@@ -321,10 +399,27 @@ theorem Monotone.exists_tendsto_comp_nhdsLT {α β Y : Type*} [LinearOrder α] [
     exact ⟨l, hl.comp (tendsto_nhdsWithin_iff.2 ⟨hga, eventually_nhdsWithin_of_forall fun s hs ↦
       (hle s hs).lt_of_ne (h s hs)⟩)⟩
 
-/-- The left limit of a single step at its jump time is the value before the step. -/
-@[simp] theorem TauCeti.leftLim_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
-    [OrderTopology ι] [TopologicalSpace E] [T2Space E] (a : ι) [(𝓝[<] a).NeBot] (x y : E) :
-    leftLim (fun t ↦ if a ≤ t then x else y) a = y := by
+namespace TauCeti
+
+/-- The left limit at `t` of a single step at time `a` is the value after the step if `a < t`, and
+the value before the step otherwise, in particular at the jump time `t = a`. -/
+@[simp] theorem leftLim_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [TopologicalSpace E] [T2Space E] (a t : ι) [(𝓝[<] t).NeBot] (x y : E) :
+    leftLim (fun s ↦ if a ≤ s then x else y) t = if a < t then x else y := by
   refine leftLim_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
-  filter_upwards [self_mem_nhdsWithin] with s hs
-  exact (ite_eq_right (not_le.2 hs)).symm
+  filter_upwards [eventually_nhdsLT_mem_Iic_iff t a] with s hs
+  simp only [Set.mem_Iic, Set.mem_Iio] at hs
+  simp only [hs]
+
+/-- The only jump of a single step from `y` to `x` at time `a` is that of size `x - y` at `a`. -/
+theorem ite_le_sub_leftLim {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+    [TopologicalSpace E] [T2Space E] [AddGroup E] (a t : ι) [(𝓝[<] t).NeBot] (x y : E) :
+    (if a ≤ t then x else y) - leftLim (fun s ↦ if a ≤ s then x else y) t =
+      if t = a then x - y else 0 := by
+  rw [leftLim_ite_le]
+  rcases lt_trichotomy t a with h | rfl | h
+  · simp [h.not_ge, h.not_gt, h.ne]
+  · simp
+  · simp [h, h.le, h.ne']
+
+end TauCeti

@@ -70,10 +70,9 @@ theorem IsRingOfIntegralElements.isTopologicallyNilpotent_iff_exists_dvd
       (Perfection.coeffMonoidHom Aplus p n r : A) ^ p ^ n =
         Perfection.coeffMonoidHom Aplus p 0 r := by
     exact_mod_cast Perfection.coeffMonoidHom_pow_p_pow_self r n
-  have hunit (n : ℕ) : IsUnit (Perfection.coeffMonoidHom Aplus p n r : A) := by
-    apply (isUnit_pow_iff (hn n)).mp
-    rw [hpow]
-    exact hr.isUnit
+  have hroot (n : ℕ) : IsPseudoUniformizer (Perfection.coeffMonoidHom Aplus p n r : A) :=
+    .of_pow (hn n) (by rwa [hpow])
+  have hunit (n : ℕ) := (hroot n).isUnit
   constructor
   · intro hx
     -- Multiplication by the inverse pseudouniformiser eventually puts powers in the open plus ring.
@@ -87,10 +86,7 @@ theorem IsRingOfIntegralElements.isTopologicallyNilpotent_iff_exists_dvd
     simp only [Subring.coe_mul, Subring.coe_pow]
     rw [mul_left_comm, ← mul_assoc, hr.isUnit.val_inv_mul, one_mul]
   · rintro ⟨n, y, rfl⟩
-    have hnil : IsTopologicallyNilpotent (Perfection.coeffMonoidHom Aplus p n r : A) := by
-      apply (isTopologicallyNilpotent_pow_iff (hn n)).mp
-      rw [hpow]
-      exact hr.isTopologicallyNilpotent
+    have hnil := (hroot n).isTopologicallyNilpotent
     simpa only [Subring.coe_mul, mul_comm] using
       (h.isPowerBounded_of_mem y.property).isTopologicallyNilpotent_mul hnil
 

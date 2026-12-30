@@ -36,6 +36,7 @@ constructions on Laurent series are natural.
 * `HahnSeries.coefficientAlgebra Γ R A`: the algebra of `A⟦Γ⟧` over `R⟦Γ⟧` induced by `Algebra R A`.
 * `HahnSeries.mapAlgHom f`: the coefficientwise algebra homomorphism `A⟦Γ⟧ →ₐ[R] B⟦Γ⟧`, for the
   coefficientwise algebra structures.
+* `HahnSeries.mapLinearMap f`: the coefficientwise linear map `U⟦Γ⟧ →ₗ[R] V⟦Γ⟧`.
 * `HahnSeries.piAlgEquiv R`: Hahn series over a finite product `∀ i, A i` are families of Hahn
   series over the factors.
 
@@ -66,8 +67,9 @@ constructions on Laurent series are natural.
   `_of_injective` versions, also for `mapRingHom` and `mapAlgHom`, are the simp lemmas for
   injective coefficient maps.
 * `HahnSeries.mapRingHom_injective`, `HahnSeries.mapRingHom_surjective`,
-  `HahnSeries.mapAlgHom_injective`, `HahnSeries.mapAlgHom_surjective`: injective and surjective
-  coefficient maps induce injective and surjective maps.
+  `HahnSeries.mapAlgHom_injective`, `HahnSeries.mapAlgHom_surjective`,
+  `HahnSeries.mapLinearMap_injective`, `HahnSeries.mapLinearMap_surjective`: injective and
+  surjective coefficient maps induce injective and surjective maps.
 * `HahnSeries.map_mapRingHom_algebraMap_mul`: applying a `K`-linear map `A → B` to the
   coefficients is linear over series with coefficients in `K`.
 * `HahnSeries.exists_mul_eval₂_C_eq_eval₂_C_of_mapRingHom_of_apply_coeff_ne_zero`: for an algebra
@@ -186,6 +188,50 @@ theorem exact_map {T G : Type*} [Zero T] [FunLike G S T] [ZeroHomClass G S T]
   simp only [← h _, HahnSeries.ext_iff, funext_iff, map_coeff, coeff_zero]
 
 end Zero
+
+section Module
+
+variable [PartialOrder Γ] [Semiring R] {U V W : Type*} [AddCommMonoid U] [Module R U]
+  [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+
+/-- The `R`-linear map `U⟦Γ⟧ →ₗ[R] V⟦Γ⟧` applying an `R`-linear map `f : U →ₗ[R] V` to every
+coefficient, for the coefficientwise actions of `R`. -/
+def mapLinearMap (f : U →ₗ[R] V) : U⟦Γ⟧ →ₗ[R] V⟦Γ⟧ where
+  toFun x := x.map f
+  map_add' _ _ := HahnSeries.map_add (f : U →+ V)
+  map_smul' _ _ := HahnSeries.map_smul f
+
+theorem mapLinearMap_apply (f : U →ₗ[R] V) (x : U⟦Γ⟧) : mapLinearMap f x = x.map f :=
+  (rfl)
+
+@[simp]
+theorem coeff_mapLinearMap (f : U →ₗ[R] V) (x : U⟦Γ⟧) (g : Γ) :
+    (mapLinearMap f x).coeff g = f (x.coeff g) :=
+  (rfl)
+
+@[simp]
+theorem mapLinearMap_id : mapLinearMap (LinearMap.id : U →ₗ[R] U) = (.id : U⟦Γ⟧ →ₗ[R] U⟦Γ⟧) :=
+  LinearMap.ext fun _ ↦ HahnSeries.ext rfl
+
+theorem mapLinearMap_comp (f : U →ₗ[R] V) (g : V →ₗ[R] W) :
+    mapLinearMap (g ∘ₗ f) = mapLinearMap g ∘ₗ (mapLinearMap f : U⟦Γ⟧ →ₗ[R] V⟦Γ⟧) :=
+  LinearMap.ext fun _ ↦ HahnSeries.ext rfl
+
+@[simp]
+theorem mapLinearMap_single (f : U →ₗ[R] V) (a : Γ) (u : U) :
+    mapLinearMap f (single a u) = single a (f u) :=
+  HahnSeries.map_single (f : ZeroHom U V)
+
+theorem mapLinearMap_injective {f : U →ₗ[R] V} (hf : Function.Injective f) :
+    Function.Injective (mapLinearMap f : U⟦Γ⟧ →ₗ[R] V⟦Γ⟧) := fun _ _ h ↦
+  HahnSeries.ext <| funext fun g ↦ hf congr(($h).coeff g)
+
+/-- A surjective linear map of coefficients is surjective on Hahn series. -/
+theorem mapLinearMap_surjective {f : U →ₗ[R] V} (hf : Function.Surjective f) :
+    Function.Surjective (mapLinearMap f : U⟦Γ⟧ →ₗ[R] V⟦Γ⟧) := fun _ ↦
+  exists_map_eq_iff.mpr fun _ ↦ hf _
+
+end Module
 
 section NonAssocSemiring
 
@@ -365,6 +411,12 @@ theorem coe_mapAlgHom (f : A →ₐ[R] B) :
 /-- Applying the structure map of an algebra to the coefficients. -/
 theorem mapAlgHom_ofId_apply (x : R⟦Γ⟧) :
     mapAlgHom (Algebra.ofId R A) x = mapRingHom (algebraMap R A) x :=
+  (rfl)
+
+/-- Applying the structure map of an algebra to the coefficients, as a linear map. -/
+@[simp]
+theorem mapLinearMap_algebraLinearMap_apply (x : R⟦Γ⟧) :
+    mapLinearMap (Algebra.linearMap R A) x = mapRingHom (algebraMap R A) x :=
   (rfl)
 
 @[simp]
@@ -548,18 +600,13 @@ theorem exists_mul_eval₂_C_eq_eval₂_C_of_mapRingHom_of_apply_coeff_ne_zero {
     (h : mapRingHom (algebraMap K L) φ * Q.eval₂ C (mapRingHom (algebraMap K L) ℓ) =
       P.eval₂ C (mapRingHom (algebraMap K L) ℓ)) :
     ∃ P' Q' : K[X], Q' ≠ 0 ∧ φ * Q'.eval₂ C ℓ = P'.eval₂ C ℓ := by
-  let Λ : L⟦Γ⟧ →+ K⟦Γ⟧ :=
-    { toFun y := y.map f
-      map_zero' := HahnSeries.map_zero (f : ZeroHom L K)
-      map_add' _ _ := HahnSeries.map_add (f : L →+ K) }
-  have hΛ (z : L⟦Γ⟧) : Λ z = z.map f := rfl
   -- apply `f` to every coefficient of a polynomial over `L`
   let lin (R : L[X]) : K[X] := AddMonoidAlgebra.map (f : L →+ K) R
   have hcoeff (R : L[X]) (n : ℕ) : (lin R).coeff n = f (R.coeff n) := rfl
   have hsupp (R : L[X]) : (lin R).support ⊆ R.support := fun n hn ↦
     mem_support_iff.2 fun h ↦ mem_support_iff.1 hn (by rw [hcoeff, h, map_zero])
   have hlin (R : L[X]) (y : K⟦Γ⟧) :
-      Λ (mapRingHom (algebraMap K L) y * R.eval₂ C (mapRingHom (algebraMap K L) ℓ)) =
+      mapLinearMap f (mapRingHom (algebraMap K L) y * R.eval₂ C (mapRingHom (algebraMap K L) ℓ)) =
         y * (lin R).eval₂ C ℓ := by
     rw [eval₂_eq_sum, eval₂_eq_sum, sum_def,
       sum_eq_of_subset _ (fun _ ↦ by rw [map_zero, zero_mul]) (hsupp R),
@@ -569,7 +616,7 @@ theorem exists_mul_eval₂_C_eq_eval₂_C_of_mapRingHom_of_apply_coeff_ne_zero {
     have hy : Commute (mapRingHom (algebraMap K L) y) (C (R.coeff n)) :=
       commute_C_iff.2 fun g ↦ Algebra.commute_algebraMap_left (y.coeff g) (R.coeff n)
     rw [hy.left_comm, hcoeff]
-    simpa only [hΛ, map_mul, map_pow, C_mul_eq_smul, mul_smul_comm] using
+    simpa only [mapLinearMap_apply, map_mul, map_pow, C_mul_eq_smul, mul_smul_comm] using
       map_smul_mapRingHom_algebraMap f (R.coeff n) (y * ℓ ^ n)
   refine ⟨lin P, lin Q, fun h0 ↦ hf ?_, ?_⟩
   · rw [← hcoeff, h0, Polynomial.coeff_zero]

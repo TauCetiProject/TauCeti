@@ -374,6 +374,16 @@ theorem exists_forall_ge_comp_coeff_eq_zero (hdB : IsUngradedDGAlgebra dB) {g : 
   let ⟨K', hK'⟩ := hg
   ⟨K + K', fun _ hk => comp_coeff_eq_zero hdB hK hK' hk⟩
 
+/-- If a condition `p` holds or the coefficients of `f` and `g` vanish from some arity on, then `p`
+holds or those of `g ∘ f` do; as for mapping cones
+(`TauCeti.TypeDAHom.or_exists_forall_ge_cone_coeff_eq_zero`), `p` is a boundedness condition on the
+other factor of a box tensor product. -/
+theorem or_exists_forall_ge_comp_coeff_eq_zero {p : Prop} (hdB : IsUngradedDGAlgebra dB)
+    {g : TypeDAHom P' P''} {f : TypeDAHom P P'} (hf : p ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
+    (hg : p ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
+    p ∨ ∃ K, ∀ k, K ≤ k → (g.comp f hdB).coeff k = 0 :=
+  hf.elim .inl fun hf => hg.imp_right (exists_forall_ge_comp_coeff_eq_zero hdB hf)
+
 /-- **`M ⊠ –` respects composites**: `M ⊠ (g ∘ f) = (M ⊠ g) ∘ (M ⊠ f)` as morphisms of `A∞`
 modules from `M ⊠ P` to `M ⊠ P''`. -/
 theorem boxModuleHom_comp (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom P' P'')
@@ -829,7 +839,7 @@ theorem Homotopy.morphismDifferential_boxMorphism_eq_mul_add_idMorphism
     TypeDStructure.morphismDifferential (P.boxTypeD N hdB hP) (P.boxTypeD N hdB hP)
       (H.boxMorphism N) = f.boxMorphism N * g.boxMorphism N + (P.boxTypeD N hdB hP).idMorphism := by
   have hgf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (g.comp f hdB).coeff k = 0 :=
-    hf.elim Or.inl fun hf => hg.imp_right (exists_forall_ge_comp_coeff_eq_zero hdB hf)
+    or_exists_forall_ge_comp_coeff_eq_zero hdB hf hg
   rw [H.morphismDifferential_boxMorphism_eq_add N hι hdι hdB hP hP hgf
     (Or.inr (exists_forall_ge_id_coeff_eq_zero P hι hdι)) hH,
     boxMorphism_comp N hdB g f hf hg, boxMorphism_id P hι hdι N hdB hP]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+import TauCeti.Geometry.Manifold.MFDeriv.Norm
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -15,6 +16,12 @@ import TauCeti.Topology.Compactness.Compact
 For a `C¹` map between manifolds with continuous Riemannian metrics, the operator norm of its
 derivative is bounded over any compact subset of the source. This supplies the derivative bounds
 for hyperbolic sets under conjugacy.
+
+The same holds for the differential `mvfderiv I f` of a `C¹` map `f` into a normed space, which
+need not carry an inner product (`IsCompact.exists_pos_bound_norm_mvfderiv`);
+for instance for an extended chart, whose differential reads tangent vectors in the model space,
+on the part of its source mapped into a compact subset of its target
+(`IsCompact.exists_pos_forall_norm_mvfderiv_extChartAt_le`).
 
 Over a compact set where the identifications `T_xM = E` of the tangent spaces with the model space
 are continuous, a continuous Riemannian metric is uniformly equivalent to the norm of `E`
@@ -83,6 +90,30 @@ theorem IsCompact.exists_pos_bound_norm_mfderiv {f : M → N} {K : Set M}
       h.filter_mono nhdsWithin_le_nhds)
   exact ⟨max C 1, zero_lt_one.trans_le (le_max_right _ _),
     fun x hx ↦ (hC x hx).trans (le_max_left _ _)⟩
+
+/-- The operator norm of the differential `mvfderiv I f` of a map `f` into a normed space is
+uniformly bounded on a compact set on which `f` is `C¹` at every point, for a continuous Riemannian
+metric on the source. The norm of the target need not come from an inner product. -/
+theorem IsCompact.exists_pos_bound_norm_mvfderiv {f : M → F} {K : Set M}
+    (hK : IsCompact K) (hf : ∀ x ∈ K, ContMDiffAt I 𝓘(ℝ, F) 1 f x) :
+    ∃ C > 0, ∀ x ∈ K, ‖mvfderiv I f x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn fun x hx ↦
+    (hf x hx).continuousAt_norm_mvfderiv.continuousWithinAt
+  exact ⟨max C 1, zero_lt_one.trans_le (le_max_right _ _),
+    fun x hx ↦ (Real.le_norm_self _).trans ((hC x hx).trans (le_max_left _ _))⟩
+
+/-- The differential of the extended chart at `y` is uniformly bounded on the part of its source
+that it maps into a compact subset `K` of its target, for a continuous Riemannian metric on `M`. -/
+theorem IsCompact.exists_pos_forall_norm_mvfderiv_extChartAt_le
+    {K : Set E} (hK : IsCompact K) (y : M) (hKe : K ⊆ (extChartAt I y).target) :
+    ∃ C > 0, ∀ y' ∈ (extChartAt I y).source ∩ extChartAt I y ⁻¹' K,
+      ‖mvfderiv I (extChartAt I y) y'‖ ≤ C := by
+  have hS : IsCompact ((extChartAt I y).symm '' K) :=
+    hK.image_of_continuousOn ((continuousOn_extChartAt_symm y).mono hKe)
+  obtain ⟨C, hC0, hC⟩ := hS.exists_pos_bound_norm_mvfderiv (f := extChartAt I y) <| by
+    rintro _ ⟨z, hz, rfl⟩
+    exact contMDiffAt_extChartAt' (extChartAt_source I y ▸ (extChartAt I y).map_target (hKe hz))
+  exact ⟨C, hC0, fun y' hy' ↦ hC y' ⟨_, hy'.2, (extChartAt I y).left_inv hy'.1⟩⟩
 
 /-- **A continuous metric is uniformly equivalent to the norm of the model space** over a compact
 set `K` where the identifications `T_xM = E` are continuous, that is, where `(x, v) ↦ v ∈ T_xM` is

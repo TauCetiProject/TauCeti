@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
+public import Mathlib.CategoryTheory.MorphismProperty.Descent
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
 import Mathlib.CategoryTheory.RepresentedBy
 import TauCeti.CategoryTheory.Yoneda
@@ -81,6 +82,9 @@ on an elliptic curve over an algebraically closed field are related by an elemen
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isPullback`: for an arrow `(E'/S') ⟶ (E/S)`
   of `Ell/B`, `𝒫_{E'/S'}` is the base change of `𝒫_{E/S}` along `S' ⟶ S`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_iff_of_representableBy`: a
+  property which descends along the representing morphisms of a representable problem holds over
+  `Ell/B` as soon as it holds over the representing object.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_surjective_iff`: a relatively
   representable problem is surjective over `Ell/B` exactly when every point of the base of every
   object lies under a scheme over which the base-changed curve carries a level structure.
@@ -90,6 +94,8 @@ on an elliptic curve over an algebraically closed field are related by an elemen
   property stable under base change and composition.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_of_representableBy`: a representable moduli
   problem is rigid.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.homEquiv_symm_base_eq_iff`: morphisms to the base of a
+  representing object classify level structures up to isomorphism.
 
 ## References
 
@@ -290,6 +296,33 @@ theorem hasProperty_iff {W : MorphismProperty Scheme.{u}} :
     D.HasProperty W ↔ ∀ X : EllObj B, W (D.rep X).hom :=
   Iff.rfl
 
+variable {D} in
+/-- A property of morphisms implied by one which `𝒫` has over `Ell/B` is also one which `𝒫` has. -/
+theorem HasProperty.mono {W W' : MorphismProperty Scheme.{u}} (h : D.HasProperty W) (hW : W ≤ W') :
+    D.HasProperty W' :=
+  fun X ↦ hW _ (h X)
+
+variable {D} in
+/-- If `𝒫` has two properties of morphisms over `Ell/B`, it has their conjunction. -/
+theorem HasProperty.inf {W W' : MorphismProperty Scheme.{u}} (h : D.HasProperty W)
+    (h' : D.HasProperty W') : D.HasProperty (W ⊓ W') :=
+  fun X ↦ ⟨h X, h' X⟩
+
+/-- **Properties over `Ell/B` are detected by a rigidifier.** Let `𝒬` be a moduli problem
+represented by `U`, with representing morphisms `𝒬_{E/S} ⟶ S` in `W'`. A property `W` of morphisms
+of schemes which is stable under base change and descends along `W'` holds for `𝒫` over `Ell/B` as
+soon as it holds for the one representing morphism `𝒫_U ⟶ U`. -/
+theorem hasProperty_iff_of_representableBy {W W' : MorphismProperty Scheme.{u}}
+    [W.IsStableUnderBaseChange] [W.DescendsAlong W'] {U : EllObj B} (R : Q.RepresentableBy U)
+    (DQ : Q.RelRepData) (hQ : DQ.HasProperty W') : D.HasProperty W ↔ W (D.rep U).hom := by
+  refine ⟨fun h ↦ h U, fun h X ↦ ?_⟩
+  -- the universal `𝒬`-structure gives an arrow to `U` from the base change of `X` to `𝒬_X`
+  refine MorphismProperty.of_isPullback_of_descendsAlong (Q := W')
+    (D.isPullback (X.baseChangeFunctorHom (DQ.rep X))).flip ?_
+    (D.rep_mem_of_hom (R.homEquiv.symm (DQ.universal X)) h)
+  rw [EllObj.baseChangeFunctorHom_base]
+  exact hQ X
+
 /-- For a property `W` respecting isomorphisms, `HasProperty W` does not depend on the choice of
 representing schemes. -/
 theorem hasProperty_congr (D' : P.RelRepData) (W : MorphismProperty Scheme.{u}) [W.RespectsIso] :
@@ -316,6 +349,14 @@ theorem hasProperty_iff_of_iso (D : P.RelRepData) (D' : Q.RelRepData) (e : P ≅
     D.HasProperty W ↔ D'.HasProperty W :=
   (D.ofIso e).hasProperty_congr D' W
 
+/-- If the base change of `X = (E/S)` to a scheme `T` over `S` carries a `𝒫`-structure, the image of
+`T` in `S` is contained in the image of the representing scheme `𝒫_{E/S}`. -/
+theorem mem_range_rep_hom {X : EllObj B} {T : Over X.base}
+    (α : P.obj (op (X.baseChangeFunctor.obj T))) (p : T.left) :
+    T.hom p ∈ Set.range (D.rep X).hom := by
+  let u := (D.representableBy X).homEquiv.symm α
+  exact ⟨u.left p, by rw [← Scheme.Hom.comp_apply, Over.w u]⟩
+
 /-- **Surjectivity over `Ell/B`.** A relatively representable moduli problem `𝒫` is surjective
 over `Ell/B`, that is, every representing morphism `𝒫_{E/S} ⟶ S` is surjective, exactly when every
 point `s` of the base of every object `(E/S)` lies in the image of a scheme `T` over `S` such that
@@ -325,8 +366,7 @@ theorem hasProperty_surjective_iff :
       s ∈ Set.range T.hom ∧ Nonempty (P.obj (op (X.baseChangeFunctor.obj T))) := by
   refine ⟨fun h X s ↦ ⟨D.rep X, (h X).surj s, ⟨D.universal X⟩⟩, fun h X ↦ ⟨fun s ↦ ?_⟩⟩
   obtain ⟨T, ⟨p, rfl⟩, ⟨α⟩⟩ := h X s
-  let u := (D.representableBy X).homEquiv.symm α
-  exact ⟨u.left p, by rw [← Scheme.Hom.comp_apply, Over.w u]⟩
+  exact D.mem_range_rep_hom α p
 
 variable (B) in
 /-- The trivial moduli problem `[Γ(1)]`, the terminal presheaf `𝟙_` on `Ell/B`, is relatively
@@ -535,6 +575,27 @@ theorem isRigid_of_representableBy {U : EllObj B} (R : P.RepresentableBy U) : P.
   refine EllObj.hom_ext_of_comp (R.homEquiv.symm α) ?_ (hσ.trans (EllObj.id_base X).symm)
   rw [R.comp_homEquiv_symm, Category.id_comp]
   exact congrArg R.homEquiv.symm hα
+
+/-- **Morphisms to a fine moduli scheme classify level structures up to isomorphism.** Let the
+object `U` of `Ell/B` represent `𝒫`. Two elliptic curves with level structure over a `B`-scheme `T`
+define the same morphism from `T` to the base of `U` if and only if they are isomorphic over
+`T`. -/
+theorem homEquiv_symm_base_eq_iff {U : EllObj B} (R : P.RepresentableBy U) {T : Scheme.{u}}
+    (s : T ⟶ B) (E E' : EllipticCurveGeom T) (α : P.obj (op ⟨_, s, E⟩))
+    (α' : P.obj (op ⟨_, s, E'⟩)) :
+    (R.homEquiv.symm α).base = (R.homEquiv.symm α').base ↔
+      ∃ σ : (⟨_, s, E⟩ : EllObj B) ≅ ⟨_, s, E'⟩, σ.hom.base = 𝟙 _ ∧ P.map σ.hom.op α' = α := by
+  constructor
+  · intro h
+    let σ := EllObj.Hom.lift (R.homEquiv.symm α') (R.homEquiv.symm α) (𝟙 _)
+      ((Category.id_comp _).trans h.symm)
+    have hσ : σ.base = 𝟙 T := EllObj.Hom.lift_base _ _ _ _
+    have : IsIso σ := (EllObj.isIso_iff_isIso_base _ σ).mpr (hσ ▸ inferInstance)
+    refine ⟨asIso σ, hσ, R.homEquiv.symm.injective ?_⟩
+    rw [asIso_hom, ← R.comp_homEquiv_symm]
+    exact EllObj.Hom.lift_comp _ _ _ _
+  · rintro ⟨σ, hσ, rfl⟩
+    rw [← R.comp_homEquiv_symm, EllObj.comp_base, hσ, Category.id_comp]
 
 end ModuliProblem
 

@@ -24,6 +24,8 @@ the `k`-th iterate therefore fixes `z` exactly when `a ^ k ≡ 1 [MOD m]`.
 
 * `IsPrimitiveRoot.map_eq_pow`: a monoid endomorphism sending a primitive `n`-th root of
   unity `ζ` to `ζ ^ j` sends every `n`-th root of unity `μ` to `μ ^ j`.
+* `IsPrimitiveRoot.forall_restrictRootsOfUnity_eq_self_iff`: a monoid endomorphism fixes every
+  `n`-th root of unity exactly when it fixes a primitive one.
 * `IsPrimitiveRoot.iterate_map_eq_self_iff_modEq`: if `f z = z ^ a` for a primitive `m`-th root of
   unity `z` with `0 < m`, then `f^[k]` fixes `z` exactly when `a ^ k ≡ 1 [MOD m]`.
 -/
@@ -39,6 +41,17 @@ theorem IsPrimitiveRoot.map_eq_pow {R : Type*} [CommRing R] [IsDomain R] {F : Ty
     σ μ = μ ^ j := by
   obtain ⟨i, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hμ
   rw [map_pow, hσ, ← pow_mul, ← pow_mul, Nat.mul_comm]
+
+/-- A monoid endomorphism of a domain fixes every `n`-th root of unity exactly when it fixes one
+primitive `n`-th root of unity. -/
+theorem IsPrimitiveRoot.forall_restrictRootsOfUnity_eq_self_iff {R F : Type*} [CommRing R]
+    [IsDomain R] [FunLike F R R] [MonoidHomClass F R R] {n : ℕ} [NeZero n] {ζ : R}
+    (hζ : IsPrimitiveRoot ζ n) (σ : F) :
+    (∀ μ : rootsOfUnity n R, _root_.restrictRootsOfUnity σ n μ = μ) ↔ σ ζ = ζ := by
+  refine ⟨fun h ↦ ?_, fun h μ ↦ rootsOfUnity.coe_injective ?_⟩
+  · simpa using congrArg (fun μ : rootsOfUnity n R ↦ ((μ : Rˣ) : R)) (h hζ.toRootsOfUnity)
+  · simpa using hζ.map_eq_pow (j := 1) σ (by rw [h, pow_one])
+      ((mem_rootsOfUnity' n (μ : Rˣ)).1 μ.property)
 
 /-- If `0 < m` and a monoid endomorphism `f` sends a primitive `m`-th root of unity `z` to `z ^ a`,
 then its `k`-th iterate fixes `z` exactly when `a ^ k ≡ 1 [MOD m]`. -/

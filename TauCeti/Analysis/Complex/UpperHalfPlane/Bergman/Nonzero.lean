@@ -111,7 +111,7 @@ theorem memLp_add_I_pow_inv_upperHalfPlaneWeightedMeasure {α : ℝ} (hα : -1 <
       (upperHalfPlaneWeightedMeasure α) :=
     (by fun_prop : Measurable fun z : ℂ ↦ ((z + I) ^ m)⁻¹).aestronglyMeasurable
   rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hmeas,
-    upperHalfPlaneWeightedMeasure_def, lintegral_weightedAreaMeasure (by fun_prop) (by fun_prop),
+    upperHalfPlaneWeightedMeasure_def, lintegral_weightedAreaMeasure (by fun_prop),
     coe_upperHalfPlaneOpens]
   -- Bound the integrand on the upper half-plane by `G (re z, im z)`.
   have hbound : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet,

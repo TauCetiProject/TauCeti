@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Set.PowersetCard
@@ -53,6 +54,8 @@ because a `k`-element set has `C(k, j + 1) ≠ 0` subsets of size `j + 1`.
 * `Finset.card_filter_subset_eq_iff_sum_eq_mul_sum`: uniform containment counts in a sample
   are equivalent to density-scaled sums on the corresponding inclusion-row span.
 * `Finset.sum_containsVec_insert`, `Finset.span_range_containsVec_mono`: the spans are nested.
+* `Finset.span_range_containsVec_mul`: for `i + j ≤ k`, the pointwise products of the functions in
+  `U_i` and in `U_j` span `U_(i + j)`.
 * `Finset.span_image_containsVec_ssubset_le`: for `j ≤ k`, the indicators of the proper subsets
   of a set with at most `j + 1` elements lie in the span of the indicators of the `j`-sets.
 * `Finset.span_range_containsVec_self_eq_top`: the vectors `T.containsVec k` with `#T = k` span
@@ -332,6 +335,30 @@ theorem span_range_containsVec_mono [Finite α] {i j k : ℕ} (hij : i ≤ j) (h
       ⟨⟨insert a T.val, ?_⟩, rfl⟩)
     rw [Set.powersetCard.mem_iff, card_insert_of_notMem (by simpa using ha),
       Set.powersetCard.card_eq T]
+
+omit [Fintype α] in
+/-- For `i + j ≤ k`, the pointwise products of a function in the span of the indicators of the
+`i`-element subsets and one in the span of the indicators of the `j`-element subsets span exactly
+the span of the indicators of the `(i + j)`-element subsets. -/
+theorem span_range_containsVec_mul [Finite α] {i j k : ℕ} (hk : i + j ≤ k) :
+    Submodule.span ℝ (Set.range fun T : Set.powersetCard α i => T.val.containsVec k) *
+        Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) =
+      Submodule.span ℝ (Set.range fun T : Set.powersetCard α (i + j) => T.val.containsVec k) := by
+  rw [Submodule.span_mul_span]
+  refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_mono ?_)
+  · rintro _ ⟨_, ⟨S, rfl⟩, _, ⟨T, rfl⟩, rfl⟩
+    have hST : #(S.val ∪ T.val) ≤ i + j := by
+      simpa only [Set.powersetCard.card_eq] using card_union_le S.val T.val
+    simp only [containsVec_mul]
+    exact span_range_containsVec_mono hST hk
+      (Submodule.subset_span ⟨Set.powersetCard.ofCard rfl, rfl⟩)
+  · rintro _ ⟨T, rfl⟩
+    obtain ⟨S, hST, hS⟩ := exists_subset_card_eq (s := T.val) (n := i)
+      (by rw [Set.powersetCard.card_eq]; omega)
+    have hTS : #(T.val \ S) = j := by
+      rw [card_sdiff_of_subset hST, hS, Set.powersetCard.card_eq, Nat.add_sub_cancel_left]
+    refine ⟨_, ⟨Set.powersetCard.ofCard hS, rfl⟩, _, ⟨Set.powersetCard.ofCard hTS, rfl⟩, ?_⟩
+    simp only [containsVec_mul, Set.powersetCard.val_ofCard, union_sdiff_of_subset hST]
 
 omit [Fintype α] in
 /-- For `j ≤ k`, the indicators `S.containsVec k` of the proper subsets `S` of a set with at most

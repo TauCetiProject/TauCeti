@@ -34,10 +34,10 @@ The threshold `F♯` controls the rationality of the Fourier coefficients of a n
 controls a congruence modulo `4` read at the level `lcm(N, 4)`, and `H♯` combines both. At level
 `0` all three are `0`, as a total-function convention.
 
-Bennett and Siksek state the same comparisons with the cruder majorants
-`(μ(N) / 6 + 1) ^ (2 g⁺(N))` and `(μ(lcm(N, 4)) / 6 + 1) ^ 2`, and this file proves that the
-sharp thresholds lie below them. For `μ(N) ≥ 6` this is `√x ≤ x` at `x ≥ 1`; when `μ(N) < 6`,
-that is at `N = 1, 2, 3`, the Sturm bound gives `g⁺(N) = 0` and both sides equal `1`.
+These are the functions `F`, `G` and `H` of Bennett and Siksek. Leaving out the square roots gives
+the cruder majorants `(μ(N) / 6 + 1) ^ (2 g⁺(N))` and `(μ(lcm(N, 4)) / 6 + 1) ^ 2`, and this file
+proves that the sharp thresholds lie below them. For `μ(N) ≥ 6` this is `√x ≤ x` at `x ≥ 1`; when
+`μ(N) < 6`, that is at `N = 1, 2, 3`, the Sturm bound gives `g⁺(N) = 0` and both sides equal `1`.
 
 ## Main definitions
 
@@ -53,7 +53,7 @@ that is at `N = 1, 2, 3`, the Sturm bound gives `g⁺(N) = 0` and both sides equ
 * `TauCeti.sharpH_lt_iff`: `H♯(N) < x` if and only if `F♯(N) < x` and `G♯(N) < x`.
 * `TauCeti.sharpF_le_index_div_six_add_one_pow`,
   `TauCeti.sharpG_le_index_lcm_four_div_six_add_one_sq`, `TauCeti.sharpH_le_max`: the comparison
-  with Bennett and Siksek's majorants.
+  with the majorants without square roots.
 * `TauCeti.sharpF_one`, `TauCeti.sharpG_one`, `TauCeti.sharpG_four`, `TauCeti.sharpG_eleven`,
   `TauCeti.sharpH_one`: the values `1`, `4`, `4`, `13 + 4√3` and `4`.
 
@@ -62,7 +62,8 @@ that is at `N = 1, 2, 3`, the Sturm bound gives `g⁺(N) = 0` and both sides equ
 * A. Kraus, *Majorations effectives pour l'équation de Fermat généralisée*, Canad. J. Math. 49
   (1997), 1139–1161, §3.1, equations (7)–(9).
 * M. A. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
-  sums*, Ann. of Math. 191 (2020), 355–392, §2, the definitions of `F`, `G` and `H`.
+  sums*, Ann. of Math. 191 (2020), 355–392, §2, p. 360, the definitions of `F`, `G` and `H`; also
+  arXiv:1709.01022v1, §2.
 -/
 
 public section
@@ -203,9 +204,9 @@ theorem sharpH_one : sharpH 1 = 4 := by
   rw [sharpH_def, sharpF_one, sharpG_one]
   norm_num
 
-/-! ### Comparison with Bennett and Siksek's majorants -/
+/-! ### Comparison with the majorants without square roots -/
 
-/-- **`F♯` lies below Bennett and Siksek's majorant**:
+/-- **`F♯` lies below the majorant without square roots**:
 `F♯(N) ≤ (μ(N) / 6 + 1) ^ (2 g⁺(N))`. For `μ(N) ≥ 6` this is `√x ≤ x` at `x ≥ 1`; otherwise
 `g⁺(N) = 0` and both sides are `1`. -/
 theorem sharpF_le_index_div_six_add_one_pow (N : ℕ) [NeZero N] :
@@ -219,7 +220,7 @@ theorem sharpF_le_index_div_six_add_one_pow (N : ℕ) [NeZero N] :
     gcongr
     exact Real.sqrt_le_self_iff.mpr (Or.inr h1)
 
-/-- **`G♯` lies below Bennett and Siksek's majorant**:
+/-- **`G♯` lies below the majorant without square roots**:
 `G♯(N) ≤ (μ(lcm(N, 4)) / 6 + 1) ^ 2`. This holds at every level, since `μ(lcm(N, 4)) ≥ 6` for
 `N > 0`. -/
 theorem sharpG_le_index_lcm_four_div_six_add_one_sq (N : ℕ) :
@@ -231,7 +232,8 @@ theorem sharpG_le_index_lcm_four_div_six_add_one_sq (N : ℕ) :
   gcongr
   exact Real.sqrt_le_self_iff.mpr (Or.inr (one_le_index_Gamma0_lcm_four_div_six hN))
 
-/-- **`H♯` lies below Bennett and Siksek's majorant** `H = max(F, G)`. -/
+/-- **`H♯` lies below the majorant without square roots**, which is the maximum of the majorants of
+`F♯` and `G♯`. -/
 theorem sharpH_le_max (N : ℕ) [NeZero N] :
     sharpH N ≤ max ((((Gamma0 N).index : ℝ) / 6 + 1) ^ (2 * newDimension N))
       ((((Gamma0 (N.lcm 4)).index : ℝ) / 6 + 1) ^ 2) :=

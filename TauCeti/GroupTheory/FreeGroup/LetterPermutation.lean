@@ -1,0 +1,57 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Group.End
+public import Mathlib.GroupTheory.FreeGroup.Reduce
+import TauCeti.Geometry.Group.WordMetric.Free
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
+
+/-!
+# Automorphisms of a free group that permute the letters
+
+The letters of `FreeGroup α` are the free generators and their inverses, the elements `mk [w]` for
+`w : α × Bool`. An automorphism that preserves the word length permutes the letters, and it is
+compatible with first letters (`MonoidHom.apply_mem_startsWith_iff`).
+
+Permuting the free generators and inverting some of them gives enough automorphisms preserving the
+word length to move any letter to any other. So a law on `FreeGroup α` that is invariant under these
+automorphisms, such as the step law of the simple random walk, treats all the letters alike.
+
+## Main results
+
+* `FreeGroup.exists_mulAut_apply_mk_singleton_eq`: the automorphisms preserving the word length act
+  transitively on the letters.
+-/
+
+public section
+
+namespace FreeGroup
+
+variable {α : Type*} [DecidableEq α]
+
+/-- **Transitivity on letters.** For any two letters of a free group there is an automorphism that
+preserves the word length and sends the first letter to the second. -/
+theorem exists_mulAut_apply_mk_singleton_eq (w w' : α × Bool) :
+    ∃ e : MulAut (FreeGroup α), (∀ g, norm (e g) = norm g) ∧ e (mk [w]) = mk [w'] := by
+  obtain ⟨a, s⟩ := w
+  obtain ⟨b, t⟩ := w'
+  -- Swap the generators `a` and `b`, and then invert `b` if the signs differ.
+  let σ : MulAut (FreeGroup α) := TauCeti.FreeGroup.permAut (Equiv.swap a b)
+  have hσ : ∀ g, norm (σ g) = norm g := σ.freeGroupNorm_apply (by simp [σ])
+  have hι : ∀ g, norm (TauCeti.FreeGroup.invertAut b g) = norm g := by
+    refine MulEquiv.freeGroupNorm_apply _ fun c ↦ ?_
+    rw [TauCeti.FreeGroup.invertAut_of]
+    split_ifs <;> simp
+  have hσa : σ (of a) = of b := by simp [σ]
+  by_cases hst : s = t
+  · subst hst
+    refine ⟨σ, hσ, ?_⟩
+    cases s <;> simp [mk_eq_inv_of, mk_eq_of, hσa]
+  · refine ⟨TauCeti.FreeGroup.invertAut b * σ, fun g ↦ by rw [MulAut.mul_apply, hι, hσ], ?_⟩
+    cases s <;> cases t <;> simp_all [mk_eq_inv_of, mk_eq_of]
+
+end FreeGroup

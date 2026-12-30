@@ -73,8 +73,7 @@ example : (twoStateEquilibrium half quarter).real {false} * half = 1 / 6 ∧
 
 -- Kac's formula: the mean return time to `false` is `(1 - a) + a (1 + 1/b) = 3`.
 example : (twoStateChain half quarter).meanReturnTime false = 3 := by
-  rw [twoStateChain_meanReturnTime_false half quarter
-    (fun h => by simpa [coe_quarter] using congrArg Subtype.val h), coe_half, coe_quarter]
+  rw [twoStateChain_meanReturnTime_false half quarter quarter_ne_zero, coe_half, coe_quarter]
   norm_num
 
 -- Started at `false`, the distance to equilibrium is `(4/3) · 4⁻ⁿ`.

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Op
-public import Mathlib.CategoryTheory.Pi.Basic
+public import TauCeti.CategoryTheory.Pi.Basic
 public import Mathlib.CategoryTheory.Whiskering
 
 /-!
@@ -17,7 +17,7 @@ For any type of directions, a subset with decidable membership and any target ca
 is unchanged, so in particular the vertices are unchanged. The theorem
 `multisimplicialOp_comp_self` gives the involution law. Reversing no directions gives the identity.
 The reversal defines a self-equivalence. For one direction, evaluation identifies
-this reversal with the ordinary simplicial reversal.
+this reversal with the ordinary simplicial reversal via `Pi.uniqueEquivalence`.
 When a diagram of categories admits partial adjoints along the directions in `J`,
 taking those adjoints reverses the selected edges. The resulting diagram is indexed
 by `X^{op_J}`, the reversal constructed here.
@@ -152,32 +152,16 @@ def multisimplicialOpEquivalence :
 instance : (multisimplicialOp J C).IsEquivalence :=
   (multisimplicialOpEquivalence J C).isEquivalence_functor
 
-/-- Evaluation at the unique direction, with inverse the constant tuple functor. -/
-@[simps]
-def singleDirectionEquivalence :
-    (Unit → SimplexCategoryᵒᵖ) ≌ SimplexCategoryᵒᵖ where
-  functor := Pi.eval (fun _ : Unit => SimplexCategoryᵒᵖ) ()
-  inverse := Functor.pi' (fun _ : Unit => 𝟭 (SimplexCategoryᵒᵖ))
-  unitIso := NatIso.ofComponents (fun n => Pi.isoMk fun i => by
-    cases i
-    exact Iso.refl (n ())) (by
-      intro n m f
-      apply Pi.ext
-      intro i
-      cases i
-      exact (Category.comp_id (f ())).trans (Category.id_comp (f ())).symm)
-  counitIso := Functor.pi'CompEval _ ()
-
 /-- Evaluating the reversal in the unique direction gives ordinary simplex reversal. -/
 @[simps!]
 def multisimplicialRevEvalIso [DecidablePred (· ∈ (Set.univ : Set Unit))] :
-    multisimplicialRev Set.univ ⋙ singleDirectionEquivalence.functor ≅
-      singleDirectionEquivalence.functor ⋙ SimplexCategory.rev.op :=
+    multisimplicialRev Set.univ ⋙ (Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor ≅
+      (Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor ⋙ SimplexCategory.rev.op :=
   NatIso.ofComponents (fun n =>
     -- Both composites evaluate the unchanged degree in the unique direction.
     (Iso.refl (n ()) :
-      (multisimplicialRev Set.univ ⋙ singleDirectionEquivalence.functor).obj n ≅
-        (singleDirectionEquivalence.functor ⋙ SimplexCategory.rev.op).obj n)) (by
+      (multisimplicialRev Set.univ ⋙ (Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor).obj n ≅
+        ((Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor ⋙ SimplexCategory.rev.op).obj n)) (by
     intro n m f
     -- Evaluation projects the tuple of maps to its unique coordinate.
     let a : n () ⟶ m () := (multisimplicialRev Set.univ).map f ()
@@ -191,8 +175,8 @@ the unique direction. -/
 @[simps!]
 def multisimplicialOpSingleDirectionIso [DecidablePred (· ∈ (Set.univ : Set Unit))] :
     SimplicialObject.opFunctor (C := C) ⋙
-      (Functor.whiskeringLeft _ _ C).obj singleDirectionEquivalence.functor ≅
-    (Functor.whiskeringLeft _ _ C).obj singleDirectionEquivalence.functor ⋙
+      (Functor.whiskeringLeft _ _ C).obj (Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor ≅
+    (Functor.whiskeringLeft _ _ C).obj (Pi.uniqueEquivalence Unit SimplexCategoryᵒᵖ).functor ⋙
       multisimplicialOp Set.univ C :=
   (Functor.whiskeringLeftObjCompIso _ _).symm ≪≫
     (Functor.whiskeringLeft _ _ C).mapIso multisimplicialRevEvalIso.symm ≪≫

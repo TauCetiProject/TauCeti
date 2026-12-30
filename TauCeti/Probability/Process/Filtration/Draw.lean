@@ -17,9 +17,11 @@ For a process `X : ℕ → Ω → ι` with measurable values, `drawFiltration X 
 `σ(X 0, …, X (n - 1))` of the values strictly before time `n`. It is the natural filtration of
 `X` delayed by one step: the value `X i` becomes measurable at time `i + 1`
 (`measurable_drawFiltration`), and `drawFiltration X hX` is the least filtration with this
-property (`drawFiltration_le_iff`). At time `n` it is the preimage of the product σ-algebra under
-the prefix map `ω ↦ (X 0 ω, …, X (n - 1) ω)` (`drawFiltration_eq_comap`), and the prefix events
-`{ω | ∀ i : Fin n, X i ω = w i}` are measurable at time `n`
+property (`drawFiltration_le_iff`). A process computed recursively from its own past and a fresh
+input at each time is adapted, with the same delay, to the filtration of the inputs
+(`measurable_drawFiltration_of_forall_eq`). At time `n` the filtration is the preimage of the
+product σ-algebra under the prefix map `ω ↦ (X 0 ω, …, X (n - 1) ω)` (`drawFiltration_eq_comap`),
+and the prefix events `{ω | ∀ i : Fin n, X i ω = w i}` are measurable at time `n`
 (`measurableSet_drawFiltration_prefix`).
 
 For independent draws, every draw at a time `m ≥ n` is independent of `drawFiltration X hX n`
@@ -77,6 +79,22 @@ theorem drawFiltration_eq_comap (X : ℕ → Ω → ι) (hX : ∀ i, Measurable 
 theorem measurable_drawFiltration {X : ℕ → Ω → ι} (hX : ∀ i, Measurable (X i)) {i n : ℕ}
     (hin : i < n) : Measurable[drawFiltration X hX n] (X i) :=
   Measurable.of_comap_le (le_iSup₂_of_le i hin le_rfl)
+
+/-- A process `X` driven by inputs `U`, where `X n` is a measurable function of the earlier values
+`X 0, …, X (n - 1)` and of the input `U n`, is adapted to the filtration of the inputs with one
+step of delay: `X n` is measurable for `σ(U 0, …, U n)`. -/
+theorem measurable_drawFiltration_of_forall_eq {α : Type*} [MeasurableSpace α] {U : ℕ → Ω → ι}
+    (hU : ∀ i, Measurable (U i)) {X : ℕ → Ω → α} {g : (n : ℕ) → (Fin n → α) → ι → α}
+    (hg : ∀ n, Measurable fun q : (Fin n → α) × ι => g n q.1 q.2)
+    (hX : ∀ n ω, X n ω = g n (fun i : Fin n => X i ω) (U n ω)) (n : ℕ) :
+    Measurable[drawFiltration U hU (n + 1)] (X n) := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    have hP : Measurable[drawFiltration U hU (n + 1)] fun ω (j : Fin n) => X j ω :=
+      @Measurable.of_eval _ _ _ (drawFiltration U hU (n + 1)) _ _ fun j =>
+        (ih j j.isLt).mono ((drawFiltration U hU).mono (by omega)) le_rfl
+    rw [show X n = fun ω => g n (fun j : Fin n => X j ω) (U n ω) from funext (hX n)]
+    exact (hg n).comp (hP.prodMk (measurable_drawFiltration hU n.lt_succ_self))
 
 /-- The filtration of past draws is the least filtration in which each draw at time `i`
 is measurable at time `i + 1`. -/

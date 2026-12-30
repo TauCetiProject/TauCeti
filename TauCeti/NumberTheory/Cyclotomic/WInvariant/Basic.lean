@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.RootsOfUnity.Twist
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Group.Primary.Card
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.Separable.SimpleRoot
@@ -54,6 +55,9 @@ closed, and `w_0(F)` then has the junk value `0`.
   is the group of all roots of unity of `K`.
 * `TauCeti.WInvariant.mem_iff_forall_cyclotomicCharacter`: the description of the `ℓ`-primary part
   by the `ℓ`-adic cyclotomic character.
+* `TauCeti.WInvariant.mem_iff_of_forall_exists_apply_eq_pow`: if `Gal(K/F)` acts on a root of unity
+  through the powers of a Frobenius element `ζ ↦ ζ ^ q`, it lies in `W_i(F)` exactly when it is
+  killed by `q ^ |i| - 1`.
 * `TauCeti.WInvariant.isInternal_primary`: `W_i(F)` is the direct sum of its primary parts.
 * `TauCeti.WInvariant.natCard_primary`: the `ℓ`-primary part of a finite `W_i(F)` has order the
   full power of `ℓ` dividing `w_i(F)`.
@@ -135,6 +139,33 @@ variable (F K) in
 theorem zero_eq_top : WInvariant F K 0 = ⊤ :=
   Representation.invariants_eq_top _
 
+/-- **`W_i(F)` through a Frobenius element.** Let `x` be a root of unity of `K` such that some
+automorphism `φ` of `K / F` raises `x` to the `q`-th power and every automorphism raises `x` to a
+power of the form `q ^ k`. Then `x` lies in `W_i(F)` exactly when it is killed by `q ^ |i| - 1`. -/
+theorem mem_iff_of_forall_exists_apply_eq_pow {q : ℕ} {x : Additive (CommGroup.torsion Kˣ)}
+    {φ : Gal(K/F)} (hφ : φ ((x.toMul : Kˣ) : K) = ((x.toMul : Kˣ) : K) ^ q)
+    (h : ∀ σ : Gal(K/F), ∃ k : ℕ, σ ((x.toMul : Kˣ) : K) = ((x.toMul : Kˣ) : K) ^ q ^ k) :
+    x ∈ WInvariant F K i ↔ (q ^ i.natAbs - 1) • x = 0 := by
+  obtain ⟨n, hn, hi⟩ : ∃ n : ℕ, WInvariant F K i = WInvariant F K n ∧ i.natAbs = n := by
+    obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg i
+    · exact ⟨n, rfl, by simp⟩
+    · exact ⟨n, neg_eq F K n, by simp⟩
+  obtain rfl | hq := q.eq_zero_or_pos
+  · -- For `q = 0` the automorphism `φ` sends `x` to `1`, so `x` is trivial.
+    have hx : x = 0 := by
+      ext
+      simpa using hφ
+    simp [hx]
+  rw [hn, hi, sub_nsmul _ (Nat.one_le_pow _ _ hq), one_nsmul, add_neg_eq_zero,
+    mem_iff_forall_rootsOfUnityTwist_apply]
+  refine ⟨fun hx ↦ ?_, fun hx σ ↦ ?_⟩
+  · rw [← rootsOfUnityTwist_natCast_apply_of_smul_eq_pow ((AlgEquiv.smul_def φ _).trans hφ) n]
+    exact hx _
+  · obtain ⟨k, hk⟩ := h σ
+    rw [rootsOfUnityTwist_natCast_apply_of_smul_eq_pow ((AlgEquiv.smul_def σ _).trans hk) n,
+      ← pow_mul, mul_comm, pow_mul]
+    rw [pow_smul_eq_of_smul_eq (μ := (1 : ℕ)) (by rw [hx, one_nsmul]) k, one_pow, one_nsmul]
+
 /-- `W_i(F) ⊆ W_j(F)` when `i` divides `j`. -/
 theorem le_of_dvd {j : ℤ} (h : i ∣ j) : WInvariant F K i ≤ WInvariant F K j := by
   obtain ⟨k, rfl⟩ := h
@@ -143,6 +174,14 @@ theorem le_of_dvd {j : ℤ} (h : i ∣ j) : WInvariant F K i ≤ WInvariant F K 
   intro σ
   rw [mul_comm, zpow_mul]
   exact hx (σ ^ k)
+
+/-- If some positive integer `n` kills `W_i(F)`, then `W_i(F)` is finite: it is contained in the
+group of `n`-th roots of unity of `K`. -/
+theorem finite_of_forall_nsmul_eq_zero {n : ℕ} [NeZero n]
+    (h : ∀ x ∈ WInvariant F K i, n • x = 0) : Finite (WInvariant F K i) := by
+  refine .of_injective (fun x ↦ (⟨_, nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1
+    (h x x.property)⟩ : rootsOfUnity n K)) fun x y hxy ↦ ?_
+  simpa using hxy
 
 /-- `W_i(F)` is cyclic when it is finite. -/
 instance isAddCyclic [Finite (WInvariant F K i)] : IsAddCyclic (WInvariant F K i) := by
@@ -277,5 +316,23 @@ theorem wInvariant_eq_prod_primary [Finite (WInvariant F K i)] :
   refine (Nat.prod_primeFactors_pow_factorization Nat.card_pos.ne').trans ?_
   exact Finset.prod_congr rfl fun ℓ hℓ ↦
     (WInvariant.natCard_primary F K i (Nat.prime_of_mem_primeFactors hℓ)).symm
+
+variable {F K i} in
+/-- **`w_i(F)` from finitely many primary parts.** When `W_i(F)` is finite, `w_i(F)` is the product
+of the orders of the `ℓ`-primary parts over any finite set `S` of primes containing all `ℓ` with
+nontrivial `ℓ`-primary part. -/
+theorem wInvariant_eq_prod_primary_of_forall_notMem [Finite (WInvariant F K i)] {S : Finset ℕ}
+    (hS : ∀ ℓ ∈ S, ℓ.Prime) (h : ∀ ℓ, ℓ.Prime → ℓ ∉ S → WInvariant.primary F K i ℓ = ⊥) :
+    wInvariant F K i = ∏ ℓ ∈ S, Nat.card (WInvariant.primary F K i ℓ) := by
+  rw [wInvariant_eq_prod_primary]
+  refine Finset.prod_subset (fun ℓ hℓ ↦ ?_) fun ℓ hℓ hn ↦ ?_
+  · -- For a prime divisor `ℓ` of `w_i(F)`, the `ℓ`-primary part is not trivial.
+    have hp := Nat.prime_of_mem_primeFactors hℓ
+    by_contra hn
+    have hcard := WInvariant.natCard_primary F K i hp
+    rw [h ℓ hp hn, Nat.card_unique, eq_comm, Nat.pow_eq_one] at hcard
+    exact hcard.elim hp.ne_one (Finsupp.mem_support_iff.1 (by simpa using hℓ))
+  · rw [WInvariant.natCard_primary F K i (hS ℓ hℓ),
+      Finsupp.notMem_support_iff.1 (by simpa using hn), pow_zero]
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -17,9 +18,11 @@ target maps the tangent image by the canonical tangent-space equivalence. These 
 pointwise conditions on tangent images be checked in open submanifolds. Since the differential of
 the inclusion of an open subset is the identity of the model space, restricting a map to an open
 source, or following a map into an open target by the inclusion, does not change its differential
-applied to a tangent vector. Differentiability itself is local, so a map and its restriction to
-an open source have vanishing differentials at the same points, with no differentiability
-assumption. The same holds for the differential `mvfderiv` of a vector-valued function
+applied to a tangent vector. As a linear map, the differential of the restriction is that of the map
+composed with that of the inclusion (`TauCeti.Manifold.mfderiv_comp_subtype_val`).
+Differentiability itself is local, so a map and its restriction to an open source have vanishing
+differentials at the same points, with no differentiability assumption. The same holds for the
+differential `mvfderiv` of a vector-valued function
 (`TauCeti.Manifold.mvfderiv_comp_subtype_val`). Conversely, extending a map on an open subset to
 the whole manifold, by arbitrary values off the subset, changes neither its smoothness nor its
 differential at the points of the subset (`TauCeti.contMDiffAt_extend_subtypeVal_iff`,
@@ -37,6 +40,10 @@ differential of the inclusion of an open subset leaves it unchanged
 (`ContinuousLinearMap.comp_mfderiv_subtype_val`), and the restriction of a continuous linear map
 to an open subset of its domain has that map as its differential
 (`ContinuousLinearMap.mvfderiv_comp_subtype_val`).
+
+For a map `f` from a normed space and a scalar `c ≠ 0`, the map `t ↦ f (a + c • t)` on an open
+subset has surjective differential at every point `x` where `f` has surjective differential at
+`a + c • x` (`TauCeti.Manifold.surjective_mfderiv_comp_const_add_smul_subtype_val`).
 
 A map read in the coordinate of a chart of the maximal atlas, `x ↦ g (e x)`, is differentiable on
 every open subset of the chart's source where `g` is differentiable at the chart image
@@ -63,6 +70,15 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
   [TopologicalSpace N] [ChartedSpace H' N]
 
+/-- The differential of the restriction of a map to an open source is the differential of the map
+composed with that of the inclusion. No differentiability is assumed: where the map is not
+differentiable, neither is its restriction. -/
+theorem mfderiv_comp_subtype_val {U : Opens N} (f : N → M) (x : U) :
+    mfderiv J I (f ∘ (Subtype.val : U → N)) x =
+      (mfderiv J I f (x : N)).comp (mfderiv J J (Subtype.val : U → N) x) :=
+  ContinuousLinearMap.ext fun v ↦ (mfderiv_comp_subtype_val_apply v).trans
+    (congrArg (mfderiv J I f (x : N)) (mfderiv_subtype_val_apply x v).symm)
+
 /-- Restricting a map to an open source preserves its tangent image. No differentiability is
 assumed: where the map is not differentiable, neither is its restriction. -/
 theorem range_mfderiv_comp_subtype_val {U : Opens N} {f : N → M} (x : U) :
@@ -80,6 +96,18 @@ theorem injective_mfderiv_comp_subtype_val_iff {U : Opens N} {f : N → M} {x : 
   simp only [Function.Injective, mfderiv_comp_subtype_val_apply]
   -- The tangent spaces at the subtype point and its ambient point are definitionally equal.
   exact Iff.rfl
+
+/-- If a map `f` from a normed space has surjective differential at `a + c • x`, where `c ≠ 0`, then
+the map `t ↦ f (a + c • t)` on an open subset has surjective differential at `x`. -/
+theorem surjective_mfderiv_comp_const_add_smul_subtype_val {U : Opens E} {f : E → N} {a : E}
+    {c : 𝕜} {x : U} (hf : Function.Surjective (mfderiv 𝓘(𝕜, E) J f (a + c • (x : E))))
+    (hc : c ≠ 0) :
+    Function.Surjective (mfderiv 𝓘(𝕜, E) J (fun t : U ↦ f (a + c • (t : E))) x) := by
+  refine LinearMap.range_eq_top.1 ((range_mfderiv_comp_subtype_val
+    (f := fun t : E ↦ f (a + c • t)) x).trans (LinearMap.range_eq_top.2 fun w ↦ ?_))
+  obtain ⟨u, hu⟩ := hf (c⁻¹ • w)
+  exact ⟨u, (mfderiv_comp_const_add_smul_apply f a (x : E) c u).trans
+    ((congrArg (c • ·) hu).trans (smul_inv_smul₀ hc w))⟩
 
 /-- Inclusion of an open target transports the tangent image by the canonical tangent-space
 equivalence. No differentiability is assumed: where the map is not differentiable, neither is

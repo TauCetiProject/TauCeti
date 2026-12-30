@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.MeasureTheory.Function.Lp.One
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Hölder estimates for pointwise pairings
@@ -52,6 +53,9 @@ integration-by-parts arguments:
   continuous on `K` is integrable.
 * `ContinuousLinearMap.norm_holder_le`: Hölder's inequality `‖B.holder r f g‖ ≤ ‖f‖ * ‖g‖` for a
   bilinear map `B` with `‖B x y‖ ≤ ‖x‖ * ‖y‖`.
+* `ContinuousLinearMap.norm_holder_precompL_le`: Hölder's inequality
+  `‖x ↦ B (f x ·) (g x)‖_r ≤ ‖B‖ ‖f‖_p ‖g‖_q` for a field `f` of continuous linear maps composed
+  with a bilinear map `B`.
 * `TauCeti.enorm_integral_smul_le`: Hölder's inequality `‖∫ a • f‖ ≤ ‖a‖_p ‖f‖_q` for the
   Bochner integral of a pointwise scalar multiple, for any boundedly acting scalars, and
   `TauCeti.enorm_integral_clm_apply_le`: `‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ`
@@ -68,7 +72,9 @@ integration-by-parts arguments:
   Hölder's inequality `‖h‖_r ≤ c ‖f‖_p ‖g‖_q` for a function `h` with `‖h‖ ≤ c ‖f‖ ‖g‖` almost
   everywhere.
 * `TauCeti.lintegral_enorm_mul_enorm_le`: Hölder's inequality `∫ ‖f‖ ‖g‖ ≤ ‖f‖_p ‖g‖_q` for
-  the lower integral of a product of norms, for `1/p + 1/q = 1`.
+  the lower integral of a product of norms, for `1/p + 1/q = 1`, and
+  `TauCeti.lintegral_ofReal_rpow_norm_mul_enorm_le`: `∫ ‖f‖ ^ t ‖g‖ ≤ ‖f‖_q ^ t ‖g‖_b` for
+  `t/q + 1/b = 1`, including `t = 0`.
 * `TauCeti.lintegral_enorm_mul_enorm_mul_enorm_le`, its Bochner form
   `TauCeti.integral_norm_mul_norm_mul_norm_le` and
   `MeasureTheory.MemLp.integrable_norm_mul_norm_mul_norm`: Hölder's inequality in three factors,
@@ -356,6 +362,22 @@ theorem norm_holder_le {α 𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [N
   exact mul_le_of_le_one_left hf
     (B.opNorm_le_bound₂ zero_le_one fun x y ↦ by simpa only [one_mul] using hB x y)
 
+/-- **Hölder's inequality** `‖(precompL E B).holder r f g‖ ≤ ‖B‖ * ‖f‖ * ‖g‖` for the pointwise
+composition `x ↦ B (f x ·) (g x)` of a field `f` of continuous linear maps with a bilinear map
+`B`. -/
+theorem norm_holder_precompL_le {α 𝕜 E F G H : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    {mα : MeasurableSpace α} {μ : Measure α} {p q r : ℝ≥0∞} [p.HolderTriple q r]
+    (B : F →L[𝕜] G →L[𝕜] H) (f : Lp (E →L[𝕜] F) p μ) (g : Lp G q μ) :
+    ‖(precompL E B).holder r f g‖ ≤ ‖B‖ * ‖f‖ * ‖g‖ := by
+  -- Without `Fact (1 ≤ p)` the norm on `Lp` is not a group norm, so `norm_nonneg` is unavailable.
+  have hf : 0 ≤ ‖f‖ := by rw [Lp.norm_def]; exact ENNReal.toReal_nonneg
+  have hg : 0 ≤ ‖g‖ := by rw [Lp.norm_def]; exact ENNReal.toReal_nonneg
+  refine (norm_holder_apply_apply_le _ f g).trans ?_
+  gcongr
+  exact norm_precompL_le E B
+
 end ContinuousLinearMap
 
 namespace MeasureTheory.Lp
@@ -487,9 +509,9 @@ theorem eLpNorm_le_mul_eLpNorm_mul_eLpNorm_of_ae_eNorm_le {α ε ε' ε'' : Type
 
 end MeasureTheory.AEStronglyMeasurable
 
-namespace TauCeti
-
 open MeasureTheory
+
+namespace TauCeti
 
 /-- **Hölder's inequality** for the Bochner integral of a pointwise scalar multiple:
 `‖∫ a • f‖ ≤ ‖a‖_p ‖f‖_q` for Hölder conjugate exponents `p` and `q`. The scalars only need to
@@ -604,6 +626,24 @@ theorem lintegral_enorm_mul_enorm_le {α E F : Type*} [MeasurableSpace α] {μ :
   rw [eLpNorm_norm _ hf, eLpNorm_norm _ hg,
     eLpNorm_one_eq_lintegral_eNorm (hf.norm.smul hg.norm)] at h
   simpa only [Pi.smul_apply', smul_eq_mul, eNorm_mul, eNorm_norm] using h
+
+/-- **Hölder's inequality** for a power of a norm times a norm: `∫ ‖f‖ ^ t ‖g‖ ≤ ‖f‖_q ^ t ‖g‖_b`
+for `0 ≤ t`, `0 < q` and `t/q + 1/b = 1`. For `t = 0` the first factor is the constant `1` in `L^∞`,
+and `b = 1`. -/
+theorem lintegral_ofReal_rpow_norm_mul_enorm_le {α E F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] [NormedAddCommGroup F] {f : α → E} {g : α → F}
+    (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ) {q t : ℝ} (hq : 0 < q)
+    (ht : 0 ≤ t) {b : ℝ≥0∞} [ENNReal.HolderTriple (ENNReal.ofReal (t / q))⁻¹ b 1] :
+    ∫⁻ x, ENNReal.ofReal (‖f x‖ ^ t) * ‖g x‖ₑ ∂μ ≤
+      eLpNorm f (ENNReal.ofReal q) μ ^ t * eLpNorm g b μ := by
+  have hft := (hf.norm.aemeasurable.pow_const t).aestronglyMeasurable
+  have h := lintegral_enorm_mul_enorm_le (p := (ENNReal.ofReal (t / q))⁻¹) (q := b) hft hg
+  simp only [Real.eNorm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) t)] at h
+  exact h.trans (by
+    gcongr
+    exact TauCeti.eLpNorm_le_eLpNorm_rpow ht hft
+      (by rw [inv_inv, ENNReal.ofReal_div_of_pos hq, div_eq_mul_inv])
+      (.of_forall fun x ↦ (Real.norm_of_nonneg (by positivity)).le))
 
 /-- **Hölder's inequality in three factors**: `∫ |w| |g| |f| ≤ ‖w‖_p ‖g‖_r ‖f‖_q` for
 `1/p + 1/q = 1/s` and `1/r + 1/s = 1`, by Hölder's inequality applied twice. -/

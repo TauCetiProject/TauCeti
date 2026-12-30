@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.GroupAction.Basic
+public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -884,3 +885,22 @@ theorem coe_stabilizerEquivTransporter_symm_apply {G X : Type*} [Group G] [MulAc
 end MulAction
 
 end
+
+open MulAction
+open scoped Pointwise
+
+/-- If an element swaps two distinct points, their pointwise stabilizer has index two
+in their setwise stabilizer. -/
+public theorem Ne.relIndex_fixingSubgroup_pair_stabilizer {G X : Type*} [Group G] [MulAction G X]
+    {x y : X} (hxy : x ≠ y) (hswap : ∃ g : G, g • x = y ∧ g • y = x) :
+    (fixingSubgroup G {x, y}).relIndex (stabilizer G ({x, y} : Set X)) = 2 := by
+  obtain ⟨g, hsx, hsy⟩ := hswap
+  refine Subgroup.relIndex_eq_two_iff_exists_notMem_and.mpr ⟨g, ?_, ?_, ?_⟩
+  · rw [mem_stabilizer_iff, Set.smul_set_insert, Set.smul_set_singleton, hsx, hsy, Set.pair_comm]
+  · intro h
+    exact hxy ((mem_fixingSubgroup_iff _).mp h x (by simp) |>.symm.trans hsx)
+  · intro b hb
+    rw [mem_stabilizer_iff, Set.smul_set_insert, Set.smul_set_singleton, Set.pair_eq_pair_iff] at hb
+    simp only [mem_fixingSubgroup_iff, Set.forall_mem_insert, Set.forall_mem_singleton,
+      mul_smul, hsx, hsy]
+    exact hb.elim Or.inr fun h ↦ Or.inl h.symm

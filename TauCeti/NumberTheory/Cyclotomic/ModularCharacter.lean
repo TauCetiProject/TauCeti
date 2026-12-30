@@ -24,6 +24,10 @@ character with values in the units of the profinite integers.
 As the character has commutative target, conjugate automorphisms of a domain act alike on its
 `n`-th roots of unity (`AlgEquiv.conj_smul_eq_smul_of_nsmul_eq_zero`).
 
+For `d ∣ m`, the character by which an automorphism acts on any primitive `d`-th root of unity is
+the reduction of the one at a primitive `m`-th root of unity
+(`IsPrimitiveRoot.autToPow_eq_unitsMap_autToPow`).
+
 The finite characters and their characterizing power equations are Mathlib's
 `modularCyclotomicCharacter` and `IsPrimitiveRoot.autToPow`.
 -/
@@ -69,6 +73,17 @@ theorem continuous {K L : Type*} [Field K] [Field L] [Algebra K L] {n : ℕ} [Ne
   exact (hζ.autToPow K).continuous_of_isOpen_ker hζ.isOpen_ker_autToPow
 
 end modularCyclotomicCharacter
+
+/-- **The cyclotomic character at a divisor of the level.** For `d ∣ m`, the character by which the
+automorphisms act on a primitive `d`-th root of unity `ξ` is the reduction modulo `d` of the one by
+which they act on a primitive `m`-th root of unity `ζ`. For `d = m` this says that the character
+does not depend on the primitive root. -/
+theorem IsPrimitiveRoot.autToPow_eq_unitsMap_autToPow {K M : Type*} [CommRing K] [CommRing M]
+    [IsDomain M] [Algebra K M] {m d : ℕ} [NeZero m] [NeZero d] (hd : d ∣ m) {ζ ξ : M}
+    (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ d) (x : M ≃ₐ[K] M) :
+    hξ.autToPow K x = ZMod.unitsMap hd (hζ.autToPow K x) := by
+  rw [autToPow_eq_modularCyclotomicCharacter, autToPow_eq_modularCyclotomicCharacter,
+    modularCyclotomicCharacter.unitsMap]
 
 /-- **Automorphisms act on roots of unity as multiples.** An automorphism `σ` of an algebra `L`
 that is a domain acts on the `n`-torsion of `Lˣ`, written additively, as a natural-number multiple,

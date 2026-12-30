@@ -66,6 +66,7 @@ The case `α = 1` (DLMF 2.6.46), where logarithms appear, is not treated here.
   `TauCeti.integrableOn_Ioi_sub_pow_smul` of `TauCeti.MeasureTheory.Integral.Asymptotics`.
 * `TauCeti.fractionalIntegral_one`: `I^1 g(x) = ∫₀^x g(t) dt`; `TauCeti.fractionalIntegral_zero`:
   `I^0 g = 0`, through Mathlib's `Γ(0)⁻¹ = 0`.
+* `TauCeti.fractionalIntegral_of_not_completeSpace`: in an incomplete space `I^μ g = 0`.
 * `TauCeti.fractionalIntegral_rpow`: the Beta integral
   `I^μ(t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)`.
 * `TauCeti.fractionalIntegral_cpow`: the complex power rule
@@ -441,14 +442,21 @@ theorem sum_choose_mul_descPochhammer_smul_fractionalIntegral_succ [CompleteSpac
 
 /-! ### Fractional integrals of powers -/
 
-/-- The fractional integral at `x ≥ 0` only depends on the values on `(0, x]`. -/
-theorem fractionalIntegral_congr {μ x : ℝ} (hx : 0 ≤ x) {g₁ g₂ : ℝ → E}
-    (h : EqOn g₁ g₂ (Ioc 0 x)) : fractionalIntegral μ g₁ x = fractionalIntegral μ g₂ x := by
+/-- The fractional integral at `x ≥ 0` only depends on the values almost everywhere on `(0, x]`. -/
+theorem fractionalIntegral_congr_ae {μ x : ℝ} (hx : 0 ≤ x) {g₁ g₂ : ℝ → E}
+    (h : g₁ =ᵐ[volume.restrict (Ioc 0 x)] g₂) :
+    fractionalIntegral μ g₁ x = fractionalIntegral μ g₂ x := by
   simp only [fractionalIntegral_def]
   congr 1
-  refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun t ht ↦ ?_)
-  rw [uIoc_of_le hx] at ht
-  rw [h ht]
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [(ae_restrict_iff' measurableSet_Ioc).1 h] with t ht hmem
+  rw [uIoc_of_le hx] at hmem
+  rw [ht hmem]
+
+/-- The fractional integral at `x ≥ 0` only depends on the values on `(0, x]`. -/
+theorem fractionalIntegral_congr {μ x : ℝ} (hx : 0 ≤ x) {g₁ g₂ : ℝ → E}
+    (h : EqOn g₁ g₂ (Ioc 0 x)) : fractionalIntegral μ g₁ x = fractionalIntegral μ g₂ x :=
+  fractionalIntegral_congr_ae hx (h.aeEq_restrict measurableSet_Ioc)
 
 /-- The fractional integral is additive on functions whose defining integrals converge. -/
 theorem fractionalIntegral_sub {μ x : ℝ} {g₁ g₂ : ℝ → E}
@@ -483,6 +491,12 @@ has `Γ(0) = 0` and so `Γ(0)⁻¹ = 0`. -/
 @[simp]
 theorem fractionalIntegral_zero (g : ℝ → E) (x : ℝ) : fractionalIntegral 0 g x = 0 := by
   simp [fractionalIntegral_def]
+
+/-- In an incomplete space every Bochner integral, hence every fractional integral, is `0`. -/
+theorem fractionalIntegral_of_not_completeSpace (hE : ¬CompleteSpace E) (μ : ℝ) (g : ℝ → E) :
+    fractionalIntegral μ g = 0 :=
+  funext fun _ ↦ by
+    simp [fractionalIntegral_def, intervalIntegral, integral_of_not_completeSpace hE]
 
 /-- The fractional integral of a power is a Beta integral:
 `I^μ (t ↦ t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)` for `β > -1`, `μ > 0` and `x > 0`. -/

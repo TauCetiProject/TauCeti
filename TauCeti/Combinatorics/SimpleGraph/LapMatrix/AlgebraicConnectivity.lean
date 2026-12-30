@@ -23,9 +23,11 @@ spans part of the kernel of the Laplacian `L`, `a(G)` is the least value of the 
 * `SimpleGraph.algebraicConnectivity_mul_dotProduct_self_le`: `a(G) · xᵀx ≤ xᵀLx` whenever
   `∑ v, x v = 0` (for every `n`, as `a(G) = 0` when `n ≤ 1`);
 * `SimpleGraph.exists_dotProduct_mulVec_le_algebraicConnectivity_mul`: for `n ≥ 2` some nonzero
-  `x` with `∑ v, x v = 0` has `xᵀLx ≤ a(G) · xᵀx`.
+  `x` with `∑ v, x v = 0` has `xᵀLx ≤ a(G) · xᵀx`;
+* `SimpleGraph.isLeast_algebraicConnectivity`: together, for `n ≥ 2`, `a(G)` is the least of these
+  Rayleigh quotients.
 
-Both are the case `v = 𝟙` of the matrix statements
+The first two are the case `v = 𝟙` of the matrix statements
 `Matrix.PosSemidef.eigenvalues₀_mul_dotProduct_self_le_of_mulVec_eq_zero` and
 `Matrix.IsHermitian.exists_dotProduct_mulVec_le_eigenvalues₀_mul`.
 
@@ -75,9 +77,9 @@ theorem algebraicConnectivity_mul_dotProduct_self_le {x : V → ℝ} (hx : ∑ v
     (by simpa only [star_trivial, dotProduct_one] using hx)
 
 /-- **The variational upper bound for the algebraic connectivity.** On at least two vertices,
-some nonzero vector `x` orthogonal to the all-ones vector has `xᵀLx ≤ a(G) · xᵀx`. Together with
-`SimpleGraph.algebraicConnectivity_mul_dotProduct_self_le`, `a(G)` is the least Rayleigh quotient
-`xᵀLx / xᵀx` over these vectors. -/
+some nonzero vector `x` orthogonal to the all-ones vector has `xᵀLx ≤ a(G) · xᵀx`. With
+`SimpleGraph.algebraicConnectivity_mul_dotProduct_self_le` this gives
+`SimpleGraph.isLeast_algebraicConnectivity`. -/
 theorem exists_dotProduct_mulVec_le_algebraicConnectivity_mul (h : 2 ≤ Fintype.card V) :
     ∃ x : V → ℝ, x ≠ 0 ∧ ∑ v, x v = 0 ∧
       x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) ≤ G.algebraicConnectivity * (x ⬝ᵥ x) := by
@@ -85,6 +87,24 @@ theorem exists_dotProduct_mulVec_le_algebraicConnectivity_mul (h : 2 ≤ Fintype
     (G.isHermitian_lapMatrix ℝ).exists_dotProduct_mulVec_le_eigenvalues₀_mul h 1
   simp only [star_trivial, dotProduct_one, RCLike.re_to_real] at hx1 hle
   exact ⟨x, hx0, hx1, by rwa [G.algebraicConnectivity_of_two_le h, lapEigenvalues_def]⟩
+
+/-- **The variational formula for the algebraic connectivity.** On `n ≥ 2` vertices, `a(G)` is the
+least Rayleigh quotient `xᵀLx / xᵀx` of the Laplacian over the nonzero vectors `x` orthogonal to
+the all-ones vector (Brouwer–Haemers, §1.7). For `n ≤ 1` the set of quotients is empty. -/
+theorem isLeast_algebraicConnectivity (h : 2 ≤ Fintype.card V) :
+    IsLeast {r | ∃ u : V → ℝ, u ≠ 0 ∧ ∑ x, u x = 0 ∧
+        r = u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) / (u ⬝ᵥ u)}
+      G.algebraicConnectivity := by
+  have hpos {u : V → ℝ} (hu : u ≠ 0) : 0 < u ⬝ᵥ u := by
+    simpa using dotProduct_star_self_pos_iff.mpr hu
+  refine ⟨?_, ?_⟩
+  · obtain ⟨x, hx0, hx, hle⟩ := G.exists_dotProduct_mulVec_le_algebraicConnectivity_mul h
+    refine ⟨x, hx0, hx, ?_⟩
+    rw [eq_div_iff (hpos hx0).ne']
+    exact le_antisymm (G.algebraicConnectivity_mul_dotProduct_self_le hx) hle
+  · rintro r ⟨u, hu0, hu, rfl⟩
+    rw [le_div_iff₀ (hpos hu0)]
+    exact G.algebraicConnectivity_mul_dotProduct_self_le hu
 
 /-- **Fiedler's superadditivity of the algebraic connectivity.** For edge-disjoint graphs `G` and
 `H` on the same vertex type, `a(G) + a(H) ≤ a(G ⊔ H)` (Brouwer–Haemers, Proposition 1.7.1). -/
