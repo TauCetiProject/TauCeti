@@ -20,7 +20,8 @@ An infinite family of distinct units in an integral domain detects Laurent polyn
 commutative semiring, provided that the coefficient homomorphism is injective. This applies in
 particular to reconstructing a polynomial from specializations of an invertible variable to
 successive powers of an indeterminate. Evaluation at a single transcendental unit also detects
-Laurent polynomials over a commutative ring.
+Laurent polynomials over a commutative ring. In a domain with infinitely many units the
+power functions on units distinguish integer exponents (`Units.val_zpow_injective_of_infinite`).
 
 As a consequence, an endomorphism of a field that fixes infinitely many elements and agrees with a
 Laurent polynomial at every unit is the identity (`RingHom.eq_id_of_forall_eval₂_eq`). For
@@ -98,6 +99,17 @@ open LaurentPolynomial
 open scoped Polynomial
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+
+/-- Two integer exponents that give the same power function on the units of a domain with
+infinitely many units must be equal. -/
+theorem val_zpow_injective_of_infinite (R : Type*) [CommRing R] [IsDomain R] [Infinite Rˣ] :
+    Function.Injective (fun n : ℤ ↦ fun t : Rˣ ↦ ((t ^ n : Rˣ) : R)) := by
+  intro m n h
+  have he : (LaurentPolynomial.T m : LaurentPolynomial R) = LaurentPolynomial.T n := by
+    apply RingHom.laurent_eval₂_family_injective (RingHom.id R) Function.injective_id id
+      (Set.infinite_range_of_injective Function.injective_id)
+    simpa only [LaurentPolynomial.eval₂_T, id_eq] using h
+  exact AddMonoidAlgebra.single_left_injective one_ne_zero he
 
 /-- Evaluation at a transcendental unit is injective. -/
 theorem laurent_eval₂_injective_of_transcendental (u : Sˣ)

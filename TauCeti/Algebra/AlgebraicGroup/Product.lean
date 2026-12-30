@@ -151,6 +151,27 @@ theorem mapDomain_projectRight (g : WithConv (H₂ →ₐ[R] A)) :
   intro x y
   simp [AlgHom.convOne_apply, Algebra.smul_def]
 
+section
+
+variable {H : Type*} [Semiring H] [_root_.Bialgebra R H] (f : H →ₐc[R] H₁ ⊗[R] H₂)
+  (x : WithConv (H₁ →ₐ[R] A)) (y : WithConv (H₂ →ₐ[R] A))
+
+/-- Restricting a morphism out of a product to the first factor evaluates it at
+the identity in the second factor. -/
+theorem mapDomain_projectLeft_comp :
+    (projectLeft.comp f).mapDomain x = f.mapDomain (pointsMulEquiv.symm (x, 1)) := by
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [BialgHom.mapDomain_apply _ x, mapDomain_projectLeft]
+
+/-- Restricting a morphism out of a product to the second factor evaluates it at
+the identity in the first factor. -/
+theorem mapDomain_projectRight_comp :
+    (projectRight.comp f).mapDomain y = f.mapDomain (pointsMulEquiv.symm (1, y)) := by
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [BialgHom.mapDomain_apply _ y, mapDomain_projectRight]
+
+end
+
 variable {B : Type*} [CommSemiring B] [Algebra R B]
 
 /-- Restricting a product point to the two factors commutes with post-composition in the value

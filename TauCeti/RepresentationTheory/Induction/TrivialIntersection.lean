@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Induction.FrobeniusReciprocity
 # Induction from a trivial-intersection subgroup
 
 Let `H` be a subgroup of finite index in a group `G` that is a trivial-intersection subgroup: one
-meeting each of its distinct conjugates trivially (`TauCeti.IsTISubgroup`).  A class function on
+meeting `g H g⁻¹` trivially for every `g ∉ H` (`TauCeti.IsTISubgroup`).  A class function on
 `H` that vanishes at the identity then induces to `G` *without changing its values on `H`*, over
 any semiring of coefficients, and therefore, for finite `G`, without changing its norm wherever
 the character pairing is normalized, that is, when the group order is invertible in the

@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Topology.VectorBundle.Pullback
 
 /-!
 # Families of linear maps along a map of the bases
@@ -22,6 +25,13 @@ operators between the model fibres
 
 The case `f = id` is covered by `TauCeti.contMDiffAt_hom_bundle_iff`, in terms of the bundle of
 linear maps.
+
+A family `A y : V (f y) →L[ℝ] W (f y)` of linear maps between the fibres of two bundles over the
+target of `f : P → M` is `C^n` as a map into the total space of `Hom(V, W)` as soon as it sends
+smooth sections of `V` along `f` to `C^n` sections of `W` along `f`
+(`TauCeti.Manifold.contMDiffOn_hom_along_of_forall_contMDiff`). When `f` is the projection of the
+total space of a bundle over `M`, this applies to linear maps between fibres over `M` that depend on
+a point of the total space.
 -/
 
 public section
@@ -73,5 +83,52 @@ theorem contMDiffAt_inCoordinates_of_forall_contMDiffAt [CompleteSpace 𝕜] [Fi
     hbase.continuousAt (e₂.open_baseSet.mem_nhds hy)] with y hy₁ hy₂
   simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
   rw [e₁.symmL_apply hy₁, Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hy₂]
+
+namespace Manifold
+
+variable {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [FiniteDimensional ℝ EP]
+  {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] [T2Space P] [IsManifold IP ∞ P]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  [FiberBundle G W] [VectorBundle ℝ G W]
+
+/-- **Testing a family of linear maps along a map on sections.** Let `f : P → M` be a `C^m` map and
+`A y : V (f y) →L[ℝ] W (f y)` a family of linear maps, where the fibres of `V` are
+finite-dimensional. Then `A` is `C^n` on a set `u`, as a map into the total space of `Hom(V, W)`, as
+soon as `y ↦ A y (s y)` is `C^n` there for every globally `C^m` section `s` of `V` along `f`, for
+`n ≤ m ≤ ∞`. This is `contMDiffOn_hom_of_forall_contMDiff` for the pullback bundles along `f`. -/
+theorem contMDiffOn_hom_along_of_forall_contMDiff {n m : ℕ∞ω} (hn : n ≤ m) (hm : m ≤ ∞)
+    [ContMDiffVectorBundle m F V I] [ContMDiffVectorBundle n G W I] {f : P → M}
+    (hf : ContMDiff IP I m f) {u : Set P} {A : Π y : P, V (f y) →L[ℝ] W (f y)}
+    (hA : ∀ s : Π y : P, V (f y),
+      ContMDiff IP (I.prod 𝓘(ℝ, F)) m (fun y ↦ TotalSpace.mk' F (f y) (s y)) →
+        ContMDiffOn IP (I.prod 𝓘(ℝ, G)) n (fun y ↦ TotalSpace.mk' G (f y) (A y (s y))) u) :
+    ContMDiffOn IP (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (f y) (A y)) u := by
+  let g : C(P, M) := ⟨f, hf.continuous⟩
+  have hg : ContMDiff IP I m g := hf
+  have : ContMDiffVectorBundle m F ((g : P → M) *ᵖ V) IP :=
+    Bundle.Pullback.contMDiffVectorBundle hg
+  have : ContMDiffVectorBundle n G ((g : P → M) *ᵖ W) IP :=
+    Bundle.Pullback.contMDiffVectorBundle (hg.of_le hn)
+  have h := contMDiffOn_hom_of_forall_contMDiff (I := IP) (V := (g : P → M) *ᵖ V)
+    (W := (g : P → M) *ᵖ W) (u := u) (A := A) hn hm fun s hs y hy ↦
+      (Bundle.Pullback.contMDiffWithinAt_iff g (hg.of_le hn y)).2 ⟨contMDiffWithinAt_id,
+        hA s ((Bundle.Pullback.contMDiff_mk_iff g hg).1 hs) y hy⟩
+  exact fun y hy ↦ (contMDiffWithinAt_hom_bundle _).2 ⟨(hf.of_le hn y).contMDiffWithinAt,
+    ((contMDiffWithinAt_hom_bundle _).1 (h y hy)).2.congr
+      (fun z _ ↦ (ContinuousLinearMap.inCoordinates_pullback g g y z y z (A z)).symm)
+        (ContinuousLinearMap.inCoordinates_pullback g g y y y y (A y)).symm⟩
+
+end Manifold
 
 end TauCeti

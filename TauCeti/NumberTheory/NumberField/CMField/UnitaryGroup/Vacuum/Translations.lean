@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fin.Sum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combination
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralAfter
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
@@ -47,12 +48,19 @@ scalar `a` coming from `𝓞 E`, admissibility in each position is the `δ`-inte
 ## Main definitions
 
 * `TauCeti.WeilData.ChainTranslation`: the translations of a chain.
+* `TauCeti.WeilData.ChainTranslation.ofPairs`: pack `p` pairs of double-lift translation matrices
+  into a `ChainTranslation E X`, zero from position `2 * p` on.
 * `TauCeti.WeilData.chainTranslate`: the translate `v_j(x) = ϱ_f(x_j) vac°`.
 * `TauCeti.WeilData.ChainTranslation.IsAdmissible`,
   `TauCeti.WeilData.ChainTranslation.IsSupportedOn`: admissibility and support.
 
 ## Main results
 
+* `TauCeti.WeilData.ChainTranslation.ofPairs_two_mul`,
+  `TauCeti.WeilData.ChainTranslation.ofPairs_two_mul_add_one`,
+  `TauCeti.WeilData.ChainTranslation.ofPairs_of_ge`,
+  `TauCeti.WeilData.ChainTranslation.isAdmissible_ofPairs_iff`: evaluation and admissibility of
+  `ChainTranslation.ofPairs`.
 * `TauCeti.WeilData.ChainTranslation.isAdmissible_iff_projectPlaces`: admissibility, unfolded.
 * `TauCeti.WeilData.ChainTranslation.isAdmissible_iff`: when every `X_{j+1} × X_j` is finite,
   admissibility is membership in the integral box.
@@ -212,6 +220,91 @@ be integral at all finite places. -/
 theorem isAdmissible_empty_iff :
     IsAdmissible a ∅ x ↔ ∀ j, a • x j ∈ piIntegralAdeles (𝓞 E) E (X (j + 1) × X j) := by
   simp only [IsAdmissible, Set.compl_empty, projectPlaces_univ]
+
+/-- Pack `p` pairs of finite adelic matrices for `p` double lifts into a `ChainTranslation E X`,
+placing `(z i).1` in position `2 * i`, `(z i).2` in position `2 * i + 1`, and `0` in positions
+`j ≥ 2 * p`. -/
+noncomputable def ofPairs {p : ℕ}
+    (z : ∀ i : Fin p,
+      (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
+      (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E])) :
+    ChainTranslation E X := fun j ↦
+  if hj : j < 2 * p then
+    Equiv.piCongrLeft (fun k : Fin (2 * p) ↦ X (k + 1) × X k → 𝔸ᶠ[E])
+      (finSumFinInterleaveEquiv p)
+      ((Equiv.sumPiEquivProdPi fun t ↦
+        X ((finSumFinInterleaveEquiv p t : ℕ) + 1) ×
+          X (finSumFinInterleaveEquiv p t : ℕ) → 𝔸ᶠ[E]).symm
+        (fun i ↦ cast (by simp) (z i).1, fun i ↦ cast (by simp) (z i).2))
+      ⟨j, hj⟩
+  else
+    0
+
+/-- At an even position `2 * i` (`i : Fin p`), `ChainTranslation.ofPairs z` is `(z i).1`. -/
+@[simp]
+theorem ofPairs_two_mul {p : ℕ}
+    (z : ∀ i : Fin p,
+      (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
+      (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E]))
+    (i : Fin p) :
+    ofPairs z (2 * (i : ℕ)) = (z i).1 := by
+  have hlt : 2 * (i : ℕ) < 2 * p := by omega
+  have h := Equiv.piCongrLeft_sumInl (fun k : Fin (2 * p) ↦ X (k + 1) × X k → 𝔸ᶠ[E])
+    (finSumFinInterleaveEquiv p)
+    (fun i ↦ cast (by simp) (z i).1) (fun i ↦ cast (by simp) (z i).2) i
+  simp only [ofPairs, hlt, ↓reduceDIte]
+  refine eq_of_heq ((congr_arg_heq _ (finSumFinInterleaveEquiv_inl_eq i).symm).trans ?_)
+  exact (heq_of_eq h).trans (cast_heq _ _)
+
+/-- At an odd position `2 * i + 1` (`i : Fin p`), `ChainTranslation.ofPairs z` is `(z i).2`. -/
+@[simp]
+theorem ofPairs_two_mul_add_one {p : ℕ}
+    (z : ∀ i : Fin p,
+      (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
+      (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E]))
+    (i : Fin p) :
+    ofPairs z (2 * (i : ℕ) + 1) = (z i).2 := by
+  have hlt : 2 * (i : ℕ) + 1 < 2 * p := by omega
+  have h := Equiv.piCongrLeft_sumInr (fun k : Fin (2 * p) ↦ X (k + 1) × X k → 𝔸ᶠ[E])
+    (finSumFinInterleaveEquiv p)
+    (fun i ↦ cast (by simp) (z i).1) (fun i ↦ cast (by simp) (z i).2) i
+  simp only [ofPairs, hlt, ↓reduceDIte]
+  refine eq_of_heq ((congr_arg_heq _ (finSumFinInterleaveEquiv_inr_eq i).symm).trans ?_)
+  exact (heq_of_eq h).trans (cast_heq _ _)
+
+/-- From position `2 * p` on, `ChainTranslation.ofPairs z` vanishes. -/
+@[simp]
+theorem ofPairs_of_ge {p : ℕ}
+    (z : ∀ i : Fin p,
+      (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
+      (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E]))
+    {j : ℕ} (hj : 2 * p ≤ j) :
+    ofPairs z j = 0 := by
+  simp only [ofPairs, not_lt.mpr hj, ↓reduceDIte]
+
+/-- `ChainTranslation.ofPairs z` is admissible for `a` and `S` if and only if both entries of
+each pair `z i` have `a`-multiples integral outside `S`. -/
+theorem isAdmissible_ofPairs_iff {p : ℕ}
+    (a : 𝔸ᶠ[E]) (S : Set (HeightOneSpectrum (𝓞 E)))
+    (z : ∀ i : Fin p,
+      (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
+      (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E])) :
+    IsAdmissible a S (ofPairs z) ↔
+      ∀ i : Fin p,
+        projectPlaces Sᶜ (a • (z i).1) ∈
+            piIntegralAdeles (𝓞 E) E (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ))) ∧
+          projectPlaces Sᶜ (a • (z i).2) ∈
+            piIntegralAdeles (𝓞 E) E (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1)) := by
+  rw [isAdmissible_iff_projectPlaces]
+  refine ⟨fun h i ↦ ⟨?_, ?_⟩, fun h j ↦ ?_⟩
+  · simpa only [ofPairs_two_mul] using h (2 * (i : ℕ))
+  · simpa only [ofPairs_two_mul_add_one] using h (2 * (i : ℕ) + 1)
+  · by_cases hj : j < 2 * p
+    · obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' j
+      · simpa only [ofPairs_two_mul z ⟨k, by omega⟩] using (h ⟨k, by omega⟩).1
+      · simpa only [ofPairs_two_mul_add_one z ⟨k, by omega⟩] using (h ⟨k, by omega⟩).2
+    · rw [ofPairs_of_ge z (not_lt.mp hj), smul_zero, projectPlaces_zero]
+      exact zero_mem _
 
 end ChainTranslation
 

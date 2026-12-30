@@ -56,6 +56,8 @@ evaluation point over a commutative normed algebra, the two vector-derivative te
 agree
 (`Matrix.IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries`), as in the energy identity for
 symmetric hyperbolic systems (F. John, *Partial Differential Equations*, 1982, Ch. 5, §3(a)).
+For a constant symmetric matrix `S` this gives `(u ⬝ᵥ S *ᵥ u)' = 2 * (u ⬝ᵥ S *ᵥ u')`
+(`Matrix.IsSymm.hasDerivAt_dotProduct_mulVec_self`).
 -/
 
 public section
@@ -167,6 +169,14 @@ theorem IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries [NormedCommRing 𝔸
   simpa only [hswap, two_mul, add_left_comm, add_assoc] using
     Matrix.hasDerivAt_dotProduct_mulVec_self_of_entries hM hu
 
+/-- The derivative of the quadratic form of a constant symmetric matrix `S` along a differentiable
+vector curve `u` is `2 * (u ⬝ᵥ S *ᵥ u')`. -/
+theorem IsSymm.hasDerivAt_dotProduct_mulVec_self [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {S : Matrix ι ι 𝔸} (hS : S.IsSymm) (hu : HasDerivAt u u' t) :
+    HasDerivAt (fun s ↦ u s ⬝ᵥ (S *ᵥ u s)) (2 * (u t ⬝ᵥ (S *ᵥ u'))) t := by
+  simpa using hS.hasDerivAt_dotProduct_mulVec_self_of_entries (M := fun _ ↦ S) (M' := 0)
+    (fun _ _ ↦ hasDerivAt_const t _) hu
+
 end QuadraticForm
 
 /-- The derivative of the real quadratic form `t ↦ Re ⟪w t, C t w t⟫` along a real curve `w` of
@@ -271,6 +281,12 @@ theorem hasDerivAt_det_of_entries_adjugate
     HasDerivAt (fun τ ↦ (A τ).det) ((A t).adjugate * A').trace t :=
   hasDerivWithinAt_univ.1 <|
     hasDerivWithinAt_det_of_entries_adjugate fun i j ↦ (hA i j).hasDerivWithinAt
+
+/-- **Jacobi's formula** for a matrix of differentiable functions, with entrywise derivatives. -/
+theorem deriv_det_eq_trace (hA : ∀ i j, DifferentiableAt 𝕜 (fun z ↦ A z i j) t) :
+    deriv (fun z ↦ (A z).det) t =
+      ((A t).adjugate * of fun i j ↦ deriv (fun z ↦ A z i j) t).trace :=
+  (hasDerivAt_det_of_entries_adjugate fun i j ↦ (hA i j).hasDerivAt).deriv
 
 /-- **Jacobi's formula along a curve.** If every entry of a matrix curve `A` has derivative given
 by the corresponding entry of `A'` at `t` within `s`, and `A t` is invertible, then `det A` has

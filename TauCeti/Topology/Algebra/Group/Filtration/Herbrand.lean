@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-public import TauCeti.GroupTheory.Index.Supremum
+public import TauCeti.GroupTheory.Index.Sup.Basic
 public import TauCeti.Topology.Algebra.Group.Filtration.Equiv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Topology.Order.IntermediateValue

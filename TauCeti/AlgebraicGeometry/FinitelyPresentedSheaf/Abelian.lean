@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Colimits
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule
 import Mathlib.Data.DFinsupp.WellFounded
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 

@@ -31,7 +31,8 @@ spaces to the preimage of `ℂ`, this bijection is moreover proper (`isProperMap
 Being injective, `jQuotient` is unramified (`localMultiplicity_jQuotient`). So the ramification
 index of `j : ℍ → ℂ` at a point is the order of its stabilizer (`localMultiplicity_j`); it is the
 same at all points of a fibre (`localMultiplicity_j_eq_of_j_eq`), and is `1` off the fibres over
-`0` and `1728` (`localMultiplicity_j_eq_one`).
+`0` and `1728` (`localMultiplicity_j_eq_one`). It is also the order of vanishing of `j - j z` at `z`
+in the coordinate of the upper half-plane (`analyticOrderAt_j_comp_ofComplex_sub`).
 
 ## References
 
@@ -229,6 +230,11 @@ theorem localMultiplicity_j (z : ℍ) :
 theorem localMultiplicity_j_ne_zero (z : ℍ) : localMultiplicity j z ≠ 0 := by
   rw [localMultiplicity_j]
   exact Nat.card_pos.ne'
+
+/-- The order of `j - j z` at `z` is the ramification index of `j` at `z`. -/
+theorem analyticOrderAt_j_comp_ofComplex_sub (z : ℍ) :
+    analyticOrderAt (fun w ↦ (j ∘ ofComplex) w - (j ∘ ofComplex) z) z = localMultiplicity j z := by
+  simpa using UpperHalfPlane.analyticOrderAt_comp_ofComplex_sub (localMultiplicity_j_ne_zero z)
 
 /-- The modular invariant has the same ramification index at any two points of one fibre. -/
 theorem localMultiplicity_j_eq_of_j_eq {z w : ℍ} (h : j z = j w) :

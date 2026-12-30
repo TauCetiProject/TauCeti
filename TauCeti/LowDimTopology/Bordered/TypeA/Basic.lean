@@ -275,9 +275,10 @@ theorem matrixAct_eq_zero_of_iteratedCoeff_eq_zero (N : TypeDStructure d ι X)
 /-- **Path sums along a bounded type `D` structure vanish from some arity on**: there is a `K`
 such that the path sums along `δ` of every `f` in `n ≥ K` variables vanish. -/
 theorem IsBounded.exists_ungradedMatrixAct_eq_zero {N : TypeDStructure d ι X} (hN : N.IsBounded) :
-    ∃ K, ∀ {M : Type*} [AddCommGroup M] [Module R M] {n : ℕ} (f : MultilinearMap (RingHom.id R)
-      (fun _ : Fin n => A) (M →ₗ[R] M)), K ≤ n → (ungradedMatrixAct X n f fun _ => N.coeff) = 0 :=
-  (N.isBounded_iff.mp hN).imp fun _ hK _ _ _ _ f hn =>
+    ∃ K, ∀ {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {n : ℕ}
+      (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')), K ≤ n →
+      (ungradedMatrixAct X n f fun _ => N.coeff) = 0 :=
+  (N.isBounded_iff.mp hN).imp fun _ hK _ _ _ _ _ _ _ f hn =>
     N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero f (hK _ hn) fun _ => Or.inl rfl
 
 /-- **The operations of a bounded type `D` structure vanish along `δ` from some arity on**: for

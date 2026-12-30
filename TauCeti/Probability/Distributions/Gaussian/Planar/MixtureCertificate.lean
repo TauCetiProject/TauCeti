@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.MillsRatio
 import TauCeti.Analysis.SpecialFunctions.Exp.MixtureMaximum
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticMixture
 
 /-!
 # Interval certificates for the planar Gaussian exponential comparison
@@ -61,12 +62,8 @@ theorem exp_neg_div_two_le_cdf_gaussianReal_mul_exp_neg_millsRatio_sq_add_one_su
   have hpy := (cdf_gaussianReal_pos 0 one_ne_zero y).le
   have hpy1 := (cdf_gaussianReal_lt_one 0 one_ne_zero y).le
   by_cases hsmall : millsRatio y ^ 2 * t ≤ 1
-  · have he : exp (-t / 2) ≤ exp (-millsRatio y ^ 2 * t ^ 2 / 2) := by
-      apply exp_le_exp.2
-      nlinarith [mul_le_mul_of_nonneg_right hsmall ht]
-    have he1 : exp (-t / 2) ≤ 1 := exp_le_one_iff.2 (by linarith)
-    nlinarith [mul_nonneg hpy (sub_nonneg.mpr he),
-      mul_nonneg (sub_nonneg.mpr hpy1) (sub_nonneg.mpr he1)]
+  · simpa only [add_sub_assoc] using
+      exp_neg_half_le_quadratic_mixture_of_mul_le_one hpy1 ht hsmall
   · have hm : millsRatio y ≤ millsRatio a := strictAnti_millsRatio.antitone hay
     have ht' : (millsRatio a ^ 2)⁻¹ ≤ t := by
       calc

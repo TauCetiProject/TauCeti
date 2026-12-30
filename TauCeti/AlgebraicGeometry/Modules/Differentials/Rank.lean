@@ -213,7 +213,7 @@ instance free_kaehlerDifferential_stalk [Smooth (X ↘ Spec (.of R))] (x : X) :
 form a finitely generated `𝒪_{X,x}`-module. -/
 instance finite_kaehlerDifferential_stalk [Smooth (X ↘ Spec (.of R))] (x : X) :
     Module.Finite (X.presheaf.stalk x) Ω[X.presheaf.stalk x⁄R] := by
-  have := FiniteLocallyFreeSheaf.finite_stalk (FiniteLocallyFreeSheaf.relativeDifferentials R X) x
+  have := Scheme.Modules.finite_stalk (FiniteLocallyFreeSheaf.relativeDifferentials R X).obj x
   rw [FiniteLocallyFreeSheaf.relativeDifferentials_obj] at this
   exact Module.Finite.equiv (X.relativeDifferentialsStalkEquiv R x)
 

@@ -255,14 +255,6 @@ theorem inv_iso (a : P ⟶ Q) : Hom.iso (inv a) = (Hom.iso a).symm := by
   rw [Iso.symm_hom, ← Iso.comp_hom_eq_id, ← Iso.trans_hom, ← comp_iso, IsIso.hom_inv_id, id_iso,
     Iso.refl_hom]
 
-/-- The relation defining a pure inner twist, for the identity of `G_L` and a point acting
-trivially. -/
-private theorem scalarConj_refl_hom {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}
-    (hg : conjIso g = Iso.refl _) :
-    (Iso.refl (baseChange (K := L) H)).hom.hom.scalarConj σ =
-      ((Iso.refl (baseChange (K := L) H)).hom ≫ (conjIso g).hom).hom := by
-  rw [hg, Iso.refl_hom, Category.comp_id, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
-
 /-- The trivial pure inner twist `(G, id, 1)`. -/
 -- Exposed because the types of the other components depend on the component `form`.
 @[expose, simps]
@@ -272,7 +264,8 @@ noncomputable def trivial (H : _root_.CommHopfAlgCat.{u} k) (L : Type u) [Field 
   iso := Iso.refl _
   cocycle := 1
   scalarConj_iso σ := by
-    exact scalarConj_refl_hom (by rw [NonabelianH1.Cocycle.one_apply, conjIso_one])
+    exact scalarConj_refl_hom_of_conjIso_eq_refl (by
+      rw [NonabelianH1.Cocycle.one_apply, conjIso_one])
 
 noncomputable instance : Inhabited (PureInnerTwist H L) := ⟨trivial H L⟩
 
@@ -285,7 +278,7 @@ noncomputable def ofIsCocomm [Coalgebra.IsCocomm k H]
   form := H
   iso := Iso.refl _
   cocycle := z
-  scalarConj_iso _ := by exact scalarConj_refl_hom (conjIso_of_isCocomm _)
+  scalarConj_iso _ := by exact scalarConj_refl_hom_of_conjIso_eq_refl (conjIso_of_isCocomm _)
 
 end PureInnerTwist
 

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Herbrand.Subextension
+import TauCeti.Data.List.GetD
+import TauCeti.Data.List.TakeDrop
+import TauCeti.Data.Multiset.Sort
 
 /-!
 # Upper breaks and Swan slopes of a separable subextension
@@ -29,6 +32,10 @@ sorted. There are `w(L/K)` Swan slopes, where `p ^ w(L/K)` is the wild ramificat
 `L = M` the multiplicity of a Swan slope `s` is `log_p [G^s : G^v]` for all `v > s` close enough to
 `s`, and for abelian `M/K` the Swan slopes are integers by the Hasse–Arf theorem.
 
+`TauCeti.swanSlope K L M k` is the `k`-th Swan slope `s_k` in nondecreasing order, with `s_0 = 0`.
+The orbit count is constant between consecutive Swan slopes: it is `f ε p ^ k` on `(s_k, s_{k+1}]`,
+where `f` and `ε` are the residue degree and tame ramification index of `L/K`.
+
 These are the slopes that the LMFDB lists for a `p`-adic field; the Artin slopes are the slopes
 greater than `1` of the lower convex envelope of the degrees and discriminant exponents of the
 subfields of `L` (`TauCeti.slopePolygon_eq_of_embeddingOrbitCount_eq`).
@@ -38,6 +45,7 @@ subfields of `L` (`TauCeti.slopePolygon_eq_of_embeddingOrbitCount_eq`).
 * `TauCeti.UpperBreak`: upper breaks of `L/K`.
 * `TauCeti.swanSlopes`, `TauCeti.artinSlopes`: the Swan and Artin slopes of `L/K` as multisets of
   rational numbers.
+* `TauCeti.swanSlope`: the `k`-th Swan slope of `L/K` in nondecreasing order.
 
 ## Main results
 
@@ -58,6 +66,12 @@ subfields of `L` (`TauCeti.slopePolygon_eq_of_embeddingOrbitCount_eq`).
   `TauCeti.exists_gt_forall_count_swanSlopes_self_eq_natLog_relIndex`,
   `TauCeti.exists_nat_eq_of_mem_swanSlopes_self`: number of slopes, independence of `M`, the
   Galois multiplicity, and Hasse–Arf integrality.
+* `TauCeti.embeddingOrbitCount_eq_mul_pow_countP_swanSlopes`,
+  `TauCeti.embeddingOrbitCount_of_swanSlope_lt_of_le`: the orbit count from the Swan slopes.
+* `TauCeti.map_swanSlope_succ_range`, `TauCeti.monotoneOn_swanSlope`,
+  `TauCeti.getElem_artinSlopeList`: `s_1 ≤ ⋯ ≤ s_w` are the Swan slopes, and the `s_k + 1` are the
+  entries of `artinSlopeList K L M`.
+* `TauCeti.swanSlope_eq_zero_of_wildRamificationExponent_lt`: `s_k = 0` for `k > w(L/K)`.
 
 ## References
 
@@ -399,6 +413,71 @@ theorem artinSlopes_eq_of_algEquiv {L' M' : Type*}
 theorem artinSlopes_self_left : artinSlopes K K M = 0 := by
   simp [artinSlopes_def]
 
+omit [IsGalois K M] in
+/-- The `k`-th **Swan slope** `s_k` of `L/K`, for `1 ≤ k ≤ w(L/K)`: the `k`-th entry of
+`swanSlopes K L M` in nondecreasing order. By convention `s_0 = 0`, and the value is `0` for
+`k > w(L/K)`. -/
+def swanSlope (k : ℕ) : ℚ :=
+  (0 :: (swanSlopes K L M).sort (· ≤ ·)).getD k 0
+
+omit [IsGalois K M] in
+/-- Defining formula for `swanSlope`. -/
+theorem swanSlope_def (k : ℕ) :
+    swanSlope K L M k = (0 :: (swanSlopes K L M).sort (· ≤ ·)).getD k 0 := (rfl)
+
+omit [IsGalois K M] in
+/-- The convention `s_0 = 0`. -/
+@[simp]
+theorem swanSlope_zero : swanSlope K L M 0 = 0 := by simp [swanSlope_def]
+
+/-- The `k`-th Swan slope does not depend on the finite Galois overfield. -/
+theorem swanSlope_eq (M₂ : Type*)
+    [Field M₂] [ValuativeRel M₂] [TopologicalSpace M₂] [IsNonarchimedeanLocalField M₂]
+    [Algebra K M₂] [Algebra L M₂] [IsScalarTower K L M₂]
+    [ValuativeExtension K M₂] [Module.Finite K M₂] [IsGalois K M₂] (k : ℕ) :
+    swanSlope K L M k = swanSlope K L M₂ k := by
+  rw [swanSlope_def, swanSlope_def, swanSlopes_eq K L M M₂]
+
+/-- Invariance of the `k`-th Swan slope under a `K`-algebra equivalence `e : L ≃ₐ[K] L'` between
+subextensions of possibly different finite Galois overfields `M` and `M'`. -/
+theorem swanSlope_eq_of_algEquiv {L' M' : Type*}
+    [Field L'] [Algebra K L']
+    [Field M'] [ValuativeRel M'] [TopologicalSpace M'] [IsNonarchimedeanLocalField M']
+    [Algebra K M'] [Algebra L' M'] [IsScalarTower K L' M']
+    [ValuativeExtension K M'] [Module.Finite K M'] [IsGalois K M']
+    (e : L ≃ₐ[K] L') (k : ℕ) :
+    swanSlope K L M k = swanSlope K L' M' k := by
+  rw [swanSlope_def, swanSlope_def, swanSlopes_eq_of_algEquiv K L M (M' := M') e]
+
+/-- Every `s_k` is nonnegative; those with `1 ≤ k ≤ w(L/K)` are positive
+(`pos_of_mem_swanSlopes`, `swanSlope_succ_mem`). -/
+theorem swanSlope_nonneg (k : ℕ) : 0 ≤ swanSlope K L M k :=
+  List.getD_of_forall_mem le_rfl (fun _ hs ↦ (List.mem_cons.1 hs).elim (fun h ↦ h.ge) fun h ↦
+    (pos_of_mem_swanSlopes K L M ((Multiset.mem_sort _).1 h)).le) k
+
+/-- There are as many Swan slopes below `u` as Artin slopes below `u + 1`. -/
+private theorem countP_swanSlopes_lt (u : ℝ) :
+    (swanSlopes K L M).countP (fun s : ℚ ↦ (s : ℝ) < u) =
+      (artinSlopeList K L M).countP (· < u + 1) := by
+  rw [← Multiset.coe_countP, coe_artinSlopeList, artinSlopes_def, Multiset.map_map,
+    Multiset.countP_map, ← Multiset.countP_eq_card_filter]
+  simp
+
+/-- The entry of index `k` of `artinSlopeList K L M` is `s_{k+1} + 1`. -/
+theorem getElem_artinSlopeList {k : ℕ} (hk : k < (artinSlopeList K L M).length) :
+    (artinSlopeList K L M)[k] = (swanSlope K L M (k + 1) : ℝ) + 1 := by
+  have hlist : artinSlopeList K L M =
+      ((swanSlopes K L M).sort (· ≤ ·)).map fun s : ℚ ↦ (s : ℝ) + 1 := by
+    rw [Multiset.map_sort_of_imp (r' := (· ≤ ·)) (hs := fun a _ b _ h ↦ by simpa using h),
+      Multiset.eq_sort_iff]
+    refine ⟨pairwise_le_artinSlopeList K L M, ?_⟩
+    rw [coe_artinSlopeList, artinSlopes_def, Multiset.map_map]
+    simp
+  have hk' : k < ((swanSlopes K L M).sort (· ≤ ·)).length := by
+    simpa only [hlist, List.length_map] using hk
+  simp only [hlist, List.getElem_map, swanSlope_def, List.getD_cons_succ,
+    List.getD_eq_getElem _ _ hk']
+
 variable [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [ValuativeExtension K L]
 
@@ -425,6 +504,117 @@ theorem card_artinSlopes :
 @[simp]
 theorem artinSlopes_eq_zero_iff : artinSlopes K L M = 0 ↔ IsTamelyRamified K L := by
   simp [artinSlopes_def]
+
+/-! ### The orbit count from the Swan slopes -/
+
+/-- **The orbit count from the Swan slopes.** For `u > 0`, the orbit count `[G : G^u H]` of `L/K`
+is `f ε p ^ #{k | s_k < u}`, where `f` is the residue degree, `ε` the tame ramification index and
+`s_1, …, s_w` are the Swan slopes of `L/K`. -/
+theorem embeddingOrbitCount_eq_mul_pow_countP_swanSlopes {u : RamificationIndexDomain}
+    (hu : 0 < (u : ℝ)) :
+    embeddingOrbitCount K L M u = inertiaDegree K L * tameRamificationIndex K L *
+      ringChar 𝓀[K] ^ (swanSlopes K L M).countP (fun s : ℚ ↦ (s : ℝ) < u) := by
+  -- Read `u = φ_{M/K}(x)` in the lower numbering `x` of `M/K`, with `x ∈ (n, n + 1]`.
+  set x := inverseHerbrand K M u
+  have hux : herbrand K M x = u := herbrand_inverseHerbrand K M u
+  have hx₀ : (0 : ℝ) < x := (coe_inverseHerbrand_pos_iff K M).2 hu
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ceil_pos.2 hx₀).ne'
+  have hφ (j : ℕ) : (herbrand K M ⟨(j : ℝ), Nat.cast_mem_ramificationIndexDomain j⟩ : ℝ) < u ↔
+      j ≤ n := by
+    rw [← hux, Subtype.coe_lt_coe, (herbrand_strictMono K M).lt_iff_lt, ← Subtype.coe_lt_coe,
+      ← Nat.lt_ceil, hn, Nat.lt_succ_iff]
+  have hG : upperRamificationGroup K M u = lowerRamificationGroup K M ((n + 1 : ℕ) : ℤ) :=
+    upperRamificationGroup_eq_of_herbrand_lt_of_le K M ((hφ n).2 le_rfl)
+      (Subtype.coe_le_coe.1 (not_lt.1 fun h ↦ absurd ((hφ (n + 1)).1 h) (by omega)))
+  rw [embeddingOrbitCount_def, hG, index_lowerRamificationGroup_succ_sup_embeddingSubgroup,
+    countP_swanSlopes_lt, artinSlopeList_def, List.countP_flatMap,
+    ← List.sum_toFinset _ List.nodup_range, List.toFinset_range]
+  simp only [Function.comp_apply, List.countP_replicate, decide_eq_true_eq, add_lt_add_iff_right,
+    hφ]
+  rw [← Finset.sum_filter]
+  congr 2
+  -- The indices `j < n` past the last lower jump of `M/K` contribute nothing.
+  refine (Finset.sum_subset (fun j hj ↦ ?_) fun j hj hj' ↦ ?_).symm
+  · simp only [Finset.mem_filter, Finset.mem_range] at hj ⊢
+    omega
+  · simp only [Finset.mem_filter, Finset.mem_range, not_and] at hj hj'
+    rw [lowerRamificationGroup_eq_bot_of_largestLowerJump_lt (by omega),
+      lowerRamificationGroup_eq_bot_of_largestLowerJump_lt (by omega), Subgroup.relIndex_self,
+      Nat.log_one_right]
+
+/-- The `w(L/K)` Swan slopes `s_1, …, s_w` form the multiset `swanSlopes K L M`. -/
+theorem map_swanSlope_succ_range :
+    (Multiset.range (wildRamificationExponent K L)).map (fun k ↦ swanSlope K L M (k + 1)) =
+      swanSlopes K L M := by
+  conv_rhs => rw [← Multiset.sort_eq (swanSlopes K L M) (· ≤ ·)]
+  rw [← Multiset.coe_range, Multiset.map_coe, Multiset.coe_eq_coe]
+  refine List.Perm.of_eq (List.ext_getElem (by simp) fun k h₁ h₂ ↦ ?_)
+  rw [List.getElem_map, List.getElem_range, swanSlope_def, List.getD_cons_succ,
+    List.getD_eq_getElem _ _ h₂]
+
+/-- Past the wild ramification exponent, the `k`-th Swan slope takes the default value `0`. -/
+@[simp]
+theorem swanSlope_eq_zero_of_wildRamificationExponent_lt {k : ℕ}
+    (hk : wildRamificationExponent K L < k) : swanSlope K L M k = 0 := by
+  rw [swanSlope_def, List.getD_eq_default _ _ (by simpa using hk)]
+
+/-- For `k < w(L/K)`, the slope `s_{k+1}` is a member of `swanSlopes K L M`. -/
+theorem swanSlope_succ_mem {k : ℕ} (hk : k < wildRamificationExponent K L) :
+    swanSlope K L M (k + 1) ∈ swanSlopes K L M := by
+  rw [← map_swanSlope_succ_range K L M]
+  exact Multiset.mem_map_of_mem _ (Multiset.mem_range.2 hk)
+
+/-- The Swan slopes are listed in nondecreasing order: `0 = s_0 ≤ s_1 ≤ ⋯ ≤ s_w`. -/
+theorem monotoneOn_swanSlope :
+    MonotoneOn (swanSlope K L M) (Set.Iic (wildRamificationExponent K L)) := by
+  have hsort : (0 :: (swanSlopes K L M).sort (· ≤ ·)).SortedLE :=
+    (List.pairwise_cons.2 ⟨fun _ hs ↦
+      (pos_of_mem_swanSlopes K L M ((Multiset.mem_sort _).1 hs)).le,
+        Multiset.pairwise_sort _ _⟩).sortedLE
+  have hlt {k : ℕ} (hk : k ∈ Set.Iic (wildRamificationExponent K L)) :
+      k < (0 :: (swanSlopes K L M).sort (· ≤ ·)).length := by
+    simpa [Nat.lt_succ_iff] using hk
+  intro k hk l hl hkl
+  rw [swanSlope_def, swanSlope_def, List.getD_eq_getElem _ _ (hlt hk),
+    List.getD_eq_getElem _ _ (hlt hl)]
+  exact hsort.getElem_le_getElem_of_le hkl
+
+/-- For `k < w(L/K)`, the slope `s_{k+1}` is less than `x` exactly when more than `k` Swan slopes
+are less than `x`. -/
+theorem swanSlope_succ_lt_iff {k : ℕ} (hk : k < wildRamificationExponent K L) (x : ℝ) :
+    (swanSlope K L M (k + 1) : ℝ) < x ↔
+      k < (swanSlopes K L M).countP fun s : ℚ ↦ (s : ℝ) < x := by
+  have hk' : k < (artinSlopeList K L M).length := by simpa using hk
+  rw [countP_swanSlopes_lt, List.lt_countP_iff_getElem ((pairwise_le_artinSlopeList K L M).imp
+    fun hab hb ↦ by simpa using hab.trans_lt (of_decide_eq_true hb)) hk', decide_eq_true_iff,
+    getElem_artinSlopeList, add_lt_add_iff_right]
+
+/-- For `k ≤ w(L/K)` and `x` in `(s_k, s_{k+1}]`, or in `(s_w, ∞)` for `k = w`, exactly `k` Swan
+slopes are less than `x`. -/
+theorem countP_swanSlopes_lt_eq {k : ℕ} (hk : k ≤ wildRamificationExponent K L) {x : ℝ}
+    (hx₁ : (swanSlope K L M k : ℝ) < x)
+    (hx₂ : k < wildRamificationExponent K L → x ≤ swanSlope K L M (k + 1)) :
+    (swanSlopes K L M).countP (fun s : ℚ ↦ (s : ℝ) < x) = k := by
+  refine le_antisymm (not_lt.1 fun h ↦ ?_) ?_
+  · have hkw : k < wildRamificationExponent K L :=
+      h.trans_le ((Multiset.countP_le_card _ _).trans_eq (card_swanSlopes K L M))
+    exact ((swanSlope_succ_lt_iff K L M hkw x).2 h).not_ge (hx₂ hkw)
+  · cases k with
+    | zero => exact Nat.zero_le _
+    | succ k => exact (swanSlope_succ_lt_iff K L M hk x).1 hx₁
+
+/-- **The orbit count between consecutive Swan slopes.** For `k ≤ w(L/K)` and `u` in
+`(s_k, s_{k+1}]`, or in `(s_w, ∞)` for `k = w`, the orbit count `[G : G^u H]` of `L/K` is
+`f ε p ^ k`. -/
+theorem embeddingOrbitCount_of_swanSlope_lt_of_le {k : ℕ}
+    (hk : k ≤ wildRamificationExponent K L) {u : RamificationIndexDomain}
+    (hu₁ : (swanSlope K L M k : ℝ) < u)
+    (hu₂ : k < wildRamificationExponent K L → (u : ℝ) ≤ swanSlope K L M (k + 1)) :
+    embeddingOrbitCount K L M u =
+      inertiaDegree K L * tameRamificationIndex K L * ringChar 𝓀[K] ^ k := by
+  have hu : 0 < (u : ℝ) := (Rat.cast_nonneg.2 (swanSlope_nonneg K L M k)).trans_lt hu₁
+  rw [embeddingOrbitCount_eq_mul_pow_countP_swanSlopes K L M hu,
+    countP_swanSlopes_lt_eq K L M hk hu₁ hu₂]
 
 end SwanSlopes
 

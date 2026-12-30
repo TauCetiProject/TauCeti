@@ -45,10 +45,15 @@ is an allowed split of a positive size `n`.
 
 * `TauCeti.ButcherTree.graftPi_comp_equiv`, `TauCeti.ButcherTree.graftLaw_perm`: invariance under
   reindexing the occurrences.
+* `TauCeti.ButcherTree.graftLaw_congr`, `TauCeti.ButcherTree.graftLaw_singleton_node_congr`: the
+  graft along `ℓ` only depends on the laws of the sizes in `ℓ`, and its mass at a tree only on their
+  masses at the children of that tree.
 * `TauCeti.ButcherTree.graftPi_of_isEmpty`, `TauCeti.ButcherTree.graftLaw_nil`: the empty graft is
   the single vertex.
 * `TauCeti.ButcherTree.graftPi_singleton_node`, `TauCeti.ButcherTree.graftLaw_singleton_node`: the
   mass of a single tree, as a sum over the families of children with the given multiset.
+* `TauCeti.ButcherTree.graftPi_range_unary`, `TauCeti.ButcherTree.graftLaw_range_unary`: a graft of
+  a number of trees other than one has no unary root.
 * `TauCeti.ButcherTree.ae_rootSplit_graftPi`, `TauCeti.ButcherTree.ae_size_graftPi` and their
   forms for `graftLaw`: grafting trees of prescribed sizes gives the corresponding root split, and
   a tree of size `n` when the sizes form an allowed split of `n`.
@@ -104,12 +109,21 @@ theorem graftPi_of_isEmpty [IsEmpty ι] (μ : ι → Measure ButcherTree) :
 
 /-- Grafting a single tree under a new root. -/
 theorem graftPi_of_unique [Unique ι] (μ : ι → Measure ButcherTree) :
-    graftPi μ = (μ default).map fun t ↦ node {t} := by
+    graftPi μ = (μ default).map unary := by
   rw [graftPi_def, ← (measurePreserving_piUnique μ).map_eq,
     Measure.map_map (measurable_of_countable _) (MeasurableEquiv.measurable _)]
   congr 1
   funext f
-  simp [univ_unique]
+  simp [univ_unique, unary_def]
+
+/-- A graft of a number of trees other than one has no unary root: the new root has one child for
+each occurrence. -/
+theorem graftPi_range_unary (μ : ι → Measure ButcherTree) (h : Fintype.card ι ≠ 1) :
+    graftPi μ (Set.range unary) = 0 := by
+  rw [graftPi_apply, ← measure_empty (μ := Measure.pi μ)]
+  congr 1
+  ext f
+  simpa using h
 
 /-- Reindexing the occurrences does not change the graft. -/
 theorem graftPi_comp_equiv (μ : ι → Measure ButcherTree) (e : κ ≃ ι) :
@@ -200,10 +214,14 @@ theorem graftLaw_def (T : ℕ → Measure ButcherTree) (ℓ : List ℕ) :
 
 /-- The graft along a single size `i` adds a root above a tree with law `T i`. -/
 @[simp] theorem graftLaw_singleton (T : ℕ → Measure ButcherTree) (i : ℕ) :
-    graftLaw T [i] = (T i).map fun t ↦ node {t} := by
+    graftLaw T [i] = (T i).map unary := by
   have : Unique (Fin [i].length) := (finCongr List.length_singleton).unique
   rw [graftLaw_def, graftPi_of_unique]
   simp
+
+/-- A graft along a list of sizes of length other than one has no unary root. -/
+theorem graftLaw_range_unary (h : ℓ.length ≠ 1) : graftLaw T ℓ (Set.range unary) = 0 :=
+  graftPi_range_unary _ (by simpa using h)
 
 /-- Grafting along a list of sizes with probability laws gives a probability law. -/
 theorem isProbabilityMeasure_graftLaw (hT : ∀ i ∈ ℓ, IsProbabilityMeasure (T i)) :
@@ -222,6 +240,14 @@ theorem graftLaw_perm (h : ℓ.Perm ℓ') : graftLaw T ℓ = graftLaw T ℓ' := 
   funext j
   exact congrArg T (congrFun he j)
 
+/-- The graft along a list of sizes `ℓ` only depends on the laws `T i` with `i ∈ ℓ`. -/
+theorem graftLaw_congr {U : ℕ → Measure ButcherTree} (h : ∀ i ∈ ℓ, T i = U i) :
+    graftLaw T ℓ = graftLaw U ℓ := by
+  rw [graftLaw_def, graftLaw_def]
+  congr 1
+  funext j
+  exact h _ (List.getElem_mem j.isLt)
+
 /-- The graft along the list of a multiset of sizes is the graft along any list with that
 multiset. -/
 theorem graftLaw_toList_coe : graftLaw T (ℓ : Multiset ℕ).toList = graftLaw T ℓ :=
@@ -238,6 +264,17 @@ theorem graftLaw_singleton_node (c : Multiset ButcherTree) :
   exact (Equiv.subtypeEquivRight (p := fun f : Fin ℓ.length → ButcherTree ↦ univ.val.map f = c)
     (q := fun f ↦ (List.ofFn f : Multiset _) = c) fun f ↦ by rw [Fin.univ_val_map]).tsum_eq
       fun f ↦ ∏ j, T ℓ[j] {f.val j}
+
+/-- The mass of the tree `[c]` under the graft along `ℓ` only depends on the masses `T i {u}` of
+the children `u ∈ c` for the sizes `i ∈ ℓ`. -/
+theorem graftLaw_singleton_node_congr {U : ℕ → Measure ButcherTree} {c : Multiset ButcherTree}
+    (h : ∀ i ∈ ℓ, ∀ u ∈ c, T i {u} = U i {u}) :
+    graftLaw T ℓ {node c} = graftLaw U ℓ {node c} := by
+  rw [graftLaw_singleton_node, graftLaw_singleton_node]
+  refine tsum_congr fun f ↦ prod_congr rfl fun j _ ↦ h _ (List.getElem_mem j.isLt) _ ?_
+  have hj : f.val j ∈ (List.ofFn f.val : Multiset ButcherTree) :=
+    Multiset.mem_coe.2 (List.mem_ofFn.2 ⟨j, rfl⟩)
+  rwa [f.property] at hj
 
 /-- If each `T i` with `i ∈ ℓ` is carried by trees of size `i`, then the graft along `ℓ` has root
 split `ℓ` almost surely. -/

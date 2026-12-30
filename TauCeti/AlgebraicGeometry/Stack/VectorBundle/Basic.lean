@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.FixedRank
 public import TauCeti.AlgebraicGeometry.LineBundle.PicardGroupoid.Pseudofunctor
+public import TauCeti.AlgebraicGeometry.Over.Opens.Pullback
 public import TauCeti.CategoryTheory.Core
 public import TauCeti.CategoryTheory.Sites.Descent.Mapping.Basic
 import TauCeti.CategoryTheory.Sites.Descent.Core
@@ -32,6 +34,14 @@ stack in groupoids for the fpqc and fppf topologies on schemes over `B`; nothing
   morphism `N ⟶ X` (`TauCeti.AlgebraicGeometry.vectorBundleStack.mappingRestrictObjEquivIso`). Both
   comparisons respect identities and composites, for instance
   `TauCeti.AlgebraicGeometry.vectorBundleStack.mapObjEquivIso_comp`.
+* `TauCeti.AlgebraicGeometry.vectorBundleStack.restrictOpens`: restriction to an open subscheme `V`
+  of `X`. Over `T` it is restriction to the preimage of `V` in `T ×_B X`
+  (`TauCeti.AlgebraicGeometry.vectorBundleStack.restrictOpensObjEquivIso`), so the morphisms between
+  restrictions of points are the isomorphisms between vector bundles on that preimage
+  (`TauCeti.AlgebraicGeometry.vectorBundleStack.restrictOpensHomEquiv`).
+* `TauCeti.AlgebraicGeometry.vectorBundleStack.baseChangeObjEquiv`: for `S` over `B`, the fibre over
+  `T ⟶ S` of the stack over `S` of vector bundles on `S ×_B X` is the groupoid of vector bundles on
+  `T ×_B X`.
 * `TauCeti.AlgebraicGeometry.vectorBundleStack.autMulEquiv`: the automorphism group of a point is
   the automorphism group of the vector bundle.
 * `TauCeti.AlgebraicGeometry.vectorBundleStack_one`: for `n = 1` it is the Picard stack of `X`. The
@@ -284,6 +294,162 @@ theorem mappingRestrictObjEquivIso_comp {N N' X : Over B} (j : N' ⟶ N) (i : N 
   rw [Pseudofunctor.mappingRestrictComp_hom_as_app]
   exact Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_comp' n _ _ _
     (by rw [Functor.map_comp, NatTrans.comp_app]) E
+
+section Opens
+
+variable {X : Over B} (T : Over B)
+
+/-- Restriction of vector bundles on `X` to an open subscheme `V`, as a morphism of stacks. -/
+noncomputable abbrev restrictOpens (V : X.left.Opens) :
+    vectorBundleStack n X ⟶ vectorBundleStack n (Scheme.overOpens X V) :=
+  Pseudofunctor.mappingRestrict _ (Scheme.overOpensι X V)
+
+/-- Over `T`, restriction to an open subscheme `V` of `X` is restriction of vector bundles on
+`T ×_B X` to the preimage of `V`, once this preimage is identified with `T ×_B V`. -/
+noncomputable def restrictOpensObjEquivIso (V : X.left.Opens) :
+    ((restrictOpens n V).app (.mk (op T))).toFunctor ⋙ (objEquiv n _ T).functor ⋙
+        (FiniteLocallyFreeSheaf.FixedRank.pullback (preimageSndIso T V).hom).core ≅
+      (objEquiv n X T).functor ⋙
+        (FiniteLocallyFreeSheaf.FixedRank.pullback (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι).core :=
+  (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (mappingRestrictObjEquivIso n (Scheme.overOpensι X V) T) _ ≪≫
+    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ ((Functor.coreComp _ _).symm ≪≫
+      (FiniteLocallyFreeSheaf.FixedRank.pullbackComp _ _ ≪≫
+        eqToIso (congrArg _ (preimageSndIso_hom_comp_fiberProduct_map_app T V))).core)
+
+/-- The comparison `restrictOpensObjEquivIso` is composed of the comparison for restriction along
+`V ⟶ X` and the composition comparison of pullbacks of vector bundles. -/
+lemma restrictOpensObjEquivIso_hom_app_iso_hom (V : X.left.Opens)
+    (E : (vectorBundleStack n X).obj (.mk (op T))) :
+    ((restrictOpensObjEquivIso n T V).hom.app E).iso.hom =
+      (FiniteLocallyFreeSheaf.FixedRank.pullback (preimageSndIso T V).hom).map
+          ((mappingRestrictObjEquivIso n (Scheme.overOpensι X V) T).hom.app E).iso.hom ≫
+        (FiniteLocallyFreeSheaf.FixedRank.pullbackComp (preimageSndIso T V).hom
+          (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T)).hom.app
+            ((objEquiv n X T).functor.obj E).of ≫
+        eqToHom (congrArg (fun q ↦ (FiniteLocallyFreeSheaf.FixedRank.pullback q).obj
+          ((objEquiv n X T).functor.obj E).of)
+            (preimageSndIso_hom_comp_fiberProduct_map_app T V)) := by
+  -- The omitted factors are components of associators and of `Functor.coreComp`, which are
+  -- identities by definition.
+  have h := eqToHom_app (congrArg (FiniteLocallyFreeSheaf.FixedRank.pullback (r := n))
+    (preimageSndIso_hom_comp_fiberProduct_map_app T V)) ((objEquiv n X T).functor.obj E).of
+  change 𝟙 _ ≫ _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ _ = _
+  simp only [Category.id_comp]
+  exact congrArg (_ ≫ _ ≫ ·) h
+
+/-- The inverse of `restrictOpensObjEquivIso` is composed of the inverses of the two comparisons in
+`restrictOpensObjEquivIso_hom_app_iso_hom`. -/
+lemma restrictOpensObjEquivIso_inv_app_iso_hom (V : X.left.Opens)
+    (E : (vectorBundleStack n X).obj (.mk (op T))) :
+    ((restrictOpensObjEquivIso n T V).inv.app E).iso.hom =
+      eqToHom (congrArg (fun q ↦ (FiniteLocallyFreeSheaf.FixedRank.pullback q).obj
+          ((objEquiv n X T).functor.obj E).of)
+            (preimageSndIso_hom_comp_fiberProduct_map_app T V).symm) ≫
+        (FiniteLocallyFreeSheaf.FixedRank.pullbackComp (preimageSndIso T V).hom
+          (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T)).inv.app
+            ((objEquiv n X T).functor.obj E).of ≫
+        (FiniteLocallyFreeSheaf.FixedRank.pullback (preimageSndIso T V).hom).map
+          ((mappingRestrictObjEquivIso n (Scheme.overOpensι X V) T).inv.app E).iso.hom := by
+  -- The omitted factors are components of associators and of `Functor.coreComp`, which are
+  -- identities by definition.
+  have h := eqToHom_app (congrArg (FiniteLocallyFreeSheaf.FixedRank.pullback (r := n))
+    (preimageSndIso_hom_comp_fiberProduct_map_app T V).symm) ((objEquiv n X T).functor.obj E).of
+  rw [← h]
+  change (((_ ≫ 𝟙 _) ≫ 𝟙 _) ≫ _) ≫ 𝟙 _ = _
+  simp only [Category.comp_id]
+  -- By the definitions of `Functor.core` and of whiskering, the factors are those of the claim.
+  exact Category.assoc _ _ _
+
+variable {n T}
+
+/-- For points `E` and `F` of the stack over `T`, the morphisms between their restrictions to an
+open subscheme `V` of `X` are the isomorphisms between the restrictions of the corresponding vector
+bundles on `T ×_B X` to the preimage of `V`. -/
+noncomputable def restrictOpensHomEquiv (V : X.left.Opens)
+    (E F : (vectorBundleStack n X).obj (.mk (op T))) :
+    (((restrictOpens n V).app (.mk (op T))).toFunctor.obj E ⟶
+        ((restrictOpens n V).app (.mk (op T))).toFunctor.obj F) ≃
+      ((FiniteLocallyFreeSheaf.FixedRank.pullback (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι).core.obj
+          ((objEquiv n X T).functor.obj E) ⟶
+        (FiniteLocallyFreeSheaf.FixedRank.pullback (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι).core.obj
+          ((objEquiv n X T).functor.obj F)) :=
+  (Functor.FullyFaithful.ofFullyFaithful ((objEquiv n _ T).functor ⋙
+      (FiniteLocallyFreeSheaf.FixedRank.pullback (preimageSndIso T V).hom).core)).homEquiv.trans
+    (((restrictOpensObjEquivIso n T V).app E).homCongr ((restrictOpensObjEquivIso n T V).app F))
+
+/-- `restrictOpensHomEquiv` is conjugation by the comparison `restrictOpensObjEquivIso`. -/
+lemma restrictOpensHomEquiv_apply (V : X.left.Opens)
+    {E F : (vectorBundleStack n X).obj (.mk (op T))}
+    (s : ((restrictOpens n V).app (.mk (op T))).toFunctor.obj E ⟶
+      ((restrictOpens n V).app (.mk (op T))).toFunctor.obj F) :
+    restrictOpensHomEquiv V E F s = (restrictOpensObjEquivIso n T V).inv.app E ≫
+      (FiniteLocallyFreeSheaf.FixedRank.pullback (preimageSndIso T V).hom).core.map
+        ((objEquiv n _ T).functor.map s) ≫ (restrictOpensObjEquivIso n T V).hom.app F :=
+  (rfl)
+
+/-- `restrictOpensHomEquiv` is natural in the first point. -/
+lemma restrictOpensHomEquiv_naturality_left (V : X.left.Opens)
+    {E E' F : (vectorBundleStack n X).obj (.mk (op T))} (a : E ⟶ E')
+    (s : ((restrictOpens n V).app (.mk (op T))).toFunctor.obj E' ⟶
+      ((restrictOpens n V).app (.mk (op T))).toFunctor.obj F) :
+    restrictOpensHomEquiv V E F (((restrictOpens n V).app (.mk (op T))).toFunctor.map a ≫ s) =
+      (FiniteLocallyFreeSheaf.FixedRank.pullback (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι).core.map
+        ((objEquiv n X T).functor.map a) ≫ restrictOpensHomEquiv V E' F s := by
+  have h := (restrictOpensObjEquivIso n T V).inv.naturality a
+  simp only [Functor.comp_map] at h
+  rw [restrictOpensHomEquiv_apply, restrictOpensHomEquiv_apply, reassoc_of% h]
+  simp only [Functor.map_comp, Category.assoc]
+
+/-- `restrictOpensHomEquiv` is natural in the second point. -/
+lemma restrictOpensHomEquiv_naturality_right (V : X.left.Opens)
+    {E F F' : (vectorBundleStack n X).obj (.mk (op T))}
+    (s : ((restrictOpens n V).app (.mk (op T))).toFunctor.obj E ⟶
+      ((restrictOpens n V).app (.mk (op T))).toFunctor.obj F) (b : F ⟶ F') :
+    restrictOpensHomEquiv V E F' (s ≫ ((restrictOpens n V).app (.mk (op T))).toFunctor.map b) =
+      restrictOpensHomEquiv V E F s ≫
+        (FiniteLocallyFreeSheaf.FixedRank.pullback (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι).core.map
+          ((objEquiv n X T).functor.map b) := by
+  have h := (restrictOpensObjEquivIso n T V).hom.naturality b
+  simp only [Functor.comp_map] at h
+  rw [restrictOpensHomEquiv_apply, restrictOpensHomEquiv_apply, Category.assoc, Category.assoc, ← h]
+  simp only [Functor.map_comp, Category.assoc]
+
+end Opens
+
+section BaseChange
+
+variable {X : Scheme.{u}} (f : X ⟶ B) {S T : Over B} (t : T ⟶ S)
+
+-- The body is exposed because `vectorBundleStack.frobeniusBaseChangeObjEquivIso` and
+-- `heckeStack.objEquivCompBundleIso` compare its functor with composites of pullback functors.
+/-- Let `f : X ⟶ B` and let `t : T ⟶ S` be a morphism over `B`. The fibre over `t` of the stack of
+vector bundles of rank `n` on `S ×_B X` over `S` is the groupoid of vector bundles of rank `n` on
+`T ×_B X`. This is `vectorBundleStack.objEquiv` followed by the identification of `T ×_S (S ×_B X)`
+with `T ×_B X`. -/
+@[expose]
+noncomputable def baseChangeObjEquiv :
+    (vectorBundleStack n (Over.mk (pullback.fst S.hom f))).obj (.mk (op (Over.mk t.left))) ≌
+      Core (FiniteLocallyFreeSheaf.FixedRank (pullback T.hom f) n) :=
+  (objEquiv n _ _).trans
+    (FiniteLocallyFreeSheaf.FixedRank.pullbackEquivOfIso n (pullbackFstBaseChangeIso f t).symm).core
+
+/-- The vector bundle on `T ×_B X` corresponding to a point is the pullback of the vector bundle on
+`T ×_S (S ×_B X)` corresponding to it. -/
+@[simp]
+lemma baseChangeObjEquiv_functor :
+    (baseChangeObjEquiv n f t).functor = (objEquiv n _ _).functor ⋙
+      (FiniteLocallyFreeSheaf.FixedRank.pullback (pullbackFstBaseChangeIso f t).inv).core := (rfl)
+
+/-- The point corresponding to a vector bundle on `T ×_B X` is the point corresponding to its
+pullback to `T ×_S (S ×_B X)`. -/
+@[simp]
+lemma baseChangeObjEquiv_inverse :
+    (baseChangeObjEquiv n f t).inverse =
+      (FiniteLocallyFreeSheaf.FixedRank.pullback (pullbackFstBaseChangeIso f t).hom).core ⋙
+        (objEquiv n (Over.mk (pullback.fst S.hom f)) (Over.mk t.left)).inverse := (rfl)
+
+end BaseChange
 
 section Aut
 

@@ -22,6 +22,8 @@ the morphism of representations `φ = MulDistribMulActionHom.toRepHom f`
 
 ## Main results
 
+* `TauCeti.GroupExtension.exists_hom_iff_map_cohomologyClass_eq`: a prescribed kernel map
+  extends over the identity on the quotient precisely when it takes one class to the other.
 * `TauCeti.FactorSet.cohomologyClass_map`: **the class of the pushforward is the image of the class
   under `groupCohomology.map (MonoidHom.id G) f.toRepHom 2`.**
 -/
@@ -54,5 +56,43 @@ theorem cohomologyClass_map (α : FactorSet G M) :
   rfl
 
 end FactorSet
+
+namespace GroupExtension
+
+variable {G M N : Type} [Group G] [CommGroup M] [CommGroup N] [MulDistribMulAction G M]
+  [MulDistribMulAction G N] {E E' : Type*} [Group E] [Group E']
+  {S : GroupExtension M E G} {T : GroupExtension N E' G}
+
+/-- A homomorphism over the identity on the quotient and a prescribed equivariant
+map on the kernels exists exactly when the coefficient map sends the source
+extension class to the target extension class. -/
+theorem exists_hom_iff_map_cohomologyClass_eq (f : M →*[G] N)
+    (σ : S.Section) (τ : T.Section) (hσ : σ 1 = 1) (hτ : τ 1 = 1)
+    (hS : S.InducesAction) (hT : T.InducesAction) :
+    (∃ φ : E →* E', φ.comp S.inl = T.inl.comp f.toMonoidHom ∧ T.rightHom.comp φ = S.rightHom) ↔
+      groupCohomology.map (MonoidHom.id G) f.toRepHom 2 (factorSet σ hσ hS).cohomologyClass =
+        (factorSet τ hτ hT).cohomologyClass := by
+  rw [← FactorSet.cohomologyClass_map]
+  constructor
+  · rintro ⟨φ, hin, hout⟩
+    rw [← factorSet_monoidHomComp σ hσ hS hT f φ hin hout]
+    exact cohomologyClass_factorSet_eq _ τ _ hτ hT
+  · intro h
+    obtain ⟨e⟩ := (nonempty_equiv_groupExtension_iff _ τ hτ hT).2 h.symm
+    refine ⟨e.symm.toMulEquiv.toMonoidHom.comp (toFactorSetMapHom σ hσ hS f), ?_, ?_⟩
+    · ext m
+      have hin := DFunLike.congr_fun (toFactorSetMapHom_comp_inl σ hσ hS f) m
+      simp only [MonoidHom.comp_apply] at hin
+      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+        GroupExtension.Equiv.toMulEquiv_eq_coe, GroupExtension.Equiv.coe_toMulEquiv]
+      rw [hin, ← FactorSet.groupExtension_inl, GroupExtension.Equiv.map_inl]
+    · ext x
+      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+        GroupExtension.Equiv.toMulEquiv_eq_coe, GroupExtension.Equiv.coe_toMulEquiv,
+        GroupExtension.Equiv.rightHom_map, FactorSet.groupExtension_rightHom]
+      simpa only [MonoidHom.comp_apply] using
+        DFunLike.congr_fun (rightHom_comp_toFactorSetMapHom σ hσ hS f) x
+
+end GroupExtension
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Basic
+public import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.FieldTheory.FunctionField.Category
@@ -87,6 +88,15 @@ abbrev of (X : Scheme.{u}) [X.Over (Spec (.of k))] [X.IsCurveOver k]
     RegularProperCurveCat k :=
   ⟨X⟩
 
+/-- The points of a regular proper curve have codimension at most one. -/
+instance (X : RegularProperCurveCat k) : Fact (∀ x : X.toScheme, Order.coheight x ≤ 1) :=
+  ⟨Scheme.IsCurveOver.coheight_le_one (k := k)⟩
+
+/-- A regular proper curve over a perfect field is smooth. -/
+instance [PerfectField k] (X : RegularProperCurveCat k) :
+    SmoothOfRelativeDimension 1 (X.toScheme ↘ Spec (.of k)) :=
+  Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField k X.toScheme
+
 /-- The type of morphisms in `RegularProperCurveCat k`: the dominant `k`-morphisms of schemes. -/
 @[ext]
 structure Hom (X Y : RegularProperCurveCat k) where
@@ -115,6 +125,24 @@ lemma comp_hom {X Y Z : RegularProperCurveCat k} (f : X ⟶ Y) (g : Y ⟶ Z) :
 lemma hom_ext {X Y : RegularProperCurveCat k} {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g :=
   Hom.ext h
 
+/-- The underlying morphisms of schemes of an isomorphism of curves are inverse to each other. -/
+@[reassoc (attr := simp)]
+lemma hom_inv_id_hom {X Y : RegularProperCurveCat k} (e : X ≅ Y) :
+    e.hom.hom ≫ e.inv.hom = 𝟙 X.toScheme := by
+  rw [← comp_hom, e.hom_inv_id, id_hom]
+
+/-- The underlying morphisms of schemes of an isomorphism of curves are inverse to each other. -/
+@[reassoc (attr := simp)]
+lemma inv_hom_id_hom {X Y : RegularProperCurveCat k} (e : X ≅ Y) :
+    e.inv.hom ≫ e.hom.hom = 𝟙 Y.toScheme := by
+  rw [← comp_hom, e.inv_hom_id, id_hom]
+
+/-- The underlying morphism of schemes of an isomorphism of curves is an isomorphism. -/
+instance isIso_hom_of_isIso {X Y : RegularProperCurveCat k} (f : X ⟶ Y) [IsIso f] :
+    IsIso f.hom :=
+  ⟨(inv f).hom, by rw [← comp_hom, IsIso.hom_inv_id, id_hom],
+    by rw [← comp_hom, IsIso.inv_hom_id, id_hom]⟩
+
 /-- An isomorphism of regular proper curves over `k` from an isomorphism of the underlying schemes
 over `k`. -/
 def isoMk {X Y : RegularProperCurveCat k} (e : X.toScheme ≅ Y.toScheme)
@@ -133,6 +161,15 @@ lemma isoMk_hom_hom {X Y : RegularProperCurveCat k} (e : X.toScheme ≅ Y.toSche
 lemma isoMk_inv_hom {X Y : RegularProperCurveCat k} (e : X.toScheme ≅ Y.toScheme)
     [e.hom.IsOver (Spec (.of k))] : (isoMk e).inv.hom = e.inv :=
   (rfl)
+
+/-- A morphism of curves is an isomorphism exactly when the underlying morphism of schemes is. -/
+lemma isIso_iff_isIso_hom {X Y : RegularProperCurveCat k} (f : X ⟶ Y) :
+    IsIso f ↔ IsIso f.hom := by
+  refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
+  have : (asIso f.hom).hom.IsOver (Spec (.of k)) := by rw [asIso_hom]; infer_instance
+  have h : (isoMk (asIso f.hom)).hom = f := hom_ext (by rw [isoMk_hom_hom, asIso_hom])
+  rw [← h]
+  infer_instance
 
 variable (k) in
 /-- **The function-field functor**: the contravariant functor from regular proper curves over `k`

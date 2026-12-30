@@ -48,12 +48,17 @@ property hold for the same lift.
   member.
 * `CategoryTheory.Limits.IsLimit.exists_π_app_comp_eq_of_locallyOfFinitePresentation_terminal_from`:
   the same for a scheme locally of finite presentation over `Spec ℤ`.
+* `CategoryTheory.Limits.IsLimit.exists_section_pullback_snd_of_isPullback`: a section of the base
+  change to the limit of a scheme locally of finite presentation over a member is the base change
+  of a section over a later member.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap`: isomorphism inheritance for a
   locally finitely presented morphism between suitable quasi-compact stage models.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_overPullback`: the same for the base change functors
   of over categories.
 * `CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso`: isomorphism descent for finitely
   presented quasi-compact quasi-separated stage models.
+* `CategoryTheory.Limits.IsLimit.exists_overPullback_iso_comp_eq`: the same for the base change
+  functors of over categories.
 * `CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_isPullback`: a property stable under base
   change holds at a stage for a finitely presented `p` once the base change of `p` to the limit is
   the base change of a finitely presented morphism with the property at some stage.
@@ -67,6 +72,11 @@ property hold for the same lift.
   morphisms for the base change functors of over categories;
 * `CategoryTheory.Limits.IsLimit.exists_comp_overPullback_map_eq`: descent of factorizations for
   the base change functors of over categories.
+* `CategoryTheory.Limits.IsLimit.exists_map_op_homMk_eq_of_representableBy`: a section over the
+  limit of a presheaf represented by a scheme locally of finite presentation comes from a member.
+* `CategoryTheory.Limits.IsLimit.exists_map_op_homMk_eq_map_op_homMk_of_representableBy`: two
+  sections over a member of a presheaf represented by a scheme locally of finite type which agree
+  over the limit agree over a later member.
 
 ## References
 
@@ -78,7 +88,7 @@ property hold for the same lift.
 
 public section
 
-universe u
+universe w u
 
 open CategoryTheory Limits AlgebraicGeometry
 
@@ -156,6 +166,28 @@ theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation_terminal_from (i : 
     (pullback.snd (terminal.from X) (terminal.from (D.obj i)))
     (pullback.lift a (c.π.app i) (terminal.hom_ext _ _)) (pullback.lift_snd _ _ _)
   exact ⟨j, t, b ≫ pullback.fst _ _, by rw [← Category.assoc, hb, pullback.lift_fst]⟩
+
+include hc in
+/-- **Descent of a section.** Let `S = lim Dⱼ` be a cofiltered limit of schemes with affine
+transition maps, and let `g` exhibit `f : X ⟶ S` as the base change of `p : Y ⟶ Dᵢ`, locally of
+finite presentation over a quasi-compact quasi-separated member `Dᵢ`. Every section `σ` of `f` is,
+for some `t : j ⟶ i`, the base change of a section `τ` of the base change of `p` to `Dⱼ`. -/
+theorem exists_section_pullback_snd_of_isPullback {i : I} [CompactSpace (D.obj i)]
+    [QuasiSeparatedSpace (D.obj i)] {X Y : Scheme.{u}} {f : X ⟶ c.pt} {p : Y ⟶ D.obj i}
+    [LocallyOfFinitePresentation p] {g : X ⟶ Y} (H : IsPullback g f p (c.π.app i))
+    {σ : c.pt ⟶ X} (hσ : σ ≫ f = 𝟙 _) :
+    ∃ (j : I) (t : j ⟶ i) (g' : X ⟶ pullback p (D.map t)) (τ : D.obj j ⟶ pullback p (D.map t)),
+      IsPullback g' f (pullback.snd p (D.map t)) (c.π.app j) ∧
+        g' ≫ pullback.fst p (D.map t) = g ∧ τ ≫ pullback.snd p (D.map t) = 𝟙 _ ∧
+        σ ≫ g' = c.π.app j ≫ τ := by
+  obtain ⟨j, t, b, hb, hbp⟩ := hc.exists_π_app_comp_eq_of_locallyOfFinitePresentation p (σ ≫ g)
+    (by rw [Category.assoc, H.w, reassoc_of% hσ])
+  obtain ⟨g', H', hg'⟩ := c.exists_isPullback_pullback_snd t H
+  refine ⟨j, t, g', pullback.lift b (𝟙 _) (by rw [hbp, Category.id_comp]), H', hg',
+    pullback.lift_snd .., ?_⟩
+  apply pullback.hom_ext
+  · simp [hg', hb]
+  · simp [H'.w, reassoc_of% hσ]
 
 include hc in
 /-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
@@ -516,6 +548,45 @@ theorem exists_isIso_overPullback
   exact ⟨j, a, (P.pullbackMap_iff_overPullbackMap (D.map a) g).mp ha⟩
 
 include hc in
+/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transition maps, and let `A` and `B` be quasi-compact, quasi-separated and locally of finite
+presentation over a member `Dᵢ`. Every isomorphism over `S` between the base changes of `A` and `B`
+is the base change of an isomorphism over some `Dⱼ`. This is
+`CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso` for the base change functors of over
+categories. -/
+theorem exists_overPullback_iso_comp_eq [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I} {A B : Over (D.obj i)} [QuasiCompact A.hom]
+    [QuasiSeparated A.hom] [LocallyOfFinitePresentation A.hom] [QuasiCompact B.hom]
+    [QuasiSeparated B.hom] [LocallyOfFinitePresentation B.hom]
+    (u : (Over.pullback (c.π.app i)).obj A ≅ (Over.pullback (c.π.app i)).obj B) :
+    ∃ (j : I) (f : j ⟶ i) (v : (Over.pullback (D.map f)).obj A ≅ (Over.pullback (D.map f)).obj B),
+      (Over.pullback (c.π.app j)).map v.hom ≫ (Over.pullbackCompIsoOfEq (c.w f)).hom.app B =
+        (Over.pullbackCompIsoOfEq (c.w f)).hom.app A ≫ u.hom := by
+  obtain ⟨j, f, v, hv, hvu⟩ := hc.exists_overPullback_map_comp_eq_with_property
+    (.isomorphisms Scheme) (fun {j} f v hv ↦ by
+      have : IsIso ((Over.pullback (c.π.app j)).map v).left := hv
+      have : QuasiCompact ((Over.pullback (D.map f)).obj A).hom :=
+        inferInstanceAs (QuasiCompact (pullback.snd A.hom (D.map f)))
+      have : QuasiCompact ((Over.pullback (D.map f)).obj B).hom :=
+        inferInstanceAs (QuasiCompact (pullback.snd B.hom (D.map f)))
+      have : QuasiSeparated ((Over.pullback (D.map f)).obj B).hom :=
+        inferInstanceAs (QuasiSeparated (pullback.snd B.hom (D.map f)))
+      have : LocallyOfFinitePresentation ((Over.pullback (D.map f)).obj A).hom :=
+        inferInstanceAs (LocallyOfFinitePresentation (pullback.snd A.hom (D.map f)))
+      have : LocallyOfFinitePresentation ((Over.pullback (D.map f)).obj B).hom :=
+        inferInstanceAs (LocallyOfFinitePresentation (pullback.snd B.hom (D.map f)))
+      have := QuasiCompact.compactSpace_of_compactSpace ((Over.pullback (D.map f)).obj A).hom
+      have := QuasiCompact.compactSpace_of_compactSpace ((Over.pullback (D.map f)).obj B).hom
+      have := quasiSeparatedSpace_of_quasiSeparated ((Over.pullback (D.map f)).obj B).hom
+      have := locallyOfFinitePresentation_of_comp v.left ((Over.pullback (D.map f)).obj B).hom
+        (hfg := by rw [Over.w]; infer_instance)
+      exact hc.exists_isIso_overPullback v)
+    u.hom (inferInstanceAs (IsIso ((Over.forget _).mapIso u).hom))
+  have : IsIso ((Over.forget _).map v) := hv
+  have : IsIso v := isIso_of_reflects_iso v (Over.forget _)
+  exact ⟨j, f, asIso v, hvu⟩
+
+include hc in
 private theorem exists_mono_pullback_snd {i : I}
     {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X] (p : X ⟶ D.obj i)
     [LocallyOfFiniteType p] [QuasiCompact p]
@@ -620,5 +691,60 @@ theorem exists_comp_overPullback_map_eq [∀ i, CompactSpace (D.obj i)]
   refine ⟨k, h ≫ f, C'.inv.app A ≫ (Over.pullback (D.map h)).map v ≫ C'.hom.app B, ?_⟩
   rw [Category.assoc, Category.assoc, ← C'.hom.naturality, Functor.comp_map,
     ← Functor.map_comp_assoc, e', ← Functor.comp_map, C'.hom.naturality, Iso.inv_hom_id_app_assoc]
+
+include hc in
+/-- **Sections of a locally finitely presented representable presheaf spread out.** Let
+`S = lim Dⱼ` be a cofiltered limit of schemes with affine transition maps, let `e : Dᵢ ⟶ T` be a
+morphism from a quasi-compact quasi-separated member, and let `F` be a presheaf on schemes over `T`
+represented by a scheme locally of finite presentation over `T`. Every section of `F` over `S` is,
+for some `j ⟶ i`, the restriction of a section of `F` over `Dⱼ` (Stacks, Tag 01ZC). -/
+theorem exists_map_op_homMk_eq_of_representableBy {i : I} [CompactSpace (D.obj i)]
+    [QuasiSeparatedSpace (D.obj i)] {T : Scheme.{u}} (e : D.obj i ⟶ T)
+    {F : (Over T)ᵒᵖ ⥤ Type w} {Z : Over T} (r : F.RepresentableBy Z)
+    [LocallyOfFinitePresentation Z.hom] (x : F.obj (Opposite.op (Over.mk (c.π.app i ≫ e)))) :
+    ∃ (j : I) (g : j ⟶ i) (y : F.obj (Opposite.op (Over.mk (D.map g ≫ e)))),
+      F.map (Over.homMk (c.π.app j) (c.w_assoc g e) :
+        Over.mk (c.π.app i ≫ e) ⟶ Over.mk (D.map g ≫ e)).op y = x := by
+  let a := r.homEquiv.symm x
+  -- `a` is a morphism `S ⟶ Z ×_T Dᵢ` over `Dᵢ`, which factors through a later member.
+  obtain ⟨j, g, b, hb, hbg⟩ := hc.exists_π_app_comp_eq_of_locallyOfFinitePresentation
+    (pullback.snd Z.hom e) (pullback.lift a.left (c.π.app i) (Over.w a)) (pullback.lift_snd _ _ _)
+  refine ⟨j, g, r.homEquiv (Over.homMk (b ≫ pullback.fst _ _)
+    (by simp [pullback.condition, reassoc_of% hbg])), ?_⟩
+  apply r.homEquiv.symm.injective
+  rw [← r.comp_homEquiv_symm, Equiv.symm_apply_apply]
+  ext
+  simp [reassoc_of% hb, a]
+
+include hc in
+/-- **Equalities of sections of a locally finite type representable presheaf spread out.** Let
+`S = lim Dⱼ` be a cofiltered limit of schemes with affine transition maps, let `s : Dⱼ ⟶ T` be a
+morphism from a quasi-compact member, and let `F` be a presheaf on schemes over `T` represented by
+a scheme locally of finite type over `T`. Two sections of `F` over `Dⱼ` whose restrictions to `S`
+agree have equal restrictions to some `Dₖ`, for some `k ⟶ j` (Stacks, Tag 01ZC). -/
+theorem exists_map_op_homMk_eq_map_op_homMk_of_representableBy {j : I} [CompactSpace (D.obj j)]
+    {T : Scheme.{u}} (s : D.obj j ⟶ T) {F : (Over T)ᵒᵖ ⥤ Type w} {Z : Over T}
+    (r : F.RepresentableBy Z) [LocallyOfFiniteType Z.hom] {y y' : F.obj (Opposite.op (Over.mk s))}
+    (h : F.map (Over.homMk (c.π.app j) : Over.mk (c.π.app j ≫ s) ⟶ Over.mk s).op y =
+      F.map (Over.homMk (c.π.app j) : Over.mk (c.π.app j ≫ s) ⟶ Over.mk s).op y') :
+    ∃ (k : I) (g : k ⟶ j),
+      F.map (Over.homMk (D.map g) : Over.mk (D.map g ≫ s) ⟶ Over.mk s).op y =
+        F.map (Over.homMk (D.map g) : Over.mk (D.map g ≫ s) ⟶ Over.mk s).op y' := by
+  let u := r.homEquiv.symm y
+  let u' := r.homEquiv.symm y'
+  have huu' : c.π.app j ≫ u.left = c.π.app j ≫ u'.left := by
+    have := congrArg r.homEquiv.symm h
+    rw [← r.comp_homEquiv_symm, ← r.comp_homEquiv_symm] at this
+    simpa using congrArg CommaMorphism.left this
+  -- Restrict to the members over `Dⱼ`, all of which map to `T` through `Dⱼ`.
+  let t := ((D.mapCocone (Over.forgetCocone j)).extend s).ι
+  obtain ⟨k, g, hg⟩ := Scheme.exists_hom_comp_eq_comp_of_locallyOfFiniteType (Over.forget j ⋙ D)
+    t Z.hom _ ((Functor.Initial.isLimitWhiskerEquiv (Over.forget j) c).symm hc)
+    (i := Over.mk (𝟙 j)) u.left u'.left (by simp [t, u]) (by simp [t, u']) huu'
+  have hk : g.left = k.hom := by simpa using Over.w g
+  refine ⟨k.left, k.hom, r.homEquiv.symm.injective ?_⟩
+  rw [← r.comp_homEquiv_symm, ← r.comp_homEquiv_symm]
+  ext
+  simpa [← hk] using hg
 
 end CategoryTheory.Limits.IsLimit

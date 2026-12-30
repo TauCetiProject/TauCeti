@@ -33,6 +33,8 @@ reduction over `k`.
 
 ## Main results
 
+* `Projectivization.exists_mk_algebraMap_comp_eq`: over the fraction field `K` of any commutative
+  ring `R`, every point of `ℙ(K^ι)` has an integral representative `y : ι → R`.
 * `Projectivization.exists_isUnit_mk_algebraMap_comp_eq`: every point of `ℙ(K^ι)` has a primitive
   integral representative.
 * `Projectivization.mk_algebraMap_comp_eq_mk_iff`: two primitive integral representatives define
@@ -95,6 +97,21 @@ theorem mk_algebraMap_comp_eq_mk_iff {R K ι : Type*} [CommRing R] [Nontrivial R
   · rintro ⟨u, rfl⟩
     refine ⟨algebraMap R K u, funext fun l ↦ ?_⟩
     simp [Units.smul_def]
+
+/-- **Integral representatives.** Over the fraction field `K` of `R`, every point of `ℙ(K^ι)` is
+represented by the image of a vector `y : ι → R`: clear the denominators of any representative. -/
+theorem exists_mk_algebraMap_comp_eq (R : Type*) {K ι : Type*} [CommRing R] [Field K] [Algebra R K]
+    [IsFractionRing R K] [Finite ι] (P : ℙ K (ι → K)) :
+    ∃ (y : ι → R) (hy : algebraMap R K ∘ y ≠ 0), mk K (algebraMap R K ∘ y) hy = P := by
+  induction P using Projectivization.ind with
+  | h x hx =>
+  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R) x
+  choose y hy using hb
+  have hyx : algebraMap R K ∘ y = algebraMap R K b • x :=
+    funext fun i ↦ (hy i).trans (algebraMap_smul K (b : R) (x i)).symm
+  have : Nontrivial R := (algebraMap R K).domain_nontrivial
+  have hb0 : algebraMap R K b ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors b.property
+  exact ⟨y, hyx ▸ smul_ne_zero hb0 hx, (mk_eq_mk_iff' ..).2 ⟨_, hyx.symm⟩⟩
 
 variable {R K ι : Type*} [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K]
   [IsFractionRing R K]

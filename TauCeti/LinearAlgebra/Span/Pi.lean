@@ -22,6 +22,9 @@ the factor (`Submodule.span_range_eq_top_iff_of_unique`).
 
 For a finite type `ι`, a ring homomorphism `f : A → B` carries vectors that span `A ^ ι` to vectors
 that span `B ^ ι` (`Submodule.span_range_comp_eq_top`).
+
+For a finite type `ι`, the vectors with one nonzero coordinate, taken from a family spanning a
+submodule `Wᵢ` of that factor, span the product of the `Wᵢ` (`Submodule.span_range_single_eq_pi`).
 -/
 
 public section
@@ -71,3 +74,17 @@ theorem Submodule.span_range_comp_eq_top {A B F ι κ : Type*} [Semiring A] [Sem
   refine subset_span ⟨Pi.single i 1, ?_⟩
   ext j
   simp [F, Pi.single_apply]
+
+/-- For a finite type `ι` and families `g i` of vectors in the factors `V i`, the vectors with one
+nonzero coordinate, equal to a member of `g i` in the factor `i`, span the product of the spans of
+the `g i`. -/
+theorem Submodule.span_range_single_eq_pi {R ι G : Type*} {V : ι → Type*} [Semiring R]
+    [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)] [Finite ι] [DecidableEq ι]
+    (g : ∀ i, G → V i) :
+    span R (Set.range fun p : G × ι ↦ Pi.single p.2 (g p.2 p.1)) =
+      Submodule.pi Set.univ fun i ↦ span R (Set.range (g i)) := by
+  rw [← iSup_map_single]
+  simp only [map_span, ← Set.range_comp, ← span_iUnion]
+  congr 1
+  exact Set.ext fun _ ↦ ⟨fun ⟨p, hp⟩ ↦ Set.mem_iUnion.mpr ⟨p.2, p.1, hp⟩,
+    fun h ↦ let ⟨i, a, ha⟩ := Set.mem_iUnion.mp h; ⟨(a, i), ha⟩⟩

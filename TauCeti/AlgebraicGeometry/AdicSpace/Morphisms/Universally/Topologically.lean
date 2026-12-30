@@ -235,4 +235,26 @@ theorem universallyTopologically.comp
     (isLocallyStablySheafy_pullback_of_locallyOfWeaklyFiniteType_left hg.1 hh hZ'))
     (hg.pullback_snd_hom_base hh hZ')
 
+/-- If a property of continuous maps descends along continuous surjections, its universal
+version descends along morphisms surjective on points. The second factor must be locally of
+weakly finite type so that its adic base changes exist. -/
+theorem universallyTopologically.of_comp_of_surjective
+    (hP : ∀ {α β γ : Type u} [TopologicalSpace α] [TopologicalSpace β] [TopologicalSpace γ]
+      {e : α → β} {h : β → γ}, Function.Surjective e → Continuous e → P (h ∘ e) → P h)
+    {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hfg : universallyTopologically P (f ≫ g)) (hg : LocallyOfWeaklyFiniteType g)
+    (hf : Function.Surjective f.hom.base) : universallyTopologically P g := by
+  refine ⟨hg, fun Y' Z' p q h hs hh hZ' ↦ ?_⟩
+  have hf' : LocallyOfWeaklyFiniteType f := .of_comp hfg.locallyOfWeaklyFiniteType
+  have hY' : Y'.IsLocallyStablySheafy :=
+    hZ'.of_isPullback_of_locallyOfWeaklyFiniteType hs hg hh
+  have hp : IsAdic p := .of_isPullback_of_locallyOfWeaklyFiniteType hs hg hh hZ'
+  have := hasPullback_of_locallyOfWeaklyFiniteType_left hf' hp hY'
+  -- the base change of `f ≫ g` along `h` is the base change of `f` along `p`, followed by `q`
+  have hsq := IsPullback.of_hasPullback f p
+  have hcomp := hfg.hom_base_of_isPullback (hsq.paste_vert hs) hh hZ'
+  rw [comp_hom_base] at hcomp
+  exact hP (hsq.snd_hom_base_surjective hf' hp hY' hf)
+    (pullback.snd f p).hom.base.hom.continuous hcomp
+
 end TauCeti.AdicSpace

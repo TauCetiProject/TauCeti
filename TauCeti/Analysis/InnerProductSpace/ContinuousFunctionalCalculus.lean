@@ -78,6 +78,10 @@ so it intertwines the two calculi (`ContinuousLinearMap.restrictScalars_cfc`).
   a self-adjoint operator `T`, `cfc f T` depends only on the values of `f` at the eigenvalues of
   `T` with eigenvectors in the subspace, since the subspace has an orthonormal basis of
   eigenvectors.
+* `IsSelfAdjoint.inner_cfc_apply_of_apply_eq_smul`: the corresponding eigenvector coordinate
+  is multiplied by the value of the function at the eigenvalue.
+* `ContinuousLinearMap.cfc_adjoint_comp_self_sub_mem_orthogonal_ker`: subtracting the action
+  at zero from `f(K* K)` gives vectors orthogonal to the kernel of `K`.
 * `ContinuousLinearMap.restrictScalars_cfc`: realification commutes with the continuous functional
   calculus.
 * `ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`: `(C^{1/2})† C^{1/2} = C` for a positive
@@ -356,6 +360,30 @@ theorem cfc_apply_congr_of_mem {T : E →L[𝕜] E} {K : Submodule 𝕜 E} [Fini
 -- Loewner order: the positive operators are exactly the sums of operators `S† S`. Mathlib proves
 -- this from the real continuous functional calculus, which is now available for every `𝕜`.
 attribute [instance] instStarOrderedRingRCLike
+
+/-- The real functional calculus multiplies the coordinate along an eigenvector of a
+self-adjoint operator by the value of the function at the eigenvalue. -/
+theorem _root_.IsSelfAdjoint.inner_cfc_apply_of_apply_eq_smul {A : E →L[𝕜] E}
+    (hA : IsSelfAdjoint A)
+    {x : E} {μ : ℝ} (hx : A x = (μ : 𝕜) • x) (f : ℝ → ℝ) (w : E)
+    (hf : ContinuousOn f (spectrum ℝ A) := by cfc_cont_tac) :
+    ⟪x, cfc f A w⟫_𝕜 = (f μ : 𝕜) * ⟪x, w⟫_𝕜 := by
+  rw [← adjoint_inner_left, IsSelfAdjoint.cfc.adjoint_eq,
+    hA.cfc_apply_of_apply_eq_smul f hx hf, inner_smul_left, RCLike.conj_ofReal]
+
+/-- Subtracting the action at zero removes the kernel component of `f(K* K) w`.
+No singular system is needed. -/
+theorem cfc_adjoint_comp_self_sub_mem_orthogonal_ker {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F] (K : E →L[𝕜] F)
+    (f : ℝ → ℝ) (w : E) (hf : ContinuousOn f (spectrum ℝ (adjoint K ∘L K)) := by cfc_cont_tac) :
+    cfc f (adjoint K ∘L K) w - (f 0 : 𝕜) • w ∈ (LinearMap.ker (K : E →ₗ[𝕜] F))ᗮ := by
+  rw [Submodule.mem_orthogonal]
+  intro x hx
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hx
+  have h0 : (adjoint K ∘L K) x = ((0 : ℝ) : 𝕜) • x := by simp [hx]
+  rw [inner_sub_right, inner_smul_right,
+    K.isPositive_adjoint_comp_self.isSelfAdjoint.inner_cfc_apply_of_apply_eq_smul h0 f w hf,
+    sub_self]
 
 /-- **A positive operator is the Gram operator of its square root**: `(C^{1/2})† C^{1/2} = C`,
 where `C^{1/2} = cfc Real.sqrt C`. -/

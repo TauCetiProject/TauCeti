@@ -49,6 +49,8 @@ For each model covector `v : G →L[ℝ] ℝ`, the corresponding component acts 
 
 ## Main declarations
 
+* `TauCeti.BundleDistribution.ofSectionₗ`: the pairing of a locally integrable section with the
+  dual-density tests, as a linear functional, on any manifold.
 * `TauCeti.BundleDistribution.ofSection`: the distributional section of a section, zero unless
   the section is locally integrable, with `TauCeti.BundleDistribution.ofSection_apply`,
   `TauCeti.BundleDistribution.ofSection_zero`, `TauCeti.BundleDistribution.ofSection_add` (for
@@ -107,8 +109,10 @@ theorem LocallyIntegrableSection.integrableDensity (hu : LocallyIntegrableSectio
     ((ContMDiffSection.mem_compactlySupported.1 σ.property).of_isClosed_subset
       (isClosed_tsupport _) (σ.val.closure_clm_section_apply_ne_zero_subset u))
 
-/-- Pairing a locally integrable section with dual-density tests, as a linear functional. -/
-private def BundleDistribution.ofSectionₗ (hu : LocallyIntegrableSection I G u) :
+/-- Pairing a locally integrable section `u` with dual-density tests, as a linear functional
+`φ ↦ ∫ φ (u)` (`TauCeti.BundleDistribution.ofSectionₗ_apply`). It needs no hypotheses on the
+manifold; `TauCeti.BundleDistribution.ofSection` is its continuous version. -/
+def BundleDistribution.ofSectionₗ (hu : LocallyIntegrableSection I G u) :
     DualDensityTest I M G W →ₗ[ℝ] ℝ where
   toFun φ := integralDensity fun x ↦ φ x (u x)
   map_add' φ ψ := by
@@ -127,6 +131,13 @@ private def BundleDistribution.ofSectionₗ (hu : LocallyIntegrableSection I G u
       -- Multiples of maps and of densities are both pointwise.
       rfl
     rw [h, integralDensity_smul, smul_eq_mul, RingHom.id_apply]
+
+/-- The linear functional of a locally integrable section `u` sends `φ` to `∫ φ (u)`. -/
+@[simp]
+theorem BundleDistribution.ofSectionₗ_apply (hu : LocallyIntegrableSection I G u)
+    (φ : DualDensityTest I M G W) :
+    ofSectionₗ hu φ = integralDensity fun x ↦ φ x (u x) :=
+  (rfl)
 
 end Pairing
 

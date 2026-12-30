@@ -161,10 +161,8 @@ theorem eulerCharBelow_sub_eulerCharBelow_of_subsingleton [IsProper (X ↘ Spec 
       LineBundleClass.eulerCharBelow k
         (LineBundleClass.pullback I.subschemeι (LineBundleClass.mk L)) n := by
   let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
-  obtain ⟨f⟩ :=
-    LineBundleClass.mk_eq_mk_iff.mp (hM.trans (LineBundleClass.mk_tensorProduct _ _).symm)
-  let e := f ≪≫ InvertibleSheaf.tensorProductObjIso L hI.toInvertibleSheaf ≪≫
-    whiskerLeftIso L.obj (eqToIso hI.toInvertibleSheaf_obj)
+  obtain ⟨f⟩ := LineBundleClass.mk_eq_mul_iff.mp hM
+  let e := f.symm ≪≫ whiskerLeftIso L.obj (eqToIso hI.toInvertibleSheaf_obj)
   have h := I.eulerCharBelow_sub_tensor_sheaf_of_subsingleton k E n
     (fun i _ _ ↦ (finiteDimensional_cohomology_congr k e i).mp
       (finite_cohomology_of_isProper k M.obj i))

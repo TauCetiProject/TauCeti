@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.PeriodMap
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.CMType.SolutionLattice
 
 /-!
 # Signed frames, moduli points and their isomorphisms at a level
@@ -275,9 +276,7 @@ private theorem matrixAction_mem_map_frameLattice {x x' : GL n 𝔸ᶠ[E]} {z : 
       (integralGL E n).range)
     {P : Φ → n → ℂ} (hP : P ∈ x.frameLattice.toAddSubgroup.map Φ.vecEmbedding) :
     Φ.matrixAction z P ∈ x'.frameLattice.toAddSubgroup.map Φ.vecEmbedding := by
-  obtain ⟨y, hy, rfl⟩ := hP
-  refine ⟨(z : Matrix n n E) *ᵥ y, GeneralLinearGroup.mulVec_mem_frameLattice (fun i j ↦ ?_) hy,
-    (Φ.matrixAction_vecEmbedding _ _).symm⟩
+  refine CMType.matrixAction_mem_map_frameLattice (fun i j ↦ ?_) hP
   simpa using (mem_range_integralGL_iff.1 hz).1 i j
 
 /-- Every moduli point is isomorphic to itself at every level, through `z = 1`. -/
