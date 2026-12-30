@@ -5,34 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.SecondOrderArithmetic.Coding.Pairing
-import Mathlib.Data.Fin.Tuple.Reflection
-import Mathlib.Tactic.FinCases
+public import TauCeti.SecondOrderArithmetic.Coding.Product
 import TauCeti.ModelTheory.Semantics
 
 /-!
-# Coded functions, Cartesian products, and minimization in models of `RCA₀`
+# Coded functions and minimization in models of `RCA₀`
 
-This file develops Cartesian products, finite tuples, coded functions (represented by their graphs
-under the quadratic pairing map `L2.pair`), closure under pairing, tupling, and composition, and
-unbounded minimization for total parameter-witnessed coded functions inside models of `RCA₀`
+This file develops coded functions (represented by their graphs under the quadratic pairing map
+`L2.pair`), domain restriction, closure under pairing, tupling, and composition, and unbounded
+minimization for total parameter-witnessed coded functions inside models of `RCA₀`
 [S, §§II.3.1–II.3.2, II.3.5].
 
 ## Main definitions
 
-* `TauCeti.SecondOrderArithmetic.L2.codedProd`, `L2.tuple`, `L2.codedPow`, and `L2.codedUniv`:
-  coded Cartesian products, iterated quadratic pairing tuples, `k`-th powers, and the universal
-  coded set.
 * `TauCeti.SecondOrder.Model.IsCodedFun` and `IsCodedFun2`: unary and binary functions coded by
   their graphs inside a second-order model `M`.
 
 ## Main results
 
-* `TauCeti.SecondOrderArithmetic.L2.codedProd_mem_sets` and `L2.codedPow_mem_sets`: closure of
-  `M.sets` under Cartesian products and finite powers.
 * `TauCeti.SecondOrder.Model.isCodedFun_of_sigma00_graph`, `isCodedFun2_of_sigma00_graph`,
   `isCodedFun_of_term`, and `isCodedFun2_of_term`: coded functions from `Σ⁰₀` graphs and
   `L₂`-terms.
+* `TauCeti.SecondOrder.Model.IsCodedFun.restrict` and `IsCodedFun2.restrict`: domain restriction
+  for unary and binary coded functions.
 * `TauCeti.SecondOrder.Model.IsCodedFun.pair`, `IsCodedFun.tuple`, `IsCodedFun.comp`,
   `IsCodedFun.comp_tuple`, and `IsCodedFun2.comp`: closure under pairing, tupling, and
   composition.
@@ -48,203 +43,6 @@ unbounded minimization for total parameter-witnessed coded functions inside mode
 public section
 
 universe w
-
-namespace TauCeti.SecondOrderArithmetic.L2
-
-open TauCeti.SecondOrder FirstOrder.Language
-open scoped FirstOrder TauCeti.SecondOrder
-
-section ProductsAndTuples
-
-variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-
-/-- Coded Cartesian product `{(x, y) | x ∈ X ∧ y ∈ Y}` using quadratic pairing `L2.pair`. -/
-def codedProd (X Y : Set N) : Set N :=
-  Set.image2 pair X Y
-
-theorem codedProd_def (X Y : Set N) :
-    codedProd X Y = Set.image2 pair X Y :=
-  (rfl)
-
-@[simp] theorem mem_codedProd {X Y : Set N} {p : N} :
-    p ∈ codedProd X Y ↔ ∃ x ∈ X, ∃ y ∈ Y, p = pair x y := by
-  rw [codedProd, Set.mem_image2]
-  exact exists_congr fun _ => and_congr_right fun _ =>
-    exists_congr fun _ => and_congr_right fun _ => eq_comm
-
-/-- Membership of a pair in `codedProd X Y` recovers membership in both factors. -/
-theorem pair_mem_codedProd_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {X Y : Set N} {x y : N} :
-    pair x y ∈ codedProd X Y ↔ x ∈ X ∧ y ∈ Y :=
-  Set.mem_image2_iff fun _ _ _ _ h => (pair_inj hB hI).mp h
-
-/-- The full carrier `Set.univ` is coded in any model of `Σ⁰₀` comprehension. -/
-theorem univ_mem_sets (hCA : M ⊨ sigma0kCA 0) : (Set.univ : Set N) ∈ M.sets := by
-  let φ : BareFormula L2 1 0 := ⊤
-  have hφ : φ.IsSigma0 0 := .of_isSigma00 (by simp [φ])
-  obtain ⟨U, hU⟩ :=
-    (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 0 0 φ hφ) Fin.elim0 Fin.elim0
-  have heq : (U : Set N) = Set.univ := Set.ext fun x => by simpa [φ] using hU x
-  exact heq ▸ U.coe_mem_sets
-
-/-- The universal coded set `N` in a model of `Σ⁰₀` comprehension. -/
-def codedUniv (hCA : M ⊨ sigma0kCA 0) : CodedSet M :=
-  ⟨Set.univ, univ_mem_sets hCA⟩
-
-@[simp] theorem mem_codedUniv (hCA : M ⊨ sigma0kCA 0) (x : N) : x ∈ codedUniv hCA :=
-  trivial
-
-/-- Any coded set containing every element of `N` equals `codedUniv`. -/
-theorem codedUniv_eq_of_forall_mem (hCA : M ⊨ sigma0kCA 0) {U : CodedSet M}
-    (hU : ∀ x : N, x ∈ U) : U = codedUniv hCA :=
-  CodedSet.ext fun x => ⟨fun _ => trivial, fun _ => hU x⟩
-
-/-- `M.sets` is closed under coded Cartesian products in any model of `basicAxioms`, `Σ⁰₀`
-induction, and `Σ⁰₀` comprehension [S, II.3.1]. -/
-theorem codedProd_mem_sets (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    (hCA : M ⊨ sigma0kCA 0) (X Y : CodedSet M) :
-    codedProd (X : Set N) (Y : Set N) ∈ M.sets := by
-  let φ : BareFormula L2 1 2 :=
-    exLtN (&(Fin.last 0) + 1)
-      (exLtN (&(Fin.last 0).castSucc + 1)
-        ((.bdMem (&(Fin.last 1).castSucc) 0 ⊓ .bdMem (&(Fin.last 2)) 1) ⊓
-          (&(Fin.last 0).castSucc.castSucc =' pairTerm (&(Fin.last 1).castSucc) (&(Fin.last 2)))))
-  have hφ : φ.IsSigma0 0 := .of_isSigma00 (by simp [φ])
-  obtain ⟨Z, hZ⟩ :=
-    (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 0 2 φ hφ) Fin.elim0 ![X, Y]
-  have heq : (Z : Set N) = codedProd (X : Set N) (Y : Set N) := Set.ext fun p => by
-    rw [SetLike.mem_coe, hZ p, mem_codedProd]
-    simp only [φ, BareFormula.Realize, realize_exLtN, SecondOrder.BoundedFormula.realize_inf,
-      SecondOrder.BoundedFormula.realize_bdMem, SecondOrder.BoundedFormula.realize_equal,
-      realize_pairTerm, realize_add, realize_one, Term.realize_var, Function.comp_apply,
-      Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero, Matrix.cons_val_one,
-      SetLike.mem_coe]
-    constructor
-    · rintro ⟨x, -, y, -, ⟨hx, hy⟩, hp⟩
-      exact ⟨x, hx, y, hy, hp⟩
-    · rintro ⟨x, hx, y, hy, rfl⟩
-      exact ⟨x, (lt_add_one_iff hB).mpr (left_le_pair hB hI x y),
-        y, (lt_add_one_iff hB).mpr (right_le_pair hB hI x y), ⟨hx, hy⟩, rfl⟩
-  exact heq ▸ Z.coe_mem_sets
-
-/-- Iterated quadratic pairing coding a `k`-tuple `xs : Fin k → N` as a single element of `N`. -/
-def tuple : {k : ℕ} → (Fin k → N) → N
-  | 0, _ => zero
-  | 1, xs => xs 0
-  | _ + 2, xs => pair (tuple (Fin.init xs)) (xs (Fin.last _))
-
-@[simp] theorem tuple_zero (xs : Fin 0 → N) : tuple xs = zero :=
-  (rfl)
-
-@[simp] theorem tuple_one (xs : Fin 1 → N) : tuple xs = xs 0 :=
-  (rfl)
-
-@[simp] theorem tuple_add_two {k : ℕ} (xs : Fin (k + 2) → N) :
-    tuple xs = pair (tuple (Fin.init xs)) (xs (Fin.last (k + 1))) :=
-  (rfl)
-
-theorem tuple_two (x y : N) : tuple ![x, y] = pair x y := by
-  simp [tuple, Fin.init]
-
-/-- Every coordinate of a coded `k`-tuple is bounded by `tuple xs`. -/
-theorem le_tuple (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) :
-    ∀ {k : ℕ} (xs : Fin k → N) (i : Fin k), le (xs i) (tuple xs)
-  | 0, _, i => i.elim0
-  | 1, xs, i => by
-    fin_cases i
-    simp [le_refl]
-  | k + 2, xs, i => by
-    refine Fin.lastCases ?_ (fun j => ?_) i
-    · rw [tuple_add_two]
-      exact right_le_pair hB hI _ _
-    · rw [tuple_add_two]
-      exact le_trans hB hI (le_tuple hB hI (Fin.init xs) j) (left_le_pair hB hI _ _)
-
-/-- Coded `k`-tupling is injective on `Fin k → N`. -/
-theorem tuple_inj (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) :
-    ∀ {k : ℕ} {xs ys : Fin k → N}, tuple xs = tuple ys ↔ xs = ys
-  | 0, xs, ys => ⟨fun _ => Subsingleton.elim xs ys, fun _ => rfl⟩
-  | 1, xs, ys => by
-    refine ⟨fun h => funext fun i => ?_, fun h => congrArg tuple h⟩
-    fin_cases i
-    exact h
-  | k + 2, xs, ys => by
-    refine ⟨fun h => ?_, fun h => congrArg tuple h⟩
-    rw [tuple_add_two, tuple_add_two] at h
-    obtain ⟨hinit, hlast⟩ := (pair_inj hB hI).mp h
-    have hinit' : Fin.init xs = Fin.init ys := (tuple_inj hB hI).mp hinit
-    exact funext <| Fin.lastCases hlast fun j => congrFun hinit' j
-
-/-- The coded `k`-th Cartesian power `{tuple xs | ∀ i, xs i ∈ X}`. -/
-def codedPow (X : Set N) (k : ℕ) : Set N :=
-  tuple '' {xs : Fin k → N | ∀ i, xs i ∈ X}
-
-theorem codedPow_def (X : Set N) (k : ℕ) :
-    codedPow X k = tuple '' {xs : Fin k → N | ∀ i, xs i ∈ X} :=
-  (rfl)
-
-@[simp] theorem mem_codedPow {X : Set N} {k : ℕ} {p : N} :
-    p ∈ codedPow X k ↔ ∃ xs : Fin k → N, (∀ i, xs i ∈ X) ∧ p = tuple xs := by
-  rw [codedPow, Set.mem_image]
-  exact exists_congr fun _ => and_congr_right fun _ => eq_comm
-
-/-- Membership of `tuple xs` in `codedPow X k` recovers membership of every coordinate in `X`. -/
-theorem tuple_mem_codedPow_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {X : Set N} {k : ℕ} {xs : Fin k → N} :
-    tuple xs ∈ codedPow X k ↔ ∀ i, xs i ∈ X :=
-  Function.Injective.mem_set_image fun _ _ h => (tuple_inj hB hI).mp h
-
-@[simp] theorem codedPow_zero (X : Set N) : codedPow X 0 = {zero} :=
-  Set.ext fun p => by
-    simp only [mem_codedPow, tuple_zero, Set.mem_singleton_iff]
-    exact ⟨fun ⟨_, _, hp⟩ => hp, fun hp => ⟨Fin.elim0, fun i => i.elim0, hp⟩⟩
-
-@[simp] theorem codedPow_one (X : Set N) : codedPow X 1 = X :=
-  Set.ext fun p => by
-    simp only [mem_codedPow, tuple_one]
-    exact ⟨fun ⟨_, hxs, hp⟩ => hp ▸ hxs 0,
-      fun hp => ⟨![p], fun i => by fin_cases i; exact hp, rfl⟩⟩
-
-theorem codedPow_add_two (X : Set N) (k : ℕ) :
-    codedPow X (k + 2) = codedProd (codedPow X (k + 1)) X :=
-  Set.ext fun p => by
-    simp only [mem_codedPow, mem_codedProd, tuple_add_two]
-    constructor
-    · rintro ⟨xs, hxs, hp⟩
-      exact ⟨tuple (Fin.init xs), ⟨Fin.init xs, fun j => hxs j.castSucc, rfl⟩,
-        xs (Fin.last (k + 1)), hxs (Fin.last (k + 1)), hp⟩
-    · rintro ⟨_, ⟨ys, hys, rfl⟩, z, hz, hp⟩
-      refine ⟨Fin.snoc ys z, Fin.lastCases (by simpa using hz) (fun j => by simpa using hys j), ?_⟩
-      rw [Fin.init_snoc, Fin.snoc_last, hp]
-
-theorem codedPow_two (X : Set N) : codedPow X 2 = codedProd X X := by
-  rw [codedPow_add_two X 0, codedPow_one]
-
-/-- `M.sets` is closed under finite coded Cartesian powers `codedPow X k`. -/
-theorem codedPow_mem_sets (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    (hCA : M ⊨ sigma0kCA 0) (X : CodedSet M) :
-    ∀ k : ℕ, codedPow (X : Set N) k ∈ M.sets
-  | 0 => by
-    let φ : BareFormula L2 1 0 := (&(Fin.last 0) =' 0 : BareFormula L2 1 0)
-    have hφ : φ.IsSigma0 0 := .of_isSigma00 (by simp [φ])
-    obtain ⟨Z, hZ⟩ :=
-      (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 0 0 φ hφ) Fin.elim0 Fin.elim0
-    have heq : (Z : Set N) = codedPow (X : Set N) 0 := Set.ext fun p => by
-      rw [codedPow_zero, Set.mem_singleton_iff, SetLike.mem_coe, hZ p]
-      simp only [φ, BareFormula.Realize, SecondOrder.BoundedFormula.realize_equal, realize_zero,
-        Term.realize_var, Function.comp_apply, Sum.elim_inr, Fin.snoc_last]
-    exact heq ▸ Z.coe_mem_sets
-  | 1 => by
-    rw [codedPow_one]
-    exact X.coe_mem_sets
-  | k + 2 => by
-    rw [codedPow_add_two]
-    exact codedProd_mem_sets hB hI hCA
-      ⟨codedPow (X : Set N) (k + 1), codedPow_mem_sets hB hI hCA X (k + 1)⟩ X
-
-end ProductsAndTuples
-
-end TauCeti.SecondOrderArithmetic.L2
 
 namespace TauCeti.SecondOrder.Model
 
@@ -275,18 +73,18 @@ theorem isCodedFun2_def (dom₁ dom₂ : CodedSet M) (f : N → N → N) :
 
 /-- The coded graph set of a unary coded function. -/
 def IsCodedFun.graph {dom : CodedSet M} {f : N → N} (hf : M.IsCodedFun dom f) : CodedSet M :=
-  ⟨(fun x => L2.pair x (f x)) '' (dom : Set N), hf⟩
+  ⟨(fun x => L2.pair x (f x)) '' (dom : Set N), (isCodedFun_def dom f).mp hf⟩
 
 @[simp] theorem IsCodedFun.mem_graph {dom : CodedSet M} {f : N → N} (hf : M.IsCodedFun dom f)
     {p : N} : p ∈ hf.graph ↔ ∃ x ∈ dom, p = L2.pair x (f x) := by
-  change p ∈ (fun x => L2.pair x (f x)) '' (dom : Set N) ↔ _
-  rw [Set.mem_image]
+  rw [IsCodedFun.graph, CodedSet.mem_mk, Set.mem_image]
   exact exists_congr fun _ => and_congr_right fun _ => eq_comm
 
 /-- Characterization of pair membership in the graph of a unary coded function. -/
 theorem IsCodedFun.pair_mem_graph_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {dom : CodedSet M} {f : N → N} (hf : M.IsCodedFun dom f) {x y : N} (hx : x ∈ dom) :
     L2.pair x y ∈ hf.graph ↔ y = f x := by
+  rw [hf.mem_graph]
   constructor
   · rintro ⟨x', -, hp⟩
     obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI).mp hp
@@ -297,13 +95,13 @@ theorem IsCodedFun.pair_mem_graph_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma
 /-- The coded graph set of a binary coded function. -/
 def IsCodedFun2.graph {dom₁ dom₂ : CodedSet M} {f : N → N → N}
     (hf : M.IsCodedFun2 dom₁ dom₂ f) : CodedSet M :=
-  ⟨Set.image2 (fun x y => L2.pair (L2.pair x y) (f x y)) (dom₁ : Set N) (dom₂ : Set N), hf⟩
+  ⟨Set.image2 (fun x y => L2.pair (L2.pair x y) (f x y)) (dom₁ : Set N) (dom₂ : Set N),
+    (isCodedFun2_def dom₁ dom₂ f).mp hf⟩
 
 @[simp] theorem IsCodedFun2.mem_graph {dom₁ dom₂ : CodedSet M} {f : N → N → N}
     (hf : M.IsCodedFun2 dom₁ dom₂ f) {p : N} :
     p ∈ hf.graph ↔ ∃ x ∈ dom₁, ∃ y ∈ dom₂, p = L2.pair (L2.pair x y) (f x y) := by
-  change p ∈ Set.image2 (fun x y => L2.pair (L2.pair x y) (f x y)) (dom₁ : Set N) (dom₂ : Set N) ↔ _
-  rw [Set.mem_image2]
+  rw [IsCodedFun2.graph, CodedSet.mem_mk, Set.mem_image2]
   exact exists_congr fun _ => and_congr_right fun _ =>
     exists_congr fun _ => and_congr_right fun _ => eq_comm
 
@@ -312,6 +110,7 @@ theorem IsCodedFun2.pair_mem_graph_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigm
     {dom₁ dom₂ : CodedSet M} {f : N → N → N} (hf : M.IsCodedFun2 dom₁ dom₂ f)
     {x y z : N} (hx : x ∈ dom₁) (hy : y ∈ dom₂) :
     L2.pair (L2.pair x y) z ∈ hf.graph ↔ z = f x y := by
+  rw [hf.mem_graph]
   constructor
   · rintro ⟨x', -, y', -, hp⟩
     obtain ⟨hxy, rfl⟩ := (L2.pair_inj hB hI).mp hp
@@ -335,25 +134,24 @@ theorem IsCodedFun2.congr {dom₁ dom₂ : CodedSet M} {f f' : N → N → N}
   exact hf
 
 /-- A binary coded function `dom₁ × dom₂ → N` induces a unary coded function on the coded
-Cartesian product `dom₁ × dom₂`. -/
-theorem IsCodedFun2.isCodedFun_codedProd (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    (hCA : M ⊨ sigma0kCA 0) {dom₁ dom₂ : CodedSet M} {f : N → N → N}
+Cartesian product `dom₁ × dom₂`, provided that product is coded in `M`. -/
+theorem IsCodedFun2.isCodedFun_codedProd {dom₁ dom₂ : CodedSet M} {f : N → N → N}
+    (hprod : (dom₁ : Set N).codedProd (dom₂ : Set N) ∈ M.sets)
     (hf : M.IsCodedFun2 dom₁ dom₂ f) {F : N → N}
     (hF : ∀ x ∈ dom₁, ∀ y ∈ dom₂, F (L2.pair x y) = f x y) :
-    M.IsCodedFun ⟨L2.codedProd (dom₁ : Set N) (dom₂ : Set N),
-      L2.codedProd_mem_sets hB hI hCA dom₁ dom₂⟩ F := by
-  change (fun x => L2.pair x (F x)) '' L2.codedProd (dom₁ : Set N) (dom₂ : Set N) ∈ M.sets
-  rw [L2.codedProd_def, Set.image_image2,
+    M.IsCodedFun ⟨(dom₁ : Set N).codedProd (dom₂ : Set N), hprod⟩ F := by
+  rw [isCodedFun_def, CodedSet.coe_mk, Set.codedProd_def, Set.image_image2,
     Set.image2_congr fun x hx y hy => congrArg (L2.pair (L2.pair x y)) (hF x hx y hy)]
   exact hf
 
-/-- Conversely, a unary coded function on `dom₁ × dom₂` defines a binary coded function. -/
-theorem IsCodedFun2.of_isCodedFun_codedProd (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    (hCA : M ⊨ sigma0kCA 0) {dom₁ dom₂ : CodedSet M} {F : N → N}
-    (hF : M.IsCodedFun ⟨L2.codedProd (dom₁ : Set N) (dom₂ : Set N),
-      L2.codedProd_mem_sets hB hI hCA dom₁ dom₂⟩ F) :
+/-- Conversely, a unary coded function on a coded Cartesian product `dom₁ × dom₂` defines a
+binary coded function. -/
+theorem IsCodedFun2.of_isCodedFun_codedProd {dom₁ dom₂ : CodedSet M} {F : N → N}
+    (hprod : (dom₁ : Set N).codedProd (dom₂ : Set N) ∈ M.sets)
+    (hF : M.IsCodedFun ⟨(dom₁ : Set N).codedProd (dom₂ : Set N), hprod⟩ F) :
     M.IsCodedFun2 dom₁ dom₂ (fun x y => F (L2.pair x y)) := by
-  rw [isCodedFun2_def, ← Set.image_image2 L2.pair (fun q => L2.pair q (F q))]
+  rw [isCodedFun2_def, ← Set.image_image2 L2.pair (fun q => L2.pair q (F q)),
+    ← Set.codedProd_def, ← CodedSet.coe_mk hprod]
   exact hF
 
 /-- A function whose graph on `dom` is defined by a `Σ⁰₀` formula (with number and set
@@ -450,9 +248,11 @@ theorem isCodedFun2_of_sigma00_graph (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0
         (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ρ p) x) y) z))) =
       Fin.snoc (Fin.snoc (Fin.snoc ρ x) y) z := by
     intro p x y z
-    change (FirstOrder.Language.Term.realize (Sum.elim Empty.elim
-      (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ρ p) x) y) z))) ∘ graph2Sub n = _
-    rw [graph2Sub, Fin.comp_snoc, Fin.comp_snoc, Fin.comp_snoc]
+    rw [show (fun i : Fin (n + 3) => (graph2Sub n i).realize (Sum.elim Empty.elim
+        (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ρ p) x) y) z))) =
+      (FirstOrder.Language.Term.realize (Sum.elim Empty.elim
+        (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ρ p) x) y) z))) ∘ graph2Sub n from rfl,
+      graph2Sub, Fin.comp_snoc, Fin.comp_snoc, Fin.comp_snoc]
     simp only [Function.comp_def, FirstOrder.Language.Term.realize_var, Sum.elim_inr,
       Fin.snoc_castSucc, Fin.snoc_last]
   have heq : (G : Set N) =
@@ -474,6 +274,24 @@ theorem isCodedFun2_of_sigma00_graph (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0
           f x y, (L2.lt_add_one_iff hB).mpr (L2.right_le_pair hB hI _ _),
           ⟨⟨rfl, hx⟩, hy⟩, (hdef x hx y hy (f x y)).mpr rfl⟩
   exact heq ▸ G.coe_mem_sets
+
+/-- Restricting a coded binary function to smaller coded factor domains yields a coded binary
+function. -/
+theorem IsCodedFun2.restrict (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    (hCA : M ⊨ sigma0kCA 0) {dom₁ dom₂ dom₁' dom₂' : CodedSet M} {f : N → N → N}
+    (hf : M.IsCodedFun2 dom₁ dom₂ f)
+    (hsub₁ : (dom₁' : Set N) ⊆ dom₁) (hsub₂ : (dom₂' : Set N) ⊆ dom₂) :
+    M.IsCodedFun2 dom₁' dom₂' f := by
+  let φ : BareFormula L2 3 1 :=
+    .bdMem (L2.pairTerm
+      (L2.pairTerm (&(Fin.last 0).castSucc.castSucc) (&(Fin.last 1).castSucc))
+      (&(Fin.last 2))) 0
+  refine isCodedFun2_of_sigma00_graph hB hI hCA φ (by simp [φ]) Fin.elim0 ![hf.graph]
+    fun x hx y hy z => ?_
+  simp only [φ, BareFormula.Realize, BoundedFormula.realize_bdMem, L2.realize_pairTerm,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+    Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero]
+  exact hf.pair_mem_graph_iff hB hI (hsub₁ hx) (hsub₂ hy)
 
 /-- Every `L₂`-term (with number parameters) defines a coded unary function on any coded domain. -/
 theorem isCodedFun_of_term (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
@@ -552,41 +370,52 @@ theorem IsCodedFun.tuple (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (hCA : M ⊨ sigma0kCA 0) {dom : CodedSet M} :
     ∀ {k : ℕ} {gs : Fin k → N → N}, (∀ i, M.IsCodedFun dom (gs i)) →
       M.IsCodedFun dom (fun x => L2.tuple (fun i => gs i x))
-  | 0, _, _ => isCodedFun_const hB hI hCA dom L2.zero
-  | 1, gs, hgs => by simpa [L2.tuple] using hgs 0
+  | 0, _, _ => by simpa [L2.tuple_zero] using isCodedFun_const hB hI hCA dom L2.zero
+  | 1, gs, hgs => by simpa [L2.tuple_one] using hgs 0
   | k + 2, gs, hgs => by
     have hinit : M.IsCodedFun dom (fun x => L2.tuple (Fin.init fun i => gs i x)) :=
       IsCodedFun.tuple hB hI hCA fun j => hgs j.castSucc
     simpa [L2.tuple_add_two] using hinit.pair hB hI hCA (hgs (Fin.last (k + 1)))
 
-private def compSigmaMat : BareFormula L2 2 3 :=
+private def compMat
+    (op : BareFormula L2 4 3 → BareFormula L2 4 3 → BareFormula L2 4 3) :
+    BareFormula L2 2 3 :=
   L2.exLtN (&(Fin.last 0).castSucc + 1)
     (L2.exLtN (&(Fin.last 0).castSucc.castSucc + 1)
       (((&(Fin.last 0).castSucc.castSucc.castSucc ='
           L2.pairTerm (&(Fin.last 2).castSucc) (&(Fin.last 3))) ⊓
           .bdMem (&(Fin.last 2).castSucc) 0) ⊓
-        (.bdMem (L2.pairTerm (&(Fin.last 2).castSucc) (&(Fin.last 1).castSucc.castSucc)) 1 ⊓
-          .bdMem (L2.pairTerm (&(Fin.last 1).castSucc.castSucc) (&(Fin.last 3))) 2)))
+        op (.bdMem (L2.pairTerm (&(Fin.last 2).castSucc) (&(Fin.last 1).castSucc.castSucc)) 1)
+          (.bdMem (L2.pairTerm (&(Fin.last 1).castSucc.castSucc) (&(Fin.last 3))) 2)))
 
-private def compPiMat : BareFormula L2 2 3 :=
-  L2.exLtN (&(Fin.last 0).castSucc + 1)
-    (L2.exLtN (&(Fin.last 0).castSucc.castSucc + 1)
-      (((&(Fin.last 0).castSucc.castSucc.castSucc ='
-          L2.pairTerm (&(Fin.last 2).castSucc) (&(Fin.last 3))) ⊓
-          .bdMem (&(Fin.last 2).castSucc) 0) ⊓
-        (.bdMem (L2.pairTerm (&(Fin.last 2).castSucc) (&(Fin.last 1).castSucc.castSucc)) 1 ⟹
-          .bdMem (L2.pairTerm (&(Fin.last 1).castSucc.castSucc) (&(Fin.last 3))) 2)))
+private theorem realize_compMat
+    {op : BareFormula L2 4 3 → BareFormula L2 4 3 → BareFormula L2 4 3}
+    {opR : Prop → Prop → Prop}
+    (hop : ∀ (φ ψ : BareFormula L2 4 3) (xs : Fin 4 → N) (Xs : Fin 3 → CodedSet M),
+      BoundedFormula.Realize (op φ ψ) M Empty.elim xs Empty.elim Xs ↔
+        opR (BoundedFormula.Realize φ M Empty.elim xs Empty.elim Xs)
+          (BoundedFormula.Realize ψ M Empty.elim xs Empty.elim Xs))
+    {X G₁ G₂ : CodedSet M} {p y : N} :
+    BoundedFormula.Realize (compMat op) M Empty.elim (Fin.snoc (Fin.snoc Fin.elim0 p) y)
+      Empty.elim ![X, G₁, G₂] ↔
+      ∃ x : N, L2.lt x (L2.add p L2.one) ∧ ∃ z : N, L2.lt z (L2.add p L2.one) ∧
+        (p = L2.pair x z ∧ x ∈ X) ∧
+        opR (L2.pair x y ∈ G₁) (L2.pair y z ∈ G₂) := by
+  simp only [compMat, L2.realize_exLtN, BoundedFormula.realize_inf,
+    BoundedFormula.realize_equal, L2.realize_pairTerm, BoundedFormula.realize_bdMem, hop,
+    L2.realize_add, L2.realize_one, FirstOrder.Language.Term.realize_var,
+    Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
 
 private theorem comp_sigma_iff_pi (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {X Y : CodedSet M} {f g : N → N} (hf : M.IsCodedFun X f) (hg : M.IsCodedFun Y g) (p : N) :
-    BareFormula.Realize (∃ⁿ compSigmaMat) M (Fin.snoc Fin.elim0 p) ![X, hf.graph, hg.graph] ↔
-      BareFormula.Realize (∀ⁿ compPiMat) M (Fin.snoc Fin.elim0 p) ![X, hf.graph, hg.graph] := by
-  simp only [compSigmaMat, compPiMat, BareFormula.Realize, BoundedFormula.realize_exN,
-    BoundedFormula.realize_allN, L2.realize_exLtN, BoundedFormula.realize_inf,
-    BoundedFormula.realize_imp, BoundedFormula.realize_equal, L2.realize_pairTerm,
-    BoundedFormula.realize_bdMem, L2.realize_add, L2.realize_one,
-    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
-    Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    BareFormula.Realize (∃ⁿ compMat (· ⊓ ·)) M (Fin.snoc Fin.elim0 p)
+        ![X, hf.graph, hg.graph] ↔
+      BareFormula.Realize (∀ⁿ compMat (· ⟹ ·)) M (Fin.snoc Fin.elim0 p)
+        ![X, hf.graph, hg.graph] := by
+  simp only [BareFormula.Realize, BoundedFormula.realize_exN, BoundedFormula.realize_allN,
+    realize_compMat (op := (· ⊓ ·)) (opR := (· ∧ ·)) (fun _ _ _ _ => BoundedFormula.realize_inf),
+    realize_compMat (op := (· ⟹ ·)) (opR := (· → ·)) (fun _ _ _ _ => BoundedFormula.realize_imp)]
   constructor
   · rintro ⟨y, x, hxp, z, hzp, ⟨hp, hx⟩, hxy, hyz⟩ y'
     refine ⟨x, hxp, z, hzp, ⟨hp, hx⟩, fun hxy' => ?_⟩
@@ -609,19 +438,16 @@ theorem IsCodedFun.comp (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (hf : M.IsCodedFun X f) (hg : M.IsCodedFun Y g) (hmaps : Set.MapsTo f X Y) :
     M.IsCodedFun X (g ∘ f) := by
   rw [isCodedFun_def]
-  have hσ : (∃ⁿ compSigmaMat).IsSigma0 1 := .exN (.of_isSigma00 (by simp [compSigmaMat]))
-  have hπ : (∀ⁿ compPiMat).IsPi0 1 := .allN (.of_isSigma00 (by simp [compPiMat]))
-  obtain ⟨G, hG⟩ := (M.satisfies_deltaCAInstance (∃ⁿ compSigmaMat) (∀ⁿ compPiMat)).mp
-    (models_delta0kCA_iff.mp hCA 0 3 (∃ⁿ compSigmaMat) (∀ⁿ compPiMat) hσ hπ)
+  have hσ : (∃ⁿ compMat (· ⊓ ·)).IsSigma0 1 := .exN (.of_isSigma00 (by simp [compMat]))
+  have hπ : (∀ⁿ compMat (· ⟹ ·)).IsPi0 1 := .allN (.of_isSigma00 (by simp [compMat]))
+  obtain ⟨G, hG⟩ := (M.satisfies_deltaCAInstance (∃ⁿ compMat (· ⊓ ·)) (∀ⁿ compMat (· ⟹ ·))).mp
+    (models_delta0kCA_iff.mp hCA 0 3 (∃ⁿ compMat (· ⊓ ·)) (∀ⁿ compMat (· ⟹ ·)) hσ hπ)
     Fin.elim0 ![X, hf.graph, hg.graph] (comp_sigma_iff_pi hB hI hf hg)
   have heq : (G : Set N) = (fun x => L2.pair x (g (f x))) '' (X : Set N) := Set.ext fun p => by
     rw [SetLike.mem_coe, hG p, Set.mem_image]
-    simp only [compSigmaMat, BareFormula.Realize, BoundedFormula.realize_exN, L2.realize_exLtN,
-      BoundedFormula.realize_inf, BoundedFormula.realize_equal, L2.realize_pairTerm,
-      BoundedFormula.realize_bdMem, L2.realize_add, L2.realize_one,
-      FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
-      Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val, SetLike.mem_coe]
+    simp only [BareFormula.Realize, BoundedFormula.realize_exN,
+      realize_compMat (op := (· ⊓ ·)) (fun _ _ _ _ => BoundedFormula.realize_inf),
+      SetLike.mem_coe]
     constructor
     · rintro ⟨y, x, -, z, -, ⟨hp, hx⟩, hxy, hyz⟩
       have hy : y = f x := (hf.pair_mem_graph_iff hB hI hx).mp hxy
@@ -656,9 +482,11 @@ theorem IsCodedFun2.comp (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     Function.extend (Function.uncurry L2.pair) (Function.uncurry g) (fun _ => L2.zero)
   have hG : ∀ x y : N, G (L2.pair x y) = g x y := fun x y =>
     hinj.extend_apply (Function.uncurry g) (fun _ => L2.zero) (x, y)
+  have hprod : (Y₁ : Set N).codedProd (Y₂ : Set N) ∈ M.sets :=
+    L2.codedProd_mem_sets hB hI hCA0 Y₁ Y₂
   have hcomp := (hf₁.pair hB hI hCA0 hf₂).comp hB hI hCA
-    (hg.isCodedFun_codedProd hB hI hCA0 fun x _ y _ => hG x y)
-    (fun x hx => (L2.pair_mem_codedProd_iff hB hI).mpr ⟨h₁ hx, h₂ hx⟩)
+    (hg.isCodedFun_codedProd hprod fun x _ y _ => hG x y)
+    (fun x hx => (CodedSet.mem_mk _ _).mpr ((Set.pair_mem_codedProd_iff hB hI).mpr ⟨h₁ hx, h₂ hx⟩))
   exact hcomp.congr fun x _ => hG (f₁ x) (f₂ x)
 
 end CodedFunctions
