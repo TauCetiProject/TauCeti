@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.Cone.Alternative
 public import Mathlib.Geometry.Convex.Cone.DualFinite
+public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Data.Fintype.Option
 public import Mathlib.Analysis.Convex.Hull
 import Mathlib.Analysis.Convex.Jensen
@@ -32,14 +33,17 @@ vector.
 Applied to the cone over `s` placed at height one, separation shows that the convex hull of a
 finite set `s` is cut out by linear functionals
 (`Set.Finite.mem_convexHull_iff_forall_exists_apply_le`): a point lies in it exactly when no
-functional is strictly larger at that point than on all of `s`.
+functional is strictly larger at that point than on all of `s`. Over an archimedean field it
+follows that `x` lies in the convex hull of `s` as soon as all its multiples `n • x` do so up to an
+error from a fixed finite set, that is `n • x ∈ n • convexHull K s + t`
+(`Set.Finite.mem_convexHull_of_forall_nsmul_eq`).
 
 ## Provenance
 
 Adapted from `Mei/Geometry/Convex/Cone/FiniteDuality.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `68536122a97fed8e87bc6870b9427151971b9ab2`, licensed under Apache 2.0. The Farkas lemma for
-finitely many linear functionals and the description of the convex hull of a finite set were added
+finitely many linear functionals and the statements on the convex hull of a finite set were added
 in Tau Ceti.
 -/
 
@@ -186,5 +190,33 @@ theorem _root_.Set.Finite.mem_convexHull_iff_forall_exists_apply_le {s : Set V} 
     smul_eq_mul, mul_one] at hc
   exact mem_convexHull_of_exists_fintype (fun i ↦ (c i : K)) Subtype.val
     (fun i ↦ (c i).val_nonneg) hc.1 Subtype.property hc.2
+
+/-- **A bounded error disappears in the limit**: let `s` and `t` be finite sets in a vector space
+over an archimedean ordered field. If for every natural number `n ≠ 0` the vector `n • x` is the sum
+of `n • y` for a point `y` of the convex hull of `s` and an element of `t`, then `x` lies in the
+convex hull of `s`. -/
+theorem _root_.Set.Finite.mem_convexHull_of_forall_nsmul_eq [Archimedean K] {s t : Set V}
+    (hs : s.Finite) (ht : t.Finite) {x : V}
+    (h : ∀ n : ℕ, n ≠ 0 → ∃ y ∈ convexHull K s, ∃ z ∈ t, n • x = n • y + z) :
+    x ∈ convexHull K s := by
+  rw [hs.mem_convexHull_iff_forall_exists_apply_le]
+  intro f
+  obtain ⟨y₀, hy₀, -⟩ := h 1 one_ne_zero
+  obtain ⟨y₁, hy₁, hmax⟩ := hs.exists_maximalFor f s (convexHull_nonempty_iff.mp ⟨y₀, hy₀⟩)
+  refine ⟨y₁, hy₁, ?_⟩
+  by_contra! hlt
+  -- The multiples of `f x - f y₁ > 0` are bounded by the values of `f` on `t`.
+  obtain ⟨B, hB⟩ := (ht.image f).bddAbove
+  obtain ⟨n, hn⟩ := Archimedean.arch (B + 1) (sub_pos.mpr hlt)
+  obtain ⟨y, hy, z, hz, hyz⟩ := h (n + 1) n.succ_ne_zero
+  obtain ⟨y₂, hy₂, hle⟩ := hs.mem_convexHull_iff_forall_exists_apply_le.mp hy f
+  have hf := congrArg f hyz
+  rw [map_add, map_nsmul, map_nsmul] at hf
+  have hfy : (n + 1) • f y ≤ (n + 1) • f y₁ :=
+    nsmul_le_nsmul_right (hle.trans ((le_total _ _).elim id (hmax hy₂))) _
+  have hfz : f z ≤ B := hB (mem_image_of_mem f hz)
+  rw [nsmul_sub] at hn
+  rw [succ_nsmul, succ_nsmul] at hf hfy
+  linarith
 
 end TauCeti
