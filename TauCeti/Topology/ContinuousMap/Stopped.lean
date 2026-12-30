@@ -13,9 +13,9 @@ import TauCeti.Topology.ContinuousMap.Glue.Halves
 
 `TauCeti.stopAt a` holds a path constant after time `a`, for paths on any linearly ordered space of
 times. For fixed `a`, this operation is continuous in the compact-open topology by
-`TauCeti.continuous_stopAt`, and it is jointly continuous in the time and the path by
-`TauCeti.continuous_uncurry_stopAt`. Stopping commutes with scalar multiplication by
-`TauCeti.stopAt_smul`.
+`TauCeti.continuous_stopAt`. For a locally compact space of times, such as `[0, 1]` or `[0, ∞)`, it
+is jointly continuous in the time and the path by `TauCeti.continuous_uncurry_stopAt`. Stopping
+commutes with scalar multiplication by `TauCeti.stopAt_smul`.
 
 The other results are about paths on `[0, 1]`. The path stopped at `a` tends to the whole path as
 `a` tends to `1`; for paths in a pseudometric space, `TauCeti.dist_stopAt_le_of_dist_symm_le` bounds
