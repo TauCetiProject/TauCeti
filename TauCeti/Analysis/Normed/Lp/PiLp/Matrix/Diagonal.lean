@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.CLM
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 import TauCeti.Analysis.Normed.Lp.PiLp.Holder
+import TauCeti.Analysis.SpecialFunctions.Pow.Real.WeightedProduct
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.LinearAlgebra.Dimension.LinearMap
 
@@ -28,7 +29,8 @@ the two exponents.
   (`TauCeti.norm_matrixCLM_diagonal_le`). Over `ℝ` or `ℂ` this is an equality
   (`TauCeti.norm_matrixCLM_diagonal`): for `r < ∞` it is attained at `x = (|σᵢ|^(r/q))ᵢ`. The
   estimate behind this, for the vectors `(|σᵢ|^(r/q) eᵢ)ᵢ` with `|eᵢ| ≤ 1`, is
-  `TauCeti.rpow_sum_le_of_norm_matrixCLM_diagonal_le`.
+  `TauCeti.rpow_sum_le_of_norm_matrixCLM_diagonal_le`. It rests on the norms of these vectors and
+  of their images (`PiLp.norm_toLp_weight_mul_le`, `PiLp.norm_toLp_mul_weight_mul`).
 * If `q ≤ p`, then `‖D_σ‖ = max |σᵢ|` (`TauCeti.norm_matrixCLM_diagonal_of_le`).
 -/
 
@@ -94,11 +96,52 @@ theorem norm_matrixCLM_diagonal_of_le (hqp : q ≤ p) (σ : ι → 𝕜) :
 
 end NontriviallyNormedField
 
+end TauCeti
+
+namespace PiLp
+
+variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+
+/-- The norm of `(σᵢ |σᵢ|^(r/q) eᵢ)ᵢ` in `ℓ^p`, for `1/p = 1/r + 1/q`. -/
+theorem norm_toLp_mul_weight_mul {p q r : ℝ≥0∞} (hR : 0 < r.toReal)
+    (hinv : p.toReal⁻¹ = r.toReal⁻¹ + q.toReal⁻¹) (σ e : ι → 𝕜) :
+    ‖toLp p fun i ↦ σ i * (((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i)‖ =
+      (∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal) ^ p.toReal⁻¹ := by
+  have hP : 0 < p.toReal := by
+    rw [← inv_pos, hinv]
+    exact add_pos_of_pos_of_nonneg (inv_pos.2 hR) (by positivity)
+  rw [norm_eq_sum hP, one_div]
+  congr 1
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [norm_mul, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
+  exact Real.mul_rpow_mul_rpow_of_inv_eq_add (P := p.toReal) hR hinv
+    (by positivity) (norm_nonneg _) (norm_nonneg _)
+
+/-- The norm of `(|σᵢ|^(r/q) eᵢ)ᵢ` in `ℓ^q`, for `|eᵢ| ≤ 1` and `p ≤ q`. -/
+theorem norm_toLp_weight_mul_le {p q r : ℝ≥0∞} (hP : 0 < p.toReal) (hpq : p ≤ q)
+    (σ : ι → 𝕜) {e : ι → 𝕜} (he : ∀ i, ‖e i‖ ≤ 1) :
+    ‖toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i‖ ≤
+      (∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal) ^ q.toReal⁻¹ := by
+  rcases eq_or_ne q ∞ with rfl | hq
+  · simpa [norm_eq_ciSup] using Real.iSup_le he zero_le_one
+  have hpq' := ENNReal.toReal_mono hq hpq
+  have hQ : 0 < q.toReal := hP.trans_le hpq'
+  rw [norm_eq_sum hQ, one_div]
+  refine Real.rpow_le_rpow (sum_nonneg fun i _ ↦ by positivity) (sum_le_sum fun i _ ↦ ?_)
+    (by positivity)
+  rw [norm_mul, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
+    Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.rpow_mul (norm_nonneg _),
+    inv_mul_cancel_right₀ hQ.ne']
+  gcongr ?_ * ?_
+  exact Real.rpow_le_rpow_of_exponent_ge' (norm_nonneg _) (he i) hP.le hpq'
+
+end PiLp
+
+namespace TauCeti
+
 section RCLike
 
-variable [RCLike 𝕜]
-
-variable [DecidableEq ι]
+variable {𝕜 ι : Type*} [Fintype ι] {p q : ℝ≥0∞} [RCLike 𝕜] [DecidableEq ι]
 
 /-- The test vector for lower bounds on the norm of a diagonal operator from `ℓ^q` to `ℓ^p`, for
 `1/p = 1/r + 1/q` with `p > 0` and `r < ∞`. If `|eᵢ| ≤ 1` for all `i` and `D_σ` stretches the vector
