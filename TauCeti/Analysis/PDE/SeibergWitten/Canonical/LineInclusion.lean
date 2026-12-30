@@ -200,18 +200,6 @@ private theorem frameCoordCLM_covariantDerivative_apply {e α : Π y : M, L y} {
   · simp [← hre, sub_eq_add_neg]
   · simp [← him]
 
-include hL in
-/-- The antilinear part of `∇^L α` in the coordinate of a vector `e` of the line. -/
-private theorem frameCoordCLM_covariantDBar_apply (α : Π y : M, L y) (x : M) (e : L x)
-    (w : TangentSpace I x) :
-    frameCoordCLM (JL x) e (covL.covariantDBar JL j α x w) =
-      (frameCoordCLM (JL x) e (covL α x w) +
-        Complex.I * frameCoordCLM (JL x) e (covL α x (j x w))) / 2 := by
-  simp only [covariantDBar_apply, map_smul, map_add, frameCoordCLM_apply,
-    frameCoord_apply_right (hL.inner_apply_left x) (hL.apply_apply x), Complex.real_smul]
-  push_cast
-  ring
-
 include hPadj hL hν in
 /-- `∇ + θ ⊗ J` is the connection adapted to the unit section `ν e` of the canonical line, twisted
 by the phase form of `e` for `∇^L + θ ⊗ J_L`. -/
@@ -350,7 +338,7 @@ private theorem norm_frameCoordCLM_comp_covariantDBar_le (θ : SmoothForm I M �
     (L := frameCoordCLM (JL x) (e x) ∘L covL.addOneForm (smulRightOneForm θ JL) α x)
     (D := frameCoordCLM (JL x) (e x) ∘L
       (covL.addOneForm (smulRightOneForm θ JL)).covariantDBar JL j α x)
-    (frameCoordCLM_covariantDBar_apply hLθ α x (e x)) e'
+    (hLθ.frameCoordCLM_covariantDBar_apply α x (e x)) e'
   rwa [hgerm] at key
 
 /-- **The Dirac equation bounds `∂bar α` by the derivative of the other component.** On an almost

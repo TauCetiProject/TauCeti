@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
-public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.LineInclusion
+public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.LineInclusion
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Symplectic
 public import TauCeti.Geometry.Manifold.Current.FormCurrent
 public import TauCeti.Geometry.Manifold.Current.Positive.ConeDefect
@@ -23,6 +23,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Herm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.ScalarOneForm
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.VectorBundle.ContinuousSection
 import TauCeti.Topology.VectorBundle.Riemannian.OperatorNorm
 
@@ -64,8 +65,9 @@ the same weak limits. Those of `Θ` are closed and positive.
   `exists_forall_mass_formCurrent_lineCurvatureForm_le_of_isLargeParameterSolution`: the curvature
   currents have bounded mass.
 * `TauCeti.SeibergWitten.`
-  `exists_forall_lintegral_coneDefect_cutoffCurrent_le_of_isLargeParameterSolution`: the integrated
-  distance of `Θ` to the positive cone is `O(r^(-1/2))`, and the mass of `Θ` is bounded.
+  `exists_forall_lintegral_coneDefect_cutoffCurrent_le_and_mass_le_of_isLargeParameterSolution`:
+  the integrated distance of `Θ` to the positive cone is `O(r^(-1/2))`, and the mass of `Θ` is
+  bounded.
 * `TauCeti.SeibergWitten.mapClusterPt_formCurrent_cutoffCurrent_iff_of_isLargeParameterSolution`:
   the currents of `Θ` and of `i F_a` have the same weak limits.
 * `TauCeti.SeibergWitten.exists_forall_mapClusterPt_formCurrent_lineCurvatureForm_isPositive` and
@@ -204,15 +206,6 @@ private theorem cone_integrand_le {r A B C s t t' d D N : ℝ} (hr : 1 ≤ r) (h
   · have h₁ : 2 * D ≤ (C + 1) * X := le_mul_sqrt_mul hr0 hw hD
     linarith
 
-/-- Weak cluster points are compatible with multiplication by a nonzero constant. -/
-private theorem mapClusterPt_const_smul_iff {ι T : Type*} {l : Filter ι} {c : ℝ} (hc : c ≠ 0)
-    {S : T → ℝ} {u : ι → T → ℝ} :
-    MapClusterPt (c • S) l (fun n ↦ c • u n) ↔ MapClusterPt S l u := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.continuousAt_comp (continuous_const_smul c).continuousAt⟩
-  have := h.continuousAt_comp (f := fun v : T → ℝ ↦ c⁻¹ • v)
-    (continuous_const_smul c⁻¹).continuousAt
-  simpa only [Function.comp_def, smul_smul, inv_mul_cancel₀ hc, one_smul] using this
-
 attribute [local instance] finiteDimensional_of_finrank_four
 
 -- The Riemannian volume is defined for a continuous metric, which the smooth one is.
@@ -249,26 +242,6 @@ private theorem exists_unitary_frame (hjo : j.IsCompatibleOrientation oM) (x : M
       j x (e 0) = e 1 ∧ j x (e 2) = e 3 ∧ e.toBasis.orientation = oM.orientationAt x := by
   obtain ⟨e, he, h₀, h₂⟩ := hjo.exists_frame x
   exact ⟨e, by simpa using h₀, by simpa using h₂, he⟩
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The curvature form of the unitary connection `∇^L + θ ⊗ J_L` is `f + dθ`, for the curvature form
-`f` of `∇^L`. -/
-private theorem lineCurvatureForm_addOneForm_eq [ContMDiffCovariantDerivative covL ∞]
-    (hL : covL.IsHermitianLine JL) (θ : SmoothForm I M ℝ 1) :
-    haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-      (inferInstance : ContMDiffCovariantDerivative covL ∞) θ hL.contMDiff
-    (covL.addOneForm (smulRightOneForm θ JL)).lineCurvatureForm JL =
-      covL.lineCurvatureForm JL + mextDeriv θ.val := by
-  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-    (inferInstance : ContMDiffCovariantDerivative covL ∞) θ hL.contMDiff
-  funext x
-  ext v
-  rw [← FinVec.etaExpand_eq v]
-  refine (hL.addOneForm_smulRightOneForm θ).lineCurvatureForm_apply_eq fun w ↦ ?_
-  rw [curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero covL θ hL.contMDiff x
-    (hL.hom_eq_zero x), hL.curvatureTensor_eq_lineCurvatureForm_smul, ← add_smul]
-  rfl
 
 /-! ### Pointwise bounds from the gradient bound -/
 
@@ -546,7 +519,7 @@ private theorem exists_forall_infDist_le_and_lintegral_le {Λ : ℝ} (hΛ : 0 �
     (inferInstance : ContMDiffCovariantDerivative covL ∞) θ hL.contMDiff
   have hcurv (x : M) : (covL.addOneForm (smulRightOneForm θ JL)).lineCurvatureForm JL x =
       covL.lineCurvatureForm JL x - (-mextDerivₗ I 1 θ).val x := by
-    rw [lineCurvatureForm_addOneForm_eq hL θ]
+    rw [hL.lineCurvatureForm_addOneForm_smulRightOneForm θ]
     simp [mextDerivₗ_apply]
   refine ⟨fun x ↦ ?_, ?_⟩
   · rw [hcurv, neg_sub, map_sub]
@@ -688,7 +661,7 @@ forcing bounded by `Λ`, Taubes's cutoff current `Θ = i F_a + d(ψ(|α|²) τ)`
 
 The distance is the cone defect `TauCeti.RoughForm.coneDefect`. The constants depend on `ψ`, but not
 on `r` or on the solution. -/
-theorem exists_forall_lintegral_coneDefect_cutoffCurrent_le_of_isLargeParameterSolution
+theorem exists_forall_lintegral_coneDefect_cutoffCurrent_le_and_mass_le_of_isLargeParameterSolution
     (hψ₀ : ψ =ᶠ[𝓝 0] 0) {Λ : ℝ} (hΛ : 0 ≤ Λ) :
     ∃ C : ℝ≥0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2}
       {χ : Π y : M, V y}, IsLargeParameterSolution o ρ oM cov c J κ
@@ -797,7 +770,7 @@ theorem mapClusterPt_formCurrent_cutoffCurrent_iff_of_isLargeParameterSolution
     one_smul]
   rw [hS]
   simp only [FunLike.coe_smul]
-  rw [mapClusterPt_const_smul_iff hπ, mapClusterPt_const_smul_iff hπ]
+  rw [mapClusterPt_const_smul_iff₀ hπ, mapClusterPt_const_smul_iff₀ hπ]
   exact key
 
 end Cutoff

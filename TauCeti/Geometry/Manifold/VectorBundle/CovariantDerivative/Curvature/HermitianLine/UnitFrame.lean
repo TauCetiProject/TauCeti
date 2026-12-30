@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
@@ -26,7 +27,10 @@ computes `∇` in this trivialization: with the phase form `θ(v) = ⟪J e, ∇_
   to the coordinate of `σ ∘ D`
   (`CovariantDerivative.IsHermitianLine.frameCoord_apply_mfderiv_eq_fderiv_add`);
 * along a map `D` from a normed space, `d(D^*θ)` is the pullback of the curvature form of `∇`
-  (`CovariantDerivative.IsHermitianLine.extDeriv_mpullback_eq_lineCurvatureForm`).
+  (`CovariantDerivative.IsHermitianLine.extDeriv_mpullback_eq_lineCurvatureForm`);
+* over an almost complex manifold, the coordinate of `∂bar_∇ σ (v)` is
+  `(z(∇_v σ) + i z(∇_{j v} σ)) / 2`, for the coordinate `z` in any vector of the fibre
+  (`CovariantDerivative.IsHermitianLine.frameCoordCLM_covariantDBar_apply`).
 
 The regularity of the coordinate function needs no connection: it is as smooth as `e`, `J e` and `σ`
 (`ContMDiffAt.frameCoord_bundle`, `MDifferentiableAt.frameCoord_bundle`).
@@ -147,5 +151,19 @@ theorem extDeriv_mpullback_eq_lineCurvatureForm [ContMDiffCovariantDerivative co
   rw [(congrFun (extDerivWithin_univ _) w).symm.trans h,
     hL.lineCurvatureForm_eq_mextDeriv he hU he₁ θ hθ hDU]
   exact mpullback_apply_pair D (mextDeriv θ.val) w v₁ v₂
+
+/-- **The antilinear part of a covariant derivative in a unit frame.** The coordinate in a vector
+`e` of the line of `∂bar_∇ σ (v)` is `(z(∇_v σ) + i z(∇_{j v} σ)) / 2`, where `z` is the coordinate
+in `e`. -/
+theorem frameCoordCLM_covariantDBar_apply (hL : cov.IsHermitianLine J)
+    {j : SmoothAlmostComplexStructure I M} (σ : Π y : M, V y) (x : M) (e : V x)
+    (v : TangentSpace I x) :
+    frameCoordCLM (J x) e (cov.covariantDBar J j σ x v) =
+      (frameCoordCLM (J x) e (cov σ x v) +
+        Complex.I * frameCoordCLM (J x) e (cov σ x (j x v))) / 2 := by
+  simp only [covariantDBar_apply, map_smul, map_add, frameCoordCLM_apply,
+    frameCoord_apply_right (hL.inner_apply_left x) (hL.apply_apply x), Complex.real_smul]
+  push_cast
+  ring
 
 end CovariantDerivative.IsHermitianLine
