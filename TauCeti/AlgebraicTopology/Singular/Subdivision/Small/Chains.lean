@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Endomorphism
+public import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Basic
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Subcomplex
 public import TauCeti.AlgebraicTopology.Singular.Subspace
+public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
+public import TauCeti.AlgebraicTopology.Cohomology.Basic
 
 /-!
 # Singular chains subordinate to an open cover
@@ -22,6 +25,11 @@ inclusion into singular chains.
 For an open cover, sufficiently fine barycentric subdivision of each singular simplex factors
 through this inclusion. This is the chain-level smallness statement used to construct the
 small-chain equivalence and prove excision.
+
+For a nesting, smallness tests the image of each face against the open assigned to the
+barycenters of a chain of faces. The test is closed under faces, so the span of the small
+simplices forms a chain complex. The usual singular cochains restrict to cochains on this
+complex, surjectively in each degree. Refinement and pullback respect these restrictions.
 
 ## Main definitions and results
 
@@ -43,9 +51,22 @@ small-chain equivalence and prove excision.
 * `TauCeti.exists_iterate_singularSubdivision_factor_small`: a sufficiently fine subdivision of
   any singular simplex factors through the small-chain inclusion.
 
+* `TopCat.SingularNesting` and `TopCat.SingularNesting.IsSmall`: neighborhood nestings
+  and the test on chains of faces.
+* `TopCat.SingularNesting.smallChainComplex`: the chain complex spanned by small simplices.
+* `TopCat.SingularNesting.coverChainMap`: comparison from chains subordinate to an open cover.
+* `TopCat.SingularNesting.cochainRestriction` and `surjective_cochainRestriction_f`:
+  restriction from ordinary singular cochains and its degreewise surjectivity.
+* `TopCat.SingularNesting.Refines.cochainRestriction_comp` and
+  `cochainRestriction_comp_pullbackCochainMap`: compatibility of the restrictions.
+
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Section 2.1, proof of Proposition 2.21, step (4).
+* [Yehonatan Sella, Comparison of sheaf cohomology and singular cohomology](https://arxiv.org/pdf/1602.06674),
+  pp. 5–6, for nestings, the face test and restriction of cochains.
+* [HodgeConjecture, SingularComparison.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Cohomology/SingularComparison.lean),
+  for the motivating comparison on complex-point spaces.
 -/
 
 public section
@@ -292,3 +313,596 @@ theorem exists_iterate_singularSubdivision_factor_small (hU : ∀ i, IsOpen (U i
   rw [singularChain_subdivision_iterate, singularChain_simplex]
 
 end TauCeti
+
+/-! ### Nestings of neighborhoods
+
+The face test allows chains ending at a proper face. Appending the whole simplex
+and then dropping its barycenter by monotone reindexing gives this version from the
+test on chains ending at the whole simplex. The argument needs only closure under
+ordered faces.
+-/
+
+open CategoryTheory Opposite Convexity TopologicalSpace
+
+namespace TopCat
+
+/-- A nesting in the sense of Sella assigns an open set to each finite sequence of points.
+The assigned open is contained in the open for every nondecreasing reindexing,
+including repetitions. -/
+structure SingularNesting (X : TopCat.{u}) where
+  /-- The open set assigned to a sequence. -/
+  sets : (n : ℕ) → (Fin n → X) → Opens X
+  empty : ∀ x : Fin 0 → X, sets 0 x = ⊤
+  mem : ∀ {n : ℕ} (x : Fin (n + 1) → X), x 0 ∈ sets n (x ∘ Fin.succ) →
+    x 0 ∈ sets (n + 1) x
+  reindex : ∀ {m n : ℕ} (f : Fin m → Fin n), Monotone f → ∀ x : Fin n → X,
+    sets n x ≤ sets m (x ∘ f)
+
+namespace SingularNesting
+
+variable {X Y : TopCat.{u}}
+
+/-- A refinement assigns a smaller open to every sequence. -/
+def Refines (η θ : SingularNesting X) : Prop :=
+  ∀ n x, η.sets n x ≤ θ.sets n x
+
+@[refl]
+lemma refines_refl (η : SingularNesting X) : η.Refines η :=
+  fun _ _ ↦ le_rfl
+
+@[trans]
+lemma Refines.trans {η θ κ : SingularNesting X} (h : η.Refines θ) (h' : θ.Refines κ) :
+    η.Refines κ :=
+  fun n x ↦ (h n x).trans (h' n x)
+
+/-- The pointwise intersection of two nestings is a common refinement. -/
+def inter (η θ : SingularNesting X) : SingularNesting X where
+  sets n x := η.sets n x ⊓ θ.sets n x
+  empty x := by simp [η.empty, θ.empty]
+  mem x hx := ⟨η.mem x hx.1, θ.mem x hx.2⟩
+  reindex f hf x := inf_le_inf (η.reindex f hf x) (θ.reindex f hf x)
+
+/-- The common refinement refines the first nesting. -/
+lemma inter_refines_left (η θ : SingularNesting X) : (η.inter θ).Refines η :=
+  fun _ _ ↦ inf_le_left
+
+/-- The common refinement refines the second nesting. -/
+lemma inter_refines_right (η θ : SingularNesting X) : (η.inter θ).Refines θ :=
+  fun _ _ ↦ inf_le_right
+
+/-- Pull a nesting back along a continuous map. -/
+def pullback (η : SingularNesting Y) (f : X ⟶ Y) : SingularNesting X where
+  sets n x := ⟨f ⁻¹' (η.sets n (f ∘ x) : Set Y),
+    (η.sets n (f ∘ x)).isOpen.preimage f.hom.continuous⟩
+  empty x := by
+    ext z
+    simp [η.empty]
+  mem x hx := η.mem (f ∘ x) hx
+  reindex g hg x := fun _ hx ↦ η.reindex g hg (f ∘ x) hx
+
+/-- Pullback respects refinement. -/
+lemma pullback_refines {η θ : SingularNesting Y} (h : η.Refines θ) (f : X ⟶ Y) :
+    (η.pullback f).Refines (θ.pullback f) :=
+  fun n x _ hx ↦ h n (f ∘ x) hx
+
+/-- The barycenter of a singular simplex. -/
+noncomputable def barycenter {n : SimplexCategory}
+    (σ : (toSSet.obj X).obj (op n)) : X :=
+  X.toSSetObjEquiv _ σ (StdSimplex.barycenter (K := ℝ) (M := Fin (n.len + 1)))
+
+/-- A simplex is nesting-small when every ordered chain of faces has its smallest face
+in the open assigned to the barycenters of the chain. We allow repeated faces. -/
+def IsSmall (η : SingularNesting X) {n : SimplexCategory}
+    (σ : (toSSet.obj X).obj (op n)) : Prop :=
+  ∀ (m : ℕ) (k : Fin (m + 1) → SimplexCategory) (e : ∀ i, k i ⟶ n),
+    (∀ i, Mono (e i)) →
+    (∀ i j, i ≤ j → ∃ g : k i ⟶ k j, g ≫ e j = e i) →
+    Set.range (X.toSSetObjEquiv _ ((toSSet.obj X).map (e 0).op σ)) ⊆
+      η.sets (m + 1) (fun i ↦ barycenter ((toSSet.obj X).map (e i).op σ))
+
+/-- A simplex small for the finer nesting is small for the coarser one. -/
+lemma IsSmall.mono {η θ : SingularNesting X} (h : η.Refines θ)
+    {n : SimplexCategory} {σ : (toSSet.obj X).obj (op n)} (hσ : η.IsSmall σ) :
+    θ.IsSmall σ :=
+  fun m k e he hc ↦ (hσ m k e he hc).trans (h _ _)
+
+/-- Every ordered face of a nesting-small simplex is nesting-small. -/
+lemma IsSmall.map_face {η : SingularNesting X} {n l : SimplexCategory}
+    {σ : (toSSet.obj X).obj (op n)} (hσ : η.IsSmall σ) (d : l ⟶ n) [Mono d] :
+    η.IsSmall ((toSSet.obj X).map d.op σ) := by
+  intro m k e he hc
+  have he' (i : Fin (m + 1)) : Mono (e i ≫ d) := by
+    let := he i
+    infer_instance
+  have hc' (i j : Fin (m + 1)) (hij : i ≤ j) :
+      ∃ g : k i ⟶ k j, g ≫ (e j ≫ d) = e i ≫ d := by
+    obtain ⟨g, hg⟩ := hc i j hij
+    exact ⟨g, by rw [← Category.assoc, hg]⟩
+  simpa only [op_comp, Functor.map_comp_apply] using
+    (hσ m k (fun i ↦ e i ≫ d) he' hc')
+
+/-- Restriction to an open subset uses the nesting pulled back along its inclusion. -/
+def restrict (η : SingularNesting X) (U : Opens X) :
+    SingularNesting ((Opens.toTopCat X).obj U) :=
+  η.pullback (Opens.inclusion' U)
+
+/-- A continuous map carries small simplices for the pulled-back nesting to small
+simplices for the original nesting. -/
+lemma IsSmall.map (η : SingularNesting Y) (f : X ⟶ Y) {n : SimplexCategory}
+    {σ : (toSSet.obj X).obj (op n)} (hσ : (η.pullback f).IsSmall σ) :
+    η.IsSmall ((toSSet.map f).app (op n) σ) := by
+  intro m k e he hc
+  have heq (i : Fin (m + 1)) :
+      (toSSet.obj Y).map (e i).op ((toSSet.map f).app (op n) σ) =
+        (toSSet.map f).app (op (k i)) ((toSSet.obj X).map (e i).op σ) :=
+    (NatTrans.naturality_apply (toSSet.map f) (e i).op σ).symm
+  intro y hy
+  obtain ⟨z, rfl⟩ := hy
+  have hz := hσ m k e he hc
+    (show X.toSSetObjEquiv _ ((toSSet.obj X).map (e 0).op σ) z ∈
+      Set.range (X.toSSetObjEquiv _ ((toSSet.obj X).map (e 0).op σ)) from ⟨z, rfl⟩)
+  change f (X.toSSetObjEquiv _ ((toSSet.obj X).map (e 0).op σ) z) ∈
+    (η.sets (m + 1) (f ∘ fun i ↦ barycenter ((toSSet.obj X).map (e i).op σ)) : Set Y) at hz
+  simpa only [heq, barycenter, TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app,
+    ContinuousMap.comp_apply, Function.comp_def] using hz
+
+/-- A simplex in an open set is nesting-small if that open set lies in the
+nesting at every sequence of its points. -/
+lemma isSmall_of_range_subset (η : SingularNesting X) {n : SimplexCategory}
+    {σ : (toSSet.obj X).obj (op n)} {U : Set X}
+    (hσ : Set.range (X.toSSetObjEquiv _ σ) ⊆ U)
+    (hU : ∀ (l : ℕ) (x : Fin l → X), (∀ i, x i ∈ U) → U ⊆ η.sets l x) :
+    η.IsSmall σ := by
+  intro m k e _ _
+  have hr (i : Fin (m + 1)) (z : StdSimplex ℝ (Fin ((k i).len + 1))) :
+      X.toSSetObjEquiv _ ((toSSet.obj X).map (e i).op σ) z ∈ U := by
+    apply hσ
+    exact ⟨StdSimplex.map (e i) z, (TopCat.toSSetObjEquiv_naturality_apply (e i) σ z).symm⟩
+  rintro _ ⟨z, rfl⟩
+  exact hU _ _ (fun i ↦ hr i _) (hr 0 z)
+
+/-- A simplex subordinate to a cover is small for any nesting whose assigned opens
+contain each cover member whenever the sequence lies in that member. -/
+lemma isSmall_of_cover (η : SingularNesting X) {ι : Type*} (U : ι → Set X)
+    {n : SimplexCategory} {σ : (toSSet.obj X).obj (op n)}
+    (hσ : σ ∈ (X.smallSingularSubcomplex U).obj (op n))
+    (hU : ∀ i (l : ℕ) (x : Fin l → X), (∀ j, x j ∈ U i) → U i ⊆ η.sets l x) :
+    η.IsSmall σ := by
+  obtain ⟨i, hi⟩ := hσ
+  exact isSmall_of_range_subset η hi (hU i)
+
+end SingularNesting
+end TopCat
+
+namespace TopCat.SingularNesting
+
+open TauCeti
+
+variable {X Y : TopCat.{w}} (η : SingularNesting X) (k : Type w) [Ring k]
+
+/-- The chains generated by simplices small for a fixed nesting, with coefficients in `k`. -/
+def smallChains (n : ℕ) : Submodule k (((singularChains k).obj X).X n) :=
+  Submodule.span k {c | ∃ σ : (toSSet.obj X) _⦋n⦌, η.IsSmall σ ∧ c = simplexChain σ 1}
+
+/-- A small simplex with any coefficient gives a small chain. -/
+theorem simplexChain_mem {n : ℕ} {σ : (toSSet.obj X) _⦋n⦌}
+    (h : η.IsSmall σ) (a : k) : simplexChain σ a ∈ η.smallChains k n := by
+  rw [simplexChain_eq_smul]
+  exact Submodule.smul_mem _ a (Submodule.subset_span ⟨σ, h, rfl⟩)
+
+/-- The boundary of a small chain is small because its faces are small. -/
+theorem d_mem_smallChains {n m : ℕ} {c : ((singularChains k).obj X).X n}
+    (hc : c ∈ η.smallChains k n) :
+    ((singularChains k).obj X).d n m c ∈ η.smallChains k m := by
+  by_cases h : (ComplexShape.down ℕ).Rel n m
+  · have hn : n = m + 1 := h.symm
+    subst n
+    let d := ((singularChains k).obj X).d (m + 1) m
+    have hle : η.smallChains k (m + 1) ≤ (η.smallChains k m).comap d.hom := by
+      apply Submodule.span_le.mpr
+      rintro _ ⟨σ, hσ, rfl⟩
+      change ((singularChains k).obj X).d (m + 1) m (simplexChain σ 1) ∈ η.smallChains k m
+      rw [singularChains_d_simplexChain]
+      exact Submodule.sum_mem _ fun i _ ↦ zsmul_mem
+        (η.simplexChain_mem k (hσ.map_face (SimplexCategory.δ i)) 1) _
+    exact hle hc
+  · rw [((singularChains k).obj X).shape n m h]
+    exact Submodule.zero_mem _
+
+/-- The nesting-small singular chain complex. Only closure under faces is used. -/
+@[expose] def smallChainComplex : ChainComplex (ModuleCat.{w} k) ℕ where
+  X n := ModuleCat.of k (η.smallChains k n)
+  d n m := ModuleCat.ofHom ((((singularChains k).obj X).d n m).hom.restrict
+    (fun _ hc ↦ η.d_mem_smallChains k hc))
+  shape n m h := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro c
+    apply Subtype.ext
+    change ((singularChains k).obj X).d n m c.val = 0
+    rw [((singularChains k).obj X).shape n m h]
+    rfl
+  d_comp_d' n m l _ _ := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro c
+    apply Subtype.ext
+    change ((singularChains k).obj X).d m l (((singularChains k).obj X).d n m c.val) = 0
+    rw [← ConcreteCategory.comp_apply, HomologicalComplex.d_comp_d]
+    rfl
+
+/-- The canonical inclusion into all singular chains. -/
+def smallChainInclusion : η.smallChainComplex k ⟶ (singularChains k).obj X where
+  f n := ModuleCat.ofHom (η.smallChains k n).subtype
+  comm' _ _ _ := rfl
+
+/-- The inclusion on a fixed degree is the submodule inclusion. -/
+@[simp]
+theorem smallChainInclusion_f_apply (n : ℕ) (c : η.smallChains k n) :
+    (η.smallChainInclusion k).f n c = c.val := by rfl
+
+/-- A cochain on the small simplices extends to the whole chain group in each degree.
+The extension assigns zero to the other simplices. -/
+theorem exists_extend_cochain {n : ℕ} {V : Type w} [AddCommGroup V] [Module k V]
+    (a : η.smallChains k n →ₗ[k] V) :
+    ∃ b : ((singularChains k).obj X).X n →ₗ[k] V, b.comp (η.smallChains k n).subtype = a := by
+  classical
+  let f (σ : (toSSet.obj X) _⦋n⦌) : V :=
+    if h : η.IsSmall σ then a ⟨_, η.simplexChain_mem k h 1⟩ else 0
+  refine ⟨chainsDesc f, ?_⟩
+  apply LinearMap.ext
+  intro c
+  change chainsDesc f c.val = a c
+  obtain ⟨x, hx⟩ := c
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨σ, hσ, rfl⟩ := hx
+    rw [chainsDesc_simplexChain_one]
+    exact dite_eq_left hσ
+  | zero => exact (map_zero _).trans (map_zero a).symm
+  | add x y hx hy ihx ihy =>
+    exact (map_add _ x y).trans ((congrArg₂ (· + ·) ihx ihy).trans (map_add a _ _).symm)
+  | smul r x hx ih =>
+    exact (map_smul _ r x).trans ((congrArg (r • ·) ih).trans (map_smul a _ _).symm)
+
+/-- A continuous map taking small simplices to small simplices takes their spans into
+one another. -/
+theorem map_mem_smallChains (θ : SingularNesting Y) (f : X ⟶ Y)
+    (hf : ∀ {n : ℕ} {σ : (toSSet.obj X) _⦋n⦌}, η.IsSmall σ →
+      θ.IsSmall ((toSSet.map f).app _ σ)) {n : ℕ} {c : ((singularChains k).obj X).X n}
+    (hc : c ∈ η.smallChains k n) :
+    ((singularChains k).map f).f n c ∈ θ.smallChains k n := by
+  have hle : η.smallChains k n ≤
+      (θ.smallChains k n).comap (((singularChains k).map f).f n).hom := by
+    apply Submodule.span_le.mpr
+    rintro _ ⟨σ, hσ, rfl⟩
+    change ((singularChains k).map f).f n (simplexChain σ 1) ∈ θ.smallChains k n
+    rw [singularChains_map_f_simplexChain]
+    exact θ.simplexChain_mem k (hf hσ) 1
+  exact hle hc
+
+/-- The induced map on the small chains, formed by restriction. -/
+def smallChainMap (θ : SingularNesting Y) (f : X ⟶ Y)
+    (hf : ∀ {n : ℕ} {σ : (toSSet.obj X) _⦋n⦌}, η.IsSmall σ →
+      θ.IsSmall ((toSSet.map f).app _ σ)) :
+    η.smallChainComplex k ⟶ θ.smallChainComplex k where
+  f n := ModuleCat.ofHom ((((singularChains k).map f).f n).hom.restrict
+    (fun _ hc ↦ η.map_mem_smallChains k θ f hf hc))
+  comm' n m _ := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro c
+    apply Subtype.ext
+    change ((singularChains k).obj Y).d n m (((singularChains k).map f).f n c.val) =
+      ((singularChains k).map f).f m (((singularChains k).obj X).d n m c.val)
+    rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+      HomologicalComplex.Hom.comm]
+
+/-- Inclusion intertwines the small and unrestricted maps. -/
+@[reassoc]
+theorem smallChainMap_comp_inclusion (θ : SingularNesting Y) (f : X ⟶ Y)
+    (hf : ∀ {n : ℕ} {σ : (toSSet.obj X) _⦋n⦌}, η.IsSmall σ →
+      θ.IsSmall ((toSSet.map f).app _ σ)) :
+    η.smallChainMap k θ f hf ≫ θ.smallChainInclusion k =
+      η.smallChainInclusion k ≫ (singularChains k).map f := by
+  ext n c
+  rfl
+
+/-- A map to small chains is determined by its composite with the inclusion. -/
+theorem smallChainInclusion_cancel {K : ChainComplex (ModuleCat.{w} k) ℕ}
+    {a b : K ⟶ η.smallChainComplex k}
+    (h : a ≫ η.smallChainInclusion k = b ≫ η.smallChainInclusion k) : a = b := by
+  apply HomologicalComplex.Hom.ext
+  funext n
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro c
+  apply Subtype.ext
+  exact congrArg (fun t ↦ t.f n c) h
+
+/-- The map for the identity is the identity. -/
+theorem smallChainMap_id :
+    η.smallChainMap k η (𝟙 X) (by
+      intro n σ h
+      rw [toSSet.map_id, NatTrans.id_app]
+      exact h) = 𝟙 _ := by
+  apply η.smallChainInclusion_cancel k
+  rw [smallChainMap_comp_inclusion, (singularChains k).map_id, Category.comp_id, Category.id_comp]
+  intro n σ h
+  rw [toSSet.map_id, NatTrans.id_app]
+  exact h
+
+/-- Composition of maps on small chains is induced by composition of the underlying maps. -/
+theorem smallChainMap_comp {Z : TopCat.{w}} (θ : SingularNesting Y) (ξ : SingularNesting Z)
+    (f : X ⟶ Y) (g : Y ⟶ Z)
+    (hf : ∀ {n : ℕ} {σ : (toSSet.obj X) _⦋n⦌}, η.IsSmall σ →
+      θ.IsSmall ((toSSet.map f).app _ σ))
+    (hg : ∀ {n : ℕ} {σ : (toSSet.obj Y) _⦋n⦌}, θ.IsSmall σ →
+      ξ.IsSmall ((toSSet.map g).app _ σ)) :
+    η.smallChainMap k ξ (f ≫ g) (by
+      intro n σ h
+      rw [toSSet.map_comp, NatTrans.comp_app, ConcreteCategory.comp_apply]
+      exact hg (hf h)) = η.smallChainMap k θ f hf ≫ θ.smallChainMap k ξ g hg := by
+  apply ξ.smallChainInclusion_cancel k
+  rw [smallChainMap_comp_inclusion, Category.assoc, smallChainMap_comp_inclusion,
+    ← Category.assoc, smallChainMap_comp_inclusion, Category.assoc, Functor.map_comp]
+  intro n σ h
+  rw [toSSet.map_comp, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  exact hg (hf h)
+
+end TopCat.SingularNesting
+
+namespace TopCat.SingularNesting
+
+variable {X : TopCat.{w}} {ι : Type*}
+
+/-- An open cover defines a nesting by taking the union of the members containing
+all points in the sequence. -/
+def ofCover (U : ι → Opens X) (hU : ∀ x : X, ∃ i, x ∈ U i) : SingularNesting X where
+  sets n x := ⟨{z | ∃ i, (∀ j, x j ∈ U i) ∧ z ∈ U i}, by
+    apply isOpen_iff_forall_mem_open.2
+    rintro z ⟨i, hi, hz⟩
+    exact ⟨U i, fun _ hy ↦ ⟨i, hi, hy⟩, (U i).isOpen, hz⟩⟩
+  empty x := by
+    apply SetLike.ext
+    intro z
+    obtain ⟨i, hi⟩ := hU z
+    exact iff_of_true ⟨i, fun j ↦ Fin.elim0 j, hi⟩ (by simp)
+  mem x hx := by
+    obtain ⟨i, hi, h₀⟩ := hx
+    exact ⟨i, Fin.cases h₀ hi, h₀⟩
+  reindex f _ _ := by
+    rintro z ⟨i, hi, hz⟩
+    exact ⟨i, fun j ↦ hi (f j), hz⟩
+
+/-- The assigned open contains each cover member containing the sequence. -/
+theorem subset_ofCover (U : ι → Opens X) (hU : ∀ x : X, ∃ i, x ∈ U i)
+    (i : ι) (l : ℕ) (x : Fin l → X) (hx : ∀ j, x j ∈ U i) :
+    (U i : Set X) ⊆ (ofCover U hU).sets l x :=
+  fun _ hz ↦ ⟨i, hx, hz⟩
+
+/-- For a cover nesting, every cover-small simplex is nesting-small. -/
+theorem isSmall_ofCover (U : ι → Opens X) (hU : ∀ x : X, ∃ i, x ∈ U i)
+    {n : SimplexCategory} {σ : (toSSet.obj X).obj (op n)}
+    (hσ : σ ∈ (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).obj (op n)) :
+    (ofCover U hU).IsSmall σ :=
+  (ofCover U hU).isSmall_of_cover _ hσ (subset_ofCover U hU)
+
+open TauCeti
+
+variable (k : Type w) [Ring k]
+
+/-- A refinement induces a map from the smaller chain complex to the larger one. -/
+def Refines.chainMap {η θ : SingularNesting X} (h : η.Refines θ) :
+    η.smallChainComplex k ⟶ θ.smallChainComplex k :=
+  η.smallChainMap k θ (𝟙 X) fun hσ ↦ by
+    rw [toSSet.map_id, NatTrans.id_app]
+    exact hσ.mono h
+
+/-- Refinement does not change the underlying chain. -/
+@[reassoc]
+theorem Refines.chainMap_comp_inclusion {η θ : SingularNesting X} (h : η.Refines θ) :
+    h.chainMap k ≫ θ.smallChainInclusion k = η.smallChainInclusion k := by
+  refine (η.smallChainMap_comp_inclusion k θ (𝟙 X) ?_).trans ?_
+  · intro n σ hσ
+    rw [toSSet.map_id, NatTrans.id_app]
+    exact hσ.mono h
+  · rw [(singularChains k).map_id, Category.comp_id]
+
+/-- Restricting along two refinements agrees with restricting along their composite. -/
+theorem Refines.chainMap_trans {η θ ξ : SingularNesting X} (h : η.Refines θ)
+    (h' : θ.Refines ξ) :
+    (h.trans h').chainMap k = h.chainMap k ≫ h'.chainMap k := by
+  apply ξ.smallChainInclusion_cancel k
+  rw [chainMap_comp_inclusion, Category.assoc, chainMap_comp_inclusion, chainMap_comp_inclusion]
+
+/-- Pullback of a nesting makes the underlying continuous map act on small chains. -/
+def pullbackChainMap {Y : TopCat.{w}} (η : SingularNesting Y) (f : X ⟶ Y) :
+    (η.pullback f).smallChainComplex k ⟶ η.smallChainComplex k :=
+  (η.pullback f).smallChainMap k η f fun hσ ↦ IsSmall.map η f hσ
+
+/-- The cover-small inclusion lands in the small chains of the associated nesting. -/
+theorem coverChain_mem (U : ι → Opens X) (hU : ∀ x : X, ∃ i, x ∈ U i) (n : ℕ)
+    (c : ((X.smallSingularSubcomplex (fun i ↦ (U i : Set X)) : SSet).chainComplex
+      (ModuleCat.of k k)).X n) :
+    (SSet.chainComplexMap (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).ι
+      (ModuleCat.of k k)).f n c ∈ (ofCover U hU).smallChains k n := by
+  let S := X.smallSingularSubcomplex (fun i ↦ (U i : Set X))
+  let A := (SSet.chainComplexMap S.ι (ModuleCat.of k k)).f n
+  let P := (ofCover U hU).smallChains k n
+  have h : A ≫ ModuleCat.ofHom P.mkQ = 0 := by
+    apply SSet.chainComplex_hom_ext
+    intro σ
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro a
+    change P.mkQ (A.hom (((S : SSet).ιChainComplex (R := ModuleCat.of k k) σ).hom a)) = 0
+    rw [show A = (SSet.chainComplexMap S.ι (ModuleCat.of k k)).f n from rfl,
+      chainComplexMap_ι_f_ιChainComplex, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact (ofCover U hU).simplexChain_mem k (isSmall_ofCover U hU σ.property) a
+  change A.hom c ∈ P
+  apply (Submodule.Quotient.mk_eq_zero P).mp
+  exact congrArg (fun g ↦ g.hom c) h
+
+/-- The ordinary cover-small chain complex maps to the chain complex for the cover nesting. -/
+def coverChainMap (U : ι → Opens X) (hU : ∀ x : X, ∃ i, x ∈ U i) :
+    (X.smallSingularSubcomplex (fun i ↦ (U i : Set X)) : SSet).chainComplex
+      (ModuleCat.of k k) ⟶ (ofCover U hU).smallChainComplex k where
+  f n := ModuleCat.ofHom (LinearMap.codRestrict ((ofCover U hU).smallChains k n)
+    ((SSet.chainComplexMap
+      (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).ι (ModuleCat.of k k)).f n).hom
+    (coverChain_mem k U hU n))
+  comm' n m _ := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro c
+    apply Subtype.ext
+    let A := SSet.chainComplexMap (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).ι
+      (ModuleCat.of k k)
+    exact congrArg (fun g ↦ g.hom c) (A.comm n m)
+
+/-- The comparison factors the original inclusion of cover-small chains. -/
+@[reassoc]
+theorem coverChainMap_comp_inclusion (U : ι → Opens X) (hU : ∀ x : X, ∃ i, x ∈ U i) :
+    coverChainMap k U hU ≫ (ofCover U hU).smallChainInclusion k =
+      SSet.chainComplexMap (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).ι
+        (ModuleCat.of k k) := by
+  ext n c
+  rfl
+
+end TopCat.SingularNesting
+
+namespace TopCat.SingularNesting
+
+variable {X : TopCat.{w}} (η : SingularNesting X)
+
+/-- The set assigned to a constant sequence contains the repeated point. -/
+theorem mem_constant (x : X) (n : ℕ) : x ∈ η.sets n (fun _ ↦ x) := by
+  induction n with
+  | zero => rw [η.empty]; exact Set.mem_univ _
+  | succ n ih => exact η.mem (fun _ ↦ x) ih
+
+/-- Constant singular simplices are small for every nesting. -/
+theorem isSmall_of_constant {n : SimplexCategory}
+    {σ : (toSSet.obj X).obj (op n)} (x : X)
+    (h : ∀ z, X.toSSetObjEquiv _ σ z = x) : η.IsSmall σ := by
+  intro m k e _ _
+  have hface (i : Fin (m + 1)) (z : StdSimplex ℝ (Fin ((k i).len + 1))) :
+      X.toSSetObjEquiv _ ((toSSet.obj X).map (e i).op σ) z = x :=
+    (TopCat.toSSetObjEquiv_naturality_apply (e i) σ z).trans (h _)
+  have hb : (fun i ↦ barycenter ((toSSet.obj X).map (e i).op σ)) = fun _ ↦ x :=
+    funext fun i ↦ hface i _
+  rw [hb]
+  rintro _ ⟨z, rfl⟩
+  rw [hface]
+  exact η.mem_constant x _
+
+/-- All singular vertices are nesting-small. -/
+theorem isSmall_zero (σ : (toSSet.obj X) _⦋0⦌) : η.IsSmall σ :=
+  η.isSmall_of_constant (X.toSSetObjEquiv _ σ default)
+    fun z ↦ congrArg (X.toSSetObjEquiv _ σ) (Subsingleton.elim z default)
+
+open TauCeti
+
+variable (k : Type w) [Ring k]
+
+/-- The degree-zero small chains contain the full singular chain group. -/
+theorem smallChains_zero : η.smallChains k 0 = ⊤ := by
+  let P := η.smallChains k 0
+  have h : P.mkQ = 0 := singularChains_linearMap_ext fun σ ↦ by
+    rw [Submodule.mkQ_apply, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
+    exact η.simplexChain_mem k (η.isSmall_zero σ) 1
+  apply top_unique
+  intro c _
+  apply (Submodule.Quotient.mk_eq_zero P).mp
+  exact LinearMap.congr_fun h c
+
+/-- The degree-zero inclusion is an isomorphism, so the usual singular augmentation
+has the same degree-zero source for every nesting. -/
+theorem isIso_smallChainInclusion_zero : IsIso ((η.smallChainInclusion k).f 0) := by
+  apply (ConcreteCategory.isIso_iff_bijective _).mpr
+  constructor
+  · exact Subtype.val_injective
+  · intro c
+    exact ⟨⟨c, by rw [η.smallChains_zero k]; exact Submodule.mem_top⟩, rfl⟩
+
+end TopCat.SingularNesting
+
+namespace TopCat.SingularNesting
+
+open TauCeti
+
+variable {X Y : TopCat.{w}} (η : SingularNesting X) (k : Type w) [CommRing k]
+  (M : ModuleCat.{w} k)
+
+/-- Cochains with values in `M` on chains small for the fixed nesting. -/
+abbrev smallCochainComplex : CochainComplex (ModuleCat.{w} k) ℕ :=
+  (η.smallChainComplex k).linearYonedaObj k M
+
+/-- The restriction of ordinary singular cochains to a fixed nesting. -/
+def cochainRestriction : X.singularCochainComplex (ModuleCat.of k k) k M ⟶
+    η.smallCochainComplex k M :=
+  (TauCeti.ChainComplex.linearYonedaFunctor k M).map (η.smallChainInclusion k).op
+
+/-- Restriction is precomposition with the inclusion of the small chains. -/
+theorem cochainRestriction_f_apply (n : ℕ)
+    (a : (X.singularCochainComplex (ModuleCat.of k k) k M).X n) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier,
+      TopCat.singularCochainComplex, smallCochainComplex]
+    (η.cochainRestriction k M).f n a = (η.smallChainInclusion k).f n ≫ a := by
+  rfl
+
+/-- Every small cochain is the restriction of an ordinary singular cochain in the same degree. -/
+theorem surjective_cochainRestriction_f (n : ℕ) :
+    Function.Surjective ((η.cochainRestriction k M).f n) := by
+  intro a
+  change (η.smallChainComplex k).X n ⟶ M at a
+  obtain ⟨b, hb⟩ := η.exists_extend_cochain k (n := n) a.hom
+  refine ⟨ModuleCat.ofHom b, ?_⟩
+  rw [cochainRestriction_f_apply]
+  exact ModuleCat.hom_ext hb
+
+/-- A refinement restricts cochains, in the direction opposite to its map on chains. -/
+def Refines.cochainMap {θ ξ : SingularNesting X} (h : θ.Refines ξ) :
+    ξ.smallCochainComplex k M ⟶ θ.smallCochainComplex k M :=
+  (TauCeti.ChainComplex.linearYonedaFunctor k M).map (h.chainMap k).op
+
+private lemma map_op_eq {A B : ChainComplex (ModuleCat.{w} k) ℕ} {f g : A ⟶ B}
+    (h : f = g) :
+    (TauCeti.ChainComplex.linearYonedaFunctor k M).map f.op =
+      (TauCeti.ChainComplex.linearYonedaFunctor k M).map g.op := by
+  rw [h]
+
+/-- Restricting to the refined nesting directly or in two steps gives the same cochain. -/
+@[reassoc]
+theorem Refines.cochainRestriction_comp {θ ξ : SingularNesting X} (h : θ.Refines ξ) :
+    ξ.cochainRestriction k M ≫ h.cochainMap k M = θ.cochainRestriction k M := by
+  let F := TauCeti.ChainComplex.linearYonedaFunctor (α := ℕ) k M
+  refine (F.map_comp (ξ.smallChainInclusion k).op (h.chainMap k).op).symm.trans ?_
+  exact map_op_eq k M (h.chainMap_comp_inclusion k)
+
+/-- Successive refinements compose on cochains. -/
+theorem Refines.cochainMap_trans {θ ξ ζ : SingularNesting X} (h : θ.Refines ξ)
+    (h' : ξ.Refines ζ) :
+    (h.trans h').cochainMap k M = h'.cochainMap k M ≫ h.cochainMap k M := by
+  let F := TauCeti.ChainComplex.linearYonedaFunctor (α := ℕ) k M
+  refine (map_op_eq k M (h.chainMap_trans k h')).trans ?_
+  exact F.map_comp (h'.chainMap k).op (h.chainMap k).op
+
+/-- A continuous map pulls cochains back to the induced nesting. -/
+def pullbackCochainMap (f : Y ⟶ X) :
+    η.smallCochainComplex k M ⟶ (η.pullback f).smallCochainComplex k M :=
+  (TauCeti.ChainComplex.linearYonedaFunctor k M).map (η.pullbackChainMap k f).op
+
+/-- Pullback commutes with restriction of ordinary singular cochains. -/
+@[reassoc]
+theorem cochainRestriction_comp_pullbackCochainMap (f : Y ⟶ X) :
+    η.cochainRestriction k M ≫ η.pullbackCochainMap k M f =
+      TopCat.singularCochainComplexMap f ≫ (η.pullback f).cochainRestriction k M := by
+  let F := TauCeti.ChainComplex.linearYonedaFunctor (α := ℕ) k M
+  refine (F.map_comp (η.smallChainInclusion k).op (η.pullbackChainMap k f).op).symm.trans ?_
+  refine (map_op_eq k M
+    ((η.pullback f).smallChainMap_comp_inclusion k η f (fun hσ ↦ IsSmall.map η f hσ))).trans ?_
+  exact F.map_comp ((singularChains k).map f).op ((η.pullback f).smallChainInclusion k).op
+
+end TopCat.SingularNesting
