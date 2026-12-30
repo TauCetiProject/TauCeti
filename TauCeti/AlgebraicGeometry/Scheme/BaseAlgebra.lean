@@ -12,10 +12,12 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.RingTheory.Kaehler.Separable
 
 /-!
 # Algebra structures induced by a scheme over an affine base
@@ -73,6 +75,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
   corresponding global function.
 * `Scheme.baseStalkFunctionFieldIsScalarTower`: compatibility of the base, stalk, and
   function-field algebra structures.
+* `TauCeti.AlgebraicGeometry.formallyUnramified_residueField`: a residue field separable over the
+  base ring is formally unramified over it.
 * `Scheme.residueFieldBaseAlgebra_eq_compHom`: the base-ring algebra structure on a residue field
   is the one used by Mathlib's `Scheme.Hom.residueDegree_eq_finrank`.
 * `Scheme.residueDegree_over_eq_finrank`: the residue degree over a field is the dimension
@@ -193,6 +197,13 @@ instance (priority := 900) stalkBaseAlgebra (x : X) :
 instance (priority := 900) residueFieldBaseAlgebra (x : X) :
     Algebra k (X.residueField x) :=
   ((X.residue x).hom.comp (Scheme.baseRingToStalk k X x)).toAlgebra
+
+variable {k X} in
+/-- If the residue field `κ(x)` of a scheme over a commutative ring `k` is separable over `k`, it is
+formally unramified over `k`. -/
+instance _root_.TauCeti.AlgebraicGeometry.formallyUnramified_residueField (x : X)
+    [Algebra.IsSeparable k (X.residueField x)] : Algebra.FormallyUnramified k (X.residueField x) :=
+  Algebra.FormallyUnramified.of_isSeparable' k _
 
 /-- The base-ring action on a local ring factors through the sections on any
 neighbourhood of the point. -/
