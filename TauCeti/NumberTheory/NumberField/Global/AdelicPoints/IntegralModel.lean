@@ -53,6 +53,8 @@ into a general linear group (`TauCeti.CommHopfAlgCat.exists_flat_bialgEquiv_base
   place `v ∉ S`, with membership criteria `SIntegerModel.mem_localPoints_iff` and
   `SIntegerModel.mem_localPoints_iff_of_adjoin_eq_top`, and the isomorphism
   `SIntegerModel.localPointsMulEquiv` with `Hom_{𝒪_{K,S}}(𝓗, 𝒪_v)`.
+  A compatible map of models over a homomorphism of generic fibres carries integral points to
+  integral points (`SIntegerModel.localPoints_le_comap`).
 * `TauCeti.IntegralModel.SIntegerModel.level`: the restricting subgroup at a finite place.
 * `TauCeti.IntegralModel.SIntegerModel.enlarge`: the base change of a model to a set `S'` of
   places, keeping the integral points at the places outside `S` and `S'`
@@ -151,6 +153,21 @@ theorem localPointsMulEquiv_apply_one_tmul (v : HeightOneSpectrum R) (hv : v ∉
         (M.genericFiberEquiv (1 ⊗ₜ a)) = x.ofConv a :=
   pointsMap_apply_one_tmul _ _ x a
 
+/-- Let `φ : H' → H` be the coordinate map of a homomorphism `G → G'`, and `F` a map of coordinate
+algebras of models `N` of `G'` and `M` of `G` inducing `φ` on the generic fibres. Then `G → G'`
+carries the integral points of `M` to integral points of `N`, at the places outside the sets `S` and
+`S'` away from which `M` and `N` are defined. -/
+theorem localPoints_le_comap {H' : Type u} [CommRing H'] [HopfAlgebra K H']
+    {S' : Set (HeightOneSpectrum R)} (N : SIntegerModel R K H' S') {φ : H' →ₐc[K] H}
+    {F : N.coord → M.coord}
+    (hF : ∀ a, M.genericFiberEquiv (1 ⊗ₜ F a) = φ (N.genericFiberEquiv (1 ⊗ₜ a)))
+    (v : HeightOneSpectrum R) (hv : v ∉ S) (hv' : v ∉ S') :
+    M.localPoints v hv ≤ (N.localPoints v hv').comap (BialgHom.mapDomain φ) := fun g hg ↦ by
+  rw [Subgroup.mem_comap, mem_localPoints_iff]
+  intro a
+  rw [BialgHom.mapDomain_apply_apply, ← hF]
+  exact (M.mem_localPoints_iff v hv).1 hg _
+
 /-- The restricting subgroup of the model at a finite place `v`: the integral points
 `SIntegerModel.localPoints` for `v ∉ S`, and all of `G(K_v)` for `v ∈ S`. -/
 noncomputable def level (v : HeightOneSpectrum R) : Subgroup (AdelicPoints.LocalPoints R K H v) :=
@@ -203,33 +220,45 @@ theorem enlarge_genericFiberEquiv :
         K).trans M.genericFiberEquiv :=
   (rfl)
 
-/-- On the generators `1 ⊗ (1 ⊗ a)`, the identification of the generic fibre of the enlargement
-agrees with that of the original model. -/
+/-- The identification of the generic fibre of the enlargement sends `1 ⊗ (c ⊗ a)`, for an
+`S'`-integer `c`, to the image of `c ⊗ a` under that of the original model. -/
 @[simp]
-theorem enlarge_genericFiberEquiv_one_tmul (a : M.coord) :
-    (M.enlarge S').genericFiberEquiv (1 ⊗ₜ ((1 : S'.integer K) ⊗ₜ[S.integer K] a)) =
-      M.genericFiberEquiv (1 ⊗ₜ a) := by
+theorem enlarge_genericFiberEquiv_one_tmul_tmul (c : S'.integer K) (a : M.coord) :
+    (M.enlarge S').genericFiberEquiv (1 ⊗ₜ (c ⊗ₜ[S.integer K] a)) =
+      M.genericFiberEquiv ((c : K) ⊗ₜ a) := by
   rw [enlarge_genericFiberEquiv]
   -- `rw [BialgEquiv.trans_apply]` fails here: the carrier of `(M.enlarge S').coord` is
   -- `𝒪_{K,S'} ⊗[𝒪_{K,S}] 𝓗` only after unfolding `CommHopfAlgCat.baseChange`, so the
   -- motive is not type-correct. State the unfolded goal, which `BialgEquiv.trans_apply` gives.
   change M.genericFiberEquiv (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv (S.integer K)
-    (S'.integer K) M.coord K (1 ⊗ₜ ((1 : S'.integer K) ⊗ₜ[S.integer K] a))) = _
-  rw [Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_tmul, one_smul]
+    (S'.integer K) M.coord K (1 ⊗ₜ (c ⊗ₜ[S.integer K] a))) = _
+  simp [Algebra.smul_def]
+
+/-- On the generators `1 ⊗ (1 ⊗ a)`, the identification of the generic fibre of the enlargement
+agrees with that of the original model. -/
+theorem enlarge_genericFiberEquiv_one_tmul (a : M.coord) :
+    (M.enlarge S').genericFiberEquiv (1 ⊗ₜ ((1 : S'.integer K) ⊗ₜ[S.integer K] a)) =
+      M.genericFiberEquiv (1 ⊗ₜ a) := by
+  rw [enlarge_genericFiberEquiv_one_tmul_tmul, OneMemClass.coe_one]
+
+/-- The images `1 ⊗ a` of generators `a` of the coordinate algebra of a model generate the
+coordinate algebra of its enlargement. -/
+theorem adjoin_one_tmul_image_enlarge_eq_top {s : Set M.coord}
+    (hs : Algebra.adjoin (S.integer K) s = ⊤) :
+    Algebra.adjoin (S'.integer K) (A := (M.enlarge S').coord)
+      ((fun a : M.coord ↦ (1 : S'.integer K) ⊗ₜ[S.integer K] a) '' s) = ⊤ :=
+  Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _ hs
 
 /-- Enlarging the set of places of an integral model does not change its integral points at the
 places outside both sets. -/
 theorem localPoints_enlarge (v : HeightOneSpectrum R) (hv : v ∉ S') (hvS : v ∉ S) :
     (M.enlarge S').localPoints v hv = M.localPoints v hvS := by
   ext g
-  have hs : Algebra.adjoin (S'.integer K)
-      (Set.range fun a : M.coord ↦ (1 : S'.integer K) ⊗ₜ[S.integer K] a) = ⊤ := by
-    rw [← Set.image_univ]
-    exact Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _ (Algebra.adjoin_univ _ _)
-  rw [mem_localPoints_iff_of_adjoin_eq_top (M.enlarge S') v hv hs, mem_localPoints_iff]
+  rw [mem_localPoints_iff_of_adjoin_eq_top (M.enlarge S') v hv
+    (M.adjoin_one_tmul_image_enlarge_eq_top S' (Algebra.adjoin_univ _ _)), mem_localPoints_iff]
   refine ⟨fun h a ↦ ?_, ?_⟩
-  · simpa only [enlarge_genericFiberEquiv_one_tmul] using h _ ⟨a, rfl⟩
-  · rintro h _ ⟨a, rfl⟩
+  · simpa only [enlarge_genericFiberEquiv_one_tmul] using h _ ⟨a, Set.mem_univ a, rfl⟩
+  · rintro h _ ⟨a, -, rfl⟩
     simpa only [enlarge_genericFiberEquiv_one_tmul] using h a
 
 /-- Enlarging the set of places of an integral model does not change its restricting subgroups at

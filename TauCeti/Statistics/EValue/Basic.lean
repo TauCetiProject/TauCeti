@@ -37,6 +37,8 @@ they can be pulled back along measurable maps and, for the randomized ones, alon
   mass at most `1`.
 * `TauCeti.isEVar_iff_le_one_of_dirac_mem`: if these measures include the Dirac masses, the
   e-variables are the measurable functions `X ≤ 1`.
+* `TauCeti.isEVar_div_const_iff`: `φ / α` is an e-variable if and only if `φ` has integral at most
+  `α` under the null. So randomized tests of level `α` are e-variables, up to the factor `α`.
 * `TauCeti.convex_isEVar`, `TauCeti.isEVar_liminf`: convexity and closure under lower limits.
 * `TauCeti.isEVar_image_map_iff`, `TauCeti.isRandEVar_image_comp_iff`: e-variables for the images
   of the null by a measurable map, or by a Markov kernel, in terms of e-variables for the null.
@@ -167,6 +169,19 @@ theorem IsRandEVar.anti (hκ : IsRandEVar κ T) (hST : S ⊆ T) : IsRandEVar κ 
 theorem isEVar_union_iff : IsEVar X (S ∪ T) ↔ IsEVar X S ∧ IsEVar X T :=
   ⟨fun h ↦ ⟨h.anti subset_union_left, h.anti subset_union_right⟩, fun h ↦
     ⟨h.1.measurable, fun _ hμ ↦ hμ.elim (h.1.lintegral_le_one ·) (h.2.lintegral_le_one ·)⟩⟩
+
+/-- A measurable function divided by a constant `α` is an e-variable if and only if its integral is
+at most `α` for every measure of the null. For a function with values in `[0, 1]`, this says that a
+randomized test `φ` has level `α` if and only if `φ / α` is an e-variable. The equivalence holds for
+`α = 0` and for `α = ∞`. -/
+theorem isEVar_div_const_iff (hX : Measurable X) (α : ℝ≥0∞) :
+    IsEVar (fun ω ↦ X ω / α) S ↔ ∀ μ ∈ S, ∫⁻ ω, X ω ∂μ ≤ α := by
+  have h (μ : Measure 𝓧) : ∫⁻ ω, X ω / α ∂μ ≤ 1 ↔ ∫⁻ ω, X ω ∂μ ≤ α := by
+    simp_rw [div_eq_mul_inv]
+    rw [lintegral_mul_const _ hX, ← div_eq_mul_inv, ENNReal.div_le_iff_le_mul (by simp) (by simp),
+      one_mul]
+  exact ⟨fun hφ μ hμ ↦ (h μ).1 (hφ.lintegral_le_one hμ),
+    fun hφ ↦ ⟨hX.div_const α, fun μ hμ ↦ (h μ).2 (hφ μ hμ)⟩⟩
 
 /-- For a set of measures of mass at most `1` which contains the Dirac masses, the e-variables are
 the measurable functions with values at most `1`. -/

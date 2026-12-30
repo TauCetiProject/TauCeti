@@ -249,10 +249,8 @@ theorem localIndex_sub_prodMk {E N EN F : Type} [NormedAddCommGroup E] [NormedSp
   obtain ⟨U, hUo, hwU, hU⟩ := eventually_nhdsNE_ne_iff_exists_isOpen.1 hc
   let W : Opens (E × N) := ⟨Prod.snd ⁻¹' U, hUo.preimage continuous_snd⟩
   let i : C(W, E × N) := ⟨Subtype.val, continuous_subtypeVal⟩
-  have hW (d : C(E × N, E × F)) := (oE.prod hE oN).localIndex_comap (oE.prod hE oF) hEF
-    W.isOpenEmbedding' .id (f := d.comp i) (g := d) (x := ⟨(a w₀, w₀), hwU⟩)
-    (.of_forall fun _ ↦ rfl)
-  simp only [comap_id] at hW
+  have hW (d : C(E × N, E × F)) := (oE.prod hE oN).localIndex_comap_comp (oE.prod hE oF) hEF
+    W.isOpenEmbedding' d ⟨(a w₀, w₀), hwU⟩
   rw [← hW, ← hW]
   let H : (δ.comp i).Homotopy (δ₀.comp i) :=
     { toFun z := (z.2.val.1 - ((1 - (z.1 : ℝ)) • a z.2.val.2 + (z.1 : ℝ) • a w₀), c z.2.val.2)
