@@ -34,6 +34,9 @@ is allowed, and gives Minkowski space without the time axis, in polar coordinate
 
 ## Main results
 
+* `TauCeti.Manifold.deriv_one_sub_two_mul_div` and
+  `TauCeti.Manifold.deriv_deriv_one_sub_two_mul_div`: the first two derivatives `2m / r²` and
+  `-4m / r³` of the factor `1 - 2m/r`.
 * `TauCeti.Manifold.schwarzschildBaseMetric_eq`, `TauCeti.Manifold.schwarzschildExteriorMetric_eq`
   and `TauCeti.Manifold.schwarzschildTimeOrientation_eq`: the base is a static spacetime, and the
   exterior is its warped product with the sphere.
@@ -82,18 +85,36 @@ theorem schwarzschildRadii_one_sub_div_pos (hm : 0 ≤ m) (r : schwarzschildRadi
   exact mem_schwarzschildRadii.mp r.property
 
 /-- The factor `1 - 2m/r` is smooth on the exterior. -/
-private theorem contDiffOn_factor (hm : 0 ≤ m) (k : ℕ∞ω) :
+theorem contDiffOn_one_sub_div_schwarzschildRadii (hm : 0 ≤ m) (k : ℕ∞ω) :
     ContDiffOn ℝ k (fun r : ℝ ↦ 1 - 2 * m / r) (schwarzschildRadii m) :=
   contDiffOn_const.sub (contDiffOn_const.div contDiffOn_id fun r hr ↦
     (schwarzschildRadii_pos hm ⟨r, hr⟩).ne')
 
+/-- The derivative of the factor `1 - 2m/r` is `2m / r²`. At `r = 0` both sides are `0`. -/
+theorem deriv_one_sub_two_mul_div (m : ℝ) :
+    deriv (fun r : ℝ ↦ 1 - 2 * m / r) = fun r ↦ 2 * (m / r ^ 2) := by
+  ext r
+  simp only [div_eq_mul_inv, deriv_const_sub, deriv_const_mul_field, deriv_inv]
+  ring
+
+/-- The second derivative of the factor `1 - 2m/r` at `r ≠ 0` is `-4m / r³`. -/
+theorem deriv_deriv_one_sub_two_mul_div (m : ℝ) {r : ℝ} (hr : r ≠ 0) :
+    deriv (deriv fun r : ℝ ↦ 1 - 2 * m / r) r = -(4 * m / r ^ 3) := by
+  have h := (((hasDerivAt_pow 2 r).inv (pow_ne_zero 2 hr)).const_mul m).const_mul 2
+  rw [deriv_one_sub_two_mul_div]
+  simp only [div_eq_mul_inv]
+  refine h.deriv.trans ?_
+  field_simp
+  norm_num
+  ring
+
 private theorem contMDiff_factor (hm : 0 ≤ m) (k : ℕ∞ω) :
     ContMDiff 𝓘(ℝ) 𝓘(ℝ) k (fun r : schwarzschildRadii m ↦ 1 - 2 * m / (r : ℝ)) :=
-  (contDiffOn_factor hm k).contMDiff_comp_subtypeVal
+  (contDiffOn_one_sub_div_schwarzschildRadii hm k).contMDiff_comp_subtypeVal
 
 private theorem contMDiff_lapse (hm : 0 ≤ m) (k : ℕ∞ω) :
     ContMDiff 𝓘(ℝ) 𝓘(ℝ) k (fun r : schwarzschildRadii m ↦ √(1 - 2 * m / (r : ℝ))) :=
-  ((contDiffOn_factor hm k).sqrt fun r hr ↦
+  ((contDiffOn_one_sub_div_schwarzschildRadii hm k).sqrt fun r hr ↦
     (schwarzschildRadii_one_sub_div_pos hm ⟨r, hr⟩).ne').contMDiff_comp_subtypeVal
 
 /-- The **base of the Schwarzschild exterior**: the static metric
@@ -153,11 +174,6 @@ theorem signature_schwarzschildBaseMetric (hm : 0 ≤ m) (p : ℝ × schwarzschi
 variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [Fact (Module.finrank ℝ V = 2 + 1)]
 
-/-- The radius function on the base is of every class. -/
-private theorem contMDiff_radius :
-    ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) k (fun p : ℝ × schwarzschildRadii m ↦ (p.2 : ℝ)) :=
-  contMDiff_subtypeVal.comp contMDiff_snd
-
 /-- The **Schwarzschild exterior** of mass `m ≥ 0`: the Lorentzian metric
 `-(1 - 2m/r) dt² + (1 - 2m/r)⁻¹ dr² + r² g_{S²}` on `ℝ × (2m, ∞) × S²`, the warped product of the
 base `schwarzschildBaseMetric` with the round unit sphere of the three-dimensional space `V` and
@@ -167,7 +183,7 @@ def schwarzschildExteriorMetric (hm : 0 ≤ m) (k : ℕ∞ω := ∞) :
     LorentzianMetric ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 2))
       ((ℝ × schwarzschildRadii m) × Metric.sphere (0 : V) 1) k :=
   (schwarzschildBaseMetric hm k).warpedProdTangentSpace (fun p ↦ (p.2 : ℝ))
-    (by exact contMDiff_radius)
+    (by exact contMDiff_subtypeVal.comp contMDiff_snd)
     (fun p ↦ (schwarzschildRadii_pos hm p.2).ne') (sphereRoundMetric.ofLE le_top)
 
 variable {V}
@@ -177,8 +193,8 @@ warping function `r`. -/
 theorem schwarzschildExteriorMetric_eq (hm : 0 ≤ m) :
     schwarzschildExteriorMetric V hm k =
       (schwarzschildBaseMetric hm k).warpedProdTangentSpace (fun p ↦ (p.2 : ℝ))
-        (by exact contMDiff_radius) (fun p ↦ (schwarzschildRadii_pos hm p.2).ne')
-        (sphereRoundMetric.ofLE le_top) :=
+        (by exact contMDiff_subtypeVal.comp contMDiff_snd)
+        (fun p ↦ (schwarzschildRadii_pos hm p.2).ne') (sphereRoundMetric.ofLE le_top) :=
   (rfl)
 
 /-- The metric of the Schwarzschild exterior is

@@ -31,6 +31,8 @@ dual.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.eq_gradient_iff`: the gradient is the only vector
   whose pairing is the differential.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.gradient_eq_of_forall_apply_eq`: the gradient
+  depends only on the values of the metric, not on its regularity class.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiffAt_gradient`: the gradient of a
   `C^(n+1)` function is `C^n` when the metric is.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.continuousAt_gradient`: the gradient of a `C¹`
@@ -81,6 +83,15 @@ theorem apply_gradient_right (u : M → ℝ) (x : M) (v : TangentSpace I x) :
 theorem eq_gradient_iff {u : M → ℝ} {x : M} {v : TangentSpace I x} :
     v = g.gradient u x ↔ ∀ w, g x v w = mvfderiv I u x w :=
   g.eq_sharp_iff x v _
+
+variable {g} in
+/-- Two nondegenerate metrics with the same values, possibly of different regularity classes, have
+the same metric gradients. -/
+theorem gradient_eq_of_forall_apply_eq {l : ℕ∞ω}
+    {g' : ContMDiffNondegenerateMetric (I := I) (M := M) l}
+    (h : ∀ x (v w : TangentSpace I x), g x v w = g' x v w) (u : M → ℝ) :
+    g.gradient u = g'.gradient u :=
+  funext fun x ↦ g'.eq_gradient_iff.mpr fun w ↦ by rw [← h, apply_gradient_left]
 
 /-- The metric gradient vanishes exactly where the differential does. -/
 @[simp]
