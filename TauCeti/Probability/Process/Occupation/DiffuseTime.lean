@@ -11,10 +11,10 @@ public import TauCeti.MeasureTheory.Measure.NNReal
 # Processes which spend no time at zero
 
 A process `X` with values in a type with a zero *spends no time at zero*, `TauCeti.DiffuseTime X P`,
-if `P (X t = 0) = 0` for Lebesgue-almost every time `t`. If `{0}` is measurable in the state space,
-then for a jointly measurable process and an s-finite measure `P` this says that almost every path
-has a Lebesgue-null zero set (`TauCeti.diffuseTime_iff_ae_ae_ne`). The property is invariant under
-negation (`TauCeti.diffuseTime_neg_iff`), and holds for a nonzero deterministic real drift
+if `P (X t = 0) = 0` for Lebesgue-almost every time `t`. If singletons are measurable in the state
+space, then for a jointly measurable process and an s-finite measure `P` this says that almost every
+path has a Lebesgue-null zero set (`TauCeti.diffuseTime_iff_ae_ae_ne`). The property is invariant
+under negation (`TauCeti.diffuseTime_neg_iff`), and holds for a nonzero deterministic real drift
 (`TauCeti.diffuseTime_drift`).
 
 For a Lévy process it holds as soon as there is a Gaussian part or an infinite Lévy measure, and it
