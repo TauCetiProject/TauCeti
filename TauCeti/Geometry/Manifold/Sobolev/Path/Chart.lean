@@ -265,11 +265,7 @@ theorem mk_toZeroAtInfty_sobolevChart_mem_trans_symm_source (h : IsPathTube J x 
     (h' : IsPathTube J x y Θ') {β : SobolevPathSpace J hp x y}
     (hβ : β ∈ (h.sobolevChart hp).source) (hβ' : β ∈ (h'.sobolevChart hp).source) (s : ℝ) :
     (s, toZeroAtInfty hp (h.sobolevChart hp β) s) ∈ (Θ.trans Θ'.symm).source := by
-  have hmem : h.sobolevChart hp β ∈
-      ((h.sobolevChart hp).symm.trans (h'.sobolevChart hp)).source := by
-    rw [PartialEquiv.trans_source]
-    exact ⟨(h.sobolevChart hp).map_source hβ, by
-      rwa [mem_preimage, (h.sobolevChart hp).left_inv hβ]⟩
+  have hmem := PartialEquiv.mem_symm_trans_source _ hβ hβ'
   rw [h.sobolevChart_symm_trans_source h'] at hmem
   exact hmem s
 

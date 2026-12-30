@@ -33,13 +33,13 @@ in one tube. Here these expressions are assembled into one section of the bundle
   describes `σ(β)` without coordinates. So the zeros of `σ` are the trajectories of `X` in
   `P^{1,p}(x, y)`;
 * if `X` is `C^n`, `n ≥ 1`, then `σ` is a `C^n` section;
-* at a zero `β` the intrinsic linearization of `σ` (`TauCeti.sectionLinearization`), a map from the
-  tangent space of `P^{1,p}(x, y)` to the `Lᵖ` vector fields along `β`, is in every tube the
-  trajectory operator `η ↦ η' - ∂ᵥY(·, ξ) η`, where `Y` is the field in the tube and `ξ` gives `β`;
+* at every path `β` the intrinsic linearization of `σ` (`TauCeti.sectionLinearization`), a map from
+  the tangent space of `P^{1,p}(x, y)` to the `Lᵖ` vector fields along `β`, is in the preferred tube
+  of `β` the trajectory operator `η ↦ η' - ∂ᵥY(·, ξ) η`, where `Y` is the field in the tube and `ξ`
+  gives `β`. At a zero of `σ` this holds in every tube;
 * if `p = 2`, `E` is an inner product space, `N` has no boundary, and the linearizations `DX⁻(x)`
   and `DX⁺(y)` are hyperbolic, the linearization of `σ` at every path is a Fredholm operator of
-  index `dim Eᵘ(DX⁻(x)) - dim Eᵘ(DX⁺(y))`, with `Eᵘ` the unstable subspace. Away from the zeros of
-  `σ` the linearization is the one in the preferred trivialization;
+  index `dim Eᵘ(DX⁻(x)) - dim Eᵘ(DX⁺(y))`, with `Eᵘ` the unstable subspace;
 * if moreover `X` is `C^n`, `n ≥ 1`, this index is a natural number `d`, and the linearization is
   surjective at every zero, the trajectories in `P^{1,2}(x, y)` form a `C^n` manifold of dimension
   `d`, immersed in the path space, whose tangent spaces are the kernels of the linearizations.
@@ -56,6 +56,9 @@ in one tube. Here these expressions are assembled into one section of the bundle
 * `TauCeti.SobolevPathSpace.trajectorySection_eq_zero_iff`,
   `TauCeti.SobolevPathSpace.trajectorySection_const_eq_zero_iff`: its zeros are the trajectories.
 * `TauCeti.SobolevPathSpace.contMDiff_trajectorySection`: it is as regular as the field.
+* `TauCeti.SobolevPathSpace.sectionLinearization_trajectorySection_eq_fderiv`,
+  `TauCeti.SobolevPathSpace.sectionLinearization_trajectorySection_apply`: its linearization at
+  every path, in the preferred tube.
 * `TauCeti.SobolevPathSpace.localTriv_sectionLinearization_trajectorySection`: its linearization at
   a trajectory, in every tube.
 * `TauCeti.SobolevPathSpace.isFredholm_sectionLinearization_trajectorySection`,
@@ -227,7 +230,67 @@ theorem contMDiff_trajectorySection {n : ℕ∞} (hn : 1 ≤ n)
   exact contMDiffAt_localTriv_trajectorySection hbot htop hx hy hn hX β.isPathTube_pathTubeAt
     β.mem_sobolevChart_pathTubeAt_source
 
-/-! ### The linearization at a trajectory -/
+/-! ### The linearization -/
+
+/-- **The linearization of the trajectory section at an arbitrary path** is the derivative of the
+section in the chart of the preferred tube of the path. At a path which is not a trajectory the
+intrinsic linearization depends on the trivialization, and it is taken in the preferred one. -/
+theorem sectionLinearization_trajectorySection_eq_fderiv
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N)) (β : SobolevPathSpace J hp x y) :
+    sectionLinearization (F := Lp E p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+      (E := (lpBundleCore J hp x y).Fiber) 𝓘(ℝ, SobolevPath p E) id (trajectorySection X) β =
+      fderiv ℝ (β.isPathTube_pathTubeAt.trajectorySection hp X ∘
+        (β.isPathTube_pathTubeAt.sobolevChart hp).symm)
+          (β.isPathTube_pathTubeAt.sobolevChart hp β) := by
+  have hself : (lpBundleCore J hp x y).coordChange ((lpBundleCore J hp x y).indexAt β)
+      ((lpBundleCore J hp x y).indexAt β) β = ContinuousLinearMap.id ℝ _ :=
+    ContinuousLinearMap.ext
+      ((lpBundleCore J hp x y).coordChange_self _ β ((lpBundleCore J hp x y).mem_baseSet_at β))
+  have hloc := (localTriv_trajectorySection_eventuallyEq hbot htop hx hy hX β.isPathTube_pathTubeAt
+    β.mem_sobolevChart_pathTubeAt_source).mvfderiv_eq (I := 𝓘(ℝ, SobolevPath p E))
+  rw [sectionLinearization_def, id,
+    VectorBundleCore.trivializationAt_symmL _ (mem_baseSet_trivializationAt _ _ β), hself,
+    VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def, lpBundleCore_indexAt,
+    ← toPartialEquiv_chartAt]
+  -- The coercions to functions of an open partial homeomorphism and of its inverse are by
+  -- definition those of the underlying partial equivalence, and the fibre at `β` is by definition
+  -- the model fibre.
+  exact (ContinuousLinearMap.id_comp _).trans (hloc.trans fderiv_comp_chartAt_symm.symm)
+
+/-- **The linearization of the trajectory section at an arbitrary path is a trajectory operator.**
+It sends a tangent vector `v` of the path space at `β` to `η' + A η`, where `η ∈ W^{1,p}(ℝ, E)`
+consists of the coordinates of `v` in the preferred tube of `β`, and `A s = -∂ᵥY (s, ξ s)`, for the
+field `Y` in this tube and the path `ξ` which gives `β` in it. At a trajectory the same formula
+holds in every tube
+(`TauCeti.SobolevPathSpace.localTriv_sectionLinearization_trajectorySection`). -/
+theorem sectionLinearization_trajectorySection_apply
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N)) (β : SobolevPathSpace J hp x y)
+    {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
+      -fderiv ℝ (fun v ↦ pathTubeField J β.pathTubeAt X (s, v)) (β.pathTubeAt.symm (s, β s)).2)
+    (v : TangentSpace 𝓘(ℝ, SobolevPath p E) β) :
+    sectionLinearization (F := Lp E p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+      (E := (lpBundleCore J hp x y).Fiber) 𝓘(ℝ, SobolevPath p E) id (trajectorySection X) β v =
+      trajectoryOperator AL
+        (mvfderiv 𝓘(ℝ, SobolevPath p E) (β.isPathTube_pathTubeAt.sobolevChart hp) β v) := by
+  have h := β.isPathTube_pathTubeAt
+  have hβ := β.mem_sobolevChart_pathTubeAt_source
+  have hd := (h.hasStrictFDerivAt_trajectorySection_comp_symm hbot htop hx hy hX
+    ((h.sobolevChart hp).map_source hβ) (AL := AL) (by
+      simpa only [h.toZeroAtInfty_sobolevChart_apply hβ] using hAL)).hasFDerivAt
+  have : IsManifold 𝓘(ℝ, SobolevPath p E) 1 (SobolevPathSpace J hp x y) :=
+    .of_le (n := ∞) (by simp)
+  have hpref := fderiv_comp_chartAt_symm (𝕜 := ℝ) (E := SobolevPath p E)
+    (g := h.trajectorySection hp X) (z := β)
+  have hchart := mvfderiv_apply_eq_fderiv_comp_symm (g := h.trajectorySection hp X)
+    (IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, SobolevPath p E)) (n := 1) β)
+    (mem_chart_source _ β) v
+  rw [sectionLinearization_trajectorySection_eq_fderiv hbot htop hx hy hX]
+  rw [← toPartialEquiv_chartAt] at hd ⊢
+  exact (DFunLike.congr_fun hpref v).trans
+    (hchart.trans (DFunLike.congr_fun hd.fderiv _))
 
 /-- **The linearization of the trajectory section at a trajectory.** Let `β` be a zero of the
 section with graph in the image of a tube, and let `v` be a tangent vector of the path space at `β`.
@@ -282,32 +345,6 @@ variable {E H N : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   (htop : ∀ᶠ s in atTop, X s = Xplus) (hx : Xminus x = 0) (hy : Xplus y = 0)
 include hbot htop hx hy
 
-omit [J.Boundaryless] in
-/-- At every path, the intrinsic linearization of the trajectory section is its derivative in the
-chart of the preferred tube. -/
-private theorem sectionLinearization_trajectorySection_eq_fderiv
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
-      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N)) (β : SobolevPathSpace J hp x y) :
-    sectionLinearization (F := Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
-      (E := (lpBundleCore J hp x y).Fiber) 𝓘(ℝ, SobolevPath 2 E) id (trajectorySection X) β =
-      fderiv ℝ (β.isPathTube_pathTubeAt.trajectorySection hp X ∘
-        (β.isPathTube_pathTubeAt.sobolevChart hp).symm)
-          (β.isPathTube_pathTubeAt.sobolevChart hp β) := by
-  have hself : (lpBundleCore J hp x y).coordChange ((lpBundleCore J hp x y).indexAt β)
-      ((lpBundleCore J hp x y).indexAt β) β = ContinuousLinearMap.id ℝ _ :=
-    ContinuousLinearMap.ext
-      ((lpBundleCore J hp x y).coordChange_self _ β ((lpBundleCore J hp x y).mem_baseSet_at β))
-  have hloc := (localTriv_trajectorySection_eventuallyEq hbot htop hx hy hX β.isPathTube_pathTubeAt
-    β.mem_sobolevChart_pathTubeAt_source).mvfderiv_eq (I := 𝓘(ℝ, SobolevPath 2 E))
-  rw [sectionLinearization_def, id,
-    VectorBundleCore.trivializationAt_symmL _ (mem_baseSet_trivializationAt _ _ β), hself,
-    VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def, lpBundleCore_indexAt,
-    ← toPartialEquiv_chartAt]
-  -- The coercions to functions of an open partial homeomorphism and of its inverse are by
-  -- definition those of the underlying partial equivalence, and the fibre at `β` is by definition
-  -- the model fibre.
-  exact (ContinuousLinearMap.id_comp _).trans (hloc.trans fderiv_comp_chartAt_symm.symm)
-
 variable (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
     fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N))
   (hminus : (vectorFieldChartDerivative J Xminus x).toContinuousLinearMap.HasLyapunovForm)
@@ -319,8 +356,8 @@ include hX hminus hplus
 near `-∞` to a field `X⁻` vanishing at `x` and near `+∞` to a field `X⁺` vanishing at `y`, whose
 linearizations at `x` and at `y` have Lyapunov forms, that is, are hyperbolic. Then at every path in
 `P^{1,2}(x, y)` the linearization of the section, from the tangent space of the path space to the
-`L²` vector fields along the path, is a Fredholm operator. At a path which is not a trajectory the
-linearization is taken in the preferred trivialization. -/
+`L²` vector fields along the path, is a Fredholm operator. It is the trajectory operator of
+`TauCeti.SobolevPathSpace.sectionLinearization_trajectorySection_apply`. -/
 theorem isFredholm_sectionLinearization_trajectorySection (β : SobolevPathSpace J hp x y) :
     (sectionLinearization (F := Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
       (E := (lpBundleCore J hp x y).Fiber) 𝓘(ℝ, SobolevPath 2 E) id
@@ -333,8 +370,9 @@ theorem isFredholm_sectionLinearization_trajectorySection (β : SobolevPathSpace
 /-- **The index of the linearization of the trajectory section** at a path in `P^{1,2}(x, y)` is
 `dim Eᵘ(DX⁻(x)) - dim Eᵘ(DX⁺(y))`, the difference of the dimensions of the unstable subspaces of
 the linearizations of the limit fields at the two ends, which are assumed hyperbolic. For minus the
-gradient of a Morse function it is the difference of the Morse indices of `x` and `y`. At a path
-which is not a trajectory the linearization is taken in the preferred trivialization. -/
+gradient of a Morse function it is the difference of the Morse indices of `x` and `y`. The
+linearization is the trajectory operator of
+`TauCeti.SobolevPathSpace.sectionLinearization_trajectorySection_apply`. -/
 theorem index_sectionLinearization_trajectorySection (β : SobolevPathSpace J hp x y) :
     (sectionLinearization (F := Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
       (E := (lpBundleCore J hp x y).Fiber) 𝓘(ℝ, SobolevPath 2 E) id

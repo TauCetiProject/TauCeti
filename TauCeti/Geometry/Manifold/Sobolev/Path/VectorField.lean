@@ -116,8 +116,9 @@ theorem pathTubeField_eq_of_mfderiv_apply_eq (h : IsPathTube J x y Θ) {z : ℝ 
   exact congrArg Prod.snd (hinj ((h.mfderiv_apply_pathTubeField hz).trans hv.symm))
 
 /-- **The difference of two fields in a tube** is the difference of the fields on the manifold, in
-the coordinates of the tube on tangent vectors. The time component of the tube, which enters the
-field in the tube through the derivative of the tube in time, cancels. -/
+the coordinates of the tube on tangent vectors. The derivative in time of the space component of the
+tube, which enters each field in the tube, does not depend on the field on the manifold, so it
+cancels. -/
 theorem pathTubeField_sub_pathTubeField (h : IsPathTube J x y Θ)
     (X X' : ℝ → (n : N) → TangentSpace J n) {s : ℝ} {v : E} (hv : (s, v) ∈ Θ.source) :
     pathTubeField J Θ X (s, v) - pathTubeField J Θ X' (s, v) =

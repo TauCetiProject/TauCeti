@@ -208,18 +208,14 @@ theorem trajectorySection_ae_eq_fderiv_apply (h' : IsPathTube J x y Θ')
         (toZeroAtInfty hp (h.sobolevChart hp β) s) (h.trajectorySection hp X β s) := by
   obtain ⟨a, b, hs, ha, hb⟩ := h.exists_isStationaryAtEnds_pathTubeTransition h'
   have h₁ := h.trajectorySection_apply_ae hbot htop hx hy hX hβ
+  have hsrc := PartialEquiv.mem_symm_trans_source _ hβ hβ'
+  have hmem := h.mk_toZeroAtInfty_sobolevChart_mem_trans_symm_source h' hβ hβ'
   obtain ⟨ξ, hξdef⟩ : ∃ ξ, h.sobolevChart hp β = ξ := ⟨_, rfl⟩
-  rw [hξdef] at h₁ ⊢
-  have hsrc : ξ ∈ ((h.sobolevChart hp).symm.trans (h'.sobolevChart hp)).source := by
-    refine ⟨hξdef ▸ (h.sobolevChart hp).map_source hβ, ?_⟩
-    have := (h.sobolevChart hp).left_inv hβ
-    rw [hξdef] at this
-    rwa [mem_preimage, PartialEquiv.symm_symm, this]
+  rw [hξdef] at h₁ hsrc ⊢
+  simp only [hξdef] at hmem
   have hξ' : h'.sobolevChart hp β = lineSuperposition hp (pathTubeTransition Θ Θ') ξ := by
     rw [← h.eqOn_sobolevChart_symm_trans h' hsrc, PartialEquiv.trans_apply, ← hξdef,
       (h.sobolevChart hp).left_inv hβ]
-  have hmem : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ (Θ.trans Θ'.symm).source := by
-    rwa [h.sobolevChart_symm_trans_source h'] at hsrc
   have hτ := (h.contDiffOn_pathTubeTransition h').of_le (m := 1) (by simp)
   filter_upwards [h₁, h'.trajectorySection_apply_ae hbot htop hx hy hX hβ',
     weakFDeriv_lineSuperposition_ae hp hs (Θ.trans Θ'.symm).open_source hτ ha hb hmem]
