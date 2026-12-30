@@ -17,10 +17,10 @@ represented in a single half-open interval.
 
 ## Main results
 
-* `TauCeti.LatticeClass.bijOn_mk_inter_Ioc_maximalIdeal_smul`: over a discrete valuation ring
+* `IsChain.bijOn_mk_inter_Ioc_maximalIdeal_smul`: over a discrete valuation ring
   with fraction field `K`, in a nonzero `K`-vector space, each homothety class of a scalar-stable
   chain of full lattices has exactly one representative in `(𝔪 L, L]` for any member `L`.
-* `TauCeti.LatticeClass.ncard_inter_Ioc_maximalIdeal_smul`: under the same hypotheses, the
+* `IsChain.ncard_inter_Ioc_maximalIdeal_smul`: under the same hypotheses, the
   interval count equals the number of homothety classes in the chain.
 
 ## References
@@ -33,10 +33,10 @@ represented in a single half-open interval.
 
 public section
 
-open IsLocalRing Submodule
+open IsLocalRing Submodule TauCeti
 open scoped Pointwise
 
-namespace TauCeti.LatticeClass
+namespace IsChain
 
 variable {O K V : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Field K]
   [Algebra O K] [IsFractionRing O K] [AddCommGroup V] [Module O V] [Module K V]
@@ -57,18 +57,22 @@ private theorem exists_smul_mem_Ioc [Nontrivial V] (hC : IsChain (· ≤ ·) C)
     (M : Submodule O V) (IsLattice.fg K (L : Submodule O V))
   rw [maximalIdeal_pow_smul_eq_units_pow_smul hϖ hπ] at hk
   let A := (π ^ k)⁻¹ • M
-  have hLA : (L : Submodule O V) ≤ (A : Submodule O V) := pointwise_smul_le_iff.mp hk
+  have hLA : (L : Submodule O V) ≤ (A : Submodule O V) := by
+    rw [SubMulAction.val_smul]
+    exact pointwise_smul_le_iff.mp hk
   have hA := hs (π ^ k)⁻¹ M hM
   have hex : ∃ n : ℕ, (π ^ n • A : fullLattices O K V) ≤ L := by
     obtain ⟨n, hn⟩ := IsFullLattice.exists_maximalIdeal_pow_smul_le K
       (L : Submodule O V) (IsLattice.fg K (A : Submodule O V))
     rw [maximalIdeal_pow_smul_eq_units_pow_smul hϖ hπ] at hn
-    exact ⟨n, hn⟩
+    refine ⟨n, Subtype.coe_le_coe.mp ?_⟩
+    rw [SubMulAction.val_smul]
+    exact hn
   classical
   have hle := Nat.find_spec hex
   refine ⟨π ^ Nat.find hex * (π ^ k)⁻¹, ?_⟩
   rw [mul_smul]
-  refine ⟨hs _ A hA, ?_, hle⟩
+  refine ⟨hs _ A hA, ?_, Subtype.coe_le_coe.mpr hle⟩
   cases h : Nat.find hex with
   | zero =>
     rw [pow_zero, one_smul]
@@ -82,31 +86,35 @@ private theorem exists_smul_mem_Ioc [Nontrivial V] (hC : IsChain (· ≤ ·) C)
     have hlt : L < π ^ n • A :=
       hC.lt_of_not_ge (hs _ A hA) hL (Nat.find_min hex (by rw [h]; exact Nat.lt_succ_self n))
     rw [h𝔪, pow_succ', mul_smul, SubMulAction.val_smul]
-    exact pointwise_smul_lt_pointwise_smul_iff.mpr hlt
+    exact pointwise_smul_lt_pointwise_smul_iff.mpr (Subtype.coe_lt_coe.mpr hlt)
 
 /-- For a chain of full lattices over a discrete valuation ring, stable under nonzero scalars of
-the fraction field, in a nonzero vector space over that field, `mk` sends the members strictly
-above `𝔪 L` and contained in `L` bijectively to the classes of the chain for each member `L`. -/
+the fraction field, in a nonzero vector space over that field, `LatticeClass.mk` sends the members
+strictly above `𝔪 L` and contained in `L` bijectively to the classes of the chain for each
+member `L`. -/
 theorem bijOn_mk_inter_Ioc_maximalIdeal_smul [Nontrivial V] (hC : IsChain (· ≤ ·) C)
     (hs : ∀ a : Kˣ, ∀ M ∈ C, a • M ∈ C) (hL : L ∈ C) :
-    Set.BijOn mk (C ∩ {N | (N : Submodule O V) ∈ Set.Ioc (maximalIdeal O • (L : Submodule O V)) L})
-      (mk '' C) := by
+    Set.BijOn LatticeClass.mk
+      (C ∩ {N | (N : Submodule O V) ∈ Set.Ioc (maximalIdeal O • (L : Submodule O V)) L})
+      (LatticeClass.mk '' C) := by
   refine ⟨fun M hM => ⟨M, hM.1, rfl⟩, ?_, ?_⟩
   · intro M hM N hN he
     have unique : ∀ {P Q : fullLattices O K V},
-        maximalIdeal O • (L : Submodule O V) < P → (Q : Submodule O V) ≤ L →
-        mk P = mk Q → P ≤ Q → P = Q := by
+        maximalIdeal O • (L : Submodule O V) < (P : Submodule O V) → (Q : Submodule O V) ≤ L →
+        LatticeClass.mk P = LatticeClass.mk Q → P ≤ Q → P = Q := by
       intro P Q hP hQ heq hpq
       by_contra hne
-      obtain ⟨a, rfl⟩ := mk_eq_mk_iff.mp heq
-      have hlt : a • (Q : Submodule O V) < Q := lt_of_le_of_ne hpq (fun h => hne (Subtype.ext h))
+      obtain ⟨a, rfl⟩ := LatticeClass.mk_eq_mk_iff.mp heq
+      have hlt : a • Q < Q := lt_of_le_of_ne hpq hne
+      rw [← Subtype.coe_lt_coe] at hlt
+      rw [SubMulAction.val_smul] at hlt hP
       exact hP.not_ge ((smul_le_maximalIdeal_smul_of_smul_lt hlt).trans (smul_mono_right _ hQ))
     rcases hC.total hM.1 hN.1 with h | h
     · exact unique hM.2.1 hN.2.2 he h
     · exact (unique hN.2.1 hM.2.2 he.symm h).symm
   · rintro _ ⟨M, hM, rfl⟩
-    obtain ⟨a, ha⟩ := exists_smul_mem_Ioc hC hs hL hM
-    exact ⟨a • M, ha, mk_smul a M⟩
+    obtain ⟨a, ha⟩ := hC.exists_smul_mem_Ioc hs hL hM
+    exact ⟨a • M, ha, LatticeClass.mk_smul a M⟩
 
 /-- For a chain of full lattices over a discrete valuation ring, stable under nonzero scalars of
 the fraction field, in a nonzero vector space over that field, the number of members strictly
@@ -115,7 +123,7 @@ member `L`. -/
 theorem ncard_inter_Ioc_maximalIdeal_smul [Nontrivial V] (hC : IsChain (· ≤ ·) C)
     (hs : ∀ a : Kˣ, ∀ M ∈ C, a • M ∈ C) (hL : L ∈ C) :
     (C ∩ {N | (N : Submodule O V) ∈ Set.Ioc (maximalIdeal O • (L : Submodule O V)) L}).ncard =
-      (mk '' C).ncard :=
-  (bijOn_mk_inter_Ioc_maximalIdeal_smul hC hs hL).ncard_eq
+      (LatticeClass.mk '' C).ncard :=
+  (hC.bijOn_mk_inter_Ioc_maximalIdeal_smul hs hL).ncard_eq
 
-end TauCeti.LatticeClass
+end IsChain
