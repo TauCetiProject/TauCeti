@@ -411,8 +411,10 @@ generated `𝓞 K`-submodule `Λ` of `ι → K` and `r < -[K : ℚ] * #ι`, the 
 converges, where `σ x ∈ (ℝ^{r₁} × ℂ^{r₂})^ι` is the coordinatewise mixed embedding of `x`. -/
 theorem summable_norm_mixedEmbedding_rpow (Λ : Submodule (𝓞 K) (ι → K)) [Module.Finite (𝓞 K) Λ]
     {r : ℝ} (hr : r < -(finrank ℚ K * Fintype.card ι : ℕ)) :
-    Summable fun x : Λ ↦ ‖fun i ↦ mixedEmbedding K ((x : ι → K) i)‖ ^ r :=
-  Λ.mixedImageEquiv.toEquiv.summable_iff.2 <| ZLattice.summable_norm_rpow Λ.mixedImage r
+    Summable fun x : Λ ↦ ‖fun i ↦ mixedEmbedding K ((x : ι → K) i)‖ ^ r := by
+  have h := ZLattice.summable_norm_rpow Λ.mixedImage r
     (hr.trans_le (neg_le_neg_iff.2 (by exact_mod_cast finrank_mixedImage_le Λ)))
+  refine (Λ.mixedImageEquiv.toEquiv.summable_iff.2 h).congr fun x ↦ ?_
+  rw [Function.comp_apply, LinearEquiv.coe_toEquiv, ← Submodule.norm_coe, coe_mixedImageEquiv_apply]
 
 end Submodule

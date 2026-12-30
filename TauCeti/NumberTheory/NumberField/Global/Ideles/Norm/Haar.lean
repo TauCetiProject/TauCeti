@@ -152,6 +152,9 @@ theorem integrable_min_ideleClassNorm_rpow (ν : Measure (IdeleClassGroup (𝓞 
   -- class of `2_∞ ^ k`, whose norm is `q ^ k`
   let s (k : ℤ) : TopologicalSpace.Compacts (IdeleClassGroup (𝓞 K) K) :=
     ⟨_, isCompact_setOf_ideleClassNorm_mem_Icc (x := q ^ k) (by positivity) (q ^ (k + 1))⟩
+  have hs {k : ℤ} {c : IdeleClassGroup (𝓞 K) K} :
+      c ∈ (s k : Set _) ↔ ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Icc (q ^ k) (q ^ (k + 1)) := by
+    rw [TopologicalSpace.Compacts.coe_mk, Set.mem_ofPred_eq]
   have hcont : Continuous fun c : IdeleClassGroup (𝓞 K) K ↦ ((ideleClassNorm c : ℝ≥0) : ℝ) :=
     NNReal.continuous_coe.comp (Units.continuous_val.comp continuous_ideleClassNorm)
   let f : C(IdeleClassGroup (𝓞 K) K, ℝ) :=
@@ -162,16 +165,16 @@ theorem integrable_min_ideleClassNorm_rpow (ν : Measure (IdeleClassGroup (𝓞 
     have h : (s k : Set (IdeleClassGroup (𝓞 K) K)) =
         (((twoInf K ^ k : IdeleGroup (𝓞 K) K) : IdeleClassGroup (𝓞 K) K)⁻¹ * ·) ⁻¹' s 0 := by
       ext c
-      simp only [s, TopologicalSpace.Compacts.coe_mk, Set.mem_preimage, Set.mem_ofPred_eq,
-        zpow_zero, zero_add, zpow_one]
+      simp only [Set.mem_preimage, hs, zpow_zero, zero_add, zpow_one]
       exact (ideleClassNorm_inv_twoInf_zpow_mul_mem_Icc_iff k c).symm
     rw [h, measureReal_def, measureReal_def, measure_preimage_mul]
   have hnorm (k : ℤ) {C : ℝ} (hC : 0 ≤ C) (h : ∀ t : ℝ, 0 < t → q ^ k ≤ t → t ≤ q ^ (k + 1) →
       min (t ^ a) (t ^ b) ≤ C) : ‖ContinuousMap.restrict (s k) f‖ ≤ C := by
     refine (ContinuousMap.norm_le _ hC).2 fun ⟨c, hc⟩ ↦ ?_
     have hc0 := coe_ideleClassNorm_pos c
-    exact (Real.norm_of_nonneg (le_min (by positivity) (by positivity))).trans_le
-      (h _ hc0 hc.1 hc.2)
+    rw [ContinuousMap.restrict_apply, ContinuousMap.coe_mk,
+      Real.norm_of_nonneg (le_min (by positivity) (by positivity))]
+    exact h _ hc0 (hs.1 hc).1 (hs.1 hc).2
   refine integrable_of_summable_norm_restrict (f := f) (s := s) ?_ ?_
   · simp only [hν]
     refine Summable.mul_right _ (.of_nat_of_neg_add_one ?_ ?_)
@@ -190,7 +193,7 @@ theorem integrable_min_ideleClassNorm_rpow (ν : Measure (IdeleClassGroup (𝓞 
       rw [show -((n : ℤ) + 1) + 1 = -n by ring, zpow_neg, zpow_natCast, inv_pow]
   · refine Set.eq_univ_of_forall fun c ↦ Set.mem_iUnion.2 ?_
     obtain ⟨k, hk, hk'⟩ := exists_mem_Ico_zpow (coe_ideleClassNorm_pos c) hq
-    exact ⟨k, hk, hk'.le⟩
+    exact ⟨k, hs.2 ⟨hk, hk'.le⟩⟩
 
 /-- An integrable function of the idele class is integrated by first averaging on each norm
 fibre and then integrating in the norm coordinate. -/

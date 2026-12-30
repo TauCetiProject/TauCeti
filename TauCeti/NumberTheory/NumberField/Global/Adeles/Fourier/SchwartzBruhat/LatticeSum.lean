@@ -262,10 +262,13 @@ private theorem norm_fst_twoInf_zpow_mul_algebraMap (k : ℤ) (x : K) :
     have h := map_ratCast_smul (mixedEmbedding K) K ℝ (2 ^ k) x
     push_cast [smul_eq_mul] at h
     exact h
-  rw [← Real.norm_of_nonneg (show (0 : ℝ) ≤ 2 ^ k by positivity), ← _root_.norm_smul, ← h2,
-    ← AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst, coe_twoInf_zpow, AdeleRing.fst_mul,
-    map_mul (algebraMap K 𝔸[K]), AdeleRing.fst_mul,
-    AdeleRing.algebraMap_fst_def (R := 𝓞 K) K (2 ^ k)]
+  -- `2_∞ ^ k x` and the principal adele `2 ^ k x` have the same infinite part
+  have hfst : (((twoInf K ^ k : 𝔸[K]ˣ) : 𝔸[K]) * algebraMap K 𝔸[K] x).1 =
+      (algebraMap K 𝔸[K] (2 ^ k * x)).1 := by
+    rw [map_mul, AdeleRing.fst_mul, AdeleRing.fst_mul, coe_twoInf_zpow,
+      AdeleRing.algebraMap_fst_def (R := 𝓞 K) K (2 ^ k)]
+  rw [hfst, AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst, h2, _root_.norm_smul,
+    Real.norm_of_nonneg (by positivity)]
 
 open scoped Classical in
 /-- The infinite part of the majorant of

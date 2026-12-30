@@ -153,8 +153,11 @@ theorem adelePiTheta_comp_vecMul_map [Fintype ι] [DecidableEq ι] (f : (ι → 
       (e.tsum_eq fun ξ ↦ f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i)))
     have he : (e ξ).val = ξ.val ᵥ* (γ : Matrix ι ι K) :=
       (congrArg Subtype.val (Equiv.subtypeEquiv_apply T.toEquiv _ ξ)).trans (hT ξ.val)
-    rw [he, Units.smul_def, Units.smul_def, smul_vecMul, Pi.smul_apply, Pi.smul_apply,
-      RingHom.map_vecMul, GeneralLinearGroup.val_map_apply, Function.comp_def]
+    have hmap : algebraMap K 𝔸[K] ((e ξ).val i) =
+        ((fun j ↦ algebraMap K 𝔸[K] (ξ.val j)) ᵥ*
+          (γ.map (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K])) i := by
+      rw [he, RingHom.map_vecMul, GeneralLinearGroup.val_map_apply, Function.comp_def]
+    simp only [Units.smul_def, smul_vecMul, Pi.smul_apply, hmap]
 
 /-! ### Growth, continuity and integrability -/
 
@@ -257,6 +260,7 @@ theorem continuous_adelePiTheta_of_norm_le {f F : (ι → 𝔸[K]) → ℂ} (hf 
   obtain ⟨u, hu, hFu⟩ := exists_summable_forall_norm_comp_linearEquiv_add_algebraMap_le
     (fun a : IdeleGroup (𝓞 K) K ↦ LinearEquiv.smulOfUnit a)
     LinearEquiv.continuous_smulOfUnit_symm_apply hF (hS.prod (isCompact_singleton (x := 0)))
+  simp only [Function.comp_def, adelePiTheta_mk]
   refine ContinuousOn.continuousAt (continuousOn_tsum (fun ξ ↦ Continuous.continuousOn ?_)
     (hu.comp_injective Subtype.val_injective) fun ξ b hb ↦ (hfF _).trans ?_) haS
   · exact hf.comp (Units.continuous_val.smul continuous_const)

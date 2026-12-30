@@ -206,8 +206,9 @@ theorem isCompact_setOf_ideleClassNorm_mem_Icc {x : ℝ} (hx : 0 < x) (y : ℝ) 
     rw [h.isCompact_iff, Set.image_preimage_eq_of_subset fun t ht ↦ ?_]
     · exact isCompact_Icc
     · have ht0 := hx.trans_le ht.1
-      exact ⟨Units.mk0 ⟨t, ht0.le⟩ (NNReal.coe_ne_zero.1 ht0.ne'), rfl⟩
-  exact isCompact_preimage_ideleClassNorm hS
+      lift t to ℝ≥0 using ht0.le
+      exact ⟨Units.mk0 t (NNReal.coe_ne_zero.1 ht0.ne'), congrArg NNReal.toReal (Units.val_mk0 _)⟩
+  simpa only [Set.preimage, Set.mem_ofPred_eq] using isCompact_preimage_ideleClassNorm hS
 
 /-- Dividing an idele class by the class of `2_∞ ^ k`, of norm `q ^ k` for `q = 2 ^ [K : ℚ]`, moves
 the shell `q ^ k ≤ ‖c‖ ≤ q ^ (k + 1)` to the shell `1 ≤ ‖c‖ ≤ q`. -/

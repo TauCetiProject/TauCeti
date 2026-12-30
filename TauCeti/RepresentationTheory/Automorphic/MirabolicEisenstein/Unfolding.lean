@@ -293,7 +293,7 @@ theorem hasSum_mirabolicSection [BorelSpace (IdeleGroup (𝓞 K) K)]
     {μ : Measure (IdeleGroup (𝓞 K) K)} [μ.IsHaarMeasure] {D : Set (IdeleGroup (𝓞 K) K)}
     (hD : IsFundamentalDomain (IdeleGroup.principalSubgroup (𝓞 K) K) D μ) {η : HeckeCharacter K}
     {Φ : (ι → 𝔸[K]) → ℂ} (hΦ : Φ ∈ adelePiSchwartzBruhat K ι) {s : ℂ}
-    (hs : Fintype.card ι < η.shift + Fintype.card ι * s.re) (g : GL ι 𝔸[K]) :
+    (hs : Fintype.card ι < η.shift + Fintype.card ι * s.re) (i : ι) (g : GL ι 𝔸[K]) :
     HasSum (fun q : Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i)) ↦
         mirabolicSection μ η Φ s i (q.out.map (algebraMap K 𝔸[K]) * g))
       (mirabolicEisenstein ((μ.restrict D).map QuotientGroup.mk) η Φ s g) := by
@@ -355,7 +355,7 @@ theorem mirabolicEisenstein_eq_mirabolicSection [Unique ι] [BorelSpace (IdeleGr
     { default := Quotient.mk'' 1
       uniq := fun q ↦ Quotient.inductionOn q fun _ ↦
         Quotient.sound' (QuotientGroup.rightRel_apply.2 (hP _)) }
-  refine ((hasSum_mirabolicSection (i := default) hD hΦ (by simpa using hs) g).unique
+  refine ((hasSum_mirabolicSection hD hΦ (by simpa using hs) default g).unique
     (hasSum_unique _)).trans ?_
   exact mirabolicSection_map_mul μ η Φ s (hP _) g
 

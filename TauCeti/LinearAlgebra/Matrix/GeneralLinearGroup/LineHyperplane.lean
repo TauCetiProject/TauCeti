@@ -247,12 +247,23 @@ theorem mul_inv_mem_hyperplaneStabilizer_iff {g h : GL n K} {i : n} :
       ∃ u : Kˣ, (h : Matrix n n K).row i = u • (g : Matrix n n K).row i := by
   refine ⟨fun hp ↦ ⟨Units.mk0 _ (apply_self_ne_zero_of_mem_hyperplaneStabilizer hp), ?_⟩,
     fun ⟨u, hu⟩ ↦ mem_hyperplaneStabilizer_iff.2 fun j hj ↦ ?_⟩
-  · rw [Units.smul_def, Units.val_mk0, ← single_one_vecMul i (g : Matrix n n K), ← smul_vecMul,
-      ← single_vecMul_eq_of_mem_hyperplaneStabilizer hp, single_one_vecMul,
-      ← row_mul_eq_vecMul_row, ← Units.val_mul, inv_mul_cancel_right]
+  · set p := h * g⁻¹ with hpdef
+    have hh : (h : Matrix n n K) = p * g := by
+      rw [← Units.val_mul, hpdef, inv_mul_cancel_right]
+    calc (h : Matrix n n K).row i = (p : Matrix n n K).row i ᵥ* (g : Matrix n n K) := by
+          rw [hh, row_mul_eq_vecMul_row]
+      _ = ((p : Matrix n n K) i i • Pi.single i 1) ᵥ* (g : Matrix n n K) := by
+          rw [← single_one_vecMul, single_vecMul_eq_of_mem_hyperplaneStabilizer hp]
+      _ = (p : Matrix n n K) i i • (g : Matrix n n K).row i := by
+          rw [smul_vecMul, single_one_vecMul]
   · have hrow : ((h * g⁻¹ : GL n K) : Matrix n n K).row i = u • Pi.single i 1 := by
-      rw [Units.val_mul, row_mul_eq_vecMul_row, hu, Units.smul_def, Units.smul_def, smul_vecMul,
-        ← row_mul_eq_vecMul_row, Units.mul_inv, ← single_one_vecMul, vecMul_one]
+      calc ((h * g⁻¹ : GL n K) : Matrix n n K).row i
+          = (u • (g : Matrix n n K).row i) ᵥ* (↑g⁻¹ : Matrix n n K) := by
+            rw [Units.val_mul, row_mul_eq_vecMul_row, hu]
+        _ = u • ((g : Matrix n n K) * (↑g⁻¹ : Matrix n n K)).row i := by
+            rw [Units.smul_def, Units.smul_def, smul_vecMul, row_mul_eq_vecMul_row]
+        _ = u • Pi.single i 1 := by
+            rw [Units.mul_inv, ← single_one_vecMul, vecMul_one]
     simpa [hj] using congrFun hrow j
 
 /-- **Nonzero row vectors fibre over `P \ GLₙ`.** For the stabilizer `P` of the hyperplane

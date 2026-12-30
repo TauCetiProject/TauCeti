@@ -36,8 +36,11 @@ variable {K ι : Type*} [Field K] [NumberField K] [Fintype ι] [DecidableEq ι]
 @[simp]
 theorem ideleNorm_det_map (Y : GL ι K) :
     ideleNorm (det (map (algebraMap K 𝔸[K]) Y)) = 1 := by
-  rw [GeneralLinearGroup.map_det]
-  exact ideleNorm_unitEmbedding (det Y)
+  have h : det (map (algebraMap K 𝔸[K]) Y) = IdeleGroup.unitEmbedding (𝓞 K) K (det Y) := by
+    refine Units.ext ?_
+    rw [GeneralLinearGroup.map_det, Units.coe_map, IdeleGroup.val_unitEmbedding_apply,
+      MonoidHom.coe_ofClass]
+  rw [h, ideleNorm_unitEmbedding]
 
 /-- The factor `|det (g h)| ^ s` is multiplicative. -/
 theorem ideleNorm_det_mul_cpow (g h : GL ι 𝔸[K]) (s : ℂ) :
