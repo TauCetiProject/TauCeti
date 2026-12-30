@@ -24,7 +24,6 @@ function and gives their growth.
   of `Γ`.
 * `Real.tendsto_multichoose_div_natCast_rpow`: `Ring.multichoose x n / n ^ (x - 1) → 1 / Γ(x)`
   for every real `x`.
-* `Real.tendsto_multichoose_atTop_nhds_zero`: `Ring.multichoose x n → 0` for `x < 1`.
 -/
 
 public section
@@ -52,16 +51,5 @@ theorem tendsto_multichoose_div_natCast_rpow (x : ℝ) :
     simpa only [Complex.ofRealHom_eq_coe] using Ring.map_multichoose Complex.ofRealHom x n
   rw [← Ring.multichoose_eq, Complex.ofReal_div, hcoeff, Complex.ofReal_cpow n.cast_nonneg,
     Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_natCast]
-
-/-- For `x < 1`, the multiset coefficients of `x` tend to zero. -/
-theorem tendsto_multichoose_atTop_nhds_zero {x : ℝ} (hx : x < 1) :
-    Tendsto (fun n : ℕ ↦ Ring.multichoose x n) atTop (𝓝 0) := by
-  have h := (tendsto_multichoose_div_natCast_rpow x).mul
-    ((tendsto_rpow_neg_atTop (sub_pos.2 hx)).comp tendsto_natCast_atTop_atTop)
-  rw [mul_zero] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  rw [Function.comp_apply, neg_sub,
-    div_mul_cancel₀ _ (rpow_pos_of_pos (Nat.cast_pos.2 hn) _).ne']
 
 end Real

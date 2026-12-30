@@ -10,8 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Probability.GeneratingFunction
-import Mathlib.Analysis.PSeries
-import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Multichoose
 import TauCeti.MeasureTheory.Measure.Dirac
@@ -55,8 +54,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Set
-open scoped ENNReal Topology
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -131,21 +129,18 @@ theorem sum_range_sibuyaWeightReal (α : ℝ) (n : ℕ) :
     Finset.sum_range_succ']
   simp [sibuyaWeightReal_of_ne_zero]
 
+/-- For `0 ≤ α` the power series with the Sibuya masses as coefficients sums to `1 - (1 - z) ^ α`
+on `[-1, 1]`. -/
+theorem hasSum_sibuyaWeightReal_mul_pow (hα : 0 ≤ α) {z : ℝ} (hz : |z| ≤ 1) :
+    HasSum (fun k ↦ sibuyaWeightReal α k * z ^ k) (1 - (1 - z) ^ α) := by
+  refine ((hasSum_ite_eq 0 (1 : ℝ)).sub
+    (hasSum_multichoose_neg_mul_pow_of_abs_le_one hα hz)).congr_fun fun k ↦ ?_
+  rw [sibuyaWeightReal_def]
+  split_ifs with hk <;> simp [hk]
+
 /-- For `0 < α` the Sibuya masses sum to one. For `α > 1` some of them may be negative. -/
 theorem hasSum_sibuyaWeightReal (hα : 0 < α) : HasSum (sibuyaWeightReal α) 1 := by
-  -- The masses are of order `k ^ (-α - 1)`, so they are absolutely summable.
-  have hO : sibuyaWeightReal α =O[atTop] fun k : ℕ ↦ (k : ℝ) ^ (-α - 1) := by
-    refine (Asymptotics.isBigO_of_div_tendsto_nhds ?_ _
-      (Real.tendsto_multichoose_div_natCast_rpow (-α))).neg_left.congr' ?_ .rfl
-    · filter_upwards [eventually_gt_atTop 0] with k hk h
-      exact absurd h (Real.rpow_pos_of_pos (Nat.cast_pos.2 hk) _).ne'
-    · filter_upwards [eventually_ne_atTop 0] with k hk
-      exact (sibuyaWeightReal_of_ne_zero α hk).symm
-  have hs : Summable (sibuyaWeightReal α) :=
-    summable_of_isBigO_nat (Real.summable_nat_rpow.2 (by linarith)) hO
-  rw [hs.hasSum_iff_tendsto_nat, ← tendsto_add_atTop_iff_nat 1]
-  simpa only [sum_range_sibuyaWeightReal, sub_zero] using
-    (Real.tendsto_multichoose_atTop_nhds_zero (sub_lt_self 1 hα)).const_sub 1
+  simpa [Real.zero_rpow hα.ne'] using hasSum_sibuyaWeightReal_mul_pow hα.le (z := 1) (by simp)
 
 /-- The Sibuya measure is a probability measure for `0 < α ≤ 1`. -/
 theorem isProbabilityMeasure_sibuyaMeasure (hα : α ∈ Ioc 0 1) :
@@ -215,20 +210,9 @@ theorem pgf_sibuyaMeasure (hα : α ∈ Icc 0 1) {z : ℝ} (hz : |z| ≤ 1) :
   rcases hα.1.eq_or_lt with rfl | hα₀
   · simp
   have := isProbabilityMeasure_sibuyaMeasure ⟨hα₀, hα.2⟩
-  -- On the open interval this is the binomial series; both sides are continuous up to `±1`.
-  have hopen : EqOn (pgf id (sibuyaMeasure α)) (fun x ↦ 1 - (1 - x) ^ α) (Ioo (-1) 1) := by
-    intro x hx
-    have h₁ := hasSum_multichoose_mul_geometric_of_abs_lt_one (r := -α) (abs_lt.2 hx)
-    rw [Real.rpow_neg (sub_pos.2 hx.2).le, one_div, inv_inv] at h₁
-    refine (hasSum_pgf (sibuyaMeasure α) (abs_lt.2 hx).le).unique
-      (((hasSum_ite_eq 0 (1 : ℝ)).sub h₁).congr_fun fun k ↦ ?_)
-    rw [sibuyaMeasure_real_singleton hα, sibuyaWeightReal_def]
-    split_ifs with hk <;> simp [hk]
-  have hcont : ContinuousOn (fun x : ℝ ↦ 1 - (1 - x) ^ α) (Icc (-1) 1) :=
-    (continuous_const.sub
-      ((continuous_const.sub continuous_id).rpow_const fun _ ↦ .inr hα₀.le)).continuousOn
-  exact hopen.of_subset_closure (continuousOn_pgf _) hcont Ioo_subset_Icc_self
-    (closure_Ioo (by norm_num)).ge (abs_le.1 hz)
+  refine (hasSum_pgf (sibuyaMeasure α) hz).unique
+    ((hasSum_sibuyaWeightReal_mul_pow hα.1 hz).congr_fun fun k ↦ ?_)
+  rw [sibuyaMeasure_real_singleton hα]
 
 end Probability
 
