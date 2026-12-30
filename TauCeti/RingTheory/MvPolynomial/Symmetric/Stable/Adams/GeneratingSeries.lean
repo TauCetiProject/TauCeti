@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.PowerSeries.Expand
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Adams.Basic
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
+import TauCeti.RingTheory.PowerSeries.Rescale
+
+/-!
+# The second Adams operation on the complete homogeneous symmetric functions
+
+Let `H(t) = ∑ₙ hₙ tⁿ` be the generating series of the complete homogeneous symmetric functions over
+a commutative ring, and let `ψ₂` be the Adams operation `xᵢ ↦ xᵢ²`. In finitely many variables
+`H(t) = ∏ᵢ (1 - xᵢ t)⁻¹`, so that `H(t) H(-t) = ∏ᵢ (1 - xᵢ² t²)⁻¹`. This is the series
+`∑ₙ ψ₂(hₙ) t²ⁿ`, so `ψ₂(hₙ)` is the alternating sum of the products `hᵢ hⱼ` with `i + j = 2 n`.
+
+## Main results
+
+* `TauCeti.SymmetricFunction.hsymmSeries_mul_rescale_neg_one_hsymmSeries`:
+  `H(t) H(-t) = ∑ₙ ψ₂(hₙ) t²ⁿ`.
+* `TauCeti.SymmetricFunction.adams_two_of_stableHsymm`: `ψ₂(hₙ) = ∑_{i + j = 2 n} (-1)ʲ hᵢ hⱼ`.
+
+## References
+
+* [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
+  Section 2, for the generating series, and Section 8, for the plethysm `p₂ ∘ f = ψ₂(f)`.
+-/
+
+public section
+
+namespace TauCeti
+
+namespace SymmetricFunction
+
+open Finset DirectSum
+open scoped PowerSeries
+
+variable (R : Type*) [CommRing R]
+
+/-- **`H(t) H(-t) = ∑ₙ ψ₂(hₙ) t²ⁿ`**: in finitely many variables both sides are the inverse of
+`∏ᵢ (1 - xᵢ² t²)`. -/
+theorem hsymmSeries_mul_rescale_neg_one_hsymmSeries :
+    hsymmSeries R * PowerSeries.rescale (-1) (hsymmSeries R) =
+      PowerSeries.expand 2 two_ne_zero (PowerSeries.map (adams R 2 : _ →+* _) (hsymmSeries R)) := by
+  refine PowerSeries.ext fun n => ext_specialization fun d => ?_
+  let φ : SymmetricFunction R →+* MvPolynomial (Fin d) R := specialization R d
+  let H (f : Fin d → MvPolynomial (Fin d) R) : (MvPolynomial (Fin d) R)⟦X⟧ :=
+    PowerSeries.mk fun n => MvPolynomial.aeval f (MvPolynomial.hsymm (Fin d) R n)
+  have hH : PowerSeries.map φ (hsymmSeries R) = H MvPolynomial.X := by
+    ext1 k
+    simp [φ, H, specialization_of, MvPolynomial.aeval_X_left]
+  have hψ : PowerSeries.map φ (PowerSeries.map (adams R 2 : _ →+* _) (hsymmSeries R)) =
+      H fun i => MvPolynomial.X i ^ 2 := by
+    ext1 k
+    simp [φ, H, specialization_of, MvPolynomial.expand]
+  -- The inverses of the three series.
+  have h₁ := mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R)
+    (MvPolynomial.X : Fin d → MvPolynomial (Fin d) R)
+  have h₂ := congrArg (PowerSeries.rescale (-1)) h₁
+  have h₃ := congrArg (PowerSeries.expand 2 two_ne_zero)
+    (mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R)
+      fun i : Fin d => (MvPolynomial.X i : MvPolynomial (Fin d) R) ^ 2)
+  simp only [map_mul, map_prod, map_sub, map_one, PowerSeries.rescale_neg_one_X,
+    PowerSeries.rescale_C, PowerSeries.expand_C, PowerSeries.expand_X] at h₂ h₃
+  have key : H MvPolynomial.X * PowerSeries.rescale (-1) (H MvPolynomial.X) =
+      PowerSeries.expand 2 two_ne_zero (H fun i => MvPolynomial.X i ^ 2) := by
+    refine left_inv_eq_right_inv (a := ∏ i : Fin d, (1 - PowerSeries.C (MvPolynomial.X i ^ 2) *
+      PowerSeries.X ^ 2 : (MvPolynomial (Fin d) R)⟦X⟧)) ?_ ((mul_comm _ _).trans h₃)
+    have hprod : ∏ i : Fin d, (1 - PowerSeries.C (MvPolynomial.X i ^ 2) *
+        PowerSeries.X ^ 2 : (MvPolynomial (Fin d) R)⟦X⟧) =
+        (∏ i, (1 - PowerSeries.C (MvPolynomial.X i) * PowerSeries.X)) *
+          ∏ i, (1 - PowerSeries.C (MvPolynomial.X i) * -PowerSeries.X) := by
+      rw [← prod_mul_distrib]
+      refine prod_congr rfl fun i _ => ?_
+      rw [map_pow]
+      ring
+    rw [hprod, mul_mul_mul_comm, h₁, h₂, one_mul]
+  have hn := congrArg (PowerSeries.coeff n) key
+  rw [← hH, ← hψ, ← PowerSeries.map_expand, ← map_one φ, ← map_neg, PowerSeries.rescale_map,
+    ← map_mul, PowerSeries.coeff_map, PowerSeries.coeff_map] at hn
+  exact hn
+
+/-- **`ψ₂(hₙ) = ∑_{i + j = 2 n} (-1)ʲ hᵢ hⱼ`**, the coefficient of `t²ⁿ` in
+`TauCeti.SymmetricFunction.hsymmSeries_mul_rescale_neg_one_hsymmSeries`. -/
+theorem adams_two_of_stableHsymm (n : ℕ) :
+    adams R 2 (of _ n (stableHsymm R n)) =
+      ∑ p ∈ antidiagonal (2 * n), (-1) ^ p.2 *
+        (of _ p.1 (stableHsymm R p.1) * of _ p.2 (stableHsymm R p.2)) := by
+  have h := congrArg (PowerSeries.coeff (2 * n)) (hsymmSeries_mul_rescale_neg_one_hsymmSeries R)
+  rw [PowerSeries.coeff_expand_mul, PowerSeries.coeff_map, coeff_hsymmSeries,
+    PowerSeries.coeff_mul] at h
+  refine h.symm.trans (sum_congr rfl fun p _ => ?_)
+  rw [PowerSeries.coeff_rescale, coeff_hsymmSeries, coeff_hsymmSeries, mul_left_comm]
+
+end SymmetricFunction
+
+end TauCeti

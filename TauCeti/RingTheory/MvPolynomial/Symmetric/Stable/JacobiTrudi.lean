@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.Partition.TwoRow
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
@@ -71,6 +72,10 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
 * `TauCeti.SymmetricFunction.omega_of_stableSchur`,
   `TauCeti.SymmetricFunction.omega_of_stableSchur_shapePartition`: **`ω(s_μ) = s_(μᵗ)`**, for a
   partition and for a Young diagram.
+* `TauCeti.SymmetricFunction.of_stableSchur_twoRow_eq_hsymmInt`: the expansion
+  `s_{(m + k, k)} = h_{m + k} h_k - h_{m + k + 1} h_{k - 1}` for a shape with at most two rows, and
+  `TauCeti.SymmetricFunction.of_stableHsymm_add_mul_of_stableHsymm`: conversely, the product
+  `h_{m + k} h_k` is the sum of the `s_{(m + 2 i + j, j)}` over `i + j = k`.
 * `TauCeti.SymmetricFunction.of_stableSchur_singletonSecondRow_eq_hsymm`,
   `TauCeti.SymmetricFunction.of_stableSchur_conjugate_singletonSecondRow_eq_esymm`:
   `s_{(n + 1, 1)} = h_{n + 1} h₁ - h_{n + 2}` and `s_{(2, 1ⁿ)} = e_{n + 1} e₁ - e_{n + 2}`.
@@ -420,6 +425,51 @@ theorem omega_of_stableSchur_shapePartition (μ : YoungDiagram) :
   rw [omega_of_stableSchur, ← of_stableSchur_toPartition _ μ.card_transpose, h]
 
 variable (R) in
+/-- **The Jacobi--Trudi expansion of `s_{(m + k, k)}`**: for all `m` and `k`,
+`s_{(m + k, k)} = h_{m + k} h_k - h_{m + k + 1} h_{k - 1}` in `Λ_R`, where `h_{-1} = 0`. -/
+theorem of_stableSchur_twoRow_eq_hsymmInt (m k : ℕ) :
+    DirectSum.of _ (m + 2 * k) (stableSchur R (Nat.Partition.twoRow m k)) =
+      hsymmInt R (m + k) * hsymmInt R k - hsymmInt R (m + k + 1) * hsymmInt R (k - 1) := by
+  rw [of_stableSchur_eq_det_hsymmInt _ (Nat.Partition.card_parts_twoRow_le m k),
+    Matrix.det_fin_two]
+  simp only [Matrix.of_apply, Fin.val_zero, Fin.val_one,
+    YoungDiagram.rowLen_ofPartition_twoRow_zero, YoungDiagram.rowLen_ofPartition_twoRow_one]
+  push_cast
+  ring_nf
+
+variable (R) in
+/-- **The product of two complete homogeneous symmetric functions in the Schur basis**:
+`h_{m + k} h_k = ∑_{i + j = k} s_{(m + 2 i + j, j)}` in `Λ_R`, the sum of the Schur functions of
+the shapes with at most two rows, of size `m + 2 k`, whose second row has at most `k` cells. -/
+theorem of_stableHsymm_add_mul_of_stableHsymm (m k : ℕ) :
+    (DirectSum.of _ (m + k) (stableHsymm R (m + k)) : SymmetricFunction R) *
+        DirectSum.of _ k (stableHsymm R k) =
+      ∑ p ∈ Finset.antidiagonal k,
+        DirectSum.of _ (m + 2 * p.1 + 2 * p.2)
+          (stableSchur R (Nat.Partition.twoRow (m + 2 * p.1) p.2)) := by
+  -- The sum telescopes: its terms are the differences of `F j = h_{m + 2 k - j} h_j`.
+  let F (j : ℤ) : SymmetricFunction R := hsymmInt R (m + 2 * k - j) * hsymmInt R j
+  have hF (N : ℕ) : ∑ j ∈ Finset.range (N + 1), (F j - F (j - 1)) = F N := by
+    induction N with
+    | zero => simp [F]
+    | succ N ih =>
+      rw [Finset.sum_range_succ, ih]
+      push_cast
+      rw [add_sub_cancel_right, add_sub_cancel]
+  rw [← Finset.Nat.sum_antidiagonal_swap, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  trans F k
+  · simp only [F, ← hsymmInt_natCast]
+    congr 2
+    push_cast
+    ring
+  · rw [← hF k]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (Finset.mem_range_succ_iff.mp hj)
+    simp only [Prod.swap_prod_mk, add_tsub_cancel_left, of_stableSchur_twoRow_eq_hsymmInt, F]
+    push_cast
+    ring_nf
+
+variable (R) in
 /-- **The Jacobi--Trudi expansion of `s_{(n + 1, 1)}`**: for every `n`,
 `s_{(n + 1, 1)} = h_{n + 1} h₁ - h_{n + 2}` in `Λ_R`. -/
 theorem of_stableSchur_singletonSecondRow_eq_hsymm (n : ℕ) :
@@ -427,14 +477,11 @@ theorem of_stableSchur_singletonSecondRow_eq_hsymm (n : ℕ) :
       (DirectSum.of _ (n + 1) (stableHsymm R (n + 1)) : SymmetricFunction R) *
           DirectSum.of _ 1 (stableHsymm R 1) -
         DirectSum.of _ (n + 2) (stableHsymm R (n + 2)) := by
-  have hr : (Nat.Partition.singletonSecondRow n).parts.card ≤ 2 := by
-    simp [Nat.Partition.singletonSecondRow_parts]
-  have hsort : (((n + 1) ::ₘ {1} : Multiset ℕ).sort (· ≥ ·)) = [n + 1, 1] := by
-    simpa only [Nat.Partition.singletonSecondRow_parts, Multiset.insert_eq_cons] using
-      Nat.Partition.sort_parts_singletonSecondRow n
-  rw [of_stableSchur_eq_det_hsymmInt _ hr, Matrix.det_fin_two,
-    ← hsymmInt_natCast (R := R) (n + 1), ← hsymmInt_natCast (R := R) (n + 2)]
-  simp [hsort, add_assoc]
+  have h := of_stableSchur_twoRow_eq_hsymmInt R n 1
+  rw [Nat.Partition.twoRow_one] at h
+  refine h.trans ?_
+  rw [← hsymmInt_natCast (R := R) (n + 1), ← hsymmInt_natCast (R := R) (n + 2)]
+  simp [add_assoc]
 
 variable (R) in
 /-- **The dual Jacobi--Trudi expansion of `s_{(2, 1ⁿ)}`** (the Schur function of
