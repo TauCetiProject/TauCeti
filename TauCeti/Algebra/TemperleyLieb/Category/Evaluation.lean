@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.MatrixPairing
 public import TauCeti.Algebra.TemperleyLieb.Category.Rescale
+public import TauCeti.Algebra.TemperleyLieb.JonesDelta
 
 /-!
 # The evaluation functors from the Temperley–Lieb category to modules
@@ -59,12 +60,6 @@ isomorphisms by `CategoryTheory.Functor.temperleyLiebObjIso` and
 public section
 
 open CategoryTheory MonoidalCategory TauCeti TauCeti.TLCat
-
-/-- The loop values `q + q⁻¹` at `q = -A²` and `-A² - A⁻²` agree. -/
-theorem Units.val_neg_sq_add_val_inv_neg_sq {R : Type*} [CommRing R] (A : Rˣ) :
-    ((-A ^ 2 : Rˣ) : R) + (((-A ^ 2)⁻¹ : Rˣ) : R) = -(A : R) ^ 2 - ((A⁻¹ : Rˣ) : R) ^ 2 := by
-  rw [_root_.inv_neg, ← _root_.inv_pow, Units.val_neg, Units.val_neg, Units.val_pow_eq_pow_val,
-    Units.val_pow_eq_pow_val, ← sub_eq_add_neg]
 
 namespace Module.Basis
 
