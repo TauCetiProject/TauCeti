@@ -14,12 +14,13 @@ import TauCeti.Analysis.Matrix.SingularValues
 /-!
 # Logarithmic singular-value gaps of invertible matrices
 
-For an invertible real or complex matrix `g` with singular values `σ₁ ≥ σ₂ ≥ ⋯`, the `k`-th gap
-is `log (σₖ / σₖ₊₁)`. It is nonnegative, and it is zero for `k = 0` and for `k` at least the size
-of the matrix. Invertibility makes every singular value up to the size of the matrix nonzero, so
-for the other `k` the ratio is a genuine one; for a singular matrix such as `diag(1, 0)` the
-formula would give zero where the gap should be infinite. Below the size of the matrix, a lower
-bound for the gap is therefore domination of one singular value over the next.
+For an invertible real or complex matrix with singular values `σ₁ ≥ σ₂ ≥ ⋯`, the gap at
+`0 < k ∧ k < Fintype.card n` is `log (σₖ / σₖ₊₁)`. A lower bound on this gap measures how much
+one singular value dominates the next. Invertibility ensures both are positive.
+
+The gap is always nonnegative. At zero both indices refer to the first singular value,
+since natural subtraction gives `0 - 1 = 0`. At and beyond the matrix size the denominator
+vanishes. In both cases the gap is zero.
 
 ## References
 
@@ -35,9 +36,9 @@ namespace Matrix.GeneralLinearGroup
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- The logarithm of the ratio of the `k`-th to the `(k + 1)`-st singular value, numbered from one.
-Mathlib numbers singular values from zero, so these are its values at `k - 1` and `k`.
-The gap is zero for `k = 0` and for `k` at least the size of the matrix. -/
+/-- The logarithmic gap between consecutive singular values for `0 < k ∧ k < Fintype.card n`.
+Mathlib numbers singular values from zero, so their indices are `k - 1` and `k`.
+At zero both indices are zero. The gap also vanishes at and beyond the matrix size. -/
 noncomputable def singularValueGap (k : ℕ) (g : GL n 𝕜) : ℝ :=
   Real.log ((toEuclideanLin (g : Matrix n n 𝕜)).singularValues (k - 1) /
     (toEuclideanLin (g : Matrix n n 𝕜)).singularValues k)
@@ -49,8 +50,8 @@ theorem singularValueGap_def (k : ℕ) (g : GL n 𝕜) :
         (toEuclideanLin (g : Matrix n n 𝕜)).singularValues k) :=
   (rfl)
 
-/-- Below the size of the matrix, the gap is the difference of the logarithms of two consecutive
-singular values. -/
+/-- The gap is the difference of the logarithms at indices `k - 1` and `k`.
+These indices are consecutive for positive `k` and coincide at zero. -/
 theorem singularValueGap_eq_log_sub_log {k : ℕ} (hk : k < Fintype.card n) (g : GL n 𝕜) :
     singularValueGap k g =
       Real.log ((toEuclideanLin (g : Matrix n n 𝕜)).singularValues (k - 1)) -
@@ -60,8 +61,8 @@ theorem singularValueGap_eq_log_sub_log {k : ℕ} (hk : k < Fintype.card n) (g :
       (singularValues_toEuclideanLin_pos g.det_ne_zero ((Nat.sub_le k 1).trans_lt hk)).ne'
       (singularValues_toEuclideanLin_pos g.det_ne_zero hk).ne']
 
-/-- Below the size of the matrix, a lower bound for the gap says that one singular value dominates
-the next by an exponential factor. -/
+/-- For positive `k` below the matrix size, a lower bound for the gap compares consecutive
+singular values by an exponential factor. At zero it compares the first value with itself. -/
 theorem le_singularValueGap_iff {k : ℕ} (hk : k < Fintype.card n) (g : GL n 𝕜) (t : ℝ) :
     t ≤ singularValueGap k g ↔
       Real.exp t * (toEuclideanLin (g : Matrix n n 𝕜)).singularValues k ≤
