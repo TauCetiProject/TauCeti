@@ -95,7 +95,9 @@ instance : FunLike (CompactHeckeAlgebra 𝕜 G) G 𝕜 where
   coe a := toContinuousMap 𝕜 G a
   coe_injective := DFunLike.coe_injective.comp toContinuousMap_injective
 
-@[simp]
+-- `simp↓`, so that `toContinuousMap 𝕜 G (a * b) x` simplifies to `(a * b) x` before
+-- `toContinuousMap_mul` can rewrite the inner term.
+@[simp↓]
 theorem coe_toContinuousMap (a : CompactHeckeAlgebra 𝕜 G) : ⇑(toContinuousMap 𝕜 G a) = a :=
   (rfl)
 
@@ -141,6 +143,7 @@ noncomputable instance : Mul (CompactHeckeAlgebra 𝕜 G) where
     convolutionCLM_toLp_mem_representativeSubmodule _ b.toContinuousMap_mem⟩
 
 /-- The product of the Hecke algebra as an instance of the convolution operators on `L²(G)`. -/
+@[simp]
 theorem toContinuousMap_mul (a b : CompactHeckeAlgebra 𝕜 G) :
     toContinuousMap 𝕜 G (a * b) = convolutionCLM (toContinuousMap 𝕜 G a)
       (ContinuousMap.toLp 2 (haarProb G) 𝕜 (toContinuousMap 𝕜 G b)) :=
@@ -153,10 +156,10 @@ theorem mul_apply (a b : CompactHeckeAlgebra 𝕜 G) (x : G) :
   simp
 
 noncomputable instance : NonUnitalRing (CompactHeckeAlgebra 𝕜 G) where
-  left_distrib _ _ _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
-  right_distrib _ _ _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
-  zero_mul _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
-  mul_zero _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
+  left_distrib _ _ _ := toContinuousMap_injective <| by simp
+  right_distrib _ _ _ := toContinuousMap_injective <| by simp
+  zero_mul _ := toContinuousMap_injective <| by simp
+  mul_zero _ := toContinuousMap_injective <| by simp
   mul_assoc a b c := by
     ext x
     simpa only [mul_apply, mconvolution_def, ContinuousLinearMap.mul_apply', coe_toContinuousMap]
@@ -166,10 +169,10 @@ noncomputable instance : NonUnitalRing (CompactHeckeAlgebra 𝕜 G) where
         (toContinuousMap 𝕜 G c).continuous x
 
 instance : IsScalarTower 𝕜 (CompactHeckeAlgebra 𝕜 G) (CompactHeckeAlgebra 𝕜 G) where
-  smul_assoc _ _ _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
+  smul_assoc _ _ _ := toContinuousMap_injective <| by simp
 
 instance : SMulCommClass 𝕜 (CompactHeckeAlgebra 𝕜 G) (CompactHeckeAlgebra 𝕜 G) where
-  smul_comm _ _ _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
+  smul_comm _ _ _ := toContinuousMap_injective <| by simp
 
 /-- **Class functions are central** in the Hecke algebra. -/
 theorem commute_of_forall_conj {a : CompactHeckeAlgebra 𝕜 G}
