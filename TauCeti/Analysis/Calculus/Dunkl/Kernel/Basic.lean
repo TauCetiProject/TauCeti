@@ -262,6 +262,7 @@ theorem norm_dunklKernel_le_exp (ha : 0 ≤ a) {z x : ι → ℂ} {M : ℝ}
     ‖dunklKernel a z x‖ ≤ Real.exp M := by
   have hk : 0 ≤ (a : ℂ).re := ha
   simpa using norm_le_exp_mul_of_dunklFun_eq (f := dunklKernel a z) (x := x) (z := z) ha
+    (fun σ ↦ (differentiable_dunklKernel hk z).continuous.comp_continuousOn (by fun_prop))
     (fun _ _ _ ↦ differentiable_dunklKernel hk z _)
     (fun _ _ _ i ↦ dunklFun_dunklKernel hk i z _)
     (by simpa only [RCLike.re_eq_complex_re] using hM : ∀ σ : Perm ι,

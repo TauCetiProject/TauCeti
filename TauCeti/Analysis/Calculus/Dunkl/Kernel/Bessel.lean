@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Dunkl.Kernel.Basic
-public import Mathlib.Algebra.BigOperators.Expect
-import Mathlib.Algebra.Order.BigOperators.Expect
 
 /-!
 # The type-A Bessel kernel
@@ -75,7 +73,8 @@ theorem norm_dunklBessel_le_exp {a : ℝ} (ha : 0 ≤ a) {z x : ι → ℂ} {M :
   refine (RCLike.norm_expect_le (K := ℂ)).trans (Finset.expect_le Finset.univ_nonempty fun σ _ ↦ ?_)
   exact norm_dunklKernel_le_exp ha fun τ ↦ hM (σ * τ)
 
-/-- Laplace decay of the symmetric kernel on the closed positive orthant. -/
+/-- Laplace bound for the symmetric kernel on the closed positive orthant.
+It gives exponential decay when `0 < b`. -/
 theorem norm_dunklBessel_neg_le {a : ℝ} (ha : 0 ≤ a) {z : ι → ℂ} {x : ι → ℝ} (hx : 0 ≤ x)
     {b : ℝ} (hz : ∀ i, b ≤ (z i).re) :
     ‖dunklBessel a (-z) (fun i ↦ (x i : ℂ))‖ ≤ Real.exp (-(∑ i, x i) * b) := by

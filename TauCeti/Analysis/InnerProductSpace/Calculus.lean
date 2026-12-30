@@ -16,6 +16,7 @@ public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -76,6 +77,7 @@ identity from which the second derivative of an isometry between two metrics is 
 
 * `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
   `innerSL 𝕜 v`.
+* `DifferentiableAt.hasDerivAt_norm_sq_smul`: the squared norm derivative along a real ray.
 * `TauCeti.norm_fderiv_norm_sq`: the derivative of the squared norm at `x` has norm `2 ‖x‖`.
 * `TauCeti.preimage_norm_sq_singleton`: the level set of the squared norm through `x` is the
   sphere of radius `‖x‖` centred at `0`.
@@ -128,6 +130,20 @@ identity from which the second derivative of an isometry between two metrics is 
 public section
 
 open scoped InnerProductSpace ComplexConjugate RealInnerProductSpace InnerProduct
+
+/-- The derivative of the squared norm of a scalar-valued function along a real ray. -/
+theorem DifferentiableAt.hasDerivAt_norm_sq_smul {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
+    {f : E → 𝕜} {v : E} {t : ℝ} (hf : DifferentiableAt 𝕜 f (t • v)) :
+    HasDerivAt (fun s : ℝ ↦ ‖f (s • v)‖ ^ 2)
+      (2 * RCLike.re (conj (f (t • v)) * fderiv 𝕜 f (t • v) v)) t := by
+  have hd : HasDerivAt (fun s : ℝ ↦ f (s • v)) (fderiv 𝕜 f (t • v) v) t := by
+    have h1 : HasDerivAt (fun s : ℝ ↦ s • v) v t := by
+      simpa using (hasDerivAt_id t).smul_const v
+    simpa only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars'] using
+      (hf.hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t h1
+  convert hd.norm_sq using 2
+  rw [real_inner_eq_re_inner 𝕜, RCLike.inner_apply, mul_comm]
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℂ X]
 

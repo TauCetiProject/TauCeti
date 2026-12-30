@@ -9,10 +9,11 @@ public import TauCeti.Analysis.Calculus.Dunkl.Basic
 public import Mathlib.Analysis.Convex.Star
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.DerivativeTest
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.ODE.Gronwall.Forcing
 import TauCeti.Analysis.RCLike.Involution
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
@@ -140,20 +141,6 @@ private theorem radial_fderiv_eq {k : 𝕜} {f : (ι → 𝕜) → 𝕜} {z x : 
   simp only [Pi.smul_comp] at h1
   rwa [h2, h3, mul_assoc] at h1
 
-omit [DecidableEq ι] [Fintype ι] in
-private theorem hasDerivAt_sq_ray [Finite ι] {f : (ι → 𝕜) → 𝕜} {x : ι → 𝕜} {t : ℝ} {σ : Perm ι}
-    (hf : DifferentiableAt 𝕜 f (t • (x ∘ σ))) :
-    HasDerivAt (fun s : ℝ ↦ ‖f (s • (x ∘ σ))‖ ^ 2)
-      (2 * RCLike.re (conj (f (t • (x ∘ σ))) * fderiv 𝕜 f (t • (x ∘ σ)) (x ∘ σ))) t := by
-  let := Fintype.ofFinite ι
-  have hd : HasDerivAt (fun s : ℝ ↦ f (s • (x ∘ σ))) (fderiv 𝕜 f (t • (x ∘ σ)) (x ∘ σ)) t := by
-    have h1 : HasDerivAt (fun s : ℝ ↦ s • (x ∘ σ)) (x ∘ σ) t := by
-      simpa using (hasDerivAt_id t).smul_const (x ∘ σ)
-    simpa only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars'] using
-      (hf.hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t h1
-  convert hd.norm_sq using 2
-  rw [real_inner_eq_re_inner 𝕜, RCLike.inner_apply, mul_comm]
-
 /-- Along a ray the logarithmic derivative of the orbit sum of a joint eigenfunction is bounded by
 twice the real part of the eigenvalue: the reflection terms have the favourable sign. -/
 private theorem hasDerivAt_orbitSq_le {k : 𝕜} (hk : 0 ≤ RCLike.re k) {f : (ι → 𝕜) → 𝕜}
@@ -166,7 +153,7 @@ private theorem hasDerivAt_orbitSq_le {k : 𝕜} (hk : 0 ≤ RCLike.re k) {f : (
   let u : Perm ι → 𝕜 := fun σ ↦ f (t • (x ∘ σ))
   let d : Perm ι → 𝕜 := fun σ ↦ fderiv 𝕜 f (t • (x ∘ σ)) (x ∘ σ)
   refine ⟨∑ σ, 2 * RCLike.re (conj (u σ) * d σ), HasDerivAt.fun_sum fun σ _ ↦
-    hasDerivAt_sq_ray (hf σ), ?_⟩
+    (hf σ).hasDerivAt_norm_sq_smul, ?_⟩
   have hle : ∑ σ, RCLike.re (conj (u σ) * (t * d σ)) ≤
       ∑ σ, RCLike.re (conj (u σ) * (t * ((∑ i, z i * x (σ i)) * u σ))) :=
     sum_re_conj_mul_le hk fun σ ↦ radial_fderiv_eq (h σ)
@@ -196,7 +183,7 @@ private theorem radial_deriv_le_of_max {a M t : ℝ} (ha : 0 ≤ a) (ht : 0 < t)
   let u := fun τ : Perm ι ↦ f (t • (x ∘ τ))
   let v := fderiv 𝕜 f (t • (x ∘ σ)) (x ∘ σ)
   let w := ∑ i, z i * x (σ i)
-  refine ⟨_, hasDerivAt_sq_ray hd, ?_⟩
+  refine ⟨_, hd.hasDerivAt_norm_sq_smul, ?_⟩
   have hs : 0 ≤ RCLike.re (conj (u σ) * ∑ i, ∑ j, (u σ - u (σ * swap i j))) := by
     simp only [Finset.mul_sum, map_sum]
     refine Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ ?_
@@ -219,9 +206,11 @@ private theorem radial_deriv_le_of_max {a M t : ℝ} (ha : 0 ≤ a) (ht : 0 < t)
     mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hw (sq_nonneg ‖u σ‖)) ht.le]
 
 /-- For nonnegative real multiplicity, the growth bound for a joint Dunkl eigenfunction
-has constant one. Only the rays to the permutations of `x` need satisfy the equations. -/
+has constant one. Along each ray to a permutation of `x`, continuity suffices at the
+origin and the equations are required only at positive times. -/
 theorem norm_le_exp_mul_of_dunklFun_eq {a M : ℝ} (ha : 0 ≤ a)
-    (hf : ∀ t ∈ Icc (0 : ℝ) 1, ∀ σ : Perm ι, DifferentiableAt 𝕜 f (t • (x ∘ σ)))
+    (hcont : ∀ σ : Perm ι, ContinuousOn (fun s : ℝ ↦ f (s • (x ∘ σ))) (Icc 0 1))
+    (hf : ∀ t ∈ Ioc (0 : ℝ) 1, ∀ σ : Perm ι, DifferentiableAt 𝕜 f (t • (x ∘ σ)))
     (h : ∀ t ∈ Ioc (0 : ℝ) 1, ∀ (σ : Perm ι) i,
       dunklFun (a : 𝕜) i f (t • (x ∘ σ)) = z i * f (t • (x ∘ σ)))
     (hM : ∀ σ : Perm ι, RCLike.re (∑ i, z i * x (σ i)) ≤ M) :
@@ -234,11 +223,9 @@ theorem norm_le_exp_mul_of_dunklFun_eq {a M : ℝ} (ha : 0 ≤ a)
     (sub_pos.mpr ((lt_div_iff₀' (Real.exp_pos _)).mpr hsq))
   -- The small linear penalty forces every space-time maximum to occur at time zero.
   let g (σ : Perm ι) (s : ℝ) := ‖f (s • (x ∘ σ))‖ ^ 2 / Real.exp (2 * M * s) - ε * s
-  have hc (σ : Perm ι) : ContinuousOn (g σ) (Icc 0 1) := by
-    have hu : ContinuousOn (fun s : ℝ ↦ f (s • (x ∘ σ))) (Icc 0 1) :=
-      fun s hs ↦ ((hf s hs σ).continuousAt.comp (f := fun r : ℝ ↦ r • (x ∘ σ)) (by fun_prop :
-        ContinuousAt (fun r : ℝ ↦ r • (x ∘ σ)) s)).continuousWithinAt
-    exact ((hu.norm.pow 2).div (by fun_prop) (fun _ _ ↦ (Real.exp_pos _).ne')).sub (by fun_prop)
+  have hc (σ : Perm ι) : ContinuousOn (g σ) (Icc 0 1) :=
+    (((hcont σ).norm.pow 2).div (by fun_prop) (fun _ _ ↦ (Real.exp_pos _).ne')).sub
+      (by fun_prop)
   choose r hr hmr using fun σ ↦ isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr zero_le_one) (hc σ)
   obtain ⟨σ, hσ⟩ := Finite.exists_max fun τ ↦ g τ (r τ)
   have hmax (τ) {s} (hs : s ∈ Icc (0 : ℝ) 1) : g τ s ≤ g σ (r σ) :=
@@ -251,16 +238,13 @@ theorem norm_le_exp_mul_of_dunklFun_eq {a M : ℝ} (ha : 0 ≤ a)
   have hu (τ : Perm ι) : ‖f (r σ • (x ∘ τ))‖ ≤ ‖f (r σ • (x ∘ σ))‖ := by
     have hb := (sub_le_sub_iff_right _).mp (hmax τ (hr σ))
     exact le_of_sq_le_sq ((div_le_div_iff_of_pos_right (Real.exp_pos _)).mp hb) (norm_nonneg _)
-  obtain ⟨d, hd, hle⟩ := radial_deriv_le_of_max ha ht (hf _ (hr σ) σ)
-    (h _ ⟨ht, (hr σ).2⟩ σ) (hM σ) hu
-  have he := ((hasDerivAt_id' (r σ)).const_mul (2 * M)).exp
-  have hg := (hd.div he (Real.exp_pos _).ne').sub ((hasDerivAt_id' (r σ)).const_mul ε)
-  have hn := ge_of_tendsto (hg.tendsto_slope.mono_left (nhdsLT_le_nhdsNE _)) (b := 0) (by
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (lt_mem_nhds ht)] with s hs hs'
-    rw [slope_def_field]
-    exact div_nonneg_of_nonpos (sub_nonpos.mpr (hmax σ ⟨hs'.le, le_trans (le_of_lt hs) (hr σ).2⟩))
-      (sub_nonpos.mpr (le_of_lt hs)))
-  simp only [mul_one] at hn
+  have hr' : r σ ∈ Ioc (0 : ℝ) 1 := ⟨ht, (hr σ).2⟩
+  obtain ⟨d, hd, hle⟩ := radial_deriv_le_of_max ha ht (hf _ hr' σ) (h _ hr' σ) (hM σ) hu
+  have he := Real.hasDerivAt_exp_mul (2 * M) (r σ)
+  have hg := (hd.div he (Real.exp_pos _).ne').sub (hasDerivAt_const_mul ε)
+  have hleft : IsLocalMaxOn (g σ) (Iic (r σ)) (r σ) :=
+    Filter.mem_of_superset (Icc_mem_nhdsLE_of_mem hr') fun _ hs ↦ hmax σ hs
+  have hn := hleft.hasDerivWithinAt_Iic_nonneg hg.hasDerivWithinAt
   exact (not_lt_of_ge hn) (sub_neg.mpr (lt_of_le_of_lt (div_nonpos_of_nonpos_of_nonneg
     (by nlinarith only [mul_le_mul_of_nonneg_right hle (Real.exp_pos (2 * M * r σ)).le])
     (sq_nonneg _)) hε))
