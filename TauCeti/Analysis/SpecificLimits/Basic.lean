@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
 public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Floor.Semifield
-import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
 
 /-!
 # Specific limits for real sequences
@@ -56,6 +56,8 @@ finite sum of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ 
   `MulActionWithZero ℝ M` action (given `[Zero M]`, `[MulActionWithZero ℝ M]`,
   `[TopologicalSpace M]`, and `[ContinuousSMul ℝ M]`), if `(n : ℝ)⁻¹ • u n → c`, then
   `(n : ℝ)⁻¹ • u (n / m) → (m : ℝ)⁻¹ • c` for every `m : ℕ`.
+* `TauCeti.le_arithGeom_of_le_mul_add`: a sequence in an ordered semiring with `0 ≤ q` and
+  `a (k + 1) ≤ q * a k + c` for `k < n` satisfies `a n ≤ arithGeom q c (a 0) n`.
 * `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c`
   and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)` if some real `L` satisfies `L ≤ aᵢ` for
   arbitrarily large `i`.
@@ -263,6 +265,13 @@ theorem tendsto_inv_smul_natDiv {M : Type*} [Zero M] [MulActionWithZero ℝ M]
   congr 1
   field_simp
 
+/-- A sequence in an ordered semiring with `0 ≤ q` and `a (k + 1) ≤ q * a k + c` for all
+`k < n` is bounded above by the arithmetic-geometric sequence `arithGeom q c (a 0) n`. -/
+theorem le_arithGeom_of_le_mul_add {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+    {a : ℕ → R} {q c : R} (hq : 0 ≤ q) (n : ℕ) (h : ∀ k < n, a (k + 1) ≤ q * a k + c) :
+    a n ≤ arithGeom q c (a 0) n :=
+  ((monotone_mul_left_of_nonneg hq).add_const c).seq_le_seq n le_rfl h fun _ _ ↦ le_rfl
+
 /-- A real sequence eventually satisfying `a (i + 1) ≤ q a i + c` with `0 ≤ q < 1` has
 `limsup a ≤ c / (1 - q)` if some real `L` satisfies `L ≤ a i` for arbitrarily large `i`. -/
 theorem limsup_le_div_one_sub_of_le_mul_add {a : ℕ → ℝ}
@@ -270,14 +279,9 @@ theorem limsup_le_div_one_sub_of_le_mul_add {a : ℕ → ℝ}
     (h : ∀ᶠ i in atTop, a (i + 1) ≤ q * a i + c) :
     limsup a atTop ≤ c / (1 - q) := by
   obtain ⟨N, hN⟩ := eventually_atTop.1 h
-  have hbound (i : ℕ) : a (N + i) ≤ arithGeom q c (a N) i := by
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      calc a (N + (i + 1)) ≤ q * a (N + i) + c := by
-            simpa only [Nat.add_assoc] using hN (N + i) (Nat.le_add_right _ _)
-        _ ≤ q * arithGeom q c (a N) i + c := by gcongr
-        _ = arithGeom q c (a N) (i + 1) := (arithGeom_succ i).symm
+  have hbound (i : ℕ) : a (N + i) ≤ arithGeom q c (a N) i :=
+    le_arithGeom_of_le_mul_add (a := fun j ↦ a (N + j)) hq i fun k _ ↦ by
+      simpa only [Nat.add_assoc] using hN (N + k) (Nat.le_add_right _ _)
   have hlim := (tendsto_arithGeom_nhds_of_lt_one (b := c) (u₀ := a N) hq hq').comp
     (tendsto_sub_atTop_nat N)
   have hcmp : ∀ᶠ i in atTop, a i ≤ arithGeom q c (a N) (i - N) := by

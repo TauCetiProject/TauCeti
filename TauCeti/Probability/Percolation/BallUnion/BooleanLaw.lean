@@ -40,8 +40,8 @@ is empty.
 * `TauCeti.booleanLaw d γ ν`: the law of the Poisson Boolean model.
 * `TauCeti.booleanCriticalIntensity d ν`: the critical intensity `γ_c(ν)`, the supremum in
   `ℝ≥0∞` of the intensities at which percolation has probability `0`. The threshold
-  `TauCeti.criticalIntensity` of `TauCeti.Probability.Percolation.BooleanModel` is that of the
-  model with one fixed radius, percolation there being an infinite chain of atoms.
+  `TauCeti.criticalIntensity` of `TauCeti.Probability.Percolation.BooleanModel.Basic` is that of
+  the model with one fixed radius, percolation there being an infinite chain of atoms.
 * `TauCeti.annulusSubcriticalSet d ν`: the set `Λ̂(ν)` of positive intensities at which the
   probability of crossing the annulus between the spheres of radii `r` and `2 * r` tends to `0`.
 
