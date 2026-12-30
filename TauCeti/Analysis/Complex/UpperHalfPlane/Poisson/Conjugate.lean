@@ -33,11 +33,14 @@ For `y ≠ 0` the kernel lies in `Lᵖ` for every `1 < p ≤ ∞`
 inverse Fourier integral of this integrable function, which is `Q_y` at every point, and applies
 Fourier inversion on `L²`.
 
-The conjugate Poisson kernels and the Poisson kernels `P_y = cauchyPDFReal 0 y` form a semigroup
-under convolution: `Q_y ∗ P_s = Q_{y + s}` and `Q_y ∗ Q_s = -P_{y + s}` at every point, for
-`y, s > 0` (`TauCeti.conjugatePoissonKernel_convolution_cauchyPDFReal`,
-`TauCeti.conjugatePoissonKernel_convolution_conjugatePoissonKernel`). On the Fourier side these are
-the products `e^{-2π y |ξ|} e^{-2π s |ξ|}` multiplied by `-i sign ξ` and by `(-i sign ξ)² = -1`;
+The semigroup law `P_y ∗ P_s = P_{y + s}` of the Poisson kernels `P_y = cauchyPDFReal 0 y`
+extends to two convolution identities involving the conjugate kernels:
+`Q_y ∗ P_s = Q_{y + s}` and `Q_y ∗ Q_s = -P_{y + s}` at every point, for `y, s > 0`
+(`TauCeti.conjugatePoissonKernel_convolution_cauchyPDFReal`,
+`TauCeti.conjugatePoissonKernel_convolution_conjugatePoissonKernel`). The second identity leaves the
+family of conjugate kernels, so the `Q_y` alone are not closed under convolution. On the Fourier
+side these are the products `e^{-2π y |ξ|} e^{-2π s |ξ|}` multiplied by `-i sign ξ` and by
+`(-i sign ξ)²`, which equals `-1` for `ξ ≠ 0`, hence almost everywhere;
 since `Q_y` is square integrable but not integrable, the convolution is computed by the convolution
 theorem for `L²` functions (`MeasureTheory.MemLp.convolution_eq_integral_fourier_mul_fourier`).
 
@@ -251,9 +254,9 @@ theorem fourier_conjugatePoissonKernel {y : ℝ≥0} (hy : 0 < y) :
   rw [hL, FourierInvPair.fourier_fourierInv_eq]
   exact hg₂.coeFn_toLp
 
-/-! ### The semigroup law -/
+/-! ### Convolution identities extending the Poisson semigroup law -/
 
-/-- **Semigroup law of the Poisson kernels, conjugate and plain**: `Q_y ∗ P_s = Q_{y + s}` at every
+/-- **Convolution of a conjugate and a plain Poisson kernel**: `Q_y ∗ P_s = Q_{y + s}` at every
 point, for `y, s > 0`, where `P_s = cauchyPDFReal 0 s` is the Poisson kernel of the upper
 half-plane at height `s`. -/
 theorem conjugatePoissonKernel_convolution_cauchyPDFReal {y s : ℝ≥0} (hy : 0 < y) (hs : 0 < s) :
@@ -289,9 +292,10 @@ theorem conjugatePoissonKernel_convolution_cauchyPDFReal {y s : ℝ≥0} (hy : 0
   push_cast
   linear_combination (-I * Real.sign ξ * (𝐞 ⟪ξ, x⟫ : ℂ)) * hexp
 
-/-- **Semigroup law of the conjugate Poisson kernels**: `Q_y ∗ Q_s = -P_{y + s}` at every point,
+/-- **Convolution of two conjugate Poisson kernels**: `Q_y ∗ Q_s = -P_{y + s}` at every point,
 for `y, s > 0`, where `P_{y + s} = cauchyPDFReal 0 (y + s)` is the Poisson kernel of the upper
-half-plane at height `y + s`. The sign is that of the Fourier multiplier `(-i sign ξ)² = -1`. -/
+half-plane at height `y + s`. The sign is that of the Fourier multiplier `(-i sign ξ)²`, which
+equals `-1` for `ξ ≠ 0`, hence almost everywhere. -/
 theorem conjugatePoissonKernel_convolution_conjugatePoissonKernel {y s : ℝ≥0} (hy : 0 < y)
     (hs : 0 < s) :
     conjugatePoissonKernel y ⋆ conjugatePoissonKernel s = -cauchyPDFReal 0 (y + s) := by
