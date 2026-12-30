@@ -22,8 +22,6 @@ This file provides operations on an existing group extension.
   kernel term.
 * `GroupExtension.rightHom_eq_one_iff`: an element of the total group projects to `1` exactly
   when it comes from the kernel term.
-* `GroupExtension.exists_comp_rightHom_eq_iff`: a homomorphism out of the total group factors
-  through the projection exactly when it is trivial on the kernel term.
 * `GroupExtension.index_range_inl`: the image of the kernel term has index the cardinality of the
   quotient term, and `GroupExtension.finiteIndex_range_inl`: it has finite index if the quotient
   term is finite.
@@ -83,22 +81,6 @@ theorem mem_range_inl_iff_of_rightHom_eq {M E' : Type*} [Group M] [Group E']
     x ∈ S.inl.range ↔ y ∈ S'.inl.range := by
   rw [S.range_inl_eq_ker_rightHom, S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker,
     MonoidHom.mem_ker, h]
-
-/-- A homomorphism from the total group of an extension to a monoid factors through the projection
-to the quotient exactly when it is trivial on the kernel. -/
-@[to_additive /-- A homomorphism from the total group of an additive extension to an additive monoid
-factors through the projection to the quotient exactly when it is trivial on the kernel. -/]
-theorem exists_comp_rightHom_eq_iff {H : Type*} [Monoid H] (S : GroupExtension N E G)
-    {φ : E →* H} : (∃ ψ : G →* H, ψ.comp S.rightHom = φ) ↔ S.inl.range ≤ φ.ker := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨ψ, rfl⟩ _ ⟨n, rfl⟩
-    simp
-  · refine ⟨(QuotientGroup.lift _ φ h).comp S.quotientRangeInlEquivRight.symm.toMonoidHom, ?_⟩
-    ext e
-    have he : S.quotientRangeInlEquivRight.symm (S.rightHom e) = (e : E ⧸ S.inl.range) := by
-      rw [MulEquiv.symm_apply_eq]
-      simp [quotientRangeInlEquivRight]
-    simp [he]
 
 /-- Evaluating the underlying section of a splitting agrees with evaluating the splitting. -/
 @[simp]

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.GroupTheory.GroupExtension.Basic
 import TauCeti.GroupTheory.Index.Map
 import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.Existence
@@ -24,9 +25,10 @@ Let `L/K` be a finite Galois extension of number fields. If `M/L` is a finite ex
 Galois over `K`, then a homomorphism `φ` from `W_{L/K}` can be composed with the transition map
 `W_{M/K} → W_{L/K}`. This file proves that `φ` has open kernel exactly when, for some `M`, this
 composite is the inflation of a homomorphism from the Galois group `Gal(M/K)`, and that `φ` then has
-finite image. So the continuous homomorphisms with finite image from the relative Weil groups of `K`
-are those that come from finite Galois groups over `K`. The target of `φ` is any monoid, so the
-statements apply to representations, as homomorphisms to the endomorphisms of a module.
+finite image. Here the target of `φ` is any monoid, so the statement applies to representations, as
+homomorphisms to the endomorphisms of a module. If the target has a `T₁` topology, then the
+continuous homomorphisms with finite image from the relative Weil groups of `K` are those that come
+from finite Galois groups over `K`.
 
 On `C_M` the transition map is the norm `C_M → C_L`, so the composite is inflated from `Gal(M/K)`
 exactly when `φ` is trivial on the norm group `N_{M/L}(C_M)`. By the existence theorem of global
@@ -86,26 +88,25 @@ theorem exists_comp_rightHom_eq_comp_relativeGlobalWeilTransition_iff
         φ.comp (relativeGlobalWeilTransition K L M : _ →* RelativeGlobalWeilGroup K L)) ↔
       (ideleClassNormMap L M : IdeleClassGroup (𝓞 M) M →* IdeleClassGroup (𝓞 L) L).range ≤
         (φ.comp (relativeGlobalWeilExtension K L).inl).ker := by
-  rw [GroupExtension.exists_comp_rightHom_eq_iff, MonoidHom.range_eq_map, MonoidHom.range_eq_map,
-    Subgroup.map_le_iff_le_comap, Subgroup.map_le_iff_le_comap, MonoidHom.comap_ker,
-    MonoidHom.comap_ker]
   have h : (φ.comp (relativeGlobalWeilTransition K L M : _ →* RelativeGlobalWeilGroup K L)).comp
         (relativeGlobalWeilExtension K M).inl =
       (φ.comp (relativeGlobalWeilExtension K L).inl).comp (ideleClassNormMap L M) := by
     ext c
     simp
-  rw [h]
+  have hs := (relativeGlobalWeilExtension K M).rightHom_surjective
+  rw [MonoidHom.range_le_ker_iff, ← h, ← MonoidHom.range_le_ker_iff,
+    GroupExtension.range_inl_eq_ker_rightHom, ← MonoidHom.existsUnique_comp_eq_iff_ker_le _ _ hs]
+  exact ⟨fun ⟨ψ, hψ⟩ ↦ ⟨ψ, hψ, fun _ h' ↦ (MonoidHom.cancel_right hs).1 (h'.trans hψ.symm)⟩,
+    ExistsUnique.exists⟩
 
 /-- A homomorphism `φ` from `W_{L/K}` to a monoid has open kernel exactly when its restriction to
 `C_L` does. -/
 theorem isOpen_ker_comp_inl_relativeGlobalWeilExtension_iff
     (φ : RelativeGlobalWeilGroup K L →* H) :
     IsOpen ((φ.comp (relativeGlobalWeilExtension K L).inl).ker : Set (IdeleClassGroup (𝓞 L) L)) ↔
-      IsOpen (φ.ker : Set (RelativeGlobalWeilGroup K L)) := by
+      IsOpen (φ.ker : Set (RelativeGlobalWeilGroup K L)) :=
   have hinl := isOpenEmbedding_inl_relativeGlobalWeilExtension K L
-  rw [← MonoidHom.comap_ker]
-  exact ⟨fun h ↦ Subgroup.isOpen_mono (Subgroup.map_comap_le _ _) (hinl.isOpenMap _ h),
-    fun h ↦ h.preimage hinl.continuous⟩
+  φ.isOpen_ker_comp_iff hinl.continuous hinl.isOpenMap
 
 /-- **Homomorphisms with open kernel from the relative Weil group come from Galois groups.** A
 homomorphism `φ` from `W_{L/K}` to a monoid has open kernel exactly when there is a finite extension
