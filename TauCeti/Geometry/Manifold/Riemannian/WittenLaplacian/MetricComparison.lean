@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Count
 import TauCeti.Geometry.Manifold.Morse.IsometricChart
-import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.ExactRank
 import TauCeti.Geometry.Manifold.Riemannian.L2Form.MetricComparison
+import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.ExactRank
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.MinMax
 
 /-!
@@ -29,7 +29,7 @@ proportional to `t`, with factors given by the eigenvalues of the Hessian relati
 The count is transferred from one metric to another. The Witten differential `d_t` does not depend
 on the metric, and the `L²` norms of two metrics `g` and `g'` on smooth forms are equivalent with
 constants that depend neither on `f` nor on `t`
-(`TauCeti.exists_norm_toL2Form_le_mul_norm_toL2Form`). By
+(`Bundle.ContMDiffRiemannianMetric.exists_norm_toL2Form_le_mul_norm_toL2Form`). By
 `TauCeti.norm_sq_wittenExtDerivₗ_le_of_mem_map_pointSpectralSubspace` and
 `TauCeti.finrank_le_finrank_map_wittenExtDerivₗ_pointSpectralSubspace`, the rank of `d_t` on the
 eigenforms with eigenvalue at most `c` is the largest dimension of a space `V` of `d_t`-exact forms
@@ -37,16 +37,17 @@ such that `‖d_t α‖² ≤ c ‖α‖²` whenever `d_t α ∈ V`. So there is
 metrics, such that the rank for `g` at the level `c` is at most the rank for `g'` at the level
 `K c`. The number of eigenvalues at most `c` in degree `k` is the `k`-th Betti number plus the ranks
 of `d_t` in the degrees `k - 1` and `k`, so it obeys the same comparison
-(`TauCeti.exists_finrank_pointSpectralSubspace_wittenLaplacian_Iic_le`). This follows Dodziuk's
-treatment of the Hodge Laplacian; that `K` does not depend on `t` is what makes it useful here.
-Comparing the given metric in both directions with one that is Euclidean near the critical points
-gives the count.
+(`Bundle.ContMDiffRiemannianMetric.exists_finrank_pointSpectralSubspace_wittenLaplacian_Iic_le`).
+This follows Dodziuk's treatment of the Hodge Laplacian; that `K` does not depend on `t` is what
+makes it useful here. Comparing the given metric in both directions with one that is Euclidean near
+the critical points gives the count.
 
 ## Main results
 
-* `TauCeti.exists_finrank_pointSpectralSubspace_wittenLaplacian_Iic_le`: for two metrics `g` and
-  `g'` there is `K > 0` such that, for all `f`, all `t` and all `c ≥ 0`, the Witten Laplacian of `g`
-  has at most as many eigenvalues in `[0, c]` as that of `g'` has in `[0, K c]`.
+* `Bundle.ContMDiffRiemannianMetric.exists_finrank_pointSpectralSubspace_wittenLaplacian_Iic_le`:
+  for two metrics `g` and `g'` there is `K > 0` such that, for all `f`, all `t` and all `c ≥ 0`, the
+  Witten Laplacian of `g` has at most as many eigenvalues in `[0, c]` as that of `g'` has in
+  `[0, K c]`.
 * `L2Form.exists_eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot`:
   Witten's count and the linear gap for an arbitrary metric, for the operator on `L²` forms.
 * `exists_eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot`: the same
@@ -65,23 +66,13 @@ public section
 
 noncomputable section
 
-open Bundle Filter Module Set
+open Bundle Filter Module Set TauCeti
 open scoped Manifold ContDiff
-
-namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] {m k l : ℕ}
 
-omit [T2Space M] [CompactSpace M] in
-/-- In the top degree the Witten differential vanishes. -/
-private theorem wittenExtDerivₗ_eq_zero_of_add_zero_eq
-    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m)) (hk : k + 0 = m)
-    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (t : ℝ) :
-    wittenExtDerivₗ (I := 𝓘(ℝ, CoordinateSpace n)) f t k = 0 := by
-  ext α x
-  have hm : finrank ℝ (CoordinateSpace n) = m := (o.fact_finrank_tangentSpace x).out
-  rw [SmoothForm.eq_zero_of_finrank_lt (by omega) (wittenExtDerivₗ f t k α), LinearMap.zero_apply]
+namespace TauCeti
 
 /-- The span of the smooth eigenforms of the Witten Laplacian of the metric `g` with eigenvalue at
 most `c`. -/
@@ -118,14 +109,28 @@ private theorem exists_finrank_map_wittenExtDerivₗ_lowSpace_le
         finrank ℝ ((lowSpace g' o hkl f t c').map (wittenExtDerivₗ f t k)) := by
   rcases l with _ | l
   · refine ⟨1, one_pos, fun f t c _ c' _ ↦ ?_⟩
-    rw [wittenExtDerivₗ_eq_zero_of_add_zero_eq o hkl f t, Submodule.map_zero, Submodule.map_zero]
+    -- In the top degree `d_t = 0`. The orientation gives the dimension at each point of `M`.
+    have hd : wittenExtDerivₗ (I := 𝓘(ℝ, CoordinateSpace n)) f t k = 0 := by
+      ext α x
+      have hm : finrank ℝ (CoordinateSpace n) = m := (o.fact_finrank_tangentSpace x).out
+      rw [wittenExtDerivₗ_eq_zero_of_finrank_le (by omega)]
+    rw [hd, Submodule.map_zero, Submodule.map_zero]
   have hkl₁ : k + 1 + l = m := by omega
   borelize M
   have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  obtain ⟨A, hA, hAle⟩ := exists_norm_toL2Form_le_mul_norm_toL2Form g' g k
-  obtain ⟨B, hB, hBle⟩ := exists_norm_toL2Form_le_mul_norm_toL2Form g g' (k + 1)
+  obtain ⟨A, hA, hAle⟩ := g'.exists_norm_toL2Form_le_mul_norm_toL2Form g k
+  obtain ⟨B, hB, hBle⟩ := g.exists_norm_toL2Form_le_mul_norm_toL2Form g' (k + 1)
   refine ⟨(B * A) ^ 2, by positivity, fun f t c hc c' hc' ↦ ?_⟩
   have := finiteDimensional_lowSpace g o hkl f t c
+  -- The estimate for `x = ‖d_t α‖'`, `y = ‖d_t α‖`, `a = ‖α‖`, `b = ‖α‖'`, primes marking `g'`.
+  have key {x y a b : ℝ} (hx : 0 ≤ x) (ha : 0 ≤ a) (hxy : x ≤ B * y) (hya : y ^ 2 ≤ c * a ^ 2)
+      (hab : a ≤ A * b) : x ^ 2 ≤ c' * b ^ 2 :=
+    calc x ^ 2 ≤ (B * y) ^ 2 := by gcongr
+      _ = B ^ 2 * y ^ 2 := by ring
+      _ ≤ B ^ 2 * (c * a ^ 2) := by gcongr
+      _ ≤ B ^ 2 * (c * (A * b) ^ 2) := by gcongr
+      _ = (B * A) ^ 2 * c * b ^ 2 := by ring
+      _ ≤ c' * b ^ 2 := by gcongr
   -- On the `d_t`-exact part of the small complex of `g`, `‖d_t α‖² ≤ c ‖α‖²` for the norms of `g`.
   have hg := fun α ↦
     letI : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
@@ -135,14 +140,9 @@ private theorem exists_finrank_map_wittenExtDerivₗ_lowSpace_le
     ⟨g'.toRiemannianMetric⟩
   refine finrank_le_finrank_map_wittenExtDerivₗ_pointSpectralSubspace o f t hkl₁ hkl
     LinearMap.map_le_range fun α hα ↦ ?_
-  have h₁ := pow_le_pow_left₀ (norm_nonneg _) (hBle (wittenExtDerivₗ f t k α)) 2
-  have h₂ := pow_le_pow_left₀ (norm_nonneg _) (hAle α) 2
-  refine h₁.trans ?_
-  rw [mul_pow]
-  refine (mul_le_mul_of_nonneg_left ((hg α hα).trans (mul_le_mul_of_nonneg_left h₂ hc))
-    (sq_nonneg B)).trans ?_
-  rw [mul_pow, ← mul_assoc, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
+  exact key (norm_nonneg _) (norm_nonneg _) (hBle _) (hg α hα) (hAle α)
+
+end TauCeti
 
 /-- **Comparison of the eigenvalues for two metrics.** Let `g` and `g'` be two Riemannian metrics on
 a compact oriented manifold without boundary. There is `K > 0` such that for every smooth function
@@ -150,7 +150,7 @@ a compact oriented manifold without boundary. There is `K > 0` such that for eve
 eigenvalue at most `c` span a space of dimension at most that of the span of the eigenforms of the
 Witten Laplacian of `g'` with eigenvalue at most `K c`. The constant `K` does not depend on `f`
 or on `t`. -/
-theorem exists_finrank_pointSpectralSubspace_wittenLaplacian_Iic_le
+theorem Bundle.ContMDiffRiemannianMetric.exists_finrank_pointSpectralSubspace_wittenLaplacian_Iic_le
     (g g' : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x))
     (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m)) (hkl : k + l = m) :
@@ -188,6 +188,8 @@ theorem exists_finrank_pointSpectralSubspace_wittenLaplacian_Iic_le
         (mem_Iic.2 (mul_nonneg (hK.le.trans (le_max_left K K')) hc))
     refine hg.le.trans ((Nat.add_le_add (Nat.add_le_add_left (hle' f t hc _ ?_) _)
       (hle f t hc _ ?_)).trans hg'.ge) <;> gcongr <;> simp
+
+namespace TauCeti
 
 /-- For a Morse function there is a metric, Euclidean near the critical points, whose small complex
 has the dimension `c_k` in degree `k` at every fixed level and at the level `t`, for large `t`. -/
@@ -251,8 +253,10 @@ theorem L2Form.exists_eventually_finrank_pointSpectralSubspace_wittenLaplacian_I
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
     ⟨g.toRiemannianMetric⟩
   obtain ⟨g', hg'⟩ := exists_eventually_finrank_lowSpace_eq o hf hkl
-  obtain ⟨K, hK, hle⟩ := exists_finrank_pointSpectralSubspace_wittenLaplacian_Iic_le g g' o hkl
-  obtain ⟨K', hK', hle'⟩ := exists_finrank_pointSpectralSubspace_wittenLaplacian_Iic_le g' g o hkl
+  obtain ⟨K, hK, hle⟩ :=
+    g.exists_finrank_pointSpectralSubspace_wittenLaplacian_Iic_le g' o hkl
+  obtain ⟨K', hK', hle'⟩ :=
+    g'.exists_finrank_pointSpectralSubspace_wittenLaplacian_Iic_le g o hkl
   refine ⟨K⁻¹, inv_pos.2 hK, fun ε hε ↦ ?_⟩
   filter_upwards [hg' (K'⁻¹ * ε) (by positivity), eventually_ge_atTop (K * ε),
     eventually_ge_atTop 0] with t ⟨hlow, hup⟩ hεt ht

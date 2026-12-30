@@ -55,6 +55,7 @@ open scoped Manifold ContDiff InnerProductSpace
 namespace TauCeti
 
 open compactlySupportedForms (toL2Form ofCompactSpace coe_ofCompactSpace
+  inner_toL2Form_ofCompactSpace_wittenExtDerivₗ
   integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form
   integralTopForm_inner_self_smul_riemannianVolumeForm_eq_norm_toL2Form_sq)
 
@@ -74,41 +75,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceWittenExactRank :
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
     (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
-
-/-- On a closed manifold, `⟪d_t α, β⟫ = ⟪α, d_t^* β⟫` in `L²` for smooth forms. -/
-private theorem inner_wittenExtDerivₗ (hkl : k + 1 + l = m)
-    (α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k)
-    (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
-    ⟪toL2Form _ M (k + 1) (ofCompactSpace _ M (k + 1) (wittenExtDerivₗ f t k α)),
-        toL2Form _ M (k + 1) (ofCompactSpace _ M (k + 1) β)⟫_ℝ =
-      ⟪toL2Form _ M k (ofCompactSpace _ M k α),
-        toL2Form _ M k (ofCompactSpace _ M k (wittenCodifferential o f t hkl β))⟫_ℝ := by
-  have h := compactlySupportedForms.inner_toL2Form_wittenExtDerivₗ o f t hkl
-    (ofCompactSpace _ M k α) (ofCompactSpace _ M (k + 1) β)
-  convert h using 4 <;> exact Subtype.ext (by simp)
-
-omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M]
-  [CompactSpace M] in
-/-- `Δ_t β = d_t d_t^* β` for a `d_t`-closed form `β` of positive degree. -/
-private theorem wittenLaplacian_eq_of_wittenExtDerivₗ_eq_zero (hkl : k + 1 + l = m)
-    {β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} (hβ : wittenExtDerivₗ f t (k + 1) β = 0) :
-    wittenLaplacian o f t hkl β = wittenExtDerivₗ f t k (wittenCodifferential o f t hkl β) := by
-  rcases l with _ | l
-  · exact wittenLaplacian_add_one_zero o f t hkl β
-  · rw [wittenLaplacian_add_one_add_one o f t hkl (by omega), hβ, map_zero, zero_add]
-
-omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M]
-  [CompactSpace M] in
-/-- `Δ_t α = d_t^* d_t α` for a form `α` in the image of `d_t^*`. -/
-private theorem wittenLaplacian_wittenCodifferential_eq (hkl : k + 1 + l = m)
-    (hkl' : k + (l + 1) = m) (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
-    wittenLaplacian o f t hkl' (wittenCodifferential o f t hkl β) =
-      wittenCodifferential o f t hkl
-        (wittenExtDerivₗ f t k (wittenCodifferential o f t hkl β)) := by
-  rcases k with _ | k
-  · exact wittenLaplacian_zero_add_one o f t hkl' hkl _
-  · rw [wittenLaplacian_add_one_add_one o f t hkl' hkl,
-      wittenCodifferential_wittenCodifferential, map_zero, add_zero]
 
 /-- The quadratic form of `Δ_t` is at most `c` on the sums of eigenforms with eigenvalue at
 most `c`. -/
@@ -150,8 +116,8 @@ theorem norm_sq_wittenExtDerivₗ_le_of_mem_map_pointSpectralSubspace (hkl : k +
   rw [hβα] at hw
   have h1 := inner_wittenLaplacian_le_of_mem_pointSpectralSubspace o f t hkl hw
   rw [wittenLaplacian_eq_of_wittenExtDerivₗ_eq_zero o f t hkl (by simp),
-    inner_wittenExtDerivₗ o f t hkl, real_inner_self_eq_norm_sq] at h1
-  have h2 := inner_wittenExtDerivₗ o f t hkl α (wittenExtDerivₗ f t k α)
+    inner_toL2Form_ofCompactSpace_wittenExtDerivₗ o f t hkl, real_inner_self_eq_norm_sq] at h1
+  have h2 := inner_toL2Form_ofCompactSpace_wittenExtDerivₗ o f t hkl α (wittenExtDerivₗ f t k α)
   rw [real_inner_self_eq_norm_sq] at h2
   have h3 := real_inner_le_norm (toL2Form _ M k (ofCompactSpace _ M k α))
     (toL2Form _ M k (ofCompactSpace _ M k
@@ -169,19 +135,6 @@ theorem norm_sq_wittenExtDerivₗ_le_of_mem_map_pointSpectralSubspace (hkl : k +
     _ = a ^ 2 * d ^ 2 := by ring
     _ ≤ a ^ 2 * (c * w ^ 2) := by gcongr
     _ = c * a ^ 2 * w ^ 2 := by ring
-
-omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] in
-/-- Every `d_t`-exact form is `d_t` of a form in the image of `d_t^*`. -/
-private theorem range_wittenExtDerivₗ_le_map_range_wittenCodifferential (hkl : k + 1 + l = m) :
-    LinearMap.range (wittenExtDerivₗ f t k : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k →ₗ[ℝ] _) ≤
-      (LinearMap.range (wittenCodifferential o f t hkl)).map (wittenExtDerivₗ f t k) := by
-  rintro _ ⟨α, rfl⟩
-  have hkl' : k + (l + 1) = m := by omega
-  obtain ⟨h, hh, β, hβ⟩ := exists_mem_wittenHarmonicForms_wittenLaplacian_eq_sub o f t hkl' α
-  refine ⟨_, ⟨wittenExtDerivₗ f t k β, rfl⟩, ?_⟩
-  rw [← wittenLaplacian_eq_of_wittenExtDerivₗ_eq_zero o f t hkl (by simp),
-    wittenLaplacian_wittenExtDerivₗ o f t hkl hkl', hβ, map_sub,
-    wittenExtDerivₗ_eq_zero_of_mem_wittenHarmonicForms o f t hkl' hh, sub_zero]
 
 /-- **Orthogonality of coexact and closed forms.** Let `u` be in the image of `d_t^*` and let `z` be
 `d_t`-closed. If the quadratic form of `Δ_t` is at most `c ‖z‖²` at `z` and `‖d_t u‖² ≤ c ‖u‖²`,
@@ -206,7 +159,8 @@ private theorem inner_wittenLaplacian_add_le (hkl : k + 1 + l = m) (hkl' : k + (
       (γ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
       ⟪toL2Form _ M k (ofCompactSpace _ M k z),
         toL2Form _ M k (ofCompactSpace _ M k (wittenCodifferential o f t hkl γ))⟫_ℝ = 0 := by
-    rw [← inner_wittenExtDerivₗ o f t hkl, hz, map_zero, map_zero, inner_zero_left]
+    rw [← inner_toL2Form_ofCompactSpace_wittenExtDerivₗ o f t hkl, hz, map_zero, map_zero,
+      inner_zero_left]
   have hzu := horth z hz β
   rw [hβ] at hzu
   have huz := (real_inner_comm _ _).trans hzu
@@ -215,12 +169,15 @@ private theorem inner_wittenLaplacian_add_le (hkl : k + 1 + l = m) (hkl' : k + (
   have hΔzu := horth _ hΔz β
   rw [hβ] at hΔzu
   have hΔuz := (real_inner_comm _ _).trans (horth z hz (wittenExtDerivₗ f t k u))
-  have hΔuu := inner_wittenExtDerivₗ o f t hkl u (wittenExtDerivₗ f t k u)
-  rw [real_inner_comm, real_inner_self_eq_norm_sq] at hΔuu
-  rw [map_add, hΔu]
-  simp only [map_add, inner_add_left, inner_add_right, ← real_inner_self_eq_norm_sq] at huc hzc ⊢
-  rw [real_inner_self_eq_norm_sq, hΔuu, real_inner_comm] at huc
-  rw [hzu, huz, hΔzu, hΔuz]
+  have hΔuu : ⟪toL2Form _ M k (ofCompactSpace _ M k
+        (wittenCodifferential o f t hkl (wittenExtDerivₗ f t k u))),
+      toL2Form _ M k (ofCompactSpace _ M k u)⟫_ℝ =
+      ‖toL2Form _ M (k + 1) (ofCompactSpace _ M (k + 1) (wittenExtDerivₗ f t k u))‖ ^ 2 :=
+    (real_inner_comm _ _).trans <|
+      (inner_toL2Form_ofCompactSpace_wittenExtDerivₗ o f t hkl u _).symm.trans
+        (real_inner_self_eq_norm_sq _)
+  simp only [map_add, hΔu, inner_add_left, inner_add_right, norm_add_sq_real, hΔuu, huz, hΔzu,
+    hΔuz]
   linarith
 
 /-- **A lower bound for the rank of the Witten differential on the low-lying eigenforms.** Let `V`
@@ -242,7 +199,7 @@ theorem finrank_le_finrank_map_wittenExtDerivₗ_pointSpectralSubspace (hkl : k 
   set E := Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl') (Iic c)
   have : FiniteDimensional ℝ E :=
     finiteDimensional_pointSpectralSubspace_wittenLaplacian o f t hkl' bddAbove_Iic
-  let d : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k →ₗ[ℝ] _ := wittenExtDerivₗ f t k
+  set d := wittenExtDerivₗ f t k
   -- The forms `u` in the image of `d_t^*` with `d_t u ∈ V`; `d_t` maps them bijectively onto `V`.
   let U := LinearMap.range (wittenCodifferential o f t hkl) ⊓ V.comap d
   have hU : U ⊓ LinearMap.ker d = ⊥ := by
@@ -251,8 +208,7 @@ theorem finrank_le_finrank_map_wittenExtDerivₗ_pointSpectralSubspace (hkl : k 
     exact wittenCodifferential_eq_zero_of_wittenExtDerivₗ_wittenCodifferential_eq_zero o f t hkl hβ
   have hUV : U.map d = V := by
     refine le_antisymm (Submodule.map_le_iff_le_comap.2 inf_le_right) fun v hv ↦ ?_
-    obtain ⟨u, hu, rfl⟩ :=
-      range_wittenExtDerivₗ_le_map_range_wittenCodifferential o f t hkl (hV hv)
+    obtain ⟨u, hu, rfl⟩ := (map_wittenExtDerivₗ_range_wittenCodifferential o f t hkl).ge (hV hv)
     exact ⟨u, ⟨hu, hv⟩, rfl⟩
   have : FiniteDimensional ℝ U := by
     refine Module.Finite.of_injective (d.restrict (p := U) (q := V) fun u hu ↦ hu.2) ?_
@@ -277,7 +233,6 @@ theorem finrank_le_finrank_map_wittenExtDerivₗ_pointSpectralSubspace (hkl : k 
     simpa only [coe_ofCompactSpace] using h
   rw [hinf, finrank_bot] at hsup
   rw [hU, finrank_bot, hUV] at hdimU
-  change _ ≤ finrank ℝ (E.map d)
   omega
 
 end TauCeti
