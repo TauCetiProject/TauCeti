@@ -18,6 +18,7 @@ import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Logic.Equiv.Basic
+import TauCeti.Order.MinMax
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
@@ -557,6 +558,17 @@ theorem prod_symmetric_pairs {α G : Type*} [Fintype α] [LinearOrder α] [CommM
     ← prod_subtype {p : α × α | p.1 < p.2} (by simp) fun p ↦ g p.1 p.2 ^ 2]
   simp only [Prod.fst_swap, Prod.snd_swap, hs _ (Prod.fst _), pow_two]
 
+/-- A symmetric product over increasing pairs is invariant under arbitrary reindexing. -/
+@[to_additive /-- A symmetric sum over increasing pairs is invariant under arbitrary reindexing. -/]
+theorem prod_increasingPairs_comp_equiv {ι κ M : Type*} [Fintype ι] [Fintype κ]
+    [LinearOrder ι] [LinearOrder κ] [CommMonoid M] (e : ι ≃ κ) (f : κ → κ → M)
+    (hf : ∀ i j, f i j = f j i) :
+    ∏ p : {p : ι × ι // p.1 < p.2}, f (e p.val.1) (e p.val.2) =
+      ∏ p : {p : κ × κ // p.1 < p.2}, f p.val.1 p.val.2 := by
+  refine Fintype.prod_equiv e.increasingPairCongr _ _ ?_
+  rintro ⟨⟨i, j⟩, _⟩
+  rcases le_total (e i) (e j) with h | h <;> simp [h, hf]
+
 /-- **A product over the increasing pairs of a symmetric function is permutation invariant:**
 for symmetric `f`, `∏_{i<j} f (σ i) (σ j) = ∏_{i<j} f i j` for every permutation `σ`. -/
 @[to_additive /-- **A sum over the increasing pairs of a symmetric function is permutation
@@ -566,23 +578,15 @@ theorem prod_prod_Ioi_comp_perm {ι M : Type*} [LinearOrder ι] [Fintype ι]
     [LocallyFiniteOrderTop ι] [CommMonoid M] (f : ι → ι → M) (σ : Equiv.Perm ι)
     (hf : ∀ i j, f i j = f j i) :
     ∏ i, ∏ j ∈ Ioi i, f (σ i) (σ j) = ∏ i, ∏ j ∈ Ioi i, f i j := by
-  rw [prod_sigma', prod_sigma']
-  refine prod_nbij' (fun x ↦ ⟨min (σ x.1) (σ x.2), max (σ x.1) (σ x.2)⟩)
-    (fun y ↦ ⟨min (σ.symm y.1) (σ.symm y.2), max (σ.symm y.1) (σ.symm y.2)⟩) ?_ ?_ ?_ ?_ ?_
-  all_goals
-    rintro ⟨a, b⟩ h
-    simp only [mem_sigma, mem_univ, mem_Ioi, true_and] at h ⊢
-  · rcases lt_or_gt_of_ne (σ.injective.ne h.ne) with hab | hab
-    · simpa [hab.le] using hab
-    · simpa [hab.le] using hab
-  · rcases lt_or_gt_of_ne (σ.symm.injective.ne h.ne) with hab | hab
-    · simpa [hab.le] using hab
-    · simpa [hab.le] using hab
-  · rcases le_total (σ a) (σ b) with hab | hab <;> simp [hab, h.le]
-  · rcases le_total (σ.symm a) (σ.symm b) with hab | hab <;> simp [hab, h.le]
-  · rcases le_total (σ a) (σ b) with hab | hab
-    · simp [hab]
-    · simp [hab, hf]
+  have convertPairs (g : ι → ι → M) :
+      ∏ p : {p : ι × ι // p.1 < p.2}, g p.val.1 p.val.2 = ∏ i, ∏ j ∈ Ioi i, g i j := by
+    rw [← prod_subtype {p : ι × ι | p.1 < p.2} (by simp) (fun p ↦ g p.1 p.2),
+      prod_filter, Fintype.prod_prod_type]
+    refine prod_congr rfl fun i _ ↦ ?_
+    dsimp only
+    rw [← prod_filter, filter_lt_eq_Ioi]
+  rw [← convertPairs (fun i j ↦ f (σ i) (σ j)), ← convertPairs f]
+  exact prod_increasingPairs_comp_equiv σ f hf
 
 /-- **An off-diagonal pairing against an antisymmetric kernel, folded onto increasing pairs.**
 Summing `u i * ∑ j ∈ univ.erase i, k i j` folds onto strictly increasing pairs `i < j` as

@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.Prod
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.Order.MinMax
 import Mathlib.Tactic.Ring
 
 /-!
@@ -74,9 +73,8 @@ theorem inertDenom_comp_equiv [LinearOrder κ] (e : ι ≃ κ) (a : κ → R) (X
     inertDenom (a ∘ e) X = inertDenom a X := by
   unfold inertDenom
   refine congrArg₂ (· * ·) (Fintype.prod_equiv e _ _ fun _ => rfl) ?_
-  refine Fintype.prod_equiv e.increasingPairCongr _ _ ?_
-  rintro ⟨⟨i, j⟩, _⟩
-  rcases le_total (e i) (e j) with h | h <;> simp [h, mul_comm]
+  exact TauCeti.prod_increasingPairs_comp_equiv e (fun i j ↦ 1 - a i * a j * X ^ 2)
+    fun i j ↦ by rw [mul_comm (a i)]
 
 /-- An inert twist rescales the variable in both the linear and quadratic factors. -/
 theorem inertDenom_twist (a : ι → R) (X c : R) :
