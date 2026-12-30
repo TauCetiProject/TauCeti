@@ -8,7 +8,6 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
-import Mathlib.Algebra.Pointwise.Stabilizer
 
 /-!
 # Graded periodic lattice chains
@@ -21,9 +20,9 @@ of lattices that meets every homothety class of the chain.
 * `TauCeti.GLBuilding.GradedLatticeChain` is a nonempty chain of full lattices over a discrete
   valuation ring, stable under nonzero scalars of its fraction field, with a strictly
   decreasing real grading shifted by the normalized additive valuation.
-* `GradedLatticeChain.gradingGraph` pairs each chain member with its grade.
-* `GradedLatticeChain.stabilizer_gradingGraph_eq_iInf` computes the graph stabilizer as the
-  intersection of the stabilizers of any family in the chain whose scalar translates cover it.
+* Linear automorphisms act on graded chains by transporting lattices with their grades.
+* `GradedLatticeChain.stabilizer_eq_iInf` computes the graded chain stabilizer as the intersection
+  of the stabilizers of any family in the chain whose scalar translates cover it.
 
 ## References
 
@@ -61,64 +60,142 @@ namespace GradedLatticeChain
 variable {O K V : Type*} [CommRing O] [Field K] [Algebra O K] [AddCommGroup V] [Module O V]
   [Module K V] [IsScalarTower O K V]
 
-/-- A linear automorphism moves the lattice and leaves the grade coordinate unchanged. -/
-scoped instance : MulAction (V ≃ₗ[K] V) (fullLattices O K V × ℝ) where
-  smul g p := (g • p.1, p.2)
-  one_smul p := Prod.ext (one_smul _ p.1) rfl
-  mul_smul g h p := Prod.ext (mul_smul g h p.1) rfl
+variable [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K]
 
-/-- The action on a lattice and a real number changes only the lattice. -/
+/-- Equality of graded chains can be checked on the common chain. -/
+@[ext]
+theorem ext {C D : GradedLatticeChain O K V} (hc : C.chain = D.chain)
+    (hg : ∀ L ∈ C.chain, C.grade L = D.grade L) : C = D := by
+  have he : C.grade = D.grade := by
+    funext L
+    by_cases h : L ∈ C.chain
+    · exact hg L h
+    · rw [C.grade_eq_zero h, D.grade_eq_zero (hc ▸ h)]
+  cases C
+  cases D
+  congr
+
+variable (C : GradedLatticeChain O K V)
+
+attribute [simp] grade_smul
+
+/-- Homotheties preserve and reflect membership in the chain. -/
 @[simp]
-theorem smul_pair (g : V ≃ₗ[K] V) (L : fullLattices O K V) (r : ℝ) :
-    g • (L, r) = (g • L, r) :=
+theorem smul_mem_iff (t : Kˣ) {L : fullLattices O K V} : t • L ∈ C.chain ↔ L ∈ C.chain :=
+  ⟨fun h => by simpa only [inv_smul_smul] using C.smul_mem t⁻¹ h, C.smul_mem t⟩
+
+/-- On the chain, the grade reverses the order of inclusion. -/
+@[simp]
+theorem grade_le_grade_iff {L M : fullLattices O K V} (hL : L ∈ C.chain) (hM : M ∈ C.chain) :
+    C.grade L ≤ C.grade M ↔ M ≤ L := by
+  refine ⟨fun h => ?_, C.strictAntiOn.antitoneOn hM hL⟩
+  by_contra hn
+  have hlt := lt_of_le_not_ge ((C.isChain.total hL hM).resolve_right hn) hn
+  exact (C.strictAntiOn hL hM hlt).not_ge h
+
+/-- On the chain, grades detect strict inclusion in reverse order. -/
+@[simp]
+theorem grade_lt_grade_iff {L M : fullLattices O K V} (hL : L ∈ C.chain) (hM : M ∈ C.chain) :
+    C.grade L < C.grade M ↔ M < L := by
+  simp only [lt_iff_le_not_ge, C.grade_le_grade_iff hL hM, C.grade_le_grade_iff hM hL]
+
+/-- A grade determines at most one member of the chain. -/
+theorem grade_injOn : Set.InjOn C.grade C.chain :=
+  fun _ hL _ hM he => le_antisymm ((C.grade_le_grade_iff hM hL).mp he.ge)
+    ((C.grade_le_grade_iff hL hM).mp he.le)
+
+/-- A linear automorphism transports the chain and pulls the grade back by its inverse. -/
+instance : SMul (V ≃ₗ[K] V) (GradedLatticeChain O K V) where
+  smul g D := {
+    chain := g • D.chain
+    nonempty := Set.smul_set_nonempty.mpr D.nonempty
+    isChain := by
+      rw [← Set.image_smul]
+      refine IsChain.image_of_map_rel (· ≤ ·) (· ≤ ·) _ ?_ D.isChain
+      intro L M h
+      rw [← Subtype.coe_le_coe, fullLattices.val_linearEquiv_smul,
+        fullLattices.val_linearEquiv_smul, Submodule.pointwise_smul_le_pointwise_smul_iff,
+        Subtype.coe_le_coe]
+      exact h
+    smul_mem := by
+      intro t L h
+      rw [Set.mem_smul_set_iff_inv_smul_mem, smul_comm]
+      exact D.smul_mem t (Set.mem_smul_set_iff_inv_smul_mem.mp h)
+    grade := fun L => D.grade (g⁻¹ • L)
+    strictAntiOn := by
+      intro L hL M hM h
+      apply D.strictAntiOn (Set.mem_smul_set_iff_inv_smul_mem.mp hL)
+        (Set.mem_smul_set_iff_inv_smul_mem.mp hM)
+      rw [← Subtype.coe_lt_coe, fullLattices.val_linearEquiv_smul,
+        fullLattices.val_linearEquiv_smul, Submodule.pointwise_smul_lt_pointwise_smul_iff,
+        Subtype.coe_lt_coe]
+      exact h
+    grade_smul := by
+      intro t L h
+      rw [smul_comm, D.grade_smul t (Set.mem_smul_set_iff_inv_smul_mem.mp h)]
+    grade_eq_zero := fun h => D.grade_eq_zero (mt Set.mem_smul_set_iff_inv_smul_mem.mpr h) }
+
+/-- The underlying chain is the image under the linear automorphism. -/
+@[simp]
+theorem smul_chain (g : V ≃ₗ[K] V) : (g • C).chain = g • C.chain :=
   (rfl)
 
-variable [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K]
-  (C : GradedLatticeChain O K V)
+/-- Membership in the translated chain is tested on the inverse translate. -/
+@[simp↓]
+theorem mem_smul_chain (g : V ≃ₗ[K] V) {L : fullLattices O K V} :
+    L ∈ (g • C).chain ↔ g⁻¹ • L ∈ C.chain := by
+  rw [smul_chain, Set.mem_smul_set_iff_inv_smul_mem]
 
-/-- The graph of the grading restricted to the chain. -/
-def gradingGraph : Set (fullLattices O K V × ℝ) :=
-  {p | p.1 ∈ C.chain ∧ p.2 = C.grade p.1}
-
-/-- A pair belongs to the grading graph exactly when its lattice is in the chain
-and its second coordinate is the grade of that lattice. -/
+/-- The transported grade evaluates the original grade on the inverse translate. -/
 @[simp]
-theorem mem_gradingGraph {p : fullLattices O K V × ℝ} :
-    p ∈ C.gradingGraph ↔ p.1 ∈ C.chain ∧ p.2 = C.grade p.1 :=
-  Iff.rfl
+theorem smul_grade (g : V ≃ₗ[K] V) (L : fullLattices O K V) :
+    (g • C).grade L = C.grade (g⁻¹ • L) :=
+  (rfl)
+
+/-- Linear automorphisms act on graded periodic lattice chains. -/
+instance : MulAction (V ≃ₗ[K] V) (GradedLatticeChain O K V) where
+  one_smul D := by
+    apply ext
+    · rw [smul_chain, one_smul]
+    · intro L _
+      rw [smul_grade, inv_one, one_smul]
+  mul_smul g h D := by
+    apply ext
+    · simp only [smul_chain, mul_smul]
+    · intro L _
+      simp only [smul_grade, mul_inv_rev, mul_smul]
 
 /-- For a family of chain members whose scalar translates cover the chain, the stabilizer
-of the grading graph is the intersection of the stabilizers of the family members. -/
-theorem stabilizer_gradingGraph_eq_iInf {ι : Type*} (L : ι → fullLattices O K V)
+of the graded chain is the intersection of the stabilizers of the family members. -/
+theorem stabilizer_eq_iInf {ι : Type*} (L : ι → fullLattices O K V)
     (hL : ∀ i, L i ∈ C.chain)
     (hcover : ∀ M ∈ C.chain, ∃ (i : ι) (t : Kˣ), M = t • L i) :
-    MulAction.stabilizer (V ≃ₗ[K] V) C.gradingGraph =
+    MulAction.stabilizer (V ≃ₗ[K] V) C =
       ⨅ i, MulAction.stabilizer (V ≃ₗ[K] V) (L i) := by
   ext g
-  rw [Subgroup.mem_iInf, MulAction.mem_stabilizer_set]
+  rw [Subgroup.mem_iInf, MulAction.mem_stabilizer_iff]
   constructor
   · intro hg i
     rw [MulAction.mem_stabilizer_iff]
-    have hp := (hg (L i, C.grade (L i))).mpr (C.mem_gradingGraph.mpr ⟨hL i, rfl⟩)
-    rw [smul_pair] at hp
-    obtain ⟨hm, he⟩ := C.mem_gradingGraph.mp hp
-    by_contra hne
-    rcases C.isChain.lt_of_le hm (hL i) hne with h | h
-    · exact (C.strictAntiOn hm (hL i) h).ne he
-    · exact (C.strictAntiOn (hL i) hm h).ne he.symm
+    have hm : g • L i ∈ (g • C).chain := by simpa using hL i
+    have he : (g • C).grade (g • L i) = C.grade (L i) := by simp
+    rw [hg] at hm he
+    exact C.grade_injOn hm (hL i) he
   · intro hg
-    have hfix : ∀ M ∈ C.chain, g • M = M := by
+    have hfix : Set.EqOn (g • ·) id C.chain := by
       intro M hM
       obtain ⟨i, t, rfl⟩ := hcover M hM
-      rw [smul_comm, MulAction.mem_stabilizer_iff.mp (hg i)]
-    rintro ⟨M, r⟩
-    simp only [smul_pair, C.mem_gradingGraph]
-    constructor
-    · rintro ⟨hm, he⟩
-      have e : g • M = M := by simpa only [inv_smul_smul] using congrArg (g⁻¹ • ·) (hfix _ hm)
-      exact e ▸ ⟨hm, he⟩
-    · rintro ⟨hm, he⟩
-      exact (hfix M hm).symm ▸ ⟨hm, he⟩
+      rw [id_eq, ← MulAction.mem_stabilizer_iff, MulAction.stabilizer_smul_eq_right]
+      exact hg i
+    have hc : (g • C).chain = C.chain := by
+      rw [smul_chain, ← Set.image_smul]
+      exact hfix.image_eq_self
+    apply ext hc
+    intro M hM
+    rw [hc] at hM
+    have hm := hfix hM
+    rw [id_eq] at hm
+    rw [smul_grade, inv_smul_eq_iff.mpr hm.symm]
 
 end GradedLatticeChain
 end TauCeti.GLBuilding
