@@ -11,7 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Semidirect
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.AffineSpace
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.Unipotent
 
 /-!
 # Class numbers of parabolic subgroups

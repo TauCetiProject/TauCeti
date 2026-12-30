@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.Diagonal
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Parabolic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Semidirect
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Torus
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.AffineSpace
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.Unipotent
 
 /-!
 # Examples for class numbers
