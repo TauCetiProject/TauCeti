@@ -26,8 +26,6 @@ have integer values, so `Set.isLowerFace_sum_mul_sq` applies.
 
 ## Main results
 
-* `TauCeti.TopologicalCombinatorics.mem_convexHull_kuhnSimplex_iff_mem_Icc`: the slabs that cut out
-  the simplex of a cell.
 * `TauCeti.TopologicalCombinatorics.isLowerFace_of_mem_faces_kuhnComplex`: the faces of the Kuhn
   triangulation are lower faces of its vertices for these heights.
 * `TauCeti.TopologicalCombinatorics.isRegular_kuhnComplex`: the Kuhn triangulation is regular.
@@ -69,38 +67,6 @@ private def slabStart (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) :
       if σ.symm p.1 ≤ σ.symm p.2 then 0 else 1
 
 variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-
-/-- **The slabs of a staircase simplex.** A point lies in the simplex with base vector `v` and step
-order `σ` exactly when it has the coordinate sum of `v` and lies in the following slabs of width `1`
-between integer levels: its partial sums `zⱼ = x₀ + ⋯ + xⱼ` exceed the partial sums `bⱼ` of `v` by
-at least `0` and at most `1`, and the excess of `zᵢ - zⱼ` over `bᵢ - bⱼ` lies in `[0, 1]` if the
-step `i` is taken no later than the step `j`, and in `[-1, 0]` otherwise. -/
-theorem mem_convexHull_kuhnSimplex_iff_mem_Icc {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
-    {x : Fin (n + 1) → 𝕜} :
-    x ∈ convexHull 𝕜 (kuhnSimplex 𝕜 (v, σ) : Set (Fin (n + 1) → 𝕜)) ↔
-      ∑ i, x i = ∑ i, (v i : 𝕜) ∧
-      (∀ j : Fin n, prefixSum (j.val + 1) x ∈
-        Set.Icc ((prefixSum (j.val + 1) v : ℤ) : 𝕜) ((prefixSum (j.val + 1) v : ℤ) + 1)) ∧
-      ∀ i j : Fin n, prefixSum (i.val + 1) x - prefixSum (j.val + 1) x ∈
-        Set.Icc ((prefixSum (i.val + 1) v - prefixSum (j.val + 1) v -
-            if σ.symm i ≤ σ.symm j then 0 else 1 : ℤ) : 𝕜)
-          ((prefixSum (i.val + 1) v - prefixSum (j.val + 1) v -
-            if σ.symm i ≤ σ.symm j then 0 else 1 : ℤ) + 1) := by
-  rw [mem_convexHull_kuhnSimplex_iff]
-  refine and_congr_right fun _ ↦ and_congr_right fun hb ↦ ⟨fun h i j ↦ ?_, fun h k l hkl ↦ ?_⟩
-  · have hi := hb i
-    have hj := hb j
-    rw [Set.mem_Icc]
-    split_ifs with hij
-    · have := h hij
-      simp only [Equiv.apply_symm_apply, Int.cast_sub, Int.cast_zero] at this ⊢
-      constructor <;> linarith
-    · have := h (not_le.1 hij).le
-      simp only [Equiv.apply_symm_apply, Int.cast_sub, Int.cast_one] at this ⊢
-      constructor <;> linarith
-  · have := (h (σ k) (σ l)).1
-    simp only [Equiv.symm_apply_apply, hkl, ite_true, Int.cast_sub, Int.cast_zero] at this
-    linarith
 
 /-- The slabs of a staircase simplex, in terms of `partialSumFunction` and `slabStart`. -/
 private lemma mem_convexHull_kuhnSimplex_iff_forall_mem_Icc {v : Fin (n + 1) → ℤ}
