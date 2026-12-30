@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Bialgebra.TensorProduct
 
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.RingTheory.TensorProduct.Comm
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!

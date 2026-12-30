@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.Module.Braiding
 
-import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.TensorProduct.Comm
 
 /-!
 # Triangular R-matrices and the double braiding of bialgebra modules

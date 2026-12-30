@@ -111,7 +111,6 @@ ones, so the public `LinearMap.baseChange` API applies.
   `Algebra.TensorProduct.assoc_comp_includeLeft_comp_includeRight`,
   `Algebra.TensorProduct.assoc_comp_includeRight`: the associator restricted to each of the three
   tensor factors.
-* `Algebra.TensorProduct.comm_comm`: the flip of algebras is an involution.
 * `Algebra.TensorProduct.map_comm_comp_map_includeLeft`,
   `Algebra.TensorProduct.map_comm_comp_map_includeRight`: the flip of the first two factors
   after `includeLeft ⊗ id` or `includeRight ⊗ id`.
@@ -493,12 +492,6 @@ section MapInclude
 
 variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
   [Semiring C] [Algebra R C]
-
-/-- The flip of algebras is an involution. -/
-@[simp]
-theorem comm_comm (x : A ⊗[R] B) :
-    Algebra.TensorProduct.comm R B A (Algebra.TensorProduct.comm R A B x) = x := by
-  rw [← Algebra.TensorProduct.comm_symm, AlgEquiv.symm_apply_apply]
 
 /-- The flip of the first two factors after `includeLeft ⊗ id` is `includeRight ⊗ id`. -/
 theorem map_comm_comp_map_includeLeft :
