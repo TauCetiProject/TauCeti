@@ -9,13 +9,15 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Basic
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Owners of Kuhn staircase vertices
 
 The owner of an integer barycentric vector is its coordinate sum weighted by
 `n, n - 1, …, 0`, reduced modulo `n + 1`. Every staircase step increases this sum by one,
-so each owner occurs exactly once among the vertices of a Kuhn staircase.
+so each owner occurs exactly once among the vertices of a Kuhn staircase. `val_kuhnOwner` computes
+the owner as a remainder of integers.
 
 `kuhnVertexByOwner` indexes the same vertices by their owners. This allows a family of
 labellings, one for each owner, to be read at the vertex belonging to that owner; bijectivity
@@ -38,8 +40,18 @@ def kuhnOwner {n : ℕ} (x : Fin (n + 1) → ℤ) : Fin (n + 1) :=
 /-- Under the canonical identification with residues, the owner is the weighted sum. -/
 theorem finEquiv_kuhnOwner {n : ℕ} (x : Fin (n + 1) → ℤ) :
     ZMod.finEquiv (n + 1) (kuhnOwner x) =
-      ((∑ i, ((n : ℤ) - i.val) * x i : ℤ) : ZMod (n + 1)) := by
-  simp [kuhnOwner]
+      ((∑ i, ((n : ℤ) - i.val) * x i : ℤ) : ZMod (n + 1)) :=
+  (ZMod.finEquiv (n + 1)).apply_symm_apply _
+
+/-- The owner of `x` is the remainder of the weighted sum modulo `n + 1`. -/
+theorem val_kuhnOwner {n : ℕ} (x : Fin (n + 1) → ℤ) :
+    ((kuhnOwner x).val : ℤ) = (∑ i, ((n : ℤ) - i.val) * x i) % (n + 1 : ℕ) := by
+  rw [kuhnOwner, ZMod.finEquiv_symm_apply_val, ZMod.val_intCast]
+
+/-- The corner `a • e_n` of the simplex has owner `0`. -/
+@[simp] theorem kuhnOwner_single_last {n : ℕ} (a : ℤ) :
+    kuhnOwner (Pi.single (Fin.last n) a) = 0 := by
+  simp [kuhnOwner, Pi.single_apply]
 
 /-- Along a Kuhn staircase, the integer sum defining owners increases by the vertex index. -/
 theorem owner_weighted_sum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ)
