@@ -18,8 +18,8 @@ Let `Γ` be the tame group `⟨F, τ | F * τ * F⁻¹ = τ ^ q⟩`, and let `χ
 `χ F = q` and `χ τ = 1`. Let `ρ` be a representation of `Γ` on a finite `k`-module `V`. The
 cohomology of `Γ` is that of a complex `V → V × V → V`. This file proves that the range of the
 second differential is spanned by the vectors `γ • v - χ γ • v`. So `H²(Γ, V)` is the module of
-coinvariants of `V ⊗ χ⁻¹`. This is Tate duality in degree two: the dual of `H²(Γ, V)` is
-`H⁰(Γ, V^∨ ⊗ χ)`.
+coinvariants of `V ⊗ χ⁻¹`. This is the analogue of Tate duality in degree two for the abstract group
+`Γ`: the dual of `H²(Γ, V)` is `H⁰(Γ, V^∨ ⊗ χ)`.
 
 Now let `W` be an extension of `Γ` by a group `P` whose order is invertible in `k`, and let `V` be a
 representation of `W`. Suppose that `a : k` annihilates the coinvariants of `V ⊗ χ⁻¹`. Then

@@ -24,8 +24,9 @@ space at the identity, and let `𝔤` be its Lie algebra. Let `W` be an extensio
 Suppose that the `k`-algebra `A` corepresents the crossed cocycles of `W` with values in `G`. Let
 `K` be a field over `k`, and let `c` be a crossed cocycle over `K`, which is a point `x` of
 `Spec A`. This file proves that `Spec A` is formally smooth over `k` near `x` if the only linear
-form `ψ` on `K ⊗ 𝔤` with `ψ (Ad(c w) (w • z)) = χ w * ψ z` is zero. For Langlands parameters this is
-the condition `H⁰(W, 𝔤*(1)) = 0`, which is dual to `H²(W, 𝔤) = 0`.
+form `ψ` on `K ⊗ 𝔤` with `ψ (Ad(c w) (w • z)) = χ w * ψ z` is zero. If `χ` is written as a Tate
+twist, this is the condition `H⁰(W, 𝔤*(1)) = 0`. By duality it is equivalent to `H²(W, K ⊗ 𝔤) = 0`,
+for the group cohomology of the abstract group `W`.
 
 The proof does not use that `H²` commutes with base change. The condition says that the coinvariants
 of the twist of `K ⊗ 𝔤` by `χ⁻¹` are zero. Coinvariants commute with base change, so by Nakayama's

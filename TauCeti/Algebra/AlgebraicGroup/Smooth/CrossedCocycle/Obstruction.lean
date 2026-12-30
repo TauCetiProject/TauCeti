@@ -31,8 +31,11 @@ for the trivial action of `Γ` on `G`, the obstruction class itself is
 Now suppose that `A` corepresents the crossed cocycles, and that `c` is the universal crossed
 cocycle. Let `f` be an element of `A` such that `H²(Γ, N ⊗[A] (A ⊗ 𝔤)) = 0` for each `A`-module `N`
 on which `f` is surjective. Then the localization `A[1/f]` is formally smooth over `k`. So the
-scheme of crossed cocycles is formally smooth where the obstruction groups are zero. If `Γ` is the
-Weil group, these are the obstruction groups of the stack of Langlands parameters.
+scheme of crossed cocycles is formally smooth where the obstruction groups are zero.
+
+Here `Γ` is an abstract group, and `H²` is its group cohomology, without a topology. The main
+example is a discrete quotient of the discretized Weil group of a local field. This file does not
+compare these obstruction groups with the continuous cohomology of the Weil group.
 
 ## Main results
 

@@ -22,11 +22,16 @@ the class of an arithmetic Frobenius lift, then `χ` gives the Tate twist.
 This file gives a criterion for a point of the parameter scheme to be smooth over `k`. Let `L` be a
 field over `k`, and let `c` be a locally constant crossed cocycle with values in `G(L)`. If the only
 linear form `ψ` on `L ⊗ 𝔤` with `ψ (Ad(c w) (w • z)) = χ w * ψ z` is zero, then the parameter scheme
-is smooth at the point given by `c`. The condition is `H⁰(W_K⁰, 𝔤*(1)) = 0`, the vanishing of the
-Tate-twisted coadjoint invariants. By Tate duality it is equivalent to the vanishing of the
-obstruction group `H²(W_K⁰ / N, 𝔤)`, for each `N` on which `c` is trivial.
+is smooth at the point given by `c`. The condition is the vanishing of the Tate-twisted coadjoint
+invariants of `c`, which are written `H⁰(W_K⁰, 𝔤*(1))`.
 
-The converse is not proved here.
+The obstruction groups in the proof are those of the discrete groups `W_K⁰ / N`. Here `N` is an open
+subgroup of wild inertia that is normal in `W_K⁰` and acts trivially on `G`. If `c` is trivial on
+such an `N`, then `L ⊗ 𝔤` is a representation of `W_K⁰ / N`, and by duality the condition is
+equivalent to the vanishing of the group cohomology `H²(W_K⁰ / N, L ⊗ 𝔤)`.
+
+This file does not compare these groups with the continuous cohomology of the Weil group `W_K`, and
+it does not prove the converse of the criterion.
 
 ## Main results
 
