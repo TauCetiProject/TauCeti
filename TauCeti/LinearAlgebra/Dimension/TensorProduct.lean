@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RingTheory.Flat.Domain
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
@@ -22,16 +21,18 @@ because free modules are flat and `R` is a domain
 (`TensorProduct.map_injective_of_flat_flat_of_isDomain`). Over a field every subspace is free, so
 this computes the dimension of the tensor product of any two subspaces.
 
-For internal direct sum decompositions `M = ⨁ μ, V μ` and `N = ⨁ ν, W ν` over a field, indexed by
-an additive group, with finite-dimensional pieces, the sum over `μ` of the images of the
-`V μ ⊗ W (χ - μ)` has dimension `∑ᶠ μ, dim V μ · dim W (χ - μ)`
-(`DirectSum.IsInternal.finrank_iSup_map₂_mk_eq_finsum`). This is the dimension count behind the
-weight multiplicities of tensor products of weight modules.
+For internal direct sum decompositions `M = ⨁ μ, V μ` and `N = ⨁ ν, W ν` over a nontrivial
+commutative ring, indexed by an additive group, with finite free pieces, the sum over `μ` of the
+images of the `V μ ⊗ W (χ - μ)` has `finrank` equal to `∑ᶠ μ, finrank (V μ) * finrank (W (χ - μ))`
+(`DirectSum.IsInternal.finrank_iSup_map₂_mk_eq_finsum`). No domain is needed here, because
+`V μ ⊗ W ν → M ⊗ N` is injective for direct summands. Over a field this is the dimension count
+behind the weight multiplicities of tensor products of weight modules.
 -/
 
 public section
 
 open Module
+open scoped TensorProduct
 
 namespace Submodule
 
@@ -50,20 +51,31 @@ theorem finrank_map₂_tensorProductMk {R M N : Type*} [CommRing R] [IsDomain R]
 
 end Submodule
 
-/-- **Dimension of a graded piece of a tensor product.** For internal direct sum decompositions
-`V` of `M` and `W` of `N` over a field, indexed by an additive group and with finite-dimensional
-pieces, the sum over `μ` of the images of the `V μ ⊗ W (χ - μ)` has dimension
-`∑ᶠ μ, dim V μ · dim W (χ - μ)`. If infinitely many terms are nonzero, both sides are zero. -/
-theorem DirectSum.IsInternal.finrank_iSup_map₂_mk_eq_finsum {K M N G : Type*} [Field K]
-    [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] [AddGroup G] [DecidableEq G]
-    {V : G → Submodule K M} {W : G → Submodule K N} (hV : DirectSum.IsInternal V)
-    (hW : DirectSum.IsInternal W)
-    [∀ μ, FiniteDimensional K (V μ)] [∀ ν, FiniteDimensional K (W ν)] (χ : G) :
-    finrank K ↥(⨆ μ, Submodule.map₂ (TensorProduct.mk K M N) (V μ) (W (χ - μ))) =
-      ∑ᶠ μ, finrank K (V μ) * finrank K (W (χ - μ)) := by
+/-- **Rank of a graded piece of a tensor product.** For internal direct sum decompositions `V` of
+`M` and `W` of `N` over a nontrivial commutative ring, indexed by an additive group and with finite
+free pieces, the sum over `μ` of the images of the `V μ ⊗ W (χ - μ)` has `finrank` equal to
+`∑ᶠ μ, finrank (V μ) * finrank (W (χ - μ))`. If infinitely many terms are nonzero, both sides are
+zero. -/
+theorem DirectSum.IsInternal.finrank_iSup_map₂_mk_eq_finsum {R M N G : Type*} [CommRing R]
+    [Nontrivial R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddGroup G]
+    [DecidableEq G] {V : G → Submodule R M} {W : G → Submodule R N}
+    (hV : DirectSum.IsInternal V) (hW : DirectSum.IsInternal W)
+    [∀ μ, Module.Free R (V μ)] [∀ μ, Module.Finite R (V μ)]
+    [∀ ν, Module.Free R (W ν)] [∀ ν, Module.Finite R (W ν)] (χ : G) :
+    finrank R ↥(⨆ μ, Submodule.map₂ (TensorProduct.mk R M N) (V μ) (W (χ - μ))) =
+      ∑ᶠ μ, finrank R (V μ) * finrank R (W (χ - μ)) := by
+  let _ := hV.chooseDecomposition
+  let _ := hW.chooseDecomposition
+  -- The summand inclusions are split, so each image is isomorphic to `V μ ⊗ W (χ - μ)`.
+  let e (μ : G) : V μ ⊗[R] W (χ - μ) ≃ₗ[R]
+      Submodule.map₂ (TensorProduct.mk R M N) (V μ) (W (χ - μ)) :=
+    (LinearEquiv.ofInjective _ (TauCeti.DirectSum.mapIncl_injective V W μ (χ - μ))).trans
+      (LinearEquiv.ofEq _ _ (TensorProduct.range_mapIncl _ _))
+  have (μ : G) : Module.Free R (Submodule.map₂ (TensorProduct.mk R M N) (V μ) (W (χ - μ))) :=
+    .of_equiv (e μ)
   -- The images are among the summands of the decomposition of `M ⊗ N` indexed by pairs.
-  have hind : iSupIndep fun μ ↦ Submodule.map₂ (TensorProduct.mk K M N) (V μ) (W (χ - μ)) :=
+  have hind : iSupIndep fun μ ↦ Submodule.map₂ (TensorProduct.mk R M N) (V μ) (W (χ - μ)) :=
     (DirectSum.IsInternal.tensorProduct V W hV hW).submodule_iSupIndep.comp
       (f := fun μ ↦ (μ, χ - μ)) fun _ _ h ↦ congrArg Prod.fst h
   rw [TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind]
-  exact finsum_congr fun μ ↦ Submodule.finrank_map₂_tensorProductMk _ _
+  exact finsum_congr fun μ ↦ by rw [← (e μ).finrank_eq, Module.finrank_tensorProduct]

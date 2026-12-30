@@ -88,19 +88,11 @@ theorem map₂_mk_weightSpace_le (μ ν : Dual K H) :
       weightSpace R (M ⊗[K] N) (μ + ν) :=
   Submodule.map₂_le.2 fun _ hm _ hn ↦ tmul_mem_weightSpace_add hm hn
 
-/-- The pure tensors of weight vectors of two weight modules span their tensor product. -/
-theorem iSup_map₂_mk_weightSpace_eq_top (hM : ⨆ μ, weightSpace R M μ = ⊤)
-    (hN : ⨆ ν, weightSpace R N ν = ⊤) :
-    ⨆ (μ) (ν), Submodule.map₂ (TensorProduct.mk K M N) (weightSpace R M μ)
-      (weightSpace R N ν) = ⊤ := by
-  simp_rw [← Submodule.map₂_iSup_right]
-  rw [← Submodule.map₂_iSup_left, hM, hN, TensorProduct.map₂_mk_top_top_eq_top]
-
 /-- A tensor product of weight modules is a weight module. -/
 theorem iSup_weightSpace_tensorProduct_eq_top (hM : ⨆ μ, weightSpace R M μ = ⊤)
     (hN : ⨆ ν, weightSpace R N ν = ⊤) :
     ⨆ χ, weightSpace R (M ⊗[K] N) χ = ⊤ :=
-  top_unique <| (iSup_map₂_mk_weightSpace_eq_top hM hN).ge.trans <|
+  top_unique <| (iSup_map₂_mk_eq_top hM hN).ge.trans <|
     iSup₂_le fun μ ν ↦ (map₂_mk_weightSpace_le μ ν).trans (le_iSup _ (μ + ν))
 
 /-- **The weight spaces of a tensor product.** For weight modules `M` and `N`, the weight space

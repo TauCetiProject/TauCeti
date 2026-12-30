@@ -12,6 +12,7 @@ import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.LinearAlgebra.Dimension.TensorProduct
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Graded
 
 /-!
 # Tensor products of integrable modules over the quantized enveloping algebra
@@ -177,10 +178,9 @@ theorem IsTypeOneWeightModule.map_tensorEquiv_weightSpace (hM : IsTypeOneWeightM
   -- The spaces `M_a ⊗ N_b` span `M ⊗ N`, so a joint eigenspace is the sum of those it contains.
   have htop : ⨆ χ : Y → K, ⨆ (p : X × X) (_ : (fun y => q ^ D.pairing (p.1 + p.2) y) = χ), S p =
       ⊤ := by
-    rw [iSup_comm, ← TensorProduct.map₂_mk_top_top_eq_top, ← isTypeOneWeightModule_iff.mp hM,
-      ← isTypeOneWeightModule_iff.mp hN]
-    simp only [iSup_iSup_eq_right, Submodule.map₂_iSup_left, S, iSup_prod]
-    simp only [Submodule.map₂_iSup_right]
+    rw [iSup_comm]
+    simpa only [iSup_iSup_eq_right, S, iSup_prod] using TauCeti.iSup_map₂_mk_eq_top
+      (isTypeOneWeightModule_iff.mp hM) (isTypeOneWeightModule_iff.mp hN)
   rw [hT]
   refine (iInf_eigenspace_eq_of_iSup_eq_top T (g := fun χ => χ)
     (fun χ => iSup₂_le fun p hp => (hS p).trans_eq (by rw [hT, ← hp])) htop

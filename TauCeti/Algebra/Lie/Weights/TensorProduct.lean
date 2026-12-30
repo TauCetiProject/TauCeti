@@ -62,7 +62,7 @@ weight spaces of `M ⊗ N` and must agree with it termwise
 The submodule spanned by the pure tensors `m ⊗ₜ n` with `m ∈ Mμ` and `n ∈ Nν` is written as
 Mathlib's `Submodule.map₂ (TensorProduct.mk R M N)`, the submodule image of a bilinear map, rather
 than through a new definition: the supremum and monotonicity API the proofs need
-(`Submodule.map₂_iSup_left`, `Submodule.map₂_le`) is already stated for it.
+(`TauCeti.iSup_map₂_mk_eq_top`, `Submodule.map₂_le`) is already stated for it.
 
 The weight spaces are Mathlib's *generalized* weight spaces `LieModule.genWeightSpace`, so the
 statements below are read in `Submodule R (M ⊗[R] N)` rather than in the lattice of Lie submodules;
@@ -148,20 +148,12 @@ the pure tensors of generalized eigenvectors span `M ⊗ N`, and they are genera
 `TauCeti.tmul_mem_maxGenEigenspace_add`. -/
 instance isTriangularizable_tensorProduct [IsTriangularizable R L M] [IsTriangularizable R L N] :
     IsTriangularizable R L (M ⊗[R] N) := by
-  refine ⟨fun x ↦ top_le_iff.mp ?_⟩
-  calc (⊤ : Submodule R (M ⊗[R] N))
-      = Submodule.map₂ (TensorProduct.mk R M N) (⨆ φ : R, (toEnd R L M x).maxGenEigenspace φ)
-          (⨆ ψ : R, (toEnd R L N x).maxGenEigenspace ψ) := by
-        rw [IsTriangularizable.maxGenEigenspace_eq_top (R := R) (M := M) x,
-          IsTriangularizable.maxGenEigenspace_eq_top (R := R) (M := N) x,
-          TensorProduct.map₂_mk_top_top_eq_top]
-    _ ≤ ⨆ θ : R, (toEnd R L (M ⊗[R] N) x).maxGenEigenspace θ := by
-        rw [Submodule.map₂_iSup_left]
-        refine iSup_le fun φ ↦ ?_
-        rw [Submodule.map₂_iSup_right]
-        refine iSup_le fun ψ ↦ ?_
-        exact (Submodule.map₂_le.mpr fun _ hm _ hn ↦ tmul_mem_maxGenEigenspace_add hm hn).trans
-          (le_iSup (fun θ : R ↦ (toEnd R L (M ⊗[R] N) x).maxGenEigenspace θ) (φ + ψ))
+  refine ⟨fun x ↦ top_unique <| (iSup_map₂_mk_eq_top
+    (IsTriangularizable.maxGenEigenspace_eq_top (R := R) (M := M) x)
+    (IsTriangularizable.maxGenEigenspace_eq_top (R := R) (M := N) x)).ge.trans <|
+      iSup₂_le fun φ ψ ↦ ?_⟩
+  exact (Submodule.map₂_le.mpr fun _ hm _ hn ↦ tmul_mem_maxGenEigenspace_add hm hn).trans
+    (le_iSup (fun θ : R ↦ (toEnd R L (M ⊗[R] N) x).maxGenEigenspace θ) (φ + ψ))
 
 /-! ### Weights add on pure tensors -/
 
@@ -249,14 +241,12 @@ variable [FiniteDimensional K M] [FiniteDimensional K N]
 variable (K L M N)
 
 /-- **The pure tensors of weight vectors span the tensor product.** The weight spaces of `M` and of
-`N` exhaust them, and `Submodule.map₂` distributes over suprema in both arguments. -/
+`N` exhaust them, so this is `TauCeti.iSup_map₂_mk_eq_top`. -/
 theorem iSup_map₂_mk_genWeightSpace_eq_top :
     ⨆ (χ : L → K) (ψ : L → K), Submodule.map₂ (TensorProduct.mk K M N)
-        (genWeightSpace M χ).toSubmodule (genWeightSpace N ψ).toSubmodule = ⊤ := by
-  simp_rw [← Submodule.map₂_iSup_right]
-  rw [← Submodule.map₂_iSup_left, LieSubmodule.iSup_toSubmodule_eq_top.mpr
-    (iSup_genWeightSpace_eq_top K L M), LieSubmodule.iSup_toSubmodule_eq_top.mpr
-    (iSup_genWeightSpace_eq_top K L N), TensorProduct.map₂_mk_top_top_eq_top]
+        (genWeightSpace M χ).toSubmodule (genWeightSpace N ψ).toSubmodule = ⊤ :=
+  iSup_map₂_mk_eq_top (LieSubmodule.iSup_toSubmodule_eq_top.mpr (iSup_genWeightSpace_eq_top K L M))
+    (LieSubmodule.iSup_toSubmodule_eq_top.mpr (iSup_genWeightSpace_eq_top K L N))
 
 variable {K L M N}
 
