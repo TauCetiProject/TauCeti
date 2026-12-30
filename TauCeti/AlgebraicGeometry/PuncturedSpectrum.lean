@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.RingTheory.KrullDimension.LocalRing
 public import TauCeti.RingTheory.LocalRing.Spectrum
 import TauCeti.RingTheory.Spectrum.Prime.Topology
+import TauCeti.Topology.Sets.Closeds
 
 /-!
 # Punctured spectra of local rings
@@ -23,6 +24,8 @@ by finitely many basic opens, so that covers can be described and glued chart by
 ## Main definitions
 
 * `TauCeti.IsLocalRing.puncturedSpectrum`: the open subscheme `Spec R ∖ {𝔪}`.
+* `TauCeti.IsLocalRing.closedPointCloseds`: the closed point `{𝔪}` as a closed subset of `Spec R`,
+  the complement of the punctured spectrum.
 
 ## Main results
 
@@ -109,6 +112,21 @@ theorem closedPoint_notMem_puncturedSpectrum :
     IsLocalRing.closedPoint R ∉ puncturedSpectrum R := by
   simp
 
+/-- The closed point of the spectrum of a local ring, as a closed subset. -/
+def closedPointCloseds : Closeds (Spec (.of R)) :=
+  ⟨{IsLocalRing.closedPoint R}, IsLocalRing.isClosed_singleton_closedPoint R⟩
+
+@[simp]
+theorem coe_closedPointCloseds :
+    (closedPointCloseds R : Set (Spec (.of R))) = {IsLocalRing.closedPoint R} :=
+  (rfl)
+
+/-- The complement of the closed point is the punctured spectrum. -/
+@[simp]
+theorem compl_closedPointCloseds : (closedPointCloseds R).compl = puncturedSpectrum R :=
+  Opens.ext <| (Closeds.coe_compl _).trans <|
+    (congrArg Set.compl (coe_closedPointCloseds R)).trans (coe_puncturedSpectrum R).symm
+
 /-- The punctured spectrum of a local ring is nonempty if and only if the ring has positive Krull
 dimension. -/
 theorem nonempty_puncturedSpectrum_iff :
@@ -121,6 +139,18 @@ theorem nonempty_puncturedSpectrum_iff :
     exact (mem_puncturedSpectrum_iff R x).mp hx (Subsingleton.elim _ _)
   · obtain ⟨x, hx⟩ := (dense_compl_singleton_closedPoint_iff.mpr h).nonempty
     exact ⟨⟨x, (mem_puncturedSpectrum_iff R x).mpr hx⟩⟩
+
+/-- The closed point is all of `Spec R` if and only if `R` has Krull dimension zero. -/
+theorem closedPointCloseds_eq_top_iff : closedPointCloseds R = ⊤ ↔ ringKrullDim R = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · by_contra hdim
+    obtain ⟨x, hx⟩ := (nonempty_puncturedSpectrum_iff R).2
+      (ringKrullDim_nonneg_of_nontrivial.lt_of_ne' hdim)
+    exact Closeds.mem_compl.1 ((compl_closedPointCloseds R).ge hx) (h.ge (Set.mem_univ x))
+  · have : Ring.KrullDimLE 0 R := Ring.krullDimLE_iff.mpr h.le
+    have := Ring.KrullDimLE.subsingleton_primeSpectrum R
+    exact Closeds.ext (Set.eq_univ_of_forall fun x ↦
+      (coe_closedPointCloseds R).ge (Subsingleton.elim (α := PrimeSpectrum R) x _))
 
 /-- The punctured spectrum is the union of basic opens when their generators have maximal
 radical. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Units on the complement and degree-one cohomology with supports
@@ -24,6 +25,9 @@ so every class does when `H¹(T, 𝔾_m) = 0`.
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.unitsδ`: the class in `H¹_Z(T, 𝔾_m)` of a unit
   on `T ∖ Z`;
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.unitsδ_eq_zero_iff`: its kernel;
+* `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.specRestrict` and
+  `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.unitsδ_spec_eq_zero_iff`: for `T = Spec R`,
+  the restriction of elements of `R` to `T ∖ Z`, and the kernel in terms of units of `R`;
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.exact_unitsδ_toFppfCohomology`: its image;
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.unitsδ_surjective`: surjectivity when
   `H¹(T, 𝔾_m)` vanishes.
@@ -88,5 +92,44 @@ theorem unitsδ_surjective
     [Subsingleton (fppfCohomology ((fppfSheafLift S).obj (Gm S)) T 1)] :
     Function.Surjective (unitsδ T Z) := fun x ↦
   (exact_unitsδ_toFppfCohomology T Z x).1 (Subsingleton.elim _ _)
+
+/-! ### Affine schemes -/
+
+section Spec
+
+variable {R : Type u} [CommRing R] (f : Spec (.of R) ⟶ S) (Z : Closeds (Over.mk f).left)
+
+/-- For `T = Spec R`, the ring homomorphism restricting an element of `R`, as a function on `T`, to
+the complement of a closed subset `Z`. -/
+noncomputable def specRestrict : R →+* Γ((overOpens (Over.mk f) Z.compl).left, ⊤) :=
+  ((Scheme.ΓSpecIso (.of R)).inv ≫ (overOpensι (Over.mk f) Z.compl).left.appTop).hom
+
+lemma specRestrict_def :
+    specRestrict f Z =
+      ((Scheme.ΓSpecIso (.of R)).inv ≫ (overOpensι (Over.mk f) Z.compl).left.appTop).hom :=
+  (rfl)
+
+/-- If the complement of `Z` in `Spec R` is the basic open subset `D(r)`, then the functions on it
+are the localization `R[1/r]`, through `specRestrict`. -/
+lemma isLocalization_away_specRestrict {r : R} (hZ : Z.compl = PrimeSpectrum.basicOpen r) :
+    letI := (specRestrict f Z).toAlgebra
+    IsLocalization.Away r Γ((overOpens (Over.mk f) Z.compl).left, ⊤) :=
+  TauCeti.AlgebraicGeometry.Spec.isLocalization_away_of_eq_basicOpen hZ
+
+variable {f Z}
+
+/-- For `T = Spec R`, a unit on `T ∖ Z` has trivial class in `H¹_Z(T, 𝔾_m)` exactly when it is the
+restriction of a unit of `R`. -/
+theorem unitsδ_spec_eq_zero_iff {u : Γ((overOpens (Over.mk f) Z.compl).left, ⊤)ˣ} :
+    unitsδ (Over.mk f) Z (Additive.ofMul u) = 0 ↔
+      ∃ r : Rˣ, Units.map (specRestrict f Z : R →* _) r = u := by
+  let e : Rˣ ≃* Γ((Over.mk f).left, ⊤)ˣ :=
+    Units.mapEquiv (Scheme.ΓSpecIso (.of R)).symm.commRingCatIsoToRingEquiv.toMulEquiv
+  rw [unitsδ_eq_zero_iff]
+  -- by the definitions of `specRestrict` and `e`, both sides apply `(ΓSpecIso _).inv` and then
+  -- `appTop` to the unit `r`
+  exact e.surjective.exists.trans (exists_congr fun r ↦ Eq.congr_left (Units.ext rfl))
+
+end Spec
 
 end AlgebraicGeometry.Scheme.fppfCohomologyWithSupport
