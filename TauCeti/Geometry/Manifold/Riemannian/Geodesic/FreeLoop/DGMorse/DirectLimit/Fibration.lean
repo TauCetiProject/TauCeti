@@ -61,9 +61,10 @@ geodesics (`TauCeti.Manifold.isColimitMapCoconeCubicalHomologyPullbackCyclicDisc
   isomorphism when `p` maps to the path component of `γ₀`.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_homologyFunctor_map_component`: the DG Morse
   homology only depends on the part of `Z` over the path component of `γ₀`.
-* `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctor_map_comp_fibrationHomologyIso_hom` and
-  `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctor_map_fibrationHomologyIso_hom`: the
-  characterization of the isomorphism by the comparison map, and its naturality in maps over `𝓛M`.
+* `homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom` and
+  `homologyFunctor_map_fibrationHomologyIso_hom`, in the namespace
+  `TauCeti.Manifold.FreeLoopDGMorseSystem`: the characterization of the isomorphism by the
+  comparison map, and its naturality in maps over `𝓛M`.
 
 ## References
 
@@ -324,7 +325,7 @@ def fibrationHomologyIso :
 part. As that map is an isomorphism (`isIso_homologyFunctor_map_component`), this determines
 `fibrationHomologyIso`. -/
 @[reassoc (attr := simp)]
-theorem homologyFunctor_map_comp_fibrationHomologyIso_hom :
+theorem homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom :
     (S.homologyFunctor m).map (fibrationLocalSystemMap k
         (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl) ≫
       (S.fibrationHomologyIso p m).hom =
@@ -335,13 +336,13 @@ theorem homologyFunctor_map_comp_fibrationHomologyIso_hom :
 /-- The isomorphism `fibrationHomologyIso`, followed by the map induced by the inclusion of the part
 of `Z` over the path component of `γ₀`, is the fibration comparison. -/
 @[reassoc (attr := simp)]
-theorem fibrationHomologyIso_hom_comp_homologyMap :
+theorem fibrationHomologyIso_hom_comp_homologyMap_subtypeVal :
     (S.fibrationHomologyIso p m).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
         (TopCat.ofHom (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)))) m =
       S.fibrationHomologyMap p m := by
   rw [← cancel_epi ((S.homologyFunctor m).map (fibrationLocalSystemMap k
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)),
-    homologyFunctor_map_comp_fibrationHomologyIso_hom_assoc,
+    homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom_assoc,
     homologyFunctor_map_fibrationHomologyMap]
 
 /-- **Naturality in maps over `𝓛M`** of the isomorphism `fibrationHomologyIso`: for a map
@@ -370,8 +371,8 @@ theorem homologyFunctor_map_fibrationHomologyIso_hom {Z' : Type} [TopologicalSpa
     simp only [← fibrationLocalSystemMap_comp, ContinuousMap.subtypeVal_comp_mapsToRestrict]
   rw [← cancel_epi ((S.homologyFunctor m).map (fibrationLocalSystemMap k
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)), ← Functor.map_comp_assoc, hmap,
-    Functor.map_comp_assoc, homologyFunctor_map_comp_fibrationHomologyIso_hom,
-    homologyFunctor_map_comp_fibrationHomologyIso_hom_assoc,
+    Functor.map_comp_assoc, homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom,
+    homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom_assoc,
     homologyFunctor_map_fibrationHomologyMap]
 
 end TauCeti.Manifold.FreeLoopDGMorseSystem
