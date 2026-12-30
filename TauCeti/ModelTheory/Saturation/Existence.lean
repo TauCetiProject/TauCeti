@@ -8,7 +8,7 @@ module
 public import TauCeti.ModelTheory.Saturation.Basic
 public import Mathlib.ModelTheory.ElementaryMaps
 import Mathlib.SetTheory.Cardinal.Regular
-import TauCeti.ModelTheory.ModelExistence.ElementaryEmbedding
+import TauCeti.ModelTheory.ModelExistence.ElementaryChain
 import TauCeti.ModelTheory.Satisfiability
 import TauCeti.ModelTheory.Saturation.FiniteTypes
 import TauCeti.ModelTheory.Semantics
@@ -37,9 +37,9 @@ Löwenheim–Skolem yields a realizing extension of cardinality at most `#M ^ κ
 (`FirstOrder.Language.exists_elementaryEmbedding_forall_realize_card_le`). Iterating this step
 along the initial ordinal of `κ⁺` inside a fixed ambient carrier and passing to the union at limit
 stages — which is elementary over every earlier stage by Tarski's elementary chain lemma
-(`FirstOrder.Language.aElementary_of_cocone`, Tent–Ziegler Theorem 2.1.4) — produces the
-`κ⁺`-saturated extension, since the regularity of `κ⁺` places every set of at most `κ` parameters
-in some stage below the top.
+(`FirstOrder.Language.SubModel.elemLe_iUnion_of_monotone`, Tent–Ziegler Theorem 2.1.4) — produces
+the `κ⁺`-saturated extension, since the regularity of `κ⁺` places every set of at most `κ`
+parameters in some stage below the top.
 
 As a special case without cardinality hypotheses,
 `FirstOrder.Language.exists_elementaryEmbedding_isSaturated_aleph0` gives an `ℵ₀`-saturated
@@ -284,130 +284,13 @@ section TransfiniteChain
 
 variable {L : Language.{u, v}}
 
-/-- A subset of an ambient universe `U` equipped with an `L`-structure. -/
-private structure SubModel (L : Language.{u, v}) (U : Type w) where
-  carrier : Set U
-  str : L.Structure carrier
-
-attribute [local instance] SubModel.str
-
-/-- `A` is an elementary substructure of `B`, both presented as subsets of the same ambient type
-`U`. -/
-private structure ElemLe {U : Type w} (A B : SubModel L U) : Prop where
-  subset : A.carrier ⊆ B.carrier
-  map_formula : ∀ {n : ℕ} (φ : L.Formula (Fin n)) (x : Fin n → A.carrier),
-    φ.Realize (M := B.carrier) (Set.inclusion subset ∘ x) ↔ φ.Realize (M := A.carrier) x
-
-private def ElemLe.toElementaryEmbedding {U : Type w} {A B : SubModel L U} (h : ElemLe A B) :
-    A.carrier ↪ₑ[L] B.carrier where
-  toFun := Set.inclusion h.subset
-  map_formula' _ φ x := h.map_formula φ x
-
-private theorem ElemLe.coe_toElementaryEmbedding {U : Type w} {A B : SubModel L U}
-    (h : ElemLe A B) :
-    (h.toElementaryEmbedding : A.carrier → B.carrier) = Set.inclusion h.subset :=
-  rfl
-
-private theorem ElemLe.refl {U : Type w} (A : SubModel L U) : ElemLe A A :=
-  ⟨Set.Subset.rfl, fun _ _ => Iff.rfl⟩
-
-private theorem ElemLe.trans {U : Type w} {A B C : SubModel L U} (h₁ : ElemLe A B)
-    (h₂ : ElemLe B C) : ElemLe A C :=
-  ⟨h₁.subset.trans h₂.subset,
-    fun φ x => (h₂.map_formula φ (Set.inclusion h₁.subset ∘ x)).trans (h₁.map_formula φ x)⟩
-
-/-- The union of a nonempty family of submodels in an ambient type `U`, equipped with the
-structure induced from stages containing the arguments. -/
-private noncomputable def unionSubModel {U : Type w} {ι : Type*} [Nonempty ι]
-    (S : ι → SubModel L U) : SubModel L U where
-  carrier := ⋃ i : ι, (S i).carrier
-  str :=
-    { funMap := fun {n} f x =>
-        open Classical in
-        if h : ∃ i : ι, ∀ k : Fin n, (x k : U) ∈ (S i).carrier then
-          ⟨((S h.choose).str.funMap f (fun k => ⟨(x k : U), h.choose_spec k⟩) : U),
-            Set.mem_iUnion.2 ⟨h.choose, ((S h.choose).str.funMap f _).property⟩⟩
-        else
-          x ⟨0, Nat.pos_of_ne_zero fun hn =>
-            h ⟨Classical.arbitrary ι, fun k => (hn ▸ k).elim0⟩⟩
-      RelMap := fun {n} r x =>
-        ∃ (i : ι) (hx : ∀ k : Fin n, (x k : U) ∈ (S i).carrier),
-          (S i).str.RelMap r (fun k => ⟨(x k : U), hx k⟩) }
-
-/-- When all arguments lie in a common stage of `S`, `unionSubModel` evaluates `funMap` in the
-chosen witness stage. -/
-private theorem unionSubModel_funMap_val {U : Type w} {ι : Type*} [Nonempty ι]
-    (S : ι → SubModel L U) {n : ℕ} (f : L.Functions n)
-    (x : Fin n → (unionSubModel S).carrier)
-    (hex : ∃ j : ι, ∀ k : Fin n, (x k : U) ∈ (S j).carrier) :
-    ((unionSubModel S).str.funMap f x : U) =
-      ((S hex.choose).str.funMap f (fun k => ⟨(x k : U), hex.choose_spec k⟩) : U) := by
-  classical
-  exact congrArg Subtype.val (dite_eq_left hex)
-
-private theorem elemLe_unionSubModel_fun {U : Type w} {ι : Type*} [LinearOrder ι] [Nonempty ι]
-    {S : ι → SubModel L U} (hmono : ∀ i j, i ≤ j → ElemLe (S i) (S j)) (i : ι)
-    {n : ℕ} (f : L.Functions n) (x : Fin n → (S i).carrier) :
-    ((S i).str.funMap f x : U) =
-      ((unionSubModel S).str.funMap f (Set.inclusion (Set.subset_iUnion _ i) ∘ x) : U) := by
-  have hex : ∃ j : ι, ∀ k : Fin n, (x k : U) ∈ (S j).carrier := ⟨i, fun k => (x k).property⟩
-  rw [unionSubModel_funMap_val S f _ hex]
-  set j := hex.choose
-  set m := max i j
-  have h1 := congrArg Subtype.val ((hmono i m (le_max_left i j)).toElementaryEmbedding.map_fun f x)
-  have h2 := congrArg Subtype.val ((hmono j m (le_max_right i j)).toElementaryEmbedding.map_fun f
-    fun k => ⟨(x k : U), hex.choose_spec k⟩)
-  exact h1.trans h2.symm
-
-private theorem elemLe_unionSubModel_rel {U : Type w} {ι : Type*} [LinearOrder ι] [Nonempty ι]
-    {S : ι → SubModel L U} (hmono : ∀ i j, i ≤ j → ElemLe (S i) (S j)) (i : ι)
-    {n : ℕ} (r : L.Relations n) (x : Fin n → (S i).carrier) :
-    (unionSubModel S).str.RelMap r (Set.inclusion (Set.subset_iUnion _ i) ∘ x) ↔
-      (S i).str.RelMap r x := by
-  constructor
-  · rintro ⟨j, hj, hr⟩
-    set m := max i j
-    have h1 := (hmono j m (le_max_right i j)).toElementaryEmbedding.map_rel r
-      (fun k => ⟨(x k : U), hj k⟩)
-    have h2 := (hmono i m (le_max_left i j)).toElementaryEmbedding.map_rel r x
-    exact h2.1 (h1.2 hr)
-  · intro hr
-    exact ⟨i, fun k => (x k).property, hr⟩
-
-/-- Every stage of a linearly ordered elementary chain of submodels is an elementary substructure
-of their union. -/
-private theorem elemLe_unionSubModel {U : Type w} {ι : Type*} [LinearOrder ι] [Nonempty ι]
-    {S : ι → SubModel L U} (hmono : ∀ i j, i ≤ j → ElemLe (S i) (S j)) (i : ι) :
-    ElemLe (S i) (unionSubModel S) := by
-  let g (j : ι) : (S j).carrier ↪[L] (unionSubModel S).carrier :=
-    { toFun := Set.inclusion (Set.subset_iUnion (fun k => (S k).carrier) j)
-      inj' := Set.inclusion_injective _
-      map_fun' := fun f x => Subtype.ext (elemLe_unionSubModel_fun hmono j f x)
-      map_rel' := fun r x => elemLe_unionSubModel_rel hmono j r x }
-  have hElem : AElementary (Fragment.firstOrder L) (g i) :=
-    aElementary_of_cocone (f := fun j k hjk => (hmono j k hjk).toElementaryEmbedding.toEmbedding) g
-      (fun _ _ _ _ => Subtype.ext rfl)
-      (fun x => let ⟨j, hj⟩ := Set.mem_iUnion.1 x.property; ⟨j, ⟨x.val, hj⟩, Subtype.ext rfl⟩)
-      (fun j k hjk => (hmono j k hjk).toElementaryEmbedding.aElementary_firstOrder) i
-  exact ⟨Set.subset_iUnion (fun k => (S k).carrier) i,
-    fun φ x => aElementary_firstOrder_iff.1 hElem φ x⟩
-
-/-- If an elementary embedding `g : A.carrier ↪ₑ[L] B.carrier` acts as the subset inclusion, then
-`ElemLe A B`. -/
-private theorem elemLe_of_inclusion {U : Type w} {A B : SubModel L U} (hsub : A.carrier ⊆ B.carrier)
-    (g : A.carrier ↪ₑ[L] B.carrier) (hcomp : ∀ a : A.carrier, g a = Set.inclusion hsub a) :
-    ElemLe A B :=
-  ⟨hsub, fun φ x => by
-    have h := g.map_formula φ x
-    rwa [show (⇑g ∘ x) = Set.inclusion hsub ∘ x from funext fun k => hcomp (x k)] at h⟩
-
 /-- Transport an elementary extension `f : A.carrier ↪ₑ[L] B` into `I × Θ` by fixing `A` and
 placing all new elements in the slice `{β} × Θ`. -/
 private theorem exists_transportSubModel {I Θ : Type w} [Preorder I] (β : I)
-    (A : SubModel L (I × Θ)) (hbound : A.carrier ⊆ {p | p.1 < β})
+    (A : L.SubModel (I × Θ)) (hbound : A.carrier ⊆ {p | p.1 < β})
     {B : Type w} [L.Structure B] (f : A.carrier ↪ₑ[L] B) (hB : #B ≤ #Θ) :
-    ∃ (B' : SubModel L (I × Θ)) (e : B ≃[L] B'.carrier),
-      B'.carrier ⊆ {p | p.1 ≤ β} ∧ ElemLe A B' ∧
+    ∃ (B' : L.SubModel (I × Θ)) (e : B ≃[L] B'.carrier),
+      B'.carrier ⊆ {p | p.1 ≤ β} ∧ A.ElemLe B' ∧
         ∀ a : A.carrier, (e (f a) : I × Θ) = (a : I × Θ) := by
   classical
   obtain ⟨j⟩ := (Cardinal.le_def B Θ).1 hB
@@ -424,7 +307,7 @@ private theorem exists_transportSubModel {I Θ : Type w} [Preorder I] (β : I)
       (fun _ _ h => j.injective (congrArg Prod.snd h)) hdisj
   let eEquiv : B ≃ Set.range emb := _root_.Equiv.ofInjective emb hemb_inj
   let str : L.Structure (Set.range emb) := eEquiv.inducedStructure (L := L)
-  let B' : SubModel L (I × Θ) := ⟨Set.range emb, str⟩
+  let B' : L.SubModel (I × Θ) := ⟨Set.range emb, str⟩
   let e : B ≃[L] B'.carrier := eEquiv.inducedStructureEquiv (L := L)
   have hsub : A.carrier ⊆ B'.carrier := fun u hu => ⟨f ⟨u, hu⟩, hemb_f ⟨u, hu⟩⟩
   have hB'_bound : B'.carrier ⊆ {p | p.1 ≤ β} :=
@@ -440,7 +323,7 @@ private theorem exists_transportSubModel {I Θ : Type w} [Preorder I] (β : I)
   have hfix (a : A.carrier) : (e (f a) : I × Θ) = (a : I × Θ) :=
     (he_val (f a)).trans (hemb_f a)
   exact ⟨B', e, hB'_bound,
-    elemLe_of_inclusion hsub (e.toElementaryEmbedding.comp f) (fun a => Subtype.ext <| by
+    SubModel.ElemLe.of_inclusion hsub (e.toElementaryEmbedding.comp f) (fun a => Subtype.ext <| by
       rw [ElementaryEmbedding.comp_apply, Equiv.coe_toElementaryEmbedding]
       exact hfix a),
     hfix⟩
@@ -453,12 +336,10 @@ section Main
 
 variable {L : Language.{u, v}}
 
-attribute [local instance] SubModel.str
-
 /-- Helper constructing the base submodel of the chain inside `{i₀} × Θ`. -/
 private theorem exists_baseSubModel {M I Θ : Type w} [L.Structure M] [Preorder I] (i₀ : I)
     (hM : #M ≤ #Θ) :
-    ∃ (A : SubModel L (I × Θ)) (_ : M ≃[L] A.carrier),
+    ∃ (A : L.SubModel (I × Θ)) (_ : M ≃[L] A.carrier),
       A.carrier ⊆ {p | p.1 ≤ i₀} := by
   obtain ⟨j⟩ := (Cardinal.le_def M Θ).1 hM
   let emb : M → I × Θ := fun m => (i₀, j m)
@@ -472,11 +353,11 @@ private theorem exists_baseSubModel {M I Θ : Type w} [L.Structure M] [Preorder 
 partial types over at most `κ` parameters from `A`. -/
 private theorem exists_stepSubModel {I Θ : Type w} [Preorder I] {κ : Cardinal.{w}}
     (hκ : ℵ₀ ≤ κ) (hL : Cardinal.lift.{w} L.card ≤ Cardinal.lift.{max u v} κ)
-    {θ : Cardinal.{w}} (hΘ : #Θ = θ) (hθκ : θ ^ κ = θ) (β : I) (A : SubModel L (I × Θ))
+    {θ : Cardinal.{w}} (hΘ : #Θ = θ) (hθκ : θ ^ κ = θ) (β : I) (A : L.SubModel (I × Θ))
     (hbound : A.carrier ⊆ {p | p.1 < β}) (hA : #A.carrier ≤ θ) :
-    ∃ (B : SubModel L (I × Θ)),
+    ∃ (B : L.SubModel (I × Θ)),
       B.carrier ⊆ {p | p.1 ≤ β} ∧
-        ∃ hElem : ElemLe A B,
+        ∃ hElem : A.ElemLe B,
           ∀ {ι : Type w} (a : ι → A.carrier), #ι ≤ κ → ∀ Φ : Set (L.Formula (ι ⊕ Unit)),
             (∀ s : Finset (L.Formula (ι ⊕ Unit)), ↑s ⊆ Φ →
               ∃ x : A.carrier, ∀ φ ∈ s, φ.Realize (M := A.carrier) (Sum.elim a fun _ => x)) →
@@ -505,7 +386,7 @@ private theorem exists_stepSubModel {I Θ : Type w} [Preorder I] {κ : Cardinal.
 private noncomputable def stepSubModel {I Θ : Type w} [Preorder I] {κ : Cardinal.{w}}
     (hκ : ℵ₀ ≤ κ) (hL : Cardinal.lift.{w} L.card ≤ Cardinal.lift.{max u v} κ)
     {θ : Cardinal.{w}} (hΘ : #Θ = θ) (hθκ : θ ^ κ = θ) (hIΘ : #(I × Θ) ≤ θ)
-    (β : I) (A : SubModel L (I × Θ)) : SubModel L (I × Θ) :=
+    (β : I) (A : L.SubModel (I × Θ)) : L.SubModel (I × Θ) :=
   open Classical in
   if h : A.carrier ⊆ {p | p.1 < β} then
     (exists_stepSubModel hκ hL hΘ hθκ β A h ((Cardinal.mk_set_le _).trans hIΘ)).choose
@@ -515,10 +396,10 @@ private noncomputable def stepSubModel {I Θ : Type w} [Preorder I] {κ : Cardin
 private theorem stepSubModel_spec {I Θ : Type w} [Preorder I] {κ : Cardinal.{w}}
     (hκ : ℵ₀ ≤ κ) (hL : Cardinal.lift.{w} L.card ≤ Cardinal.lift.{max u v} κ)
     {θ : Cardinal.{w}} (hΘ : #Θ = θ) (hθκ : θ ^ κ = θ) (hIΘ : #(I × Θ) ≤ θ)
-    (β : I) (A : SubModel L (I × Θ)) (hbound : A.carrier ⊆ {p | p.1 < β}) :
+    (β : I) (A : L.SubModel (I × Θ)) (hbound : A.carrier ⊆ {p | p.1 < β}) :
     let B := stepSubModel hκ hL hΘ hθκ hIΘ β A
     B.carrier ⊆ {p | p.1 ≤ β} ∧
-      ∃ hElem : ElemLe A B,
+      ∃ hElem : A.ElemLe B,
         ∀ {ι : Type w} (a : ι → A.carrier), #ι ≤ κ → ∀ Φ : Set (L.Formula (ι ⊕ Unit)),
           (∀ s : Finset (L.Formula (ι ⊕ Unit)), ↑s ⊆ Φ →
             ∃ x : A.carrier, ∀ φ ∈ s, φ.Realize (M := A.carrier) (Sum.elim a fun _ => x)) →
@@ -535,14 +416,14 @@ private noncomputable def chainStage {I Θ : Type w} [LinearOrder I] [WellFounde
     [SuccOrder I] {κ : Cardinal.{w}} (hκ : ℵ₀ ≤ κ)
     (hL : Cardinal.lift.{w} L.card ≤ Cardinal.lift.{max u v} κ)
     {θ : Cardinal.{w}} (hΘ : #Θ = θ) (hθκ : θ ^ κ = θ) (hIΘ : #(I × Θ) ≤ θ)
-    (base : SubModel L (I × Θ)) (β : I) : SubModel L (I × Θ) :=
+    (base : L.SubModel (I × Θ)) (β : I) : L.SubModel (I × Θ) :=
   SuccOrder.limitRecOn β
     (fun _ _ => base)
     (fun α _ rec => stepSubModel hκ hL hΘ hθκ hIΘ (Order.succ α) rec)
     (fun γ hγ rec =>
       have : Nonempty (Set.Iio γ) :=
         let ⟨δ, hδ⟩ := not_isMin_iff.1 hγ.not_isMin; ⟨⟨δ, hδ⟩⟩
-      unionSubModel fun δ : Set.Iio γ => rec δ.val δ.property)
+      SubModel.iUnion fun δ : Set.Iio γ => rec δ.val δ.property)
 
 /-- Invariant of the transfinite chain: stage `β` sits in `Iic β × Θ` and elementarily contains
 every earlier stage. -/
@@ -550,9 +431,9 @@ private theorem chainStage_inv {I Θ : Type w} [LinearOrder I] [WellFoundedLT I]
     [SuccOrder I] [OrderBot I] {κ : Cardinal.{w}} (hκ : ℵ₀ ≤ κ)
     (hL : Cardinal.lift.{w} L.card ≤ Cardinal.lift.{max u v} κ)
     {θ : Cardinal.{w}} (hΘ : #Θ = θ) (hθκ : θ ^ κ = θ) (hIΘ : #(I × Θ) ≤ θ)
-    (base : SubModel L (I × Θ)) (hbase_bound : base.carrier ⊆ {p | p.1 ≤ ⊥}) (β : I) :
+    (base : L.SubModel (I × Θ)) (hbase_bound : base.carrier ⊆ {p | p.1 ≤ ⊥}) (β : I) :
     let stage := chainStage hκ hL hΘ hθκ hIΘ base
-    (stage β).carrier ⊆ {p | p.1 ≤ β} ∧ ∀ γ ≤ β, ElemLe (stage γ) (stage β) := by
+    (stage β).carrier ⊆ {p | p.1 ≤ β} ∧ ∀ γ ≤ β, (stage γ).ElemLe (stage β) := by
   set stage := chainStage hκ hL hΘ hθκ hIΘ base
   induction β using SuccOrder.limitRecOn with
   | isMin β hβ =>
@@ -560,7 +441,7 @@ private theorem chainStage_inv {I Θ : Type w} [LinearOrder I] [WellFoundedLT I]
     have hbot : β = ⊥ := hβ.eq_bot
     refine ⟨heq ▸ hbot ▸ hbase_bound, fun γ hγ => ?_⟩
     have : γ = β := le_antisymm hγ (hbot ▸ bot_le)
-    subst this; exact ElemLe.refl _
+    subst this; exact SubModel.ElemLe.refl _
   | succ α hα ih =>
     have hα_lt : α < Order.succ α := Order.lt_succ_of_not_isMax hα
     have heq : stage (Order.succ α) =
@@ -571,39 +452,42 @@ private theorem chainStage_inv {I Θ : Type w} [LinearOrder I] [WellFoundedLT I]
         (fun p hp => (ih.1 hp).trans_lt hα_lt)
     refine ⟨heq ▸ hB_bound, fun γ hγ => ?_⟩
     rcases hγ.eq_or_lt with rfl | hlt
-    · exact ElemLe.refl _
+    · exact SubModel.ElemLe.refl _
     · exact heq ▸ (ih.2 γ (Order.le_of_lt_succ hlt)).trans hαB
   | isSuccLimit β hβ ih =>
     have : Nonempty (Set.Iio β) :=
       let ⟨δ, hδ⟩ := not_isMin_iff.1 hβ.not_isMin; ⟨⟨δ, hδ⟩⟩
-    have heq : stage β = unionSubModel fun δ : Set.Iio β => stage δ.val :=
+    have heq : stage β = SubModel.iUnion fun δ : Set.Iio β => stage δ.val :=
       SuccOrder.limitRecOn_of_isSuccLimit _ _ _ hβ
-    have hmono : ∀ a b : Set.Iio β, a ≤ b → ElemLe (stage a.val) (stage b.val) :=
+    have hmono : ∀ a b : Set.Iio β, a ≤ b → (stage a.val).ElemLe (stage b.val) :=
       fun a b hab => (ih b.val b.property).2 a.val hab
     refine ⟨heq ▸ fun p hp => ?_, fun γ hγ => ?_⟩
-    · obtain ⟨δ, hδ⟩ := Set.mem_iUnion.1 hp
+    · rw [SubModel.carrier_iUnion] at hp
+      obtain ⟨δ, hδ⟩ := Set.mem_iUnion.1 hp
       exact ((ih δ.val δ.property).1 hδ).trans δ.property.le
     · rcases hγ.eq_or_lt with rfl | hlt
-      · exact ElemLe.refl _
-      · exact heq ▸ elemLe_unionSubModel hmono ⟨γ, hlt⟩
+      · exact SubModel.ElemLe.refl _
+      · exact heq ▸ SubModel.elemLe_iUnion_of_monotone hmono ⟨γ, hlt⟩
 
 /-- The union of the transfinite chain of length `κ⁺` is `κ⁺`-saturated. -/
 private theorem isSaturated_union_chainStage {I Θ : Type w} [LinearOrder I] [WellFoundedLT I]
     [SuccOrder I] [Nonempty I] {κ : Cardinal.{w}} (hκ : ℵ₀ ≤ κ)
     (hL : Cardinal.lift.{w} L.card ≤ Cardinal.lift.{max u v} κ)
     {θ : Cardinal.{w}} (hΘ : #Θ = θ) (hθκ : θ ^ κ = θ) (hIΘ : #(I × Θ) ≤ θ)
-    (hcofI : Order.cof I = Order.succ κ) (base : SubModel L (I × Θ))
+    (hcofI : Order.cof I = Order.succ κ) (base : L.SubModel (I × Θ))
     (hinv : ∀ β : I,
       let stage := chainStage hκ hL hΘ hθκ hIΘ base
-      (stage β).carrier ⊆ {p | p.1 ≤ β} ∧ ∀ γ ≤ β, ElemLe (stage γ) (stage β)) :
-    L.IsSaturated (Order.succ κ) (unionSubModel (chainStage hκ hL hΘ hθκ hIΘ base)).carrier := by
+      (stage β).carrier ⊆ {p | p.1 ≤ β} ∧ ∀ γ ≤ β, (stage γ).ElemLe (stage β)) :
+    L.IsSaturated (Order.succ κ)
+      (SubModel.iUnion (chainStage hκ hL hΘ hθκ hIΘ base)).carrier := by
   set stage := chainStage hκ hL hΘ hθκ hIΘ base
-  set N_sub := unionSubModel stage
-  have hmono_all : ∀ i j : I, i ≤ j → ElemLe (stage i) (stage j) :=
+  set N_sub := SubModel.iUnion stage
+  have hmono_all : ∀ i j : I, i ≤ j → (stage i).ElemLe (stage j) :=
     fun i j hij => (hinv j).2 i hij
-  have hemb_stage (i : I) : ElemLe (stage i) N_sub := elemLe_unionSubModel hmono_all i
+  have hemb_stage (i : I) := SubModel.elemLe_iUnion_of_monotone hmono_all i
   refine IsSaturated.of_forall_exists_realize fun {ι} a hι Φ hΦ => ?_
-  choose idx hidx using fun i : ι => Set.mem_iUnion.1 (a i).property
+  choose idx hidx using fun i : ι =>
+    Set.mem_iUnion.1 (by simpa only [N_sub, SubModel.carrier_iUnion] using (a i).property)
   have hbdd : ∃ α : I, ∀ i : ι, idx i < α := by
     by_contra! hall
     have hle : Order.cof I ≤ #ι :=
@@ -614,8 +498,7 @@ private theorem isSaturated_union_chainStage {I Θ : Type w} [LinearOrder I] [We
   let b : ι → (stage α).carrier := fun i =>
     ⟨(a i : I × Θ), (hmono_all (idx i) α (hα i).le).subset (hidx i)⟩
   have hb_eq : (hemb_stage α).toElementaryEmbedding ∘ b = a := by
-    rw [(hemb_stage α).coe_toElementaryEmbedding]
-    funext _; exact Subtype.ext rfl
+    rw [(hemb_stage α).coe_toElementaryEmbedding]; exact funext fun _ => Subtype.ext rfl
   have hα_not_max : ¬ IsMax α := fun hmax => by
     have hle1 : Order.cof I ≤ 1 := Order.cof_le_one_iff.2 ⟨α, hmax.isTop⟩
     rw [hcofI] at hle1
@@ -633,19 +516,17 @@ private theorem isSaturated_union_chainStage {I Θ : Type w} [LinearOrder I] [We
         obtain ⟨x, hx⟩ := hΦ s hs
         exact ⟨fun _ => x, fun φ hφ => by simpa only [hb_eq] using hx φ hφ⟩)
     exact ⟨x₀ (), hx₀⟩
-  have hemb_step : ElemLe (stepSubModel hκ hL hΘ hθκ hIΘ (Order.succ α) (stage α)) N_sub :=
+  have hemb_step : (stepSubModel hκ hL hΘ hθκ hIΘ (Order.succ α) (stage α)).ElemLe N_sub :=
     hstage_succ ▸ hemb_stage (Order.succ α)
   refine ⟨hemb_step.toElementaryEmbedding y, fun φ hφ => ?_⟩
   have hreal' := (hemb_step.toElementaryEmbedding.map_formula φ
     (Sum.elim (Set.inclusion hElem_αβ.subset ∘ b) fun _ => y)).2 (hy φ hφ)
   have hstep_eq : ⇑hemb_step.toElementaryEmbedding ∘ Set.inclusion hElem_αβ.subset ∘ b = a := by
-    rw [hemb_step.coe_toElementaryEmbedding]
-    funext _; exact Subtype.ext rfl
+    rw [hemb_step.coe_toElementaryEmbedding]; exact funext fun _ => Subtype.ext rfl
   have harg : (⇑hemb_step.toElementaryEmbedding ∘
       Sum.elim (Set.inclusion hElem_αβ.subset ∘ b) fun _ : Unit => y) =
       Sum.elim a fun _ : Unit => hemb_step.toElementaryEmbedding y := by
-    rw [Sum.comp_elim, hstep_eq]
-    rfl
+    rw [Sum.comp_elim, hstep_eq]; rfl
   rwa [harg] at hreal'
 
 /-- **Existence of `κ⁺`-saturated elementary extensions with cardinality bound**
@@ -684,10 +565,10 @@ theorem exists_elementaryEmbedding_isSaturated_succ_card_le (M : Type w) [L.Stru
     exists_baseSubModel (L := L) (Θ := Θ) (⊥ : I) (hMθ.trans_eq hΘ.symm)
   let stage := chainStage hκ hL hΘ hθκ hIΘ base
   have hinv (β : I) := chainStage_inv hκ hL hΘ hθκ hIΘ base hbase_bound β
-  let N_sub : SubModel L (I × Θ) := unionSubModel stage
+  let N_sub : L.SubModel (I × Θ) := SubModel.iUnion stage
   have hstage_bot : stage ⊥ = base := SuccOrder.limitRecOn_isMin _ _ _ isMin_bot
-  have hemb_base : ElemLe base N_sub :=
-    hstage_bot ▸ elemLe_unionSubModel (fun i j hij => (hinv j).2 i hij) ⊥
+  have hemb_base : base.ElemLe N_sub :=
+    hstage_bot ▸ SubModel.elemLe_iUnion_of_monotone (fun i j hij => (hinv j).2 i hij) ⊥
   exact ⟨N_sub.carrier, inferInstance,
     isSaturated_union_chainStage hκ hL hΘ hθκ hIΘ hcofI base hinv,
     ⟨hemb_base.toElementaryEmbedding.comp eBase.toElementaryEmbedding⟩,
