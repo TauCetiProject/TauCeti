@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Relative
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
-import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Fiber.Cohomology
 
 /-!
@@ -87,9 +86,7 @@ theorem isGloballyGenerated_pullback_preimage_ι_of_fiber {U : S.Opens} (hU : Is
   let R := Γ(S, U)
   let := f.preimageOverAffineOpen hU
   let W := (f ⁻¹ᵁ U).toScheme
-  obtain ⟨_, _, _, hN, hfin⟩ :=
-    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      L.obj hU fun x _ ↦ L.obj.flat_stalk_over_target f x
+  have hL (x : X) (_ : f x ∈ U) := L.obj.flat_stalk_over_target f x
   have hW : W ↘ Spec (.of R) = f ∣_ U ≫ hU.isoSpec.hom := f.preimageOverAffineOpen_over hU
   have : IsProper (W ↘ Spec (.of R)) := f.property_preimageOverAffineOpen hU @IsProper inferInstance
   refine isGloballyGenerated_of_residueFibers _ (W ↘ Spec (.of R)).isClosedMap
@@ -109,10 +106,7 @@ theorem isGloballyGenerated_pullback_preimage_ι_of_fiber {U : S.Opens} (hU : Is
     dsimp only
     let K := p.asIdeal.ResidueField
     rw [pullback_obj_obj]
-    exact (bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber (n := 0)
-      _ hN hfin (fun I _ ↦
-        (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
-          L.obj hU 1 I).mp (h₁ I))
+    exact (f.bijective_cohomologyBaseChange_preimageOverAffineOpen L.obj hU 0 hL h₁
       (IsPullback.of_hasPullback (W ↘ Spec (.of R)) (Spec.algebraMap R K))).surjective
 
 /-- **Relative global generation from the fibres over an affine cover.** Let `f : X ⟶ S` be a proper
