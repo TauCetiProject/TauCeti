@@ -58,6 +58,8 @@ along a surjective homomorphism.
 * `MonoidHom.TwistedConjClasses.instCommGroup`: the group structure on the classes when `G` is
   commutative, with the projection `MonoidHom.TwistedConjClasses.mkHom σ` and the induced
   homomorphisms `MonoidHom.TwistedConjClasses.mapHom κ hκ`.
+* `MonoidHom.TwistedConjClasses.mapFiberEquiv`: a homomorphism inducing a bijection on classes
+  identifies the fibres of two compatible maps on classes.
 
 ## Main results
 
@@ -457,6 +459,35 @@ theorem map_mk'_bijective (N : Subgroup G) [N.Normal] (hN : N ≤ N.comap σ)
       (MonoidHom.ext fun x ↦ (QuotientGroup.map_mk' N N σ hN x).symm)) :=
   ⟨(map_injective_iff _ (QuotientGroup.mk'_surjective N)).mpr (by rwa [QuotientGroup.ker_mk']),
     map_surjective _ (QuotientGroup.mk'_surjective N)⟩
+
+/-- **Comparison of fibres.** Let `κ : G → G'` induce a bijection on twisted conjugacy classes, and
+let `ι : G → B` and `ι' : G' → B'` be compatible with `κ` and `ξ : B → B'`. Suppose that an element
+of `ι(G)` is twisted conjugate to `b` as soon as its image under `ξ` is twisted conjugate to `ξ b`.
+Then `κ` identifies the fibre of `H¹(G) → H¹(B)` over the class of `b` with the fibre of
+`H¹(G') → H¹(B')` over the class of `ξ b`. -/
+noncomputable def mapFiberEquiv {B B' : Type*} [Group B] [Group B'] {β : B →* B} {β' : B' →* B'}
+    {ι : G →* B} (hι : ι.comp σ = β.comp ι) {ι' : G' →* B'} (hι' : ι'.comp τ = β'.comp ι')
+    (hκ : κ.comp σ = τ.comp κ) (hbij : Function.Bijective (map κ hκ)) {ξ : B →* B'}
+    (hξ : ξ.comp β = β'.comp ξ) (hcomm : ι'.comp κ = ξ.comp ι) {b : B}
+    (hb : ∀ g, mk β' (ξ (ι g)) = mk β' (ξ b) → mk β (ι g) = mk β b) :
+    {c : σ.TwistedConjClasses // map ι hι c = mk β b} ≃
+      {c : τ.TwistedConjClasses // map ι' hι' c = mk β' (ξ b)} :=
+  (Equiv.ofBijective _ hbij).subtypeEquiv fun c ↦ by
+    obtain ⟨g, rfl⟩ := mk_surjective σ c
+    have hg : ι' (κ g) = ξ (ι g) := DFunLike.congr_fun hcomm g
+    rw [Equiv.ofBijective_apply, map_mk, map_mk, map_mk, hg]
+    exact ⟨fun h ↦ by simpa only [map_mk] using congrArg (map ξ hξ) h, hb g⟩
+
+/-- The comparison of fibres is the map induced by `κ`. -/
+@[simp]
+theorem coe_mapFiberEquiv {B B' : Type*} [Group B] [Group B'] {β : B →* B} {β' : B' →* B'}
+    {ι : G →* B} (hι : ι.comp σ = β.comp ι) {ι' : G' →* B'} (hι' : ι'.comp τ = β'.comp ι')
+    (hκ : κ.comp σ = τ.comp κ) (hbij : Function.Bijective (map κ hκ)) {ξ : B →* B'}
+    (hξ : ξ.comp β = β'.comp ξ) (hcomm : ι'.comp κ = ξ.comp ι) {b : B}
+    (hb : ∀ g, mk β' (ξ (ι g)) = mk β' (ξ b) → mk β (ι g) = mk β b)
+    (c : {c : σ.TwistedConjClasses // map ι hι c = mk β b}) :
+    (mapFiberEquiv hι hι' hκ hbij hξ hcomm hb c : τ.TwistedConjClasses) = map κ hκ c :=
+  (rfl)
 
 end Surjective
 
