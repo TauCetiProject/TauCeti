@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import Mathlib.RingTheory.IsTensorProduct
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Global functions on `Spec R × X`
@@ -57,15 +58,10 @@ private theorem algebraMap_comp_pullback_fst_appTop (c : k) :
     (pullback.fst (Over.mk (Spec.algebraMap k R)).hom f).appTop
         ((ΓSpecIso (.of R)).inv (algebraMap k R c)) =
       (pullback.snd (Over.mk (Spec.algebraMap k R)).hom f).appTop (algebraMap k Γ(X, ⊤) c) := by
-  have h := congr(Hom.appTop $(pullback.condition (f := (Over.mk (Spec.algebraMap k R)).hom)
-    (g := f)) ((ΓSpecIso (.of k)).inv c))
-  have h' := congr($(ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap k R))) c)
-  rw [Hom.comp_appTop, Hom.comp_appTop, CommRingCat.comp_apply, CommRingCat.comp_apply] at h
-  rw [CommRingCat.comp_apply, CommRingCat.comp_apply] at h'
-  rw [hf, CommRingCat.hom_comp, RingHom.comp_apply, ← h]
-  -- The structure morphism of `Over.mk (Spec.algebraMap k R)` is `Spec.map` of `algebraMap k R`, by
-  -- definition.
-  exact congrArg _ h'
+  have h : pullback.fst (Over.mk (Spec.algebraMap k R)).hom f ≫ Spec.algebraMap k R =
+      pullback.snd (Over.mk (Spec.algebraMap k R)).hom f ≫ f := pullback.condition
+  rw [Hom.appTop_ΓSpecIso_inv_algebraMap, h, Hom.comp_appTop, CommRingCat.comp_apply, hf,
+    CommRingCat.hom_comp, RingHom.comp_apply]
 
 /-- The homomorphism `R ⊗[k] Γ(X, 𝒪_X) → Γ(Spec R × X, 𝒪)`, given by the pullbacks of functions
 along the two projections. -/
@@ -94,7 +90,6 @@ theorem tensorGlobalSections_tmul (r : R) (s : Γ(X, ⊤)) :
 /-- If `X` is affine, the functions on `Spec R × X` are `R ⊗[k] Γ(X, 𝒪_X)`. -/
 theorem tensorGlobalSections_bijective [IsAffine X] :
     Function.Bijective (tensorGlobalSections hf R) := by
-  have : IsAffine (Over.mk (Spec.algebraMap k R)).left := inferInstanceAs (IsAffine (Spec _))
   have h₀ := isPushout_appTop_of_isPullback
     (IsPullback.of_hasPullback (Over.mk (Spec.algebraMap k R)).hom f)
   let φ : CommRingCat.of k ⟶ .of R := CommRingCat.ofHom (algebraMap k R)
@@ -142,13 +137,11 @@ theorem baseChangeMap_appTop_tensorGlobalSections (ψ : R →ₐ[k] R')
   | tmul r s =>
     have h₁ := congr(Hom.appTop $(baseChangeMap_fst f (specOverMap ψ)) ((ΓSpecIso (.of R)).inv r))
     have h₂ := congr(Hom.appTop $(baseChangeMap_snd f (specOverMap ψ)) s)
-    have h₃ := congr($(ΓSpecIso_inv_naturality (CommRingCat.ofHom ψ.toRingHom)) r)
     rw [Hom.comp_appTop, CommRingCat.comp_apply] at h₁
     rw [Hom.comp_appTop, CommRingCat.comp_apply] at h₂
     rw [tensorGlobalSections_tmul, map_mul]
     refine (congrArg₂ (· * ·) (h₁.trans ?_) h₂).trans (tensorGlobalSections_tmul hf R' _ _).symm
-    rw [Hom.comp_appTop, specOverMap_left]
-    -- `h₃` is this equation with the composites of ring homomorphisms not yet applied to `r`.
-    exact congrArg _ h₃.symm
+    rw [Hom.comp_appTop, specOverMap_left, CommRingCat.comp_apply]
+    exact congrArg _ (Spec.map_appTop_ΓSpecIso_inv (CommRingCat.ofHom ψ.toRingHom) r)
 
 end TauCeti.AlgebraicGeometry

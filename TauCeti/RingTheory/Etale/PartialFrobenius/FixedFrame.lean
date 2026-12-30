@@ -33,8 +33,8 @@ module. In general, the coordinates in `b` of a fixed vector form a fixed vector
 so that the resulting algebra is still finite over `R`.
 
 This algebra trivializes shtukas without legs on `Spec B` over `Spec R`, see
-`TauCeti/AlgebraicGeometry/Shtuka/Global/EtaleTriviality.lean`. There it is also shown to be
-faithfully flat over `R`, for `A` invertible.
+`TauCeti/AlgebraicGeometry/Shtuka/Global/EtaleTriviality.lean`. For `A` invertible it is moreover
+faithfully flat over `R`, see `TauCeti/RingTheory/Etale/PartialFrobenius/Lang.lean`.
 
 ## Main declarations
 

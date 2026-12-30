@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.AlgebraicGeometry.Frobenius.Relative
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # The Frobenius of an affine scheme
@@ -62,16 +63,14 @@ elements is `Spec` of the `q`-power Frobenius of `R`. -/
 theorem qPowerFrobeniusOver_eq_specOverMap :
     qPowerFrobeniusOver k a ha (Over.mk (Spec.algebraMap k R)) =
       specOverMap (FiniteField.frobeniusAlgHom k R) := by
-  have : IsAffine (Over.mk (Spec.algebraMap k R)).left := inferInstanceAs (IsAffine (Spec _))
   ext1
   rw [qPowerFrobeniusOver_left, specOverMap_left]
   refine ext_of_isAffine (CommRingCat.hom_ext (RingHom.ext fun s ↦ ?_))
   obtain ⟨r, rfl⟩ := (ConcreteCategory.bijective_of_isIso (ΓSpecIso (.of R)).inv).surjective s
-  have h := congr($(ΓSpecIso_inv_naturality
-    (CommRingCat.ofHom (FiniteField.frobeniusAlgHom k R).toRingHom)) r)
-  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, CommRingCat.ofHom_apply,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, FiniteField.frobeniusAlgHom_apply, map_pow,
-    ← Nat.card_eq_fintype_card] at h
-  exact (qPowerFrobenius_appTop_apply k _ a ha _).trans h
+  have h := Spec.map_appTop_ΓSpecIso_inv
+    (CommRingCat.ofHom (FiniteField.frobeniusAlgHom k R).toRingHom) r
+  rw [CommRingCat.ofHom_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    FiniteField.frobeniusAlgHom_apply, map_pow, ← Nat.card_eq_fintype_card] at h
+  exact (qPowerFrobenius_appTop_apply k _ a ha _).trans h.symm
 
 end AlgebraicGeometry.Scheme
