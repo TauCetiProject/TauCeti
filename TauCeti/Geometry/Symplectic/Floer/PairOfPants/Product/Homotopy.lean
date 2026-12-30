@@ -100,17 +100,17 @@ variable (ω K J C) in
 /-- **Floer pairs of pants with prescribed ends in a family of data.** For data `(K_p, J_p)`
 depending on a parameter `p` and orbits `x_r` in `B` of the end Hamiltonians `H_r`, this is the set
 of pairs `(p, u)` of a parameter `p ∈ C` and a finite-energy solution `u` in `B` of the Floer
-equation for `(K_p, J_p)` on `S = ℂ ∖ {0, 1}` which converges to `x_r` along every end `r`
-(`TauCeti.SymplecticForm.floerPairsOfPantsWithEnds`). -/
+equation for `(K_p, J_p)` on `S = ℂ ∖ {0, 1}` which converges to `x_r` along every end `r`, read in
+the positive end chart (`TauCeti.SymplecticForm.floerPairsOfPantsWithEnds`). -/
 def floerPairsOfPantsFamilyWithEnds (x : ∀ r, ω.periodicOrbitsIn (H r) B) :
     Set (P × (ℝ × ℝ → V)) :=
-  {q | q.1 ∈ C ∧ q.2 ∈ ω.floerPairsOfPantsWithEnds (K q.1) (J q.1) x}
+  {q | q.1 ∈ C ∧ q.2 ∈ ω.floerPairsOfPantsWithEnds (K q.1) (J q.1) positiveEndChart x}
 
 /-- Membership in the set of Floer pairs of pants with prescribed ends in a family of data. -/
 @[simp]
 theorem mem_floerPairsOfPantsFamilyWithEnds {x : ∀ r, ω.periodicOrbitsIn (H r) B}
     {q : P × (ℝ × ℝ → V)} : q ∈ ω.floerPairsOfPantsFamilyWithEnds K J C x ↔
-      q.1 ∈ C ∧ q.2 ∈ ω.floerPairsOfPantsWithEnds (K q.1) (J q.1) x :=
+      q.1 ∈ C ∧ q.2 ∈ ω.floerPairsOfPantsWithEnds (K q.1) (J q.1) positiveEndChart x :=
   Iff.rfl
 
 variable (ω K J C) in
@@ -139,10 +139,11 @@ theorem pairOfPantsFamilyCount_def : ω.pairOfPantsFamilyCount K J C x y z =
 /-- A family over one parameter `p` has the solutions of the datum `(K_p, J_p)`. -/
 @[simp]
 theorem pairOfPantsFamilyCount_singleton {p : P} :
-    ω.pairOfPantsFamilyCount K J {p} x y z = ω.pairOfPantsCount (K p) (J p) x y z := by
+    ω.pairOfPantsFamilyCount K J {p} x y z =
+      ω.pairOfPantsCount (K p) (J p) positiveEndChart x y z := by
   have h : ω.floerPairsOfPantsFamilyWithEnds K J {p}
         (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B) =
-      {p} ×ˢ ω.floerPairsOfPantsWithEnds (K p) (J p)
+      {p} ×ˢ ω.floerPairsOfPantsWithEnds (K p) (J p) positiveEndChart
         (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B) := by
     ext ⟨p', u⟩
     simp only [mem_floerPairsOfPantsFamilyWithEnds, mem_prod, mem_singleton_iff]
@@ -242,14 +243,16 @@ be finite only if the data `(K_0, J_0)` and `(K_1, J_1)` are themselves regular,
 regularity of the path. -/
 def pairOfPantsHomotopyBoundaryCount (x : ω.periodicOrbitsIn (H zero) B)
     (y : ω.periodicOrbitsIn (H one) B) (z : ω.periodicOrbitsIn (H inf) B) : ℕ :=
-  ω.pairOfPantsCount (K 0) (J 0) x y z + ω.pairOfPantsCount (K 1) (J 1) x y z +
+  ω.pairOfPantsCount (K 0) (J 0) positiveEndChart x y z +
+    ω.pairOfPantsCount (K 1) (J 1) positiveEndChart x y z +
     ω.onceBrokenCount Je (ω.pairOfPantsFamilyCount K J (Icc 0 1)) x y z
 
 /-- The number of boundary points of a path of data, as a sum over the two ends of the path and the
 once-broken solutions. -/
 theorem pairOfPantsHomotopyBoundaryCount_def :
     ω.pairOfPantsHomotopyBoundaryCount K J Je x y z =
-      ω.pairOfPantsCount (K 0) (J 0) x y z + ω.pairOfPantsCount (K 1) (J 1) x y z +
+      ω.pairOfPantsCount (K 0) (J 0) positiveEndChart x y z +
+        ω.pairOfPantsCount (K 1) (J 1) positiveEndChart x y z +
         ω.onceBrokenCount Je (ω.pairOfPantsFamilyCount K J (Icc 0 1)) x y z :=
   (rfl)
 
@@ -302,11 +305,11 @@ theorem floerDegree_add_finrank_le_of_surjective_floerPairOfPantsExtendedOperato
       (thricePuncturedSphereReal ×ˢ univ))
     (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J p₀ z x))
     {x : ∀ r, ω.periodicOrbitsIn (H r) B} {u : ℝ × ℝ → F}
-    (hu : u ∈ ω.floerPairsOfPantsWithEnds (K p₀) (J p₀) x)
+    (hu : u ∈ ω.floerPairsOfPantsWithEnds (K p₀) (J p₀) positiveEndChart x)
     (hsurj : Surjective (ω.floerPairOfPantsExtendedOperator K J p₀ u)) :
     floerDegree (hHs inf) (x inf) + Module.finrank ℂ F ≤
       floerDegree (hHs zero) (x zero) + floerDegree (hHs one) (x one) + Module.finrank ℝ P := by
-  obtain ⟨⟨E, hE⟩, hux⟩ := mem_floerPairsOfPantsWithEnds.1 hu
+  obtain ⟨⟨E, hE⟩, hux⟩ := mem_floerPairsOfPantsWithEnds_positiveEndChart.1 hu
   have hi := (isFredholm_floerPairOfPantsExtendedOperator_and_index_eq hω hKH hH hHs hB
     (Je := fun r t ↦ Je r (r.endSign * t)) hJeq
     (fun r ↦ lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian (hL r))
@@ -393,13 +396,14 @@ theorem finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds (hO : IsOpen O)
       (periodic_of_forall_positiveEndChart_eq_endSign_mul r (hJeq p₀ (hCO hp₀) r)) (hregC r))
     (fun r ↦ hasDerivAt_comp_endSign_mul_positiveEndHamiltonian
       (periodicOrbitsIn.hasDerivAt (x r))) ?_).subset
-        (image_mono fun q hq ↦ ⟨hq.1, ?_, (mem_floerPairsOfPantsWithEnds.1 hq.2).2⟩)
+        (image_mono fun q hq ↦
+          ⟨hq.1, ?_, (mem_floerPairsOfPantsWithEnds_positiveEndChart.1 hq.2).2⟩)
   · rw [sum_orbitConleyZehnderIndex_eq hHs hH hL hnd]
     have : (floerDegree (hHs zero) (x zero) + floerDegree (hHs one) (x one) +
       Module.finrank ℝ P : ℝ) = floerDegree (hHs inf) (x inf) + Module.finrank ℂ F :=
       mod_cast hdeg
     linarith
-  · obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds.1 hq.2).1
+  · obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds_positiveEndChart.1 hq.2).1
     have hs : MapsTo (Prod.mk q.1) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
       fun _ ↦ mk_mem_prod (hCO hq.1)
     exact mem_floerPairsOfPants_of_mem_floerPairsOfPantsWithEnds (hKH _ (hCO hq.1)) hH
@@ -477,7 +481,7 @@ theorem floerMatrix_mul_pairOfPantsFamilyMatrix_add_apply
   · obtain ⟨q, hq⟩ :=
       nonempty_floerPairsOfPantsFamilyWithEnds_of_pairOfPantsFamilyCount_ne_zero hne
     obtain ⟨hqO, hu⟩ := mem_floerPairsOfPantsFamilyWithEnds.1 hq
-    obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds.1 hu).1
+    obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds_positiveEndChart.1 hu).1
     have := floerDegree_add_finrank_le_of_surjective_floerPairOfPantsExtendedOperator (hHs := hHs)
       hω hH hB hL hnd (hKH _ hqO) (hJeq _ hqO) (hKs _ hqO) (hKt _ hqO) (hJ _ hqO) (hJc _ hqO) hu
       (hreg _ hqO E _ _ hE)
@@ -551,7 +555,8 @@ theorem pairOfPantsMatrix_add_add_floerMatrix_mul_add_apply
     {z : ω.periodicOrbitsIn (H inf) B}
     (h : floerDegree (hHs zero) x + floerDegree (hHs one) y =
       floerDegree (hHs inf) z + Module.finrank ℂ F) :
-    (ω.pairOfPantsMatrix (K 0) (J 0) hHs + ω.pairOfPantsMatrix (K 1) (J 1) hHs +
+    (ω.pairOfPantsMatrix (K 0) (J 0) positiveEndChart hHs +
+      ω.pairOfPantsMatrix (K 1) (J 1) positiveEndChart hHs +
       (ω.floerMatrix (Je inf) B (hHs inf) * ω.pairOfPantsFamilyMatrix K J (Icc 0 1) hHs +
         ω.pairOfPantsFamilyMatrix K J (Icc 0 1) hHs * (ω.floerMatrix (Je zero) B (hHs zero) ⊗ₖ 1 +
           1 ⊗ₖ ω.floerMatrix (Je one) B (hHs one))) : Matrix _ _ (ZMod 2)) z (x, y) =
