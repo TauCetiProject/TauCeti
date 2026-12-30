@@ -33,9 +33,7 @@ naming itself. It is the quantifier-free counterpart of Mathlib's
 ## References
 
 * D. Marker, *Model Theory: An Introduction*, Graduate Texts in Mathematics 217, Springer, 2002,
-  Definition 2.4.1.
-* K. Tent and M. Ziegler, *A Course in Model Theory*, Lecture Notes in Logic 40, Cambridge, 2012,
-  §2.3.
+  Definition 2.3.2 and Lemma 2.3.3.
 -/
 
 public section
@@ -83,6 +81,13 @@ theorem atomicDiagram_subset_elementaryDiagram : L.atomicDiagram M ⊆ L.element
 /-- Every structure models its own atomic diagram. -/
 instance model_atomicDiagram_self : M ⊨ L.atomicDiagram M :=
   Theory.model_iff_subset_completeTheory.2 (L.atomicDiagram_subset_elementaryDiagram M)
+
+/-- Every model `M` of a theory `T` models
+`(L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M` in its canonical `L[[M]]`-expansion. -/
+instance model_onTheory_union_atomicDiagram_self (T : L.Theory) [M ⊨ T] :
+    M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
+  ((LHom.onTheory_model (L.lhomWithConstants M) T).2 inferInstance).union
+    (L.model_atomicDiagram_self M)
 
 /-- An `L[[M]]`-expansion `N` models the atomic diagram of `M` if and only if `N` and `M` satisfy
 the same quantifier-free sentences of `L[[M]]`. -/

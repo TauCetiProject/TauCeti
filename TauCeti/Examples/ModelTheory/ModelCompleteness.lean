@@ -114,7 +114,8 @@ theorem not_isModelComplete_zGroup : ¬ Theory.zGroup.IsModelComplete := by
 
 /-- Adding the atomic diagram of `Multiplicative ℤ` to `Theory.zGroup` does not produce a
 complete theory: the identity and squaring expansions of `Multiplicative ℤ` both model it and
-disagree on whether `1` is the least element greater than `0` (in additive notation). -/
+disagree on whether the constant naming `1` is interpreted as the least element greater than `0`
+(in additive notation). -/
 theorem not_isComplete_union_atomicDiagram_multiplicative_int :
     ¬ ((orderedGroup.lhomWithConstants (Multiplicative ℤ)).onTheory Theory.zGroup ∪
       orderedGroup.atomicDiagram (Multiplicative ℤ)).IsComplete := by
