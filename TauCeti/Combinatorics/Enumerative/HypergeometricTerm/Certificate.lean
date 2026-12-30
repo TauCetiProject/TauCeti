@@ -48,28 +48,7 @@ namespace TauCeti
 
 section CommRing
 
-variable {K : Type*} [CommRing K]
-
-/-- The value of `P(n, k + 1)` at `(n, k)` is the value of `P` at `(n, k + 1)`. -/
-private theorem evalNK_polyShift_zero_one (n : ℕ) (k : ℤ) (P : MvPolynomial (Fin 2) K) :
-    evalNK n k (RatFunc₂.polyShift 0 1 P) = evalNK n (k + 1) P := by
-  simpa using RatFunc₂.evalNK_polyShift n k 0 1 P
-
-/-- If `Q(n, k) F(n + 1, k) = P(n, k) F(n, k)` for every `n`, then
-`(∏_{i < j} Q(n + i, k)) F(n + j, k) = (∏_{i < j} P(n + i, k)) F(n, k)`. -/
-private theorem evalNK_prod_polyShift_mul {F : ℕ → ℤ → K} {P Q : MvPolynomial (Fin 2) K} {k : ℤ}
-    (h : ∀ n : ℕ, evalNK n k Q * F (n + 1) k = evalNK n k P * F n k) (n j : ℕ) :
-    evalNK n k (∏ i ∈ range j, RatFunc₂.polyShift i 0 Q) * F (n + j) k =
-      evalNK n k (∏ i ∈ range j, RatFunc₂.polyShift i 0 P) * F n k := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    have hj := h (n + j)
-    simp only [prod_range_succ, map_mul, RatFunc₂.evalNK_polyShift, add_zero, ← add_assoc]
-    linear_combination evalNK n k (∏ i ∈ range j, RatFunc₂.polyShift i 0 Q) * hj +
-      evalNK (n + j) k P * ih
-
-variable [IsDomain K]
+variable {K : Type*} [CommRing K] [IsDomain K]
 
 /-- The telescoping identity of rational functions with the denominators cleared. -/
 private theorem sum_mul_eq_of_telescoping {P₁ Q₁ P₂ Q₂ U V : MvPolynomial (Fin 2) K}
@@ -145,7 +124,7 @@ theorem HasShiftQuotients.exists_mul_telescoping {F : ℕ → ℤ → K} {u v : 
     linear_combination -((a j).eval (n : K) *
       evalNK n k (∏ i ∈ Ico (j : ℕ) J, RatFunc₂.polyShift i 0 Q₁)) * hj
   have hE := congrArg (evalNK n k · * F n k) (sum_mul_eq_of_telescoping hQ₁ hQ₂ h)
-  simp only [map_mul, map_sub, evalNK_polyShift_zero_one] at hE hD
+  simp only [map_mul, map_sub, RatFunc₂.evalNK_polyShift_zero_one] at hE hD
   rw [mul_right_comm, map_sum, sum_mul, sum_congr rfl fun j _ ↦ hterm j, ← mul_sum] at hE
   refine mul_left_cancel₀ hD ?_
   linear_combination hE - evalNK n k (∏ i ∈ range J, RatFunc₂.polyShift i 0 Q₁) *
@@ -175,7 +154,7 @@ theorem HasShiftQuotients.exists_telescoping {K : Type*} [Field K] {F : ℕ → 
     simpa using hD a 0 1 (by simpa using h) n k hnk
   refine ⟨D * (V * RatFunc₂.polyShift 0 1 V),
     mul_ne_zero hD0 (mul_ne_zero hV (RatFunc₂.polyShift_eq_zero_iff.not.2 hV)), fun n k hnk ↦ ?_⟩
-  simp only [map_mul, evalNK_polyShift_zero_one, mul_ne_zero_iff] at hnk
+  simp only [map_mul, RatFunc₂.evalNK_polyShift_zero_one, mul_ne_zero_iff] at hnk
   obtain ⟨hnkD, hV₀, hV₁⟩ := hnk
   have := hD a U V h n k hnkD
   field_simp

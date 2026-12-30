@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Combinatorics.Enumerative.HypergeometricTerm.Bivariate
 public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Certificate
 
 /-!
@@ -25,82 +26,7 @@ open MvPolynomial Finset
 
 namespace TauCeti.CertificateChecks
 
-/-- The binomial coefficient `C(n, k)`, extended by `0` to `k < 0`. -/
-def binom (n : ℕ) (k : ℤ) : ℚ := if 0 ≤ k then n.choose k.toNat else 0
-
-/-- The value of `binom` at a natural number `k`. -/
-theorem binom_natCast (n m : ℕ) : binom n m = n.choose m := by simp [binom]
-
-/-- The value of `binom` at `k < 0`. -/
-theorem binom_of_neg (n : ℕ) {k : ℤ} (hk : k < 0) : binom n k = 0 := by
-  simp [binom, not_le.2 hk]
-
-/-- `(n - k + 1) C(n + 1, k) = (n + 1) C(n, k)`. -/
-theorem sub_add_one_mul_binom (n : ℕ) (k : ℤ) :
-    ((n : ℚ) - k + 1) * binom (n + 1) k = (n + 1) * binom n k := by
-  obtain hk | hk := lt_or_ge k 0
-  · simp [binom_of_neg _ hk]
-  lift k to ℕ using hk
-  rw [binom_natCast, binom_natCast, Int.cast_natCast]
-  obtain h | h := le_or_gt k (n + 1)
-  · have := congrArg (Nat.cast (R := ℚ)) (Nat.choose_mul_succ_eq n k)
-    push_cast [Nat.cast_sub h] at this
-    linear_combination -this
-  · simp [Nat.choose_eq_zero_of_lt h, Nat.choose_eq_zero_of_lt (Nat.lt_of_succ_lt h)]
-
-/-- `(k + 1) C(n, k + 1) = (n - k) C(n, k)`. -/
-theorem add_one_mul_binom (n : ℕ) (k : ℤ) :
-    ((k : ℚ) + 1) * binom n (k + 1) = (n - k) * binom n k := by
-  obtain hk | hk := lt_or_ge k 0
-  · obtain rfl | hk' := eq_or_ne k (-1)
-    · simp [binom_of_neg]
-    · simp [binom_of_neg _ hk, binom_of_neg n (show k + 1 < 0 by omega)]
-  lift k to ℕ using hk
-  rw [← Nat.cast_succ, binom_natCast, binom_natCast, Int.cast_natCast]
-  obtain h | h := le_or_gt k n
-  · have := congrArg (Nat.cast (R := ℚ)) (Nat.choose_succ_right_eq n k)
-    push_cast [Nat.cast_sub h] at this
-    linear_combination this
-  · simp [Nat.choose_eq_zero_of_lt h, Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_lt h)]
-
-/-- The polynomial `k` is relatively prime to every `P` with `P(0, 0) ≠ 0`. -/
-theorem isRelPrime_X_one {P : MvPolynomial (Fin 2) ℚ} (hP : evalNK 0 0 P ≠ 0) :
-    IsRelPrime (X 1) P := by
-  refine (prime_X (R := ℚ) (i := (1 : Fin 2))).irreducible.isRelPrime_iff_not_dvd.2 ?_
-  rintro ⟨Q, rfl⟩
-  simp at hP
-
-/-- The shift quotient `(n + 1) / (n - k + 1)` of `C(n, k)` in `n`. -/
-noncomputable abbrev nQuotient : RatFunc₂ ℚ :=
-  algebraMap (MvPolynomial (Fin 2) ℚ) (RatFunc₂ ℚ) (X 0 + 1) /
-    algebraMap (MvPolynomial (Fin 2) ℚ) (RatFunc₂ ℚ) (X 0 - X 1 + 1)
-
-/-- The shift quotient `(n - k) / (k + 1)` of `C(n, k)` in `k`. -/
-noncomputable abbrev kQuotient : RatFunc₂ ℚ :=
-  algebraMap (MvPolynomial (Fin 2) ℚ) (RatFunc₂ ℚ) (X 0 - X 1) /
-    algebraMap (MvPolynomial (Fin 2) ℚ) (RatFunc₂ ℚ) (X 1 + 1)
-
-/-- `C(n, k)` has the shift quotients `(n + 1) / (n - k + 1)` and `(n - k) / (k + 1)`. -/
-theorem hasShiftQuotients_binom : HasShiftQuotients binom nQuotient kQuotient := by
-  refine hasShiftQuotients_iff.2 ⟨_, _, _, _, ?_, ?_, ?_, ?_, rfl, rfl, fun n k ↦ ⟨?_, ?_⟩⟩
-  · exact fun h ↦ by simpa using congrArg (evalNK 0 0) h
-  · exact fun h ↦ by simpa using congrArg (evalNK 0 0) h
-  · -- A common divisor divides `k` and `n + 1`.
-    intro d h₁ h₂
-    refine isRelPrime_X_one (P := X 0 + 1) (by simp) ?_ h₁
-    simpa using dvd_sub h₁ h₂
-  · -- After the shift `k ↦ k - 1`, a common divisor divides `k` and `n - k + 1`.
-    intro d h₁ h₂
-    have e : RatFunc₂.polyShift 0 (-1) (X 0 - X 1 : MvPolynomial (Fin 2) ℚ) = X 0 - X 1 + 1 := by
-      simp only [map_sub, RatFunc₂.polyShift_X_zero, RatFunc₂.polyShift_X_one, Int.cast_zero,
-        Int.cast_neg, Int.cast_one, map_zero, map_neg, map_one]
-      ring
-    have h := isRelPrime_X_one (P := X 0 - X 1 + 1) (by simp)
-      (d := RatFunc₂.polyShift 0 (-1) d) (by simpa using map_dvd (RatFunc₂.polyShift 0 (-1)) h₂)
-      (e ▸ map_dvd (RatFunc₂.polyShift 0 (-1)) h₁)
-    simpa using h.map (RatFunc₂.polyShift 0 1)
-  · simpa using sub_add_one_mul_binom n k
-  · simpa using add_one_mul_binom n k
+open BivariateChecks
 
 /-- The certificate `R = k / (n - k + 1)`. -/
 noncomputable abbrev certificate : RatFunc₂ ℚ :=
@@ -138,17 +64,10 @@ example : ∃ D : MvPolynomial (Fin 2) ℚ, D ≠ 0 ∧ ∀ (n : ℕ) (k : ℤ),
     hasShiftQuotients_binom.exists_telescoping _ telescoping_binom
 
 /-- With `G(n, k) = C(n, k - 1)` the relation holds at every `(n, k)`. -/
-example (n : ℕ) (k : ℤ) :
+theorem telescoping_binom_corrected (n : ℕ) (k : ℤ) :
     2 * binom n k - binom (n + 1) k = binom n (k + 1 - 1) - binom n (k - 1) := by
-  obtain hk | hk := lt_or_ge k 0
-  · simp [binom_of_neg, hk, show k - 1 < 0 by omega]
-  lift k to ℕ using hk
-  obtain _ | m := k
-  · norm_num [binom]
-  · rw [show ((m + 1 : ℕ) : ℤ) + 1 - 1 = (m + 1 : ℕ) by omega,
-      show ((m + 1 : ℕ) : ℤ) - 1 = m by omega]
-    simp only [binom_natCast, Nat.choose_succ_succ' n m, Nat.cast_add (n.choose m)]
-    ring
+  rw [binom_succ, add_sub_cancel_right]
+  ring
 
 /-- With `G(n, k) = k / (n - k + 1) * C(n, k)` and `x / 0 = 0` the relation fails at `k = n`, for
 every `n`. -/

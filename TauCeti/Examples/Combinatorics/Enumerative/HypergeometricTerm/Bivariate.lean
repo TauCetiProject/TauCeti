@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Bivariate
+public import TauCeti.Data.Nat.Choose.IntIndex
+import TauCeti.Algebra.MvPolynomial.Division
+public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Bivariate
 
 /-!
 # Checks for bivariate hypergeometric terms
@@ -14,6 +16,8 @@ Negative control for the density hypothesis of `HasShiftQuotients.compat`, over 
 `F = 0` has the shift quotients `u = k` and `v = 1` (with `P₁ = k`, `Q₁ = P₂ = Q₂ = 1`), but
 `u(n, k + 1) v(n, k) = k + 1 ≠ k = v(n + 1, k) u(n, k)`.
 -/
+
+public section
 
 open MvPolynomial
 
@@ -52,5 +56,41 @@ example :
   rw [show ∀ a b : RatFunc₂ ℚ, a - (b + 1) + 1 = a - b from fun _ _ ↦ by ring]
   field_simp
   ring
+
+/-- The shift quotient `(n + 1) / (n - k + 1)` of `C(n, k)` in `n`. -/
+noncomputable abbrev nQuotient : RatFunc₂ ℚ :=
+  algebraMap (MvPolynomial (Fin 2) ℚ) (RatFunc₂ ℚ) (X 0 + 1) /
+    algebraMap (MvPolynomial (Fin 2) ℚ) (RatFunc₂ ℚ) (X 0 - X 1 + 1)
+
+/-- The shift quotient `(n - k) / (k + 1)` of `C(n, k)` in `k`. -/
+noncomputable abbrev kQuotient : RatFunc₂ ℚ :=
+  algebraMap (MvPolynomial (Fin 2) ℚ) (RatFunc₂ ℚ) (X 0 - X 1) /
+    algebraMap (MvPolynomial (Fin 2) ℚ) (RatFunc₂ ℚ) (X 1 + 1)
+
+/-- `C(n, k)` has the shift quotients `(n + 1) / (n - k + 1)` and `(n - k) / (k + 1)`. -/
+theorem hasShiftQuotients_binom : HasShiftQuotients binom nQuotient kQuotient := by
+  have isRelPrime_X_one {P : MvPolynomial (Fin 2) ℚ} (hP : constantCoeff P ≠ 0) :
+      IsRelPrime (X 1) P :=
+    (prime_X (R := ℚ) (i := (1 : Fin 2))).irreducible.isRelPrime_iff_not_dvd.2
+      (not_X_dvd_of_constantCoeff_ne_zero hP 1)
+  refine hasShiftQuotients_iff.2 ⟨_, _, _, _, ?_, ?_, ?_, ?_, rfl, rfl, fun n k ↦ ⟨?_, ?_⟩⟩
+  · exact fun h ↦ by simpa using congrArg (evalNK 0 0) h
+  · exact fun h ↦ by simpa using congrArg (evalNK 0 0) h
+  · -- A common divisor divides `k` and `n + 1`.
+    intro d h₁ h₂
+    refine isRelPrime_X_one (P := X 0 + 1) (by simp) ?_ h₁
+    simpa using dvd_sub h₁ h₂
+  · -- After the shift `k ↦ k - 1`, a common divisor divides `k` and `n - k + 1`.
+    intro d h₁ h₂
+    have e : RatFunc₂.polyShift 0 (-1) (X 0 - X 1 : MvPolynomial (Fin 2) ℚ) = X 0 - X 1 + 1 := by
+      simp only [map_sub, RatFunc₂.polyShift_X_zero, RatFunc₂.polyShift_X_one, Int.cast_zero,
+        Int.cast_neg, Int.cast_one, map_zero, map_neg, map_one]
+      ring
+    have h := isRelPrime_X_one (P := X 0 - X 1 + 1) (by simp)
+      (d := RatFunc₂.polyShift 0 (-1) d) (by simpa using map_dvd (RatFunc₂.polyShift 0 (-1)) h₂)
+      (e ▸ map_dvd (RatFunc₂.polyShift 0 (-1)) h₁)
+    simpa using h.map (RatFunc₂.polyShift 0 1)
+  · simpa using sub_add_one_mul_binom n k
+  · simpa using add_one_mul_binom n k
 
 end TauCeti.BivariateChecks
