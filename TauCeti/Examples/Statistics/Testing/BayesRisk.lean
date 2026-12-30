@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Bernoulli
-public import TauCeti.Statistics.Testing.BayesRisk
-import TauCeti.Probability.Distributions.Bernoulli.BoolMeasure
 import TauCeti.Statistics.Testing.Affinity
+import TauCeti.Statistics.Testing.Bernoulli
 
 /-!
 # Examples of Bayes risks of tests between two measures
@@ -27,27 +25,10 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The Bayes risk of the test between two Bernoulli laws. -/
-theorem bayesBinaryRisk_bernoulliMeasure (p q : I) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    bayesBinaryRisk (bernoulliMeasure true false p) (bernoulliMeasure true false q)
-      (boolMeasure (ENNReal.ofReal a) (ENNReal.ofReal b)) =
-        ENNReal.ofReal (min (a * (1 - p)) (b * (1 - q)) + min (a * p) (b * q)) := by
-  have h (c d : ℝ≥0∞) :
-      boolMeasure c d = (boolMeasure 1 1).withDensity fun x ↦ if x then d else c := by simp
-  have h_nonneg {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) : 0 ≤ min (a * c) (b * d) :=
-    le_min (mul_nonneg ha hc) (mul_nonneg hb hd)
-  rw [Probability.bernoulliMeasure_true_false_eq_boolMeasure,
-    Probability.bernoulliMeasure_true_false_eq_boolMeasure,
-    h (.ofReal (1 - p)), h (.ofReal (1 - q)),
-    bayesBinaryRisk_withDensity _ .of_discrete .of_discrete,
-    ENNReal.ofReal_add (h_nonneg (one_sub_nonneg p) (one_sub_nonneg q))
-      (h_nonneg (nonneg p) (nonneg q))]
-  simp [ENNReal.ofReal_min, ENNReal.ofReal_mul, ha, hb]
-
 /-- For the weights `(1, 1)`, the Bayes risk of the test between the Bernoulli laws with parameters
 `1/2` and `1/4` is `3/4`. -/
 example (p q : I) (hp : (p : ℝ) = 1 / 2) (hq : (q : ℝ) = 1 / 4) :
-    bayesBinaryRisk (bernoulliMeasure true false p) (bernoulliMeasure true false q)
+    Measure.bayesBinaryRisk (bernoulliMeasure true false p) (bernoulliMeasure true false q)
       (boolMeasure 1 1) = ENNReal.ofReal (3 / 4) := by
   have h := bayesBinaryRisk_bernoulliMeasure p q zero_le_one zero_le_one
   rw [ENNReal.ofReal_one] at h
@@ -57,7 +38,7 @@ example (p q : I) (hp : (p : ℝ) = 1 / 2) (hq : (q : ℝ) = 1 / 4) :
 /-- For the weights `(1, 3)`, the Bayes risk of the test between the Bernoulli laws with parameters
 `1/2` and `1/4` is `1`. This is the risk of the test that always answers `true`. -/
 example (p q : I) (hp : (p : ℝ) = 1 / 2) (hq : (q : ℝ) = 1 / 4) :
-    bayesBinaryRisk (bernoulliMeasure true false p) (bernoulliMeasure true false q)
+    Measure.bayesBinaryRisk (bernoulliMeasure true false p) (bernoulliMeasure true false q)
       (boolMeasure 1 3) = 1 := by
   have h := bayesBinaryRisk_bernoulliMeasure p q zero_le_one zero_le_three
   rw [ENNReal.ofReal_one, ENNReal.ofReal_ofNat] at h
@@ -68,8 +49,8 @@ example (p q : I) (hp : (p : ℝ) = 1 / 2) (hq : (q : ℝ) = 1 / 4) :
 affinity. -/
 example {X : Type*} [MeasurableSpace X] (P Q : Measure X) [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] :
-    (bayesBinaryRisk P Q (boolMeasure 1 1)).toReal = 1 - tvDist P Q / 2 := by
-  rw [← iInf_kernel_test_eq_one_sub_tvDist, bayesBinaryRisk_eq_iInf_kernel, iInf_subtype',
+    (P.bayesBinaryRisk Q (boolMeasure 1 1)).toReal = 1 - tvDist P Q / 2 := by
+  rw [← iInf_kernel_test_eq_one_sub_tvDist, Measure.bayesBinaryRisk_eq_iInf_kernel, iInf_subtype',
     ENNReal.toReal_iInf]
   · refine iInf_congr fun κ ↦ ?_
     have := κ.property

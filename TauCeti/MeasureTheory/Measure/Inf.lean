@@ -42,9 +42,7 @@ theorem exists_measurableSet_add_compl_eq_inf_apply_univ (μ ν : Measure X) :
     have h_le : ξ + ρ ≤ ρ := le_inf
       ((add_le_add_left hξμ ρ).trans_eq (sub_add_cancel_of_le hμ))
       ((add_le_add_left hξν ρ).trans_eq (sub_add_cancel_of_le hν))
-    refine (measure_univ_eq_zero.1 ?_).le
-    refine nonpos_iff_eq_zero.1 (ENNReal.le_of_add_le_add_right h_top ?_)
-    simpa using h_le univ
+    exact Measure.le_of_add_le_add_left (μ := ρ) (ν₂ := 0) (by rwa [add_zero, add_comm])
   obtain ⟨E, hE, hμE, hνE⟩ := h_sing
   refine ⟨E, hE, ?_⟩
   rw [← measure_add_measure_compl hE, ← sub_add_cancel_of_le hμ, ← sub_add_cancel_of_le hν]

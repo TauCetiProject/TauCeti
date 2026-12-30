@@ -49,9 +49,7 @@ theorem MutuallySingular.exists_measurableSet_eq_lintegral_min {ρ ζ : Measure 
   have h_q : ζ.withDensity q (F ∩ hρ.nullSet)ᶜ = ∫⁻ x in Fᶜ, q x ∂ζ := by
     rw [withDensity_apply _ hE.compl, setLIntegral_congr h_ae.compl]
   rw [h_p, h_q, ← lintegral_const_mul _ hp, ← lintegral_const_mul _ hq,
-    ← lintegral_add_compl (fun x ↦ min _ _) hF]
-  congr 1
-  · exact setLIntegral_congr_fun hF fun x hx ↦ (min_eq_left hx).symm
-  · exact setLIntegral_congr_fun hF.compl fun x hx ↦ (min_eq_right (not_le.1 hx).le).symm
+    ← lintegral_piecewise hF.nullMeasurableSet]
+  simp [F, piecewise, min_def]
 
 end MeasureTheory.Measure

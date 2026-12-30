@@ -24,7 +24,7 @@ measure `TauCeti.boolMeasure a b` with mass `a` at `false` and `b` at `true`, fo
 
 * `MeasureTheory.Measure.ext_bool`: measures on `Bool` with the same masses at `false` and `true`
   are equal.
-* `TauCeti.boolMeasure_measure_singleton`: every measure on `Bool` is a `boolMeasure`.
+* `MeasureTheory.Measure.boolMeasure_measure_singleton`: every measure on `Bool` is a `boolMeasure`.
 * `MeasureTheory.Measure.map_decide_mem_eq_boolMeasure`: the law under `μ` of the indicator of a
   measurable set `s` is `boolMeasure (μ sᶜ) (μ s)`.
 
@@ -74,7 +74,7 @@ theorem boolMeasure_apply_pair (a b : ℝ≥0∞) : boolMeasure a b {false, true
 
 /-- Every measure on `Bool` is the `boolMeasure` of its masses. -/
 @[simp]
-theorem boolMeasure_measure_singleton (π : Measure Bool) :
+theorem _root_.MeasureTheory.Measure.boolMeasure_measure_singleton (π : Measure Bool) :
     boolMeasure (π {false}) (π {true}) = π := by
   ext <;> simp
 
