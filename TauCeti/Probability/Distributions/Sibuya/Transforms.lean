@@ -11,6 +11,7 @@ public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 public import TauCeti.Probability.Distributions.Sibuya.Basic
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
+import TauCeti.Probability.GeneratingFunction.Laplace
 
 /-!
 # Tail function and Laplace transform of the Sibuya laws
@@ -55,10 +56,7 @@ theorem tailFn_map_cast_sibuyaMeasure (hα0 : 0 < α) (hα1 : α ≤ 1) (x : ℝ
   rcases lt_or_ge x 0 with hx | hx
   · rw [tailFn_of_neg _ hx, map_measureReal_apply (measurable_of_countable _) .univ]
     simp [Nat.floor_of_nonpos hx.le]
-  · lift x to ℝ≥0 using hx
-    rw [tailFn_coe, map_measureReal_apply (measurable_of_countable _) measurableSet_Ioi,
-      Nat.preimage_Ioi zero_le, sibuyaMeasure_real_Ioi hα0 hα1]
-    rfl
+  · rw [tailFn_map_natCast _ hx, sibuyaMeasure_real_Ioi hα0 hα1]
 
 /-- For `0 < α < 1` the tail of the Sibuya gap law is asymptotic to `x ^ (-α) / Γ(1 - α)`. At
 `α = 1` the tail vanishes on `[1, ∞)`, and the limit is `0` by the convention `Γ(0) = 0`. -/
@@ -81,10 +79,9 @@ theorem isRegularlyVarying_tailFn_map_cast_sibuyaMeasure (hα0 : 0 < α) (hα1 :
 theorem laplaceTransform_map_cast_sibuyaMeasure (hα0 : 0 < α) (hα1 : α ≤ 1) {s : ℝ} (hs : 0 ≤ s) :
     laplaceTransform ((sibuyaMeasure α).map ((↑) : ℕ → ℝ≥0)) s =
       1 - (1 - Real.exp (-s)) ^ α := by
-  rw [laplaceTransform_apply, integral_map (measurable_of_countable _).aemeasurable
-    (by fun_prop), ← pgf_sibuyaMeasure hα0 hα1 (t := Real.exp (-s))
-      (by rw [abs_of_pos (Real.exp_pos _)]; exact Real.exp_le_one_iff.2 (by linarith)), pgf_def]
-  simp only [NNReal.coe_natCast, id_eq, ← neg_mul, ← Real.exp_natCast_mul, mul_comm]
+  rw [laplaceTransform_map_natCast, pgf_sibuyaMeasure hα0 hα1]
+  rw [abs_of_pos (Real.exp_pos _)]
+  exact Real.exp_le_one_iff.2 (by linarith)
 
 end Probability
 

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Nat
 import TauCeti.Probability.Distributions.Sibuya.Transforms
+import TauCeti.Probability.Renewal.Lattice.Renewal
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -118,22 +119,14 @@ theorem renewalMeasure_sibuyaMeasure_real_Iic (hα0 : 0 < α) (hα1 : α ≤ 1) 
 
 /-! ### The gap law on `ℝ≥0` -/
 
-/-- The renewal measure of the Sibuya gap law on `ℝ≥0` is the image of that of the law on `ℕ`. -/
-private theorem renewalMeasure_map_cast_sibuyaMeasure (α : ℝ) :
-    ((sibuyaMeasure α).map ((↑) : ℕ → ℝ≥0)).renewalMeasure =
-      (sibuyaMeasure α).renewalMeasure.map ((↑) : ℕ → ℝ≥0) :=
-  (map_renewalMeasure _ (Nat.castAddMonoidHom ℝ≥0) (measurable_of_countable _)).symm
-
 /-- The renewal masses of the Sibuya gap law on `ℝ≥0`:
 `U({n}) = Ring.multichoose α n`. -/
 theorem renewalMeasure_map_cast_sibuyaMeasure_real_singleton (hα0 : 0 < α) (hα1 : α ≤ 1) (n : ℕ) :
     ((sibuyaMeasure α).map ((↑) : ℕ → ℝ≥0)).renewalMeasure.real {(n : ℝ≥0)} =
       Ring.multichoose α n := by
-  rw [renewalMeasure_map_cast_sibuyaMeasure, map_measureReal_apply (measurable_of_countable _)
-    (measurableSet_singleton _), ← renewalMeasure_sibuyaMeasure_real_singleton hα0 hα1]
-  congr 1
-  ext k
-  simp
+  have h := renewalMeasure_map_natCast_mul_singleton (sibuyaMeasure α) one_pos n
+  simp only [mul_one] at h
+  rw [measureReal_def, h, ← measureReal_def, renewalMeasure_sibuyaMeasure_real_singleton hα0 hα1]
 
 /-- The renewal masses of the Sibuya gap law on `ℝ≥0` as quotients of Gamma values:
 `U({n}) = Γ(α + n) / (n! Γ(α))`. -/
@@ -150,8 +143,9 @@ theorem renewalMeasure_map_cast_sibuyaMeasure_real_singleton_eq_Gamma (hα0 : 0 
 theorem renewalMeasure_map_cast_sibuyaMeasure_real_Iic (hα0 : 0 < α) (hα1 : α ≤ 1) (x : ℝ≥0) :
     ((sibuyaMeasure α).map ((↑) : ℕ → ℝ≥0)).renewalMeasure.real (Iic x) =
       Ring.multichoose (1 + α) ⌊x⌋₊ := by
-  rw [renewalMeasure_map_cast_sibuyaMeasure, map_measureReal_apply (measurable_of_countable _)
-    measurableSet_Iic, Nat.preimage_Iic zero_le, renewalMeasure_sibuyaMeasure_real_Iic hα0 hα1]
+  have h := renewalMeasure_map_natCast_mul_Iic (sibuyaMeasure α) one_pos x
+  simp only [mul_one, div_one] at h
+  rw [measureReal_def, h, ← measureReal_def, renewalMeasure_sibuyaMeasure_real_Iic hα0 hα1]
 
 /-- The renewal function of the Sibuya gap law on `ℝ≥0` as a quotient of Gamma values:
 `U([0, n]) = Γ(1 + α + n) / (n! Γ(1 + α))`. -/

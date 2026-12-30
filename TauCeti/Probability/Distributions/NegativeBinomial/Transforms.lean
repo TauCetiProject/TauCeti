@@ -279,10 +279,7 @@ theorem charFun_map_cast_negativeBinomialMeasure
   have hsum :=
     (hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := (r : ℂ)) hq_norm).mul_right
       (Real.rpow p r : ℂ)
-  have hmultichoose (n : ℕ) :
-      Ring.multichoose (r : ℂ) n = ((Ring.multichoose r n : ℝ) : ℂ) :=
-    (Ring.map_multichoose Complex.ofRealHom r n).symm
-  simp_rw [hmultichoose] at hsum
+  simp_rw [← Complex.ofReal_multichoose] at hsum
   -- The denominator lies in the right half-plane, so its principal logarithm avoids the cut.
   have hw_re : 0 < (1 - q).re := by
     have hq_re : q.re ≤ ‖q‖ := Complex.re_le_norm q

@@ -293,10 +293,8 @@ theorem negativeBinomialWeightReal_pos_iff {r p : ℝ} (hr : 0 ≤ r) (hp : 0 < 
   · by_cases hk : k = 0
     · simp [negativeBinomialWeightReal, hk]
     · simp [negativeBinomialWeightReal, hk]
-  rw [negativeBinomialWeightReal_eq_gamma hr.ne' k]
-  have hcoeff : 0 < Real.Gamma (k + r) / (k.factorial * Real.Gamma r) := by
-    apply div_pos (Real.Gamma_pos_of_pos (by positivity))
-    exact mul_pos (by positivity) (Real.Gamma_pos_of_pos hr)
+  rw [negativeBinomialWeightReal_eq_coeff hr.le k]
+  have hcoeff : 0 < Ring.multichoose r k := Ring.multichoose_pos hr k
   have hp_rpow : 0 < Real.rpow p r := Real.rpow_pos_of_pos hp r
   constructor
   · intro h

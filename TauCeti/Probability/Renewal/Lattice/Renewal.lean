@@ -22,6 +22,10 @@ Its renewal mass is the atom at `(n + 1) * a`, and the renewal function increase
 that mass. This identifies the interval increments in the lattice renewal theorem with the
 single-location masses represented by the renewal countdown chain.
 
+A measure on `ℕ` and its image under `k ↦ k a` have the same renewal masses, at `n` and at `n a`.
+This transfers explicit renewal masses of laws on `ℕ` to lattice laws on `ℝ≥0`; `a = 1` is the
+image under the cast.
+
 The additive identity is stated in extended nonnegative reals, without a finiteness assumption.
 The real subtraction identity requires local finiteness of the renewal measure. It therefore
 applies to every probability interarrival law with mass at zero less than one. The renewal
@@ -68,6 +72,36 @@ theorem IsLatticeSpan.renewalMeasure (hμ : μ.IsLatticeSpan a) :
   refine ⟨hμ.pos, ?_⟩
   rw [renewalMeasure_def, ae_sum_iff]
   exact fun n ↦ (hμ.convolutionPower n).ae_mem_range
+
+/-- The renewal measure of the image of a measure on `ℕ` under `k ↦ k a` is the image of its
+renewal measure. -/
+theorem renewalMeasure_map_natCast_mul (ν : Measure ℕ) (a : ℝ≥0) :
+    (ν.map fun k : ℕ ↦ (k : ℝ≥0) * a).renewalMeasure =
+      ν.renewalMeasure.map fun k : ℕ ↦ (k : ℝ≥0) * a := by
+  have hf : ⇑(multiplesHom ℝ≥0 a) = fun k : ℕ ↦ (k : ℝ≥0) * a := by
+    ext k
+    simp [nsmul_eq_mul]
+  rw [← hf, map_renewalMeasure ν _ (measurable_of_countable _)]
+
+/-- The image of a measure on `ℕ` under `k ↦ k a`, for `a > 0`, has at `n a` the renewal mass of
+the measure at `n`. -/
+theorem renewalMeasure_map_natCast_mul_singleton (ν : Measure ℕ) (ha : 0 < a) (n : ℕ) :
+    (ν.map fun k : ℕ ↦ (k : ℝ≥0) * a).renewalMeasure {(n : ℝ≥0) * a} = ν.renewalMeasure {n} := by
+  rw [renewalMeasure_map_natCast_mul, map_apply (measurable_of_countable _)
+    (measurableSet_singleton _)]
+  congr 1
+  ext k
+  simp [ha.ne']
+
+/-- The image of a measure on `ℕ` under `k ↦ k a`, for `a > 0`, gives `[0, x]` the renewal mass of
+the integers up to `⌊x / a⌋₊`. -/
+theorem renewalMeasure_map_natCast_mul_Iic (ν : Measure ℕ) (ha : 0 < a) (x : ℝ≥0) :
+    (ν.map fun k : ℕ ↦ (k : ℝ≥0) * a).renewalMeasure (Iic x) =
+      ν.renewalMeasure (Iic ⌊x / a⌋₊) := by
+  rw [renewalMeasure_map_natCast_mul, map_apply (measurable_of_countable _) measurableSet_Iic]
+  congr 1
+  ext k
+  simp [Nat.le_floor_iff, le_div_iff₀ ha]
 
 /-- Between successive lattice times, the renewal function is constant. -/
 theorem IsLatticeSpan.renewalFunction_eq_of_mem_Ico (hμ : μ.IsLatticeSpan a)

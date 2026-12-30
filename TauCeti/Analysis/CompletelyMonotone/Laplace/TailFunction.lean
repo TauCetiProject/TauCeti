@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.MassFunction
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Basic.NNReal.Floor
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Interval
 
@@ -32,6 +33,8 @@ the Abelian estimate `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn` in
 ## Main results
 
 * `TauCeti.massFunction_add_tailFn`: `massFunction μ x + tailFn μ x = μ.real univ` for finite `μ`.
+* `TauCeti.tailFn_map_natCast`: the tail at `x ≥ 0` of a measure carried by `ℕ` is the mass of the
+  integers beyond `⌊x⌋₊`.
 * `TauCeti.antitone_tailFn`, `TauCeti.continuousWithinAt_tailFn`: the tail of a finite measure
   is nonincreasing and right-continuous.
 * `TauCeti.measurable_tailFn`, `TauCeti.tendsto_tailFn_atTop`: every tail function is measurable
@@ -111,6 +114,14 @@ excluded. -/
 theorem tailFn_dirac (p : ℝ≥0) (x : ℝ) :
     tailFn (Measure.dirac p) x = if x < (p : ℝ) then 1 else 0 := by
   simp [tailFn, Set.indicator_apply]
+
+/-- For the image in `ℝ≥0` of a measure on `ℕ`, the tail at `x ≥ 0` is the mass of the integers
+beyond `⌊x⌋₊`. For `x < 0` the tail is the total mass, by `tailFn_of_neg`. -/
+theorem tailFn_map_natCast (ν : Measure ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    tailFn (ν.map ((↑) : ℕ → ℝ≥0)) x = ν.real (Ioi ⌊x⌋₊) := by
+  lift x to ℝ≥0 using hx
+  rw [tailFn_coe, map_measureReal_apply (measurable_of_countable _) measurableSet_Ioi,
+    Nat.preimage_Ioi zero_le, NNReal.natFloor_coe]
 
 /-- The tail function of a finite measure is at most its total mass. -/
 theorem tailFn_le_measureReal_univ (μ : Measure ℝ≥0) [IsFiniteMeasure μ] (x : ℝ) :

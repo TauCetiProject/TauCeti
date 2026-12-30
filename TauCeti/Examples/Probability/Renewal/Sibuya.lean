@@ -153,18 +153,15 @@ theorem isGreatest_setOf_isLatticeSpan_doubledLaw (hα0 : 0 < α) (hα1 : α ≤
   exact isGreatest_setOf_isLatticeSpan_map_natCast_mul
     (by simpa [sibuyaMeasure_singleton hα0 hα1] using hα0) two_pos
 
-private theorem renewalMeasure_doubledLaw (α : ℝ) :
-    (doubledLaw α).renewalMeasure = (gapLaw α).renewalMeasure.map (2 * ·) :=
-  (map_renewalMeasure (gapLaw α) (AddMonoidHom.mulLeft 2) (measurable_const_mul 2)).symm
-
 /-- The renewal mass of the doubled law at `2 n` is that of the Sibuya law at `n`. -/
 theorem renewalMeasure_doubledLaw_real_even (α : ℝ) (n : ℕ) :
     (doubledLaw α).renewalMeasure.real {((2 * n : ℕ) : ℝ≥0)} =
       (gapLaw α).renewalMeasure.real {(n : ℝ≥0)} := by
-  rw [renewalMeasure_doubledLaw, map_measureReal_apply (by fun_prop) (measurableSet_singleton _)]
-  congr 1
-  ext x
-  simp
+  have h1 := renewalMeasure_map_natCast_mul_singleton (sibuyaMeasure α) one_pos n
+  have h2 := renewalMeasure_map_natCast_mul_singleton (sibuyaMeasure α) two_pos n
+  simp only [mul_one] at h1
+  rw [doubledLaw_eq_map, Nat.cast_mul, Nat.cast_ofNat, mul_comm, measureReal_def, h2, ← h1,
+    measureReal_def]
 
 /-- The renewal measure of the doubled law vanishes at the odd integers. -/
 theorem renewalMeasure_doubledLaw_real_odd (α : ℝ) (n : ℕ) :
