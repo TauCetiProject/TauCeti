@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.LieDeriv
 public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
+import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
@@ -62,6 +63,8 @@ as the trajectory stays where the equation holds
   set.
 * `TauCeti.IsHomogeneousAtInfinity.of_forall`: a function with `Z F = α F` everywhere is
   homogeneous at infinity.
+* `TauCeti.IsHomogeneousAtInfinity.congr`: on a Hausdorff manifold, homogeneity at infinity depends
+  only on the values of the function outside a compact set.
 * `TauCeti.isHomogeneousAtInfinity_const`: a constant is homogeneous of degree `0` at infinity.
 * `TauCeti.isHomogeneousAtInfinity_const_iff`: on a noncompact manifold a nonzero constant is
   homogeneous at infinity only of degree `0`.
@@ -79,6 +82,9 @@ as the trajectory stays where the equation holds
 * `TauCeti.IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq_of_isInvertible`
   and `TauCeti.IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq`: the same
   identity outside a compact set, for a Liouville field and `F` homogeneous at infinity.
+* `TauCeti.isHomogeneousAtInfinity_iff_exists_isCompact_apply_flowOf_eq`:
+  for a field that is C¹ and admits local flows off a compact set, exponential scaling along the
+  maximal flow characterizes homogeneity at infinity for functions differentiable off a compact set.
 * `TauCeti.IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq`: `F (φ_t x) = e^(α t) F x`
   along trajectories outside a compact set.
 * `TauCeti.isHomogeneousAtInfinity_iff_eventually_apply_flowOf_eq`: on a Hausdorff
@@ -131,6 +137,18 @@ theorem isHomogeneousAtInfinity_iff_exists_isCompact :
 theorem IsHomogeneousAtInfinity.of_forall (h : ∀ x, mvfderiv I F x (Z x) = α * F x) :
     IsHomogeneousAtInfinity Z α F :=
   Eventually.of_forall h
+
+/-- **Homogeneity at infinity depends only on the values outside a compact set**: on a manifold
+which is Hausdorff, or only `R₁`, a function which agrees outside a compact set with a function
+homogeneous of degree `α` at infinity is homogeneous of degree `α` at infinity. -/
+theorem IsHomogeneousAtInfinity.congr [R1Space M] (hF : IsHomogeneousAtInfinity Z α F)
+    (hFG : F =ᶠ[cocompact M] G) : IsHomogeneousAtInfinity Z α G := by
+  obtain ⟨K, hK, hKFG⟩ := hasBasis_cocompact.eventually_iff.1 hFG
+  filter_upwards [hF, hK.closure.compl_mem_cocompact] with x hx hxK
+  -- The complement of the closure of `K` is open, so the two functions have the same differential.
+  have hxFG : F =ᶠ[𝓝 x] G := mem_of_superset (isClosed_closure.isOpen_compl.mem_nhds hxK)
+    fun y hy ↦ hKFG fun hyK ↦ hy (subset_closure hyK)
+  rwa [← hxFG.mvfderiv_eq, ← hxFG.eq_of_nhds]
 
 /-- A compactly supported function is homogeneous at infinity of every degree. -/
 theorem _root_.HasCompactSupport.isHomogeneousAtInfinity (hF : HasCompactSupport F)
@@ -309,24 +327,59 @@ theorem IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq
 
 /-! ### Homogeneity along the flow -/
 
+/-- On a Hausdorff C¹ manifold, suppose that outside a compact set the field `Z` is C¹,
+its flow exists locally and `F` is differentiable.
+Then `F` is homogeneous of degree `α` at infinity iff there is a compact set `K` such that
+`F (φ_t x) = e^(α t) F x` whenever `t` lies in the maximal interval of existence at `x`
+and the trajectory from `x` to `φ_t x` avoids `K`. The field need not be complete. -/
+theorem isHomogeneousAtInfinity_iff_exists_isCompact_apply_flowOf_eq
+    [T2Space M] [IsManifold I 1 M]
+    (hZ : ∀ᶠ x in cocompact M, ContMDiffAt I I.tangent 1 (fun y ↦ (Z y : TangentBundle I M)) x)
+    (hdom : ∀ᶠ x in cocompact M, ((0 : ℝ), x) ∈ flowDomain Z)
+    (hF : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
+    IsHomogeneousAtInfinity Z α F ↔
+      ∃ K : Set M, IsCompact K ∧ ∀ (x : M) (t : ℝ), (t, x) ∈ flowDomain Z →
+        (∀ s ∈ uIcc 0 t, flowOf Z s x ∉ K) → F (flowOf Z t x) = Real.exp (α * t) * F x := by
+  constructor
+  · intro hFZ
+    obtain ⟨K, hK, hKF⟩ := hasBasis_cocompact.eventually_iff.1 (hZ.and (hFZ.and hF))
+    have hreg : ContMDiffOn I I.tangent 1 (fun y ↦ (Z y : TangentBundle I M)) Kᶜ :=
+      fun _ hy ↦ (hKF hy).1.contMDiffWithinAt
+    refine ⟨K, hK, fun x t ht hxt ↦ ?_⟩
+    obtain ⟨a, b, h0, ht', -, hγ, hstay⟩ :=
+      hreg.exists_Ioo_isMIntegralCurveOn_flowOf hK.isClosed.isOpen_compl ht hxt
+    have h := hγ.apply_eq_exp_smul_of_mvfderiv_apply_eq_smul isPreconnected_Ioo
+      (fun _ hs ↦ (hKF (hstay hs)).2.2) (fun _ hs ↦ (hKF (hstay hs)).2.1) h0 ht'
+    rwa [sub_zero, flowOf_zero, smul_eq_mul] at h
+  · rintro ⟨K, hK, hscale⟩
+    obtain ⟨L, hL, hZL⟩ := hasBasis_cocompact.eventually_iff.1 (hZ.and hK.compl_mem_cocompact)
+    have hreg : ContMDiffOn I I.tangent 1 (fun y ↦ (Z y : TangentBundle I M)) Lᶜ :=
+      fun _ hy ↦ (hZL hy).1.contMDiffWithinAt
+    filter_upwards [hL.compl_mem_cocompact, hF, hdom] with x hx hFx h0
+    obtain ⟨a, b, ha, -, hdom', hcurve, hstay⟩ :=
+      hreg.exists_Ioo_isMIntegralCurveOn_flowOf hL.isClosed.isOpen_compl h0
+        (by simpa [MapsTo] using hx)
+    have hγ := hcurve.isMIntegralCurveAt (isOpen_Ioo.mem_nhds ha)
+    have heq : ∀ᶠ t in 𝓝 (0 : ℝ), F (flowOf Z t x) = Real.exp (α * t) * F x := by
+      filter_upwards [isOpen_Ioo.mem_nhds ha] with t ht
+      exact hscale x t (hdom' t ht) fun _ hs ↦
+        (hZL (hstay (ordConnected_Ioo.uIcc_subset ha ht hs))).2
+    exact hγ.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq hFx heq
+
 /-- **Homogeneity along the flow.** If `F` is homogeneous of degree `α` at infinity for a complete
-`C¹` vector field `Z` on a Hausdorff manifold, and differentiable outside a compact
-set, then outside a compact set `K` it scales along the flow `φ_t` of `Z`:
+vector field `Z` on a Hausdorff manifold, with `Z` of class C¹ and `F` differentiable outside a
+compact set, then outside a compact set `K` it scales along the flow `φ_t` of `Z`:
 `F (φ_t x) = e^(α t) F x` whenever the trajectory from `x` to `φ_t x` avoids `K`. -/
 theorem IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq [T2Space M]
     [IsManifold I 1 M] (hFZ : IsHomogeneousAtInfinity Z α F)
     (hcomplete : IsCompleteVectorField Z)
-    (hZ : ContMDiff I I.tangent 1 (fun y ↦ (Z y : TangentBundle I M)))
+    (hZ : ∀ᶠ x in cocompact M, ContMDiffAt I I.tangent 1 (fun y ↦ (Z y : TangentBundle I M)) x)
     (hF : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
     ∃ K : Set M, IsCompact K ∧ ∀ (x : M) (t : ℝ), (∀ s ∈ uIcc 0 t, flowOf Z s x ∉ K) →
       F (flowOf Z t x) = Real.exp (α * t) * F x := by
-  obtain ⟨K, hK, hKF⟩ := hasBasis_cocompact.eventually_iff.1 (hFZ.and hF)
-  refine ⟨K, hK, fun x t hxt ↦ ?_⟩
-  have h := ((hcomplete.isMIntegralCurve_flowOf hZ x).isMIntegralCurveOn (uIcc 0 t))
-    |>.apply_eq_exp_smul_of_mvfderiv_apply_eq_smul isPreconnected_uIcc
-      (fun s hs ↦ (hKF (hxt s hs)).2) (fun s hs ↦ (hKF (hxt s hs)).1) left_mem_uIcc
-      right_mem_uIcc
-  rwa [sub_zero, flowOf_zero, smul_eq_mul] at h
+  obtain ⟨K, hK, hscale⟩ := (isHomogeneousAtInfinity_iff_exists_isCompact_apply_flowOf_eq hZ
+    (Eventually.of_forall (hcomplete.mem_flowDomain 0)) hF).1 hFZ
+  exact ⟨K, hK, fun x t ↦ hscale x t (hcomplete.mem_flowDomain t x)⟩
 
 /-- **Local flow criterion for homogeneity at infinity.** Suppose `M` is Hausdorff and,
 outside a compact set, `F` is differentiable and `t ↦ φ_t x` is an integral curve of `Z` near
@@ -353,8 +406,6 @@ theorem isHomogeneousAtInfinity_iff_eventually_apply_flowOf_eq [T2Space M]
     rwa [sub_zero, flowOf_zero, smul_eq_mul] at heq
   · intro h
     filter_upwards [h, hflow, hF] with x hx hγ hFx
-    have hd := hγ.mvfderiv_apply_eq_smul_of_eventuallyEq_exp_smul (g := F) (a := α)
-    simp only [flowOf_zero, sub_zero, smul_eq_mul] at hd
-    exact (congrArg (fun y ↦ mvfderiv I F y (Z y)) (flowOf_zero Z x)).symm.trans (hd hFx hx)
+    exact hγ.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq hFx hx
 
 end TauCeti

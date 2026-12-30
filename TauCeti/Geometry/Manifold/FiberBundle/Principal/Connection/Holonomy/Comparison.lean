@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Family
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
 # Connections with conjugate holonomies are isomorphic
 
+The reconstruction of the bundle isomorphism assumes a complete group model.
+
 Let `P → B` and `P' → B` be smooth principal `G`-bundles over the same connected
-finite-dimensional base without boundary, with connection forms `A` on `P` and `A'` on `P'`, and
+Banach base without boundary, with connection forms `A` on `P` and `A'` on `P'`, and
 fix points `x₀` of `P` and `x₀'` of `P'` over the same point `b₀` of the base. A smooth map
 `Φ : P' → P` over the identity of `B` which commutes with the right actions, pulls `A` back to `A'`
 and sends `x₀'` to `x₀ · g` changes the holonomy by conjugation:
@@ -88,7 +89,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   {P' : B → Type*} [TopologicalSpace (TotalSpace G P')] [∀ b, TopologicalSpace (P' b)]
@@ -134,7 +135,11 @@ variable (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
   (hhol : ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ → γ s = proj G P' x₀' → γ t = γ s →
     holonomy A' γ s t x₀' = g⁻¹ * holonomy A γ s t x₀ * g)
 
-include hA hA' hx
+include hA hA'
+
+section
+
+include hx
 
 /-- The comparison map lies over the identity of the base. -/
 private theorem proj_holonomyComparison (y : ManifoldTotalSpace G P') :
@@ -146,7 +151,7 @@ private theorem proj_holonomyComparison (y : ManifoldTotalSpace G P') :
 
 include hhol
 
-omit hA hA' [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P]
+omit hA hA' [CompleteSpace EG] [PrincipalBundle G P]
   [PrincipalBundle G P'] [PreconnectedSpace B] in
 /-- The hypothesis on the holonomies with the roles of `A` and `A'` exchanged and `g⁻¹` in place
 of `g`. -/
@@ -156,6 +161,10 @@ private theorem holonomy_eq_inv_mul_mul_symm :
   intro γ s t hγ hs hts
   rw [hhol γ s t hγ (hs.trans hx) hts]
   group
+
+end
+
+include hhol
 
 /-- **The comparison map does not depend on the path.** If `y = z' · k`, where `z'` is the
 `A'`-transport of `x₀'` along a `C²` path resting at the base point of `x₀'` before time `0` and at
@@ -170,10 +179,10 @@ private theorem holonomyComparison_eq {y : ManifoldTotalSpace G P'} {γ : ℝ �
     holonomyComparison_spec (A := A) (x₀ := x₀) (g := g) hA' y
   -- The transports along `γ` and along the chosen path differ by the holonomies of the loop `δ`
   -- out along `γ` and back along the chosen path.
-  have hδA' := hA'.horizontalLift_eq_op_holonomy_curveConcat_smul hγ hγc (h₀ 0 le_rfl) h₁
-    (hc₀ 0 le_rfl) hc₁
-  have hδA := hA.horizontalLift_eq_op_holonomy_curveConcat_smul hγ hγc
-    ((h₀ 0 le_rfl).trans hx.symm) h₁ ((hc₀ 0 le_rfl).trans hx.symm) hc₁
+  have hδA' := hA'.horizontalLift_eq_op_holonomy_curveConcat_smul (x₀ := x₀') hγ hγc
+    (h₀ 0 le_rfl) h₁ (hc₀ 0 le_rfl) hc₁
+  have hδA := hA.horizontalLift_eq_op_holonomy_curveConcat_smul (x₀ := x₀) hγ hγc
+    (h₀ 0 le_rfl) h₁ (hc₀ 0 le_rfl) hc₁
   set δ := curveConcat γ fun t ↦ γc (1 - t)
   have hkc' : kc = holonomy A' δ 0 1 x₀' * k := by
     rw [← op_smul_eq_op_smul_iff (x := horizontalLift A' γc 0 x₀' 1), hkc, op_mul, mul_smul,
@@ -187,10 +196,19 @@ private theorem holonomyComparison_op_smul (y : ManifoldTotalSpace G P') (h : G)
     holonomyComparison A A' x₀ x₀' g (op h • y) = op h • holonomyComparison A A' x₀ x₀' g y := by
   obtain ⟨γ, hγ, h₀, h₁, k, hk, hdef⟩ :=
     holonomyComparison_spec (A := A) (x₀ := x₀) (g := g) hA' y
-  rw [holonomyComparison_eq hA hA' hx hhol hγ h₀
+  rw [holonomyComparison_eq hA hA' hhol hγ h₀
       (fun t ht ↦ by rw [h₁ t ht, ManifoldTotalSpace.proj_smul]) (k := k * h)
       (by rw [op_mul, mul_smul, hk]),
     hdef, smul_smul, ← op_mul, mul_assoc]
+
+/-- The comparison map sends `x₀'` to `x₀ · g`. -/
+private theorem holonomyComparison_self : holonomyComparison A A' x₀ x₀' g x₀' = op g • x₀ := by
+  have h := holonomyComparison_eq hA hA' hhol (γ := fun _ ↦ proj G P' x₀') (y := x₀') (k := 1)
+    contMDiff_const (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+    (by rw [hA'.horizontalLift_const, op_one, one_smul])
+  rwa [mul_one, hA.horizontalLift_const] at h
+
+include hx
 
 /-- The comparison map carries `A'`-transport along a `C²` path from time `0` to time `1`, which
 rests at its endpoints, to `A`-transport. -/
@@ -201,56 +219,39 @@ private theorem holonomyComparison_horizontalLift_of_rest {y : ManifoldTotalSpac
       horizontalLift A γ 0 (holonomyComparison A A' x₀ x₀' g y) 1 := by
   obtain ⟨γc, hγc, hc₀, hc₁, kc, hkc, hdef⟩ :=
     holonomyComparison_spec (A := A) (x₀ := x₀) (g := g) hA' y
-  have hx₀'γc : proj G P' x₀' = γc 0 := (hc₀ 0 le_rfl).symm
-  have hzc : proj G P (horizontalLift A γc 0 x₀ 1) = γ 0 := by
-    rw [hA.proj_horizontalLift hγc (hx.trans hx₀'γc), hc₁ 1 le_rfl, hγ₀ 0 le_rfl]
-  have hz'c : proj G P' (horizontalLift A' γc 0 x₀' 1) = γ 0 := by
-    rw [hA'.proj_horizontalLift hγc hx₀'γc, hc₁ 1 le_rfl, hγ₀ 0 le_rfl]
-  -- The `A'`-transport of `y` along `γ` is the `A'`-transport of `x₀'` along the chosen path
-  -- followed by `γ`, translated by `kc`.
-  have hlift : op kc • horizontalLift A' (curveConcat γc γ) 0 x₀' 1 =
-      horizontalLift A' γ 0 y 1 := by
-    rw [hA'.horizontalLift_curveConcat hγc hγ hc₁ hγ₀ hx₀'γc, ← hkc,
-      hA'.horizontalLift_op_smul hγ hz'c]
-  rw [holonomyComparison_eq hA hA' hx hhol (hγc.curveConcat hγ hc₁ hγ₀) (fun t ht ↦ ?_)
-      (fun t ht ↦ ?_) hlift, hA.horizontalLift_curveConcat hγc hγ hc₁ hγ₀ (hx.trans hx₀'γc), hdef,
-    hA.horizontalLift_op_smul hγ hzc]
-  · rw [curveConcat_of_le (by linarith : t ≤ 2⁻¹)]
-    exact hc₀ _ (by linarith)
-  · rw [curveConcat_of_lt (by linarith : 2⁻¹ < t),
-      hA'.proj_horizontalLift hγ (hγ₀ 0 le_rfl).symm, hγ₁ 1 le_rfl]
-    exact hγ₁ _ (by linarith)
+  obtain ⟨h₀, h₁, hlift⟩ :=
+    hA'.op_smul_horizontalLift_curveConcat_of_rest hγc hγ hc₀ hc₁ hγ₀ hγ₁ hkc
+  rw [holonomyComparison_eq hA hA' hhol (hγc.curveConcat hγ hc₁ hγ₀) h₀ h₁ hlift,
+    hA.horizontalLift_curveConcat hγc hγ hc₁ hγ₀ (hx.trans (hc₀ 0 le_rfl).symm), hdef,
+    hA.horizontalLift_op_smul]
 
 /-- **The comparison map carries `A'`-transport to `A`-transport** along every `C²` path, between
 any two times. -/
 private theorem holonomyComparison_horizontalLift {y : ManifoldTotalSpace G P'} {γ : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (hy : proj G P' y = γ s) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (t : ℝ) :
     holonomyComparison A A' x₀ x₀' g (horizontalLift A' γ s y t) =
       horizontalLift A γ s (holonomyComparison A A' x₀ x₀' g y) t := by
-  rw [← hA'.horizontalLift_comp_smoothTransition hγ hy,
-    ← hA.horizontalLift_comp_smoothTransition hγ ((proj_holonomyComparison hA hA' hx y).trans hy)]
+  by_cases hy : proj G P' y = γ s
+  case neg =>
+    rw [horizontalLift_of_proj_ne A' γ s y hy,
+      horizontalLift_of_proj_ne A γ s _ ((proj_holonomyComparison hA hA' hx y).trans_ne hy)]
+  rw [← hA'.horizontalLift_comp_smoothTransition hγ,
+    ← hA.horizontalLift_comp_smoothTransition hγ]
   exact holonomyComparison_horizontalLift_of_rest hA hA' hx hhol (hγ.comp_smoothTransition s t)
     (fun _ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hy.symm)
     fun _ hτ ↦ comp_smoothTransition_of_one_le γ s t hτ
-
-/-- The comparison map sends `x₀'` to `x₀ · g`. -/
-private theorem holonomyComparison_self : holonomyComparison A A' x₀ x₀' g x₀' = op g • x₀ := by
-  have h := holonomyComparison_eq hA hA' hx hhol (γ := fun _ ↦ proj G P' x₀') (y := x₀') (k := 1)
-    contMDiff_const (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-    (by rw [hA'.horizontalLift_const rfl, op_one, one_smul])
-  rwa [mul_one, hA.horizontalLift_const hx] at h
 
 /-- **The comparison map in the opposite direction is its inverse.** -/
 private theorem holonomyComparison_holonomyComparison (y : ManifoldTotalSpace G P') :
     holonomyComparison A' A x₀' x₀ g⁻¹ (holonomyComparison A A' x₀ x₀' g y) = y := by
   obtain ⟨γ, hγ, h₀, h₁, k, hk, hdef⟩ :=
     holonomyComparison_spec (A := A) (x₀ := x₀) (g := g) hA' y
-  rw [holonomyComparison_eq hA' hA hx.symm (holonomy_eq_inv_mul_mul_symm hx hhol) hγ
+  rw [holonomyComparison_eq hA' hA (holonomy_eq_inv_mul_mul_symm hx hhol) hγ
       (fun t ht ↦ (h₀ t ht).trans hx.symm)
       (fun t ht ↦ (h₁ t ht).trans (proj_holonomyComparison hA hA' hx y).symm) hdef.symm,
     inv_mul_cancel_left, hk]
 
-variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
+variable [BoundarylessManifold IB B] [CompleteSpace EB]
 
 /-- **The comparison map is smooth.** Near `y₀`, write `y = σ'(π y) · h(y)`, where `σ'(b)` is the
 `A'`-transport of `y₀` along the chart segment from `π y₀` to `b`; then `Φ(y) = σ(π y) · h(y)`,
@@ -263,9 +264,11 @@ private theorem contMDiff_holonomyComparison :
   set σ' : B → ManifoldTotalSpace G P' := fun b ↦ horizontalLift A' (chartSegment IB b₁ b) 0 y₀ 1
   set σ : B → ManifoldTotalSpace G P :=
     fun b ↦ horizontalLift A (chartSegment IB b₁ b) 0 (holonomyComparison A A' x₀ x₀' g y₀) 1
-  have hσ' : ContMDiffAt IB (IB.prod IG) ∞ σ' b₁ := hA'.contMDiffAt_horizontalLift_chartSegment rfl
+  have hb : IB.IsInteriorPoint b₁ := BoundarylessManifold.isInteriorPoint
+  have hσ' : ContMDiffAt IB (IB.prod IG) ∞ σ' b₁ :=
+    hA'.contMDiffAt_horizontalLift_chartSegment hb rfl
   have hσ : ContMDiffAt IB (IB.prod IG) ∞ σ b₁ :=
-    hA.contMDiffAt_horizontalLift_chartSegment (proj_holonomyComparison hA hA' hx y₀)
+    hA.contMDiffAt_horizontalLift_chartSegment hb (proj_holonomyComparison hA hA' hx y₀)
   -- Near `b₁`, `σ' b` lies over `b` and the comparison map carries it to `σ b`.
   have hev : ∀ᶠ b in 𝓝 b₁,
       proj G P' (σ' b) = b ∧ holonomyComparison A A' x₀ x₀' g (σ' b) = σ b := by
@@ -296,7 +299,7 @@ private theorem contMDiff_holonomyComparison :
     op_inv_fiberCoord_mul_fiberCoord_smul hσy (by rw [hσy]; exact hyb)
   calc holonomyComparison A A' x₀ x₀' g y
       = holonomyComparison A A' x₀ x₀' g (op (h y) • σ' (proj G P' y)) := by rw [hrep]
-    _ = op (h y) • σ (proj G P' y) := by rw [holonomyComparison_op_smul hA hA' hx hhol, hΦσ]
+    _ = op (h y) • σ (proj G P' y) := by rw [holonomyComparison_op_smul hA hA' hhol, hΦσ]
 
 /-- **The comparison map carries `A'`-horizontal vectors to `A`-horizontal vectors**: a horizontal
 vector is the velocity of a horizontal lift, which the comparison map carries to a horizontal
@@ -305,36 +308,21 @@ private theorem mfderiv_holonomyComparison_mem {x : ManifoldTotalSpace G P'}
     {v : TangentSpace (IB.prod IG) x} (hv : v ∈ horizontalDistribution A' x) :
     mfderiv (IB.prod IG) (IB.prod IG) (holonomyComparison A A' x₀ x₀' g) x v ∈
       horizontalDistribution A (holonomyComparison A A' x₀ x₀' g x) := by
-  obtain ⟨γ, hγ0, hγ, hvel⟩ := Manifold.exists_contMDiff_curveVelocity_eq (n := ∞) (proj G P' x)
-    BoundarylessManifold.isInteriorPoint (mfderiv (IB.prod IG) IB (proj G P') x v) 0
-  rw [Manifold.curveVelocity_apply] at hvel
-  have hγ2 : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_cast)
-  have hx' : proj G P' x = γ 0 := hγ0.symm
-  have hΦx : proj G P (holonomyComparison A A' x₀ x₀' g x) = γ 0 :=
-    (proj_holonomyComparison hA hA' hx x).trans hx'
-  set L := horizontalLift A' γ 0 x
-  have hL0 : L 0 = x := hA'.horizontalLift_self hγ2 hx'
-  -- The velocity of `L` at `0` is `v`, and `Φ ∘ L` is the `A`-horizontal lift through `Φ x`.
-  have hLv : mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1 = v :=
-    hA'.mfderiv_horizontalLift_self_apply_one hγ2 hx' hv hvel
-  have hΦL : holonomyComparison A A' x₀ x₀' g ∘ L =
+  have hd := (contMDiff_holonomyComparison hA hA' hx hhol x).mdifferentiableAt (by simp)
+  obtain ⟨γ, -, hγ, -, hvel⟩ := hA'.exists_contMDiff_curveVelocity_comp_horizontalLift_eq
+    BoundarylessManifold.isInteriorPoint hv hd 0
+  have hΦL : holonomyComparison A A' x₀ x₀' g ∘ horizontalLift A' γ 0 x =
       horizontalLift A γ 0 (holonomyComparison A A' x₀ x₀' g x) :=
-    funext fun t ↦ holonomyComparison_horizontalLift hA hA' hx hhol hγ2 hx' t
-  have hΦd : MDifferentiableAt (IB.prod IG) (IB.prod IG) (holonomyComparison A A' x₀ x₀' g)
-      (L 0) :=
-    (contMDiff_holonomyComparison hA hA' hx hhol (L 0)).mdifferentiableAt (by simp)
-  have hchain := mfderiv_comp_apply 0 hΦd (hA'.mdifferentiable_horizontalLift hγ2 hx' 0) 1
-  rw [hΦL, hLv, hL0] at hchain
-  have hmem := (hA.isHorizontalMap_horizontalLift hγ2 hΦx).mfderiv_mem 0 1
-  -- Tangent spaces at all points are the model space, so the velocity of the lift at its starting
-  -- point `Φ x` is a vector at `Φ x`.
-  rw [hA.horizontalLift_self hγ2 hΦx] at hmem
-  rw [← hchain]
+    funext fun t ↦ holonomyComparison_horizontalLift hA hA' hx hhol (hγ.of_le (by norm_cast)) t
+  have hmem := (isHorizontalMap_horizontalLift A γ 0
+    (holonomyComparison A A' x₀ x₀' g x)).mfderiv_mem 0 1
+  rw [horizontalLift_self] at hmem
+  rw [← hvel, hΦL, Manifold.curveVelocity_apply]
   exact hmem
 
 omit hhol in
 /-- **Connections with conjugate holonomies are isomorphic.** Let `A` and `A'` be connection forms
-on principal `G`-bundles `P` and `P'` over a connected finite-dimensional base without boundary, let
+on principal `G`-bundles `P` and `P'` over a connected Banach base without boundary, let
 `x₀` and `x₀'` be points of `P` and `P'` over the same point of the base, and let `g ∈ G`. If, for
 every `C²` loop `γ` at that point, the holonomy of `A'` based at `x₀'` is the conjugate
 `g⁻¹ hol^A_(x₀)(γ) g` of the holonomy of `A` based at `x₀`, then there is a diffeomorphism
@@ -356,8 +344,8 @@ theorem IsConnectionForm.exists_diffeomorph_mpullback_eq_of_holonomy_eq
       contMDiff_toFun := contMDiff_holonomyComparison hA hA' hx hhol
       contMDiff_invFun := contMDiff_holonomyComparison hA' hA hx.symm hhol' }
   have hΦg : ∀ (h : G) y, Φ (op h • y) = op h • Φ y :=
-    fun h y ↦ holonomyComparison_op_smul hA hA' hx hhol y h
-  refine ⟨Φ, proj_holonomyComparison hA hA' hx, hΦg, holonomyComparison_self hA hA' hx hhol, ?_⟩
+    fun h y ↦ holonomyComparison_op_smul hA hA' hhol y h
+  refine ⟨Φ, proj_holonomyComparison hA hA' hx, hΦg, holonomyComparison_self hA hA' hhol, ?_⟩
   refine hA'.smoothForm_ext (fun x v hv ↦ ?_) fun x ξ ↦ ?_
   · -- On `A'`-horizontal vectors both forms vanish.
     rw [SmoothForm.mpullback_apply_one, mem_horizontalDistribution.1 hv]
@@ -367,7 +355,7 @@ theorem IsConnectionForm.exists_diffeomorph_mpullback_eq_of_holonomy_eq
       hA'.apply_rightFundamentalVectorField]
 
 omit hA' hhol in
-/-- **Isomorphisms of bundles with connections and holonomy.** Over a connected finite-dimensional
+/-- **Isomorphisms of bundles with connections and holonomy.** Over a connected Banach
 base without boundary, connection forms `A` on `P` and `A'` on `P'` are related by a diffeomorphism
 `Φ : P' → P` over the identity of the base, commuting with the right actions, with
 `Φ x₀' = x₀ · g` and `Φ^* A = A'`, exactly when, for every `C²` loop `γ` at the common base point
@@ -384,7 +372,7 @@ theorem IsConnectionForm.exists_diffeomorph_mpullback_eq_iff :
     fun γ s t hγ hs hts ↦ ?_⟩, fun ⟨hA', hhol⟩ ↦
       hA.exists_diffeomorph_mpullback_eq_of_holonomy_eq hA' hx hhol⟩
   rw [← hpull, hA.holonomy_mpullback Φ.contMDiff hΦg (h := id) hproj hγ hs.symm hts, id_comp, hΦx,
-    hA.holonomy_op_smul hγ (hx.trans hs.symm) hts]
+    hA.holonomy_op_smul]
 
 end PrincipalBundle
 

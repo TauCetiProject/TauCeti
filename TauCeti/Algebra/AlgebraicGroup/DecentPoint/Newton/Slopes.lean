@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
-import TauCeti.LinearAlgebra.Basis.SpanExtend
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 
 /-!
 # Newton slopes of a decent point
@@ -21,9 +21,11 @@ composite `b σ : x ↦ b (σ x)` is a `σ`-semilinear map. In the motivating ca
 that `b` attaches to `V`.
 
 If `b` is decent of period `r` with cocharacter `l`, then `(b σ) ^ r` multiplies a vector of weight
-`n` for `l` that is fixed by `σ ^ r` by `π ^ n` (`TauCeti.IsDecentPoint.iterate_eq_zpow_smul`). Such
-vectors span `L ⊗ V`, because `σ ^ r` fixes `l` and therefore commutes with the weight projections.
-So `L ⊗ V` has a basis of weight vectors on which `(b σ) ^ r` is diagonal
+`n` for `l` that is fixed by `σ ^ r` by `π ^ n` (`TauCeti.IsDecentPoint.iterate_eq_zpow_smul`),
+because the value `l(π)` multiplies every vector of weight `n` by `π ^ n`
+(`TauCeti.Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace`). Such vectors span
+`L ⊗ V`, because `σ ^ r` fixes `l` and therefore commutes with the weight projections. So `L ⊗ V`
+has a basis of weight vectors on which `(b σ) ^ r` is diagonal
 (`TauCeti.IsDecentPoint.exists_basis_iterate_eq`), and the weights of `l` divided by `r` form a
 tuple of Newton slopes of `b σ` on `L ⊗ V`, in the sense of `LinearMap.HasNewtonSlopes`
 (`TauCeti.IsDecentPoint.exists_hasNewtonSlopes`).
@@ -62,15 +64,9 @@ theorem iterate_eq_zpow_smul (h : IsDecentPoint σ π b r l) {n : ℤ} {x : L �
     (hx : letI := Comodule.baseChange (R := E) (H := H) (M := V) L
       x ∈ l.cocharacterWeightSpace (L ⊗[E] V) n) (hσ : (σ ^ r) • x = x) :
     (fun y ↦ Comodule.endOfPoint V b.ofConv (σ • y))^[r] x = ((π : L) ^ n) • x := by
-  let _ := Comodule.baseChange (R := E) (H := H) (M := V) L
-  -- The twisted norm of `b` acts on `L ⊗ V` as `l(π)` does.
-  have hl := Comodule.cancelBaseChange_endOfPoint_liftEquiv (K := L)
-    ((AlgHom.mapValue (σ : L →ₐ[E] L)).twistedNorm r b).ofConv ((1 : L) ⊗ₜ[L] x)
-  rw [← AlgHom.baseChangePointsMulEquiv_apply_ofConv, h.twistedNorm_eq,
-    l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace π 1 hx, one_mul,
-    TensorProduct.AlgebraTensorModule.cancelBaseChange_self_eq_lid, TensorProduct.lid_tmul,
-    TensorProduct.lid_tmul, one_smul, Units.val_zpow_eq_zpow_val] at hl
-  rw [Comodule.iterate_endOfPoint_smul, hσ, ← hl]
+  rw [Comodule.iterate_endOfPoint_smul, hσ,
+    Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace h.twistedNorm_eq hx,
+    Units.val_zpow_eq_zpow_val]
 
 /-- **A decent basis.** Let `b` be a decent point of period `r` with cocharacter `l`, and let `V` be
 a representation with a basis of `L ⊗ V` indexed by `ι`. Then `L ⊗ V` has a basis indexed by `ι`

@@ -47,7 +47,11 @@ The multiplier has a section: the Siegel cocharacter `μ(r) = diag(1, …, 1, r,
   `TauCeti.SymplecticSimilitude.groupScheme` and `TauCeti.SymplecticSimilitude.inclusion`: the
   Hopf ideal of `h Jₘ hᵀ - r Jₘ`, the coordinate Hopf algebra, and the group scheme `GSp₂ₘ` with
   its closed immersion into `GL (m + m) × 𝔾_m`.
+* `TauCeti.SymplecticSimilitude.finiteTypeCoordinateHopfAlgebra`: the coordinate Hopf algebra of
+  `GSp₂ₘ`, bundled with its finite-type property, with `finiteTypeCoordinateHopfAlgebra_obj`.
 * `TauCeti.SymplecticSimilitude.multiplier`: the multiplier character `ν : GSp₂ₘ → 𝔾_m`.
+* `TauCeti.SymplecticSimilitude.inl_comp_coordinateMap_surjective`: for `m ≠ 0` the matrix
+  projection `GSp₂ₘ → GL₂ₘ` is a closed immersion.
 * `TauCeti.SymplecticSimilitude.pointsSubgroup` and
   `TauCeti.SymplecticSimilitude.pointsMulEquiv`: the group of points, natural in the value
   algebra (`TauCeti.SymplecticSimilitude.pointsMulEquiv_mapValue`).
@@ -92,6 +96,16 @@ noncomputable abbrev definingHopfIdeal :
 noncomputable abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
   ConstantFormSimilitude.coordinateHopfAlgebra R (m + m) (JFin m R)
 
+/-- The coordinate Hopf algebra of `GSp₂ₘ`, bundled with its finite-type property. -/
+noncomputable abbrev finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
+  ConstantFormSimilitude.finiteTypeCoordinateHopfAlgebra R (m + m) (JFin m R)
+
+/-- The finite-type package has the coordinate Hopf algebra of `GSp₂ₘ` as its underlying
+object. -/
+theorem finiteTypeCoordinateHopfAlgebra_obj :
+    (finiteTypeCoordinateHopfAlgebra R m).obj = coordinateHopfAlgebra R m :=
+  ConstantFormSimilitude.finiteTypeCoordinateHopfAlgebra_obj R (m + m) (JFin m R)
+
 /-- **The symplectic similitude group scheme `GSp₂ₘ`** over `R`. -/
 noncomputable abbrev groupScheme := ConstantFormSimilitude.groupScheme R (m + m) (JFin m R)
 
@@ -100,6 +114,20 @@ noncomputable abbrev inclusion := ConstantFormSimilitude.inclusion R (m + m) (JF
 
 /-- **The multiplier character** `ν : GSp₂ₘ → 𝔾_m`, `(h, r) ↦ r`. -/
 noncomputable abbrev multiplier := ConstantFormSimilitude.multiplier R (m + m) (JFin m R)
+
+/-- **The matrix projection `GSp₂ₘ → GL₂ₘ`, `(h, r) ↦ h`, is a closed immersion** for `m ≠ 0`: its
+coordinate morphism `O(GL₂ₘ) → O(GSp₂ₘ)` is surjective, because the multiplier `r` is the entry
+`(h Jₘ hᵀ)_{m, 0}` of `r Jₘ`. For `m = 0` and nontrivial `R` it fails: `O(GL₀) = R`, whereas
+`O(GSp₀) = R[T, T⁻¹]`. -/
+theorem inl_comp_coordinateMap_surjective (hm : m ≠ 0) :
+    Function.Surjective (ConstantFormSimilitude.inl R (m + m) ≫
+      ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom := by
+  let i : Fin m := ⟨0, Nat.pos_of_ne_zero hm⟩
+  have hJ : JFin m R (i.addNat m) (Fin.castAdd m i) = 1 := by
+    have h := congrArg (fun M => M (Sum.inr i) (Sum.inl i)) (JFin_submatrix m (R := R))
+    simpa [Matrix.submatrix_apply, Fin.natAdd_eq_addNat, Matrix.J] using h
+  exact ConstantFormSimilitude.inl_comp_coordinateMap_surjective R (m + m) (JFin m R)
+    ((Ideal.eq_top_iff_one _).2 (hJ ▸ Ideal.subset_span ⟨(i.addNat m, Fin.castAdd m i), rfl⟩))
 
 /-! ### Algebra-valued points -/
 

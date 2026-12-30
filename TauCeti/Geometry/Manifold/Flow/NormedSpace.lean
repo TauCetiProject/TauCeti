@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Dynamics.Flow.OfLipschitz
 public import TauCeti.Geometry.Manifold.Flow.Complete
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Maximal flows on normed spaces
@@ -17,11 +20,13 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 The maximal flow of a constant field on a real normed space is translation, and the maximal flow
 of the multiple `x ↦ c • x` of the position field is the dilation `x ↦ e^(c t) • x`. On the real
 plane `ℝ × ℝ`, the field `(x, y) ↦ (-ω y, ω x)` generates counterclockwise rotation through angle
-`ω t`. All three fields are complete, so these formulas describe the actual maximal flows at every
+`ω t`. On a real Banach space, the flow of a bounded linear field `x ↦ A x` is `x ↦ exp (t • A) x`.
+All these fields are complete, so these formulas describe the actual maximal flows at every
 time, not just locally or at points where their totalized values happen to be defined.
 
 The statements use the standard model `𝓘(ℝ, E)`, identifying its tangent fibers with `E`.
-No completeness or finite-dimensionality assumption is needed for translation and dilation.
+No completeness or finite-dimensionality assumption is needed for translation and dilation. The
+exponential of an operator needs `E` to be complete.
 On a real Banach space a globally Lipschitz field is complete
 (`LipschitzWith.isCompleteVectorField`). Its maximal flow agrees with the global flow
 given by the Lipschitz ODE theory (`LipschitzWith.flowOf_eq_flowOfLipschitz`), even when the
@@ -125,6 +130,34 @@ theorem flowOf_dilation (c t : ℝ) (x : E) :
       (fun _ ↦ contMDiff_dilation c 1 _) t
 
 end Dilation
+
+section Linear
+
+open NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- The curve `t ↦ exp (t • A) x` is an integral curve of the linear field `x ↦ A x`. -/
+theorem _root_.ContinuousLinearMap.isMIntegralCurve_exp_smul_apply (A : E →L[ℝ] E) (x : E) :
+    IsMIntegralCurve (I := 𝓘(ℝ, E)) (fun t : ℝ ↦ exp (t • A) x) (fun y ↦ A y) := by
+  intro t
+  have h := A.hasDerivAt_exp_smul_apply t x
+  rw [← A.apply_exp_smul_apply] at h
+  exact h.hasFDerivAt.hasMFDerivAt
+
+/-- Every bounded linear vector field on a real Banach space is complete. -/
+theorem _root_.ContinuousLinearMap.isCompleteVectorField (A : E →L[ℝ] E) :
+    IsCompleteVectorField (I := 𝓘(ℝ, E)) (fun y : E ↦ A y) :=
+  A.lipschitzWith.isCompleteVectorField
+
+/-- The maximal flow of the linear field `x ↦ A x` is the exponential `x ↦ exp (t • A) x`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.flowOf_apply (A : E →L[ℝ] E) (t : ℝ) (x : E) :
+    flowOf (I := 𝓘(ℝ, E)) (fun y : E ↦ A y) t x = exp (t • A) x := by
+  simpa using
+    (A.isMIntegralCurve_exp_smul_apply x).flowOf_eq (fun _ ↦ A.contMDiff_vectorField 1 _) t
+
+end Linear
 
 section Rotation
 

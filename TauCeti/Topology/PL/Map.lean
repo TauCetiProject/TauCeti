@@ -78,6 +78,8 @@ such a family of affine pieces.
   piecewise-linear curve is two segments from the image of the point, meeting only there.
 * `TauCeti.isPLOn_abs` and `TauCeti.not_exists_continuousAffineMap_eq_abs`: the absolute value is
   piecewise linear and is not affine, so the predicate is strictly weaker than affineness.
+* `TauCeti.IsPLOn.exists_eqOn_initial_interval` gives a continuous affine piece on an interval
+  `[0, ε]` with `0 < ε ≤ r` for a piecewise-linear map on `[0, r]` with `0 < r`.
 
 The piecewise-linear groupoid built from it lives in
 `TauCeti/Geometry/Manifold/PLGroupoid/Basic.lean`.
@@ -575,6 +577,22 @@ theorem isPLOn_abs (s : Set ℝ) : IsPLOn (fun x : ℝ => |x|) s := by
     (B := ContinuousAffineMap.id ℝ ℝ)
     (fun x hx => by simp [abs_of_nonpos (mem_Iic.1 hx)])
     (fun x hx => by simp [abs_of_nonneg (mem_Ici.1 hx)]) s
+
+/-- A piecewise-linear map on `[0, r]` with `0 < r` agrees with a continuous affine map
+on `[0, ε]` for some `0 < ε ≤ r`. -/
+theorem IsPLOn.exists_eqOn_initial_interval
+    {g : ℝ → F} {r : ℝ} (hg : IsPLOn g (Icc 0 r)) (hr : 0 < r) :
+    ∃ ε > 0, ε ≤ r ∧ ∃ B : ℝ →ᴬ[ℝ] F, EqOn g B (Icc 0 ε) := by
+  have h_abs : MapsTo (fun x : ℝ => |x|) (Icc (-r) r) (Icc 0 r) :=
+    fun x hx => ⟨abs_nonneg x, abs_le.mpr hx⟩
+  obtain ⟨ε, hε, -, B, -, hB⟩ :=
+    (hg.comp (isPLOn_abs _) h_abs.subset_preimage).exists_eqOn_Icc
+      (Icc_mem_nhds (neg_lt_zero.mpr hr) hr)
+  rw [zero_add] at hB
+  refine ⟨min ε r, lt_min hε hr, min_le_right _ _, B, ?_⟩
+  intro x hx
+  simpa only [Function.comp_apply, abs_of_nonneg hx.1]
+    using hB.mono (Icc_subset_Icc_right (min_le_left ε r)) hx
 
 /-- The absolute value on `ℝ` is not affine, so the piecewise-linear maps are strictly more than
 the affine ones. -/

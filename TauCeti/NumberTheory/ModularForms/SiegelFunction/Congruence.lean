@@ -460,15 +460,8 @@ private theorem pow_four_eq_one_of_mem_Gamma_three {γ : SL(2, ℤ)}
     Finset.sum_const, Finset.card_univ, Fintype.card_fin] at h
   have hne (r : Fin 2 → ℝ) (hr : r 1 = 1 / 3 ∨ r 0 = 1 / 3) :
       siegelFunction r UpperHalfPlane.I ≠ 0 := by
-    refine siegelFunction_ne_zero (fun s hs ↦ ?_) UpperHalfPlane.I.im_pos
-    -- A coordinate equal to `1/3` is not an integer.
-    have h3 (k : ℤ) (hk : (k : ℝ) = 1 / 3) : False := by
-      have : (3 * k : ℝ) = 1 := by rw [hk]; norm_num
-      have : 3 * k = 1 := by exact_mod_cast this
-      omega
-    rcases hr with hr | hr
-    · exact h3 (s 1) (by rw [← hr, hs])
-    · exact h3 (s 0) (by rw [← hr, hs])
+    rcases hr with hr | hr <;>
+      exact siegelFunction_ne_zero_of_apply_eq_third (.inl hr) UpperHalfPlane.I.im_pos
   have h₀ : siegelFunction ![0, 1 / 3] UpperHalfPlane.I * siegelFunction ![1 / 3, 0]
       UpperHalfPlane.I * siegelFunction ![1 / 3, 1 / 3] UpperHalfPlane.I *
       siegelFunction ![1 / 3, 2 / 3] UpperHalfPlane.I ≠ 0 :=

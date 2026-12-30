@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
+public import Mathlib.Topology.Specialization
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Data.ENat.Monoid
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -47,6 +48,8 @@ closed, since a proper specialization of such a point would have codimension at 
 * `TauCeti.coheight_eq_one_iff_notMem_genericPoints`: in a quasi-sober space of dimension at most
   one, the points of codimension one are exactly the points which are not generic points of
   irreducible components.
+* `TauCeti.krullDim_specialization_eq`: passing to the type synonym `Specialization` preserves
+  the Krull dimension of the specialization preorder.
 * `TauCeti.krullDim_le_topologicalKrullDim`: the Krull dimension of the specialization preorder
   is at most the topological Krull dimension.
 * `TauCeti.coheight_le_topologicalKrullDim` and `TauCeti.height_le_topologicalKrullDim`: the
@@ -85,6 +88,8 @@ closed, since a proper specialization of such a point would have codimension at 
   increase point height.
 * `Topology.IsInducing.height_apply_eq_height`: an inducing specializing map preserves point
   height; `Topology.IsClosedEmbedding.height_apply_eq_height` is the case of a closed embedding.
+* `Topology.IsClosedEmbedding.topologicalKrullDim_closure_singleton`: a closed embedding preserves
+  the dimension of the closure of a point.
 * `Topology.IsInducing.coheight_apply_eq_coheight`: dually, an inducing generalizing map
   preserves the codimension of a point, with no sobriety or separation axiom;
   `Topology.IsInducing.coheight_subtype_eq` is its version for subsets matched by the map.
@@ -170,6 +175,12 @@ theorem height_pos_of_not_isClosed_singleton {α : Type*} [TopologicalSpace α] 
   -- `y ∈ closure {x}` says `y ≤ x` in the specialization order, so `y = x` by minimality.
   have hyx : y ≤ x := specializes_iff_mem_closure.mpr hy
   exact Set.mem_singleton_iff.mpr (le_antisymm hyx (hmin hyx))
+
+attribute [local instance] specializationPreorder in
+/-- The Krull dimension of `Specialization α` equals that of `α` with its specialization
+preorder. The type synonym carries this preorder by definition. -/
+theorem krullDim_specialization_eq (α : Type*) [TopologicalSpace α] :
+    krullDim (Specialization α) = krullDim α := (rfl)
 
 attribute [local instance] specializationPreorder in
 /-- The Krull dimension of a space for the specialization preorder is at most its topological
@@ -496,6 +507,13 @@ theorem Topology.IsClosedEmbedding.height_apply_eq_height {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
     (hf : IsClosedEmbedding f) (x : X) : height (f x) = height x :=
   hf.isInducing.height_apply_eq_height hf.isClosedMap.specializingMap x
+
+/-- A closed embedding preserves the dimension of the closure of a point. -/
+theorem Topology.IsClosedEmbedding.topologicalKrullDim_closure_singleton {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y} (hf : IsClosedEmbedding f)
+    (x : X) : topologicalKrullDim (closure {f x}) = topologicalKrullDim (closure {x}) := by
+  rw [← Set.image_singleton, hf.isClosedMap.closure_image_eq_of_continuous hf.continuous]
+  exact (hf.isEmbedding.homeomorphImage _).isHomeomorph.topologicalKrullDim_eq.symm
 
 attribute [local instance] specializationPreorder specializationOrder in
 /-- A surjective specializing map from a T₀ space to a quasi-sober space cannot increase

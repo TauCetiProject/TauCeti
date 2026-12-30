@@ -56,10 +56,8 @@ theorem toTopNilpotentPointHom_act_add (a b : A) (x : F.TopNilpotentPoint S) :
       (ρ.act a).toTopNilpotentPointHom S x + (ρ.act b).toTopNilpotentPointHom S x := by
   let _ : UniformSpace R := ⊥
   apply TopNilpotentPoint.ext
-  simp only [TopNilpotentPoint.val_add_eq_eval₂, FormalGroupHom.val_toTopNilpotentPointHom,
-    ρ.act_add, PowerSeries.eval₂]
-  exact MvPowerSeries.eval₂_subst_finTwo (ρ.act a).hasSubst (ρ.act b).hasSubst
-    (PowerSeries.hasEval x.hasEval) F.toPowerSeries
+  rw [FormalGroupHom.val_toTopNilpotentPointHom_add_toTopNilpotentPointHom,
+    FormalGroupHom.val_toTopNilpotentPointHom, ρ.act_add]
 
 variable (S) in
 /-- The module structure on convergent points, with `a • x = [a](x)`. -/

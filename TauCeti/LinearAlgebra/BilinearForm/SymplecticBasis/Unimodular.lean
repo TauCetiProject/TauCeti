@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.BilinearForm.ElementaryDivisors
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
@@ -40,6 +42,14 @@ Gram matrix has determinant `(d₁ ⋯ d_g)²`, which is a unit for a perfect pa
 (`Module.Basis.isUnit_det_of_isPerfPair`). So every `dᵢ` is a unit, and `fᵢ, dᵢ⁻¹ eᵢ` is a
 symplectic basis.
 
+More generally, a family `v` indexed by `κ ⊕ κ` whose Gram matrix is `Matrix.J` extends to a
+symplectic basis. Its span splits off orthogonally over any commutative ring
+(`LinearMap.BilinForm.isCompl_span_range_orthogonal_of_apply_eq_J`), the orthogonal complement is
+again unimodular, and a symplectic basis of the complement, adjoined to `v`, is one of `M`. This
+is the integral form of Witt's extension theorem for hyperbolic families, through which the
+symplectic group of a unimodular lattice acts transitively on its hyperbolic sequences of each
+length.
+
 Over `ℤ` the determinant of the Gram matrix of a unimodular alternating form is `1` in every
 basis, as the square of a unit; conversely a Gram determinant `1` makes the form unimodular.
 
@@ -49,6 +59,9 @@ basis, as the square of a unit; conversely a Gram determinant `1` makes the form
   form on a finitely generated module over a principal ideal domain has a symplectic basis.**
 * `LinearMap.BilinForm.IsAlt.isPerfPair_iff_exists_basis_toMatrix_eq_J`: over a principal ideal
   domain, an alternating form is unimodular exactly when it has a symplectic basis.
+* `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J_sumMap_inl_eq_of_isPerfPair`: over a
+  principal ideal domain, every family with Gram matrix `Matrix.J`, such as a sequence of mutually
+  orthogonal hyperbolic pairs, is part of a symplectic basis of a unimodular alternating form.
 * `LinearMap.BilinForm.IsAlt.det_toMatrix_eq_one_of_isPerfPair`: the Gram matrix of a unimodular
   alternating form on a free `ℤ`-module of finite rank has determinant `1` in every basis.
 * `LinearMap.BilinForm.IsAlt.isPerfPair_iff_det_toMatrix_eq_one`: an alternating form on a free
@@ -109,6 +122,36 @@ theorem IsAlt.isPerfPair_iff_exists_basis_toMatrix_eq_J (hB : B.IsAlt) :
       ∃ (m : ℕ) (b : Basis (Fin m ⊕ Fin m) R M), BilinForm.toMatrix b B = Matrix.J (Fin m) R :=
   ⟨fun _ => hB.exists_basis_toMatrix_eq_J_of_isPerfPair,
     fun ⟨_, _, hb⟩ => isPerfPair_of_toMatrix_eq_J hb⟩
+
+/-- **A symplectic family extends to a symplectic basis.** Let `B` be a unimodular alternating
+form on a finitely generated module over a principal ideal domain, and let `v` be a family indexed
+by `κ ⊕ κ` whose Gram matrix is the standard symplectic matrix `Matrix.J`, such as a hyperbolic
+pair or a sequence of mutually orthogonal hyperbolic pairs. Then `v` is part of a symplectic
+basis: there is a basis indexed by `(κ ⊕ Fin m) ⊕ (κ ⊕ Fin m)` in which the matrix of `B` is
+`Matrix.J` and whose vector at `Sum.map inl inl x` is `v x`.
+
+Over `ℤ` it says that every sequence of mutually orthogonal hyperbolic pairs in a unimodular
+alternating lattice is part of a symplectic basis of the lattice. -/
+theorem IsAlt.exists_basis_toMatrix_eq_J_sumMap_inl_eq_of_isPerfPair (hB : B.IsAlt)
+    [hp : B.IsPerfPair]
+    {κ : Type*} [Fintype κ] [DecidableEq κ] {v : κ ⊕ κ → M}
+    (hv : ∀ x y, B (v x) (v y) = Matrix.J κ R x y) :
+    ∃ (m : ℕ) (b : Basis ((κ ⊕ Fin m) ⊕ (κ ⊕ Fin m)) R M),
+      BilinForm.toMatrix b B = Matrix.J (κ ⊕ Fin m) R ∧ ∀ x, b (Sum.map .inl .inl x) = v x := by
+  have hPZ := B.isCompl_span_range_orthogonal_of_apply_eq_J hv
+  -- The orthogonal complement `Z` of the span of `v` is complementary to its own orthogonal
+  -- complement, the span of `v`, so `B` restricts to a unimodular form on it.
+  set Z := B.orthogonal (Submodule.span R (Set.range v))
+  have hZ : IsCompl Z (B.orthogonal Z) := by
+    rw [B.orthogonal_orthogonal_of_sup_eq_top hB.isRefl hp.nondegenerate.2 _ hPZ.sup_eq_top]
+    exact hPZ.symm
+  have := B.isPerfPair_restrict_of_isCompl_orthogonal Z hZ
+  obtain ⟨m, c, hc⟩ := (hB.restrict Z).exists_basis_toMatrix_eq_J_of_isPerfPair
+  have hc' (x y) : B (c x) (c y) = Matrix.J (Fin m) R x y := by
+    rw [← hc, toMatrix_apply, restrict_apply, LinearMap.domRestrict_apply]
+  obtain ⟨b, hb, hbd⟩ :=
+    hB.isRefl.exists_basis_toMatrix_eq_J_of_basis_orthogonal_span_range hv c hc'
+  exact ⟨m, b, hb, fun x => by rcases x with x | x <;> simp [hbd]⟩
 
 end PID
 

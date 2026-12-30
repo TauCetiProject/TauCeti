@@ -352,6 +352,13 @@ theorem augmentation_apply_apply (ρ : Lift ρbar A) (g : G) (i j : n) :
     A.augmentation (ρ g i j) = ρbar g i j := by
   rw [← ρ.map_augmentation_apply g, GeneralLinearGroup.map_apply, RingHom.coe_coe]
 
+/-- The powers of `ρ g - 1` reduce to those of `ρbar g - 1`. -/
+theorem map_augmentation_coe_sub_one_pow (ρ : Lift ρbar A) (g : G) (m : ℕ) :
+    (((ρ g : Matrix n n A.obj.left) - 1) ^ m).map (A.augmentation : A.obj.left →+* k) =
+      ((ρbar g : Matrix n n k) - 1) ^ m := by
+  rw [← RingHom.mapMatrix_apply, map_pow, map_sub, map_one, RingHom.mapMatrix_apply,
+    ← GeneralLinearGroup.val_map_apply, ρ.map_augmentation_apply]
+
 /-- A residual representation admitting a lift is continuous for the discrete topology on `k`. -/
 theorem isLocallyConstant_residual (ρ : Lift ρbar A) : IsLocallyConstant ρbar := by
   have h : ⇑ρbar = GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) ∘ ρ :=
@@ -557,6 +564,14 @@ the image of `a`. -/
 theorem map_smul (f : A ⟶ B) (a : A.strictKernel n) (ρ : Lift ρbar A) :
     map f (a • ρ) = strictKernelMap n f a • map f ρ :=
   ext fun g ↦ by simp
+
+/-- Conjugating a lift by `a` conjugates the powers of `ρ g - 1` by `a`. -/
+theorem coe_smul_apply_sub_one_pow (a : A.strictKernel n) (ρ : Lift ρbar A) (g : G) (m : ℕ) :
+    (((a • ρ) g : Matrix n n A.obj.left) - 1) ^ m =
+      ((a : GL n A.obj.left) : Matrix n n A.obj.left) * ((ρ g : Matrix n n A.obj.left) - 1) ^ m *
+        (((a : GL n A.obj.left)⁻¹ : GL n A.obj.left) : Matrix n n A.obj.left) := by
+  rw [← Units.conj_pow, smul_apply, Units.val_mul, Units.val_mul, mul_sub, sub_mul, mul_one,
+    Units.mul_inv]
 
 end Conjugation
 

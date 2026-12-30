@@ -110,6 +110,8 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pPow_dualDerivation_eq_zero`: over commutative rings in prime characteristic `p`, the
   `p`-th powers of the derivations dual to a basis `b` of `Ω[A⁄R]` of exact differentials
   `KaehlerDifferential.D R A (s i) = b i` vanish.
+* `Derivation.pPow_smul_dualDerivation`: for such a basis, `s i` times the derivation dual to `b i`
+  is its own `p`-th power in exponential characteristic `p`.
 * `Derivation.sub_mulLeft_inv_mul_pow_expChar`: `(D - u⁻¹ D(u)) ^ p = D^[p] - u⁻¹ D^[p](u)` in
   `Module.End R A`, for a unit `u` (for a commutative ring `A`).
 * `Derivation.Compatible.pPow`: `p`-th power of a compatible derivation pair in a ring tower.
@@ -469,6 +471,19 @@ theorem pPow_dualDerivation_eq_zero {b : Module.Basis ι A Ω[A⁄R]} {s : ι �
   ext_of_kaehlerD_eq_basis hs fun k ↦ pPow_apply_eq_zero_of_apply_apply_eq_zero p
     (Fact.out : p.Prime).ne_one _
     (Module.Basis.dualDerivation_apply_dualDerivation_apply_of_kaehlerD_eq hs i i k)
+
+/-- **Logarithmic coordinate derivations are their own `p`-th power.** If `b` is the basis `ds_i` of
+exact differentials of `Ω[A⁄R]`, the derivation `s_i ∂_i` satisfies `(s_i ∂_i)^[p] = s_i ∂_i` in
+exponential characteristic `p`, since it fixes `s_i` and kills the other `s_j`. -/
+theorem pPow_smul_dualDerivation {b : Module.Basis ι A Ω[A⁄R]} {s : ι → A}
+    (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i) (p : ℕ) [ExpChar A p] (i : ι) :
+    (s i • b.dualDerivation i).pPow p = s i • b.dualDerivation i := by
+  refine ext_of_kaehlerD_eq_basis hs fun j ↦ ?_
+  rcases eq_or_ne i j with rfl | hij
+  · have h : (s i • b.dualDerivation i) (s i) = s i := by simp [hs]
+    rw [pPow_apply, Function.iterate_fixed h, h]
+  · have h : (s i • b.dualDerivation i) (s j) = 0 := by simp [hs, hij.symm]
+    rw [h, pPow_apply_eq_zero_of_apply_eq_zero _ _ h]
 
 end Basis
 

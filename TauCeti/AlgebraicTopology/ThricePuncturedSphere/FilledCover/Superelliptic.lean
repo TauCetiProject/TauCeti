@@ -197,10 +197,11 @@ theorem branchValues_β_superelliptic :
   · exact key (e := 4) (by norm_num) (by simp [map_localMultiplicity_fiber_one_superelliptic])
   · exact key (e := 2) (by norm_num) (by simp [map_localMultiplicity_fiber_inf_superelliptic])
 
-/-- **The superelliptic curve has genus one**: the genus of its monodromy triple is `1`, for any
-numbering of its fibre over `1/2`. The cycles of the triple are the points over `0`, `1` and `∞`,
-with lengths the local multiplicities `[4], [4], [2, 2]`, so its Euler characteristic is
-`1 + 1 + 2 - 4 = 0`. This is the Riemann–Hurwitz count `2 g - 2 = 4 · (-2) + (3 + 3 + 1 + 1)`. -/
+/-- **The monodromy triple of the superelliptic curve has genus one**, for any numbering of the
+fibre over `1/2`. The genus of the surface itself is `genus_X_superelliptic`. The cycles of the
+triple are the points over `0`, `1` and `∞`, with lengths the local multiplicities
+`[4], [4], [2, 2]`, so its Euler characteristic is `1 + 1 + 2 - 4 = 0`. This is the Riemann–Hurwitz
+count `2 g - 2 = 4 · (-2) + (3 + 3 + 1 + 1)`. -/
 theorem genus_monodromyTriple_superelliptic {n : ℕ}
     (ν : superelliptic.restrict ⁻¹' {basePt} ≃ Fin n) :
     (superelliptic.isCoveringMap_restrict.monodromyTriple ν).genus = 1 := by

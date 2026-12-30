@@ -9,7 +9,7 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.Normed.Lp.DyadicWeight
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -42,8 +42,7 @@ itself is bounded uniformly in `m` when `u` is an `Lᵖ` function (in particular
   Schwartz functions, so is `S_m u`.
 * `TauCeti.BesovSpace.norm_lowPass_le_of_toDistr_eq`, `TauCeti.BesovSpace.norm_lowPass_le_of_pos`,
   `TauCeti.BesovSpace.tendsto_lowPass`, `TauCeti.BesovSpace.tendsto_lowPass_of_toDistr_eq`,
-  `TauCeti.BesovSpace.norm_lowPass_le_of_neg`,
-  `TauCeti.BesovSpace.exists_lp_lowPass_le_of_neg`, and
+  `TauCeti.BesovSpace.norm_lowPass_le_of_neg`, and
   `TauCeti.BesovSpace.exists_lp_lowPass_sub_le_of_neg`: the size and convergence of the
   low-frequency cut-offs.
 * `TauCeti.BesovSpace.exists_lipschitzWith_lowPass_ofLpCLM`: the low-frequency cut-offs of a
@@ -284,56 +283,15 @@ theorem norm_lowPass_le_of_pos [Fact (1 ≤ q)] (hs : 0 < s) (u : BesovSpace F �
     _ = _ := by ring
 
 /-- **Weighted `ℓ^q` bound for the low-frequency cut-offs at negative regularity.** For `s < 0` and
-`u ∈ B^s_{p,q}`, the sequence `2^{s m} ‖S_m u‖_p` is bounded pointwise by a nonnegative sequence
-`a ∈ ℓ^q` of norm at most `(2^{-s} - 1)⁻¹ ‖u‖`. -/
-theorem exists_lp_lowPass_le_of_neg [Fact (1 ≤ q)] (hs : s < 0) (u : BesovSpace F φ s p q) :
-    ∃ a : lp (fun _ : ℕ ↦ ℝ) q, (∀ m, 0 ≤ a m) ∧
-      (∀ m : ℕ, 2 ^ (s * m) * ‖u.lowPass m‖ ≤ a m) ∧ ‖a‖ ≤ (2 ^ (-s) - 1)⁻¹ * ‖u‖ := by
-  have hr1 : (2 : ℝ) ^ s < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two hs
-  obtain ⟨a, ha, han⟩ := lp.exists_forall_eq_sum_pow_smul_and_norm_le
-    (lp.toNorm u.weightedBlocks) (by positivity) hr1
-  have hratio : (2 : ℝ) ^ s * (1 - 2 ^ s)⁻¹ = (2 ^ (-s) - 1)⁻¹ := by
-    have hmul : (2 : ℝ) ^ s * 2 ^ (-s) = 1 := by rw [← Real.rpow_add two_pos]; simp
-    refine eq_inv_of_mul_eq_one_left ?_
-    calc (2 : ℝ) ^ s * (1 - 2 ^ s)⁻¹ * (2 ^ (-s) - 1)
-        = (2 ^ s * 2 ^ (-s) - 2 ^ s) * (1 - 2 ^ s)⁻¹ := by ring
-      _ = 1 := by rw [hmul, mul_inv_cancel₀ (sub_pos.2 hr1).ne']
-  refine ⟨a, fun m ↦ by
-      rw [ha]
-      exact Finset.sum_nonneg fun k _ ↦ by simp only [lp.coe_toNorm, smul_eq_mul]; positivity,
-    fun m ↦ ?_, by simpa only [lp.norm_toNorm, u.norm_weightedBlocks, hratio] using han⟩
-  rw [ha m, lowPass_eq_sum]
-  refine ((mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans_eq
-    (Finset.mul_sum ..)).trans (Finset.sum_le_sum fun k hk ↦ ?_)
-  have hexp : (2 : ℝ) ^ (s * m) = (2 ^ s) ^ (m - k) * 2 ^ (s * k) := by
-    rw [← Real.rpow_mul_natCast zero_le_two, ← Real.rpow_add two_pos, ← mul_add]
-    congr 2; exact_mod_cast (Nat.sub_add_cancel (Finset.mem_range.1 hk).le).symm
-  rw [smul_eq_mul, lp.coe_toNorm, hexp, mul_assoc, u.norm_weightedBlocks_apply]
-
-/-- Shifted version of `exists_lp_lowPass_le_of_neg` for `S_{j - N} u`: for `s < 0`, the sequence
-`2^{s j} ‖S_{j - N} u‖_p` is bounded by an `ℓ^q` sequence of norm at most `(2^{-s} - 1)⁻¹ ‖u‖`. -/
+`u ∈ B^s_{p,q}`, the sequence `2^{s j} ‖S_{j - N} u‖_p` is bounded by an `ℓ^q` sequence of norm at
+most `(2^{-s} - 1)⁻¹ ‖u‖`. -/
 theorem exists_lp_lowPass_sub_le_of_neg [Fact (1 ≤ q)] (hs : s < 0) (N : ℕ)
     (u : BesovSpace F φ s p q) :
     ∃ a : lp (fun _ : ℕ ↦ ℝ) q,
       (∀ j : ℕ, 2 ^ (s * j) * ‖u.lowPass (j - N)‖ ≤ a j) ∧ ‖a‖ ≤ (2 ^ (-s) - 1)⁻¹ * ‖u‖ := by
-  obtain ⟨a₀, _, ha₀, ha₀_norm⟩ := exists_lp_lowPass_le_of_neg hs u
-  have hinj : {j : ℕ | N ≤ j}.InjOn fun j ↦ j - N := fun _ hj _ hj' h ↦ tsub_inj_left hj hj' h
-  set a : lp (fun _ : ℕ ↦ ℝ) q :=
-    ⟨{j | N ≤ j}.indicator (a₀ ∘ fun j ↦ j - N), (lp.memℓp a₀).indicator_comp hinj⟩
-  -- The entries of the anonymous `lp` element `a` are its defining indicator sequence by
-  -- definition: `lp` coerces through `Subtype.val` and has no lemma evaluating an anonymous
-  -- constructor.
-  have ha_val (j : ℕ) : a j = {j | N ≤ j}.indicator (a₀ ∘ fun j ↦ j - N) j := rfl
-  refine ⟨a, fun j ↦ ?_, (lp.norm_le_of_forall_eq_indicator_comp hinj ha_val).trans
-    ha₀_norm⟩
-  by_cases hj : N ≤ j
-  · have hexp : (2 : ℝ) ^ (s * j) = 2 ^ (s * N) * 2 ^ (s * (j - N : ℕ)) := by
-      rw [← Real.rpow_add two_pos, ← mul_add]; congr 2; exact_mod_cast (Nat.add_sub_of_le hj).symm
-    have hle1 : (2 : ℝ) ^ (s * N) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos one_le_two
-      (mul_nonpos_of_nonpos_of_nonneg hs.le N.cast_nonneg)
-    rw [ha_val, Set.indicator_of_mem hj, Function.comp_apply, hexp, mul_assoc]
-    exact (mul_le_of_le_one_left (by positivity) hle1).trans (ha₀ (j - N))
-  · rw [ha_val, Set.indicator_of_notMem hj, Nat.sub_eq_zero_of_le (le_of_not_ge hj),
-      lowPass_zero_right, norm_zero, mul_zero]
+  obtain ⟨a, han, ha⟩ := lp.exists_two_rpow_mul_norm_sum_range_sub_le hs u.weightedBlockNorms
+  refine ⟨a, fun j ↦ ?_, by rwa [u.norm_weightedBlockNorms] at han⟩
+  rw [lowPass_eq_sum]
+  exact ha (fun k ↦ (u.weightedBlockNorms_apply k).ge) N j
 
 end TauCeti.BesovSpace

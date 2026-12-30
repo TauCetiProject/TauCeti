@@ -54,6 +54,9 @@ Wedhorn's Lemma 7.47(4) that this file needs.
   elementwise as `isPowerBounded_of_mem_completedPlusSubring`.
 * `TauCeti.Huber.PairOfDefinition.completionLocalization_ringOfDefinition_le_completedPlusSubring`:
   `A_U⁺` contains the ring of definition of `A⟨T/s⟩` when `A⁺` contains that of `A`.
+* `TauCeti.Huber.PairOfDefinition.completedPlusSubring_eq_integralClosure`: `A_U⁺` is the integral
+  closure of the ring of definition of `A⟨T/s⟩` when `A⁺` contains that of `A` and is integral
+  over it, for instance when the two are equal.
 * `TauCeti.Huber.PairOfDefinition.coeRingHom_mem_completedPlusSubring`: the completion map
   carries `C` into `A_U⁺`, making it a morphism of pairs `(A(T/s), C) → (A⟨T/s⟩, A_U⁺)`.
 * `TauCeti.Huber.PairOfDefinition.toCompletionLoc_mem_completedPlusSubring` and
@@ -186,6 +189,29 @@ theorem completedPlusSubring_le_iff (P : PairOfDefinition A) (Aplus : Subring A)
     Set.image_subset_iff]
   rfl
 
+omit [TopologicalSpace A] [IsTopologicalRing A] in
+/-- **Integrally closed subrings of targets bound the integral closure `C` of `A⁺[T/s]`.** A ring
+homomorphism out of `Aₛ` which carries `A⁺` and each distinguished fraction `t/s` (`t ∈ T`) into a
+subring `R⁺` integrally closed in `R` carries `C`, the integral closure of `A⁺[T/s]` in `Aₛ`, into
+`R⁺`. No topology is involved. -/
+theorem integralClosure_adjoin_plus_le_comap (Aplus : Subring A) (T : Finset A) (s : A)
+    (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S] {R : Type*} [CommRing R]
+    {Rplus : Subring R} [IsIntegrallyClosedIn Rplus R] {g : S →+* R}
+    (hA : ∀ a ∈ Aplus, g (algebraMap A S a) ∈ Rplus) (hT : ∀ t ∈ T, g (divBy t s) ∈ Rplus) :
+    (integralClosure ↥(Algebra.adjoin Aplus (Set.range fun t : T ↦ (divBy (t : A) s : S)))
+      S).toSubring ≤ Rplus.comap g := by
+  have hle : (Algebra.adjoin Aplus (Set.range fun t : T ↦ (divBy (t : A) s : S))).toSubring ≤
+      Rplus.comap g := by
+    rw [Algebra.adjoin_eq_ring_closure, Subring.closure_le]
+    rintro w (⟨⟨a, ha⟩, rfl⟩ | ⟨⟨t, ht⟩, rfl⟩)
+    · rw [SetLike.mem_coe, Subring.mem_comap, IsScalarTower.algebraMap_apply Aplus A S,
+        Algebra.algebraMap_ofSubsemiring_apply]
+      exact hA a ha
+    · exact hT t ht
+  exact fun x hx ↦ (Subring.integralClosure_subring_le_iff
+    (S := Algebra.adjoin Aplus (Set.range fun t : T ↦ (divBy (t : A) s : S)))
+    (T := Rplus.comap g)).mpr hle hx
+
 /-- **Rings of integral elements of targets bound the image of `A_U⁺`.** A continuous ring
 homomorphism out of `A⟨T/s⟩` which carries `A⁺` and each distinguished fraction `t/s` (`t ∈ T`)
 into a closed subring `R⁺` integrally closed in `R` carries `completedPlusSubring` into `R⁺`. -/
@@ -204,24 +230,12 @@ theorem completedPlusSubring_le_comap (P : PairOfDefinition A) (Aplus : Subring 
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
   intro φ hφ hA hT
-  refine (completedPlusSubring_le_iff P Aplus T s S hden (hclosed.preimage hφ)).mpr ?_
-  let g := φ.comp UniformSpace.Completion.coeRingHom
-  have hle : (Algebra.adjoin Aplus (Set.range fun t : T ↦ (divBy (t : A) s : S))).toSubring ≤
-      Rplus.comap g := by
-    rw [Algebra.adjoin_eq_ring_closure, Subring.closure_le]
-    rintro w (⟨⟨a, ha⟩, rfl⟩ | ⟨⟨t, ht⟩, rfl⟩)
-    · rw [SetLike.mem_coe, Subring.mem_comap]
-      have hga : g (algebraMap Aplus S ⟨a, ha⟩) = φ (toCompletionLoc P T s S hden a) := by
-        dsimp only [g]
-        rw [RingHom.comp_apply, UniformSpace.Completion.coe_coeRingHom,
-          IsScalarTower.algebraMap_apply Aplus A S, Algebra.algebraMap_ofSubsemiring_apply,
-          toCompletionLoc_apply]
-      rw [hga]
-      exact hA a ha
-    · exact hT t ht
-  exact fun x hx ↦ (Subring.integralClosure_subring_le_iff
-    (S := Algebra.adjoin Aplus (Set.range fun t : T ↦ (divBy (t : A) s : S)))
-    (T := Rplus.comap g)).mpr hle hx
+  refine (completedPlusSubring_le_iff P Aplus T s S hden (hclosed.preimage hφ)).mpr fun x hx ↦
+    integralClosure_adjoin_plus_le_comap Aplus T s S
+      (g := φ.comp UniformSpace.Completion.coeRingHom) (fun a ha ↦ ?_) hT hx
+  rw [RingHom.comp_apply, UniformSpace.Completion.coe_coeRingHom,
+    ← toCompletionLoc_apply P T s S hden]
+  exact hA a ha
 
 /-- **`A_U⁺` is closed** in `A⟨T/s⟩`, with no hypothesis on `Aplus`. -/
 theorem isClosed_completedPlusSubring (P : PairOfDefinition A) (Aplus : Subring A) (T : Finset A)
@@ -693,6 +707,44 @@ theorem exists_integral_approx (P : PairOfDefinition A) (Aplus : Subring A)
   obtain ⟨β, hβ, hint⟩ := Aplus.exists_finset_isIntegral_adjoin _ hz
   refine ⟨β, z, hβ, hint, coeRingHom_mem_completedPlusSubring P Aplus T s S hden hz, _, hx, ?_⟩
   rw [← hπ, Units.mul_inv_cancel_left]
+
+/-- **The plus ring as an integral closure.** If `A⁺` contains the ring of definition `A₀` and is
+integral over it, then `A_U⁺` is the integral closure in `A⟨T/s⟩` of the completed ring of
+definition. Containment of `A₀` implies that `A⁺` is open. Integral closedness of `A⁺` is not
+required: `A⁺ = A₀` is allowed. -/
+theorem completedPlusSubring_eq_integralClosure (P : PairOfDefinition A) (Aplus : Subring A)
+    (hP : P.ringOfDefinition ≤ Aplus) (hAplus : ∀ a ∈ Aplus, IsIntegral P.ringOfDefinition a)
+    (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    completedPlusSubring P Aplus T s S hden =
+      (integralClosure (completionLocalization P T s S hden).ringOfDefinition
+        (UniformSpace.Completion S)).toSubring := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  have _ := isHuberRing_completion_locTopology P T s S hden
+  let C := (completionLocalization P T s S hden).ringOfDefinition
+  have hopen := isOpen_integralClosure_toSubring
+    (completionLocalization P T s S hden).isOpen_ringOfDefinition
+  have hclosed :=
+    (integralClosure C (UniformSpace.Completion S)).toSubring.toAddSubgroup.isClosed_of_isOpen hopen
+  refine le_antisymm ?_ ?_
+  · refine (completedPlusSubring_le_comap P Aplus T s S hden hclosed (φ := RingHom.id _)
+      continuous_id (fun a ha ↦ ?_) fun t ht ↦ ?_).trans_eq (by ext; simp [C])
+    · -- the structure map restricts to a homomorphism between the rings of definition
+      let f := toCompletionLoc P T s S hden
+      have h : ∀ a ∈ P.ringOfDefinition, f a ∈ C :=
+        fun _ ha ↦ toCompletionLoc_mem_completionLocalization_ringOfDefinition P T s S hden ha
+      exact IsIntegral.map_of_comp_eq (f.restrict P.ringOfDefinition C h) f
+        (f.comp_restrict P.ringOfDefinition C h) (hAplus a ha)
+    · exact isIntegral_algebraMap (x := (⟨_, divBy_mem_completionLocalization_ringOfDefinition
+        P T s S hden ht⟩ : C))
+  · have := isIntegrallyClosedIn_completedPlusSubring P Aplus (fun j _ ↦ hP j.property) T s S hden
+    exact Subring.integralClosure_subring_le_iff.mpr
+      (completionLocalization_ringOfDefinition_le_completedPlusSubring P Aplus hP T s S hden)
 
 end Topological
 

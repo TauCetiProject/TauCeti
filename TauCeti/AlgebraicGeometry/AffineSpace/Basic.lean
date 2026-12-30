@@ -43,6 +43,8 @@ sections as polynomial variables, also after evaluation along an algebra map.
   `Spec R` for a variable type lifted into the scheme universe.
 * `AlgebraicGeometry.AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord`:
   the coordinate formula for the lifted spectrum comparison.
+* `AlgebraicGeometry.AffineSpace.comp_toSpecMvPolyIntEquiv_symm`: precomposition of the morphism
+  to the integral affine space given by a family of functions.
 * `AlgebraicGeometry.AffineSpace.homOfVector_appLE_coord`: the coordinate equation for
   `homOfVector` on restrictions to arbitrary opens.
 * `AlgebraicGeometry.AffineSpace.homOfVector_inj` and
@@ -55,6 +57,8 @@ sections as polynomial variables, also after evaluation along an algebra map.
   over a locally Noetherian scheme is locally Noetherian.
 * `AlgebraicGeometry.AffineSpace.locallyOfFiniteType_over`: affine space in finitely many
   coordinates over a scheme locally of finite type over `B` is locally of finite type over `B`.
+* `AlgebraicGeometry.AffineSpace.isSeparated_of_isOver`: morphisms over `S` from an affine space
+  over `S` are separated.
 -/
 
 public section
@@ -79,6 +83,25 @@ instance locallyOfFiniteType_over (n : Type u) [Finite n] (S B : Scheme.{u}) [S.
     [LocallyOfFiniteType (S ↘ B)] : LocallyOfFiniteType (𝔸(n; S) ↘ B) := by
   rw [← comp_over (𝔸(n; S) ↘ S) B]
   infer_instance
+
+/-- Morphisms over `S` from an affine space over `S` are separated, for instance the coordinate
+projections. -/
+instance isSeparated_of_isOver {ι : Type u} {S Y : Scheme.{u}} [Y.Over S] (f : 𝔸(ι; S) ⟶ Y)
+    [f.IsOver S] : IsSeparated f :=
+  have : IsSeparated (f ≫ Y ↘ S) := by
+    rw [comp_over]
+    infer_instance
+  .of_comp f (Y ↘ S)
+
+/-- The morphism to the integral affine space given by functions `v` on `Y`, composed with
+`f : X ⟶ Y`, is the morphism given by the pullbacks of `v` along `f`. -/
+@[reassoc]
+lemma comp_toSpecMvPolyIntEquiv_symm {X Y : Scheme.{u}} {n : Type u} (f : X ⟶ Y)
+    (v : n → Γ(Y, ⊤)) :
+    f ≫ (toSpecMvPolyIntEquiv n).symm v = (toSpecMvPolyIntEquiv n).symm (f.appTop ∘ v) := by
+  refine (toSpecMvPolyIntEquiv n).injective (funext fun i ↦ ?_)
+  rw [toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+    Function.comp_apply]
 
 /-- Restricting the coordinates before pulling them back along `homOfVector` gives the
 corresponding restricted entries of the coordinate family. -/

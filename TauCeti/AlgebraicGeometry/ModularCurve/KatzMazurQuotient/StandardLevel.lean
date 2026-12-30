@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.NaiveLeve
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Descent
+import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.Topology.Sets.OpenCover
 
@@ -313,8 +314,7 @@ noncomputable def IsFppfQuotient.gammaNaiveQuotientIso
     (h : IsFppfQuotient ((gammaNaiveAction B N).comp H.op.subtype) ψ)
     (hN : ∀ b : B, (N : B.residueField b) ≠ 0) : gammaNaiveQuotient B H ≅ Q :=
   have := (RelRepData.hasProperty_iff _).1 (hasProperty_isFinite_gammaNaiveRelRepData hN)
-  isoOfIsCategoricalQuotient (isCategoricalQuotient_mapRep_freeQuotientπ _ _)
-    (gammaNaiveRelRepData.isCategoricalQuotient_mapRep_fppfQuotient h)
+  (gammaNaiveKatzMazurQuotientData H).iso (h.katzMazurQuotientData gammaNaiveRelRepData) (by simp)
 
 /-- The projection to `[Γ(N)]/H` followed by the comparison isomorphism is the given quotient
 morphism `ψ`. -/
@@ -322,8 +322,10 @@ morphism `ψ`. -/
 theorem IsFppfQuotient.gammaNaiveQuotientπ_comp_gammaNaiveQuotientIso_hom
     (h : IsFppfQuotient ((gammaNaiveAction B N).comp H.op.subtype) ψ)
     (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
-    gammaNaiveQuotientπ B H ≫ (h.gammaNaiveQuotientIso hN).hom = ψ :=
-  comp_isoOfIsCategoricalQuotient_hom _ _
+    gammaNaiveQuotientπ B H ≫ (h.gammaNaiveQuotientIso hN).hom = ψ := by
+  have := (RelRepData.hasProperty_iff _).1 (hasProperty_isFinite_gammaNaiveRelRepData hN)
+  simpa [gammaNaiveQuotientIso] using (gammaNaiveKatzMazurQuotientData H).q_comp_iso_hom
+    (h.katzMazurQuotientData gammaNaiveRelRepData) (by simp)
 
 /-- The given quotient morphism `ψ` followed by the inverse of the comparison isomorphism is the
 projection to `[Γ(N)]/H`. -/
@@ -331,8 +333,10 @@ projection to `[Γ(N)]/H`. -/
 theorem IsFppfQuotient.comp_gammaNaiveQuotientIso_inv
     (h : IsFppfQuotient ((gammaNaiveAction B N).comp H.op.subtype) ψ)
     (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
-    ψ ≫ (h.gammaNaiveQuotientIso hN).inv = gammaNaiveQuotientπ B H :=
-  comp_isoOfIsCategoricalQuotient_inv _ _
+    ψ ≫ (h.gammaNaiveQuotientIso hN).inv = gammaNaiveQuotientπ B H := by
+  have := (RelRepData.hasProperty_iff _).1 (hasProperty_isFinite_gammaNaiveRelRepData hN)
+  simpa [gammaNaiveQuotientIso] using (gammaNaiveKatzMazurQuotientData H).q_comp_iso_inv
+    (h.katzMazurQuotientData gammaNaiveRelRepData) (by simp)
 
 end Comparison
 

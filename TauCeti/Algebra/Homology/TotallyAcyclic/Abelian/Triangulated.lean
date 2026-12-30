@@ -14,9 +14,10 @@ public import TauCeti.CategoryTheory.Exact.Stable.Pretriangulated
 Let `C` be an abelian category. Chen's functor `F : stable(Gproj C) ⥤ D_sg(C)` from the stable
 category of Gorenstein-projective objects, triangulated by Happel's theorem, to the singularity
 category `D_sg(C) = Dᵇ(C) / Perf(C)` places an object in degree zero. It commutes with the shifts
-and sends Happel's standard triangles to distinguished triangles. Over an Iwanaga–Gorenstein ring it
-is an equivalence (`TauCeti.IsIwanagaGorenstein.isEquivalence_toSingularityCategory`), hence a
-triangle equivalence: this is Buchweitz's theorem.
+and sends the standard triangles of conflations to distinguished triangles. Over an
+Iwanaga–Gorenstein ring it is an equivalence
+(`TauCeti.IsIwanagaGorenstein.isEquivalence_toSingularityCategory`), hence a triangle equivalence:
+this is Buchweitz's theorem.
 
 For a Gorenstein-projective object `A` with suspension presentation `A ↣ I(A) ↠ ΣA`, the connecting
 morphism `ΣA ⟶ A⟦1⟧` of the triangle of this short exact sequence in `Dᵇ(C)` becomes invertible in
@@ -249,7 +250,7 @@ private theorem toSingularityCategory_map_connectingMap_comp_commShiftIso_one_ho
     Category.assoc, Category.assoc, Iso.inv_hom_id_app_map_assoc, k]
   exact (Q_map_boundedSingleTriangle_mor₃_comp_commShiftIso_one_hom_app hS).symm
 
-/-- **Chen's functor is a triangle functor**: `F : stable(Gproj C) ⥤ D_sg(C)` sends Happel's
+/-- **Chen's functor is a triangle functor**: `F : stable(Gproj C) ⥤ D_sg(C)` sends
 distinguished triangles to distinguished triangles. -/
 theorem toSingularityCategory_isTriangulated :
     let := (hF).stableHasShift

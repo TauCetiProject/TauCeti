@@ -54,6 +54,7 @@ and its independence of the lifts do not need this.
 
 * `AlgHom.exists_completedDifferentialToDerivation_eq_add`: the change of the lifts.
 * `AlgHom.completedDifferentialToOuterDerivation_eq`: `θ` does not depend on the lifts.
+* `AlgHom.map_orderedLift_eq_center`: the ordered lift `s z` is a lift of `c z`.
 * `AlgHom.completedDifferentialToDerivation_d`: `D_(dz) = δ_(s z)` for the ordered lift `s z`, if
   `A` is complete and Hausdorff with a topology defined by left ideals.
 * `AlgHom.completedDifferentialToOuterDerivation_d`: under the same assumption, `θ (dz) = [δ_x]` for
@@ -265,38 +266,14 @@ local notation "D" =>
 local notation "θ" =>
   completedDifferentialToOuterDerivation π h hcentral hregular hkernel hopen hind c hc
 
-include hxc in
-/-- The derivation attached to the differential of a product of coordinates is given by divided
-commutators with the product of the lifts in the same order. -/
-private theorem completedDifferentialToDerivation_d_prod (l : List (ι × ℤ)) :
-    D hx (d ι k (l.map fun p ↦ coord p.1 p.2).prod) = δc (l.map x).prod := by
-  have hπ (y : (Subalgebra.center k B).comap π) {z : LaurentCoordinateAlgebra ι k}
-      (hy : π y = c z) : π.subalgebraComap (Subalgebra.center k B) y = c z :=
-    Subtype.ext ((subalgebraComap_coe_apply π _ _).trans hy)
-  induction l with
-  | nil =>
-    refine Subtype.ext ?_
-    simpa using (centerDividedDerivation_eq_zero_of_mem_center π h hopen.surjective hcentral
-      hregular hkernel (x := 1) (one_mem _)).symm
-  | cons p l ih =>
-    have hl : π.subalgebraComap (Subalgebra.center k B) (l.map x).prod =
-        c (l.map fun p ↦ coord p.1 p.2).prod := by
-      rw [map_list_prod, map_list_prod, List.map_map, List.map_map]
-      exact congrArg List.prod (List.map_congr_left fun q _ ↦ hπ _ (hxc q))
-    have hmul := centerDividedDerivation_mul π h hopen.surjective hcentral hregular hkernel (x p)
-      (l.map x).prod
-    rw [hπ _ (hxc p), hl] at hmul
-    rw [List.map_cons, List.prod_cons, List.map_cons, List.prod_cons, Derivation.leibniz, map_add,
-      map_smulₛₗ, map_smulₛₗ, ih, completedDifferentialToDerivation_d_coord]
-    exact Subtype.ext (by simpa using hmul.symm)
-
 variable [IsUniformAddGroup A] [IsLinearTopology A A] [CompleteSpace A] [T2Space A]
 
 include hopen hc hxc in
 omit [IsTopologicalRing A] [IsUniformAddGroup B] [SeparatelyContinuousMul B] [IsLinearTopology B B]
   [CompleteSpace B] [ContinuousConstSMul k B] in
-/-- The ordered substitution of the lifts of the `c q_(i,j)` lifts `c`. -/
-private theorem map_orderedLift_eq_center [LinearOrder ι] (z : LaurentCoordinateAlgebra ι k) :
+/-- The ordered substitution of lifts `x (i,j)` of the central elements `c q_(i,j)` lifts `c`: its
+value at `z` is a lift of `c z`. -/
+theorem map_orderedLift_eq_center [LinearOrder ι] (z : LaurentCoordinateAlgebra ι k) :
     π (orderedLift (fun p ↦ (x p : A))
       ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx) z) = c z := by
   simpa using map_orderedLift _ π hopen.continuous ((Subalgebra.center k B).val.comp c)
@@ -313,43 +290,28 @@ theorem completedDifferentialToDerivation_d [LinearOrder ι] (z : LaurentCoordin
     (hw : (w : A) = orderedLift (fun p ↦ (x p : A))
       ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx) z) :
     D hx (d ι k z) = δc w := by
-  have hx' : Tendsto (fun p ↦ (x p : A)) (comap Prod.snd atBot) (𝓝 0) :=
-    (continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx
-  -- the ordered substitution with values in the lifts of central elements
-  let s : LaurentCoordinateAlgebra ι k →ₗ[k] (Subalgebra.center k B).comap π :=
-    { toFun := fun z ↦ ⟨orderedLift _ hx' z, by
-        rw [Subalgebra.mem_comap, map_orderedLift_eq_center π hopen c hc hx hxc]
-        exact (c z).property⟩
-      map_add' := fun z₁ z₂ ↦ Subtype.ext (by simp)
-      map_smul' := fun r z ↦ Subtype.ext (by simp) }
-  have hs : Continuous s := (orderedLift _ hx').continuous.subtype_mk _
-  have hsA (z : LaurentCoordinateAlgebra ι k) : (s z : A) = orderedLift _ hx' z := rfl
-  have hsw : s z = w := Subtype.ext ((hsA z).trans hw.symm)
-  rw [← hsw]
-  -- the two sides as continuous linear functions of `z`
-  let φ : LaurentCoordinateAlgebra ι k →ₗ[k] continuousDerivationLieAlgebra k B :=
-    { toFun := fun z ↦ D hx (d ι k z)
-      map_add' := fun z₁ z₂ ↦ by rw [map_add, map_add]
-      map_smul' := fun r z ↦ by
-        rw [Derivation.map_smul, ← algebraMap_smul (LaurentCoordinateAlgebra ι k) r, map_smulₛₗ]
-        ext b
-        simp [Algebra.smul_def] }
-  have hφ : Continuous φ :=
-    (continuous_completedDifferentialToDerivation π h hcentral hregular hkernel hopen hind c hc
-      hx).comp continuous_d
-  have hψ : Continuous (δc ∘ₗ s) :=
+  have hπ (y : (Subalgebra.center k B).comap π) {f : LaurentCoordinateAlgebra ι k}
+      (hy : π y = c f) : π.subalgebraComap (Subalgebra.center k B) y = c f :=
+    Subtype.ext ((subalgebraComap_coe_apply π _ _).trans hy)
+  have hmem (z : LaurentCoordinateAlgebra ι k) : orderedLift (fun p ↦ (x p : A))
+      ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx) z ∈
+        (Subalgebra.center k B).comap π := by
+    rw [Subalgebra.mem_comap, map_orderedLift_eq_center π hopen c hc hx hxc]
+    exact (c z).property
+  rw [show w = ⟨_, hmem z⟩ from Subtype.ext hw]
+  refine map_d_eq_map_orderedLift
+    (fun r δ ↦ continuousDerivationLieAlgebra.ext fun b ↦ by simp [Algebra.smul_def])
+    (continuous_completedDifferentialToDerivation π h hcentral hregular hkernel hopen hind c hc hx)
     (continuous_centerContinuousDividedDerivation π h _ hcentral hregular hkernel _
-      hopen.continuous hind).comp hs
-  refine LinearMap.congr_fun
-    (LaurentCoordinateAlgebra.linearMap_ext_of_continuous hφ hψ fun m ↦ ?_) z
-  have hsm : s (ofMvPolynomial ι k (MvPolynomial.monomial m 1)) =
-      ((orderedFactors m).map x).prod := by
-    refine Subtype.ext ?_
-    rw [hsA, orderedLift_monomial, ← orderedProd_eq_prod_map_orderedFactors]
-    exact (map_orderedProd ((Subalgebra.center k B).comap π).val x m).symm
-  rw [LinearMap.comp_apply, hsm, ← orderedProd_coord, orderedProd_eq_prod_map_orderedFactors]
-  exact completedDifferentialToDerivation_d_prod π h hcentral hregular hkernel hopen hind c hc hx
-    hxc _
+      hopen.continuous hind)
+    (Subtype.ext <| (coe_centerContinuousDividedDerivation ..).trans <|
+      centerDividedDerivation_eq_zero_of_mem_center π h hopen.surjective hcentral hregular hkernel
+        (x := 1) (one_mem _))
+    (π.subalgebraComap (Subalgebra.center k B)) _ (fun p ↦ hπ _ (hxc p))
+    (fun p ↦ completedDifferentialToDerivation_d_coord ..) (fun p v f hv ↦ Subtype.ext ?_) hmem z
+  have hmul := centerDividedDerivation_mul π h hopen.surjective hcentral hregular hkernel (x p) v
+  rw [hπ _ (hxc p)] at hmul
+  simpa [← hv] using hmul
 
 include hxc in
 /-- **The value of `θ` at an exact differential** `dz` is the outer derivation attached to the

@@ -69,7 +69,7 @@ namespace TauCeti.AlgebraicGeometry.TwoLegShtuka
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 open FiniteLocallyFreeSheaf (frobeniusTwist frobeniusTwistIso frobeniusBaseChangeIso
   isElementaryModification_frobeniusTwist_map
-  map_frobeniusTwistIso_hom_app_comp_frobeniusBaseChangeIso_hom_app_assoc)
+  map_frobeniusTwistIso_hom_app_comp_frobeniusBaseChangeIso_hom_app_comp_map)
 
 noncomputable section
 
@@ -394,8 +394,7 @@ theorem map_frobeniusBaseChangeE₀Iso_hom_comp :
       (frobeniusTwistIso f S ha).hom.app E.E₂ := by
   rw [← cancel_epi ((frobeniusTwist f S ha).map E.frobeniusIso.hom), ← Functor.map_comp_assoc,
     frobeniusIso_hom_frobeniusBaseChangeE₀Iso_hom,
-    map_frobeniusTwistIso_hom_app_comp_frobeniusBaseChangeIso_hom_app_assoc]
-  exact ((frobeniusTwistIso f S ha).hom.naturality E.frobeniusIso.hom).symm
+    map_frobeniusTwistIso_hom_app_comp_frobeniusBaseChangeIso_hom_app_comp_map]
 
 variable (hp : qPowerFrobeniusOver k a ha S ≫ pole = pole')
   (hz : qPowerFrobeniusOver k a ha S ≫ zero = zero')

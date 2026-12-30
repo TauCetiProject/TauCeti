@@ -21,7 +21,7 @@ A sequence of extended-real functionals `F n : X → EReal` on a topological spa
   `limsup F n (u n) ≤ f x`.
 
 This is the notion of convergence of functionals under which minimization passes to the limit:
-on every topological space, cluster points of minimizers of `F n` minimize `f`; on a
+on every topological space, limits of subsequences of minimizers of `F n` minimize `f`; on a
 first-countable space, under equicoercivity (`TauCeti.Equicoercive`: every sublevel `{F n ≤ t}`
 lies in a compact set independent of `n`) the infima of `F n` converge to the infimum of `f`, which
 is attained when the space is nonempty. Γ-convergence is stable under continuously converging
@@ -59,7 +59,7 @@ subsequences on every topological space.
   sequentially lower semicontinuous `f`, with recovery sequences, Γ-converge to `f`.
 * `TauCeti.TendstoGamma.isMinOn_and_tendsto_of_almostMinimizer`: a limit of almost minimizers
   minimizes the Γ-limit, and the values converge.
-* `TauCeti.TendstoGamma.isMinOn_of_tendsto`: cluster points of minimizers are minimizers, on
+* `TauCeti.TendstoGamma.isMinOn_of_tendsto`: limits of subsequences of minimizers are minimizers, on
   every topological space.
 * `TauCeti.TendstoGamma.tendsto_iInf` and `TauCeti.TendstoGamma.exists_isMinOn`: the
   **fundamental theorem of Γ-convergence**: for an equicoercive sequence on a first-countable
@@ -388,7 +388,7 @@ theorem isMinOn_and_tendsto_of_almostMinimizer (h : TendstoGamma F f) {ε : ℕ 
   exact ⟨fun y _ ↦ hinf.trans (le_trans liminf_le_limsup (hsup y)),
     tendsto_of_le_liminf_of_limsup_le hinf (hsup x₀)⟩
 
-/-- Cluster points of minimizers are minimizers: if `u n` minimizes `F n` and `u (φ k) → x₀`
+/-- Limits of subsequences of minimizers are minimizers: if `u n` minimizes `F n` and `u (φ k) → x₀`
 along a subsequence, then `x₀` minimizes the Γ-limit `f`. -/
 theorem isMinOn_of_tendsto (h : TendstoGamma F f) (hu : ∀ n, IsMinOn (F n) univ (u n))
     {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop) {x₀ : X} (hx₀ : Tendsto (u ∘ φ) atTop (𝓝 x₀)) :

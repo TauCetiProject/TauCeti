@@ -40,6 +40,7 @@ when they are incoming.
 
 * `TauCeti.IsOrientingCoordinates.comp`: orienting coordinates pull back along continuous
   injections.
+* `TauCeti.isOrientingCoordinates_univ_id`: the identity is an orienting coordinate on `ℝ`.
 * `TauCeti.IsOrientingCoordinates.isLocalMax_iff_not_isLocalMin`: at a boundary point an
   orientation points either out or in.
 * `TauCeti.IsOrientingCoordinates.isLocalMax_iff_of_mem` and
@@ -273,6 +274,15 @@ theorem IsOrientingCoordinates.comp {X M : Type*} [TopologicalSpace X] [Topologi
   continuousOn x := (hφ.continuousOn (ι x)).comp hιc.continuousOn (mapsTo_preimage _ _)
   injOn x _ ha _ hb h := hιi (hφ.injOn (ι x) ha hb h)
   coherent x y z hz := hιc.continuousAt.eventually (hφ.coherent (ι x) (ι y) (ι z) hz)
+
+/-- The identity coordinate on all of `ℝ` orients `ℝ`. -/
+theorem isOrientingCoordinates_univ_id :
+    IsOrientingCoordinates (fun _ : ℝ ↦ univ) (fun _ ↦ id) where
+  isOpen _ := isOpen_univ
+  mem _ := mem_univ _
+  continuousOn _ := continuousOn_id
+  injOn _ := injOn_id _
+  coherent _ _ _ _ := Filter.Eventually.of_forall fun _ ↦ Iff.rfl
 
 variable {M : Type*} [TopologicalSpace M] {U : M → Set M} {φ : M → M → ℝ}
   {e : OpenPartialHomeomorph M (EuclideanHalfSpace 1)}

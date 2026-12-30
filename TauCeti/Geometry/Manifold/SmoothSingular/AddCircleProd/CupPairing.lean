@@ -27,7 +27,8 @@ such that
 
 for every closed two-form `φ` on `X` that represents `u`
 (`TauCeti.exists_integralTopForm_wedge_mpullback_snd_eq_of_notMem_range`). The form `ζ` and the
-integer `n` only depend on `u`.
+integer `n` only depend on `u`: if the periods of `ζ` are the values of `v ∈ H²(Y; ℤ)`, then
+`n = ⟨u ⌣ pr₂^* v, [X]⟩` (`TauCeti.integralTopForm_wedge_mpullback_snd_eq_singularCupPairing`).
 
 Since `ι_{∂ₛ} pr₂^* ζ = 0` for the field `∂ₛ` of the circle factor, such an integral bounds the
 component `ι_{∂ₛ} φ` of a representative below, uniformly in the representative.
@@ -55,6 +56,31 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H Y] [T2Space Y] [CompactSpace Y]
   [PathConnectedSpace Y] [IsManifold I ∞ Y] [ChartedSpace E Y]
   {p : ℝ} [Fact (0 < p)] [ChartedSpace (ℝ × E) (AddCircle p × Y)]
+
+omit [ChartedSpace E Y] in
+/-- **The integral of a closed two-form of `(ℝ / pℤ) × Y` against a two-form of `Y` is a cup
+pairing.** Let `Y` be a closed connected three-manifold oriented by `o`, and orient
+`X = (ℝ / pℤ) × Y` by the circle direction followed by `o`. If the periods of the closed two-forms
+`φ` on `X` and `ζ` on `Y` are the values of `u ∈ H²(X; ℤ)` and `v ∈ H²(Y; ℤ)`, then
+`∫_X φ ∧ pr₂^* ζ = ⟨u ⌣ pr₂^* v, [X]⟩`. -/
+theorem integralTopForm_wedge_mpullback_snd_eq_singularCupPairing
+    (hE : finrank ℝ (ℝ × E) = 3 + 1) (o : Manifold.Orientation I Y (Fin 3))
+    {u : (TopCat.of (AddCircle p × Y)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) 2}
+    {v : (TopCat.of Y).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2}
+    {φ : closedForms (𝓘(ℝ).prod I) (AddCircle p × Y) 2} {ζ : closedForms I Y 2}
+    (hφ : ∀ z, closedFormHomologyPeriod φ z =
+      (((TopCat.of (AddCircle p × Y)).singularKronecker ℤ 2 u).hom z : ℤ))
+    (hζ : ∀ z, closedFormHomologyPeriod ζ z =
+      (((TopCat.of Y).singularKronecker ℤ 2 v).hom z : ℤ)) :
+    integralTopForm ((AddCircle.orientation p).prod o) (RoughForm.wedge (k := 2) (l := 2)
+        φ.val.val (closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ).val.val) =
+      ((TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+        ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE) u
+        (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
+          (TopCat.of Y)) 2 v) : ℤ) :=
+  integralTopForm_wedge_eq_singularCupPairing hE ((AddCircle.orientation p).prod o) hφ
+    (closedFormHomologyPeriod_mpullback_eq_singularKronecker (contMDiff_snd (I := 𝓘(ℝ))) hζ)
 
 /-- **A class of `(ℝ / pℤ) × Y` which is not pulled back from `Y` is detected by a closed two-form
 of `Y`.** Let `Y` be a closed connected three-manifold oriented by `o`, orient `X = (ℝ / pℤ) × Y` by
@@ -88,27 +114,11 @@ theorem exists_integralTopForm_wedge_mpullback_snd_eq_of_notMem_range
       closedFormHomologyPeriod ζ z = (((TopCat.of Y).singularKronecker ℤ 2 v).hom z : ℤ) :=
     DFunLike.congr_fun hζ z
   refine ⟨ζ, _, hv, fun φ hφ ↦ ?_⟩
-  have hθ (z : ((singularChains ℤ).obj (TopCat.of (AddCircle p × Y))).homology 2) :
-      closedFormHomologyPeriod
-          (closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ) z =
-        (((TopCat.of (AddCircle p × Y)).singularKronecker ℤ 2
-          (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
-            (TopCat.of Y)) 2 v)).hom z : ℤ) := by
-    rw [closedFormHomologyPeriod_mpullback, hζ,
-      ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
-    exact congrArg (fun g ↦ ((g.hom z : ℤ) : ℝ))
-      (TopCat.singularKronecker_naturality (k := ℤ) (CartesianMonoidalCategory.snd
-        (TopCat.of (AddCircle p)) (TopCat.of Y)) 2 v).symm
   have hX := AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod (p := p) hY o
     hE
-  rw [even_two.neg_one_pow, one_zsmul] at hX
-  rw [← SmoothForm.coe_wedge]
-  refine (closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm hE
-    ((AddCircle.orientation p).prod o) ⟨_, SmoothForm.wedge_mem_closedForms φ.property
-      (closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ).property⟩).symm.trans
-    ((closedFormHomologyPeriod_wedge_eq_singularCupPairing _ _ _ _ hφ hθ _).trans
-      (congrArg (fun z ↦ (((TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2)
-        (n := 4) rfl z u (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd
-          (TopCat.of (AddCircle p)) (TopCat.of Y)) 2 v) : ℤ) : ℝ)) hX))
+  exact (integralTopForm_wedge_mpullback_snd_eq_singularCupPairing hE o hφ hζ).trans
+    (congrArg (fun z ↦ (((TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2)
+      (n := 4) rfl z u (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd
+        (TopCat.of (AddCircle p)) (TopCat.of Y)) 2 v) : ℤ) : ℝ)) hX)
 
 end TauCeti

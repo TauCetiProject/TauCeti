@@ -57,7 +57,9 @@ namespace TauCeti
 variable {d : ℕ}
 
 /-- The pointwise `C¹` bound on the ordered simplex: `f` is `C¹` on `Δ = orderedSimplex d` and
-`‖f x‖ + ‖Df(x)‖ ≤ K` at every point `x ∈ Δ`, where `Df` is the derivative within `Δ`. -/
+`‖f x‖ + ‖Df(x)‖ ≤ K` at every point `x ∈ Δ`, where `Df` is the derivative within `Δ`. The norm of
+`Df(x)` is the operator norm for the maximum norm of `Fin d → ℝ`. The Euclidean norm of the gradient
+is equivalent to it, with constants depending on `d`. -/
 def C1BoundedOn (d : ℕ) (f : (Fin d → ℝ) → ℂ) (K : ℝ) : Prop :=
   ContDiffOn ℝ 1 f (orderedSimplex d) ∧
     ∀ x ∈ orderedSimplex d, ‖f x‖ + ‖fderivWithin ℝ f (orderedSimplex d) x‖ ≤ K

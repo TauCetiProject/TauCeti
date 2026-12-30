@@ -21,7 +21,7 @@ import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.NumberTheory.Cyclotomic.Place.Decomposition
 import TauCeti.NumberTheory.Cyclotomic.Place.Frobenius
 import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 
 /-!
 # Kolyvagin's derivative cocycles from Gauss sums

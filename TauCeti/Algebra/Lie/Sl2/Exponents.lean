@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Sl2.Centralizer
 public import TauCeti.Algebra.Lie.Sl2.Principal
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 
 /-!
@@ -40,7 +40,7 @@ group (`IsSl2Triple.exponents_eq`).
 basis `pᵢ` with `[2ρ^∨, pᵢ] = 2 dᵢ pᵢ` (`IsSl2Triple.exists_basis_ker_ad_e`). These are the
 directions of the slice `f + ker (ad e)`; coordinates in such a basis are the coefficients of the
 Drinfeld–Sokolov normal form
-(`IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul`).
+(`IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_sliceConnection`).
 
 The exponents are also attached to a Dynkin type, as the explicit lists
 `TauCeti.DynkinType.exponents`. For type `A` the agreement of the two is

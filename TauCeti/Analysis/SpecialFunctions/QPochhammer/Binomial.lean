@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.Algebra.Ring.QPochhammer.InverseBase
 import TauCeti.Analysis.Normed.Field.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.RingTheory.QCalculus.Series
 
 /-!
@@ -33,6 +34,8 @@ parameter `a` and the base `q` term by term turns it into the q-binomial series 
   q-binomial terms.
 * `TauCeti.hasSum_qPochhammer_mul_pow_div_qPochhammer` and
   `TauCeti.tsum_qPochhammer_mul_pow_div_qPochhammer`: the general small-base identity.
+* `TauCeti.hasSum_gaussianBinomial_mul_pow`: the case `a = q ^ k`,
+  `∑ [m + k - 1, m]_q z ^ m = 1 / (z; q)_k`.
 * `TauCeti.tendsto_gaussianBinomial_add`: `[n + j, j]_q → 1 / (q; q)_n` as `j → ∞`.
 * `TauCeti.tendsto_gaussianBinomial_add_div_pow`: for `‖q‖ > 1` instead,
   `[n + j, j]_q / q ^ (n j) → 1 / (q⁻¹; q⁻¹)_n` as `j → ∞`.
@@ -142,6 +145,29 @@ theorem tsum_qPochhammer_mul_pow_div_qPochhammer (a : 𝕜) {q z : 𝕜}
     (∑' n : ℕ, qPochhammer a q n * z ^ n / qPochhammer q q n) =
       (∏' n : ℕ, (1 - (a * z) * q ^ n)) / ∏' n : ℕ, (1 - z * q ^ n) :=
   (hasSum_qPochhammer_mul_pow_div_qPochhammer a hq hz).tsum_eq
+
+/-- **The q-binomial series of `1 / (z; q)_k`.** For `‖q‖ < 1` and `‖z‖ < 1`,
+`∑_{m ≥ 0} [m + k - 1, m]_q z ^ m = 1 / (z; q)_k`. This is the q-binomial theorem at `a = q ^ k`,
+where `(q ^ k; q)_m / (q; q)_m = [m + k - 1, m]_q`. -/
+theorem hasSum_gaussianBinomial_mul_pow {q z : 𝕜} (hq : ‖q‖ < 1) (hz : ‖z‖ < 1) (k : ℕ) :
+    HasSum (fun m ↦ gaussianBinomial q (m + k - 1) m * z ^ m) (qPochhammer z q k)⁻¹ := by
+  -- The factor `(z q ^ k; q)_∞`, common to the two infinite products, does not vanish.
+  have hne : ∏' n : ℕ, (1 - z * q ^ k * q ^ n) ≠ 0 := by
+    simp only [sub_eq_add_neg]
+    refine tprod_one_add_ne_zero_of_summable (fun n ↦ ?_) ?_
+    · rw [← sub_eq_add_neg, mul_assoc, ← pow_add]
+      refine one_sub_ne_zero_of_norm_lt_one ?_
+      rw [norm_mul, norm_pow]
+      exact (mul_le_of_le_one_right (norm_nonneg _)
+        (pow_le_one₀ (norm_nonneg _) hq.le)).trans_lt hz
+    · simpa [norm_pow] using
+        (summable_geometric_of_lt_one (norm_nonneg q) hq).mul_left ‖z * q ^ k‖
+  have h := hasSum_qPochhammer_mul_pow_div_qPochhammer (q ^ k) hq hz
+  rw [tprod_one_sub_mul_pow_eq_qPochhammer_mul hq z k, mul_comm (q ^ k) z,
+    div_mul_cancel_right₀ hne] at h
+  refine h.congr_fun fun m ↦ ?_
+  rw [← gaussianBinomial_add_sub_one_mul_qPochhammer, mul_right_comm,
+    mul_div_cancel_right₀ _ (qPochhammer_ne_zero_of_norm_lt_one hq hq.le m)]
 
 /-! ### Large base
 

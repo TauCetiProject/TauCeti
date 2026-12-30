@@ -13,7 +13,7 @@ import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
-import TauCeti.RingTheory.DeRham.FormallyEtale
+import TauCeti.RingTheory.DeRham.FormallyEtale.Basic
 
 /-!
 # The weight filtration on logarithmic differential forms

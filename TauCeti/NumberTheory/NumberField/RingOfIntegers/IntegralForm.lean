@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.NumberTheory.NumberField.House
-import TauCeti.LinearAlgebra.Matrix.BasisCoord
+import TauCeti.LinearAlgebra.Matrix.Basis.Coord
 
 /-!
 # Integral forms vanishing on algebraic integers with small conjugates

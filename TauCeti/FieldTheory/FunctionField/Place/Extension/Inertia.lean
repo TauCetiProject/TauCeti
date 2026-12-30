@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Invariant.Galois
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Decomposition
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Field
 
 /-!
 # The inertia group and inertia field of a place, and the residue action
@@ -66,6 +68,10 @@ order of the decomposition group, and the decomposition field — is in
 
 ## Main results
 
+* `TauCeti.Place.valuation_apply_sub_lt_one_of_mem_map_inertiaSubgroup`: an automorphism in the
+  inertia group of a place has the same residue on every regular function at that place.
+* `TauCeti.Place.finiteIndex_map_inertiaSubgroup`: the inertia group of a place with finite orbit
+  and finite residue field has finite index in the automorphism group.
 * `TauCeti.Place.ker_residueAut`: the kernel of `TauCeti.Place.residueAut` is the inertia group,
   restated elementwise as `ValuationSubring.mem_inertiaSubgroup_iff`.
 * `TauCeti.Place.residueAut_surjective`: **the decomposition group surjects onto the automorphism
@@ -75,7 +81,7 @@ order of the decomposition group, and the decomposition field — is in
 * `TauCeti.Place.card_decompositionQuotientInertia_eq_finSepDegree` and
   `TauCeti.Place.card_inertiaSubgroup_eq_ramificationIdx_mul_finInsepDegree`: the unconditional
   formulas `|G_Z/G_T| = f_sep` and `|G_T| = e · f_ins`.
-* `TauCeti.Place.normal_residueField`: the residue extension at a place of a Galois extension is
+* `TauCeti.Place.normal_residueField`: the residue extension at a place of a normal extension is
   normal; hence `TauCeti.Place.card_residueFieldAut` and
   `TauCeti.Place.card_inertiaSubgroup`, which give the residue automorphism group order
   `f(P ∣ P ∩ F)` and the inertia group order `e(P ∣ P ∩ F)` once the residue extension is
@@ -136,9 +142,27 @@ section ResidueAction
 
 variable (F) (P : Place k F')
 
-/-- The inertia group is normal in the decomposition group, being a kernel. -/
-instance normal_inertiaSubgroup : (P.integers.inertiaSubgroup F).Normal :=
-  MonoidHom.normal_ker _
+variable {F} in
+/-- **An automorphism in the inertia group of a place acts trivially on residues**: it moves every
+function regular at `P` by an element of the maximal ideal, `v_P(τ z - z) < 1`. -/
+theorem valuation_apply_sub_lt_one_of_mem_map_inertiaSubgroup {τ : F' ≃ₐ[F] F'}
+    (hτ : τ ∈ (P.integers.inertiaSubgroup F).map (P.integers.decompositionSubgroup F).subtype)
+    {z : F'} (hz : z ∈ P.integers) : P.valuation (τ z - z) < 1 := by
+  obtain ⟨_, h⟩ := ValuationSubring.mem_nonunits_iff_exists_mem_maximalIdeal.mp
+    (((ValuationSubring.mem_map_inertiaSubgroup_iff _).mp hτ).2 z hz)
+  exact P.mem_maximalIdeal_iff_valuation_lt_one.mp h
+
+variable {F} in
+/-- **The inertia group of a place with finite orbit and finite residue field has finite index**
+in `Aut(F' / F)`. -/
+theorem finiteIndex_map_inertiaSubgroup [Algebra k F] [IsScalarTower k F F']
+    (horb : (MulAction.orbit (F' ≃ₐ[F] F') P).Finite) [Finite P.ResidueField] :
+    ((P.integers.inertiaSubgroup F).map
+      (P.integers.decompositionSubgroup F).subtype).FiniteIndex := by
+  -- A finite orbit means the stabilizer, which is the decomposition group, has finite index.
+  have := (MulAction.finite_orbit_iff_finiteIndex_stabilizer P).mp horb
+  rw [stabilizer_eq_decompositionSubgroup] at this
+  exact P.integers.finiteIndex_map_inertiaSubgroup
 
 variable [Algebra k F] [IsScalarTower k F F'] [Algebra.IsIntegral F F']
 
@@ -197,6 +221,12 @@ theorem ker_residueAut : (residueAut F P).ker = P.integers.inertiaSubgroup F := 
     rw [residueAut_residue]
     exact hg x
 
+/-- **The residue extension at a place of a normal extension is normal** (Stichtenoth,
+Theorem 3.8.2, for a Galois extension). -/
+theorem normal_residueField [Normal F F'] : Normal (P.restrict k F).ResidueField P.ResidueField :=
+  P.integers.normal_residueField (integers_comap_restrict k F P)
+    IsLocalRing.ResidueField.algebraMap_residue
+
 end ResidueAction
 
 section Galois
@@ -237,75 +267,15 @@ theorem isIntegral_iff_mem_integers_of_decompositionSubgroup_eq_top
   exact (Algebra.IsIntegral.isIntegral (⟨z, hz⟩ : P.integers)).map
     (IsScalarTower.toAlgHom (P.restrict k F).integers P.integers F')
 
-/-- **The residue field of the decomposition field is the residue field of `F`** (Stichtenoth,
-Theorem 3.8.2), in the form used below: the two residue fields have the same image in `F'_P`.
-
-Downwards this is because the residue extension below the decomposition field is trivial, and
-upwards it is because `F` sits inside the decomposition field. -/
-private theorem range_algebraMap_residueField_eq :
-    (algebraMap (P.restrict k (decompositionField F P)).ResidueField P.ResidueField).range =
-      (algebraMap (P.restrict k F).ResidueField P.ResidueField).range := by
-  have hfinrank : Module.finrank
-      ((P.restrict k (decompositionField F P)).restrict k F).ResidueField
-      (P.restrict k (decompositionField F P)).ResidueField = 1 := by
-    rw [← relativeDegree_def k F (P.restrict k (decompositionField F P))]
-    exact relativeDegree_restrict_decompositionField F P
-  ext z
-  constructor
-  · rintro ⟨y, rfl⟩
-    obtain ⟨u, hu⟩ :=
-      (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp hfinrank).surjective y
-    obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective
-      (R := ((P.restrict k (decompositionField F P)).restrict k F).integers) u
-    have ha : (a : F) ∈ (P.restrict k F).integers := by
-      rw [← restrict_restrict (k₁ := k) (F₁ := (decompositionField F P : Type v')) P]
-      exact a.property
-    refine ⟨IsLocalRing.residue (P.restrict k F).integers ⟨(a : F), ha⟩, ?_⟩
-    rw [← hu, IsLocalRing.ResidueField.algebraMap_residue,
-      IsLocalRing.ResidueField.algebraMap_residue, IsLocalRing.ResidueField.algebraMap_residue]
-    refine congrArg (IsLocalRing.residue P.integers) (Subtype.ext ?_)
-    rw [coe_algebraMap_integers, coe_algebraMap_integers, coe_algebraMap_integers,
-      ← IsScalarTower.algebraMap_apply F (decompositionField F P : Type v') F']
-  · rintro ⟨x, rfl⟩
-    obtain ⟨b, rfl⟩ := IsLocalRing.residue_surjective (R := (P.restrict k F).integers) x
-    have hb : algebraMap F (decompositionField F P : Type v') (b : F) ∈
-        (P.restrict k (decompositionField F P)).integers := by
-      rw [mem_integers_restrict_iff, ← IsScalarTower.algebraMap_apply]
-      exact (mem_integers_restrict_iff k F P (b : F)).mp b.property
-    refine ⟨IsLocalRing.residue _ ⟨_, hb⟩, ?_⟩
-    rw [IsLocalRing.ResidueField.algebraMap_residue, IsLocalRing.ResidueField.algebraMap_residue]
-    refine congrArg (IsLocalRing.residue P.integers) (Subtype.ext ?_)
-    rw [coe_algebraMap_integers, coe_algebraMap_integers, ← IsScalarTower.algebraMap_apply]
-
+omit [FiniteDimensional F F'] in
 /-- **The decomposition group surjects onto the automorphisms of the residue extension**
 (Stichtenoth, Theorem 3.8.2). -/
 theorem residueAut_surjective : Function.Surjective (residueAut F P) := by
   intro τ
-  have := isInvariant_integers_of_decompositionSubgroup_eq_top (decompositionField F P) P
-    (decompositionSubgroup_decompositionField_eq_top F P)
-  let τ₀ : P.ResidueField ≃ₐ[(P.restrict k (decompositionField F P)).ResidueField]
-      P.ResidueField :=
-    AlgEquiv.ofCommutes (e := (τ : P.ResidueField ≃+* P.ResidueField)) fun y ↦ by
-      obtain ⟨x, hx⟩ : algebraMap (P.restrict k (decompositionField F P)).ResidueField
-          P.ResidueField y ∈
-          (algebraMap (P.restrict k F).ResidueField P.ResidueField).range := by
-        rw [← range_algebraMap_residueField_eq F P]
-        exact ⟨y, rfl⟩
-      rw [← hx]
-      exact τ.commutes x
-  obtain ⟨g, hg⟩ := Ideal.Quotient.stabilizerHom_surjective
-    (A := (P.restrict k (decompositionField F P)).integers) (B := P.integers)
-    (P.integers.decompositionSubgroup (decompositionField F P))
-    (IsLocalRing.maximalIdeal _) (IsLocalRing.maximalIdeal _) τ₀
-  refine ⟨⟨AlgEquiv.restrictScalars F
-    (↑(g : ↥(P.integers.decompositionSubgroup (decompositionField F P))) :
-      F' ≃ₐ[(decompositionField F P : Type v')] F'), ?_⟩, ?_⟩
-  · rw [← stabilizer_eq_decompositionSubgroup]
-    exact restrictScalars_smul_eq_self F P _
-  · refine AlgEquiv.ext fun z ↦ ?_
-    obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective (R := P.integers) z
-    rw [residueAut_residue]
-    exact congrArg (fun e ↦ e (IsLocalRing.residue P.integers x)) hg
+  obtain ⟨g, hg⟩ := P.integers.exists_decompositionSubgroup_smul_eq
+    (integers_comap_restrict k F P) IsLocalRing.ResidueField.algebraMap_residue τ
+  refine ⟨g, AlgEquiv.ext fun z ↦ ?_⟩
+  rw [residueAut, MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply, hg]
 
 /-- **The decomposition group modulo the inertia group is the automorphism group of the residue
 extension** (Stichtenoth, Theorem 3.8.2). -/
@@ -314,6 +284,7 @@ noncomputable def decompositionQuotientInertiaEquiv :
       (P.ResidueField ≃ₐ[(P.restrict k F).ResidueField] P.ResidueField) :=
   QuotientGroup.liftEquiv _ (residueAut_surjective F P) (ker_residueAut F P).symm
 
+omit [FiniteDimensional F F'] in
 /-- The isomorphism of `TauCeti.Place.decompositionQuotientInertiaEquiv` is induced by the residue
 action: it sends the class of `g` to the residue automorphism of `g`. -/
 @[simp]
@@ -332,33 +303,6 @@ theorem card_inertiaSubgroup_mul_card_residueFieldAut :
     ← Nat.card_congr (decompositionQuotientInertiaEquiv F P).toEquiv, mul_comm]
   exact (Subgroup.card_eq_card_quotient_mul_card_subgroup _).symm
 
-/-- **The residue extension at a place of a Galois extension is normal** (Stichtenoth,
-Theorem 3.8.2).
-
-Normality holds over the residue field of the decomposition field because the valuation ring of
-`P` is an invariant extension there, and it descends to the residue field of `F` because the two
-residue fields agree. -/
-theorem normal_residueField : Normal (P.restrict k F).ResidueField P.ResidueField := by
-  have hnormal : Normal (P.restrict k (decompositionField F P)).ResidueField P.ResidueField := by
-    have := isInvariant_integers_of_decompositionSubgroup_eq_top (decompositionField F P) P
-      (decompositionSubgroup_decompositionField_eq_top F P)
-    exact Ideal.Quotient.normal (P.integers.decompositionSubgroup (decompositionField F P))
-      (IsLocalRing.maximalIdeal _) (IsLocalRing.maximalIdeal _)
-  have h := Function.leftInverse_invFun
-    (algebraMap (P.restrict k F).ResidueField P.ResidueField).injective
-  refine Normal.of_equiv_equiv
-    (f := (RingEquiv.ofLeftInverse (Function.leftInverse_invFun
-        (algebraMap (P.restrict k (decompositionField F P)).ResidueField
-          P.ResidueField).injective)).trans
-      ((RingEquiv.subringCongr (range_algebraMap_residueField_eq F P)).trans
-        (RingEquiv.ofLeftInverse h).symm))
-    (g := RingEquiv.refl P.ResidueField) (RingHom.ext fun y ↦ ?_)
-  have hcoe : ∀ w : (algebraMap (P.restrict k F).ResidueField P.ResidueField).range,
-      algebraMap (P.restrict k F).ResidueField P.ResidueField
-          ((RingEquiv.ofLeftInverse h).symm w) = (w : P.ResidueField) := fun w ↦ by
-    rw [← RingEquiv.ofLeftInverse_apply h, RingEquiv.apply_symm_apply]
-  exact hcoe _
-
 /-- **The residue automorphism group is the automorphism group of the separable part**
 (Stichtenoth, Theorem 3.8.2).  Restriction to the separable closure is an isomorphism because the
 remaining residue extension is purely inseparable. -/
@@ -369,6 +313,7 @@ noncomputable def residueFieldAutEquivSeparableClosure :
   let := normal_residueField F P
   exact (separableClosureRestrictEquiv (P.restrict k F).ResidueField P.ResidueField).toMulEquiv
 
+omit [FiniteDimensional F F'] in
 /-- `residueFieldAutEquivSeparableClosure` acts by restricting a residue automorphism to the
 separable closure. -/
 @[simp]
@@ -387,6 +332,7 @@ noncomputable def decompositionQuotientInertiaEquivSeparableClosure :
         (P.restrict k F).ResidueField) :=
   (decompositionQuotientInertiaEquiv F P).trans (residueFieldAutEquivSeparableClosure F P)
 
+omit [FiniteDimensional F F'] in
 /-- On the separable closure, the separable-part quotient equivalence sends the class of `g` to
 the residue automorphism of `g`. -/
 @[simp]

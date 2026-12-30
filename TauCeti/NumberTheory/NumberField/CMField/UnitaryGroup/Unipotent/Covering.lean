@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.UnitaryGroup.RadicalElem
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.RadicalElem
 public import Mathlib.RingTheory.DedekindDomain.Different
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Radical
@@ -15,8 +16,11 @@ import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.InnerInverse
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
+import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 
 /-!
 # Covering the adelic unipotent radical by rational points
@@ -39,6 +43,9 @@ short.
   `TauCeti.finiteAdelicUnitaryGroup.mem_principalUnitaryLevel_of_coe_eq_radicalElem`: a radical
   element `Matrix.radicalElem J' T` is within `6 t` of `1` at an infinite place where `‖T‖ ≤ t ≤ 1`,
   and lies in `K(M)` at the finite places when `T` is `M` times an integral matrix.
+* `TauCeti.FramedHermitianSpace.exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ`:
+  for any rational isotropic matrix `X` (`Xᴴ J X = 0`), the rational points `Γ_V ∩ N_X` are
+  cocompact in the adelic unipotent radical `N_X`.
 
 ## Implementation notes
 
@@ -46,22 +53,25 @@ The rational point is `Matrix.radicalElem J ((X Q - Y P) M X*)`, where `P`, `Q` 
 parameters given by `Matrix.exists_inv_mul_radicalElem_map_mul_mul_eq` at the infinite and at the
 finite places (`TauCeti.NumberField.exists_matrix_sub_mem_integralAdeles_norm_le`).
 
-The frame is square. This loses nothing: appending zero columns to `X` changes neither the
-isotropy conditions nor the unipotent radical of `x⁻¹ X`.
+In the covering by short columns the matrix `X` is square. This loses nothing: appending zero
+columns to `X` changes neither the isotropy conditions nor the unipotent radical of `x⁻¹ X`. The
+cocompactness statement takes `X` with any finite set of columns, and both follow from one reduction
+by a rational point of the radical.
 
 ## Attribution
 
-Adapted from `New.Space.CuspFrame.radicalCovered` and `New.exists_isIntBounded_sub_map` in
-`src/Lib/Adelic/AutomorphicForms/Cuspidality.lean` of leanprover-community/riemann-hypothesis at
-`bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean). There the
-hypotheses are packaged as a cusp frame (`New.Space.CuspFrame`) and the bound is
-`δ / (M · cuspConst E n N)`; here they are stated separately, with the explicit constant.
+Adapted from `New.Space.CuspFrame.radicalCovered`, `New.exists_isIntBounded_sub_map` and
+`New.Space.isCocompact_radical` in `src/Lib/Adelic/AutomorphicForms/Cuspidality.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended from
+https://github.com/lsernau/grh-lean). There the hypotheses are packaged as a cusp frame
+(`New.Space.CuspFrame`) and the bound is `δ / (M · cuspConst E n N)`; here they are stated
+separately, with the explicit constant.
 -/
 
 public section
 
 open IsDedekindDomain Matrix Module NumberField
-open scoped NumberField.AdeleRing Matrix.Norms.L2Operator nonZeroDivisors
+open scoped NumberField.AdeleRing Matrix.Norms.L2Operator nonZeroDivisors Pointwise
 
 namespace TauCeti
 
@@ -225,24 +235,97 @@ private theorem mem_principalUnitaryLevel_of_coe_eq_radicalElem {X Y : Matrix ι
 
 /-- The splitting `Y e + b Xᴴ G = 1` in the form `Y e + 2 (b' (M • 1) Xᴴ G) = 1` used for the
 reduction with the scalar `M • 1`. -/
-private theorem split_nsmul {Y e b X G : Matrix ι ι E} {M : ℕ} (hM : M ≠ 0)
-    (h : Y * e + b * (Xᴴ * G) = 1) :
-    Y * e + 2 * ((2 * M : E)⁻¹ • b * (M • 1 : Matrix ι ι E) * Xᴴ * G) = 1 := by
-  have h2 : 2 * ((2 * M : E)⁻¹ • b) * (M • 1 : Matrix ι ι E) = b := by
-    simp only [two_mul, Matrix.mul_smul, Matrix.mul_one, ← Nat.cast_smul_eq_nsmul E, smul_smul,
-      ← add_smul]
+private theorem split_nsmul {p : Type*} [Fintype p] [DecidableEq p] {Y e G : Matrix ι ι E}
+    {b X : Matrix ι p E} {M : ℕ} (hM : M ≠ 0) (h : Y * e + b * (Xᴴ * G) = 1) :
+    Y * e + 2 * ((2 * M : E)⁻¹ • b * (M • 1 : Matrix p p E) * Xᴴ * G) = 1 := by
+  have h2 : (2 * M : E)⁻¹ • b * (M • 1 : Matrix p p E) +
+      (2 * M : E)⁻¹ • b * (M • 1 : Matrix p p E) = b := by
+    simp only [Matrix.mul_smul, Matrix.mul_one, ← Nat.cast_smul_eq_nsmul E, smul_smul, ← add_smul]
     convert one_smul E b using 2
     field_simp [Nat.cast_ne_zero.2 hM]
-  conv_rhs => rw [← h]
-  congr 1
-  conv_rhs => rw [← h2]
-  simp only [Matrix.mul_assoc]
+    norm_num
+  rw [two_mul, ← Matrix.add_mul, ← Matrix.add_mul, h2, Matrix.mul_assoc, h]
 
 omit [IsCMField E] [Fintype ι] [DecidableEq ι] in
 /-- A natural number in the different ideal lies in it as a fractional ideal. -/
 private theorem natCast_mem_differentIdeal {N : ℕ} (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) :
     (N : E) ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E) := by
   simpa using FractionalIdeal.mem_coeIdeal_of_mem (𝓞 E)⁰ hNd
+
+/-- **Reduction in the adelic unipotent radical by rational points.** Let `X* J X = 0`,
+`X* J Y = 0` and `Y e + b X* J = 1`, let `M ≠ 0`, and let `u` lie in the adelic unipotent radical
+of the adelic matrix `a` of `x⁻¹ X`. There are adelic parameters `c` such that for every rational
+`P` there are adelic parameters `d` such that for every rational `Q` some rational point `γ` of the
+radical has `γ u = radicalElem (M ((x⁻¹ Y) (c - P) - (x⁻¹ X) (d - Q)) (x⁻¹ X)*)` at the infinite
+and at the finite places. -/
+private theorem exists_mem_rationalPoints_mul_eq_radicalElem {p : Type*} [Fintype p]
+    {M : ℕ} (hM : M ≠ 0) {X b : Matrix ι p E} {Y e : Matrix ι ι E}
+    (hX : Xᴴ * (V.gram * X) = 0) (hXY : Xᴴ * (V.gram * Y) = 0)
+    (h_split : Y * e + b * (Xᴴ * V.gram) = 1) {a : Matrix ι p 𝔸[E]}
+    (ha_fst : a.map Prod.fst = (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+      X.map (algebraMap E (InfiniteAdeleRing E)))
+    (ha_snd : a.map Prod.snd = (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * X.map (algebraMap E 𝔸ᶠ[E]))
+    {u : adelicUnitaryGroup E s} (hu : u ∈ adelicUnipotentRadical s a) :
+    ∃ (c₁ : Matrix ι p (InfiniteAdeleRing E)) (c₂ : Matrix ι p 𝔸ᶠ[E]), ∀ P : Matrix ι p E,
+      ∃ (d₁ : Matrix p p (InfiniteAdeleRing E)) (d₂ : Matrix p p 𝔸ᶠ[E]), ∀ Q : Matrix p p E,
+        ∃ γ ∈ V.rationalPoints ⊓ adelicUnipotentRadical s a,
+          (((γ * u : adelicUnitaryGroup E s) : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
+              Matrix ι ι (InfiniteAdeleRing E)) =
+            radicalElem (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E))
+              (M • (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+                  Y.map (algebraMap E (InfiniteAdeleRing E)) * (c₁ - P.map (algebraMap E _)) -
+                (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+                  X.map (algebraMap E (InfiniteAdeleRing E)) * (d₁ - Q.map (algebraMap E _))) *
+                ((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+                  X.map (algebraMap E (InfiniteAdeleRing E)))ᴴ)) ∧
+          (((γ * u : adelicUnitaryGroup E s) : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 :
+              Matrix ι ι 𝔸ᶠ[E]) =
+            radicalElem 1
+              (M • (((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * Y.map (algebraMap E 𝔸ᶠ[E]) *
+                  (c₂ - P.map (algebraMap E _)) -
+                (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * X.map (algebraMap E 𝔸ᶠ[E]) *
+                  (d₂ - Q.map (algebraMap E _))) *
+                ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * X.map (algebraMap E 𝔸ᶠ[E]))ᴴ)) := by
+  classical
+  -- Split with the scalar `s = M • 1`, so that the radical elements are `M`-divisible.
+  let sE : Matrix p p E := M • 1
+  have hsE (S : Type _) [Semiring S] [Algebra E S] : sE.map (algebraMap E S) = M • 1 := by
+    rw [Matrix.map_smul _ _ (map_nsmul _ _), Matrix.map_one _ (map_zero _) (map_one _)]
+  have h_split' := split_nsmul (G := V.gram) hM h_split
+  rw [mem_adelicUnipotentRadical_iff, ha_fst, ha_snd] at hu
+  -- Write `u` as a radical element at the infinite and at the finite places.
+  obtain ⟨c₁, hc₁⟩ := exists_inv_mul_radicalElem_map_mul_mul_eq _ (fun x ↦ algebraMap_star_comm x)
+    V.star_inv_frame_fst_mul_diagonal (by simp [IsHermitian, diagonal_conjTranspose])
+    (isUnit_diagonal_intCast_units s) hX hXY h_split' hu.1
+  obtain ⟨c₂, hc₂⟩ := exists_inv_mul_radicalElem_map_mul_mul_eq _ (fun x ↦ algebraMap_star_comm x)
+    (by rw [Matrix.mul_one]; exact V.star_inv_frame_snd) isHermitian_one isUnit_one hX hXY
+    h_split' hu.2
+  refine ⟨c₁, c₂, fun P ↦ ?_⟩
+  obtain ⟨d₁, hd₁⟩ := hc₁ P
+  obtain ⟨d₂, hd₂⟩ := hc₂ P
+  refine ⟨d₁, d₂, fun Q ↦ ?_⟩
+  obtain ⟨g₁, hg₁, hg₁_eq, hg₁_mul⟩ := hd₁ Q
+  obtain ⟨g₂, hg₂, hg₂_eq, hg₂_mul⟩ := hd₂ Q
+  -- The rational point is the radical element of `(X Q - Y P) M X*`.
+  have hw := conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero
+    (Y := X * Q - Y * P) (by
+      rw [Matrix.mul_sub, Matrix.mul_sub,
+        conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hX Q,
+        conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hXY P, sub_zero]) sE
+  let γ₀ : unitaryGroupOf V.gram := unitaryGroupOf.ofMatrix V.isUnit_gram _
+    (star_radicalElem_mul_mul_radicalElem V.isHermitian_gram hX hw)
+  have hγ : (V.rationalEmbedding γ₀ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = (g₁, g₂) := by
+    rw [coe_rationalEmbedding]
+    refine Prod.ext (Units.ext ?_) (Units.ext ?_) <;>
+      simp [hg₁_eq, hg₂_eq, γ₀, sE, unitaryGroupOf.val_ofMatrix]
+  refine ⟨V.rationalEmbedding γ₀, ⟨V.rationalEmbedding_mem_rationalPoints γ₀,
+    mem_adelicUnipotentRadical_iff.2 ?_⟩, ?_, ?_⟩
+  · rw [hγ, ha_fst, ha_snd]
+    exact ⟨hg₁, hg₂⟩
+  · rw [Subgroup.coe_mul, Prod.fst_mul, hγ, Units.val_mul, hg₁_mul, hsE, Matrix.mul_smul,
+      Matrix.mul_one, Matrix.smul_mul]
+  · rw [Subgroup.coe_mul, Prod.snd_mul, hγ, Units.val_mul, hg₂_mul, hsE, Matrix.mul_smul,
+      Matrix.mul_one, Matrix.smul_mul]
 
 /-- **Covering the adelic unipotent radical by rational points.** Let the columns of `X` and of
 `Y` be lattice vectors of lengths at most `r ≤ R`, with `X* J X = 0`, `X* J Y = 0` and
@@ -266,55 +349,91 @@ theorem exists_mem_rationalPoints_mul_mem_levelBox {N : ℕ} (hN : N ≠ 0)
     {u : adelicUnitaryGroup E s} (hu : u ∈ adelicUnipotentRadical s a) :
     ∃ γ ∈ V.rationalPoints ⊓ adelicUnipotentRadical s a, γ * u ∈
       adelicUnitaryGroup.levelBox s δ (principalUnitaryLevel E ι (Ideal.span {(M : 𝓞 E)})) := by
-  -- Split with the scalar `s = M • 1`, so that the radical elements are `M`-divisible.
-  let sE : Matrix ι ι E := M • 1
-  have h_split' := split_nsmul (G := V.gram) hM h_split
-  rw [mem_adelicUnipotentRadical_iff, ha_fst, ha_snd] at hu
-  -- Write `u` as a radical element at the infinite and at the finite places.
-  obtain ⟨c₁, hc₁⟩ := exists_inv_mul_radicalElem_map_mul_mul_eq _ (fun x ↦ algebraMap_star_comm x)
-    V.star_inv_frame_fst_mul_diagonal (by simp [IsHermitian, diagonal_conjTranspose])
-    (isUnit_diagonal_intCast_units s) hX hXY h_split' hu.1
-  obtain ⟨c₂, hc₂⟩ := exists_inv_mul_radicalElem_map_mul_mul_eq _ (fun x ↦ algebraMap_star_comm x)
-    (by rw [Matrix.mul_one]; exact V.star_inv_frame_snd) isHermitian_one isUnit_one hX hXY
-    h_split' hu.2
+  obtain ⟨c₁, c₂, hc⟩ := V.exists_mem_rationalPoints_mul_eq_radicalElem hM hX hXY h_split ha_fst
+    ha_snd hu
   -- Round the parameters `c`, then `d`, with the element `N` of the different.
   have hNd' := natCast_mem_differentIdeal hNd
   have hNw (w : InfinitePlace E) : ‖w.embedding (N : E)‖ = N := by
     rw [map_natCast, Complex.norm_natCast]
   obtain ⟨P, hP₂, hP₁⟩ := NumberField.exists_matrix_sub_mem_integralAdeles_norm_le
     (Nat.cast_ne_zero.2 hN) hNd' c₁ c₂
-  obtain ⟨d₁, hd₁⟩ := hc₁ P
-  obtain ⟨d₂, hd₂⟩ := hc₂ P
+  obtain ⟨d₁, d₂, hd⟩ := hc P
   obtain ⟨Q, hQ₂, hQ₁⟩ := NumberField.exists_matrix_sub_mem_integralAdeles_norm_le
     (Nat.cast_ne_zero.2 hN) hNd' d₁ d₂
-  obtain ⟨g₁, hg₁, hg₁_eq, hg₁_mul⟩ := hd₁ Q
-  obtain ⟨g₂, hg₂, hg₂_eq, hg₂_mul⟩ := hd₂ Q
-  -- The rational point is the radical element of `(X Q - Y P) M X*`.
-  have hw := conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero
-    (Y := X * Q - Y * P) (by
-      rw [Matrix.mul_sub, Matrix.mul_sub,
-        conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hX Q,
-        conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hXY P, sub_zero]) sE
-  let γ₀ : unitaryGroupOf V.gram := unitaryGroupOf.ofMatrix V.isUnit_gram _
-    (star_radicalElem_mul_mul_radicalElem V.isHermitian_gram hX hw)
-  have hγ : (V.rationalEmbedding γ₀ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = (g₁, g₂) := by
-    rw [coe_rationalEmbedding]
-    refine Prod.ext (Units.ext ?_) (Units.ext ?_) <;>
-      simp [hg₁_eq, hg₂_eq, γ₀, sE, unitaryGroupOf.val_ofMatrix]
-  have hsE (S : Type _) [Semiring S] [Algebra E S] : sE.map (algebraMap E S) = M • 1 := by
-    rw [Matrix.map_smul _ _ (map_nsmul _ _), Matrix.map_one _ (map_zero _) (map_one _)]
-  refine ⟨V.rationalEmbedding γ₀, ⟨V.rationalPoints_def ▸ ⟨γ₀, rfl⟩,
-    mem_adelicUnipotentRadical_iff.2 ?_⟩, adelicUnitaryGroup.mem_levelBox.2 ⟨fun w ↦ ?_, ?_⟩⟩
-  · rw [hγ, ha_fst, ha_snd]
-    exact ⟨hg₁, hg₂⟩
-  · refine V.norm_archMatrixAt_sub_one_le_of_coe_eq_radicalElem hrR hXr hYR w
+  obtain ⟨γ, hγ, hγ₁, hγ₂⟩ := hd Q
+  refine ⟨γ, hγ, adelicUnitaryGroup.mem_levelBox.2 ⟨fun w ↦ ?_, ?_⟩⟩
+  · exact V.norm_archMatrixAt_sub_one_le_of_coe_eq_radicalElem hrR hXr hYR w
       (fun i j ↦ (hP₁ w i j).trans_eq (by rw [hNw])) (fun i j ↦ (hQ₁ w i j).trans_eq (by rw [hNw]))
-      hδ (M := M) (le_of_eq_of_le (by ring) h_small) ?_
-    rw [Subgroup.coe_mul, Prod.fst_mul, hγ, Units.val_mul, hg₁_mul, hsE, Matrix.mul_smul,
-      Matrix.mul_one, Matrix.smul_mul]
-  · refine V.mem_principalUnitaryLevel_of_coe_eq_radicalElem hXL hYL hP₂ hQ₂ ?_
-    rw [adelicUnitaryGroup.coe_finitePart, Subgroup.coe_mul, Prod.snd_mul, hγ, Units.val_mul,
-      hg₂_mul, hsE, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+      hδ (M := M) (le_of_eq_of_le (by ring) h_small) hγ₁
+  · exact V.mem_principalUnitaryLevel_of_coe_eq_radicalElem hXL hYL hP₂ hQ₂
+      (by rw [adelicUnitaryGroup.coe_finitePart, hγ₂])
+
+/-- The points of an adelic unipotent radical that are radical elements with parameters in given
+compact sets lie in one compact set: `G(s)` is a closed subset of the pairs of matrices
+(`adelicUnitaryGroup.isClosedEmbedding_toMatrixProd`), where the radical elements depend
+continuously on the parameters. -/
+private theorem exists_isCompact_forall_coe_eq_radicalElem_mem {p m : Type*} [Fintype p]
+    (a : Matrix ι m 𝔸[E]) (A₁ : Matrix ι p (InfiniteAdeleRing E))
+    (Y₁ : Matrix ι ι (InfiniteAdeleRing E)) (A₂ : Matrix ι p 𝔸ᶠ[E]) (Y₂ : Matrix ι ι 𝔸ᶠ[E])
+    {C₁ : Set (Matrix ι p (InfiniteAdeleRing E) × Matrix ι p 𝔸ᶠ[E])} (hC₁ : IsCompact C₁)
+    {C₂ : Set (Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])} (hC₂ : IsCompact C₂) :
+    ∃ C : Set (adelicUnipotentRadical s a), IsCompact C ∧
+      ∀ c ∈ C₁, ∀ d ∈ C₂, ∀ u : adelicUnipotentRadical s a,
+        (((u : adelicUnitaryGroup E s) : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
+            Matrix ι ι (InfiniteAdeleRing E)) =
+          radicalElem (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E))
+            ((Y₁ * c.1 - A₁ * d.1) * A₁ᴴ) →
+        (((u : adelicUnitaryGroup E s) : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 :
+            Matrix ι ι 𝔸ᶠ[E]) = radicalElem 1 ((Y₂ * c.2 - A₂ * d.2) * A₂ᴴ) → u ∈ C := by
+  let φ (q : (Matrix ι p (InfiniteAdeleRing E) × Matrix ι p 𝔸ᶠ[E]) ×
+      (Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])) :
+      Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E] :=
+    (radicalElem (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E))
+      ((Y₁ * q.1.1 - A₁ * q.2.1) * A₁ᴴ), radicalElem 1 ((Y₂ * q.1.2 - A₂ * q.2.2) * A₂ᴴ))
+  have hφ : Continuous φ := by simp only [φ, radicalElem_def]; fun_prop
+  refine ⟨(adelicUnitaryGroup.toMatrixProd E s ∘ Subtype.val) ⁻¹' (φ '' (C₁ ×ˢ C₂)),
+    ((adelicUnitaryGroup.isClosedEmbedding_toMatrixProd s).comp
+      isClosed_adelicUnipotentRadical.isClosedEmbedding_subtypeVal).isCompact_preimage
+      ((hC₁.prod hC₂).image hφ), fun c hc d hd u hu₁ hu₂ ↦ ⟨(c, d), Set.mk_mem_prod hc hd, ?_⟩⟩
+  rw [Function.comp_apply, adelicUnitaryGroup.toMatrixProd_apply, hu₁, hu₂]
+
+/-- **The rational points are cocompact in the unipotent radical of any rational isotropic
+matrix.** For any matrix `X` over `E` with finitely many columns and `Xᴴ * V.gram * X = 0`, there is
+a compact subset `C` of the adelic unipotent radical
+`N = adelicUnipotentRadical s (V.adelicFrameInvMul X)` such that `(Γ_V ∩ N) * C = N`. -/
+theorem exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ
+    {p : Type*} [Finite p] {X : Matrix ι p E} (hX : Xᴴ * V.gram * X = 0) :
+    ∃ C : Set (adelicUnipotentRadical s (V.adelicFrameInvMul X)), IsCompact C ∧
+      (V.rationalPoints.subgroupOf (adelicUnipotentRadical s (V.adelicFrameInvMul X)) :
+        Set (adelicUnipotentRadical s (V.adelicFrameInvMul X))) * C = Set.univ := by
+  classical
+  have := Fintype.ofFinite p
+  obtain ⟨D, hD⟩ := exists_mul_mul_eq_self (Xᴴ * V.gram)
+  let Y : Matrix ι ι E := 1 - D * (Xᴴ * V.gram)
+  have hXY : Xᴴ * (V.gram * Y) = 0 := by
+    rw [← Matrix.mul_assoc, Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hD, sub_self]
+  have h_split : Y * 1 + D * (Xᴴ * V.gram) = 1 := by rw [Matrix.mul_one, sub_add_cancel]
+  obtain ⟨C₁, hC₁, hcover₁⟩ := GlobalNumberFields.exists_isCompact_forall_exists_add_map_mem E ι p
+  obtain ⟨C₂, hC₂, hcover₂⟩ := GlobalNumberFields.exists_isCompact_forall_exists_add_map_mem E p p
+  obtain ⟨C, hC, hmem⟩ := exists_isCompact_forall_coe_eq_radicalElem_mem (s := s)
+    (V.adelicFrameInvMul X)
+    ((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) * X.map (algebraMap E _))
+    ((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) * Y.map (algebraMap E _))
+    ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * X.map (algebraMap E _))
+    ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * Y.map (algebraMap E _)) hC₁ hC₂
+  refine ⟨C, hC, Set.eq_univ_of_forall fun u ↦ ?_⟩
+  obtain ⟨c₁, c₂, hc⟩ := V.exists_mem_rationalPoints_mul_eq_radicalElem one_ne_zero
+    (by rwa [← Matrix.mul_assoc]) hXY h_split (V.map_fst_adelicFrameInvMul X)
+    (V.map_snd_adelicFrameInvMul X) u.property
+  obtain ⟨P, hP⟩ := hcover₁ (c₁, c₂)
+  obtain ⟨d₁, d₂, hd⟩ := hc (-P)
+  obtain ⟨Q, hQ⟩ := hcover₂ (d₁, d₂)
+  obtain ⟨γ, ⟨hγ, hγN⟩, hγ₁, hγ₂⟩ := hd (-Q)
+  rw [one_smul, Matrix.map_neg _ (map_neg _), Matrix.map_neg _ (map_neg _), sub_neg_eq_add,
+    sub_neg_eq_add] at hγ₁ hγ₂
+  let γ' : adelicUnipotentRadical s (V.adelicFrameInvMul X) := ⟨γ, hγN⟩
+  exact Set.mem_mul.2 ⟨γ'⁻¹, inv_mem (Subgroup.mem_subgroupOf.2 hγ), γ' * u,
+    hmem _ hP _ hQ (γ' * u) hγ₁ hγ₂, inv_mul_cancel_left γ' u⟩
 
 end FramedHermitianSpace
 

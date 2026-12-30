@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization.Fredholm
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold
+public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Evaluation
+import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 
 /-!
 # Hamiltonian variations make the operator of a pair of pants in a closed manifold onto
@@ -37,6 +40,14 @@ vector space in place of `M` this is
 The proof applies the detection of the cokernel by Hamiltonian variations,
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_surjective_coprod_frameHamiltonianVariationsOn`, to
 the connected open set `S`.
+
+**Evaluation at marked points.** Products with incidence conditions, and spheres attached at
+interior points, also involve the values of the solutions at points of `S`. On `W^{1,p}_0(S, F)`,
+`2 < p < ∞`, where sections are continuous, the range of `D_u` together with evaluation at finitely
+many points of `S`, and the Hamiltonian variations supported in `W`, span a dense subspace of the
+pairs of an element of `Lᵖ` and a tuple of values which agree at coinciding points
+(`TauCeti.Floer.IsComplexPairOfPantsFrame.topologicalClosure_range_prod_pointEval_sup_eq`). Here the
+asymptotic orbits may be degenerate, since no Fredholm property is used.
 
 ## References
 
@@ -131,7 +142,7 @@ theorem IsPairOfPantsFrame.exists_surjective_coprod_frameHamiltonianVariationsOn
     {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) (hOS : O ⊆ thricePuncturedSphereReal)
     {W : Set ((ℝ × ℝ) × M)} (hW : ∀ z ∈ O, W ∈ 𝓝 (z, u z)) :
     ∃ (N : ℕ) (y : Fin N → Lp F 2 (volume.restrict thricePuncturedSphereReal)),
-      (∀ i, y i ∈ σ.frameHamiltonianVariationsOn thricePuncturedSphereReal
+      (∀ i, y i ∈ σ.frameHamiltonianVariationsOn thricePuncturedSphereReal 2
         (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) W) ∧
       Surjective (((jetOperator 2 (volume.restrict thricePuncturedSphereReal)
         (σ.floerFrameConformalJetCoeff cov cylindricalWeight
@@ -148,5 +159,82 @@ theorem IsPairOfPantsFrame.exists_surjective_coprod_frameHamiltonianVariationsOn
     (fun z hz ↦ hχJ.isInvertible z (hOS hz)) hW
     (hχ.isFredholm_jetOperator_floerFrameConformalJetCoeff hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ
       hK hfl hus hχJ hx)
+
+/-- **Hamiltonian variations and evaluation at marked points of a pair of pants in a closed
+manifold.** Let `M` be a closed manifold with a nondegenerate two-form `σ`, and let the data
+`(J, K)`, equal to `J_q(t)` and `H_q(t) dt` beyond the height `T₀` on every end `q` of the pair of
+pants `S`, and the solution `u` of the Floer equation be as in
+`TauCeti.Floer.IsPairOfPantsFrame.exists_surjective_coprod_frameHamiltonianVariationsOn`, except
+that the one-periodic orbits `x_q` to which the ends converge may be degenerate. Let `χ` be a frame
+along `u`, `C¹` on `S`, which carries `i` to `J` and is a unitary frame `Θ_q(t)(u)` near the orbit
+`x_q` beyond `T₀` on the end `q`.
+
+Let `2 < p < ∞`, and let `D_u : W^{1,p}_0(S, F) → Lᵖ(S, F)` be the linearized Floer operator along
+`u` read in the frame, for the cylindrical metric of `S`. Let `O ⊆ S` be open and nonempty, `W` a
+neighbourhood of the graph of `u` over `O`, and `z i` finitely many points of `S`, possibly with
+repetitions. Then the pairs `(D_u ξ + d, (ξ (z i))ᵢ)`, with `d` in the span of the Hamiltonian
+variations supported in `W`, are dense in the pairs `(g, a)` for which `a` agrees at coinciding
+points. -/
+theorem IsComplexPairOfPantsFrame.topologicalClosure_range_prod_pointEval_sup_eq
+    (hσ : σ.IsNondegenerate) (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+    [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)] (htor : cov.IsTorsionFree)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
+    (hKH : ∀ q w y, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w y = H q (q.endCoord w).im y • q.endAngularForm w)
+    (hJe : ∀ q s t y, T₀ ≤ s → J (positiveEndChart q (s, t)) y = Jq q t y)
+    (hJq : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 1
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
+          (Jq q p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJ : ∀ z ∈ thricePuncturedSphereReal,
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 1
+        (fun p : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+          (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
+            (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hK : ∀ v : ℂ, ∀ z ∈ thricePuncturedSphereReal,
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
+        (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) (z, u z))
+    (hfl : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (σ.perturbedMFDeriv (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u z).toLinearMap)
+    (hus : ∀ q, ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦ (⟨u (positiveEndChart q z),
+        curveVelocity I (fun s ↦ u (positiveEndChart q (s, z.2))) z.1⟩ : TangentBundle I M))
+      (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨(x q).val (q.endSign * t), 0⟩))
+    {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
+    (hχJ : IsComplexPairOfPantsFrame J u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))
+    {Θ : Puncture → ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y} {Ψ : Puncture → ℝ → F →L[ℝ] E}
+    (hΘ : ∀ q, σ.IsUnitaryOrbitFrame (fun t y ↦ (Jq q t y).toLinearMap.toContinuousLinearMap)
+      (positiveEndHamiltonian H q) ((x q).val 0) (Θ q) (Ψ q))
+    (hχe : ∀ q s t, T₀ ≤ s → ∀ v, χ (positiveEndChart q (s, t)) v =
+      Θ q t (u (positiveEndChart q (s, t))) v)
+    {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) (hOS : O ⊆ thricePuncturedSphereReal)
+    {W : Set ((ℝ × ℝ) × M)} (hW : ∀ z ∈ O, W ∈ 𝓝 (z, u z)) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p)
+    (hpt : p ≠ ∞) {κ : Type*} [Finite κ] {z : κ → ℝ × ℝ}
+    (hz : ∀ i, z i ∈ thricePuncturedSphereReal) :
+    ((((jetOperator p (areaMeasure thricePuncturedSphereReal cylindricalWeight)
+        (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+            (ConformalSobolev.W1p F thricePuncturedSphereReal cylindricalWeight p).subtypeL).prod
+              (pointEval p hasBoundedGeometry_cylindricalWeight z)).range ⊔
+      (Submodule.span ℝ (σ.conformalFrameHamiltonianVariationsOn thricePuncturedSphereReal
+        cylindricalWeight p (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) W)).prod
+          ⊥).topologicalClosure =
+      (⊤ : Submodule ℝ (Lp F p (areaMeasure thricePuncturedSphereReal cylindricalWeight))).prod
+        (LinearMap.funLeft ℝ F z).range := by
+  have hM := MemLp.mono_ac_top (E := F × F × F →L[ℝ] F)
+    (hχJ.memLp_top_floerFrameConformalJetCoeff hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl hus)
+    (areaMeasure_absolutelyContinuous (ρ := cylindricalWeight))
+  have hc : ∀ v, ContinuousOn (fun z ↦ (⟨u z, χ z v⟩ : TangentBundle I M)) O :=
+    fun v z hz ↦ (hχJ.contMDiffAt v z (hOS hz)).continuousAt.continuousWithinAt
+  have hi : ∀ z ∈ O, (χ z : F →L[ℝ] TangentSpace I (u z)).IsInvertible :=
+    fun z hz ↦ hχJ.isInvertible z (hOS hz)
+  exact hσ.topologicalClosure_range_prod_pointEval_sup_span_conformalFrameHamiltonianVariationsOn_eq
+    hM hO hOne hOS hc hi hW hasBoundedGeometry_cylindricalWeight hp hpt
+    isConnected_thricePuncturedSphereReal.isPreconnected hz
 
 end TauCeti.Floer

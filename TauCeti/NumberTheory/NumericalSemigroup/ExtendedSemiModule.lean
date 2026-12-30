@@ -18,6 +18,7 @@ import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.Hall.Threshold
 import TauCeti.Data.Int.DivMod
 import TauCeti.Data.Int.Interval
@@ -74,6 +75,8 @@ extended semi-module for exactly the rearrangements of the type `TauCeti.semiMod
 * `TauCeti.IsSequenceDecomposition.encard_setOf_lt`: a decomposition determines the number of
   `a ∈ A` with `φ a < n`. Hence (`TauCeti.IsSequenceDecomposition.eqOn_of_le`) two functions with
   decompositions for the same `A` and `μ` agree on `A` if one is at most the other.
+* `TauCeti.IsSequenceDecomposition.sum_min_le_sum_min`: if `φ ≤ φ'` have decompositions for the
+  same `A` with initial values `μ` and `ν`, then `∑ i, min n (μ i) ≤ ∑ i, min n (ν i)` for all `n`.
 * `TauCeti.ExtendedSemiModule.ext`: an extended semi-module is determined by `φ`.
 * `TauCeti.ExtendedSemiModule.IsCyclic.ext` and `TauCeti.ExtendedSemiModule.IsCyclic.eq_cyclic`:
   a cyclic extended semi-module is determined by `A`, and is the cyclic extended semi-module of `A`.
@@ -87,6 +90,8 @@ extended semi-module for exactly the rearrangements of the type `TauCeti.semiMod
   every extended semi-module is finite.
 * `TauCeti.ExtendedSemiModule.exists_Ici_subset`: the semi-module of an extended semi-module
   contains a half-line, for arbitrary `m` and `h`.
+* `TauCeti.ExtendedSemiModule.sum_eq`: an extended semi-module for `μ` has `∑ i, μ i = m`, for
+  arbitrary `m` and `h`.
 * `TauCeti.ExtendedSemiModule.exists_finite_forall_encard_eq_imp_eq`: an extended semi-module is
   determined by the numbers of `a ≥ c` with `φ a < n`, for finitely many pairs `(c, n)`.
 * `TauCeti.finite_extendedSemiModule`: for `m` coprime to `h`, there are only finitely many
@@ -174,6 +179,23 @@ theorem IsSequenceDecomposition.eqOn_of_le {φ' : ℤ → WithBot ℕ} {seq seq'
       rw [hseq'.encard_setOf_lt, ← Nat.cast_sum]; exact ENat.natCast_ne_top _))
     (fun c hc => ⟨hc.1, (hle c hc.1).trans_lt hc.2⟩) hcard.le
   exact (heq.superset ⟨ha, hn ▸ hlt⟩ : a ∈ A ∧ φ' a < n).2.ne hn
+
+/-- **Comparison of types.** Let `φ ≤ φ'` on `A` be two functions that admit decompositions into
+sequences with initial values `μ` and `ν`. Then `∑ i, min n (μ i) ≤ ∑ i, min n (ν i)` for all `n`.
+If moreover `μ` and `ν` have the same sum, this says that `ν` is majorized by `μ`
+(`TauCeti.majorizes_natCast_iff_forall_sum_min_le`). -/
+theorem IsSequenceDecomposition.sum_min_le_sum_min {ν : Fin h → ℕ} {φ' : ℤ → WithBot ℕ}
+    {seq seq' : Fin h → ℕ → ℤ} (hseq : IsSequenceDecomposition h μ A φ seq)
+    (hseq' : IsSequenceDecomposition h ν A φ' seq') (hle : ∀ a ∈ A, φ a ≤ φ' a) (n : ℕ) :
+    ∑ i, min n (μ i) ≤ ∑ i, min n (ν i) := by
+  have hcard : ∑ i, (n - ν i) ≤ ∑ i, (n - μ i) := by
+    have := Set.encard_le_encard (s := {a | a ∈ A ∧ φ' a < n}) (t := {a | a ∈ A ∧ φ a < n})
+      fun a ha => ⟨ha.1, (hle a ha.1).trans_lt ha.2⟩
+    rw [hseq.encard_setOf_lt, hseq'.encard_setOf_lt] at this
+    exact_mod_cast this
+  have := Finset.sum_min_add_sum_tsub Finset.univ (fun _ => n) μ
+  have := Finset.sum_min_add_sum_tsub Finset.univ (fun _ => n) ν
+  omega
 
 /-! ### Existence of decompositions into sequences -/
 
@@ -548,6 +570,44 @@ theorem exists_Ici_subset : ∃ c : ℤ, Set.Ici c ⊆ E.A := by
   refine ⟨c, fun a ha ↦ ?_⟩
   obtain ⟨b, hb, hba⟩ := himage.superset ⟨Int.emod_nonneg a hh.ne', Int.emod_lt_of_pos a hh⟩
   exact mem_of_le_of_modEq hA.add_h_mem (residueBasis_subset hb) ((hc hb).trans ha) hba
+
+/-- The entries of the tuple `μ` of an extended semi-module have sum `m`, for arbitrary `m` and
+`h`. -/
+theorem sum_eq (E : ExtendedSemiModule m h μ) : ∑ i, μ i = m := by
+  have hA := E.isNormalizedSemiModule
+  obtain ⟨c, hc⟩ := E.exists_Ici_subset
+  obtain ⟨d, hd⟩ := hA.bddBelow
+  obtain ⟨seq, hseq⟩ := E.exists_isSequenceDecomposition
+  obtain ⟨n, hn, hμ⟩ : ∃ n : ℕ, m + (c - d).toNat ≤ n ∧ ∀ i, μ i ≤ n :=
+    ⟨m + (c - d).toNat + ∑ i, μ i, by omega, fun i ↦
+      (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans (by omega)⟩
+  have hnh := Nat.le_mul_of_pos_right n E.h_pos
+  obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (show m ≤ n * h by omega)
+  have hct {a : ℤ} (ha : a ∈ E.A) : c ≤ a + t := by
+    have := hd ha
+    omega
+  -- For large `n` and `t = n h - m`, the `a ∈ A` with `φ a < n` are those with `a - t ∉ A`, and
+  -- there are `t` of them.
+  have hset : {a | a ∈ E.A ∧ E.φ a < n} = residueBasis t E.A := by
+    ext a
+    rw [mem_residueBasis]
+    refine and_congr_right fun ha ↦ ?_
+    have hat : a - t = a + m - n * h := by
+      have : (n * h : ℤ) = m + t := by exact_mod_cast ht
+      omega
+    rw [← not_le, not_iff_not, hat]
+    refine ⟨add_sub_mul_mem_of_le_φ, fun h' ↦ ?_⟩
+    rw [E.φ_eq_semiModuleJump a ((Set.Ici_subset_Ici.mpr (by have := hct h'; omega)).trans hc)]
+    exact_mod_cast (add_sub_mul_mem_iff_le_semiModuleJump E.h_pos hA.bddBelow hA.add_h_mem
+      (hA.add_m_mem a ha) n).mp h'
+  have hcard := hseq.encard_setOf_lt n
+  have hAt : ∀ a ∈ E.A, a + (t : ℤ) ∈ E.A := fun a ha ↦ hc (hct ha)
+  rw [hset, ← (finite_residueBasis hAt).cast_ncard_eq,
+    ncard_residueBasis_of_Ici_subset hA.bddBelow hAt hc, ← Nat.cast_sum, Nat.cast_inj] at hcard
+  have hsum : ∑ i, (n - μ i) + ∑ i, μ i = n * h := by
+    rw [← Finset.sum_add_distrib, Finset.sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hμ i)]
+    simp [mul_comm]
+  omega
 
 /-! ### Cyclic extended semi-modules -/
 
