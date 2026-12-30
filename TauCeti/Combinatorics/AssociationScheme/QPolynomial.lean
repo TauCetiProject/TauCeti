@@ -92,7 +92,7 @@ theorem exists_qPolynomial_of_isCometric (h : IsAssocScheme rel)
     simp only [v, Pi.mul_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       dualEigenmatrix_apply_mul_dualEigenmatrix_apply h hE]
   obtain ⟨hA, hB⟩ := isCometric_iff.1 hC
-  obtain ⟨q, hq⟩ := exists_aeval_of_mul_recurrence hzero hmul hA hB
+  obtain ⟨q, hq⟩ := exists_aeval_of_mul_recurrence hzero (fun j _ => hmul j) hA hB
   refine ⟨q, fun k => ⟨(hq k).1, fun i => ?_⟩⟩
   simpa only [aeval_fn_apply, coe_aeval_eq_eval] using congrFun (hq k).2.symm i
 

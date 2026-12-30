@@ -170,7 +170,7 @@ theorem pPolynomial_iff_intersectionNumber (h : IsAssocScheme rel) :
       (∀ j k : Fin (d + 1), (j : ℕ) + 1 < k → intersectionNumber rel 1 j k = 0) ∧
         ∀ j k : Fin (d + 1), (k : ℕ) = j + 1 → intersectionNumber rel 1 j k ≠ 0 := by
   refine ⟨fun ⟨f, hf⟩ => h.intersectionNumber_of_pPolynomial hf, fun ⟨hA, hB⟩ => ?_⟩
-  exact exists_aeval_of_mul_recurrence h.adjMat_zero (h.adjMat_mul_adjMat 1) hA hB
+  exact exists_aeval_of_mul_recurrence h.adjMat_zero (fun j _ => h.adjMat_mul_adjMat 1 j) hA hB
 
 /-- **Metric and `P`-polynomial schemes** (Brouwer–Haemers, Theorem 11.6.1). The class of every
 pair of a scheme is its distance in the class graph of class `1` exactly when there are real

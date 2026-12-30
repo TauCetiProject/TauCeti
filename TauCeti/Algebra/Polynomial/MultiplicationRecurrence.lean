@@ -11,7 +11,8 @@ import Mathlib.Algebra.Polynomial.BigOperators
 /-!
 # Polynomial witnesses from a multiplication recurrence
 
-Suppose `v 0 = 1` and `x * v j = ∑ k, a j k • v k`, where `a j k = 0` for `k > j + 1`
+Suppose `v 0 = 1` and, for `j < d`,
+`x * v j = ∑ k, a j k • v k`, where `a j k = 0` for `k > j + 1`
 and `a j (j+1) ≠ 0` for `j < d`. Then `TauCeti.exists_aeval_of_mul_recurrence` expresses
 each `v k` as a polynomial of degree `k` in `x`. This gives the polynomials for the adjacency
 matrices of metric schemes and the columns of the dual eigenmatrix of cometric schemes.
@@ -77,17 +78,19 @@ private theorem exists_aeval_le_of_mul_recurrence (hzero : v 0 = 1)
     · simp only [hl', ↓reduceIte]
       exact hf l hl'
 
-/-- If `v 0 = 1` and multiplication by `x` sends each `v j` to a combination of terms
-through `v (j+1)` with nonzero last coefficient, each `v k` is a degree-`k` polynomial in `x`. -/
+/-- If `v 0 = 1` and multiplication by `x` sends each `v j` with `j < d` to a
+combination of terms through `v (j+1)` with nonzero last coefficient,
+each `v k` is a degree-`k` polynomial in `x`. -/
 theorem exists_aeval_of_mul_recurrence (hzero : v 0 = 1)
-    (hmul : ∀ j, x * v j = ∑ k, a j k • v k)
+    (hmul : ∀ j : Fin (d + 1), (j : ℕ) < d → x * v j = ∑ k, a j k • v k)
     (hlt : ∀ j k : Fin (d + 1), (j : ℕ) + 1 < k → a j k = 0)
     (hne : ∀ j k : Fin (d + 1), (k : ℕ) = j + 1 → a j k ≠ 0) :
     ∃ f : Fin (d + 1) → F[X], ∀ k, (f k).natDegree = k ∧ aeval x (f k) = v k := by
   have hstep (j K : Fin (d + 1)) (hK : (K : ℕ) = j + 1) :
       x * v j = ∑ k ∈ univ.filter (fun k : Fin (d + 1) => (k : ℕ) ≤ j), a j k • v k +
         a j K • v K := by
-    rw [hmul, ← sum_filter_add_sum_filter_not univ (fun k : Fin (d + 1) => (k : ℕ) ≤ j)]
+    rw [hmul j (by omega),
+      ← sum_filter_add_sum_filter_not univ (fun k : Fin (d + 1) => (k : ℕ) ≤ j)]
     congr 1
     refine sum_eq_single_of_mem K (by simp; omega) fun k hk hkK => ?_
     simp only [mem_filter, mem_univ, true_and, not_le] at hk
