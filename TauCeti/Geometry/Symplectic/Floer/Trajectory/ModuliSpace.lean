@@ -94,6 +94,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   run backwards.
 * `IsFloerTrajectory.tendstoUniformly_atBot`, `IsFloerTrajectory.tendstoUniformly_atTop`: the loops
   of a trajectory converge uniformly to its ends.
+* `IsFloerTrajectory.setIntegral_floerEnergyDensity_pos_of_exists_ne`: a trajectory which depends
+  on `s` has positive energy.
 * `IsFloerTrajectory.setIntegral_floerEnergyDensity`: the energy of a trajectory is the difference
   of the actions of its ends.
 * `IsFloerTrajectory.eq_or_contractibleLoopAction_lt_of_reflTransGen`: the action drops strictly
@@ -244,6 +246,36 @@ theorem exists_apply_ne [T2Space M] (hu : IsFloerTrajectory ω H J x₀ x₁ u) 
     ∃ s t, u (s, t) ≠ u (0, t) := by
   by_contra! hst
   exact hne (hu.eq_of_forall_apply_eq hst).1
+
+/-- The lower integral of the energy density of a Floer trajectory over `ℝ × [0, 1]` is its energy,
+the integral over the strip `ℝ × [0, 1)`. -/
+theorem setLIntegral_ofReal_floerEnergyDensity_eq (hω : ω.IsNondegenerate)
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
+    ∫⁻ z in univ ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal
+        (∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) := by
+  have hae : ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] univ ×ˢ Ico 0 1 :=
+    Measure.set_prod_ae_eq .rfl Ico_ae_eq_Icc.symm
+  rw [setLIntegral_congr hae, ← ofReal_integral_eq_lintegral_ofReal hu.integrableOn
+    (.of_forall fun z ↦ floerEnergyDensity_nonneg hω (hJt z.2 _) (hu.isComplexLinearMap z))]
+
+/-- **A Floer trajectory which depends on `s` has positive energy.** -/
+theorem setIntegral_floerEnergyDensity_pos_of_exists_ne [FiniteDimensional ℝ E]
+    (hω : ω.IsNondegenerate)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    (hu : IsFloerTrajectory ω H J x₀ x₁ u) (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
+    0 < ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z := by
+  refine (integral_nonneg fun z ↦ floerEnergyDensity_nonneg hω (hJt z.2 _)
+    (hu.isComplexLinearMap z)).lt_of_ne' fun h₀ ↦ ?_
+  -- A trajectory of zero energy is stationary.
+  obtain ⟨s, t, hst⟩ := hns
+  refine hst (hω.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero hH hu.contMDiff_one
+    hu.apply_add_one _ (fun z _ ↦ hJt z.2 _)
+    (fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hu.isComplexLinearMap z)) ?_
+    s t)
+  rw [hu.setLIntegral_ofReal_floerEnergyDensity_eq hω hJt, h₀, ENNReal.ofReal_zero]
 
 end IsFloerTrajectory
 
