@@ -97,11 +97,9 @@ theorem tendsto_setIntegral_Ioc_rpow_neg_positiveStableMeasure (hα : α ∈ Ioo
     Tendsto (fun δ ↦ ∫ x in Ioc δ δ⁻¹, x ^ (-q) ∂positiveStableMeasure α c) (𝓝[>] 0)
       (𝓝 (∫ x, x ^ (-q) ∂positiveStableMeasure α c)) := by
   have hcover : AECover (positiveStableMeasure α c) (𝓝[>] 0) fun δ : ℝ ↦ Ioc δ δ⁻¹ := by
-    refine ⟨?_, fun _ ↦ measurableSet_Ioc⟩
-    filter_upwards [ae_pos_positiveStableMeasure hα hc] with x hx
-    filter_upwards [Ioo_mem_nhdsGT (lt_min hx (inv_pos.2 hx))] with δ hδ
-    have h1 := lt_min_iff.1 hδ.2
-    exact ⟨h1.1, (le_inv_comm₀ hδ.1 hx).1 h1.2.le⟩
+    rw [← Measure.restrict_eq_self_of_ae_mem (s := Ioi 0) (ae_pos_positiveStableMeasure hα hc)]
+    exact (aecover_Ioi_of_Ioi (tendsto_id.mono_left nhdsWithin_le_nhds)).inter
+      (aecover_Iic tendsto_inv_nhdsGT_zero)
   exact hcover.integral_tendsto_of_countably_generated
     (integrable_rpow_neg_positiveStableMeasure hα hc hq)
 

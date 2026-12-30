@@ -159,9 +159,8 @@ measure weighted by its Fourier inversion density. -/
 theorem positiveStableMeasure_eq_withDensity (hα : α ∈ Ioo 0 1) (hc : 0 < c) :
     positiveStableMeasure α c =
       volume.withDensity fun x ↦ ENNReal.ofReal ((positiveStableMeasure α c).charFunDensity x) := by
-  rw [positiveStableMeasure_def]
-  exact Measure.eq_withDensity_charFunDensity
-    (integrable_charFun_stableMeasure α 1 (positiveStableScale_pos hα hc) _)
+  simp_rw [positiveStableMeasure_def, ← stablePDFReal_def]
+  exact stableMeasure_eq_withDensity_ofReal α 1 (positiveStableScale_pos hα hc) _
 
 /-- For `c > 0` the positive stable law gives every singleton zero mass. -/
 @[simp]

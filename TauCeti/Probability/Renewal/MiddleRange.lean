@@ -14,6 +14,7 @@ public import TauCeti.Probability.Renewal.Lattice.Window
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.SpecificLimits.DiscreteGronwall
+import TauCeti.Basic.NNReal.Interval
 import TauCeti.MeasureTheory.Function.IntervalStep.CellAverage
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -164,11 +165,9 @@ private theorem exists_eventually_mul_window_le [IsProbabilityMeasure F] (hα : 
       x * (F.convolutionPower n).real (window h x) ≤ K := by
   obtain ⟨K, -, hK⟩ := exists_eventually_mul_measureReal_convolutionPower_Icc_le F hα hF hc
   refine ⟨K * (1 + h), ?_⟩
-  filter_upwards [hK, eventually_ge_atTop (h : ℝ), eventually_ge_atTop 0] with x hx hxh hx0 n hn
-  have hsub : window h x ⊆ Icc (x - h).toNNReal ((x - h).toNNReal + h) := fun p hp ↦ by
-    rw [mem_Icc, ← NNReal.coe_le_coe, ← NNReal.coe_le_coe, NNReal.coe_add,
-      Real.coe_toNNReal _ (sub_nonneg.2 hxh)]
-    exact ⟨hp.1.le, by simpa using hp.2⟩
+  filter_upwards [hK, eventually_ge_atTop 0] with x hx hx0 n hn
+  have hsub := NNReal.preimage_coe_Ioc_sub_subset_Icc x h
+  rw [Real.toNNReal_coe] at hsub
   exact (mul_le_mul_of_nonneg_left (measureReal_mono hsub) hx0).trans (hx n hn _ h)
 
 /-- The limit profile. If the local limit theorem holds for the windows `(x - h, x]` under `F^{∗n}`,
@@ -196,7 +195,7 @@ private theorem tendsto_mul_window_of_tendsto_sub [IsFiniteMeasure F] (hα : 0 <
   -- The norming constants satisfy `x / a (n x) → θ ^ (-1/α)`.
   have hratio : Tendsto (fun x ↦ x / a (n x)) atTop (𝓝 (θ ^ (-α⁻¹))) := by
     simpa [inv_neg] using hF.tendsto_div_of_tendsto_mul (antitone_tailFn F) (neg_lt_zero.2 hα)
-      one_pos hθ han hntop hn
+      one_pos hθ (tendsto_natCast_atTop_atTop.comp hntop) (han.comp hntop) hn
   have hyratio : Tendsto (fun x ↦ y x / a (n x)) atTop (𝓝 (θ ^ (-α⁻¹))) := by
     have := hy.mul hratio
     rw [one_mul] at this
@@ -311,6 +310,7 @@ private theorem tendsto_mul_sum_lazy [IsProbabilityMeasure F] (hα : α ∈ Ioo 
     (f := fun k ↦ x * ((lazy F).convolutionPower (N₁ x + k)).real (window h x))).comp
       (measurable_intervalCellIndex _ _)
   have hmain := tendsto_intervalIntegral_of_norm_le_const (μ := volume)
+    (measure_singleton θ₁) (measure_singleton θ₂)
     (.of_forall fun x ↦ (hmeas x).aestronglyMeasurable)
     (hbound.mono fun x hx ↦ .of_forall fun θ _ ↦ hx θ)
     hN₁ hN₂ (.of_forall fun θ hθ' ↦ hlim θ (uIoc_of_le hθ ▸ hθ').1)
@@ -397,7 +397,9 @@ private theorem tendsto_tailFn_mul_rpow {N : ℝ → ℕ} {θ : ℝ}
   rw [Real.mul_rpow (Nat.cast_nonneg _) h0]
   linear_combination 5 * (N x : ℝ) ^ (2 / 3 : ℝ) * h3
 
-/-- The indices below half of the middle range are exponentially unlikely. -/
+/-- The error from the lower binomial tail is negligible: `x exp (-N x / 8) → 0` if
+`N x F((x, ∞)) → θ > 0`. The factor `exp (-N x / 8)` is the Chernoff bound for the probability that
+a binomial index with at least `2 N x` trials and success probability `1/2` is at most `N x / 2`. -/
 private theorem tendsto_mul_exp_neg (hα : 0 < α)
     (hF : IsRegularlyVarying (-α) (tailFn F)) {N : ℝ → ℕ} {θ : ℝ} (hθ : 0 < θ)
     (hN : Tendsto (fun x ↦ N x * tailFn F x) atTop (𝓝 θ)) :
