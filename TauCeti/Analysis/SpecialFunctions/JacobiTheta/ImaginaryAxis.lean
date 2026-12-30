@@ -29,7 +29,7 @@ maps `it` to `i/t` and interchanges `k` and `k′`.
   `Real.ofReal_re_jacobiThetaFour_zero_I_mul`, `Real.ofReal_re_thetaModulus_I_mul`,
   `Real.ofReal_re_thetaComplModulus_I_mul`: the same in the form `((f (it)).re : ℂ) = f (it)`.
 * `TauCeti.hasSum_int_jacobiThetaFour_zero_I_mul_re`: the series of `θ₄(0|it)` over the integers,
-  with real terms.
+  with real terms, for `t > 0`.
 * `TauCeti.one_le_jacobiThetaThree_zero_I_mul_re`, `TauCeti.jacobiThetaFour_zero_I_mul_re_pos`:
   `1 ≤ θ₃(0|it)` and `0 < θ₄(0|it)` for `t > 0`.
 * `Real.thetaModulus_I_mul_inv`, `Real.thetaComplModulus_I_mul_inv`: `k(i/t) = k′(it)` and

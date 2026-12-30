@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Analysis.Fourier.PoissonSummation
 import TauCeti.Analysis.SpecialFunctions.Exp.LatticeSum
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SumIntegralComparisons
 import TauCeti.Probability.Distributions.Cauchy.Basic
 
 /-!
@@ -24,9 +25,9 @@ geometric lattice series, this evaluates the full Cauchy lattice sum.
 
 * `TauCeti.tsum_exp_neg_mul_abs_int_eq_tsum_div`: the real-valued Poisson identity.
 * `TauCeti.tsum_int_inv_sq_add_sq`, `TauCeti.hasSum_int_inv_sq_add_sq`: the Cauchy lattice sum in
-  exponential form, and its convergence.
+  exponential form, and its convergence for `y ≠ 0`.
 * `TauCeti.hasSum_int_neg_one_zpow_mul_inv_sq_add_sq`: the alternating Cauchy lattice sum
-  `∑_{n ∈ ℤ} (-1) ^ n / (y² + n²) = π / (y sinh (π y))`.
+  `∑_{n ∈ ℤ} (-1) ^ n / (y² + n²) = π / (y sinh (π y))` for `y ≠ 0`.
 
 ## Provenance
 
@@ -156,14 +157,9 @@ theorem hasSum_int_inv_sq_add_sq {y : ℝ} (hy : y ≠ 0) :
       generalize Real.exp (-(2 * Real.pi * y)) = E at *
       field_simp
       ring
-  -- A `tsum` with a nonzero value converges.
-  have hlt : Real.exp (-(2 * Real.pi * y)) < 1 :=
-    Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr (by positivity))
-  have hpos : 0 < (Real.pi / y) *
-      ((1 + Real.exp (-(2 * Real.pi * y))) / (1 - Real.exp (-(2 * Real.pi * y)))) :=
-    mul_pos (by positivity) (div_pos (by positivity) (sub_pos.mpr hlt))
-  rw [← tsum_int_inv_sq_add_sq hy₀] at hpos ⊢
-  exact (not_imp_comm.mp tsum_eq_zero_of_not_summable hpos.ne').hasSum
+  rw [← tsum_int_inv_sq_add_sq hy₀]
+  simpa only [add_zero, Real.rpow_neg_one, add_comm] using
+    (summable_int_add_sq_add_sq_rpow_neg 0 y (s := 1) (by norm_num)).hasSum
 
 /-- The alternating Cauchy lattice sum for `y > 0`. -/
 private theorem hasSum_int_neg_one_zpow_mul_inv_sq_add_sq_of_pos {y : ℝ} (hy : 0 < y) :

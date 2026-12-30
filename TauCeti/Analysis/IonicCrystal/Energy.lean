@@ -19,8 +19,8 @@ import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 Let `L` be a lattice, `ε` an `N`-periodic charge distribution on it and `p` an interaction, a
 function of the squared distance. The energy per site is the average over the sites `y` of a period
-cell of the energies `∑_{x ≠ y} ε x * ε y * p (‖x - y‖²)`. It does not depend on the period or on
-the basis used to compute it. If `p` is a Laplace transform on `(0, ∞)`, as every completely
+cell of the energies `∑_{x ≠ y} ε x * ε y * p (‖x - y‖²)`. It is the same for all nonzero periods
+of `ε` and for all bases. If `p` is a Laplace transform on `(0, ∞)`, as every completely
 monotone interaction is, and the sums over `x ≠ y` converge absolutely at every site `y` of the
 period cell, the energy is a mixture of the energies for the Gaussian interactions. Born's problem
 asks for its minimum over all admissible charge distributions.
@@ -31,14 +31,14 @@ additive commutative group `Λ`, which can be any lattice `L : Submodule ℤ E` 
 ## Main definitions and statements
 
 * `TauCeti.siteEnergy`, `Module.Basis.ionicEnergy`: the energy of a site, and the energy per site.
-* `Module.Basis.ionicEnergy_mul_period`: independence of the period. Independence of the basis and
-  of the set of representatives are `Module.Basis.ionicEnergy_eq_of_basis` and
-  `Module.Basis.ionicEnergy_eq_sum_of_bijOn`.
+* `Module.Basis.ionicEnergy_mul_period`: passing from the period `N` of a charge distribution to a
+  multiple `k * N` with `k ≠ 0` does not change its energy per site. For an `N`-periodic charge
+  distribution, independence of the basis and of the set of representatives are
+  `Module.Basis.ionicEnergy_eq_of_basis` and `Module.Basis.ionicEnergy_eq_sum_of_bijOn`.
 * `Module.Basis.ionicEnergy_comp_add_right`, `Module.Basis.ionicEnergy_neg`: invariance under
-  translations and under reversal of the charges.
+  translations, for an `N`-periodic charge distribution, and under reversal of the charges.
 * `Module.Basis.inv_mul_sum_tsum_eq_ionicEnergy_add`: for a nonzero period, normalised charges
-  (`∑ ε² = N ^ d`) and absolutely convergent site energies, including the diagonal terms adds `p 0`;
-  `Module.Basis.IsAdmissibleCharge.inv_mul_sum_tsum_eq_ionicEnergy_add` is the admissible case.
+  (`∑ ε² = N ^ d`) and absolutely convergent site energies, including the diagonal terms adds `p 0`.
 * `Module.Basis.ionicEnergy_eq_integral`: if the site energies converge absolutely, the energy for a
   Laplace transform is the mixture of the Gaussian energies.
 * `TauCeti.measure_singleton_zero_eq_zero_of_summable`: in positive rank and for a nonzero period,
@@ -89,14 +89,14 @@ theorem siteEnergy_neg (p : ℝ → ℝ) (ε : Λ → ℝ) (y : Λ) :
   simp [siteEnergy_def]
 
 /-- The site energies depend only on the values of the interaction on `(0, ∞)`. -/
-theorem siteEnergy_congr (h : Set.EqOn p q (Set.Ioi 0)) (ε : Λ → ℝ) (y : Λ) :
+theorem _root_.Set.EqOn.siteEnergy_eq (h : Set.EqOn p q (Set.Ioi 0)) (ε : Λ → ℝ) (y : Λ) :
     siteEnergy p ε y = siteEnergy q ε y := by
   rw [siteEnergy_def, siteEnergy_def]
   exact tsum_congr fun x ↦ by rw [h (pow_pos (norm_sub_pos_iff.mpr x.property) 2)]
 
 /-- If the sum over all sites, `y` included, converges, the site energy at `y` is its value minus
 the diagonal term `ε y ^ 2 * p 0`. -/
-theorem siteEnergy_eq_sub_of_hasSum {y : Λ} {s : ℝ}
+theorem _root_.HasSum.siteEnergy_eq_sub {y : Λ} {s : ℝ}
     (h : HasSum (fun x ↦ ε x * ε y * p (‖x - y‖ ^ 2)) s) :
     siteEnergy p ε y = s - ε y ^ 2 * p 0 := by
   have h₀ := hasSum_unique ((fun x ↦ ε x * ε y * p (‖x - y‖ ^ 2)) ∘ ((↑) : ({y} : Set Λ) → Λ))
@@ -186,22 +186,23 @@ theorem ionicEnergy_mul_period (b : Basis ι ℤ Λ) {k : ℕ} (hk : k ≠ 0) (p
   push_cast
   rw [mul_pow, mul_inv_rev, mul_assoc, inv_mul_cancel_left₀ (by positivity)]
 
-/-- In the energy per site the period cell can be replaced by any set of representatives of the
-lattice modulo `N`. -/
+/-- In the energy per site of an `N`-periodic charge distribution the period cell can be replaced by
+any set of representatives of the lattice modulo `N`. -/
 theorem ionicEnergy_eq_sum_of_bijOn (b : Basis ι ℤ Λ) (p : ℝ → ℝ)
     (hε : IsPeriodicCharge N ε) {s : Finset Λ}
     (hs : Set.BijOn (ModN.mkQ N) (s : Set Λ) Set.univ) :
     b.ionicEnergy N p ε = ((N : ℝ) ^ Fintype.card ι)⁻¹ * ∑ y ∈ s, siteEnergy p ε y := by
   rw [ionicEnergy_def, b.sum_periodCell_eq_sum_of_bijOn (hε.siteEnergy p).periodic hs]
 
-/-- The energy per site does not depend on the basis of the lattice. -/
+/-- The energy per site of an `N`-periodic charge distribution does not depend on the basis of the
+lattice. -/
 theorem ionicEnergy_eq_of_basis (b : Basis ι ℤ Λ) (b' : Basis ι' ℤ Λ) (p : ℝ → ℝ)
     (hε : IsPeriodicCharge N ε) : b.ionicEnergy N p ε = b'.ionicEnergy N p ε := by
   have := b.sum_periodCell_comp_add b' (hε.siteEnergy p).periodic 0
   simp only [add_zero] at this
   rw [ionicEnergy_def, ionicEnergy_def, this, Fintype.card_congr (b.indexEquiv b')]
 
-/-- A charge distribution and its translates have the same energy per site. -/
+/-- An `N`-periodic charge distribution and its translates have the same energy per site. -/
 theorem ionicEnergy_comp_add_right (b : Basis ι ℤ Λ) (p : ℝ → ℝ) (hε : IsPeriodicCharge N ε)
     (z : Λ) : b.ionicEnergy N p (fun x ↦ ε (x + z)) = b.ionicEnergy N p ε := by
   simp only [ionicEnergy_def, siteEnergy_comp_add_right,
@@ -214,9 +215,9 @@ theorem ionicEnergy_neg (b : Basis ι ℤ Λ) (N : ℕ) (p : ℝ → ℝ) (ε : 
   simp [ionicEnergy_def]
 
 /-- The energy per site depends only on the values of the interaction on `(0, ∞)`. -/
-theorem ionicEnergy_congr (h : Set.EqOn p q (Set.Ioi 0)) (b : Basis ι ℤ Λ) (N : ℕ) (ε : Λ → ℝ) :
+theorem ionicEnergy_congr (b : Basis ι ℤ Λ) (N : ℕ) (h : Set.EqOn p q (Set.Ioi 0)) (ε : Λ → ℝ) :
     b.ionicEnergy N p ε = b.ionicEnergy N q ε := by
-  simp only [ionicEnergy_def, siteEnergy_congr h]
+  simp only [ionicEnergy_def, h.siteEnergy_eq]
 
 /-- The energy per site is homogeneous in the interaction. -/
 theorem ionicEnergy_const_mul (b : Basis ι ℤ Λ) (N : ℕ) (c : ℝ) (p : ℝ → ℝ) (ε : Λ → ℝ) :
@@ -224,7 +225,7 @@ theorem ionicEnergy_const_mul (b : Basis ι ℤ Λ) (N : ℕ) (c : ℝ) (p : ℝ
   simp only [ionicEnergy_def, siteEnergy_def, mul_left_comm _ c, tsum_mul_left, ← Finset.mul_sum]
 
 /-- The energy per site is additive in the interaction, on absolutely summable interactions. -/
-theorem ionicEnergy_add {b : Basis ι ℤ Λ}
+theorem ionicEnergy_add (b : Basis ι ℤ Λ)
     (hp : ∀ y ∈ b.periodCell N,
       Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2))
     (hq : ∀ y ∈ b.periodCell N,
@@ -238,8 +239,9 @@ theorem ionicEnergy_add {b : Basis ι ℤ Λ}
 
 /-- For `N ≠ 0` and a charge distribution with `∑ ε² = N ^ d` over the period cell whose site
 energies converge absolutely, including the diagonal terms `x = y` in the sums adds `p 0` to the
-energy per site. -/
-theorem inv_mul_sum_tsum_eq_ionicEnergy_add [NeZero N] {b : Basis ι ℤ Λ}
+energy per site. The first hypothesis holds for admissible charge distributions, by
+`Module.Basis.IsAdmissibleCharge.sum_sq_eq`. -/
+theorem inv_mul_sum_tsum_eq_ionicEnergy_add [NeZero N] (b : Basis ι ℤ Λ)
     (hε : ∑ y ∈ b.periodCell N, ε y ^ 2 = (N : ℝ) ^ Fintype.card ι)
     (hp : ∀ y ∈ b.periodCell N,
       Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
@@ -250,21 +252,9 @@ theorem inv_mul_sum_tsum_eq_ionicEnergy_add [NeZero N] {b : Basis ι ℤ Λ}
       ∑' x, ε x * ε y * p (‖x - y‖ ^ 2) = siteEnergy p ε y + ε y ^ 2 * p 0 := by
     have hs : Summable fun x ↦ ε x * ε y * p (‖x - y‖ ^ 2) :=
       ((Set.finite_singleton y).summable_compl_iff).mp (hp y hy)
-    rw [siteEnergy_eq_sub_of_hasSum hs.hasSum, sub_add_cancel]
+    rw [hs.hasSum.siteEnergy_eq_sub, sub_add_cancel]
   rw [Finset.sum_congr rfl key, Finset.sum_add_distrib, ← Finset.sum_mul, hε, mul_add,
     ← ionicEnergy_def, inv_mul_cancel_left₀ (pow_ne_zero _ (NeZero.ne _))]
-
-/-- For `N ≠ 0` and an admissible charge distribution whose site energies converge absolutely,
-including the diagonal terms `x = y` in the sums adds `p 0` to the energy per site. So on these
-distributions the two energies have the same minimisers. -/
-theorem IsAdmissibleCharge.inv_mul_sum_tsum_eq_ionicEnergy_add [NeZero N] {b : Basis ι ℤ Λ}
-    (hε : b.IsAdmissibleCharge N ε)
-    (hp : ∀ y ∈ b.periodCell N,
-      Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
-    ((N : ℝ) ^ Fintype.card ι)⁻¹ *
-        ∑ y ∈ b.periodCell N, ∑' x, ε x * ε y * p (‖x - y‖ ^ 2) =
-      b.ionicEnergy N p ε + p 0 :=
-  Module.Basis.inv_mul_sum_tsum_eq_ionicEnergy_add hε.sum_sq_eq hp
 
 section Laplace
 
@@ -294,7 +284,7 @@ private theorem summable_integral_norm_term (hν : RepresentsLaplaceOnIoi ν p) 
 
 /-- If `ν` represents the interaction `p` as a Laplace transform on `(0, ∞)` and the site energies
 for `p` converge absolutely, the Gaussian energies per site are `ν`-integrable. -/
-theorem integrable_ionicEnergy (hν : RepresentsLaplaceOnIoi ν p) {b : Basis ι ℤ Λ}
+theorem integrable_ionicEnergy (b : Basis ι ℤ Λ) (hν : RepresentsLaplaceOnIoi ν p)
     (hp : ∀ y ∈ b.periodCell N,
       Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
     Integrable (fun s : ℝ≥0 ↦ b.ionicEnergy N (fun r ↦ Real.exp (-(s * r))) ε) ν := by
@@ -307,7 +297,7 @@ theorem integrable_ionicEnergy (hν : RepresentsLaplaceOnIoi ν p) {b : Basis ι
 as a Laplace transform on `(0, ∞)`, `p r = ∫ exp (-(s * r)) dν(s)`, and the site energies for `p`
 converge absolutely, then the energy per site for `p` is the integral over `ν` of the energies per
 site for the Gaussian interactions `r ↦ exp (-(s * r))`. -/
-theorem ionicEnergy_eq_integral (hν : RepresentsLaplaceOnIoi ν p) {b : Basis ι ℤ Λ}
+theorem ionicEnergy_eq_integral (b : Basis ι ℤ Λ) (hν : RepresentsLaplaceOnIoi ν p)
     (hp : ∀ y ∈ b.periodCell N,
       Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
     b.ionicEnergy N p ε = ∫ s, b.ionicEnergy N (fun r ↦ Real.exp (-(s * r))) ε ∂ν := by
@@ -324,14 +314,14 @@ theorem ionicEnergy_eq_integral (hν : RepresentsLaplaceOnIoi ν p) {b : Basis �
 /-- For a completely monotone interaction on `(0, ∞)` a single measure `ν` expresses all the
 absolutely convergent energies per site, for all periods, as mixtures of Gaussian energies. This is
 `Module.Basis.ionicEnergy_eq_integral` for the measure given by Bernstein's theorem. -/
-theorem exists_forall_ionicEnergy_eq_integral (hp : IsCompletelyMonotoneOnIoi p)
-    (b : Basis ι ℤ Λ) :
+theorem exists_forall_ionicEnergy_eq_integral (b : Basis ι ℤ Λ)
+    (hp : IsCompletelyMonotoneOnIoi p) :
     ∃ ν : Measure ℝ≥0, RepresentsLaplaceOnIoi ν p ∧ ∀ (N : ℕ) (ε : Λ → ℝ),
       (∀ y ∈ b.periodCell N,
         Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) →
       b.ionicEnergy N p ε = ∫ s, b.ionicEnergy N (fun r ↦ Real.exp (-(s * r))) ε ∂ν := by
   obtain ⟨ν, hν⟩ := exists_representsLaplaceOnIoi_of_isCompletelyMonotoneOnIoi hp
-  exact ⟨ν, hν, fun _ _ ↦ ionicEnergy_eq_integral hν⟩
+  exact ⟨ν, hν, fun _ _ ↦ b.ionicEnergy_eq_integral hν⟩
 
 end Laplace
 

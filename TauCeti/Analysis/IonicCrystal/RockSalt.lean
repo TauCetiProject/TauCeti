@@ -21,9 +21,9 @@ import TauCeti.Analysis.SpecialFunctions.JacobiTheta.ImaginaryAxis
 The rock-salt distribution of a basis `b` puts the charge `(-1) ^ (m₁ + ⋯ + m_d)` on the lattice
 point with coordinates `m₁, …, m_d`; on `ℤ` it is the alternating distribution `(-1) ^ x`. In
 positive rank it is admissible with period `2`. All its site energies agree, so its energy per site
-is a single alternating lattice sum. For the Gaussian interactions on an orthonormal lattice of rank
-`d` this is `θ₄(0 | it/π) ^ d - 1`, and on `ℤ` the interactions `1 / r` and `1 / (r + 1)` give
-`-π² / 6` and `π / sinh π - 1`.
+is a single alternating lattice sum. For the Gaussian interaction `r ↦ exp (-(t * r))` with `t > 0`
+on an orthonormal lattice of rank `d` this is `θ₄(0 | it/π) ^ d - 1`, and on `ℤ` the interactions
+`1 / r` and `1 / (r + 1)` give `-π² / 6` and `π / sinh π - 1`.
 
 ## Main definitions and statements
 
@@ -31,8 +31,8 @@ is a single alternating lattice sum. For the Gaussian interactions on an orthono
   admissibility with period `2` in positive rank.
 * `Module.Basis.ionicEnergy_rockSalt`: its energy per site as one lattice sum.
 * `Module.Basis.ionicEnergy_exp_rockSalt`,
-  `Module.Basis.ionicEnergy_exp_rockSalt_of_orthonormal`: the Gaussian energies in terms of
-  Jacobi's `θ₄`.
+  `Module.Basis.ionicEnergy_exp_rockSalt_of_orthonormal`: the Gaussian energies, for
+  `t > 0`, in terms of Jacobi's `θ₄`.
 * `Module.Basis.ionicEnergy_one_div_rockSalt_int`,
   `Module.Basis.ionicEnergy_one_div_add_one_rockSalt_int`: the energies on `ℤ` for `1 / r` and
   `1 / (r + 1)`.
@@ -146,7 +146,7 @@ theorem ionicEnergy_rockSalt_eq_of_hasSum (b : Basis ι ℤ Λ) (N : ℕ) [NeZer
     (h : HasSum (fun x ↦ b.rockSalt x * p (‖x‖ ^ 2)) s) :
     b.ionicEnergy N p b.rockSalt = s - p 0 := by
   rw [ionicEnergy_rockSalt, ← siteEnergy_rockSalt b p 0,
-    siteEnergy_eq_sub_of_hasSum (s := s) (by simpa using h)]
+    HasSum.siteEnergy_eq_sub (s := s) (by simpa using h)]
   simp
 
 /-- If the sum of `b.rockSalt x * p (‖x‖²)` over the lattice converges absolutely, so do the site
@@ -160,8 +160,8 @@ theorem _root_.Summable.rockSalt_mul_interaction_sub {b : Basis ι ℤ Λ} {p : 
     (Equiv.subRight y).summable_iff.mpr h
 
 /-- If the coordinates in `b` are orthonormal, the energy per site of the rock-salt distribution for
-the Gaussian interaction `r ↦ exp (-(t * r))` is `θ₄(0 | it/π) ^ d - 1`, where `d` is the rank. The
-theta value is real, and is written as its real part. -/
+the Gaussian interaction `r ↦ exp (-(t * r))` with `t > 0` is `θ₄(0 | it/π) ^ d - 1`, where `d` is
+the rank. The theta value is real, and is written as its real part. -/
 theorem ionicEnergy_exp_rockSalt (b : Basis ι ℤ Λ) (N : ℕ) [NeZero N]
     (hb : ∀ x, ‖x‖ ^ 2 = ∑ i, (b.repr x i : ℝ) ^ 2) {t : ℝ} (ht : 0 < t) :
     b.ionicEnergy N (fun r ↦ exp (-(t * r))) b.rockSalt =
@@ -178,8 +178,8 @@ theorem ionicEnergy_exp_rockSalt (b : Basis ι ℤ Λ) (N : ℕ) [NeZero N]
       mul_div_cancel₀ t pi_ne_zero]
 
 /-- For a lattice in an inner product space with an orthonormal basis, the energy per site of the
-rock-salt distribution for the Gaussian interaction `r ↦ exp (-(t * r))` is
-`θ₄(0 | it/π) ^ d - 1`. -/
+rock-salt distribution for the Gaussian interaction `r ↦ exp (-(t * r))` with `t > 0` is
+`θ₄(0 | it/π) ^ d - 1`, where `d` is the rank. -/
 theorem ionicEnergy_exp_rockSalt_of_orthonormal {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {L : Submodule ℤ E} (b : Basis ι ℤ L)
     (hb : Orthonormal ℝ fun i ↦ (b i : E)) (N : ℕ) [NeZero N] {t : ℝ} (ht : 0 < t) :
@@ -192,7 +192,8 @@ theorem ionicEnergy_exp_rockSalt_of_orthonormal {E : Type*} [NormedAddCommGroup 
   rw [← Submodule.norm_coe, ← real_inner_self_eq_norm_sq, hx, hb.inner_sum]
   simp [sq]
 
-/-- On the square lattice `ℤ² ⊆ ℝ²` the energy per site is `θ₄(0 | it/π) ^ 2 - 1`. -/
+/-- On the square lattice `ℤ² ⊆ ℝ²` the energy per site of the rock-salt distribution for the
+Gaussian interaction `r ↦ exp (-(t * r))` with `t > 0` is `θ₄(0 | it/π) ^ 2 - 1`. -/
 example (N : ℕ) [NeZero N] {t : ℝ} (ht : 0 < t) :
     let b := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.restrictScalars ℤ
     b.ionicEnergy N (fun r ↦ exp (-(t * r))) b.rockSalt =
@@ -215,7 +216,7 @@ theorem rockSalt_singleton (x : ℤ) : (Basis.singleton Unit ℤ).rockSalt x = (
   simp [rockSalt_apply]
 
 /-- On `ℤ` the energy per site of the alternating distribution for the Gaussian interaction
-`r ↦ exp (-(t * r))` is `θ₄(0 | it/π) - 1`, whichever nonzero `N` computes it. -/
+`r ↦ exp (-(t * r))` with `t > 0` is `θ₄(0 | it/π) - 1`, whichever nonzero `N` computes it. -/
 theorem ionicEnergy_exp_rockSalt_int {t : ℝ} (ht : 0 < t) :
     (Basis.singleton Unit ℤ).ionicEnergy N (fun r ↦ exp (-(t * r)))
         (Basis.singleton Unit ℤ).rockSalt =
@@ -261,9 +262,9 @@ theorem integral_Ioi_jacobiThetaFour_re_sub_one :
   have hp := fun y (_ : y ∈ (Basis.singleton Unit ℤ).periodCell 1) ↦
     hsum.rockSalt_mul_interaction_sub (p := fun r ↦ 1 / r) y
   rw [← Basis.ionicEnergy_one_div_rockSalt_int 1,
-    Basis.ionicEnergy_eq_integral representsLaplaceOnIoi_one_div hp,
+    Basis.ionicEnergy_eq_integral _ representsLaplaceOnIoi_one_div hp,
     MeasureTheory.integral_map measurable_real_toNNReal.aemeasurable
-      (Basis.integrable_ionicEnergy representsLaplaceOnIoi_one_div hp).aestronglyMeasurable]
+      (Basis.integrable_ionicEnergy _ representsLaplaceOnIoi_one_div hp).aestronglyMeasurable]
   refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
   rw [Real.coe_toNNReal s (le_of_lt hs), Basis.ionicEnergy_exp_rockSalt_int 1 hs]
 

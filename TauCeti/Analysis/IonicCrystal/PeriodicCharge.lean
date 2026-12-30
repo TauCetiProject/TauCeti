@@ -121,7 +121,7 @@ structure IsAdmissibleCharge (b : Basis ι ℤ G) (N : ℕ) (ε : G → ℝ) : P
   sum_sq_eq : ∑ x ∈ b.periodCell N, ε x ^ 2 = (N : ℝ) ^ Fintype.card ι
 
 /-- Admissibility can be tested on any set of representatives of `G / NG`. -/
-theorem isAdmissibleCharge_iff_of_bijOn {s : Finset G}
+theorem isAdmissibleCharge_iff_of_bijOn (b : Basis ι ℤ G) {s : Finset G}
     (hs : Set.BijOn (ModN.mkQ N) (s : Set G) Set.univ) :
     b.IsAdmissibleCharge N ε ↔ IsPeriodicCharge N ε ∧ ∑ x ∈ s, ε x = 0 ∧
       ∑ x ∈ s, ε x ^ 2 = (N : ℝ) ^ Fintype.card ι := by

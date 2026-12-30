@@ -47,9 +47,8 @@ vectors indexed by `κ` are parametrized by their values on the vectors indexed 
   coordinate in a basis `b`, in the multiplication order valid over a noncommutative semiring.
 * `Module.Basis.repr_finsetSum_smul_self_apply`: the `i`-th coordinate of `∑ j ∈ S, f j • b j`
   is `f i` if `i ∈ S` or `f i = 0`.
-* `Module.Basis.repr_sum_nsmul`, `Module.Basis.sum_nsmul_injective`: the coordinates of
-  `∑ j, m j • b j` for natural `m j` are the `m j`, so in characteristic zero different `m` give
-  different vectors.
+* `Module.Basis.repr_sum_nsmul`: the coordinates of `∑ j, m j • b j` for natural `m j` are the
+  `m j`.
 * `Module.Basis.sum_smul_eq_sum_repr`: expanding a `Finset` linear combination `∑ j ∈ s, c j • u j`
   in a finite basis `b`.
 * `Module.Basis.map_sum_smul`: over a commutative semiring, expanding the image of a finite
@@ -218,12 +217,6 @@ coefficients are these coefficients. -/
 theorem repr_sum_nsmul [Fintype ι] (b : Basis ι R M) (m : ι → ℕ) (i : ι) :
     b.repr (∑ j, m j • b j) i = m i := by
   simpa only [Nat.cast_smul_eq_nsmul] using congrFun (b.repr_sum_self fun j ↦ (m j : R)) i
-
-/-- In characteristic zero, linear combinations of the vectors of a finite basis with different
-natural coefficients are different. -/
-theorem sum_nsmul_injective [Fintype ι] [CharZero R] (b : Basis ι R M) :
-    Function.Injective fun m : ι → ℕ ↦ ∑ i, m i • b i := fun m m' h ↦ funext fun i ↦ by
-  simpa only [repr_sum_nsmul, Nat.cast_inj] using congrArg (b.repr · i) h
 
 /-- The coordinate of a finitely supported combination of scaled basis vectors is the
 corresponding coefficient times the scaling factor. -/

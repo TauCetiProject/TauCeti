@@ -39,14 +39,16 @@ variable {ι G : Type*} [Fintype ι] [AddCommGroup G]
 open scoped Classical in
 /-- The period cell `{∑ i, m i • b i | 0 ≤ m i < N}` with side `N` of a finite `ℤ`-basis `b`. -/
 noncomputable def periodCell (b : Basis ι ℤ G) (N : ℕ) : Finset G :=
-  Finset.univ.map ⟨fun m : ι → Fin N ↦ ∑ i, (m i : ℕ) • b i,
-    b.sum_nsmul_injective.comp Fin.val_injective.comp_left⟩
+  Finset.univ.map ⟨fun m : ι → Fin N ↦ Fintype.linearCombination ℕ b fun i ↦ (m i : ℕ),
+    (b.linearIndependent.restrict_scalars' ℕ).fintypeLinearCombination_injective.comp
+      Fin.val_injective.comp_left⟩
 
 /-- A sum over the period cell is a sum over the coordinates `0 ≤ m i < N`. -/
 theorem sum_periodCell [DecidableEq ι] {M : Type*} [AddCommMonoid M] (b : Basis ι ℤ G) (N : ℕ)
     (f : G → M) :
     ∑ x ∈ b.periodCell N, f x = ∑ m : ι → Fin N, f (∑ i, (m i : ℕ) • b i) := by
-  rw [periodCell, Finset.sum_map]
+  simp only [periodCell, Finset.sum_map, Function.Embedding.coeFn_mk,
+    Fintype.linearCombination_apply]
   congr!
 
 /-- An element lies in the period cell with side `N` exactly when all its coordinates lie in
@@ -54,7 +56,8 @@ theorem sum_periodCell [DecidableEq ι] {M : Type*} [AddCommMonoid M] (b : Basis
 @[simp]
 theorem mem_periodCell {b : Basis ι ℤ G} {N : ℕ} {x : G} :
     x ∈ b.periodCell N ↔ ∀ i, b.repr x i ∈ Set.Ico (0 : ℤ) N := by
-  simp only [periodCell, Finset.mem_map, Finset.mem_univ, true_and, Function.Embedding.coeFn_mk]
+  simp only [periodCell, Finset.mem_map, Finset.mem_univ, true_and, Function.Embedding.coeFn_mk,
+    Fintype.linearCombination_apply]
   constructor
   · rintro ⟨m, rfl⟩ i
     rw [repr_sum_nsmul]
