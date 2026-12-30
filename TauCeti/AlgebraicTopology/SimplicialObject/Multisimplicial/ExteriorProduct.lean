@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialObject.Multisimplicial.Diagonal
 public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Products
-public import Mathlib.AlgebraicTopology.SimplicialSet.Basic
 
 /-!
 # Direction edges of exterior products
@@ -23,8 +22,8 @@ diagonal with the product of the factors. For a map to a constant degree tuple,
 `map_comp_piObjIso_inv_comp_π` computes each projection. With decidable equality on `I`,
 `map_directionEdgeMap_comp_piObjIso_inv_comp_π_self` keeps the edge in direction `i` and
 `map_directionEdgeMap_comp_piObjIso_inv_comp_π_of_ne` gives a degeneracy at each `j ≠ i`.
-For simplicial sets, `π_app_piObjIso_inv_map_directionEdgeMap_self` and
-`π_app_piObjIso_inv_map_directionEdgeMap_of_ne` give these formulas on elements.
+In a concrete category, the corresponding `_apply` lemmas give the two formulas on
+elements, including the case of simplicial sets.
 
 ## References
 
@@ -37,9 +36,10 @@ For simplicial sets, `π_app_piObjIso_inv_map_directionEdgeMap_self` and
 public section
 
 open CategoryTheory Limits Opposite
+open CategoryTheory.SimplicialObject
 open scoped Simplicial
 
-namespace CategoryTheory.SimplicialObject
+namespace TauCeti.Multisimplicial
 
 universe u v w
 
@@ -112,7 +112,7 @@ variable [DecidableEq I]
 
 /-- In the active direction the projection keeps the chosen edge, up to the
 identification of its degree with one. -/
-@[reassoc (attr := simp↓)]
+@[reassoc (attr := simp↓), elementwise nosimp]
 lemma map_directionEdgeMap_comp_piObjIso_inv_comp_π_self (F : I → SimplicialObject C) (i : I) :
     (Functor.pi F ⋙ Limits.Pi.functor I).map (directionEdgeMap i) ≫
         (piObjIso F (op ⦋1⦌)).inv ≫ (Limits.Pi.π F i).app (op ⦋1⦌) =
@@ -122,7 +122,7 @@ lemma map_directionEdgeMap_comp_piObjIso_inv_comp_π_self (F : I → SimplicialO
 
 /-- In a direction `j ≠ i` the projection is the degenerate edge at the chosen vertex,
 after identifying its degree with zero. -/
-@[reassoc (attr := simp↓)]
+@[reassoc (attr := simp↓), elementwise nosimp]
 lemma map_directionEdgeMap_comp_piObjIso_inv_comp_π_of_ne (F : I → SimplicialObject C)
     {i j : I} (h : j ≠ i) :
     (Functor.pi F ⋙ Limits.Pi.functor I).map (directionEdgeMap i) ≫
@@ -132,30 +132,7 @@ lemma map_directionEdgeMap_comp_piObjIso_inv_comp_π_of_ne (F : I → Simplicial
   rw [map_comp_piObjIso_inv_comp_π, directionEdgeMap_of_ne h]
   simp only [Functor.map_comp, eqToHom_map, σ_def]
 
-variable [HasProductsOfShape I (Type v)]
+attribute [simp↓] map_directionEdgeMap_comp_piObjIso_inv_comp_π_self_apply
+  map_directionEdgeMap_comp_piObjIso_inv_comp_π_of_ne_apply
 
-/-- In a family of simplicial sets, the active projection of a direction edge at `i`
-is the selected edge, transported to degree one. -/
-@[simp↓]
-lemma π_app_piObjIso_inv_map_directionEdgeMap_self (F : I → SSet.{v}) (i : I)
-    (x : ∏ᶜ fun k ↦ (F k).obj (directionDegree i k)) :
-    (Limits.Pi.π F i).app (op ⦋1⦌) ((piObjIso F (op ⦋1⦌)).inv
-        ((Functor.pi F ⋙ Limits.Pi.functor I).map (directionEdgeMap i) x)) =
-      eqToHom (congrArg (F i).obj (directionDegree_self i))
-        (Limits.Pi.π (fun k ↦ (F k).obj (directionDegree i k)) i x) := by
-  simpa only [types_comp_apply] using
-    types_congr_hom (map_directionEdgeMap_comp_piObjIso_inv_comp_π_self F i) x
-
-/-- In a family of simplicial sets, projection of a direction edge at `i` to a
-factor `j ≠ i` gives the degeneracy of the selected vertex. -/
-@[simp↓]
-lemma π_app_piObjIso_inv_map_directionEdgeMap_of_ne (F : I → SSet.{v}) {i j : I}
-    (h : j ≠ i) (x : ∏ᶜ fun k ↦ (F k).obj (directionDegree i k)) :
-    (Limits.Pi.π F j).app (op ⦋1⦌) ((piObjIso F (op ⦋1⦌)).inv
-        ((Functor.pi F ⋙ Limits.Pi.functor I).map (directionEdgeMap i) x)) =
-      (F j).σ 0 (eqToHom (congrArg (F j).obj (directionDegree_of_ne h))
-        (Limits.Pi.π (fun k ↦ (F k).obj (directionDegree i k)) j x)) := by
-  simpa only [types_comp_apply] using
-    types_congr_hom (map_directionEdgeMap_comp_piObjIso_inv_comp_π_of_ne F h) x
-
-end CategoryTheory.SimplicialObject
+end TauCeti.Multisimplicial
