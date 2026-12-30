@@ -274,11 +274,9 @@ theorem map_map_genericMatrix (P : IntegralPointsPresentation n I A)
     ((genericMatrix ℤ n).map (Ideal.Quotient.mkₐ ℤ I.toIdeal)).map f =
       ((P.mulEquiv (WithConv.toConv f) : Matrix.GeneralLinearGroup (Fin n) A) :
         Matrix (Fin n) (Fin n) A) := by
-  rw [coe_mulEquiv_apply]
-  ext i j
-  simp only [Matrix.map_apply, pointsMulEquiv_apply, pointToGeneralLinear_apply,
-    genericMatrix_apply]
-  rw [CommHopfAlgCat.quotientPointsHom_apply_apply, WithConv.ofConv_toConv]
+  rw [coe_mulEquiv_apply, pointsMulEquiv_apply, CommHopfAlgCat.quotientPointsHom_apply,
+    ← map_genericMatrix_eq_coe_pointToGeneralLinear, WithConv.ofConv_toConv, Matrix.map_map,
+    AlgHom.coe_comp, CommHopfAlgCat.hom_mkQuotient, Bialgebra.Quotient.mkBialgHom_toAlgHom]
 
 /-- **Evaluation at a presented point kills the defining ideal**, for any `ℤ`-algebra structure on
 the value ring. -/

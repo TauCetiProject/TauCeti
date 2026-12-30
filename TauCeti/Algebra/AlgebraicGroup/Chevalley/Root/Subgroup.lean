@@ -458,7 +458,7 @@ theorem coordinateWeight_eq_add_of_repr_integralDividedPower_ne_zero (γ : Fin t
       (t.lie_lieBasis_h_chevalleySystem ht γ) n _ h
   have hsum : (⟨D.weight y, D.weight_mem_weightLattice y⟩ : D.weightLattice) =
       ⟨D.weight x, D.weight_mem_weightLattice x⟩ + n • ⟨_, D.root_mem_weightLattice γ⟩ :=
-    Subtype.ext hwt
+    Subtype.ext (by simpa only [AddMemClass.coe_add, AddSubmonoidClass.coe_nsmul] using hwt)
   rw [coordinateWeight_def, hsum, map_add, map_nsmul, FunLike.coe_add, FunLike.coe_smul,
     ← coordinateWeight_def, ← coordinateRoot_def]
 

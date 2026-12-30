@@ -129,11 +129,8 @@ theorem algHom_ext_map_mk_genericMatrix {S : Type*} [Semiring S] [Algebra R S]
     {f g : CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I →ₐ[R] S}
     (h : ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map f =
       ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map g) : f = g := by
-  apply Ideal.Quotient.algHom_ext R
-  apply coordinateHopfAlgebra_algHom_ext
-  intro i j
-  simpa only [Matrix.map_apply, genericMatrix_apply, AlgHom.comp_apply] using
-    congrFun (congrFun h i) j
+  refine Ideal.Quotient.algHom_ext R (coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix R n ?_)
+  simpa only [Matrix.map_map, AlgHom.coe_comp] using h
 
 /-- The counit sends the generic matrix modulo a Hopf ideal to the identity. -/
 theorem map_counit_map_mk_genericMatrix :
