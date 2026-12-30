@@ -167,8 +167,8 @@ theorem isSemisimpleCategory_singleObj_iff (A : Type*) [Ring A] :
 
 namespace ModCat
 
-/-- **Semisimple categories have global dimension zero.** The modules over a preadditive category
-`C` have global dimension at most `0` exactly when `C` is semisimple. -/
+/-- **Semisimple categories have global dimension at most zero.** The modules over a preadditive
+category `C` have global dimension at most `0` exactly when `C` is semisimple. -/
 theorem globalDimension_le_zero_iff_isSemisimpleCategory :
     Abelian.globalDimension (ModCat.{v} C) ≤ 0 ↔ IsSemisimpleCategory C :=
   (Abelian.globalDimension_le_zero_iff_forall_complementedLattice _).trans

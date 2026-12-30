@@ -18,8 +18,9 @@ import TauCeti.CategoryTheory.Subobject.Retract
 The global dimension is the supremum of the projective dimensions of the objects. It is also
 the supremum of their injective dimensions, since both use the same vanishing bounds on all
 pairs of objects. The value is `⊥` exactly when every object is zero, and it is at most `0`
-exactly when every object is projective, or equivalently when every subobject of every object
-has a complement (`CategoryTheory.Abelian.globalDimension_le_zero_iff_forall_complementedLattice`).
+exactly when every object is projective, equivalently when every object is injective, or
+equivalently when every subobject of every object has a complement
+(`CategoryTheory.Abelian.globalDimension_le_zero_iff_forall_complementedLattice`).
 Equivalences and opposition preserve the global dimension.
 
 ## References
@@ -76,8 +77,14 @@ theorem globalDimension_le_zero_iff_forall_projective :
   simpa only [Nat.cast_zero, ← projective_iff_hasProjectiveDimensionLE_zero] using
     globalDimension_le_iff_hasProjectiveDimensionLE C 0
 
-/-- **Global dimension zero.** An abelian category has global dimension at most `0` exactly when
-the subobject lattice of every object is complemented: every subobject is a direct summand. -/
+/-- The global dimension is at most `0` exactly when every object is injective. -/
+theorem globalDimension_le_zero_iff_forall_injective :
+    globalDimension C ≤ 0 ↔ ∀ X : C, Injective X := by
+  simpa only [Nat.cast_zero, ← injective_iff_hasInjectiveDimensionLE_zero] using
+    globalDimension_le_iff_hasInjectiveDimensionLE C 0
+
+/-- **Global dimension at most zero.** An abelian category has global dimension at most `0` exactly
+when the subobject lattice of every object is complemented: every subobject is a direct summand. -/
 theorem globalDimension_le_zero_iff_forall_complementedLattice :
     globalDimension C ≤ 0 ↔ ∀ X : C, ComplementedLattice (Subobject X) := by
   rw [globalDimension_le_zero_iff_forall_projective]
@@ -93,8 +100,7 @@ theorem globalDimension_le_zero_iff_forall_complementedLattice :
   · -- The kernel of `e` has a complement, so it is a split monomorphism, and `e` splits.
     obtain ⟨T, hT⟩ := exists_isCompl (Subobject.mk (kernel.ι e))
     have := (kernel.ι e).isSplitMono_of_isCompl_subobject hT
-    have hS : (ShortComplex.kernelSequence e).ShortExact :=
-      .mk' (ShortComplex.kernelSequence_exact e) inferInstance (inferInstanceAs (Epi e))
+    have hS := TauCeti.kernelSequence_shortExact e
     have : IsSplitEpi e := hS.isSplitMono_f_iff_isSplitEpi_g.1 this
     exact ⟨f ≫ section_ e, by simp⟩
 

@@ -276,13 +276,6 @@ section VonNeumannRegular
 
 variable (A : Type u) [Ring A]
 
-/-- The small model of the one-object category `SingleObj Aᵐᵒᵖ`, whose modules are the left
-`A`-modules, is von Neumann regular exactly when `A` is. -/
-theorem isVonNeumannRegularCategory_smallModel_iff [Small.{v} A] :
-    IsVonNeumannRegularCategory (SmallModel.{v} (SingleObj Aᵐᵒᵖ)) ↔ IsVonNeumannRegularRing A :=
-  (equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).isVonNeumannRegularCategory_iff.symm.trans
-    (isVonNeumannRegularCategory_singleObj_mulOpposite_iff A)
-
 /-- A ring is von Neumann regular exactly when its weak global dimension is at most `0`. -/
 theorem isVonNeumannRegularRing_iff_weakGlobalDimension_le_zero [Small.{v} A] :
     IsVonNeumannRegularRing A ↔ weakGlobalDimension.{v} A ≤ 0 := by

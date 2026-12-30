@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.CategoryTheory.Preadditive.SingleObj
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
+public import TauCeti.CategoryTheory.SingleObj
+public import TauCeti.Logic.Small.Opposite
 
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Jacobson.Radical
@@ -18,7 +20,6 @@ import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
 import TauCeti.CategoryTheory.Preadditive.Radical.SingleObj
-import TauCeti.CategoryTheory.SingleObj
 import TauCeti.RingTheory.Semisimple.Regular
 
 /-!
@@ -27,9 +28,10 @@ import TauCeti.RingTheory.Semisimple.Regular
 A ring is von Neumann regular when each element `a` has an inner inverse `b`
 satisfying `a * b * a = a`. The categorical criterion applies to both
 `SingleObj A` and `SingleObj Aᵐᵒᵖ`, the latter being the source category
-for left modules. In particular, regularity is preserved by reversing
-multiplication, and regular rings have zero Jacobson radical. Regularity is also preserved by
-lifting to a higher universe along `ULift`. Over a regular
+for left modules (and likewise to its small model,
+`TauCeti.isVonNeumannRegularCategory_smallModel_iff`). In particular, regularity is preserved by
+reversing multiplication, and regular rings have zero Jacobson radical. Regularity is also preserved
+by lifting to a higher universe along `ULift`. Over a regular
 ring, every finitely generated submodule of a projective module is a direct summand
 (`Submodule.FG.exists_isCompl`), and hence projective (`Submodule.FG.projective`);
 both are deduced from the statement for modules over `SingleObj Aᵐᵒᵖ`, after factoring the
@@ -73,6 +75,13 @@ theorem isVonNeumannRegularCategory_singleObj_mulOpposite_iff (A : Type*) [Ring 
   rw [← isVonNeumannRegularCategory_singleObj_iff]
   exact (SingleObj.mulOppositeEquiv A).isVonNeumannRegularCategory_iff.trans
     IsVonNeumannRegularCategory.op_iff
+
+/-- The small model of the one-object category `SingleObj Aᵐᵒᵖ`, whose modules are the left
+`A`-modules, is von Neumann regular exactly when `A` is. -/
+theorem isVonNeumannRegularCategory_smallModel_iff (A : Type u) [Ring A] [Small.{v} A] :
+    IsVonNeumannRegularCategory (SmallModel.{v} (SingleObj Aᵐᵒᵖ)) ↔ IsVonNeumannRegularRing A :=
+  (equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).isVonNeumannRegularCategory_iff.symm.trans
+    (isVonNeumannRegularCategory_singleObj_mulOpposite_iff A)
 
 /-- A ring is von Neumann regular exactly when every finitely presented left module
 in the ring universe is projective. -/

@@ -33,7 +33,7 @@ open OreExtension
 
 universe u
 
-variable {k : Type*} {K : Type u} [CommRing k] [DivisionRing K] [Algebra k K] {σ : K →ₐ[k] K}
+variable {k : Type*} {K : Type u} [CommSemiring k] [DivisionRing K] [Algebra k K] {σ : K →ₐ[k] K}
   {δ : SigmaDerivation σ}
 
 /-- *globalDimension_oreExtension*: an Ore extension `K[X; σ, δ]` of a division ring has left
