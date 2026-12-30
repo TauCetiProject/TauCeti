@@ -7,11 +7,9 @@ module
 
 public import TauCeti.GroupTheory.Perm.FinFour.Cube
 public import TauCeti.RepresentationTheory.Symmetric.Four.Basic
-public import Mathlib.RingTheory.SimpleModule.Isotypic
 import TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.Character
 import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.Induction.Permutation
-import TauCeti.RingTheory.Semisimple.Multiplicity
 
 /-!
 # The permutation representations of `S₄` on the vertices and edges of the cube
@@ -54,10 +52,9 @@ Over a field of characteristic zero, the five representations labelling the rows
 Pairing the cube characters with the rows of the table gives the multiplicities, as dimensions of
 spaces of intertwiners: `1, 1, 0, 1, 1` in `k[X]` and `1, 0, 1, 2, 1` in `k[Y]`, in the row
 order trivial, sign, `E`, `V₄`, `sgn ⊗ V₄`. The pairings fix the multiplicities, not the copies:
-the two copies of `V₄` in `k[Y]` are only determined by a basis of the two-dimensional space of
-intertwiners `V₄ → k[Y]`. The `V₄`-isotypic component of `k[Y]` is six-dimensional, and over an
-algebraically closed field such a basis splits it as `V₄ ⊕ V₄` through
-`Module.Basis.isotypicComponentEquiv`.
+`TauCeti.RepresentationTheory.Symmetric.Four.Cube.EdgeIsotypic` computes the rank of the
+intertwiners `V₄ → k[Y]` directly over every nontrivial commutative ring and gives a basis
+splitting the `V₄`-isotypic component as `V₄ ⊕ V₄` when `2` is a unit.
 
 ## Main definitions
 
@@ -81,12 +78,7 @@ algebraically closed field such a basis splits it as `V₄ ⊕ V₄` through
   `TauCeti.cubeVertexRepresentationEquiv_symm_apply`: its inverse.
 * `TauCeti.finrank_intertwiningMap_cubeVertexRepresentation`,
   `TauCeti.finrank_intertwiningMap_cubeEdgeRepresentation`: the multiplicities of the five
-  irreducible representations of `S₄` in `k[X]` and `k[Y]`.
-* `TauCeti.finrank_intertwiningMap_standardRepresentation_cubeEdgeRepresentation`,
-  `TauCeti.finrank_linearMap_standardRepresentation_cubeEdgeRepresentation`: the multiplicity
-  space of `V₄` in `k[Y]` is two-dimensional.
-* `TauCeti.finrank_isotypicComponent_cubeEdgeRepresentation_standardRepresentation`: the
-  `V₄`-isotypic component of `k[Y]` is six-dimensional.
+  irreducible representations of `S₄` in `k[X]` and `k[Y]` in characteristic zero.
 
 ## References
 
@@ -496,64 +488,6 @@ theorem finrank_intertwiningMap_cubeEdgeRepresentation {V : Type*} [AddCommGroup
   · simp only [symmetricGroupFourCharacterTable_apply, Fintype.card_perm, Fintype.card_fin]
     fin_cases i <;> decide
 
-variable (k) in
-/-- **The standard representation occurs twice in the edge representation**: the space of
-intertwiners `V₄ → k[Y]` is two-dimensional. Character pairings give this dimension, not two
-particular copies of `V₄`. Over an algebraically closed field a basis of this space does:
-transported along `Representation.IntertwiningMap.equivLinearMapAsModule` to the `k[S₄]`-linear
-maps of
-`TauCeti.finrank_linearMap_standardRepresentation_cubeEdgeRepresentation`, it splits the
-`V₄`-isotypic component through `Module.Basis.isotypicComponentEquiv`. -/
-theorem finrank_intertwiningMap_standardRepresentation_cubeEdgeRepresentation :
-    Module.finrank k
-      ((standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k)) = 2 :=
-  finrank_intertwiningMap_cubeEdgeRepresentation 3 fun j ↦ by
-    rw [symmetricGroupFourCharacterTable_eq_character, Fin.cast_cast, Fin.cast_eq_self]
-    simp only [Matrix.cons_val]
-
 end Multiplicity
-
-section Isotypic
-
-open scoped MonoidAlgebra
-
-variable [Field k] [CharZero k]
-
-/-- **The multiplicity space of `V₄` in `k[Y]` is two-dimensional**, as a space of
-`k[S₄]`-linear maps between the group-algebra modules. Over an algebraically closed field a basis
-`b` of it, such as `Module.finBasisOfFinrankEq`, splits the `V₄`-isotypic component of `k[Y]` as
-`V₄ ⊕ V₄`, `(v₀, v₁) ↦ b 0 v₀ + b 1 v₁`, through `Module.Basis.isotypicComponentEquiv`. -/
-theorem finrank_linearMap_standardRepresentation_cubeEdgeRepresentation :
-    Module.finrank k ((standardRepresentation k (Fin 4)).asModule →ₗ[k[Perm (Fin 4)]]
-      (cubeEdgeRepresentation k).asModule) = 2 := by
-  rw [← (Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq]
-  exact finrank_intertwiningMap_standardRepresentation_cubeEdgeRepresentation k
-
-/-- **The `V₄`-isotypic component of `k[Y]` is six-dimensional**: it is the sum of the two copies
-of the standard representation in the edge representation, over any field of characteristic zero.
-There `V₄` is absolutely irreducible, its intertwiners being the scalars. -/
-theorem finrank_isotypicComponent_cubeEdgeRepresentation_standardRepresentation :
-    Module.finrank k (isotypicComponent k[Perm (Fin 4)] (cubeEdgeRepresentation k).asModule
-      (standardRepresentation k (Fin 4)).asModule) = 6 := by
-  have := isIrreducible_standardRepresentation (k := k) (α := Fin 4) (by decide)
-    (Or.inr (by norm_num))
-  have hρ (j) : (standardRepresentation k (Fin 4)).character (symmetricGroupFourClassData.rep j) =
-      symmetricGroupFourCharacterTable
-        ((3 : Fin 5).cast numClasses_symmetricGroupFourClassData.symm) j := by
-    rw [symmetricGroupFourCharacterTable_eq_character, Fin.cast_cast, Fin.cast_eq_self]
-    simp only [Matrix.cons_val]
-  have hend : Module.finrank k
-      (Module.End k[Perm (Fin 4)] (standardRepresentation k (Fin 4)).asModule) = 1 := by
-    rw [← (Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq]
-    refine symmetricGroupFourClassData.finrank_intertwiningMap_of_character_rep _ _ 1 hρ hρ ?_
-    simp only [symmetricGroupFourCharacterTable_apply, Fintype.card_perm, Fintype.card_fin]
-    decide
-  have h := finrank_isotypicComponent_mul_finrank_end (k := k) (A := k[Perm (Fin 4)])
-    (M := (cubeEdgeRepresentation k).asModule) (S := (standardRepresentation k (Fin 4)).asModule)
-  rw [hend, mul_one, finrank_linearMap_standardRepresentation_cubeEdgeRepresentation k,
-    (Representation.asModuleEquiv _).finrank_eq, finrank_augmentationSubrepresentation] at h
-  simpa using h
-
-end Isotypic
 
 end TauCeti

@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.Truncated
 public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Coordinates
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic

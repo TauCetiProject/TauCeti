@@ -21,6 +21,7 @@ import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Span
 import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
@@ -462,7 +463,8 @@ theorem baseChange_comp_periodComparison (f : ρ₁.IntertwiningMap ρ₂) :
 
 /-- If equivariant maps `f j : V j → W` from representations `ρ j` to `σ` have images spanning
 `W`, and every `(ρ j).periodComparison B E` is surjective, then `σ.periodComparison B E` is
-surjective. -/
+surjective. The filter version is `Representation.periodComparisonFilter_surjective_of_span_eq_top`
+in `PeriodRing/Filter/Basic.lean`. -/
 theorem periodComparison_surjective_of_span_eq_top {ι : Type*} {V : ι → Type*}
     [∀ j, AddCommMonoid (V j)] [∀ j, Module F (V j)] {ρ : ∀ j, Representation F G (V j)}
     {W : Type*} [AddCommMonoid W] [Module F W] {σ : Representation F G W}
@@ -470,22 +472,14 @@ theorem periodComparison_surjective_of_span_eq_top {ι : Type*} {V : ι → Type
     (hspan : Submodule.span F (⋃ j, Set.range (f j)) = ⊤)
     (h : ∀ j, Function.Surjective ((ρ j).periodComparison B E)) :
     Function.Surjective (σ.periodComparison B E) := by
-  -- The vectors `w` with `1 ⊗ w` in the range of the comparison map form an `F`-submodule.
-  let S : Submodule F W :=
-    ((LinearMap.range (σ.periodComparison B E)).restrictScalars F).comap
-      (TensorProduct.mk F B W 1)
-  have hS : ⊤ ≤ S := by
-    rw [← hspan, Submodule.span_le]
-    intro w hw
-    obtain ⟨j, v, rfl⟩ := Set.mem_iUnion.1 hw
-    let p : (ρ j).IntertwiningMap σ :=
-      LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (f j) (hf j)
-    obtain ⟨z, hz⟩ := h j ((1 : B) ⊗ₜ[F] v)
-    refine ⟨(periodInvariants.map B E p).baseChange B z, ?_⟩
-    rw [← baseChange_periodComparison_apply, hz]
-    simp [LinearMap.baseChange_tmul, p]
-  exact LinearMap.surjective_of_one_tmul_mem_range (σ.periodComparison B E)
-    fun w ↦ hS Submodule.mem_top
+  rw [periodComparison_surjective_iff_span_eq_top]
+  refine TauCeti.span_eq_top_of_mapsTo_baseChange f hspan
+    (s := fun j ↦ (ρ j).periodInvariants B E)
+    (fun j ↦ ((ρ j).periodComparison_surjective_iff_span_eq_top B E).mp (h j)) ?_
+  intro j x hx
+  let p : (ρ j).IntertwiningMap σ :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (f j) (hf j)
+  exact periodInvariants.baseChange_mem p ⟨x, hx⟩
 
 /-- Injectivity of `periodComparison` descends along an equivariant retraction `r ∘ s = id`. -/
 theorem periodComparison_injective_of_retract (r : ρ₁.IntertwiningMap ρ₂)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Real
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
@@ -46,6 +47,7 @@ proves three characterizations of Lorentzian forms on a finite-dimensional space
   positive definite on the orthogonal complement of any timelike vector.
 * `LinearMap.BilinForm.IsLorentzian.exists_mem_ne_zero_and_apply_self_nonneg`: a Lorentzian form is
   not negative definite on any subspace of dimension at least two.
+* `LinearMap.BilinForm.IsometryEquiv.isLorentzian_iff`: invariance under isometric equivalence.
 * `LinearMap.BilinForm.isLorentzian_iff_exists_basis_toMatrix_eq_diagonal`: the normal form.
 * `LinearMap.BilinForm.isLorentzian_iff_exists_apply_self_neg`: the timelike-vector criterion.
 * `LinearMap.BilinForm.isLorentzian_iff_det_toMatrix_neg`: the determinant criterion, and
@@ -159,6 +161,13 @@ theorem exists_mem_ne_zero_and_apply_self_nonneg (hb : b.IsLorentzian) {W : Subm
   omega
 
 end IsLorentzian
+
+/-- Isometric bilinear forms are Lorentzian together. -/
+theorem IsometryEquiv.isLorentzian_iff {W : Type*} [AddCommGroup W] [Module ℝ W]
+    {c : LinearMap.BilinForm ℝ W} (f : b.IsometryEquiv c) : c.IsLorentzian ↔ b.IsLorentzian := by
+  have hc : congr f.toLinearEquiv b = c := ext fun v w ↦ by simp [← f.map_app]
+  rw [LinearMap.BilinForm.isLorentzian_iff, LinearMap.BilinForm.isLorentzian_iff, f.isSymm_iff,
+    (Equivalent.toQuadraticMap ⟨f⟩).sigNeg_eq, ← hc, nondegenerate_congr_iff]
 
 /-- **Normal form of a Lorentzian form.** A real bilinear form is Lorentzian exactly when some
 basis `e₀, …, eₙ` has Gram matrix `η = diag(−1, 1, …, 1)`, that is, `b (e i) (e j) = η i j`. -/

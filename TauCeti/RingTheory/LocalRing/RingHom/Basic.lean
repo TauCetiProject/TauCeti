@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Nilpotent.Basic
@@ -20,7 +21,7 @@ import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 
 /-!
-# Units along surjective ring homomorphisms
+# Units along ring homomorphisms
 
 A surjective ring homomorphism whose kernel consists of nilpotent elements reflects units
 (`RingHom.isLocalHom_of_surjective_of_isNilpotent_ker`, and
@@ -28,7 +29,10 @@ A surjective ring homomorphism whose kernel consists of nilpotent elements refle
 rings need not be commutative. Here unit reflection is Mathlib's `IsLocalHom`; neither ring is
 required to be local. If the target is local, so is the source
 (`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker`, and
-`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker'` for a nilpotent kernel ideal).
+`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker'` for a nilpotent kernel ideal). Surjectivity
+is not needed when every unit of the target has finite order, for instance when the target is an
+algebraic extension of a finite field; then it is enough that the kernel lies in the Jacobson
+radical (`RingHom.isLocalHom_of_isMulTorsion_units_of_ker_le_jacobson`).
 
 Together with Mathlib's kernel containment for unit-reflecting maps, this allows unit reflection
 to propagate through inverse systems with locally nilpotent transition kernels. Elementwise
@@ -87,6 +91,21 @@ theorem isLocalHom_of_surjective_of_isNilpotent_ker' {R S : Type*} [Ring R] [Rin
   let ⟨n, hn⟩ := hnil
   f.isLocalHom_of_surjective_of_isNilpotent_ker hf fun x hx =>
     ⟨n, by simpa [hn] using Ideal.pow_mem_pow (mem_ker.mpr hx) n⟩
+
+/-- A ring homomorphism whose kernel lies in the Jacobson radical reflects units when every unit of
+its target has finite order: a power of a preimage of a unit differs from `1` by an element of the
+kernel. The homomorphism need not be surjective; for instance, it may be the reduction of `ℤ_ℓ` to
+an algebraic closure of `𝔽_ℓ`. For surjective homomorphisms see
+`TauCeti.Ring.isLocalHom_of_ker_le_jacobson`, which needs no condition on the units. -/
+theorem isLocalHom_of_isMulTorsion_units_of_ker_le_jacobson {R S : Type*} [Ring R] [Ring S]
+    (f : R →+* S) (ht : IsMulTorsion Sˣ) (hf : ker f ≤ Ring.jacobson R) :
+    IsLocalHom f where
+  map_nonunit a ha := by
+    obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.1
+      (ha.unit_spec ▸ Units.isOfFinOrder_val.2 (ht ha.unit))
+    have h : a ^ n - 1 ∈ ker f := by rw [mem_ker, map_sub, map_pow, hpow, map_one, sub_self]
+    have h1 := (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson (hf h)).2 isUnit_one
+    exact (isUnit_pow_iff hn.ne').1 (by simpa using h1)
 
 /-- A ring with a surjective homomorphism onto a local ring whose kernel consists of nilpotent
 elements is local. For instance, a ring is local when it surjects onto a field with nilpotent
