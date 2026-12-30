@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 public import TauCeti.Statistics.EValue.Basic
+import TauCeti.InformationTheory.KullbackLeibler.Integral
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Topology.UnitInterval.NNReal
 
@@ -68,7 +69,8 @@ Adapted from Statlib (https://github.com/stat-lib/statlib), commit
 file `Statlib/EValues/Bernoulli.lean` by Rémy Degenne and Gaëtan Serré, declarations
 `isEVar_bernoulli_iff`, `isNumeraire_bernoulli`, `maxUtility_bernoulli`,
 `maxUtility_bernoulli_singleton`, `image_map_not_bernoulli` and `maxUtility_bernoulli_ge`. The
-upper bound on the expected logarithms is proved here directly from the inequality `log x ≤ x - 1`.
+upper bound on the expected logarithms is deduced here from the first-order condition by
+`TauCeti.isGreatest_erealIntegral_log`.
 -/
 
 public section
@@ -259,50 +261,26 @@ theorem erealIntegral_log_bernoulliLikelihoodRatio (hq0 : 0 < q) (hq1 : q < 1) :
     bernoulliLikelihoodRatio_false, h (nonneg p) (coe_pos.2 hq0),
     h (unitInterval.one_sub_nonneg p) hq1', ← EReal.coe_add, klBin_def]
 
-/-- The inequality `log x ≤ x - 1` for `x = c y / a`, multiplied by `a ≥ 0`. -/
-private theorem coe_mul_log_le {a c : ℝ} (ha : 0 ≤ a) (hc : 0 < c) {y : ℝ≥0∞} (hy : y ≠ ∞) :
-    (a : EReal) * ENNReal.log y ≤ (a * Real.log (a / c) + c * y.toReal - a : ℝ) := by
-  rcases ha.eq_or_lt with rfl | ha
-  · simpa [← EReal.coe_mul] using mul_nonneg hc.le y.toReal_nonneg
-  rcases eq_or_ne y 0 with rfl | hy0
-  · simp [EReal.coe_mul_bot_of_pos ha]
-  have hy' := ENNReal.toReal_pos hy0 hy
-  have h := mul_le_mul_of_nonneg_left
-    (Real.log_le_sub_one_of_pos (show 0 < c * y.toReal / a by positivity)) ha.le
-  rw [Real.log_div (by positivity) ha.ne', Real.log_mul hc.ne' hy'.ne', mul_sub, mul_sub, mul_add,
-    mul_div_cancel₀ _ ha.ne'] at h
-  rw [← ENNReal.ofReal_toReal hy, ENNReal.log_ofReal_of_pos hy', ← EReal.coe_mul,
-    EReal.coe_le_coe_iff, ENNReal.toReal_ofReal hy'.le, Real.log_div ha.ne' hc.ne']
-  linarith
+/-- For `0 < q < 1`, the greatest expected logarithm under the Bernoulli law of parameter `p` of an
+e-variable for the Bernoulli law of parameter `q` is the binary relative entropy `klBin p q`. -/
+theorem isGreatest_erealIntegral_log_bernoulliMeasure (hq0 : 0 < q) (hq1 : q < 1) :
+    IsGreatest ((fun X ↦ erealIntegral Ber(true, false, p) fun b ↦ ENNReal.log (X b)) ''
+      {X | IsEVar X {Ber(true, false, q)}}) (klBin p q : ℝ) := by
+  have hinv := lintegral_div_bernoulliLikelihoodRatio_le p q 1
+  simp only [Pi.one_apply, one_div, lintegral_one, measure_univ] at hinv
+  rw [← erealIntegral_log_bernoulliLikelihoodRatio hq0 hq1]
+  refine isGreatest_erealIntegral_log (fun Y hY ↦ hY.measurable.aemeasurable)
+    (ne_top_of_le_ne_top ENNReal.one_ne_top hinv) (isEVar_bernoulliLikelihoodRatio p q)
+    fun Y hY ↦ ?_
+  rw [measure_univ]
+  exact (lintegral_div_bernoulliLikelihoodRatio_le p q Y).trans (hY.lintegral_le_one rfl)
 
 /-- For `0 < q < 1`, the expected logarithm under the Bernoulli law of parameter `p` of an
 e-variable for the Bernoulli law of parameter `q` is at most the binary relative entropy. -/
 theorem IsEVar.erealIntegral_log_le_klBin (hY : IsEVar Y {Ber(true, false, q)}) (hq0 : 0 < q)
     (hq1 : q < 1) :
-    erealIntegral Ber(true, false, p) (fun b ↦ ENNReal.log (Y b)) ≤ (klBin p q : ℝ) := by
-  have hq0' : (0 : ℝ) < q := coe_pos.2 hq0
-  have hq1' : (0 : ℝ) < 1 - q := sub_pos.2 (coe_lt_one.2 hq1)
-  have h := isEVar_bernoulliMeasure_iff.1 hY
-  have hfin := ENNReal.add_ne_top.1 (ne_top_of_le_ne_top ENNReal.one_ne_top h)
-  have htrue : Y true ≠ ∞ := fun h ↦ by simp [h, ENNReal.mul_top, hq0'] at hfin
-  have hfalse : Y false ≠ ∞ := fun h ↦ by simp [h, ENNReal.mul_top, hq1] at hfin
-  have hreal : q * (Y true).toReal + (1 - q) * (Y false).toReal ≤ 1 := by
-    have := ENNReal.toReal_mono ENNReal.one_ne_top h
-    rwa [ENNReal.toReal_add hfin.1 hfin.2, ENNReal.toReal_mul, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal hq0'.le, ENNReal.toReal_ofReal hq1'.le, ENNReal.toReal_one] at this
-  rw [Probability.erealIntegral_bernoulliMeasure]
-  refine (add_le_add (coe_mul_log_le (nonneg p) hq0' htrue)
-    (coe_mul_log_le (unitInterval.one_sub_nonneg p) hq1' hfalse)).trans ?_
-  rw [← EReal.coe_add, EReal.coe_le_coe_iff, klBin_def]
-  linarith
-
-/-- For `0 < q < 1`, the greatest expected logarithm under the Bernoulli law of parameter `p` of an
-e-variable for the Bernoulli law of parameter `q` is the binary relative entropy `klBin p q`. -/
-theorem isGreatest_erealIntegral_log_bernoulliMeasure (hq0 : 0 < q) (hq1 : q < 1) :
-    IsGreatest ((fun X ↦ erealIntegral Ber(true, false, p) fun b ↦ ENNReal.log (X b)) ''
-      {X | IsEVar X {Ber(true, false, q)}}) (klBin p q : ℝ) :=
-  ⟨⟨_, isEVar_bernoulliLikelihoodRatio p q, erealIntegral_log_bernoulliLikelihoodRatio hq0 hq1⟩,
-    forall_mem_image.2 fun _ hX ↦ IsEVar.erealIntegral_log_le_klBin hX hq0 hq1⟩
+    erealIntegral Ber(true, false, p) (fun b ↦ ENNReal.log (Y b)) ≤ (klBin p q : ℝ) :=
+  (isGreatest_erealIntegral_log_bernoulliMeasure hq0 hq1).2 (mem_image_of_mem _ hY)
 
 /-- For `0 < δ < 1` and `δ ≤ p`, the greatest expected logarithm under the Bernoulli law of
 parameter `p` of an e-variable for the Bernoulli laws of parameter at most `δ` is the binary
