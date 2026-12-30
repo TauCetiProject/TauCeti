@@ -48,44 +48,6 @@ section PrimitiveRecursion
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 
-omit [L2.Structure N] in
-private theorem snoc_castAdd_one {n : ℕ} (xs : Fin n → N) (a : N) :
-    (fun i : Fin n => Fin.snoc (α := fun _ => N) xs a (i.castAdd 1)) = xs :=
-  funext fun i => by rw [← Fin.castSucc_castAdd, Fin.snoc_castSucc]; rfl
-
-omit [L2.Structure N] in
-private theorem snoc_castAdd_two {n : ℕ} (xs : Fin n → N) (a b : N) :
-    (fun i : Fin n => Fin.snoc (α := fun _ => N) (Fin.snoc xs a) b (i.castAdd 2)) = xs :=
-  funext fun i => by
-    rw [← Fin.castSucc_castAdd, Fin.snoc_castSucc, ← Fin.castSucc_castAdd, Fin.snoc_castSucc]; rfl
-
-omit [L2.Structure N] in
-private theorem snoc_castAdd_three {n : ℕ} (xs : Fin n → N) (a b c : N) :
-    (fun i : Fin n =>
-      Fin.snoc (α := fun _ => N) (Fin.snoc (Fin.snoc xs a) b) c (i.castAdd 3)) = xs :=
-  funext fun i => by
-    rw [← Fin.castSucc_castAdd, Fin.snoc_castSucc]
-    exact congrFun (snoc_castAdd_two xs a b) i
-
-omit [L2.Structure N] in
-private theorem snoc_castAdd_four {n : ℕ} (xs : Fin n → N) (a b c d : N) :
-    (fun i : Fin n =>
-      Fin.snoc (α := fun _ => N) (Fin.snoc (Fin.snoc (Fin.snoc xs a) b) c) d
-        (i.castAdd 4)) = xs :=
-  funext fun i => by
-    rw [← Fin.castSucc_castAdd, Fin.snoc_castSucc]
-    exact congrFun (snoc_castAdd_three xs a b c) i
-
-omit [L2.Structure N] in
-private theorem snoc_castAdd_six {n : ℕ} (xs : Fin n → N) (a b c d e f : N) :
-    (fun i : Fin n =>
-      Fin.snoc (α := fun _ => N)
-        (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs a) b) c) d) e) f
-        (i.castAdd 6)) = xs :=
-  funext fun i => by
-    rw [← Fin.castSucc_castAdd, Fin.snoc_castSucc, ← Fin.castSucc_castAdd, Fin.snoc_castSucc]
-    exact congrFun (snoc_castAdd_four xs a b c d) i
-
 /-- Value predicate for a `β`-coded primitive-recursion trace: `c = (k, (a, b))` records
 `(m, y)`. -/
 private def PrimRecTraceVal (m y c : N) : Prop :=
@@ -142,7 +104,8 @@ private theorem realize_primRecTraceValFormula (hB : M ⊨ basicAxioms) (hI : M 
     FirstOrder.Language.Term.realize_liftAt_self (k := 1),
     FirstOrder.Language.Term.realize_liftAt_self (k := 2),
     FirstOrder.Language.Term.realize_liftAt_self (k := 3),
-    Function.comp_def, snoc_castAdd_one, snoc_castAdd_two, snoc_castAdd_three]
+    Fin.snoc_comp_castAdd (m := 2), Fin.snoc_comp_castAdd (m := 1),
+    Fin.snoc_comp_castAdd (m := 0), Fin.castAdd_zero, Fin.cast_refl, Function.comp_id]
 
 private def primRecBaseFormula {r : ℕ} (np : L2.Term (Empty ⊕ Fin r)) :
     BareFormula L2 (r + 3) 2 :=
@@ -224,8 +187,10 @@ private theorem realize_primRecTraceFormula (hB : M ⊨ basicAxioms) (hI : M ⊨
     FirstOrder.Language.Term.realize_liftAt_self (k := 3),
     FirstOrder.Language.Term.realize_liftAt_self (k := 4),
     FirstOrder.Language.Term.realize_liftAt_self (k := 6),
-    Function.comp_def, snoc_castAdd_one, snoc_castAdd_two, snoc_castAdd_three,
-    snoc_castAdd_four, snoc_castAdd_six, and_assoc, and_imp]
+    Fin.snoc_comp_castAdd (m := 5), Fin.snoc_comp_castAdd (m := 4),
+    Fin.snoc_comp_castAdd (m := 3), Fin.snoc_comp_castAdd (m := 2),
+    Fin.snoc_comp_castAdd (m := 1), Fin.snoc_comp_castAdd (m := 0),
+    Fin.castAdd_zero, Fin.cast_refl, Function.comp_id, and_assoc, and_imp]
 
 private theorem primRecTrace_unique (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {U P : CodedSet M} {f : N → N} {g : N → N → N}
@@ -321,8 +286,7 @@ private theorem exists_trace_step_code (hB : M ⊨ basicAxioms) (hI : M ⊨ sigm
           p = pnew := by
   have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
   let φ : BareFormula L2 6 0 :=
-    (L2.exLtN (&0) (L2.exLtN (&0) ((&5 =' L2.pairTerm (&6) (&7)) ⊓
-        L2.betaMemFormula (&0) (&1) (&2) (&5))) ⊓
+    (L2.betaMemFormula (&0) (&1) (&2) (&5) ⊓
       L2.exLtN (&3) (L2.exLtN (&0) (&5 =' L2.pairTerm (&6) (&7)))) ⊔
       (&5 =' &4)
   have hφ : φ.IsSigma0 0 := .of_isSigma00 (by simp [φ])
@@ -331,16 +295,7 @@ private theorem exists_trace_step_code (hB : M ⊨ basicAxioms) (hI : M ⊨ sigm
   have hmem : ∀ p : N, p ∈ S ↔
       (L2.BetaMem k a b p ∧ ∃ i : N, L2.lt i m1 ∧ ∃ y : N, L2.lt y k ∧ p = L2.pair i y) ∨
         p = pnew := fun p => by
-    have hraw := hS p
-    simp only [φ, BareFormula.Realize, BoundedFormula.realize_sup, BoundedFormula.realize_inf,
-      L2.realize_exLtN, BoundedFormula.realize_equal, L2.realize_pairTerm,
-      L2.realize_betaMemFormula hB hI0, FirstOrder.Language.Term.realize_var,
-      Function.comp_apply, Sum.elim_inr] at hraw
-    rw [hraw]
-    refine or_congr_left ⟨fun ⟨⟨_, _, _, _, _, hb⟩, h⟩ => ⟨hb, h⟩,
-      fun ⟨hb, i, hi, y, hy, hp⟩ => ⟨⟨i,
-        L2.lt_of_le_of_lt hB hI0 (hp ▸ L2.left_le_pair hB hI0 i y)
-          ((L2.betaMem_def _ _ _ _).mp hb).1, y, hy, hp, hb⟩, ⟨i, hi, y, hy, hp⟩⟩⟩
+    simpa [φ, L2.realize_betaMemFormula hB hI0] using hS p
   have hSbd : Set.Bounded L2.lt (S : Set N) := ⟨L2.add k (L2.add pnew L2.one), fun p hp => by
     rcases (hmem p).mp hp with ⟨hb, _⟩ | rfl
     · exact L2.lt_of_lt_of_le hB hI0 ((L2.betaMem_def _ _ _ _).mp hb).1
@@ -512,25 +467,26 @@ private theorem isCodedFun2_of_primRecTrace (hM : M ⊨ RCA0)
     funext fun i => by fin_cases i <;> rfl
   rw [Model.isCodedFun2_def]
   have hGeq : (G : Set N) =
-      {p : N | ∃ m ∈ U, ∃ n ∈ P, p = L2.pair (L2.pair m n) (h m n)} := Set.ext fun p => by
-    rw [SetLike.mem_coe, hG p]
-    simp only [primRecSigmaMat, BareFormula.Realize, BoundedFormula.realize_exN, L2.realize_exLtN,
-      BoundedFormula.realize_inf, BoundedFormula.realize_equal, L2.realize_pairTerm,
-      BoundedFormula.realize_bdMem, BoundedFormula.realize_liftS, hset,
-      realize_primRecTraceFormula hB hI0, realize_primRecTraceValFormula hB hI0,
-      L2.realize_add, L2.realize_one, FirstOrder.Language.Term.realize_var,
-      Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc,
-      Matrix.cons_val, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨c, m, -, n, -, y, -, ⟨hp, hnP⟩, ht, hv⟩
-      exact ⟨m, hU m, n, hnP, by rwa [(hiff_trace m n y hnP).mpr ⟨c, ht, hv⟩] at hp⟩
-    · rintro ⟨m, -, n, hnP, rfl⟩
-      obtain ⟨c, ht, hv⟩ := hh_spec m n hnP
-      have hmn := L2.left_le_pair hB hI0 (L2.pair m n) (h m n)
-      exact ⟨c, m, (L2.lt_add_one_iff hB).mpr
-          (L2.le_trans hB hI0 (L2.left_le_pair hB hI0 m n) hmn),
-        n, (L2.lt_add_one_iff hB).mpr (L2.le_trans hB hI0 (L2.right_le_pair hB hI0 m n) hmn),
-        h m n, (L2.lt_add_one_iff hB).mpr (L2.right_le_pair hB hI0 _ _), ⟨rfl, hnP⟩, ht, hv⟩
+      Set.image2 (fun m n => L2.pair (L2.pair m n) (h m n)) (U : Set N) (P : Set N) :=
+    Set.ext fun p => by
+      rw [SetLike.mem_coe, hG p, Set.mem_image2]
+      simp only [primRecSigmaMat, BareFormula.Realize, BoundedFormula.realize_exN, L2.realize_exLtN,
+        BoundedFormula.realize_inf, BoundedFormula.realize_equal, L2.realize_pairTerm,
+        BoundedFormula.realize_bdMem, BoundedFormula.realize_liftS, hset,
+        realize_primRecTraceFormula hB hI0, realize_primRecTraceValFormula hB hI0,
+        L2.realize_add, L2.realize_one, FirstOrder.Language.Term.realize_var,
+        Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc,
+        Matrix.cons_val, SetLike.mem_coe]
+      constructor
+      · rintro ⟨c, m, -, n, -, y, -, ⟨hp, hnP⟩, ht, hv⟩
+        exact ⟨m, hU m, n, hnP, by rw [← (hiff_trace m n y hnP).mpr ⟨c, ht, hv⟩, hp]⟩
+      · rintro ⟨m, -, n, hnP, rfl⟩
+        obtain ⟨c, ht, hv⟩ := hh_spec m n hnP
+        have hmn := L2.left_le_pair hB hI0 (L2.pair m n) (h m n)
+        exact ⟨c, m, (L2.lt_add_one_iff hB).mpr
+            (L2.le_trans hB hI0 (L2.left_le_pair hB hI0 m n) hmn),
+          n, (L2.lt_add_one_iff hB).mpr (L2.le_trans hB hI0 (L2.right_le_pair hB hI0 m n) hmn),
+          h m n, (L2.lt_add_one_iff hB).mpr (L2.right_le_pair hB hI0 _ _), ⟨rfl, hnP⟩, ht, hv⟩
   exact hGeq ▸ G.coe_mem_sets
 
 /-- Uniqueness of coded functions satisfying a primitive recursion scheme on `U × P`. -/
@@ -635,64 +591,40 @@ theorem exists_primrec (hM : M ⊨ RCA0) (U P : CodedSet M) (hU : ∀ x : N, x �
   · obtain ⟨c, ht, hv⟩ := hh_spec (L2.add m L2.one) n hn
     exact primRec_step_eq hB hI0 hU hf hg hn ht hv hiff_trace
 
-private def unpairStepFormula : BareFormula L2 3 1 :=
-  (L2.exLtN (&(Fin.last 0).castSucc.castSucc + 1)
-    (L2.exLtN (&(Fin.last 0).castSucc.castSucc.castSucc + 1)
-      ((&(Fin.last 0).castSucc.castSucc.castSucc.castSucc ='
-          L2.pairTerm (&(Fin.last 3).castSucc) (&(Fin.last 4))) ⊓
-        .bdMem (L2.pairTerm (L2.pairTerm (&(Fin.last 3).castSucc) (&(Fin.last 4)))
-          (&(Fin.last 2).castSucc.castSucc)) 0))) ⊔
-  ((∼(L2.exLtN (&(Fin.last 0).castSucc.castSucc + 1)
-      (L2.exLtN (&(Fin.last 0).castSucc.castSucc.castSucc + 1)
-        (&(Fin.last 0).castSucc.castSucc.castSucc.castSucc ='
-          L2.pairTerm (&(Fin.last 3).castSucc) (&(Fin.last 4)))))) ⊓
-    (&(Fin.last 2) =' 0))
+private def unpairStepFormula : BareFormula L2 3 2 :=
+  (.bdMem (&(Fin.last 0).castSucc.castSucc) 1 ⊓
+    .bdMem (L2.pairTerm (&(Fin.last 0).castSucc.castSucc) (&(Fin.last 2))) 0) ⊔
+  (∼(.bdMem (&(Fin.last 0).castSucc.castSucc) 1) ⊓ (&(Fin.last 2) =' 0))
 
 private theorem isCodedFun2_unpair_step (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
     (hCA0 : M ⊨ sigma0kCA 0) {U : CodedSet M} (hU : ∀ x : N, x ∈ U)
     {g : N → N → N} (hg : M.IsCodedFun2 U U g) :
     ∃ gStep : N → N → N, M.IsCodedFun2 U U gStep ∧
       ∀ y m n : N, gStep (L2.pair y m) n = g y m := by
-  classical
+  let D : CodedSet M :=
+    ⟨L2.codedProd (U : Set N) (U : Set N), L2.codedProd_mem_sets hB hI0 hCA0 U U⟩
+  have hinj : Function.Injective (Function.uncurry (L2.pair : N → N → N)) :=
+    Function.Injective2.uncurry fun _ _ _ _ h => (L2.pair_inj hB hI0).mp h
   let gStep : N → N → N := fun x _ =>
-    if hx : ∃ y m : N, x = L2.pair y m then g hx.choose hx.choose_spec.choose else L2.zero
-  have hgStep_pair : ∀ y m n : N, gStep (L2.pair y m) n = g y m := by
-    intro y m n
-    have hex : ∃ y' m' : N, L2.pair y m = L2.pair y' m' := ⟨y, m, rfl⟩
-    simp only [gStep, dite_eq_left hex]
-    obtain ⟨hye, hme⟩ := (L2.pair_inj hB hI0).mp hex.choose_spec.choose_spec
-    exact congrArg₂ g hye.symm hme.symm
+    Function.extend (Function.uncurry L2.pair) (Function.uncurry g) (fun _ => L2.zero) x
+  have hgStep_pair : ∀ y m n : N, gStep (L2.pair y m) n = g y m := fun y m _ =>
+    hinj.extend_apply (Function.uncurry g) (fun _ => L2.zero) (y, m)
   refine ⟨gStep, Model.isCodedFun2_of_sigma00_graph hB hI0 hCA0 unpairStepFormula
-    (by simp [unpairStepFormula]) Fin.elim0 ![hg.graph] fun x _ n _ z => ?_, hgStep_pair⟩
+    (by simp [unpairStepFormula]) Fin.elim0 ![hg.graph, D] fun x _ n _ z => ?_, hgStep_pair⟩
   simp only [unpairStepFormula, BareFormula.Realize, BoundedFormula.realize_sup,
-    BoundedFormula.realize_inf, BoundedFormula.realize_not, L2.realize_exLtN,
-    BoundedFormula.realize_equal, L2.realize_pairTerm, BoundedFormula.realize_bdMem,
-    L2.realize_add, L2.realize_one, L2.realize_zero, FirstOrder.Language.Term.realize_var,
-    Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero]
-  by_cases hex : ∃ y m : N, x = L2.pair y m
-  · obtain ⟨y, m, rfl⟩ := hex
-    have hpair : ∃ y', L2.lt y' (L2.add (L2.pair y m) L2.one) ∧
-        ∃ m', L2.lt m' (L2.add (L2.pair y m) L2.one) ∧ L2.pair y m = L2.pair y' m' :=
-      ⟨y, (L2.lt_add_one_iff hB).mpr (L2.left_le_pair hB hI0 y m),
-        m, (L2.lt_add_one_iff hB).mpr (L2.right_le_pair hB hI0 y m), rfl⟩
+    BoundedFormula.realize_inf, BoundedFormula.realize_not, BoundedFormula.realize_equal,
+    L2.realize_pairTerm, BoundedFormula.realize_bdMem, L2.realize_zero,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+    Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero, Matrix.cons_val_one]
+  by_cases hx : x ∈ D
+  · obtain ⟨y, -, m, -, rfl⟩ := L2.mem_codedProd.mp hx
     rw [hgStep_pair y m n]
-    constructor
-    · rintro (⟨_, -, _, -, hp, hmem⟩ | ⟨hnot, _⟩)
-      · obtain ⟨h1, h2⟩ := (L2.pair_inj hB hI0).mp hp
-        exact (hg.pair_mem_graph_iff hB hI0 (hU _) (hU _)).mp (h1 ▸ h2 ▸ hmem)
-      · exact absurd hpair hnot
-    · exact fun hz => .inl ⟨y, (L2.lt_add_one_iff hB).mpr (L2.left_le_pair hB hI0 y m),
-        m, (L2.lt_add_one_iff hB).mpr (L2.right_le_pair hB hI0 y m),
-        rfl, (hg.pair_mem_graph_iff hB hI0 (hU _) (hU _)).mpr hz⟩
-  · have hnot : ¬ ∃ y', L2.lt y' (L2.add x L2.one) ∧
-        ∃ m', L2.lt m' (L2.add x L2.one) ∧ x = L2.pair y' m' :=
-      fun ⟨y', _, m', _, hp⟩ => hex ⟨y', m', hp⟩
-    simp only [gStep, dite_eq_right hex]
-    constructor
-    · rintro (⟨y', -, m', -, hp, _⟩ | ⟨_, hz⟩)
-      · exact absurd ⟨y', m', hp⟩ hex
-      · exact hz
-    · exact fun hz => .inr ⟨hnot, hz⟩
+    simp [hx, hg.pair_mem_graph_iff hB hI0 (hU y) (hU m)]
+  · have hnot : ¬ ∃ p : N × N, Function.uncurry L2.pair p = x := by
+      rintro ⟨⟨y, m⟩, rfl⟩
+      exact hx ((L2.pair_mem_codedProd_iff hB hI0).mpr ⟨hU y, hU m⟩)
+    simp only [gStep, Function.extend_apply' (Function.uncurry g) (fun _ => L2.zero) x hnot,
+      hx, false_and, not_false_eq_true, true_and, false_or]
 
 /-- Unary primitive recursion in `RCA₀`: given a coded binary step function `g` and initial value
 `a`, there is a coded unary function `h` with `h(0) = a` and `h(m + 1) = g(h(m), m)`. -/
@@ -701,20 +633,17 @@ theorem exists_primrec_unary (hM : M ⊨ RCA0) (U : CodedSet M) (hU : ∀ x : N,
     ∃ h : N → N, M.IsCodedFun U h ∧ h L2.zero = a ∧
       ∀ m : N, h (L2.add m L2.one) = g (h m) m := by
   have hB := (models_RCA0_iff.mp hM).1
+  have hCA := (models_RCA0_iff.mp hM).2.2
   have hI0 := models_sigma0kInd_zero_of_models_RCA0 hM
   have hCA0 := models_sigma0kCA_zero_of_models_RCA0 hM
   obtain ⟨gStep, hgStep, hgStep_pair⟩ := isCodedFun2_unpair_step hB hI0 hCA0 hU hg
   obtain ⟨H, hH, hHrec⟩ := exists_primrec hM U U hU (fun _ => a) gStep
     (Model.isCodedFun_const hB hI0 hCA0 U a) hgStep
-  let ψ : BareFormula L2 2 1 :=
-    .bdMem (L2.pairTerm (L2.pairTerm (&(Fin.last 0).castSucc) 0) (&(Fin.last 1))) 0
   have hh : M.IsCodedFun U (fun m => H m L2.zero) :=
-    Model.isCodedFun_of_sigma00_graph hB hI0 hCA0 ψ (by simp [ψ]) Fin.elim0 ![hH.graph]
-      fun m _ y => by
-        simp only [ψ, BareFormula.Realize, BoundedFormula.realize_bdMem, L2.realize_pairTerm,
-          L2.realize_zero, FirstOrder.Language.Term.realize_var, Function.comp_apply,
-          Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero]
-        exact hH.pair_mem_graph_iff hB hI0 (hU m) (hU L2.zero)
+    Model.IsCodedFun2.comp hB hI0 hCA
+      (Model.isCodedFun_id hB hI0 hCA0 U)
+      (Model.isCodedFun_const hB hI0 hCA0 U L2.zero) hH
+      (fun x _ => hU x) (fun _ _ => hU L2.zero)
   refine ⟨fun m => H m L2.zero, hh, (hHrec L2.zero (hU L2.zero)).1, fun m => ?_⟩
   dsimp only
   rw [(hHrec L2.zero (hU L2.zero)).2 m, hgStep_pair (H m L2.zero) m L2.zero]
