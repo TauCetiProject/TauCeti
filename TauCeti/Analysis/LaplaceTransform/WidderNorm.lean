@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
+import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.LaplaceTransform.Improper.PostWidder
 import TauCeti.Analysis.LaplaceTransform.PostWidder
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Probability.Distributions.Gamma.Lipschitz
@@ -36,8 +38,8 @@ the Laplace–Stieltjes transform of `Φ`, then `‖r‖_W` is the best Lipschit
   homogeneity, invariance under negation and the triangle inequality.
 * `LipschitzOnWith.widderNorm_le_of_lipschitzOnWith`: if `Φ` is `K`-Lipschitz on `[0, ∞)` and
   `Φ 0 = 0`, then `‖r‖_W ≤ K`.
-* `LipschitzOnWith.lipschitzOnWith_of_widderNorm_le`: for a complex Banach space,
-  if `‖r‖_W ≤ K`, then `Φ` is `K`-Lipschitz on `[0, ∞)`.
+* `ContinuousOn.lipschitzOnWith_of_widderNorm_le`: for a complex Banach space,
+  if `Φ` is continuous on `[0, ∞)` and `‖r‖_W ≤ K`, then `Φ` is `K`-Lipschitz on `[0, ∞)`.
 * `LipschitzOnWith.widderNorm_le_iff_lipschitzOnWith`: the isometry for a complex
   Banach space.
 * `TauCeti.widderNorm_lt_top_of_exists_lipschitzOnWith`: a function represented by a Lipschitz
@@ -258,28 +260,46 @@ theorem _root_.LipschitzOnWith.widderNorm_le_of_lipschitzOnWith {K : ℝ≥0}
     exact le_of_mul_le_mul_left h (by positivity)
 
 /-- Let `E` be a complex Banach space.
-If `Φ` is Lipschitz on `[0, ∞)`, `r x = x * (𝓛Φ)(x)` for `x > 0`, and the Widder norm of `r` is
+If `Φ` is continuous on `[0, ∞)`, `r x = x * (𝓛Φ)(x)` for `x > 0`, and the Widder norm of `r` is
 at most `K`, then `Φ` is `K`-Lipschitz on `[0, ∞)`. The value `Φ 0` is not restricted. -/
-theorem _root_.LipschitzOnWith.lipschitzOnWith_of_widderNorm_le [CompleteSpace E] {K₀ K : ℝ≥0}
-    (hΦ : LipschitzOnWith K₀ Φ (Ici 0))
+theorem _root_.ContinuousOn.lipschitzOnWith_of_widderNorm_le [CompleteSpace E] {K : ℝ≥0}
+    (hΦ : ContinuousOn Φ (Ici 0))
     (hr : ∀ x : ℝ, 0 < x → HasLaplace Φ x ((x : ℂ)⁻¹ • r x)) (hK : widderNorm r ≤ K) :
     LipschitzOnWith K Φ (Ici 0) := by
   rw [← closure_Ioi]
-  refine LipschitzOnWith.closure (by rw [closure_Ioi]; exact hΦ.continuousOn)
+  refine LipschitzOnWith.closure (by rw [closure_Ioi]; exact hΦ)
     (LipschitzOnWith.of_dist_le_mul fun s hs t ht ↦ ?_)
   rw [dist_eq_norm, dist_eq_norm]
-  have hlim {u : ℝ} (hu : u ∈ Ioi 0) :=
-    (hΦ.mono Ioi_subset_Ici_self).tendsto_integral_gammaMeasure_comp_mul
-      (mem_Ioi.1 hu).le
-  refine le_of_tendsto' ((hlim hs).sub (hlim ht)).norm fun n ↦ ?_
-  have hn : (0 : ℝ) < (n + 1 : ℕ) := by positivity
+  obtain ⟨F, hF, _⟩ := exists_hasLaplace_and_eq_smul hr
+  have hlim {u : ℝ} (hu : 0 < u) :
+      Tendsto (fun n : ℕ ↦ ∫ y, Φ (u / n * y) ∂gammaMeasure (n + 1 : ℕ) 1) atTop (𝓝 (Φ u)) := by
+    have hc := (hr u hu).hasImproperLaplace.improperLaplaceConvergent
+    refine (hc.tendsto_postWidder_of_continuousAt hu (hΦ.continuousAt (Ici_mem_nhds hu))).congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    have hx : 0 < u / n := by positivity
+    have heq : (fun x : ℝ ↦ improperLaplace Φ x) =ᶠ[𝓝 (n / u)] fun x : ℝ ↦ F x :=
+      eventually_of_mem (Ioi_mem_nhds (by positivity : 0 < (n : ℝ) / u)) fun x h ↦
+        (hF x h).hasImproperLaplace.improperLaplace_eq
+    rw [integral_gammaMeasure_comp_mul_eq hx
+      (eventually_hasLaplace_of_re_gt hF (inv_pos.2 hx)), inv_div, heq.iteratedDeriv_eq,
+      (differentiableOn_of_hasLaplace_re_gt hF).iteratedDeriv_comp_ofReal
+        (isOpen_lt continuous_const Complex.continuous_re) n (div_pos (by positivity) hu),
+      ← Complex.coe_smul, smul_smul]
+    push_cast
+    rfl
+  have hratio : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ) / n) atTop (𝓝 1) := by
+    simpa [add_comm] using tendsto_add_mul_div_add_mul_atTop_nhds (1 : ℝ) 0 1 one_ne_zero
+  refine le_of_tendsto_of_tendsto ((hlim hs).sub (hlim ht)).norm
+    (by simpa only [one_mul] using hratio.mul_const (K * ‖s - t‖)) ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn'
+  have hn : (0 : ℝ) < n := by positivity
   -- The average of shape `n + 1` is `(n + 1) * K`-Lipschitz in the dilation factor.
   have h := (convex_Ioi (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
     (C := (n + 1 : ℕ) * K)
     (fun u hu ↦ (hasDerivAt_integral_gammaMeasure_comp_mul hr n hu).hasDerivWithinAt)
     (fun u hu ↦ ?_) (div_pos ht hn) (div_pos hs hn)
-  · rwa [← sub_div, norm_div, Real.norm_of_nonneg hn.le, mul_comm _ (K : ℝ), mul_assoc,
-      mul_div_cancel₀ _ hn.ne'] at h
+  · rw [← sub_div, norm_div, Real.norm_of_nonneg hn.le] at h
+    exact h.trans_eq (by ring)
   · rw [mem_Ioi] at hu
     rw [mul_smul, norm_neg_one_pow_smul, norm_smul_of_nonneg (by positivity), mul_assoc]
     gcongr
@@ -293,7 +313,8 @@ theorem _root_.LipschitzOnWith.widderNorm_le_iff_lipschitzOnWith [CompleteSpace 
     (hΦ : LipschitzOnWith K₀ Φ (Ici 0)) (hΦ0 : Φ 0 = 0)
     (hr : ∀ x : ℝ, 0 < x → HasLaplace Φ x ((x : ℂ)⁻¹ • r x)) (K : ℝ≥0) :
     widderNorm r ≤ K ↔ LipschitzOnWith K Φ (Ici 0) :=
-  ⟨hΦ.lipschitzOnWith_of_widderNorm_le hr, fun h ↦ h.widderNorm_le_of_lipschitzOnWith hΦ0 hr⟩
+  ⟨hΦ.continuousOn.lipschitzOnWith_of_widderNorm_le hr,
+    fun h ↦ h.widderNorm_le_of_lipschitzOnWith hΦ0 hr⟩
 
 /-- If `r x = x * (𝓛Φ)(x)` for `x > 0`, for some `Φ` that is Lipschitz on `[0, ∞)` with `Φ 0 = 0`,
 then `r` has finite Widder norm. -/
