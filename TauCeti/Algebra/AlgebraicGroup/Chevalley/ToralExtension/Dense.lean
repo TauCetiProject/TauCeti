@@ -53,6 +53,9 @@ root subgroups of `D` and by `T`. The proof uses the density of the big cell in 
 * `ToralExtension.ker_genericBigCellPoint`: the defining ideal of `G` is the kernel of evaluation at
   the generic point.
 * `ToralExtension.bigCellEval_injective`: the coordinate ring of `G` embeds in that of its big cell.
+* `ToralExtension.pointsInclusion_bigCellMul_mul_torusPoints` and
+  `ToralExtension.exists_pointsInclusion_mul_torusPoints_eq_bigCellMul`: the big cell of `G` is the
+  product of the big cell of `D` and `T`.
 * `ToralExtension.isDomain_coordinateHopfAlgebra`: the coordinate ring of `G` is an integral domain.
 
 ## References
@@ -192,7 +195,7 @@ private theorem eval_bigCellMul_eq_zero {A : Type v} [CommRing A] [Algebra ℤ A
   rw [hx, map_zero]
 
 /-- The product of a big-cell point of `D` and a point of the larger torus is in the big cell. -/
-private theorem pointsInclusion_bigCellMul_mul_torusPoints {A : Type v} [CommRing A]
+theorem pointsInclusion_bigCellMul_mul_torusPoints {A : Type v} [CommRing A]
     (y : D.negativePoints A × ((Fin t.rank → Aˣ) × D.positivePoints A)) (s : κ → Aˣ) :
     E.pointsInclusion A (D.bigCellMul A y) * E.torusPoints A s ∈ Set.range (E.bigCellMul A) := by
   classical
@@ -207,6 +210,16 @@ private theorem pointsInclusion_bigCellMul_mul_torusPoints {A : Type v} [CommRin
     simp only [torusCharacter_inv, Units.mul_inv_cancel_left]
   simp only [bigCellMul_apply, D.bigCellMul_apply, map_mul, pointsInclusion_torusPoints, mul_assoc,
     h]
+
+/-- A point of the big cell is the product of a point of `D` and a point of the larger torus. -/
+theorem exists_pointsInclusion_mul_torusPoints_eq_bigCellMul {A : Type*} [CommRing A]
+    (x : D.negativePoints A × ((κ → Aˣ) × D.positivePoints A)) :
+    ∃ g : D.points A, E.pointsInclusion A g * E.torusPoints A x.2.1 = E.bigCellMul A x := by
+  obtain ⟨a, -, hp⟩ := D.exists_rootProd_eq x.1.property x.2.2.property
+  refine ⟨x.1 * D.rootProd (t.posRootList ht) A fun γ =>
+    (torusCharacter x.2.1 (E.root γ) : A) * a γ, ?_⟩
+  rw [map_mul, mul_assoc, ← torusPoints_mul_pointsInclusion_rootProd, hp, bigCellMul_apply,
+    mul_assoc]
 
 private theorem map_coe_torusPoints {A : Type v} {B : Type w} [CommRing A] [CommRing B]
     (f : A →+* B) (s : κ → Aˣ) :

@@ -56,6 +56,8 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
   divided powers are eigenvectors of the larger torus.
 * `ToralExtension.ext`: a toral extension is determined by its weights.
 * `ToralExtension.restrict_root`: the roots of the larger torus restrict to the roots of `D`.
+* `ToralExtension.restrict_surjective`: every character of the torus of `D` extends to the larger
+  torus.
 * `ToralExtension.pointsInclusion_torusPoints`: the larger torus contains the torus of `D`.
 * `ToralExtension.torusPoints_mul_pointsInclusion_rootSubgroupPoints`: the action of the
   larger torus on the root subgroups.
@@ -110,6 +112,13 @@ namespace ToralExtension
 variable {D : ChevalleyDatum t ht} {κ : Type} (E : D.ToralExtension κ)
 
 attribute [simp] restrict_weight
+
+/-- Every character of the torus of `D` extends to the larger torus. -/
+theorem restrict_surjective : Function.Surjective E.restrict := by
+  rw [← LinearMap.range_eq_top, eq_top_iff, ← D.span_range_coordinateWeight_eq_top,
+    Submodule.span_le]
+  rintro _ ⟨j, rfl⟩
+  exact ⟨_, E.restrict_weight j⟩
 
 /-! ### The roots -/
 

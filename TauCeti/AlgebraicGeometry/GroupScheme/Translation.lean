@@ -40,6 +40,8 @@ and a closed map when `T` is universally closed over `S`.
   respectively closed, when `T` is universally open, respectively universally closed, over `S`.
 * `TauCeti.AlgebraicGeometry.isOpen_range_toUnit_comp_mul_left_iff`: the image of `x * f` is open if
   and only if the image of `f` is, for a morphism `f` to `G` and an `S`-point `x` of `G`.
+* `TauCeti.AlgebraicGeometry.exists_comp_leftTranslation_hom_left_eq_iff`: a point `p` of `G`
+  factors through the translate of `f` by `x` if and only if `x⁻¹ * p` factors through `f`.
 -/
 
 public section
@@ -117,5 +119,15 @@ theorem isOpen_range_toUnit_comp_mul_left_iff {X : Over S} (x : 𝟙_ (Over S) �
       ContinuousMap.coe_comp, Set.range_comp]
   rw [h]
   exact (leftTranslation x).hom.left.isOpenEmbedding.isOpen_iff_image_isOpen.symm
+
+/-- **Factorization through a translate**: a `T`-point `p` of `G` factors through the translate by
+an `S`-point `x` of a morphism of schemes `f : X ⟶ G` exactly when `x⁻¹ * p` factors through `f`. -/
+theorem exists_comp_leftTranslation_hom_left_eq_iff {X : Scheme.{u}} {T : Over S}
+    (f : X ⟶ G.left) (x : 𝟙_ (Over S) ⟶ G) (p : T ⟶ G) :
+    (∃ q : T.left ⟶ X, q ≫ f ≫ (leftTranslation x).hom.left = p.left) ↔
+      ∃ q : T.left ⟶ X, q ≫ f = ((toUnit T ≫ x)⁻¹ * p).left := by
+  have h : ((toUnit T ≫ x)⁻¹ * p).left ≫ (leftTranslation x).hom.left = p.left := by
+    rw [← Over.comp_left, comp_leftTranslation_hom, mul_inv_cancel_left]
+  simp only [← h, ← Category.assoc, cancel_mono]
 
 end TauCeti.AlgebraicGeometry

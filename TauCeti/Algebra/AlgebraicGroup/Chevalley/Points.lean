@@ -19,7 +19,6 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Multiplication
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.RankOne
 import TauCeti.RingTheory.Spectrum.Prime.Point
 import TauCeti.RingTheory.Valuation.Center
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Points of a Chevalley group scheme over local rings
@@ -212,39 +211,25 @@ private theorem map_residueField_universalPoint_mem
     (D.pointsPresentation _).map (D.pointsPresentation p.ResidueField)
         (algebraMap D.coordinateHopfAlgebra p.ResidueField) D.universalPoint ∈
       D.extendedElementarySubgroup p.ResidueField := by
-  have he := D.map_evalRingHom_universalPoint D.genericBigCellPoint
   have he' : Function.Injective (D.evalRingHom D.genericBigCellPoint) := by
     simpa only [evalRingHom_eq_mulEquiv_symm, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
       D.ofConv_symm_genericBigCellPoint_injective
-  set e := D.evalRingHom D.genericBigCellPoint
   let L := FractionRing t.BigCellCoordinateRing
-  let j : D.coordinateHopfAlgebra →+* L := (algebraMap t.BigCellCoordinateRing L).comp e
+  let j : D.coordinateHopfAlgebra →+* L :=
+    (algebraMap t.BigCellCoordinateRing L).comp (D.evalRingHom D.genericBigCellPoint)
   have hj : Function.Injective j :=
     (IsFractionRing.injective t.BigCellCoordinateRing L).comp he'
-  obtain ⟨V, hV, hp⟩ := j.exists_valuationSubring_mem_and_mem_nonunits_iff p
+  obtain ⟨V, φ, ψ, hφ, hψ⟩ := j.exists_valuationSubring_comp_algebraMap_residueField_eq p
     (by rw [(RingHom.injective_iff_ker_eq_bot j).mp hj]; exact bot_le)
-  let jV : D.coordinateHopfAlgebra →+* V := j.codRestrict V.toSubring hV
-  -- For this algebra structure `algebraMap` is `j` by definition, so `hV` and `hp` give the centre.
-  let := j.toAlgebra
-  have hc : V.IsCenteredAt p := ⟨hV, hp⟩
-  have hcomp : hc.residueFieldMap.comp (algebraMap D.coordinateHopfAlgebra p.ResidueField) =
-      (IsLocalRing.residue V).comp jV := RingHom.ext hc.residueFieldMap_algebraMap
-  rw [← D.map_mem_extendedElementarySubgroup_iff hc.residueFieldMap, ← MonoidHom.comp_apply,
-    ← GeneralLinear.IntegralPointsPresentation.map_comp, hcomp,
+  rw [← D.map_mem_extendedElementarySubgroup_iff ψ, ← MonoidHom.comp_apply,
+    ← GeneralLinear.IntegralPointsPresentation.map_comp, hψ,
     GeneralLinear.IntegralPointsPresentation.map_comp _ (D.pointsPresentation V)]
   refine D.map_extendedElementarySubgroup_le _ (Subgroup.mem_map_of_mem _
     (D.mem_extendedElementarySubgroup_of_map_mem V L ?_))
   -- Over the function field the universal point is the generic point of the big cell.
-  have hgen : (D.pointsPresentation V).map (D.pointsPresentation L) (algebraMap V L)
-      ((D.pointsPresentation _).map (D.pointsPresentation V) jV D.universalPoint) =
-      (D.pointsPresentation _).map (D.pointsPresentation L)
-        (algebraMap t.BigCellCoordinateRing L) D.genericBigCellPoint := by
-    rw [← he, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
-      ← GeneralLinear.IntegralPointsPresentation.map_comp,
-      ← GeneralLinear.IntegralPointsPresentation.map_comp]
-    -- Both homomorphisms are `j`, since `jV` is `j` with its codomain restricted to `V`.
-    rfl
-  rw [hgen]
+  rw [← MonoidHom.comp_apply, ← GeneralLinear.IntegralPointsPresentation.map_comp, hφ,
+    GeneralLinear.IntegralPointsPresentation.map_comp _ (D.pointsPresentation _),
+    MonoidHom.comp_apply, map_evalRingHom_universalPoint]
   obtain ⟨x, hx⟩ := D.map_genericBigCellPoint_mem_range_bigCellMul
     (algebraMap t.BigCellCoordinateRing L)
   rw [← hx]
@@ -303,7 +288,7 @@ theorem extendedElementarySubgroup_eq_top : D.extendedElementarySubgroup A = ⊤
   refine eq_top_iff.mpr fun g _ => ?_
   obtain ⟨w, x, hx⟩ := D.exists_inv_mul_mem_range_bigCellMul A
     (fun w => (D.weylQuotientLift A w).out)
-    (fun w => by rw [QuotientGroup.out_eq', weylSubgroupQuotientMulEquiv_weylQuotientLift]) g
+    (D.weylSubgroupQuotientMulEquiv_mk_out_weylQuotientLift A) g
   rw [← eq_inv_mul_iff_mul_eq.mp hx]
   exact mul_mem
     (D.weylSubgroup_le_extendedElementarySubgroup A (D.weylQuotientLift A w).out.property)

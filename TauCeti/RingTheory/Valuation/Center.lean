@@ -60,6 +60,9 @@ centre of `c • A` is `τ(P)`.
   on a localization of `B` at a submonoid disjoint from `P`.
 * `ValuationSubring.IsCenteredAt.residueFieldMap`: the embedding `κ(P) → κ(A)` of the residue field
   at the centre into the residue field of `A`.
+* `RingHom.exists_valuationSubring_comp_algebraMap_residueField_eq`: a ring map `B → L` to a field
+  specializes along a valuation subring of `L` to `B → κ(P)`, for every prime `P` containing its
+  kernel, up to an extension of `κ(P)`.
 * `ValuationSubring.IsCenteredAt.smul`: the centre of `g • A` is `g • P`.
 * `ValuationSubring.IsCenteredAt.ringEquiv_smul`: for a ring automorphism `c` of `L` restricting
   to `τ` on `B`, the centre of `c • A` is `τ(P)`.
@@ -432,6 +435,21 @@ theorem residueFieldMap_algebraMap [P.IsPrime] (h : A.IsCenteredAt P) (b : B) :
     h.residueFieldMap (algebraMap B P.ResidueField b) =
       IsLocalRing.residue A ⟨algebraMap B L b, h.algebraMap_mem b⟩ :=
   Ideal.ResidueField.lift_algebraMap _ _ _ _ _
+
+omit [Algebra B L] in
+/-- **Specialization along a valuation ring**: let `j : B →+* L` be a ring map to a field and
+`P` a prime of `B` containing its kernel. For some valuation subring `A` of `L`, the map `j` factors
+through a map `φ : B →+* A`, and `φ` followed by reduction to the residue field `κ(A)` factors
+through the residue field `κ(P)`. -/
+theorem _root_.RingHom.exists_valuationSubring_comp_algebraMap_residueField_eq (j : B →+* L)
+    (P : Ideal B) [P.IsPrime] (hP : RingHom.ker j ≤ P) :
+    ∃ (A : ValuationSubring L) (φ : B →+* A) (ψ : P.ResidueField →+* IsLocalRing.ResidueField A),
+      (algebraMap A L).comp φ = j ∧
+        ψ.comp (algebraMap B P.ResidueField) = (IsLocalRing.residue A).comp φ := by
+  let := j.toAlgebra
+  obtain ⟨A, h⟩ := P.exists_valuationSubring_isCenteredAt (L := L) hP
+  exact ⟨A, (algebraMap B L).codRestrict A h.algebraMap_mem, h.residueFieldMap,
+    RingHom.ext fun _ ↦ (rfl), RingHom.ext h.residueFieldMap_algebraMap⟩
 
 section Action
 

@@ -126,6 +126,21 @@ theorem map_injective (P : IntegralPointsPresentation n I A)
   mapHopfIdealPointsSubgroupCongr_injective n I P.property Q.property
     (φ := f.toIntAlgHom) (by rwa [RingHom.toIntAlgHom_coe])
 
+/-- An injective homomorphism of value rings detects presented points: an invertible matrix over `A`
+is a presented point as soon as its image over `B` is. -/
+theorem map_mem_iff_of_injective (P : IntegralPointsPresentation n I A)
+    (Q : IntegralPointsPresentation n I B) {f : A →+* B} (hf : Function.Injective f)
+    {g : Matrix.GeneralLinearGroup (Fin n) A} :
+    Matrix.GeneralLinearGroup.map f g ∈ Q.val ↔ g ∈ P.val := by
+  refine ⟨fun hg => ?_, fun hg => P.coe_map Q f ⟨g, hg⟩ ▸ (P.map Q f ⟨g, hg⟩).property⟩
+  have hf' : Function.Injective f.toIntAlgHom := by rwa [RingHom.toIntAlgHom_coe]
+  have h : Matrix.GeneralLinearGroup.map f g ∈ hopfIdealPointsSubgroup n I B ⊓
+      (Matrix.GeneralLinearGroup.map (n := Fin n) (f.toIntAlgHom : A →+* B)).range :=
+    ⟨Q.property ▸ hg, g, rfl⟩
+  rw [← map_hopfIdealPointsSubgroup_eq_inf_range_of_injective n I hf', ← P.property] at h
+  obtain ⟨g', hg', h⟩ := h
+  exact Matrix.GeneralLinearGroup.map_injective hf h ▸ hg'
+
 /-- An equivalence of value rings induces an equivalence of presented point groups. -/
 def mapEquiv (P : IntegralPointsPresentation n I A) (Q : IntegralPointsPresentation n I B)
     (e : A ≃+* B) : P.val ≃* Q.val :=

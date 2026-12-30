@@ -14,6 +14,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
+import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.RingTheory.Localization.Away.Basic
 
@@ -135,13 +136,10 @@ theorem exists_comp_bigCellTranslateι_eq_iff (n : D.points ℤ)
     (∃ q : Spec (CommRingCat.of A) ⟶ D.blockBigCell ρ, q ≫ D.bigCellTranslateι n = p.left) ↔
       ((D.pointsPresentation ℤ).map (D.pointsPresentation A) (Int.castRingHom A) n)⁻¹ *
         D.schemePointsMulEquiv A p ∈ Set.range (D.bigCellMul A) := by
-  let e := leftTranslation (D.integralSection n)
-  obtain ⟨p, rfl⟩ : ∃ p', p' ≫ e.hom = p := ⟨p ≫ e.inv, by simp only [Category.assoc,
-    Iso.inv_hom_id, Category.comp_id]⟩
-  rw [schemePointsMulEquiv_comp_leftTranslation, inv_mul_cancel_left,
-    ← exists_comp_blockBigCellι_eq_iff]
-  simp only [bigCellTranslateι_def, Over.comp_left, ← Category.assoc]
-  exact exists_congr fun q => cancel_mono e.hom.left
+  rw [bigCellTranslateι_def]
+  refine (AlgebraicGeometry.exists_comp_leftTranslation_hom_left_eq_iff _ _ p).trans ?_
+  refine (D.exists_comp_blockBigCellι_eq_iff _).trans ?_
+  rw [map_mul, map_inv, toUnit_comp_integralSection, MulEquiv.apply_symm_apply]
 
 variable (rep : (t.simplyConnectedRootDatum ht).weylGroup → D.weylSubgroup ℤ)
   (hrep : ∀ w, D.weylSubgroupQuotientMulEquiv ℤ (QuotientGroup.mk (rep w)) = w)
@@ -189,10 +187,8 @@ plus the number of roots. -/
 instance smoothOfRelativeDimension_groupScheme_X_hom :
     SmoothOfRelativeDimension (t.rank + t.numRoots) D.groupScheme.X.hom := by
   let rep w := (D.weylQuotientLift ℤ w).out
-  have hrep w : D.weylSubgroupQuotientMulEquiv ℤ (QuotientGroup.mk (rep w)) = w := by
-    rw [QuotientGroup.out_eq', weylSubgroupQuotientMulEquiv_weylQuotientLift]
   refine IsZariskiLocalAtSource.of_openCover (P := @SmoothOfRelativeDimension _)
-    (D.bigCellOpenCover rep hrep) fun w => ?_
+    (D.bigCellOpenCover rep (D.weylSubgroupQuotientMulEquiv_mk_out_weylQuotientLift ℤ)) fun w => ?_
   -- The members of the cover are the translates by definition.
   have h : SmoothOfRelativeDimension (t.rank + t.numRoots)
       (D.bigCellTranslateι (rep w) ≫ D.groupScheme.X.hom) := by
