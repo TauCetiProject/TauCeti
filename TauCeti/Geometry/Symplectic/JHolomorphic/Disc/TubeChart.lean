@@ -114,25 +114,7 @@ end OpenPartialHomeomorph
 namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℂ F]
-
-/-- The derivative at `(p, 0)` of a map `Φ` on `E × ℂ` that agrees with `ι` along `E × {0}` near
-`p`, and whose slice `w ↦ Φ (p, w)` solves the Cauchy–Riemann equation at `0` for the standard
-structure with first jet `ξ₀`, is the linear model `(v, ζ) ↦ ι v + ζ ξ₀`. -/
-private theorem hasFDerivAt_mk_zero_of_cauchyRiemann {Φ : E × ℂ → F} {ι : E →L[ℝ] F} {ξ₀ : F}
-    {p : E} (hΦ : DifferentiableAt ℝ Φ (p, 0)) (hι : (fun x ↦ Φ (x, 0)) =ᶠ[𝓝 p] ι)
-    (hξ : fderiv ℝ (fun w ↦ Φ (p, w)) 0 1 = ξ₀)
-    (hCR : fderiv ℝ (fun w ↦ Φ (p, w)) 0 1 + I • fderiv ℝ (fun w ↦ Φ (p, w)) 0 I = 0) :
-    HasFDerivAt Φ (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀)) (p, 0) := by
-  have hslice : DifferentiableAt ℝ (fun w ↦ Φ (p, w)) 0 := hΦ.comp 0 (by fun_prop)
-  have hD := (hslice.hasFDerivAt_smulRight_of_cauchyRiemann hCR).fderiv
-  have hfst : fderiv ℝ (fun x ↦ Φ (x, 0)) p = ι := hι.fderiv_eq.trans ι.fderiv
-  convert hΦ.hasFDerivAt using 1
-  refine ContinuousLinearMap.ext fun q ↦ ?_
-  rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hΦ, hfst, hD, hξ]
-  simp
-
-variable [FiniteDimensional ℂ F]
+  [NormedSpace ℂ F] [FiniteDimensional ℂ F]
 
 /-- The tube map of
 `TauCeti.exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_isOpen_image` on a tube
@@ -222,7 +204,8 @@ theorem exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq
     have hp0 : (p, (0 : ℂ)) ∈ S := ⟨hp, mem_ball_self hr⟩
     obtain ⟨hι, hξ, hJp⟩ := hzero p hp
     rw [hecoe]
-    refine ⟨hι, hJp, hasFDerivAt_mk_zero_of_cauchyRiemann (hd _ hp0) ?_ hξ ?_⟩
+    refine ⟨hι, hJp, (hd _ hp0).hasFDerivAt_coprod_smulRight_of_cauchyRiemann
+      (ι.hasFDerivAt.congr_of_eventuallyEq ?_) hξ ?_⟩
     · filter_upwards [isOpen_ball.mem_nhds hp] with x hx using (hzero x hx).1
     · simpa [hι, hJp] using (hdisc _ hp0).2
   · -- The vertical discs.

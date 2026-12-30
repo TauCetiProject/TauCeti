@@ -418,7 +418,7 @@ private theorem exists_forall_multAt (A : PositiveCohomologyAssignment J Z)
     exact MultAt.unique hy' (hm y' hy'R).self_of_nhds (hB y' hy'R) (hRZ hy'R)
   exact ⟨m y₀, fun y hy ↦ hR.constant hcont hy hy₀ ▸ (hm y hy).self_of_nhds⟩
 
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [I.Boundaryless]
+variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless]
 
 /-- The multiplicity along a nonempty connected sheet is positive, since both assignments are
 positive on a small pseudoholomorphic disc through a point of the sheet. -/

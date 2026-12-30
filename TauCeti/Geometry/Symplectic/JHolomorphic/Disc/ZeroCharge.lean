@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Rescaling
 import TauCeti.Analysis.Calculus.FDeriv.Comp
-import TauCeti.Analysis.Complex.CauchyRiemann.Derivative
 
 /-!
 # Zero charges of pseudoholomorphic discs through a regular zero
@@ -85,19 +84,6 @@ open scoped Complex.UnitDisc
 namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-/-- **The first jet of a pseudoholomorphic disc at a point where the structure is standard.** If
-`u` solves `∂ₛu + J(u) ∂ₜu = 0` at `z` and `J(u z)` is multiplication by `i`, then the real
-derivative of `u` at `z` is complex linear: `du(z) w = w • ∂ₛu(z)`. -/
-theorem fderiv_eq_restrictScalars_toSpanSingleton_of_add_apply_eq_zero {u : ℂ → F}
-    {J : F → F →L[ℝ] F} {z : ℂ} (hJ : ∀ v, J (u z) v = I • v)
-    (hu : fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :
-    fderiv ℝ u z =
-      (ContinuousLinearMap.toSpanSingleton ℂ (fderiv ℝ u z 1)).restrictScalars ℝ := by
-  rw [hJ] at hu
-  by_cases h : DifferentiableAt ℝ u z
-  · exact (h.hasFDerivAt_smulRight_of_cauchyRiemann hu).fderiv.trans (by ext; simp)
-  · simp [fderiv_zero_of_not_differentiableAt h]
 
 section PrescribedDirection
 

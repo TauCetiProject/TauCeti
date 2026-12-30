@@ -13,8 +13,8 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
+import TauCeti.Geometry.Symplectic.JHolomorphic.AffineFrame.HausdorffMeasure
 import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
-import TauCeti.MeasureTheory.Measure.Hausdorff.LocalInverse
 import TauCeti.Order.Interval.Finite
 
 /-!
@@ -61,7 +61,8 @@ The same holds through any point `p` of a finite-dimensional real normed space o
 least `4`, for a structure of class `C²` near `p` that need not be standard there
 (`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_le_finrank`):
 a real-linear frame `Φ : ℂⁿ → E` with `J(p) Φ = Φ i` reads `J` near `p` as a structure on `ℂⁿ`
-standard at `0`, and the affine map `x ↦ p + Φ x` carries the disc found there back. This is the
+standard at `0`, and the affine map `x ↦ p + Φ x` carries the disc found there back
+(`ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeasure_ne_top`). This is the
 form in which the disc is read in a chart of an almost complex manifold.
 
 ## Main results
@@ -70,7 +71,8 @@ form in which the disc is read in a chart of an almost complex manifold.
   `‖ξ‖ ≤ 1`, that are differentiable on a disc, with derivatives uniformly close to those of the
   complex lines `w ↦ w ξ`, and likewise for the differences `u_ξ - u_{ξ'}`.
 * `TauCeti.norm_sub_add_mul_norm_sub_le_mul_norm_sub`: the pencil of the maps `u_ξ` of such a
-  family with parameters `ξ = (ξ₀ + s η) / 2` is antilipschitz in `(s, z)` on `ρ ≤ |z| < ε`.
+  family with parameters `ξ = (ξ₀ + s η) / 2`, `|s| < 1/2`, is antilipschitz in `(s, z)` on
+  `ρ ≤ |z| < ε` for every `ρ > 0`, if the family is within `κ ≤ 1/16` of the complex lines.
 * `TauCeti.IsNearLinearDiscFamily.exists_ne_zero_forall_norm_le_of_mem`: in such a family, some
   `u_ξ` with nonzero parameter `‖ξ‖ < 1` meets `Z` in countably many points and misses it on an
   annulus.
@@ -79,9 +81,6 @@ form in which the disc is read in a chart of an almost complex manifold.
   measure near `0` is countable and lies in a closed disc of radius less than `1`.
 * `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_le_finrank`:
   the same through any point of a real chart of dimension at least `4`.
-* `ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeasure_ne_top`:
-  the affine coordinates at a point `p` used for this, in which `J` is standard at the centre and
-  the preimage of a set of finite Hausdorff measure near `p` has finite Hausdorff measure on a ball.
 
 ## References
 
@@ -353,7 +352,7 @@ radius `r`, together with `ρ < 1` such that every `z` in the unit disc with `u(
 `‖z‖ ≤ ρ`; moreover there are only countably many such `z`. So the restriction of `u` to the unit
 disc is a nonconstant `J`-holomorphic disc through `0` whose preimage of `Z` is countable and lies
 in a compact subdisc. -/
-theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteDimensional ℂ F]
+theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem
     [MeasurableSpace F] [BorelSpace F] (hF : 2 ≤ finrank ℂ F) {J : F → F →L[ℝ] F}
     (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) {Z : Set F} {r : ℝ} (hr : 0 < r)
@@ -362,6 +361,7 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteD
       (∀ z ∈ ball (0 : ℂ) R, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) ∧
       MapsTo u (ball 0 R) (ball 0 r) ∧ (ball 0 1 ∩ u ⁻¹' Z).Countable ∧
         ∃ ρ < 1, ∀ z ∈ ball (0 : ℂ) 1, u z ∈ Z → ‖z‖ ≤ ρ := by
+  have : FiniteDimensional ℂ F := Module.finite_of_finrank_pos (by omega)
   -- The discs `u_ξ` through `0`, within `1/16` of complex lines, and one of them meeting `Z` only
   -- within radius `ρ₁` inside the disc of radius `ρ₂`.
   obtain ⟨ε₀, hε₀, u, hu, -, hjet⟩ :=
@@ -406,41 +406,6 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteD
     rw [le_div_iff₀ hρ₂, mul_comm]
     rwa [norm_smul, Real.norm_of_nonneg hρ₂.le] at hz
 
-/-- **Adapted affine coordinates at a point, with a set of finite Hausdorff measure.** Let
-`J : E → (E →L[ℝ] E)`, on a finite-dimensional real normed space `E`, be of class `C^m` near `p`
-with `J(x)² = -1` near `p`, and let `Z ⊆ E` have finite `d`-dimensional Hausdorff measure, `d ≥ 0`,
-in the ball of radius `r > 0` about `p`. In a frame `Φ : ℂⁿ → E` as in
-`ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg`, the structure `J'`
-read through the affine chart `x ↦ p + Φ x` is of class `C^m` near `0`, standard at `0`, and squares
-to `-1` near `0`, and the chart carries solutions of the Cauchy–Riemann equation for `J'` to
-solutions for `J`. Moreover the chart maps some ball about `0` into the ball about `p`, and the
-preimage of `Z` has finite `d`-dimensional Hausdorff measure in it. -/
-theorem _root_.ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeasure_ne_top
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] {J : E → E →L[ℝ] E} {p : E} {m : WithTop ℕ∞}
-    (hJ : ContDiffAt ℝ m J p) (hJJ : ∀ᶠ x in 𝓝 p, ∀ v, J x (J x v) = -v) {Z : Set E} {r d : ℝ}
-    (hr : 0 < r) (hd : 0 ≤ d) (hZ : μH[d] (Z ∩ ball p r) ≠ ∞) :
-    ∃ (n : ℕ) (Φ : EuclideanSpace ℂ (Fin n) ≃L[ℝ] E)
-      (J' : EuclideanSpace ℂ (Fin n) → EuclideanSpace ℂ (Fin n) →L[ℝ] EuclideanSpace ℂ (Fin n)),
-      ContDiffAt ℝ m J' 0 ∧ (∀ v, J' 0 v = I • v) ∧ (∀ᶠ x in 𝓝 0, ∀ v, J' x (J' x v) = -v) ∧
-      (∀ (u : ℂ → EuclideanSpace ℂ (Fin n)) (z : ℂ),
-        fderiv ℝ (fun w ↦ p + Φ (u w)) z = (Φ : EuclideanSpace ℂ (Fin n) →L[ℝ] E) ∘L
-          fderiv ℝ u z ∧
-        (fderiv ℝ u z 1 + J' (u z) (fderiv ℝ u z I) = 0 →
-          fderiv ℝ (fun w ↦ p + Φ (u w)) z 1 +
-            J (p + Φ (u z)) (fderiv ℝ (fun w ↦ p + Φ (u w)) z I) = 0)) ∧
-      ∃ r' > 0, MapsTo (fun x ↦ p + Φ x) (ball 0 r') (ball p r) ∧
-        μH[d] ((fun x ↦ p + Φ x) ⁻¹' Z ∩ ball 0 r') ≠ ∞ := by
-  obtain ⟨n, Φ, J', hΦJ, hJ', hJ'0, htr⟩ :=
-    hJ.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg hJJ.self_of_nhds
-  refine ⟨n, Φ, J', hJ', hJ'0, ?_, htr,
-    Φ.exists_pos_mapsTo_ball_and_hausdorffMeasure_preimage_inter_ne_top hr hd hZ⟩
-  have hA : Tendsto (fun x ↦ p + Φ x) (𝓝 0) (𝓝 p) := by
-    have h : Continuous fun x ↦ p + Φ x := by fun_prop
-    exact h.tendsto' 0 p (by simp)
-  filter_upwards [hA.eventually hJJ] with x hx v
-  exact Φ.injective (by rw [hΦJ, hΦJ, hx, map_neg])
-
 /-- **A pseudoholomorphic disc through any point of a real chart.** Let `E` be a finite-dimensional
 real normed space of dimension at least `4`, such as a chart of an almost complex four-manifold,
 and let `J : E → (E →L[ℝ] E)` be of class `C²` near `p`, with `J(x)² = -1` near `p`. Let `Z ⊆ E`
@@ -454,14 +419,15 @@ be standard at `p`: a real-linear frame `ℂⁿ → E` carrying `i` to `J(p)`
 (`ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg`) reduces to that
 case. -/
 theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_le_finrank
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] (hE : 4 ≤ finrank ℝ E) {J : E → E →L[ℝ] E} {p : E}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (hE : 4 ≤ finrank ℝ E) {J : E → E →L[ℝ] E} {p : E}
     (hJ : ContDiffAt ℝ 2 J p) (hJJ : ∀ᶠ x in 𝓝 p, ∀ v, J x (J x v) = -v) {Z : Set E} {r : ℝ}
     (hr : 0 < r) (hZ : μH[2] (Z ∩ ball p r) ≠ ∞) :
     ∃ R > 1, ∃ u : ℂ → E, ContDiffOn ℝ 1 u (ball 0 R) ∧ u 0 = p ∧ fderiv ℝ u 0 1 ≠ 0 ∧
       (∀ z ∈ ball (0 : ℂ) R, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) ∧
       MapsTo u (ball 0 R) (ball p r) ∧ (ball 0 1 ∩ u ⁻¹' Z).Countable ∧
         ∃ ρ < 1, ∀ z ∈ ball (0 : ℂ) 1, u z ∈ Z → ‖z‖ ≤ ρ := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   -- A complex frame `Φ : ℂⁿ → E` with `J(p) Φ = Φ i`, and `J` read through `x ↦ p + Φ x`.
   obtain ⟨n, Φ, J', hJ', hJ'0, hJJ', htr, r', hr', hAball, hZ'⟩ :=
     hJ.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeasure_ne_top hJJ hr

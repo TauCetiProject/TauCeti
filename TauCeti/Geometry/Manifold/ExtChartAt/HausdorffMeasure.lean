@@ -32,32 +32,31 @@ open Filter MeasureTheory Set
 open scoped Manifold Topology
 
 /-- **Local finiteness of Hausdorff measure in the coordinates of a chart.** Let `e : X → Y` be a
-partial homeomorphism from a real normed space to a manifold without boundary, with `C¹` inverse. If
-the target of `e` lies in the domain of the chart at `y`, and the part of `Z` in it has finite
-`d`-dimensional Hausdorff measure in the extended chart at `y`, then `e⁻¹(Z)` has finite
-`d`-dimensional Hausdorff measure near every point of the source. -/
+partial homeomorphism from a real normed space to a manifold, with `C¹` inverse. If the target of
+`e` lies in the domain of the chart at `y`, and the part of `Z` in it has finite `d`-dimensional
+Hausdorff measure in the extended chart at `y`, then `e⁻¹(Z)` has finite `d`-dimensional Hausdorff
+measure near every point of the source. -/
 theorem OpenPartialHomeomorph.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top
     {X E H Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [MeasurableSpace X] [BorelSpace X]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace Y]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace Y]
     [ChartedSpace H Y] [IsManifold I 1 Y] (e : OpenPartialHomeomorph X Y)
     (he : ContMDiffOn I 𝓘(ℝ, X) 1 e.symm e.target) {Z : Set Y} {y : Y}
     (hy : e.target ⊆ (chartAt H y).source) {d : ℝ} (hd : 0 ≤ d)
     (hZ : μH[d] (extChartAt I y '' (Z ∩ e.target)) ≠ ⊤) {p : X} (hp : p ∈ e.source) :
     ∃ U ∈ 𝓝 p, μH[d] (e ⁻¹' Z ∩ U) ≠ ⊤ := by
-  have hep : e p ∈ (extChartAt I y).source := by simpa using hy (e.map_source hp)
-  have hleft : (extChartAt I y).symm (extChartAt I y (e p)) = e p := (extChartAt I y).left_inv hep
-  -- The inverse of the coordinate expression of `e` is `C¹`, hence Lipschitz near the point.
-  have hg : ContDiffAt ℝ 1 (e.symm ∘ (extChartAt I y).symm) (extChartAt I y (e p)) := by
-    refine ContMDiffAt.contDiffAt (ContMDiffAt.comp (I' := I) _ ?_ ?_)
-    · rw [hleft]
-      exact he.contMDiffAt (e.open_target.mem_nhds (e.map_source hp))
-    · exact (contMDiffOn_extChartAt_symm y).contMDiffAt
-        ((isOpen_extChartAt_target y).mem_nhds ((extChartAt I y).map_source hep))
-  obtain ⟨K, t, ht, hK⟩ := hg.exists_lipschitzOnWith
-  obtain ⟨U, hU, hZU⟩ := hK.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top
-    (f := extChartAt I y ∘ e) ht
-    ((continuousAt_extChartAt' hep).comp (e.continuousAt hp))
+  have hep : e p ∈ (chartAt H y).source := hy (e.map_source hp)
+  -- The inverse of the coordinate expression of `e` is `C¹` on the range of the model, which is
+  -- convex, hence Lipschitz near the point in that range.
+  have hg : ContDiffWithinAt ℝ 1 (e.symm ∘ (extChartAt I y).symm) (range I)
+      (extChartAt I y (e p)) :=
+    ((contMDiffAt_iff_source_of_mem_source hep).1
+      (he.contMDiffAt (e.open_target.mem_nhds (e.map_source hp)))).contDiffWithinAt
+  obtain ⟨K, t, ht, hK⟩ := hg.exists_lipschitzOnWith I.convex_range
+  have hf : Tendsto (extChartAt I y ∘ e) (𝓝 p) (𝓝[range I] (extChartAt I y (e p))) :=
+    tendsto_nhdsWithin_iff.2 ⟨(continuousAt_extChartAt' (by simpa using hep)).comp
+      (e.continuousAt hp), .of_forall fun q ↦ by simp⟩
+  obtain ⟨U, hU, hZU⟩ := hK.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top (hf ht)
     (by
       filter_upwards [e.open_source.mem_nhds hp] with q hq
       have hq' : e q ∈ (extChartAt I y).source := by simpa using hy (e.map_source hq)

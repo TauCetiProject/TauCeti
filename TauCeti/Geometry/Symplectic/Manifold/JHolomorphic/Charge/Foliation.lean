@@ -160,7 +160,7 @@ end Leaves
 
 section Existence
 
-variable {N E H Y : Type*} [NormedAddCommGroup N] [InnerProductSpace ℝ N]
+variable {N E H Y : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H Y] [IsManifold I ∞ Y]
@@ -173,7 +173,7 @@ closed subset of an almost complex manifold `(Y, J)` without boundary, modelled 
 dimension at least `4`, carrying a positive cohomology assignment. Let `y ∈ Y`, with image of
 `Z ∩ U` in the extended chart at `y` of finite two-dimensional Hausdorff measure for some
 neighbourhood `U` of `y`, and let `ρ > 0`. Then there is a foliation `e` of a neighbourhood of
-`y = e (0, 0)` inside `U` by `J`-holomorphic discs, over a given real inner product space `N` of
+`y = e (0, 0)` inside `U` by `J`-holomorphic discs, over a given real normed space `N` of
 dimension `dim E - 2`, whose leaf through `y` meets `Z` at most at `y`, and all of whose leaves meet
 `Z` only at parameters `‖z‖ ≤ ρ`. -/
 theorem exists_isDiscFoliation_and_eq_zero (hE : 4 ≤ finrank ℝ E)
@@ -182,6 +182,7 @@ theorem exists_isDiscFoliation_and_eq_zero (hE : 4 ≤ finrank ℝ E)
     ∃ e : OpenPartialHomeomorph (N × ℂ) Y, IsDiscFoliation J e ∧ e 0 = y ∧ e.target ⊆ U ∧
       (∀ z, ‖z‖ < 1 → e (0, z) ∈ Z → z = 0) ∧
       ∀ w z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ := by
+  have : FiniteDimensional ℝ N := Module.finite_of_finrank_pos (by omega)
   obtain ⟨e₁, h₁, he0, htgt, hcount, ρ₁, hρ₁, hT₁⟩ :=
     exists_isDiscFoliation_and_norm_le (N := N) hE hN J hZc hU hZ
   -- By the integrality of the charges the central leaf meets `Z` in a finite set.
@@ -253,8 +254,8 @@ theorem exists_isDiscFoliation_and_isRoot_iff [MeasurableSpace N] [BorelSpace N]
   · exact_mod_cast (hpos 0).trans_eq (A.natDegree_chargePolynomial_leaves h hfin₀).symm
   · obtain ⟨z, hz⟩ := A.exists_leaves_mem h hZc hρ hT (z₀ := 0) (by simp) hy0 w
     exact ⟨z, z.norm_lt_one, hz⟩
-  · refine h.ae_finite_preimage_leaves ν hZc hρ hT (htgt.trans inter_subset_right)
-      (ne_top_of_le_ne_top hZ ?_)
+  · refine (h.ae_finite_preimage_leaves ν (htgt.trans inter_subset_right)
+      (ne_top_of_le_ne_top hZ ?_)).mono fun w hw ↦ hw (h.isCompact_preimage_leaves hZc hρ hT w)
     rw [hN, Nat.cast_ofNat]
     exact measure_mono (image_mono (inter_subset_inter_right _ (htgt.trans inter_subset_left)))
   · -- The central leaf meets `Z` only at `0`, so `0` is the only root of its polynomial.

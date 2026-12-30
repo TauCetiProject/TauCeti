@@ -9,9 +9,11 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.StandardFrame.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Pencil
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Prod
 import TauCeti.Analysis.Complex.CauchyRiemann.Derivative
-import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
+import TauCeti.Analysis.Complex.LineComplement
+import TauCeti.Geometry.Symplectic.JHolomorphic.AffineFrame.HausdorffMeasure
 
 /-!
 # Charts foliated by pseudoholomorphic discs, one of them meeting a set of finite area countably
@@ -35,7 +37,8 @@ complex inner product space `F` with `J` standard at `p = 0`. There:
   the affine coordinates `y ↦ x + A(x) y` is standard at `y = 0`, for every centre `x` near `0`. So
   `exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add` applies to this
   family of structures, and carrying its discs back by these coordinates gives `J`-holomorphic discs
-  `V_{x, ξ}` with `V_{x, ξ}(0) = x`, jointly `C¹` in the centre, the jet parameter and the point
+  `V_{x, ξ}` with `V_{x, ξ}(0) = x`, for jet parameters `‖ξ‖ ≤ 1`. Each is `C¹`, and for `‖ξ‖ < 1`
+  they are jointly `C¹` in the centre, the jet parameter and the point
   (`ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn`). The parameter `ξ` is the
   first jet in the moving frame: the derivative of `V_{x, ξ}` at `0` in the direction `1` is
   `A(x) ξ`, which is `ξ` itself for `x = 0`.
@@ -50,7 +53,7 @@ complex inner product space `F` with `J` standard at `p = 0`. There:
 ## Main results
 
 * `ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn`: the `J`-holomorphic discs
-  with varying centre, jointly `C¹` in all parameters.
+  with varying centre, for jet parameters `‖ξ‖ ≤ 1`, jointly `C¹` in all parameters for `‖ξ‖ < 1`.
 * `TauCeti.exists_openPartialHomeomorph_cauchyRiemann_slice_and_countable`: a chart at `p` with
   `J`-holomorphic slices, the one through `p` meeting `Z` countably often.
 
@@ -85,7 +88,6 @@ variable {J : F → F →L[ℝ] F}
 private theorem frame_apply_I_smul (hJ0 : ∀ v, J 0 v = I • v) {x : F}
     (hx : ∀ v, J x (J x v) = -v) (v : F) : frame J x (I • v) = J x (frame J x v) :=
   congr($(comp_standardFrame (Φ₁ := .refl ℝ F) (ContinuousLinearMap.ext hx)
-    (ContinuousLinearMap.ext fun v ↦ by simp [hJ0, smul_smul])
     (ContinuousLinearMap.ext fun v ↦ by simp [hJ0])) v).symm
 
 private theorem frame_zero (hJ0 : ∀ v, J 0 v = I • v) : frame J 0 = 1 :=
@@ -103,26 +105,22 @@ private theorem frame_centredStructure {x : F} (hx : IsUnit (frame J x)) (y v : 
 
 variable [CompleteSpace F]
 
-private theorem eventually_isUnit_frame (hJ : ContDiffAt ℝ 3 J 0) (hJ0 : ∀ v, J 0 v = I • v) :
-    ∀ᶠ x in 𝓝 (0 : F), IsUnit (frame J x) := by
-  have h : IsUnit (frame J 0) := frame_zero hJ0 ▸ isUnit_one
-  exact (contDiffAt_standardFrame hJ).continuousAt.eventually (Units.isOpen.mem_nhds h)
+private theorem eventually_isUnit_frame (hJ : ContinuousAt J 0) (hJ0 : ∀ v, J 0 v = I • v) :
+    ∀ᶠ x in 𝓝 (0 : F), IsUnit (frame J x) :=
+  hJ.eventually_isUnit_standardFrame (ContinuousLinearMap.ext fun v ↦ by simp [hJ0, smul_smul])
 
 private theorem contDiffAt_centredStructure (hJ : ContDiffAt ℝ 3 J 0)
     (hJ0 : ∀ v, J 0 v = I • v) : ContDiffAt ℝ 3 (uncurry (centredStructure J)) (0, 0) := by
   have hA : ContDiffAt ℝ 3 (fun q : F × F ↦ frame J q.1) (0, 0) :=
-    ContDiffAt.comp (g := frame J) ((0 : F), (0 : F)) (contDiffAt_standardFrame hJ) contDiffAt_fst
-  have hinv : ContDiffAt ℝ 3 (fun q : F × F ↦ Ring.inverse (frame J q.1)) (0, 0) := by
-    refine ContDiffAt.comp (g := Ring.inverse) ((0 : F), (0 : F)) ?_ hA
-    have h : ContDiffAt ℝ 3 Ring.inverse ((1 : (F →L[ℝ] F)ˣ) : F →L[ℝ] F) :=
-      contDiffAt_ringInverse ℝ 1
-    rwa [Units.val_one, ← frame_zero hJ0] at h
+    ContDiffAt.comp (g := frame J) ((0 : F), (0 : F)) hJ.standardFrame contDiffAt_fst
+  have hinv : ContDiffAt ℝ 3 (fun q : F × F ↦ Ring.inverse (frame J q.1)) (0, 0) :=
+    hA.inverse (by rw [frame_zero hJ0]; exact isUnit_one)
   refine hinv.mul (ContDiffAt.mul ?_ hA)
   refine ContDiffAt.comp ((0 : F), (0 : F)) (by simpa using hJ) ?_
   exact contDiffAt_fst.add (hA.clm_apply contDiffAt_snd)
 
 /-- The structures read in the frames `A(x)`, for `x` near `0`, are standard at the centre. -/
-private theorem eventually_centredStructure_zero_apply (hJ : ContDiffAt ℝ 3 J 0)
+private theorem eventually_centredStructure_zero_apply (hJ : ContinuousAt J 0)
     (hJ0 : ∀ v, J 0 v = I • v) (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) :
     ∀ᶠ x in 𝓝 (0 : F), ∀ v, centredStructure J x 0 v = I • v := by
   filter_upwards [eventually_isUnit_frame hJ hJ0, hJJ] with x hx hJx v
@@ -130,13 +128,13 @@ private theorem eventually_centredStructure_zero_apply (hJ : ContDiffAt ℝ 3 J 
     (by rw [map_zero, add_zero]; exact (frame_apply_I_smul hJ0 hJx v).symm))
 
 /-- The structures read in the frames `A(x)`, for `x` near `0`, square to `-1` near the centre. -/
-private theorem eventually_centredStructure_centredStructure_apply (hJ : ContDiffAt ℝ 3 J 0)
+private theorem eventually_centredStructure_centredStructure_apply (hJ : ContinuousAt J 0)
     (hJ0 : ∀ v, J 0 v = I • v) (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) :
     ∀ᶠ q in 𝓝 ((0 : F), (0 : F)), ∀ v,
       centredStructure J q.1 q.2 (centredStructure J q.1 q.2 v) = -v := by
   have hc : ContinuousAt (fun q : F × F ↦ q.1 + frame J q.1 q.2) (0, 0) :=
-    (contDiffAt_fst.add ((ContDiffAt.comp (g := frame J) ((0 : F), (0 : F))
-      (contDiffAt_standardFrame hJ) contDiffAt_fst).clm_apply contDiffAt_snd)).continuousAt
+    continuousAt_fst.add ((ContinuousAt.comp (g := frame J) (x := ((0 : F), (0 : F)))
+      hJ.standardFrame continuousAt_fst).clm_apply continuousAt_snd)
   filter_upwards [continuousAt_fst.eventually (eventually_isUnit_frame hJ hJ0),
     hc.eventually (by simpa using hJJ)] with q hq hJq v
   exact (ContinuousLinearEquiv.ofUnit hq.unit).injective ((frame_centredStructure hq _ _).trans
@@ -151,17 +149,17 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
 /-- **The `J`-holomorphic discs with varying centre.** For a `C³` almost complex structure `J` near
 `0`, standard at `0`, there are maps `V x ξ` on a common disc of radius `ε`, for `‖x‖ < δ` and
-`‖ξ‖ ≤ 1`, solving `∂ₛu + J(u) ∂ₜu = 0` with `V x ξ 0 = x`, jointly `C¹` in `(x, ξ, z)` for
-`‖ξ‖ < 1`. The parameter `ξ` is the first jet read in a moving frame: the derivative of `V x ξ` at
-`0` in the direction `1` is `A(x) ξ` for the frame `A(x) = (1 - J(x) J(0)) / 2`
-(`TauCeti.standardFrame`), with `A(0) = 1`. The discs through `0` are close to the complex lines
-`z ↦ z ξ` within `κ` (`TauCeti.IsNearLinearDiscFamily`). -/
+`‖ξ‖ ≤ 1`, of class `C¹` and solving `∂ₛu + J(u) ∂ₜu = 0` with `V x ξ 0 = x`. For `‖ξ‖ < 1` they
+are jointly `C¹` in `(x, ξ, z)`. The parameter `ξ` is the first jet read in a moving frame: the
+derivative of `V x ξ` at `0` in the direction `1` is `A(x) ξ` for the frame
+`A(x) = (1 - J(x) J(0)) / 2` (`TauCeti.standardFrame`), with `A(0) = 1`. The discs through `0` are
+close to the complex lines `z ↦ z ξ` within `κ` (`TauCeti.IsNearLinearDiscFamily`). -/
 theorem _root_.ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn
     {J : F → F →L[ℝ] F} (hJ : ContDiffAt ℝ 3 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) {κ : ℝ} (hκ : 0 < κ) :
     ∃ δ > 0, ∃ ε > 0, ∃ V : F → F → ℂ → F,
       IsNearLinearDiscFamily (V 0) ε κ ∧
-      (∀ x ∈ ball (0 : F) δ, ∀ ξ : F, ‖ξ‖ ≤ 1 → V x ξ 0 = x ∧
+      (∀ x ∈ ball (0 : F) δ, ∀ ξ : F, ‖ξ‖ ≤ 1 → ContDiffOn ℝ 1 (V x ξ) (ball 0 ε) ∧ V x ξ 0 = x ∧
         fderiv ℝ (V x ξ) 0 1 = standardFrame J 0 (.refl ℝ F) x ξ ∧
         ∀ z ∈ ball (0 : ℂ) ε, fderiv ℝ (V x ξ) z 1 + J (V x ξ z) (fderiv ℝ (V x ξ) z I) = 0) ∧
       ContDiffOn ℝ 1 (fun q : (F × F) × ℂ ↦ V q.1.1 q.1.2 q.2)
@@ -169,12 +167,12 @@ theorem _root_.ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffO
   have := FiniteDimensional.completeSpace ℂ F
   have hF : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
   have hA0 : frame J 0 = 1 := frame_zero hJ0
-  have hunit := eventually_isUnit_frame hJ hJ0
+  have hunit := eventually_isUnit_frame hJ.continuousAt hJ0
   obtain ⟨δ₀, hδ₀, ε, hε, -, -, u, hu, -, -, hjet, hsmooth⟩ :=
     exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add (n := 1)
       ((contDiffAt_centredStructure hJ hJ0).of_le (by norm_num))
-      (eventually_centredStructure_zero_apply hJ hJ0 hJJ)
-      (eventually_centredStructure_centredStructure_apply hJ hJ0 hJJ) hκ
+      (eventually_centredStructure_zero_apply hJ.continuousAt hJ0 hJJ)
+      (eventually_centredStructure_centredStructure_apply hJ.continuousAt hJ0 hJJ) hκ
   obtain ⟨δ₁, hδ₁, hball⟩ := Metric.eventually_nhds_iff_ball.1
     (hunit.and (hJ.eventually (by simp)))
   have h0 : (0 : F) ∈ closedBall 0 δ₀ := mem_closedBall_self hδ₀.le
@@ -191,11 +189,13 @@ theorem _root_.ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffO
         hz).differentiableAt (isOpen_ball.mem_nhds hz)
     exact (((frame J x).hasFDerivAt.comp z hd.hasFDerivAt).const_add x).fderiv
   refine ⟨min δ₀ δ₁, lt_min hδ₀ hδ₁, ε, hε, fun x ξ z ↦ x + frame J x (u x ξ z), ?_,
-    fun x hx ξ hξ ↦ ⟨?_, ?_, fun z hz ↦ ?_⟩, ?_⟩
+    fun x hx ξ hξ ↦ ⟨?_, ?_, ?_, fun z hz ↦ ?_⟩, ?_⟩
   · beta_reduce
     rw [show (fun ξ z ↦ (0 : F) + frame J 0 (u 0 ξ z)) = u 0 from funext hV0]
     exact ⟨fun ξ hξ ↦ (hu 0 h0 ξ hξ).1.differentiableOn one_ne_zero,
       fun ξ hξ ↦ (hu 0 h0 ξ hξ).2.1, fun ξ hξ ↦ (hu 0 h0 ξ hξ).2.2.2.2, hjet 0 h0⟩
+  · exact contDiffOn_const.add ((frame J x).contDiff.comp_contDiffOn
+      (hu x (ball_subset_closedBall (hsub₀ hx)) ξ hξ).1)
   · simp [(hu x (ball_subset_closedBall (hsub₀ hx)) ξ hξ).2.1]
   · rw [hfd hx hξ (mem_ball_self hε), ContinuousLinearMap.comp_apply,
       (hu x (ball_subset_closedBall (hsub₀ hx)) ξ hξ).2.2.1]
@@ -206,7 +206,7 @@ theorem _root_.ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffO
   · have hfst : ContDiffOn ℝ 1 (fun q : (F × F) × ℂ ↦ q.1.1)
         ((ball 0 (min δ₀ δ₁) ×ˢ ball 0 1) ×ˢ ball 0 ε) := by fun_prop
     have hA : ContDiffOn ℝ 1 (frame J) (ball 0 δ₁) := fun x hx ↦
-      ((contDiffAt_standardFrame (hball x hx).2).of_le (by norm_num)).contDiffWithinAt
+      ((hball x hx).2.standardFrame.of_le (by norm_num)).contDiffWithinAt
     exact hfst.add ((hA.comp hfst fun q hq ↦ hsub₁ hq.1.1).clm_apply
       ((hsmooth one_ne_zero hF).2.mono
         (prod_mono (prod_mono hsub₀ subset_rfl) subset_rfl)))
@@ -250,7 +250,7 @@ private theorem exists_openPartialHomeomorph_slice_and_countable (hF : 2 ≤ fin
   have hg : ContDiffOn ℝ 1 g S := hVC.comp (t := (ball 0 δ ×ˢ ball 0 1) ×ˢ ball 0 ε₀)
     (f := fun q : N × ℂ ↦ ((ι q.1, ξ), q.2)) (by fun_prop)
     fun q hq ↦ ⟨⟨hq.1, mem_ball_zero_iff.2 hξ⟩, hεsub hq.2⟩
-  have hg0 (w : N) (hw : ι w ∈ ball 0 δ) : g (w, 0) = ι w := (hV _ hw ξ hξ.le).1
+  have hg0 (w : N) (hw : ι w ∈ ball 0 δ) : g (w, 0) = ι w := (hV _ hw ξ hξ.le).2.1
   -- At the origin the discs have derivative `z ↦ z ξ` and the centres move along `ι`.
   have hDι : fderiv ℝ (fun w ↦ g (w, 0)) 0 = ι :=
     ((ι.hasFDerivAt (x := 0)).congr_of_eventuallyEq (by
@@ -261,7 +261,7 @@ private theorem exists_openPartialHomeomorph_slice_and_countable (hF : 2 ≤ fin
     have hd : DifferentiableAt ℝ (V 0 ξ) 0 :=
       (hfam.differentiableOn ξ hξ.le).differentiableAt (ball_mem_nhds 0 hε₀)
     rw [hgV]
-    obtain ⟨-, hV1, hCR⟩ := hV 0 (mem_ball_self hδ) ξ hξ.le
+    obtain ⟨-, -, hV1, hCR⟩ := hV 0 (mem_ball_self hδ) ξ hξ.le
     replace hCR := hCR 0 (mem_ball_self hε₀)
     rw [hfam.apply_zero ξ hξ.le, hJ0] at hCR
     simpa [hV1, frame_zero hJ0] using hd.hasFDerivAt_smulRight_of_cauchyRiemann hCR
@@ -271,7 +271,7 @@ private theorem exists_openPartialHomeomorph_slice_and_countable (hF : 2 ≤ fin
   · rw [he]
     simpa [← Prod.mk_zero_zero] using hg0 0 h0S.1
   · rw [he]
-    exact (hV _ (heS hq).1 ξ hξ.le).2.2 _ (hεsub (heS hq).2)
+    exact (hV _ (heS hq).1 ξ hξ.le).2.2.2 _ (hεsub (heS hq).2)
   · simpa [he, g] using hz.2
 
 /-- **A chart foliated by `J`-holomorphic discs, one of them meeting `Z` countably often.** Let `E`
@@ -302,7 +302,7 @@ theorem exists_openPartialHomeomorph_cauchyRiemann_slice_and_countable {E : Type
     (N := N) (by rw [finrank_real_of_complex] at hEF; omega) (hN.trans hEF.symm) hJ' hJ'0 hJJ' hr'
     hZ'
   set A : EuclideanSpace ℂ (Fin n) ≃ₜ E := Φ.toHomeomorph.trans (Homeomorph.addLeft p)
-  have hA (x) : A x = p + Φ x := rfl
+  have hA (x) : A x = p + Φ x := by simp [A]
   have hA' (x : E) : A.symm x = Φ.symm (x - p) := by
     rw [Homeomorph.symm_apply_eq, hA]
     simp

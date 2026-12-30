@@ -95,7 +95,7 @@ pointwise inverse lies in `W^{1,p}_loc` with `J`. -/
 theorem memWkpLoc_ring_inverse_standardFrame {p : ℝ≥0∞} {U : Set ℂ} (hJ : MemWkpLoc p U 1 J)
     (hJc : ContinuousOn J U) (hu : ∀ z ∈ U, IsUnit (standardFrame J z₀ Φ₁ z)) :
     MemWkpLoc p U 1 (fun z => Ring.inverse (standardFrame J z₀ Φ₁ z)) :=
-  (memWkpLoc_standardFrame hJ).ring_inverse (continuousOn_standardFrame hJc) hu
+  (memWkpLoc_standardFrame hJ).ring_inverse hJc.standardFrame hu
 
 /-! ### The reduction to the standard structure -/
 
@@ -323,14 +323,13 @@ theorem memLpLoc_frameCoeff_iff {q : ℝ≥0∞} {U : Set ℂ} (hU : MeasurableS
 
 /-- **Reduction to the standard structure with the standard frame.** Let `V` be
 finite-dimensional, let `p > 2`, let `J` be continuous on an open set `Ω` with `J² = -1` there,
-and let `J(z₀)² = -1` and `J(z₀) Φ₁ = Φ₁ i`. Where the standard frame `Φ` is invertible on `Ω`,
+and let `J(z₀) Φ₁ = Φ₁ i`. Where the standard frame `Φ` is invertible on `Ω`,
 with weak derivative `DΦ ∈ Lᵖ_loc` (which exists when `J ∈ W^{1,p}_loc`, by
 `TauCeti.memWkpLoc_standardFrame`), `ξ` solves `∂ₛξ + J ∂ₜξ + C ξ = 0` weakly on `Ω` exactly when
 `η = Φ⁻¹ ξ` solves `∂ₛη + i ∂ₜη + C' η = 0` with `C' = Φ⁻¹((∂ₛΦ + J ∂ₜΦ) + C Φ)`. -/
 theorem isWeakLinearCauchyRiemannOn_iff_standardFrame [FiniteDimensional ℂ V]
     (hp : 2 < p) (hJc : ContinuousOn J Ω)
     (hJ : ∀ z ∈ Ω, J z ∘L J z = -ContinuousLinearMap.id ℝ V)
-    (h₀ : J z₀ ∘L J z₀ = -ContinuousLinearMap.id ℝ V)
     (hΦ₁ : J z₀ ∘L (Φ₁ : V →L[ℝ] V) = (Φ₁ : V →L[ℝ] V) ∘L (I • ContinuousLinearMap.id ℝ V))
     (hu : ∀ z ∈ Ω, IsUnit (standardFrame J z₀ Φ₁ z))
     (hD : HasWeakFDerivOn volume Ω (standardFrame J z₀ Φ₁) DΦ) (hDp : MemLpLoc p Ω DΦ) :
@@ -338,8 +337,8 @@ theorem isWeakLinearCauchyRiemannOn_iff_standardFrame [FiniteDimensional ℂ V]
       IsWeakLinearCauchyRiemannOn p Ω (fun _ => I • ContinuousLinearMap.id ℝ V)
         (frameCoeff J C (standardFrame J z₀ Φ₁) DΦ)
         (fun z => Ring.inverse (standardFrame J z₀ Φ₁ z) (ξ z)) :=
-  isWeakLinearCauchyRiemannOn_iff_frame hp (continuousOn_standardFrame hJc) hD hDp hu
-    fun z hz => comp_standardFrame (hJ z hz) h₀ hΦ₁
+  isWeakLinearCauchyRiemannOn_iff_frame hp hJc.standardFrame hD hDp hu
+    fun z hz => comp_standardFrame (hJ z hz) hΦ₁
 
 /-! ### Check: a transported structure -/
 
@@ -353,8 +352,7 @@ theorem commute_symm_comp_standardFrame_transportedComplexStructure {Ψ : ℂ �
       (Φ₁ : V →L[ℝ] V) ∘L (I • ContinuousLinearMap.id ℝ V)) (z : ℂ) :
     Commute (I • ContinuousLinearMap.id ℝ V)
       (((Ψ z).symm : V →L[ℝ] V) ∘L standardFrame (transportedComplexStructure Ψ) z₀ Φ₁ z) := by
-  have h := comp_standardFrame (transportedComplexStructure_comp_self z)
-    (transportedComplexStructure_comp_self z₀) hΦ₁
+  have h := comp_standardFrame (transportedComplexStructure_comp_self z) hΦ₁
   ext v
   have hv := congr($h v)
   simp only [comp_apply, transportedComplexStructure_apply, smul_apply, id_apply] at hv
