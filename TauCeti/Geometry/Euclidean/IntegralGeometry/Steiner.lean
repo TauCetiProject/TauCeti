@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.MixedVolume.Minkowski
 
@@ -23,7 +24,7 @@ The polynomial is `TauCeti.steinerPolynomial K`, defined in
 `TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume` as the interpolation polynomial of
 the parallel volume at `ε = 0, 1, …, d`; the formula says that the interpolation is exact. For
 bounded `K` it is the case of two sets, `K` and the unit ball, of Minkowski's theorem on mixed
-volumes (`TauCeti.exists_polynomial_volume_add_smul`). For unbounded convex `K` it holds because
+volumes (`Convex.exists_polynomial_volume_add_smul`). For unbounded convex `K` it holds because
 volumes are read through `volume.real`, for which every parallel set then has volume `0`.
 
 Two properties of the intrinsic volumes follow: `V_0` is `1` on nonempty bounded convex sets, and
@@ -31,12 +32,12 @@ Two properties of the intrinsic volumes follow: `V_0` is `1` on nonempty bounded
 
 ## Main results
 
-* `TauCeti.volume_real_add_closedBall_eq_eval_steinerPolynomial`: the parallel volume of a convex
+* `Convex.volume_real_add_closedBall_eq_eval_steinerPolynomial`: the parallel volume of a convex
   set is the value of its Steiner polynomial.
-* `TauCeti.steiner_formula`: Steiner's formula, in terms of the intrinsic volumes.
-* `TauCeti.intrinsicVolume_zero`: `V_0(K) = 1` for nonempty bounded convex `K`.
-* `TauCeti.steinerPolynomial_smul`: the Steiner polynomial of a dilate.
-* `TauCeti.intrinsicVolume_smul`, `TauCeti.intrinsicVolume_smul_of_nonneg`:
+* `Convex.steiner_formula`: Steiner's formula, in terms of the intrinsic volumes.
+* `Convex.intrinsicVolume_zero`: `V_0(K) = 1` for nonempty bounded convex `K`.
+* `Convex.steinerPolynomial_smul`: the Steiner polynomial of a dilate.
+* `Convex.intrinsicVolume_smul`, `Convex.intrinsicVolume_smul_of_nonneg`:
   `V_j(t • K) = |t| ^ j V_j(K)` for bounded convex `K`, and `t ^ j V_j(K)` for `t ≥ 0`.
 
 ## References
@@ -79,7 +80,7 @@ private theorem coeff_steinerPolynomial_and_volume_real_eq (hK : Convex ℝ K) (
   have hbdd {S : Set E} (hS : IsBounded S) : IsBounded (e '' S) :=
     e.toContinuousLinearMap.lipschitzWith.isBounded_image hS
   -- Minkowski's theorem for `K` and the unit ball gives a polynomial, which is the Steiner one.
-  obtain ⟨p, hdeg, hcoeff, hp⟩ := exists_polynomial_volume_add_smul (hconv hK) (hKne.image e)
+  obtain ⟨p, hdeg, hcoeff, hp⟩ := (hconv hK).exists_polynomial_volume_add_smul (hKne.image e)
     (hbdd hKb) (hconv (convex_closedBall (0 : E) 1)) (hbdd isBounded_closedBall)
   have heval (ε : ℝ) (hε : 0 ≤ ε) : volume.real (K + closedBall (0 : E) ε) = p.eval ε := by
     rw [← hp ε hε, ← hvol, image_add, ← smul_unitClosedBall_of_nonneg hε, image_smul_set]
@@ -92,8 +93,8 @@ private theorem coeff_steinerPolynomial_and_volume_real_eq (hK : Convex ℝ K) (
 /-- **Steiner's formula**, polynomial form: for a convex set `K` and `ε ≥ 0`, the volume of the
 outer parallel set `K + closedBall 0 ε` is the value at `ε` of the Steiner polynomial of `K`. For
 unbounded `K` both sides are `0`, as `volume.real` sends infinite volumes to `0`. -/
-theorem volume_real_add_closedBall_eq_eval_steinerPolynomial (hK : Convex ℝ K) {ε : ℝ}
-    (hε : 0 ≤ ε) :
+theorem _root_.Convex.volume_real_add_closedBall_eq_eval_steinerPolynomial (hK : Convex ℝ K)
+    {ε : ℝ} (hε : 0 ≤ ε) :
     volume.real (K + closedBall (0 : E) ε) = (steinerPolynomial K).eval ε := by
   rcases K.eq_empty_or_nonempty with rfl | hKne
   · simp
@@ -116,14 +117,15 @@ theorem volume_real_add_closedBall_eq_eval_steinerPolynomial (hK : Convex ℝ K)
 /-- **Steiner's formula.** For a convex set `K` in a real inner product space of dimension `d` and
 `ε ≥ 0`, `vol (K + closedBall 0 ε) = ∑_{j ≤ d} ε ^ (d - j) ω_(d - j) V_j(K)`. For unbounded `K`
 both sides are `0`, as `volume.real` sends infinite volumes to `0`. -/
-theorem steiner_formula (hK : Convex ℝ K) {ε : ℝ} (hε : 0 ≤ ε) :
+theorem _root_.Convex.steiner_formula (hK : Convex ℝ K) {ε : ℝ} (hε : 0 ≤ ε) :
     volume.real (K + closedBall (0 : E) ε) = ∑ j ∈ Finset.range (finrank ℝ E + 1),
       ε ^ (finrank ℝ E - j) * (unitBallVolume (finrank ℝ E - j)).toReal *
         intrinsicVolume j K := by
-  rw [volume_real_add_closedBall_eq_eval_steinerPolynomial hK hε, eval_steinerPolynomial]
+  rw [hK.volume_real_add_closedBall_eq_eval_steinerPolynomial hε, eval_steinerPolynomial]
 
 /-- The intrinsic volume `V_0` of a nonempty bounded convex set is `1`. -/
-theorem intrinsicVolume_zero (hK : Convex ℝ K) (hKne : K.Nonempty) (hKb : IsBounded K) :
+theorem _root_.Convex.intrinsicVolume_zero (hK : Convex ℝ K) (hKne : K.Nonempty)
+    (hKb : IsBounded K) :
     intrinsicVolume 0 K = 1 := by
   rw [intrinsicVolume_def, ite_eq_left (Nat.zero_le _), Nat.sub_zero,
     (coeff_steinerPolynomial_and_volume_real_eq hK hKne hKb).1, div_self]
@@ -131,43 +133,47 @@ theorem intrinsicVolume_zero (hK : Convex ℝ K) (hKne : K.Nonempty) (hKb : IsBo
 
 /-- The Steiner polynomial of the dilate `t • K` of a convex set by `t ≠ 0` is
 `|t| ^ d P_K(|t|⁻¹ ε)`, where `P_K` is the Steiner polynomial of `K` and `d` is the dimension. -/
-theorem steinerPolynomial_smul (hK : Convex ℝ K) {t : ℝ} (ht : t ≠ 0) :
+theorem _root_.Convex.steinerPolynomial_smul (hK : Convex ℝ K) {t : ℝ} (ht : t ≠ 0) :
     steinerPolynomial (t • K) =
       C (|t| ^ finrank ℝ E) * (steinerPolynomial K).comp (C |t|⁻¹ * X) := by
   refine steinerPolynomial_eq_of_eval_eq (natDegree_le_iff_degree_le.1 ?_) fun i _ ↦ ?_
-  · refine (natDegree_C_mul_le _ _).trans (natDegree_comp_le.trans ?_)
-    have hX : (C |t|⁻¹ * X).natDegree ≤ 1 := (natDegree_C_mul_le _ _).trans natDegree_X_le
-    exact (Nat.mul_le_mul (natDegree_steinerPolynomial_le K) hX).trans (mul_one _).le
+  · exact (natDegree_C_mul_le _ _).trans
+      ((natDegree_comp_C_mul_X_le _ _).trans (natDegree_steinerPolynomial_le K))
   · have hball : closedBall (0 : E) i = t • closedBall (0 : E) (|t|⁻¹ * i) := by
       rw [smul_closedBall' ht, smul_zero, Real.norm_eq_abs,
         mul_inv_cancel_left₀ (abs_ne_zero.2 ht)]
-    rw [hball, ← smul_add, measureReal_def, Measure.addHaar_smul, abs_pow, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), ← measureReal_def,
-      volume_real_add_closedBall_eq_eval_steinerPolynomial hK (by positivity)]
+    have hvol (S : Set E) : volume.real (t • S) = |t| ^ finrank ℝ E * volume.real S := by
+      simp only [measureReal_def, Measure.addHaar_smul, abs_pow, ENNReal.toReal_mul,
+        ENNReal.toReal_ofReal (by positivity : 0 ≤ |t| ^ finrank ℝ E)]
+    rw [hball, ← smul_add, hvol, hK.volume_real_add_closedBall_eq_eval_steinerPolynomial
+      (by positivity)]
     simp
 
 /-- **Homogeneity of the intrinsic volumes.** For a bounded convex set `K` and a real number `t`,
 `V_j(t • K) = |t| ^ j V_j(K)`. -/
-theorem intrinsicVolume_smul (hK : Convex ℝ K) (hKb : IsBounded K) (j : ℕ) (t : ℝ) :
+theorem _root_.Convex.intrinsicVolume_smul (hK : Convex ℝ K) (hKb : IsBounded K) (j : ℕ) (t : ℝ) :
     intrinsicVolume j (t • K) = |t| ^ j * intrinsicVolume j K := by
   rcases K.eq_empty_or_nonempty with rfl | hKne
   · simp
   rcases eq_or_ne t 0 with rfl | ht
   · rw [zero_smul_set hKne, ← singleton_zero, intrinsicVolume_singleton, abs_zero]
     split_ifs with hj
-    · rw [hj, pow_zero, one_mul, intrinsicVolume_zero hK hKne hKb]
+    · rw [hj, pow_zero, one_mul, hK.intrinsicVolume_zero hKne hKb]
     · rw [zero_pow hj, zero_mul]
   rcases le_or_gt j (finrank ℝ E) with hj | hj
-  · rw [intrinsicVolume_def, ite_eq_left hj, steinerPolynomial_smul hK ht, coeff_C_mul,
-      comp_C_mul_X_coeff, intrinsicVolume_def, ite_eq_left hj, inv_pow, mul_left_comm,
-      ← pow_sub₀ _ (abs_ne_zero.2 ht) (Nat.sub_le _ _), Nat.sub_sub_self hj, mul_comm,
-      mul_div_assoc]
+  · have hpow : |t| ^ finrank ℝ E * |t|⁻¹ ^ (finrank ℝ E - j) = |t| ^ j := by
+      rw [inv_pow, ← pow_sub₀ _ (abs_ne_zero.2 ht) (Nat.sub_le _ _), Nat.sub_sub_self hj]
+    simp only [intrinsicVolume_def, ite_eq_left hj, hK.steinerPolynomial_smul ht, coeff_C_mul,
+      comp_C_mul_X_coeff]
+    rw [← hpow]
+    ring
   · rw [intrinsicVolume_eq_zero_of_finrank_lt hj, intrinsicVolume_eq_zero_of_finrank_lt hj,
       mul_zero]
 
 /-- For a bounded convex set `K` and `t ≥ 0`, `V_j(t • K) = t ^ j V_j(K)`. -/
-theorem intrinsicVolume_smul_of_nonneg (hK : Convex ℝ K) (hKb : IsBounded K) (j : ℕ) {t : ℝ}
+theorem _root_.Convex.intrinsicVolume_smul_of_nonneg (hK : Convex ℝ K) (hKb : IsBounded K)
+    (j : ℕ) {t : ℝ}
     (ht : 0 ≤ t) : intrinsicVolume j (t • K) = t ^ j * intrinsicVolume j K := by
-  rw [intrinsicVolume_smul hK hKb, abs_of_nonneg ht]
+  rw [hK.intrinsicVolume_smul hKb, abs_of_nonneg ht]
 
 end TauCeti

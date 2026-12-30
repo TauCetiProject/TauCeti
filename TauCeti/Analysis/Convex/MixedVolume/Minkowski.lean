@@ -49,7 +49,7 @@ those of the mixed discriminant of positive semidefinite matrices.
 * `TauCeti.integrable_mixedDiscriminant_hessianOperator`: the integrand of that formula is
   integrable.
 * `TauCeti.factorial_mul_volume_sum_smul`: Minkowski's theorem.
-* `TauCeti.exists_polynomial_volume_add_smul`: for bounded convex sets `K ≠ ∅` and `L`, the volume
+* `Convex.exists_polynomial_volume_add_smul`: for bounded convex sets `K ≠ ∅` and `L`, the volume
   of `K + ε • L` is a polynomial in `ε ≥ 0` of degree at most `n` whose coefficient of `ε ^ n` is
   the volume of `L`.
 * `TauCeti.mixedVolume_update_add_smul`: multiadditivity and positive homogeneity.
@@ -330,7 +330,7 @@ open Polynomial in
 /-- **The relative Steiner polynomial.** For bounded convex sets `K` and `L` in `ℝⁿ`, with `K`
 nonempty, the volume of `K + ε • L` is, for `ε ≥ 0`, a polynomial in `ε` of degree at most `n`,
 whose coefficient of `ε ^ n` is the volume of `L`. -/
-theorem exists_polynomial_volume_add_smul {K L : Set (Fin n → ℝ)} (hK : Convex ℝ K)
+theorem _root_.Convex.exists_polynomial_volume_add_smul {K L : Set (Fin n → ℝ)} (hK : Convex ℝ K)
     (hKne : K.Nonempty) (hKb : IsBounded K) (hL : Convex ℝ L) (hLb : IsBounded L) :
     ∃ p : ℝ[X], p.natDegree ≤ n ∧ p.coeff n = volume.real L ∧
       ∀ ε : ℝ, 0 ≤ ε → volume.real (K + ε • L) = p.eval ε := by

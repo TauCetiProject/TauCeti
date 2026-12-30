@@ -22,14 +22,13 @@ interpolating the volume of the outer parallel sets `ε ↦ vol (K + closedBall 
 `d + 1` nodes `ε = 0, 1, …, d`. The **intrinsic volume** `V_j(K) = TauCeti.intrinsicVolume j K`
 is the coefficient of `ε ^ (d - j)` in it, divided by the volume `ω_(d - j)` of the unit ball of
 `ℝ ^ (d - j)`, and is `0` for `j > d`. Both are defined for every set, so that the intersection
-of two convex bodies, which may be empty, needs no case split. They are the classical Steiner
-polynomial and intrinsic volumes only for convex bodies, through Steiner's formula, which is
-`TauCeti.steiner_formula` in `TauCeti.Geometry.Euclidean.IntegralGeometry.Steiner`. For other
-sets their values are a convention of the interpolation: they depend on the choice of the nodes
-`0, 1, …, d`, `volume.real` counts a parallel set of infinite volume as `0`, and they are not the
-additive extension of the intrinsic volumes to polyconvex sets.
+of two convex bodies, which may be empty, needs no case split. For convex bodies these are the
+classical Steiner polynomial and intrinsic volumes. Interpolation is exact for every convex set
+by `Convex.steiner_formula` in `TauCeti.Geometry.Euclidean.IntegralGeometry.Steiner`, with
+`volume.real` counting infinite volumes as `0`. For nonconvex sets the values may depend on the
+nodes and need not agree with the additive extension to polyconvex sets.
 
-Steiner's formula states that for a convex body `K` the parallel volume is a polynomial in
+Steiner's formula states that for a convex set `K` the parallel volume is a polynomial in
 `ε ≥ 0` of degree at most `d`; it is then the Steiner polynomial, and the expansion
 `TauCeti.eval_steinerPolynomial` becomes the classical form
 `vol (K + closedBall 0 ε) = ∑_{j ≤ d} ε ^ (d - j) ω_(d - j) V_j(K)`. The interpolation form of the
@@ -90,11 +89,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- The **Steiner polynomial** of a set `K` in a real inner product space of dimension `d`: the
 polynomial of degree at most `d` interpolating the parallel volume
-`ε ↦ vol (K + closedBall 0 ε)` at the nodes `ε = 0, 1, …, d`. Steiner's formula says that for a
-convex body the parallel volume is a polynomial of degree at most `d` in `ε ≥ 0`, which is then
-this polynomial (`TauCeti.steinerPolynomial_eq_of_eval_eq`); only then is this the classical
-Steiner polynomial. For other sets it is a convention of the interpolation, depending on the
-nodes, with `volume.real` counting a parallel set of infinite volume as `0`. -/
+`ε ↦ vol (K + closedBall 0 ε)` at the nodes `ε = 0, 1, …, d`. For every convex set this polynomial
+agrees with the parallel volume at every `ε ≥ 0` by `Convex.steiner_formula`, with `volume.real`
+counting infinite volumes as `0`. For nonconvex sets it may depend on the nodes. -/
 def steinerPolynomial (K : Set E) : ℝ[X] :=
   Lagrange.interpolate (Finset.range (finrank ℝ E + 1)) (fun i : ℕ ↦ (i : ℝ))
     (fun i ↦ volume.real (K + closedBall (0 : E) i))
@@ -109,9 +106,9 @@ for `j ≤ d`, the coefficient of `ε ^ (d - j)` in the Steiner polynomial of `K
 volume `ω_(d - j)` of the unit ball of `ℝ ^ (d - j)`; for `j > d`, zero. The top one `V_d` is the
 volume (`TauCeti.intrinsicVolume_top`), and the Steiner polynomial is
 `∑_{j ≤ d} ω_(d - j) V_j(K) X ^ (d - j)` (`TauCeti.steinerPolynomial_eq_sum`). For a convex body
-this is the classical intrinsic volume, by Steiner's formula (`TauCeti.steiner_formula`); for
-other sets the value is a convention of the interpolation (it depends on the nodes `0, 1, …, d`),
-not the additive extension of the intrinsic volumes to polyconvex sets. -/
+this is the classical intrinsic volume. Under the `volume.real` convention interpolation is exact
+for every convex set by `Convex.steiner_formula`. For nonconvex sets the value may depend on the
+nodes and need not agree with the additive extension to polyconvex sets. -/
 def intrinsicVolume (j : ℕ) (K : Set E) : ℝ :=
   if j ≤ finrank ℝ E then
     (steinerPolynomial K).coeff (finrank ℝ E - j) / (unitBallVolume (finrank ℝ E - j)).toReal
