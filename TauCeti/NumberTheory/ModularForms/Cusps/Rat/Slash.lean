@@ -25,6 +25,8 @@ own index and representatives.
 
 * `OnePoint.isZeroAt_rat_slash`, `OnePoint.isBoundedAt_rat_slash`: a single rational slash
   inherits vanishing, resp. boundedness, at the cusps.
+* `TauCeti.UpperHalfPlane.isBoundedAtImInfty_rat_slash_of_forall_SL2Z`: if every slash of `f` by
+  `SL₂(ℤ)` is bounded at `i∞`, so is every rational slash.
 * `OnePoint.isZeroAt_sum_rat_slash`, `OnePoint.isBoundedAt_sum_rat_slash`: the same for a finite
   sum, obtained by closing the summand-wise statements under `OnePoint.IsZeroAt.sum` and
   `OnePoint.IsBoundedAt.sum` respectively.
@@ -80,5 +82,21 @@ lemma isBoundedAt_sum_rat_slash (s : Finset ι) (g : ι → GL (Fin 2) ℚ)
   OnePoint.IsBoundedAt.sum fun i _ ↦ isBoundedAt_rat_slash k (g i) hf hc
 
 end OnePoint
+
+open Matrix.SpecialLinearGroup UpperHalfPlane
+
+open scoped MatrixGroups ModularForm OnePoint
+
+namespace TauCeti.UpperHalfPlane
+
+/-- If `f ∣[k] δ` is bounded at `i∞` for every `δ ∈ SL₂(ℤ)`, then so is `f ∣[k] g` for every
+`g ∈ GL₂(ℚ)`. This is `OnePoint.isBoundedAt_rat_slash` at the cusp `∞` of `SL₂(ℤ)`. -/
+lemma isBoundedAtImInfty_rat_slash_of_forall_SL2Z {k : ℤ} {f : ℍ → ℂ}
+    (hf : ∀ δ : SL(2, ℤ), IsBoundedAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ)))
+    (g : GL (Fin 2) ℚ) : IsBoundedAtImInfty (f ∣[k] g) :=
+  OnePoint.isBoundedAt_infty_iff.mp <| OnePoint.isBoundedAt_rat_slash (Γ := 𝒮ℒ) k g
+    (fun _ hc ↦ (OnePoint.isBoundedAt_iff_forall_SL2Z hc).mpr fun δ _ ↦ hf δ) Fact.out
+
+end TauCeti.UpperHalfPlane
 
 end
