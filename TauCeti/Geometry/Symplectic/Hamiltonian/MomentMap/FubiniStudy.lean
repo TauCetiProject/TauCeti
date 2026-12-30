@@ -327,7 +327,6 @@ theorem isSymplectic_neg_two_pi_smul_fubiniStudyForm :
   isSymplectic_fubiniStudyForm.smul _ (neg_ne_zero.2 (by positivity))
 
 /-- The Hamiltonian vector field of the height for `-2π ω_FS` is the infinitesimal rotation. -/
-@[simp]
 theorem hamiltonianVectorField_fubiniStudyHeight :
     ((-(2 * Real.pi)) • fubiniStudyForm).hamiltonianVectorField fubiniStudyHeight =
       rotationVectorField :=

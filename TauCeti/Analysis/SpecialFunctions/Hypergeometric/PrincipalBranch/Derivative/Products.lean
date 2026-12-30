@@ -96,7 +96,7 @@ theorem hasDerivAt_cpow_mul_regularizedGaussHypergeometric (a b c : ℂ) (hz : z
     exact hz₁
   simpa only [Multiset.cons_zero, regularizedGeneralizedHypergeometric_pair_singleton,
     show c - 1 - 1 = c - 2 by ring]
-    using hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric (by simp) hz hd
+    using hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric hz hd
 
 -- Euler’s transformation with the complementary parameters, oriented to remove the power.
 private theorem one_sub_cpow_mul_eq (a b c z : ℂ) :

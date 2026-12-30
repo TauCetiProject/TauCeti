@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
 # The lowering relation of the entire regularized hypergeometric series
@@ -140,5 +142,23 @@ theorem hasSum_regularizedHGFun_zero_singleton_add (b x y : ℂ) :
 theorem hasSum_neg_pow_mul_regularizedHGFun_zero_singleton (b x : ℂ) :
     HasSum (fun j : ℕ => (-x) ^ j / j ! * regularizedHGFun 0 {b + j} x) (Gamma b)⁻¹ := by
   simpa using hasSum_regularizedHGFun_zero_singleton_add b x (-x)
+
+/-- The derivative of `z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)` when the series terminates. -/
+theorem hasDerivAt_cpow_mul_regularizedHGFun_of_neg_natCast_mem {a b : Multiset ℂ} {k : ℕ}
+    (ha : -(k : ℂ) ∈ a) (γ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => w ^ (γ - 1) * regularizedHGFun a (γ ::ₘ b) w)
+      (z ^ (γ - 1 - 1) * regularizedHGFun a ((γ - 1) ::ₘ b) z) z := by
+  simp only [regularizedHGFun_eq_sum_range_of_neg_natCast_mem ha]
+  refine (((hasDerivAt_id z).cpow_const hz).mul (HasDerivAt.fun_sum fun i _ =>
+    (hasDerivAt_pow i z).const_mul (regularizedHGFunCoeff a (γ ::ₘ b) i))).congr_deriv ?_
+  rw [id, ← mul_cpow_sub_one (slitPlane_ne_zero hz) (γ - 1), Finset.mul_sum, Finset.mul_sum,
+    Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hc := mul_regularizedHGFunCoeff_of_mem_right a i (Multiset.mem_cons_self γ b)
+  rw [Multiset.erase_cons_head] at hc
+  rw [← hc]
+  cases i with
+  | zero => simp; ring
+  | succ i => rw [add_tsub_cancel_right]; push_cast; ring
 
 end Complex

@@ -34,6 +34,8 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 * `TauCeti.RatFunc.polyUnit`: a nonzero polynomial as a unit of `K(X)`.
 * `TauCeti.RatFunc.C_mul_X_add_C_ne_zero` and `TauCeti.RatFunc.C_mul_X_add_C_eq_zero_iff`:
   `c X + d` is nonzero in `K(X)` when `c` or `d` is, and it vanishes exactly when `c = d = 0`.
+* `TauCeti.RatFunc.natCast_mul_X_sub_intCast_ne_zero`: `a X - b` is nonzero in `K(X)` for a natural
+  number `a ≠ 0` and an integer `b`, in characteristic zero.
 * `TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C` and
   `TauCeti.RatFunc.one_sub_X_div_C_ne_zero`: `X - u = -u (1 - X/u)` for a unit `u` of `K`, and
   `1 - X/u` is nonzero for every `u : K`.
@@ -117,6 +119,13 @@ theorem C_mul_X_add_C_eq_zero_iff {c d : K} : C c * X + C d = 0 ↔ c = 0 ∧ d 
 /-- A nonzero linear polynomial in `X`, read in `K(X)`, is nonzero. -/
 theorem C_mul_X_add_C_ne_zero {c d : K} (hcd : c ≠ 0 ∨ d ≠ 0) : C c * X + C d ≠ 0 := by
   rwa [Ne, C_mul_X_add_C_eq_zero_iff, not_and_or]
+
+/-- In characteristic zero, the linear polynomial `a X - b` with a natural number `a ≠ 0` and an
+integer `b`, read in `K(X)`, is nonzero. -/
+theorem natCast_mul_X_sub_intCast_ne_zero [CharZero K] {a : ℕ} (ha : a ≠ 0) (b : ℤ) :
+    (a : RatFunc K) * X - (b : RatFunc K) ≠ 0 := by
+  simpa [sub_eq_add_neg] using
+    C_mul_X_add_C_ne_zero (K := K) (c := a) (d := -b) (.inl (Nat.cast_ne_zero.2 ha))
 
 /-- A nonzero polynomial `p`, as a unit of `K(X)`. -/
 noncomputable def polyUnit (p : Polynomial K) (hp : p ≠ 0) : (RatFunc K)ˣ :=
