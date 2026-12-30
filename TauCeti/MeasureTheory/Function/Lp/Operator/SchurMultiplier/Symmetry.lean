@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Adjoint
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.CompletelyBounded
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Transpose
+import TauCeti.Analysis.CStarAlgebra.Unitary.ENorm
 
 /-!
 # Transposed and conjugated symbols of Schur multipliers
@@ -148,31 +149,14 @@ section Unitary
 
 variable {p}
 
-omit [SigmaFinite μ] in
-private theorem enorm_le_one_of_mem_unitary {f : Lp 𝕜 ∞ μ} (hf : f ∈ unitary (Lp 𝕜 ∞ μ)) :
-    ‖f‖ₑ ≤ 1 := by
-  rw [← ofReal_norm, ENNReal.ofReal_le_one]
-  exact CStarRing.norm_le_one_of_mem_unitary hf
-
 omit [SigmaFinite μ] [SigmaFinite ν] in
 /-- For unitary `f` and `g`, the elementary symbol of `star f` and `star g` is inverse to that of
 `f` and `g`. -/
 private theorem prodMul_star_mul_prodMul {f : Lp 𝕜 ∞ μ} {g : Lp 𝕜 ∞ ν}
     (hf : f ∈ unitary (Lp 𝕜 ∞ μ)) (hg : g ∈ unitary (Lp 𝕜 ∞ ν)) :
     prodMul (star f) (star g) * prodMul f g = 1 := by
-  refine Lp.ext ?_
-  have hf' : ∀ᵐ x ∂μ, (star f) x * f x = 1 := by
-    filter_upwards [coeFn_mul (star f) f, coeFn_one (E := 𝕜) (μ := μ)] with x h₁ h₂
-    rw [Unitary.star_mul_self_of_mem hf, h₂, Pi.mul_apply, Pi.one_apply] at h₁
-    exact h₁.symm
-  have hg' : ∀ᵐ y ∂ν, (star g) y * g y = 1 := by
-    filter_upwards [coeFn_mul (star g) g, coeFn_one (E := 𝕜) (μ := ν)] with y h₁ h₂
-    rw [Unitary.star_mul_self_of_mem hg, h₂, Pi.mul_apply, Pi.one_apply] at h₁
-    exact h₁.symm
-  filter_upwards [coeFn_mul (prodMul (star f) (star g)) (prodMul f g), coeFn_one (E := 𝕜),
-    coeFn_prodMul (star f) (star g), coeFn_prodMul f g, Measure.quasiMeasurePreserving_fst.ae hf',
-    Measure.quasiMeasurePreserving_snd.ae hg'] with z h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₁, h₂, Pi.mul_apply, h₃, h₄, mul_mul_mul_comm, h₅, h₆, mul_one, Pi.one_apply]
+  rw [prodMul_mul_prodMul, Unitary.star_mul_self_of_mem hf, Unitary.star_mul_self_of_mem hg,
+    prodMul_one_one]
 
 /-- **Unimodular factors of one variable.** For unitary `f ∈ L^∞(μ)` and `g ∈ L^∞(ν)`, the symbol
 `f(x) g(y) M(x, y)` has the `S_p` norm of `M`. -/
@@ -184,7 +168,8 @@ theorem schurMultiplierNorm_prodMul_mul_of_mem_unitary {f : Lp 𝕜 ∞ μ} {g :
       schurMultiplierNorm p (prodMul f g * M) ≤ schurMultiplierNorm p M :=
     (schurMultiplierNorm_mul_le _ _).trans <| mul_le_of_le_one_left' <|
       (schurMultiplierNorm_prodMul_le f g).trans <|
-        mul_le_one (enorm_le_one_of_mem_unitary hf) (enorm_le_one_of_mem_unitary hg)
+        mul_le_one (CStarRing.enorm_le_one_of_mem_unitary hf)
+          (CStarRing.enorm_le_one_of_mem_unitary hg)
   refine (key hf hg M).antisymm ?_
   simpa [← mul_assoc, prodMul_star_mul_prodMul hf hg] using
     key (Unitary.star_mem hf) (Unitary.star_mem hg) (prodMul f g * M)
@@ -198,7 +183,8 @@ theorem schurMultiplierCbNorm_prodMul_mul_of_mem_unitary {f : Lp 𝕜 ∞ μ} {g
       schurMultiplierCbNorm p (prodMul f g * M) ≤ schurMultiplierCbNorm p M :=
     (schurMultiplierCbNorm_mul_le _ _).trans <| mul_le_of_le_one_left' <|
       (schurMultiplierCbNorm_prodMul_le f g).trans <|
-        mul_le_one (enorm_le_one_of_mem_unitary hf) (enorm_le_one_of_mem_unitary hg)
+        mul_le_one (CStarRing.enorm_le_one_of_mem_unitary hf)
+          (CStarRing.enorm_le_one_of_mem_unitary hg)
   refine (key hf hg M).antisymm ?_
   simpa [← mul_assoc, prodMul_star_mul_prodMul hf hg] using
     key (Unitary.star_mem hf) (Unitary.star_mem hg) (prodMul f g * M)

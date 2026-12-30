@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lp.AbsolutelyContinuous
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.CompletelyBounded
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.ChangeOfMeasure
+import TauCeti.MeasureTheory.Measure.Prod.Map
 
 /-!
 # Schur multipliers under changes of the measure space
@@ -25,9 +26,9 @@ the symbol is composed with a map in each variable. Each statement holds for bot
   `μ₂.restrict F ≪ μ₂` (`TauCeti.schurMultiplierNorm_restrict_le`).
 * **Composition with maps onto.** If the measure classes of `ν₁` and `ν₂` are the images of those of
   `μ₁` and `μ₂` under `φ` and `ψ`, then the norms of `M` are at most those of `M ∘ (φ × ψ)`
-  (`TauCeti.schurMultiplierNorm_le_of_ae_eq_comp`). Measure-preserving maps are an example. For
-  the projection `Ω × {1, …, m} → Ω` the symbol `M ∘ (φ × φ)` is the amplified symbol `M_m`, so
-  equality in this case for all `m` would give `‖S_M‖_p = ‖S_M‖_{cb,p}`.
+  (`TauCeti.schurMultiplierNorm_le_comp_of_absolutelyContinuous_map`). Measure-preserving maps
+  are an example. For the projection `Ω × {1, …, m} → Ω` the symbol `M ∘ (φ × φ)` is the amplified
+  symbol `M_m`, so equality in this case for all `m` would give `‖S_M‖_p = ‖S_M‖_{cb,p}`.
 * **Composition with one-to-one maps.** If `φ` and `ψ` are quasi-measure-preserving and have
   measurable left inverses almost everywhere, then the norms of `M ∘ (φ × ψ)` are at most those of
   `M` (`TauCeti.schurMultiplierNorm_comp_le_of_leftInverse`). So the norms agree for
@@ -194,31 +195,6 @@ end AbsolutelyContinuous
 
 /-! ### Composition with maps -/
 
-/-- If `g = f ∘ (φ × ψ)` almost everywhere, and `φ` and `ψ` have left inverses `φ'` and `ψ'` almost
-everywhere, then `f = g ∘ (φ' × ψ')` almost everywhere for the product of the image measures. -/
-private theorem ae_eq_comp_prodMap_of_leftInverse {μ₁ : Measure α₁} {μ₂ : Measure α₂}
-    [SFinite μ₂] {φ : α₁ → β₁} {ψ : α₂ → β₂} {φ' : β₁ → α₁} {ψ' : β₂ → α₂} {f : β₁ × β₂ → 𝕜}
-    {g : α₁ × α₂ → 𝕜} (hf : StronglyMeasurable f) (hg : StronglyMeasurable g)
-    (hφ : AEMeasurable φ μ₁) (hψ : AEMeasurable ψ μ₂) (hφ' : AEMeasurable φ' (μ₁.map φ))
-    (hψ' : AEMeasurable ψ' (μ₂.map ψ)) (hφφ' : φ' ∘ φ =ᵐ[μ₁] id) (hψψ' : ψ' ∘ ψ =ᵐ[μ₂] id)
-    (h : g =ᵐ[μ₁.prod μ₂] fun z ↦ f (φ z.1, ψ z.2)) :
-    f =ᵐ[(μ₁.map φ).prod (μ₂.map ψ)] g ∘ Prod.map φ' ψ' := by
-  -- Compare the two sides along `φ × ψ`, for measurable representatives of `φ'` and `ψ'`.
-  have hmk : ∀ᵐ w ∂(μ₁.map φ).prod (μ₂.map ψ), f w = (g ∘ Prod.map (hφ'.mk φ') (hψ'.mk ψ')) w := by
-    rw [Measure.map_prod_map_of_aemeasurable _ _ hφ hψ, ae_map_iff (hφ.prodMap hψ)
-      (measurableSet_eq_fun hf.measurable
-        (hg.measurable.comp (hφ'.measurable_mk.prodMap hψ'.measurable_mk)))]
-    filter_upwards [h, Measure.quasiMeasurePreserving_fst.ae hφφ',
-      Measure.quasiMeasurePreserving_snd.ae hψψ',
-      Measure.quasiMeasurePreserving_fst.ae (hφ.quasiMeasurePreserving.ae hφ'.ae_eq_mk),
-      Measure.quasiMeasurePreserving_snd.ae (hψ.quasiMeasurePreserving.ae hψ'.ae_eq_mk)]
-      with z hz h₃ h₄ h₅ h₆
-    simp only [Function.comp_apply, id_eq] at h₃ h₄
-    rw [Function.comp_apply, Prod.map_apply', Prod.map_apply', ← h₅, ← h₆, h₃, h₄, hz]
-  filter_upwards [hmk, Measure.quasiMeasurePreserving_fst.ae hφ'.ae_eq_mk,
-    Measure.quasiMeasurePreserving_snd.ae hψ'.ae_eq_mk] with w hw h₃ h₄
-  rw [hw, Function.comp_apply, Function.comp_apply, Prod.map_apply', Prod.map_apply', h₃, h₄]
-
 section Comp
 
 variable {μ₁ : Measure α₁} {μ₂ : Measure α₂} {ν₁ : Measure β₁} {ν₂ : Measure β₂}
@@ -243,8 +219,9 @@ private theorem schurMultiplierNorm_le_of_measurePreserving (hφ : MeasurePreser
 /-- **Composition with maps onto.** Let `φ` and `ψ` carry the measure classes of `μ₁` and `μ₂` to
 those of `ν₁` and `ν₂`: `φ_* μ₁ ≪ ν₁ ≪ φ_* μ₁`, and the same for `ψ`. If `N` is the class of
 `(x, y) ↦ M (φ x, ψ y)`, then `‖S_M‖_p ≤ ‖S_N‖_p`. -/
-theorem schurMultiplierNorm_le_of_ae_eq_comp (hφ : QuasiMeasurePreserving φ μ₁ ν₁)
-    (hφ' : ν₁ ≪ μ₁.map φ) (hψ : QuasiMeasurePreserving ψ μ₂ ν₂) (hψ' : ν₂ ≪ μ₂.map ψ)
+theorem schurMultiplierNorm_le_comp_of_absolutelyContinuous_map
+    (hφ : QuasiMeasurePreserving φ μ₁ ν₁) (hφ' : ν₁ ≪ μ₁.map φ)
+    (hψ : QuasiMeasurePreserving ψ μ₂ ν₂) (hψ' : ν₂ ≪ μ₂.map ψ)
     (hN : N =ᵐ[μ₁.prod μ₂] fun z ↦ M (φ z.1, ψ z.2)) :
     schurMultiplierNorm p M ≤ schurMultiplierNorm p N := by
   -- Replace `μ₁` and `μ₂` by equivalent finite measures, whose images are finite, and `φ` and `ψ`
@@ -300,13 +277,14 @@ private theorem amplifySymbol_ae_eq_comp (hφ : QuasiMeasurePreserving φ μ₁ 
   exact hq.trans (h.trans hq'.symm)
 
 /-- **Composition with maps onto**, for the completely bounded norm. -/
-theorem schurMultiplierCbNorm_le_of_ae_eq_comp (hφ : QuasiMeasurePreserving φ μ₁ ν₁)
-    (hφ' : ν₁ ≪ μ₁.map φ) (hψ : QuasiMeasurePreserving ψ μ₂ ν₂) (hψ' : ν₂ ≪ μ₂.map ψ)
+theorem schurMultiplierCbNorm_le_comp_of_absolutelyContinuous_map
+    (hφ : QuasiMeasurePreserving φ μ₁ ν₁) (hφ' : ν₁ ≪ μ₁.map φ)
+    (hψ : QuasiMeasurePreserving ψ μ₂ ν₂) (hψ' : ν₂ ≪ μ₂.map ψ)
     (hN : N =ᵐ[μ₁.prod μ₂] fun z ↦ M (φ z.1, ψ z.2)) :
     schurMultiplierCbNorm p M ≤ schurMultiplierCbNorm p N := by
   refine schurMultiplierCbNorm_le_iff.2 fun m ↦
-    (schurMultiplierNorm_le_of_ae_eq_comp (hφ.prodMap (.id _)) ?_ (hψ.prodMap (.id _)) ?_
-      (amplifySymbol_ae_eq_comp hφ hψ hN m)).trans
+    (schurMultiplierNorm_le_comp_of_absolutelyContinuous_map (hφ.prodMap (.id _)) ?_
+      (hψ.prodMap (.id _)) ?_ (amplifySymbol_ae_eq_comp hφ hψ hN m)).trans
       (schurMultiplierNorm_amplifySymbol_le_schurMultiplierCbNorm N m)
   · rw [← Measure.map_prod_map_of_aemeasurable _ _ hφ.aemeasurable aemeasurable_id, Measure.map_id]
     exact hφ'.prod .rfl
@@ -352,11 +330,13 @@ theorem schurMultiplierNorm_comp_le_of_leftInverse (hφ : QuasiMeasurePreserving
           ⟨hφ'f, hφm.absolutelyContinuous⟩
         have hψ'q : QuasiMeasurePreserving ψ' (μ₂.toFinite.map ψ) μ₂.toFinite :=
           ⟨hψ'f, hψm.absolutelyContinuous⟩
-        refine schurMultiplierNorm_le_of_ae_eq_comp hφ'q hφm.symm.absolutelyContinuous hψ'q
-          hψm.symm.absolutelyContinuous ?_
-        exact hM'.trans <| (ae_eq_comp_prodMap_of_leftInverse (Lp.stronglyMeasurable M)
-          (Lp.stronglyMeasurable N) hφf.aemeasurable hψf.aemeasurable hφ'f hψ'f (h₁.ae_eq hφφ')
-          (h₂.ae_eq hψψ') ((h₁.prod h₂).ae_eq hN)).trans
+        refine schurMultiplierNorm_le_comp_of_absolutelyContinuous_map hφ'q
+          hφm.symm.absolutelyContinuous hψ'q hψm.symm.absolutelyContinuous ?_
+        exact hM'.trans <| (ae_eq_comp_prodMap_of_leftInverse
+          (Lp.stronglyMeasurable M).measurable.aemeasurable
+          (Lp.stronglyMeasurable N).measurable.aemeasurable
+          hφf.aemeasurable hψf.aemeasurable hφ'f hψ'f (h₁.ae_eq hφφ') (h₂.ae_eq hψψ')
+          ((h₁.prod h₂).ae_eq hN)).trans
           ((hφ'q.prodMap hψ'q).ae_eq_comp hN').symm
     _ ≤ schurMultiplierNorm p M := schurMultiplierNorm_le_of_absolutelyContinuous hφν hψν hM'
 
@@ -422,7 +402,7 @@ theorem schurMultiplierNorm_compQuasiMeasurePreservingTop_eq
       schurMultiplierNorm p M :=
   have h := Lp.coeFn_compQuasiMeasurePreservingTop (𝕜 := 𝕜) (hφ.prodMap hψ) M
   (schurMultiplierNorm_comp_le_of_leftInverse hφ hψ hφ' hψ' hφφ' hψψ' h).antisymm
-    (schurMultiplierNorm_le_of_ae_eq_comp hφ hφ₁ hψ hψ₁ h)
+    (schurMultiplierNorm_le_comp_of_absolutelyContinuous_map hφ hφ₁ hψ hψ₁ h)
 
 /-- **Isomorphisms modulo null sets**, for the completely bounded norm. -/
 theorem schurMultiplierCbNorm_compQuasiMeasurePreservingTop_eq
@@ -434,7 +414,7 @@ theorem schurMultiplierCbNorm_compQuasiMeasurePreservingTop_eq
       schurMultiplierCbNorm p M :=
   have h := Lp.coeFn_compQuasiMeasurePreservingTop (𝕜 := 𝕜) (hφ.prodMap hψ) M
   (schurMultiplierCbNorm_comp_le_of_leftInverse hφ hψ hφ' hψ' hφφ' hψψ' h).antisymm
-    (schurMultiplierCbNorm_le_of_ae_eq_comp hφ hφ₁ hψ hψ₁ h)
+    (schurMultiplierCbNorm_le_comp_of_absolutelyContinuous_map hφ hφ₁ hψ hψ₁ h)
 
 /-- **Measure-preserving isomorphisms.** For measurable bijections `e` and `f` with measurable
 inverses that preserve the measures, `‖S_{M ∘ (e × f)}‖_p = ‖S_M‖_p`. -/

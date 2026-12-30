@@ -10,8 +10,10 @@ public import TauCeti.Examples.MeasureTheory.Function.Lp.Operator.SchurMultiplie
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.ChangeOfMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Invariance
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Symmetry
+public import TauCeti.MeasureTheory.Measure.Count.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 /-!
 # Examples: Schur multipliers under changes of the measure
@@ -20,8 +22,8 @@ import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
   symbol on `ι × κ` has the norms of its Hadamard multiplier, which are those for counting measure
   (`TauCeti.Examples.SchurMultiplierInvariance.schurMultiplierNorm_eq_schurSymbol`). For
   `M = [[1, 2], [2, 1]]` and the masses `(1, 3)` both norms are `2` for every `p`
-  (`TauCeti.Examples.SchurMultiplierInvariance.schurMultiplierNorm_weighted_circulant`). The unitary
-  `g ↦ √w g` onto `L²` of counting measure carries a kernel `k` to the matrix
+  (`TauCeti.Examples.SchurMultiplierInvariance.schurMultiplierNorm_weighted_oneTwoSymbol`). The
+  unitary `g ↦ √w g` onto `L²` of counting measure carries a kernel `k` to the matrix
   `[[k₀₀, √3 k₀₁], [√3 k₁₀, 3 k₁₁]]`
   (`TauCeti.Examples.SchurMultiplierInvariance.kernel_compCompₗ_weighted`).
 * **An absolutely continuous measure that is not equivalent.** For `δ₀` in place of counting measure
@@ -50,11 +52,6 @@ variable {𝕜 : Type*} [RCLike 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
 section Weights
 
-/-- Every measure is absolutely continuous for counting measure. -/
-theorem absolutelyContinuous_count {ι : Type*} [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] (μ : Measure ι) : μ ≪ Measure.count :=
-  absolutelyContinuous_of_forall_singleton_ne_zero (by simp)
-
 variable {ι κ : Type*} [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
   [Fintype κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
 
@@ -66,8 +63,8 @@ the `S_p` norm of the Hadamard multiplier of the matrix `M`. -/
 theorem schurMultiplierNorm_eq_schurSymbol (hμ : ∀ i, μ {i} ≠ 0) (hν : ∀ j, ν {j} ≠ 0)
     (hN : N =ᵐ[μ.prod ν] fun z ↦ M z.1 z.2) :
     schurMultiplierNorm p N = schurMultiplierNorm p (schurSymbol M) :=
-  schurMultiplierNorm_eq_of_absolutelyContinuous (absolutelyContinuous_count μ)
-    (absolutelyContinuous_of_forall_singleton_ne_zero hμ) (absolutelyContinuous_count ν)
+  schurMultiplierNorm_eq_of_absolutelyContinuous (Measure.absolutelyContinuous_count μ)
+    (absolutelyContinuous_of_forall_singleton_ne_zero hμ) (Measure.absolutelyContinuous_count ν)
     (absolutelyContinuous_of_forall_singleton_ne_zero hν)
     (hN.trans (.of_forall fun z ↦ (schurSymbol_apply M z).symm))
 
@@ -75,8 +72,8 @@ theorem schurMultiplierNorm_eq_schurSymbol (hμ : ∀ i, μ {i} ≠ 0) (hν : �
 theorem schurMultiplierCbNorm_eq_schurSymbol (hμ : ∀ i, μ {i} ≠ 0) (hν : ∀ j, ν {j} ≠ 0)
     (hN : N =ᵐ[μ.prod ν] fun z ↦ M z.1 z.2) :
     schurMultiplierCbNorm p N = schurMultiplierCbNorm p (schurSymbol M) :=
-  schurMultiplierCbNorm_eq_of_absolutelyContinuous (absolutelyContinuous_count μ)
-    (absolutelyContinuous_of_forall_singleton_ne_zero hμ) (absolutelyContinuous_count ν)
+  schurMultiplierCbNorm_eq_of_absolutelyContinuous (Measure.absolutelyContinuous_count μ)
+    (absolutelyContinuous_of_forall_singleton_ne_zero hμ) (Measure.absolutelyContinuous_count ν)
     (absolutelyContinuous_of_forall_singleton_ne_zero hν)
     (hN.trans (.of_forall fun z ↦ (schurSymbol_apply M z).symm))
 
@@ -86,7 +83,7 @@ end Weights
 
 variable (𝕜) in
 /-- The symbol `[[1, 2], [2, 1]]`. -/
-def circulant : Matrix (Fin 2) (Fin 2) 𝕜 := !![1, 2; 2, 1]
+def oneTwoSymbol : Matrix (Fin 2) (Fin 2) 𝕜 := !![1, 2; 2, 1]
 
 variable (𝕜) in
 /-- The sign function `(1, -1)` on `{0, 1}`. -/
@@ -99,8 +96,8 @@ private theorem eNorm_sign_le : ‖sign 𝕜‖ₑ ≤ 1 := by
   fin_cases i <;> simp
 
 /-- `[[1, 2], [2, 1]] = 3/2 - (1/2) (1, -1) ⊗ (1, -1)`. -/
-private theorem schurSymbol_circulant_eq :
-    schurSymbol (circulant 𝕜) =
+private theorem schurSymbol_oneTwoSymbol_eq :
+    schurSymbol (oneTwoSymbol 𝕜) =
       (3 / 2 : 𝕜) • (1 : Lp 𝕜 ∞ ((Measure.count : Measure (Fin 2)).prod Measure.count)) +
         (-1 / 2 : 𝕜) • prodMul (sign 𝕜) (sign 𝕜) := by
   refine Lp.ext ?_
@@ -116,7 +113,7 @@ private theorem schurSymbol_circulant_eq :
     Measure.quasiMeasurePreserving_snd.ae hs] with z h₁ h₂ h₃ h₄ h₅ h₆ h₇
   rw [h₁, Pi.add_apply, h₂, h₃, Pi.smul_apply, Pi.smul_apply, h₄, h₅, h₆, h₇, schurSymbol_apply]
   obtain ⟨i, j⟩ := z
-  fin_cases i <;> fin_cases j <;> simp [circulant] <;> norm_num
+  fin_cases i <;> fin_cases j <;> simp [oneTwoSymbol] <;> norm_num
 
 /-- `L²` of a point mass is not zero. -/
 private theorem nontrivial_Lp_dirac (i : Fin 2) : Nontrivial (Lp 𝕜 2 (Measure.dirac i)) :=
@@ -140,15 +137,13 @@ private theorem enorm_apply_le (M : Matrix (Fin 2) (Fin 2) 𝕜) (i j : Fin 2) :
   have := nontrivial_Lp_dirac (𝕜 := 𝕜) i
   have := nontrivial_Lp_dirac (𝕜 := 𝕜) j
   rw [← schurMultiplierNorm_smul_one (p := p) (μ := Measure.dirac i) (ν := Measure.dirac j) (M i j)]
-  exact schurMultiplierNorm_le_of_absolutelyContinuous (absolutelyContinuous_count _)
-    (absolutelyContinuous_count _) (schurSymbol_ae_eq_smul_one M i j).symm
+  exact schurMultiplierNorm_le_of_absolutelyContinuous (Measure.absolutelyContinuous_count _)
+    (Measure.absolutelyContinuous_count _) (schurSymbol_ae_eq_smul_one M i j).symm
 
 /-- The completely bounded norm of `[[1, 2], [2, 1]]` is at most `3/2 + 1/2 = 2`. -/
-private theorem schurMultiplierCbNorm_circulant_le :
-    schurMultiplierCbNorm p (schurSymbol (circulant 𝕜)) ≤ 2 := by
-  have : Nontrivial (Lp 𝕜 2 (Measure.count : Measure (Fin 2))) :=
-    (nontrivial_Lp_iff ENNReal.ofNat_ne_top).2 ⟨inferInstance, univ, .univ, by simp, by simp⟩
-  rw [schurSymbol_circulant_eq]
+private theorem schurMultiplierCbNorm_oneTwoSymbol_le :
+    schurMultiplierCbNorm p (schurSymbol (oneTwoSymbol 𝕜)) ≤ 2 := by
+  rw [schurSymbol_oneTwoSymbol_eq]
   refine (schurMultiplierCbNorm_add_le _ _).trans ?_
   rw [schurMultiplierCbNorm_smul_one, schurMultiplierCbNorm_smul]
   have h : schurMultiplierCbNorm p (prodMul (sign 𝕜) (sign 𝕜)) ≤ 1 :=
@@ -161,18 +156,18 @@ private theorem schurMultiplierCbNorm_circulant_le :
       norm_num
 
 /-- **Check: the Hadamard multiplier of `[[1, 2], [2, 1]]`** has `‖S_M‖_p = 2` for every `p`. -/
-theorem schurMultiplierNorm_circulant :
-    schurMultiplierNorm p (schurSymbol (circulant 𝕜)) = 2 := by
+theorem schurMultiplierNorm_oneTwoSymbol :
+    schurMultiplierNorm p (schurSymbol (oneTwoSymbol 𝕜)) = 2 := by
   refine le_antisymm ((schurMultiplierNorm_le_schurMultiplierCbNorm _).trans
-    (schurMultiplierCbNorm_circulant_le p)) ?_
-  simpa [circulant, ← ofReal_norm] using enorm_apply_le p (circulant 𝕜) 0 1
+    (schurMultiplierCbNorm_oneTwoSymbol_le p)) ?_
+  simpa [oneTwoSymbol, ← ofReal_norm] using enorm_apply_le p (oneTwoSymbol 𝕜) 0 1
 
 /-- **Check: the Hadamard multiplier of `[[1, 2], [2, 1]]`** has `‖S_M‖_{cb,p} = 2` for every
 `p`. -/
-theorem schurMultiplierCbNorm_circulant :
-    schurMultiplierCbNorm p (schurSymbol (circulant 𝕜)) = 2 :=
-  (schurMultiplierCbNorm_circulant_le p).antisymm <|
-    (schurMultiplierNorm_circulant (𝕜 := 𝕜) p).symm.trans_le
+theorem schurMultiplierCbNorm_oneTwoSymbol :
+    schurMultiplierCbNorm p (schurSymbol (oneTwoSymbol 𝕜)) = 2 :=
+  (schurMultiplierCbNorm_oneTwoSymbol_le p).antisymm <|
+    (schurMultiplierNorm_oneTwoSymbol (𝕜 := 𝕜) p).symm.trans_le
       (schurMultiplierNorm_le_schurMultiplierCbNorm _)
 
 /-- The measure on `{0, 1}` with masses `1` and `3`. -/
@@ -187,11 +182,8 @@ theorem weighted_singleton_ne_zero (i : Fin 2) : weighted {i} ≠ 0 := by
 
 /-- The density of the masses `(1, 3)` for counting measure. -/
 theorem rnDeriv_weighted_count (i : Fin 2) : weighted.rnDeriv Measure.count i = ![1, 3] i := by
-  have h := congrArg (fun μ : Measure (Fin 2) ↦ μ {i})
-    (Measure.withDensity_rnDeriv_eq _ _ (absolutelyContinuous_count weighted))
-  simp only [withDensity_apply _ (measurableSet_singleton i), lintegral_singleton,
-    Measure.count_singleton, mul_one] at h
-  rw [h]
+  rw [Measure.rnDeriv_eq_measure_singleton_div (by simp) (by simp), Measure.count_singleton,
+    div_one]
   fin_cases i <;> simp [weighted]
 
 /-- **Check: the matrix of a kernel for the masses `(1, 3)`.** The unitary `g ↦ √w g` onto `L²` of
@@ -200,8 +192,8 @@ counting measure carries an operator with kernel `k` to the matrix
 theorem kernel_compCompₗ_weighted (A : SchattenClass 𝕜 2 (Lp 𝕜 2 weighted) (Lp 𝕜 2 weighted))
     (i j : Fin 2) :
     SchattenClass.kernel (SchattenClass.compCompₗ
-        (rnDerivL2Isometry 𝕜 (absolutelyContinuous_count weighted)).toContinuousLinearMap
-        ((rnDerivL2Isometry 𝕜 (absolutelyContinuous_count weighted)).toContinuousLinearMap†)
+        (rnDerivL2Isometry 𝕜 (Measure.absolutelyContinuous_count weighted)).toContinuousLinearMap
+        ((rnDerivL2Isometry 𝕜 (Measure.absolutelyContinuous_count weighted)).toContinuousLinearMap†)
         A) (i, j) =
       !![A.kernel (0, 0), ((√3 : ℝ) : 𝕜) * A.kernel (0, 1);
         ((√3 : ℝ) : 𝕜) * A.kernel (1, 0), 3 * A.kernel (1, 1)] i j := by
@@ -219,18 +211,18 @@ theorem kernel_compCompₗ_weighted (A : SchattenClass 𝕜 2 (Lp 𝕜 2 weighte
 
 /-- **Check: the masses `(1, 3)`.** The symbol `[[1, 2], [2, 1]]` has `‖S_M‖_p = 2` for the measure
 with masses `1` and `3`, as for counting measure. -/
-theorem schurMultiplierNorm_weighted_circulant {N : Lp 𝕜 ∞ (weighted.prod weighted)}
-    (hN : N =ᵐ[weighted.prod weighted] fun z ↦ circulant 𝕜 z.1 z.2) :
+theorem schurMultiplierNorm_weighted_oneTwoSymbol {N : Lp 𝕜 ∞ (weighted.prod weighted)}
+    (hN : N =ᵐ[weighted.prod weighted] fun z ↦ oneTwoSymbol 𝕜 z.1 z.2) :
     schurMultiplierNorm p N = 2 :=
   (schurMultiplierNorm_eq_schurSymbol p weighted_singleton_ne_zero weighted_singleton_ne_zero
-    hN).trans (schurMultiplierNorm_circulant (𝕜 := 𝕜) p)
+    hN).trans (schurMultiplierNorm_oneTwoSymbol (𝕜 := 𝕜) p)
 
 /-- **Check: the masses `(1, 3)`**, for the completely bounded norm. -/
-theorem schurMultiplierCbNorm_weighted_circulant {N : Lp 𝕜 ∞ (weighted.prod weighted)}
-    (hN : N =ᵐ[weighted.prod weighted] fun z ↦ circulant 𝕜 z.1 z.2) :
+theorem schurMultiplierCbNorm_weighted_oneTwoSymbol {N : Lp 𝕜 ∞ (weighted.prod weighted)}
+    (hN : N =ᵐ[weighted.prod weighted] fun z ↦ oneTwoSymbol 𝕜 z.1 z.2) :
     schurMultiplierCbNorm p N = 2 :=
   (schurMultiplierCbNorm_eq_schurSymbol p weighted_singleton_ne_zero weighted_singleton_ne_zero
-    hN).trans (schurMultiplierCbNorm_circulant (𝕜 := 𝕜) p)
+    hN).trans (schurMultiplierCbNorm_oneTwoSymbol (𝕜 := 𝕜) p)
 
 /-! ### A point mass -/
 
@@ -250,12 +242,13 @@ theorem schurMultiplierNorm_dirac (M : Matrix (Fin 2) (Fin 2) 𝕜)
 `δ₀` is `1`, while for counting measure on `{0, 1}` it is `2`. -/
 theorem schurMultiplierNorm_dirac_lt :
     schurMultiplierNorm p (linftyOfAbsolutelyContinuous 𝕜
-        ((absolutelyContinuous_count (Measure.dirac (0 : Fin 2))).prod
-          (absolutelyContinuous_count (Measure.dirac (0 : Fin 2)))) (schurSymbol (circulant 𝕜))) <
-      schurMultiplierNorm p (schurSymbol (circulant 𝕜)) := by
-  rw [schurMultiplierNorm_circulant, schurMultiplierNorm_dirac p (circulant 𝕜)
+        ((Measure.absolutelyContinuous_count (Measure.dirac (0 : Fin 2))).prod
+          (Measure.absolutelyContinuous_count (Measure.dirac (0 : Fin 2))))
+        (schurSymbol (oneTwoSymbol 𝕜))) <
+      schurMultiplierNorm p (schurSymbol (oneTwoSymbol 𝕜)) := by
+  rw [schurMultiplierNorm_oneTwoSymbol, schurMultiplierNorm_dirac p (oneTwoSymbol 𝕜)
     (coeFn_linftyOfAbsolutelyContinuous _ _)]
-  simp [circulant]
+  simp [oneTwoSymbol]
 
 /-! ### The density `2x` on `[0, 1]` -/
 
