@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Measure.OpenPos
+import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Integral.Average.Comparison
@@ -191,19 +192,6 @@ private theorem setIntegral_le_div_mul_setIntegral_of_ae_le {S : Set X} (hC : 0 
     _ ≤ C * ∫ x in B, f x ∂μ :=
         mul_le_mul_of_nonneg_left (setIntegral_mono_set hB hf₀ (.of_forall hSB)) hC
 
-/-- For `s, x, y ≥ 0`, `(x + y)^s ≤ 2^s (x^s + y^s)`. -/
-private theorem add_rpow_le_two_rpow_mul {x y s : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hs : 0 ≤ s) :
-    (x + y) ^ s ≤ 2 ^ s * (x ^ s + y ^ s) := by
-  have hmax : 0 ≤ max x y := le_max_of_le_left hx
-  calc (x + y) ^ s ≤ (2 * max x y) ^ s :=
-        Real.rpow_le_rpow (add_nonneg hx hy) (by linarith [le_max_left x y, le_max_right x y]) hs
-    _ = 2 ^ s * max x y ^ s := Real.mul_rpow zero_le_two hmax
-    _ ≤ 2 ^ s * (x ^ s + y ^ s) := by
-        gcongr
-        rcases max_choice x y with h | h <;> rw [h]
-        · exact le_add_of_nonneg_right (Real.rpow_nonneg hy s)
-        · exact le_add_of_nonneg_left (Real.rpow_nonneg hx s)
-
 /-- If `v, N ≥ 0` and `v^s` is integrable on a set `B` of finite measure, then so is
 `(v + N)^s`. -/
 private theorem integrableOn_add_rpow {v : X → ℝ} {B : Set X} {s N : ℝ} (hs : 0 < s) (hN : 0 ≤ N)
@@ -214,20 +202,21 @@ private theorem integrableOn_add_rpow {v : X → ℝ} {B : Set X} {s N : ℝ} (h
   have hv : AEMeasurable v (μ.restrict B) :=
     (hint.aestronglyMeasurable.aemeasurable.pow_const s⁻¹).congr
       (hv₀.mono fun x hx => Real.rpow_rpow_inv hx hs.ne')
-  refine Integrable.mono' ((hint.add (integrableOn_const (C := N ^ s) hB)).const_mul (2 ^ s))
+  refine Integrable.mono'
+    ((hint.add (integrableOn_const (C := N ^ s) hB)).const_mul (2 ^ (max s 1 - 1)))
     ((hv.add_const N).pow_const s).aestronglyMeasurable ?_
   filter_upwards [hv₀] with x hx
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (add_nonneg hx hN) s)]
-  exact add_rpow_le_two_rpow_mul hx hN hs.le
+  exact Real.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow hx hN hs.le
 
 /-- The shift by `N` in a weak Harnack inequality. Let `v ≥ 0` on a set `B` of finite positive
 measure, let `0 ≤ N ≤ t` and suppose that `(⨍_B v^s)^{1/s} ≤ P t`. Then
-`∫_B (v + N)^s ≤ 2^s μ(B) (P^s + 1) t^s`. -/
+`∫_B (v + N)^s ≤ 2^(max s 1 - 1) μ(B) (P^s + 1) t^s`. -/
 private theorem setIntegral_add_rpow_le {v : X → ℝ} {B : Set X} {s N P t : ℝ} (hs : 0 < s)
     (hN : 0 ≤ N) (hNt : N ≤ t) (hP : 0 ≤ P) (hB₀ : μ B ≠ 0) (hB : μ B ≠ ⊤)
     (hv₀ : ∀ᵐ x ∂μ.restrict B, 0 ≤ v x) (hint : IntegrableOn (fun x => v x ^ s) B μ)
     (h : (⨍ x in B, v x ^ s ∂μ) ^ s⁻¹ ≤ P * t) :
-    ∫ x in B, (v x + N) ^ s ∂μ ≤ 2 ^ s * μ.real B * (P ^ s + 1) * t ^ s := by
+    ∫ x in B, (v x + N) ^ s ∂μ ≤ 2 ^ (max s 1 - 1) * μ.real B * (P ^ s + 1) * t ^ s := by
   have ht : 0 ≤ t := hN.trans hNt
   have hB' : 0 < μ.real B := ENNReal.toReal_pos hB₀ hB
   -- The integral of `v^s` is `μ(B)` times its mean, which is at most `(P t)^s`.
@@ -237,16 +226,17 @@ private theorem setIntegral_add_rpow_le {v : X → ℝ} {B : Set X} {s N P t : �
     rw [Real.rpow_inv_le_iff_of_pos h₀ (mul_nonneg hP ht) hs, Real.mul_rpow hP ht, setAverage_eq,
       smul_eq_mul, inv_mul_le_iff₀ hB'] at h
     exact h
-  calc ∫ x in B, (v x + N) ^ s ∂μ ≤ ∫ x in B, 2 ^ s * (v x ^ s + N ^ s) ∂μ :=
+  calc ∫ x in B, (v x + N) ^ s ∂μ ≤ ∫ x in B, 2 ^ (max s 1 - 1) * (v x ^ s + N ^ s) ∂μ :=
         integral_mono_ae (integrableOn_add_rpow hs hN hB hv₀ hint)
           ((hint.add (integrableOn_const hB)).const_mul _)
-          (hv₀.mono fun x hx => add_rpow_le_two_rpow_mul hx hN hs.le)
-    _ = 2 ^ s * (∫ x in B, v x ^ s ∂μ + μ.real B * N ^ s) := by
+          (hv₀.mono fun x hx =>
+            Real.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow hx hN hs.le)
+    _ = 2 ^ (max s 1 - 1) * (∫ x in B, v x ^ s ∂μ + μ.real B * N ^ s) := by
         rw [integral_const_mul, integral_add hint (integrableOn_const hB), setIntegral_const,
           smul_eq_mul]
-    _ ≤ 2 ^ s * (μ.real B * (P ^ s * t ^ s) + μ.real B * t ^ s) := by
+    _ ≤ 2 ^ (max s 1 - 1) * (μ.real B * (P ^ s * t ^ s) + μ.real B * t ^ s) := by
         gcongr
-    _ = 2 ^ s * μ.real B * (P ^ s + 1) * t ^ s := by ring
+    _ = 2 ^ (max s 1 - 1) * μ.real B * (P ^ s + 1) * t ^ s := by ring
 
 /-- Undoing the shift by `N` in a weak Harnack inequality: if `v, N ≥ 0` and
 `∫_K (v + N)^s ≤ C t^s`, then `(⨍_K v^s)^{1/s} ≤ (C / μ(K))^{1/s} t`. -/
@@ -489,7 +479,7 @@ theorem _root_.IsPreconnected.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_l
   -- On each neighbourhood, `(v i + N i)^s` satisfies a homogeneous bound.
   obtain ⟨c, hc, hKc⟩ := hU.exists_ae_setIntegral_le_mul_of_locally (μ := μ)
     (g := fun i x => (v i x + N i) ^ s) hK hKU fun z hz => ⟨V z, hV z hz,
-      2 ^ s * μ.real (V z) * (C z ^ s + 1), by have := hC z hz; positivity, fun i =>
+      2 ^ (max s 1 - 1) * μ.real (V z) * (C z ^ s + 1), by have := hC z hz; positivity, fun i =>
       ⟨integrableOn_add_rpow hs (hN i) (hVfin z hz) (hv₀ z hz i) (hint z hz i),
         (hv₀ z hz i).mono fun x hx => Real.rpow_nonneg (add_nonneg hx (hN i)) s, by
           filter_upwards [h z hz i, hv₀ z hz i] with x hx hx₀
