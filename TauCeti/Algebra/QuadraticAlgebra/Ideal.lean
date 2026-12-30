@@ -119,16 +119,6 @@ theorem ker_mapRingHom (f : R →+* S) (a b : R) :
   rw [mem_map_algebraMap_iff, RingHom.mem_ker, QuadraticAlgebra.ext_iff]
   simp
 
-/-- **Evaluation at a root coming from the coefficients.** Let `B` be an `R`-algebra in which the
-image of `r : R` satisfies the defining relation of `QuadraticAlgebra R a b`. The evaluation
-`ω ↦ r` sends `x` to the image of `x.re + x.im * r`. Not a simp lemma: its left-hand side is not in
-simp normal form, since the generated simp lemma `lift_apply_apply` rewrites it first. -/
-theorem lift_algebraMap_apply {B : Type*} [Ring B] [Algebra R B] {r : R}
-    (hu : algebraMap R B r * algebraMap R B r = a • (1 : B) + b • algebraMap R B r)
-    (x : QuadraticAlgebra R a b) :
-    lift ⟨algebraMap R B r, hu⟩ x = algebraMap R B (x.re + x.im * r) := by
-  simp [Algebra.smul_def]
-
 end CommSemiring
 
 section CommRing

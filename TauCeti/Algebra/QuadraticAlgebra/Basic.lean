@@ -29,8 +29,10 @@ algebra over a nontrivial commutative semiring is never in the range of the base
 Over any commutative semiring `R`, every `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A` is
 determined in coordinates by its value on the generator: `σ z = algebraMap R A z.re + z.im • σ ω`
 (`QuadraticAlgebra.algHom_apply`). The universal lift evaluates on the generator by
-`TauCeti.QuadraticAlgebra.lift_omega`. The base change map agrees with the structure map
-for `QuadraticAlgebra.algebra` by `QuadraticAlgebra.baseChange_apply_eq_algebraMap`.
+`TauCeti.QuadraticAlgebra.lift_omega`. When the chosen root is the image of `r : R`, it sends `z` to
+the image of `z.re + z.im * r` (`QuadraticAlgebra.lift_algebraMap_apply`). The base change map
+agrees with the structure map for `QuadraticAlgebra.algebra` by
+`QuadraticAlgebra.baseChange_apply_eq_algebraMap`.
 
 Over any semiring `R` and arbitrary parameters `a b : R`, `QuadraticAlgebra.famCoords` bundles
 the `R`-linear coordinate equivalence `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`.
@@ -127,6 +129,16 @@ theorem algHom_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {
     σ z = algebraMap R A z.re + z.im • σ ω := by
   conv_lhs => rw [← z.mk_eta, mk_eq_add_smul_omega]
   rw [map_add, map_smul, AlgHom.commutes]
+
+/-- **Evaluation at a root coming from the coefficients.** Let `B` be an `R`-algebra in which the
+image of `r : R` satisfies the defining relation of `QuadraticAlgebra R a b`. The evaluation
+`ω ↦ r` sends `x` to the image of `x.re + x.im * r`. Not a simp lemma: its left-hand side is not in
+simp normal form, since the generated simp lemma `lift_apply_apply` rewrites it first. -/
+theorem lift_algebraMap_apply {R B : Type*} [CommSemiring R] [Ring B] [Algebra R B] {a b r : R}
+    (hu : algebraMap R B r * algebraMap R B r = a • (1 : B) + b • algebraMap R B r)
+    (x : QuadraticAlgebra R a b) :
+    lift ⟨algebraMap R B r, hu⟩ x = algebraMap R B (x.re + x.im * r) := by
+  simp [Algebra.smul_def]
 
 attribute [local instance] QuadraticAlgebra.algebra in
 /-- For the algebra structure induced by base change along `R → S`, applying `baseChange`
