@@ -152,20 +152,6 @@ local notation "θ[" σ "]" => SmoothBundleForm.ofContMDiffSection
     (fun x : X ↦ TangentSpace I₀ x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x)
     (SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 s) σ)
 
-omit [T2Space X] [CompactSpace X] [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n)
-    (fun x : X ↦ TangentSpace I₀ x)] [ContinuousFiberNorm (CoordinateSpace n)
-    (fun x : X ↦ TangentSpace I₀ x)] [ContMDiffFiberBundle ∞ SpinC s.P I₀ IC]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
-/-- Every smooth one-form and smooth positive spinor are the components of a smooth variation. -/
-private theorem exists_variation_eq (θ : SmoothForm I₀ X ℝ 1) (φ : Γ(W⁺)) :
-    ∃ σ : Γ(Λ¹⊕W⁺), θ[σ] = θ ∧ (fun x ↦ (σ x).2) = φ := by
-  obtain ⟨σ, hσ⟩ := (ContMDiffSection.prodLinearEquiv ℝ I₀ _ _ ∞ _ _).surjective
-    (SmoothBundleForm.toContMDiffSection θ, φ)
-  rw [ContMDiffSection.prodLinearEquiv_apply, Prod.mk.injEq] at hσ
-  refine ⟨σ, ?_, funext fun x ↦ ?_⟩
-  · rw [hσ.1, SmoothBundleForm.ofContMDiffSection_toContMDiffSection]
-  · rw [← hσ.2, ContMDiffSection.sndLinearMap_apply]
-
 /-- **The gauge-fixed linearization is injective on smooth sections at a large spinor**: when
 `|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|` with `12 κ < m`. -/
 theorem injective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)

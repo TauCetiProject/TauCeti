@@ -185,6 +185,21 @@ theorem variation_eq_zero_iff {σ : Γ(Λ¹⊕W⁺)} :
     rw [ContMDiffSection.sndLinearMap_apply, map_zero]
     exact congrFun hφ x
 
+omit [FiniteDimensional ℝ EB] [T2Space B]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
+  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
+/-- Every smooth one-form and smooth positive spinor are the components of a smooth variation. -/
+theorem exists_variation_eq (θ : SmoothForm IB B ℝ 1) (φ : Γ(W⁺)) :
+    ∃ σ : Γ(Λ¹⊕W⁺), θ[σ] = θ ∧ (fun x ↦ (σ x).2) = φ := by
+  obtain ⟨σ, hσ⟩ := (ContMDiffSection.prodLinearEquiv ℝ IB _ _ ∞ _ _).surjective
+    (SmoothBundleForm.toContMDiffSection θ, φ)
+  rw [ContMDiffSection.prodLinearEquiv_apply, Prod.mk.injEq] at hσ
+  refine ⟨σ, ?_, funext fun x ↦ ?_⟩
+  · rw [hσ.1, SmoothBundleForm.ofContMDiffSection_toContMDiffSection]
+  · rw [← hσ.2, ContMDiffSection.sndLinearMap_apply]
+
 /-! ### The zeroth-order part -/
 
 /-- The smooth one-forms, as sections of `Λ¹ T*B`. -/
