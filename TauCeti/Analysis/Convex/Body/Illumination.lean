@@ -251,11 +251,11 @@ theorem _root_.Convex.mem_illuminatedRegion_iff_forall_support (hc : Convex ℝ 
   obtain ⟨f, c, hf, hK, hR'⟩ :=
     geometric_hahn_banach_of_nonempty_interior hc hR hd hi ⟨x, hx⟩
   have hneg := h f hf fun y hy ↦ (hK y hy).trans (hR' x hx)
-  obtain ⟨t, ht⟩ := exists_gt (max 0 ((c - f x) / f u))
-  obtain ⟨ht₀, hlt⟩ := max_lt_iff.mp ht
+  obtain ⟨t, ht₀, hlt⟩ := exists_pos_lt_mul (neg_pos.mpr hneg) (-(c - f x))
+  rw [mul_neg, neg_lt_neg_iff] at hlt
   have hle := hR' _ (hray t ht₀.le)
   rw [map_add, map_smul, smul_eq_mul] at hle
-  exact ((div_lt_iff_of_neg hneg).mp hlt).not_ge (sub_le_iff_le_add'.mpr hle)
+  exact hlt.not_ge (sub_le_iff_le_add'.mpr hle)
 
 omit [IsTopologicalAddGroup E] in
 /-- Every nonzero continuous linear functional is negative on some member of any family
@@ -372,7 +372,7 @@ theorem isCoveredBySmallerHomothets_tfae (hi : (interior (K : Set E)).Nonempty)
   tfae_have 3 → 2 := by
     rintro ⟨w, hw⟩
     obtain ⟨t, ht, h⟩ :=
-      K.isCompact.exists_subset_iUnion_vadd_smul_of_subset_iUnion_vadd_interior hw
+      K.isCompact.exists_subset_iUnion_vadd_smul_of_subset_iUnion_vadd_interior (𝕜 := ℝ) hw
     exact ⟨t, ht, w, h⟩
   tfae_have 2 → 1 := fun ⟨_, ht, _, hv⟩ ↦ .of_subset_iUnion_vadd_smul ht hv
   tfae_have 3 → 4 := by
