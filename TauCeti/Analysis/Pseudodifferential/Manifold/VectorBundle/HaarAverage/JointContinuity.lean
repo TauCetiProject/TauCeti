@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Continuity
+public import TauCeti.Geometry.Manifold.VectorBundle.IsometricAction
 import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Localization
@@ -178,9 +179,8 @@ private theorem apply_moved_eq_apply_moved_smul
     (hk : ∀ x ∈ K, k x = 1) (g : G) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     P (σ g s) = P (σ g (k • s)) := by
   refine sub_eq_zero.1 ((map_sub _ _ _).symm.trans (hP _ fun z hz ↦ ?_))
-  obtain ⟨y, rfl⟩ := (ρ g).symm.surjective z
+  obtain ⟨y, rfl⟩ : ∃ y, (ρ g).symm y = z := (ρ g).symm.surjective z
   have hy : y ∈ K := by simpa using (hK g _).2 hz
-  change σ g s ((ρ g).symm y) - σ g (k • s) ((ρ g).symm y) = 0
   simp [hσ, hk y hy]
 
 variable [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (F x)] [SigmaCompactSpace M]
@@ -352,6 +352,45 @@ variable [SigmaCompactSpace M] [NeZero n] [ChartedSpace HG G] [LieGroup IG ∞ G
   (hΨ : Ψ.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n) ∞)
 
 include hΦ hΨ in
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [FiniteDimensional ℂ V]
+  [FiniteDimensional ℂ W] [SigmaCompactSpace M] [NeZero n] [FiniteDimensional ℝ EG]
+  [IG.Boundaryless] [T2Space G] [CompactSpace G] [VectorBundle ℝ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [VectorBundle ℝ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- Smooth isometric actions as fibre maps over the diffeomorphisms `ρ g = g • ·`, where
+`ρ = Diffeomorph.smulMonoidHom _ ∞ G M`: the maps `Φ' g x : F_{(ρ g)⁻¹ x} → F_x`, given by the
+action of `g` on `F`, and `Ψ' g y : E_y → E_{(ρ g)⁻¹ y}`, given by the action of `g⁻¹` on `E`, are
+smooth in trivializations. -/
+private theorem exists_fibreMaps_of_isContMDiff [ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n) ∞ G M] :
+    let ρ := Diffeomorph.smulMonoidHom 𝓘(ℝ, CoordinateSpace n) ∞ G M
+    ∃ (Φ' : ∀ (g : G) (x : M), F ((ρ g).symm x) →L[ℂ] F x)
+      (Ψ' : ∀ (g : G) (y : M), E y →L[ℂ] E ((ρ g).symm y)),
+      (∀ (t : Trivialization W (π W F)) [MemTrivializationAtlas t]
+        (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (w : W),
+          ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+            (fun p : G × M ↦ t'.continuousLinearMapAt ℂ p.2
+              (Φ' p.1 p.2 (t.symmL ℂ ((ρ p.1).symm p.2) w)))
+            {p | p.2 ∈ t'.baseSet ∧ (ρ p.1).symm p.2 ∈ t.baseSet}) ∧
+      (∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+        (t' : Trivialization V (π V E)) [MemTrivializationAtlas t'] (v : V),
+          ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, V) ∞
+            (fun p : G × M ↦ t'.continuousLinearMapAt ℂ ((ρ p.1).symm p.2)
+              (Ψ' p.1 p.2 (t.symmL ℂ p.2 v)))
+            {p | p.2 ∈ t.baseSet ∧ (ρ p.1).symm p.2 ∈ t'.baseSet}) ∧
+      (∀ g x (s : ∀ y, F y), Φ' g x (s ((ρ g).symm x)) = Ψ g x (s (g⁻¹ • x))) ∧
+      ∀ g y (s u : ∀ z, E z), (∀ z, u z = Φ g⁻¹ z (s (g⁻¹⁻¹ • z))) →
+        u ((ρ g).symm y) = Ψ' g y (s y) :=
+  -- `Diffeomorph.smulMonoidHom_symm_apply` cannot rewrite the fibre over `(ρ g).symm x` into the
+  -- fibre over `g⁻¹ • x`, since the types of the vectors depend on it. The bodies of
+  -- `Diffeomorph.smulMonoidHom` and `Diffeomorph.constSmul` are exposed so that the two fibres
+  -- agree by definition, which is used here and nowhere else in this file.
+  ⟨fun g x ↦ (Ψ g x).toContinuousLinearMap,
+    fun g x ↦ ((Φ.linearIsometryEquiv g x).symm.toContinuousLinearEquiv : E x →L[ℂ] E (g⁻¹ • x)),
+    IsometricBundleAction.isContMDiff_iff.1 hΨ, hΦ.contMDiffOn_linearIsometryEquiv_symm,
+    fun _ _ _ ↦ rfl,
+    fun g y s _ hu ↦ (hu _).trans (Φ.linearIsometryEquiv_symm_apply_section g s y).symm⟩
+
+include hΦ hΨ in
 /-- **Conjugation is jointly continuous, for smooth isometric actions.** Let a compact Lie group `G`
 act smoothly on a `σ`-compact manifold `M` of positive dimension, and by smooth isometric actions
 `Φ` on `E` and `Ψ` on `F`. On the classical pseudodifferential operators `Γ(E) → Γ(F)` of order `m`,
@@ -369,23 +408,16 @@ theorem exists_continuousLinearMap_of_isContMDiff :
   have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n) ∞ G M := ContMDiffSMul.contMDiffConstSMul IG
   -- Move smooth sections of `E` by `g⁻¹`.
   choose σ hσ using fun g u ↦ hΦ.exists_contMDiffSection_apply_eq g⁻¹ u
-  -- For `ρ = Diffeomorph.smulMonoidHom _ ∞ G M`, by definition `(ρ g).symm x` is `g⁻¹ • x`.
-  obtain ⟨T, hTc, hT⟩ :=
-    exists_continuousLinearMap_forall_apply_eq (IG := IG) (m := m)
-      (ρ := Diffeomorph.smulMonoidHom 𝓘(ℝ, CoordinateSpace n) ∞ G M)
-      (Φ := fun g x ↦ (Ψ g x).toContinuousLinearMap)
-      (Ψ := fun g x ↦ ((Φ.linearIsometryEquiv g x).symm.toContinuousLinearEquiv :
-        E x →L[ℂ] E (g⁻¹ • x)))
-      (contMDiff_inv_smul IG 𝓘(ℝ, CoordinateSpace n) ∞)
-      (IsometricBundleAction.isContMDiff_iff.1 hΨ) hΦ.contMDiffOn_linearIsometryEquiv_symm
-      (fun g u x ↦ (hσ g u _).trans (Φ.linearIsometryEquiv_symm_apply_section g u x).symm)
-  refine ⟨T, hTc, fun g P u v hv x ↦ (hT g P v x).trans ?_⟩
+  obtain ⟨Φ', Ψ', hΦ', hΨ', hΦΨ, hσ'⟩ := exists_fibreMaps_of_isContMDiff hΦ hΨ
+  obtain ⟨T, hTc, hT⟩ := exists_continuousLinearMap_forall_apply_eq (m := m) (σ := σ)
+    (by simpa using contMDiff_inv_smul IG 𝓘(ℝ, CoordinateSpace n) ∞) hΦ' hΨ'
+    fun g u y ↦ hσ' g y u _ (hσ g u)
+  refine ⟨T, hTc, fun g P u v hv x ↦ ?_⟩
   -- Moving `v = g · u` back by `g⁻¹` gives `u`.
   have huv : σ g v = u := ContMDiffSection.ext fun y ↦ by
     rw [hσ, hv]
     exact Φ.inv_apply_apply g u y
-  rw [huv]
-  rfl
+  rw [hT, hΦΨ g x (P.val (σ g v)), huv]
 
 include hΦ hΨ in
 /-- **Uniform seminorm bounds for conjugation, for smooth isometric actions.** Let a compact Lie
@@ -441,14 +473,14 @@ theorem exists_continuousLinearMap_haarAverage_of_isContMDiff [MeasurableSpace G
   have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n) ∞ G M := ContMDiffSMul.contMDiffConstSMul IG
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
   choose σ hσ using fun g u ↦ hΦ.exists_contMDiffSection_apply_eq g⁻¹ u
-  obtain ⟨A, hA⟩ := exists_continuousLinearMap_forall_apply_eq_integral
-    (IG := IG) (m := m) (ρ := Diffeomorph.smulMonoidHom 𝓘(ℝ, CoordinateSpace n) ∞ G M)
-    (Φ := fun g x ↦ (Ψ g x).toContinuousLinearMap)
-    (Ψ := fun g x ↦ ((Φ.linearIsometryEquiv g x).symm.toContinuousLinearEquiv :
-      E x →L[ℂ] E (g⁻¹ • x)))
-    (contMDiff_inv_smul IG 𝓘(ℝ, CoordinateSpace n) ∞)
-    (IsometricBundleAction.isContMDiff_iff.1 hΨ) hΦ.contMDiffOn_linearIsometryEquiv_symm
-    (fun g u x ↦ (hσ g u _).trans (Φ.linearIsometryEquiv_symm_apply_section g u x).symm) ν
+  obtain ⟨Φ', Ψ', hΦ', hΨ', hΦΨ, hσ'⟩ := exists_fibreMaps_of_isContMDiff hΦ hΨ
+  obtain ⟨A, hA⟩ := exists_continuousLinearMap_forall_apply_eq_integral (m := m) (σ := σ)
+    (by simpa using contMDiff_inv_smul IG 𝓘(ℝ, CoordinateSpace n) ∞) hΦ' hΨ'
+    (fun g u y ↦ hσ' g y u _ (hσ g u)) ν
+  replace hA P s x (φ : F x →L[ℂ] ℂ) :
+      Integrable (fun g ↦ φ (Ψ g x (P.val (σ g s) (g⁻¹ • x)))) ν ∧
+        φ ((A P).val s x) = ∫ g, φ (Ψ g x (P.val (σ g s) (g⁻¹ • x))) ∂ν := by
+    simpa only [fun g ↦ hΦΨ g x (P.val (σ g s))] using hA P s x φ
   refine ⟨A, fun P σ' hσ' ↦ ?_, fun P h u v hv ↦
     IsometricBundleAction.apply_eq_apply_inv_smul_of_forall_apply_eq_integral hσ
       (fun s x φ ↦ (hA P s x φ).2) h hv, fun P hP ↦ Subtype.ext <| DFunLike.coe_injective <|

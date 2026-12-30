@@ -72,6 +72,34 @@ private theorem contMDiffOn_trivial_id {f h : G × M → M}
   refine (contMDiffOn_const (c := w)).congr fun p _ ↦ ?_
   simp
 
+/-- An action on `M` by diffeomorphisms `ρ g` moves the sections of the trivial line bundle: the
+section `σ g s` is `s ∘ ρ g`, and the maps `Φ g x` and `Ψ g y` between the fibres are the identity
+of `ℂ`, which is smooth in trivializations. -/
+private theorem exists_fibreMaps_trivial [Group G]
+    (ρ : G →* (M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)) :
+    ∃ (Φ : ∀ (g : G) (x : M), Bundle.Trivial M ℂ ((ρ g).symm x) →L[ℂ] Bundle.Trivial M ℂ x)
+      (Ψ : ∀ (g : G) (y : M), Bundle.Trivial M ℂ y →L[ℂ] Bundle.Trivial M ℂ ((ρ g).symm y))
+      (σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯ →
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯),
+      (∀ (t : Trivialization ℂ (π ℂ (Bundle.Trivial M ℂ))) [MemTrivializationAtlas t]
+        (t' : Trivialization ℂ (π ℂ (Bundle.Trivial M ℂ))) [MemTrivializationAtlas t'] (w : ℂ),
+          ContMDiffOn (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+            (fun p : G × M ↦ t'.continuousLinearMapAt ℂ p.2
+              (Φ p.1 p.2 (t.symmL ℂ ((ρ p.1).symm p.2) w)))
+            {p | p.2 ∈ t'.baseSet ∧ (ρ p.1).symm p.2 ∈ t.baseSet}) ∧
+      (∀ (t : Trivialization ℂ (π ℂ (Bundle.Trivial M ℂ))) [MemTrivializationAtlas t]
+        (t' : Trivialization ℂ (π ℂ (Bundle.Trivial M ℂ))) [MemTrivializationAtlas t'] (v : ℂ),
+          ContMDiffOn (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+            (fun p : G × M ↦ t'.continuousLinearMapAt ℂ ((ρ p.1).symm p.2)
+              (Ψ p.1 p.2 (t.symmL ℂ p.2 v)))
+            {p | p.2 ∈ t.baseSet ∧ (ρ p.1).symm p.2 ∈ t'.baseSet}) ∧
+      (∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y)) ∧ (∀ g x (w : ℂ), Φ g x w = w) ∧
+      ∀ g s, σ g s = ContMDiffSection.trivialEquiv.symm
+        ((ρ g).compRightComplexAlgEquiv (ContMDiffSection.trivialEquiv s)) :=
+  ⟨fun _ _ ↦ .id ℂ ℂ, fun _ _ ↦ .id ℂ ℂ, _, fun t _ t' _ w ↦ contMDiffOn_trivial_id t t' w _,
+    fun t _ t' _ w ↦ contMDiffOn_trivial_id t t' w _, fun g s y ↦ by simp, fun _ _ _ ↦ by simp,
+    fun _ _ ↦ rfl⟩
+
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [SigmaCompactSpace M]
   [Group G] [LieGroup I ∞ G] [CompactSpace G] [T2Space G] [FiniteDimensional ℝ E]
   [I.Boundaryless] [NeZero n]
@@ -91,18 +119,14 @@ theorem continuous_uncurry_pushforwardOperator_classicalPseudodifferentialOperat
         pushforwardOperator_mem_classicalPseudodifferentialOperators (ρ p.1) p.2.property⟩ :
           classicalPseudodifferentialOperators (n := n) (M := M) m) := by
   let e := classicalPseudodifferentialOperators.trivialLineBundleCLE (n := n) (M := M) (m := m)
+  obtain ⟨Φ, Ψ, σ, hΦ, hΨ, hσ, hΦ', hσ'⟩ := exists_fibreMaps_trivial (I := I) ρ
   obtain ⟨T, hTc, hT⟩ :=
     sectionClassicalPseudodifferentialOperators.exists_continuousLinearMap_forall_apply_eq
-      (m := m) (E := Bundle.Trivial M ℂ) (F := Bundle.Trivial M ℂ) (V := ℂ) (W := ℂ) hρ
-      (Φ := fun _ _ ↦ ContinuousLinearMap.id ℂ ℂ) (Ψ := fun _ _ ↦ ContinuousLinearMap.id ℂ ℂ)
-      (σ := fun g s ↦ ContMDiffSection.trivialEquiv.symm
-        ((ρ g).compRightComplexAlgEquiv (ContMDiffSection.trivialEquiv s)))
-      (fun t _ t' _ w ↦ contMDiffOn_trivial_id t t' w _)
-      (fun t _ t' _ w ↦ contMDiffOn_trivial_id t t' w _) (fun g s y ↦ by simp)
+      (m := m) hρ hΦ hΨ hσ
   refine (e.symm.continuous.comp (hTc.comp
     (continuous_fst.prodMk (e.continuous.comp continuous_snd)))).congr fun p ↦ ?_
   refine Subtype.ext <| LinearMap.ext fun u ↦ ContMDiffMap.ext fun x ↦ ?_
-  simp [e, hT]
+  simp [e, hT, hΦ', hσ']
 
 include hρ in
 /-- **Conjugation continuity.** For a classical pseudodifferential operator `P` of order `m` on the
@@ -158,15 +182,11 @@ theorem exists_continuousLinearMap_apply_eq_integral_pushforwardOperator [Measur
       Integrable (fun g ↦ (ρ g).pushforwardOperator P.val u x) ν ∧
         (A P).val u x = ∫ g, (ρ g).pushforwardOperator P.val u x ∂ν := by
   let e := classicalPseudodifferentialOperators.trivialLineBundleCLE (n := n) (M := M) (m := m)
+  obtain ⟨Φ, Ψ, σ, hΦ, hΨ, hσ, hΦ', hσ'⟩ := exists_fibreMaps_trivial (I := I) ρ
   obtain ⟨A, hA⟩ :=
     sectionClassicalPseudodifferentialOperators.exists_continuousLinearMap_forall_apply_eq_integral
-      (m := m) (E := Bundle.Trivial M ℂ) (F := Bundle.Trivial M ℂ) (V := ℂ) (W := ℂ) hρ
-      (Φ := fun _ _ ↦ ContinuousLinearMap.id ℂ ℂ) (Ψ := fun _ _ ↦ ContinuousLinearMap.id ℂ ℂ)
-      (σ := fun g s ↦ ContMDiffSection.trivialEquiv.symm
-        ((ρ g).compRightComplexAlgEquiv (ContMDiffSection.trivialEquiv s)))
-      (fun t _ t' _ w ↦ contMDiffOn_trivial_id t t' w _)
-      (fun t _ t' _ w ↦ contMDiffOn_trivial_id t t' w _) (fun g s y ↦ by simp) ν
+      (m := m) hρ hΦ hΨ hσ ν
   refine ⟨e.symm.toContinuousLinearMap ∘L A ∘L e.toContinuousLinearMap, fun P u x ↦ ?_⟩
-  simpa [e] using hA (e P) (ContMDiffSection.trivialEquiv.symm u) x (.id ℂ ℂ)
+  simpa [e, hΦ', hσ'] using hA (e P) (ContMDiffSection.trivialEquiv.symm u) x (.id ℂ ℂ)
 
 end TauCeti

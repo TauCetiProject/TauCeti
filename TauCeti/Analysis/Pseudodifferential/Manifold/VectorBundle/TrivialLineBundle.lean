@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Trivial
 
 /-!
 # Pseudodifferential operators on functions as operators on the trivial line bundle
@@ -38,35 +39,7 @@ open scoped ContDiff Manifold
 namespace TauCeti.classicalPseudodifferentialOperators
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-
-/-- The constant cutoff `1` is supported in the base set of the global trivialization. -/
-private theorem tsupport_one_subset : tsupport (1 : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) ⊆
-    (Bundle.Trivial.trivialization M ℂ).baseSet :=
-  subset_univ _
-
-/-- The frame coefficient of a section of the trivial line bundle in the global frame `1` is the
-section, read as a function. -/
-private theorem cutoffFrameCoeff_trivialization
-    [MemTrivializationAtlas (Bundle.Trivial.trivialization M ℂ)]
-    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯) :
-    (Bundle.Trivial.trivialization M ℂ).cutoffFrameCoeff 1 tsupport_one_subset (.id ℂ ℂ) s =
-      trivialEquiv s :=
-  ContMDiffMap.ext fun x ↦ by
-    rw [Trivialization.cutoffFrameCoeff_apply]
-    simp
-
-/-- A function `f`, read as a section of the trivial line bundle, is `f` times the global frame
-`1`. -/
-private theorem smul_cutoffFrameSection_trivialization
-    [MemTrivializationAtlas (Bundle.Trivial.trivialization M ℂ)]
-    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    f • (Bundle.Trivial.trivialization M ℂ).cutoffFrameSection 1 tsupport_one_subset (1 : ℂ) =
-      trivialEquiv.symm f :=
-  ContMDiffSection.ext fun x ↦ by
-    rw [ContMDiffSection.smul_apply_of_normedAlgebra, Trivialization.cutoffFrameSection_apply]
-    simp
-
-variable [T2Space M] {m : ℝ}
+  [T2Space M] {m : ℝ}
 
 /-- **Operators on functions are operators on the trivial line bundle.** The classical
 pseudodifferential operators of order `m` on the complex-valued smooth functions on `M` are
@@ -77,27 +50,23 @@ def trivialLineBundleCLE :
       sectionClassicalPseudodifferentialOperators (n := n) (V := ℂ) (E := Bundle.Trivial M ℂ)
         (W := ℂ) (F := Bundle.Trivial M ℂ) m :=
   have : MemTrivializationAtlas (Bundle.Trivial.trivialization M ℂ) := ⟨mem_singleton _⟩
+  have h : tsupport (1 : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) ⊆
+      (Bundle.Trivial.trivialization M ℂ).baseSet :=
+    Bundle.Trivial.tsupport_subset_baseSet_trivialization ℂ _
   { toFun P := ⟨_,
       toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
-        P.property (Bundle.Trivial.trivialization M ℂ) 1 tsupport_one_subset (.id ℂ ℂ)
+        P.property (Bundle.Trivial.trivialization M ℂ) 1 h (.id ℂ ℂ)
         (trivialConst 𝓘(ℝ, CoordinateSpace n) M ∞ (1 : ℂ))⟩
     invFun := sectionClassicalPseudodifferentialOperators.entry
-      (Bundle.Trivial.trivialization M ℂ) 1 tsupport_one_subset 1
-      (Bundle.Trivial.trivialization M ℂ) 1 tsupport_one_subset (.id ℂ ℂ)
+      (Bundle.Trivial.trivialization M ℂ) 1 h 1
+      (Bundle.Trivial.trivialization M ℂ) 1 h (.id ℂ ℂ)
     map_add' P Q := by ext; simp
     map_smul' c P := by ext; simp
     left_inv P := by
       ext f x
-      rw [sectionClassicalPseudodifferentialOperators.coe_entry_apply,
-        sectionEntry_apply_eq_cutoffFrameCoeff, cutoffFrameCoeff_trivialization,
-        smul_cutoffFrameSection_trivialization]
-      simp [cutoffFrameCoeff_trivialization]
+      simp
     right_inv Q := by
       ext s x
-      simp only [LinearMap.comp_apply, cutoffFrameCoeff_trivialization]
-      rw [sectionClassicalPseudodifferentialOperators.coe_entry_apply,
-        sectionEntry_apply_eq_cutoffFrameCoeff, cutoffFrameCoeff_trivialization,
-        smul_cutoffFrameSection_trivialization]
       simp
     continuous_toFun := by
       open sectionClassicalPseudodifferentialOperators in
@@ -113,7 +82,7 @@ theorem trivialLineBundleCLE_apply_apply
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯) (x : M) :
     (trivialLineBundleCLE P).val s x = P.val (trivialEquiv s) x := by
   have : MemTrivializationAtlas (Bundle.Trivial.trivialization M ℂ) := ⟨mem_singleton _⟩
-  simp [trivialLineBundleCLE, cutoffFrameCoeff_trivialization]
+  simp [trivialLineBundleCLE]
 
 /-- The operator on functions corresponding to an operator `Q` on the trivial line bundle acts on a
 function as `Q` acts on it as a section. -/

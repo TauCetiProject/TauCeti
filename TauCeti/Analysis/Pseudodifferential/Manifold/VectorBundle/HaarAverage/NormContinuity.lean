@@ -10,8 +10,8 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.IsometricAction
 public import TauCeti.RepresentationTheory.Compact.Intertwiner.NormContinuous
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Bochner
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Continuity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Equivariant
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.JointContinuity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Compact
 import TauCeti.Geometry.Diffeomorphism.Action
 
@@ -200,11 +200,13 @@ theorem sectionChartSobolevExtension_mem_continuousVectors_linHom
       (linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
         (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q)).continuousVectors := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
-  obtain ⟨Q, hQ⟩ :=
-    exists_continuousMap_sectionClassicalPseudodifferentialOperators_of_isContMDiff hΦ hΨ hP
+  obtain ⟨T, hTc, hT⟩ :=
+    sectionClassicalPseudodifferentialOperators.exists_continuousLinearMap_of_isContMDiff (m := m)
+      hΦ hΨ
+  have hTP : Continuous fun g ↦ T g ⟨P, hP⟩ := hTc.comp (.prodMk_left _)
   refine sectionChartSobolevExtension_mem_continuousVectors_linHom_of_continuousMap hψ hρψ hφ hχφ hσ
-    hτ (Q := Q) (fun g ↦ LinearMap.ext fun v ↦ ContMDiffSection.ext fun x ↦ ?_) hq
-  rw [hQ g (σ g⁻¹ v) v fun x ↦ by rw [← hσΦ, σ.self_inv_apply], ← hτΨ]
+    hτ (Q := ⟨_, hTP⟩) (fun g ↦ LinearMap.ext fun v ↦ ContMDiffSection.ext fun x ↦ ?_) hq
+  rw [ContinuousMap.coe_mk, hT g ⟨P, hP⟩ (σ g⁻¹ v) v fun x ↦ by rw [← hσΦ, σ.self_inv_apply], ← hτΨ]
   rfl
 
 /-- **Conjugation is norm continuous on limits of classical operators.** For smooth isometric
