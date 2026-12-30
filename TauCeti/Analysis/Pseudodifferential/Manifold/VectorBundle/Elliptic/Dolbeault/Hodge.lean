@@ -53,7 +53,8 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
   `∂bar*` and `∂bar`.
 * `kerDelBarTypeQuotientRangeBarHodgeStarEquiv`, `kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv`:
   for integrable `J`, the conjugate Hodge star from the cohomology of `∂bar` in bidegree `(p,q)` to
-  the one in bidegree `(d - p, d - q)`, for `q > 0` and for `q = 0`.
+  the one in bidegree `(d - p, d - q)`, for `0 < q < d` and for `q = 0` (whose inverse covers
+  `q = d`).
 
 ## Main results
 
@@ -68,6 +69,10 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 * `finiteDimensional_ker_delBarCodifferentialSection_inf_ker`,
   `finiteDimensional_delBarHarmonicTypeForms`: finiteness of the harmonic spaces in every positive
   degree, the top one included, with no integrability of `J`.
+* `kerDelBarTypeQuotientRangeBarHodgeStarEquiv_symm_apply`,
+  `kerDelBarTypeQuotientRangeBarHodgeStarEquiv_apply_apply`,
+  `coe_kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv_symm_apply`: the inverse of the conjugate
+  Hodge star on the cohomology of `∂bar`, and its square `(-1) ^ (k l)`.
 * `finrank_ker_delBarType_quotient_range_eq`,
   `finrank_ker_delBarType_zero_eq_finrank_ker_delBarType_quotient_range`: Serre symmetry
   `h^{p,q} = h^{d-p,d-q}` of the cohomology of `∂bar`, for integrable `J`.
@@ -580,6 +585,41 @@ theorem kerDelBarTypeQuotientRangeBarHodgeStarEquiv_mk (hp : p + p' = d)
     kerDelBarTypeQuotientRangeBarHodgeStarEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     LinearEquiv.apply_symm_apply]
 
+/-- **The inverse of the conjugate Hodge star on the cohomology of `∂bar`** is `(-1) ^ (k l)` times
+the conjugate Hodge star in the other direction, in degrees `k = p + q + 1` and
+`l = p' + q' + 1`. -/
+@[simp]
+theorem kerDelBarTypeQuotientRangeBarHodgeStarEquiv_symm_apply (hp : p + p' = d)
+    (hq : q + 1 + (q' + 1) = d) (hkl : p + q + 1 + l = 2 * d) (hkl' : p' + q' + 1 + l' = 2 * d)
+    (x : LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1)) ⧸
+      (LinearMap.range (J.delBarType (F := ℂ) p' q')).comap
+        (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1))).subtype) :
+    (J.kerDelBarTypeQuotientRangeBarHodgeStarEquiv o hJ hN hp hq hkl hkl').symm x =
+      ((-1 : ℂ) ^ ((p + (q + 1)) * (p' + (q' + 1)))) •
+        J.kerDelBarTypeQuotientRangeBarHodgeStarEquiv o hJ hN (by omega) (by omega) hkl' hkl x := by
+  rw [kerDelBarTypeQuotientRangeBarHodgeStarEquiv, kerDelBarTypeQuotientRangeBarHodgeStarEquiv,
+    LinearEquiv.symm_trans_apply, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    delBarHarmonicTypeFormsBarHodgeStarEquiv_symm_apply, LinearEquiv.map_smul,
+    LinearEquiv.trans_apply, LinearEquiv.trans_apply]
+
+/-- **The square of the conjugate Hodge star on the cohomology of `∂bar`**: going from bidegree
+`(p, q + 1)` to `(p', q' + 1)` and back multiplies a class by `(-1) ^ (k l)`, in degrees
+`k = p + q + 1` and `l = p' + q' + 1`. -/
+@[simp]
+theorem kerDelBarTypeQuotientRangeBarHodgeStarEquiv_apply_apply (hp : p + p' = d)
+    (hq : q + 1 + (q' + 1) = d) (hkl : p + q + 1 + l = 2 * d) (hkl' : p' + q' + 1 + l' = 2 * d)
+    (x : LinearMap.ker (J.delBarType (F := ℂ) p (q + 1)) ⧸
+      (LinearMap.range (J.delBarType (F := ℂ) p q)).comap
+        (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1))).subtype) :
+    J.kerDelBarTypeQuotientRangeBarHodgeStarEquiv o hJ hN (by omega) (by omega) hkl' hkl
+        (J.kerDelBarTypeQuotientRangeBarHodgeStarEquiv o hJ hN hp hq hkl hkl' x) =
+      ((-1 : ℂ) ^ ((p + (q + 1)) * (p' + (q' + 1)))) • x := by
+  rw [kerDelBarTypeQuotientRangeBarHodgeStarEquiv, kerDelBarTypeQuotientRangeBarHodgeStarEquiv,
+    LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
+    delBarHarmonicTypeFormsBarHodgeStarEquiv_apply_apply, LinearEquiv.map_smul,
+    LinearEquiv.symm_apply_apply]
+
 include o hJ hN in
 /-- **Serre symmetry of the cohomology of `∂bar`**: on a compact oriented Riemannian manifold of
 real dimension `2d`, with an integrable almost complex structure `J` skew-adjoint for the metric at
@@ -592,10 +632,8 @@ theorem finrank_ker_delBarType_quotient_range_eq (hp : p + p' = d) (hq : q + 1 +
           (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1))).subtype) =
       finrank ℂ (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1)) ⧸
         (LinearMap.range (J.delBarType (F := ℂ) p' q')).comap
-          (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1))).subtype) := by
-  rw [(J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl).finrank_eq,
-    (J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl').finrank_eq]
-  exact J.finrank_delBarHarmonicTypeForms_eq o hJ hp hq hkl hkl'
+          (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1))).subtype) :=
+  (J.kerDelBarTypeQuotientRangeBarHodgeStarEquiv o hJ hN hp hq hkl hkl').finrank_eqₛₗ
 
 /-- **The conjugate Hodge star from `∂bar`-closed forms of type `(p, 0)` to the cohomology of
 `∂bar` in bidegree `(d - p, d)`.** On a compact oriented Riemannian manifold of real dimension `2d`,
@@ -625,6 +663,23 @@ theorem kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv_apply (hp : p + p' = d) 
   rw [kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv, LinearEquiv.trans_apply,
     J.kerDelBarTypeQuotientRangeEquiv_symm_apply o hJ hN hkl']
 
+/-- **The inverse of the conjugate Hodge star from `∂bar`-closed forms of type `(p, 0)` to the
+cohomology of `∂bar`** sends a class to `(-1) ^ (k l)` times the conjugate Hodge star of its
+harmonic representative, in degrees `k = p` and `l = p' + q' + 1`. -/
+@[simp]
+theorem coe_kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv_symm_apply (hp : p + p' = d)
+    (hq : q' + 1 = d) (hkl' : p' + q' + 1 + l' = 2 * d)
+    (x : LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1)) ⧸
+      (LinearMap.range (J.delBarType (F := ℂ) p' q')).comap
+        (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1))).subtype) :
+    (((J.kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv o hJ hN hp hq hkl').symm x :
+        J.typeForms (F := ℂ) p 0) : SmoothForm I₀ M ℂ (p + 0)) =
+      (-1 : ℝ) ^ ((p + 0) * (p' + (q' + 1))) • SmoothForm.barHodgeStar o (by omega)
+        ((J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl' x : J.typeForms (F := ℂ) p' (q' + 1)) :
+          SmoothForm I₀ M ℂ (p' + (q' + 1))) := by
+  rw [kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv, LinearEquiv.symm_trans_apply,
+    LinearEquiv.symm_symm, coe_kerDelBarTypeZeroBarHodgeStarEquiv_symm_apply]
+
 include o hJ hN in
 /-- **Serre symmetry between bidegrees `(p, 0)` and `(d - p, d)`**: on a compact oriented
 Riemannian manifold of real dimension `2d`, with an integrable almost complex structure `J`
@@ -635,9 +690,8 @@ theorem finrank_ker_delBarType_zero_eq_finrank_ker_delBarType_quotient_range (hp
     finrank ℂ (LinearMap.ker (J.delBarType (F := ℂ) p 0)) =
       finrank ℂ (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1)) ⧸
         (LinearMap.range (J.delBarType (F := ℂ) p' q')).comap
-          (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1))).subtype) := by
-  rw [(J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl').finrank_eq]
-  exact J.finrank_ker_delBarType_zero_eq_finrank_delBarHarmonicTypeForms o hJ hp hq hkl'
+          (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1))).subtype) :=
+  (J.kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv o hJ hN hp hq hkl').finrank_eqₛₗ
 
 end Bidegree
 
