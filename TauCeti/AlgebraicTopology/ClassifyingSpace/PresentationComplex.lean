@@ -199,13 +199,16 @@ theorem exists_mapOfEq_comp_fundamentalGroupHom {Z : Type v} [TopologicalSpace Z
         (ContinuousMap.ext fun _ => WedgeSum.lift_incl _ _ _ s _) _ (δ s).toCircle_one,
       Circle.mapOfEq_toCircle_expLoop, hδ]
   -- So `f₀` makes every relator nullhomotopic, and extends over the 2-cells.
-  obtain ⟨f, hf, -, hff₀⟩ := TwoCellAttachment.exists_mapOfEq_comp_map_incl
-    (γ := fun r : R => attachingLoop r.val) f₀ hf₀ fun r => by
+  obtain ⟨f, hf⟩ := (TwoCellAttachment.exists_comp_incl_eq_iff f₀).2 fun r : R =>
+    (FundamentalGroup.mapOfEq_fromPath_eq_one_iff f₀ hf₀ _).1 <| by
       rw [← (MulEquiv.symm_apply_eq _).2 (circleFundamentalGroupMulEquiv_attachingLoop r.val).symm,
         key, PresentedGroup.one_of_mem r.property, map_one]
-  refine ⟨f, hf, MonoidHom.ext fun g => ?_⟩
+  have hfb : f (basepoint R) = z := by
+    rw [← ContinuousMap.comp_apply, hf, hf₀]
+  refine ⟨f, hfb, MonoidHom.ext fun g => ?_⟩
   obtain ⟨w, rfl⟩ := PresentedGroup.mk_surjective R g
-  rw [MonoidHom.comp_apply, fundamentalGroupHom_mk, ← key, ← hff₀, MonoidHom.comp_apply]
+  rw [MonoidHom.comp_apply, fundamentalGroupHom_mk, ← FundamentalGroup.mapOfEq_rfl,
+    FundamentalGroup.mapOfEq_comp, FundamentalGroup.mapOfEq_congr hf _ hf₀, key]
 
 /-- **The presented group injects into the fundamental group of the presentation complex.** The
 homomorphism `fundamentalGroupHom R` has a left inverse, induced by a based map from the
