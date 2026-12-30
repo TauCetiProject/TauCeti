@@ -37,13 +37,16 @@ estimate for families of operators from `X` to `Y`.
   dominates the R-bound of every family of functionals on `X`, both at second moments, then an
   operator `T` from the supremum space `ι → 𝕜`, with `ι` finite, to `X` which is antilipschitz with
   constant `K` satisfies `√(log (card ι)) ≤ 2 C K ‖T‖`.
+* `TauCeti.RBounded.familyBound_two_lt_top_of_cot_lt_top`: if `X` has finite cotype, every family of
+  operators from `X` to `Y` with finite Gaussian bound has finite R-bound, both at second moments.
+  Here `Y` is arbitrary.
 * `TauCeti.RBounded.forall_familyBound_two_lt_top_iff_exists_cot_lt_top`: for a fixed nonzero space
   `Y`, for instance the scalar field, every family of operators from `X` to `Y` with finite Gaussian
   bound has finite R-bound, both at second moments, if and only if `X` has finite cotype.
 
-For the last statement, suppose that finiteness of Gaussian bounds implies finiteness of R-bounds.
-Rank-one operators reduce the implication to functionals on `X`, and taking unions of rescaled
-families turns it into an estimate with one constant `C`
+For the converse in the last statement, suppose that finiteness of Gaussian bounds implies
+finiteness of R-bounds. Rank-one operators reduce the implication to functionals on `X`, and taking
+unions of rescaled families turns it into an estimate with one constant `C`
 (`TauCeti.RBounded.forall_familyBound_lt_top_iff_exists_forall_le_mul`). If `X` had no finite
 cotype, it would contain copies of all finite supremum spaces with uniform distortion. The
 coordinate functionals of such a copy extend to `X` by the Hahn–Banach theorem. On `ℓ∞ⁿ` their
@@ -178,9 +181,12 @@ private theorem exists_cot_lt_top_of_forall_familyBound_le (hu : IsUnitLaw u)
   have hle : 2 * (C : ℝ) * 2 * ‖T'‖ ≤ 2 * C * 2 * (3 / 2) := by gcongr
   linarith
 
-/-- If `X` has finite cotype, a family of operators from `X` to `Y` with finite Gaussian bound has
-finite R-bound, both at second moments. -/
-private theorem familyBound_two_lt_top_of_cot_lt_top (hu : IsUnitLaw u)
+/-- **Finite Gaussian bounds give finite R-bounds under finite cotype.** Let `u` be a unit
+probability law and `g` the standard Gaussian law. If `X` has finite cotype `q` for `u`, with
+`2 ≤ q < ∞`, then every family of operators from `X` to `Y` with finite `g`-bound has finite
+`u`-bound, both at second moments. The space `Y` is arbitrary and may be zero, and neither space
+needs to be complete. -/
+theorem familyBound_two_lt_top_of_cot_lt_top (hu : IsUnitLaw u)
     (hg : IsStandardGaussianLaw g) {q : ℝ≥0∞} (hq : 2 ≤ q) (hq' : q < ∞)
     (hcot : TypeCotype.cot X u q q < ∞) {S : Set (X →L[𝕜] Y)} (hS : familyBound g 2 2 S < ∞) :
     familyBound u 2 2 S < ∞ := by
