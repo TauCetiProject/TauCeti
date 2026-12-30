@@ -79,12 +79,6 @@ theorem intrinsicConj_apply (P : Γℂ⟮F, V; r⟯ →ₗ[ℂ] Γℂ⟮G, W; r'
     intrinsicConj P s = conjEquiv I G r' W (P (conjEquiv I F r V s)) := by
   simp [intrinsicConj]
 
-/-- Fibrewise conjugation of sections is an involution. -/
-@[simp]
-theorem conjEquiv_conjEquiv (s : Γℂ⟮F, V; r⟯) :
-    conjEquiv I F r V (conjEquiv I F r V s) = s :=
-  ext fun x ↦ by simp
-
 @[simp]
 theorem intrinsicConj_intrinsicConj (P : Γℂ⟮F, V; r⟯ →ₗ[ℂ] Γℂ⟮G, W; r'⟯) :
     intrinsicConj (intrinsicConj P) = P :=

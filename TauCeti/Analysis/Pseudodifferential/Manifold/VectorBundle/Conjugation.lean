@@ -45,7 +45,8 @@ parametrix `Q`, and the real part `B = (Q + Qᶜ) / 2` of `Q` is a parametrix as
 commutes with conjugation and conjugation preserves the operators of order `-∞`. So `B` is a real
 operator of order `-m` for which `D B - 1` and `B D - 1` have order `-∞`
 (`TauCeti.IsSectionClassicalElliptic.exists_complexifyLinearMap_comp_sub_id_mem`). This applies to
-every real elliptic differential operator (`TauCeti.IsSectionElliptic.exists_comp_sub_id_mem`).
+every real elliptic differential operator
+(`TauCeti.IsSectionElliptic.exists_complexifyLinearMap_comp_sub_id_mem`).
 
 ## Main results
 
@@ -53,16 +54,16 @@ every real elliptic differential operator (`TauCeti.IsSectionElliptic.exists_com
   pseudodifferential operator of order `m` exactly when `P` is.
 * `TauCeti.sectionClassicalPrincipalSymbol_intrinsicConj`: the principal symbol of `Pᶜ`.
 * `TauCeti.isSectionClassicalElliptic_intrinsicConj_iff`: `Pᶜ` is elliptic exactly when `P` is.
-* `TauCeti.complexifyLinearMap_realPartLinearMap_comp_mem`,
-  `TauCeti.complexifyLinearMap_imaginaryPartLinearMap_comp_mem`: the real and imaginary parts of a
-  classical pseudodifferential operator of order `m` have order `m`. The operator is `A + i B` for
-  these parts `A` and `B`
+* `complexifyLinearMap_realPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators` and
+  `complexifyLinearMap_imaginaryPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators`
+  (in the namespace `TauCeti`): the real and imaginary parts of a classical pseudodifferential
+  operator of order `m` have order `m`. The operator is `A + i B` for these parts `A` and `B`
   (`ContMDiffSection.complexifyLinearMap_add_I_smul_complexifyLinearMap_eq`).
 * `TauCeti.exists_sectionClassicalPrincipalSymbol_complexifyLinearMap_eq`: real symbols are the
   principal symbols of real operators.
 * `TauCeti.IsSectionClassicalElliptic.exists_complexifyLinearMap_comp_sub_id_mem`,
-  `TauCeti.IsSectionElliptic.exists_comp_sub_id_mem`: real elliptic operators have real
-  parametrices.
+  `TauCeti.IsSectionElliptic.exists_complexifyLinearMap_comp_sub_id_mem`: real elliptic operators
+  have real parametrices.
 
 ## References
 
@@ -129,7 +130,7 @@ theorem sectionEntry_intrinsicConj (P : Γℂ⟮F, V⟯ →ₗ[ℂ] Γℂ⟮G, W
     sectionEntry t.complexification ψ hψ v t'.complexification χ hχ ℓ
         (ContMDiffSection.intrinsicConj P) =
       ContMDiffMap.intrinsicConj (sectionEntry t.complexification ψ hψ (Complexification.conj F v)
-        t'.complexification χ hχ (Complexification.conjFunctional ℓ) P) := by
+        t'.complexification χ hχ (Complexification.conjFunctional G ℓ) P) := by
   refine LinearMap.ext fun f ↦ ?_
   have hf : conjEquiv I₀ F ∞ V (f • t.complexification.cutoffFrameSection ψ hψ v) =
       ContMDiffMap.conj f •
@@ -174,7 +175,8 @@ theorem intrinsicConj_mem_sectionSmoothingPseudodifferentialOperators_iff :
 
 /-- The real part `u ↦ Re (P (1 ⊗ u))` of a classical pseudodifferential operator `P` of order `m`
 between complexified bundles has order `m`: its complexification is `(P + Pᶜ) / 2`. -/
-theorem complexifyLinearMap_realPartLinearMap_comp_mem
+theorem
+    complexifyLinearMap_realPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     complexifyLinearMap
         (realPartLinearMap I₀ G ∞ W ∘ₗ P.restrictScalars ℝ ∘ₗ oneTmulLinearMap I₀ F ∞ V) ∈
@@ -185,7 +187,8 @@ theorem complexifyLinearMap_realPartLinearMap_comp_mem
 
 /-- The imaginary part `u ↦ Im (P (1 ⊗ u))` of a classical pseudodifferential operator `P` of order
 `m` between complexified bundles has order `m`: its complexification is `(P - Pᶜ) / (2 i)`. -/
-theorem complexifyLinearMap_imaginaryPartLinearMap_comp_mem
+theorem
+    complexifyLinearMap_imaginaryPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     complexifyLinearMap
         (imaginaryPartLinearMap I₀ G ∞ W ∘ₗ P.restrictScalars ℝ ∘ₗ oneTmulLinearMap I₀ F ∞ V) ∈
@@ -310,7 +313,9 @@ theorem exists_sectionClassicalPrincipalSymbol_complexifyLinearMap_eq [SigmaComp
     (F := fun x ↦ ℂ ⊗[ℝ] W x) (m := m) ⟨σ, hσ⟩
   obtain rfl : sectionClassicalPrincipalSymbol m P = σ := by
     simpa using congrArg Subtype.val hPσ
-  refine ⟨_, complexifyLinearMap_realPartLinearMap_comp_mem hP, ?_⟩
+  refine ⟨_,
+    complexifyLinearMap_realPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators
+      hP, ?_⟩
   rw [complexifyLinearMap_realPartLinearMap_comp]
   exact funext fun x ↦ funext fun ξ ↦
     sectionClassicalPrincipalSymbol_inv_two_smul_add_intrinsicConj hP (hreal x ξ)
@@ -338,7 +343,9 @@ theorem IsSectionClassicalElliptic.exists_complexifyLinearMap_comp_sub_id_mem
   have hQD' := intrinsicConj_mem_sectionSmoothingPseudodifferentialOperators_iff.2 hQD
   rw [map_sub, intrinsicConj_comp, intrinsicConj_complexifyLinearMap, intrinsicConj_id]
     at hDQ' hQD'
-  refine ⟨_, complexifyLinearMap_realPartLinearMap_comp_mem hQ, ?_, ?_⟩
+  refine ⟨_,
+    complexifyLinearMap_realPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators
+      hQ, ?_, ?_⟩
   · rw [map_sub, complexifyLinearMap_comp, complexifyLinearMap_id,
       complexifyLinearMap_realPartLinearMap_comp]
     convert Submodule.smul_mem _ (2⁻¹ : ℂ) (add_mem hDQ hDQ') using 1
@@ -354,7 +361,8 @@ theorem IsSectionClassicalElliptic.exists_complexifyLinearMap_comp_sub_id_mem
 elliptic differential operator `D : Γ(V) → Γ(W)` of order at most `k` has a real-linear parametrix
 `B : Γ(W) → Γ(V)` of order `-k`: the complexifications of `D ∘ B - 1` and `B ∘ D - 1` have order
 `-∞`. -/
-theorem IsSectionElliptic.exists_comp_sub_id_mem [SigmaCompactSpace M] {k : ℕ}
+theorem IsSectionElliptic.exists_complexifyLinearMap_comp_sub_id_mem [SigmaCompactSpace M]
+    {k : ℕ}
     (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
     (hDe : IsSectionElliptic ⟨D, hD⟩) :
     ∃ B : Cₛ^∞⟮I₀; G, W⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯,
