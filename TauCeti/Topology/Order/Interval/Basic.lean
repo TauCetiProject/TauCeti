@@ -112,6 +112,7 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   interval around it.
 * `IsOpen.exists_Ioo_subset_of_isLUB` — an open order-connected set contains an open interval
   around each of its points with right endpoint its least upper bound.
+  `IsOpen.exists_Ioo_subset_of_isGLB` is the version with left endpoint its greatest lower bound.
 * `Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ` — classification of closed unbounded
   order-connected sets.
 * `Set.OrdConnected.injOn_of_forall_lt_or_lt` — a continuous function on an interval which at
@@ -541,6 +542,17 @@ theorem _root_.IsOpen.exists_Ioo_subset_of_isLUB {α : Type*} [LinearOrder α] [
   obtain ⟨a, hax, ha⟩ := hn.exists_lt
   obtain ⟨c, hxc, hc'⟩ := hn.exists_gt
   exact ⟨a, hax, hxc.trans_le (hb.1 hc'), Ioo_subset_Ico_self.trans (hc.Ico_subset_of_isLUB ha hb)⟩
+
+/-- An open order-connected set `s` in a densely ordered space, with greatest lower bound `a`,
+contains an open interval around any of its points `x` with left endpoint `a`. -/
+theorem _root_.IsOpen.exists_Ioo_subset_of_isGLB {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] {s : Set α} (hs : IsOpen s)
+    (hc : s.OrdConnected) {x a : α} (hx : x ∈ s) (ha : IsGLB s a) :
+    ∃ b > x, a < x ∧ Ioo a b ⊆ s := by
+  have hn : ∀ᶠ y in 𝓝 x, y ∈ s := hs.mem_nhds hx
+  obtain ⟨b, hxb, hb⟩ := hn.exists_gt
+  obtain ⟨c, hcx, hc'⟩ := hn.exists_lt
+  exact ⟨b, hxb, (ha.1 hc').trans_lt hcx, Ioo_subset_Ioc_self.trans (hc.Ioc_subset_of_isGLB hb ha)⟩
 
 /-- A closed order-connected set which is not bounded on both sides is a right half-line, a left
 half-line, or the whole space. -/

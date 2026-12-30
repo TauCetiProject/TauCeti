@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.PathLift
 import Mathlib.Algebra.Order.Group.Pointwise.Bounds
 import TauCeti.Geometry.Manifold.ContMDiff.Curve
 import TauCeti.Topology.Algebra.Order.Group
+import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -30,8 +31,9 @@ exactly when `t₀ ∈ T` and `f x₀ = γ t₀`. The **maximal horizontal lift*
 lift. By uniqueness it extends every horizontal lift of `γ` through `x₀` at time `t₀` on an open
 interval of `T` (`TauCeti.eqOn_maximalHorizontalLift`) and is itself a horizontal lift of `γ` on
 the maximal interval (`TauCeti.isHorizontalLiftOn_maximalHorizontalLift`). It restricts to the
-maximal lift on a smaller set of times, and reversing it gives the maximal lift of the reversed
-path `t ↦ γ (-t)`.
+maximal lift on a smaller set of times, reversing it gives the maximal lift of the reversed
+path `t ↦ γ (-t)`, and restarting it from its own value at another time of the maximal interval
+gives the same maximal lift.
 
 **Compact extension.** Let a horizontal lift `c` of `γ` on `Ioo a b`, with `b ∈ T`, accumulate at
 a point `x` as `t → b⁻`. Then `x` lies over `γ b` since `B` is Hausdorff, and horizontal lifts
@@ -68,6 +70,9 @@ ODEs in `TauCeti.Analysis.ODE.Maximal` (`TauCeti.odeMaximalInterval`,
   interval.
 * `TauCeti.eqOn_maximalHorizontalLift_of_subset` and `TauCeti.maximalHorizontalLift_neg`:
   restriction to a smaller set of times, and reversal.
+* `TauCeti.eqOn_maximalHorizontalLift_maximalHorizontalLift` and
+  `TauCeti.maximalHorizontalLiftInterval_maximalHorizontalLift`: restarting the maximal lift from
+  its own value at another time of the maximal interval changes neither the lift nor the interval.
 * `TauCeti.exists_gt_isHorizontalLiftOn_of_mapClusterPt`,
   `TauCeti.exists_lt_isHorizontalLiftOn_of_mapClusterPt` and their compact versions
   `TauCeti.exists_gt_isHorizontalLiftOn_of_frequently_mem`,
@@ -207,6 +212,14 @@ theorem exists_Ioo_subset_maximalHorizontalLiftInterval_of_isLUB
     ordConnected_maximalHorizontalLiftInterval
     (self_mem_maximalHorizontalLiftInterval_of_nonempty hb.nonempty) hb
 
+/-- The maximal interval contains an open interval around `t₀` with the same left endpoint. -/
+theorem exists_Ioo_subset_maximalHorizontalLiftInterval_of_isGLB
+    (ha : IsGLB (maximalHorizontalLiftInterval f D γ T t₀ x₀) a) :
+    ∃ b > t₀, a < t₀ ∧ Ioo a b ⊆ maximalHorizontalLiftInterval f D γ T t₀ x₀ :=
+  isOpen_maximalHorizontalLiftInterval.exists_Ioo_subset_of_isGLB
+    ordConnected_maximalHorizontalLiftInterval
+    (self_mem_maximalHorizontalLiftInterval_of_nonempty ha.nonempty) ha
+
 /-! ### The maximal horizontal lift -/
 
 /-- **The maximal horizontal lift** of a path `γ` on a set `T` of times through `x₀` at time `t₀`:
@@ -323,6 +336,55 @@ theorem maximalHorizontalLift_neg (t : ℝ) :
       rwa [← neg_maximalHorizontalLiftInterval, Set.mem_neg]
     rw [maximalHorizontalLift_of_notMem h, maximalHorizontalLift_of_notMem h']
 
+/-- Any two times of the maximal interval lie in an open interval inside it, on which the maximal
+horizontal lift is a horizontal lift. -/
+private theorem exists_Ioo_isHorizontalLiftOn_maximalHorizontalLift {t₁ t₂ : ℝ}
+    (h₁ : t₁ ∈ maximalHorizontalLiftInterval f D γ T t₀ x₀)
+    (h₂ : t₂ ∈ maximalHorizontalLiftInterval f D γ T t₀ x₀) :
+    ∃ a b : ℝ, t₁ ∈ Ioo a b ∧ t₂ ∈ Ioo a b ∧ Ioo a b ⊆ T ∧
+      IsHorizontalLiftOn f D γ (maximalHorizontalLift f D γ T t₀ x₀) (Ioo a b) := by
+  obtain ⟨a, b, hab, hsub⟩ := isOpen_maximalHorizontalLiftInterval.exists_Ioo_subset_of_uIcc_subset
+    (ordConnected_maximalHorizontalLiftInterval.uIcc_subset h₁ h₂)
+  exact ⟨a, b, hab left_mem_uIcc, hab right_mem_uIcc,
+    hsub.trans maximalHorizontalLiftInterval_subset,
+    (isHorizontalLiftOn_maximalHorizontalLift hD hf hγ).mono hsub⟩
+
+private theorem maximalHorizontalLiftInterval_subset_maximalHorizontalLift {t₁ : ℝ}
+    (h₁ : t₁ ∈ maximalHorizontalLiftInterval f D γ T t₀ x₀) :
+    maximalHorizontalLiftInterval f D γ T t₀ x₀ ⊆
+      maximalHorizontalLiftInterval f D γ T t₁ (maximalHorizontalLift f D γ T t₀ x₀ t₁) :=
+  fun _ ht ↦ by
+    obtain ⟨a, b, h₁', ht', hT, hc⟩ :=
+      exists_Ioo_isHorizontalLiftOn_maximalHorizontalLift hD hf hγ h₁ ht
+    exact Ioo_subset_maximalHorizontalLiftInterval hT hc h₁' rfl ht'
+
+/-- **Restarting the maximal horizontal lift.** The maximal horizontal lift through its own value
+at a time `t₁` of its maximal interval agrees with it on that interval. -/
+theorem eqOn_maximalHorizontalLift_maximalHorizontalLift {t₁ : ℝ}
+    (h₁ : t₁ ∈ maximalHorizontalLiftInterval f D γ T t₀ x₀) :
+    EqOn (maximalHorizontalLift f D γ T t₁ (maximalHorizontalLift f D γ T t₀ x₀ t₁))
+      (maximalHorizontalLift f D γ T t₀ x₀) (maximalHorizontalLiftInterval f D γ T t₀ x₀) :=
+  fun _ ht ↦ by
+    obtain ⟨a, b, h₁', ht', hT, hc⟩ :=
+      exists_Ioo_isHorizontalLiftOn_maximalHorizontalLift hD hf hγ h₁ ht
+    exact eqOn_maximalHorizontalLift hD hf hγ hT hc h₁' rfl ht'
+
+/-- **Restarting the maximal interval.** The maximal interval through the value of the maximal
+horizontal lift at a time `t₁` of its maximal interval is that same interval: the maximal lift
+through that value at time `t₁` is the maximal lift through `x₀` at time `t₀`
+(`TauCeti.eqOn_maximalHorizontalLift_maximalHorizontalLift`). -/
+theorem maximalHorizontalLiftInterval_maximalHorizontalLift {t₁ : ℝ}
+    (h₁ : t₁ ∈ maximalHorizontalLiftInterval f D γ T t₀ x₀) :
+    maximalHorizontalLiftInterval f D γ T t₁ (maximalHorizontalLift f D γ T t₀ x₀ t₁) =
+      maximalHorizontalLiftInterval f D γ T t₀ x₀ := by
+  have hsub := maximalHorizontalLiftInterval_subset_maximalHorizontalLift hD hf hγ h₁
+  refine hsub.antisymm' ?_
+  have h₀ := self_mem_maximalHorizontalLiftInterval_of_nonempty ⟨t₁, h₁⟩
+  have hx := eqOn_maximalHorizontalLift_maximalHorizontalLift hD hf hγ h₁ h₀
+  rw [maximalHorizontalLift_self] at hx
+  simpa only [hx] using
+    maximalHorizontalLiftInterval_subset_maximalHorizontalLift hD hf hγ (hsub h₀)
+
 /-! ### Compact extension -/
 
 variable [CompleteSpace E] [T2Space B] (hT : IsOpen T)
@@ -345,8 +407,7 @@ theorem exists_gt_isHorizontalLiftOn_of_mapClusterPt (hc : IsHorizontalLiftOn f 
         (hx.continuousAt_comp (hD.mdifferentiable x).continuousAt)
     have hγb : Tendsto γ (𝓝[<] b) (𝓝 (γ b)) :=
       ((hγ.continuousOn.continuousAt (hT.mem_nhds hb))).tendsto.mono_left nhdsWithin_le_nhds
-    have hcl' : ClusterPt (f x) (𝓝 (γ b)) := hcl.clusterPt.mono hγb
-    exact by_contra fun hne ↦ hcl'.ne (disjoint_nhds_nhds.2 hne).eq_bot
+    exact hγb.mapClusterPt_iff_eq.1 hcl
   -- Lifts through all points near `x` at all times near `b` live on `Ioo (b - τ) (b + τ)`.
   obtain ⟨τ, hτ, hτT, N, hN, hloc⟩ := hD.exists_forall_exists_isHorizontalLiftOn hf.contMDiffAt
     BoundarylessManifold.isInteriorPoint hγ hT hb hfx
@@ -368,12 +429,10 @@ theorem exists_gt_isHorizontalLiftOn_of_mapClusterPt (hc : IsHorizontalLiftOn f 
       isPreconnected_Ioo (hc.mono (Ioo_subset_Ioo (le_max_left _ _) le_rfl))
       (hc₂.mono (Ioo_subset_Ioo (le_max_right _ _) (by linarith))) ht₁ hc₂₁.symm
   classical
-  refine ⟨b + τ, by linarith, (Ioo a b).piecewise c c₂, ?_,
+  exact ⟨b + τ, by linarith, (Ioo a b).piecewise c c₂,
+    (hc.piecewise hc₂ isOpen_Ioo isOpen_Ioo heq).mono
+      (Ioo_subset_Ioo_union_Ioo le_rfl (by linarith) le_rfl),
     fun t ht ↦ piecewise_eq_of_mem _ _ _ ht⟩
-  refine (hc.piecewise hc₂ isOpen_Ioo isOpen_Ioo heq).mono fun t ht ↦ ?_
-  by_cases htb : t < b
-  · exact Or.inl ⟨ht.1, htb⟩
-  · exact Or.inr ⟨by linarith [not_lt.1 htb], ht.2⟩
 
 /-- **A horizontal lift extends past a finite starting time at which it accumulates.** Under the
 hypotheses of `TauCeti.exists_gt_isHorizontalLiftOn_of_mapClusterPt`, if a horizontal lift `c` of
@@ -424,10 +483,9 @@ theorem not_mapClusterPt_nhdsLT_maximalHorizontalLift
   rw [Real.ball_eq_Ioo] at hball
   set b'' := min b' (b + δ)
   have hbb'' : b < b'' := lt_min hbb' (by linarith)
-  have hT'' : Ioo a b'' ⊆ T := fun t ht ↦ by
-    by_cases htb : t < b
-    · exact maximalHorizontalLiftInterval_subset (hsub ⟨ht.1, htb⟩)
-    · exact hball ⟨by linarith [not_lt.1 htb], ht.2.trans_le (min_le_right _ _)⟩
+  have hT'' : Ioo a b'' ⊆ T :=
+    (Ioo_subset_Ioo_union_Ioo le_rfl (by linarith) (min_le_right _ _)).trans
+      (union_subset (hsub.trans maximalHorizontalLiftInterval_subset) hball)
   have hx : c' t₀ = x₀ := by
     rw [heq ⟨ha, hb₀⟩, maximalHorizontalLift_self]
   have hmid : (b + b'') / 2 ∈ maximalHorizontalLiftInterval f D γ T t₀ x₀ :=

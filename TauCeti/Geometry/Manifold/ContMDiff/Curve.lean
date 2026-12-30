@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.IntervalExtension
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -52,7 +53,8 @@ smooth loop vanishes is exact, with primitive the integral along smooth curves f
   meet is `C^n`.
 * `ContinuousOn.curveConcatIcc`: concatenating two continuous families of curves gives a
   continuous family.
-* `ContMDiffOn.comp_neg`: reversing a `C^n` curve gives a `C^n` curve.
+* `ContMDiffOn.comp_neg`: precomposing a `C^n` map on a normed space with `x ↦ -x`, for instance
+  reversing a `C^n` curve, gives a `C^n` map.
 * `ContMDiff.curveConcat_reverse`: the loop out along one `C^n` curve and back along another is
   `C^n`.
 * `ContMDiff.comp_smoothTransition`: reparametrizing a `C^n` curve by a smooth transition between
@@ -285,11 +287,14 @@ theorem _root_.ContMDiffOn.mdifferentiableOn_uIoo_of_le {n : WithTop ℕ∞} {γ
   exact hγ.mdifferentiableOn hn
 
 open scoped Pointwise in
-/-- **Reversing a curve.** If `γ` is `C^n` on a set `s` of times, then the reversed curve
-`t ↦ γ (-t)` is `C^n` on `-s`. -/
-theorem _root_.ContMDiffOn.comp_neg {n : WithTop ℕ∞} {γ : ℝ → M} {s : Set ℝ}
-    (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I n γ s) : ContMDiffOn 𝓘(ℝ, ℝ) I n (fun t ↦ γ (-t)) (-s) :=
-  hγ.comp contDiff_neg.contMDiff.contMDiffOn fun _ ht ↦ ht
+/-- **Precomposition with negation.** If a map `f` from a normed space to a manifold is `C^n` on
+`s`, then `x ↦ f (-x)` is `C^n` on `-s`. For a curve `f`, this is reversal in time. -/
+theorem _root_.ContMDiffOn.comp_neg {𝕜 V E H M : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+    {n : WithTop ℕ∞} {f : V → M} {s : Set V} (hf : ContMDiffOn 𝓘(𝕜, V) I n f s) :
+    ContMDiffOn 𝓘(𝕜, V) I n (fun x ↦ f (-x)) (-s) :=
+  hf.comp contDiff_neg.contMDiff.contMDiffOn fun _ hx ↦ hx
 
 /-- The concatenation of two `C^n` curves, the first resting at `y` from time `1` on and the
 second resting at `y` up to time `0`, is `C^n`. -/
@@ -512,9 +517,8 @@ theorem _root_.ContMDiffOn.exists_contMDiffAt_Icc [I.Boundaryless] {k : ℕ} [Is
     ∃ δ : ℝ → M, (∀ t ∈ Icc a b, ContMDiffAt 𝓘(ℝ, ℝ) I k δ t) ∧ EqOn δ γ (Icc a b) := by
   rcases lt_trichotomy a b with hab | rfl | hba
   · obtain ⟨δ₁, hδ₁a, hδ₁, hEq₁⟩ := exists_contMDiffAt_left_Icc hab hγ
-    have hrev : ContMDiffOn 𝓘(ℝ, ℝ) I k (fun t ↦ δ₁ (-t)) (Icc (-b) (-a)) :=
-      hδ₁.comp contDiff_neg.contMDiff.contMDiffOn fun t ht ↦
-        ⟨by linarith [ht.2], by linarith [ht.1]⟩
+    have hrev : ContMDiffOn 𝓘(ℝ, ℝ) I k (fun t ↦ δ₁ (-t)) (Icc (-b) (-a)) := by
+      simpa only [neg_Icc] using hδ₁.comp_neg
     obtain ⟨δ₂, hδ₂b, -, hEq₂⟩ := exists_contMDiffAt_left_Icc (neg_lt_neg hab) hrev
     let m := (a + b) / 2
     let δ : ℝ → M := fun t ↦ if t < m then δ₁ t else δ₂ (-t)

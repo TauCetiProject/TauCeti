@@ -9,6 +9,7 @@ public import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.Calculus.FDeriv.Extend
 import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.UniformTime
+import TauCeti.Topology.Algebra.Order.Group
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.ContinuousOn.NhdsWithin
 
@@ -203,14 +204,10 @@ theorem ode_exists_lt_of_mapClusterPt {y : E} (hVc : ∀ᶠ p in 𝓝 (a, y), Co
   have hσc : Continuous fun p : ℝ × E ↦ (-p.1, p.2) := by fun_prop
   have hσt : Tendsto (fun p : ℝ × E ↦ (-p.1, p.2)) (𝓝 (-a, y)) (𝓝 (a, y)) := by
     simpa using hσc.tendsto (-a, y)
-  have hσy : MapClusterPt y (𝓝[<] (-a)) fun t ↦ γ (-t) := by
-    refine MapClusterPt.of_comp (φ := Neg.neg) (p := 𝓝[>] a) ?_ ?_
-    · simpa using tendsto_neg_nhdsGT_neg (a := -a)
-    · simpa [Function.comp_def] using hy
   obtain ⟨c, hc, δ, hδ, hδγ⟩ := ode_exists_gt_of_mapClusterPt (V := fun p ↦ -V (-p.1, p.2))
     ((hσt.eventually hVc).mono fun _ hp ↦
       (hp.comp (f := fun p : ℝ × E ↦ (-p.1, p.2)) hσc.continuousAt).neg)
-    (ode_lipschitzOnWith_neg (by rwa [neg_neg])) (ode_hasDerivAt_comp_neg hγ) hσy
+    (ode_lipschitzOnWith_neg (by rwa [neg_neg])) (ode_hasDerivAt_comp_neg hγ) hy.comp_neg_nhdsGT
   refine ⟨-c, by linarith, fun t ↦ δ (-t), fun t ht ↦ ?_, fun t ht ↦ ?_⟩
   · simpa using ode_hasDerivAt_comp_neg (V := fun p ↦ -V (-p.1, p.2)) hδ t (by simpa using ht)
   · simpa using hδγ (x := -t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
