@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
-public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 import TauCeti.Algebra.Homology.Embedding.Extend
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.RingTheory.KoszulComplex.Basic
@@ -50,7 +48,7 @@ instance isStrictlyLE_cochain : (cochain φ).IsStrictlyLE 0 := by
 
 /-- The term in degree `-q` identifies with the exterior power of degree `q`. -/
 def cochainXIso (q : ℕ) :
-    (cochain φ).X (Int.negOfNat q) ≅ (koszulComplex φ).X q :=
+    (cochain φ).X (-(q : ℤ)) ≅ (koszulComplex φ).X q :=
   (koszulComplex φ).extendXIso embeddingDownNat rfl
 
 /-- The term comparison is the extension isomorphism transported along the cochain identity. -/
@@ -58,10 +56,10 @@ lemma cochainXIso_def (q : ℕ) :
     cochainXIso φ q =
       eqToIso (congrArg (fun K ↦ K.X (-(q : ℤ))) (cochain_def φ)) ≪≫
         (koszulComplex φ).extendXIso embeddingDownNat rfl := by
-  -- Unfold the cochain term so both endpoints of the transport are syntactically identical.
-  change _ = eqToIso (rfl : ((koszulComplex φ).extend embeddingDownNat).X (-(q : ℤ)) = _) ≪≫
-    (koszulComplex φ).extendXIso embeddingDownNat rfl
-  simp only [eqToIso_refl, Iso.refl_trans, cochainXIso]
+  symm
+  refine Eq.trans ?_ (Iso.refl_trans _)
+  exact congrArg (fun i ↦ i ≪≫ (koszulComplex φ).extendXIso embeddingDownNat rfl)
+    (eqToIso_refl (congrArg (fun K ↦ K.X (-(q : ℤ))) (cochain_def φ)))
 
 /-- The differential in cochain degree `-(q+1)` is the supplied Koszul differential. -/
 theorem cochain_d (q : ℕ) :
@@ -117,16 +115,13 @@ instance isStrictlyGE_cochain_toSpanSingleton (a : R) :
 @[simp]
 theorem cochain_d_neg_one_apply (x : (cochain φ).X (-1)) :
     exteriorPower.zeroEquiv R M
-      ((cochainXIso φ 0).hom.hom (((cochain φ).d (-1) 0).hom x)) =
+      ((Iso.hom (X := (cochain φ).X 0) (cochainXIso φ 0)).hom (((cochain φ).d (-1) 0).hom x)) =
       φ (exteriorPower.oneEquiv R M ((cochainXIso φ 1).hom.hom x)) := by
-  have h : (cochain φ).d (-1) 0 ≫ (cochainXIso φ 0).hom =
-      (cochainXIso φ 1).hom ≫ (koszulComplex φ).d 1 0 := by
-    have hd : (cochain φ).d (-1) 0 =
-        (cochainXIso φ 1).hom ≫ (koszulComplex φ).d 1 0 ≫ (cochainXIso φ 0).inv :=
-      cochain_d φ 0
-    rw [hd, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  have hx := congr(($h).hom x)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hx
+  -- The embedding sends 1 to -1 and 0 to 0.
+  have hx : (cochainXIso φ 0).hom.hom (((cochain φ).d (-1) 0).hom x) =
+      ((koszulComplex φ).d 1 0).hom ((cochainXIso φ 1).hom.hom x) :=
+    HomologicalComplex.extend_d_comp_extendXIso_hom_apply embeddingDownNat
+      (koszulComplex φ) (i := 1) (j := 0) rfl rfl x
   exact (congrArg (exteriorPower.zeroEquiv R M) hx).trans
     ((congrArg (exteriorPower.zeroEquiv R M) (koszulComplex_d_apply φ 0 _)).trans
       (zeroEquiv_koszulDifferential_zero φ _))
