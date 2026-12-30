@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct.Complex
+public import TauCeti.LinearAlgebra.TensorProduct.RealToComplex
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # From real to complex tensor products of complex vector bundles
@@ -31,16 +31,16 @@ The quotient map has a complex-linear right inverse
 
 `σ : E₁ x ⊗[ℂ] E₂ x → E₁ x ⊗[ℝ] E₂ x`, `v ⊗ w ↦ (v ⊗ w - (i v) ⊗ (i w)) / 2`
 
-(`TauCeti.tensorOfComplex`), which is also a `C^n` bundle map for every `n`
-(`TauCeti.contMDiff_tensorOfComplex`). So every section of the complex tensor product lifts to a
-section of the real one of the same regularity.
+(`TauCeti.tensorOfComplex`, `TauCeti.tensorToComplexCLM_tensorOfComplex`), which is also a `C^n`
+bundle map for every `n` (`TauCeti.contMDiff_tensorOfComplex`). So every section of the complex
+tensor product lifts to a section of the real one of the same regularity.
 
 ## Main declarations
 
 * `TauCeti.tensorToComplexCLM`: the quotient map `A ⊗[ℝ] B → A ⊗[ℂ] B` of complex vector spaces.
 * `TauCeti.contMDiff_tensorToComplexCLM`: it is a `C^n` bundle map between the tensor product
   bundles.
-* `TauCeti.tensorOfComplex`: its right inverse `a ⊗ b ↦ (a ⊗ b - (i a) ⊗ (i b)) / 2`.
+* `TauCeti.tensorToComplexCLM_tensorOfComplex`: `TauCeti.tensorOfComplex` is a right inverse of it.
 * `TauCeti.contMDiff_tensorOfComplex`: the right inverse is a `C^n` bundle map.
 -/
 
@@ -77,52 +77,17 @@ end Fibre
 
 section RightInverse
 
-variable (A B : Type*) [AddCommGroup A] [Module ℝ A] [Module ℂ A] [IsScalarTower ℝ ℂ A]
+variable {A B : Type*} [AddCommGroup A] [Module ℝ A] [Module ℂ A] [IsScalarTower ℝ ℂ A]
   [AddCommGroup B] [Module ℝ B] [Module ℂ B] [IsScalarTower ℝ ℂ B]
+  [TopologicalSpace (A ⊗[ℝ] B)] [IsModuleTopology ℝ (A ⊗[ℝ] B)]
+  [TopologicalSpace (A ⊗[ℂ] B)] [IsModuleTopology ℂ (A ⊗[ℂ] B)]
 
-/-- The map `a ⊗ b ↦ (a ⊗ b - (i a) ⊗ (i b)) / 2` from the complex to the real tensor product of two
-complex vector spaces. It is complex-linear for the action of `ℂ` on the first factor of
-`A ⊗[ℝ] B`, and it is a right inverse of the quotient map `A ⊗[ℝ] B → A ⊗[ℂ] B`
-(`TauCeti.tensorToComplexCLM_tensorOfComplex`): its image is the subspace on which multiplication
-by `i` in the first factor agrees with multiplication by `i` in the second. -/
-def tensorOfComplex : A ⊗[ℂ] B →ₗ[ℂ] A ⊗[ℝ] B :=
-  TensorProduct.lift <| LinearMap.mk₂ ℂ
-    (fun a b ↦ (2⁻¹ : ℝ) • (a ⊗ₜ[ℝ] b - (Complex.I • a) ⊗ₜ[ℝ] (Complex.I • b)))
-    (fun a a' b ↦ by simp only [smul_add, TensorProduct.add_tmul]; module)
-    (fun c a b ↦ by
-      rw [smul_comm Complex.I c a, ← TensorProduct.smul_tmul', ← TensorProduct.smul_tmul',
-        ← smul_sub, smul_comm])
-    (fun a b b' ↦ by simp only [smul_add, TensorProduct.tmul_add]; module)
-    (fun c a b ↦ by
-      -- On `a ⊗ b - (i a) ⊗ (i b)`, multiplication by `i` in the second factor is multiplication
-      -- by `i` in the first.
-      rw [← Complex.re_smul_add_im_smul c b, ← Complex.re_smul_add_im_smul c ((2⁻¹ : ℝ) • _)]
-      simp only [smul_add, smul_sub, smul_comm Complex.I (_ : ℝ),
-        TensorProduct.smul_tmul' Complex.I, smul_smul Complex.I Complex.I, Complex.I_mul_I,
-        neg_smul, one_smul, TensorProduct.tmul_add, TensorProduct.tmul_smul, TensorProduct.tmul_neg,
-        TensorProduct.neg_tmul]
-      module)
-
-variable {A B}
-
-/-- The map `tensorOfComplex` sends `a ⊗ b` to `(a ⊗ b - (i a) ⊗ (i b)) / 2`. -/
-theorem tensorOfComplex_tmul (a : A) (b : B) :
-    tensorOfComplex A B (a ⊗ₜ b) =
-      (2⁻¹ : ℝ) • (a ⊗ₜ[ℝ] b - (Complex.I • a) ⊗ₜ[ℝ] (Complex.I • b)) :=
-  TensorProduct.lift.tmul ..
-
-/-- The map `tensorOfComplex` is a right inverse of the quotient map from the real to the complex
-tensor product. -/
+/-- The map `tensorOfComplex` is a right inverse of the continuous quotient map from the real to the
+complex tensor product. -/
 @[simp]
-theorem tensorToComplexCLM_tensorOfComplex [TopologicalSpace (A ⊗[ℝ] B)]
-    [IsModuleTopology ℝ (A ⊗[ℝ] B)] [TopologicalSpace (A ⊗[ℂ] B)] [IsModuleTopology ℂ (A ⊗[ℂ] B)]
-    (z : A ⊗[ℂ] B) : tensorToComplexCLM A B (tensorOfComplex A B z) = z := by
-  induction z with
-  | tmul a b =>
-    rw [tensorOfComplex_tmul, map_smul, map_sub, tensorToComplexCLM_tmul, tensorToComplexCLM_tmul,
-      TensorProduct.smul_tmul_smul, Complex.I_mul_I, neg_one_smul]
-    module
-  | add z w hz hw => rw [map_add, map_add, hz, hw]
+theorem tensorToComplexCLM_tensorOfComplex (z : A ⊗[ℂ] B) :
+    tensorToComplexCLM A B (tensorOfComplex A B z) = z := by
+  rw [tensorToComplexCLM, ContinuousLinearMap.coe_mk', mapOfCompatibleSMul_tensorOfComplex]
 
 end RightInverse
 

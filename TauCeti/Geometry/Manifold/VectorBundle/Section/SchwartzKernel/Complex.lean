@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Complex
-public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.RealToComplex
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.ExternalTensor.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel
 import TauCeti.Topology.Algebra.Module.Spaces.UniformConvergenceCLM
 
@@ -60,13 +59,6 @@ complex-bilinear map `B` is the descent of its real kernel.
 
 ## Main declarations
 
-* `TauCeti.BundleTest.externalTensorToComplexCLM`, `TauCeti.BundleTest.externalTensorOfComplexCLM`:
-  the quotient map from the bundle tests of the real external tensor product to those of the complex
-  one, and its right inverse.
-* `TauCeti.BundleTest.externalTensorComplex`: the complex external tensor product of bundle tests,
-  with its complex-bilinear form `TauCeti.BundleTest.externalTensorComplexₗ` and the continuous
-  linear maps `TauCeti.BundleTest.externalTensorComplexRightCLM` and
-  `TauCeti.BundleTest.externalTensorComplexLeftCLM` with one factor fixed.
 * `TauCeti.BundleTest.ext_externalTensorComplex`: kernels are determined by their values on external
   tensor products.
 * `ContinuousLinearMap.existsUnique_comp_externalTensorToComplexCLM_eq`: the complex-homogeneous
@@ -108,195 +100,12 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [∀ y, IsScalarTower ℝ ℂ (W y)] [∀ y, TopologicalSpace (W y)]
   [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
   [VectorBundle ℂ F' W] [ContMDiffVectorBundle ∞ F' W J]
-
-namespace TauCeti
-
-namespace BundleTest
-
-/-! ### From real to complex external tensor products -/
-
-/-- The quotient map from the bundle tests of the real external tensor product of two complex
-vector bundles to those of the complex one, `Φ ↦ (p ↦ q (Φ p))` for the fibrewise quotient map
-`q (v ⊗ w) = v ⊗ w` (`TauCeti.externalTensorToComplexCLM`). -/
-def externalTensorToComplexCLM :
-    BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ]
-      BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W) :=
-  mapCLM (fun p ↦ (TauCeti.externalTensorToComplexCLM V W p).toLinearMap)
-    (((contMDiff_externalTensorToComplexCLM (I := I.prod J) (V := V) (W := W) (F := F)
-      (F' := F')).comp (contMDiff_proj _)).clm_bundle_apply contMDiff_id)
-
-/-- The quotient map acts on bundle tests fibrewise. -/
-@[simp]
-theorem externalTensorToComplexCLM_apply
-    (Φ : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W)) (p : M × N) :
-    externalTensorToComplexCLM Φ p = TauCeti.externalTensorToComplexCLM V W p (Φ p) :=
-  mapCLM_apply ..
-
-/-- The map from the bundle tests of the complex external tensor product of two complex vector
-bundles to those of the real one, `Φ ↦ (p ↦ σ (Φ p))` for the fibrewise map
-`σ (v ⊗ w) = (v ⊗ w - (i v) ⊗ (i w)) / 2` (`TauCeti.externalTensorOfComplex`). It is a right inverse
-of the quotient map (`TauCeti.BundleTest.externalTensorToComplexCLM_externalTensorOfComplexCLM`). -/
-def externalTensorOfComplexCLM :
-    BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W) →L[ℝ]
-      BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) :=
-  mapCLM (externalTensorOfComplex V W) contMDiff_externalTensorOfComplex
-
-/-- The right inverse of the quotient map acts on bundle tests fibrewise. -/
-@[simp]
-theorem externalTensorOfComplexCLM_apply
-    (Φ : BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W)) (p : M × N) :
-    externalTensorOfComplexCLM Φ p = externalTensorOfComplex V W p (Φ p) :=
-  mapCLM_apply ..
-
-/-- Every bundle test of the complex external tensor product is the image of its lift to the real
-one. -/
-@[simp]
-theorem externalTensorToComplexCLM_externalTensorOfComplexCLM
-    (Φ : BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W)) :
-    externalTensorToComplexCLM (externalTensorOfComplexCLM Φ) = Φ :=
-  BundleTest.ext fun p ↦ by simp
-
-/-- The quotient map from the bundle tests of the real external tensor product to those of the
-complex one is surjective. -/
-theorem externalTensorToComplexCLM_surjective :
-    Function.Surjective (externalTensorToComplexCLM :
-      BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) → _) :=
-  Function.RightInverse.surjective externalTensorToComplexCLM_externalTensorOfComplexCLM
-
-end BundleTest
-
-end TauCeti
-
-variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
 
 namespace TauCeti
 
 namespace BundleTest
-
-/-! ### Complex external tensor products of bundle tests -/
-
-/-- The **complex external tensor product** `(s ⊠ t)(x, y) = s x ⊗ t y` of a bundle test `s` of the
-complex vector bundle `V` over `M` and a bundle test `t` of the complex vector bundle `W` over `N`,
-a bundle test of `V ⊠ W` over `M × N`. -/
-def externalTensorComplex (s : BundleTest I F V) (t : BundleTest J F' W) :
-    BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W) :=
-  externalTensorToComplexCLM (s.externalTensor t)
-
-/-- The complex external tensor product of bundle tests is `(s ⊠ t)(x, y) = s x ⊗ t y`. -/
-@[simp]
-theorem externalTensorComplex_apply (s : BundleTest I F V) (t : BundleTest J F' W) (p : M × N) :
-    s.externalTensorComplex t p = (s p.1 ⊗ₜ[ℂ] t p.2 : ExternalTensor ℂ V W p) := by
-  rw [externalTensorComplex, externalTensorToComplexCLM_apply, externalTensor_apply,
-    externalTensorToComplexCLM_tmul]
-
-/-- The quotient map sends the real external tensor product of two bundle tests to the complex
-one. -/
-@[simp]
-theorem externalTensorToComplexCLM_externalTensor (s : BundleTest I F V) (t : BundleTest J F' W) :
-    externalTensorToComplexCLM (s.externalTensor t) = s.externalTensorComplex t :=
-  (rfl)
-
-/-- The lift of `s ⊠ t` to the real external tensor product is `(s ⊠ t - (i s) ⊠ (i t)) / 2`. -/
-theorem externalTensorOfComplexCLM_externalTensorComplex (s : BundleTest I F V)
-    (t : BundleTest J F' W) :
-    externalTensorOfComplexCLM (s.externalTensorComplex t) =
-      (2⁻¹ : ℝ) • (s.externalTensor t - (Complex.I • s).externalTensor (Complex.I • t)) :=
-  BundleTest.ext fun p ↦ by
-    simp only [externalTensorOfComplexCLM_apply, externalTensorComplex_apply,
-      externalTensorOfComplex_tmul, smul_apply, sub_apply, externalTensor_apply,
-      smul_apply_of_normedAlgebra]
-
-/-- The closed support of `s ⊠ t` lies in the product of the closed supports of `s` and `t`. -/
-theorem tsupport_externalTensorComplex_subset (s : BundleTest I F V) (t : BundleTest J F' W) :
-    closure {p | s.externalTensorComplex t p ≠ 0} ⊆
-      closure {x | s x ≠ 0} ×ˢ closure {y | t y ≠ 0} :=
-  (closure_mono fun p ↦ mt fun h ↦ by
-    rw [externalTensorComplex, externalTensorToComplexCLM_apply, h, map_zero]).trans
-    (tsupport_externalTensor_subset s t)
-
-/-- The complex external tensor product with the zero test on the left vanishes. -/
-@[simp]
-theorem zero_externalTensorComplex (t : BundleTest J F' W) :
-    (0 : BundleTest I F V).externalTensorComplex t = 0 := by
-  rw [externalTensorComplex, zero_externalTensor, map_zero]
-
-/-- The complex external tensor product with the zero test on the right vanishes. -/
-@[simp]
-theorem externalTensorComplex_zero (s : BundleTest I F V) :
-    s.externalTensorComplex (0 : BundleTest J F' W) = 0 := by
-  rw [externalTensorComplex, externalTensor_zero, map_zero]
-
-/-- The complex external tensor product of bundle tests is additive in its first factor. -/
-theorem add_externalTensorComplex (s s' : BundleTest I F V) (t : BundleTest J F' W) :
-    (s + s').externalTensorComplex t = s.externalTensorComplex t + s'.externalTensorComplex t := by
-  simp only [externalTensorComplex, add_externalTensor, map_add]
-
-/-- The complex external tensor product of bundle tests is additive in its second factor. -/
-theorem externalTensorComplex_add (s : BundleTest I F V) (t t' : BundleTest J F' W) :
-    s.externalTensorComplex (t + t') = s.externalTensorComplex t + s.externalTensorComplex t' := by
-  simp only [externalTensorComplex, externalTensor_add, map_add]
-
-/-- The complex external tensor product of bundle tests is complex-homogeneous in its first
-factor. -/
-theorem smul_externalTensorComplex (c : ℂ) (s : BundleTest I F V) (t : BundleTest J F' W) :
-    (c • s).externalTensorComplex t = c • s.externalTensorComplex t :=
-  BundleTest.ext fun p ↦ by
-    simp only [externalTensorComplex_apply, smul_apply_of_normedAlgebra, ExternalTensor.smul_tmul']
-
-/-- The complex external tensor product of bundle tests is complex-homogeneous in its second
-factor. -/
-theorem externalTensorComplex_smul (c : ℂ) (s : BundleTest I F V) (t : BundleTest J F' W) :
-    s.externalTensorComplex (c • t) = c • s.externalTensorComplex t :=
-  BundleTest.ext fun p ↦ by
-    simp only [externalTensorComplex_apply, smul_apply_of_normedAlgebra, ExternalTensor.tmul_smul]
-
-/-- The complex external tensor product of bundle tests, as a complex-bilinear map. -/
-def externalTensorComplexₗ :
-    BundleTest I F V →ₗ[ℂ] BundleTest J F' W →ₗ[ℂ]
-      BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W) :=
-  LinearMap.mk₂ ℂ externalTensorComplex add_externalTensorComplex smul_externalTensorComplex
-    externalTensorComplex_add externalTensorComplex_smul
-
-/-- The bilinear map `externalTensorComplexₗ` sends `s` and `t` to `s ⊠ t`. -/
-@[simp]
-theorem externalTensorComplexₗ_apply (s : BundleTest I F V) (t : BundleTest J F' W) :
-    externalTensorComplexₗ s t = s.externalTensorComplex t :=
-  (rfl)
-
-/-- The complex external tensor product `s ↦ s ⊠ t` with a fixed bundle test `t` of `W`, a
-continuous complex-linear map from the bundle tests of `V` to those of `V ⊠ W`. -/
-def externalTensorComplexRightCLM (t : BundleTest J F' W) :
-    BundleTest I F V →L[ℂ]
-      BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W) where
-  toLinearMap := externalTensorComplexₗ.flip t
-  cont := (externalTensorToComplexCLM (I := I) (J := J) (F := F) (F' := F') (V := V)
-    (W := W)).continuous.comp
-    ((externalTensorRightCLM (I := I) (F := F) (V := V) t).continuous.congr
-      (externalTensorRightCLM_apply t))
-
-/-- The map `externalTensorComplexRightCLM t` sends `s` to `s ⊠ t`. -/
-@[simp]
-theorem externalTensorComplexRightCLM_apply (t : BundleTest J F' W) (s : BundleTest I F V) :
-    externalTensorComplexRightCLM t s = s.externalTensorComplex t :=
-  (rfl)
-
-/-- The complex external tensor product `t ↦ s ⊠ t` with a fixed bundle test `s` of `V`, a
-continuous complex-linear map from the bundle tests of `W` to those of `V ⊠ W`. -/
-def externalTensorComplexLeftCLM (s : BundleTest I F V) :
-    BundleTest J F' W →L[ℂ]
-      BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W) where
-  toLinearMap := externalTensorComplexₗ s
-  cont := (externalTensorToComplexCLM (I := I) (J := J) (F := F) (F' := F') (V := V)
-    (W := W)).continuous.comp
-    ((externalTensorLeftCLM (J := J) (G := F') (W := W) s).continuous.congr
-      (externalTensorLeftCLM_apply s))
-
-/-- The map `externalTensorComplexLeftCLM s` sends `t` to `s ⊠ t`. -/
-@[simp]
-theorem externalTensorComplexLeftCLM_apply (s : BundleTest I F V) (t : BundleTest J F' W) :
-    externalTensorComplexLeftCLM s t = s.externalTensorComplex t :=
-  (rfl)
 
 /-! ### Kernels are determined by external tensor products -/
 
@@ -363,16 +172,25 @@ theorem ContinuousLinearMap.existsUnique_comp_externalTensorToComplexCLM_eq
       externalTensorOfComplexCLM_externalTensorComplex, map_smul, map_sub, h₁, h₂, smul_smul,
       Complex.I_mul_I, neg_one_smul]
     module
-  have hsmul (c : ℂ) Φ : K₀ (c • Φ) = c • K₀ Φ :=
-    DFunLike.congr_fun (ext_externalTensorComplex_real
-      (K₁ := K₀ ∘L ⟨DistribSMul.toLinearMap ℝ _ c, continuous_const_smul c⟩)
-      (K₂ := (⟨DistribSMul.toLinearMap ℝ _ c, continuous_const_smul c⟩ : G →L[ℝ] G) ∘L K₀)
-      fun s t ↦ by
-        change K₀ (c • s.externalTensorComplex t) = c • K₀ (s.externalTensorComplex t)
-        rw [← smul_externalTensorComplex, hK₀, hK₀, h₁]) Φ
+  have hsmul (c : ℂ) Φ : K₀ (c • Φ) = c • K₀ Φ := by
+    have h : K₀ ∘L (c • ContinuousLinearMap.id ℝ
+        (BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W))) = c • K₀ :=
+      ext_externalTensorComplex_real fun s t ↦ by
+        simp only [ContinuousLinearMap.comp_apply, _root_.smul_apply,
+          ContinuousLinearMap.id_apply]
+        rw [← smul_externalTensorComplex, hK₀, hK₀, h₁]
+    simpa only [ContinuousLinearMap.comp_apply, _root_.smul_apply,
+      ContinuousLinearMap.id_apply] using DFunLike.congr_fun h Φ
   refine ⟨⟨{ toFun := K₀, map_add' := map_add K₀, map_smul' := hsmul }, K₀.continuous⟩,
-    ext_externalTensor hK₀, fun K hK ↦ ext_externalTensorComplex fun s t ↦ ?_⟩
-  exact (DFunLike.congr_fun hK (s.externalTensor t)).trans (hK₀ s t).symm
+    ext_externalTensor fun s t ↦ ?_, fun K hK ↦ ext_externalTensorComplex fun s t ↦ ?_⟩
+  · simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+      externalTensorToComplexCLM_externalTensor, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+      AddHom.coe_mk] using hK₀ s t
+  · have h := DFunLike.congr_fun hK (s.externalTensor t)
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+      externalTensorToComplexCLM_externalTensor] at h
+    simpa only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk] using
+      h.trans (hK₀ s t).symm
 
 /-! ### The kernel theorem -/
 
@@ -395,8 +213,11 @@ theorem LinearMap.existsUnique_schwartzKernel_externalTensorComplex_of_continuou
   obtain ⟨K, hK, -⟩ := K'.existsUnique_comp_externalTensorToComplexCLM_eq
     (fun c s t ↦ by rw [hK', hK', LinearMap.map_smul₂])
     (fun c s t ↦ by rw [hK', hK', map_smul])
-  have hKB s t : K (s.externalTensorComplex t) = B s t :=
-    (DFunLike.congr_fun hK (s.externalTensor t)).trans (hK' s t)
+  have hKB s t : K (s.externalTensorComplex t) = B s t := by
+    have h := DFunLike.congr_fun hK (s.externalTensor t)
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+      externalTensorToComplexCLM_externalTensor] at h
+    exact h.trans (hK' s t)
   exact ⟨K, hKB, fun K₁ hK₁ ↦ ext_externalTensorComplex fun s t ↦
     (hK₁ s t).trans (hKB s t).symm⟩
 
