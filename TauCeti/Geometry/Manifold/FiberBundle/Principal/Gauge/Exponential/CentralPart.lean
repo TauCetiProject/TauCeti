@@ -83,9 +83,10 @@ theorem adCenterProjection_eq_adCovariantDeriv_of_mpullback_gaugeMap_eq (hA : Is
     p (φ.val x ![v])) h
   simp only [hA.mpullback_gaugeMap_mulInvariantExp_apply hβ
     (mem_adTensorialForms.1 ξ.property)] at h'
+  have hadd : (A + η.val).val x ![v] = A.val x ![v] + η.val.val x ![v] := by
+    simp only [Submodule.coe_add, Pi.add_apply, _root_.add_apply]
   rw [ContinuousLinearMap.map_affineExp p (T' := 0) (fun y ↦ hp y _),
-    ContinuousLinearMap.affineExp_zero, Submodule.coe_add, Pi.add_apply, _root_.add_apply,
-    map_add] at h'
+    ContinuousLinearMap.affineExp_zero, hadd, map_add] at h'
   exact (add_left_cancel h').symm.trans ((map_add p _ _).trans (by rw [hp, add_zero])).symm
 
 /-- **Removing a parallel central part.** If the central part of `ξ` is parallel, then `exp ξ` and
@@ -113,11 +114,13 @@ theorem IsConnectionForm.mpullback_gaugeMap_mulInvariantExp_sub_adCenterProjecti
     rw [← mextDerivₗ_apply, ← mextDerivₗ_apply, AddSubgroupClass.coe_sub, map_sub, hd, sub_zero]
   have hb : β.flip ((ξ - adCenterProjection G P IB IG 0 ξ).val.val x 0) =
       β.flip (ξ.val.val x 0) := by
-    ext y
-    rw [Submodule.coe_sub, Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply,
-      ContinuousLinearMap.flip_apply, ContinuousLinearMap.flip_apply, map_sub,
-      adCenterProjection_val_apply]
-    exact (congrArg _ ((hβ _ _).trans (Lie.lie_centerProjection y _))).trans (sub_zero _)
+    have hsub := map_sub (evalAdTensorialForms IB IG x) ξ (adCenterProjection G P IB IG 0 ξ)
+    simp only [evalAdTensorialForms_apply] at hsub
+    have hz : β.flip ((adCenterProjection G P IB IG 0 ξ).val.val x 0) = 0 := by
+      ext y
+      rw [adCenterProjection_val_apply]
+      exact (hβ _ _).trans (Lie.lie_centerProjection y _)
+    rw [hsub, map_sub, hz, sub_zero]
   rw [hd', hb]
 
 end TauCeti.PrincipalBundle
