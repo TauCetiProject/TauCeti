@@ -13,6 +13,7 @@ public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Jump.Adapted
+import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Topology.Algebra.InfiniteSum.Cumulative
 import TauCeti.Topology.Order.Cadlag
 
@@ -34,19 +35,21 @@ by the squared jumps.
 
 * `MeasureTheory.monotone_jumpSqSum`, `MeasureTheory.jumpSqSum_bot`: it is nondecreasing and
   vanishes at the initial time.
-* `MeasureTheory.StronglyAdapted.adapted_jumpSqSum`: it is adapted when `X` is adapted with càdlàg
-  paths, for an arbitrary filtration.
+* `MeasureTheory.StronglyAdapted.adapted_jumpSqSum`: it is adapted when `X` is strongly adapted
+  with càdlàg paths, for an arbitrary filtration.
 * `MeasureTheory.continuousWithinAt_Ioi_jumpSqSum`, `MeasureTheory.isCadlag_toReal_jumpSqSum`: it is
   right-continuous at `t` if it is finite at some later time, and its paths are càdlàg when they are
   finite.
 * `MeasureTheory.leftLimProcess_jumpSqSum`,
   `MeasureTheory.toReal_jumpSqSum_sub_leftLimProcess`: its left value at `t` is the sum of the
-  squared jumps strictly before `t`, and its jump at `t` is the squared jump of `X`.
+  squared jumps strictly before `t`, and if it is finite at `t`, its jump at `t` is the squared
+  jump of `X`.
 * `IsLowerSet.tsum_eNorm_sub_leftLimProcess_sq`: the sum of the squared jumps strictly before a
   random time is the supremum of its values before that time.
 * `MeasureTheory.jumpSqSum_stoppedProcess`, `MeasureTheory.jumpSqSum_stopIndicator`: it commutes
   with stopping.
-* `MeasureTheory.jumpSqSum_linearIsometry_comp`: it is invariant under linear isometries.
+* `Isometry.jumpSqSum_comp`, `LinearIsometry.jumpSqSum_comp`: it is invariant under isometries of
+  the values.
 
 Bounds on its expectation when `X` is a martingale are in
 `TauCeti.Probability.Martingale.JumpSum`.
@@ -139,16 +142,40 @@ theorem jumpSqSum_eq_tsum_Ioc [OrderBot ι] (X : ι → Ω → E) (t : ι) (ω :
 /-- On `ℕ`, the jumps are the increments. -/
 theorem jumpSqSum_nat (X : ℕ → Ω → E) (n : ℕ) (ω : Ω) :
     jumpSqSum X n ω = ∑ k ∈ Finset.range n, ‖X (k + 1) ω - X k ω‖ₑ ^ 2 := by
-  have h : (Iic n : Set ℕ) = Finset.range (n + 1) := by
-    ext k
-    simp
-  rw [jumpSqSum_def, h, Finset.tsum_subtype' _ fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2,
-    Finset.sum_range_succ']
+  rw [jumpSqSum_def, ← Finset.coe_Iic, ← Nat.range_succ_eq_Iic,
+    Finset.tsum_subtype' _ fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2, Finset.sum_range_succ']
   simp
+
+/-- The sum of the squared jumps up to time `t` is invariant under an isometry of the values, for a
+path with left limits up to time `t`. -/
+theorem _root_.Isometry.jumpSqSum_comp [TopologicalSpace ι] [OrderTopology ι] {F : Type*}
+    [SeminormedAddCommGroup F] {g : E → F} (hg : Isometry g) {X : ι → Ω → E} {t : ι} {ω : Ω}
+    (hX : ∀ s ≤ t, ∃ l, Tendsto (X · ω) (𝓝[<] s) (𝓝 l)) :
+    jumpSqSum (fun t ω ↦ g (X t ω)) t ω = jumpSqSum X t ω := by
+  refine tsum_congr fun s ↦ congrArg (· ^ 2) ?_
+  by_cases hs : IsMin (s : ι)
+  · simp [leftLimProcess_of_isMin hs]
+  -- Both sides are the limit of `‖X s ω - X u ω‖ₑ` as `u` increases to `s`.
+  have : Nonempty (Iio (s : ι)) := nonempty_subtype.2 (not_isMin_iff.1 hs)
+  obtain ⟨l, hl⟩ := hX s s.property
+  have hXs := tendsto_coe_Iio_leftLimProcess ⟨l, hl⟩
+  have hgs := tendsto_coe_Iio_leftLimProcess (X := fun t ω ↦ g (X t ω))
+    ⟨g l, (hg.continuous.tendsto l).comp hl⟩
+  refine tendsto_nhds_unique (tendsto_const_nhds.sub hgs).eNorm
+    ((tendsto_const_nhds (x := X s ω)).sub hXs |>.eNorm.congr fun u ↦ ?_)
+  rw [← eDist_eq_eNorm_sub, ← eDist_eq_eNorm_sub, hg.edist_eq]
+
+/-- The sum of the squared jumps up to time `t` is invariant under a linear isometry of the values,
+for a path with left limits up to time `t`. -/
+theorem _root_.LinearIsometry.jumpSqSum_comp [TopologicalSpace ι] [OrderTopology ι] {R F : Type*}
+    [Semiring R] [SeminormedAddCommGroup F] [Module R E] [Module R F] (L : E →ₗᵢ[R] F)
+    {X : ι → Ω → E} {t : ι} {ω : Ω} (hX : ∀ s ≤ t, ∃ l, Tendsto (X · ω) (𝓝[<] s) (𝓝 l)) :
+    jumpSqSum (fun t ω ↦ L (X t ω)) t ω = jumpSqSum X t ω :=
+  L.isometry.jumpSqSum_comp hX
 
 end Seminormed
 
-variable [NormedAddCommGroup E] {X : ι → Ω → E} {ω : Ω}
+variable [NormedAddCommGroup E]
 
 /-- A process constant in time has no jumps. -/
 @[simp]
@@ -161,34 +188,39 @@ theorem jumpSqSum_const (Y : Ω → E) : jumpSqSum (fun _ : ι ↦ Y) = 0 := by
 theorem jumpSqSum_zero : jumpSqSum (0 : ι → Ω → E) = 0 :=
   jumpSqSum_const 0
 
-/-- The sum of the squared jumps is invariant under a linear isometry of the values, for a path with
-left limits. -/
-theorem jumpSqSum_linearIsometry_comp [TopologicalSpace ι] [OrderTopology ι] {𝕜 F : Type*}
-    [NormedField 𝕜] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] (L : E →ₗᵢ[𝕜] F)
-    (hX : ∀ t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (t : ι) :
-    jumpSqSum (fun t ω ↦ L (X t ω)) t ω = jumpSqSum X t ω :=
-  tsum_congr fun s ↦ by
-    rw [leftLimProcess_comp L.continuous (hX s), ← map_sub, L.eNorm_map]
-
 end Values
 
 section Regularity
 
-variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-  [SeminormedAddCommGroup E] {X : ι → Ω → E} {t T : ι} {ω : Ω}
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [TopologicalSpace E] [Sub E] [ENorm E]
+  {X : ι → Ω → E} {t T : ι} {ω : Ω}
 
 /-- The sum of the squared jumps is right-continuous at `t` if it is finite at some time after
 `t`. -/
-theorem continuousWithinAt_Ioi_jumpSqSum (htT : t < T) (hT : jumpSqSum X T ω ≠ ∞) :
+theorem continuousWithinAt_Ioi_jumpSqSum [ClosedIciTopology ι] (htT : t < T)
+    (hT : jumpSqSum X T ω ≠ ∞) :
     ContinuousWithinAt (jumpSqSum X · ω) (Ioi t) t :=
   ENNReal.tendsto_tsum_Iic_nhdsGT (φ := fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2) htT hT
 
 /-- The limit from the left at `t` of the sum of the squared jumps is the sum of the squared jumps
 strictly before `t`, even if it is infinite. -/
-theorem tendsto_jumpSqSum_nhdsLT (X : ι → Ω → E) (t : ι) (ω : Ω) :
+theorem tendsto_jumpSqSum_nhdsLT [ClosedIicTopology ι] (X : ι → Ω → E) (t : ι) (ω : Ω) :
     Tendsto (jumpSqSum X · ω) (𝓝[<] t)
       (𝓝 (∑' s : Iio t, ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2)) :=
   ENNReal.tendsto_tsum_Iic_nhdsLT (fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2) t
+
+/-- If the sums of the squared jumps are finite, the real-valued sum has càdlàg paths. -/
+theorem isCadlag_toReal_jumpSqSum [OrderTopology ι] (h : ∀ t, jumpSqSum X t ω ≠ ∞) :
+    IsCadlag fun t ↦ (jumpSqSum X t ω).toReal :=
+  (ENNReal.monotone_toReal_tsum_Iic (φ := fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2) h).isCadlag
+    (ENNReal.isRightContinuous_toReal_tsum_Iic
+      (φ := fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2) h)
+
+end Regularity
+
+section Jumps
+
+variable {ι Ω E : Type*} [LinearOrder ι] [SeminormedAddCommGroup E] {X : ι → Ω → E} {t : ι} {ω : Ω}
 
 /-- The left value at `t` of the sum of the squared jumps is the sum of the squared jumps strictly
 before `t`, even if it is infinite. -/
@@ -203,7 +235,9 @@ theorem leftLimProcess_jumpSqSum (X : ι → Ω → E) (t : ι) (ω : Ω) :
   by_cases hcov : ∃ p, p ⋖ t
   · obtain ⟨p, hp⟩ := hcov
     rw [leftLimProcess_of_covBy hp, jumpSqSum_def, hp.Iio_eq]
-  · exact leftLimProcess_eq_of_tendsto ht ((tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).2
+  · let _ : TopologicalSpace ι := Preorder.topology ι
+    have : OrderTopology ι := ⟨rfl⟩
+    exact leftLimProcess_eq_of_tendsto ht ((tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).2
       (tendsto_jumpSqSum_nhdsLT X t ω))
 
 /-- The sum of the squared jumps increases at `t` by the squared jump at `t`. -/
@@ -220,7 +254,9 @@ theorem leftLimProcess_toReal_jumpSqSum (h : jumpSqSum X t ω ≠ ∞) :
       (leftLimProcess (jumpSqSum X) t ω).toReal := by
   by_cases ht : IsMin t
   · rw [leftLimProcess_of_isMin ht, leftLimProcess_of_isMin ht]
-  · refine leftLimProcess_eq_of_tendsto ht ((ENNReal.tendsto_toReal ?_).comp
+  · let _ : TopologicalSpace ι := Preorder.topology ι
+    have : OrderTopology ι := ⟨rfl⟩
+    refine leftLimProcess_eq_of_tendsto ht ((ENNReal.tendsto_toReal ?_).comp
       (tendsto_coe_Iio_leftLimProcess ⟨_, tendsto_jumpSqSum_nhdsLT X t ω⟩))
     exact ne_top_of_le_ne_top h (le_self_add.trans_eq (leftLimProcess_jumpSqSum_add X t ω))
 
@@ -234,19 +270,11 @@ theorem toReal_jumpSqSum_sub_leftLimProcess (h : jumpSqSum X t ω ≠ ∞) :
     (ne_top_of_le_ne_top h (le_self_add.trans_eq hadd)) (by simp)]
   simp
 
-/-- If the sums of the squared jumps are finite, the real-valued sum has càdlàg paths. -/
-theorem isCadlag_toReal_jumpSqSum (h : ∀ t, jumpSqSum X t ω ≠ ∞) :
-    IsCadlag fun t ↦ (jumpSqSum X t ω).toReal :=
-  Monotone.isCadlag (fun _ v huv ↦ ENNReal.toReal_mono (h v) (monotone_jumpSqSum X ω huv))
-    (ENNReal.isRightContinuous_toReal_tsum_Iic
-      (φ := fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2) h)
-
-end Regularity
+end Jumps
 
 section Stopping
 
-variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-  [NormedAddCommGroup E]
+variable {ι Ω E : Type*} [LinearOrder ι] [NormedAddCommGroup E]
 
 /-- **The sum of the squared jumps of a stopped process** is the stopped sum of the squared
 jumps. -/
@@ -257,18 +285,18 @@ theorem jumpSqSum_stoppedProcess [Nonempty ι] (X : ι → Ω → E) (τ : Ω �
   · rw [stoppedProcess_eq_of_le h]
     exact jumpSqSum_congr fun s hs ↦ stoppedProcess_eq_of_le ((WithTop.coe_le_coe.2 hs).trans h)
   obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.1 h.ne_top
-  have hr' : (r : WithTop ι).untopA = r := by
-    rw [WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
   have hrt : r < t := WithTop.coe_lt_coe.1 (hr ▸ h)
   have hle {s : ι} (hs : s ≤ r) : stoppedProcess X τ s ω = X s ω :=
     stoppedProcess_eq_of_le (hr ▸ WithTop.coe_le_coe.2 hs)
-  have hge {s : ι} (hs : r ≤ s) : stoppedProcess X τ s ω = X r ω := by
-    rw [stoppedProcess_eq_of_ge (hr ▸ WithTop.coe_le_coe.2 hs), ← hr, hr']
+  have hge {s : ι} (hs : r ≤ s) : stoppedProcess X τ s ω = X r ω :=
+    (stoppedProcess_eq_of_ge (hr ▸ WithTop.coe_le_coe.2 hs)).trans (stoppedValue_of_eq hr.symm)
   -- The stopped path is constant from `r` on, so it does not jump after `r`.
   have hjump {s : ι} (hs : r < s) : leftLimProcess (stoppedProcess X τ) s ω = X r ω := by
+    let _ : TopologicalSpace ι := Preorder.topology ι
+    have : OrderTopology ι := ⟨rfl⟩
     refine leftLimProcess_eq_of_tendsto (not_isMin_of_lt hs) (tendsto_const_nhds.congr' ?_)
     filter_upwards [eventually_ge_atTop (⟨r, hs⟩ : Iio s)] with u hu using (hge hu).symm
-  rw [stoppedProcess_eq_of_ge h.le, ← hr, hr',
+  rw [(stoppedProcess_eq_of_ge h.le).trans (stoppedValue_of_eq hr.symm),
     ← jumpSqSum_congr (X := stoppedProcess X τ) fun s hs ↦ hle hs, jumpSqSum_def,
     ← CompleteLattice.summable.tsum_Iic_add_tsum_Ioc
       (φ := fun s ↦ ‖stoppedProcess X τ s ω - leftLimProcess (stoppedProcess X τ) s ω‖ₑ ^ 2)
@@ -299,8 +327,8 @@ variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topological
   [OrderTopology ι] [SecondCountableTopology ι] [SeminormedAddCommGroup E] {mΩ : MeasurableSpace Ω}
   {X : ι → Ω → E}
 
-/-- **The sum of the squared jumps of an adapted càdlàg process is adapted.** The filtration is
-arbitrary. -/
+/-- **The sum of the squared jumps of a strongly adapted càdlàg process is adapted.** The filtration
+is arbitrary. -/
 theorem StronglyAdapted.adapted_jumpSqSum {ℱ : Filtration ι mΩ} (hX : StronglyAdapted ℱ X)
     (hc : ∀ ω, IsCadlag (X · ω)) : Adapted ℱ (jumpSqSum X) := by
   borelize ι
@@ -308,8 +336,8 @@ theorem StronglyAdapted.adapted_jumpSqSum {ℱ : Filtration ι mΩ} (hX : Strong
     (φ := fun q : Unit × E × E ↦ ‖q.2.2 - q.2.1‖ₑ ^ 2) hc (isStronglyProgressive_const ℱ ())
     ((ENNReal.continuous_pow 2).comp (by fun_prop)) (by simp) fun _ _ ↦ CompleteLattice.summable
 
-/-- The sum of the squared jumps of a process with almost surely càdlàg paths is almost everywhere
-measurable. -/
+/-- The sum of the squared jumps of a process which is strongly measurable at each time and has
+almost surely càdlàg paths is almost everywhere measurable. -/
 theorem aemeasurable_jumpSqSum {P : Measure Ω} (hX : ∀ t, StronglyMeasurable (X t))
     (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (t : ι) : AEMeasurable (jumpSqSum X t) P := by
   -- Replace `X` by `0` outside a measurable almost sure set of càdlàg paths.

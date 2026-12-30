@@ -11,7 +11,6 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.LeftLimProcess
 import TauCeti.Probability.Process.Jump.GraphSum
 import TauCeti.Probability.Process.OscillationExit
-import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!

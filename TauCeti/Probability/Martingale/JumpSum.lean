@@ -45,8 +45,10 @@ When the time set has a least element, the sum of all the squared jumps up to ti
 process `MeasureTheory.jumpSqSum M`. The results above give
 `E[jumpSqSum M t] ≤ E[‖M t - M ⊥‖²]` (`MeasureTheory.Martingale.lintegral_jumpSqSum_le`), a bound
 uniform in time (`MeasureTheory.Martingale.lintegral_iSup_jumpSqSum_le`) and the almost sure
-finiteness of the sums (`MeasureTheory.Martingale.ae_forall_jumpSqSum_lt_top`). In this form the sum
-is measurable, and it is integrable when `M t - M ⊥` is square integrable
+finiteness of the sums (`MeasureTheory.Martingale.ae_forall_jumpSqSum_lt_top`). When the time set is
+moreover conditionally complete, `jumpSqSum M t` is almost everywhere measurable
+(`MeasureTheory.aemeasurable_jumpSqSum`), and the real-valued sum `(jumpSqSum M t).toReal` is
+integrable if `M t - M ⊥` is square integrable
 (`MeasureTheory.Martingale.integrable_toReal_jumpSqSum`).
 
 ## References

@@ -22,6 +22,11 @@ are summable, then the process `t ↦ ∑_{s ≤ t} Y s` is adapted
 `s ≤ t`, of which there may be uncountably many, but for each `ω` only countably many of its terms
 are not zero.
 
+For random times with disjoint graphs, the sum over the times `s ≤ t` is, for each `ω`, the sum of
+the values of `Y` at those of the random times which are at most `t`
+(`MeasureTheory.hasSum_indicator_stoppedValue_iff`). This statement on a single path needs no
+measurability.
+
 The graphs may intersect, and the times at which `Y` is not zero may accumulate. No condition is
 needed on the filtration: the stopping times can be replaced by stopping times with disjoint graphs
 (`MeasureTheory.exists_seq_pairwise_disjoint_stochGraph`), and this only involves the events on
@@ -41,12 +46,13 @@ namespace MeasureTheory
 variable {ι Ω G κ : Type*} [LinearOrder ι]
 
 /-- Let `S` be random times with disjoint graphs. A sum over the times `s ≤ t` of terms which vanish
-outside the values `S k ω` is the sum over `k` of the terms at the times `S k ω ≤ t`. -/
-private theorem hasSum_indicator_stoppedValue [Nonempty ι] [AddCommMonoid G] [TopologicalSpace G]
+outside the values `S k ω` is the sum over `k` of the terms at the times `S k ω ≤ t`: one of the two
+sums converges to `a` if and only if the other one does. -/
+theorem hasSum_indicator_stoppedValue_iff [Nonempty ι] [AddCommMonoid G] [TopologicalSpace G]
     {S : κ → Ω → WithTop ι} (hS : Pairwise (Disjoint on fun k ↦ stochGraph (S k))) {Y : ι → Ω → G}
-    {t : ι} {ω : Ω} (hY : ∀ s : ι, (∀ k, S k ω ≠ s) → Y s ω = 0)
-    (hs : Summable fun s : Iic t ↦ Y s ω) :
-    HasSum (fun k ↦ {ω | S k ω ≤ t}.indicator (stoppedValue Y (S k)) ω) (∑' s : Iic t, Y s ω) := by
+    {t : ι} {ω : Ω} {a : G} (hY : ∀ s ≤ t, (∀ k, S k ω ≠ s) → Y s ω = 0) :
+    HasSum (fun k ↦ {ω | S k ω ≤ t}.indicator (stoppedValue Y (S k)) ω) a ↔
+      HasSum (fun s : Iic t ↦ Y s ω) a := by
   have hcoe (k : {k | S k ω ≤ t}) : ((S k ω).untopA : WithTop ι) = S k ω := by
     have h : S k ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top k.property
     rw [WithTop.untopA_eq_untop h, WithTop.coe_untop]
@@ -59,12 +65,12 @@ private theorem hasSum_indicator_stoppedValue [Nonempty ι] [AddCommMonoid G] [T
       exact congrArg (fun s : Iic t ↦ ((s : ι) : WithTop ι)) hkl
     have htop := disjoint_stochGraph_iff.1 (hS (Subtype.coe_injective.ne hne)) ω hSkl
     exact ne_top_of_le_ne_top WithTop.coe_ne_top l.property htop
-  have h : HasSum ((fun k ↦ stoppedValue Y (S k) ω) ∘ ((↑) : {k | S k ω ≤ t} → κ))
-      (∑' s : Iic t, Y s ω) :=
-    (he.hasSum_iff fun s h ↦ hY s fun k hk ↦ h
+  have h : HasSum ((fun k ↦ stoppedValue Y (S k) ω) ∘ ((↑) : {k | S k ω ≤ t} → κ)) a ↔
+      HasSum (fun s : Iic t ↦ Y s ω) a :=
+    he.hasSum_iff fun s h ↦ hY s s.property fun k hk ↦ h
       ⟨⟨k, hk.trans_le (WithTop.coe_le_coe.2 s.property)⟩,
-        Subtype.ext (WithTop.coe_injective ((hcoe _).trans hk))⟩).2 hs.hasSum
-  exact hasSum_subtype_iff_indicator.1 h
+        Subtype.ext (WithTop.coe_injective ((hcoe _).trans hk))⟩
+  exact hasSum_subtype_iff_indicator.symm.trans h
 
 /-- **Sums over the graphs of countably many stopping times are adapted.** Let `Y` be a strongly
 progressive process which vanishes outside the union of the graphs of countably many stopping times,
@@ -93,7 +99,7 @@ theorem IsStronglyProgressive.stronglyAdapted_tsum_Iic [Countable κ]
   let : MeasurableSpace Ω := ℱ t
   exact StronglyMeasurable.hasSum
     (fun n ↦ (hS n).stronglyMeasurable_indicator_le (hY.stronglyMeasurable_stoppedValue (hS n)) t)
-    fun ω ↦ hasSum_indicator_stoppedValue hdisj
-      (fun s h ↦ hYT s ω (by simpa [eq_comm] using h)) (hs t ω)
+    fun ω ↦ (hasSum_indicator_stoppedValue_iff hdisj
+      fun s _ h ↦ hYT s ω (by simpa [eq_comm] using h)).2 (hs t ω).hasSum
 
 end MeasureTheory
