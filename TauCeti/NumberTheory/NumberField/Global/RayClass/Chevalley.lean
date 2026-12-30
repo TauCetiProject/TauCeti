@@ -145,8 +145,9 @@ theorem chevalley_power_congruence (E : Subgroup Kˣ) [Group.FG E]
     rw [hz]
     exact pow_mem (congruenceSubgroup_le_primeToSubgroup a (mem_congruenceSubgroup.mpr hxa)) _
   let y : E := ⟨z ^ u, hzu⟩ ^ C.index
-  have hy : (y : Kˣ) ∈ congruenceSubgroup a :=
-    C.pow_index_mem (⟨z, hza⟩ ^ u)
+  have hy : (y : Kˣ) ∈ congruenceSubgroup a := by
+    simpa only [y, Subgroup.coe_pow, C, Subgroup.relIndex] using
+      (congruenceSubgroup a).pow_relIndex_mem (pow_mem hza u)
   -- The discrepancy is a w-th root of unity congruent to one at the auxiliary prime.
   have hdiv : IsCongrOne a ((y : Kˣ) ^ n / x) :=
     mem_congruenceSubgroup.mp (div_mem (pow_mem hy n) (mem_congruenceSubgroup.mpr hxa))
