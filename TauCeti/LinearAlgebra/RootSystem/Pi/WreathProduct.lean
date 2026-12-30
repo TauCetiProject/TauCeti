@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
-public import TauCeti.LinearAlgebra.RootSystem.DualAction
+public import TauCeti.LinearAlgebra.RootSystem.Flip
 public import TauCeti.LinearAlgebra.RootSystem.Pi
+public import TauCeti.LinearAlgebra.RootSystem.WeightAction
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 
 /-!
 # The wreath product acts on a power of a root pairing
