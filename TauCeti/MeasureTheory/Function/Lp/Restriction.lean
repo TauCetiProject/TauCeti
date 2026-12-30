@@ -545,10 +545,9 @@ theorem _root_.TauCeti.extendByZeroLpₗᵢ_restrictOfSubsetL_of_ae_compl_eq_zer
     (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
     (hs : NullMeasurableSet s μ) (hst : s ⊆ t) {f : Lp F p (μ.restrict t)}
     (hf : ∀ᵐ x ∂μ.restrict t, x ∉ s → f x = 0) :
-    extendByZeroLpₗᵢ 𝕜 μ hs hst (Lp.restrictOfSubsetL hst f) = f := by
-  refine extendByZeroLpₗᵢ_eq_of_ae_eq 𝕜 hs hst (h := s.indicator f) Set.support_indicator_subset
-    ((Lp.coeFn_restrictOfSubsetL hst f).trans (indicator_ae_eq_restrict hs).symm) ?_
-  exact hf.mono fun _ hx ↦ (Set.indicator_apply_eq_self.mpr hx).symm
+    extendByZeroLpₗᵢ 𝕜 μ hs hst (Lp.restrictOfSubsetL hst f) = f :=
+  extendByZeroLpₗᵢ_eq_of_ae_eq 𝕜 hs hst hf (Lp.coeFn_restrictOfSubsetL hst f)
+    (ae_of_all _ fun _ => rfl)
 
 /-- **The `Lᵖ` norm over a cover by two sets.** If `s, t ⊆ u` cover `u`, the norm of
 `f ∈ Lᵖ(μ|u)` is at most the sum of the norms of its restrictions to `s` and to `t`. The sets need

@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
+public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
@@ -65,6 +66,9 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
   induced by `f : G →* H` is precomposition of characters with `f`.
 * `groupCohomology.map₁_eq_zero_iff_of_isTrivial`: for trivial coefficients, a class maps
   to zero along `f` iff its character vanishes on the image of `f`.
+* `groupCohomology.map_mapOfMulDistribMulAction_eq_id`,
+  `groupCohomology.map_mapOfMulDistribMulAction_comp`: the maps induced by equivariant homomorphisms
+  of multiplicative modules preserve identities and composition.
 * `CategoryTheory.Limits.BinaryBicone.IsBilimit.groupCohomologyProdEquiv`: the cohomology of a
   biproduct is the product of the cohomologies.
 -/
@@ -442,3 +446,33 @@ theorem groupCohomologyProdEquiv_symm_apply (hc : c.IsBilimit) (n : ℕ)
 end Biproduct
 
 end CategoryTheory.Limits.BinaryBicone.IsBilimit
+
+namespace groupCohomology
+
+open TauCeti
+
+/-- The change-of-group map of the identity of a `G`-module is the identity. The homomorphisms are
+given with proofs that they are identities, for use where this does not hold by definition. -/
+theorem map_mapOfMulDistribMulAction_eq_id {G M : Type} [Group G] [CommGroup M]
+    [MulDistribMulAction G M] {f : G →* G} {φ : M →* M}
+    (hφ : ∀ (g : G) (m : M), φ (f g • m) = g • φ m) (hf : f = .id G) (h : φ = .id M) (n : ℕ) :
+    groupCohomology.map f (Rep.mapOfMulDistribMulAction f φ hφ) n = 𝟙 _ := by
+  subst hf h
+  rw [Rep.mapOfMulDistribMulAction_id, groupCohomology.map_id]
+
+/-- Change-of-group maps compose: if `g = f ∘ f'` and `χ = ψ ∘ φ`, then the map of `(g, χ)` on group
+cohomology is the map of `(f, φ)` followed by the map of `(f', ψ)`. -/
+theorem map_mapOfMulDistribMulAction_comp {G G' G'' M N P : Type} [Group G] [Group G'] [Group G'']
+    [CommGroup M] [CommGroup N] [CommGroup P] [MulDistribMulAction G M] [MulDistribMulAction G' N]
+    [MulDistribMulAction G'' P] {f : G' →* G} {f' : G'' →* G'} {g : G'' →* G} {φ : M →* N}
+    {ψ : N →* P} {χ : M →* P} (hφ : ∀ (g : G') (m : M), φ (f g • m) = g • φ m)
+    (hψ : ∀ (g : G'') (m : N), ψ (f' g • m) = g • ψ m)
+    (hχ : ∀ (h : G'') (m : M), χ (g h • m) = h • χ m) (hf : f.comp f' = g) (h : ψ.comp φ = χ)
+    (n : ℕ) :
+    groupCohomology.map f (Rep.mapOfMulDistribMulAction f φ hφ) n ≫
+        groupCohomology.map f' (Rep.mapOfMulDistribMulAction f' ψ hψ) n =
+      groupCohomology.map g (Rep.mapOfMulDistribMulAction g χ hχ) n := by
+  subst hf h
+  rw [Rep.mapOfMulDistribMulAction_comp f φ hφ f' ψ hψ, groupCohomology.map_comp]
+
+end groupCohomology

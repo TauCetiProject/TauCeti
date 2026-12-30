@@ -24,7 +24,8 @@ in [Stacks Project, Tag 0D6K](https://stacks.math.columbia.edu/tag/0D6K).
 
 The component of the projection to the limit at any stage `n` is the map induced by
 `i` followed by the product projection to `Fₙ`
-(`CategoryTheory.Functor.milnorπ_towerLimCone_π_app`). With both comparisons invertible,
+(`CategoryTheory.Functor.milnorπ_towerLimCone_π_app`).
+If the comparison in degree `q - 1` is invertible and the comparison in degree `q` is monic,
 this component at `N` is monic if lim¹ vanishes in degree `q - 1` and the transitions
 from all `n ≥ N` to `N` are monic in degree `q`
 (`CategoryTheory.Functor.mono_map_π_of_isZero_towerLimOne`). This is the argument at one
@@ -160,15 +161,24 @@ theorem milnorShortExactSequence_shortExact [IsIso (cmp F H q)] :
     exact Category.id_comp _
 
 include hT in
-/-- For a distinguished product-difference triangle with invertible product comparisons
-in degrees `q - 1` and `q`, the map to stage `N` in degree `q` is monic if lim¹ vanishes
-in degree `q - 1` and all transitions from `n ≥ N` to `N` are monic in degree `q`. -/
-theorem mono_map_π_of_isZero_towerLimOne [IsIso (cmp F H q)] (N : ℕ)
+/-- For a distinguished product-difference triangle with an invertible comparison in
+degree `q - 1` and a monic comparison in degree `q`, the map to stage `N` in degree `q` is monic
+if lim¹ vanishes in degree `q - 1` and all transitions to `N` from `n ≥ N` are monic in degree `q`.
+-/
+theorem mono_map_π_of_isZero_towerLimOne [Mono (cmp F H q)] (N : ℕ)
     (hz : IsZero (F ⋙ H.shift (q - 1)).towerLimOne)
     (hm : ∀ n : ℕ, ∀ h : N ≤ n, Mono ((F ⋙ H.shift q).map (homOfLE h).op)) :
     Mono ((H.shift q).map (i ≫ Pi.π _ N)) := by
-  have he := (F.milnorShortExactSequence_shortExact H i p hT q).exact
-  have : Mono (F.milnorπ H i p hT q) := he.mono_g_iff.mpr (hz.eq_of_src _ _)
+  have : IsIso (Triangle.homologyπ T H hT q) :=
+    (Triangle.homologyShortExactSequence_shortExact T H hT q).isIso_g_iff.mpr
+      (hz.of_iso (F.towerLimOneComparisonIso (H.shift (q - 1))))
+  have : Mono ((H.shift q).map i) := by
+    have e : Triangle.homologyπ T H hT q ≫ kernel.ι ((H.shift q).map F.towerDifference) =
+        (H.shift q).map i := Triangle.homologyπ_kernel_ι T H hT q
+    rw [← e]
+    infer_instance
+  have : Mono (F.milnorπ H i p hT q) :=
+    mono_of_mono_fac (F.milnorπ_kernel_ι H i p hT q)
   have := (F ⋙ H.shift q).isLimitTowerLimCone.mono_π_app_of_exists_mono_map (op N)
     (fun j ↦ ⟨op (max N j.unop), (homOfLE (le_max_left N j.unop)).op,
       (homOfLE (le_max_right N j.unop)).op, hm _ (le_max_left N j.unop)⟩)
