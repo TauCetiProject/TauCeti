@@ -53,14 +53,15 @@ variable {k F : Type*} [Field k] [Field F] [Algebra k F] (hF : IsFunctionField k
 instance discreteTopology_principalAdeles : DiscreteTopology (principalAdeles hF) := by
   obtain ⟨P⟩ := Place.nonempty hF
   set D : Divisor k F := (-1 : ℤ) • WeilDivisor.ofPoint P
-  have hbot : divisorLattice D ⊓ principalAdeles hF = ⊥ := by
+  have hdisj : Disjoint (divisorLattice D) (principalAdeles hF) := disjoint_iff.mpr <| by
     rw [divisorLattice_inf_principalAdeles, riemannRochSpace_eq_bot_of_lt_zero hF
       (WeilDivisor.zsmul_ofPoint_lt_zero P (by simp)), Submodule.map_bot]
   have hzero : ({0} : Set (principalAdeles hF)) =
       Subtype.val ⁻¹' (divisorLattice D : Set (AdeleRing k F)) := by
     ext a
-    rw [Set.mem_singleton_iff, Set.mem_preimage, SetLike.mem_coe, ← Submodule.coe_eq_zero,
-      ← Submodule.mem_bot k, ← hbot, Submodule.mem_inf, and_iff_left a.property]
+    refine ⟨?_, fun ha ↦ Subtype.ext (Submodule.disjoint_def.mp hdisj a ha a.property)⟩
+    rintro rfl
+    simp
   rw [discreteTopology_iff_isOpen_singleton_zero, hzero]
   exact (isOpen_divisorLattice D).preimage continuous_subtypeVal
 

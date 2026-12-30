@@ -30,7 +30,7 @@ theorem finrank_quotient_divisorLattice_zsmul_ofPoint_infty_sup_principalAdeles
         principalAdeles (IsFunctionField.ratFunc k))) = (-n - 1).toNat := by
   have h := finrank_quotient_divisorLattice_sup_principalAdeles (IsFunctionField.ratFunc k)
     inferInstance (n • WeilDivisor.ofPoint (Place.infty k))
-  rw [Divisor.indexOfSpecialty_def, Divisor.dim_zsmul_ofPoint_infty, genus_ratFunc,
+  simp only [Divisor.indexOfSpecialty_def, Divisor.dim_zsmul_ofPoint_infty, genus_ratFunc,
     Divisor.degree_zsmul, Divisor.degree_ofPoint, Place.degree_infty] at h
   omega
 

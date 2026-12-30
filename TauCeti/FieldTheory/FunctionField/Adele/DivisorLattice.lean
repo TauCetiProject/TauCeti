@@ -334,8 +334,7 @@ theorem finiteDimensional_quotient_divisorLattice (D E : Divisor k F) :
   have := finiteDimensional_quotient_adeleFiltration hF (inf_le_right : D ⊓ E ≤ E)
   have h : (divisorLattice (D ⊓ E)).submoduleOf (divisorLattice E) =
       (divisorLattice D).submoduleOf (divisorLattice E) := by
-    rw [divisorLattice_inf, Submodule.submoduleOf, Submodule.comap_inf,
-      Submodule.comap_subtype_self, inf_top_eq, Submodule.submoduleOf]
+    simp [Submodule.submoduleOf]
   exact h ▸ (quotientAdeleFiltrationEquivQuotientDivisorLattice (D ⊓ E) E).finiteDimensional
 
 /-- For `D ≤ E`, `dim_k (A(E) / A(D)) = deg E - deg D`. -/
