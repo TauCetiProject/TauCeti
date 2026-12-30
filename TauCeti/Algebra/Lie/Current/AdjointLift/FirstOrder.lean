@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FirstOrderPoint
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Enveloping
+public import TauCeti.Algebra.Lie.Current.MaurerCartan.FirstOrder
 public import TauCeti.Algebra.Lie.Current.OrderQuotient.Adjoint
-public import TauCeti.Algebra.Lie.Derivation.FirstOrder
 
 /-!
 # The derivative of the action of the loop group
@@ -50,7 +50,7 @@ noncomputable section
 
 open scoped LaurentSeries TensorProduct
 open TauCeti.UniversalEnvelopingAlgebra WithConv
-open LieAlgebra.ofTwoCocycle (centralElement envelopingι algHom_ext_envelopingι)
+open LieAlgebra.ofTwoCocycle (centralElement envelopingι)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
 -- `R`-algebra structure on loops of `TauCeti.HopfAlgebra.loopGroup`.
@@ -104,36 +104,22 @@ theorem firstOrderLoop_neg (x : C) : firstOrderLoop e he (-x) = (firstOrderLoop 
 @[simp]
 theorem loopAdjoint_firstOrderLoop (x u : C) :
     loopAdjoint R H (firstOrderLoop e he x) u = u + e • ⁅x, u⁆ := by
-  apply (E).injective
-  rw [tangentScalarExtensionEquiv_loopAdjoint, firstOrderLoop_def,
-    Derivation.adDerivation_firstOrderPoint, map_add,
-    ← Derivation.tangentScalarExtensionEquiv_bracket, ← map_smul, algebraMap_smul]
+  rw [firstOrderLoop, loopAdjoint_apply, Derivation.adjointLieAut_firstOrderPoint, algebraMap_smul]
 
 /-- **The logarithmic derivative of a first-order loop**: `dlog (1 + e x) = e x′`. -/
 @[simp]
 theorem loopLogDeriv_firstOrderLoop (x : C) :
     loopLogDeriv R H (firstOrderLoop e he x) = e • vectorFieldDerivation R 𝔤 1 x := by
-  apply (E).injective
-  rw [tangentScalarExtensionEquiv_loopLogDeriv, firstOrderLoop_def,
-    Derivation.pointRightLogDeriv_firstOrderPoint _ _ _
-      (by rw [Derivation.map_algebraMap, mul_zero]),
-    ← map_smul, algebraMap_smul, ← map_smul,
-    ← tangentScalarExtensionEquiv_vectorFieldDerivation_one]
+  rw [firstOrderLoop, loopLogDeriv_def, Derivation.scalarExtensionLogDeriv_firstOrderPoint _ _ _
+    (Derivation.map_algebraMap _ _), algebraMap_smul, vectorFieldDerivation_one_apply]
 
 variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
 
 /-- **First-order loops preserve every invariant form.** -/
 theorem firstOrderLoop_mem_adjointFormStabilizer
     (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R H))) (x : C) :
-    firstOrderLoop e he x ∈ Derivation.adjointFormStabilizer R⸨X⸩ Φ := by
-  rw [mem_adjointFormStabilizer_iff_loopAdjoint]
-  intro u v
-  have hinv := hΦ.baseChange R⸨X⸩ x u v
-  rw [loopAdjoint_firstOrderLoop, loopAdjoint_firstOrderLoop, ← algebraMap_smul R⸨X⸩ e ⁅x, u⁆,
-    ← algebraMap_smul R⸨X⸩ e ⁅x, v⁆]
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_smul, ← map_mul, he,
-    map_zero, zero_smul, add_zero, smul_add, hinv, smul_neg]
-  abel
+    firstOrderLoop e he x ∈ Derivation.adjointFormStabilizer R⸨X⸩ Φ :=
+  Derivation.firstOrderPoint_mem_adjointFormStabilizer _ _ hΦ _
 
 /-! ### The action on the enveloping algebra -/
 
@@ -150,21 +136,8 @@ first-order loop `1 + e x` acts by the automorphism `1 + e [ι(x), -]`. -/
 theorem envelopingAut_firstOrderLoop (x : C) :
     (loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a
         ⟨firstOrderLoop e he x, firstOrderLoop_mem_adjointFormStabilizer e he hΦ x⟩ =
-      derivationLieAlgebra.firstOrderAlgEquiv e he (innerDerivation R (envelopingι c a x)) := by
-  refine AlgEquiv.coe_toAlgHom_injective (algHom_ext_envelopingι _ a fun u ↦ ?_)
-  -- The central term is `-Res Φ(x′, u) = Res Φ(x, u′)`, the residue cocycle of `x` and `u`.
-  have hres : residueProductPairing R 𝔤 Φ (vectorFieldDerivation R 𝔤 1 x) u =
-      -residuePairing R 𝔤 Φ x u := by
-    rw [residuePairing_eq_neg_swap R 𝔤 hΦs, neg_neg, residuePairing_eq_residueProductPairing,
-      ← (isSymm_residueProductPairing R 𝔤 hΦs).eq u]
-  simp only [AlgEquiv.coe_toAlgHom, MaurerCartanAction.envelopingAut_envelopingι,
-    loopMaurerCartanAction_toMonoidHom_apply, loopMaurerCartanAction_logDeriv,
-    loopAdjoint_firstOrderLoop, loopLogDeriv_firstOrderLoop,
-    derivationLieAlgebra.firstOrderAlgEquiv_apply, coe_innerDerivation, LieAlgebra.ad_apply,
-    Ring.lie_def, envelopingι_mul_sub_mul_residuePairing]
-  simp only [map_add, map_smul, LinearMap.smul_apply, smul_add, smul_smul, he, zero_smul, add_zero,
-    hres, smul_neg, mul_neg, map_neg, sub_neg_eq_add, add_assoc]
-  rw [mul_smul_comm, smul_eq_mul, map_mul, ← Algebra.smul_def]
+      derivationLieAlgebra.firstOrderAlgEquiv e he (innerDerivation R (envelopingι c a x)) :=
+  MaurerCartanAction.envelopingAut_eq_firstOrderAlgEquiv _ _ _ _ he (by simp) (by simp)
 
 /-- **The derivative of the loop action on the completion `lim_N U / I_N`** is the inner derivation
 of the image of the current. -/
@@ -172,20 +145,8 @@ theorem completedEnvelopingAut_firstOrderLoop (x : C) :
     (loopMaurerCartanAction R H Φ).completedEnvelopingAut hΦ hΦs a
         ⟨firstOrderLoop e he x, firstOrderLoop_mem_adjointFormStabilizer e he hΦ x⟩ =
       derivationLieAlgebra.firstOrderAlgEquiv e he
-        (innerDerivation R (toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a x))) := by
-  refine AlgEquiv.coe_toAlgHom_injective
-    (MaurerCartanAction.eq_completedEnvelopingAut _ _ _ _ ?_ fun u ↦ ?_).symm
-  · -- Multiplication in the completion is continuous, and so is `y ↦ y + e [ι(x), y]`.
-    refine Continuous.congr (f := fun y ↦ y + algebraMap R (CompletedEnveloping Φ hΦ hΦs a) e *
-      (toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a x) * y -
-        y * toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a x))) (by fun_prop) fun y ↦ ?_
-    rw [← Algebra.smul_def, AlgEquiv.coe_toAlgHom,
-      derivationLieAlgebra.firstOrderAlgEquiv_apply, coe_innerDerivation, LieAlgebra.ad_apply,
-      Ring.lie_def]
-  · -- On a current, both sides are the image of the action on `U`.
-    rw [← MaurerCartanAction.envelopingAut_envelopingι, envelopingAut_firstOrderLoop]
-    simp only [AlgEquiv.coe_toAlgHom, derivationLieAlgebra.firstOrderAlgEquiv_apply,
-      coe_innerDerivation, LieAlgebra.ad_apply, Ring.lie_def, map_add, map_smul, map_sub, map_mul]
+        (innerDerivation R (toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a x))) :=
+  MaurerCartanAction.completedEnvelopingAut_eq_firstOrderAlgEquiv _ _ _ _ he (by simp) (by simp)
 
 /-- **The derivative of the action of the loops without poles on the congruence quotient** `U / I_M`
 is the adjoint action `ad(x) = left(x) - right(x)`: the class of `(1 + e x) · b` is `q + e ad(x) q`,

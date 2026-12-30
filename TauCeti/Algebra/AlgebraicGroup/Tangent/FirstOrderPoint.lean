@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.ScalarExtension
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.FormStabilizer
+public import TauCeti.Algebra.Lie.InvariantForm.Basic
 
 /-!
 # First-order points of an affine group
@@ -27,6 +29,12 @@ of a first-order point are
 The condition `s * D s = 0` holds if `D s = 0`, and also if `2` is regular in `B`, since
 `2 s D s = D (s * s) = 0`.
 
+If the cotangent space of `G` is finite and projective, with Lie algebra `𝔤`, a tangent vector with
+values in `B` is an element `u` of `B ⊗[R] 𝔤`. In these coordinates `Ad (1 + s u) v = v + s ⁅u, v⁆`
+and `dlog (1 + s u) = s (D ⊗ 𝔤) u`, for `D s = 0`, and every invariant form on `𝔤` is preserved by
+the first-order points (`Derivation.firstOrderPoint_mem_adjointFormStabilizer`), without any
+condition on the components of `G`.
+
 ## Main definitions
 
 * `Derivation.firstOrderPoint`: the point `1 + s x`.
@@ -40,6 +48,7 @@ The condition `s * D s = 0` holds if `D s = 0`, and also if `2` is regular in `B
 public section
 
 open TauCeti WithConv TrivSqZeroExt DualNumber
+open scoped TensorProduct
 
 -- The commutator bracket on the convolution algebra, used by `Derivation.toConvLieHom`.
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -152,5 +161,44 @@ theorem pointRightLogDeriv_firstOrderPoint (D : Derivation R B B) (hD : s * D s 
     toConv_algEquivSelf_comp_pointRightLogDeriv, h, toConv_toLinearMap_firstOrderPoint_inv]
   simp only [← toConvLieHom_apply, add_mul, mul_sub, mul_one, smul_mul_assoc, mul_smul_comm,
     smul_add, smul_smul, hs, hD, zero_smul, add_zero, sub_zero]
+
+section ScalarExtension
+
+variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+
+local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
+
+/-- The adjoint action of a first-order point on `B ⊗[R] 𝔤`: `Ad (1 + s u) v = v + s ⁅u, v⁆`. -/
+theorem adjointLieAut_firstOrderPoint (u v : B ⊗[R] 𝔤) :
+    adjointLieAut R H B (firstOrderPoint s hs (tangentScalarExtensionEquiv u)) v =
+      v + s • ⁅u, v⁆ := by
+  apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).injective
+  rw [tangentScalarExtensionEquiv_adjointLieAut, adDerivation_firstOrderPoint, map_add,
+    _root_.map_smul, tangentScalarExtensionEquiv_bracket]
+
+/-- The logarithmic derivative of a first-order point in `B ⊗[R] 𝔤`, along a derivation `D` which
+kills `s`: `dlog (1 + s u) = s (D ⊗ 𝔤) u`. -/
+theorem scalarExtensionLogDeriv_firstOrderPoint (D : Derivation R B B) (hD : D s = 0)
+    (u : B ⊗[R] 𝔤) :
+    D.scalarExtensionLogDeriv (firstOrderPoint s hs (tangentScalarExtensionEquiv u)) =
+      s • (D : B →ₗ[R] B).rTensor 𝔤 u := by
+  apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).injective
+  rw [tangentScalarExtensionEquiv_scalarExtensionLogDeriv,
+    pointRightLogDeriv_firstOrderPoint _ _ _ (by rw [hD, mul_zero]), tangentDeriv_smul, hD,
+    zero_smul, zero_add, _root_.map_smul, ← Lie.Derivation.ofDerivation_apply,
+    tangentScalarExtensionEquiv_ofDerivation]
+
+/-- **First-order points preserve every invariant form.** -/
+theorem firstOrderPoint_mem_adjointFormStabilizer {Φ : LinearMap.BilinForm R 𝔤}
+    (hΦ : Φ.lieInvariant 𝔤) (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    firstOrderPoint s hs x ∈ adjointFormStabilizer B Φ := by
+  obtain ⟨u, rfl⟩ := (tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).surjective x
+  refine mem_adjointFormStabilizer_iff.2 fun v w ↦ ?_
+  rw [adjointLieAut_firstOrderPoint, adjointLieAut_firstOrderPoint]
+  simp only [map_add, _root_.map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
+  linear_combination s * hΦ.baseChange B u v w + Φ.baseChange B ⁅u, v⁆ ⁅u, w⁆ * hs
+
+end ScalarExtension
 
 end Derivation
