@@ -110,21 +110,21 @@ private theorem exists_map_eq_of_isSheafFor
     (ψ : ((finiteProjectiveOver R).toDescentData f).obj M ⟶
       ((finiteProjectiveOver R).toDescentData f).obj M') :
     ∃ φ, ((finiteProjectiveOver R).toDescentData f).map φ = ψ := by
-  have hg := h.hasScalarGluing
-  have hi := h.injective_map
-  choose φ hφ using fun m ↦ hg.exists_oneTmul_eq M'
-    (t := fun i ↦ linearMap (homApp ψ i) (oneTmul (f i) M m)) fun Y q i j u v hu hv ↦ by
-      have h1 := linearMap_transition_oneTmul (α := homApp ψ) (homApp_comm ψ q u v hu hv) m
+  -- The coordinates of the components of `ψ` are compatible sections of `R`.
+  obtain ⟨φ, hφ⟩ := exists_pullbackMap_eq f
+    (s := {c | ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
+      u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)})
+    ⟨fun a _ Y i j u v huv ↦ by
+      rw [Functor.map_map_apply_op R rfl, Functor.map_map_apply_op R huv.symm],
+      h.injective_map.injOn, fun c hc ↦ by
+        obtain ⟨a, ha⟩ := hasScalarGluing_iff.mp h.hasScalarGluing c hc
+        exact ⟨a, trivial, funext ha⟩⟩
+    (homApp ψ) fun l m Y i j u v huv ↦ by
+      have h1 := linearMap_transition_oneTmul (α := homApp ψ) (homApp_comm ψ _ u v rfl huv.symm) m
       rw [linearMap_comp_apply, ← restrict_apply] at h1
-      exact linearMap_injective_of_isIso _ h1
-  let φ' : carrier M →ₗ[R.obj (op S)] carrier M' :=
-    { toFun := φ
-      map_add' m m' := eq_of_forall_of_injective hi M' fun i ↦ by simp only [map_add, hφ]
-      map_smul' a m := eq_of_forall_of_injective hi M' fun i ↦ by
-        simp only [LinearMap.map_smulₛₗ, hφ, map_smul, RingHom.id_apply] }
-  refine ⟨homOfLinearMap φ', (toDescentData_map_eq_iff _ _).mpr fun i ↦ hom_ext fun m ↦ ?_⟩
-  rw [linearMap_map_oneTmul, linearMap_homOfLinearMap]
-  exact hφ m i
+      rw [← functional_restrict (f i) u _ rfl, linearMap_injective_of_isIso _ h1,
+        functional_restrict]
+  exact ⟨φ, (toDescentData_map_eq_iff _ _).mpr hφ⟩
 
 /-- If `R` satisfies the sheaf condition for `f`, then morphisms between finite projective modules
 satisfy descent along `f`: a family of compatible morphisms over the `X i` comes from a morphism

@@ -357,6 +357,18 @@ theorem exists_dualBasis (M : Fiber R X) :
     (R := R.toPseudofunctor.obj (.mk (op X))) M
   exact ⟨n, e, l, h, fun Y u ↦ h' (ringMap R u)⟩
 
+/-- Let `f i : Y i ⟶ X` be a family such that restriction identifies `R(X)` with a subset `s` of
+`∏ R(Y i)`. A family of morphisms `(f i)^* M ⟶ (f i)^* N` whose coordinates lie in `s` comes from a
+morphism `M ⟶ N`. -/
+theorem exists_pullbackMap_eq {ι : Type*} {Y : ι → C} (f : ∀ i, Y i ⟶ X) {M N : Fiber R X}
+    {s : Set (∀ i, R.obj (op (Y i)))}
+    (hs : Set.BijOn (fun a i ↦ (R.map (f i).op).hom a) Set.univ s)
+    (g : ∀ i, pullbackObj (f i) M ⟶ pullbackObj (f i) N)
+    (hg : ∀ (l : carrier N →ₗ[R.obj (op X)] R.obj (op X)) (x : carrier M),
+      (fun i ↦ functional (f i) l (linearMap (g i) (oneTmul (f i) M x))) ∈ s) :
+    ∃ φ : M ⟶ N, ∀ i, pullbackMap (f i) φ = g i :=
+  finiteProjectivePseudofunctor.exists_map_eq (fun i ↦ ringMap R (f i)) hs g hg
+
 /-- Morphisms out of `g^* u^* M` agree if they agree on the elements `1 ⊗ (1 ⊗ x)`. -/
 theorem hom_ext_pullbackObj {u : Y ⟶ X} {g : Z ⟶ Y} {M : Fiber R X} {N : Fiber R Z}
     {φ ψ : pullbackObj g (pullbackObj u M) ⟶ N}

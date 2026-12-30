@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
 public import Mathlib.Algebra.Category.ModuleCat.Pseudofunctor
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 public import Mathlib.CategoryTheory.Bicategory.Strict.Pseudofunctor
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 
-import Mathlib.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.TensorProduct.Finite
-import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Functional
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
 # The pseudofunctor of finite projective modules
@@ -215,17 +214,13 @@ theorem semilinear_ext {f : R ⟶ S} {M : finiteProjectivePseudofunctor.{u}.obj 
 noncomputable def functional (f : R ⟶ S) {M : finiteProjectivePseudofunctor.{u}.obj R}
     (l : carrier M →ₗ[R.as] R.as) :
     carrier ((finiteProjectivePseudofunctor.map f).toFunctor.obj M) →ₗ[S.as] S.as :=
-  let _ := f.as.hom.toAlgebra
-  Module.Dual.baseChange (R := R.as) (V := carrier M) S.as l
+  extendScalarsFunctional f.as.hom l
 
 @[simp]
 theorem functional_oneTmul (f : R ⟶ S) {M : finiteProjectivePseudofunctor.{u}.obj R}
     (l : carrier M →ₗ[R.as] R.as) (x : carrier M) :
-    functional f l (oneTmul f M x) = f.as.hom (l x) := by
-  let _ := f.as.hom.toAlgebra
-  rw [oneTmul_apply]
-  refine (Module.Dual.baseChange_apply_tmul (R := R.as) (V := carrier M) S.as l 1 x).trans ?_
-  exact (Algebra.smul_def (l x) (1 : S.as)).trans (mul_one _)
+    functional f l (oneTmul f M x) = f.as.hom (l x) :=
+  extendScalarsFunctional_oneTmul f.as.hom l x
 
 /-- A finite projective module `M` has a dual basis `(e i, l i)`, and the pairs
 `(1 ⊗ e i, functional f (l i))` are then a dual basis of the extension of scalars of `M` along
@@ -236,12 +231,23 @@ theorem exists_dualBasis (M : finiteProjectivePseudofunctor.{u}.obj R) :
         ∀ ⦃S : LocallyDiscrete CommRingCat.{u}⦄ (f : R ⟶ S) (y),
           ∑ i, functional f (l i) y • oneTmul f M (e i) = y := by
   obtain ⟨n, e, l, h⟩ := TauCeti.exists_sum_dual_smul_eq (R := R.as) (M := carrier M)
-  refine ⟨n, e, l, h, fun S f y ↦ ?_⟩
-  let F := ∑ i, (functional f (l i)).smulRight (oneTmul f M (e i))
-  have hF : F = LinearMap.id := semilinear_ext fun x ↦ by
-    conv_rhs => rw [LinearMap.id_apply, ← h x, map_sum]
-    simp [F]
-  simpa [F] using LinearMap.congr_fun hF y
+  exact ⟨n, e, l, h, fun S f y ↦ sum_extendScalarsFunctional_smul h f.as.hom y⟩
+
+/-- Let `f i : R ⟶ S i` be a family which identifies `R` with a subset `s` of `∏ S i`. A family of
+morphisms between the extensions of scalars of `M` and `N` whose coordinates lie in `s` comes from a
+morphism `M ⟶ N`. -/
+theorem exists_map_eq {ι : Type*} {S : ι → LocallyDiscrete CommRingCat.{u}} (f : ∀ i, R ⟶ S i)
+    {M N : finiteProjectivePseudofunctor.{u}.obj R} {s : Set (∀ i, (S i).as)}
+    (hs : Set.BijOn (fun a i ↦ (f i).as.hom a) Set.univ s)
+    (g : ∀ i, (finiteProjectivePseudofunctor.map (f i)).toFunctor.obj M ⟶
+      (finiteProjectivePseudofunctor.map (f i)).toFunctor.obj N)
+    (hg : ∀ (l : carrier N →ₗ[R.as] R.as) (x : carrier M),
+      (fun i ↦ functional (f i) l (linearMap (g i) (oneTmul (f i) M x))) ∈ s) :
+    ∃ φ : M ⟶ N, ∀ i, (finiteProjectivePseudofunctor.map (f i)).toFunctor.map φ = g i := by
+  let g' (i) := InducedCategory.Hom.hom (g i)
+  obtain ⟨φ, hφ, -⟩ := existsUnique_extendScalars_map_eq (M := carrier M) (N := carrier N)
+    (fun i ↦ (f i).as.hom) s hs g' hg
+  exact ⟨ObjectProperty.homMk φ, fun i ↦ ObjectProperty.hom_ext _ (hφ i)⟩
 
 /-- Along a surjective ring homomorphism, every element of the extension of scalars is `1 ⊗ x`. -/
 theorem oneTmul_surjective {f : R ⟶ S} (hf : Function.Surjective f.as.hom)
