@@ -41,7 +41,7 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 /-! ### Split tori -/
 
 example (h : SplitsOver E E H) : fixedCocharacters H (frobenius E) = ⊤ :=
-  fixedCocharacters_eq_top_of_smul_eq
+  fixedCocharacters_eq_top_of_smul_eq_self
     (GroupLike.smul_eq_self_of_span_eq_top h (frobenius E).commutes)
 
 -- A split torus of rank one: the character `χ`, defined over `E`, generates the characters.

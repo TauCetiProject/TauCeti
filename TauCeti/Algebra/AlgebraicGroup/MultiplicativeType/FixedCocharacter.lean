@@ -40,7 +40,7 @@ of `y ↦ y / σ(y)`.
   `TauCeti.MultiplicativeType.mapDomain_pointOfFixedCocharacter`: naturality in the group.
 * `TauCeti.MultiplicativeType.fixedCocharacterOfPoint_eq_one_iff`: the kernel consists of the points
   `t` with `o (χ(t)) = 0` for all characters `χ`.
-* `TauCeti.MultiplicativeType.fixedCocharacters_eq_top_of_smul_eq`,
+* `TauCeti.MultiplicativeType.fixedCocharacters_eq_top_of_smul_eq_self`,
   `TauCeti.MultiplicativeType.fixedCocharacters_eq_bot_of_smul_eq_inv`: all cocharacters are fixed
   if `σ` acts trivially on `X`, and only the trivial one is if `σ` acts by inversion.
 * `TauCeti.MultiplicativeType.mem_fixedCocharacters_iff_of_swap`,
@@ -90,7 +90,7 @@ theorem mem_fixedCocharacters_iff_forall {l : Multiplicative (CocharacterGroup k
   simp [Additive.forall]
 
 /-- If `σ` acts trivially on the characters, every cocharacter is fixed. -/
-theorem fixedCocharacters_eq_top_of_smul_eq (h : ∀ χ : CharacterGroup k L H, σ • χ = χ) :
+theorem fixedCocharacters_eq_top_of_smul_eq_self (h : ∀ χ : CharacterGroup k L H, σ • χ = χ) :
     fixedCocharacters H σ = ⊤ :=
   (Subgroup.eq_top_iff' _).mpr fun _ ↦ mem_fixedCocharacters_iff_forall.mpr fun χ ↦ by rw [h]
 

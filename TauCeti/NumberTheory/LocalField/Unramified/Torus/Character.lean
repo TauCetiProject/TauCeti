@@ -231,9 +231,7 @@ theorem compactElements_eq_ker_torusValuation :
         AlgHom.mapValue (Algebra.ofId E (Breve E))
   have hf : Continuous f :=
     (continuous_normalizedValuation_splitPointsMulEquiv hsplit χ).congr fun t ↦ by simp [f]
-  have h := f.map_compactElements_le hf (Subgroup.mem_map_of_mem f ht)
-  rw [compactElements_eq_torsion, CommGroup.mem_torsion, isOfFinOrder_iff_eq_one] at h
-  simpa [f] using h
+  simpa [f] using f.compactElements_le_ker hf ht
 
 include hsplit in
 /-- The compact elements of `T(E)` form an open subgroup if the characters of `T` over `Breve E` are
