@@ -54,17 +54,17 @@ namespace NodeRing
 variable (k : Type u) [CommRing k] {j : Fin 4}
 
 /-- The plane `V(x, z)` (for `j = 2`) or `V(x, w)` (for `j = 3`) in the threefold node over a
-domain, as a prime divisor. -/
-noncomputable def plane [IsDomain k] (hj : j = 2 ∨ j = 3) :
+Noetherian domain, as a prime divisor. -/
+noncomputable def plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j = 3) :
     CodimensionOnePoint (Spec (.of (NodeRing k))) :=
-  ⟨⟨planeIdeal k j, isPrime_planeIdeal hj⟩,
-    (idealHeight_eq_coheight (.of (NodeRing k)) _).symm.trans (height_planeIdeal hj)⟩
+  .ofMemMinimalPrimes (mem_nonZeroDivisors_of_ne_zero (coord_ne_zero (k := k) 0))
+    (planeIdeal_mem_minimalPrimes hj)
 
 /-- The prime ideal of a plane in the threefold node. -/
 @[simp]
-theorem asIdeal_plane [IsDomain k] (hj : j = 2 ∨ j = 3) :
+theorem asIdeal_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j = 3) :
     (plane k hj : Spec (.of (NodeRing k))).asIdeal = planeIdeal k j :=
-  (rfl)
+  CodimensionOnePoint.asIdeal_ofMemMinimalPrimes _ _
 
 /-- Restriction of functions on the threefold node to the plane on which `x` and the coordinate `j`
 are free coordinates, and the two other coordinates vanish. -/
@@ -87,9 +87,7 @@ theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j
   let o : Spec B := ⟨idealOfVars (Fin 2) k, ho⟩
   have hX (l : Fin 2) : X l ∈ idealOfVars (Fin 2) k := Ideal.mem_span_range_self
   have ho' : (Spec.map r' o).asIdeal = (idealOfVars (Fin 2) k).comap r := by
-    rw [Spec.map_apply, PrimeSpectrum.comap_asIdeal]
-    -- `r'` is `r` as a morphism of `CommRingCat`
-    rfl
+    rw [Spec.map_apply, PrimeSpectrum.comap_asIdeal, CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe]
   have h : (plane k hj : Spec R) ⤳ Spec.map r' o := by
     refine (PrimeSpectrum.le_iff_specializes _ _).mp ((PrimeSpectrum.asIdeal_le_asIdeal _ _).mp ?_)
     rw [asIdeal_plane, ho', planeIdeal_def, Ideal.span_le]
@@ -105,8 +103,10 @@ theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j
   have hφ (s : R) : ((Spec.map r').stalkMap o).hom (StructureSheaf.toStalk R (Spec.map r' o) s) =
       algebraMap B ((Spec B).presheaf.stalk o) (r s) := by
     rw [StructureSheaf.algebraMap_stalk_Spec_apply]
-    -- by definition, `Spec.map r'` is `Spec.sheafedSpaceMap r'` on stalks, and `r'` is `r`
-    exact AlgebraicGeometry.stalkMap_toStalk_apply r' o s
+    have h' := congr($(StructureSheaf.stalkMap_toStalk_of_eq r' o rfl) s)
+    rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl] at h'
+    -- `(Spec R).presheaf` is the structure presheaf by definition, and `r'` is `r`
+    exact h'
   have : IsLocalization.AtPrime ((Spec B).presheaf.stalk o) (idealOfVars (Fin 2) k) :=
     StructureSheaf.isLocalization_atPrime_stalk_Spec B o
   -- the vertex lies over the generic point of `Spec k`, so its local ring is normal
