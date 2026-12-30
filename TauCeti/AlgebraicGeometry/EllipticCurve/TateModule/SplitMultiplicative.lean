@@ -23,9 +23,10 @@ over `ℤ_ℓ` exactly when it acts nontrivially on `E[ℓ]`.
 Consequently the inertia subgroup satisfies the image condition (Im),
 `Representation.HasRankOneImage`, on `T_ℓ E` exactly when `E[ℓ]` is ramified, which by the
 ramification criterion for Tate curves happens exactly when `ℓ` does not divide the normalized
-valuation of the minimal discriminant. This is how a prime `q ≠ p` of multiplicative reduction at
-which the residual representation is ramified supplies the hypothesis (Im) in the main theorems of
-Skinner and of Burungale, Castella and Skinner: for the curve `11a1` and `p = 7`, the prime `11`
+valuation of the minimal discriminant. This is how a prime `q ≠ p` of split multiplicative reduction
+at which the residual representation is ramified gives the hypothesis (Im) of Burungale, Castella
+and Skinner, Theorem 1.1.2; Skinner, §2.5, obtains the same rank-one quotient from such a prime,
+whose existence the main theorem there assumes. For the curve `11a1` and `p = 7`, the prime `11`
 has split multiplicative reduction with `v₁₁(Δ) = 5`, and `7 ∤ 5`.
 
 ## Main results
@@ -64,19 +65,11 @@ characteristic. -/
 theorem tateModuleGaloisRepresentation_sub_one_sq_eq_zero_of_mem_inertiaSubgroup
     (hE : E.HasSplitMultiplicativeReduction 𝒪[K]) (hℓ : ℓ.Coprime (ringChar 𝓀[K]))
     {σ : Gal(AlgebraicClosure K/K)} (hσ : σ ∈ inertiaSubgroup K) :
-    (E.tateModuleGaloisRepresentation ℓ σ - 1) ^ 2 = 0 := by
-  refine E.tateModuleGaloisRepresentation_sub_one_sq_eq_zero σ fun n ↦ ?_
-  have h := hE.torsionGaloisRepresentation_sub_one_sq_eq_zero_of_mem_inertiaSubgroup
-    (hℓ.pow_left n) hσ
-  -- Both operators apply `σ` to the coordinates of the points of `E[ℓ ^ n]`.
-  ext P
-  have hP := congrArg Subtype.val (LinearMap.congr_fun h P)
-  simp only [pow_two, mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self,
-    AddSubgroupClass.coe_sub, coe_torsionGaloisRepresentation_apply, LinearMap.zero_apply,
-    ZeroMemClass.coe_zero] at hP
-  simpa only [pow_two, mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.id_apply,
-    AddSubgroupClass.coe_sub, coe_torsionByMap_apply, AddMonoidHom.coe_toIntLinearMap,
-    LinearMap.zero_apply, ZeroMemClass.coe_zero] using hP
+    (E.tateModuleGaloisRepresentation ℓ σ - 1) ^ 2 = 0 :=
+  E.tateModuleGaloisRepresentation_sub_one_sq_eq_zero σ fun n ↦
+    torsionGaloisRepresentation_sub_one_sq_eq_zero_iff.1
+      (hE.torsionGaloisRepresentation_sub_one_sq_eq_zero_of_mem_inertiaSubgroup
+        (hℓ.pow_left n) hσ)
 
 /-- **Rank-one coinvariants of inertia at split multiplicative reduction.** For `ℓ` prime to the
 residue characteristic, an element `σ` of the inertia group has coinvariants

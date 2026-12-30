@@ -20,13 +20,15 @@ which the prime `ℓ` is invertible, and let `σ` be an `F`-automorphism of `K`.
 `ℤ_ℓ` exactly when `σ` acts nontrivially on `E[ℓ]`.
 
 This is the image condition (Im) of Burungale, Castella and Skinner, read on a single unipotent
-automorphism: inertia at a prime of multiplicative reduction acts on `T_ℓ E` with
-`(σ - 1) ^ 2 = 0`, so an inertia element witnesses (Im) exactly when it is residually nontrivial.
+automorphism: inertia at a prime of multiplicative reduction, of residue characteristic different
+from `ℓ`, acts on `T_ℓ E` with `(σ - 1) ^ 2 = 0`, so an inertia element witnesses (Im) exactly when
+it is residually nontrivial.
 
 ## Main results
 
-* `WeierstrassCurve.range_tateModuleGaloisRepresentation_sub_one_le_iff`: `σ - 1` maps `T_ℓ E`
-  into the maximal ideal times `T_ℓ E` exactly when `σ` acts trivially on `E[ℓ]`.
+* `WeierstrassCurve.range_tateModuleGaloisRepresentation_sub_one_le_maximalIdeal_smul_top_iff`:
+  `σ - 1` maps `T_ℓ E` into the maximal ideal times `T_ℓ E` exactly when `σ` acts trivially on
+  `E[ℓ]`.
 * `WeierstrassCurve.hasRankOneCoinvariants_tateModuleGaloisRepresentation_iff`: for `σ` with
   `(σ - 1) ^ 2 = 0` on `T_ℓ E`, free rank-one coinvariants are equivalent to a nontrivial action on
   `E[ℓ]`.
@@ -52,42 +54,18 @@ variable {F K : Type*} [Field F] [Field K] [DecidableEq K] [Algebra F K] {W : We
 /-- **Residual triviality on the Tate module.** Over a separably closed field in which `ℓ` is
 invertible, `σ - 1` maps `T_ℓ E` into the maximal ideal of `ℤ_ℓ` times `T_ℓ E`, that is into
 `ℓ T_ℓ E`, exactly when `σ` acts trivially on `E[ℓ]`. -/
-theorem range_tateModuleGaloisRepresentation_sub_one_le_iff (hℓ : (ℓ : K) ≠ 0)
+theorem range_tateModuleGaloisRepresentation_sub_one_le_maximalIdeal_smul_top_iff (hℓ : (ℓ : K) ≠ 0)
     {σ : K ≃ₐ[F] K} :
     LinearMap.range (W.tateModuleGaloisRepresentation ℓ σ - 1) ≤
         IsLocalRing.maximalIdeal ℤ_[ℓ] • ⊤ ↔
       W.torsionGaloisRepresentation K ℓ σ = 1 := by
-  -- `𝔪 T_ℓ E = ℓ T_ℓ E` is the kernel of the projection to `E[ℓ]`.
-  have hmem (z : TateModule ℓ (W⁄K).toAffine.Point) :
-      z ∈ IsLocalRing.maximalIdeal ℤ_[ℓ] • (⊤ : Submodule ℤ_[ℓ] _) ↔
-        TateModule.proj 1 z = 0 := by
-    rw [PadicInt.maximalIdeal_eq_span_p, Submodule.ideal_span_singleton_smul,
-      Submodule.mem_smul_pointwise_iff_exists, TateModule.proj_eq_zero_iff]
-    simp [Nat.cast_smul_eq_nsmul, eq_comm]
-  have hproj (x : TateModule ℓ (W⁄K).toAffine.Point) :
-      (TateModule.proj 1 ((W.tateModuleGaloisRepresentation ℓ σ - 1) x) :
-          (W⁄K).toAffine.Point) =
-        Affine.Point.map σ.toAlgHom (TateModule.proj 1 x : (W⁄K).toAffine.Point) -
-          (TateModule.proj 1 x : (W⁄K).toAffine.Point) := by
-    rw [LinearMap.sub_apply, one_apply_eq_self, map_sub, AddSubgroupClass.coe_sub,
-      coe_proj_tateModuleGaloisRepresentation]
   rw [torsionGaloisRepresentation_eq_one_iff]
-  constructor
-  · intro h P hP
-    -- The count of `E[ℓ ^ n]` is stated with the classical decidable equality on `K`.
-    have hcard (n : ℕ) :
-        Nat.card (TateModuleLevel ℓ (W⁄K).toAffine.Point n) = (ℓ ^ n) ^ 2 := by
-      convert (W⁄K).natCard_tateModuleLevel hℓ n
-    -- Every point of `E[ℓ]` is the first component of a point of `T_ℓ E`.
-    obtain ⟨x, hx⟩ := TateModule.proj_surjective
-      (TateModule.tateModuleTransition_surjective_of_natCard (Fact.out : ℓ.Prime).ne_zero hcard) 1
-      ⟨P, AddSubgroup.torsionBy.nsmul_iff.2 (by rwa [pow_one])⟩
-    have h0 := congrArg Subtype.val ((hmem _).1 (h ⟨x, rfl⟩))
-    rwa [hproj, hx, ZeroMemClass.coe_zero, sub_eq_zero] at h0
-  · rintro h _ ⟨x, rfl⟩
-    refine (hmem _).2 (Subtype.ext ?_)
-    rw [hproj, ZeroMemClass.coe_zero, sub_eq_zero]
-    exact h _ (by simpa using AddSubgroup.torsionBy.nsmul_iff.mp (TateModule.proj 1 x).property)
+  have h := TateModule.range_mapLinearMap_sub_one_le_maximalIdeal_pow_smul_top_iff
+    (f := Affine.Point.map (W' := W) σ.toAlgHom) ((W⁄K).tateModule_proj_surjective hℓ 1)
+  rw [pow_one, pow_one] at h
+  rwa [show W.tateModuleGaloisRepresentation ℓ σ = TateModule.mapLinearMap _ from
+    LinearMap.ext fun x ↦ (tateModuleGaloisRepresentation_apply σ x).trans
+      (TateModule.mapLinearMap_apply _ x).symm]
 
 /-- **Rank-one coinvariants of a unipotent automorphism.** Over a separably closed field in which
 `ℓ` is invertible, an automorphism `σ` with `(σ - 1) ^ 2 = 0` on `T_ℓ E` has coinvariants
@@ -97,11 +75,11 @@ theorem hasRankOneCoinvariants_tateModuleGaloisRepresentation_iff (hℓ : (ℓ :
     {σ : K ≃ₐ[F] K} (hsq : (W.tateModuleGaloisRepresentation ℓ σ - 1) ^ 2 = 0) :
     Module.End.HasRankOneCoinvariants (W.tateModuleGaloisRepresentation ℓ σ) ↔
       W.torsionGaloisRepresentation K ℓ σ ≠ 1 := by
-  rw [Ne, ← range_tateModuleGaloisRepresentation_sub_one_le_iff hℓ]
+  rw [Ne, ← range_tateModuleGaloisRepresentation_sub_one_le_maximalIdeal_smul_top_iff hℓ]
   -- The rank of `T_ℓ E` is stated with the classical decidable equality on `K`.
   obtain rfl : ‹DecidableEq K› = fun _ _ ↦ Classical.propDecidable _ := Subsingleton.elim _ _
   have := (W⁄K).free_tateModule hℓ
-  exact Module.End.hasRankOneCoinvariants_iff_not_range_sub_one_le
+  exact Module.End.hasRankOneCoinvariants_iff_not_range_sub_one_le_maximalIdeal_smul_top
     ((W⁄K).finrank_tateModule hℓ) hsq
 
 end WeierstrassCurve

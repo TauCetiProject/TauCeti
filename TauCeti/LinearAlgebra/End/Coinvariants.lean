@@ -31,11 +31,11 @@ On a free rank-two module,
 `u - 1` is square-zero and its image contains a unimodular vector. Over a local ring,
 `hasRankOneCoinvariants_of_primitive_unipotent` expresses primitivity as the image not being
 contained in the maximal ideal times the module. These criteria apply, for example, to the
-coinvariants of a primitive unipotent monodromy operator on a rank-two lattice. Conversely, over a
-local ring free rank-one coinvariants force `u` to be nontrivial modulo the maximal ideal on a free
-module whose rank is not one (`HasRankOneCoinvariants.not_range_sub_one_le`), so for square-zero
-`u - 1` on a free rank-two module the property is exactly residual nontriviality
-(`hasRankOneCoinvariants_iff_not_range_sub_one_le`).
+coinvariants of a primitive unipotent monodromy operator on a rank-two lattice. Conversely, free
+rank-one coinvariants force `u` to be nontrivial modulo every proper ideal on a free module whose
+rank is not one (`HasRankOneCoinvariants.not_range_sub_one_le_smul_top`), so over a local ring, for
+square-zero `u - 1` on a free rank-two module, the property is exactly residual nontriviality
+(`hasRankOneCoinvariants_iff_not_range_sub_one_le_maximalIdeal_smul_top`).
 
 In the other direction, `hasRankOneCoinvariants_one_iff` shows that the identity has free
 rank-one coinvariants only on a module that is itself free of rank one
@@ -216,30 +216,21 @@ theorem hasRankOneCoinvariants_of_primitive_unipotent [IsLocalRing O] [Free O T]
   exact hasRankOneCoinvariants_of_sq_eq_zero_of_isUnimodular hrank hsq
     (x := x) (isUnimodular_iff_notMem_maximalIdeal_smul_top.mpr hx)
 
-/-- **Free rank-one coinvariants are residually nontrivial.** Over a local ring, if `u` has
-free rank-one coinvariants on a free module whose rank is not one, then the range of `u - 1` is
-not contained in the maximal ideal times the module: modulo the maximal ideal `u` would be the
-identity, whose coinvariants have the wrong rank. -/
-theorem HasRankOneCoinvariants.not_range_sub_one_le [IsLocalRing O] [Free O T] {u : End O T}
-    (h : HasRankOneCoinvariants u) (hrank : finrank O T ≠ 1) :
-    ¬ LinearMap.range (u - 1) ≤ IsLocalRing.maximalIdeal O • (⊤ : Submodule O T) := by
+/-- **Free rank-one coinvariants are nontrivial modulo every proper ideal.** If `u` has free
+rank-one coinvariants on a free module whose rank is not one, then the range of `u - 1` is not
+contained in `I` times the module for any proper ideal `I`: modulo `I` the endomorphism `u` would
+be the identity, whose coinvariants have the wrong rank. -/
+theorem HasRankOneCoinvariants.not_range_sub_one_le_smul_top [Free O T] {u : End O T}
+    (h : HasRankOneCoinvariants u) (hrank : finrank O T ≠ 1) {I : Ideal O} (hI : I ≠ ⊤) :
+    ¬ LinearMap.range (u - 1) ≤ I • (⊤ : Submodule O T) := by
   intro hle
-  let k := IsLocalRing.ResidueField O
-  -- Modulo the maximal ideal, `u` becomes the identity of `k ⊗ T`, whose rank is not one.
-  have hzero : (u - 1).baseChange k = 0 := by
-    ext t
-    obtain ⟨x, hx, hx'⟩ : ∃ x ∈ IsLocalRing.maximalIdeal O • (⊤ : Submodule O T),
-        (u - 1) t = x :=
-      ⟨_, hle ⟨t, rfl⟩, rfl⟩
-    simp only [AlgebraTensorModule.curry_apply, curry_apply, LinearMap.restrictScalars_apply,
-      LinearMap.baseChange_tmul, hx', LinearMap.zero_apply]
-    refine Submodule.smul_induction_on hx (fun r hr y _ ↦ ?_) fun x y hx hy ↦ ?_
-    · rw [← smul_tmul, algebra_compatible_smul k r, IsLocalRing.ResidueField.algebraMap_eq,
-        (IsLocalRing.residue_eq_zero_iff r).mpr hr, zero_smul, zero_tmul]
-    · rw [tmul_add, hx, hy, add_zero]
-  have h1 : u.baseChange k = 1 := by
-    rw [← sub_eq_zero, ← hzero, LinearMap.baseChange_sub, LinearMap.baseChange_one]
-  have hk := h.baseChange k
+  have : Nontrivial (O ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
+  have : Nontrivial O := (Ideal.Quotient.mk I).domain_nontrivial
+  -- Modulo `I`, `u` becomes the identity of `(O ⧸ I) ⊗ T`, whose rank is not one.
+  have h1 : u.baseChange (O ⧸ I) = 1 := by
+    rw [← sub_eq_zero, ← (LinearMap.baseChange_quotient_eq_zero_iff (u - 1)).2 hle,
+      LinearMap.baseChange_sub, LinearMap.baseChange_one]
+  have hk := h.baseChange (O ⧸ I)
   rw [h1] at hk
   exact not_hasRankOneCoinvariants_one (by rwa [finrank_baseChange]) hk
 
@@ -247,11 +238,11 @@ theorem HasRankOneCoinvariants.not_range_sub_one_le [IsLocalRing O] [Free O T] {
 with `(u - 1) ^ 2 = 0` has free rank-one coinvariants exactly when the range of `u - 1` is not
 contained in the maximal ideal times the module, that is, when `u` is nontrivial modulo the
 maximal ideal. -/
-theorem hasRankOneCoinvariants_iff_not_range_sub_one_le [IsLocalRing O] [Free O T] {u : End O T}
-    (hrank : finrank O T = 2) (hsq : (u - 1) ^ 2 = 0) :
+theorem hasRankOneCoinvariants_iff_not_range_sub_one_le_maximalIdeal_smul_top [IsLocalRing O]
+    [Free O T] {u : End O T} (hrank : finrank O T = 2) (hsq : (u - 1) ^ 2 = 0) :
     HasRankOneCoinvariants u ↔
       ¬ LinearMap.range (u - 1) ≤ IsLocalRing.maximalIdeal O • (⊤ : Submodule O T) :=
-  ⟨fun h ↦ h.not_range_sub_one_le (by omega),
+  ⟨fun h ↦ h.not_range_sub_one_le_smul_top (by omega) (IsLocalRing.maximalIdeal.isMaximal O).ne_top,
     hasRankOneCoinvariants_of_primitive_unipotent hrank hsq⟩
 
 section Transvection
