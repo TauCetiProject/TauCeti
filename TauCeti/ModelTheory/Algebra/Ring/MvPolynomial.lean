@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.ModelTheory.Algebra.Ring.Basic
 import TauCeti.Algebra.MvPolynomial.IntegerModel
+import TauCeti.ModelTheory.Syntax
 
 /-!
 # Terms of relational expansions of the ring language as polynomials
@@ -30,6 +31,7 @@ for variables and the ring operations, and proves:
   from `R`;
 * `FirstOrder.Ring.toMvPolynomial`: the integer polynomial computed by a term of `Language.ring`,
   with its equations for variables and ring operations,
+  `FirstOrder.Ring.toMvPolynomial_relabel`,
   `FirstOrder.Ring.realize_eq_aeval_toMvPolynomial`, and
   `FirstOrder.Ring.toMvPolynomial_surjective`;
 * `MvPolynomial.exists_ringTerm_realize_eq_aeval`: an integer polynomial is realized by a term of
@@ -201,6 +203,11 @@ theorem toMvPolynomial_mul (t₁ t₂ : Language.ring.Term α) :
     toMvPolynomial (t₁ * t₂) = toMvPolynomial t₁ * toMvPolynomial t₂ := by
   simp [toMvPolynomial, mul_def, Functions.apply₂]
 
+/-- Renaming the variables of a ring term renames the variables of its polynomial. -/
+theorem toMvPolynomial_relabel {β : Type*} (t : Language.ring.Term α) (g : α → β) :
+    toMvPolynomial (t.relabel g) = rename g (toMvPolynomial t) := by
+  rw [toMvPolynomial, LHom.onTerm_relabel, Term.toMvPolynomial_relabel, toMvPolynomial]
+
 /-- In a commutative ring whose ring symbols have their usual meaning, realizing a term of
 `Language.ring` is evaluating its integer polynomial. -/
 theorem realize_eq_aeval_toMvPolynomial {R : Type*} [CommRing R] [CompatibleRing R]
@@ -222,10 +229,8 @@ theorem toMvPolynomial_surjective :
         LHom.id (Language.ring.sum Language.empty) := by
     refine LHom.funext (by funext _ f; rcases f with f | f; exacts [rfl, isEmptyElim f])
       (by funext _ r; rcases r with r | r <;> exact isEmptyElim r)
-  change ((LHom.sumInl : Language.ring →ᴸ Language.ring.sum Language.empty).onTerm
-    (φ.onTerm t)).toMvPolynomial = p
-  rw [← Function.comp_apply (f := LHom.onTerm _), ← LHom.comp_onTerm, hcomp, LHom.id_onTerm,
-    id_eq, ht]
+  rw [toMvPolynomial, ← Function.comp_apply (f := LHom.onTerm _), ← LHom.comp_onTerm, hcomp,
+    LHom.id_onTerm, id_eq, ht]
 
 end FirstOrder.Ring
 

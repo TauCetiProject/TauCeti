@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Algebra.Ring.Basic
+public import TauCeti.ModelTheory.Algebra.Ring.Basic
 public import TauCeti.ModelTheory.Encoding.Term
 import Mathlib.Computability.Primrec.List
 import TauCeti.Computability.Primrec.Int
@@ -27,9 +27,9 @@ makes `Language.ring.Term α` primitively encoded (via Mathlib's `Encodable` ins
   and `Language.ring.PrimrecFunctionArity`.
 * `FirstOrder.Ring.primrec_neg`, `FirstOrder.Ring.primrec₂_add`, `FirstOrder.Ring.primrec₂_mul`:
   the ring term constructors are primitive recursive.
-* `FirstOrder.Ring.intTerm`, `FirstOrder.Ring.realize_intTerm`,
-  `FirstOrder.Ring.primrec_intTerm`: unary integer numerals as ring terms, their realization, and
-  primitive recursiveness.
+* `FirstOrder.Ring.primrec_natUnaryCast`, `FirstOrder.Ring.primrec_intTerm`: unary natural and
+  integer numeral terms (`FirstOrder.Ring.intTerm` from `TauCeti.ModelTheory.Algebra.Ring.Basic`)
+  are primitive recursive.
 * `FirstOrder.Ring.primrec₂_realize`, `FirstOrder.Ring.primrec_realize`: realization of a ring
   term in a compatible ring with primitive-recursive operations is primitive recursive.
 
@@ -124,26 +124,17 @@ namespace FirstOrder.Ring
 /-- Negation on ring terms is primitive recursive. -/
 theorem primrec_neg {α : Type*} [Primcodable α] :
     Primrec (Neg.neg : Language.ring.Term α → Language.ring.Term α) :=
-  ((Term.primrec_func negFunc).comp (Primrec.fin_cons.comp .id (.const ![]))).of_eq
-    fun t => by
-      rw [neg_def, Functions.apply₁, Matrix.Fin.cons_vecEmpty, id_eq]
-
-private theorem primrec₂_apply₂ {α : Type*} [Primcodable α]
-    (f : Language.ring.Functions 2) :
-    Primrec₂ (f.apply₂ : Language.ring.Term α → Language.ring.Term α → Language.ring.Term α) :=
-  ((Term.primrec_func f).comp
-    (Primrec.fin_cons.comp .fst (Primrec.fin_cons.comp .snd (.const ![])))).of_eq fun p => by
-      rw [Functions.apply₂, Matrix.Fin.cons_vecEmpty, Matrix.Fin.cons_vecCons]
+  (Term.primrec_apply₁ negFunc).of_eq fun t => (neg_def _ t).symm
 
 /-- Addition on ring terms is primitive recursive. -/
 theorem primrec₂_add {α : Type*} [Primcodable α] :
     Primrec₂ ((· + ·) : Language.ring.Term α → Language.ring.Term α → Language.ring.Term α) :=
-  (primrec₂_apply₂ addFunc).of_eq fun t₁ t₂ => (add_def _ t₁ t₂).symm
+  (Term.primrec₂_apply₂ addFunc).of_eq fun t₁ t₂ => (add_def _ t₁ t₂).symm
 
 /-- Multiplication on ring terms is primitive recursive. -/
 theorem primrec₂_mul {α : Type*} [Primcodable α] :
     Primrec₂ ((· * ·) : Language.ring.Term α → Language.ring.Term α → Language.ring.Term α) :=
-  (primrec₂_apply₂ mulFunc).of_eq fun t₁ t₂ => (mul_def _ t₁ t₂).symm
+  (Term.primrec₂_apply₂ mulFunc).of_eq fun t₁ t₂ => (mul_def _ t₁ t₂).symm
 
 /-- The unary natural numeral `Nat.unaryCast : ℕ → Language.ring.Term α` is primitive
 recursive. -/
@@ -155,46 +146,6 @@ theorem primrec_natUnaryCast {α : Type*} [Primcodable α] :
       induction n with
       | zero => rfl
       | succ n ih => exact congrArg (· + 1) ih
-
-/-- Realizing `Nat.unaryCast n` in a compatible ring produces the cast `(n : R)`. -/
-@[simp]
-theorem realize_natUnaryCast {α R : Type*} [AddMonoidWithOne R] [Mul R] [Neg R]
-    [CompatibleRing R] (n : ℕ) (v : α → R) :
-    (Nat.unaryCast n : Language.ring.Term α).realize v = (n : R) := by
-  induction n with
-  | zero => simp [Nat.unaryCast]
-  | succ n ih => simp [Nat.unaryCast, ih]
-
-/-- Unary numeral term representing an integer `z : ℤ` in `Language.ring`. -/
-def intTerm {α : Type*} : ℤ → Language.ring.Term α
-  | Int.ofNat n => Nat.unaryCast n
-  | Int.negSucc n => -(Nat.unaryCast (n + 1))
-
-theorem intTerm_ofNat {α : Type*} (n : ℕ) :
-    (intTerm (Int.ofNat n) : Language.ring.Term α) = Nat.unaryCast n := by
-  rw [intTerm]
-
-@[simp] theorem intTerm_natCast {α : Type*} (n : ℕ) :
-    (intTerm (n : ℤ) : Language.ring.Term α) = Nat.unaryCast n :=
-  intTerm_ofNat n
-
-@[simp] theorem intTerm_negSucc {α : Type*} (n : ℕ) :
-    (intTerm (Int.negSucc n) : Language.ring.Term α) = -(Nat.unaryCast (n + 1)) := by
-  rw [intTerm]
-
-@[simp] theorem intTerm_zero {α : Type*} :
-    (intTerm (0 : ℤ) : Language.ring.Term α) = 0 := by
-  simpa [Nat.unaryCast] using intTerm_ofNat (α := α) 0
-
-/-- Realizing `intTerm z` in a compatible ring produces the integer cast `(z : R)`. -/
-@[simp]
-theorem realize_intTerm {α R : Type*} [AddGroupWithOne R] [Mul R] [CompatibleRing R]
-    (z : ℤ) (v : α → R) :
-    (intTerm z : Language.ring.Term α).realize v = (z : R) := by
-  cases z with
-  | ofNat n => simp
-  | negSucc n =>
-    rw [intTerm_negSucc, realize_neg, realize_natUnaryCast, Int.cast_negSucc]
 
 /-- Constructing the unary numeral term `intTerm z` is primitive recursive. -/
 theorem primrec_intTerm {α : Type*} [Primcodable α] :

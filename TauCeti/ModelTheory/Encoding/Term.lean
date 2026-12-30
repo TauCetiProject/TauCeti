@@ -10,6 +10,7 @@ public import TauCeti.Computability.Partrec.List
 public import TauCeti.Logic.Equiv.List
 public import TauCeti.ModelTheory.Encoding.Symbols
 public import TauCeti.ModelTheory.Term.Substitution
+import TauCeti.Computability.Primrec.List
 
 /-!
 # Mathlib's encoding of first-order terms is primitive recursive
@@ -32,8 +33,10 @@ are primitively encoded and the arity of a function symbol is primitive recursiv
 * `FirstOrder.Language.Term.primrec_listEncode_iff`,
   `FirstOrder.Language.Term.computable_listEncode_iff`: a function into terms is primitive
   recursive, respectively computable, exactly when its spelling is.
-* `FirstOrder.Language.Term.primrec_var`, `FirstOrder.Language.Term.primrec_func`: forming a
-  variable term and applying a function symbol to a tuple of terms are primitive recursive.
+* `FirstOrder.Language.Term.primrec_var`, `FirstOrder.Language.Term.primrec_func`,
+  `FirstOrder.Language.Term.primrec_apply₁`, `FirstOrder.Language.Term.primrec₂_apply₂`: forming
+  a variable term and applying a function symbol (in particular unary and binary symbols) to
+  terms are primitive recursive.
 * `FirstOrder.Language.Term.primrecPred_exists_listEncode_eq`: the lists that spell a term form
   a primitive recursive set. The decoder of terms (`Encodable.decode`) returns the first term
   that `listDecode` reads off the coded list, so it also accepts lists that spell no term, such
@@ -347,6 +350,19 @@ theorem primrec_func {n : ℕ} (f : L.Functions n) :
     (Primrec.list_flatten.comp <| Primrec.list_ofFn fun i =>
       primrec_listEncode.comp (Primrec.fin_app.comp .id (.const i)))).of_eq fun ts => ?_
   simp [listEncode, List.ofFn_eq_map, List.flatMap_def]
+
+/-- Applying a unary function symbol to a term is primitive recursive. -/
+theorem primrec_apply₁ (f : L.Functions 1) :
+    Primrec (f.apply₁ : L.Term α → L.Term α) :=
+  ((primrec_func f).comp (Primrec.fin_cons.comp .id (.const ![]))).of_eq fun t => by
+    rw [Functions.apply₁, Matrix.Fin.cons_vecEmpty, id_eq]
+
+/-- Applying a binary function symbol to two terms is primitive recursive. -/
+theorem primrec₂_apply₂ (f : L.Functions 2) :
+    Primrec₂ (f.apply₂ : L.Term α → L.Term α → L.Term α) :=
+  ((primrec_func f).comp
+    (Primrec.fin_cons.comp .fst (Primrec.fin_cons.comp .snd (.const ![])))).of_eq fun p => by
+      rw [Functions.apply₂, Matrix.Fin.cons_vecEmpty, Matrix.Fin.cons_vecCons]
 
 private theorem primrec₂_recStep {γ σ : Type*} [Primcodable γ] [Primcodable σ] {g : γ → α → σ}
     {h : γ → (Σ i, L.Functions i) × List σ → σ} (hg : Primrec₂ g) (hh : Primrec₂ h) :
