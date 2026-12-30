@@ -837,6 +837,18 @@ theorem sectionClassicalPseudodifferentialOperators.coe_smulRight_apply
     (smulRight hD σ).val u = D u • σ :=
   (rfl)
 
+/-- The operator `u ↦ D(u) σ` defined by a scalar-valued differential operator `D` of order at most
+`k` and a smooth section `σ` is a differential operator of order at most `k`. -/
+theorem sectionClassicalPseudodifferentialOperators.coe_smulRight_mem_differentialOperators
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {k : ℕ}
+    {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hD : D ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ k)
+    (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    (smulRight hD σ).val ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ k :=
+  LinearMap.restrictScalars_comp_mem_differentialOperators _ hD
+
 /-- **Operators linear over smooth functions have order `0`.** An operator `P : Γ(E) → Γ(F)` with
 `P (f s) = f P s` for all complex-valued smooth functions `f`, that is, a smooth bundle map from
 `E` to `F`, is a classical pseudodifferential operator of order `0`. -/

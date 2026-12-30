@@ -30,13 +30,15 @@ So a family of differential operators whose coefficients are continuous in a par
 such families, for instance the continuity of the extensions to all function spaces and of the
 inverses of invertible elliptic operators, then apply to it.
 
-## Main result
+## Main results
 
 In the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`:
 
 * `continuous_iff_forall_continuous_apply_of_mem_differentialOperators`: for families of
   differential operators, continuity in the topology of the local symbols is continuity of
   `y ↦ P y u` for every smooth section `u`.
+* `continuous_smulRight`: for a fixed scalar-valued differential operator `D`, the operator
+  `u ↦ D(u) σ` depends continuously on the smooth section `σ`.
 
 ## The argument
 
@@ -46,7 +48,7 @@ Every `P u` depends continuously on `P`, since `(P, u) ↦ P u` is jointly conti
 on `y` (`TauCeti.exists_forall_mem_differentialOperators_section_apply_eq_sum`), and the
 linear map sending a section `σ` to the operator `u ↦ Dⱼ(u) σ`
 (`TauCeti.sectionClassicalPseudodifferentialOperators.smulRight`) is continuous by the closed graph
-theorem.
+theorem (`TauCeti.sectionClassicalPseudodifferentialOperators.continuous_smulRight`).
 
 ## References
 
@@ -80,7 +82,7 @@ include hcover in
 /-- For a fixed scalar-valued differential operator `D` of order at most `m` on the sections of `E`,
 the operator `u ↦ D(u) σ` depends continuously, in the topology of the local symbols, on the section
 `σ` of `F` in the `C^∞` topology. -/
-private theorem continuous_smulRight {m : ℕ}
+theorem continuous_smulRight {m : ℕ}
     {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
     (hD : D ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ m) :
