@@ -33,6 +33,7 @@ Let `J` be complex conjugation `f ↦ conj f` on `L²(μ)`, the conjugate-linear
   `ContinuousLinearMap.l2Transpose_adjoint`: `(A B)ᵀ = Bᵀ Aᵀ`, `1ᵀ = 1` and `(A†)ᵀ = (Aᵀ)†`, with
   `ContinuousLinearMap.l2Transpose_mul` and `ContinuousLinearMap.l2Transpose_one` for operators
   on one space.
+* `ContinuousLinearMap.l2Transpose_rankOne`: `(⟪u, ·⟫ v)ᵀ = ⟪star v, ·⟫ star u`.
 * `MeasureTheory.Lp.l2Transpose_multiplicationOperator`: a multiplication operator is its own
   transpose, `D_fᵀ = D_f`, while its adjoint is `D_{conj f}`.
 * `TauCeti.l2Transpose_integralOperatorL2`: the transpose of the integral operator of
@@ -209,6 +210,14 @@ theorem l2Transpose_mul (A B : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ) :
 @[simp]
 theorem l2Transpose_one : l2Transpose (1 : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ) = 1 :=
   l2Transpose_id
+
+/-- **The transpose of a rank-one operator**: `(⟪u, ·⟫ v)ᵀ = ⟪star v, ·⟫ star u`. -/
+@[simp]
+theorem l2Transpose_rankOne (v : Lp 𝕜 2 μ) (u : Lp 𝕜 2 ν) :
+    l2Transpose (InnerProductSpace.rankOne 𝕜 v u) =
+      InnerProductSpace.rankOne 𝕜 (star u) (star v) := by
+  ext1 f
+  simp [l2Transpose_apply, star_smul, ← Lp.inner_star_star f]
 
 /-- The adjoint of the transpose is `J A J`. -/
 theorem adjoint_l2Transpose_apply (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) (g : Lp 𝕜 2 ν) :

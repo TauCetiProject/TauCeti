@@ -135,6 +135,15 @@ theorem exists_ofContMDiffSection_eq_of_forall_exists_inclusion_eq {r : ℝ} {u 
   obtain ⟨v, hv⟩ := BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 h
   exact ⟨v, A.toDistribution_injective r (by simp [hv])⟩
 
+/-- The identification of the Sobolev spaces of two square chart partitions fixes smooth
+sections. -/
+@[simp]
+theorem sobolevSpaceCongr_ofContMDiffSection {κ : Type*} [Fintype κ]
+    (B : SquareChartPartition κ I (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x)) (s : ℝ)
+    (u : Cₛ^∞⟮I; G, W⟯) :
+    A.sobolevSpaceCongr B s (A.ofContMDiffSection s u) = B.ofContMDiffSection s u :=
+  B.toDistribution_injective s (by simp)
+
 /-- Distinct smooth sections give distinct elements of the Sobolev space. -/
 theorem ofContMDiffSection_injective (s : ℝ) : Function.Injective (A.ofContMDiffSection s) := by
   intro u v h

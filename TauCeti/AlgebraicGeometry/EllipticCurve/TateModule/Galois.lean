@@ -159,13 +159,7 @@ theorem tateModuleGaloisRepresentation_eq_one_iff [IsSepClosed K] [W.IsElliptic]
     W.tateModuleGaloisRepresentation ℓ σ = 1 ↔
       ∀ k, ∀ P : (W⁄K).toAffine.Point, ℓ ^ k • P = 0 → Affine.Point.map σ.toAlgHom P = P := by
   refine ⟨fun hσ k P hP ↦ ?_, fun h ↦ LinearMap.ext fun x ↦ TateModule.ext fun k ↦ Subtype.ext ?_⟩
-  · -- The count of `E[ℓ ^ n]` is stated with the classical decidable equality on `K`.
-    have hcard (n : ℕ) :
-        Nat.card (TateModuleLevel ℓ (W⁄K).toAffine.Point n) = (ℓ ^ n) ^ 2 := by
-      convert (W⁄K).natCard_tateModuleLevel hℓ n
-    -- Every point of `E[ℓ ^ k]` is the `k`-th component of a point of `T_ℓ E`.
-    obtain ⟨x, hx⟩ := TateModule.proj_surjective
-      (TateModule.tateModuleTransition_surjective_of_natCard (Fact.out : ℓ.Prime).ne_zero hcard) k
+  · obtain ⟨x, hx⟩ := (W⁄K).tateModule_proj_surjective hℓ k
       ⟨P, AddSubgroup.torsionBy.nsmul_iff.2 hP⟩
     have h := W.coe_proj_tateModuleGaloisRepresentation σ x k
     rw [hσ, one_apply_eq_self, hx] at h

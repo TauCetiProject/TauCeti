@@ -565,6 +565,30 @@ theorem inv_mem_reflectionCoset {i : ι} {m : G} (hm : m ∈ D.reflectionCoset i
   rw [this]
   exact D.mul_mem_reflectionCoset hconj hinv
 
+/-- The outer factors in (DR4) are unique: if `u' u u''` and `v' u v''` both lie in `M a`, with
+`u', u'', v', v'' ∈ U (-a)`, then `u' = v'` and `u'' = v''`. -/
+theorem eq_and_eq_of_mul_mul_mem_reflectionCoset {i : ι} {u u' u'' v' v'' : G}
+    (hu' : u' ∈ D.U (P.reflectionPerm i i)) (hu'' : u'' ∈ D.U (P.reflectionPerm i i))
+    (hv' : v' ∈ D.U (P.reflectionPerm i i)) (hv'' : v'' ∈ D.U (P.reflectionPerm i i))
+    (h : u' * u * u'' ∈ D.reflectionCoset i) (h' : v' * u * v'' ∈ D.reflectionCoset i) :
+    u' = v' ∧ u'' = v'' := by
+  -- Put `m = u' u u''` and `n = v' u v''`, so that `n m⁻¹ ∈ T`.
+  obtain rfl : u' = v' := by
+    rw [← mul_inv_eq_one]
+    refine D.eq_one_of_mem_normalizer (mul_mem hu' (inv_mem hv')) ?_
+    -- The quotient `u' v'⁻¹` is the product of `m (u''⁻¹ v'') m⁻¹ ∈ U a` and `m n⁻¹ ∈ T`.
+    rw [P.reflectionPerm_reflectionPerm_self, show u' * v'⁻¹ =
+      u' * u * u'' * (u''⁻¹ * v'') * (u' * u * u'')⁻¹ * (u' * u * u'' * (v' * u * v'')⁻¹) by group]
+    exact mul_mem (Subgroup.le_normalizer
+      (D.mul_mul_inv_mem_U_of_mem_reflectionCoset h (mul_mem (inv_mem hu'') hv'')))
+      (D.le_normalizer i (D.mul_inv_mem_T h' h))
+  -- For `u' = v'`, the quotient `u''⁻¹ v'' = m⁻¹ (n m⁻¹) m` lies in `T` and in `U (-a)`.
+  refine ⟨rfl, inv_mul_eq_one.mp ?_⟩
+  rw [← Subgroup.mem_bot, ← D.T_inf_U_eq_bot (P.reflectionPerm i i)]
+  refine Subgroup.mem_inf.mpr ⟨?_, mul_mem (inv_mem hu'') hv''⟩
+  simpa [mul_assoc] using
+    D.mul_mul_inv_mem_T (D.inv_mem_reflectionCoset h) (D.mul_inv_mem_T h h')
+
 /-- Each element of a reflection coset normalizes `T`. -/
 theorem reflectionCoset_subset_normalizer (i : ι) :
     D.reflectionCoset i ⊆ Subgroup.normalizer (D.T : Set G) := by
