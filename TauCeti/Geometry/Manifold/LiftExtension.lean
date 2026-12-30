@@ -16,10 +16,11 @@ import TauCeti.Topology.Connected.Basic
 /-!
 # Extending lifts through finite maps over a discrete set
 
-Let `v : K → Y` be a finite map, that is, a continuous closed map with finite fibres, for example
-a continuous map with finite fibres from a compact space to a Hausdorff one, and let `w : X → Y` be
-a continuous map from a manifold of real dimension greater than one. A continuous lift of `w`
-through `v` defined off a closed discrete subset of `X` extends to a continuous lift on all of `X`
+Let `K` be a regular space, `Y` a Hausdorff space and `v : K → Y` a finite map, that is, a
+continuous closed map with finite fibres, for example a continuous map with finite fibres from a
+compact Hausdorff space to a Hausdorff one. Let `w : X → Y` be a continuous map from a manifold of
+real dimension greater than one. A continuous lift of `w` through `v` defined off a closed discrete
+subset of `X` extends to a continuous lift on all of `X`
 (`TauCeti.exists_continuous_eqOn_comp_eq_of_mem_codiscrete`).
 
 Near a removed point `x` the lift tends to the finite fibre `v⁻¹(w x)`, because `v` is closed. As
@@ -36,8 +37,9 @@ open Filter Set Topology
 namespace TauCeti
 
 /-- **A lift through a finite map extends over a closed discrete set.** Let `X` be a manifold
-modelled on a real normed space of dimension greater than one, `v : K → Y` a continuous closed map
-with finite fibres, and `w : X → Y` continuous. If `φ` is continuous on a codiscrete set `A`, with
+modelled on a real normed space of dimension greater than one, `K` a regular space, `Y` a
+Hausdorff space, `v : K → Y` a continuous closed map with finite fibres, and `w : X → Y`
+continuous. If `φ` is continuous on a codiscrete set `A`, with
 `v ∘ φ = w` on `A`, then some continuous `ψ : X → K` agrees with `φ` on `A` and satisfies
 `v ∘ ψ = w` everywhere. -/
 theorem exists_continuous_eqOn_comp_eq_of_mem_codiscrete {E X K Y : Type*} [TopologicalSpace X]

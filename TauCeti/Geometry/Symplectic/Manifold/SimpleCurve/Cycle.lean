@@ -81,7 +81,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 open Classical in
 /-- The **covering multiplicity** of a map `g : S → X` from a Riemann surface to an almost complex
 manifold: the degree of a finite holomorphic map `φ` with `g = C ∘ φ` for a simple pseudoholomorphic
-curve `C`, and `0` if there is no such factorization. It does not depend on the factorization
+curve `C`, and `0` if there is no such factorization. The value is only meaningful for closed
+curves: for a compact Hausdorff `S` it does not depend on the factorization
 (`TauCeti.coveringMultiplicity_comp`), and for a closed pseudoholomorphic curve it is `0` exactly
 when the curve is constant (`TauCeti.coveringMultiplicity_ne_zero_iff`). -/
 def coveringMultiplicity {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] (g : S → X) : ℕ :=
