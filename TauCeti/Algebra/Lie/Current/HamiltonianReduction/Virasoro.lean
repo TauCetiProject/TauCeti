@@ -56,11 +56,11 @@ which on the slice is the linear combination `T = ∑ l, κ(f, p_l) q_l` of the 
   (`TauCeti.CurrentAlgebra.drinfeldSokolovOperPoisson_eq_completedOperPoisson`).
 
 **Proof.** By `TauCeti.CurrentAlgebra.evalFirstOrder_gradedLieDeriv_sub`, the Hamiltonian vector
-field of `u ∘ T` for the affine Poisson bracket is at `A` the infinitesimal change of the connection
-under `a(t) ∂_t`. At a connection in the level set `d + (f + 𝔟((t))) dt` it is tangent to the level
-set, so `u ∘ T` is an invariant function. On the slice, adding the covariant derivative of
-`-(1/2) a'' e`, under which invariant functions do not change, turns the vector field into the
-infinitesimal change of the canonical representative.
+field of `u ∘ T` for the affine Poisson bracket is `a A' + a' (A + [ρ^∨, A]) - a'' ρ^∨` at `A`. At a
+connection in the level set `d + (f + 𝔟((t))) dt` it is tangent to the level set, so `u ∘ T` is an
+invariant function. On the slice, adding the covariant derivative of `-(1/2) a'' e`, under which
+invariant functions do not change, turns the vector field into the infinitesimal change of the
+canonical representative (`IsSl2Triple.operLieDeriv_eq_gradedLieDeriv_sub_add`).
 
 ## Main definitions
 

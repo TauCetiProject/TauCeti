@@ -65,8 +65,8 @@ The case of Laurent series and formal coordinates is in `TauCeti.Algebra.Lie.Ope
 * `IsSl2Triple.operPullback_sum_tmul`: the formula in homogeneous coordinates.
 * `IsSl2Triple.operPullback_eq_add_smul_operLieDeriv`: the first-order part.
 * `IsSl2Triple.operLieDeriv_eq_gradedLieDeriv_sub_add`: the infinitesimal pullback of a canonical
-  representative is the infinitesimal pullback of the connection plus an infinitesimal gauge
-  transformation.
+  representative `δ + f + w` is `L_a (f + w) - δ²(a) ρ`, for the graded Lie derivative `L_a`, plus
+  an infinitesimal gauge transformation.
 * `IsSl2Triple.baseChange_one_tmul_f_operLieDeriv`: for an invariant form `κ`, the coordinate
   `c = κ(f, q)` changes by `a δ(c) + 2 δ(a) c - (1/2) κ(f, e) δ³(a)`.
 * `IsSl2Triple.operLieDeriv_commutator`: the infinitesimal pullbacks represent the derivations
@@ -320,8 +320,8 @@ theorem operLieDeriv_def (a : B) (q : B ⊗[K] 𝔤) : t.operLieDeriv δ a q =
   (rfl)
 
 /-- **The infinitesimal pullback up to a gauge transformation.** For `w ∈ B ⊗ ker (ad e)`, the
-infinitesimal pullback of `w` is the infinitesimal rescaled pullback
-`L_a (f + w) - δ²(a) ρ` of the connection `δ + f + w`, plus the covariant derivative
+infinitesimal pullback of `w` is `L_a (f + w) - δ²(a) ρ`, where `L_a` is the graded Lie derivative
+`TauCeti.gradedLieDeriv` along `a δ` and `ρ = h / 2`, plus the covariant derivative
 `δ x + [f + w, x]` of `x = -(1/2) δ²(a) e`. The covariant derivative of `x` is the variation of the
 connection under the infinitesimal gauge transformation by `-x`. -/
 theorem operLieDeriv_eq_gradedLieDeriv_sub_add (a : B) {w : B ⊗[K] 𝔤}
