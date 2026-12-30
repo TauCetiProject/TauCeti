@@ -26,6 +26,8 @@ Leibniz and Faà di Bruno bounds of `TauCeti.Analysis.Calculus.ContDiff.Bounds`.
   `v ↦ u₁ v + u₂ (v + u₁ v)`, whose derivatives are small when those of `u₁` and `u₂` are
   (`TauCeti.norm_iteratedFDeriv_add_comp_le`) and whose support lies in the union of their
   supports (`TauCeti.tsupport_add_comp_subset`).
+* Displacing the values of a map `a` by `u` gives `x ↦ a x + u (a x)`, whose derivative differs
+  from that of `a` by at most `‖Du‖ * ‖Da‖` (`TauCeti.norm_fderiv_add_comp_sub_le`).
 -/
 
 public section
@@ -103,5 +105,16 @@ theorem tsupport_add_comp_subset {X : Type*} [TopologicalSpace X] [AddZeroClass 
   rw [mem_union, not_or] at h
   have h1 := image_eq_zero_of_notMem_tsupport h.1
   exact hv (by simp [h1, image_eq_zero_of_notMem_tsupport h.2])
+
+/-- **First derivative of a displaced map.** Displacing the values of `a` by `u` changes the
+derivative of `a` at `x` by at most `‖Du (a x)‖ * ‖Da x‖`. The value itself changes by `u (a x)`. -/
+theorem norm_fderiv_add_comp_sub_le {a : E → F} {u : F → F} {x : E}
+    (hu : DifferentiableAt 𝕜 u (a x)) (ha : DifferentiableAt 𝕜 a x) :
+    ‖fderiv 𝕜 (fun x ↦ a x + u (a x)) x - fderiv 𝕜 a x‖ ≤
+      ‖fderiv 𝕜 u (a x)‖ * ‖fderiv 𝕜 a x‖ := by
+  have h : HasFDerivAt (fun x ↦ a x + u (a x)) _ x :=
+    ha.hasFDerivAt.add (hu.hasFDerivAt.comp x ha.hasFDerivAt)
+  rw [h.fderiv, add_sub_cancel_left]
+  exact ContinuousLinearMap.opNorm_comp_le _ _
 
 end TauCeti

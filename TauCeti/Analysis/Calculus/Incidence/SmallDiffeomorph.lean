@@ -300,9 +300,9 @@ private theorem exists_hasSmallTransverseDisplacement_of_eq [FiniteDimensional �
     filter_upwards [hug x hx, isOpen_ball.mem_nhds (hPD hx)] with x' h1 h2
     have h3 := e.right_inv (haT h2).1.1
     rw [he] at h3
-    rw [h1, ← sub_eq_zero]
-    nth_rewrite 1 [← h3]
-    abel
+    calc a' x' + u (a' x') = b (y₀ + (e.symm (a' x')).1) + ((e.symm (a' x')).2 : V) +
+          ((g x' : V) - ((e.symm (a' x')).2 : V)) := by rw [h1, h3]
+      _ = b (y₀ + (e.symm (a' x')).1) + (g x' : V) := by abel
   have hsmall : ‖e.symm (a' x)‖ < ρ / 2 := by simpa using (haT (hPD hx)).1.2
   obtain ⟨hy', hgx, hfst⟩ := eq_add_fst_and_eq_zero_of_apply_eq hρ hρe he hsmall
     ((hgσ x hx).trans (min_le_right _ _)) hy (hform.eq_of_nhds.symm.trans hxy')
@@ -314,27 +314,22 @@ private theorem exists_hasSmallTransverseDisplacement_of_eq [FiniteDimensional �
 
 /-! ### Combining displacements -/
 
-/-- Displacing the values of a map changes it, in the `C¹` sense, by at most the size of the
-displacement times that of the map. -/
-private theorem norm_add_comp_sub_le {u : V → V} {x : A} {ε M θ : ℝ} (hm : 1 ≤ m)
-    (hu : Differentiable ℝ u) (ha : DifferentiableAt ℝ a x)
+/-- The bounds on a displacement `u` in `HasSmallTransverseDisplacement` make `x ↦ a x + u (a x)`
+`C¹`-close to `a` at `x`. This puts `norm_fderiv_add_comp_sub_le` in the form needed for the
+inductive step. -/
+private theorem norm_add_comp_sub_le_of_iteratedFDeriv_le {u : V → V} {x : A} {ε M θ : ℝ}
+    (hm : 1 ≤ m) (hu : Differentiable ℝ u) (ha : DifferentiableAt ℝ a x)
     (hε : ∀ k ≤ m, ∀ v, ‖iteratedFDeriv ℝ k u v‖ ≤ ε) (hM : ‖fderiv ℝ a x‖ ≤ M)
     (hθ : ε * (M + 1) ≤ θ) :
     ‖a x + u (a x) - a x‖ ≤ θ ∧ ‖fderiv ℝ (fun x ↦ a x + u (a x)) x - fderiv ℝ a x‖ ≤ θ := by
-  have hd := (hu (a x)).hasFDerivAt
   have h0 : ‖u (a x)‖ ≤ ε := by simpa using hε 0 (Nat.zero_le m) (a x)
+  have h1 : ‖fderiv ℝ u (a x)‖ ≤ ε := by simpa using hε 1 hm (a x)
   have hε0 : 0 ≤ ε := (norm_nonneg _).trans h0
   have hM0 : 0 ≤ M := (norm_nonneg _).trans hM
   constructor
   · rw [add_sub_cancel_left]
     nlinarith
-  · have h : HasFDerivAt (fun x ↦ a x + u (a x)) _ x :=
-      ha.hasFDerivAt.add (hd.comp x ha.hasFDerivAt)
-    rw [h.fderiv, add_sub_cancel_left]
-    have h1 : ‖fderiv ℝ u (a x)‖ ≤ ε := by
-      rw [← norm_iteratedFDeriv_one]
-      exact hε 1 hm _
-    calc _ ≤ ‖fderiv ℝ u (a x)‖ * ‖fderiv ℝ a x‖ := ContinuousLinearMap.opNorm_comp_le _ _
+  · calc _ ≤ ‖fderiv ℝ u (a x)‖ * ‖fderiv ℝ a x‖ := norm_fderiv_add_comp_sub_le (hu _) ha
       _ ≤ ε * M := by gcongr
       _ ≤ θ := by linarith
 
@@ -365,8 +360,8 @@ private theorem HasSmallTransverseDisplacement.union [FiniteDimensional ℝ V] {
   have ha₁ : ContDiffOn ℝ n a₁ U := ha'.add (hu₁.comp_contDiffOn ha')
   have hclose₁ (x) (hx : x ∈ N) : ‖a₁ x - a x‖ ≤ η₂ ∧ ‖fderiv ℝ a₁ x - fderiv ℝ a x‖ ≤ η₂ := by
     have h5 := (hclose x hx).imp (·.trans (min_le_right _ _)) (·.trans (min_le_right _ _))
-    have h6 := norm_add_comp_sub_le hm (hu₁.differentiable (zero_lt_one.trans_le hn1).ne')
-      (hd ha' hx) hu₁ε (M := M + η₂)
+    have h6 := norm_add_comp_sub_le_of_iteratedFDeriv_le hm
+      (hu₁.differentiable (zero_lt_one.trans_le hn1).ne') (hd ha' hx) hu₁ε (M := M + η₂)
       (by linarith [norm_le_norm_add_norm_sub' (fderiv ℝ a' x) (fderiv ℝ a x), h5.2, hM x hx])
       hε₁.2.2
     exact ⟨(norm_sub_le_norm_sub_add_norm_sub _ (a' x) _).trans (by linarith [h5.1, h6.1]),
@@ -393,8 +388,8 @@ private theorem HasSmallTransverseDisplacement.union [FiniteDimensional ℝ V] {
     have h5 : ‖fderiv ℝ a₁ q.1‖ ≤ M + η₂ := by
       linarith [norm_le_norm_add_norm_sub' (fderiv ℝ a₁ q.1) (fderiv ℝ a q.1),
         (hclose₁ _ hqN).2, hM _ hqN]
-    have h6 := norm_add_comp_sub_le hm (hu₂.differentiable (zero_lt_one.trans_le hn1).ne')
-      (hd ha₁ hqN) hu₂ε h5 hε₂.2
+    have h6 := norm_add_comp_sub_le_of_iteratedFDeriv_le hm
+      (hu₂.differentiable (zero_lt_one.trans_le hn1).ne') (hd ha₁ hqN) hu₂ε h5 hε₂.2
     exact ⟨by linarith [h6.1], by linarith [h6.2], by simpa using hδ, by simpa using hδ⟩
   · exact ht₂ p hp
 
