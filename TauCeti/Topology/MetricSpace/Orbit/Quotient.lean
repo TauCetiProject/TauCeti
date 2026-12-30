@@ -248,13 +248,6 @@ theorem exists_dist_mk_mk_eq_of_isCompact_orbit (x : X) {y : X}
   obtain ⟨_, ⟨g, rfl⟩, hg⟩ := hy.exists_infDist_eq_dist (MulAction.nonempty_orbit y) x
   exact ⟨g, hg⟩
 
-/-- For a finite group, the orbit distance is attained without any topology on the group. -/
-@[to_additive /-- For a finite additive group, the orbit distance is attained without any
-topology on the group. -/]
-theorem exists_dist_mk_mk_eq_of_finite [Finite G] (x y : X) :
-    ∃ g : G, dist (⟦x⟧ : orbitRel.Quotient G X) ⟦y⟧ = dist x (g • y) := by
-  exact exists_dist_mk_mk_eq_of_isCompact_orbit x (Set.finite_range _).isCompact
-
 section Compact
 
 variable [TopologicalSpace G] [CompactSpace G] [ContinuousSMul G X]

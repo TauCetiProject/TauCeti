@@ -104,16 +104,10 @@ over permutations of the second tuple, including in the presence of repeated poi
 theorem isLeast_qDist_sq (f g : Fin n → α) :
     IsLeast (Set.range fun σ : Equiv.Perm (Fin n) ↦ ∑ i, dist (f i) (g (σ i)) ^ 2)
       (qDist (ofFn f) (ofFn g) ^ 2) := by
-  have cost (σ : Equiv.Perm (Fin n)) :
-      dist (toLp 2 f) (toLp 2 (g ∘ σ)) ^ 2 = ∑ i, dist (f i) (g (σ i)) ^ 2 := by
-    simp only [PiLp.dist_sq_eq_sum_dist_sq, Function.comp_apply]
-  constructor
-  · obtain ⟨σ, hσ⟩ := (isLeast_qDist f g).1
-    exact ⟨σ, by rw [← hσ, cost]⟩
-  · rintro _ ⟨σ, rfl⟩
-    refine le_of_le_of_eq ?_ (cost σ)
-    rw [← ofFn_comp_perm σ g]
-    exact pow_le_pow_left₀ (qDist_nonneg _ _) (qDist_ofFn_le f (g ∘ σ)) 2
+  have hm := isLeast_qDist f g
+  have hs := MonotoneOn.map_isLeast (f := fun x : ℝ ↦ x ^ 2)
+    (fun _ hx _ _ h ↦ pow_le_pow_left₀ ((qDist_nonneg _ _).trans (hm.2 hx)) h 2) hm
+  simpa only [← Set.range_comp', Function.comp_def, PiLp.dist_sq_eq_sum_dist_sq] using hs
 
 end
 
