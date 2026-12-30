@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
-# Linearly reductive subgroups containing a Borel subgroup
+# Invariant functions modulo a subgroup containing a Borel subgroup
 
 Let `G` be a reduced affine group of finite type over an algebraically closed field `k` and let
 `N` be a closed subgroup, cut out by the Hopf ideal `I`. Write `O(G)^N` for the algebra of
@@ -26,12 +26,13 @@ exactly when its coordinate algebra is finite-dimensional, so `O(G)^N` is finite
 exactly when `N` contains a Borel subgroup
 (`TauCeti.HopfIdeal.finite_coinvariants_iff_exists_le_isBorelOverAlgClosed`).
 
-If moreover `G` is connected, its coordinate algebra is a domain, so a finite-dimensional algebra of
-invariant functions consists of the constants
-(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.coinvariants_eq_bot_of_le`). The quotient by a linearly
-reductive subgroup `N` is of the above kind, and a linearly reductive subgroup with only constant
-invariant functions is the whole group. Hence a linearly reductive closed subgroup of a connected
-group that contains a Borel subgroup is the whole group
+If `N` contains a Borel subgroup, then `G/N` is proper whether or not it is affine, so a function on
+`G` that is invariant under `N` is integral over `k`, being the pullback of a global function on
+`G/N` (`TauCeti.HopfIdeal.IsBorelOverAlgClosed.isIntegral_of_mem_coinvariants`). If moreover `G` is
+connected, its coordinate algebra is a domain, so the invariant functions are the constants
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.coinvariants_eq_bot_of_le`). A linearly reductive
+subgroup with only constant invariant functions is the whole group. Hence a linearly reductive
+closed subgroup of a connected group that contains a Borel subgroup is the whole group
 (`TauCeti.HopfIdeal.IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive`). This applies to
 a Borel subgroup that is a torus, tori being linearly reductive.
 
@@ -44,8 +45,10 @@ whole group.
 * `TauCeti.HopfIdeal.finite_coinvariants_iff_exists_le_isBorelOverAlgClosed`: when the spectrum
   of the invariants represents `G/N`, the invariants are finite-dimensional exactly when `N`
   contains a Borel subgroup.
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.coinvariants_eq_bot_of_le`: when moreover `G` is connected
-  and `N` contains a Borel subgroup, the invariants are the constants.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isIntegral_of_mem_coinvariants`: when `N` contains a Borel
+  subgroup, every invariant function is integral over `k`.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.coinvariants_eq_bot_of_le`: when moreover `G` is
+  connected, the invariants are the constants.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive`: a linearly
   reductive closed subgroup of a connected group that contains a Borel subgroup is the whole
   group.
@@ -95,23 +98,63 @@ theorem finite_coinvariants_iff_exists_le_isBorelOverAlgClosed
   exact ((IsProper.SpecMap_iff _).trans RingHom.finite_algebraMap).symm
 
 omit [IsAlgClosed k] in
-/-- Let `N` be a closed subgroup of a reduced connected affine group `G` of finite type over an
-algebraically closed field, such that the spectrum of the algebra of right `N`-invariant functions
-represents `G/N`. If `N` contains a Borel subgroup of `G`, then every such function is constant. -/
-theorem IsBorelOverAlgClosed.coinvariants_eq_bot_of_le [ConnectedSpace (PrimeSpectrum G)]
-    [IsIso (I.fppfHomogeneousQuotientToCoinvariantsPoints (H := G.obj))] {B : HopfIdeal k G}
-    (hB : IsBorelOverAlgClosed k G B) (hIB : I ≤ B) : I.coinvariants = ⊥ := by
+/-- **Invariant functions modulo a subgroup containing a Borel subgroup are integral.** Let `N` be a
+closed subgroup of a reduced affine group `G` of finite type over an algebraically closed field `k`.
+If `N` contains a Borel subgroup of `G`, then every function on `G` invariant under right
+translation by `N` is integral over `k`. -/
+theorem IsBorelOverAlgClosed.isIntegral_of_mem_coinvariants {B : HopfIdeal k G}
+    (hB : IsBorelOverAlgClosed k G B) (hIB : I ≤ B) {x : G} (hx : x ∈ I.coinvariants) :
+    IsIntegral k x := by
   have : IsAlgClosed k := ((isBorelOverAlgClosed_iff k G B).mp hB).1
-  have : Module.Finite k I.coinvariants :=
-    finite_coinvariants_iff_exists_le_isBorelOverAlgClosed.mpr ⟨B, hB, hIB⟩
+  obtain ⟨_, _, _, _, _, m, hm, ⟨e⟩⟩ := I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints
+  have hprop := hB.isProper_projectiveOrbitToSpec_of_le hIB e
+  -- The invariant map `G → Spec O(G)^N` factors through the proper scheme `G/N`.
+  obtain ⟨p, f, hpf, hp⟩ : ∃ (p : Spec (.of G) ⟶ Comodule.projectiveOrbitScheme (H := G) m hm)
+      (f : Comodule.projectiveOrbitScheme (H := G) m hm ⟶ Spec (.of I.coinvariants)),
+      p ≫ f = Spec.map (CommRingCat.ofHom I.coinvariants.val.toRingHom) ∧
+        p ≫ Comodule.projectiveOrbitToSpec (H := G) m hm =
+          Spec.map (CommRingCat.ofHom (algebraMap k G)) :=
+    ⟨(_root_.CommHopfAlgCat.representedQuotientProjection G.obj I e).left,
+      (_root_.CommHopfAlgCat.representedQuotientDesc G.obj I e _
+        fun _ g n ↦ I.mapMulEquiv_mul_comp_specMap_coinvariants g n).left,
+      congrArg CommaMorphism.left <|
+        _root_.CommHopfAlgCat.representedQuotientProjection_comp_desc G.obj I e _ _,
+      Over.w (_root_.CommHopfAlgCat.representedQuotientProjection G.obj I e)⟩
+  set s := Comodule.projectiveOrbitToSpec (H := G) m hm
+  -- Global functions on a proper scheme are integral over `k`.
+  have hint : ((Scheme.ΓSpecIso (.of k)).inv ≫ s.appTop).hom.IsIntegral :=
+    RingHom.IsIntegral.trans _ _
+      (RingHom.isIntegral_of_surjective _
+        (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of k)).inv).2)
+      (isIntegral_appTop_of_universallyClosed s)
+  have hz := (hint (f.appTop ((Scheme.ΓSpecIso (.of I.coinvariants)).inv ⟨x, hx⟩))).map
+    (p.appTop ≫ (Scheme.ΓSpecIso (.of G)).hom).hom
+  have hzx : (Scheme.ΓSpecIso (.of I.coinvariants)).inv ≫ f.appTop ≫ p.appTop ≫
+      (Scheme.ΓSpecIso (.of G)).hom = CommRingCat.ofHom I.coinvariants.val.toRingHom := by
+    rw [← Scheme.Hom.comp_appTop_assoc, hpf, Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
+  have hk : (Scheme.ΓSpecIso (.of k)).inv ≫ s.appTop ≫ p.appTop ≫ (Scheme.ΓSpecIso (.of G)).hom =
+      CommRingCat.ofHom (algebraMap k G) := by
+    rw [← Scheme.Hom.comp_appTop_assoc, hp, Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
+  have h₁ := congr($(hzx).hom ⟨x, hx⟩)
+  have h₂ := congr($(hk).hom)
+  rw [← CommRingCat.hom_comp] at hz
+  simp only [Category.assoc] at hz
+  rw [h₂] at hz
+  exact (congrArg (algebraMap k G).IsIntegralElem h₁).mp hz
+
+omit [IsAlgClosed k] in
+/-- **Functions invariant under a subgroup containing a Borel subgroup are constant.** Let `N` be a
+closed subgroup of a reduced connected affine group `G` of finite type over an algebraically closed
+field. If `N` contains a Borel subgroup of `G`, then every function on `G` that is invariant under
+right translation by `N` is constant. The quotient `G/N` need not be affine. -/
+theorem IsBorelOverAlgClosed.coinvariants_eq_bot_of_le [ConnectedSpace (PrimeSpectrum G)]
+    {B : HopfIdeal k G} (hB : IsBorelOverAlgClosed k G B) (hIB : I ≤ B) : I.coinvariants = ⊥ := by
+  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff k G B).mp hB).1
   -- The coordinate algebra of a reduced connected affine group of finite type over `k` is a domain.
-  have : IsDomain G :=
-    _root_.CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k G.obj
-  -- The invariant functions form a finite-dimensional domain over the algebraically closed field
-  -- `k`, so they are constant.
+  have : IsDomain G := _root_.CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k G.obj
   refine eq_bot_iff.mpr fun x hx ↦ ?_
   obtain ⟨c, hc⟩ := (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k)).2
-    (⟨x, hx⟩ : I.coinvariants)
+    (⟨x, hB.isIntegral_of_mem_coinvariants hIB hx⟩ : integralClosure k G)
   exact Algebra.mem_bot.mpr ⟨c, congrArg Subtype.val hc⟩
 
 omit [IsAlgClosed k] in
@@ -127,8 +170,6 @@ theorem IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive
     [ConnectedSpace (PrimeSpectrum G)] {B : HopfIdeal k G} (hB : IsBorelOverAlgClosed k G B)
     (hIB : I ≤ B) (hlr : Coalgebra.IsLinearlyReductive.{u, u, u} k (G ⧸ I.toIdeal)) :
     I = ⊥ := by
-  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff k G B).mp hB).1
-  have := I.isIso_fppfHomogeneousQuotientToCoinvariantsPoints_of_isLinearlyReductive hlr
   exact eq_bot_of_coinvariants_eq_bot_of_isLinearlyReductive hlr (hB.coinvariants_eq_bot_of_le hIB)
 
 /-- **A linearly reductive parabolic subgroup is the whole group.** Let `G` be a smooth
