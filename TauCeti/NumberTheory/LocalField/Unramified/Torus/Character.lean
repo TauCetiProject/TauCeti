@@ -59,7 +59,7 @@ need not be the quotient of the `A`-valued points.
 * `TauCeti.MaxUnramifiedCompletion.compactElements_eq_ker_torusValuation`: the kernel of the
   valuation is the group of compact elements.
 * `TauCeti.MaxUnramifiedCompletion.torusValuation_mapDomain`,
-  `TauCeti.MaxUnramifiedCompletion.torusUnramifiedCharactersEquiv_mapDomain`: naturality in `T`.
+  `TauCeti.MaxUnramifiedCompletion.torusUnramifiedCharactersEquiv_pointsMap`: naturality in `T`.
 * `TauCeti.MaxUnramifiedCompletion.isOpen_compactElements`,
   `TauCeti.MaxUnramifiedCompletion.isSmoothCharacter_torusUnramifiedCharactersEquiv`: the group of
   compact elements is open and unramified characters are smooth if `X` is finitely generated.
@@ -288,8 +288,9 @@ noncomputable def torusUnramifiedCharactersEquiv :
     WithConv (MonoidAlgebra R (fixedCocharacters H (frobenius E)) →ₐ[R] A) ≃*
       unramifiedCharacters (WithConv (H →ₐ[E] E)) Aˣ :=
   DiagonalizableGroup.pointsMulEquiv.trans <|
-    (torusQuotientCompactElementsEquiv hsplit).symm.monoidHomCongrLeft.trans
-      (MonoidHom.domRestrictHomKerEquiv Aˣ _).symm
+    (torusQuotientCompactElementsEquiv hsplit).symm.monoidHomCongrLeft.trans <|
+      (MonoidHom.domRestrictHomKerEquiv Aˣ _).symm.trans <|
+        MulEquiv.subgroupCongr (unramifiedCharacters_eq_ker_domRestrictHom _ _).symm
 
 /-- The character of a point `s` sends `t` to `s(v(t))`. -/
 @[simp]
@@ -334,7 +335,7 @@ theorem torusUnramifiedCharactersEquiv_mapValue {B : Type*} [CommSemiring B] [Al
 /-- **Naturality of the dictionary in the group.** For a morphism `φ` from `T' = Spec H'` to `T`,
 the pullback to `T'(E)` of the character of a point `s` is the character of the image of `s` under
 the morphism of diagonalizable groups given by the map of `φ` on fixed cocharacters. -/
-theorem torusUnramifiedCharactersEquiv_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra E H']
+theorem torusUnramifiedCharactersEquiv_pointsMap {H' : Type*} [CommRing H'] [HopfAlgebra E H']
     [Coalgebra.IsCocomm E H'] (hsplit' : SplitsOver E (Breve E) H') (φ : H →ₐc[E] H')
     (s : WithConv (MonoidAlgebra R (fixedCocharacters H (frobenius E)) →ₐ[R] A)) :
     (torusUnramifiedCharactersEquiv hsplit'

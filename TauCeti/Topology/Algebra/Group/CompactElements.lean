@@ -133,13 +133,21 @@ variable {G H M N : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousMul G]
 variable (G M) in
 /-- **The group of unramified characters** of a commutative topological group `G` with values in a
 commutative group `M`: the homomorphisms which are trivial on the compact elements of `G`. -/
-abbrev unramifiedCharacters : Subgroup (G →* M) :=
+def unramifiedCharacters : Subgroup (G →* M) :=
   (MonoidHom.domRestrictHom (compactElements G) M).ker
 
+variable (G M) in
+/-- The group of unramified characters is the kernel of the restriction to the compact elements. -/
+theorem unramifiedCharacters_eq_ker_domRestrictHom :
+    unramifiedCharacters G M = (MonoidHom.domRestrictHom (compactElements G) M).ker := by
+  rw [unramifiedCharacters]
+
 /-- A character is unramified exactly when it is trivial on the compact elements. -/
+@[simp]
 theorem mem_unramifiedCharacters_iff {θ : G →* M} :
     θ ∈ unramifiedCharacters G M ↔ ∀ x ∈ compactElements G, θ x = 1 := by
-  rw [MonoidHom.mem_ker, MonoidHom.domRestrictHom_apply, MonoidHom.domRestrict_eq_one_iff]
+  rw [unramifiedCharacters, MonoidHom.mem_ker, MonoidHom.domRestrictHom_apply,
+    MonoidHom.domRestrict_eq_one_iff]
 
 /-- The pullback of an unramified character along a continuous homomorphism is unramified. -/
 theorem comp_mem_unramifiedCharacters_of_continuous {θ : H →* M}
