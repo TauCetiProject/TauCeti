@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
-public import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
@@ -126,10 +125,11 @@ private theorem rpow_le_exp {u : ℝ} (hu : 1 ≤ u) :
   rw [Real.rpow_def_of_pos (by norm_num), Real.log_inv, Real.exp_le_exp]
   nlinarith
 
-/-- Chebyshev's inequality for a seminorm: the mass outside the `p`-ball of radius `9 ^ (1 / q)`
-times the `L^q` norm of `p` is at most `1 / 9`. For `q = ∞` the radius is the `L^∞` norm itself. -/
+/-- Chebyshev's inequality for a seminorm: if the `L^q` norm of `p` is finite, then the mass outside
+the `p`-ball of radius `9 ^ (1 / q)` times that norm is at most `1 / 9`. For `q = ∞` the radius is
+the `L^∞` norm itself. -/
 private theorem measure_compl_closedBall_le (p : Seminorm ℝ E) {q : ℝ≥0∞}
-    (hq : q ≠ 0) (hσ0 : eLpNorm p q μ ≠ 0) (hσ : eLpNorm p q μ ≠ ∞) :
+    (hq : q ≠ 0) (hσ : eLpNorm p q μ ≠ ∞) :
     μ (p.closedBall 0 (9 ^ (1 / q.toReal) * (eLpNorm p q μ).toReal))ᶜ ≤ ENNReal.ofReal 9⁻¹ := by
   rcases eq_or_ne q ∞ with rfl | hq'
   · refine (measure_mono_null (fun x hx ↦ ?_)
@@ -137,7 +137,7 @@ private theorem measure_compl_closedBall_le (p : Seminorm ℝ E) {q : ℝ≥0∞
     rw [eLpNorm_exponent_top (aestronglyMeasurable_of_eLpNorm_ne_top hσ)] at hx hσ
     simpa [Real.eNorm_eq_ofReal (apply_nonneg p x), ENNReal.lt_ofReal_iff_toReal_lt hσ] using hx
   have hq0 : q.toReal ≠ 0 := (ENNReal.toReal_pos hq hq').ne'
-  refine (measure_compl_closedBall_mul_le p hq hq' hσ0 hσ (by positivity)).trans_eq ?_
+  refine (measure_compl_closedBall_mul_le p hq hq' hσ (by positivity)).trans_eq ?_
   rw [← Real.rpow_mul (by norm_num), show 1 / q.toReal * -q.toReal = -1 by field_simp,
     Real.rpow_neg_one]
 
@@ -145,9 +145,9 @@ private theorem measure_compl_closedBall_le (p : Seminorm ℝ E) {q : ℝ≥0∞
 norm of `p` carries all but at most `a < 1` of the mass, then Borell's lemma bounds the mass outside
 the `p`-ball of radius `t ≥ K` times that norm by `(a / (1 - a)) ^ ((t / K + 1) / 2)`. -/
 private theorem measure_setOf_mul_eLpNorm_lt_le_rpow [IsProbabilityMeasure μ] (p : Seminorm ℝ E)
-    (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ) {q : ℝ≥0∞} (hq : q ≠ 0)
+    (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ) {q : ℝ≥0∞}
     {K a t : ℝ} (hK : 0 < K) (hKt : K ≤ t) (ha : 0 ≤ a) (ha1 : a < 1)
-    (hball : eLpNorm p q μ ≠ 0 → eLpNorm p q μ ≠ ∞ →
+    (hball : eLpNorm p q μ ≠ ∞ →
       μ (p.closedBall 0 (K * (eLpNorm p q μ).toReal))ᶜ ≤ ENNReal.ofReal a) :
     μ {x | ENNReal.ofReal t * eLpNorm p q μ < ENNReal.ofReal (p x)} ≤
       ENNReal.ofReal (a / (1 - a)) ^ ((t / K + 1) / 2) := by
@@ -155,18 +155,12 @@ private theorem measure_setOf_mul_eLpNorm_lt_le_rpow [IsProbabilityMeasure μ] (
   have ht0 : 0 < t := hK.trans_le hKt
   rcases eq_or_ne σ ∞ with hσ | hσ
   · simp [hσ, ENNReal.mul_top (ENNReal.ofReal_pos.2 ht0).ne']
-  rcases eq_or_ne σ 0 with hσ0 | hσ0
-  · have hae : (p : E → ℝ) =ᵐ[μ] 0 := (eLpNorm_eq_zero_iff hq).1 hσ0
-    refine (measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 hae)).trans_le zero_le
-    simp only [mem_ofPred_eq, hσ0, mul_zero, ENNReal.ofReal_pos] at hx
-    simpa using hx.ne'
   have hp := (aestronglyMeasurable_of_eLpNorm_ne_top hσ).aemeasurable
   have hmeas (r : ℝ) : NullMeasurableSet (p.closedBall 0 r) μ := by
     rw [closedBall_zero_eq]
     exact hp.nullMeasurableSet_preimage measurableSet_Iic
   set A := p.closedBall 0 (K * σ.toReal)
-  obtain ⟨hA0, hratio⟩ :=
-    measure_ne_zero_and_measure_compl_div_le ha ha1 (hball hσ0 hσ)
+  obtain ⟨hA0, hratio⟩ := measure_ne_zero_and_measure_compl_div_le ha ha1 (hball hσ)
   -- Apply Borell's lemma to the dilate `(t / K) • A`, which is the `p`-ball of radius `t * σ`.
   have hu : 1 ≤ t / K := (one_le_div hK).2 hKt
   have hsmul : (t / K) • A = p.closedBall 0 (t * σ.toReal) := by
@@ -205,7 +199,7 @@ theorem measure_setOf_mul_eLpNorm_lt_le [IsProbabilityMeasure μ] (p : Seminorm 
     rw [← ENNReal.ofReal_one]
     exact ENNReal.ofReal_le_ofReal (Real.one_le_exp (sub_nonneg.2 ((div_le_one hK).2 ht.le)))
   calc _ ≤ ENNReal.ofReal (9⁻¹ / (1 - 9⁻¹)) ^ ((t / K + 1) / 2) :=
-        measure_setOf_mul_eLpNorm_lt_le_rpow p hμ hq hK ht (by norm_num) (by norm_num)
+        measure_setOf_mul_eLpNorm_lt_le_rpow p hμ hK ht (by norm_num) (by norm_num)
           (measure_compl_closedBall_le p hq)
     _ ≤ ENNReal.ofReal (Real.exp (1 - t / K)) := by
         rw [show (9⁻¹ : ℝ) / (1 - 9⁻¹) = 8⁻¹ by norm_num]
@@ -248,8 +242,8 @@ theorem measure_setOf_mul_eLpNorm_lt_le_exp_mul [IsProbabilityMeasure μ] (p : S
     linarith
   calc _ ≤ ENNReal.ofReal (Real.exp (-(2 * r)) / (1 - Real.exp (-(2 * r)))) ^
           ((t / Real.exp 2 + 1) / 2) :=
-        measure_setOf_mul_eLpNorm_lt_le_rpow p hμ hq0 hK ht (Real.exp_pos _).le (by nlinarith)
-          fun hσ0 hσ ↦ (measure_compl_closedBall_mul_le p hq0 hq' hσ0 hσ hK).trans_eq (by
+        measure_setOf_mul_eLpNorm_lt_le_rpow p hμ hK ht (Real.exp_pos _).le (by nlinarith)
+          fun hσ ↦ (measure_compl_closedBall_mul_le p hq0 hq' hσ hK).trans_eq (by
             rw [← Real.exp_mul, mul_neg])
     _ ≤ ENNReal.ofReal (Real.exp (-r)) ^ ((t / Real.exp 2 + 1) / 2) := by
         refine ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal ?_) hu
