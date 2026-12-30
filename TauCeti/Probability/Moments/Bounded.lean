@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Moment-generating-function bounds for bounded variables
