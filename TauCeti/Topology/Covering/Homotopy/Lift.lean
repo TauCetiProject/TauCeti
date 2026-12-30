@@ -8,24 +8,25 @@ module
 public import Mathlib.Topology.Covering.Basic
 public import Mathlib.Topology.Covering.Deck
 public import Mathlib.Topology.Homotopy.Basic
-import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Topology.Homeomorph.Congr
-import TauCeti.Topology.Homotopy.OfApplyZero
+import TauCeti.Topology.Homotopy.Lifting.Basic
 
 /-!
-# Homotopy lifting with a prescribed initial lift
+# Homotopy lifting with a choice of deck transformation
 
-The endpoint of a lifted homotopy is a lift of the terminal map that is homotopic to the
-prescribed initial lift. On a nonempty preconnected domain, if a set of deck transformations
-acts transitively on every fiber, a homotopy between projected maps gives a homotopy from
-one of those deck translates of the source lift to the prescribed target lift. Choose the
-deck transformation so that the translated endpoint agrees with the target lift at one point.
+On a nonempty preconnected domain, if a set of deck transformations acts transitively on every
+fiber, a homotopy between projected maps gives a homotopy from one of those deck translates of the
+source lift to the prescribed target lift
+(`IsCoveringMap.exists_deck_comp_homotopic_of_homotopic_projection`). The homotopy lifting property
+gives a lift of the terminal map homotopic to the prescribed initial lift. Choose a deck
+transformation so that the translated endpoint agrees with the target lift at one point.
 Uniqueness of lifts then identifies these two lifts on the whole domain.
 
-The two-choice result uses the identity and a prescribed deck transformation `τ` when any
-two points in a fiber agree or are related by `τ`. It applies to any preconnected domain,
-including the empty space. When two annulus rim maps have homotopic projections in an
-orientation double cover, one of the two source lifts is homotopic to the chosen target lift.
+If any two points in a fiber agree or are related by a prescribed deck transformation `τ`,
+either the source lift or its translate by `τ` is homotopic to the target lift
+(`IsCoveringMap.homotopic_or_deck_comp_of_homotopic_projection`). This applies to any
+preconnected domain, including an empty domain. In an orientation double cover, it gives the
+two choices for the source rim of a lifted annulus homotopy.
 
 ## References
 
@@ -42,33 +43,6 @@ universe u v w
 variable {A : Type u} [TopologicalSpace A] {E : Type v} [TopologicalSpace E]
   {X : Type w} [TopologicalSpace X]
 
-/-- Given a continuous lift of the initial map of a homotopy, there is a continuous lift of the
-terminal map that is homotopic to the initial lift. -/
-theorem exists_homotopic_lift {p : E → X} (hp : IsCoveringMap p)
-    {f g : C(A, X)} (hfg : f.Homotopic g) (u : C(A, E)) (hu : p ∘ u = f) :
-    ∃ v : C(A, E), p ∘ v = g ∧ u.Homotopic v := by
-  obtain ⟨H⟩ := hfg
-  have hzero (a : A) : H.toContinuousMap (0, a) = p (u a) :=
-    (H.apply_zero a).trans (congr_fun hu a).symm
-  let L := hp.liftHomotopy H.toContinuousMap u hzero
-  refine ⟨L.curry 1, ?_,
-    ⟨ContinuousMap.Homotopy.ofApplyZero L (hp.liftHomotopy_zero _ _ hzero)⟩⟩
-  funext a
-  rw [Function.comp_apply, ContinuousMap.curry_apply]
-  exact (congr_fun (hp.liftHomotopy_lifts _ _ hzero) (1, a)).trans (H.apply_one a)
-
-/-- Homotopic maps admit continuous lifts through a covering simultaneously. -/
-theorem exists_lift_iff_of_homotopic {p : E → X} (hp : IsCoveringMap p)
-    {f g : C(A, X)} (hfg : f.Homotopic g) :
-    (∃ u : C(A, E), p ∘ u = f) ↔ ∃ v : C(A, E), p ∘ v = g := by
-  constructor
-  · rintro ⟨u, hu⟩
-    obtain ⟨v, hv, _⟩ := hp.exists_homotopic_lift hfg u hu
-    exact ⟨v, hv⟩
-  · rintro ⟨v, hv⟩
-    obtain ⟨u, hu, _⟩ := hp.exists_homotopic_lift hfg.symm v hv
-    exact ⟨u, hu⟩
-
 /-- For maps `u` and `v` from a nonempty preconnected domain into a covering space, if their
 projections are homotopic and the deck transformations in `S` act transitively on each fiber,
 some deck transformation in `S` sends `u` to a map homotopic to `v`. -/
@@ -78,13 +52,14 @@ theorem exists_deck_comp_homotopic_of_homotopic_projection [PreconnectedSpace A]
     (u v : C(A, E)) (H : (p.comp u).Homotopic (p.comp v)) :
     ∃ σ ∈ S, ((σ : E ≃ₜ E).toContinuousMap.comp u).Homotopic v := by
   obtain ⟨a⟩ := ‹Nonempty A›
-  obtain ⟨w, hw, Hlift⟩ := hp.exists_homotopic_lift H u (ContinuousMap.coe_comp p u).symm
-  rw [ContinuousMap.coe_comp] at hw
-  obtain ⟨σ, hσ, hσv⟩ := hfib (w a) (v a) (congr_fun hw a)
+  obtain ⟨w, Hlift, hw⟩ := (hp.hasHomotopyLiftingProperty A).exists_homotopic_comp_eq u H
+  have hw' : p ∘ w = p ∘ v := by
+    simpa only [ContinuousMap.coe_comp] using congrArg DFunLike.coe hw
+  obtain ⟨σ, hσ, hσv⟩ := hfib (w a) (v a) (congr_fun hw' a)
   let d := (σ : E ≃ₜ E).toContinuousMap
   have hd : p ∘ d.comp w = p ∘ v := by
     rw [ContinuousMap.coe_comp, ← Function.comp_assoc, Homeomorph.coe_toContinuousMap,
-      deck.comp_eq σ, hw]
+      deck.comp_eq σ, hw']
   have hdv : d.comp w = v := ContinuousMap.coe_injective
     (hp.eq_of_comp_eq (d.comp w).continuous v.continuous hd a hσv.symm)
   exact ⟨σ, hσ, hdv ▸ (ContinuousMap.Homotopic.refl d).comp Hlift⟩
