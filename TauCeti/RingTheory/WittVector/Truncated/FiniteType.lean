@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.CharP.Frobenius.Finite
 public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 
+import TauCeti.Algebra.MvPolynomial.Lift
 import TauCeti.RingTheory.Noetherian.Nilradical
 
 /-!
@@ -37,24 +38,6 @@ namespace TruncatedWittVector
 open TauCeti (powRingHom powRingHom_finite)
 
 variable {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
-
-/-- Verschiebung is linear when scalars on the source act through Witt Frobenius. -/
-private noncomputable def verschiebungLinear {n : ℕ} (f : B →+* TruncatedWittVector p (n + 1) A) :
-    letI := f.toAlgebra
-    letI := ((frobenius n).comp f).toAlgebra
-    TruncatedWittVector p n A →ₗ[B] TruncatedWittVector p (n + 1) A := by
-  letI := f.toAlgebra
-  letI := ((frobenius n).comp f).toAlgebra
-  exact
-    { toFun := verschiebung n
-      map_add' := map_add _
-      map_smul' := fun b x => by
-        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
-          RingHom.id_apply]
-        rw [mul_comm, verschiebung_mul_frobenius, mul_comm] }
-
-private theorem verschiebungLinear_apply {n : ℕ} (f : B →+* TruncatedWittVector p (n + 1) A)
-    (x : TruncatedWittVector p n A) : verschiebungLinear f x = verschiebung n x := (rfl)
 
 /-- Finiteness passes from the two ends of the Verschiebung sequence to the middle.
 The left term has its scalar action through the length-reducing Frobenius. -/
@@ -92,7 +75,7 @@ theorem finite_iff_finite_constantCoeff_comp {n : ℕ} [NeZero n]
   induction m with
   | zero =>
     exact fun g h₀ => finite_of_finite_frobenius_comp g
-      (.of_surjective _ fun _ => ⟨0, Subsingleton.elim _ _⟩) h₀
+      (.of_surjective _ (Function.surjective_to_subsingleton _)) h₀
   | succ m ih =>
     intro g h₀
     refine finite_of_finite_frobenius_comp g (ih _ ?_) h₀
@@ -111,18 +94,13 @@ theorem finiteType_iff_finiteType_constantCoeff_comp {n : ℕ} [NeZero n]
   -- Lift the generators of a polynomial presentation to arbitrary Witt vectors.
   obtain ⟨m, g, hg⟩ := (Algebra.FiniteType.iff_quotient_mvPolynomial''
     (R := B) (S := A)).mp h₀
-  choose x hx using fun i : Fin m =>
-    constantCoeff_surjective (p := p) (n := n) (g (MvPolynomial.X i))
-  let G : MvPolynomial (Fin m) B →ₐ[B] TruncatedWittVector p n A := MvPolynomial.aeval x
-  have hG : constantCoeff.comp G.toRingHom = g.toRingHom := by
-    apply MvPolynomial.ringHom_ext'
-    · simp only [← MvPolynomial.algebraMap_eq, RingHom.comp_assoc, AlgHom.toRingHom_eq_coe,
-        AlgHom.comp_algebraMap, RingHom.algebraMap_toAlgebra]
-    · intro i
-      simp [G, hx]
+  let π : TruncatedWittVector p n A →ₐ[B] A :=
+    { constantCoeff with commutes' := fun b => by simp [RingHom.algebraMap_toAlgebra] }
+  obtain ⟨G, hG⟩ := MvPolynomial.exists_comp_eq_of_surjective (f := π) constantCoeff_surjective g
+  have hcomp₀ : constantCoeff.comp G.toRingHom = g.toRingHom := congrArg AlgHom.toRingHom hG
   -- The lifted map is module-finite since it is surjective on zeroth coordinates.
   have hfin : G.toRingHom.Finite := by
-    rw [finite_iff_finite_constantCoeff_comp _ hp hF, hG]
+    rw [finite_iff_finite_constantCoeff_comp _ hp hF, hcomp₀]
     exact .of_surjective _ hg
   have hcomp : G.toRingHom.comp (algebraMap B _) = f := G.comp_algebraMap
   rw [← hcomp]
@@ -153,7 +131,7 @@ theorem finiteType_map_iff {n : ℕ} [NeZero n] (f : B →+* A)
 theorem finiteType_map [ExpChar B p] [PerfectRing B p] (n : ℕ) (f : B →+* A)
     (hf : f.FiniteType) : (map (p := p) n f).FiniteType := by
   cases n with
-  | zero => exact .of_surjective _ fun _ => ⟨0, Subsingleton.elim _ _⟩
+  | zero => exact .of_surjective _ (Function.surjective_to_subsingleton _)
   | succ n =>
     have : CharP B p := (expChar_prime_iff B Fact.out).mp inferInstance
     have hp : (p : A) = 0 := by rw [← map_natCast f, CharP.cast_eq_zero B p, map_zero]
@@ -164,7 +142,7 @@ Witt Frobenius is finite at every length. -/
 theorem finite_frobenius (hp : (p : A) = 0) (hF : (powRingHom A p hp).Finite) (n : ℕ) :
     (frobenius (p := p) (R := A) n).Finite := by
   cases n with
-  | zero => exact .of_surjective _ fun _ => ⟨0, Subsingleton.elim _ _⟩
+  | zero => exact .of_surjective _ (Function.surjective_to_subsingleton _)
   | succ n =>
     rw [finite_iff_finite_constantCoeff_comp _ hp hF, constantCoeff_comp_frobenius hp]
     exact hF.comp (.of_surjective _ constantCoeff_surjective)
