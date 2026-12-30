@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.OrthogonalLeftInverse
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -186,22 +187,13 @@ theorem hasDerivAt_normDet_of_hasDerivAt_comp (hD : HasDerivAt D (B ∘L D t) t)
   swap
   · refine (hasDerivAt_normDet_zero hD hinj).congr_deriv ?_
     rw [LinearMap.normDet_eq_zero_iff_ker_ne_bot.2 (mt LinearMap.ker_eq_bot.1 hinj), mul_zero]
-  -- `L` is the Moore–Penrose inverse of `D t`: project onto the range, then invert `D t`.
-  obtain ⟨e, he⟩ : ∃ e : U ≃ₗ[ℝ] (D t).range, ∀ u, ((e u : (D t).range) : V) = D t u :=
-    ⟨LinearEquiv.ofInjective (D t).toLinearMap hinj, fun u ↦ LinearEquiv.ofInjective_apply _ u⟩
-  let L : V →L[ℝ] U :=
-    LinearMap.toContinuousLinearMap e.symm.toLinearMap ∘L (D t).range.orthogonalProjectionOnto
-  have hLapp (y : V) : L y = e.symm ((D t).range.orthogonalProjectionOnto y) := rfl
-  have hL : L ∘L D t = 1 := ContinuousLinearMap.ext fun u ↦ by
-    have hu : (D t).range.orthogonalProjectionOnto (D t u) = e u := by
-      rw [← he]
-      exact Submodule.orthogonalProjectionOnto_mem_subspace_eq_self (e u)
-    exact (hLapp _).trans ((congrArg e.symm hu).trans (e.symm_apply_apply u))
-  have hDL : D t ∘L L = (D t).range.starProjection := ContinuousLinearMap.ext fun y ↦
-    (he (L y)).symm.trans (by rw [hLapp, e.apply_symm_apply, Submodule.starProjection_apply])
-  have hself : IsSelfAdjoint (D t ∘L L) := by
-    rw [hDL]
-    exact isSelfAdjoint_starProjection _
+  -- `L` is the Moore–Penrose inverse of `D t`.
+  have hA : (D t).HasLeftInverse := .of_injective_of_finiteDimensional hinj
+  set L := (D t).orthogonalLeftInverse
+  have hL : L ∘L D t = 1 := orthogonalLeftInverse_comp_self hA
+  have hDL : D t ∘L L = (D t).range.starProjection :=
+    comp_orthogonalLeftInverse_eq_starProjection hA
+  have hself : IsSelfAdjoint (D t ∘L L) := hDL ▸ isSelfAdjoint_starProjection _
   have htrace : LinearMap.trace ℝ U ((L ∘L B ∘L D t : U →L[ℝ] U) : U →ₗ[ℝ] U) =
       LinearMap.trace ℝ V (((D t ∘L L) ∘L B : V →L[ℝ] V) : V →ₗ[ℝ] V) := by
     simp only [toLinearMap_comp]
