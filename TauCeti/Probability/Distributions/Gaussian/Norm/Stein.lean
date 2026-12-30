@@ -17,7 +17,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
-import TauCeti.Analysis.Normed.Module.Seminorm.Basic
+import TauCeti.Analysis.Normed.Group.Seminorm
 import TauCeti.Analysis.Normed.Module.Seminorm.DirectionalDerivative
 import TauCeti.Analysis.Normed.Operator.Rotation.Basic
 import TauCeti.Probability.Distributions.Gaussian.Integrable
@@ -95,7 +95,7 @@ private theorem neg_le_derivWithin_mul_sq_add (x y : V) {c s : ℝ} (hc : 0 ≤ 
     -(4 * c * s * (p x * p y ^ 2)) ≤
       derivWithin (fun r : ℝ ↦ p (x + r • -y)) (Ioi 0) 0 * p (c • x + s • y) ^ 2 +
         derivWithin (fun r : ℝ ↦ p (x + r • y)) (Ioi 0) 0 * p (c • x - s • y) ^ 2 := by
-  have h1 := p.abs_sq_map_add_sub_sq_map_sub_le (c • x) (s • y)
+  have h1 := TauCeti.abs_map_add_sq_sub_map_sub_sq_le p (c • x) (s • y)
   rw [map_smul_eq_mul, map_smul_eq_mul, Real.norm_of_nonneg hc, Real.norm_of_nonneg hs] at h1
   have h2 := p.neg_derivWithin_add_smul_neg_le x y
   have h4 := p.abs_derivWithin_add_smul_le x y

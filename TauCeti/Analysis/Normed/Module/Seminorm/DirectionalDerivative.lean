@@ -26,8 +26,10 @@ it is at most `p y` in absolute value, and the derivative in the direction `-y` 
 the one in the direction `y`. No topology on the vector space is involved.
 
 The rotation `h ↦ cos h • x + sin h • y` has the same right derivative at `0` as the line, since it
-is `cos h • (x + tan h • y)`. Rotations of this kind preserve centred Gaussian measures, and
-`TauCeti.Probability.Distributions.Gaussian.Norm.Stein` differentiates a seminorm along them.
+is `cos h • (x + tan h • y)`. If `x` and `y` are independent random vectors with the same centred
+Gaussian law, then rotating the pair `(x, y)` preserves its joint law, and
+`TauCeti.Probability.Distributions.Gaussian.Norm.Stein` differentiates a seminorm along such
+rotations.
 
 For extended-real functions, `TauCeti.dirDeriv` in `TauCeti.Analysis.Convex.DirectionalDerivative`
 is the infimum of the difference quotients. The real derivative is used here because it is composed

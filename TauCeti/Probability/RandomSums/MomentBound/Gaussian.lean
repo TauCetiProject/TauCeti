@@ -8,11 +8,11 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.RandomSums.MomentBound.Basic
 public import TauCeti.Probability.RandomSums.Norm
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Distributions.Gaussian.LpSpan
 import TauCeti.Probability.Distributions.Gaussian.Norm.ConvexOrder
 import TauCeti.Probability.Distributions.Gaussian.Pi
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -63,14 +63,8 @@ theorem eLpNorm_id_mul_lawNorm_gaussianReal_le {E : Type*} [SeminormedAddCommGro
     ext z
     simp [N, Fintype.linearCombination_apply]
   have hNc : Continuous N := N.continuous_of_finiteDimensional
-  have h0 : (Measure.pi fun _ : ι ↦ gaussianReal 0 1)[id] = 0 := by
-    ext i
-    have h1 := eval_integral (μ := Measure.pi fun _ : ι ↦ gaussianReal 0 1) (f := id)
-      (fun i ↦ integrable_comp_eval (μ := fun _ : ι ↦ gaussianReal 0 1) (i := i)
-        IsGaussian.integrable_id) i
-    rw [h1]
-    exact (integral_comp_eval (μ := fun _ : ι ↦ gaussianReal 0 1) (i := i)
-      aestronglyMeasurable_id).trans (by simp)
+  have h0 : (Measure.pi fun _ : ι ↦ gaussianReal 0 1)[id] = 0 :=
+    integral_eq_zero_of_odd (g := id) (.of_forall fun _ ↦ rfl)
   have hlaw (s : ℝ≥0∞) : eLpNorm N s (Measure.pi fun _ : ι ↦ gaussianReal 0 1) =
       (gaussianReal 0 1).lawNorm s x := by
     rw [Measure.lawNorm_def, hN]
