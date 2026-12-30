@@ -34,6 +34,10 @@ the region is a single closed walk
 (`TauCeti.HeegaardRegionSystem.IsCrossingSign.isSquareAt`); a region whose boundary consists of two
 closed walks with two corners each has four corners but is not a square.
 
+**Bigons.** The two arcs from a corner of a region with two corners lead to its other corner. So a
+row of squares which ends at a bigon is folded there: the curve on its side turns around the bigon
+(`TauCeti.HeegaardRegionSystem.IsCrossingSign.alphaStep_pow_eq_opposite_betaStep`).
+
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.Corner`: the quadrants at the intersection points.
@@ -49,6 +53,8 @@ closed walks with two corners each has four corners but is not a square.
 * `TauCeti.HeegaardRegionSystem.IsSquareAt.betaStep_alphaStep`: the steps commute at a square.
 * `TauCeti.HeegaardRegionSystem.IsCrossingSign.isSquareAt`: a region with four corners and connected
   boundary is a square.
+* `TauCeti.HeegaardRegionSystem.IsCrossingSign.alphaStep_pow_eq_opposite_betaStep`: a row of squares
+  folds at a bigon.
 
 ## References
 
@@ -286,6 +292,26 @@ theorem pointMeasure_eq_zero_iff_regionAt {D : Region → ℤ} (hD : 0 ≤ D) (p
     exact h _
   · simpa [regionAt_eq_cornerRegion] using h (equivProd.symm (p, k)) rfl
 
+/-- At a point of point measure `1 / 4` the multiplicities of the four quadrants sum to one. -/
+theorem sum_regionAt_eq_one_of_pointMeasure_eq {D : Region → ℤ} {c : Corner Point}
+    (h : H.pointMeasure D c.point = 4⁻¹) :
+    D (H.regionAt c) + D (H.regionAt c.crossAlpha) +
+      (D (H.regionAt c.crossBeta) + D (H.regionAt c.opposite)) = 1 := by
+  rw [pointMeasure_eq_sum_regionAt, div_eq_iff (by norm_num), inv_mul_cancel₀ (by norm_num)] at h
+  exact_mod_cast h
+
+/-- A nonnegative domain covers only one quadrant at a point of point measure `1 / 4`. -/
+theorem eq_of_pointMeasure_eq {D : Region → ℤ} (hD : 0 ≤ D) {c d : Corner Point}
+    (h : H.pointMeasure D c.point = 4⁻¹) (hdc : d.point = c.point) (hc : 1 ≤ D (H.regionAt c))
+    (hd : 1 ≤ D (H.regionAt d)) : d = c := by
+  have h₀ := H.sum_regionAt_eq_one_of_pointMeasure_eq h
+  have h₁ : 0 ≤ D (H.regionAt c.crossAlpha) := hD _
+  have h₂ : 0 ≤ D (H.regionAt c.crossBeta) := hD _
+  have h₃ : 0 ≤ D (H.regionAt c.opposite) := hD _
+  rcases eq_or_eq_of_point_eq hdc with rfl | rfl | rfl | rfl
+  · rfl
+  all_goals omega
+
 /-- **The corner of a domain at a point.** The boundary of the `α`-part of the boundary of a domain
 at a point is, up to the sign of a quadrant `c` there, the alternating sum of the multiplicities of
 the domain on the four quadrants. -/
@@ -389,6 +415,31 @@ theorem alphaStep_crossAlpha : H.alphaStep c.crossAlpha = (H.alphaStep c).crossA
 theorem betaStep_crossBeta : H.betaStep σ c.crossBeta = (H.betaStep σ c).crossBeta := by
   simp [betaStep, crossBeta]
 
+/-- The `β`-steps from a quadrant reach every point of its `β`-curve. -/
+theorem exists_point_betaStep_pow_eq [Finite Point] {p : Point} (hp : H.beta p = H.beta c.point) :
+    ∃ m : ℕ, ((H.betaStep σ ^ m) c).point = p := by
+  -- The steps always go in the same direction along the curve.
+  have hstep (m : ℕ) : ((H.betaStep σ ^ m) c).point =
+        ((bif c.left == σ c.point then H.betaNext else H.betaNext⁻¹) ^ m) c.point ∧
+      (((H.betaStep σ ^ m) c).left == σ ((H.betaStep σ ^ m) c).point) =
+        (c.left == σ c.point) := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [pow_succ', pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ← ih.1]
+      refine ⟨?_, ?_⟩
+      · rw [point_betaStep, ih.2]
+        cases c.left == σ c.point <;> rfl
+      · rw [left_betaStep, ← ih.2]
+        cases ((H.betaStep σ ^ m) c).left <;> cases σ ((H.betaStep σ ^ m) c).point <;>
+          cases σ (H.betaStep σ ((H.betaStep σ ^ m) c)).point <;> rfl
+  have hcyc : (bif c.left == σ c.point then H.betaNext else H.betaNext⁻¹).SameCycle c.point p := by
+    cases c.left == σ c.point
+    · exact (H.sameCycle_betaNext_of_beta_eq hp.symm).inv
+    · exact H.sameCycle_betaNext_of_beta_eq hp.symm
+  obtain ⟨m, hm⟩ := hcyc.exists_nat_pow_eq
+  exact ⟨m, (hstep m).1.trans hm⟩
+
 /-- Stepping along the `α`-curve and turning back. -/
 @[simp]
 theorem alphaStep_crossBeta_alphaStep :
@@ -451,6 +502,39 @@ theorem IsCrossingSign.regionAt_crossAlpha_betaStep (hσ : H.IsCrossingSign σ) 
   cases h : σ p <;> cases h₁ : σ (H.betaNext p) <;> cases h₂ : σ (H.betaNext.symm p) <;>
     cases l <;> cases a <;> simp [betaStep, betaEnd, crossAlpha, h, h₁, h₂]
 
+/-- The quadrant opposite the end of a `β`-step is in the region across the `β`-curve from the
+quadrant where the step starts. -/
+theorem IsCrossingSign.regionAt_opposite_betaStep (hσ : H.IsCrossingSign σ) (c : Corner Point) :
+    H.regionAt (H.betaStep σ c).opposite = H.regionAt c.crossBeta := by
+  rw [← crossAlpha_crossBeta, ← betaStep_crossBeta, hσ.regionAt_crossAlpha_betaStep]
+
+/-! ### Multiplicities along the curves -/
+
+/-- The multiplicity of `D` drops across the `α`-curve by the same amount before and after an
+`α`-step, up to the corner of `D` at the end of the step. -/
+theorem sub_crossAlpha_alphaStep (D : Region → ℤ) (c : Corner Point) :
+    D (H.regionAt (H.alphaStep c)) - D (H.regionAt (H.alphaStep c).crossAlpha) =
+      D (H.regionAt c) - D (H.regionAt c.crossAlpha) -
+        (if c.IsPositive then 1 else -1) *
+          H.alphaArcBoundary (H.alphaBoundary D) (H.alphaStep c).point := by
+  rw [H.alphaArcBoundary_alphaBoundary_eq_corner D (H.alphaStep c), regionAt_crossBeta_alphaStep,
+    ← crossBeta_crossAlpha, ← alphaStep_crossAlpha, regionAt_crossBeta_alphaStep]
+  simp only [isPositive_alphaStep]
+  split_ifs <;> ring
+
+/-- The multiplicity of `D` drops across the `β`-curve by the same amount before and after a
+`β`-step, up to the corner of `D` at the end of the step. -/
+theorem IsCrossingSign.sub_crossBeta_betaStep (hσ : H.IsCrossingSign σ) (D : Region → ℤ)
+    (c : Corner Point) :
+    D (H.regionAt (H.betaStep σ c)) - D (H.regionAt (H.betaStep σ c).crossBeta) =
+      D (H.regionAt c) - D (H.regionAt c.crossBeta) -
+        (if c.IsPositive then 1 else -1) *
+          H.alphaArcBoundary (H.alphaBoundary D) (H.betaStep σ c).point := by
+  rw [H.alphaArcBoundary_alphaBoundary_eq_corner D (H.betaStep σ c),
+    hσ.regionAt_crossAlpha_betaStep, hσ.regionAt_opposite_betaStep]
+  simp only [isPositive_betaStep]
+  split_ifs <;> ring
+
 /-- The side of an arc along which the boundary walk leaves a corner. -/
 private def nextSide (H : HeegaardRegionSystem n Point Region Basepoint) (σ : Point → Bool)
     (c : Corner Point) : ArcSide Point :=
@@ -492,8 +576,7 @@ private theorem IsCrossingSign.regionAt_corners (hσ : H.IsCrossingSign σ) (c :
         H.regionAt (H.betaStep σ (H.alphaStep c)).opposite = H.regionAt c ∧
           H.regionAt (H.alphaStep (H.betaStep σ c)).opposite = H.regionAt c := by
   refine ⟨H.regionAt_crossBeta_alphaStep c, hσ.regionAt_crossAlpha_betaStep c, ?_, ?_⟩
-  · rw [← crossAlpha_crossBeta, ← betaStep_crossBeta, hσ.regionAt_crossAlpha_betaStep,
-      regionAt_crossBeta_alphaStep]
+  · rw [hσ.regionAt_opposite_betaStep, regionAt_crossBeta_alphaStep]
   · rw [← crossBeta_crossAlpha, ← alphaStep_crossAlpha, regionAt_crossBeta_alphaStep,
       hσ.regionAt_crossAlpha_betaStep]
 
@@ -618,6 +701,66 @@ theorem IsCrossingSign.isSquareAt (hσ : H.IsCrossingSign σ)
   have := (Finset.card_le_card hsub).trans Finset.card_le_two
   rw [← cornerCount_eq_card_regionAt] at this
   omega
+
+/-! ### Bigons -/
+
+/-- A region with two corners, one of them at the quadrant `c`, has its other corner at the other
+end of the `α`-arc bounding `c`. -/
+theorem regionAt_eq_iff_of_cornerCount_eq_two (h : H.cornerCount (H.regionAt c) = 2)
+    {d : Corner Point} :
+    H.regionAt d = H.regionAt c ↔ d = c ∨ d = (H.alphaStep c).crossBeta := by
+  classical
+  have hs : ({c, (H.alphaStep c).crossBeta} : Finset (Corner Point)) =
+      ({d | H.regionAt d = H.regionAt c} : Finset (Corner Point)) :=
+    Finset.eq_of_subset_of_card_le (by simp [Finset.insert_subset_iff]) (by
+      rw [← cornerCount_eq_card_regionAt, h,
+        Finset.card_pair (ne_of_not_isPositive_iff (by simp)).symm])
+  simpa using (Finset.ext_iff.mp hs d).symm
+
+/-- **The corners of a bigon.** The boundary of the `α`-part of the boundary of a region with two
+corners is supported at its corners. -/
+theorem alphaArcBoundary_alphaBoundary_single_of_cornerCount_eq_two [DecidableEq Point]
+    (h : H.cornerCount (H.regionAt c) = 2) (hc : c.IsPositive) :
+    H.alphaArcBoundary (H.alphaBoundary (Pi.single (H.regionAt c) 1)) =
+      Pi.single (H.alphaStep c).point 1 - Pi.single c.point 1 := by
+  ext p
+  rw [H.alphaArcBoundary_alphaBoundary_eq_corner _ ⟨p, true, true⟩]
+  simp only [Pi.single_apply, regionAt_eq_iff_of_cornerCount_eq_two h, Pi.sub_apply]
+  rcases c with ⟨q, _ | _, _ | _⟩ <;>
+    simp_all [IsPositive, alphaStep, crossAlpha, crossBeta, opposite, sub_eq_neg_add]
+
+/-- **The two sides of a bigon have the same ends**: from a corner of a region with two corners,
+the two arcs which bound it lead to the same corner. -/
+theorem IsCrossingSign.crossBeta_alphaStep_eq_of_cornerCount_eq_two (hσ : H.IsCrossingSign σ)
+    (h : H.cornerCount (H.regionAt c) = 2) :
+    (H.alphaStep c).crossBeta = (H.betaStep σ c).crossAlpha :=
+  (((regionAt_eq_iff_of_cornerCount_eq_two h).mp
+    (hσ.regionAt_crossAlpha_betaStep c)).resolve_left (ne_of_not_isPositive_iff (by simp))).symm
+
+/-- **A row of squares folds at a bigon.** Suppose that `k` squares followed by a bigon are reached
+by `α`-steps from the quadrant `c`. Then the `α`-curve turns around the bigon: the quadrants reached
+by `i` and by `j` steps with `i + j = 2 * k + 1` are at the two ends of a `β`-arc across the row. -/
+theorem IsCrossingSign.alphaStep_pow_eq_opposite_betaStep (hσ : H.IsCrossingSign σ) {k : ℕ}
+    (hsq : ∀ i < k, H.IsSquareAt σ ((H.alphaStep ^ i) c))
+    (h : H.cornerCount (H.regionAt ((H.alphaStep ^ k) c)) = 2) {i j : ℕ} (hij : i + j = 2 * k + 1) :
+    (H.alphaStep ^ j) c = (H.betaStep σ ((H.alphaStep ^ i) c)).opposite := by
+  have key (t : ℕ) (ht : t ≤ k) :
+      (H.alphaStep ^ (k + 1 + t)) c = (H.betaStep σ ((H.alphaStep ^ (k - t)) c)).opposite := by
+    induction t with
+    | zero =>
+      rw [add_zero, Nat.sub_zero, pow_succ', Equiv.Perm.mul_apply, ← crossBeta_crossAlpha,
+        ← hσ.crossBeta_alphaStep_eq_of_cornerCount_eq_two h, crossBeta_crossBeta]
+    | succ t ih =>
+      rw [← add_assoc, pow_succ', Equiv.Perm.mul_apply, ih (by omega),
+        show k - t = k - (t + 1) + 1 by omega, pow_succ' _ (k - (t + 1)), Equiv.Perm.mul_apply,
+        (hsq (k - (t + 1)) (by omega)).betaStep_alphaStep hσ, alphaStep_opposite_alphaStep]
+  rcases Nat.lt_or_ge k j with hj | hj
+  · obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hj
+    rw [show i = k - t by omega]
+    exact key t (by omega)
+  · obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le (show k + 1 ≤ i by omega)
+    rw [key t (by omega), betaStep_opposite_betaStep, opposite_opposite,
+      show k - t = j by omega]
 
 end HeegaardRegionSystem
 
