@@ -18,29 +18,32 @@ in the Iwahori–Matsumoto presentation.
 
 ## Main results
 
-* `CoxeterMatrix.HeckeAlgebra.groupAlgebraEquiv` identifies the two algebras when `c = 0`.
-* `CoxeterMatrix.HeckeAlgebra.groupAlgebraEquiv_T` and
-  `CoxeterMatrix.HeckeAlgebra.groupAlgebraEquiv_Tw` give its values on generators and
+* `CoxeterSystem.groupAlgebraEquiv` identifies the two algebras when `c = 0`.
+* `CoxeterSystem.groupAlgebraEquiv_T` and
+  `CoxeterSystem.groupAlgebraEquiv_Tw` give its values on generators and
   reduced-word basis elements.
 
-## Reference
+## References
 
-N. Iwahori and H. Matsumoto, *On some Bruhat decomposition and the structure of the Hecke
-rings of p-adic Chevalley groups*, Publ. Math. IHÉS 25 (1965), §3, pp. 44–47.
+* N. Iwahori and H. Matsumoto, *On some Bruhat decomposition and the structure of the Hecke
+  rings of p-adic Chevalley groups*, Publ. Math. IHÉS 25 (1965), §3, pp. 44–47.
+* The construction generalizes the original proof of
+  `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv` in
+  `TauCeti/Algebra/TypeAHeckeAlgebra/GroupAlgebra.lean` on main at `66a97bea0446`.
 -/
 
 public section
 
-namespace CoxeterMatrix.HeckeAlgebra
+namespace CoxeterSystem
 
-open CoxeterSystem
+open CoxeterMatrix.HeckeAlgebra
 
 variable {B : Type*} {M : CoxeterMatrix B} {R : Type*} [CommSemiring R] {c : R}
 variable {W : Type*} [Group W] (cs : CoxeterSystem M W)
 
 private noncomputable def toGroupAlgebra (hc : c = 0) :
     M.HeckeAlgebra c →ₐ[R] MonoidAlgebra R W :=
-  lift (fun i ↦ MonoidAlgebra.single (cs.simple i) 1)
+  CoxeterMatrix.HeckeAlgebra.lift (fun i ↦ MonoidAlgebra.single (cs.simple i) 1)
     (fun i ↦ by
       rw [hc, zero_smul, zero_add, MonoidAlgebra.single_mul_single, cs.simple_mul_simple_self,
         one_mul, MonoidAlgebra.one_def])
@@ -51,7 +54,7 @@ private noncomputable def toGroupAlgebra (hc : c = 0) :
 
 private theorem toGroupAlgebra_T (hc : c = 0) (i : B) :
     toGroupAlgebra cs hc (T M c i) = MonoidAlgebra.single (cs.simple i) 1 :=
-  lift_T _ _ _ i
+  CoxeterMatrix.HeckeAlgebra.lift_T _ _ _ i
 
 private theorem toGroupAlgebra_Tw (hc : c = 0) (w : W) :
     toGroupAlgebra cs hc (Tw c cs w) = MonoidAlgebra.single w 1 := by
@@ -100,4 +103,4 @@ example (i j : B) :
   rw [map_mul, groupAlgebraEquiv_T, groupAlgebraEquiv_T,
     MonoidAlgebra.single_mul_single, one_mul]
 
-end CoxeterMatrix.HeckeAlgebra
+end CoxeterSystem

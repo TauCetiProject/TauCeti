@@ -33,7 +33,7 @@ The direct comparisons at `q` and `-q`, transported through the parameter sign t
 also differ by this sign automorphism.
 
 The comparison uses `algEquivHeckeAlgebra` and the zero-parameter equivalence
-`CoxeterMatrix.HeckeAlgebra.groupAlgebraEquiv`.
+`CoxeterSystem.groupAlgebraEquiv`.
 No finiteness, semisimplicity, or invertibility of the order of `W` is required. The Coxeter
 system parameter allows a concrete group model to be used without changing the comparison.
 
@@ -65,21 +65,21 @@ The generator `T i` maps to `single (cs.simple i) 1` without a sign change. -/
 noncomputable def groupAlgebraEquiv (hq : q = q⁻¹) :
     TypeAHeckeAlgebra R q n ≃ₐ[R] MonoidAlgebra R W :=
   (algEquivHeckeAlgebra R q n).trans
-    (CoxeterMatrix.HeckeAlgebra.groupAlgebraEquiv cs (by rw [← hq, sub_self]))
+    (CoxeterSystem.groupAlgebraEquiv cs (by rw [← hq, sub_self]))
 
 /-- The group-algebra comparison sends a Hecke generator to its simple reflection. -/
 @[simp]
 theorem groupAlgebraEquiv_T (hq : q = q⁻¹) (i : Fin (n - 1)) :
     groupAlgebraEquiv cs hq (T q i) = MonoidAlgebra.single (cs.simple i) 1 := by
   rw [groupAlgebraEquiv, AlgEquiv.trans_apply, algEquivHeckeAlgebra_T,
-    CoxeterMatrix.HeckeAlgebra.groupAlgebraEquiv_T]
+    CoxeterSystem.groupAlgebraEquiv_T]
 
 /-- The group-algebra comparison sends `T_w` to the standard basis vector at `w`. -/
 @[simp]
 theorem groupAlgebraEquiv_Tw (hq : q = q⁻¹) (w : W) :
     groupAlgebraEquiv cs hq (Tw q cs w) = MonoidAlgebra.single w 1 := by
   rw [groupAlgebraEquiv, AlgEquiv.trans_apply, algEquivHeckeAlgebra_Tw,
-    CoxeterMatrix.HeckeAlgebra.groupAlgebraEquiv_Tw]
+    CoxeterSystem.groupAlgebraEquiv_Tw]
 
 -- The two unit parameters give the same coefficient on a reduced-word element.
 example (w : W) :

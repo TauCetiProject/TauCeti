@@ -59,7 +59,7 @@ spectrality enters only through the preimages of constructible subsets.
 * P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, Definition 20.11.
 
 The definitions follow those of constructible sheaves of modules in
-`TauCeti.Topology.Sheaves.Constructible`.
+`TauCeti.Topology.Sheaves.Constructible.Basic`.
 -/
 
 public section

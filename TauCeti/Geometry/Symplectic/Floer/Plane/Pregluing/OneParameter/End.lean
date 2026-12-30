@@ -334,7 +334,7 @@ private theorem exists_nhds_forall_exists_eq_preglueEnd_add_continuousValue (hp 
       hKH hH hB hJt hJeq' ((hK 1).of_le (hle (n := 3))) ((hK Complex.I).of_le (hle (n := 3)))
       (hJ.of_le (hle (n := 2)))).2) hwu
     (IsFloerPlane.tendstoLocallyUniformly_fderiv hKH hH hB hJt hJeq' (hK 1) (hK Complex.I) hJ hw
-      hu.contDiff fun z ↦ hwu.tendsto_at z) hwv
+      fun z ↦ hwu.tendsto_at z) hwv
     (IsFloerPlane.tendstoLocallyUniformly_fderiv_comp_realChart_add hKH hH hB hJt hJeq' (hK 1)
       (hK Complex.I) hJ (.of_forall hw) (hR.const_mul_atTop two_pos)
       fun z ↦ hwv.tendsto_at z)
