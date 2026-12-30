@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpL2
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Convergence.UniformIntegrable
 import TauCeti.Probability.Martingale.SingleJump
 import TauCeti.Probability.Martingale.SquareIntegrable.Complete
@@ -54,11 +55,13 @@ jump-martingale part at predictable times.
 * `TauCeti.IsCenteredJump.toL2_toSquareIntegrable`,
   `TauCeti.IsCenteredJump.norm_toSquareIntegrable_sq`: the terminal value and the norm.
 * `TauCeti.IsCenteredJump.inner_toSquareIntegrable_eq_zero`: centered jumps at stopping times with
-  disjoint graphs are orthogonal.
+  disjoint graphs, up to a null set, are orthogonal.
 * `TauCeti.IsCenteredJump.inner_mk_const_eq_zero`: centered jumps are orthogonal to the martingales
   constant in time.
 * `TauCeti.summable_toSquareIntegrable_iff`: for a complete filtration, convergence of a series of
-  centered jumps at stopping times with pairwise disjoint graphs.
+  centered jumps at stopping times with pairwise disjoint graphs, up to null sets.
+* `TauCeti.SquareIntegrable.eNorm_sq_le_tsum_of_hasSum_toSquareIntegrable`: a bound on the norm of
+  such a series, from bounds on its terms.
 
 ## References
 
@@ -80,7 +83,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory Set Topology
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
 
@@ -177,17 +180,16 @@ theorem isCenteredJump_const_iff_of_covBy [CompleteSpace E] {q r : ι} (hqr : q 
       integral_eq_zero_of_ae (ae_restrict_of_ae h)]
 
 /-- **The increments of a martingale over a jump of time are centered jumps.** Let `r` be a time
-with an immediate predecessor `q`, and `M` a martingale with `M_q` and `M_r` in `L²`. Then
-`M_r - M_q` is a centered jump at the deterministic time `r`. In discrete time, every increment of a
-martingale in `L²` is a centered jump. -/
+with an immediate predecessor `q`, and `M` a martingale with `M_r` in `L²`. Then `M_r - M_q` is a
+centered jump at the deterministic time `r`. In discrete time, every increment of a martingale in
+`L²` is a centered jump. -/
 theorem _root_.MeasureTheory.Martingale.isCenteredJump_sub_of_covBy [CompleteSpace E]
-    {M : ι → Ω → E} (hM : Martingale M 𝓕 P) {q r : ι} (hqr : q ⋖ r) (hq : MemLp (M q) 2 P)
-    (hr : MemLp (M r) 2 P) : IsCenteredJump (fun _ ↦ (r : WithTop ι)) (M r - M q) 𝓕 P := by
+    {M : ι → Ω → E} (hM : Martingale M 𝓕 P) {q r : ι} (hqr : q ⋖ r) (hr : MemLp (M r) 2 P) :
+    IsCenteredJump (fun _ ↦ (r : WithTop ι)) (M r - M q) 𝓕 P := by
   refine (isCenteredJump_const_iff_of_covBy hqr).2
-    ⟨(hM.stronglyAdapted r).sub ((hM.stronglyAdapted q).mono (𝓕.mono hqr.le)), hr.sub hq, ?_⟩
-  refine (condExp_sub (hM.integrable r) (hM.integrable q) _).trans ?_
-  filter_upwards [hM.condExp_ae_eq hqr.le, hM.condExp_ae_eq (le_refl q)] with ω h₁ h₂
-  simp [h₁, h₂]
+    ⟨(hM.stronglyAdapted r).sub ((hM.stronglyAdapted q).mono (𝓕.mono hqr.le)),
+      hr.sub (hM.memLp_of_le hqr.le one_le_two hr), ?_⟩
+  simpa using hM.condExp_sub_ae_eq (le_refl q) hqr.le
 
 section CountableCofinality
 
@@ -331,18 +333,20 @@ theorem integral_inner_indicator_eq_zero (h : IsCenteredJump S ξ 𝓕 P)
   · simp [indicator, hlt, hlt.not_gt, hlt.trans_le le_top]
 
 /-- **Single jumps at different times are orthogonal** in `ℳ²(E)`: this holds for centered jumps at
-stopping times with disjoint graphs. -/
+stopping times which are almost surely different where they are finite, for instance at stopping
+times with disjoint graphs (`MeasureTheory.disjoint_stochGraph_iff`). -/
 theorem inner_toSquareIntegrable_eq_zero (h : IsCenteredJump S ξ 𝓕 P)
-    (h' : IsCenteredJump T η 𝓕 P) (hST : Disjoint (stochGraph S) (stochGraph T)) :
+    (h' : IsCenteredJump T η 𝓕 P) (hST : ∀ᵐ ω ∂P, S ω = T ω → T ω = ⊤) :
     ⟪h.toSquareIntegrable, h'.toSquareIntegrable⟫_ℝ = 0 := by
   rw [SquareIntegrable.inner_eq_integral_inner_toL2,
-    ← h.integral_inner_indicator_eq_zero h' (.of_forall (disjoint_stochGraph_iff.1 hST))]
+    ← h.integral_inner_indicator_eq_zero h' hST]
   refine integral_congr_ae ?_
   filter_upwards [h.toL2_toSquareIntegrable, h'.toL2_toSquareIntegrable] with ω h₁ h₂
   rw [h₁, h₂]
 
 /-- **Centered jumps are orthogonal to the martingales constant in time** in `ℳ²(E)`: a centered
 jump vanishes at the initial time. -/
+@[simp]
 theorem inner_mk_const_eq_zero (h : IsCenteredJump S ξ 𝓕 P)
     (hη : IsAESquareIntegrable (fun _ : ι ↦ η) 𝓕 P) :
     ⟪SquareIntegrable.mk _ hη, h.toSquareIntegrable⟫_ℝ = 0 := by
@@ -357,17 +361,36 @@ theorem inner_mk_const_eq_zero (h : IsCenteredJump S ξ 𝓕 P)
 
 end IsCenteredJump
 
-/-- **Series of single jumps.** For centered jumps at stopping times with pairwise disjoint graphs
-and a complete filtration, the series of the martingales `ξ_n 1_{[[S_n, ∞[[}` converges in `ℳ²(E)`
-if and only if the sum of the second moments `E‖ξ_n 1_{S_n < ∞}‖²` is finite. -/
+/-- **Series of single jumps.** For a complete filtration and centered jumps at stopping times which
+almost surely are pairwise different where they are finite, the series of the
+martingales `ξ_n 1_{[[S_n, ∞[[}` converges in `ℳ²(E)` if and only if the sum of the second moments
+`E‖ξ_n 1_{S_n < ∞}‖²` is finite. -/
 theorem summable_toSquareIntegrable_iff [𝓕.IsComplete P] {κ : Type*} {S : κ → Ω → WithTop ι}
     {ξ : κ → Ω → E} (h : ∀ n, IsCenteredJump (S n) (ξ n) 𝓕 P)
-    (hS : Pairwise fun n m ↦ Disjoint (stochGraph (S n)) (stochGraph (S m))) :
+    (hS : Pairwise fun n m ↦ ∀ᵐ ω ∂P, S n ω = S m ω → S m ω = ⊤) :
     Summable (fun n ↦ (h n).toSquareIntegrable) ↔
       Summable fun n ↦ ∫ ω, ‖{ω | S n ω < ⊤}.indicator (ξ n) ω‖ ^ 2 ∂P := by
   simp_rw [← (h _).norm_toSquareIntegrable_sq]
   exact summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero (𝕜 := ℝ)
     fun n m hnm ↦ (h n).inner_toSquareIntegrable_eq_zero (h m) (hS hnm)
+
+/-- Let `w` be the sum in `ℳ²(E)` of a series of centered jumps at stopping times which almost
+surely are pairwise different where they are finite. If `E‖ξ_n 1_{S_n < ∞}‖² ≤ b n` for
+every `n`, then `‖w‖² ≤ ∑ n, b n`. -/
+theorem SquareIntegrable.eNorm_sq_le_tsum_of_hasSum_toSquareIntegrable
+    {κ : Type*} {S : κ → Ω → WithTop ι} {ξ : κ → Ω → E} {w : SquareIntegrable E P 𝓕}
+    (h : ∀ n, IsCenteredJump (S n) (ξ n) 𝓕 P)
+    (hS : Pairwise fun n m ↦ ∀ᵐ ω ∂P, S n ω = S m ω → S m ω = ⊤)
+    (hw : HasSum (fun n ↦ (h n).toSquareIntegrable) w) {b : κ → ℝ≥0∞}
+    (hb : ∀ n, eLpNorm ({ω | S n ω < ⊤}.indicator (ξ n)) 2 P ^ 2 ≤ b n) :
+    ‖w‖ₑ ^ 2 ≤ ∑' n, b n := by
+  have hsum := hasSum_norm_sq_of_pairwise_inner_eq_zero (𝕜 := ℝ)
+    (fun n m hnm ↦ (h n).inner_toSquareIntegrable_eq_zero (h m) (hS hnm)) hw
+  have hsq (X : SquareIntegrable E P 𝓕) : ENNReal.ofReal (‖X‖ ^ 2) = ‖X‖ₑ ^ 2 := by
+    rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  rw [← hsq, ← hsum.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hsum.summable]
+  exact tsum_le_tsum fun n ↦ by
+    simpa only [hsq, (h n).eNorm_toSquareIntegrable] using hb n
 
 end Hilbert
 

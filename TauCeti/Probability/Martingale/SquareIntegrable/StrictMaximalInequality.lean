@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.SquareIntegrable.InnerProduct
 public import TauCeti.Probability.Martingale.SquareIntegrable.ModifiedJump
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.Probability.Martingale.SquareIntegrable.Complete
+import TauCeti.Probability.Process.SingleJump.Sum
 
 /-!
 # The maximal inequality strictly before a stopping time
@@ -32,14 +34,14 @@ value `M_0 1_{0 < τ}`.
 
 The proof replaces the jumps `ξ_n` on `{τ ≤ S_n}`
 (`TauCeti.IsCenteredJump.exists_hasSum_toSquareIntegrable_eq_of_lt`): this does not change `M`
-strictly before `τ`, and Doob's inequality for the modified martingale gives the bound.
+strictly before `τ`, and Doob's inequality for the modified martingale
+(`TauCeti.SquareIntegrable.lintegral_iSup_lt_le`) gives the bound.
 
 ## Main statements
 
-* `TauCeti.SquareIntegrable.lintegral_iSup_lt_le`: Doob's inequality for a process which coincides
-  with a square-integrable martingale strictly before a random time.
 * `TauCeti.IsCenteredJump.lintegral_iSup_lt_le_of_hasSum`: the maximal inequality strictly before a
-  stopping time, for the sum of a series of centered jumps and of a martingale orthogonal to them.
+  stopping time, for the sum of a series of centered jumps at stopping times `S_n` and of a
+  martingale orthogonal to every centered jump at each of the times `S_n`.
 * `MeasureTheory.Martingale.lintegral_iSup_lt_le_tsum`: the maximal inequality strictly before a
   stopping time in discrete time.
 
@@ -69,28 +71,6 @@ namespace TauCeti
 variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
   [NormedAddCommGroup E] [CompleteSpace E] [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} {τ : Ω → WithTop ι} {M : ι → Ω → E}
-
-/-- **Doob's `L²` inequality strictly before a random time.** If a process `M` almost surely
-coincides with a square-integrable martingale `X` strictly before a random time `τ`, then
-`E sup_{t < τ} ‖M_t‖² ≤ 4 ‖X‖²`. -/
-theorem SquareIntegrable.lintegral_iSup_lt_le [NormedSpace ℝ E] (X : SquareIntegrable E P 𝓕)
-    (hM : ∀ᵐ ω ∂P, ∀ t : ι, t < τ ω → M t ω = X t ω) :
-    ∫⁻ ω, ⨆ (t : ι) (_ : t < τ ω), ‖M t ω‖ₑ ^ 2 ∂P ≤ 4 * ‖X‖ₑ ^ 2 := by
-  calc ∫⁻ ω, ⨆ (t : ι) (_ : t < τ ω), ‖M t ω‖ₑ ^ 2 ∂P
-      ≤ ∫⁻ ω, (⨆ t, ‖X t ω‖ₑ) ^ 2 ∂P := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [hM] with ω hω
-        refine iSup₂_le fun t ht ↦ ?_
-        rw [hω t ht]
-        gcongr
-        exact le_iSup (‖X · ω‖ₑ) t
-    _ ≤ 4 * ⨆ t, ∫⁻ ω, ‖X t ω‖ₑ ^ 2 ∂P := X.isSquareIntegrable.lintegral_iSup_eNorm_sq_le
-    _ ≤ 4 * ‖X‖ₑ ^ 2 := by
-        gcongr
-        refine iSup_le fun t ↦ ?_
-        rw [← eLpNorm_two_sq_eq_lintegral (X.isSquareIntegrable.memLp_two t).aestronglyMeasurable]
-        gcongr
-        exact X.eLpNorm_apply_le t
 
 variable [InnerProductSpace ℝ E]
 
@@ -122,14 +102,15 @@ private theorem lintegral_iSup_lt_le_add {Z : κ → SquareIntegrable E P 𝓕} 
 variable [OrderBot ι]
 
 /-- **The maximal inequality strictly before a stopping time** (Métivier 19.4–19.5, Métivier and
-Pellaumail). Let `ξ n` be centered jumps at stopping times `S n` with pairwise disjoint graphs, such
-that the series of the martingales `ξ n 1_{[[S n, ∞[[}` has a sum `w` in `ℳ²(E)`, and let
-`N ∈ ℳ²(E)` be orthogonal to every centered jump at one of the times `S n`. If a process `M` almost
-surely coincides with `N + w` strictly before the stopping time `τ`, then
+Pellaumail). Let `ξ n` be centered jumps at stopping times `S n` which almost surely are pairwise
+different where they are finite, such that the series of the martingales
+`ξ n 1_{[[S n, ∞[[}` has a sum `w` in `ℳ²(E)`, and let `N ∈ ℳ²(E)` be orthogonal to every centered
+jump at one of the times `S n`. If a process `M` almost surely coincides with `N + w` strictly
+before the stopping time `τ`, then
 `E sup_{t < τ} ‖M_t‖² ≤ 4 (‖N‖² + ∑ n, E[1_{S n < τ} (‖ξ n‖² + E[‖ξ n‖² | 𝓕_{S n −}])])`. -/
 theorem IsCenteredJump.lintegral_iSup_lt_le_of_hasSum [𝓕.IsComplete P] [Countable κ]
     (h : ∀ n, IsCenteredJump (S n) (ξ n) 𝓕 P)
-    (hS : Pairwise fun n m ↦ Disjoint (stochGraph (S n)) (stochGraph (S m)))
+    (hS : Pairwise fun n m ↦ ∀ᵐ ω ∂P, S n ω = S m ω → S m ω = ⊤)
     (hw : HasSum (fun n ↦ (h n).toSquareIntegrable) w)
     (hN : ∀ n ζ (hζ : IsCenteredJump (S n) ζ 𝓕 P), ⟪N, hζ.toSquareIntegrable⟫_ℝ = 0)
     (hτ : IsStoppingTime 𝓕 τ) (hM : ∀ᵐ ω ∂P, ∀ t : ι, t < τ ω → M t ω = N t ω + w t ω) :
@@ -144,26 +125,6 @@ theorem IsCenteredJump.lintegral_iSup_lt_le_of_hasSum [𝓕.IsComplete P] [Count
 
 end Series
 
-omit [CompleteSpace E] [InnerProductSpace ℝ E] in
-/-- A path in discrete time is the sum of its initial value and of its increments, seen as single
-jumps. Only the increments up to the current time matter. -/
-private theorem add_sum_singleJump_eq {M ζ : ℕ → Ω → E} {ω : Ω} {t n : ℕ} (htn : t ≤ n)
-    (h : ∀ k, k + 1 ≤ t → ζ k ω = M (k + 1) ω - M k ω) :
-    M 0 ω + ∑ k ∈ Finset.range n, singleJump (fun _ ↦ ((k + 1 : ℕ) : WithTop ℕ)) (ζ k) t ω =
-      M t ω := by
-  have hterm (k : ℕ) : singleJump (fun _ ↦ ((k + 1 : ℕ) : WithTop ℕ)) (ζ k) t ω =
-      if k < t then M (k + 1) ω - M k ω else 0 := by
-    split_ifs with hk
-    · rw [← h k hk]
-      exact singleJump_of_le (WithTop.coe_le_coe.2 hk)
-    · exact singleJump_of_lt (WithTop.coe_lt_coe.2 (Nat.lt_succ_of_le (not_lt.1 hk)))
-  have hfilter : (Finset.range n).filter (· < t) = Finset.range t := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_range]
-    omega
-  simp_rw [hterm]
-  rw [← Finset.sum_filter, hfilter, Finset.sum_range_sub (M · ω), add_sub_cancel]
-
 /-- The maximal inequality of `MeasureTheory.Martingale.lintegral_iSup_lt_le_tsum`, for the supremum
 over the times `k ≤ n`. -/
 private theorem lintegral_iSup_lt_min_le {𝓕 : Filtration ℕ mΩ} {M : ℕ → Ω → E}
@@ -175,7 +136,7 @@ private theorem lintegral_iSup_lt_min_le {𝓕 : Filtration ℕ mΩ} {M : ℕ �
           ENNReal.ofReal ((P[fun ω ↦ ‖M (k + 1) ω - M k ω‖ ^ 2 | 𝓕 k]) ω)) ∂P) := by
   have h (k : ℕ) :
       IsCenteredJump (fun _ ↦ ((k + 1 : ℕ) : WithTop ℕ)) (M (k + 1) - M k) 𝓕 P :=
-    hM.isCenteredJump_sub_of_covBy (Order.covBy_add_one k) (hM2 k) (hM2 (k + 1))
+    hM.isCenteredJump_sub_of_covBy (Order.covBy_add_one k) (hM2 (k + 1))
   choose ζ hζ heq hle using fun k ↦ (h k).exists_isCenteredJump_eq_on_lt hτ
   have hleft (k : ℕ) : (𝓕.leftMeasurableSpace fun _ ↦ ((k + 1 : ℕ) : WithTop ℕ)) = 𝓕 k :=
     Filtration.leftMeasurableSpace_const_of_covBy (Order.covBy_add_one k)
@@ -193,10 +154,9 @@ private theorem lintegral_iSup_lt_min_le {𝓕 : Filtration ℕ mΩ} {M : ℕ �
       eLpNorm_two_sq_eq_lintegral (hM2 0).aestronglyMeasurable.restrict]
   -- The sum of the first `n` modified jumps.
   have hw := hasSum_fintype fun k : Fin n ↦ (hζ k).toSquareIntegrable
-  have hdisj : Pairwise fun i j : Fin n ↦ Disjoint
-      (stochGraph fun _ : Ω ↦ ((i + 1 : ℕ) : WithTop ℕ))
-      (stochGraph fun _ : Ω ↦ ((j + 1 : ℕ) : WithTop ℕ)) := fun i j hij ↦
-    disjoint_stochGraph_iff.2 fun _ hω ↦
+  have hdisj : Pairwise fun i j : Fin n ↦ ∀ᵐ _ω ∂P,
+      ((i + 1 : ℕ) : WithTop ℕ) = ((j + 1 : ℕ) : WithTop ℕ) → ((j + 1 : ℕ) : WithTop ℕ) = ⊤ :=
+    fun i j hij ↦ .of_forall fun _ hω ↦
       absurd (Fin.ext (Nat.succ_injective (WithTop.coe_injective hω))) hij
   rw [← hNnorm]
   have hC := (SquareIntegrable.eNorm_sq_le_tsum_of_hasSum_toSquareIntegrable
@@ -205,7 +165,7 @@ private theorem lintegral_iSup_lt_min_le {𝓕 : Filtration ℕ mΩ} {M : ℕ �
         (‖M (k + 1) ω - M k ω‖ₑ ^ 2 +
           ENNReal.ofReal ((P[fun ω ↦ ‖M (k + 1) ω - M k ω‖ ^ 2 | 𝓕 k]) ω)) ∂P
   refine lintegral_iSup_lt_le_add hw (fun k ↦ (hζ k).inner_mk_const_eq_zero hNs) hC ?_
-  filter_upwards [SquareIntegrable.coeFn_mk _ hNs, SquareIntegrable.ae_apply_eq_of_hasSum hw,
+  filter_upwards [SquareIntegrable.coeFn_mk _ hNs, hw.ae_apply_eq_of_hasSum,
     ae_all_iff.2 fun k ↦ (hζ k).coeFn_toSquareIntegrable] with ω hNω hwω hζω t ht
   obtain ⟨htτ, htn⟩ := lt_min_iff.1 ht
   rw [hNω t, hwω t _ (hasSum_fintype _),
@@ -230,12 +190,10 @@ theorem _root_.MeasureTheory.Martingale.lintegral_iSup_lt_le_tsum {𝓕 : Filtra
         ∑' k : ℕ, ∫⁻ ω in {ω | (k + 1 : ℕ) < τ ω}, (‖M (k + 1) ω - M k ω‖ₑ ^ 2 +
           ENNReal.ofReal ((P[fun ω ↦ ‖M (k + 1) ω - M k ω‖ ^ 2 | 𝓕 k]) ω)) ∂P) := by
   have hmeas (n : ℕ) : Measurable fun ω ↦
-      ⨆ (k : ℕ) (_ : k < min (τ ω) (n + 1 : ℕ)), ‖M k ω‖ₑ ^ 2 := by
-    refine .iSup fun k ↦ ?_
-    have hk : MeasurableSet {ω | (k : WithTop ℕ) < min (τ ω) (n + 1 : ℕ)} :=
-      𝓕.le k _ ((hτ.min_const (n + 1)).measurableSet_gt k)
-    convert (((hM.stronglyMeasurable k).mono (𝓕.le k)).eNorm.pow_const 2).indicator hk with ω
-    classical simp only [iSup_eq_if, indicator_apply, mem_ofPred_eq, bot_eq_zero']
+      ⨆ (k : ℕ) (_ : k < min (τ ω) (n + 1 : ℕ)), ‖M k ω‖ₑ ^ 2 :=
+    measurable_iSup_lt (fun k ↦ ((hM.stronglyMeasurable k).mono (𝓕.le k)).eNorm.pow_const 2)
+      (fun _ _ _ ↦ continuous_of_discreteTopology.continuousWithinAt)
+      fun k ↦ 𝓕.le k _ ((hτ.min_const (n + 1)).measurableSet_gt k)
   have hmono : Monotone fun (n : ℕ) ω ↦
       ⨆ (k : ℕ) (_ : k < min (τ ω) (n + 1 : ℕ)), ‖M k ω‖ₑ ^ 2 := fun m n hmn ω ↦
     iSup_mono fun k ↦ iSup_mono' fun hk ↦ ⟨hk.trans_le (by gcongr), le_rfl⟩

@@ -28,10 +28,6 @@ conditions are empty.
 
 ## Main statements
 
-* `TauCeti.SquareIntegrable.ae_apply_eq_of_hasSum`: the values of the sum are the sums of the
-  values.
-* `TauCeti.SquareIntegrable.ae_apply_eq_of_hasSum_of_forall_eq`: two series coincide at the times at
-  which their terms coincide.
 * `TauCeti.SquareIntegrable.ae_tendsto_sub_of_hasSum`: limits of the paths of the sum, along any
   filter on the times.
 * `TauCeti.SquareIntegrable.ae_jump_of_hasSum`: the jumps of the sum are the sums of the jumps.
@@ -49,15 +45,12 @@ conditions are empty.
 
 ## Provenance
 
-The statements about the times `T k` and the comparison of two series are adapted from
-brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+The statements about the times `T k` are adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: lemmas
 `ae_jump_of_hasSum` and `ae_jump_tsum_toSquareIntegrable` of file
-`BrownianMotion/MartingaleStructure/PredictableJumpPart.lean` by Rémy Degenne, and lemma
-`ae_coe_tsum_toSquareIntegrable_eq_of_lt` of file
-`BrownianMotion/MartingaleStructure/MaximalInequality.lean` by Rémy Degenne. There the jumps are
-stated with a jump operator, for sequences of martingales, and the two series are compared strictly
-before a random time.
+`BrownianMotion/MartingaleStructure/PredictableJumpPart.lean` by Rémy Degenne. There they are stated
+with a jump operator, for sequences of martingales.
 -/
 
 public section
@@ -71,27 +64,6 @@ variable {ι Ω E κ : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopol
   {𝓕 : Filtration ι mΩ} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Countable κ]
   {Z : κ → SquareIntegrable E P 𝓕} {w : SquareIntegrable E P 𝓕} {T : κ → Ω → WithTop ι}
   {ξ : κ → Ω → E}
-
-/-- **The values of a series of square-integrable martingales.** Let `w` be the sum of the series of
-the `Z k` in `ℳ²(E)`. Almost surely, at every time `t` at which the values of the `Z k` have sum
-`D`, the value of `w` is `D`. -/
-theorem ae_apply_eq_of_hasSum (hw : HasSum Z w) :
-    ∀ᵐ ω ∂P, ∀ (t : ι) (D : E), HasSum (Z · t ω) D → w t ω = D := by
-  obtain ⟨s, -, hs, hunif⟩ := hw.exists_finset_ae_tendstoUniformly
-  filter_upwards [hunif] with ω hω t D hD
-  have hD' : Tendsto (fun s ↦ ∑ k ∈ s, Z k t ω) atTop (𝓝 D) := hD
-  exact tendsto_nhds_unique (hω.tendsto_at t) (hD'.comp hs)
-
-/-- **Two series of square-integrable martingales coincide where their terms do.** Let `w` and `w'`
-be the sums in `ℳ²(E)` of the series of the `Z k` and of the `Z' k`. Almost surely, `w` and `w'`
-have the same value at every time at which `Z k` and `Z' k` have the same value for every `k`. -/
-theorem ae_apply_eq_of_hasSum_of_forall_eq {Z' : κ → SquareIntegrable E P 𝓕}
-    {w' : SquareIntegrable E P 𝓕} (hw : HasSum Z w) (hw' : HasSum Z' w') :
-    ∀ᵐ ω ∂P, ∀ t, (∀ k, Z k t ω = Z' k t ω) → w t ω = w' t ω := by
-  filter_upwards [ae_apply_eq_of_hasSum (hw.sub hw'), coeFn_sub w w',
-    ae_all_iff.2 fun k ↦ coeFn_sub (Z k) (Z' k)] with ω hω hsub hsubZ t ht
-  have h := hω t 0 (by simp [hsubZ _ t, ht])
-  rwa [hsub t, Pi.sub_apply, Pi.sub_apply, sub_eq_zero] at h
 
 /-- **Limits of the paths of a series of square-integrable martingales.** Let `w` be the sum of the
 series of the `Z k` in `ℳ²(E)`. Almost surely, for every time `t` and every filter `l` on the times,
