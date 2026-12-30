@@ -78,14 +78,6 @@ theorem withZeroEntropy_injective : Function.Injective (withZeroEntropy n) := by
   rw [withZeroEntropy_apply, withZeroEntropy_apply, Prod.mk.injEq, Prod.mk.injEq] at h
   exact Prod.ext h.1 h.2.1
 
-/-- The inclusion of the barotropic states maps the derivative `ζ ⊗ Y` to `ζ ⊗ (Y, 0)`. -/
-theorem withZeroEntropy_comp_smulRight (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ)
-    (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
-    (withZeroEntropy n).comp (ζ.smulRight Y) = ζ.smulRight (withZeroEntropy n Y) :=
-  ContinuousLinearMap.ext fun x ↦ by
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply, map_smul,
-      ContinuousLinearMap.smulRight_apply]
-
 /-- The derivative of the field `(ρ, v, s₀)` of constant entropy is that of `(ρ, v)`, with zero
 entropy component. -/
 theorem fderivWithin_mk_const_eq_withZeroEntropy_comp

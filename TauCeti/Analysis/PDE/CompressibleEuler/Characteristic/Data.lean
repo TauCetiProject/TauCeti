@@ -333,9 +333,8 @@ theorem inter_lt (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC) (T : ℝ
       exists_isPastCausalCurve := fun p hp ↦ by
         obtain ⟨J, x, hJ, hx⟩ := h.exists_isPastCausalCurve p (hC.subset hp).1
         rw [hC] at hp ⊢
-        exact ⟨J, x, hJ, ⟨⟨hx.ordConnected, fun t ht ↦ ⟨hx.mem t ht,
-          (hx.isGreatest.2 ht).trans_lt hp.2⟩, hx.locallyLipschitzOn, hx.ae_norm_sub_le⟩,
-          hx.isGreatest, hx.apply_fst⟩⟩ }
+        exact ⟨J, x, hJ, hx.restrict hx.ordConnected Subset.rfl hx.isGreatest.1
+          (fun t ht ↦ ⟨hx.mem t ht, (hx.isGreatest.2 ht).trans_lt hp.2⟩) fun _ _ ↦ rfl⟩ }
 
 end IsCharacteristicData
 

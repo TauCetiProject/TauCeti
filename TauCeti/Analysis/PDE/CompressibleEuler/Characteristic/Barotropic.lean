@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Barotropic.Residual
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Hypersurface
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 
 /-!
@@ -251,7 +252,7 @@ ones. -/
 theorem innerExpression_smulRight (hU : U.1 ∈ e.domain)
     (hζ : IsFutureNullCovector (e.soundSpeed U.1, U.2) ζ) (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
     e.innerExpression U ζ (ζ.smulRight Y) = 0 := by
-  rw [← innerExpression_toEquationOfState e 0, withZeroEntropy_comp_smulRight]
+  rw [← innerExpression_toEquationOfState e 0, ContinuousLinearMap.comp_smulRight]
   exact EquationOfState.innerExpression_smulRight (U := (U.1, U.2, 0)) (mk_mem_domain hU 0)
     (isFutureNullCovector_toEquationOfState hζ 0) _
 
@@ -278,7 +279,7 @@ theorem innerExpression_eq_zero_iff (hU : U.1 ∈ e.domain)
       rw [withZeroEntropy_apply, ← hσ]
     refine ⟨(Y.1, Y.2.1), withZeroEntropy_injective ?_⟩
     rw [← residual_toEquationOfState e 0, ContinuousLinearMap.comp_add,
-      withZeroEntropy_comp_smulRight, ← hY', map_zero, hY]
+      ContinuousLinearMap.comp_smulRight, ← hY', map_zero, hY]
   · rintro ⟨Y, hY⟩
     have h : e.innerExpression U ζ (A + ζ.smulRight Y) = 0 := by
       rw [innerExpression_apply, hY, map_zero]

@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.EuclideanProd
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
-import TauCeti.Analysis.InnerProductSpace.Euclidean.Prod
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Prod.Basic
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.TensorProduct
 

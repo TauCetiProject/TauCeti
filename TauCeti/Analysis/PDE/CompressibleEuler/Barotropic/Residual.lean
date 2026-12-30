@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.Barotropic.Basic
 public import TauCeti.Analysis.PDE.CompressibleEuler.Residual
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The residual of the barotropic Euler equations
@@ -109,7 +110,7 @@ theorem materialSymbol_toEquationOfState (s₀ : ℝ) (U : ℝ × EuclideanSpace
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
     e.toEquationOfState.materialSymbol (U.1, U.2, s₀) ζ (withZeroEntropy n Y) =
       withZeroEntropy n (e.materialSymbol U ζ Y) := by
-  rw [EquationOfState.materialSymbol_apply, ← withZeroEntropy_comp_smulRight,
+  rw [EquationOfState.materialSymbol_apply, ← ContinuousLinearMap.comp_smulRight,
     residual_toEquationOfState, materialSymbol_apply]
 
 /-! ### Classical solutions -/

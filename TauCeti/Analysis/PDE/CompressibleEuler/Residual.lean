@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.Analysis.InnerProductSpace.Euclidean.ProdMap
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Prod.Map
 
 /-!
 # The residual of the compressible Euler equations
