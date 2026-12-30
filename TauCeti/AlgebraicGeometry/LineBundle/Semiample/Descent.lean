@@ -10,11 +10,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Relative
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Basic
-import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.IntersectionNumber.RelativelyAmple
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Relative
-import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple.AmpleLocus
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Rigidity.Contraction
