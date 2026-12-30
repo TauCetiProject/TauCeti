@@ -96,11 +96,6 @@ def associator (M N P : KisinModule σ E) :
   isoMk (TensorProduct.assoc S M N P)
     (TensorProduct.assoc_map_map M.frobenius N.frobenius P.frobenius)
 
--- Fix the equality type to maps on `S`, rather than the opaque carrier of the unit.
-private theorem unit_frobenius :
-    @Eq (S →ₛₗ[σ] S) (unit σ E).frobenius σ.toSemilinearMap :=
-  LinearMap.ext fun s : S ↦ unit_frobenius_apply s
-
 /-- Auxiliary left unitor for the monoidal instance. -/
 def leftUnitor (M : KisinModule σ E) : tensorObj (unit σ E) M ≅ M := by
   refine isoMk (TensorProduct.lid S M) fun x ↦ ?_
@@ -167,6 +162,12 @@ theorem tensorHom_hom {M M' N N' : KisinModule σ E} (f : M ⟶ M') (g : N ⟶ N
     (f ⊗ₘ g).hom = TensorProduct.map f.hom g.hom :=
   (rfl)
 
+/-- Tensoring morphisms acts on both factors of a pure tensor. -/
+@[simp↓]
+theorem tensorHom_hom_tmul {M M' N N' : KisinModule σ E} (f : M ⟶ M') (g : N ⟶ N')
+    (m : M) (n : N) : (f ⊗ₘ g).hom (m ⊗ₜ n) = f.hom m ⊗ₜ g.hom n := by
+  rw [tensorHom_hom, TensorProduct.map_tmul]
+
 @[simp]
 theorem tensorObj_toModuleCat (M N : KisinModule σ E) :
     (M ⊗ N).toModuleCat = M.toModuleCat ⊗ N.toModuleCat :=
@@ -208,19 +209,22 @@ theorem rightUnitor_inv_hom (M : KisinModule σ E) :
   isoMk_inv_hom _ _
 
 /-- Reassociation sends `(m ⊗ n) ⊗ p` to `m ⊗ (n ⊗ p)`. -/
-theorem associator_hom_tmul (M N P : KisinModule σ E) (m : M) (n : N) (p : P) :
+@[simp↓]
+theorem associator_hom_hom_tmul (M N P : KisinModule σ E) (m : M) (n : N) (p : P) :
     (α_ M N P).hom.hom ((m ⊗ₜ n) ⊗ₜ p) =
       TensorProduct.tmul S (N := (N ⊗ P : KisinModule σ E)) m (n ⊗ₜ p) := by
   rw [associator_hom_hom, LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul]
 
 /-- The left unitor sends `s ⊗ m` to `s • m`. -/
-theorem leftUnitor_hom_tmul (M : KisinModule σ E) (s : S) (m : M) :
+@[simp↓]
+theorem leftUnitor_hom_hom_tmul (M : KisinModule σ E) (s : S) (m : M) :
     (λ_ M).hom.hom (s ⊗ₜ m) = s • m := by
   rw [leftUnitor_hom_hom]
   exact TensorProduct.lid_tmul m s
 
 /-- The right unitor sends `m ⊗ s` to `s • m`. -/
-theorem rightUnitor_hom_tmul (M : KisinModule σ E) (m : M) (s : S) :
+@[simp↓]
+theorem rightUnitor_hom_hom_tmul (M : KisinModule σ E) (m : M) (s : S) :
     (ρ_ M).hom.hom (m ⊗ₜ s) = s • m := by
   rw [rightUnitor_hom_hom]
   exact TensorProduct.rid_tmul m s
@@ -250,14 +254,12 @@ instance : MonoidalCategory (KisinModule σ E) :=
 @[simp]
 theorem whiskerLeft_hom (M : KisinModule σ E) {N N' : KisinModule σ E} (g : N ⟶ N') :
     (M ◁ g).hom = g.hom.lTensor M := by
-  rw [← id_tensorHom, tensorHom_hom, hom_id]
-  rfl
+  rw [← id_tensorHom, tensorHom_hom, hom_id, LinearMap.lTensor_def]
 
 @[simp]
 theorem whiskerRight_hom {M M' : KisinModule σ E} (f : M ⟶ M') (N : KisinModule σ E) :
     (f ▷ N).hom = f.hom.rTensor N := by
-  rw [← tensorHom_id, tensorHom_hom, hom_id]
-  rfl
+  rw [← tensorHom_id, tensorHom_hom, hom_id, LinearMap.rTensor_def]
 
 /-- Left whiskering acts on the second factor of a pure tensor. -/
 @[simp↓]
@@ -331,7 +333,8 @@ theorem braiding_hom_hom (M N : KisinModule σ E) :
   isoMk_hom_hom _ _
 
 /-- The braiding exchanges the two factors of a pure tensor. -/
-theorem braiding_hom_tmul (M N : KisinModule σ E) (m : M) (n : N) :
+@[simp↓]
+theorem braiding_hom_hom_tmul (M N : KisinModule σ E) (m : M) (n : N) :
     (β_ M N).hom.hom (m ⊗ₜ n) = n ⊗ₜ m := by
   rw [braiding_hom_hom, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul]
 
@@ -375,10 +378,18 @@ theorem tensorRankOneIso_inv_hom (c d : S) (hc : ∃ h, c ∣ E ^ h) (hd : ∃ k
   isoMk_inv_hom _ _
 
 /-- The rank-one tensor identification multiplies the coordinates. -/
-theorem tensorRankOneIso_hom_tmul (c d : S) (hc : ∃ h, c ∣ E ^ h) (hd : ∃ k, d ∣ E ^ k)
+@[simp↓]
+theorem tensorRankOneIso_hom_hom_tmul (c d : S) (hc : ∃ h, c ∣ E ^ h) (hd : ∃ k, d ∣ E ^ k)
     (x y : S) :
     (tensorRankOneIso σ c d hc hd).hom.hom (x ⊗ₜ y) = x * y := by
   rw [tensorRankOneIso_hom_hom]
   exact TensorProduct.lid_tmul y x
+
+/-- The inverse rank-one tensor identification sends `z` to `1 ⊗ z`. -/
+@[simp↓]
+theorem tensorRankOneIso_inv_hom_apply (c d : S) (hc : ∃ h, c ∣ E ^ h) (hd : ∃ k, d ∣ E ^ k)
+    (z : S) : (tensorRankOneIso σ c d hc hd).inv.hom z = (1 : S) ⊗ₜ[S] z := by
+  rw [tensorRankOneIso_inv_hom]
+  exact TensorProduct.lid_symm_apply z
 
 end TauCeti.KisinModule
