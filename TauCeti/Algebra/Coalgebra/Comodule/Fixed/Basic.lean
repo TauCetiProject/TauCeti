@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.Submodule.EqLocus
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 
 /-!
 # The fixed subcomodule
@@ -18,8 +17,8 @@ Let `C` be a coalgebra with a distinguished element `1`, and let `M` be a right 
 vectors `v` with `coact v = v ⊗ 1` form a submodule, and it is a subcomodule because its own
 coaction already lands in it. For the comodule attached to a representation of an affine group
 this is the submodule of vectors the group fixes. Comodule morphisms induce linear maps on these
-invariant vectors; these maps preserve identities, composition, injectivity, and bijectivity. An
-injective morphism also reflects invariant vectors when the coalgebra is flat.
+invariant vectors; these maps preserve identities, composition, and injectivity. An injective
+morphism also reflects invariant vectors when the coalgebra is flat.
 
 The consequences of complete reducibility for this subcomodule are proved in
 `TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive`. They show that a linearly reductive
@@ -183,12 +182,6 @@ theorem fixedMap_injective (f : Hom R C M N) (hf : Function.Injective f) :
   intro x y h
   apply Subtype.ext
   exact hf (congrArg Subtype.val h)
-
-/-- A bijective comodule morphism induces a bijective map on invariants. -/
-theorem fixedMap_bijective (f : Hom R C M N) (hf : Function.Bijective f) :
-    Function.Bijective f.fixedMap :=
-  Function.bijective_iff_has_inverse.mpr ⟨(f.inverse hf).fixedMap,
-    fun m ↦ Subtype.ext (by simp), fun n ↦ Subtype.ext (by simp)⟩
 
 /-- A linear map from a comodule with trivial coaction into the invariant vectors of `N` is a
 comodule morphism. -/

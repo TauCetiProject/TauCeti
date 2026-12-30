@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.IsTensorProduct
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
 # The fibre of a module at a rational point
@@ -20,21 +21,20 @@ map `π : M → V` which is surjective with kernel `(ker q) M` identifies `V` wi
 predicate `TauCeti.IsFiberProjection q π` says this. It avoids the choice of a model: for an
 `R`-module `W`, the fibre of `M ⊗ W` is `V ⊗ W` (`TauCeti.IsFiberProjection.rTensor`).
 
-The version for the base change to a quotient ring, with a module structure over that ring, is
-`IsBaseChange.quotient_iff`.
+If `A` acts on `R` and on `V` through `q`, this says that `V` is the base change of `M` along `q`
+(`TauCeti.isFiberProjection_iff_isBaseChange`).
 
 ## Main definitions
 
 * `TauCeti.IsFiberProjection q π`: the linear map `π : M → V` identifies `V` with the fibre of `M`
   at `q`.
-* `TauCeti.IsFiberProjection.lift`: a linear map out of `M` on which `A` acts through `q` descends
-  to the fibre.
-* `TauCeti.IsFiberProjection.equiv`: the isomorphism between two models of the fibre.
 
 ## Main results
 
 * `TauCeti.isFiberProjection_mkQ`: the quotient `M ⧸ (ker q) M` is the fibre.
 * `TauCeti.IsFiberProjection.rTensor`: the fibre of `M ⊗ W` is `V ⊗ W`.
+* `TauCeti.isFiberProjection_iff_isBaseChange`: comparison with `IsBaseChange`, which gives the
+  universal property of the fibre.
 -/
 
 public section
@@ -48,8 +48,9 @@ variable {R A M V : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 /-- A linear map `π : M → V` out of an `A`-module **identifies `V` with the fibre** of `M` at the
 point `q : A → R` if it is surjective with kernel `(ker q) M`. So `V` is the base change of `M`
-along `q`. This is a predicate on `q` itself, whereas `IsBaseChange` would need an `A`-algebra
-structure on `R` and an `A`-module structure on `V` that come from `q`. -/
+along `q`. This is a predicate on `q` itself, whereas `IsBaseChange` needs an `A`-algebra structure
+on `R` and an `A`-module structure on `V` that come from `q`
+(`TauCeti.isFiberProjection_iff_isBaseChange`). -/
 structure IsFiberProjection (q : A →ₐ[R] R) (π : M →ₗ[R] V) : Prop where
   /-- The map to the fibre is surjective. -/
   surjective : Function.Surjective π
@@ -107,56 +108,22 @@ theorem IsFiberProjection.rTensor (hπ : IsFiberProjection q π) (W : Type*) [Ad
         | tmul m w => simp [TensorProduct.smul_tmul', hπ.map_smul, ha]
       · rw [map_add, hx, hy, add_zero]
 
-/-! ### The universal property -/
-
-section Lift
-
-variable {P V' : Type*} [AddCommGroup P] [Module R P] [AddCommGroup V'] [Module R V']
-  {π' : M →ₗ[R] V'}
-
 omit [IsScalarTower R A M] in
-/-- Two linear maps out of the fibre are equal if they agree after composition with the projection
-to the fibre. -/
-theorem IsFiberProjection.hom_ext (hπ : IsFiberProjection q π) {f g : V →ₗ[R] P}
-    (h : f ∘ₗ π = g ∘ₗ π) : f = g :=
-  (LinearMap.cancel_right hπ.surjective).mp h
-
-omit [IsScalarTower R A M] in
-/-- **The universal property of the fibre.** A linear map `φ` out of `M` on which `A` acts through
-`q` descends to the fibre. -/
-noncomputable def IsFiberProjection.lift (hπ : IsFiberProjection q π) (φ : M →ₗ[R] P)
-    (hφ : ∀ (a : A) (m : M), φ (a • m) = q a • φ m) : V →ₗ[R] P :=
-  π.liftOfSurjective hπ.surjective ⟨φ, fun m hm ↦ by
-    refine Submodule.smul_induction_on ((hπ.apply_eq_zero_iff m).mp hm) (fun a ha m _ ↦ ?_)
-      fun m m' hm hm' ↦ add_mem hm hm'
-    rw [LinearMap.mem_ker, hφ, show q a = 0 from RingHom.mem_ker.mp ha, zero_smul]⟩
-
-omit [IsScalarTower R A M] in
-/-- The descended map is `φ` after composition with the projection to the fibre. -/
-@[simp]
-theorem IsFiberProjection.lift_apply (hπ : IsFiberProjection q π) (φ : M →ₗ[R] P)
-    (hφ : ∀ (a : A) (m : M), φ (a • m) = q a • φ m) (m : M) : hπ.lift φ hφ (π m) = φ m :=
-  LinearMap.equivOfSurjective_apply hπ.surjective _
-
-/-- **The fibre is unique**: two models of the fibre of `M` at `q` are isomorphic, compatibly with
-the projections from `M`. -/
-noncomputable def IsFiberProjection.equiv (hπ : IsFiberProjection q π)
-    (hπ' : IsFiberProjection q π') : V ≃ₗ[R] V' :=
-  .ofLinearMap (hπ.lift π' hπ'.map_smul) (hπ'.lift π hπ.map_smul)
-    (hπ'.hom_ext <| by ext; simp) (hπ.hom_ext <| by ext; simp)
-
-/-- The isomorphism between two models of the fibre is compatible with the projections. -/
-@[simp]
-theorem IsFiberProjection.equiv_apply (hπ : IsFiberProjection q π) (hπ' : IsFiberProjection q π')
-    (m : M) : hπ.equiv hπ' (π m) = π' m := by
-  simp [IsFiberProjection.equiv]
-
-/-- The inverse of the isomorphism between two models exchanges the models. -/
-@[simp]
-theorem IsFiberProjection.equiv_symm (hπ : IsFiberProjection q π) (hπ' : IsFiberProjection q π') :
-    (hπ.equiv hπ').symm = hπ'.equiv hπ :=
-  (rfl)
-
-end Lift
+/-- **The fibre is a base change.** Let `A` act on `R` and on `V` through `q`. Then `π : M → V`
+identifies `V` with the fibre of `M` at `q` if and only if it exhibits `V` as the base change of `M`
+along `q : A → R`. So the universal property of the fibre and the uniqueness of its models are
+`IsBaseChange.lift` and `IsBaseChange.equiv`. -/
+theorem isFiberProjection_iff_isBaseChange (hπ : ∀ (a : A) (m : M), π (a • m) = q a • π m) :
+    letI : Algebra A R := (q : A →+* R).toAlgebra
+    letI : Module A V := .compHom V (q : A →+* R)
+    haveI : IsScalarTower A R V := .of_algebraMap_smul fun _ _ ↦ rfl
+    IsFiberProjection q π ↔
+      IsBaseChange R ({ toFun := π, map_add' := π.map_add, map_smul' := hπ } : M →ₗ[A] V) := by
+  let : Algebra A R := (q : A →+* R).toAlgebra
+  let : Module A V := .compHom V (q : A →+* R)
+  have : IsScalarTower A R V := .of_algebraMap_smul fun _ _ ↦ rfl
+  rw [IsBaseChange.iff_of_surjective_algebraMap fun r ↦ ⟨algebraMap R A r, q.commutes r⟩]
+  exact ⟨fun h ↦ ⟨h.surjective, Submodule.ext h.apply_eq_zero_iff⟩,
+    fun h ↦ ⟨h.1, fun m ↦ SetLike.ext_iff.mp h.2 m⟩⟩
 
 end TauCeti

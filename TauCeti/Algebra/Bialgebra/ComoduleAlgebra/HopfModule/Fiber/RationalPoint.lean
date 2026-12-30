@@ -29,14 +29,14 @@ map `π : M → V` identifies `V` with the fibre.
 
 ## Main definitions
 
-* `TauCeti.IsRelativeHopfModule.fiberSubcomodule`: the submodule `(ker q) M`, as a subcomodule for
-  a group which maps to the stabilizer of `q`.
+* `TauCeti.IsRelativeHopfModule.fiberKerSubcomodule`: the submodule `(ker q) M`, as a subcomodule
+  for a group which maps to the stabilizer of `q`.
 
 ## Main results
 
 * `TauCeti.IsRelativeHopfModule.rTensor_coact_smul`: after projection to the fibre, the coaction is
   semilinear along the orbit map of `q`.
-* `TauCeti.IsRelativeHopfModule.isFiberProjection_mkQ_fiberSubcomodule`: the quotient comodule by
+* `TauCeti.IsRelativeHopfModule.isFiberProjection_mkQ_fiberKerSubcomodule`: the quotient comodule by
   `(ker q) M` is the fibre.
 -/
 
@@ -103,7 +103,7 @@ variable (M) in
 /-- The submodule `(ker q) M` of a relative Hopf module `M`, as a subcomodule for a bialgebra `B`
 with a morphism `f : H → B` that kills the ideal of the stabilizer of `q`. The quotient by it is the
 fibre of `M` at `q`, as a representation of the group that maps to the stabilizer by `f`. -/
-noncomputable def fiberSubcomodule
+noncomputable def fiberKerSubcomodule
     (hf : (stabilizerHopfIdeal H q).toIdeal ≤ RingHom.ker (f : H →+* B)) :
     letI := Comodule.Corestrict (M := M) f.toCoalgHom
     Subcomodule R B M :=
@@ -117,33 +117,33 @@ noncomputable def fiberSubcomodule
 
 variable (hf : (stabilizerHopfIdeal H q).toIdeal ≤ RingHom.ker (f : H →+* B))
 
-/-- The underlying submodule of `fiberSubcomodule` is `(ker q) M`. -/
+/-- The underlying submodule of `fiberKerSubcomodule` is `(ker q) M`. -/
 @[simp]
-theorem fiberSubcomodule_toSubmodule :
+theorem fiberKerSubcomodule_toSubmodule :
     letI := Comodule.Corestrict (M := M) f.toCoalgHom
-    (fiberSubcomodule M hf).toSubmodule =
+    (fiberKerSubcomodule M hf).toSubmodule =
       (RingHom.ker (q : A →+* R) • (⊤ : Submodule A M)).restrictScalars R :=
   (rfl)
 
-/-- The elements of `fiberSubcomodule` are those of `(ker q) M`. -/
+/-- The elements of `fiberKerSubcomodule` are those of `(ker q) M`. -/
 @[simp]
-theorem mem_fiberSubcomodule {m : M} :
+theorem mem_fiberKerSubcomodule {m : M} :
     letI := Comodule.Corestrict (M := M) f.toCoalgHom
-    m ∈ fiberSubcomodule M hf ↔ m ∈ RingHom.ker (q : A →+* R) • (⊤ : Submodule A M) := by
+    m ∈ fiberKerSubcomodule M hf ↔ m ∈ RingHom.ker (q : A →+* R) • (⊤ : Submodule A M) := by
   let := Comodule.Corestrict (M := M) f.toCoalgHom
-  rw [← Subcomodule.mem_toSubmodule, fiberSubcomodule_toSubmodule, Submodule.restrictScalars_mem]
+  rw [← Subcomodule.mem_toSubmodule, fiberKerSubcomodule_toSubmodule, Submodule.restrictScalars_mem]
 
 /-- **The fibre at a rational point is a representation of the stabilizer.** The quotient of the
 comodule `M` by the subcomodule `(ker q) M` is the fibre of `M` at `q`. -/
-theorem isFiberProjection_mkQ_fiberSubcomodule :
+theorem isFiberProjection_mkQ_fiberKerSubcomodule :
     letI := Comodule.Corestrict (M := M) f.toCoalgHom
-    IsFiberProjection q (fiberSubcomodule M hf).mkQ.toLinearMap :=
+    IsFiberProjection q (fiberKerSubcomodule M hf).mkQ.toLinearMap :=
   letI := Comodule.Corestrict (M := M) f.toCoalgHom
   { surjective := by
       rw [Comodule.Hom.coe_toLinearMap]
-      exact (fiberSubcomodule M hf).mkQ_surjective
+      exact (fiberKerSubcomodule M hf).mkQ_surjective
     apply_eq_zero_iff m := by
-      rw [Comodule.Hom.coe_toLinearMap, Subcomodule.mkQ_eq_zero_iff, mem_fiberSubcomodule] }
+      rw [Comodule.Hom.coe_toLinearMap, Subcomodule.mkQ_eq_zero_iff, mem_fiberKerSubcomodule] }
 
 end IsRelativeHopfModule
 

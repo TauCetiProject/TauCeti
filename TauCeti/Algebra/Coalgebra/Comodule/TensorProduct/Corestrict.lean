@@ -112,7 +112,8 @@ def Hom.rTensorCorestrict
   @Hom.mk _ _ _ _ _ _ _ _ _ _ (Corestrict (M := M ⊗[R] N) f.toCoalgHom) _ _ _
     (π.toLinearMap.rTensor N) <| by
       rw [f.corestrict_tensor]
-      exact ψ.map_coact
+      simpa only [ψ, Hom.tensorMap_toLinearMap, Hom.id_toLinearMap, ← LinearMap.rTensor_def]
+        using ψ.map_coact
 
 /-- The linear map of `TauCeti.Comodule.Hom.rTensorCorestrict` is `π ⊗ N`. -/
 @[simp]

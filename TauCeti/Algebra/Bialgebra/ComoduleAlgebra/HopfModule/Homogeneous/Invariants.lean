@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.EquivariantPoint
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Homogeneous.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Induced.Fixed
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Corestrict
 
 /-!
@@ -18,11 +17,11 @@ Let the affine group scheme `G = Spec H` act on `X = Spec A` over a commutative 
 point of `X` over the base with stabilizer `S`, and let `M` be a `G`-equivariant module on `X` with
 fibre `V` at `q`. Suppose that `M` lives on the orbit of `q` and that this orbit is closed, in the
 following sense: the kernel of the orbit map `A → H` acts as zero on `M`, and `H` is faithfully flat
-over the image of the orbit map. Suppose also that `H` is flat over the base. The file
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Homogeneous.Basic` shows that `M` is induced
-from `V`. This file takes invariants: for each representation `W` of `G`, evaluation at `q` is an
-isomorphism `(M ⊗ W)^G ≃ (V ⊗ W)^S`. The invariants on the right are those of the whole
-scheme-theoretic stabilizer.
+over the image of the orbit map. The file
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Homogeneous.Basic` shows that evaluation at
+`q` is a bijection `M^G → V^S`. This file gives the isomorphisms: for each representation `W` of
+`G`, evaluation at `q` is an isomorphism `(M ⊗ W)^G ≃ (V ⊗ W)^S`. The invariants on the right are
+those of the whole scheme-theoretic stabilizer.
 
 An equivariant function `x` on `X` with values in a group that acts on `W` acts on the left side,
 and the isomorphism takes this action to the action of the value `x(q)` on `W`.
@@ -39,8 +38,8 @@ of the Weil group, whose values at `σ` are the `σ(γ)`.
 
 ## Main results
 
-* `TauCeti.IsRelativeHopfModule.coe_fixedTensorFiberEquiv_pointAction`: an equivariant point `x`
-  acts on `(V ⊗ W)^S` through its value at `q`.
+* `TauCeti.IsRelativeHopfModule.coe_fixedTensorFiberEquiv_tensorPointsRepresentation`:
+  an equivariant point `x` acts on `(V ⊗ W)^S` through its value at `q`.
 
 ## References
 
@@ -55,14 +54,14 @@ open scoped TensorProduct
 
 namespace TauCeti.IsRelativeHopfModule
 
-open Comodule (coact fixedSubcomodule pointAction basePointsRepresentation)
+open Comodule (coact fixedSubcomodule tensorPointsRepresentation)
 open ComoduleAlgebra (orbitAlgHom stabilizerHopfIdeal)
 
 variable {k H A B M V : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H]
   [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
   [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M] [Comodule k H M]
   [IsRelativeHopfModule k H A M] [Ring B] [Bialgebra k B]
-  [AddCommGroup V] [Module k V] [Comodule k B V] [Module.Flat k H]
+  [AddCommGroup V] [Module k V] [Comodule k B V]
   {q : A →ₐ[k] k} {f : H →ₐc[k] B}
   [Module.FaithfullyFlat (orbitAlgHom H q).range H]
   (hfs : Function.Surjective f) (hf : RingHom.ker (f : H →+* B) = (stabilizerHopfIdeal H q).toIdeal)
@@ -76,25 +75,18 @@ variable (π : letI := Comodule.Corestrict (M := M) f.toCoalgHom; Comodule.Hom k
 /-- **Invariants of an equivariant module on a closed orbit**: evaluation at `q` is an isomorphism
 from the invariants of `M` to the invariants of the stabilizer of `q` in the fibre `V` of `M` at
 `q`. The hypotheses are those of
-`TauCeti.IsRelativeHopfModule.inducedLift_bijective_of_isFiberProjection`. -/
+`TauCeti.IsRelativeHopfModule.bijOn_fixedSubcomodule_of_isFiberProjection`. -/
 noncomputable def fixedFiberEquiv : fixedSubcomodule k H M ≃ₗ[k] fixedSubcomodule k B V :=
-  letI φ := Comodule.inducedLift f.toCoalgHom π
-  (LinearEquiv.ofBijective φ.fixedMap
-    (φ.fixedMap_bijective (inducedLift_bijective_of_isFiberProjection hfs hf hM π hπ))).trans
-      (f.fixedInducedEquiv V)
+  letI := Comodule.Corestrict (M := M) f.toCoalgHom
+  haveI h := bijOn_fixedSubcomodule_of_isFiberProjection hfs hf hM π hπ
+  .ofBijective (π.toLinearMap.restrict fun _ hm ↦ h.mapsTo hm) h.bijective
 
 /-- The isomorphism `fixedFiberEquiv` is the projection to the fibre. -/
 @[simp]
 theorem coe_fixedFiberEquiv_apply (m : fixedSubcomodule k H M) :
-    (fixedFiberEquiv hfs hf hM π hπ m : V) = π m := by
-  let := Comodule.Corestrict (M := M) f.toCoalgHom
-  let := Comodule.Corestrict (M := Comodule.induced f.toCoalgHom V) f.toCoalgHom
-  have h := DFunLike.congr_fun ((Comodule.inducedEquiv f.toCoalgHom).apply_symm_apply π) m.val
-  rw [Comodule.inducedEquiv_symm_apply, Comodule.inducedEquiv_apply, Comodule.Hom.comp_apply,
-    Comodule.corestrictHom_apply, Comodule.inducedEval_apply] at h
-  rw [fixedFiberEquiv, LinearEquiv.trans_apply, BialgHom.coe_fixedInducedEquiv_apply,
-    LinearEquiv.ofBijective_apply, Comodule.Hom.fixedMap_apply]
-  exact h
+    (fixedFiberEquiv hfs hf hM π hπ m : V) = π m :=
+  -- By definition `fixedFiberEquiv` is the restriction of `π`, as in `Comodule.Hom.fixedMap_apply`.
+  (rfl)
 
 end Fixed
 
@@ -111,7 +103,7 @@ variable (π : letI := Comodule.Corestrict (M := M) f.toCoalgHom; Comodule.Hom k
 `W` of `Spec H`, evaluation at `q` is an isomorphism from the invariants of `M ⊗[k] W` to the
 invariants of the stabilizer of `q` in `V ⊗[k] W`, where `V` is the fibre of `M` at `q`. The
 hypotheses are those of
-`TauCeti.IsRelativeHopfModule.inducedLift_bijective_of_isFiberProjection`. -/
+`TauCeti.IsRelativeHopfModule.bijOn_fixedSubcomodule_of_isFiberProjection`. -/
 noncomputable def fixedTensorFiberEquiv :
     letI := Comodule.Corestrict (M := W) f.toCoalgHom
     fixedSubcomodule k H (M ⊗[k] W) ≃ₗ[k] fixedSubcomodule k B (V ⊗[k] W) :=
@@ -133,26 +125,25 @@ theorem coe_fixedTensorFiberEquiv_apply (z : fixedSubcomodule k H (M ⊗[k] W)) 
     (fixedTensorFiberEquiv hfs hf hM W π hπ z : V ⊗[k] W) = π.toLinearMap.rTensor W z := by
   let := Comodule.Corestrict (M := W) f.toCoalgHom
   have : IsRelativeHopfModule k H A (M ⊗[k] W) := .tensor k H A M W
-  exact (coe_fixedFiberEquiv_apply hfs hf _ (π.rTensorCorestrict W) _ z).trans
-    (π.rTensorCorestrict_apply W z.val)
+  rw [fixedTensorFiberEquiv, coe_fixedFiberEquiv_apply, Comodule.Hom.rTensorCorestrict_apply]
 
 /-- **Equivariant points act through their value at `q`.** Let `Spec H` act on `W` through
 `p : H' → H`, and let `x : H' → A` be an equivariant point of `Spec H'`. Under the isomorphism
 `fixedTensorFiberEquiv`, the action of `x` on the invariants of `M ⊗[k] W` becomes the action of the
 value `q ∘ x` of `x` at `q` on the factor `W` of `V ⊗[k] W`. -/
-theorem coe_fixedTensorFiberEquiv_pointAction {W : Type*} [AddCommGroup W] [Module k W]
-    [Comodule k H W] {H' : Type*} [Semiring H'] [HopfAlgebra k H'] [Comodule k H' W]
+theorem coe_fixedTensorFiberEquiv_tensorPointsRepresentation {W : Type*} [AddCommGroup W]
+    [Module k W] [Comodule k H W] {H' : Type*} [Semiring H'] [Bialgebra k H'] [Comodule k H' W]
     {p : H' →ₐ[k] H}
     (hW : ∀ w : W, coact (R := k) (C := H) w =
       p.toLinearMap.lTensor W (coact (R := k) (C := H') w))
     {x : WithConv (H' →ₐ[k] A)} (hx : x ∈ ComoduleAlgebra.equivariantPoints p)
     (z : fixedSubcomodule k H (M ⊗[k] W)) :
-    (fixedTensorFiberEquiv hfs hf hM W π hπ
-        ⟨pointAction M W x z, pointAction_mem_fixedSubcomodule hW hx z.property⟩ : V ⊗[k] W) =
-      (basePointsRepresentation W (AlgHom.mapValue q x)).lTensor V
+    (fixedTensorFiberEquiv hfs hf hM W π hπ ⟨tensorPointsRepresentation M W x z,
+        tensorPointsRepresentation_mem_fixedSubcomodule hW hx z.property⟩ : V ⊗[k] W) =
+      tensorPointsRepresentation V W (AlgHom.mapValue q x)
         (fixedTensorFiberEquiv hfs hf hM W π hπ z : V ⊗[k] W) := by
   rw [coe_fixedTensorFiberEquiv_apply, coe_fixedTensorFiberEquiv_apply,
-    rTensor_pointAction hπ.map_smul]
+    Comodule.rTensor_tensorPointsRepresentation hπ.map_smul]
 
 end Tensor
 
