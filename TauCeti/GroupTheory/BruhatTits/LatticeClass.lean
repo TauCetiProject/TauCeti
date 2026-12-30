@@ -59,6 +59,8 @@ a tree, regular of degree `q + 1` when the residue field has `q` elements (*Tree
 
 * `TauCeti.LatticeClass.mk_eq_mk_iff`: two full lattices have the same class exactly when they
   are homothetic.
+* `TauCeti.LatticeClass.mk_eq_mk_iff_exists_zpow`: over a discrete valuation ring with
+  fraction field `K`, homothety amounts to scaling by a power of a fixed uniformizer.
 * `TauCeti.LatticeClass.smul_mk`: a linear automorphism acts on classes through representatives.
 * `TauCeti.LatticeClass.smulOfUnit_smul`: scalar automorphisms act trivially.
 * `MulAction.IsPretransitive (V ≃ₗ[K] V) (LatticeClass O K V)`: over a principal ideal domain,
@@ -184,6 +186,21 @@ theorem ind {p : LatticeClass O K V → Prop} (h : ∀ L, p (mk L)) (x : Lattice
 /-- Two full lattices have the same class exactly when they are homothetic. -/
 theorem mk_eq_mk_iff {L M : fullLattices O K V} : mk L = mk M ↔ ∃ a : Kˣ, a • M = L :=
   Quotient.eq.trans MulAction.mem_orbit_iff
+
+/-- Over a discrete valuation ring with fraction field `K`, let `π` be the image of a
+uniformizer `t`. Two full lattices have the same class exactly when one is an integral
+power of `π` times the other. -/
+theorem mk_eq_mk_iff_exists_zpow [IsFractionRing O K] [IsDomain O] [IsDiscreteValuationRing O]
+    {t : O} (ht : Irreducible t) {π : Kˣ} (hπ : (π : K) = algebraMap O K t)
+    {L M : fullLattices O K V} :
+    mk L = mk M ↔ ∃ n : ℤ, (L : Submodule O V) = π ^ n • (M : Submodule O V) := by
+  rw [mk_eq_mk_iff]
+  constructor
+  · rintro ⟨u, rfl⟩
+    obtain ⟨n, hn⟩ := Submodule.exists_smul_eq_zpow_smul (V' := V) ht hπ u
+    exact ⟨n, (SubMulAction.val_smul u M).trans (hn _)⟩
+  · rintro ⟨n, hn⟩
+    exact ⟨π ^ n, Subtype.ext ((SubMulAction.val_smul (π ^ n) M).trans hn.symm)⟩
 
 /-- Homothetic full lattices have the same class. -/
 @[simp]
