@@ -26,8 +26,11 @@ steps of the usual argument that measures the obstruction in the Galois cohomolo
 * If `y` in `G(L)` lifts `x`, then `γ ↦ y⁻¹ * γ(y)` is a `1`-cocycle of `Gal(L/k)` in `N(L)`. If it
   is the coboundary `γ ↦ b⁻¹ * γ(b)`, then `y * b⁻¹` is a rational point of `G` that lifts `x`.
 
-If every `1`-cocycle of a finite Galois extension of `k` in the points of `N` is a coboundary, then
-`G(k) → G'(k)` is therefore surjective.
+Therefore `G(k) → G'(k)` is surjective if `N` is smooth and, for every finite Galois extension `L`
+of `k`, every `1`-cocycle of `Gal(L/k)` in `N(L)` is a coboundary. The condition on cocycles alone
+is not enough. For example, let `f` be the Frobenius `x ↦ x ^ p` of `𝔾ₐ` over an imperfect field of
+characteristic `p`. Its kernel is not smooth and has only the trivial point over every field, so the
+condition on cocycles holds, but `f` is not surjective on rational points.
 
 The homomorphism `f` is given by a morphism `H ⟶ K` of coordinate Hopf algebras in the opposite
 direction.
@@ -37,8 +40,8 @@ direction.
 * `TauCeti.CommHopfAlgCat.exists_isGalois_mapDomain_eq_mapValue`: if the kernel is smooth, rational
   points lift over a finite Galois extension.
 * `TauCeti.CommHopfAlgCat.exists_mapDomain_eq_of_forall_exists_eq_inv_mul_mapValue`: a rational
-  point that lifts over `L` lifts over the base if the `1`-cocycles in the `L`-points of the kernel
-  are coboundaries.
+  point that lifts over a Galois extension `L` lifts over the base if the `1`-cocycles in the
+  `L`-points of the kernel are coboundaries.
 
 ## References
 
