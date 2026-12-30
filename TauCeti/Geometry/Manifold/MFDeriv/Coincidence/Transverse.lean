@@ -14,17 +14,20 @@ import TauCeti.Geometry.Manifold.MFDeriv.Coincidence
 # Finite transverse coincidences in complementary dimensions
 
 At a transverse coincidence of two maps, the derivative ranges together span the target tangent
-space. In complementary dimensions, rank–nullity and the dimension formula for the sum of
-the ranges force both kernels and the intersection of the ranges to be zero. This gives finiteness
-of the coincidence set for continuous maps from compact manifolds to a Hausdorff manifold.
+space. If the sum of the source dimensions is at most the target dimension, rank–nullity and the
+dimension formula for the sum of the ranges force both kernels and the intersection of the ranges
+to be zero. Thus every compact set of transverse coincidences is finite. For continuous maps from
+compact manifolds to a Hausdorff manifold, the whole coincidence set is compact.
 
 ## Main results
 
-* `TauCeti.finite_setOf_apply_eq_apply_of_transverse_mfderiv` gives finiteness of the pairs
-  of coincident parameters.
-* `TauCeti.finite_inter_range_of_transverse_mfderiv` gives finiteness of the intersection of the
-  two images. In particular, two transverse immersed circles in a surface meet in finitely
-  many points.
+* `IsCompact.finite_of_transverse_mfderiv` gives finiteness of a compact set of transverse
+  coincidences.
+* `Continuous.finite_setOf_apply_eq_apply_of_transverse_mfderiv` gives finiteness of the full
+  set of coincident pairs for continuous maps from compact manifolds to a Hausdorff manifold.
+* `Continuous.finite_inter_range_of_transverse_mfderiv` gives finiteness of the intersection of
+  the two images under the same hypotheses. In particular, two transverse immersed circles in a
+  surface meet in finitely many points.
 
 ## References
 
@@ -36,58 +39,71 @@ public section
 
 open Function Module Set
 
-namespace TauCeti
-
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {E₀ H₀ N₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace 𝕜 E₀] [FiniteDimensional 𝕜 E₀]
   [TopologicalSpace H₀] {I₀ : ModelWithCorners 𝕜 E₀ H₀}
-  [TopologicalSpace N₀] [ChartedSpace H₀ N₀] [CompactSpace N₀]
+  [TopologicalSpace N₀] [ChartedSpace H₀ N₀]
   {E₁ H₁ N₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [FiniteDimensional 𝕜 E₁]
   [TopologicalSpace H₁] {I₁ : ModelWithCorners 𝕜 E₁ H₁}
-  [TopologicalSpace N₁] [ChartedSpace H₁ N₁] [CompactSpace N₁]
+  [TopologicalSpace N₁] [ChartedSpace H₁ N₁]
   {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+  [TopologicalSpace M] [ChartedSpace H M]
   {f : N₀ → M} {g : N₁ → M}
 
-/-- Two continuous maps from compact manifolds to a Hausdorff manifold have finitely many
-coincidences if the source dimensions sum to the target dimension and the derivative ranges at
-each coincidence span the target tangent space. -/
-theorem finite_setOf_apply_eq_apply_of_transverse_mfderiv (hfc : Continuous f) (hgc : Continuous g)
-    (hdim : finrank 𝕜 E₀ + finrank 𝕜 E₁ = finrank 𝕜 E)
-    (hfg : ∀ a b, f a = g b → LinearMap.range (mfderiv I₀ I f a).toLinearMap ⊔
-      LinearMap.range (mfderiv I₁ I g b).toLinearMap = ⊤) :
-    {p : N₀ × N₁ | f p.1 = g p.2}.Finite := by
-  have hderiv (a : N₀) (b : N₁) (hab : f a = g b) :
-      Injective (mfderiv I₀ I f a) ∧ Injective (mfderiv I₁ I g b) ∧
-        Disjoint (LinearMap.range (mfderiv I₀ I f a).toLinearMap)
-          (LinearMap.range (mfderiv I₁ I g b).toLinearMap) := by
+/-- A compact set of coincidences is finite if the sum of the source dimensions is at most the
+target dimension and the derivative ranges at each pair in the set span the target tangent space. -/
+theorem IsCompact.finite_of_transverse_mfderiv {s : Set (N₀ × N₁)} (hs : IsCompact s)
+    (hsfg : ∀ p ∈ s, f p.1 = g p.2)
+    (hdim : finrank 𝕜 E₀ + finrank 𝕜 E₁ ≤ finrank 𝕜 E)
+    (hfg : ∀ p ∈ s, LinearMap.range (mfderiv I₀ I f p.1).toLinearMap ⊔
+      LinearMap.range (mfderiv I₁ I g p.2).toLinearMap = ⊤) :
+    s.Finite := by
+  have hderiv (p : N₀ × N₁) (hp : p ∈ s) :
+      Injective (mfderiv I₀ I f p.1) ∧ Injective (mfderiv I₁ I g p.2) ∧
+        Disjoint (LinearMap.range (mfderiv I₀ I f p.1).toLinearMap)
+          (LinearMap.range (mfderiv I₁ I g p.2).toLinearMap) := by
     -- Express both derivatives as linear maps to the common model of their target tangent spaces.
-    let Df : E₀ →ₗ[𝕜] E := (mfderiv I₀ I f a).toLinearMap
-    let Dg : E₁ →ₗ[𝕜] E := (mfderiv I₁ I g b).toLinearMap
+    let Df : E₀ →ₗ[𝕜] E := (mfderiv I₀ I f p.1).toLinearMap
+    let Dg : E₁ →ₗ[𝕜] E := (mfderiv I₁ I g p.2).toLinearMap
     change Injective Df ∧ Injective Dg ∧ Disjoint Df.range Dg.range
-    have hsup : Df.range ⊔ Dg.range = ⊤ := hfg a b hab
+    have hsup : Df.range ⊔ Dg.range = ⊤ := hfg p hp
     have hsum := Df.range.finrank_sup_add_finrank_inf_eq Dg.range
     rw [hsup, finrank_top] at hsum
     have hdimf := Df.finrank_range_add_finrank_ker
     have hdimg := Dg.finrank_range_add_finrank_ker
     simp only [← LinearMap.ker_eq_bot, disjoint_iff, ← Submodule.finrank_eq_zero]
     omega
-  exact finite_setOf_apply_eq_apply_of_disjoint_range_mfderiv hfc hgc
-    (fun a b hab ↦ (hderiv a b hab).1) (fun a b hab ↦ (hderiv a b hab).2.1)
-    (fun a b hab ↦ (hderiv a b hab).2.2)
+  exact hs.finite_of_disjoint_range_mfderiv hsfg
+    (fun p hp ↦ (hderiv p hp).1) (fun p hp ↦ (hderiv p hp).2.1) (fun p hp ↦ (hderiv p hp).2.2)
+
+namespace Continuous
+
+variable [CompactSpace N₀] [CompactSpace N₁] [T2Space M]
+
+/-- Two continuous maps from compact manifolds to a Hausdorff manifold have finitely many
+coincidences if the sum of the source dimensions is at most the target dimension and the derivative
+ranges at each coincidence span the target tangent space. -/
+theorem finite_setOf_apply_eq_apply_of_transverse_mfderiv (hfc : Continuous f) (hgc : Continuous g)
+    (hdim : finrank 𝕜 E₀ + finrank 𝕜 E₁ ≤ finrank 𝕜 E)
+    (hfg : ∀ a b, f a = g b → LinearMap.range (mfderiv I₀ I f a).toLinearMap ⊔
+      LinearMap.range (mfderiv I₁ I g b).toLinearMap = ⊤) :
+    {p : N₀ × N₁ | f p.1 = g p.2}.Finite :=
+  (isClosed_eq (hfc.comp continuous_fst)
+    (hgc.comp continuous_snd)).isCompact.finite_of_transverse_mfderiv (fun _ hp ↦ hp) hdim
+    (fun p hp ↦ hfg p.1 p.2 hp)
 
 /-- The images of continuous maps from compact manifolds to a Hausdorff manifold meet in
-finitely many points if the source dimensions sum to the target dimension and at each
-coincidence the derivative ranges span the target tangent space. -/
+finitely many points if the sum of the source dimensions is at most the target dimension and the
+derivative ranges at each coincidence span the target tangent space. -/
 theorem finite_inter_range_of_transverse_mfderiv (hfc : Continuous f) (hgc : Continuous g)
-    (hdim : finrank 𝕜 E₀ + finrank 𝕜 E₁ = finrank 𝕜 E)
+    (hdim : finrank 𝕜 E₀ + finrank 𝕜 E₁ ≤ finrank 𝕜 E)
     (hfg : ∀ a b, f a = g b → LinearMap.range (mfderiv I₀ I f a).toLinearMap ⊔
       LinearMap.range (mfderiv I₁ I g b).toLinearMap = ⊤) :
     (range f ∩ range g).Finite := by
-  refine ((finite_setOf_apply_eq_apply_of_transverse_mfderiv hfc hgc hdim hfg).image
+  refine ((hfc.finite_setOf_apply_eq_apply_of_transverse_mfderiv hgc hdim hfg).image
     (fun p ↦ f p.1)).subset ?_
   rintro _ ⟨⟨a, ha⟩, b, hb⟩
   exact ⟨(a, b), ha.trans hb.symm, ha⟩
 
-end TauCeti
+end Continuous
