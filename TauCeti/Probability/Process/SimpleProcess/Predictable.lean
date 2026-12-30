@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.StochasticInterval
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The elementary integral against a predictable process

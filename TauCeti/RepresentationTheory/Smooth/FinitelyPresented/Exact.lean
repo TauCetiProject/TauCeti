@@ -20,7 +20,9 @@ exact sequences `0 → ρ₁ → ρ → σ → 0` as finite presentation of modu
 ring, a smooth extension `ρ` of finitely presented `ρ₁` and `σ` is finitely presented, and a
 kernel of a surjection from a smooth representation of finite type onto a finitely presented one
 is of finite type. Over any commutative ring, quotients of finitely presented representations by
-subrepresentations of finite type are finitely presented.
+subrepresentations of finite type are finitely presented. Over a Noetherian ring, for a group with
+a compact open subgroup, finite direct sums of finitely presented representations are finitely
+presented, by splitting off one summand at a time.
 
 A compact induction `c-Ind_U^G τ` need not be projective, so the module-theoretic proofs do not
 apply verbatim. They go through because a map out of `c-Ind_U^G τ` lifts along a surjection
@@ -44,6 +46,9 @@ length by subrepresentations of finite type
   representation by a subrepresentation of finite type is finitely presented.
 * `Representation.IsFinitelyPresented.of_exact`: over a Noetherian ring, an extension of
   finitely presented representations that is smooth is finitely presented.
+* `Representation.isFinitelyPresented_directSum`: over a Noetherian ring, for a group with a
+  compact open subgroup, a finite direct sum of finitely presented representations is finitely
+  presented.
 
 ## References
 
@@ -289,6 +294,46 @@ theorem IsFinitelyPresented.of_exact [IsNoetherianRing A] [IsSmooth ρ] {f : Int
   exact isFinitelyPresented_iff_exists_surjective_finite_asModule_ker.2
     ⟨U, W, hU, hW, p, hp, finite_asModule_ker_of_finite_asModule_ker_comp
       (P := W.obj.ρ.compactInduction.toSubmodule) hp hf hfg h₁ hgpk⟩
+
+/-- **Finite direct sums of finitely presented representations are finitely presented**, over a
+Noetherian ring and for a group with a compact open subgroup, which makes the empty sum finitely
+presented. -/
+theorem isFinitelyPresented_directSum [IsNoetherianRing A] {ι : Type*} [Finite ι]
+    {V : ι → Type w} [∀ i, AddCommGroup (V i)] [∀ i, Module A (V i)]
+    {ρ : ∀ i, Representation A G (V i)} (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
+    (h : ∀ i, IsFinitelyPresented (ρ i)) : IsFinitelyPresented (directSum ρ) := by
+  classical
+  revert V
+  refine Finite.induction_empty_option (P := fun ι ↦ ∀ {V : ι → Type w}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module A (V i)] {ρ : ∀ i, Representation A G (V i)},
+    (∀ i, IsFinitelyPresented (ρ i)) → IsFinitelyPresented (directSum ρ)) ?_ ?_ ?_ ι
+  · -- Reindexing along an equivalence.
+    intro α β e ih V _ _ ρ h
+    exact (ih (V := fun a ↦ V (e a)) fun a ↦ h (e a)).of_equiv
+      (directSumEquivCongrLeft ρ e.symm).symm
+  · -- The empty sum is zero.
+    intro V _ _ ρ _
+    exact isFinitelyPresented_of_subsingleton hG
+  · -- Split off the summand of index `none`: `0 → ρ none → ⨁ ρ → ⨁ ρ ∘ some → 0` is exact.
+    intro α _ ih V _ _ ρ h
+    have (i : Option α) : IsSmooth (ρ i) := (h i).isSmooth
+    let e := DirectSum.lequivProdDirectSum (R := A) (α := V)
+    let g : IntertwiningMap (directSum ρ) (directSum fun a ↦ ρ (some a)) :=
+      { toLinearMap := (LinearMap.snd A _ _).comp e.toLinearMap
+        isIntertwining' := fun t ↦ LinearMap.ext fun x ↦ DFinsupp.ext fun a ↦ by
+          simp [e, directSum_apply] }
+    refine IsFinitelyPresented.of_exact (IntertwiningMap.lof_injective ρ none) (g := g)
+      (fun x ↦ ⟨fun hx ↦ ⟨x none, e.injective (Prod.ext ?_ ?_)⟩, ?_⟩)
+      (fun y ↦ ⟨e.symm (0, y), by simp [g]⟩) (h none) (ih fun a ↦ h (some a))
+    · simp [e]
+    · -- `g` is the second component of `e`, by its definition.
+      have hx' : (e x).2 = 0 := hx
+      rw [hx']
+      ext a
+      simp [e, DirectSum.lof_eq_of, DirectSum.of_eq_of_ne]
+    · rintro ⟨v, rfl⟩
+      ext a
+      simp [e, g, DirectSum.lof_eq_of, DirectSum.of_eq_of_ne]
 
 end Presentation
 

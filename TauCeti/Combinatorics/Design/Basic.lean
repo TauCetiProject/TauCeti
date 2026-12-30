@@ -42,6 +42,8 @@ equivalently `r = k`. Its incidence matrix commutes with `J` and is invertible o
 
 ## Main results
 
+* `Equiv.isTwoDesign_congr` and `Equiv.isSymmetricDesign_congr`: renaming the points and the
+  blocks along bijections preserves the parameters of a design.
 * `TauCeti.Design.IsTwoDesign.nontrivial_points`, `TauCeti.Design.IsTwoDesign.exists_inc_inc`,
   `TauCeti.Design.IsTwoDesign.exists_inc`, `TauCeti.Design.IsTwoDesign.exists_not_inc`: a
   `2`-design has at least two points, any two points lie on a common block, and every block
@@ -102,6 +104,42 @@ variable (inc) in
 /-- A symmetric design: a `2`-design with as many blocks as points. -/
 structure IsSymmetricDesign (v k ℓ : ℕ) : Prop extends IsTwoDesign inc v k ℓ where
   card_blocks_eq : Nat.card L = v
+
+section Congr
+
+variable {P' L' : Type*} {inc' : P' → L' → Prop}
+
+private theorem IsTwoDesign.of_equiv (h : IsTwoDesign inc v k ℓ) (e : P ≃ P') (f : L ≃ L')
+    (hef : ∀ p l, inc p l ↔ inc' (e p) (f l)) : IsTwoDesign inc' v k ℓ where
+  card_points := (Nat.card_congr e).symm.trans h.card_points
+  card_points_of_block l := by
+    rw [← h.card_points_of_block (f.symm l)]
+    exact (Nat.card_congr (e.subtypeEquiv fun p ↦ by simp [hef])).symm
+  card_pair p q hpq := by
+    rw [← h.card_pair (e.symm p) (e.symm q) (e.symm.injective.ne hpq)]
+    exact (Nat.card_congr (f.subtypeEquiv fun l ↦ by simp [hef])).symm
+  two_le := h.two_le
+  lt_card := h.lt_card
+  pos := h.pos
+
+/-- If two incidence relations correspond under a bijection `e` of the points and a bijection `f` of
+the blocks, then one is a `2`-`(v, k, ℓ)` design if and only if the other is. -/
+theorem _root_.Equiv.isTwoDesign_congr (e : P ≃ P') (f : L ≃ L')
+    (hef : ∀ p l, inc p l ↔ inc' (e p) (f l)) :
+    IsTwoDesign inc v k ℓ ↔ IsTwoDesign inc' v k ℓ :=
+  ⟨fun h ↦ h.of_equiv e f hef, fun h ↦ h.of_equiv e.symm f.symm fun p l ↦ by simp [hef]⟩
+
+/-- If two incidence relations correspond under a bijection `e` of the points and a bijection `f` of
+the blocks, then one is a symmetric `2`-`(v, k, ℓ)` design if and only if the other is. -/
+theorem _root_.Equiv.isSymmetricDesign_congr (e : P ≃ P') (f : L ≃ L')
+    (hef : ∀ p l, inc p l ↔ inc' (e p) (f l)) :
+    IsSymmetricDesign inc v k ℓ ↔ IsSymmetricDesign inc' v k ℓ :=
+  ⟨fun h ↦ ⟨(e.isTwoDesign_congr f hef).1 h.toIsTwoDesign,
+      (Nat.card_congr f).symm.trans h.card_blocks_eq⟩,
+    fun h ↦ ⟨(e.isTwoDesign_congr f hef).2 h.toIsTwoDesign,
+      (Nat.card_congr f).trans h.card_blocks_eq⟩⟩
+
+end Congr
 
 /-- The replication number `r = ℓ (v - 1) / (k - 1)` of a `2`-`(v, k, ℓ)` design. -/
 def replication (v k ℓ : ℕ) : ℕ := ℓ * (v - 1) / (k - 1)

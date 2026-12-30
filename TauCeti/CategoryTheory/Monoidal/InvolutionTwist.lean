@@ -125,6 +125,30 @@ omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 theorem oddPart_tensorUnit : oddPart R z (𝟙_ C) = 0 :=
   oddPart_eq_zero_of_app_eq_id R <| by simpa using NatTrans.IsMonoidal.unit (τ := z)
 
+/-- The product of the projection onto the odd part of `X ⊗ Y` and the one onto `X` tensor the odd
+part of `Y` is the projection onto the even part of `X` tensor the odd part of `Y`. -/
+theorem oddPart_tensor_comp_id_tensorHom (hz : z ≫ z = 𝟙 _) (X Y : C) :
+    oddPart R z (X ⊗ Y) ≫ (𝟙 X ⊗ₘ oddPart R z Y) =
+      (𝟙 X ⊗ₘ oddPart R z Y) - (oddPart R z X ⊗ₘ oddPart R z Y) := by
+  simp only [oddPart_tensor, Preadditive.add_comp, Linear.smul_comp, tensorHom_comp_tensorHom,
+    oddPart_comp_oddPart R hz, Category.id_comp, Category.comp_id]
+  module
+
+/-- A morphism from the unit object to `X ⊗ Y` has no component in the even part of `X` tensor the
+odd part of `Y`, since the unit object is even. -/
+theorem comp_id_tensorHom_oddPart (hz : z ≫ z = 𝟙 _) {X Y : C} (f : 𝟙_ C ⟶ X ⊗ Y) :
+    f ≫ (𝟙 X ⊗ₘ oddPart R z Y) = f ≫ (oddPart R z X ⊗ₘ oddPart R z Y) := by
+  rw [← sub_eq_zero, ← Preadditive.comp_sub, ← oddPart_tensor_comp_id_tensorHom R hz,
+    reassoc_of% oddPart_naturality R (z := z) f, oddPart_tensorUnit, Limits.zero_comp]
+
+/-- A morphism from `X ⊗ Y` to the unit object vanishes on the even part of `X` tensor the odd part
+of `Y`, since the unit object is even. -/
+theorem id_tensorHom_oddPart_comp (hz : z ≫ z = 𝟙 _) {X Y : C} (f : X ⊗ Y ⟶ 𝟙_ C) :
+    (𝟙 X ⊗ₘ oddPart R z Y) ≫ f = (oddPart R z X ⊗ₘ oddPart R z Y) ≫ f := by
+  rw [← sub_eq_zero, ← Preadditive.sub_comp, ← oddPart_tensor_comp_id_tensorHom R hz,
+    ← oddPart_naturality R (z := z) (𝟙 X ⊗ₘ oddPart R z Y), Category.assoc,
+    ← oddPart_naturality R (z := z) f, oddPart_tensorUnit, Limits.comp_zero, Limits.comp_zero]
+
 namespace AssociatorTwist
 
 omit [MonoidalPreadditive C] [MonoidalLinear R C] [NatTrans.IsMonoidal z] in

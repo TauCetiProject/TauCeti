@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
-public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Kernel
@@ -42,6 +41,8 @@ kernel is the ideal `I(U)` (Mathlib's `Scheme.IdealSheafData.ker_subschemeι_app
   `sectionMk_add`, `smul_sectionMk`);
 * `Scheme.IdealSheafData.sheafLift`: a morphism into `𝒪_X` whose sections lie in `I` factors
   through `I`;
+* `Scheme.Hom.app_eq_zero_of_mem_sections`: the sections of an ideal sheaf contained in the kernel
+  of a morphism pull back to zero along it;
 * `Scheme.IdealSheafData.isIso_sheafι_top`: the unit ideal sheaf, which cuts out the empty closed
   subscheme, is the whole structure sheaf;
 * `Scheme.IdealSheafData.isZero_sheaf_bot`: the zero ideal sheaf, which cuts out all of `X`, is the
@@ -390,17 +391,23 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}}
 
-/-- Sections of the ideal sheaf of a closed immersion are exactly the regular functions
-whose pullback to its source vanishes. -/
+/-- The sections of an ideal sheaf contained in the kernel of a morphism pull back to zero. -/
+lemma app_eq_zero_of_mem_sections (f : X ⟶ Y) {I : Y.IdealSheafData} (h : I ≤ f.ker)
+    {U : Y.Opens} {s : Γ(Y, U)} (hs : s ∈ I.sections U) : f.app U s = 0 := by
+  have hs' : f.imageι.app U s = 0 :=
+    f.ker.mem_sections_iff.mp (IdealSheafData.sections_mono h U hs)
+  rw [Scheme.Hom.congr_app f.toImage_imageι.symm U, Scheme.Hom.comp_app]
+  simp [hs']
+
+/-- Sections of the kernel ideal sheaf of a quasi-compact morphism are exactly the regular
+functions whose pullback to its source vanishes. -/
 @[simp]
-lemma mem_ker_sections_iff (f : X ⟶ Y) [IsClosedImmersion f]
+lemma mem_ker_sections_iff (f : X ⟶ Y) [QuasiCompact f]
     {U : Y.Opens} {s : Γ(Y, U)} :
     s ∈ f.ker.sections U ↔ f.app U s = 0 := by
-  rw [IdealSheafData.mem_sections_iff]
-  have hinj := (ConcreteCategory.bijective_of_isIso
-    (f.toImage.app (f.ker.subschemeι ⁻¹ᵁ U))).1
-  rw [← (map_eq_zero_iff _ hinj), ← CommRingCat.comp_apply, ← Scheme.Hom.comp_app]
-  have hfac : f.toImage ≫ f.ker.subschemeι = f := f.toImage_imageι
-  exact (congrArg (fun g : X ⟶ Y ↦ g.app U s = 0) hfac).to_iff
+  refine ⟨f.app_eq_zero_of_mem_sections le_rfl, fun hs ↦
+    IdealSheafData.mem_sections_of_forall_affineOpens fun V i ↦ ?_⟩
+  rw [f.ker_apply, RingHom.mem_ker, ← CommRingCat.comp_apply, f.naturality,
+    CommRingCat.comp_apply, hs, map_zero]
 
 end AlgebraicGeometry.Scheme.Hom

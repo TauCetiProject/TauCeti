@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.CentralTwist
+public import TauCeti.GroupTheory.CrossedCocycle.Twist
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -17,15 +18,18 @@ import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 The continuous crossed cocycles are the subtype cut out by continuity of the underlying map.
 Restriction along a continuous homomorphism, continuous equivariant change of coefficients and
-continuous central twists preserve this subtype. When every action orbit map on the coefficient
-group is continuous, the subtype is stable under gauge and inherits the gauge action. If the action
-factors through a discrete group, gauge also preserves the crossed cocycles that are trivial on an
-open subgroup.
+twists by continuous crossed cocycles, central or not, preserve this subtype. When every action
+orbit map on the coefficient group is continuous, the subtype is stable under gauge and inherits the
+gauge action. If the action factors through a discrete group, gauge also preserves the crossed
+cocycles that are trivial on an open subgroup.
 
 Without a topology on the coefficient group, a crossed cocycle on a topological group is locally
 constant if and only if its kernel is open
 (`TauCeti.CrossedCocycle.isLocallyConstant_iff_isOpen_ker`). If the action has open kernel, gauge
-preserves and reflects local constancy (`TauCeti.CrossedCocycle.isLocallyConstant_smul_iff`).
+preserves and reflects local constancy (`TauCeti.CrossedCocycle.isLocallyConstant_smul_iff`). If the
+action factors through a homomorphism `η : Γ →* Q`, then the homomorphism `γ ↦ (c γ, η γ)` to the
+semidirect product is locally constant if and only if `c` and `η` are
+(`TauCeti.CrossedCocycle.isLocallyConstant_toSemidirectHom_iff`).
 -/
 
 public section
@@ -62,6 +66,13 @@ theorem continuous_centralTwist [ContinuousMul H] {a : CrossedCocycle α.centerA
     (hc : Continuous c) (ha : Continuous a) : Continuous (c.centralTwist a) := by
   rw [funext (centralTwist_apply c a)]
   exact (continuous_subtypeVal.comp ha).mul hc
+
+/-- If `c` is a continuous crossed cocycle and `d` is one for the action twisted by `c`, then the
+crossed cocycle `γ ↦ d γ * c γ` is continuous. -/
+theorem continuous_twistEquiv [ContinuousMul H] {d : CrossedCocycle c.twistAction}
+    (hc : Continuous c) (hd : Continuous d) : Continuous (c.twistEquiv d) := by
+  rw [funext (twistEquiv_apply c d)]
+  exact hd.mul hc
 
 section Gauge
 
@@ -134,5 +145,17 @@ theorem isLocallyConstant_smul_iff (hβ : IsOpen (β.ker : Set Θ)) (h : N) :
     fun hc ↦ isLocallyConstant_smul hc hβ h⟩
 
 end LocallyConstant
+
+/-- The homomorphism `γ ↦ (c γ, η γ)` to the semidirect product is locally constant if and only if
+the crossed cocycle `c` and the homomorphism `η` are locally constant. -/
+theorem isLocallyConstant_toSemidirectHom_iff {Γ H Q : Type*} [Monoid Γ] [TopologicalSpace Γ]
+    [Group H] [Group Q] {β : Q →* MulAut H} {η : Γ →* Q} (c : CrossedCocycle (β.comp η)) :
+    IsLocallyConstant c.toSemidirectHom ↔ IsLocallyConstant c ∧ IsLocallyConstant η := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ ?_⟩
+  · simpa [Function.comp_def] using h.comp SemidirectProduct.left
+  · simpa [Function.comp_def] using h.comp SemidirectProduct.right
+  · convert (h.1.prodMk h.2).comp (SemidirectProduct.equivProd (φ := β)).symm using 1
+    exact funext fun γ ↦
+      SemidirectProduct.ext (c.left_toSemidirectHom γ) (c.right_toSemidirectHom γ)
 
 end TauCeti.CrossedCocycle

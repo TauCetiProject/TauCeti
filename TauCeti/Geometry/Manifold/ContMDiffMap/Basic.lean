@@ -14,7 +14,8 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 # Basic lemmas on bundled `C^n` maps
 
 This file evaluates Mathlib's basic bundled `C^n` maps (`ContMDiffMap.id`, `ContMDiffMap.const`,
-`ContMDiffMap.fst`, `ContMDiffMap.snd`, and `ContMDiffMap.prodMk`) pointwise, and defines the
+`ContMDiffMap.fst`, `ContMDiffMap.snd`, and `ContMDiffMap.prodMk`) pointwise, recovers a map into a
+product as the pair of its components (`ContMDiffMap.prodMk_fst_comp_snd_comp`), and defines the
 `C^n` function `e^{t f}` of a real `C^n` function `f` (`ContMDiffMap.expMul`), with inverse
 `e^{-t f}` (`ContMDiffMap.expMul_mul_expMul_neg`). A continuous map is a `C⁰` map
 (`ContMDiffMap.ofContinuous`), with the order written as the cast of the natural number `0`, and a
@@ -93,6 +94,12 @@ theorem coe_prodMk (f : C^n⟮J, N; I, M⟯) (g : C^n⟮J, N; I', M'⟯) :
 theorem prodMk_apply (f : C^n⟮J, N; I, M⟯) (g : C^n⟮J, N; I', M'⟯) (x : N) :
     f.prodMk g x = (f x, g x) :=
   rfl
+
+/-- A `C^n` map into a product is the pair of its two components. -/
+@[simp]
+theorem prodMk_fst_comp_snd_comp (u : C^n⟮J, N; I.prod I', M × M'⟯) :
+    (fst.comp u).prodMk (snd.comp u) = u :=
+  ext fun _ ↦ rfl
 
 /-- A continuous map as a `C⁰` map, with the order written as the cast of the natural number `0`,
 the form in which `TauCeti.CompactChartAtlas.CkHolderSpace 0` asks for it. -/

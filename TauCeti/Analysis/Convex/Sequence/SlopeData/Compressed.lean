@@ -30,6 +30,9 @@ construction applies to rational as well as real slopes.
 The expansion and compression reuse Mathlib's `Finsupp.toMultiset`, `Multiset.toFinsupp`
 and `Multiset.sort` rather than a separate run-length encoding algorithm.
 
+Transport along an order-preserving additive map uses `Finsupp.mapDomain` to add the
+lengths of segments whose slopes have equal images.
+
 ## References
 
 * N. Koblitz, *p-adic Numbers, p-adic Analysis, and Zeta-Functions*, Chapter IV §3.
@@ -146,6 +149,10 @@ theorem compress_initialHeight : d.compress.initialHeight = d.initialHeight := (
 theorem compress_lengths (m : Γ) :
     d.compress.lengths m = d.slopeMultiset.count m := (rfl)
 
+/-- The compressed length function records the entire multiset of unit slopes. -/
+theorem compress_lengths_eq_toFinsupp : d.compress.lengths = d.slopeMultiset.toFinsupp :=
+  Finsupp.ext d.compress_lengths
+
 end Compression
 
 variable (d : FiniteSlopeData Γ)
@@ -257,5 +264,67 @@ theorem heights_compress [AddCommMonoid Γ] (d : FiniteSlopeData Γ) :
   rw [FiniteCompressedSlopeData.heights_def, expand_compress]
 
 end FiniteSlopeData
+
+section Map
+
+variable {Γ Γ' Γ'' : Type*}
+
+namespace FiniteCompressedSlopeData
+
+section AddZeroClass
+
+variable [Preorder Γ] [Preorder Γ'] [Preorder Γ'']
+  [AddZeroClass Γ] [AddZeroClass Γ'] [AddZeroClass Γ'']
+  (d : FiniteCompressedSlopeData Γ) (f : Γ →+o Γ')
+
+/-- Transport the anchor height and collect the lengths over each image slope. -/
+noncomputable def map : FiniteCompressedSlopeData Γ' where
+  start := d.start
+  initialHeight := f d.initialHeight
+  lengths := d.lengths.mapDomain f
+
+@[simp] theorem map_start : (d.map f).start = d.start := (rfl)
+
+@[simp] theorem map_initialHeight : (d.map f).initialHeight = f d.initialHeight := (rfl)
+
+/-- Segments with equal image slopes contribute to a single length. -/
+@[simp] theorem map_lengths : (d.map f).lengths = d.lengths.mapDomain f := (rfl)
+
+@[simp] theorem map_id : d.map (OrderAddMonoidHom.id Γ) = d := by
+  ext <;> simp
+
+@[simp] theorem map_map (g : Γ' →+o Γ'') : (d.map f).map g = d.map (g.comp f) := by
+  apply FiniteCompressedSlopeData.ext <;> simp [Finsupp.mapDomain_comp]
+
+end AddZeroClass
+
+variable [LinearOrder Γ] [LinearOrder Γ'] [AddCommMonoid Γ] [AddCommMonoid Γ']
+  (d : FiniteCompressedSlopeData Γ) (f : Γ →+o Γ')
+
+/-- Expanding after transport gives the image of every unit slope, with repetitions. -/
+@[simp] theorem expand_map : (d.map f).expand = d.expand.map f := by
+  apply FiniteSlopeData.eq_of_slopeMultiset_eq (by simp) (by simp)
+  simp [Finsupp.toMultiset_map]
+
+/-- Transport acts pointwise on heights, including the infinite heights outside the domain. -/
+@[simp] theorem heights_map (n : ℕ) :
+    (d.map f).heights n = WithTop.map f (d.heights n) := by
+  rw [heights_def, expand_map, FiniteSlopeData.heights_map, heights_def]
+
+end FiniteCompressedSlopeData
+
+/-- Compressing a mapped sequence merges exactly the same slopes as mapping its compression. -/
+@[simp]
+theorem FiniteSlopeData.compress_map [Preorder Γ] [Preorder Γ'] [DecidableEq Γ] [DecidableEq Γ']
+    [AddCommMonoid Γ] [AddCommMonoid Γ'] (d : FiniteSlopeData Γ) (f : Γ →+o Γ') :
+    (d.map f).compress = d.compress.map f := by
+  apply FiniteCompressedSlopeData.ext
+  · simp
+  · simp
+  · rw [compress_lengths_eq_toFinsupp, slopeMultiset_map, FiniteCompressedSlopeData.map_lengths,
+      compress_lengths_eq_toFinsupp, Multiset.toFinsupp_eq_iff, ← Finsupp.toMultiset_map,
+      Multiset.toFinsupp_toMultiset]
+
+end Map
 
 end TauCeti

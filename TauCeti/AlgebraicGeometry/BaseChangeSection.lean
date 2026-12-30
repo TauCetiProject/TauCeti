@@ -21,7 +21,9 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 # Base change of a section of a scheme morphism
 
 A morphism `φ : T' ⟶ T` over `S` induces `φ × id_X : T' ×_S X ⟶ T ×_S X` (`baseChangeMap`).
-The base change of `T ×_S X` along `φ` is `T' ×_S X` (`pullbackFstBaseChangeIso`).
+The base change of `T ×_S X` along `φ` is `T' ×_S X` (`pullbackFstBaseChangeIso`), and for `S` over
+`B` the scheme `T ×_S (S ×_B X)` is the product of `X` and `T` over `B`
+(`isPullback_fiberProduct_fst`).
 A `T`-point `x : T ⟶ X` of `X` over `S` has a graph `T ⟶ T ×_S X`, a section of the
 projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change along morphisms
 `T' ⟶ T` over `S`, and form pullback squares with the induced morphisms
@@ -29,6 +31,8 @@ projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change al
 (`disjoint_range_graphSection_of_comp_eq`). A section `x₀` of `f` induces a section
 `baseChangeSection` on each base change `T ×_S X`: the graph of the `T`-point `T ⟶ S ⟶ X`
 (`basePoint`), so its projection formulas and naturality in `T` follow from those of graphs.
+A morphism over `S` carries the base point of a section to that of its image
+(`basePoint_comp_homMk`).
 Swapping the factors of a paired map yields the graph of its first component followed by base
 change along its second component (`lift_left_comp_pullbackSymmetry_hom`).
 Postcomposing a point with a monomorphism over the base also makes its graph a pullback
@@ -117,6 +121,13 @@ def pullbackFstBaseChangeIso (φ : T' ⟶ T) :
     pullback φ.left (pullback.fst T.hom f) ≅ pullback T'.hom f :=
   (IsPullback.of_hasPullback φ.left (pullback.fst T.hom f)).isoIsPullback _ _
     (isPullback_baseChangeMap f φ).flip
+
+/-- For `T` over `S`, the scheme `T ×_S (S ×_B X)` is the product of `X` and `T` over `B`. -/
+theorem isPullback_fiberProduct_fst {B : Scheme.{u}} (h : X ⟶ B) (g : S ⟶ B) (T : Over S) :
+    IsPullback (pullback.snd T.hom (pullback.fst g h) ≫ pullback.snd g h)
+      (pullback.fst T.hom (pullback.fst g h)) h (T.hom ≫ g) :=
+  (IsPullback.of_hasPullback T.hom (pullback.fst g h)).flip.paste_horiz
+    (IsPullback.of_hasPullback g h).flip
 
 /-- Under `pullbackFstBaseChangeIso`, the map `φ × id_X` is the projection to `T ×_S X`. -/
 @[reassoc (attr := simp)]
@@ -267,6 +278,16 @@ lemma basePoint_left (T : Over S) : (basePoint hx₀ T).left = T.hom ≫ x₀ :=
 lemma comp_basePoint {T' T : Over S} (φ : T' ⟶ T) : φ ≫ basePoint hx₀ T = basePoint hx₀ T' := by
   ext
   simp [Over.w_assoc φ]
+
+/-- A morphism `φ : X ⟶ Y` over `S` carries the base point of a section `x₀` of `X` to the base
+point of the section `x₀ ≫ φ` of `Y`. -/
+@[reassoc (attr := simp)]
+lemma basePoint_comp_homMk {Y : Scheme.{u}} {g : Y ⟶ S} (φ : X ⟶ Y) (hφ : φ ≫ g = f)
+    (T : Over S) :
+    basePoint hx₀ T ≫ Over.homMk (V := Over.mk g) φ hφ =
+      basePoint (x₀ := x₀ ≫ φ) (by rw [Category.assoc, hφ, hx₀]) T := by
+  ext
+  simp
 
 variable (f x₀)
 

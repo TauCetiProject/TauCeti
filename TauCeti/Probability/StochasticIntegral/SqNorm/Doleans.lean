@@ -71,15 +71,9 @@ expectation of `∫_{(s, t]} ‖V‖² dA` on `S`. -/
 theorem setLIntegral_eNorm_sq_doleansMeasureOfMono_Ioc_prod (s t : ι) {S : Set Ω}
     (hS : MeasurableSet S) :
     ∫⁻ p in Ioc s t ×ˢ S, ‖V p.1 p.2‖ₑ ^ 2 ∂P.doleansMeasureOfMono A
-      = ∫⁻ ω in S, ∫⁻ u in Ioc s t, ‖V u ω‖ₑ ^ 2 ∂stieltjesMeasureOfMono (A · ω) ∂P := by
-  have hm : MeasurableSet (Ioc s t ×ˢ S) := measurableSet_Ioc.prod hS
-  rw [← lintegral_indicator hm, ← lintegral_indicator hS]
-  refine (Measure.lintegral_doleansMeasureOfMono hA
-    ((hV.eNorm.pow_const 2).indicator hm)).trans (lintegral_congr fun ω ↦ ?_)
-  by_cases hω : ω ∈ S
-  · rw [indicator_of_mem hω, ← lintegral_indicator measurableSet_Ioc]
-    simp [indicator, hω]
-  · simp [hω]
+      = ∫⁻ ω in S, ∫⁻ u in Ioc s t, ‖V u ω‖ₑ ^ 2 ∂stieltjesMeasureOfMono (A · ω) ∂P :=
+  Measure.setLIntegral_doleansMeasureOfMono hA measurableSet_Ioc hS
+    (hV.eNorm.pow_const 2).restrict
 
 variable [OrderBot ι] {s t : ι}
   (hfin : ∫⁻ p in Ioc ⊥ t ×ˢ univ, ‖V p.1 p.2‖ₑ ^ 2 ∂P.doleansMeasureOfMono A ≠ ∞)

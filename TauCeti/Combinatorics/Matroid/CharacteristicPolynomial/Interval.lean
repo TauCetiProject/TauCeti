@@ -51,8 +51,7 @@ theorem characteristicPolynomial_restrict_contract_eq_sum [DecidableEq M.Flat] {
       ∑ H ∈ Icc F G,
         C (IncidenceAlgebra.mu ℤ F H) * X ^ ((M.eRk G).toNat - (M.eRk H).toNat) := by
   classical
-  have : ((M ↾ (G : Set α)) ／ (F : Set α)).Loopless :=
-    (G.isFlat.isFlat_restrict_iff.2 ⟨F.isFlat, hFG⟩).contract_loopless
+  have := Flat.restrict_contract_loopless F G
   have hF : M.eRk F ≠ ⊤ := eRk_ne_top_iff.2 (M.isRkFinite_set _)
   let e := Flat.iccOrderIso hFG
   have hbot : e ⟨F, le_rfl, hFG⟩ = ⊥ :=
@@ -135,8 +134,6 @@ theorem sum_reflect_characteristicPolynomial_restrict_mul_contract (M : Matroid 
       (M ↾ (F : Set α)).characteristicPolynomial.reflect (M.eRk F).toNat *
         (M ／ (F : Set α)).characteristicPolynomial = if M.eRank = 0 then 1 else 0 := by
   classical
-  have h : (⊥ : M.Flat) = ⊤ ↔ M.eRank = 0 := by
-    rw [eq_comm, ← Flat.eRk_eq_zero_iff, Flat.coe_top, eRk_ground]
-  simpa [h] using sum_reflect_characteristicPolynomial_mul (⊥ : M.Flat) ⊤
+  simpa [Flat.bot_eq_top_iff] using sum_reflect_characteristicPolynomial_mul (⊥ : M.Flat) ⊤
 
 end Matroid

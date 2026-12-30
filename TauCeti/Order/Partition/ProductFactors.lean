@@ -6,12 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+public import Mathlib.Data.Multiset.Fintype
+public import Mathlib.Order.Hom.Set
 public import TauCeti.Order.Partition.Finpartition
 import TauCeti.Algebra.BigOperators.Multiset.Filter
 import TauCeti.Data.Multiset.Fintype
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Nat.Choose.Monotone
 import TauCeti.Order.Atoms.Linked
+import TauCeti.Order.Hom.Set
 import TauCeti.Order.Partition.Atoms
+import TauCeti.Order.Partition.Equiv
+import TauCeti.Order.Partition.Fin
+import TauCeti.Order.Pi
 
 /-!
 # Products of partition lattices determine their factors
@@ -35,6 +43,11 @@ determines `#s ≥ 2`.
 * `OrderIso.map_card_eq_of_pi_finpartition`: the multisets of sizes agree if the sets are nonempty
   and the sums of their sizes agree.
 * `TauCeti.multiset_eq_of_orderIso_pi`: the same for the lattices of partitions of `Fin (b j)`.
+* `Finpartition.nonempty_orderIso_Iic_pi_iff`: the elements below a partition `σ` of a set with `n`
+  elements form the product of the lattices of partitions of `Fin i` over the parts `i` of a
+  partition `p` of `n` exactly when `p` consists of the block sizes of `σ`.
+* `OrderIso.nonempty_orderIso_Icc_pi_iff`: the same for an interval `[ρ, π]` in a preorder, if the
+  elements above `ρ` form the lattice of partitions of a set with `n` elements.
 
 ## References
 
@@ -47,6 +60,10 @@ determines `#s ≥ 2`.
   https://github.com/AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache-2.0), commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. The proof there counts, for each `k ≥ 2`, the elements
   of rank `k - 1` above `k.choose 2` atoms; the proof here uses only the atoms.
+* The comparison of block sizes in `Finpartition.nonempty_orderIso_Iic_pi_iff` and
+  `OrderIso.nonempty_orderIso_Icc_pi_iff` is adapted from
+  `IsExponentialStructure.expType_parts_eq_map_card` in the same file, which treats the intervals of
+  an exponential structure.
 -/
 
 public section
@@ -110,3 +127,43 @@ theorem TauCeti.multiset_eq_of_orderIso_pi {m m' : ℕ} (b : Fin m → ℕ) (c :
   simpa using e.map_card_eq_of_pi_finpartition
     (fun j => card_pos.1 (by simpa using hb j)) (fun j => card_pos.1 (by simpa using hc j))
     (by simpa using hsum)
+
+/-- In the lattice of partitions of a finite set `s` with `n` elements, the elements below `σ` form
+the product of the lattices of partitions of `Fin i` over the parts `i` of the partition `p` of `n`
+exactly when `p` consists of the block sizes of `σ`. -/
+@[simp]
+theorem Finpartition.nonempty_orderIso_Iic_pi_iff {β : Type*} [DecidableEq β] {s : Finset β}
+    {n : ℕ} (σ : Finpartition s) (hs : #s = n) (p : n.Partition) :
+    Nonempty (Set.Iic σ ≃o ((i : p.parts) → Finpartition (univ : Finset (Fin i)))) ↔
+      σ.parts.val.map card = p.parts := by
+  obtain ⟨k⟩ := σ.nonempty_orderIso_Iic_fin
+  have hσ : univ.val.map (fun B : σ.parts => #B.val) = σ.parts.val.map card := by
+    rw [univ_eq_attach, attach_val]
+    exact Multiset.attach_map_val' σ.parts.val card
+  refine ⟨fun ⟨g⟩ => ?_, fun h => ?_⟩
+  · have h := (k.symm.trans g).map_card_eq_of_pi_finpartition
+      (fun B => card_pos.1 (by simpa using σ.nonempty_of_mem_parts B.property))
+      (fun i => card_pos.1 (by simpa using p.parts_pos Multiset.coe_mem))
+      (by simp only [card_fin]
+          rw [sum_coe_sort σ.parts card, σ.sum_card_parts, hs, ← Multiset.sum_eq_sum_coe,
+            p.parts_sum])
+    simpa only [card_fin, Multiset.map_univ_coe, hσ] using h
+  · obtain ⟨τ, hτ⟩ := Function.exists_equiv_of_map_univ_eq
+      ((hσ.trans h).trans (Multiset.map_univ_coe p.parts).symm)
+    exact ⟨(k.trans (.piCongrRight fun B =>
+      Finpartition.congr (equivOfCardEq (by simpa using (congrFun hτ B).symm)))).trans
+      (OrderIso.piCongrLeft' (fun i : p.parts => Finpartition (univ : Finset (Fin i))) τ.symm).symm⟩
+
+/-- Let `e` be an isomorphism from the elements above `ρ` onto the lattice of partitions of a finite
+set `s` with `n` elements, and let `ρ ≤ π`. The interval `[ρ, π]` is the product of the lattices of
+partitions of `Fin i` over the parts `i` of the partition `p` of `n` exactly when `p` consists of
+the block sizes of `e π`. -/
+theorem OrderIso.nonempty_orderIso_Icc_pi_iff {α β : Type*} [Preorder α] [DecidableEq β] {ρ π : α}
+    {s : Finset β} {n : ℕ} (e : Set.Ici ρ ≃o Finpartition s) (hρπ : ρ ≤ π) (hs : #s = n)
+    (p : n.Partition) :
+    Nonempty (Set.Icc ρ π ≃o ((i : p.parts) → Finpartition (univ : Finset (Fin i)))) ↔
+      (e ⟨π, hρπ⟩).parts.val.map card = p.parts := by
+  let k : Set.Icc ρ π ≃o Set.Iic (e ⟨π, hρπ⟩) :=
+    (iicSubtypeIci ⟨π, hρπ⟩).symm.trans (e.subtypeEquiv fun _ => e.le_iff_le.symm)
+  rw [← Finpartition.nonempty_orderIso_Iic_pi_iff _ hs]
+  exact ⟨fun ⟨g⟩ => ⟨k.symm.trans g⟩, fun ⟨g⟩ => ⟨k.trans g⟩⟩
