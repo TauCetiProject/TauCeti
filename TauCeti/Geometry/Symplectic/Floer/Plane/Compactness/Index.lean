@@ -70,8 +70,10 @@ In the namespace `TauCeti.SymplecticForm`:
 * `exists_subseq_tendsto_floerPlanes_and_orbitConleyZehnderIndex_le`: limits of regular Floer planes
   of any index.
 * `exists_subseq_tendsto_floerPlanes_or_broken`: Floer planes of index one break at most once.
-* `exists_subseq_tendsto_floerPlanes_perturbation_positive_or_broken` and
-  `exists_subseq_tendsto_floerPlanes_perturbation_negative_or_broken`: the same for the PSS planes.
+* `exists_subseq_tendsto_floerPlanes_perturbation_positive_or_broken`: the same for the positive PSS
+  planes.
+* `exists_subseq_tendsto_floerPlanes_negative_or_broken`: the same for perturbations which are
+  `H(t) dt` on the end of the negative plane, such as that of the negative PSS planes.
 
 ## References
 
@@ -294,7 +296,7 @@ theorem exists_subseq_tendsto_floerPlanes_or_broken
     hdconv.comp_tendsto hψ.tendsto_atTop, .inr ⟨y, hy, g, σ, hCZ, hv, hvy, hbij, hg,
       hregEnd _ _ g hg hns, hker, hσ, hgconv, hgdconv⟩⟩
 
-/-! ### PSS planes -/
+/-! ### Positive PSS planes and planes with an output end -/
 
 /-- **Positive PSS planes of index one break at most once.** Let `F` be a finite-dimensional complex
 inner product space with the symplectic form `ω = Im ⟪·, ·⟫`. Let `H` be a smooth `1`-periodic
@@ -377,24 +379,25 @@ theorem exists_subseq_tendsto_floerPlanes_perturbation_positive_or_broken
     (contDiff_uncurry_perturbation (p := positive) hH hHs Complex.I) hJ hJc hreg hregEnd hx hindex
     hw hwx
 
-/-- **Negative PSS planes of index one break at most once.** Let `F` be a finite-dimensional complex
-inner product space with the symplectic form `ω = Im ⟪·, ·⟫`. Let `H` be a smooth `1`-periodic
-Hamiltonian with globally Lipschitz suspended vector field whose `1`-periodic orbits in a compact
-set `B` are nondegenerate. Let `J(z, x)` be smooth almost complex structures, compatible with `ω`,
-which on the part `s ≤ -T₀` of the end are `J_e(t, x)` in the end lift
-`φ⁻(s, t) = exp (-2π (s + i t))` of the negative plane.
+/-- **Floer planes of index one with an output end break at most once.** Let `F` be a
+finite-dimensional complex inner product space with the symplectic form `ω = Im ⟪·, ·⟫`. Let `H` be
+a `1`-periodic Hamiltonian with globally Lipschitz suspended vector field whose `1`-periodic orbits
+in a compact set `B` are nondegenerate. Let `K` be a smooth perturbation and `J(z, x)` smooth almost
+complex structures, compatible with `ω`, which on the part `s ≤ -T₀` of the end are `H(t) dt` and
+`J_e(t, x)` in the end lift `φ⁻(s, t) = exp (-2π (s + i t))` of the negative plane. For
+`K = negative.perturbation H` the Floer planes below are the negative PSS planes of `H`.
 
-Suppose that the linearized operators of the negative PSS planes of `H` in `B` of energy at most `E`
-are surjective (`hreg`), and so are those of the nonstationary connecting trajectories in `B` for
-the reversed data `(-H(-t, x), J_e(-t, x))` (`hregEnd`). These are the maps `z ↦ g(-z)` for the
+Suppose that the linearized operators of the Floer planes in `B` of energy at most `E` are
+surjective (`hreg`), and so are those of the nonstationary connecting trajectories in `B` for the
+reversed data `(-H(-t, x), J_e(-t, x))` (`hregEnd`). These are the maps `z ↦ g(-z)` for the
 connecting trajectories `g` of `(H, J_e)`: the end of the negative plane is read as a positive end,
 and `TauCeti.SymplecticForm.floerPlanes` is indexed by the action for the reversed Hamiltonian,
 which is the negative of the `H`-action.
 
-Let `x` be an orbit of `H` with `CZ(H, x) = dim_ℂ F - 1`, and let `w_n` be negative PSS planes of
-`H` in `B`, of energy at most `E`, whose loops along the end converge uniformly to `x` as
-`s → -∞`. Then a subsequence converges in `C¹`, locally uniformly on the plane, to a negative PSS
-plane `v` in `B` of energy at most `E`, and one of the following holds.
+Let `x` be an orbit of `H` with `CZ(H, x) = dim_ℂ F - 1`, and let `w_n` be Floer planes in `B`, of
+energy at most `E`, whose loops along the end converge uniformly to `x` as `s → -∞`. Then a
+subsequence converges in `C¹`, locally uniformly on the plane, to a Floer plane `v` in `B` of energy
+at most `E`, and one of the following holds.
 
 * The loops of `v` along the end converge uniformly to `x`.
 * There is an orbit `y` of `H` with `CZ(H, x) + 1 = CZ(H, y)` such that the loops of `v` converge to
@@ -405,23 +408,29 @@ plane `v` in `B` of energy at most `E`, and one of the following holds.
   subsequence.
 
 The pairs `(v, g)` are the terms of the coefficient at `x` of the Floer differential of the chain
-that counts the rigid negative PSS planes, the unit cycle of Floer homology. -/
-theorem exists_subseq_tendsto_floerPlanes_perturbation_negative_or_broken
-    (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : Periodic H 1)
-    (hHs : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hB : IsCompact B)
+that counts the rigid Floer planes by their outputs, for `K = negative.perturbation H` the unit
+cycle of Floer homology. -/
+theorem exists_subseq_tendsto_floerPlanes_negative_or_broken
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hKH : ∀ w x, w ≠ 0 → (negative.endCoord w).re ≤ -T₀ →
+      K w x = H (negative.endCoord w).im x • negative.endAngularForm w)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H)) (hB : IsCompact B)
     (hJeq : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2)
     {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hnd : ∀ y : ℝ → F, Periodic y 1 →
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
       IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJc : ∀ z x, ω.Compatible (J z x)) {E : ℝ}
-    (hreg : ∀ b, ∀ u ∈ ω.floerPlanes (negative.perturbation H) J (fun t x ↦ -H (-t) x) B E b,
+    (hreg : ∀ b, ∀ u ∈ ω.floerPlanes K J (fun t x ↦ -H (-t) x) B E b,
       Surjective (ω.floerConformalSobolevOperator univ cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u))
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u))
     (hregEnd : ∀ y₀ y₁ v,
       ω.IsConnectingTrajectory (fun t x ↦ -H (-t) x) (fun t ↦ Je (-t)) B y₀ y₁ v →
       (∃ s t, v (s, t) ≠ v (0, t)) →
@@ -429,32 +438,29 @@ theorem exists_subseq_tendsto_floerPlanes_perturbation_negative_or_broken
         (fun w y ↦ (Je (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun w x ↦ -H (-w.2) x) v))
     {x : ℝ → F} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hindex : ω.orbitConleyZehnderIndex (hHs.of_le (by simp))
+    (hindex : ω.orbitConleyZehnderIndex hHs
       (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) = Module.finrank ℂ F - 1)
     {w : ℕ → ℝ × ℝ → F}
-    (hw : ∀ n, w n ∈ ω.floerPlanes (negative.perturbation H) J (fun t x ↦ -H (-t) x) B E
-      (-ω.hamiltonianAction H x))
+    (hw : ∀ n, w n ∈ ω.floerPlanes K J (fun t x ↦ -H (-t) x) B E (-ω.hamiltonianAction H x))
     (hwx : ∀ n, TendstoUniformly
       (fun s t ↦ (w n ∘ realChart negative.cylindricalEndLift) (s, t)) x atBot) :
     ∃ (φ : ℕ → ℕ) (v : ℝ × ℝ → F), StrictMono φ ∧
       TendstoLocallyUniformly (fun n ↦ w (φ n)) v atTop ∧
       TendstoLocallyUniformly (fun n ↦ fderiv ℝ (w (φ n))) (fderiv ℝ v) atTop ∧
-      ((v ∈ ω.floerPlanes (negative.perturbation H) J (fun t x ↦ -H (-t) x) B E
-          (-ω.hamiltonianAction H x) ∧
+      ((v ∈ ω.floerPlanes K J (fun t x ↦ -H (-t) x) B E (-ω.hamiltonianAction H x) ∧
         TendstoUniformly (fun s t ↦ (v ∘ realChart negative.cylindricalEndLift) (s, t)) x atBot) ∨
       ∃ (y : ℝ → F) (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
           (g : ℝ × ℝ → F) (σ : ℕ → ℝ),
-        ω.orbitConleyZehnderIndex (hHs.of_le (by simp))
+        ω.orbitConleyZehnderIndex hHs
           (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) + 1 =
-          ω.orbitConleyZehnderIndex (hHs.of_le (by simp))
+          ω.orbitConleyZehnderIndex hHs
             (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) ∧
-        v ∈ ω.floerPlanes (negative.perturbation H) J (fun t x ↦ -H (-t) x) B E
-          (-ω.hamiltonianAction H y) ∧
+        v ∈ ω.floerPlanes K J (fun t x ↦ -H (-t) x) B E (-ω.hamiltonianAction H y) ∧
         TendstoUniformly (fun s t ↦ (v ∘ realChart negative.cylindricalEndLift) (s, t)) y atBot ∧
         Bijective (ω.floerConformalSobolevOperator univ cylindricalWeight
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-          (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v) ∧
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v) ∧
         ω.IsConnectingTrajectory H Je B x y g ∧
         Surjective (ω.floerSobolevOperator 2
           (fun w y ↦ (Je (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
@@ -468,7 +474,6 @@ theorem exists_subseq_tendsto_floerPlanes_perturbation_negative_or_broken
         TendstoLocallyUniformly
           (fun n z ↦ fderiv ℝ (w (φ n) ∘ realChart negative.cylindricalEndLift) (z + (-σ n, 0)))
           (fderiv ℝ g) atTop) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   -- As the limit of periodic loops, `x` is periodic.
   have hxp : Periodic x 1 :=
     periodic_of_tendsto_comp_realChart_cylindricalEndLift _ (hwx 0).tendsto_at
@@ -477,17 +482,16 @@ theorem exists_subseq_tendsto_floerPlanes_perturbation_negative_or_broken
   have hx' := ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField hx
   -- Reversing time negates the Conley–Zehnder index and the action.
   have hCZ {z : ℝ → F} (hz : Continuous z) (hzp : Periodic z 1) :=
-    ω.orbitConleyZehnderIndex_comp_neg (hHs.of_le (hle (n := 2))) hH hz hzp
+    ω.orbitConleyZehnderIndex_comp_neg hHs hH hz hzp
   have hxc := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   rw [← ω.hamiltonianAction_comp_neg hH hxp] at hw ⊢
-  rw [perturbation_negative] at hreg hw ⊢
-  -- So the planes are positive PSS planes of index one for the reversed data.
+  -- So the planes have index one for the reversed data on the end of the positive plane.
   obtain ⟨φ, v, hφ, hconv, hdconv, h⟩ :=
-    exists_subseq_tendsto_floerPlanes_perturbation_positive_or_broken (T₀ := T₀)
-      (Je := fun t ↦ Je (-t)) hω hH' hHs.uncurry_neg_comp_neg hB
+    exists_subseq_tendsto_floerPlanes_or_broken (T₀ := T₀) (Je := fun t ↦ Je (-t)) hω
+      (eq_smul_endAngularForm_positive_of_negative hKH) hH' hHs.uncurry_neg_comp_neg hB
       (fun _ hζ ↦ apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ) hL'
-      (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
-        (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hreg hregEnd (x := fun t ↦ x (-t)) hx'
+      (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH hnd)
+      hKs hKt hJ hJc hreg hregEnd (x := fun t ↦ x (-t)) hx'
       ((hCZ hxc hxp).trans (by rw [hindex, neg_sub])) hw
       fun n ↦ tendstoUniformly_comp_realChart_negative_iff.1 (hwx n)
   refine ⟨φ, v, hφ, hconv, hdconv,

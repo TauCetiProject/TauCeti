@@ -123,26 +123,6 @@ theorem cylinderBreakingFilter_inr (y : {y : ω.periodicOrbitsIn Hp B // y ≠ z
   rw [cylinderBreakingFilter, Equiv.symm_apply_apply, ← hc,
     Flow.passingFilter_apply fun e ↦ tendsto_atTop_add_const_left _ e tendsto_id]
 
-/-- The sets of a breaking filter, in terms of a basis `s` of the filter `l` of times. -/
-private theorem mem_comap_nhds_inf_passingFilter_iff {xm xp : ℝ → V} {v g : C(ℝ × ℝ, V)}
-    {l : Filter ℝ} {s : ℝ → Set ℝ} (hl : l.HasBasis (fun _ ↦ True) s)
-    {S : Set (ω.connectingCylinderSpace J Ks Kt B xm xp)} :
-    S ∈ comap Subtype.val (𝓝 v ⊓ (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter l g) ↔
-      ∃ U ∈ 𝓝 v, ∃ W ∈ 𝓝 g, ∃ ρ, ∀ w : ω.connectingCylinderSpace J Ks Kt B xm xp, w.val ∈ U →
-        ∀ σ ∈ s ρ, translationFlow ((1, 0) : ℝ × ℝ) σ w.val ∈ W → w ∈ S := by
-  constructor
-  · rintro ⟨T, hT, hTS⟩
-    obtain ⟨U, hU, W', hW', rfl⟩ := mem_inf_iff.1 hT
-    obtain ⟨W, hW, A, hA, h⟩ := Flow.mem_passingFilter_iff.1 hW'
-    obtain ⟨ρ, -, hρ⟩ := hl.mem_iff.1 hA
-    exact ⟨U, hU, W, hW, ρ, fun w hw σ hσ hσw ↦ hTS ⟨hw, h _ σ (hρ hσ) hσw⟩⟩
-  · rintro ⟨U, hU, W, hW, ρ, h⟩
-    refine ⟨_, inter_mem_inf hU (Flow.mem_passingFilter_iff.2
-      ⟨W, hW, s ρ, hl.mem_of_mem trivial, fun u σ hσ hσu ↦ ⟨σ, hσ, hσu⟩⟩ :
-        {u | ∃ σ ∈ s ρ, translationFlow ((1, 0) : ℝ × ℝ) σ u ∈ W} ∈ _), ?_⟩
-    rintro w ⟨hw, σ, hσ, hσw⟩
-    exact h w hw σ hσ hσw
-
 /-- **The cylinders close to breaking at `-∞`.** A set of Floer cylinders from `x` to `z` belongs to
 the filter of the cylinder broken into the trajectory `g` of `(H₋, J₋)` and the cylinder `v` if and
 only if, for some neighbourhoods `U` of `v` and `W` of `g` in the compact-open topology and some
@@ -155,8 +135,9 @@ theorem mem_cylinderBreakingFilter_inl_iff {y : {y : ω.periodicOrbitsIn Hm B //
         (.inl ⟨y, Quotient.mk _ g, connectingCylinderSpaceEquiv v⟩) ↔
       ∃ U ∈ 𝓝 v.val, ∃ W ∈ 𝓝 g.val, ∃ ρ, ∀ w : ω.connectingCylinderSpace J Ks Kt B x z,
         w.val ∈ U → ∀ σ ≤ ρ, translationFlow ((1, 0) : ℝ × ℝ) σ w.val ∈ W → w ∈ S := by
-  rw [cylinderBreakingFilter_inl, mem_comap_nhds_inf_passingFilter_iff atBot_basis]
-  simp only [mem_Iic]
+  rw [cylinderBreakingFilter_inl, ← comap_id (f := Flow.passingFilter _ _ _),
+    Flow.mem_comap_nhds_inf_comap_passingFilter_iff atBot_basis]
+  simp only [mem_Iic, id]
 
 /-- **The cylinders close to breaking at `+∞`.** A set of Floer cylinders from `x` to `z` belongs to
 the filter of the cylinder broken into the cylinder `v` and the trajectory `g` of `(H₊, J₊)` if and
@@ -170,8 +151,9 @@ theorem mem_cylinderBreakingFilter_inr_iff {y : {y : ω.periodicOrbitsIn Hp B //
         (.inr ⟨y, connectingCylinderSpaceEquiv v, Quotient.mk _ g⟩) ↔
       ∃ U ∈ 𝓝 v.val, ∃ W ∈ 𝓝 g.val, ∃ ρ, ∀ w : ω.connectingCylinderSpace J Ks Kt B x z,
         w.val ∈ U → ∀ σ ≥ ρ, translationFlow ((1, 0) : ℝ × ℝ) σ w.val ∈ W → w ∈ S := by
-  rw [cylinderBreakingFilter_inr, mem_comap_nhds_inf_passingFilter_iff atTop_basis]
-  simp only [mem_Ici, ge_iff_le]
+  rw [cylinderBreakingFilter_inr, ← comap_id (f := Flow.passingFilter _ _ _),
+    Flow.mem_comap_nhds_inf_comap_passingFilter_iff atTop_basis]
+  simp only [mem_Ici, ge_iff_le, id]
 
 /-- **Convergence to a cylinder broken at `-∞`.** Let `y ≠ x` be an orbit of `H₋`, let `g` be a
 connecting trajectory of `(H₋, J₋)` from `x` to `y` and `v` a Floer cylinder from `y` to `z`. If
@@ -229,11 +211,8 @@ theorem interior_mem_cylinderBreakingFilter {b : ω.BrokenCylinderSpace J Ks Kt 
       (𝓝 v ⊓ (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter l g)) :
       interior S ∈ comap Subtype.val
         (𝓝 v ⊓ (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter l g) := by
-    obtain ⟨T, hT, hTS⟩ := h
-    obtain ⟨U, hU, W, hW, rfl⟩ := mem_inf_iff.1 hT
-    exact ⟨_, inter_mem_inf (interior_mem_nhds.2 hU) (Flow.interior_mem_passingFilter hW),
-      interior_maximal ((preimage_mono (inter_subset_inter interior_subset interior_subset)).trans
-        hTS) ((isOpen_interior.inter isOpen_interior).preimage continuous_subtypeVal)⟩
+    rw [← comap_id (f := Flow.passingFilter _ _ _)] at h ⊢
+    exact Flow.interior_mem_comap_nhds_inf_comap_passingFilter continuous_subtypeVal continuous_id h
   induction b using BrokenCylinderSpace.induction with
   | inl y g v => rw [cylinderBreakingFilter_inl] at hS ⊢; exact key hS
   | inr y v g => rw [cylinderBreakingFilter_inr] at hS ⊢; exact key hS
@@ -284,10 +263,9 @@ private theorem exists_tendstoLocallyUniformly_of_tendsto_passingFilter {xm xp :
       Tendsto (fun p ↦ p.1.2) l' k ∧ Tendsto Prod.snd l' k ∧
       TendstoLocallyUniformly (fun p z ↦ p.1.1.val (z + (p.1.2, 0))) g l' ∧
       TendstoLocallyUniformly (fun p z ↦ p.1.1.val (z + (p.2, 0))) g' l' := by
-  obtain ⟨l₁, _, hl₁, hσ, hg₁⟩ := Flow.exists_neBot_of_tendsto_passingFilter hg
-  obtain ⟨l₂, _, hl₂, hτ, hg₂⟩ := Flow.exists_neBot_of_tendsto_passingFilter (hg'.comp hl₁)
-  exact ⟨l₂, inferInstance, hσ.comp hl₂, hτ,
-    by simpa using ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 (hg₁.comp hl₂),
+  obtain ⟨l', _, -, hσ, hτ, hg₁, hg₂⟩ := Flow.exists_neBot_of_tendsto_passingFilter₂ hg hg'
+  exact ⟨l', inferInstance, hσ, hτ,
+    by simpa using ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 hg₁,
     by simpa using ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 hg₂⟩
 
 end Filter
