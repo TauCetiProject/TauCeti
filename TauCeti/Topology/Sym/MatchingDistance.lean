@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Dist
 public import TauCeti.Data.Sym.Basic
 public import TauCeti.Topology.MetricSpace.Orbit.Quotient
 import TauCeti.GroupTheory.Perm.DomMulAct
+import TauCeti.GroupTheory.Perm.FiberSubgroup
 
 /-!
 # Quadratic matching distance on unordered tuples
@@ -36,10 +37,9 @@ have the same underlying unordered tuple. -/
 theorem mk_toLp_eq_mk_toLp_iff {p : ℝ≥0∞} {f g : Fin n → α} :
     (⟦toLp p f⟧ : orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp p fun _ : Fin n ↦ α)) =
       ⟦toLp p g⟧ ↔ ofFn f = ofFn g := by
-  rw [Quotient.eq, orbitRel_apply, mem_orbit_iff, eq_comm (a := ofFn f), ofFn_eq_ofFn_iff,
-    DomMulAct.mk.symm.exists_congr_left]
-  simp only [← toLp_smul, DomMulAct.perm_smul_eq_comp, (toLp_injective p).eq_iff,
-    Equiv.symm_symm, Equiv.symm_apply_apply]
+  rw [Quotient.eq, orbitRel_apply, eq_comm (a := ofFn f), ofFn_eq_ofFn_iff,
+    ← TauCeti.mem_orbit_domMulAct_iff]
+  simp only [mem_orbit_iff, ← toLp_smul, (toLp_injective p).eq_iff]
 
 section
 
