@@ -44,8 +44,6 @@ associated).
   minimal prime is zero.
 * `Ideal.comap_mem_minimalPrimes_of_ringEquiv`, `minimalPrimes.equivOfRingEquiv`: a ring
   isomorphism `A ≃+* B` identifies the minimal primes of `A` with those of `B`.
-* `Ideal.map_quotientMk_mem_minimalPrimes`: a minimal prime over `I` maps to a minimal prime of the
-  quotient by `I`.
 * `Ideal.exists_mem_minimalPrimes_liesOver`: an ideal lying over a prime `p` has a minimal prime
   lying over `p`.
 * `Ideal.minimalPrimes_span_singleton_mul`: in a domain, the minimal primes over the ideal of a
@@ -102,14 +100,6 @@ theorem comap_mem_minimalPrimes_of_ringEquiv {A B : Type*} [CommSemiring A] [Com
       hq (Ideal.mem_comap.mp hy)
   simpa only [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply] using
     hp.2 ⟨Ideal.comap_isPrime q _, bot_le⟩ hle (Ideal.mem_comap.mp hx)
-
-/-- The image in `S ⧸ I` of a minimal prime over `I` is a minimal prime of `S ⧸ I`. -/
-theorem map_quotientMk_mem_minimalPrimes {S : Type*} [CommRing S] {I P : Ideal S}
-    (hP : P ∈ I.minimalPrimes) : P.map (Quotient.mk I) ∈ minimalPrimes (S ⧸ I) := by
-  have h : P.map (Quotient.mk I) ∈ (I.map (Quotient.mk I)).minimalPrimes := by
-    rw [minimalPrimes_map_of_surjective Quotient.mk_surjective, mk_ker, sup_idem]
-    exact Set.mem_image_of_mem _ hP
-  rwa [map_quotient_self] at h
 
 /-- An ideal `P` lying over a prime `p` has a minimal prime lying over `p`. -/
 theorem exists_mem_minimalPrimes_liesOver {R S : Type*} [CommSemiring R] [CommSemiring S]

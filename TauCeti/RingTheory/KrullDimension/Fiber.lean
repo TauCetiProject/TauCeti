@@ -321,7 +321,10 @@ theorem height_le_height_of_mem_minimalPrimes_map (p : Ideal R) (P : Ideal S) [P
     [P.LiesOver p] [IsNoetherianRing (Localization.AtPrime P)]
     (hP : P ∈ (p.map (algebraMap R S)).minimalPrimes) : P.height ≤ p.height := by
   have := isPrime_map_quotientMk_of_isPrime hP.1.2
-  simpa [height_eq_zero_iff.mpr (map_quotientMk_mem_minimalPrimes hP)] using
+  have h : P.map (Quotient.mk (p.map (algebraMap R S))) ∈ minimalPrimes _ := by
+    simpa only [map_bot] using
+      map_quotientMk_mem_minimalPrimes_map (I := (⊥ : Ideal R)) (by rwa [map_bot, bot_sup_eq])
+  simpa [height_eq_zero_iff.mpr h] using
     height_le_height_add_height_map_quotientMk p P
 
 /-- Let `S` be an `R`-algebra satisfying going down and `P` a prime of `S` lying over `p` with `S_P`
