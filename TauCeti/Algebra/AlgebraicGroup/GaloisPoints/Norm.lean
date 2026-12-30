@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Group.Hom.Lift
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Galois.Trace
 
@@ -49,11 +50,12 @@ variable {R H : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [IsScalarTower R K L] [Coalgebra.IsCocomm R H] [FiniteDimensional K L] [IsGalois K L]
 
 /-- The product of the Galois conjugates of a point comes from a point with values in `K`. -/
-private theorem prod_mapValue_mem_mrange (t : WithConv (H →ₐ[R] L)) :
-    ∏ γ : Gal(L/K), mapValue ((γ : L →ₐ[K] L).restrictScalars R) t ∈
-      MonoidHom.mrange (mapValue (H := H) (IsScalarTower.toAlgHom R K L)) := by
-  refine (mem_mrange_mapValue_toAlgHom_iff K).2 fun δ ↦ ?_
-  rw [map_prod]
+private theorem prod_mapValue_mem_range (t : WithConv (H →ₐ[R] L)) :
+    (∏ γ : Gal(L/K), mapValue (H := H) ((γ : L →ₐ[K] L).restrictScalars R)) t ∈
+      Set.range (mapValue (H := H) (IsScalarTower.toAlgHom R K L)) := by
+  rw [← MonoidHom.coe_mrange, SetLike.mem_coe, mem_mrange_mapValue_toAlgHom_iff]
+  intro δ
+  rw [_root_.prod_apply, map_prod]
   refine Fintype.prod_equiv (Equiv.mulLeft δ) _ _ fun γ ↦ ?_
   rw [mapValue_mapValue]
   exact congrArg (mapValue · t) (AlgHom.ext fun x ↦ by simp)
@@ -63,20 +65,15 @@ private theorem prod_mapValue_mem_mrange (t : WithConv (H →ₐ[R] L)) :
 norm `T(L) → T(K)` sends `t` to the product of its conjugates under `Gal(L/K)`; see
 `TauCeti.mapValue_galoisNorm`. -/
 noncomputable def galoisNorm : WithConv (H →ₐ[R] L) →* WithConv (H →ₐ[R] K) :=
-  (MulEquiv.ofLeftInverse' (mapValue (H := H) (IsScalarTower.toAlgHom R K L))
-      (Function.leftInverse_invFun
-        (mapValue_injective (algebraMap K L).injective))).symm.toMonoidHom.comp
-    ((∏ γ : Gal(L/K), mapValue (H := H) ((γ : L →ₐ[K] L).restrictScalars R)).codRestrict _
-      fun t ↦ by rw [_root_.prod_apply]; exact prod_mapValue_mem_mrange K t)
+  (∏ γ : Gal(L/K), mapValue (H := H) ((γ : L →ₐ[K] L).restrictScalars R)).codLift
+    (mapValue (IsScalarTower.toAlgHom R K L)) (mapValue_injective (algebraMap K L).injective)
+    (prod_mapValue_mem_range K)
 
 /-- In `T(L)`, the norm of `t` is the product of the conjugates of `t`. -/
 theorem mapValue_galoisNorm (t : WithConv (H →ₐ[R] L)) :
     mapValue (IsScalarTower.toAlgHom R K L) (galoisNorm K t) =
       ∏ γ : Gal(L/K), mapValue ((γ : L →ₐ[K] L).restrictScalars R) t := by
-  rw [galoisNorm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← MonoidHom.coe_mrangeRestrict,
-    ← MulEquiv.ofLeftInverse'_apply _ (Function.leftInverse_invFun
-      (mapValue_injective (algebraMap K L).injective)), MulEquiv.apply_symm_apply,
-    MonoidHom.codRestrict_apply, Subtype.coe_mk, _root_.prod_apply]
+  rw [galoisNorm, MonoidHom.comp_codLift_apply, _root_.prod_apply]
 
 /-- The lemma `TauCeti.mapValue_galoisNorm` in the form for `simp`, which unfolds
 `AlgHom.mapValue`. -/

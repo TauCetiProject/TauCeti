@@ -319,14 +319,13 @@ theorem ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterat
       (Algebra.normUnits (Breve E) : Lˣ →* (Breve E)ˣ)).ker : Set Lˣ) ⊆
       Set.range (MonoidHom.commutatorMap (Units.map (φ : L →* L))^[n]) := by
   intro x hx
-  have hx1 : valuation (Breve E) (Algebra.norm (Breve E) (x : L)) = 1 := by
+  let v := valuation (Breve E)
+  let u : 𝒪[Breve E]ˣ := v.valuationSubring.unitGroupMulEquiv ⟨Algebra.normUnits (Breve E) x,
+    (v.mem_unitGroup_iff _ _).2 (v.normalizedValuation_eq_one_iff.mp hx)⟩
+  have hu : Algebra.norm (Breve E) (x : L) = algebraMap 𝒪[Breve E] (Breve E) u := by
     rw [← Algebra.coe_normUnits]
-    exact (valuation (Breve E)).normalizedValuation_eq_one_iff.mp hx
-  obtain ⟨u, hu⟩ : ∃ u : 𝒪[Breve E]ˣ, Algebra.norm (Breve E) (x : L) = algebraMap _ _ u.val := by
-    have hv := Valuation.integer.integers (valuation (Breve E))
-    obtain ⟨r, hr⟩ := hv.exists_of_le_one hx1.le
-    obtain ⟨u, rfl⟩ := hv.isUnit_iff_valuation_eq_one.2 (hr ▸ hx1)
-    exact ⟨u, hr.symm⟩
+    -- The equivalence with the units of `𝒪[Breve E]` does not move the element of `Breve E`.
+    rfl
   obtain ⟨p, f, _, _, hf, hpow⟩ := exists_residue_integerFrobenius_eq_pow E
   let : Algebra 𝒪[Breve E] L := ((algebraMap (Breve E) L).comp (algebraMap 𝒪[Breve E] _)).toAlgebra
   have : IsScalarTower 𝒪[Breve E] (Breve E) L := .of_algebraMap_eq fun _ ↦ rfl
