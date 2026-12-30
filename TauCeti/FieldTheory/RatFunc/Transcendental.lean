@@ -13,6 +13,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.RatFunc.Automorphism
 import TauCeti.FieldTheory.RatFunc.Basic
+import TauCeti.FieldTheory.RatFunc.Polynomial.MonodromyPoly
 import TauCeti.FieldTheory.Separable.SimpleRoot
 
 /-!
@@ -449,8 +450,9 @@ theorem restrictScalars_bot_ratFunc :
     (⊥ : IntermediateField (RatFunc k) F).restrictScalars k =
       k⟮algebraMap (RatFunc k) F RatFunc.X⟯ := by
   have h : (⊥ : IntermediateField (RatFunc k) F).restrictScalars k =
-      (IsScalarTower.toAlgHom k (RatFunc k) F).fieldRange :=
-    SetLike.coe_injective (IsScalarTower.toAlgHom_fieldRange k (RatFunc k) F).symm
+      (IsScalarTower.toAlgHom k (RatFunc k) F).fieldRange := by
+    rw [SetLike.ext'_iff, IntermediateField.coe_restrictScalars, IntermediateField.coe_bot,
+      IsScalarTower.toAlgHom_fieldRange]
   rw [h, AlgHom.fieldRange_eq_map, ← RatFunc.adjoin_X,
     IntermediateField.adjoin_simple_map_toAlgHom]
 
@@ -459,42 +461,27 @@ theorem restrictScalars_adjoin_simple_of_aeval_eq
     (hq : algebraMap (RatFunc k) F RatFunc.X = Polynomial.aeval x q) :
     (RatFunc k)⟮x⟯.restrictScalars k = k⟮x⟯ := by
   have hle : (⊥ : IntermediateField (RatFunc k) F).restrictScalars k ≤ k⟮x⟯ := by
-    rw [restrictScalars_bot_ratFunc, IntermediateField.adjoin_simple_le_iff, hq]
+    rw [restrictScalars_bot_ratFunc, IntermediateField.adjoin_simple_le_iff, hq,
+      ← IntermediateField.mem_toSubalgebra]
     exact IntermediateField.algebra_adjoin_le_adjoin k _ (Polynomial.aeval_mem_adjoin_singleton k x)
   apply le_antisymm
   · rw [← SetLike.coe_subset_coe, IntermediateField.coe_restrictScalars]
     rw [← SetLike.coe_subset_coe, IntermediateField.coe_restrictScalars,
       IntermediateField.coe_bot] at hle
-    exact IntermediateField.adjoin_le_subfield (RatFunc k) {x} (K := k⟮x⟯.toSubfield) hle
-      (IntermediateField.subset_adjoin k {x})
+    rw [IntermediateField.adjoin_subset_adjoin_iff]
+    exact ⟨hle, IntermediateField.subset_adjoin k {x}⟩
   · rw [IntermediateField.adjoin_simple_le_iff, IntermediateField.mem_restrictScalars]
     exact IntermediateField.mem_adjoin_simple_self _ _
-
-/-- When `t = q(x)`, the element `x` is a root of the nonzero polynomial `q(X) - t` over
-`k(t)`. -/
-private theorem map_sub_C_ne_zero_and_aeval_eq_zero
-    (hq : algebraMap (RatFunc k) F RatFunc.X = Polynomial.aeval x q) :
-    q.map (algebraMap k (RatFunc k)) - Polynomial.C RatFunc.X ≠ 0 ∧
-      Polynomial.aeval x (q.map (algebraMap k (RatFunc k)) - Polynomial.C RatFunc.X) = 0 := by
-  have hdeg := natDegree_pos_of_aeval_eq hq
-  refine ⟨fun h ↦ ?_, by
-    rw [map_sub, Polynomial.aeval_map_algebraMap, Polynomial.aeval_C, ← hq, sub_self]⟩
-  have hlt : (Polynomial.C (RatFunc.X : RatFunc k)).degree <
-      (q.map (algebraMap k (RatFunc k))).degree := by
-    rw [Polynomial.degree_map, Polynomial.degree_eq_natDegree (Polynomial.ne_zero_of_natDegree_gt
-      hdeg)]
-    exact Polynomial.degree_C_le.trans_lt (by exact_mod_cast hdeg)
-  have := Polynomial.degree_sub_eq_left_of_degree_lt hlt
-  rw [h, Polynomial.degree_zero] at this
-  exact (bot_le.trans_lt hlt).ne' this.symm
 
 /-- **`k(x)` is finite over `k(t)`** when `t = q(x)`: `x` is a root of the nonzero polynomial
 `q(X) - t` over `k(t)`. -/
 theorem finiteDimensional_of_aeval_eq (hx : k⟮x⟯ = ⊤)
     (hq : algebraMap (RatFunc k) F RatFunc.X = Polynomial.aeval x q) :
     FiniteDimensional (RatFunc k) F := by
-  obtain ⟨h0, hroot⟩ := map_sub_C_ne_zero_and_aeval_eq_zero hq
-  have := IntermediateField.adjoin.finiteDimensional (IsAlgebraic.isIntegral ⟨_, h0, hroot⟩)
+  have hroot : Polynomial.aeval x (Polynomial.monodromyPoly q) = 0 := by
+    rw [Polynomial.aeval_monodromyPoly, hq, sub_self]
+  have := IntermediateField.adjoin.finiteDimensional
+    (IsAlgebraic.isIntegral ⟨_, Polynomial.monodromyPoly_ne_zero q, hroot⟩)
   rw [IntermediateField.adjoin_eq_top_of_adjoin_eq_top k (E := RatFunc k) hx] at this
   #adaptation_note /-- Before the Mathlib bump to 9a422c5b, which includes
   leanprover-community/mathlib4#45954 (`AlgEquiv` generalized to non-unital algebras, with the
@@ -509,14 +496,12 @@ theorem finiteDimensional_of_aeval_eq (hx : k⟮x⟯ = ⊤)
 theorem isSeparable_of_aeval_eq (hx : k⟮x⟯ = ⊤)
     (hq : algebraMap (RatFunc k) F RatFunc.X = Polynomial.aeval x q)
     (hd : Polynomial.derivative q ≠ 0) : Algebra.IsSeparable (RatFunc k) F := by
-  have hd' : Polynomial.aeval x (Polynomial.derivative
-      (q.map (algebraMap k (RatFunc k)) - Polynomial.C RatFunc.X)) ≠ 0 := by
-    rw [Polynomial.derivative_sub, Polynomial.derivative_C, sub_zero, Polynomial.derivative_map,
-      Polynomial.aeval_map_algebraMap]
+  have hd' : Polynomial.aeval x (Polynomial.derivative (Polynomial.monodromyPoly q)) ≠ 0 := by
+    rw [Polynomial.derivative_monodromyPoly, Polynomial.aeval_map_algebraMap]
     exact fun h ↦ transcendental_of_aeval_eq hq ⟨_, hd, h⟩
   exact algebra_isSeparable_of_aeval_derivative_ne_zero
     (IntermediateField.adjoin_eq_top_of_adjoin_eq_top k hx)
-    (map_sub_C_ne_zero_and_aeval_eq_zero hq).2 hd'
+    (by rw [Polynomial.aeval_monodromyPoly, hq, sub_self]) hd'
 
 end Polynomial
 
