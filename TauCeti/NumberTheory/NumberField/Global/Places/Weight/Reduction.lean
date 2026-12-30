@@ -18,9 +18,13 @@ The degree-zero integral families embed into the global weights. Their image is 
 kernel of reduction modulo integers at every place. This gives the left part of
 the weight sequence, before identifying local invariants with Brauer classes.
 
+For a global weight over a field, `addOrderOf_weightResidue` computes the order of its
+residue family as the least common multiple of the denominators of the nonzero slopes.
+
 ## References
 
-* R. Kottwitz, *B(G) for all local and global fields* (2014), §10.6, pp. 47–48.
+* R. Kottwitz, *B(G) for all local and global fields* (2014), (7.6), p. 32 and §10.6, pp. 47–48.
+* Mathlib's `AddCircle.addOrderOf_coe_rat` gives the order at a single place.
 -/
 
 public section
@@ -103,5 +107,28 @@ theorem exact_integralWeight_weightResidue :
     refine ⟨y.val, ?_⟩
     ext v
     rw [integralWeight_apply, mapRange_apply, Int.coe_castAddHom]
+
+/-- The order of the residue family is the least common multiple of the slope denominators
+on the support of the weight. -/
+-- This expands an order into a finite computation, so it is not a simp lemma.
+theorem addOrderOf_weightResidue (x : globalWeight K) :
+    addOrderOf (weightResidue K x) = x.val.support.lcm fun v ↦ (x.val v).den := by
+  have ord (v : Place K) : addOrderOf (weightResidue K x v) = (x.val v).den := by
+    simpa [weightResidue_apply] using
+      (AddCircle.addOrderOf_coe_rat (p := (1 : ℚ)) (q := x.val v))
+  apply Nat.dvd_right_iff_eq.mp
+  intro n
+  rw [addOrderOf_dvd_iff_nsmul_eq_zero, Finset.lcm_dvd_iff]
+  constructor
+  · intro h v _
+    rw [← ord, addOrderOf_dvd_iff_nsmul_eq_zero]
+    simpa only [smul_apply, zero_apply] using DFunLike.congr_fun h v
+  · intro h
+    ext v
+    rw [smul_apply, zero_apply]
+    by_cases hv : v ∈ x.val.support
+    · rw [← addOrderOf_dvd_iff_nsmul_eq_zero, ord]
+      exact h v hv
+    · simp [Finsupp.notMem_support_iff.mp hv]
 
 end TauCeti.GlobalNumberFields
