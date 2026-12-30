@@ -42,11 +42,10 @@ finite combinations of the continuous operators `ρ g`
   as the identity on `σ i` and as zero on `σ j` for `j ≠ i`
   (`Representation.exists_asAlgebraHom_eq_ite`,
   `Representation.exists_asAlgebraHom_eq_one_and_eq_zero`). They act in the same way on the isotypic
-  components of `ρ` (`Representation.asAlgebraHom_apply_of_mem_isotypicComponent`), so the
-  projection of `V` onto its `σ i`-isotypic component is the continuous operator `ρ(e i)`. Hence
-  `V` is the topological direct sum of its isotypic components
-  (`Representation.piIsotypicComponentEquivL`), whose underlying linear equivalence is
-  `iSupIndep.linearEquiv`.
+  components of `ρ`, so the projection of `V` onto its `σ i`-isotypic component is the continuous
+  operator `ρ(e i)` (`Representation.asAlgebraHom_apply_sum_eq`). Hence `V` is the topological
+  direct sum of its isotypic components (`Representation.piIsotypicComponentEquivL`), whose
+  underlying linear equivalence is `iSupIndep.linearEquiv`.
 * **The multiplicity spaces.** For an absolutely irreducible `σ`, the linear equivalence is
   `Representation.evalTensorEquiv` written in the basis `b`. Choose `a ∈ k[G]` acting on `W` as
   the rank-one map `u ↦ (b.coord j u) • w`. On a vector `x = ∑ l, F l (b l)` of the
@@ -318,19 +317,6 @@ section Family
 variable {ι : Type*} [Fintype ι] {W : ι → Type*} [∀ i, AddCommGroup (W i)]
   [∀ i, Module k (W i)] {σ : ∀ i, Representation k G (W i)}
 
-/-- If an element of `k[G]` acts as the identity on `σ i` and as zero on the other `σ j`, it acts on
-`∑ j, x j` as the projection onto its `σ i`-isotypic summand. -/
-private theorem asAlgebraHom_apply_sum_eq {i : ι} {e : k[G]} (he : (σ i).asAlgebraHom e = 1)
-    (he' : ∀ j, j ≠ i → (σ j).asAlgebraHom e = 0) (x : ∀ j, ρ.isotypicComponent (σ j)) :
-    ρ.asAlgebraHom e (∑ j, (x j : V)) = x i := by
-  rw [map_sum, Finset.sum_eq_single i]
-  · rw [asAlgebraHom_apply_of_mem_isotypicComponent (c := 1) (by rw [he, one_smul]) (x i).property,
-      one_smul]
-  · intro j _ hji
-    rw [asAlgebraHom_apply_of_mem_isotypicComponent (c := 0) (by rw [he' j hji, zero_smul])
-      (x j).property, zero_smul]
-  · simp
-
 variable (ρ) in
 /-- The linear equivalence underlying `Representation.piIsotypicComponentEquivL`:
 `iSupIndep.linearEquiv` for the isotypic components. -/
@@ -385,7 +371,8 @@ noncomputable def piIsotypicComponentEquivL (hρc : ∀ g, Continuous (ρ g))
     continuous_invFun := continuous_pi fun i ↦ by
       obtain ⟨p, hp, hp'⟩ := hσ i
       have h (v : V) : (e.symm v i : V) = ρ.asAlgebraHom p v := by
-        rw [← asAlgebraHom_apply_sum_eq hp hp', ← hs, e.apply_symm_apply]
+        rw [← asAlgebraHom_apply_sum_eq (Finset.mem_univ i) hp fun j _ ↦ hp' j, ← hs,
+          e.apply_symm_apply]
       exact Topology.IsInducing.subtypeVal.continuous_iff.2 <|
         (continuous_asAlgebraHom hρc p).congr fun v ↦ (h v).symm }
 

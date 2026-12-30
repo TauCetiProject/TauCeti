@@ -46,6 +46,9 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   its own `σ`-isotypic component receives a nonzero `G`-equivariant map from `σ`.
 * `Representation.asAlgebraHom_apply_of_mem_isotypicComponent`: an element of `k[G]` acting on `σ`
   by a scalar acts by the same scalar on the `σ`-isotypic component.
+* `Representation.asAlgebraHom_apply_sum_eq`: an element of `k[G]` acting as the identity on `σ i`
+  and as zero on the other `σ j` projects a finite sum of vectors of the `σ j`-isotypic components
+  onto its `i`-th summand.
 * `Representation.isotypicComponent_eq_top_iff`: for irreducible `σ`, the isotypic component is
   everything exactly when `ρ` is semisimple and isotypic of type `σ`.
 * `Representation.isotypicComponent_eq_top_of_injective`: a representation embedding into one that
@@ -166,6 +169,22 @@ theorem asAlgebraHom_apply_of_mem_isotypicComponent {a : k[G]} {c : k}
   · simp
   · intro x y hx hy
     rw [map_add, hx, hy, smul_add]
+
+open scoped MonoidAlgebra in
+/-- If an element of `k[G]` acts as the identity on `σ i` and as zero on the other `σ j`, `j ∈ s`,
+it acts on `∑ j ∈ s, x j`, with `x j` in the `σ j`-isotypic component, as the projection onto the
+`i`-th summand. -/
+theorem asAlgebraHom_apply_sum_eq {ι : Type*} {W : ι → Type*} [∀ i, AddCommMonoid (W i)]
+    [∀ i, Module k (W i)] {σ : ∀ i, Representation k G (W i)} {s : Finset ι} {i : ι} (hi : i ∈ s)
+    {e : k[G]} (he : (σ i).asAlgebraHom e = 1)
+    (he' : ∀ j ∈ s, j ≠ i → (σ j).asAlgebraHom e = 0) (x : ∀ j, ρ.isotypicComponent (σ j)) :
+    ρ.asAlgebraHom e (∑ j ∈ s, (x j : V)) = x i := by
+  rw [map_sum, Finset.sum_eq_single_of_mem i hi]
+  · rw [asAlgebraHom_apply_of_mem_isotypicComponent (c := 1) (by rw [he, one_smul]) (x i).property,
+      one_smul]
+  · intro j hj hji
+    rw [asAlgebraHom_apply_of_mem_isotypicComponent (c := 0) (by rw [he' j hj hji, zero_smul])
+      (x j).property, zero_smul]
 
 variable (ρ σ)
 
