@@ -169,8 +169,9 @@ private theorem volume_eq_sum_of_forall_minWeight_lt
   have hface (ν : Fin (n + 1) → ℤ) : {y ∈ S.latticePolytope | ∑ k, (ν k : ℝ) * y k =
       minWeight ν S} = lowerFace ν S.latticePolytope :=
     Set.ext fun y ↦ mem_lowerFace_latticePolytope_iff.symm
-  have hvol := Toric.volume_setOf_forall_le_eq_sum_volume_convexJoin (u := fun ν : Φ ↦ ν.val)
-    (c := fun ν ↦ (minWeight ν.val S : ℝ)) (hP.trans (by simp)) hcpt.isBounded
+  have hvol := Toric.volume_setOf_forall_le_eq_sum_volume_convexJoin (P := S.latticePolytope)
+    (u := fun (ν : Φ) k ↦ (ν.val k : ℝ)) (c := fun ν ↦ (minWeight ν.val S : ℝ))
+    (hP.trans (by simp)) hcpt.isBounded
     (fun ν ↦
       have ⟨q, hq, hqν, hlt⟩ := hact ν.val ν.property
       ⟨q, hq, hqν, fun μ hμ ↦ hlt _ μ.property (Subtype.coe_ne_coe.2 hμ)⟩)

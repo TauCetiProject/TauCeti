@@ -20,9 +20,9 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 # Primitive normals of the facets of a lattice polytope
 
 A lattice polytope of full dimension is cut out by finitely many inequalities
-`minWeight ν S ≤ ∑ᵢ νᵢ yᵢ`, one for each facet, where `ν` is the primitive integer inner normal of
-the facet (`TauCeti.exists_finset_isPrimitive_latticePolytope_eq`). The normals occurring are
-exactly the primitive vectors whose lower face has codimension one
+`minWeight ν S ≤ ∑ᵢ νᵢ yᵢ` with primitive integer vectors `ν`, each of which is the only one active
+at some point of the polytope (`TauCeti.exists_finset_isPrimitive_latticePolytope_eq`). Every
+primitive vector whose lower face has codimension one occurs among these normals
 (`TauCeti.mem_of_finrank_vectorSpan_lowerFace_add_one_eq`), because a set of codimension one has at
 most two primitive normals, opposite to each other
 (`TauCeti.IsPrimitive.eq_or_eq_neg_of_forall_sum_mul_eq`).
