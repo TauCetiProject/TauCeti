@@ -142,7 +142,7 @@ theorem mem_range_torusPoints_iff_forall_commute {A : Type v} [CommRing A] {g : 
     replace hc := congrArg Units.val hc
     simp only [Units.val_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply, hq] at hc
     exact Matrix.apply_eq_zero_of_commute_diagonal_monomial _ _ hc
-      (SplitTorus.weightCharacter_injective.ne (D.coordinateWeight_inj.not.mpr hij.symm))
+      (SplitTorus.weightCharacter_injective.ne (D.coordinateWeight_eq_iff.not.mpr hij.symm))
 
 variable (K : Type v) [CommRing K] [IsDomain K] [Infinite Kˣ]
 
@@ -158,9 +158,9 @@ theorem mem_centralizer_range_torusPoints_iff (g : D.points K) :
       (fun s => (D.coe_torusPoints K s).trans
         (kostantTorusMatrix_apply D.lattice D.basis D.coordinateWeight s))]
   constructor
-  · exact fun hg i j hij ↦ hg i j (exists_torusCharacter_ne (D.coordinateWeight_inj.not.mpr hij))
+  · exact fun hg i j hij ↦ hg i j (exists_torusCharacter_ne (D.coordinateWeight_eq_iff.not.mpr hij))
   · rintro hg i j ⟨s, hs⟩
-    exact hg i j fun heq ↦ hs (congrArg (torusCharacter s) (D.coordinateWeight_inj.mpr heq))
+    exact hg i j fun heq ↦ hs (congrArg (torusCharacter s) (D.coordinateWeight_eq_iff.mpr heq))
 
 /-- **The torus of a Chevalley group is its own centralizer** in the group of points over a
 domain with infinitely many units, for instance an infinite field. -/

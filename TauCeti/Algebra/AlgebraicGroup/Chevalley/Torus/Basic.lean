@@ -95,7 +95,7 @@ theorem weightLatticeEmbedding_injective : Function.Injective D.weightLatticeEmb
 /-- Two weights have the same coordinates in the chosen basis of `Λ(D)` exactly when they are equal.
 -/
 @[simp]
-theorem coordinateWeight_inj {i j : Fin D.dim} :
+theorem coordinateWeight_eq_iff {i j : Fin D.dim} :
     D.coordinateWeight i = D.coordinateWeight j ↔ D.weight i = D.weight j := by
   rw [← D.weightLatticeEmbedding_injective.eq_iff, weightLatticeEmbedding_coordinateWeight,
     weightLatticeEmbedding_coordinateWeight]
