@@ -39,6 +39,10 @@ face of the simplex is a section of such a projection, and is the closed subsche
   morphism to the base and the barycentric coordinates;
 * `AlgebraicGeometry.AffineSpace.simplexLift`: the morphism to a simplex with given barycentric
   coordinates of sum `1`;
+* `AlgebraicGeometry.AffineSpace.simplexHomOfAlgebra`: the point of a simplex over `Spec R` with
+  values in an `R`-algebra `A` given by barycentric coordinates in `A` of sum `1`, a closed
+  immersion if and only if the coordinates generate `A`
+  (`AlgebraicGeometry.AffineSpace.isClosedImmersion_simplexHomOfAlgebra_iff`);
 * `AlgebraicGeometry.AffineSpace.simplexMap`: the morphism of simplices induced by a map of
   vertices, a closed immersion if the map is injective;
 * `AlgebraicGeometry.AffineSpace.algebraicSimplex`: the cosimplicial scheme of simplices;
@@ -302,6 +306,94 @@ lemma algebraicSimplex_δ_left (i : Fin (n + 2)) :
     ((algebraicSimplex S).δ i).left = simplexMap S i.succAbove :=
   -- The map of vertices underlying the coface `δ i` is `i.succAbove`, by definition.
   algebraicSimplex_map_left (SimplexCategory.δ i)
+
+/-! ### Points of simplices with values in algebras -/
+
+section OfAlgebra
+
+variable (R : Type u) {A B : Type u} [CommRing R] [CommRing A] [Algebra R A] [CommRing B]
+  [Algebra R B]
+
+/-- The `A`-valued point of the algebraic `n`-simplex over `R` with barycentric coordinates
+`t_0, …, t_n`, for elements `t_i` of an `R`-algebra `A` with sum `1`. If the sum is not `1`, only
+`t_1, …, t_n` are the barycentric coordinates. -/
+def simplexHomOfAlgebra (t : Fin (n + 1) → A) :
+    Spec (.of A) ⟶ 𝔸(ULift.{u} (Fin n); Spec (.of R)) :=
+  homOfAlgebra R fun k ↦ ∑ i ∈ Finset.Ici k.down.succ, t i
+
+/-- An `A`-valued point of the simplex lies over the structure morphism of `A`. -/
+@[reassoc (attr := simp)]
+lemma simplexHomOfAlgebra_over (t : Fin (n + 1) → A) :
+    simplexHomOfAlgebra R t ≫ 𝔸(ULift.{u} (Fin n); Spec (.of R)) ↘ Spec (.of R) =
+      Spec.map (CommRingCat.ofHom (algebraMap R A)) := by
+  simp [simplexHomOfAlgebra]
+
+/-- An `A`-valued point is the morphism to the simplex given by its coordinates, regarded as
+functions on `Spec A`. -/
+lemma simplexHomOfAlgebra_eq_simplexLift (t : Fin (n + 1) → A) :
+    simplexHomOfAlgebra R t = simplexLift (Spec.map (CommRingCat.ofHom (algebraMap R A)))
+      ((Scheme.ΓSpecIso (.of A)).inv ∘ t) :=
+  hom_ext (by simp) fun ⟨k⟩ ↦ by simp [simplexHomOfAlgebra, simplexLift_appTop_coord]
+
+/-- The barycentric coordinates of the `A`-valued point given by elements `t_i` with sum `1`. -/
+@[simp]
+lemma simplexHomOfAlgebra_appTop_simplexCoord {t : Fin (n + 1) → A} (ht : ∑ i, t i = 1)
+    (i : Fin (n + 1)) : (simplexHomOfAlgebra R t).appTop (simplexCoord _ n i) =
+      (Scheme.ΓSpecIso (.of A)).inv (t i) := by
+  rw [simplexHomOfAlgebra_eq_simplexLift, simplexLift_appTop_simplexCoord _
+    (by simp only [Function.comp_apply, ← map_sum, ht, map_one]), Function.comp_apply]
+
+/-- The image of an `A`-valued point under a homomorphism of algebras. -/
+@[reassoc (attr := simp)]
+lemma specMap_simplexHomOfAlgebra (f : A →ₐ[R] B) (t : Fin (n + 1) → A) :
+    Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ simplexHomOfAlgebra R t =
+      simplexHomOfAlgebra R (f ∘ t) := by
+  simp [simplexHomOfAlgebra, Function.comp_def]
+
+/-- An `A`-valued point with `t_i = 0` lies on the face opposite to the vertex `i`. -/
+lemma simplexHomOfAlgebra_comp_simplexMap_succAbove {t : Fin (n + 2) → A} (ht : ∑ i, t i = 1)
+    {i : Fin (n + 2)} (hi : t i = 0) :
+    simplexHomOfAlgebra R (t ∘ i.succAbove) ≫ simplexMap _ i.succAbove =
+      simplexHomOfAlgebra R t := by
+  have ht' : ∑ l, (t ∘ i.succAbove) l = 1 := by
+    rw [← ht, Fin.sum_univ_succAbove _ i, hi, zero_add]
+    rfl
+  refine simplex_hom_ext (by simp) fun l ↦ ?_
+  rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, simplexMap_appTop_simplexCoord, map_sum,
+    simplexHomOfAlgebra_appTop_simplexCoord R ht]
+  simp only [simplexHomOfAlgebra_appTop_simplexCoord R ht', ← map_sum]
+  congr 1
+  rcases Fin.eq_self_or_eq_succAbove i l with rfl | ⟨l, rfl⟩
+  · simp [hi, Fin.succAbove_ne]
+  · simp [Finset.sum_filter]
+
+/-- An `A`-valued point of the simplex is a closed immersion if and only if its coordinates generate
+the algebra `A`. -/
+lemma isClosedImmersion_simplexHomOfAlgebra_iff {t : Fin (n + 1) → A} (ht : ∑ i, t i = 1) :
+    IsClosedImmersion (simplexHomOfAlgebra R t) ↔ Algebra.adjoin R (Set.range t) = ⊤ := by
+  rw [simplexHomOfAlgebra, isClosedImmersion_homOfAlgebra_iff]
+  refine Eq.congr_left (le_antisymm (Algebra.adjoin_le ?_) (Algebra.adjoin_le ?_))
+  · rintro _ ⟨k, rfl⟩
+    exact sum_mem fun i _ ↦ Algebra.subset_adjoin ⟨i, rfl⟩
+  · -- The barycentric coordinates are differences of consecutive tail sums.
+    have h (i : Fin (n + 1)) : ∑ l ∈ Finset.Ici i, t l ∈ Algebra.adjoin R
+        (Set.range fun k : ULift.{u} (Fin n) ↦ ∑ i ∈ Finset.Ici k.down.succ, t i) := by
+      cases i using Fin.cases with
+      | zero => rw [Finset.Ici_zero_eq_univ, ht]; exact one_mem _
+      | succ k => exact Algebra.subset_adjoin ⟨⟨k⟩, rfl⟩
+    rintro _ ⟨i, rfl⟩
+    have ht' : t i = ∑ l ∈ Finset.Ici i, t l - ∑ l ∈ Finset.Ioi i, t l :=
+      eq_sub_of_add_eq (Finset.add_sum_Ioi_eq_sum_Ici i)
+    rw [ht']
+    refine sub_mem (h i) ?_
+    cases i using Fin.lastCases with
+    | last => rw [← Fin.top_eq_last, Finset.Ioi_top, Finset.sum_empty]; exact zero_mem _
+    | cast k =>
+      have : Finset.Ioi k.castSucc = Finset.Ici k.succ := by
+        ext l; simp [Fin.castSucc_lt_iff_succ_le]
+      exact this ▸ h k.succ
+
+end OfAlgebra
 
 /-! ### Codegeneracies and faces -/
 
