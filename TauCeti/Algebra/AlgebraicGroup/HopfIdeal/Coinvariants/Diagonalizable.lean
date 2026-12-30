@@ -61,7 +61,7 @@ instance flat_coinvariants_kerOfSurjective :
     Module.Flat R (kerOfSurjective π hπ).coinvariants := by
   have : Module.Flat R (Subalgebra.toSubmodule (kerOfSurjective π hπ).coinvariants) := by
     rw [toSubmodule_coinvariants_kerOfSurjective π hπ]
-    exact flat_weightSpace _ 1
+    infer_instance
   exact .of_linearEquiv (Subalgebra.toSubmoduleEquiv _).symm
 
 /-- The functions on a flat affine group modulo the functions invariant under a closed
@@ -69,6 +69,6 @@ diagonalizable subgroup are flat. -/
 instance flat_quotient_coinvariants_kerOfSurjective :
     Module.Flat R (H ⧸ Subalgebra.toSubmodule (kerOfSurjective π hπ).coinvariants) := by
   rw [toSubmodule_coinvariants_kerOfSurjective π hπ]
-  exact flat_quotient_weightSpace _ 1
+  infer_instance
 
 end TauCeti.HopfIdeal

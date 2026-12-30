@@ -27,7 +27,7 @@ public section
 namespace TauCeti.DiagonalizableGroup
 
 /-- **The weight spaces of a flat comodule are flat**, since they are direct summands. -/
-theorem flat_weightSpace {R C X V : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C]
+instance flat_weightSpace {R C X V : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C]
     [Coalgebra R C] [AddCommMonoid V] [Module R V] [Comodule R C V] [Module.Flat R V]
     (π : C →ₗc[R] MonoidAlgebra R X) (x : X) :
     Module.Flat R (weightSpace V π x) :=
@@ -40,7 +40,7 @@ theorem flat_weightSpace {R C X V : Type*} [CommSemiring R] [AddCommMonoid C] [M
 
 /-- **The quotient of a flat comodule by a weight space is flat**: it is isomorphic to the sum of
 the other weight spaces. -/
-theorem flat_quotient_weightSpace {R C X V : Type*} [CommRing R] [AddCommMonoid C] [Module R C]
+instance flat_quotient_weightSpace {R C X V : Type*} [CommRing R] [AddCommMonoid C] [Module R C]
     [Coalgebra R C] [AddCommGroup V] [Module R V] [Comodule R C V] [Module.Flat R V]
     (π : C →ₗc[R] MonoidAlgebra R X) (x : X) : Module.Flat R (V ⧸ weightSpace V π x) := by
   let q : V →ₗ[R] V :=
