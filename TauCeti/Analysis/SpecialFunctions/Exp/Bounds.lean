@@ -74,6 +74,9 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
 * `TauCeti.abs_log_div_le_iff`: `|log (y / x)| ≤ C ↔ exp (-C) * x ≤ y ∧ y ≤ exp C * x` for
   `0 < x` and `0 < y`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
+* `TauCeti.exp_neg_mul_mul_add_div_pow_le`: an exponentially small error is absorbed by an
+  inverse-power one, `exp (-(κ r)) K + K' / rⁿ ≤ (n! / κⁿ K + K') / rⁿ` for `0 < κ`, `0 < r` and
+  `0 ≤ K`.
 * `TauCeti.pow_le_factorial_mul_exp_one_pow`: `nⁿ ≤ n! eⁿ` for every natural `n`.
 * `TauCeti.two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow`: `(2n - 1)ⁿ ≤ n! (2e)ⁿ` for
   every natural `n`.
@@ -497,6 +500,17 @@ theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
     exp (-y) ≤ n ! / y ^ n := by
   rw [exp_neg, ← inv_div]
   exact inv_anti₀ (by positivity) (pow_div_factorial_le_exp y hy.le n)
+
+/-- An exponentially small error is absorbed by an inverse-power one:
+`exp (-(κ r)) K + K' / rⁿ ≤ (n! / κⁿ K + K') / rⁿ` for `0 < κ`, `0 < r` and `0 ≤ K`. The constant
+on the right does not depend on `r`. -/
+theorem exp_neg_mul_mul_add_div_pow_le {κ r K : ℝ} (hκ : 0 < κ) (hr : 0 < r) (hK : 0 ≤ K)
+    (K' : ℝ) (n : ℕ) :
+    exp (-(κ * r)) * K + K' / r ^ n ≤ ((n ! : ℝ) / κ ^ n * K + K') / r ^ n := by
+  calc _ ≤ (n ! : ℝ) / (κ * r) ^ n * K + K' / r ^ n := by
+        gcongr
+        exact exp_neg_le_factorial_div_pow (mul_pos hκ hr) n
+    _ = _ := by rw [mul_pow]; field_simp
 
 /-- `nⁿ ≤ n! eⁿ` for every natural `n`: the term `nⁿ / n!` of the exponential series of
 `exp n` is at most `exp n`. -/

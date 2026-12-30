@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
+public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Restrict
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Module.Dual.Basic
@@ -114,13 +115,12 @@ theorem isRegular_iff_fstClosure_eq_top_and_sndClosure_eq_top :
 /-- The *regularization* `(X₀°, X₁°)` of a compatible couple, replacing each endpoint by the norm
 closure of the intersection inside it. -/
 def regularize : CompatibleCouple 𝕜 C.fstClosure C.sndClosure V :=
-  ⟨C.embed₀.comp C.fstClosure.subtypeL, C.embed₁.comp C.sndClosure.subtypeL,
-    C.embed₀_injective.comp Subtype.val_injective, C.embed₁_injective.comp Subtype.val_injective⟩
+  C.restrict C.fstClosure C.sndClosure
 
 @[simp] theorem regularize_embed₀ :
-    C.regularize.embed₀ = C.embed₀.comp C.fstClosure.subtypeL := (rfl)
+    C.regularize.embed₀ = C.embed₀.comp C.fstClosure.subtypeL := C.restrict_embed₀ _ _
 @[simp] theorem regularize_embed₁ :
-    C.regularize.embed₁ = C.embed₁.comp C.sndClosure.subtypeL := (rfl)
+    C.regularize.embed₁ = C.embed₁.comp C.sndClosure.subtypeL := C.restrict_embed₁ _ _
 
 /-- Passing to the regularization preserves the intersection: `(X₀° ∩ X₁°) ≃ₗᵢ[𝕜] X₀ ∩ X₁`. -/
 def regularizeInterEquiv : C.regularize.inter ≃ₗᵢ[𝕜] C.inter where

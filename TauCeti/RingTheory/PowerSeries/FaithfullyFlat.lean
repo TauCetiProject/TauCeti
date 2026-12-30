@@ -63,8 +63,8 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 private theorem flat_quotient_span_X [Flat R S] :
     Flat (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)})
       (S⟦X⟧ ⧸ (Ideal.span {(X : R⟦X⟧)}).map (algebraMap R⟦X⟧ S⟦X⟧)) := by
-  have hJ : (Ideal.span {(X : R⟦X⟧)}).map (algebraMap R⟦X⟧ S⟦X⟧) = Ideal.span {(X : S⟦X⟧)} := by
-    simp [Ideal.map_span, algebraMap_apply'']
+  have hJ : (Ideal.span {(X : R⟦X⟧)}).map (algebraMap R⟦X⟧ S⟦X⟧) = Ideal.span {(X : S⟦X⟧)} :=
+    map_algebraMap_span_X
   let eR := (quotientSpanXAlgEquiv R R).toRingEquiv
   let eS := (Ideal.quotEquivOfEq hJ).trans (quotientSpanXAlgEquiv S S).toRingEquiv
   -- The reduction of `R⟦X⟧ → S⟦X⟧` modulo `X` is `R → S`, read through `eR` and `eS`.

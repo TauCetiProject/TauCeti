@@ -32,6 +32,9 @@ components because the self-dual part in `Λ⁺_s` of `dθ` only sees its self-d
 index of `T` on smooth forms, `b₁ - b₀ - b₂⁺`
 (`TauCeti.SpinCStructure.index_abelianDeformationSection`), which is `b₁ - 1 - b₂⁺` when the
 manifold is connected (`TauCeti.SpinCStructure.index_abelianDeformationSection_of_connectedSpace`).
+More precisely `dim ker T_s = b₁` and `dim coker T_s = b₀ + b₂⁺`; these two dimensions enter the
+sign by which charge conjugation acts on the determinant line of the linearized Seiberg–Witten
+equations.
 
 ## Main results
 
@@ -41,6 +44,9 @@ manifold is connected (`TauCeti.SpinCStructure.index_abelianDeformationSection_o
   is `b₁ - b₀ - b₂⁺`.
 * `TauCeti.SpinCStructure.index_abelianDeformationSection_of_connectedSpace`: on a connected
   manifold, the index of `T_s` is `b₁ - 1 - b₂⁺`.
+* `TauCeti.SpinCStructure.finrank_ker_abelianDeformationSection`: `dim ker T_s = b₁`.
+* `TauCeti.SpinCStructure.finrank_quotient_range_abelianDeformationSection`:
+  `dim coker T_s = b₀ + b₂⁺`.
 
 ## References
 
@@ -131,6 +137,31 @@ theorem abelianDeformationSection_toContMDiffSection [T2Space M]
     simp [hθ, selfDualDerivSection_apply, RoughForm.selfDualPart_eq_selfDualProjCLM,
       selfDualPartForm_selfDualProjCLM (hso x)]
 
+/-- The pairs of a smooth function and a smooth self-dual two-form of `M`, as smooth sections of
+`ℝ ⊕ Λ⁺_s`. -/
+private def abelianDeformationTargetEquiv [T2Space M]
+    (hso : ∀ x, o[s, x] = om.orientationAt x) :
+    (SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) om) ≃ₗ[ℝ]
+      Cₛ^∞⟮I; ℝ × Λ⁺, Trivial M ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯ :=
+  (SmoothBundleForm.degreeZeroEquiv.prodCongr (s.selfDualFormsEquivSection o hQ b hs hso)).trans
+    (ContMDiffSection.prodLinearEquiv ℝ I ℝ Λ⁺ ∞ (Trivial M ℝ)
+      (s.selfDualTwoFormBundle o hQ b)).symm
+
+/-- `abelianDeformationSection_toContMDiffSection` as an equation of linear maps: the operator of
+`s` is that of the oriented manifold transported along isomorphisms of the domains and of the
+targets. -/
+private theorem abelianDeformationSection_eq_arrowCongr [T2Space M]
+    (hso : ∀ x, o[s, x] = om.orientationAt x) :
+    s.abelianDeformationSection o hQ b hs =
+      (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).arrowCongr
+        (abelianDeformationTargetEquiv (o := o) (hQ := hQ) (b := b) hs hso)
+        (SeibergWitten.abelianDeformationOperator om) := by
+  refine LinearMap.ext fun θ ↦ ?_
+  obtain ⟨θ, rfl⟩ := (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).surjective θ
+  rw [LinearEquiv.arrowCongr_apply, LinearEquiv.symm_apply_apply,
+    SmoothBundleForm.toContMDiffSectionEquiv_apply]
+  exact abelianDeformationSection_toContMDiffSection hs hso θ
+
 end Comparison
 
 /-! ### The index -/
@@ -166,20 +197,7 @@ theorem index_abelianDeformationSection (hso : ∀ x, o[s, x] = om.orientationAt
         finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0) -
         finrank ℝ ((harmonicForms om (show 2 + 2 = 2 + 2 from rfl)).comap
           (SmoothForm.selfDualForms om).subtype) := by
-  let e := (SmoothBundleForm.degreeZeroEquiv.prodCongr
-    (s.selfDualFormsEquivSection o hQ b hs hso)).trans
-      (ContMDiffSection.prodLinearEquiv ℝ 𝓘(ℝ, CoordinateSpace n) ℝ Λ⁺ ∞ (Trivial M ℝ)
-        (s.selfDualTwoFormBundle o hQ b)).symm
-  let i := SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) ℝ (Trivial M ℝ) 1
-  have h : s.abelianDeformationSection o hQ b hs =
-      (e : _ →ₗ[ℝ] _) ∘ₗ SeibergWitten.abelianDeformationOperator om ∘ₗ (i.symm : _ →ₗ[ℝ] _) := by
-    refine LinearMap.ext fun θ ↦ ?_
-    obtain ⟨θ, rfl⟩ := i.surjective θ
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-      SmoothBundleForm.toContMDiffSectionEquiv_apply]
-    exact abelianDeformationSection_toContMDiffSection hs hso θ
-  rw [h, LinearMap.index_equiv_comp, LinearMap.index_comp_equiv,
+  rw [abelianDeformationSection_eq_arrowCongr hs hso, LinearMap.index_arrowCongr,
     SeibergWitten.index_abelianDeformationOperator]
 
 /-- **The index of the abelian deformation operator of `s` on a connected manifold is
@@ -193,6 +211,30 @@ theorem index_abelianDeformationSection_of_connectedSpace [ConnectedSpace M]
         finrank ℝ ((harmonicForms om (show 2 + 2 = 2 + 2 from rfl)).comap
           (SmoothForm.selfDualForms om).subtype) := by
   rw [index_abelianDeformationSection hs hso, finrank_deRhamCohomology_zero, Nat.cast_one]
+
+/-- **The kernel of the abelian deformation operator has dimension `b₁`.** On a closed Riemannian
+four-manifold oriented by a smooth `Spinᶜ` structure `s`, the kernel of `T_s θ = (2 div θ♯, d⁺θ)`
+on smooth sections has the dimension of the first de Rham cohomology. -/
+theorem finrank_ker_abelianDeformationSection (hso : ∀ x, o[s, x] = om.orientationAt x) :
+    finrank ℝ (LinearMap.ker (s.abelianDeformationSection o hQ b hs)) =
+      finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1) := by
+  rw [abelianDeformationSection_eq_arrowCongr hs hso, LinearEquiv.ker_arrowCongr,
+    LinearEquiv.finrank_map_eq, SeibergWitten.finrank_ker_abelianDeformationOperator]
+
+/-- **The cokernel of the abelian deformation operator has dimension `b₀ + b₂⁺`.** On a closed
+Riemannian four-manifold oriented by a smooth `Spinᶜ` structure `s`, the cokernel of
+`T_s θ = (2 div θ♯, d⁺θ)` on smooth sections has the dimension of the zeroth de Rham cohomology plus
+that of the space of harmonic self-dual two-forms. -/
+theorem finrank_quotient_range_abelianDeformationSection
+    (hso : ∀ x, o[s, x] = om.orientationAt x) :
+    finrank ℝ (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℝ × Λ⁺,
+        Trivial M ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯ ⧸
+          LinearMap.range (s.abelianDeformationSection o hQ b hs)) =
+      finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0) +
+        finrank ℝ ((harmonicForms om (show 2 + 2 = 2 + 2 from rfl)).comap
+          (SmoothForm.selfDualForms om).subtype) := by
+  rw [abelianDeformationSection_eq_arrowCongr hs hso, LinearMap.finrank_quotient_range_arrowCongr,
+    SeibergWitten.finrank_quotient_range_abelianDeformationOperator]
 
 end Index
 
