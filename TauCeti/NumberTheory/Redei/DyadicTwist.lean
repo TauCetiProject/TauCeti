@@ -71,7 +71,8 @@ over `ℚ`, and no completions. As `b ≡ 1 mod 4`, the group `I` fixes `√b`, 
 * `TauCeti.ncard_isUnramifiedOverQuadAt_two_twist_eq_two`: there are exactly two such `t` if
   `a ≢ 1 mod 4` and `b ≡ 1 mod 8`.
 * `TauCeti.emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero`: for `a ≡ 3 mod 4` and `b ≡ 1 mod 4`,
-  exactly one of the first two coordinates of a primitive integral point is odd.
+  exactly one of the first two coordinates of an integral point is odd, unless all three coordinates
+  are even; `TauCeti.not_two_dvd_of_primitive` excludes this for primitive points.
 * `TauCeti.mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero`,
   `TauCeti.IsConicFieldOf.mod_four_eq_three` and
   `TauCeti.IsConicFieldOf.not_isUnramifiedOverQuadAt_two`: the case `a ≢ 1 mod 4`, `b ≡ 5 mod 8`.
@@ -286,7 +287,7 @@ section Arithmetic
 variable {a b X Y Z : ℤ}
 
 /-- The coordinates of a primitive integral point are not all even. -/
-private theorem not_two_dvd_of_primitive (h : ∃ u v w : ℤ, u * X + v * Y + w * Z = 1) :
+theorem not_two_dvd_of_primitive (h : ∃ u v w : ℤ, u * X + v * Y + w * Z = 1) :
     ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z) := by
   rintro ⟨hX, hY, hZ⟩
   obtain ⟨u, v, w, h⟩ := h
@@ -328,13 +329,13 @@ private theorem mod_two_of_mod_four_eq_two (ha : a % 4 = 2) (hb : b % 4 = 1)
   rw [ha] at h
   omega
 
-/-- **Parity of primitive points.** Let `(X, Y, Z)` be a primitive integral point of
-`X² - a Y² - b Z² = 0` with `a ≡ 3 mod 4` and `b ≡ 1 mod 4`. Then exactly one of `X`, `Y` is odd. -/
+/-- **Parity of integral points.** Let `(X, Y, Z)` be an integral point of `X² - a Y² - b Z² = 0`
+whose coordinates are not all even, with `a ≡ 3 mod 4` and `b ≡ 1 mod 4`. Then exactly one of `X`,
+`Y` is odd. For a primitive point, `TauCeti.not_two_dvd_of_primitive` gives the hypothesis `hp`. -/
 theorem emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero (ha : a % 4 = 3) (hb : b % 4 = 1)
-    (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hprim : ∃ u v w : ℤ, u * X + v * Y + w * Z = 1) :
+    (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hp : ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z)) :
     X % 2 = 1 ∧ Y % 2 = 0 ∨ X % 2 = 0 ∧ Y % 2 = 1 := by
   have h := emod_two_sub_emod_four_eq_zero hb hpt
-  have hp := not_two_dvd_of_primitive hprim
   rw [ha] at h
   omega
 
@@ -466,32 +467,24 @@ private theorem IsDyadicallyNormalizable.exists_forall_isUnramifiedOverQuadAt_tw
   obtain ⟨ε, hε, hε4⟩ : ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧ (ε * A - 1 - ε * B) % 4 = 0 := by
     rcases (by omega : (A - 1 - B) % 4 = 0 ∨ (-A - 1 - -B) % 4 = 0) with h | h
     exacts [⟨1, .inl rfl, by simpa using h⟩, ⟨-1, .inr rfl, by simpa using h⟩]
+  have huv' : u ^ 2 - a * v ^ 2 ≠ 0 := by
+    rw [Ne, sq_sub_mul_sq_eq_zero_iff hns]
+    tauto
   refine ⟨ε, hε, fun F _ _ h ↦ ?_⟩
-  have := h.isGalois
-  obtain ⟨-, -, sa, -, r, hsa, -, hr, -⟩ := isConicFieldOf_iff.mp h
+  -- Multiplying by the square of `u + v √a` replaces `ε (x + y √a)` by `ε (A + B √a)`.
+  have h' : IsConicFieldOf (a : ℚ) b (ε * A : ℤ) (ε * B : ℤ) (ε * z * (u ^ 2 - a * v ^ 2)) F := by
+    convert h.mul_add_sq huv' using 1 <;> push_cast [← hA, ← hB] <;> ring
+  have := h'.isGalois
+  obtain ⟨-, -, sa, -, r, hsa, -, hr, -⟩ := isConicFieldOf_iff.mp h'
   obtain ⟨Q, _, -, _⟩ := NumberField.exists_prime_ne_zero_liesOver (K := F) 2 Nat.prime_two
   have : Q.LiesOver (span {(2 : ℤ)}) := by simpa
-  rw [h.isUnramifiedOverQuadAt_two_iff_forall_mem_inertia ha ha1 hb (.id ℚ F) hsa hr Q]
+  rw [h'.isUnramifiedOverQuadAt_two_iff_forall_mem_inertia ha ha1 hb (.id ℚ F) hsa hr Q]
   intro σ hσ hσa
-  -- `(c r)² = ε (A + B √a)` for `c = u + v √a`.
-  let c : F := algebraMap ℚ F u + algebraMap ℚ F v * sa
-  have hc0 : c ≠ 0 := fun h0 ↦ by
-    have := (algebraMap_add_algebraMap_mul_eq_zero_iff hns hsa).mp h0
-    tauto
-  have hsq : (c * r) ^ 2 = (ε * A : ℤ) + (ε * B : ℤ) * sa := by
-    have hA' := congrArg (algebraMap ℚ F) hA
-    have hB' := congrArg (algebraMap ℚ F) hB
-    simp only [map_add, map_mul, map_pow, map_ofNat, map_intCast] at hA' hB' hsa hr
-    rw [mul_pow, hr, Int.cast_mul, Int.cast_mul, ← hA', ← hB']
-    simp only [c]
-    linear_combination (ε * algebraMap ℚ F x * algebraMap ℚ F v ^ 2 + 2 * ε * algebraMap ℚ F y *
-      algebraMap ℚ F u * algebraMap ℚ F v + ε * algebraMap ℚ F y * algebraMap ℚ F v ^ 2 * sa) * hsa
-  have hσ2 : σ ((c * r) ^ 2) = (c * r) ^ 2 := by rw [hsq]; simp [hσa]
-  have key := TauCeti.NumberField.apply_eq_self_of_mem_inertia_of_isIntegral
-    (hsq ▸ isIntegral_one_sub_div_four_of_sq_eq (by simpa using hsa) hε4
+  simp only [map_intCast] at hr
+  have hσ2 : σ (r ^ 2) = r ^ 2 := by rw [hr]; simp [hσa]
+  exact TauCeti.NumberField.apply_eq_self_of_mem_inertia_of_isIntegral
+    (hr ▸ isIntegral_one_sub_div_four_of_sq_eq (by simpa using hsa) hε4
       (by rcases hε with rfl | rfl <;> omega) (by rcases hε with rfl | rfl <;> omega)) Q hσ hσ2
-  rw [map_mul, show σ c = c by simp [c, hσa]] at key
-  exact mul_left_cancel₀ hc0 key
 
 /-- If a point or its twist by `2` is normalizable, then for every rational `q ≠ 0` some
 `t ∈ {1, -1, 2, -2}` is such that every conic field at `t q` times the point is unramified over

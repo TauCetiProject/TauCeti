@@ -29,11 +29,11 @@ at `2` unless one of `a`, `b` is `1 mod 4`, and by symmetry this may be taken to
 
 ## Main results
 
-* `TauCeti.exists_forall_isMinRamifiedOf`: for a primitive integral point, the conic field at one of
-  its twists by `1, -1, 2, -2` is minimally ramified.
-* `TauCeti.exists_isMinRamifiedOf`: for every nonzero rational point of the conic, the conic field
-  at some nonzero rational multiple of it is minimally ramified.
-* `TauCeti.exists_isMinRamified_iff`: there is a number field that is minimally ramified for
+* `Squarefree.exists_forall_isMinRamifiedOf`: for a primitive integral point, the conic field at
+  one of its twists by `1, -1, 2, -2` is minimally ramified.
+* `Squarefree.exists_isMinRamifiedOf`: for every nonzero rational point of the conic, the conic
+  field at some nonzero rational multiple of it is minimally ramified.
+* `Squarefree.exists_isMinRamified_iff`: there is a number field that is minimally ramified for
   `(a, b)` exactly when the conic of `(a, b)` has a rational point.
 
 ## References
@@ -49,12 +49,12 @@ namespace TauCeti
 
 variable {a b : ℤ}
 
-/-- The conditions at `2` for `b ≡ 1 mod 4`: for a primitive integral point `(X, Y, Z)`, some twist
-by `t ∈ {1, -1, 2, -2}` is unramified over `ℚ(√(ab))` at `2` if `a ≡ 1 mod 4` or `b ≡ 1 mod 8`, and
-two-minimal if `a ≡ 3 mod 4` and `b ≡ 5 mod 8`. -/
+/-- The conditions at `2` for `b ≡ 1 mod 4`: for an integral point `(X, Y, Z)` with coordinates that
+are not all even, some twist by `t ∈ {1, -1, 2, -2}` is unramified over `ℚ(√(ab))` at `2` if
+`a ≡ 1 mod 4` or `b ≡ 1 mod 8`, and two-minimal if `a ≡ 3 mod 4` and `b ≡ 5 mod 8`. -/
 private theorem exists_forall_dyadic_of_mod_four_eq_one (ha : Squarefree a) (hb : Squarefree b)
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hb4 : b % 4 = 1) {X Y Z : ℤ}
-    (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hprim : ∃ u v w : ℤ, u * X + v * Y + w * Z = 1) :
+    (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hp : ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z)) :
     ∃ t ∈ ({1, -1, 2, -2} : Set ℤ), ∀ (F : Type*) [Field F] [NumberField F],
       IsConicFieldOf (a : ℚ) b (t * X) (t * Y) (t * Z) F →
         (a % 4 = 1 ∨ b % 8 = 1 → IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F 2) ∧
@@ -62,8 +62,7 @@ private theorem exists_forall_dyadic_of_mod_four_eq_one (ha : Squarefree a) (hb 
   have hne : ((X : ℚ), (Y : ℚ), (Z : ℚ)) ≠ 0 := by
     intro h
     simp only [Prod.mk_eq_zero, Int.cast_eq_zero] at h
-    obtain ⟨u, v, w, huvw⟩ := hprim
-    simp [h] at huvw
+    simp [h] at hp
   have hpt' : (X : ℚ) ^ 2 - a * (Y : ℚ) ^ 2 - b * (Z : ℚ) ^ 2 = 0 := by exact_mod_cast hpt
   by_cases ha4 : a % 4 = 1
   · obtain ⟨t, ht, h⟩ :=
@@ -75,7 +74,7 @@ private theorem exists_forall_dyadic_of_mod_four_eq_one (ha : Squarefree a) (hb 
     exact ⟨t, ht, fun F _ _ hF ↦ ⟨fun _ ↦ h F hF, by omega⟩⟩
   have ha3 : a % 4 = 3 := mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero
     (Int.not_four_dvd_of_squarefree ha) ha4 (by omega) hne hpt'
-  rcases emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero ha3 hb4 hpt hprim with ⟨hX, hY⟩ | ⟨hX, hY⟩
+  rcases emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero ha3 hb4 hpt hp with ⟨hX, hY⟩ | ⟨hX, hY⟩
   · refine ⟨1, by simp, fun F _ _ hF ↦ ⟨by omega, fun _ _ ↦ ?_⟩⟩
     refine IsConicFieldOf.isTwoMinimalAt (u := X / 2) (v := Y / 2) (z := Z) ?_
     have hX' : (X : ℚ) = 2 * (X / 2 : ℤ) + 1 := by exact_mod_cast (by omega : X = 2 * (X / 2) + 1)
@@ -106,14 +105,15 @@ private theorem isMinRamifiedOf_of_twist (ha : Squarefree a) (hb : Squarefree b)
   have hpt2 : (p : ℤ) ∣ 2 := hpt.trans (by rcases ht with rfl | rfl | rfl | rfl <;> decide)
   exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (by exact_mod_cast hpt2))
 
-/-- The case `b ≡ 1 mod 4` of `TauCeti.exists_forall_isMinRamifiedOf`. -/
+/-- The case `b ≡ 1 mod 4` of `Squarefree.exists_forall_isMinRamifiedOf`. -/
 private theorem exists_forall_isMinRamifiedOf_of_mod_four_eq_one (ha : Squarefree a)
     (hb : Squarefree b) (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hb4 : b % 4 = 1) {X Y Z : ℤ}
     (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hprim : ∃ u v w : ℤ, u * X + v * Y + w * Z = 1) :
     ∃ t ∈ ({1, -1, 2, -2} : Set ℤ), ∀ (F : Type*) [Field F] [NumberField F],
       IsConicFieldOf (a : ℚ) b (t * X) (t * Y) (t * Z) F →
         IsMinRamifiedOf a b (t * X) (t * Y) (t * Z) F := by
-  obtain ⟨t, ht, h⟩ := exists_forall_dyadic_of_mod_four_eq_one ha hb ha1 hb1 hb4 hpt hprim
+  obtain ⟨t, ht, h⟩ := exists_forall_dyadic_of_mod_four_eq_one ha hb ha1 hb1 hb4 hpt
+    (not_two_dvd_of_primitive hprim)
   refine ⟨t, ht, fun F _ _ hF ↦ ?_⟩
   obtain ⟨h2, h2min⟩ := h F hF
   exact isMinRamifiedOf_of_twist ha hb ha1 hprim ht hF (fun h ↦ h2 (by omega)) h2min (by omega)
@@ -121,8 +121,8 @@ private theorem exists_forall_isMinRamifiedOf_of_mod_four_eq_one (ha : Squarefre
 /-- **Minimally ramified twists.** Let `a, b ≠ 1` be squarefree integers and `(X, Y, Z)` a primitive
 integral point of the conic `X² - a Y² - b Z² = 0`. Then for some `t ∈ {1, -1, 2, -2}`, every conic
 field of `(a, b)` at the twisted point `(tX, tY, tZ)` is minimally ramified for `(a, b)`. -/
-theorem exists_forall_isMinRamifiedOf (ha : Squarefree a) (hb : Squarefree b) (ha1 : a ≠ 1)
-    (hb1 : b ≠ 1) {X Y Z : ℤ} (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0)
+theorem _root_.Squarefree.exists_forall_isMinRamifiedOf (ha : Squarefree a) (hb : Squarefree b)
+    (ha1 : a ≠ 1) (hb1 : b ≠ 1) {X Y Z : ℤ} (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0)
     (hprim : ∃ u v w : ℤ, u * X + v * Y + w * Z = 1) :
     ∃ t ∈ ({1, -1, 2, -2} : Set ℤ), ∀ (F : Type*) [Field F] [NumberField F],
       IsConicFieldOf (a : ℚ) b (t * X) (t * Y) (t * Z) F →
@@ -155,13 +155,14 @@ theorem exists_forall_isMinRamifiedOf (ha : Squarefree a) (hb : Squarefree b) (h
 and `(x, y, z)` a nonzero rational point of the conic `x² - a y² - b z² = 0`. Then for some rational
 number `t ≠ 0` there is a number field that is minimally ramified for `(a, b)` at
 `(tx, ty, tz)`. -/
-theorem exists_isMinRamifiedOf (ha : Squarefree a) (hb : Squarefree b) (ha1 : a ≠ 1) (hb1 : b ≠ 1)
-    {x y z : ℚ} (hne : (x, y, z) ≠ 0) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) :
+theorem _root_.Squarefree.exists_isMinRamifiedOf (ha : Squarefree a) (hb : Squarefree b)
+    (ha1 : a ≠ 1) (hb1 : b ≠ 1) {x y z : ℚ} (hne : (x, y, z) ≠ 0)
+    (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) :
     ∃ t : ℚ, t ≠ 0 ∧ ∃ (F : Type) (_ : Field F) (_ : NumberField F),
       IsMinRamifiedOf a b (t * x) (t * y) (t * z) F := by
   obtain ⟨q, X, Y, Z, hq, rfl, rfl, rfl, hpt', hprim⟩ :=
     exists_eq_mul_intCast_primitive_of_sq_sub_mul_sq_sub_mul_sq_eq_zero hne hpt
-  obtain ⟨t, ht, h⟩ := exists_forall_isMinRamifiedOf ha hb ha1 hb1 hpt' hprim
+  obtain ⟨t, ht, h⟩ := ha.exists_forall_isMinRamifiedOf hb ha1 hb1 hpt' hprim
   have ht0 : (t : ℚ) ≠ 0 := by rcases ht with rfl | rfl | rfl | rfl <;> norm_num
   have hmul (w : ℤ) : (t : ℚ) / q * (q * w) = t * w := by field_simp
   refine ⟨t / q, div_ne_zero ht0 hq, ?_⟩
@@ -178,8 +179,8 @@ theorem exists_isMinRamifiedOf (ha : Squarefree a) (hb : Squarefree b) (ha1 : a 
 /-- **Existence of minimally ramified fields.** For squarefree integers `a, b ≠ 1`, some number
 field is minimally ramified for `(a, b)` exactly when the conic `a x² + b y² = 1` has a rational
 point. -/
-theorem exists_isMinRamified_iff (ha : Squarefree a) (hb : Squarefree b) (ha1 : a ≠ 1)
-    (hb1 : b ≠ 1) :
+theorem _root_.Squarefree.exists_isMinRamified_iff (ha : Squarefree a) (hb : Squarefree b)
+    (ha1 : a ≠ 1) (hb1 : b ≠ 1) :
     (∃ (F : Type) (_ : Field F) (_ : NumberField F), IsMinRamified a b F) ↔
       conicSymbol ℚ (a : ℚ) b = 1 := by
   rw [conicSymbol_eq_one_iff_exists_eq_sq_sub_mul_sq two_ne_zero _
@@ -194,7 +195,7 @@ theorem exists_isMinRamified_iff (ha : Squarefree a) (hb : Squarefree b) (ha1 : 
     field_simp
     linear_combination -hpt
   · rintro ⟨x, y, hxy⟩
-    obtain ⟨t, -, F, _, _, hF⟩ := exists_isMinRamifiedOf ha hb ha1 hb1 (x := x) (y := y) (z := 1)
+    obtain ⟨t, -, F, _, _, hF⟩ := ha.exists_isMinRamifiedOf hb ha1 hb1 (x := x) (y := y) (z := 1)
       (by simp) (by linear_combination -hxy)
     exact ⟨F, ‹_›, ‹_›, hF.isMinRamified⟩
 
