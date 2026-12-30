@@ -26,7 +26,7 @@ irreducible subrepresentations, each isomorphism class occurring with finite mul
 holds for the subspace on which a central subgroup acts through a given character.
 
 The scalars of norm one are such a central subgroup
-(`Units.subgroupOf_range_map_algebraMap_le_center`). As
+(`Subgroup.subgroupOf_range_unitsMap_algebraMap_le_center`). As
 `D(𝔸)ˣ = 𝔸ˣ D(𝔸)¹`, a function on `Dˣ \ D(𝔸)ˣ` that transforms under `𝔸ˣ` by a character `ω` is
 determined by its restriction to `D(𝔸)¹`, on which the scalars of norm one act through `ω`. For
 unitary `ω`, the irreducible constituents of the space of square integrable functions of this kind

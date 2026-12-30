@@ -152,8 +152,12 @@ theorem isClosed_range_and_unitarilyEquivalent (hirr : π.IsTopologicallyIrreduc
         simp [norm_smul, this, abs_of_nonneg, hc'] }
   have hJ (g : G) (v : H) : J (π g v) = σ g (J v) := by
     simp [J, T.isIntertwining g v]
-  have hrange : J.toLinearMap.range = T.toIntertwiningMap.range.toSubmodule :=
-    LinearMap.range_smul _ _ (by simpa using hc')
+  have hJT : J.toLinearMap = (((√c)⁻¹ : ℝ) : ℂ) • T.toIntertwiningMap.toLinearMap := by
+    ext v
+    simp [J]
+  have hrange : J.toLinearMap.range = T.toIntertwiningMap.range.toSubmodule := by
+    rw [hJT, LinearMap.range_smul _ _ (by simpa using hc'),
+      Representation.IntertwiningMap.range_toSubmodule]
   have hclosed : IsClosed (J.toLinearMap.range : Set W) :=
     J.isometry.isClosedEmbedding.isClosed_range
   refine ⟨by rwa [hrange] at hclosed, unitarilyEquivalent_iff.2

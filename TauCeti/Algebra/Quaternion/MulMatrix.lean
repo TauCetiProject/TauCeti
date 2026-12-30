@@ -194,10 +194,10 @@ theorem transpose_mul_toMatrix_mulRight (a : ℍ[R]) :
 is `‖a‖ ^ 4`. -/
 @[simp]
 theorem det_mulLeft (a : ℍ[R]) : LinearMap.det (LinearMap.mulLeft R a) = normSq a ^ 2 := by
-  rw [normSq_eq_normForm]
-  -- `Algebra.norm_apply` gives the determinant of `Algebra.lmul R _ a`, which is by definition
-  -- `LinearMap.mulLeft R a`.
-  exact (Algebra.norm_apply R a).symm.trans (Algebra.norm_quaternionAlgebra_apply a)
+  have h : LinearMap.mulLeft R a = Algebra.lmul R ℍ[R] a := by
+    ext1 x
+    simp
+  rw [h, ← Algebra.norm_apply, normSq_eq_normForm, Algebra.norm_quaternionAlgebra_apply]
 
 /-- The determinant of right multiplication by a quaternion `a` is `normSq a ^ 2`; over `ℝ` this
 is `‖a‖ ^ 4`. -/
