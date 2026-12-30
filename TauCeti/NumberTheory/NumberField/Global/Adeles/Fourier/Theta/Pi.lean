@@ -286,9 +286,15 @@ theorem integrable_mul_adelePiTheta_of_norm_le {f F : (ι → 𝔸[K]) → ℂ} 
         C * ((ideleClassNorm c : ℝ≥0) : ℝ) ^ (χ.shift - β) := by
     obtain ⟨C, hC⟩ := exists_forall_tsum_norm_comp_smul_algebraMap_le hF hβ
     refine ⟨C, fun c ↦ ?_⟩
-    rw [norm_mul, mul_comm, HeckeCharacter.norm_apply_eq_rpow_shift, sub_eq_neg_add,
-      Real.rpow_add (coe_ideleClassNorm_pos c), ← mul_assoc]
-    refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg (coe_ideleClassNorm_pos c).le _)
+    have hc := coe_ideleClassNorm_pos c
+    suffices h : ‖adelePiTheta K f c‖ ≤ C * ((ideleClassNorm c : ℝ≥0) : ℝ) ^ (-β) by
+      calc ‖(χ c : ℂ) * adelePiTheta K f c‖
+          = ((ideleClassNorm c : ℝ≥0) : ℝ) ^ χ.shift * ‖adelePiTheta K f c‖ := by
+            rw [norm_mul, HeckeCharacter.norm_apply_eq_rpow_shift]
+        _ ≤ ((ideleClassNorm c : ℝ≥0) : ℝ) ^ χ.shift *
+              (C * ((ideleClassNorm c : ℝ≥0) : ℝ) ^ (-β)) := by gcongr
+        _ = C * ((ideleClassNorm c : ℝ≥0) : ℝ) ^ (χ.shift - β) := by
+            rw [mul_left_comm, ← Real.rpow_add hc, ← sub_eq_add_neg]
     induction c using QuotientGroup.induction_on with
     | H a =>
       have hs := Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun _ ↦ hfF _) (hC a).1

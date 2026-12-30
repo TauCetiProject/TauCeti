@@ -184,14 +184,13 @@ theorem _root_.MeasureTheory.Measure.integrable_min_ideleClassNorm_rpow
     · refine .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ hnorm n (C := (q ^ a) ^ n)
         (by positivity) fun t _ ht _ ↦ (min_le_left _ _).trans ?_)
         (summable_geometric_of_lt_one (by positivity) (Real.rpow_lt_one_of_one_lt_of_neg hq ha))
-      rw [← Real.rpow_mul_natCast hq0.le, mul_comm, Real.rpow_natCast_mul hq0.le, ← zpow_natCast]
+      rw [Real.rpow_pow_comm hq0.le, ← zpow_natCast]
       exact Real.rpow_le_rpow_of_nonpos (by positivity) ht ha.le
     · refine .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ hnorm _ (C := (q ^ (-b)) ^ n)
         (by positivity) fun t ht0 _ ht ↦ (min_le_right _ _).trans ?_)
         (summable_geometric_of_lt_one (by positivity)
           (Real.rpow_lt_one_of_one_lt_of_neg hq (neg_lt_zero.2 hb)))
-      rw [Real.rpow_neg hq0.le, ← Real.inv_rpow hq0.le, ← Real.rpow_mul_natCast (by positivity),
-        mul_comm, Real.rpow_natCast_mul (by positivity)]
+      rw [Real.rpow_neg hq0.le, ← Real.inv_rpow hq0.le, Real.rpow_pow_comm (by positivity)]
       refine Real.rpow_le_rpow ht0.le (ht.trans_eq ?_) hb.le
       rw [show -((n : ℤ) + 1) + 1 = -n by ring, zpow_neg, zpow_natCast, inv_pow]
   · refine Set.eq_univ_of_forall fun c ↦ Set.mem_iUnion.2 ?_
