@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
@@ -38,6 +39,12 @@ transition morphism satisfy the cocycle and unit conditions
 (`DescentData.pullHom_comp_pullHom_of_eq_hom`, `DescentData.pullHom_eq_id_of_eq_hom`).
 The restriction of a canonical descent datum to a refinement of the family is again canonical
 (`DescentData.toDescentDataCompPullFunctorIdIso`).
+When `F.toDescentData f` is fully faithful, an isomorphism of canonical descent data comes from a
+unique isomorphism of the objects over `S`
+(`CategoryTheory.Functor.FullyFaithful.existsUnique_iso_map_hom_eq`).
+
+The functor from `F(S)` to descent data along `f` is faithful if and only if the pullback functors
+along the `f i` are jointly faithful (`Pseudofunctor.faithful_toDescentData_iff`).
 
 Descent data form a groupoid when each fibre over the cover is a groupoid
 (`Pseudofunctor.descentData_isGroupoid`).
@@ -66,6 +73,16 @@ instance CategoryTheory.Pseudofunctor.descentData_isGroupoid {C : Type*} [Catego
   all_isIso φ :=
     letI (i : ι) : IsIso (φ.hom i) := IsGroupoid.all_isIso (φ.hom i)
     (Pseudofunctor.DescentData.isoMk (fun i ↦ asIso (φ.hom i)) φ.comm).isIso_hom
+
+/-- The functor to descent data along a family `f` is faithful if and only if the pullback functors
+along the members of the family are jointly faithful. -/
+lemma CategoryTheory.Pseudofunctor.faithful_toDescentData_iff {C : Type*} [Category* C]
+    (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat) {ι : Type*} {S : C} {X : ι → C} (f : ∀ i, X i ⟶ S) :
+    (F.toDescentData f).Faithful ↔ JointlyFaithful fun i ↦ (F.map (f i).op.toLoc).toFunctor where
+  mp _ := ⟨fun h ↦ (F.toDescentData f).map_injective <| DescentData.hom_ext fun i ↦ by
+    rw [toDescentData_map_hom, toDescentData_map_hom, h]⟩
+  mpr hF := ⟨fun {_ _ φ ψ} h ↦ hF.map_injective fun i ↦ by
+    rw [← toDescentData_map_hom, ← toDescentData_map_hom, h]⟩
 
 namespace CategoryTheory.Pseudofunctor.DescentData
 
@@ -226,6 +243,20 @@ lemma toDescentData_preimage_hom (hF : (F.toDescentData f).FullyFaithful)
     (φ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj N) (i : ι) :
     (F.map (f i).op.toLoc).toFunctor.map (hF.preimage φ) = φ.hom i :=
   congrArg (fun ψ ↦ ψ.hom i) (hF.map_preimage φ)
+
+/-- **Descent of isomorphisms.** If the functor `F.toDescentData f` is fully faithful, every
+isomorphism `a` between the canonical descent data of `M` and `N` along `f` comes from a unique
+isomorphism `b : M ≅ N`: the pullback of `b.hom` along each `f i` is the component of `a.hom`
+at `i`. This is Mathlib's `CategoryTheory.Functor.FullyFaithful.isoEquiv`, read off on the
+components of the descent data; `b` is `hF.preimageIso a`. -/
+lemma _root_.CategoryTheory.Functor.FullyFaithful.existsUnique_iso_map_hom_eq
+    (hF : (F.toDescentData f).FullyFaithful)
+    {M N : F.obj (.mk (op S))} (a : (F.toDescentData f).obj M ≅ (F.toDescentData f).obj N) :
+    ∃! b : M ≅ N, ∀ i, (F.map (f i).op.toLoc).toFunctor.map b.hom = a.hom.hom i := by
+  have h (i : ι) : (F.map (f i).op.toLoc).toFunctor.map (hF.preimageIso a).hom = a.hom.hom i := by
+    rw [hF.preimageIso_hom, toDescentData_preimage_hom]
+  exact ⟨hF.preimageIso a, h, fun b hb ↦ Iso.ext (hF.map_injective (hom_ext fun i ↦ by
+    rw [toDescentData_map_hom, toDescentData_map_hom, hb, h]))⟩
 
 /-- The component of the descent comparison is the inverse pseudofunctor isomorphism
 associated to the corresponding commutative square. -/

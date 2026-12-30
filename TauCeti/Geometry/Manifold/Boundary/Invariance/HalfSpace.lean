@@ -1,0 +1,132 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
+import TauCeti.Analysis.Normed.Affine.HalfSpace
+import TauCeti.Analysis.Normed.Module.HalfSpace
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.Topology.Closure
+
+/-!
+# Invariance of domain in closed half-spaces
+
+Let `R = {y | c ≤ ℓ y}` and `R' = {z | c' ≤ ℓ' z}` be closed half-spaces of real normed spaces of
+the same finite dimension, for continuous linear functionals `ℓ` and `ℓ'` (for `ℓ = 0` and
+`c ≤ 0` the half-space is the whole space). A map `h` defined on a relatively open subset `W` of
+`R`, continuous and injective there, and sending the interior points of `R` to interior points of
+`R'` and the others to points of `R'` outside its interior, maps `W` onto a relatively open subset
+of `R'` (`TauCeti.image_mem_nhdsWithin_setOfPred_le_of_continuousOn_of_injOn`). That `h` takes
+values in `R'` at all follows from continuity, since the interior of `R` is dense in `R`. This is
+invariance of domain for the half-space models of manifolds with boundary.
+
+Away from the boundary hyperplane `ℓ = c` it is invariance of domain
+(`IsOpen.image_of_continuousOn_of_injOn`). At a point of the hyperplane, `h` is doubled across it:
+on the reflection of `W` in the hyperplane `ℓ = c`, the doubled map is the reflection in the
+hyperplane `ℓ' = c'` of `h` read through the reflection. Since `h` keeps both the hyperplanes and
+the open half-spaces, the doubled map is continuous and injective on an open set of the ambient
+space, so it has open image, and the part of that image in `R'` is the image of `h`. The
+reflections are `TauCeti.hyperplaneReflectionAlong`, the doubled map is
+`TauCeti.reflectedExtension`, and the interiors of the half-spaces are read with
+`ContinuousLinearMap.interior_setOfPred_le`.
+
+The boundary condition is needed: the inclusion of `[0, 1)` into `[0, ∞)` shifted by one,
+`t ↦ t + 1`, is continuous and injective, but its image `[1, 2)` is not open in `[0, ∞)`.
+
+## Main results
+
+* `TauCeti.image_mem_nhdsWithin_setOfPred_le_of_continuousOn_of_injOn`: invariance of domain in
+  closed half-spaces.
+-/
+
+public section
+
+open Set Module Topology
+
+namespace TauCeti
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {ℓ : StrongDual ℝ E} {c : ℝ} {ℓ' : StrongDual ℝ F} {c' : ℝ} {W : Set E} {h : E → F}
+
+/-- A map continuous on a relatively open subset `W` of the closed half-space `{y | c ≤ ℓ y}`,
+sending the interior points of the half-space into the closed set `{z | c' ≤ ℓ' z}`, sends all of
+`W` there: the interior of the half-space is dense in it. -/
+private theorem mapsTo_setOfPred_le_of_continuousOn (hW : ∀ y ∈ W, W ∈ 𝓝[{y | c ≤ ℓ y}] y)
+    (hWR : W ⊆ {y | c ≤ ℓ y}) (hc : ContinuousOn h W)
+    (hint : ∀ y ∈ W, y ∈ interior {y | c ≤ ℓ y} → h y ∈ interior {z | c' ≤ ℓ' z}) :
+    MapsTo h W {z | c' ≤ ℓ' z} := by
+  intro y hy
+  by_cases hyi : y ∈ interior {y | c ≤ ℓ y}
+  · exact interior_subset (hint y hy hyi)
+  obtain ⟨hℓ, -⟩ := (ℓ.notMem_interior_setOfPred_le_iff (hWR hy)).mp hyi
+  -- The interior of the half-space is dense in it, so interior points of `W` approach `y`.
+  have hcl : y ∈ closure (W ∩ interior {y | c ≤ ℓ y}) := by
+    refine closure_mono (subset_inter interior_subset (interior_mono hWR))
+      (mem_closure_interior_of_mem_nhdsWithin (hW y hy) ?_)
+    rw [ℓ.interior_setOfPred_le hℓ, ℓ.closure_setOfPred_lt hℓ]
+    exact hWR hy
+  have := ((hc y hy).mono inter_subset_left).mem_closure hcl fun z hz =>
+    interior_subset (hint z hz.1 hz.2)
+  rwa [(isClosed_le continuous_const ℓ'.continuous).closure_eq] at this
+
+variable [FiniteDimensional ℝ F]
+
+/-- **Invariance of domain in closed half-spaces.** Let `R = {y | c ≤ ℓ y}` and
+`R' = {z | c' ≤ ℓ' z}` be closed half-spaces of real normed spaces `E` and `F` of the same finite
+dimension, and let `W ⊆ R` be relatively open in `R`. Let `h` be continuous and injective on `W`,
+sending a point of `W` into the interior of `R'` exactly when it lies in the interior of `R`. Then
+the image of `W` is a neighbourhood in `R'` of each of its points. That `h` maps all of `W` into
+`R'` follows from continuity. -/
+theorem image_mem_nhdsWithin_setOfPred_le_of_continuousOn_of_injOn
+    (hW : ∀ y ∈ W, W ∈ 𝓝[{y | c ≤ ℓ y}] y) (hWR : W ⊆ {y | c ≤ ℓ y}) (hc : ContinuousOn h W)
+    (hinj : InjOn h W)
+    (hint : ∀ y ∈ W, h y ∈ interior {z | c' ≤ ℓ' z} ↔ y ∈ interior {y | c ≤ ℓ y})
+    (hEF : finrank ℝ E = finrank ℝ F) {y : E} (hy : y ∈ W) :
+    h '' W ∈ 𝓝[{z | c' ≤ ℓ' z}] (h y) := by
+  have hmaps := mapsTo_setOfPred_le_of_continuousOn hW hWR hc fun z hz => (hint z hz).mpr
+  by_cases hyi : y ∈ interior {y | c ≤ ℓ y}
+  · -- Away from the boundary hyperplane this is invariance of domain.
+    have hWy : W ∈ 𝓝 y := by
+      simpa only [nhdsWithin_eq_nhds.mpr (mem_interior_iff_mem_nhds.mp hyi)] using hW y hy
+    obtain ⟨U, hUW, hU, hyU⟩ := mem_nhds_iff.mp hWy
+    have hopen := hU.image_of_continuousOn_of_injOn (M := E) (N := F) (hc.mono hUW)
+      (hinj.mono hUW) hEF
+    exact mem_nhdsWithin_of_mem_nhds
+      (Filter.mem_of_superset (hopen.mem_nhds ⟨y, hyU, rfl⟩) (image_mono hUW))
+  -- On the boundary hyperplane, double `h` across the two hyperplanes.
+  obtain ⟨hℓ, hyc⟩ := (ℓ.notMem_interior_setOfPred_le_iff (hWR hy)).mp hyi
+  obtain ⟨hℓ', -⟩ := (ℓ'.notMem_interior_setOfPred_le_iff (hmaps hy)).mp
+    fun h' => hyi ((hint y hy).mp h')
+  have hside {z : E} (hz : z ∈ W) : c < ℓ z ↔ c' < ℓ' (h z) := by
+    have := hint z hz
+    rw [ℓ.interior_setOfPred_le hℓ, ℓ'.interior_setOfPred_le hℓ'] at this
+    exact this.symm
+  obtain ⟨e, he⟩ := ContinuousLinearMap.surjective_iff_ne_zero.mpr hℓ 1
+  obtain ⟨e', he'⟩ := ContinuousLinearMap.surjective_iff_ne_zero.mpr hℓ' 1
+  -- An open set `O` around `y`, symmetric under the reflection, meeting the half-space in `W`.
+  obtain ⟨U, hU, hyU, hUW⟩ := mem_nhdsWithin.mp (hW y hy)
+  set O := U ∩ hyperplaneReflectionAlong ℓ e c ⁻¹' U
+  have hO : IsOpen O := hU.inter (hU.preimage continuous_hyperplaneReflectionAlong)
+  have hyO : y ∈ O := ⟨hyU, by rwa [mem_preimage, hyperplaneReflectionAlong_of_eq hyc]⟩
+  have hOW (z) (hz : z ∈ O) (hzc : c ≤ ℓ z) : z ∈ W := hUW ⟨hz.1, hzc⟩
+  have hρW (z) (hz : z ∈ O) (hzc : ℓ z ≤ c) : hyperplaneReflectionAlong ℓ e c z ∈ W :=
+    hUW ⟨hz.2, show c ≤ ℓ (hyperplaneReflectionAlong ℓ e c z) by
+      rw [apply_hyperplaneReflectionAlong he]; linarith⟩
+  have hbd (z) (hz : z ∈ W) (hzc : ℓ z = c) : ℓ' (h z) = c' :=
+    le_antisymm (not_lt.mp fun hlt => ((hside hz).mpr hlt).ne' hzc) (hmaps hz)
+  have hopen := hO.image_of_continuousOn_of_injOn (M := E) (N := F)
+    (continuousOn_reflectedExtension hc hOW hρW hbd)
+    (injOn_reflectedExtension he he' hinj hmaps hOW hρW fun z hz => hside hz) hEF
+  refine mem_nhdsWithin.mpr ⟨_, hopen, ⟨y, hyO, reflectedExtension_of_le (hWR hy)⟩, ?_⟩
+  -- The points of the image of the reflected extension in `R'` are values of `h`.
+  rintro _ ⟨⟨z, hz, rfl⟩, hzR'⟩
+  by_cases hzc : c ≤ ℓ z
+  · exact ⟨z, hOW z hz hzc, (reflectedExtension_of_le hzc).symm⟩
+  · exact absurd hzR' (not_le.mpr (apply_reflectedExtension_lt he he' hzc
+      (hside (hρW z hz (le_of_not_ge hzc))).mp))
+
+end TauCeti

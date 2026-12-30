@@ -155,8 +155,8 @@ private theorem finite_and_floerMatrix_mul_continuationMatrix
       hLm hLp (hndm _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
         (periodicOrbitsIn.apply_mem y)) (hndp _ (periodicOrbitsIn.periodic z)
         (periodicOrbitsIn.hasDerivAt z) (periodicOrbitsIn.apply_mem z)) (hy.trans h.symm)
-    have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHm) hω hHmper hJmper hB
-      hJmc hLm hndm hregm hHm' hJm hy
+    have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHm) hω hHmper hJmper
+      hJmc hLm hndm hregm hB hHm' hJm hy
     exact ⟨inferInstance, by
       rw [floerMatrix_apply_of_floerDegree_eq hy, hΦ, Nat.card_prod, Nat.cast_mul]⟩
   · -- Otherwise there is no trajectory from `x` to `y` or no cylinder from `y` to `z`.
@@ -164,7 +164,7 @@ private theorem finite_and_floerMatrix_mul_continuationMatrix
         ω.connectingCylinderSet J (fun _ _ ↦ 0) H B y z) := by
       refine ⟨fun p ↦ hy ?_⟩
       have : Nonempty (ω.ConnectingModuliSpace Hm Jm B x y) := ⟨p.1⟩
-      have h₁ := floerDegree_add_one_le (hH₂ := hHm) hω hHmper hJmper hB hJmc hLm hndm hregm
+      have h₁ := floerDegree_add_one_le (hH₂ := hHm) hω hHmper hJmper hJmc hLm hndm hregm
         (hHm'.of_le (by simp)) (hJm.of_le (by simp)) hxy.symm
       have h₂ := floerDegree_le_of_nonempty_connectingCylinderSet (hHm := hHm) (hHp := hHp) hω hcyl
         contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJc hLm hLp hreg
@@ -199,8 +199,8 @@ private theorem finite_and_continuationMatrix_mul_floerMatrix
         (periodicOrbitsIn.apply_mem x)) (hndp _ (periodicOrbitsIn.periodic y)
         (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.apply_mem y)) hy
     have hz : floerDegree hHp z = floerDegree hHp y + 1 := h.trans (by rw [hy])
-    have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHp) hω hHpper hJpper hB
-      hJpc hLp hndp hregp hHp' hJp hz
+    have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHp) hω hHpper hJpper
+      hJpc hLp hndp hregp hB hHp' hJp hz
     exact ⟨inferInstance, by
       rw [floerMatrix_apply_of_floerDegree_eq hz, hΦ, Nat.card_prod, Nat.cast_mul]⟩
   · -- Otherwise there is no cylinder from `x` to `y` or no trajectory from `y` to `z`.
@@ -208,7 +208,7 @@ private theorem finite_and_continuationMatrix_mul_floerMatrix
         ω.ConnectingModuliSpace Hp Jp B y z) := by
       refine ⟨fun p ↦ hy ?_⟩
       have : Nonempty (ω.ConnectingModuliSpace Hp Jp B y z) := ⟨p.2⟩
-      have h₁ := floerDegree_add_one_le (hH₂ := hHp) hω hHpper hJpper hB hJpc hLp hndp hregp
+      have h₁ := floerDegree_add_one_le (hH₂ := hHp) hω hHpper hJpper hJpc hLp hndp hregp
         (hHp'.of_le (by simp)) (hJp.of_le (by simp)) hyz
       have h₂ := floerDegree_le_of_nonempty_connectingCylinderSet (hHm := hHm) (hHp := hHp) hω hcyl
         contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJc hLm hLp hreg

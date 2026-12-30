@@ -82,6 +82,8 @@ constant on the fibres factors through a unique `C^m` map
 * `Manifold.IsSubmersion.isOpenMap`: a submersion from a boundaryless manifold is an open map.
 * `Manifold.IsSubmersionAt.exists_isOpen_forall_isOpen_image`: a submersion at a point, from a
   boundaryless manifold, maps open subsets of a neighbourhood of that point to open sets.
+* `Manifold.IsSubmersionAt.map_nhds_eq`: a submersion at `x`, from a boundaryless manifold, maps the
+  neighbourhood filter of `x` onto that of its value.
 * `Manifold.IsSubmersion.finrank_le`: a submersion out of a nonempty manifold does not raise
   dimension.
 * `Manifold.IsSubmersionAtOfComplement.exists_isOpen_subset_isPreconnected_inter_preimage` and
@@ -663,6 +665,17 @@ theorem IsSubmersionAt.exists_isOpen_forall_isOpen_image [I.Boundaryless]
       exact hs.mem_nhds hy)
   filter_upwards [hW.mem_nhds hyW, hσs] with z hzW hzs
   exact ⟨σ z, hzs, hfσ z hzW⟩
+
+omit [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
+/-- **A submersion at a point is open at that point.** If `f` is a `C^n` submersion at `x` and the
+model of `M` has no boundary, then `f` maps the neighbourhood filter of `x` onto that of `f x`. -/
+theorem IsSubmersionAt.map_nhds_eq [I.Boundaryless] (h : IsSubmersionAt I J n f x) :
+    map f (𝓝 x) = 𝓝 (f x) := by
+  obtain ⟨V, hV, hxV, himage⟩ := h.exists_isOpen_forall_isOpen_image
+  refine le_antisymm h.contMDiffAt.continuousAt fun s hs ↦ ?_
+  obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.1 (mem_map.1 hs)
+  exact mem_of_superset ((himage _ inter_subset_right (ht.inter hV)).mem_nhds
+    ⟨x, ⟨hxt, hxV⟩, rfl⟩) (image_subset_iff.2 fun y hy ↦ hts hy.1)
 
 section Descent
 

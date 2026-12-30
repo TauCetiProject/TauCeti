@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Product
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.CrossDiscriminant
 public import TauCeti.RingTheory.Discriminant.Regular
-import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Hom
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.RingTheory.Discriminant.Peirce
@@ -37,11 +37,9 @@ regular discriminant of a family adapted to the idempotents of the two factors
 (`Algebra.regularDiscr_peirce`), this computes the discriminant of `End (A × B)` in terms of those
 of `End A` and `End B` and the cross-discriminant.
 
-The homomorphism groups of abelian varieties are finitely generated free `ℤ`-modules; this is not
-yet available, so the results take bases of them, or assume `End A` finitely generated; for
-isogenous `A` and `B` the other homomorphism groups are then finitely generated too
-(`TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Hom`), and freeness follows from
-torsion-freeness.
+The homomorphism groups of abelian varieties are finitely generated free `ℤ`-modules
+(`TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite`), so they have bases, and the
+traces above are traces on free modules of finite rank.
 
 ## Main definitions
 
@@ -120,9 +118,6 @@ private lemma postcomp_apply (a : End X) (u : Additive (Y ⟶ X)) :
 private lemma postcomp_zero : postcomp Y (0 : End X) = 0 :=
   LinearMap.ext fun u ↦ by simp [postcomp_apply]
 
-variable [Module.Finite ℤ (End A)] [Module.Finite ℤ (End B)] [Module.Finite ℤ (Additive (B ⟶ A))]
-  [Module.Finite ℤ (Additive (A ⟶ B))]
-
 /-- Left multiplication on `End (A × B)` by a diagonal element with blocks `a ∈ End A` and
 `d ∈ End B` acts by `a` on the components `A → A` and `B → A` and by `d` on the components
 `B → B` and `A → B`. -/
@@ -152,8 +147,6 @@ private lemma trace_mulLeft_endLinearEquiv_symm_snd (d : End B) :
       trace ℤ (End B) (mulLeft ℤ d) + trace ℤ _ (postcomp A d) := by
   simpa using trace_mulLeft_endLinearEquiv_symm_diag (A := A) 0 d
 
-omit [Module.Finite ℤ (End A)] [Module.Finite ℤ (End B)] [Module.Finite ℤ (Additive (B ⟶ A))]
-  [Module.Finite ℤ (Additive (A ⟶ B))] in
 /-- A product of two elements of `End (A × B)` given by their blocks, as the element given by
 the blocks of the product. -/
 private lemma symm_mul_symm (x y : (End A × End B) × (Additive (B ⟶ A) × Additive (A ⟶ B))) :
@@ -266,15 +259,12 @@ private lemma regularDiscr_blockFamily (a : ι → End A) (d : κ → End B)
 in the four blocks `End A`, `End B`, `Hom(B, A)` and `Hom(A, B)` of `End (A × B)` is, up to a sign
 and a power of `2`, the product of the regular discriminants of `a` and `d` and the
 cross-discriminant of `u` and `v`. -/
-private lemma regularDiscr_basis_blockFamily [Module.Finite ℤ (Additive (B ⟶ A))]
-    [Module.Finite ℤ (Additive (A ⟶ B))] {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℤ} (hn : n ≠ 0)
+private lemma regularDiscr_basis_blockFamily {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℤ} (hn : n ≠ 0)
     (hφψ : φ ≫ ψ = mulBy A n) (hψφ : ψ ≫ φ = mulBy B n) (a : ι → End A) (d : κ → End B)
     (u : μ → Additive (B ⟶ A)) (v : μ → Additive (A ⟶ B)) :
     regularDiscr ℤ (blockFamily a d u v) = (-1) ^ Fintype.card μ * 2 ^ Fintype.card ι *
       2 ^ Fintype.card κ * 2 ^ (2 * Fintype.card μ) * (compTracePairing A B).crossDiscr u v *
       regularDiscr ℤ a * regularDiscr ℤ d := by
-  have := finite_end_of_finite_hom hφψ hn
-  have := finite_end_of_finite_hom hψφ hn
   have hdiscA : regularDiscr ℤ (fun i ↦ (prod.endLinearEquiv A B).symm ((a i, 0), (0, 0))) =
       2 ^ Fintype.card ι * regularDiscr ℤ a := by
     rw [regularDiscr_def, regularDiscr_eq_gramDet, ← LinearMap.BilinForm.gramDet_smul_left,
@@ -314,10 +304,6 @@ theorem regularDiscr_end_prod {φ : A ⟶ B} (hφ : IsIsogeny φ) {ν : Type*} [
         regularDiscr ℤ a * regularDiscr ℤ d := by
   obtain ⟨ψ, hφψ, hψφ⟩ := hφ.exists_comp_eq_mulBy_deg
   have hn : ((deg φ : ℕ) : ℤ) ≠ 0 := by exact_mod_cast (deg_pos hφ).ne'
-  have := Module.Finite.of_basis u
-  have := Module.Finite.of_basis v
-  have := finite_end_of_finite_hom hφψ hn
-  have := finite_end_of_finite_hom hψφ hn
   -- All four blocks have the same rank.
   have hμι : Fintype.card μ = Fintype.card ι := by
     rw [← finrank_eq_card_basis u, ← finrank_eq_card_basis a]
@@ -343,16 +329,13 @@ section Symmetry
 
 open LinearMap (mulLeft trace)
 
-/-- **Reversing the composition trace pairing.** Let `A` and `B` be isogenous abelian varieties,
-with `End A` finitely generated. For `u : B ⟶ A` and `v : A ⟶ B`, the regular trace
-of `v ∘ u` in `End B` equals the regular trace of `u ∘ v` in `End A`. -/
-theorem compTracePairing_flip [Module.Finite ℤ (End A)] {φ : A ⟶ B} (hφ : IsIsogeny φ) :
+/-- **Reversing the composition trace pairing.** Let `A` and `B` be isogenous abelian varieties.
+For `u : B ⟶ A` and `v : A ⟶ B`, the regular trace of `v ∘ u` in `End B` equals the regular trace
+of `u ∘ v` in `End A`. -/
+theorem compTracePairing_flip {φ : A ⟶ B} (hφ : IsIsogeny φ) :
     (compTracePairing B A).flip = compTracePairing A B := by
   obtain ⟨ψ, hφψ, hψφ⟩ := hφ.exists_comp_eq_mulBy_deg
   have hn : ((deg φ : ℕ) : ℤ) ≠ 0 := by exact_mod_cast (deg_pos hφ).ne'
-  have := finite_hom_of_finite_end hψφ hn
-  have := finite_hom_of_finite_end' hψφ hn
-  have := finite_end_of_finite_hom hψφ hn
   -- Both sides are half the regular trace on `End (A × B)` of the two products of the
   -- off-diagonal blocks, which agree by symmetry of the regular trace form.
   refine LinearMap.ext₂ fun u v ↦ mul_left_cancel₀ (two_ne_zero (α := ℤ)) ?_
@@ -361,10 +344,9 @@ theorem compTracePairing_flip [Module.Finite ℤ (End A)] {φ : A ⟶ B} (hφ : 
   exact (regularTraceForm_isSymm ℤ _).eq _ _
 
 /-- **The cross-discriminant is symmetric in `A` and `B`.** For isogenous abelian varieties `A`
-and `B` with `End A` finitely generated, the cross-discriminant of families `u` in `Hom(B, A)` and
-`v` in `Hom(A, B)` is the same whether the traces are taken in `End A` or in `End B`. -/
-theorem crossDiscr_compTracePairing_comm [Module.Finite ℤ (End A)] {φ : A ⟶ B}
-    (hφ : IsIsogeny φ) {ι : Type*} [Fintype ι]
+and `B`, the cross-discriminant of families `u` in `Hom(B, A)` and `v` in `Hom(A, B)` is the same
+whether the traces are taken in `End A` or in `End B`. -/
+theorem crossDiscr_compTracePairing_comm {φ : A ⟶ B} (hφ : IsIsogeny φ) {ι : Type*} [Fintype ι]
     [DecidableEq ι] (u : ι → Additive (B ⟶ A)) (v : ι → Additive (A ⟶ B)) :
     (compTracePairing B A).crossDiscr v u = (compTracePairing A B).crossDiscr u v := by
   rw [← compTracePairing_flip hφ, LinearMap.crossDiscr_flip]

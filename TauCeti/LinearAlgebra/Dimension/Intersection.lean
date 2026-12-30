@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Dimensions of intersections
@@ -16,6 +17,9 @@ dimensions as the sum of their individual ranks. The targets can be different sp
 
 An injective linear map keeps the dimension of the intersection of two submodules
 (`Submodule.finrank_map_inf_map_of_injective`).
+
+If `V` is a complement of `A ≤ O`, then `dim (O ∩ V) + dim A = dim O`
+(`Submodule.finrank_comap_subtype_add_finrank`).
 -/
 
 public section
@@ -54,5 +58,15 @@ theorem finrank_map_inf_map_of_injective {R M N : Type*} [Semiring R] [AddCommMo
       Module.finrank R (L ⊓ L' : Submodule R M) := by
   rw [← map_inf _ hf]
   exact (equivMapOfInjective _ hf _).finrank_eq.symm
+
+/-- If `V` is a complement of `A` and `A ≤ O`, then `dim (O ∩ V) + dim A = dim O`, where `O ∩ V` is
+read as a subspace of `V`. -/
+theorem finrank_comap_subtype_add_finrank {K E : Type*} [DivisionRing K] [AddCommGroup E]
+    [Module K E] {A V O : Submodule K E} [FiniteDimensional K O] (hV : IsCompl A V) (hAO : A ≤ O) :
+    Module.finrank K (O.comap V.subtype) + Module.finrank K A = Module.finrank K O := by
+  have h := finrank_inf_add_finrank_inf_eq (P := O) hV.disjoint fun x hx ↦ by
+    obtain ⟨a, ha, v, hv, rfl⟩ := mem_sup.1 (hV.sup_eq_top ▸ mem_top : x ∈ A ⊔ V)
+    exact ⟨a, ⟨hAO ha, ha⟩, v, ⟨by simpa using sub_mem hx (hAO ha), hv⟩, rfl⟩
+  rwa [inf_eq_right.2 hAO, add_comm, ← finrank_comap_subtype] at h
 
 end Submodule

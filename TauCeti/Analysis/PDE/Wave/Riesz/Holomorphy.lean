@@ -104,6 +104,20 @@ private theorem analyticOnNhd_pairing_of_dominated [OpensMeasurableSpace E] {ν 
   obtain ⟨t, ht, g, hg, h⟩ := hdom α hα
   exact ⟨t, ht, g, hg, Eventually.of_forall h⟩
 
+/-- Reversing time moves the reflection `(t, x) ↦ (-t, x)` from the Riesz function to the test
+function: `∫ R(α)(-t, x) φ(t, x) = ∫ R(α)(t, x) φ(-t, x)` for the product of Lebesgue measure in
+`t` and any measure in `x`. -/
+theorem integral_rieszFunction_neg_fst_mul (α : ℂ) (φ : ℝ × E → ℂ) (μ : Measure E) :
+    ∫ p : ℝ × E, rieszFunction α (-p.1, p.2) * φ p ∂(volume.prod μ) =
+      ∫ p : ℝ × E, rieszFunction α p * φ (-p.1, p.2) ∂(volume.prod μ) := by
+  have he := LinearIsometryEquiv.measurePreserving_negFst (R := ℝ) (volume : Measure ℝ) μ
+  have hemb : MeasurableEmbedding (LinearIsometryEquiv.negFst ℝ ℝ E) := by
+    rw [LinearIsometryEquiv.coe_negFst]
+    exact (MeasurableEquiv.prodCongr (MeasurableEquiv.neg ℝ)
+      (MeasurableEquiv.refl E)).measurableEmbedding
+  simpa [LinearIsometryEquiv.negFst_apply] using
+    he.integral_comp hemb fun p ↦ rieszFunction α p * φ (-p.1, p.2)
+
 section HalfPlane
 
 variable [BorelSpace E] [FiniteDimensional ℝ E] [Nontrivial E] {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -149,15 +163,10 @@ theorem analyticOnNhd_integral_rieszFunction_neg_fst_mul (hφ : Continuous φ)
     AnalyticOnNhd ℂ (fun α ↦ ∫ p : ℝ × E, rieszFunction α (-p.1, p.2) * φ p ∂(volume.prod μ))
       {α | (finrank ℝ E : ℝ) - 1 < α.re} := by
   let e := LinearIsometryEquiv.negFst ℝ ℝ E
-  have he := LinearIsometryEquiv.measurePreserving_negFst (R := ℝ) (volume : Measure ℝ) μ
-  have heq (α : ℂ) :
-      (∫ p : ℝ × E, rieszFunction α (-p.1, p.2) * φ p ∂(volume.prod μ)) =
-        ∫ p, rieszFunction α p * (φ ∘ e) p ∂(volume.prod μ) := by
-    simpa [e, LinearIsometryEquiv.negFst_apply] using he.integral_comp
-      e.toHomeomorph.measurableEmbedding (fun p ↦ rieszFunction α p * (φ ∘ e) p)
-  simp_rw [heq]
-  exact analyticOnNhd_integral_rieszFunction_mul (hφ.comp e.continuous)
-    (hc.comp_homeomorph e.toHomeomorph)
+  simp_rw [integral_rieszFunction_neg_fst_mul _ φ μ]
+  simpa [e, Function.comp_def, LinearIsometryEquiv.negFst_apply] using
+    analyticOnNhd_integral_rieszFunction_mul (μ := μ) (hφ.comp e.continuous)
+      (hc.comp_homeomorph e.toHomeomorph)
 
 end HalfPlane
 
