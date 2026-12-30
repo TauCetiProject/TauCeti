@@ -39,10 +39,10 @@ valuations, then `J_b` is a split torus of rank `n`.
 
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.smooth_sigmaCentralizer_generalLinear`,
-  `TauCeti.MaxUnramifiedCompletion.geometricallyConnected_sigmaCentralizer_generalLinear` and
-  `TauCeti.MaxUnramifiedCompletion.ringKrullDim_sigmaCentralizer_generalLinear`: smoothness,
-  geometric connectedness and the dimension.
+* `TauCeti.MaxUnramifiedCompletion.ringKrullDim_sigmaCentralizer_generalLinear`: the dimension.
+  Smoothness and geometric connectedness are the general results
+  `TauCeti.MaxUnramifiedCompletion.smooth_sigmaCentralizer` and
+  `TauCeti.MaxUnramifiedCompletion.geometricallyConnected_sigmaCentralizer`.
 
 ## References
 
@@ -151,19 +151,6 @@ theorem coe_pointsMulEquiv_sigmaCentralizerPointsMulEquiv_eq_map_toMatrix
 end RationalPoints
 
 section Geometry
-
-variable (b)
-
-/-- For `GL_n`, the algebraic `σ`-centralizer of every point is smooth. -/
-theorem smooth_sigmaCentralizer_generalLinear : Algebra.Smooth E (sigmaCentralizer b) :=
-  CommHopfAlgCat.smooth_twistedCentralizer_generalLinear _ b
-
-/-- For `GL_n`, the algebraic `σ`-centralizer of every point is geometrically connected. -/
-theorem geometricallyConnected_sigmaCentralizer_generalLinear :
-    geometricallyConnectedCommHopfAlgProperty E (sigmaCentralizer b) :=
-  CommHopfAlgCat.geometricallyConnected_twistedCentralizer_generalLinear _ b
-
-variable {b}
 
 /-- For `GL_n`, the dimension of `J_b` is the dimension over `E` of the endomorphism algebra of the
 isocrystal of `b`. -/
