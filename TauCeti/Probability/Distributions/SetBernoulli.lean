@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Binomial
-public import Mathlib.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.Distributions.Bernoulli.Uniform
 public import TauCeti.Probability.StochasticOrder.UpperSets
-import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Map
@@ -43,6 +41,8 @@ has probability `0` or `1`.
 
 ## Main results
 
+* `ProbabilityTheory.hasLaw_setBernoulli` — a random set with independent memberships, of
+  probability `p` for the elements of `u` and `0` for the others, has law `setBer(u, p)`;
 * `ProbabilityTheory.map_preimage_setBernoulli` — preimages under embeddings preserve the
   Bernoulli law on the pulled-back eligible set;
 * `ProbabilityTheory.map_pi_preimage_setBernoulli` — preimages under embeddings with pairwise
@@ -82,6 +82,43 @@ open scoped ENNReal Finset
 namespace ProbabilityTheory
 
 variable {ι : Type*} {u : Set ι} {F : Finset ι}
+
+/-- **Independent memberships characterise Bernoulli random sets.** If the events `i ∈ X` are
+independent, with probability `p` for `i ∈ u` and probability `0` for `i ∉ u`, then the random set
+`X` has law `setBer(u, p)`. -/
+theorem hasLaw_setBernoulli {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Set ι} {p : I}
+    (hX : AEMeasurable X P) (hind : iIndepFun (fun i ω ↦ i ∈ X ω) P)
+    (hp : ∀ i ∈ u, P {ω | i ∈ X ω} = toNNReal p) (h0 : ∀ i ∉ u, P {ω | i ∈ X ω} = 0) :
+    HasLaw X setBer(u, p) P := by
+  classical
+  have := hind.isProbabilityMeasure
+  have hmem (i : ι) : AEMeasurable (fun ω ↦ i ∈ X ω) P :=
+    (measurable_set_mem i).comp_aemeasurable hX
+  -- The law of a random proposition is determined by the probability that it is true.
+  have htrue (i : ι) : P.map (fun ω ↦ i ∈ X ω) {True} = Ber(i ∈ u, False, p) {True} := by
+    rw [map_apply_of_aemeasurable (hmem i) (measurableSet_singleton _),
+      bernoulliMeasure_apply p (measurableSet_singleton _)]
+    by_cases hi : i ∈ u
+    · simpa [Set.preimage, hi] using hp i hi
+    · simpa [Set.preimage, hi] using h0 i hi
+  have hlaw (i : ι) : HasLaw (fun ω ↦ i ∈ X ω) Ber(i ∈ u, False, p) P := by
+    refine ⟨hmem i, Measure.ext_of_singleton fun a ↦ ?_⟩
+    have := (Measure.isProbabilityMeasure_map_iff (hmem i)).2 ‹_›
+    by_cases ha : a
+    · simpa only [eq_true ha] using htrue i
+    · have hcompl : ({False} : Set Prop) = {True}ᶜ := by
+        ext b
+        simp
+      rw [eq_false ha, hcompl, prob_compl_eq_one_sub (measurableSet_singleton _),
+        prob_compl_eq_one_sub (measurableSet_singleton _), htrue i]
+  have hmeas : Measurable fun q : ι → Prop ↦ {i | q i} := MeasurableEquiv.setOfPred.measurable
+  have hpi := hind.hasLaw_infinitePi hlaw
+    (MeasurableEquiv.setOfPred.symm.measurable.comp_aemeasurable hX)
+  refine ⟨hX, ?_⟩
+  -- The set of the `i` with `i ∈ X ω` is `X ω` by definition.
+  rw [setBernoulli_eq_map, ← hpi.map_eq, AEMeasurable.map_map_of_aemeasurable
+    hmeas.aemeasurable hpi.aemeasurable]
+  exact Measure.map_congr (ae_of_all _ fun _ ↦ rfl)
 
 /-- Pulling a Bernoulli random set back along an embedding pulls back its set of eligible
 coordinates, without changing the parameter `p`. -/
