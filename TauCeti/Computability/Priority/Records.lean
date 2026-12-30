@@ -237,26 +237,16 @@ theorem exists_forall_lt_of_finite {action : ℕ → Option ℕ} {e : ℕ}
   have := hB hmem
   omega
 
-/-- From a stage after which only updates of priority beyond `e` are scheduled, the record at
-position `e` never changes. -/
-theorem getElem?_run_eq_of_forall_lt_prio {sched : ℕ → Option (Update α)} {init : List α}
-    {e N : ℕ} (h : ∀ s, N ≤ s → ∀ u, sched s = some u → e < u.prio) {n : ℕ} (hn : N ≤ n) :
-    (run sched init n)[e]? = (run sched init N)[e]? := by
-  induction n, hn using Nat.le_induction with
-  | base => rfl
-  | succ n hn ih =>
-    rcases hu : sched n with - | u
-    · rw [run_succ_of_eq_none hu, ih]
-    · rw [run_succ_of_eq_some hu, u.getElem?_apply_of_lt _ (h n hn u hu), ih]
-
 /-- **Stabilization of one record.** If requirements `0, …, e` each receive attention finitely
 often, then the record at position `e` eventually stops changing. -/
 theorem exists_forall_getElem?_run_eq_of_finite {sched : ℕ → Option (Update α)} {init : List α}
     {e : ℕ} (h : ∀ i, i ≤ e → (attentionStages (fun s => (sched s).map Update.prio) i).Finite) :
     ∃ N, ∀ n, N ≤ n → (run sched init n)[e]? = (run sched init N)[e]? := by
   obtain ⟨N, hN⟩ := exists_forall_lt_of_finite h
-  exact ⟨N, fun n hn => getElem?_run_eq_of_forall_lt_prio
-    (fun s hs u hu => hN s hs u.prio (by simp [hu])) hn⟩
+  refine ⟨N, fun n hn => ?_⟩
+  have hp := take_run_eq_of_forall_action_ne (sched := sched) (init := init) (e := e + 1) hn
+    fun s hs i hi hact => (hN s hs.1 i hact).not_ge (Nat.le_of_lt_succ hi)
+  simpa only [List.getElem?_take_of_succ] using congrArg (·[e]?) hp
 
 /-- **Stabilization.** If each requirement receives attention finitely often whenever every
 higher-priority requirement does, then every record eventually stops changing. -/

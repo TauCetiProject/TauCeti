@@ -211,11 +211,11 @@ open TauCeti.Enumeration
 
 variable {A : ℕ → Finset ℕ} {r : ℕ → ℕ → Option ℕ}
 
-/-- Suppose every fresh entry is made by the scheduled priority and respects all strictly
-higher priorities. An injury to `e` is then either a reset or an action of `e` itself. -/
+/-- Suppose the scheduled priority makes each fresh entry, and lower-priority actions respect
+the restraint of `e`. Then only a reset or an action of `e` itself can injure `e`. -/
 theorem injuryStages_subset_initializationStages_union_attentionStages
     (h : ∀ s x, x ∈ fresh A s → ∃ k, action s = some k ∧
-      ∀ i < k, ∀ b, r i s = some b → b < x) :
+      (e < k → ∀ b, r e s = some b → b < x)) :
     injuryStages A r e ⊆ initializationStages action e ∪ attentionStages action e := by
   rw [← initializationStages_succ]
   intro t ht
@@ -223,7 +223,7 @@ theorem injuryStages_subset_initializationStages_union_attentionStages
   have hf := injuriesAt_subset_fresh hx
   obtain ⟨k, hk, hlt⟩ := h s x hf
   exact succ_mem_initializationStages.mpr ⟨k, Nat.lt_succ_of_le
-    (le_of_not_gt fun he => (forall_notMem_injuriesAt_iff hf).mpr hlt e he hx), hk⟩
+    (le_of_not_gt fun he => (notMem_injuriesAt_iff hf).mpr (hlt he) hx), hk⟩
 
 /-- Injuries to `e` are confined to initialization stages of `k` exactly when every transition
 internal to a `k`-epoch is injury-free for `e`. The incoming transition at the epoch start is
