@@ -18,7 +18,7 @@ actual ideals and their nilpotents.
 
 * `TauCeti.affineClosedInclusion` is the analytic inclusion for nested polynomial ideals.
 * `TauCeti.affineClosedInclusion_stalkMap_surjective` gives surjectivity on stalks.
-* `Ideal.affineClosedInclusion_hom_left_comp_toSpecQuotient` identifies the map on comparisons
+* `TauCeti.affineClosedInclusion_hom_left_comp_toSpecQuotient` identifies the map on comparisons
   with the morphism of spectra of the quotient factor.
 
 ## References
@@ -207,9 +207,9 @@ theorem affineClosedInclusion_stalkMap_surjective {I J : Ideal 𝒫} (h : I ≤ 
 
 end TauCeti
 
-open TauCeti
+open Ideal
 
-namespace Ideal
+namespace TauCeti
 
 /-- The affine closed inclusion commutes with polynomial evaluation and the quotient map
 of coordinate rings. -/
@@ -225,9 +225,10 @@ theorem affineClosedInclusion_hom_left_comp_toSpecQuotient {I J : Ideal (MvPolyn
       CommRingCat.ofHom (Ideal.Quotient.factor h) ≫
         CommRingCat.ofHom (polynomialQuotientToSections J) := by
     exact ComplexAnalyticSpace.polynomialQuotientToSections_comp_Γ_map_map
-      contMDiff_id _ (RingHom.id _) (fun q => by simp) _ (fun q => rfl)
+      contMDiff_id _ (RingHom.id _) (fun q => by simp) _
+      (fun q => Ideal.Quotient.factor_mk h q)
   rw [affineClosedInclusion_hom_left, closedAnalyticSubspace.inclusion_left]
   simp only [toComplexAnalyticSpaceLeftIso_hom, toComplexAnalyticSpaceLeftIso_inv]
   exact ComplexAnalyticSpace.uliftMap_comp_toSpecQuotient g (Ideal.Quotient.factor h) hg
 
-end Ideal
+end TauCeti

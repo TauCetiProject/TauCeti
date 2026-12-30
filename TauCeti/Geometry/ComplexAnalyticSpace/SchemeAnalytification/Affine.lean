@@ -35,9 +35,9 @@ does not vanish (`Ideal.range_map_ofRestrict_basicOpen`).
   model of `I` as an analytification of `Spec (ℂ[X] ⧸ I)`.
 * `Ideal.range_map_ofRestrict_basicOpen`: the analytification of `D(p)` is the open subset where
   `p` does not vanish.
-* `Ideal.specQuotientAnalytificationIso_inv_comp_map`: the analytic model identification is
+* `AlgHom.specQuotientAnalytificationIso_inv_comp_map`: the analytic model identification is
   natural for maps of polynomial quotient algebras.
-* `Ideal.analytification_stalkMap_surjective_of_quotient`: quotient maps induce surjective
+* `TauCeti.analytification_stalkMap_surjective_of_surjective`: quotient maps induce surjective
   maps on analytic stalks.
 
 ## References
@@ -158,7 +158,7 @@ variable {m n : ℕ} {I : Ideal (MvPolynomial (Fin m) ℂ)}
 include hf in
 /-- The identification with the affine analytic model commutes with morphisms of polynomial
 quotient algebras. -/
-theorem specQuotientAnalytificationIso_inv_comp_map :
+theorem _root_.AlgHom.specQuotientAnalytificationIso_inv_comp_map :
     (specQuotientAnalytificationIso.{u} J).inv ≫ complexSchemeAnalytification.map f =
       φ.toComplexAnalyticSpaceMap ≫ (specQuotientAnalytificationIso I).inv := by
   apply complexSchemeAnalytification.hom_ext
@@ -167,59 +167,106 @@ theorem specQuotientAnalytificationIso_inv_comp_map :
     specQuotientAnalytificationIso_inv_comp_comparison]
   simp only [← Category.assoc, specQuotientAnalytificationIso_inv_comp_comparison]
   apply Over.OverMorphism.ext
+  -- The inverse comparison on each model is its polynomial evaluation map.
   change (toSpecQuotient J).left ≫
     (LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.map f).left =
       (φ.toComplexAnalyticSpaceMap).hom.left ≫ (toSpecQuotient I).left
-  rw [LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left, hf]
+  rw [LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left, hf,
+    Spec.map_toLRSHom]
   exact (φ.toComplexAnalyticSpaceMap_hom_left_comp_toSpecQuotient).symm
 
 end PolynomialMorphism
 
+end Ideal
+
+namespace TauCeti
+
 section ClosedQuotient
 
-open TauCeti.complexSchemeAnalytification
+open Ideal complexSchemeAnalytification
 
-variable {n : ℕ} {I J : Ideal (MvPolynomial (Fin n) ℂ)} (h : I ≤ J)
+variable {m n : ℕ} {I : Ideal (MvPolynomial (Fin m) ℂ)}
+  {J : Ideal (MvPolynomial (Fin n) ℂ)}
+  (φ : (MvPolynomial (Fin m) ℂ ⧸ I) →ₐ[ℂ] (MvPolynomial (Fin n) ℂ ⧸ J))
   (f : specQuotient.{u} J ⟶ specQuotient.{u} I)
-  (hf : f.hom.left = Spec.map (CommRingCat.ofHom (Quotient.factor h).ulift))
+  (hf : f.hom.left = Spec.map (CommRingCat.ofHom φ.toRingHom.ulift))
 
-include h hf
+/-- A surjection from a quotient factors through an enlarged ideal and an algebra equivalence. -/
+theorem exists_factor_quotientAlgEquiv {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra ℂ A] [Algebra ℂ B] {L : Ideal A} (g : A ⧸ L →ₐ[ℂ] B)
+    (hg : Function.Surjective g) :
+    ∃ (K : Ideal A) (h : L ≤ K) (e : (A ⧸ K) ≃ₐ[ℂ] B),
+      g = e.toAlgHom.comp (Ideal.Quotient.factorₐ ℂ h) := by
+  let ψ := g.comp (Ideal.Quotient.mkₐ ℂ L)
+  have hψ : Function.Surjective ψ := hg.comp (Ideal.Quotient.mk_surjective (I := L))
+  have h : L ≤ RingHom.ker ψ.toRingHom := by
+    intro p hp
+    change g (Ideal.Quotient.mk L p) = 0
+    rw [Ideal.Quotient.eq_zero_iff_mem.mpr hp, map_zero]
+  let e := Ideal.quotientKerAlgEquivOfSurjective hψ
+  refine ⟨RingHom.ker ψ.toRingHom, h, e, AlgHom.ext fun q ↦ ?_⟩
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective q
+  exact (Ideal.quotientKerAlgEquivOfSurjective_mk hψ p).symm
 
-/-- The analytification of a quotient of polynomial algebras is surjective on stalks. -/
-theorem analytification_stalkMap_surjective_of_quotient
+/-- The map of analytic models of a surjective polynomial quotient homomorphism is a
+closed inclusion after an isomorphism of the source. -/
+theorem toComplexAnalyticSpaceMap_eq_iso_comp_inclusion (hφ : Function.Surjective φ) :
+    ∃ (K : Ideal (MvPolynomial (Fin m) ℂ)) (h : I ≤ K)
+      (e : J.toComplexAnalyticSpace.{u} ≅ K.toComplexAnalyticSpace.{u}),
+      φ.toComplexAnalyticSpaceMap.{u} = e.hom ≫ affineClosedInclusion h := by
+  obtain ⟨K, h, e, he⟩ := exists_factor_quotientAlgEquiv φ hφ
+  have hmap : affineClosedInclusion.{u} h =
+      (Ideal.Quotient.factorₐ ℂ h).toComplexAnalyticSpaceMap := by
+    apply (Ideal.Quotient.factorₐ ℂ h).eq_toComplexAnalyticSpaceMap
+    rw [show (Ideal.Quotient.factorₐ ℂ h).toRingHom = Ideal.Quotient.factor h from
+      Ideal.Quotient.coe_factorₐ ℂ h]
+    exact affineClosedInclusion_hom_left_comp_toSpecQuotient h
+  refine ⟨K, h, e.toComplexAnalyticSpaceIso, ?_⟩
+  rw [he, AlgHom.toComplexAnalyticSpaceMap_comp, ← hmap,
+    ← AlgEquiv.toComplexAnalyticSpaceIso_hom]
+
+/-- A surjection of polynomial quotient algebras factors through the closed inclusion
+defined by the kernel of the lifted map, up to an isomorphism of analytic models. -/
+theorem toComplexAnalyticSpaceMap_stalkMap_surjective (hφ : Function.Surjective φ)
+    (z : (J.toComplexAnalyticSpace.{u}).obj.left) :
+    Function.Surjective ((φ.toComplexAnalyticSpaceMap.hom.left.stalkMap z).hom) := by
+  obtain ⟨K, h, e, heq⟩ := toComplexAnalyticSpaceMap_eq_iso_comp_inclusion φ hφ
+  rw [heq, ObjectProperty.FullSubcategory.comp_hom, Over.comp_left,
+    LocallyRingedSpace.stalkMap_comp]
+  let w := e.hom.hom.left.base z
+  have h₂ : Function.Surjective ((e.hom.hom.left.stalkMap z).hom) :=
+    (ConcreteCategory.bijective_of_isIso (e.hom.hom.left.stalkMap z)).2
+  have h₃ : Function.Surjective (((affineClosedInclusion.{u} h).hom.left.stalkMap w).hom) :=
+    affineClosedInclusion_stalkMap_surjective h w
+  exact h₂.comp h₃
+
+include hf in
+/-- A surjective map of polynomial quotient algebras induces surjections on the analytic stalks
+of the corresponding scheme morphism, even when the presentations differ. -/
+theorem analytification_stalkMap_surjective_of_surjective (hφ : Function.Surjective φ)
     (x : (complexSchemeAnalytification.obj (specQuotient.{u} J)).obj.left) :
     Function.Surjective (((complexSchemeAnalytification.map f).hom.left.stalkMap x).hom) := by
-  have he : complexSchemeAnalytification.map f =
-      (specQuotientAnalytificationIso J).hom ≫ affineClosedInclusion h ≫
+  have heq : complexSchemeAnalytification.map f =
+      (specQuotientAnalytificationIso J).hom ≫ φ.toComplexAnalyticSpaceMap ≫
         (specQuotientAnalytificationIso I).inv := by
-    have hmap : affineClosedInclusion.{u} h =
-        (Quotient.factorₐ ℂ h).toComplexAnalyticSpaceMap := by
-      apply (Quotient.factorₐ ℂ h).eq_toComplexAnalyticSpaceMap
-      exact affineClosedInclusion_hom_left_comp_toSpecQuotient h
-    have hn := specQuotientAnalytificationIso_inv_comp_map
-      (Quotient.factorₐ ℂ h) f hf
-    rw [← hmap] at hn
-    rw [← hn]
+    rw [← φ.specQuotientAnalytificationIso_inv_comp_map f hf]
     simp
-  have he' := congrArg (fun k : complexSchemeAnalytification.obj (specQuotient J) ⟶
-      complexSchemeAnalytification.obj (specQuotient I) => k.hom.left) he
-  simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left] at he'
-  rw [he', LocallyRingedSpace.stalkMap_comp, LocallyRingedSpace.stalkMap_comp]
+  have heq' := congrArg (fun k : complexSchemeAnalytification.obj (specQuotient J) ⟶
+      complexSchemeAnalytification.obj (specQuotient I) => k.hom.left) heq
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left] at heq'
+  rw [heq', LocallyRingedSpace.stalkMap_comp, LocallyRingedSpace.stalkMap_comp]
   let z := (specQuotientAnalytificationIso.{u} J).hom.hom.left.base x
   have h₁ : Function.Surjective
       (((specQuotientAnalytificationIso.{u} J).hom.hom.left.stalkMap x).hom) :=
     (ConcreteCategory.bijective_of_isIso
       ((specQuotientAnalytificationIso.{u} J).hom.hom.left.stalkMap x)).2
-  have h₂ : Function.Surjective (((affineClosedInclusion.{u} h).hom.left.stalkMap z).hom) :=
-    affineClosedInclusion_stalkMap_surjective h z
-  have h₃ : Function.Surjective (((specQuotientAnalytificationIso.{u} I).inv.hom.left.stalkMap
-      ((affineClosedInclusion h).hom.left.base z)).hom) :=
+  have h₂ := toComplexAnalyticSpaceMap_stalkMap_surjective φ hφ z
+  have h₄ : Function.Surjective (((specQuotientAnalytificationIso.{u} I).inv.hom.left.stalkMap
+      (φ.toComplexAnalyticSpaceMap.hom.left.base z)).hom) :=
     (ConcreteCategory.bijective_of_isIso
       ((specQuotientAnalytificationIso.{u} I).inv.hom.left.stalkMap _)).2
-  exact h₁.comp (h₂.comp h₃)
-
-omit h hf
+  exact h₁.comp (h₂.comp h₄)
 
 end ClosedQuotient
 
-end Ideal
+end TauCeti
