@@ -46,12 +46,12 @@ measures with uniformly bounded interval masses carries over to `ψ`.
   their lengths, the mass of `[y, y + d]` under `μ` is `d γ` up to an explicit error. Besides the
   error for `μ ∗ ρ`, it has a term `C τ`, where `C` bounds the `μ`-masses of the intervals of length
   `d` and `τ` the mass of `ρ` outside `[-r, r]`, and a term `2 r γ` from the widening by `r`.
-* `MeasureTheory.Measure.conv_Icc_le_mul_of_forall_measure_Icc_le` and
-  `MeasureTheory.Measure.conv_Icc_le_add_of_forall_measure_Icc_le`: on `ℝ≥0`, the mass of an
-  interval of length `h` under `μ ∗ ν` is at most the total mass of `μ` times the largest
-  `ν`-mass of such an interval; and, splitting according to which factor is at least half the
-  left endpoint `x`, at most `μ([x / 2, ∞))` times that bound for `ν` plus `ν([x / 2, ∞))` times
-  the bound for `μ`.
+* `MeasureTheory.Measure.conv_Icc_le_mul_of_ae_measure_Icc_le` and
+  `MeasureTheory.Measure.conv_Icc_le_add_of_forall_measure_Icc_le`: on `ℝ≥0`, the mass of
+  `[x, x + h]` under `μ ∗ ν` is at most the total mass of `μ` times a bound for the `ν`-masses of
+  `[x - p, x - p + h]`, for `μ`-almost every `p`; and, splitting according to which factor is at
+  least `x / 2`, at most `μ([x / 2, ∞))` times a bound for the `ν`-masses of all intervals of length
+  `h`, plus `ν([x / 2, ∞))` times such a bound for `μ`.
 * `MeasureTheory.integral_map_coe_conv`: integrating `f` against `μ ∗ ν` is integrating
   `z ↦ ∫ f (x + z) dμ(x)` against `ν`.
 * `MeasureTheory.tendsto_integral_integral_comp_add`: convergence of the integrals of compactly
@@ -199,17 +199,18 @@ private theorem setOf_add_mem_Icc_subset (p x h : ℝ≥0) :
   gcongr
   exact le_add_tsub
 
-/-- On `ℝ≥0`, if every interval of length `h` has `ν`-mass at most `B`, then every interval of
-length `h` has `(μ ∗ ν)`-mass at most `μ univ * B`. -/
-theorem conv_Icc_le_mul_of_forall_measure_Icc_le (μ ν : Measure ℝ≥0) {h : ℝ≥0}
-    {B : ℝ≥0∞} (hB : ∀ z, ν (Icc z (z + h)) ≤ B) (x : ℝ≥0) :
+/-- On `ℝ≥0`, if the interval `[x - p, x - p + h]` has `ν`-mass at most `B` for `μ`-almost every
+`p`, with truncated subtraction, then `[x, x + h]` has `(μ ∗ ν)`-mass at most `μ univ * B`. -/
+theorem conv_Icc_le_mul_of_ae_measure_Icc_le (μ ν : Measure ℝ≥0) {h x : ℝ≥0}
+    {B : ℝ≥0∞} (hB : ∀ᵐ p ∂μ, ν (Icc (x - p) (x - p + h)) ≤ B) :
     (μ ∗ ν) (Icc x (x + h)) ≤ μ univ * B := by
   by_cases hν : SFinite ν
   swap
   · simp [conv_eq_zero_of_not_sfinite_right μ hν]
   rw [conv_apply_eq_lintegral_left measurableSet_Icc]
   calc ∫⁻ p, ν {q | p + q ∈ Icc x (x + h)} ∂μ ≤ ∫⁻ _, B ∂μ :=
-        lintegral_mono fun p ↦ (measure_mono (setOf_add_mem_Icc_subset p x h)).trans (hB _)
+        lintegral_mono_ae <| hB.mono fun p hp ↦
+          (measure_mono (setOf_add_mem_Icc_subset p x h)).trans hp
     _ = μ univ * B := by rw [lintegral_const, mul_comm]
 
 /-- On `ℝ≥0`, if every interval of length `h` has `μ`-mass at most `A` and `ν`-mass at most `B`,
@@ -245,7 +246,8 @@ theorem conv_Icc_le_add_of_forall_measure_Icc_le (μ ν : Measure ℝ≥0) [SFin
     _ ≤ μ (Ici (x / 2)) * B + ν (Ici (x / 2)) * A := by
         rw [conv_comm]
         gcongr
-        simpa using conv_Icc_le_mul_of_forall_measure_Icc_le (ν.restrict (Ici (x / 2))) μ hA x
+        simpa using conv_Icc_le_mul_of_ae_measure_Icc_le (ν.restrict (Ici (x / 2))) μ
+          (.of_forall fun p ↦ hA (x - p))
 
 end Measure
 
