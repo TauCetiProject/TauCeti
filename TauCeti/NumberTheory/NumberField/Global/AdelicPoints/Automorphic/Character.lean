@@ -151,9 +151,11 @@ theorem mulCharacter_heckeCharacterComp_mem_automorphicForms_iff
 theorem map_mulCharacter_heckeCharacterComp_automorphicForms :
     d.automorphicForms.map (adelicSmoothFunctions.mulCharacter
       (heckeCharacterComp χ η)).toLinearMap = d.automorphicForms := by
-  ext f
-  rw [Submodule.mem_map_equiv, ← mulCharacter_heckeCharacterComp_mem_automorphicForms_iff (η := η)
-    (χ := χ), LinearEquiv.apply_symm_apply]
+  rw [automorphicForms_def]
+  exact adelicSmoothFunctions.map_mulCharacter_automorphicForms
+    (rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp χ η)
+    (d.hasModerateGrowth_heckeCharacterComp χ η)
+    (by simpa using d.hasModerateGrowth_heckeCharacterComp χ η⁻¹)
 
 end AutomorphicData
 

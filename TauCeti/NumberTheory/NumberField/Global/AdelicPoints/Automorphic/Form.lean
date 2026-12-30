@@ -94,6 +94,12 @@ def automorphicForms : Submodule ℂ (smoothFunctions K H) :=
   adelicSmoothFunctions.automorphicForms (infinitePointsModel K H)
     (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) d.compactSubgroupAtInfinity d.one_le_height
 
+theorem automorphicForms_def :
+    d.automorphicForms = adelicSmoothFunctions.automorphicForms (infinitePointsModel K H)
+      (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) d.compactSubgroupAtInfinity
+      d.one_le_height :=
+  (rfl)
+
 variable {d d'} {f : smoothFunctions K H}
 
 theorem mem_automorphicForms :
@@ -124,6 +130,7 @@ theorem mem_automorphicForms_iff :
     fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
 
 /-- The constant function one is an automorphic form. -/
+@[simp]
 theorem one_mem_automorphicForms : 1 ∈ d.automorphicForms :=
   mem_automorphicForms.2 .one
 
@@ -186,6 +193,11 @@ theorem automorphicFormsSubrepresentation_toSubmodule :
     d.automorphicFormsSubrepresentation.toSubmodule = d.automorphicForms := by
   rw [automorphicForms, automorphicFormsSubrepresentation,
     adelicSmoothFunctions.automorphicFormsSubrepresentation_toSubmodule]
+
+@[simp]
+theorem mem_automorphicFormsSubrepresentation :
+    f ∈ d.automorphicFormsSubrepresentation ↔ f ∈ d.automorphicForms := by
+  rw [← Subrepresentation.mem_toSubmodule, automorphicFormsSubrepresentation_toSubmodule]
 
 /-- Every automorphic form is fixed by an open subgroup of the finite adelic points. -/
 instance isSmooth_automorphicFormsSubrepresentation :

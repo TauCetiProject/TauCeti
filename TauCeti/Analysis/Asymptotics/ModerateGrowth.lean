@@ -129,6 +129,13 @@ theorem comp (hf : HasModerateGrowth H f)
   exact (iff_isBigO hF).mpr ⟨m * n, mul_nonneg hm hn,
     hf.comp_rpow hn tendsto_top hφ (.of_forall hF)⟩
 
+/-- Moderate growth can be tested after composing the height and the function with a surjective
+map. -/
+theorem comp_surjective_iff {φ : Y → X} (hφ : Function.Surjective φ) :
+    HasModerateGrowth (H ∘ φ) (f ∘ φ) ↔ HasModerateGrowth H f :=
+  exists_congr fun n ↦ and_congr_right fun _ ↦ exists_congr fun C ↦ and_congr_right fun _ ↦
+    (hφ.forall (p := fun x ↦ ‖f x‖ ≤ C * H x ^ n)).symm
+
 /-- Polynomially equivalent nonnegative heights give the same growth condition. -/
 theorem height_change (hH : ∀ x, 0 ≤ H x) (hH' : ∀ x, 0 ≤ H' x)
     (h : HasModerateGrowth H' H) (h' : HasModerateGrowth H H') :
@@ -183,7 +190,8 @@ of the zero element is not zero. -/
 theorem height (hH : ∀ x, 0 ≤ H x) : HasModerateGrowth H H :=
   ⟨1, zero_le_one, 1, zero_le_one, fun x ↦ by simp [Real.norm_of_nonneg (hH x)]⟩
 
-/-- A nonnegative real power of a real function of moderate growth has moderate growth. -/
+/-- For a nonnegative height, a nonnegative real power of a real function of moderate growth has
+moderate growth. -/
 theorem rpow_const {a : X → ℝ} (ha : HasModerateGrowth H a) (hH : ∀ x, 0 ≤ H x) {r : ℝ}
     (hr : 0 ≤ r) : HasModerateGrowth H fun x ↦ a x ^ r := by
   have h : HasModerateGrowth (fun x ↦ |a x|) fun x ↦ a x ^ r := ⟨r, hr, 1, zero_le_one, fun x ↦ by

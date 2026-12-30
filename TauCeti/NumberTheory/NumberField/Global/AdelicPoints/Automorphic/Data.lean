@@ -164,16 +164,9 @@ theorem hasModerateGrowth_comp_infinitePlacesFiniteContinuousMulEquiv_iff {V : T
     HasModerateGrowth (AdelicPoints.height d.embedding.coord)
         (fun x ↦ f (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H x)) ↔
       HasModerateGrowth d.height f := by
-  let e := infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H
-  have h₀ x := zero_le_one.trans (d.one_le_height x)
-  have h₀' x := (height_pos d.embedding.coord x).le
-  constructor
-  · intro hf
-    simpa only [Function.comp_def, e, ContinuousMulEquiv.apply_symm_apply] using
-      hf.comp (φ := e.symm) (F := d.height) (HasModerateGrowth.height h₀) h₀
-  · refine fun hf ↦ hf.comp (φ := e) ?_ h₀'
-    simpa only [Function.comp_def, e, height_infinitePlacesFiniteContinuousMulEquiv] using
-      HasModerateGrowth.height h₀'
+  simpa only [Function.comp_def, height_infinitePlacesFiniteContinuousMulEquiv] using
+    HasModerateGrowth.comp_surjective_iff (H := d.height) (f := f)
+      (EquivLike.surjective (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H))
 
 end AutomorphicData
 

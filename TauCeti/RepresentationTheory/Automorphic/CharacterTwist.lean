@@ -53,8 +53,10 @@ automorphic.
   `TauCeti.adelicSmoothFunctions.derivedAction_mulCharacter`: the two formulas above.
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mulInvariantExp_smul_zero`: the differential of
   `χ` at `X` is the derivative of `s ↦ χ(exp(sX), 1)` at `0`.
-* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_mulCharacter_iff`: multiplication by a
-  character of the automorphic quotient preserves automorphic forms.
+* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_mulCharacter_iff`,
+  `TauCeti.adelicSmoothFunctions.map_mulCharacter_automorphicForms`: for a nonnegative height,
+  respectively one that is at least one, multiplication by a character that is trivial on `Γ` and
+  has moderate growth together with its inverse preserves and reflects automorphic forms.
 * `TauCeti.adelicSmoothFunctions.isAutomorphicForm_characterUnit_iff`: which characters are
   automorphic forms.
 * `isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mulCharacter_mem_range_iff`, in the namespace
@@ -366,7 +368,8 @@ variable [LieGroup I ∞ G] [CompleteSpace E] [ContinuousConstSMul (ConjAct D) D
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-- **Multiplication by a character of the automorphic quotient preserves and reflects automorphic
-forms.** The character is trivial on `Γ`, and it and its inverse have moderate growth. -/
+forms.** The height is nonnegative, the character is trivial on `Γ`, and it and its inverse have
+moderate growth. -/
 theorem isAutomorphicForm_mulCharacter_iff (h₀ : ∀ x, 0 ≤ height x) {χ : smoothCharacters I G D}
     (hΓ : Γ ≤ χ.val.ker) (hχ : HasModerateGrowth height fun p ↦ (χ.val p : ℂ))
     (hχ' : HasModerateGrowth height fun p ↦ (χ.val p : ℂ)⁻¹) :
@@ -379,6 +382,17 @@ theorem isAutomorphicForm_mulCharacter_iff (h₀ : ∀ x, 0 ≤ height x) {χ : 
       (isGFinite_mulCharacter_iff _ χ).2 hf.compactFinite,
       (isCenterFinite_mulCharacter_iff χ).2 hf.centerFinite,
       (hasModerateGrowth_mulCharacter_iff h₀ hχ hχ').2 hf.growth⟩⟩
+
+/-- **Multiplication by a character of the automorphic quotient maps the space of automorphic forms
+onto itself**, if the character is trivial on `Γ` and it and its inverse have moderate growth. -/
+theorem map_mulCharacter_automorphicForms {h : ∀ x, 1 ≤ height x} {χ : smoothCharacters I G D}
+    (hΓ : Γ ≤ χ.val.ker) (hχ : HasModerateGrowth height fun p ↦ (χ.val p : ℂ))
+    (hχ' : HasModerateGrowth height fun p ↦ (χ.val p : ℂ)⁻¹) :
+    (automorphicForms I Γ K h).map (mulCharacter χ).toLinearMap = automorphicForms I Γ K h := by
+  ext f
+  rw [Submodule.mem_map_equiv, mem_automorphicForms, mem_automorphicForms,
+    ← isAutomorphicForm_mulCharacter_iff (fun x ↦ zero_le_one.trans (h x)) hΓ hχ hχ',
+    LinearEquiv.apply_symm_apply]
 
 /-- **A smooth character is an automorphic form exactly when it is trivial on `Γ` and has moderate
 growth.** Finiteness under `K` and under the centre of the enveloping algebra hold for every

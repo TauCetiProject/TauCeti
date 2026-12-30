@@ -181,11 +181,9 @@ theorem coe_ideleNorm_le_adelicTupleHeight {x : ι → 𝔸[K]} {i : ι} {u : Id
     (Finset.prod_nonneg fun w _ ↦ pow_nonneg (euclideanLocalHeight_pos _).le _)
   · rw [InfinitePlace.completionNormalizedAbsValue_apply, w.coe_ideleInfiniteCoord, ← hi]
     gcongr
-    exact (Real.le_sqrt_of_sq_le <| Finset.single_le_sum (f := fun i ↦ ‖(x i).1 w‖ ^ 2)
-      (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i)).trans
-        (sqrt_sum_norm_sq_le_euclideanLocalHeight fun i ↦ (x i).1 w)
+    exact norm_apply_le_euclideanLocalHeight (fun i ↦ (x i).1 w) i
   · rw [v.coe_ideleFiniteCoord, ← hi]
-    exact (norm_le_pi_norm (fun i ↦ (x i).2 v) i).trans (norm_le_supLocalHeight _)
+    exact norm_apply_le_supLocalHeight (fun i ↦ (x i).2 v) i
 
 /-! ### Continuity -/
 
