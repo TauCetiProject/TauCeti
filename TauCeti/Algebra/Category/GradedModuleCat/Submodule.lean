@@ -30,6 +30,8 @@ version of `TauCeti.ModuleCat.submoduleCoconeIsColimit`.
   whose range lies in the submodule.
 * `TauCeti.GradedModuleCat.submoduleFunctor`, `TauCeti.GradedModuleCat.submoduleCocone`: the diagram
   given by an increasing family of homogeneous submodules, and the cocone of inclusions.
+* `TauCeti.GradedModuleCat.submoduleFunctorMap`: the map of diagrams induced by a graded map which
+  is compatible with the families.
 
 ## Main results
 
@@ -137,6 +139,43 @@ instance (i : ι) : Mono ((M.submoduleCocone hU hU').ι.app i) :=
 
 instance {i j : ι} (f : i ⟶ j) : Mono ((M.submoduleFunctor hU hU').map f) :=
   mono_of_mono_fac ((M.submoduleCocone hU hU').w f)
+
+section Map
+
+variable {M} {N P : GradedModuleCat.{v} 𝒜} {V : ι → Submodule A N} (hV : Monotone V)
+  (hV' : ∀ i, SetLike.IsHomogeneous N.grading.piece (V i)) {W : ι → Submodule A P}
+  (hW : Monotone W) (hW' : ∀ i, SetLike.IsHomogeneous P.grading.piece (W i))
+
+/-- The map of diagrams induced by a graded map `f : M ⟶ N` which sends `U i` into `V i` for
+every `i`. -/
+def submoduleFunctorMap (f : M ⟶ N) (hf : ∀ i, U i ≤ (V i).comap f.hom) :
+    M.submoduleFunctor hU hU' ⟶ N.submoduleFunctor hV hV' where
+  app i := submoduleLift (hV' i) (M.submoduleι (U i) (hU' i) ≫ f) <| by
+    simpa [LinearMap.range_comp, Submodule.map_le_iff_le_comap] using hf i
+  naturality i j g := (cancel_mono (N.submoduleι (V j) (hV' j))).1 <| by simp [submoduleFunctor]
+
+/-- The components of `submoduleFunctorMap` are restrictions of the given graded map. -/
+@[reassoc (attr := simp)]
+theorem submoduleFunctorMap_app_comp_submoduleι (f : M ⟶ N) (hf : ∀ i, U i ≤ (V i).comap f.hom)
+    (i : ι) : (submoduleFunctorMap hU hU' hV hV' f hf).app i ≫ N.submoduleι (V i) (hV' i) =
+      M.submoduleι (U i) (hU' i) ≫ f := by
+  simp only [submoduleFunctorMap, submoduleLift_comp_submoduleι]
+
+@[simp]
+theorem submoduleFunctorMap_id (h : ∀ i, U i ≤ (U i).comap (𝟙 M : M ⟶ M).hom) :
+    submoduleFunctorMap hU hU' hU hU' (𝟙 M) h = 𝟙 _ := by
+  ext i : 2
+  exact (cancel_mono (M.submoduleι (U i) (hU' i))).1 (by simp)
+
+/-- `submoduleFunctorMap` is compatible with composition. -/
+theorem submoduleFunctorMap_comp (f : M ⟶ N) (g : N ⟶ P) (hf : ∀ i, U i ≤ (V i).comap f.hom)
+    (hg : ∀ i, V i ≤ (W i).comap g.hom) (hfg : ∀ i, U i ≤ (W i).comap (f ≫ g).hom) :
+    submoduleFunctorMap hU hU' hW hW' (f ≫ g) hfg =
+      submoduleFunctorMap hU hU' hV hV' f hf ≫ submoduleFunctorMap hV hV' hW hW' g hg := by
+  ext i : 2
+  exact (cancel_mono (P.submoduleι (W i) (hW' i))).1 (by simp)
+
+end Map
 
 /-- The leg at `i` of a cocone over `submoduleFunctor`, as a linear map on `U i`. -/
 private def leg (s : Cocone (M.submoduleFunctor hU hU')) (i : ι) : U i →ₗ[A] s.pt :=

@@ -26,6 +26,7 @@ is the colimit of the graded `A`-modules `F n`. If `M` is bounded below, so is e
 * `TauCeti.SingerModule.OddPrime.filtrationFunctor`: the diagram of the graded `A`-modules `F n`.
 * `TauCeti.SingerModule.OddPrime.filtrationCocone`: the cocone given by the inclusions
   `F n ⟶ R₊(M)`.
+* `TauCeti.SingerModule.OddPrime.filtrationMap`: the map of filtrations induced by a graded map.
 
 ## Main results
 
@@ -116,8 +117,8 @@ theorem smul_mem_filtration
       (reducedPower i : OddPrimeSteenrodAlgebra p) • a ∈ ℳ (e + 2 * ((p - 1) * i)))
     (θ : OddPrimeSteenrodAlgebra p) {v : SingerModule M} (hv : v ∈ filtration ℳ (p - 1) n) :
     θ • v ∈ filtration ℳ (p - 1) n := by
-  refine (filtration ℳ (p - 1) n).smul_mem_of_adjoin_zmod_eq_top
-    adjoin_insert_bockstein_range_reducedPower (fun θ hθ w hw ↦ ?_) θ hv
+  refine (filtration ℳ (p - 1) n).smul_mem_of_mem_adjoin_zmod (fun θ hθ w hw ↦ ?_)
+    (adjoin_insert_bockstein_range_reducedPower ▸ Algebra.mem_top) hv
   rw [← DistribSMul.toAddMonoidHom_apply]
   refine map_mem_of_mem_filtration _ (fun t e ht a ha ↦ ?_) hw
   rw [DistribSMul.toAddMonoidHom_apply]
@@ -195,7 +196,36 @@ over the mod `p` Steenrod algebra. -/
 def filtrationCoconeIsColimit : IsColimit (filtrationCocone M) :=
   (gradedObj M).submoduleCoconeIsColimit _ _ (iSup_filtrationSubmodule M)
 
-variable {M} {b : ℤ} (hb : ∀ e < b, M.grading.piece e = ⊥)
+variable {M}
+
+/-- The map between the extended power filtrations of the Singer constructions of `M` and `N`
+induced by a graded map `M ⟶ N`. -/
+abbrev filtrationMap {N : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)} (f : M ⟶ N) :
+    filtrationFunctor M ⟶ filtrationFunctor N :=
+  GradedModuleCat.submoduleFunctorMap (M := gradedObj M) (N := gradedObj N) _ _ _ _
+    ((gradedFunctor p).map f) fun _ _ hv ↦ map_mem_filtrationSubmodule f hv
+
+/-- The inclusions of the steps of the extended power filtration into the Singer construction are
+natural in the graded module. -/
+@[reassoc]
+theorem filtrationMap_app_comp_ι {N : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)}
+    (f : M ⟶ N) (n : ℤ) : (filtrationMap f).app n ≫ (filtrationCocone N).ι.app n =
+      (filtrationCocone M).ι.app n ≫ (gradedFunctor p).map f :=
+  GradedModuleCat.submoduleFunctorMap_app_comp_submoduleι _ _ _ _ _ _ n
+
+variable (M) in
+/-- The identity of `M` induces the identity of the extended power filtration. -/
+theorem filtrationMap_id : filtrationMap (𝟙 M) = 𝟙 (filtrationFunctor M) := by
+  simp only [filtrationMap, (gradedFunctor p).map_id]
+  exact GradedModuleCat.submoduleFunctorMap_id _ _ _
+
+/-- `filtrationMap` is compatible with composition. -/
+theorem filtrationMap_comp {N P : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)}
+    (f : M ⟶ N) (g : N ⟶ P) : filtrationMap (f ≫ g) = filtrationMap f ≫ filtrationMap g := by
+  simp only [filtrationMap, (gradedFunctor p).map_comp]
+  exact GradedModuleCat.submoduleFunctorMap_comp _ _ _ _ _ _ _ _ _ _ _
+
+variable {b : ℤ} (hb : ∀ e < b, M.grading.piece e = ⊥)
 include hb
 
 /-- If `M` vanishes in degrees below `b`, then the step `n` of the extended power filtration
@@ -207,8 +237,8 @@ theorem filtrationFunctor_obj_piece_eq_bot {n d : ℤ} (hd : d < 1 + b + (p - 1)
     (fun e he ↦ by simp [hb e he]) hd (mem_filtrationSubmodule_iff.1 v.property)
     (mem_filtrationFunctor_obj_piece_iff.1 hv)
 
-/-- If `M` is bounded below and finite in each degree, then so is every step of the extended power
-filtration. -/
+/-- If `M` is bounded below and finite in each degree, then every step of the extended power
+filtration is finite in each degree. -/
 theorem finite_filtrationFunctor_obj_piece [∀ e, Module.Finite (ZMod p) (M.grading.piece e)]
     (n d : ℤ) : Module.Finite (ZMod p) (((filtrationFunctor M).obj n).grading.piece d) := by
   have (e : ℤ) : Finite (M.grading.piece e) := Module.finite_of_finite (ZMod p)
