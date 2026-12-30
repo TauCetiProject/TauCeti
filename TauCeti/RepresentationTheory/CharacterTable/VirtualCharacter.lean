@@ -376,7 +376,7 @@ theorem ClassFunction.comap_mem_virtualCharacters {H : Type w} [Group H] (φ : H
   exact h ▸ comp_mem_virtualCharacters φ hf
 
 /-- **Virtual-character values are algebraic integers**, for a finite group. -/
-theorem isIntegral_of_mem_virtualCharacters [Finite G] {f : G → k}
+theorem isIntegral_apply_of_mem_virtualCharacters [Finite G] {f : G → k}
     (hf : f ∈ virtualCharacters k G) (g : G) : IsIntegral ℤ (f g) := by
   obtain ⟨A, B, rfl⟩ := mem_virtualCharacters_iff_exists_eq_character_sub_character.mp hf
   simpa using (A.isIntegral_character g).sub (B.isIntegral_character g)

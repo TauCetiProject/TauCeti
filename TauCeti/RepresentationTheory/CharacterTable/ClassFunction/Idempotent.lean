@@ -178,8 +178,8 @@ theorem isIntegral_card_mul_classFunctionIdempotent_coeff {f : ClassFunction k G
   · rw [hcard, zero_mul]
     exact isIntegral_zero
   · rw [classFunctionIdempotent_coeff, mul_assoc, mul_inv_cancel_left₀ hcard]
-    exact (isIntegral_of_mem_virtualCharacters hf 1).mul
-      (isIntegral_of_mem_virtualCharacters hf g⁻¹)
+    exact (isIntegral_apply_of_mem_virtualCharacters hf 1).mul
+      (isIntegral_apply_of_mem_virtualCharacters hf g⁻¹)
 
 end Basic
 

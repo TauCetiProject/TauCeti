@@ -31,8 +31,7 @@ three passage properties for any lift intertwining `principalRep` with right tra
 3. the archimedean class-sum size bound `exp (x ^ 99 + B)` at the trivial-twist chain level
    `D.chainLevel blocks 1` on a standard definite space
    (`doubleCosetClassSum_norm_sq_lift_goodProjTranslate_le`), when each `T w` is injective on the
-   relevant roots of unity, discharging both the class-count bound `≤ exp (x ^ 30)` and the
-   residue-size identity `∏_w |𝔽_w| = (p₀ * p₁) ^ f`.
+   relevant roots of unity, with no class-count or residue-size hypothesis.
 
 ## Main definitions
 
@@ -58,8 +57,7 @@ and `New.Data.lowerChain_goodProjTranslate_apply`, `New.Data.goodProjTranslate_m
 and `New.Data.normSqAt_goodProjTranslate_le` in `src/New/UpperBound/Size/ArchimedeanSize.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC). There the
-lift is the lower chain on `Y₀`; here the equivariant lift is a parameter so the passage applies
-directly once the lower chain is supplied.
+lift is the lower chain on `Y₀`; here the equivariant lift is a parameter.
 -/
 
 public section
