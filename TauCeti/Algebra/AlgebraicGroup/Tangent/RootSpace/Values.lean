@@ -23,7 +23,9 @@ submodules `p(α) V ⊗ 𝔤_α` over the characters `α`.
 * `TauCeti.Bialgebra.iSup_tangentTensor_adjointWeightSpace`: the tangent vectors with values in `V`
   are the sum of the submodules `V ⊗ 𝔤_α`.
 * `TauCeti.Bialgebra.adDerivation_mapDomain_eq_smul_of_mem_tangentTensor`: a point `p` of `D(M)`
-  acts on `V ⊗ 𝔤_α` as multiplication by `p(α)`.
+  acts on `V ⊗ 𝔤_α` as multiplication by `p(α)`, and
+  `TauCeti.Bialgebra.adDerivation_mapValue_mapDomain_eq_smul_of_mem_tangentTensor`: the same for the
+  image of a point under a map of coefficients.
 * `TauCeti.Bialgebra.adTangentValuedIn_mapDomain_eq_iSup`: the weight decomposition of the
   conjugate of the tangent vectors with values in `V` by a point of `D(M)`.
 
@@ -69,6 +71,21 @@ theorem adDerivation_mapDomain_eq_smul_of_mem_tangentTensor (π : H →ₐc[k] M
         adDerivation_tmul_of_mem_adjointWeightSpace π p b hξ, LinearMap.restrictScalars_apply,
         LinearMap.lsmul_apply, ← _root_.map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_comm]
   simpa using h hd
+
+/-- **The image under `f : R →ₐ[k] B` of a point `p` of `D(M)` over `R` acts on `V ⊗ 𝔤_α` as
+multiplication by `f (p(α))`.** For the inclusion of `R` in `R⸨t⸩` this is the action of a constant
+loop. -/
+theorem adDerivation_mapValue_mapDomain_eq_smul_of_mem_tangentTensor {R : Type*} [CommRing R]
+    [Algebra k R] (π : H →ₐc[k] MonoidAlgebra k M) (f : R →ₐ[k] B)
+    (p : WithConv (MonoidAlgebra k M →ₐ[k] R)) {α : M} {V : Submodule k B}
+    {d : Derivation k H (CounitAlgebra k H B)}
+    (hd : d ∈ tangentTensor V (adjointWeightSpace π α)) :
+    adDerivation B ((CounitAlgebra.pointsMulEquiv k H B).symm
+        (AlgHom.mapValue f (BialgHom.mapDomain π p))) d =
+      f (p.ofConv (MonoidAlgebra.single α 1)) • d := by
+  rw [← BialgHom.mapDomain_mapValue_apply,
+    adDerivation_mapDomain_eq_smul_of_mem_tangentTensor π _ hd, AlgHom.mapValue_apply,
+    WithConv.ofConv_toConv, AlgHom.comp_apply]
 
 /-- **Weight decomposition of the conjugate by a point of `D(M)`.** For a homomorphism `D(M) → G`
 presented by `π` and a point `p` of `D(M)` with values in `B`, the submodule `Ad(p) Lie(G)(V)` is

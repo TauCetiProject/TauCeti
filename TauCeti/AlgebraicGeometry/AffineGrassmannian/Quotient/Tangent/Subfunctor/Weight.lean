@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.ConstantLoop
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Subfunctor.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Weight
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values
@@ -19,13 +20,15 @@ Let `D(M) → G` be a homomorphism from a diagonalizable group, presented by
 the cotangent space of `H` at the counit is finite projective, so that the Lie algebra `𝔤` of `G` is
 the direct sum of the weight spaces `𝔤_α` of `D(M)`. Then `Lie(G)(k⸨t⸩)` is the direct sum of the
 submodules `k⸨t⸩ ⊗ 𝔤_α`. Let `Z` be a subfunctor of the loop Grassmannian `Gr_G` which is stable
-under `D(M)`, regarded as a group of constant loops, and let `z` be a point of `Z` over `k` which
-`D(M)` fixes. This file shows that the tangent space of `Z` at `z` and the curve span of `Z` at `z`
-are compatible with this decomposition.
+under `D(M)`, regarded as a group of constant loops
+(`TauCeti.HopfAlgebra.IsConstantLoopStable`), and let `z` be a point of `Z` over `k` which `D(M)`
+fixes. This file shows that the tangent space of `Z` at `z` and the curve span of `Z` at `z` are
+compatible with this decomposition.
 
 The main case is the class `z` of the loop `t^λ`, for a cocharacter `λ` of `D(M)`. Every subfunctor
-stable under the positive loop group is stable under `D(M)`. The tangent space of `Gr_G` at `z` is
-the sum of the submodules `t^(⟨α, λ⟩ - 1) k[t⁻¹] ⊗ 𝔤_α`
+stable under the positive loop group is stable under `D(M)`
+(`TauCeti.HopfAlgebra.isConstantLoopStable_of_forall_positiveLoopPerm_mem`). The tangent space of
+`Gr_G` at `z` is the sum of the submodules `t^(⟨α, λ⟩ - 1) k[t⁻¹] ⊗ 𝔤_α`
 (`TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup`), and the tangent
 space of `Z` at `z` is the sum of its intersections with these submodules.
 
@@ -46,15 +49,8 @@ here `k` is a field and the characters in `M` are assumed to be distinct on `D(M
 split torus over a finite field. The components of the derivative of a curve lie in the curve span,
 but are not claimed to be derivatives of curves.
 
-## Main definitions
-
-* `TauCeti.HopfAlgebra.IsConstantLoopStable π Z`: `Z` is stable under the constant loops with values
-  in the group presented by the target of `π`.
-
 ## Main results
 
-* `TauCeti.HopfAlgebra.isConstantLoopStable_of_forall_positiveLoopPerm_mem`: subfunctors stable
-  under the positive loop group are stable under constant loops.
 * `TauCeti.HopfAlgebra.mem_loopGrassmannianTangentSpace_of_sum_mem`,
   `TauCeti.HopfAlgebra.mem_loopGrassmannianCurveSpan_of_sum_mem`: the tangent space and the curve
   span contain the weight components of their elements.
@@ -85,60 +81,14 @@ open Derivation _root_.TauCeti.Bialgebra
 
 universe u v
 
-/-! ### Stability under constant loops -/
+/-! ### Stability under the adjoint action of constant loops -/
 
 section Stable
 
 variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
   {K : Type*} [Semiring K] [_root_.Bialgebra k K] {π : H →ₐc[k] K}
-  {Z Z' : Subfunctor (loopGrassmannian k H).obj}
-
-/-- A subfunctor `Z` of `Gr_G` is stable under the group `T` with coordinate ring `K`, for a
-homomorphism `T → G` presented by `π`, if translation by every point `p` of `T`, regarded as a
-constant loop, preserves `Z`. -/
-def IsConstantLoopStable (π : H →ₐc[k] K) (Z : Subfunctor (loopGrassmannian k H).obj) : Prop :=
-  ∀ ⦃R : Type u⦄ [CommRing R] [Algebra k R] (p : WithConv (K →ₐ[k] R))
-    (y : LoopGrassmannianPoints k H R), y ∈ Z.obj (op (op (.of k R))) →
-      AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) (BialgHom.mapDomain π p) • y ∈
-        Z.obj (op (op (.of k R)))
-
-/-- Unfolds `TauCeti.HopfAlgebra.IsConstantLoopStable`. -/
-theorem isConstantLoopStable_iff : IsConstantLoopStable π Z ↔
-    ∀ ⦃R : Type u⦄ [CommRing R] [Algebra k R] (p : WithConv (K →ₐ[k] R))
-      (y : LoopGrassmannianPoints k H R), y ∈ Z.obj (op (op (.of k R))) →
-        AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) (BialgHom.mapDomain π p) • y ∈
-          Z.obj (op (op (.of k R))) :=
-  Iff.rfl
-
-variable (π) in
-/-- The loop Grassmannian is stable under constant loops. -/
-theorem isConstantLoopStable_top :
-    IsConstantLoopStable π (⊤ : Subfunctor (loopGrassmannian k H).obj) :=
-  fun _ _ _ _ _ _ ↦ trivial
-
-/-- Intersections of stable subfunctors are stable. -/
-theorem IsConstantLoopStable.inf (hZ : IsConstantLoopStable π Z) (hZ' : IsConstantLoopStable π Z') :
-    IsConstantLoopStable π (Z ⊓ Z') :=
-  fun _ _ _ p y hy ↦ ⟨hZ p y hy.1, hZ' p y hy.2⟩
-
-variable (π) in
-/-- A subfunctor which is stable under the positive loop group is stable under constant loops. -/
-theorem isConstantLoopStable_of_forall_positiveLoopPerm_mem
-    (hZ : ∀ {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)),
-      ∀ y ∈ Z.obj A, positiveLoopPerm k H A g y ∈ Z.obj A) : IsConstantLoopStable π Z := by
-  intro R _ _ p y hy
-  have h := hZ (A := op (op (.of k R)))
-    (AlgHom.mapValue (IsScalarTower.toAlgHom k R R⟦X⟧) (BialgHom.mapDomain π p)) y hy
-  rw [positiveLoopPerm_eq_mapValue_ofPowerSeriesAlg_smul, AlgHom.mapValue_mapValue] at h
-  -- A constant loop is the positive loop with constant power series as values.
-  have hι : (HahnSeries.ofPowerSeriesAlg ℤ k).comp (IsScalarTower.toAlgHom k R R⟦X⟧) =
-      IsScalarTower.toAlgHom k R R⸨X⸩ := by
-    ext r : 1
-    simp [HahnSeries.algebraMap_apply]
-  rwa [hι] at h
-
-variable {z : LoopGrassmannianPoints k H k} {p : WithConv (K →ₐ[k] k)}
-  {x : Derivation k H (CounitAlgebra k H k⸨X⸩)}
+  {Z : Subfunctor (loopGrassmannian k H).obj} {z : LoopGrassmannianPoints k H k}
+  {p : WithConv (K →ₐ[k] k)} {x : Derivation k H (CounitAlgebra k H k⸨X⸩)}
 
 /-- **The tangent space at a fixed point is stable under the adjoint action.** Let `Z` be stable
 under constant loops with values in `T`, and let `p ∈ T(k)` fix `z`. Then `Ad(p)` preserves the
@@ -153,7 +103,7 @@ theorem IsConstantLoopStable.adDerivation_mem_loopGrassmannianTangentSpace
         loopGrassmannianTangentSpace hZ hz := by
   have h := HopfAlgebra.adDerivation_mem_loopGrassmannianTangentSpace (fun y hy ↦ by
     rw [mapValue_mapAlgHom_mapValue_toAlgHom, ← BialgHom.mapDomain_mapValue_apply]
-    exact hT _ y hy) (hp.symm ▸ hz) hx
+    exact isConstantLoopStable_iff.1 hT _ y hy) (hp.symm ▸ hz) hx
   rw [mem_loopGrassmannianTangentSpace_iff] at h ⊢
   rwa [hp] at h
 
@@ -170,7 +120,7 @@ theorem IsConstantLoopStable.adDerivation_mem_loopGrassmannianCurveSpan
   have h := HopfAlgebra.adDerivation_mem_loopGrassmannianCurveSpan (g := AlgHom.mapValue
     (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p)) (fun y hy ↦ by
     rw [mapValue_mapAlgHom_mapValue_toAlgHom, ← BialgHom.mapDomain_mapValue_apply]
-    exact hT (AlgHom.mapValue (Algebra.ofId k k⟦X⟧) p) y hy) hx
+    exact isConstantLoopStable_iff.1 hT (AlgHom.mapValue (Algebra.ofId k k⟦X⟧) p) y hy) hx
   rwa [hp] at h
 
 end Stable
@@ -213,21 +163,17 @@ theorem mem_loopGrassmannianTangentSpace_of_sum_mem (hZ : IsClosedSubfunctor Z)
   · simpa [f, MonoidAlgebra.coeff_single, Finsupp.single_apply, hα] using h
   -- It is the translate by the universal point `p` of `D(M)` of the deformation by `∑ x_β`.
   let p : WithConv (MonoidAlgebra k M →ₐ[k] MonoidAlgebra k M) := toConv (AlgHom.id k _)
-  have h := hT (AlgHom.mapValue (inlAlgHom k _ _) p) _
+  have h := isConstantLoopStable_iff.1 hT (AlgHom.mapValue (inlAlgHom k _ _) p) _
     (loopGrassmannianMapValue_mem (Algebra.ofId k (MonoidAlgebra k M)).dualNumberMap
       (mem_loopGrassmannianTangentSpace_iff.1 hs))
-  -- Here `p` acts on the summand of weight `β` as multiplication by `[β]`.
-  have hp (β : M) : (AlgHom.mapValue (IsScalarTower.toAlgHom k (MonoidAlgebra k M)
-      (MonoidAlgebra k M)⸨X⸩) p).ofConv (MonoidAlgebra.single β 1) = HahnSeries.C (f β) := by
-    simp [p, f, AlgHom.mapValue_apply, HahnSeries.algebraMap_apply]
   rw [loopGrassmannianMapValue_dualNumberMap_loopGrassmannianDeformation,
     BialgHom.mapDomain_mapValue_apply, ← mapValue_mapAlgHom_mapValue_toAlgHom,
-    smul_loopGrassmannianDeformation, hzT, map_sum, ← adRepresentation_apply, map_sum,
-    ← BialgHom.mapDomain_mapValue_apply, Finset.sum_congr rfl fun β hβ ↦
-      (adRepresentation_apply _ _).trans <|
-        adDerivation_mapDomain_eq_smul_of_mem_tangentTensor π _ <|
-          mapValue_mem_tangentTensor (W := ⊤) (fun _ _ ↦ trivial) (hx β hβ)] at h
-  simpa only [hp] using h
+    smul_loopGrassmannianDeformation, hzT, map_sum, ← adRepresentation_apply, map_sum] at h
+  -- Here `p` acts on the summand of weight `β` as multiplication by `[β]`.
+  rw [Finset.sum_congr rfl fun β hβ ↦ (adRepresentation_apply _ _).trans <|
+    adDerivation_mapValue_mapDomain_eq_smul_of_mem_tangentTensor π _ p <|
+      mapValue_mem_tangentTensor (W := ⊤) (fun _ _ ↦ trivial) (hx β hβ)] at h
+  simpa [p, f, HahnSeries.algebraMap_apply] using h
 
 /-- **The tangent space is compatible with sums of submodules of distinct weights.** For submodules
 `W α` of `k⸨t⸩ ⊗ 𝔤_α`, the part of the tangent space of `Z` at `z` in the sum of the `W α` is the
@@ -298,10 +244,9 @@ theorem mem_loopGrassmannianCurveSpan_of_sum_mem
     rw [map_div, Units.ext (congrFun h χ), div_self']
   · refine (Submodule.mem_iInf _).2 fun χ ↦ Module.End.mem_eigenspace_iff.2 ?_
     rw [LinearMap.restrictScalars_apply, adRepresentation_apply,
-      ← BialgHom.mapDomain_mapValue_apply,
-      adDerivation_mapDomain_eq_smul_of_mem_tangentTensor π _ (hx β hβ), AlgHom.mapValue_apply,
-      ofConv_toConv, AlgHom.comp_apply, DiagonalizableGroup.point_single_one,
-      IsScalarTower.toAlgHom_apply, algebraMap_smul]
+      adDerivation_mapValue_mapDomain_eq_smul_of_mem_tangentTensor π _ _ (hx β hβ),
+      IsScalarTower.toAlgHom_apply, algebraMap_smul, ofConv_toConv,
+      DiagonalizableGroup.point_single_one]
 
 /-- **The curve span is compatible with sums of submodules of distinct weights.** For submodules
 `W α` of `k⸨t⸩ ⊗ 𝔤_α`, the part of the curve span of `Z` at `z` in the sum of the `W α` is the sum

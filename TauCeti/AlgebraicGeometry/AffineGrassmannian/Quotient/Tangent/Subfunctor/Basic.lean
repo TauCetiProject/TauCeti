@@ -85,6 +85,17 @@ section Tangent
 
 variable {z : LoopGrassmannianPoints k H k}
 
+/-- For parameters `r i` in `k` itself, the change of coefficients along `k → k` in the deformations
+of `TauCeti.HopfAlgebra.loopGrassmannianDeformation_sum_smul_mem` does nothing. -/
+private theorem loopGrassmannianDeformation_sum_C_smul_mapValue_ofId {ι : Type*} (s : Finset ι)
+    (r : ι → k) (x : ι → Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)) :
+    loopGrassmannianDeformation (loopGrassmannianMapValue (Algebra.ofId k k) z)
+        (∑ i ∈ s, HahnSeries.C (Γ := ℤ) (r i) •
+          Derivation.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k k)) (x i)) =
+      loopGrassmannianDeformation z (∑ i ∈ s, r i • x i) := by
+  simp only [Algebra.ofId_self, HahnSeries.mapAlgHom_id, loopGrassmannianMapValue_id,
+    Derivation.mapValue_id, LinearMap.id_apply, ← LaurentSeries.algebraMap_eq_C, algebraMap_smul]
+
 /-- **Linear forms may be applied to the parameters of a deformation inside a closed subfunctor.**
 Let `Z` be a closed subfunctor of `Gr_G` and `z` a point of `Z` over `k`. Let `n i` be finitely many
 elements of a `k`-module `N`, and `x i` tangent vectors. Let `φ j : k ⊕ N → R j [ε]` be a family of
@@ -134,10 +145,8 @@ theorem loopGrassmannianDeformation_sum_smul_mem (hZ : IsClosedSubfunctor Z)
     have ha' : a = inr a.snd := TrivSqZeroExt.ext (by simp [hfst a ha]) (by simp)
     rw [ha', hφ a.snd fun j ↦ ha' ▸ (hmem (φ j)).1 (key (φ j) (hr j) ▸ h j) a ha, inr_zero]
   have hl := (hmem (TrivSqZeroExt.map l)).2 fun a ha ↦ by rw [hI0 a ha, map_zero]
-  rw [key _ (c := fun i ↦ l (n i)) (by simp)] at hl
-  simpa only [Algebra.ofId_self, HahnSeries.mapAlgHom_id, loopGrassmannianMapValue_id,
-    Derivation.mapValue_id, LinearMap.id_apply, ← LaurentSeries.algebraMap_eq_C,
-    algebraMap_smul] using hl
+  rwa [key _ (c := fun i ↦ l (n i)) (by simp),
+    loopGrassmannianDeformation_sum_C_smul_mapValue_ofId] at hl
 
 /-- Linear combinations of two tangent vectors to a closed subfunctor are tangent vectors. -/
 private theorem loopGrassmannianDeformation_smul_add_smul_mem (hZ : IsClosedSubfunctor Z)
@@ -152,9 +161,7 @@ private theorem loopGrassmannianDeformation_smul_add_smul_mem (hZ : IsClosedSubf
     (fun m hm ↦ funext fun j ↦ by simpa using congrArg TrivSqZeroExt.snd (hm j))
     (r := fun j i ↦ (Pi.single i 1 : Fin 2 → k) j) (fun j i _ ↦ by simp)
     (fun j ↦ by
-      simp only [Algebra.ofId_self, HahnSeries.mapAlgHom_id, loopGrassmannianMapValue_id,
-        Derivation.mapValue_id, LinearMap.id_apply, ← LaurentSeries.algebraMap_eq_C,
-        algebraMap_smul]
+      rw [loopGrassmannianDeformation_sum_C_smul_mapValue_ofId]
       fin_cases j <;> simpa) (a • LinearMap.proj 0 + b • LinearMap.proj 1)
   simpa using h
 
