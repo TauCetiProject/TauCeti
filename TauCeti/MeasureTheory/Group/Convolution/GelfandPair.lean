@@ -33,7 +33,9 @@ its own inverse and therefore preserves the integrals of continuous compactly su
 (`MeasureTheory.Measure.isGelfandPair_of_involution`), `G = K P` for a continuous involutive
 automorphism `θ` fixing `K` pointwise and `P = {p | θ p = p⁻¹}`, and `σ x = θ x⁻¹` satisfies the
 criterion. For a commutative group `σ` can be the identity
-(`MeasureTheory.Measure.isGelfandPair_of_commGroup`).
+(`MeasureTheory.Measure.isGelfandPair_of_commGroup`). For the trivial subgroup of a locally compact
+Hausdorff group, commutativity of `G` is also necessary
+(`MeasureTheory.Measure.isGelfandPair_bot_iff`).
 
 ## Main definitions
 
@@ -53,6 +55,10 @@ criterion. For a commutative group `σ` can be the identity
   supported and the other continuous.
 * `MeasureTheory.Measure.isGelfandPair_of_antiAut`: Gel'fand's criterion.
 * `MeasureTheory.Measure.isGelfandPair_of_involution`: symmetric pairs are Gel'fand pairs.
+* `MeasureTheory.Measure.isGelfandPair_bot_iff`: for a Haar measure on a locally compact Hausdorff
+  group `G`, `(G, ⊥)` is a Gel'fand pair exactly when `G` is commutative;
+  `MeasureTheory.Measure.IsGelfandPair.mul_comm_of_bot` is the direct implication, for measures
+  finite on compact sets and positive on nonempty open sets.
 
 ## References
 
@@ -188,6 +194,49 @@ theorem isGelfandPair_of_commGroup {G : Type*} [CommGroup G] [MeasurableSpace G]
     (K : Subgroup G) : μ.IsGelfandPair K :=
   isGelfandPair_of_antiAut μ K continuous_id (fun x y ↦ mul_comm x y) (fun _ ↦ rfl)
     fun x ↦ ⟨1, one_mem K, 1, one_mem K, by simp⟩
+
+/-- If the convolution of continuous compactly supported functions on a locally compact Hausdorff
+group `G` is commutative, that is, if `(G, ⊥)` is a Gel'fand pair, then `G` is commutative. The
+measure need only be finite on compact sets and positive on nonempty open sets. -/
+theorem IsGelfandPair.mul_comm_of_bot [LocallyCompactSpace G] [T0Space G]
+    [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] (h : μ.IsGelfandPair ⊥) (a b : G) :
+    a * b = b * a := by
+  by_contra hab
+  -- neighbourhoods `V` of `b` and `U` of `a` with `a * b ∉ V * U`
+  obtain ⟨V, U, hV, hU, hbV, haU, hVU⟩ := isOpen_prod_iff.mp
+    ((isOpen_compl_singleton (x := a * b)).preimage continuous_mul) b a (Ne.symm hab)
+  -- bump functions `f` at `a` and `g` at `b`, supported in `U` and in `V`
+  obtain ⟨f, hfa, hfU, hfc, hf⟩ := exists_continuous_one_zero_of_isCompact
+    (isCompact_singleton (x := a)) hU.isClosed_compl
+    (Set.disjoint_singleton_left.mpr (Set.notMem_compl_iff.mpr haU))
+  obtain ⟨g, hgb, hgV, hgc, hg⟩ := exists_continuous_one_zero_of_isCompact
+    (isCompact_singleton (x := b)) hV.isClosed_compl
+    (Set.disjoint_singleton_left.mpr (Set.notMem_compl_iff.mpr hbV))
+  have hfa' : f a = 1 := hfa rfl
+  have hgb' : g b = 1 := hgb rfl
+  have hfg := congrFun (h.mconvolution_comm (f := fun x ↦ (f x : ℂ)) (h := fun x ↦ (g x : ℂ))
+    (by fun_prop) (hfc.comp_left Complex.ofReal_zero) (Subgroup.biInvariant_bot _)
+    (by fun_prop) (hgc.comp_left Complex.ofReal_zero) (Subgroup.biInvariant_bot _)) (a * b)
+  -- the integrand of `(g ⋆ₘ[μ] f) (a * b)` vanishes, that of `(f ⋆ₘ[μ] g) (a * b)` is `1` at `a`
+  have hzero (y : G) : g y * f (y⁻¹ * (a * b)) = 0 := by
+    by_contra hy
+    obtain ⟨hgy, hfy⟩ := mul_ne_zero_iff.mp hy
+    exact hVU (Set.mk_mem_prod (not_not.mp fun hyV ↦ hgy (hgV hyV))
+      (not_not.mp fun hyU ↦ hfy (hfU hyU))) (mul_inv_cancel_left y (a * b))
+  have hpos : 0 < ∫ y, f y * g (y⁻¹ * (a * b)) ∂μ :=
+    Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := a) (by fun_prop)
+      hfc.mul_right (fun y ↦ mul_nonneg (hf y).1 (hg _).1) (by simp [hfa', hgb'])
+  simp only [mconvolution_def, ← Complex.ofReal_mul, integral_complex_ofReal, hzero,
+    integral_zero, Complex.ofReal_zero, Complex.ofReal_eq_zero] at hfg
+  exact hpos.ne' hfg
+
+/-- For a Haar measure on a locally compact Hausdorff group, the trivial subgroup gives a
+Gel'fand pair exactly when the group is commutative. -/
+@[simp]
+theorem isGelfandPair_bot_iff [LocallyCompactSpace G] [T0Space G] [μ.IsHaarMeasure] :
+    μ.IsGelfandPair ⊥ ↔ ∀ a b : G, a * b = b * a :=
+  ⟨fun h ↦ h.mul_comm_of_bot, fun h ↦ isGelfandPair_of_antiAut μ ⊥ continuous_id h (fun _ ↦ rfl)
+    fun x ↦ ⟨1, one_mem _, 1, one_mem _, by simp⟩⟩
 
 end Measure
 
