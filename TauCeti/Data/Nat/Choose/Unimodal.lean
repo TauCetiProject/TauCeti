@@ -24,8 +24,10 @@ from `1` to the middle coefficient `C(n, n / 2)` and falls back to `1`, so
 
 The total variation is the sum of the absolute values of the coefficients of the polynomial
 `(1 - X) (1 + X) ^ n` other than its two extreme ones `1` and `-X ^ (n + 1)`, which is how it enters
-Reusken's smoothing estimate. Multiplying each interior term by `n + 1` gives the absolute first
-central moment of the next row,
+Reusken's smoothing estimate. Since
+`C(n + 1, k + 1) |2(k + 1) - (n + 1)| = (n + 1) |C(n, k + 1) - C(n, k)|`, the total variation of
+row `n` also gives the absolute first central moment of row `n + 1`, once the two endpoint terms,
+each `n + 1`, are added. Stated for row `n`, this is
 `∑_{k ≤ n} C(n, k) |2k - n| = 2n C(n - 1, ⌊(n - 1) / 2⌋)`
 (`Nat.sum_range_choose_mul_abs_two_mul_sub`).
 

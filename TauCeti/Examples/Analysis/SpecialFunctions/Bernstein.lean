@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Bernstein
+import TauCeti.Data.Nat.Choose.Central
 import TauCeti.Data.Nat.Choose.Unimodal
 
 /-!
@@ -32,9 +33,10 @@ for every natural number `n`. In particular:
   `ω(f, 1 / √2) = 1 / 2`, and Popoviciu's bound is again `3 / 4`;
 * for every `n ≥ 1`, `‖Bₙ f - f‖ ≤ (3 / 2) ω(f, 1 / √n) ≤ 3 / (2 √n)`.
 
-The exact error follows from three facts: `f ≤ Bₙ f` on `[0, 1]` (by the triangle inequality),
-`Bₙ f` is symmetric about `1 / 2`, and on `[1 / 2, 1]` the difference `Bₙ f - f` has nonpositive
-derivative because `f` is `1`-Lipschitz and hence `|(Bₙ f)'| ≤ 1`
+The exact error follows from three facts: `f ≤ Bₙ f` on `[0, 1]` (by the triangle inequality and
+the fact that `Bₙ` fixes `t ↦ t - 1 / 2`), `Bₙ f` is symmetric about `1 / 2`
+(`bernsteinApproximation.apply_symm`), and on `[1 / 2, 1]` the difference `Bₙ f - f` has
+nonpositive derivative because `f` is `1`-Lipschitz and hence `|(Bₙ f)'| ≤ 1`
 (`LipschitzOnWith.abs_eval_derivative_sum_smul_bernsteinPolynomial_le`). The value at `1 / 2`
 reduces via `Nat.sum_range_choose_mul_abs_two_mul_sub` to the middle binomial coefficient.
 
@@ -43,8 +45,8 @@ reduces via `Nat.sum_range_choose_mul_abs_two_mul_sub` to the middle binomial co
 * `TauCeti.Examples.Bernstein.absSubHalf`: the continuous map `x ↦ |x - 1 / 2|` on `[0, 1]`.
 * `TauCeti.Examples.Bernstein.modulusOfContinuity_absSubHalf`: `ω(f, δ) = min δ (1 / 2)` for
   `0 ≤ δ`.
-* `TauCeti.Examples.Bernstein.bernsteinApproximation_absSubHalf_one`,
-  `TauCeti.Examples.Bernstein.bernsteinApproximation_absSubHalf_two`: explicit formulas for `B₁ f`
+* `TauCeti.Examples.Bernstein.bernsteinApproximation_one_absSubHalf`,
+  `TauCeti.Examples.Bernstein.bernsteinApproximation_two_absSubHalf`: explicit formulas for `B₁ f`
   and `B₂ f`.
 * `TauCeti.Examples.Bernstein.bernsteinApproximation_absSubHalf_half`:
   `Bₙ f(1 / 2) = C(2⌊n/2⌋, ⌊n/2⌋) / 2 ^ (2⌊n/2⌋ + 1)`.
@@ -104,7 +106,7 @@ theorem modulusOfContinuity_absSubHalf {δ : ℝ} (hδ : 0 ≤ δ) :
 /-! ### Explicit formulas for `n = 1` and `n = 2` -/
 
 /-- The first Bernstein approximation of `x ↦ |x - 1 / 2|` is the constant `1 / 2`. -/
-theorem bernsteinApproximation_absSubHalf_one (x : I) :
+theorem bernsteinApproximation_one_absSubHalf (x : I) :
     bernsteinApproximation 1 absSubHalf x = 1 / 2 := by
   rw [bernsteinApproximation.apply, Fin.sum_univ_two]
   simp only [smul_eq_mul, bernstein_apply, bernstein.z, absSubHalf_apply]
@@ -112,7 +114,7 @@ theorem bernsteinApproximation_absSubHalf_one (x : I) :
   ring
 
 /-- The second Bernstein approximation of `x ↦ |x - 1 / 2|` is `1 / 2 - x + x ^ 2`. -/
-theorem bernsteinApproximation_absSubHalf_two (x : I) :
+theorem bernsteinApproximation_two_absSubHalf (x : I) :
     bernsteinApproximation 2 absSubHalf x = 1 / 2 - (x : ℝ) + (x : ℝ) ^ 2 := by
   rw [bernsteinApproximation.apply, Fin.sum_univ_three]
   simp only [smul_eq_mul, bernstein_apply, bernstein.z, absSubHalf_apply]
@@ -125,27 +127,11 @@ theorem bernsteinApproximation_absSubHalf_two (x : I) :
 theorem bernsteinApproximation_absSubHalf_symm (n : ℕ) (x : I) :
     bernsteinApproximation n absSubHalf (unitInterval.symm x) =
       bernsteinApproximation n absSubHalf x := by
-  simp only [bernsteinApproximation.apply, smul_eq_mul]
-  refine (Equiv.sum_comp Fin.revPerm _).symm.trans (sum_congr rfl fun k _ ↦ ?_)
-  have hsub : n - (n - (k : ℕ)) = k := Nat.sub_sub_self (Nat.le_of_lt_succ k.isLt)
-  have hchoose : n.choose (n - (k : ℕ)) = n.choose k :=
-    Nat.choose_symm (Nat.le_of_lt_succ k.isLt)
-  have hbern : bernstein n k.rev (unitInterval.symm x) = bernstein n k x := by
-    simp only [bernstein_apply, Fin.val_rev, unitInterval.coe_symm_eq, sub_sub_cancel]
-    rw [show n + 1 - ((k : ℕ) + 1) = n - k by omega, hsub, hchoose]
-    ring
-  have hf : absSubHalf (bernstein.z k.rev) = absSubHalf (bernstein.z k) := by
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp [Fin.eq_zero]
-    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-    have hz : (bernstein.z k.rev : ℝ) = 1 - (bernstein.z k : ℝ) := by
-      simp only [bernstein.z, Fin.val_rev]
-      rw [show n + 1 - ((k : ℕ) + 1) = n - k by omega,
-        Nat.cast_sub (Nat.le_of_lt_succ k.isLt)]
-      field_simp
-    have hsymm : bernstein.z k.rev = unitInterval.symm (bernstein.z k) := Subtype.ext hz
-    rw [hsymm, absSubHalf_symm]
-  simp only [Fin.revPerm_apply, hbern, hf]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [bernsteinApproximation.apply, bernstein_apply]
+  rw [bernsteinApproximation.apply_symm hn,
+    show absSubHalf.comp ⟨unitInterval.symm, unitInterval.continuous_symm⟩ = absSubHalf from
+      ContinuousMap.ext absSubHalf_symm]
 
 /-- Because `x ↦ |x - 1 / 2|` is convex, it lies below every Bernstein approximation on `[0, 1]`. -/
 theorem absSubHalf_le_bernsteinApproximation (n : ℕ) (x : I) :
@@ -155,28 +141,22 @@ theorem absSubHalf_le_bernsteinApproximation (n : ℕ) (x : I) :
     simp only [smul_eq_mul, bernstein_apply, bernstein.z, absSubHalf_apply]
     norm_num [abs_le]
     exact ⟨by linarith [x.property.1], by linarith [x.property.2]⟩
-  have hmean : ∑ k : Fin (n + 1), bernstein n k x * ((bernstein.z k : ℝ) - 1 / 2) =
-      (x : ℝ) - 1 / 2 := by
-    simp only [mul_sub, sum_sub_distrib, ← sum_mul, bernstein.probability, one_mul]
-    congr 1
-    have h := congrArg (Polynomial.eval (x : ℝ)) (bernsteinPolynomial.sum_smul ℝ n)
-    simp only [Polynomial.eval_finsetSum, nsmul_eq_mul, Polynomial.eval_mul,
-      Polynomial.eval_natCast, Polynomial.eval_X, ← Fin.sum_univ_eq_sum_range] at h
-    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-    have hsum : ∑ k : Fin (n + 1), bernstein n k x * (k : ℝ) = n * (x : ℝ) := by
-      refine (sum_congr rfl fun k _ ↦ ?_).trans h
-      rw [bernstein_apply_eq_eval, mul_comm]
-    calc ∑ k : Fin (n + 1), bernstein n k x * (bernstein.z k : ℝ)
-        = (∑ k : Fin (n + 1), bernstein n k x * (k : ℝ)) / n := by
-          rw [Finset.sum_div]
-          exact sum_congr rfl fun k _ ↦ by simp only [bernstein.z]; ring
-      _ = x := by rw [hsum, mul_div_cancel_left₀ _ hn']
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  let g : C(I, ℝ) := ⟨fun y ↦ (y : ℝ) - 1 / 2, by fun_prop⟩
+  have hlin : bernsteinPoly n (fun t : ℝ ↦ t - 1 / 2) = Polynomial.X - Polynomial.C (1 / 2) :=
+    (bernsteinPoly_sub n (fun t : ℝ ↦ t) (fun _ ↦ 1 / 2)).trans
+      (by rw [bernsteinPoly_id hn', bernsteinPoly_const])
+  have hmean : ∑ k : Fin (n + 1), bernstein n k x * g (bernstein.z k) = (x : ℝ) - 1 / 2 := by
+    have h := congrArg (Polynomial.eval (x : ℝ)) hlin
+    rw [eval_bernsteinPoly_eq_bernsteinApproximation n (g := g) (fun _ ↦ rfl),
+      bernsteinApproximation.apply] at h
+    simpa [smul_eq_mul] using h
   rw [absSubHalf_apply, ← hmean, bernsteinApproximation.apply]
   refine (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun k _ ↦ ?_)
-  rw [smul_eq_mul, abs_mul, abs_of_nonneg bernstein_nonneg, absSubHalf_apply]
+  rw [smul_eq_mul, abs_mul, abs_of_nonneg bernstein_nonneg, absSubHalf_apply]; rfl
 
 /-- The error `Bₙ f - f` of `f(x) = |x - 1 / 2|` attains its maximum on `[0, 1]` at `x = 1 / 2`. -/
-theorem bernsteinApproximation_absSubHalf_sub_le_half (n : ℕ) (x : I) :
+theorem bernsteinApproximation_absSubHalf_sub_le_apply_half (n : ℕ) (x : I) :
     bernsteinApproximation n absSubHalf x - absSubHalf x ≤
       bernsteinApproximation n absSubHalf ⟨1 / 2, by norm_num⟩ := by
   -- It suffices to treat `x ∈ [1 / 2, 1]`, where `Bₙ f - f` is antitone.
@@ -256,13 +236,8 @@ theorem bernsteinApproximation_absSubHalf_half (n : ℕ) :
       ← Nat.centralBinom_eq_two_mul_choose]
     field_simp
     ring
-  · have hcb : 2 * ((2 * m + 1).choose m) = (m + 1).centralBinom := by
-      have h1 := Nat.choose_symm (n := 2 * m + 1) (k := m) (by omega)
-      rw [show 2 * m + 1 - m = m + 1 by omega] at h1
-      rw [Nat.centralBinom_eq_two_mul_choose, show 2 * (m + 1) = 2 * m + 1 + 1 by ring,
-        Nat.choose_succ_succ, h1]
-      omega
-    have hcb' : 2 * ((2 * m + 1).choose m : ℝ) = (m + 1).centralBinom := by exact_mod_cast hcb
+  · have hcb' : 2 * ((2 * m + 1).choose m : ℝ) = (m + 1).centralBinom := by
+      exact_mod_cast (Nat.centralBinom_succ_eq_two_mul_choose m).symm
     rw [show (2 * m + 1 + 1) / 2 = m + 1 by omega, show (2 * m + 1) / 2 = m by omega,
       show 2 * (m + 1) + 1 = 2 * m + 3 by ring, show 2 * m + 1 + 2 = 2 * m + 3 by ring]
     field_simp
@@ -276,12 +251,12 @@ theorem norm_bernsteinApproximation_absSubHalf_sub (n : ℕ) :
   rw [← bernsteinApproximation_absSubHalf_half n]
   refine le_antisymm ?_ ?_
   · refine (ContinuousMap.norm_le _ (by
-      have h := bernsteinApproximation_absSubHalf_sub_le_half n ⟨1 / 2, by norm_num⟩
+      have h := bernsteinApproximation_absSubHalf_sub_le_apply_half n ⟨1 / 2, by norm_num⟩
       have h0 := absSubHalf_le_bernsteinApproximation n ⟨1 / 2, by norm_num⟩
       linarith)).mpr fun x ↦ ?_
     rw [sub_apply, Real.norm_eq_abs,
       abs_of_nonneg (sub_nonneg.mpr (absSubHalf_le_bernsteinApproximation n x))]
-    exact bernsteinApproximation_absSubHalf_sub_le_half n x
+    exact bernsteinApproximation_absSubHalf_sub_le_apply_half n x
   · have h := (bernsteinApproximation n absSubHalf - absSubHalf).norm_coe_le_norm
       ⟨1 / 2, by norm_num⟩
     have h' : |bernsteinApproximation n absSubHalf ⟨1 / 2, by norm_num⟩| ≤

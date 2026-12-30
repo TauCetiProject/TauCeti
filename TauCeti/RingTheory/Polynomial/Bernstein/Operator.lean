@@ -33,6 +33,8 @@ arbitrary coefficients, applied to the samples `c ν = f(ν/n)` with the change 
 
 ## Main statements
 
+* `TauCeti.bernsteinPoly_comp_one_sub`: reflection equivariance
+  `Bₙ (f ∘ (1 - ·)) = (Bₙ f)(1 - X)` when `n ≠ 0` in `K`.
 * `TauCeti.iterate_derivative_bernsteinPoly`: the derivatives of `Bₙ f`, with forward differences
   of step `1/n`.
 * `TauCeti.bernsteinPoly_eq_sum_fwdDiff`, `TauCeti.coeff_bernsteinPoly`: the expansion
@@ -141,6 +143,16 @@ theorem eval_zero_bernsteinPoly (n : ℕ) (f : K → K) : (bernsteinPoly n f).ev
 theorem eval_one_bernsteinPoly {n : ℕ} (hn : (n : K) ≠ 0) (f : K → K) :
     (bernsteinPoly n f).eval 1 = f 1 := by
   simp [bernsteinPoly_def, eval_finsetSum, bernsteinPolynomial.eval_at_1, hn]
+
+/-- Reflection equivariance of the Bernstein operator: for `n ≠ 0` in `K`,
+`Bₙ (f ∘ (1 - ·)) = (Bₙ f)(1 - X)`. -/
+theorem bernsteinPoly_comp_one_sub {n : ℕ} (hn : (n : K) ≠ 0) (f : K → K) :
+    bernsteinPoly n (fun x ↦ f (1 - x)) = (bernsteinPoly n f).comp (1 - X) := by
+  rw [bernsteinPoly_def, bernsteinPoly_def, Polynomial.sum_comp, ← Finset.sum_range_reflect]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hkn : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
+  simp only [mul_comp, C_comp, Nat.add_sub_cancel, bernsteinPolynomial.flip K n k hkn]
+  rw [Nat.cast_sub hkn, sub_div, div_self hn, sub_sub_cancel]
 
 /-- **The derivatives of a Bernstein polynomial**: with `h = 1/n`,
 `(Bₙ f)⁽ᵏ⁾ = n(n - 1)⋯(n - k + 1) ∑_{ν ≤ n - k} Δₕᵏf(ν/n) bₙ₋ₖ,ᵥ`. Both sides vanish for
