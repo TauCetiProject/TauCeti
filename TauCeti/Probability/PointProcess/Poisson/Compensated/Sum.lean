@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.PointProcess.Poisson.Filtered
 public import TauCeti.Probability.Process.AEStronglyAdapted
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Kernel.Finite
@@ -20,8 +21,8 @@ import TauCeti.Probability.Process.Predictable.Field
 
 Let `N` be a Poisson random measure on `ℝ≥0 × E` of intensity `ds ⊗ ν` relative to a filtration `ℱ`,
 with `ν` σ-finite, and let `h : ℝ≥0 → Ω → E → G` be a predictable integrand with values in a normed
-space such that `𝔼 ∫_{(0, t] × E} ‖h‖ ds dν < ∞` for every `t`. Then, almost surely, the sum of `h`
-over the points of `N` in `(0, t] × E` converges absolutely for every `t`. The compensated sum
+space `G` such that `𝔼 ∫_{(0, t] × E} ‖h‖ ds dν < ∞` for every `t`. Then, almost surely, `h` is
+integrable against `N` on `(0, t] × E` for every `t`. The compensated sum
 
 `t ↦ ∫_{(0, t] × E} h dN - ∫_{(0, t] × E} h ds dν`
 
@@ -29,6 +30,12 @@ has almost surely càdlàg paths and is, up to indistinguishability, a martingal
 increment over `(s, t]` has mean zero on every event `F` of `ℱ s`, by the compensation formula on
 an event of the present,
 `IsFilteredPoissonRandomMeasure.setIntegral_setIntegral_eq_of_stronglyMeasurable_predictable`.
+
+The integrals are Bochner integrals. If `G` is complete and `N` is a sum of Dirac masses, then
+`∫_{(0, t] × E} h dN` is the absolutely convergent sum of `h` over the points of `N` in
+`(0, t] × E`. If `G` is not complete, this interpretation fails: by the convention of Mathlib every
+integral with values in `G` is then `0`, even that of a nonzero constant, so the compensated sum is
+the zero process and the results below hold trivially. No separability of `G` is assumed.
 
 The sum itself is adapted only up to indistinguishability. On the null event where `N` is not
 σ-finite the value `∫_{(0, t] × E} h dN` need not be known at the time `t`, or even be a measurable
@@ -38,7 +45,7 @@ indistinguishable from a martingale in general. The file
 adapted.
 
 For an integrand that does not depend on the sample point and the history of `N`, the martingale
-property holds without completeness, see
+property holds without completeness of `ℱ`, see
 `TauCeti.Probability.IsPoissonRandomMeasure.martingale_setIntegral_sub_setIntegral`.
 
 ## Main results
@@ -275,10 +282,10 @@ theorem exists_martingale_indist_setIntegral_sub_setIntegral [SigmaFinite ν]
 /-- **Compensated sums are martingales.** Let `N` be a Poisson random measure relative to a complete
 filtration `ℱ` whose mark measure `ν` is σ-finite, and let `h` be predictable with
 `𝔼 ∫_{(0, t] × E} ‖h‖ ds dν < ∞` for every `t`. Then
-`t ↦ ∫_{(0, t] × E} h dN - ∫_{(0, t] × E} h ds dν` is a martingale. Without completeness it need not
-be adapted. -/
+`t ↦ ∫_{(0, t] × E} h dN - ∫_{(0, t] × E} h ds dν` is a martingale. If `ℱ` is not complete, it need
+not be adapted. -/
 theorem martingale_setIntegral_sub_setIntegral [SigmaFinite ν] [ℱ.IsComplete P]
-    [SecondCountableTopology G] (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
+    (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
     (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
       fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2)
     (hfin : ∀ t : ℝ≥0, ∫⁻ ω, ∫⁻ p in Ioc 0 t ×ˢ univ, ‖h p.1 ω p.2‖ₑ ∂(nnvolume.prod ν) ∂P ≠ ∞) :
@@ -289,7 +296,16 @@ theorem martingale_setIntegral_sub_setIntegral [SigmaFinite ν] [ℱ.IsComplete 
   swap
   · have := hN.isProbabilityMeasure
     simpa only [integral_of_not_completeSpace hG, sub_zero] using martingale_const ℱ P (0 : G)
-  refine ⟨(hM.stronglyAdapted.aestronglyAdapted.congr hMeq.symm).stronglyAdapted, fun hst ↦ ?_⟩
+  -- Both integrals lie in the closed span of the range of `h`, which is separable.
+  let S : Submodule ℝ G :=
+    (Submodule.span ℝ (range fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2)).topologicalClosure
+  have hS : TopologicalSpace.IsSeparable (S : Set G) := hh.isSeparable_range.span.closure
+  have hmem (μ : Measure (ℝ≥0 × E)) (ω : Ω) : ∫ p, h p.1 ω p.2 ∂μ ∈ S :=
+    integral_mem_of_isClosed (Submodule.isClosed_topologicalClosure _) <| .of_forall fun p ↦
+      Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨((p.1, ω), p.2), rfl⟩)
+  have hX := hM.stronglyAdapted.aestronglyAdapted.congr hMeq.symm
+  refine ⟨hX.stronglyAdapted_of_isSeparable_range fun t ↦
+    hS.mono (range_subset_iff.2 fun ω ↦ S.sub_mem (hmem _ ω) (hmem _ ω)), fun hst ↦ ?_⟩
   exact (condExp_congr_ae (hMeq.ae_eq_eval _)).trans
     ((hM.condExp_ae_eq hst).trans (hMeq.ae_eq_eval _).symm)
 

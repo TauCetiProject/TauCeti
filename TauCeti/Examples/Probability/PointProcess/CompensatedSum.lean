@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Poisson.CompensatedSum
+public import TauCeti.Probability.PointProcess.Poisson.Compensated.Sum
 import Mathlib.Analysis.Real.Cardinality
 import TauCeti.MeasureTheory.MeasurableSpace.Card
 import TauCeti.MeasureTheory.Measure.Measurability
