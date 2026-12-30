@@ -7,12 +7,12 @@ module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RCLike
 public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
-public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.LocallyConstant.CompactSupport.RestrictedProduct
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.LinearAlgebra.PiTensorProduct.Restricted.Update
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
+import TauCeti.RepresentationTheory.Smooth.CompactSupport.RestrictedProduct
 
 /-!
 # Integrals of factorizable test functions on a restricted product
@@ -31,8 +31,6 @@ test functions of a factor which is invariant under translation is a multiple of
 
 ## Main results
 
-* `LocallyConstant.compactlySupported.compactlySupportedRep_restrictedTensorHom_tprod`: translation
-  of a factorizable function is translation of its factors.
 * `TauCeti.HaarMeasureWithValues.integral_restrictedTensorHom_tprod`: the integral of a factorizable
   function.
 * `TauCeti.HaarMeasureWithValues.ofMeasureRCLike_restrictedHaar_integralOpenSubgroup`: the volume of
@@ -53,28 +51,6 @@ open scoped RestrictedProduct
 variable {ι : Type*} [DecidableEq ι] {A : Type*} [CommSemiring A] {G : ι → Type*}
   [∀ i, Group (G i)] [∀ i, TopologicalSpace (G i)] [∀ i, T2Space (G i)]
   {U : ∀ i, OpenSubgroup (G i)} (hU : ∀ i, IsCompact (U i : Set (G i)))
-
-namespace LocallyConstant.compactlySupported
-
-variable [∀ i, IsTopologicalGroup (G i)]
-
-/-- **Translation of a factorizable test function is translation of its factors.** -/
-theorem compactlySupportedRep_restrictedTensorHom_tprod (x : Πʳ i, [G i, U i])
-    (f : ∀ i, compactlySupported A (G i) A)
-    (hf : {i | f i ≠ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
-      compactOpenIndicator_mem_compactlySupported _ 1⟩}.Finite) :
-    compactlySupportedRep A _ _ A x
-        (restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i))
-          (RestrictedTensor.tprod A _ f hf)) =
-      restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i))
-        (RestrictedTensor.tprod A _ (fun i ↦ compactlySupportedRep A (G i) (G i) A (x i) (f i))
-          (eventually_cofinite.1 (((eventually_cofinite.2 hf).and x.eventually).mono fun i h ↦ by
-            rw [h.1, compactlySupportedRep_apply_compactOpenIndicator,
-              OpenSubgroup.smul_toCompactOpens (hU i) h.2]))) := by
-  ext y
-  simp [compactlySupportedRep_apply_coe]
-
-end LocallyConstant.compactlySupported
 
 namespace TauCeti.HaarMeasureWithValues
 
@@ -174,8 +150,9 @@ theorem ofMeasureRCLike_restrictedHaar_integralOpenSubgroup (𝕜 : Type*) [RCLi
       ∏ᶠ i, ofMeasureRCLike 𝕜 (m i) ((U i).toCompactOpens (hU i)) := by
   simp only [ofMeasureRCLike_apply, OpenSubgroup.coe_toCompactOpens,
     coe_integralOpenSubgroup_eq_box, Measure.real, restrictedHaar_box_self]
-  let φ : ENNReal →* 𝕜 := ⟨⟨fun c ↦ (c.toReal : 𝕜), by simp⟩, by simp⟩
-  simpa [φ] using map_finprod φ (hasFiniteMulSupport_iff_eventually_eq_one.2 hm)
+  simpa [ENNReal.toRealHom, ENNReal.toNNRealHom, ENNReal.coe_toNNReal_eq_toReal] using
+    map_finprod ((algebraMap ℝ 𝕜 : ℝ →* 𝕜).comp (ENNReal.toRealHom : ENNReal →* ℝ))
+      (hasFiniteMulSupport_iff_eventually_eq_one.2 hm)
 
 end Measure
 

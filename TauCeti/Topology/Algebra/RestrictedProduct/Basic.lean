@@ -274,16 +274,14 @@ theorem mem_integralOpenSubgroup {x : Πʳ i, [G i, (U i : Set (G i))]} :
   `U`. -/]
 theorem coe_integralOpenSubgroup_eq_box :
     (integralOpenSubgroup U : Set (Πʳ i, [G i, (U i : Set (G i))])) =
-      RestrictedProduct.box (fun i ↦ (U i : Set (G i))) := by
-  ext x
-  simp
+      RestrictedProduct.box (fun i ↦ (U i : Set (G i))) :=
+  coe_integralSubgroup_eq_box fun i ↦ (U i).toSubgroup
 
 /-- The open subgroup `∏ i, U i` is compact when every `U i` is. -/
 @[to_additive /-- The open additive subgroup `∏ i, U i` is compact when every `U i` is. -/]
 theorem isCompact_integralOpenSubgroup (hU : ∀ i, IsCompact (U i : Set (G i))) :
-    IsCompact (integralOpenSubgroup U : Set (Πʳ i, [G i, (U i : Set (G i))])) := by
-  rw [coe_integralOpenSubgroup_eq_box]
-  exact RestrictedProduct.isCompact_box hU (.of_forall fun _ ↦ subset_rfl)
+    IsCompact (integralOpenSubgroup U : Set (Πʳ i, [G i, (U i : Set (G i))])) :=
+  isCompact_integralSubgroup (fun i ↦ (U i).toSubgroup) hU
 
 end IntegralOpenSubgroup
 

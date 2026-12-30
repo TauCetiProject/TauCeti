@@ -212,13 +212,10 @@ noncomputable def restrictedTensorEquiv :
       (fun i ↦ normalizedIndicator (ν i) (U i) (hU i) (hν i))
       (fun i ↦ isIdempotentElem_normalizedIndicator (hν i)) ≃ₐ[A] HeckeAlgebra μ :=
   { restrictedTensorLinearEquiv hν hμ with
-    map_mul' := LinearMap.congr_fun₂
-      (f := (LinearMap.mul A _).compr₂ (restrictedTensorLinearEquiv hν hμ).toLinearMap)
-      (g := (LinearMap.mul A _).compl₁₂ (restrictedTensorLinearEquiv hν hμ).toLinearMap
-        (restrictedTensorLinearEquiv hν hμ).toLinearMap) <|
+    map_mul' := (LinearMap.map_mul_iff (restrictedTensorLinearEquiv hν hμ).toLinearMap).2 <|
       RestrictedTensorAlgebra.linearMap_ext_tprod fun f hf ↦
-        RestrictedTensorAlgebra.linearMap_ext_tprod fun g hg ↦
-          restrictedTensorLinearEquiv_tprod_mul_tprod hν hμ f g hf hg }
+        RestrictedTensorAlgebra.linearMap_ext_tprod fun g hg ↦ by
+          simpa using restrictedTensorLinearEquiv_tprod_mul_tprod hν hμ f g hf hg }
 
 private theorem restrictedTensorEquiv_eq_restrictedTensorLinearEquiv
     (t : RestrictedTensorAlgebra A (fun i ↦ HeckeAlgebra (ν i))

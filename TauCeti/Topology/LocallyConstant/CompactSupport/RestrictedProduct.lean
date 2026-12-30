@@ -40,9 +40,10 @@ with respect to the `U i`, and `C i` is `(U i).toCompactOpens`.
 ## Main results
 
 * `LocallyConstant.compactlySupported.restrictedTensorHom_bijective`: the map is bijective.
-* `LocallyConstant.compactlySupported.restrictedTensorHom_tprod_compactOpenIndicator`: for compact
-  open subgroups `U i`, the reference pure tensor `⨂ₜ i, 1_{U i}` is sent to the indicator of
-  `∏ i, U i`.
+* `LocallyConstant.compactlySupported.restrictedTensorHom_tprod_compactOpenIndicator_of_coe_eq_box`:
+  the reference pure tensor `⨂ₜ i, 1_{K i}` is sent to the indicator of `∏ i, K i`.
+* `LocallyConstant.compactlySupported.restrictedTensorHom_tprod_compactOpenIndicator`: the case of
+  compact open subgroups `U i`.
 
 ## References
 
@@ -219,6 +220,28 @@ theorem restrictedTensorHom_tprod_apply (f : ∀ i, compactlySupported R (X i) R
   rw [RestrictedTensor.tprod_eq_ofFinite f hf _ hS, restrictedTensorHom_ofFinite,
     ofStage_piTensorHom_tprod R hC _ f hS]
 
+/-- The restricted pure tensor of the indicators `1_{K i}` is the indicator of the compact open set
+`∏ i, K i` of the restricted product. -/
+theorem restrictedTensorHom_tprod_compactOpenIndicator_of_coe_eq_box
+    {D : CompactOpens (Πʳ i, [X i, K i])}
+    (hD : (D : Set (Πʳ i, [X i, K i])) = RestrictedProduct.box K) :
+    restrictedTensorHom R hC (RestrictedTensor.tprod R _
+        (fun i ↦ ⟨compactOpenIndicator (C i) 1,
+          compactOpenIndicator_mem_compactlySupported _ 1⟩) (by simp)) =
+      ⟨compactOpenIndicator D 1, compactOpenIndicator_mem_compactlySupported _ 1⟩ := by
+  have hDx (x : Πʳ i, [X i, K i]) : x ∈ D ↔ ∀ i, x i ∈ C i := by
+    simp only [← SetLike.mem_coe, hD, hC, RestrictedProduct.mem_box]
+  ext x
+  rw [restrictedTensorHom_tprod_apply]
+  by_cases hx : x ∈ D
+  · rw [compactOpenIndicator_of_mem hx]
+    exact finprod_eq_one_of_forall_eq_one fun i ↦ compactOpenIndicator_of_mem ((hDx x).1 hx i) 1
+  · rw [compactOpenIndicator_of_notMem hx]
+    obtain ⟨i, hi⟩ := not_forall.1 (mt (hDx x).2 hx)
+    exact finprod_eq_zero _ i (compactOpenIndicator_of_notMem hi 1)
+      (RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator
+        (.of_forall fun i ↦ by rw [coe_compactOpenIndicator, hC, Pi.one_def]) x)
+
 omit [DecidableEq ι] in
 private theorem ofStage_injective {x₀ : Πʳ i, [X i, K i]} {S : Finset ι}
     (hx₀ : ∀ i ∉ S, x₀ i ∈ K i) : Injective (ofStage R hC S) := by
@@ -259,23 +282,20 @@ private theorem subsingleton_restrictedTensor (hC : ∀ i, (C i : Set (X i)) = K
     [IsEmpty (Πʳ i, [X i, K i])] :
     Subsingleton (RestrictedTensor R (fun i ↦ compactlySupported R (X i) R) (fun i ↦
       ⟨compactOpenIndicator (C i) 1, compactOpenIndicator_mem_compactlySupported _ 1⟩)) := by
-  suffices h : (LinearMap.id : RestrictedTensor R (fun i ↦ compactlySupported R (X i) R)
-      (fun i ↦ ⟨compactOpenIndicator (C i) 1,
-        compactOpenIndicator_mem_compactlySupported _ 1⟩) →ₗ[R] _) = 0 from
-    ⟨fun a b ↦ (LinearMap.congr_fun h a).trans (LinearMap.congr_fun h b).symm⟩
-  refine RestrictedTensor.hom_ext_tprod fun f hf ↦ ?_
-  -- If no `f i` vanishes, points where they do not vanish form a point of the restricted product.
-  obtain ⟨i, hi⟩ : ∃ i, f i = 0 := by
-    by_contra! h
-    have hx (i) : ∃ x, (f i : LocallyConstant (X i) R) x ≠ 0 := by
-      by_contra! hi
-      exact h i (compactlySupported.ext hi)
-    choose x hx using hx
-    exact IsEmpty.false (α := Πʳ i, [X i, K i]) ⟨x, eventually_cofinite.2 (hf.subset
-      fun i hi hfi ↦ hx i (by
-        rw [hfi, compactOpenIndicator_of_notMem]
-        rwa [← SetLike.mem_coe, hC]))⟩
-  exact RestrictedTensor.tprod_coord_zero f hf i hi
+  by_contra h
+  rw [not_subsingleton_iff_nontrivial] at h
+  obtain ⟨f, hf, h0⟩ := RestrictedTensor.exists_forall_ne_zero R
+    (w := fun i ↦ (⟨compactOpenIndicator (C i) 1, compactOpenIndicator_mem_compactlySupported _ 1⟩ :
+      compactlySupported R (X i) R))
+  -- Points where the `f i` do not vanish form a point of the restricted product.
+  have hx (i) : ∃ x, (f i : LocallyConstant (X i) R) x ≠ 0 := by
+    by_contra! hi
+    exact h0 i (compactlySupported.ext hi)
+  choose x hx using hx
+  exact IsEmpty.false (α := Πʳ i, [X i, K i]) ⟨x, eventually_cofinite.2 (hf.subset
+    fun i hi hfi ↦ hx i (by
+      rw [hfi, compactOpenIndicator_of_notMem]
+      rwa [← SetLike.mem_coe, hC]))⟩
 
 /-- **Test functions on a restricted product are a restricted tensor product**: the map
 `restrictedTensorHom` is bijective. -/
@@ -337,21 +357,9 @@ theorem restrictedTensorHom_tprod_compactOpenIndicator :
           compactOpenIndicator_mem_compactlySupported _ 1⟩) (by simp)) =
       ⟨compactOpenIndicator
           ((integralOpenSubgroup U).toCompactOpens (isCompact_integralOpenSubgroup hU)) 1,
-        compactOpenIndicator_mem_compactlySupported _ 1⟩ := by
-  ext x
-  rw [restrictedTensorHom_tprod_apply]
-  by_cases hx : x ∈ integralOpenSubgroup U
-  · rw [compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hx)]
-    exact finprod_eq_one_of_forall_eq_one fun i ↦
-      compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2
-        (mem_integralOpenSubgroup.1 hx i)) 1
-  · rw [compactOpenIndicator_of_notMem (mt OpenSubgroup.mem_toCompactOpens.1 hx)]
-    obtain ⟨i, hi⟩ := not_forall.1 (mt mem_integralOpenSubgroup.2 hx)
-    exact finprod_eq_zero _ i
-      (compactOpenIndicator_of_notMem (mt OpenSubgroup.mem_toCompactOpens.1 hi) 1)
-      (RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator
-        (.of_forall fun i ↦ by
-          rw [coe_compactOpenIndicator, OpenSubgroup.coe_toCompactOpens, Pi.one_def]) x)
+        compactOpenIndicator_mem_compactlySupported _ 1⟩ :=
+  restrictedTensorHom_tprod_compactOpenIndicator_of_coe_eq_box _ <| by
+    rw [OpenSubgroup.coe_toCompactOpens, coe_integralOpenSubgroup_eq_box]
 
 end Group
 
