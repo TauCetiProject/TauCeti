@@ -342,7 +342,8 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOpe
     isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift h (.id _)
       (fun g y ↦ by
         rw [MonoidHom.id_apply, ← baseChangeLoopCompletedEnvelopingRingAut_apply,
-          baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center]) ξ
+          baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+            hΦ hΦs a g 1 (sugawaraOperHom hΦ hΦs h y).property]) ξ
 
 universe v
 

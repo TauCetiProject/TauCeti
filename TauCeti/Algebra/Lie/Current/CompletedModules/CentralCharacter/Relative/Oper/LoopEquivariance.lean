@@ -194,8 +194,9 @@ theorem isLeftLinear_firstOrderTransportBaseChangeIso_operSpecialLinear_hom {R S
       (hΦ := hΦ) (hΦs := hΦs) (a := a)
     haveI hR' := baseChangeLoopCompletedEnvelopingRingAut_algebraMap (S := R) (hΦ := hΦ)
       (hΦs := hΦs) (a := a)
-    haveI hz := baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center (S := R)
-      hΦ hΦs a
+    haveI hz c (z : Subalgebra.center K Û) :=
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+        (S := R) hΦ hΦs a c 1 z.property
     haveI hg : ∀ c x, Algebra.TensorProduct.map g.hom (.id K Û)
         (baseChangeLoopCompletedEnvelopingRingAut R hΦ hΦs a c x) =
           ρ c (Algebra.TensorProduct.map g.hom (.id K Û) x) :=

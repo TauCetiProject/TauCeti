@@ -49,8 +49,9 @@ and the results hold at every level.
 * `TauCeti.CurrentAlgebra.specialLinearBaseChangeLoopAut_tmul_of_mem_center`: the action fixes
   `S ⊗ Z` pointwise.
 * `baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center`: every loop of `SLₙ`
-  with coefficients in `S` fixes `S ⊗ Z` pointwise. The case of `1 ⊗ Z`, for `K` of characteristic
-  zero, is `baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center`.
+  with coefficients in `S` fixes `S ⊗ Z` pointwise. The version
+  `baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero`
+  assumes that `K` has characteristic zero, instead of a `ℚ`-algebra structure on `S`.
 * `TauCeti.CurrentAlgebra.map_specialLinearBaseChangeLoopAut`: the action is natural in `S`.
 * `TauCeti.CurrentAlgebra.isStableUnderLeftAction_relativeCentralCharacterModules_specialLinear`:
   the twists preserve the modules with a given `S`-valued central character.
@@ -174,14 +175,15 @@ theorem baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_cente
       Algebra.TensorProduct.tmul_mem_center (Subalgebra.mem_center_iff.2 (mul_comm · s)) hz)
 
 omit [Algebra ℚ S] in
-/-- **Every loop of `SLₙ` with coefficients in `S` fixes `1 ⊗ z`** for every element `z` of the
-centre of `Û`, if `K` has characteristic zero. No `ℚ`-algebra structure on `S` is assumed: the one
-from `K` is used. -/
-theorem baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center [CharZero K]
-    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (z : Subalgebra.center K Û) :
-    baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g (1 ⊗ₜ (z : Û)) = 1 ⊗ₜ (z : Û) :=
+/-- **Every loop of `SLₙ` with coefficients in `S` fixes `S ⊗ Z` pointwise**, for the centre `Z` of
+`Û`, if `K` has characteristic zero. No `ℚ`-algebra structure on `S` is assumed: the one from `K` is
+used. -/
+theorem baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+    [CharZero K] (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (s : S) {z : Û}
+    (hz : z ∈ Subalgebra.center K Û) :
+    baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g (s ⊗ₜ z) = s ⊗ₜ z :=
   let _ : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
-  baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center hΦ hΦs a g 1 z.property
+  baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center hΦ hΦs a g s hz
 
 /-- **`SLₙ(S⸨t⸩)` fixes the centre of `S ⊗[K] Û` pointwise.** -/
 theorem specialLinearBaseChangeLoopAut_apply_eq_self_of_mem_center
