@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.Basic
 import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.CoordinateRing
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.StrongApproximation
 
 /-!
 # Strong approximation for unipotent groups

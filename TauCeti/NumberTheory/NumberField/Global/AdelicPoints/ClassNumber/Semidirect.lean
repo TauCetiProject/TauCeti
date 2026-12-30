@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Functoriality
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Torus
 
 /-!

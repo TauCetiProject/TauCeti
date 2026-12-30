@@ -26,7 +26,8 @@ cosets (`QuotientGroup.finite_support_indicator_doubleCoset`).
 The space `H \ G / K` of double cosets of two subgroups carries the quotient topology
 (`DoubleCoset.instTopologicalSpaceQuotient`). The projection `G → H \ G / K` is an open quotient
 map, and so are the maps induced by an open quotient homomorphism `G → G'`
-(`DoubleCoset.isOpenQuotientMap_quotientMap`), in particular by enlarging `H` or `K`. If
+(`DoubleCoset.isOpenQuotientMap_quotientMap`), in particular by enlarging `H` or `K`. A continuous
+homomorphism induces a continuous map (`DoubleCoset.continuous_quotientMap`). If
 `G = N L` and `H` contains a dense subset of `N`, then every double coset of an open subgroup `K`
 meets `L` (`DoubleCoset.quotientMap_surjective_of_denseRange`). Right translation by `g` is a
 homeomorphism from `H \ G / K` to `H \ G / K'` when `K' = g⁻¹ K g`
@@ -95,6 +96,17 @@ theorem isOpenQuotientMap_mk [SeparatelyContinuousMul G] : IsOpenQuotientMap (mk
   rw [key]
   exact isOpen_biUnion fun a _ ↦ isOpen_biUnion fun b _ ↦
     hW.preimage ((continuous_mul_const b).comp (continuous_const_mul a))
+
+/-- A continuous homomorphism `φ : G →* G'` that carries `H` into `H'` and `K` into `K'` induces a
+continuous map `H \ G / K → H' \ G' / K'`. -/
+@[fun_prop]
+theorem continuous_quotientMap {G' : Type*} [Group G'] [TopologicalSpace G'] {φ : G →* G'}
+    (hφ : Continuous φ) {H K : Subgroup G} {H' K' : Subgroup G'} (hH : H ≤ H'.comap φ)
+    (hK : K ≤ K'.comap φ) : Continuous (quotientMap φ hH hK) := by
+  have hq : IsQuotientMap (mk H K) := isQuotientMap_quotient_mk'
+  have hq' : Continuous (mk H' K') := continuous_quotient_mk'
+  rw [hq.continuous_iff]
+  simpa only [Function.comp_def, quotientMap_apply_mk] using hq'.comp hφ
 
 /-- A homomorphism `φ : G →* G'` that is an open quotient map and carries `H` into `H'` and `K` into
 `K'` induces an open quotient map `H \ G / K → H' \ G' / K'`. -/

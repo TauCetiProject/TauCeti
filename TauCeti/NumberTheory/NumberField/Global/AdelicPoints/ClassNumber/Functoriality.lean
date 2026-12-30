@@ -68,35 +68,34 @@ theorem map_mk (φ : H →ₐc[K] H') (hU : U' ≤ U.comap (BialgHom.mapDomain �
 /-- The identity homomorphism induces the identity on class sets. -/
 @[simp]
 theorem map_id (hU : U ≤ U.comap (BialgHom.mapDomain (.id K H))) (q : ClassSet U) :
-    map (.id K H) hU q = q :=
-  q.inductionOn fun x ↦ by
-    rw [map_mk, BialgHom.mapDomain_id, MonoidHom.id_apply]
+    map (.id K H) hU q = q := by
+  simp only [map_def, BialgHom.mapDomain_id, DoubleCoset.quotientMap_id, id_eq]
 
 /-- The map of class sets induced by a composite homomorphism `G'' → G' → G` is the composite of the
 maps induced by the two factors. -/
 theorem map_map (φ : H →ₐc[K] H') (ψ : H' →ₐc[K] H'')
     (hU : U' ≤ U.comap (BialgHom.mapDomain φ)) (hU' : U'' ≤ U'.comap (BialgHom.mapDomain ψ))
     (hU'' : U'' ≤ U.comap (BialgHom.mapDomain (ψ.comp φ))) (q : ClassSet U'') :
-    map φ hU (map ψ hU' q) = map (ψ.comp φ) hU'' q :=
-  q.inductionOn fun x ↦ by
-    rw [map_mk, map_mk, map_mk, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+    map φ hU (map ψ hU' q) = map (ψ.comp φ) hU'' q := by
+  simp only [map_def, BialgHom.mapDomain_comp, DoubleCoset.quotientMap_comp
+    (range_finiteDiagonal_le_comap_mapDomain R ψ) hU' (range_finiteDiagonal_le_comap_mapDomain R φ)
+    hU, Function.comp_apply]
 
 /-- The map of class sets is continuous. -/
 @[fun_prop]
 theorem continuous_map (φ : H →ₐc[K] H') (hU : U' ≤ U.comap (BialgHom.mapDomain φ)) :
-    Continuous (map φ hU) :=
-  (DoubleCoset.isOpenQuotientMap_mk _ _).isQuotientMap.continuous_iff.2 <|
-    ((DoubleCoset.isOpenQuotientMap_mk _ _).continuous.comp
-      (BialgHom.continuous_mapDomain φ)).congr fun x ↦ (map_mk φ hU x).symm
+    Continuous (map φ hU) := by
+  rw [map_def]
+  exact DoubleCoset.continuous_quotientMap (BialgHom.continuous_mapDomain φ) _ hU
 
 /-- The map of class sets induced by `G' → G` is surjective when every finite adelic point of `G`
 lifts to `G'`. -/
 theorem map_surjective (φ : H →ₐc[K] H') (hU : U' ≤ U.comap (BialgHom.mapDomain φ))
     (hφ : Function.Surjective
       (BialgHom.mapDomain φ : FiniteAdelicPoints R K H' →* FiniteAdelicPoints R K H)) :
-    Function.Surjective (map φ hU) := fun q ↦ q.inductionOn fun x ↦ by
-  obtain ⟨y, rfl⟩ := hφ x
-  exact ⟨DoubleCoset.mk _ _ y, map_mk φ hU y⟩
+    Function.Surjective (map φ hU) := by
+  rw [map_def, DoubleCoset.quotientMap_surjective_iff, MonoidHom.range_eq_top.2 hφ,
+    Subgroup.coe_top, Set.mul_univ_of_one_mem (one_mem _), Set.univ_mul_of_one_mem (one_mem _)]
 
 /-- Let `G' → G` have a retraction `G → G'`: on coordinates, `φ : O(G) → O(G')` and
 `ρ : O(G') → O(G)` with `φ ∘ ρ = id`. If the retraction carries `U` into `U'`, then the map of class
@@ -105,11 +104,11 @@ theorem map_injective_of_leftInverse {φ : H →ₐc[K] H'} {ρ : H' →ₐc[K] 
     (hφρ : Function.LeftInverse φ ρ) (hU : U' ≤ U.comap (BialgHom.mapDomain φ))
     (hU' : U ≤ U'.comap (BialgHom.mapDomain ρ)) : Function.Injective (map φ hU) := by
   have hid : φ.comp ρ = .id K H' := BialgHom.ext hφρ
-  refine Function.LeftInverse.injective (g := map ρ hU') fun q ↦ ?_
-  have h := hU.trans ((Subgroup.comap_mono hU').trans_eq (Subgroup.comap_comap _ _ _))
-  rw [← BialgHom.mapDomain_comp] at h
-  rw [map_map ρ φ hU' hU h]
-  simp only [hid, map_id]
+  rw [map_def]
+  refine DoubleCoset.quotientMap_injective_of_leftInverse (ψ := BialgHom.mapDomain ρ) (fun x ↦ ?_)
+    _ hU (range_finiteDiagonal_le_comap_mapDomain R ρ) hU'
+  rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, hid, BialgHom.mapDomain_id,
+    MonoidHom.id_apply]
 
 end ClassSet
 
