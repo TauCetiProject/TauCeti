@@ -320,17 +320,13 @@ graph (`ZFSet.IsFunction`). -/
 @[simp]
 theorem realize_isFunctionFormula (v : Fin 1 → ZFSet.{u}) :
     set.isFunctionFormula.Realize v ↔ IsFunction (v 0) := by
-  rw [set.isFunctionFormula, Formula.realize_inf, realize_isPairSetFormula, isFunction_iff]
-  have hr : Formula.Realize
-      ((((((BoundedFormula.relabel (k := 0) ![Sum.inr 2, Sum.inr 4, Sum.inr 0] set.pairFormula ⟹
-        BoundedFormula.relabel (k := 0) ![Sum.inl 0, Sum.inr 2, Sum.inr 4]
-          set.uniqueValAtFormula).allMem &3).allMem &0).allMem &1).allMem &0).allMem
-        (var (Sum.inl 0))) v ↔
-      ∀ p ∈ v 0, ∀ s ∈ p, ∀ a ∈ s, ∀ t ∈ p, ∀ b ∈ t, p = pair a b →
-        ∀ b', pair a b' ∈ v 0 → b' = b := by
-    rw [Formula.Realize]
+  have hr : set.isFunctionFormula.Realize v ↔
+      (∀ p ∈ v 0, ∃ a b, p = pair a b) ∧
+        ∀ p ∈ v 0, ∀ s ∈ p, ∀ a ∈ s, ∀ t ∈ p, ∀ b ∈ t, p = pair a b →
+          ∀ b', pair a b' ∈ v 0 → b' = b := by
+    rw [set.isFunctionFormula, Formula.realize_inf, realize_isPairSetFormula, Formula.Realize]
     simp [realize_uniqueValAtFormula, relMap_mem, Fin.snoc]
-  rw [hr, forall_pair_mem_iff]
+  rw [hr, isFunction_iff, forall_pair_mem_iff]
   exact and_congr_right fun _ ↦
     ⟨fun h a b b' hab hab' ↦ (h a b hab b' hab').symm,
       fun h a b hab b' hab' ↦ (h a b b' hab hab').symm⟩
@@ -340,20 +336,12 @@ theorem realize_isFunctionFormula (v : Fin 1 → ZFSet.{u}) :
 @[simp]
 theorem realize_domFormula (v : Fin 2 → ZFSet.{u}) :
     set.domFormula.Realize v ↔ ∀ a, a ∈ v 1 ↔ ∃ b, pair a b ∈ v 0 := by
-  rw [set.domFormula, Formula.realize_inf]
-  have h1 : Formula.Realize
-      ((BoundedFormula.relabel (k := 0) ![Sum.inl 0, Sum.inr 0] set.memDomFormula).allMem
-        (var (Sum.inl 1))) v ↔ ∀ a ∈ v 1, ∃ b, pair a b ∈ v 0 := by
-    rw [Formula.Realize]
+  have hr : set.domFormula.Realize v ↔
+      (∀ a ∈ v 1, ∃ b, pair a b ∈ v 0) ∧
+        ∀ p ∈ v 0, ∀ s ∈ p, ∀ a ∈ s, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → a ∈ v 1 := by
+    rw [set.domFormula, Formula.realize_inf, Formula.Realize, Formula.Realize]
     simp [relMap_mem, Fin.snoc]
-  have h2 : Formula.Realize
-      ((((((BoundedFormula.relabel (k := 0) ![Sum.inr 2, Sum.inr 4, Sum.inr 0] set.pairFormula ⟹
-        mem.boundedFormula₂ &2 (var (Sum.inl 1))).allMem &3).allMem &0).allMem &1).allMem &0).allMem
-        (var (Sum.inl 0))) v ↔
-      ∀ p ∈ v 0, ∀ s ∈ p, ∀ a ∈ s, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → a ∈ v 1 := by
-    rw [Formula.Realize]
-    simp [relMap_mem, Fin.snoc]
-  rw [h1, h2, forall_pair_mem_iff]
+  rw [hr, forall_pair_mem_iff]
   exact ⟨fun ⟨hsub, hsup⟩ a ↦ ⟨hsub a, fun ⟨b, hb⟩ ↦ hsup a b hb⟩,
     fun h ↦ ⟨fun a ha ↦ (h a).1 ha, fun a b hb ↦ (h a).2 ⟨b, hb⟩⟩⟩
 
@@ -362,20 +350,12 @@ theorem realize_domFormula (v : Fin 2 → ZFSet.{u}) :
 @[simp]
 theorem realize_ranFormula (v : Fin 2 → ZFSet.{u}) :
     set.ranFormula.Realize v ↔ ∀ b, b ∈ v 1 ↔ ∃ a, pair a b ∈ v 0 := by
-  rw [set.ranFormula, Formula.realize_inf]
-  have h1 : Formula.Realize
-      ((BoundedFormula.relabel (k := 0) ![Sum.inl 0, Sum.inr 0] set.memRanFormula).allMem
-        (var (Sum.inl 1))) v ↔ ∀ b ∈ v 1, ∃ a, pair a b ∈ v 0 := by
-    rw [Formula.Realize]
+  have hr : set.ranFormula.Realize v ↔
+      (∀ b ∈ v 1, ∃ a, pair a b ∈ v 0) ∧
+        ∀ p ∈ v 0, ∀ s ∈ p, ∀ a ∈ s, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → b ∈ v 1 := by
+    rw [set.ranFormula, Formula.realize_inf, Formula.Realize, Formula.Realize]
     simp [relMap_mem, Fin.snoc]
-  have h2 : Formula.Realize
-      ((((((BoundedFormula.relabel (k := 0) ![Sum.inr 2, Sum.inr 4, Sum.inr 0] set.pairFormula ⟹
-        mem.boundedFormula₂ &4 (var (Sum.inl 1))).allMem &3).allMem &0).allMem &1).allMem &0).allMem
-        (var (Sum.inl 0))) v ↔
-      ∀ p ∈ v 0, ∀ s ∈ p, ∀ a ∈ s, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → b ∈ v 1 := by
-    rw [Formula.Realize]
-    simp [relMap_mem, Fin.snoc]
-  rw [h1, h2, forall_pair_mem_iff]
+  rw [hr, forall_pair_mem_iff]
   exact ⟨fun ⟨hsub, hsup⟩ b ↦ ⟨hsub b, fun ⟨a, ha⟩ ↦ hsup a b ha⟩,
     fun h ↦ ⟨fun b hb ↦ (h b).1 hb, fun a b ha ↦ (h b).2 ⟨a, ha⟩⟩⟩
 
@@ -383,20 +363,12 @@ theorem realize_ranFormula (v : Fin 2 → ZFSet.{u}) :
 @[simp]
 theorem realize_prodFormula (v : Fin 3 → ZFSet.{u}) :
     set.prodFormula.Realize v ↔ v 2 = prod (v 0) (v 1) := by
-  rw [set.prodFormula, Formula.realize_inf, ZFSet.ext_iff]
-  have h1 : Formula.Realize
-      ((((BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 2, Sum.inr 0] set.pairFormula).exMem
-        (var (Sum.inl 1))).exMem (var (Sum.inl 0))).allMem (var (Sum.inl 2))) v ↔
-      ∀ p ∈ v 2, ∃ a ∈ v 0, ∃ b ∈ v 1, p = pair a b := by
-    rw [Formula.Realize]
+  have hr : set.prodFormula.Realize v ↔
+      (∀ p ∈ v 2, ∃ a ∈ v 0, ∃ b ∈ v 1, p = pair a b) ∧
+        ∀ a ∈ v 0, ∀ b ∈ v 1, pair a b ∈ v 2 := by
+    rw [set.prodFormula, Formula.realize_inf, Formula.Realize, Formula.Realize]
     simp [relMap_mem, Fin.snoc]
-  have h2 : Formula.Realize
-      (((BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 1, Sum.inl 2]
-        set.pairMemFormula).allMem (var (Sum.inl 1))).allMem (var (Sum.inl 0))) v ↔
-      ∀ a ∈ v 0, ∀ b ∈ v 1, pair a b ∈ v 2 := by
-    rw [Formula.Realize]
-    simp [relMap_mem, Fin.snoc]
-  rw [h1, h2]
+  rw [hr, ZFSet.ext_iff]
   simp only [mem_prod]
   exact ⟨fun ⟨hsub, hsup⟩ p ↦ ⟨hsub p, fun ⟨a, ha, b, hb, hp⟩ ↦ hp ▸ hsup a ha b hb⟩,
     fun h ↦ ⟨fun p hp ↦ (h p).1 hp, fun a ha b hb ↦ (h _).2 ⟨a, ha, b, hb, rfl⟩⟩⟩
@@ -406,21 +378,13 @@ the pairs in `f` whose first entry belongs to `x`. -/
 @[simp]
 theorem realize_restrictFormula (v : Fin 3 → ZFSet.{u}) :
     set.restrictFormula.Realize v ↔ ∀ p, p ∈ v 2 ↔ p ∈ v 0 ∧ ∃ a ∈ v 1, ∃ b, p = pair a b := by
-  rw [set.restrictFormula, Formula.realize_inf, Formula.realize_inf, realize_subsetFormula]
-  have h1 : Formula.Realize
-      (((((BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 3, Sum.inr 0]
-        set.pairFormula).exMem &2).exMem &0).exMem (var (Sum.inl 1))).allMem (var (Sum.inl 2))) v ↔
-      ∀ p ∈ v 2, ∃ a ∈ v 1, ∃ t ∈ p, ∃ b ∈ t, p = pair a b := by
-    rw [Formula.Realize]
+  have hr : set.restrictFormula.Realize v ↔
+      (v 2 ⊆ v 0 ∧ ∀ p ∈ v 2, ∃ a ∈ v 1, ∃ t ∈ p, ∃ b ∈ t, p = pair a b) ∧
+        ∀ p ∈ v 0, ∀ a ∈ v 1, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → p ∈ v 2 := by
+    rw [set.restrictFormula, Formula.realize_inf, Formula.realize_inf, realize_subsetFormula,
+      Formula.Realize, Formula.Realize]
     simp [relMap_mem, Fin.snoc]
-  have h2 : Formula.Realize
-      (((((BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 3, Sum.inr 0] set.pairFormula ⟹
-        mem.boundedFormula₂ &0 (var (Sum.inl 2))).allMem &2).allMem &0).allMem
-        (var (Sum.inl 1))).allMem (var (Sum.inl 0))) v ↔
-      ∀ p ∈ v 0, ∀ a ∈ v 1, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → p ∈ v 2 := by
-    rw [Formula.Realize]
-    simp [relMap_mem, Fin.snoc]
-  rw [h1, h2]
+  rw [hr]
   exact ⟨fun ⟨⟨hsub, hmem⟩, hsup⟩ p ↦ ⟨fun hp ↦ ⟨hsub hp, let ⟨a, ha, _, _, b, _, h⟩ := hmem p hp
       ⟨a, ha, b, h⟩⟩, fun ⟨hp, a, ha, b, h⟩ ↦ hsup p hp a ha _ (h ▸ pair_mem_pair a b)
         b (mem_pair.2 (.inr rfl)) h⟩,
@@ -434,21 +398,12 @@ theorem realize_restrictFormula (v : Fin 3 → ZFSet.{u}) :
 @[simp]
 theorem realize_imageFormula (v : Fin 3 → ZFSet.{u}) :
     set.imageFormula.Realize v ↔ ∀ b, b ∈ v 2 ↔ ∃ a ∈ v 1, pair a b ∈ v 0 := by
-  rw [set.imageFormula, Formula.realize_inf]
-  have h1 : Formula.Realize
-      (((BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 0, Sum.inl 0]
-        set.pairMemFormula).exMem (var (Sum.inl 1))).allMem (var (Sum.inl 2))) v ↔
-      ∀ b ∈ v 2, ∃ a ∈ v 1, pair a b ∈ v 0 := by
-    rw [Formula.Realize]
+  have hr : set.imageFormula.Realize v ↔
+      (∀ b ∈ v 2, ∃ a ∈ v 1, pair a b ∈ v 0) ∧
+        ∀ p ∈ v 0, ∀ a ∈ v 1, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → b ∈ v 2 := by
+    rw [set.imageFormula, Formula.realize_inf, Formula.Realize, Formula.Realize]
     simp [relMap_mem, Fin.snoc]
-  have h2 : Formula.Realize
-      (((((BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 3, Sum.inr 0] set.pairFormula ⟹
-        mem.boundedFormula₂ &3 (var (Sum.inl 2))).allMem &2).allMem &0).allMem
-        (var (Sum.inl 1))).allMem (var (Sum.inl 0))) v ↔
-      ∀ p ∈ v 0, ∀ a ∈ v 1, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → b ∈ v 2 := by
-    rw [Formula.Realize]
-    simp [relMap_mem, Fin.snoc]
-  rw [h1, h2]
+  rw [hr]
   exact ⟨fun ⟨hsub, hsup⟩ b ↦ ⟨hsub b, fun ⟨a, ha, hab⟩ ↦
       hsup _ hab a ha _ (pair_mem_pair a b) b (mem_pair.2 (.inr rfl)) rfl⟩,
     fun h ↦ ⟨fun b hb ↦ (h b).1 hb, fun _ hp a ha _ _ b _ heq ↦ (h b).2 ⟨a, ha, heq ▸ hp⟩⟩⟩
@@ -466,28 +421,17 @@ injection from `x` into `ZFSet.powerset b`. -/
 @[simp]
 theorem realize_isInjToPowersetFormula (v : Fin 3 → ZFSet.{u}) :
     set.isInjToPowersetFormula.Realize v ↔ IsInjFunc (v 0) (powerset (v 1)) (v 2) := by
-  have h0 : (set.isFunctionFormula.relabel ![2]).Realize v ↔ IsFunction (v 2) := by
-    simp [Formula.realize_relabel]
-  have h1 : Formula.Realize
-      (((((BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 3, Sum.inr 0] set.pairFormula ⊓
-        BoundedFormula.relabel (k := 0) ![Sum.inr 3, Sum.inl 1] (set.subsetFormula 0 1)).exMem
-        &2).exMem &0).exMem (var (Sum.inl 0))).allMem (var (Sum.inl 2))) v ↔
-      ∀ p ∈ v 2, ∃ a ∈ v 0, ∃ t ∈ p, ∃ y ∈ t, p = pair a y ∧ y ⊆ v 1 := by
-    rw [Formula.Realize]; simp [relMap_mem, Fin.snoc]
-  have h2 : Formula.Realize
-      ((BoundedFormula.relabel (k := 0) ![Sum.inl 2, Sum.inr 0] set.memDomFormula).allMem
-        (var (Sum.inl 0))) v ↔ ∀ a ∈ v 0, ∃ y, pair a y ∈ v 2 := by
-    rw [Formula.Realize]; simp [realize_memDomFormula, relMap_mem, Fin.snoc]
-  have h3 : Formula.Realize
-      (((((BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 3, Sum.inr 0] set.pairFormula ⟹
-        BoundedFormula.relabel (k := 0) ![Sum.inl 0, Sum.inl 2, Sum.inr 1, Sum.inr 3]
-          set.uniqueArgAtFormula).allMem &2).allMem &0).allMem (var (Sum.inl 0))).allMem
-        (var (Sum.inl 2))) v ↔
-      ∀ p ∈ v 2, ∀ a ∈ v 0, ∀ t ∈ p, ∀ y ∈ t, p = pair a y →
-        ∀ a' ∈ v 0, pair a' y ∈ v 2 → a' = a := by
-    rw [Formula.Realize]; simp [realize_uniqueArgAtFormula, relMap_mem, Fin.snoc]
-  rw [set.isInjToPowersetFormula, Formula.realize_inf, Formula.realize_inf, Formula.realize_inf,
-    isInjFunc_iff_forall_mem, h0, h1, h2, h3]
+  have hr : set.isInjToPowersetFormula.Realize v ↔
+      ((IsFunction (v 2) ∧
+        ∀ p ∈ v 2, ∃ a ∈ v 0, ∃ t ∈ p, ∃ y ∈ t, p = pair a y ∧ y ⊆ v 1) ∧
+        ∀ a ∈ v 0, ∃ y, pair a y ∈ v 2) ∧
+        ∀ p ∈ v 2, ∀ a ∈ v 0, ∀ t ∈ p, ∀ y ∈ t, p = pair a y →
+          ∀ a' ∈ v 0, pair a' y ∈ v 2 → a' = a := by
+    rw [set.isInjToPowersetFormula, Formula.realize_inf, Formula.realize_inf, Formula.realize_inf,
+      Formula.realize_relabel, realize_isFunctionFormula, Formula.Realize, Formula.Realize,
+      Formula.Realize]
+    simp [realize_uniqueArgAtFormula, relMap_mem, Fin.snoc]
+  rw [hr, isInjFunc_iff_forall_mem]
   constructor
   · rintro ⟨⟨⟨hfun, hsub⟩, hdom⟩, hinj⟩
     refine ⟨⟨fun p hp ↦ ?_, fun a ha ↦ ?_⟩, fun a ha a' ha' y _ hay ha'y ↦ ?_⟩

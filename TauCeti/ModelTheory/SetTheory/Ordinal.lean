@@ -220,11 +220,9 @@ Neumann ordinal of a successor ordinal. -/
 @[simp]
 theorem realize_isSuccOrdinalFormula (v : Fin 1 → ZFSet.{u}) :
     set.isSuccOrdinalFormula.Realize v ↔ ∃ o : Ordinal.{u}, v 0 = (o + 1).toZFSet := by
-  rw [set.isSuccOrdinalFormula, Formula.realize_inf, realize_isOrdinalFormula]
-  have hr : Formula.Realize
-      ((BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inl 0] set.succFormula).exMem
-        (var (Sum.inl 0))) v ↔ ∃ y ∈ v 0, v 0 = insert y y := by
-    rw [Formula.Realize]
+  have hr : set.isSuccOrdinalFormula.Realize v ↔
+      (v 0).IsOrdinal ∧ ∃ y ∈ v 0, v 0 = insert y y := by
+    rw [set.isSuccOrdinalFormula, Formula.realize_inf, realize_isOrdinalFormula, Formula.Realize]
     simp [relMap_mem, Fin.snoc]
   rw [hr]
   constructor
@@ -242,12 +240,10 @@ Neumann ordinal of a limit ordinal. -/
 theorem realize_isLimitOrdinalFormula (v : Fin 1 → ZFSet.{u}) :
     set.isLimitOrdinalFormula.Realize v ↔
       ∃ o : Ordinal.{u}, Order.IsSuccLimit o ∧ v 0 = o.toZFSet := by
-  rw [set.isLimitOrdinalFormula, Formula.realize_inf, Formula.realize_inf,
-    realize_isOrdinalFormula, Formula.realize_not, realize_emptyFormula]
-  have hr : Formula.Realize
-      (((mem.boundedFormula₂ &0 &1).exMem (var (Sum.inl 0))).allMem (var (Sum.inl 0))) v ↔
-      ∀ y ∈ v 0, ∃ z ∈ v 0, y ∈ z := by
-    rw [Formula.Realize]
+  have hr : set.isLimitOrdinalFormula.Realize v ↔
+      ((v 0).IsOrdinal ∧ v 0 ≠ ∅) ∧ ∀ y ∈ v 0, ∃ z ∈ v 0, y ∈ z := by
+    rw [set.isLimitOrdinalFormula, Formula.realize_inf, Formula.realize_inf,
+      realize_isOrdinalFormula, Formula.realize_not, realize_emptyFormula, Formula.Realize]
     simp [relMap_mem, Fin.snoc]
   have hlim (hord : (v 0).IsOrdinal) :
       (v 0 ≠ ∅ ∧ ∀ y ∈ v 0, ∃ z ∈ v 0, y ∈ z) ↔ Order.IsSuccLimit (rank (v 0)) := by
@@ -266,13 +262,11 @@ theorem realize_isLimitOrdinalFormula (v : Fin 1 → ZFSet.{u}) :
 @[simp]
 theorem realize_isNatFormula (v : Fin 1 → ZFSet.{u}) :
     set.isNatFormula.Realize v ↔ v 0 ∈ omega := by
-  rw [set.isNatFormula, Formula.realize_inf, Formula.realize_inf,
-    realize_isOrdinalFormula, Formula.realize_not, realize_isLimitOrdinalFormula]
-  have hr : Formula.Realize
-      ((BoundedFormula.relabel (k := 0) ![Sum.inr 0] set.isLimitOrdinalFormula.not).allMem
-        (var (Sum.inl 0))) v ↔
-      ∀ y ∈ v 0, ¬∃ o : Ordinal.{u}, Order.IsSuccLimit o ∧ y = o.toZFSet := by
-    rw [Formula.Realize]
+  have hr : set.isNatFormula.Realize v ↔
+      ((v 0).IsOrdinal ∧ ¬∃ o : Ordinal.{u}, Order.IsSuccLimit o ∧ v 0 = o.toZFSet) ∧
+        ∀ y ∈ v 0, ¬∃ o : Ordinal.{u}, Order.IsSuccLimit o ∧ y = o.toZFSet := by
+    rw [set.isNatFormula, Formula.realize_inf, Formula.realize_inf,
+      realize_isOrdinalFormula, Formula.realize_not, realize_isLimitOrdinalFormula, Formula.Realize]
     simp [relMap_mem, Fin.snoc]
   rw [hr]
   constructor
@@ -300,11 +294,9 @@ theorem realize_isNatFormula (v : Fin 1 → ZFSet.{u}) :
 @[simp]
 theorem realize_omegaFormula (v : Fin 1 → ZFSet.{u}) :
     set.omegaFormula.Realize v ↔ v 0 = omega := by
-  rw [set.omegaFormula, Formula.realize_inf, realize_isLimitOrdinalFormula]
-  have hr : Formula.Realize
-      ((BoundedFormula.relabel (k := 0) ![Sum.inr 0] set.isNatFormula).allMem
-        (var (Sum.inl 0))) v ↔ ∀ y ∈ v 0, y ∈ omega := by
-    rw [Formula.Realize]
+  have hr : set.omegaFormula.Realize v ↔
+      (∃ o : Ordinal.{u}, Order.IsSuccLimit o ∧ v 0 = o.toZFSet) ∧ ∀ y ∈ v 0, y ∈ omega := by
+    rw [set.omegaFormula, Formula.realize_inf, realize_isLimitOrdinalFormula, Formula.Realize]
     simp [relMap_mem, Fin.snoc]
   rw [hr]
   constructor
