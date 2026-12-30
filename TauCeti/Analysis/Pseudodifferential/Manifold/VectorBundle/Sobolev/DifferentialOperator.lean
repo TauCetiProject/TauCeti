@@ -30,8 +30,8 @@ continuously on `y` in the `C^∞` topology.
 
 This applies to families `A p` that are smooth in a parameter `p` of a real normed space, in the
 sense that for every smooth section `u` the sections `A p u` are jointly smooth in `p` and the point
-of `M` (`TauCeti.continuous_sectionChartSobolevExtension_of_mem_differentialOperators`). For `m = 0`
-the smooth case is `TauCeti.continuous_sectionChartSobolevExtension_of_map_smul`.
+of `M` (`TauCeti.continuous_sectionChartSobolevExtension_of_mem_differentialOperators`). The case
+`m = 0` is that of operators linear over the smooth functions, such as smooth bundle maps.
 
 ## The argument
 
