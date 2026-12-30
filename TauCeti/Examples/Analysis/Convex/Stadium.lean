@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Convex.Exposed
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
+import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Extreme
 
 /-!
 # An extreme point that is not exposed
@@ -27,36 +27,48 @@ namespace TauCeti.Stadium
 def region : Set (ℝ × ℝ) :=
   convexHull ℝ ({p | (p.1 + 1) ^ 2 + p.2 ^ 2 ≤ 1} ∪ {p | (p.1 - 1) ^ 2 + p.2 ^ 2 ≤ 1})
 
-private theorem bounds : region ⊆ {p | p.2 ≤ 1 ∧ (p.2 = 1 → p.1 ≤ 1)} := by
-  refine convexHull_min ?_ (convex_iff_forall_pos.mpr ?_)
-  · rintro ⟨x, y⟩ (h | h) <;> simp only [Set.mem_ofPred_eq] at * <;>
-      constructor <;> intros <;> nlinarith [sq_nonneg (x + 1), sq_nonneg (x - 1)]
-  · rintro x ⟨hx, hx'⟩ y ⟨hy, hy'⟩ a b ha hb hab
-    change a * x.2 + b * y.2 ≤ 1 ∧ (a * x.2 + b * y.2 = 1 → a * x.1 + b * y.1 ≤ 1)
-    have h₁ := mul_le_mul_of_nonneg_left hx ha.le
-    have h₂ := mul_le_mul_of_nonneg_left hy hb.le
-    refine ⟨by linarith, fun h ↦ ?_⟩
-    have ex : x.2 = 1 := by
-      by_contra! hn
-      linarith [mul_lt_mul_of_pos_left (lt_of_le_of_ne hx hn) ha]
-    have ey : y.2 = 1 := by
-      by_contra! hn
-      linarith [mul_lt_mul_of_pos_left (lt_of_le_of_ne hy hn) hb]
-    linarith [mul_le_mul_of_nonneg_left (hx' ex) ha.le,
-      mul_le_mul_of_nonneg_left (hy' ey) hb.le]
+/-- The stadium as a convex hull of two discs. -/
+theorem region_def : region =
+    convexHull ℝ ({p | (p.1 + 1) ^ 2 + p.2 ^ 2 ≤ 1} ∪ {p | (p.1 - 1) ^ 2 + p.2 ^ 2 ≤ 1}) := (rfl)
+
+/-- Membership in the stadium in terms of the generating discs. -/
+theorem mem_region_iff {p : ℝ × ℝ} : p ∈ region ↔
+    p ∈ convexHull ℝ ({p | (p.1 + 1) ^ 2 + p.2 ^ 2 ≤ 1} ∪ {p | (p.1 - 1) ^ 2 + p.2 ^ 2 ≤ 1}) :=
+  Iff.rfl
+
+/-- The filled stadium is convex. -/
+theorem convex_region : Convex ℝ region := convex_convexHull ℝ _
+
+private theorem disc_height : ∀ p : ℝ × ℝ,
+    p ∈ ({p | (p.1 + 1) ^ 2 + p.2 ^ 2 ≤ 1} ∪ {p | (p.1 - 1) ^ 2 + p.2 ^ 2 ≤ 1}) →
+      p.2 ≤ 1 := by
+  rintro ⟨x, y⟩ (h | h) <;> simp only [Set.mem_ofPred_eq] at h ⊢ <;>
+    nlinarith [sq_nonneg (x + 1), sq_nonneg (x - 1)]
+
+/-- The stadium lies below its top supporting line. -/
+theorem snd_le_one {p : ℝ × ℝ} (hp : p ∈ region) : p.2 ≤ 1 :=
+  (LinearMap.snd ℝ ℝ ℝ).isLinear.le_of_mem_convexHull disc_height hp
+
+/-- The top side ends on the right at the junction. -/
+theorem fst_le_one_of_snd_eq_one {p : ℝ × ℝ} (hp : p ∈ region) (hy : p.2 = 1) : p.1 ≤ 1 := by
+  have h := (LinearMap.snd ℝ ℝ ℝ).setOf_mem_convexHull_eq_of_le disc_height
+  refine (LinearMap.fst ℝ ℝ ℝ).isLinear.le_of_mem_convexHull ?_
+    ((Set.ext_iff.mp h p).mp ⟨hp, hy⟩)
+  · rintro ⟨x, y⟩ ⟨h | h, he⟩ <;> simp only [Set.mem_ofPred_eq, LinearMap.snd_apply,
+      LinearMap.fst_apply] at h he ⊢ <;> nlinarith
 
 /-- The top right junction is extreme, since it is an endpoint of the top side. -/
 theorem junction_mem_extremePoints : (1, 1) ∈ region.extremePoints ℝ := by
-  refine (convex_convexHull ℝ _).mem_extremePoints_iff_forall_add_sub.mpr
+  refine convex_region.mem_extremePoints_iff_forall_add_sub.mpr
     ⟨subset_convexHull ℝ _ (Or.inr (by norm_num)), ?_⟩
   rintro ⟨x, y⟩ hp hm
-  have h := bounds hp
-  have k := bounds hm
-  simp only [Set.mem_ofPred_eq, Prod.snd_add, Prod.snd_sub, Prod.fst_add, Prod.fst_sub] at h k
-  obtain ⟨hp₁, hp₂⟩ := h
-  obtain ⟨hm₁, hm₂⟩ := k
-  exact Prod.ext (show x = 0 by linarith [hp₂ (by linarith), hm₂ (by linarith)])
-    (show y = 0 by linarith)
+  have hp₁ := snd_le_one hp
+  have hm₁ := snd_le_one hm
+  simp only [Prod.snd_add, Prod.snd_sub] at hp₁ hm₁
+  have hp₂ := fst_le_one_of_snd_eq_one hp (by simp only [Prod.snd_add]; linarith)
+  have hm₂ := fst_le_one_of_snd_eq_one hm (by simp only [Prod.snd_sub]; linarith)
+  simp only [Prod.fst_add, Prod.fst_sub] at hp₂ hm₂
+  exact Prod.ext (show x = 0 by linarith) (show y = 0 by linarith)
 
 /-- No linear functional has a strict maximum at the top right junction. -/
 theorem junction_notMem_exposedPoints : (1, 1) ∉ region.exposedPoints ℝ := by
@@ -68,20 +80,17 @@ theorem junction_notMem_exposedPoints : (1, 1) ∉ region.exposedPoints ℝ := b
     have he := (hf _ left).2 (by rw [e, map_sub, map_smul, smul_eq_mul]; linarith)
     norm_num at he
   let b := f (0, 1)
-  obtain ⟨t, ht, h⟩ := exists_between (lt_min (zero_lt_one' ℝ)
-    (div_pos ha (show 0 < |b| + 1 by positivity)))
-  obtain ⟨ht₁, ht₂⟩ := lt_min_iff.mp h
-  have ht' : t * b < f (1, 0) :=
-    (mul_le_mul_of_nonneg_left ((le_abs_self b).trans (by linarith)) ht.le).trans_lt
-      ((lt_div_iff₀ (by positivity : 0 < |b| + 1)).mp ht₂)
+  obtain ⟨t, ht, h⟩ := exists_pos_mul_lt (lt_min ha zero_lt_one) (max b 1)
+  rw [max_mul_of_nonneg _ _ ht.le, one_mul, max_lt_iff, lt_min_iff, lt_min_iff] at h
+  obtain ⟨⟨ht', _⟩, _, ht₁⟩ := h
   have arc : (1 + t, 1 - t ^ 2) ∈ region := by
     refine subset_convexHull ℝ _ (Or.inr ?_)
-    change (1 + t - 1) ^ 2 + (1 - t ^ 2) ^ 2 ≤ 1
+    simp only [Set.mem_ofPred_eq]
     nlinarith [mul_nonneg (sq_nonneg t) (show 0 ≤ 1 - t ^ 2 by nlinarith)]
   have e : ((1 + t, 1 - t ^ 2) : ℝ × ℝ) = (1, 1) + t • (1, 0) - t ^ 2 • (0, 1) := by
     ext <;> simp
   have hmax := (hf _ arc).1
-  rw [e, map_sub, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul] at hmax
+  simp only [e, map_sub, map_add, map_smul, smul_eq_mul] at hmax
   unfold b at ht'
   linarith [mul_lt_mul_of_pos_left ht' ht]
 
