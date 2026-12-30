@@ -26,10 +26,12 @@ combination with weights supported on the vertices of a cell is a sum over its i
 enumeration. This file also defines the codimension-one cell obtained by deleting an enumerated
 vertex and proves the semisimplicial face identity. The codimension-one cells are classified by the
 vertex deleted from the original face. Finally, a cell whose vertices all precede a vertex `v`, and
-to which `v` can be adjoined, has a cone with `v` as its last vertex; its faces are the original
-cell and the cones on the faces of the original cell. Conversely, every cell of positive dimension
-is the cone on the face opposite its last vertex. A sum over the subsets of a finite vertex type of
-a function vanishing off the faces is a sum over the cells, graded by dimension.
+to which `v` can be adjoined, has a cone with `v` as its last vertex. The codimension-one faces of
+the cone are the original cell and, when that cell has positive dimension, the cones on its
+codimension-one faces; for the cone on a vertex they are this vertex and `v`. Conversely, every cell
+of positive dimension is the cone on the face opposite its last vertex. A sum over the subsets of a
+finite vertex type of a function vanishing off the faces is a sum over the cells, graded by
+dimension.
 
 ## Main definitions
 
