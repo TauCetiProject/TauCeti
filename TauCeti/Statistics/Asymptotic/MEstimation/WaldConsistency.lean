@@ -72,17 +72,6 @@ namespace TauCeti
 
 variable {X Θ : Type*} [MeasurableSpace X] {ν : Measure X} {p : Θ → X → ℝ} {θ₀ θ : Θ}
 
-omit [MeasurableSpace X] in
-/-- Where `θ ↦ log p θ x` is upper semicontinuous on the compact `Θ`, the log-likelihood ratios
-`log (p θ' x / p θ₀ x)` are bounded above over any set of parameters `θ'`. -/
-private theorem bddAbove_range_log_sub [TopologicalSpace Θ] [CompactSpace Θ] {x : X}
-    (hx : UpperSemicontinuous fun θ ↦ Real.log (p θ x)) (s : Set Θ) :
-    BddAbove (range fun θ' : s ↦ Real.log (p θ' x) - Real.log (p θ₀ x)) := by
-  obtain ⟨M, hM⟩ := (hx.upperSemicontinuousOn univ).bddAbove_of_isCompact isCompact_univ
-  refine ⟨M - Real.log (p θ₀ x), ?_⟩
-  rintro _ ⟨θ', rfl⟩
-  exact sub_le_sub_right (hM ⟨θ', mem_univ _, rfl⟩) _
-
 /-- For `θ ≠ θ₀`, on some ball about `θ` of radius at most `r₀` the log-likelihood ratios
 `log (p θ' / p θ₀)` are bounded `P₀`-almost everywhere by one `P₀`-integrable function of negative
 integral, namely the supremum over the ball truncated from below at `-1`. -/
@@ -120,7 +109,7 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
       Real.log (p θ' x) - Real.log (p θ₀ x) ≤ ⨆ θ' : Metric.ball θ (r k),
         Real.log (p θ' x) - Real.log (p θ₀ x) :=
     le_ciSup (f := fun θ' : Metric.ball θ (r k) ↦ Real.log (p θ' x) - Real.log (p θ₀ x))
-      (bddAbove_range_log_sub hx _) ⟨θ', hθ'⟩
+      (hx.bddAbove_range_sub_const _ _) ⟨θ', hθ'⟩
   have hZi (k : ℕ) : Integrable (Z k) P₀ :=
     integrable_max_ciSup_const (f := fun (t : Metric.ball θ (r k)) x ↦
       Real.log (p t x) - Real.log (p θ₀ x)) (hball _ (hrr₀ k)).1.aemeasurable

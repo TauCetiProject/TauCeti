@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.StrongLaw
 public import TauCeti.Probability.Independence.IdenticallyDistributed
