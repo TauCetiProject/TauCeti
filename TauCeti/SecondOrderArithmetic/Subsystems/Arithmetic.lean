@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Subsystems.Basic
-import TauCeti.ModelTheory.Semantics
 
 /-!
 # Elementary arithmetic in models of `RCA₀`
@@ -21,10 +20,13 @@ by every internal construction in models of `RCA₀`: pairing, finite-set and se
 primitive recursion, and the coded number systems.
 
 Each lemma takes the hypotheses `hB : M ⊨ basicAxioms` and `hI : M ⊨ sigma0kInd 0` that it
-uses; the operations are `L2.add`, `L2.mul`, `L2.lt` and `L2.le` interpreted in `N`. Every
-induction is an instance of the `Σ⁰₀` induction scheme for an explicit bounded formula, applied
-through `TauCeti.SecondOrderArithmetic.induction_of_models_sigma0kInd`; no induction over
-arbitrary predicates on `N` is used.
+uses; the operations are `L2.add`, `L2.mul`, `L2.lt` and `L2.le` interpreted in `N`. In the
+elementary arithmetic lemmas, every induction is an instance of the `Σ⁰₀` induction scheme for an
+explicit bounded formula, applied through
+`TauCeti.SecondOrderArithmetic.induction_of_models_sigma0kInd`; no induction over arbitrary
+predicates on `N` is used. The predicate-level minimization theorem
+`TauCeti.SecondOrderArithmetic.exists_least_of_induction` instead takes induction for the
+initial-segment property `fun b => ∀ y, L2.lt y b → ¬ P y` as a hypothesis.
 
 The Mathlib structures `L2.commSemiring` and `L2.linearOrder` (which depend on `hB` and `hI` and
 are installed locally via `letI := commSemiring hB hI` and `letI := linearOrder hB hI`) are

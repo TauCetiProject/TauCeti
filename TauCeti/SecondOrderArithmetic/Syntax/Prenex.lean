@@ -14,8 +14,9 @@ import TauCeti.ModelTheory.Semantics
 This file provides level-preserving prenex combinators and a prenex normal form conversion for
 arithmetical `L₂`-formulas over `TauCeti.SecondOrderArithmetic.Syntax.Hierarchy`:
 
-* `TauCeti.SecondOrder.BoundedFormula.wrapQ` and `wrapQInduction`: uniform quantifier wrapper
-  for `∃ⁿ`/`∀ⁿ` and size-based induction principle peeling leading non-`Σ⁰₀` number quantifiers.
+* `TauCeti.SecondOrder.BoundedFormula.wrapQInduction` and hierarchy lemmas for `wrapQ`: size-based
+  induction principle peeling leading non-`Σ⁰₀` number quantifiers (`∃ⁿ`/`∀ⁿ`) and `L₂`
+  arithmetical hierarchy characterizations.
 * `TauCeti.SecondOrder.BoundedFormula.prenexInf`, `prenexSup`, `prenexImp`, `prenexExLtN`,
   `prenexAllLtN`, and `allLtNPi0`: level-preserving prenex combinators for conjunction,
   disjunction, implication, and bounded number quantifiers (inspired by
@@ -85,39 +86,27 @@ private theorem isSigma00_baseOp (isAnd : Bool) {n s : ℕ} {φ ψ : BoundedForm
   · exact hφ.sup hψ
   · exact hφ.inf hψ
 
-/-- Uniform wrapper for an unbounded number quantifier: `∃ⁿ` when `isEx = true` and `∀ⁿ` when
-`isEx = false`. -/
-def wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
-    BoundedFormula L2 α β n s :=
-  if isEx then ∃ⁿ φ else ∀ⁿ φ
-
-/-- `wrapQ true` wraps a formula in an existential number quantifier `∃ⁿ`. -/
-@[simp] theorem wrapQ_true {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
-    wrapQ true φ = ∃ⁿ φ := (rfl)
-
-/-- `wrapQ false` wraps a formula in a universal number quantifier `∀ⁿ`. -/
-@[simp] theorem wrapQ_false {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
-    wrapQ false φ = ∀ⁿ φ := (rfl)
-
 private theorem sizeOf_lt_sizeOf_wrapQ (isEx : Bool) {n s : ℕ}
     (φ : BoundedFormula L2 α β (n + 1) s) :
     sizeOf φ < sizeOf (wrapQ isEx φ) := by
   cases isEx
-  · exact sizeOf_lt_sizeOf_allN φ
-  · exact sizeOf_lt_sizeOf_exN φ
+  · simpa using sizeOf_lt_sizeOf_allN φ
+  · simpa using sizeOf_lt_sizeOf_exN φ
 
 /-- Wrapping a formula of class `(isEx, k + 1)` in `wrapQ isEx` preserves
 `IsArithLevel isEx (k + 1)`. -/
 theorem IsArithLevel.wrapQ {isEx : Bool} {k n s : ℕ}
     {φ : BoundedFormula L2 α β (n + 1) s} (h : φ.IsArithLevel isEx (k + 1)) :
     (wrapQ isEx φ).IsArithLevel isEx (k + 1) := by
-  cases isEx <;> [exact .allN h; exact .exN h]
+  cases isEx <;> [simpa using IsArithLevel.allN h; simpa using IsArithLevel.exN h]
 
 /-- If `wrapQ isEx φ` lies in `IsArithLevel b' k`, then `φ` lies in `IsArithLevel isEx k`. -/
 theorem isArithLevel_of_wrapQ {b' isEx : Bool} {k n s : ℕ}
     {φ : BoundedFormula L2 α β (n + 1) s} (h : (wrapQ isEx φ).IsArithLevel b' k) :
     φ.IsArithLevel isEx k := by
-  cases isEx <;> [exact isArithLevel_of_allN h; exact isArithLevel_of_exN h]
+  cases isEx <;>
+    [exact isArithLevel_of_allN (by simpa using h);
+      exact isArithLevel_of_exN (by simpa using h)]
 
 /-- A formula of class `(isEx, k + 1)` not of the form `wrapQ isEx ψ` already lies in the
 dual class `(!isEx, k)`. -/
@@ -125,7 +114,8 @@ theorem isArithLevel_not_of_ne_wrapQ {isEx : Bool} {k n s : ℕ}
     {φ : BoundedFormula L2 α β n s} (h : φ.IsArithLevel isEx (k + 1))
     (hne : ∀ ψ, φ ≠ wrapQ isEx ψ) : φ.IsArithLevel (!isEx) k := by
   cases isEx <;>
-    [exact isArithLevel_true_of_not_allN h hne; exact isArithLevel_false_of_not_exN h hne]
+    [exact isArithLevel_true_of_not_allN h (by simpa using hne);
+      exact isArithLevel_false_of_not_exN h (by simpa using hne)]
 
 private def peelMatch {β₀ : Type*} (isEx : Bool) {n s : ℕ}
     (χ : BoundedFormula L2 α β n s)
@@ -179,7 +169,14 @@ private theorem peelMatch_wrapQ {β₀ : Type*} (isEx : Bool) {n s : ℕ}
     (f : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf (wrapQ isEx θ) → β₀)
     (base : β₀) :
     peelMatch isEx (wrapQ isEx θ) f base = f θ (sizeOf_lt_sizeOf_wrapQ isEx θ) := by
-  cases isEx <;> simp [peelMatch, wrapQ]
+  have h : ∀ (χ : BoundedFormula L2 α β n s) (hχ : χ = wrapQ isEx θ)
+      (g : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf χ → β₀),
+      peelMatch isEx χ g base = g θ (hχ ▸ sizeOf_lt_sizeOf_wrapQ isEx θ) := by
+    intro χ hχ g
+    cases isEx
+    · rw [wrapQ_false] at hχ; subst hχ; rfl
+    · rw [wrapQ_true, exN_eq_imp_allN] at hχ; subst hχ; rfl
+  exact h _ rfl f
 
 private theorem peelMatch_of_ne_wrapQ {β₀ : Type*} (isEx : Bool) {n s : ℕ}
     (χ : BoundedFormula L2 α β n s)
@@ -187,9 +184,9 @@ private theorem peelMatch_of_ne_wrapQ {β₀ : Type*} (isEx : Bool) {n s : ℕ}
     (hne : ∀ θ, χ ≠ wrapQ isEx θ) :
     peelMatch isEx χ f base = base := by
   cases isEx <;> simp [peelMatch] <;> split
-  · simp [wrapQ] at hne
+  · simp at hne
   · rfl
-  · simp [wrapQ, exN_eq_imp_allN] at hne
+  · simp [exN_eq_imp_allN] at hne
   · rfl
 
 private theorem peelRight_wrapQ (isEx : Bool) {s : ℕ}
@@ -232,16 +229,6 @@ private theorem peelLeft_of_ne_wrapQ (isEx : Bool) {s : ℕ}
   by_cases hsig : φ.IsSigma00
   · exact peelLeft_of_isSigma00 isEx cont φ ψ hsig
   · rw [peelLeft, ite_eq_right fun hs => absurd hs hsig, peelMatch_of_ne_wrapQ isEx φ _ _ hne]
-
-/-- Semantic characterization of `wrapQ isEx φ`: existential quantification when
-`isEx = true` and universal quantification when `isEx = false`. -/
-@[simp] theorem realize_wrapQ {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s)
-    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
-    (wrapQ isEx φ).Realize M v xs V Xs ↔
-      if isEx then ∃ x : N, φ.Realize M v (Fin.snoc xs x) V Xs
-      else ∀ x : N, φ.Realize M v (Fin.snoc xs x) V Xs := by
-  cases isEx <;> simp [wrapQ]
 
 private theorem opProp_quant_right {γ : Type*} [Nonempty γ] (isAnd isEx : Bool)
     (P : Prop) (Q : γ → Prop) :

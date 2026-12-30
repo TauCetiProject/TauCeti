@@ -26,8 +26,8 @@ and universal number quantification `∀ⁿ φ`.
   specializations.
 * `TauCeti.SecondOrder.Theory`: sets of second-order sentences.
 * `TauCeti.SecondOrder.BoundedFormula.relabel`, `subst`, `substBoundN`, `substLast`,
-  `substLastShift`, `liftN`, `insertN`, `renameS`, `liftS`, `allsN`, `allsS`, `alls`, `exsN`,
-  `exsS`, and `exs`: variable-management combinators and quantifier closures.
+  `substLastShift`, `liftN`, `insertN`, `renameS`, `liftS`, `wrapQ`, `allsN`, `allsS`, `alls`,
+  `exsN`, `exsS`, and `exs`: variable-management combinators and quantifier closures.
 * `TauCeti.SecondOrder.BoundedFormula.IsSetQF`: language-polymorphic predicate for formulas
   containing no set quantifiers (allowing free and bound set variables).
 * `FirstOrder.Language.BoundedFormula.toSecondOrder` and `FirstOrder.Language.Theory.toSecondOrder`:
@@ -196,6 +196,22 @@ theorem sizeOf_lt_sizeOf_allN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s
     sizeOf φ < sizeOf (∀ⁿ φ) := by
   simp
   omega
+
+/-- Uniform wrapper for an unbounded number quantifier: `∃ⁿ` when `isEx = true` and `∀ⁿ` when
+`isEx = false`. -/
+def wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    BoundedFormula L α β n s :=
+  if isEx then ∃ⁿ φ else ∀ⁿ φ
+
+/-- `wrapQ true` wraps a formula in an existential number quantifier `∃ⁿ`. -/
+@[simp] theorem wrapQ_true {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    wrapQ true φ = ∃ⁿ φ :=
+  (rfl)
+
+/-- `wrapQ false` wraps a formula in a universal number quantifier `∀ⁿ`. -/
+@[simp] theorem wrapQ_false {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    wrapQ false φ = ∀ⁿ φ :=
+  (rfl)
 
 /-- `∃ˢ φ` is `∼∀ˢ ∼φ`. -/
 theorem exS_def {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) : ∃ˢ φ = ∼(∀ˢ (∼φ)) :=
@@ -779,6 +795,10 @@ inductive IsSetQF : {n s : ℕ} → BoundedFormula L α β n s → Prop
 
 @[simp] theorem isSetQF_exN_iff {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} :
     (∃ⁿ φ).IsSetQF ↔ φ.IsSetQF := by simp [exN_def]
+
+@[simp] theorem isSetQF_wrapQ_iff {isEx : Bool} {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} :
+    (wrapQ isEx φ).IsSetQF ↔ φ.IsSetQF := by
+  cases isEx <;> simp
 
 @[simp] theorem not_isSetQF_exS {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) :
     ¬ (∃ˢ φ).IsSetQF := by simp [exS_def]
