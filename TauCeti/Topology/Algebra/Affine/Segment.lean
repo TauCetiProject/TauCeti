@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.Affine
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Segments in topological affine spaces
@@ -37,17 +37,17 @@ theorem AffineMap.tendsto_lineMap_zero {R V P : Type*} [Ring R] [TopologicalSpac
     Tendsto (fun t : R => lineMap p q t) (𝓝 0) (𝓝 p) := by
   simpa using (lineMap_continuous (R := R) (p := p) (q := q)).tendsto 0
 
-/-- For sufficiently large ratios, the inverse image of `x₀` under the homothety centred at
-`x` lies in the interior of `U`, and the homothety tends to `x₀` at that point. -/
+/-- For any neighbourhood `U` of `x` and all sufficiently large ratios, the inverse image of
+`x₀` under the homothety centred at `x` lies in the interior of `U`, and the homothety tends to
+`x₀` at that point. -/
 theorem TauCeti.eventually_mem_nhds_and_tendsto_homothety {E : Type*} [AddCommGroup E]
     [Module ℝ E] [TopologicalSpace E] [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E]
     {x : E} (x₀ : E) {U : Set E} (hU : U ∈ 𝓝 x) :
     ∀ᶠ T : ℝ in atTop, U ∈ 𝓝 (x + T⁻¹ • (x₀ - x)) ∧
       Tendsto (fun z ↦ x + T • (z - x)) (𝓝 (x + T⁻¹ • (x₀ - x))) (𝓝 x₀) := by
-  have hy : Tendsto (fun T : ℝ ↦ x + T⁻¹ • (x₀ - x)) atTop (𝓝 x) := by
-    simpa [Function.comp_def] using ((SeparatelyContinuousAdd.continuous_const_add (a := x)).tendsto
-      ((0 : ℝ) • (x₀ - x))).comp
-      ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const (x₀ - x))
+  have hy : Tendsto (fun T : ℝ ↦ x + T⁻¹ • (x₀ - x)) atTop (𝓝 x) :=
+    (TauCeti.tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x (x₀ - x)).comp
+      tendsto_inv_atTop_nhdsGT_zero
   filter_upwards [hy.eventually (eventually_eventually_nhds.2 hU), eventually_gt_atTop 0]
     with T hT hT0
   refine ⟨hT, ?_⟩

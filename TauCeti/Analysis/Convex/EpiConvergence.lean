@@ -5,41 +5,38 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Quasiconvex
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Topology.Semicontinuity.EpiConvergence
-import Mathlib.Analysis.Normed.Affine.Convex
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
-import TauCeti.Analysis.Convex.Hull
+import TauCeti.Analysis.Convex.GammaConvergence
 import TauCeti.Analysis.Convex.LocalUpperBound
 import TauCeti.Topology.Algebra.Affine.Segment
 
 /-!
 # Epi-convergence of convex functions
 
-On a finite-dimensional real normed space `E`, let `f n : E → EReal` have convex real epigraphs
-and let `g : E → EReal` have convex real epigraph, be lower semicontinuous, and have effective
-domain `{x | g x ≠ ⊤}` with nonempty interior. Then `f n` epi-converges to `g` exactly when
+On a finite-dimensional real normed space `E`, let `f n : E → EReal` eventually have convex real
+epigraphs and let `g : E → EReal` have convex real epigraph, be lower semicontinuous, and have
+effective domain `{x | g x ≠ ⊤}` with nonempty interior. Then `f n` epi-converges to `g` iff
 `f n x → g x` for every `x` of some dense set. The value `⊥` is allowed for all functions; a
 lower semicontinuous `g` of this kind that takes the value `⊥` is `⊥` on the closure of its
 domain and `⊤` elsewhere, and the equivalence covers that case too.
 
-Convexity makes upper bounds spread: if the functions `f n` are eventually bounded above near
-the vertices of a simplex, in the sense that the upper epi-limit is finite there, they are
-eventually bounded above, uniformly, on a ball inside the simplex. This turns recovery sequences
-into pointwise convergence on the interior of the domain of the epi-limit, and pointwise
-convergence on a dense set into the liminf inequality everywhere.
+If the upper epi-limit is below `⊤` at each vertex of a full-dimensional simplex, recovery
+points approaching each vertex have eventually bounded values from above, even when the upper
+epi-limit is `⊥`. Convexity then gives a uniform upper bound on a fixed ball inside the simplex
+for all large `n`. This turns recovery sequences into pointwise convergence on the interior of
+the domain of the epi-limit, and pointwise convergence on a dense set into the liminf inequality
+everywhere.
 
 ## Main results
 
-* `TauCeti.exists_mem_nhds_eventually_forall_le_of_mem_interior_gammaLimsup_lt_top`:
-  eventually quasiconvex functions are eventually uniformly bounded above near every interior
-  point of the effective domain of their upper epi-limit.
 * `TauCeti.EpiTendsto.tendsto_of_mem_interior`: an epi-convergent sequence of eventually convex
   functions converges pointwise on the interior of the effective domain of the limit.
-* `Convex.gammaLimsup_le_of_dense_limsup_le`: a convex function locally bounded above at one
-  point and bounding the pointwise limsup on a dense set bounds the upper epi-limit.
+* `TauCeti.EpiTendsto.exists_dense_tendsto`: such a sequence converges pointwise on a dense
+  set, even when the domain has empty interior.
 * `TauCeti.epiTendsto_of_dense_tendsto` and `TauCeti.epiTendsto_iff_exists_dense_tendsto`:
   epi-convergence to a convex lower semicontinuous function whose domain has nonempty interior is
   pointwise convergence on a dense set.
@@ -52,69 +49,12 @@ convergence on a dense set into the liminf inequality everywhere.
 
 public section
 
-open Filter Set Topology Metric
+open Filter Set Topology
 
 namespace TauCeti
 
-/-- A convex function locally bounded above at some point that bounds the pointwise limsup on
-a dense set also bounds the upper epi-limit. The functions `f n` can be arbitrary. -/
-theorem _root_.Convex.gammaLimsup_le_of_dense_limsup_le {V : Type*} [AddCommGroup V]
-    [Module ℝ V] [TopologicalSpace V] [SeparatelyContinuousAdd V] [ContinuousSMul ℝ V]
-    {f : ℕ → V → EReal} {g : V → EReal} (hg : Convex ℝ {p : V × ℝ | g p.1 ≤ p.2})
-    {x₀ : V} {M : ℝ} (hM : ∀ᶠ y in 𝓝 x₀, g y ≤ M) {D : Set V} (hD : Dense D)
-    (hfD : ∀ x ∈ D, limsup (fun n ↦ f n x) atTop ≤ g x) : gammaLimsup f ≤ g := by
-  intro x
-  rw [gammaLimsup_def]
-  refine iSup₂_le fun U hU ↦ EReal.le_of_forall_lt_iff_le.1 fun c hc ↦ ?_
-  obtain ⟨d, hd, hdD⟩ := hD.inter_open_nonempty _ isOpen_interior
-    (hg.interior_inter_sublevel_nonempty_of_eventually_le hM hc hU)
-  obtain ⟨hdU, hdc⟩ := interior_subset hd
-  rw [mem_ofPred_eq] at hdc
-  calc limsup (fun n ↦ ⨅ y ∈ U, f n y) atTop ≤ limsup (fun n ↦ f n d) atTop :=
-        limsup_le_limsup (Eventually.of_forall fun n ↦ iInf₂_le d hdU)
-    _ ≤ g d := hfD d hdD
-    _ ≤ c := hdc.le
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {f : ℕ → E → EReal} {g : E → EReal} {x : E}
-
-/-- **Equi-boundedness from above.** Eventually quasiconvex functions `f n : E → EReal` on a
-finite-dimensional real normed space are eventually bounded above by one real number on a
-neighbourhood of every interior point of the set where their upper epi-limit is below `⊤`. -/
-theorem exists_mem_nhds_eventually_forall_le_of_mem_interior_gammaLimsup_lt_top
-    (hf : ∀ᶠ n in atTop, QuasiconvexOn ℝ univ (f n))
-    (hx : x ∈ interior {y | gammaLimsup f y < ⊤}) :
-    ∃ U ∈ 𝓝 x, ∃ M : ℝ, ∀ᶠ n in atTop, ∀ y ∈ U, f n y ≤ M := by
-  obtain ⟨b, hxb, hbS⟩ :=
-    exists_mem_interior_convexHull_affineBasis (mem_interior_iff_mem_nhds.1 hx)
-  obtain ⟨ε, hε, hεb⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hxb)
-  have hball : closedBall x (ε / 3 + ε / 3) ⊆ convexHull ℝ (range b) :=
-    (closedBall_subset_ball (by linarith)).trans hεb
-  -- Near each vertex, `f n` eventually takes a value below some real number.
-  have hv (i) : ∃ M : ℝ, ∀ᶠ n in atTop, ∃ y ∈ ball (b i) (ε / 3), f n y < M := by
-    obtain ⟨M, hM, -⟩ :=
-      EReal.exists_between_coe_real (hbS (subset_convexHull ℝ _ (mem_range_self i)))
-    refine ⟨M, ?_⟩
-    obtain ⟨u, hu, hle⟩ := exists_tendsto_limsup_le_gammaLimsup f (b i)
-    filter_upwards [hu.eventually_mem (ball_mem_nhds _ (show 0 < ε / 3 by positivity)),
-      eventually_lt_of_limsup_lt (hle.trans_lt hM)] with n h₁ h₂ using ⟨u n, h₁, h₂⟩
-  choose M hM using hv
-  refine ⟨closedBall x (ε / 3), closedBall_mem_nhds _ (by positivity),
-    Finset.univ.sup' Finset.univ_nonempty M, ?_⟩
-  filter_upwards [eventually_all.2 hM, hf] with n hn hfn
-  choose y hyb hyM using hn
-  -- The convex hull of these points contains a ball, on which `f n` is below the largest bound.
-  have hsub := closedBall_subset_closure_convexHull_of_forall_exists_dist_le (t := range y)
-    (by positivity) hball (by
-      rintro _ ⟨i, rfl⟩
-      exact ⟨y i, mem_range_self i, (mem_ball.1 (hyb i)).le⟩)
-  rw [((finite_range y).isCompact_convexHull (𝕜 := ℝ)).isClosed.closure_eq] at hsub
-  have hconv : Convex ℝ {z | f n z ≤ (Finset.univ.sup' Finset.univ_nonempty M : ℝ)} := by
-    simpa only [mem_univ, true_and] using
-      hfn (Finset.univ.sup' Finset.univ_nonempty M : ℝ)
-  refine fun z hz ↦ convexHull_min ?_ hconv (hsub hz)
-  rintro _ ⟨i, rfl⟩
-  exact (hyM i).le.trans (EReal.coe_le_coe_iff.2 (Finset.le_sup' M (Finset.mem_univ i)))
 
 /-- An epi-convergent sequence of functions on a finite-dimensional real normed space
 whose real epigraphs are eventually convex converges pointwise at every interior point of the
@@ -140,6 +80,24 @@ theorem EpiTendsto.tendsto_of_mem_interior (h : EpiTendsto f g)
   filter_upwards [eventually_lt_of_limsup_lt (hlim.trans_lt hxr), hw.eventually_mem hU, hM, hf]
     with n hn hwn hMn hfn
   simpa only [add_sub_cancel] using (hT (f n) hfn (u n) (x - u n) hn.le (hMn _ hwn)).le
+
+/-- An epi-convergent sequence on a finite-dimensional real normed space with eventually
+convex real epigraphs converges pointwise to its epi-limit on a dense set. -/
+theorem EpiTendsto.exists_dense_tendsto (h : EpiTendsto f g)
+    (hf : ∀ᶠ n in atTop, Convex ℝ {p : E × ℝ | f n p.1 ≤ p.2}) :
+    ∃ D : Set E, Dense D ∧ ∀ x ∈ D, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x)) := by
+  refine ⟨interior {x | g x ≠ ⊤} ∪ {x | g x ≠ ⊤}ᶜ, fun x ↦ ?_, ?_⟩
+  · rw [closure_union, closure_compl]
+    by_cases hx : x ∈ interior {y | g y ≠ ⊤}
+    · exact Or.inl (subset_closure hx)
+    · exact Or.inr hx
+  · rintro x (hx | hx)
+    · exact h.tendsto_of_mem_interior hf hx
+    · -- Where `g x = ⊤`, the liminf inequality along the constant sequence gives `f n x → ⊤`.
+      rw [mem_compl_iff, mem_ofPred_eq, not_not] at hx
+      rw [hx]
+      refine tendsto_of_le_liminf_of_limsup_le ?_ le_top
+      simpa only [hx] using (epiTendsto_iff.1 h).le_liminf (tendsto_const_nhds (x := x))
 
 /-- Functions on a finite-dimensional real normed space with eventually convex real epigraphs
 that converge on a dense set to a lower semicontinuous function `g` with convex real epigraph,
@@ -174,28 +132,16 @@ theorem epiTendsto_of_dense_tendsto (hf : ∀ᶠ n in atTop, Convex ℝ {p : E �
   exact hn.not_gt this
 
 /-- **Epi-convergence of convex functions is pointwise convergence on a dense set.** On a
-finite-dimensional real normed space, let `f n` have convex real epigraphs and let `g` be lower
-semicontinuous with convex real epigraph and effective domain of nonempty interior. Then `f n`
+finite-dimensional real normed space, let `f n` eventually have convex real epigraphs and let `g` be
+lower semicontinuous with convex real epigraph and effective domain of nonempty interior. Then `f n`
 epi-converges to `g` exactly when `f n x → g x` for every `x` of some dense set. -/
-theorem epiTendsto_iff_exists_dense_tendsto (hf : ∀ n, Convex ℝ {p : E × ℝ | f n p.1 ≤ p.2})
+theorem epiTendsto_iff_exists_dense_tendsto
+    (hf : ∀ᶠ n in atTop, Convex ℝ {p : E × ℝ | f n p.1 ≤ p.2})
     (hg : Convex ℝ {p : E × ℝ | g p.1 ≤ p.2}) (hgl : LowerSemicontinuous g)
     (hint : (interior {x | g x ≠ ⊤}).Nonempty) :
     EpiTendsto f g ↔
       ∃ D : Set E, Dense D ∧ ∀ x ∈ D, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x)) := by
-  refine ⟨fun h ↦ ⟨interior {x | g x ≠ ⊤} ∪ {x | g x ≠ ⊤}ᶜ, fun x ↦ ?_, ?_⟩,
-    fun ⟨D, hD, hfD⟩ ↦ epiTendsto_of_dense_tendsto (Eventually.of_forall hf) hg hgl hint hD hfD⟩
-  · -- The interior of the convex domain is dense in it, and its complement is in the set.
-    by_cases hx : g x ≠ ⊤
-    · refine closure_mono subset_union_left ?_
-      rw [(convex_setOf_ne_top hg).closure_interior_eq_closure_of_nonempty_interior hint]
-      exact subset_closure hx
-    · exact subset_closure (Or.inr hx)
-  · rintro x (hx | hx)
-    · exact h.tendsto_of_mem_interior (Eventually.of_forall hf) hx
-    · -- Where `g x = ⊤`, the liminf inequality along the constant sequence gives `f n x → ⊤`.
-      rw [mem_compl_iff, mem_ofPred_eq, not_not] at hx
-      rw [hx]
-      refine tendsto_of_le_liminf_of_limsup_le ?_ le_top
-      simpa only [hx] using (epiTendsto_iff.1 h).le_liminf (tendsto_const_nhds (x := x))
+  exact ⟨fun h ↦ h.exists_dense_tendsto hf,
+    fun ⟨D, hD, hfD⟩ ↦ epiTendsto_of_dense_tendsto hf hg hgl hint hD hfD⟩
 
 end TauCeti
