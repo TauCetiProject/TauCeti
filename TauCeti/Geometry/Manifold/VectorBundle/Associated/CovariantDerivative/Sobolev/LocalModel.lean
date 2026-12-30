@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Kuranishi
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CoulombGauge
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.GaugeRegularity
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.TransformationGroup
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.WeaklyFlat
 
 /-!
@@ -126,7 +126,9 @@ theorem eventually_exists_mem_orbit_gaugeGroup_and_smoothFormalAdjoint_eq_zero
     ((sobolevCurvature_ofContMDiffSection_eq_iff hβ hΘ B C hs ht ζ _).2
       (hζ.trans (coe_adCurvature hβ hΘ).symm))
   exact ⟨η, hηV, hη, hηF.trans (coe_adCurvature hβ hΘ),
-    mem_orbit_gaugeGroup_of_foldl_sobolevGaugeExp_eq A B hΘ hs (L := [ξ]) hξ⟩
+    mem_orbit_gaugeGroup_of_mem_sobolevGaugeTransformationGroup hΘ A B
+      (sobolevGaugeExpHomeomorph_mem_sobolevGaugeTransformationGroup hΘ A B hs ξ)
+      (by rw [CovariantDerivative.sobolevGaugeExpHomeomorph_apply]; exact hξ)⟩
 
 /-- **The local model at a regular point of the curvature map.** Let `Θ` be a connection form with
 central curvature on a principal bundle `P` over a compact Riemannian manifold `M`, whose structure
@@ -175,7 +177,7 @@ theorem exists_openPartialHomeomorph_preimage_harmonicOneForms_of_range_adCovari
           Θ + (η : SmoothForm _ _ EG 1) ∈
             MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + (ζ : SmoothForm _ _ EG 1)) := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, hφk⟩ :=
+  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, -, hφk⟩ :=
     exists_openPartialHomeomorph_preimage_harmonicOneForms hβ hΘ hF B hs
   have hpre : φ ⁻¹' (((covariantDerivative (F := AdjointModule IG G) Θ).harmonicOneForms
       (leviCivitaConnection I₀ M)).map (B.ofContMDiffSection s)) =

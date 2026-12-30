@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Lp
 
 /-!
 # The space of cell bubbles of a simplicial mesh
@@ -396,6 +398,44 @@ theorem exists_norm_value_add_mul_norm_gradient_le_of_ae_eq_bubbleCorrection {p 
     ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hle) hv,
     ae_restrict_mem (M.cell i).cellOpen.isOpen.measurableSet] with x hx hvx hmem
   rw [hx, hvx, M.eqOn_bubbleCorrection _ i ((M.cell i).cellOpen_subset_closedInterior hmem)]
+
+local notation "H" m:max => W1p volume (domainOpens m) 2
+local notation "K" m:max i:max => Affine.Simplex.closedInterior (cell m i)
+
+/-- Arbitrary scalar cell means admit a zero-boundary bubble lifting. On each cell satisfying
+the shape bound, the diameter times the L² norm of the gradient is bounded by a uniform
+constant times the L² norm of the prescribed constant on that cell. -/
+theorem exists_bubble_mean (σ : ℝ) :
+    ∃ C > (0 : ℝ), ∀ (M : SimplicialMesh d) (a : Fin M.numCells → ℝ),
+      ∃ v : W1p0 volume M.domainOpens 2,
+        (∃ f ∈ M.bubbleSpace, W1p.value (v : H M) =ᵐ[volume.restrict M.domainOpens] f) ∧
+        (∀ i, ∫ x in K M i, W1p.value (v : H M) x = volume.real (K M i) * a i) ∧
+        ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball →
+          (M.cell i).cellDiam ^ 2 *
+            ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) (v : H M))‖ ^ 2 ≤
+          C ^ 2 * (volume.real (K M i) * (a i) ^ 2) := by
+  obtain ⟨C, hC, hstab⟩ :=
+    exists_norm_value_add_mul_norm_gradient_le_of_ae_eq_bubbleCorrection (d := d) (p := 2) σ
+  refine ⟨C + 1, by positivity, fun M a ↦ ?_⟩
+  let w := M.brokenPolyToLp 2 fun i ↦ MvPolynomial.C (a i)
+  have hw (i) : ⇑w =ᵐ[volume.restrict (K M i)] fun _ ↦ a i := by
+    simpa only [polynomialEvalₗ_C] using
+      M.coeFn_brokenPolyToLp 2 (fun j ↦ MvPolynomial.C (a j)) i
+  obtain ⟨v, hv, -⟩ := M.exists_W1p0_of_mem_bubbleSpace (p := 2) (by simp)
+    (M.bubbleCorrection_mem_bubbleSpace w)
+  refine ⟨v, ⟨_, M.bubbleCorrection_mem_bubbleSpace w, hv⟩, fun i ↦ ?_, fun i hi ↦ ?_⟩
+  · rw [integral_congr_ae (ae_mono (M.restrict_closedInterior_le i) hv),
+      M.setIntegral_bubbleCorrection, integral_congr_ae (hw i), setIntegral_const, smul_eq_mul]
+  have hm := (Lp.memLp w).mono_measure (M.restrict_closedInterior_le i)
+  have hb := (le_add_of_nonneg_left (norm_nonneg _)).trans (hstab M v hv i hi hm)
+  have hs : lpNorm w 2 (volume.restrict (K M i)) ^ 2 = volume.real (K M i) * a i ^ 2 := by
+    rw [lpNorm_two_eq_sqrt_integral_norm_sq hm.aestronglyMeasurable, Real.sq_sqrt (by positivity),
+      integral_congr_ae ((hw i).mono fun x hx ↦ congrArg (fun z : ℝ ↦ ‖z‖ ^ 2) hx),
+      setIntegral_const, smul_eq_mul, Real.norm_eq_abs, sq_abs]
+  rw [← hs, ← mul_pow, ← mul_pow]
+  have := (M.cell i).cellDiam_pos
+  exact pow_le_pow_left₀ (by positivity) (hb.trans
+    (mul_le_mul_of_nonneg_right (by linarith) lpNorm_nonneg)) 2
 
 end SimplicialMesh
 

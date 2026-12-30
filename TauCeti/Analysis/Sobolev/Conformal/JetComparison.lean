@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Analysis.Sobolev.JetOperator
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
@@ -38,11 +39,16 @@ field on them.
   conformal jet is the `L²(U, ρ ds dt)` norm of the orthonormal jet.
 * `TauCeti.ConformalSobolev.toLp_jet_mem_H1_of_toLp_orthonormalJet_mem_W1p`: a map whose orthonormal
   jet lies in `W1p` for `p = 2` has its conformal jet in `H1`.
+* `TauCeti.ConformalSobolev.eqOn_zero_of_ae_jet_eq_zero`: a continuous map whose conformal jet
+  vanishes almost everywhere is zero.
 * `TauCeti.ConformalSobolev.map_W1p_two_eq_H1`: multiplication by `√ρ` carries `W1p` for `p = 2`
   onto `H1`.
 * `TauCeti.ConformalSobolev.isFredholm_jetOperator_W1p_two_iff_H1`,
   `TauCeti.ConformalSobolev.index_jetOperator_W1p_two_eq_H1`: a first-order operator is Fredholm on
   one realization of `W^{1,2}_0(U, V)` if and only if it is on the other, with the same index.
+* `TauCeti.ConformalSobolev.finrank_ker_jetOperator_W1p_two_eq_H1`,
+  `TauCeti.ConformalSobolev.finrank_coker_jetOperator_W1p_two_eq_H1`: its kernels on the two
+  realizations have the same dimension, and so do its cokernels.
 
 ## References
 
@@ -105,6 +111,14 @@ theorem toLp_jet_mem_H1_of_toLp_orthonormalJet_mem_W1p (hρ : IsWeight U ρ)
     (hξ.sub hηm).aestronglyMeasurable fun z hz ↦ ?_]
   rw [Pi.sub_apply, Pi.sub_apply, jet_eq_sqrt_smul_orthonormalJet (hρ.pos z hz),
     jet_eq_sqrt_smul_orthonormalJet (hρ.pos z hz), smul_sub]
+
+/-- A map that is continuous on `U`, and whose conformal jet vanishes almost everywhere on `U`,
+vanishes on `U`. -/
+theorem eqOn_zero_of_ae_jet_eq_zero (hρ : IsWeight U ρ) (hξ : ContinuousOn ξ U)
+    (h : jet ρ ξ =ᵐ[volume.restrict U] 0) : EqOn ξ 0 U := by
+  refine eqOn_zero_of_ae_orthonormalJet_eq_zero hρ hξ (areaMeasure_absolutelyContinuous.ae_le ?_)
+  filter_upwards [h, ae_restrict_mem hρ.isOpen.measurableSet] with z hz hzU
+  rw [orthonormalJet_eq_inv_sqrt_smul_jet (hρ.pos z hzU), hz, Pi.zero_apply, smul_zero]
 
 /-! ### The isometry between the two realizations -/
 
@@ -218,6 +232,33 @@ theorem index_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
       ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).index := by
   have hi := congrArg ContinuousLinearMap.index (sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ)
   rwa [ContinuousLinearMap.index_equiv_comp, ContinuousLinearMap.index_comp_equiv] at hi
+
+/-- The conjugation identity `TauCeti.ConformalSobolev.sqrtWeightL2Equiv_comp_jetOperator` as an
+identity of linear maps, the form taken by `LinearMap.kerEquivOfComp` and
+`LinearMap.cokerEquivOfComp`. -/
+private theorem sqrtWeightL2Equiv_comp_jetOperator_toLinearMap (hρ : IsWeight U ρ) :
+    (sqrtWeightL2Equiv V hρ).toContinuousLinearEquiv.toLinearEquiv.toLinearMap ∘ₗ
+        ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).toLinearMap =
+      ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).toLinearMap ∘ₗ
+        (W1p.equivH1 V hρ).toContinuousLinearEquiv.toLinearEquiv.toLinearMap := by
+  simpa only [toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap] using
+    congrArg ContinuousLinearMap.toLinearMap (sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ)
+
+/-- The kernels of a first-order operator on the two realizations of `W^{1,2}` have the same
+dimension: the isometry `TauCeti.ConformalSobolev.W1p.equivH1` carries one onto the other. -/
+theorem finrank_ker_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
+    Module.finrank ℝ ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).ker =
+      Module.finrank ℝ ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).ker :=
+  (LinearMap.kerEquivOfComp _ _ (sqrtWeightL2Equiv_comp_jetOperator_toLinearMap hρ)).finrank_eq
+
+/-- The cokernels of a first-order operator on the two realizations of `W^{1,2}` have the same
+dimension: the isometry `TauCeti.ConformalSobolev.sqrtWeightL2Equiv` carries one onto the other. -/
+theorem finrank_coker_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
+    Module.finrank ℝ (Lp V 2 (areaMeasure U ρ) ⧸
+        ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).range) =
+      Module.finrank ℝ (Lp V 2 (volume.restrict U) ⧸
+        ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).range) :=
+  (LinearMap.cokerEquivOfComp _ _ (sqrtWeightL2Equiv_comp_jetOperator_toLinearMap hρ)).finrank_eq
 
 end Fredholm
 

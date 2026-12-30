@@ -714,10 +714,7 @@ theorem height_add_ringKrullDim_quotient_le (p : Ideal R) :
       ≤ ((Order.height P + Order.coheight P : ℕ∞) : WithBot ℕ∞) := by
         rw [← PrimeSpectrum.height_eq_orderHeight]
         exact_mod_cast add_le_add (height_mono hpP) h1
-    _ ≤ ringKrullDim R := by
-        have : Nonempty (PrimeSpectrum R) := ⟨P⟩
-        rw [ringKrullDim, Order.krullDim_eq_iSup_height_add_coheight_of_nonempty]
-        exact_mod_cast le_iSup (fun a : PrimeSpectrum R ↦ Order.height a + Order.coheight a) P
+    _ ≤ ringKrullDim R := Order.height_add_coheight_le_krullDim P
 
 /-- If `R` has Krull dimension at most `n + 1`, the quotient by an ideal of positive height has
 Krull dimension at most `n`. -/

@@ -12,6 +12,8 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
+import TauCeti.Analysis.Normed.Field.Lipschitz
+import TauCeti.Analysis.RCLike.UnitBall
 import TauCeti.Analysis.SpecialFunctions.Pow.CubeRoot
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Complex.Finrank
@@ -126,59 +128,28 @@ theorem norm_hypocycloidMap_of_pow_eq_one (hn : 2 ≤ n) (hz : z ^ n = 1) :
 
 /-! ## Injectivity on the closed exterior of the unit disc -/
 
-/-- The difference of two values of `Φ_{m+1}`, factored by a geometric sum. -/
-private theorem hypocycloidMap_succ_sub {m : ℕ} (hm : m ≠ 0) (hz : z ≠ 0) (hw : w ≠ 0) :
-    m * (hypocycloidMap (m + 1) z - hypocycloidMap (m + 1) w) =
-      (z - w) * (m - ∑ i ∈ Finset.range m, z⁻¹ ^ (i + 1) * w⁻¹ ^ (m - i)) := by
-  have hm' : (m : ℂ) ≠ 0 := mod_cast hm
-  have hsum : ∑ i ∈ Finset.range m, z⁻¹ ^ (i + 1) * w⁻¹ ^ (m - i) =
-      z⁻¹ * w⁻¹ * ∑ i ∈ Finset.range m, z⁻¹ ^ i * w⁻¹ ^ (m - 1 - i) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [Finset.mem_range] at hi
-    rw [show m - i = m - 1 - i + 1 by omega]
-    ring
-  have hgeom := (Commute.all z⁻¹ w⁻¹).geom_sum₂_mul m
-  have hpow (x : ℂ) : x ^ ((1 : ℤ) - (m + 1 : ℕ)) = x⁻¹ ^ m := by
-    rw [show (1 : ℤ) - (m + 1 : ℕ) = -m by push_cast; ring, zpow_neg, zpow_natCast, inv_pow]
-  have hzw : (z - w) * (z⁻¹ * w⁻¹) = -(z⁻¹ - w⁻¹) := by field_simp; ring
-  rw [hypocycloidMap_apply, hypocycloidMap_apply, hpow, hpow, hsum]
-  push_cast
-  rw [add_sub_cancel_right]
-  calc _ = m * (z - w) + (z⁻¹ ^ m - w⁻¹ ^ m) := by field_simp; ring
-    _ = _ := by rw [← hgeom]; linear_combination
-                  (∑ i ∈ Finset.range m, z⁻¹ ^ i * w⁻¹ ^ (m - 1 - i)) * hzw
-
 /-- **Injectivity.** For `n ≥ 3`, `Φ_n` is injective on the closed exterior `|z| ≥ 1` of the unit
 disc. For `n = 2` it is not: `Φ_2(z) = z + z⁻¹` folds the unit circle onto a segment. -/
 theorem hypocycloidMap_injOn (hn : 3 ≤ n) : InjOn (hypocycloidMap n) {z | 1 ≤ ‖z‖} := by
-  intro z (hz : 1 ≤ ‖z‖) w (hw : 1 ≤ ‖w‖) h
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hz0 : z ≠ 0 := norm_pos_iff.mp (one_pos.trans_le hz)
-  have hw0 : w ≠ 0 := norm_pos_iff.mp (one_pos.trans_le hw)
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+  intro z hz w hw he
+  simp only [mem_ofPred_eq] at hz hw
   by_contra hne
-  have hfac := hypocycloidMap_succ_sub (m := m) (by omega) hz0 hw0
-  rw [h, sub_self, mul_zero, zero_eq_mul, or_iff_right (sub_ne_zero.mpr hne), sub_eq_zero] at hfac
-  -- The `m` summands have norm at most one and add up to `m`, so each of them is one.
-  have hone (i : ℕ) (hi : i < m) : z⁻¹ ^ (i + 1) * w⁻¹ ^ (m - i) = 1 := by
-    refine Multiset.eq_one_of_re_sum_eq_card_of_norm_le_one
-      ((Finset.range m).val.map fun i ↦ z⁻¹ ^ (i + 1) * w⁻¹ ^ (m - i)) ?_ ?_ _
-      (Multiset.mem_map_of_mem _ (Finset.mem_range.mpr hi))
-    · rw [← Finset.sum_eq_multiset_sum, ← hfac]
-      simp
-    · simp only [Multiset.mem_map, forall_exists_index, and_imp]
-      rintro _ i - rfl
-      rw [norm_mul, norm_pow, norm_pow, norm_inv, norm_inv]
-      exact (mul_le_mul (pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hz))
-        (pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hw)) (by positivity)
-        zero_le_one).trans_eq (one_mul 1)
-  -- Comparing the first two summands gives `z⁻¹ = w⁻¹`.
-  have h0 := hone 0 (by omega)
-  have h1 := hone 1 (by omega)
-  rw [show m - 0 = m - 1 + 1 by omega] at h0
-  refine hne (inv_injective (mul_left_cancel₀
-    (mul_ne_zero (inv_ne_zero hz0) (pow_ne_zero (m - 1) (inv_ne_zero hw0))) ?_))
-  linear_combination h1 - h0
+  have hi : ‖z⁻¹ - w⁻¹‖ ≤ ‖z - w‖ := by
+    simpa only [one_pow, one_div] using norm_sq_div_sub_sq_div_le
+      (c := (1 : ℂ)) (x := z) (y := w) (by simpa using hz) (by simpa using hw)
+  have h := RCLike.norm_pow_sub_pow_lt (x := z⁻¹) (y := w⁻¹)
+    (by rw [norm_inv]; exact inv_le_one_of_one_le₀ hz)
+    (by rw [norm_inv]; exact inv_le_one_of_one_le₀ hw)
+    (inv_injective.ne hne) (by omega : 2 ≤ m)
+  have he' : z⁻¹ ^ m - w⁻¹ ^ m = (w - z) * m := by
+    rw [← div_eq_iff (by exact_mod_cast (by omega : m ≠ 0) : (m : ℂ) ≠ 0), sub_div]
+    simp only [hypocycloidMap_apply, Nat.cast_succ, add_sub_cancel_right,
+      show (1 : ℤ) - (m + 1) = -m by ring, zpow_neg, zpow_natCast, inv_pow] at he ⊢
+    rw [sub_eq_sub_iff_add_eq_add, add_comm _ z]
+    exact he
+  rw [he', norm_mul, norm_sub_rev w z, Complex.norm_natCast, mul_comm] at h
+  exact h.not_ge (mul_le_mul_of_nonneg_left hi (Nat.cast_nonneg _))
 
 /-- The hypothesis `3 ≤ n` in `TauCeti.hypocycloidMap_injOn` is sharp: `Φ_2(i) = Φ_2(-i)`. -/
 example : ¬ InjOn (hypocycloidMap 2) {z | 1 ≤ ‖z‖} := by

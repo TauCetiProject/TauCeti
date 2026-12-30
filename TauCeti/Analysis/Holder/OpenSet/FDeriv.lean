@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
+import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
 import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -67,9 +68,8 @@ private theorem iteratedFDeriv_fderiv_extend (f : CkHolderSpaceOn (k + 1) α Ω 
     _root_.iteratedFDeriv ℝ i (fderiv ℝ f.extend) x =
       continuousMultilinearCurryRightEquiv' ℝ i E F (f.iteratedFDeriv i.succ x) := by
   rw [← f.iteratedFDeriv_extend]
-  -- `i.succ` is `i + 1` by definition; unfold the top derivative through `fderiv`.
-  exact ((continuousMultilinearCurryRightEquiv' ℝ i E F).apply_symm_apply _).symm.trans
-    (congrArg _ iteratedFDeriv_succ_eq_comp_right.symm)
+  -- `i.succ` is `i + 1` by definition.
+  exact TauCeti.iteratedFDeriv_fderiv _ _ _
 
 /-- The `k`-th derivative of `Df` on `Ω` is the top derivative field of `f`, with the last
 variable separated. -/

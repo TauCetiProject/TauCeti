@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward.Naturality
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.EquivariantMap
-import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
@@ -124,7 +123,7 @@ variable [PrincipalBundle G P] [PrincipalBundle H Q] [FiniteDimensional ℝ EH]
 
 /-! #### The horizontal lift of the universal cover -/
 
-variable [FiniteDimensional ℝ EB] [T2Space B] [LocallyPathConnectedSpace B]
+variable [FiniteDimensional ℝ EB] [LocallyPathConnectedSpace B]
   [SemilocallySimplyConnectedSpace B]
   (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A')) Hᵐᵒᵖ) {b₀ : B}
   {x₀ : ManifoldTotalSpace G P} (hx₀ : proj H Q (fiberwiseMap f x₀) = b₀)
@@ -150,6 +149,8 @@ private theorem exists_fiberwiseMap_eq (h : IsFlatCompanion β β' A A' f φ N r
   have h₂ := congrFun h₁ 1
   rw [comp_apply, c.extend_one, c.extend_zero, universalCoverLift_basepointLift] at h₂
   exact h₂.symm
+
+variable [T2Space B]
 
 /-- The horizontal primitives of two closed forms on `Q` whose pullbacks to `P` are related by a
 coefficient map are related by the same coefficient map. -/

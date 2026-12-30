@@ -7,11 +7,13 @@ module
 
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Basic
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration.Closed
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Module.Projective.Complement
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.RingTheory.Finiteness.Cofinite
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Submodules of shifted filtered free modules
@@ -25,6 +27,11 @@ We extend the symbol argument of the noetherian lifting theorem in
 `TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Noetherian`
 to shifted generators of submodules. Strict generation is needed to iterate free presentations
 without losing exactness on passing to associated graded modules.
+The theorem `ker_linearCombination_shiftedSymbol` identifies the graded relations in
+such a presentation with the initial submodule of the filtered relations.
+For a pair of consecutive differentials, `exact_linearCombination_shiftedSymbol_iff`
+lifts exactness of the symbol complex and detects strictness of both differentials.
+This applies to dual complexes where strictness is not known in advance.
 
 For a projective graded quotient, project onto the initial submodule along a complement.
 On each basis vector retain the component of matching weight and lift it into the kernel.
@@ -166,29 +173,102 @@ theorem shiftedComponent_shiftedSymbol_self (x : F.shiftedPi w n) :
     F.shiftedComponent w n (F.shiftedSymbol w n x) = F.shiftedSymbol w n x := by
   rw [shiftedComponent_shiftedSymbol, ite_eq_left rfl]
 
-private theorem exists_part_smul_symbol (n : ℕ) (c : F.AssociatedGraded)
-    (x : F.shiftedPi w m) :
-    ∃ a ∈ F.ideal (n - m), ∃ h : a • x.val ∈ F.shiftedPi w n,
-      F.shiftedComponent w n (c • F.shiftedSymbol w m x) = F.shiftedSymbol w n ⟨a • x.val, h⟩ := by
-  induction c using DirectSum.induction_on with
-  | zero => exact ⟨0, zero_mem _, by simp, by
-      simp only [zero_smul, map_zero]; exact (map_zero _).symm⟩
-  | of k y =>
-    induction y using QuotientAddGroup.induction_on with | H y =>
-    rw [← shiftedSymbol_smul, shiftedComponent_shiftedSymbol]
-    by_cases h : k + m = n
-    · subst n
-      exact ⟨y, by simp, smul_mem_shiftedPi y.property x.property, by simp⟩
-    · exact ⟨0, zero_mem _, by simp, by
-        simp only [ite_eq_right h, zero_smul]; exact (map_zero _).symm⟩
-  | add a b ha hb =>
-    obtain ⟨u, hu, hux, eu⟩ := ha
-    obtain ⟨v, hv, hvx, ev⟩ := hb
-    refine ⟨u + v, add_mem hu hv, by simpa [add_smul] using add_mem hux hvx, ?_⟩
-    rw [add_smul, map_add, eu, ev, ← map_add]
-    exact congrArg _ (Subtype.ext (add_smul u v x.val).symm)
-
 variable {κ : Type*} {d : κ → ℕ}
+
+private theorem shiftedSymbol_congr (e : m = n) (v : ι → A)
+    (hm : v ∈ F.shiftedPi w m) {hn : v ∈ F.shiftedPi w n} :
+    F.shiftedSymbol w m ⟨v, hm⟩ = F.shiftedSymbol w n ⟨v, hn⟩ := by
+  subst n
+  rfl
+
+/-- One term in the matrix action on symbols, including the case where the
+source coordinate has weight above the symbol degree. -/
+theorem shiftedSymbol_coord_smul (x : F.shiftedPi d n) (j : κ)
+    (y : F.shiftedPi w (d j)) :
+    ∃ h : x.val j • y.val ∈ F.shiftedPi w n,
+      F.shiftedSymbol w n ⟨x.val j • y.val, h⟩ =
+        F.shiftedSymbol d n x j • F.shiftedSymbol w (d j) y := by
+  let a : F.ideal (n - d j) := ⟨_, (F.mem_shiftedPi d).1 x.property j⟩
+  have h := smul_mem_shiftedPi a.property y.property
+  refine ⟨F.shiftedPi_antitone w (by omega) h, ?_⟩
+  rw [shiftedSymbol_apply]
+  split
+  next hj =>
+    rw [← shiftedSymbol_congr (Nat.sub_add_cancel hj) _ h]
+    exact shiftedSymbol_smul a y
+  next hj =>
+    rw [zero_smul, shiftedSymbol_eq_zero_iff]
+    exact F.shiftedPi_antitone w (by omega) h
+
+section LinearCombinations
+
+/-- Every component of a tuple over the graded ring has a simultaneous lift in the
+corresponding step of the shifted filtration. -/
+theorem exists_shiftedSymbol_eq_shiftedComponent (w : ι → ℕ) (n : ℕ)
+    (z : ι → F.AssociatedGraded) :
+    ∃ x : F.shiftedPi w n, F.shiftedSymbol w n x = F.shiftedComponent w n z := by
+  choose a ha using fun i => QuotientAddGroup.mk'_surjective _ (z i (n - w i))
+  refine ⟨⟨fun i => (a i).val, (F.mem_shiftedPi w).2 fun i => (a i).property⟩, ?_⟩
+  ext i : 1
+  rw [shiftedSymbol_apply, shiftedComponent_apply, ← ha i, QuotientAddGroup.mk'_apply]
+
+/-- A tuple over the graded ring is a finite sum of its shifted components. -/
+theorem exists_sum_shiftedComponent_eq [Finite ι] (w : ι → ℕ) (z : ι → F.AssociatedGraded) :
+    ∃ s : Finset ℕ, ∑ n ∈ s, F.shiftedComponent w n z = z := by
+  classical
+  let := Fintype.ofFinite ι
+  refine ⟨Finset.univ.biUnion fun i => (z i).support.image (· + w i), ?_⟩
+  ext i k
+  rw [Finset.sum_apply, DirectSum.sum_apply, Finset.sum_eq_single (k + w i)]
+  · rw [shiftedComponent_apply, ite_eq_left (by omega), Nat.add_sub_cancel, DirectSum.of_eq_same]
+  · intro n _ hn
+    rw [shiftedComponent_apply]
+    split
+    · exact DirectSum.of_eq_of_ne _ _ _ (by omega)
+    · rw [DirectSum.zero_apply]
+  · intro h
+    have hz : z i k = 0 := by
+      by_contra hne
+      exact h (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _,
+        Finset.mem_image.mpr ⟨k, DFinsupp.mem_support_iff.mpr hne, rfl⟩⟩)
+    rw [shiftedComponent_apply, ite_eq_left (by omega), Nat.add_sub_cancel,
+      DirectSum.of_eq_same, hz]
+
+variable [Fintype κ]
+
+/-- A matrix whose basis images have the prescribed filtration orders acts on symbols
+by the matrix of symbols of the basis images. -/
+theorem shiftedSymbol_linearCombination {n : ℕ} (g : ∀ j, F.shiftedPi w (d j))
+    (x : F.shiftedPi d n) :
+    ∃ h : Fintype.linearCombination A (fun j => (g j).val) x.val ∈ F.shiftedPi w n,
+      F.shiftedSymbol w n ⟨_, h⟩ =
+        Fintype.linearCombination F.AssociatedGraded
+          (fun j => F.shiftedSymbol w (d j) (g j)) (F.shiftedSymbol d n x) := by
+  choose h e using fun j => shiftedSymbol_coord_smul x j (g j)
+  simp only [Fintype.linearCombination_apply]
+  refine ⟨Submodule.sum_mem _ fun j _ => h j, ?_⟩
+  rw [← Finset.sum_congr rfl (fun j _ => e j), ← map_sum]
+  exact congrArg _ (Subtype.ext (by simp))
+
+/-- The matrix of symbols preserves the shifted grading. -/
+theorem shiftedComponent_linearCombination (g : ∀ j, F.shiftedPi w (d j)) (n : ℕ)
+    (z : κ → F.AssociatedGraded) :
+    let L := Fintype.linearCombination F.AssociatedGraded
+      fun j => F.shiftedSymbol w (d j) (g j)
+    F.shiftedComponent w n (L z) = L (F.shiftedComponent d n z) := by
+  intro L
+  obtain ⟨s, hs⟩ := exists_sum_shiftedComponent_eq d z
+  rw [← hs]
+  simp only [map_sum]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  obtain ⟨x, hx⟩ := exists_shiftedSymbol_eq_shiftedComponent d m z
+  obtain ⟨h, e⟩ := shiftedSymbol_linearCombination g x
+  rw [← hx, shiftedComponent_shiftedSymbol]
+  unfold L
+  rw [← e, shiftedComponent_shiftedSymbol]
+  split <;> simp [e]
+
+end LinearCombinations
 
 private theorem exists_part_of_mem_span [Fintype κ] (n : ℕ) (g : ∀ j, F.shiftedPi w (d j))
     {z : ι → F.AssociatedGraded}
@@ -196,11 +276,13 @@ private theorem exists_part_of_mem_span [Fintype κ] (n : ℕ) (g : ∀ j, F.shi
       (Set.range fun j => F.shiftedSymbol w (d j) (g j))) :
     ∃ a ∈ F.shiftedPi d n, ∃ h : (∑ j, a j • (g j).val) ∈ F.shiftedPi w n,
       F.shiftedComponent w n z = F.shiftedSymbol w n ⟨∑ j, a j • (g j).val, h⟩ := by
-  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun _).1 hz
-  choose a ha h e using fun j => exists_part_smul_symbol n (c j) (g j)
-  refine ⟨a, (F.mem_shiftedPi d).2 ha, Submodule.sum_mem _ fun j _ => h j, ?_⟩
-  rw [map_sum, Finset.sum_congr rfl (fun j _ => e j), ← map_sum]
-  exact congrArg _ (Subtype.ext (Submodule.coe_sum _ _ _))
+  rw [← Fintype.range_linearCombination] at hz
+  obtain ⟨c, rfl⟩ := hz
+  obtain ⟨x, hx⟩ := exists_shiftedSymbol_eq_shiftedComponent d n c
+  obtain ⟨h, e⟩ := shiftedSymbol_linearCombination g x
+  rw [hx, ← shiftedComponent_linearCombination] at e
+  simp only [Fintype.linearCombination_apply] at h e ⊢
+  exact ⟨x.val, x.property, h, e.symm⟩
 
 variable (F w) in
 /-- The initial submodule of `K`, spanned over the graded ring by all symbols from `K`. -/
@@ -227,6 +309,11 @@ theorem initialSubmodule_le_iff {P : Submodule F.AssociatedGraded (ι → F.Asso
   apply Submodule.span_le.2
   rintro _ ⟨n, x, hx, rfl⟩
   exact h n x hx
+
+/-- Passing to initial submodules preserves inclusions. -/
+theorem initialSubmodule_monotone (F : AlgFiltration A) (w : ι → ℕ) :
+    Monotone (F.initialSubmodule w) :=
+  fun _ _ h => initialSubmodule_le_iff.mpr fun _ _ hx => shiftedSymbol_mem_initialSubmodule (h hx)
 
 private theorem exists_range_shiftedSymbol {s : Finset (ι → F.AssociatedGraded)}
     (hs : (s : Set (ι → F.AssociatedGraded)) ⊆
@@ -384,31 +471,22 @@ theorem shiftedComponent_smul (a : F.GradedPiece m) (z : ι → F.AssociatedGrad
       · rw [DirectSum.of_eq_of_ne _ _ _ (by omega), map_zero]
       · rfl
 
-private theorem shiftedSymbol_congr (e : m = n) (v : ι → A)
-    (hm : v ∈ F.shiftedPi w m) {hn : v ∈ F.shiftedPi w n} :
-    F.shiftedSymbol w m ⟨v, hm⟩ = F.shiftedSymbol w n ⟨v, hn⟩ := by
-  subst n
-  rfl
-
 private theorem symbol_coordinate_smul (x : F.shiftedPi w n) (i : ι)
     (y : F.shiftedPi w (w i)) (z : ι → F.AssociatedGraded)
     (hz : F.shiftedComponent w (w i) z = F.shiftedSymbol w (w i) y) :
     ∃ h : x.val i • y.val ∈ F.shiftedPi w n,
       F.shiftedComponent w n (F.shiftedSymbol w n x i • z) =
         F.shiftedSymbol w n ⟨x.val i • y.val, h⟩ := by
-  let a : F.ideal (n - w i) := ⟨_, (F.mem_shiftedPi w).1 x.property i⟩
-  have h := smul_mem_shiftedPi a.property y.property
-  refine ⟨F.shiftedPi_antitone w (by omega) h, ?_⟩
-  rw [shiftedSymbol_apply]
+  obtain ⟨h, e⟩ := shiftedSymbol_coord_smul x i y
+  refine ⟨h, ?_⟩
+  rw [e, shiftedSymbol_apply]
   split
   next hi =>
-    have e := shiftedComponent_smul (w := w) (n := w i) (a : F.GradedPiece (n - w i)) z
-    rw [hz, ← shiftedSymbol_smul] at e
-    have eq := Nat.sub_add_cancel hi
-    rw [← shiftedSymbol_congr eq _ h, ← e, eq]
-  next hi =>
-    rw [zero_smul, map_zero, eq_comm, shiftedSymbol_eq_zero_iff]
-    exact F.shiftedPi_antitone w (by omega) h
+    have he := shiftedComponent_smul (w := w) (n := w i)
+      ((⟨_, (F.mem_shiftedPi w).1 x.property i⟩ : F.ideal (n - w i)) : F.GradedPiece (n - w i)) z
+    rw [hz, Nat.sub_add_cancel hi] at he
+    exact he
+  next => simp
 
 private theorem exists_approx_proj [Finite ι]
     (p : Module.End F.AssociatedGraded (ι → F.AssociatedGraded))
@@ -461,5 +539,167 @@ theorem projective_quotient_of_projective_quotient_initialSubmodule [Finite ι]
   let e := LinearEquiv.ofBijective T hb
   exact Module.Projective.quotient_of_isCompl
     (LinearMap.isCompl_of_proj (f := e.symm.toLinearMap.comp r) fun x => e.symm_apply_apply x)
+
+section Relations
+
+variable [Fintype κ]
+
+/-- Taking symbols can create new relations, but preserves all actual relations. -/
+theorem initialSubmodule_ker_le_ker_linearCombination_shiftedSymbol
+    (g : ∀ j, F.shiftedPi w (d j)) :
+    F.initialSubmodule d (LinearMap.ker (Fintype.linearCombination A fun j => (g j).val)) ≤
+      LinearMap.ker (Fintype.linearCombination F.AssociatedGraded
+        fun j => F.shiftedSymbol w (d j) (g j)) := by
+  refine initialSubmodule_le_iff.mpr fun n x hx => ?_
+  obtain ⟨h, e⟩ := shiftedSymbol_linearCombination g x
+  rw [LinearMap.mem_ker, ← e, shiftedSymbol_eq_zero_iff]
+  simp only [LinearMap.mem_ker.mp hx, zero_mem]
+
+/-- For a strict map of shifted free modules, every graded relation on the symbols
+of the basis images is generated by symbols of actual relations. -/
+theorem ker_linearCombination_shiftedSymbol (g : ∀ j, F.shiftedPi w (d j))
+    (hs : ∀ n, (F.shiftedPi d n).map (Fintype.linearCombination A fun j => (g j).val) =
+      F.shiftedPi w n ⊓ LinearMap.range (Fintype.linearCombination A fun j => (g j).val)) :
+    LinearMap.ker (Fintype.linearCombination F.AssociatedGraded
+      fun j => F.shiftedSymbol w (d j) (g j)) =
+        F.initialSubmodule d (LinearMap.ker (Fintype.linearCombination A fun j => (g j).val)) := by
+  let f := Fintype.linearCombination A fun j => (g j).val
+  refine le_antisymm ?_ (initialSubmodule_ker_le_ker_linearCombination_shiftedSymbol g)
+  · intro z hz
+    rw [LinearMap.mem_ker] at hz
+    obtain ⟨s, he⟩ := exists_sum_shiftedComponent_eq d z
+    rw [← he]
+    refine Submodule.sum_mem _ fun n _ => ?_
+    obtain ⟨x, hx⟩ := exists_shiftedSymbol_eq_shiftedComponent d n z
+    obtain ⟨h, e⟩ := shiftedSymbol_linearCombination g x
+    rw [hx, ← shiftedComponent_linearCombination, hz, map_zero] at e
+    -- Strictness corrects the lift without changing its symbol.
+    have hm : f x.val ∈ (F.shiftedPi d (n + 1)).map f := by
+      rw [hs]
+      exact ⟨(shiftedSymbol_eq_zero_iff _).mp e, LinearMap.mem_range_self _ _⟩
+    rw [← hx, shiftedSymbol_mem_initialSubmodule_iff, sup_comm, ← Submodule.comap_map_eq,
+      Submodule.mem_comap]
+    exact hm
+
+/-- If all graded relations lift, the map is strict. Raising the order of a preimage
+to any prescribed finite order needs no completeness. -/
+theorem map_shiftedPi_eq_inf_range_of_ker_le (g : ∀ j, F.shiftedPi w (d j))
+    (hk : LinearMap.ker (Fintype.linearCombination F.AssociatedGraded
+      fun j => F.shiftedSymbol w (d j) (g j)) ≤
+        F.initialSubmodule d (LinearMap.ker (Fintype.linearCombination A fun j => (g j).val)))
+    (n : ℕ) :
+    (F.shiftedPi d n).map (Fintype.linearCombination A fun j => (g j).val) =
+      F.shiftedPi w n ⊓ LinearMap.range (Fintype.linearCombination A fun j => (g j).val) := by
+  let f := Fintype.linearCombination A fun j => (g j).val
+  refine le_antisymm (le_inf (Submodule.map_le_iff_le_comap.mpr fun x hx =>
+    (shiftedSymbol_linearCombination g ⟨x, hx⟩).choose) LinearMap.map_le_range) ?_
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rintro y ⟨hy, hr⟩
+    obtain ⟨x, hx, rfl⟩ := ih ⟨F.shiftedPi_antitone w n.le_succ hy, hr⟩
+    obtain ⟨h, e⟩ := shiftedSymbol_linearCombination g (⟨x, hx⟩ : F.shiftedPi d n)
+    have hm : F.shiftedSymbol d n ⟨x, hx⟩ ∈ F.initialSubmodule d (LinearMap.ker f) := by
+      apply hk
+      rw [LinearMap.mem_ker, ← e, shiftedSymbol_eq_zero_iff]
+      exact hy
+    rw [shiftedSymbol_mem_initialSubmodule_iff, sup_comm, ← Submodule.comap_map_eq,
+      Submodule.mem_comap] at hm
+    exact hm
+
+/-- The range of the symbol matrix is contained in the initial submodule of the image. -/
+theorem range_linearCombination_shiftedSymbol_le (g : ∀ j, F.shiftedPi w (d j)) :
+    LinearMap.range (Fintype.linearCombination F.AssociatedGraded
+      fun j => F.shiftedSymbol w (d j) (g j)) ≤
+      F.initialSubmodule w (LinearMap.range (Fintype.linearCombination A fun j => (g j).val)) := by
+  rw [Fintype.range_linearCombination]
+  exact Submodule.span_le.mpr (Set.range_subset_iff.mpr fun j =>
+    shiftedSymbol_mem_initialSubmodule
+      (Fintype.mem_range_linearCombination A (fun j => (g j).val) j))
+
+/-- A strict map has image generated on the graded side by the symbols of its columns. -/
+theorem range_linearCombination_shiftedSymbol (g : ∀ j, F.shiftedPi w (d j))
+    (hs : ∀ n, (F.shiftedPi d n).map (Fintype.linearCombination A fun j => (g j).val) =
+      F.shiftedPi w n ⊓ LinearMap.range (Fintype.linearCombination A fun j => (g j).val)) :
+    LinearMap.range (Fintype.linearCombination F.AssociatedGraded
+      fun j => F.shiftedSymbol w (d j) (g j)) =
+      F.initialSubmodule w (LinearMap.range (Fintype.linearCombination A fun j => (g j).val)) := by
+  refine le_antisymm (range_linearCombination_shiftedSymbol_le g)
+    (initialSubmodule_le_iff.mpr fun n x hx => ?_)
+  obtain ⟨a, ha, he⟩ := (hs n).ge ⟨x.property, hx⟩
+  obtain ⟨h, e⟩ := shiftedSymbol_linearCombination g (⟨a, ha⟩ : F.shiftedPi d n)
+  exact ⟨_, e.symm.trans (congrArg _ (Subtype.ext he))⟩
+
+variable {τ : Type*} [Fintype τ] {b : τ → ℕ}
+
+/-- A complex of shifted free modules over a complete separated filtered ring is exact
+on symbols precisely when it is exact in the middle and both maps are strict.
+In particular, to lift vanishing of cohomology from a graded complex one need not assume
+strictness of the differentials of the original complex. -/
+theorem exact_linearCombination_shiftedSymbol_iff (hF : IsCompleteFiltration F.ideal)
+    (f : ∀ i, F.shiftedPi d (b i)) (g : ∀ j, F.shiftedPi w (d j))
+    (h : LinearMap.range (Fintype.linearCombination A fun i => (f i).val) ≤
+      LinearMap.ker (Fintype.linearCombination A fun j => (g j).val)) :
+    Function.Exact
+      (Fintype.linearCombination F.AssociatedGraded fun i => F.shiftedSymbol d (b i) (f i))
+      (Fintype.linearCombination F.AssociatedGraded fun j => F.shiftedSymbol w (d j) (g j)) ↔
+    Function.Exact (Fintype.linearCombination A fun i => (f i).val)
+      (Fintype.linearCombination A fun j => (g j).val) ∧
+    (∀ n, (F.shiftedPi b n).map (Fintype.linearCombination A fun i => (f i).val) =
+      F.shiftedPi d n ⊓ LinearMap.range (Fintype.linearCombination A fun i => (f i).val)) ∧
+    (∀ n, (F.shiftedPi d n).map (Fintype.linearCombination A fun j => (g j).val) =
+      F.shiftedPi w n ⊓ LinearMap.range (Fintype.linearCombination A fun j => (g j).val)) := by
+  rw [LinearMap.exact_iff, LinearMap.exact_iff]
+  constructor
+  · intro he
+    let K := LinearMap.ker (Fintype.linearCombination A fun j => (g j).val)
+    have hs := (initialSubmodule_ker_le_ker_linearCombination_shiftedSymbol g).trans he.le
+    have hk := he.le.trans ((range_linearCombination_shiftedSymbol_le f).trans
+      (F.initialSubmodule_monotone d h))
+    rw [Fintype.range_linearCombination] at hs
+    have hf : ∀ i, (f i).val ∈ K := fun i =>
+      h (Fintype.mem_range_linearCombination A (fun i => (f i).val) i)
+    have lift := map_linearCombination_eq_inf_iInf_sup hF f hf hs
+    have hK : K ≤ ⨅ n, K ⊔ F.shiftedPi d n := le_iInf fun _ => le_sup_left
+    have hr := lift 0
+    rw [shiftedPi_zero, shiftedPi_zero, Submodule.map_top, top_inf_eq] at hr
+    have eq := le_antisymm (hK.trans hr.ge) h
+    refine ⟨eq, fun n => ?_, map_shiftedPi_eq_inf_range_of_ker_le g hk⟩
+    rw [lift, hr]
+  · rintro ⟨he, hf, hg⟩
+    rw [ker_linearCombination_shiftedSymbol g hg, range_linearCombination_shiftedSymbol f hf, he]
+
+end Relations
+
+/-- The initial submodule of the whole finite shifted free module is the whole graded module. -/
+@[simp]
+theorem initialSubmodule_top [Finite ι] :
+    F.initialSubmodule w ⊤ = ⊤ := by
+  refine top_unique fun z _ => ?_
+  obtain ⟨s, hs⟩ := exists_sum_shiftedComponent_eq w z
+  rw [← hs]
+  refine Submodule.sum_mem _ fun n _ => ?_
+  obtain ⟨x, hx⟩ := exists_shiftedSymbol_eq_shiftedComponent w n z
+  rw [← hx]
+  exact shiftedSymbol_mem_initialSubmodule Submodule.mem_top
+
+/-- A submodule of a finite shifted free module fills the module exactly when
+its initial submodule does, provided the filtration is complete and separated. -/
+@[simp]
+theorem initialSubmodule_eq_top_iff [Finite ι] (hF : IsCompleteFiltration F.ideal) :
+    F.initialSubmodule w K = ⊤ ↔ K = ⊤ := by
+  constructor
+  · intro h
+    have hfg : (F.initialSubmodule w K).FG := h.symm ▸ Module.Finite.fg_top
+    rw [← iInf_sup_shiftedPi_eq hF hfg]
+    refine top_unique (le_iInf fun n => ?_)
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      refine ih.trans (sup_le le_sup_left fun x hx => ?_)
+      rw [← shiftedSymbol_mem_initialSubmodule_iff (⟨x, hx⟩ : F.shiftedPi w n), h]
+      exact Submodule.mem_top
+  · rintro rfl
+    exact initialSubmodule_top
 
 end TauCeti.AlgFiltration

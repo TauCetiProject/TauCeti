@@ -68,6 +68,8 @@ connection.
   vector fields along `Φ` to smooth fields.
 * `CovariantDerivative.contMDiffAt_fiberwiseChartVertical_apply`: `P_w` sends smooth fields to
   smooth fields.
+* `CovariantDerivative.continuousAt_fiberwiseChartVertical_comp_symmL`: read in trivializations of
+  `V` and `TN`, `P_w` is continuous in `w` for the operator norm.
 * `CovariantDerivative.contMDiffOn_fiberwiseChartHorizontal`,
   `CovariantDerivative.contMDiffOn_fiberwiseChartVertical_comp_comp_fiberwiseDeriv`: `H_w` and
   `P_w ∘ B ∘ L_w` are smooth in `w`.
@@ -346,6 +348,30 @@ theorem contMDiffAt_fiberwiseChartVertical_apply (hproj : ∀ z ∈ Φ.source, (
     ((Bundle.contMDiff_zeroSection ℝ (TangentSpace I : M → Type _) _).comp w₀
       (contMDiff_proj V w₀)) hb
 
+/-- The vertical part of a smooth connection in a smooth fibrewise chart, read in the trivialization
+of `TN` at `(Φ w₀).2` and in the trivialization of `V` at `π w₀`, is continuous at `w₀` as a map
+with values in the operators `E' →L[ℝ] F`. -/
+theorem continuousAt_fiberwiseChartVertical_comp_symmL [FiniteDimensional ℝ E']
+    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {w₀ : TotalSpace F V} (hw₀ : w₀ ∈ Φ.source) :
+    ContinuousAt (fun z : TotalSpace F V ↦
+      ((trivializationAt F V w₀.proj).continuousLinearMapAt ℝ z.proj).comp
+        ((cov.fiberwiseChartVertical I' Φ z).comp
+          ((trivializationAt E' (TangentSpace I' : N → Type _) (Φ w₀).2).symmL ℝ (Φ z).2))) w₀ := by
+  set T := trivializationAt E' (TangentSpace I' : N → Type _) (Φ w₀).2
+  have hΦ : ContMDiffAt (I.prod 𝓘(ℝ, F)) I' ∞ (fun z ↦ (Φ z).2) w₀ :=
+    contMDiffAt_snd.comp w₀ (Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds hw₀))
+  have hT : (Φ w₀).2 ∈ T.baseSet := FiberBundle.mem_baseSet_trivializationAt E' (TangentSpace I') _
+  refine continuousAt_clm_apply.2 fun a ↦ ?_
+  have hb : ContMDiffAt (I.prod 𝓘(ℝ, F)) I'.tangent ∞ (fun z : TotalSpace F V ↦
+      (⟨(Φ z).2, T.symmL ℝ (Φ z).2 a⟩ : TangentBundle I' N)) w₀ := by
+    have hS := (T.contMDiffOn_section_symmL (IB := I') (n := ∞) (𝕜 := ℝ) subset_rfl
+      (u := fun _ ↦ a) contMDiffOn_const).contMDiffAt (T.open_baseSet.mem_nhds hT)
+    exact hS.comp w₀ hΦ
+  exact (continuousAt_sectionCoord ℝ (fun z : TotalSpace F V ↦ z.proj) _
+    (cov.contMDiffAt_fiberwiseChartVertical_apply hproj hw₀ hb).continuousAt
+    (FiberBundle.mem_baseSet_trivializationAt F V w₀.proj)).congr
+      (.of_forall fun z ↦ sectionCoord_apply _ _ _ z)
+
 /-- For a smooth field `B` of endomorphisms of `TN`, the endomorphism `P_w ∘ B ∘ L_w` of the fibre
 of `V` through `w` depends smoothly on `w`. Here `P_w` is the vertical part of the connection in the
 chart `Φ` and `L_w` is the fibre derivative of `Φ`. -/
@@ -400,16 +426,13 @@ theorem tendsto_inv_smul_fiberwiseChartVertical_apply [FiniteDimensional ℝ E']
   let Q : ℝ → E' →L[ℝ] F := fun t ↦
     (e₀ : V x →L[ℝ] F).comp ((cov.fiberwiseChartVertical I' Φ ⟨x, v t⟩).comp
       (e.symmL ℝ (Φ (TotalSpace.mk' F x (v t))).2))
+  have he₀ : (e₀ : V x →L[ℝ] F) = (trivializationAt F V x).continuousLinearMapAt ℝ x :=
+    DFunLike.coe_injective ((trivializationAt F V x).coe_continuousLinearEquivAt_eq
+      (FiberBundle.mem_baseSet_trivializationAt F V x))
   have hQ : ContinuousAt Q 0 := by
-    refine continuousAt_clm_apply.2 fun c ↦ e₀.continuous.continuousAt.comp ?_
-    have h₁ : ContMDiffAt (I.prod 𝓘(ℝ, F)) I'.tangent ∞ (fun w : TotalSpace F V ↦
-        (⟨(Φ w).2, e.symmL ℝ (Φ w).2 c⟩ : TangentBundle I' N)) w₀ :=
-      ContMDiffAt.comp w₀ ((e.contMDiffOn_section_symmL (IB := I') subset_rfl
-        (contMDiffOn_const (c := c))).contMDiffAt (e.open_baseSet.mem_nhds hbase))
-        (contMDiffAt_snd.comp w₀ hΦ)
-    have h₂ := (cov.contMDiffAt_fiberwiseChartVertical_apply hproj hw h₁).continuousAt
-    exact (FiberBundle.totalSpaceMk_isInducing F V x).continuousAt_iff.2
-      (ContinuousAt.comp (x := (0 : ℝ)) (f := fun t ↦ TotalSpace.mk' F x (v t)) h₂ hc)
+    simp only [Q, he₀]
+    exact ContinuousAt.comp (x := (0 : ℝ)) (f := fun t ↦ TotalSpace.mk' F x (v t))
+      (cov.continuousAt_fiberwiseChartVertical_comp_symmL hproj hw) hc
   have hmem : ∀ᶠ t in 𝓝[≠] (0 : ℝ), (Φ (TotalSpace.mk' F x (v t))).2 ∈ e.baseSet :=
     nhdsWithin_le_nhds <| (ContinuousAt.comp (x := (0 : ℝ)) (g := Prod.snd ∘ Φ)
       (contMDiffAt_snd.comp w₀ hΦ).continuousAt hc).preimage_mem_nhds

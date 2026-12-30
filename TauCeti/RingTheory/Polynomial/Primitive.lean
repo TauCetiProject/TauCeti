@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Reverse
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Polynomial.Content
+import Mathlib.Algebra.Group.Int.Units
+import Mathlib.Data.Int.Basic
 import Mathlib.RingTheory.Polynomial.GaussLemma
 
 /-!
@@ -24,6 +27,10 @@ divisors, specialization of relative primality, and irreducibility over fraction
   (`Polynomial.isPrimitive_of_isUnit_leadingCoeff`) is primitive. A primitive polynomial of degree
   zero is a unit (`Polynomial.IsPrimitive.isUnit_of_natDegree_eq_zero`), so a nonunit primitive
   polynomial has positive degree (`Polynomial.IsPrimitive.natDegree_pos_of_not_isUnit`).
+- **Values and prime ideals**: an integer polynomial with no fixed prime divisor is primitive
+  (`Polynomial.isPrimitive_of_forall_exists_not_dvd_eval`): it is enough that every prime fails to
+  divide some value. A nonzero prime ideal of `R[X]` which meets the GCD domain `R` in zero contains
+  a primitive polynomial (`Ideal.exists_isPrimitive_mem`).
 - **Divisors of maximal degree**: if `q ∣ p` and `p.natDegree ≤ q.natDegree` over a semiring
   without zero divisors, then `p = q * C c` (`Polynomial.exists_eq_mul_C_of_dvd_of_natDegree_le`),
   with `c` a unit when `p` is primitive
@@ -53,6 +60,17 @@ theorem IsPrimitive.pow {R : Type*} [CommRing R] [NormalizedGCDMonoid R] {p : R[
   | zero => simp
   | succ n ih => simpa only [pow_succ] using ih.mul hp
 
+/-- A nonzero prime ideal of `R[X]` which meets the GCD domain `R` in zero contains a primitive
+polynomial. -/
+theorem _root_.Ideal.exists_isPrimitive_mem {R : Type*} [CommRing R] [NormalizedGCDMonoid R]
+    {P : Ideal R[X]} [hP : P.IsPrime] (h0 : P ≠ ⊥) (hR : P.comap C = ⊥) :
+    ∃ f ∈ P, f.IsPrimitive := by
+  obtain ⟨g, hg, hg0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h0
+  refine ⟨g.primPart, ?_, g.isPrimitive_primPart⟩
+  rw [g.eq_C_content_mul_primPart] at hg
+  refine (hP.mem_or_mem hg).resolve_left fun hc ↦ hg0 (content_eq_zero_iff.mp ?_)
+  rwa [← Ideal.mem_bot, ← hR, Ideal.mem_comap]
+
 section Primitive
 
 variable {R : Type*} [CommSemiring R]
@@ -79,8 +97,8 @@ theorem isPrimitive_of_isRelPrime_coeff {p : R[X]} {i j : ℕ}
 
 /-- A polynomial with a unit coefficient is primitive. -/
 theorem isPrimitive_of_isUnit_coeff {p : R[X]} {i : ℕ}
-    (h : IsUnit (p.coeff i)) : p.IsPrimitive := fun r hr ↦
-  isUnit_of_dvd_unit ((C_dvd_iff_dvd_coeff r p).1 hr i) h
+    (h : IsUnit (p.coeff i)) : p.IsPrimitive :=
+  isPrimitive_of_isRelPrime_coeff (j := i) h.isRelPrime_left
 
 /-- A polynomial whose leading coefficient is a unit is primitive. -/
 theorem isPrimitive_of_isUnit_leadingCoeff {p : R[X]}
@@ -99,6 +117,16 @@ theorem IsPrimitive.natDegree_pos_of_not_isUnit {p : R[X]}
   Nat.pos_of_ne_zero fun h0 ↦ hu (hp.isUnit_of_natDegree_eq_zero h0)
 
 end Primitive
+
+/-- An integer polynomial with no fixed prime divisor is primitive: a constant `r` dividing it
+divides every value, so a prime factor of a nonunit `r` would be a fixed prime divisor. -/
+theorem isPrimitive_of_forall_exists_not_dvd_eval {f : ℤ[X]}
+    (h : ∀ p : ℕ, p.Prime → ∃ n : ℤ, ¬(p : ℤ) ∣ f.eval n) : f.IsPrimitive := by
+  refine isPrimitive_iff_isUnit_of_C_dvd.2 fun r hr ↦ ?_
+  by_contra hu
+  obtain ⟨p, hp, hpr⟩ := Nat.exists_prime_and_dvd fun h ↦ hu (Int.isUnit_iff_natAbs_eq.2 h)
+  obtain ⟨n, hn⟩ := h p hp
+  exact hn ((Int.natCast_dvd.2 hpr).trans (by simpa only [eval_C] using eval_dvd (x := n) hr))
 
 section Divisors
 
@@ -148,6 +176,8 @@ and `q` are relatively prime. -/
 theorem IsPrimitive.isRelPrime_of_isRelPrime_map [NoZeroDivisors R] {p q : R[X]}
     (hp : p.IsPrimitive) (φ : R →+* S) (hφ : φ p.leadingCoeff ≠ 0)
     (h : IsRelPrime (p.map φ) (q.map φ)) : IsRelPrime p q := by
+  -- As `φ` keeps the leading coefficient of `p` nonzero, it keeps that of a common divisor `g`
+  -- nonzero, so the primitive polynomial `g` is a unit because its image is.
   intro g hgp hgq
   have hlc : φ g.leadingCoeff ≠ 0 := by
     obtain ⟨r, rfl⟩ := hgp
@@ -199,6 +229,7 @@ theorem irreducible_map_algebraMap_iff_natDegree {R K : Type*} [CommRing R] [IsG
       (fun h ↦ hdeg _ ▸ natDegree_eq_zero_of_isUnit h)
       fun h ↦ hdeg _ ▸ natDegree_eq_zero_of_isUnit h
   · have hc : f.content ≠ 0 := content_eq_zero_iff.not.mpr (ne_zero_of_natDegree_gt hpos)
+    -- A factorization of the primitive part gives one of `f`, with the content in one factor.
     have hprim : Irreducible f.primPart := by
       refine ⟨fun h ↦ hpos.ne' (natDegree_primPart f ▸ natDegree_eq_zero_of_isUnit h),
         fun g h hgh ↦ ?_⟩

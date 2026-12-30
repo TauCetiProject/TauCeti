@@ -33,6 +33,8 @@ and a closed map when `T` is universally closed over `S`.
   `leftTranslationAut_apply_asIso_hom` computing them.
 * `TauCeti.AlgebraicGeometry.leftTranslationAut_injective`: distinct `S`-points give distinct
   translations.
+* `TauCeti.AlgebraicGeometry.isHomeomorph_mulLeft_left`: left translation by an `S`-point is a
+  homeomorphism of the underlying space.
 * `TauCeti.AlgebraicGeometry.isOpenMap_mul_fst` and
   `TauCeti.AlgebraicGeometry.isClosedMap_mul_fst`: translation by a `T`-point is open,
   respectively closed, when `T` is universally open, respectively universally closed, over `S`.
@@ -71,6 +73,15 @@ theorem leftTranslationAut_apply_asIso_hom (x : 𝟙_ (Over S) ⟶ G) :
 theorem leftTranslationAut_injective : Function.Injective (leftTranslationAut G) := by
   unfold leftTranslationAut
   exact ((Over.forget S).mapAut_injective G).comp leftTranslationHom_injective
+
+/-- Left translation by an `S`-point of a group scheme over `S` is a homeomorphism of the underlying
+space. -/
+theorem isHomeomorph_mulLeft_left (x : 𝟙_ (Over S) ⟶ G) :
+    IsHomeomorph (MonObj.mulLeft x).left := by
+  have h : (MonObj.mulLeft x).left = (leftTranslationAut G x).asIso.hom := by
+    simp [leftTranslation_hom]
+  rw [h]
+  exact (Scheme.homeoOfIso (leftTranslationAut G x).asIso).isHomeomorph
 
 /-- If `T` is universally open over `S` (for example, if `S` is the spectrum of a field),
 translation `(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is an open map `G × T ⟶ G`: it is the
