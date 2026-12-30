@@ -50,6 +50,10 @@ from the exponential sum `∑_{n ≤ x} Λ(n) e(an/q)` to `ψ(x; q, b)` for unit
   residue classes modulo `q ≠ 0` recovers `ψ`, `θ` and `π`.
 * `Chebyshev.sum_primeCountAP_le_of_castHom_eq`: the counts in distinct classes modulo `M` that
   reduce to `a` modulo `m ∣ M` add up to at most `π(x; m, a)`.
+* `Chebyshev.exists_prime_of_sum_filter_primesLE_lt`: a strict increase of a sum with nonnegative
+  weights on primes in a class detects a prime in the corresponding half-open interval.
+* `Chebyshev.primeCountAP_lt_iff_exists_prime`: the prime count increases strictly between
+  two cutoffs exactly when there is a prime of the class in that interval.
 * `Chebyshev.sum_psiAP_smul`: `∑_a ψ(x; q, a) • f(a) = ∑_{n ≤ x} Λ(n) • f(n)`.
 * `Chebyshev.psiAP_zero_of_prime`, `Chebyshev.thetaAP_zero_of_prime`,
   `Chebyshev.primeCountAP_zero_of_prime`: the zero class modulo a prime `p`.
@@ -135,19 +139,29 @@ theorem thetaAP_mono (q : ℕ) (a : ZMod q) : Monotone (thetaAP q a) := fun _ _ 
   sum_le_sum_of_subset_of_nonneg (filter_subset_filter _ <| Nat.primesLE_mono <| Nat.floor_mono hxy)
     fun p _ _ ↦ Real.log_natCast_nonneg p
 
-/-- A strict increase of the Chebyshev prime sum detects a prime in the half-open interval. -/
-theorem exists_prime_of_thetaAP_lt {q : ℕ} {a : ZMod q} {x y : ℝ}
-    (h : thetaAP q a x < thetaAP q a y) :
+/-- For weights nonnegative on primes, a strict increase of the sum over primes of the class `a`
+between `x` and `y` detects a prime of that class in `(x, y]`. -/
+theorem exists_prime_of_sum_filter_primesLE_lt {q : ℕ} {a : ZMod q} {x y : ℝ} {w : ℕ → ℝ}
+    (hw : ∀ p : ℕ, p.Prime → 0 ≤ w p)
+    (h : (∑ p ∈ Nat.primesLE ⌊x⌋₊ with ((p : ℕ) : ZMod q) = a, w p) <
+      ∑ p ∈ Nat.primesLE ⌊y⌋₊ with ((p : ℕ) : ZMod q) = a, w p) :
     ∃ p : ℕ, p.Prime ∧ (p : ZMod q) = a ∧ (p : ℝ) ∈ Set.Ioc x y := by
   classical
   by_contra! hnone
   apply h.not_ge
-  rw [thetaAP_def, thetaAP_def]
-  refine sum_le_sum_of_subset_of_nonneg (fun p hp ↦ ?_) fun p _ _ ↦ Real.log_natCast_nonneg p
+  refine sum_le_sum_of_subset_of_nonneg (fun p hp ↦ ?_) fun p hp _ ↦
+    hw p (Nat.mem_primesLE.mp (mem_filter.mp hp).1).2
   obtain ⟨⟨hpy, hpP⟩, hpa⟩ := mem_filter.mp hp |>.imp_left Nat.mem_primesLE.mp
   have hy := (Nat.le_floor_iff' hpP.ne_zero).mp hpy
   have hx := le_of_not_gt fun hpx ↦ hnone p hpP hpa ⟨hpx, hy⟩
   exact mem_filter.mpr ⟨Nat.mem_primesLE.mpr ⟨(Nat.le_floor_iff' hpP.ne_zero).mpr hx, hpP⟩, hpa⟩
+
+/-- A strict increase of the Chebyshev prime sum detects a prime in the half-open interval. -/
+theorem exists_prime_of_thetaAP_lt {q : ℕ} {a : ZMod q} {x y : ℝ}
+    (h : thetaAP q a x < thetaAP q a y) :
+    ∃ p : ℕ, p.Prime ∧ (p : ZMod q) = a ∧ (p : ℝ) ∈ Set.Ioc x y := by
+  rw [thetaAP_def, thetaAP_def] at h
+  exact exists_prime_of_sum_filter_primesLE_lt (fun p _ ↦ Real.log_natCast_nonneg p) h
 
 theorem primeCountAP_mono (q : ℕ) (a : ZMod q) : Monotone (primeCountAP q a) := fun _ _ hxy ↦
   card_le_card <| filter_subset_filter _ <| Nat.primesLE_mono <| Nat.floor_mono hxy
@@ -167,6 +181,28 @@ theorem card_filter_primesLE_sdiff_eq_primeCountAP_sub (q : ℕ) (a : ZMod q) {x
     tauto
   rw [hfilter, primeCountAP_def, primeCountAP_def]
   exact cast_card_sdiff (filter_subset_filter _ (Nat.primesLE_mono (Nat.floor_mono hxy)))
+
+/-- The prime count in the class `a` increases strictly from `x` to `y` exactly when
+some prime of that class lies in `(x, y]`. -/
+theorem primeCountAP_lt_iff_exists_prime {q : ℕ} {a : ZMod q} {x y : ℝ} :
+    primeCountAP q a x < primeCountAP q a y ↔
+      ∃ p : ℕ, p.Prime ∧ (p : ZMod q) = a ∧ (p : ℝ) ∈ Set.Ioc x y := by
+  constructor
+  · intro h
+    apply exists_prime_of_sum_filter_primesLE_lt (w := fun _ ↦ 1) (fun _ _ ↦ zero_le_one)
+    rw [Finset.sum_const, Finset.sum_const, nsmul_one, nsmul_one,
+      ← primeCountAP_def, ← primeCountAP_def]
+    exact Nat.cast_lt.mpr h
+  · rintro ⟨p, hpP, hpa, hpL, hpR⟩
+    have hpRight : p ∈ Nat.primesLE ⌊y⌋₊ :=
+      Nat.mem_primesLE.mpr ⟨(Nat.le_floor_iff' hpP.ne_zero).mpr hpR, hpP⟩
+    have hpLeft : p ∉ Nat.primesLE ⌊x⌋₊ := fun hp ↦
+      hpL.not_ge ((Nat.le_floor_iff' hpP.ne_zero).mp (Nat.mem_primesLE.mp hp).1)
+    have hcard := card_filter_primesLE_sdiff_eq_primeCountAP_sub q a (hpL.le.trans hpR)
+    have hpDiff : p ∈ {r ∈ Nat.primesLE ⌊y⌋₊ \ Nat.primesLE ⌊x⌋₊ | ((r : ℕ) : ZMod q) = a} :=
+      mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hpRight, hpLeft⟩, hpa⟩
+    have hpos := (Nat.cast_pos (α := ℝ)).mpr (card_pos.mpr ⟨p, hpDiff⟩)
+    exact Nat.cast_lt.mp (sub_pos.mp (hcard ▸ hpos))
 
 /-! ### Comparison with the unrestricted functions -/
 
