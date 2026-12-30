@@ -203,10 +203,10 @@ theorem isIso_affineBranchContraction_morphismRestrict_compl_zeroLocus_ker :
   have hV : V = affineBranchContraction εA εB ⁻¹ᵁ U := by
     rw [affineBranchContraction_def]
     apply TopologicalSpace.Opens.ext
-    change _ = PrimeSpectrum.comap (branchContractionAlgHom εA εB : A →+* εA.pullback εB) ⁻¹'
-      (PrimeSpectrum.zeroLocus (RingHom.ker (εA : A →+* R)))ᶜ
-    rw [Set.preimage_compl, preimage_comap_branchContractionAlgHom_zeroLocus_ker]
-    rfl
+    rw [Scheme.Hom.coe_preimage, funext (Spec.map_apply _)]
+    rw [CommRingCat.hom_ofHom]
+    exact (Set.preimage_compl.trans
+      (congrArg Set.compl (preimage_comap_branchContractionAlgHom_zeroLocus_ker εA εB))).symm
   rw [hV] at hrest
   have hcomp : IsIso ((i ≫ affineBranchContraction εA εB) ∣_ U) := by
     rw [SpecMap_pullbackFst_comp_affineBranchContraction]
