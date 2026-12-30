@@ -186,7 +186,7 @@ theorem residueDegree_ne_zero_of_isPullback {X' Y' : Scheme.{u}} {g' : X' ⟶ X}
     g.residueDegree (f' x') ≠ 0 := by
   let x := g' x'
   let p : g.fiber (f x) ⟶ Spec (.of (Y.residueField (f x))) := g.fiberToSpecResidueField (f x)
-  have : LocallyOfFiniteType p := inferInstanceAs (LocallyOfFiniteType (pullback.snd _ _))
+  have : LocallyOfFiniteType p := g.locallyOfFiniteType_fiberToSpecResidueField (f x)
   -- The fibre of `g'` over `x` is the base change of the fibre of `g` to the residue field of `x`.
   let h : g'.fiber x ⟶ g.fiber (f x) := H.flip.toCommSq.fiberBaseChangeMap x
   let w : g'.fiber x := g'.asFiber x'
@@ -194,31 +194,20 @@ theorem residueDegree_ne_zero_of_isPullback {X' Y' : Scheme.{u}} {g' : X' ⟶ X}
     H.flip.toCommSq.fiberι_fiberBaseChangeMap_apply x z
   have hx' : g'.fiberι x w = x' := g'.fiberι_asFiber x'
   -- The point `x'` is generic in its fibre under `f'`, hence in the smaller fibre under `h`.
-  have hgen : h.IsFiberGenericPoint w :=
-    (h.isFiberGenericPoint_iff_forall_specializes w).mpr fun z hz hzw ↦
-      (g'.fiberι x).isEmbedding.injective <| hx'.symm ▸
-        (f'.isFiberGenericPoint_iff_forall_specializes x').mp
-          (isFiberGenericPoint_of_pullbackMultiplicity_ne_zero f' hm) _
-          (by rw [← hι, hz, hι, hx']) (hx' ▸ hzw.map (g'.fiberι x).continuous)
+  have hgen : h.IsFiberGenericPoint w := by
+    have := Scheme.Hom.IsFiberGenericPoint.comp (f := g'.fiberι x) (g := f') (x := w)
+      (hx'.symm ▸ isFiberGenericPoint_of_pullbackMultiplicity_ne_zero f' hm)
+      ((g'.fiberι x).isFiberGenericPoint_of_isPreimmersion w)
+    rw [← H.flip.toCommSq.fiberBaseChangeMap_comp_fiberι x] at this
+    exact this.of_comp
   -- The point `w` is closed in the fibre of `g'`, so `h w` is closed in the fibre of `g`.
-  have hw : Order.height w = 0 := by
-    let K : Type u := X.residueField x
-    let p' : g'.fiber x ⟶ Spec (.of K) := g'.fiberToSpecResidueField x
-    have : LocallyOfFiniteType p' :=
-      MorphismProperty.of_isPullback (H.flip.isPullback_fiberBaseChangeMap x) ‹_›
-    let _ : (g'.fiber x).Over (Spec (.of K)) := ⟨p'⟩
-    let _ : (Spec (.of K)).Over (Spec (.of K)) := ⟨𝟙 _⟩
-    have : LocallyOfFiniteType (g'.fiber x ↘ Spec (.of K)) := ‹LocallyOfFiniteType p'›
-    have : LocallyOfFiniteType (Spec (.of K) ↘ Spec (.of K)) :=
-      inferInstanceAs (LocallyOfFiniteType (𝟙 _))
-    have : p'.IsOver (Spec (.of K)) := ⟨Category.comp_id _⟩
-    have hd' : p'.residueDegree w ≠ 0 := by
-      rwa [Scheme.Hom.residueDegree_eq_of_comp_eq (g'.fiber_fac x).symm, hx']
-    rw [← height_apply_eq_height_of_residueDegree_ne_zero K p' hd']
-    exact Scheme.height_eq_zero_iff_isClosed_singleton.mpr (isClosed_discrete _)
+  have hw : IsClosed {w} :=
+    (g'.fiberToSpecResidueField x).isClosed_singleton_of_residueDegree_ne_zero
+      (isClosed_discrete _) (by
+        rwa [Scheme.Hom.residueDegree_eq_of_comp_eq (g'.fiber_fac x).symm, hx'])
   have hhw : Order.height (h w) = 0 :=
     (height_eq_height_of_isPullback_of_field (p := p)
-      (H.flip.isPullback_fiberBaseChangeMap x) hgen).symm.trans hw
+      (H.flip.isPullback_fiberBaseChangeMap x) hgen).symm.trans (Scheme.height_of_isClosed hw)
   have := p.residueDegree_ne_zero_of_isClosed
     (Scheme.height_eq_zero_iff_isClosed_singleton.mp hhw)
   rwa [Scheme.Hom.residueDegree_eq_of_comp_eq (g.fiber_fac (f x)).symm, hι, hx'] at this

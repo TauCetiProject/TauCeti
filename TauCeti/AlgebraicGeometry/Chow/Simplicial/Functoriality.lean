@@ -302,13 +302,6 @@ theorem simplicialCycleModulePullback_comp_simplicialCycleModuleMap {W : Scheme.
             congrArg ((simplicialCycleModulePullback k f e rfl).app (op ⦋n⦌))
               (simplicialCycleModuleMap_app_apply k g α).symm
 
-/-- A multiple of the identity of a simplicial abelian group multiplies its simplices. -/
-private lemma nsmul_id_app_apply {M : SimplicialObject (ModuleCat.{u} ℤ)} (d : ℕ)
-    (m : SimplexCategoryᵒᵖ) (a : M.obj m) : (d • 𝟙 M).app m a = d • a := by
-  rw [NatTrans.app_nsmul, NatTrans.id_app]
-  exact (LinearMap.congr_fun (ModuleCat.hom_nsmul d (𝟙 (M.obj m))) a).trans
-    (by rw [LinearMap.smul_apply, ModuleCat.hom_id, LinearMap.id_apply])
-
 /-- **The degree formula.** For `f : Y ⟶ X` finite and flat of constant degree `d`, pulling back
 simplicial cycles along `f` and pushing them forward again is multiplication by `d`. This applies to
 the base changes of the morphism of spectra of a field extension of degree `d`, separable or not. -/
@@ -325,8 +318,10 @@ theorem simplicialCycleModulePullback_comp_simplicialCycleModuleMap_of_finrank_e
   refine (congrArg Subtype.val (simplicialCycleModuleMap_app_apply k f β)).trans ?_
   rw [coe_simplicialCyclesMap, hβ, ← coe_simplicialCyclesMap]
   refine (coe_simplicialCyclesMap_simplicialCyclesPullback_of_finrank_eq f hd α).trans ?_
+  have hid : ((d • 𝟙 (simplicialCycleModule k X j)).app (op ⦋n⦌)).hom = d • LinearMap.id := by
+    rw [NatTrans.app_nsmul, NatTrans.id_app, ModuleCat.hom_nsmul, ModuleCat.hom_id]
   exact (AddSubgroup.coe_nsmul _ α d).symm.trans
-    (congrArg Subtype.val (nsmul_id_app_apply (M := simplicialCycleModule k X j) d (op ⦋n⦌) α).symm)
+    (congrArg Subtype.val (LinearMap.congr_fun hid α).symm)
 
 /-- **The degree formula for a field extension.** Let `K` be a finite extension of `k`, separable or
 not, and let `f : Y ⟶ X` be the projection of the base change `Y` of `X` to `K`. Pulling back

@@ -240,9 +240,10 @@ theorem height_eq_height_of_isPullback_of_field {K L : Type u} [Field K] [Field 
   -- Replace `V` by the closure of `h w`, so that both points become generic points.
   let i := (Scheme.IdealSheafData.vanishingIdeal
     ⟨closure {h w}, isClosed_closure⟩).subschemeι
-  have hi (v : V) : v ∈ Set.range i ↔ h w ⤳ v :=
-    Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_closure_singleton_iff (h w) v
-  obtain ⟨z, hz⟩ : ∃ z, i z = h w := (hi (h w)).mpr specializes_rfl
+  let z := genericPoint (Scheme.IdealSheafData.vanishingIdeal
+    ⟨closure {h w}, isClosed_closure⟩).subscheme
+  have hz : i z = h w :=
+    Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton (h w)
   obtain ⟨t, ht, htz⟩ :=
     Scheme.exists_preimage_of_isPullback (IsPullback.of_hasPullback h i) w z hz.symm
   have H' : IsPullback (pullback.snd h i) (pullback.fst h i ≫ p') (i ≫ p) (Spec.map φ) :=
@@ -250,21 +251,15 @@ theorem height_eq_height_of_isPullback_of_field {K L : Type u} [Field K] [Field 
   have : LocallyOfFiniteType (pullback.fst h i ≫ p') :=
     MorphismProperty.of_isPullback H' inferInstance
   have hgen : (i ≫ p).IsFiberGenericPoint z :=
-    ((i ≫ p).isFiberGenericPoint_iff_forall_specializes z).mpr fun z' _ hz' ↦
-      (hz'.antisymm <| i.isEmbedding.isInducing.specializes_iff.mp <| by
-        rw [hz]
-        exact (hi (i z')).mp ⟨z', rfl⟩).eq
+    (Scheme.Hom.isFiberGenericPoint_iff_forall_specializes _ z).mpr fun z' _ hz' ↦
+      (hz'.antisymm (genericPoint_specializes z')).eq
+  have hsnd : (pullback.snd h i).IsFiberGenericPoint t :=
+    (Scheme.Hom.isFiberGenericPoint_iff_of_isPullback (IsPullback.of_hasPullback h i) t).mpr
+      (ht.symm ▸ hw)
   have hgen' : (pullback.fst h i ≫ p').IsFiberGenericPoint t := by
-    refine (Scheme.Hom.isFiberGenericPoint_iff_forall_specializes _ t).mpr fun t' _ ht' ↦ ?_
-    have h1 := ht'.map (pullback.fst h i).continuous
-    have h2 := ht'.map (pullback.snd h i).continuous
-    rw [ht] at h1
-    rw [htz] at h2
-    have hs : pullback.snd h i t' = z :=
-      ((i ≫ p).isFiberGenericPoint_iff_forall_specializes z).mp hgen _ (Subsingleton.elim _ _) h2
-    refine (pullback.fst h i).isEmbedding.injective <| Eq.trans ?_ ht.symm
-    refine (h.isFiberGenericPoint_iff_forall_specializes w).mp hw _ ?_ h1
-    rw [← Scheme.Hom.comp_apply, pullback.condition, Scheme.Hom.comp_apply, hs, hz]
+    have := Scheme.Hom.IsFiberGenericPoint.comp (htz.symm ▸ hgen) hsnd
+    rw [H'.w] at this
+    exact this.of_comp
   have hd := IsPullback.topologicalKrullDimAt_eq_of_field (K := K) (L := L) H' t
   rw [topologicalKrullDimAt_eq_height_of_isFiberGenericPoint _ hgen', htz,
     topologicalKrullDimAt_eq_height_of_isFiberGenericPoint _ hgen,

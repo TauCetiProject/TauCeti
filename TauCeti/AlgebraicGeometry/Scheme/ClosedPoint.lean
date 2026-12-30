@@ -40,6 +40,8 @@ points of height zero.
   finite;
 * `AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed`: hence the residue degree
   `[κ(x) : κ(f x)]` at a closed point is finite and nonzero;
+* `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_residueDegree_ne_zero`: conversely, a point of
+  finite residue degree over a closed point is closed;
 * `AlgebraicGeometry.Scheme.Hom.eval₂_residueField_map_eq_zero_imp_eq_zero_of_isClosed`: for a
   morphism `s : Spec V ⟶ Y` from a local ring whose centre is closed and `π : Y ⟶ X` locally of
   finite type, an element of `κ(V)` transcendental over the residue field of the centre of
@@ -107,6 +109,40 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed
     {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFiniteType f] {x : X} (hx : IsClosed {x}) :
     f.residueDegree x ≠ 0 :=
   (f.residueDegree_ne_zero_iff x).mpr (f.finite_residueFieldMap_of_isClosed hx)
+
+/-- If `f x` is a closed point and the residue field extension `κ(f x) ⟶ κ(x)` is finite, then `x`
+is a closed point. No finiteness of `f` is needed. For a scheme over a field `k` this says that
+points of finite degree over `k` are closed. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_residueDegree_ne_zero
+    {X Y : Scheme.{u}} (f : X ⟶ Y) {x : X} (hfx : IsClosed {f x}) (hx : f.residueDegree x ≠ 0) :
+    IsClosed {x} := by
+  have := isClosed_singleton_iff_isClosedImmersion.mp hfx
+  have : IsFinite (Spec.map (f.residueFieldMap x)) :=
+    (IsFinite.SpecMap_iff _).mpr ((f.residueDegree_ne_zero_iff x).mp hx)
+  refine isClosed_of_closure_subset fun z hz ↦ ?_
+  -- In an affine open neighbourhood `U` of a specialization `z` of `x`, the point `x` is closed,
+  -- because `Spec κ(x) ⟶ U` is finite: its composite with the separated `U ⟶ Y` is.
+  obtain ⟨_, ⟨(U : X.Opens), hU, rfl⟩, hzU, -⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ z) isOpen_univ
+  have hxU : x ∈ U := (specializes_iff_mem_closure.mpr hz).mem_open U.isOpen hzU
+  have : IsAffine U := hU
+  let j : Spec (X.residueField x) ⟶ U := IsOpenImmersion.lift U.ι (X.fromSpecResidueField x)
+    (by simpa [X.range_fromSpecResidueField] using hxU)
+  have hj : j ≫ U.ι = X.fromSpecResidueField x := IsOpenImmersion.lift_fac _ _ _
+  have : IsFinite (j ≫ U.ι ≫ f) := by
+    rw [reassoc_of% hj, ← f.SpecMap_residueFieldMap_fromSpecResidueField x]
+    infer_instance
+  have : IsFinite j := IsFinite.of_comp j (U.ι ≫ f)
+  have hr : Set.range j = {⟨x, hxU⟩} := by
+    refine Set.eq_singleton_iff_nonempty_unique_mem.mpr ⟨Set.range_nonempty _, ?_⟩
+    rintro _ ⟨s, rfl⟩
+    refine Subtype.ext ?_
+    change U.ι (j s) = x
+    rw [← Scheme.Hom.comp_apply, hj, X.fromSpecResidueField_apply]
+  have hc : IsClosed {(⟨x, hxU⟩ : U)} := hr ▸ j.isClosedMap.isClosed_range
+  have hs : (⟨x, hxU⟩ : U) ⤳ ⟨z, hzU⟩ :=
+    Topology.IsInducing.subtypeVal.specializes_iff.mp (specializes_iff_mem_closure.mpr hz)
+  exact congrArg Subtype.val (hs.mem_closed hc rfl)
 
 open IsLocalRing in
 /-- Let `π : Y ⟶ X` be locally of finite type and let the centre `z` of `s' : Spec V ⟶ Y` be a
