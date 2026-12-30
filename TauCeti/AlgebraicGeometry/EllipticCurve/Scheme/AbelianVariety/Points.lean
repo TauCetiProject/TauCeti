@@ -50,16 +50,15 @@ namespace WeierstrassCurve
 variable {K : Type u} [Field K] (W : WeierstrassCurve K) [W.IsElliptic]
   (L : Type u) [Field L] [Algebra K L] [DecidableEq L]
 
-/-- The construction of `toAbelianVarietyPointsEquiv`, on the curve `W.map (algebraMap K L)`: its
-points are the sections of its projective model, which is the base change of that of `W`.
-
-The curve `W⁄L` is `W.map (algebraMap K L)` by definition of `WeierstrassCurve.baseChange`, but `rw`
-does not see this. The lemmas on projective models are about `W.map (algebraMap K L)`, so the
-construction and the computation of its underlying morphism are done for this form of the curve. -/
-private def mapPointsEquiv :
-    (W.map (algebraMap K L)).toAffine.Point ≃+ W.toAbelianVariety.Points L :=
+/-- **The points of an elliptic curve over an extension `L` of `K` are the points of its abelian
+variety**: the point with coordinates `P` corresponds to the morphism `Spec L ⟶ projModel W` with
+these homogeneous coordinates. -/
+def toAbelianVarietyPointsEquiv : (W⁄L).toAffine.Point ≃+ W.toAbelianVariety.Points L :=
   have : IsMonHom (eqToIso W.toAbelianVariety_toOver.symm).hom :=
     W.isMonHom_eqToHom_toAbelianVariety_toOver_symm
+  -- The points of `W⁄L` are the sections of its projective model, which is the base change of that
+  -- of `W`. The lemmas on projective models are about `W.map (algebraMap K L)`, which is `W⁄L` by
+  -- definition of `WeierstrassCurve.baseChange`.
   MulEquiv.toAdditiveRight (((W.map (algebraMap K L)).projModelPointsMulEquiv.symm.trans
     (Over.sectionsMulEquivOfIsPullback (G := Over.mk W.projModelOver)
       (G' := Over.mk (W.map (algebraMap K L)).projModelOver)
@@ -67,28 +66,6 @@ private def mapPointsEquiv :
         rw [mul_projModelOver_left, mul_projModelOver_left]
         exact W.additionMorphism_projModelBaseChange (algebraMap K L)))).trans
       (Hom.mulEquivCongrRight (eqToIso W.toAbelianVariety_toOver.symm) _))
-
-variable {L} in
-private theorem toMul_mapPointsEquiv_left (P : (W.map (algebraMap K L)).toAffine.Point) :
-    (W.mapPointsEquiv L P).toMul.left =
-      ((W.map (algebraMap K L)).projModelPointsEquiv.symm P).val ≫
-        W.projModelBaseChange (algebraMap K L) ≫ eqToHom W.toAbelianVariety_toScheme.symm := by
-  -- by definition of `mapPointsEquiv`
-  have h : (W.mapPointsEquiv L P).toMul =
-      Over.sectionsMulEquivOfIsPullback (G := Over.mk W.projModelOver)
-        (G' := Over.mk (W.map (algebraMap K L)).projModelOver)
-        (W.isPullback_projModelBaseChange (algebraMap K L)) _
-        ((W.map (algebraMap K L)).projModelPointsMulEquiv.symm (.ofAdd P)) ≫
-      eqToHom W.toAbelianVariety_toOver.symm := rfl
-  rw [h, Over.comp_left, Over.sectionsMulEquivOfIsPullback_apply_left,
-    projModelPointsMulEquiv_symm_apply_left, Over.eqToHom_left, Category.assoc, toAdd_ofAdd]
-
-/-- **The points of an elliptic curve over an extension `L` of `K` are the points of its abelian
-variety**: the point with coordinates `P` corresponds to the morphism `Spec L ⟶ projModel W` with
-these homogeneous coordinates. -/
-def toAbelianVarietyPointsEquiv : (W⁄L).toAffine.Point ≃+ W.toAbelianVariety.Points L :=
-  -- `W⁄L` is `W.map (algebraMap K L)` by definition of `WeierstrassCurve.baseChange`
-  W.mapPointsEquiv L
 
 variable {L}
 
@@ -98,9 +75,28 @@ projective model of `W⁄L` with the coordinates of `P`, projected to the projec
 theorem toMul_toAbelianVarietyPointsEquiv_left (P : (W⁄L).toAffine.Point) :
     (W.toAbelianVarietyPointsEquiv L P).toMul.left =
       ((W⁄L).projModelPointsEquiv.symm P).val ≫ W.projModelBaseChange (algebraMap K L) ≫
-        eqToHom W.toAbelianVariety_toScheme.symm :=
-  -- `W⁄L` is `W.map (algebraMap K L)` by definition of `WeierstrassCurve.baseChange`
-  W.toMul_mapPointsEquiv_left P
+        eqToHom W.toAbelianVariety_toScheme.symm := by
+  have : IsMonHom (eqToIso W.toAbelianVariety_toOver.symm).hom :=
+    W.isMonHom_eqToHom_toAbelianVariety_toOver_symm
+  -- `Hom.mulEquivCongrRight` is defined through the Yoneda embedding; it is postcomposition
+  have h (x) : Hom.mulEquivCongrRight (eqToIso W.toAbelianVariety_toOver.symm)
+      (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L)))) x =
+        x ≫ (eqToIso W.toAbelianVariety_toOver.symm).hom :=
+    (Hom.mulEquivCongrRight_apply (eqToIso W.toAbelianVariety_toOver.symm) _ x).trans <|
+      (DFunLike.congr_fun (MonCat.hom_ofHom _) x).trans
+        (IsMonHom.monoidHom_apply (eqToIso W.toAbelianVariety_toOver.symm).hom _ x)
+  -- `W⁄L` is `W.map (algebraMap K L)` by definition of `WeierstrassCurve.baseChange`, and
+  -- `toAbelianVarietyPointsEquiv` is a composite of equivalences
+  change (W.map (algebraMap K L)).toAffine.Point at P
+  change (Hom.mulEquivCongrRight (eqToIso W.toAbelianVariety_toOver.symm) _
+      (Over.sectionsMulEquivOfIsPullback (G := Over.mk W.projModelOver)
+        (G' := Over.mk (W.map (algebraMap K L)).projModelOver)
+        (W.isPullback_projModelBaseChange (algebraMap K L)) _
+        ((W.map (algebraMap K L)).projModelPointsMulEquiv.symm (.ofAdd P)))).left =
+    ((W.map (algebraMap K L)).projModelPointsEquiv.symm P).val ≫
+      W.projModelBaseChange (algebraMap K L) ≫ eqToHom W.toAbelianVariety_toScheme.symm
+  rw [h, eqToIso.hom, Over.comp_left, Over.sectionsMulEquivOfIsPullback_apply_left,
+    projModelPointsMulEquiv_symm_apply_left, Over.eqToHom_left, Category.assoc, toAdd_ofAdd]
 
 variable {M : Type u} [Field M] [Algebra K M] [DecidableEq M]
 
