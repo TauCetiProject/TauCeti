@@ -16,8 +16,8 @@ public import TauCeti.RingTheory.Invariant.Twisted
   `f = -f`.
 * For the coboundary `c g = g • u / u` of `u = (1, 2)` on `ℚ × ℚ`, under all ring automorphisms
   (among them the swap of the factors), the twisted invariants are the invariant multiples of
-  `u⁻¹ = (1, 1/2)`; the diagonal element `(1, 1)` is not one of them, since the swap multiplies
-  it by `u / σ u = (1/2, 2)`.
+  `u⁻¹ = (1, 1/2)`; the diagonal element `(1, 1)` is not one of them, since the swap fixes it,
+  while twisted invariance would require it to be multiplied by `u / σ u = (1/2, 2)`.
 * The change-of-level comparison with the trivial twist sends `(1, 1/2)` to `(1, 1)`: it is
   multiplication by `u`, not division.
 -/
@@ -48,7 +48,7 @@ theorem smul_inv_u (g : RingAut (ℚ × ℚ)) :
     rw [c, mul_inv_rev, inv_inv, mul_right_comm, mul_inv_cancel, one_mul]
   rw [← Units.val_mul, h, Units.coe_map_inv, RingAut.smul_def, MonoidHom.coe_ofClass]
 
-/-- The twisted invariants of the coboundary of `u` are spanned by `u⁻¹ = (1, 1/2)`. -/
+/-- The inverse `u⁻¹ = (1, 1/2)` is a twisted invariant of the coboundary of `u`. -/
 theorem mem_twistedInvariants_c : ((1 : ℚ), (1 / 2 : ℚ)) ∈ twistedInvariants c := by
   rw [twistedInvariants_eq_span_singleton smul_inv_u]
   exact Submodule.subset_span rfl
@@ -64,12 +64,12 @@ example : ((1 : ℚ), (1 : ℚ)) ∉ twistedInvariants c := by
 /-- The change-of-level comparison from the coboundary of `u` to the trivial twist, with the
 identity as change of level, is multiplication by `u`: it sends `(1, 1/2)` to `(1, 1)`. -/
 example :
-    ((twistedInvariantsInflationEquiv ℤ (q := MonoidHom.id (RingAut (ℚ × ℚ)))
+    ((twistedInvariantsChangeOfLevelEquiv ℤ (q := MonoidHom.id (RingAut (ℚ × ℚ)))
       (i := AlgHom.id ℤ (ℚ × ℚ)) (c₀ := 1) (u := u) Function.surjective_id Function.injective_id
       (fun _ _ ↦ rfl) (fun z _ ↦ ⟨z, rfl⟩)
       (fun g ↦ by simp [c, RingAut.smul_def]) ⟨_, mem_twistedInvariants_c⟩ :
         ℚ × ℚ)) = (1, 1) := by
-  have h := apply_twistedInvariantsInflationEquiv_apply (A := ℤ)
+  have h := apply_twistedInvariantsChangeOfLevelEquiv_apply (A := ℤ)
     (q := MonoidHom.id (RingAut (ℚ × ℚ))) (i := AlgHom.id ℤ (ℚ × ℚ)) (c₀ := 1) (u := u)
     Function.surjective_id Function.injective_id (fun _ _ ↦ rfl) (fun z _ ↦ ⟨z, rfl⟩)
     (fun g ↦ by simp [c, RingAut.smul_def]) ⟨_, mem_twistedInvariants_c⟩

@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.Module.Projective.RestrictScalars
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Invariant.Free
+import TauCeti.RingTheory.Spectrum.Prime.Rank.BaseChange
 
 /-!
 # Twisted invariants of a group acting on a commutative ring
@@ -30,7 +31,7 @@ The file proves the two algebraic comparisons behind the local structure of thes
   embedded in `C` by `i`, with the quotient action of `H`. If `c g * u = g • u * i (c₀ (q g))`
   for a unit `u` of `C` and a function `c₀ : H → Bˣ`, then `z ↦ z * u` identifies the
   `c`-twisted invariants of `C` with the `c₀`-twisted invariants of `B`
-  (`TauCeti.twistedInvariantsInflationEquiv`). No cocycle condition is needed for this.
+  (`TauCeti.twistedInvariantsChangeOfLevelEquiv`). No cocycle condition is needed for this.
 * *Finite-level lines.* For a free action of a finite group `G` on `B`, that is when `B` is a
   finite étale `G`-torsor over `Bᴳ` (`TauCeti.Algebra.isFiniteEtaleTorsor_iff`), and a cocycle `c`,
   the twisted invariants descend the free line: `B ⊗[Bᴳ] (twistedInvariants c) ≃ B`
@@ -41,7 +42,7 @@ The file proves the two algebraic comparisons behind the local structure of thes
 ## Main definitions
 
 * `TauCeti.twistedInvariants`: the `Rᴳ`-submodule of `c`-twisted invariants of `R`.
-* `TauCeti.twistedInvariantsInflationEquiv`: the change-of-level comparison, multiplication
+* `TauCeti.twistedInvariantsChangeOfLevelEquiv`: the change-of-level comparison, multiplication
   by `u`.
 * `TauCeti.baseChangeTwistedInvariantsEquiv`: the descent isomorphism
   `B ⊗[Bᴳ] (twistedInvariants c) ≃ₗ[B] B`, `b ⊗ f ↦ b * f`.
@@ -49,6 +50,8 @@ The file proves the two algebraic comparisons behind the local structure of thes
 ## Main results
 
 * `TauCeti.twistedInvariants_one`: the untwisted invariants are the fixed subring.
+* `TauCeti.map_one_of_mul_smul_cocycle`: a cocycle `c (g * h) = c g * g • c h` is trivial at the
+  identity.
 * `TauCeti.twistedInvariants_eq_span_singleton`: a unit eigenvector spans the twisted invariants.
 * `TauCeti.finite_twistedInvariants`, `TauCeti.projective_twistedInvariants`,
   `TauCeti.rankAtStalk_twistedInvariants`: for a free action of a finite group, the twisted
@@ -117,21 +120,19 @@ theorem twistedInvariants_eq_span_singleton {e : Rˣ}
   constructor
   · intro hf
     refine ⟨⟨(e⁻¹ : Rˣ) * f, fun g ↦ ?_⟩, ?_⟩
-    swap
-    · rw [Subring.smul_def, smul_eq_mul, mul_right_comm, Units.inv_mul, one_mul]
-    have hinv : g • ((e⁻¹ : Rˣ) : R) * (((c g)⁻¹ : Rˣ) * e) = 1 := by
-      rw [← he, ← smul_mul', Units.inv_mul, smul_one]
-    calc g • (((e⁻¹ : Rˣ) : R) * f) = g • ((e⁻¹ : Rˣ) : R) * (((c g)⁻¹ : Rˣ) * f) := by
-          rw [smul_mul', hf]
-      _ = g • ((e⁻¹ : Rˣ) : R) * (((c g)⁻¹ : Rˣ) * e) * ((e⁻¹ : Rˣ) * f) := by
-          rw [mul_assoc, mul_assoc, ← mul_assoc (e : R), Units.mul_inv, one_mul]
-      _ = ((e⁻¹ : Rˣ) : R) * f := by rw [hinv, one_mul]
+    · have hinv : g • ((e⁻¹ : Rˣ) : R) * (((c g)⁻¹ : Rˣ) * e) = 1 := by
+        rw [← he, ← smul_mul', Units.inv_mul, smul_one]
+      rw [smul_mul', hf]
+      linear_combination ((e⁻¹ : Rˣ) * f : R) * hinv -
+        (g • ((e⁻¹ : Rˣ) : R) * ((c g)⁻¹ : Rˣ) * f) * Units.mul_inv e
+    · rw [Subring.smul_def, smul_eq_mul]
+      linear_combination f * Units.inv_mul e
   · rintro ⟨a, rfl⟩ g
     rw [Subring.smul_def, smul_eq_mul, smul_mul', a.property g, he, mul_left_comm]
 
 end Defs
 
-section Inflation
+section ChangeOfLevel
 
 /-! ### Change of level -/
 
@@ -210,7 +211,7 @@ If `c g * u = g • u * i (c₀ (q g))` for a unit `u` of `C`, then multiplicati
 the `c`-twisted invariants of `C` with the `c₀`-twisted invariants of `B`, linearly over any
 ring `A` acting compatibly through both fixed rings. Neither `c` nor `c₀` needs to be a
 cocycle. -/
-noncomputable def twistedInvariantsInflationEquiv (hq : Function.Surjective q)
+noncomputable def twistedInvariantsChangeOfLevelEquiv (hq : Function.Surjective q)
     (hi : Function.Injective i) (hequiv : ∀ g b, i (q g • b) = g • i b)
     (hfixed : ∀ z : C, (∀ g, q g = 1 → g • z = z) → ∃ b, i b = z)
     (hc : ∀ g, (c g : C) * u = g • (u : C) * i (c₀ (q g))) :
@@ -219,29 +220,43 @@ noncomputable def twistedInvariantsInflationEquiv (hq : Function.Surjective q)
 
 /-- The inverse comparison is division by `u`. -/
 @[simp]
-theorem coe_twistedInvariantsInflationEquiv_symm_apply (hq : Function.Surjective q)
+theorem coe_twistedInvariantsChangeOfLevelEquiv_symm_apply (hq : Function.Surjective q)
     (hi : Function.Injective i) (hequiv : ∀ g b, i (q g • b) = g • i b)
     (hfixed : ∀ z : C, (∀ g, q g = 1 → g • z = z) → ∃ b, i b = z)
     (hc : ∀ g, (c g : C) * u = g • (u : C) * i (c₀ (q g)))
     (w : (twistedInvariants c₀).restrictScalars A) :
-    ((twistedInvariantsInflationEquiv A hq hi hequiv hfixed hc).symm w : C) =
+    ((twistedInvariantsChangeOfLevelEquiv A hq hi hequiv hfixed hc).symm w : C) =
       i w * ((u⁻¹ : Cˣ) : C) := by
-  simp [twistedInvariantsInflationEquiv, coe_divMap_apply]
+  simp [twistedInvariantsChangeOfLevelEquiv, coe_divMap_apply]
 
 /-- The change-of-level comparison is multiplication by `u`. -/
 @[simp]
-theorem apply_twistedInvariantsInflationEquiv_apply (hq : Function.Surjective q)
+theorem apply_twistedInvariantsChangeOfLevelEquiv_apply (hq : Function.Surjective q)
     (hi : Function.Injective i) (hequiv : ∀ g b, i (q g • b) = g • i b)
     (hfixed : ∀ z : C, (∀ g, q g = 1 → g • z = z) → ∃ b, i b = z)
     (hc : ∀ g, (c g : C) * u = g • (u : C) * i (c₀ (q g)))
     (z : (twistedInvariants c).restrictScalars A) :
-    i (twistedInvariantsInflationEquiv A hq hi hequiv hfixed hc z) = z * u := by
+    i (twistedInvariantsChangeOfLevelEquiv A hq hi hequiv hfixed hc z) = z * u := by
   have h := congrArg Subtype.val
-    ((twistedInvariantsInflationEquiv A hq hi hequiv hfixed hc).symm_apply_apply z)
-  rw [coe_twistedInvariantsInflationEquiv_symm_apply] at h
+    ((twistedInvariantsChangeOfLevelEquiv A hq hi hequiv hfixed hc).symm_apply_apply z)
+  rw [coe_twistedInvariantsChangeOfLevelEquiv_symm_apply] at h
   rw [← h, Units.inv_mul_cancel_right]
 
-end Inflation
+end ChangeOfLevel
+
+section Cocycle
+
+variable {G M : Type*} [Monoid G] [Monoid M] [MulAction G M]
+
+/-- A function `c : G → Mˣ` satisfying the cocycle law `c (g * h) = c g * g • c h` is trivial at
+the identity. -/
+theorem map_one_of_mul_smul_cocycle {c : G → Mˣ}
+    (hc : ∀ g h, (c (g * h) : M) = c g * g • (c h : M)) : c 1 = 1 := by
+  have h := hc 1 1
+  rw [one_smul, mul_one] at h
+  exact Units.ext (by simpa using (c 1).isUnit.mul_left_cancel (h.symm.trans (mul_one _).symm))
+
+end Cocycle
 
 section Line
 
@@ -275,13 +290,6 @@ private def equiv : TwistedLine c hc ≃ₗ[B] B := LinearEquiv.refl B B
 private theorem equiv_smul_fixedPoints (a : FixedPoints.subring B G) (f : TwistedLine c hc) :
     equiv (a • f) = (a : B) * equiv f := rfl
 
-/-- A cocycle is trivial at the identity. -/
-private theorem cocycle_one {c : G → Bˣ} (hc : ∀ g h, (c (g * h) : B) = c g * g • (c h : B)) :
-    c 1 = 1 := by
-  have h := hc 1 1
-  rw [one_smul, mul_one] at h
-  exact Units.ext (by simpa using (c 1).isUnit.mul_left_cancel (h.symm.trans (mul_one _).symm))
-
 private instance : SMul G (TwistedLine c hc) where
   smul g f := equiv.symm ((c g : B) * g • equiv f)
 
@@ -291,7 +299,7 @@ private theorem equiv_smul (g : G) (f : TwistedLine c hc) :
 private instance : DistribMulAction G (TwistedLine c hc) where
   smul := (· • ·)
   one_smul f := equiv.injective <| by
-    rw [equiv_smul, cocycle_one hc, Units.val_one, one_mul, one_smul]
+    rw [equiv_smul, map_one_of_mul_smul_cocycle hc, Units.val_one, one_mul, one_smul]
   mul_smul g h f := equiv.injective <| by
     rw [equiv_smul, equiv_smul, equiv_smul, smul_mul', mul_smul, hc, mul_assoc]
   smul_zero g := equiv.injective <| by rw [equiv_smul, map_zero, smul_zero, mul_zero]
@@ -350,11 +358,7 @@ private theorem bijective_liftBaseChange_subtype_twistedInvariants
     refine LinearMap.ext fun z ↦ ?_
     induction z using TensorProduct.inductionOn with
     | tmul b f =>
-      rw [LinearMap.liftBaseChange_tmul, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-        LinearEquiv.trans_apply, TensorProduct.AlgebraTensorModule.congr_tmul,
-        MulSemiringAction.baseChangeInvariantsEquiv_tmul, map_smul,
-        TwistedLine.equiv_coe_invariantsEquiv_symm, LinearEquiv.refl_apply,
-        Submodule.subtype_apply]
+      simp [e, TwistedLine.equiv_coe_invariantsEquiv_symm]
     | add x y hx hy => rw [map_add, map_add, hx, hy]
   rw [h]
   exact e.bijective
@@ -412,12 +416,10 @@ theorem rankAtStalk_twistedInvariants
   have := MulSemiringAction.faithfullyFlat (R := FixedPoints.subring B G) hG
   have := finite_twistedInvariants hG hc
   have := projective_twistedInvariants hG hc
-  ext p
-  obtain ⟨P, rfl⟩ := PrimeSpectrum.comap_surjective_of_faithfullyFlat
-    (A := FixedPoints.subring B G) (B := B) p
-  have : Nontrivial B := PrimeSpectrum.nonempty_iff_nontrivial.mp ⟨P⟩
-  rw [Pi.one_apply, ← Module.rankAtStalk_baseChange,
-    Module.rankAtStalk_eq_of_equiv (baseChangeTwistedInvariantsEquiv c hG hc)]
+  refine (Module.rankAtStalk_tensorProduct_eq_iff_of_comap_surjective (S := B)
+    PrimeSpectrum.comap_surjective_of_faithfullyFlat (n := 1)).mp <| funext fun P ↦ ?_
+  have : Nontrivial B := P.nontrivial
+  rw [Module.rankAtStalk_eq_of_equiv (baseChangeTwistedInvariantsEquiv c hG hc)]
   simp
 
 end Line
