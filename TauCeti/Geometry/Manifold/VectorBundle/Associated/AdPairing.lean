@@ -33,8 +33,8 @@ identifies it with the wedge along the fibre pairing of the corresponding sectio
   `κ X Y`.
 * `TauCeti.AssociatedBundle.adPairingSection_comm`: for a symmetric `κ`, the fibre pairing is
   symmetric.
-* `TauCeti.AssociatedBundle.adPairingSection_lie_swap`: for a symmetric `κ`, the fibre pairing of
-  `⁅x, z⁆` and `y` is antisymmetric in `x` and `y`.
+* `TauCeti.AssociatedBundle.adPairingSection_lie_swap`: the fibre pairing of `⁅x, z⁆` and `y` is
+  antisymmetric in `x` and `y`.
 * `TauCeti.AssociatedBundle.adPairing_val_apply`: `κ(η ∧ η')` is the pointwise wedge of the sections
   of `η` and `η'`.
 
@@ -107,17 +107,14 @@ theorem adPairingSection_comm (hκs : ∀ u v, κ u v = κ v u) {b : B}
   rw [adPairingSection_apply, adPairingSection_apply,
     bilinMap_comm (AdjointModule.adjointForm_comm hκs)]
 
-/-- **The fibre pairing of `ad(P)` is invariant under the bracket**: for a symmetric `κ`, the
-pairing of `⁅x, z⁆` and `y` is antisymmetric in `x` and `y`. -/
-theorem adPairingSection_lie_swap (hκs : ∀ u v, κ u v = κ v u) {b : B}
-    (x y z : AdjointBundle IG G P b) :
+/-- **The fibre pairing of `ad(P)` is invariant under the bracket**: the pairing of `⁅x, z⁆` and
+`y` is antisymmetric in `x` and `y`. -/
+theorem adPairingSection_lie_swap {b : B} (x y z : AdjointBundle IG G P b) :
     adPairingSection (IB := IB) P hκ b ⁅x, z⁆ y = -adPairingSection (IB := IB) P hκ b ⁅y, z⁆ x := by
-  rw [adPairingSection_apply, adPairingSection_apply]
   have hκG := AdjointModule.adjointForm_smul_smul hκ
-  have hsymm := bilinMap_comm (G := G) (P := P)
-    (AdjointModule.adjointForm_comm (I := IG) (G := G) hκs) b
-  rw [hsymm ⁅x, z⁆ y, hsymm ⁅y, z⁆ x, ← lie_skew x z, ← lie_skew y z, map_neg, map_neg,
-    ← AdjointBundle.bilinMap_lie_eq_neg_bilinMap_lie hκG z y x, hsymm ⁅z, y⁆ x, neg_neg]
+  rw [adPairingSection_apply, adPairingSection_apply,
+    AdjointBundle.bilinMap_lie_eq_neg_bilinMap_lie hκG x z y,
+    AdjointBundle.bilinMap_lie_eq_neg_bilinMap_lie hκG y z x, ← lie_skew x y, map_neg, neg_neg]
 
 /-- The pairing `κ(η ∧ η')` of tensorial one-forms is the pointwise wedge of their sections along
 the fibre pairing of `ad(P)` induced by `κ`. -/

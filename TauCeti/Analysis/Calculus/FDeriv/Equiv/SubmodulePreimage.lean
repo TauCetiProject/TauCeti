@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Linear
-import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
 
 /-!

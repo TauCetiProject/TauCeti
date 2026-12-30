@@ -305,10 +305,9 @@ private theorem exists_sobolevInfinitesimalAction_eq_neg (ξ : adTensorialForms 
   rw [LinearEquiv.apply_symm_apply, ContMDiffSection.clmApply_apply,
     ContMDiffSection.clmApply_apply, oneFormAction_apply, infinitesimalAction_adjointModule_apply]
 
-include hκs in
 /-- **The bracket with a section of `ad(P)` is infinitesimally symplectic on `H^s`.** For the linear
 map `T a = -[a, ξ]` given by a smooth section `ξ`, the form `Ω(T a, b)` is symmetric in `a` and `b`.
-Since `Ω` is antisymmetric, this says `Ω(T a, b) + Ω(a, T b) = 0`. -/
+When `κ` is symmetric, `Ω` is antisymmetric, and this says `Ω(T a, b) + Ω(a, T b) = 0`. -/
 theorem sobolevAtiyahBottForm_sobolevInfinitesimalAction_comm
     (ξ : adTensorialForms G P I₀ IG 0) (a b : B.sobolevSpace s) :
     sobolevAtiyahBottForm hκ o B hs (sobolevInfinitesimalAction B hs ξ a) b =
@@ -324,17 +323,16 @@ theorem sobolevAtiyahBottForm_sobolevInfinitesimalAction_comm
   rw [h, h', ContinuousLinearMap.map_neg₂, ContinuousLinearMap.map_neg₂,
     sobolevAtiyahBottForm_ofContMDiffSection, sobolevAtiyahBottForm_ofContMDiffSection,
     atiyahBottForm_apply, atiyahBottForm_apply]
-  -- The integrands agree at every point, since `κ` is symmetric and invariant under the bracket.
+  -- The integrands agree at every point, since `κ` is invariant under the bracket.
   refine congrArg (fun σ ↦ -integralTopForm o σ) (funext fun x ↦ ContinuousAlternatingMap.ext
     fun u ↦ ?_)
   have hu : u = ![u 0, u 1] := by ext i; fin_cases i <;> rfl
   rw [adPairing_val_apply, adPairing_val_apply, hu, wedgeOneSection_apply_apply,
     wedgeOneSection_apply_apply, hζ, hζ, hζ', hζ',
-    adPairingSection_lie_swap hκ hκs (adTensorialOneFormsEquivSection η x (u 0)),
-    adPairingSection_lie_swap hκ hκs (adTensorialOneFormsEquivSection η x (u 1))]
+    adPairingSection_lie_swap hκ (adTensorialOneFormsEquivSection η x (u 0)),
+    adPairingSection_lie_swap hκ (adTensorialOneFormsEquivSection η x (u 1))]
   ring
 
-include hκs in
 /-- For a smooth section `ξ` of `ad(P)` and the linear map `T a = -[a, ξ]`, the derivative at `a` of
 the quadratic function `a ↦ ½ Ω(T a, a)` on `H^s` is the contraction `Ω(T a, ·)` of the Atiyah–Bott
 form. **If `ξ` is parallel for a connection form `Θ`, this is the moment map equation** for the
@@ -349,7 +347,7 @@ theorem hasFDerivAt_sobolevStabilizerMoment (ξ : adTensorialForms G P I₀ IG 0
   have h := (sobolevAtiyahBottForm hκ o B hs ∘L
     sobolevInfinitesimalAction B hs ξ).hasFDerivAt_inv_two_smul_apply_self_of_symm (fun b c ↦ by
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-        sobolevAtiyahBottForm_sobolevInfinitesimalAction_comm hκ o B hs hκs]) a
+        sobolevAtiyahBottForm_sobolevInfinitesimalAction_comm hκ o B hs]) a
   rw [ContinuousLinearMap.comp_apply] at h
   refine h.congr_of_eventuallyEq (.of_forall fun b ↦ ?_)
   beta_reduce
