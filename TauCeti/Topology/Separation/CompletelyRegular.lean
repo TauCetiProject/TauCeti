@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.UrysohnsLemma
@@ -62,3 +63,9 @@ theorem Set.Finite.exists_continuousMap_injOn {X : Type u} [TopologicalSpace X] 
     continuous_pi fun p => (hf p).sub continuous_const⟩, funext fun p => sub_self _,
     fun a ha b hb hab => by_contra fun h =>
       hne ⟨(a, b), ha, hb, h⟩ (sub_left_inj.1 (congrFun hab ⟨(a, b), ha, hb, h⟩))⟩
+
+/-- Continuous scalar functions distinguish points of a Tychonoff space. -/
+theorem ContinuousMap.exists_apply_ne_of_ne {X 𝕜 : Type*} [TopologicalSpace X] [T35Space X]
+    [RCLike 𝕜] {x y : X} (h : x ≠ y) : ∃ f : C(X, 𝕜), f x ≠ f y := by
+  obtain ⟨f, hf, hne⟩ := separatesPoints_continuous_of_t35Space h
+  exact ⟨⟨fun t ↦ (f t : 𝕜), RCLike.continuous_ofReal.comp hf⟩, by simpa using hne⟩

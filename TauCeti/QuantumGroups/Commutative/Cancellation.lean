@@ -38,30 +38,26 @@ theorem dense_span_mul_comp_fst_iff :
     Dense (span 𝕜 {u : C(X × X, 𝕜) | ∃ f g : C(X, 𝕜),
       u = f.comp (fst * snd) * g.comp fst} : Set C(X × X, 𝕜)) ↔ IsLeftCancelMul X := by
   rw [dense_span_mul_comp_iff]
+  simp only [Function.Injective, Prod.forall, prod_eval, mul_apply, fst_apply, snd_apply,
+    Prod.mk.injEq]
   constructor
   · intro h
-    exact ⟨fun a b c hbc ↦ congrArg Prod.snd
-      (h (a₁ := (a, b)) (a₂ := (a, c)) (Prod.ext hbc rfl))⟩
-  · intro h
-    rintro ⟨a, b⟩ ⟨c, d⟩ he
-    have hac : a = c := congrArg Prod.snd he
-    subst c
-    exact Prod.ext rfl (h.mul_left_cancel a (congrArg Prod.fst he))
+    exact ⟨fun a b c hbc ↦ (h a b a c ⟨hbc, rfl⟩).2⟩
+  · rintro h a b c d ⟨he, rfl⟩
+    exact ⟨rfl, h.mul_left_cancel a he⟩
 
 /-- Density of the span of `f(xy) g(y)` is equivalent to right cancellation. -/
 theorem dense_span_mul_comp_snd_iff :
     Dense (span 𝕜 {u : C(X × X, 𝕜) | ∃ f g : C(X, 𝕜),
       u = f.comp (fst * snd) * g.comp snd} : Set C(X × X, 𝕜)) ↔ IsRightCancelMul X := by
   rw [dense_span_mul_comp_iff]
+  simp only [Function.Injective, Prod.forall, prod_eval, mul_apply, fst_apply, snd_apply,
+    Prod.mk.injEq]
   constructor
   · intro h
-    exact ⟨fun a b c hbc ↦ congrArg Prod.fst
-      (h (a₁ := (b, a)) (a₂ := (c, a)) (Prod.ext hbc rfl))⟩
-  · intro h
-    rintro ⟨a, b⟩ ⟨c, d⟩ he
-    have hbd : b = d := congrArg Prod.snd he
-    subst d
-    exact Prod.ext (h.mul_right_cancel b (congrArg Prod.fst he)) rfl
+    exact ⟨fun a b c hbc ↦ (h b a c a ⟨hbc, rfl⟩).1⟩
+  · rintro h a b c d ⟨he, rfl⟩
+    exact ⟨h.mul_right_cancel b he, rfl⟩
 
 end ContinuousMap
 
@@ -100,7 +96,9 @@ theorem AlgHom.existsUnique_group_iff [Nonempty X] (Δ : C(X, 𝕜) →ₐ[𝕜]
           obtain ⟨f, hf⟩ := exists_apply_ne_of_ne (𝕜 := 𝕜) hne
           exact hf (by simpa [hΔ] using hassoc f x y z) }
     have : ContinuousMul X := ⟨p.continuous⟩
-    simp only [hp] at hl hr
+    have he (f : C(X, 𝕜)) : Δ f = f.comp (ContinuousMap.fst * ContinuousMap.snd) :=
+      ContinuousMap.ext fun q ↦ hΔ f q.1 q.2
+    simp only [he] at hl hr
     have : IsCancelMul X :=
       { toIsLeftCancelMul := (dense_span_mul_comp_fst_iff (𝕜 := 𝕜)).mp hl
         toIsRightCancelMul := (dense_span_mul_comp_snd_iff (𝕜 := 𝕜)).mp hr }

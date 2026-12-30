@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ContinuousMap.StoneWeierstrass
-public import Mathlib.Topology.Separation.CompletelyRegular
+public import TauCeti.Topology.Separation.CompletelyRegular
 
 /-!
 # Density of products of pullbacks
@@ -24,11 +24,6 @@ open Submodule
 
 variable {X Y Z 𝕜 : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
   [T35Space X] [T35Space Y] [T35Space Z] [RCLike 𝕜]
-
-/-- Continuous scalar functions distinguish points of a Tychonoff space. -/
-theorem exists_apply_ne_of_ne {x y : X} (h : x ≠ y) : ∃ f : C(X, 𝕜), f x ≠ f y := by
-  obtain ⟨f, hf, hne⟩ := separatesPoints_continuous_of_t35Space h
-  exact ⟨⟨fun t ↦ (f t : 𝕜), RCLike.continuous_ofReal.comp hf⟩, by simpa using hne⟩
 
 /-- The products of pullbacks along two continuous maps span a dense subspace if and only
 if the two maps jointly separate points. Density uses uniform convergence on compact sets. -/
@@ -64,24 +59,6 @@ theorem dense_span_mul_comp_iff (p : C(X, Y)) (q : C(X, Z)) :
         exact ⟨_, ⟨1, g, rfl⟩, by simpa using hg⟩
       · obtain ⟨f, hf⟩ := exists_apply_ne_of_ne (𝕜 := 𝕜) hp
         exact ⟨_, ⟨f, 1, rfl⟩, by simpa using hf⟩
-    -- Apply Stone–Weierstrass to the restricted monoid, so the approximants lift to X.
-    intro f
-    refine (mem_closure_iff_nhds_basis
-      (nhds_basis_uniformity' Metric.uniformity_basis_dist.compactConvergenceUniformity
-        (x := f))).mpr fun ⟨K, ε⟩ ⟨hK, hε⟩ ↦ ?_
-    have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-    let r := (⟨Subtype.val, continuous_subtypeVal⟩ : C(K, X)).compStarAlgHom' 𝕜 𝕜
-    have hd := (S.map r).dense_span_of_separatesPoints (by
-      rintro _ ⟨u, hu, rfl⟩
-      exact ⟨star u, hs u hu, map_star r u⟩) (by
-      intro x y hne
-      obtain ⟨u, hu, h⟩ := hsep x y (Subtype.coe_ne_coe.mpr hne)
-      exact ⟨r u, ⟨u, hu, rfl⟩, h⟩)
-    obtain ⟨v, hv, hvf⟩ := Metric.mem_closure_iff.mp (hd (r f)) ε hε
-    have hm : v ∈ (span 𝕜 (S : Set C(X, 𝕜))).map r.toLinearMap := by
-      rw [Submodule.map_span]
-      exact hv
-    obtain ⟨u, hu, rfl⟩ := hm
-    exact ⟨u, hu, fun x hx ↦ (dist_apply_le_dist (⟨x, hx⟩ : K)).trans_lt hvf⟩
+    exact S.dense_span_of_separatesPoints hs hsep
 
 end ContinuousMap
