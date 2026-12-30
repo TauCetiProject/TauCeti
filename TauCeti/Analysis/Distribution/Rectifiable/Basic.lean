@@ -44,13 +44,16 @@ frames are measurable (`Distribution.frameCurrent_apply`), since a form of norm 
 values of absolute value at most one on orthonormal frames.
 
 The current only depends on the pointwise products `θ(x) ω_x(τ(x))` on `Ω`, up to null sets
-(`Distribution.frameCurrent_eq_of_ae`). Conversely, the current determines the field of `k`-vectors
-almost everywhere on `Ω` (`Distribution.ae_frameDensity_eq_of_frameCurrent_eq`). In particular it is
-additive in the multiplicity (`Distribution.frameCurrent_eq_add_of_ae`), changes sign with it
-(`Distribution.frameCurrent_neg`), and a change of orthonormal frame within the same plane
-multiplies the multiplicity by the determinant `±1` of the change
-(`Distribution.frameCurrent_eq_det_inner_mul`): the frames enter only through the orientations of
-the planes they span. Its local mass on a set `U` is at most `∫_U |θ| dμHE[k]`
+(`Distribution.frameCurrent_eq_of_ae`). In particular it is additive in the multiplicity
+(`Distribution.frameCurrent_eq_add_of_ae`), changes sign with it (`Distribution.frameCurrent_neg`),
+and a change of orthonormal frame within the same plane multiplies the multiplicity by the
+determinant `±1` of the change (`Distribution.frameCurrent_eq_det_inner_mul`): the frames enter only
+through the orientations of the planes they span.
+
+Conversely, the current determines the field of `k`-vectors almost everywhere on `Ω`
+(`Distribution.ae_frameDensity_eq_of_frameCurrent_eq`).
+
+The local mass of the current on a set `U` is at most `∫_U |θ| dμHE[k]`
 (`Distribution.localMass_frameCurrent_le`), so the current has locally finite mass
 (`Distribution.hasLocallyFiniteMass_frameCurrent`).
 
