@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.OrbitDegree
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Algebra.Ring.Periodic
@@ -15,6 +16,7 @@ import TauCeti.Geometry.Symplectic.Floer.Plane.Action
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Index
+import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.FloerPlanes
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Sobolev.Reflection
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
@@ -33,6 +35,9 @@ The space `TauCeti.SymplecticForm.floerPlaneSpace` reads the end through the lif
 `t ↦ x(-t)` as `s → ∞`. So the planes with output `x` are the elements of
 `ω.floerPlaneSpace K J B fun t ↦ x (-t)` (`TauCeti.SymplecticForm.mem_floerPlaneSpace_comp_neg`).
 
+* **The end.** Read in the end lift of the positive plane, `K` and `J` are, far out, the end data
+  of the reversed Hamiltonian `-H(-t)` and of `J_e(-t)`, for which the Floer planes in `B` have
+  bounded energy (`TauCeti.SymplecticForm.endData_comp_neg_and_exists_forall_mem_floerPlanes`).
 * **Energy.** The energy of a plane with output `x` is `-A_H(x) - ∫ R_K(u)`, for `K` of class `C³`
   and `J` of class `C²`, tamed by `ω` on `B`
   (`TauCeti.SymplecticForm.`
@@ -45,7 +50,10 @@ The space `TauCeti.SymplecticForm.floerPlaneSpace` reads the end through the lif
   compatible with `ω`. Then the linearized operator of a plane with output `x` is Fredholm of index
   `n - deg x`, for the degree `TauCeti.SymplecticForm.floerDegree`
   (`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_isFloerPlane_comp_neg`). So `deg x ≤ n` if it
-  is surjective (`TauCeti.SymplecticForm.floerDegree_le_finrank_of_isFloerPlane_comp_neg`).
+  is surjective (`TauCeti.SymplecticForm.floerDegree_le_finrank_of_isFloerPlane_comp_neg`). For
+  smooth `K` and `J`, a plane whose operator on `W^{1,2}` is onto is also onto on `W^{1,q}` for
+  `2 ≤ q < ∞`, with a kernel of dimension `n - deg x`
+  (`TauCeti.SymplecticForm.surjective_floerConformalW1pOperator_and_finrank_ker_eq`).
 * **Finiteness.** Suppose moreover that `K` and `J` are smooth and that the data are regular: the
   linearized operators of all Floer planes in `B`, and of all nonstationary connecting trajectories
   in `B` of `(H, J_e)`, are surjective. Then there are finitely many planes with output `x` if
@@ -69,7 +77,7 @@ public section
 open Filter Function MeasureTheory Set Topology
 open TauCeti.Complex (realChart)
 open TauCeti.ConformalSobolev TauCeti.Floer TauCeti.Floer.PSSPlane
-open scoped NNReal Manifold
+open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.SymplecticForm
 
@@ -91,6 +99,32 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   (hJ : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
 
 include hKH hH hB hJt hJeq hKs hKt hJ
+
+/-- **The output end as an input end.** Let `K` be `C³` and equal to `H(t) dt` on the part
+`s ≤ -T₀` of the end of the negative plane, for a one-periodic Hamiltonian `H`, and let `J(z, x)` be
+`C²`, tamed by `ω` for `x` in the compact set `B`, and equal to `J_e(t, x)` there. Read in the end
+lift of the positive plane, beyond the height `T₀`, `K` is `H'(t) dt` and `J` is `J_e(-t)` for the
+reversed Hamiltonian `H'(t) = -H(-t)`, which is again one-periodic, and `ω` tames `J_e(-t)` on `B`.
+For these data there is a constant `E` such that every Floer plane in `B`, asymptotic to any loop
+`y`, has energy at most `E` and loops whose actions for `H'` tend to that of `y`. -/
+theorem endData_comp_neg_and_exists_forall_mem_floerPlanes :
+    Periodic (fun t x ↦ -H (-t) x) 1 ∧
+    (∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K w x = -H (-(positive.endCoord w).im) x • positive.endAngularForm w) ∧
+    (∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je (-ζ.2)) ∧
+    (∀ t, ∀ v ∈ B, ω.Tames (Je (-t) v)) ∧
+    ∃ E : ℝ, ∀ (y : ℝ → V) (u : ℝ × ℝ → V), ω.IsFloerPlane K J B y u →
+      u ∈ ω.floerPlanes K J (fun t x ↦ -H (-t) x) B E
+        (ω.hamiltonianAction (fun t x ↦ -H (-t) x) y) := by
+  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
+  have hKH' := eq_smul_endAngularForm_positive_of_negative hKH
+  have hJeq' (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :
+      J (realChart positive.cylindricalEndLift ζ) = Je (-ζ.2) :=
+    apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
+  exact ⟨hH', hKH', hJeq', fun t v hv ↦
+    ω.tames_endStructure_of_eq (Je := fun t ↦ Je (-t)) (fun z ↦ hJt z v hv) hJeq' t,
+    IsFloerPlane.exists_forall_mem_floerPlanes (H := fun t x ↦ -H (-t) x) (Je := fun t ↦ Je (-t))
+      hKH' hH' hB hJt hJeq' hKs hKt hJ⟩
 
 /-- **The energy of a Floer plane with an output end.** Let `K` be `C³` and equal to `H(t) dt` on
 the part `s ≤ -T₀` of the end of the negative plane, for a one-periodic Hamiltonian `H`, and let
@@ -186,17 +220,12 @@ theorem isFredholm_and_index_eq_of_isFloerPlane_comp_neg
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).index =
       Module.finrank ℂ F - floerDegree hHs x := by
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
   have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
   have hnd' := ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH
     hnd
-  have hKH' := eq_smul_endAngularForm_positive_of_negative hKH
-  have hJeq' (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :
-      J (realChart positive.cylindricalEndLift ζ) = Je (-ζ.2) :=
-    apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
-  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes (ω := ω)
-    (H := fun t x ↦ -H (-t) x) (Je := fun t ↦ Je (-t)) hKH' hH' hB (fun z x _ ↦ (hJc z x).tames)
-    hJeq' (hKs.of_le (by norm_num)) (hKt.of_le (by norm_num)) (hJ.of_le (by norm_num))
+  obtain ⟨hH', hKH', hJeq', -, E, hE⟩ := endData_comp_neg_and_exists_forall_mem_floerPlanes hKH hH
+    hB (fun z x _ ↦ (hJc z x).tames) hJeq (hKs.of_le (by norm_num)) (hKt.of_le (by norm_num))
+    (hJ.of_le (by norm_num))
   obtain ⟨hf, hi⟩ :=
     isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floerPlanes hω hKH' hH'
       hHs.uncurry_neg_comp_neg hB (Je := fun t ↦ Je (-t)) hJeq' hL' hnd'
@@ -229,6 +258,51 @@ theorem floerDegree_le_finrank_of_isFloerPlane_comp_neg
   rw [ContinuousLinearMap.index_of_surjective _ hsurj] at h
   omega
 
+/-- **Regular planes at every exponent.** In addition to the assumptions of
+`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_isFloerPlane_comp_neg`, let `K` and `J` be
+smooth. If the linearized operator on `W^{1,2}` of a Floer plane in `B` with output `x` is onto,
+then for `2 ≤ q < ∞` its linearized operator on `W^{1,q}` is onto, with a kernel of dimension
+`dim_ℂ F - deg x`. -/
+theorem surjective_floerConformalW1pOperator_and_finrank_ker_eq {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hq : 2 ≤ q) (hqt : q ≠ ∞)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hu : ω.IsFloerPlane K J B (fun t ↦ x.val (-t)) u)
+    (hs : Surjective (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u)) :
+    Surjective (ω.floerConformalW1pOperator univ cylindricalWeight q
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) ∧
+    FiniteDimensional ℝ (ω.floerConformalW1pOperator univ cylindricalWeight q
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).ker ∧
+    (Module.finrank ℝ (ω.floerConformalW1pOperator univ cylindricalWeight q
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).ker : ℤ) =
+      Module.finrank ℂ F - floerDegree hHs x := by
+  have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
+  have hnd' := ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH
+    hnd
+  obtain ⟨hH', hKH', hJeq', hJet, E, hE⟩ := endData_comp_neg_and_exists_forall_mem_floerPlanes hKH
+    hH hB (fun z x _ ↦ (hJc z x).tames) hJeq (hKs.of_le (by simp)) (hKt.of_le (by simp))
+    (hJ.of_le (by simp))
+  obtain ⟨hf, hi⟩ := isFredholm_and_index_eq_of_isFloerPlane_comp_neg (hHs := hHs) hω hKH hH hB
+    hJeq hL hnd hJc (hKs.of_le (by simp)) (hKt.of_le (by simp)) (hJ.of_le (by simp)) hu
+  obtain ⟨hf', hi'⟩ := isFredholm_floerConformalW1pOperator_and_index_eq_of_mem_floerPlanes hKH' hH'
+    hB (Je := fun t ↦ Je (-t)) hJet hJeq' hL' hnd' hKs hKt hJ (hE _ _ hu) hq hqt hf
+  have hs' := (surjective_floerConformalW1pOperator_iff_of_mem_floerPlanes hKH' hH'
+    hB (Je := fun t ↦ Je (-t)) hJet hJeq' hL' hnd' hKs hKt hJ (hE _ _ hu) hq hqt hf).2 hs
+  exact ⟨hs', hf'.finite_ker,
+    (ContinuousLinearMap.index_of_surjective _ hs').symm.trans (hi'.trans hi)⟩
+
 variable
   (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
   (hKt : ContDiff ℝ (⊤ : ℕ∞)
@@ -257,22 +331,15 @@ regular data. -/
 theorem finite_floerPlaneSpace_of_floerDegree_eq
     (hx : floerDegree hHs x = Module.finrank ℂ F) :
     Finite (ω.floerPlaneSpace K J B fun t ↦ x.val (-t)) := by
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
   have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
   have hnd' := ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH
     hnd
-  have hKH' := eq_smul_endAngularForm_positive_of_negative hKH
-  have hJeq' (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :
-      J (realChart positive.cylindricalEndLift ζ) = Je (-ζ.2) :=
-    apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hJt (z x) (_ : x ∈ B) := (hJc z x).tames
   have hJeper := (contDiff_and_periodic_and_compatible_endData_negative hKH hH hJeq hKs hKt hJ
     hJc).2.2.1
   -- All the planes have energy at most `E`, so they are finite in number by their index.
-  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes (ω := ω)
-    (H := fun t x ↦ -H (-t) x) (Je := fun t ↦ Je (-t)) hKH' hH' hB hJt hJeq'
-    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
+  obtain ⟨hH', hKH', hJeq', -, E, hE⟩ := endData_comp_neg_and_exists_forall_mem_floerPlanes hKH hH
+    hB hJt hJeq (hKs.of_le (by simp)) (hKt.of_le (by simp)) (hJ.of_le (by simp))
   refine ((finite_floerPlanes_of_orbitConleyZehnderIndex_eq hω hKH' hH' hHs.uncurry_neg_comp_neg hB
     (Je := fun t ↦ Je (-t)) hJeq' hL' hnd' hKs hKt hJ hJc (E := E) (fun b u hu ↦ ?_)
     (fun _ _ _ hv hns ↦ hv.surjective_floerSobolevOperator_of_neg_comp_neg hns hH hJeper hregEnd)

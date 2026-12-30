@@ -7,16 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
 public import TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Compactification
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Chart
 import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.OneParameter.End
-import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.FloerPlanes
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Sobolev.Reflection
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
 # The mod-two unit chain is a cycle
@@ -118,151 +114,29 @@ private theorem map_atTop_eq_planeBreakingFilter_mk {x : ω.periodicOrbitsIn H B
 
 end Ray
 
+/-- **The end data of the negative plane.** The perturbation of the negative PSS plane given by a
+smooth one-periodic `H` is smooth and is `H(t) dt` on the part `s ≤ -max T₀ 2` of the end, where
+`J` is `J_e` if it is so on the part `s ≤ -T₀`. -/
+private theorem perturbation_negative_endData {V X : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {H : ℝ → V → ℝ} {T₀ : ℝ} {J : ℝ × ℝ → X} {Je : ℝ → X} (hH : Periodic H 1)
+    (hHs : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
+    (hJeq : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2) :
+    (∀ w x, w ≠ 0 → (negative.endCoord w).re ≤ -max T₀ 2 →
+      negative.perturbation H w x = H (negative.endCoord w).im x • negative.endAngularForm w) ∧
+    (∀ ζ : ℝ × ℝ, ζ.1 ≤ -max T₀ 2 → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2) ∧
+    ∀ τ : ℂ, ContDiff ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x τ) :=
+  ⟨fun _ x _ hw ↦ negative.perturbation_eq_smul_endAngularForm
+      (by rw [endSign_negative]; linarith [le_max_right T₀ 2]) x,
+    fun ζ hζ ↦ hJeq ζ (hζ.trans (neg_le_neg (le_max_left _ _))),
+    contDiff_uncurry_perturbation (n := ⊤) (p := negative) hH hHs⟩
+
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {ω : SymplecticForm F} {H : ℝ → F → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → F → AlmostComplexStructure F} {Je : ℝ → F → AlmostComplexStructure F}
   {B B₀ : Set F} {L : ℝ≥0}
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-section Exponent
-
-variable {q : ℝ≥0∞} [Fact (1 ≤ q)]
-
-/-- **Regular planes at every exponent.** If the linearized operator on `W^{1,2}` of a Floer plane
-with output `x` is onto, then for `2 ≤ q < ∞` its linearized operator on `W^{1,q}` is onto, with a
-kernel of dimension `dim_ℂ F - deg x`. -/
-private theorem surjective_floerConformalW1pOperator_and_finrank_ker_eq
-    {K : ℂ → F → ℂ →L[ℝ] ℝ} (hq : 2 ≤ q) (hqt : q ≠ ∞) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-    (hKH : ∀ w x, w ≠ 0 → (negative.endCoord w).re ≤ -T₀ →
-      K w x = H (negative.endCoord w).im x • negative.endAngularForm w)
-    (hH : Periodic H 1) (hB : IsCompact B)
-    (hJeq : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2)
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hnd : ∀ y : ℝ → F, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
-      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
-    (hKt : ContDiff ℝ (⊤ : ℕ∞)
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJc : ∀ z x, ω.Compatible (J z x)) {hHs : ContDiff ℝ 2 (uncurry H)}
-    {x : ω.periodicOrbitsIn H B} {u : ℝ × ℝ → F}
-    (hu : ω.IsFloerPlane K J B (fun t ↦ x.val (-t)) u)
-    (hs : Surjective (ω.floerConformalSobolevOperator univ cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u)) :
-    Surjective (ω.floerConformalW1pOperator univ cylindricalWeight q
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) ∧
-    FiniteDimensional ℝ (ω.floerConformalW1pOperator univ cylindricalWeight q
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).ker ∧
-    (Module.finrank ℝ (ω.floerConformalW1pOperator univ cylindricalWeight q
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).ker : ℤ) =
-      Module.finrank ℂ F - floerDegree hHs x := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
-  have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
-  have hnd' := ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH
-    hnd
-  have hKH' := eq_smul_endAngularForm_positive_of_negative hKH
-  have hJeq' (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :
-      J (realChart positive.cylindricalEndLift ζ) = Je (-ζ.2) :=
-    apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
-  have hJt (z x) (_ : x ∈ B) := (hJc z x).tames
-  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes (ω := ω)
-    (H := fun t x ↦ -H (-t) x) (Je := fun t ↦ Je (-t)) hKH' hH' hB hJt hJeq'
-    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
-  have hJet (t : ℝ) (v : F) (_ : v ∈ B) : ω.Tames (Je (-t) v) :=
-    (compatible_endStructure_of_eq (Je := fun t ↦ Je (-t)) (hJc · v) hJeq' t).tames
-  obtain ⟨hf, hi⟩ := isFredholm_and_index_eq_of_isFloerPlane_comp_neg (hHs := hHs) hω hKH hH hB
-    hJeq hL hnd hJc (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4)))
-    (hJ.of_le (hle (n := 3))) hu
-  obtain ⟨hf', hi'⟩ := isFredholm_floerConformalW1pOperator_and_index_eq_of_mem_floerPlanes hKH' hH'
-    hB (Je := fun t ↦ Je (-t)) hJet hJeq' hL' hnd' hKs hKt hJ (hE _ _ hu) hq hqt hf
-  have hs' := (surjective_floerConformalW1pOperator_iff_of_mem_floerPlanes hKH' hH'
-    hB (Je := fun t ↦ Je (-t)) hJet hJeq' hL' hnd' hKs hKt hJ (hE _ _ hu) hq hqt hf).2 hs
-  exact ⟨hs', hf'.finite_ker,
-    (ContinuousLinearMap.index_of_surjective _ hs').symm.trans (hi'.trans hi)⟩
-
-/-- **Reflected regular trajectories at every exponent.** Let `g` be a connecting trajectory of
-`(H, J)` between different orbits `x` and `y`. If the linearized operators on `W^{1,2}` of the
-nonstationary trajectories of `(H, J)` are onto, then for `2 ≤ q < ∞` that of `z ↦ g(-z)` on
-`W^{1,q}`, for the reversed data, is onto with a kernel of dimension `deg y - deg x`. -/
-private theorem surjective_floerSobolevOperator_comp_neg_and_finrank_ker_eq
-    {J : ℝ → F → AlmostComplexStructure F} (hq : 2 ≤ q) (hqt : q ≠ ∞)
-    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-    (hH : Periodic H 1) (hHs : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hnd : ∀ y : ℝ → F, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
-      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-    (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J B y₀ y₁ v →
-      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
-        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
-    {hH₂ : ContDiff ℝ 2 (uncurry H)} {x y : ω.periodicOrbitsIn H B} (hxy : x ≠ y)
-    {g : ℝ × ℝ → F} (hg : ω.IsConnectingTrajectory H J B x y g) :
-    Surjective (ω.floerSobolevOperator q
-      (fun w y ↦ (J (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w x ↦ -H (-w.2) x) fun z ↦ g (-z)) ∧
-    (Module.finrank ℝ (ω.floerSobolevOperator q
-      (fun w y ↦ (J (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w x ↦ -H (-w.2) x) fun z ↦ g (-z)).ker : ℤ) =
-      floerDegree hH₂ y - floerDegree hH₂ x := by
-  have hH3 : ContDiff ℝ 3 (uncurry H) := hHs.of_le (by simp)
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
-  have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
-  have hnd' := ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hH₂ hH
-    hnd
-  have hJ' : ContDiff ℝ 2 fun p : ℝ × F ↦ (J (-p.1) p.2).toLinearMap.toContinuousLinearMap :=
-    (hJ.of_le (by simp)).comp (contDiff_fst.neg.prodMk contDiff_snd)
-  have hJper' : Periodic (fun t ↦ J (-t)) 1 := Periodic.comp_neg hJper
-  have hd (w : ω.periodicOrbitsIn H B) :=
-    ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField
-      (periodicOrbitsIn.hasDerivAt w)
-  have hndw (w : ω.periodicOrbitsIn H B) := hnd' _
-    (Periodic.comp_neg (periodicOrbitsIn.periodic w)) (hd w)
-    fun t ↦ periodicOrbitsIn.apply_mem w (-t)
-  have hdeg (w : ω.periodicOrbitsIn H B) := orbitConleyZehnderIndex_comp_neg_eq_neg_floerDegree hH₂
-    hH hL w (hnd _ (periodicOrbitsIn.periodic w) (periodicOrbitsIn.hasDerivAt w)
-      (periodicOrbitsIn.apply_mem w))
-  have hv := hg.comp_neg hH
-  have hns := hv.exists_apply_ne_apply_zero fun h ↦ hxy <| Subtype.ext <| funext fun t ↦ by
-    simpa using (congrFun h (-t)).symm
-  have hs := hv.surjective_floerSobolevOperator_of_neg_comp_neg hns hH hJper hreg
-  refine ⟨(hv.surjective_floerSobolevOperator_iff hω hH3.uncurry_neg_comp_neg hH' hJ' hJper'
-    (fun t ↦ hJc (-t)) hL' (hd y) (hndw y) (hd x) (hndw x) le_rfl ENNReal.ofNat_ne_top hq hqt).1 hs,
-    ?_⟩
-  have hker := hv.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le hω
-    hH3.uncurry_neg_comp_neg hH' hJ' hJper' (fun t ↦ hJc (-t)) hL' (hd y) (hndw y) (hd x) (hndw x)
-    hs hq hqt
-  have hker' := hker.trans (congrArg₂ (· - ·) (hdeg x) (hdeg y))
-  have : (Module.finrank ℝ (ω.floerSobolevOperator q
-      (fun w y ↦ (J (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w x ↦ -H (-w.2) x) fun z ↦ g (-z)).ker : ℝ) =
-      floerDegree hH₂ y - floerDegree hH₂ x := by
-    rw [hker']
-    ring
-  exact_mod_cast this
-
-end Exponent
-
-/-- The perturbation of the negative PSS plane given by `H` is `H(t) dt` on the part
-`s ≤ -max T₀ 2` of the end. -/
-private theorem perturbation_negative_eq_smul_of_le {M : Type*} (H : ℝ → M → ℝ) (w : ℂ) (x : M)
-    (_ : w ≠ 0) (hw : (negative.endCoord w).re ≤ -max T₀ 2) :
-    negative.perturbation H w x = H (negative.endCoord w).im x • negative.endAngularForm w :=
-  negative.perturbation_eq_smul_endAngularForm
-    (by rw [endSign_negative]; linarith [le_max_right T₀ 2]) x
 
 variable
   (hω : ∀ v w, ω v w = (inner ℂ v w).im)
@@ -312,9 +186,7 @@ theorem exists_isOpenEmbedding_map_atTop_eq_planeBreakingFilter {x : ω.periodic
     ∃ (R₀ : ℝ) (g : Ioi R₀ →
         ω.floerPlaneSpace (negative.perturbation H) J B fun t ↦ x.val (-t)),
       IsOpenEmbedding g ∧ map g atTop = planeBreakingFilter b := by
-  have hKH := perturbation_negative_eq_smul_of_le (T₀ := T₀) H
-  have hJeqm (ζ : ℝ × ℝ) (hζ : ζ.1 ≤ -max T₀ 2) := hJeq ζ (hζ.trans (neg_le_neg (le_max_left _ _)))
-  have hK (τ : ℂ) := contDiff_uncurry_perturbation (n := ⊤) (p := negative) hH hHs τ
+  obtain ⟨hKH, hJeqm, hK⟩ := perturbation_negative_endData hH hHs hJeq
   obtain ⟨-, hJe, hJper, hJec⟩ := contDiff_and_periodic_and_compatible_endData_negative hKH hH
     hJeqm (hK 1) (hK Complex.I) hJ hJc
   have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
@@ -334,10 +206,11 @@ theorem exists_isOpenEmbedding_map_atTop_eq_planeBreakingFilter {x : ω.periodic
     floerDegree_eq_finrank_of_brokenPlaneSpace hω hKH hH hB hJeqm hL hnd (hK 1) (hK Complex.I) hJ
       hJc hreg hregEnd hx ⟨y, Quotient.mk _ g, u, hmem⟩
   obtain ⟨hsu, hfu, hku⟩ := surjective_floerConformalW1pOperator_and_finrank_ker_eq (q := 4)
-    (hHs := hH₂) (by norm_num) ENNReal.ofNat_ne_top hω hKH hH hB hJeqm hL hnd (hK 1)
-    (hK Complex.I) hJ hJc hu (hreg _ _ hu)
-  obtain ⟨hsg, hkg⟩ := surjective_floerSobolevOperator_comp_neg_and_finrank_ker_eq (q := 4)
-    (hH₂ := hH₂) (by norm_num) ENNReal.ofNat_ne_top hω hH hHs hJe hJper hJec hL hnd hregEnd hne hg
+    (hHs := hH₂) hω hKH hH hB hJeqm hL hnd hJc (by norm_num) ENNReal.ofNat_ne_top (hK 1)
+    (hK Complex.I) hJ hu (hreg _ _ hu)
+  obtain ⟨hsg, hkg⟩ := surjective_floerSobolevOperator_comp_neg_and_finrank_ker_eq hω
+    (hHs.of_le (by simp)) hH (hJe.of_le (by simp)) hJper hJec hL hnd hregEnd (hH₂ := hH₂) (q := 4)
+    (by norm_num) ENNReal.ofNat_ne_top hne hg
   have hbij := And.intro (LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1
     (Int.natCast_eq_zero.1 (hku.trans (by omega))))) hsu
   -- Glue the plane and the reflected trajectory, for the reversed data on the positive plane.
@@ -374,9 +247,7 @@ theorem exists_chartedSpace_compactifiedPlaneSpace_boundary_eq {x : ω.periodicO
         (ω.CompactifiedPlaneSpace (negative.perturbation H) J Je x),
       (𝓡∂ 1).boundary (ω.CompactifiedPlaneSpace (negative.perturbation H) J Je x) =
         range AdjoinPoints.point := by
-  have hKH := perturbation_negative_eq_smul_of_le (T₀ := T₀) H
-  have hJeqm (ζ : ℝ × ℝ) (hζ : ζ.1 ≤ -max T₀ 2) := hJeq ζ (hζ.trans (neg_le_neg (le_max_left _ _)))
-  have hK (τ : ℂ) := contDiff_uncurry_perturbation (n := ⊤) (p := negative) hH hHs τ
+  obtain ⟨hKH, hJeqm, hK⟩ := perturbation_negative_endData hH hHs hJeq
   have hJt (z x) (_ : x ∈ B) := (hJc z x).tames
   have hT := t2Space_compactifiedPlaneSpace (x := x) hKH hH hB hJt hJeqm (hK 1) (hK Complex.I) hJ
   refine ⟨compactSpace_compactifiedPlaneSpace hω hKH hH hB hJeqm hL hnd (hK 1) (hK Complex.I) hJ
@@ -392,8 +263,8 @@ theorem exists_chartedSpace_compactifiedPlaneSpace_boundary_eq {x : ω.periodicO
     (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hH₂ hH hnd)
     (hK 1) (hK Complex.I) hJ (fun w hw ↦ ⟨B₀, hB₀, hB₀B, hconf x hx.ge w hw⟩) fun w hw ↦ by
       obtain ⟨hs, hf, hk⟩ := surjective_floerConformalW1pOperator_and_finrank_ker_eq (q := 4)
-        (hHs := hH₂) (by norm_num) ENNReal.ofNat_ne_top hω hKH hH hB hJeqm hL hnd (hK 1)
-        (hK Complex.I) hJ hJc hw (hreg _ _ hw)
+        (hHs := hH₂) hω hKH hH hB hJeqm hL hnd hJc (by norm_num) ENNReal.ofNat_ne_top (hK 1)
+        (hK Complex.I) hJ hw (hreg _ _ hw)
       exact ⟨hs, hf, by omega⟩
   refine exists_chartedSpace_euclideanHalfSpace_one_boundary_eq
     (F := EuclideanSpace ℝ (Fin 1)) (by simp) ?_ ?_
@@ -433,13 +304,11 @@ different orbits along which the degree increases by at most one, lie in a compa
 in `B` modulo two vanishes. -/
 theorem floerMatrix_mulVec_pssUnitChain_eq_zero [Fintype (ω.periodicOrbitsIn H B)] :
     ω.floerMatrix Je B hH₂ *ᵥ ω.pssUnitChain J B hH₂ = 0 := by
-  have hK (τ : ℂ) := contDiff_uncurry_perturbation (n := ⊤) (p := negative) hH hHs τ
+  obtain ⟨hKH, hJeqm, hK⟩ := perturbation_negative_endData hH hHs hJeq
   rw [pssUnitChain_eq_planeUnitChain hH (hHs.of_le (by simp)) hB (fun z x _ ↦ (hJc z x).tames) hJeq
     (hJ.of_le (by simp))]
-  exact (floerMatrix_mulVec_planeUnitChain_eq_zero_iff hω
-    (perturbation_negative_eq_smul_of_le (T₀ := T₀) H) hH hB
-    (fun ζ hζ ↦ hJeq ζ (hζ.trans (neg_le_neg (le_max_left _ _)))) hL hnd (hK 1) (hK Complex.I) hJ
-    hJc hreg hregEnd).2 fun x hx ↦ even_natCard_brokenPlaneSpace hω hH hHs hB hJeq hL hnd hJ hJc
-      hreg hregEnd hB₀ hB₀B hconf hconfEnd hx
+  exact (floerMatrix_mulVec_planeUnitChain_eq_zero_iff hω hKH hH hB hJeqm hL hnd (hK 1)
+    (hK Complex.I) hJ hJc hreg hregEnd).2 fun x hx ↦ even_natCard_brokenPlaneSpace hω hH hHs hB
+      hJeq hL hnd hJ hJc hreg hregEnd hB₀ hB₀B hconf hconfEnd hx
 
 end TauCeti.SymplecticForm
