@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
-import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
+import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 import TauCeti.Topology.Instances.NNReal
 
@@ -48,8 +48,9 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   quasicharacter at an element whose transfer is a uniformizer at `v`.
 * `relativeGlobalWeilAbsNorm_comp_eq`: homomorphisms `W_{M/F} → W_{L/K}` that are the idele class
   norm `C_M → C_L` preserve the norm.
-* `relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition`: in particular the transition maps
-  between the relative Weil groups of `K` preserve the norm.
+* `relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition`,
+  `relativeGlobalWeilNormPow_relativeGlobalWeilTransition`: in particular the transition maps
+  between the relative Weil groups of `K` preserve the norm and the norm quasicharacters.
 * `finite_range_relativeGlobalWeilNormPow_iff`: `‖·‖ ^ s` has finite image only for `s = 0`.
 
 ## References
@@ -221,10 +222,8 @@ private theorem relativeGlobalWeilNormPow_apply_of_eq_inv {F : Type*} [Field F] 
     relativeGlobalWeilNormPow K L s w = HeckeCharacter.normPow F (-s) c := by
   refine Units.ext ?_
   rw [coe_relativeGlobalWeilNormPow_apply, HeckeCharacter.normPow_apply, h,
-    Units.val_inv_eq_inv_val, NNReal.coe_inv, Complex.ofReal_inv, Complex.inv_cpow _ _ ?_,
-    Complex.cpow_neg]
-  rw [Complex.arg_ofReal_of_nonneg (coe_ideleClassNorm_pos c).le]
-  exact Real.pi_ne_zero.symm
+    Units.val_inv_eq_inv_val, NNReal.coe_inv, Complex.ofReal_inv,
+    Complex.inv_cpow_ofReal_nonneg (coe_ideleClassNorm_pos c).le, Complex.cpow_neg]
 
 /-- On `C_L` the norm quasicharacter `‖·‖ ^ s` is the Hecke character `|·| ^ (-s)` of `L`. -/
 @[simp]
@@ -259,6 +258,15 @@ theorem norm_coe_relativeGlobalWeilNormPow_apply (s : ℂ) (w : RelativeGlobalWe
       ((relativeGlobalWeilAbsNorm K L w : ℝ≥0) : ℝ) ^ s.re :=
   MonoidHom.norm_coe_cpowCharacter_apply _ _ s _
 
+/-- **The transition maps** `W_{M/K} → W_{L/K}` **preserve the norm quasicharacters.** -/
+@[simp]
+theorem relativeGlobalWeilNormPow_relativeGlobalWeilTransition {M : Type} [Field M] [NumberField M]
+    [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K M] (s : ℂ)
+    (w : RelativeGlobalWeilGroup K M) :
+    relativeGlobalWeilNormPow K L s (relativeGlobalWeilTransition K L M w) =
+      relativeGlobalWeilNormPow K M s w :=
+  Units.ext <| by simp
+
 variable (K L) in
 /-- The norm quasicharacter with exponent `0` is trivial. -/
 @[simp]
@@ -281,19 +289,7 @@ theorem relativeGlobalWeilNormPow_neg (s : ℂ) :
 /-- **The norm quasicharacters do not have finite image**: `‖·‖ ^ s` has finite image only for
 `s = 0`, when it is trivial. -/
 theorem finite_range_relativeGlobalWeilNormPow_iff {s : ℂ} :
-    (Set.range (relativeGlobalWeilNormPow K L s)).Finite ↔ s = 0 := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · let χ : RelativeGlobalWeilGroup K L →* ℂˣ := relativeGlobalWeilNormPow K L s
-    have : Finite χ.range := by
-      rw [← SetLike.coe_sort_coe, MonoidHom.coe_range]
-      exact h.to_subtype
-    rw [← neg_eq_zero, ← HeckeCharacter.isFiniteOrder_normPow_iff (K := L),
-      HeckeCharacter.isFiniteOrder_iff]
-    refine ⟨Nat.card χ.range, Nat.card_pos, fun c ↦ ?_⟩
-    rw [← relativeGlobalWeilNormPow_inl (K := K)]
-    simpa [χ] using congrArg Subtype.val (pow_card_eq_one'
-      (x := χ.rangeRestrict ((relativeGlobalWeilExtension K L).inl c)))
-  · rintro rfl
-    simp
+    (Set.range (relativeGlobalWeilNormPow K L s)).Finite ↔ s = 0 :=
+  MonoidHom.finite_range_cpowCharacter_iff _ _ (relativeGlobalWeilAbsNorm_surjective K L)
 
 end TauCeti.ClassFieldTheory

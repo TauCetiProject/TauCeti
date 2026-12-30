@@ -219,18 +219,21 @@ theorem InducesAction.exists_transfer_eq_prod_smul_mul [Fintype G] (hS : S.Induc
 /-- **Extension of invariant homomorphisms.** Let `A` be a commutative group in which every element
 has a unique `|G|`-th root. A homomorphism `M →* A` that is invariant under `G` extends to a unique
 homomorphism `E →* A`. -/
-theorem InducesAction.existsUnique_comp_inl_eq [Finite G] (hS : S.InducesAction) {A : Type*}
-    [CommGroup A] (hA : Function.Bijective fun a : A ↦ a ^ Nat.card G) (φ : M →* A)
+theorem InducesAction.existsUnique_comp_inl_eq (hS : S.InducesAction) {A : Type*} [CommGroup A]
+    (hA : Function.Bijective fun a : A ↦ a ^ Nat.card G) (φ : M →* A)
     (hφ : ∀ (g : G) (m : M), φ (g • m) = φ m) : ∃! ψ : E →* A, ψ.comp S.inl = φ := by
-  have := Fintype.ofFinite G
-  let r : A ≃* A := .ofBijective (powMonoidHom (Nat.card G)) hA
-  refine ⟨r.symm.toMonoidHom.comp (φ.comp S.transfer), MonoidHom.ext fun m ↦ ?_,
-    fun ψ hψ ↦ MonoidHom.ext fun e ↦ ?_⟩
-  · refine (MulEquiv.symm_apply_eq r).2 ?_
-    simp [r, hS.transfer_inl, hφ, Nat.card_eq_fintype_card]
-  · refine ((MulEquiv.symm_apply_eq r).2 ?_).symm
-    rw [MonoidHom.comp_apply, ← hψ, MonoidHom.comp_apply, S.map_inl_transfer]
-    simp [r]
+  let e := MonoidHom.ofInjective S.inl_injective
+  have key (ψ : E →* A) : ψ.comp S.inl.range.subtype = φ.comp e.symm.toMonoidHom ↔
+      ψ.comp S.inl = φ := by
+    rw [MonoidHom.ext_iff, MonoidHom.ext_iff, e.forall_congr_left]
+    simp [e]
+  rw [← S.index_range_inl] at hA
+  refine (existsUnique_congr key).1 (MonoidHom.existsUnique_comp_subtype_eq hA _ fun x y ↦ ?_)
+  obtain ⟨m, rfl⟩ := e.surjective y
+  have hx : MulAut.conjNormal x (e m) = e (S.rightHom x • m) := Subtype.ext <| by
+    rw [MulAut.conjNormal_apply, MonoidHom.ofInjective_apply, MonoidHom.ofInjective_apply,
+      ← inducesAction_iff.1 hS, S.inl_conjAct_comm]
+  simp [hx, hφ]
 
 /-- The transfer as a homomorphism from the abelianization of `E` to the fixed points `Mᴳ`. -/
 noncomputable def InducesAction.abelianizationTransfer [Finite G] (hS : S.InducesAction) :

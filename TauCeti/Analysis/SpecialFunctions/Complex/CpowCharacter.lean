@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Units
+import Mathlib.Analysis.Calculus.Deriv.Linear
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Topology.Separation.Connected
 
 /-!
 # Complex powers of positive-valued characters
@@ -21,6 +24,11 @@ complex-valued character by taking a fixed complex power.
   homomorphism `f : G →* ℝ≥0ˣ` and an exponent `s : ℂ`.
 * `TauCeti.normCpowCharacter`: the character `x ↦ ‖x‖ ^ s` of the units of a seminormed ring
   with multiplicative norm.
+
+## Main results
+
+* `MonoidHom.finite_range_cpowCharacter_iff`: for surjective `f`, the character `x ↦ (f x) ^ s` has
+  finite image only for `s = 0`.
 -/
 
 public section
@@ -77,6 +85,30 @@ theorem _root_.MonoidHom.cpowCharacter_neg (f : G →* ℝ≥0ˣ) (hf : Continuo
     f.cpowCharacter hf (-s) = (f.cpowCharacter hf s)⁻¹ := by
   apply eq_inv_of_mul_eq_one_left
   rw [← MonoidHom.cpowCharacter_add, neg_add_cancel, MonoidHom.cpowCharacter_zero]
+
+/-- For a surjective homomorphism `f` to the positive real numbers, the character `x ↦ (f x) ^ s`
+has finite image only for `s = 0`, when it is trivial. -/
+theorem _root_.MonoidHom.finite_range_cpowCharacter_iff (f : G →* ℝ≥0ˣ) (hf : Continuous f)
+    (hsurj : Function.Surjective f) {s : ℂ} :
+    (Set.range (f.cpowCharacter hf s)).Finite ↔ s = 0 := by
+  refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
+  -- The values `exp (r * s)` for `r : ℝ` form a finite connected set, so they are all `1`.
+  have hsub : Set.range (fun r : ℝ ↦ exp (r * s)) ⊆
+      Units.val '' Set.range (f.cpowCharacter hf s) := by
+    rintro _ ⟨r, rfl⟩
+    obtain ⟨x, hx⟩ := hsurj (.mk0 (Real.exp r).toNNReal (by simp [Real.exp_pos]))
+    refine ⟨_, ⟨x, rfl⟩, ?_⟩
+    rw [MonoidHom.coe_cpowCharacter_apply, hx, Units.val_mk0,
+      Real.coe_toNNReal _ (Real.exp_pos r).le,
+      cpow_def_of_ne_zero (ofReal_ne_zero.2 (Real.exp_pos r).ne'),
+      ← ofReal_log (Real.exp_pos r).le, Real.log_exp]
+  have hone (r : ℝ) : exp (r * s) = 1 := by
+    by_contra hr
+    exact (isPreconnected_range (by fun_prop)).infinite_of_nontrivial
+      ⟨_, ⟨r, rfl⟩, _, ⟨0, rfl⟩, by simpa using hr⟩ ((h.image _).subset hsub)
+  have hderiv : HasDerivAt (fun r : ℝ ↦ exp (r * s)) (exp ((0 : ℝ) * s) * (1 * s)) 0 :=
+    ((ofRealCLM.hasDerivAt (x := 0)).mul_const s).cexp
+  simpa using hderiv.unique (by simpa [hone] using hasDerivAt_const (0 : ℝ) (1 : ℂ))
 
 section NormCpow
 
