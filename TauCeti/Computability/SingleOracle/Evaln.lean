@@ -50,6 +50,8 @@ the program relative to every oracle extending those answers.
   the same output and use against answers supplying the same values below its use.
 * `TauCeti.Oracle.Single.Code.evaln_eq_of_eqOn`: two answer tables agreeing below the fuel produce
   the same bounded run, including failure.
+* `TauCeti.Oracle.Single.Code.evaln_eq_of_use_eq_zero`: if a program halts with use `0` against
+  some answer table, its bounded run at any fuel does not depend on the oracle answers.
 * `TauCeti.Oracle.Single.Code.evaln_sound`: the output of a successful run is a value of the
   program relative to every oracle whose values include the answers below the use.
 * `TauCeti.Oracle.Single.Code.mem_eval_iff_exists_evaln`: when the answers are exactly the values
@@ -520,6 +522,16 @@ every oracle answers. -/
 theorem evaln_eq_some_of_use_eq_zero (τ : ℕ → Option ℕ) {c : Code} (h : evaln σ k c n = some d)
     (hd : d.use = 0) : evaln τ k c n = some d :=
   evaln_eq_some_of_eqOn h <| by simp [hd]
+
+/-- If a program halts with use `0` against some answer table `σ`, then its bounded run at any
+fuel `s` does not depend on the oracle answers, including when it fails. -/
+theorem evaln_eq_of_use_eq_zero {c : Code} (h : evaln σ k c n = some d) (hd : d.use = 0)
+    (τ₁ τ₂ : ℕ → Option ℕ) (s : ℕ) : evaln τ₁ s c n = evaln τ₂ s c n := by
+  have huse : ∀ ρ d', evaln ρ s c n = some d' → d'.use = 0 := fun ρ d' hd' =>
+    (congrArg Halt.use (evaln_unique hd' (evaln_eq_some_of_use_eq_zero ρ h hd))).trans hd
+  exact Option.ext fun d' =>
+    ⟨fun hd' => evaln_eq_some_of_use_eq_zero τ₂ hd' (huse τ₁ d' hd'),
+     fun hd' => evaln_eq_some_of_use_eq_zero τ₁ hd' (huse τ₂ d' hd')⟩
 
 /-- Soundness against answers that are all correct for `O`. -/
 private theorem evaln_sound_of_forall {O : ℕ →. ℕ} (hσ : ∀ z y, σ z = some y → y ∈ O z) :

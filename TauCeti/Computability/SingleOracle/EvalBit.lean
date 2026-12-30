@@ -42,7 +42,7 @@ computations.
 * `TauCeti.Oracle.Single.Code.eventually_evalBit_range_map`,
   `TauCeti.Oracle.Single.Code.eventually_evalBit_range_map_decide`: eventual stabilization along
   finite prefixes of total oracles.
-* `TauCeti.Oracle.Single.Code.evalBit_eq_of_use_zero`: oracle independence for zero-use runs.
+* `TauCeti.Oracle.Single.Code.evalBit_eq_of_use_eq_zero`: oracle independence for zero-use runs.
 
 ## References
 
@@ -140,15 +140,18 @@ theorem evalBit_range_map_sound {O : ℕ → ℕ} {k s : ℕ} {c : Code} {n : �
   obtain ⟨_, rfl⟩ := List.getElem?_eq_some_iff.1 ha
   simp [PFun.coe_val]
 
-/-- A successful bounded Boolean run against a prefix of a total oracle `O` persists as both
-fuel and prefix length grow together. -/
-theorem evalBit_mono_range {O : ℕ → ℕ} {s₁ s₂ : ℕ} {c : Code} {n : ℕ} {b : Bool}
-    (hs : s₁ ≤ s₂) (hb : evalBit (fun z => ((List.range s₁).map O)[z]?) s₁ c n = some b) :
-    evalBit (fun z => ((List.range s₂).map O)[z]?) s₂ c n = some b := by
-  have heq : evalBit (fun z => ((List.range s₁).map O)[z]?) s₁ c n =
-      evalBit (fun z => ((List.range s₂).map O)[z]?) s₁ c n :=
-    evalBit_eq_of_eqOn fun z hz => List.getElem?_map_range_eq_of_le O hs (Set.mem_Iio.1 hz)
-  exact evalBit_mono hs (heq ▸ hb)
+/-- A successful bounded Boolean run against a prefix of a total oracle `O` persists as the
+prefix length and fuel increase independently. -/
+theorem evalBit_mono_range {O : ℕ → ℕ} {k₁ k₂ s₁ s₂ : ℕ} {c : Code} {n : ℕ} {b : Bool}
+    (hk : k₁ ≤ k₂) (hs : s₁ ≤ s₂)
+    (hb : evalBit (fun z => ((List.range k₁).map O)[z]?) s₁ c n = some b) :
+    evalBit (fun z => ((List.range k₂).map O)[z]?) s₂ c n = some b := by
+  obtain ⟨d, hd, hout⟩ := evalBit_eq_some_iff.1 hb
+  refine evalBit_eq_some_iff.2 ⟨d, evaln_mono hs (evaln_eq_some_of_forall_eq_some hd ?_), hout⟩
+  intro z _ y hy
+  obtain ⟨hz, -⟩ := List.getElem?_eq_some_iff.1 hy
+  rw [List.length_map, List.length_range] at hz
+  rwa [← List.getElem?_map_range_eq_of_le O hk hz]
 
 /-- A Boolean output of `c` on `n` relative to a total oracle `O` eventually stabilizes under
 bounded Boolean evaluation against prefixes of `O`. -/
@@ -158,7 +161,7 @@ theorem eventually_evalBit_range_map {O : ℕ → ℕ} {c : Code} {n : ℕ} {b :
   obtain ⟨s, d, hd, hout⟩ := mem_eval_iff_exists_evaln_range_map.1 hb
   have hs : evalBit (fun z => ((List.range s).map O)[z]?) s c n = some b :=
     evalBit_eq_some_iff.2 ⟨d, hd, hout⟩
-  exact Filter.eventually_atTop.2 ⟨s, fun t ht => evalBit_mono_range ht hs⟩
+  exact Filter.eventually_atTop.2 ⟨s, fun t ht => evalBit_mono_range ht ht hs⟩
 
 /-- If `c` returns a Boolean output on `n` relative to a total oracle `O`, then bounded Boolean
 evaluation against prefixes of `O` eventually agrees with `decide (1 ∈ eval O c n)`. -/
@@ -174,18 +177,11 @@ theorem eventually_evalBit_range_map_decide {O : ℕ → ℕ} {c : Code} {n : �
       ← encode_true, encode_inj, eq_comm]
   exact hdec ▸ eventually_evalBit_range_map hb
 
-/-- If `c` halts on `n` with use `0` against every answer table, then `evalBit` does not depend
-on the oracle answers. -/
-theorem evalBit_eq_of_use_zero {c : Code} {n y : ℕ}
-    (hc : ∃ k, ∀ σ, evaln σ k c n = some ⟨y, 0⟩) (σ τ : ℕ → Option ℕ) (s : ℕ) :
+/-- If `c` halts on `n` with use `0` against some answer table, then `evalBit` does not depend
+on the oracle answers at any fuel. -/
+theorem evalBit_eq_of_use_eq_zero {ρ : ℕ → Option ℕ} {k : ℕ} {c : Code} {n : ℕ} {d : Halt}
+    (h : evaln ρ k c n = some d) (hd : d.use = 0) (σ τ : ℕ → Option ℕ) (s : ℕ) :
     evalBit σ s c n = evalBit τ s c n := by
-  obtain ⟨k, hk⟩ := hc
-  have huse : ∀ ρ d, evaln ρ s c n = some d → d.use = 0 := fun ρ d hd =>
-    congrArg Halt.use (evaln_unique hd (hk ρ))
-  have hsame : evaln σ s c n = evaln τ s c n :=
-    Option.ext fun d =>
-      ⟨fun hd => evaln_eq_some_of_use_eq_zero τ hd (huse σ d hd),
-       fun hd => evaln_eq_some_of_use_eq_zero σ hd (huse τ d hd)⟩
-  simp only [evalBit, hsame]
+  simp only [evalBit, evaln_eq_of_use_eq_zero h hd σ τ s]
 
 end TauCeti.Oracle.Single.Code
