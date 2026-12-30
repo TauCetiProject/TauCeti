@@ -623,6 +623,12 @@ theorem tendsto_ofReal_nhdsGT_nhdsNE (a : ℝ) :
 theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by
   linear_combination I_sq
 
+/-- The modulus of `1 + i`. -/
+@[simp]
+theorem norm_one_add_I : ‖1 + I‖ = √2 := by
+  rw [norm_def, normSq_apply]
+  norm_num
+
 /-- The square of `1 - i`. -/
 theorem one_sub_I_sq : (1 - I) ^ 2 = -(2 * I) := by
   linear_combination I_sq

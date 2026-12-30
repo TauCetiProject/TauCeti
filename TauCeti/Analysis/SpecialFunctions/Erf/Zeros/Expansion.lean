@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
+import TauCeti.Analysis.SpecialFunctions.Erf.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.Erf.Log
 import TauCeti.Analysis.SpecialFunctions.Erf.Voigt
 import TauCeti.Analysis.SpecialFunctions.Erf.Zeros.Basic
@@ -29,7 +32,7 @@ have, in order of increasing modulus, the expansions DLMF 7.13.1 and 7.13.3. Wit
 
 where `λ = √((n + 7/8)π)`. For `erf` the sign is `+` and `μ = log (λ√(2π))`; for `erfc` it is `−`
 and `μ = log (2λ√(2π))`. Since `μ` grows with `n`, these are expansions with logarithmic weights:
-the remainder after `N` terms is `O((1 + |μ|)^N λ^(1 − 2N))`. DLMF's index is `n + 1`.
+the remainder after `N ≤ 3` terms is `O((1 + |μ|)^N λ^(1 − 2N))`. DLMF's index is `n + 1`.
 
 Both are cases of one expansion, for the solutions of `erfc z = c` in the open first quadrant with
 real `c > 0`: the zeros of `erf` are the case `c = 1`, and `z ↦ −conj z` maps the zeros of `erfc` in
@@ -109,61 +112,11 @@ theorem abs_erfZeroCoeff_le (j : ℕ) (m : ℝ) : |erfZeroCoeff j m| ≤ (1 + |m
     rw [erfZeroCoeff_add_three, abs_zero]
     positivity
 
-/-! ### The logarithm of `√π z e^{z²} erfc z` -/
-
-/-- `log (√π z e^{z²} erfc z) = −1/(2z²) + O(|z|⁻⁴)` in the closed right half-plane. -/
-private theorem isBigO_log_mul_faddeeva_add :
-    (fun z : ℂ ↦ log (√π * z * faddeeva (I * z)) + 1 / (2 * z ^ 2))
-      =O[cobounded ℂ ⊓ 𝓟 {z | 0 ≤ z.re}] fun z ↦ (‖z‖ ^ 4)⁻¹ := by
-  set l := cobounded ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.re}
-  set u : ℂ → ℂ := fun z ↦ √π * z * faddeeva (I * z) - 1 with hu
-  have hnorm : Tendsto (fun z : ℂ ↦ ‖z‖) l atTop :=
-    tendsto_norm_cobounded_atTop.mono_left inf_le_left
-  have h2 : (fun z ↦ u z + 1 / (2 * z ^ 2)) =O[l] fun z ↦ (‖z‖ ^ 4)⁻¹ :=
-    (isBigO_mul_faddeeva_I_mul_sub_sum 2).congr_left fun z ↦ by
-      simp [hu, Finset.sum_range_succ]
-      ring
-  have h1 : u =O[l] fun z ↦ (‖z‖ ^ 2)⁻¹ := by
-    simpa [hu, l] using isBigO_mul_faddeeva_I_mul_sub_sum 1
-  have h0 : Tendsto u l (𝓝 0) := h1.trans_tendsto
-    (tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp hnorm))
-  have hlog : (fun z ↦ log (1 + u z) - u z) =O[l] fun z ↦ (‖z‖ ^ 4)⁻¹ := by
-    refine ((log_sub_self_isBigO.comp_tendsto h0).trans (h1.pow 2)).congr_right fun z ↦ ?_
-    rw [inv_pow, ← pow_mul]
-  refine (hlog.add h2).congr_left fun z ↦ ?_
-  simp only [hu, add_sub_cancel]
-  ring
-
 /-! ### The expansion of a solution of the transcendental equation -/
 
 section Expansion
 
 variable {ι : Type*} {l : Filter ι} {lam mu : ι → ℝ} {v : ι → ℂ}
-
-/-- `λ⁻² ≤ (1 + |μ|)/λ²`. -/
-private theorem isBigO_inv_sq :
-    (fun i ↦ (lam i ^ 2)⁻¹) =O[l] fun i ↦ (1 + |mu i|) / lam i ^ 2 :=
-  .of_bound 1 (.of_forall fun i ↦ by
-    rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
-      inv_eq_one_div]
-    gcongr
-    linarith [abs_nonneg (mu i)])
-
-/-- `(1 + |μ|)/λ² → 0` when `μ = O(λ)` and `λ → ∞`. -/
-private theorem tendsto_one_add_abs_div_sq (hlam : Tendsto lam l atTop) (hmu : mu =O[l] lam) :
-    Tendsto (fun i ↦ (1 + |mu i|) / lam i ^ 2) l (𝓝 0) := by
-  have h1 : (fun i ↦ 1 + |mu i|) =O[l] lam :=
-    ((isLittleO_const_left.2 (.inr (tendsto_norm_atTop_atTop.comp hlam))).isBigO).add hmu.norm_left
-  refine (h1.mul (isBigO_refl (fun i ↦ (lam i ^ 2)⁻¹) l)).trans_tendsto
-    ((tendsto_inv_atTop_zero.comp hlam).congr' ?_)
-  filter_upwards [hlam.eventually_gt_atTop 0] with i hi
-  simp only [Function.comp_apply]
-  field_simp
-
-private theorem norm_one_add_I_mul_mul_sq (a : ℝ) (b : ℂ) :
-    ‖(1 + I) * a * b‖ ^ 2 = 2 * a ^ 2 * ‖b‖ ^ 2 := by
-  rw [← norm_pow, mul_pow, mul_pow, one_add_I_sq]
-  simp
 
 /-- If `2iλ²(v² − 1) = −μ − log v + log (√π w e^{w²} erfc w)` for `w = (1 + i)λv`, then `|v|² ≥ 1/2`
 eventually as `λ → ∞`, by the imaginary parts of the equation. Hence the point `w` tends to infinity
@@ -192,7 +145,8 @@ private theorem tendsto_mul_cobounded (hlam : Tendsto lam l atTop)
   refine tendsto_atTop_mono' _ ?_ hlam
   filter_upwards [hv, hlam.eventually_ge_atTop 0] with i hi _
   refine le_of_sq_le_sq ?_ (norm_nonneg _)
-  rw [norm_one_add_I_mul_mul_sq]
+  simp only [norm_mul, mul_pow, norm_one_add_I, Real.sq_sqrt zero_le_two, norm_real,
+      Real.norm_eq_abs, sq_abs]
   nlinarith [sq_nonneg (lam i)]
 
 /-- With `w = (1 + i)λv`, `log (√π w e^{w²} erfc w) = −1/(2w²) + O(λ⁻⁴)`, and both terms are
@@ -207,7 +161,8 @@ private theorem isBigO_log_mul_faddeeva_comp (hlam : Tendsto lam l atTop)
   have hsq : ∀ᶠ i in l, (‖(1 + I) * lam i * v i‖ ^ 2)⁻¹ ≤ (lam i ^ 2)⁻¹ := by
     filter_upwards [hv, hlam.eventually_gt_atTop 0] with i hi hl
     refine inv_anti₀ (by positivity) ?_
-    rw [norm_one_add_I_mul_mul_sq]
+    simp only [norm_mul, mul_pow, norm_one_add_I, Real.sq_sqrt zero_le_two, norm_real,
+      Real.norm_eq_abs, sq_abs]
     nlinarith [sq_nonneg (lam i)]
   have h1 := (isBigO_log_mul_faddeeva_add.comp_tendsto hw).trans
     (.of_bound 1 (hsq.mono fun i hi ↦ by
@@ -216,8 +171,8 @@ private theorem isBigO_log_mul_faddeeva_comp (hlam : Tendsto lam l atTop)
       gcongr) : _ =O[l] fun i ↦ (lam i ^ 2)⁻¹ ^ 2)
   have h2 : (fun i ↦ 1 / (2 * ((1 + I) * lam i * v i) ^ 2)) =O[l] fun i ↦ (lam i ^ 2)⁻¹ :=
     .of_bound 1 (hsq.mono fun i hi ↦ by
-      rw [one_div, mul_inv, norm_mul, norm_inv, norm_inv, norm_pow, norm_ofNat, one_mul,
-        Real.norm_of_nonneg (by positivity)]
+      simp only [one_div, mul_inv, norm_mul, norm_inv, norm_pow, norm_ofNat, one_mul,
+        Real.norm_eq_abs, sq_abs] at hi ⊢
       exact (mul_le_of_le_one_left (by positivity) (by norm_num)).trans hi)
   have h3 : (fun i ↦ (lam i ^ 2)⁻¹ ^ 2) =O[l] fun i ↦ (lam i ^ 2)⁻¹ :=
     ((isLittleO_pow_id one_lt_two).comp_tendsto (tendsto_inv_atTop_zero.comp
@@ -251,34 +206,13 @@ private theorem isBigO_sq_sub_one (hlam : Tendsto lam l atTop)
     nlinarith [sq_nonneg (‖v i‖ - 1)]
   have hmain : 2 * lam i ^ 2 * ‖v i ^ 2 - 1‖ ≤ |mu i| + ‖log (v i)‖ + ‖h i‖ := by
     have h1 := congrArg norm hi
-    rw [norm_mul, norm_mul, norm_mul, norm_I, norm_ofNat, norm_pow, norm_real, Real.norm_eq_abs,
-      sq_abs, mul_one] at h1
+    simp only [norm_mul, norm_I, norm_ofNat, norm_pow, norm_real, Real.norm_eq_abs, sq_abs,
+      mul_one] at h1
     rw [h1]
     refine (norm_add_le _ _).trans (add_le_add_left ((norm_sub_le _ _).trans_eq ?_) _)
     rw [norm_neg, norm_real, Real.norm_eq_abs]
   rw [Real.norm_of_nonneg (by positivity), ← mul_div_assoc, le_div_iff₀ (by positivity)]
   nlinarith [Real.pi_lt_four, abs_nonneg (mu i), norm_nonneg (v i ^ 2 - 1)]
-
-/-- `v − 1` and `log v` are `O((1 + |μ|)/λ²)`, and they agree up to the square of this error. -/
-private theorem isBigO_log_sub (hlam : Tendsto lam l atTop) (hmu : mu =O[l] lam)
-    (hvre : ∀ᶠ i in l, 0 < (v i).re)
-    (hv : (fun i ↦ v i ^ 2 - 1) =O[l] fun i ↦ (1 + |mu i|) / lam i ^ 2) :
-    (fun i ↦ v i - 1) =O[l] (fun i ↦ (1 + |mu i|) / lam i ^ 2) ∧
-      (fun i ↦ log (v i)) =O[l] (fun i ↦ (1 + |mu i|) / lam i ^ 2) ∧
-      (fun i ↦ log (v i) - (v i - 1)) =O[l] fun i ↦ ((1 + |mu i|) / lam i ^ 2) ^ 2 := by
-  have h0 := tendsto_one_add_abs_div_sq hlam hmu
-  have h1 : (fun i ↦ v i - 1) =O[l] fun i ↦ (1 + |mu i|) / lam i ^ 2 := by
-    refine (IsBigO.of_bound 1 (hvre.mono fun i hi ↦ ?_)).trans hv
-    rw [one_mul, show v i ^ 2 - 1 = (v i - 1) * (v i + 1) by ring, norm_mul]
-    refine le_mul_of_one_le_right (norm_nonneg _) (le_trans ?_ (re_le_norm _))
-    rw [add_re, one_re]
-    linarith
-  have h2 : (fun i ↦ log (v i) - (v i - 1)) =O[l] fun i ↦ ((1 + |mu i|) / lam i ^ 2) ^ 2 :=
-    ((log_sub_self_isBigO.comp_tendsto (h1.trans_tendsto h0)).trans (h1.pow 2)).congr_left
-      fun i ↦ by simp
-  have h3 : (fun i ↦ ((1 + |mu i|) / lam i ^ 2) ^ 2) =O[l] fun i ↦ (1 + |mu i|) / lam i ^ 2 :=
-    ((isLittleO_pow_id one_lt_two).comp_tendsto h0).isBigO
-  exact ⟨h1, ((h2.trans h3).add h1).congr_left fun i ↦ by ring, h2⟩
 
 /-- The second approximation: `w = (1 + i)λv` satisfies
 `w² = 2iλ² − μ + i(1 − μ)/(4λ²) + O((1 + |μ|)²/λ⁴)`. -/
@@ -291,9 +225,14 @@ private theorem isBigO_sq_sub (hlam : Tendsto lam l atTop) (hmu : mu =O[l] lam)
       =O[l] fun i ↦ ((1 + |mu i|) / lam i ^ 2) ^ 2 := by
   obtain ⟨hv, hw⟩ := tendsto_mul_cobounded hlam hre heq
   obtain ⟨hH2, hH1⟩ := isBigO_log_mul_faddeeva_comp hlam hv hw
-  have hb : (fun i ↦ (lam i ^ 2)⁻¹) =O[l] fun i ↦ (1 + |mu i|) / lam i ^ 2 := isBigO_inv_sq
+  have hb : (fun i ↦ (lam i ^ 2)⁻¹) =O[l] fun i ↦ (1 + |mu i|) / lam i ^ 2 :=
+    isBigO_inv_one_add_norm_div l mu _
   have hsq := isBigO_sq_sub_one hlam hv hH1 heq
-  obtain ⟨hv1, hlog1, hlog⟩ := isBigO_log_sub hlam hmu hvre hsq
+  have hv1 := isBigO_sub_one_of_isBigO_sq_sub_one (hvre.mono fun _ ↦ le_of_lt) hsq
+  have hvT : Tendsto v l (𝓝 1) := by
+    simpa using (hv1.trans_tendsto (hmu.tendsto_one_add_norm_div_sq hlam)).add_const 1
+  have hlog1 := isBigO_log_of_isBigO_sub_one hvT hv1
+  have hlog := isBigO_log_sub_sub_one_sq hvT hv1
   -- `v − 1 = iμ/(4λ²)` up to the square of the first error
   have hA : (fun i ↦ (lam i ^ 2 : ℂ)⁻¹ * (-log (v i) +
       log (√π * ((1 + I) * lam i * v i) * faddeeva (I * ((1 + I) * lam i * v i)))))
@@ -334,12 +273,7 @@ private def erfZeroApprox (a m : ℝ) : ℂ :=
 /-- `erfZeroApprox` in the form of the public statements. -/
 private theorem erfZeroApprox_eq_sum (a m : ℝ) : erfZeroApprox a m = ∑ j ∈ Finset.range 3,
     ((erfZeroCoeff j m * a ^ (1 - 2 * (j : ℤ)) : ℝ) : ℂ) * ((-1) ^ j + I) := by
-  rw [erfZeroApprox, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one,
-    erfZeroCoeff_zero, show (1 - 2 * ((0 : ℕ) : ℤ)) = 1 by norm_num,
-    show (1 - 2 * ((1 : ℕ) : ℤ)) = -1 by norm_num,
-    show (1 - 2 * ((2 : ℕ) : ℤ)) = -(3 : ℕ) by norm_num, zpow_one, zpow_neg_one, zpow_neg,
-    zpow_natCast]
-  push_cast
+  norm_num [Finset.sum_range_succ, erfZeroApprox, zpow_neg]
   ring
 
 /-- The approximation stays away from the imaginary axis: its real part is at least `λ/2`. -/
@@ -391,7 +325,7 @@ private theorem norm_sub_sq_le {a m : ℝ} (ha : 0 < a) (hm : 1 + |m| ≤ a ^ 2)
       _ = _ := by ring
   rw [h]
   refine (norm_sub_le _ _).trans ?_
-  rw [norm_mul, norm_I, mul_one, norm_real, norm_real, Real.norm_eq_abs, Real.norm_eq_abs]
+  simp only [norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs]
   linarith
 
 /-- The third approximation: the expansion of `w = (1 + i)λv` itself. -/
@@ -404,7 +338,7 @@ private theorem isBigO_sub (hlam : Tendsto lam l atTop) (hmu : mu =O[l] lam)
       =O[l] fun i ↦ (1 + |mu i|) ^ 3 / lam i ^ 5 := by
   set p : ι → ℂ := fun i ↦ erfZeroApprox (lam i) (mu i)
   have hsmall : ∀ᶠ i in l, 1 + |mu i| ≤ lam i ^ 2 := by
-    filter_upwards [(tendsto_one_add_abs_div_sq hlam hmu).eventually_le_const one_pos,
+    filter_upwards [(hmu.tendsto_one_add_norm_div_sq hlam).eventually_le_const one_pos,
       hlam.eventually_gt_atTop 0] with i hi hl
     rwa [div_le_one (by positivity)] at hi
   -- the difference of the squares
@@ -432,36 +366,22 @@ private theorem isBigO_sub (hlam : Tendsto lam l atTop) (hmu : mu =O[l] lam)
       refine le_trans ?_ (re_le_norm _)
       rw [add_re]
       linarith
-    rw [sq_sub_sq, norm_mul, norm_mul, norm_real, norm_inv, Real.norm_of_nonneg hl.le,
-      ← mul_assoc, ← mul_assoc]
+    simp only [sq_sub_sq, norm_mul, norm_real, norm_inv, Real.norm_of_nonneg hl.le, ← mul_assoc]
     refine le_mul_of_one_le_left (norm_nonneg _) ?_
-    rw [mul_assoc, ← div_eq_inv_mul, ← mul_div_assoc, one_le_div hl]
+    rw [← div_eq_mul_inv, div_mul_eq_mul_div, one_le_div hl]
     linarith
   · rw [one_mul, inv_mul_eq_div, div_div, ← pow_succ]
-
-/-- The remainder scale `(1 + |μ|)^N λ^(1 − 2N)` decreases in order as `N` grows. -/
-private theorem isBigO_pow_mul_zpow (hlam : Tendsto lam l atTop) (hmu : mu =O[l] lam) {N j : ℕ}
-    (hNj : N ≤ j) :
-    (fun i ↦ (1 + |mu i|) ^ j * lam i ^ (1 - 2 * (j : ℤ)))
-      =O[l] fun i ↦ (1 + |mu i|) ^ N * lam i ^ (1 - 2 * (N : ℤ)) := by
-  have hpow (k : ℕ) : (fun i ↦ lam i * ((1 + |mu i|) / lam i ^ 2) ^ k) =ᶠ[l]
-      fun i ↦ (1 + |mu i|) ^ k * lam i ^ (1 - 2 * (k : ℤ)) := by
-    filter_upwards [hlam.eventually_gt_atTop 0] with i hl
-    rw [zpow_sub₀ hl.ne', zpow_one, zpow_mul, div_pow]
-    norm_cast
-    ring
-  exact ((isBigO_refl lam l).mul ((isBigO_pow_pow_nhds_zero_of_le hNj).comp_tendsto
-    (tendsto_one_add_abs_div_sq hlam hmu))).congr' (hpow j) (hpow N)
 
 /-- The terms of index at least `N` are absorbed in the remainder for `N` terms. -/
 private theorem isBigO_term (hlam : Tendsto lam l atTop) (hmu : mu =O[l] lam) {N j : ℕ}
     (hNj : N ≤ j) :
     (fun i ↦ ((erfZeroCoeff j (mu i) * lam i ^ (1 - 2 * (j : ℤ)) : ℝ) : ℂ) * ((-1) ^ j + I))
       =O[l] fun i ↦ (1 + |mu i|) ^ N * lam i ^ (1 - 2 * (N : ℤ)) := by
-  refine (IsBigO.of_bound 2 (.of_forall fun i ↦ ?_)).trans (isBigO_pow_mul_zpow hlam hmu hNj)
+  refine (IsBigO.of_bound 2 (.of_forall fun i ↦ ?_)).trans (hmu.one_add_norm_pow_mul_zpow hlam hNj)
   have h1 : ‖(-1 : ℂ) ^ j + I‖ ≤ 2 := (norm_add_le _ _).trans (by simp; norm_num)
-  rw [norm_mul, norm_real, norm_mul, norm_mul, Real.norm_eq_abs, mul_comm,
-    Real.norm_of_nonneg (by positivity : 0 ≤ (1 + |mu i|) ^ j)]
+  simp only [norm_mul, norm_real, Real.norm_eq_abs, abs_pow, abs_of_nonneg
+    (by positivity : 0 ≤ 1 + |mu i|)]
+  rw [mul_comm]
   gcongr
   exact abs_erfZeroCoeff_le j _
 
@@ -484,16 +404,10 @@ private theorem mul_sq_sub_one_eq {c a : ℝ} (hc : 0 < c) (ha : 0 < a) {n : ℕ
     faddeeva_re_pos (by rw [I_mul_im]; exact hw.le)
   have hre : 0 < ((1 + I) * a : ℂ).re := by simpa using ha
   have hlog1 : log ((1 + I) * a) = Real.log (a * √2) + π / 4 * I := by
-    have h1 : (1 + I) * a = ((a * √2 : ℝ) : ℂ) * cexp ((π / 4 : ℝ) * I) := by
-      rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four]
-      push_cast
-      linear_combination (-(1 + I) * a / 2) * Complex.sq_ofReal_sqrt_two
-    rw [h1, log_ofReal_mul (by positivity) (Complex.exp_ne_zero _), log_exp]
-    · push_cast
-      ring
-    all_goals
-      simp
-      linarith [Real.pi_pos]
+    rw [Complex.log, arg_mul_ofReal _ ha, arg_one_add_I, norm_mul, norm_one_add_I, norm_real,
+      Real.norm_of_nonneg ha.le, mul_comm √2]
+    push_cast
+    rfl
   have hlog : log (√π * ((1 + I) * a * v) * faddeeva (I * ((1 + I) * a * v))) =
       Real.log √π + (Real.log (a * √2) + π / 4 * I + log v) +
         log (faddeeva (I * ((1 + I) * a * v))) := by
@@ -514,8 +428,8 @@ private theorem mul_sq_sub_one_eq {c a : ℝ} (hc : 0 < c) (ha : 0 < a) {n : ℕ
   linear_combination -h - 2 * I * hanC
 
 /-- For `λₙ = √((n + 7/8)π)` and `μₙ = log (cλₙ√(2π))`, `λₙ → ∞` and `μₙ = O(λₙ)`. -/
-private theorem tendsto_atTop_and_isBigO {c : ℝ} (hc : 0 < c) {lam mu : ℕ → ℝ}
-    (hlam : ∀ n, lam n = √((n + 1 - 1 / 8) * π)) (hlam0 : ∀ n, 0 < lam n)
+private theorem tendsto_atTop_and_isBigO {c : ℝ} {lam mu : ℕ → ℝ}
+    (hlam : ∀ n, lam n = √((n + 1 - 1 / 8) * π))
     (hmu : ∀ n, mu n = Real.log (c * lam n * √(2 * π))) :
     Tendsto lam atTop atTop ∧ mu =O[atTop] lam := by
   have hlamT : Tendsto lam atTop atTop := by
@@ -523,12 +437,9 @@ private theorem tendsto_atTop_and_isBigO {c : ℝ} (hc : 0 < c) {lam mu : ℕ �
     refine Real.tendsto_sqrt_atTop.comp (Tendsto.atTop_mul_const Real.pi_pos ?_)
     exact tendsto_atTop_add_const_right _ _
       (tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop)
-  have h : mu = fun n ↦ Real.log (c * √(2 * π)) + Real.log (lam n) := funext fun n ↦ by
-    rw [hmu, ← Real.log_mul (by positivity) (hlam0 n).ne']
-    ring_nf
-  rw [h]
-  exact ⟨hlamT, (isLittleO_const_left.2 (.inr (tendsto_norm_atTop_atTop.comp hlamT))).isBigO.add
-    (Real.isLittleO_log_id_atTop.comp_tendsto hlamT).isBigO⟩
+  refine ⟨hlamT, (((Real.isBigO_log_const_mul_log_atTop (c * √(2 * π))).trans
+    Real.isLittleO_log_id_atTop.isBigO).comp_tendsto hlamT).congr_left fun n ↦ ?_⟩
+  rw [Function.comp_apply, hmu, mul_right_comm]
 
 /-- **The solutions of `erfc z = c` in the open first quadrant, for large modulus**, where `c > 0`
 is real. For every enumeration `z₀, z₁, …` by nondecreasing modulus, with
@@ -550,7 +461,7 @@ theorem isBigO_sub_sum_of_range_eq_erfc_eq {c : ℝ} (hc : 0 < c) {z : ℕ → �
     mul_pos (by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]) Real.pi_pos
   have hlam0 (n : ℕ) : 0 < lam n := by rw [hlam]; exact Real.sqrt_pos.2 (hpos n)
   have hlamsq (n : ℕ) : lam n ^ 2 = (n + 1 - 1 / 8) * π := by rw [hlam, Real.sq_sqrt (hpos n).le]
-  obtain ⟨hlamT, hmuO⟩ := tendsto_atTop_and_isBigO hc hlam hlam0 hmu
+  obtain ⟨hlamT, hmuO⟩ := tendsto_atTop_and_isBigO hlam hmu
   set v : ℕ → ℂ := fun n ↦ z n / ((1 + I) * lam n)
   have hzv (n : ℕ) : (1 + I) * lam n * v n = z n :=
     mul_div_cancel₀ _ (mul_ne_zero one_add_I_ne_zero (ofReal_ne_zero.2 (hlam0 n).ne'))
@@ -559,15 +470,13 @@ theorem isBigO_sub_sum_of_range_eq_erfc_eq {c : ℝ} (hc : 0 < c) {z : ℕ → �
     rw [hrange] at h
     exact h.2
   have hvre (n : ℕ) : 0 < (v n).re := by
-    have h1 := congrArg re (hzv n)
-    have h2 := congrArg im (hzv n)
-    simp only [mul_re, mul_im, add_re, add_im, one_re, one_im, I_re, I_im, ofReal_re,
-      ofReal_im] at h1 h2
-    have h3 := (hz n).1
-    have h4 := (hz n).2
-    have h5 := hlam0 n
-    by_contra! h
-    nlinarith
+    have h1 := (hz n).1
+    have h2 := (hz n).2
+    have h3 := hlam0 n
+    have h4 := normSq_pos.2 (mul_ne_zero one_add_I_ne_zero (ofReal_ne_zero.2 h3.ne'))
+    simp only [v, div_re, re_mul_ofReal, im_mul_ofReal, add_re, add_im, one_re, one_im, I_re, I_im,
+      add_zero, zero_add, one_mul]
+    positivity
   have hre (n : ℕ) : 0 < ((1 + I) * lam n * v n).re := by rw [hzv]; exact (hz n).1
   have heq (n : ℕ) := mul_sq_sub_one_eq hc (hlam0 n) (hlamsq n) (hvre n) (hre n)
     (by rw [hzv]; exact logErfc_eq_of_range_eq hc hinj hmono hrange n)
@@ -583,7 +492,7 @@ theorem isBigO_sub_sum_of_range_eq_erfc_eq {c : ℝ} (hc : 0 < c) {z : ℕ → �
         div_eq_mul_inv]
   have h5 := IsBigO.sum (s := Finset.Ico N 3) fun j hj ↦
     isBigO_term hlamT hmuO (Finset.mem_Ico.1 hj).1
-  refine ((h4.trans (isBigO_pow_mul_zpow hlamT hmuO hN)).add h5).congr_left fun n ↦ ?_
+  refine ((h4.trans (hmuO.one_add_norm_pow_mul_zpow hlamT hN)).add h5).congr_left fun n ↦ ?_
   rw [← Finset.sum_range_add_sum_Ico _ hN, Finset.sum_apply]
   ring
 
@@ -627,12 +536,8 @@ private theorem range_neg_conj_eq_erfc_eq_two {z : ℕ → ℂ}
   have hset (ζ : ℂ) : (erfc ζ = 0 ∧ π / 2 < arg ζ ∧ arg ζ < 3 * π / 4) ↔
       erfc ζ = 0 ∧ ζ.re < 0 ∧ 0 < ζ.im := by
     refine and_congr_right fun h ↦ ⟨fun ⟨h1, _⟩ ↦ ?_, fun ⟨_, h2⟩ ↦ ?_⟩
-    · have h3 : 0 < arg ζ := (by positivity : 0 < π / 2).trans h1
-      have h4 : ζ.re < 0 := not_le.1 fun h' ↦
-        ((le_abs_self _).trans (abs_arg_le_pi_div_two_iff.2 h')).not_gt h1
-      refine ⟨h4, (arg_nonneg_iff.1 h3.le).lt_of_ne fun h5 ↦ ?_⟩
-      have := arg_eq_pi_iff.2 ⟨h4, h5.symm⟩
-      linarith [Real.pi_pos]
+    · refine ⟨not_le.1 fun h' ↦ ((le_abs_self _).trans (abs_arg_le_pi_div_two_iff.2 h')).not_gt h1,
+        abs_arg_sub_pi_div_two_lt_iff.1 (abs_lt.2 ⟨?_, ?_⟩)⟩ <;> linarith [Real.pi_pos]
     · have h3 := abs_arg_mem_Ioo_of_erfc_eq_zero h
       rwa [abs_of_nonneg (arg_nonneg_iff.2 h2.le)] at h3
   rw [range_comp' (fun ζ ↦ -conj ζ) z, hrange]

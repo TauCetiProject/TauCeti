@@ -7,19 +7,15 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
-public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
-import TauCeti.Analysis.Complex.NormSq
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import TauCeti.Analysis.SpecialFunctions.Erf.IntegralRepresentation
 import TauCeti.Analysis.SpecialFunctions.Erf.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.Erf.Voigt
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.MetricSpace.CoboundedImage
 
 /-!
@@ -39,15 +35,16 @@ in `n`. The cases `c = 1` and `c = 2` describe the zeros of `erf` and of `erfc`.
 
 ## Main definitions
 
-* `TauCeti.Complex.logErfc`: the holomorphic branch of `log erfc` on the right half-plane.
+* `Complex.logErfc`: the holomorphic branch of `log erfc` on the right half-plane.
 
 ## Main results
 
 * `TauCeti.Complex.exp_logErfc`, `TauCeti.Complex.hasDerivAt_logErfc`,
   `TauCeti.Complex.logErfc_conj`: the basic properties of the branch.
+* `TauCeti.Complex.logErfc_zero`, `TauCeti.Complex.logErfc_ofReal`: the normalization of the branch,
+  which is the real logarithm of `erfc` on the real axis.
 * `TauCeti.Complex.erfc_eq_iff_exists_logErfc_eq`: the equation `erfc z = c` through `logErfc`.
-* `TauCeti.Complex.isBigO_mul_faddeeva_I_mul_sub_sum`, `TauCeti.Complex.tendsto_logErfc_cobounded`:
-  the behaviour at infinity.
+* `TauCeti.Complex.tendsto_logErfc_cobounded`: `logErfc z → ∞` as `z → ∞`.
 * `TauCeti.Complex.injOn_logErfc`: `logErfc` is injective on the closed right half-plane.
 * `TauCeti.Complex.existsUnique_logErfc_eq`: every `v` with `Im v < −π/2` is the value of `logErfc`
   at exactly one point of the open first quadrant.
@@ -60,9 +57,10 @@ in `n`. The cases `c = 1` and `c = 2` describe the zeros of `erf` and of `erfc`.
 
 The derivative of `logErfc` is `−2/(√π w(iz))`, whose real part is negative, so injectivity is the
 Noshiro–Warschawski criterion. For surjectivity, `logErfc z ∼ −z²` as `z → ∞`, and
-`|Im logErfc z| < π/2` on the two axes. Hence the image of the open first quadrant is open and
-relatively closed in the half-plane `Im v < −π/2`. The modulus of the solution increases as `v`
-moves down a vertical line, because `Im (conj z · w(iz)) < 0` in the open first quadrant.
+`|Im logErfc z| < π/2` on the two axes. Hence the part of the image of the open first quadrant in
+the half-plane `Im v < −π/2` is nonempty, open and relatively closed there. The modulus of the
+solution increases as `v` moves down a vertical line, because `Im (conj z · w(iz)) < 0` in the open
+first quadrant.
 
 ## References
 
@@ -81,23 +79,37 @@ namespace TauCeti.Complex
 
 /-- The branch `−z² + log w(iz)` of `log erfc z` on the closed right half-plane, where `w` is the
 Faddeeva function. -/
-def logErfc (z : ℂ) : ℂ :=
+def _root_.Complex.logErfc (z : ℂ) : ℂ :=
   -z ^ 2 + log (faddeeva (I * z))
 
 /-- `logErfc z = −z² + log w(iz)`. -/
-theorem logErfc_def (z : ℂ) : logErfc z = -z ^ 2 + log (faddeeva (I * z)) := (rfl)
+theorem _root_.Complex.logErfc_def (z : ℂ) : logErfc z = -z ^ 2 + log (faddeeva (I * z)) := (rfl)
 
 /-- `Re w(iz) > 0` in the closed right half-plane. -/
 private theorem faddeeva_I_mul_re_pos {z : ℂ} (hz : 0 ≤ z.re) : 0 < (faddeeva (I * z)).re :=
   faddeeva_re_pos (by simpa using hz)
 
 private theorem faddeeva_I_mul_ne_zero {z : ℂ} (hz : 0 ≤ z.re) : faddeeva (I * z) ≠ 0 :=
-  fun h ↦ (faddeeva_I_mul_re_pos hz).ne' (by rw [h, zero_re])
+  Complex.ne_zero_of_re_pos (faddeeva_I_mul_re_pos hz)
 
 /-- `logErfc` is a logarithm of `erfc` in the closed right half-plane. -/
+@[simp]
 theorem exp_logErfc {z : ℂ} (hz : 0 ≤ z.re) : cexp (logErfc z) = erfc z := by
   rw [logErfc_def, Complex.exp_add, exp_log (faddeeva_I_mul_ne_zero hz), faddeeva_I_mul,
     ← mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, one_mul]
+
+/-- The branch is normalized by `logErfc 0 = 0`. -/
+@[simp]
+theorem logErfc_zero : logErfc 0 = 0 := by simp [logErfc_def]
+
+/-- On the whole real axis `logErfc` is the real logarithm of the real function `erfc`. -/
+@[simp]
+theorem logErfc_ofReal (x : ℝ) : logErfc x = (Real.log (TauCeti.Real.erfc x) : ℂ) := by
+  have h := TauCeti.Real.erfc_pos x
+  rw [logErfc_def, faddeeva_I_mul_ofReal, ← ofReal_mul, ← ofReal_log (by positivity),
+    Real.log_mul (Real.exp_pos _).ne' h.ne', Real.log_exp]
+  push_cast
+  ring
 
 /-- `logErfc` commutes with complex conjugation in the closed right half-plane. -/
 theorem logErfc_conj {z : ℂ} (hz : 0 ≤ z.re) : logErfc (conj z) = conj (logErfc z) := by
@@ -146,29 +158,6 @@ theorem erfc_eq_iff_exists_logErfc_eq {c z : ℂ} (hc : c ≠ 0) (hz : 0 ≤ z.r
     erfc z = c ↔ ∃ k : ℤ, logErfc z = log c + k * (2 * π * I) := by
   rw [← exp_logErfc hz, ← Complex.exp_eq_exp_iff_exists_int, exp_log hc]
 
-/-- The expansion of `√π z w(iz) = √π z e^{z²} erfc z` as `z → ∞` in the closed right
-half-plane (DLMF 7.12.1). -/
-theorem isBigO_mul_faddeeva_I_mul_sub_sum (N : ℕ) :
-    (fun z : ℂ ↦ √π * z * faddeeva (I * z) -
-        ∑ m ∈ Finset.range N, (-1) ^ m * (ascPochhammer ℂ m).eval (1 / 2) / z ^ (2 * m))
-      =O[cobounded ℂ ⊓ 𝓟 {z | 0 ≤ z.re}] fun z ↦ (‖z‖ ^ (2 * N))⁻¹ := by
-  have hset : {z : ℂ | |arg z| ≤ 3 * π / 4 - π / 4} = {z | 0 ≤ z.re} := by
-    ext z
-    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← abs_arg_le_pi_div_two_iff]
-    ring_nf
-  have h := isBigO_erfc_sub_sum (δ := π / 4) (by positivity) N
-  rw [hset] at h
-  refine h.congr (fun z ↦ by rw [faddeeva_I_mul, ← mul_assoc]) fun z ↦ ?_
-  rw [Real.rpow_neg (norm_nonneg z)]
-  norm_cast
-
-/-- `√π z w(iz) → 1` as `z → ∞` in the closed right half-plane. -/
-private theorem tendsto_mul_faddeeva_I_mul_cobounded :
-    Tendsto (fun z : ℂ ↦ √π * z * faddeeva (I * z)) (cobounded ℂ ⊓ 𝓟 {z | 0 ≤ z.re}) (𝓝 1) := by
-  have h := (isBigO_mul_faddeeva_I_mul_sub_sum 1).trans_tendsto (tendsto_inv_atTop_zero.comp
-    ((tendsto_pow_atTop (by norm_num)).comp (tendsto_norm_cobounded_atTop.mono_left inf_le_left)))
-  simpa using h.add_const 1
-
 /-- `logErfc z → ∞` as `z → ∞` in the closed right half-plane. -/
 theorem tendsto_logErfc_cobounded :
     Tendsto logErfc (cobounded ℂ ⊓ 𝓟 {z | 0 ≤ z.re}) (cobounded ℂ) := by
@@ -204,9 +193,6 @@ theorem tendsto_logErfc_cobounded :
 
 /-! ### Values in the open first quadrant -/
 
-private theorem isOpen_firstQuadrant : IsOpen {z : ℂ | 0 < z.re ∧ 0 < z.im} :=
-  (isOpen_lt continuous_const continuous_re).inter (isOpen_lt continuous_const continuous_im)
-
 private theorem differentiableOn_logErfc : DifferentiableOn ℂ logErfc {z | 0 < z.re ∧ 0 < z.im} :=
   fun _ hz ↦ (hasDerivAt_logErfc hz.1.le).differentiableAt.differentiableWithinAt
 
@@ -217,8 +203,8 @@ private theorem injOn_logErfc_firstQuadrant : InjOn logErfc {z | 0 < z.re ∧ 0 
 private theorem setOf_im_lt_subset_image_logErfc :
     {v : ℂ | v.im < -(π / 2)} ⊆ logErfc '' {z | 0 < z.re ∧ 0 < z.im} := by
   refine (convex_halfSpace_im_lt _).isPreconnected.subset_of_closure_inter_subset
-    (isOpen_image_of_differentiableOn_of_injOn isOpen_firstQuadrant differentiableOn_logErfc
-      injOn_logErfc_firstQuadrant) ?_ ?_
+    (isOpen_image_of_differentiableOn_of_injOn (isOpen_Ioi.reProdIm isOpen_Ioi)
+      differentiableOn_logErfc injOn_logErfc_firstQuadrant) ?_ ?_
   · refine ⟨logErfc (2 + 2 * I), ?_, 2 + 2 * I, by simp, rfl⟩
     have h := abs_lt.1 (abs_im_logErfc_add_lt (z := 2 + 2 * I) (by simp))
     simp only [add_re, re_ofNat, mul_re, I_re, im_ofNat, I_im, add_im, mul_im] at h
@@ -253,52 +239,6 @@ theorem existsUnique_logErfc_eq {v : ℂ} (hv : v.im < -(π / 2)) :
   obtain ⟨z, hz, rfl⟩ := setOf_im_lt_subset_image_logErfc hv
   exact ⟨z, ⟨hz, rfl⟩, fun y hy ↦ injOn_logErfc_firstQuadrant hy.1 hz hy.2⟩
 
-/-- `Im (conj z · w(iz)) < 0` in the open first quadrant: the argument of `w(iz)` is less than that
-of `z`. -/
-private theorem im_conj_mul_faddeeva_I_mul_neg {z : ℂ} (hre : 0 < z.re) (him : 0 < z.im) :
-    (conj z * faddeeva (I * z)).im < 0 := by
-  have hsq : 0 < (z ^ 2).im := by
-    rw [sq, mul_im]
-    positivity
-  have hne (t : ℝ) : z ^ 2 + (t : ℂ) ^ 2 ≠ 0 := by
-    simpa [add_comm] using ofReal_sq_add_sq_ne_zero hre.ne' t
-  have hz : normSq z ≠ 0 := (normSq_pos.2 fun h ↦ hre.ne' (by rw [h, zero_re])).ne'
-  set g : ℝ → ℂ := fun t ↦ cexp (-(t : ℂ) ^ 2) / (z ^ 2 + t ^ 2) with hg
-  have hrep : conj z * faddeeva (I * z) =
-      ((2 * normSq z / π : ℝ) : ℂ) * ∫ t in Ioi (0 : ℝ), g t := by
-    have hz' : 0 < (I * z).im := by simpa using hre
-    have h (t : ℝ) : cexp (-(t : ℂ) ^ 2) / ((I * z) ^ 2 - t ^ 2) = -g t := by
-      rw [hg, mul_pow, I_sq, ← div_neg]
-      ring_nf
-    simp only [faddeeva_eq_integral_Ioi hz', h, integral_neg]
-    push_cast
-    rw [normSq_eq_conj_mul_self]
-    linear_combination (-(2 * conj z * z / π) * ∫ t in Ioi (0 : ℝ), g t) * I_sq
-  have hint : IntegrableOn g (Ioi 0) := by
-    refine Integrable.integrableOn (((integrable_exp_neg_mul_sq one_pos).div_const
-      (z ^ 2).im).mono' ?_ (.of_forall fun t ↦ ?_))
-    · exact (Continuous.div (by fun_prop) (by fun_prop) hne).aestronglyMeasurable
-    · rw [hg, norm_div, Complex.norm_exp]
-      have h1 : (z ^ 2).im ≤ ‖z ^ 2 + (t : ℂ) ^ 2‖ := by
-        refine le_trans (le_of_eq ?_) ((le_abs_self _).trans (abs_im_le_norm _))
-        rw [add_im, ← ofReal_pow, ofReal_im, add_zero]
-      gcongr
-      rw [← ofReal_pow, ← ofReal_neg, ofReal_re, neg_one_mul]
-  have him_g (t : ℝ) : 0 < -(g t).im := by
-    simp only [hg]
-    rw [← ofReal_pow, ← ofReal_neg, ← ofReal_exp, div_eq_mul_inv, im_ofReal_mul, inv_im,
-      add_im, ofReal_im, add_zero, neg_div, mul_neg, neg_neg]
-    exact mul_pos (Real.exp_pos _) (div_pos hsq (normSq_pos.2 (by simpa using hne t)))
-  have hneg : 0 < -(∫ t in Ioi (0 : ℝ), g t).im := by
-    rw [← imCLM_apply (∫ t in Ioi (0 : ℝ), g t), ← imCLM.integral_comp_comm hint, ← integral_neg]
-    exact setIntegral_pos_of_ae_pos (by simp [Real.volume_Ioi]) (imCLM.integrable_comp hint).neg
-      (.of_forall him_g)
-  rw [hrep, im_ofReal_mul]
-  have : 0 < 2 * normSq z / π := by
-    have := (normSq_nonneg z).lt_of_ne' hz
-    positivity
-  nlinarith
-
 /-- Among points of the open first quadrant at which `logErfc` has the same real part, the modulus
 increases as the imaginary part of `logErfc` decreases below `−π/2`. -/
 private theorem norm_lt_norm_of_logErfc {z w : ℂ} (hz : 0 < z.re ∧ 0 < z.im)
@@ -320,7 +260,7 @@ private theorem norm_lt_norm_of_logErfc {z w : ℂ} (hz : 0 < z.re ∧ 0 < z.im)
     exact injOn_logErfc_firstQuadrant.leftInvOn_invFunOn hu
   have hderiv {t : ℝ} (ht : t ∈ Ioi (π / 2)) :
       HasDerivAt g (I * √π / 2 * faddeeva (I * g t)) t := by
-    have h := hasDerivAt_invFunOn differentiableOn_logErfc isOpen_firstQuadrant
+    have h := hasDerivAt_invFunOn differentiableOn_logErfc (isOpen_Ioi.reProdIm isOpen_Ioi)
       injOn_logErfc_firstQuadrant (hgQ ht)
     rw [hgL ht, (hasDerivAt_logErfc (hgQ ht).1.le).deriv] at h
     refine (h.comp t (((hasDerivAt_id t).ofReal_comp.mul_const I).const_sub (a : ℂ))).congr_deriv ?_
@@ -332,7 +272,7 @@ private theorem norm_lt_norm_of_logErfc {z w : ℂ} (hz : 0 < z.re ∧ 0 < z.im)
       (fun t ht ↦ (hderiv ht).norm_sq.continuousAt.continuousWithinAt) fun t ht ↦ ?_
     rw [interior_Ioi] at ht
     rw [(hderiv ht).norm_sq.deriv, Complex.inner]
-    have h := im_conj_mul_faddeeva_I_mul_neg (hgQ ht).1 (hgQ ht).2
+    have h := im_conj_mul_faddeeva_I_mul_neg (hgQ ht).1.le (hgQ ht).2
     have h2 : I * √π / 2 * faddeeva (I * g t) * conj (g t) =
         ((√π / 2 : ℝ) : ℂ) * (I * (conj (g t) * faddeeva (I * g t))) := by
       push_cast
@@ -415,12 +355,10 @@ theorem logErfc_eq_of_range_eq {c : ℝ} (hc : 0 < c) {z : ℕ → ℂ} (hinj : 
     logErfc (z n) = Real.log c - 2 * π * (n + 1) * I := by
   obtain ⟨w, hw, hwr, hwL⟩ := exists_erfc_eq_enumeration hc
   -- the norm is injective on the common range, so both sequences of norms are strictly increasing
-  have hnorm : InjOn (fun ζ : ℂ ↦ ‖ζ‖) (range w) := by
-    rintro _ ⟨m, rfl⟩ _ ⟨k, rfl⟩ h
-    rw [hw.injective h]
+  have hnorm := Function.Injective.injOn_range (f := w) (g := fun ζ : ℂ ↦ ‖ζ‖) hw.injective
   rw [hwr, ← hrange] at hnorm
-  have hz : StrictMono fun n ↦ ‖z n‖ := hmono.strictMono_of_injective fun m k h ↦
-    hinj (hnorm (mem_range_self m) (mem_range_self k) h)
+  have hz : StrictMono fun n ↦ ‖z n‖ :=
+    hmono.strictMono_of_injective ((hnorm.injective_iff _ Subset.rfl).2 hinj)
   have h : (fun n ↦ ‖z n‖) = fun n ↦ ‖w n‖ := (hz.range_inj_of_wellFoundedLT hw).1 (by
     rw [range_comp' (fun ζ : ℂ ↦ ‖ζ‖) z, range_comp' (fun ζ : ℂ ↦ ‖ζ‖) w, hrange, hwr])
   rw [hnorm (mem_range_self n) (by rw [hrange, ← hwr]; exact mem_range_self n) (congrFun h n), hwL]

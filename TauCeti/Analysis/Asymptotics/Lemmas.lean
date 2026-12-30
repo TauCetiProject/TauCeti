@@ -108,6 +108,10 @@ For `f y = y` on the real line, a bound on `y ‖g y‖` for large `y` also boun
 `g` is complex-valued. These are the decay estimates read off along the imaginary axis from
 resolvent-type functions, which are `O(1 / y)` there.
 
+If `f = O(g)` and `g → ∞`, then `(1 + ‖f‖) / g ^ 2 → 0`, so the scales `(1 + ‖f‖) ^ n g ^ (1 - 2n)`
+decrease in order as `n` grows. These are the remainders of an expansion in powers of `g⁻²` whose
+coefficients are polynomials in a slowly growing function `f`, such as a logarithm of `g`.
+
 ## Main results
 
 * `Asymptotics.isLittleO_sub_mul_iff_tendsto_div`: `f - a g = o(g)` if and only if
@@ -119,6 +123,11 @@ resolvent-type functions, which are `O(1 / y)` there.
   whenever `n ≤ m`.
 * `Asymptotics.isBigO_pow_pow_nhds_zero_of_le`: `x ^ m = O(x ^ n)` at the origin of a
   seminormed ring whenever `n ≤ m`.
+* `Asymptotics.isBigO_inv_one_add_norm_div`: `g⁻¹ = O((1 + ‖f‖) / g)` for all `f` and `g`.
+* `Asymptotics.IsBigO.tendsto_one_add_norm_div_sq`: if `f = O(g)` and `g → ∞`, then
+  `(1 + ‖f‖) / g ^ 2 → 0`.
+* `Asymptotics.IsBigO.one_add_norm_pow_mul_zpow`: if `f = O(g)` and `g → ∞`, then
+  `(1 + ‖f‖) ^ m g ^ (1 - 2m) = O((1 + ‖f‖) ^ n g ^ (1 - 2n))` for `n ≤ m`.
 * `Asymptotics.isBigO_mul_pow`: if `f = O(ε ^ m)`, `g = O(ε ^ n)` and `ε → 0`, then
   `f g = O(ε ^ k)` for `k ≤ m + n`.
 * `Asymptotics.isBigO_smul_sum`: if each `w i` is `O(h ^ n)` along a filter on a normed division
@@ -263,6 +272,42 @@ theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [SeminormedRing 𝕜] {m n
   refine ((hb.mul (isBigO_refl (fun x : 𝕜 ↦ x ^ n) _).norm_right).congr
     (fun x ↦ ?_) fun x ↦ one_mul _).of_norm_right
   rw [← pow_add, Nat.sub_add_cancel h]
+
+/-- A weight `1 + ‖f‖` in the numerator does not decrease the order of an inverse:
+`g⁻¹ = O((1 + ‖f‖) / g)`. -/
+theorem isBigO_inv_one_add_norm_div {α E : Type*} [SeminormedAddGroup E] (l : Filter α)
+    (f : α → E) (g : α → ℝ) : (fun x ↦ (g x)⁻¹) =O[l] fun x ↦ (1 + ‖f x‖) / g x :=
+  .of_bound' (.of_forall fun x ↦ by
+    have hf : 1 ≤ 1 + ‖f x‖ := le_add_of_nonneg_right (norm_nonneg _)
+    rw [div_eq_mul_inv, norm_mul, Real.norm_of_nonneg (zero_le_one.trans hf)]
+    exact le_mul_of_one_le_left (norm_nonneg _) hf)
+
+/-- If `f = O(g)` and `g → ∞`, then `(1 + ‖f‖) / g ^ 2 → 0`. -/
+theorem IsBigO.tendsto_one_add_norm_div_sq {α E : Type*} [SeminormedAddCommGroup E] {l : Filter α}
+    {f : α → E} {g : α → ℝ} (hf : f =O[l] g) (hg : Tendsto g l atTop) :
+    Tendsto (fun x ↦ (1 + ‖f x‖) / g x ^ 2) l (𝓝 0) := by
+  have h : (fun x ↦ 1 + ‖f x‖) =O[l] g :=
+    (isLittleO_const_left.2 (.inr (tendsto_norm_atTop_atTop.comp hg))).isBigO.add hf.norm_left
+  refine (h.mul (isBigO_refl (fun x ↦ (g x ^ 2)⁻¹) l)).trans_tendsto
+    ((tendsto_inv_atTop_zero.comp hg).congr' ?_)
+  filter_upwards [hg.eventually_gt_atTop 0] with x hx
+  rw [Function.comp_apply]
+  field_simp
+
+/-- If `f = O(g)` and `g → ∞`, then the scale `(1 + ‖f‖) ^ n g ^ (1 - 2n)` decreases in order as `n`
+grows. -/
+theorem IsBigO.one_add_norm_pow_mul_zpow {α E : Type*} [SeminormedAddCommGroup E] {l : Filter α}
+    {f : α → E} {g : α → ℝ} (hf : f =O[l] g) (hg : Tendsto g l atTop) {m n : ℕ} (h : n ≤ m) :
+    (fun x ↦ (1 + ‖f x‖) ^ m * g x ^ (1 - 2 * (m : ℤ)))
+      =O[l] fun x ↦ (1 + ‖f x‖) ^ n * g x ^ (1 - 2 * (n : ℤ)) := by
+  have hpow (k : ℕ) : (fun x ↦ g x * ((1 + ‖f x‖) / g x ^ 2) ^ k) =ᶠ[l]
+      fun x ↦ (1 + ‖f x‖) ^ k * g x ^ (1 - 2 * (k : ℤ)) := by
+    filter_upwards [hg.eventually_gt_atTop 0] with x hx
+    rw [zpow_sub₀ hx.ne', zpow_one, zpow_mul, div_pow]
+    norm_cast
+    ring
+  exact ((isBigO_refl g l).mul ((isBigO_pow_pow_nhds_zero_of_le h).comp_tendsto
+    (hf.tendsto_one_add_norm_div_sq hg))).congr' (hpow m) (hpow n)
 
 /-- The product of an `O(ε ^ m)` and an `O(ε ^ n)` is `O(ε ^ k)` for `k ≤ m + n`, along a filter on
 which `ε → 0`. -/
