@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Probability.Moments.IsotropicPosition
+import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Convex.Measure
@@ -65,7 +66,11 @@ position, centred with the identity as covariance operator, which again has a lo
   products, marginals and surjective affine maps.
 * `TauCeti.LogConcave.exists_le_mul_exp_neg_mul_norm`: an integrable log-concave function with
   nonzero integral is bounded by `A * exp (-(b * ‖x‖))` everywhere.
-* `TauCeti.LogConcave.ne_top`: in particular, it is finite everywhere.
+* `TauCeti.LogConcave.iSup_ne_top`: such a function is bounded.
+* `TauCeti.LogConcave.aemeasurable`: a log-concave function is almost everywhere measurable for
+  every additive Haar measure.
+* `MeasureTheory.Measure.HasLogConcaveDensity.of_withDensity_addHaar`: every log-concave weight,
+  measurable or not, gives a measure with a log-concave Haar density.
 * `MeasureTheory.Measure.HasLogConcaveDensity.exists_integrable_exp_mul_norm`: a finite measure
   with a log-concave Haar density has an exponential moment.
 * `MeasureTheory.Measure.HasLogConcaveDensity.memLp_id`: such a measure has moments of every
@@ -366,12 +371,23 @@ theorem exists_le_mul_exp_neg_mul_norm (hf : LogConcave f) (h0 : ∫⁻ x, f x �
     · linarith
     · nlinarith
 
-/-- A log-concave function on a finite-dimensional real normed space whose integral against an
-additive Haar measure is finite and nonzero is finite everywhere, by its exponential decay. -/
-theorem ne_top (hf : LogConcave f) (h0 : ∫⁻ x, f x ∂μ ≠ 0) (htop : ∫⁻ x, f x ∂μ ≠ ∞) (x : E) :
-    f x ≠ ∞ := by
-  obtain ⟨A, b, -, -, hle⟩ := hf.exists_le_mul_exp_neg_mul_norm h0 htop
-  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hle x)
+/-- A log-concave function on a finite-dimensional real normed space is almost everywhere
+measurable for every additive Haar measure. -/
+theorem aemeasurable (hf : LogConcave f) : AEMeasurable f μ :=
+  -- The strict superlevel sets are convex, hence null-measurable.
+  (nullMeasurable_of_Ioi fun r ↦ (hf.convex_gt r).nullMeasurableSet μ).aemeasurable
+
+/-- **Integrable log-concave functions are bounded.** A log-concave function on a
+finite-dimensional real normed space whose integral against an additive Haar measure is finite and
+nonzero has a finite supremum. Both integral hypotheses are needed: `t ↦ e ^ t` on `ℝ` has
+infinite integral and is unbounded, and the function equal to `∞` at one point of `ℝ` and `0`
+elsewhere has integral `0` and supremum `∞`. -/
+theorem iSup_ne_top (hf : LogConcave f) (h0 : ∫⁻ x, f x ∂μ ≠ 0) (htop : ∫⁻ x, f x ∂μ ≠ ∞) :
+    ⨆ x, f x ≠ ∞ := by
+  obtain ⟨A, b, hA, hb, hfb⟩ := hf.exists_le_mul_exp_neg_mul_norm h0 htop
+  refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := A))
+    (iSup_le fun x ↦ (hfb x).trans (ENNReal.ofReal_le_ofReal ?_))
+  exact mul_le_of_le_one_right hA.le (Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
 
 end LogConcave
 
@@ -457,6 +473,41 @@ end Module
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [BorelSpace E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [BorelSpace F]
   {μ ν ρ : Measure E} [ρ.IsAddHaarMeasure]
+
+/-- A log-concave weight, measurable or not, gives a measure with a log-concave density relative to
+an additive Haar measure. Unlike `HasLogConcaveDensity.of_withDensity`, this needs no measurability
+hypothesis; the density obtained need not be `f` itself. -/
+theorem HasLogConcaveDensity.of_withDensity_addHaar {f : E → ℝ≥0∞} (hfc : LogConcave f) :
+    (ρ.withDensity f).HasLogConcaveDensity ρ := by
+  classical
+  -- The density is the restriction of `f` to the interior `D` of its support. It is measurable
+  -- because `f` is continuous on the open set `D`: either `f = ∞` on all of `D`, or `f` is finite
+  -- there.
+  set D := interior (Function.support f)
+  have hD : Convex ℝ D := hfc.convex_support.interior
+  have hcont : ContinuousOn f D := by
+    by_cases hinf : ∃ x ∈ D, f x = ∞
+    · obtain ⟨x₀, -, hx₀⟩ := hinf
+      exact (continuousOn_const (c := ∞)).congr fun z hz ↦ hfc.eq_top_of_mem_interior_support hx₀ hz
+    · push Not at hinf
+      -- `log f` is concave, hence continuous, on `D`, so `f = ofReal (exp (log f))` is too.
+      have hlog := (hfc.concaveOn_log_toReal hD (fun _ hx ↦ interior_subset hx)
+        hinf).continuousOn isOpen_interior
+      refine (ENNReal.continuous_ofReal.comp_continuousOn
+        (Real.continuous_exp.comp_continuousOn hlog)).congr fun x hx ↦ ?_
+      simp [Real.exp_log (ENNReal.toReal_pos (interior_subset hx) (hinf x hx)),
+        ENNReal.ofReal_toReal (hinf x hx)]
+  refine ⟨D.indicator f, ?_, ?_, withDensity_congr_ae ?_⟩
+  · rw [← piecewise_eq_indicator]
+    exact hcont.measurable_piecewise continuousOn_const isOpen_interior.measurableSet
+  · convert (hD.logConcave_indicator 1).mul hfc using 1
+    ext x
+    by_cases hx : x ∈ D <;> simp [hx]
+  · filter_upwards [hfc.convex_support.ae_mem_interior (μ := ρ)] with x hx
+    by_cases h : f x = 0
+    · rw [h, eq_comm, indicator_apply_eq_zero]
+      exact fun _ ↦ h
+    · exact (indicator_of_mem (hx h) f).symm
 
 /-- Convolution preserves the existence of a log-concave Haar density. -/
 theorem HasLogConcaveDensity.conv (hμ : μ.HasLogConcaveDensity ρ)

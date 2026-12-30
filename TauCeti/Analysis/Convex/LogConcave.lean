@@ -44,8 +44,6 @@ the slices of a convex body, and are the objects of Vaaler's cube-slicing theore
   log-concave.
 * `TauCeti.logConcave_indicator_iff`: the indicator of a set at a nonzero value is log-concave if
   and only if the set is convex.
-* `TauCeti.LogConcave.toReal_rpow_mul_toReal_rpow_le`: the defining inequality for the real values
-  of a log-concave function.
 * `TauCeti.LogConcave.convex_support`, `TauCeti.LogConcave.convex_ge`,
   `TauCeti.LogConcave.convex_gt`: the support and the superlevel sets of a log-concave function
   are convex.
@@ -102,14 +100,6 @@ variable {f g : E → ℝ≥0∞}
 theorem rpow_mul_rpow_le (hf : LogConcave f) {x y : E} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hab : a + b = 1) : f x ^ a * f y ^ b ≤ f (a • x + b • y) :=
   hf ha hb hab
-
-/-- The inequality defining log-concavity, for the real values of the function. Only the value at
-the convex combination has to be finite. -/
-theorem toReal_rpow_mul_toReal_rpow_le (hf : LogConcave f) {x y : E} {a b : ℝ} (ha : 0 ≤ a)
-    (hb : 0 ≤ b) (hab : a + b = 1) (hfin : f (a • x + b • y) ≠ ∞) :
-    (f x).toReal ^ a * (f y).toReal ^ b ≤ (f (a • x + b • y)).toReal := by
-  have h := ENNReal.toReal_mono hfin (hf.rpow_mul_rpow_le ha hb hab)
-  rwa [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow] at h
 
 /-- The minimum of two values of a log-concave function is at most its value at any convex
 combination of the two points. -/

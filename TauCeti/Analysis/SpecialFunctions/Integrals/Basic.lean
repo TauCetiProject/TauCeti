@@ -41,8 +41,6 @@ Interval integrals of elementary functions in closed form or as series, continui
   for `0 < a + n`.
 * `TauCeti.integral_Ioo_rpow_smul`: integrate `t ^ a • v` from zero to a nonnegative radius
   in a complete real normed space, for `-1 < a`.
-* `TauCeti.integral_mul_exp_mul`: `∫ x in 0..c, x e^{a x} = (c / a - 1 / a²) e^{a c} + 1 / a²` for
-  `a ≠ 0`.
 * `TauCeti.integral_mul_sub_add`: the affine function `x ↦ K (x - a) + D` integrates to
   `K (b - a)² / 2 + D (b - a)` over `[a, b]`.
 * `TauCeti.integral_sub_left_endpoint`, `TauCeti.integral_sub_mul_sub`: `x - a` and
@@ -155,21 +153,6 @@ public section
 open scoped Nat
 
 namespace TauCeti
-
-/-- `∫_0^c x e^{a x} dx = (c / a - 1 / a²) e^{a c} + 1 / a²` for `a ≠ 0`. -/
-theorem integral_mul_exp_mul {a : ℝ} (ha : a ≠ 0) (c : ℝ) :
-    ∫ x in (0 : ℝ)..c, x * Real.exp (a * x) =
-      (c / a - 1 / a ^ 2) * Real.exp (a * c) + 1 / a ^ 2 := by
-  have hderiv (x : ℝ) : HasDerivAt (fun x ↦ (x / a - 1 / a ^ 2) * Real.exp (a * x))
-      (x * Real.exp (a * x)) x := by
-    have h := (((hasDerivAt_id' x).div_const a).sub_const (1 / a ^ 2)).mul
-      ((hasDerivAt_id' x).const_mul a).exp
-    convert h using 1
-    field_simp
-    ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hderiv x)
-    ((by fun_prop : Continuous fun x ↦ x * Real.exp (a * x)).intervalIntegrable _ _)]
-  simp
 
 open MeasureTheory Set in
 /-- The moments `∫₀ˣ t ^ (a - 1) tⁿ dt = x ^ a xⁿ / (a + n)` for `0 < a + n`, where the

@@ -266,15 +266,9 @@ theorem one_div_twelve_le_essSup_sq_mul_variance (hg : LogConcave g) (h1 : ∫�
   have hv : evariance id (volume.withDensity g) ≠ ∞ := (memLp_id_two hg h1).evariance_ne_top
   have h := hg.measurable.aemeasurable.inv_twelve_mul_essSup_sq_le_evariance h1
   set M := essSup g volume
-  -- The essential supremum is finite, by the exponential decay of `g`.
-  have hM : M ≠ ∞ := by
-    obtain ⟨A, b, hA, hb, hle⟩ := hg.exists_le_mul_exp_neg_mul_norm (μ := volume)
-      (by simp [h1]) (by simp [h1])
-    refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := A))
-      (essSup_le_of_ae_le (ENNReal.ofReal A) (.of_forall fun x ↦ ?_))
-    refine (hle x).trans (ENNReal.ofReal_le_ofReal ?_)
-    exact mul_le_of_le_one_right hA.le
-      (Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hb.le (norm_nonneg x))))
+  -- The essential supremum is finite, since `g` is bounded.
+  have hM : M ≠ ∞ := ne_top_of_le_ne_top
+    (hg.iSup_ne_top (μ := volume) (by simp [h1]) (by simp [h1])) essSup_le_iSup
   -- It is nonzero, since the variance is finite.
   have hM0 : M ≠ 0 := by
     rintro h0

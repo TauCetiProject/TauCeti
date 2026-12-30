@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.SpecialLinear
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Reduced
 
 /-!
@@ -24,12 +22,17 @@ faithful flatness of `GLₙ → PGLₙ` instead.
 
 * `TauCeti.ProjectiveGeneralLinear.generalLinearCenterQuotientIso`: the isomorphism of `PGLₙ` with
   the represented quotient of `GLₙ` by its center.
+* `TauCeti.ProjectiveGeneralLinear.specialLinearGeneralLinearCenterQuotientIso`: the resulting
+  isomorphism between the center quotients of `SLₙ` and `GLₙ`.
 
 ## Main results
 
 * `TauCeti.ProjectiveGeneralLinear.faithfullyFlat_conjugationMap`: `GLₙ → PGLₙ` is faithfully flat.
 * `TauCeti.ProjectiveGeneralLinear.generalLinearCenterQuotientIso_hom_comp`: the isomorphism
   commutes with the projections from `GLₙ`.
+* `TauCeti.ProjectiveGeneralLinear.specialLinearGeneralLinearCenterQuotientIso_hom_comp`: the
+  isomorphism between the center quotients of `SLₙ` and `GLₙ` is induced by `SLₙ → GLₙ`, and by
+  `specialLinearGeneralLinearCenterQuotientIso_inv_unique` it is determined by this.
 
 ## References
 
@@ -80,5 +83,72 @@ theorem generalLinearCenterQuotientIso_inv_comp :
       (GeneralLinear.reductiveCoordinateHopfAlgebra k n).obj.centerQuotientι :=
   (generalLinearCenterQuotientIso n k).inv_comp_eq.mpr
     (generalLinearCenterQuotientIso_hom_comp n k).symm
+
+/-- The groups `SLₙ` and `GLₙ` have the same center quotient `PGLₙ`. -/
+noncomputable def specialLinearGeneralLinearCenterQuotientIso :
+    (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotient.obj ≅
+      (GeneralLinear.reductiveCoordinateHopfAlgebra k n).obj.centerQuotient.obj :=
+  (specialLinearCenterQuotientIso n k).symm ≪≫ generalLinearCenterQuotientIso n k
+
+/-- The isomorphism between the center quotients of `SLₙ` and `GLₙ` is compatible with their
+identifications with `PGLₙ`. -/
+@[reassoc (attr := simp)]
+theorem specialLinearCenterQuotientIso_hom_comp_specialLinearGeneralLinearCenterQuotientIso_hom :
+    (specialLinearCenterQuotientIso n k).hom ≫
+        (specialLinearGeneralLinearCenterQuotientIso n k).hom =
+      (generalLinearCenterQuotientIso n k).hom :=
+  (specialLinearCenterQuotientIso n k).hom_inv_id_assoc _
+
+/-- The inverse isomorphism between the center quotients is also compatible with their
+identifications with `PGLₙ`. -/
+@[reassoc (attr := simp)]
+theorem generalLinearCenterQuotientIso_hom_comp_specialLinearGeneralLinearCenterQuotientIso_inv :
+    (generalLinearCenterQuotientIso n k).hom ≫
+        (specialLinearGeneralLinearCenterQuotientIso n k).inv =
+      (specialLinearCenterQuotientIso n k).hom :=
+  (generalLinearCenterQuotientIso n k).hom_inv_id_assoc _
+
+/-- The isomorphism between the center quotients of `SLₙ` and `GLₙ` is induced by the inclusion
+`SLₙ → GLₙ`: it commutes with the projections. -/
+@[reassoc (attr := simp)]
+theorem specialLinearGeneralLinearCenterQuotientIso_hom_comp :
+    (specialLinearGeneralLinearCenterQuotientIso n k).hom ≫
+        (GeneralLinear.reductiveCoordinateHopfAlgebra k n).obj.centerQuotientι ≫
+          SpecialLinear.coordinateMap k n =
+      (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotientι ≫
+        eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj k n) := by
+  rw [← specialLinearCenterQuotientIso_inv_comp, Iso.eq_inv_comp,
+    specialLinearCenterQuotientIso_hom_comp_specialLinearGeneralLinearCenterQuotientIso_hom_assoc]
+  -- The group of the bundled reductive `GLₙ` is the source of `SpecialLinear.coordinateMap` only
+  -- after unfolding, so the last two equations are composed as terms.
+  exact (generalLinearCenterQuotientIso_hom_comp_assoc n k _).trans
+    (SpecialLinear.conjugationMap_def n k).symm
+
+/-- The inverse isomorphism between the center quotients of `SLₙ` and `GLₙ` also commutes with the
+projections and the inclusion `SLₙ → GLₙ`. -/
+@[reassoc (attr := simp)]
+theorem specialLinearGeneralLinearCenterQuotientIso_inv_comp :
+    (specialLinearGeneralLinearCenterQuotientIso n k).inv ≫
+        (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotientι ≫
+          eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj k n) =
+      (GeneralLinear.reductiveCoordinateHopfAlgebra k n).obj.centerQuotientι ≫
+        SpecialLinear.coordinateMap k n :=
+  (Iso.inv_comp_eq _).mpr (specialLinearGeneralLinearCenterQuotientIso_hom_comp n k).symm
+
+/-- The comparison from the center quotient of `GLₙ` to that of `SLₙ`, in coordinates, is the only
+homomorphism which commutes with the projections and the inclusion `SLₙ → GLₙ`. -/
+theorem specialLinearGeneralLinearCenterQuotientIso_inv_unique
+    {g : (GeneralLinear.reductiveCoordinateHopfAlgebra k n).obj.centerQuotient.obj ⟶
+      (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotient.obj}
+    (hg : g ≫ (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotientι ≫
+        eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj k n) =
+      (GeneralLinear.reductiveCoordinateHopfAlgebra k n).obj.centerQuotientι ≫
+        SpecialLinear.coordinateMap k n) :
+    g = (specialLinearGeneralLinearCenterQuotientIso n k).inv := by
+  rw [← specialLinearGeneralLinearCenterQuotientIso_inv_comp, ← Category.assoc, ← Category.assoc,
+    cancel_mono] at hg
+  exact (FiniteTypeCommHopfAlgCat.liftCenterQuotient_unique _
+    (FiniteTypeCommHopfAlgCat.exists_comp_centerQuotientι_iff _ |>.mp ⟨_, rfl⟩) g hg).trans
+    (FiniteTypeCommHopfAlgCat.liftCenterQuotient_unique _ _ _ rfl).symm
 
 end TauCeti.ProjectiveGeneralLinear

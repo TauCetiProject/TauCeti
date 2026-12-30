@@ -19,7 +19,7 @@ with the variance `r⁻²`, this gives `(ess sup g)² Var (g(x) dx) = 1`, the eq
 upper bound `(ess sup g)² Var ≤ 1` for log-concave densities on `ℝ`
 (`TauCeti.LogConcave.essSup_sq_mul_variance_le_one`). Translated to its barycenter, the exponential
 density takes at `0` the value `e⁻¹ ess sup g`, the equality case of the barycenter bound
-`TauCeti.LogConcave.exp_neg_one_mul_essSup_le`.
+`TauCeti.LogConcave.exp_neg_finrank_mul_essSup_le`, whose constant on `ℝ` is `e⁻¹`.
 
 ## Main results
 
@@ -94,7 +94,8 @@ theorem integral_id_withDensity_exponentialPDF_add_inv (r : ℝ) :
 /-- **The centred exponential density attains the barycenter bound:** the exponential density of
 rate `r > 0` translated to its barycenter takes at `0` the value `r e^{-1}`, which is `e^{-1}`
 times its essential supremum `r`; so the barycenter bound
-`TauCeti.LogConcave.exp_neg_one_mul_essSup_le` is sharp. For `r ≤ 0` both sides are `0`. -/
+`TauCeti.LogConcave.exp_neg_finrank_mul_essSup_le` is sharp on `ℝ`. For `r ≤ 0` both sides are
+`0`. -/
 theorem exponentialPDF_inv_eq_exp_neg_one_mul_essSup (r : ℝ) :
     exponentialPDF r r⁻¹ =
       ENNReal.ofReal (Real.exp (-1)) * essSup (fun x ↦ exponentialPDF r (x + r⁻¹)) volume := by
