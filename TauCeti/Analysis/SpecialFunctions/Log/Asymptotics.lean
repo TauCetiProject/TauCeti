@@ -69,27 +69,13 @@ open Asymptotics Filter Topology
 
 namespace TauCeti.Real
 
-/-- Near zero on the right, `(n + 2) log t + 1` is bounded above by `log t ≤ -1`. -/
-theorem eventually_mul_log_add_one_le_log_nhdsGT_zero (n : ℕ) : ∀ᶠ t : ℝ in 𝓝[>] 0,
-    Real.log t ≤ -1 ∧ (n + 2) * Real.log t + 1 ≤ Real.log t := by
-  filter_upwards [Real.tendsto_log_nhdsGT_zero.eventually_le_atBot (-1)] with t ht
-  refine ⟨ht, ?_⟩
-  have h : (n : ℝ) * Real.log t ≤ 0 :=
-    mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg (by linarith)
-  linarith
-
-/-- Near zero on the right, `t^{n+1} log t` is dominated by the negative derivative of
-`t^{n+2} log t`. -/
-theorem isBigO_deriv_pow_mul_log (n : ℕ) :
-    (fun t : ℝ ↦ t ^ (n + 1) * Real.log t) =O[𝓝[>] 0]
-      fun t ↦ -(((n + 2) * Real.log t + 1) * t ^ (n + 1)) := by
-  refine .of_bound 1 ?_
-  filter_upwards [eventually_mul_log_add_one_le_log_nhdsGT_zero n] with t ht
-  rw [norm_neg, one_mul, norm_mul, norm_mul, mul_comm,
-    Real.norm_of_nonpos (by linarith : Real.log t ≤ 0),
-    Real.norm_of_nonpos (by linarith : (n + 2) * Real.log t + 1 ≤ 0)]
-  gcongr
-  exact ht.2
+/-- Near zero on the right, any nonzero multiple of the logarithm plus one
+dominates the logarithm. -/
+theorem isBigO_log_mul_log_add_one_nhdsGT_zero {r : ℝ} (hr : r ≠ 0) :
+    Real.log =O[𝓝[>] 0] fun t ↦ r * Real.log t + 1 := by
+  have h : (fun _ : ℝ ↦ (1 : ℝ)) =o[𝓝[>] 0] Real.log :=
+    isLittleO_const_left.2 (.inr (tendsto_abs_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero))
+  exact ((isBigO_refl _ _).const_mul_right hr).trans (h.const_mul_right hr).right_isBigO_add'
 
 /-- Every positive real power dominates the logarithm at infinity. -/
 theorem tendsto_rpow_div_log_atTop {r : ℝ} (hr : 0 < r) :

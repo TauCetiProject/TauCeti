@@ -69,28 +69,21 @@ open scoped Topology
 
 namespace Polynomial
 
-open Filter in
-/-- Integration of a polynomial in `t²`: if `f` has a limit as `t ↓ 0` and `q` has degree less than
-`m`, there is a polynomial `p` of degree less than `m + 1` such that `p(t²)` has derivative
-`a t q(t²)` and `f(t) - p(t²) → 0` as `t ↓ 0`. -/
-theorem exists_hasDerivAt_eval_sq {f : ℝ → ℝ} {L : ℝ} (hf : Tendsto f (𝓝[>] 0) (𝓝 L))
-    {m : ℕ} {q : ℝ[X]} (hq : q ∈ degreeLT ℝ m) (a : ℝ) :
-    ∃ p ∈ degreeLT ℝ (m + 1),
-      (∀ t : ℝ, HasDerivAt (fun t ↦ p.eval (t ^ 2)) (a * t * q.eval (t ^ 2)) t) ∧
-        Tendsto (fun t ↦ f t - p.eval (t ^ 2)) (𝓝[>] 0) (𝓝 0) := by
-  obtain ⟨p, hp, hp', hpL⟩ := exists_mem_degreeLT_derivative_eq
-    ((degreeLT ℝ m).smul_mem (a / 2) hq) L
-  have hd (t : ℝ) : HasDerivAt (fun t ↦ p.eval (t ^ 2)) (a * t * q.eval (t ^ 2)) t := by
-    refine ((p.hasDerivAt (t ^ 2)).comp t (hasDerivAt_pow 2 t)).congr_deriv ?_
-    rw [hp', eval_smul, smul_eq_mul]
-    push_cast
-    ring
-  refine ⟨p, hp, hd, ?_⟩
-  have h0 := (hd 0).continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
-  rw [zero_pow two_ne_zero, hpL] at h0
-  simpa only [sub_self] using hf.sub h0
-
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+/-- A primitive of `a t q(t²)` with prescribed value `L` at zero is a polynomial in `t²`
+of degree less than `m + 1` in that variable when `q` has degree less than `m`. -/
+theorem exists_hasDerivAt_eval_sq [CharZero 𝕜] {m : ℕ} {q : 𝕜[X]}
+    (hq : q ∈ degreeLT 𝕜 m) (a L : 𝕜) :
+    ∃ p ∈ degreeLT 𝕜 (m + 1), p.eval 0 = L ∧
+      ∀ t : 𝕜, HasDerivAt (fun t ↦ p.eval (t ^ 2)) (a * t * q.eval (t ^ 2)) t := by
+  obtain ⟨p, hp, hp', hpL⟩ := exists_mem_degreeLT_derivative_eq
+    ((degreeLT 𝕜 m).smul_mem (a / 2) hq) L
+  refine ⟨p, hp, hpL, fun t ↦ ?_⟩
+  refine ((p.hasDerivAt (t ^ 2)).comp t (hasDerivAt_pow 2 t)).congr_deriv ?_
+  rw [hp', eval_smul, smul_eq_mul]
+  push_cast
+  ring
 
 /-- The `n`-th derivative of a polynomial function is the function of the `n`-th formal
 derivative. -/

@@ -60,6 +60,19 @@ open scoped Nat Topology
 
 namespace TauCeti
 
+/-- Choose the integration constant so both induction steps have zero remainder at the limit. -/
+private lemma exists_maternCorrelation_sub_tendsto_zero {ν θ L : ℝ}
+    (hf : Tendsto (maternCorrelation ν θ) (𝓝[>] 0) (𝓝 L))
+    {m : ℕ} {q : ℝ[X]} (hq : q ∈ degreeLT ℝ m) (a : ℝ) :
+    ∃ p ∈ degreeLT ℝ (m + 1),
+      (∀ t : ℝ, HasDerivAt (fun t ↦ p.eval (t ^ 2)) (a * t * q.eval (t ^ 2)) t) ∧
+        Tendsto (fun t ↦ maternCorrelation ν θ t - p.eval (t ^ 2)) (𝓝[>] 0) (𝓝 0) := by
+  obtain ⟨p, hp, hpL, hd⟩ := exists_hasDerivAt_eval_sq hq a L
+  refine ⟨p, hp, hd, ?_⟩
+  have h0 := (hd 0).continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
+  rw [zero_pow two_ne_zero, hpL] at h0
+  simpa only [sub_self] using hf.sub h0
+
 /-- For negative noninteger orders the irregular term leads at zero. At nonpositive integer
 orders both the irregular term and the correlation vanish off zero. -/
 private lemma maternCorrelation_sub_isLittleO_of_nonpos {ν θ : ℝ} (hν : ν ≤ 0) (hθ : 0 < θ) :
@@ -148,7 +161,7 @@ theorem exists_maternCorrelation_sub_isLittleO_rpow {ν θ : ℝ} (hν : ∀ n :
         (2 * (μ + 1) * (t * t ^ (2 * μ))) t := by
       rw [show 2 * (μ + 1) = 2 * μ + 2 by ring]
       exact Real.hasDerivAt_rpow_add_two _ ht
-    obtain ⟨p, hp, hpd, hp0⟩ := exists_hasDerivAt_eval_sq
+    obtain ⟨p, hp, hpd, hp0⟩ := exists_maternCorrelation_sub_tendsto_zero
       (continuousAt_maternCorrelation_zero h0 hθ).continuousWithinAt.tendsto hq (-(2 * μ * θ ^ 2)⁻¹)
     refine ⟨p, hp, isLittleO_nhdsGT_of_hasDerivAt
       (f' := fun t ↦ -(2 * μ * θ ^ 2)⁻¹ *
@@ -185,7 +198,7 @@ private lemma exists_maternCorrelation_sub_isLittleO_of_deriv (n : ℕ) (θ : �
     · exact ⟨0, tendsto_const_nhds.congr' (hpos.mono fun t ht ↦
         (maternCorrelation_of_nonpos _ hθ ht.ne').symm)⟩
     · exact ⟨_, (continuousAt_maternCorrelation_zero (by positivity) hθ).continuousWithinAt⟩
-  obtain ⟨p, hp, hpd, hp0⟩ := exists_hasDerivAt_eval_sq hL hq (-(θ ^ 2)⁻¹)
+  obtain ⟨p, hp, hpd, hp0⟩ := exists_maternCorrelation_sub_tendsto_zero hL hq (-(θ ^ 2)⁻¹)
   have hG : ∀ᶠ t : ℝ in 𝓝[>] 0, HasDerivAt (fun t : ℝ ↦ t ^ (2 * (n + 1)) * Real.log t)
       ((2 * (n + 1) * Real.log t + 1) * t ^ (2 * n + 1)) t := by
     filter_upwards [hpos] with t ht
@@ -194,9 +207,11 @@ private lemma exists_maternCorrelation_sub_isLittleO_of_deriv (n : ℕ) (θ : �
     simp only [Real.rpow_natCast] at h
     push_cast at h
     exact h
-  have hG' := Real.isBigO_deriv_pow_mul_log (2 * n)
-  have hle := Real.eventually_mul_log_add_one_le_log_nhdsGT_zero (2 * n)
-  rw [Nat.cast_mul, Nat.cast_ofNat, ← mul_add_one] at hG' hle
+  have hr : 0 < 2 * ((n : ℝ) + 1) := by positivity
+  have hG' := (((Real.isBigO_log_mul_log_add_one_nhdsGT_zero hr.ne').mul
+    (isBigO_refl (fun t : ℝ ↦ t ^ (2 * n + 1)) _)).congr_left
+      (fun t ↦ mul_comm _ _)).neg_right
+  have hle := (Real.tendsto_log_nhdsGT_zero.const_mul_atBot hr).eventually_le_atBot (-1)
   have hlog : (fun _ : ℝ ↦ (1 : ℝ)) =o[𝓝[>] 0] Real.log :=
     isLittleO_const_left.2 (.inr (tendsto_abs_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero))
   have hone := ((isBigO_refl (fun t : ℝ ↦ t ^ (2 * n + 1)) _).mul_isLittleO hlog).trans_isBigO hG'
