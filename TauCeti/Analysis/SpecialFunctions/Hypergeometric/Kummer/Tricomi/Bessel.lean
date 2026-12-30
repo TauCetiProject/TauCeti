@@ -9,11 +9,13 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Hankel
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 
-import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.IntegerCompl
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Hankel
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.BesselI
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
@@ -109,7 +111,7 @@ private theorem besselK_eq_kummerU_of_two_mul_ne_intCast {ν : ℂ} (hν : ∀ n
   have hsin : sin (π * (2 * ν + 1)) = -(2 * sin (ν * π) * cos (ν * π)) := by
     rw [show (π : ℂ) * (2 * ν + 1) = 2 * (ν * π) + π by ring, sin_add_pi, sin_two_mul]
   have key := cpow_mul_exp_neg_mul_bracket_eq ν z
-  have hsq : (√π : ℂ) * √π = π := by rw [← ofReal_mul, Real.mul_self_sqrt Real.pi_pos.le]
+  have hsq : (√π : ℂ) * √π = π := mul_self_ofReal_sqrt Real.pi_pos.le
   rw [besselK_eq_div_sin (fun n hn ↦ hν (2 * n) (by push_cast; rw [hn])),
     kummerU_eq_div_sin _ (fun n hn ↦ hν (n - 1) (by push_cast; linear_combination hn)) h2z,
     show ν + 1 / 2 - (2 * ν + 1) + 1 = -ν + 1 / 2 by ring,
@@ -152,7 +154,7 @@ theorem kummerU_eq_besselK (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     kummerU (ν + 1 / 2) (2 * ν + 1) (2 * z) =
       (√π : ℂ)⁻¹ * cexp z * (2 * z) ^ (-ν) * besselK ν z := by
   have hpow : (2 * z) ^ ν ≠ 0 := cpow_ne_zero_iff.2 (Or.inl (mul_ne_zero two_ne_zero hz))
-  have hpi : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 Real.pi_pos)
+  have hpi : (√π : ℂ) ≠ 0 := ofReal_sqrt_ne_zero Real.pi_pos
   rw [besselK_eq_kummerU ν hz, cpow_neg, exp_neg]
   field_simp [exp_ne_zero]
 
@@ -162,21 +164,19 @@ private theorem hankelH1_eq_kummerULog_of_neg_pi_div_two_lt_arg (ν : ℂ) {z : 
     (h : -(π / 2) < arg z) :
     hankelH1 ν z = -(2 * I / √π) * cexp (-(ν * π * I)) * (2 * z) ^ ν * cexp (I * z) *
       kummerULog (ν + 1 / 2) (2 * ν + 1) (log (2 * z) - π / 2 * I) := by
-  have h2z : 2 * z ≠ 0 := mul_ne_zero two_ne_zero hz
-  have him : (log (2 * z) - π / 2 * I).im = arg z - π / 2 := by simp [log_im]
-  have hexp : cexp (log (2 * z) - π / 2 * I) = 2 * (-I * z) := by
-    rw [exp_sub, exp_log h2z, exp_pi_div_two_mul_I, div_I]
-    ring
   have hlog : log (2 * (-I * z)) = log (2 * z) - π / 2 * I := by
-    rw [← hexp, log_exp] <;> rw [him] <;> linarith [arg_le_pi z, Real.pi_pos]
+    apply Complex.ext
+    · simp [log_re]
+    · simp only [sub_im, log_im, arg_ofNat_mul, arg_neg_I_mul hz h]
+      simp
   have hIz : -I * z ≠ 0 := mul_ne_zero (neg_ne_zero.2 I_ne_zero) hz
   have hpow : (2 * (-I * z)) ^ ν = (2 * z) ^ ν * cexp (-(ν * π * I / 2)) := by
     rw [mul_left_comm, neg_I_mul_cpow (by simpa only [arg_ofNat_mul] using h), mul_comm]
   have hν : cexp (-(ν * π * I)) = cexp (-(ν * π * I / 2)) * cexp (-(ν * π * I / 2)) := by
     rw [← exp_add]
     ring_nf
-  have hs : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 Real.pi_pos)
-  have hsq : (√π : ℂ) * √π = π := by rw [← ofReal_mul, Real.mul_self_sqrt Real.pi_pos.le]
+  have hs : (√π : ℂ) ≠ 0 := ofReal_sqrt_ne_zero Real.pi_pos
+  have hsq : (√π : ℂ) * √π = π := mul_self_ofReal_sqrt Real.pi_pos.le
   have hc : 2 / (π * I) * √π = -(2 * I / √π) := by
     rw [← hsq]
     field_simp
@@ -194,7 +194,7 @@ theorem hankelH1_eq_kummerULog (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
       kummerULog (ν + 1 / 2) (2 * ν + 1) (log (2 * z) - π / 2 * I) := by
   rcases lt_or_ge (-(π / 2)) (arg z) with h | h
   · exact hankelH1_eq_kummerULog_of_neg_pi_div_two_lt_arg ν hz h
-  -- both sides are analytic on the slit plane, and they agree near `1`
+  -- both sides are analytic on the slit plane, and they agree on the positive axis
   have h2 {w : ℂ} (hw : w ∈ slitPlane) : 2 * w ∈ slitPlane := by
     simpa using TauCeti.ofReal_mul_mem_slitPlane two_pos hw
   have hR : DifferentiableOn ℂ (fun w ↦ -(2 * I / √π) * cexp (-(ν * π * I)) * (2 * w) ^ ν *
@@ -206,14 +206,10 @@ theorem hankelH1_eq_kummerULog (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
         (DifferentiableAt.cpow_const (by fun_prop) (h2 hw)))) (by fun_prop)).mul
           ((differentiableAt_const _).kummerULog (differentiableAt_const _)
             hlog)).differentiableWithinAt
-  refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq (analyticOnNhd_hankelH1 ν)
-    (hR.analyticOnNhd isOpen_slitPlane)
-    (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected
-    one_mem_slitPlane ?_ (mem_slitPlane_iff_arg.2 ⟨by linarith [Real.pi_pos], hz⟩)
-  have harg : ∀ᶠ w : ℂ in 𝓝 1, -(π / 2) < arg w :=
-    (continuousAt_arg one_mem_slitPlane).eventually (lt_mem_nhds (by simp [Real.pi_pos]))
-  filter_upwards [harg, eventually_ne_nhds (one_ne_zero (α := ℂ))] with w hw hw₀ using
-    hankelH1_eq_kummerULog_of_neg_pi_div_two_lt_arg ν hw₀ hw
+  refine (analyticOnNhd_hankelH1 ν).eqOn_slitPlane_of_ofReal_pos_eq (hR.analyticOnNhd isOpen_slitPlane)
+    (fun x hx ↦ ?_) (mem_slitPlane_iff_arg.2 ⟨by linarith [Real.pi_pos], hz⟩)
+  exact hankelH1_eq_kummerULog_of_neg_pi_div_two_lt_arg ν (ofReal_ne_zero.2 hx.ne')
+    (by rw [arg_ofReal_of_nonneg hx.le]; simp [Real.pi_pos])
 
 /-- **Tricomi's function at `a = n + 1`, `b = 2n + 2` through `k_n`** (DLMF 13.6.10 with
 10.47.9). On the slit plane, `U(n + 1, 2n + 2, 2z) = π⁻¹ e^z (2z)^{−n} k_n(z)`, where
@@ -239,8 +235,8 @@ theorem kummerU_natCast_add_one_eq_modifiedSphericalBesselK (n : ℕ) {z : ℂ}
       ofReal_cpow Real.pi_pos.le]
     norm_num
   have hq : (2 * z) ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl h2z)
-  have hs : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 Real.pi_pos)
-  have hsq : (√π : ℂ) * √π = π := by rw [← ofReal_mul, Real.mul_self_sqrt Real.pi_pos.le]
+  have hs : (√π : ℂ) ≠ 0 := ofReal_sqrt_ne_zero Real.pi_pos
+  have hsq : (√π : ℂ) * √π = π := mul_self_ofReal_sqrt Real.pi_pos.le
   rw [hU, hsplit, modifiedSphericalBesselK_eq_besselK n hz, hpi, ← hsq]
   field_simp
 

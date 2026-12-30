@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
-public import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.K
-import TauCeti.Analysis.Complex.Sqrt
+public import TauCeti.Analysis.SpecialFunctions.SchlafliIntegral.Amplitude
 import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Bessel
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
-import TauCeti.Analysis.SpecialFunctions.SchlafliIntegral.Amplitude
 
 /-!
 # Hankel's expansions of `H⁽¹⁾_ν` and `H⁽²⁾_ν` for large argument
@@ -33,14 +31,14 @@ the incoming cylindrical wave for the time factor `e^{-it}`.
 
 The function `H⁽¹⁾_ν(z)` is an elementary factor times Tricomi's function `U(ν + 1/2, 2ν + 1, -2iz)`
 at `ph(-2iz) = arg z - π/2` (`Complex.hankelH1_eq_kummerULog`, DLMF 10.16.6), so the first expansion
-is that of `U` in `|ph| ≤ 3π/2 - δ` (`Complex.isBigO_kummerULog_sub_sum`, DLMF 13.7.3). For
+is that of `U` in `|ph| ≤ 3π/2 - min δ π` (`Complex.isBigO_kummerULog_sub_sum`, DLMF 13.7.3). For
 `arg z ≤ -π/2` the point `-2iz` is reached across the cut of `U`, and of `K_ν`, which is why the
 expansion of `K_ν(-iz)` alone covers only `-π/2 < arg z`. The expansion of `H⁽²⁾_ν` follows by
 conjugation.
 
 DLMF states the expansions in `-π + δ ≤ arg z ≤ 2π - δ` for `H⁽¹⁾_ν` and `-2π + δ ≤ arg z ≤ π - δ`
-for `H⁽²⁾_ν`. The sectors here are the parts of these on which the principal branches are
-holomorphic.
+for `H⁽²⁾_ν`. For `0 < δ ≤ π` the sectors here are the parts of these on which the principal
+branches are holomorphic.
 
 Since `H⁽¹⁾_{ν+1}` has the leading term of `-i H⁽¹⁾_ν`, the derivative satisfies
 `(H⁽¹⁾_ν)′(z) - i H⁽¹⁾_ν(z) = O(|e^{iω}| |z|^{-3/2})`, one order smaller than `H⁽¹⁾_ν` itself. On
@@ -87,20 +85,6 @@ private theorem arg_two_div_pi_mul {z : ℂ} (hz : arg z ≠ π) : arg (2 / (π 
     rw [div_div]
   rw [h, arg_ofReal_div _ (by positivity) hz]
 
-/-- The prefactor `(2/(πz))^{1/2}` in terms of `log (2z)`. -/
-private theorem two_div_pi_mul_cpow_one_half_eq_exp {z : ℂ} (hz0 : z ≠ 0) (hz : arg z ≠ π) :
-    (2 / (π * z)) ^ (1 / 2 : ℂ) = 2 / √π * cexp (-(log (2 * z) / 2)) := by
-  have h4 : ((1 / 4 : ℝ) : ℂ) ^ (1 / 2 : ℂ) = 1 / 2 := by
-    rw [← ofReal_sqrt_eq_cpow (by norm_num), show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num,
-      Real.sqrt_sq (by norm_num)]
-    norm_num
-  have h : (z / 2) ^ (1 / 2 : ℂ) = 1 / 2 * cexp (log (2 * z) / 2) := by
-    rw [show z / 2 = ((1 / 4 : ℝ) : ℂ) * (2 * z) by push_cast; ring,
-      ofReal_mul_cpow (by norm_num), h4, cpow_def_of_ne_zero (mul_ne_zero two_ne_zero hz0),
-      ← div_eq_mul_one_div]
-  rw [two_div_pi_mul_cpow_one_half hz, h, exp_neg]
-  field_simp
-
 /-- The factor in front of `U` in `Complex.hankelH1_eq_kummerULog`, times the leading term
 `e^{-(ν + 1/2)ζ}` of `U` at `ζ = log (2z) - πi/2`, is the leading term of `H⁽¹⁾_ν`. -/
 private theorem prefactor_mul_cexp_eq (ν : ℂ) {z : ℂ} (hz0 : z ≠ 0) (hz : arg z ≠ π) :
@@ -117,23 +101,19 @@ private theorem prefactor_mul_cexp_eq (ν : ℂ) {z : ℂ} (hz0 : z ≠ 0) (hz :
   ring
 
 /-- The remainder term of `U`, times the factor in front, is of the order of the bound. -/
-private theorem isBigO_leading_mul (ν : ℂ) (N : ℕ) {l : Filter ℂ}
-    (hl : ∀ᶠ z in l, z ≠ 0 ∧ arg z ≠ π) :
+private theorem isBigO_leading_mul (ν : ℂ) (N : ℕ) {l : Filter ℂ} (hl : ∀ᶠ z in l, z ≠ 0) :
     (fun z ↦ (2 / (π * z)) ^ (1 / 2 : ℂ) * cexp (I * (z - ν * π / 2 - π / 4)) *
         cexp (-(N * (log (2 * z) - π / 2 * I))))
       =O[l] fun z ↦ ‖cexp (I * (z - ν * π / 2 - π / 4))‖ * ‖z‖ ^ (-(N : ℝ) - 1 / 2) := by
-  refine IsBigO.of_bound (2 / √π * 2 ^ (-(N : ℝ) - 1 / 2)) (hl.mono fun z ⟨hz0, hz⟩ ↦ le_of_eq ?_)
-  have hpos : 0 < ‖2 * z‖ := norm_pos_iff.2 (mul_ne_zero two_ne_zero hz0)
-  have h : ‖cexp (-(log (2 * z) / 2)) * cexp (-(N * (log (2 * z) - π / 2 * I)))‖ =
-      2 ^ (-(N : ℝ) - 1 / 2) * ‖z‖ ^ (-(N : ℝ) - 1 / 2) := by
-    rw [← Real.mul_rpow zero_le_two (norm_nonneg z), ← Complex.norm_two, ← norm_mul,
-      Real.rpow_def_of_pos hpos, ← exp_add, norm_exp, ← log_re]
-    congr 1
-    simp
-    ring
-  rw [two_div_pi_mul_cpow_one_half_eq_exp hz0 hz, mul_right_comm, mul_assoc (2 / √π : ℂ), norm_mul,
-    norm_mul, h, norm_mul, norm_norm, Real.norm_of_nonneg (by positivity), norm_div,
-    Complex.norm_two, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+  refine IsBigO.of_bound ((2 / π) ^ (1 / 2 : ℝ) * 2 ^ (-(N : ℝ)))
+    (hl.mono fun z hz0 ↦ le_of_eq ?_)
+  have hz : 0 < ‖z‖ := norm_pos_iff.2 hz0
+  have hexp : ‖cexp (-(N * (log (2 * z) - π / 2 * I)))‖ = 2 ^ (-(N : ℝ)) * ‖z‖ ^ (-(N : ℝ)) := by
+    rw [← Real.mul_rpow zero_le_two hz.le, Real.rpow_def_of_pos (by positivity), norm_exp]
+    simp [log_re, mul_comm]
+  rw [norm_mul, norm_mul, norm_two_div_pi_mul_cpow_one_half, hexp, norm_mul, norm_norm,
+    Real.norm_of_nonneg (by positivity),
+    show -(N : ℝ) - 1 / 2 = -(1 / 2) + -(N : ℝ) by ring, Real.rpow_add hz]
   ring
 
 /-- The terms of the expansion of `U(ν + 1/2, 2ν + 1, ·)` at `ζ = log (2z) - πi/2` are those of the
@@ -146,13 +126,9 @@ private theorem ascPochhammer_mul_cexp_eq (ν : ℂ) (k : ℕ) {z : ℂ} (hz0 : 
     rw [← mul_neg, exp_natCast_mul, neg_sub, exp_sub, exp_log (mul_ne_zero two_ne_zero hz0),
       exp_pi_div_two_mul_I]
   rw [hexp, hankelCoeff_eq_ascPochhammer, show ν + 1 / 2 - (2 * ν + 1) + 1 = 1 / 2 - ν by ring,
-    add_comm ν, div_pow, mul_pow, show (-2 : ℂ) ^ k = (-1) ^ k * 2 ^ k by rw [← mul_pow]; norm_num]
-  generalize (ascPochhammer ℂ k).eval (1 / 2 + ν) = p
-  generalize (ascPochhammer ℂ k).eval (1 / 2 - ν) = q
-  have h1 : ((-1 : ℂ) ^ k) * (-1) ^ k = 1 := by simp [← mul_pow]
-  have h1' : (-1 : ℂ) ^ k ≠ 0 := by simp
-  field_simp
-  linear_combination p * q * h1
+    add_comm ν, div_pow, mul_pow, neg_pow (2 : ℂ) k]
+  simp only [div_eq_mul_inv, mul_inv, ← inv_pow, inv_neg_one]
+  ring
 
 /-! ### The expansions -/
 
@@ -182,7 +158,7 @@ theorem isBigO_hankelH1_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
   refine (((isBigO_refl (fun z ↦ -(2 * I / √π) * cexp (-(ν * π * I)) * (2 * z) ^ ν *
     cexp (I * z)) _).mul ((isBigO_kummerULog_sub_sum (ν + 1 / 2) (2 * ν + 1)
       (lt_min hδ Real.pi_pos) N).comp_tendsto hlim)).congr' ?_ ?_).trans
-        (isBigO_leading_mul ν N hmem)
+        (isBigO_leading_mul ν N (hmem.mono fun _ h ↦ h.1))
   · filter_upwards [hmem] with z ⟨hz0, hz⟩
     rw [Function.comp_apply, mul_sub, ← hankelH1_eq_kummerULog ν hz0, ← mul_assoc,
       prefactor_mul_cexp_eq ν hz0 hz]
