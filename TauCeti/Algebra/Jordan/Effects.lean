@@ -48,12 +48,14 @@ theorem _root_.IsIdempotentElem.mem_effects {J : Type*} [NonAssocRing J] {p : J}
   ⟨hp.mem_squareCone, hp.one_sub.mem_squareCone⟩
 
 @[simp]
-theorem zero_mem_effects {J : Type*} [AddGroup J] [MulOneClass J] (h₀ : IsSquare (0 : J)) :
+theorem _root_.IsSquare.zero_mem_effects {J : Type*} [AddGroup J] [MulOneClass J]
+    (h₀ : IsSquare (0 : J)) :
     (0 : J) ∈ effects J := by
   simp only [mem_effects, mem_squareCone, sub_zero, h₀, IsSquare.one, and_self]
 
 @[simp]
-theorem one_mem_effects {J : Type*} [AddGroup J] [MulOneClass J] (h₀ : IsSquare (0 : J)) :
+theorem _root_.IsSquare.one_mem_effects {J : Type*} [AddGroup J] [MulOneClass J]
+    (h₀ : IsSquare (0 : J)) :
     (1 : J) ∈ effects J := by
   simp only [mem_effects, mem_squareCone, sub_self, h₀, IsSquare.one, and_self]
 
