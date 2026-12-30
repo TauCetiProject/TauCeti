@@ -62,6 +62,8 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
   decomposition in `GL_m(R)`, with factors in the block unitriangular and Levi subgroups.
 * `TauCeti.eq_of_unitriangular_mul_levi_mul_unitriangular_eq`: the factors of such a decomposition
   are unique.
+* `TauCeti.mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup`: the block unitriangular
+  elements of the image of a principal congruence subgroup, in terms of their entries.
 * `TauCeti.BlockCongruenceSubgroup.diagBlocks`: the diagonal blocks modulo `J`, with kernel
   `P_lev(J, K)` (`TauCeti.BlockCongruenceSubgroup.ker_diagBlocks`), surjective for `J` in the
   Jacobson radical (`TauCeti.BlockCongruenceSubgroup.diagBlocks_surjective`).
@@ -366,6 +368,37 @@ theorem exists_eq_unitriangular_mul_levi_mul_unitriangular (hK : K ≤ Ring.jaco
 
 end BlockCongruenceSubgroup
 
+/-- Let `S` be an `R`-algebra. A block unitriangular matrix over `S` lies in the image of the
+principal congruence subgroup of level `J` of `GL_m(R)` if and only if its entries above the
+diagonal blocks lie in the image of `J`. -/
+theorem mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup {S : Type*}
+    [CommRing S] [Algebra R S] {u : GL m S} (hu : u ∈ unitriangularSubgroup lev S) :
+    u ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk J)).ker.map
+        (GeneralLinearGroup.map (algebraMap R S)) ↔
+      ∀ ⦃i j⦄, lev i < lev j → u i j ∈ algebraMap R S '' J := by
+  constructor
+  · rintro ⟨g, hg, rfl⟩ i j hij
+    exact ⟨_, GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (ne_of_apply_ne lev hij.ne),
+      (GeneralLinearGroup.map_apply _ i j g).symm⟩
+  · intro h
+    choose! x hxJ hx using fun i j ↦ @h i j
+    let g : GL m R := BlockTriangularGroup.blockUnipotentGL (b := lev) fun p ↦ x p.val.1 p.val.2
+    refine ⟨g, (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).2 fun i j ↦ ?_,
+      Units.ext <| Matrix.ext fun i j ↦ ?_⟩
+    · obtain rfl | hij := eq_or_ne i j
+      · simp [g]
+      · by_cases h : lev i < lev j
+        · simpa [g, hij, h] using hxJ i j h
+        · simp [g, hij, h]
+    · rw [GeneralLinearGroup.map_apply]
+      by_cases h : lev i < lev j
+      · simp [g, h, ne_of_apply_ne lev h.ne, hx i j h]
+      · rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hu) i j
+          (not_lt.1 h)]
+        obtain rfl | hij := eq_or_ne i j
+        · simp [g]
+        · simp [g, hij, h]
+
 /-- **Uniqueness of the Iwahori decomposition.** An invertible matrix is in at most one way a
 product of a block upper unitriangular, a block diagonal and a block lower unitriangular matrix. -/
 theorem eq_of_unitriangular_mul_levi_mul_unitriangular_eq {u u' d d' n n' : GL m R}
@@ -374,24 +407,17 @@ theorem eq_of_unitriangular_mul_levi_mul_unitriangular_eq {u u' d d' n n' : GL m
     (hu' : u' ∈ unitriangularSubgroup lev R) (hd' : d' ∈ leviSubgroup lev R)
     (hn' : n' ∈ unitriangularSubgroup (OrderDual.toDual ∘ lev) R)
     (h : u * d * n = u' * d' * n') : u = u' ∧ d = d' ∧ n = n' := by
-  -- For the dual ranking these are block `LDU` factorizations.
-  have hU {g : GL m R} (hg : g ∈ unitriangularSubgroup lev R) :
-      (g : Matrix m m R).BlockUnitriangular (OrderDual.toDual ∘ OrderDual.toDual ∘ lev) :=
-    have hg := (mem_unitriangularSubgroup lev).1 hg
-    blockUnitriangular_iff.2
-      ⟨fun _ _ h ↦
-          hg.blockTriangular (OrderDual.toDual_lt_toDual.1 (OrderDual.toDual_lt_toDual.1 h)),
-        fun _ _ h ↦ hg.apply_of_eq (OrderDual.toDual_inj.1 (OrderDual.toDual_inj.1 h))⟩
+  -- The inverses of the two products are block `LDU` factorizations.
   have hD {g : GL m R} (hg : g ∈ leviSubgroup lev R) :
-      (g : Matrix m m R).BlockTriangular (OrderDual.toDual ∘ lev) ∧
-        (g : Matrix m m R).BlockTriangular (OrderDual.toDual ∘ OrderDual.toDual ∘ lev) :=
-    ⟨blockTriangular_val_of_mem_leviSubgroup (by rwa [leviSubgroup_toDual]),
-      blockTriangular_val_of_mem_leviSubgroup (by rwa [leviSubgroup_toDual, leviSubgroup_toDual])⟩
-  obtain ⟨h₁, h₂, h₃⟩ := eq_of_blockLDU_eq (hU hu) (hD hd).1 (hD hd).2
-    ((mem_unitriangularSubgroup _).1 hn) (hU hu') (hD hd').1 (hD hd').2
-    ((mem_unitriangularSubgroup _).1 hn') (isUnits_det_units d)
-    (by simpa only [Units.val_mul] using congrArg Units.val h)
-  exact ⟨Units.ext h₁, Units.ext h₂, Units.ext h₃⟩
+      (g : Matrix m m R).BlockTriangular (OrderDual.toDual ∘ lev) :=
+    blockTriangular_val_of_mem_leviSubgroup (by rwa [leviSubgroup_toDual])
+  obtain ⟨h₁, h₂, h₃⟩ := eq_of_blockLDU_eq ((mem_unitriangularSubgroup _).1 (inv_mem hn))
+    (blockTriangular_val_of_mem_leviSubgroup (inv_mem hd)) (hD (inv_mem hd))
+    ((mem_unitriangularSubgroup _).1 (inv_mem hu)) ((mem_unitriangularSubgroup _).1 (inv_mem hn'))
+    (blockTriangular_val_of_mem_leviSubgroup (inv_mem hd')) (hD (inv_mem hd'))
+    ((mem_unitriangularSubgroup _).1 (inv_mem hu')) (isUnits_det_units d⁻¹)
+    (by simpa only [_root_.mul_inv_rev, mul_assoc, Units.val_mul] using congrArg (Units.val ·⁻¹) h)
+  exact ⟨inv_injective (Units.ext h₃), inv_injective (Units.ext h₂), inv_injective (Units.ext h₁)⟩
 
 end Ranking
 

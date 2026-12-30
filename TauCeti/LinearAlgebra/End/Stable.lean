@@ -52,8 +52,8 @@ class of `x` to the stable-range component of `x`
 * `Module.End.IsStable.isCompl_iSup_ker_pow_iInf_range_pow`,
   `Module.End.IsStable.bijOn_iInf_range_pow`: a stable endomorphism splits the module into its
   stable kernel and its stable range, and is a bijection of the latter.
-* `Module.End.IsStable.surjective_of_forall_exists_pow_apply_mem_range`: a criterion for a map out
-  of a module with a stable endomorphism to be surjective.
+* `Module.End.IsStable.iInf_range_pow_eq_of_commute`: commuting stable endomorphisms with the same
+  stable kernel have the same stable range.
 * `Module.End.isStable_zero`, `Module.End.isStable_of_isUnit`,
   `Module.End.isStable_of_isNilpotent`, `Module.End.isStable_of_isArtinian_of_isNoetherian`:
   examples of stable endomorphisms.
@@ -181,6 +181,12 @@ theorem eventually_iInf_range_pow_eq (h : T.IsStable) :
   rw [iInf_range_pow_eq_of_isCompl hc h]
   exact T.iterateRange.monotone hn
 
+/-- For a stable endomorphism the decreasing chain of the ranges of the powers stops. -/
+theorem exists_range_pow_succ_eq (h : T.IsStable) :
+    ∃ n, range (T ^ (n + 1)) = range (T ^ n) := by
+  obtain ⟨n, hn⟩ := Filter.eventually_atTop.1 h.eventually_iInf_range_pow_eq
+  exact ⟨n, (hn _ n.le_succ).symm.trans (hn n le_rfl)⟩
+
 /-- A stable endomorphism has a power `T ^ c`, `c ≠ 0`, whose kernel is the stable kernel and
 whose range is the stable range. -/
 theorem exists_ker_pow_eq_iSup_and_range_pow_eq_iInf (h : T.IsStable) :
@@ -216,6 +222,24 @@ theorem disjoint_iInf_range_pow_ker (h : T.IsStable) :
   obtain ⟨c, hc, h⟩ := h
   rw [iInf_range_pow_eq_of_isCompl hc h]
   exact disjoint_range_pow_ker_of_isCompl hc h
+
+/-- The case of an inclusion in `Module.End.IsStable.iInf_range_pow_eq_of_commute`. -/
+private theorem iInf_range_pow_le_of_commute {T' : Module.End R M} (h : T.IsStable)
+    (h' : T'.IsStable) (hTT' : Commute T T') (hker : ⨆ n, ker (T ^ n) ≤ ⨆ n, ker (T' ^ n)) :
+    ⨅ n, range (T' ^ n) ≤ ⨅ n, range (T ^ n) := by
+  obtain ⟨c, -, hc, -⟩ := h'.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
+  -- `T' ^ c` kills the stable kernel of `T` and preserves its stable range
+  refine (iInf_le _ c).trans ?_
+  rw [range_eq_map, ← h.isCompl_iSup_ker_pow_iInf_range_pow.sup_eq_top, Submodule.map_sup,
+    le_ker_iff_map.1 (hker.trans hc.ge), bot_sup_eq]
+  exact map_iInf_range_pow_le (hTT'.pow_right c).eq
+
+/-- **Commuting stable endomorphisms with the same stable kernel have the same stable range.** -/
+theorem iInf_range_pow_eq_of_commute {T' : Module.End R M} (h : T.IsStable) (h' : T'.IsStable)
+    (hTT' : Commute T T') (hker : ⨆ n, ker (T ^ n) = ⨆ n, ker (T' ^ n)) :
+    ⨅ n, range (T ^ n) = ⨅ n, range (T' ^ n) :=
+  le_antisymm (h'.iInf_range_pow_le_of_commute h hTT'.symm hker.ge)
+    (h.iInf_range_pow_le_of_commute h' hTT' hker.le)
 
 end IsStable
 
@@ -528,21 +552,6 @@ theorem IsStable.bijective_iterateColimitOf_comp_subtype (h : T.IsStable) :
     rw [comp_apply, Submodule.subtype_apply, ← IterateColimit.mk_zero,
       ← IterateColimit.mk_add_pow_apply 0 (n + c) y, zero_add, hym,
       IterateColimit.mk_add_pow_apply]
-
-/-- Let `f : M →ₗ[R] N` intertwine a stable endomorphism `T` of `M` with an injective endomorphism
-`S` of `N`. If every element of `N` is carried into the range of `f` by some power of `S`, then `f`
-is surjective. -/
-theorem IsStable.surjective_of_forall_exists_pow_apply_mem_range (h : T.IsStable) {N : Type*}
-    [AddCommGroup N] [Module R N] {S : Module.End R N} {f : M →ₗ[R] N} (hf : S ∘ₗ f = f ∘ₗ T)
-    (hS : Function.Injective S) (hsurj : ∀ y, ∃ k : ℕ, (S ^ k) y ∈ range f) :
-    Function.Surjective f := by
-  intro y
-  obtain ⟨z, hz⟩ := IterateColimit.map_surjective f hf hsurj (IterateColimit.of S y)
-  obtain ⟨x, rfl⟩ := h.bijective_iterateColimitOf_comp_subtype.2 z
-  rw [comp_apply, IterateColimit.map_of, IterateColimit.of_eq_of_iff] at hz
-  obtain ⟨k, hk⟩ := hz
-  rw [FunLike.coe_pow_eq_iterate] at hk
-  exact ⟨_, hS.iterate k hk⟩
 
 /-- For stable `T`, the stable range of `T` is identified with the iterate colimit `M[T⁻¹]`
 through the canonical map. -/

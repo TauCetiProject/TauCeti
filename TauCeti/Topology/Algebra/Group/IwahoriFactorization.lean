@@ -22,9 +22,9 @@ power of `a` carries any given element of `N` into `K ∩ N`, and the powers of 
 to `1`. For `GL₂(ℚ_p)` with `N` upper and `N'` lower unitriangular and `K` the Iwahori subgroup,
 `diag(p, 1)` is strictly positive.
 
-Let `K` be compact and open and `N` closed and nonarchimedean, and let `a` be a positive element
-such that `φ a` normalizes `N` and `a` normalizes `K_M`. Then the index `[K : K ∩ a K a⁻¹]` is the
-inverse of the modulus of conjugation by `φ a` on `N`.
+Let `N` be nonarchimedean and `K ∩ N` compact and open in `N`, for instance `K` compact and open and
+`N` closed, and let `a` be a positive element such that `φ a` normalizes `N` and `a⁻¹ K_M a ⊆ K_M`.
+Then the index `[K : K ∩ a K a⁻¹]` is the inverse of the modulus of conjugation by `φ a` on `N`.
 
 ## Main definitions
 
@@ -33,8 +33,8 @@ inverse of the modulus of conjugation by `φ a` on `N`.
 ## Main results
 
 * `Subgroup.HasIwahoriFactorization.conjModulus_mul_relIndex`,
-  `Subgroup.HasIwahoriFactorization.modulusChar_mul_relIndex`: for `K` compact open, the index of a
-  positive element that normalizes `N` and `K_M` is the inverse of its modulus.
+  `Subgroup.HasIwahoriFactorization.modulusChar_mul_relIndex`: for `K ∩ N` compact open in
+  `N`, the index of a positive element that normalizes `N` is the inverse of its modulus.
 
 ## References
 
@@ -66,39 +66,32 @@ section Modulus
 
 variable [SeparatelyContinuousMul G] [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
 
-/-- **The index of a positive element is the inverse of its modulus**: if the compact open subgroup
-`K` has an Iwahori factorization, and `a` is a positive element that normalizes `N` and `φ⁻¹(K)`,
-then `mod_N(a) [K : K ∩ a K a⁻¹] = 1`. -/
+/-- **The index of a positive element is the inverse of its modulus**: if `K` has an Iwahori
+factorization and `K ∩ N` is compact and open in `N`, and `a` is a positive element that normalizes
+`N` and satisfies `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`, then `mod_N(a) [K : K ∩ a K a⁻¹] = 1`. -/
 theorem HasIwahoriFactorization.conjModulus_mul_relIndex (h : K.HasIwahoriFactorization N N' φ)
-    (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G)) (hN : IsClosed (N : Set G))
-    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : a ∈ normalizer (K.comap φ : Set M))
+    (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N)) (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G))
+    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
     (haN : φ a ∈ normalizer (N : Set G)) :
     N.conjModulus ⟨φ a, haN⟩ * (ConjAct.toConjAct (φ a) • K).relIndex K = 1 := by
-  have hKN : IsOpen ((K ⊓ N).subgroupOf N : Set N) := by
-    rw [inf_subgroupOf_right]
-    exact hKo.preimage continuous_subtypeVal
-  have hKNc : IsCompact ((K ⊓ N : Subgroup G) : Set G) := hKc.inter_right hN
-  have hpos := N.conjModulus_apply_pos ⟨φ a, haN⟩
-  have hmod := conjModulus_apply_eq_indexRatio ⟨φ a, haN⟩ inf_le_right hKN hKNc
-  rw [← conjAct_smul_eq_map, indexRatio_def,
-    relIndex_eq_one.2 (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha), Nat.cast_one] at hmod
-  rw [h.relIndex_conjAct_smul ha haK haN, hmod, one_div]
-  refine inv_mul_cancel₀ fun h₀ ↦ hpos.ne' ?_
-  rw [hmod, h₀, div_zero]
+  rw [mul_eq_one_iff_inv_eq₀ (N.conjModulus_apply_pos ⟨φ a, haN⟩).ne',
+    conjModulus_apply_eq_indexRatio ⟨φ a, haN⟩ inf_le_right hKo hKc, ← conjAct_smul_eq_map,
+    inv_indexRatio, indexRatio_eq_relIndex_of_le (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha),
+    h.relIndex_conjAct_smul ha haK haN]
 
 /-- The coefficient form of `Subgroup.HasIwahoriFactorization.conjModulus_mul_relIndex`: if the
 modulus of conjugation on `N` takes values in the powers of `q` on a subgroup `P`, and `u` is a unit
 of `A` equal to `q`, then `δ(a) [K : K ∩ a K a⁻¹] = 1` in `A` for the modulus character `δ` of `P`
 with coefficients in `A`. -/
 theorem HasIwahoriFactorization.modulusChar_mul_relIndex (h : K.HasIwahoriFactorization N N' φ)
-    (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G)) (hN : IsClosed (N : Set G))
-    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : a ∈ normalizer (K.comap φ : Set M))
+    (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N)) (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G))
+    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
     {P : Subgroup G} (hP : P ≤ normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
     (hPq : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
     {A : Type*} [Semiring A] {u : Aˣ} (hu : (u : A) = q) (haP : φ a ∈ P) :
     (N.modulusChar hP hq hPq u ⟨φ a, haP⟩ : A) * (ConjAct.toConjAct (φ a) • K).relIndex K = 1 := by
   obtain ⟨k, hk⟩ := hPq ⟨φ a, haP⟩
-  have hmul := h.conjModulus_mul_relIndex hKo hKc hN ha haK (hP haP)
+  have hmul := h.conjModulus_mul_relIndex hKo hKc ha haK (hP haP)
   have hq₀ : (q : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   have hidx : (((ConjAct.toConjAct (φ a) • K).relIndex K : ℕ) : ℚ≥0) = (q : ℚ≥0) ^ (-k) := by
     rw [zpow_neg, ← hk]

@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
+import TauCeti.RepresentationTheory.HeckeOperator.Jacquet
 
 /-!
 # Invariants of a compact subgroup and the Jacquet module
@@ -113,32 +114,6 @@ namespace IntertwiningMap
 
 variable (pr : IntertwiningMap (ρ.comp φ) J)
 
-omit [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ] [CompactSpace K] in
-/-- Let `c` factor as `n φ(m) l` with `n ∈ N`, `m ∈ φ⁻¹(K)` and `l ∈ L`, let `a⁻¹` conjugate
-`φ⁻¹(K)` into itself, and let `pr` kill the vectors `n v - v` with `n ∈ N`. If `v` is fixed by
-`φ(a)⁻¹ L φ(a)` and `pr v` is fixed by `φ⁻¹(K)`, then `pr (ρ (c φ(a)) v) = J a (pr v)`. -/
-theorem apply_mul_apply_of_forall_apply_eq
-    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap) {c : G}
-    (hc : ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l)
-    (ha : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) {v : V}
-    (hv : pr v ∈ invariants (J.comp (K.comap φ).subtype))
-    (hL : ∀ l ∈ L, ρ ((φ a)⁻¹ * l * φ a) v = v) :
-    pr (ρ (c * φ a) v) = J a (pr v) := by
-  obtain ⟨n, hn, m, hm, l, hl, rfl⟩ := hc
-  have hfac : n * φ m * l * φ a = n * (φ (a * (a⁻¹ * m * a)) * ((φ a)⁻¹ * l * φ a)) := by
-    simp [mul_assoc]
-  have hker : pr (ρ n (ρ (φ (a * (a⁻¹ * m * a))) v)) = pr (ρ (φ (a * (a⁻¹ * m * a))) v) := by
-    rw [← sub_eq_zero, ← map_sub]
-    exact hN (Coinvariants.sub_mem_ker (ρ := ρ.comp N.subtype) ⟨n, hn⟩ _)
-  have hpr : pr (ρ (φ (a * (a⁻¹ * m * a))) v) = J (a * (a⁻¹ * m * a)) (pr v) :=
-    IntertwiningMap.isIntertwining _ _ pr _ v
-  calc pr (ρ (n * φ m * l * φ a) v)
-      = pr (ρ n (ρ (φ (a * (a⁻¹ * m * a))) (ρ ((φ a)⁻¹ * l * φ a) v))) := by
-        rw [hfac, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp]
-    _ = pr (ρ (φ (a * (a⁻¹ * m * a))) v) := by rw [hL l hl, hker]
-    _ = J a (J (a⁻¹ * m * a) (pr v)) := by rw [hpr, map_mul, mul_apply_eq_comp]
-    _ = J a (pr v) := congrArg (J a) (hv ⟨_, ha m hm⟩)
-
 /-- Let `K` factor as `N φ(φ⁻¹(K)) L`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself, and let `pr` kill
 the vectors `n v - v` with `n ∈ N`. If `v` is fixed by `φ(a)⁻¹ L φ(a)` and `pr v` is fixed by
 `φ⁻¹(K)`, then `pr (e_K (ρ (φ a) v)) = J a (pr v)`. -/
@@ -238,22 +213,22 @@ theorem exists_apply_eq_apply_pow_apply
   rw [map_pow]
   exact mem_stabilizer.1 (hk l hl)
 
-/-- Under the hypotheses of `Representation.IntertwiningMap.exists_apply_eq_apply_pow_apply`, some
-power of any unit multiple of `J a` carries a given vector of `W` fixed by `φ⁻¹(K)` into the image
-of `V^K`. -/
+/-- Under the hypotheses of `Representation.IntertwiningMap.exists_apply_eq_apply_pow_apply`, and if
+`a` normalizes `φ⁻¹(K)`, some power of any multiple `c • J a` carries a given vector of `W` fixed by
+`φ⁻¹(K)` into the image of `V^K`. -/
 theorem exists_pow_apply_mem_range_invariantsComap (hsurj : Function.Surjective pr)
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
     (hK : TauCeti.HasUnitProOrder A K)
     (hdec : ∀ c ∈ K, ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l)
     (ha : a ∈ Subgroup.normalizer (K.comap φ : Set M))
-    (hcon : ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ l ∈ L, (φ a ^ k)⁻¹ * l * φ a ^ k ∈ U) (c : Aˣ)
+    (hcon : ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ l ∈ L, (φ a ^ k)⁻¹ * l * φ a ^ k ∈ U) (c : A)
     (w : invariants (J.comp (K.comap φ).subtype)) :
     ∃ k : ℕ, ((c • J.invariantsNormalizer ha) ^ k) w ∈ LinearMap.range (pr.invariantsComap K) := by
   obtain ⟨k, v, hv, h⟩ := pr.exists_apply_eq_apply_pow_apply hsurj hN hK hdec
     (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 ha m).1 hm) hcon w.property
   refine ⟨k, c ^ k • ⟨v, hv⟩, Subtype.ext ?_⟩
   rw [smul_pow, LinearMap.smul_apply]
-  simp only [Units.smul_def, SetLike.val_smul, map_smul, coe_invariantsComap_apply,
+  simp only [SetLike.val_smul, map_smul, coe_invariantsComap_apply,
     coe_invariantsNormalizer_pow_apply, h]
 
 /-! ### The colimit along the operator -/
@@ -295,7 +270,8 @@ noncomputable def iterateColimitEquiv (hsurj : Function.Surjective pr)
         hdec hLK ha' haN hL hexp _).1 h'
       refine ⟨k, sub_eq_zero.1 ?_⟩
       rw [← map_sub, hT, smul_pow, LinearMap.smul_apply, hk, smul_zero])
-    (pr.exists_pow_apply_mem_range_invariantsComap hsurj hker.ge hK hdec' ha hcon c)
+    (by simpa only [Units.smul_def] using
+      pr.exists_pow_apply_mem_range_invariantsComap hsurj hker.ge hK hdec' ha hcon (c : A))
 
 section
 

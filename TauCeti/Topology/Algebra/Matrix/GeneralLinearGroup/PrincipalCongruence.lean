@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
+import TauCeti.Order.Preorder.Finite
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
@@ -114,8 +115,10 @@ theorem _root_.Irreducible.isStrictlyPositive_blockCocharacter {b : I → β} {�
     obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (zero_le_one.trans hd)
     have hnk : n ≤ n * k := Nat.le_mul_of_pos_right n (by omega)
     rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply]
-    have he : (n • a) (b i) - (n • a) (b j) = ((n * k : ℕ) : ℤ) := by
-      rw [Pi.smul_apply, Pi.smul_apply, ← smul_sub, hk, Nat.cast_mul, nsmul_eq_mul]
+    have he : (n • a) (b i) - (n • a) (b j) = ((n * k : ℕ) : ℤ) :=
+      calc (n • a) (b i) - (n • a) (b j) = n • (a (b i) - a (b j)) := by
+            simp only [Pi.smul_apply, smul_sub]
+        _ = ((n * k : ℕ) : ℤ) := by rw [hk, nsmul_eq_mul, Nat.cast_mul]
     rw [he, zpow_natCast, Units.val_pow_eq_pow_val]
     exact hn _ hnk i j
   exists_inv_pow_mul_mul_mem V hV := by
@@ -128,7 +131,8 @@ theorem _root_.Irreducible.isStrictlyPositive_blockCocharacter {b : I → β} {�
       (fun i j hij ↦ by
         have hd := ha ⟨j, rfl⟩ ⟨i, rfl⟩ (toDual_lt_toDual.1 hij)
         have he : (-(n • a)) (b i) - (-(n • a)) (b j) = n * (a (b j) - a (b i)) := by
-          rw [Pi.neg_apply, Pi.neg_apply, Pi.smul_apply, Pi.smul_apply, nsmul_eq_mul, nsmul_eq_mul]
+          simp only [Pi.neg_apply, Pi.smul_apply]
+          simp only [nsmul_eq_mul]
           ring
         rw [he]
         exact le_mul_of_one_le_right n.cast_nonneg (by omega)) hu.2 hu.1
@@ -150,10 +154,10 @@ theorem exists_mem_center_leviSubgroup_forall_isStrictlyPositive (b : I → β) 
   -- The exponent of a block is minus the number of indices in the preceding blocks.
   let a : β → ℤ := fun x ↦ -((Finset.univ.filter fun i ↦ b i < x).card : ℤ)
   have ha : StrictAntiOn a (Set.range b) := by
-    rintro _ ⟨i, rfl⟩ y - hxy
-    refine neg_lt_neg <| Nat.cast_lt.2 <| Finset.card_lt_card <|
-      Finset.ssubset_iff_of_subset (Finset.monotone_filter_right _ fun j _ hj ↦ hj.trans hxy) |>.2
-        ⟨i, by simpa using hxy, by simp⟩
+    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
+    have h := strictRank_lt_strictRank_of_lt hij
+    rw [strictRank_def, strictRank_def] at h
+    exact neg_lt_neg (Nat.cast_lt.2 h)
   exact ⟨⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩,
     Subgroup.mem_center_iff.2 fun g ↦
       Subtype.ext (commute_blockCocharacter g.property ϖ a).eq.symm,

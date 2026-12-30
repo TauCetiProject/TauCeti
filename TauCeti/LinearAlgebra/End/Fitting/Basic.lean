@@ -17,11 +17,14 @@ generalized kernel `⨆ n, ker (f ^ n)` and the stable range `⨅ n, range (f ^ 
 `f`-invariant (`LinearMap.mapsTo_iSup_ker_pow`, `LinearMap.mapsTo_iInf_range_pow`, for every
 module), and more generally a linear map intertwining two endomorphisms maps each summand of the
 first into the corresponding summand of the second (`Module.End.map_iSup_ker_pow_le`,
-`Module.End.map_iInf_range_pow_le`). On a Noetherian module, `f` restricts to a nilpotent
-endomorphism of the first (`LinearMap.isNilpotent_restrict_iSup_ker_pow`), which applies to every
-finite-dimensional vector space. That `f` restricts to a bijection of the second holds more
-generally for every stable endomorphism, in particular on every module of finite length
-(`Module.End.IsStable.bijective_restrict_iInf_range_pow`,
+`Module.End.map_iInf_range_pow_le`). If the ranges of the powers of the first endomorphism become
+constant and the second is injective, then such a map is surjective as soon as some power of the
+second carries any given element into its range
+(`Module.End.surjective_of_forall_exists_pow_apply_mem_range`). On a Noetherian module, `f`
+restricts to a nilpotent endomorphism of the first (`LinearMap.isNilpotent_restrict_iSup_ker_pow`),
+which applies to every finite-dimensional vector space. That `f` restricts to a bijection of the
+second holds more generally for every stable endomorphism, in particular on every module of finite
+length (`Module.End.IsStable.bijective_restrict_iInf_range_pow`,
 `Module.End.isStable_of_isArtinian_of_isNoetherian`, in `TauCeti.LinearAlgebra.End.Stable`).
 
 The same statements at a fixed power `n` at which both chains have stopped, without any finiteness
@@ -84,14 +87,21 @@ theorem map_iInf_range_pow_le (hf : S ∘ₗ f = f ∘ₗ T) :
   rw [← range_comp, ← commute_pow_left_of_commute hf, range_comp]
   exact map_le_range
 
-/-- A submodule contained in its image under `T` is contained in the stable range of `T`. -/
-theorem le_iInf_range_pow_of_le_map {I : Submodule R M} (hI : I ≤ I.map T) :
-    I ≤ ⨅ n, range (T ^ n) := by
-  have h : Set.SurjOn T I I := by
-    rw [Set.SurjOn, ← Submodule.map_coe]
-    exact hI
-  refine le_iInf fun n ↦ ?_
-  rw [← SetLike.coe_subset_coe, coe_range, FunLike.coe_pow_eq_iterate]
-  exact (h.iterate n).subset_range
+/-- Let `f : M →ₗ[R] N` intertwine an endomorphism `T` of `M` with an injective endomorphism `S` of
+`N`, and suppose that the decreasing chain of the ranges of the powers of `T` stops. If every
+element of `N` is carried into the range of `f` by some power of `S`, then `f` is surjective. -/
+theorem surjective_of_forall_exists_pow_apply_mem_range
+    (hT : ∃ n, range (T ^ (n + 1)) = range (T ^ n)) (hf : S ∘ₗ f = f ∘ₗ T)
+    (hS : Function.Injective S) (hsurj : ∀ y, ∃ k : ℕ, (S ^ k) y ∈ range f) :
+    Function.Surjective f := by
+  intro y
+  obtain ⟨n, hn⟩ := hT
+  obtain ⟨k, x, hx⟩ := hsurj y
+  have hpow (m : ℕ) (z : M) : (S ^ m) (f z) = f ((T ^ m) z) :=
+    LinearMap.congr_fun (commute_pow_left_of_commute hf m) z
+  obtain ⟨z, hz⟩ : (T ^ n) x ∈ range (T ^ (n + k)) :=
+    range_pow_add_eq_of_range_pow_succ_eq hn k ▸ mem_range_self _ x
+  exact ⟨z, iterate_injective hS (n + k)
+    (by rw [hpow, hz, ← hpow, hx, pow_add, mul_apply_eq_comp])⟩
 
 end Module.End

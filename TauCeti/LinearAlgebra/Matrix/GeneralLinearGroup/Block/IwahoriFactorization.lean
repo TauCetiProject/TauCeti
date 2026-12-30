@@ -25,9 +25,6 @@ discretely valued field are in
 ## Main results
 
 * `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`: the factorization, with unique factors.
-* `TauCeti.mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup`: the block unitriangular
-  elements of `K_J` in terms of their entries.
-* `TauCeti.blockCocharacter_mul_mul_inv_mem_map_ker`: how `ν_a(ϖ)` contracts them.
 * `TauCeti.blockCocharacter_mem_positiveSubmonoid`: positive elements.
 
 ## References
@@ -42,75 +39,8 @@ open Matrix OrderDual
 
 namespace TauCeti
 
-variable {I β γ O L : Type*} [Fintype I] [DecidableEq I] [LinearOrder β] [LinearOrder γ]
-  [CommRing O] [CommRing L] [Algebra O L] {b : I → β} {lev : I → γ} {J : Ideal O}
-
-/-- A block unitriangular matrix over `L` lies in the image of the principal congruence subgroup of
-level `J` if and only if its entries above the diagonal blocks lie in the image of `J`. -/
-theorem mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup {u : GL I L}
-    (hu : u ∈ unitriangularSubgroup lev L) :
-    u ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
-        (GeneralLinearGroup.map (algebraMap O L)) ↔
-      ∀ ⦃i j⦄, lev i < lev j → u i j ∈ algebraMap O L '' J := by
-  constructor
-  · rintro ⟨g, hg, rfl⟩ i j hij
-    exact ⟨_, GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (ne_of_apply_ne lev hij.ne),
-      rfl⟩
-  · intro h
-    choose! x hxJ hx using fun i j ↦ @h i j
-    let g : GL I O := BlockTriangularGroup.blockUnipotentGL (b := lev) fun p ↦ x p.val.1 p.val.2
-    refine ⟨g, (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).2 fun i j ↦ ?_,
-      Units.ext <| Matrix.ext fun i j ↦ ?_⟩
-    · obtain rfl | hij := eq_or_ne i j
-      · simp [g]
-      · by_cases h : lev i < lev j
-        · simpa [g, hij, h] using hxJ i j h
-        · simp [g, hij, h]
-    · rw [GeneralLinearGroup.map_apply]
-      by_cases h : lev i < lev j
-      · simp [g, h, ne_of_apply_ne lev h.ne, hx i j h]
-      · rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hu) i j
-          (not_lt.1 h)]
-        obtain rfl | hij := eq_or_ne i j
-        · simp [g]
-        · simp [g, hij, h]
-
-omit [LinearOrder β] in
-/-- Conjugation by a block-central cocharacter preserves the block unitriangular matrices. -/
-theorem blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup (ϖ : Lˣ) (a : β → ℤ) {u : GL I L}
-    (hu : u ∈ unitriangularSubgroup lev L) :
-    blockCocharacter b ϖ a * u * (blockCocharacter b ϖ a)⁻¹ ∈ unitriangularSubgroup lev L := by
-  have h : blockCocharacter b ϖ a ∈ leviSubgroup lev L := by
-    rw [blockCocharacter_def]
-    exact diagGL_mem_leviSubgroup lev _
-  exact (Subgroup.mem_normalizer_iff.1
-    (leviSubgroup_le_normalizer_unitriangularSubgroup L lev h) u).1 hu
-
-omit [LinearOrder β] in
-/-- Let `ϖ` be the image of `π`, and suppose that `a` drops by at least `k` between any two blocks
-of `lev`. Then conjugation by `ν_a(ϖ)` maps the block unitriangular matrices of level `J` to
-matrices of level `π ^ k J`. -/
-theorem blockCocharacter_mul_mul_inv_mem_map_ker {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ)
-    {a : β → ℤ} {k : ℕ} (hk : ∀ ⦃i j⦄, lev i < lev j → (k : ℤ) ≤ a (b i) - a (b j)) {u : GL I L}
-    (hu : u ∈ unitriangularSubgroup lev L)
-    (huJ : u ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
-      (GeneralLinearGroup.map (algebraMap O L))) :
-    blockCocharacter b ϖ a * u * (blockCocharacter b ϖ a)⁻¹ ∈
-      (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (Ideal.span {π ^ k} * J))).ker.map
-        (GeneralLinearGroup.map (algebraMap O L)) := by
-  rw [mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup hu] at huJ
-  rw [mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup
-    (blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ a hu)]
-  intro i j hij
-  obtain ⟨x, hx, hxu⟩ := huJ hij
-  obtain ⟨n, hn⟩ := Int.le.dest (hk hij)
-  have hpow : ((ϖ ^ (a (b i) - a (b j)) : Lˣ) : L) = algebraMap O L (π ^ k * π ^ n) := by
-    rw [← hn, ← Nat.cast_add, zpow_natCast, Units.val_pow_eq_pow_val, ← hπ, ← map_pow, pow_add]
-  refine ⟨π ^ k * (π ^ n * x),
-    Ideal.mul_mem_mul (Ideal.mem_span_singleton_self _) (J.mul_mem_left _ hx), ?_⟩
-  calc algebraMap O L (π ^ k * (π ^ n * x)) = ((ϖ ^ (a (b i) - a (b j)) : Lˣ) : L) * u i j := by
-        rw [hpow, ← hxu, ← map_mul, mul_assoc]
-    _ = _ := (blockCocharacter_mul_mul_inv_apply ϖ a u i j).symm
+variable {I β O L : Type*} [Fintype I] [DecidableEq I] [LinearOrder β] [CommRing O]
+  [CommRing L] [Algebra O L] {b : I → β} {J : Ideal O}
 
 /-- **The block-central cocharacters with antitone exponents are positive** for the principal
 congruence subgroups: if `ϖ` is the image of an element of `O` and `a` is antitone on the values of
