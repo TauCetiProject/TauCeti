@@ -7,12 +7,12 @@ module
 
 public import Mathlib.ModelTheory.Semantics
 public import Mathlib.ModelTheory.Complexity
+public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.TypeTags.Basic
-public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.ModelTheory.LanguageMap
 import Mathlib.Algebra.Group.MinimalAxioms
 import Mathlib.Algebra.Group.Pi.Basic
-import Mathlib.GroupTheory.FreeGroup.Reduce
+import Mathlib.GroupTheory.FreeGroup.Basic
 import Mathlib.Tactic.FinCases
 import TauCeti.ModelTheory.Complexity
 import TauCeti.ModelTheory.Term.Constants
@@ -28,13 +28,12 @@ The interpretation in a group, and the three left-hand group axioms, give the se
 interface needed to turn group formulas into equations in words.
 A model of the group theory yields a group whose operations recover the symbol interpretations.
 In any monoid modeling the group theory under its canonical interpretation, every element is a
-unit; in particular, the multiplicative monoid `ℕ` is not a model, however inversion is
-interpreted.
+unit; in particular, the additive monoid of natural numbers, written multiplicatively
+(`Multiplicative ℕ`), is not a model, however inversion is interpreted.
 Including group-language terms into the coefficient language preserves the group operations.
-The coefficient sentence `a * b = b * a` holds in any expansion of the canonical structure
-exactly when the interpretations of `a` and `b` commute, so in a free group with its basis as
-coefficients it holds exactly when `a = b`, and it holds in every commutative multiplication
-structure such as `ℤ²`.
+The coefficient sentence `a * b = b * a` is atomic and holds in any expansion of the canonical
+structure exactly when the interpretations of `a` and `b` commute, so it holds in every
+commutative multiplication structure such as `ℤ²`.
 Group homomorphisms into a division monoid, including those preserving named coefficients, induce
 language homomorphisms. Injective ones induce language embeddings, and isomorphisms induce language
 isomorphisms, so isomorphic structures are elementarily equivalent and satisfy the same sentences.
@@ -357,7 +356,15 @@ def toSentence : GroupAxiom → Language.group.Sentence
   | .oneMul => ∀' (((1 : Language.group.Term _) * &0) =' &0)
   | .invMulCancel => ∀' (((&0 : Language.group.Term _)⁻¹ * &0) =' 1)
 
+/-- Every group axiom is a universal sentence. -/
+theorem isUniversal_toSentence (a : GroupAxiom) : a.toSentence.IsUniversal := by
+  cases a
+  · exact (BoundedFormula.IsAtomic.equal _ _).isQF.isUniversal.all.all.all
+  · exact (BoundedFormula.IsAtomic.equal _ _).isQF.isUniversal.all
+  · exact (BoundedFormula.IsAtomic.equal _ _).isQF.isUniversal.all
+
 /-- The ordinary group law expressed by each first-order group axiom. -/
+@[simp]
 def toProp (G : Type*) [One G] [Inv G] [Mul G] : GroupAxiom → Prop
   | .mulAssoc => ∀ x y z : G, (x * y) * z = x * (y * z)
   | .oneMul => ∀ x : G, 1 * x = x
@@ -378,6 +385,12 @@ theorem mem_group_iff {φ : Language.group.Sentence} :
     φ ∈ group ↔ ∃ a : TauCeti.GroupAxiom, a.toSentence = φ :=
   Set.mem_range
 
+/-- The theory of groups is universal. -/
+instance : Theory.IsUniversal group where
+  isUniversal_of_mem _ hφ := by
+    obtain ⟨a, rfl⟩ := mem_group_iff.1 hφ
+    exact a.isUniversal_toSentence
+
 end FirstOrder.Language.Theory
 
 namespace TauCeti
@@ -387,6 +400,7 @@ open FirstOrder FirstOrder.Language
 namespace GroupAxiom
 
 /-- Every group axiom belongs to `FirstOrder.Language.Theory.group`. -/
+@[simp]
 theorem toSentence_mem_group (a : GroupAxiom) : a.toSentence ∈ Language.Theory.group :=
   Set.mem_range_self a
 
@@ -395,8 +409,7 @@ attribute [local instance] Group.structureOfGroup
 /-- A group axiom holds in the canonical interpretation exactly when its group law holds. -/
 theorem realize_toSentence_iff_toProp {G : Type*} [One G] [Inv G] [Mul G] (a : GroupAxiom) :
     (G ⊨ a.toSentence) ↔ a.toProp G := by
-  cases a <;> simp [GroupAxiom.toSentence, GroupAxiom.toProp,
-    Sentence.Realize, Formula.Realize, Fin.snoc]
+  cases a <;> simp [GroupAxiom.toSentence, Sentence.Realize, Formula.Realize, Fin.snoc]
 
 /-- Each axiom of a group-language model holds for its extracted operations. -/
 theorem toProp_of_model (G : Type*) [Language.group.Structure G] [G ⊨ Language.Theory.group]
@@ -433,32 +446,28 @@ theorem model_group_iff {G : Type*} [One G] [Inv G] [Mul G] :
 /-- Every group with its canonical language structure satisfies the group theory. -/
 instance model_group (G : Type*) [Group G] : G ⊨ Language.Theory.group :=
   model_group_iff.2 fun a => by
-    cases a <;> simp [GroupAxiom.toProp, mul_assoc, one_mul, inv_mul_cancel]
+    cases a <;> simp [mul_assoc, one_mul, inv_mul_cancel]
 
 /-- In a monoid modeling the group theory under its canonical interpretation, every element is a
 unit. -/
-theorem isUnit_of_model_group {M : Type*} [Monoid M] [Inv M]
+theorem _root_.FirstOrder.Language.Theory.Model.isUnit_of_group {M : Type*} [Monoid M] [Inv M]
     (h : M ⊨ Language.Theory.group) (x : M) : IsUnit x := by
   have hinv : ∀ y : M, y⁻¹ * y = 1 := model_group_iff.1 h .invMulCancel
-  refine ⟨⟨x, x⁻¹, ?_, hinv x⟩, rfl⟩
-  calc
-    x * x⁻¹ = 1 * (x * x⁻¹) := (one_mul _).symm
-    _ = (x⁻¹)⁻¹ * x⁻¹ * (x * x⁻¹) := by rw [hinv]
-    _ = (x⁻¹)⁻¹ * (x⁻¹ * x * x⁻¹) := by simp only [mul_assoc]
-    _ = 1 := by rw [hinv, one_mul, hinv]
+  have hxx := left_inv_eq_right_inv (hinv x⁻¹) (hinv x)
+  exact isUnit_iff_exists.mpr ⟨x⁻¹, by simpa only [hxx] using hinv x⁻¹, hinv x⟩
 
-/-- The multiplicative monoid `ℕ` is not a model of the group theory, however inversion is
-interpreted: the group theory is not satisfied by every monoid. -/
+/-- The additive monoid of natural numbers, written multiplicatively (`Multiplicative ℕ`), is not a
+model of the group theory, however inversion is interpreted: the group theory is not satisfied by
+every monoid. -/
 theorem not_model_group_multiplicative_nat
     (inverse : Multiplicative ℕ → Multiplicative ℕ) :
     letI : Inv (Multiplicative ℕ) := ⟨inverse⟩
     ¬ Multiplicative ℕ ⊨ Language.Theory.group := by
   let : Inv (Multiplicative ℕ) := ⟨inverse⟩
   intro h
-  have hu : IsUnit (Multiplicative.ofAdd (1 : ℕ)) := isUnit_of_model_group h _
-  obtain ⟨u, hu⟩ := hu
-  have h1 := congrArg Multiplicative.toAdd u.mul_inv
-  simp only [toAdd_mul, hu, toAdd_ofAdd, toAdd_one] at h1
+  obtain ⟨y, hy⟩ := (h.isUnit_of_group (Multiplicative.ofAdd (1 : ℕ))).exists_right_inv
+  have h1 := congrArg Multiplicative.toAdd hy
+  simp only [toAdd_mul, toAdd_ofAdd, toAdd_one] at h1
   omega
 
 end Axioms
@@ -518,6 +527,10 @@ def commSentence (a b : A) : Language.group[[A]].Sentence :=
   Language.Term.bdEqual ((Language.group.con a).term * (Language.group.con b).term)
     ((Language.group.con b).term * (Language.group.con a).term)
 
+/-- The coefficient commutation sentence is atomic. -/
+@[simp] theorem isAtomic_commSentence (a b : A) : (commSentence a b).IsAtomic :=
+  BoundedFormula.IsAtomic.equal _ _
+
 attribute [local instance] structureOfGroup
 
 /-- The sentence `a * b = b * a` holds in any expansion of the canonical structure exactly when
@@ -528,26 +541,11 @@ the interpretations of `a` and `b` commute. -/
     G ⊨ commSentence a b ↔ Commute (Language.group.con a : G) (Language.group.con b : G) := by
   simp [commSentence, Sentence.Realize, Formula.Realize, Commute, SemiconjBy]
 
-/-- In a free group with its basis as coefficients, the commutation sentence `a * b = b * a` holds
-exactly when `a = b`. -/
-theorem realize_commSentence_freeGroup_iff (a b : A) :
-    letI := Language.constantsOn.structure (FreeGroup.of : A → FreeGroup A)
-    FreeGroup A ⊨ commSentence a b ↔ a = b := by
-  let := Language.constantsOn.structure (FreeGroup.of : A → FreeGroup A)
-  rw [realize_commSentence_iff, coe_con_constantsOn_structure, coe_con_constantsOn_structure]
-  exact ⟨FreeGroup.eq_of_commute_of_of, fun h => h ▸ Commute.refl _⟩
-
 /-- Named elements commute in any commutative multiplication structure. -/
 theorem realize_commSentence_of_isMulCommutative [One G] [Inv G] [Mul G] [IsMulCommutative G]
     [Language.group[[A]].Structure G] [(Language.group.lhomWithConstants A).IsExpansionOn G]
     (a b : A) : G ⊨ commSentence a b :=
   (realize_commSentence_iff a b).2 (mul_comm' _ _)
-
--- The coefficient sentence distinguishes the two free generators.
-example :
-    letI := Language.constantsOn.structure (FreeGroup.of : Fin 2 → FreeGroup (Fin 2))
-    ¬ FreeGroup (Fin 2) ⊨ commSentence (0 : Fin 2) 1 :=
-  (realize_commSentence_freeGroup_iff (0 : Fin 2) 1).not.2 (by decide)
 
 -- The coefficient sentence holds for the standard basis of `ℤ²`.
 example :
@@ -607,8 +605,13 @@ def coeffGroupLanguageHom (φ : G →* H) (c : A → G) (d : A → H)
   { toFun := φ
     map_fun' := fun {n} f xs =>
       match n, f with
-      | _, .inl f => (groupLanguageHom φ).map_fun' f xs
-      | 0, .inr a => hc a
+      | _, .inl f => by
+        rw [Language.withConstants_funMap_sumInl, Language.withConstants_funMap_sumInl]
+        exact (groupLanguageHom φ).map_fun' f xs
+      | 0, .inr a => by
+        dsimp only [Language.constantsOn, Language.constantsOnFunc] at a
+        simp only [Language.withConstants_funMap_sumInr, Language.coe_con_constantsOn_structure]
+        exact hc a
       | _ + 1, .inr a => isEmptyElim a
     map_rel' := fun r => isEmptyElim r }
 
@@ -624,11 +627,8 @@ theorem coeffGroupLanguageHom_apply (φ : G →* H) (c : A → G) (d : A → H)
 /-- An injective monoid homomorphism from a group to a division monoid is an embedding of
 canonical group-language structures. -/
 def groupLanguageEmbedding (φ : G →* H) (hφ : Function.Injective φ) :
-    G ↪[Language.group] H where
-  toFun := φ
-  inj' := hφ
-  map_fun' := (groupLanguageHom φ).map_fun'
-  map_rel' := fun r => isEmptyElim r
+    G ↪[Language.group] H :=
+  Language.Embedding.ofInjective (f := groupLanguageHom φ) hφ
 
 /-- The canonical language embedding has the underlying function of the original homomorphism. -/
 @[simp] theorem coe_groupLanguageEmbedding (φ : G →* H) (hφ : Function.Injective φ) :
@@ -641,7 +641,8 @@ theorem groupLanguageEmbedding_apply (φ : G →* H) (hφ : Function.Injective �
 /-- The language homomorphism underlying the canonical language embedding of `φ` is the
 canonical language homomorphism of `φ`. -/
 @[simp] theorem groupLanguageEmbedding_toHom (φ : G →* H) (hφ : Function.Injective φ) :
-    (groupLanguageEmbedding φ hφ).toHom = groupLanguageHom φ := (rfl)
+    (groupLanguageEmbedding φ hφ).toHom = groupLanguageHom φ :=
+  Language.Embedding.ofInjective_toHom hφ
 
 /-- An injective monoid homomorphism from a group to a division monoid carrying the coefficient
 map `c` to `d` is an embedding of structures of the group language with constants `A`, named in `G`
@@ -655,10 +656,7 @@ def coeffGroupLanguageEmbedding (φ : G →* H) (hφ : Function.Injective φ) (c
         (Language.constantsOn.structure d)) :=
   letI : (Language.constantsOn A).Structure G := Language.constantsOn.structure c
   letI : (Language.constantsOn A).Structure H := Language.constantsOn.structure d
-  { toFun := φ
-    inj' := hφ
-    map_fun' := (coeffGroupLanguageHom φ c d hc).map_fun'
-    map_rel' := fun r => isEmptyElim r }
+  Language.Embedding.ofInjective (f := coeffGroupLanguageHom φ c d hc) hφ
 
 /-- The coefficient language embedding has the underlying function of the original
 homomorphism. -/
@@ -677,7 +675,10 @@ coefficient language homomorphism of `φ`. -/
     (c : A → G) (d : A → H) (hc : ∀ a, φ (c a) = d a) :
     letI : (Language.constantsOn A).Structure G := Language.constantsOn.structure c
     letI : (Language.constantsOn A).Structure H := Language.constantsOn.structure d
-    (coeffGroupLanguageEmbedding φ hφ c d hc).toHom = coeffGroupLanguageHom φ c d hc := (rfl)
+    (coeffGroupLanguageEmbedding φ hφ c d hc).toHom = coeffGroupLanguageHom φ c d hc :=
+  letI : (Language.constantsOn A).Structure G := Language.constantsOn.structure c
+  letI : (Language.constantsOn A).Structure H := Language.constantsOn.structure d
+  Language.Embedding.ofInjective_toHom hφ
 
 /-- Universal sentences of the group language pass along injective homomorphisms: if `φ : G →* H`
 is injective, every universal sentence that holds in `H` holds in `G`. -/
