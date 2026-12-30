@@ -18,20 +18,23 @@ import TauCeti.Topology.Frontier
 /-!
 # First exit from a neighborhood of the identity coset
 
-Let `q` be constant on the left cosets of `U`, with `q x = q 1` only for `x ∈ U`.
-Suppose `W` is compact and `W * U` is a neighborhood of the identity.
-The set `W` can have empty interior. For words in a compact subset `B` of `U`,
-the image of the first exit from `W * U` stays a uniform
-positive distance from `q 1`. This needs continuity of `q` only on the product
-of the image of `B` in the group and `W`.
+Let `q` take values in a metric space. Suppose `q` is constant on left cosets of `U`
+and `q x = q 1` only for `x ∈ U`. Let `W * U` be a neighborhood of the identity.
+For compact `K`, continuity of `q` on `K` gives a uniform positive lower bound on
+`dist (q 1) (q z)` for `z ∈ K * U` outside `W * U`.
 
-If `W * U` is closed, continuity of `q` on `W` gives a similar bound on the
-frontier. Each preconnected set that meets both `W * U` and its complement
-meets this frontier. A continuous map that separates all cosets satisfies
-the closedness condition.
+Now suppose `W` is compact. Let `g i` tend to the identity and let `B` be a compact
+subset of `U`. The first exit is the least length `n` for which some word `u ∈ B ^ n`
+satisfies `u.val * g i ∉ W * U`. If such words eventually exist, the last length
+before exit tends to infinity. Continuity of `q` on `(Subtype.val '' B) * W` gives
+a uniform positive lower bound on `dist (q 1) (q (u.val * g i))` at the first exit.
 
-These bounds give a nonconstant limit in the rescaling argument for
-unipotent actions. See Margulis and Tomanov, *Invariant measures for actions
+If `W * U` is closed, continuity on `W` gives a uniform bound on the frontier.
+Each preconnected set that meets both `W * U` and its complement meets this frontier.
+A continuous map that separates left cosets gives the required closedness.
+
+In rescaling arguments for unipotent actions, these bounds help show that a limit map
+is nonconstant modulo `U`. See Margulis and Tomanov, *Invariant measures for actions
 of unipotent groups over local fields on homogeneous spaces*, Invent. Math.
 116 (1994), Basic Lemma 7.5, pp. 372–376.
 -/
@@ -61,8 +64,10 @@ section RightTranslations
 
 variable [ContinuousConstSMul Gᵐᵒᵖ G]
 
-/-- Among cosets with a representative in `K`, the images under `q` of those without
-a representative in `W` stay a positive distance from `q 1`. -/
+/-- Let `K` be compact and let `W * U` be a neighborhood of the identity.
+Suppose `q` is continuous on `K`, is constant on left cosets of `U` and has
+`q x = q 1` only for `x ∈ U`. Then `dist (q 1) (q z)` has a uniform positive
+lower bound for `z ∈ K * U` outside `W * U`. -/
 theorem exists_pos_le_dist_of_notMem_mul {K : Set G} (hq : ContinuousOn q K)
     (hone : ∀ x, q 1 = q x → x ∈ U) (hinv : ∀ x u, u ∈ U → q x = q (x * u))
     (hk : IsCompact K) (hw : W * (U : Set G) ∈ 𝓝 1) :
@@ -87,8 +92,10 @@ theorem exists_pos_le_dist_of_notMem_mul {K : Set G} (hq : ContinuousOn q K)
   rw [← hinv w v hv]
   exact hs w hm
 
-/-- If the union of cosets `W * U` is closed, the image of its frontier
-stays a positive distance from the image of the identity. -/
+/-- Let `W` be compact and let `W * U` be a closed neighborhood of the identity.
+Suppose `q` is continuous on `W`, is constant on left cosets of `U` and has
+`q x = q 1` only for `x ∈ U`. Then there is a `δ > 0` such that
+`δ ≤ dist (q 1) (q z)` for every `z` on the frontier of `W * U`. -/
 theorem exists_pos_le_dist_of_mem_frontier_mul (hq : ContinuousOn q W)
     (hone : ∀ x, q 1 = q x → x ∈ U) (hinv : ∀ x u, u ∈ U → q x = q (x * u))
     (hw : IsCompact W) (h1 : W * (U : Set G) ∈ 𝓝 1) (hs : IsClosed (W * (U : Set G))) :
@@ -99,8 +106,10 @@ theorem exists_pos_le_dist_of_mem_frontier_mul (hq : ContinuousOn q W)
   refine ⟨δ, hd, fun z hz ↦ he z (hs.frontier_subset hz) fun h ↦ hz.2 ?_⟩
   simpa only [mul_assoc, coe_mul_coe] using subset_interior_mul_left h
 
-/-- A preconnected set that meets both the closed union of cosets `W * U`
-and its complement contains a point whose image stays away from `q 1`. -/
+/-- Let `W` be compact and let `W * U` be a closed neighborhood of the identity.
+Suppose `q` is continuous on `W`, is constant on left cosets of `U` and has
+`q x = q 1` only for `x ∈ U`. Then there is a `δ > 0` such that every preconnected set that
+meets both `W * U` and its complement contains a point `z` with `δ ≤ dist (q 1) (q z)`. -/
 theorem exists_pos_le_dist_of_isPreconnected (hq : ContinuousOn q W)
     (hone : ∀ x, q 1 = q x → x ∈ U) (hinv : ∀ x u, u ∈ U → q x = q (x * u))
     (hw : IsCompact W) (h1 : W * (U : Set G) ∈ 𝓝 1) (hs : IsClosed (W * (U : Set G))) :
@@ -110,8 +119,9 @@ theorem exists_pos_le_dist_of_isPreconnected (hq : ContinuousOn q W)
   exact ⟨δ, hd, fun _ hc hm hx ↦
     (hc.inter_frontier_nonempty hm (not_subset.mp hx)).imp fun z hz ↦ ⟨hz.1, he z hz.2⟩⟩
 
-/-- For a continuous map that separates left cosets, the image of the frontier
-of `W * U` stays a positive distance from the image of the identity. -/
+/-- Let `W` be compact and let `W * U` be a neighborhood of the identity.
+Suppose `q` is continuous and separates left cosets of `U`. Then there is a `δ > 0` such that
+`δ ≤ dist (q 1) (q z)` for every `z` on the frontier of `W * U`. -/
 theorem _root_.Continuous.exists_pos_le_dist_of_mem_frontier_mul (hq : Continuous q)
     (hsep : ∀ x y : G, q x = q y ↔ x⁻¹ * y ∈ U) (hw : IsCompact W)
     (h1 : W * (U : Set G) ∈ 𝓝 1) :
@@ -119,8 +129,10 @@ theorem _root_.Continuous.exists_pos_le_dist_of_mem_frontier_mul (hq : Continuou
   obtain ⟨hone, hinv, hs⟩ := coset_exit_hypotheses hq hsep hw
   exact hq.continuousOn.exists_pos_le_dist_of_mem_frontier_mul hone hinv hw h1 hs
 
-/-- A preconnected set that meets both the union of cosets `W * U` and its
-complement contains a point a fixed positive distance from the identity coset. -/
+/-- Let `W` be compact and let `W * U` be a neighborhood of the identity.
+Suppose `q` is continuous and separates left cosets of `U`.
+Then there is a `δ > 0` such that every preconnected set that
+meets both `W * U` and its complement contains a point `z` with `δ ≤ dist (q 1) (q z)`. -/
 theorem _root_.Continuous.exists_pos_le_dist_of_isPreconnected (hq : Continuous q)
     (hsep : ∀ x y : G, q x = q y ↔ x⁻¹ * y ∈ U) (hw : IsCompact W)
     (h1 : W * (U : Set G) ∈ 𝓝 1) :
@@ -133,11 +145,14 @@ end RightTranslations
 
 variable [ContinuousMul G] {ι : Type*} {l : Filter ι} {g : ι → G}
 
-/-- Suppose `g` tends to the identity and eventually, for each `i`, some word in the
-compact set `B` moves `g i` outside `W * U`. The last length before the first exit
-tends to infinity. At the next length, some word `u` satisfies `u.val * g i ∉ W * U`,
-and `q (u.val * g i)` stays a uniform positive distance from `q 1`. The set `B`
-need not contain the identity. -/
+/-- Let `W` be compact and let `W * U` be a neighborhood of the identity.
+Suppose `q` is constant on left cosets of `U` and `q x = q 1` only for `x ∈ U`.
+Let `B` be a compact subset of `U` and suppose `q` is continuous on `(Subtype.val '' B) * W`.
+Suppose `g i` tends to the identity and eventually some word in `B` moves `g i`
+outside `W * U`. The last length before the first exit tends to infinity.
+At the next length, some word `u` satisfies `u.val * g i ∉ W * U`, and the distance
+from `q (u.val * g i)` to `q 1` has a uniform positive lower bound.
+The set `B` need not contain the identity. -/
 theorem exists_tendsto_atTop_and_le_dist_of_eventually_notMem_mul {B : Set U}
     (hq : ContinuousOn q ((Subtype.val '' B) * W))
     (hone : ∀ x, q 1 = q x → x ∈ U) (hinv : ∀ x u, u ∈ U → q x = q (x * u))

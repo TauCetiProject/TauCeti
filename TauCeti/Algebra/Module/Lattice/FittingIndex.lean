@@ -50,9 +50,9 @@ algebras `A` and `A'`, `deg G' - deg G = (2 / |G|) χ(A, f^* A')`, where `f^* A'
 ## Main statements
 
 * `AddValuation.fittingDegree_quotient_comap_eq_add`: `deg (A ⧸ D) = deg (A ⧸ C) + deg (C ⧸ D)` for
-  finitely generated `D ≤ C ≤ A` over a valuation ring, and
-  `AddValuation.fittingDegree_quotient_comap_ne_top`: these degrees are finite when `D` is a full
-  lattice.
+  `D ≤ C ≤ A` with `C` and `A` finitely generated over a Bézout domain, such as a valuation ring,
+  and `AddValuation.fittingDegree_quotient_comap_ne_top`: over a valuation ring, these degrees are
+  finite when `D` is a full lattice.
 * `AddValuation.fittingIndex_eq_sub`: `χ(A, B) = deg (A ⧸ D) - deg (B ⧸ D)` for finitely generated
   `A` and `B` and every full lattice `D ≤ A ⊓ B`.
 * `AddValuation.fittingIndex_add_fittingIndex`: `χ(A, B) + χ(B, C) = χ(A, C)` for full lattices `A`,
@@ -180,6 +180,36 @@ theorem fittingIndex_smul_right_self (hv : ∀ x, 0 ≤ v x) {A : Submodule R V}
 
 end Definition
 
+section IsBezout
+
+variable {R V Γ : Type*} [CommRing R] [IsDomain R] [IsBezout R] [AddCommGroup V] [Module R V]
+  [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ] (v : AddValuation R (WithTop Γ))
+  {A C D : Submodule R V}
+
+/-- **The degree is additive along a chain of submodules.** Over a Bézout domain, such as a
+valuation ring, for nonnegative `v` and submodules `D ≤ C ≤ A` with `C` and `A` finitely generated,
+`deg (A ⧸ D) = deg (A ⧸ C) + deg (C ⧸ D)`. -/
+theorem fittingDegree_quotient_comap_eq_add (hv : ∀ x, 0 ≤ v x) [Module.Finite R A]
+    [Module.Finite R C] (hDC : D ≤ C) (hCA : C ≤ A) :
+    v.fittingDegree (A ⧸ D.comap A.subtype) =
+      v.fittingDegree (A ⧸ C.comap A.subtype) + v.fittingDegree (C ⧸ D.comap C.subtype) := by
+  -- The cokernel sequence `0 → C ⧸ D → A ⧸ D → A ⧸ C → 0` of `D → C → A`.
+  let f := Submodule.inclusion hDC
+  let g := Submodule.inclusion hCA
+  have hf : LinearMap.range f = D.comap C.subtype := Submodule.range_inclusion _ _ _
+  have hg : LinearMap.range g = C.comap A.subtype := Submodule.range_inclusion _ _ _
+  -- `g ∘ₗ f` is by definition the inclusion `D → A`.
+  have hgf : LinearMap.range (g ∘ₗ f) = D.comap A.subtype :=
+    Submodule.range_inclusion _ _ (hDC.trans hCA)
+  rw [← v.fittingDegree_congr (Submodule.quotEquivOfEq _ _ hgf),
+    ← v.fittingDegree_congr (Submodule.quotEquivOfEq _ _ hg),
+    ← v.fittingDegree_congr (Submodule.quotEquivOfEq _ _ hf)]
+  exact (v.fittingDegree_eq_add_of_exact hv
+    (f.cokerToCokerComp_injective g (Submodule.inclusion_injective hCA))
+    (Submodule.factor_surjective _) (f.exact_cokerToCokerComp_factor g)).trans (add_comm _ _)
+
+end IsBezout
+
 section ValuationRing
 
 variable {R K V Γ : Type*} [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K]
@@ -204,35 +234,6 @@ theorem fittingDegree_quotient_comap_ne_top (hsupp : ∀ x, v x = ⊤ → x = 0)
   rw [Submonoid.mk_smul, ← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   exact hrx
 
-/-- **The degree is additive along a chain of submodules.** For nonnegative `v` and finitely
-generated submodules `D ≤ C ≤ A` of a torsion-free module,
-`deg (A ⧸ D) = deg (A ⧸ C) + deg (C ⧸ D)`. -/
-theorem fittingDegree_quotient_comap_eq_add (hv : ∀ x, 0 ≤ v x)
-    [Module.IsTorsionFree R V] [Module.Finite R A] [Module.Finite R C] (hD : D.FG) (hDC : D ≤ C)
-    (hCA : C ≤ A) :
-    v.fittingDegree (A ⧸ D.comap A.subtype) =
-      v.fittingDegree (A ⧸ C.comap A.subtype) + v.fittingDegree (C ⧸ D.comap C.subtype) := by
-  have hC : C.FG := Module.Finite.iff_fg.1 ‹_›
-  have := Submodule.finitePresentation_quotient_comap_subtype_of_valuationRing hC hD
-  have := Submodule.finitePresentation_quotient_comap_subtype_of_valuationRing
-    (Module.Finite.iff_fg.1 ‹Module.Finite R A›) hC
-  -- The cokernel sequence `0 → C ⧸ D → A ⧸ D → A ⧸ C → 0` of `D → C → A`.
-  let f := Submodule.inclusion hDC
-  let g := Submodule.inclusion hCA
-  have hf : LinearMap.range f = D.comap C.subtype := Submodule.range_inclusion _ _ _
-  have hg : LinearMap.range g = C.comap A.subtype := Submodule.range_inclusion _ _ _
-  -- `g ∘ₗ f` is by definition the inclusion `D → A`.
-  have hgf : LinearMap.range (g ∘ₗ f) = D.comap A.subtype :=
-    Submodule.range_inclusion _ _ (hDC.trans hCA)
-  have := Module.FinitePresentation.of_equiv (Submodule.quotEquivOfEq _ _ hf.symm)
-  have := Module.FinitePresentation.of_equiv (Submodule.quotEquivOfEq _ _ hg.symm)
-  rw [← v.fittingDegree_congr (Submodule.quotEquivOfEq _ _ hgf),
-    ← v.fittingDegree_congr (Submodule.quotEquivOfEq _ _ hg),
-    ← v.fittingDegree_congr (Submodule.quotEquivOfEq _ _ hf)]
-  exact (v.fittingDegree_eq_add_of_exact hv
-    (f.cokerToCokerComp_injective g (Submodule.inclusion_injective hCA))
-    (Submodule.factor_surjective _) (f.exact_cokerToCokerComp_factor g)).trans (add_comm _ _)
-
 /-- **Fargues's index may be computed with any common full sublattice.** For finitely generated `A`
 and `B` and a full lattice `D ≤ A ⊓ B`, `χ(A, B) = deg (A ⧸ D) - deg (B ⧸ D)`, with the degrees read
 in `Γ`, if `v` is nonnegative and `v x = ⊤` only for `x = 0`. -/
@@ -241,14 +242,13 @@ theorem fittingIndex_eq_sub (hv : ∀ x, 0 ≤ v x) (hsupp : ∀ x, v x = ⊤ �
     v.fittingIndex A B = (v.fittingDegree (A ⧸ D.comap A.subtype)).untop₀ -
       (v.fittingDegree (B ⧸ D.comap B.subtype)).untop₀ := by
   have := Module.IsTorsionFree.trans_faithfulSMul R K V
-  have hD := Submodule.IsLattice.fg K D
   have hA : A.FG := Module.Finite.iff_fg.1 ‹_›
   have hB : B.FG := Module.Finite.iff_fg.1 ‹_›
   have : A.IsFullLattice K := Submodule.IsFullLattice.of_le_of_fg K hDA hA
   have : B.IsFullLattice K := Submodule.IsFullLattice.of_le_of_fg K hDB hB
   have : Module.Finite R ↥(A ⊓ B) := .of_fg (hA.inf_of_valuationRing hB)
-  have hA := fittingDegree_quotient_comap_eq_add v hv hD (le_inf hDA hDB) inf_le_left
-  have hB := fittingDegree_quotient_comap_eq_add v hv hD (le_inf hDA hDB) inf_le_right
+  have hA := fittingDegree_quotient_comap_eq_add v hv (le_inf hDA hDB) inf_le_left
+  have hB := fittingDegree_quotient_comap_eq_add v hv (le_inf hDA hDB) inf_le_right
   -- Intersecting with `A` (resp. `B`) does not change the submodule of `A` (resp. `B`).
   rw [v.fittingDegree_congr (Submodule.quotEquivOfEq ((A ⊓ B).comap A.subtype) (B.comap A.subtype)
     (by rw [Submodule.comap_inf, Submodule.comap_subtype_self, top_inf_eq]))] at hA

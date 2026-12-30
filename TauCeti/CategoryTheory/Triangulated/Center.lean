@@ -100,3 +100,22 @@ end Pretriangulated
 end CatCenter
 
 end CategoryTheory
+
+open CategoryTheory Pretriangulated Limits
+
+namespace TauCeti
+
+variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
+
+/-- The square of a scalar annihilates the cone of multiplication by that scalar
+on any object of a linear pretriangulated category with linear shifts. -/
+theorem sq_smul_id_eq_zero_of_distTriang {R : Type*} [Semiring R] [Linear R C]
+    [∀ a : ℤ, (shiftFunctor C a).Linear R] {X Z : C} {m : R} {g : X ⟶ Z} {h : Z ⟶ X⟦(1 : ℤ)⟧}
+    (ht : Triangle.mk (m • 𝟙 X) g h ∈ distTriang C) : m ^ 2 • 𝟙 Z = 0 := by
+  have he := CatCenter.sq_app_eq_zero_of_distTriang (m • (1 : CatCenter C))
+    (X := X) (g := g) (h := h) (by simpa only [CatCenter.app_smul, CatCenter.app_one] using ht)
+  simpa only [pow_two, CatCenter.mul_app, CatCenter.app_smul, CatCenter.app_one,
+    Linear.smul_comp, Category.id_comp, mul_smul] using he
+
+end TauCeti

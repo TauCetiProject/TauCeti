@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
-import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
-import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Existence
 
@@ -71,12 +69,10 @@ theorem isInternal_slopeSpace (hπ : Irreducible π)
 /-- **Slope spaces over `Breve E` do not depend on the uniformizer.** -/
 theorem slopeSpace_eq_of_irreducible (hπ : Irreducible π) (hϖ : Irreducible ϖ) (q : ℚ) :
     Φ.slopeSpace (algebraMap E (Breve E) π) q = Φ.slopeSpace (algebraMap E (Breve E) ϖ) q := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  rw [← algebraMap_algebraMap_integer_breve π, ← algebraMap_algebraMap_integer_breve ϖ]
-  exact LinearMap.slopeSpace_eq_of_irreducible (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (σ := (frobenius E : Breve E →+* Breve E))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
-    hπ.algebraMap_integer_breve hϖ.algebraMap_integer_breve q
+  refine of_integer_breve (E := E) fun hσ hf hφ h ↦ ?_
+  obtain ⟨π', hπ', -, hπ'π⟩ := h hπ
+  obtain ⟨ϖ', hϖ', -, hϖ'ϖ⟩ := h hϖ
+  rw [← hπ'π, ← hϖ'ϖ]
+  exact LinearMap.slopeSpace_eq_of_irreducible hσ hf hφ hπ' hϖ' q
 
 end TauCeti.MaxUnramifiedCompletion

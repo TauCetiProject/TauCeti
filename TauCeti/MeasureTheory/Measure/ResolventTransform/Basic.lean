@@ -102,6 +102,24 @@ theorem mem_resolventSet_real {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) : x ∈ reso
   rw [spectrum.mem_resolventSet_iff, isUnit_iff_ne_zero]
   exact fun h ↦ hz (by simpa using congrArg Complex.im h)
 
+/-- For `x` in the resolvent set of `z`, the residual `1 - (x - z) w` is `x - z` times the
+error `(x - z)⁻¹ - w`. -/
+theorem one_sub_sub_mul_eq_mul_resolvent_real_sub {z : ℂ} {x : ℝ}
+    (hx : x ∈ resolventSet ℝ z) (w : ℂ) :
+    1 - ((x : ℂ) - z) * w = ((x : ℂ) - z) * (resolvent z x - w) := by
+  have h := (spectrum.resolvent_eq_iff_mul_left_eq_one hx).mp rfl
+  rw [Complex.coe_algebraMap] at h
+  rw [mul_sub, h]
+
+/-- For a nonreal `z`, the distance from `w` to `(x - z)⁻¹` is at most `|Im z|⁻¹` times the
+residual `‖1 - (x - z) w‖`. -/
+theorem norm_resolvent_real_sub_le {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) (w : ℂ) :
+    ‖resolvent z x - w‖ ≤ |z.im|⁻¹ * ‖1 - ((x : ℂ) - z) * w‖ := by
+  rw [one_sub_sub_mul_eq_mul_resolvent_real_sub (mem_resolventSet_real hz x), norm_mul,
+    le_inv_mul_iff₀ (abs_pos.2 hz)]
+  gcongr
+  simpa using Complex.abs_im_le_norm ((x : ℂ) - z)
+
 /-- Off the real axis the real resolvent kernel is continuous. -/
 theorem continuous_resolvent_real {z : ℂ} (hz : z.im ≠ 0) : Continuous (resolvent (R := ℝ) z) :=
   continuous_iff_continuousAt.2 fun x ↦

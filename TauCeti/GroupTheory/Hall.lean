@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.GroupTheory.PiCore
 import Mathlib.GroupTheory.SchurZassenhaus
@@ -24,6 +25,14 @@ for every set of primes in a finite solvable group. The lifting results separate
 steps of the induction. Across a surjection with a `π`-kernel the full preimage works.
 With a `πᶜ`-kernel, Schur–Zassenhaus gives a complement to the kernel in the preimage.
 Both constructions lift a prescribed Hall subgroup of the quotient.
+
+Translates of Hall subgroups under an action by automorphisms, in particular their conjugates, are
+Hall subgroups (`TauCeti.IsHallFor.smul`).
+
+For a normal subgroup `N` whose index has no prime divisor in `π`, the `π`-core of `N` is a Hall
+`π`-subgroup of `N` iff the `π`-core of `G` is one of `G` (`TauCeti.isHallFor_piCore_iff`). For
+`π = {p}ᶜ` this says that `G` has a normal `p`-complement iff a normal subgroup of `p`-power index
+has one.
 
 ## References
 
@@ -148,6 +157,16 @@ theorem map {f : G →* G'} (h : IsHallFor π H) (hf : Function.Surjective f) :
     IsHallFor π (H.map f) :=
   ⟨h.isPiGroup.map f, fun p hp hd ↦ h.notMem_of_dvd_index p hp (hd.trans (H.index_map_dvd hf))⟩
 
+open scoped Pointwise in
+/-- An action by automorphisms carries Hall `π`-subgroups to Hall `π`-subgroups. In particular every
+conjugate `MulAut.conj g • H` of a Hall `π`-subgroup is a Hall `π`-subgroup. -/
+theorem smul {α : Type*} [Group α] [MulDistribMulAction α G] (h : IsHallFor π H) (a : α) :
+    IsHallFor π (a • H) := by
+  rw [pointwise_smul_def]
+  exact h.map fun x ↦ ⟨a⁻¹ • x, by
+    rw [MulDistribMulAction.toMonoidEnd_apply, MulDistribMulAction.toMonoidHom_apply,
+      smul_inv_smul]⟩
+
 /-- The preimage of a Hall subgroup under a surjection with `π`-kernel is Hall. -/
 theorem comap_of_ker_isPiGroup {f : G' →* G} (h : IsHallFor π H)
     (hf : Function.Surjective f) (hker : IsPiGroup π f.ker) : IsHallFor π (H.comap f) :=
@@ -168,6 +187,15 @@ theorem isHallFor_map_subtype_iff {L : Subgroup H} :
       fun p hp hd ↦ hi p hp (dvd_mul_of_dvd_right hd _)⟩
   · rintro ⟨⟨hc, hi⟩, hH⟩
     exact ⟨hc, fun p hp hd ↦ (hp.dvd_mul.mp hd).elim (hi p hp) (hH p hp)⟩
+
+/-- For a normal subgroup `N` of a finite group whose index has no prime divisor in `π`, the
+`π`-core of `N` is a Hall `π`-subgroup of `N` iff the `π`-core of `G` is a Hall `π`-subgroup
+of `G`. By `TauCeti.IsHallFor.isComplement'_iff`, for `π = {p}ᶜ` both sides say that the
+`p'`-core is a normal complement of a Sylow `p`-subgroup. -/
+theorem isHallFor_piCore_iff [Finite G] (N : Subgroup G) [N.Normal]
+    (hN : ∀ p, p.Prime → p ∣ N.index → p ∉ π) :
+    IsHallFor π (piCore π N) ↔ IsHallFor π (piCore π G) := by
+  rw [← map_subtype_piCore_eq_piCore N hN, isHallFor_map_subtype_iff, and_iff_left hN]
 
 /-- Across a surjection with `πᶜ`-kernel, every Hall `π`-subgroup lifts
 to a Hall `π`-subgroup mapping onto it. -/

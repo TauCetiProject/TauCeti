@@ -81,6 +81,19 @@ theorem constantFunctor_map_app (X : TopCat.{v}) {M N : ModuleCat.{w} R} (f : M 
     LocalCoefficientSystem.{u, v₂, w} R Y ⥤ LocalCoefficientSystem.{u, v₁, w} R X :=
   (Functor.whiskeringLeft _ _ _).obj (FundamentalGroupoid.map f)
 
+/-- **A map inducing an equivalence of fundamental groupoids induces an equivalence of categories of
+local coefficient systems.** In particular every local system on `X` is then isomorphic to the
+pullback of one on `Y`. For a weak homotopy equivalence the hypothesis is
+`ContinuousMap.IsWeakHomotopyEquivalence.isEquivalence_fundamentalGroupoidMap`. -/
+-- Not an instance: instance search indexes it by the carriers of `X` and `Y`, and so does not find
+-- it when one of them is `TopCat.of Z`.
+theorem isEquivalence_pullback {X : TopCat.{v₁}} {Y : TopCat.{v₂}} {f : C(X, Y)}
+    (hf : (FundamentalGroupoid.map f).IsEquivalence) :
+    (pullback.{u, w, v₁, v₂} (R := R) f).IsEquivalence :=
+  have := hf
+  -- `pullback f` is by definition whiskering with `FundamentalGroupoid.map f`.
+  inferInstanceAs ((Functor.whiskeringLeft _ _ _).obj (FundamentalGroupoid.map f)).IsEquivalence
+
 @[simp]
 theorem pullback_obj_obj {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
     (L : LocalCoefficientSystem.{u, v₂, w} R Y)

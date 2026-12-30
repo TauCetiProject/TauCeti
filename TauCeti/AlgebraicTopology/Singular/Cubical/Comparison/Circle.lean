@@ -52,8 +52,7 @@ theorem singularCubicalHomologyIso_inv_cubicalHurewicz_circleGenLoop :
     (singularCubicalHomologyIso k (TopCat.of Sphere1) 1).inv
         (GenLoop.cubicalHurewicz k circleGenLoop) =
       (circleFundamentalClass (ModuleCat.of k k)).hom 1 := by
-  rw [GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz, hurewicz_circleGenLoop,
-    ModuleCat.hom_neg, LinearMap.neg_apply, neg_neg]
+  rw [GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz, hurewicz_circleGenLoop]
 
 /-- A space homotopy equivalent to the circle has no normalized cubical homology in degrees
 `n ≥ 2`. -/
