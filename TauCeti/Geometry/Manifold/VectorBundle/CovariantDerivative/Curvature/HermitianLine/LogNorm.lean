@@ -71,19 +71,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
   {j : SmoothAlmostComplexStructure I M} {α : Π x : M, V x} {x : M}
 
-/-- In a fibre of a Hermitian line, `⟪w, a⟫² + ⟪w, J a⟫² = |w|² |a|²`. -/
-private theorem inner_sq_add_inner_apply_sq_eq_norm_sq_mul (hL : cov.IsHermitianLine J) (x : M)
-    (w a : V x) : ⟪w, a⟫ ^ 2 + ⟪w, J x a⟫ ^ 2 = ‖w‖ ^ 2 * ‖a‖ ^ 2 := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp
-  have hn : ‖a‖ ≠ 0 := norm_ne_zero_iff.2 ha
-  have h := hL.inner_sq_add_inner_apply_sq_eq_norm_sq (a := ‖a‖⁻¹ • a)
-    (by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hn]) w
-  rw [map_smul, real_inner_smul_left, real_inner_smul_left, real_inner_comm,
-    real_inner_comm w (J x a)] at h
-  rw [← h]
-  field_simp
-
 /-- One direction of the gradient bound: the sum of the squares of `⟪∇α, α⟫` along `v` and `j v`
 is at least `|∇_v α|² |α|²`, up to an error linear in `∂bar α`. -/
 private theorem norm_sq_mul_sub_le_inner_sq_add (hL : cov.IsHermitianLine J)
@@ -91,7 +78,8 @@ private theorem norm_sq_mul_sub_le_inner_sq_add (hL : cov.IsHermitianLine J)
     ‖cov α x v‖ ^ 2 * ‖α x‖ ^ 2 -
         4 * (‖cov α x v‖ * ‖cov.covariantDBar J j α x v‖) * ‖α x‖ ^ 2 ≤
       ⟪cov α x v, α x⟫ ^ 2 + ⟪cov α x (j x v), α x⟫ ^ 2 := by
-  have h₁ := hL.inner_sq_add_inner_apply_sq_eq_norm_sq_mul x (cov α x v) (α x)
+  have h₁ := hL.inner_sq_add_inner_apply_sq_eq_norm_sq_mul_norm_sq (α x) (cov α x v)
+  rw [real_inner_comm, real_inner_comm (cov α x v) (J x (α x)), mul_comm] at h₁
   have h₂ : ⟪cov α x (j x v), α x⟫ =
       2 * ⟪cov.covariantDBar J j α x v, J x (α x)⟫ - ⟪cov α x v, J x (α x)⟫ := by
     rw [cov.covariantDerivative_apply_eq_sub_covariantDBar J j α (hL.apply_apply x), inner_sub_left,

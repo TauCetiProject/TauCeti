@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ClosedManifold
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
 import Mathlib.Tactic
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ZeroLocalization
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Localization
@@ -28,8 +28,9 @@ about `z` contains no zero of `α`, then
 
 `w₊(z) ≤ C / r + C exp (-c √r R)`
 
-(`TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_exp`). The radius `R` is arbitrary,
-and `C`, `c` do not depend on `r`, on the solution, on `z` or on `R`. There are two consequences.
+(`TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_le_inner`). The
+radius `R` is arbitrary, and `C`, `c` do not depend on `r`, on the solution, on `z` or on `R`. There
+are two consequences.
 
 * **Localization for every threshold.** For every `σ < 1` there is `L` such that every point `z`
   with `|α(z)|² ≤ σ` has a zero of `α` at distance at most `L / √r`
@@ -56,13 +57,16 @@ holomorphic, the gradient terms in `ΔU` cancel up to `|∇α| |∂bar_∇ α|`
 (`CovariantDerivative.IsHermitianLine.sub_le_laplaceBeltrami_neg_log_norm_sq`). The gradient bound
 absorbs this error in the main term `(r / 2) (1 - |α|²)`, which leaves `ΔU ≥ (θ² r / 4) U - C'`
 where `U > 0`. A subsolution of this kind decays exponentially inwards, on a ball of any radius
-(`TauCeti.Manifold.exists_forall_le_mul_exp_neg_of_le_sq_mul_laplaceBeltrami`), and
-`1 - |α|² ≤ U`.
+(`TauCeti.Manifold.exists_forall_le_mul_exp_neg_add_of_le_sq_mul_laplaceBeltrami`), and
+`1 - |α|² ≤ U`. This is the vortex decay argument of Jaffe and Taubes, and the manifold version of
+the flat-chart proof of `TauCeti.SeibergWitten.one_sub_sq_le_div_add_mul_exp`.
 
 ## References
 
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
   J. Amer. Math. Soc. 9 (1996), 845–918, Section 4 (Proposition 4.4).
+* A. Jaffe and C. H. Taubes, *Vortices and Monopoles*, Progress in Physics 2, Birkhäuser, 1980,
+  Chapter III (exponential decay of vortices through `log |α|²`).
 -/
 
 public section
@@ -190,7 +194,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 variable (I M) in
 /-- On a ball of radius `R` where `|α| > θ`, the vacuum defect at the centre is exponentially small
 in `θ √r R`, up to `O(1 / r)`. The rate `c` depends only on `M`. -/
-private theorem exists_forall_one_sub_norm_sq_le_exp_of_forall_lt_norm (hE : finrank ℝ E = 4) :
+private theorem exists_forall_one_sub_norm_sq_le_mul_exp_add_of_forall_lt_norm
+    (hE : finrank ℝ E = 4) :
     ∃ c > 0, ∃ h₀ > 0, ∀ {r K θ : ℝ}, 0 < r → 0 ≤ K → 0 < θ → θ ≤ 1 → 2 / (θ * √r) ≤ h₀ →
       ∀ {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
         {JV : Π x : M, V x →L[ℝ] V x} {α : Π x : M, V x} {β : M → G},
@@ -204,7 +209,7 @@ private theorem exists_forall_one_sub_norm_sq_le_exp_of_forall_lt_norm (hE : fin
         1 - ‖α z‖ ^ 2 ≤ 2 * -Real.log (θ ^ 2) * Real.exp (-(c * θ / 2 * √r * R)) +
           2 * (4 / θ ^ 2 * decayConst K θ / r) := by
   obtain ⟨c, hc, h₀, hh₀, hdecay⟩ :=
-    Manifold.exists_forall_le_mul_exp_neg_of_le_sq_mul_laplaceBeltrami I M
+    Manifold.exists_forall_le_mul_exp_neg_add_of_le_sq_mul_laplaceBeltrami I M
   refine ⟨c, hc, h₀, hh₀, fun {r K θ} hr hK hθ hθ1 hh cov _ JV α β hL hJ hα hβ hdα hdbar hW z R hR
     hlow ↦ ?_⟩
   have : 0 < √r := Real.sqrt_pos.2 hr
@@ -251,7 +256,8 @@ curvature form `F = i F_∇` and every smooth section `α` of `V` with
 
 every point `z` at distance at least `R` from the zeros of `α` satisfies
 `max (1 - |α(z)|²) 0 ≤ C / r + C exp (-c √r R)`. If `α` has no zeros, every `R` is allowed. -/
-theorem exists_forall_max_one_sub_norm_sq_le_exp {K m : ℝ} (hK : 0 ≤ K) (hm : 0 ≤ m) :
+theorem exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_le_inner {K m : ℝ} (hK : 0 ≤ K)
+    (hm : 0 ≤ m) :
     ∃ C > 0, ∃ c > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r →
       ∀ (cov : _root_.CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞],
       cov.IsHermitianLine JV → ∀ Φ : SmoothForm I M ℝ 2,
@@ -271,8 +277,8 @@ theorem exists_forall_max_one_sub_norm_sq_le_exp {K m : ℝ} (hK : 0 ≤ K) (hm 
   obtain ⟨θ₀, hθ₀, r₁, hr₁, hloc⟩ := exists_forall_exists_eq_zero_dist_lt_of_norm_le (F := F)
     (G := G) hJo hω JV (add_nonneg zero_le_one hK) hm one_pos
   obtain ⟨c₀, hc₀, h₀, hh₀, hdecay⟩ :=
-    exists_forall_one_sub_norm_sq_le_exp_of_forall_lt_norm I M (J := J) (F := F) (V := V) (G := G)
-      hE
+    exists_forall_one_sub_norm_sq_le_mul_exp_add_of_forall_lt_norm I M (J := J) (F := F) (V := V)
+      (G := G) hE
   set θ := min θ₀ 1
   have hθ : 0 < θ := lt_min hθ₀ one_pos
   set A := -Real.log (θ ^ 2)
@@ -316,10 +322,10 @@ theorem exists_forall_max_one_sub_norm_sq_le_exp {K m : ℝ} (hK : 0 ≤ K) (hm 
       · nlinarith [Real.exp_pos c]
 
 /-- **Taubes's zero localization, for every threshold below one.** Under the hypotheses of
-`TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_exp`, for every `σ < 1` there are `L`
-and `r₀ ≥ 1`, independent of the solution, such that for `r ≥ r₀` every point `z` with
-`|α(z)|² ≤ σ` has a zero of `α` at distance at most `L / √r`. In particular `|α|² > σ` everywhere
-if `α` has no zeros. -/
+`TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_le_inner`, for every
+`σ < 1` there are `L` and `r₀ ≥ 1`, independent of the solution, such that for `r ≥ r₀` every point
+`z` with `|α(z)|² ≤ σ` has a zero of `α` at distance at most `L / √r`. In particular `|α|² > σ`
+everywhere if `α` has no zeros. -/
 theorem exists_forall_exists_eq_zero_dist_le_of_norm_sq_le {K m σ : ℝ} (hK : 0 ≤ K) (hm : 0 ≤ m)
     (hσ : σ < 1) :
     ∃ L, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r →
@@ -335,7 +341,8 @@ theorem exists_forall_exists_eq_zero_dist_le_of_norm_sq_le {K m σ : ℝ} (hK : 
       defectMeasure (riemannianVolume I M) r (fun y ↦ ‖α y‖) β univ ≤ ENNReal.ofReal m →
       ∀ z, ‖α z‖ ^ 2 ≤ σ → ∃ y, α y = 0 ∧ dist z y ≤ L / √r := by
   obtain ⟨C, hC, c, hc, r₁, hr₁, hdecay⟩ :=
-    exists_forall_max_one_sub_norm_sq_le_exp (F := F) (G := G) hJo hω JV hK hm
+    exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_le_inner (F := F) (G := G) hJo hω JV
+      hK hm
   obtain ⟨L, r₂, -, hloc⟩ := exists_forall_exists_dist_le_of_le C c 0 hc hσ
   refine ⟨L, max r₁ r₂, hr₁.trans (le_max_left _ _),
     fun r hr cov _ hL Φ hΦ α β hα hF hdα hdbar hW hmass z hz ↦ ?_⟩
@@ -353,9 +360,9 @@ theorem exists_forall_exists_eq_zero_dist_le_of_norm_sq_le {K m σ : ℝ} (hK : 
   exact ⟨y, hy, by simpa only [mul_one_div] using hzy⟩
 
 /-- **A section without zeros is close to the vacuum.** Under the hypotheses of
-`TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_exp`, there are `C > 0` and `r₀ ≥ 1`,
-independent of the solution, such that for `r ≥ r₀` a section `α` with no zeros satisfies
-`max (1 - |α|²) 0 ≤ C / r` everywhere. -/
+`TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_le_inner`, there are
+`C > 0` and `r₀ ≥ 1`, independent of the solution, such that for `r ≥ r₀` a section `α` with no
+zeros satisfies `max (1 - |α|²) 0 ≤ C / r` everywhere. -/
 theorem exists_forall_max_one_sub_norm_sq_le_div_of_forall_ne_zero {K m : ℝ} (hK : 0 ≤ K)
     (hm : 0 ≤ m) :
     ∃ C > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r →
@@ -371,7 +378,8 @@ theorem exists_forall_max_one_sub_norm_sq_le_div_of_forall_ne_zero {K m : ℝ} (
       defectMeasure (riemannianVolume I M) r (fun y ↦ ‖α y‖) β univ ≤ ENNReal.ofReal m →
       (∀ y, α y ≠ 0) → ∀ z, max (1 - ‖α z‖ ^ 2) 0 ≤ C / r := by
   obtain ⟨C, hC, c, hc, r₀, hr₀, hdecay⟩ :=
-    exists_forall_max_one_sub_norm_sq_le_exp (F := F) (G := G) hJo hω JV hK hm
+    exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_le_inner (F := F) (G := G) hJo hω JV
+      hK hm
   refine ⟨C, hC, r₀, hr₀, fun r hr cov _ hL Φ hΦ α β hα hF hdα hdbar hW hmass hne z ↦ ?_⟩
   have hs : 0 < √r := Real.sqrt_pos.2 (by linarith)
   -- Every radius is allowed, and the exponential tends to zero with the radius.

@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
-import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Tactic
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
@@ -21,13 +19,14 @@ for functions `u` satisfying, at a small scale `h > 0`,
 
 `u ≤ h² Δ u + B` at the points where `u > 0`
 
-on a closed ball of radius `R`. If moreover `u ≤ A` on the ball, then at its centre `z`
+on a closed ball of radius `R`, for a constant `B ≥ 0`. If moreover `u ≤ A` on the ball, for a
+constant `A ≥ 0`, then at its centre `z`
 
 `u(z) ≤ 2 A exp (-c R / h) + 2 B`
 
-(`TauCeti.Manifold.exists_forall_le_mul_exp_neg_of_le_sq_mul_laplaceBeltrami`). The constant `c > 0`
-and the largest scale allowed depend only on `M`. In particular the radius `R` may be much larger
-than the injectivity radius, and `u` need not be defined by an equation outside the ball.
+(`TauCeti.Manifold.exists_forall_le_mul_exp_neg_add_of_le_sq_mul_laplaceBeltrami`). The constant
+`c > 0` and the largest scale allowed depend only on `M`. In particular the radius `R` may be much
+larger than the injectivity radius, and `u` need not be defined by an equation outside the ball.
 
 ## The argument
 
@@ -63,46 +62,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 /-! ### Comparison functions -/
-
-/-- Near every point there are finitely many globally defined smooth functions which separate
-points at least as much as a multiple of the distance. -/
-private theorem exists_contMDiff_forall_dist_sq_le [IsRiemannianManifold I M] (p : M) :
-    ∃ W ∈ 𝓝 p, ∃ C ≥ 0, ∃ u : Fin (finrank ℝ E) → M → ℝ, (∀ i, ContMDiff I 𝓘(ℝ) ∞ (u i)) ∧
-      ∀ a ∈ W, ∀ b ∈ W, dist a b ^ 2 ≤ C * ∑ i, (u i b - u i a) ^ 2 := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
-    (V := fun x : M ↦ TangentSpace I x)
-  let φ := extChartAt I p
-  obtain ⟨χ⟩ : Nonempty (SmoothBumpFunction I p) := inferInstance
-  let e : E ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)) := toEuclidean
-  let g : M → E := fun x ↦ χ x • φ x
-  let N : ℝ := ‖(e.symm : EuclideanSpace ℝ (Fin (finrank ℝ E)) →L[ℝ] E)‖
-  have hg : ContMDiff I 𝓘(ℝ, E) ∞ g := χ.contMDiff_smul contMDiffOn_extChartAt
-  obtain ⟨K, t, ht, hK⟩ := locallyLipschitzOn_extChartAt_symm (I := I) p (mem_extChartAt_target p)
-  -- On this neighbourhood `g` is the chart, whose inverse is Lipschitz.
-  have hW : {x | φ x ∈ t} ∩ (φ.source ∩ {x | χ x = 1}) ∈ 𝓝 p := by
-    refine inter_mem ?_ (inter_mem (extChartAt_source_mem_nhds p) χ.eventuallyEq_one)
-    rw [nhdsWithin_extChartAt_target_eq, ← map_extChartAt_nhds] at ht
-    exact ht
-  refine ⟨_, hW, (K * N) ^ 2, by positivity, fun i x ↦ e (g x) i, fun i ↦ ?_,
-    fun a ⟨hat, has, haχ⟩ b ⟨hbt, hbs, hbχ⟩ ↦ ?_⟩
-  · exact ((EuclideanSpace.proj i : _ →L[ℝ] ℝ).comp (e : E →L[ℝ] _)).contMDiff.comp hg
-  · have hga : g a = φ a := by simp only [g, mem_ofPred_eq.mp haχ, one_smul]
-    have hgb : g b = φ b := by simp only [g, mem_ofPred_eq.mp hbχ, one_smul]
-    have h₁ : dist a b ≤ K * dist (φ a) (φ b) := by
-      simpa only [φ, (extChartAt I p).left_inv has, (extChartAt I p).left_inv hbs] using
-        hK.dist_le_mul _ hat _ hbt
-    have h₂ : dist (φ a) (φ b) ≤ N * ‖e (g b) - e (g a)‖ := by
-      rw [dist_comm, dist_eq_norm, ← hga, ← hgb, ← map_sub]
-      simpa using ContinuousLinearMap.le_opNorm
-        (e.symm : EuclideanSpace ℝ (Fin (finrank ℝ E)) →L[ℝ] E) (e (g b - g a))
-    calc dist a b ^ 2 ≤ (K * (N * ‖e (g b) - e (g a)‖)) ^ 2 := by
-          gcongr
-          exact h₁.trans (by gcongr)
-      _ = (K * N) ^ 2 * ‖e (g b) - e (g a)‖ ^ 2 := by ring
-      _ = _ := by simp [EuclideanSpace.norm_sq_eq]
 
 /-- The Laplacian of a sum of squares `C ∑ᵢ (uᵢ - uᵢ(z))²` is bounded uniformly in `z`. -/
 private theorem exists_forall_abs_laplaceBeltrami_sum_sq_le [CompactSpace M] {ι : Type*}
@@ -125,12 +87,15 @@ private theorem exists_forall_abs_laplaceBeltrami_sum_sq_le [CompactSpace M] {ι
     funext x
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     ring
-  have hlin (i : ι) : ContMDiff I 𝓘(ℝ) 2 ((-2 * u i z) • u i) := 
-    (contMDiff_const (c := -2 * u i z)).mul (hu2 i)
+  have hlin (i : ι) : ContMDiff I 𝓘(ℝ) 2 ((-2 * u i z) • u i) :=
+    by simpa only [Pi.smul_def, smul_eq_mul, Pi.mul_def] using
+      (contMDiff_const (c := -2 * u i z)).mul (hu2 i)
   have hsum : ContMDiff I 𝓘(ℝ) 2 fun x ↦ ∑ i, (u i x - u i z) ^ 2 :=
     contMDiff_finsetSum fun i _ ↦ ((hu2 i).sub contMDiff_const).pow 2
-  change laplaceBeltrami I (C • fun x ↦ ∑ i, (u i x - u i z) ^ 2) y = _
-  rw [laplaceBeltrami_smul_of_contMDiffAt I C hsum.contMDiffAt,
+  have hC : (fun x ↦ C * ∑ i, (u i x - u i z) ^ 2) = C • fun x ↦ ∑ i, (u i x - u i z) ^ 2 := by
+    funext x
+    simp only [Pi.smul_apply, smul_eq_mul]
+  rw [hC, laplaceBeltrami_smul_of_contMDiffAt I C hsum.contMDiffAt,
     laplaceBeltrami_fun_sum_of_contMDiffAt I _
       fun i _ ↦ (((hu2 i).sub contMDiff_const).pow 2).contMDiffAt]
   congr 1
@@ -149,6 +114,8 @@ theorem exists_forall_contMDiff_dist_sq_le_abs_laplaceBeltrami_le [CompactSpace 
     [IsRiemannianManifold I M] :
     ∃ δ > 0, ∃ D, ∀ z : M, ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f ∧ f z = 0 ∧ (∀ y, 0 ≤ f y) ∧
       (∀ y ∈ ball z δ, dist z y ^ 2 ≤ f y) ∧ ∀ y, |laplaceBeltrami I f y| ≤ D := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1) (F := E)
+    (V := fun x : M ↦ TangentSpace I x)
   choose W hW C hC u hu hdist using exists_contMDiff_forall_dist_sq_le (I := I) (M := M)
   choose D hD using fun p ↦ exists_forall_abs_laplaceBeltrami_sum_sq_le (C p) (hu p)
   obtain ⟨t, ht⟩ := CompactSpace.elim_nhds_subcover (fun p ↦ interior (W p))
@@ -249,10 +216,11 @@ private theorem le_div_two_pow_add_of_le_sq_mul_laplaceBeltrami [CompactSpace M]
 
 variable (I M) in
 /-- **Exponential decay of subsolutions.** On a compact Riemannian manifold `M` without boundary
-there are `c > 0` and `h₀ > 0` with the following property. Let `0 < h ≤ h₀` and let `u` be `C²` on
-the closed ball of radius `R` about `z`, with `u ≤ A` there and `u ≤ h² Δ u + B` at the points of
-the ball where `u > 0`. Then `u z ≤ 2 A exp (-c R / h) + 2 B`. The radius `R` is arbitrary. -/
-theorem exists_forall_le_mul_exp_neg_of_le_sq_mul_laplaceBeltrami [CompactSpace M]
+there are `c > 0` and `h₀ > 0` with the following property. Let `0 < h ≤ h₀`, let `R, A, B ≥ 0`,
+and let `u` be `C²` on the closed ball of radius `R` about `z`, with `u ≤ A` there and
+`u ≤ h² Δ u + B` at the points of the ball where `u > 0`. Then `u z ≤ 2 A exp (-c R / h) + 2 B`.
+The radius `R` is arbitrary. -/
+theorem exists_forall_le_mul_exp_neg_add_of_le_sq_mul_laplaceBeltrami [CompactSpace M]
     [I.Boundaryless] [IsRiemannianManifold I M] :
     ∃ c > 0, ∃ h₀ > 0, ∀ (u : M → ℝ) (z : M) (h R A B : ℝ), 0 < h → h ≤ h₀ → 0 ≤ R → 0 ≤ A →
       0 ≤ B → (∀ y ∈ closedBall z R, ContMDiffAt I 𝓘(ℝ) 2 u y) → (∀ y ∈ closedBall z R, u y ≤ A) →
