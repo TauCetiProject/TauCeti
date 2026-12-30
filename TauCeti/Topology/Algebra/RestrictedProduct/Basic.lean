@@ -302,8 +302,7 @@ theorem exists_isOpen_subgroup_subset_of_mem_nhds_one {G : ι → Type*} [∀ i,
     · simpa [hi] using fun h : z i = 1 ↦ h ▸ one_mem (C i)
     · simp [hi]
   exact ⟨T, _, hV, isOpen_integralSubgroupOf_of_eventually_le C _ (fun _ ↦ isOpen_discrete _)
-      (Filter.Eventually.mono (T.finite_toSet.compl_mem_cofinite : ∀ᶠ i in cofinite, i ∉ T)
-        fun i hi ↦ by simp [show i ∉ T from hi]),
+      (T.eventually_cofinite_notMem.mono fun i hi ↦ by simp [hi]),
     fun z hz ↦ hT z ((hV z).1 hz).1 ((hV z).1 hz).2⟩
 
 /-- Dividing `y` by its coordinates at a finite set `T` of indices leaves an element equal to `1`
