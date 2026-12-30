@@ -7,10 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.RepresentationTheory.Langlands.LHom.GeneralLinear
-public import TauCeti.RepresentationTheory.Langlands.SatakeParameter
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
+public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
@@ -36,12 +33,12 @@ arithmetic Frobenius elements at the primes above `v`. For the Weil form, `Φ v`
 images of the arithmetic Frobenius elements of the local Weil group at `v`. The homomorphism `φ` is
 not assumed to be unramified at `v`: the condition at `v` forces the class of `φ(t_v, w)` not to
 depend on `w`. Only the conjugacy classes of the elements of `Φ v` matter
-(`TauCeti.Langlands.LHom.IsWeakLift.of_isConj`).
+(`TauCeti.Langlands.LHom.IsWeakLift.of_isConj`). Where `Φ v` is empty there is no condition on `P`,
+so the definition is meant for sets `Φ v` that are nonempty at almost all places, as they are in the
+two forms above.
 
 ## Main definitions
 
-* `Representation.HasSatakeParameterAt`: Satake parameters at a place of a representation of
-  `GL_n(𝔸ᶠ)`.
 * `TauCeti.Langlands.LHom.IsWeakLift`: weak lifts.
 
 ## Main results
@@ -50,11 +47,14 @@ depend on `w`. Only the conjugacy classes of the elements of `Φ v` matter
 * `TauCeti.Langlands.LHom.IsWeakLift.comp`: weak lifts compose.
 * `TauCeti.Langlands.LHom.isWeakLift_smul_iff`, `TauCeti.Langlands.LHom.isWeakLift_congr`: weak
   lifts depend only on the class of `φ` up to conjugation, and on `π` and `P` up to isomorphism.
-* `TauCeti.Langlands.LHom.IsWeakLift.eventually_isConj`: two weak lifts have the same Satake
-  parameters at almost all places.
-* `TauCeti.Langlands.LHom.isWeakLift_ofGeneralLinearHom_fin_zero_iff`: weak lifts from the trivial
-  group along `r : W → GL_m(ℂ)` are the representations whose Satake parameter at almost all `v` is
-  the class of `r(Fr_v)`.
+* `TauCeti.Langlands.LHom.isWeakLift_comap_iff`: weak lifts along the pull-back of `φ` along
+  `ι : W' → W`, for example from the Galois form to the Weil form.
+* `TauCeti.Langlands.LHom.IsWeakLift.eventually_isConj`: if there are Frobenius elements at almost
+  all places, then two weak lifts have the same Satake parameters up to conjugation at almost all
+  places.
+* `TauCeti.Langlands.LHom.isWeakLift_ofContinuousMonoidHom_fin_zero_iff`: weak lifts from the
+  trivial group along `r : W → GL_m(ℂ)` are the representations whose Satake parameter at almost all
+  `v` is the class of `r(Fr_v)`.
 * `TauCeti.Langlands.LHom.isWeakLift_determinantZPow_iff`: if `π` has central character `ω` and
   Satake parameters at almost all places, then `ω ^ k` is a weak lift of `π` along `det ^ k`.
 * `TauCeti.Langlands.LHom.isWeakLift_determinantZPow_ofLinearCharacter_iff`: along the power map
@@ -77,35 +77,6 @@ variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotient
   {V V' V'' : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup V'] [Module ℂ V']
   [AddCommGroup V''] [Module ℂ V''] {l m n : ℕ}
 
-/-- **Satake parameters at a place.** The element `t` of `GL_n(ℂ)` is a Satake parameter at `v` of
-the representation `π` of `GL_n(𝔸ᶠ)` if it is a Satake parameter of the restriction of `π` to
-`GL_n(F_v)`. -/
-abbrev Representation.HasSatakeParameterAt
-    (π : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V) (v : HeightOneSpectrum O)
-    (t : GL (Fin n) ℂ) : Prop :=
-  Representation.HasSatakeParameter (v.adicCompletionIntegers F)
-    (π.comp (FiniteAdeleRing.ofAdicCompletionGL F v)) t
-
-/-- **Satake parameters of a character at a place.** A character `χ` of the finite ideles, as a
-representation of `GL₁(𝔸ᶠ)`, has the Satake parameter `t` at `v` exactly if it is trivial on the
-units at `v` and `t = χ(ϖ)`, for any uniformizer `ϖ` at `v`. -/
-theorem Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff
-    {χ : (FiniteAdeleRing O F)ˣ →* ℂˣ} {v : HeightOneSpectrum O} {t : GL (Fin 1) ℂ}
-    {ϖ : v.adicCompletionIntegers F} {π : (v.adicCompletion F)ˣ} (hϖ : Irreducible ϖ)
-    (hπ : algebraMap (v.adicCompletionIntegers F) (v.adicCompletion F) ϖ = π) :
-    (ofLinearCharacter (χ.comp (GeneralLinearGroup.det (n := Fin 1)))).HasSatakeParameterAt v t ↔
-      (∀ u : (v.adicCompletionIntegers F)ˣ, χ (FiniteAdeleRing.unitsOfAdicCompletion F v
-        (Units.map (algebraMap (v.adicCompletionIntegers F) (v.adicCompletion F) :
-          v.adicCompletionIntegers F →* v.adicCompletion F) u)) = 1) ∧
-        GeneralLinearGroup.det t = χ (FiniteAdeleRing.unitsOfAdicCompletion F v π) := by
-  have h : (χ.comp (GeneralLinearGroup.det (n := Fin 1))).comp
-      (FiniteAdeleRing.ofAdicCompletionGL F v) =
-        (χ.comp (FiniteAdeleRing.unitsOfAdicCompletion F v)).comp GeneralLinearGroup.det := by
-    ext; simp
-  rw [HasSatakeParameterAt, ofLinearCharacter_comp, h,
-    hasSatakeParameter_ofLinearCharacter_det_iff hϖ hπ]
-  simp only [MonoidHom.comp_apply]
-
 namespace TauCeti.Langlands.LHom
 
 variable {W : Type*} [Group W] [TopologicalSpace W]
@@ -113,7 +84,8 @@ variable {W : Type*} [Group W] [TopologicalSpace W]
 /-- **Weak lifts along an L-homomorphism.** The representation `P` of `GL_m(𝔸ᶠ)` is a weak lift of
 the representation `π` of `GL_n(𝔸ᶠ)` along `φ`, for the sets `Φ v` of Frobenius elements, if at
 almost all places `v` there is a Satake parameter `t` of `π` such that `φ(t, w)` is a Satake
-parameter of `P` for all `w ∈ Φ v`. -/
+parameter of `P` for all `w ∈ Φ v`. Where `Φ v` is empty this says nothing about `P`, so `Φ v`
+should be nonempty at almost all `v`. -/
 def IsWeakLift
     (φ : LHom (1 : W →* Aut (coordinateHopfAlgebra ℂ n)) (1 : W →* Aut (coordinateHopfAlgebra ℂ m)))
     (Φ : HeightOneSpectrum O → Set W)
@@ -161,15 +133,17 @@ theorem IsWeakLift.of_isConj (h : φ.IsWeakLift Φ π P)
   exact (h w hw).congr_isConj <| isConj_iff.2 ⟨φ.generalLinearHom (1, u), by
     rw [← map_inv, ← map_mul, ← map_mul]; simp⟩
 
-/-- A weak lift has Satake parameters at almost all places, if there are Frobenius elements. -/
+/-- A weak lift has Satake parameters at almost all places, if there are Frobenius elements at
+almost all places. -/
 theorem IsWeakLift.eventually_exists_hasSatakeParameterAt (h : φ.IsWeakLift Φ π P)
     (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
     ∀ᶠ v in cofinite, ∃ s, P.HasSatakeParameterAt v s := by
   filter_upwards [h, hΦ] with v ⟨t, _, h⟩ ⟨w, hw⟩
   exact ⟨_, h w hw⟩
 
-/-- **Weak lifts are unique at almost all places**: the Satake parameters of two weak lifts of `π`
-along `φ` are conjugate at almost all places. -/
+/-- **Weak lifts are unique at almost all places**: if there are Frobenius elements at almost all
+places, then the Satake parameters of two weak lifts of `π` along `φ` are conjugate at almost all
+places. -/
 theorem IsWeakLift.eventually_isConj {P' : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V''}
     (h : φ.IsWeakLift Φ π P) (h' : φ.IsWeakLift Φ π P')
     (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
@@ -202,6 +176,7 @@ theorem isWeakLift_smul_iff
 
 /-- **The identity**: `π` is a weak lift of itself exactly if it has Satake parameters at almost all
 places. -/
+@[simp]
 theorem isWeakLift_id_iff :
     (LHom.id (1 : W →* Aut (coordinateHopfAlgebra ℂ n))).IsWeakLift Φ π π ↔
       ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t := by
@@ -216,25 +191,37 @@ theorem IsWeakLift.comp {Q : Representation ℂ (GL (Fin l) (FiniteAdeleRing O F
   filter_upwards [(isWeakLift_iff_forall.1 hψ).2, hφ] with v hψ ⟨t, ht, hP⟩
   exact ⟨t, ht, fun w hw ↦ by simpa using hψ _ (hP w hw) w hw⟩
 
+/-- **Weak lifts and pull-back**: a weak lift along the pull-back of `φ` along `ι : W' → W`, for
+sets `Ψ v ⊆ W'`, is a weak lift along `φ` for the images `ι(Ψ v)`. For the homomorphism from the
+Weil group to the Galois group this compares the two forms of the L-group. -/
+@[simp]
+theorem isWeakLift_comap_iff {W' : Type*} [Group W'] [TopologicalSpace W'] {ι : W' →ₜ* W}
+    {Ψ : HeightOneSpectrum O → Set W'} :
+    -- The trivial action of `W` pulls back to the trivial action of `W'` by definition.
+    IsWeakLift (φ.comap ι) Ψ π P ↔ φ.IsWeakLift (fun v ↦ ι '' Ψ v) π P := by
+  simp only [isWeakLift_iff, generalLinearHom_comap, Set.forall_mem_image]
+
 /-! ### Homomorphisms from `W` -/
 
 /-- **Weak lifts along a homomorphism `r : W → GL_m(ℂ)`** do not depend on `π`, except that `π` must
 have Satake parameters at almost all places. -/
-theorem isWeakLift_ofGeneralLinearHom_iff {r : W →ₜ* GL (Fin m) ℂ} :
-    (ofGeneralLinearHom n r).IsWeakLift Φ π P ↔
+@[simp]
+theorem isWeakLift_ofContinuousMonoidHom_iff {r : W →ₜ* GL (Fin m) ℂ} :
+    (ofContinuousMonoidHom n r).IsWeakLift Φ π P ↔
       (∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t) ∧
         ∀ᶠ v in cofinite, ∀ w ∈ Φ v, P.HasSatakeParameterAt v (r w) := by
-  simp only [isWeakLift_iff, generalLinearHom_ofGeneralLinearHom, exists_and_right, eventually_and]
+  simp only [isWeakLift_iff, generalLinearHom_ofContinuousMonoidHom, exists_and_right,
+    eventually_and]
 
 /-- **Weak lifts from the trivial group are given by Artin matching**: `P` is a weak lift of a
 nonzero representation of the trivial group `GL₀(𝔸ᶠ)` along `r : W → GL_m(ℂ)` exactly if, at almost
 all places `v`, the Satake parameter of `P` is the class of `r(w)` for the Frobenius elements `w`
 at `v`. -/
-theorem isWeakLift_ofGeneralLinearHom_fin_zero_iff [Nontrivial V] {r : W →ₜ* GL (Fin m) ℂ}
+theorem isWeakLift_ofContinuousMonoidHom_fin_zero_iff [Nontrivial V] {r : W →ₜ* GL (Fin m) ℂ}
     {π : Representation ℂ (GL (Fin 0) (FiniteAdeleRing O F)) V} :
-    (ofGeneralLinearHom 0 r).IsWeakLift Φ π P ↔
+    (ofContinuousMonoidHom 0 r).IsWeakLift Φ π P ↔
       ∀ᶠ v in cofinite, ∀ w ∈ Φ v, P.HasSatakeParameterAt v (r w) := by
-  rw [isWeakLift_ofGeneralLinearHom_iff, and_iff_right]
+  rw [isWeakLift_ofContinuousMonoidHom_iff, and_iff_right]
   exact .of_forall fun v ↦ ⟨1, Representation.hasSatakeParameter_fin_zero_iff.2 ‹_›⟩
 
 /-! ### Powers of the determinant -/
@@ -254,7 +241,7 @@ theorem isWeakLift_determinantZPow_iff {ω : (FiniteAdeleRing O F)ˣ →* ℂˣ}
   obtain ⟨ϖ, π', hϖ, hπ'⟩ :=
     IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit (v.adicCompletionIntegers F)
       (v.adicCompletion F)
-  obtain ⟨hu, hdet⟩ := ht.eq_one_and_det_eq
+  obtain ⟨hu, hdet⟩ := ht.apply_unitsMap_eq_one_and_det_eq
     (ω := ω.comp (FiniteAdeleRing.unitsOfAdicCompletion F v))
     (fun z x ↦ by simp [FiniteAdeleRing.ofAdicCompletionGL_scalar, hω]) hϖ hπ'
   refine (Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff hϖ hπ').2

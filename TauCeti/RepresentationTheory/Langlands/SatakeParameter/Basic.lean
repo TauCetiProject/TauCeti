@@ -15,6 +15,8 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
 import TauCeti.LinearAlgebra.JordanChevalley.Matrix
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Semisimple
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.LinearCharacter
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
@@ -55,8 +57,8 @@ is trivial on `Rˣ`, and the parameter is `χ(ϖ)`.
 * `Representation.HasSatakeParameter.isConj`, `Representation.HasSatakeParameter.congr_isConj`:
   the parameters of `ρ` form one conjugacy class.
 * `Representation.Equiv.hasSatakeParameter_iff`: invariance under isomorphism.
-* `Representation.HasSatakeParameter.eq_one_and_det_eq`: the determinant of the parameter and the
-  character by which scalar matrices act.
+* `Representation.HasSatakeParameter.apply_unitsMap_eq_one_and_det_eq`: the determinant of the
+  parameter and the character by which scalar matrices act.
 * `Representation.exists_hasSatakeParameter_ofLinearCharacter_iff`: existence for linear characters.
 * `Representation.hasSatakeParameter_ofLinearCharacter_det_iff`: the case `n = 1`.
 * `Representation.hasSatakeParameter_fin_zero_iff`: the case `n = 0`.
@@ -105,6 +107,22 @@ private theorem sqrt_natCard_sq :
     (√(Nat.card (ResidueField R)) : ℂ) ^ 2 = Nat.card (ResidueField R) := by
   rw [← Complex.ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
 
+/-- The determinant of a matrix `M` for which the characteristic polynomial of `√q ^ (n - 1) • M` is
+a Hecke polynomial: the powers of `q` cancel. -/
+private theorem det_eq_of_charpoly_smul_eq_glnHeckePolynomial {M : Matrix (Fin n) (Fin n) ℂ}
+    {T : Fin (n + 1) → ℂ} (h : ((√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1) • M).charpoly =
+      glnHeckePolynomial n (Nat.card (ResidueField R) : ℂ) T) :
+    M.det = T (Fin.last n) := by
+  have hq : (Nat.card (ResidueField R) : ℂ) ^ n.choose 2 =
+      ((√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1)) ^ n := by
+    rw [← sqrt_natCard_sq, ← pow_mul, ← pow_mul, Nat.two_mul_choose_two, mul_comm]
+  have hs : (-1 : ℂ) ^ n * (-1) ^ n = 1 := by simp [← mul_pow]
+  have hdet := det_eq_sign_charpoly_coeff ((√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1) • M)
+  rw [h, coeff_zero_glnHeckePolynomial, det_smul, Fintype.card_fin, hq] at hdet
+  refine mul_left_cancel₀ (pow_ne_zero n (pow_ne_zero (n - 1) (sqrt_natCard_ne_zero (R := R)))) ?_
+  linear_combination hdet + ((√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1)) ^ n *
+    T (Fin.last n) * hs
+
 /-- The defining identity of a Satake parameter may be tested on one uniformizer. -/
 theorem hasSatakeParameter_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
     ρ.HasSatakeParameter R t ↔ Module.End.IsSemisimple t.val.mulVecLin ∧
@@ -140,15 +158,9 @@ theorem isConj (h : ρ.HasSatakeParameter R t) (h' : ρ.HasSatakeParameter R t')
   obtain rfl := hθ.unique hθ'
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   have hc := pow_ne_zero (n - 1) (sqrt_natCard_ne_zero (R := R))
-  have hss {u : GL (Fin n) ℂ} (hu : Module.End.IsSemisimple u.val.mulVecLin) :
-      Module.End.IsSemisimple
-        ((√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1) • u.val).toLin' := by
-    rw [map_smul, toLin'_apply']
-    exact Module.End.IsSemisimple_smul _ hu
-  obtain ⟨g, hg⟩ := (isConj_iff_charpoly_eq_of_isSemisimple _ (hss hs) (hss hs')).2
-    ((hP ϖ π hϖ hπ).symm.trans (hP' ϖ π hϖ hπ))
-  refine IsConj.units_val_iff.1 ⟨g, smul_right_injective _ hc ?_⟩
-  simpa [SemiconjBy] using hg
+  exact (GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple t (by rwa [toLin'_apply'])
+    (by rwa [toLin'_apply'])).2 <|
+      ((Units.mk0 _ hc).charpoly_smul_inj _ _).1 ((hP ϖ π hϖ hπ).symm.trans (hP' ϖ π hϖ hπ))
 
 /-- Isomorphic representations have the same Satake parameters. -/
 theorem of_equiv (h : ρ.HasSatakeParameter R t) (e : ρ.Equiv σ) : σ.HasSatakeParameter R t :=
@@ -167,18 +179,14 @@ theorem apply_scalar (h : ρ.HasSatakeParameter R t) (hϖ : Irreducible ϖ)
   rw [doubleCosetOperator_apply_of_mem_normalizer
     (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n)) hv,
     minusculeDiag_of_le π le_rfl] at hT
-  have h0 := det_eq_sign_charpoly_coeff ((√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1) • t.val)
-  rw [← hP ϖ π hϖ hπ, coeff_zero_glnHeckePolynomial, det_smul, Fintype.card_fin, ← pow_mul,
-    ← sqrt_natCard_sq, ← pow_mul, Nat.choose_two_right,
-    Nat.mul_div_cancel' (Nat.even_mul_pred_self n).two_dvd, mul_comm (n - 1),
-    ← mul_assoc, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul] at h0
-  have := mul_left_cancel₀ (pow_ne_zero _ (sqrt_natCard_ne_zero (R := R))) h0
-  rw [hT, GeneralLinearGroup.val_det_apply, this, Fin.val_last, minusculeDiag_of_le π le_rfl]
+  have hdet := det_eq_of_charpoly_smul_eq_glnHeckePolynomial (hP ϖ π hϖ hπ).symm
+  rw [Fin.val_last, minusculeDiag_of_le π le_rfl] at hdet
+  rw [hT, GeneralLinearGroup.val_det_apply, hdet]
 
 /-- **The Satake parameter and scalar matrices.** If scalar matrices act on `ρ` through a character
 `ω` of `Kˣ` and `ρ` has the Satake parameter `t`, then `ω` is trivial on `Rˣ`, and
 `det t = ω(ϖ)` for every uniformizer `ϖ`. -/
-theorem eq_one_and_det_eq (h : ρ.HasSatakeParameter R t) {ω : Kˣ →* ℂˣ}
+theorem apply_unitsMap_eq_one_and_det_eq (h : ρ.HasSatakeParameter R t) {ω : Kˣ →* ℂˣ}
     (hω : ∀ z v, ρ (GeneralLinearGroup.scalar (Fin n) z) v = (ω z : ℂ) • v) (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) :
     (∀ u : Rˣ, ω (Units.map (algebraMap R K : R →* K) u) = 1) ∧
@@ -251,6 +259,7 @@ theorem exists_hasSatakeParameter_iff :
 
 /-- A linear character `χ` of `GL_n(K)` has a Satake parameter exactly if it is trivial on
 `GL_n(R)`. -/
+@[simp]
 theorem exists_hasSatakeParameter_ofLinearCharacter_iff {χ : GL (Fin n) K →* ℂˣ} :
     (∃ t, (ofLinearCharacter χ).HasSatakeParameter R t) ↔ integralGL R K (Fin n) ≤ χ.ker :=
   exists_hasSatakeParameter_iff.trans exists_hasSphericalCharacter_ofLinearCharacter_iff
@@ -269,6 +278,7 @@ private theorem mem_weightSpace_and_doubleCosetOperator_fin_zero
 
 /-- **The case `n = 0`.** Every nonzero representation of the trivial group `GL₀(K)` has the unique
 element of `GL₀(ℂ)` as its Satake parameter. -/
+@[simp]
 theorem hasSatakeParameter_fin_zero_iff {ρ : Representation ℂ (GL (Fin 0) K) V}
     {t : GL (Fin 0) ℂ} : ρ.HasSatakeParameter R t ↔ Nontrivial V := by
   refine ⟨fun h ↦ ?_, fun _ ↦ ?_⟩
@@ -303,19 +313,12 @@ theorem hasSatakeParameter_ofLinearCharacter_det_iff {χ : Kˣ →* ℂˣ} {t : 
         GeneralLinearGroup.det t = χ π := by
   have hdet {u : GL (Fin 1) ℂ} (hu : (ofLinearCharacter
       (χ.comp (GeneralLinearGroup.det (n := Fin 1)))).HasSatakeParameter R u) :=
-    hu.eq_one_and_det_eq (ω := χ) (fun z v ↦ by simp [ofLinearCharacter_apply]) hϖ hπ
+    hu.apply_unitsMap_eq_one_and_det_eq (ω := χ) (fun z v ↦ by simp [ofLinearCharacter_apply]) hϖ hπ
   refine ⟨hdet, fun ⟨h, ht⟩ ↦ ?_⟩
   obtain ⟨u, hu⟩ := exists_hasSatakeParameter_ofLinearCharacter_iff.2 <|
     (integralGL_le_ker_comp_det_iff (ι := Fin 1)).2 <| by
       rintro _ ⟨u, rfl⟩
       exact h u
-  -- An invertible matrix of size one is determined by its determinant.
-  have hut : u = t := by
-    have := congrArg Units.val ((hdet hu).2.trans ht.symm)
-    rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply, det_fin_one,
-      det_fin_one] at this
-    ext i j
-    rwa [Subsingleton.elim i 0, Subsingleton.elim j 0]
-  exact hut ▸ hu
+  exact GeneralLinearGroup.det_injective_of_subsingleton ((hdet hu).2.trans ht.symm) ▸ hu
 
 end Representation

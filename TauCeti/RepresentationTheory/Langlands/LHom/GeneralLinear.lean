@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 
 /-!
 # L-homomorphisms between general linear groups
@@ -30,7 +29,7 @@ an Artin representation. The integral powers `det ^ k` of the determinant define
 ## Main definitions
 
 * `TauCeti.Langlands.LHom.generalLinearHom`: the matrix part `GL_n(E) × W → GL_m(E)`.
-* `TauCeti.Langlands.LHom.ofGeneralLinearHom`: the L-homomorphism of `r : W → GL_m(E)`.
+* `TauCeti.Langlands.LHom.ofContinuousMonoidHom`: the L-homomorphism of `r : W → GL_m(E)`.
 * `TauCeti.Langlands.LHom.determinantZPow`: the L-homomorphism `det ^ k` from `GL_n` to `GL₁`.
 
 ## Main results
@@ -127,7 +126,7 @@ theorem generalLinearHom_comap {W' : Type*} [Group W'] [TopologicalSpace W'] (ι
 
 /-- **The L-homomorphism of a continuous homomorphism `r : W → GL_m(E)`**, with trivial
 homomorphism of affine groups `GL_n → GL_m`. -/
-def ofGeneralLinearHom (n : ℕ) (r : W →ₜ* GL (Fin m) E) :
+def ofContinuousMonoidHom (n : ℕ) (r : W →ₜ* GL (Fin m) E) :
     LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))
       (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m)) :=
   ofCocycle 1
@@ -137,9 +136,21 @@ def ofGeneralLinearHom (n : ℕ) (r : W →ₜ* GL (Fin m) E) :
       (map_continuous r)).congr fun w ↦ by simp)
 
 @[simp]
-theorem generalLinearHom_ofGeneralLinearHom (r : W →ₜ* GL (Fin m) E) (x : GL (Fin n) E × W) :
-    (ofGeneralLinearHom n r).generalLinearHom x = r x.2 := by
-  simp [generalLinearHom, ofGeneralLinearHom]
+theorem ofContinuousMonoidHom_hom (r : W →ₜ* GL (Fin m) E) :
+    (ofContinuousMonoidHom n r).hom = CommHopfAlgCat.ofHom
+      ((Bialgebra.unitBialgHom E (GeneralLinear.coordinateHopfAlgebra E n)).comp
+        (Bialgebra.counitBialgHom E (GeneralLinear.coordinateHopfAlgebra E m))) :=
+  ofCocycle_hom ..
+
+@[simp]
+theorem ofContinuousMonoidHom_cocycle_apply (r : W →ₜ* GL (Fin m) E) (w : W) :
+    (ofContinuousMonoidHom n r).cocycle w = (pointsMulEquiv m).symm (r w) := by
+  simp [ofContinuousMonoidHom]
+
+@[simp]
+theorem generalLinearHom_ofContinuousMonoidHom (r : W →ₜ* GL (Fin m) E) (x : GL (Fin n) E × W) :
+    (ofContinuousMonoidHom n r).generalLinearHom x = r x.2 := by
+  simp [generalLinearHom, ofContinuousMonoidHom]
 
 /-! ### Powers of the determinant -/
 
@@ -153,6 +164,19 @@ def determinantZPow (n : ℕ) (k : ℤ) :
     (GeneralLinear.coordinateBialgHomOfGroupLike E (GeneralLinear.determinantGroupLike E n ^ k)))
     (by simp)
 
+omit [IsTopologicalRing E] in
+@[simp]
+theorem determinantZPow_hom (k : ℤ) :
+    (determinantZPow E W n k).hom = CommHopfAlgCat.ofHom
+      (GeneralLinear.coordinateBialgHomOfGroupLike E
+        (GeneralLinear.determinantGroupLike E n ^ k)) :=
+  ofEquivariant_hom ..
+
+omit [IsTopologicalRing E] in
+@[simp]
+theorem determinantZPow_cocycle (k : ℤ) : (determinantZPow E W n k).cocycle = 1 :=
+  ofEquivariant_cocycle ..
+
 /-- **The L-homomorphism `det ^ k` on points**: as an element of `E^×`, the image of `(t, w)` is
 `det(t) ^ k`. -/
 @[simp]
@@ -165,7 +189,7 @@ theorem det_generalLinearHom_determinantZPow (k : ℤ) (x : GL (Fin n) E × W) :
     rw [GroupLike.val_characterValue, GeneralLinear.point_apply_determinantGroupLike,
       ← GeneralLinear.pointsMulEquiv_apply, MulEquiv.apply_symm_apply,
       GeneralLinearGroup.val_det_apply]
-  rw [generalLinearHom_apply, determinantZPow, ofEquivariant_hom, ofEquivariant_cocycle,
+  rw [generalLinearHom_apply, determinantZPow_hom, determinantZPow_cocycle,
     CommHopfAlgCat.hom_ofHom, map_mul,
     GeneralLinear.det_pointsMulEquiv_mapDomain_coordinateBialgHomOfGroupLike,
     GroupLike.characterValue_zpow, h]
