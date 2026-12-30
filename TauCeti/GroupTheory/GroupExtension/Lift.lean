@@ -21,11 +21,18 @@ the pairs `(π, u)` that satisfy these conditions: `π` is the restriction of `�
 `u q = ρ (s q)`. When `H` is the endomorphism monoid of a vector space, these pairs are the objects
 of the equivariantization of the representations of the kernel under `Q`.
 
+A homomorphism out of `E` that is trivial on the kernel comes from a homomorphism out of `Q`.
+
 ## Main definitions
 
 * `GroupExtension.Section.lift`: the homomorphism given by a compatible pair, for `s 1 = 1`.
 * `GroupExtension.Section.LiftData`: the compatible pairs `(π, u)`.
 * `GroupExtension.Section.liftDataEquiv`: the bijection, for `s 1 = 1`.
+
+## Main results
+
+* `GroupExtension.exists_comp_rightHom_eq_iff`: a homomorphism out of `E` factors through the
+  projection to `Q` exactly when it is trivial on the kernel.
 
 ## References
 
@@ -35,6 +42,21 @@ of the equivariantization of the representations of the kernel under `Q`.
 -/
 
 public section
+
+/-- A homomorphism from the middle group of an extension to a monoid factors through the projection
+to the quotient exactly when it is trivial on the kernel. -/
+theorem GroupExtension.exists_comp_rightHom_eq_iff {K E Q H : Type*} [Group K] [Group E] [Group Q]
+    [Monoid H] (S : GroupExtension K E Q) {φ : E →* H} :
+    (∃ ψ : Q →* H, ψ.comp S.rightHom = φ) ↔ S.inl.range ≤ φ.ker := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨ψ, rfl⟩ _ ⟨n, rfl⟩
+    simp
+  · refine ⟨(QuotientGroup.lift _ φ h).comp S.quotientRangeInlEquivRight.symm.toMonoidHom, ?_⟩
+    ext e
+    have he : S.quotientRangeInlEquivRight.symm (S.rightHom e) = (e : E ⧸ S.inl.range) := by
+      rw [MulEquiv.symm_apply_eq]
+      simp [GroupExtension.quotientRangeInlEquivRight]
+    simp [he]
 
 namespace GroupExtension.Section
 

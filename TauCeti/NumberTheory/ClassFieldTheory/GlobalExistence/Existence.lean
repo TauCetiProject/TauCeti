@@ -7,9 +7,11 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.NormSubgroup
 
+import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.ExistenceInduction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
 import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.Kummer
+import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup
 
 /-!
 # Global existence
@@ -39,6 +41,9 @@ the image of the norm from the level of the open subgroup fixing the image of `M
 * `TauCeti.ClassFieldTheory.globalAbelianExistence`: every open subgroup of finite index of `C_K`
   is the norm subgroup of an abelian layer of `G_K`.
 * `TauCeti.ClassFieldTheory.globalExistence`: its forgetful form.
+* `TauCeti.ClassFieldTheory.exists_isGalois_range_ideleClassNormMap_le`: every open subgroup of
+  `C_K` contains the norm group of a finite extension of `K` that is Galois over a given subfield
+  of `K`.
 
 ## References
 
@@ -231,5 +236,32 @@ theorem globalExistence {N : Subgroup (IdeleClassGroup (𝓞 K) K)}
     (hN : IsOpen (N : Set (IdeleClassGroup (𝓞 K) K))) [N.FiniteIndex] :
     ∃ V : OpenNormalSubgroup (AbsoluteGaloisGroup K), globalNormSubgroup K V = N :=
   (globalAbelianExistence hN).imp fun _ h ↦ h.2
+
+/-- Let `F` be a subfield of the number field `K`. Every open subgroup of `C_K`
+contains the norm group `N_{M/K}(C_M)` of a finite extension `M/K` that is Galois over `F`. -/
+theorem exists_isGalois_range_ideleClassNormMap_le (F : Type*) [Field F] [Algebra F K]
+    {N : Subgroup (IdeleClassGroup (𝓞 K) K)}
+    (hN : IsOpen (N : Set (IdeleClassGroup (𝓞 K) K))) :
+    ∃ (M : Type) (_ : Field M) (_ : NumberField M) (_ : Algebra F M) (_ : Algebra K M)
+      (_ : IsScalarTower F K M) (_ : IsGalois F M),
+      (ideleClassNormMap K M : IdeleClassGroup (𝓞 M) M →* IdeleClassGroup (𝓞 K) K).range ≤ N := by
+  have : CharZero F := (algebraMap F K).charZero
+  have : NumberField F := .of_tower ℚ K F
+  have := IdeleClassGroup.finiteIndex_of_isOpen hN
+  obtain ⟨V, rfl⟩ := globalExistence hN
+  have : FiniteDimensional F (classField K V) := .of_restrictScalars_finite ℚ F _
+  -- `M` is a finite Galois extension of `F` that contains the class field of `V`.
+  obtain ⟨M, _, _, _, _, _, _, _, -⟩ := exists_isGalois_tower F (classField K V) F
+  let _ : Algebra K M := ((algebraMap (classField K V) M).comp (algebraMap K _)).toAlgebra
+  have : IsScalarTower K (classField K V) M := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower F K M := .of_algebraMap_eq fun x ↦ by
+    rw [IsScalarTower.algebraMap_apply F (classField K V) M,
+      IsScalarTower.algebraMap_apply F K (classField K V),
+      IsScalarTower.algebraMap_apply K (classField K V) M]
+  have : NumberField M := .of_module_finite F M
+  refine ⟨M, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, ?_⟩
+  rw [globalNormSubgroup_eq_range_classField]
+  exact range_ideleClassNormMap_le_of_algHom (IsScalarTower.toAlgHom K (classField K V) M)
 
 end TauCeti.ClassFieldTheory
