@@ -212,6 +212,7 @@ theorem mapValue_ofPowerSeriesAlg_mem_representationBoundedLoops (p : WithConv (
 
 /-- The bounds on a projective representation `V` are invariant under multiplication by a positive
 loop on the left. -/
+@[simp↓]
 theorem mapValue_ofPowerSeriesAlg_mul_mem_representationBoundedLoops_iff [Module.Projective k V]
     {a : ℤ} (p : WithConv (H →ₐ[k] R⟦X⟧)) {g : WithConv (H →ₐ[k] R⸨X⸩)} :
     AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p * g ∈
@@ -226,6 +227,7 @@ theorem mapValue_ofPowerSeriesAlg_mul_mem_representationBoundedLoops_iff [Module
 
 /-- The bounds are invariant under multiplication by a positive loop `p` on the right. In contrast
 to multiplication on the left, this holds for every `V`, because `p` maps all of `H` to `R⟦t⟧`. -/
+@[simp↓]
 theorem mul_mapValue_ofPowerSeriesAlg_mem_representationBoundedLoops_iff
     {a : ℤ} (p : WithConv (H →ₐ[k] R⟦X⟧)) {g : WithConv (H →ₐ[k] R⸨X⸩)} :
     g * AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p ∈
@@ -246,6 +248,7 @@ theorem mul_mapValue_ofPowerSeriesAlg_mem_representationBoundedLoops_iff
 attribute [local instance] Comodule.dual in
 /-- **The bound on the dual.** A loop `g` has the bound `a` on the dual of `V` exactly when `g⁻¹`
 has the bound `a` on `V`, for a finite projective representation `V`. -/
+@[simp]
 theorem mem_representationBoundedLoops_dual_iff [Module.Finite k V] [Module.Projective k V] {a : ℤ}
     {g : WithConv (H →ₐ[k] R⸨X⸩)} :
     g ∈ representationBoundedLoops k H (Module.Dual k V) R a ↔

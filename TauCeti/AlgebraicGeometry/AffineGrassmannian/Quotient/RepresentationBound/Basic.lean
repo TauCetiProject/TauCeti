@@ -141,6 +141,7 @@ theorem representationBound_anti {a' b' : ℤ} (ha : a ≤ a') (hb : b ≤ b') :
 attribute [local instance] Comodule.dual in
 variable (k H V a b) in
 /-- **Passing to the dual representation exchanges the two bounds.** -/
+@[simp]
 theorem representationBound_dual [Module.Finite k V] [Module.Projective k V] :
     representationBound k H (Module.Dual k V) a b = representationBound k H V b a := by
   ext A z
