@@ -176,21 +176,9 @@ theorem presheaf_of_isSheaf_of_fppfCover {P : MorphismProperty Scheme.{u}}
       MorphismProperty Scheme.{u}))
     {S : Scheme.{u}} {F : Scheme.{u}ᵒᵖ ⥤ Type u} (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
     (f : F ⟶ yoneda.obj S) (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S)
-    (h : ∀ i, P.presheaf (pullback.snd f (yoneda.map (𝒰.f i)))) : P.presheaf f := by
-  refine presheaf_of_isSheaf_of_forall_exists_fppfCover hP hF
-    (Scheme.fppfTopology.yoneda.obj S).property f fun T x ↦ ?_
-  obtain ⟨g, rfl⟩ := yoneda.map_surjective x
-  -- Over the pulled back covering of `T`, the base changes of `f` are those of the given ones.
-  refine ⟨𝒰.pullback₁ g, fun i ↦ ?_⟩
-  have e {y : yoneda.obj ((𝒰.pullback₁ g).X i) ⟶ yoneda.obj S}
-      (hy : yoneda.map ((𝒰.pullback₁ g).f i) ≫ yoneda.map g = y) :
-      IsPullback (pullback.fst f (yoneda.map ((𝒰.pullback₁ g).f i) ≫ yoneda.map g))
-        (pullback.snd f (yoneda.map ((𝒰.pullback₁ g).f i) ≫ yoneda.map g)) f y := by
-    subst hy
-    exact .of_hasPullback _ _
-  have hbc := MorphismProperty.relative_isStableUnderBaseChange (F := yoneda) P
-  exact hbc.of_isPullback (.of_right' (e (((IsPullback.of_hasPullback g (𝒰.f i)).map yoneda).w))
-    (.of_hasPullback f (yoneda.map (𝒰.f i)))) (h i)
+    (h : ∀ i, P.presheaf (pullback.snd f (yoneda.map (𝒰.f i)))) : P.presheaf f :=
+  (presheaf_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated_of_isSheaf hF f 𝒰 fun i ↦
+    MorphismProperty.relative_monotone hP _ (h i)).rep.presheaf_of_fppfCover 𝒰 h
 
 /-- Let `P` be a property of morphisms of schemes which is local on the target, satisfies fppf
 descent, and implies being locally of finite type, locally quasi-finite and separated. If the

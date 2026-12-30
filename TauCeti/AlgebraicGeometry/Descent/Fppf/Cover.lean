@@ -35,7 +35,8 @@ over `S` every property `P` of affine morphisms which descends along fppf coveri
 smooth and affine, if it has it locally
 (`TauCeti.AlgebraicGeometry.presheaf_of_isSheaf_of_fppfCover_of_le_isAffineHom`). For a morphism
 known to be representable, `P` descends without the condition on affineness
-(`CategoryTheory.Functor.relativelyRepresentable.property_snd_of_fppfCover`). Separated locally
+(`CategoryTheory.Functor.relativelyRepresentable.property_snd_of_fppfCover`,
+`CategoryTheory.Functor.relativelyRepresentable.presheaf_of_fppfCover`). Separated locally
 quasi-finite morphisms are treated in `TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Representable`.
 
 ## References
@@ -121,12 +122,37 @@ theorem _root_.CategoryTheory.Functor.relativelyRepresentable.property_snd_of_fp
   rw [← e.isoPullback_hom_snd]
   exact (P.presheaf.cancel_left_of_respectsIso _ _).2 (h i)
 
+/-- **Fppf descent of properties of representable morphisms.** Let `P` be a property of morphisms of
+schemes which is local on the target and satisfies fppf descent, and let `f : F ⟶ h_S` be a morphism
+of presheaves on schemes which is representable by schemes. If the base changes of `f` to the
+members of an fppf covering of `S` are representable by morphisms of schemes with `P`, then so is
+`f`. -/
+theorem _root_.CategoryTheory.Functor.relativelyRepresentable.presheaf_of_fppfCover
+    {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P]
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)]
+    {S : Scheme.{u}} {F : Scheme.{u}ᵒᵖ ⥤ Type u} {f : F ⟶ yoneda.obj S}
+    (hf : yoneda.relativelyRepresentable f) (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S)
+    (h : ∀ i, P.presheaf (pullback.snd f (yoneda.map (𝒰.f i)))) : P.presheaf f := by
+  refine MorphismProperty.relative_of_snd hf fun T x ↦ ?_
+  obtain ⟨g, rfl⟩ := yoneda.map_surjective x
+  -- Over the pulled back covering of `T`, the base changes of `f` are those of the given ones.
+  refine hf.property_snd_of_fppfCover _ (𝒰.pullback₁ g) fun i ↦ ?_
+  have e {y : yoneda.obj ((𝒰.pullback₁ g).X i) ⟶ yoneda.obj S}
+      (hy : yoneda.map ((𝒰.pullback₁ g).f i) ≫ yoneda.map g = y) :
+      IsPullback (pullback.fst f (yoneda.map ((𝒰.pullback₁ g).f i) ≫ yoneda.map g))
+        (pullback.snd f (yoneda.map ((𝒰.pullback₁ g).f i) ≫ yoneda.map g)) f y := by
+    subst hy
+    exact .of_hasPullback _ _
+  have hbc := MorphismProperty.relative_isStableUnderBaseChange (F := yoneda) P
+  exact hbc.of_isPullback (.of_right' (e (((IsPullback.of_hasPullback g (𝒰.f i)).map yoneda).w))
+    (.of_hasPullback f (yoneda.map (𝒰.f i)))) (h i)
+
 /-- **Fppf descent of affine morphisms to sheaves.** Let `P` be a property of affine morphisms of
-schemes which is stable under base change, local on the target and satisfies fppf descent. Let `F`
-be an fppf sheaf on schemes with a morphism `f : F ⟶ h_S`. If the base changes of `f` to the members
-of an fppf covering of `S` are representable by morphisms of schemes with `P`, then so is `f`. -/
+schemes which is local on the target and satisfies fppf descent. Let `F` be an fppf sheaf on schemes
+with a morphism `f : F ⟶ h_S`. If the base changes of `f` to the members of an fppf covering of `S`
+are representable by morphisms of schemes with `P`, then so is `f`. -/
 theorem presheaf_of_isSheaf_of_fppfCover_of_le_isAffineHom {P : MorphismProperty Scheme.{u}}
-    [P.IsStableUnderBaseChange] [IsZariskiLocalAtTarget P]
+    [IsZariskiLocalAtTarget P]
     [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)]
     (hP : P ≤ @IsAffineHom) {S : Scheme.{u}} {F : Scheme.{u}ᵒᵖ ⥤ Type u}
     (hF : Presheaf.IsSheaf Scheme.fppfTopology F) (f : F ⟶ yoneda.obj S)
@@ -138,12 +164,6 @@ theorem presheaf_of_isSheaf_of_fppfCover_of_le_isAffineHom {P : MorphismProperty
         have : IsAffineHom X.hom := hX
         p.exists_isAffineHom_nonempty_representableBy Φ e) hF f 𝒰
       fun i ↦ MorphismProperty.relative_monotone hP _ (h i)
-  -- `F` is a scheme `Y` over `S`, whose structure morphism has `P` by descent.
-  have hY := hf.rep.isPullback (𝟙 (yoneda.obj S))
-  have : IsIso (hf.rep.fst (𝟙 (yoneda.obj S))) := hY.isIso_fst_of_isIso
-  rw [← P.presheaf.cancel_left_of_respectsIso (hf.rep.fst (𝟙 (yoneda.obj S))), hY.w,
-    Category.comp_id]
-  exact MorphismProperty.relative_map (hf.rep.property_snd_of_fppfCover (𝟙 _) 𝒰 fun i ↦ by
-    convert h i using 2 <;> simp)
+  exact hf.rep.presheaf_of_fppfCover 𝒰 h
 
 end TauCeti.AlgebraicGeometry

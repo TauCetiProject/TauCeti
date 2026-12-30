@@ -72,17 +72,9 @@ theorem exists_ofSheaf_twoFiberProduct (y : Hom (ofSheaf H) Y) (f : Hom (ofSheaf
       (φ : (ofSheaf F).toSchPseudofunctor ⟶ Stack.twoFiberProduct.{u + 1, u} y f) (α : F ⟶ H),
       (∀ S, (φ.app S).toFunctor.IsEquivalence) ∧
         φ ≫ Stack.twoFiberProduct.fst.{u + 1, u} y f = ofSheafMap α := by
-  -- The components of a morphism of the 2-fibre product are morphisms of the fibres of `ofSheaf H`
-  -- and `ofSheaf G`, which are thin. The projections `x.fst` and `x.snd` are typed as objects of
-  -- the fibres of the underlying pseudofunctors `ofPresheaf _`, for which instance search does not
-  -- find this, so they are ascribed to the fibres of `ofSheaf`.
   have (a : LocallyDiscrete Scheme.{u}ᵒᵖ) :
       Quiver.IsThin ((twoFiberProduct y f).toSchPseudofunctor.obj a) := fun x x' ↦
-    ⟨fun _ _ ↦ CategoricalPullback.hom_ext
-      (Subsingleton.elim
-        (α := ((show (ofSheaf H).toSchPseudofunctor.obj a from x.fst) ⟶ x'.fst)) _ _)
-      (Subsingleton.elim
-        (α := ((show (ofSheaf G).toSchPseudofunctor.obj a from x.snd) ⟶ x'.snd)) _ _)⟩
+    (Stack.twoFiberProduct.isDiscrete_obj.{u + 1, u} y f a).subsingleton x x'
   have : FunctorToTypes.Small.{u} (twoFiberProduct y f).toSchPseudofunctor.moduliFunctor :=
     small_moduliFunctor_twoFiberProduct y f
   obtain ⟨F, φ, hφ⟩ := exists_ofSheaf_of_isThin (twoFiberProduct y f)

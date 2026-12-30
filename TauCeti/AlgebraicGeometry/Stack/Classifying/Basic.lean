@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.AlgebraicGeometry.Stack.Gerbe.Over
+public import TauCeti.AlgebraicGeometry.Stack.Quotient
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Classifying
 
 /-!
 # Classifying stacks
 
-For an fppf sheaf of groups `G` on schemes, the classifying stack `BG` is a stack in groupoids
-(`TauCeti.AlgebraicGeometry.StackInGroupoids.classifying`), and it is a gerbe over the terminal
-stack `Spec ℤ`. The fibre of `BG` over a scheme `T` contains the trivial torsor
+For an fppf sheaf of groups `G` on schemes, the classifying stack `BG` is the quotient stack
+`[pt/G]` of the trivial action of `G` on the point
+(`TauCeti.AlgebraicGeometry.StackInGroupoids.classifying`). It is a gerbe over the terminal stack
+`Spec ℤ`. The fibre of `BG` over a scheme `T` contains the trivial torsor
 (`TauCeti.Stack.classifying.trivial` for the fppf topology), whose endomorphisms are the sections of
 `G` over `T` (`TauCeti.Stack.classifying.endTrivialEquiv`); so this fibre is not thin if `G` has a
 nontrivial section over `T`.
@@ -46,13 +47,17 @@ open _root_.AlgebraicGeometry
 
 variable (G : Sheaf Scheme.fppfTopology.{u} GrpCat.{u})
 
-/-- The classifying stack `BG` of an fppf sheaf of groups on schemes. -/
-@[expose, simps! toSchPseudofunctor]
-noncomputable def classifying : StackInGroupoids.{u} where
-  toSchPseudofunctor := Stack.classifying Scheme.fppfTopology G
-  isGroupoid _ := inferInstance
-  isStack := Stack.isStack_stackification _ _ fun _ _ hR ↦
-    Precoverage.exists_ofArrows_le_of_mem_toGrothendieck _ hR
+/-- The classifying stack `BG` of an fppf sheaf of groups on schemes: the quotient stack of the
+trivial action of `G` on the point. -/
+@[expose]
+noncomputable def classifying : StackInGroupoids.{u} :=
+  quotient (Sheaf.MulActionSheaf.point G).actionGroupoid
+
+/-- The pseudofunctor underlying `BG` is the classifying stack of the general construction. -/
+@[simp]
+lemma classifying_toSchPseudofunctor :
+    (classifying G).toSchPseudofunctor = Stack.classifying Scheme.fppfTopology G :=
+  rfl
 
 namespace classifying
 
