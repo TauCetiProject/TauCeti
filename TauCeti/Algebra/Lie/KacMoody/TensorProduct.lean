@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Algebra.Lie.TensorProduct
 public import TauCeti.Algebra.Lie.KacMoody.Character
-import Mathlib.RingTheory.Finiteness.Bilinear
 import TauCeti.Algebra.Lie.Weights.TensorProduct
-import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.TensorProduct
 import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
-import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.RingTheory.Finiteness.Bilinear
 import TauCeti.RingTheory.HahnSeries.Multiplication
 
 /-!
@@ -34,8 +32,14 @@ of them. The weights of `M ⊗ N` then lie below the sums `λ + λ'`, and the di
 `ch (M ⊗ N) = ch M · ch N` in the character ring.
 
 The simple generators act locally nilpotently on `M ⊗ N` as soon as they do on `M` and `N`, so
-integrable modules are also closed under tensor products. In particular `L(λ) ⊗ L(μ)` lies in the
-integrable part of `O` for dominant integral `λ` and `μ`, the setting of complete reducibility.
+integrable modules are also closed under tensor products. In particular, for a generalized Cartan
+matrix over a field of characteristic zero, `L(λ) ⊗ L(μ)` lies in the integrable part of `O` for
+dominant integral `λ` and `μ` (by `TauCeti.KacMoody.isIntegrableO_irreducibleModule_iff`), the
+setting of complete reducibility.
+
+The proof of closure of `O` is adapted from the quantum analogue
+`TauCeti.QuantizedEnvelopingAlgebra.IsCategoryO.tensor`, and the character formula follows the
+finite-dimensional `TauCeti.formalCharacter_tensor`.
 
 ## Main results
 
@@ -74,10 +78,8 @@ has weight `μ + ν`. -/
 theorem tmul_mem_weightSpace_add {μ ν : Dual K H} {m : M} {n : N}
     (hm : m ∈ weightSpace R M μ) (hn : n ∈ weightSpace R N ν) :
     m ⊗ₜ[K] n ∈ weightSpace R (M ⊗[K] N) (μ + ν) := by
-  rw [mem_weightSpace_iff] at hm hn ⊢
-  intro x
-  rw [TensorProduct.LieModule.lie_tmul_right, hm x, hn x, TensorProduct.tmul_smul,
-    ← TensorProduct.smul_tmul', LinearMap.add_apply, add_smul]
+  simp only [weightSpace_def, Submodule.mem_iInf] at hm hn ⊢
+  exact fun x ↦ tmul_mem_eigenspace_add (hm x) (hn x)
 
 /-- The image of `M_μ ⊗ N_ν` in `M ⊗ N` lies in the weight space of `μ + ν`. -/
 theorem map₂_mk_weightSpace_le (μ ν : Dual K H) :
@@ -126,18 +128,10 @@ theorem finrank_weightSpace_tensorProduct (hM : ⨆ μ, weightSpace R M μ = ⊤
     finrank K (weightSpace R (M ⊗[K] N) χ) =
       ∑ᶠ μ, finrank K (weightSpace R M μ) * finrank K (weightSpace R N (χ - μ)) := by
   classical
-  have hind : iSupIndep fun μ ↦ Submodule.map₂ (TensorProduct.mk K M N) (weightSpace R M μ)
-      (weightSpace R N (χ - μ)) :=
-    (DirectSum.IsInternal.tensorProduct _ _
-      (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_weightSpace R M) hM)
-      (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_weightSpace R N) hN)
-      ).submodule_iSupIndep.comp (f := fun μ ↦ (μ, χ - μ)) fun _ _ h ↦ congrArg Prod.fst h
-  have (μ : Dual K H) : Module.Finite K (Submodule.map₂ (TensorProduct.mk K M N)
-      (weightSpace R M μ) (weightSpace R N (χ - μ))) :=
-    Module.Finite.iff_fg.mpr (.map₂ _ (Module.Finite.iff_fg.mp inferInstance)
-      (Module.Finite.iff_fg.mp inferInstance))
-  rw [weightSpace_tensorProduct_eq_iSup hM hN, finrank_iSup_eq_finsum_finrank_of_iSupIndep hind]
-  exact finsum_congr fun μ ↦ Submodule.finrank_map₂_tensorProductMk _ _
+  rw [weightSpace_tensorProduct_eq_iSup hM hN]
+  exact Submodule.finrank_iSup_map₂_mk_eq_finsum
+    (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_weightSpace R M) hM)
+    (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_weightSpace R N) hN) χ
 
 /-! ### Closure of category `O` under tensor products -/
 
@@ -170,10 +164,8 @@ theorem IsCategoryO.tensorProduct [CharZero K] (hM : IsCategoryO R M) (hN : IsCa
       exact Set.mem_biUnion hlam (Set.mem_biUnion hlam'
         ⟨(μ, χ - μ), ⟨h₁, h₂, add_sub_cancel μ χ⟩, rfl⟩)
     have := hfin.to_subtype
-    have (μ : Dual K H) : Module.Finite K (V χ μ) :=
-      Module.Finite.iff_fg.mpr (.map₂ _ (Module.Finite.iff_fg.mp
-        (hM.finiteDimensional_weightSpace μ)) (Module.Finite.iff_fg.mp
-        (hN.finiteDimensional_weightSpace _)))
+    have := hM.finiteDimensional_weightSpace
+    have := hN.finiteDimensional_weightSpace
     rw [hW, ← iSup_ne_bot_subtype]
     infer_instance
   · obtain ⟨μ, hμ⟩ : ∃ μ, V χ μ ≠ ⊥ := by

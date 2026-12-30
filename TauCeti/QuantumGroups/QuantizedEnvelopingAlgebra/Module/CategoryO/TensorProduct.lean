@@ -7,8 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
-import Mathlib.RingTheory.Finiteness.Bilinear
 import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
+import TauCeti.RingTheory.Finiteness.Bilinear
 
 /-!
 # Tensor products in the category `O` of the quantized enveloping algebra
@@ -68,10 +68,8 @@ theorem IsCategoryO.tensor (hM : IsCategoryO D q M) (hN : IsCategoryO D q N) :
       exact Set.mem_biUnion hlam (Set.mem_biUnion hmu
         ⟨(a, nu - a), ⟨h₁, h₂, add_sub_cancel a nu⟩, rfl⟩)
     have := hfin.to_subtype
-    have (a : X) : Module.Finite K (V nu a) :=
-      Module.Finite.iff_fg.mpr (.map₂ _ (Module.Finite.iff_fg.mp
-        (hM.finiteDimensional_weightSpace a)) (Module.Finite.iff_fg.mp
-        (hN.finiteDimensional_weightSpace _)))
+    have := hM.finiteDimensional_weightSpace
+    have := hN.finiteDimensional_weightSpace
     have hsup : Module.Finite K ↥(⨆ a, V nu a) := by
       rw [← iSup_ne_bot_subtype]
       infer_instance
