@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.Basic
 public import TauCeti.RepresentationTheory.Whittaker.Model
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Order.Fin.Antitone
 import TauCeti.RepresentationTheory.Whittaker.Growth
 import TauCeti.RepresentationTheory.Whittaker.LocalField

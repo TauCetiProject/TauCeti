@@ -15,7 +15,6 @@ import TauCeti.Analysis.SpecificLimits.BilateralGeometric
 import TauCeti.Data.Int.Sign
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.Character
-import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!

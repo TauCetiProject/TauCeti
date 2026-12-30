@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
-import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.Uniformizer
 
 /-!
