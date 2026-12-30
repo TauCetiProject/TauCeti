@@ -41,14 +41,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
   (μ : Measure E) [μ.IsAddHaarMeasure]
 
-/-- The Riesz pairing is continuous in the test function at every order. -/
-theorem continuous_rieszPairing (α : ℂ) :
-    Continuous fun φ : 𝓓((⊤ : Opens (ℝ × E)), ℂ) ↦ rieszPairing μ α φ := by
+/-- At every order, the Riesz pairing is continuous on test functions on any open set `Ω`. -/
+theorem continuous_rieszPairing {Ω : Opens (ℝ × E)} (α : ℂ) :
+    Continuous fun φ : 𝓓(Ω, ℂ) ↦ rieszPairing μ α φ := by
   let k := ⌈(finrank ℝ E : ℝ) - α.re⌉₊
-  have h : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k := lt_re_add_two_mul_ceil α
+  have h : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k := lt_re_add_two_mul_ceil (finrank ℝ E) α
   have hi := locallyIntegrable_rieszFunction (E := E) (μ := μ) (α := α + 2 * k)
     (by simpa using h)
-  let T := Distribution.ofFun (⊤ : Opens (ℝ × E)) (rieszFunction (α + 2 * k)) (volume.prod μ) ⊤
+  let T := Distribution.ofFun Ω (rieszFunction (α + 2 * k)) (volume.prod μ) ⊤
   refine (T.complexPairing.continuous.comp
     ((dAlembertianCLM ℂ).continuous.iterate k)).congr fun φ ↦ ?_
   rw [Function.comp_apply, rieszPairing_eq_integral_iterate φ.contDiff φ.hasCompactSupport h]
@@ -69,7 +69,7 @@ def rieszDistribution (α : ℂ) : 𝓓'((⊤ : Opens (ℝ × E)), ℂ) where
     rw [map_smul, ← Complex.coe_smul, FunLike.coe_smul, RingHom.id_apply, real_smul]
     exact rieszPairing_const_smul (postcompCLM ofRealCLM φ).contDiff
       (postcompCLM ofRealCLM φ).hasCompactSupport _ _
-  cont := (continuous_rieszPairing μ α).comp (postcompCLM ofRealCLM).continuous
+  cont := (continuous_rieszPairing μ (Ω := ⊤) α).comp (postcompCLM ofRealCLM).continuous
 
 /-- The future distribution pairs a real test function through the complex test function
 obtained by postcomposition with `ofRealCLM`. -/

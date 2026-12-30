@@ -136,7 +136,7 @@ private theorem mem_dsupport_rieszDistribution_of_lt_re
 theorem dsupport_rieszDistribution_of_rieszConst_ne_zero
     (hc : rieszConst (finrank ℝ E) α ≠ 0) :
     dsupport (rieszDistribution μ α) = {p : ℝ × E | ‖p.2‖ ≤ p.1} := by
-  have h := lt_re_add_two_mul_ceil (E := E) α
+  have h := lt_re_add_two_mul_ceil (finrank ℝ E) α
   generalize ⌈(finrank ℝ E : ℝ) - α.re⌉₊ = k at h
   induction k generalizing α with
   | zero =>
