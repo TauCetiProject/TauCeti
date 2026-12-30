@@ -68,6 +68,12 @@ the contracted product `P ×^G Q`. Use `isomMk`, `isomApply`, `isom_ext`, `isomS
 def isomSheaf : Sheaf J (Type w) :=
   P.contractedProduct { sheaf := Q.sheaf, map_smul := Q.map_smul }
 
+/-- The sheaf of isomorphisms of torsors is their contracted product for the
+diagonal action. -/
+lemma isomSheaf_eq_contractedProduct :
+    P.isomSheaf Q = P.contractedProduct ((toMulActionSheaf G).obj Q) :=
+  (rfl)
+
 variable {P Q R}
 
 /-- The section of `Isom(P, Q)` that sends the section `p` of `P` to the section `q` of `Q`. -/
