@@ -15,6 +15,7 @@ import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.GroupAction.NormalSubgroup
+import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Principal
 import TauCeti.Geometry.Symplectic.Manifold.Distribution
 import TauCeti.Geometry.Symplectic.WeightDecomposition.Torus
 import TauCeti.LinearAlgebra.Dimension.Intersection
@@ -65,6 +66,8 @@ Each statement is in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresent
   characters of which `dim 𝔤_x` are the coordinates of a bijection of `G_x` onto a torus, and the
   others are trivial.
 * `stabilizer_eq_bot_of_isotropy_eq_bot`: `G_x` is trivial if its Lie algebra is.
+* `dense_setOf_stabilizer_eq_bot`: if `G` acts properly on `P` and `P / K` is connected, the points
+  of `P` with trivial stabilizer in `G` are dense.
 * `isMulCommutative_stabilizer_ker`: the orbifold isotropy groups are commutative.
 * `isCyclic_stabilizer_ker`: the orbifold isotropy groups are cyclic where `dim 𝔤_x = 1`.
 
@@ -440,6 +443,24 @@ theorem stabilizer_eq_bot_of_isotropy_eq_bot (h : σ.IsToricOrbifoldPresentation
   subst hs
   exact (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦
     congrArg Subtype.val (hχ.injective (Subsingleton.elim _ _) : (⟨g, hg⟩ : stabilizer G x) = 1)
+
+/-- **The torus acts generically freely on the smooth points of a connected symplectic toric
+orbifold**: for a toric orbifold presentation whose group `G` acts properly on `P`, with `P / K`
+connected, where `K` is the kernel of `π`, the points of `P` with trivial stabilizer in `G` are
+dense. -/
+theorem dense_setOf_stabilizer_eq_bot (h : σ.IsToricOrbifoldPresentation I π μ)
+    [ProperSMul G P] [PreconnectedSpace (orbitRel.Quotient π.ker P)] :
+    Dense {x : P | stabilizer G x = ⊥} := by
+  -- At a principal point `x` of the action of `G`, the stabilizer `G_x` fixes a complement of the
+  -- orbit directions in `T_x P`, and it fixes the orbit directions modulo the null directions of
+  -- the form, so it acts trivially on `T_x P ⧸ ker σ_x`. This action is faithful.
+  refine (ProperSMul.dense_principalPoints I IP (G := G)).mono fun x hx ↦ ?_
+  obtain ⟨V, hV, hfix⟩ := ProperSMul.exists_isCompl_orbitTangent_forall_mfderiv_smul_eq I IP hx
+  refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦
+    h.eq_one_of_forall_mfderiv_smul_eq_add hg fun v ↦ ?_
+  obtain ⟨u, hu, w, hw, rfl⟩ := Submodule.mem_sup.1 (hV.sup_eq_top.ge (Submodule.mem_top (x := v)))
+  obtain ⟨z, hz, hgu⟩ := h.exists_mem_ker_mfderiv_smul_eq_add hg hu
+  exact ⟨z, hz, by rw [map_add, hgu, hfix g hg w hw]; abel⟩
 
 /-- **The orbifold isotropy groups of a symplectic toric orbifold are commutative.** -/
 theorem isMulCommutative_stabilizer_ker (h : σ.IsToricOrbifoldPresentation I π μ) [ProperSMul G P]
