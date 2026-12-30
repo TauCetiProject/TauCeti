@@ -30,7 +30,7 @@ For the free `k[G]`-module `F` on the elements of `A`, the kernel `R` of `F ↠ 
 (`Submodule.free_of_isPrincipalIdealRing`). It is cohomologically trivial by the long exact
 sequence, since `F` and `A` are, so it is projective by the lattice form of the theorem,
 `Rep.projective_of_isZero_res`. By Schanuel's lemma
-(`LinearMap.projective_ker_of_projective_ker`) the kernel of any other surjection onto `A` from a
+(`LinearMap.projective_ker_of_range_eq`) the kernel of any other surjection onto `A` from a
 projective module, in any universe, is then projective too.
 
 The resolution of length one makes cohomological triviality stable under tensor products: if `A`
@@ -124,8 +124,9 @@ theorem projective_ker_of_isZero_res
     (f : P →ₗ[MonoidAlgebra k G] A.ρ.asModule) (hf : Function.Surjective f) :
     Module.Projective (MonoidAlgebra k G) (LinearMap.ker f) :=
   have := projective_ker_linearCombination hk A hA
-  f.projective_ker_of_projective_ker hf _
-    (Finsupp.linearCombination_surjective _ Function.surjective_id)
+  f.projective_ker_of_range_eq (Finsupp.linearCombination (MonoidAlgebra k G) id)
+    (by rw [LinearMap.range_eq_top.mpr hf,
+      LinearMap.range_eq_top.mpr (Finsupp.linearCombination_surjective _ Function.surjective_id)])
 
 /-- **Tensoring with a cohomologically trivial module.** Let `k` be a principal ideal domain of
 characteristic zero in which every prime number is a unit or generates a maximal ideal, and let
