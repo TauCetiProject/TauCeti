@@ -11,6 +11,8 @@ public import TauCeti.Data.Fin.Sum
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
 /-!
 # Slices of a finite set of pairs
 
