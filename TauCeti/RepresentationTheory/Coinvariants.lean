@@ -376,11 +376,9 @@ theorem Coinvariants.ker_mk : LinearMap.ker (Coinvariants.mk ρ) = Coinvariants.
 
 /-- The module of coinvariants is zero if and only if the augmentation submodule is everything. -/
 theorem Coinvariants.subsingleton_iff :
-    Subsingleton (Coinvariants ρ) ↔ Coinvariants.ker ρ = ⊤ := by
-  rw [← Coinvariants.ker_mk, LinearMap.ker_eq_top]
-  refine ⟨fun _ ↦ Subsingleton.elim _ _, fun h ↦ subsingleton_of_forall_eq 0 fun x ↦ ?_⟩
-  obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective ρ x
-  rw [h, LinearMap.zero_apply]
+    Subsingleton (Coinvariants ρ) ↔ Coinvariants.ker ρ = ⊤ :=
+  -- `Coinvariants ρ` is by definition the quotient by the augmentation submodule.
+  Submodule.Quotient.subsingleton_iff
 
 /-- Restricting a representation along a monoid homomorphism shrinks its augmentation submodule. -/
 theorem coinvariantsKer_comp_le {G' : Type*} [Monoid G'] (ψ : G' →* G) :
