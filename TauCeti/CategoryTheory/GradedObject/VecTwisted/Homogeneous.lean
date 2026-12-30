@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Braided
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
@@ -20,7 +21,8 @@ unitors.
 On the lines `δ_g` the coherence isomorphisms become scalars: with `δ_g ⊗ δ_h ≅ δ_{gh}` and
 `𝟙_ ≅ δ_1` (`VecTwisted.tensorUnitIsoDelta`), the associator is multiplication by `ω(g, h, l)`
 (`VecTwisted.deltaTensorIso_hom_whiskerRight_comp`) and the unitors are the multiplications
-`δ_1 ⊗ δ_g ⟶ δ_g` and `δ_g ⊗ δ_1 ⟶ δ_g`. For the braiding of `Vec^ω_G` given by an abelian
+`δ_1 ⊗ δ_g ⟶ δ_g` and `δ_g ⊗ δ_1 ⟶ δ_g`. The `n`-th tensor power of `δ_g` is `δ_{g ^ n}`
+(`VecTwisted.tensorPowDeltaIso`). For the braiding of `Vec^ω_G` given by an abelian
 `3`-cocycle `(ω, c)`, the braiding of `x ⊗ y` is `c(i, j)` times `y ⊗ x`
 (`VecTwisted.braiding_hom_hom_tmul`), and on lines it is multiplication by `c(g, h)`
 (`VecTwisted.braiding_hom_comp_deltaTensorIso_hom`).
@@ -41,6 +43,8 @@ element of `Xᘁ` in degree `-j` (`VecTwisted.exists_homForm_rightDual_evaluatio
 * `TauCeti.VecTwisted.associator_hom_hom_tmul`, `TauCeti.VecTwisted.associator_inv_hom_tmul`: the
   twisted associator on homogeneous elements.
 * `TauCeti.VecTwisted.tensorUnitIsoDelta`: the isomorphism of the tensor unit with `δ_1`.
+* `TauCeti.VecTwisted.tensorPowDeltaIso`: the isomorphism of the `n`-th tensor power of `δ_g` with
+  `δ_{g ^ n}`.
 * `TauCeti.VecTwisted.deltaTensorIso_hom_whiskerRight_comp`: the associator on three lines `δ_g`.
 * `TauCeti.VecTwisted.braiding_hom_comp_deltaTensorIso_hom`: the braiding on two lines `δ_g`.
 * `TauCeti.VecTwisted.homForm`, `TauCeti.VecTwisted.homForm_ext`: the bilinear forms of a morphism
@@ -275,6 +279,24 @@ theorem tensorUnitIsoDelta_hom :
 @[simp]
 theorem tensorUnitIsoDelta_inv :
     (tensorUnitIsoDelta (R := R) (c := c)).inv = deltaHom _ 1 (unitCoeff.symm 1) := (rfl)
+
+/-- The `n`-th tensor power of the line `δ_g` is the line `δ_{g ^ n}`, by multiplication in `R`. -/
+def tensorPowDeltaIso (g : G) : (n : ℕ) → (tensorPow (delta (c := c) g) n ≅ delta (g ^ n))
+  | 0 => tensorUnitIsoDelta ≪≫ eqToIso (congrArg delta (pow_zero g).symm)
+  | n + 1 => whiskerLeftIso (delta g) (tensorPowDeltaIso g n) ≪≫ deltaTensorIso g (g ^ n) ≪≫
+      eqToIso (congrArg delta (pow_succ' g n).symm)
+
+/-- The zeroth tensor power of `δ_g` is identified with `δ_{g ^ 0}` as the unit with `δ_1`. -/
+@[simp]
+theorem tensorPowDeltaIso_zero (g : G) :
+    tensorPowDeltaIso (c := c) g 0 =
+      tensorUnitIsoDelta ≪≫ eqToIso (congrArg delta (pow_zero g).symm) := (rfl)
+
+/-- Recursive step of `VecTwisted.tensorPowDeltaIso`. -/
+theorem tensorPowDeltaIso_succ (g : G) (n : ℕ) :
+    tensorPowDeltaIso (c := c) g (n + 1) =
+      whiskerLeftIso (delta g) (tensorPowDeltaIso g n) ≪≫ deltaTensorIso g (g ^ n) ≪≫
+        eqToIso (congrArg delta (pow_succ' g n).symm) := (rfl)
 
 /-- The inverse of `VecTwisted.tensorUnitIsoDelta` sends `1` to the unit element. -/
 private theorem tensorUnitIsoDelta_inv_hom_gen :

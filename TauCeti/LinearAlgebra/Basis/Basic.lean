@@ -51,6 +51,10 @@ vectors indexed by `κ` are parametrized by their values on the vectors indexed 
   are the `m j`.
 * `Module.Basis.sum_smul_eq_sum_repr`: expanding a `Finset` linear combination `∑ j ∈ s, c j • u j`
   in a finite basis `b`.
+* `Module.Basis.repr_sum_smul_apply_of_injOn` and
+  `Module.Basis.repr_sum_smul_apply_eq_zero_of_notMem_image`: the coordinates of
+  `∑ j ∈ s, w j • b (f j)` are the `w j` at the indices `f j` with `j ∈ s` if `f` is injective on
+  `s`, and vanish outside the image of `s`.
 * `Module.Basis.map_sum_smul`: over a commutative semiring, expanding the image of a finite
   linear combination with the factors in matrix-vector product order.
 * `Module.Basis.comp_apply_eq_of_apply`: two compositions of linear maps agreeing on a basis agree
@@ -228,6 +232,27 @@ theorem repr_finsuppSum_smul_apply (b : Basis ι R M) (c : ι →₀ R) (f : ι 
   simp only [smul_smul]
   exact b.repr_finsetSum_smul_self_apply c.support (fun j ↦ c j * f j) fun hi ↦ by
     rw [Finsupp.notMem_support_iff.mp hi, zero_mul]
+
+/-- The coordinates of a combination `∑ j ∈ s, w j • b (f j)` of distinct basis vectors at the
+indices `f j` are its coefficients. For `f` the identity and `s` the whole index type this is
+`Module.Basis.repr_sum_self`. -/
+theorem repr_sum_smul_apply_of_injOn {κ : Type*} (b : Basis ι R M) {s : Finset κ} {f : κ → ι}
+    (hf : Set.InjOn f s) (w : κ → R) {k : κ} (hk : k ∈ s) :
+    b.repr (∑ j ∈ s, w j • b (f j)) (f k) = w k := by
+  rw [← b.coord_apply, map_sum, Finset.sum_eq_single_of_mem k hk]
+  · simp
+  · intro j hj hjk
+    simp [hf.ne hj hk hjk]
+
+/-- The coordinates of a combination `∑ j ∈ s, w j • b (f j)` of basis vectors vanish outside the
+image of `s` under `f`. -/
+theorem repr_sum_smul_apply_eq_zero_of_notMem_image {κ : Type*} (b : Basis ι R M) {s : Finset κ}
+    {f : κ → ι} (w : κ → R) {i : ι} (hi : i ∉ f '' s) :
+    b.repr (∑ j ∈ s, w j • b (f j)) i = 0 := by
+  rw [← b.coord_apply, map_sum]
+  refine Finset.sum_eq_zero fun j hj ↦ ?_
+  have : f j ≠ i := fun h ↦ hi ⟨j, hj, h⟩
+  simp [this]
 
 /-- Expanding a finite linear combination `∑ j ∈ s, c j • u j` in a finite basis `b`.
 The multiplication order holds over any (possibly noncommutative) semiring. -/

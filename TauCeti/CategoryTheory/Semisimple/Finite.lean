@@ -28,6 +28,9 @@ rings is needed.
 
 * `TauCeti.finite_simpleClasses_of_forall_simple_exists_hom_ne_zero`: a finite family receiving
   a nonzero morphism from every simple object forces finiteness of simple classes.
+* `CategoryTheory.ObjectProperty.finite_simpleClasses_inverseImage`: if a property holds for only
+  finitely many simple classes, so does its inverse image under a fully faithful functor which sends
+  simple objects to simple objects.
 * `CategoryTheory.Functor.finite_simpleClasses_of_faithful_leftAdjoint`: finiteness transfers
   along a faithful left adjoint between finite semisimple categories.
 
@@ -65,6 +68,22 @@ theorem finite_simpleClasses_of_forall_simple_exists_hom_ne_zero {ι : Type*} [F
     (fun _ _ h ↦ congrArg Subtype.val h)
 
 end TauCeti
+
+/-- Let `F` be a fully faithful functor which sends simple objects to simple objects. If a property
+`P` holds for only finitely many simple objects of the target up to isomorphism, then `P (F.obj S)`
+holds for only finitely many simple objects `S` of the source. -/
+theorem CategoryTheory.ObjectProperty.finite_simpleClasses_inverseImage {C D : Type*} [Category* C]
+    [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D] {P : ObjectProperty D}
+    [P.IsClosedUnderIsomorphisms] (hP : {S : TauCeti.SimpleClasses D | P S.repr}.Finite)
+    (F : C ⥤ D) [F.Full] [F.Faithful] (hF : ∀ (X : C) [Simple X], Simple (F.obj X)) :
+    {S : TauCeti.SimpleClasses C | P.inverseImage F S.repr}.Finite := by
+  have (S : TauCeti.SimpleClasses C) : Simple (F.obj S.repr) := hF S.repr
+  refine Set.Finite.of_injOn (f := fun S ↦ TauCeti.SimpleClasses.classOf (F.obj S.repr))
+    (fun S hS ↦ ?_) (fun S _ T _ h ↦ ?_) hP
+  · exact P.prop_of_iso (TauCeti.SimpleClasses.classOfReprIso (F.obj S.repr)).symm
+      ((P.prop_inverseImage_iff F _).1 hS)
+  · obtain ⟨e⟩ := (TauCeti.SimpleClasses.classOf_eq_iff_nonempty_iso _ _).1 h
+    exact (TauCeti.SimpleClasses.eq_iff_nonempty_iso S T).2 ⟨F.preimageIso e⟩
 
 namespace CategoryTheory.Functor
 

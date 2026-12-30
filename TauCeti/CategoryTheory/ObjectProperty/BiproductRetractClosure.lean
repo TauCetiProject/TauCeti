@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts.Retract
 import Mathlib.Basic.Finite.Sigma
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.ObjectProperty.Biproducts
+import TauCeti.CategoryTheory.Retract.Biproduct
 
 /-!
 # Retracts of finite biproducts of objects with a property
@@ -84,8 +85,7 @@ instance : P.biproductRetractClosure.IsClosedUnderFiniteProducts :=
     choose ι _ W hW r using fun j ↦ (P.biproductRetractClosure_iff_exists_finite).1 (hY j)
     exact (P.biproductRetractClosure_iff_exists_finite).2
       ⟨Σ j, ι j, inferInstance, fun p ↦ W p.1 p.2, fun p ↦ hW p.1 p.2,
-        ⟨Retract.trans
-          { i := biproduct.map fun j ↦ (r j).some.i, r := biproduct.map fun j ↦ (r j).some.r }
+        ⟨(Retract.mapBiproduct fun j ↦ (r j).some).trans
           (.ofIso (biproductBiproductIso (fun j ↦ ι j) W))⟩⟩
 
 variable {P}

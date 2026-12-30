@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Semisimple.GrothendieckRing
 public import TauCeti.CategoryTheory.Simple.Rigid
 import TauCeti.CategoryTheory.Monoidal.Preadditive.OfRigid
 import TauCeti.CategoryTheory.Monoidal.Rigid.Biproduct
+import TauCeti.CategoryTheory.Retract.Basic
 import TauCeti.CategoryTheory.Simple.Endomorphism
 
 /-!
@@ -85,6 +86,17 @@ open CategoryTheory CategoryTheory.Limits MonoidalCategory
 namespace TauCeti
 
 universe w w' v u
+
+/-- Right duality preserves simple constituents: if `U` is simple, `Y` is semisimple and both have
+right duals, a nonzero morphism `U ⟶ Y` gives a nonzero morphism `Uᘁ ⟶ Yᘁ`. -/
+theorem exists_nonzero_rightDual_of_nonzero_from_simple {C : Type*} [Category* C] [Preadditive C]
+    [HasKernels C] [MonoidalCategory C] {U Y : C} [HasRightDual U] [HasRightDual Y] [Simple U]
+    (hY : IsSemisimpleObject Y) {f : U ⟶ Y} (hf : f ≠ 0) : ∃ g : Uᘁ ⟶ Yᘁ, g ≠ 0 := by
+  obtain ⟨r⟩ := nonempty_retract_of_nonzero_from_simple hY hf
+  -- The mates of the two morphisms of `r` make `Uᘁ` a retract of `Yᘁ`.
+  let r' : Retract Uᘁ Yᘁ := ⟨r.rᘁ, r.iᘁ, by
+    rw [← comp_rightAdjointMate, r.retract, rightAdjointMate_id]⟩
+  exact ⟨r'.i, r'.i_ne_zero fun h ↦ Simple.not_isZero U (isZero_left_of_isZero_right h)⟩
 
 section DoubleDual
 
@@ -188,16 +200,6 @@ theorem exists_nonzero_to_tensor_rightDual_of_nonzero_from_simple {U X Y : C} [S
   refine ⟨tensorRightHomEquiv X Y Yᘁ U g, fun h ↦ hg ?_⟩
   rw [← (tensorRightHomEquiv X Y Yᘁ U).symm_apply_apply g, h]
   simp [tensorRightHomEquiv, h0]
-
-omit [MonoidalPreadditive C] in
-/-- Right duality preserves simple constituents: a nonzero morphism from a simple object `U` to
-`Y` gives a nonzero morphism `Uᘁ ⟶ Yᘁ`. -/
-theorem exists_nonzero_rightDual_of_nonzero_from_simple {U Y : C} [Simple U] {f : U ⟶ Y}
-    (hf : f ≠ 0) : ∃ g : Uᘁ ⟶ Yᘁ, g ≠ 0 := by
-  have := isSplitMono_of_nonzero_from_simple
-    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf
-  refine ⟨(retraction f)ᘁ, fun h ↦ CategoryTheory.id_ne_zero Uᘁ ?_⟩
-  rw [← rightAdjointMate_id, ← IsSplitMono.id f, comp_rightAdjointMate, h, zero_comp]
 
 end Constituents
 
