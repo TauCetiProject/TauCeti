@@ -42,10 +42,11 @@ instance isQuasicoherent_image {X : Scheme.{u}} {M N : X.Modules} (f : M ⟶ N)
   (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso (Abelian.imageIsoImage f)
     (isQuasicoherent_kernel (cokernel.π f))
 
-/-- Over an affine open, the image sheaf of a morphism of quasicoherent modules maps onto
-the range of the morphism on sections. -/
+/-- If the source and image are quasicoherent, the image inclusion on sections over an affine
+open has the same range as the original morphism. -/
 theorem Hom.range_image_ι_app {X : Scheme.{u}} {M N : X.Modules}
-    [M.IsQuasicoherent] [N.IsQuasicoherent] (f : M ⟶ N) {V : X.Opens} (hV : IsAffineOpen V) :
+    [M.IsQuasicoherent] (f : M ⟶ N) [(image f).IsQuasicoherent]
+    {V : X.Opens} (hV : IsAffineOpen V) :
     Set.range ((image.ι f).app V) = Set.range (f.app V) := by
   have hs := (factorThruImage f).app_surjective_of_epi_of_isAffineOpen V hV
   have hfac (s : Γ(M, V)) : (image.ι f).app V ((factorThruImage f).app V s) = f.app V s := by
