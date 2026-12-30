@@ -8,10 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Exponential
-import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isotropy
-import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.PresymplecticSlice
+import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Orbit
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
 import TauCeti.LinearAlgebra.Dual.SeparatingBasis
 import TauCeti.LinearAlgebra.Projection.Bijective
@@ -35,7 +35,7 @@ It is a local statement about the group `G`, not about its quotient `T`: the ima
 * Take a slice `s : ℂⁿ → P` at `x` for the locally free action of `K`, on which `G_x` rotates the
   coordinates with weights `β₁, …, βₙ ∈ 𝔤_x*`, and on which `μ` is the quadratic model
   `μ x - ½ Σₖ |zₖ|² βₖ` along `𝔤_x`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelSlice`).
+  (`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_weightModelSlice`).
 * An element of `G` which fixes the slice is `1`, since `G_x` acts faithfully on the tangent space
   of the orbifold
   (`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.eq_one_of_forall_mfderiv_smul_eq_add`). So
@@ -125,10 +125,10 @@ private theorem eq_one_of_eventually_smul_slice_eq (h : σ.IsToricOrbifoldPresen
   refine h.eq_one_of_forall_mfderiv_smul_eq_add hg0 fun w ↦ ?_
   obtain ⟨u, hu, v, rfl⟩ := hspan w
   obtain ⟨u', hu', hgu⟩ := h.exists_mem_ker_mfderiv_smul_eq_add_of_mem_ker hg0 hu
-  have hv := mfderiv_slice_weightRotation (IP := IP) (θ := 0)
-    (ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g (s 0))
-    (hg.mono fun z hz ↦ by simpa using hz.symm) v
-  rw [weightRotation_zero] at hv
+  have hv := congr($(Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp (J := IP) (f := s) (g := id)
+    (h := fun y ↦ g • y) (hg.mono fun _ hz ↦ hz.symm) rfl mdifferentiableAt_id
+    (ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g (s 0))) v)
+  rw [mfderiv_id] at hv
   exact ⟨u', hu', mfderiv_add_eq_add_add hgu hv.symm⟩
 
 omit [IP.Boundaryless] [FiniteDimensional ℝ EP] in
@@ -162,8 +162,14 @@ private theorem weightRotation_apply_eq_self_of_mfderiv_smul_eq
     (hv : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v = u + w)
     (hw : (mfderiv IP IP (fun y : P ↦ g • y) (s 0) w : EP) = w) : weightRotation θ v = v := by
   obtain ⟨u', hu', hgu⟩ := h.exists_mem_ker_mfderiv_smul_eq_add_of_mem_ker hg hu
-  have hrv := mfderiv_slice_weightRotation (IP := IP)
-    (ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g (s 0)) hgs v
+  have hrv : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0
+      (weightRotation θ v) = mfderiv IP IP (fun y : P ↦ g • y) (s 0)
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v) := by
+    have hd := congr($(Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp (J := IP) (f := s)
+      (g := weightRotation θ) (h := fun y ↦ g • y) hgs (map_zero _)
+      (weightRotation θ).mdifferentiableAt
+      (ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g (s 0))) v)
+    rwa [ContinuousLinearMap.mfderiv_eq] at hd
   have hsum : (mfderiv IP IP (fun y : P ↦ g • y) (s 0) (u + w) : EP) = (u + w : EP) + u' :=
     mfderiv_add_eq_add_add hgu hw
   refine sub_eq_zero.1 (eq_zero_of_mfderiv_slice_mem_ker hform ?_)
@@ -286,84 +292,6 @@ theorem coe_stabilizer_eq_image_mulInvariantExp (h : σ.IsToricOrbifoldPresentat
 
 /-! ### Exponential coordinates on the isotropy groups -/
 
-/-- **The weight normal form on a slice for the kernel**, from
-`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelSlice`: there are a slice `s` at `x` for the
-kernel of `π`, defined on a neighbourhood `U` of `0` in `ℂⁿ`, transverse to the null directions of
-`σ` and pulling `σ` back to the standard form at `0`, and weights `β` on the Lie algebra of `G_x`,
-such that `exp η` rotates the slice by the angles `βₖ(η)` and `μ` is `μ x - ½ Σₖ |zₖ|² βₖ` along the
-Lie algebra of `G_x`. -/
-private theorem exists_slice (h : σ.IsToricOrbifoldPresentation I π μ) (x : P)
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    (dA : Lie.EmbeddedLieSubgroupData I (stabilizer G x) F) :
-    letI := dA.chartedSpace
-    haveI := dA.lieGroup
-    ∃ (n : ℕ) (β : Fin n → StrongDual ℝ F)
-      (s : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) → P)
-      (U : Set (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))),
-      U ∈ 𝓝 0 ∧ s 0 = x ∧
-      MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 ∧
-      (∀ w : TangentSpace IP (s 0), ∃ u ∈ LinearMap.ker (σ.bilinFormAt (s 0)), ∃ v,
-        u + mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v = w) ∧
-      (∀ v w, σ.eval₂ (s 0)
-        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v)
-        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 w) =
-          stdSymplecticForm v w) ∧
-      (∀ᶠ y in 𝓝 x, ∃ z ∈ U, μ (s z) = μ y) ∧
-      ∀ η : F, (mulInvariantExp (I := 𝓘(ℝ, F)) (G := stabilizer G x) η = 1 →
-          ∀ k, ∃ m : ℤ, β k η = m * (2 * Real.pi)) ∧
-        ∀ z ∈ U, s (weightRotation (fun k ↦ β k η) z) =
-            mulInvariantExp (I := 𝓘(ℝ, F)) (G := stabilizer G x) η • s z ∧
-          μ (s z) (π.groupLieAlgebraMap I IT
-              ((stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I η)) =
-            μ x (π.groupLieAlgebraMap I IT
-              ((stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I η)) -
-              ∑ k, halfSqRadii z k * β k η := by
-  have := h.properSMul
-  -- The kernel `K` of `π`, a Lie group acting on `P`.
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) h.isClosed_ker
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have := d.contMDiffSMul (I'' := IP) (M := P)
-  let FK := (Lie.lieSubalgebraOfSubgroup (I := I) π.ker).toSubmodule
-  have : ContMDiffSMul 𝓘(ℝ, FK) IP 1 π.ker P := ContMDiffSMul.of_le (M := P) (m := ∞) (by simp)
-  -- The torus `G_x`.
-  have hA := h.isTorus_stabilizer x
-  have := hA.isMulCommutative
-  let _ := dA.chartedSpace
-  have := dA.lieGroup
-  have := dA.finiteDimensional
-  have := dA.contMDiffSMul (I'' := IP) (M := P)
-  have : CompactSpace (stabilizer G x) := isCompact_iff_compactSpace.1 hA.isCompact
-  obtain ⟨n, χ, β, r, s, hχ, hr, rfl, hloc, hs⟩ :=
-    (h.isEquivariantMomentMap.toIsMomentMap.comp_monoidHom (stabilizer G x).subtype
-      (dA.contMDiff_subtypeVal.mdifferentiableAt (by simp)) fun _ _ ↦ rfl).exists_weightModelSlice
-        𝓘(ℝ, FK) h.isClosed (h.ker_bilinFormAt_eq_orbitTangent d) (h.isotropy_ker_eq_bot d x)
-        (fun a ↦ h.mpullback_smul a) (fun a ↦ a.property)
-  have hU : IsOpen {z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) |
-    ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 < r ^ 2} := isOpen_lt (by fun_prop) continuous_const
-  have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈
-    {z | ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 < r ^ 2} := by simpa using pow_pos hr 2
-  have hs0 := ((contMDiffOn_of_contMDiffOn_smul_slice hloc.contMDiffOn).contMDiffAt
-    (hU.mem_nhds h0)).mdifferentiableAt (by simp)
-  refine ⟨n, β, s, _, hU.mem_nhds h0, rfl, hs0, fun w ↦ ?_, (hs 0 h0).2.1, ?_,
-    fun η ↦ ⟨fun hη k ↦ ?_, fun z hz ↦ ⟨?_, ((hs z hz).2.2 η).trans ?_⟩⟩⟩
-  · -- The null directions are the orbit directions of `K`.
-    exact h.exists_mem_ker_add_mfderiv_eq d hs0
-      ((hloc ⟨(1, 0), mem_univ _, h0⟩).isInvertible_mfderiv (by simp)).surjective w
-  · have hnhds := hloc.isLocalHomeomorphOn.map_nhds_eq (x := (1, 0)) ⟨mem_univ _, h0⟩
-    rw [← one_smul π.ker (s 0), ← hnhds, eventually_map]
-    filter_upwards [(continuous_snd.tendsto ((1 : π.ker), _)).eventually (hU.mem_nhds h0)]
-      with ⟨k, z⟩ hz
-    exact ⟨z, hz, (h.apply_smul_eq (k : G) (s z)).symm⟩
-  · simpa only [hη, map_one, eq_comm (a := (1 : Circle)), Circle.exp_eq_one] using hχ k η
-  · have harg := (congrArg weightRotation (funext fun k ↦ congrArg (fun u : Circle ↦ Complex.arg u)
-      (hχ k η))).trans (weightRotation_arg_circleExp fun k ↦ β k η)
-    exact harg ▸ (hs z hz).1 (mulInvariantExp (I := 𝓘(ℝ, F)) η)
-  · refine (congrArg (_ + ·) ((weightMomentMap_apply β z η).trans ?_)).trans
-      (sub_eq_add_neg _ _).symm
-    simp only [halfSqRadii_apply, Finset.mul_sum, ← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun k _ ↦ by ring
-
 /-- **A slice with its weights.** There are a slice `s` at `x` for the kernel of `π`, defined on a
 neighbourhood `U` of `0` in `ℂⁿ`, and linear forms `β` on the isotropy algebra `𝔤_x`, at most
 `dim 𝔤_x` of them nonzero, such that `exp ξ` rotates the slice by the angles `βₖ(ξ)` and the moment
@@ -383,12 +311,15 @@ private theorem exists_slice_weights (h : σ.IsToricOrbifoldPresentation I π μ
           μ (s z) (π.groupLieAlgebraMap I IT ξ) =
             μ x (π.groupLieAlgebraMap I IT ξ) - ∑ k, halfSqRadii z k * β k ξ := by
   have := h.properSMul
-  let dA := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I)
-    (ProperSMul.isCompact_stabilizer (G := G) x).isClosed
+  have hA := h.isTorus_stabilizer x
+  have := hA.isMulCommutative
+  let dA := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hA.isCompact.isClosed
   let _ := dA.chartedSpace
   have := dA.lieGroup
   obtain ⟨e, he⟩ := Lie.exists_linearEquiv_isotropy (I' := IP) x dA
-  obtain ⟨n, β, s, U, hU, rfl, hs0, hspan, hform, hnhds, hs⟩ := h.exists_slice x dA
+  obtain ⟨n, χ, β, s, U, -, hUo, h0, rfl, hsU, hspan, hform, hnhds, hχ, hs⟩ :=
+    h.exists_weightModelSlice hA.isCompact le_rfl dA
+  have hU := hUo.mem_nhds h0
   have hβ (k η) : ((β k).toLinearMap ∘ₗ e.symm.toLinearMap) (e η) = β k η :=
     congrArg (β k) (e.symm_apply_apply η)
   have hβ0 : {k | (β k).toLinearMap ∘ₗ e.symm.toLinearMap ≠ 0} = {k | β k ≠ 0} := by
@@ -396,16 +327,22 @@ private theorem exists_slice_weights (h : σ.IsToricOrbifoldPresentation I π μ
     refine not_congr ⟨fun hk ↦ ContinuousLinearMap.ext fun η ↦ ?_,
       fun hk ↦ LinearMap.ext fun ξ ↦ congr($hk (e.symm ξ))⟩
     exact (hβ k η).symm.trans congr($hk (e η))
-  refine ⟨n, fun k ↦ (β k).toLinearMap ∘ₗ e.symm.toLinearMap, s, U, hU, rfl, hs0.continuousAt,
-    hnhds, ?_, fun g hg ↦ h.eq_one_of_eventually_smul_slice_eq hspan (eventually_of_mem hU hg),
+  refine ⟨n, fun k ↦ (β k).toLinearMap ∘ₗ e.symm.toLinearMap, s, U, hU, rfl,
+    (hsU.contMDiffAt hU).continuousAt, hnhds, ?_,
+    fun g hg ↦ h.eq_one_of_eventually_smul_slice_eq hspan (eventually_of_mem hU hg),
     e.surjective.forall.2 fun η ↦ ?_⟩
   · rw [hβ0]
     refine h.ncard_setOf_weight_ne_zero_le hspan hform fun η ↦
       ⟨_, SetLike.coe_mem (mulInvariantExp (I := 𝓘(ℝ, _)) (G := stabilizer G (s 0)) η), ?_⟩
-    filter_upwards [hU] with z hz using ((hs η).2 z hz).1
+    filter_upwards [hU] with z hz using (hs z hz η).1
   · simp only [hβ]
     rw [← (he η).2, (he η).1]
-    exact ⟨fun hη ↦ (hs η).1 (Subtype.ext hη), (hs η).2⟩
+    refine ⟨fun hη k ↦ ?_, fun z hz ↦ ⟨(hs z hz η).1, (hs z hz η).2.trans ?_⟩⟩
+    · -- The characters `χₖ` are trivial at `exp η = 1`.
+      have hη' : mulInvariantExp (I := 𝓘(ℝ, _)) (G := stabilizer G (s 0)) η = 1 := Subtype.ext hη
+      simpa only [hη', map_one, eq_comm (a := (1 : Circle)), Circle.exp_eq_one] using hχ k η
+    · rw [weightMomentMap_eq_linearCombination_comp_halfSqRadii]
+      simp [Fintype.linearCombination_apply, sub_eq_add_neg]
 
 variable [CompactSpace (Quotient (orbitRel π.ker P))]
 

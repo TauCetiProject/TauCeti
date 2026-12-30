@@ -42,9 +42,6 @@ or connected.
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelSlice`: the weight normal form on a slice.
-* `TauCeti.mfderiv_slice_weightRotation`: a map from `ℂⁿ` which intertwines a rotation with a map
-  `f` near `0` has a differential at `0` which intertwines the rotation with the differential of
-  `f`.
 
 ## References
 
@@ -236,33 +233,3 @@ theorem IsMomentMap.exists_weightModelSlice [T2Space A] [CommGroup A] [LieGroup 
     rwa [c.apply_symm_apply (hB hz)] at h
 
 end TauCeti.SmoothTwoForm
-
-namespace TauCeti
-
-/-- If a map `s` from `ℂⁿ` intertwines near `0` the rotation by the angles `θ` with a map `f`, then
-its differential at `0` intertwines the rotation with the differential of `f`. -/
-theorem mfderiv_slice_weightRotation {EP HP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
-    [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} {P : Type*} [TopologicalSpace P]
-    [ChartedSpace HP P] {n : ℕ} {s : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) → P}
-    {f : P → P} (hf : MDifferentiableAt IP IP f (s 0)) {θ : Fin n → ℝ}
-    (hθ : ∀ᶠ z in 𝓝 0, s (weightRotation θ z) = f (s z))
-    (v : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
-    (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0
-      (weightRotation θ v) : EP) =
-    mfderiv IP IP f (s 0)
-      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v) := by
-  by_cases hs : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0
-  swap
-  · -- Both sides vanish when `s` is not differentiable at `0`.
-    rw [mfderiv_zero_of_not_mdifferentiableAt hs]
-    exact (map_zero (mfderiv IP IP f (s 0))).symm
-  have h1 := mfderiv_comp_apply_of_eq (I' := 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ
-    (Fin n))) (g := s) (f := weightRotation θ) (y := 0) (0 : EuclideanSpace ℝ (Fin n) ×
-    EuclideanSpace ℝ (Fin n)) hs (weightRotation θ).mdifferentiableAt (map_zero _) v
-  have h2 := mfderiv_comp_apply (g := f) (f := s) (0 : EuclideanSpace ℝ (Fin n) ×
-    EuclideanSpace ℝ (Fin n)) hf hs v
-  rw [ContinuousLinearMap.mfderiv_eq] at h1
-  exact h1.symm.trans
-    (congr($(Filter.EventuallyEq.mfderiv_eq (I := 𝓘(ℝ, _)) (I' := IP) hθ) v).trans h2)
-
-end TauCeti

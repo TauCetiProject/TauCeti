@@ -17,7 +17,8 @@ import Mathlib.LinearAlgebra.Pi
 
 Let `βₖ` be a finite family of linear forms on a vector space `V` which separates the points of `V`.
 Then `V` is finite-dimensional, and at least `dim V` of the forms are nonzero. If at most `dim V` of
-them are nonzero, then the nonzero ones are exactly the coordinates of a basis of `V`.
+them are nonzero, then the nonzero ones are exactly the coordinates of a basis of `V`. Further facts
+about bases and linear forms are in `TauCeti.LinearAlgebra.Dual.Basis`.
 
 ## Main statements
 

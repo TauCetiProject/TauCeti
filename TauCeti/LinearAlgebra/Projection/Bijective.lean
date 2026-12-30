@@ -13,7 +13,8 @@ import Mathlib.Tactic.Abel
 
 Let `M = A ⊕ V` be a decomposition of a module into complementary submodules. A linear map
 `f : W → M` which is injective and surjective modulo `A` agrees modulo `A` with a linear
-bijection of `W` onto `V`: its composite with the projection onto `V` along `A`.
+bijection of `W` onto `V`: its composite with the projection onto `V` along `A`. Further facts about
+these projections are in `TauCeti.LinearAlgebra.Projection`.
 
 ## Main statements
 
