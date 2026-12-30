@@ -8,8 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Points
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inclusion
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
+import TauCeti.Algebra.AlgebraicGroup.Product.Topology
 
 /-!
 # The C-group
@@ -35,6 +37,7 @@ C-group has a homomorphism `d` to `Kˣ`, whose kernel is the L-group of `G`.
 
 * `TauCeti.Langlands.CGroup`: the C-group.
 * `TauCeti.Langlands.CGroup.mk`: the element of the C-group given by `g ∈ G(K)` and `z ∈ Kˣ`.
+  It is continuous in `g` and `z` (`TauCeti.Langlands.CGroup.continuous_mk`).
 * `TauCeti.Langlands.CGroup.d`: the homomorphism from the C-group to `Kˣ`. It is continuous
   (`TauCeti.Langlands.CGroup.continuous_d`).
 * `TauCeti.Langlands.CGroup.ofLGroup`: the homomorphism from the L-group to the C-group.
@@ -103,6 +106,23 @@ theorem mk_apply (x : WithConv (H →ₐ[k] K) × Kˣ) :
     mk hε σ hσ K x =
       inl (CentralPushout.mk hε (toMultiplicativeZMod_surjective 2) (x.1, zpowersMulHom Kˣ x.2)) :=
   (rfl)
+
+/-- The element `[(g, z)]` depends continuously on `g` and `z`. -/
+theorem continuous_mk [TopologicalSpace K] [IsTopologicalSemiring K] [TopologicalSpace W] :
+    Continuous (mk hε σ hσ K) := by
+  have hz : Continuous fun x : WithConv (H →ₐ[k] K) × Kˣ ↦
+      (DiagonalizableGroup.pointsMulEquiv (R := k)).symm (zpowersMulHom Kˣ x.2) :=
+    continuous_iff_continuous_pointsMulEquiv_apply.mpr fun n ↦
+      (continuous_snd.zpow n.toAdd).congr fun x ↦ by
+        rw [MulEquiv.apply_symm_apply, zpowersMulHom_apply, Pi.pow_apply]
+  refine (SemidirectProduct.continuous_inl.comp <| (BialgHom.continuous_mapDomain (CentralPushout.ι hε
+    (toMultiplicativeZMod_surjective 2))).comp <|
+      (AffineGroup.Product.pointsContinuousMulEquiv k H _ K).symm.continuous.comp <|
+        continuous_fst.prodMk hz).congr fun x ↦ ?_
+  simp only [Function.comp_apply, mk_apply, CentralPushout.mk_apply,
+    ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass,
+    AffineGroup.Product.pointsContinuousMulEquiv_symm_apply,
+    AffineGroup.Product.pointsMulEquiv_symm_apply]
 
 /-- The component of `[(g, z)]` in `E(K)` is the class of `(g, z)`. -/
 @[simp]
