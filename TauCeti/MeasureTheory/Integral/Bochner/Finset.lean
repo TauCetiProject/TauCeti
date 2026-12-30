@@ -19,9 +19,10 @@ import TauCeti.Algebra.Order.BigOperators.Indicator
 Opposite integrals of integrable functions remain opposite after taking finite sums, the integral
 of `c - f` is `c` times the mass minus `∫ f`, and the integral of a real linear combination
 `∑ wᵢ Yᵢ` is the dot product of `w` with the vector of integrals, as is the mean of the affine
-error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure. Under a probability measure, a finite sum
-of integrable real functions bounded almost everywhere by `C` has its sum of integrals bounded by
-`C` (`MeasureTheory.sum_integral_le_of_ae_sum_le`).
+error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure. Under a finite measure, a finite sum of
+integrable real functions bounded almost everywhere by `C` has its sum of integrals bounded by `C`
+times the mass (`MeasureTheory.sum_integral_le_mul_measureReal_univ_of_ae_sum_le`), hence by `C`
+under a probability measure (`MeasureTheory.sum_integral_le_of_ae_sum_le`).
 Likewise the integral of a bilinear expression `F ⬝ᵥ (A *ᵥ G)` is `∑ᵢⱼ Aᵢⱼ ∫ Fᵢ Gⱼ`, and the
 expression stays integrable when `A` varies measurably with almost everywhere bounded entries.
 The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` is measurable, and under a finite
@@ -72,15 +73,23 @@ theorem sum_integral_const_sub {Ω ι E : Type*} [MeasurableSpace Ω] [NormedAdd
     rw [integral_const_sub (hX i hi), probReal_univ, one_smul]
   rw [Finset.sum_congr rfl hint, Finset.sum_sub_distrib, Finset.sum_const]
 
+/-- Under a finite measure, a finite sum of integrable real functions that is almost everywhere at
+most `C` has its sum of integrals at most `C * μ.real univ`. -/
+theorem sum_integral_le_mul_measureReal_univ_of_ae_sum_le {Ω ι : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {s : Finset ι} {f : ι → Ω → ℝ}
+    (hf : ∀ i ∈ s, Integrable (f i) μ) {C : ℝ} (hC : ∀ᵐ x ∂μ, ∑ i ∈ s, f i x ≤ C) :
+    ∑ i ∈ s, ∫ x, f i x ∂μ ≤ C * μ.real Set.univ := by
+  rw [← integral_finsetSum _ hf]
+  calc ∫ x, ∑ i ∈ s, f i x ∂μ ≤ ∫ _, C ∂μ :=
+        integral_mono_ae (integrable_finsetSum _ hf) (integrable_const C) hC
+    _ = C * μ.real Set.univ := by rw [integral_const, smul_eq_mul, mul_comm]
+
 /-- Under a probability measure, a finite sum of integrable real functions that is almost
 everywhere at most `C` has its sum of integrals at most `C`. -/
 theorem sum_integral_le_of_ae_sum_le {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {s : Finset ι} {f : ι → Ω → ℝ} (hf : ∀ i ∈ s, Integrable (f i) μ)
     {C : ℝ} (hC : ∀ᵐ x ∂μ, ∑ i ∈ s, f i x ≤ C) : ∑ i ∈ s, ∫ x, f i x ∂μ ≤ C := by
-  rw [← integral_finsetSum _ hf]
-  calc ∫ x, ∑ i ∈ s, f i x ∂μ ≤ ∫ _, C ∂μ :=
-        integral_mono_ae (integrable_finsetSum _ hf) (integrable_const C) hC
-    _ = C := by simp
+  simpa using sum_integral_le_mul_measureReal_univ_of_ae_sum_le hf hC
 
 /-- The integral of the linear combination `∑ wᵢ Yᵢ` of integrable `Yᵢ` is `w ⬝ᵥ (∫ Yᵢ)ᵢ`. -/
 theorem integral_sum_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}

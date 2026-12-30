@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecificLimits.Averaging
 public import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 
 /-!
 # The scalar noise lemma of stochastic approximation
@@ -181,14 +182,11 @@ private lemma exists_ae_tendsto_sum_range_truncStep_mul [IsFiniteMeasure P] (hα
   calc ∑ s ∈ range t, ∫ ω, (truncStep P ℱ α w k s ω * w s ω) ^ 2 ∂P
       ≤ ∑ s ∈ range t, k * ∫ ω, truncStep P ℱ α w k s ω ^ 2 ∂P :=
         sum_le_sum fun s _ ↦ integral_truncStep_mul_sq_le hα hw hw₂ k s
-    _ = k * ∫ ω, ∑ s ∈ range t, truncStep P ℱ α w k s ω ^ 2 ∂P := by
-        rw [← mul_sum, integral_finsetSum _ fun s _ ↦ integrable_truncStep_sq hα k s]
-    _ ≤ k * ∫ _, (k : ℝ) ∂P :=
-        mul_le_mul_of_nonneg_left (integral_mono (integrable_finsetSum _ fun s _ ↦
-          integrable_truncStep_sq hα k s) (integrable_const _) fun ω ↦ sum_truncStep_sq_le k t ω)
-          (Nat.cast_nonneg k)
-    _ = k * (k * P.real Set.univ) := by
-        rw [integral_const, smul_eq_mul, mul_comm (P.real Set.univ)]
+    _ = k * ∑ s ∈ range t, ∫ ω, truncStep P ℱ α w k s ω ^ 2 ∂P := by rw [mul_sum]
+    _ ≤ k * (k * P.real Set.univ) :=
+        mul_le_mul_of_nonneg_left (MeasureTheory.sum_integral_le_mul_measureReal_univ_of_ae_sum_le
+          (fun s _ ↦ integrable_truncStep_sq hα k s)
+          (ae_of_all _ fun ω ↦ sum_truncStep_sq_le k t ω)) (Nat.cast_nonneg k)
 
 /-- **Convergence of the noise series.** If the steps `α t` are adapted and almost surely
 square-summable, and the noise `w t` is an `ℱ (t + 1)`-measurable square-integrable martingale
