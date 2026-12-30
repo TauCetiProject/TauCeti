@@ -437,7 +437,7 @@ theorem two_pi_I_mul_inv_ovalMatrix_one_one (hm : 0 < m) (hm' : m < 1) :
 
 /-- At `m = 1/2` both moduli are `1/√2`. The second-kind half-integrals are
 `J = 2(K-E)` and `H = 2E`. -/
-theorem ovalMatrix_one_half :
+theorem ovalMatrix_inv_two :
     let K : ℂ := legendreK (√2)⁻¹
     let E : ℂ := legendreEc (√2)⁻¹
     ovalMatrix 2⁻¹ = !![2 * K, 4 * (K - E); 2 * I * K, 4 * I * E] := by
@@ -451,17 +451,17 @@ theorem ovalMatrix_one_half :
 
 /-- The determinant at the self-complementary parameter is `4πi`. -/
 @[simp]
-theorem det_ovalMatrix_one_half : (ovalMatrix 2⁻¹).det = 4 * π * I := by
+theorem det_ovalMatrix_inv_two : (ovalMatrix 2⁻¹).det = 4 * π * I := by
   rw [det_ovalMatrix (by norm_num) (by norm_num)]
   push_cast
   ring
 
 /-- Comparing the last inverse entry with the imaginary oval integral, instead of
 the real one, gives `-1/(4π)`. -/
-theorem inv_ovalMatrix_one_half_one_one_div_ovalMatrix_one_half_one_zero_eq_neg_one_div_four_pi :
+theorem inv_ovalMatrix_inv_two_one_one_div_ovalMatrix_inv_two_one_zero_eq_neg_one_div_four_pi :
     (ovalMatrix 2⁻¹)⁻¹ 1 1 / ovalMatrix 2⁻¹ 1 0 = ↑(-1 / (4 * π) : ℝ) := by
   have hk := legendreK_pos (k := (√2)⁻¹) (by norm_num)
-  rw [inv_ovalMatrix (by norm_num) (by norm_num), ovalMatrix_one_half]
+  rw [inv_ovalMatrix (by norm_num) (by norm_num), ovalMatrix_inv_two]
   simp only [Matrix.smul_apply, Matrix.of_apply, Matrix.cons_val_one, Matrix.cons_val_zero,
     Matrix.cons_val_fin_one, smul_eq_mul]
   push_cast
@@ -470,9 +470,9 @@ theorem inv_ovalMatrix_one_half_one_one_div_ovalMatrix_one_half_one_zero_eq_neg_
 
 /-- At `m = 1/2`, the ratio of the bottom-right inverse entry to the imaginary first-kind
 oval integral `ovalMatrix 2⁻¹ 1 0` is `-1/(4π)`, hence irrational. -/
-theorem inv_ovalMatrix_one_half_one_one_div_ovalMatrix_one_half_one_zero_ne_ratCast (q : ℚ) :
+theorem inv_ovalMatrix_inv_two_one_one_div_ovalMatrix_inv_two_one_zero_ne_ratCast (q : ℚ) :
     (ovalMatrix 2⁻¹)⁻¹ 1 1 / ovalMatrix 2⁻¹ 1 0 ≠ (q : ℂ) := by
-  rw [inv_ovalMatrix_one_half_one_one_div_ovalMatrix_one_half_one_zero_eq_neg_one_div_four_pi,
+  rw [inv_ovalMatrix_inv_two_one_one_div_ovalMatrix_inv_two_one_zero_eq_neg_one_div_four_pi,
     ← Complex.ofReal_ratCast, Ne, Complex.ofReal_inj]
   have h : Irrational (-1 / (4 * π)) := by
     rw [neg_div, one_div]
