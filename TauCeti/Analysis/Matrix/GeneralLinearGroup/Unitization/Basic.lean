@@ -331,6 +331,17 @@ theorem map_comp (ψ : B →⋆ₙₐ[ℂ] C) (φ : A →⋆ₙₐ[ℂ] B) :
     RingHom.ext fun x ↦ by simp [Unitization.starMap_comp]
   simp_rw [h]
 
+/-- The identity star homomorphism acts as the identity on the additive form of `K₁`. -/
+theorem toAdditive_map_id (x : Additive (UnitizationKOne ℂ A)) :
+    (map (.id ℂ A)).toAdditive x = x := by
+  simp
+
+/-- Functoriality of `K₁`, elementwise and for the additive form of the induced maps. -/
+theorem toAdditive_map_map (ψ : B →⋆ₙₐ[ℂ] C) (φ : A →⋆ₙₐ[ℂ] B)
+    (x : Additive (UnitizationKOne ℂ A)) :
+    (map ψ).toAdditive ((map φ).toAdditive x) = (map (ψ.comp φ)).toAdditive x := by
+  simp [map_comp]
+
 /-- A star isomorphism induces an isomorphism of `K₁`-groups. -/
 def mapEquiv (e : A ≃⋆ₐ[ℂ] B) : UnitizationKOne ℂ A ≃* UnitizationKOne ℂ B :=
   MonoidHom.toMulEquiv (map e.toNonUnitalStarAlgHom) (map e.symm.toNonUnitalStarAlgHom)

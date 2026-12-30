@@ -22,7 +22,7 @@ into `Fin N → Fin N → ℝ`. Then the coefficients `Aʲ' = P Aʲ P` and
 of `S.normalize` is the constant `1`.
 
 The inverse square root `P` has bounded derivatives by
-`ContDiff.exists_bound_iteratedFDeriv_sqrt_comp`, with the lower bound `λ • 1 ≤ A⁰` assumed and
+`TauCeti.exists_bound_iteratedFDeriv_sqrt_comp`, with the lower bound `λ • 1 ≤ A⁰` assumed and
 the upper bound given by the bound on the values of `A⁰`. The derivatives `∂ₜP` and `∂ⱼP` are
 the derivative of `P` applied to fixed vectors
 (`TauCeti.SymmetricHyperbolic.matDt_eq_fderiv_apply` and
@@ -67,10 +67,10 @@ private theorem invSqrtA0_mem_smoothBoundedDerivatives (S : LinearSystem n N)
       S.contDiff_invSqrtA0_apply hpos hA0 a b
   · obtain ⟨C, hC⟩ := exists_forall_norm_iteratedFDeriv_le_of_forall_exists (N := m)
       fun i _ ↦ hA0b i
-    obtain ⟨C', hC'⟩ := ContDiff.exists_bound_iteratedFDeriv_sqrt_comp
-      (contDiff_infty.1 hA0 m) hc (fun p ↦ hlower p.1 p.2) hC
+    obtain ⟨C', hC'⟩ := exists_bound_iteratedFDeriv_sqrt_comp (Fin N) ℝ hc C m
     refine ⟨C', fun p ↦ ?_⟩
-    simpa only [LinearSystem.invSqrtA0_def] using (hC' m le_rfl p).2
+    simpa only [LinearSystem.invSqrtA0_def] using
+      (hC' (contDiff_infty.1 hA0 m) (fun p ↦ hlower p.1 p.2) hC m le_rfl p).2
 
 /-- **The spatial coefficients of the normalized system are `C_b^∞`.** If `λ • 1 ≤ A⁰` for some
 `0 < λ` (as under symmetric hyperbolicity) and the coefficients `A⁰` and `Aʲ` are smooth with

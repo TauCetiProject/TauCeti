@@ -24,6 +24,8 @@ Over a separably closed field in which the prime `ℓ` is invertible, the level 
 ## Main results
 
 * `WeierstrassCurve.natCard_tateModuleLevel`: `E[ℓ ^ n]` has `(ℓ ^ n) ^ 2` elements.
+* `WeierstrassCurve.tateModule_proj_surjective`: every point of `E[ℓ ^ n]` is a component of a
+  point of `T_ℓ E`.
 * `WeierstrassCurve.nonempty_linearEquiv_tateModule`: `T_ℓ E ≃ ℤ_ℓ²`.
 * `WeierstrassCurve.free_tateModule`, `WeierstrassCurve.finite_tateModule`,
   `WeierstrassCurve.finrank_tateModule`: `T_ℓ E` is free and finitely generated of rank `2`.
@@ -63,6 +65,15 @@ theorem natCard_tateModuleLevel (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
     Nat.card (TateModuleLevel ℓ W.toAffine.Point n) = (ℓ ^ n) ^ 2 := by
   have h := W.natCard_torsionBy (n := ((ℓ ^ n : ℕ) : ℤ)) (by simpa using pow_ne_zero n hℓ)
   rwa [Int.natAbs_natCast] at h
+
+/-- Over a separably closed field in which `ℓ` is invertible, every point of `E[ℓ ^ n]` is the
+`n`-th component of a point of the Tate module `T_ℓ E`. -/
+theorem tateModule_proj_surjective [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
+    Function.Surjective (TateModule.proj (p := ℓ) (A := W.toAffine.Point) n) := by
+  refine TateModule.proj_surjective (TateModule.tateModuleTransition_surjective_of_natCard (r := 2)
+    (fun h ↦ hℓ (by rw [h, Nat.cast_zero])) fun k ↦ ?_) n
+  -- The count of `E[ℓ ^ k]` is stated with the classical decidable equality on `K`.
+  convert W.natCard_tateModuleLevel hℓ k
 
 variable [Fact ℓ.Prime]
 

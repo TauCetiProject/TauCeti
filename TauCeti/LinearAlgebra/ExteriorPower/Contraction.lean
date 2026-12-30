@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.ExteriorPower.Decomposable
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 import TauCeti.LinearAlgebra.Alternating.TopDegree
+import TauCeti.LinearAlgebra.Dimension.Free
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 
@@ -37,10 +38,6 @@ namespace exteriorPower
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [Module.Free R M]
 
-private theorem finite_of_finrank_two (hM : finrank R M = 2) : Module.Finite R M := by
-  nontriviality R
-  exact Module.finite_of_finrank_eq_succ hM
-
 private theorem volume_ιMulti_contract [Module.Finite R M]
     (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃ₗ[R] R)
     (f : Dual R M) (v : M) :
@@ -64,7 +61,7 @@ private theorem volume_ιMulti_contract [Module.Finite R M]
 /-- Contraction with `vol.symm 1` is the inverse of `x ↦ (v ↦ vol (v ∧ x))`. -/
 noncomputable def contractTwoEquiv (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃ₗ[R] R) :
     Dual R M ≃ₗ[R] M := by
-  have : Module.Finite R M := finite_of_finrank_two hM
+  have : Module.Finite R M := finite_of_finrank_pos_of_commRing (by simp [hM])
   let ω := -(vol.toLinearMap.compAlternatingMap (ιMulti R 2))
   have hu : ∃ b : Fin 2 → M, IsUnit (ω ![b 0, b 1]) := by
     rcases subsingleton_or_nontrivial R with h | h
@@ -80,7 +77,7 @@ noncomputable def contractTwoEquiv (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃�
 @[simp]
 theorem contractTwoEquiv_symm_apply (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃ₗ[R] R) (x v : M) :
     (contractTwoEquiv hM vol).symm x v = vol (ιMulti R 2 ![v, x]) := by
-  have : Module.Finite R M := finite_of_finrank_two hM
+  have : Module.Finite R M := finite_of_finrank_pos_of_commRing (by simp [hM])
   rw [contractTwoEquiv, LinearEquiv.symm_symm, AlternatingMap.dualEquivOfIsUnit_apply_apply,
     neg_apply, LinearMap.compAlternatingMap_apply, LinearEquiv.coe_toLinearMap,
     ιMulti_two_swap v x, map_neg, neg_neg]
@@ -101,7 +98,7 @@ a covector `f` to `f(b₀) b₁ - f(b₁) b₀`. In particular it sends the dual
 theorem contractTwoEquiv_exteriorPowerTopEquiv (hM : finrank R M = 2) (b : Basis (Fin 2) R M)
     (f : Dual R M) :
     contractTwoEquiv hM b.exteriorPowerTopEquiv f = f (b 0) • b 1 - f (b 1) • b 0 := by
-  have : Module.Finite R M := finite_of_finrank_two hM
+  have : Module.Finite R M := finite_of_finrank_pos_of_commRing (by simp [hM])
   rw [contractTwoEquiv_apply, b.contract_two_eq, LinearEquiv.apply_symm_apply, one_smul]
 
 /-- **Coordinates of the inverse volume contraction.** For the volume of a basis `b₀, b₁`, the
@@ -133,8 +130,8 @@ theorem map_contractTwoEquiv_dualMap (g : M ≃ₗ[R] N) (hM : finrank R M = 2)
     (hN : finrank R N = 2) (volM : ⋀[R]^2 M ≃ₗ[R] R) (volN : ⋀[R]^2 N ≃ₗ[R] R)
     (hvol : map 2 (g : M →ₗ[R] N) (volM.symm 1) = volN.symm 1) (f : Dual R N) :
     g (contractTwoEquiv hM volM (g.dualMap f)) = contractTwoEquiv hN volN f := by
-  have : Module.Finite R M := finite_of_finrank_two hM
-  have : Module.Finite R N := finite_of_finrank_two hN
+  have : Module.Finite R M := finite_of_finrank_pos_of_commRing (by simp [hM])
+  have : Module.Finite R N := finite_of_finrank_pos_of_commRing (by simp [hN])
   have hf : g.dualMap f = (g : M →ₗ[R] N).dualMap f := by
     ext x
     rw [LinearEquiv.dualMap_apply, LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap]
@@ -157,7 +154,7 @@ end Naturality
 theorem contractTwoEquiv_apply_of_volume_eq_smul (hM : finrank R M = 2)
     (vol vol' : ⋀[R]^2 M ≃ₗ[R] R) (c : R) (hc : vol'.symm 1 = c • vol.symm 1) (f : Dual R M) :
     contractTwoEquiv hM vol' f = c • contractTwoEquiv hM vol f := by
-  have : Module.Finite R M := finite_of_finrank_two hM
+  have : Module.Finite R M := finite_of_finrank_pos_of_commRing (by simp [hM])
   simp [contractTwoEquiv_apply, hc]
 
 /-- Multiplying the volume element by a unit multiplies inverse contraction by its inverse. -/

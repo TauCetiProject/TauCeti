@@ -7,11 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 
 /-!
-# The tower law for ranks over commutative rings
+# Finite rank and the tower law over commutative rings
+
+`Module.finite_of_finrank_pos_of_commRing` handles positive finite rank even for the trivial ring.
 
 Mathlib's `Module.finrank_mul_finrank` assumes the strong rank condition for both rings of the
 tower. A commutative ring satisfies it exactly when it is nontrivial, and the tower law also holds
@@ -22,6 +25,12 @@ for trivial rings, so over commutative rings no such hypothesis is needed
 public section
 
 namespace Module
+
+/-- A free module of positive finrank over a commutative ring is finite, even over the zero ring. -/
+theorem finite_of_finrank_pos_of_commRing {R M : Type*} [CommRing R] [AddCommMonoid M]
+    [Module R M] [Module.Free R M] (h : 0 < finrank R M) : Module.Finite R M := by
+  nontriviality R
+  exact finite_of_finrank_pos h
 
 /-- **Tower law over commutative rings.** If `S` is a free `R`-module and `M` is a free `S`-module,
 then `finrank R S * finrank S M = finrank R M`. Neither ring is assumed to be nontrivial. -/
