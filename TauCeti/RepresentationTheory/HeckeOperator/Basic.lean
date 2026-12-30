@@ -35,10 +35,11 @@ as the Hecke operator of its coset function `g ↦ ∑_{b ∈ g K} a(b)`
 (`Representation.asAlgebraHom_apply_eq_heckeOperator`); in particular the elements of the left
 ideal `𝔍_K` of coset function `0` act by `0`
 (`Representation.asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer`). The converse can be tested
-on the basis vector of the coset `K` itself in `A[G ⧸ K]`. Reindexing along a coset
-equivalence and an endomorphism matching scalar values and action on representatives transfers the
-operator unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`), in particular the
-operator of a left translate of `f` is the translate of the operator
+on the basis vector of the coset `K` itself in `A[G ⧸ K]`
+(`Subgroup.mem_cosetFunctionKer_iff_asAlgebraHom_ofMulAction_single_one_eq_zero`). Reindexing along
+a coset equivalence and an endomorphism matching scalar values and action on representatives
+transfers the operator unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`).
+In particular the operator of a left translate of `f` is the translate of the operator
 (`Representation.heckeOperator_apply_comp_inv_mul`), operators compose by
 convolution of the functions (`Representation.heckeOperator_heckeOperator`), Hecke operators pulled
 back along homomorphisms with commuting images on supports commute

@@ -36,8 +36,9 @@ its **coset function** is `a ⋆ 1_K = ∑_b c_b 1_{bK}`, the function
   of coset function `0` (`Submonoid.cosetFunctionHom_eq_zero_iff`), that is, `𝔄(Δ, K) ∩ 𝔍_K` for
   the left ideal `𝔍_K = Subgroup.cosetFunctionKer K A` (`Submonoid.ker_cosetFunctionHom`). These
   are exactly the representatives acting by `0` on the `K`-fixed vectors in every representation
-  over `A` whose carrier lies in the universe of `A[G]`. Over a commutative ring, the Hecke ring
-  is the quotient of `𝔄(Δ, K)` by this kernel
+  over `A` whose carrier lies in the universe of `A[G]`
+  (`Submonoid.cosetFunctionHom_eq_zero_iff_forall_apply_eq_zero_on_weightSpace`). Over a
+  commutative ring, the Hecke ring is the quotient of `𝔄(Δ, K)` by this kernel
   (`Submonoid.quotientKerCosetFunctionHomEquiv`).
 * For `a ∈ A[G]` and `a′ ∈ 𝔄(Δ, K)` with image `f`, the coset function of `a a′` is the right
   action `(a ⋆ 1_K) ∗ f` of `f` on the coset function of `a`
@@ -83,7 +84,8 @@ cosets, which is Shimura's multiplicity (`HeckeCoset.sum_indicator_mul`).
   elements with a given coset function.
 * `Submonoid.ker_cosetFunctionHom`: the kernel is `𝔄(Δ, K) ∩ 𝔍_K`.
 * `Submonoid.cosetFunctionHom_eq_zero_iff_forall_apply_eq_zero_on_weightSpace`: a representative
-  maps to `0` in the Hecke ring of a Hecke pair precisely when it kills those fixed vectors.
+  maps to `0` in the Hecke ring of a Hecke pair precisely when it annihilates the `K`-fixed
+  vectors in every representation over `A` whose carrier lies in the universe of `A[G]`.
 * `MonoidAlgebra.mapDomain_coeff_mul_apply_cosetFunctionHom`: the product formula
   `(a a′) ⋆ 1_K = (a ⋆ 1_K) ∗ f` for `a′ ∈ 𝔄(Δ, K)` with image `f`.
 * `Representation.asAlgebraHom_apply_eq_heckeOperator_cosetFunctionHom`,
