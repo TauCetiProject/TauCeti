@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Exponential
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
+import TauCeti.LinearAlgebra.Matrix.Pauli.Conjugation
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Distributions.Exponential.Basic
@@ -152,26 +153,20 @@ theorem hasLaw_add_sub_div_sqrt_two_properComplexGaussianScalar :
     HasLaw (fun z : Fin 2 → ℂ ↦ ![(z 0 + z 1) / ↑(√2), (z 0 - z 1) / ↑(√2)])
       (Measure.pi fun _ : Fin 2 ↦ properComplexGaussianScalar)
       (Measure.pi fun _ : Fin 2 ↦ properComplexGaussianScalar) := by
-  let c : ℂ := (↑(√2) : ℂ)⁻¹
-  let H : Matrix (Fin 2) (Fin 2) ℂ := !![c, c; c, -c]
-  have hc : c * c = 1 / 2 := by
-    unfold c
-    rw [← sq, inv_pow, ← Complex.ofReal_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-    simp
-  have hH : H * Hᴴ = 1 := by
-    have hc' : starRingEnd ℂ c = c := by simp [c]
-    apply Matrix.ext
-    intro i j
-    fin_cases i <;> fin_cases j <;>
-      norm_num [H, Matrix.mul_apply, Fin.sum_univ_two, hc', hc, Matrix.one_apply]
-  have hU : HasLaw (fun z ↦ H *ᵥ z) (Measure.pi fun _ ↦ properComplexGaussianScalar)
+  have hH : pauliHadamard.IsHermitian := by
+    rw [pauliHadamard_def]
+    exact (isHermitian_pauli _).smul (star_trivial _)
+  have hU : HasLaw (fun z ↦ pauliHadamard *ᵥ z)
+      (Measure.pi fun _ ↦ properComplexGaussianScalar)
       (Measure.pi fun _ ↦ properComplexGaussianScalar) :=
     ⟨(continuous_const.matrix_mulVec continuous_id).aemeasurable,
-      map_mulVec_pi_properComplexGaussianScalar_of_mul_conjTranspose_eq_one H hH⟩
+      map_mulVec_pi_properComplexGaussianScalar_of_mul_conjTranspose_eq_one pauliHadamard
+        (by rw [hH.eq, pauliHadamard_mul_self])⟩
   refine hU.congr (.of_forall fun z ↦ ?_)
   funext i
   fin_cases i <;>
-    simp [H, Matrix.mulVec, dotProduct, Fin.sum_univ_two, c, div_eq_mul_inv] <;> ring
+    simp [pauliHadamard_def, pauli_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      Complex.real_smul, div_eq_mul_inv] <;> ring
 
 /-- The squared moduli of the sum and difference of independent standard circular Gaussians
 are independent exponentials of rate `1 / 2`. -/
