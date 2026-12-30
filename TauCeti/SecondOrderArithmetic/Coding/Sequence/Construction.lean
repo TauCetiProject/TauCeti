@@ -188,13 +188,9 @@ theorem existsUnique_prefix_of_isSeqCode (hB : M ⊨ basicAxioms) (hI : M ⊨ si
   have huniqS : ∀ i : N, lt i r → ∃! j : N, pair i j ∈ S := fun i hi =>
     (existsUnique_congr fun j => (hmemS i j).symm).mp
       (hs.existsUnique_seqAt hB hI0 (lt_of_lt_of_le hB hI0 hi hrl))
-  obtain ⟨s', ⟨hs', hagree'⟩, -⟩ := existsUnique_seqCode hB hI hCA r S huniqS
-  have hpref : IsSeqPrefix s' s := (isSeqPrefix_iff_of_isSeqCode hB hI0 hs' hs).mpr
-    ⟨hrl, fun i j hi => (hagree' i j hi).trans (hmemS i j)⟩
-  refine ⟨s', ⟨hs', hpref⟩, fun s'' ⟨hs'', hpref''⟩ => ?_⟩
-  have heq' := ((isSeqPrefix_iff_of_isSeqCode hB hI0 hs' hs).mp hpref).2
-  have heq'' := ((isSeqPrefix_iff_of_isSeqCode hB hI0 hs'' hs).mp hpref'').2
-  exact hs''.ext hB hI0 hs' fun i j hi => (heq'' i j hi).trans (heq' i j hi).symm
+  refine (existsUnique_congr fun s' => and_congr_right fun hs' => ?_).mp
+    (existsUnique_seqCode hB hI hCA r S huniqS)
+  simp only [isSeqPrefix_iff_of_isSeqCode hB hI0 hs' hs, hrl, true_and, hmemS]
 
 /-- Every coded sequence of length `l + 1` arises by extending a unique predecessor sequence of
 length `l` by a unique last entry. -/

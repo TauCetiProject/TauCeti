@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Subsystems.Basic
+import Mathlib.Algebra.Order.Monoid.Canonical.Basic
 
 /-!
 # Elementary arithmetic in models of `RCA₀`
@@ -451,15 +452,6 @@ theorem le_iff_exists_add {x y : N} : le x y ↔ ∃ k, y = add x k := by
     exact ⟨add k one, by rw [hk, add_add_one hB]⟩
   · exact ⟨zero, (add_zero hB x).symm⟩
 
-/-- An element strictly below `a + b` either lies below `a` or has the form `a + k` with
-`k < b`. -/
-theorem lt_or_exists_add_of_lt_add {i a b : N} (h : lt i (add a b)) :
-    lt i a ∨ ∃ k, lt k b ∧ i = add a k := by
-  by_cases hlt : lt i a
-  · exact .inl hlt
-  · obtain ⟨k, rfl⟩ := (le_iff_exists_add hB hI).mp ((not_lt hB hI).mp hlt)
-    exact .inr ⟨k, (add_lt_add_iff_left hB hI).mp h, rfl⟩
-
 /-- Multiplication on the right by a positive element preserves `<`. -/
 theorem mul_lt_mul_of_pos_right {x y z : N} (h : lt x y) (hz : lt zero z) :
     lt (mul x z) (mul y z) := by
@@ -663,6 +655,18 @@ theorem canonicallyOrderedAdd :
       le_self_add := fun a b => by
         rw [← L2.le_iff, ← L2.add_eq]
         exact le_add_right hB hI a b }
+
+/-- An element strictly below `a + b` either lies below `a` or has the form `a + k` with
+`k < b`. -/
+theorem lt_or_exists_add_of_lt_add {i a b : N} (h : lt i (add a b)) :
+    lt i a ∨ ∃ k, lt k b ∧ i = add a k := by
+  let := commSemiring hB hI
+  let := linearOrder hB hI
+  have := isStrictOrderedRing hB hI
+  have := canonicallyOrderedAdd hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  have h' : i < a + b := by rwa [← L2.lt_iff, ← L2.add_eq]
+  simpa only [L2.lt_iff, L2.add_eq] using lt_add_iff_lt_left_or_exists_lt.mp h'
 
 end Instances
 
