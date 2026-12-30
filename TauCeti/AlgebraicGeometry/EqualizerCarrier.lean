@@ -42,10 +42,10 @@ they differ.
 * `TauCeti.AlgebraicGeometry.exists_opens_ι_comp_left_eq`: if the equalizer of `a` and `b` is open,
   they agree on a neighbourhood of each of its points.
 * `TauCeti.AlgebraicGeometry.surjective_fiberSubsetOpen_equalizer_ι_comp_snd`: for a universally
-  closed and universally injective morphism `Z ⟶ S`, such as a closed immersion, and a surjective
-  morphism `X ⟶ S`, the locus in `X ×_S T` where a surjection `X ×_S Z ⟶ P` and a morphism
-  `T ×_S Z ⟶ P` agree over `Z` surjects onto `T`, if the two agree on an open subscheme of
-  `X ×_S T ×_S Z`.
+  closed and universally injective morphism `B ⟶ S`, such as a closed immersion, and a surjective
+  morphism `X ⟶ S`, the locus in `X ×_S T` where a surjection `X ×_S B ⟶ P` and a morphism
+  `T ×_S B ⟶ P` agree over `B` surjects onto `T`, if the locus in `X ×_S T ×_S B` where the two
+  agree is open. This holds for example if `P` is unramified and locally of finite type over `B`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_comp_iff`: the equalizer of `y ≫ a` and `y ≫ b`
   is empty exactly when the image of `y` misses the equalizer of `a` and `b`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_iff_of_isPullback`: viewing points of a base
@@ -139,12 +139,12 @@ theorem exists_opens_ι_comp_left_eq (a b : Y ⟶ W) [IsOpenImmersion (equalizer
   rw [← cancel_epi (equalizer.ι a b).left.isoOpensRange.hom]
   simpa using congrArg (·.left) (equalizer.condition a b)
 
-/-- **The locus where two points agree over `Z` is surjective.** Let `i : Z ⟶ S` be universally
+/-- **The locus where two points agree over `B` surjects onto `T`.** Let `i : B ⟶ S` be universally
 closed and universally injective, for instance a closed immersion. Let `X ⟶ S` be surjective,
-`q : X ×_S Z ⟶ P` a surjective morphism over `Z` and `ξ : T ×_S Z ⟶ P` any morphism over `Z`.
-Suppose that the locus in `X ×_S T ×_S Z` where `q` and `ξ` agree is open, for instance because `P`
-is unramified and locally of finite type over `Z`. The points of `X ×_S T` all of whose preimages in
-`X ×_S T ×_S Z` lie in this locus form an open subscheme, and it surjects onto `T`. -/
+`q : X ×_S B ⟶ P` a surjective morphism over `B` and `ξ : T ×_S B ⟶ P` any morphism over `B`.
+Suppose that the locus in `X ×_S T ×_S B` where `q` and `ξ` agree is open, for instance because `P`
+is unramified and locally of finite type over `B`. The points of `X ×_S T` all of whose preimages in
+`X ×_S T ×_S B` lie in this locus form an open subscheme, and it surjects onto `T`. -/
 theorem surjective_fiberSubsetOpen_equalizer_ι_comp_snd {B : Scheme.{u}} (i : B ⟶ S)
     [UniversallyClosed i] [UniversallyInjective i] {X T : Over S} [Surjective X.hom] {P : Over B}
     (q : (Over.pullback i).obj X ⟶ P) [Surjective q.left] (ξ : (Over.pullback i).obj T ⟶ P)
@@ -163,7 +163,7 @@ theorem surjective_fiberSubsetOpen_equalizer_ι_comp_snd {B : Scheme.{u}} (i : B
   have hinj : UniversallyInjective (pullback.fst (X ⊗ T).hom i) :=
     MorphismProperty.of_isPullback (IsPullback.of_hasPullback (X ⊗ T).hom i).flip ‹_›
   by_cases ht : t ∈ Set.range (pullback.fst T.hom i)
-  · -- Over a point `z` of `T ×_S Z`, choose a point `e` of the fibre product of `q` and `ξ`.
+  · -- Over a point `z` of `T ×_S B`, choose a point `e` of the fibre product of `q` and `ξ`.
     obtain ⟨z, rfl⟩ := ht
     obtain ⟨e, rfl⟩ := (MorphismProperty.leftPullbackSnd_left (P := @Surjective) q ξ ‹_›).surj z
     let m : Over.leftPullback q ξ ⟶ F.obj (X ⊗ T) :=
@@ -182,7 +182,7 @@ theorem surjective_fiberSubsetOpen_equalizer_ι_comp_snd {B : Scheme.{u}} (i : B
         rw [← Scheme.Hom.comp_apply, ← Over.comp_left, equalizer.lift_ι]⟩
     · rw [← Scheme.Hom.comp_apply, ← hw, Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply m.left,
         ← Over.comp_left, hm₂]
-  · -- Away from `Z`, any point of `X ×_S T` over `t` will do.
+  · -- Away from `B`, any point of `X ×_S T` over `t` will do.
     obtain ⟨w, rfl⟩ := (pullback.snd X.hom T.hom).surjective t
     refine ⟨w, (Scheme.Hom.mem_fiberSubsetOpen _ _ _).2 fun z hz ↦ (ht ?_).elim, by
       rw [Over.snd_left]⟩
