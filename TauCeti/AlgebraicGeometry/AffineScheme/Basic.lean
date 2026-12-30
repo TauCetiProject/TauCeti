@@ -14,6 +14,7 @@ public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
 public import TauCeti.AlgebraicGeometry.Restrict
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Scheme.AffineChart
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 import TauCeti.RingTheory.Ideal.Maps
@@ -38,9 +39,11 @@ Morphisms into an affine scheme, or more generally a quasi-affine one, are deter
 effect on global sections. So if
 `j : P ⟶ Q` induces an isomorphism on global sections, as `X ⟶ Spec Γ(X, ⊤)` does, every morphism
 from `P` to an affine scheme extends uniquely along `j`
-(`AlgebraicGeometry.Scheme.Hom.precompEquivOfIsIsoAppTop`). Hence, over an affine base `S`, base
-change along `j : T ⟶ S` is bijective on morphisms `Y ⟶ Y'` into an affine `Y'` whenever it does
-not change the global sections of `Y`.
+(`AlgebraicGeometry.Scheme.Hom.precompEquivOfIsIsoAppTop`). If `j` is surjective, this holds for
+morphisms to every open subscheme of an affine scheme
+(`AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isOpenImmersion`). Over an affine base
+`S`, base change along `j : T ⟶ S` is bijective on morphisms `Y ⟶ Y'` into an affine `Y'` whenever
+it does not change the global sections of `Y`.
 
 It also shows that for a compatible tower `R → B ↪ R_a`, localizing `B` at `a` gives `R_a`,
 so `Spec B ⟶ Spec R` is an isomorphism over the basic open `D(a)`. The map from `R` need not
@@ -306,6 +309,23 @@ theorem Scheme.Hom.comp_precompEquivOfIsIsoAppTop_symm_apply {P Q : Scheme.{u}} 
     [IsIso j.appTop] (Z : Scheme.{u}) [IsAffine Z] (f : P ⟶ Z) :
     j ≫ (j.precompEquivOfIsIsoAppTop Z).symm f = f :=
   (j.precompEquivOfIsIsoAppTop Z).apply_symm_apply f
+
+/-- **Extension of morphisms to an open subscheme of an affine scheme.** If `j : P ⟶ Q` is
+surjective and an isomorphism on global sections, and `Z` has an open immersion into an affine
+scheme `A`, then every morphism `P ⟶ Z` extends uniquely along `j`. -/
+theorem Scheme.Hom.existsUnique_comp_eq_of_isOpenImmersion {P Q Z A : Scheme.{u}} (j : P ⟶ Q)
+    [Surjective j] [IsIso j.appTop] [IsAffine A] (i : Z ⟶ A) [IsOpenImmersion i] (f : P ⟶ Z) :
+    ∃! g : Q ⟶ Z, j ≫ g = f := by
+  -- The composite of `f` with the open immersion of `Z` in `A` extends.
+  let g := (j.precompEquivOfIsIsoAppTop A).symm (f ≫ i)
+  have hg : j ≫ g = f ≫ i := j.comp_precompEquivOfIsIsoAppTop_symm_apply _ _
+  have hr : Set.range g ⊆ Set.range i := by
+    rw [← range_eq_range_of_surjective _ g j hg]
+    exact Scheme.Hom.range_comp_subset_range _ _
+  refine ⟨IsOpenImmersion.lift i g hr, (cancel_mono i).mp ?_, fun g' (hg' : j ≫ g' = f) ↦
+    IsOpenImmersion.lift_uniq i g hr g' (j.eq_of_comp_eq_of_mono_appTop ?_)⟩
+  · rw [Category.assoc, IsOpenImmersion.lift_fac, hg]
+  · rw [← Category.assoc, hg', hg]
 
 /-- Morphisms into a quasi-affine scheme are determined by their effect on global sections. -/
 theorem ext_of_isQuasiAffine {X Y : Scheme.{u}} [Y.IsQuasiAffine] {f g : X ⟶ Y}

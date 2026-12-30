@@ -35,6 +35,10 @@ The range of a composite `g ≫ x` lies in the range of `x`
 an open immersion `f` and are dense in it lift to points of the source that are dense there
 (`AlgebraicGeometry.Scheme.Hom.dense_iUnion_range_lift`).
 
+The base change of a morphism `f` along an open immersion `g` is an isomorphism on functions over an
+open `V` when `f` is one over the image of `V` under `g`
+(`CategoryTheory.IsPullback.isIso_app_of_isOpenImmersion`).
+
 Changing the second factor of a fibre product by an open immersion induces an open immersion
 (`AlgebraicGeometry.isOpenImmersion_pullback_mapSnd`).
 
@@ -78,6 +82,22 @@ lemma preimage_opensRange_of_isPullback {P X Y S : Scheme.{u}}
     [IsOpenImmersion g] [IsOpenImmersion g'] (h : IsPullback c g' g b) :
     b ⁻¹ᵁ g.opensRange = g'.opensRange := by
   simpa using (IsOpenImmersion.image_preimage_eq_preimage_image_of_isPullback h ⊤).symm
+
+/-- The base change `π` of `f` along an open immersion `g` is an isomorphism on functions over an
+open `V` when `f` is one over the image of `V` under `g`. No finiteness condition on `f` is
+needed. -/
+theorem _root_.CategoryTheory.IsPullback.isIso_app_of_isOpenImmersion {P X Y Z : Scheme.{u}}
+    {p : P ⟶ X} {π : P ⟶ Z} {f : X ⟶ Y} {g : Z ⟶ Y} (H : IsPullback p π f g) [IsOpenImmersion g]
+    (V : Z.Opens) (h : IsIso (f.app (g ''ᵁ V))) : IsIso (π.app V) := by
+  have : IsOpenImmersion p := MorphismProperty.of_isPullback H.flip ‹_›
+  rw [← g.preimage_image_eq V]
+  have hV : IsIso ((π ≫ g).app (g ''ᵁ V)) := by
+    rw [← H.w, Hom.comp_app]
+    exact h.comp_isIso' (p.isIso_app _ (by
+      rw [← preimage_opensRange_of_isPullback H.flip]
+      exact f.preimage_mono (g.image_le_opensRange V)))
+  rw [Hom.comp_app] at hV
+  exact (isIso_comp_left_iff _ _).mp hV
 
 /-- For an open immersion `j : U ⟶ X`, the stalk of `U` at `u` is a unique factorization monoid
 whenever the stalk of `X` at `j u` is. -/
