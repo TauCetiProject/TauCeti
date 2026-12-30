@@ -222,7 +222,7 @@ theorem latticeIndex_zero_two :
 
 /-- Without affine independence, the index of a subset need not divide the index of the set: there
 are finite sets `t ⊆ s` of lattice points in `ℝ` such that the index of `t` does not divide that of
-`s`. The proof uses `s = {0, 1, 2}` and `t = {0, 2}`. -/
+`s`. For example, `{0, 1, 2}` has index `1` and its subset `{0, 2}` has index `2`. -/
 theorem exists_subset_not_latticeIndex_dvd : ∃ s t : Finset (Fin 1 → ℝ), t ⊆ s ∧
     (s : Set (Fin 1 → ℝ)) ⊆ span ℤ (Set.range (Pi.basisFun ℝ (Fin 1))) ∧
     ¬ (span ℤ (Set.range (Pi.basisFun ℝ (Fin 1)))).latticeIndex t ∣
@@ -234,10 +234,11 @@ theorem exists_subset_not_latticeIndex_dvd : ∃ s t : Finset (Fin 1 → ℝ), t
     norm_num
 
 /-- **Reeve's tetrahedron** with vertices `(0, 0, 0)`, `(1, 0, 0)`, `(0, 1, 0)`, `(1, 1, 2)` has
-index `2`. The proof uses the parity of the third coordinate. -/
+index `2`. -/
 theorem latticeIndex_tetrahedron :
     (span ℤ (Set.range (Pi.basisFun ℝ (Fin 3)))).latticeIndex
       {![0, 0, 0], ![1, 0, 0], ![0, 1, 0], ![1, 1, 2]} = 2 := by
+  -- An integer vector lies in the edge lattice if and only if its third coordinate is even.
   rw [latticeIndex_span_int_basisFun_eq_natCard
     (t := {![0, 0, 0], ![1, 0, 0], ![0, 1, 0], ![1, 1, 2]}) ?_
     ((Int.castAddHom (ZMod 2)).comp (Pi.evalAddMonoidHom _ 2)) ?_ (fun z _ hz2 ↦ ?_) fun g ↦ ?_,
