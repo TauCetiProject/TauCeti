@@ -13,7 +13,7 @@ public import Mathlib.CategoryTheory.Limits.IsLimit
 
 Let `X` receive compatible maps from a sequence `A 0 ⟶ A 1 ⟶ ⋯`. This file gives a criterion for a
 map `f : X ⟶ Y` to be an isomorphism, when the sequence is isomorphic to a functor `F : ℕ ⥤ C` with
-a known colimit (`CategoryTheory.Limits.isIso_of_isColimit_nat`). The object `X` need not be given
+a known colimit (`CategoryTheory.Limits.IsColimit.isIso_of_nat`). The object `X` need not be given
 as a colimit: it is enough that the maps `A n ⟶ X` determine the endomorphisms of `X`. The
 isomorphism of sequences is given by its components, which only have to commute with the maps from
 each stage to the next.
@@ -21,12 +21,12 @@ each stage to the next.
 
 public section
 
-namespace CategoryTheory.Limits
+namespace CategoryTheory.Limits.IsColimit
 
 /-- Let `X` receive compatible maps `t n` from a sequence `A 0 ⟶ A 1 ⟶ ⋯` which determine the
 endomorphisms of `X`, and let the sequence be isomorphic to one with colimit `c`. A map `f : X ⟶ Y`
 is an isomorphism if it restricts on each `A n` to the leg of `c` followed by an isomorphism `q`. -/
-theorem isIso_of_isColimit_nat {C : Type*} [Category* C] {F : ℕ ⥤ C} {c : Cocone F}
+theorem isIso_of_nat {C : Type*} [Category* C] {F : ℕ ⥤ C} {c : Cocone F}
     (hc : IsColimit c) {A : ℕ → C} (a : ∀ n, A n ⟶ A (n + 1)) {X Y : C} (t : ∀ n, A n ⟶ X)
     (ht : ∀ n, a n ≫ t (n + 1) = t n)
     (hext : ∀ {g h : X ⟶ X}, (∀ n, t n ≫ g = t n ≫ h) → g = h) (e : ∀ n, A n ≅ F.obj n)
@@ -43,4 +43,4 @@ theorem isIso_of_isColimit_nat {C : Type*} [Category* C] {F : ℕ ⥤ C} {c : Co
   · rw [Category.assoc, Iso.inv_comp_eq, Category.comp_id]
     exact hc.hom_ext fun n ↦ by rw [reassoc_of% hd, hf, Iso.inv_hom_id_assoc]
 
-end CategoryTheory.Limits
+end CategoryTheory.Limits.IsColimit

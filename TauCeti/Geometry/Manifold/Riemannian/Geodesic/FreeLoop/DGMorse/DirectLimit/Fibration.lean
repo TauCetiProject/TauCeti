@@ -273,10 +273,9 @@ theorem isIso_fibrationHomologyMap (hp : ∀ z, p z ∈ pathComponent γ₀) :
       ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology m :=
     isoOfQuasiIsoAt ((normalizedCubicalChainComplex k).map
       (TopCat.ofHom (MooreReplacement.proj p))) m
-  refine isIso_of_isColimit_nat
-    (isColimitMapCoconeCubicalHomologyPullbackCyclicDiscreteEnergyCocone hr m
+  refine (isColimitMapCoconeCubicalHomologyPullbackCyclicDiscreteEnergyCocone hr m
       S.sqrt_two_mul_cutoff_lt S.cutoff_pos
-      (serreFibrations_cyclicDiscreteEnergyCoconeEndpoint hr _ p) k)
+      (serreFibrations_cyclicDiscreteEnergyCoconeEndpoint hr _ p) k).isIso_of_nat
     _ (fun n ↦ (S.toHomology n m).app (fibrationLocalSystem k p γ₀))
     (fun n ↦ S.homologyMap_hom_comp_toHomology n m _) (fun h ↦ S.hom_ext h)
     (fun n ↦ S.stageHomologyIso m n hp) (fun n ↦ S.stageHomologyIso_hom_comp_map m n hp) _
