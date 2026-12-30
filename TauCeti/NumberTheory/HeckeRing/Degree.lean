@@ -42,7 +42,6 @@ AINTLIB's reversed scalar action.
 * `HeckeCosetModule.mul_single_single_of_mulMap_eq_of_degree`: if one product lands in a
   double coset of product degree, the mixed convolution of the two unit basis elements is its
   unit basis element.
-* `HeckeCosetModule.single_mul_single_of_mulMap_eq_of_degree`: the Hecke ring specialization.
 -/
 
 public section
@@ -224,21 +223,13 @@ end Mixed
 
 variable [IsHeckeTriple Δ H H]
 
-/-- The product criterion at full degree for the Hecke ring of a single subgroup. -/
-theorem single_mul_single_of_mulMap_eq_of_degree (R : Type*) [Semiring R]
-    (D₁ D₂ D₃ : HeckeCoset Δ H H)
-    (hmulMap : ∃ p, HeckeCoset.mulMap H H H D₁.rep D₂.rep p = D₃)
-    (hdegree : D₃.degree = D₁.degree * D₂.degree) :
-    single R D₁ 1 * single R D₂ 1 = single R D₃ 1 := by
-  rw [mul_def]
-  exact mul_single_single_of_mulMap_eq_of_degree R D₁ D₂ D₃ hmulMap hdegree
-
 -- A nonunit output degree in the coefficient semiring, with both input degrees greater than one.
 example (D₁ D₂ D₃ : HeckeCoset Δ H H)
     (hmulMap : ∃ p, HeckeCoset.mulMap H H H D₁.rep D₂.rep p = D₃)
     (h₁ : D₁.degree = 2) (h₂ : D₂.degree = 3) (h₃ : D₃.degree = 6) :
     single ℕ D₁ 1 * single ℕ D₂ 1 = single ℕ D₃ 1 := by
-  apply single_mul_single_of_mulMap_eq_of_degree ℕ D₁ D₂ D₃ hmulMap
+  rw [mul_def]
+  apply mul_single_single_of_mulMap_eq_of_degree ℕ D₁ D₂ D₃ hmulMap
   rw [h₁, h₂, h₃]
 
 end HeckeCosetModule
