@@ -329,38 +329,22 @@ private theorem range_normal_eq_zero (hφ : IsOpenEmbedding φ) (hr : 0 < r)
   ext i
   exact Fin.elim0 i
 
-private theorem chartAt_homeomorph_of_mem_range (hφ : IsOpenEmbedding φ) (hr : 0 < r)
-    (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
+private theorem chartAt_homeomorph_of_mem_range_of_collarPiece (hφ : IsOpenEmbedding φ)
+    (hr : 0 < r) (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
     (p q : letI := ballExteriorChartedSpaceOfHalfSpace (n := n) hφ hr
-      (𝓡∂ (n + 1)).boundary (C φ r))
-    (hp : (p.val.val : X) ∈ range (f φ r))
-    (hq : q ∈ (chartAt (EuclideanSpace ℝ (Fin n)) p).source) :
+      (𝓡∂ (n + 1)).boundary (C φ r)) (hp : (p.val.val : X) ∈ range (f φ r))
+    (v : S E × EuclideanHalfSpace 1) (hv : IsBicollar.collarPiece
+      (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr) v = q.val)
+    (hq : q.val ∈ (IsBicollar.collarChart (n := n)
+      (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
+      (hφ.isBicollar_sphereBicollar hr) hp.choose).source)
+    (hpr : letI := ballExteriorChartedSpaceOfHalfSpace (n := n) hφ hr
+      chartAt (EuclideanHalfSpace (n + 1)) p.val = IsBicollar.collarChart (n := n)
+        (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
+        (hφ.isBicollar_sphereBicollar hr) hp.choose) :
     chartAt (EuclideanSpace ℝ (Fin n)) (boundarySumHomeomorph hφ hr hφi p)
       (boundarySumHomeomorph hφ hr hφi q) = chartAt (EuclideanSpace ℝ (Fin n)) p q := by
   let := ballExteriorChartedSpaceOfHalfSpace (n := n) hφ hr
-  rw [TauCeti.boundaryChartedSpace_chartAt_source, mem_preimage] at hq
-  have hpr : chartAt (EuclideanHalfSpace (n + 1)) p.val =
-      IsBicollar.collarChart (n := n)
-        (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
-        (hφ.isBicollar_sphereBicollar hr) hp.choose := by
-    rw [ballExteriorChartedSpaceOfHalfSpace_chartAt, dite_eq_left hp]
-  rw [hpr] at hq
-  let v : S E × EuclideanHalfSpace 1 :=
-    ((chartAt (EuclideanSpace ℝ (Fin n)) hp.choose).symm
-      ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm
-        (IsBicollar.collarChart (n := n)
-          (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
-          (hφ.isBicollar_sphereBicollar hr) hp.choose q.val)).1,
-      ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm
-        (IsBicollar.collarChart (n := n)
-          (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
-          (hφ.isBicollar_sphereBicollar hr) hp.choose q.val)).2)
-  have hv : IsBicollar.collarPiece
-      (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr) v = q.val := by
-    rw [← IsBicollar.collarChart_symm_apply]
-    exact (IsBicollar.collarChart (n := n)
-      (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
-      (hφ.isBicollar_sphereBicollar hr) hp.choose).left_inv hq
   have hv0 := range_normal_eq_zero hφ hr q hp.choose v hv hq
   have hqv : f φ r v.1 = q.val.val := by
     rw [← hv, show v = (v.1, 0) from Prod.ext rfl hv0,
@@ -392,6 +376,37 @@ private theorem chartAt_homeomorph_of_mem_range (hφ : IsOpenEmbedding φ) (hr :
       rw [hpr]
     _ = chartAt (EuclideanSpace ℝ (Fin n)) p q := by
       rw [TauCeti.boundaryChartedSpace_chartAt_apply]
+
+private theorem chartAt_homeomorph_of_mem_range (hφ : IsOpenEmbedding φ) (hr : 0 < r)
+    (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
+    (p q : letI := ballExteriorChartedSpaceOfHalfSpace (n := n) hφ hr
+      (𝓡∂ (n + 1)).boundary (C φ r))
+    (hp : (p.val.val : X) ∈ range (f φ r))
+    (hq : q ∈ (chartAt (EuclideanSpace ℝ (Fin n)) p).source) :
+    chartAt (EuclideanSpace ℝ (Fin n)) (boundarySumHomeomorph hφ hr hφi p)
+      (boundarySumHomeomorph hφ hr hφi q) = chartAt (EuclideanSpace ℝ (Fin n)) p q := by
+  let := ballExteriorChartedSpaceOfHalfSpace (n := n) hφ hr
+  rw [TauCeti.boundaryChartedSpace_chartAt_source, mem_preimage] at hq
+  have hpr : chartAt (EuclideanHalfSpace (n + 1)) p.val =
+      IsBicollar.collarChart (n := n)
+        (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
+        (hφ.isBicollar_sphereBicollar hr) hp.choose := by
+    rw [ballExteriorChartedSpaceOfHalfSpace_chartAt, dite_eq_left hp]
+  rw [hpr] at hq
+  let z := IsBicollar.collarChart (n := n)
+    (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
+    (hφ.isBicollar_sphereBicollar hr) hp.choose q.val
+  let v : S E × EuclideanHalfSpace 1 :=
+    ((chartAt (EuclideanSpace ℝ (Fin n)) hp.choose).symm
+      ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1,
+      ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).2)
+  have hv : IsBicollar.collarPiece
+      (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr) v = q.val := by
+    rw [← IsBicollar.collarChart_symm_apply]
+    exact (IsBicollar.collarChart (n := n)
+      (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
+      (hφ.isBicollar_sphereBicollar hr) hp.choose).left_inv hq
+  exact chartAt_homeomorph_of_mem_range_of_collarPiece hφ hr hφi p q hp v hv hq hpr
 
 private theorem chartAt_homeomorph_of_notMem_range (hφ : IsOpenEmbedding φ) (hr : 0 < r)
     (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
