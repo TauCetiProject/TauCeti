@@ -8,6 +8,7 @@ module
 public import TauCeti.SecondOrderArithmetic.Coding.Divisibility
 public import TauCeti.SecondOrderArithmetic.Coding.Pairing
 import TauCeti.ModelTheory.Semantics
+import TauCeti.SecondOrderArithmetic.Subsystems.Induction
 
 /-!
 # Gödel's `β`-coding of finite sets in models of `RCA₀`
@@ -678,8 +679,8 @@ theorem existsUnique_codesFiniteSet_of_representsFiniteSet (hB : M ⊨ basicAxio
       obtain ⟨hkl, hml, hnl⟩ := lt_add_one_of_eq_pair_pair hB hI0 hc
       exact ⟨k, hkl, m, hml, n, hnl, hc, fun i _ => (hX i).symm.trans (hmem i)⟩
   obtain ⟨c, hc, hmin⟩ :=
-    exists_least_of_models_sigma0kInd_zero hB hI0 ψ (by simp [ψ]) ![k₀, m₀, n₀] Fin.elim0 hψ
-      ⟨c₀, hc₀'⟩
+    exists_least_of_models_sigma0kInd hB hI0 ψ (.of_isSigma00 (by simp [ψ]))
+      ![k₀, m₀, n₀] Fin.elim0 hψ ⟨c₀, hc₀'⟩
   exact ⟨c, ⟨hc, hmin⟩, fun c' hc' => CodesFiniteSet.unique hB hI0 hc' ⟨hc, hmin⟩⟩
 
 /-- Every bounded coded set in a model of `basicAxioms` and `Σ⁰₁` induction has a unique
