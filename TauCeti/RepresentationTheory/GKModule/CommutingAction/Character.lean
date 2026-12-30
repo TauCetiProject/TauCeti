@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Multiplicity
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Twist
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
-public import TauCeti.RepresentationTheory.GKModule.Trivial
+public import TauCeti.RepresentationTheory.GKModule.Twist.Trivial
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.RepresentationTheory.ScalarAction
@@ -32,8 +32,6 @@ field these modules are then all the irreducible subquotients.
 
 ## Main definitions
 
-* `TauCeti.GKModule.trivialTwistCoord`: the coordinate on the one-dimensional `(𝔤, K)`-module
-  of `χ`.
 * `TauCeti.GKModule.CommutingAction.ofCharacter χ ω`: the one-dimensional joint module.
 * `TauCeti.GKModule.CommutingAction.jointEigenspace A χ ω`: the vectors of `A` on which `𝔤` and `K`
   act through `χ` and `G` acts through `ω`.
@@ -72,53 +70,6 @@ open _root_.Representation _root_.TauCeti.UniversalEnvelopingAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] isLieAbelian_of_commRing
-
-/-! ### The one-dimensional `(𝔤, K)`-module of a character -/
-
-section Line
-
-variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid K]
-  {Ad : Representation k K 𝔤} {χ : PairCharacter Ad}
-
-/-- The Lie algebra acts on the one-dimensional module of `χ` through `χ`. -/
-@[simp]
-theorem lie_trivial_twist (x : 𝔤)
-    (w : LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) :
-    ⁅x, w⁆ = χ.toLieCharacter x • w :=
-  ofTwist_injective (by simp [trivial_lie_zero])
-
-/-- `K` acts on the one-dimensional module of `χ` through `χ`. -/
-@[simp]
-theorem trivial_twist_ρ_apply [IsLieAction Ad] (a : K)
-    (w : LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) :
-    ((GKModule.trivial Ad k).twist χ).ρ a w = (χ.toMonoidHom a : k) • w :=
-  ofTwist_injective (by simp)
-
-variable (χ) in
-/-- The one-dimensional module of `χ` has dimension one. -/
-theorem finrank_trivial_twist :
-    finrank k (LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) = 1 := by
-  rw [(LieCharacterTwist.linearEquiv χ.toLieCharacter _).finrank_eq,
-    (TrivialLieModule.equiv k 𝔤 k).finrank_eq, finrank_self]
-
-variable (χ) in
-/-- The coordinate on the one-dimensional module of `χ`. -/
-def trivialTwistCoord :
-    LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k) ≃ₗ[k] k :=
-  (LieCharacterTwist.linearEquiv χ.toLieCharacter _).trans (TrivialLieModule.equiv k 𝔤 k)
-
-@[simp]
-theorem trivialTwistCoord_apply (w : LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) :
-    trivialTwistCoord χ w = TrivialLieModule.equiv k 𝔤 k (ofTwist w) := by
-  simp [trivialTwistCoord]
-
-@[simp]
-theorem trivialTwistCoord_symm_apply (c : k) :
-    (trivialTwistCoord χ).symm c =
-      toTwist χ.toLieCharacter ((TrivialLieModule.equiv k 𝔤 k).symm c) := by
-  simp [trivialTwistCoord]
-
-end Line
 
 namespace CommutingAction
 
