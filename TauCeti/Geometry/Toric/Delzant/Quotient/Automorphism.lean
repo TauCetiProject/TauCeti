@@ -232,7 +232,7 @@ private theorem exists_linearCombination_eq_zero_and_weightRotation {E : Type*}
   · filter_upwards [eventually_all.2 hFψ] with w hw j hj
     have h : complexCoordCLM j (weightRotation (-t w) (F w)) =
         (√(2 * halfSqRadii (F w) j) : ℝ) := by
-      rw [complexCoordCLM_weightRotation, ← norm_complexCoordCLM, hw j hj, Pi.neg_apply]
+      rw [complexCoordCLM_weightRotation, ← norm_complexCoordCLM_apply, hw j hj, Pi.neg_apply]
       simp only [t, Function.extend_val_apply' hj]
       rw [mul_left_comm, ← Complex.exp_add, ← hw j hj]
       simp

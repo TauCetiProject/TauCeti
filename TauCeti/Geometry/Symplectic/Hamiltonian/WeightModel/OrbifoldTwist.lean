@@ -110,7 +110,7 @@ private theorem tendsto_weightRotation_alignAngle :
     rwa [sub_self, abs_zero] at h
   refine hlim.congr fun x ↦ ?_
   have h := Circle.norm_exp_neg_arg_conj_mul_mul_sub (complexCoordCLM j x₀) (complexCoordCLM j x)
-  rw [norm_complexCoordCLM, norm_complexCoordCLM, Circle.coe_exp] at h
+  rw [norm_complexCoordCLM_apply, norm_complexCoordCLM_apply, Circle.coe_exp] at h
   rw [← h, Function.comp_apply, complexCoordCLM_weightRotation, alignAngle]
 
 /-- Over a neighbourhood of the half squared radii of `x₀`, rotating `x` towards `x₀` gives a point

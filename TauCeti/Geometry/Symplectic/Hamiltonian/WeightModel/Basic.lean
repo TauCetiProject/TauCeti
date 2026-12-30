@@ -88,9 +88,9 @@ The orbits and fixed points of the model, its infinitesimal action, and the acti
   `θ k`.
 * `TauCeti.complexEuclideanEquivRealProd_symm_weightRotation_apply`: in the complex coordinates
   `z_i = q_i + i p_i`, the rotation by `θ` multiplies `z_i` by `cos θ_i + i sin θ_i`.
-* `TauCeti.complexCoordCLM_weightRotation`, `TauCeti.norm_complexCoordCLM`: the rotation by `θ`
-  multiplies the coordinate `z_i` by `exp(i θ_i)`, and `|z_i|` is the square root of twice its half
-  squared radius.
+* `TauCeti.complexCoordCLM_weightRotation`, `TauCeti.norm_complexCoordCLM_apply`: the rotation by
+  `θ` multiplies the coordinate `z_i` by `exp(i θ_i)`, and `|z_i|` is the square root of twice its
+  half squared radius.
 * `TauCeti.contDiff_weightRotation`, `TauCeti.fderiv_weightRotation_apply`: the rotation is
   jointly smooth in the angles and the point, and varying the angles by `a` moves the rotated point
   by the generator of `a`.
@@ -171,7 +171,7 @@ theorem norm_complexEuclideanEquivRealProd_symm_apply_sq
     halfSqRadii_apply, mul_div_cancel₀ _ two_ne_zero]
 
 /-- The norm of a complex coordinate is the square root of twice its half squared radius. -/
-theorem norm_complexCoordCLM (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+theorem norm_complexCoordCLM_apply (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     ‖complexCoordCLM i x‖ = √(2 * halfSqRadii x i) := by
   rw [complexCoordCLM_apply, ← norm_complexEuclideanEquivRealProd_symm_apply_sq,
     Real.sqrt_sq (norm_nonneg _)]
