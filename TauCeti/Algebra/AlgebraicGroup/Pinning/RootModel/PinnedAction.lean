@@ -155,9 +155,9 @@ theorem PinnedAction.pointsAction_cocharacterPoints
       N.cocharacterPoints (P.weightRepresentation (b.basedAut.subtype.comp a) q x) u := by
   rw [L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm,
     RootPairing.weightRepresentation_apply, RootPairing.Base.dualGaloisAction_apply,
-    RootPairing.Base.coe_basedAutFlip_apply, RootPairing.Equiv.coweightEquiv_autFlip]
-  -- Both sides apply the action of `a q` on weights.
-  rfl
+    RootPairing.Base.coe_basedAutFlip_apply, RootPairing.Equiv.coweightEquiv_autFlip,
+    LinearEquiv.symm_symm, ← RootPairing.Equiv.weightHom_apply_eq_smul,
+    RootPairing.Equiv.weightHom_apply, MonoidHom.comp_apply, Subgroup.subtype_apply]
 
 end Dual
 

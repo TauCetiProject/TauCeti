@@ -231,14 +231,11 @@ theorem leviDefiningHopfIdeal_cocharacter_le_iff {X : Type u} [CommGroup X]
     exact (Derivation.mem_nontrivialAdjointWeights.mp hχ).2
       (hdisj.eq_bot_of_le ((le_iSup₂_of_le χ hψ le_rfl).trans hle))
   · have hle : I.lieSubalgebra (B := k) ≤ J.lieSubalgebra (B := k) := by
-      rw [← LieSubalgebra.toSubmodule_le_toSubmodule, hI, hJ]
-      refine Submodule.map_mono (iSup₂_le fun χ hχ ↦ ?_)
-      by_cases h₁ : χ = 1
-      · exact le_iSup₂_of_le χ (by rw [h₁, DiagonalizableGroup.pairing_one_left]) le_rfl
-      · by_cases hw : χ ∈ Derivation.nontrivialAdjointWeights π
-        · exact le_iSup₂_of_le χ (h χ hw hχ) le_rfl
-        · rw [Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights h₁ hw]
-          exact bot_le
+      rw [← LieSubalgebra.toSubmodule_le_toSubmodule, hI, hJ,
+        Derivation.iSup_adjointWeightSpace_eq_sup_iSup π (f := Subtype.val) Subtype.range_coe.ge]
+      exact Submodule.map_mono (sup_le
+        (iSup_le fun _ ↦ le_iSup₂_of_le 1 (DiagonalizableGroup.pairing_one_left ψ') le_rfl)
+        (iSup₂_le fun χ hχ ↦ le_iSup₂_of_le χ (h χ χ.property hχ) le_rfl))
     -- The subgroup `Z(ψ) ∩ Z(ψ')` is the centralizer of a cocharacter of `Z(ψ)`, so it is smooth.
     let πI := Bialgebra.Quotient.liftBialgHom I.toIdeal π
       (π.leviDefiningHopfIdeal_cocharacter_le_ker ψ)

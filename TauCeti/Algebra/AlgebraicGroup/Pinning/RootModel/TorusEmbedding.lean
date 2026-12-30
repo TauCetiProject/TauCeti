@@ -110,6 +110,7 @@ theorem cocharacter_def (y : Y) :
 
 /-- The pairing of a weight and a coweight, viewed as a character and a cocharacter of the split
 torus, is the pairing of the root datum. -/
+@[simp]
 theorem pairing_characterEquiv_cocharacterEquiv (x : X) (y : Y) :
     DiagonalizableGroup.pairing (.ofAdd (M.characterEquiv x))
       (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative = P.toLinearMap x y := by
