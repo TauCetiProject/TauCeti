@@ -50,8 +50,9 @@ twists; for `n ≤ 1` the space `A²_n` is zero.
 * `TauCeti.isUnitary_gl2DiscreteSeries_iff`: for `n ≥ 2`, `D_n(μ)` is unitary exactly when
   `re μ = 0`.
 
-Irreducibility and the `SO(2)`-types are in `DiscreteSeries/GL2/Irreducible.lean` and
-`DiscreteSeries/GL2/KType.lean`.
+Irreducibility, the `SO(2)`-types and square integrability modulo the centre are in
+`DiscreteSeries/GL2/Irreducible.lean`, `DiscreteSeries/GL2/KType.lean` and
+`DiscreteSeries/GL2/SquareIntegrable.lean`.
 
 ## References
 
