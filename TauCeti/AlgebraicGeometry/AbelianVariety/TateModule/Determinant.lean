@@ -118,7 +118,8 @@ theorem IsIsogeny.index_range_tateMap {f : A ⟶ B} (hf : IsIsogeny f) (hℓ : (
     LinearMap.range_toAddSubgroup]
   exact (AddMonoidHom.index_range_eq_and_natCard_ker_eq_of_comp_addEquiv
     (A.tateModuleBaseChangeEquiv σ hℓ).toAddEquiv (B.tateModuleBaseChangeEquiv σ hℓ).toAddEquiv
-    (AddMonoidHom.ext (tateModuleBaseChangeEquiv_tateMap f σ hℓ))).1
+    (AddMonoidHom.ext fun x ↦ by
+      simpa using (tateMap_homBaseChange_tateModuleBaseChange ℓ f σ x).symm)).1
 
 /-- **The Tate map of a homomorphism is bijective exactly when its degree is prime to `ℓ`**, for a
 prime `ℓ` nonzero in the ground field. A homomorphism that is not an isogeny has degree `0`, and its
@@ -139,7 +140,6 @@ absolute value.** Here `ℓ` is a prime nonzero in the ground field and `f` any 
 both sides are `0` when `f` is not an isogeny. -/
 theorem norm_det_tateMap (f : A ⟶ A) (hℓ : (ℓ : K) ≠ 0) :
     ‖LinearMap.det (tateMap ℓ f)‖ = ‖(deg f : ℤ_[ℓ])‖ := by
-  have := A.free_tateModule hℓ
   have := A.finite_tateModule hℓ
   by_cases hf : IsIsogeny f
   · rw [LinearMap.norm_det_eq_inv_index_range, hf.index_range_tateMap hℓ]

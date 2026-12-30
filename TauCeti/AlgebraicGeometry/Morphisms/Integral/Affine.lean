@@ -99,7 +99,6 @@ theorem Scheme.Hom.exists_isPullback_specMap_of_isIntegralHom {X Y : Scheme.{u}}
     [IsIntegralHom f] {R : Type u} [CommRing R] (s : Spec (.of R) ⟶ Y) :
     ∃ (S : CommRingCat.{u}) (ρ : .of R ⟶ S) (i : Spec S ⟶ X),
       ρ.hom.IsIntegral ∧ IsPullback i (Spec.map ρ) f s := by
-  have : IsAffine (pullback f s) := isAffine_of_isAffineHom (pullback.snd f s)
   have h : IsPullback ((pullback f s).isoSpec.inv ≫ pullback.fst f s)
       (Spec.map (Spec.preimage ((pullback f s).isoSpec.inv ≫ pullback.snd f s))) f s :=
     .of_iso' (.of_hasPullback f s) (pullback f s).isoSpec.symm (Iso.refl _) (Iso.refl _)

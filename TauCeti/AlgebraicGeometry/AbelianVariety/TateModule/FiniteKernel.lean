@@ -17,7 +17,6 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Points.FiniteKernel
 import TauCeti.AlgebraicGeometry.AbelianVariety.PoincareReducibility
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.BaseChange
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Isogeny
-import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Rank
 import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 
 /-!
@@ -72,7 +71,7 @@ private theorem exists_tateMap_baseChange_comm (f : A ⟶ B) (hℓ : (ℓ : K) �
   let σ : SeparableClosure K →ₐ[K] SeparableClosure (AlgebraicClosure K) := IsSepClosed.lift
   refine ⟨A.tateModuleBaseChangeEquiv σ hℓ, B.tateModuleBaseChangeEquiv σ hℓ, ?_⟩
   rw [← Function.comp_assoc, LinearEquiv.eq_comp_symm]
-  exact funext fun x ↦ (tateModuleBaseChangeEquiv_tateMap f σ hℓ x).symm
+  exact funext fun x ↦ by simpa using tateMap_homBaseChange_tateModuleBaseChange ℓ f σ x
 
 /-- A homomorphism with injective Tate map is finite. This is one direction of
 `isFinite_toSchemeHom_iff_tateMap_injective`. -/
@@ -147,16 +146,16 @@ theorem isFinite_toSchemeHom_iff_finite_ker_mapHom (f : A ⟶ B) (Ω : Type u) [
   refine (isFinite_toSchemeHom_iff_tateMap_injective (ℓ := ℓ) f hℓ).mpr ?_
   -- an element of the kernel of `T_ℓ f` is killed by the order `N` of the kernel on points
   let σ : SeparableClosure K →ₐ[K] Ω := IsSepClosed.lift
-  have := A.free_tateModule hℓ
   refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
   have hN : Nat.card (Points.mapHom Ω f).ker • x = 0 := by
     refine TateModule.ext fun n ↦ Subtype.ext (Points.map_injective σ ?_)
-    have hk : Points.map σ (TateModule.proj n x : A.Points (SeparableClosure K)) ∈
-        (Points.mapHom Ω f).ker := by
-      rw [AddMonoidHom.mem_ker, ← Points.map_mapHom]
+    have hk : (TateModule.proj n x : A.Points (SeparableClosure K)) ∈
+        (Points.mapHom (SeparableClosure K) f).ker := by
       have h2 := congr((TateModule.proj n $hx : B.Points (SeparableClosure K)))
       rw [tateMap_apply, TateModule.proj_map, TateModule.levelMap_apply] at h2
-      simp [h2]
+      simpa using h2
+    replace hk := AddMonoidHom.ker_le_comap_ker_of_comp_eq
+      (AddMonoidHom.ext (Points.map_mapHom σ f)) hk
     simpa using congrArg Subtype.val
       (card_nsmul_eq_zero' (x := (⟨_, hk⟩ : (Points.mapHom Ω f).ker)))
   rw [← Nat.cast_smul_eq_nsmul ℤ_[ℓ]] at hN

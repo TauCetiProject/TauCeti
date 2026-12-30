@@ -236,15 +236,6 @@ theorem tateMap_homBaseChange_tateModuleBaseChange {A B : AbelianVariety K} (f :
   rw [coe_proj_tateMap, coe_proj_tateModuleBaseChange, coe_proj_tateModuleBaseChange, h,
     geometricPointsBaseChange_mapHom, Points.toMul_mapHom]
 
-variable {ℓ} in
-/-- The base-change equivalence of Tate modules is natural in homomorphisms of abelian varieties. -/
-theorem tateModuleBaseChangeEquiv_tateMap {A B : AbelianVariety K} (f : A ⟶ B)
-    (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (hℓ : (ℓ : K) ≠ 0) (x : A.tateModule ℓ) :
-    B.tateModuleBaseChangeEquiv σ hℓ (tateMap ℓ f x) =
-      tateMap ℓ (Hom.baseChange f L) (A.tateModuleBaseChangeEquiv σ hℓ x) := by
-  rw [tateModuleBaseChangeEquiv_apply, tateModuleBaseChangeEquiv_apply,
-    tateMap_homBaseChange_tateModuleBaseChange]
-
 /-- The base-change map of Tate modules is Galois-equivariant: for `τ ∈ Gal(Lˢᵉᵖ / L)`, it
 intertwines the action of the restriction `absoluteGaloisGroupMap σ τ ∈ Gal(Kˢᵉᵖ / K)` on
 `T_ℓ A` with that of `τ` on `T_ℓ A_L`. -/

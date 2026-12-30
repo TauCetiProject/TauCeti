@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
@@ -71,17 +72,12 @@ theorem finite_ker_mapHom (f : A ⟶ B) [IsFinite (Hom.toSchemeHom f)] (L : Type
     ((Hom.toSchemeHom f).finite_comp_eq (0 : B.Points F).toMul.left)
   -- a point with values in `L` is determined by its values in `F`, as `A` is separated
   let φ := IsScalarTower.toAlgHom K L F
-  have : IsDominant (Spec.map (CommRingCat.ofHom φ.toRingHom)) :=
-    ⟨(PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical _).mpr
-      (((RingHom.injective_iff_ker_eq_bot _).mp (IsFractionRing.injective L F)).trans_le bot_le)⟩
-  have : IsReduced (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L)))).left :=
-    inferInstanceAs (IsReduced (Spec (.of L)))
-  refine .of_injective (β := (mapHom F f).ker) (fun P ↦ ⟨map φ P.val, by
-    rw [AddMonoidHom.mem_ker, ← map_mapHom, P.property, map_zero]⟩) fun P Q h ↦ ?_
-  have h' := congr(($(congrArg Subtype.val h)).toMul.left)
-  simp only [toMul_map_left] at h'
-  exact Subtype.ext <| Points.ext <|
-    ext_of_isDominant_of_isSeparated A.toOver.hom ((Over.w _).trans (Over.w _).symm) _ h'
+  have hφ : Function.Injective (map φ : A.Points L →+ A.Points F) := fun P Q h ↦
+    Additive.toMul.injective <| A.toOver.specOverMap_comp_injective (IsFractionRing.injective L F)
+      (by simpa only [toMul_map] using congrArg Additive.toMul h)
+  exact .of_injective (β := (mapHom F f).ker) (Subtype.map (map φ)
+    (AddMonoidHom.ker_le_comap_ker_of_comp_eq (AddMonoidHom.ext (map_mapHom φ f))))
+    (Subtype.map_injective _ hφ)
 
 /-- **A surjective homomorphism of abelian varieties is surjective on geometric points**: for an
 algebraically closed extension `Ω` of `K`, the map `A(Ω) → B(Ω)` is surjective. -/

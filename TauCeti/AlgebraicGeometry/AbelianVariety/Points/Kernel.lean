@@ -62,11 +62,11 @@ theorem IsIsogeny.natCard_kerCoeff_eq_deg (hφ : IsIsogeny φ) [Etale (Hom.toSch
 theorem IsIsogeny.finite_kerCoeff (hφ : IsIsogeny φ) : Finite (KerCoeff L φ) := by
   have := hφ.isFinite
   have := Points.finite_ker_mapHom φ (SeparableClosure L)
-  refine .of_injective (β := (Points.mapHom (SeparableClosure L) φ).ker)
-    (fun P ↦ ⟨(A.pointCoeffEquiv L).symm P.val, ?_⟩) fun P Q h ↦
-      Subtype.ext ((A.pointCoeffEquiv L).symm.injective congr(($h).val))
-  have hP : pointCoeffMap L φ P.val = 0 := P.property
-  rw [AddMonoidHom.mem_ker, ← pointCoeffEquiv_symm_pointCoeffMap, hP, map_zero]
+  exact .of_injective (β := (Points.mapHom (SeparableClosure L) φ).ker)
+    (Subtype.map (A.pointCoeffEquiv L).symm.toAddMonoidHom
+      (AddMonoidHom.ker_le_comap_ker_of_comp_eq (f₁ := (B.pointCoeffEquiv L).symm.toAddMonoidHom)
+        (AddMonoidHom.ext (pointCoeffEquiv_symm_pointCoeffMap φ))))
+    (Subtype.map_injective _ (A.pointCoeffEquiv L).symm.injective)
 
 /-- **The kernel on `A(Lˢ)` of a homomorphism that divides `[n]` is finite**, for `n ≠ 0`. -/
 theorem finite_kerCoeff_of_comp_eq_mulBy {ψ : B ⟶ A} {n : ℤ} (hn : n ≠ 0)

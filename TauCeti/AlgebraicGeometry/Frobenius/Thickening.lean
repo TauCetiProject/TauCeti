@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Frobenius.UniversalHomeomorphism
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
 # Frobenius and infinitesimal thickenings
@@ -196,10 +196,8 @@ theorem exists_comp_pullback_map_qPowerFrobeniusOver_eq (k : Type u) [Field k] [
   have hv' : v ≫ j'.left = (qPowerFrobeniusOver k a ha ((Over.map s).obj (Over.mk h))).left := by
     rw [Over.map_map_left, qPowerFrobeniusOver_left, qPowerFrobenius_eq_iterated]
     exact hv
-  let t : (Over.map s).obj (Over.mk h) ⟶ (Over.map s).obj (Over.mk (i ≫ h)) :=
-    Over.homMk v ((j'.comp_hom_eq_of_comp_left_eq hv').trans (Over.w _))
-  have ht : t ≫ j' = qPowerFrobeniusOver k a ha ((Over.map s).obj (Over.mk h)) :=
-    Over.OverMorphism.ext hv'
+  obtain ⟨t, ht⟩ := (j'.liftEquiv (qPowerFrobeniusOver k a ha ((Over.map s).obj (Over.mk h)))).symm
+    ⟨v, hv'⟩
   have : Mono j' := by
     have : Mono j'.left := by
       rw [Over.map_map_left]

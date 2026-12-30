@@ -87,11 +87,10 @@ private theorem natCard_ker_mapHom_congr (f : A ⟶ B) {Ω L : Type u} [Field Ω
     exact Nat.card_congr (.ofBijective _ ((Hom.toSchemeHom f).bijective_comp_of_isIntegralHom _ _))
   · -- both kernels are infinite, since `ψ` maps the first one injectively to the second one
     have := infinite_ker_mapHom hf Ω
-    have : Infinite (Points.mapHom L f).ker := .of_injective
-      (fun P : (Points.mapHom Ω f).ker ↦ (⟨Points.map ψ P.val, by
-        rw [AddMonoidHom.mem_ker, ← Points.map_mapHom, P.property, map_zero]⟩ :
-          (Points.mapHom L f).ker))
-      fun P Q h ↦ Subtype.ext (Points.map_injective ψ congr(($h).val))
+    have : Infinite (Points.mapHom L f).ker := .of_injective (β := (Points.mapHom Ω f).ker)
+      (Subtype.map (Points.map ψ)
+        (AddMonoidHom.ker_le_comap_ker_of_comp_eq (AddMonoidHom.ext (Points.map_mapHom ψ f))))
+      (Subtype.map_injective _ (Points.map_injective ψ))
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
 
 /-- **The kernel of a surjective homomorphism on geometric points has as many elements as the
@@ -111,7 +110,6 @@ theorem natCard_ker_mapHom_eq_finSepDegree (f : A ⟶ B) [Surjective (Hom.toSche
       (Spec.map (CommRingCat.ofHom (algebraMap K Ω))).exists_comp_eq_specMap_comp_of_surjective
         (Ω := A.toScheme.functionField) (ξ ≫ A.toOver.hom)
     let x := Spec.map (CommRingCat.ofHom (algebraMap A.toScheme.functionField L)) ≫ ξ
-    have : IsDominant x := inferInstance
     obtain ⟨ψ, rfl⟩ := Spec.map_surjective φ
     let := (ψ.hom.comp (algebraMap K Ω)).toAlgebra
     let ψ' : Ω →ₐ[K] L := { ψ.hom with commutes' _ := rfl }
@@ -141,9 +139,7 @@ theorem deg_eq_natCard_ker_mapHom_mul_finInsepDegree (f : A ⟶ B)
       Field.finInsepDegree (Hom.toSchemeHom f).functionFieldMap.hom.fieldRange
         A.toScheme.functionField := by
   by_cases hf : IsIsogeny f
-  · have := hf.isFinite
-    have := (Hom.toSchemeHom f).finiteDimensional_fieldRange_functionFieldMap
-    rw [natCard_ker_mapHom_eq_finSepDegree f Ω, Field.finSepDegree_mul_finInsepDegree,
+  · rw [natCard_ker_mapHom_eq_finSepDegree f Ω, Field.finSepDegree_mul_finInsepDegree,
       deg_eq_finrank_fieldRange_functionFieldMap hf]
   · have := infinite_ker_mapHom (fun h ↦ hf ((isIsogeny_iff f).mpr ⟨h, inferInstance⟩)) Ω
     rw [(deg_eq_zero_iff f).mpr hf, Nat.card_eq_zero_of_infinite, zero_mul]
@@ -155,7 +151,6 @@ theorem exists_finInsepDegree_functionField_eq_pow (f : A ⟶ B) [Surjective (Ho
     ∃ n : ℕ, Field.finInsepDegree (Hom.toSchemeHom f).functionFieldMap.hom.fieldRange
       A.toScheme.functionField = q ^ n := by
   have := (Hom.toSchemeHom f).finiteDimensional_fieldRange_functionFieldMap
-  let : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
   have : ExpChar A.toScheme.functionField q :=
     expChar_of_injective_ringHom (A.toScheme.baseRingToFunctionField K).injective q
   exact finInsepDegree_eq_pow
