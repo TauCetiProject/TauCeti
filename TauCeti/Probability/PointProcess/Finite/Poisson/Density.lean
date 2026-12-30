@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 
+import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
-import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Densities of inhomogeneous Poisson laws
@@ -139,7 +139,7 @@ private theorem poissonConfigLaw_withDensity_eq_of_measurable [MeasurableEq S]
   have hae : ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ.restrict W).restrict (toConfig ⁻¹' s),
       poissonConfigDensity μ W ρ (toConfig x) = ENNReal.ofReal (Real.exp (μ W).toReal) *
         ENNReal.expNeg (∫⁻ u in W, ρ u ∂μ) * ∏ i, ρ' (x i) :=
-    ae_restrict_of_ae <| (Probability.ae_injective_pi fun _ : Fin n ↦ μ.restrict W).mono
+    ae_restrict_of_ae <| (Measure.ae_injective_pi fun _ : Fin n ↦ μ.restrict W).mono
       fun x hx ↦ poissonConfigDensity_toConfig_of_injective μ W ρ hx
   simp_rw [← Set.indicator_comp_right (g := poissonConfigDensity μ W ρ) toConfig]
   rw [lintegral_indicator hs']

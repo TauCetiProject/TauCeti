@@ -16,13 +16,13 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.Data.Fin.Tuple.Spacing
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.Selberg.DixonAnderson
 import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 import TauCeti.Order.Fin.Interlacing
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
-import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Selberg's integral
@@ -335,7 +335,7 @@ private theorem setLIntegral_cube_eq_factorial_mul (α β γ : ℝ) (n : ℕ) :
   rw [← lintegral_indicator hcube, volume_pi,
     Probability.lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp measurableSet_lt'
       (fun σ ↦ measurePreserving_pi_comp_equiv (fun _ ↦ volume) σ)
-      (Probability.ae_injective_pi fun _ ↦ volume) (fun σ x ↦ ?_) 1,
+      (Measure.ae_injective_pi fun _ ↦ volume) (fun σ x ↦ ?_) 1,
     selbergChamberIntegral, setLIntegral_indicator hcube, volume_pi]
   · congr 3
     ext x

@@ -14,8 +14,8 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.Data.Fintype.Sort
 import TauCeti.LinearAlgebra.Matrix.LDU
+import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
-import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Sorting cells and the volumes of the order and chain polytopes
@@ -110,7 +110,7 @@ theorem aedisjoint_sortingCell [Fintype ι] {e e' : ι ≃ Fin n} (h : e ≠ e')
     AEDisjoint volume (sortingCell e) (sortingCell e') := by
   have hae : ∀ᵐ f : ι → ℝ, Function.Injective f := by
     rw [volume_pi]
-    exact Probability.ae_injective_pi fun _ ↦ volume
+    exact Measure.ae_injective_pi fun _ ↦ volume
   refine measure_mono_null ?_ (ae_iff.1 hae)
   intro f hf hinj
   apply h

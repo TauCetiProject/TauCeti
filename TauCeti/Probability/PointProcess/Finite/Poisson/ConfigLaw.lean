@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 
 /-!
 # Finite configurations and the Poisson reference law
@@ -721,7 +721,7 @@ theorem lintegral_pow_card_poissonConfigLaw [MeasurableEq S] (μ : Measure S) {W
   refine tsum_congr fun n => ?_
   have hae : ∀ᵐ x ∂Measure.pi fun _ : Fin n => μ.restrict W,
       (β : ℝ≥0∞) ^ (toConfig x).card = (β : ℝ≥0∞) ^ n :=
-    (Probability.ae_injective_pi fun _ : Fin n => μ.restrict W).mono fun x hx => by
+    (Measure.ae_injective_pi fun _ : Fin n => μ.restrict W).mono fun x hx => by
       rw [card_toConfig_of_injective hx]
   rw [lintegral_congr_ae hae, lintegral_const]
   simp [Measure.pi_univ, ← hr, mul_pow, div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm]

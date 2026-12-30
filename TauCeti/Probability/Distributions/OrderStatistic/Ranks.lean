@@ -21,9 +21,9 @@ import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
+import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.ConditionalProbability
-import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 
 /-!
@@ -111,7 +111,7 @@ theorem map_orderStatistics_pi_restrict_sort_eq (σ : Equiv.Perm (Fin n)) :
       (n.factorial : ℝ≥0∞)⁻¹ •
         (Measure.pi fun _ : Fin n ↦ P).map (fun x i ↦ orderStatistic i x) := by
   have hinj : ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P), Injective x :=
-    Probability.ae_injective_pi fun _ ↦ P
+    Measure.ae_injective_pi fun _ ↦ P
   have hsets : {x : Fin n → α | Tuple.sort x = σ} =ᵐ[Measure.pi fun _ : Fin n ↦ P]
       {x | StrictMono (x ∘ σ)} := by
     filter_upwards [hinj] with x hx
@@ -202,7 +202,7 @@ theorem _root_.MeasureTheory.Measure.ae_exists_perm_rank_eq (P : Measure α) [Si
     [NullSingletonClass P] :
     ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P), ∃ σ : Equiv.Perm (Fin n),
       ∀ i, rank x i = (σ i : ℕ) + 1 := by
-  filter_upwards [Probability.ae_injective_pi fun _ : Fin n ↦ P] with x hx
+  filter_upwards [Measure.ae_injective_pi fun _ : Fin n ↦ P] with x hx
   exact ⟨(Tuple.sort x).symm, fun i ↦ rank_eq_sort_symm_add_one x i fun _ h ↦ hx h⟩
 
 end MeasurableEq
@@ -226,7 +226,7 @@ theorem _root_.MeasureTheory.Measure.measure_rank_eq_perm (P : Measure α) [Sigm
   set ρ := Measure.pi fun _ : Fin n ↦ P
   set X : Set (Fin n → α) := {x | (fun i ↦ x (Tuple.sort x i)) ∈ A}
   let C : Equiv.Perm (Fin n) → Set (Fin n → α) := fun τ ↦ {x | StrictMono (x ∘ τ)}
-  have hinj : ∀ᵐ x ∂ρ, Injective x := Probability.ae_injective_pi fun _ ↦ P
+  have hinj : ∀ᵐ x ∂ρ, Injective x := Measure.ae_injective_pi fun _ ↦ P
   -- A coordinate permutation preserves `ρ` and the sorted sample, so `X` has `n!` times the mass
   -- of its intersection with any one chamber.
   have hρ (τ : Equiv.Perm (Fin n)) : MeasurePreserving (fun x : Fin n → α ↦ x ∘ τ) ρ ρ :=
@@ -373,7 +373,7 @@ theorem _root_.MeasureTheory.Measure.measureReal_pi_forall_ne_lt {ι : Type*} [F
   -- rank is `n`.
   have hrank : ∀ᵐ y ∂Measure.pi fun _ : ι ↦ P,
       S.indicator 1 y = if rank y k = n then (1 : ℝ) else 0 := by
-    filter_upwards [Probability.ae_injective_pi fun _ : ι ↦ P] with y hy
+    filter_upwards [Measure.ae_injective_pi fun _ : ι ↦ P] with y hy
     have : rank y k = n ↔ y ∈ S := by
       rw [rank_def, hn, ← Finset.card_univ]
       simp only [Finset.card_filter_eq_iff, Finset.mem_univ, true_imp_iff, S, mem_ofPred_eq]
