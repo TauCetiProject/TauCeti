@@ -22,9 +22,11 @@ of the L-groups `G(k) ⋊ W` and `G(K) ⋊ W`.
 The map on conjugacy classes is injective if `G` is of finite type. A semisimple element `x` of
 `G(K) ⋊ W` is conjugate to an element of `G(k) ⋊ W` exactly when its eigenvalues on a faithful
 finite-dimensional representation of the finite form `G ⋊ σ(W)` lie in `k`, and the conjugating
-element can be taken in `G(K)`. For example, the class of an unramified Satake parameter with
-`ℓ`-adic coefficients comes from a class over the algebraic numbers as soon as its eigenvalues on
-one faithful representation are algebraic numbers.
+element can be taken in `G(K)`. The same holds for the finite form `G ⋊ Q` of each finite group `Q`
+through which `σ` factors, for example a finite Galois group that does not act faithfully on `G`,
+if the image of `x` in it is semisimple. For example, the class of an unramified Satake parameter
+with `ℓ`-adic coefficients comes from a class over the algebraic numbers as soon as its eigenvalues
+on one faithful representation are algebraic numbers.
 
 ## Main results
 
@@ -32,6 +34,10 @@ one faithful representation are algebraic numbers.
   are conjugate if they are conjugate over some nonzero `k`-algebra.
 * `TauCeti.Langlands.LGroup.conjClasses_map_mapValue_ofId_injective`: so the map to the conjugacy
   classes over a nonzero `k`-algebra is injective.
+* `TauCeti.Langlands.LGroup.exists_conj_mapValue_ofId_of_isSemisimplePoint_toFiniteForm`,
+  `TauCeti.Langlands.LGroup.exists_isConj_mapValue_ofId_iff_of_isSemisimplePoint_toFiniteForm` and
+  `TauCeti.Langlands.LGroup.existsUnique_conjClasses_map_eq_of_isSemisimplePoint_toFiniteForm`: the
+  results below for the finite form `G ⋊ Q` of any finite group `Q` through which `σ` factors.
 * `TauCeti.Langlands.LGroup.IsSemisimple.exists_conj_mapValue_ofId`: a semisimple element whose
   eigenvalues on a faithful representation lie in `k` is conjugate under `G(K)` to a semisimple
   element over `k`.
@@ -55,12 +61,12 @@ namespace TauCeti.Langlands.LGroup
 universe u v
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v}
-  [Group W] {σ : W →* Aut H} [Finite σ.range] {K : Type u} [Field K] [Algebra k K]
+  [Group W] {σ : W →* Aut H} {K : Type u} [Field K] [Algebra k K]
 
-omit [Finite σ.range] in
 /-- **Conjugacy in the L-group does not depend on the field.** Let `G` be of finite type over an
 algebraically closed field `k`. Two elements of `G(k) ⋊ W` are conjugate over some nonzero
 `k`-algebra exactly when they are conjugate over `k`. -/
+-- Not `@[simp]`: the simp lemma `isConj_iff` rewrites the left-hand side.
 theorem isConj_mapValue_ofId_iff [Algebra.FiniteType k H] (A : Type*) [CommRing A] [Nontrivial A]
     [Algebra k A] {y y' : LGroup σ k} :
     IsConj (mapValue σ (Algebra.ofId k A) y) (mapValue σ (Algebra.ofId k A) y') ↔ IsConj y y' := by
@@ -85,7 +91,6 @@ theorem isConj_mapValue_ofId_iff [Algebra.FiniteType k H] (A : Type*) [CommRing 
   refine isConj_iff.mpr ⟨mapValue σ s d, ?_⟩
   simpa only [map_mul, map_inv, hs] using congrArg (mapValue σ s) hd'
 
-omit [Finite σ.range] in
 /-- **The conjugacy classes of the L-group over an algebraically closed field inject into those over
 an extension.** Let `G` be of finite type over an algebraically closed field `k`, and let `A` be a
 nonzero `k`-algebra. Then the map from the conjugacy classes of `G(k) ⋊ W` to those of `G(A) ⋊ W` is
@@ -97,24 +102,28 @@ theorem conjClasses_map_mapValue_ofId_injective [Algebra.FiniteType k H] (A : Ty
   exact ConjClasses.mk_eq_mk_iff_isConj.mpr <|
     (isConj_mapValue_ofId_iff A).mp (ConjClasses.mk_eq_mk_iff_isConj.mp h)
 
-/-- **Descent of a semisimple conjugacy class of the L-group.** Let `K` be an algebraically closed
-extension of the algebraically closed field `k`, let `σ` have finite range, and let `V` be a
-faithful finite-dimensional representation of the finite form `G ⋊ σ(W)`. If the eigenvalues on `V`
-of a semisimple element `x` of `G(K) ⋊ W` lie in `k`, then an element of `G(K)` conjugates a
-semisimple element of `G(k) ⋊ W` to `x`. -/
-theorem IsSemisimple.exists_conj_mapValue_ofId [IsAlgClosed K] {V : Type u}
-    [AddCommGroup V] [Module k V]
-    [Comodule k (ConstantGroup.action σ.range.subtype).coordinateHopfAlgebra V]
-    (hV : Comodule.IsFaithful (k := k)
-      (H := (ConstantGroup.action σ.range.subtype).coordinateHopfAlgebra) (V := V))
-    {x : LGroup σ K} (hss : IsSemisimple x)
-    (hx : ∀ μ, Module.End.HasEigenvalue
-      (Comodule.endOfPoint V (toFiniteForm σ.subtype_comp_rangeRestrict x).ofConv) μ →
-        μ ∈ (algebraMap k K).range) :
-    ∃ (y : LGroup σ k) (g : WithConv (H →ₐ[k] K)), IsSemisimple y ∧
+section FiniteForm
+
+variable [IsAlgClosed K] {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : W →* Q}
+  (h : ρ.comp η = σ) {V : Type u} [AddCommGroup V] [Module k V]
+  [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V]
+  (hV : Comodule.IsFaithful (k := k) (H := (ConstantGroup.action ρ).coordinateHopfAlgebra) (V := V))
+  {x : LGroup σ K} (hss : IsSemisimplePoint (toFiniteForm h x))
+
+include hV hss
+
+/-- **Descent of a conjugacy class that is semisimple in a finite form.** Let `K` be an
+algebraically closed extension of the algebraically closed field `k`, let the action of `W` on `G`
+factor through a finite group `Q`, and let `V` be a faithful finite-dimensional representation of
+the finite form `G ⋊ Q`. If the image in `G ⋊ Q` of an element `x` of `G(K) ⋊ W` is semisimple and
+has its eigenvalues on `V` in `k`, then an element of `G(K)` conjugates to `x` an element of
+`G(k) ⋊ W` with semisimple image in `G ⋊ Q`. -/
+theorem exists_conj_mapValue_ofId_of_isSemisimplePoint_toFiniteForm
+    (hx : ∀ μ, Module.End.HasEigenvalue (Comodule.endOfPoint V (toFiniteForm h x).ofConv) μ →
+      μ ∈ (algebraMap k K).range) :
+    ∃ (y : LGroup σ k) (g : WithConv (H →ₐ[k] K)), IsSemisimplePoint (toFiniteForm h y) ∧
       inl g * mapValue σ (Algebra.ofId k K) y * (inl g)⁻¹ = x := by
-  let ρ := σ.range.subtype
-  obtain ⟨Y, hY, hYx⟩ := ((isSemisimple_def x).mp hss).exists_isConj_mapValue_ofId hV hx
+  obtain ⟨Y, hY, hYx⟩ := hss.exists_isConj_mapValue_ofId hV hx
   obtain ⟨G, hG⟩ := isConj_iff.mp hYx
   obtain ⟨⟨g, δ⟩, rfl⟩ := ConstantGroup.semidirectPoint_surjective ρ G
   -- Absorb the constant factor `δ` of the conjugating element into the point over `k`.
@@ -124,44 +133,101 @@ theorem IsSemisimple.exists_conj_mapValue_ofId [IsAlgClosed K] {V : Type u}
       AlgHom.mapValue (Algebra.ofId k K) (ConstantGroup.semidirectPoint ρ k ⟨n, γ⟩) :=
     (ConstantGroup.mapValue_semidirectPoint ρ _ ⟨n, γ⟩).symm
   have key : (inl g * ⟨AlgHom.mapValue (Algebra.ofId k K) n, γ⟩ * (inl g)⁻¹ : LGroup ρ K) =
-      ⟨x.left, σ.rangeRestrict x.right⟩ := by
+      ⟨x.left, η x.right⟩ := by
     apply ConstantGroup.semidirectPoint_injective ρ
-    rw [← toFiniteForm_apply σ.subtype_comp_rangeRestrict, ← hG, mk_eq_inl_mul_inr δ g]
+    rw [← toFiniteForm_apply h, ← hG, mk_eq_inl_mul_inr δ g]
     simp only [map_mul, map_inv, mul_inv_rev, hmap, hn, ConstantGroup.mapValue_semidirectPoint_inr,
       mul_assoc]
-  have hγ : γ = σ.rangeRestrict x.right := by
+  have hγ : γ = η x.right := by
     simpa using congrArg SemidirectProduct.right key
   subst hγ
   refine ⟨⟨n, x.right⟩, g, ?_, ?_⟩
-  · rw [isSemisimple_def, toFiniteForm_apply, hn, isSemisimplePoint_conj_iff]
+  · rw [toFiniteForm_apply, hn, isSemisimplePoint_conj_iff]
     exact hY
   · refine SemidirectProduct.ext ?_ (by simp)
     have hl := congrArg SemidirectProduct.left key
-    have hact : pointsAction ρ K (σ.rangeRestrict x.right) = pointsAction σ K x.right :=
-      pointsAction_congr (by simp only [ρ, Subgroup.subtype_apply, MonoidHom.coe_rangeRestrict]) K
+    have hact : pointsAction ρ K (η x.right) = pointsAction σ K x.right :=
+      pointsAction_congr
+        ((MonoidHom.comp_apply ρ η _).symm.trans (DFunLike.congr_fun h x.right)) K
     simpa [hact] using hl
+
+/-- **The criterion for descent in a finite form.** Let `K` be an algebraically closed extension of
+the algebraically closed field `k`, and let the action of `W` on `G` factor through a finite group
+`Q`. An element of `G(K) ⋊ W` with semisimple image in `G ⋊ Q` is conjugate to an element of
+`G(k) ⋊ W` exactly when the eigenvalues of its image on one faithful finite-dimensional
+representation of `G ⋊ Q` lie in `k`. -/
+theorem exists_isConj_mapValue_ofId_iff_of_isSemisimplePoint_toFiniteForm :
+    (∃ y : LGroup σ k, IsConj (mapValue σ (Algebra.ofId k K) y) x) ↔
+      ∀ μ, Module.End.HasEigenvalue (Comodule.endOfPoint V (toFiniteForm h x).ofConv) μ →
+        μ ∈ (algebraMap k K).range := by
+  refine ⟨fun ⟨y, hy⟩ μ hμ ↦ mem_range_algebraMap_of_hasEigenvalue_endOfPoint
+    (y := toFiniteForm h y) ?_ hμ, fun hx ↦ ?_⟩
+  · rw [mapValue_toFiniteForm]
+    exact MonoidHom.map_isConj _ hy
+  · obtain ⟨y, g, -, hg⟩ :=
+      exists_conj_mapValue_ofId_of_isSemisimplePoint_toFiniteForm h hV hss hx
+    exact ⟨y, isConj_iff.mpr ⟨inl g, hg⟩⟩
+
+/-- **The conjugacy class over the smaller field, in a finite form.** Let `K` be an algebraically
+closed extension of the algebraically closed field `k`, and let the action of `W` on `G` factor
+through a finite group `Q`. If the image in `G ⋊ Q` of an element `x` of `G(K) ⋊ W` is semisimple
+and has its eigenvalues on a faithful finite-dimensional representation of `G ⋊ Q` in `k`, then the
+conjugacy class of `x` is the image of exactly one conjugacy class of `G(k) ⋊ W`. -/
+theorem existsUnique_conjClasses_map_eq_of_isSemisimplePoint_toFiniteForm
+    (hx : ∀ μ, Module.End.HasEigenvalue (Comodule.endOfPoint V (toFiniteForm h x).ofConv) μ →
+      μ ∈ (algebraMap k K).range) :
+    ∃! c : ConjClasses (LGroup σ k),
+      c.map (mapValue σ (Algebra.ofId k K)) = ConjClasses.mk x := by
+  -- `G` is a closed subgroup of the finite form, which is of finite type.
+  have := hV.finiteType
+  have : Algebra.FiniteType k H := .of_surjective
+    (ConstantGroup.action ρ).coordinateInl.hom.toAlgHom
+    (ConstantGroup.action ρ).coordinateInl_surjective
+  obtain ⟨y, hy⟩ :=
+    (exists_isConj_mapValue_ofId_iff_of_isSemisimplePoint_toFiniteForm h hV hss).mpr hx
+  have hmap : (ConjClasses.mk y).map (mapValue σ (Algebra.ofId k K)) = ConjClasses.mk x :=
+    ConjClasses.mk_eq_mk_iff_isConj.mpr hy
+  exact ⟨.mk y, hmap, fun _ hc ↦
+    conjClasses_map_mapValue_ofId_injective K (hc.trans hmap.symm)⟩
+
+end FiniteForm
+
+section IsSemisimple
+
+variable [Finite σ.range] [IsAlgClosed K] {V : Type u} [AddCommGroup V] [Module k V]
+  [Comodule k (ConstantGroup.action σ.range.subtype).coordinateHopfAlgebra V]
+  (hV : Comodule.IsFaithful (k := k)
+    (H := (ConstantGroup.action σ.range.subtype).coordinateHopfAlgebra) (V := V))
+  {x : LGroup σ K} (hss : IsSemisimple x)
+
+include hV hss
+
+/-- **Descent of a semisimple conjugacy class of the L-group.** Let `K` be an algebraically closed
+extension of the algebraically closed field `k`, let `σ` have finite range, and let `V` be a
+faithful finite-dimensional representation of the finite form `G ⋊ σ(W)`. If the eigenvalues on `V`
+of a semisimple element `x` of `G(K) ⋊ W` lie in `k`, then an element of `G(K)` conjugates a
+semisimple element of `G(k) ⋊ W` to `x`. -/
+theorem IsSemisimple.exists_conj_mapValue_ofId
+    (hx : ∀ μ, Module.End.HasEigenvalue
+      (Comodule.endOfPoint V (toFiniteForm σ.subtype_comp_rangeRestrict x).ofConv) μ →
+        μ ∈ (algebraMap k K).range) :
+    ∃ (y : LGroup σ k) (g : WithConv (H →ₐ[k] K)), IsSemisimple y ∧
+      inl g * LGroup.mapValue σ (Algebra.ofId k K) y * (inl g)⁻¹ = x := by
+  simpa only [isSemisimple_def] using exists_conj_mapValue_ofId_of_isSemisimplePoint_toFiniteForm
+    σ.subtype_comp_rangeRestrict hV ((isSemisimple_def x).mp hss) hx
 
 /-- **The semisimple conjugacy classes of the L-group that are defined over a smaller field.** Let
 `K` be an algebraically closed extension of the algebraically closed field `k`, and let `σ` have
 finite range. A semisimple element of `G(K) ⋊ W` is conjugate to an element of `G(k) ⋊ W` exactly
 when its eigenvalues on one faithful finite-dimensional representation of the finite form `G ⋊ σ(W)`
 lie in `k`. -/
-theorem IsSemisimple.exists_isConj_mapValue_ofId_iff [IsAlgClosed K] {V : Type u}
-    [AddCommGroup V] [Module k V]
-    [Comodule k (ConstantGroup.action σ.range.subtype).coordinateHopfAlgebra V]
-    (hV : Comodule.IsFaithful (k := k)
-      (H := (ConstantGroup.action σ.range.subtype).coordinateHopfAlgebra) (V := V))
-    {x : LGroup σ K} (hss : IsSemisimple x) :
-    (∃ y : LGroup σ k, IsConj (mapValue σ (Algebra.ofId k K) y) x) ↔
+theorem IsSemisimple.exists_isConj_mapValue_ofId_iff :
+    (∃ y : LGroup σ k, IsConj (LGroup.mapValue σ (Algebra.ofId k K) y) x) ↔
       ∀ μ, Module.End.HasEigenvalue
         (Comodule.endOfPoint V (toFiniteForm σ.subtype_comp_rangeRestrict x).ofConv) μ →
-          μ ∈ (algebraMap k K).range := by
-  refine ⟨fun ⟨y, hy⟩ μ hμ ↦ mem_range_algebraMap_of_hasEigenvalue_endOfPoint
-    (y := toFiniteForm σ.subtype_comp_rangeRestrict y) ?_ hμ, fun hx ↦ ?_⟩
-  · rw [mapValue_toFiniteForm]
-    exact MonoidHom.map_isConj _ hy
-  · obtain ⟨y, g, -, h⟩ := hss.exists_conj_mapValue_ofId hV hx
-    exact ⟨y, isConj_iff.mpr ⟨inl g, h⟩⟩
+          μ ∈ (algebraMap k K).range :=
+  exists_isConj_mapValue_ofId_iff_of_isSemisimplePoint_toFiniteForm
+    σ.subtype_comp_rangeRestrict hV ((isSemisimple_def x).mp hss)
 
 /-- **The conjugacy class of the L-group over the smaller field.** Let `K` be an algebraically
 closed extension of the algebraically closed field `k`, and let `σ` have finite range. If the
@@ -169,26 +235,15 @@ eigenvalues of a semisimple element `x` of `G(K) ⋊ W` on a faithful finite-dim
 representation of the finite form `G ⋊ σ(W)` lie in `k`, then the conjugacy class of `x` is the
 image of exactly one conjugacy class of `G(k) ⋊ W`. This class is semisimple, by
 `IsSemisimple.exists_conj_mapValue_ofId`. -/
-theorem IsSemisimple.existsUnique_conjClasses_map_eq [IsAlgClosed K] {V : Type u}
-    [AddCommGroup V] [Module k V]
-    [Comodule k (ConstantGroup.action σ.range.subtype).coordinateHopfAlgebra V]
-    (hV : Comodule.IsFaithful (k := k)
-      (H := (ConstantGroup.action σ.range.subtype).coordinateHopfAlgebra) (V := V))
-    {x : LGroup σ K} (hss : IsSemisimple x)
+theorem IsSemisimple.existsUnique_conjClasses_map_eq
     (hx : ∀ μ, Module.End.HasEigenvalue
       (Comodule.endOfPoint V (toFiniteForm σ.subtype_comp_rangeRestrict x).ofConv) μ →
         μ ∈ (algebraMap k K).range) :
     ∃! c : ConjClasses (LGroup σ k),
-      c.map (mapValue σ (Algebra.ofId k K)) = ConjClasses.mk x := by
-  -- `G` is a closed subgroup of the finite form, which is of finite type.
-  have := hV.finiteType
-  have : Algebra.FiniteType k H := .of_surjective
-    (ConstantGroup.action σ.range.subtype).coordinateInl.hom.toAlgHom
-    (ConstantGroup.action σ.range.subtype).coordinateInl_surjective
-  obtain ⟨y, hy⟩ := (hss.exists_isConj_mapValue_ofId_iff hV).mpr hx
-  have hmap : (ConjClasses.mk y).map (mapValue σ (Algebra.ofId k K)) = ConjClasses.mk x :=
-    ConjClasses.mk_eq_mk_iff_isConj.mpr hy
-  exact ⟨.mk y, hmap, fun _ hc ↦
-    conjClasses_map_mapValue_ofId_injective K (hc.trans hmap.symm)⟩
+      c.map (LGroup.mapValue σ (Algebra.ofId k K)) = ConjClasses.mk x :=
+  existsUnique_conjClasses_map_eq_of_isSemisimplePoint_toFiniteForm
+    σ.subtype_comp_rangeRestrict hV ((isSemisimple_def x).mp hss) hx
+
+end IsSemisimple
 
 end TauCeti.Langlands.LGroup

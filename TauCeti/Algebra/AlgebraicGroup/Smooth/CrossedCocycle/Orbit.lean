@@ -360,8 +360,13 @@ theorem exists_forall_exists_smul_mapCocycle_eq_map {ρ : Γ →* Aut H} {R : Ty
   refine ⟨c₀, fun {K} _ _ _ s ↦ ?_⟩
   obtain ⟨g, hg⟩ := hc₀ s
   have hs := e.homEquiv_symm_comp (Y := .of k R) (Y' := .of k K) c (CommAlgCat.ofHom s)
+  -- The functor of crossed cocycles sends `s` to the change of coefficients along `s`.
+  have hmap : (cocycleFunctor ρ).map (CommAlgCat.ofHom s) c =
+      c.map (AlgHom.mapValue s) (mapValue_pointsAction ρ s) :=
+    crossedCocycleFunctor_map_eq_map (pointsFunctor (R := k) (H := H)) (fun S ↦ pointsAction ρ S)
+      (fun _ _ f γ x ↦ mapValue_pointsAction ρ f.hom γ x) (CommAlgCat.ofHom s) c
   exact ⟨toConv g, (e.homEquiv (Y := .of k K)).symm.injective <| CommAlgCat.hom_ext <|
     (e.comp_crossedCocycleOrbitHom c₀ g).symm.trans <| hg.trans <|
-      congrArg CommAlgCat.Hom.hom hs⟩
+      congrArg CommAlgCat.Hom.hom (hs.trans (congrArg _ hmap))⟩
 
 end TauCeti.CrossedCocycle

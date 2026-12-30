@@ -8,9 +8,9 @@ module
 public import Mathlib.GroupTheory.Abelianization.Finite
 public import Mathlib.GroupTheory.FiniteAbelian.Duality
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import Mathlib.RingTheory.Filtration
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.GroupTheory.ResiduallyFinite
 
 /-!
 # The character group of a finite group is the dual of its abelianization
@@ -41,8 +41,6 @@ complete list of linear characters.
 
 * `TauCeti.card_monoidHom_eq_card_abelianization`: **the linear characters of a finite group are
   counted by its abelianization.**
-* `CommGroup.exists_notMem_range_powMonoidHom`: an element of a finitely generated commutative group
-  whose order is a multiple of `q ≠ 1`, for example `0`, is not a `q ^ n`-th power for some `n`.
 * `CommGroup.exists_apply_ne_one_and_orderOf_ne_zero`: for a finitely generated
   commutative group and an algebraically closed field `M`, the characters of finite order invertible
   in `M` separate from `1` the elements `a ≠ 1` whose order, if finite, is invertible in `M`.
@@ -86,29 +84,6 @@ theorem card_monoidHom_eq_card_abelianization (G M : Type*) [Group G] [Finite G]
   exact Nat.card_congr Group.Abelianization.lift
 
 end TauCeti
-
-/-- **Elements that are not divisible by all powers of `q`.** Let `G` be a finitely generated
-commutative group and let `q ≠ 1` divide the order of `a`, for example `a` of infinite order (then
-`orderOf a = 0`). Then `a` is not a `q ^ n`-th power for some `n`. -/
-theorem CommGroup.exists_notMem_range_powMonoidHom {G : Type*} [CommGroup G] [IsMulFG G] {a : G}
-    {q : ℕ} (hq : q ≠ 1) (hqa : q ∣ orderOf a) :
-    ∃ n : ℕ, a ∉ (powMonoidHom (q ^ n) : G →* G).range := by
-  by_contra! hall
-  -- By Krull's intersection theorem, `a` is fixed by a multiple of `q`.
-  obtain ⟨⟨r, hr⟩, hra⟩ := (Ideal.mem_iInf_smul_pow_eq_bot_iff (R := ℤ) (M := Additive G)
-    (Ideal.span {(q : ℤ)}) (Additive.ofMul a)).1 <| (Submodule.mem_iInf _).2 fun i ↦ by
-      obtain ⟨b, hb⟩ := hall i
-      rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
-      exact ⟨Additive.ofMul b, trivial, by
-        rw [← hb, DistribSMul.toLinearMap_apply, ← Nat.cast_pow, natCast_zsmul,
-          powMonoidHom_apply, ofMul_pow]⟩
-  obtain ⟨m, rfl⟩ := Ideal.mem_span_singleton.1 hr
-  have h1 : a ^ ((q : ℤ) * m - 1) = 1 := by
-    rw [zpow_sub_one, mul_inv_eq_one]
-    exact congrArg Additive.toMul hra
-  have h2 := (Int.natCast_dvd_natCast.2 hqa).trans (orderOf_dvd_iff_zpow_eq_one.2 h1)
-  have h3 : (q : ℤ) ∣ 1 := by simpa using (dvd_mul_right (q : ℤ) m).sub h2
-  exact hq (Nat.dvd_one.1 (by exact_mod_cast h3))
 
 /-- **Characters of finite invertible order separate from `1` the elements whose order, if finite,
 is invertible.** Let `G` be a finitely generated commutative group, let `M` be an algebraically

@@ -44,9 +44,9 @@ extension of algebraically closed fields.
 * `TauCeti.DiagonalizableGroup.specialization`: the specialization of such a morphism along a
   `k`-point of `A`, with its coefficients (`specialization_hom_apply`). It preserves closed
   immersions (`specialization_hom_surjective`).
-* `TauCeti.DiagonalizableGroup.exists_fg_subalgebra_descent`: a split diagonalizable closed
-  subgroup over `K` of a group of finite type is defined over a finitely generated `k`-subalgebra
-  of `K`.
+* `TauCeti.DiagonalizableGroup.exists_fg_subalgebra_descent`: a homomorphism from a split
+  diagonalizable group over `K` to a group of finite type is defined over a finitely generated
+  `k`-subalgebra of `K`, as a closed immersion if it is one over `K`.
 * `TauCeti.DiagonalizableGroup.exists_surjective_kerOfSurjective_le_of_baseChange`: the
   specialization of a split diagonalizable closed subgroup from `K` to `k`.
 
@@ -164,19 +164,19 @@ private theorem exists_algHom_descent
     ext m
     simp [ι]
 
-/-- **Descent to a subalgebra.** A surjection of Hopf algebras `K ⊗[k] H → K[G]` descends to a
-surjection of Hopf algebras `A ⊗[k] H → A[G]` over a subalgebra `A` of `K` that contains the
-coefficients of the images of `1 ⊗ h`, and over which preimages of monoid generators of `G` are
-defined. -/
+/-- **Descent to a subalgebra.** A morphism of Hopf algebras `K ⊗[k] H → K[G]` descends to a
+morphism of Hopf algebras `A ⊗[k] H → A[G]` over a subalgebra `A` of `K` that contains the
+coefficients of the images of `1 ⊗ h`. The descended morphism is surjective if preimages of monoid
+generators of `G` are defined over `A`. -/
 private theorem exists_descent
     (φ : CommHopfAlgCat.baseChange (K := K) H ⟶ (coordinateRing K G).obj)
     (A : Subalgebra k K)
     (hrange : ∀ h : H, φ.hom (1 ⊗ₜ h) ∈ (MonoidAlgebra.mapAlgHom G A.val).range)
-    (S : Set G) (hS : Submonoid.closure S = ⊤)
-    (hgen : ∀ g ∈ S, ∃ z : A ⊗[k] H,
-      φ.hom (LinearMap.rTensor H A.val.toLinearMap z) = MonoidAlgebra.single g 1) :
+    (S : Set G) (hS : Submonoid.closure S = ⊤) :
     ∃ (φA : CommHopfAlgCat.baseChange (K := A) H ⟶ (coordinateRing A G).obj),
-      Function.Surjective φA.hom ∧
+      ((∀ g ∈ S, ∃ z : A ⊗[k] H,
+        φ.hom (LinearMap.rTensor H A.val.toLinearMap z) = MonoidAlgebra.single g 1) →
+          Function.Surjective φA.hom) ∧
       (CommHopfAlgCat.baseChangeTowerIso (E := A) k K H).inv ≫
           CommHopfAlgCat.baseChangeMap (K := K) φA ≫
             (baseChangeCoordinateHopfAlgebraIso A K G).hom = φ := by
@@ -205,7 +205,7 @@ private theorem exists_descent
   have hT : Function.Injective (algebraMap A K) := Subtype.val_injective
   let φA : CommHopfAlgCat.baseChange (K := A) H ⟶ (coordinateRing A G).obj :=
     _root_.CommHopfAlgCat.ofHom (BialgHom.ofBaseChange hT fA F hF)
-  refine ⟨φA, ?_, ?_⟩
+  refine ⟨φA, fun hgen ↦ ?_, ?_⟩
   · -- The image contains the basis elements of monoid generators of `G`, which generate `A[G]`.
     have hS' : Set.range (fun g : S ↦ MonoidAlgebra.of A G g) ⊆ fA.range := by
       rintro _ ⟨⟨g, hg⟩, rfl⟩
@@ -227,22 +227,22 @@ private theorem exists_descent
     simpa [φA] using hfA (1 ⊗ₜ h)
 
 /-- Let `H` be of finite type over the field `k`, and let `G` be a finitely generated commutative
-group. A surjection of Hopf algebras `K ⊗[k] H → K[G]` is defined over a finitely generated
-subalgebra `A` of `K`: some surjection of Hopf algebras `A ⊗[k] H → A[G]` becomes it after
-extension to `K`. -/
+group. A morphism of Hopf algebras `K ⊗[k] H → K[G]` is defined over a finitely generated
+subalgebra `A` of `K`: some morphism of Hopf algebras `A ⊗[k] H → A[G]` becomes it after extension
+to `K`. If the morphism over `K` is surjective, then so is the one over `A`. -/
 theorem exists_fg_subalgebra_descent [Algebra.FiniteType k H]
-    (φ : CommHopfAlgCat.baseChange (K := K) H ⟶ (coordinateRing K G).obj)
-    (hφ : Function.Surjective φ.hom) :
+    (φ : CommHopfAlgCat.baseChange (K := K) H ⟶ (coordinateRing K G).obj) :
     ∃ (A : Subalgebra k K) (_ : A.FG)
       (φA : CommHopfAlgCat.baseChange (K := A) H ⟶ (coordinateRing A G).obj),
-      Function.Surjective φA.hom ∧
+      (Function.Surjective φ.hom → Function.Surjective φA.hom) ∧
       (CommHopfAlgCat.baseChangeTowerIso (E := A) k K H).inv ≫
           CommHopfAlgCat.baseChangeMap (K := K) φA ≫
             (baseChangeCoordinateHopfAlgebraIso A K G).hom = φ := by
   classical
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
   obtain ⟨S, hS⟩ := Monoid.exists_of_isMulFG G
-  choose y hy using fun g : G ↦ hφ (MonoidAlgebra.single g 1)
+  -- If `φ` is surjective, then `y g` is a preimage of the basis element `g`.
+  let y (g : G) : K ⊗[k] H := Function.invFun φ.hom (MonoidAlgebra.single g 1)
   choose tψ htψ using fun h : H ↦
     MonoidAlgebra.exists_finset_mem_range_mapAlgHom (R := k) (φ.hom (1 ⊗ₜ h))
   choose ty hty using fun g : G ↦
@@ -261,13 +261,13 @@ theorem exists_fg_subalgebra_descent [Algebra.FiniteType k H]
       exact Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨h, hh, hx⟩)
     rw [hs] at hle
     exact hle ⟨h, Algebra.mem_top, rfl⟩
-  have hgen (g : G) (hg : g ∈ (S : Set G)) : ∃ z : A ⊗[k] H,
+  have hgen (hφ : Function.Surjective φ.hom) (g : G) (hg : g ∈ (S : Set G)) : ∃ z : A ⊗[k] H,
       φ.hom (LinearMap.rTensor H A.val.toLinearMap z) = MonoidAlgebra.single g 1 := by
     obtain ⟨z, hz⟩ := hty g A fun x hx ↦ Algebra.subset_adjoin
       (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨g, hg, hx⟩))
-    exact ⟨z, hz ▸ hy g⟩
-  obtain ⟨φA, hφA, hbase⟩ := exists_descent φ A hrange S hS hgen
-  exact ⟨A, Subalgebra.fg_adjoin_finset _, φA, hφA, hbase⟩
+    exact ⟨z, hz ▸ Function.invFun_eq (hφ _)⟩
+  obtain ⟨φA, hφA, hbase⟩ := exists_descent φ A hrange S hS
+  exact ⟨A, Subalgebra.fg_adjoin_finset _, φA, fun hφ ↦ hφA (hgen hφ), hbase⟩
 
 /-- **Specialization of split diagonalizable subgroups.** Let `k` be algebraically closed, `H` the
 coordinate Hopf algebra of an affine group of finite type over `k`, `I` a Hopf ideal of `H` and `K`
@@ -285,7 +285,8 @@ theorem exists_surjective_kerOfSurjective_le_of_baseChange [IsAlgClosed k] [Nont
     (hle : HopfIdeal.kerOfSurjective φ.hom hφ ≤ CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) :
     ∃ (ψ : H ⟶ (coordinateRing k G).obj) (hψ : Function.Surjective ψ.hom),
       HopfIdeal.kerOfSurjective ψ.hom hψ ≤ I := by
-  obtain ⟨A, hAfg, φA, hφA, hbase⟩ := exists_fg_subalgebra_descent φ hφ
+  obtain ⟨A, hAfg, φA, hsurj, hbase⟩ := exists_fg_subalgebra_descent φ
+  have hφA := hsurj hφ
   -- Over `A`, the kernel of the descended surjection lies in the base change of `I`.
   have hKle : CommHopfAlgCat.baseChangeHopfIdeal (K := K) (HopfIdeal.kerOfSurjective φA.hom hφA) ≤
       CommHopfAlgCat.baseChangeHopfIdeal (K := K)

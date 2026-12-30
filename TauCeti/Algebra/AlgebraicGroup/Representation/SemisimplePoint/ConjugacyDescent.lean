@@ -123,7 +123,7 @@ theorem IsSemisimplePoint.exists_isConj_mapValue_ofId
   have hss' : IsSemisimplePoint x' := (isSemisimplePoint_baseChangePointsMulEquiv_iff x).mpr hss
   -- `x` is the value at the inclusion `Λ → Kˣ` of a homomorphism from `D(Λ)` over `K`, which is
   -- conjugate to a homomorphism `ψ` over `k`.
-  obtain ⟨ψ, g, -, hg⟩ := DiagonalizableGroup.exists_forall_mul_mapDomain_mul_inv_eq
+  obtain ⟨ψ, g, -, hg⟩ := DiagonalizableGroup.exists_surjective_forall_mul_mapDomain_mul_inv_eq
     hss'.diagonalizableHom hss'.diagonalizableHom_surjective
   -- The inclusion `Λ → Kˣ` factors through a character `ι : Λ → kˣ`.
   have hinj : Function.Injective (Units.map (algebraMap k K : k →* K)) :=
