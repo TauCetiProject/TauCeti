@@ -83,6 +83,7 @@ private theorem coe_ideleClassLevel_mk (a : IdeleGroup (𝓞 L) L) :
           (ideleClassMk K (ideleCoeffOfAlgHom ι (.ofMul a))) := by
   have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
   rw [ideleCoeffOfAlgHom_eq ι ι.equivFieldRange ι.equivFieldRange_apply_coe]
+  -- By definition, `ideleClassLevel` is `ideleClassEquiv` followed by `ideleClassLevelEquiv`.
   exact (congrArg (fun c ↦ ((ideleClassLevelEquiv hM (.ofMul c) :
     (globalFormation K).level M.top) : (globalFormation K).toRep.V)) (ideleClassEquiv_mk _ a)).trans
       (ideleClassLevelEquiv_mk hM _)
@@ -129,6 +130,7 @@ private theorem ideleClassLevelHom_hom_apply (c : Additive (IdeleClassGroup (�
 
 private theorem ideleClassLevelHom_bijective :
     Function.Bijective (ideleClassLevelHom M ι hM q hq p hp).hom :=
+  -- The underlying map of `ideleClassLevelHom` is `ideleClassLevel`, by definition.
   (ideleClassLevel M ι hM).bijective
 
 end Level

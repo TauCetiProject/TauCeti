@@ -685,6 +685,8 @@ theorem ideleCoeffOfAlgHom_eq (ι : L →ₐ[K] SeparableClosure K)
       exact he x ▸ (e x).property
     · exact (he _).symm.trans (by rw [AlgEquiv.apply_symm_apply])
   obtain rfl : ι.equivFieldRange = e := AlgEquiv.ext fun x ↦ Subtype.ext (he x).symm
+  -- This is the definition of `ideleCoeffOfAlgHom`: the two proofs that `ι(L)` is a number field,
+  -- the one given here and the one in the definition, are equal by proof irrelevance.
   rfl
 
 /-- On a finite subextension `E` of `Kˢ/K` with its inclusion, `ideleCoeffOfAlgHom` is

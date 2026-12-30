@@ -238,6 +238,7 @@ theorem exists_layerRestriction_of_injective {Γ : Type*} [Group Γ] {q : Γ →
   let p : (N.subgroupLayer H).Gal →* Γ :=
     (MonoidHom.ofInjective hq).symm.toMonoidHom.comp
       (((layerGalEquiv ι).toMonoidHom.comp (N.subgroupRestriction H).galHom).codRestrict _ hH)
+  -- `p γ` is by definition the preimage under `q` of the image of `γ` in `Gal(L/K)`.
   have hp (γ) : q (p γ) = layerGalEquiv ι ((N.subgroupRestriction H).galHom γ) :=
     MonoidHom.apply_ofInjective_symm hq ⟨_, hH γ⟩
   refine ⟨N.subgroupLayer H, N.subgroupRestriction H, p, ⟨fun γ γ' h ↦ ?_, fun σ ↦ ?_⟩, hp, ?_,

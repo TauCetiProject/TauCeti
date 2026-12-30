@@ -157,6 +157,7 @@ private theorem exists_ideleCoeffComponent_placeIdele {E : Ω} {v : HeightOneSpe
   have h := ideleCoeffComponent_ofAdicCompletion_self E.val w
     (Units.map (algebraMap (v.adicCompletion K) (w.adicCompletion E)) π) τ' τ hτ
   rw [ideleCoeffOfAlgHom_val, ideleCoeffOfIntermediateField_coe] at h
+  -- Both sides have the underlying element `τ' (algebraMap _ _ π)`, by definition of `Units.map`.
   exact ⟨τ, h.trans (Additive.toMul.injective (Units.ext
     ((τ'.commutes (π : v.adicCompletion K)).trans
       (congrArg Units.val (toMul_coe_baseUnitsEquivInvariants _ (.ofMul π))).symm)))⟩

@@ -267,8 +267,9 @@ private theorem toMul_ideleComponent_ideleCoeffOfIntermediateField (P : AdeleSem
   simp only [IntermediateField.coe_inclusion, IsScalarTower.coe_toAlgHom',
     IntermediateField.algebraMap_apply]
 
-/-- A coordinate `f` of the ideles of `Kˢ` that reads the ideles of the image of `ι : L → Kˢ` through
-semi-local components `homR` reads the ideles of `L` through the corresponding components `homL`. -/
+/-- A coordinate `f` of the ideles of `Kˢ` that reads the ideles of the image of `ι : L → Kˢ`
+through semi-local components `homR` reads the ideles of `L` through the corresponding components
+`homL`. -/
 private theorem toMul_ideleCoeffOfAlgHom_eq_lift {L : Type*} [Field L] [NumberField L] [Algebra K L]
     (τ : SeparableClosure K →ₐ[K] SeparableClosure F) (ι : L →ₐ[K] SeparableClosure K)
     [NumberField ι.fieldRange] (f : IdeleCoeff K →+ UnitsCoeff F)

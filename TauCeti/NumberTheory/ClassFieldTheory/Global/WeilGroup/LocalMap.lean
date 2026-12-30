@@ -105,6 +105,7 @@ private theorem exists_relativeLocalWeilMap :
     (inducesAction_relativeGlobalWeilExtension K L)).2 ?_
   rw [cohomologyClass_factorSet_relativeLocalWeilExtension,
     cohomologyClass_factorSet_relativeGlobalWeilExtension]
+  -- `l` is by definition the map `L_wˣ → C_L`.
   exact map_unitsFundamentalClass_eq_map_ideleClassFundamentalClass v w hq l
     fun _ ↦ rfl
 
