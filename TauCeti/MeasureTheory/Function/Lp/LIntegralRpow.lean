@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
@@ -68,7 +69,7 @@ public section
 namespace TauCeti
 
 open Filter
-open MeasureTheory
+open _root_.MeasureTheory
 open scoped ENNReal NNReal Topology
 
 /-- For a finite nonzero exponent, the `p`-th power of the `Lᵖ` seminorm of an a.e. measurable
@@ -111,27 +112,27 @@ theorem eLpNorm_two_sq_eq_lintegral {α ε : Type*} [MeasurableSpace α] [Topolo
     eLpNorm_nnreal_pow_eq_lintegral (p := (2 : ℝ≥0)) two_ne_zero hf
 
 /-- **`L²` from `L¹` and `L^∞`.** If `‖f‖ₑ ≤ M` almost everywhere, then the square of the `L²`
-seminorm of `f` is at most `M ∫⁻ ‖f‖ₑ`. -/
+seminorm of `f` is at most `M ∫⁻ ‖f‖ₑ`. This is the case `p = 1`, `q = 2` of
+`MeasureTheory.eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le`. -/
 theorem eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le {α ε : Type*} [MeasurableSpace α]
     [TopologicalSpace ε] [ContinuousENorm ε] {f : α → ε} {μ : Measure α}
     (hf : AEStronglyMeasurable f μ) {M : ℝ≥0∞} (hM : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ M) :
     eLpNorm f 2 μ ^ 2 ≤ M * ∫⁻ x, ‖f x‖ₑ ∂μ := by
-  rw [eLpNorm_two_sq_eq_lintegral hf, ← lintegral_const_mul'' _ hf.eNorm]
-  refine lintegral_mono_ae ?_
-  filter_upwards [hM] with x hx
-  rw [sq]
-  gcongr
+  simpa [eLpNorm_one_eq_lintegral_eNorm hf, show (2 : ℝ) - 1 = 1 by norm_num] using
+    eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le hf one_ne_zero one_le_two
+      ENNReal.ofNat_ne_top hM
 
 /-- A function bounded almost everywhere by a finite constant, with finite `∫⁻ ‖f‖ₑ`, is in
-`L²`; see `TauCeti.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le`. -/
+`L²`. This is `MeasureTheory.eLpNorm_le_of_exponent_le` from `L¹` to `L²`; for the bound
+`‖f‖₂² ≤ M ∫⁻ ‖f‖ₑ` see `TauCeti.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le`. -/
 theorem memLp_two_of_ae_enorm_le_of_lintegral_ne_top {α ε : Type*} [MeasurableSpace α]
     [TopologicalSpace ε] [ContinuousENorm ε] {f : α → ε} {μ : Measure α}
     (hf : AEStronglyMeasurable f μ) {M : ℝ≥0∞} (hM : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ M) (hM' : M ≠ ∞)
-    (hI : ∫⁻ x, ‖f x‖ₑ ∂μ ≠ ∞) : MemLp f 2 μ := by
-  have h := (eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le hf hM).trans_lt
-    (ENNReal.mul_lt_top hM'.lt_top hI.lt_top)
-  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
-    ((WithTop.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
+    (hI : ∫⁻ x, ‖f x‖ₑ ∂μ ≠ ∞) : MemLp f 2 μ :=
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+    (eLpNorm_le_of_exponent_le one_pos one_le_two
+      ((eLpNorm_one_eq_lintegral_eNorm hf).trans_le (le_max_right M _))
+      (hM.mono fun _ hx ↦ hx.trans (le_max_left _ _))).trans_lt (max_lt hM'.lt_top hI.lt_top)
 
 /-- A bound on the integral of the squared norm gives membership in `L²` and the
 corresponding bound on its seminorm. -/
