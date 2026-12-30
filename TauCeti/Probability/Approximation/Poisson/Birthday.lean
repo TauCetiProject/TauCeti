@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.Approximation.Poisson.LocalDependence
+import TauCeti.Data.Finset.Card.Pair
 import TauCeti.Logic.Function.Const
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Pi
@@ -100,19 +101,6 @@ private theorem dependsOn_birthdayMatches (s : Finset α) :
   rw [Bool.eq_iff_iff, birthdayMatches_eq_true, birthdayMatches_eq_true]
   exact and_congr_right fun _ ↦ (Set.EqOn.isConstOn_iff fun a ha ↦ h a ha)
 
-/-- Two distinct pairs meeting each other cover three people. -/
-private theorem card_union_of_card_eq_two [DecidableEq α] {s t : Finset α} (hs : #s = 2)
-    (ht : #t = 2) (hts : t ≠ s) (hst : ¬ Disjoint s t) : #(s ∪ t) = 3 := by
-  have h1 : #(s ∩ t) ≠ 0 := by
-    rwa [Ne, card_eq_zero, ← disjoint_iff_inter_eq_empty]
-  have h2 : #(s ∩ t) ≠ 2 := fun h2 ↦ hts <| by
-    have hs' : s ∩ t = s := eq_of_subset_of_card_le inter_subset_left (by omega)
-    have ht' : s ∩ t = t := eq_of_subset_of_card_le inter_subset_right (by omega)
-    rw [← ht', hs']
-  have := (card_le_card (inter_subset_left (s₁ := s) (s₂ := t))).trans_eq hs
-  have := card_union_add_card_inter s t
-  omega
-
 /-! ### The probabilities of shared birthdays -/
 
 section Probabilities
@@ -152,7 +140,8 @@ private theorem measureReal_birthdayMatches_and {s t : Finset α} (hts : t ≠ s
         {f : α → β | IsConstOn f ↑(s ∪ t)} := by
       ext f
       simp [birthdayMatches_eq_true, hs, ht, isConstOn_union_iff hinter]
-    rw [hset, uniformOn_univ_real_setOf_isConstOn, card_union_of_card_eq_two hs ht hts hst]
+    rw [hset, uniformOn_univ_real_setOf_isConstOn,
+      card_union_eq_three_of_card_eq_two hs ht hts hst]
   · have hset : birthdayMatches ⁻¹' {x | x s = true ∧ x t = true} = (∅ : Set (α → β)) := by
       ext f
       simp only [Set.mem_preimage, Set.mem_ofPred_eq, birthdayMatches_eq_true,
@@ -244,7 +233,7 @@ omit [DecidableEq α] in
 /-- A sum over the pairs of a constant `c` is `C(n, 2) c`. -/
 private theorem sum_ite_card_eq_two (c : ℝ) :
     ∑ s : Finset α, (if #s = 2 then c else 0) = (Fintype.card α).choose 2 * c := by
-  rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul, card_filter_card_eq_two]
+  rw [← sum_filter, sum_const, nsmul_eq_mul, card_filter_card_eq_two]
 
 variable [Fintype β] [Nonempty β] [MeasurableSpace β] [MeasurableSingletonClass β]
 
@@ -267,8 +256,7 @@ private theorem sum_sum_birthdayNbhd_mul :
   refine sum_congr rfl fun s _ ↦ ?_
   simp only [measureReal_birthdayMatches]
   split_ifs with hs
-  · rw [← mul_sum, sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul,
-      card_filter_birthdayNbhd hs]
+  · rw [← mul_sum, ← sum_filter, sum_const, nsmul_eq_mul, card_filter_birthdayNbhd hs]
     ring
   · simp
 
@@ -287,7 +275,7 @@ private theorem sum_sum_erase_birthdayNbhd :
   · simp only [hs, true_and]
     -- `s` is one of the `2n - 3` pairs of its neighbourhood
     have hmem : s ∈ {t ∈ birthdayNbhd s | #t = 2} := by simp [mem_birthdayNbhd, hs]
-    rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul, filter_erase,
+    rw [← sum_filter, sum_const, nsmul_eq_mul, filter_erase,
       card_erase_of_mem hmem, Nat.cast_sub (card_pos.2 ⟨s, hmem⟩), card_filter_birthdayNbhd hs]
     ring
   · simp [hs]
