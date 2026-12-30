@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.EquivariantCohomology.Torus
 public import TauCeti.Topology.VectorBundle.Associated.EulerClass.Weight
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.CoefficientEulerClass
+public import TauCeti.Topology.VectorBundle.Thom.SelfCompleting
 import TauCeti.AlgebraicTopology.Cohomology.BaseChange.Cup
 import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Regular
 import TauCeti.RepresentationTheory.Compact.Commutative
@@ -37,6 +38,11 @@ The bundle `E` enters only through its restriction to one slice: the statements 
 complex vector bundle over `BT × Y` with a fibrewise isomorphism from `ET ×_T V` to its restriction
 to `BT × {y}`.
 
+Over a field `K`, a complex vector bundle also has Thom classes with coefficients in `K`, and each
+has an Euler class. If the Euler class of the bundle is regular, then so is that of every Thom class
+(`TauCeti.IsThomClass.isRegular_eulerClass_of_isRegular_complexEulerClassCoeff`), since the former
+is a multiple of the latter by the exactness of the Gysin sequence.
+
 By the self-completing principle this gives the **equivariant Morse exact sequences**. Let `(X, A)`
 be a pair with a map `(D(E), S(E)) ⟶ (X, A)` that is an isomorphism on relative cohomology over a
 field `K` of characteristic zero, such as the Borel constructions of two sublevel sets of an
@@ -62,7 +68,41 @@ noncomputable section
 
 open AlgebraicTopology Bundle CategoryTheory DirectSum Limits Metric Module MonoidalCategory
 
-namespace TauCeti.EquivariantCohomology
+namespace TauCeti
+
+section ThomClass
+
+variable {B : Type} [TopologicalSpace B]
+  {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+  [FiniteDimensional ℂ F]
+  {E : B → Type} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommGroup (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, Module ℂ (E b)] [∀ b, IsScalarTower ℝ ℂ (E b)]
+  [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℂ F E]
+  {r : ℕ} (hF : finrank ℂ F = r + 1)
+
+local instance instVectorBundleRealThomClassEulerClass : VectorBundle ℝ F E :=
+  VectorBundle.restrictScalars ℝ ℂ F E
+
+/-- **Regularity does not depend on the Thom class.** Let `K` be a field, and suppose that the
+Euler class of a complex vector bundle `E` is a regular element of `H*(B; K)`. Then the Euler class
+of every Thom class of `E` with coefficients in `K` is regular. -/
+theorem IsThomClass.isRegular_eulerClass_of_isRegular_complexEulerClassCoeff
+    {K : Type} [Field K]
+    {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
+    (hu : IsThomClass F E u)
+    (hreg : IsRegular (DirectSum.of (fun n ↦ ((TopCat.of B).singularCohomology
+      (𝟙_ (ModuleCat.{0} K)) K (𝟙_ (ModuleCat.{0} K)) n : Type)) (2 * (r + 1))
+        (complexEulerClassCoeff F E hF K))) :
+    IsRegular (DirectSum.of (fun n ↦ ((TopCat.of B).singularCohomology
+      (𝟙_ (ModuleCat.{0} K)) K (𝟙_ (ModuleCat.{0} K)) n : Type)) (finrank ℝ F)
+        (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E (finrank ℝ F) u)) :=
+  hu.isRegular_eulerClass_of_isRegular (p := 0)
+    (by rw [finrank_real_eq_two_mul_finrank_complex, hF, zero_add])
+    (singularCohomologyMap_zeroSectionComplProjHom_complexEulerClassCoeff F E hF K) hreg
+
+end ThomClass
+
+namespace EquivariantCohomology
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 
@@ -271,4 +311,6 @@ theorem finrank_singularCohomology_eq_add_of_fiberwise_slice {p m : ℕ} (h : p 
 
 end Torus
 
-end TauCeti.EquivariantCohomology
+end EquivariantCohomology
+
+end TauCeti

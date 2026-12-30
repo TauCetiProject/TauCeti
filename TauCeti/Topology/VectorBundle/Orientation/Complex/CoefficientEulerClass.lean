@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.BaseChange
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
-public import TauCeti.Topology.VectorBundle.Thom.SelfCompleting
 
 /-!
 # The Euler class of a complex vector bundle with coefficients in a ring
@@ -22,11 +21,6 @@ is zero if the bundle has a nowhere-vanishing section
 (`TauCeti.complexEulerClassCoeff_eq_zero_of_forall_ne_zero`), in particular for a trivial bundle
 (`TauCeti.complexEulerClassCoeff_trivial`), and it vanishes on the complement `E₀` of the zero
 section (`TauCeti.singularCohomologyMap_zeroSectionComplProjHom_complexEulerClassCoeff`).
-
-Over a field `K`, the bundle also has Thom classes with coefficients in `K`, and each has an Euler
-class. If `e(E)` is a regular element of `H*(B; K)`, then so is the Euler class of every Thom class
-of `E` over `K` (`TauCeti.IsThomClass.isRegular_eulerClass_of_isRegular_complexEulerClassCoeff`),
-since `e(E)` is a multiple of it by the exactness of the Gysin sequence.
 
 ## Main definitions
 
@@ -131,26 +125,7 @@ theorem singularCohomologyMap_zeroSectionComplProjHom_complexEulerClassCoeff :
       (2 * r + 2)).apply_apply_eq_zero _
   rw [singularCohomologyMap_complexEulerClassCoeff, h, map_zero, map_zero]
 
-variable {F E k}
-
-/-- **Regularity does not depend on the Thom class.** Let `K` be a field, and suppose that the
-Euler class of a complex vector bundle `E` is a regular element of `H*(B; K)`. Then the Euler class
-of every Thom class of `E` with coefficients in `K` is regular. -/
-theorem IsThomClass.isRegular_eulerClass_of_isRegular_complexEulerClassCoeff
-    {K : Type} [Field K]
-    {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
-    (hu : IsThomClass F E u)
-    (hreg : IsRegular (DirectSum.of (fun n ↦ ((TopCat.of B).singularCohomology
-      (𝟙_ (ModuleCat.{0} K)) K (𝟙_ (ModuleCat.{0} K)) n : Type)) (2 * (r + 1))
-        (complexEulerClassCoeff F E hF K))) :
-    IsRegular (DirectSum.of (fun n ↦ ((TopCat.of B).singularCohomology
-      (𝟙_ (ModuleCat.{0} K)) K (𝟙_ (ModuleCat.{0} K)) n : Type)) (finrank ℝ F)
-        (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E (finrank ℝ F) u)) :=
-  hu.isRegular_eulerClass_of_isRegular (p := 0)
-    (by rw [finrank_real_eq_two_mul_finrank_complex, hF, zero_add])
-    (singularCohomologyMap_zeroSectionComplProjHom_complexEulerClassCoeff F E hF K) hreg
-
-variable (k)
+variable {F E}
 
 /-- **Naturality of the Euler class with coefficients in `k`.** For a fibrewise complex-linear
 isomorphism `φ b' : E'_{b'} ≃ E_{g b'}` over a continuous map `g : B' → B`, continuous on total

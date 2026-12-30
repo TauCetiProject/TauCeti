@@ -83,22 +83,31 @@ private lemma coords_cross_basis {q p n : ℕ} (h : q + p = n) (a : H k X q) (i 
         (H k X j.1.val.2 : Type w)) ⟨⟨(p, q), (add_comm p q).trans h⟩, i⟩ a := by
   rw [coords, LinearEquiv.symm_apply_eq, lerayHirschProdEquiv_apply, ← lof_eq_of k, lerayHirsch_lof]
 
+/-- The coordinate at `j` of the product of a fixed class `z` with a class `c`, as a linear function
+of `c`. -/
+private def coordCup {n m l : ℕ} (hl : n + m = l) (z : H k (X ⊗ Y) n)
+    (j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = l}, ι pq.val.1) :
+    H k (X ⊗ Y) m →ₗ[k] H k X j.1.val.2 :=
+  DirectSum.component k _ _ j ∘ₗ (coords b hF X l).toLinearMap ∘ₗ
+    (X ⊗ Y).singularCup k (λ_ _).inv (λ_ _).hom n m l hl z
+
+private lemma coordCup_apply {n m l : ℕ} (hl : n + m = l) (z : H k (X ⊗ Y) n)
+    (j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = l}, ι pq.val.1) (c : H k (X ⊗ Y) m) :
+    coordCup b hF hl z j c = coords b hF X l (cup hl z c) j := by
+  simp only [coordCup, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    ← DirectSum.apply_eq_component]
+
 /-- The coordinates of `pr₁^* a ⌣ pr₂^* β` vanish outside the degree of `β`. -/
 private lemma coords_cross_of_ne {q p n : ℕ} (h : q + p = n) (a : H k X q) (β : H k Y p)
     (j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = n}, ι pq.val.1) (hj : j.1.val.1 ≠ p) :
     coords b hF X n (cross h a β) j = 0 := by
-  induction (b p).mem_span β using Submodule.span_induction with
-  | zero => simp only [cross, cup, map_zero, DirectSum.zero_apply]
-  | add x y _ _ hx hy =>
-    simp only [cross, cup, map_add, DirectSum.add_apply] at hx hy ⊢
-    rw [hx, hy, add_zero]
-  | smul r x _ hx =>
-    simp only [cross, cup, map_smul, DirectSum.smul_apply] at hx ⊢
-    rw [hx, smul_zero]
-  | mem x hx =>
-    obtain ⟨i, rfl⟩ := hx
-    rw [coords_cross_basis b hF h]
-    exact DirectSum.of_eq_of_ne _ _ _ fun he ↦ hj (by rw [he])
+  -- The coordinate is linear in `β`, so it is enough to treat the basis.
+  have hf : coordCup b hF h (TopCat.singularCohomologyMap (fst X Y) q a) j ∘ₗ
+      (TopCat.singularCohomologyMap (snd X Y) p).hom = 0 := (b p).ext fun i ↦ by
+    rw [LinearMap.comp_apply, coordCup_apply, LinearMap.zero_apply]
+    exact (congrArg (· j) (coords_cross_basis b hF h a i)).trans
+      (DirectSum.of_eq_of_ne _ _ _ fun he ↦ hj (by rw [he]))
+  exact (coordCup_apply b hF h _ j _).symm.trans (LinearMap.congr_fun hf β)
 
 omit [∀ p, DecidableEq (ι p)] in
 include b hF in
@@ -161,18 +170,12 @@ private lemma coords_cup_cross [PathConnectedSpace Y] (y : Y) {q p n m l s : ℕ
   have hr : ∀ r ∈ Submodule.span k {z | ∃ (q p : ℕ) (h : q + p = m) (α : H k X q) (β : H k Y p),
       p ≠ 0 ∧ cross h α β = z}, coords b hF X l (cup hl (cross h a (b p i)) r) j = 0 := by
     intro r hr
-    induction hr using Submodule.span_induction with
-    | zero => rw [cup, map_zero, map_zero, DirectSum.zero_apply]
-    | add x y _ _ hx hy =>
-      simp only [cup, map_add, DirectSum.add_apply] at hx hy ⊢
-      rw [hx, hy, add_zero]
-    | smul t x _ hx =>
-      simp only [cup, map_smul, DirectSum.smul_apply] at hx ⊢
-      rw [hx, smul_zero]
-    | mem x hx =>
-      obtain ⟨q', p', h', α, β, hp', rfl⟩ := hx
-      rw [cup, cross, cross, singularCup_fst_snd_singularCup_fst_snd X Y h h' hl rfl rfl (by omega),
-        map_zsmul, DirectSum.smul_apply, coords_cross_of_ne b hF _ _ _ _ (by omega), smul_zero]
+    rw [← coordCup_apply, ← LinearMap.mem_ker]
+    refine Submodule.span_le.2 ?_ hr
+    rintro _ ⟨q', p', h', α, β, hp', rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, coordCup_apply, cup, cross, cross,
+      singularCup_fst_snd_singularCup_fst_snd X Y h h' hl rfl rfl (by omega), map_zsmul,
+      DirectSum.smul_apply, coords_cross_of_ne b hF _ _ _ _ (by omega), smul_zero]
   -- The product with the pullback of a class `e` on `X` is a product of coefficients.
   have he (e : H k X m) : cup hl (cross h a (b p i)) (TopCat.singularCohomologyMap (fst X Y) m e) =
       ((-1 : ℤ) ^ (p * m)) • cross (show s + p = l by omega) (cup hs a e) (b p i) := by
