@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.PDE.FokkerPlanck.Generator.Basic
 
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedGradient.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The weighted elliptic estimate for the generator of the Gibbs law
@@ -103,31 +106,27 @@ theorem integral_sq_norm_gradient_mul_sq_le (hV : ContDiff ℝ 2 V)
   have hgw := hw.continuous_gradient one_ne_zero
   have hw₀ := hw.continuous
   have hΔ := hV.continuous_laplacian
-  have hz (x) (hx : x ∉ tsupport w) := eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx
+  have hw₂c : HasCompactSupport fun x ↦ w x ^ 2 := hwc.comp_left (g := (· ^ 2)) (by simp)
   have hW : Integrable (fun x ↦ w x ^ 2) (gibbsMeasure V) :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro hwc.isCompact fun x hx ↦ by simp [hz x hx]
+    hw₀.integrable_sq_of_hasCompactSupport hwc
   have hG : Integrable (fun x ↦ ‖∇ w x‖ ^ 2) (gibbsMeasure V) :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro hwc.isCompact fun x hx ↦ by simp [hz x hx]
-  have hI : Integrable (fun x ↦ ‖∇ V x‖ ^ 2 * w x ^ 2) (gibbsMeasure V) :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro hwc.isCompact fun x hx ↦ by simp [hz x hx]
+    hgw.integrable_norm_sq_of_hasCompactSupport hwc.gradient
+  have hI : Integrable (fun x ↦ ‖∇ V x‖ ^ 2 * w x ^ 2) (gibbsMeasure V) := by
+    simpa using hgV.norm.integrable_sq_mul_norm_sq_of_hasCompactSupport hw₀ hwc
   have hP : Integrable (fun x ↦ w x ^ 2 * gibbsGenerator V V x) (gibbsMeasure V) := by
     simp only [gibbsGenerator_apply]
-    exact Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro hwc.isCompact fun x hx ↦ by simp [hz x hx]
+    exact (hw₀.pow 2).integrable_mul_of_continuousOn hw₂c subset_rfl
+      (hΔ.sub (hgV.inner hgV)).continuousOn
   have hgrad (x : E) : ∇ (fun y ↦ w y ^ 2) x = (2 * w x) • ∇ w x := by
     simp only [pow_two]
     rw [gradient_fun_mul (hw.differentiable one_ne_zero x) (hw.differentiable one_ne_zero x),
       conj_trivial, ← add_smul, two_mul]
-  have hQ : Integrable (fun x ↦ ⟪∇ (fun y ↦ w y ^ 2) x, ∇ V x⟫_ℝ) (gibbsMeasure V) := by
-    simp only [hgrad]
-    exact Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro hwc.isCompact fun x hx ↦ by simp [hz x hx]
+  have hQ : Integrable (fun x ↦ ⟪∇ (fun y ↦ w y ^ 2) x, ∇ V x⟫_ℝ) (gibbsMeasure V) :=
+    ((hw.pow 2).continuous_gradient one_ne_zero).integrable_inner_of_hasCompactSupport_left hgV
+      hw₂c.gradient
   -- Test the potential itself against `w ^ 2`.
   have hgreen := integral_mul_gibbsGenerator_of_hasCompactSupport_left (hV.of_le one_le_two)
-    (hw.pow 2) (hwc.comp_left (g := (· ^ 2)) (by simp)) hV
+    (hw.pow 2) hw₂c hV
   have hpt (x : E) : ‖∇ V x‖ ^ 2 * w x ^ 2 ≤ 2 * a * (1 + a) * w x ^ 2 + 8 * ‖∇ w x‖ ^ 2 -
       2 * (w x ^ 2 * gibbsGenerator V V x + ⟪∇ (fun y ↦ w y ^ 2) x, ∇ V x⟫_ℝ) := by
     rw [hgrad]
@@ -160,23 +159,18 @@ theorem integral_sq_norm_gradient_mul_sq_norm_gradient_le (hV : ContDiff ℝ 2 V
   have hgV := hV.continuous_gradient two_ne_zero
   have hdu₀ (i) := (hdu i).continuous
   have hgdu (i) := (hdu i).continuous_gradient one_ne_zero
-  have hz (i x) (hx : x ∉ tsupport fun y ↦ fderiv ℝ u y (b i)) :=
-    eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx
-  have hi₁ (i) : Integrable (fun x ↦ ‖∇ V x‖ ^ 2 * fderiv ℝ u x (b i) ^ 2) (gibbsMeasure V) :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro (hduc i).isCompact fun x hx ↦ by simp [(hz i x hx).1]
+  have hi₁ (i) : Integrable (fun x ↦ ‖∇ V x‖ ^ 2 * fderiv ℝ u x (b i) ^ 2) (gibbsMeasure V) := by
+    simpa using hgV.norm.integrable_sq_mul_norm_sq_of_hasCompactSupport (hdu₀ i) (hduc i)
   have hi₂ (i) : Integrable (fun x ↦ fderiv ℝ u x (b i) ^ 2) (gibbsMeasure V) :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro (hduc i).isCompact fun x hx ↦ by simp [(hz i x hx).1]
+    (hdu₀ i).integrable_sq_of_hasCompactSupport (hduc i)
   have hi₃ (i) : Integrable (fun x ↦ ‖∇ (fun y ↦ fderiv ℝ u y (b i)) x‖ ^ 2) (gibbsMeasure V) :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro (hduc i).isCompact fun x hx ↦ by simp [(hz i x hx).2]
+    (hgdu i).integrable_norm_sq_of_hasCompactSupport (hduc i).gradient
   -- Sum the scalar bound over the derivatives of `u` along an orthonormal basis.
   have hsum (x : E) : ∑ i, fderiv ℝ u x (b i) ^ 2 = ‖∇ u x‖ ^ 2 := by
     simpa [inner_gradient_left] using b.sum_sq_norm_inner_left (∇ u x)
   have hsum₂ (x : E) : ∑ i, ‖∇ (fun y ↦ fderiv ℝ u y (b i)) x‖ ^ 2 =
       (hessianOperator u x).hilbertSchmidtNorm ^ 2 := by
-    simp only [hu.contDiffAt.gradient_fderiv_apply,
+    simp only [← hu.contDiffAt.fderiv_gradient_apply, fderiv_gradient,
       ContinuousLinearMap.sq_hilbertSchmidtNorm_eq_sum _ b]
   simp only [← hsum, ← hsum₂, Finset.mul_sum]
   rw [integral_finsetSum _ fun i _ ↦ hi₁ i, integral_finsetSum _ fun i _ ↦ hi₂ i,
@@ -201,16 +195,12 @@ theorem integral_sq_hilbertSchmidtNorm_hessianOperator_add_le (hV : ContDiff ℝ
   have hgV := hV.continuous_gradient two_ne_zero
   have hgu := hu₂.continuous_gradient two_ne_zero
   have hH := (hV.contDiff_hessianOperator (m := 0) (by simp)).continuous
-  have hz (x) (hx : x ∉ tsupport u) := gradient_of_notMem_tsupport hx
   have hA : Integrable (fun x ↦ ‖∇ u x‖ ^ 2) (gibbsMeasure V) :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro huc.isCompact fun x hx ↦ by simp [hz x hx]
+    hgu.integrable_norm_sq_of_hasCompactSupport huc.gradient
   have hG : Integrable (fun x ↦ ‖∇ V x‖ ^ 2 * ‖∇ u x‖ ^ 2) (gibbsMeasure V) :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro huc.isCompact fun x hx ↦ by simp [hz x hx]
+    hgV.norm.integrable_sq_mul_norm_sq_of_hasCompactSupport hgu huc.gradient
   have hR : Integrable (fun x ↦ -⟪hessianOperator V x (∇ u x), ∇ u x⟫_ℝ) (gibbsMeasure V) :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro huc.isCompact fun x hx ↦ by simp [hz x hx]
+    ((hH.clm_apply hgu).integrable_inner_of_hasCompactSupport_right hgu huc.gradient).neg
   -- The Hessian of the potential costs a small multiple of the weighted gradient energy.
   have hpt (x : E) : -⟪hessianOperator V x (∇ u x), ∇ u x⟫_ℝ ≤
       (c + 4 * c ^ 2) * ‖∇ u x‖ ^ 2 + 1 / 16 * (‖∇ V x‖ ^ 2 * ‖∇ u x‖ ^ 2) := by
@@ -285,17 +275,15 @@ theorem gibbs_elliptic_estimate (c : ℝ) {t : ℝ} (ht : 0 < t) :
   have hH := (hu₂.contDiff_hessianOperator (m := 0) (by simp)).continuous
   have hHS : Continuous fun x ↦ (hessianOperator u x).hilbertSchmidtNorm ^ 2 :=
     (ContinuousLinearMap.continuous_hilbertSchmidtNorm.comp hH).pow 2
-  have hHz (x) (hx : x ∉ tsupport u) : (hessianOperator u x).hilbertSchmidtNorm ^ 2 = 0 := by
-    have h : ∇ (0 : E → ℝ) = 0 := gradient_const' (0 : ℝ)
-    rw [hessianOperator_congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 hx),
-      ← fderiv_gradient, h]
-    simp
+  have hHc : HasCompactSupport (hessianOperator u) := by
+    simpa [funext (fderiv_gradient u)] using hasCompactSupport_iteratedGradientChain huc 1
   have hop : ∫ x, ‖fderiv ℝ (fderiv ℝ u) x‖ ^ 2 ∂gibbsMeasure V ≤
       ∫ x, (hessianOperator u x).hilbertSchmidtNorm ^ 2 ∂gibbsMeasure V := by
     refine integral_mono_of_nonneg (.of_forall fun x ↦ by positivity)
-      (hHS.integrable_of_hasCompactSupport (.intro huc.isCompact hHz)) (.of_forall fun x ↦ ?_)
+      (hHS.integrable_of_hasCompactSupport <| hHc.comp_left
+        (g := fun T : E →L[ℝ] E ↦ T.hilbertSchmidtNorm ^ 2) (by simp)) (.of_forall fun x ↦ ?_)
     let b := (stdOrthonormalBasis ℝ E).toHilbertBasis
-    simp only [← norm_hessianOperator]
+    simp only [norm_fderiv_fderiv, ← norm_fderiv_gradient, fderiv_gradient]
     gcongr
     exact ContinuousLinearMap.norm_le_hilbertSchmidtNorm _ b
       (ContinuousLinearMap.hilbertSchmidtEnergy_ne_top _ b)
@@ -305,9 +293,8 @@ theorem gibbs_elliptic_estimate (c : ℝ) {t : ℝ} (ht : 0 < t) :
   have hB : 0 ≤ ∫ x, ‖fderiv ℝ V x‖ ^ 2 * ‖fderiv ℝ u x‖ ^ 2 ∂gibbsMeasure V :=
     integral_nonneg fun x ↦ by positivity
   rw [← Real.sqrt_mul' _ (integral_nonneg fun x ↦ sq_nonneg _)]
-  refine Real.le_sqrt_of_sq_le ?_
-  nlinarith [Real.sq_sqrt hA, Real.sq_sqrt hB, sq_nonneg
-    (√(∫ x, ‖fderiv ℝ (fderiv ℝ u) x‖ ^ 2 ∂gibbsMeasure V) -
-      √(∫ x, ‖fderiv ℝ V x‖ ^ 2 * ‖fderiv ℝ u x‖ ^ 2 ∂gibbsMeasure V))]
+  refine Real.le_sqrt_of_sq_le (add_sq_le.trans ?_)
+  rw [Real.sq_sqrt hA, Real.sq_sqrt hB, mul_assoc]
+  linarith
 
 end TauCeti

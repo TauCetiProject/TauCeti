@@ -15,6 +15,8 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Exp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
+import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The generator of the Gibbs law and its integrated Bochner identity
@@ -168,7 +170,7 @@ theorem fderiv_gibbsGenerator_apply (hV : ContDiffAt ℝ 2 V x) (hu : ContDiffAt
     funext (gibbsGenerator_apply V u)
   rw [hfun, fderiv_fun_sub hΔ (hV'.inner ℝ hu'), sub_apply,
     fderiv_inner_apply ℝ hV' hu', fderiv_gradient, fderiv_gradient, gibbsGenerator_apply, hcomm,
-    (hu.of_le (m := 2) (by norm_num)).gradient_fderiv_apply]
+    ← (hu.of_le (m := 2) (by norm_num)).fderiv_gradient_apply, fderiv_gradient]
   ring
 
 /-- The commutation `TauCeti.fderiv_gibbsGenerator_apply` summed over an orthonormal basis, paired
@@ -271,30 +273,13 @@ theorem integral_sq_sub_sub_mul_gibbsGenerator (hV : ContDiff ℝ 1 V) (hu : Con
     rw [integral_mul_gibbsGenerator_of_hasCompactSupport_right hV
       ((hu.of_le one_le_two).sub contDiff_const) hu huc]
     simp only [sub_eq_add_neg, gradient_add_const, real_inner_self_eq_norm_sq]
-  have hi₁ : Integrable (fun x ↦ (u x - m) ^ 2) (gibbsMeasure V) := by
-    have h : Integrable (fun x ↦ u x ^ 2 - 2 * m * u x) (gibbsMeasure V) :=
-      Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-        .intro huc.isCompact fun x hx ↦ by simp [image_eq_zero_of_notMem_tsupport hx]
-    refine (h.add (integrable_const (m ^ 2))).congr (.of_forall fun x ↦ ?_)
-    simp only [Pi.add_apply]
-    ring
-  have hi₂ : Integrable (fun x ↦ (u x - m) * gibbsGenerator V u x) (gibbsMeasure V) :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro huc.isCompact fun x hx ↦ by simp [hx]
-  have hi₃ : Integrable (fun x ↦ gibbsGenerator V u x ^ 2) (gibbsMeasure V) :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro huc.isCompact fun x hx ↦ by simp [hx]
-  have hi₄ : Integrable (fun x ↦ (u x - m) ^ 2 - 2 * t * ((u x - m) * gibbsGenerator V u x))
-      (gibbsMeasure V) := hi₁.sub (hi₂.const_mul _)
-  calc
-    _ = ∫ x, ((u x - m) ^ 2 - 2 * t * ((u x - m) * gibbsGenerator V u x) +
-        t ^ 2 * gibbsGenerator V u x ^ 2) ∂gibbsMeasure V := by
-      congr with x
-      ring
-    _ = _ := by
-      rw [integral_add hi₄ (hi₃.const_mul _),
-        integral_sub hi₁ (hi₂.const_mul _), integral_const_mul, integral_const_mul, hcross]
-      ring
+  have huLp : MemLp u 2 (gibbsMeasure V) := hu₀.memLp_of_hasCompactSupport huc
+  have hLLp : MemLp (gibbsGenerator V u) 2 (gibbsMeasure V) :=
+    hL.memLp_of_hasCompactSupport (huc.gibbsGenerator V)
+  have h := (huLp.sub (memLp_const m)).integral_add_const_mul_sq hLLp (-t)
+  simp only [Pi.sub_apply, neg_mul, ← sub_eq_add_neg, hcross] at h
+  rw [h]
+  ring
 
 /-- **The integrated Bochner identity.** For a potential `V` of class `C²`, its Gibbs law `μ` and a
 function `u` of class `C³` with compact support, the generator `L u = Δ u - ⟪∇ V, ∇ u⟫` satisfies
@@ -318,17 +303,13 @@ theorem integral_sq_gibbsGenerator (hV : ContDiff ℝ 2 V) (hu : ContDiff ℝ 3 
       gibbsGenerator V (fun y ↦ fderiv ℝ u y (b i)) x) (gibbsMeasure V) := by
     have hc : Continuous (gibbsGenerator V fun y ↦ fderiv ℝ u y (b i)) :=
       (ContDiff.gibbsGenerator (n := 0) (by simpa using hV₁) (by simpa using hdu i)).continuous
-    have hc' := (hdu i).continuous
-    exact Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro (hduc i).isCompact fun x hx ↦ by simp [image_eq_zero_of_notMem_tsupport hx]
+    exact (hdu i).continuous.integrable_mul_of_continuousOn (hduc i) subset_rfl hc.continuousOn
   have hi₂ : Integrable (fun x ↦ ⟪hessianOperator V x (∇ u x), ∇ u x⟫_ℝ) (gibbsMeasure V) := by
     have hH := (hV.contDiff_hessianOperator (m := 0) (by simp)).continuous
-    exact Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro huc.isCompact fun x hx ↦ by simp [gradient_of_notMem_tsupport hx]
-  have hi₃ (i) : Integrable (fun x ↦ ‖∇ (fun y ↦ fderiv ℝ u y (b i)) x‖ ^ 2) (gibbsMeasure V) := by
-    have hc := (hdu i).continuous_gradient two_ne_zero
-    exact Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-      .intro (hduc i).isCompact fun x hx ↦ by simp [gradient_of_notMem_tsupport hx]
+    exact (hH.clm_apply hgu).integrable_inner_of_hasCompactSupport_right hgu huc.gradient
+  have hi₃ (i) : Integrable (fun x ↦ ‖∇ (fun y ↦ fderiv ℝ u y (b i)) x‖ ^ 2) (gibbsMeasure V) :=
+    ((hdu i).continuous_gradient two_ne_zero).integrable_norm_sq_of_hasCompactSupport
+      (hduc i).gradient
   calc
     _ = -∫ x, ⟪∇ (gibbsGenerator V u) x, ∇ u x⟫_ℝ ∂gibbsMeasure V := by
       simp only [pow_two]
@@ -342,7 +323,7 @@ theorem integral_sq_gibbsGenerator (hV : ContDiff ℝ 2 V) (hu : ContDiff ℝ 3 
     _ = _ := by
       simp only [integral_mul_gibbsGenerator_self hV₁ (hdu _) (hduc _), Finset.sum_neg_distrib,
         neg_neg, ← integral_finsetSum _ fun i _ ↦ hi₃ i]
-      simp only [hu₂.contDiffAt.gradient_fderiv_apply,
+      simp only [← hu₂.contDiffAt.fderiv_gradient_apply, fderiv_gradient,
         ContinuousLinearMap.sq_hilbertSchmidtNorm_eq_sum _ b]
 
 end Integral

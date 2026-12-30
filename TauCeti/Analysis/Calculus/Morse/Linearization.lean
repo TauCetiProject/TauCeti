@@ -59,7 +59,6 @@ results that identify the operator as the derivative of the gradient and prove s
   bound on the distance from a curve to `x` gives one, with a larger constant, on the Hessian.
 * `ContDiffAt.fderiv_hessianOperator_apply`: its directional derivative is the Hessian of the
   directional derivative of the function.
-* `TauCeti.norm_hessianOperator`: its operator norm is that of the second Fréchet derivative.
 * `TauCeti.hessianOperator_congr_of_eventuallyEq`: the operator depends only on the germ of the
   function at the point.
 * `TauCeti.hessianOperator_neg`: the Hessian operator of `-f` is the negative of that of `f`.
@@ -71,8 +70,6 @@ results that identify the operator as the derivative of the gradient and prove s
 * `ContDiff.contDiff_hessianOperator`: the Hessian operator of a `C^{m+2}` function is `Cᵐ`.
 * `ContDiffAt.isSelfAdjoint_hessianOperator`: symmetry of the second derivative becomes
   self-adjointness of the Hessian operator.
-* `ContDiffAt.gradient_fderiv_apply`: the gradient of the directional derivative `∂ᵥ f` is the
-  Hessian operator applied to `v`.
 * `ContDiffAt.hasFDerivAt_neg_gradient`: the derivative of `-∇ f` is the negative Hessian
   operator.
 * `ContDiffAt.hasDerivAt_gradient_comp`: the derivative of the gradient along a curve is the
@@ -185,13 +182,6 @@ theorem toDual_hessianOperator (f : E → ℝ) (x : E) :
       hessianOperator f x = fderiv ℝ (fderiv ℝ f) x := by
   ext v w
   simp
-
-/-- The operator norm of the Hessian operator is that of the second derivative, with no regularity
-assumption. -/
-theorem norm_hessianOperator (f : E → ℝ) (x : E) :
-    ‖hessianOperator f x‖ = ‖fderiv ℝ (fderiv ℝ f) x‖ := by
-  rw [← toDual_hessianOperator]
-  exact ((toDual ℝ E).toLinearIsometry.norm_toContinuousLinearMap_comp).symm
 
 /-- The Hessian operator depends only on the germ of the function at the point. -/
 theorem hessianOperator_congr_of_eventuallyEq (hfg : f =ᶠ[𝓝 x] g) :
@@ -312,15 +302,6 @@ theorem isSelfAdjoint_hessianOperator (hf : ContDiffAt ℝ 2 f x) :
     _ = ⟪(hessianOperator f x : E → E) w, v⟫_ℝ :=
       (inner_hessianOperator_left f x w v).symm
     _ = ⟪v, (hessianOperator f x : E → E) w⟫_ℝ := real_inner_comm _ _
-
-/-- For a function `C²` at `x`, the gradient of its directional derivative in direction `v` is the
-Hessian operator applied to `v`. -/
-theorem gradient_fderiv_apply (hf : ContDiffAt ℝ 2 f x) (v : E) :
-    ∇ (fun y ↦ fderiv ℝ f y v) x = hessianOperator f x v := by
-  refine ext_inner_right ℝ fun w ↦ ?_
-  rw [inner_gradient_left, inner_hessianOperator_left, fderiv_clm_apply_const_apply
-    ((hf.fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero)]
-  exact hf.isSymmSndFDerivAt (by simp) w v
 
 /-- In an orthonormal basis, the matrix of the Hessian operator of a function `C²` at `x` is
 symmetric, since the Hessian operator is self-adjoint. -/
