@@ -92,7 +92,7 @@ private theorem isClosedRepresentative_iff_comp_val_eq {n : ℕ} {δ : Fin n →
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
     IsClosedRepresentative φ hφ χ δ x ↔ HasClosedOrbit H (tupleEval x) ∧
       (tupleEval x).comp (coinvariants k H (⨂[k] _ : Fin n, H)).val =
-        tupleCharacter (S := .of k k) φ hφ χ δ :=
+        tupleCharacter (B := k) φ hφ χ δ :=
   and_congr_right' (tupleEval_comp_val_eq_iff (S := .of k k) φ hφ χ δ x).symm
 
 /-- A conjugate of a tuple by a rational point is a closed representative exactly when the tuple
@@ -133,7 +133,7 @@ theorem _root_.AlgHom.exists_isClosedRepresentative
     (δ : Fin n → Γ) : ∃ x, IsClosedRepresentative φ hφ χ δ x := by
   let := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
   obtain ⟨q, hq, hqχ⟩ :=
-    exists_hasClosedOrbit_comp_val_eq hH (tupleCharacter (S := .of k k) φ hφ χ δ)
+    exists_hasClosedOrbit_comp_val_eq hH (tupleCharacter (B := k) φ hφ χ δ)
   obtain ⟨x, rfl⟩ := tupleEval_surjective q
   exact ⟨x, isClosedRepresentative_iff_comp_val_eq.2 ⟨hq, hqχ⟩⟩
 
@@ -175,7 +175,7 @@ theorem _root_.AlgHom.exists_forall_existsUnique_isClosedRepresentative_append
   have : Nonempty (Σ n, Fin n → Γ) := ⟨⟨0, Fin.elim0⟩⟩
   obtain ⟨⟨n, δ⟩, q, hq, hqχ, key⟩ := exists_forall_existsUnique_hasClosedOrbit_comp_eq
     (A := fun c : Σ n, Fin n → Γ ↦ ⨂[k] _ : Fin c.1, H) hH fun c ↦
-      tupleCharacter (S := .of k k) φ hφ χ c.2
+      tupleCharacter (B := k) φ hφ χ c.2
   obtain ⟨x, rfl⟩ : ∃ x : Fin n → 𝐏[k, H].obj (.of k k), tupleEval x = q := tupleEval_surjective q
   refine ⟨n, δ, x, isClosedRepresentative_iff_comp_val_eq.2 ⟨hq, hqχ⟩, fun m ε ↦ ?_⟩
   -- The restriction of tuples to the first `n` entries.
@@ -187,7 +187,7 @@ theorem _root_.AlgHom.exists_forall_existsUnique_isClosedRepresentative_append
   have hco := coact_fiberwiseMul φ hφ (Fin.castAdd m) (θ := η.comp (FreeGroup.lift δ))
     (θ' := η.comp (FreeGroup.lift (Fin.append δ ε))) fun i ↦ by simp
   obtain ⟨⟨r, ⟨⟨hr, hrχ⟩, hrx⟩, hu⟩, hstab⟩ :=
-    key ⟨n + m, Fin.append δ ε⟩ f hco (tupleCharacter_comp_fiberwiseMul (S := .of k k) φ hφ χ δ
+    key ⟨n + m, Fin.append δ ε⟩ f hco (tupleCharacter_comp_fiberwiseMul (B := k) φ hφ χ δ
       (Fin.append δ ε) (Fin.castAdd m) (funext (Fin.append_left δ ε)) hco)
   have happ (y : Fin m → 𝐏[k, H].obj (.of k k)) :
       (tupleEval (Fin.append x y)).comp f = tupleEval x :=

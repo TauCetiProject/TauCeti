@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.DeterminesStabilizer
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple.Semidirect
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Coaction
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
@@ -152,7 +150,11 @@ theorem toUnit_comp_smul {c : CrossedCocycle ((φ (.of k k)).comp θ)}
     rw [ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra]
     exact (gaugeAction_act_homEquiv_symm N φ hφ ν θ e c (toConv u)⁻¹).trans
       (congrArg (fun n : N.obj (.of k k) ↦ ((e.homEquiv (Y := .of k k)).symm (n • c)).hom) hν)
-  rw [hx', hg', WithConv.toGroupSection_smul_toSection, h]
+  -- Identify the bialgebra section with the section of the underlying scheme of hopfSpec.
+  have hact : g • x = (p.pointAct (toConv u)⁻¹).toSection := by
+    rw [hx', hg']
+    exact (toConv u).toGroupSection_smul_toSection p
+  rw [hact, h]
   exact AlgHom.toUnit_comp_toSection _
 
 /-- Let the rational points `x`, `x'` and `g` correspond to the crossed cocycles `c`, `c'` and to
@@ -407,7 +409,8 @@ theorem hasClosedGaugeOrbit_smul_iff (u : WithConv (H →ₐ[k] k))
     obtain ⟨A, e, x, hx, h⟩ := h
     let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
     refine (hasClosedGaugeOrbit_iff N φ hφ ν e (toUnit_comp_smul N φ hφ ν e hx hg)).2 ?_
-    rwa [SchemeAction.orbit_smul]
+    -- Specify the acting group because the section targets its underlying affine scheme.
+    exact (congrArg IsClosed (SchemeAction.orbit_smul 𝐆[k, H] u.toGroupSection x)).mpr h
   refine ⟨fun h ↦ ?_, key u⟩
   have hu : (ν.app (.of k k)).hom u⁻¹ • (ν.app (.of k k)).hom u • c = c :=
     (congrArg (fun n : N.obj (.of k k) ↦ n • (ν.app (.of k k)).hom u • c)

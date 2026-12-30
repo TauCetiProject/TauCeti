@@ -9,13 +9,11 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Points
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Proper
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
 /-!
 # Orbits of sections for an affine group scheme
@@ -146,6 +144,12 @@ theorem faithfullyFlat_range_orbitAlgHom {k H A : Type u} [Field k] [CommRing H]
   rw [Category.assoc, ht, ← Spec.map_comp]
   exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) hS
 
+noncomputable section
+
+/-- The action on the underlying affine scheme of `hopfSpec` for bialgebra sections. -/
+local instance : ModObj ((Spec (.of H)).asOver (Spec (.of R))) 𝐗[R, A] :=
+  specModObj R H A
+
 /-- The translate of the section of `q` by the section of `g` is the section of the translate of `q`
 by `g⁻¹`. -/
 @[simp]
@@ -166,6 +170,8 @@ theorem _root_.WithConv.toGroupSection_inv_smul_toSection (g : WithConv (H →�
     g.toGroupSection⁻¹ • q.toSection = (q.pointAct g).toSection := by
   rw [← WithConv.toGroupSection_inv, WithConv.toGroupSection_smul_toSection, inv_inv]
 
+end
+
 variable (H) in
 /-- The orbit of the rational point of `q : A → R` under the group scheme `Spec H` is closed. -/
 def HasClosedOrbit (q : A →ₐ[R] R) : Prop :=
@@ -180,8 +186,10 @@ theorem hasClosedOrbit_iff {q : A →ₐ[R] R} :
 @[simp]
 theorem _root_.WithConv.hasClosedOrbit_pointAct_iff {q : A →ₐ[R] R} (g : WithConv (H →ₐ[R] R)) :
     HasClosedOrbit H (q.pointAct g) ↔ HasClosedOrbit H q := by
-  rw [hasClosedOrbit_iff, hasClosedOrbit_iff, ← g.toGroupSection_inv_smul_toSection,
-    SchemeAction.orbit_smul]
+  rw [hasClosedOrbit_iff, hasClosedOrbit_iff, ← g.toGroupSection_inv_smul_toSection]
+  -- Use the group scheme structure on the affine spectrum of the bialgebra.
+  exact iff_of_eq (congrArg IsClosed (SchemeAction.orbit_smul 𝐆[R, H] g.toGroupSection⁻¹
+    q.toSection))
 
 section Field
 
@@ -190,7 +198,7 @@ variable {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
 
 /-- If an orbit meets the closure of another orbit, it lies in that closure. The intersection
 point need not be rational. -/
-theorem orbit_subset_orbitClosure_of_nonempty_inter
+theorem _root_.Set.Nonempty.orbit_subset_orbitClosure
     {x y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
     (h : (SchemeAction.orbit 𝐆[k, H] x ∩ SchemeAction.orbitClosure 𝐆[k, H] y).Nonempty) :
     SchemeAction.orbit 𝐆[k, H] x ⊆ SchemeAction.orbitClosure 𝐆[k, H] y := by

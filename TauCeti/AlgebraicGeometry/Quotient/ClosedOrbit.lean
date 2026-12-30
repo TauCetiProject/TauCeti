@@ -184,7 +184,7 @@ theorem orbit_subset_orbitClosure_of_isGeometricallyReductive_of_isClosed_of_pro
     SchemeAction.orbit 𝐆[k, H] x ⊆ SchemeAction.orbitClosure 𝐆[k, H] y := by
   rw [projection_eq_iff_nonempty_orbitClosure_inter_of_isGeometricallyReductive hH,
     SchemeAction.orbitClosure_def 𝐆[k, H] x, hx.closure_eq] at h
-  exact orbit_subset_orbitClosure_of_nonempty_inter h
+  exact h.orbit_subset_orbitClosure
 
 end Field
 

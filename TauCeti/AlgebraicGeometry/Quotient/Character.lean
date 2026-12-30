@@ -177,9 +177,9 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
         ⟨(AlgHom.toSection_comp r' f).symm.trans (by rw [hrf']), htrans r' hr' hrψ'⟩)
   · obtain ⟨g', hg'⟩ := htrans r hr hrψ
     have h := hstab g' (by rw [hg', ← AlgHom.toSection_comp, hrf]) g.toGroupSection⁻¹
-      (by rw [WithConv.toGroupSection_inv_smul_toSection, hg])
-    rw [hg', WithConv.toGroupSection_inv_smul_toSection] at h
-    exact AlgHom.toSection_bijective.1 h
+      ((g.toGroupSection_inv_smul_toSection (q i)).trans (congrArg AlgHom.toSection hg))
+    rw [hg'] at h
+    exact AlgHom.toSection_bijective.1 ((g.toGroupSection_inv_smul_toSection r).symm.trans h)
 
 end Family
 
