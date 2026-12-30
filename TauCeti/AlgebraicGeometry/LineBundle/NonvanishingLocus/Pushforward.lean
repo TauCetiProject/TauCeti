@@ -109,13 +109,18 @@ theorem zeroIdealSheaf_eq_of_nonvanishingLocus_pushforward_eq_top {X S : Scheme.
     (hτ : ((Scheme.Modules.pushforward f).obj M.obj).nonvanishingLocus (U := ⊤) τ = ⊤) :
     M.zeroIdealSheaf σ = M.zeroIdealSheaf τ := by
   let N := (Scheme.Modules.pushforward f).obj M.obj
+  -- The sections of `f_* M` over `⊤` are by definition the sections of `M` over `f⁻¹ ⊤`, which is
+  -- `⊤`; this is how the statement reads `σ` and `τ` as sections of `f_* M`.
   let σN : Γ(N, ⊤) := σ
   let τN : Γ(N, ⊤) := τ
   obtain ⟨a, ha⟩ := Scheme.Modules.exists_units_smul_eq_of_nonvanishingLocus_eq
     (M := N) (s := σN) (t := τN) hσ hτ
-  -- A unit of `Γ(S, ⊤)` acts on sections of `f_* M` through `f`.
+  -- A unit of `Γ(S, ⊤)` acts on sections of `f_* M` through `f.app ⊤ : Γ(S, ⊤) ⟶ Γ(X, f⁻¹ ⊤)`;
+  -- its image `u` is a unit of `Γ(X, ⊤)` by the same identification `f⁻¹ ⊤ = ⊤`.
   let u : Γ(X, ⊤)ˣ := Units.map (f.app ⊤).hom.toMonoidHom a
-  have hu : (u : Γ(X, ⊤)) • τ = σ := (pushforward_obj_smul f M.obj (a : Γ(S, ⊤)) τN).symm.trans ha
+  have hu : (u : Γ(X, ⊤)) • τ = σ := by
+    rw [Units.coe_map]
+    exact (pushforward_obj_smul f M.obj (a : Γ(S, ⊤)) τN).symm.trans ha
   rw [← hu, M.zeroIdealSheaf_units_smul]
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

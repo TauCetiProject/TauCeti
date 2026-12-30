@@ -33,7 +33,7 @@ a unique section `P` of the family
 which only depends on the zero scheme
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.zeroLocusSection_congr`).
 This degree-one divisor–section correspondence commutes with arbitrary base change
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.zeroLocusSection_comp_of_isPullback`).
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.zeroLocusSection_pullback_comp`).
 
 ## References
 
@@ -231,7 +231,7 @@ smooth proper family of integral curves, `L` a line bundle of degree one on ever
 `s` a global section of `L` nonzero on every fibre. For a pullback square with top map
 `g : X' ⟶ X` over `t : S' ⟶ S`, the section cut out by the pullback of `s` to the pullback of `L`
 is the base change of the section cut out by `s`. -/
-theorem zeroLocusSection_comp_of_isPullback {S' X' : Scheme.{u}} {f' : X' ⟶ S'} [IsProper f']
+theorem zeroLocusSection_pullback_comp {S' X' : Scheme.{u}} {f' : X' ⟶ S'} [IsProper f']
     [SmoothOfRelativeDimension 1 f'] [∀ y : S', IsIntegral (f'.fiber y)] {g : X' ⟶ X}
     {t : S' ⟶ S} (H : IsPullback g f' f t)
     (hs' : ∀ y : S', (f'.fiberι y).pullbackSections ((InvertibleSheaf.pullback g).obj L).obj ⊤

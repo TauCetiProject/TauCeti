@@ -30,7 +30,7 @@ and its formation commutes with arbitrary base change. This file proves, over an
   zero scheme of a basis is then the divisor `[P]` of a unique section `P` of `π`, the section
   `TauCeti.AlgebraicGeometry.InvertibleSheaf.zeroLocusSection` of the degree-one divisor–section
   correspondence, which commutes with arbitrary base change
-  (`TauCeti.AlgebraicGeometry.InvertibleSheaf.zeroLocusSection_comp_of_isPullback`);
+  (`TauCeti.AlgebraicGeometry.InvertibleSheaf.zeroLocusSection_pullback_comp`);
 * two bases of `π_* M` have the same zero scheme
   (`EllipticCurveGeom.zeroIdealSheaf_eq_of_nonvanishingLocus_pushforward_eq_top`),
   so they cut out the same section of `π`
