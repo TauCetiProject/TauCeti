@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.GaloisGroups.Certificate.Evidence
 public import TauCeti.FieldTheory.GaloisGroups.Label
 
 import TauCeti.FieldTheory.GaloisGroups.Certificate.Routes
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # Quintic Galois-group certificates and their soundness
@@ -186,23 +187,31 @@ theorem Verifies.hasGaloisLabel (hf : f.Monic) (h : cert.Verifies f) :
   cases cert with
   | cyclic p b =>
     obtain ⟨hp, hb⟩ := verifies_cyclic_iff.mp h
+    obtain ⟨_, -, -⟩ := hp.exists_fact
+    have hlc := hf.not_natCast_dvd_leadingCoeff p
     exact hasGaloisLabel_five_zero_of_hasSecondRootInRootField (hp.irreducible_map_rat hf)
-      (by simpa using (hp.sum_eq_natDegree hf).symm) hb
+      (by simpa using (hp.sum_eq_natDegree hlc).symm) hb
   | dihedral p q s a =>
     obtain ⟨hp, hs, ha, hq⟩ := verifies_dihedral_iff.mp h
     exact hasGaloisLabel_five_one_of_isSquare_discr_of_hasSexticRoot_of_hasFactorDegrees hf
       (hp.irreducible_map_rat hf) ⟨s, hs.trans (sq s)⟩ ha hq
   | frobeniusF20 p a =>
     obtain ⟨hp, hs, ha⟩ := verifies_frobeniusF20_iff.mp h
+    obtain ⟨_, -, -⟩ := hp.exists_fact
+    have hlc := hf.not_natCast_dvd_leadingCoeff p
     exact hasGaloisLabel_five_two_of_not_isSquare_discr_of_hasSexticRoot hf
-      (hp.irreducible_map_rat hf) (by simpa using (hp.sum_eq_natDegree hf).symm) hs ha
+      (hp.irreducible_map_rat hf) (by simpa using (hp.sum_eq_natDegree hlc).symm) hs ha
   | alternating p q s =>
     obtain ⟨hp, hs, hq⟩ := verifies_alternating_iff.mp h
-    exact hasGaloisLabel_five_three_of_isSquare_discr_of_hasFactorDegrees hf
+    obtain ⟨_, -, -⟩ := hq.exists_fact
+    have hlc := hf.not_natCast_dvd_leadingCoeff q
+    exact hasGaloisLabel_five_three_of_isSquare_discr_of_hasFactorDegrees hlc
       (hp.irreducible_map_rat hf) ⟨s, hs.trans (sq s)⟩ hq
   | symmetric p q =>
     obtain ⟨hp, hq⟩ := verifies_symmetric_iff.mp h
-    exact hasGaloisLabel_five_four_of_hasFactorDegrees hf (hp.irreducible_map_rat hf) hq
+    obtain ⟨_, -, -⟩ := hq.exists_fact
+    have hlc := hf.not_natCast_dvd_leadingCoeff q
+    exact hasGaloisLabel_five_four_of_hasFactorDegrees hlc (hp.irreducible_map_rat hf) hq
 
 /-- **Soundness of the quintic checker.** A certificate that checks for a monic integral
 polynomial proves the label it claims for the Galois group of that polynomial over `ℚ`. -/

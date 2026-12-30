@@ -40,8 +40,9 @@ theorem hasGaloisLabel_five_four_of_factorDegrees_five_and_one_one_one_two
     HasGaloisLabel (f.map (Int.castRingHom ℚ))
       (⟨4, by simp⟩ : TransitiveGroupIndex 5) := by
   have hirr : Irreducible (f.map (Int.castRingHom ℚ)) := hp.irreducible_map_rat hf
+  obtain ⟨_, -, -⟩ := hp.exists_fact
   have hdeg : f.natDegree = 5 := by
-    simpa using (hp.sum_eq_natDegree hf).symm
+    simpa using (hp.sum_eq_natDegree (hf.not_natCast_dvd_leadingCoeff p)).symm
   obtain ⟨hqprime, hgood, hfac⟩ := hq.exists_fact
   let _ := hqprime
   have htwo : (f.factorDegrees q).count 2 = 1 := by

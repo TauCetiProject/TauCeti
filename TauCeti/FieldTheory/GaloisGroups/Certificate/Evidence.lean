@@ -14,7 +14,8 @@ import Mathlib.RingTheory.AdjoinRoot
 /-!
 # Evidence for quintic Galois-group certificates
 
-A factorization of a monic integral polynomial at a prime not dividing its discriminant gives
+A factorization of an integral polynomial at a prime dividing neither its leading coefficient
+nor its discriminant gives
 lower-bound evidence for its Galois group: the factor degrees are the full cycle type of an
 element of the Galois image. A root of a separable resolvent gives upper-bound evidence. This
 module packages those two kinds of evidence, together with the condition that a polynomial has a
@@ -81,11 +82,13 @@ theorem HasFactorDegrees.exists_fact {f : ℤ[X]} {p : ℕ} {t : Multiset ℕ}
   obtain ⟨hp, hgood, hfac⟩ := h
   exact ⟨⟨hp⟩, hgood, hfac⟩
 
-/-- The factor degrees recorded by evidence for a monic polynomial sum to its degree. -/
+/-- The recorded factor degrees sum to the degree if the leading coefficient survives reduction. -/
 theorem HasFactorDegrees.sum_eq_natDegree {f : ℤ[X]} {p : ℕ} {t : Multiset ℕ}
-    (h : HasFactorDegrees f p t) (hf : f.Monic) : t.sum = f.natDegree := by
+    (h : HasFactorDegrees f p t) (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
+    t.sum = f.natDegree := by
   obtain ⟨hp, -, rfl⟩ := h.exists_fact
-  exact hf.sum_factorDegrees p
+  rw [sum_factorDegrees_eq_natDegree_map]
+  exact natDegree_map_eq_iff.mpr (.inl (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc))
 
 /-- Factor-degree evidence produces an element of the Galois image whose full cycle type is the
 specified multiset. -/
