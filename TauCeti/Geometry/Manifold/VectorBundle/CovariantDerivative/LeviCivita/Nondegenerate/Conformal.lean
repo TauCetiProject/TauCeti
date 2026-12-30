@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Strong
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Conformal
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Gradient
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Exp
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
@@ -50,6 +51,10 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `contMDiff_conformalConnectionTensor_apply`: on a Banach model space, for a strong metric of
   class `C^k` and `u` of class `C^(n + 1)`, `n ≤ k`, the tensor evaluated on two `C^n` vector
   fields is a `C^n` vector field.
+* `mdifferentiableAt_conformalConnectionTensor_apply`: the pointwise version for differentiable
+  vector fields.
+* `IsMetricCompatible.cov_conformalConnectionTensor`: the covariant derivative of `A` is
+  `(∇_v A)(Z, W) = Hess u(v, W) Z + Hess u(v, Z) W - g(Z, W) ∇_v g^♯(du)`.
 * `isMetricCompatible_conformal_addOneForm`: adding `A` to a connection compatible with a strong
   metric `g` gives a connection compatible with `e^{2u} g`.
 * `IsMetricCompatible.apply_eq_add_conformalConnectionTensor`: the conformal connection formula
@@ -173,6 +178,69 @@ theorem isMetricCompatible_conformal_addOneForm (hk : 1 ≤ k) (hg : g.IsStrong)
     g.apply_conformalConnectionTensor u (hg.isInvertible x), g.apply_comm x (X x) (τ x),
     g.apply_comm x (τ x) (σ x), g.apply_comm x (X x) (σ x)]
   ring
+
+/-- The conformal connection tensor on two vector fields, with `du` written as the pairing with
+`G = g^♯(du)`: `A(Z, W) = g(G, W) Z + g(G, Z) W - g(Z, W) G`. -/
+private theorem conformalConnectionTensor_eq_add (hg : g.IsStrong) (u : M → ℝ)
+    (Z W : Π x : M, TangentSpace I x) :
+    letI G := fun y ↦ (g y).inverse (mvfderiv I u y)
+    (fun y ↦ g.conformalConnectionTensor u y (Z y) (W y)) =
+      (fun y ↦ g y (G y) (W y)) • Z + (fun y ↦ g y (G y) (Z y)) • W +
+        (fun y ↦ -g y (Z y) (W y)) • G := by
+  funext y
+  simp only [conformalConnectionTensor_apply, Pi.add_apply, Pi.smul_apply',
+    hg.apply_inverse_apply, neg_smul, sub_eq_add_neg]
+
+/-- On a Banach model space, the conformal connection tensor of a strong metric of class `C^k`,
+`k ≥ 1`, and a function which is `C²` at `x`, evaluated on two vector fields differentiable at `x`,
+is differentiable at `x`. -/
+theorem mdifferentiableAt_conformalConnectionTensor_apply [CompleteSpace E] (hg : g.IsStrong)
+    (hk : 1 ≤ k) {u : M → ℝ} (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) {Z W : Π x : M, TangentSpace I x}
+    (hZ : MDiffAt (T% Z) x) (hW : MDiffAt (T% W) x) :
+    MDiffAt (T% (fun y ↦ g.conformalConnectionTensor u y (Z y) (W y))) x := by
+  have hk0 : k ≠ 0 := (one_pos.trans_le hk).ne'
+  have hG := hg.mdifferentiableAt_inverse_mvfderiv hk hu
+  exact (mdifferentiableAt_add_section
+    (mdifferentiableAt_add_section ((g.mdifferentiableAt_apply hk0 hG hW).smul_section hZ)
+      ((g.mdifferentiableAt_apply hk0 hG hZ).smul_section hW))
+    ((g.mdifferentiableAt_apply hk0 hZ hW).neg.smul_section hG)).congr_of_eventuallyEq <|
+      .of_forall fun y ↦
+        congrArg (TotalSpace.mk' E y) (congrFun (conformalConnectionTensor_eq_add hg u Z W) y)
+
+/-- **The covariant derivative of the conformal connection tensor.** Let `∇` be compatible with a
+strong metric `g` of class `C^k`, `k ≥ 1`, on a manifold modelled on a Banach space, and let `u` be
+`C²` at `x`. With `G = g^♯(du)` and `(∇_v A)(Z, W) = ∇_v (A(Z, W)) - A(∇_v Z, W) - A(Z, ∇_v W)`,
+
+`(∇_v A)(Z, W) = g(∇_v G, W) Z + g(∇_v G, Z) W - g(Z, W) ∇_v G`
+
+at `x`, where `g(∇_v G, W)` is the Hessian of `u`. -/
+theorem IsMetricCompatible.cov_conformalConnectionTensor [CompleteSpace E]
+    (h : g.IsMetricCompatible cov) (hg : g.IsStrong) (hk : 1 ≤ k) {u : M → ℝ}
+    (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) {Z W : Π x : M, TangentSpace I x} (hZ : MDiffAt (T% Z) x)
+    (hW : MDiffAt (T% W) x) (v : TangentSpace I x) :
+    letI G := fun y ↦ (g y).inverse (mvfderiv I u y)
+    cov (fun y ↦ g.conformalConnectionTensor u y (Z y) (W y)) x v =
+      g.conformalConnectionTensor u x (cov Z x v) (W x) +
+        g.conformalConnectionTensor u x (Z x) (cov W x v) +
+          (g x (cov G x v) (W x) • Z x + g x (cov G x v) (Z x) • W x -
+            g x (Z x) (W x) • cov G x v) := by
+  set G : Π y : M, TangentSpace I y := fun y ↦ (g y).inverse (mvfderiv I u y) with hG_def
+  have hk0 : k ≠ 0 := (one_pos.trans_le hk).ne'
+  have hG : MDiffAt (T% G) x := hg.mdifferentiableAt_inverse_mvfderiv hk hu
+  have hGy (y : M) (w : TangentSpace I y) : g y (G y) w = mvfderiv I u y w :=
+    hg.apply_inverse_apply y _ w
+  have hGW := g.mdifferentiableAt_apply hk0 hG hW
+  have hGZ := g.mdifferentiableAt_apply hk0 hG hZ
+  have hZW : MDiffAt (fun y ↦ -g y (Z y) (W y)) x := (g.mdifferentiableAt_apply hk0 hZ hW).neg
+  have hcov := cov.isCovariantDerivativeOnUniv
+  rw [conformalConnectionTensor_eq_add hg, ← hG_def,
+    hcov.add (mdifferentiableAt_add_section (hGW.smul_section hZ) (hGZ.smul_section hW))
+      (hZW.smul_section hG), hcov.add (hGW.smul_section hZ) (hGZ.smul_section hW),
+    hcov.leibniz hZ hGW, hcov.leibniz hW hGZ, hcov.leibniz hG hZW]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, mvfderiv_fun_neg,
+    neg_apply, h.mvfderiv_eq hG hW, h.mvfderiv_eq hG hZ, h.mvfderiv_eq hZ hW]
+  simp only [conformalConnectionTensor_apply, hGy]
+  module
 
 /-- **The conformal connection formula** for torsion-free connections compatible with a strong
 metric `g` of class `C^k`, `k ≥ 1`, and with its conformal change `ĝ = e^{2u} g`, for `u` of class

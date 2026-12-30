@@ -37,6 +37,8 @@ stated through Mathlib's torsion tensor, which is defined on finite-dimensional 
 
 * `CovariantDerivative.curvatureOperator_addOneForm`: the curvature of `∇ + A` on any vector
   bundle.
+* `CovariantDerivative.curvatureOperator_eq_of_forall_apply_eq_add`: the same formula for every
+  connection which agrees with `∇ + A` on differentiable sections.
 * `CovariantDerivative.curvatureOperator_addOneForm_of_torsion_eq_zero`: the curvature of
   `∇ + A` on the tangent bundle, for a torsion-free `∇`.
 
@@ -50,7 +52,7 @@ stated through Mathlib's torsion tensor, which is defined on finite-dimensional 
 public section
 
 open Bundle VectorField
-open scoped Manifold
+open scoped Manifold Topology
 
 noncomputable section
 
@@ -106,6 +108,46 @@ theorem curvatureOperator_addOneForm (cov : _root_.CovariantDerivative I F V)
     cov.isCovariantDerivativeOnUniv.add hXσ hAX]
   simp only [add_apply, Pi.add_apply, map_add]
   abel
+
+/-- **Curvature of a second connection which differs from the first by a one-form.** If
+`∇'_v τ = ∇_v τ + A(τ, v)` for every section `τ` differentiable at the base point of `v`, then the
+curvature of `∇'` on a section `σ` differentiable near `x` is given at `x` by the formula of
+`CovariantDerivative.curvatureOperator_addOneForm`. A connection is unconstrained on sections which
+are not differentiable, so `∇'` need not be equal to `∇ + A`. -/
+theorem curvatureOperator_eq_of_forall_apply_eq_add [VectorBundle 𝕜 F V]
+    {cov cov' : _root_.CovariantDerivative I F V}
+    {A : Π x : M, V x →L[𝕜] TangentSpace I x →L[𝕜] V x}
+    (h : ∀ ⦃τ : Π x : M, V x⦄ ⦃y : M⦄, MDiffAt (T% τ) y → ∀ v, cov' τ y v = cov τ y v + A y (τ y) v)
+    {X Y : Π x : M, TangentSpace I x} {σ : Π x : M, V x} {x : M}
+    (hσ : ∀ᶠ y in 𝓝 x, MDiffAt (T% σ) y)
+    (hXσ : MDiffAt (T% (fun y ↦ cov σ y (X y))) x)
+    (hYσ : MDiffAt (T% (fun y ↦ cov σ y (Y y))) x)
+    (hAX : MDiffAt (T% (fun y ↦ A y (σ y) (X y))) x)
+    (hAY : MDiffAt (T% (fun y ↦ A y (σ y) (Y y))) x) :
+    curvatureOperator cov' X Y σ x =
+      curvatureOperator cov X Y σ x +
+        (cov (fun y ↦ A y (σ y) (Y y)) x (X x) - cov (fun y ↦ A y (σ y) (X y)) x (Y x) -
+          A x (σ x) (mlieBracket I X Y x)) +
+        (A x (cov σ x (Y x)) (X x) - A x (cov σ x (X x)) (Y x)) +
+        (A x (A x (σ x) (Y x)) (X x) - A x (A x (σ x) (X x)) (Y x)) := by
+  rw [← curvatureOperator_addOneForm cov A hXσ hYσ hAX hAY]
+  -- The covariant derivatives of `σ` for the two connections have the same germ at `x`.
+  have hcongr {Z : Π x : M, TangentSpace I x} (hZσ : MDiffAt (T% (fun y ↦ cov σ y (Z y))) x)
+      (hAZ : MDiffAt (T% (fun y ↦ A y (σ y) (Z y))) x) (v : TangentSpace I x) :
+      cov' (fun y ↦ cov' σ y (Z y)) x v =
+        cov.addOneForm A (fun y ↦ cov.addOneForm A σ y (Z y)) x v := by
+    have hsum : MDiffAt (T% (fun y ↦ cov.addOneForm A σ y (Z y))) x :=
+      mdifferentiableAt_add_section hZσ hAZ
+    have heq : ∀ᶠ y in 𝓝 x, cov' σ y (Z y) = cov.addOneForm A σ y (Z y) :=
+      hσ.mono fun y hy ↦ h hy (Z y)
+    have hdiff : MDiffAt (T% (fun y ↦ cov' σ y (Z y))) x :=
+      hsum.congr_of_eventuallyEq (heq.mono fun y hy ↦ by simp only [hy])
+    rw [cov'.isCovariantDerivativeOnUniv.congr_of_eventuallyEq hdiff hsum Filter.univ_mem heq,
+      h hsum v]
+    rfl
+  rw [curvatureOperator_apply, curvatureOperator_apply, hcongr hXσ hAX, hcongr hYσ hAY,
+    h hσ.self_of_nhds]
+  rfl
 
 end Bundle
 

@@ -31,6 +31,8 @@ dual.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.eq_gradient_iff`: the gradient is the only vector
   whose pairing is the differential.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.inverse_mvfderiv`: the gradient is the image of the
+  differential under the inverse of the flat map.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.gradient_eq_of_forall_apply_eq`: the gradient
   depends only on the values of the metric, not on its regularity class.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiffAt_gradient`: the gradient of a
@@ -66,6 +68,11 @@ def gradient (u : M → ℝ) (x : M) : TangentSpace I x :=
 theorem gradient_def (u : M → ℝ) (x : M) :
     g.gradient u x = g.sharp x (mvfderiv I u x : TangentSpace I x →ₗ[ℝ] ℝ) :=
   (rfl)
+
+/-- The metric gradient is the image of the differential under the inverse of the flat map. This is
+the form which also makes sense for strong metrics in infinite dimensions. -/
+theorem inverse_mvfderiv (u : M → ℝ) (x : M) : (g x).inverse (mvfderiv I u x) = g.gradient u x := by
+  rw [inverse_apply, gradient_def]
 
 /-- Pairing with the metric gradient is the differential. -/
 @[simp]
