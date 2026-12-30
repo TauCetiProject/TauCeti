@@ -720,7 +720,9 @@ private theorem exists_mk_mem_compactInduction {σ : Representation A H V} {Z : 
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective t
     simpa using hZ x⁻¹
   convert Subtype.isCompact_iff.1 hc using 1
-  rw [← inter_univ (coindSupport _), ← hZ', ← image_val_sectionSupport_restrict]
+  rw [← inter_univ (coindSupport _), ← hZ']
+  -- The restriction of `x ↦ s ⟨x, hZ x⟩` to the preimage of `Z` is `s`, by eta for subtypes.
+  exact (image_val_sectionSupport_restrict _ Z).symm
 
 variable (Q) in
 /-- **Compact induction is the space of compactly supported sections over `G ⧸ H`**, for any
