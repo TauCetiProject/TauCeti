@@ -65,7 +65,7 @@ theorem laplace_coneConv (hf : Damped f S) (hg : Damped g S)
     laplace (coneConv f g) (tubePoint S T) =
       laplace f (tubePoint S T) * laplace g (tubePoint S T) := by
   have hm : MeasurableSet (posCone 𝕜 (Fin m)) :=
-    measurableSet_posCone
+    isOpen_posCone.measurableSet
   have hsum : posCone 𝕜 (Fin m) + posCone 𝕜 (Fin m) ⊆ posCone 𝕜 (Fin m) := by
     rintro _ ⟨X, hX, Y, hY, rfl⟩
     exact add_mem_posCone hX hY

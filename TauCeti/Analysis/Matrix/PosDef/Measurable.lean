@@ -35,17 +35,17 @@ open scoped ComplexOrder MatrixOrder
 
 namespace Matrix
 
-variable {𝕜 ι : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [Finite ι]
+variable {𝕜 ι : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
 
 /-- The cone of positive definite matrices is a measurable set of self-adjoint matrices. -/
-theorem measurableSet_setOf_posDef_selfAdjoint :
+theorem measurableSet_setOf_posDef_selfAdjoint [OpensMeasurableSpace 𝕜] [Finite ι] :
     MeasurableSet {A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | (A : Matrix ι ι 𝕜).PosDef} :=
   isOpen_setOfPred_posDef_selfAdjoint_submodule.measurableSet
 
 open scoped Matrix.Norms.L2Operator in
 /-- The inverse square root of a matrix is measurable. -/
 @[fun_prop]
-theorem measurable_inv_sqrt {n : Type*} [Fintype n] [DecidableEq n] :
+theorem measurable_inv_sqrt [BorelSpace 𝕜] {n : Type*} [Fintype n] [DecidableEq n] :
     Measurable fun S : Matrix n n 𝕜 ↦ (CFC.sqrt S)⁻¹ :=
   let := Matrix.l2OpNormedAlgebraReal (n := n) (𝕜 := 𝕜)
   CFC.measurable_sqrt.inv

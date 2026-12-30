@@ -161,7 +161,7 @@ private theorem lintegral_detExpMeasure (a θ : ℝ)
         ENNReal.ofReal_mul (Real.rpow_nonneg hA.posSemidef.re_det_nonneg _)]
     · simp [coneDensity, hA]
   rw [detExpMeasure_eq_withDensity_coordVolume,
-    ← withDensity_indicator measurableSet_posCone, funext hmul,
+    ← withDensity_indicator isOpen_posCone.measurableSet, funext hmul,
     lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hf]
   simp only [Pi.mul_apply]
 

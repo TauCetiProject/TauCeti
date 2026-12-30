@@ -113,8 +113,9 @@ theorem coneConv_congr (hf : f =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 
     (hg : g =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m))] g') :
     coneConv f g = coneConv f' g' := by
   rw [coneConv_eq_convolution, coneConv_eq_convolution]
-  exact convolution_congr _ ((ae_eq_restrict_iff_indicator_ae_eq measurableSet_posCone).mp hg)
-    ((ae_eq_restrict_iff_indicator_ae_eq measurableSet_posCone).mp hf)
+  exact convolution_congr _
+    ((ae_eq_restrict_iff_indicator_ae_eq isOpen_posCone.measurableSet).mp hg)
+    ((ae_eq_restrict_iff_indicator_ae_eq isOpen_posCone.measurableSet).mp hf)
 
 end
 

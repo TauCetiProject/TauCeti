@@ -144,6 +144,8 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
 * `MeasureTheory.convolution_indicator` and `MeasureTheory.convolutionExistsAt_indicator_iff`
   express convolution of two zero extensions and its existence at `x` by integration and
   integrability on the null-measurable set of `y ∈ s` with `x - y ∈ t`.
+* `MeasureTheory.convolution_restrict_indicator` gives the same integral for a restricted
+  measure and a single zero extension, even when the restricting set is arbitrary.
 * `MeasureTheory.convolution_indicator_eq_of_forall_sub_mem`: replacing `g` by its indicator on a
   set containing `x - support f` does not change `(f ⋆ g) x`.
 * `HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening`: if `g` is locally
@@ -239,6 +241,19 @@ theorem convolution_indicator [NormedSpace ℝ F]
       ∫ y in s ∩ (fun y ↦ x - y) ⁻¹' t, L (f y) (g (x - y)) ∂μ := by
   rw [convolution_def, ← integral_indicator₀ hm]
   exact integral_congr_ae (.of_forall (convolution_indicator_integrand x))
+
+/-- Restricting the convolution measure to an arbitrary set `s` and extending the second
+factor by zero outside `t` restricts integration to the points of `s` with `x - y ∈ t`.
+Only the reflected translate of `t` needs to be null-measurable on `s`. -/
+theorem convolution_restrict_indicator [NormedSpace ℝ F]
+    (ht : NullMeasurableSet ((fun y ↦ x - y) ⁻¹' t) (μ.restrict s)) :
+    (f ⋆[L, μ.restrict s] t.indicator g) x =
+      ∫ y in s ∩ (fun y ↦ x - y) ⁻¹' t, L (f y) (g (x - y)) ∂μ := by
+  rw [convolution_def, Set.inter_comm, ← Measure.restrict_restrict₀ ht, ← integral_indicator₀ ht]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  dsimp only
+  rw [← Set.indicator_comp_right (fun z ↦ x - z), map_indicator]
+  rfl
 
 end Indicator
 

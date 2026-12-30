@@ -43,11 +43,6 @@ theorem posCone_def : posCone 𝕜 ι =
 theorem isOpen_posCone [Finite ι] : IsOpen (posCone 𝕜 ι) :=
   Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule
 
-/-- The positive definite cone is measurable when open sets of scalars are measurable. -/
-theorem measurableSet_posCone [Finite ι] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜] :
-    MeasurableSet (posCone 𝕜 ι) :=
-  isOpen_posCone.measurableSet
-
 /-- The positive definite cone is closed under addition. -/
 theorem add_mem_posCone {X Y : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
     (hX : X ∈ posCone 𝕜 ι) (hY : Y ∈ posCone 𝕜 ι) : X + Y ∈ posCone 𝕜 ι :=

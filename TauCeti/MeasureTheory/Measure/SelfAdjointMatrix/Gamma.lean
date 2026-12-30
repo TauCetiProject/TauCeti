@@ -73,7 +73,7 @@ theorem detExpMeasure_eq_withDensity_coordVolume (a θ : ℝ) : detExpMeasure �
             Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace))) := by
   rw [detExpMeasure_def, invMeasure_def, ← withDensity_mul _ (by fun_prop) (by fun_prop)]
   refine withDensity_congr_ae ?_
-  filter_upwards [ae_restrict_mem measurableSet_posCone] with A hA
+  filter_upwards [ae_restrict_mem isOpen_posCone.measurableSet] with A hA
   have hA0 : 0 < RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det :=
     (RCLike.pos_iff.1 (Matrix.PosDef.det_pos ((mem_posCone A).mp hA))).1
   rw [Pi.mul_apply, ← ENNReal.ofReal_mul (Real.rpow_nonneg hA0.le _), ← mul_assoc,

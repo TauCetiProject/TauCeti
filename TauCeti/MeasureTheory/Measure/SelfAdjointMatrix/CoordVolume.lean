@@ -204,7 +204,7 @@ theorem ae_posDef_invMeasure :
       (A : Matrix (Fin m) (Fin m) 𝕜).PosDef := by
   rw [invMeasure_def]
   apply (withDensity_absolutelyContinuous _ _).ae_le
-  filter_upwards [ae_restrict_mem measurableSet_posCone] with X hX
+  filter_upwards [ae_restrict_mem isOpen_posCone.measurableSet] with X hX
   exact (mem_posCone X).mp hX
 
 /-- The invariant measure is not zero. -/
@@ -214,7 +214,7 @@ instance neZero_invMeasure : NeZero (invMeasure 𝕜 m) := by
       (Measure.restrict_eq_zero.1 ?_)⟩
   rw [← Measure.absolutelyContinuous_zero_iff, ← h, invMeasure_def]
   refine withDensity_absolutelyContinuous' (by fun_prop) ?_
-  filter_upwards [ae_restrict_mem measurableSet_posCone] with X hX
+  filter_upwards [ae_restrict_mem isOpen_posCone.measurableSet] with X hX
   exact (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos
     (RCLike.pos_iff.1 (Matrix.PosDef.det_pos ((mem_posCone X).mp hX))).1 _)).ne'
 
@@ -242,7 +242,7 @@ theorem map_selfAdjointConjugate_invMeasure {C : Matrix (Fin m) (Fin m) 𝕜} (h
     rw [← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by positivity) hdet, ← mul_assoc,
       ← Real.rpow_natCast, ← Real.rpow_mul hpos.le, ← Real.rpow_add hpos, Nat.cast_ofNat,
       mul_neg, add_neg_cancel, Real.rpow_zero, one_mul]
-  have hPm : MeasurableSet P := measurableSet_posCone
+  have hPm : MeasurableSet P := isOpen_posCone.measurableSet
   -- The congruence is a linear bijection whose derivative is itself.
   have habs := Matrix.abs_det_selfAdjointConjugate C
   set L := Matrix.selfAdjointConjugate ℝ C

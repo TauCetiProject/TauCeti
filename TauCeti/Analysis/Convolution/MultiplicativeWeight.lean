@@ -135,16 +135,6 @@ theorem ae_integrableOn_bilinear_sub_of_integrableOn_smul (hw : ∀ x y, w (x + 
     (measurableSet_toMeasurable μ t) hw hw₀ hf' hg'] with x hx
   exact hx.mono_set fun _ hy ↦ ⟨subset_toMeasurable ν s hy.1, subset_toMeasurable μ t hy.2⟩
 
-omit [SFinite ν] in
-private theorem convolution_restrict_indicator [NormedSpace ℝ F] (ht : MeasurableSet t) (x : G) :
-    (f ⋆[L, ν.restrict s] t.indicator g) x =
-      ∫ y in s ∩ (fun y ↦ x - y) ⁻¹' t, L (f y) (g (x - y)) ∂ν := by
-  rw [convolution_def, ← setIntegral_indicator (ht.preimage (measurable_const_sub x))]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  dsimp only
-  rw [← Set.indicator_comp_right (fun z ↦ x - z), map_indicator]
-  rfl
-
 /-- For right-invariant s-finite `μ` and s-finite `ν`, let `w` be multiplicative, with
 `w • f` and `w • g` integrable on `s` and measurable `t` against `ν`, `μ` respectively. Then
 `x ↦ w x • ∫ L (f y) (g (x - y)) dy`, the integral over the `y` with `y ∈ s` and `x - y ∈ t`,
@@ -157,7 +147,9 @@ theorem integrable_smul_setIntegral_bilinear_sub [NormedSpace ℝ F] [SMulCommCl
   (integrable_smul_convolution L hw hf
     ((integrable_smul_indicator_iff (w := w) ht.nullMeasurableSet).2 hg)).congr
     (.of_forall fun x ↦ congrArg (w x • ·)
-      (convolution_restrict_indicator L (s := s) (ν := ν) (f := f) (g := g) ht x))
+      (convolution_restrict_indicator (L := L) (s := s) (μ := ν) (x := x) (t := t)
+        (f := f) (g := g)
+        (ht.preimage (measurable_const_sub x)).nullMeasurableSet))
 
 end Restricted
 
@@ -201,7 +193,9 @@ theorem setIntegral_smul_setIntegral_bilinear_sub [NormedSpace ℝ E] [NormedSpa
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_]
   · have h := integral_smul_convolution L hw hf
       ((integrable_smul_indicator_iff (w := w) ht.nullMeasurableSet).2 hg)
-    simpa only [convolution_restrict_indicator L ht, ← Set.indicator_smul_apply,
+    simpa only [fun x ↦ convolution_restrict_indicator (L := L) (s := s) (μ := ν) (x := x) (t := t)
+      (f := f) (g := g) (ht.preimage (measurable_const_sub x)).nullMeasurableSet,
+      ← Set.indicator_smul_apply,
       integral_indicator ht] using h
   have hempty : s ∩ (fun y ↦ x - y) ⁻¹' t = ∅ := by
     refine Set.eq_empty_of_forall_notMem fun y hy ↦ hx (hu ?_)
