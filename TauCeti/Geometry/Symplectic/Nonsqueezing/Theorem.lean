@@ -24,25 +24,30 @@ Let `f` be a symplectic embedding of the open ball `B(r)` of `ℂⁿ`, with its 
 `Im ⟪·, ·⟫`, into the cylinder `{‖y₀‖ < R}`. Then `r ≤ R` (`TauCeti.nonsqueezing`). The
 coordinate-free form `TauCeti.nonsqueezing_of_injOn` treats an injective `C¹` map of a ball of a
 finite-dimensional complex inner product space `E` whose derivative preserves `Im ⟪·, ·⟫`, and the
-cylinder `{‖⟪e, y⟫‖ < R}` over a disc in the direction of a unit vector `e`.
+closed cylinder `{‖⟪e, y⟫‖ ≤ R}` over a disc in the direction of a unit vector `e`.
 
 ## The proof
 
-Gromov's argument pushes the standard complex structure of the ball forward by `f`, extends it to an
-almost complex structure of the whole space which is standard outside the cylinder, and finds a
-pseudoholomorphic curve through `f 0` with area at most `π R²` in the cylinder. Its preimage
-in the ball is holomorphic, passes through the centre and is closed in the ball, so by monotonicity
-its area is at least `π r²`.
+Let `0 < s < r`. Gromov's argument pushes the standard complex structure of the ball forward by `f`
+and finds an almost complex structure of the whole space which agrees with it on `f(B(s))` and is
+standard outside the cylinder. It then produces a pseudoholomorphic curve `Z` through `f 0` with
+area at most `π R²` in the cylinder. The preimage of the curve in the smaller ball `B(s)` is
+holomorphic, passes through the centre and is closed in `B(s)`, so by monotonicity its area is at
+least `π s²`.
+Hence `π s² ≤ π R²` for every `s < r`, and `r ≤ R` follows by letting `s` tend to `r`.
 
 Here the curve comes from the equation `∂bar Z = D(Z) ∂Z`, as in the work of Sukhov and Tumanov, and
 no moduli spaces are used. A real-linear symplectic endomorphism `M` has an invertible
 complex-linear part `P`, and with the complex-antilinear part `A` its pushforward Beltrami
 coefficient `D = A P⁻¹` (`ContinuousLinearMap.pushforwardBeltramiCoeff`) satisfies
-`‖P⁻¹ w‖² = ‖w‖² - ‖D w‖²`. So `‖D‖ < 1`, and `D` can be cut off without destroying the
-bound, which replaces the extension of the almost complex structure. The entire solution through
+`‖P⁻¹ w‖² = ‖w‖² - ‖D w‖²`. So `‖D‖ < 1`. The coefficient of `f` is transported to `f(B(r))` and
+multiplied by a cutoff function with values in `[0, 1]` which is equal to one on `f(B(s))` and
+supported in `f(B(r))`. This keeps the bound, and replaces the extension of the almost complex
+structure. The entire solution through
 `f 0`, with its area bound, is
-`TauCeti.exists_entire_quasilinear_beltrami`. The equation for `Z` says that the weak `∂bar`
-derivative of `f⁻¹ ∘ Z` is zero, so this map is holomorphic by Weyl's lemma, with derivative
+`Continuous.exists_entire_quasilinear_beltrami`. On the open set
+`Z⁻¹(f(B(s)))`, where the cutoff is equal to one, the equation for `Z` says that the weak `∂bar`
+derivative of `f⁻¹ ∘ Z` is zero, so this map is holomorphic there by Weyl's lemma, with derivative
 `P⁻¹ (∂Z)`. The lower bound for its area is
 `TauCeti.ofReal_pi_mul_sq_le_setLIntegral_enorm_deriv_sq`.
 
@@ -89,9 +94,9 @@ private theorem continuous_smul_pushforwardBeltramiCoeff (hf : ContDiffOn ℝ 1 
     rw [hgf x hx]
     exact (hf.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).continuousAt
       (isOpen_ball.mem_nhds hx)
-  have h2 : ContinuousAt (pushforwardBeltramiCoeff (E := E)) (fderiv ℝ f (g (f x))) :=
-    continuousAt_pushforwardBeltramiCoeff
-      (by rw [hgf x hx]; exact isUnit_complexLinearPart (hsympl x hx))
+  have h2 : ContinuousAt (pushforwardBeltramiCoeff (E := E)) (fderiv ℝ f (g (f x))) := by
+    rw [hgf x hx]
+    exact (isUnit_complexLinearPart (hsympl x hx)).continuousAt_pushforwardBeltramiCoeff
   have h3 : ContinuousAt (fun y ↦ fderiv ℝ f (g y)) (f x) := h1.comp hgy
   exact hχ.continuousAt.smul (h2.comp_of_eq h3 rfl)
 
@@ -106,10 +111,10 @@ private theorem exists_cutoff_coefficient (hf : ContDiffOn ℝ 1 f (ball 0 r))
       (∀ y, D y ≠ 0 → y ∈ f '' ball 0 r) ∧
       ∀ x ∈ closedBall (0 : E) s, D (f x) = pushforwardBeltramiCoeff (fderiv ℝ f x) := by
   have : ProperSpace E := FiniteDimensional.proper ℂ E
-  have hW := isOpen_image_of_forall_im_inner_fderiv hf isOpen_ball le_rfl hsympl
+  have hW := hf.isOpen_image_of_forall_im_inner_fderiv isOpen_ball le_rfl hsympl
   set g := invFunOn f (ball 0 r)
   have hg : ContDiffOn ℝ 1 g (f '' ball 0 r) :=
-    contDiffOn_invFunOn_of_forall_im_inner_fderiv hf isOpen_ball le_rfl hinj hsympl
+    hf.contDiffOn_invFunOn_of_forall_im_inner_fderiv isOpen_ball le_rfl hinj hsympl
   have hgf : ∀ x ∈ ball (0 : E) r, g (f x) = x := fun x hx ↦ hinj.leftInvOn_invFunOn hx
   have hsub : closedBall (0 : E) s ⊆ ball 0 r := closedBall_subset_ball hs
   obtain ⟨χ, hχ1, hχc, hχW, hχ01⟩ := exists_continuousMap_one_of_isCompact_subset_isOpen
@@ -148,10 +153,10 @@ private theorem exists_differentiableOn (hf : ContDiffOn ℝ 1 f (ball 0 r))
       (∀ z, ∀ x ∈ ball (0 : E) r, Z z = f x → u z = x) ∧
       ∀ᵐ z ∂volume.restrict (Z ⁻¹' (f '' ball 0 r)),
         ‖deriv u z‖ ^ 2 = ‖G z‖ ^ 2 - ‖D (Z z) (G z)‖ ^ 2 := by
-  have hW := isOpen_image_of_forall_im_inner_fderiv hf isOpen_ball le_rfl hsympl
+  have hW := hf.isOpen_image_of_forall_im_inner_fderiv isOpen_ball le_rfl hsympl
   set g := invFunOn f (ball 0 r)
   have hg : ContDiffOn ℝ 1 g (f '' ball 0 r) :=
-    contDiffOn_invFunOn_of_forall_im_inner_fderiv hf isOpen_ball le_rfl hinj hsympl
+    hf.contDiffOn_invFunOn_of_forall_im_inner_fderiv isOpen_ball le_rfl hinj hsympl
   have hgf : ∀ x ∈ ball (0 : E) r, g (f x) = x := fun x hx ↦ hinj.leftInvOn_invFunOn hx
   have hU := hW.preimage hZ
   let Ω : Opens ℂ := ⟨Z ⁻¹' (f '' ball 0 r), hU⟩
@@ -169,7 +174,7 @@ private theorem exists_differentiableOn (hf : ContDiffOn ℝ 1 f (ball 0 r))
         ((hg.contDiffAt (hW.mem_nhds ⟨x, hx, rfl⟩)).differentiableAt one_ne_zero)
         (fun y hy ↦ hgf y hy) hx
     simp only [H, hu z x hx hxz.symm, ← hxz, hD x hx]
-    rw [wirtingerPartsCLM_pushforwardBeltramiCoeff (isUnit_complexLinearPart (hsympl x hx)),
+    rw [(isUnit_complexLinearPart (hsympl x hx)).wirtingerPartsCLM_pushforwardBeltramiCoeff,
       ← ContinuousLinearMap.comp_assoc, hcomp, ContinuousLinearMap.id_comp]
   have huc : ContinuousOn u Ω := hg.continuousOn.comp hZ.continuousOn fun z hz ↦ hz
   have hdiff : DifferentiableOn ℂ u Ω := by
@@ -193,22 +198,22 @@ private theorem exists_differentiableOn (hf : ContDiffOn ℝ 1 f (ball 0 r))
   simp only [H, hu z x hx hxz.symm]
 
 /-- **Gromov's nonsqueezing theorem, coordinate-free.** Let `f` be an injective `C¹` map from the
-open ball of radius `r` of a finite-dimensional complex inner product space into the cylinder
-`‖⟪e, y⟫‖ < R`, for a unit vector `e`. If the derivative of `f` preserves the symplectic form
+open ball of radius `r` of a finite-dimensional complex inner product space into the closed cylinder
+`‖⟪e, y⟫‖ ≤ R`, for a unit vector `e`. If the derivative of `f` preserves the symplectic form
 `Im ⟪·, ·⟫`, then `r ≤ R`. -/
 theorem nonsqueezing_of_injOn {e : E} (he : ‖e‖ = 1) {R : ℝ} (hr : 0 < r)
     (hf : ContDiffOn ℝ 1 f (ball 0 r)) (hinj : InjOn f (ball 0 r))
     (hsympl : ∀ x ∈ ball (0 : E) r, ∀ v w,
       (⟪fderiv ℝ f x v, fderiv ℝ f x w⟫_ℂ).im = (⟪v, w⟫_ℂ).im)
-    (hcylinder : ∀ x ∈ ball (0 : E) r, ‖⟪e, f x⟫_ℂ‖ < R) : r ≤ R := by
+    (hcylinder : ∀ x ∈ ball (0 : E) r, ‖⟪e, f x⟫_ℂ‖ ≤ R) : r ≤ R := by
   have : ProperSpace E := FiniteDimensional.proper ℂ E
-  have hR : 0 ≤ R := (norm_nonneg _).trans (hcylinder 0 (mem_ball_self hr)).le
+  have hR : 0 ≤ R := (norm_nonneg _).trans (hcylinder 0 (mem_ball_self hr))
   refine le_of_forall_lt_imp_le_of_dense fun s hsr ↦ ?_
   rcases le_or_gt s 0 with hs0 | hs0
   · exact hs0.trans hR
   obtain ⟨D, a, hD, ha, hDa, hDW, hDf⟩ := exists_cutoff_coefficient hf hinj hsympl hsr
-  obtain ⟨Z, G, hZ, hZ0, hZG, hbdd, harea⟩ := exists_entire_quasilinear_beltrami hD ha hDa he hR
-    (fun y hy ↦ by obtain ⟨x, hx, rfl⟩ := hDW y hy; exact (hcylinder x hx).le) (f 0)
+  obtain ⟨Z, G, hZ, hZ0, hZG, hbdd, harea⟩ := hD.exists_entire_quasilinear_beltrami ha hDa he hR
+    (fun y hy ↦ by obtain ⟨x, hx, rfl⟩ := hDW y hy; exact hcylinder x hx) (f 0)
   have hsub : ball (0 : E) s ⊆ ball 0 r := ball_subset_ball hsr.le
   obtain ⟨hU, u, hu, huZ, hderiv⟩ := exists_differentiableOn (hf.mono hsub) (hinj.mono hsub)
     (fun x hx ↦ hsympl x (hsub hx)) (fun x hx ↦ hDf x (ball_subset_closedBall hx)) hZ hZG
@@ -217,7 +222,7 @@ theorem nonsqueezing_of_injOn {e : E} (he : ‖e‖ = 1) {R : ℝ} (hr : 0 < r)
   have hu0 : u 0 = 0 := huZ 0 0 (mem_ball_self hs0) hZ0
   have hUcyl : U ⊆ {z | ‖innerSL ℂ e (Z z)‖ ≤ R} := by
     rintro z ⟨x, hx, hxz⟩
-    simpa [← hxz] using (hcylinder x (hsub hx)).le
+    simpa [← hxz] using hcylinder x (hsub hx)
   have hK : ∀ t < s, IsCompact {z ∈ U | ‖u z - u 0‖ ≤ t} := fun t ht ↦ by
     have hts : closedBall (0 : E) t ⊆ ball 0 s := closedBall_subset_ball ht
     have heq : {z ∈ U | ‖u z - u 0‖ ≤ t} = Z ⁻¹' (f '' closedBall 0 t) := by
@@ -255,6 +260,6 @@ theorem nonsqueezing {n : ℕ} (hn : 0 < n) {r R : ℝ} (hr : 0 < r)
     (hcylinder : ∀ x ∈ ball (0 : EuclideanSpace ℂ (Fin n)) r, ‖f x ⟨0, hn⟩‖ < R) : r ≤ R :=
   nonsqueezing_of_injOn (e := EuclideanSpace.single ⟨0, hn⟩ 1) (by simp) hr
     (hsmooth.of_le (by simp)) (injOn_iff_injective.2 hembed.injective) hsympl
-    fun x hx ↦ by simpa [EuclideanSpace.inner_single_left] using hcylinder x hx
+    fun x hx ↦ by simpa [EuclideanSpace.inner_single_left] using (hcylinder x hx).le
 
 end TauCeti

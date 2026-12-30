@@ -104,10 +104,12 @@ symplectic map is moved into place by complex-linear automorphisms in
 * `ContinuousLinearMap.det_complexLinearPart_ne_zero`: its determinant is nonzero.
 * `ContinuousLinearMap.pushforwardBeltramiCoeff`: the pushforward Beltrami coefficient `A ∘ P⁻¹` of
   a real-linear endomorphism with parts `P` and `A`, characterized by `D (P v) = A v` when `P` is a
-  unit (`ContinuousLinearMap.pushforwardBeltramiCoeff_apply_complexLinearPart`) and `0` otherwise
-  (`ContinuousLinearMap.pushforwardBeltramiCoeff_of_not_isUnit`). On a complete space it depends
+  unit (`IsUnit.pushforwardBeltramiCoeff_apply_complexLinearPart`) and `0` otherwise
+  (`ContinuousLinearMap.pushforwardBeltramiCoeff_of_not_isUnit`). It is complex-antilinear
+  (`ContinuousLinearMap.pushforwardBeltramiCoeff_apply_smul`), and `0` for a complex-linear map
+  (`ContinuousLinearMap.pushforwardBeltramiCoeff_restrictScalars`). On a complete space it depends
   continuously on the endomorphism wherever `P` is a unit
-  (`ContinuousLinearMap.continuousAt_pushforwardBeltramiCoeff`). For an endomorphism of an inner
+  (`IsUnit.continuousAt_pushforwardBeltramiCoeff`). For an endomorphism of an inner
   product space preserving `Im ⟪·, ·⟫` it has norm less than one
   (`ContinuousLinearMap.norm_pushforwardBeltramiCoeff_lt_one`).
 
@@ -688,10 +690,17 @@ complex-linear part `P` and complex-antilinear part `A`. When `P` is not inverti
 equation `∂bar (M ∘ u) = D (∂ (M ∘ u))`.
 
 This is not the complex dilatation `P⁻¹ ∘ A` of `M`. For `M z = a z + b conj z` on `ℂ` the
-pushforward coefficient is `w ↦ (b / conj a) conj w`, while the dilatation
-`LinearMap.beltramiCoeff` is `b / a`. -/
+pushforward coefficient is `w ↦ (b / conj a) conj w` if `a ≠ 0`, while the dilatation
+`LinearMap.beltramiCoeff` is `b / a` if `M` has positive determinant, that is, if `|b| < |a|`. -/
 def pushforwardBeltramiCoeff (M : E →L[ℝ] E) : E →L[ℝ] E :=
   (complexAntilinearPartL M).comp ((Ring.inverse M.complexLinearPart).restrictScalars ℝ)
+
+/-- The pushforward Beltrami coefficient is the composition `A ∘ P⁻¹` of the complex-antilinear part
+with the ring inverse of the complex-linear part. -/
+theorem pushforwardBeltramiCoeff_def (M : E →L[ℝ] E) :
+    pushforwardBeltramiCoeff M =
+      (complexAntilinearPartL M).comp ((Ring.inverse M.complexLinearPart).restrictScalars ℝ) :=
+  (rfl)
 
 /-- The pushforward Beltrami coefficient sends `w` to `A (P⁻¹ w)`. -/
 theorem pushforwardBeltramiCoeff_apply (M : E →L[ℝ] E) (w : E) :
@@ -699,14 +708,27 @@ theorem pushforwardBeltramiCoeff_apply (M : E →L[ℝ] E) (w : E) :
       M.complexAntilinearPart (Ring.inverse M.complexLinearPart w) := by
   simp [pushforwardBeltramiCoeff]
 
+/-- The pushforward Beltrami coefficient is complex-antilinear. -/
+theorem pushforwardBeltramiCoeff_apply_smul (M : E →L[ℝ] E) (c : ℂ) (w : E) :
+    pushforwardBeltramiCoeff M (c • w) = (starRingEnd ℂ) c • pushforwardBeltramiCoeff M w := by
+  simp only [pushforwardBeltramiCoeff_apply, map_smul, map_smulₛₗ]
+
+/-- The pushforward Beltrami coefficient of a complex-linear map is `0`. -/
+@[simp]
+theorem pushforwardBeltramiCoeff_restrictScalars (L : E →L[ℂ] E) :
+    pushforwardBeltramiCoeff (L.restrictScalars ℝ) = 0 := by
+  ext w
+  simp [pushforwardBeltramiCoeff_apply]
+
 /-- When the complex-linear part `P` is a unit, the pushforward Beltrami coefficient `D` satisfies
 `D (P v) = A v`, where `A` is the complex-antilinear part. -/
-theorem pushforwardBeltramiCoeff_apply_complexLinearPart {M : E →L[ℝ] E}
+theorem _root_.IsUnit.pushforwardBeltramiCoeff_apply_complexLinearPart {M : E →L[ℝ] E}
     (hM : IsUnit M.complexLinearPart) (v : E) :
     pushforwardBeltramiCoeff M (M.complexLinearPart v) = M.complexAntilinearPart v := by
   rw [pushforwardBeltramiCoeff_apply, ringInverse_apply_apply hM]
 
 /-- When the complex-linear part is not a unit, the pushforward Beltrami coefficient is `0`. -/
+@[simp]
 theorem pushforwardBeltramiCoeff_of_not_isUnit {M : E →L[ℝ] E} (hM : ¬IsUnit M.complexLinearPart) :
     pushforwardBeltramiCoeff M = 0 := by
   ext w
@@ -714,7 +736,7 @@ theorem pushforwardBeltramiCoeff_of_not_isUnit {M : E →L[ℝ] E} (hM : ¬IsUni
 
 /-- On a complete space, the pushforward Beltrami coefficient depends continuously on the operator
 at every real-linear endomorphism whose complex-linear part is a unit. -/
-theorem continuousAt_pushforwardBeltramiCoeff [CompleteSpace E] {M : E →L[ℝ] E}
+theorem _root_.IsUnit.continuousAt_pushforwardBeltramiCoeff [CompleteSpace E] {M : E →L[ℝ] E}
     (hM : IsUnit M.complexLinearPart) : ContinuousAt (pushforwardBeltramiCoeff (E := E)) M := by
   have h : pushforwardBeltramiCoeff (E := E) = fun N ↦ (complexAntilinearPartL N).comp
       (restrictScalarsL ℂ E E ℝ ℝ (Ring.inverse N.complexLinearPart)) := by

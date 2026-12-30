@@ -22,7 +22,7 @@ A continuous map at uniformly bounded distance from a proper map into a proper m
 is proper. For example, a uniformly small smooth perturbation of a proper real-valued
 exhaustion function remains proper. The source needs no metric or separation assumptions.
 Likewise a continuous self-map `f` of a proper normed group with `f x - x = o(‖x‖)` at infinity is
-proper (`TauCeti.isProperMap_of_isLittleO_sub_id`).
+proper (`Continuous.isProperMap_of_isLittleO_sub_id`).
 Conversely, a proper map into a proper metric space has bounded range exactly when its source is
 compact (`IsProperMap.isBounded_range_iff_compactSpace`), so on a noncompact space a bounded
 function is never an exhaustion.
@@ -68,8 +68,8 @@ theorem _root_.IsProperMap.of_dist_le {X Y : Type*} [TopologicalSpace X] [Metric
 
 /-- A continuous self-map of a proper normed group whose distance to the identity is of smaller
 order than the norm at infinity is proper. -/
-theorem isProperMap_of_isLittleO_sub_id {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
-    {f : E → E} (hf : Continuous f)
+theorem _root_.Continuous.isProperMap_of_isLittleO_sub_id {E : Type*} [NormedAddCommGroup E]
+    [ProperSpace E] {f : E → E} (hf : Continuous f)
     (ho : (fun x ↦ f x - x) =o[Filter.cocompact E] fun x ↦ x) : IsProperMap f := by
   rw [isProperMap_iff_tendsto_cocompact, ← Metric.cobounded_eq_cocompact]
   rw [← Metric.cobounded_eq_cocompact] at ho

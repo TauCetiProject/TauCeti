@@ -11,6 +11,8 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.Tactic.TypeStar
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Basic.Real.ConjExponents
+import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -28,6 +30,11 @@ also gives zero integrals under the native convention.
 Since the exponent `1 - 2 / p` is less than one, the curves `z ↦ z + b + T g z` leave every bounded
 set as `z → ∞`, uniformly for `g` in a bounded set of `Lᵖ` with `T g 0` bounded
 (`TauCeti.exists_forall_lt_norm_add_cauchyTransform`).
+
+If `‖h‖₂` is bounded and `‖h‖_p` is at most a multiple of `ρ^(2/p)`, as for bounded data supported
+in a disc of radius `ρ`, then interpolation between the two norms gives a bound for the growth of
+`T h(z) - T h(0)` for `‖z‖ ≥ ρ` which does not depend on `ρ`
+(`TauCeti.exists_nonneg_norm_cauchyTransform_sub_zero_le_rpow`).
 
 ## References
 
@@ -88,6 +95,58 @@ theorem exists_nonneg_norm_cauchyTransform_sub_le {p : ℝ} (hp : 2 < p) :
   simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal hpq.symm.nonneg, hexp,
     ENNReal.toReal_ofReal (Real.rpow_nonneg (norm_nonneg _) _), toReal_eLpNorm, ← hK]
   ring
+
+/-- **Growth of the Cauchy transform from two norms.** Let `p > 2`. If `‖h‖₂ ≤ A` and
+`‖h‖_p ≤ B ρ^(2/p)`, then `‖T h(z) - T h(0)‖ ≤ C (A B)^(1/2) ‖z‖^(1/2)` for `‖z‖ ≥ ρ`, with a
+constant `C` depending only on `p`. The factor `ρ^(2/p)` is absorbed by interpolating half way
+between the two norms. -/
+theorem exists_nonneg_norm_cauchyTransform_sub_zero_le_rpow {p : ℝ} (hp : 2 < p) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {h : ℂ → F}
+      {A B ρ : ℝ}, 0 < ρ → 0 ≤ A → 0 ≤ B → eLpNorm h 2 volume ≤ ENNReal.ofReal A →
+      eLpNorm h (ENNReal.ofReal p) volume ≤ ENNReal.ofReal (B * ρ ^ (2 / p)) →
+      ∀ z, ρ ≤ ‖z‖ → ‖cauchyTransform h z - cauchyTransform h 0‖ ≤
+        C * (A ^ (1 / 2 : ℝ) * B ^ (1 / 2 : ℝ)) * ‖z‖ ^ (1 / 2 : ℝ) := by
+  have hp0 : 0 < p := by linarith
+  -- The exponent half way between `2` and `p`.
+  set s : ℝ := (1 / 4 + 1 / (2 * p))⁻¹ with hs
+  have hsinv : s⁻¹ = 1 / 4 + 1 / (2 * p) := inv_inv _
+  have hs2 : 2 < s := by
+    have : 1 / (2 * p) < 1 / 4 := one_div_lt_one_div_of_lt (by norm_num) (by linarith)
+    rw [hs, lt_inv_comm₀ two_pos (by positivity)]
+    linarith
+  have hθ : (1 / 2 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := by norm_num
+  have hexp : (ENNReal.ofReal s)⁻¹ = ENNReal.ofReal (1 - 1 / 2) * 2⁻¹ +
+      ENNReal.ofReal (1 / 2) * (ENNReal.ofReal p)⁻¹ := by
+    refine inv_eq_of_inv_toReal_eq (by simpa using two_pos.trans hs2) two_ne_zero
+      (by simpa using hp0) hθ ?_
+    rw [ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofReal hp0.le, ENNReal.toReal_ofNat,
+      hsinv]
+    ring
+  obtain ⟨C, hC0, hC⟩ := exists_nonneg_norm_cauchyTransform_sub_le hs2
+  refine ⟨C, hC0, fun {F _ _ h A B ρ} hρ hA hB hhA hhB z hz ↦ ?_⟩
+  have hle := eLpNorm_le_ofReal_rpow_mul_rpow hθ hexp hA (by positivity) hhA hhB
+  have hhs : MemLp h (ENNReal.ofReal s) volume := (memLp_iff_eLpNorm_of_ne_zero
+    (by simpa using two_pos.trans hs2)).2 (hle.trans_lt ENNReal.ofReal_lt_top)
+  have hz0 : 0 < ‖z‖ := hρ.trans_le hz
+  have hlp : lpNorm h (ENNReal.ofReal s) volume ≤
+      A ^ (1 / 2 : ℝ) * B ^ (1 / 2 : ℝ) * ‖z‖ ^ (1 / p) := by
+    rw [← toReal_eLpNorm]
+    refine (ENNReal.toReal_le_of_le_ofReal (by positivity) hle).trans ?_
+    have hpow : (B * ρ ^ (2 / p)) ^ (1 / 2 : ℝ) = B ^ (1 / 2 : ℝ) * ρ ^ (1 / p) := by
+      rw [Real.mul_rpow hB (by positivity), ← Real.rpow_mul hρ.le]
+      congr 2
+      ring
+    rw [hpow, show (1 - 1 / 2 : ℝ) = 1 / 2 by norm_num, mul_assoc]
+    gcongr
+  have h1 := hC hhs z 0
+  rw [sub_zero] at h1
+  have hsum : 1 / p + (1 - 2 / s) = 1 / 2 := by
+    rw [div_eq_mul_inv 2 s, hsinv]
+    ring
+  calc _ ≤ C * (A ^ (1 / 2 : ℝ) * B ^ (1 / 2 : ℝ) * ‖z‖ ^ (1 / p)) * ‖z‖ ^ (1 - 2 / s) :=
+        h1.trans (by gcongr)
+    _ = C * (A ^ (1 / 2 : ℝ) * B ^ (1 / 2 : ℝ)) * (‖z‖ ^ (1 / p) * ‖z‖ ^ (1 - 2 / s)) := by ring
+    _ = _ := by rw [← Real.rpow_add hz0, hsum]
 
 /-- The curves `z + b + T g`, with `g` in a bounded set of `Lᵖ`, `p > 2`, and `T g 0` bounded, leave
 every bounded set uniformly as `z → ∞`. -/

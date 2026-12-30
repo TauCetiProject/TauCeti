@@ -10,7 +10,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
-import Mathlib.Topology.Homotopy.Affine
+import TauCeti.Topology.Homotopy.Affine
 import TauCeti.Analysis.InnerProductSpace.Sphere.Trigonometric
 import TauCeti.Topology.Maps.Proper.Metric
 
@@ -593,29 +593,15 @@ order than the norm at infinity has degree one. -/
 theorem degree_eq_one_of_isLittleO_sub_id (o : HomologicalOrientation E E n)
     (hE : finrank ℝ E = n) (f : C(E, E))
     (ho : (fun x ↦ f x - x) =o[Filter.cocompact E] fun x ↦ x) : o.degree o hE f = 1 := by
-  obtain ⟨R, hR⟩ : ∃ R : ℝ, ∀ x, R < ‖x‖ → ‖f x - x‖ ≤ 1 / 2 * ‖x‖ := by
-    have h := ho.bound (by norm_num : (0 : ℝ) < 1 / 2)
-    rw [← Metric.cobounded_eq_cocompact, ← comap_norm_atTop, Filter.eventually_comap,
-      Filter.eventually_atTop] at h
-    exact h.imp fun R hR x hx ↦ hR _ hx.le x rfl
-  have hp := isProperMap_of_isLittleO_sub_id f.continuous ho
+  obtain ⟨R, hR⟩ := Metric.closedBall_compl_subset_of_mem_cocompact
+    (ho.eventuallyLT_norm_of_eventually_pos
+      ((tendsto_norm_cocompact_atTop (E := E)).eventually_gt_atTop 0)) 0
+  have hp := f.continuous.isProperMap_of_isLittleO_sub_id ho
   rw [← o.localDegree_eq_degree o hE hE hp (0 : E), ← o.localDegree_id hE (0 : E)]
-  refine o.localDegree_eq_of_homotopy_of_norm_le o hE hE (.affine f (.id E)) (max R 0)
-    fun ⟨t, x⟩ hx ↦ ?_
+  refine o.localDegree_eq_of_homotopy_of_norm_le o hE hE (.affine f (.id E)) R fun p hp0 ↦ ?_
   by_contra! hlt
-  have h1 := hR x ((le_max_left _ _).trans_lt hlt)
-  have hx0 : 0 < ‖x‖ := (le_max_right _ _).trans_lt hlt
-  have h2 : x = -((1 - (t : ℝ)) • (f x - x)) := by
-    rw [ContinuousMap.Homotopy.affine_apply, AffineMap.lineMap_apply_module] at hx
-    simp only [ContinuousMap.id_apply] at hx
-    rw [eq_neg_iff_add_eq_zero, ← hx]
-    module
-  have h3 : ‖x‖ ≤ 1 * (1 / 2 * ‖x‖) := by
-    conv_lhs => rw [h2, norm_neg, norm_smul]
-    gcongr
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [t.property.1, t.property.2]
-  linarith
+  exact ContinuousMap.Homotopy.affine_apply_ne_zero_of_norm_sub_lt
+    (hR (by simpa using hlt)) hp0
 
 /-- **Invariance of the local degree under proper homotopies**: if `H` is a homotopy from `f₀`
 to `f₁` which is proper as a map `[0, 1] × M → N`, then `f₀` and `f₁` have the same local degree at
