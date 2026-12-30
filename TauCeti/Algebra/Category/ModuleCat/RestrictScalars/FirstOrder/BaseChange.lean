@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.BaseChange
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed.Basic
 
 /-!
 # Base change of first-order and mixed restrictions of scalars
