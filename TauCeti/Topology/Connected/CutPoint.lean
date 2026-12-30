@@ -17,7 +17,8 @@ point* if it is. A compact connected space with more than one point has at least
 (`TauCeti.exists_ne_isPreconnected_compl_singleton`). More precisely, if removing a preconnected set
 `c` splits the space into two separated parts, each part contains a non-cut point of the whole space
 (`IsPreconnected.exists_mem_isPreconnected_compl_singleton`). So a preconnected set that contains
-all the non-cut points is the whole space.
+all the non-cut points is the whole space. In the last two statements the space need not be compact:
+it is enough that the part, or the complement of the preconnected set, lies in a compact set.
 
 These theorems are usually stated for T₁ spaces, where the two parts of the complement of a point
 are open. No separation axiom is assumed here: the parts are separated sets, that is, neither meets
@@ -28,10 +29,12 @@ the closure of the other.
 * `IsPreconnected.exists_mem_isPreconnected_compl_singleton`: in a preconnected space, if the
   complement of a preconnected set is the union of two separated sets, then each of them that is
   nonempty and contained in a compact set contains a non-cut point.
-* `Set.Separates.exists_separates_isPreconnected_compl_singleton`: in a compact preconnected
-  space, a preconnected set that separates two points separates two non-cut points.
-* `IsPreconnected.eq_univ_of_forall_isPreconnected_compl_singleton`: in a compact preconnected
-  space, a preconnected set that contains all the non-cut points is the whole space.
+* `Set.Separates.exists_separates_isPreconnected_compl_singleton`: in a preconnected space, a
+  preconnected set that separates two points, and whose complement is contained in a compact set,
+  separates two non-cut points.
+* `IsPreconnected.eq_univ_of_forall_isPreconnected_compl_singleton`: in a preconnected space, a
+  preconnected set that contains all the non-cut points, and whose complement is contained in a
+  compact set, is the whole space.
 * `TauCeti.exists_ne_isPreconnected_compl_singleton`: a compact preconnected space with more than
   one point has two distinct non-cut points.
 
@@ -129,29 +132,30 @@ theorem _root_.IsPreconnected.exists_mem_isPreconnected_compl_singleton [Preconn
   obtain ⟨z, hz⟩ := han m
   exact (hab m).ge (.inl (haa m ⟨z, hau' m hz⟩ hz (subset_closure (hm ⟨z, hau' m hz⟩ hz)))) rfl
 
-/-- In a compact preconnected space, a preconnected set that separates two points separates two
-non-cut points. -/
-theorem _root_.Set.Separates.exists_separates_isPreconnected_compl_singleton [CompactSpace X]
-    [PreconnectedSpace X] (h : s.Separates p q) (hs : IsPreconnected s) :
+/-- In a preconnected space, let `s` be a preconnected set whose complement is contained in a
+compact set, for instance any preconnected set if the space is compact. If `s` separates two points,
+then it separates two non-cut points. -/
+theorem _root_.Set.Separates.exists_separates_isPreconnected_compl_singleton [PreconnectedSpace X]
+    (h : s.Separates p q) (hs : IsPreconnected s) (hK : IsCompact K) (hsK : sᶜ ⊆ K) :
     ∃ p' q', s.Separates p' q' ∧ IsPreconnected {p'}ᶜ ∧ IsPreconnected {q'}ᶜ := by
   obtain ⟨u, v, hp, hq, h, huv, hvu⟩ := separates_def.1 h
-  obtain ⟨p', hp', hp''⟩ := hs.exists_mem_isPreconnected_compl_singleton h.symm huv hvu ⟨p, hp⟩
-    isCompact_univ (subset_univ u)
+  obtain ⟨huK, hvK⟩ := union_subset_iff.1 (h.trans_subset hsK)
+  obtain ⟨p', hp', hp''⟩ :=
+    hs.exists_mem_isPreconnected_compl_singleton h.symm huv hvu ⟨p, hp⟩ hK huK
   obtain ⟨q', hq', hq''⟩ := hs.exists_mem_isPreconnected_compl_singleton
-    (union_comm u v ▸ h.symm) hvu.symm huv.symm ⟨q, hq⟩ isCompact_univ (subset_univ v)
+    (union_comm u v ▸ h.symm) hvu.symm huv.symm ⟨q, hq⟩ hK hvK
   exact ⟨p', q', separates_def.2 ⟨u, v, hp', hq', h, huv, hvu⟩, hp'', hq''⟩
 
-/-- In a compact preconnected space, a preconnected set that contains all the non-cut points is the
-whole space. -/
-theorem _root_.IsPreconnected.eq_univ_of_forall_isPreconnected_compl_singleton [CompactSpace X]
-    [PreconnectedSpace X] (hs : IsPreconnected s) (h : ∀ x : X, IsPreconnected {x}ᶜ → x ∈ s) :
-    s = univ := by
-  refine eq_univ_of_forall fun x ↦ by_contra fun hx ↦ ?_
-  obtain ⟨p, q, hpq⟩ := not_isPreconnected_compl_iff_exists_separates.1 (mt (h x) hx)
-  obtain ⟨p', q', hpq', hp', hq'⟩ :=
-    hpq.exists_separates_isPreconnected_compl_singleton isPreconnected_singleton
-  obtain ⟨y, hy, rfl⟩ := hpq'.inter_nonempty hs (h p' hp') (h q' hq')
-  exact hx hy
+/-- In a preconnected space, let `s` be a preconnected set whose complement is contained in a
+compact set, for instance any preconnected set if the space is compact. If `s` contains all the
+non-cut points, then it is the whole space. -/
+theorem _root_.IsPreconnected.eq_univ_of_forall_isPreconnected_compl_singleton [PreconnectedSpace X]
+    (hs : IsPreconnected s) (h : ∀ x : X, IsPreconnected {x}ᶜ → x ∈ s) (hK : IsCompact K)
+    (hsK : sᶜ ⊆ K) : s = univ := by
+  by_contra hne
+  obtain ⟨y, hy, hy'⟩ := hs.exists_mem_isPreconnected_compl_singleton (union_empty _).symm
+    (disjoint_empty _) (by simp) (nonempty_compl.2 hne) hK hsK
+  exact hy (h y hy')
 
 variable (X) in
 /-- **Existence of non-cut points.** A compact preconnected space with more than one point has two
@@ -162,6 +166,7 @@ theorem exists_ne_isPreconnected_compl_singleton [CompactSpace X] [PreconnectedS
   have hs : {x : X | IsPreconnected {x}ᶜ}.Subsingleton := fun x hx y hy ↦
     by_contra fun hxy ↦ h x y hxy hx hy
   exact not_subsingleton X <| subsingleton_univ_iff.1 <|
-    hs.isPreconnected.eq_univ_of_forall_isPreconnected_compl_singleton (fun _ hx ↦ hx) ▸ hs
+    hs.isPreconnected.eq_univ_of_forall_isPreconnected_compl_singleton (fun _ hx ↦ hx)
+      isCompact_univ (subset_univ _) ▸ hs
 
 end TauCeti
