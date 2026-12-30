@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.LubinTate.PrimitiveDivisionPolynomial
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
@@ -36,6 +38,8 @@ is one for `p ^ k` when the prime `p` lies in the maximal ideal.
   `f^{∘n}` for `k ≤ n`.
 * `TauCeti.IsLubinTatePolynomial.isDistinguishedAt_iterate`: `f^{∘m}` is distinguished at the
   maximal ideal.
+* `TauCeti.IsLubinTatePolynomial.isTopologicallyNilpotent_of_aeval_iterate_eq_zero`: the roots of
+  `f^{∘m}` are topologically nilpotent if the uniformizer `π` is.
 
 ## References
 
@@ -122,6 +126,20 @@ theorem isDistinguishedAt_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) 
   ker_residue (R := O) ▸ isDistinguishedAt_ker_iff_monic_and_map_eq_X_pow.2
     ⟨(hf.isMonicOfDegree_iterate m).monic,
       by rw [hf.map_residue_iterate, (hf.isMonicOfDegree_iterate m).natDegree_eq]⟩
+
+/-- The roots of the iterates of a Lubin–Tate polynomial for a uniformizer are topologically
+nilpotent, in every linearly topologised algebra in which the uniformizer is. -/
+theorem isTopologicallyNilpotent_of_aeval_iterate_eq_zero {O : Type*} [CommRing O] [IsDomain O]
+    [IsDiscreteValuationRing O] {π : O} {q : ℕ} {f : O[X]} {S : Type*} [CommRing S] [Algebra O S]
+    [TopologicalSpace S] [IsLinearTopology S S] (hπ : Irreducible π)
+    (hf : IsLubinTatePolynomial π q f) (hS : IsTopologicallyNilpotent (algebraMap O S π)) {m : ℕ}
+    {s : S} (hs : aeval s (f.comp^[m] X) = 0) : IsTopologicallyNilpotent s := by
+  refine (hf.isDistinguishedAt_iterate m).isTopologicallyNilpotent_of_aeval_eq_zero
+    (fun a ha ↦ ?_) hs
+  rw [hπ.maximalIdeal_eq, Ideal.mem_span_singleton'] at ha
+  obtain ⟨b, rfl⟩ := ha
+  rw [map_mul]
+  exact hS.mul_left _
 
 end IsLubinTatePolynomial
 

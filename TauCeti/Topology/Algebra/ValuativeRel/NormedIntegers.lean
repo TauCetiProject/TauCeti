@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 public import TauCeti.Topology.Algebra.Valued.Integer
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import TauCeti.RingTheory.Huber.PowerBounded
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.RingTheory.Huber.Normed
@@ -37,6 +38,9 @@ subalgebra here refers only to the norm.
 
 ## Main results
 
+* `TauCeti.normedIntegers_toSubring`, `TauCeti.normedIntegers_toSubring_eq_powerBoundedSubring`: as
+  a subring of `L`, the ring of integers is `Valued.integer L` and the ring of power-bounded
+  elements.
 * `IsIntegral.mem_normedIntegers`: elements integral over `𝒪[K]` have norm at most `1`.
 * `TauCeti.isTopologicallyNilpotent_algebraMap_normedIntegers`: if the value group of `K` is
   archimedean, nonunits of `𝒪[K]` are topologically nilpotent in the ring of integers.
@@ -73,6 +77,17 @@ def normedIntegers : Subalgebra 𝒪[K] L where
 theorem mem_normedIntegers {x : L} : x ∈ normedIntegers K L ↔ ‖x‖ ≤ 1 :=
   -- The elements of `normedIntegers K L` are by definition those of `Valued.integer L`.
   Valued.integer.mem_iff_norm_le_one
+
+/-- As a subring of `L`, the ring of integers is Mathlib's `Valued.integer L`. -/
+theorem normedIntegers_toSubring : (normedIntegers K L).toSubring = Valued.integer L :=
+  (rfl)
+
+/-- As a subring of `L`, the ring of integers consists of the power-bounded elements. -/
+theorem normedIntegers_toSubring_eq_powerBoundedSubring :
+    (normedIntegers K L).toSubring = Huber.powerBoundedSubring L :=
+  Subring.ext fun x ↦ by
+    rw [Subalgebra.mem_toSubring, mem_normedIntegers, Huber.mem_powerBoundedSubring,
+      Huber.isPowerBounded_iff_norm_le_one]
 
 instance : IsUniformAddGroup (normedIntegers K L) :=
   inferInstanceAs (IsUniformAddGroup (Valued.integer L))

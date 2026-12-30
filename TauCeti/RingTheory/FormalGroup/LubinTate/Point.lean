@@ -35,8 +35,6 @@ module over `S` evaluate it as a convergent series.
 
 For a Lubin–Tate polynomial, in the namespace `TauCeti.IsLubinTatePolynomial`:
 
-* `isTopologicallyNilpotent_of_aeval_iterate_eq_zero`: roots of the iterates are topologically
-  nilpotent if `π` is.
 * `pow_smul_topNilpotentPoint_eq_zero_iff`: torsion points are roots of the iterates.
 * `val_smul_eq_aevalRoot`: the two evaluations of `[a]_f` at a torsion point agree.
 
@@ -65,20 +63,6 @@ open Filter Polynomial IsLocalRing
 namespace TauCeti.IsLubinTatePolynomial
 
 open FormalGroup
-
-/-- The roots of the iterates of a Lubin–Tate polynomial are topologically nilpotent, in every
-linearly topologised algebra in which the uniformizer is. -/
-theorem isTopologicallyNilpotent_of_aeval_iterate_eq_zero {O : Type*} [CommRing O] [IsDomain O]
-    [IsDiscreteValuationRing O] {π : O} {q : ℕ} {f : O[X]} {S : Type*} [CommRing S] [Algebra O S]
-    [TopologicalSpace S] [IsLinearTopology S S] (hπ : Irreducible π)
-    (hf : IsLubinTatePolynomial π q f) (hS : IsTopologicallyNilpotent (algebraMap O S π)) {m : ℕ}
-    {s : S} (hs : aeval s (f.comp^[m] X) = 0) : IsTopologicallyNilpotent s := by
-  refine (hf.isDistinguishedAt_iterate m).isTopologicallyNilpotent_of_aeval_eq_zero
-    (fun a ha ↦ ?_) hs
-  rw [hπ.maximalIdeal_eq, Ideal.mem_span_singleton'] at ha
-  obtain ⟨b, rfl⟩ := ha
-  rw [map_mul]
-  exact hS.mul_left _
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O} {f : O[X]}
   {S : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]

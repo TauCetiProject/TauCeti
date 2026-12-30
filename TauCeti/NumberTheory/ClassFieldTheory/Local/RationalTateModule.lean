@@ -153,11 +153,10 @@ theorem existsUnique_units_smul_eq_of_mem_completedRationalTateModule
     (hs : s ∈ completedRationalTateModule hπ hg) (hs₀ : s ≠ 0)
     (ht : t ∈ completedRationalTateModule hπ hg) (ht₀ : t ≠ 0) :
     ∃! c : Kˣ, (c : K) • s = t := by
-  obtain ⟨c, hc⟩ := exists_units_smul_eq_of_finrank_eq_one
-    (finrank_completedRationalTateModule hπ hg) (x := ⟨t, ht⟩) (y := ⟨s, hs⟩)
-    (fun h ↦ ht₀ (congrArg Subtype.val h)) fun h ↦ hs₀ (congrArg Subtype.val h)
-  refine ⟨c, congrArg Subtype.val hc, fun d hd ↦ Units.ext <| smul_left_injective K hs₀ ?_⟩
-  exact hd.trans (congrArg Subtype.val hc).symm
+  simpa only [Subtype.ext_iff, Submodule.coe_smul, Units.smul_def] using
+    existsUnique_units_smul_eq_of_finrank_eq_one (finrank_completedRationalTateModule hπ hg)
+      (x := ⟨t, ht⟩) (y := ⟨s, hs⟩) (fun h ↦ ht₀ (congrArg Subtype.val h))
+      fun h ↦ hs₀ (congrArg Subtype.val h)
 
 /-! ### The Lubin–Tate character on `𝒪_C` and on the rational Tate module -/
 

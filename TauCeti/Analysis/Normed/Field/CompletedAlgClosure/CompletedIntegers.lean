@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Field.CompletedAlgClosure.Galois
 public import TauCeti.Topology.Algebra.ValuativeRel.NormedIntegers
 import TauCeti.Analysis.Normed.Field.IsAlgClosed
+import TauCeti.RingTheory.Huber.Normed
 
 /-!
 # The integers of the completed algebraic closure as an algebra over a valuation ring
@@ -34,7 +35,8 @@ subring of `C` it is the ring of power-bounded elements, whose description as a 
 
 * `TauCeti.CompletedIntegers.isUniformEmbedding_val`: the uniform structure of `𝒪_C` is induced by
   that of `C`.
-* `TauCeti.CompletedIntegers.mem_range_val`: the image of `𝒪_C` in `C` is the closed unit ball.
+* `TauCeti.CompletedIntegers.mem_range_val`, `TauCeti.CompletedIntegers.range_val_toSubring`: the
+  image of `𝒪_C` in `C` is the closed unit ball, the ring of power-bounded elements.
 
 The ring `𝒪_C` is absolutely integrally closed, as an instance, so monic polynomials over the
 valuation ring of `K` split over it.
@@ -103,6 +105,11 @@ theorem val_injective : Function.Injective (val K) :=
   -- `val K` is by definition the inclusion of the subalgebra `normedIntegers K C`.
   Subtype.val_injective
 
+/-- Elements of `𝒪_C` are equal if their images in `C` are. -/
+@[ext]
+theorem ext {x y : CompletedIntegers K} (h : val K x = val K y) : x = y :=
+  val_injective K h
+
 variable (K) in
 /-- The inclusion of `𝒪_C` in `C` is a uniform embedding. -/
 theorem isUniformEmbedding_val : IsUniformEmbedding (val K) :=
@@ -114,6 +121,14 @@ theorem mem_range_val {x : CompletedAlgClosure K} : x ∈ (val K).range ↔ ‖x
   -- `val K` is by definition the inclusion of the subalgebra `normedIntegers K C`.
   (SetLike.ext_iff.1 (normedIntegers K (CompletedAlgClosure K)).range_val x).trans
     mem_normedIntegers
+
+variable (K) in
+/-- The image of `𝒪_C` in `C` is the ring of power-bounded elements. -/
+theorem range_val_toSubring :
+    (val K).range.toSubring = Huber.powerBoundedSubring (CompletedAlgClosure K) :=
+  Subring.ext fun x ↦ by
+    rw [Subalgebra.mem_toSubring, mem_range_val, Huber.mem_powerBoundedSubring,
+      Huber.isPowerBounded_iff_norm_le_one]
 
 /-- Elements of `𝒪_C` have norm at most `1` in `C`. -/
 @[simp]
@@ -132,7 +147,7 @@ theorem val_mk (x : CompletedAlgClosure K) (hx : ‖x‖ ≤ 1) : val K (mk x hx
 /-- Every element of `𝒪_C` is given by its image in `C`. -/
 @[simp]
 theorem mk_val (x : CompletedIntegers K) : mk (val K x) (norm_val_le_one x) = x :=
-  val_injective K (val_mk _ _)
+  ext (val_mk _ _)
 
 /-- If the value group of `K` is archimedean, the nonunits of the valuation ring of `K` are
 topologically nilpotent in `𝒪_C`. -/
