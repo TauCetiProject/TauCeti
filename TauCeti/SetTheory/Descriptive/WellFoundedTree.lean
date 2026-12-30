@@ -100,7 +100,7 @@ theorem initialSegment_comp {B : Type*} (f : B → A) (x : ℕ → B) (n : ℕ) 
   simp [initialSegment_def, List.map_ofFn, Function.comp_def]
 
 /-- A nonempty initial segment splits into its first entry and the initial segment of the tail. -/
-theorem initialSegment_shift (x : ℕ → A) (n : ℕ) :
+theorem initialSegment_succ' (x : ℕ → A) (n : ℕ) :
     initialSegment x (n + 1) = x 0 :: initialSegment (fun k => x (k + 1)) n := by
   simp [initialSegment_def, List.ofFn_succ]
 

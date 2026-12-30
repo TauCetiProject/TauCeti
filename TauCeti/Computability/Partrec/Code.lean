@@ -27,8 +27,9 @@ codes `Nat.Partrec.Code`, transported from `TauCeti.Computability.SingleOracle.C
   `Nat.Partrec.Code.eval_restrictId`: partial identity restricted to a program's domain and its
   translation into query-free oracle code.
 * `Nat.Partrec.Code.specialize`, `Nat.Partrec.Code.primrec_specialize`,
-  `Nat.Partrec.Code.eval_specialize`: uniform primitive-recursive specialization of a binary
-  partial-recursive function on `Primcodable` types.
+  `Nat.Partrec.Code.specialize_inj`, `Nat.Partrec.Code.eval_specialize_eq`,
+  `Nat.Partrec.Code.eval_specialize`, `Nat.Partrec.Code.eval_specialize_nat`: uniform
+  primitive-recursive specialization of a binary partial-recursive function on `Primcodable` types.
 -/
 
 public section
@@ -167,16 +168,34 @@ parameter. -/
 theorem primrec_specialize (hf : _root_.Partrec₂ f) : _root_.Primrec (specialize hf) :=
   primrec₂_curry.comp (_root_.Primrec.const (specializeMaster hf)) _root_.Primrec.encode
 
+/-- Specialization is injective in the parameter. -/
+@[simp]
+theorem specialize_inj (hf : _root_.Partrec₂ f) {a a' : α} :
+    specialize hf a = specialize hf a' ↔ a = a' :=
+  ⟨fun h => Encodable.encode_injective (curry_inj h).2, fun h => h ▸ rfl⟩
+
+/-- Evaluating `specialize hf a` on any natural number `n` decodes `n` as a `β` and applies `f a`,
+encoding the output. -/
+theorem eval_specialize_eq (hf : _root_.Partrec₂ f) (a : α) (n : ℕ) :
+    (specialize hf a).eval n =
+      (Part.ofOption (Encodable.decode (α := β) n)).bind fun b =>
+        (f a b).map Encodable.encode := by
+  have h := congrFun (exists_code.1 hf).choose_spec (Nat.pair (Encodable.encode a) n)
+  rw [specialize, eval_curry]
+  change (exists_code.1 hf).choose.eval (Nat.pair (Encodable.encode a) n) = _
+  rw [h, Encodable.decode_prod_val, Nat.unpair_pair, Encodable.encodek]
+  cases Encodable.decode (α := β) n <;> simp
+
 /-- Evaluating `specialize hf a` on an encoded input `b` returns the encoded output of `f a b`. -/
 @[simp]
 theorem eval_specialize (hf : _root_.Partrec₂ f) (a : α) (b : β) :
     (specialize hf a).eval (Encodable.encode b) = (f a b).map Encodable.encode := by
-  have h := congrFun (exists_code.1 hf).choose_spec (Encodable.encode (a, b))
-  rw [specialize, eval_curry, ← Encodable.encode_prod_val]
-  simpa [specializeMaster, Encodable.encodek] using h
+  rw [eval_specialize_eq, Encodable.encodek]
+  simp
 
 /-- Specializing a `ℕ`-valued binary partial-recursive function computes `f a b` directly on
 encoded inputs. -/
+@[simp high]
 theorem eval_specialize_nat {f : α → β →. ℕ} (hf : _root_.Partrec₂ f) (a : α) (b : β) :
     (specialize hf a).eval (Encodable.encode b) = f a b := by
   rw [eval_specialize, Part.map_id' Encodable.encode_nat]

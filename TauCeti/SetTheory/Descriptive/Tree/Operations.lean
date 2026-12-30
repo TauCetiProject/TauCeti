@@ -369,12 +369,12 @@ theorem mem_body_sum {T : A → tree A} {x : ℕ → A} :
   constructor
   · intro hx n
     have := hx (n + 1)
-    rwa [initialSegment_shift, cons_mem_sum] at this
+    rwa [initialSegment_succ', cons_mem_sum] at this
   · intro hx n
     cases n with
     | zero => simp
     | succ n =>
-      rw [initialSegment_shift, cons_mem_sum]
+      rw [initialSegment_succ', cons_mem_sum]
       exact hx n
 
 /-- A sum of trees is well-founded if and only if every summand is well-founded. -/

@@ -274,6 +274,7 @@ theorem primrec₂_subAtCode : _root_.Primrec₂ subAtCode :=
   _root_.Primrec.encode.comp (Partrec.Code.primrec_specialize partrec₂_subAtFn)
 
 /-- Evaluation of `subAtCode e s` on `encode t` equals evaluation of `e` on `encode (s ++ t)`. -/
+@[simp]
 theorem eval_subAtCode (e : ℕ) (s t : List ℕ) :
     (ofNat Partrec.Code (e.subAtCode s)).eval (encode t) =
       (ofNat Partrec.Code e).eval (encode (s ++ t)) := by
@@ -285,7 +286,7 @@ theorem eval_subAtCode (e : ℕ) (s t : List ℕ) :
 theorem treeSet_subAtCode (e : ℕ) (s : List ℕ) :
     (e.subAtCode s).treeSet = {t | s ++ t ∈ e.treeSet} := by
   ext t
-  simp [eval_subAtCode]
+  simp
 
 /-- For a tree code `e`, `subAtCode e s` is a tree code iff `s ∈ treeOf e`. -/
 theorem isTreeCode_subAtCode_iff {e : ℕ} (he : e.IsTreeCode) (s : List ℕ) :
@@ -358,6 +359,7 @@ theorem primrec₂_prodCode : _root_.Primrec₂ prodCode :=
   _root_.Primrec.encode.comp (Partrec.Code.primrec_specialize partrec₂_prodFn)
 
 /-- Evaluation formula for `prodCode e₁ e₂`. -/
+@[simp]
 theorem eval_prodCode (e₁ e₂ : ℕ) (l : List ℕ) :
     (ofNat Partrec.Code (e₁.prodCode e₂)).eval (encode l) =
       (ofNat Partrec.Code e₁).eval (encode (l.map fun x => x.unpair.1)) *

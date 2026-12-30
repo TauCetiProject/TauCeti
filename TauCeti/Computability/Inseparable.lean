@@ -8,6 +8,7 @@ module
 public import Mathlib.Computability.PartrecCode
 public import Mathlib.Computability.RE
 import TauCeti.Computability.Enumeration.Domain
+import TauCeti.Computability.Partrec.Code
 
 /-!
 # Computably inseparable sets
@@ -126,22 +127,18 @@ theorem disjoint_diagonalFiber {b b' : ℕ} (h : b ≠ b') :
 `b`. -/
 private theorem exists_computable_dom_eval_iff_mem_diagonalFiber :
     ∃ g : ℕ → Code, Computable g ∧ ∀ b e, ((g b).eval e).Dom ↔ e ∈ diagonalFiber b := by
-  -- on the input `⟨b, e⟩`, run `φ_e(e)` and halt with output `0` exactly when it returns `b`
-  let F : ℕ →. ℕ := fun n => ((Denumerable.ofNat Code n.unpair.2).eval n.unpair.2).bind
-    fun y => cond (y == n.unpair.1) (Part.some 0) Part.none
-  have hF : Partrec F := by
-    have hu : Primrec fun n : ℕ => n.unpair := Primrec.unpair
+  -- on parameter `b` and input `e`, run `φ_e(e)` and halt with output `0` iff it returns `b`
+  let F : ℕ → ℕ →. ℕ := fun b e => ((Denumerable.ofNat Code e).eval e).bind
+    fun y => cond (y == b) (Part.some 0) Part.none
+  have hF : Partrec₂ F := by
     refine Partrec.bind (Code.eval_part.comp
-      ((Primrec.ofNat Code).comp (Primrec.snd.comp hu)).to_comp
-      (Primrec.snd.comp hu).to_comp) ?_
+      ((Primrec.ofNat Code).comp Primrec.snd).to_comp Computable.snd) ?_
     exact Partrec.cond (Primrec.beq.comp Primrec.snd
-      (Primrec.fst.comp (hu.comp Primrec.fst))).to_comp
+      (Primrec.fst.comp Primrec.fst)).to_comp
       (Partrec.const' _) Partrec.none
-  obtain ⟨c, hc⟩ := Code.exists_code.1 (Partrec.nat_iff.1 hF)
-  refine ⟨Code.curry c, (Code.primrec₂_curry.comp (Primrec.const c) Primrec.id).to_comp,
-    fun b e => ?_⟩
-  rw [Code.eval_curry, hc, mem_diagonalFiber, Part.dom_iff_mem]
-  simp only [F, Nat.unpair_pair, Part.mem_bind_iff]
+  refine ⟨Code.specialize hF, (Code.primrec_specialize hF).to_comp, fun b e => ?_⟩
+  rw [← Encodable.encode_nat e, Code.eval_specialize_nat, mem_diagonalFiber, Part.dom_iff_mem]
+  simp only [F, Part.mem_bind_iff]
   constructor
   · rintro ⟨_, y, hy, hb⟩
     cases hyb : y == b <;> simp_all
