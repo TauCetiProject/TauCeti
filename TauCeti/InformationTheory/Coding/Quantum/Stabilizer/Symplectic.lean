@@ -222,8 +222,7 @@ theorem IsStabilizerGroup.range_pauliLabelEmbedding (hG : G.IsStabilizerGroup) :
 theorem IsStabilizerGroup.natCard_eq_natCard_symplecticImage (hG : G.IsStabilizerGroup) :
     Nat.card G = Nat.card G.symplecticImage := by
   rw [← Nat.card_range_of_injective hG.pauliLabelEmbedding.injective,
-    hG.range_pauliLabelEmbedding]
-  rfl
+    hG.range_pauliLabelEmbedding, SetLike.coe_sort_coe]
 
 /-- A stabilizer group has cardinality `2 ^ dim (G.symplecticImage)`. -/
 theorem IsStabilizerGroup.natCard_eq_two_pow_finrank_symplecticImage (hG : G.IsStabilizerGroup) :
@@ -464,15 +463,17 @@ theorem exists_isStabilizerGroup_isSymplecticImage_of_le_orthogonal
     ∃ G : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ,
       G.IsStabilizerGroup ∧ G.IsSymplecticImage V := by
   let b := Module.finBasis (ZMod 2) V
-  let f : Fin (Module.finrank (ZMod 2) V) → (ι → ZMod 2) × (ι → ZMod 2) := V.subtype ∘ b
-  have hli : LinearIndependent (ZMod 2) f := b.linearIndependent.map' V.subtype V.ker_subtype
-  have hiso : ∀ i j, symplecticForm (f i) (f j) = 0 := fun i j ↦
-    LinearMap.BilinForm.mem_orthogonal_iff.mp (hV (b j).property) (f i) (b i).property
-  have hspan : Submodule.span (ZMod 2) (Set.range f) = V := by
-    rw [show f = V.subtype ∘ b from rfl, Set.range_comp, ← Submodule.map_span, b.span_eq,
+  have hli : LinearIndependent (ZMod 2) (V.subtype ∘ b) :=
+    b.linearIndependent.map' V.subtype V.ker_subtype
+  have hiso : ∀ i j, symplecticForm ((V.subtype ∘ b) i) ((V.subtype ∘ b) j) = 0 := fun i j ↦
+    LinearMap.BilinForm.mem_orthogonal_iff.mp (hV (b j).property)
+      ((V.subtype ∘ b) i) (b i).property
+  have hspan : Submodule.span (ZMod 2) (Set.range (V.subtype ∘ b)) = V := by
+    rw [Set.range_comp, ← Submodule.map_span, b.span_eq,
       Submodule.map_top, Submodule.range_subtype]
   have hG := isStabilizerGroup_closure_range_pauliHermUnit hli hiso
-  refine ⟨Subgroup.closure (Set.range fun i ↦ pauliHermUnit (f i).1 (f i).2), hG, ?_⟩
+  refine ⟨Subgroup.closure (Set.range fun i ↦
+    pauliHermUnit ((V.subtype ∘ b) i).1 ((V.subtype ∘ b) i).2), hG, ?_⟩
   rw [hG.isSymplecticImage_iff, symplecticImage_closure_range_pauliHermUnit, hspan]
 
 end TauCeti

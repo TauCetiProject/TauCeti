@@ -277,7 +277,8 @@ theorem coe_pauliHermUnit [DecidableEq ι] (a b : ι → ZMod 2) :
 @[simp]
 theorem pauliHermUnit_mul_self [DecidableEq ι] (a b : ι → ZMod 2) :
     pauliHermUnit a b * pauliHermUnit a b = 1 :=
-  Units.ext (I_pow_smul_pauliOp_mul_self a b)
+  Units.ext (by
+    rw [Units.val_mul, coe_pauliHermUnit, I_pow_smul_pauliOp_mul_self, Units.val_one])
 
 /-- The inverse of `TauCeti.pauliHermUnit` is itself. -/
 @[simp]

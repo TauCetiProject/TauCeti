@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Star.StarProjection
-public import Mathlib.Data.Finset.Card
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.InformationTheory.Coding.Quantum.Pauli
@@ -15,7 +14,6 @@ public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.Algebra.Group.Subgroup.Lattice
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.RepresentationTheory.Invariants
@@ -159,8 +157,8 @@ theorem IsStabilizerGroup.isHermitian (hG : G.IsStabilizerGroup)
     (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ).IsHermitian := by
   have hunit : (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ᴴ * g = 1 :=
     Matrix.mem_unitaryGroup_iff'.mp (hG.mem_unitaryGroup hg)
-  have hsq : (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) * g = 1 :=
-    congrArg Units.val (hG.mul_self hg)
+  have hsq : (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) * g = 1 := by
+    rw [← Units.val_mul, hG.mul_self hg, Units.val_one]
   exact (Units.mul_left_inj g).mp (hunit.trans hsq.symm)
 
 /-- The only scalar multiple of the identity in a stabilizer group is `1`. -/
