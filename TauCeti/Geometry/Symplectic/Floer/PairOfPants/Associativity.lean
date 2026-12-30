@@ -919,8 +919,8 @@ theorem perturbationPullback_movingEndChart_associativityPerturbation (hL : 2 < 
       fun x ↦ v.2 * e.elim (fun t y ↦ -Hout (-t) y) H ζ.2 x :=
   perturbationPullback_movingEndChart
     (fun i _ y w hw ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL τ (hH i) hw y w)
-    (fun _ y w hw ↦ associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout hw y w)
-    e hζ v
+    (fun _ y w hw ↦
+      associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout hw y w) e hζ v
 
 end TauCeti.Floer
 
