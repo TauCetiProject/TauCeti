@@ -210,7 +210,6 @@ theorem death_map_some (hp : p ^ 2 = 1) (y : SkewExteriorAlgebra R p S) :
   simpa using death_map_some_add_gen_none_mul hp y 0
 
 /-- The death of `gen R p none * map R p some z` is `z`. -/
-@[simp]
 theorem death_gen_none_mul_map_some (hp : p ^ 2 = 1) (z : SkewExteriorAlgebra R p S) :
     death hp (gen R p none * map R p some z) = z := by
   simpa using death_map_some_add_gen_none_mul hp 0 z
@@ -243,11 +242,19 @@ theorem death_gen_none_mul_gen_some (hp : p ^ 2 = 1) (s : S) :
   rw [← map_gen, death_gen_none_mul_map_some]
 
 /-- The death is linear for right multiplication by the image of the birth. -/
+@[simp]
 theorem death_mul_map_some (hp : p ^ 2 = 1) (x : SkewExteriorAlgebra R p (Option S))
     (y : SkewExteriorAlgebra R p S) : death hp (x * map R p some y) = death hp x * y := by
   obtain ⟨⟨u, v⟩, rfl⟩ := (optionEquivProd hp).symm.surjective x
   rw [optionEquivProd_symm_apply, add_mul, mul_assoc, ← map_mul, ← map_mul,
     death_map_some_add_gen_none_mul, death_map_some_add_gen_none_mul]
+
+/-- The right-nested form of `death_mul_map_some`. -/
+@[simp]
+theorem death_mul_mul_map_some (hp : p ^ 2 = 1) (x x' : SkewExteriorAlgebra R p (Option S))
+    (y : SkewExteriorAlgebra R p S) :
+    death hp (x * (x' * map R p some y)) = death hp (x * x') * y := by
+  rw [← mul_assoc, death_mul_map_some]
 
 /-- **The right contraction.** For `z` of superdegree `k`, the death of
 `map R p some z * gen R p none` is `p ^ k.val • z`. -/
@@ -272,8 +279,7 @@ theorem death_map_some_mul (hp : p ^ 2 = 1) {k : ZMod 2} {y : SkewExteriorAlgebr
 /-- The map of circles `Option.map g` commutes with the birth. -/
 private theorem map_optionMap_map_some {T : Type*} (g : S → T) (u : SkewExteriorAlgebra R p S) :
     map R p (Option.map g) (map R p some u) = map R p some (map R p g u) := by
-  rw [map_map, map_map]
-  rfl
+  rw [map_map, map_map, Option.map_comp_some]
 
 /-- **Naturality of the death** in the surviving circles. -/
 theorem death_map_optionMap {T : Type*} (hp : p ^ 2 = 1) (g : S → T)
