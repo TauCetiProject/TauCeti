@@ -30,7 +30,9 @@ splits.
 * `TauCeti.FGComoduleCat.freeOne`: the free comodule of rank one.
 * `TauCeti.FGComoduleCat.freeHomEquiv`: the universal property of the free comodule. The morphism
   which extends a linear map is computed by `LinearMap.freeHomEquiv_symm_tmul` and
-  `LinearMap.freeHomEquiv_symm_one_tmul`.
+  `LinearMap.freeHomEquiv_symm_one_tmul`. It is natural in the comodule
+  (`TauCeti.FGComoduleCat.freeHomEquiv_comp`) and in the module
+  (`LinearMap.freeHomEquiv_freeMap_comp`).
 * `TauCeti.FGComoduleCat.freeMap`: functoriality in the module.
 * `TauCeti.FGComoduleCat.freeIsoOfLinearEquiv`: linearly equivalent modules have isomorphic free
   comodules.
@@ -203,7 +205,7 @@ theorem freeHomEquiv_comp (f : free R C K ⟶ V) (p : V ⟶ W) :
     (ConcreteCategory.comp_apply f p _).trans (congrArg p (freeHomEquiv_apply f k)).symm
 
 /-- The universal property is natural in the module of generators. -/
-theorem freeHomEquiv_freeMap_comp {K' : Type w} [AddCommMonoid K'] [Module R K']
+theorem _root_.LinearMap.freeHomEquiv_freeMap_comp {K' : Type w} [AddCommMonoid K'] [Module R K']
     [Module.Finite R K'] (g : K' →ₗ[R] K) (f : free R C K ⟶ V) :
     freeHomEquiv (freeMap R C g ≫ f) = freeHomEquiv f ∘ₗ g :=
   LinearMap.ext fun k ↦ (freeHomEquiv_apply (freeMap R C g ≫ f) k).trans <|
