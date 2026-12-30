@@ -61,9 +61,9 @@ theorem TauCeti.isTightMeasureSet_of_lintegral_le {S : Set (Measure X)} {V : X �
   refine (lintegral_mono fun x ↦ indicator_le (fun x hx ↦ ?_) x).trans (h μ hμ)
   exact (not_le.1 fun hle ↦ hx (hVK (by simpa using hle))).le
 
-/-- **A tight finite measure on an `R₁` space has a finite exponential moment of a coercive
-function.** The function is lower semicontinuous with compact sublevel sets, and it may take the
-value `∞`. -/
+/-- **A tight finite measure on an `R₁` space has a finite exponential moment of a lower
+semicontinuous function with compact sublevel sets** `{V ≤ r}` for finite `r`. The function may take
+the value `∞`. Open sets need not be measurable, and then the sublevel sets need not be either. -/
 theorem MeasureTheory.IsTightMeasureSet.exists_lintegral_exp_ne_top [R1Space X]
     {μ : Measure X} [IsFiniteMeasure μ] (h : IsTightMeasureSet {μ}) :
     ∃ V : X → ℝ≥0∞, LowerSemicontinuous V ∧ (∀ r : ℝ≥0, IsCompact {x | V x ≤ r}) ∧
