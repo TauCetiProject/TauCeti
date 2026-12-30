@@ -21,11 +21,11 @@ whose `k`-th term is a weakly parameter-dependent symbol of frequency order `m -
 quasi-homogeneous of degree `μ - k` under the dilations `(ξ, r) ↦ (t ξ, t ^ (-d) r)` at large
 frequencies (`TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove`). These are the weakly
 homogeneous expansions of Grubb and Seeley. They are the counterpart for symbols depending on a
-spectral parameter `λ = 1 / r` of the expansions of classical symbols, and the resolvent of a
-classical elliptic operator has such an expansion. The order `m` and the degree `μ` are separate
-data: the order measures the growth in the frequency uniformly in the parameter, while the degree
-counts the frequency and the parameter together. For instance the resolvent `(λ - p)⁻¹` of a symbol
-`p` homogeneous of degree `d` has degree `-d`.
+spectral parameter `λ = 1 / r` of the expansions of classical symbols, and the resolvent
+parametrix of a parameter-elliptic classical symbol has such an expansion. The order `m` and the
+degree `μ` are separate data: the order measures the growth in the frequency uniformly in the
+parameter, while the degree counts the frequency and the parameter together. For instance the
+resolvent `(λ - p)⁻¹` of a symbol `p` homogeneous of degree `d` has degree `-d`.
 
 The terms are required to be quasi-homogeneous above one radius common to all of them.
 
@@ -34,12 +34,13 @@ The terms are required to be quasi-homogeneous above one radius common to all of
 * `TauCeti.WeakParameterSymbol.IsPolyhomogeneous a μ`: `a` is weakly polyhomogeneous of degree `μ`.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.isPolyhomogeneous`: asymptotic sums of
   quasi-homogeneous symbols are weakly polyhomogeneous.
-* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.isPolyhomogeneous_of_diagonalTerms`: it is enough to
-  expand `a` into symbols which themselves have expansions into quasi-homogeneous symbols.
+* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.isPolyhomogeneous_of_forall_isAsymptoticSum`: it is
+  enough to expand `a` into symbols which themselves have expansions into quasi-homogeneous symbols.
 * `TauCeti.WeakParameterSymbol.IsPolyhomogeneous.of_forall_exists_coefficient_sub_eq`: the property
   only depends on the symbol modulo symbols of order `-∞`.
-* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coefficient_leadingTerm_eq`: the leading term is
-  determined by the symbol at large frequencies.
+* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coefficient_leadingTerm_eq`: for `μ > m - 1`, the
+  leading term is determined by the symbol at large frequencies and at the parameters whose dilation
+  orbit stays in `R`.
 * `TauCeti.WeakParameterSymbol.isPolyhomogeneous_ofSymbol`: classical symbols of order `m`, as
   symbols independent of the parameter, are weakly polyhomogeneous of degree `m`.
 
@@ -86,7 +87,7 @@ theorem IsAsymptoticSum.isPolyhomogeneous {M : ℕ → ℝ} {b : WeakParameterSy
   obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 h N
   exact ⟨inclusion (hM N) le_rfl c, by simpa only [coefficient_inclusion, ha] using hc⟩
 
-/-- A quasi-homogeneous symbol is weakly polyhomogeneous, with a single term. -/
+/-- A quasi-homogeneous symbol is weakly polyhomogeneous of the same degree. -/
 theorem IsQuasiHomogeneousAbove.isPolyhomogeneous {a : WeakParameterSymbol n R V W d m}
     (ha : a.IsQuasiHomogeneousAbove μ ρ) : a.IsPolyhomogeneous μ := by
   refine ⟨ρ,
@@ -132,7 +133,12 @@ theorem IsPolyhomogeneous.sub {a b : WeakParameterSymbol n R V W d m} (ha : a.Is
     (hb : b.IsPolyhomogeneous μ) : (a - b).IsPolyhomogeneous μ := by
   simpa only [sub_eq_add_neg] using ha.add hb.neg
 
-/-- Raising the frequency order keeps the degree and the expansion. -/
+theorem IsPolyhomogeneous.sum {ι : Type*} {s : Finset ι} {f : ι → WeakParameterSymbol n R V W d m}
+    (hf : ∀ i ∈ s, (f i).IsPolyhomogeneous μ) : (∑ i ∈ s, f i).IsPolyhomogeneous μ :=
+  Finset.sum_induction f (fun a ↦ a.IsPolyhomogeneous μ) (fun _ _ ha hb ↦ ha.add hb)
+    isPolyhomogeneous_zero hf
+
+/-- Raising the frequency order keeps weak polyhomogeneity and its degree. -/
 theorem IsPolyhomogeneous.inclusion {a : WeakParameterSymbol n R V W d m}
     (ha : a.IsPolyhomogeneous μ) (h : m ≤ m') : (inclusion h le_rfl a).IsPolyhomogeneous μ := by
   obtain ⟨ρ, t, ht, hat⟩ := ha
@@ -140,7 +146,7 @@ theorem IsPolyhomogeneous.inclusion {a : WeakParameterSymbol n R V W d m}
 
 /-- **Weak polyhomogeneity is a property of the symbol modulo symbols of order `-∞`.** If `b - a` is
 a weakly parameter-dependent symbol of every order and `a` is weakly polyhomogeneous, then so is
-`b`, with the same terms. -/
+`b`, of the same degree. -/
 theorem IsPolyhomogeneous.of_forall_exists_coefficient_sub_eq
     {a b : WeakParameterSymbol n R V W d m} (ha : a.IsPolyhomogeneous μ)
     (h : ∀ ν : ℝ, ∃ c : WeakParameterSymbol n R V W d ν,
@@ -194,7 +200,8 @@ theorem isQuasiHomogeneousAbove_diagonalTerms
 /-- **Expanding the terms of an expansion.** If `a ∼ ∑ⱼ cⱼ` with `cⱼ` of order `m - j`, and every
 `cⱼ` is an asymptotic sum of symbols `e j k` of orders `m - j - k`, quasi-homogeneous of degrees
 `μ - j - k` above a common radius, then `a` is weakly polyhomogeneous of degree `μ`. -/
-theorem IsAsymptoticSum.isPolyhomogeneous_of_diagonalTerms {a : WeakParameterSymbol n R V W d m}
+theorem IsAsymptoticSum.isPolyhomogeneous_of_forall_isAsymptoticSum
+    {a : WeakParameterSymbol n R V W d m}
     {c : ∀ j : ℕ, WeakParameterSymbol n R V W d (m - j)}
     {e : ∀ j k : ℕ, WeakParameterSymbol n R V W d (m - j - k)}
     (ha : IsAsymptoticSum (m := fun j : ℕ ↦ m - j)
@@ -205,8 +212,7 @@ theorem IsAsymptoticSum.isPolyhomogeneous_of_diagonalTerms {a : WeakParameterSym
   ⟨ρ, _, isQuasiHomogeneousAbove_diagonalTerms he, ha.diagonalTerms hc⟩
 
 /-- **Classical symbols are weakly polyhomogeneous.** A classical symbol of order `m`, as a symbol
-independent of the parameter, is weakly polyhomogeneous of degree `m`: its terms are the cut-off
-homogeneous terms of the classical symbol. -/
+independent of the parameter, is weakly polyhomogeneous of degree `m`. -/
 theorem isPolyhomogeneous_ofSymbol (a : ClassicalSymbol n V W m) :
     (ofSymbol a.toSymbol : WeakParameterSymbol n R V W d m).IsPolyhomogeneous m := by
   let χ : FrequencyCutoff (CoordinateSpace n) := default

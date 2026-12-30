@@ -371,6 +371,12 @@ theorem IsAsymptoticSum.iteratedDerivSymbol {b : WeakParameterSymbol n R V W d (
 
 /-! ### Operations on asymptotic sums -/
 
+@[simp]
+theorem isAsymptoticSum_zero :
+    (0 : WeakParameterSymbol n R V W d (m 0)).IsAsymptoticSum
+      fun k ↦ (0 : WeakParameterSymbol n R V W d (m k)) :=
+  fun _ ↦ ⟨0, by simp⟩
+
 theorem IsAsymptoticSum.add {b b' : WeakParameterSymbol n R V W d (m 0)}
     {a a' : ∀ k, WeakParameterSymbol n R V W d (m k)} (h : b.IsAsymptoticSum a)
     (h' : b'.IsAsymptoticSum a') : (b + b').IsAsymptoticSum fun k ↦ a k + a' k := fun N ↦ by
@@ -385,6 +391,22 @@ theorem IsAsymptoticSum.smul {b : WeakParameterSymbol n R V W d (m 0)}
     (z • b).IsAsymptoticSum fun k ↦ z • a k := fun N ↦ by
   obtain ⟨c, hc⟩ := h N
   exact ⟨z • c, by simp only [coefficient_smul, ← hc, smul_sub, smul_sum]⟩
+
+theorem IsAsymptoticSum.neg {b : WeakParameterSymbol n R V W d (m 0)}
+    {a : ∀ k, WeakParameterSymbol n R V W d (m k)} (h : b.IsAsymptoticSum a) :
+    (-b).IsAsymptoticSum fun k ↦ -a k := by
+  simpa using h.smul (-1)
+
+@[simp]
+theorem isAsymptoticSum_neg_iff {b : WeakParameterSymbol n R V W d (m 0)}
+    {a : ∀ k, WeakParameterSymbol n R V W d (m k)} :
+    (-b).IsAsymptoticSum (fun k ↦ -a k) ↔ b.IsAsymptoticSum a :=
+  ⟨fun h ↦ by simpa only [neg_neg] using h.neg, .neg⟩
+
+theorem IsAsymptoticSum.sub {b b' : WeakParameterSymbol n R V W d (m 0)}
+    {a a' : ∀ k, WeakParameterSymbol n R V W d (m k)} (h : b.IsAsymptoticSum a)
+    (h' : b'.IsAsymptoticSum a') : (b - b').IsAsymptoticSum fun k ↦ a k - a' k := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg
 
 section Rearrangement
 

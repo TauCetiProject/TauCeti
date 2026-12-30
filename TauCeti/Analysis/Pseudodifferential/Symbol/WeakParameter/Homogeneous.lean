@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Deriv
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Resolvent
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 
 /-!
@@ -46,7 +45,8 @@ symbols, `TauCeti.ParameterSymbol.IsQuasiHomogeneousAbove`
   orders, and pointwise compositions add the degrees
   (`TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.comp`).
 * `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.coefficient_eq_zero_of_lt`: a
-  quasi-homogeneous symbol whose order is smaller than its degree vanishes at large frequencies.
+  quasi-homogeneous symbol whose order is smaller than its degree vanishes at large frequencies and
+  at the parameters whose dilation orbit stays in `R`.
 * `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.spatialDeriv`,
   `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.frequencyDeriv`: a position derivative keeps
   the degree, and a frequency derivative lowers it by `1` above every larger radius.
@@ -171,36 +171,25 @@ theorem isQuasiHomogeneousAbove_ofSymbol {b : Symbol n V W m} (hb : b.IsHomogene
     rw [coefficient_ofSymbol b _ htr, coefficient_ofSymbol b _ hr,
       Symbol.isHomogeneousAbove_iff.1 hb x ξ hξ t ht]
 
-/-- **A quasi-homogeneous symbol of order smaller than its degree vanishes at large frequencies**:
-along a dilation orbit which stays in the set `R` of reciprocal parameters, the symbol grows like
-`t ^ μ` if it does not vanish, but the estimates of order `m < μ` only allow the growth `t ^ m`. -/
+/-- **A quasi-homogeneous symbol of order smaller than its degree vanishes at large frequencies**,
+at the parameters whose dilation orbit stays in the set `R` of reciprocal parameters. That is, if
+`m < μ`, then `a(x, ξ, r) = 0` for every nonzero `ξ` with `‖ξ‖ ≥ ρ` and every `r` with
+`t ^ (-d) r ∈ R` for all `t ≥ 1`. -/
 theorem IsQuasiHomogeneousAbove.coefficient_eq_zero_of_lt {a : WeakParameterSymbol n R V W d m}
     (ha : a.IsQuasiHomogeneousAbove μ ρ) (hm : m < μ) (x : CoordinateSpace n)
     {ξ : CoordinateSpace n} (hξ : ρ ≤ ‖ξ‖) (hξ0 : ξ ≠ 0) {r : ℂ}
     (hr : ∀ t : ℝ, 1 ≤ t → ((t ^ d)⁻¹ : ℝ) • r ∈ R) : a.coefficient (x, ξ) r = 0 := by
-  have hξ' : 0 < ‖ξ‖ := norm_pos_iff.2 hξ0
-  obtain ⟨C, hC0, hC⟩ := a.exists_bound_eval (isCompact_singleton (x := x)) [] []
-  -- For large `t` the estimate at the dilated point gives `‖a(x, ξ, r)‖ ≤ B t ^ (-(μ - m))`.
-  have hbound : ∀ᶠ t : ℝ in Filter.atTop, ‖a.coefficient (x, ξ) r‖ ≤
-      C * (2 ^ (|m| / 2) * ‖ξ‖ ^ m) * t ^ (-(μ - m)) := by
-    filter_upwards [Filter.eventually_ge_atTop 1, Filter.eventually_ge_atTop ‖ξ‖⁻¹] with t ht htξ
-    have ht0 : 0 < t := zero_lt_one.trans_le ht
-    have h1 : 1 ≤ |t * ‖ξ‖| := by
-      rw [abs_of_pos (mul_pos ht0 hξ')]
-      exact (inv_le_iff_one_le_mul₀ hξ').1 htξ
-    have h := hC (((t ^ d)⁻¹ : ℝ) • r) x rfl (t • ξ)
-    rw [mixedDeriv_nil_nil, coefficient_eval,
-      ha x ξ hξ r (by simpa using hr 1 le_rfl) t ht (hr t ht), norm_smul,
-      Real.norm_of_nonneg (Real.rpow_nonneg ht0.le μ), norm_smul, Real.norm_of_nonneg ht0.le,
-      List.length_nil, Nat.cast_zero, sub_zero] at h
-    have h2 := h.trans (mul_le_mul_of_nonneg_left
-      (Real.one_add_sq_rpow_le_two_rpow_mul_abs_rpow h1 m) hC0)
-    rw [abs_of_pos (mul_pos ht0 hξ'), Real.mul_rpow ht0.le hξ'.le] at h2
-    rw [neg_sub, Real.rpow_sub ht0, ← mul_div_assoc, le_div_iff₀ (Real.rpow_pos_of_pos ht0 μ)]
-    linarith
-  have hlim := (tendsto_rpow_neg_atTop (sub_pos.2 hm)).const_mul (C * (2 ^ (|m| / 2) * ‖ξ‖ ^ m))
-  rw [mul_zero] at hlim
-  exact norm_le_zero_iff.1 (ge_of_tendsto hlim hbound)
+  obtain ⟨C, -, hC⟩ := a.exists_bound_eval (isCompact_singleton (x := x)) [] []
+  -- The symbol grows like `t ^ μ` along the orbit, but its estimates only allow the growth `t ^ m`.
+  refine norm_le_zero_iff.1
+    (Real.nonpos_of_eventually_rpow_mul_le (C := C) hm (norm_ne_zero_iff.2 hξ0) ?_)
+  filter_upwards [Filter.eventually_ge_atTop 1] with t ht
+  have ht0 : 0 ≤ t := zero_le_one.trans ht
+  have h := hC (((t ^ d)⁻¹ : ℝ) • r) x rfl (t • ξ)
+  rwa [mixedDeriv_nil_nil, coefficient_eval,
+    ha x ξ hξ r (by simpa using hr 1 le_rfl) t ht (hr t ht), norm_smul,
+    Real.norm_of_nonneg (Real.rpow_nonneg ht0 μ), norm_smul, Real.norm_of_nonneg ht0,
+    List.length_nil, Nat.cast_zero, sub_zero] at h
 
 section Deriv
 

@@ -17,8 +17,9 @@ degree `d - (l + 1)` there. The formal right and left parametrices of `1 - r A`,
 (`TauCeti.WeakParameterSymbol.expansionRightNormalizedResolventTerms`,
 `TauCeti.WeakParameterSymbol.expansionLeftNormalizedResolventTerms`) have terms quasi-homogeneous of
 degrees `-k`. So every symbol with one of these expansions is weakly polyhomogeneous of degree `0`
-(`TauCeti.WeakParameterSymbol.IsPolyhomogeneous`). These are the symbols of the normalized resolvent
-`(1 - r A)⁻¹` in a chart, and the reason for considering weakly homogeneous expansions.
+(`TauCeti.WeakParameterSymbol.IsPolyhomogeneous`). These are the symbols of parametrices of
+`1 - r A` in a chart. Their comparison with the normalized resolvent `(1 - r A)⁻¹` itself is not
+made here.
 
 ## References
 
@@ -38,8 +39,8 @@ variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V : Type*} [NormedAddCommGr
   [NormedSpace ℂ V] [CompleteSpace V] {d ρ : ℝ} {p : Symbol n V V d} {hp : p.IsParameterElliptic R}
   {a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))}
 
-/-- **The right parametrix of the normalized resolvent is weakly polyhomogeneous** of degree `0`,
-for an expansion `p + a₀ + a₁ + ⋯` into homogeneous terms. -/
+/-- **The right parametrix of `1 - r A` is weakly polyhomogeneous** of degree `0`, for an
+expansion `p + a₀ + a₁ + ⋯` into homogeneous terms. -/
 theorem isPolyhomogeneous_of_isAsymptoticSum_expansionRightNormalizedResolventTerms
     (hpd : p.IsHomogeneousAbove d ρ) (had : ∀ l, (a l).IsHomogeneousAbove (d - ((l + 1 : ℕ) : ℝ)) ρ)
     {b : WeakParameterSymbol n R V V d (-((0 : ℕ) : ℝ))}
@@ -49,8 +50,8 @@ theorem isPolyhomogeneous_of_isAsymptoticSum_expansionRightNormalizedResolventTe
     (fun k ↦ (isQuasiHomogeneousAbove_expansionRightNormalizedResolventTerms hpd had
       (lt_add_one ρ) k).congr_degree (by simp)) rfl
 
-/-- **The left parametrix of the normalized resolvent is weakly polyhomogeneous** of degree `0`,
-for an expansion `p + a₀ + a₁ + ⋯` into homogeneous terms. -/
+/-- **The left parametrix of `1 - r A` is weakly polyhomogeneous** of degree `0`, for an
+expansion `p + a₀ + a₁ + ⋯` into homogeneous terms. -/
 theorem isPolyhomogeneous_of_isAsymptoticSum_expansionLeftNormalizedResolventTerms
     (hpd : p.IsHomogeneousAbove d ρ) (had : ∀ l, (a l).IsHomogeneousAbove (d - ((l + 1 : ℕ) : ℝ)) ρ)
     {b : WeakParameterSymbol n R V V d (-((0 : ℕ) : ℝ))}

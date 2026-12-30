@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.FrameChange
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Polyhomogeneous.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.InnerProductSpace.Adjoint.LeftInverse
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Dilation
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Parametrix
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -101,22 +103,12 @@ theorem IsQuasiHomogeneousAbove.coordinateChangeTerm {a : WeakParameterSymbol n 
   -- The frequency `η = (A*)⁻¹ ξ` has norm larger than `ρ`, since `ξ = A* η`.
   have hη : ρ < ‖ContinuousLinearMap.adjoint (Ring.inverse A) ξ‖ := by
     by_contra! h
-    have hinv : ContinuousLinearMap.adjoint A (ContinuousLinearMap.adjoint (Ring.inverse A) ξ) =
-        ξ := by
-      rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.adjoint_comp]
-      have : (Ring.inverse A).comp A = ContinuousLinearMap.id ℝ _ := Ring.inverse_mul_cancel A hA
-      rw [this, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply]
-    have hle : ‖ξ‖ ≤ ‖A‖ * ρ := calc
-      ‖ξ‖ = ‖ContinuousLinearMap.adjoint A (ContinuousLinearMap.adjoint (Ring.inverse A) ξ)‖ := by
-        rw [hinv]
-      _ ≤ ‖ContinuousLinearMap.adjoint A‖ * ‖ContinuousLinearMap.adjoint (Ring.inverse A) ξ‖ :=
-        ContinuousLinearMap.le_opNorm _ _
-      _ ≤ ‖A‖ * ρ := by
-        rw [LinearIsometryEquiv.norm_map]
-        gcongr
-    linarith [hρ x hx]
-  have key := pow_smul_kuranishiTerm_smul hκ hκ' ψ.contDiff (a.eval r).contDiff_coefficient
-    (a.eval (((t ^ d)⁻¹ : ℝ) • r)).contDiff_coefficient hxs (t := t) (c := t ^ μ) (ξ := ξ) (by
+    have hle := A.norm_le_mul_norm_adjoint_apply_of_leftInverse
+      (ContinuousLinearMap.ringInverse_apply_apply hA) ξ
+    linarith [hρ x hx, mul_le_mul_of_nonneg_left h (norm_nonneg A)]
+  have key := pow_smul_kuranishiTerm_smul hκ hκ' ψ.contDiff
+    (f := (a.eval r).coefficient) (a.eval (((t ^ d)⁻¹ : ℝ) • r)).contDiff_coefficient hxs
+    (t := t) (c := t ^ μ) (ξ := ξ) (by
       filter_upwards [(isOpen_lt continuous_const
         (continuous_snd.norm : Continuous fun p : CoordinateSpace n × CoordinateSpace n ↦
           ‖p.2‖)).mem_nhds hη] with p hp

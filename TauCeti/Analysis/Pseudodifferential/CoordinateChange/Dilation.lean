@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Expansion
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Extension
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Analysis.Calculus.IteratedFDeriv.ScaledDirections
+import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
 
 /-!
 # Frequency dilations and the terms of a change of coordinates
@@ -62,8 +61,7 @@ private theorem iteratedFDerivAlong_comp_frequencyDilation
     simp [amplitudeDirections_def, Function.comp_def, frequencyDilation_apply]
   rw [iteratedFDerivAlong_comp_of_hasFDerivAt (fun z ↦ (frequencyDilation n t).hasFDerivAt) hF _
       (by simp), hdir, iteratedFDerivAlong_append,
-    iteratedFDerivAlong_map_smul hF (fun _ ↦ t) _ _ (by simp),
-    iteratedFDerivAlong_const_smul (n := ∞) (hF.iteratedFDerivAlong _ (by simp)) _ _ (by simp),
+    iteratedFDerivAlong_map_smul _ (fun _ ↦ t), iteratedFDerivAlong_const_smul_field,
     ← iteratedFDerivAlong_append, frequencyDilation_apply]
   simp [amplitudeDirections_def]
 
@@ -76,8 +74,8 @@ theorem pow_smul_kuranishiTerm_smul
     {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
     (hκ : ContDiffOn ℝ ∞ κ κ.source) (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target)
     {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ)
-    {f g : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W} (hf : ContDiff ℝ ∞ f)
-    (hg : ContDiff ℝ ∞ g) {x ξ : CoordinateSpace n} (hx : x ∈ κ.source) {t c : ℝ}
+    {f g : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W} (hg : ContDiff ℝ ∞ g)
+    {x ξ : CoordinateSpace n} (hx : x ∈ κ.source) {t c : ℝ}
     (h : ∀ᶠ p in 𝓝 (κ x, ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ κ x)) ξ),
       g (p.1, t • p.2) = c • f p) (k : ℕ) :
     t ^ k • kuranishiTerm κ ψ g k (x, t • ξ) = c • kuranishiTerm κ ψ f k (x, ξ) := by
@@ -90,10 +88,7 @@ theorem pow_smul_kuranishiTerm_smul
   rw [(hev.kuranishiCoefficient ψ g _).kuranishiTerm_eq k,
     (hev.kuranishiCoefficient ψ f _).kuranishiTerm_eq k]
   -- The substitution `(x', y, η) ↦ (κ' x', (Φ(x', y)⁻¹)* η)` is continuous at `(x, x, ξ)`.
-  have hN' : ContDiff ℝ ∞ fun w : CoordinateSpace n × CoordinateSpace n ↦
-      ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ' w.2 w.1)) :=
-    contDiff_iff_contDiffAt.2 fun w ↦ (((ContDiff.contDiff_hadamardFactor_uncurry κ' hκ'c).comp
-      (contDiff_snd.prodMk contDiff_fst)).contDiffAt.inverse (hκ'Φ _ _)).clm_adjoint
+  have hN' := contDiff_adjoint_ringInverse_hadamardFactor hκ'c hκ'Φ
   have hθ : Continuous fun q : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
       (κ' q.1, ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ' q.2.1 q.1)) q.2.2) :=
     (κ'.continuous.comp continuous_fst).prodMk
@@ -112,8 +107,7 @@ theorem pow_smul_kuranishiTerm_smul
   have key := (hd.iteratedFDerivAlong (𝕜 := ℝ)
     (amplitudeDirections [] (List.ofFn w) (List.ofFn w))).eq_of_nhds
   rw [iteratedFDerivAlong_comp_frequencyDilation hF, List.length_ofFn,
-    iteratedFDerivAlong_const_smul (n := ∞) (contDiff_kuranishiCoefficient hκ'c hκ'Φ hψ hf) _ _
-      (by simp)] at key
+    iteratedFDerivAlong_const_smul_field] at key
   exact key
 
 end TauCeti
