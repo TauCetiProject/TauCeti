@@ -46,6 +46,8 @@ spanned by `t = log [ε]`, its nonzero elements generate the kernel of `θ` on `
 * `PreTilt.IsPrimitiveRootSystem.bDeRhamPeriodLine_eq_span`,
   `PreTilt.IsPrimitiveRootSystem.finrank_bDeRhamPeriodLine`: the period line is `ℚ_p t` and has
   dimension one.
+* `PreTilt.IsPrimitiveRootSystem.isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu`: the element
+  `[ε ^ (1 / p)] - 1` is a unit of `B_dR⁺`.
 * `PreTilt.IsPrimitiveRootSystem.isLocalization_bDeRhamPeriodLine`: `B_dR` is the localization of
   `B_dR⁺` at the nonzero elements of the period line.
 * `TauCeti.nonzeroClosure_bDeRhamPeriodLine_le_nonZeroDivisors`: the nonzero elements of the period
@@ -211,24 +213,30 @@ theorem bDeRhamPeriodLine_eq_span : bDeRhamPeriodLine O p = .span ℚ_[p] {t} :=
   · rw [Submodule.span_singleton_le_iff_mem, ← ht]
     exact bDeRhamTateLogarithm_mem_bDeRhamPeriodLine _
 
-/-- For a primitive root system `ε`, the logarithm `t = log [ε]` is associated to the image of
-`ξ = xi p ε` in `B_dR⁺`. -/
-theorem associated_bDeRhamLogarithm_xi :
-    Associated t (toBDeRhamPlus O p (Perfectoid.xi p ε)) := by
-  refine (associated_bDeRhamLogarithm_mu ε _).trans ?_
-  -- `φ⁻¹(μ) = [ε ^ (1 / p)] - 1` divides `ξ - p`, a unit of `B_dR⁺` as `θ(ξ) = 0`.
+include hε in
+/-- For a primitive root system `ε`, the image of `φ⁻¹([ε] - 1) = [ε ^ (1 / p)] - 1` is a unit of
+`B_dR⁺`. -/
+theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu :
+    IsUnit (toBDeRhamPlus O p
+      ((_root_.WittVector.frobeniusEquiv p (PreTilt O p)).symm (Perfectoid.mu p ε))) := by
+  -- it divides `ξ - p`, a unit of `B_dR⁺` as `θ(ξ) = 0`
   have hdvd :=
     map_dvd (toBDeRhamPlus O p) (Perfectoid.frobeniusEquiv_symm_mu_dvd_xi_sub_natCast p ε)
   have hξ : toBDeRhamPlus O p (Perfectoid.xi p ε) ∈ Ring.jacobson B := by
     apply IsAdicComplete.le_jacobson J
     rw [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
       ε.fontaineTheta_xi_eq_zero hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm, map_zero]
-  have hunit : IsUnit (toBDeRhamPlus O p (Perfectoid.xi p ε - p)) := by
-    rw [map_sub, map_natCast, sub_eq_neg_add, TauCeti.Ring.isUnit_add_iff_of_mem_jacobson hξ]
-    exact (isUnit_natCast_bDeRhamPlus O p).neg
-  have hν := isUnit_of_dvd_unit hdvd hunit
+  refine isUnit_of_dvd_unit hdvd ?_
+  rw [map_sub, map_natCast, sub_eq_neg_add, TauCeti.Ring.isUnit_add_iff_of_mem_jacobson hξ]
+  exact (isUnit_natCast_bDeRhamPlus O p).neg
+
+/-- For a primitive root system `ε`, the logarithm `t = log [ε]` is associated to the image of
+`ξ = xi p ε` in `B_dR⁺`. -/
+theorem associated_bDeRhamLogarithm_xi :
+    Associated t (toBDeRhamPlus O p (Perfectoid.xi p ε)) := by
+  refine (associated_bDeRhamLogarithm_mu ε _).trans ?_
   rw [Perfectoid.mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
-  exact (associated_mul_unit_right _ _ hν).symm
+  exact (associated_mul_unit_right _ _ hε.isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu).symm
 
 include h in
 /-- The logarithm `t = log [ε]` of a primitive root system generates the kernel of `θ` on
