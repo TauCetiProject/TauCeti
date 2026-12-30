@@ -134,6 +134,11 @@ lists of length `n`. -/
 def encodeColoring (n : ℕ) (f : List ℕ → ℕ) : Set ℕ :=
   Encodable.encode '' Set.graphOn f {s | s.SortedLT ∧ s.length = n}
 
+/-- Defining equation for `encodeColoring`. -/
+theorem encodeColoring_def (n : ℕ) (f : List ℕ → ℕ) :
+    encodeColoring n f = Encodable.encode '' Set.graphOn f {s | s.SortedLT ∧ s.length = n} :=
+  (rfl)
+
 /-- Membership characterization for `encodeColoring`. -/
 theorem mem_encodeColoring_iff {n : ℕ} {f : List ℕ → ℕ} {x : ℕ} :
     x ∈ encodeColoring n f ↔
@@ -190,7 +195,7 @@ theorem isColoringSet_iff_exists_encodeColoring {n k : ℕ} {C : Set ℕ} :
 /-- A constant coded coloring of singletons is computable. -/
 theorem computablePred_mem_encodeColoring_one_const (c : ℕ) :
     ComputablePred (· ∈ encodeColoring 1 fun _ => c) := by
-  rw [encodeColoring, ← Set.turingReducible_empty_iff,
+  rw [encodeColoring_def, ← Set.turingReducible_empty_iff,
     ← ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible_image_encode,
     ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred]
   refine ((Primrec.eq.comp (Primrec.list_length.comp Primrec.fst) (Primrec.const 1)).and
