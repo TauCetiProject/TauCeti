@@ -21,6 +21,7 @@ first `n` basis vectors is at distance at most `aₙ` from every point, and no s
 most `n` does better, because it is orthogonal to some vector of norm `aₙ` in the span of the first
 `n + 1` basis vectors, and the ellipsoid contains that vector.
 
+Here `n` counts the indices strictly below the chosen index, starting at zero.
 For `V = ℓ²(ℕ, ℝ)` and its standard basis `HilbertBasis.ofRepr (LinearIsometryEquiv.refl _ _)`,
 the coordinates of `x` are its entries `x i`.
 
@@ -44,27 +45,32 @@ namespace HilbertBasis
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- **Kolmogorov widths of ellipsoids.** If the semi-axes `aᵢ > 0` are nonincreasing, the
-Kolmogorov `n`-width of the ellipsoid is the semi-axis `aₙ`. -/
-theorem kolmogorovWidth_ellipsoid (b : HilbertBasis ℕ ℝ V) {a : ℕ → ℝ} (ha : ∀ i, 0 < a i)
-    (hanti : Antitone a) (n : ℕ) :
-    TauCeti.kolmogorovWidth (b.ellipsoid a) n = a n := by
+Kolmogorov width at the number of indices strictly below `i` is the semi-axis `a i`. -/
+theorem kolmogorovWidth_ellipsoid {ι : Type*} [LinearOrder ι] [OrderBot ι]
+    [LocallyFiniteOrderBot ι] (b : HilbertBasis ι ℝ V) {a : ι → ℝ} (ha : ∀ i, 0 < a i)
+    (hanti : Antitone a) (i : ι) :
+    TauCeti.kolmogorovWidth (b.ellipsoid a) (Iio i).ncard = a i := by
   refine le_antisymm ?_ ?_
-  · -- The coordinate projection onto the span of the first `n` basis vectors.
-    refine (TauCeti.kolmogorovWidth_le_greedyError _ b n).trans
-      (TauCeti.greedyError_le (ha n).le fun x hx ↦ ?_)
-    rw [TauCeti.greedySpace_def]
-    refine b.infDist_span_image_le_of_mem_ellipsoid hx (ha n).le fun i hi ↦ ?_
-    rw [abs_of_pos (ha i)]
-    exact ⟨ha i, hanti (not_lt.1 hi)⟩
-  · -- The vectors of norm at most `aₙ` in the span of the first `n + 1` basis vectors.
-    refine TauCeti.le_kolmogorovWidth_of_forall_norm_le (U := Submodule.span ℝ (b '' Iic n))
-      (isBounded_closedBall.subset (b.ellipsoid_subset_closedBall (ha 0).le (fun i ↦ (ha i).ne')
-        fun i ↦ (abs_of_pos (ha i)).trans_le (hanti i.zero_le))) ?_ fun x hxU hx ↦ ?_
-    · rw [b.rank_span_image (finite_Iic n), Set.ncard_eq_toFinset_card']
-      exact_mod_cast (by simp : n < _)
-    · refine b.mem_ellipsoid_of_norm_le fun i hi ↦ hx.trans ((hanti ?_).trans (le_abs_self _))
+  · -- Project onto the coordinates strictly before `i`.
+    have : FiniteDimensional ℝ (Submodule.span ℝ (b '' Iio i)) :=
+      .span_of_finite ℝ ((finite_Iio i).image b)
+    refine (TauCeti.kolmogorovWidth_le (W := Submodule.span ℝ (b '' Iio i)) ?_).trans
+      (Real.iSup_le (fun x ↦ ?_) (ha i).le)
+    · rw [← Module.finrank_eq_rank, b.finrank_span_image]
+    · refine b.infDist_span_image_le_of_mem_ellipsoid x.prop (ha i).le fun j hj ↦ ?_
+      rw [abs_of_pos (ha j)]
+      exact ⟨ha j, hanti (not_lt.1 hj)⟩
+  · -- The sphere of radius `a i` in the span through index `i` lies in the ellipsoid.
+    have hK := b.isBounded_ellipsoid (fun j ↦ (ha j).ne')
+      ⟨a ⊥, forall_mem_range.2 fun j ↦ (abs_of_pos (ha j)).trans_le (hanti bot_le)⟩
+    refine hK.le_kolmogorovWidth_of_forall_norm_eq (U := Submodule.span ℝ (b '' Iic i))
+      ?_ fun x hxU hx ↦ ?_
+    · apply Module.lt_rank_of_lt_finrank
+      rw [b.finrank_span_image]
+      exact ncard_lt_ncard Iio_ssubset_Iic_self (finite_Iic i)
+    · refine b.mem_ellipsoid_of_norm_le fun j hj ↦ hx.le.trans ((hanti ?_).trans (le_abs_self _))
       by_contra hin
-      rw [b.repr_apply_apply] at hi
-      exact hi ((b.mem_span_image_iff (finite_Iic n)).1 hxU i hin)
+      rw [b.repr_apply_apply] at hj
+      exact hj ((b.mem_span_image_iff (finite_Iic i)).1 hxU j hin)
 
 end HilbertBasis
