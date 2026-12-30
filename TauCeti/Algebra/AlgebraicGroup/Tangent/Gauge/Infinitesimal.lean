@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 public import TauCeti.Algebra.DualNumber.Map
 public import TauCeti.RingTheory.Derivation.DualNumber
+public import TauCeti.RingTheory.Derivation.FirstOrderAut
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.DualNumber.Convolution
 
@@ -70,6 +71,8 @@ action of the loop group on the affine Kac–Moody algebra.
 
 * `Derivation.tangentDeriv D`: the derivative `x ↦ D ∘ x` of tangent vectors along `D`.
 * `Derivation.tangentLieDerivation D`: the same map as a derivation of the Lie algebra `Lie(G)(B)`.
+* `Derivation.tangentLieHom R H B`: the action of the Lie algebra `Der_R(B)` on `Lie(G)(B)` by
+  derivations.
 * `Derivation.adConnection D A`: the adjoint connection `∇_ad x = x′ + [A, x]` of `D + A`.
 * `Derivation.kerAdConnectionMulEquivStabilizer D A`: the horizontal sections of `∇_ad` form
   a group isomorphic to the automorphisms of `D + A` over `B[ε]` lying over the identity.
@@ -78,7 +81,10 @@ action of the loop group on the affine Kac–Moody algebra.
 
 * `Derivation.tangentDeriv_smul`, `Derivation.adConnection_smul`: the Leibniz rules.
 * `Derivation.tangentDeriv_lie`: the Leibniz rule for the bracket.
+* `Derivation.lie_tangentDeriv`: the derivative along a commutator of derivations.
 * `Derivation.mapValue_tangentDeriv`: naturality in the coefficient algebra.
+* `Derivation.mapValue_firstOrderAlgEquiv`: the automorphism `1 + s D` of `B` acts on tangent
+  vectors by `x ↦ x + s x′`.
 * `Derivation.toConv_algEquivSelf_comp_tangentDeriv` and
   `Derivation.toConv_algEquivSelf_comp_adConnection`: the derivative of tangent vectors and the
   adjoint connection, read in the convolution algebra of maps `H → B`.
@@ -179,6 +185,24 @@ theorem zero_tangentDeriv : (0 : Derivation R B B).tangentDeriv (H := H) = 0 := 
   rw [algEquivSelf_tangentDeriv_apply]
   simp only [_root_.zero_apply, LinearMap.zero_apply, map_zero]
 
+/-- The derivative of tangent vectors is additive in the derivation. -/
+@[simp]
+theorem add_tangentDeriv (D' : Derivation R B B) :
+    (D + D').tangentDeriv (H := H) = D.tangentDeriv + D'.tangentDeriv := by
+  refine LinearMap.ext fun x ↦ Derivation.ext fun a ↦
+    (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective ?_
+  simp only [algEquivSelf_tangentDeriv_apply, LinearMap.add_apply, add_apply, map_add]
+
+/-- The derivative of tangent vectors along `⁅D, D'⁆` is the commutator of the derivatives along `D`
+and `D'`. -/
+@[simp]
+theorem lie_tangentDeriv (D' : Derivation R B B)
+    (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    ⁅D, D'⁆.tangentDeriv x =
+      D.tangentDeriv (D'.tangentDeriv x) - D'.tangentDeriv (D.tangentDeriv x) := by
+  refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective ?_
+  simp only [algEquivSelf_tangentDeriv_apply, sub_apply, map_sub, commutator_apply]
+
 /-- **Naturality of the derivative of tangent vectors** in the coefficient algebra, along an algebra
 map `f : B → C` intertwining the derivations `D` of `B` and `D'` of `C`. -/
 theorem mapValue_tangentDeriv {C : Type*} [CommRing C] [Algebra R C] (f : B →ₐ[R] C)
@@ -198,6 +222,26 @@ theorem derivationComp_tangentDeriv {H' : Type*} [CommRing H'] [Bialgebra R H'] 
   refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H' B).injective ?_
   rw [algEquivSelf_derivationComp_apply, algEquivSelf_tangentDeriv_apply,
     algEquivSelf_tangentDeriv_apply, algEquivSelf_derivationComp_apply]
+
+/-- **First-order automorphisms on tangent vectors**: the automorphism `1 + s D` of the coefficient
+algebra sends `x` to `x + s x′`, for the derivative `x′` along `D`. -/
+theorem mapValue_firstOrderAlgEquiv {s : B} (hs : s * s = 0) (hd : s * D s = 0)
+    (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    mapValue (firstOrderAlgEquiv s hs D hd : B →ₐ[R] B) x = x + s • D.tangentDeriv x := by
+  refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective ?_
+  rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, add_apply, map_add,
+    algEquivSelf_derivation_smul_apply, algEquivSelf_tangentDeriv_apply]
+  simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+
+/-- The infinitesimal automorphism `1 + ε D` of `B[ε]` sends a constant tangent vector `x` to
+`x + ε x′`. -/
+theorem mapValue_toDualNumberAut_mapValue_inlAlgHom
+    (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    mapValue (D.toDualNumberAut : B[ε] →ₐ[R] B[ε]) (mapValue (inlAlgHom R B B) x) =
+      dualNumberTangentEquiv (x, D.tangentDeriv x) := by
+  rw [← firstOrderAlgEquiv_eps_mapCoeffsToDualNumber, mapValue_firstOrderAlgEquiv,
+    dualNumberTangentEquiv_apply, mapValue_tangentDeriv D (inlAlgHom R B B) D.mapCoeffsToDualNumber
+      (by simp)]
 
 /-- The derivative of a tangent vector, read in the coefficient algebra, is the composite with
 `D`. -/
@@ -271,6 +315,22 @@ noncomputable def tangentLieDerivation :
 @[simp]
 theorem tangentLieDerivation_apply (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     D.tangentLieDerivation x = D.tangentDeriv x :=
+  (rfl)
+
+variable (R H B) in
+/-- **The action of the derivations of the coefficient algebra on tangent vectors**: the Lie algebra
+`Der_R(B)` acts on the Lie algebra `Lie(G)(B)` by derivations, `D` acting by `x ↦ x′ = D ∘ x`. -/
+noncomputable def tangentLieHom :
+    Derivation R B B →ₗ⁅R⁆ LieDerivation R (Derivation R H (Bialgebra.CounitAlgebra R H B))
+      (Derivation R H (Bialgebra.CounitAlgebra R H B)) where
+  toFun D := D.tangentLieDerivation
+  map_add' D D' := LieDerivation.ext fun x ↦ by simp
+  map_smul' r D := LieDerivation.ext fun x ↦ by
+    simpa using D.smul_tangentDeriv (algebraMap R B r) x
+  map_lie' {D D'} := LieDerivation.ext fun x ↦ by simp
+
+@[simp]
+theorem tangentLieHom_apply : tangentLieHom R H B D = D.tangentLieDerivation :=
   (rfl)
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
