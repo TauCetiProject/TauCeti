@@ -253,7 +253,7 @@ theorem exists_lintegral_enorm_intervalRobinHeatKernel_mul_sq_timeMeasure_le (L 
           lintegral_enorm_intervalRobinHeatKernel_sq_timeMeasure]
         gcongr
         exacts [hC r le_rfl x, hC' z]
-    _ = _ := by push_cast; rfl
+    _ = _ := by norm_cast
 
 /-- If the second moments of a jointly measurable field are bounded on `(0, T] × [0, L]`, then the
 integrand of the stochastic integral in the heat equation on the interval has finite mean energy. -/
@@ -343,20 +343,14 @@ theorem isRobinWalshMildSolution_integral [IsFiniteMeasure μ₀] (hW : IsSpaceT
     (lintegral_enorm_intervalRobinHeatKernel_mul_integral_sq_ne_top (μ₀ := μ₀) L μ ν κ r x).lt_top
   rcases lt_or_ge z.1 r with h | h <;> simp [h]
 
-/-- The measure `exp (c y) dy` on `[0, L]`. -/
-private noncomputable def expMeasure (L c : ℝ) : Measure ℝ :=
-  (volume.restrict (Icc 0 L)).withDensity fun y ↦ ENNReal.ofReal (exp (c * y))
-
-private instance (L c : ℝ) : IsFiniteMeasure (expMeasure L c) :=
-  isFiniteMeasure_withDensity_ofReal
-    (Continuous.integrableOn_Icc (f := fun y ↦ exp (c * y)) (by fun_prop)).2
-
 /-- The Robin heat flow of the measure `exp (c y) dy` on `[0, L]`, for `μ = ν = c`. -/
-private theorem integral_expMeasure (hL : 0 < L) (c : ℝ) {t : ℝ} (ht : 0 < t) (hx : x ∈ Icc 0 L) :
-    ∫ y, intervalRobinHeatKernel L c c t x y ∂expMeasure L c =
+private theorem integral_intervalRobinHeatKernel_withDensity_exp (hL : 0 < L) (c : ℝ) {t : ℝ}
+    (ht : 0 < t) (hx : x ∈ Icc 0 L) :
+    ∫ y, intervalRobinHeatKernel L c c t x y
+      ∂(volume.restrict (Icc 0 L)).withDensity (fun y ↦ ENNReal.ofReal (exp (c * y))) =
       exp (c ^ 2 * t / 2) * exp (c * x) := by
   rw [← integral_intervalRobinHeatKernel_mul_exp hL c ht hx, intervalIntegral.integral_of_le hL.le,
-    ← integral_Icc_eq_integral_Ioc, expMeasure,
+    ← integral_Icc_eq_integral_Ioc,
     MeasureTheory.integral_withDensity_ofReal (by fun_prop) (.of_forall fun _ ↦ (exp_pos _).le)]
   simp only [smul_eq_mul, mul_comm]
 
@@ -369,11 +363,17 @@ theorem isRobinWalshMildSolution_exp (hL : 0 < L) (hκ : 0 < κ) (hW : IsSpaceTi
       (fun _ ↦ (volume.restrict (Icc 0 L)).withDensity fun y ↦ ENNReal.ofReal (exp (c * y)))
       fun r x _ ↦ exp (c ^ 2 * (κ * r) / 2) * exp (c * x) := by
   have := hW.isProbabilityMeasure
-  have h₀ : expMeasure L c (Icc 0 L)ᶜ = 0 :=
+  have : IsFiniteMeasure
+      ((volume.restrict (Icc 0 L)).withDensity fun y ↦ ENNReal.ofReal (exp (c * y))) :=
+    isFiniteMeasure_withDensity_ofReal
+      (Continuous.integrableOn_Icc (f := fun y ↦ exp (c * y)) (by fun_prop)).2
+  have h₀ : (volume.restrict (Icc 0 L)).withDensity (fun y ↦ ENNReal.ofReal (exp (c * y)))
+      (Icc 0 L)ᶜ = 0 :=
     withDensity_absolutelyContinuous _ _ (by simp [measurableSet_Icc.compl])
   refine (isRobinWalshMildSolution_integral hW h₀ c c κ T).congr
     (.of_measurable (f := fun r x ↦ exp (c ^ 2 * (κ * r) / 2) * exp (c * x)) (by fun_prop))
-    fun r hr x hx ↦ .of_forall fun _ ↦ integral_expMeasure hL c ?_ hx
+    fun r hr x hx ↦ .of_forall fun _ ↦
+      integral_intervalRobinHeatKernel_withDensity_exp hL c ?_ hx
   exact mul_pos hκ (NNReal.coe_pos.2 hr.1)
 
 /-- **Constant solutions of the Neumann problem.** For `L > 0`, `κ > 0`, `β = 0` and the initial
@@ -410,6 +410,7 @@ theorem IsRobinWalshMildSolution.integral_eq_exp (hL : 0 < L) (hκ : 0 < κ) {c 
     ∫ ω, Z r x ω ∂P = exp (c ^ 2 * (κ * r) / 2) * exp (c * x) := by
   have := hW.isProbabilityMeasure
   rw [hZ.integral_eq hW h hr hx, integral_const, probReal_univ, one_smul]
-  exact integral_expMeasure hL c (mul_pos hκ (NNReal.coe_pos.2 hr.1)) hx
+  exact integral_intervalRobinHeatKernel_withDensity_exp hL c
+    (mul_pos hκ (NNReal.coe_pos.2 hr.1)) hx
 
 end TauCeti

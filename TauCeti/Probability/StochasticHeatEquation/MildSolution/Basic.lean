@@ -222,6 +222,17 @@ theorem mono (h : HasSecondMomentLE P T D w Z) {S : ℝ≥0} (hS : S ≤ T) {D' 
   h.imp fun _ hC r hr x hx ↦ hC r (Ioc_subset_Ioc_right hS hr) x (hD hx)
 
 omit [MeasurableSpace E] in
+/-- A bound with the weight `w` gives one with every weight `w'` such that `w ≤ c w'` on
+`(0, T] × D` for some constant `c`. -/
+theorem mono_weight (h : HasSecondMomentLE P T D w Z) {w' : ℝ≥0 → E → ℝ≥0∞} {c : ℝ≥0}
+    (hw : ∀ r ∈ Ioc 0 T, ∀ x ∈ D, w r x ≤ c * w' r x) : HasSecondMomentLE P T D w' Z := by
+  obtain ⟨C, hC⟩ := h
+  refine ⟨C * c, fun r hr x hx ↦ (hC r hr x hx).trans ?_⟩
+  rw [ENNReal.coe_mul, mul_assoc]
+  gcongr
+  exact hw r hr x hx
+
+omit [MeasurableSpace E] in
 /-- The class only depends on the values of the field at each time and point up to null events. -/
 theorem congr (h : HasSecondMomentLE P T D w Z)
     (hZ : ∀ r ∈ Ioc 0 T, ∀ x ∈ D, Z r x =ᵐ[P] Z' r x) : HasSecondMomentLE P T D w Z' :=
