@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.Conjugacy
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.ConjugacyDescent
 import TauCeti.Algebra.Group.Conj
-import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # Semisimple conjugacy classes of the L-group over an extension of algebraically closed fields
@@ -73,19 +73,18 @@ theorem isConj_mapValue_ofId_iff [Algebra.FiniteType k H] (A : Type*) [CommRing 
     IsConj (mapValue σ (Algebra.ofId k A) y) (mapValue σ (Algebra.ofId k A) y') ↔ IsConj y y' := by
   refine ⟨fun h ↦ ?_, fun h ↦ MonoidHom.map_isConj _ h⟩
   obtain ⟨c, hc⟩ := isConj_iff.mp h
-  -- The conjugating element has coefficients in a finitely generated subalgebra `R` of `A`.
-  let R := c.left.ofConv.range
-  have : Algebra.FiniteType k R := .of_surjective _ c.left.ofConv.rangeRestrict_surjective
-  let d : LGroup σ R := ⟨toConv c.left.ofConv.rangeRestrict, c.right⟩
-  have hd : mapValue σ R.val d = c := SemidirectProduct.ext (by simp [d, R]) (by simp [d])
+  -- The conjugating element has coefficients in a subalgebra `R` of `A` with a `k`-point `s`.
+  obtain ⟨R, a, ha, ⟨s⟩⟩ := exists_subalgebra_mapValue_val_eq k c.left
+  let d : LGroup σ R := ⟨a, c.right⟩
+  have hd : mapValue σ R.val d = c :=
+    SemidirectProduct.ext (by rw [mapValue_left, ha]) (by rw [mapValue_right])
   have hR (z : LGroup σ k) : mapValue σ R.val (mapValue σ (Algebra.ofId k R) z) =
       mapValue σ (Algebra.ofId k A) z := by
     rw [← MonoidHom.comp_apply, ← mapValue_comp, Algebra.comp_ofId]
   have hd' : d * mapValue σ (Algebra.ofId k R) y * d⁻¹ = mapValue σ (Algebra.ofId k R) y' :=
     mapValue_injective σ (f := R.val) Subtype.val_injective (by
       rw [map_mul, map_mul, map_inv, hd, hR, hR, hc])
-  -- Specialize along a `k`-point `s` of `R`.
-  obtain ⟨s⟩ := nonempty_algHom (k := k) (K := k) (A := R)
+  -- Specialize along `s`.
   have hs (z : LGroup σ k) : mapValue σ s (mapValue σ (Algebra.ofId k R) z) = z := by
     rw [← MonoidHom.comp_apply, ← mapValue_comp, Algebra.comp_ofId, Algebra.ofId_self, mapValue_id,
       MonoidHom.id_apply]

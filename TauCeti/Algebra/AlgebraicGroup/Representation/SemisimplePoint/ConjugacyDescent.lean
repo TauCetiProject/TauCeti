@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
-import TauCeti.Algebra.AlgebraicGroup.Centralizer.Transporter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Rigidity
+import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.Conjugacy
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable

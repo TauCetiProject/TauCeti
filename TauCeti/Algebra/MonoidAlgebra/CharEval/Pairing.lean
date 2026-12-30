@@ -143,10 +143,9 @@ theorem MonoidAlgebra.lift_eq_zero_of_forall_natCast_orderOf_ne_zero {k K G : Ty
         (QuotientGroup.kerLift P)) (r := 1) (by simp) (Function.Injective.injOn fun y y' hy ↦
           QuotientGroup.kerLift_injective P (MonoidHom.ext fun χ ↦ Units.ext
             ((algebraMap k K).injective (by simpa using DFunLike.congr_fun hy χ)))) fun χ ↦ ?_
-    rw [map_zero, MonoidAlgebra.lift_mapDomain, ← h χ.val χ.property]
-    congr 2
-    ext x
-    simp [P]
+    rw [map_zero, MonoidAlgebra.lift_mapDomain]
+    exact (congrArg (fun ψ ↦ MonoidAlgebra.lift K K G ψ a)
+      (MonoidHom.ext fun x ↦ by simp [P])).trans (h χ.val χ.property)
   have hz' : (Units.coeHom K).comp z =
       ((Units.coeHom K).comp (QuotientGroup.lift P.ker z hz)).comp (QuotientGroup.mk' P.ker) :=
     MonoidHom.ext fun x ↦ by simp

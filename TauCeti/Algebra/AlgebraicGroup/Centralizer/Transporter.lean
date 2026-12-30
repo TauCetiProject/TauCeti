@@ -11,9 +11,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
-import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.Conjugacy
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
-import TauCeti.Algebra.Group.Conj
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjClasses
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
@@ -59,10 +57,6 @@ ring, over any commutative base ring.
 * `TauCeti.HopfAlgebra.exists_forall_mul_mul_inv_eq`: in a group of finite type over an
   algebraically closed field, two families of elements are simultaneously conjugate if each finite
   part is so over some nonzero algebra.
-* `TauCeti.HopfAlgebra.isConj_mapValue_ofId_iff`: in a group of finite type over an algebraically
-  closed field, elements that are conjugate over some nonzero algebra are conjugate.
-* `TauCeti.HopfAlgebra.conjClasses_map_mapValue_ofId_injective`: so the map to the conjugacy classes
-  over a nonzero algebra is injective.
 
 ## References
 
@@ -338,28 +332,5 @@ theorem exists_forall_mul_mul_inv_eq {K : Type u} {H : Type v} [Field K] [IsAlgC
       simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.2
         (le_iSup (fun i ↦ transporterIdeal (g i) (g' i)) i ht)]
   simpa [Algebra.ofId_self, AlgHom.mapValue_id] using h
-
-/-- **Descent of conjugacy to an algebraically closed field.** Let `H` be of finite type over an
-algebraically closed field `K`. Two elements of `G(K)` are conjugate over some nonzero `K`-algebra
-exactly when they are conjugate in `G(K)`. -/
-theorem isConj_mapValue_ofId_iff {K : Type u} {H : Type v} [Field K] [IsAlgClosed K]
-    [CommRing H] [_root_.HopfAlgebra K H] [Algebra.FiniteType K H] {g g' : WithConv (H →ₐ[K] K)}
-    (A : Type w) [CommRing A] [Nontrivial A] [Algebra K A] :
-    IsConj (AlgHom.mapValue (Algebra.ofId K A) g) (AlgHom.mapValue (Algebra.ofId K A) g') ↔
-      IsConj g g' := by
-  refine ⟨fun h ↦ ?_, MonoidHom.map_isConj _⟩
-  obtain ⟨x, hx⟩ := isConj_iff.1 h
-  obtain ⟨y, -, hy⟩ := exists_specialization_conj (K := K) x
-  exact isConj_iff.2 ⟨y, by simpa [Algebra.ofId_self, AlgHom.mapValue_id] using hy g g' hx⟩
-
-/-- **The conjugacy classes over an algebraically closed field inject into those over an
-extension.** Let `H` be of finite type over an algebraically closed field `K`, and let `A` be a
-nonzero `K`-algebra. Then the map from the conjugacy classes of `G(K)` to those of `G(A)` is
-injective. -/
-theorem conjClasses_map_mapValue_ofId_injective {K : Type u} {H : Type v} [Field K] [IsAlgClosed K]
-    [CommRing H] [_root_.HopfAlgebra K H] [Algebra.FiniteType K H] (A : Type w) [CommRing A]
-    [Nontrivial A] [Algebra K A] :
-    Function.Injective (ConjClasses.map (AlgHom.mapValue (H := H) (Algebra.ofId K A))) :=
-  ConjClasses.map_injective_iff.mpr fun _ _ ↦ (isConj_mapValue_ofId_iff A).mp
 
 end TauCeti.HopfAlgebra

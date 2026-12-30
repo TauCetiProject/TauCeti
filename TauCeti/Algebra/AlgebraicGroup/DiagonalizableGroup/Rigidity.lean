@@ -107,11 +107,12 @@ private theorem forall_mul_pointsHomOfBaseChange_mul_inv_eq [IsMulFG X]
   have h0 := ha (AlgHom.mapValue (Algebra.ofId k K) (toConv (point χ)))
   have hχ' : (orderOf (toConv (point χ) : WithConv (MonoidAlgebra k X →ₐ[k] k)) : k) ≠ 0 := by
     rwa [← pointsMulEquiv_symm_apply, MulEquiv.orderOf_eq (pointsMulEquiv (R := k) (A := k)).symm χ]
-  rw [hg _ hχ', sub_self] at h0
-  rw [← h0]
-  congr 2
-  ext x
-  simp
+  -- The specialization at the point of `χ` is the evaluation at the character `χ`.
+  have hevχ : ev (AlgHom.mapValue (Algebra.ofId k K) (toConv (point χ))) = MonoidAlgebra.lift K K X
+      (((algebraMap k K : k →* K).comp (Units.coeHom k)).comp χ) := by
+    simp only [ev]
+    exact congrArg (MonoidAlgebra.lift K K X) (MonoidHom.ext fun x ↦ by simp)
+  rwa [hg _ hχ', sub_self, hevχ] at h0
 
 /-- **Rigidity of homomorphisms from a diagonalizable group.** Let `G = Spec H` be an affine
 group of finite type over an algebraically closed field `k`, let `X` be a finitely generated
