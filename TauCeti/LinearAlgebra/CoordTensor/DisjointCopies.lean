@@ -84,14 +84,6 @@ section UnitTensor
 
 variable {F ι : Type*} [CommSemiring F] [Fintype ι] [DecidableEq ι]
 
-/-- With at least one party, the unit tensors `⟨m⟩` grow with `m`. Over a nontrivial commutative
-semiring and with at least two parties the converse is
-`TauCeti.CoordTensor.unaryCast_restrictLE_unaryCast_iff`. -/
-theorem unaryCast_restrictLE_unaryCast [Nonempty ι] {m n : ℕ} (h : m ≤ n) :
-    (Nat.unaryCast m : CoordTensor F ι).restrictLE (Nat.unaryCast n) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-  exact (restrictLE_self_add _ _).trans (antisymmRel_restrictLE_unaryCast_add m k).2
-
 /-- With at least one party, a tensor is a restriction of `f ≥ 1` disjoint copies of it. -/
 theorem restrictLE_unaryCast_mul [Nonempty ι] {f : ℕ} (hf : f ≠ 0) (t : CoordTensor F ι) :
     t.restrictLE (Nat.unaryCast f * t) :=

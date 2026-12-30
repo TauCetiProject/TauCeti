@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.ConicTower
-public import TauCeti.RingTheory.MilnorK.Transfer.Tower
+public import TauCeti.RingTheory.MilnorK.Transfer.Finite
 import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.MilnorK.Hilbert90
 import TauCeti.RingTheory.Norm.Quadratic
@@ -38,13 +38,13 @@ steps of the tower, it shows that a class `x` as above lies in the image of `σ 
 
 public section
 
-open IntermediateField Module
+open Module
 
 universe u
 
 namespace TauCeti.MilnorK
 
-variable {F E : Type u} [Field F] [Field E] [Algebra F E] [FiniteDimensional F E]
+variable {F E : Type u} [Field F] [Field E] [Algebra F E]
 
 /-- **The norm obstruction of a quadratic extension vanishes over a tower of conics.** Let `E / F`
 be a quadratic extension with an automorphism `σ` that moves a square root `s` of `a ∈ F`, so that
@@ -56,8 +56,8 @@ automorphism `τ` of `L / K` that extends `σ`.
 The element `a` is not a square in `K` (`TauCeti.IsConicTower.not_isSquare`), so `L = K(√a)` is such
 an extension. -/
 theorem exists_isConicTower_forall_degreeMap_sub_eq (hE : finrank F E = 2) {a : F} {s : E}
-    (hs : s ^ 2 = algebraMap F E a) {σ : E ≃ₐ[F] E} (hσ : σ s ≠ s) {l : List E}
-    (h : adjoin F {b | b ∈ l} = ⊤) {n : ℕ} {x : degree E n} (hx : towerTransfer h n x = 0) :
+    (hs : s ^ 2 = algebraMap F E a) {σ : E ≃ₐ[F] E} (hσ : σ s ≠ s) {n : ℕ}
+    {x : degree E n} (hx : transfer F E n x = 0) :
     ∃ (K : Type u) (_ : Field K) (_ : Algebra F K), IsConicTower a K ∧
       ∀ {L : Type u} [Field L] [Algebra K L] [Algebra E L] [Algebra F L] [IsScalarTower F K L]
         [IsScalarTower F E L] (τ : L ≃ₐ[K] L), finrank K L = 2 →
@@ -69,7 +69,7 @@ theorem exists_isConicTower_forall_degreeMap_sub_eq (hE : finrank F E = 2) {a : 
   have hp : (finrank F E).Prime := hE ▸ Nat.prime_two
   obtain ⟨T, hT⟩ := exists_finset_forall_degreeMap_sub_eq.{u, u}
     (σ.mem_zpowers_of_prime_finrank hp hσ1) hp
-    (fun f hf ↦ .of_natDegree_le_one (by omega)) h hx
+    (fun f hf ↦ .of_natDegree_le_one (by omega)) hx
   obtain ⟨K, _, _, hK, hTK⟩ := exists_isConicTower_forall_exists_eq_sq_sub_mul_sq a T
   refine ⟨K, inferInstance, inferInstance, hK, fun {L} _ _ _ _ _ _ τ hL hτ ↦
     hT τ (hL.trans hE.symm) hτ fun c hc ↦ ?_⟩
