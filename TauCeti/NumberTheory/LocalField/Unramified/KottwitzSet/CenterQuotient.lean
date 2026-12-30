@@ -15,22 +15,23 @@ import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 # Basic classes and the quotient by the center
 
 Let `E` be a nonarchimedean local field, `Breve E` the completion of its maximal unramified
-extension `E^{ur}`, and `G` an affine group of finite type over `E`. This file compares the basic
-classes in Kottwitz's set `B(G)` with the classes of the quotient `G / Z(G)`, which is the adjoint
-group if `G` is reductive.
+extension `E^{ur}`, and `G` an affine group of finite type over `E` with scheme-theoretic center
+`Z(G)`. This file compares the basic classes in Kottwitz's set `B(G)` with the classes of the
+quotient `G / Z(G)`, which is the adjoint group if `G` is reductive.
 
-*Quotients by tori.* Let `f : G → G'` be a surjective homomorphism whose scheme-theoretic kernel is
-a torus. By Steinberg's theorem on tori, `G(Breve E) → G'(Breve E)` is surjective, so
-`B(G) → B(G')` is surjective. If the torus is central and `G` is geometrically connected, then the
-image of the basic classes is the set of basic classes.
+*Quotients by tori.* Let `f : G → G'` be a surjective (that is, faithfully flat) homomorphism whose
+scheme-theoretic kernel is a torus. By Steinberg's theorem on tori, `G(Breve E) → G'(Breve E)` is
+surjective, so `B(G) → B(G')` is surjective. If the torus is central and `G` is geometrically
+connected, then the image of the basic classes is the set of basic classes.
 
 *The adjoint class.* A class in `B(G)` is basic exactly when its image in `B(G / Z(G))` has trivial
 Newton morphism. If `G / Z(G)` is smooth, for instance if `G` is smooth, then such an image comes
 from a unique class in `H¹(Gal(E^{ur}/E), (G / Z(G))(E^{ur}))`, which we call the *adjoint class* of
-the basic class. If in addition `Z(G)` is a torus, for instance if `G` is reductive with connected
-center, then every class in this Galois cohomology set is the adjoint class of a basic class, and
-two basic classes have the same adjoint class exactly when they have representatives that differ by
-a central element of `G(Breve E)`.
+the basic class. If in addition `Z(G)` is a torus, for instance if `G` is reductive and `Z(G)` is
+smooth and connected, then every class in this Galois cohomology set is the adjoint class of a basic
+class, and two basic classes have the same adjoint class exactly when they have representatives that
+differ by an element of `Z(G)(Breve E)`. Smoothness of `Z(G)` matters in characteristic `p`, where
+the center `μ_p` of `SL_p` is connected but not a torus.
 
 The hypothesis on the center cannot be dropped: the image of `!![0, π; 1, 0]` in `PGL₂(Breve E)`
 represents a basic class of `PGL₂` that is not in the image of `B(SL₂)`.
@@ -38,26 +39,26 @@ represents a basic class of `PGL₂` that is not in the image of `B(SL₂)`.
 ## Main definitions
 
 * `TauCeti.MaxUnramifiedCompletion.KottwitzSet.IsBasic.adjointClass`: the class in the unramified
-  Galois cohomology of `G / Z(G)` attached to a basic class of `G`.
+  Galois cohomology of `G / Z(G)` attached to a basic class of `G`, if `G / Z(G)` is smooth.
 
 ## Main results
 
 The names are in the namespace `TauCeti`.
 
 * `torusCommHopfAlgProperty.mapDomain_breve_surjective`,
-  `torusCommHopfAlgProperty.kottwitzSet_mapDomain_surjective`: if the kernel of `G → G'` is a torus,
-  then `G(Breve E) → G'(Breve E)` and `B(G) → B(G')` are surjective.
+  `torusCommHopfAlgProperty.kottwitzSet_mapDomain_surjective`: if `G → G'` is surjective and its
+  kernel is a torus, then `G(Breve E) → G'(Breve E)` and `B(G) → B(G')` are surjective.
 * `torusCommHopfAlgProperty.kottwitzSet_mapDomain_mk_eq_iff`: the fibres of `B(G) → B(G')`.
 * `torusCommHopfAlgProperty.image_mapDomain_setOf_isBasic`: the image of the basic classes.
 * `MaxUnramifiedCompletion.KottwitzSet.isBasic_iff_mapDomain_centerQuotientι_mem_newtonKernel`: the
   characterization of basic classes by their image in `B(G / Z(G))`.
-* `torusCommHopfAlgProperty.exists_isBasic_adjointClass_eq`: **if the center is a torus, every class
-  is the adjoint class of a basic class**.
+* `torusCommHopfAlgProperty.exists_isBasic_adjointClass_eq`: **if `Z(G)` is a torus and `G / Z(G)`
+  is smooth, every class is the adjoint class of a basic class**.
 * `torusCommHopfAlgProperty.adjointClass_eq_adjointClass_iff`: the basic classes with the same
-  adjoint class.
-* `torusCommHopfAlgProperty.isBasic_centerQuotient_iff`: if `G` is geometrically connected and its
-  center is a torus, then the basic classes of `G / Z(G)` are the classes with trivial Newton
-  morphism, that is, the classes from Galois cohomology.
+  adjoint class, if `Z(G)` is a torus and `G / Z(G)` is smooth.
+* `torusCommHopfAlgProperty.isBasic_centerQuotient_iff`: if `G` is geometrically connected and
+  `Z(G)` is a torus, then the basic classes of `G / Z(G)` are the classes with trivial Newton
+  morphism. If `G / Z(G)` is also smooth, these are the classes from Galois cohomology.
 
 ## References
 
@@ -181,8 +182,8 @@ variable (hZ : torusCommHopfAlgProperty E (.quotient G (centerDefiningIdeal G.ob
 include hZ
 
 /-- **Every class in the unramified cohomology of `G / Z(G)` is the adjoint class of a basic
-class**, if `G / Z(G)` is smooth and the center of `G` is a torus, for instance if `G` is reductive
-with connected center. -/
+class**, if `G / Z(G)` is smooth and the scheme-theoretic center `Z(G)` is a torus, for instance if
+`G` is reductive and `Z(G)` is smooth and connected. -/
 theorem torusCommHopfAlgProperty.exists_isBasic_adjointClass_eq
     [Algebra.Smooth E G.centerQuotient]
     (y : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E G.centerQuotient (Unramified E))) :
@@ -195,9 +196,10 @@ theorem torusCommHopfAlgProperty.exists_isBasic_adjointClass_eq
       (hx ▸ nonabelianH1ToKottwitzSet_mem_newtonKernel y)
   exact ⟨x, hb, hb.adjointClass_eq_iff.2 hx⟩
 
-/-- **The basic classes with a given adjoint class**, for a group `G` whose center is a torus and
-whose center quotient is smooth. The basic classes of `b` and `c` have the same adjoint class
-exactly when `b` is `σ`-conjugate to `z * c` for a central element `z` of `G(Breve E)`. -/
+/-- **The basic classes with a given adjoint class**, for a group `G` whose scheme-theoretic
+center `Z(G)` is a torus and whose center quotient is smooth. The basic classes of `b` and `c` have
+the same adjoint class exactly when `b` is `σ`-conjugate to `z * c` for an element `z` of
+`Z(G)(Breve E)`. -/
 theorem torusCommHopfAlgProperty.adjointClass_eq_adjointClass_iff
     [Algebra.Smooth E G.centerQuotient]
     {b c : WithConv (G →ₐ[E] Breve E)} (hb : KottwitzSet.IsBasic (.mk _ b : KottwitzSet E G))
