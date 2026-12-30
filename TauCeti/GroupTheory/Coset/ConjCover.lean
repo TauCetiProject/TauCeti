@@ -55,12 +55,6 @@ theorem subset_mul_of_relIndex_eq {J K L : Subgroup G} [L.IsFiniteRelIndex K] (h
   rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf] at hc
   exact ⟨j, j.property, (j : G)⁻¹ * k, by simpa using hc, mul_inv_cancel_left _ _⟩
 
-/-- If a subgroup is contained in `J L`, it is contained in `L J`. -/
-private theorem subset_mul_swap {J K L : Subgroup G} (h : (K : Set G) ⊆ (J : Set G) * L) :
-    (K : Set G) ⊆ (L : Set G) * J := by
-  rw [← Set.inv_subset_inv, mul_inv_rev, inv_coe_set, inv_coe_set, inv_coe_set]
-  exact h
-
 /-- **The covering condition for `g⁻¹`.** Let `V ≤ U` be of finite index. If `U ⊆ V (gUg⁻¹)`,
 `V ∩ gUg⁻¹ ≤ gVg⁻¹` and `V ∩ g⁻¹Ug ≤ g⁻¹Vg`, then `U ⊆ V (g⁻¹Ug)`. -/
 theorem subset_mul_conjAct_inv_smul {V U : Subgroup G} [V.IsFiniteRelIndex U] (hle : V ≤ U) {g : G}
@@ -79,10 +73,10 @@ theorem subset_mul_conjAct_inv_smul {V U : Subgroup G} [V.IsFiniteRelIndex U] (h
   -- so `[U : V] = [U ∩ gUg⁻¹ : V ∩ gVg⁻¹] = [U ∩ g⁻¹Ug : V ∩ g⁻¹Vg]`, conjugating by `g⁻¹`
   have hindex : V.relIndex U = V.relIndex (U ⊓ ConjAct.toConjAct g⁻¹ • U) := by
     rw [relIndex_eq_relIndex_of_subset_mul inf_le_left
-        (subset_mul_swap (subset_mul_inf_of_subset_mul hle hcover)), hmeet hinf, hmeet hinf',
+        (subset_mul_comm.1 (subset_mul_inf_of_subset_mul hle hcover)), hmeet hinf, hmeet hinf',
       ← relIndex_pointwise_smul (ConjAct.toConjAct g⁻¹), conjAct_inv_smul_inf_conjAct_smul,
       conjAct_inv_smul_inf_conjAct_smul, inf_comm V, inf_comm U]
-  exact (subset_mul_swap (subset_mul_of_relIndex_eq inf_le_left hindex)).trans
+  exact (subset_mul_comm.1 (subset_mul_of_relIndex_eq inf_le_left hindex)).trans
     (Set.mul_subset_mul_left (SetLike.coe_subset_coe.2 inf_le_right))
 
 /-- The covering conditions `V ⊆ W (gVg⁻¹)` and `U ⊆ V (gUg⁻¹)` for `V ≤ U` compose to
