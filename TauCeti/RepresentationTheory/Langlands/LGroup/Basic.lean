@@ -50,7 +50,10 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
   subgroup of `W` acts trivially.
-* `TauCeti.Langlands.LGroup.map_injective`: functoriality preserves injectivity.
+* `TauCeti.Langlands.LGroup.map_injective` and `TauCeti.Langlands.LGroup.map_surjective`:
+  functoriality preserves injectivity and surjectivity.
+* `TauCeti.Langlands.LGroup.ker_map`: for a closed immersion of affine groups, the kernel of the
+  homomorphism of L-groups is the kernel on `W`.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
 * `TauCeti.Langlands.LGroup.finite_image_toFiniteForm_iff`: a set of elements has finite image in
@@ -148,6 +151,19 @@ theorem map_injective (hφ : Function.Surjective φ.hom) (hf : Function.Injectiv
     (BialgHom.mapDomain_injective_of_surjective φ.hom hφ <| by
       simpa using congrArg SemidirectProduct.left hxy)
     (hf <| by simpa using congrArg SemidirectProduct.right hxy)
+
+/-- The homomorphism of L-groups is surjective if it is surjective on `W` and on the points of the
+affine group. -/
+theorem map_surjective
+    (hφ : Function.Surjective (BialgHom.mapDomain φ.hom : WithConv (H →ₐ[k] K) →* _))
+    (hf : Function.Surjective f) : Function.Surjective (map φ f h K) :=
+  SemidirectProduct.map_surjective _ hφ hf
+
+/-- If the homomorphism of affine groups is a closed immersion, the kernel of the homomorphism of
+L-groups is the kernel of `f`, as a subgroup of `W`. -/
+theorem ker_map (hφ : Function.Surjective φ.hom) :
+    (map φ f h K).ker = f.ker.map inr :=
+  ker_map_of_injective_left _ _ (BialgHom.mapDomain_injective_of_surjective (A := K) φ.hom hφ)
 
 /-- The identities of `G` and `W` induce the identity of the L-group. -/
 @[simp]

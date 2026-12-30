@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Above
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
+import TauCeti.FieldTheory.KrullTopology
+
+/-!
+# Homomorphisms of L-groups are unramified almost everywhere
+
+Let `F` be a number field, let `W` be a form of its Galois group acting on affine groups `G₁` and
+`G₂`, with `G₂` of finite type over a field, and let `ρ : G₁(K) ⋊ W → G₂(K) ⋊ W` be a continuous
+homomorphism over `W`, for example an L-homomorphism over `K = ℂ`. This file proves that `ρ` is
+unramified at all but finitely many finite places of `F`. No semisimplicity is assumed, so this
+holds for L-homomorphisms that are not admissible.
+
+* For the Galois form, `W` is the absolute Galois group of `F`. There is a finite normal extension
+  `L/F` such that `ρ` is unramified on `Gal(Fᵃˡᵍ/L)`, and `ρ` is unramified at all places that are
+  unramified in `L`.
+* For a relative Weil group `W = W_{L/F}`, which is an extension of `Gal(L/F)` by the idele class
+  group `C_L`, the inertia group of a place `v` that is unramified in `L` maps into the image in
+  `C_L` of the local units above `v`. The result is stated for every topological group `W` with a
+  continuous homomorphism from `C_L` and every family of subgroups of `W` with this property.
+
+## Main results
+
+* `TauCeti.Langlands.LGroup.exists_isUnramifiedOn_fixingSubgroup`: over the absolute Galois group,
+  `ρ` is unramified on the Galois group of a finite normal extension.
+* `TauCeti.Langlands.LGroup.IsUnramifiedOn.inertiaGroup`: then `ρ` is unramified at the places that
+  are unramified in this extension.
+* `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn_inertiaGroup`: over the absolute Galois group,
+  `ρ` is unramified at almost all places.
+* `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn_of_le_unitsAboveIdeleClass`: the result for
+  relative Weil groups.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, Proc. Sympos. Pure Math. 33, Part 2 (1979), §§8 and 15.
+* J. Tate, *Number theoretic background*, Proc. Sympos. Pure Math. 33, Part 2 (1979), §1.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Filter IsDedekindDomain NumberField SemidirectProduct TauCeti.GaloisRep
+  TauCeti.GlobalNumberFields Topology
+
+namespace TauCeti.Langlands.LGroup
+
+universe u
+
+section Galois
+
+variable {F : Type*} [Field F] {k : Type u} [Field k] {H₁ H₂ : _root_.CommHopfAlgCat.{u} k}
+  {σ₁ : Field.absoluteGaloisGroup F →* Aut H₁} {σ₂ : Field.absoluteGaloisGroup F →* Aut H₂}
+
+section Ramification
+
+variable [NumberField F] {K : Type*} [CommRing K] [Algebra k K] {ρ : LGroup σ₁ K →* LGroup σ₂ K}
+
+/-- If `ρ` is unramified on the Galois group of a finite normal extension `L/F`, then it is
+unramified at every finite place `v` of `F` that is unramified in `L`, that is, on the inertia group
+of each prime above `v`. -/
+theorem IsUnramifiedOn.inertiaGroup {L : IntermediateField F (AlgebraicClosure F)} [NumberField L]
+    [Normal F L] (h : IsUnramifiedOn ρ L.fixingSubgroup)
+    {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [Q.IsPrime]
+    {v : HeightOneSpectrum (𝓞 F)} (hQ : Q.under (𝓞 F) = v.asIdeal)
+    (hv : v ∉ Chebotarev.ramifiedPrimes F L) : IsUnramifiedOn ρ (inertiaGroup F Q) :=
+  h.mono (inertiaGroup_le_fixingSubgroup L hQ hv)
+
+end Ramification
+
+variable [Algebra.FiniteType k H₂] {K : Type*} [NormedCommRing K] [NormSMulClass ℤ K] [Algebra k K]
+  {ρ : LGroup σ₁ K →* LGroup σ₂ K}
+
+/-- **Finite level.** Let `ρ` be a homomorphism of L-groups over the absolute Galois group of `F`
+whose restriction to the Galois group is continuous at `1`, with values in the points of an affine
+group of finite type over a ring such as `ℂ`, and let an open subgroup act trivially on `G₂`. Then
+there is a finite normal extension `L/F` such that `ρ` is unramified on `Gal(Fᵃˡᵍ/L)`. -/
+theorem exists_isUnramifiedOn_fixingSubgroup (hρ : rightHom.comp ρ = rightHom)
+    (hc : ContinuousAt (fun w ↦ ρ (inr w)) 1)
+    (hσ : (σ₂.ker : Set (Field.absoluteGaloisGroup F)) ∈ 𝓝 1) :
+    ∃ L : IntermediateField F (AlgebraicClosure F), FiniteDimensional F L ∧ Normal F L ∧
+      IsUnramifiedOn ρ L.fixingSubgroup := by
+  obtain ⟨N, hN, h⟩ := exists_mem_nhds_one_forall_isUnramifiedOn hρ hc hσ
+    (PointTopology.hasNoSmallSubgroups_of_finiteType k H₂ K)
+  obtain ⟨L, hL, hL', hLN⟩ :=
+    (krullTopology_mem_nhds_one_iff_of_normal F (AlgebraicClosure F) N).mp hN
+  exact ⟨L, hL, hL', h _ hLN⟩
+
+/-- **Homomorphisms of L-groups are unramified almost everywhere: the Galois form.** Under the
+hypotheses of `TauCeti.Langlands.LGroup.exists_isUnramifiedOn_fixingSubgroup`, for a number field
+`F`, the homomorphism `ρ` is unramified at all but finitely many finite places `v` of `F`: it is
+unramified on the inertia group of each prime above `v`. -/
+theorem eventually_isUnramifiedOn_inertiaGroup [NumberField F] (hρ : rightHom.comp ρ = rightHom)
+    (hc : ContinuousAt (fun w ↦ ρ (inr w)) 1)
+    (hσ : (σ₂.ker : Set (Field.absoluteGaloisGroup F)) ∈ 𝓝 1) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 F) in cofinite,
+      ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsPrime →
+        Q.under (𝓞 F) = v.asIdeal → IsUnramifiedOn ρ (inertiaGroup F Q) := by
+  obtain ⟨L, _, _, h⟩ := exists_isUnramifiedOn_fixingSubgroup hρ hc hσ
+  have : NumberField L := .of_module_finite F L
+  filter_upwards [(Chebotarev.ramifiedPrimes F L).finite_toSet.compl_mem_cofinite] with v hv Q _ hQ
+  exact h.inertiaGroup hQ hv
+
+end Galois
+
+section Weil
+
+variable {F L : Type*} [Field F] [Field L] [NumberField L] [Algebra F L] {k : Type u} [Field k]
+  {H₁ H₂ : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H₂] {W : Type*} [Group W]
+  [TopologicalSpace W] {σ₁ : W →* Aut H₁} {σ₂ : W →* Aut H₂}
+  {K : Type*} [NormedCommRing K] [NormSMulClass ℤ K] [Algebra k K] {ρ : LGroup σ₁ K →* LGroup σ₂ K}
+
+/-- **Homomorphisms of L-groups are unramified almost everywhere: relative Weil groups.** Let `W` be
+a topological group with a continuous homomorphism `j` from the idele class group `C_L`, for example
+the relative Weil group `W_{L/F}`. Let `I v`, for the finite places `v` of `F`, be subgroups of `W`
+such that for almost all `v` the subgroup `I v` is contained in the image of the local units above
+`v`, as the inertia groups are. Let `ρ` be a homomorphism of L-groups over `W` whose restriction to
+`W` is continuous at `1`, with values in the points of an affine group of finite type over a ring
+such as `ℂ`, and let a neighbourhood of `1` in `W` act trivially on `G₂`. Then `ρ` is unramified on
+`I v` for almost all `v`. -/
+theorem eventually_isUnramifiedOn_of_le_unitsAboveIdeleClass (hρ : rightHom.comp ρ = rightHom)
+    (hc : ContinuousAt (fun w ↦ ρ (inr w)) 1) (hσ : (σ₂.ker : Set W) ∈ 𝓝 1)
+    (j : IdeleClassGroup (𝓞 L) L →ₜ* W) {I : HeightOneSpectrum (𝓞 F) → Subgroup W}
+    (hI : ∀ᶠ v in cofinite, I v ≤ (unitsAboveIdeleClass L v).map j.toMonoidHom) :
+    ∀ᶠ v in cofinite, IsUnramifiedOn ρ (I v) := by
+  have hj := (tendsto_image_smallSets.mpr (j.continuous.tendsto' 1 1 (_root_.map_one j))).comp
+    (tendsto_unitsAboveIdeleClass F L)
+  have h := eventually_isUnramifiedOn hρ hc hσ
+    (PointTopology.hasNoSmallSubgroups_of_finiteType k H₂ K)
+    (I := fun v : HeightOneSpectrum (𝓞 F) ↦ (unitsAboveIdeleClass L v).map j.toMonoidHom)
+    (hj.congr fun v ↦ (Subgroup.coe_map j.toMonoidHom _).symm)
+  filter_upwards [h, hI] with v hv hIv using hv.mono hIv
+
+end Weil
+
+end TauCeti.Langlands.LGroup

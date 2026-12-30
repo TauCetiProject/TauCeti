@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.RestrictedProduct.Away.Decomposition
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.Topology.Algebra.RestrictedProduct.Away.Glue
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # The finite adele ring split along a finite set of places
@@ -65,6 +66,8 @@ coordinate, and whose inverse is continuous because the local integers are open.
   `continuous_extendByOneIntegralUnits`: extension of integral units is injective and continuous.
   For finite `S`, `unitsMap_extendByOneIntegralUnits_eq_extendByOneUnits` identifies its image
   in the finite ideles with the extension by `extendByOneUnits`.
+* `IsDedekindDomain.FiniteAdeleRing.tendsto_range_extendByOneIntegralUnits`: for sets `S i` of
+  places that eventually avoid each place, the extended units at `S i` shrink to `1`.
 
 ## References
 
@@ -661,6 +664,31 @@ private theorem continuous_val_extendByOneIntegralUnits :
 theorem continuous_extendByOneIntegralUnits : Continuous (extendByOneIntegralUnits K S) :=
   (extendByOneIntegralUnits K S).continuous_iff_continuous_val.mpr
     continuous_val_extendByOneIntegralUnits
+
+open Filter Topology in
+/-- **Local units at places that move away are small.** Let `S i` be sets of places such that each
+place lies outside `S i` for almost all `i`. Then the integral adelic units that are `1` outside
+`S i` lie in any given neighbourhood of `1` for almost all `i`. -/
+theorem tendsto_range_extendByOneIntegralUnits {ι : Type*} {l : Filter ι}
+    {S : ι → Set (HeightOneSpectrum R)} (hS : ∀ v, ∀ᶠ i in l, v ∉ S i) :
+    Tendsto (fun i ↦ Set.range (extendByOneIntegralUnits K (S i))) l
+      (𝓝 (1 : (integralAdeles R K)ˣ)).smallSets := by
+  classical
+  refine tendsto_smallSets_iff.2 fun U hU ↦ ?_
+  have h : extendByOneIntegralUnits K (.univ : Set (HeightOneSpectrum R)) ⁻¹' U ∈ 𝓝 1 :=
+    continuous_extendByOneIntegralUnits.continuousAt.preimage_mem_nhds (by rwa [map_one])
+  obtain ⟨I, hU'⟩ := TauCeti.exists_finset_forall_mem_of_mem_nhds h
+  filter_upwards [(eventually_all_finset I).2 fun v _ ↦ hS v] with i hi
+  rintro _ ⟨u, rfl⟩
+  -- Extend `u` by `1` to a tuple `u'` indexed by all places.
+  let u' (v : (.univ : Set (HeightOneSpectrum R))) : (v.val.adicCompletionIntegers K)ˣ :=
+    if hv : v.val ∈ S i then u ⟨v, hv⟩ else 1
+  have hu : extendByOneIntegralUnits K .univ u' = extendByOneIntegralUnits K (S i) u := by
+    refine Units.ext (Subtype.ext (FiniteAdeleRing.ext K fun v ↦ ?_))
+    rw [extendByOneIntegralUnits_apply_of_mem _ (Set.mem_univ v)]
+    by_cases hv : v ∈ S i <;> simp [u', hv]
+  rw [← hu]
+  exact hU' u' fun v hv ↦ by simp [u', hi v hv]
 
 end restrictAt
 

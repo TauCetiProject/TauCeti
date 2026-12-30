@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.RestrictActing
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
 import TauCeti.Algebra.Group.Hom.Powers
@@ -61,6 +62,8 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
 * `TauCeti.Langlands.LGroup.IsSemisimple.map` and
   `TauCeti.Langlands.LGroup.isSemisimple_map_iff_of_surjective`: homomorphisms of L-groups preserve
   semisimple elements, and closed immersions detect them.
+* `TauCeti.Langlands.LGroup.isSemisimple_map_id_iff`: over a perfect field of any characteristic,
+  restriction along a homomorphism `W → W'` preserves and detects semisimple elements.
 
 ## References
 
@@ -206,6 +209,31 @@ theorem _root_.MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker [Cha
   rwa [hpow, map_zpow]
 
 end Definition
+
+/-- **Semisimplicity is insensitive to the group that acts.** Let `W` act on `G` through a
+homomorphism `f : W →* W'`. Then an element `(g, w)` of the L-group for `W` is semisimple exactly
+when `(g, f w)` is semisimple in the L-group for `W'`. The finite form for `W` is a closed subgroup
+of the finite form for `W'`, so no assumption on the characteristic is needed. -/
+theorem isSemisimple_map_id_iff [PerfectField K] {W' : Type*} [Group W'] {f : W →* W'}
+    {σ' : W' →* Aut H} [Finite σ'.range] [Finite (σ'.comp f).range] (x : LGroup (σ'.comp f) K) :
+    IsSemisimple (map (𝟙 H) f (σ' := σ') (fun _ ↦ by simp) K x) ↔ IsSemisimple x := by
+  have hle : (σ'.comp f).range ≤ σ'.range :=
+    (MonoidHom.range_comp σ' f).trans_le (Subgroup.map_le_range _ _)
+  let j : (σ'.comp f).range →* σ'.range := Subgroup.inclusion hle
+  -- `σ'.range.subtype.comp j` is by definition the inclusion of the range of `σ'.comp f`.
+  have h : toFiniteForm σ'.subtype_comp_rangeRestrict (map (𝟙 H) f (fun _ ↦ by simp) K x) =
+      BialgHom.mapDomain (ConstantGroup.restrictActing σ'.range.subtype j).hom
+        (toFiniteForm (σ'.comp f).subtype_comp_rangeRestrict x) := by
+    rw [toFiniteForm_apply, toFiniteForm_apply]
+    refine Eq.trans (congrArg _ (SemidirectProduct.ext ?_ ?_))
+      (ConstantGroup.mapDomain_restrictActing_semidirectPoint σ'.range.subtype j _ _).symm
+    · simp
+    · exact Subtype.ext (by simp [j])
+  have hj := ConstantGroup.restrictActing_surjective σ'.range.subtype (j := j)
+    (Subgroup.inclusion_injective hle)
+  rw [isSemisimple_def, h, BialgHom.mapDomain_apply]
+  exact (isSemisimplePoint_mapDomain_iff_of_surjective (K := K) _ hj _).trans
+    (isSemisimple_def x).symm
 
 section FiniteForm
 

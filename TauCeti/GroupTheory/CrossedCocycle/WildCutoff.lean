@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+import TauCeti.GroupTheory.CrossedCocycle.Continuous
 
 /-!
 # The wild cutoff of a crossed cocycle
@@ -253,19 +254,16 @@ theorem isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups [NonarchimedeanGroup
     [TopologicalSpace H] (hc : ContinuousOn c P) (hη : IsOpen (η.ker.subgroupOf P : Set P))
     (hH : HasNoSmallSubgroups H) :
     IsOpen ((c.wildCutoff P).subgroupOf P : Set P) := by
-  -- On `K` the action is trivial, so `c` restricts to a continuous homomorphism.
-  let K := η.ker.subgroupOf P
-  let f : K →ₜ* H := ⟨c.restrictKer P, hc.domRestrict.comp continuous_subtypeVal⟩
-  -- It kills every subgroup of `K` inside some neighbourhood `N` of `1`, and `N` contains the trace
-  -- on `K` of an open subgroup `V` of `P`.
-  obtain ⟨N, hN, hker⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hH
-  obtain ⟨V, hV⟩ := NonarchimedeanGroup.is_nonarchimedean _
-    (hη.isOpenMap_subtypeVal.image_mem_nhds hN)
-  have hVN : ((V : Subgroup P).subgroupOf K : Set K) ⊆ N :=
-    Set.preimage_subset_of_surjOn Subtype.val_injective hV
-  exact (isOpen_wildCutoff_subgroupOf_iff_isOpen_ker hη).2
-    (Subgroup.isOpen_mono (hker _ hVN) (by
-      simpa [Subgroup.coe_subgroupOf] using V.isOpen.preimage continuous_subtypeVal))
+  have hker : η.ker.subgroupOf P ≤ ((β.comp η).comp P.subtype).ker := fun x hx ↦ by
+    simp [MonoidHom.mem_ker, MonoidHom.mem_ker.mp (Subgroup.mem_subgroupOf.mp hx)]
+  -- The restriction of `c` to `P` has open kernel, and the wild cutoff is its trace on `ker η`.
+  have hc' : IsOpen ((c.comap P.subtype).ker : Set P) :=
+    isOpen_ker_of_hasNoSmallSubgroups
+      (hc.domRestrict.congr fun x ↦ (c.comap_apply P.subtype x).symm).continuousAt
+      (Filter.mem_of_superset (hη.mem_nhds (one_mem _)) hker) hH
+  refine Subgroup.isOpen_mono (H₁ := η.ker.subgroupOf P ⊓ (c.comap P.subtype).ker)
+    (fun x hx ↦ ?_) (hη.inter hc')
+  simpa [Subgroup.mem_subgroupOf, and_comm] using hx
 
 /-- A continuous cocycle on a compact nonarchimedean subgroup, for example a profinite subgroup, has
 finite image when its coefficients have no small subgroups and the action has open kernel there. In

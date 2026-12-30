@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.CentralTwist
+public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -29,6 +31,10 @@ preserves and reflects local constancy (`TauCeti.CrossedCocycle.isLocallyConstan
 action factors through a homomorphism `η : Γ →* Q`, then the homomorphism `γ ↦ (c γ, η γ)` to the
 semidirect product is locally constant if and only if `c` and `η` are
 (`TauCeti.CrossedCocycle.isLocallyConstant_toSemidirectHom_iff`).
+
+If the action has open kernel and the coefficient group has no small subgroups, then a crossed
+cocycle that is continuous at `1` is trivial on all sufficiently small subgroups
+(`TauCeti.CrossedCocycle.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups`).
 -/
 
 public section
@@ -137,6 +143,43 @@ theorem isLocallyConstant_smul_iff (hβ : IsOpen (β.ker : Set Θ)) (h : N) :
     fun hc ↦ isLocallyConstant_smul hc hβ h⟩
 
 end LocallyConstant
+
+section NoSmallSubgroups
+
+open Filter
+open scoped Topology
+
+variable {Γ H : Type*} [Group Γ] [TopologicalSpace Γ] [Group H] [TopologicalSpace H]
+  {α : Γ →* MulAut H} {c : CrossedCocycle α}
+
+/-- **A crossed cocycle with values in a group with no small subgroups kills every small subgroup.**
+If the kernel of the action is a neighbourhood of `1` and `c` is continuous at `1`, then there is a
+neighbourhood of `1` such that the action and `c` are trivial on every subgroup contained in it. -/
+theorem exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups (hc : ContinuousAt c 1)
+    (hα : (α.ker : Set Γ) ∈ 𝓝 1) (hH : HasNoSmallSubgroups H) :
+    ∃ N ∈ 𝓝 (1 : Γ), ∀ I : Subgroup Γ, (I : Set Γ) ⊆ N → I ≤ α.ker ⊓ c.ker := by
+  obtain ⟨U, hU, hbot⟩ := hasNoSmallSubgroups_iff.mp hH
+  refine ⟨α.ker ∩ c ⁻¹' U, inter_mem hα (hc.preimage_mem_nhds (by rwa [apply_one])), fun I hI ↦ ?_⟩
+  have hIα : I ≤ α.ker := fun γ hγ ↦ (hI hγ).1
+  -- On `I` the action is trivial, so `c` restricts to a homomorphism, with image contained in `U`.
+  let f : I →* H :=
+    { toFun γ := c γ
+      map_one' := c.apply_one
+      map_mul' γ δ := by simp [c.apply_mul, MonoidHom.mem_ker.mp (hIα γ.property)] }
+  have hf : f.range = ⊥ := hbot _ (Set.range_subset_iff.mpr fun γ ↦ (hI γ.property).2)
+  exact le_inf hIα fun γ hγ ↦ mem_ker.mpr
+    (DFunLike.congr_fun (MonoidHom.range_eq_bot_iff.mp hf) (⟨γ, hγ⟩ : I))
+
+/-- On a nonarchimedean group, for example a Galois group with the Krull topology, a crossed cocycle
+that is continuous at `1` with values in a group with no small subgroups has open kernel, if the
+kernel of the action is a neighbourhood of `1`. -/
+theorem isOpen_ker_of_hasNoSmallSubgroups [NonarchimedeanGroup Γ] (hc : ContinuousAt c 1)
+    (hα : (α.ker : Set Γ) ∈ 𝓝 1) (hH : HasNoSmallSubgroups H) : IsOpen (c.ker : Set Γ) := by
+  obtain ⟨N, hN, hker⟩ := exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hc hα hH
+  obtain ⟨V, hV⟩ := NonarchimedeanGroup.is_nonarchimedean N hN
+  exact Subgroup.isOpen_mono ((hker V hV).trans inf_le_right) V.isOpen
+
+end NoSmallSubgroups
 
 /-- The homomorphism `γ ↦ (c γ, η γ)` to the semidirect product is locally constant if and only if
 the crossed cocycle `c` and the homomorphism `η` are locally constant. -/
