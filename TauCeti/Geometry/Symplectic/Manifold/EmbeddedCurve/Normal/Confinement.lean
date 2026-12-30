@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Nondeg
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TaubesCount
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Reparametrization
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.FramedTorus
-import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Reparametrization
 
 /-!
 # Normal multisections at the counted components are zero
@@ -29,12 +28,10 @@ The passage from Seiberg–Witten solutions to multisections is not treated here
 
 There are two cases, since only square-zero tori are counted with multiplicity above one.
 
-* **Square-zero tori.** Here `m` is arbitrary, and `X` need not be closed. The normal line has
-  degree zero, since the frame of the torus is a section without zeros, and the normal operator has
-  no kernel on the finite unbranched coverings of `C`, in whatever way `C` and the coverings are
-  parametrized (`TauCeti.NormallyFramedTorus.IsNondegenerateOnCovers.eq_zero_of_range_eq`). So
-  `TauCeti.SmoothEmbedding.eq_replicate_zero_of_evalFundamentalClass_nonpos` applies. No points are
-  used.
+* **Square-zero tori.** Here `m` is arbitrary, and the result is
+  `TauCeti.NormallyFramedTorus.IsNondegenerateOnCovers.eq_replicate_zero_of_range_eq`: the normal
+  line has degree zero and the normal operator has no kernel on the finite unbranched coverings of
+  `C`. No points are used.
 * **Other components.** Here `m = 1`, and the weight is the incidence sign of `C` through the marked
   points on it. A normal multisection of degree one is a solution of the normal equation. If it
   vanishes at the marked points, it is zero because the sign is not
@@ -52,8 +49,6 @@ tori nondegenerate on their finite covers; see
 
 ## Main results
 
-* `TauCeti.NormallyFramedTorus.IsNondegenerateOnCovers.eq_replicate_zero_of_range_eq`: confinement
-  at a torus nondegenerate on its finite covers, in a four-manifold which need not be closed.
 * `TauCeti.SmoothEmbedding.eq_replicate_zero_of_embeddedCurveWeight_ne_zero`: confinement at the
   components which contribute to the count and which, if they are square-zero tori, are
   nondegenerate on their finite covers.
@@ -82,73 +77,6 @@ variable {E S X : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
 
 /-- The complex line `ℂ` is the model fibre of the normal line of a curve. -/
 local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
-
-section Torus
-
-variable {H' : Type} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E H'} [I'.Boundaryless]
-  [ChartedSpace H' X] [IsManifold I' ∞ X]
-  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ E (fun y : X ↦ TangentSpace I' y)]
-  {J : SmoothAlmostComplexStructure I' X} {f : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ S X}
-  {hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn)}
-
-/-- The complex structure `J_N` on the normal bundle of `f`. -/
-local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
-
-/-- The normal Cauchy–Riemann operator of `f`. -/
-local notation "DN" => (f.normalCauchyRiemannOperator ℂ hn (ofComplexManifold ℂ S) J hdim hJ)
-
-/-- **Normal multisections at a nondegenerate square-zero torus are zero.** Let `T` be a framed
-pseudoholomorphic torus in a four-manifold `X`, not necessarily closed, which is nondegenerate on
-all finite covers, and let `f : S → X` be a pseudoholomorphic embedding of a closed connected
-Riemann surface with the same image as `T`. Let `A` be a finite bundle atlas of the complex normal
-line `N` of `f`, and `ν i`, `μ i` coefficients of the normal operator `D_N` in the charts of `A`
-making the bundle charts a normal model atlas. Then the only normal multisection of `N` of degree
-`m` is `m` times the zero section. -/
-theorem NormallyFramedTorus.IsNondegenerateOnCovers.eq_replicate_zero_of_range_eq
-    {T : NormallyFramedTorus J hE} (hT : T.IsNondegenerateOnCovers)
-    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
-    (hr : range f = range T.toSmoothEmbedding)
-    (A : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      FiniteBundleAtlas ℂ S ℂ (JN).Fiber) {ν μ : Fin A.n → ℂ → ℂ}
-    (h : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      letI := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
-      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
-    (hZ : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-      ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder DN i z v 1 = ν i z * v + μ i z * conj v)
-    {m : ℕ} {R : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      ∀ x, Multiset ((JN).Fiber x)}
-    (hR : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      A.IsNormalMultisection ν μ m R) (x : S) :
-    R x = Multiset.replicate m 0 := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  -- The normal line has degree zero, since the frame of `T` gives a section without zeros.
-  have hdeg : firstChernClass ℂ (JN).Fiber = 0 := by
-    obtain ⟨φ, hcomp, -⟩ := SmoothEmbedding.exists_diffeomorph_isPseudoholomorphic_of_range_eq
-      hn T.isPseudoholomorphic hf hr.symm
-    obtain ⟨e, he, hrel⟩ := SmoothEmbedding.exists_contMDiff_normalMap_fiberEquiv_eq (P := ℂ)
-      hn φ hcomp hdim T.mapsTo_tangentRange hJ T.contMDiff_frame
-    exact firstChernClass_eq_zero_of_forall_ne_zero (finrank_self ℂ) he.continuous
-      fun y h₀ ↦ T.frame_ne_zero (φ y) <| (ContinuousLinearEquiv.map_eq_zero_iff _).1 <|
-        (hrel y).symm.trans (by rw [h₀, map_zero, map_zero])
-  refine f.eq_replicate_zero_of_evalFundamentalClass_nonpos J hn hdim hJ hf A h hZ
-    (by simp [hdeg]) hR (fun C _ _ _ _ _ _ φ hφ hcov _ σ hσ hσ0 ↦ ?_) x
-  -- The fibres of a covering of `S` by a compact surface are compact and discrete.
-  have hfin : (φ ⁻¹' {x}).Finite :=
-    (isClosed_singleton.preimage φ.contMDiff.continuous).isCompact.finite
-      (isDiscrete_iff_discreteTopology.2 (hcov x).discreteTopology_fiber)
-  exact hT.eq_zero_of_range_eq hf hr hn hdim hJ hφ hcov hfin hσ hσ0
-
-end Torus
-
-section Counted
 
 variable {I : ModelWithCorners ℝ E E} [I.Boundaryless]
   [T2Space X] [CompactSpace X] [ChartedSpace E X] [IsManifold I ∞ X]
@@ -223,7 +151,5 @@ theorem SmoothEmbedding.eq_replicate_zero_of_embeddedCurveWeight_ne_zero
       hsf ▸ fun h0 ↦ hsign (by simp [h0])
     exact f.eq_singleton_zero_of_normalIncidenceSign_ne_zero J hn hdim hJ hf hsign' A hZ hR
       (fun i ↦ hy _ _ (hs i)) x
-
-end Counted
 
 end TauCeti

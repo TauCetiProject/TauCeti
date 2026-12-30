@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.NormalLine
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Nondegenerate
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Hom
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Reparametrization.Covering
@@ -30,15 +31,26 @@ in the kernel over the covering `φ ∘ ψ` of `ℂ ⧸ Λ`
 (`TauCeti.SmoothEmbedding.cauchyRiemannOperatorPullback_normalCompEquiv`), where
 `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_isCoveringMap` applies.
 
+If `S` is closed and connected, it follows that the only normal multisection of degree `m` of the
+normal line of `f` is `m` times the zero section
+(`TauCeti.NormallyFramedTorus.IsNondegenerateOnCovers.eq_replicate_zero_of_range_eq`). The normal
+line has degree zero, since the frame of `T` gives a section without zeros, so
+`TauCeti.SmoothEmbedding.eq_replicate_zero_of_evalFundamentalClass_nonpos` applies.
+
 ## Main results
 
 * `TauCeti.NormallyFramedTorus.IsNondegenerateOnCovers.eq_zero_of_range_eq`: the normal operator of
   any parametrization of a torus nondegenerate on its covers has no kernel on finite coverings.
+* `TauCeti.NormallyFramedTorus.IsNondegenerateOnCovers.eq_replicate_zero_of_range_eq`: normal
+  multisections at a torus nondegenerate on its covers are multiples of the zero section, in a
+  four-manifold which need not be closed.
 
 ## References
 
 * C. H. Taubes, *Counting pseudo-holomorphic submanifolds in dimension 4*, J. Differential Geom.
   **44** (1996), 818–893.
+* C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
+  J. Amer. Math. Soc. **9** (1996), 845–918.
 -/
 
 public section
@@ -46,9 +58,14 @@ public section
 noncomputable section
 
 open Bundle Set Module TauCeti.SmoothAlmostComplexStructure
-open scoped Manifold ContDiff TauCeti.ComplexManifold
+open scoped Manifold ContDiff ComplexConjugate TauCeti.ComplexManifold
 
 namespace TauCeti.NormallyFramedTorus
+
+/-- The complex line `ℂ` is the model fibre of the normal line of a curve. -/
+local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
+
+section Covering
 
 variable {W H' S R X : Type*}
   [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
@@ -59,9 +76,6 @@ variable {W H' S R X : Type*}
   [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)]
   {J : SmoothAlmostComplexStructure I' X} {hW : finrank ℝ W = 4}
-
-/-- The complex line `ℂ` is the model fibre of the normal line of a curve. -/
-local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
 
 omit [IsManifold 𝓘(ℂ) ∞ S] [IsManifold 𝓘(ℂ) ∞ R] [PreconnectedSpace R] in
 /-- A covering with a finite fibre over `y`, followed by a diffeomorphism `φ`, is a covering with a
@@ -153,5 +167,76 @@ theorem IsNondegenerateOnCovers.eq_zero_of_range_eq {T : NormallyFramedTorus J h
     · rw [Pi.zero_apply, zero_apply]
       rfl
   exact funext fun x ↦ (Φ (ψ x)).map_eq_zero_iff.1 (congrFun h0 x)
+
+end Covering
+
+section Confinement
+
+variable {E H' S X : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+  [T2Space S] [CompactSpace S] [ConnectedSpace S]
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E H'} [I'.Boundaryless]
+  [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I' ∞ X]
+  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' ∞ E (fun y : X ↦ TangentSpace I' y)]
+  {hE : finrank ℝ E = 4} {hn : (∞ : ℕ∞ω) ≠ 0} {hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ}
+  {J : SmoothAlmostComplexStructure I' X} {f : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ S X}
+  {hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn)}
+
+/-- The complex structure `J_N` on the normal bundle of `f`. -/
+local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
+
+/-- The normal Cauchy–Riemann operator of `f`. -/
+local notation "DN" => (f.normalCauchyRiemannOperator ℂ hn (ofComplexManifold ℂ S) J hdim hJ)
+
+/-- **Normal multisections at a nondegenerate square-zero torus are zero.** Let `T` be a framed
+pseudoholomorphic torus in a four-manifold `X`, not necessarily closed, which is nondegenerate on
+all finite covers, and let `f : S → X` be a pseudoholomorphic embedding of a closed connected
+Riemann surface with the same image as `T`. Let `A` be a finite bundle atlas of the complex normal
+line `N` of `f`, and `ν i`, `μ i` coefficients of the normal operator `D_N` in the charts of `A`
+making the bundle charts a normal model atlas. Then the only normal multisection of `N` of degree
+`m` is `m` times the zero section. -/
+theorem IsNondegenerateOnCovers.eq_replicate_zero_of_range_eq
+    {T : NormallyFramedTorus J hE} (hT : T.IsNondegenerateOnCovers)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (hr : range f = range T.toSmoothEmbedding)
+    (A : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      FiniteBundleAtlas ℂ S ℂ (JN).Fiber) {ν μ : Fin A.n → ℂ → ℂ}
+    (h : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
+      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
+    (hZ : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder DN i z v 1 = ν i z * v + μ i z * conj v)
+    {m : ℕ} {R : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      ∀ x, Multiset ((JN).Fiber x)}
+    (hR : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      A.IsNormalMultisection ν μ m R) (x : S) :
+    R x = Multiset.replicate m 0 := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  -- The normal line has degree zero, since the frame of `T` gives a section without zeros.
+  have hdeg : firstChernClass ℂ (JN).Fiber = 0 := by
+    obtain ⟨φ, hcomp, -⟩ := SmoothEmbedding.exists_diffeomorph_isPseudoholomorphic_of_range_eq
+      hn T.isPseudoholomorphic hf hr.symm
+    obtain ⟨e, he, hrel⟩ := SmoothEmbedding.exists_contMDiff_normalMap_fiberEquiv_eq (P := ℂ)
+      hn φ hcomp hdim T.mapsTo_tangentRange hJ T.contMDiff_frame
+    exact firstChernClass_eq_zero_of_forall_ne_zero (finrank_self ℂ) he.continuous
+      fun y h₀ ↦ T.frame_ne_zero (φ y) <| (ContinuousLinearEquiv.map_eq_zero_iff _).1 <|
+        (hrel y).symm.trans (by rw [h₀, map_zero, map_zero])
+  refine f.eq_replicate_zero_of_evalFundamentalClass_nonpos J hn hdim hJ hf A h hZ
+    (by simp [hdeg]) hR (fun C _ _ _ _ _ _ φ hφ hcov _ σ hσ hσ0 ↦ ?_) x
+  -- The fibres of a covering of `S` by a compact surface are compact and discrete.
+  have hfin : (φ ⁻¹' {x}).Finite :=
+    (isClosed_singleton.preimage φ.contMDiff.continuous).isCompact.finite
+      (isDiscrete_iff_discreteTopology.2 (hcov x).discreteTopology_fiber)
+  exact hT.eq_zero_of_range_eq hf hr hn hdim hJ hφ hcov hfin hσ hσ0
+
+end Confinement
 
 end TauCeti.NormallyFramedTorus
