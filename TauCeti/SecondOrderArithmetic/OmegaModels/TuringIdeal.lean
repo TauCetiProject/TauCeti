@@ -9,9 +9,12 @@ public import TauCeti.Computability.Join
 public import TauCeti.Computability.Problem.Basic
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Basic
 import Mathlib.Data.Fintype.Order
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Order.CompleteLattice.Finset
+import Mathlib.Order.Minimal
 import TauCeti.Computability.RE
 import TauCeti.Computability.SingleOracle.Code
+import TauCeti.Data.Set.Infinite
 
 /-!
 # Turing ideals and the computable sets
@@ -46,6 +49,9 @@ least Turing ideal.
 * `IsTuringIdeal.mem_iff_of_finite_symmDiff`: closure under finite modifications.
 * `IsTuringIdeal.foldr_join_mem`, `IsTuringIdeal.exists_mem_forall_turingReducible`: closure under
   finite joins, and common upper bounds for finitely many members.
+* `IsTuringIdeal.exists_infinite_subset_forall_infinite_fiber`: every finite coloring of `ℕ`
+  admits an infinite reservoir in a Turing ideal on which the surviving colors remain infinite on
+  every infinite subset in the ideal.
 * `isTuringIdeal_setOf_turingReducible`: the principal ideal of any oracle is a Turing ideal.
 * `isTuringIdeal_setOf_exists_turingReducible`: the union of the principal ideals of an increasing
   sequence of oracles is a Turing ideal.
@@ -249,6 +255,42 @@ theorem insert_mem_iff (hS : IsTuringIdeal S) (a : ℕ) : insert a X ∈ S ↔ X
 /-- Removing a single element does not change membership in a Turing ideal. -/
 theorem sdiff_singleton_mem_iff (hS : IsTuringIdeal S) (a : ℕ) : X \ {a} ∈ S ↔ X ∈ S := by
   rw [← hS.insert_mem_iff a, Set.insert_sdiff_singleton, hS.insert_mem_iff]
+
+/-- Every finite coloring `D : ℕ → ι` of the natural numbers admits an infinite reservoir
+`X₀` in a Turing ideal `S` and a nonempty finite set of colors `C` such that `D` maps `X₀`
+into `C` and every infinite subset `X ⊆ X₀` in `S` meets every color in `C` infinitely
+often. -/
+theorem exists_infinite_subset_forall_infinite_fiber {ι : Type*} [Finite ι]
+    (hS : IsTuringIdeal S) (D : ℕ → ι) :
+    ∃ (X₀ : Set ℕ) (C : Finset ι),
+      X₀ ∈ S ∧ X₀.Infinite ∧ C.Nonempty ∧ (∀ y ∈ X₀, D y ∈ C) ∧
+      ∀ X ⊆ X₀, X ∈ S → X.Infinite → ∀ d ∈ C, (X ∩ {y | D y = d}).Infinite := by
+  classical
+  have := Fintype.ofFinite ι
+  let infColors (X : Set ℕ) : Finset ι :=
+    Finset.univ.filter fun d : ι => (X ∩ {y | D y = d}).Infinite
+  obtain ⟨X₁, ⟨hX₁S, hX₁inf⟩, hmin⟩ :=
+    exists_minimalFor_of_wellFoundedLT (fun X : Set ℕ => X ∈ S ∧ X.Infinite) infColors
+      ⟨Set.univ, hS.univ_mem, Set.infinite_univ⟩
+  let C : Finset ι := infColors X₁
+  have hC_ne : C.Nonempty := by
+    obtain ⟨d, -, hdinf⟩ :=
+      hX₁inf.exists_infinite_fiber_of_mapsTo (Set.mapsTo_univ D X₁) Set.finite_univ
+    exact ⟨d, Finset.mem_filter.2 ⟨Finset.mem_univ d, hdinf⟩⟩
+  let bad : Set ℕ := ⋃ d ∈ Cᶜ, X₁ ∩ {y | D y = d}
+  have hbad_fin : bad.Finite := Set.Finite.biUnion Cᶜ.finite_toSet fun d hd => by
+    simpa [C, infColors, Set.not_infinite] using Finset.mem_compl.1 hd
+  refine ⟨X₁ \ bad, C, hS.diff_mem hX₁S (hS.mem_of_finite hbad_fin),
+    hX₁inf.sdiff hbad_fin, hC_ne,
+    fun y hy => by
+      by_contra hnot
+      exact hy.2 (Set.mem_biUnion (Finset.mem_compl.2 hnot) ⟨hy.1, rfl⟩),
+    fun X hXsub hXS hXinf d hdC => ?_⟩
+  have hle : infColors X ≤ infColors X₁ := fun e he =>
+    Finset.mem_filter.2 ⟨Finset.mem_univ e,
+      (Finset.mem_filter.1 he).2.mono
+        (Set.inter_subset_inter_left _ (hXsub.trans Set.sdiff_subset))⟩
+  exact (Finset.mem_filter.1 (hmin ⟨hXS, hXinf⟩ hle hdC)).2
 
 end IsTuringIdeal
 

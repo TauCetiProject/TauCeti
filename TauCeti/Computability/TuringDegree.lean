@@ -8,8 +8,12 @@ module
 public import Mathlib.Algebra.Group.Indicator
 public import Mathlib.Computability.Reduce
 public import Mathlib.Computability.TuringDegree
+public import Mathlib.Data.Nat.Count
 public import TauCeti.Data.Nat.Pairing
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.GroupWithZero.Indicator
+import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.PFun.Basic
@@ -72,6 +76,8 @@ the degrees of sets faithfully.
 * `Set.turingReducible_iff_computableIn_indicator`,
   `Set.turingReducible_iff_computableIn_decide_mem`: a set reduces to an oracle exactly when the
   oracle computes its characteristic function, or equivalently its `Bool`-valued membership test.
+* `TuringReducible.computableIn_count`: if a set is Turing reducible to an oracle, then its
+  counting function `Nat.count (· ∈ A)` is computable in that oracle.
 * `Set.partrec_oracle_iff`: partial computability of a set oracle is equivalent to computability
   of membership.
 * `Set.turingReducible_empty_iff`: reducibility to the empty oracle characterizes computable sets.
@@ -284,6 +290,22 @@ theorem TuringReducible.inter_oracle {A B : Set ℕ} {g : ℕ →. ℕ} (hA : Tu
   rw [← compl_compl (A ∩ B), Set.compl_inter, Set.oracle_compl_turingReducible_iff]
   exact Set.union_turingReducible (Set.oracle_compl_turingReducible_iff.2 hA)
     (Set.oracle_compl_turingReducible_iff.2 hB)
+
+/-- If a set `A` is Turing reducible to an oracle `O`, then the counting function
+`Nat.count (· ∈ A)` is computable in `O`. -/
+theorem TuringReducible.computableIn_count {A : Set ℕ} [DecidablePred (· ∈ A)] {O : ℕ →. ℕ}
+    (hAO : TuringReducible A.oracle O) :
+    ComputableIn {O} (Nat.count (· ∈ A)) := by
+  have hind : ComputableIn₂ {O} (fun (_ : Unit) (t : ℕ) => A.indicator (1 : ℕ → ℕ) t) :=
+    ((A.turingReducible_iff_computableIn_indicator O).1 hAO).comp ComputableIn.snd
+  have hmap : ComputableIn {O} fun y : ℕ => (List.range y).map (A.indicator 1) :=
+    hind.list_range_map.comp ((ComputableIn.const ()).pair ComputableIn.id)
+  refine ((Primrec.list_sum Primrec.id).computableIn.comp hmap).of_eq fun y => ?_
+  congr 1
+  dsimp only [id_eq]
+  rw [← List.sum_toFinset _ List.nodup_range, List.toFinset_range,
+    Nat.count_eq_card_filter_range]
+  simp [Set.indicator_apply, Finset.sum_boole]
 
 namespace Function
 

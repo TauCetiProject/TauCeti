@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.Problem.Ramsey.Basic
 public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
-import Mathlib.Algebra.BigOperators.Group.List.Lemmas
 import Mathlib.Data.List.GetD
-import Mathlib.Data.Nat.Count
 import Mathlib.Data.Nat.Nth
 import TauCeti.Computability.Hierarchy.Closure
-import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Primrec.List
 import TauCeti.Data.Set.Infinite
 
@@ -36,25 +32,28 @@ The key dichotomy is:
   tree, not on `D`) such that every `D : ℕ → Fin j` mapping `X` into `S` admits a valid extension
   `τ'` making some `Ψ d` accept some `x ∈ [M, L)` within fuel `L`
   (`exists_no_len_of_finite_avoidBlockTree`, `witness_of_no_len_avoidBlockTree`).
-* If `avoidBlockTree j X S τ Ψ M` is infinite and `X` lies in a Scott set `𝒮`, then an infinite
-  path through the tree coded in `𝒮` partitions `X` into `S`-indexed fibers in `𝒮`, at least one
-  of which is infinite and prevents `Ψ r` from accepting any `x ≥ M` along any valid extension
-  (`exists_partition_mem_scottSet_of_infinite_avoidBlockTree`).
+* If `avoidBlockTree j X S τ Ψ M` is infinite and `X` is an infinite member of a Scott set `𝒮`,
+  then an infinite path through the tree coded in `𝒮` yields a color `r ∈ S` and an infinite subset
+  `X' ⊆ X` in `𝒮` on which no valid extension of `τ r` makes `Ψ r` accept any `x ≥ M`
+  (`exists_infinite_subset_mem_scottSet_of_infinite_avoidBlockTree`).
 
 ## Main definitions
 
 * `TauCeti.ReverseMathematics.avoidBlockTree`: the binary tree of one-hot block encodings of
-  colorings `X → S` forbidding acceptance of `x ∈ [M, L)` along valid extensions.
+  colorings `X → S` forbidding acceptance of `x ∈ [M, L)` within fuel `L = w.length / j` along
+  valid one-bit-monotonic extensions `τ'` of `τ d` of length `≤ L`.
 
 ## Main results
 
+* `TauCeti.ReverseMathematics.mem_avoidBlockTree_iff`: membership characterization of
+  `avoidBlockTree` using standard list operations.
 * `TauCeti.ReverseMathematics.isTree_avoidBlockTree`: `avoidBlockTree` is downward closed under
   prefixes.
 * `TauCeti.ReverseMathematics.turingReducible_encodeTree_avoidBlockTree`: `avoidBlockTree` is
   Turing reducible to its reservoir `X`.
 * `TauCeti.ReverseMathematics.exists_no_len_of_finite_avoidBlockTree`,
   `TauCeti.ReverseMathematics.witness_of_no_len_avoidBlockTree`: finite-tree forcing witnesses.
-* `TauCeti.ReverseMathematics.exists_partition_mem_scottSet_of_infinite_avoidBlockTree`:
+* `TauCeti.ReverseMathematics.exists_infinite_subset_mem_scottSet_of_infinite_avoidBlockTree`:
   infinite-tree refinement inside a Scott set.
 
 ## References
@@ -121,10 +120,10 @@ private theorem blockAt_flatMap_oneHot {j : ℕ} {g : ℕ → ℕ} {L i : ℕ} (
   have hMlen : M.map List.length = List.replicate L j := by
     simp [M, Function.comp_def]
   have h := List.drop_take_succ_flatten_eq_getElem M i (by simpa [M] using hi)
-  rw [hMlen, List.take_replicate, List.take_replicate,
-    Nat.min_eq_left hi.le, Nat.min_eq_left (Nat.succ_le_of_lt hi),
-    List.sum_replicate, List.sum_replicate, smul_eq_mul, smul_eq_mul,
-    List.drop_take, Nat.succ_mul, Nat.add_sub_cancel_left] at h
+  simp only [hMlen, List.take_replicate, List.sum_replicate, smul_eq_mul,
+    Nat.min_eq_left hi.le, Nat.min_eq_left (Nat.succ_le_of_lt hi), List.drop_take] at h
+  have hsub : (i + 1) * j - i * j = j := by rw [Nat.succ_mul, Nat.add_sub_cancel_left]
+  rw [hsub] at h
   simpa [blockAt, List.flatMap_def, M, hi] using h
 
 private theorem blockAt_initialSegment {j L i : ℕ} {f : ℕ → Bool} (hi : i < L) :
@@ -139,46 +138,59 @@ private theorem blockAt_initialSegment {j L i : ℕ} {f : ℕ → Bool} (hi : i 
   · intro t ht1 ht2
     simp [blockAt, Descriptive.Tree.initialSegment_def]
 
-private theorem computableIn_count_of {X Z : Set ℕ} [DecidablePred (· ∈ X)]
-    (hXZ : TuringReducible X.oracle Z.oracle) :
-    ComputableIn {Z.oracle} (Nat.count (· ∈ X)) := by
-  have hind : ComputableIn₂ {Z.oracle}
-      (fun (_ : Unit) (t : ℕ) => X.indicator (1 : ℕ → ℕ) t) :=
-    ((X.turingReducible_iff_computableIn_indicator Z.oracle).1 hXZ).comp ComputableIn.snd
-  have hmap : ComputableIn {Z.oracle} fun y : ℕ => (List.range y).map (X.indicator 1) :=
-    hind.list_range_map.comp ((ComputableIn.const ()).pair ComputableIn.id)
-  refine ((Primrec.list_sum Primrec.id).computableIn.comp hmap).of_eq fun y => ?_
-  congr 1
-  induction y with
-  | zero => simp
-  | succ y ih =>
-    dsimp only [id_eq] at ih ⊢
-    rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton,
-      List.sum_singleton, Nat.count_succ, ih]
-    by_cases h : y ∈ X <;> simp [h]
-
 /-! ### The block-avoidance binary tree -/
 
 open scoped Classical in
 /-- The binary tree of one-hot `j`-bit block encodings of colorings `X → S` that forbid every
-program `Ψ d` (`d ∈ S`) from outputting `1` at any `x ∈ [M, L)` from a valid one-bit-monotonic
-extension `τ'` of `τ d` of length `≤ L = w.length / j`. -/
+program `Ψ d` (`d ∈ S`) from outputting `1` at any `x ∈ [M, L)` within fuel `L = w.length / j`
+from a valid one-bit-monotonic extension `τ'` of `τ d` of length `≤ L`. -/
 def avoidBlockTree (j : ℕ) (X : Set ℕ) (S : Finset (Fin j))
     (τ : Fin j → List Bool) (Ψ : Fin j → Code) (M : ℕ) : Set (List Bool) :=
-  {w | (∀ i < w.length / j, ∃ d ∈ S, blockAt j w i = oneHot j d.val) ∧
-       (∃ d ∈ S, w.drop ((w.length / j) * j) <+: oneHot j d.val) ∧
+  {w | (∀ i < w.length / j, ∃ d ∈ S,
+          (w.drop (i * j)).take j = (List.range j).map fun t => decide (t = d.val)) ∧
+       (∃ d ∈ S, w.drop ((w.length / j) * j) <+: (List.range j).map fun t => decide (t = d.val)) ∧
        ∀ d ∈ S, ∀ τ' : List Bool, τ'.length ≤ w.length / j →
          (τ d <+: τ' ∧ ∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true →
-           y ∈ X ∧ (blockAt j w (Nat.count (· ∈ X) y)).idxOf true = d.val) →
+           y ∈ X ∧ ((w.drop (Nat.count (· ∈ X) y * j)).take j).idxOf true = d.val) →
          ∀ x < w.length / j, M ≤ x →
            ¬ Code.AgreesAt (Code.bitAnswers τ') (w.length / j) (Ψ d) (fun _ => 1) x}
+
+open scoped Classical in
+/-- Membership characterization of `avoidBlockTree` in terms of standard list operations. -/
+theorem mem_avoidBlockTree_iff {j : ℕ} {X : Set ℕ} {S : Finset (Fin j)}
+    {τ : Fin j → List Bool} {Ψ : Fin j → Code} {M : ℕ} {w : List Bool} :
+    w ∈ avoidBlockTree j X S τ Ψ M ↔
+      (∀ i < w.length / j, ∃ d ∈ S,
+        (w.drop (i * j)).take j = (List.range j).map fun t => decide (t = d.val)) ∧
+      (∃ d ∈ S, w.drop ((w.length / j) * j) <+: (List.range j).map fun t => decide (t = d.val)) ∧
+      ∀ d ∈ S, ∀ τ' : List Bool, τ'.length ≤ w.length / j →
+        (τ d <+: τ' ∧ ∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true →
+          y ∈ X ∧ ((w.drop (Nat.count (· ∈ X) y * j)).take j).idxOf true = d.val) →
+        ∀ x < w.length / j, M ≤ x →
+          ¬ Code.AgreesAt (Code.bitAnswers τ') (w.length / j) (Ψ d) (fun _ => 1) x :=
+  Iff.rfl
+
+open scoped Classical in
+private theorem mem_avoidBlockTree_iff_blockAt {j : ℕ} {X : Set ℕ} {S : Finset (Fin j)}
+    {τ : Fin j → List Bool} {Ψ : Fin j → Code} {M : ℕ} {w : List Bool} :
+    w ∈ avoidBlockTree j X S τ Ψ M ↔
+      (∀ i < w.length / j, ∃ d ∈ S, blockAt j w i = oneHot j d.val) ∧
+      (∃ d ∈ S, w.drop ((w.length / j) * j) <+: oneHot j d.val) ∧
+      ∀ d ∈ S, ∀ τ' : List Bool, τ'.length ≤ w.length / j →
+        (τ d <+: τ' ∧ ∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true →
+          y ∈ X ∧ (blockAt j w (Nat.count (· ∈ X) y)).idxOf true = d.val) →
+        ∀ x < w.length / j, M ≤ x →
+          ¬ Code.AgreesAt (Code.bitAnswers τ') (w.length / j) (Ψ d) (fun _ => 1) x :=
+  Iff.rfl
 
 open scoped Classical in
 /-- `avoidBlockTree` is downward closed under prefixes whenever `1 ≤ j`. -/
 theorem isTree_avoidBlockTree {j : ℕ} (hj : 1 ≤ j) (X : Set ℕ) (S : Finset (Fin j))
     (τ : Fin j → List Bool) (Ψ : Fin j → Code) (M : ℕ) :
     IsTree (avoidBlockTree j X S τ Ψ M) := by
-  refine isTree_iff.2 fun w b ⟨hblocks, htrail, havoid⟩ => ?_
+  refine isTree_iff.2 fun w b hwb => ?_
+  rw [mem_avoidBlockTree_iff_blockAt] at hwb ⊢
+  obtain ⟨hblocks, htrail, havoid⟩ := hwb
   have hleL : w.length / j ≤ (w ++ [b]).length / j := Nat.div_le_div_right (by simp)
   refine ⟨fun i hi => ?_, ?_, fun d hd τ' hlen ⟨hp, hnew⟩ x hx hMx hag => ?_⟩
   · rw [blockAt_eq_of_prefix (List.prefix_append w [b]) hi]
@@ -248,7 +260,7 @@ private theorem isSigma_zero_blockIdxEq {j : ℕ} (X : Set ℕ) (d : ℕ) :
       fun _ => beq_iff_eq⟩
   have hfst : ComputableIn {X.oracle} (Prod.fst : List Bool × ℕ → List Bool) := ComputableIn.fst
   have hrank : ComputableIn {X.oracle} fun q : List Bool × ℕ => Nat.count (· ∈ X) q.2 :=
-    (computableIn_count_of (TuringReducible.refl X.oracle)).comp ComputableIn.snd
+    (TuringReducible.refl X.oracle).computableIn_count.comp ComputableIn.snd
   exact hbase.preimage (hfst.pair hrank)
 
 open scoped Classical in
@@ -323,20 +335,18 @@ private theorem isSigma_zero_avoidOne {j : ℕ} (X : Set ℕ) (τ₀ : List Bool
     ((Primrec.list_getD []).computableIn.comp
       ((hlen_lists.computableIn.comp ComputableIn.fst).pair ComputableIn.snd)))).forall_lt
     (Primrec.list_length.computableIn.comp hlen_lists.computableIn)
-  refine (hstep.forall_lt (ComputableIn.succ.comp hL)).of_eq fun w => ⟨?_, ?_⟩
-  · intro hw τ' hlen hval x hx hMx
-    obtain ⟨i, hi, heq⟩ :=
-      List.getElem_of_mem (List.mem_allBoolLists.2 (rfl : τ'.length = τ'.length))
-    have hgd : (List.allBoolLists τ'.length)[i]?.getD [] = τ' := by
-      rw [← List.getD_eq_getElem?_getD, List.getD_eq_getElem _ _ hi, heq]
-    have hspec := hw τ'.length (Nat.lt_succ_of_le hlen) i hi
-    simpa [List.getD_eq_getElem?_getD, hgd] using
-      hspec (by simpa [List.getD_eq_getElem?_getD, hgd] using hval) x hx hMx
-  · intro hw l hl i hi hval x hx hMx
-    have hlen : ((List.allBoolLists l).getD i []).length = l := by
-      rw [List.getD_eq_getElem _ _ hi]
-      exact List.mem_allBoolLists.1 (List.getElem_mem hi)
-    exact hw _ (hlen.le.trans (Nat.le_of_lt_succ hl)) hval x hx hMx
+  have hstep' : IsSigma X 0 fun p : List Bool × ℕ =>
+      ∀ τ' : List Bool, τ'.length = p.2 →
+        (τ₀ <+: τ' ∧ ∀ y < τ'.length, τ₀.length ≤ y → τ'.getD y false = true →
+          y ∈ X ∧ (blockAt j p.1 (Nat.count (· ∈ X) y)).idxOf true = d) →
+        ∀ x < p.1.length / j, M ≤ x →
+          ¬ Code.AgreesAt (Code.bitAnswers τ') (p.1.length / j) ψ (fun _ => 1) x :=
+    hstep.of_eq fun p => by
+      simp only [← List.mem_allBoolLists, List.forall_mem_iff_getElem]
+      exact forall_congr' fun i => forall_congr' fun hi => by rw [List.getD_eq_getElem _ _ hi]
+  exact (hstep'.forall_le hL).of_eq fun w =>
+    ⟨fun hw τ' hlen => hw τ'.length hlen τ' rfl,
+     fun hw l hl τ' hlen => hw τ' (hlen ▸ hl)⟩
 
 /-- `avoidBlockTree` is Turing reducible to its reservoir `X`. -/
 theorem turingReducible_encodeTree_avoidBlockTree {j : ℕ} (X : Set ℕ)
@@ -362,9 +372,9 @@ theorem exists_no_len_of_finite_avoidBlockTree {j : ℕ} (hj : 1 ≤ j)
   omega
 
 open scoped Classical in
-/-- If no word of length `L * j` lies in `avoidBlockTree`, then every coloring `D : ℕ → Fin j`
-mapping `X` into `S` admits a valid extension `τ'` forcing some `Ψ d` to accept some `x ∈ [M, L)`
-within fuel `L`. -/
+/-- If `X` is infinite (`X.Infinite`) and no word of length `L * j` lies in `avoidBlockTree`,
+then every coloring `D : ℕ → Fin j` mapping `X` into `S` admits a valid extension `τ'` forcing
+some `Ψ d` to accept some `x ∈ [M, L)` within fuel `L`. -/
 theorem witness_of_no_len_avoidBlockTree {j L : ℕ} (hj : 1 ≤ j)
     {X : Set ℕ} (hX : X.Infinite) {S : Finset (Fin j)} {τ : Fin j → List Bool}
     {Ψ : Fin j → Code} {M : ℕ} {D : ℕ → Fin j} (hDS : ∀ y ∈ X, D y ∈ S)
@@ -386,7 +396,8 @@ theorem witness_of_no_len_avoidBlockTree {j L : ℕ} (hj : 1 ≤ j)
       (τ d <+: τ' ∧ ∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true →
         y ∈ X ∧ (blockAt j w (Nat.count (· ∈ X) y)).idxOf true = d.val) →
       ∀ x < L, M ≤ x → ¬ Code.AgreesAt (Code.bitAnswers τ') L (Ψ d) (fun _ => 1) x :=
-    fun hall => hno w hwlen ⟨hblk, htrail, by simpa [hdiv] using hall⟩
+    fun hall => hno w hwlen
+      (mem_avoidBlockTree_iff_blockAt.2 ⟨hblk, htrail, by simpa [hdiv] using hall⟩)
   push Not at hfail
   obtain ⟨d, hdS, τ', hlen, ⟨hpref, hnew⟩, x, hxL, hMx, hag⟩ := hfail
   refine ⟨d, hdS, τ', hpref, fun y hy1 hy2 hy3 => ?_, x, hxL, hMx, hag⟩
@@ -419,16 +430,16 @@ private theorem mem_scottSet_blockFiber {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 
   have hsig : IsSigma Z 0 fun y => y ∈ X ∧ δ (Nat.count (· ∈ X) y) = r.val :=
     (isSigma_zero_mem_iff_turingReducible.2 Set.turingReducible_join_right).and
       (isSigma_zero_iff.2 ⟨_, Primrec.beq.computableIn.comp
-        ((hδ_comp.comp (computableIn_count_of Set.turingReducible_join_right)).pair
+        ((hδ_comp.comp Set.turingReducible_join_right.computableIn_count).pair
           (ComputableIn.const r.val)), fun _ => by simp⟩)
   exact h𝒮.mem_of_turingReducible (h𝒮.join_mem hf𝒮 hX𝒮)
     (isSigma_zero_mem_iff_turingReducible.1 hsig)
 
 open scoped Classical in
-/-- An infinite `avoidBlockTree` over `X ∈ 𝒮` (for a Scott set `𝒮`) yields a color `r ∈ S` and
-an infinite subset `X' ⊆ X` in `𝒮` on which no valid extension of `τ r` makes `Ψ r` accept any
-`x ≥ M`. -/
-theorem exists_partition_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ} (hj : 1 ≤ j)
+/-- An infinite `avoidBlockTree` over an infinite set `X ∈ 𝒮` (`X.Infinite`, for a Scott set `𝒮`)
+yields a color `r ∈ S` and an infinite subset `X' ⊆ X` in `𝒮` on which no valid extension of `τ r`
+makes `Ψ r` accept any `x ≥ M`. -/
+theorem exists_infinite_subset_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ} (hj : 1 ≤ j)
     {𝒮 : Set (Set ℕ)} (h𝒮 : IsScottSet 𝒮) {X : Set ℕ} (hX𝒮 : X ∈ 𝒮) (hX : X.Infinite)
     {S : Finset (Fin j)} {τ : Fin j → List Bool} {Ψ : Fin j → Code} {M : ℕ}
     (hinf : IsInfiniteBinaryTree (avoidBlockTree j X S τ Ψ M)) :
@@ -440,7 +451,7 @@ theorem exists_partition_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ} (hj :
     (turingReducible_encodeTree_avoidBlockTree X S τ Ψ M)
   let δ : ℕ → ℕ := fun i => (List.ofFn fun t : Fin j => f (i * j + t.val)).idxOf true
   have hδ_mem : ∀ i : ℕ, ∃ d ∈ S, δ i = d.val := fun i => by
-    have hw := isPath_iff.1 hf ((i + 1) * j)
+    have hw := mem_avoidBlockTree_iff_blockAt.1 (isPath_iff.1 hf ((i + 1) * j))
     have hwdiv : (Descriptive.Tree.initialSegment f ((i + 1) * j)).length / j = i + 1 := by
       simp [Descriptive.Tree.length_initialSegment, Nat.mul_div_cancel _ (by omega : 0 < j)]
     obtain ⟨d, hdS, hblk⟩ := hw.1 i (by omega)
@@ -456,7 +467,7 @@ theorem exists_partition_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ} (hj :
   refine ⟨r, hrS, part, fun _ h => h.1, mem_scottSet_blockFiber h𝒮 hX𝒮 hf𝒮 r, hrinf,
     fun τ' hpref hnew fuel x hMx hag => ?_⟩
   let L := max (max τ'.length fuel) (x + 1)
-  have hw := isPath_iff.1 hf (L * j)
+  have hw := mem_avoidBlockTree_iff_blockAt.1 (isPath_iff.1 hf (L * j))
   have hwdiv : (Descriptive.Tree.initialSegment f (L * j)).length / j = L := by
     simp [Descriptive.Tree.length_initialSegment, Nat.mul_div_cancel _ (by omega : 0 < j)]
   refine hw.2.2 r hrS τ' (by rw [hwdiv]; omega) ⟨hpref, fun y hy1 hy2 hy3 => ?_⟩

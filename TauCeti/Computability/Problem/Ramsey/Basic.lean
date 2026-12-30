@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Computability.Problem.Reducibility
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
-import Mathlib.Data.List.Sort
 import TauCeti.Combinatorics.Ramsey.Infinite
 import TauCeti.Data.Set.Infinite
 
@@ -27,14 +26,14 @@ computable and strong Weihrauch reductions.
   `f : ℕ → ℕ` (without fixing the bound as part of the input), and solutions are singletons `{i}`
   with infinite fiber `f⁻¹ {i}`.
 * `Problem.rt1` (`RT¹`): the unbounded-color singleton Ramsey problem, sharing instances with
-  `Problem.iphp` and returning infinite homogeneous sets `{n | f n = c}`.
+  `Problem.iphp` and returning infinite subsets of a single fiber `{n | f n = c}`.
 
-For `n = 0` or `k = 0`, `IsColoringSet n k` is empty, so `Problem.rt n k` and `Problem.srt2 k`
-are vacuously total. For all `n, k`, totality follows from the infinite Ramsey theorem
-(`Set.Infinite.exists_infinite_monochromatic_subset_list`) and the infinite pigeonhole principle
-(`Set.Infinite.exists_infinite_fiber_of_mapsTo`). All three singleton problems (`Problem.rt 1 k`,
-`Problem.iphp`, `Problem.rt1`) admit computable solutions and are computably equivalent to
-`Problem.id` (for `k ≥ 1`).
+`Problem.rt n k` has no instances when `n = 0` or `k = 0`, and `Problem.srt2 k` has no instances
+when `k = 0`, so both are vacuously total in those degenerate cases. For all `n, k`, totality
+follows from the infinite Ramsey theorem (`Set.Infinite.exists_infinite_monochromatic_subset_list`)
+and the infinite pigeonhole principle (`Set.Infinite.exists_infinite_fiber_of_mapsTo`). All three
+singleton problems (`Problem.rt 1 k`, `Problem.iphp`, `Problem.rt1`) admit computable solutions
+and are computably equivalent to `Problem.id` (for `k ≥ 1`).
 
 ## Main definitions
 
@@ -157,10 +156,13 @@ theorem IsColoringSet.lt_of_pair_mem {n k : ℕ} {C : Set ℕ} (hC : IsColoringS
 
 /-- Each increasing `n`-tuple receives at most one color in a coded coloring. -/
 theorem IsColoringSet.color_eq {n k : ℕ} {C : Set ℕ} (hC : IsColoringSet n k C)
-    {s : List ℕ} (hs : IsIncreasingTuple n s) {c₁ c₂ : ℕ}
+    {s : List ℕ} {c₁ c₂ : ℕ}
     (h₁ : Nat.pair (Encodable.encode s) c₁ ∈ C) (h₂ : Nat.pair (Encodable.encode s) c₂ ∈ C) :
     c₁ = c₂ := by
-  obtain ⟨c, -, huniq⟩ := hC.2.2.1 s hs
+  obtain ⟨c', l, hl, -, heq⟩ := hC.2.2.2 _ h₁
+  have hpair := Nat.pair_eq_pair.1 heq
+  obtain rfl := Encodable.encode_injective hpair.1
+  obtain ⟨c, -, huniq⟩ := hC.2.2.1 s hl
   exact (huniq c₁ ⟨hC.lt_of_pair_mem h₁, h₁⟩).trans (huniq c₂ ⟨hC.lt_of_pair_mem h₂, h₂⟩).symm
 
 /-- Increasing the allowed color bound preserves `IsColoringSet`. -/
@@ -168,7 +170,7 @@ theorem IsColoringSet.mono {n j k : ℕ} {C : Set ℕ} (hC : IsColoringSet n j C
     IsColoringSet n k C := by
   refine ⟨hC.1, hC.2.1.trans hjk, fun s hs => ?_, fun x hx => ?_⟩
   · obtain ⟨c, ⟨hc, hmem⟩, -⟩ := hC.2.2.1 s hs
-    exact ⟨c, ⟨hc.trans_le hjk, hmem⟩, fun c' ⟨_, hmem'⟩ => hC.color_eq hs hmem' hmem⟩
+    exact ⟨c, ⟨hc.trans_le hjk, hmem⟩, fun c' ⟨_, hmem'⟩ => hC.color_eq hmem' hmem⟩
   · obtain ⟨c, l, hl, hc, heq⟩ := hC.2.2.2 x hx
     exact ⟨c, l, hl, hc.trans_le hjk, heq⟩
 
@@ -177,31 +179,55 @@ theorem IsColoringSet.mono {n j k : ℕ} {C : Set ℕ} (hC : IsColoringSet n j C
 def encodeColoring (n : ℕ) (f : List ℕ → ℕ) : Set ℕ :=
   {x | ∃ s : List ℕ, IsIncreasingTuple n s ∧ x = Nat.pair (Encodable.encode s) (f s)}
 
+/-- Defining equality of `encodeColoring`. -/
+theorem encodeColoring_def (n : ℕ) (f : List ℕ → ℕ) :
+    encodeColoring n f =
+      {x | ∃ s : List ℕ, IsIncreasingTuple n s ∧ x = Nat.pair (Encodable.encode s) (f s)} :=
+  (rfl)
+
 /-- Membership characterization of `encodeColoring`. -/
 theorem mem_encodeColoring_iff {n : ℕ} {f : List ℕ → ℕ} {x : ℕ} :
     x ∈ encodeColoring n f ↔
       ∃ s : List ℕ, IsIncreasingTuple n s ∧ x = Nat.pair (Encodable.encode s) (f s) :=
   Iff.rfl
 
-/-- For a strictly increasing `n`-tuple `s`, the pair `(encode s, c)` belongs to
-`encodeColoring n f` exactly when `c = f s`. -/
+/-- The pair `(encode s, c)` belongs to `encodeColoring n f` exactly when `s` is a strictly
+increasing `n`-tuple and `c = f s`. -/
 @[simp]
-theorem pair_encode_mem_encodeColoring_iff {n : ℕ} {f : List ℕ → ℕ} {s : List ℕ} {c : ℕ}
-    (hs : IsIncreasingTuple n s) :
-    Nat.pair (Encodable.encode s) c ∈ encodeColoring n f ↔ c = f s := by
+theorem pair_encode_mem_encodeColoring_iff {n : ℕ} {f : List ℕ → ℕ} {s : List ℕ} {c : ℕ} :
+    Nat.pair (Encodable.encode s) c ∈ encodeColoring n f ↔ IsIncreasingTuple n s ∧ c = f s := by
   constructor
-  · rintro ⟨t, -, heq⟩
+  · rintro ⟨t, ht, heq⟩
     have hpair := Nat.pair_eq_pair.1 heq
     obtain rfl := Encodable.encode_injective hpair.1
-    exact hpair.2
-  · rintro rfl
+    exact ⟨ht, hpair.2⟩
+  · rintro ⟨hs, rfl⟩
     exact ⟨s, hs, rfl⟩
 
-/-- Any function assigning colors `< k` to increasing `n`-tuples encodes a `k`-coloring of
-`[ℕ]^n`. -/
-theorem isColoringSet_encodeColoring {n k : ℕ} {f : List ℕ → ℕ} (hn : 1 ≤ n) (hk : 1 ≤ k)
+/-- Two canonical encodings agree exactly when the underlying coloring functions agree on all
+strictly increasing `n`-tuples. -/
+theorem encodeColoring_eq_iff {n : ℕ} {f g : List ℕ → ℕ} :
+    encodeColoring n f = encodeColoring n g ↔
+      ∀ s : List ℕ, IsIncreasingTuple n s → f s = g s := by
+  constructor
+  · intro h s hs
+    have hmem : Nat.pair (Encodable.encode s) (f s) ∈ encodeColoring n g := by
+      rw [← h, pair_encode_mem_encodeColoring_iff]; exact ⟨hs, rfl⟩
+    exact (pair_encode_mem_encodeColoring_iff.1 hmem).2
+  · intro h
+    ext x
+    simp only [mem_encodeColoring_iff]
+    exact exists_congr fun s => and_congr_right fun hs => by rw [h s hs]
+
+/-- Any function assigning colors `< k` to increasing `n`-tuples (with `n ≥ 1`) encodes a
+`k`-coloring of `[ℕ]^n`; positivity `k ≥ 1` follows from the color bound on `List.range n`. -/
+theorem isColoringSet_encodeColoring {n k : ℕ} {f : List ℕ → ℕ} (hn : 1 ≤ n)
     (hf : ∀ s : List ℕ, IsIncreasingTuple n s → f s < k) :
     IsColoringSet n k (encodeColoring n f) := by
+  have hk : 1 ≤ k := by
+    have hrange : IsIncreasingTuple n (List.range n) := ⟨List.length_range, List.pairwise_lt_range⟩
+    have := hf (List.range n) hrange
+    omega
   refine ⟨hn, hk, fun s hs =>
     ⟨f s, ⟨hf s hs, by simp [hs]⟩, fun c ⟨_, hc⟩ => by simpa [hs] using hc⟩,
     fun x hx => ?_⟩
@@ -225,7 +251,7 @@ theorem IsColoringSet.exists_eq_encodeColoring {n k : ℕ} {C : Set ℕ} (hC : I
       obtain ⟨c, s, hs, -, rfl⟩ := hC.2.2.2 x hx
       refine ⟨s, hs, ?_⟩
       have hspec := (hcol s hs).choose_spec.2
-      rw [hC.color_eq hs hx hspec]
+      rw [hC.color_eq hx hspec]
       simp [f, hs]
     · rintro ⟨s, hs, rfl⟩
       simpa [f, hs] using (hcol s hs).choose_spec.2
@@ -243,7 +269,7 @@ theorem IsColoringSet.exists_infinite_fiber {k : ℕ} {C : Set ℕ} (hC : IsColo
       {x ∈ Set.univ | f [x] = c} :=
     Set.ext fun x => by
       simp only [Set.mem_ofPred_eq, Set.mem_univ, true_and,
-        pair_encode_mem_encodeColoring_iff (isIncreasingTuple_singleton x), eq_comm]
+        pair_encode_mem_encodeColoring_iff, isIncreasingTuple_singleton, eq_comm]
   exact heq ▸ hinf
 
 /-- `H` is an **infinite homogeneous set** for the coded `n`-tuple coloring `C` when `H` is infinite
@@ -280,8 +306,8 @@ theorem isHomogeneousFor_one_encodeColoring_iff {H : Set ℕ} {f : ℕ → ℕ} 
     IsHomogeneousFor 1 H (encodeColoring 1 (fun s => f (s.headD 0))) ↔
       H.Infinite ∧ ∃ c : ℕ, ∀ x ∈ H, f x = c := by
   rw [isHomogeneousFor_one_iff]
-  simp only [pair_encode_mem_encodeColoring_iff (isIncreasingTuple_singleton _), List.headD_cons,
-    eq_comm (b := f _)]
+  simp only [pair_encode_mem_encodeColoring_iff, isIncreasingTuple_singleton, true_and,
+    List.headD_cons, eq_comm (b := f _)]
 
 /-- `C : Set ℕ` codes a **stable `k`-coloring of `[ℕ]^2`**: it is a `k`-coloring of pairs and
 for every `x` the color `c(x, y)` stabilizes for sufficiently large `y`. -/
@@ -333,10 +359,10 @@ theorem rt_isTotal (n k : ℕ) : (rt n k).IsTotal := by
   obtain ⟨c, H, -, hH, hmono⟩ :=
     Set.infinite_univ.exists_infinite_monochromatic_subset_list n χ
   refine ⟨H, mem_solutions_rt.2 ⟨hC, hH, c.val, fun s hs hmem => ?_⟩⟩
-  rw [pair_encode_mem_encodeColoring_iff hs]
+  rw [pair_encode_mem_encodeColoring_iff]
   have hs' := isIncreasingTuple_iff_sortedLT.1 hs
   have hχ := hmono s hs'.2 hs'.1 (fun x hx => hmem x hx)
-  simpa [χ, hs] using (congrArg Fin.val hχ).symm
+  exact ⟨hs, by simpa [χ, hs] using (congrArg Fin.val hχ).symm⟩
 
 /-- **Stable Ramsey's theorem for pairs** `SRT²_k` as an instance–solution problem: instances are
 stable coded `k`-colorings of `[ℕ]^2`, and solutions are infinite homogeneous sets. -/
@@ -388,13 +414,37 @@ theorem singleton_mem_solutions_iphp {f : ℕ → ℕ} {i : ℕ} :
       (∃ k : ℕ, ∀ n, f n < k) ∧ {n | f n = i}.Infinite := by
   simp [mem_solutions_iphp, encodeNatPath_injective.eq_iff]
 
-/-- The infinitary pigeonhole principle `IPHP` is total. -/
-theorem iphp_isTotal : iphp.IsTotal := by
-  refine isTotal_iff.2 fun X hX => ?_
-  obtain ⟨f, ⟨k, hf⟩, rfl⟩ := mem_instances_iphp.1 hX
+private theorem exists_infinite_fiber_of_bdd {f : ℕ → ℕ} (hf : ∃ k : ℕ, ∀ n, f n < k) :
+    ∃ c : ℕ, {n | f n = c}.Infinite := by
+  obtain ⟨k, hk⟩ := hf
   obtain ⟨c, -, hinf⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo
-    (f := f) (T := Set.Iio k) (fun n _ => hf n) (Set.finite_lt_nat k)
-  exact ⟨{c}, singleton_mem_solutions_iphp.2 ⟨⟨k, hf⟩, by simpa using hinf⟩⟩
+    (f := f) (T := Set.Iio k) (fun n _ => hk n) (Set.finite_lt_nat k)
+  exact ⟨c, by simpa using hinf⟩
+
+/-- `RT¹_k` admits computable solutions for every `k : ℕ`. -/
+theorem rt1_admitsComputableSolutions (k : ℕ) : (rt 1 k).AdmitsComputableSolutions := by
+  refine admitsComputableSolutions_iff.2 fun C hC => ?_
+  rw [mem_instances_rt] at hC
+  obtain ⟨c, -, hHinf⟩ := hC.exists_infinite_fiber
+  let H : Set ℕ := {x | Nat.pair (Encodable.encode [x]) c ∈ C}
+  have hhom : IsHomogeneousFor 1 H C := isHomogeneousFor_one_iff.2 ⟨hHinf, c, fun _ hx => hx⟩
+  have hmap : Primrec fun x : ℕ => Nat.pair (Encodable.encode [x]) c :=
+    Primrec₂.natPair.comp (Primrec.encode.comp (Primrec.list_cons.comp Primrec.id
+      (Primrec.const []))) (Primrec.const c)
+  exact ⟨H, mem_solutions_rt.2 ⟨hC, hhom⟩, C.oracle_preimage_turingReducible hmap.to_comp⟩
+
+/-- `IPHP` admits computable solutions, because every solution is a singleton. -/
+theorem iphp_admitsComputableSolutions : iphp.AdmitsComputableSolutions := by
+  refine admitsComputableSolutions_iff.2 fun X hX => ?_
+  obtain ⟨f, hf, rfl⟩ := mem_instances_iphp.1 hX
+  obtain ⟨c, hinf⟩ := exists_infinite_fiber_of_bdd hf
+  have hcomp : ComputablePred (· ∈ ({c} : Set ℕ)) :=
+    (Primrec.eq.comp Primrec.id (Primrec.const c)).computablePred
+  exact ⟨{c}, singleton_mem_solutions_iphp.2 ⟨hf, hinf⟩, hcomp.oracle_turingReducible _⟩
+
+/-- The infinitary pigeonhole principle `IPHP` is total. -/
+theorem iphp_isTotal : iphp.IsTotal :=
+  iphp_admitsComputableSolutions.isTotal
 
 /-- **Unbounded-color singleton Ramsey's theorem** `RT¹` as an instance–solution problem: instances
 are graphs `encodeNatPath f` of bounded-range functions `f : ℕ → ℕ` (without fixing the bound as
@@ -424,64 +474,26 @@ theorem mem_solutions_rt1_encodeNatPath {f : ℕ → ℕ} {H : Set ℕ} :
       (∃ k : ℕ, ∀ n, f n < k) ∧ H.Infinite ∧ ∃ c : ℕ, ∀ n ∈ H, f n = c := by
   simp [mem_solutions_rt1, encodeNatPath_injective.eq_iff]
 
-/-- Unbounded-color singleton Ramsey's theorem `RT¹` is total. -/
-theorem rt1_isTotal : rt1.IsTotal := by
-  refine isTotal_iff.2 fun X hX => ?_
-  obtain ⟨f, ⟨k, hf⟩, rfl⟩ := mem_instances_rt1.1 hX
-  obtain ⟨c, -, hinf⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo
-    (f := f) (T := Set.Iio k) (fun n _ => hf n) (Set.finite_lt_nat k)
-  exact ⟨{n | f n = c},
-    mem_solutions_rt1_encodeNatPath.2 ⟨⟨k, hf⟩, by simpa using hinf, c, fun _ h => h⟩⟩
-
-/-! ### Computable solutions for singleton problems -/
-
-/-- `RT¹_k` admits computable solutions for every `k : ℕ`. -/
-theorem rt1_admitsComputableSolutions (k : ℕ) : (rt 1 k).AdmitsComputableSolutions := by
-  refine admitsComputableSolutions_iff.2 fun C hC => ?_
-  rw [mem_instances_rt] at hC
-  obtain ⟨c, -, hHinf⟩ := hC.exists_infinite_fiber
-  let H : Set ℕ := {x | Nat.pair (Encodable.encode [x]) c ∈ C}
-  have hhom : IsHomogeneousFor 1 H C := isHomogeneousFor_one_iff.2 ⟨hHinf, c, fun _ hx => hx⟩
-  have hmap : Primrec fun x : ℕ => Nat.pair (Encodable.encode [x]) c :=
-    Primrec₂.natPair.comp (Primrec.encode.comp (Primrec.list_cons.comp Primrec.id
-      (Primrec.const []))) (Primrec.const c)
-  exact ⟨H, mem_solutions_rt.2 ⟨hC, hhom⟩, C.oracle_preimage_turingReducible hmap.to_comp⟩
-
-/-- `IPHP` admits computable solutions, because every solution is a singleton. -/
-theorem iphp_admitsComputableSolutions : iphp.AdmitsComputableSolutions := by
-  refine admitsComputableSolutions_iff.2 fun X hX => ?_
-  obtain ⟨f, hf, rfl⟩ := mem_instances_iphp.1 hX
-  obtain ⟨c, -, hinf⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo
-    (f := f) (T := Set.Iio hf.choose) (fun n _ => hf.choose_spec n) (Set.finite_lt_nat hf.choose)
-  have hcomp : ComputablePred (· ∈ ({c} : Set ℕ)) :=
-    (Primrec.eq.comp Primrec.id (Primrec.const c)).computablePred
-  exact ⟨{c}, singleton_mem_solutions_iphp.2 ⟨hf, by simpa using hinf⟩,
-    hcomp.oracle_turingReducible _⟩
-
 /-- `RT¹` admits computable solutions. -/
 theorem rt1_unbounded_admitsComputableSolutions : rt1.AdmitsComputableSolutions := by
   refine admitsComputableSolutions_iff.2 fun X hX => ?_
   obtain ⟨f, hf, rfl⟩ := mem_instances_rt1.1 hX
-  obtain ⟨c, -, hinf⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo
-    (f := f) (T := Set.Iio hf.choose) (fun n _ => hf.choose_spec n) (Set.finite_lt_nat hf.choose)
+  obtain ⟨c, hinf⟩ := exists_infinite_fiber_of_bdd hf
   let H : Set ℕ := {n | f n = c}
   have hmap : Primrec fun n : ℕ => Nat.pair n c :=
     Primrec₂.natPair.comp Primrec.id (Primrec.const c)
   have hpre : (fun n : ℕ => Nat.pair n c) ⁻¹' encodeNatPath f = H :=
     Set.ext fun n => by simp [H, pair_mem_encodeNatPath_iff]
-  exact ⟨H, mem_solutions_rt1_encodeNatPath.2 ⟨hf, by simpa using hinf, c, fun _ h => h⟩,
+  exact ⟨H, mem_solutions_rt1_encodeNatPath.2 ⟨hf, hinf, c, fun _ h => h⟩,
     hpre ▸ (encodeNatPath f).oracle_preimage_turingReducible hmap.to_comp⟩
+
+/-- Unbounded-color singleton Ramsey's theorem `RT¹` is total. -/
+theorem rt1_isTotal : rt1.IsTotal :=
+  rt1_unbounded_admitsComputableSolutions.isTotal
 
 end Problem
 
 /-! ### Basic reductions among Ramsey and pigeonhole problems -/
-
-/-- Any problem possessing a computable instance lies computably above `Problem.id`. -/
-theorem id_computableReducible_of_exists_computable {P : Problem}
-    (h : ∃ X ∈ P.instances, ComputablePred (· ∈ X)) : Problem.id ≤_c P := by
-  obtain ⟨X₀, hX₀, hcomp⟩ := h
-  exact computableReducible_iff.2 fun A _ => ⟨X₀, hX₀, hcomp.oracle_turingReducible _,
-    fun Y' _ => ⟨A, Problem.mem_solutions_id.2 rfl, Set.turingReducible_join_left⟩⟩
 
 /-- Increasing the color bound yields a strong Weihrauch reduction `RT^n_j ≤_sW RT^n_k`. -/
 theorem rt_strongWeihrauchReducible_of_le {n j k : ℕ} (hjk : j ≤ k) :
@@ -506,7 +518,7 @@ theorem rt1_computableEquivalent_id {k : ℕ} (hk : 1 ≤ k) : Problem.rt 1 k �
     (Problem.rt1_admitsComputableSolutions k),
     id_computableReducible_of_exists_computable
       ⟨encodeColoring 1 (fun _ => 0),
-        Problem.mem_instances_rt.2 (isColoringSet_encodeColoring le_rfl hk (fun _ _ => by omega)),
+        Problem.mem_instances_rt.2 (isColoringSet_encodeColoring le_rfl (fun _ _ => by omega)),
         ?_⟩⟩
   have hpred : PrimrecPred fun x : ℕ =>
       x.unpair.2 = 0 ∧ (Encodable.decode₂ (List ℕ) x.unpair.1).map List.length = some 1 :=
@@ -522,10 +534,8 @@ theorem rt1_computableEquivalent_id {k : ℕ} (hk : 1 ≤ k) : Problem.rt 1 k �
     refine ⟨[a], ⟨a, rfl⟩, ?_⟩
     rw [Encodable.decode₂_eq_some.1 hl, ← h0, Nat.pair_unpair]
   · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
-    refine ⟨by simp, ?_⟩
-    rw [show (Nat.pair (Encodable.encode [a]) 0).unpair.1 = Encodable.encode [a] by simp,
-      Encodable.decode₂_encode]
-    rfl
+    simp only [Nat.unpair_pair, Encodable.decode₂_encode, Option.map_some, List.length_singleton,
+      and_self]
 
 /-- `IPHP` is computably equivalent to `Problem.id`. -/
 theorem iphp_computableEquivalent_id : Problem.iphp ≡_c Problem.id := by
@@ -538,11 +548,12 @@ theorem iphp_computableEquivalent_id : Problem.iphp ≡_c Problem.id := by
     Primrec.eq.comp (Primrec.snd.comp Primrec.unpair) (Primrec.const 0)
   exact hpred.computablePred.of_eq fun x => by simp [mem_encodeNatPath_iff, eq_comm]
 
-/-- `RT¹_k` is computably reducible to `RT¹_j` for all `j, k ≥ 1`
+/-- `RT¹_k` is computably reducible to `RT¹_j` for all `j ≥ 1` and all `k`
 (Dzhafarov–Mummert, Proposition 4.2.10). -/
-theorem rt1_computableReducible {j k : ℕ} (hj : 1 ≤ j) (hk : 1 ≤ k) :
+theorem rt1_computableReducible {j k : ℕ} (hj : 1 ≤ j) :
     Problem.rt 1 k ≤_c Problem.rt 1 j :=
-  (rt1_computableEquivalent_id hk).1.trans (rt1_computableEquivalent_id hj).2
+  (admitsComputableSolutions_iff_computableReducible_id.1
+    (Problem.rt1_admitsComputableSolutions k)).trans (rt1_computableEquivalent_id hj).2
 
 /-- `RT¹_k` is computably equivalent to `IPHP` for every `k ≥ 1`. -/
 theorem rt1_computableEquivalent_iphp {k : ℕ} (hk : 1 ≤ k) : Problem.rt 1 k ≡_c Problem.iphp :=
