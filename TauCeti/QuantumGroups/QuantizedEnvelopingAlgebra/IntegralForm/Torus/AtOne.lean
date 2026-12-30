@@ -320,6 +320,38 @@ theorem ext_character [Module.Free ℤ Y] {x y : ToralAtOne K Y R}
     rw [← hb, Module.Basis.linearCombination_repr]
   rw [hx, map_sub, h, sub_self]
 
+include hR in
+/-- At `v = 1`, multiplying a toral binomial by `m!` gives the falling factorial of
+`[e_y; 0 choose 1] + c`. -/
+theorem factorial_smul_binomial (y : Y) (c : ℤ) (m : ℕ) :
+    m.factorial • binomial K R y c m =
+      Polynomial.aeval (binomial K R y 0 1 + c) (descPochhammer ℤ m) := by
+  -- The identity involves only the multiples of one coweight.
+  have h : m.factorial • binomial K R (1 : ℤ) c m =
+      Polynomial.aeval (binomial K R (1 : ℤ) 0 1 + c) (descPochhammer ℤ m) := by
+    apply ext_character hR
+    intro s
+    have hc := Polynomial.aeval_algHom_apply ((character (K := K) hR s).restrictScalars ℤ)
+      (binomial K R (1 : ℤ) 0 1 + c) (descPochhammer ℤ m)
+    have hχc : character (K := K) hR s (c : ToralAtOne K ℤ R) = (c : R) :=
+      map_intCast (character (K := K) hR s) c
+    simp only [AlgHom.restrictScalars_apply, map_add, hχc, character_binomial,
+      add_zero, Ring.choose_one_right, ← Int.cast_add] at hc
+    rw [← hc, map_nsmul, character_binomial]
+    have hcast := Polynomial.aeval_algHom_apply (Int.castRingHom R).toIntAlgHom
+      (s 1 + c) (descPochhammer ℤ m)
+    simp only [RingHom.toIntAlgHom_apply, Int.coe_castRingHom] at hcast
+    rw [hcast, Polynomial.aeval_eq_smeval, Ring.descPochhammer_eq_factorial_smul_choose]
+    exact (map_nsmul (Int.castRingHom R) _ _).symm
+  let f := map K (R := R) (zmultiplesHom Y y)
+  have hf := Polynomial.aeval_algHom_apply (f.restrictScalars ℤ)
+    (binomial K R (1 : ℤ) 0 1 + c) (descPochhammer ℤ m)
+  have hfc : f (c : ToralAtOne K ℤ R) = (c : ToralAtOne K Y R) := map_intCast f c
+  have hf₁ (c : ℤ) (n : ℕ) : f (binomial K R (1 : ℤ) c n) = binomial K R y c n := by
+    simp [f]
+  simp only [AlgHom.restrictScalars_apply, map_add, hfc, hf₁] at hf
+  rw [hf, ← h, map_nsmul, hf₁]
+
 /-! ### Binomials in a power of `v` -/
 
 include hR in
