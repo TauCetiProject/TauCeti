@@ -25,8 +25,8 @@ of the space of automorphic forms.
 
 ## Main definitions
 
-* `TauCeti.AdelicPoints.heckeCharacterComp`: the smooth character `η ∘ χ` in the coordinates for
-  automorphic forms, as a homomorphism in the Hecke character `η`.
+* `GroupLike.heckeCharacterComp`: the smooth character `η ∘ χ` in the coordinates for automorphic
+  forms, as a homomorphism in the Hecke character `η`.
 
 ## Main results
 
@@ -60,7 +60,7 @@ variable {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
 
 /-- **The character `η ∘ χ` of `G(𝔸_K)`** for a character `χ : G → 𝔾ₘ` over `K` and a Hecke
 character `η`, in the coordinates for automorphic forms. It is multiplicative in `η`. -/
-def heckeCharacterComp (χ : GroupLike K H) :
+def _root_.GroupLike.heckeCharacterComp (χ : GroupLike K H) :
     HeckeCharacter K →* adelicSmoothFunctions.smoothCharacters (infinitePointsModel K H)
       (∀ w, InfiniteLocalPoints K H w) (FiniteAdelicPoints (𝓞 K) K H) where
   toFun η :=
@@ -75,26 +75,26 @@ def heckeCharacterComp (χ : GroupLike K H) :
   map_mul' _ _ := Subtype.ext <| MonoidHom.ext fun _ ↦ rfl
 
 @[simp]
-theorem heckeCharacterComp_apply (χ : GroupLike K H) (η : HeckeCharacter K)
+theorem _root_.GroupLike.heckeCharacterComp_apply (χ : GroupLike K H) (η : HeckeCharacter K)
     (p : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) :
-    (heckeCharacterComp χ η).val p =
+    (χ.heckeCharacterComp η).val p =
       η (χ.characterValue (AdeleRing (𝓞 K) K)
         ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p) : IdeleGroup (𝓞 K) K) :=
   (rfl)
 
 /-- The character `η ∘ χ` is trivial on the rational points. -/
-theorem rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp (χ : GroupLike K H)
-    (η : HeckeCharacter K) :
-    rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H ≤ (heckeCharacterComp χ η).val.ker := by
+theorem _root_.GroupLike.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp
+    (χ : GroupLike K H) (η : HeckeCharacter K) :
+    rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H ≤ (χ.heckeCharacterComp η).val.ker := by
   intro g hg
   rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hg
   obtain ⟨_, ⟨γ, rfl⟩, rfl⟩ := hg
   -- `χ(γ)` is a principal idele, whose idele class is trivial
   have h : (χ.characterValue (AdeleRing (𝓞 K) K) (diagonal (𝓞 K) K H γ) : IdeleGroup (𝓞 K) K) ∈
-      IdeleGroup.principalSubgroup (𝓞 K) K := by
-    rw [diagonal_eq_mapValue, GroupLike.characterValue_mapValue]
-    exact ⟨_, rfl⟩
-  rw [MonoidHom.mem_ker, heckeCharacterComp_apply, ContinuousMulEquiv.symm_apply_apply,
+      IdeleGroup.principalSubgroup (𝓞 K) K :=
+    (IdeleGroup.mem_principalSubgroup_iff _ _ _).2
+      ⟨γ.ofConv χ, by rw [GroupLike.val_characterValue, diagonal_apply_apply]⟩
+  rw [MonoidHom.mem_ker, GroupLike.heckeCharacterComp_apply, ContinuousMulEquiv.symm_apply_apply,
     (QuotientGroup.eq_one_iff _).2 h, map_one]
 
 end
@@ -108,7 +108,7 @@ variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
 
 /-- The character `η ∘ χ` has moderate growth. -/
 theorem hasModerateGrowth_heckeCharacterComp :
-    HasModerateGrowth d.height fun p ↦ ((heckeCharacterComp χ η).val p : ℂ) := by
+    HasModerateGrowth d.height fun p ↦ ((χ.heckeCharacterComp η).val p : ℂ) := by
   have h₀ x := zero_le_one.trans (d.one_le_height x)
   -- the idele norm of the value of a rational character has moderate growth
   have key (ψ : GroupLike K H) : HasModerateGrowth d.height fun p ↦
@@ -119,18 +119,20 @@ theorem hasModerateGrowth_heckeCharacterComp :
         hasModerateGrowth_ideleNorm_characterValue d.embedding.surjective ψ
   rcases le_total 0 η.shift with hη | hη
   · refine ((key χ).rpow_const h₀ hη).of_norm_le fun p ↦ ?_
-    rw [heckeCharacterComp_apply, HeckeCharacter.norm_apply_eq_rpow_shift, ideleClassNorm_mk]
+    rw [GroupLike.heckeCharacterComp_apply, HeckeCharacter.norm_apply_eq_rpow_shift,
+      ideleClassNorm_mk]
     exact Real.le_norm_self _
   · refine ((key χ⁻¹).rpow_const h₀ (neg_nonneg.2 hη)).of_norm_le fun p ↦ ?_
-    rw [heckeCharacterComp_apply, HeckeCharacter.norm_apply_eq_rpow_shift, ideleClassNorm_mk]
+    rw [GroupLike.heckeCharacterComp_apply, HeckeCharacter.norm_apply_eq_rpow_shift,
+      ideleClassNorm_mk]
     simp [GroupLike.characterValue_inv, Real.inv_rpow, Real.rpow_neg, le_abs_self]
 
 /-- **A Hecke character composed with a rational character of `G` is an automorphic form.** -/
 theorem characterUnit_heckeCharacterComp_mem_automorphicForms :
-    (adelicSmoothFunctions.characterUnit (heckeCharacterComp χ η) :
+    (adelicSmoothFunctions.characterUnit (χ.heckeCharacterComp η) :
       smoothFunctions K H) ∈ d.automorphicForms :=
   mem_automorphicForms.2 <| adelicSmoothFunctions.isAutomorphicForm_characterUnit_iff.2
-    ⟨rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp χ η,
+    ⟨χ.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp η,
       d.hasModerateGrowth_heckeCharacterComp χ η⟩
 
 variable {d χ η} in
@@ -138,22 +140,22 @@ variable {d χ η} in
 @[simp]
 theorem mulCharacter_heckeCharacterComp_mem_automorphicForms_iff
     {f : smoothFunctions K H} :
-    adelicSmoothFunctions.mulCharacter (heckeCharacterComp χ η) f ∈ d.automorphicForms ↔
+    adelicSmoothFunctions.mulCharacter (χ.heckeCharacterComp η) f ∈ d.automorphicForms ↔
       f ∈ d.automorphicForms := by
   rw [mem_automorphicForms, mem_automorphicForms]
   refine adelicSmoothFunctions.isAutomorphicForm_mulCharacter_iff
     (fun x ↦ zero_le_one.trans (d.one_le_height x))
-    (rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp χ η)
+    (χ.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp η)
     (d.hasModerateGrowth_heckeCharacterComp χ η) ?_
   simpa using d.hasModerateGrowth_heckeCharacterComp χ η⁻¹
 
 /-- Multiplication by `η ∘ χ` maps the space of automorphic forms onto itself. -/
 theorem map_mulCharacter_heckeCharacterComp_automorphicForms :
     d.automorphicForms.map (adelicSmoothFunctions.mulCharacter
-      (heckeCharacterComp χ η)).toLinearMap = d.automorphicForms := by
+      (χ.heckeCharacterComp η)).toLinearMap = d.automorphicForms := by
   rw [automorphicForms_def]
   exact adelicSmoothFunctions.map_mulCharacter_automorphicForms
-    (rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp χ η)
+    (χ.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp η)
     (d.hasModerateGrowth_heckeCharacterComp χ η)
     (by simpa using d.hasModerateGrowth_heckeCharacterComp χ η⁻¹)
 

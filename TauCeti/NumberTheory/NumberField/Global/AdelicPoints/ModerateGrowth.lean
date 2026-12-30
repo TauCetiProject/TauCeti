@@ -42,8 +42,8 @@ theorem hasModerateGrowth_adelicTupleHeight_apply (hφ : Function.Surjective φ)
 /-- A closed immersion gives a height controlling the height of any representation. -/
 theorem hasModerateGrowth_height (hφ : Function.Surjective φ)
     (ψ : coordinateHopfAlgebra K m →ₐc[K] H) : HasModerateGrowth (height φ) (height ψ) := by
-  simpa only [← entriesAndInv_pointsMulEquiv_mapDomain, ← height_eq_adelicTupleHeight] using
-    hasModerateGrowth_adelicTupleHeight_apply hφ (entryFamily ψ)
+  refine (hasModerateGrowth_adelicTupleHeight_apply hφ (entryFamily ψ)).of_norm_le fun x ↦ ?_
+  rw [height_eq_adelicTupleHeight, entriesAndInv_pointsMulEquiv_mapDomain]
 
 /-- **The norm of a rational character has moderate growth**, for the height of a closed
 immersion. -/

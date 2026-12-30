@@ -24,7 +24,7 @@ The auxiliary choices are an `AutomorphicData`. The forms are the space
 `adelicSmoothFunctions.automorphicForms` for the Lie group `∏_w G(K_w)`, the finite adelic points,
 the rational diagonal and `K_∞`. They are written on the product
 `∏_w G(K_w) × G(𝔸_{K,f})`, where the infinite variable can be differentiated;
-`mem_automorphicForms_iff` is the definition read on `G(𝔸_K)` itself.
+`mem_automorphicForms_iff_adelicPoints` is the definition read on `G(𝔸_K)` itself.
 
 The space does not depend on the closed immersion or on the integral model, and it changes by a
 right translation when the maximal compact subgroups are conjugated. The normalizer of `K_∞`, in
@@ -43,7 +43,8 @@ No reductivity is assumed; the classical theory is the case of a reductive group
 
 ## Main results
 
-* `TauCeti.AdelicPoints.AutomorphicData.mem_automorphicForms_iff`: the conditions on `G(𝔸_K)`.
+* `TauCeti.AdelicPoints.AutomorphicData.mem_automorphicForms_iff_adelicPoints`: the conditions on
+  `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.AutomorphicData.automorphicForms_eq`: the space depends only on the maximal
   compact subgroups.
 * `TauCeti.AdelicPoints.AutomorphicData.map_rightTranslate_automorphicForms`: right translation
@@ -111,7 +112,7 @@ theorem mem_automorphicForms :
 automorphic form if and only if it is invariant under left translation by the rational points,
 finite under `K_∞` and under the centre of the enveloping algebra, and of moderate growth for the
 height of the closed immersion on `G(𝔸_K)`. -/
-theorem mem_automorphicForms_iff :
+theorem mem_automorphicForms_iff_adelicPoints :
     f ∈ d.automorphicForms ↔
       (∀ (γ : WithConv (H →ₐ[K] K)) (x : AdelicPoints (𝓞 K) K H),
         f.val (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H (diagonal (𝓞 K) K H γ * x)) =

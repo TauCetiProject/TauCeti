@@ -403,13 +403,14 @@ theorem isAutomorphicForm_characterUnit_iff {χ : smoothCharacters I G D} :
   have h1 : (characterUnit χ : adelicSmoothFunctions I G D) = mulCharacter χ 1 := by
     rw [mulCharacter_eq_mul, mul_one]
   constructor
-  · refine fun hf ↦ ⟨fun γ hγ ↦ MonoidHom.mem_ker.2 (Units.ext ?_), hf.growth⟩
+  · refine fun hf ↦ ⟨fun γ hγ ↦ MonoidHom.mem_ker.2 (Units.ext ?_),
+      hf.growth.of_norm_le fun p ↦ by simp⟩
     simpa using mem_leftInvariant_iff.1 hf.left γ hγ 1
   · rintro ⟨hΓ, hχ⟩
     have one := IsAutomorphicForm.one (I := I) (D := D) (Γ := Γ) (K := K) (height := height)
     refine ⟨h1 ▸ (mulCharacter_mem_leftInvariant_iff hΓ).2 one.left,
       h1 ▸ (isGFinite_mulCharacter_iff _ χ).2 one.compactFinite,
-      h1 ▸ (isCenterFinite_mulCharacter_iff χ).2 one.centerFinite, hχ⟩
+      h1 ▸ (isCenterFinite_mulCharacter_iff χ).2 one.centerFinite, hχ.of_norm_le fun p ↦ by simp⟩
 
 end AutomorphicForm
 
@@ -437,27 +438,21 @@ finite-dimensional real Lie group `G` and a nonarchimedean group `D`. -/
 theorem mem_smoothCharacters_iff_continuous [FiniteDimensional ℝ E] [LieGroup I ∞ G]
     [NonarchimedeanGroup D] {χ : G × D →* ℂˣ} :
     χ ∈ smoothCharacters I G D ↔ Continuous χ := by
+  refine ⟨fun h ↦ Units.isEmbedding_val₀.continuous_iff.2
+    (adelicSmoothFunctions.continuous ⟨_, mem_smoothCharacters.1 h⟩), fun h ↦ ?_⟩
   have hval (x : G) (t : D) : χ (x, t) = χ (x, 1) * χ (1, t) := by simp [← map_mul]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨J, hJ⟩ := mem_iff.1 (mem_smoothCharacters.1 h)
-    have hinf : Continuous fun x : G ↦ χ (x, 1) :=
-      Units.isEmbedding_val₀.continuous_iff.2 ((mem_level_iff.1 hJ).1 1).continuous
-    have hfin : Continuous (finitePart ⟨χ, h⟩) :=
-      (isSmoothCharacter_iff_isLocallyConstant.1 (isSmoothCharacter_finitePart ⟨χ, h⟩)).continuous
-    exact ((hinf.comp continuous_fst).mul (hfin.comp continuous_snd)).congr fun p ↦
-      (hval p.1 p.2).symm
-  · -- the finite part has open kernel, and the infinite part is a smooth homomorphism of Lie groups
-    let f : D →ₜ* ℂˣ := ⟨χ.comp (MonoidHom.inr G D), h.comp (.prodMk_right 1)⟩
-    have hinf : ContMDiff I 𝓘(ℝ, ℂ) ∞ (χ.comp (MonoidHom.inl G D)) :=
-      Lie.contMDiff_of_continuous_monoidHom _ (h.comp (.prodMk_left 1))
-    refine mem_smoothCharacters.2 (mem_iff.2 ⟨⟨f.ker, isSmoothCharacter_iff.1 f.isSmoothCharacter⟩,
-      mem_level_iff.2 ⟨fun t ↦ ?_, fun x u hu ↦ mem_rightTranslationStabilizer.2 fun t ↦ ?_⟩⟩)
-    · refine ((Units.contMDiff_val.comp hinf).mul
-        (contMDiff_const (c := (χ (1, t) : ℂ)))).congr fun x ↦ ?_
-      rw [hval x t]
-      simp
-    · have hu : χ (1, u) = 1 := MonoidHom.mem_ker.1 hu
-      rw [show (x, t * u) = (x, t) * (1, u) by simp, map_mul, hu, mul_one]
+  -- the finite part has open kernel, and the infinite part is a smooth homomorphism of Lie groups
+  let f : D →ₜ* ℂˣ := ⟨χ.comp (MonoidHom.inr G D), h.comp (.prodMk_right 1)⟩
+  have hinf : ContMDiff I 𝓘(ℝ, ℂ) ∞ (χ.comp (MonoidHom.inl G D)) :=
+    Lie.contMDiff_of_continuous_monoidHom _ (h.comp (.prodMk_left 1))
+  refine mem_smoothCharacters.2 (mem_iff.2 ⟨⟨f.ker, isSmoothCharacter_iff.1 f.isSmoothCharacter⟩,
+    mem_level_iff.2 ⟨fun t ↦ ?_, fun x u hu ↦ mem_rightTranslationStabilizer.2 fun t ↦ ?_⟩⟩)
+  · refine ((Units.contMDiff_val.comp hinf).mul
+      (contMDiff_const (c := (χ (1, t) : ℂ)))).congr fun x ↦ ?_
+    rw [hval x t]
+    simp
+  · have hu : χ (1, u) = 1 := MonoidHom.mem_ker.1 hu
+    rw [show (x, t * u) = (x, t) * (1, u) by simp, map_mul, hu, mul_one]
 
 section Twist
 

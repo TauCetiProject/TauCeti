@@ -132,8 +132,9 @@ theorem comp (hf : HasModerateGrowth H f)
 /-- Moderate growth can be tested after composing the height and the function with a surjective
 map. -/
 theorem comp_surjective_iff {φ : Y → X} (hφ : Function.Surjective φ) :
-    HasModerateGrowth (H ∘ φ) (f ∘ φ) ↔ HasModerateGrowth H f :=
-  exists_congr fun n ↦ and_congr_right fun _ ↦ exists_congr fun C ↦ and_congr_right fun _ ↦
+    HasModerateGrowth (H ∘ φ) (f ∘ φ) ↔ HasModerateGrowth H f := by
+  simp only [hasModerateGrowth_iff, Function.comp_apply]
+  exact exists_congr fun n ↦ and_congr_right fun _ ↦ exists_congr fun C ↦ and_congr_right fun _ ↦
     (hφ.forall (p := fun x ↦ ‖f x‖ ≤ C * H x ^ n)).symm
 
 /-- Polynomially equivalent nonnegative heights give the same growth condition. -/

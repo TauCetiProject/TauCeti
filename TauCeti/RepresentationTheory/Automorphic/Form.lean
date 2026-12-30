@@ -259,8 +259,9 @@ theorem automorphicFormsSubrepresentation_toSubmodule :
 
 @[simp]
 theorem mem_automorphicFormsSubrepresentation :
-    f ∈ automorphicFormsSubrepresentation I Γ K h hy ↔ IsAutomorphicForm Γ K height f :=
-  mem_automorphicForms (h := h)
+    f ∈ automorphicFormsSubrepresentation I Γ K h hy ↔ IsAutomorphicForm Γ K height f := by
+  rw [← Subrepresentation.mem_toSubmodule, automorphicFormsSubrepresentation_toSubmodule,
+    mem_automorphicForms]
 
 /-- The action of `D` on the space of automorphic forms is smooth: every form has an open level. -/
 instance isSmooth_automorphicFormsSubrepresentation [SeparatelyContinuousMul D] :
