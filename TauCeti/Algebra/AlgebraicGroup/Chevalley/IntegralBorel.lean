@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Borel
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Positive
 import TauCeti.Algebra.Group.Units.Basic
 
 /-!
@@ -15,21 +15,18 @@ import TauCeti.Algebra.Group.Units.Basic
 
 Let `D` be a Chevalley datum with group scheme `𝒢` over `ℤ`, torus `T`, positive unipotent subgroup
 `U` and `B = U T`, and let `f : O → A` be a homomorphism of commutative rings, for instance the
-inclusion of a valuation ring in its fraction field. This file determines which elements of `U(A)`
-and `B(A)` come from `𝒢(O)`: they come from `U(O)` and, for injective `f`, from `B(O)`.
+inclusion of a valuation ring in its fraction field. This file shows for injective `f` that the
+elements of `B(A)` that come from `𝒢(O)` come from `B(O)`.
 
-The root coordinates of an element of `U(A)` are integral polynomials in its matrix entries. The
-values of the weights at the torus part of an element of `B(A)` are its diagonal entries, and the
-weights span the character lattice of `T`.
+For `U(A)` this is `TauCeti.DynkinType.ChevalleyDatum.positivePoints_inf_range_map`. The values of
+the weights at the torus part of an element of `B(A)` are its diagonal entries, and the weights span
+the character lattice of `T`.
 
 It follows that the sets `U(A) z 𝒢(O)`, for `z ∈ T(A)`, are indexed by `T(A) / T(O)`. When `A` is
 a valued field with valuation ring `O`, these are the cells of the Iwasawa decomposition.
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.mem_map_positivePoints_of_forall_apply_mem`: an element of
-  `U(A)` with matrix entries in the image of `O` comes from `U(O)`.
-* `TauCeti.DynkinType.ChevalleyDatum.positivePoints_inf_range_map`: `U(A) ∩ 𝒢(O) = U(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.borelSubgroup_inf_range_map`: `B(A) ∩ 𝒢(O) = B(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_mul_torusPoints_mul_map_eq_iff`: `T(s')` lies in
   `U(A) T(s) 𝒢(O)` exactly when `s` and `s'` differ by units of `O`.
@@ -51,27 +48,6 @@ universe v w
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht) {A : Type v} [CommRing A]
   {O : Type w} [CommRing O] {f : O →+* A}
-
-/-- A positive point over `A` whose matrix entries all come from `O` is the image of a positive
-point over `O`. The homomorphism `f : O →+* A` need not be injective. -/
-theorem mem_map_positivePoints_of_forall_apply_mem {g : D.points A} (hg : g ∈ D.positivePoints A)
-    (h : ∀ r s, ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-      Matrix (Fin D.dim) (Fin D.dim) A) r s ∈ f.range) :
-    g ∈ (D.positivePoints O).map ((D.pointsPresentation O).map (D.pointsPresentation A) f) := by
-  rw [positivePoints_def] at hg ⊢
-  exact D.mem_map_subsystemPoints_of_forall_apply_mem (t.weightDegree ht)
-    (fun _ ↦ t.weightDegree_root_pos_iff ht) hg h
-
-/-- **`U(A) ∩ 𝒢(O) = U(O)`**: a positive point over `A` that comes from a point over `O` comes from
-a positive point over `O`. -/
-theorem positivePoints_inf_range_map (f : O →+* A) :
-    D.positivePoints A ⊓ ((D.pointsPresentation O).map (D.pointsPresentation A) f).range =
-      (D.positivePoints O).map ((D.pointsPresentation O).map (D.pointsPresentation A) f) := by
-  refine le_antisymm ?_ (le_inf (D.map_positivePoints_le f) (Subgroup.map_le_range _ _))
-  rintro _ ⟨hg, k, rfl⟩
-  refine D.mem_map_positivePoints_of_forall_apply_mem hg fun r s ↦ ?_
-  rw [GeneralLinear.IntegralPointsPresentation.coe_map_apply]
-  exact ⟨_, rfl⟩
 
 /-- The diagonal entries of `u T(s)`, for `u ∈ U(A)`, are the values of the weights at `s`. -/
 private theorem coe_mul_torusPoints_apply_self {u : D.points A} (hu : u ∈ D.positivePoints A)

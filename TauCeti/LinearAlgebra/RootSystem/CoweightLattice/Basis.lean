@@ -164,7 +164,7 @@ theorem fundamentalCoweightSum_mem_dominantChamber [Preorder R] [ZeroLEOneClass 
 variable [CharZero R]
 
 /-- At the sum of all fundamental coweights every root takes its height as value. -/
-@[simp]
+-- Not `@[simp]`: `Finset.univ_eq_attach` rewrites the index set first.
 theorem root'_fundamentalCoweightSum_univ (i : ι) :
     P.root' i (b.fundamentalCoweightSum Finset.univ) = b.height i := by
   classical

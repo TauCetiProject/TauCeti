@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.FixedPoints
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Basic
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Positive
 
 /-!
 # Frobenius-fixed points of the positive unipotent subgroup of a Chevalley datum
