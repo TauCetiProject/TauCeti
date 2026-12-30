@@ -38,14 +38,16 @@ scalar, `TauCeti.ModuleTower.smulTower`, are objects of `ModuleCat R`.
 * `Module.End.inverseLimit_ext`: coordinates of large index determine an element.
 * `Module.End.exists_pow_apply_inverseLimit_coe_eq_zero_iff`: one coordinate is killed by a power
   of `φ` exactly when the zeroth coordinate is.
-* `Module.End.exists_inverseLimit_coe_zero_eq`: if `φ` maps a submodule onto a module containing it,
-  every element of that submodule is the zeroth coordinate of an element of the inverse limit.
+* `Module.End.exists_inverseLimit_coe_zero_eq`: if every element of a submodule is the image
+  under `φ` of an element of it, then every element of the submodule is the zeroth coordinate of an
+  element of the inverse limit.
 * `Module.End.inverseLimit_coe_zero_surjective`: if `φ` is surjective, every element of `M` is the
   zeroth coordinate of an element of the inverse limit.
 * `Module.End.bijective_smul_inverseLimit`: a scalar acts bijectively on the inverse limit along
   its own multiplication map.
-* `Module.End.exists_smul_inverseLimit_eq`: over a ring precomplete for the powers of a scalar,
-  coordinatewise multiples in the inverse limit along that scalar are multiples.
+* `Module.End.exists_smul_inverseLimit_eq`: over a ring precomplete for the powers of `a`, if `t` is
+  in the inverse limit along `a`, `t₀ = 0` and only multiples of `aⁿ` kill `tₙ`, then every element
+  of the inverse limit whose coordinates are multiples of those of `t` is a multiple of `t`.
 -/
 
 public section

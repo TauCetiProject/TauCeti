@@ -39,6 +39,7 @@ character.
 
 * `TauCeti.ClassFieldTheory.character_toCompletedIntegersEquiv`: the character of the action on
   `𝒪_C` is the Lubin–Tate character.
+* `TauCeti.ClassFieldTheory.mem_completedRationalTateModule`: membership in `V`.
 * `TauCeti.ClassFieldTheory.universalCoverGaloisRepresentation_mem_completedRationalTateModule`:
   the Galois group preserves `V`.
 * `TauCeti.ClassFieldTheory.finrank_completedRationalTateModule`: `V` is one-dimensional.
@@ -79,7 +80,7 @@ abbrev CompletedUniversalCover : Type _ :=
   (hg.formalModule hπ).universalCover π (CompletedIntegers K)
 
 /-- The universal cover of a Lubin–Tate formal module is a vector space over `K = 𝒪[K][1/π]`. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def completedUniversalCoverModule : Module K (CompletedUniversalCover hπ hg) :=
   have := hπ.isLocalizationAway_fractionRing (K := K)
   (hg.formalModule hπ).universalCoverModule π (CompletedIntegers K) K
@@ -118,9 +119,20 @@ theorem universalCoverGaloisRepresentation_apply (σ : Field.absoluteGaloisGroup
 
 /-- The rational Tate module over `𝒪_C` of the Lubin–Tate formal module of `g`: the points of the
 universal cover whose zeroth coordinate is killed by a power of `π`. -/
-abbrev completedRationalTateModule : Submodule K (CompletedUniversalCover hπ hg) :=
+def completedRationalTateModule : Submodule K (CompletedUniversalCover hπ hg) :=
   have := hπ.isLocalizationAway_fractionRing (K := K)
   (hg.formalModule hπ).rationalTateModule π (CompletedIntegers K) K
+
+variable {hπ hg} in
+/-- A point of the universal cover lies in the rational Tate module exactly when its zeroth
+coordinate is killed by a power of `π`. -/
+@[simp]
+theorem mem_completedRationalTateModule {x : CompletedUniversalCover hπ hg} :
+    letI := (hg.formalModule hπ).topNilpotentPointModule (CompletedIntegers K)
+    x ∈ completedRationalTateModule hπ hg ↔ ∃ k : ℕ,
+      π ^ k • (x : ℕ → (hg.formalGroup hπ).TopNilpotentPoint (CompletedIntegers K)) 0 = 0 :=
+  have := hπ.isLocalizationAway_fractionRing (K := K)
+  FormalModule.mem_rationalTateModule
 
 variable {hπ hg} in
 /-- The Galois group preserves the rational Tate module. -/
