@@ -66,6 +66,8 @@ fppf quotient `G/N`. -/
 noncomputable def representedQuotientPointsMap :
     WithConv (H →ₐ[k] K) ⧸ quotientPointsSubgroup H I (CommAlgCat.of k K) →
       Points (R := K) X.hom :=
+  -- The source `(Spec K).asOver (Spec k)` of `Spec.mapMulEquiv g` is by definition the source
+  -- `Over.mk (Spec.algebraMap k K)` of the morphisms in `overHomEquiv`.
   Quotient.lift
     (fun g ↦ overHomEquiv K X (Spec.mapMulEquiv g ≫ representedQuotientProjection H I e))
     fun g g' h ↦ congrArg _ <|
@@ -106,8 +108,8 @@ theorem representedQuotientPointsMap_smul
   obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective x
   rw [MulAction.Quotient.smul_mk, smul_eq_mul, representedQuotientPointsMap_mk,
     representedQuotientPointsMap_mk]
-  -- `overHomEquiv` is stated for `Over.mk (Spec.algebraMap k K)`, to which the source
-  -- `(Spec K).asOver (Spec k)` of the points unfolds, so `symm_apply_apply` is applied as a term.
+  -- As in the definition, the two forms of `Spec K` over `Spec k` agree only by unfolding, so
+  -- `symm_apply_apply` is applied as a term.
   exact congrArg _ ((mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection e
     (A := CommAlgCat.of k K) g h).symm.trans
       (congrArg (Spec.mapMulEquiv g • ·) ((overHomEquiv K X).symm_apply_apply _).symm))

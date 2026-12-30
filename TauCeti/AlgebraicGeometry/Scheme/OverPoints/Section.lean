@@ -34,6 +34,8 @@ variable {k : Type u} [CommRing k]
 /-- The `k`-points of a scheme `X` over `Spec k` are its sections over `Spec k`. -/
 noncomputable def unitHomEquiv (X : Over (Spec (.of k))) :
     (𝟙_ (Over (Spec (.of k))) ⟶ X) ≃ Points (R := k) X.hom :=
+  -- `homCongr` ends in morphisms from `(Spec k).asOver (Spec k)`, which is by definition the source
+  -- `Over.mk (Spec.algebraMap k k)` of the morphisms in `overHomEquiv`.
   ((eqToIso (Scheme.Spec_asOver_self_eq_tensorUnit k)).symm.homCongr (.refl X)).trans
     (overHomEquiv k X)
 
