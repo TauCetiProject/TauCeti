@@ -562,20 +562,18 @@ cohomology in every degree `≥ n`, since it is an isomorphism on cycles there. 
 lemma epi_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n ≤ i) :
     Epi (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)) i) := by
   have := K.isIso_cyclesMap_ιStupidTruncGE n i hi
-  have : Epi ((K.stupidTrunc (ComplexShape.embeddingUpIntGE n)).homologyπ i ≫
-      homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)) i) := by
-    rw [homologyπ_naturality]
-    infer_instance
-  exact epi_of_epi ((K.stupidTrunc (ComplexShape.embeddingUpIntGE n)).homologyπ i) _
+  have h : Epi (cyclesMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)) i) :=
+    inferInstance
+  exact ShortComplex.epi_homologyMap_of_epi_cyclesMap' _ h
 
-/-- The inclusion `σ^{≥ n + 1} K ⟶ K` of the brutal truncation in degrees `> n` is an
-isomorphism on cohomology in every degree `> n + 1`. -/
-lemma isIso_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n + 1 < i) :
-    IsIso (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i) := by
-  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f (n + 1) (i - 1) (by omega)
-  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f (n + 1) i (by omega)
+/-- The inclusion `σ^{≥ n} K ⟶ K` of the brutal truncation is an isomorphism on
+cohomology in every degree `> n`. -/
+lemma isIso_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n < i) :
+    IsIso (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)) i) := by
+  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f n (i - 1) (by omega)
+  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f n i (by omega)
   exact ShortComplex.isIso_homologyMap_of_epi_of_isIso_of_mono'
-    ((shortComplexFunctor C _ i).map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))))
+    ((shortComplexFunctor C _ i).map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)))
     (by dsimp; rw [CochainComplex.prev]; infer_instance) (by dsimp; infer_instance)
     (by dsimp; infer_instance)
 

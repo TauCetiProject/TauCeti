@@ -438,6 +438,19 @@ theorem integrableOn_inv_sub_smul_of_memLp {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' 
   refine integrableOn_inv_sub_smul_iff.2 (hconv.integrable.congr (.of_forall fun t ↦ ?_))
   simp [indicator_apply, ite_smul]
 
+/-- For `f ∈ Lᵖ`, `1 ≤ p < ∞`, the truncated integrals at `x` converge absolutely for all small
+`ε > 0`. -/
+theorem _root_.MeasureTheory.MemLp.eventually_integrableOn_inv_sub_smul {p : ℝ≥0∞}
+    (hf : MemLp f p) (hp : 1 ≤ p) (hp' : p ≠ ∞) (x : ℝ) :
+    ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} :=
+  eventually_nhdsWithin_of_forall fun _ hε ↦ integrableOn_inv_sub_smul_of_memLp hp hp' hf x hε
+
+/-- The truncated integrals of an integrable function converge absolutely for all small `ε > 0`. -/
+theorem _root_.MeasureTheory.Integrable.eventually_integrableOn_inv_sub_smul
+    (hf : Integrable f) (x : ℝ) :
+    ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} :=
+  (memLp_one_iff_integrable.2 hf).eventually_integrableOn_inv_sub_smul le_rfl ENNReal.one_ne_top x
+
 /-! ### Folding the truncation -/
 
 /-- Where `ε < |t|`, the centred truncated integrand plus its reflection is the odd difference of

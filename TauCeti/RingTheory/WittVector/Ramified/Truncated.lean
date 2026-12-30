@@ -51,6 +51,8 @@ Mathlib's `p`-typical `TruncatedWittVector`.
 * `TauCeti.RamifiedWittVector.lift_unique`: uniqueness in the universal property.
 * `TauCeti.RamifiedWittVector.isRingTowerLimit_truncate`: `W_O(A)` is the limit of the tower
   `⋯ → W_{O,2}(A) → W_{O,1}(A)` of rings, in the sense of `TauCeti.IsRingTowerLimit`.
+* `TauCeti.RamifiedWittVector.exists_forall_truncate_eq`: a sequence whose first `n` coordinates are
+  constant from the `n`-th term on, for every `n`, has a limit.
 
 ## References
 
@@ -538,6 +540,19 @@ theorem isRingTowerLimit_truncate :
       ← TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate (Nat.le_succ k)
         (ofCompatible x)]
     exact congrArg _ ((hy' k).trans (hy k).symm)
+
+/-- A sequence in `W_O(A)` whose `n`-th and `(n + 1)`-st terms have the same first `n` coordinates
+for all `n` has a limit: a vector with the same first `n` coordinates as the `n`-th term. -/
+theorem exists_forall_truncate_eq {u : ℕ → W A}
+    (hu : ∀ n, truncate n (u (n + 1)) = truncate n (u n)) :
+    ∃ x, ∀ n, truncate n x = truncate n (u n) := by
+  obtain ⟨x, hx, -⟩ := isRingTowerLimit_truncate.existsUnique
+    (fun n ↦ truncate (π := π) (A := A) (n + 1) (u (n + 1))) fun n ↦
+      (TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate _ _).trans (hu (n + 1))
+  refine ⟨x, fun n ↦ ?_⟩
+  rw [← TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate n.le_succ, ← hu n,
+    ← TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate n.le_succ (u (n + 1))]
+  exact congrArg _ (hx n)
 
 /-- The first `n` coordinates of `x - y` lie in `J` if and only if those of `x` and `y` agree
 modulo `J`. -/

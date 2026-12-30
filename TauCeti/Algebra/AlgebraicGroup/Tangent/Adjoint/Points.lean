@@ -26,6 +26,9 @@ the Lie algebra over `R`.
 * `Derivation.adjointRepresentation R A B`: the adjoint representation of the `B`-points on the
   `B`-valued Lie algebra.
 * `Derivation.adjointRepresentation_eq_trivial_of_isCocomm`: it is trivial for a commutative group.
+* `Derivation.adjointRepresentation_eq_one_of_isCentralPoint`: central points act trivially.
+* `Derivation.adjointRepresentation_eq_conj_endOfPoint`: when the cotangent space is finite
+  projective, it is the action of points on the adjoint comodule.
 * `Derivation.adDerivation_pointsMulEquiv_symm`: the same action for a point transported along
   `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv`.
 * `Derivation.mapValue_adjointRepresentation`: it is natural in the coefficient algebra `B`.
@@ -73,6 +76,35 @@ theorem adjointRepresentation_eq_trivial_of_isCocomm [Coalgebra.IsCocomm R A] :
     adjointRepresentation R A B = Representation.trivial B _ _ := by
   ext g d : 2
   rw [adjointRepresentation_apply, adDerivation_eq_self_of_isCocomm, Representation.trivial_apply]
+
+/-- **Central points act trivially on the Lie algebra**, for points with values in any commutative
+`R`-algebra. -/
+theorem adjointRepresentation_eq_one_of_isCentralPoint {g : WithConv (A →ₐ[R] B)}
+    (hg : HopfAlgebra.IsCentralPoint g) : adjointRepresentation R A B g = 1 := by
+  have h : pointInCounitAlgebra B g =
+      AlgHom.mapValue (Bialgebra.CounitAlgebra.algEquivSelf R A B).symm.toAlgHom g := by
+    rw [AlgHom.mapValue_apply]
+    ext x
+    exact (pointInCounitAlgebra_apply B g x).trans
+      (Bialgebra.CounitAlgebra.algEquivSelf_symm_apply R A B _).symm
+  refine LinearMap.ext fun d ↦ ?_
+  rw [adjointRepresentation_apply, one_apply_eq_self, h]
+  exact adDerivation_eq_self_of_isCentralPoint d (hg.mapValue _)
+
+/-- The adjoint representation on `B`-valued tangent vectors is the action of the `B`-points on the
+scalar extension of the adjoint comodule. -/
+theorem adjointRepresentation_eq_conj_endOfPoint
+    [Module.Finite R (Bialgebra.CotangentSpace R A)]
+    [Module.Projective R (Bialgebra.CotangentSpace R A)] (g : WithConv (A →ₐ[R] B)) :
+    letI := adjointComodule (R := R) (H := A)
+    adjointRepresentation R A B g = (tangentScalarExtensionEquiv (R := R) (A := A) (B := B)).conj
+      (Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R A)) g.ofConv) := by
+  let _ := adjointComodule (R := R) (H := A)
+  refine LinearMap.ext fun d ↦ ?_
+  obtain ⟨x, rfl⟩ := (tangentScalarExtensionEquiv (R := R) (A := A) (B := B)).surjective d
+  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply,
+    ← adDerivation_pointsMulEquiv_symm]
+  exact adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv g x
 
 /-- **The adjoint representation is natural in the coefficient algebra**: extending the values of
 a point and of a tangent vector along `φ : B →ₐ[R] C` commutes with the adjoint action. -/

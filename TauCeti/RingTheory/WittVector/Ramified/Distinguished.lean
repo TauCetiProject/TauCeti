@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
+public import TauCeti.RingTheory.WittVector.Ramified.Jacobson
 public import TauCeti.RingTheory.WittVector.Ramified.Uniformizer
 
 import TauCeti.RingTheory.Jacobson.Basic
@@ -19,8 +19,8 @@ nonzerodivisor `π`, and let `A` be an `O`-algebra. A ramified Witt vector
 `ξ = (ξ_0, ξ_1, …) ∈ W_π(A)` is *distinguished* if its first Witt coordinate `ξ_1` is a unit. This
 does not depend on `π` (`TauCeti.RamifiedWittVector.isDistinguished_uniformizerEquiv_iff`).
 
-The uniformizer `π` is distinguished. If `A` is a perfect `𝔽_q`-algebra, then `ξ` is distinguished
-exactly when `ξ = [ξ_0] + π u` with `u` a unit
+The uniformizer `π` is distinguished. If `A` is an `𝔽_q`-algebra with surjective `q`-power map, for
+instance a perfect one, then `ξ` is distinguished exactly when `ξ = [ξ_0] + π u` with `u` a unit
 (`TauCeti.RamifiedWittVector.isDistinguished_iff_exists_unit`). When `A = R⁺` consists of the
 integral elements of a perfectoid Tate ring and `ξ_0` is moreover topologically nilpotent, these are
 the primitive elements of degree one of Fargues and Fontaine, whose quotients `W_π(R⁺) ⧸ (ξ)` are
@@ -37,8 +37,11 @@ be an `𝔽_q`-algebra.
 * If `ξ_0` lies in the Jacobson radical of `A`, then `y ξ` is distinguished exactly when `ξ` is and
   `y_0` is a unit
   (`TauCeti.RamifiedWittVector.isDistinguished_mul_iff_of_coeff_zero_mem_jacobson`), because
-  `(y ξ)_1 = y_0 ^ q ξ_1 + y_1 ξ_0 ^ q`. For `A` perfect this says that `y` is a unit, so a
-  distinguished multiple of `ξ` generates the same ideal.
+  `(y ξ)_1 = y_0 ^ q ξ_1 + y_1 ξ_0 ^ q`. In this case `y` is a unit, so a distinguished multiple of
+  `ξ` generates the same ideal. It suffices that `π` lies in the Jacobson radical of `A`, instead of
+  `π = 0`. Over an arbitrary `O`-algebra, the condition on `y` is that its first ghost component
+  `y_0 ^ q + π y_1` is a unit
+  (`TauCeti.RamifiedWittVector.isDistinguished_mul_iff_isUnit_ghostComponent_one`).
 
 The `p`-typical case `O = ℤ_p`, `π = p` is `WittVector.IsDistinguished` in
 `TauCeti.RingTheory.WittVector.Primitive.Basic`, which this file generalizes. The naming is that of
@@ -53,10 +56,15 @@ the `p`-typical file, and the proofs of the Teichmüller form and of the product
 * `TauCeti.RamifiedWittVector.isDistinguished_iff_exists_unit`: the form `ξ = [ξ_0] + π u`.
 * `TauCeti.RamifiedWittVector.isDistinguished_algebraMap_add_teichmuller_mul`: `π + [ϖ] α` is
   distinguished for `ϖ` in the Jacobson radical.
-* `TauCeti.RamifiedWittVector.isDistinguished_mul_iff_of_coeff_zero_mem_jacobson`: the product
-  criterion.
+* `TauCeti.RamifiedWittVector.isDistinguished_mul_iff_isUnit_ghostComponent_one`,
+  `TauCeti.RamifiedWittVector.isDistinguished_mul_iff_of_coeff_zero_mem_jacobson`: the product
+  criterion, for arbitrary `A` and for `π` in the Jacobson radical of `A`.
 * `TauCeti.RamifiedWittVector.IsDistinguished.mem_nonZeroDivisors`: distinguished elements are
   nonzerodivisors if `A` is reduced and `π` vanishes in it.
+* `TauCeti.RamifiedWittVector.IsDistinguished.associated_mk_teichmuller`: if `π` vanishes in `A`,
+  the `q`-power map of `A` is surjective and `ξ` is distinguished, then `[ξ_0]` and `π` are
+  associated in `W_π(A) ⧸ (ξ)`. Results on this quotient for more general `ξ` are in
+  `TauCeti.RingTheory.WittVector.Ramified.Quotient`.
 
 ## References
 
@@ -157,6 +165,28 @@ theorem isDistinguished_algebraMap_add_teichmuller_mul {ϖ : A} (hϖ : ϖ ∈ Ri
   rw [← isDistinguished_map_iff (Ideal.Quotient.mkₐ O (Ideal.span {ϖ}))]
   simp [map_teichmuller, h₀]
 
+/-- **Distinguishedness of a product.** If `ξ_0` lies in the Jacobson radical of `A`, then `y ξ` is
+distinguished exactly when the first ghost component `y_0 ^ q + π y_1` of `y` is a unit and `ξ` is
+distinguished. In particular, multiplication by a unit preserves distinguishedness. -/
+theorem isDistinguished_mul_iff_isUnit_ghostComponent_one {ξ : W A}
+    (hξ : ξ.coeff 0 ∈ Ring.jacobson A) (y : W A) :
+    (y * ξ).IsDistinguished ↔ IsUnit (ghostComponent 1 y) ∧ ξ.IsDistinguished := by
+  have h : (y * ξ).coeff 1 = ghostComponent 1 y * ξ.coeff 1 + y.coeff 1 * ξ.coeff 0 ^ q := by
+    rw [mul_coeff_one, ghostComponent_one]
+    ring
+  rw [isDistinguished_iff, isDistinguished_iff, h, Ring.isUnit_add_iff_of_mem_jacobson
+    (Ideal.mul_mem_left _ _ (Ideal.pow_mem_of_mem _ hξ _ Nat.card_pos)), IsUnit.mul_iff]
+
+/-- **Distinguishedness of a product.** If `π` and `ξ_0` lie in the Jacobson radical of `A`, then
+`y ξ` is distinguished exactly when `y_0` is a unit and `ξ` is distinguished. Here `y_0` is a unit
+exactly when `y` is (`isUnit_iff_isUnit_coeff_zero`). -/
+theorem isDistinguished_mul_iff_of_coeff_zero_mem_jacobson
+    (hπ : algebraMap O A π ∈ Ring.jacobson A) {ξ : W A} (hξ : ξ.coeff 0 ∈ Ring.jacobson A)
+    (y : W A) : (y * ξ).IsDistinguished ↔ IsUnit (y.coeff 0) ∧ ξ.IsDistinguished := by
+  rw [isDistinguished_mul_iff_isUnit_ghostComponent_one hξ, ghostComponent_one,
+    Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_right _ _ hπ),
+    isUnit_pow_iff Nat.card_pos.ne']
+
 section Residual
 
 variable (hπ : algebraMap O A π = 0)
@@ -176,18 +206,6 @@ theorem isDistinguished_teichmuller_add_algebraMap_mul_iff (a : A) (u : W A) :
   rw [isDistinguished_iff, add_coeff_one_of_coeff_zero_eq_zero _ (by simp [hπ]),
     coeff_teichmuller_of_ne_zero a one_ne_zero, zero_add, coeff_succ_algebraMap_mul hπ,
     isUnit_pow_iff Nat.card_pos.ne']
-
-/-- **Distinguishedness of a product.** If `π` vanishes in `A` and `ξ_0` lies in the Jacobson
-radical, then `y ξ` is distinguished exactly when `y_0` is a unit and `ξ` is distinguished. If `A`
-is perfect, `y_0` is a unit exactly when `y` is (`isStrictLift_ghostComponent_zero`,
-`IsStrictLift.isUnit_apply_iff`). -/
-theorem isDistinguished_mul_iff_of_coeff_zero_mem_jacobson {ξ : W A}
-    (hξ : ξ.coeff 0 ∈ Ring.jacobson A) (y : W A) :
-    (y * ξ).IsDistinguished ↔ IsUnit (y.coeff 0) ∧ ξ.IsDistinguished := by
-  have h : y.coeff 1 * ξ.coeff 0 ^ q ∈ Ring.jacobson A :=
-    Ideal.mul_mem_left _ _ (Ideal.pow_mem_of_mem _ hξ _ Nat.card_pos)
-  rw [isDistinguished_iff, isDistinguished_iff, mul_coeff_one, hπ, zero_mul, add_zero,
-    Ring.isUnit_add_iff_of_mem_jacobson h, IsUnit.mul_iff, isUnit_pow_iff Nat.card_pos.ne']
 
 /-- An element killed by a distinguished element has nilpotent, hence zero, zeroth coordinate. -/
 private theorem IsDistinguished.coeff_zero_eq_zero_of_mul_eq_zero [IsReduced A] {ξ x : W A}
@@ -218,33 +236,44 @@ theorem IsDistinguished.mem_nonZeroDivisors [IsReduced A] {ξ : W A} (h : ξ.IsD
     refine ih ((isDistinguished_frobenius_iff hπ).2 h) y (algebraMap_mul_eq_zero_iff.1 ?_)
     rw [mul_left_comm, ← hy, ← map_mul, hx, map_zero]
 
-variable [PerfectRing A (Nat.card (ResidueField O))]
-
-/-- **The Teichmüller form of a distinguished element.** Over a perfect `𝔽_q`-algebra, `ξ` is
-distinguished exactly when `ξ = [ξ_0] + π u` for a unit `u`. -/
-theorem isDistinguished_iff_exists_unit {ξ : W A} :
+/-- **The Teichmüller form of a distinguished element.** If `π` vanishes in `A` and the `q`-power
+map of `A` is surjective, for instance over a perfect `𝔽_q`-algebra, then `ξ` is distinguished
+exactly when `ξ = [ξ_0] + π u` for a unit `u`. -/
+theorem isDistinguished_iff_exists_unit (hA : Function.Surjective fun a : A ↦ a ^ q) {ξ : W A} :
     ξ.IsDistinguished ↔
       ∃ u : (W A)ˣ, ξ = (teichmuller (ξ.coeff 0) : W A) + algebraMap O (W A) π * u := by
-  have hρ := isStrictLift_ghostComponent_zero (π := π) hπ
+  have hunit {u : W A} : IsUnit u ↔ IsUnit (u.coeff 0) :=
+    isUnit_iff_isUnit_coeff_zero (by rw [hπ]; exact zero_mem _)
   refine ⟨fun h ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
-  · obtain ⟨u, hu⟩ := (hρ.apply_eq_zero_iff (s := ξ - teichmuller (ξ.coeff 0))).1 (by simp)
+  · obtain ⟨u, hu⟩ := (algebraMap_dvd_iff_coeff_zero_eq_zero hπ hA
+      (x := ξ - teichmuller (ξ.coeff 0))).2 (by simp)
     rw [sub_eq_iff_eq_add'] at hu
-    rw [hu, isDistinguished_teichmuller_add_algebraMap_mul_iff hπ, ← ghostComponent_zero,
-      hρ.isUnit_apply_iff] at h
+    rw [hu, isDistinguished_teichmuller_add_algebraMap_mul_iff hπ, ← hunit] at h
     exact ⟨h.unit, by rwa [h.unit_spec]⟩
-  · rw [hu, isDistinguished_teichmuller_add_algebraMap_mul_iff hπ, ← ghostComponent_zero,
-      hρ.isUnit_apply_iff]
+  · rw [hu, isDistinguished_teichmuller_add_algebraMap_mul_iff hπ, ← hunit]
     exact u.isUnit
 
-/-- Over a perfect `𝔽_q`-algebra, if `ξ` is distinguished and `ξ_0 a = 0`, then `ξ` divides
-`π [a]`, since `ξ [a] = u π [a]` for the unit `u` with `ξ = [ξ_0] + π u`. -/
-theorem IsDistinguished.dvd_algebraMap_mul_teichmuller {ξ : W A} (h : ξ.IsDistinguished) {a : A}
-    (ha : ξ.coeff 0 * a = 0) : ξ ∣ algebraMap O (W A) π * teichmuller a := by
-  obtain ⟨u, hu⟩ := (isDistinguished_iff_exists_unit hπ).1 h
-  have h₀ : (teichmuller (ξ.coeff 0) : W A) * teichmuller a = 0 := by
-    rw [← map_mul, ha, teichmuller_zero]
-  refine (Units.dvd_mul_left (u := u)).1 ⟨teichmuller a, ?_⟩
-  linear_combination -(teichmuller a : W A) * hu - h₀
+/-- **`[ξ_0]` and `π` are associated modulo a distinguished element `ξ`** if `π` vanishes in `A` and
+the `q`-power map of `A` is surjective. -/
+theorem IsDistinguished.associated_mk_teichmuller (hA : Function.Surjective fun a : A ↦ a ^ q)
+    {ξ : W A} (h : ξ.IsDistinguished) :
+    Associated (Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A) π))
+      (Ideal.Quotient.mk (Ideal.span {ξ}) (teichmuller (ξ.coeff 0))) := by
+  obtain ⟨u, hu⟩ := (isDistinguished_iff_exists_unit hπ hA).1 h
+  refine ⟨Units.map (Ideal.Quotient.mk (Ideal.span {ξ})) (-u), ?_⟩
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_neg, ← map_mul]
+  rw [Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton']
+  exact ⟨-1, by linear_combination -hu⟩
+
+/-- If `π` vanishes in `A`, the `q`-power map of `A` is surjective, `ξ` is distinguished and
+`ξ_0 a = 0`, then `ξ` divides `π [a]`. -/
+theorem IsDistinguished.dvd_algebraMap_mul_teichmuller (hA : Function.Surjective fun a : A ↦ a ^ q)
+    {ξ : W A} (h : ξ.IsDistinguished) {a : A} (ha : ξ.coeff 0 * a = 0) :
+    ξ ∣ algebraMap O (W A) π * teichmuller a := by
+  -- modulo `ξ`, the product `π [a]` is associated to `[ξ_0] [a] = 0`
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, map_mul,
+    ((h.associated_mk_teichmuller hπ hA).mul_right _).eq_zero_iff, ← map_mul, ← map_mul, ha,
+    teichmuller_zero, map_zero]
 
 end Residual
 

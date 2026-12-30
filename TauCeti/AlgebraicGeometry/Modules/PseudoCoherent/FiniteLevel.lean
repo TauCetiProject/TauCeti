@@ -243,7 +243,7 @@ theorem exists_isStrictlyGE_of_homologyEpiIsoAbove {U : Scheme.{u}}
   obtain ⟨_, b, _, _⟩ := (CochainComplex.bounded_iff _ P).1 hb
   exact ⟨_, isStrictlyPerfect_stupidTrunc_embeddingUpIntGE b (n + 1) fun i _ ↦ hfl i,
     inferInstance, _, (homologyEpiIsoAbove _ m).comp_mem _ f
-      (homologyEpiIsoAbove_monotone ha _ (homologyEpiIsoAbove_Q_map_ιStupidTrunc P n)) hf⟩
+      (homologyEpiIsoAbove_monotone ha _ (homologyEpiIsoAbove_Q_map_ιStupidTrunc P (n + 1))) hf⟩
 
 /-- The strictly perfect complexes witnessing `m`-pseudo-coherence may be taken to be concentrated
 in degrees `≥ m`. -/
@@ -396,7 +396,8 @@ theorem IsPseudoCoherentComplex.isPseudoCoherentGE {E : DerivedCategory X.Module
   let := HasDerivedCategory.standard U.toScheme.Modules
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
   refine ⟨U, hx, _, isStrictlyPerfect_stupidTrunc_embeddingUpIntGE b (n + 1) (fun i _ ↦ ?_), _,
-    MorphismProperty.RespectsIso.postcomp _ e.inv _ (homologyEpiIsoAbove_Q_map_ιStupidTrunc P n)⟩
+    MorphismProperty.RespectsIso.postcomp _ e.inv _
+      (homologyEpiIsoAbove_Q_map_ιStupidTrunc P (n + 1))⟩
   obtain ⟨I, _, ⟨e'⟩⟩ := hfree i
   exact (isFiniteLocallyFree U).prop_of_iso e'.symm (isFiniteLocallyFree_free U I)
 

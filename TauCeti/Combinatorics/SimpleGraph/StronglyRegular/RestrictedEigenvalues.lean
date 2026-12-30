@@ -174,7 +174,7 @@ theorem restrictedEigenvalues_eq_pair_of_mul_eq_smul (htop : G ≠ ⊤) (hbot : 
   refine (hk.restrictedEigenvalues_subset_pair_iff.2 ⟨c, h⟩).antisymm
     (Set.pair_subset (mem_restrictedEigenvalues_of_mul_eq_smul htop hbot h)
       (mem_restrictedEigenvalues_of_mul_eq_smul (s := r) (c := c) htop hbot ?_))
-  rw [← h, sub_smul_one_mul_sub_smul_one, sub_smul_one_mul_sub_smul_one, add_comm s r, mul_comm s r]
+  rw [sub_smul_one_mul_sub_smul_one_comm, h]
 
 /-! ### Strongly regular graphs -/
 
