@@ -58,7 +58,8 @@ every closed subgroup containing the torus.
   containing it.
 * `TauCeti.SplitMaximalTorus.baseChange`: base change along `R → S`.
 * `TauCeti.SplitMaximalTorus.baseChange_coordinateMap_hom_one_tmul`: the base-changed torus
-  restricts `1 ⊗ h` to the coefficient image of the restriction of `h`.
+  restricts `1 ⊗ h` to the coefficient image of the restriction of `h`, so its coordinate map is
+  the base change of the original one (`TauCeti.SplitMaximalTorus.hom_baseChange_coordinateMap`).
 * `TauCeti.SplitMaximalTorus.definingIdeal_baseChange`: the base-changed torus is cut out by the
   base change of the defining ideal.
 * `TauCeti.SplitMaximalTorus.comapOfIso_baseChange_self`, `baseChange_baseChange`,
@@ -407,6 +408,13 @@ theorem baseChange_coordinateMap_hom_one_tmul (T : SplitMaximalTorus R H r) (h :
     CommHopfAlgCat.baseChangeMap_apply_tmul,
     DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso_hom_apply,
     MonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul]
+
+/-- The base-changed torus is given by the base change `BialgHom.monoidAlgebraBaseChange` of its
+coordinate map. -/
+theorem hom_baseChange_coordinateMap (T : SplitMaximalTorus R H r) :
+    (T.baseChange S).coordinateMap.hom = T.coordinateMap.hom.monoidAlgebraBaseChange S :=
+  BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext_ring <| AlgHom.ext fun h ↦
+    (T.baseChange_coordinateMap_hom_one_tmul S h).trans (by simp)
 
 /-- The defining ideal of the base-changed torus is the base change of the defining ideal. -/
 @[simp]

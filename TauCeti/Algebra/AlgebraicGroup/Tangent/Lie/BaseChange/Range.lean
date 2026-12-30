@@ -28,6 +28,8 @@ homomorphism to `Spec H` with that of its base change.
   cotangent space of `H` is finite projective, the image of the differential of `id ⊗ φ` contains
   the scalar extension of the image of the differential of `φ`. Both agree if the cotangent space
   of `L` is projective.
+* `BialgHom.range_dualCotangentMap_bialgEquiv_comp`: the image of the differential does not change
+  if the source of the homomorphism is replaced by an isomorphic group.
 * `Derivation.range_dualCotangentMap_baseChange_sup_iSup_eq_top`: if the images of the Lie
   algebras of a monoid scheme and of a family of monoid schemes generate `Lie G` as a module, and
   the cotangent space of `G` is finite projective, then this still holds after base change.
@@ -39,6 +41,20 @@ namespace Derivation
 
 open TauCeti
 open scoped TensorProduct
+
+/-- Replacing the source `Spec L` of a homomorphism `Spec L → Spec H` by an isomorphic monoid scheme
+`Spec L'` does not change the image of its differential. -/
+theorem _root_.BialgHom.range_dualCotangentMap_bialgEquiv_comp {R H L L' : Type*} [CommRing R]
+    [CommRing H] [Bialgebra R H] [CommRing L] [Bialgebra R L] [CommRing L'] [Bialgebra R L']
+    (φ : H →ₐc[R] L) (e : L ≃ₐc[R] L') :
+    LinearMap.range (dualCotangentMap (e.toBialgHom.comp φ)) =
+      LinearMap.range (dualCotangentMap φ) := by
+  rw [dualCotangentMap_comp]
+  refine LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr fun y ↦ ?_)
+  refine ⟨dualCotangentMap e.symm.toBialgHom y, ?_⟩
+  rw [← LinearMap.comp_apply, ← dualCotangentMap_comp]
+  have he : e.symm.toBialgHom.comp e.toBialgHom = BialgHom.id R L := by ext x; simp
+  rw [he, dualCotangentMap_id, LinearMap.id_apply]
 
 variable {R S H : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H] [Bialgebra R H]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]

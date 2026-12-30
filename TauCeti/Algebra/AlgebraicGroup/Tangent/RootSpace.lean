@@ -12,6 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.Order.SupIndep
 
 /-!
 # Weight spaces of the adjoint representation
@@ -60,6 +62,8 @@ which `Φ` is read off.
   exactly when the trivial weight submodule is the whole Lie algebra.
 * `Derivation.iSup_adjointWeightSpace_eq_sup_iSup`: when the nontrivial weights are in the range
   of `f`, a sum of weight submodules over a predicate is a sum over the trivial weight and `f`.
+* `Derivation.isCompl_adjointWeightSpace`: each weight submodule is a direct summand of the Lie
+  algebra, hence finite projective.
 * `Derivation.finite_nontrivialAdjointWeights`: **the set of nontrivial adjoint weights is
   finite.**
 * `Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace`: a point of `D(M)` acts on the
@@ -253,6 +257,23 @@ theorem isInternal_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) :
     adjointComodule (R := R) (H := H)
   DiagonalizableGroup.isInternal_weightSpace (Module.Dual R (Bialgebra.CotangentSpace R H))
     π.toCoalgHom
+
+/-- Each adjoint weight submodule is a direct summand of the Lie algebra, complemented by the sum of
+the other weight submodules. -/
+theorem isCompl_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
+    IsCompl (adjointWeightSpace π α) (⨆ (β) (_ : β ≠ α), adjointWeightSpace π β) :=
+  have h := isInternal_adjointWeightSpace π
+  h.submodule_iSupIndep.isCompl_biSup_ne h.submodule_iSup_eq_top α
+
+/-- The adjoint weight submodules are projective, as direct summands of the Lie algebra. -/
+instance projective_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
+    Module.Projective R (adjointWeightSpace π α) :=
+  .of_isCompl (isCompl_adjointWeightSpace π α)
+
+/-- The adjoint weight submodules are finitely generated, as direct summands of the Lie algebra. -/
+instance finite_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
+    Module.Finite R (adjointWeightSpace π α) :=
+  .of_surjective _ (Submodule.projectionOnto_surjective (isCompl_adjointWeightSpace π α))
 
 /-- The nontrivial characters of `D(M)` whose adjoint weight submodule in the Lie algebra of `G`
 is nonzero. When `π` exhibits a split maximal torus `T` in a reductive `G`, these are the roots of

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
@@ -38,7 +39,8 @@ some `d`, the `(d + 1)`-st power of the difference vanishes.
 ## Main definitions
 
 * `TauCeti.AdditiveGroup.monomialBasis`: the monomials `xⁿ` as a basis of `R[x]`, with
-  `TauCeti.AdditiveGroup.coeff` its coordinate functionals.
+  `TauCeti.AdditiveGroup.coeff` its coordinate functionals, which commute with base change
+  (`TauCeti.AdditiveGroup.coeff_gaScalarTensorBialgEquiv_tmul`).
 * `TauCeti.AdditiveGroup.coactComponent`: the `n`-th divided-power component `Nₙ` of the coaction
   of an `R[x]`-comodule, and `TauCeti.AdditiveGroup.coactDecomposition` the family of all of them.
 * `TauCeti.AdditiveGroup.coactFiltration`: the divided-power filtration of an `R[x]`-comodule.
@@ -140,6 +142,27 @@ in `a * b` is the sum of the products of the coefficient of `xⁱ` in `a` with t
 theorem coeff_mul (n : ℕ) (a b : SymmetricAlgebra R R) :
     coeff R n (a * b) = ∑ ij ∈ Finset.antidiagonal n, coeff R ij.fst a * coeff R ij.snd b := by
   simp_rw [← coeff_equivPolynomial, map_mul, Polynomial.coeff_mul]
+
+/-- **The coefficient functionals commute with base change**: under the identification of
+`K ⊗[R] O(𝔾ₐ)` with the coordinate algebra of `𝔾ₐ` over `K`, the `n`-th coefficient of `c ⊗ a` is
+`c` times the image in `K` of the `n`-th coefficient of `a`. -/
+@[simp]
+theorem coeff_gaScalarTensorBialgEquiv_tmul {K : Type*} [CommSemiring K] [Algebra R K] (n : ℕ)
+    (c : K) (a : SymmetricAlgebra R R) :
+    coeff K n (gaScalarTensorBialgEquiv (k := R) (K := K) (c ⊗ₜ a)) =
+      c * algebraMap R K (coeff R n a) := by
+  -- Both sides are `R`-linear in `a`, so it suffices to compare them on the monomials.
+  let f : SymmetricAlgebra R R →ₗ[R] K := (coeff K n).restrictScalars R ∘ₗ
+    (gaScalarTensorBialgEquiv (k := R) (K := K)).toLinearEquiv.toLinearMap.restrictScalars R ∘ₗ
+      TensorProduct.mk R K (SymmetricAlgebra R R) c
+  suffices f = c • (Algebra.linearMap R K ∘ₗ coeff R n) from LinearMap.congr_fun this a
+  refine (monomialBasis R).ext fun m ↦ ?_
+  have hm : gaScalarTensorBialgEquiv (k := R) (K := K) (c ⊗ₜ (ι R R 1 ^ m)) =
+      c • ι K K 1 ^ m := by
+    have h : c ⊗ₜ[R] (ι R R 1 ^ m) = c • (1 ⊗ₜ ι R R 1) ^ m := by
+      rw [Algebra.TensorProduct.tmul_pow, one_pow, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    rw [h, map_smul, map_pow, gaScalarTensorBialgEquiv_tmul_ι, map_one, one_smul]
+  simp [f, hm]
 
 /-- **The coefficient functionals are a divided-power system.** Pairing the `i`-th and `j`-th
 coefficients across the comultiplication returns `(i + j choose i)` times the `(i + j)`-th

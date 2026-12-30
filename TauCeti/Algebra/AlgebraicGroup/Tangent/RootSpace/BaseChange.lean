@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.Algebra.Module.Projective.Vanishing
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
@@ -30,7 +31,10 @@ This file deduces that **the adjoint weight spaces and the roots commute with ba
   root space keeps its rank;
 * when `R → S` is injective, for instance faithfully flat, `G_S` and `G` have the same nontrivial
   adjoint weights: the Lie algebra is projective, so its scalar extension along `R → S` is
-  injective.
+  injective;
+* the same holds when the spectrum of `R` is connected and `S` is any nonzero `R`-algebra, for
+  instance along `ℤ → 𝔽_p`: each weight space is finite projective, so over a connected base it
+  vanishes as soon as one of its fibres does.
 
 For a chosen split maximal torus `T` (`TauCeti.SplitMaximalTorus`) and its base change
 `T.baseChange S` these specialize to the root spaces and the roots of the split pair `(G, T)`:
@@ -49,14 +53,18 @@ For a chosen split maximal torus `T` (`TauCeti.SplitMaximalTorus`) and its base 
 * `Derivation.finrank_adjointWeightSpace_baseChange`: a free weight space keeps its rank.
 * `Derivation.nontrivialAdjointWeights_baseChange`: along an injective map `R → S`, the nontrivial
   adjoint weights are unchanged.
-* `Derivation.apply_mem_nontrivialAdjointWeights_iff_of_baseChange`: the same when the characters
-  are relabelled along an isomorphism `M ≃* N`.
+* `Derivation.nontrivialAdjointWeights_baseChange_of_preconnectedSpace`: over a base with connected
+  spectrum, the nontrivial adjoint weights are unchanged by base change to any nonzero ring.
+* `Derivation.apply_mem_nontrivialAdjointWeights_iff_of_baseChange`: the invariance along an
+  injective map when the characters are relabelled along an isomorphism `M ≃* N`.
 * `TauCeti.SplitMaximalTorus.adjointWeightSpace_baseChange`,
-  `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_baseChange` and
-  `TauCeti.SplitMaximalTorus.nontrivialAdjointWeights_baseChange`: the root spaces, their
-  dimensions and the roots of a chosen split maximal torus commute with base change.
-* `TauCeti.SplitMaximalTorus.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace`: the same
-  statement on vectors, for the base-changed torus.
+  `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_baseChange`,
+  `TauCeti.SplitMaximalTorus.nontrivialAdjointWeights_baseChange` and
+  `TauCeti.SplitMaximalTorus.nontrivialAdjointWeights_baseChange_of_preconnectedSpace`: the
+  root spaces, their dimensions and the roots of a chosen split maximal torus commute with base
+  change.
+* `TauCeti.SplitMaximalTorus.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace`: scalar
+  extension carries root vectors to root vectors of the base-changed torus.
 
 ## References
 
@@ -165,6 +173,33 @@ theorem finrank_adjointWeightSpace_baseChange [Nontrivial S]
   have : Nontrivial R := (algebraMap R S).domain_nontrivial
   rw [← (adjointWeightSpaceBaseChangeEquiv π πS hπ α).finrank_eq, Module.finrank_baseChange]
 
+section PreconnectedSpace
+
+variable [PreconnectedSpace (PrimeSpectrum R)] [Nontrivial S]
+
+/-- Over a base `R` with connected spectrum, an adjoint weight space vanishes after base change to
+one nonzero ring exactly when it vanishes. The map `R → S` need not be injective. -/
+theorem adjointWeightSpace_baseChange_eq_bot_iff_of_preconnectedSpace
+    (π : H →ₐc[R] MonoidAlgebra R M) (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
+    (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) (α : M) :
+    adjointWeightSpace πS α = ⊥ ↔ adjointWeightSpace π α = ⊥ := by
+  have := Module.finitePresentation_of_projective R (adjointWeightSpace π α)
+  rw [← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
+    ← (adjointWeightSpaceBaseChangeEquiv π πS hπ α).toEquiv.subsingleton_congr,
+    Module.subsingleton_tensorProduct_iff_of_preconnectedSpace]
+
+/-- **Over a base with connected spectrum, the nontrivial adjoint weights are invariant under base
+change to every nonzero ring**, for instance along `ℤ → 𝔽_p`. Connectedness cannot be dropped: over
+`k × k` a weight space can be supported on one of the two factors. -/
+theorem nontrivialAdjointWeights_baseChange_of_preconnectedSpace (π : H →ₐc[R] MonoidAlgebra R M)
+    (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
+    (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) :
+    nontrivialAdjointWeights πS = nontrivialAdjointWeights π := by
+  ext α
+  simp only [mem_nontrivialAdjointWeights, ne_eq,
+    adjointWeightSpace_baseChange_eq_bot_iff_of_preconnectedSpace π πS hπ α]
+
+end PreconnectedSpace
 
 section FaithfulSMul
 
@@ -265,6 +300,15 @@ theorem nontrivialAdjointWeights_baseChange [FaithfulSMul R S]
     Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom =
       Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
   Derivation.nontrivialAdjointWeights_baseChange _ _ (baseChange_coordinateMap_hom_one_tmul S T)
+
+/-- **Over a base with connected spectrum, the roots of a chosen split maximal torus are invariant
+under base change to every nonzero ring**, for instance along `ℤ → 𝔽_p`. -/
+theorem nontrivialAdjointWeights_baseChange_of_preconnectedSpace
+    [PreconnectedSpace (PrimeSpectrum R)] [Nontrivial S] (T : SplitMaximalTorus R H r) :
+    Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom =
+      Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
+  Derivation.nontrivialAdjointWeights_baseChange_of_preconnectedSpace _ _
+    (baseChange_coordinateMap_hom_one_tmul S T)
 
 /-- **The dimension of a free root space of a chosen split maximal torus is unchanged by base
 change** to a nontrivial ring, in particular by every field extension. -/

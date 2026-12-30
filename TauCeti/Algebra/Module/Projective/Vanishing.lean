@@ -5,14 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Ideal.Prime
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # Vanishing of elements of projective modules
@@ -39,6 +46,15 @@ a projective `R`-module vanishes if its reduction modulo `I • ⊤` vanishes fo
 (`Module.Projective.linearMap_eq_zero_of_forall_mkQ_comp_eq_zero`). Katz uses this kind of argument,
 for a set of maximal ideals with zero intersection, in the proof of Theorem 5.1 to deduce that a map
 vanishes from its vanishing modulo each ideal.
+
+Over a ring `R` with connected spectrum a single base change along a ring map `R → S` to a nonzero
+ring suffices to detect the vanishing of a finite projective module, although it need not detect
+the vanishing of its elements: such a module has constant rank, so it is faithfully flat unless it
+is zero (`Module.FaithfullyFlat.of_preconnectedSpace`). The map can be far from injective, for
+instance `ℤ → 𝔽_p`. Consequently base change detects whether an idempotent endomorphism of a finite
+projective module vanishes (`LinearMap.IsIdempotentElem.eq_zero_of_baseChange_eq_zero`), and
+whether a direct summand is contained in another one that is stable under the projection
+(`LinearMap.IsIdempotentElem.range_le_of_baseChange_le`).
 
 ## References
 
@@ -98,3 +114,96 @@ theorem Module.Projective.linearMap_eq_zero_of_forall_mkQ_comp_eq_zero {R M N : 
     (hf : ∀ I ∈ S, (I • (⊤ : Submodule R M)).mkQ.comp f = 0) : f = 0 :=
   LinearMap.ext fun y ↦ eq_zero_of_forall_mem_smul_top hS fun I hI ↦
     (Submodule.Quotient.mk_eq_zero _).mp (LinearMap.congr_fun (hf I hI) y)
+
+section ConnectedBase
+
+open scoped TensorProduct
+
+variable {R M : Type*} [CommRing R] [PreconnectedSpace (PrimeSpectrum R)] [AddCommGroup M]
+  [Module R M]
+
+/-- **Over a ring with connected spectrum, a nonzero finitely presented flat module is faithfully
+flat**: its rank is constant, so none of its fibres vanishes. -/
+theorem Module.FaithfullyFlat.of_preconnectedSpace [Module.FinitePresentation R M]
+    [Module.Flat R M] [Nontrivial M] : Module.FaithfullyFlat R M where
+  submodule_ne_top m _ h := by
+    have : Subsingleton ((R ⧸ m) ⊗[R] M) :=
+      (TensorProduct.quotTensorEquivQuotSMul M m).toEquiv.subsingleton_congr.mpr
+        (Submodule.Quotient.subsingleton_iff.mpr h)
+    have : Subsingleton (m.Fiber M) :=
+      (TensorProduct.AlgebraTensorModule.cancelBaseChange R (R ⧸ m) (R ⧸ m) m.ResidueField
+        M).symm.toEquiv.subsingleton
+    exact not_subsingleton M (m.subsingleton_of_subsingleton_fiber this)
+
+/-- Over a ring with connected spectrum, the tensor product of a finitely presented flat module
+with a nonzero module vanishes only if the flat module does. -/
+theorem Module.subsingleton_tensorProduct_iff_of_preconnectedSpace (N : Type*) [AddCommGroup N]
+    [Module R N] [Nontrivial N] [Module.FinitePresentation R M] [Module.Flat R M] :
+    Subsingleton (N ⊗[R] M) ↔ Subsingleton M := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
+  by_contra hM
+  have := not_subsingleton_iff_nontrivial.mp hM
+  have := Module.FaithfullyFlat.of_preconnectedSpace (R := R) (M := M)
+  exact not_subsingleton (N ⊗[R] M) h
+
+namespace LinearMap.IsIdempotentElem
+
+variable {S : Type*} [Ring S] [Algebra R S] [Nontrivial S] [Module.Finite R M]
+  [Module.Projective R M]
+
+/-- **An idempotent endomorphism of a finite projective module over a ring with connected spectrum
+vanishes if its base change to one nonzero ring does.** Idempotence cannot be dropped:
+multiplication by `p` on `ℤ` vanishes over `𝔽_p`. -/
+theorem eq_zero_of_baseChange_eq_zero {e : M →ₗ[R] M} (he : IsIdempotentElem e)
+    (h : e.baseChange S = 0) : e = 0 := by
+  have := LinearMap.IsIdempotentElem.projective_range he
+  have := Module.finitePresentation_of_projective R (range e)
+  rw [← range_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
+    ← Module.subsingleton_tensorProduct_iff_of_preconnectedSpace (R := R) S]
+  -- `e` factors through its range as a retraction, so the identity of `S ⊗ range e` factors
+  -- through the base change of `e`.
+  have hretract : e.rangeRestrict ∘ₗ (range e).subtype = LinearMap.id :=
+    LinearMap.ext fun x ↦ Subtype.ext ((LinearMap.IsIdempotentElem.mem_range_iff he).1 x.property)
+  have hrestrict : e.rangeRestrict ∘ₗ e = e.rangeRestrict :=
+    LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun he x)
+  have hzero : e.rangeRestrict.baseChange S = 0 := by
+    rw [← hrestrict, baseChange_comp, h, comp_zero]
+  have hid : (LinearMap.id : S ⊗[R] range e →ₗ[S] S ⊗[R] range e) = 0 := by
+    rw [← baseChange_id, ← hretract, baseChange_comp, hzero, zero_comp]
+  exact subsingleton_of_forall_eq 0 (LinearMap.congr_fun hid)
+
+/-- **Containment of direct summands can be tested after base change to one nonzero ring.** Let `M`
+be a finite projective module over a ring with connected spectrum, `N` a direct summand of `M`, and
+`p` an idempotent endomorphism of `M` which preserves `N`. If the scalar extension of the range of
+`p` lies in that of `N`, then the range of `p` lies in `N`.
+
+The endomorphism has to preserve `N`: over `ℤ` the line spanned by `(1, p)` is contained in the line
+spanned by `(1, 0)` modulo `p`, but not over `ℤ`. -/
+theorem range_le_of_baseChange_le {N : Submodule R M} (hN : IsComplemented N) {p : M →ₗ[R] M}
+    (hp : IsIdempotentElem p) (hpN : N ≤ N.comap p)
+    (h : (range p).baseChange S ≤ N.baseChange S) : range p ≤ N := by
+  obtain ⟨N', hN'⟩ := hN
+  -- Let `q` be the projection along `N`. As `p` preserves `N = ker q`, the map `q ∘ p` is
+  -- idempotent, and its base change vanishes by assumption.
+  let q := N'.projection N hN'.symm
+  have hq : ker q = N := N'.ker_projection hN'.symm
+  have hidem : IsIdempotentElem (q ∘ₗ p) := LinearMap.ext fun x ↦ by
+    have hx : q (p (p x - q (p x))) = 0 :=
+      mem_ker.mp (hq.ge (hpN (Submodule.sub_projection_mem hN'.symm (p x))))
+    have hpp : p (p x) = p x := LinearMap.congr_fun hp x
+    rw [map_sub, map_sub, hpp, sub_eq_zero] at hx
+    exact hx.symm
+  have hker : N.baseChange S ≤ ker (q.baseChange S) := by
+    rw [Submodule.baseChange_eq_span, Submodule.span_le]
+    rintro _ ⟨y, hy, rfl⟩
+    have : q y = 0 := mem_ker.mp (hq.ge hy)
+    simp [this]
+  have hzero : (q ∘ₗ p).baseChange S = 0 := by
+    refine TensorProduct.AlgebraTensorModule.ext fun s x ↦ ?_
+    simpa using hker (h (Submodule.tmul_mem_baseChange_of_mem s (mem_range_self p x)))
+  rw [← hq, range_le_ker_iff]
+  exact eq_zero_of_baseChange_eq_zero hidem hzero
+
+end LinearMap.IsIdempotentElem
+
+end ConnectedBase
