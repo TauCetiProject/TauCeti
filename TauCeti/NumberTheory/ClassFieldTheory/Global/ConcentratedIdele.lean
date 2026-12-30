@@ -101,7 +101,7 @@ theorem ideleCoeffInfiniteComponent_ofAdicCompletion {u : InfinitePlace K}
       (.ofMul (IdeleGroup.ofAdicCompletion (𝓞 L) L w b))) = 0 := by
   refine Additive.toMul.injective (Units.ext
     ((toMul_ideleCoeffInfiniteComponent_ideleCoeffOfAlgHom_eq_lift τ ι _).trans ?_))
-  rw [IdeleGroup.ofAdicCompletion_fst, map_one, map_one, toMul_zero, Units.val_one]
+  rw [IdeleGroup.val_ofAdicCompletion_apply, map_one, map_one, toMul_zero, Units.val_one]
 
 end Concentrated
 

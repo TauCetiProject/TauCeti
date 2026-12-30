@@ -45,8 +45,6 @@ class group.
 
 * `NumberField.IdeleGroup.mem_of_forall_ofCompletion_mem_of_forall_ofAdicCompletion_mem`: a closed
   subgroup of the idele group contains an idele if it contains the local components of the idele.
-* `NumberField.IdeleGroup.ofAdicCompletion_fst`: an idele concentrated at a finite place has
-  infinite part `1`.
 * `NumberField.IdeleGroup.eq_of_mk_eq_of_fst_eq`: an idele is determined by its class and its
   infinite part.
 * `NumberField.IdeleClassGroup.ofAdicCompletion_injective`: the map from the units of a finite
@@ -159,14 +157,6 @@ theorem IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_
     rw [HeightOneSpectrum.coe_ideleFiniteCoord]
     exact FiniteAdeleRing.ofAdicCompletion_apply_of_ne K h u
 
-/-- The infinite part of an idele concentrated at a finite place is `1`. -/
-@[simp]
-theorem NumberField.IdeleGroup.ofAdicCompletion_fst (v : HeightOneSpectrum R)
-    (u : (v.adicCompletion K)ˣ) :
-    ((IdeleGroup.ofAdicCompletion R K v u : IdeleGroup R K) : AdeleRing R K).1 = 1 :=
-  -- This is the definition of `AdeleRing.ofAdicCompletion`.
-  (rfl)
-
 /-- An idele is determined by its class and its infinite part, because a principal idele that is `1`
 at the infinite places is `1`. -/
 theorem NumberField.IdeleGroup.eq_of_mk_eq_of_fst_eq [NumberField K] {a b : IdeleGroup R K}
@@ -187,7 +177,8 @@ theorem NumberField.IdeleClassGroup.ofAdicCompletion_injective [NumberField K]
     (v : HeightOneSpectrum R) : Function.Injective (IdeleClassGroup.ofAdicCompletion R K v) := by
   intro u u' h
   simp only [IdeleClassGroup.ofAdicCompletion_apply] at h
-  have h' := IdeleGroup.eq_of_mk_eq_of_fst_eq h (by simp only [IdeleGroup.ofAdicCompletion_fst])
+  have h' := IdeleGroup.eq_of_mk_eq_of_fst_eq h
+    (by simp only [IdeleGroup.val_ofAdicCompletion_apply])
   rw [← v.ideleFiniteCoord_ofAdicCompletion_self u, h', v.ideleFiniteCoord_ofAdicCompletion_self]
 
 /-- The finite coordinates of a product of ideles, one concentrated at each place of a finite set

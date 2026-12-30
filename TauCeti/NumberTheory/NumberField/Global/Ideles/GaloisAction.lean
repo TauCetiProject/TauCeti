@@ -343,7 +343,7 @@ theorem _root_.NumberField.IdeleClassGroup.eq_one_of_forall_smul_ofAdicCompletio
     have h2 : IdeleGroup.ofAdicCompletion (𝓞 L) L (σ • w) _ =
         IdeleGroup.ofAdicCompletion (𝓞 L) L w _ :=
       IdeleGroup.eq_of_mk_eq_of_fst_eq ((congrArg _ h1.symm).trans (hσ _))
-        (by simp only [IdeleGroup.ofAdicCompletion_fst])
+        (by simp only [IdeleGroup.val_ofAdicCompletion_apply])
     rw [← h2, ideleFiniteCoord_ofAdicCompletion_self]
     exact (adicCompletionCongr_algebraMap (σ := σ.toRingEquiv) h (x : L)).symm
   by_cases hw : σ • w = w
