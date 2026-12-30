@@ -217,22 +217,13 @@ the Cartan matrix. -/
 @[simp] theorem coroot_diagramRootPerm (hσ : σ ∈ t.diagramSymmetry) (k : Fin t.numRoots) :
     (t.simplyConnectedRootDatum ht).coroot (diagramRootPerm ht hσ k) =
       fun j => (t.simplyConnectedRootDatum ht).coroot k (σ.symm j) := by
-  have h1 : (RootPairing.Equiv.coweightEquiv (rationalDiagramAut ht hσ))
-      ((t.rationalRootSystem ht).coroot (diagramRootPerm ht hσ k)) =
-      (t.rationalRootSystem ht).coroot k := by
-    rw [RootPairing.Equiv.coweightEquiv_apply, RootPairing.Hom.coroot_coweightMap_apply,
-      diagramRootPerm, Equiv.symm_apply_apply]
-  have h2 := congrArg
-    (RootPairing.Equiv.coweightEquiv (rationalDiagramAut ht hσ)).symm h1
-  rw [LinearEquiv.symm_apply_apply] at h2
-  have h3 := DFunLike.congr_fun (rationalDiagramAut_coweightEquiv_symm ht hσ)
-    ((t.rationalRootSystem ht).coroot k)
   ext j
-  have h4 : (t.rationalRootSystem ht).coroot (diagramRootPerm ht hσ k) j =
+  have h : (t.rationalRootSystem ht).coroot (diagramRootPerm ht hσ k) j =
       (t.rationalRootSystem ht).coroot k (σ.symm j) := by
-    rw [h2]
-    simpa only [LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply] using congrFun h3 j
-  simpa only [coroot_rationalRootSystem, Int.cast_injective.eq_iff] using h4
+    rw [← rationalDiagramAut_indexEquiv, ← RootPairing.Equiv.coweightEquiv_symm_coroot,
+      rationalDiagramAut_coweightEquiv_symm, LinearEquiv.funCongrLeft_apply,
+      LinearMap.funLeft_apply]
+  simpa only [coroot_rationalRootSystem, Int.cast_injective.eq_iff] using h
 
 /-! ## The automorphism of the pinned integral datum -/
 

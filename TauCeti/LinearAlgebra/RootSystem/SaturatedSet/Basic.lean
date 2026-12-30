@@ -122,13 +122,11 @@ theorem sub_nsmul_root_mem_saturatedSet_of_le {m n : ℕ} (hmn : m ≤ n)
 member. -/
 theorem exists_intCast_eq_coroot'_of_mem_saturatedSet
     (hx : x ∈ P.saturatedSet b μ) (i : ι) : ∃ z : ℤ, P.coroot' i x = z := by
-  -- `x - sᵢ x` is a difference of two members of the positive root cone
-  refine P.exists_intCast_eq_coroot'_of_forall_mem_support b (fun i hi ↦
-    b.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan hi ?_) i
-  simpa using sub_mem
-    (P.sub_mem_rootSpan_of_rootLE (S := ℤ) b
-      (rootLE_of_mem_saturatedSet (reflection_mem_saturatedSet_iff (i := i).mpr hx)))
-    (P.sub_mem_rootSpan_of_rootLE b (rootLE_of_mem_saturatedSet hx))
+  -- `x` and `sᵢ x` both lie below `μ`, so they differ by an element of the root lattice
+  exact P.exists_intCast_eq_coroot'_of_forall_mem_support b (fun i hi ↦
+    b.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan hi <|
+      (P.exists_rootLE_and_rootLE_iff b).mp ⟨μ, rootLE_of_mem_saturatedSet hx,
+        rootLE_of_mem_saturatedSet (reflection_mem_saturatedSet_iff.mpr hx)⟩) i
 
 section Dominant
 
