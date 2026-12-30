@@ -173,8 +173,8 @@ theorem minimalParabolic_subgroupOf_K :
     D.minimalParabolic.subgroupOf D.K = D.M.subgroupOf D.K := by
   rw [← Subgroup.inf_subgroupOf_left, K_inf_minimalParabolic]
 
-/-- `TauCeti.Lie.IwasawaData.minimalParabolic_subgroupOf_K`, with the preimage under the inclusion of
-`K` in place of `Subgroup.subgroupOf`. -/
+/-- `TauCeti.Lie.IwasawaData.minimalParabolic_subgroupOf_K`, stated for the preimage of `P` under
+the inclusion of `K`. -/
 private theorem comap_subtype_minimalParabolic :
     D.minimalParabolic.comap D.K.subtype = D.M.subgroupOf D.K :=
   D.minimalParabolic_subgroupOf_K

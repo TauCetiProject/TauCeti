@@ -13,9 +13,9 @@ public import TauCeti.Algebra.Group.Subgroup.Map
 
 A homomorphism `ψ : G →* H` and a subgroup `B` of `H` induce the injective map of coset spaces
 `TauCeti.QuotientGroup.mapComap ψ B : G ⧸ ψ⁻¹(B) → H ⧸ B`. This file shows that it is continuous if
-`ψ` is. If moreover `G` is compact, `H ⧸ B` is Hausdorff and `ψ` meets every coset of `B`, it is a
-homeomorphism. This describes a homogeneous space of `H` as a homogeneous space of a compact group
-which acts transitively on it. Examples are the flag manifold `GL n 𝕜 ⧸ B ≃ₜ U(n) ⧸ T`
+`ψ` is. If moreover `G ⧸ ψ⁻¹(B)` is compact, `H ⧸ B` is Hausdorff and `ψ` meets every coset of `B`,
+it is a homeomorphism. For compact `G` this describes a homogeneous space of `H` as a homogeneous
+space of a compact group which acts transitively on it. Examples are the flag manifold `GL n 𝕜 ⧸ B ≃ₜ U(n) ⧸ T`
 (`TauCeti.unitaryQuotientHomeomorph`) and the quotient `G ⧸ P ≃ₜ K ⧸ M` of a real reductive group by
 its minimal parabolic subgroup (`TauCeti.Lie.IwasawaData.quotientMHomeomorph`).
 
@@ -41,13 +41,14 @@ theorem continuous_mapComap (hψ : Continuous ψ) (B : Subgroup H) : Continuous 
   rw [(_root_.QuotientGroup.isQuotientMap_mk _).continuous_iff, mapComap_comp_mk]
   exact _root_.QuotientGroup.continuous_mk.comp hψ
 
-/-- **Coset spaces of a compact group.** Let `ψ : G →* H` be a continuous homomorphism from a
-compact group, and let `B` be a subgroup of `H` with `H ⧸ B` Hausdorff. If `ψ` meets every left
-coset of `B`, that is, `G` acts transitively on `H ⧸ B` through `ψ`, then `ψ` induces a homeomorphism
-`G ⧸ ψ⁻¹(B) ≃ₜ H ⧸ B`. The underlying bijection is
+/-- **Compact coset spaces transport to a preimage.** Let `ψ : G →* H` be a continuous homomorphism
+and `B` a subgroup of `H`, with `G ⧸ ψ⁻¹(B)` compact and `H ⧸ B` Hausdorff. If `ψ` meets every left
+coset of `B`, that is, `G` acts transitively on `H ⧸ B` through `ψ`, then `ψ` induces a
+homeomorphism `G ⧸ ψ⁻¹(B) ≃ₜ H ⧸ B`. The underlying bijection is
 `TauCeti.QuotientGroup.congrComapOfSurjectiveMk`. -/
-noncomputable def homeomorphComapOfSurjectiveMk [CompactSpace G] (hψ : Continuous ψ)
-    (B : Subgroup H) [T2Space (H ⧸ B)] (hsurj : Function.Surjective fun g : G ↦ (ψ g : H ⧸ B)) :
+noncomputable def homeomorphComapOfSurjectiveMk (hψ : Continuous ψ) (B : Subgroup H)
+    [CompactSpace (G ⧸ B.comap ψ)] [T2Space (H ⧸ B)]
+    (hsurj : Function.Surjective fun g : G ↦ (ψ g : H ⧸ B)) :
     G ⧸ B.comap ψ ≃ₜ H ⧸ B :=
   Continuous.homeoOfEquivCompactToT2 (f := congrComapOfSurjectiveMk ψ B hsurj) <| by
     rw [coe_congrComapOfSurjectiveMk]
@@ -56,8 +57,9 @@ noncomputable def homeomorphComapOfSurjectiveMk [CompactSpace G] (hψ : Continuo
 /-- The homeomorphism `TauCeti.QuotientGroup.homeomorphComapOfSurjectiveMk` is
 `TauCeti.QuotientGroup.mapComap`. -/
 @[simp]
-theorem coe_homeomorphComapOfSurjectiveMk [CompactSpace G] (hψ : Continuous ψ) (B : Subgroup H)
-    [T2Space (H ⧸ B)] (hsurj : Function.Surjective fun g : G ↦ (ψ g : H ⧸ B)) :
+theorem coe_homeomorphComapOfSurjectiveMk (hψ : Continuous ψ) (B : Subgroup H)
+    [CompactSpace (G ⧸ B.comap ψ)] [T2Space (H ⧸ B)]
+    (hsurj : Function.Surjective fun g : G ↦ (ψ g : H ⧸ B)) :
     ⇑(homeomorphComapOfSurjectiveMk hψ B hsurj) = mapComap ψ B :=
   coe_congrComapOfSurjectiveMk ψ B hsurj
 
