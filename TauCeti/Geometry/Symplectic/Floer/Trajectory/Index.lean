@@ -461,10 +461,9 @@ theorem setIntegral_floerEnergyDensity_eq_action_sub_action_add_area
   rw [setIntegral_congr_set hae, hE, ← hA, hcurv]
   simp only [CappedOrbit.action_def, integral_zero, sub_zero]
 
-/-- **The action increases strictly along a Floer trajectory of nonzero index.** For cap classes
-`κ₀` and `κ₁` of the ends of the trajectory, `𝒜_H(x₀, κ₀) < 𝒜_H(x₁, κ₁) + σ(A)`, where `A` is its
-class. The inequality is strict since a trajectory of zero energy is stationary, so it has index
-`0`. -/
+/-- **The strict action inequality along a Floer trajectory of nonzero index.** For cap classes `κ₀`
+and `κ₁` of the ends of the trajectory, `𝒜_H(x₀, κ₀) < 𝒜_H(x₁, κ₁) + σ(A)`, where `A` is its class.
+In particular the capped action increases strictly from `(x₀, κ₀)` to `(x₁, κ₁)` if `A = 0`. -/
 theorem hamiltonianAction_lt_add_area_cylinderClass
     (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ₀ : OrbitCapClass a c x₀)
     (κ₁ : OrbitCapClass a c x₁) (h : hu.index hσ hc hH κ₀ κ₁ ≠ 0) :

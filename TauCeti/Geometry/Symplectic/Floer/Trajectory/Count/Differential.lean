@@ -33,8 +33,11 @@ following that of `p₁` along `u`. The numbers are the counts of
 
 * **The differential is defined.** The energy identity gives `𝒜_H(p₀) < 𝒜_H(p₁)` if the coefficient
   is nonzero. For fixed `p₁` only finitely many `p₀` of action at least a given level have a nonzero
-  coefficient, by compactness, also if the periods of the action are dense in `ℝ`. So the
-  coefficients of `d f` are finite sums, and `d f` is again a completed combination.
+  coefficient, also if the periods of the action are dense in `ℝ`. Indeed, the level bounds the
+  energy, and trajectories of bounded energy have bounded integrals of every closed two-form, so
+  they represent finitely many classes
+  (`TauCeti.SmoothTwoForm.finite_setOf_cylinderClass_eq_and_area_lt`). So the coefficients of `d f`
+  are finite sums, and `d f` is again a completed combination.
 * **It is Novikov-linear.** Recapping `p₁` and `p₀` by the same class does not change the
   coefficient, so `d` is linear over the Floer Novikov ring of `M` over `ZMod 2`. It is defined
   without reference caps. The entries of its matrix for a choice of reference caps are the series
