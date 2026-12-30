@@ -18,8 +18,9 @@ import TauCeti.Probability.Kernel.Disintegration.Countable
 Let `f` be a measurable map from `Ω` to a countable space with measurable singletons, for instance
 the indicator of an event.
 The Kullback–Leibler divergence of two finite measures on `Ω` is the divergence of the laws of `f`,
-plus the average of the divergences of the measures conditioned on the fibres of `f`. No hypothesis
-is made on `Ω`: conditioning on a fibre is the elementary `ProbabilityTheory.cond`.
+plus the sum of the divergences of the measures conditioned on the fibres of `f`, weighted by the
+masses of the fibres under the first measure. No hypothesis is made on `Ω`: conditioning on a fibre
+is the elementary `ProbabilityTheory.cond`.
 
 Mathlib's `cond μ s` is the zero measure when `μ s = 0`. A fibre which is null for the first measure
 does not contribute. If a fibre is null for the second measure only, both sides are infinite.
