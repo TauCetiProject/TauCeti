@@ -77,7 +77,7 @@ element to classes over the same element. -/
 @[simp]
 theorem right_mapConjClass (φ : LHom σ τ) (c : LGroup.ConjClass σ E) :
     (φ.mapConjClass c).right = c.right :=
-  InlConjClasses.right_map _ (g := .id W) (fun x ↦ φ.pointHom_right x) c
+  InlConjClasses.right_map (g := .id W) (fun x ↦ φ.pointHom_right x) c
 
 /-- The identity induces the identity on conjugacy classes. -/
 @[simp]
@@ -95,7 +95,7 @@ theorem mapConjClass_comp (ψ : LHom τ υ) (φ : LHom σ τ) :
 @[simp]
 theorem mapConjClass_smul [SeparatelyContinuousMul (LGroup τ E)] (g : WithConv (B →ₐ[E] E))
     (φ : LHom σ τ) : (g • φ).mapConjClass = φ.mapConjClass :=
-  InlConjClasses.map_eq_map_of_forall_conj _ _ (φ.pointHom_smul_apply g)
+  InlConjClasses.map_eq_map_of_forall_conj _ (φ.pointHom_smul_apply g)
 
 /-- An equivariant homomorphism of affine groups induces the same map on conjugacy classes as an
 L-homomorphism and as a homomorphism of affine groups. -/

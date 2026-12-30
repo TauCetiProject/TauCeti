@@ -158,13 +158,14 @@ theorem map_surjective (hs : Function.Surjective f) : Function.Surjective (map f
 
 /-- Two homomorphisms that are conjugate by an element of the normal factor induce the same map on
 classes. -/
-theorem map_eq_map_of_forall_conj {g : N ⋊[φ] Q →* N' ⋊[ψ] Q'} (hg : ∀ n, (g (inl n)).right = 1)
-    {n : N'} (h : ∀ x, g x = inl n * f x * (inl n)⁻¹) : map g hg = map f hf :=
+theorem map_eq_map_of_forall_conj {g : N ⋊[φ] Q →* N' ⋊[ψ] Q'} {n : N'}
+    (h : ∀ x, g x = inl n * f x * (inl n)⁻¹) :
+    map g (fun m ↦ by simp [h, hf]) = map f hf :=
   funext fun c ↦ by induction c with | h x => rw [map_mk, map_mk, h, mk_conj_inl]
 
 /-- If `f` lies over the homomorphism `g : Q →* Q'`, then so does the induced map on classes. -/
 theorem right_map {g : Q →* Q'} (h : ∀ x, (f x).right = g x.right) (c : InlConjClasses φ) :
-    (map f hf c).right = g c.right := by
+    (map f (fun n ↦ by rw [h, right_inl, map_one]) c).right = g c.right := by
   induction c with | h x => rw [map_mk, right_mk, right_mk, h]
 
 end Map
