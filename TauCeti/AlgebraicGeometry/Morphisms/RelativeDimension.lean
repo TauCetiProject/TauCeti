@@ -358,9 +358,8 @@ theorem relativeDimensionLE_iff_topologicalKrullDim_fiber_genericPoint_le {S : S
   have : IsDominant g := inferInstance
   let z : Spec (.of A) := IsLocalRing.closedPoint A
   have hz : g z = y := by
-    have : Spec.map (CommRingCat.ofHom φ) z = IsLocalRing.closedPoint (S.presheaf.stalk y) :=
-      IsLocalRing.comap_closedPoint φ
-    rw [Scheme.Hom.comp_apply, this, Scheme.fromSpecStalk_closedPoint]
+    have : IsLocalHom (CommRingCat.ofHom φ).hom := hloc
+    rw [Scheme.Hom.comp_apply, Spec_closedPoint, Scheme.fromSpecStalk_closedPoint]
   have hP := IsPullback.of_hasPullback f g
   have : RelativeDimensionLE d (Limits.pullback.snd f g) := by
     rw [relativeDimensionLE_iff_topologicalKrullDim_preimage_genericPoint_le,
