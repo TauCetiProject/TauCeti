@@ -59,7 +59,7 @@ geodesics (`TauCeti.Manifold.isColimitMapCoconeCubicalHomologyPullbackCyclicDisc
   is natural in maps over `𝓛M`.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_fibrationHomologyMap`: the comparison is an
   isomorphism when `p` maps to the path component of `γ₀`.
-* `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_homologyFunctor_map_component`: the DG Morse
+* `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_homologyFunctor_map_subtypeVal`: the DG Morse
   homology only depends on the part of `Z` over the path component of `γ₀`.
 * `homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom` and
   `homologyFunctor_map_fibrationHomologyIso_hom`, in the namespace
@@ -294,17 +294,17 @@ end Component
 omit [CompactSpace M] [Subsingleton kˣ] in
 /-- The map of DG local systems at `γ₀` induced by the inclusion of the part of `Z` over the path
 component of `γ₀` is a quasi-isomorphism. -/
-private theorem isQuasiIso_fibrationLocalSystemMap_component :
+private theorem isQuasiIso_fibrationLocalSystemMap_subtypeVal_pathComponent :
     DGRightModuleCat.IsQuasiIso (fibrationLocalSystemMap k (b := γ₀) (p' := p)
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl) :=
   isQuasiIso_fibrationLocalSystemMap_subtypeVal k p γ₀ fun _ h ↦ mem_pathComponent_iff.2 h.symm
 
 /-- The map of DG Morse homology induced by the inclusion of the part of `Z` over the path component
 of `γ₀` is an isomorphism. -/
-instance isIso_homologyFunctor_map_component :
+instance isIso_homologyFunctor_map_subtypeVal :
     IsIso ((S.homologyFunctor m).map (fibrationLocalSystemMap k (b := γ₀) (p' := p)
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)) :=
-  S.isIso_homologyFunctor_map (isQuasiIso_fibrationLocalSystemMap_component p) m
+  S.isIso_homologyFunctor_map (isQuasiIso_fibrationLocalSystemMap_subtypeVal_pathComponent p) m
 
 /-- **The DG Morse homology of the free loop space with coefficients in a fibration.** For a map
 `p : Z → 𝓛M`, the DG Morse homology of the free loop space over the path component of `γ₀`, with
@@ -322,7 +322,7 @@ def fibrationHomologyIso :
 
 /-- The isomorphism `fibrationHomologyIso`, after the map induced by the inclusion of the part of
 `Z` over the path component of `γ₀`, is the fibration comparison of the restriction of `p` to this
-part. As that map is an isomorphism (`isIso_homologyFunctor_map_component`), this determines
+part. As that map is an isomorphism (`isIso_homologyFunctor_map_subtypeVal`), this determines
 `fibrationHomologyIso`. -/
 @[reassoc (attr := simp)]
 theorem homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom :
