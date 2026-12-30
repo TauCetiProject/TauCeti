@@ -9,10 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Spect
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SpectrumParts
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.PpSpectrum
 public import TauCeti.LinearAlgebra.LinearPMap.PointSpectralSubspace
-public import TauCeti.LinearAlgebra.LinearPMap.Shift
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Eigenbasis
-import TauCeti.LinearAlgebra.End.Idempotent
 
 /-!
 # Eigenvalues and atoms of the spectral measure
@@ -177,23 +174,9 @@ theorem rank_range_spectralPVM_proj_Iic (hA : IsSelfAdjoint A) (t : ℝ) :
       Module.rank ℂ ((A.spectralPVM hA).proj (Iio t) measurableSet_Iio).range +
         Module.rank ℂ (A.subScalar (t : ℂ)).ker := by
   let P := A.spectralPVM hA
-  have hsup : (P.proj (Iio t) measurableSet_Iio).range ⊔
-      (P.proj {t} (measurableSet_singleton t)).range =
-        (P.proj (Iic t) measurableSet_Iic).range := by
-    rw [← P.range_proj_union measurableSet_Iio (measurableSet_singleton t)]
-    exact le_antisymm (P.range_proj_mono (Iio_union_right (a := t)).subset _ _)
-      (P.range_proj_mono (Iio_union_right (a := t)).symm.subset _ _)
-  have hinf : (P.proj (Iio t) measurableSet_Iio).range ⊓
-      (P.proj {t} (measurableSet_singleton t)).range = ⊥ := by
-    have h0 := P.proj_mul_eq_zero_of_disjoint measurableSet_Iio (measurableSet_singleton t)
-      (disjoint_singleton_right.2 (lt_irrefl t))
-    exact (IsIdempotentElem.disjoint_range_of_mul_eq_zero
-      (IsIdempotentElem.map (P.proj_idem (Iio t) measurableSet_Iio)
-        ContinuousLinearMap.toLinearMapRingHom)
-      (congrArg ContinuousLinearMap.toLinearMap h0)).eq_bot
-  have h := Submodule.rank_sup_add_rank_inf_eq (P.proj (Iio t) measurableSet_Iio).range
-    (P.proj {t} (measurableSet_singleton t)).range
-  rw [hinf, rank_bot, add_zero, hsup] at h
+  have h := P.rank_range_proj_union measurableSet_Iio (measurableSet_singleton t)
+    (disjoint_singleton_right.2 (lt_irrefl t))
+  rw [P.proj_congr Iio_union_right _ measurableSet_Iic] at h
   exact h.trans (congrArg (fun V : Submodule ℂ H ↦
     Module.rank ℂ (P.proj (Iio t) measurableSet_Iio).range + Module.rank ℂ V)
       (hA.range_spectralPVM_proj_singleton t))

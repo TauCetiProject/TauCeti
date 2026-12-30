@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.EReal.Basic
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
-import Mathlib.Data.EReal.Operations
 import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
+import TauCeti.Analysis.RCLike.SesquilinearForm
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Topology.Algebra.Module.FiniteDimension.DenseRange
 
@@ -161,51 +160,6 @@ theorem minMaxValue_lt_of_forall_lt {B : D →ₗ⋆[𝕜] D →ₗ[𝕜] 𝕜} 
   exact iInf_le_of_le (x : D) (iInf_le_of_le hx (iInf_le_of_le hφ
     (EReal.coe_le_coe_iff.2 (hmax (mem_sphere_zero_iff_norm.2 hx)))))
 
-/-- If `B x ψ = c ⟪x, ψ⟫` for a Hermitian form `B`, then the quadratic form of `B - c` at
-`x + a • ψ` is the sum of its values at `x` and at `a • ψ`. -/
-private theorem re_apply_add_smul_sub {B : D →ₗ⋆[𝕜] D →ₗ[𝕜] 𝕜} (hB : ∀ x y, B x y = conj (B y x))
-    {c : ℝ} {x ψ : D} (hx : B x ψ = c * ⟪(x : E), (ψ : E)⟫_𝕜) (a : 𝕜) :
-    re (B (x + a • ψ) (x + a • ψ)) - c * ‖((x + a • ψ : D) : E)‖ ^ 2 =
-      (re (B x x) - c * ‖(x : E)‖ ^ 2) + ‖a‖ ^ 2 * (re (B ψ ψ) - c * ‖(ψ : E)‖ ^ 2) := by
-  have hre (w : D) : re (B w w) - c * ‖(w : E)‖ ^ 2 =
-      re (B w w - (c : 𝕜) * ⟪(w : E), (w : E)⟫_𝕜) := by
-    rw [map_sub, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
-  have hx' : B ψ x = c * ⟪(ψ : E), (x : E)⟫_𝕜 := by
-    rw [hB, hx, map_mul, RCLike.conj_ofReal, inner_conj_symm]
-  have ha : (((‖a‖ ^ 2 : ℝ) : 𝕜)) = conj a * a := by
-    rw [RCLike.conj_mul, RCLike.ofReal_pow]
-  rw [hre, hre, hre, ← RCLike.re_ofReal_mul, ← map_add, ha]
-  congr 1
-  simp only [Submodule.coe_add, Submodule.coe_smul, map_add, LinearMap.add_apply,
-    LinearMap.map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply, smul_eq_mul, inner_add_left,
-    inner_add_right, inner_smul_left, inner_smul_right, hx, hx']
-  ring
-
-/-- A subspace `L` on which a Hermitian form `B` is less than `c` can be enlarged by a vector `ψ` on
-which `B` is less than `c`, provided that `B x ψ = c ⟪x, ψ⟫` for all `x ∈ L`. -/
-private theorem finrank_sup_span_singleton_and_forall_lt {B : D →ₗ⋆[𝕜] D →ₗ[𝕜] 𝕜}
-    (hB : ∀ x y, B x y = conj (B y x)) {c : ℝ} {L : Submodule 𝕜 D} [FiniteDimensional 𝕜 L]
-    (hL : ∀ x ∈ L, x ≠ 0 → re (B x x) < c * ‖(x : E)‖ ^ 2) {ψ : D}
-    (hψ : re (B ψ ψ) < c * ‖(ψ : E)‖ ^ 2)
-    (horth : ∀ x ∈ L, B x ψ = c * ⟪(x : E), (ψ : E)⟫_𝕜) :
-    finrank 𝕜 ↥(L ⊔ Submodule.span 𝕜 {ψ}) = finrank 𝕜 L + 1 ∧
-      ∀ x ∈ L ⊔ Submodule.span 𝕜 {ψ}, x ≠ 0 → re (B x x) < c * ‖(x : E)‖ ^ 2 := by
-  have hψL : ψ ∉ L := fun h ↦ hψ.ne (by
-    rw [horth ψ h, RCLike.re_ofReal_mul, inner_self_eq_norm_sq])
-  refine ⟨TauCeti.finrank_sup_span_singleton_eq_add_one hψL, fun z hz hz0 ↦ ?_⟩
-  obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.1 hz
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hy
-  rw [← sub_neg, re_apply_add_smul_sub hB (horth x hx) a]
-  have hψ' : re (B ψ ψ) - c * ‖(ψ : E)‖ ^ 2 < 0 := sub_neg.2 hψ
-  by_cases hx0 : x = 0
-  · have ha : a ≠ 0 := fun ha ↦ hz0 (by rw [hx0, ha, zero_smul, add_zero])
-    have ha' : 0 < ‖a‖ ^ 2 := by positivity
-    have h0 : re (B x x) - c * ‖(x : E)‖ ^ 2 = 0 := by simp [hx0]
-    rw [h0, zero_add]
-    exact mul_neg_of_pos_of_neg ha' hψ'
-  · exact add_neg_of_neg_of_nonpos (sub_neg.2 (hL x hx hx0))
-      (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) hψ'.le)
-
 /-- **The variational count for a Hermitian form.** Let `B` be a Hermitian form such that every
 `B x` is represented by a vector of `E`. Then the `n`-th min-max value of `B` is less than `c`
 exactly when `re (B x x) < c ‖x‖²` on the nonzero vectors of some subspace of dimension `n + 1`. -/
@@ -216,8 +170,15 @@ theorem minMaxValue_lt_iff {B : D →ₗ⋆[𝕜] D →ₗ[𝕜] 𝕜} (hB : ∀
   refine ⟨fun h ↦ ?_, fun ⟨L, hdim, hL⟩ ↦ minMaxValue_lt_of_forall_lt L
     (Module.lt_rank_of_lt_finrank (by lia)) hL⟩
   choose w hw using hrep
+  -- We construct negative definite subspaces for the shifted form `a = B - c`.
+  obtain ⟨a, haB⟩ : ∃ a : D →ₗ⋆[𝕜] D →ₗ[𝕜] 𝕜, ∀ x y, a x y = B x y - c * ⟪(x : E), (y : E)⟫_𝕜 :=
+    ⟨B - (c : 𝕜) • (innerₛₗ 𝕜).domRestrict₁₂ D D, fun _ _ ↦ rfl⟩
+  have ha (x y) : a x y = star (a y x) := by
+    simp only [haB, hB x y, RCLike.star_def, map_sub, map_mul, RCLike.conj_ofReal, inner_conj_symm]
+  have hare (x) : re (a x x) = re (B x x) - c * ‖(x : E)‖ ^ 2 := by
+    rw [haB, map_sub, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
   have key : ∀ k ≤ n + 1, ∃ L : Submodule 𝕜 D, FiniteDimensional 𝕜 L ∧ finrank 𝕜 L = k ∧
-      ∀ x ∈ L, x ≠ 0 → re (B x x) < c * ‖(x : E)‖ ^ 2 := by
+      ∀ x ∈ L, x ≠ 0 → re (a x x) < 0 := by
     intro k
     induction k with
     | zero =>
@@ -226,24 +187,25 @@ theorem minMaxValue_lt_iff {B : D →ₗ⋆[𝕜] D →ₗ[𝕜] 𝕜} (hB : ∀
     | succ k ih =>
       intro hk
       obtain ⟨L, hfin, hdim, hL⟩ := ih (by lia)
-      -- Choose `ψ` orthogonal to the vectors representing `B - c` at a basis of `L`.
+      -- Choose `ψ` orthogonal to the vectors representing `a` at a basis of `L`.
       set b := Module.finBasis 𝕜 L
       obtain ⟨ψ, hψ1, hψφ, hψ⟩ := exists_re_apply_lt_of_minMaxValue_lt
         ((B.monotone_minMaxValue (show finrank 𝕜 L ≤ n by lia)).trans_lt h)
         fun i ↦ w (b i) - (c : 𝕜) • ((b i : D) : E)
-      have hbψ (i) : B (b i) ψ = c * ⟪((b i : D) : E), (ψ : E)⟫_𝕜 := by
+      have hneg : re (a ψ ψ) < 0 := by
+        rw [hare, hψ1]
+        linarith
+      have hbψ (i) : a (b i) ψ = 0 := by
         have hi : ⟪w (b i) - (c : 𝕜) • ((b i : D) : E), (ψ : E)⟫_𝕜 = 0 := hψφ i
-        rwa [inner_sub_left, inner_smul_left, RCLike.conj_ofReal, ← hw (b i) ψ,
-          sub_eq_zero] at hi
-      -- Both sides are conjugate-linear in `x`, so it suffices to compare them on the basis.
-      have horth (x) (hx : x ∈ L) : B x ψ = c * ⟪(x : E), (ψ : E)⟫_𝕜 :=
-        LinearMap.congr_fun (b.ext (f₁ := (B.flip ψ).domRestrict L)
-          (f₂ := ((c : 𝕜) • (innerₛₗ 𝕜).flip (ψ : E)).comp (D.subtype.comp L.subtype)) hbψ) ⟨x, hx⟩
-      obtain ⟨hdim', hneg⟩ := finrank_sup_span_singleton_and_forall_lt hB hL
-        (ψ := ψ) (by rwa [hψ1, one_pow, mul_one]) horth
-      exact ⟨L ⊔ Submodule.span 𝕜 {ψ}, inferInstance, hdim'.trans (by rw [hdim]), hneg⟩
+        rwa [inner_sub_left, inner_smul_left, RCLike.conj_ofReal, ← hw (b i) ψ, ← haB] at hi
+      have horth (x) (hx : x ∈ L) : a x ψ = 0 :=
+        LinearMap.congr_fun (b.ext (f₁ := (a.flip ψ).domRestrict L) (f₂ := 0) hbψ) ⟨x, hx⟩
+      exact ⟨L ⊔ Submodule.span 𝕜 {ψ}, inferInstance,
+        (TauCeti.finrank_sup_span_singleton_eq_add_one fun hψL ↦
+          by simp [horth ψ hψL] at hneg).trans (by rw [hdim]),
+        fun x hx hx0 ↦ re_apply_self_neg_of_mem_sup_span_singleton ha hL hneg horth hx hx0⟩
   obtain ⟨L, -, hdim, hL⟩ := key (n + 1) le_rfl
-  exact ⟨L, hdim, hL⟩
+  exact ⟨L, hdim, fun x hx hx0 ↦ sub_neg.1 ((hare x).symm.trans_lt (hL x hx hx0))⟩
 
 /-! ### Dense subspaces -/
 

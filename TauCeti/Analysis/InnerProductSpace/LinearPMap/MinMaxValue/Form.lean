@@ -17,10 +17,10 @@ The min-max values of a semibounded form `q` are
 `μ_n(q) = ⨆ φ : Fin n → H, ⨅ ψ, re (q ψ ψ)`,
 
 where `ψ` runs over the unit vectors of the form domain orthogonal to `φ 0, …, φ (n - 1)`
-(`TauCeti.SemiboundedForm.minMaxValue`). For a closed form on a dense subspace they are the min-max
-values of the self-adjoint operator represented by `q`, whose domain is smaller
-(`TauCeti.SemiboundedForm.minMaxValue_operator`). So the min-max values of a self-adjoint operator
-which is bounded below can be computed on its form domain.
+(`TauCeti.SemiboundedForm.minMaxValue`). For a closed form on a dense subspace of an inner product
+space, complete or not, they are the min-max values of the operator represented by `q`, whose domain
+is contained in the form domain (`TauCeti.SemiboundedForm.minMaxValue_operator`). If the ambient
+space is complete, this operator is self-adjoint.
 
 The min-max values are monotone in the form order: if the form domain of `q'` is contained in that
 of `q` and `q ≤ q'` there, then `μ_n(q) ≤ μ_n(q')`. If moreover `q` is closed, the same holds for

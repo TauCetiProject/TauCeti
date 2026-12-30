@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.EReal.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum
 public import TauCeti.LinearAlgebra.LinearPMap.PointSpectralSubspace
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Bottom
@@ -38,33 +37,18 @@ public section
 open Complex LinearPMap Set TauCeti
 open scoped InnerProductSpace
 
-namespace IsSelfAdjoint
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  {A : H →ₗ.[ℂ] H} {γ c : ℝ}
-
-omit [CompleteSpace H] in
 /-- A real number less than the infimum of the essential spectrum is not in it, and neither is any
 smaller one. -/
-theorem _root_.LinearPMap.ofReal_notMem_essentialSpectrum_of_lt_iInf
+theorem LinearPMap.ofReal_notMem_essentialSpectrum_of_lt_iInf {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {A : E →ₗ.[ℂ] E} {c : ℝ}
     (hc : (c : EReal) < ⨅ (t : ℝ) (_ : (t : ℂ) ∈ A.essentialSpectrum), (t : EReal)) {s : ℝ}
     (hs : s ≤ c) : (s : ℂ) ∉ A.essentialSpectrum := fun h ↦
   (hc.trans_le (iInf₂_le s h)).not_ge (EReal.coe_le_coe_iff.2 hs)
 
-/-- For an operator bounded below by `γ`, the spectral subspace of a set of reals at most `c` is
-contained in that of `[γ, c]`. -/
-theorem range_spectralPVM_proj_le_range_Icc (hA : IsSelfAdjoint A)
-    (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, (x : H)⟫_ℂ) {B : Set ℝ}
-    (hB : MeasurableSet B) (hBc : B ⊆ Iic c) :
-    ((A.spectralPVM hA).proj B hB).range ≤
-      ((A.spectralPVM hA).proj (Icc γ c) measurableSet_Icc).range := by
-  have hsub : B ⊆ Iio γ ∪ Icc γ c := fun s hs ↦
-    (lt_or_ge s γ).imp mem_Iio.2 fun h ↦ ⟨h, hBc hs⟩
-  refine ((A.spectralPVM hA).range_proj_mono hsub hB
-    (measurableSet_Iio.union measurableSet_Icc)).trans ?_
-  rw [ProjValMeasure.range_proj_union _ measurableSet_Iio measurableSet_Icc,
-    (ProjValMeasure.proj_eq_zero_iff_range_eq_bot _ _).1
-      ((hA.spectralPVM_proj_Iio_eq_zero_iff γ).2 hγ), bot_sup_eq]
+namespace IsSelfAdjoint
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  {A : H →ₗ.[ℂ] H} {γ c : ℝ}
 
 /-- **Finite rank below the essential spectrum.** If a self-adjoint operator is bounded below and
 `c` is less than the infimum of its essential spectrum, then the spectral projection of every set of

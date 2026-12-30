@@ -49,6 +49,8 @@ real-part bilinear pairing `(u, v) ↦ RCLike.re (a u v)`:
 
 * `LinearMap.convexOn_re_apply_self`: convexity of `u ↦ RCLike.re (a u u)` when `q ≥ 0`, without
   assuming symmetry of `a`.
+* `LinearMap.re_apply_self_neg_of_mem_sup_span_singleton`: adjoining to a negative definite subspace
+  an orthogonal vector `v` with `q(v) < 0` gives a negative definite subspace.
 * `LinearMap.sesqFormCore`: a Hermitian sesquilinear form with `q ≥ 0` as a
   `PreInnerProductSpace.Core 𝕜 V`.
 * `LinearMap.norm_apply_sq_le_re_apply_self_mul`: the Cauchy--Schwarz inequality
@@ -130,6 +132,24 @@ theorem re_apply_add_smul_self_of_eq_star {a : V →ₗ⋆[𝕜] V →ₗ[𝕜] 
     RCLike.re (a (u + c • v) (u + c • v)) =
       RCLike.re (a u u) + 2 * RCLike.re (c * a u v) + ‖c‖ ^ 2 * RCLike.re (a v v) := by
   rw [a.re_apply_add_self_of_eq_star ha u (c • v), map_smul, smul_eq_mul, a.re_apply_smul_self]
+
+/-- **Extending a negative definite subspace.** If a Hermitian form is negative definite on a
+subspace `L` and negative at a vector `v` orthogonal to `L`, then it is negative definite on
+`L ⊔ 𝕜 ∙ v`. -/
+theorem re_apply_self_neg_of_mem_sup_span_singleton {a : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜}
+    (ha : ∀ u v, a u v = star (a v u)) {L : Submodule 𝕜 V}
+    (hL : ∀ u ∈ L, u ≠ 0 → RCLike.re (a u u) < 0) {v : V} (hv : RCLike.re (a v v) < 0)
+    (hLv : ∀ u ∈ L, a u v = 0) {w : V} (hw : w ∈ L ⊔ Submodule.span 𝕜 {v}) (hw0 : w ≠ 0) :
+    RCLike.re (a w w) < 0 := by
+  obtain ⟨u, hu, _, hy, rfl⟩ := Submodule.mem_sup.1 hw
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hy
+  rw [a.re_apply_add_smul_self_of_eq_star ha, hLv u hu, mul_zero, map_zero, mul_zero, add_zero]
+  by_cases hu0 : u = 0
+  · have hc : c ≠ 0 := fun hc ↦ hw0 (by rw [hu0, hc, zero_smul, add_zero])
+    rw [hu0, map_zero, map_zero, zero_add]
+    exact mul_neg_of_pos_of_neg (pow_pos (norm_pos_iff.2 hc) 2) hv
+  · exact add_neg_of_neg_of_nonpos (hL u hu hu0)
+      (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) hv.le)
 
 section RealScalar
 

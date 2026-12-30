@@ -94,13 +94,13 @@ theorem finrank_quotient_eq_of_ker_eq_comap (hT : DenseRange T) (hR : IsClosed (
 end Submodule
 
 /-- **Approximation under finitely many linear conditions.** Let `T : V → X` be a linear map with
-dense range and `f` a continuous linear map from `X` to a finite-dimensional space. Then every open
-set which contains a zero of `f` contains a zero of `f` of the form `T v`. -/
+dense range and `f` a continuous linear map on `X` whose range is finite-dimensional. Then every
+open set which contains a zero of `f` contains a zero of `f` of the form `T v`. -/
 theorem DenseRange.exists_apply_mem_and_apply_eq_zero {𝕜 V X E : Type*} [NontriviallyNormedField 𝕜]
     [CompleteSpace 𝕜] [AddCommGroup V] [Module 𝕜 V] [AddCommGroup X] [Module 𝕜 X]
     [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul 𝕜 X] [AddCommGroup E]
-    [Module 𝕜 E] [TopologicalSpace E] [T1Space E] [FiniteDimensional 𝕜 E] {T : V →ₗ[𝕜] X}
-    (hT : DenseRange T) (f : X →L[𝕜] E) {U : Set X} (hU : IsOpen U) {x : X} (hx : x ∈ U)
+    [Module 𝕜 E] [TopologicalSpace E] [T1Space E] {T : V →ₗ[𝕜] X} (hT : DenseRange T)
+    (f : X →L[𝕜] E) [FiniteDimensional 𝕜 f.range] {U : Set X} (hU : IsOpen U) {x : X} (hx : x ∈ U)
     (hfx : f x = 0) : ∃ v, T v ∈ U ∧ f (T v) = 0 := by
   have : FiniteDimensional 𝕜 (X ⧸ f.ker) := f.toLinearMap.quotKerEquivRange.symm.finiteDimensional
   have hx' : x ∈ closure ((f.ker ⊓ LinearMap.range T : Submodule 𝕜 X) : Set X) := by

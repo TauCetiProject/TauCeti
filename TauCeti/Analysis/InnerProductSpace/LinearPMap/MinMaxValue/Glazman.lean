@@ -8,17 +8,17 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.MinMaxValue.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
-import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.DominatedConvergence
 import TauCeti.Analysis.SpecificLimits.IntervalExhaustion
 import TauCeti.Data.Set.Card
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Glazman's lemma and the min-max values of a self-adjoint operator
 
 Let `A` be a self-adjoint operator on a complex Hilbert space, with spectral measure `P_A`, and let
-`c` be real. **Glazman's lemma** computes the rank of `P_A((-∞, c))` by the quadratic form of `A`:
-it is at least `m` exactly when `re ⟪A x, x⟫ < c ‖x‖²` on the nonzero vectors of some
-`m`-dimensional subspace of the domain
+`c` be real. **Glazman's lemma** compares the rank of `P_A((-∞, c))` with a natural number `m` by
+the quadratic form of `A`: the rank is at least `m` exactly when `re ⟪A x, x⟫ < c ‖x‖²` on the
+nonzero vectors of some `m`-dimensional subspace of the domain
 (`IsSelfAdjoint.natCast_le_rank_range_spectralPVM_proj_Iio_iff`).
 
 Combined with the variational count `LinearPMap.IsFormalAdjoint.minMaxValue_lt_iff` this gives, for
@@ -27,8 +27,9 @@ the min-max values `μ_n(A)`,
 `μ_n(A) < c ↔ n < rank P_A((-∞, c))`,
 
 (`IsSelfAdjoint.minMaxValue_lt_iff`), so the number of `n` with `μ_n(A) < c` is the rank of
-`P_A((-∞, c))` (`IsSelfAdjoint.encard_setOf_minMaxValue_lt`). Neither statement assumes that `A` is
-bounded below or that the rank is finite.
+`P_A((-∞, c))` as an element of `ℕ∞` (`IsSelfAdjoint.encard_setOf_minMaxValue_lt`). Every infinite
+rank is `⊤` there: the min-max values do not distinguish infinite cardinals. Neither statement
+assumes that `A` is bounded below or that the rank is finite.
 
 ## References
 
@@ -69,7 +70,7 @@ private theorem exists_linearIndependent_mem_range_proj_Icc (hA : IsSelfAdjoint 
     have h := P.tendsto_proj_apply_of_eventually_mem_iff (l := atTop)
       (B := fun k : ℕ ↦ Icc (c - ((k : ℝ) + 1)) (c - 1 / ((k : ℝ) + 1)))
       (fun _ ↦ measurableSet_Icc) measurableSet_Iio (v i : H)
-      (ae_of_all _ (eventually_mem_Icc_sub_iff_mem_Iio c))
+      (ae_of_all _ c.eventually_mem_Icc_sub_iff_mem_Iio)
     rwa [(P.proj_apply_eq_self_iff measurableSet_Iio _).2
       ((P.mem_range_proj_iff measurableSet_Iio _).1 (v i).property)] at h
   -- Linear independence is an open condition.
@@ -102,26 +103,17 @@ theorem natCast_le_rank_range_spectralPVM_proj_Iio_iff (hA : IsSelfAdjoint A) {m
     have hk : 0 < 1 / ((k : ℝ) + 1) := by positivity
     exact hle.trans_lt (mul_lt_mul_of_pos_right (by linarith) hpos)
   · rintro ⟨L, rfl, hL⟩
-    rcases Nat.eq_zero_or_pos (finrank ℂ L) with h0 | hpos
-    · simp [h0]
-    have : FiniteDimensional ℂ L := .of_finrank_pos hpos
-    -- The projection `P_A((-∞, c))` is injective on `L`.
-    let f : L →ₗ[ℂ] ((A.spectralPVM hA).proj (Iio c) measurableSet_Iio).range :=
-      ((A.spectralPVM hA).proj (Iio c) measurableSet_Iio).toLinearMap.rangeRestrict.comp
-        (A.domain.subtype.comp L.subtype)
-    have hf : Function.Injective f := by
-      refine (injective_iff_map_eq_zero f).2 fun x hx ↦ ?_
-      by_contra hx0
-      have hPx : (A.spectralPVM hA).proj (Iio c) measurableSet_Iio ((x : A.domain) : H) = 0 :=
-        congrArg Subtype.val hx
-      have hmem : ((x : A.domain) : H) ∈
-          ((A.spectralPVM hA).proj (Ici c) measurableSet_Ici).range := by
-        rw [ProjValMeasure.mem_range_proj_iff, compl_Ici]
-        exact ((A.spectralPVM hA).diag_apply_eq_zero_iff measurableSet_Iio _).2 hPx
-      exact (hL x x.property fun h ↦ hx0 (Subtype.ext h)).not_ge
-        (hA.mul_norm_sq_le_re_inner_of_mem_range_spectralPVM_proj measurableSet_Ici subset_rfl hmem)
-    rw [Module.finrank_eq_rank]
-    exact LinearMap.rank_le_of_injective f hf
+    -- The projection `P_A((-∞, c))` has no kernel in `L`.
+    have hker : Disjoint L (LinearMap.ker (((A.spectralPVM hA).proj (Iio c)
+        measurableSet_Iio).toLinearMap.comp A.domain.subtype)) := by
+      refine Submodule.disjoint_def.2 fun x hx hPx ↦ by_contra fun hx0 ↦ (hL x hx hx0).not_ge ?_
+      refine hA.mul_norm_sq_le_re_inner_of_mem_range_spectralPVM_proj measurableSet_Ici
+        subset_rfl ?_
+      rw [ProjValMeasure.mem_range_proj_iff, compl_Ici]
+      exact ((A.spectralPVM hA).diag_apply_eq_zero_iff measurableSet_Iio _).2 hPx
+    exact (Cardinal.natCast_toNat_le _).trans
+      ((Cardinal.lift_le.1 (Submodule.lift_rank_le_of_disjoint_ker hker)).trans
+        (LinearMap.rank_comp_le_left _ _))
 
 /-! ### The min-max values and the spectral measure -/
 
@@ -135,8 +127,8 @@ theorem minMaxValue_lt_iff (hA : IsSelfAdjoint A) {n : ℕ} {c : ℝ} :
     hA.natCast_le_rank_range_spectralPVM_proj_Iio_iff.symm
 
 /-- **The variational count.** For a self-adjoint operator `A` and a real `c`, the number of min-max
-values of `A` less than `c` is the rank of the spectral projection `P_A((-∞, c))`; both are infinite
-together. -/
+values of `A` less than `c` is the rank of the spectral projection `P_A((-∞, c))` in `ℕ∞`, where
+every infinite rank is `⊤`. -/
 theorem encard_setOf_minMaxValue_lt (hA : IsSelfAdjoint A) (c : ℝ) :
     {n : ℕ | A.minMaxValue n < c}.encard = Cardinal.toENat
       (Module.rank ℂ ((A.spectralPVM hA).proj (Iio c) measurableSet_Iio).range) := by

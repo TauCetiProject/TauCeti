@@ -19,7 +19,7 @@ public section
 
 open Filter Set
 
-namespace TauCeti
+namespace Real
 
 /-- For all large `k`, a real `t` belongs to `[c - (k + 1), c - 1 / (k + 1)]` exactly when
 `t < c`. -/
@@ -38,4 +38,4 @@ theorem eventually_mem_Icc_sub_iff_mem_Iio (c t : ℝ) :
     have h' : t ≤ c - 1 / ((k : ℝ) + 1) := h.2
     linarith
 
-end TauCeti
+end Real
