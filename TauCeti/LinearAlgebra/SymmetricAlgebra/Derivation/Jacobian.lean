@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.RingTheory.Derivation.Algebraic
+import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
 # Jacobians in a symmetric algebra
@@ -152,12 +153,7 @@ theorem jacobian_aeval (c : n → SymmetricAlgebra R M) (P : n → MvPolynomial 
     ext i j
     rw [jacobianMatrix_apply, Matrix.mul_apply]
     simp only [Matrix.of_apply, jacobianMatrix_apply]
-    induction P i using MvPolynomial.induction_on with
-    | C a => simp
-    | add p q hp hq => simp [hp, hq, add_mul, Finset.sum_add_distrib]
-    | mul_X p k hp =>
-      simp [hp, MvPolynomial.pderiv_X, Pi.single_apply, add_mul, Finset.sum_add_distrib,
-        Finset.mul_sum, mul_assoc, apply_ite (MvPolynomial.aeval c)]
+    exact (pderiv (b.coord j)).map_aeval_eq_sum c (P i)
   rw [TauCeti.aeval_jacobian, jacobian_def, h, Matrix.det_mul, jacobian_def]
 
 /-- The Jacobian of the powers `(b i) ^ m i` of the vectors of the basis `b` is
@@ -169,6 +165,10 @@ theorem jacobian_ι_pow (m : n → ℕ) :
     ext i j
     by_cases hij : i = j <;> simp [Derivation.leibniz_pow, hij]
   rw [jacobian_def, h, Matrix.det_diagonal]
+
+/-- The basis vectors have Jacobian one in their own coordinates. -/
+@[simp] theorem jacobian_ι : jacobian b (fun i ↦ ι R M (b i)) = 1 := by
+  simpa using jacobian_ι_pow b fun _ ↦ 1
 
 /-- **The degree of the Jacobian.** If every `f i` is homogeneous of degree `d i`, the Jacobian is
 homogeneous of degree `∑ i, (d i - 1)`. -/

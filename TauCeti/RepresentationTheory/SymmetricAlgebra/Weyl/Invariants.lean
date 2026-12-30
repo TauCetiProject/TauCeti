@@ -11,6 +11,8 @@ public import TauCeti.RepresentationTheory.Weyl.Reflections
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
 import TauCeti.RepresentationTheory.SymmetricAlgebra.ProductOfDegrees
 import TauCeti.RepresentationTheory.SymmetricAlgebra.ShephardTodd
+import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.SumOfDegrees
 
 /-!
 # Polynomial invariants, degrees, and Jacobian of a Weyl group
@@ -47,20 +49,21 @@ theory of finite Weyl groups:
   (`prod_eq_natCard_weylGroup_of_bijective_aeval_weylGroupRootRep_dual`,
   `sum_sub_one_eq_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual`,
   `sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual`): over a field `K` of
-  characteristic zero with `M` finite-dimensional, for a finite `P.weylGroup`, the product of the
-  degrees `d k` of a finite homogeneous basic invariant system is `#W`; given a base `b : P.Base`
+  characteristic zero, for finite-dimensional `M` and finite `P.weylGroup`, the product of the
+  degrees `d k` of a finite homogeneous basic invariant system is `#W`. Given a base `b : P.Base`
   of a finite reduced crystallographic pairing, the sum of the exponents `d k - 1` is the number of
   positive roots `|Φ⁺|`, and `∑ k, d k = dim M + |Φ⁺|`.
 * **Weyl Jacobian and regular eigenvectors**
   (`exists_jacobian_eq_algebraMap_mul_prod_posRootsFinset`,
   `lift_jacobian_eq_zero_iff_not_isRegularWeight`,
   `lift_jacobian_ne_zero_iff_isRegularWeight`,
-  `charpoly_weylGroupRootRep_of_isRegularWeight_of_smul_eq`): over a field `K` of characteristic
-  zero with `M` finite-dimensional, for a finite reduced crystallographic pairing with a base
-  `b : P.Base`, up to a nonzero scalar the Jacobian of a finite homogeneous basic invariant system
-  is the product `∏ α ∈ Φ⁺, α∨` of the positive coroots; it is nonzero at `x ∈ M` precisely when
-  `x` is a regular weight, and at any regular eigenvector of `w` with unit eigenvalue `c`, the
-  characteristic polynomial of `w` on `M` is `∏ k, (X - c⁻¹ ^ (d k - 1))`.
+  `charpoly_weylGroupRootRep_of_isRegularWeight_of_smul_eq`): over a field of characteristic
+  zero, for a finite reduced crystallographic pairing with a base `b : P.Base`, the Jacobian of
+  generators of `Sym(M*)^W`, as many as the dimension of `M`, is a nonzero scalar times the
+  product `∏ α ∈ Φ⁺, α∨` of the positive coroots. It is nonzero exactly at regular weights.
+  For finite-dimensional `M` and a finite homogeneous basic invariant system, at any regular
+  eigenvector of `w` with unit eigenvalue `c`, the characteristic polynomial of `w` on `M` is
+  `∏ k, (X - c⁻¹ ^ (d k - 1))`.
 
 ## References
 
@@ -232,8 +235,9 @@ section Base
 
 variable [Finite ι] [P.IsCrystallographic] [P.IsReduced]
 
+omit [FiniteDimensional K M] in
 /-- **Sum of the exponents of a Weyl group:** for a base `b` of a finite reduced crystallographic
-root pairing on a finite-dimensional space `M` in characteristic zero, the sum of the exponents
+root pairing on a space `M` in characteristic zero, the sum of the exponents
 `d k - 1` of any finite homogeneous basic invariant system of `Sym(M*)^W` equals the number of
 positive roots `(posRoots P b).ncard`. -/
 theorem sum_sub_one_eq_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual
@@ -244,14 +248,16 @@ theorem sum_sub_one_eq_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
     ∑ k, (d k - 1) = (posRoots P b).ncard := by
   let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
-  let _ : Fintype P.weylGroup := Fintype.ofFinite P.weylGroup
-  rw [P.weylGroupRootRep.sum_sub_one_eq_card_of_bijective_aeval_symmetricAlgebraInvariants_dual
-      P.weylGroupRootRep_injective hf hbij,
-    ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+  let ρ := P.weylGroupRootRep
+  rw [ρ.sum_degrees_sub_one_eq_card_pseudoreflections_of_forall_natCast_natCard_ne_zero
+      (fun H _ ↦
+        P.weylGroupRootRep.natCast_natCard_subtype_le_fixedSubmodule_ne_zero (NeZero.ne _) H)
+      P.weylGroupRootRep_injective (f := f) (d := d) ⟨hf, hbij⟩,
     P.natCard_pseudoreflections_weylGroupRootRep b]
 
+omit [FiniteDimensional K M] in
 /-- **Sum of the invariant degrees of a Weyl group:** for a base `b` of a finite reduced
-crystallographic root pairing on a finite-dimensional space `M` in characteristic zero,
+crystallographic root pairing on a space `M` in characteristic zero,
 `∑ k, d k = finrank K M + |Φ⁺|`. -/
 theorem sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual
     [Fintype κ] (b : P.Base)
@@ -261,10 +267,9 @@ theorem sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_du
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
     ∑ k, d k = Module.finrank K M + (posRoots P b).ncard := by
   let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
-  let _ : Fintype P.weylGroup := Fintype.ofFinite P.weylGroup
-  rw [P.weylGroupRootRep.sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants_dual
-      P.weylGroupRootRep_injective hf hbij,
-    ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+  rw [P.weylGroupRootRep.sum_degrees_eq_add_card_pseudoreflections
+      P.weylGroupRootRep_injective (f := f) (d := d) ⟨hf, hbij⟩,
+    P.natCard_eq_finrank_of_bijective_aeval_weylGroupRootRep_dual hbij,
     P.natCard_pseudoreflections_weylGroupRootRep b]
 
 omit [FiniteDimensional K M] in
@@ -290,7 +295,8 @@ theorem exists_jacobian_eq_algebraMap_mul_prod_posRootsFinset
       (congrArg Subtype.val (e.apply_symm_apply H))
   obtain ⟨c, hc, hJ⟩ :=
     P.weylGroupRootRep.exists_jacobian_eq_algebraMap_mul_prod_dual_inertia_sub_one
-      (fun H _ ↦ P.weylGroupRootRep.natCard_subtype_le_fixedSubmodule_ne_zero (NeZero.ne _) H)
+      (fun H _ ↦
+        P.weylGroupRootRep.natCast_natCard_subtype_le_fixedSubmodule_ne_zero (NeZero.ne _) H)
       P.weylGroupRootRep_injective B ℓ hker hf
   refine ⟨c, hc, hJ.trans (congrArg (algebraMap K _ c * ·) ?_)⟩
   let g (α : ι) := SymmetricAlgebra.ι K (Module.Dual K M) (P.coroot' α)

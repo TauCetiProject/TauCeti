@@ -15,6 +15,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Data.Finsupp.DivMod
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Diagonal
+import TauCeti.RepresentationTheory.Pseudoreflection
 
 /-!
 # Basic invariants of diagonal actions
@@ -196,5 +197,86 @@ theorem exists_isBasicInvariants_externalPi_ofLinearCharacter_dual [Finite σ] {
   exact ⟨f, fun i ↦ by rw [hf, hb], h⟩
 
 end Dual
+
+open Module SymmetricAlgebra
+
+variable {K M n : Type*} [Field K] [AddCommGroup M] [Module K M]
+
+/-- Let the group `I` act faithfully on `M`, by scalars `χ g` on a basis vector `ℓ` and trivially on
+the other vectors of the basis. For `e = |I|`, `χ ^ k = 1` exactly when
+`e` divides `k`. -/
+private theorem forall_pow_eq_one_iff_card_dvd {I : Type*} [Group I] [Finite I]
+    {τ : Representation K I M} (hinj : Function.Injective τ)
+    {ℓ : M} {b : Basis n K M} {i₀ : n}
+    (hb : b i₀ = ℓ) (hfix : ∀ g, ∀ i ≠ i₀, τ g (b i) = b i) {χ : I → K}
+    (hχ : ∀ g, τ g ℓ = χ g • ℓ) (k : ℕ) : (∀ g, χ g ^ k = 1) ↔ Nat.card I ∣ k := by
+  have hℓ : ℓ ≠ 0 := hb ▸ b.ne_zero i₀
+  let ψ : I →* K :=
+    { toFun := χ
+      map_one' := smul_left_injective K hℓ (by
+        dsimp only
+        rw [← hχ, map_one, one_apply_eq_self, one_smul])
+      map_mul' g h := smul_left_injective K hℓ (by
+        dsimp only
+        rw [← hχ, map_mul, mul_apply_eq_comp, hχ h, map_smul, hχ g, smul_smul, mul_comm]) }
+  have hψ : Function.Injective ψ := by
+    intro g h he
+    apply hinj
+    apply b.ext
+    intro i
+    by_cases hi : i = i₀
+    · rw [hi, hb, hχ, hχ, show χ g = χ h from he]
+    · rw [hfix _ i hi, hfix _ i hi]
+  have : IsCyclic I := isCyclic_of_injective_ringHom ψ hψ
+  obtain ⟨γ, hγ⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := I)
+  refine ⟨fun hk ↦ ?_, ?_⟩
+  · rw [← hγ, ← orderOf_injective ψ hψ, orderOf_dvd_iff_pow_eq_one]
+    exact hk γ
+  · rintro ⟨j, rfl⟩ g
+    change ψ g ^ (Nat.card I * j) = 1
+    rw [pow_mul, ← map_pow, pow_card_eq_one', map_one, one_pow]
+
+/-- Let the group `I` act faithfully on `M` and move every vector by a multiple of `ℓ ≠ 0`. If
+the order `e` of `I` is invertible, then `(Sym M)^I` has polynomial generators `ℓ ^ e` and
+the other vectors of some basis containing `ℓ`. -/
+theorem exists_basis_bijective_aeval_of_sub_mem_span_singleton
+    [Finite n] [DecidableEq n] {I : Type*} [Group I]
+    {τ : Representation K I M} (hinj : Function.Injective τ) (hI : (Nat.card I : K) ≠ 0)
+    (b₀ : Basis n K M) {ℓ : M} (hℓ : ℓ ≠ 0) (hτ : ∀ g m, m - τ g m ∈ K ∙ ℓ) :
+    ∃ (b : Basis n K M) (i₀ : n) (c : n → τ.symmetricAlgebraInvariants), b i₀ = ℓ ∧
+      Function.Bijective (aeval (R := K) c) ∧
+      ∀ i, (c i : SymmetricAlgebra K M) = ι K M (b i) ^ if i = i₀ then Nat.card I else 1 := by
+  have : Finite I := Nat.finite_of_card_ne_zero fun h ↦ hI (by simp [h])
+  have := Fintype.ofFinite n
+  obtain ⟨b, i₀, hb, hfix⟩ :=
+    τ.exists_basis_forall_apply_eq_of_sub_mem_span_singleton hI b₀ hℓ hτ
+  have hχ (g : I) : ∃ a : K, τ g ℓ = a • ℓ := by
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hτ g ℓ)
+    exact ⟨1 - c, by rw [sub_smul, one_smul, hc, sub_sub_cancel]⟩
+  choose χ hχ using hχ
+  have hdvd := forall_pow_eq_one_iff_card_dvd hinj hb hfix hχ
+  have hb' (g : I) (i : n) : τ g (b i) = (if i = i₀ then χ g else 1) • b i := by
+    by_cases hi : i = i₀
+    · simp [hi, hb, hχ]
+    · simp [hi, hfix]
+  have hmem (i : n) : ι K M (b i) ^ (if i = i₀ then Nat.card I else 1) ∈
+      τ.symmetricAlgebraInvariants := by
+    refine (τ.mem_symmetricAlgebraInvariants _).2 fun g ↦ ?_
+    by_cases hi : i = i₀
+    · let := τ.symmetricAlgebraMulSemiringAction
+      rw [ite_eq_left hi, hi, hb, ← symmetricAlgebraMulSemiringAction_smul, smul_pow',
+        symmetricAlgebraMulSemiringAction_smul, symmetricAlgebra_ι, hχ, map_smul, smul_pow,
+        (hdvd _).2 dvd_rfl, one_smul]
+    · simp [hi, hfix]
+  refine ⟨b, i₀, fun i ↦ ⟨_, hmem i⟩, hb, (isBasicInvariants_of_apply_eq_smul (σ := n) hb'
+    (fun i ↦ ?_) (fun e he i ↦ ?_) fun i ↦ rfl).bijective_aeval, fun i ↦ rfl⟩
+  · split_ifs
+    exacts [Nat.card_pos.ne', one_ne_zero]
+  · split_ifs with hi
+    · refine (hdvd _).1 fun g ↦ ?_
+      have h := he g
+      rwa [Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, Finset.prod_eq_single i₀
+        (fun j _ hj ↦ by simp [hj]) (by simp), ite_eq_left rfl, ← hi] at h
+    · exact one_dvd _
 
 end Representation

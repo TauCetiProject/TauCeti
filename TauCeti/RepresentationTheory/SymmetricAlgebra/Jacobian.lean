@@ -8,10 +8,14 @@ module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Ramification
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
+import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Galois
 import TauCeti.RingTheory.Derivation.Algebraic
+import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Basic
+import TauCeti.RingTheory.Invariant.Derivation
+import TauCeti.RingTheory.MvPolynomial.Jacobian.Derivation
 
 /-!
 # The Jacobian of a system of invariants
@@ -50,6 +54,8 @@ raised to the order of its pointwise stabilizer minus one.
   its determinant has order `e`, then `ℓ ^ (e - 1)` divides the Jacobian.
 * `Representation.jacobian_ne_zero_of_surjective_aeval`: over a domain, the Jacobian of a
   generating family of the invariants of a finite group is nonzero.
+* `Representation.jacobian_notMem_of_inertia_le_ker` strengthens this over a field. The Jacobian
+  avoids every prime whose inertia acts trivially.
 
 ## References
 
@@ -152,5 +158,93 @@ theorem dual_ι_pow_sub_one_dvd_jacobian (b : Module.Basis n K (Module.Dual K V)
     exact (ρ.dual.mem_symmetricAlgebraInvariants _).1 (hf i) g
 
 end Field
+
+section Module
+
+open MvPolynomial Module
+
+variable {K G M n : Type*} [Field K] [Group G] [Finite G] [AddCommGroup M] [Module K M] [Fintype n]
+  [DecidableEq n] (ρ : Representation K G M)
+
+/-- Let `c` be polynomial generators of the invariants of a subgroup `I`, and let `Q` be a prime of
+`Sym M` such that every `g ∉ I` moves some invariant of `I` off itself modulo `Q`. If generators
+`f i` of the invariants of `G` are the polynomials `P i` in `c`, then the Jacobian determinant of
+`P`, evaluated at `c`, does not lie in `Q`. -/
+theorem aeval_jacobian_notMem {I : Subgroup G}
+    {c : n → symmetricAlgebraInvariants (ρ.comp I.subtype)}
+    (hc : Function.Bijective (aeval (R := K) c)) {f : n → ρ.symmetricAlgebraInvariants}
+    (hf : Function.Surjective (aeval (R := K) f)) (Q : Ideal (SymmetricAlgebra K M)) [Q.IsPrime]
+    (hQ : ∀ g ∉ I, ∃ s ∈ symmetricAlgebraInvariants (ρ.comp I.subtype),
+      ρ.symmetricAlgebra g s - s ∉ Q) {P : n → MvPolynomial n K}
+    (hP : ∀ i, aeval (fun k ↦ (c k : SymmetricAlgebra K M)) (P i) = f i) :
+    aeval (fun k ↦ (c k : SymmetricAlgebra K M)) (TauCeti.jacobian P) ∉ Q := by
+  let := ρ.symmetricAlgebraMulSemiringAction
+  have hmem (x : SymmetricAlgebra K M) :
+      x ∈ symmetricAlgebraInvariants (ρ.comp I.subtype) ↔ ∀ h ∈ I, h • x = x := by
+    simp only [mem_symmetricAlgebraInvariants, symmetricAlgebra_comp_apply, Subtype.forall,
+      Subgroup.coe_subtype, symmetricAlgebraMulSemiringAction_smul]
+  have hL (s : symmetricAlgebraInvariants (ρ.comp I.subtype)) :
+      algebraMap _ (SymmetricAlgebra K M ⧸ Q) s = 0 ↔ (s : SymmetricAlgebra K M) ∈ Q :=
+    Ideal.Quotient.eq_zero_iff_mem
+  have hfc (i : n) : (aeval c (P i) : SymmetricAlgebra K M) = f i := by
+    rw [← Subalgebra.mvPolynomial_aeval_coe]
+    exact hP i
+  have hne := TauCeti.algebraMap_aeval_jacobian_ne_zero (L := SymmetricAlgebra K M ⧸ Q) hc P
+    fun δ hδ ↦ δ.eq_zero_of_forall_exists_smul_sub_notMem (G := G) (B := SymmetricAlgebra K M)
+      (S := symmetricAlgebraInvariants (ρ.comp I.subtype))
+      (fun x hx ↦ ⟨⟨x, (hmem x).2 fun h _ ↦ hx h⟩, rfl⟩) I
+      (fun g hg s ↦ (hmem s).1 s.property g hg) Q
+      (fun g hg ↦ (hQ g hg).elim fun s hs ↦ ⟨⟨s, hs.1⟩, by
+        rw [symmetricAlgebraMulSemiringAction_smul]
+        exact hs.2⟩)
+      (fun s ↦ (hL s).1) fun s hs ↦ by
+        -- An invariant of `G` is a polynomial in the `f i`, so `δ` kills it.
+        obtain ⟨q, hq⟩ := hf ⟨s, (ρ.mem_symmetricAlgebraInvariants _).2 hs⟩
+        have hs' : s = aeval (fun i ↦ aeval c (P i)) q := by
+          apply Subtype.ext
+          rw [← Subalgebra.mvPolynomial_aeval_coe]
+          simp only [hfc]
+          rw [Subalgebra.mvPolynomial_aeval_coe, hq]
+        have hadj : s ∈ Algebra.adjoin K (Set.range fun i ↦ aeval c (P i)) := by
+          rw [Algebra.adjoin_range_eq_range_aeval]
+          exact ⟨q, hs'.symm⟩
+        exact δ.eqOn_adjoin (D2 := 0) (by rintro _ ⟨i, rfl⟩; exact hδ i) hadj
+  rw [Subalgebra.mvPolynomial_aeval_coe]
+  exact fun h ↦ hne ((hL _).2 h)
+
+/-- **The Jacobian does not vanish where the inertia is trivial.** Let a finite group `G` act
+linearly on `M`, and let `f` be generators of the invariants of `Sym M`, as many as the dimension
+of `M`. If the inertia group of a prime `Q` of `Sym M` acts trivially on `M`, then `Q` does not
+contain the Jacobian of `f`. The order of `G` may vanish in `K`. -/
+theorem jacobian_notMem_of_inertia_le_ker (b : Basis n K M) {f : n → ρ.symmetricAlgebraInvariants}
+    (hf : Function.Surjective (aeval (R := K) f)) {Q : Ideal (SymmetricAlgebra K M)} [Q.IsPrime]
+    (hQ : letI := ρ.symmetricAlgebraMulSemiringAction; Q.inertia G ≤ ρ.ker) :
+    jacobian b (fun i ↦ (f i : SymmetricAlgebra K M)) ∉ Q := by
+  let := ρ.symmetricAlgebraMulSemiringAction
+  -- The basis vectors are basic invariants of the inertia group `I`.
+  let τ : Representation K (Q.inertia G) M := ρ.comp (Q.inertia G).subtype
+  have hτ (g : Q.inertia G) : τ g = 1 := hQ g.property
+  have hinv (x : SymmetricAlgebra K M) : x ∈ τ.symmetricAlgebraInvariants := by
+    refine (mem_symmetricAlgebraInvariants _ _).2 fun g ↦ ?_
+    rw [symmetricAlgebra_apply, hτ, Module.End.one_eq_id, SymmetricAlgebra.map_id, AlgHom.id_apply]
+  let c : n → τ.symmetricAlgebraInvariants := fun i ↦ ⟨ι K M (b i), hinv _⟩
+  let P (i : n) : MvPolynomial n K := equivMvPolynomial b (f i)
+  have hP (i : n) : aeval (fun k ↦ (c k : SymmetricAlgebra K M)) (P i) = f i := by
+    have h : aeval (fun k ↦ (c k : SymmetricAlgebra K M)) =
+        ((equivMvPolynomial b).symm : MvPolynomial n K →ₐ[K] SymmetricAlgebra K M) :=
+      algHom_ext fun k ↦ by simp [c]
+    rw [h]
+    exact (equivMvPolynomial b).symm_apply_apply _
+  have h := ρ.aeval_jacobian_notMem (isBasicInvariants_of_coe_eq_ι_basis (f := c) (b := b)
+    fun _ ↦ rfl).bijective_aeval hf Q (fun g hg ↦ ?_) hP
+  · have hb : jacobian b (fun i ↦ (c i : SymmetricAlgebra K M)) = 1 := jacobian_ι b
+    simp only [← hP]
+    rwa [jacobian_aeval, hb, mul_one]
+  · by_contra! hs
+    exact hg fun x ↦ by
+      rw [symmetricAlgebraMulSemiringAction_smul]
+      exact hs x (hinv x)
+
+end Module
 
 end Representation

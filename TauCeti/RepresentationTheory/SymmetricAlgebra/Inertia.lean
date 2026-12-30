@@ -65,8 +65,8 @@ residual quotient `V/H → V/G` has trivial inertia at every codimension-one poi
 * `Representation.exists_eq_span_singleton_ι_of_mem_inertia`: a height-one ideal whose inertia
   group acts nontrivially is spanned by a nonzero degree-one element.
 * `Representation.isCyclic_inertia_span_singleton_ι` and
-  `Representation.isCyclic_inertia_of_height_eq_one`: for a faithful representation of a finite
-  group of order invertible in `K`, these inertia groups are cyclic.
+  `Representation.isCyclic_inertia_of_height_eq_one`: for a faithful representation these
+  inertia groups are cyclic when their orders are invertible in `K`.
 * `Representation.mem_dual_inertia_span_singleton_ι_iff_le_fixedSubmodule`: for polynomial
   functions on `V`, the inertia group of the ideal of `ker ℓ` is its pointwise stabilizer.
 * `Representation.exists_eq_span_singleton_ι_and_ker_eq_of_mem_inertia`: an element of the
@@ -144,16 +144,18 @@ theorem exists_eq_span_singleton_ι_of_mem_inertia {P : Ideal (SymmetricAlgebra 
   have hq1 := Ideal.eq_span_singleton_of_height_eq_one (by simpa using hqh) (hPq hmem) (prime_ι hℓ)
   exact ⟨_, hℓ, le_antisymm (hq1 ▸ hPq) ((Ideal.span_singleton_le_iff_mem _).2 hmem)⟩
 
-/-- For a faithful representation of a finite group whose order is invertible in `K`, the
-inertia group of the ideal spanned by a nonzero degree-one element `ι ℓ` is cyclic: it acts on the
+/-- For a faithful representation with inertia order invertible in `K`, the inertia
+group of the ideal spanned by a nonzero degree-one element `ι ℓ` is cyclic: it acts on the
 line `K ∙ ℓ` through an injective character. -/
-theorem isCyclic_inertia_span_singleton_ι (hG : (Nat.card G : K) ≠ 0)
-    (hρ : Function.Injective ρ) {ℓ : M} (hℓ : ℓ ≠ 0) :
+theorem isCyclic_inertia_span_singleton_ι
+    (hρ : Function.Injective ρ) {ℓ : M} (hℓ : ℓ ≠ 0)
+    (hcard : letI := ρ.symmetricAlgebraMulSemiringAction
+             (Nat.card ((Ideal.span {ι K M ℓ}).inertia G) : K) ≠ 0) :
     letI := ρ.symmetricAlgebraMulSemiringAction
     IsCyclic ((Ideal.span {ι K M ℓ}).inertia G) := by
-  have := Nat.finite_of_card_ne_zero (fun h ↦ hG (by rw [h, Nat.cast_zero]))
   let := ρ.symmetricAlgebraMulSemiringAction
   set I := (Ideal.span {ι K M ℓ}).inertia G
+  have : Finite I := Nat.finite_of_card_ne_zero fun h ↦ hcard (by rw [h, Nat.cast_zero])
   have hI (g : I) (m : M) : m - ρ g m ∈ K ∙ ℓ :=
     symmetricAlgebra_mem_inertia_span_singleton_ι_iff.1 g.property m
   obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one K hℓ
@@ -180,28 +182,30 @@ theorem isCyclic_inertia_span_singleton_ι (hG : (Nat.card G : K) ≠ 0)
     have hNm : N m = -(c • ℓ) := by
       rw [hc, neg_sub, hN, LinearMap.sub_apply, one_apply_eq_self]
     simp [sq, hNm, hNℓ]
-  have hcard : (1 + N) ^ Nat.card G = 1 := by
-    rw [hN, add_sub_cancel, ← map_pow, pow_card_eq_one', map_one]
-  have hunit : IsUnit (Nat.card G : Module.End K M) := by
+  have hpow : (1 + N) ^ Nat.card I = 1 := by
+    rw [hN, add_sub_cancel, ← map_pow, ← Subgroup.coe_pow, pow_card_eq_one',
+      OneMemClass.coe_one, map_one]
+  have hunit : IsUnit (Nat.card I : Module.End K M) := by
     rw [← map_natCast (algebraMap K (Module.End K M))]
-    exact hG.isUnit.map _
+    exact hcard.isUnit.map _
   have hρg : ρ g = ρ 1 := by
     rw [map_one, ← sub_eq_zero]
-    exact TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero hNN hunit hcard
+    exact TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero hNN hunit hpow
   exact Subtype.ext (hρ hρg)
 
-/-- For a faithful representation of a finite group whose order is invertible in `K`, the inertia
-group of every height-one ideal of `Sym M` is cyclic. -/
-theorem isCyclic_inertia_of_height_eq_one (hG : (Nat.card G : K) ≠ 0)
+/-- For a faithful representation the inertia group of a height-one ideal of `Sym M` is cyclic
+if its order is invertible in `K`. -/
+theorem isCyclic_inertia_of_height_eq_one
     (hρ : Function.Injective ρ) {P : Ideal (SymmetricAlgebra K M)}
-    (hP : P.height = 1) :
+    (hP : P.height = 1) (hI : letI := ρ.symmetricAlgebraMulSemiringAction
+      (Nat.card (P.inertia G) : K) ≠ 0) :
     letI := ρ.symmetricAlgebraMulSemiringAction
     IsCyclic (P.inertia G) := by
   let := ρ.symmetricAlgebraMulSemiringAction
   by_cases h : ∃ g ∈ P.inertia G, ρ g ≠ 1
   · obtain ⟨g, hg, hρg⟩ := h
     obtain ⟨ℓ, hℓ, rfl⟩ := ρ.exists_eq_span_singleton_ι_of_mem_inertia hP hg hρg
-    exact ρ.isCyclic_inertia_span_singleton_ι hG hρ hℓ
+    exact ρ.isCyclic_inertia_span_singleton_ι hρ hℓ hI
   · -- Otherwise every element of the inertia group acts trivially, so it is trivial.
     simp only [ne_eq, not_exists, not_and, not_not] at h
     have : Subsingleton (P.inertia G) :=
@@ -225,6 +229,15 @@ theorem mem_dual_inertia_span_singleton_ι_iff_le_fixedSubmodule
   rw [symmetricAlgebra_mem_inertia_span_singleton_ι_iff,
     forall_sub_dual_apply_mem_span_singleton_iff, LinearMap.fixedSubmodule_eq_ker,
     ← Module.End.one_eq_id]
+
+/-- The inertia group of the ideal spanned by a linear form `ℓ` consists of the elements that fix
+the hyperplane `ker ℓ` pointwise, so both have the same order. -/
+theorem natCard_dual_inertia_span_singleton_ι (ℓ : Module.Dual K V) :
+    letI := ρ.dual.symmetricAlgebraMulSemiringAction
+    Nat.card ((Ideal.span {ι K (Module.Dual K V) ℓ}).inertia G) =
+      Nat.card {g : G // LinearMap.ker ℓ ≤ (ρ g).fixedSubmodule} :=
+  Nat.card_congr <| Equiv.subtypeEquivRight fun _ ↦
+    ρ.mem_dual_inertia_span_singleton_ι_iff_le_fixedSubmodule
 
 /-- Let `P` be a height-one ideal of the polynomial functions `Sym(V*)` on `V`, and let `g` lie in
 its inertia group and act nontrivially on `V`. Then `P` is spanned by a nonzero linear form `ℓ`,

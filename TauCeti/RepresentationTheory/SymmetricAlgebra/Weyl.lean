@@ -38,8 +38,9 @@ positive-coroot Jacobian formula).
   members for any base `b`, the degrees multiply to `Nat.card P.weylGroup`, and in the reduced
   crystallographic case `2 * ∑ k, (d k - 1) = Nat.card ι`.
 * **Regular weights and crystallographic coprime exponents.** On a finite reduced crystallographic
-  root system in characteristic zero, the Jacobian of a homogeneous basic invariant system is
-  nonzero exactly at the regular weights, and at any regular eigenvector `w • v = c • v` the
+  root system in characteristic zero, the Jacobian of generators of `Sym(M*)^W`, as many as the
+  dimension of `M`, is nonzero exactly at the regular weights. For a finite homogeneous basic
+  invariant system and any regular eigenvector `w • v = c • v`, the
   characteristic polynomial of `w` on `M` is `∏ k, (X - C (c⁻¹ ^ (d k - 1)))`. Integrality of
   `(P.weylGroupRootRep w).charpoly` then implies that if `c` is a primitive `h`-th root of unity
   and every exponent `d k - 1` is less than `h`, every `a < h` coprime to `h` occurs among the
@@ -314,7 +315,7 @@ variable [Finite ι] [P.IsCrystallographic] [P.IsReduced]
 
 /-- Twice the sum of the Weyl exponents equals the total number of roots `Nat.card ι`. -/
 theorem two_mul_sum_sub_one_eq_natCard_of_bijective_aeval_weylGroupRootRep_dual_of_base
-    [FiniteDimensional K M] (b : P.Base)
+    (b : P.Base)
     {κ : Type*} [Fintype κ] {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants}
     {d : κ → ℕ}
     (hf : ∀ k, (f k : SymmetricAlgebra K (Module.Dual K M)) ∈
@@ -334,7 +335,6 @@ theorem two_mul_sum_sub_one_eq_natCard_of_bijective_aeval_weylGroupRootRep_dual
       homogeneousSubmodule K (Module.Dual K M) (d k))
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
     2 * ∑ k, (d k - 1) = Nat.card ι := by
-  have : FiniteDimensional K M := P.finite_weight_of_isRootSystem
   obtain ⟨b⟩ := P.nonempty_base
   exact P.two_mul_sum_sub_one_eq_natCard_of_bijective_aeval_weylGroupRootRep_dual_of_base b hf hbij
 
@@ -366,8 +366,7 @@ theorem lift_jacobian_weylGroupRootRep_ne_zero_iff [P.IsRootSystem]
 /-- Construct a basis of `Module.Dual K M` indexed by `κ` on which the Jacobian of polynomial
 generators of the Weyl invariants is nonzero at a given regular weight `v`. -/
 private theorem exists_basis_lift_jacobian_ne_zero_of_isRegularWeight
-    [FiniteDimensional K M] (b : P.Base)
-    {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (b : P.Base) {κ : Type*} [Fintype κ] [DecidableEq κ]
     {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants}
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f))
     {v : M} (hv_reg : P.IsRegularWeight v) :
@@ -375,6 +374,8 @@ private theorem exists_basis_lift_jacobian_ne_zero_of_isRegularWeight
       lift (Module.Dual.eval K M v)
         (jacobian basis (fun k ↦ (f k : SymmetricAlgebra K (Module.Dual K M)))) ≠ 0 := by
   have := P.finite_weylGroup_of_base b
+  have : Module.Finite K (Module.Dual K M) :=
+    P.weylGroupRootRep.dual.finite_of_bijective_aeval_symmetricAlgebraInvariants hbij
   have hcard : Fintype.card κ = finrank K (Module.Dual K M) := by
     rw [← Nat.card_eq_fintype_card,
       P.weylGroupRootRep.dual.card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants hbij]
