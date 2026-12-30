@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Algebra.Group.MixedDifference
 import TauCeti.Algebra.MvPolynomial.Fin.Two
 import TauCeti.Algebra.Polynomial.Eval.Mem
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
@@ -105,13 +105,10 @@ theorem not_denseOnCompacts_ridgeSpan_of_subset_iUnion {ι : Type*} [Finite ι]
     refine ridgeSpan_le_iff.mpr fun a ha h _ => ?_
     obtain ⟨j, hj⟩ := Set.mem_iUnion.mp (hΩ ha)
     have haj : ⟪a, v j⟫ = 0 := Submodule.inner_right_of_mem_orthogonal hj (hv j)
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hL, ← Finset.powerset_univ,
-      ← Finset.insert_erase (Finset.mem_univ j),
-      Finset.sum_powerset_insert_neg_one_pow_mul (Finset.notMem_erase j _)
-        (fun s => h ⟪a, ∑ i ∈ s, v i⟫)]
-    refine Finset.sum_eq_zero fun s hs => ?_
-    have hjs : j ∉ s := fun hjs => Finset.notMem_erase j _ (Finset.mem_powerset.mp hs hjs)
-    rw [Finset.sum_insert hjs, inner_add_right, haj, zero_add, sub_self, mul_zero]
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hL]
+    simpa [mixedDifference_eq_sum, inner_sum, zsmul_eq_mul] using
+      mixedDifference_eq_zero_of_eq_one (fun r : Multiplicative ℝ => h r.toAdd)
+        (a := fun i => Multiplicative.ofAdd ⟪a, v i⟫) (i := j) (by simp [haj])
   -- On the exponential of a linear form it factors as a product.
   have hexp : L (fun x => Real.exp (w x)) = ∏ i, (Real.exp (w (v i)) - 1) := by
     simp only [sub_eq_add_neg, Fintype.prod_add, Finset.prod_const, Finset.card_compl,
