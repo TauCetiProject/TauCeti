@@ -1,0 +1,253 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Basic
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
+import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
+
+/-!
+# Homomorphisms into and out of `(G × D(Y)) / D(X)`
+
+Let `D(X) → G = Spec H` be a central homomorphism with coordinate map `ε`, let `p : Y → X` be a
+surjective homomorphism of commutative groups, and let `(G × D(Y)) / D(X)` be the affine group with
+coordinate ring `TauCeti.DiagonalizableGroup.centralPushout`. This file constructs
+
+* the homomorphism `G → (G × D(Y)) / D(X)`, which is a closed immersion;
+* for every homomorphism `j : Z → Y` with `p ∘ j = 1`, the homomorphism
+  `(G × D(Y)) / D(X) → D(Z)` that is trivial on `G` and is `D(j)` on `D(Y)`;
+* the homomorphism `(G' × D(Y)) / D(X) → (G × D(Y)) / D(X)` given by a homomorphism `G' → G` under
+  `D(X)`, and the action of a group on `(G × D(Y)) / D(X)` given by an action on `G` that fixes
+  `D(X)`.
+
+For `D(X) = μ₂` and `D(Y) = 𝔾ₘ` and `j` the multiplication by `2` on `ℤ`, the second homomorphism is
+`(G × 𝔾ₘ) / μ₂ → 𝔾ₘ`, `(g, z) ↦ z²`.
+
+## Main definitions
+
+* `TauCeti.DiagonalizableGroup.CentralPushout.inl`: the coordinate map of the homomorphism from `G`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.toDiagonalizable`: the coordinate map of the
+  homomorphism to `D(Z)`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.map`: functoriality in `G`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.mapAut`: the action induced by an action on `G` that
+  fixes `D(X)`.
+
+## Main results
+
+* `TauCeti.DiagonalizableGroup.CentralPushout.inl_surjective`: `G` is a closed subgroup of
+  `(G × D(Y)) / D(X)`.
+
+## References
+
+* K. Buzzard, T. Gee, *The conjectural connections between automorphic representations and Galois
+  representations*, §5.3.
+-/
+
+public section
+
+open CategoryTheory TensorProduct WithConv
+open TauCeti.Bialgebra.TensorProduct
+
+namespace TauCeti.DiagonalizableGroup.CentralPushout
+
+universe u v w x
+
+variable {R : Type u} {Y : Type w} {X : Type x} [CommRing R] [CommGroup X] [CommGroup Y]
+  {p : Y →* X}
+
+section Homs
+
+variable {H : Type v} [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
+  {ε : H →ₐc[R] MonoidAlgebra R X}
+  (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom)) (hp : Function.Surjective p)
+
+/-! ### The homomorphism from `G` -/
+
+/-- The coordinate map of the homomorphism `G → (G × D(Y)) / D(X)`. -/
+noncomputable def inl : centralPushout hε hp →ₐc[R] H :=
+  projectLeft.comp (ι hε hp)
+
+theorem inl_def : inl hε hp = projectLeft.comp (ι hε hp) :=
+  (rfl)
+
+/-- The restriction of the function `h ⊗ y` to `G` is `h`. -/
+@[simp]
+theorem inl_ofWeight (y : Y) (h : weightSpace H ε.toCoalgHom (p y)) :
+    inl hε hp (ofWeight hε hp y h) = h := by
+  simp [inl]
+
+/-- The homomorphism `G → (G × D(Y)) / D(X)` is a closed immersion. -/
+theorem inl_surjective : Function.Surjective (inl hε hp) := by
+  classical
+  suffices LinearMap.range (inl hε hp : centralPushout hε hp →ₗ[R] H) = ⊤ from
+    LinearMap.range_eq_top.mp this
+  rw [eq_top_iff, ← (isInternal_weightSpace H ε.toCoalgHom).submodule_iSup_eq_top, iSup_le_iff]
+  intro x h hh
+  obtain ⟨y, rfl⟩ := hp x
+  exact ⟨ofWeight hε hp y ⟨h, hh⟩, inl_ofWeight ..⟩
+
+/-! ### The homomorphism to `D(Z)` -/
+
+section ToDiagonalizable
+
+variable {Z : Type*} [Monoid Z] {j : Z →* Y} (hj : p.comp j = 1)
+
+omit [Module.Flat R H] in
+include hj in
+/-- Constant functions have weight `p (j z)` if `p ∘ j = 1`. -/
+theorem one_mem_weightSpace_of_comp_eq_one (z : Z) : 1 ∈ weightSpace H ε.toCoalgHom (p (j z)) := by
+  rw [← MonoidHom.comp_apply, hj]
+  exact one_mem_weightSpace ε
+
+/-- The coordinate map of the homomorphism `(G × D(Y)) / D(X) → D(Z)` given by `j : Z → Y` with
+`p ∘ j = 1`. It sends the class of `(g, t)` to the image of `t` under `D(j) : D(Y) → D(Z)`. -/
+noncomputable def toDiagonalizable : MonoidAlgebra R Z →ₐc[R] centralPushout hε hp :=
+  (includeRight.comp (MonoidAlgebra.mapDomainBialgHom R j)).codRestrictOfInjective (ι hε hp)
+    (ι_injective hε hp) fun a ↦ by
+      induction a using MonoidAlgebra.induction_linear with
+      | zero => simp
+      | add a b ha hb => rw [map_add]; exact add_mem ha hb
+      | single z r =>
+        refine ⟨r • ofWeight hε hp (j z) ⟨1, one_mem_weightSpace_of_comp_eq_one hj z⟩, ?_⟩
+        simp [← TensorProduct.tmul_smul]
+
+@[simp]
+theorem ι_toDiagonalizable (a : MonoidAlgebra R Z) :
+    ι hε hp (toDiagonalizable hε hp hj a) = 1 ⊗ₜ MonoidAlgebra.mapDomainBialgHom R j a := by
+  simp [toDiagonalizable]
+
+/-- The pullback of the character `z` of `D(Z)` is the function `1 ⊗ j z`. -/
+@[simp]
+theorem toDiagonalizable_single (z : Z) :
+    toDiagonalizable hε hp hj (MonoidAlgebra.single z 1) =
+      ofWeight hε hp (j z) ⟨1, one_mem_weightSpace_of_comp_eq_one hj z⟩ :=
+  ι_injective hε hp <| by simp
+
+end ToDiagonalizable
+
+end Homs
+
+/-! ### Functoriality in `G` -/
+
+section Map
+
+variable {H H' H'' : Type*} [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
+  [CommRing H'] [HopfAlgebra R H'] [Module.Flat R H']
+  [CommRing H''] [HopfAlgebra R H''] [Module.Flat R H'']
+  {ε : H →ₐc[R] MonoidAlgebra R X} {ε' : H' →ₐc[R] MonoidAlgebra R X}
+  {ε'' : H'' →ₐc[R] MonoidAlgebra R X}
+  (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom))
+  (hε' : HopfAlgebra.IsCentralPoint (toConv ε'.toAlgHom))
+  (hε'' : HopfAlgebra.IsCentralPoint (toConv ε''.toAlgHom))
+  (hp : Function.Surjective p)
+
+/-- The coordinate map of the homomorphism `(G' × D(Y)) / D(X) → (G × D(Y)) / D(X)` given by a
+homomorphism `G' → G` under `D(X)` with coordinate map `f`. -/
+noncomputable def map (f : H →ₐc[R] H') (hf : ε'.comp f = ε) :
+    centralPushout hε hp →ₐc[R] centralPushout hε' hp :=
+  ((Bialgebra.TensorProduct.map f (.id R (MonoidAlgebra R Y))).comp
+    (ι hε hp)).codRestrictOfInjective (ι hε' hp) (ι_injective hε' hp) fun q ↦ by
+      rw [mem_range_ι_iff]
+      refine apply_mem_weightSpace
+        (Bialgebra.TensorProduct.map f (.id R (MonoidAlgebra R Y))).toCoalgHom
+        (congrArg BialgHom.toCoalgHom (?_ : (antidiagonal ε' p).comp
+          (Bialgebra.TensorProduct.map f (.id R (MonoidAlgebra R Y))) = antidiagonal ε p))
+        ((mem_range_ι_iff hε hp).mp ⟨q, rfl⟩)
+      subst hf
+      exact BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext' fun h a ↦ by simp
+
+@[simp]
+theorem ι_map (f : H →ₐc[R] H') (hf : ε'.comp f = ε) (q : centralPushout hε hp) :
+    ι hε' hp (map hε hε' hp f hf q) =
+      Bialgebra.TensorProduct.map f (.id R (MonoidAlgebra R Y)) (ι hε hp q) := by
+  simp [map]
+
+@[simp]
+theorem map_ofWeight (f : H →ₐc[R] H') (hf : ε'.comp f = ε) (y : Y)
+    (h : weightSpace H ε.toCoalgHom (p y)) :
+    map hε hε' hp f hf (ofWeight hε hp y h) =
+      ofWeight hε' hp y ⟨f h,
+        apply_mem_weightSpace f.toCoalgHom (congrArg BialgHom.toCoalgHom hf) h.property⟩ :=
+  ι_injective hε' hp <| by simp [map]
+
+/-- Two morphisms out of the coordinate ring of `(G × D(Y)) / D(X)` are equal if they agree on the
+functions `h ⊗ y`. -/
+theorem bialgHom_ext {B : Type*} [Semiring B] [Bialgebra R B] {f g : centralPushout hε hp →ₐc[R] B}
+    (hfg : ∀ y h, f (ofWeight hε hp y h) = g (ofWeight hε hp y h)) : f = g :=
+  BialgHom.ext fun q ↦ LinearMap.congr_fun
+    (linearMap_ext hε hp (f := (f : _ →ₗ[R] B)) (g := (g : _ →ₗ[R] B)) hfg) q
+
+@[simp]
+theorem map_id : map hε hε hp (.id R H) (BialgHom.comp_id ε) = .id R _ :=
+  bialgHom_ext hε hp fun y h ↦ by simp
+
+theorem map_comp_map (f : H →ₐc[R] H') (hf : ε'.comp f = ε) (g : H' →ₐc[R] H'')
+    (hg : ε''.comp g = ε') :
+    (map hε' hε'' hp g hg).comp (map hε hε' hp f hf) =
+      map hε hε'' hp (g.comp f) (by rw [← BialgHom.comp_assoc, hg, hf]) :=
+  bialgHom_ext hε hp fun y h ↦ by simp
+
+/-- The homomorphism to `D(Z)` is natural in `G`. -/
+@[simp]
+theorem map_comp_toDiagonalizable {Z : Type*} [Monoid Z] {j : Z →* Y} (hj : p.comp j = 1)
+    (f : H →ₐc[R] H') (hf : ε'.comp f = ε) :
+    (map hε hε' hp f hf).comp (toDiagonalizable hε hp hj) = toDiagonalizable hε' hp hj :=
+  BialgHom.ext fun a ↦ ι_injective hε' hp <| by simp
+
+/-- The homomorphism from `G` is natural in `G`. -/
+@[simp]
+theorem inl_comp_map (f : H →ₐc[R] H') (hf : ε'.comp f = ε) :
+    (inl hε' hp).comp (map hε hε' hp f hf) = f.comp (inl hε hp) :=
+  bialgHom_ext hε hp fun y h ↦ by simp
+
+end Map
+
+section MapAut
+
+variable {H : CommHopfAlgCat.{v} R} [Module.Flat R H] {ε : H →ₐc[R] MonoidAlgebra R X}
+  (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom)) (hp : Function.Surjective p)
+  {W : Type*} [Group W] (σ : W →* Aut H) (hσ : ∀ w, ε.comp (σ w).asIso.hom.hom = ε)
+
+/-- The action of a group `W` on the coordinate ring of `(G × D(Y)) / D(X)` given by an action `σ`
+on the coordinate ring of `G` that fixes the homomorphism `D(X) → G`. -/
+noncomputable def mapAut : W →* Aut (centralPushout hε hp) where
+  toFun w := .of
+    { hom := CommHopfAlgCat.ofHom (map hε hε hp (σ w).asIso.hom.hom (hσ w))
+      inv := CommHopfAlgCat.ofHom (map hε hε hp (σ w⁻¹).asIso.hom.hom (hσ w⁻¹))
+      hom_inv_id := by
+        ext1
+        exact bialgHom_ext hε hp fun y h ↦ by simp
+      inv_hom_id := by
+        ext1
+        exact bialgHom_ext hε hp fun y h ↦ by simp }
+  map_one' := by
+    ext1
+    ext1
+    ext1
+    exact bialgHom_ext hε hp fun y h ↦ by simp
+  map_mul' s t := by
+    ext1
+    ext1
+    ext1
+    exact bialgHom_ext hε hp fun y h ↦ by simp
+
+@[simp]
+theorem mapAut_apply_asIso_hom_hom (w : W) :
+    (mapAut hε hp σ hσ w).asIso.hom.hom = map hε hε hp (σ w).asIso.hom.hom (hσ w) :=
+  (rfl)
+
+/-- An element that acts trivially on `G` acts trivially on `(G × D(Y)) / D(X)`. -/
+theorem ker_le_ker_mapAut : σ.ker ≤ (mapAut hε hp σ hσ).ker := fun w hw ↦ by
+  rw [MonoidHom.mem_ker] at hw ⊢
+  ext1
+  ext1
+  ext1
+  exact bialgHom_ext hε hp fun y h ↦ by simp [hw]
+
+end MapAut
+
+end TauCeti.DiagonalizableGroup.CentralPushout
