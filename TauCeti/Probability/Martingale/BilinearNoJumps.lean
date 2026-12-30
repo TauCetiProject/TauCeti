@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 import TauCeti.Probability.Martingale.SecondMoment
+import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.DenseGrid
 
@@ -33,25 +34,27 @@ for every continuous bilinear map `B` with values in a Banach space
 have zero covariation. In general, the martingale property of `B(X, Y)` fails because of the
 products of the increments of `X` and `Y`; here their sums along finer and finer grids tend to zero.
 
-The times form a second-countable linear order with its order topology and compact closed intervals,
-such as `ℝ≥0`, `[0, T]` or `ℕ`. The measure is finite and no condition is imposed on the filtration.
-Jumps are understood in the sense of `TauCeti.HasNoJumps`: at a time with an immediate predecessor,
-the jump is the increment from it. The paths of `Y` need not be right-continuous, and their
-variation is not assumed to be integrable.
+The times form a separable linear order with its order topology and compact closed intervals, such
+as `ℝ≥0`, `[0, T]` or `ℕ`. The measure is arbitrary and no condition is imposed on the filtration:
+if the measure is not σ-finite on `𝓕 s`, then `X s` and `Y s` vanish almost everywhere. Jumps are
+understood in the sense of `TauCeti.HasNoJumps`: at a time with an immediate predecessor, the jump
+is the increment from it. The paths of `Y` need not be right-continuous, and their variation is not
+assumed to be integrable.
 
 ## Proof
 
-Fix `s ≤ t` and grids of `[s, t]` which become dense. On an event of time `s`, the increment of
-`B(X, Y)` from `s` to `t` has the same integral as the sum of the products of the increments of `X`
-and `Y` along the grid. That sum tends to zero almost surely, but it need not be dominated, since
-the variation of `Y` need not be in `L^q`. Both sums are therefore stopped at the first point `σ` of
-the grid where the variation of `Y` along the grid exceeds a level `n`: the sum of the increments of
-`B(X, Y)`, which telescopes to `B(X_σ, Y_σ) - B(X_s, Y_s)`, and the sum of the products of the
-increments. The two stopped sums still have the same integral.
+Fix `s ≤ t` such that the measure is σ-finite on `𝓕 s`, and grids of `[s, t]` which become dense. On
+an event of time `s` and of finite measure, the increment of `B(X, Y)` from `s` to `t` has the same
+integral as the sum of the products of the increments of `X` and `Y` along the grid. That sum tends
+to zero almost surely, but it need not be dominated, since the variation of `Y` need not be in
+`L^q`. Both sums are therefore stopped at the first point `σ` of the grid where the variation of `Y`
+along the grid exceeds a level `n`: the sum of the increments of `B(X, Y)`, which telescopes to
+`B(X_σ, Y_σ) - B(X_s, Y_s)`, and the sum of the products of the increments. The two stopped sums
+still have the same integral.
 
 * The stopped sum of the products is at most `2 ‖B‖ (n + 2 sup ‖Y‖) sup ‖X‖`, with suprema over the
-  points of the grids. This bound is integrable by Doob's `Lᵖ` and `L^q` inequalities, so for fixed
-  `n` the integral of the stopped sum tends to zero.
+  points of the grids. This bound is integrable on the event, which has finite measure, by Doob's
+  `Lᵖ` and `L^q` inequalities, so for fixed `n` the integral of the stopped sum tends to zero.
 * The error made by stopping is estimated on the telescoping side: it is
   `B(X_t, Y_t) - B(X_σ, Y_σ)`, which is at most `2 ‖B‖ sup ‖X‖ sup ‖Y‖` and vanishes unless the
   variation of `Y` along the grid exceeds `n`. Up to a null set, the latter event is contained in
@@ -191,7 +194,7 @@ private theorem integral_smul_sub_eq (hX : Martingale X 𝓕 P) (hY : Martingale
 
 /-- Along a grid, the integral of an increment of `B (X t) (Y t)` against an initial weight `h`
 is at most an error on the event that the variation of `Y` along the grid exceeds `c`, plus the
-integral of a stopped sum of products of increments. -/
+integral of the norm of `h` times a stopped sum of products of increments. -/
 private theorem norm_integral_smul_sub_le (hX : Martingale X 𝓕 P) (hY : Martingale Y 𝓕 P)
     (B : E →L[ℝ] F →L[ℝ] G) {u : ℕ → ι} {m : ℕ} (hu : Monotone u)
     (hXp : ∀ t, MemLp (X t) p P) (hYq : ∀ t, MemLp (Y t) q P)
@@ -202,7 +205,7 @@ private theorem norm_integral_smul_sub_le (hX : Martingale X 𝓕 P) (hY : Marti
     (hAc : ∀ᵐ ω ∂P, ω ∉ A → ∑ j ∈ range m, ‖Y (u (j + 1)) ω - Y (u j) ω‖ ≤ c) :
     ‖∫ ω, h ω • (B (X (u m) ω) (Y (u m) ω) - B (X (u 0) ω) (Y (u 0) ω)) ∂P‖ ≤
       ∫ ω, A.indicator (fun ω ↦ 2 * ‖B‖ * (S ω * R ω)) ω ∂P +
-      ∫ ω, ‖∑ i ∈ range m, variationGate (fun j ↦ Y (u j) ω) c i •
+      ∫ ω, ‖h ω • ∑ i ∈ range m, variationGate (fun j ↦ Y (u j) ω) c i •
         B (X (u (i + 1)) ω - X (u i) ω) (Y (u (i + 1)) ω - Y (u i) ω)‖ ∂P := by
   let g (i : ℕ) (ω : Ω) : ℝ := variationGate (fun j ↦ Y (u j) ω) c i
   let x (i : ℕ) (ω : Ω) : G := B (X (u i) ω) (Y (u i) ω)
@@ -219,8 +222,6 @@ private theorem norm_integral_smul_sub_le (hX : Martingale X 𝓕 P) (hY : Marti
       (fun ω ↦ by simpa only [Real.norm_of_nonneg (variationGate_nonneg _ c i)] using
         variationGate_le_one _ c i) hf
   have hQ : Integrable Q P := integrable_finsetSum _ fun i _ ↦ hg i ((hx (i + 1)).sub (hx i))
-  have hN : Integrable N P := integrable_finsetSum _ fun i _ ↦ hg i <|
-    memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 ((hXp _).sub (hXp _)) ((hYq _).sub (hYq _)))
   have hh' : StronglyMeasurable h := hh.mono (𝓕.le _)
   have hsplit : ∫ ω, h ω • (x m ω - x 0 ω) ∂P =
       ∫ ω, h ω • (x m ω - x 0 ω - Q ω) ∂P + ∫ ω, h ω • N ω ∂P := by
@@ -230,8 +231,7 @@ private theorem norm_integral_smul_sub_le (hX : Martingale X 𝓕 P) (hY : Marti
     exact integral_congr_ae (ae_of_all _ fun ω ↦ by simp only [← smul_add, sub_add_cancel])
   rw [hsplit]
   refine (norm_add_le _ _).trans (add_le_add (norm_integral_le_of_norm_le ?_ ?_)
-    (norm_integral_le_of_norm_le hN.norm
-      (ae_of_all _ fun ω ↦ norm_smul_le_of_norm_le_one (hh1 ω) (N ω))))
+    (norm_integral_le_integral_norm _))
   · exact ((hS.integrable_mul hR).const_mul _).indicator hA
   filter_upwards [hXS, hYR, hAc] with ω hS hR hAc
   refine (norm_smul_le_of_norm_le_one (hh1 ω) _).trans ?_
@@ -250,15 +250,29 @@ private theorem norm_integral_smul_sub_le (hX : Martingale X 𝓕 P) (hY : Marti
     linarith [norm_sub_le (x m ω) (x σ ω), hbound m le_rfl, hbound σ hσ]
   · rw [Set.indicator_of_notMem hω, hD, hσm (hAc hω), sub_self, norm_zero]
 
-variable [TopologicalSpace ι] [OrderTopology ι] [IsFiniteMeasure P]
+/-- If the measure is σ-finite on `𝓕 s` and `X t ∈ Lᵖ`, the values of a martingale `X` at the times
+of a countable subset of `[s, t]` are almost surely bounded by one random variable in `Lᵖ`. -/
+private theorem exists_memLp_forall_mem_norm_le (hX : Martingale X 𝓕 P) {s t : ι} (hst : s ≤ t)
+    [SigmaFinite (P.trim (𝓕.le s))] {D : Set ι} (hD : D.Countable) (hDst : D ⊆ Set.Icc s t)
+    (hp : 1 < p) (hXt : MemLp (X t) p P) :
+    ∃ S : Ω → ℝ, MemLp S p P ∧ ∀ᵐ ω ∂P, ∀ r ∈ D, ‖X r ω‖ ≤ S ω := by
+  -- The filtration is σ-finite from time `s` on.
+  have hτ : Monotone ((↑) : Set.Ici s → ι) := fun _ _ h ↦ h
+  have : SigmaFiniteFiltration P (𝓕.comp hτ) :=
+    Filtration.sigmaFiniteFiltration_comp_of_le hτ (n := s) Subtype.property
+  obtain ⟨S, hS, hXS⟩ := (hX.comp hτ).martingaleOnCover.exists_memLp_forall_mem_norm_le
+    (n := ⟨t, hst⟩) (hD.preimage Subtype.val_injective) (fun _ hr ↦ (hDst hr).2) hp hXt
+  exact ⟨S, hS, hXS.mono fun ω h r hr ↦ h ⟨r, (hDst hr).1⟩ hr⟩
+
+variable [TopologicalSpace ι] [OrderTopology ι]
 
 omit [CompleteSpace E] [CompleteSpace F] in
-/-- Along grids of `[s, t]` which become dense, the sums of the products of the increments of a path
-without jumps and of a path of bounded variation, stopped when the variation along the grid exceeds
-a level, have norms whose integrals tend to `0`. The two processes need no measurability, only a
-domination on the grids; when the stopped sums are a.e. strongly measurable, this is convergence to
-`0` in `L¹`. -/
-private theorem tendsto_integral_norm_sum_variationGate [CompactIccSpace ι]
+/-- For a finite measure, along grids of `[s, t]` which become dense, the sums of the products of
+the increments of a path without jumps and of a path of bounded variation, stopped when the
+variation along the grid exceeds a level, have norms whose integrals tend to `0`. The two processes
+need no measurability, only a domination on the grids; when the stopped sums are a.e. strongly
+measurable, this is convergence to `0` in `L¹`. -/
+private theorem tendsto_integral_norm_sum_variationGate [IsFiniteMeasure P] [CompactIccSpace ι]
     (B : E →L[ℝ] F →L[ℝ] G) (hXj : ∀ᵐ ω ∂P, HasNoJumps (X · ω)) {s t : ι}
     (hYv : ∀ᵐ ω ∂P, BoundedVariationOn (Y · ω) (Set.Icc s t))
     {u : ℕ → ℕ → ι} (hu : ∀ k, Monotone (u k)) (hmem : ∀ k i, u k i ∈ Set.Icc s t)
@@ -305,66 +319,70 @@ private theorem tendsto_integral_norm_sum_variationGate [CompactIccSpace ι]
     gcongr
     exact mul_le_of_le_one_left (norm_nonneg _) (variationGate_le_one _ c _)
 
-variable [SecondCountableTopology ι]
+variable [TopologicalSpace.SeparableSpace ι] [CompactIccSpace ι]
 
-/-- The integral of `B (X t) (Y t)` against a bounded weight known at time `s` has the same value at
-`t ≥ s` as at `s`, for `X` without jumps and `Y` of bounded variation on `[s, t]`. -/
-private theorem integral_smul_bilin_sub_eq_zero [CompactIccSpace ι] (hX : Martingale X 𝓕 P)
-    (hY : Martingale Y 𝓕 P) (B : E →L[ℝ] F →L[ℝ] G)
-    (hp : 1 < p) (hq : 1 < q) (hXp : ∀ t, MemLp (X t) p P) (hYq : ∀ t, MemLp (Y t) q P)
+/-- On an event known at time `s` and of finite measure, the integral of `B (X t) (Y t)` has the
+same value at `t ≥ s` as at `s`, for `X` without jumps and `Y` of bounded variation on `[s, t]`, if
+the measure is σ-finite on `𝓕 s`. -/
+private theorem setIntegral_bilin_sub_eq_zero (hX : Martingale X 𝓕 P) (hY : Martingale Y 𝓕 P)
+    (B : E →L[ℝ] F →L[ℝ] G) (hp : 1 < p) (hq : 1 < q)
+    (hXp : ∀ t, MemLp (X t) p P) (hYq : ∀ t, MemLp (Y t) q P)
     (hXj : ∀ᵐ ω ∂P, HasNoJumps (X · ω)) {s t : ι} (hst : s ≤ t)
-    (hYv : ∀ᵐ ω ∂P, BoundedVariationOn (Y · ω) (Set.Icc s t))
-    {h : Ω → ℝ} (hh : StronglyMeasurable[𝓕 s] h) (hh1 : ∀ ω, ‖h ω‖ ≤ 1) :
-    ∫ ω, h ω • (B (X t ω) (Y t ω) - B (X s ω) (Y s ω)) ∂P = 0 := by
+    (hYv : ∀ᵐ ω ∂P, BoundedVariationOn (Y · ω) (Set.Icc s t)) [SigmaFinite (P.trim (𝓕.le s))]
+    {H : Set Ω} (hH : MeasurableSet[𝓕 s] H) (hPH : P H < ∞) :
+    ∫ ω in H, (B (X t ω) (Y t ω) - B (X s ω) (Y s ω)) ∂P = 0 := by
+  have : IsFiniteMeasure (P.restrict H) := isFiniteMeasure_restrict.2 hPH.ne
   obtain ⟨u, hu, hu₀, hut, hmem, hdense⟩ := exists_seq_monotone_grid_mem_Ioo hst
-  -- Both processes are dominated on the grids, which have countably many points.
-  obtain ⟨S, hS, hXS⟩ := hX.martingaleOnCover.exists_memLp_forall_norm_le
-    (hXj.mono fun _ h r _ ↦ h.continuous.continuousWithinAt) hp
-    (hXp t)
-  replace hXS : ∀ᵐ ω ∂P, ∀ k i, ‖X (u k i) ω‖ ≤ S ω := hXS.mono fun ω h k i ↦ h _ (hmem k i).2
-  obtain ⟨R, hR, hYR⟩ := hY.martingaleOnCover.exists_memLp_forall_mem_norm_le
-    (Set.countable_range fun a : ℕ × ℕ ↦ u a.1 a.2) (Set.forall_mem_range.2 fun a ↦ (hmem _ _).2) hq
-    (hYq t)
+  -- Both processes are dominated on the set `D` of all the points of the grids, a countable set.
+  let D : Set ι := Set.range fun a : ℕ × ℕ ↦ u a.1 a.2
+  have hD : D ⊆ Set.Icc s t := Set.range_subset_iff.2 fun a ↦ hmem a.1 a.2
+  obtain ⟨S, hS, hXS⟩ :=
+    exists_memLp_forall_mem_norm_le hX hst (Set.countable_range _) hD hp (hXp t)
+  obtain ⟨R, hR, hYR⟩ :=
+    exists_memLp_forall_mem_norm_le hY hst (Set.countable_range _) hD hq (hYq t)
+  replace hXS : ∀ᵐ ω ∂P, ∀ k i, ‖X (u k i) ω‖ ≤ S ω := hXS.mono fun ω h k i ↦ h _ ⟨(k, i), rfl⟩
   replace hYR : ∀ᵐ ω ∂P, ∀ k i, ‖Y (u k i) ω‖ ≤ R ω := hYR.mono fun ω h k i ↦ h _ ⟨(k, i), rfl⟩
   -- The variation of `Y` over all the points of the grids bounds the variation along each grid.
-  let D : Set ι := Set.range fun a : ℕ × ℕ ↦ u a.1 a.2
   let W (ω : Ω) : ℝ := (eVariationOn (Y · ω) D).toReal
   let N (n k : ℕ) (ω : Ω) : G := ∑ i ∈ range (k + 1), variationGate (fun j ↦ Y (u k j) ω) n i •
     B (X (u k (i + 1)) ω - X (u k i) ω) (Y (u k (i + 1)) ω - Y (u k i) ω)
-  have hD : Integrable (fun ω ↦ 2 * ‖B‖ * (S ω * R ω)) P :=
+  have hSR : Integrable (fun ω ↦ 2 * ‖B‖ * (S ω * R ω)) P :=
     (hS.integrable_mul hR).const_mul _
   have hWm : Measurable W := ((Set.countable_range _).measurable_eVariationOn fun r _ ↦
     (hY.stronglyAdapted r).mono (𝓕.le r)).ennreal_toReal
   have hWsum : ∀ᵐ ω ∂P, ∀ k, ∑ j ∈ range (k + 1), ‖Y (u k (j + 1)) ω - Y (u k j) ω‖ ≤ W ω := by
     filter_upwards [hYv] with ω hω k
-    have hYD : BoundedVariationOn (Y · ω) D :=
-      hω.mono (Set.range_subset_iff.2 fun a ↦ hmem a.1 a.2)
     simpa only [dist_eq_norm] using
-      hYD.sum_dist_le ((hu k).monotoneOn _) fun i _ ↦ ⟨(k, i), rfl⟩
-  -- For a fixed level `n`, the stopped sums of products of increments tend to `0` in `L¹`.
-  have hN (n : ℕ) : Tendsto (fun k ↦ ∫ ω, ‖N n k ω‖ ∂P) atTop (𝓝 0) :=
-    tendsto_integral_norm_sum_variationGate B hXj hYv hu hmem hdense hS hR hXS hYR n.cast_nonneg
+      (hω.mono hD).sum_dist_le ((hu k).monotoneOn _) fun i _ ↦ ⟨(k, i), rfl⟩
+  -- For a fixed level `n`, the stopped sums of products of increments tend to `0` in `L¹(H)`.
+  have hN (n : ℕ) : Tendsto (fun k ↦ ∫ ω in H, ‖N n k ω‖ ∂P) atTop (𝓝 0) :=
+    tendsto_integral_norm_sum_variationGate B (ae_restrict_of_ae hXj) (ae_restrict_of_ae hYv) hu
+      hmem hdense (hS.restrict H) (hR.restrict H) (ae_restrict_of_ae hXS) (ae_restrict_of_ae hYR)
+      n.cast_nonneg
   have hAm (n : ℕ) : MeasurableSet {ω | (n : ℝ) ≤ W ω} := measurableSet_le measurable_const hWm
-  have hle (n : ℕ) : ‖∫ ω, h ω • (B (X t ω) (Y t ω) - B (X s ω) (Y s ω)) ∂P‖ ≤
+  have hle (n : ℕ) : ‖∫ ω in H, (B (X t ω) (Y t ω) - B (X s ω) (Y s ω)) ∂P‖ ≤
       ∫ ω in {ω | (n : ℝ) ≤ W ω}, 2 * ‖B‖ * (S ω * R ω) ∂P := by
-    rw [← integral_indicator (hAm n)]
+    rw [← integral_indicator (hAm n), ← integral_indicator_one_smul (𝕜 := ℝ) (𝓕.le s H hH)]
     refine ge_of_tendsto' (by simpa using (hN n).const_add _) fun k ↦ ?_
     have := norm_integral_smul_sub_le hX hY B (m := k + 1) (hu k) hXp hYq
-      ((hu₀ k).symm ▸ hh) hh1 hS hR (hXS.mono fun ω hω i _ ↦ hω k i)
-      (hYR.mono fun ω hω i _ ↦ hω k i) (hAm n)
+      (h := H.indicator fun _ ↦ 1) ((hu₀ k).symm ▸ stronglyMeasurable_const.indicator hH)
+      (fun ω ↦ (norm_indicator_le_norm_self _ _).trans (by simp)) hS hR
+      (hXS.mono fun ω hω i _ ↦ hω k i) (hYR.mono fun ω hω i _ ↦ hω k i) (hAm n)
       (c := n) (hWsum.mono fun ω hω hωA ↦ (hω k).trans (not_le.1 hωA).le)
-    simpa only [hu₀, hut] using this
+    rw [← integral_indicator_one_smul (𝕜 := ℝ) (𝓕.le s H hH) (f := fun ω ↦ ‖N n k ω‖)]
+    simpa only [hu₀, hut, norm_smul, norm_indicator_eq_indicator_norm, norm_one, smul_eq_mul]
+      using this
   exact norm_le_zero_iff.1 (ge_of_tendsto'
-    ((tendsto_setIntegral_setOf_le hD hWm).comp tendsto_natCast_atTop_atTop) hle)
+    ((tendsto_setIntegral_setOf_le hSR hWm).comp tendsto_natCast_atTop_atTop) hle)
 
 /-- **The product of a martingale without jumps and a martingale of finite variation is a
-martingale.** For a finite measure, let `X` and `Y` be martingales with values in Banach spaces, in
-`Lᵖ` and `L^q` respectively at every time, where `p` and `q` are conjugate exponents in `(1, ∞)`. If
-the paths of `X` almost surely have no jumps and those of `Y` almost surely have bounded variation
-on every compact interval, then `B(X, Y)` is a martingale for every continuous bilinear map `B` with
-values in a Banach space. The paths of `Y` need not be right-continuous. -/
+martingale.** Let `X` and `Y` be martingales with values in Banach spaces, in `Lᵖ` and `L^q`
+respectively at every time, where `p` and `q` are conjugate exponents in `(1, ∞)`. If the paths of
+`X` almost surely have no jumps and those of `Y` almost surely have bounded variation on every
+compact interval, then `B(X, Y)` is a martingale for every continuous bilinear map `B` with values
+in a Banach space. The paths of `Y` need not be right-continuous, and the measure is arbitrary. -/
 theorem _root_.MeasureTheory.Martingale.bilin_of_hasNoJumps_of_boundedVariationOn
-    [CompactIccSpace ι] [CompleteSpace G] (hX : Martingale X 𝓕 P) (hY : Martingale Y 𝓕 P)
+    [CompleteSpace G] (hX : Martingale X 𝓕 P) (hY : Martingale Y 𝓕 P)
     (B : E →L[ℝ] F →L[ℝ] G) (hp : 1 < p) (hq : 1 < q)
     (hXp : ∀ t, MemLp (X t) p P) (hYq : ∀ t, MemLp (Y t) q P)
     (hXj : ∀ᵐ ω ∂P, HasNoJumps (X · ω))
@@ -374,13 +392,17 @@ theorem _root_.MeasureTheory.Martingale.bilin_of_hasNoJumps_of_boundedVariationO
     memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 (hXp t) (hYq t))
   have hadapted : StronglyAdapted 𝓕 fun t ω ↦ B (X t ω) (Y t ω) := fun t ↦
     B.continuous₂.comp_stronglyMeasurable ((hX.stronglyAdapted t).prodMk (hY.stronglyAdapted t))
-  refine (hadapted.martingale_iff_setIntegral_eq hint).2 fun s t hst A hA ↦ ?_
-  have h := integral_smul_bilin_sub_eq_zero hX hY B hp hq hXp hYq hXj hst (hYv s t)
-    (h := A.indicator fun _ ↦ 1) (stronglyMeasurable_const.indicator hA) fun ω ↦
-      (norm_indicator_le_norm_self _ _).trans (by simp)
-  rw [integral_indicator_one_smul (𝓕.le s A hA),
-    integral_sub (hint t).integrableOn (hint s).integrableOn] at h
-  exact (sub_eq_zero.1 h).symm
+  refine ⟨hadapted, fun {s t} hst ↦ ?_⟩
+  by_cases hσ : SigmaFinite (P.trim (𝓕.le s))
+  · refine (ae_eq_condExp_of_forall_setIntegral_eq (𝓕.le s) (hint t)
+      (fun _ _ _ ↦ (hint s).integrableOn) (fun H hH hPH ↦ ?_)
+      (hadapted s).aestronglyMeasurable).symm
+    have h := setIntegral_bilin_sub_eq_zero hX hY B hp hq hXp hYq hXj hst (hYv s t) hH hPH
+    rw [integral_sub (hint t).integrableOn (hint s).integrableOn] at h
+    exact (sub_eq_zero.1 h).symm
+  · rw [condExp_of_not_sigmaFinite (𝓕.le s) hσ]
+    filter_upwards [hX.ae_eq_zero_of_not_sigmaFinite hσ] with ω h
+    simp [h]
 
 end Bilinear
 

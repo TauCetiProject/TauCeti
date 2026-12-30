@@ -605,9 +605,6 @@ theorem exists_memLp_forall_mem_norm_le [SigmaFiniteFiltration μ ℱ]
   have : Countable κ := (hS.insert n).to_subtype
   let m : κ := ⟨n, mem_insert n S⟩
   let G (ω : Ω) : ℝ≥0∞ := ⨆ j ≤ m, ‖f j ω‖ₑ
-  have hmeas : AEMeasurable G μ :=
-    .iSup fun j ↦ .iSup fun _ ↦
-      ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable.eNorm
   have hp1 : 1 < p.toReal := by
     simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
   have hlt : eLpNorm G p μ < ∞ := by
@@ -615,11 +612,12 @@ theorem exists_memLp_forall_mem_norm_le [SigmaFiniteFiltration μ ℱ]
     have h := (hf.comp hmono).eLpNorm_biSup_eNorm_le (n := m) hp1
     rw [ENNReal.ofReal_toReal hp_top] at h
     exact h.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hn.eLpNorm_lt_top)
+  have hmeas : AEStronglyMeasurable G μ := aestronglyMeasurable_of_eLpNorm_lt_top hlt
   have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
   have hfin : ∀ᵐ ω ∂μ, G ω < ∞ := ae_lt_top_of_eLpNorm_ne_top hp0 hlt.ne
-  have hR := hmeas.ennreal_toReal.aestronglyMeasurable
+  have hR := hmeas.aemeasurable.ennreal_toReal.aestronglyMeasurable
   refine ⟨fun ω ↦ (G ω).toReal, (memLp_iff_eLpNorm_of_ne_zero hp0).2
-    ((eLpNorm_congr_eNorm_ae hR hmeas.aestronglyMeasurable ?_).trans_lt hlt), ?_⟩
+    ((eLpNorm_congr_eNorm_ae hR hmeas ?_).trans_lt hlt), ?_⟩
   · filter_upwards [hfin] with ω hω
     rw [Real.eNorm_toReal hω.ne, eNorm_eq_self]
   · filter_upwards [hfin] with ω hω t ht

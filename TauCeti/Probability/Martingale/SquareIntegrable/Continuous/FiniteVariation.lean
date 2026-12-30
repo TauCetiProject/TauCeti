@@ -23,10 +23,10 @@ square-integrable martingale of finite variation null at the initial time is add
 why the continuous martingale part of a semimartingale does not depend on its decomposition into a
 martingale and a process of finite variation.
 
-The measure is finite, and the times form a second-countable linear order with a first time `⊥`,
-its order topology and compact closed intervals. The statements about the continuous part and the
-purely discontinuous part of a martingale also assume that the filtration contains the null sets.
-The variation of the paths need not be integrable.
+The measure is σ-finite on the filtration, and the times form a second-countable linear order with a
+first time `⊥`, its order topology and compact closed intervals. The statements about the continuous
+part and the purely discontinuous part of a martingale assume that the measure is finite and that
+the filtration contains the null sets. The variation of the paths need not be integrable.
 
 ## Main statements
 
@@ -60,12 +60,13 @@ namespace IsAESquareIntegrable
 
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [CompactIccSpace ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  [IsFiniteMeasure P] {𝓕 : Filtration ι mΩ} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {𝓕 : Filtration ι mΩ} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [CompleteSpace E] {X Y : ι → Ω → E}
 
 /-- **A square-integrable martingale of finite variation, null at the initial time, is purely
-discontinuous**, for a finite measure. -/
-theorem isPurelyDiscontinuous_of_boundedVariationOn (hX : IsAESquareIntegrable X 𝓕 P)
+discontinuous**, for a measure which is σ-finite on the filtration. -/
+theorem isPurelyDiscontinuous_of_boundedVariationOn [SigmaFiniteFiltration P 𝓕]
+    (hX : IsAESquareIntegrable X 𝓕 P)
     (hv : ∀ t, ∀ᵐ ω ∂P, BoundedVariationOn (X · ω) (Set.Icc ⊥ t)) (h0 : X ⊥ =ᵐ[P] 0) :
     IsPurelyDiscontinuous X 𝓕 P := by
   refine hX.mk_mem_orthogonal_continuousSquareIntegrable.1 <|
@@ -90,14 +91,15 @@ theorem isPurelyDiscontinuous_of_boundedVariationOn (hX : IsAESquareIntegrable X
     simp [h ⊥, h0]
   exact tendsto_nhds_unique (L.tendsto_integral_inner M) (by simp [hzero])
 
-/-- For a finite measure, a square-integrable martingale of finite variation is purely discontinuous
-if and only if it almost surely vanishes at the initial time. -/
-theorem isPurelyDiscontinuous_iff_of_boundedVariationOn (hX : IsAESquareIntegrable X 𝓕 P)
+/-- For a measure which is σ-finite on the filtration, a square-integrable martingale of finite
+variation is purely discontinuous if and only if it almost surely vanishes at the initial time. -/
+theorem isPurelyDiscontinuous_iff_of_boundedVariationOn [SigmaFiniteFiltration P 𝓕]
+    (hX : IsAESquareIntegrable X 𝓕 P)
     (hv : ∀ t, ∀ᵐ ω ∂P, BoundedVariationOn (X · ω) (Set.Icc ⊥ t)) :
     IsPurelyDiscontinuous X 𝓕 P ↔ X ⊥ =ᵐ[P] 0 :=
   ⟨fun h ↦ h.ae_bot_eq_zero, hX.isPurelyDiscontinuous_of_boundedVariationOn hv⟩
 
-variable [𝓕.IsComplete P]
+variable [IsFiniteMeasure P] [𝓕.IsComplete P]
 
 /-- For a finite measure and a filtration which contains the null sets, the continuous part of a
 square-integrable martingale of finite variation is constant in time, equal to the initial value of
