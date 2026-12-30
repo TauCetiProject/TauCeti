@@ -15,8 +15,10 @@ rings, such that `g` sends every vector to a scalar multiple of its image under 
 shows that one scalar then works for every vector, under the hypotheses of the uniqueness half of
 the fundamental theorem of projective geometry (Artin, *Geometric Algebra*, Chapter II).
 
-* `LinearMap.apply_eq_smul_of_linearIndependent`: if `f` keeps the pair `v, w` linearly
-  independent, a scalar relating `g v` to `f v` also relates `g w` to `f w`.
+* `AddMonoidHom.apply_eq_smul_of_linearIndependent`: for additive maps `f, g` with `g x` always a
+  scalar multiple of `f x`, if `f v, f w` are linearly independent, a scalar relating `g v` to
+  `f v` also relates `g w` to `f w`.
+* `LinearMap.apply_eq_smul_of_linearIndependent`: the semilinear specialization.
 * `LinearMap.apply_eq_smul_of_forall_exists_smul`: if `f` is injective, `σ` is surjective and
   `1 < Module.rank K V`, a scalar relating `g` to `f` at one nonzero vector relates them at
   every vector.
@@ -29,6 +31,24 @@ endomorphisms of free modules over a commutative domain, in any rank.
 
 public section
 
+namespace AddMonoidHom
+
+/-- If an additive map `g` sends every element to a scalar multiple of its image under an
+additive map `f`, and `f v`, `f w` are linearly independent, then a scalar relating `g v` to
+`f v` also relates `g w` to `f w`. -/
+theorem apply_eq_smul_of_linearIndependent {L V W : Type*} [Semiring L] [AddMonoid V]
+    [AddCommMonoid W] [Module L W] {f g : V →+ W} (hfg : ∀ x, ∃ d : L, g x = d • f x)
+    {v w : V} (hvw : LinearIndependent L ![f v, f w]) {c : L} (hc : g v = c • f v) :
+    g w = c • f w := by
+  obtain ⟨b, hb⟩ := hfg w
+  obtain ⟨d, hd⟩ := hfg (v + w)
+  have h : c • f v + b • f w = d • f v + d • f w := by
+    rw [← hc, ← hb, ← map_add, hd, map_add, smul_add]
+  obtain ⟨hcd, hbd⟩ := hvw.eq_of_pair h
+  rw [hb, hbd, ← hcd]
+
+end AddMonoidHom
+
 namespace LinearMap
 
 variable {K L V W : Type*} [DivisionRing K] [DivisionRing L]
@@ -39,13 +59,9 @@ linearly independent pair `v, w` independent, then a scalar relating `g v` to `f
 relates `g w` to `f w`. -/
 theorem apply_eq_smul_of_linearIndependent {f : V →ₛₗ[σ] W} {g : V →ₛₗ[σ'] W}
     (hfg : ∀ x, ∃ d : L, g x = d • f x) {v w : V} (hvw : LinearIndependent L ![f v, f w])
-    {c : L} (hc : g v = c • f v) : g w = c • f w := by
-  obtain ⟨b, hb⟩ := hfg w
-  obtain ⟨d, hd⟩ := hfg (v + w)
-  have h : c • f v + b • f w = d • f v + d • f w := by
-    rw [← hc, ← hb, ← map_add, hd, map_add, smul_add]
-  obtain ⟨hcd, hbd⟩ := hvw.eq_of_pair h
-  rw [hb, hbd, ← hcd]
+    {c : L} (hc : g v = c • f v) : g w = c • f w :=
+  AddMonoidHom.apply_eq_smul_of_linearIndependent
+    (f := f.toAddMonoidHom) (g := g.toAddMonoidHom) hfg hvw hc
 
 /-- Let `f` be injective over a surjective `σ`, on a space of rank at least two, and let `g` send
 every vector to a scalar multiple of its image under `f`. Then a scalar relating `g v₀` to `f v₀`
