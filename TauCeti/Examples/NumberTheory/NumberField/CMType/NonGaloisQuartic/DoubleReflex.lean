@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Examples.NumberTheory.NumberField.CMType.NonGaloisQuartic.Basic
 public import TauCeti.FieldTheory.GaloisGroups.Label
-public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Type
+public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Primitive
 import TauCeti.FieldTheory.GaloisGroups.NormalClosure
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Quadratic
@@ -24,7 +24,9 @@ an automorphism of `ℂ`, its restriction belongs to the second type exactly whe
 restriction of `σ⁻¹` belongs to the first. Their compositum `ℚ(a,b)` is the normal closure,
 with Galois group the dihedral group of order eight. The second type trace sends `a + b` to
 `2a`, and its values generate precisely the original embedded field. The second type is the
-reflex type `TauCeti.CMType.reflexType` of the first for the inclusion `ℚ(a) ⊆ ℂ`.
+reflex type `TauCeti.CMType.reflexType` of the first for the inclusion `ℚ(a) ⊆ ℂ`. Since the first
+type is primitive, the general double reflex criterion also recovers `ℚ(a)` as the reflex field of
+the reflex type of the first type (`reflexField_reflexType_Φ`).
 
 ## References
 
@@ -251,5 +253,12 @@ theorem reflexField_Φstar : Φstar.reflexField = E := by
     have h := div_mem hm (by norm_num : (2 : ℂ) ∈ Φstar.reflexField)
     convert h using 1
     ring
+
+/-- The general criterion `TauCeti.CMType.isPrimitive_iff_reflexField_reflexType_eq_fieldRange`
+recovers `ℚ(a)` as the reflex field of the reflex type of `Φ` for the inclusion `ℚ(a) ⊆ ℂ`,
+because `Φ` is primitive. -/
+theorem reflexField_reflexType_Φ : (Φ.reflexType (E.val : E →+* ℂ)).reflexField = E := by
+  rw [(Φ.isPrimitive_iff_reflexField_reflexType_eq_fieldRange _).mp isPrimitive_Φ,
+    AlgHom.toRingHom_toRatAlgHom, fieldRange_val]
 
 end TauCeti.NonGaloisQuarticCMType

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -49,10 +50,14 @@ the identity and `f ∘ S` is the inverse.
   its inverse are convolution inverses as linear maps.
 * `AlgHom.mapValue`: post-composition with `φ : A →ₐ[R] B` as a monoid homomorphism of
   convolution monoids, with `AlgHom.ofConv_comp_mapValue` describing it on underlying
-  homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp` and `AlgHom.mapValue_mapValue`
-  recording its functoriality in the value algebra, `AlgHom.mapValue_injective` recording that it
-  loses no information when `φ` does not, `AlgHom.range_mapValue` describing its image and
-  `AlgHom.mapValue_surjective` recording that points lift when algebra homomorphisms do.
+  homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp`, `AlgHom.mapValue_mapValue` and
+  `AlgHom.mapValue_comp_mapValue_eq` recording its functoriality in the value algebra,
+  `AlgHom.mapValue_eq_mapValue_iff` recording when two points have the same image,
+  `AlgHom.mapValue_injective` recording that it loses no information when `φ` does not,
+  `AlgHom.mapValue_quotientMk_eq_iff` recording that two points have the same reduction
+  modulo an ideal exactly when they agree modulo it,
+  `AlgHom.range_mapValue` describing its image and `AlgHom.mapValue_surjective` recording that
+  points lift when algebra homomorphisms do.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq_mapValue`: points preserve equalizers; when an
   injective `φ` maps onto the equalizer of `ψ₁` and `ψ₂`, the points coming from the source of `φ`
   are those on which `mapValue ψ₁` and `mapValue ψ₂` agree.
@@ -62,10 +67,14 @@ the identity and `f ∘ S` is the inverse.
 * `AlgHom.periodicPts_mapValue_subset_range`: when the image of an injective `φ` contains the
   periodic points of an endomorphism `τ`, the periodic points of `mapValue τ` come from the source
   of `φ`.
+* `AlgHom.mapValue_toAlgHom_mapValue_eq` and `AlgHom.range_mapValue_le_comap_mapValue_toAlgHom`: for
+  a group acting compatibly on `A` and on an `A`-algebra `B`, the map from `A`-valued to `B`-valued
+  points is equivariant, so the action on `B`-valued points preserves its range.
 * `AlgHom.iterate_mapValue`: the iterates of the action of an endomorphism of the value algebra on
   points are the actions of its powers; `AlgEquiv.iterate_mapValue` is the form for automorphisms.
 * `AlgEquiv.mapValueMulEquiv`: an isomorphism of value algebras induces an isomorphism of
   convolution monoids.
+* `AlgEquiv.mapValueMulAut`: the action of the automorphism group of the value algebra on points.
 * `AlgHom.piValueMulEquiv`: points valued in a product of commutative algebras are families of
   points valued in the factors.
 * `AlgHom.ofConv_convPow_id_apply`: the convolution powers of the identity of a commutative
@@ -214,14 +223,26 @@ lemma mapValue_id :
   ext f : 1
   simp
 
+/-- Two points `x` and `y` have the same image under `mapValue φ` exactly when `φ` sends `x h` and
+`y h` to the same element for every `h` in `H`. -/
+lemma mapValue_eq_mapValue_iff {φ : A →ₐ[R] B} {x y : WithConv (H →ₐ[R] A)} :
+    mapValue φ x = mapValue φ y ↔ ∀ h, φ (x.ofConv h) = φ (y.ofConv h) := by
+  simp only [mapValue_apply, WithConv.toConv_injective.eq_iff, AlgHom.ext_iff, AlgHom.comp_apply]
+
 /-- An injective homomorphism of value algebras induces an injective map on points: a point is
 determined by its values. -/
 lemma mapValue_injective {φ : A →ₐ[R] B} (hφ : Function.Injective φ) :
-    Function.Injective (mapValue (H := H) φ) := by
-  intro f g hfg
-  rw [mapValue_apply, mapValue_apply] at hfg
-  refine WithConv.ofConv_injective (AlgHom.ext fun h => hφ ?_)
-  exact DFunLike.congr_fun (WithConv.toConv_injective hfg) h
+    Function.Injective (mapValue (H := H) φ) := fun _ _ hfg ↦
+  WithConv.ofConv_injective <| AlgHom.ext fun h ↦ hφ (mapValue_eq_mapValue_iff.mp hfg h)
+
+/-- Two convolution points with values in a commutative ring `S` have equal reductions modulo
+an ideal `I` exactly when their values agree modulo `I` on every element of `H`. -/
+theorem mapValue_quotientMk_eq_iff {S : Type*} [CommRing S] [Algebra R S] {I : Ideal S}
+    {x y : WithConv (H →ₐ[R] S)} :
+    mapValue (Ideal.Quotient.mkₐ R I) x = mapValue (Ideal.Quotient.mkₐ R I) y ↔
+      ∀ h, x.ofConv h - y.ofConv h ∈ I := by
+  simp only [mapValue_eq_mapValue_iff, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.mk_eq_mk_iff_sub_mem]
 
 /-- The image of `mapValue φ` consists of the points whose underlying homomorphisms factor
 through `φ`. -/
@@ -294,6 +315,14 @@ lemma mapValue_mapValue (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) (f : WithConv 
     mapValue ψ (mapValue φ f) = mapValue (ψ.comp φ) f := by
   rw [mapValue_comp, MonoidHom.comp_apply]
 
+/-- A commutative square of value algebras induces a commutative square on points. For two equal
+sides, a map that intertwines endomorphisms of the value algebras also intertwines the endomorphisms
+of the points. -/
+lemma mapValue_comp_mapValue_eq {D : Type*} [CommSemiring D] [Algebra R D] {ψ : B →ₐ[R] D}
+    {φ : A →ₐ[R] B} {ψ' : C →ₐ[R] D} {φ' : A →ₐ[R] C} (h : ψ.comp φ = ψ'.comp φ') :
+    (mapValue (H := H) ψ).comp (mapValue φ) = (mapValue ψ').comp (mapValue φ') := by
+  rw [← mapValue_comp, h, mapValue_comp]
+
 /-- The iterates of the map on points along an endomorphism `φ` of the value algebra are the maps
 along the powers of `φ`. -/
 lemma iterate_mapValue (φ : A →ₐ[R] A) (n : ℕ) :
@@ -338,6 +367,24 @@ lemma _root_.AlgEquiv.mapValueMulEquiv_apply (e : A ≃ₐ[R] B) (f : WithConv (
 lemma _root_.AlgEquiv.mapValueMulEquiv_symm_apply (e : A ≃ₐ[R] B) (f : WithConv (H →ₐ[R] B)) :
     e.mapValueMulEquiv.symm f = mapValue (e.symm : B →ₐ[R] A) f := (rfl)
 
+variable (R H A) in
+/-- The automorphism group of a commutative `R`-algebra `A` acts on the convolution monoid of
+`A`-valued points by automorphisms, through the values. -/
+noncomputable def _root_.AlgEquiv.mapValueMulAut :
+    (A ≃ₐ[R] A) →* MulAut (WithConv (H →ₐ[R] A)) where
+  toFun σ := σ.mapValueMulEquiv
+  map_one' := by
+    ext g : 1
+    exact ofConv_injective (AlgHom.ext fun a ↦ by simp)
+  map_mul' σ τ := by
+    ext g : 1
+    exact ofConv_injective (AlgHom.ext fun a ↦ by simp)
+
+@[simp]
+lemma _root_.AlgEquiv.mapValueMulAut_apply_apply (σ : A ≃ₐ[R] A) (g : WithConv (H →ₐ[R] A)) :
+    AlgEquiv.mapValueMulAut R H A σ g = mapValue (σ : A →ₐ[R] A) g :=
+  σ.mapValueMulEquiv_apply g
+
 /-- The `n`-th convolution power of the identity of a commutative bialgebra `K` is the coordinate
 map of `x ↦ x ^ n` on points. -/
 lemma ofConv_convPow_id_apply {K : Type*} [CommSemiring K] [_root_.Bialgebra R K]
@@ -347,6 +394,32 @@ lemma ofConv_convPow_id_apply {K : Type*} [CommSemiring K] [_root_.Bialgebra R K
     (map_pow (mapValue (H := K) x.ofConv) (toConv (AlgHom.id R K)) n)
 
 end Bialgebra
+
+section Action
+
+variable {B Γ : Type*} [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B] [Algebra A B]
+  [IsScalarTower R A B] [Monoid Γ] [MulSemiringAction Γ A] [MulSemiringAction Γ B]
+  [SMulDistribClass Γ A B] [SMulCommClass Γ R A] [SMulCommClass Γ R B]
+
+/-- If `Γ` acts compatibly on `A` and on an `A`-algebra `B`, then the map from `A`-valued to
+`B`-valued points commutes with the actions of `Γ` through the values. -/
+lemma mapValue_toAlgHom_mapValue_eq [Semiring H] [_root_.Bialgebra R H] (σ : Γ)
+    (f : WithConv (H →ₐ[R] A)) :
+    mapValue (MulSemiringAction.toAlgHom R B σ) (mapValue (IsScalarTower.toAlgHom R A B) f) =
+      mapValue (IsScalarTower.toAlgHom R A B) (mapValue (MulSemiringAction.toAlgHom R A σ) f) :=
+  DFunLike.congr_fun
+    (mapValue_comp_mapValue_eq (AlgHom.ext fun x ↦ (algebraMap.smul' σ x B).symm)) f
+
+/-- If `Γ` acts compatibly on `A` and on an `A`-algebra `B`, then its action on `B`-valued points
+through the values preserves the points that come from `A`. -/
+lemma range_mapValue_le_comap_mapValue_toAlgHom [Semiring H] [_root_.HopfAlgebra R H] (σ : Γ) :
+    (mapValue (H := H) (IsScalarTower.toAlgHom R A B)).range ≤
+      (mapValue (H := H) (IsScalarTower.toAlgHom R A B)).range.comap
+        (mapValue (MulSemiringAction.toAlgHom R B σ)) := by
+  rintro _ ⟨f, rfl⟩
+  exact ⟨_, (mapValue_toAlgHom_mapValue_eq σ f).symm⟩
+
+end Action
 
 section Pi
 

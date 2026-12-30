@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Completion
 public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Basic
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
+import TauCeti.Probability.Process.Filtration.BackwardLimit
 
 /-!
 # Transformed paths of martingale transforms
@@ -38,6 +42,21 @@ bound on the terminal transform `t` or on the maximal path `⨆ j, ‖g j‖`.
   of the input in the window `[a, b]` and the orbits of the coefficients used there are almost
   everywhere strongly measurable, then the martingale transform started at `a` is a transformed
   path, with terminal transform its value at time `b`.
+* `TauCeti.IsTransformPath.clm_comp`: continuous linear maps carry transformed paths to
+  transformed paths.
+* `TauCeti.IsTransformPath.ae_sub_eq_sum_Ioc`: the increments of a transformed path are the sums
+  of the weighted differences of the input.
+* `TauCeti.IsTransformPath.ae_tendsto_atBot`: the backward limit is the initial coefficient
+  applied to the backward limit of the input. For contractions,
+  `TauCeti.IsTransformPath.ae_norm_le_of_tendsto_atBot` and
+  `TauCeti.IsTransformPath.ae_norm_sub_le_of_contraction` compare the backward limits and jumps.
+* `TauCeti.IsTransformPath.aestronglyMeasurable_filtration`: if the input is almost everywhere
+  strongly measurable at each time with respect to the filtration, the orbits of the initial
+  coefficient are strongly measurable for the tail σ-algebra and the difference coefficients have
+  adapted orbits, then a transformed path with values in a complete space is almost everywhere
+  strongly measurable at each time with respect to the filtration.
+  `TauCeti.IsTransformPath.aestronglyMeasurable_coe_path` is the version for an arbitrary target,
+  with the path regarded as a map into its completion.
 * `TauCeti.IsTransformPath.ae_enorm_le_iSup`, `TauCeti.IsTransformPath.eLpNorm_le_eLpNorm_iSup`,
   `TauCeti.IsTransformPath.eLorentzNorm_le_eLorentzNorm_iSup`: the maximal path dominates the
   terminal transform, so strong or weak bounds on the maximal path bound the terminal transform.
@@ -110,6 +129,115 @@ theorem congr (h : IsTransformPath μ z v f g t) (hf : ∀ j, f j =ᵐ[μ] f' j)
       with ω ⟨c, hc, hgc, htc⟩ hfω hgω htω
     simp only [← hfω, ← hgω, ← htω]
     exact ⟨c, hc, hgc, htc⟩
+
+/-- A continuous linear map applied to a transformed path gives the transformed path for the
+composed coefficients. -/
+theorem clm_comp {Z : Type*} [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+    (h : IsTransformPath μ z v f g t) (L : Y →L[𝕜] Z) :
+    IsTransformPath μ (fun ω ↦ L.comp (z ω)) (fun k ω ↦ L.comp (v k ω)) f
+      (fun j ω ↦ L (g j ω)) (fun ω ↦ L (t ω)) where
+  aestronglyMeasurable_path j :=
+    L.continuous.comp_aestronglyMeasurable (h.aestronglyMeasurable_path j)
+  aestronglyMeasurable_terminal :=
+    L.continuous.comp_aestronglyMeasurable h.aestronglyMeasurable_terminal
+  ae_tendsto := h.ae_tendsto.mono fun ω ⟨c, hc, hg, ht⟩ ↦
+    ⟨c, hc, fun j ↦ by simpa [Function.comp_def] using (L.continuous.tendsto _).comp (hg j),
+      (L.continuous.tendsto _).comp ht⟩
+
+/-- The increment of a transformed path between two times `i ≤ j` is the sum of the weighted
+differences of the input over `(i, j]`, almost everywhere for all pairs of times at once. -/
+theorem ae_sub_eq_sum_Ioc (h : IsTransformPath μ z v f g t) :
+    ∀ᵐ ω ∂μ, ∀ ⦃i j : ℤ⦄, i ≤ j →
+      g j ω - g i ω = ∑ k ∈ Ioc i j, v k ω (f k ω - f (k - 1) ω) := by
+  filter_upwards [h.ae_tendsto] with ω ⟨_, _, hg, _⟩ i j hij
+  refine tendsto_nhds_unique ((hg j).sub (hg i)) (tendsto_const_nhds.congr' ?_)
+  filter_upwards [eventually_le_atBot i] with a ha
+  rw [← sum_Ioc_add_sum_Ioc _ ha hij, add_sub_add_left_eq_sub, add_sub_cancel_left]
+
+/-- The backward limit of the transformed path is the tail coefficient applied to
+the backward limit of the input. No integrability or predictability is required. -/
+theorem ae_tendsto_atBot (h : IsTransformPath μ z v f g t) {c : Ω → E}
+    (hc : ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω))) :
+    ∀ᵐ ω ∂μ, Tendsto (g · ω) atBot (𝓝 (z ω (c ω))) := by
+  filter_upwards [h.ae_tendsto, h.ae_sub_eq_sum_Ioc, hc] with ω ⟨x, hx, hg, _⟩ hsub hω
+  have heq := tendsto_nhds_unique hω hx
+  rw [heq]
+  -- Subtract the accumulated increments through time zero from the value at zero.
+  have hlim := (hg 0).const_sub (g 0 ω + z ω x)
+  rw [add_sub_cancel_left] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_le_atBot (0 : ℤ)] with a ha
+  rw [← hsub ha]
+  abel
+
+/-- An orbitwise contraction on the tail gives norm domination for any pair
+of backward limits when the input limit is almost everywhere strongly measurable. -/
+theorem ae_norm_le_of_tendsto_atBot (h : IsTransformPath μ z v f g t) {c : Ω → E} {d : Ω → Y}
+    (hc : ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω))) (hcm : AEStronglyMeasurable c μ)
+    (hd : ∀ᵐ ω ∂μ, Tendsto (g · ω) atBot (𝓝 (d ω)))
+    (hz : ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ ‖x‖) :
+    ∀ᵐ ω ∂μ, ‖d ω‖ ≤ ‖c ω‖ := by
+  have hb := hcm.ae_norm_clm_apply_le_of_forall (A := z) (c := fun _ ↦ 1)
+    (by simpa only [one_mul] using hz)
+  filter_upwards [hd, h.ae_tendsto_atBot hc, hb] with ω hdω hzω hω
+  rwa [tendsto_nhds_unique hdω hzω, ← one_mul ‖c ω‖]
+
+/-- At each time whose coefficient is an orbitwise contraction, the transformed
+jump is dominated in norm by the almost everywhere strongly measurable input jump. -/
+theorem ae_norm_sub_le_of_contraction (h : IsTransformPath μ z v f g t) {j : ℤ}
+    (hf : AEStronglyMeasurable (f j - f (j - 1)) μ)
+    (hv : ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ ‖x‖) :
+    ∀ᵐ ω ∂μ, ‖g j ω - g (j - 1) ω‖ ≤ ‖f j ω - f (j - 1) ω‖ := by
+  have hb := hf.ae_norm_clm_apply_le_of_forall (A := v j) (c := fun _ ↦ 1)
+    (by simpa only [one_mul] using hv)
+  filter_upwards [h.ae_sub_eq_sum_Ioc, hb] with ω hsub hω
+  rw [hsub (Order.sub_one_le j), Ioc_sub_one_left_eq_Icc, Icc_self, sum_singleton]
+  simpa only [Pi.sub_apply, one_mul] using hω
+
+/-- **Transformed paths are adapted up to null sets.** Let the input be almost everywhere strongly
+measurable at each time for the filtration `ℱ`, let the orbits of the initial coefficient be
+strongly measurable for the tail σ-algebra `⨅ j, ℱ j` and those of each `v k` at time `k`, and let
+the target be complete. Then a transformed path is almost everywhere strongly measurable for `ℱ j`
+at each time `j`. -/
+theorem aestronglyMeasurable_filtration [CompleteSpace Y] {ℱ : Filtration ℤ m}
+    (h : IsTransformPath μ z v f g t) (hf : ∀ k, AEStronglyMeasurable[ℱ k] (f k) μ)
+    (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
+    (hv : ∀ k x, StronglyMeasurable[ℱ k] fun ω ↦ v k ω x) (j : ℤ) :
+    AEStronglyMeasurable[ℱ j] (g j) μ := by
+  -- Replace the input by a strongly adapted version.
+  choose f' hf' hff' using hf
+  replace h := h.congr hff' (fun _ ↦ .rfl) .rfl
+  -- The lower truncations, frozen at time `j`, with the backward limit of the adapted process
+  -- `z (f' i)` as initial term. This limit is taken in `Y`, so `E` need not be complete.
+  have hzf : StronglyAdapted ℱ fun i ω ↦ z ω (f' i ω) := fun i ↦
+    (hf' i).clm_apply_of_forall fun x ↦ (hz x).mono (iInf_le _ i)
+  have hS (a : ℤ) : StronglyMeasurable[ℱ j] fun ω ↦ limUnder atBot (fun i ↦ z ω (f' i ω)) +
+      ∑ k ∈ Ioc a j, v k ω (f' k ω - f' (k - 1) ω) := by
+    refine (hzf.stronglyMeasurable_iInf_limUnder_atBot.mono (iInf_le _ j)).add
+      (Finset.stronglyMeasurable_fun_sum _ fun k hk ↦ ?_)
+    exact (((hf' k).sub ((hf' (k - 1)).mono
+      (ℱ.mono (sub_le_self k zero_le_one)))).clm_apply_of_forall (hv k)).mono
+        (ℱ.mono (mem_Ioc.1 hk).2)
+  -- The measurable space is the level `ℱ j`, not the ambient instance, so it is passed explicitly.
+  refine ⟨_, @StronglyMeasurable.limUnder ℤ Ω Y (ℱ j) _ _ atBot _ _ _ _ hS, ?_⟩
+  filter_upwards [h.ae_tendsto] with ω ⟨c, hc, hg, _⟩
+  have hzc : limUnder atBot (fun i ↦ z ω (f' i ω)) = z ω c :=
+    (((z ω).continuous.tendsto c).comp hc).limUnder_eq
+  rw [hzc]
+  exact (hg j).limUnder_eq.symm
+
+/-- **Transformed paths are adapted up to null sets in the completion of the target.** Under the
+measurability hypotheses of `TauCeti.IsTransformPath.aestronglyMeasurable_filtration`, a transformed
+path with values in an arbitrary normed space `Y` is almost everywhere strongly measurable for
+`ℱ j` at each time `j`, as a map into the completion of `Y`. -/
+theorem aestronglyMeasurable_coe_path {ℱ : Filtration ℤ m} (h : IsTransformPath μ z v f g t)
+    (hf : ∀ k, AEStronglyMeasurable[ℱ k] (f k) μ)
+    (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
+    (hv : ∀ k x, StronglyMeasurable[ℱ k] fun ω ↦ v k ω x) (j : ℤ) :
+    AEStronglyMeasurable[ℱ j] (fun ω ↦ (g j ω : UniformSpace.Completion Y)) μ :=
+  (h.clm_comp (UniformSpace.Completion.toComplL : Y →L[𝕜] _)).aestronglyMeasurable_filtration hf
+    (fun x ↦ (UniformSpace.Completion.continuous_coe Y).comp_stronglyMeasurable (hz x))
+    (fun k x ↦ (UniformSpace.Completion.continuous_coe Y).comp_stronglyMeasurable (hv k x)) j
 
 /-- The maximal transformed path dominates the terminal transform almost everywhere. -/
 theorem ae_enorm_le_iSup (h : IsTransformPath μ z v f g t) :

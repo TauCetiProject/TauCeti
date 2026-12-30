@@ -32,13 +32,17 @@ identity and the ratio `1`. The composite of a word is Lipschitz with the ratio 
 
 An attractor is the union of its images under the words of each fixed length
 (`TauCeti.IFS.IsAttractor.iUnion_wordMap_image_eq`), and the image of a set under the word `w`
-has diameter at most `F.wordRatio w` times the diameter of the set
-(`TauCeti.IFS.ediam_wordMap_image_le`, `TauCeti.IFS.diam_wordMap_image_le`). A fixed point of
+has extended diameter at most `F.wordRatio w` times that of the set
+(`TauCeti.IFS.ediam_wordMap_image_le`; `TauCeti.IFS.diam_wordMap_image_le` is the version for the
+real-valued diameter of a bounded set). A fixed point of
 one of the maps lies in every attractor (`TauCeti.IFS.IsAttractor.mem_of_isFixedPt`), and for
 finitely many maps the images of a point of an attractor under all words are dense in it
 (`TauCeti.IFS.IsAttractor.closure_range_wordMap`). If the `δ`-thickenings of the images of an
 attractor are pairwise disjoint, then a set of extended diameter less than `δ` meets the attractor
 inside one image (`TauCeti.IFS.IsAttractor.exists_inter_subset_image`).
+A map that semiconjugates the maps of one system to those of another semiconjugates the composites
+along words (`TauCeti.IFS.semiconj_wordMap`); if it is continuous and every map of the second system
+is reached, it sends attractors to attractors (`TauCeti.IFS.IsAttractor.image`).
 An empty index type has no attractor (`TauCeti.IFS.not_isAttractor_of_isEmpty`), and a singleton
 is an attractor exactly when its point is fixed by every map
 (`TauCeti.IFS.isAttractor_singleton_iff`).
@@ -174,6 +178,11 @@ theorem wordMap_append (v w : List ι) : F.wordMap (v ++ w) = F.wordMap v ∘ F.
   | nil => simp
   | cons i v ih => simp [ih, comp_assoc]
 
+/-- Splitting a word after `m` letters splits its composite. -/
+theorem wordMap_take_wordMap_drop (m : ℕ) (w : List ι) (x : X) :
+    F.wordMap (w.take m) (F.wordMap (w.drop m) x) = F.wordMap w x := by
+  rw [← Function.comp_apply (f := F.wordMap _), ← wordMap_append, List.take_append_drop]
+
 /-- A set preserved by every map of the system is preserved by every word. -/
 theorem mapsTo_wordMap {s : Set X} (hs : ∀ i, MapsTo (F i) s s) (w : List ι) :
     MapsTo (F.wordMap w) s s := by
@@ -193,6 +202,15 @@ theorem wordMap_surjective (hF : ∀ i, Surjective (F i)) (w : List ι) :
   induction w with
   | nil => exact surjective_id
   | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih
+
+/-- If `σ` semiconjugates each map `F i` to `G (π i)`, then it semiconjugates the composite of `F`
+along a word `w` to that of `G` along the word `π w`. -/
+theorem semiconj_wordMap {κ Y : Type*} [MetricSpace Y] {G : IFS κ Y} {σ : X → Y} {π : ι → κ}
+    (h : ∀ i, Semiconj σ (F i) (G (π i))) (w : List ι) :
+    Semiconj σ (F.wordMap w) (G.wordMap (w.map π)) := by
+  induction w with
+  | nil => exact Semiconj.id_right
+  | cons i w ih => simpa only [List.map_cons, wordMap_cons] using (h i).comp_right ih
 
 /-- A fixed point of a map is fixed by every constant word in that map. -/
 theorem isFixedPt_wordMap_replicate {i : ι} {x : X} (hx : IsFixedPt (F i) x) (m : ℕ) :
@@ -335,6 +353,18 @@ theorem image_subset (hK : F.IsAttractor K) (i : ι) : F i '' K ⊆ K := by
 theorem mapsTo (hK : F.IsAttractor K) (i : ι) : MapsTo (F i) K K :=
   mapsTo_iff_image_subset.2 (hK.image_subset i)
 
+/-- Let `σ` semiconjugate each map `F i` to `G (π i)`, where `π` is surjective. If `σ` is continuous
+on an attractor `K` of `F`, then `σ '' K` is an attractor of `G`. -/
+protected theorem image {κ Y : Type*} [MetricSpace Y] {G : IFS κ Y} {σ : X → Y} {π : ι → κ}
+    (hK : F.IsAttractor K) (hσ : ContinuousOn σ K) (hπ : Surjective π)
+    (h : ∀ i, Semiconj σ (F i) (G (π i))) : G.IsAttractor (σ '' K) where
+  isCompact := hK.isCompact.image_of_continuousOn hσ
+  nonempty := hK.nonempty.image σ
+  iUnion_image_eq := by
+    conv_rhs => rw [← hK.iUnion_image_eq, image_iUnion]
+    rw [← hπ.iUnion_comp]
+    exact iUnion_congr fun i ↦ ((h i).set_image K).symm
+
 /-- If the `δ`-thickenings of the images `F i '' K` of an attractor `K` are pairwise disjoint,
 then every set of extended diameter less than `δ` meets `K` inside one image `F i '' K`. -/
 theorem exists_inter_subset_image (hK : F.IsAttractor K) {δ : ℝ}
@@ -398,7 +428,7 @@ theorem iUnion_wordMap_image_eq (hK : F.IsAttractor K) (n : ℕ) :
   exact mem_iUnion₂.2 ⟨w, hw, hxw⟩
 
 /-- The image of an attractor under a word has diameter at most the ratio of the word times the
-diameter of the attractor (Hutchinson 1981, 3.1(3)(ii)). -/
+diameter of the attractor (Hutchinson 1981, 3.1(1)). -/
 theorem diam_wordMap_image_le (hK : F.IsAttractor K) (w : List ι) :
     diam (F.wordMap w '' K) ≤ F.wordRatio w * diam K :=
   F.diam_wordMap_image_le w hK.isCompact.isBounded
@@ -411,8 +441,8 @@ theorem mem_of_isFixedPt (hK : F.IsAttractor K) {i : ι} {x : X} (hx : IsFixedPt
     (hK.mapsTo i) ((F.contractingWith i).restrict _) hy (edist_ne_top _ _)
   exact (F.contractingWith i).fixedPoint_unique' hx hz ▸ hzK
 
-/-- For finitely many maps, the images of any point of an attractor under all words are dense in
-the attractor (Hutchinson 1981, 3.1(3)(iii)). -/
+/-- For finitely many maps, the images of any point `p` of an attractor under all words are dense in
+the attractor. This is a consequence of Hutchinson 1981, 3.1(3)(viii), for the set `{p}`. -/
 theorem closure_range_wordMap [Finite ι] (hK : F.IsAttractor K) {p : X} (hp : p ∈ K) :
     closure (range fun w : List ι ↦ F.wordMap w p) = K := by
   refine (closure_minimal (range_subset_iff.2 fun w ↦ hK.wordMap_image_subset w

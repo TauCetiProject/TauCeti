@@ -27,6 +27,8 @@ equivalence.
   `G ⧸ (nsmulAddMonoidHom n).range`.
 * `ModN.prodLinearEquiv`: `ModN (G × H) n ≃ₗ[ZMod n] ModN G n × ModN H n`.
 * `ModN.piLinearEquiv`: `ModN (∀ i, G i) n ≃ₗ[ZMod n] ∀ i, ModN (G i) n`.
+* `ModN.liftEquiv'_symm_apply_mkQ`: the linear map given by the universal property of `G / nG`
+  sends the class of `x` to the value at `x`.
 * `ModN.map`, `ModN.map_mkQ`: the `ZMod n`-linear map `G / nG → H / nH` induced by `f : G →+ H`,
   sending the class of `x` to the class of `f x`.
 * `ModN.congr`, `ModN.congr_mkQ`, `ModN.congr_symm_mkQ`: the `ZMod n`-linear equivalence
@@ -177,6 +179,16 @@ theorem piLinearEquiv_symm_mkQ {ι : Type*} (G : ι → Type*) [∀ i, AddCommGr
     (piLinearEquiv G n).symm (fun i ↦ mkQ n (x i)) = mkQ n x := by
   rw [LinearEquiv.symm_apply_eq, piLinearEquiv_mkQ]
 
+/-- The `ZMod n`-linear map that the universal property `ModN.liftEquiv'` attaches to an additive
+homomorphism `φ` with `n`-torsion values sends the class of `x` to `φ x`. -/
+@[simp]
+theorem liftEquiv'_symm_apply_mkQ {G H : Type*} [AddCommGroup G] [AddCommGroup H] {n : ℕ}
+    [Module (ZMod n) H] (φ : {φ : G →+ H // ∀ g, n • φ g = 0}) (x : G) :
+    ModN.liftEquiv'.symm φ (mkQ n x) = (φ : G →+ H) x :=
+  -- Mathlib has no computation lemma for `ModN.liftEquiv'`: its inverse is a
+  -- `QuotientAddGroup.lift`, which computes on classes by definition.
+  (rfl)
+
 /-- The `ZMod n`-linear map `G / nG → H / nH` induced by an additive homomorphism `f : G →+ H`
 (`ModN.map_mkQ`), given by the universal property `ModN.liftEquiv'`. -/
 noncomputable def map {G H : Type*} [AddCommGroup G] [AddCommGroup H] (f : G →+ H) (n : ℕ) :
@@ -186,10 +198,8 @@ noncomputable def map {G H : Type*} [AddCommGroup G] [AddCommGroup H] (f : G →
 /-- `ModN.map f n` sends the class of `x` to the class of `f x`. -/
 @[simp]
 theorem map_mkQ {G H : Type*} [AddCommGroup G] [AddCommGroup H] (f : G →+ H) (n : ℕ) (x : G) :
-    map f n (mkQ n x) = mkQ n (f x) :=
-  -- Mathlib has no computation lemma for `ModN.liftEquiv'`: its inverse is a
-  -- `QuotientAddGroup.lift`, which computes on classes by definition.
-  (rfl)
+    map f n (mkQ n x) = mkQ n (f x) := by
+  simp [map]
 
 /-- The `ZMod n`-linear equivalence `G / nG ≃ H / nH` induced by an additive equivalence
 `e : G ≃+ H` (`ModN.congr_mkQ`), with inverse induced by `e.symm` (`ModN.congr_symm_mkQ`). -/

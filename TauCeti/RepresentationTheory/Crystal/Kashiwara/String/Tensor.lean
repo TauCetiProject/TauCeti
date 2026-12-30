@@ -110,7 +110,8 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Unique ι] (D : Car
 theorem string_tensor_string_e_eq_none_iff (i : ι) (x : Fin (m + 1) × Fin (n + 1)) :
     ((string D μ hμ).tensor (string D ν hν)).e i x = none ↔ x.1 = 0 ∧ (x.2 : ℕ) ≤ m := by
   rw [← Prod.mk.eta (p := x),
-    tensor_e_eq_none_iff (isSeminormal_string D μ hμ) (isSeminormal_string D ν hν),
+    tensor_e_eq_none_iff ((isSeminormal_string D μ hμ).zero_le_φ i x.1)
+      ((isSeminormal_string D ν hν).e_eq_none_iff i x.2).1,
     string_e_eq_none_iff, string_ε, string_φ, WithBot.coe_le_coe]
   refine and_congr_right fun h => ?_
   simp [h]

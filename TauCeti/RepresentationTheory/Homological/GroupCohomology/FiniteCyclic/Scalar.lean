@@ -13,8 +13,9 @@ import TauCeti.Algebra.GroupAction.Trivial
 # Scalar associator classes for a group of order two
 
 For a group of order two, a normalized scalar associator has just one potentially
-nonidentity value, on the triple of nonidentity elements. The pentagon requires its
-square to be one. `TauCeti.groupCohomology.cyclicTwoH3Equiv` identifies the group
+nonidentity value, on the triple of nonidentity elements. If the square of this value is one,
+then the pentagon identity holds (`TauCeti.groupCohomology.cyclicTwoScalar_pentagon`).
+`TauCeti.groupCohomology.cyclicTwoH3Equiv` identifies the group
 of square roots of unity with ordinary third cohomology by this explicit cocycle.
 Even an unnormalized change of gauge cannot identify two distinct signs.
 
@@ -28,13 +29,43 @@ public section
 
 namespace TauCeti.groupCohomology
 
+section MulOneClass
+
+variable {G M : Type*} [DecidableEq G] [MulOneClass M]
+
+/-- The normalized function on triples with value `ζ` if all three elements are different from `1`,
+and `1` otherwise. For fixed `a b c` it is multiplicative in `ζ`. -/
+def cyclicTwoScalar [One G] (a b c : G) : M →* M :=
+  if a = 1 ∨ b = 1 ∨ c = 1 then 1 else .id M
+
+/-- The value of `cyclicTwoScalar`, including all three normalization conditions. -/
+@[simp]
+theorem cyclicTwoScalar_apply [One G] (a b c : G) (ζ : M) :
+    cyclicTwoScalar a b c ζ = if a = 1 ∨ b = 1 ∨ c = 1 then 1 else ζ := by
+  simp [cyclicTwoScalar, DFunLike.ite_apply]
+
+/-- For a group of order two and `ζ * ζ = 1`, the values of `cyclicTwoScalar` at `ζ` satisfy the
+pentagon identity, that is, the `3`-cocycle identity for the trivial action. -/
+theorem cyclicTwoScalar_pentagon [Group G] (hG : Nat.card G = 2) {ζ : M} (hζ : ζ * ζ = 1)
+    (a b c d : G) :
+    cyclicTwoScalar (a * b) c d ζ * cyclicTwoScalar a b (c * d) ζ =
+      cyclicTwoScalar b c d ζ * cyclicTwoScalar a (b * c) d ζ * cyclicTwoScalar a b c ζ := by
+  obtain ⟨g, hg, hu⟩ := (Nat.card_eq_two_iff' (1 : G)).mp hG
+  have gg : g * g = 1 := by rw [← sq, ← hG, pow_card_eq_one']
+  have casesG (x : G) : x = 1 ∨ x = g := or_iff_not_imp_left.mpr (hu x)
+  rcases casesG a with rfl | rfl <;> rcases casesG b with rfl | rfl <;>
+    rcases casesG c with rfl | rfl <;> rcases casesG d with rfl | rfl <;>
+    simp [gg, hg, hζ]
+
+end MulOneClass
+
 noncomputable section
 
 variable {G R : Type} [Group G] [CommMonoid R] [DecidableEq G] (hG : Nat.card G = 2)
 
 private def signCochain : Additive (rootsOfUnity 2 R) →+ (G × G × G → Additive Rˣ) :=
   AddMonoidHom.pi fun p =>
-    if p.1 = 1 ∨ p.2.1 = 1 ∨ p.2.2 = 1 then 0 else (rootsOfUnity 2 R).subtype.toAdditive
+    ((cyclicTwoScalar p.1 p.2.1 p.2.2).comp (rootsOfUnity 2 R).subtype).toAdditive
 
 /-- The normalized associator cocycle with value `ζ` on the unique nonidentity triple. -/
 def cyclicTwoCocycle : Additive (rootsOfUnity 2 R) →+
@@ -43,21 +74,15 @@ def cyclicTwoCocycle : Additive (rootsOfUnity 2 R) →+
     rw [mem_cocycles₃_iff]
     intro a b c d
     rw [Rep.trivial_ρ_apply]
-    obtain ⟨g, hg, hu⟩ := (Nat.card_eq_two_iff' (1 : G)).mp hG
-    have gg : g * g = 1 := by rw [← sq, ← hG, pow_card_eq_one']
-    have hz : Additive.ofMul (ζ.toMul : Rˣ) + Additive.ofMul (ζ.toMul : Rˣ) = 0 := by
-      rw [← ofMul_mul, ← sq, (mem_rootsOfUnity _ _).mp ζ.toMul.property, ofMul_one]
-    have casesG (x : G) : x = 1 ∨ x = g := or_iff_not_imp_left.mpr (hu x)
-    rcases casesG a with rfl | rfl <;> rcases casesG b with rfl | rfl <;>
-      rcases casesG c with rfl | rfl <;> rcases casesG d with rfl | rfl <;>
-      simp [signCochain, gg, hg, hz]
+    exact congrArg Additive.ofMul (cyclicTwoScalar_pentagon hG
+      ((sq _).symm.trans ((mem_rootsOfUnity _ _).mp ζ.toMul.property)) a b c d)
 
 /-- Evaluation includes all three normalization conditions. -/
 @[simp]
 theorem cyclicTwoCocycle_apply (ζ : Additive (rootsOfUnity 2 R)) (a b c : G) :
     (cyclicTwoCocycle hG ζ).val (a, b, c) =
       if a = 1 ∨ b = 1 ∨ c = 1 then 0 else Additive.ofMul (ζ.toMul : Rˣ) := by
-  simp [cyclicTwoCocycle, signCochain, DFunLike.ite_apply]
+  simp [cyclicTwoCocycle, signCochain, apply_ite Additive.ofMul]
 
 /-- The gauge-invariant value at the nonidentity triple includes a correction term
 for a representative which need not be normalized. -/

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Topology.Spectral.SpecializationChain
+import TauCeti.Topology.Spectral.SpecializationChain.Basic
+import TauCeti.Topology.Spectral.SpecializationChain.Dimension
 import Mathlib.Topology.Order.UpperLowerSetTopology
 import Mathlib.Topology.WithTopology
 
@@ -94,9 +95,7 @@ example : ∃! x : (specializationChainSpace Prop ⋙ forget TopCat) _⦋1⦌,
 vertices does not fit in a two-point space. -/
 example : SSet.nonDegenerate (specializationChainSpace Prop ⋙ forget TopCat) 2 = ∅ := by
   refine Set.eq_empty_of_forall_notMem fun x hx ↦ ?_
-  rw [mem_nonDegenerate_iff_injective] at hx
-  have := Fintype.card_le_of_injective _
-    ((WithTopology.ofTopology_injective (constructibleTopology Prop)).comp hx)
+  have := succ_le_card_of_nonDegenerate (X := Prop) (n := 2) ⟨x, hx⟩
   simp at this
 
 /-- Deleting the vertex `True` of the Sierpiński edge `(True, False)` leaves `False`, whereas the

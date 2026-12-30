@@ -59,7 +59,9 @@ Postcomposition with an isometry keeps the constant and the exponent, and postco
 `K`-Lipschitz map keeps the exponent and multiplies the constant by `K`; precomposition with a
 `K`-Lipschitz map keeps the exponent `r` and multiplies the constant by `K ^ r`. A function bounded
 by `M` is Hölder of exponent zero with constant `2 M`. A function that is Hölder on the closure of a
-bounded set is bounded there by its bound on the frontier plus its constant times `(diam s) ^ r`.
+bounded set is bounded there by its bound on the frontier plus its constant times `(diam s) ^ r`,
+and a function that is Hölder on a bounded set stays within its constant times `(diam s) ^ r` of a
+constant.
 
 Finally, on a metric space the infimum defining Mathlib's extended Hölder seminorm `eHolderNorm r f`
 is attained, so the seminorm is the best constant in the Hölder inequality. Equivalently, it is the
@@ -82,7 +84,10 @@ A family of maps that are Hölder near each point of a set, with a common consta
 positive exponent, is equicontinuous on that set
 (`TauCeti.equicontinuousOn_of_forall_holderOnWith`). A map that is Hölder of positive exponent on
 every compact subset of an open subset of a locally compact space is continuous on that open set
-(`TauCeti.continuousOn_of_forall_isCompact_holderOnWith`).
+(`TauCeti.continuousOn_of_forall_isCompact_holderOnWith`). A map with a Hölder bound of positive
+real exponent on a set, stated with `dist` and a real constant, is continuous on that set
+(`TauCeti.continuousOn_of_dist_le_mul_rpow`, and its norm form for functions on `ℝ`,
+`TauCeti.continuousOn_of_norm_sub_le_mul_rpow`).
 
 ## Main declarations
 
@@ -460,6 +465,18 @@ theorem HolderOnWith.norm_le_add_mul_diam_rpow {X Y : Type*} [PseudoMetricSpace 
   have hfxz := hf.dist_le hx hzc
   rw [dist_eq_norm] at hfxz
   nlinarith [norm_le_norm_add_norm_sub' (f x) (f z), hK z hz, C.coe_nonneg]
+
+/-- A function that is Hölder continuous with constant `C` and exponent `r` on a bounded set `s`
+stays within `C (diam s) ^ r` of a constant on `s`: of its value at any point of `s`, or of any
+vector if `s` is empty. -/
+theorem HolderOnWith.exists_forall_norm_sub_le {X Y : Type*} [PseudoMetricSpace X]
+    [SeminormedAddCommGroup Y] {C r : ℝ≥0} {f : X → Y} {s : Set X} (hf : HolderOnWith C r f s)
+    (hs : Bornology.IsBounded s) : ∃ e : Y, ∀ x ∈ s, ‖f x - e‖ ≤ C * Metric.diam s ^ (r : ℝ) := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
+  · exact ⟨0, by simp⟩
+  · exact ⟨f y, fun x hx => by
+      rw [← dist_eq_norm]
+      exact hf.dist_le_of_le hx hy (Metric.dist_le_diam_of_mem hs hx hy)⟩
 
 /-- A bounded Lipschitz map is Hölder for every exponent at most one, without a bounded-domain
 assumption. The scale-one estimate uses the Lipschitz constant plus twice the value bound. -/
@@ -1313,5 +1330,25 @@ theorem continuousOn_of_forall_isCompact_holderOnWith {X Y : Type*} [PseudoEMetr
   obtain ⟨K, hKx, hKU, hK⟩ := local_compact_nhds (hU.mem_nhds hx)
   obtain ⟨C, hC⟩ := hf K hKU hK
   exact ((hC.continuousOn hr).continuousAt hKx).continuousWithinAt
+
+/-- A map with a Hölder bound `dist (f x) (f y) ≤ C * dist x y ^ α`, `α > 0`, between all points
+of a set `s` is continuous on `s`. This is Mathlib's `HolderOnWith.continuousOn` for a real
+constant `C` and a real exponent `α`. -/
+theorem continuousOn_of_dist_le_mul_rpow {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {f : X → Y} {s : Set X} {α C : ℝ} (hα : 0 < α)
+    (hf : ∀ x ∈ s, ∀ y ∈ s, dist (f x) (f y) ≤ C * dist x y ^ α) : ContinuousOn f s := by
+  refine (HolderOnWith.of_dist_le (C := C.toNNReal) (r := α.toNNReal)
+    fun x hx y hy ↦ ?_).continuousOn (Real.toNNReal_pos.2 hα)
+  rw [Real.coe_toNNReal _ hα.le]
+  exact (hf x hx y hy).trans (by gcongr; exact Real.le_coe_toNNReal C)
+
+/-- A function `f : ℝ → E` with a Hölder bound `‖f t - f s‖ ≤ C * |t - s| ^ α`, `α > 0`, between
+all points of a set `S` is continuous on `S`: the norm form of
+`TauCeti.continuousOn_of_dist_le_mul_rpow`. -/
+theorem continuousOn_of_norm_sub_le_mul_rpow {E : Type*} [SeminormedAddCommGroup E] {f : ℝ → E}
+    {S : Set ℝ} {α C : ℝ} (hα : 0 < α)
+    (hf : ∀ s ∈ S, ∀ t ∈ S, ‖f t - f s‖ ≤ C * |t - s| ^ α) : ContinuousOn f S :=
+  continuousOn_of_dist_le_mul_rpow hα fun x hx y hy ↦ by
+    simpa only [dist_eq_norm, Real.norm_eq_abs] using hf y hy x hx
 
 end TauCeti

@@ -48,6 +48,8 @@ disks.
 
 * `Complex.hasSum_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric`: the power series of
   `(1 − z)^{−a} 𝐅(𝐀; 𝐁; κz/(1 − z)ᵐ)` near `0`.
+* `Complex.analyticAt_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric_comp`: the function
+  `u ↦ (1 − u)^{−a} 𝐅(𝐀; 𝐁; f u)` is analytic where `f` is, on the cut planes.
 * `Complex.regularizedGeneralizedHypergeometric_quadratic`,
   `Complex.generalizedHypergeometric_quadratic_16_6_1`: the quadratic transformation 16.6.1.
 * `Complex.regularizedGeneralizedHypergeometric_cubic`,
@@ -311,16 +313,15 @@ theorem hasSum_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric {A B : 
   refine sum_congr rfl fun k hk => ?_
   simp only [F, Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (mem_range.1 hk))]
 
-/-- If `f` is analytic at `w`, and `1 − w` and `1 − f w` lie in the slit plane, then
-`u ↦ (1 − u)^{−a} 𝐅(𝐀; 𝐁; f u)` is analytic at `w`, when `𝐀` has at most one more element
-than `𝐁`. -/
-private theorem analyticAt_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric_comp
+/-- If `f` is analytic at `w`, `1 − w` lies in the slit plane, and `f w` lies in the domain
+`Complex.hgDomain 𝐀 𝐁` of `𝐅(𝐀; 𝐁; ·)`, then `u ↦ (1 − u)^{−a} 𝐅(𝐀; 𝐁; f u)` is analytic at `w`,
+when `𝐀` has at most one more element than `𝐁`. -/
+theorem analyticAt_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric_comp
     {A B : Multiset ℂ} (hAB : A.card ≤ B.card + 1) (a : ℂ) {f : ℂ → ℂ} {w : ℂ}
-    (hf : AnalyticAt ℂ f w) (hw : 1 - w ∈ slitPlane) (hfw : 1 - f w ∈ slitPlane) :
+    (hf : AnalyticAt ℂ f w) (hw : 1 - w ∈ slitPlane) (hfw : f w ∈ hgDomain A B) :
     AnalyticAt ℂ (fun u => (1 - u) ^ (-a) * regularizedGeneralizedHypergeometric A B (f u)) w :=
   ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hw).mul
-    ((analyticOnNhd_regularizedGeneralizedHypergeometric hAB (f w)
-      (mem_hgDomain.2 fun _ => hfw)).comp_of_eq hf rfl)
+    ((analyticOnNhd_regularizedGeneralizedHypergeometric hAB (f w) hfw).comp_of_eq hf rfl)
 
 /-! ### The transformations -/
 
@@ -347,7 +348,8 @@ theorem regularizedGeneralizedHypergeometric_quadratic (a b c : ℂ) {z : ℂ} (
     have hw' := one_sub_mem_slitPlane_of_norm_lt_one hw1
     have h0 := pow_ne_zero 2 (slitPlane_ne_zero hw')
     exact analyticAt_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric_comp (by simp) a
-      (by fun_prop (disch := exact h0)) hw' (one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane hw1)
+      (by fun_prop (disch := exact h0)) hw'
+      (mem_hgDomain.2 fun _ => one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane hw1)
   · -- near `0` both sides are power series with the same coefficients
     filter_upwards [Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 7)] with w hw
     have hw' : ‖w‖ < 1 / 7 := mem_ball_zero_iff.1 hw
@@ -401,7 +403,8 @@ theorem regularizedGeneralizedHypergeometric_cubic (a b : ℂ) {z : ℂ} (hz : �
       mul_ne_zero (by norm_num) (pow_ne_zero 3 (slitPlane_ne_zero hw'))
     exact analyticAt_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric_comp (by simp) a
       (by fun_prop (disch := exact h0)) hw'
-      (one_sub_neg_twenty_seven_mul_div_mem_slitPlane (mem_ball_zero_iff.1 hw))
+      (mem_hgDomain.2 fun _ =>
+        one_sub_neg_twenty_seven_mul_div_mem_slitPlane (mem_ball_zero_iff.1 hw))
   · -- near `0` both sides are power series with the same coefficients
     filter_upwards [Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 11)] with w hw
     have hw' : ‖w‖ < 1 / 11 := mem_ball_zero_iff.1 hw

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Coalgebra.Defs
 public import TauCeti.Algebra.Module.GradedModule.Shift
 public import TauCeti.LinearAlgebra.TensorAlgebra.Derivation
+import TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Generators
 
 /-!
 # The cobar construction of a differential graded coalgebra
@@ -46,6 +47,8 @@ and the remaining term is `s⁻¹ (d (d c)) = 0`.
 * `TauCeti.cobarDifferential_algebraMap` and `TauCeti.cobarDifferential_one`: the differential
   annihilates scalars.
 * `TauCeti.cobarDifferential_mul`: the graded Leibniz rule.
+* `TauCeti.map_cobarDifferential_iff`: a graded algebra map out of the cobar construction commutes
+  with differentials if and only if it does so on generators.
 * `TauCeti.IsNonCounitalDGCoalgebra.cobarDifferential_cobarDifferential`: the differential squares
   to zero.
 * `TauCeti.IsNonCounitalDGCoalgebra.isDGAlgebra_cobarDifferential`: **the cobar construction of
@@ -67,7 +70,7 @@ namespace TauCeti
 
 open TensorProduct TensorAlgebra InternalGrading
 
-universe uR uC
+universe uR uC uA
 
 variable {R : Type uR} {C : Type uC} [CommRing R] [AddCommGroup C] [Module R C]
   (G : InternalGrading R C ℤ) (Δ : C →ₗ[R] C ⊗[R] C) (d : C →ₗ[R] C)
@@ -144,6 +147,19 @@ theorem cobarDifferential_mul_koszulTwist (x y : TensorAlgebra R C) :
         koszulTwistAlgEquiv (tensorAlgebraPiece (G.shift (-1))) 1 x *
           cobarDifferential G Δ d y :=
   tensorAlgebraDerivation_mul (G.shift (-1)) (cobarGenerator G Δ d) x y
+
+/-- A graded algebra map out of the cobar construction into a graded algebra with a linear map `dA`
+satisfying the Leibniz rule commutes with `cobarDifferential` and `dA` if and only if it does so on
+the desuspended generators. The map `dA` need not have degree one or square to zero. -/
+theorem map_cobarDifferential_iff {A : Type uA} [Ring A] [Algebra R A] {𝒜 : ℤ → Submodule R A}
+    [GradedAlgebra 𝒜] {dA : A →ₗ[R] A}
+    (hdA : ∀ {p : ℤ} {a : A}, a ∈ 𝒜 p → ∀ b, dA (a * b) = dA a * b + p.negOnePow • (a * dA b))
+    (φ : tensorAlgebraPiece (G.shift (-1)) →ₐᵍ[R] 𝒜) :
+    (∀ x, dA (φ x) = φ (cobarDifferential G Δ d x)) ↔
+      ∀ c, dA (φ (ι R c)) = φ (cobarDifferential G Δ d (ι R c)) :=
+  ⟨fun h _ ↦ h _, fun h ↦ apply_map_eq_map_apply_of_signedLeibniz_of_adjoin_eq_top
+    (𝒜 := tensorAlgebraPiece (G.shift (-1))) (cobarDifferential_mul G Δ d) hdA φ
+    (GradedFunLike.map_mem φ) adjoin_range_ι (Set.forall_mem_range.2 h)⟩
 
 namespace IsNonCounitalDGCoalgebra
 

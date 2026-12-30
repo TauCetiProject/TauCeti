@@ -85,7 +85,21 @@ Clifford multiplication by the vector frame
 structure
 (`TauCeti.OrthonormalFrameBundle.vectorFrame_canonicalSpinCStructureInl_apply_apply`), and the
 positive model half-spinor of `u₀`
-(`TauCeti.OrthonormalFrameBundle.halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors`).
+(`TauCeti.SpinCStructure.halfSpinorFrame_mem_positiveHalfSpinors`).
+
+## Smoothness assumptions
+
+Every theorem of this file has two hypotheses on the canonical `Spinᶜ` structure itself: its
+principal `Spinᶜ(4)`-bundle is smooth (`TauCeti.ContMDiffFiberBundle`, an instance argument), and so
+is the map from this bundle to the orthonormal frame bundle (`hs`). They are not hypotheses in
+Taubes's 1994 paper, where the metric and the symplectic form determine the `Spinᶜ` structure and
+nothing further is assumed of it. They are assumed here because the library does not yet prove them
+for `TauCeti.OrthonormalFrameBundle.canonicalSpinCStructure`, even for a smooth `J`. The atlas of
+its principal bundle comes from the atlas of the unitary frame bundle
+(`TauCeti.OrthonormalFrameBundle.unitaryFrameLift`), whose trivializations are picked by
+`Exists.choose` among the continuous equivariant ones (`TauCeti.IsLocallyTrivialReduction.atlas`),
+so its coordinate changes are only known to be continuous. In this file `J` is only assumed
+continuous too, and a proof of the two hypotheses would also need `J` to be smooth.
 
 ## References
 
@@ -188,7 +202,10 @@ Dirac operator `∑ₖ c(eₖ) ∇_{eₖ}` into `W⁻` vanishes on `u₀` at `x`
 
 The model data are those of the canonical spinor: a unit model spinor `u` on the canonical line of
 the model complex structure `JV`, whose positive half-spinors have complex dimension two, and a
-unitary model frame `e` positively oriented for `o` when read in `V` through `b`. -/
+unitary model frame `e` positively oriented for `o` when read in `V` through `b`.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o) (hu₁ : ‖u‖ = 1)
@@ -229,7 +246,7 @@ theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
     (hcomp := fun Y ψ hY hψ w ↦ by
       simpa only [SpinCStructure.cliffordMulL_apply_apply] using
         (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
-          ).covariantDerivative_cliffordMul_connectionForm hs A' cov hcov hA' rfl hY hψ w)
+          ).covariantDerivative_cliffordMul_connectionForm hs A' cov hcov rfl hY hψ w)
     (hcd := fun hY hψ ↦ (((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).contMDiff_cliffordMulL
       (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) (ε := 1) hs rfl x).mdifferentiableAt
         (by simp)).clm_bundle_apply₂ hY hψ)
@@ -248,8 +265,7 @@ theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
     (hκc := SpinCStructure.halfSpinorFrame_cliffordMulL _ rfl p')
     (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
     (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
-    (hu₀ := halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ
-      hρ hJV hu p)
+    (hu₀ := SpinCStructure.halfSpinorFrame_mem_positiveHalfSpinors _ p' _)
 
 include hJV hu in
 /-- **Taubes's identity `D⁺_{A₀} u₀ = 0`.** Under the hypotheses of
@@ -257,7 +273,10 @@ include hJV hu in
 the phase form `⟪i u₀, ∇ u₀⟫` of the canonical spinor for the `Spinᶜ` connection of `∇` and of the
 circle connection `A'` vanishes at `x`, that is if `A'` is adapted to `u₀` at `x`, then the chiral
 Dirac operator `D⁺_{A'}` (`TauCeti.SpinCStructure.halfSpinorDiracOperator`) vanishes on `u₀` at
-`x`. -/
+`x`.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o) (hu₁ : ‖u‖ = 1)
@@ -290,7 +309,10 @@ value at `x` is the phase form `⟪i u₀, ∇ u₀⟫` of the canonical spinor 
 connection of `∇` and of a circle connection `A'`. Translating `A'` by `i (-2 θ)`
 (`realToCircleLieAlgebra`), which changes the `Spinᶜ` connection on spinors by `-i θ`, makes the
 phase form of `u₀` vanish at `x`. When `θ` is the phase form at every point, the translate is
-Taubes's canonical connection `A₀`. -/
+Taubes's canonical connection `A₀`.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem phaseForm_covariantDerivative_add_mpullback_proj_mapCoeff_canonicalSpinor_eq_zero
     (hu₁ : ‖u‖ = 1)
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
@@ -339,7 +361,10 @@ the `Spinᶜ` connection on spinors by `-i θ`, makes the chiral Dirac operator 
 `TauCeti.OrthonormalFrameBundle.`
 `exists_isConnectionForm_covariantDerivative_eq_unitSectionConnection_canonicalSpinor`, the
 translate is Taubes's canonical connection `A₀`, and `D⁺_{A₀} u₀ = 0` wherever `∇` is torsion free
-and `dω = 0`. -/
+and `dω = 0`.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem halfSpinorDiracOperator_add_mpullback_proj_mapCoeff_canonicalSpinor_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o)
@@ -374,7 +399,10 @@ open SpinCStructure in
 /-- **The twisted canonical connection on `W⁺`.** If the circle connection `A'` is adapted to the
 canonical spinor `u₀` at `x`, that is if the phase form `⟪i u₀, ∇ u₀⟫` of `u₀` vanishes at `x`,
 then at `x` the `Spinᶜ` connection on `W⁺` of `A' + 2 i a`, for a real one-form `a`, is the
-connection `∇'` adapted to `u₀` twisted by `i a`: `∇^{A' + 2 i a}_w σ = ∇'_w σ + a(w) i σ`. -/
+connection `∇'` adapted to `u₀` twisted by `i a`: `∇^{A' + 2 i a}_w σ = ∇'_w σ + a(w) i σ`.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem covariantDerivative_add_mpullback_proj_mapCoeff_two_smul_apply_eq_unitSectionConnection_add
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
     {x : B}
@@ -421,7 +449,10 @@ a real one-form `a` to `A = A' + 2 i a`, which changes the `Spinᶜ` connection 
 Write a positive spinor as `α u₀ + β`, with `α = f + i g`. If it solves the Dirac equation
 `D⁺_A (α u₀ + β) = 0` at `x`, then the complex-antilinear part `D` of the covariant derivative
 `L = dα + i a α` of `α`, `D w = (L w + i L (J w)) / 2`, satisfies `2 ‖D‖ = ‖D⁺_A β‖` at `x`: this
-is the norm form of Taubes's identity `√2 ∂bar_a α = -D⁺_A β`. -/
+is the norm form of Taubes's identity `√2 ∂bar_a α = -D⁺_A β`.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_add_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o) (hu₁ : ‖u‖ = 1)
@@ -488,8 +519,7 @@ theorem two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_
     (hκc := SpinCStructure.halfSpinorFrame_cliffordMulL _ rfl p')
     (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
     (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
-    (hu₀ := halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ
-      hρ hJV hu p)
+    (hu₀ := SpinCStructure.halfSpinorFrame_mem_positiveHalfSpinors _ p' _)
     (hD₀ := diracOperator_unitSectionConnection_canonicalSpinor_eq_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ
       b ρ hρ hJV hu hs A' cov hW he hu₁ hcov hA' htor hJT hφ hφJ hdφ)
     (b := RoughForm.evalL a.val x)
@@ -511,7 +541,10 @@ the Dirac equation `D⁺_A (α u₀ + β) = 0` at `x` for `A = A' + 2 i a` with 
 the covariant derivative of `β` for the `Spinᶜ` connection of `A`:
 `‖D‖ ≤ (∑ₖ ‖∇_(A, e'ₖ) β‖²)^(1/2)` for every orthonormal frame `e'` of the tangent space at `x`.
 This is the pointwise Dirac bound `|∂bar_a α| ≤ c (|∇_A β| + |β|)`, with `c = 1`, of Taubes's
-large-parameter analysis. -/
+large-parameter analysis.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem norm_le_sqrt_sum_norm_sq_of_halfSpinorDiracOperator_add_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o) (hu₁ : ‖u‖ = 1)

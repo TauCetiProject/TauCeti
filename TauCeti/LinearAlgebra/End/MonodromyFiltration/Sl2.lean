@@ -77,6 +77,9 @@ the eigenvalues of `h`, `TauCeti.weightFiltration`.
   `Module.End.IsMonodromyFiltration.eq_sl2Hom`: in characteristic zero, `X` is the only
   endomorphism satisfying the relations with the given `Y` and `H`, so the `𝔰𝔩₂`-action is the
   only one with lowering operator `Y` and weight operator `H`.
+* `TauCeti.IsSl2TripleOrZero.isMonodromyGrading_toEnd_f`: the eigenspaces of the neutral element of
+  a triple are a monodromy grading of its lowering operator. For triples of endomorphisms, this is
+  `TauCeti.IsSl2TripleOrZero.isMonodromyGrading_eigenspace`.
 * `TauCeti.IsSl2TripleOrZero.monodromyFiltration_toEnd_f`: the monodromy filtration of the lowering
   operator of a triple is the weight filtration of its neutral element.
 * `TauCeti.exists_isSl2Triple_of_isMonodromyGrading_ad`: for `f ≠ 0` in a finite-dimensional
@@ -483,26 +486,38 @@ variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] [FiniteDimensional K M]
   {h e f : L}
 
+/-- If the lowering element `f` of a zero-inclusive `𝔰𝔩₂` triple acts on `M` as `N`, then the
+eigenspaces of the neutral element `h` at the integers are a monodromy grading of `N` centred at
+`0`. -/
+theorem isMonodromyGrading_toEnd_f (t : IsSl2TripleOrZero h e f) :
+    (toEnd K L M f).IsMonodromyGrading 0
+      fun j : ℤ ↦ (toEnd K L M h).eigenspace (j : K) := by
+  have hbij (j : ℕ) := t.bijOn_toEnd_f_pow_eigenspace (K := K) (M := M) j
+  refine ⟨DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+    ((toEnd K L M h).eigenspaces_iSupIndep.comp Int.cast_injective)
+    t.iSup_eigenspace_toEnd_intCast_eq_top, fun k ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    simpa using t.lie_mem_eigenspace_sub_two hx
+  · rw [← SetLike.coe_subset_coe, Submodule.map_coe]
+    simpa using (hbij j).image_eq.ge
+  · rw [Submodule.disjoint_def]
+    intro x hx hx0
+    exact (hbij j).injOn (by simpa using hx) (zero_mem _) (by simpa using hx0)
+
+/-- For a zero-inclusive `𝔰𝔩₂` triple `(h, e, f)` of endomorphisms, the eigenspaces of `h` at the
+integers are a monodromy grading of `f` centred at `0`. -/
+theorem isMonodromyGrading_eigenspace {h e f : Module.End K M} (t : IsSl2TripleOrZero h e f) :
+    f.IsMonodromyGrading 0 fun j : ℤ ↦ h.eigenspace (j : K) := by
+  simpa only [LieModule.toEnd_module_end, LieHom.id_apply] using
+    t.isMonodromyGrading_toEnd_f (K := K) (M := M)
+
 /-- **The monodromy filtration is the weight filtration.** If the lowering element `f` of a
 zero-inclusive `𝔰𝔩₂` triple acts on `M` as `N`, then the step `a` of the monodromy filtration of `N`
 is the sum of the eigenspaces of the neutral element `h` at the integers `j ≤ a`. -/
 theorem monodromyFiltration_toEnd_f (t : IsSl2TripleOrZero h e f) :
     (toEnd K L M f).monodromyFiltration = weightFiltration K h M := by
-  have hbij (j : ℕ) := t.bijOn_toEnd_f_pow_eigenspace (K := K) (M := M) j
-  have hgr : (toEnd K L M f).IsMonodromyGrading 0
-      fun j : ℤ ↦ (toEnd K L M h).eigenspace (j : K) := by
-    refine ⟨DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-      ((toEnd K L M h).eigenspaces_iSupIndep.comp Int.cast_injective)
-      t.iSup_eigenspace_toEnd_intCast_eq_top, fun k ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩
-    · rintro _ ⟨x, hx, rfl⟩
-      simpa using t.lie_mem_eigenspace_sub_two hx
-    · rw [← SetLike.coe_subset_coe, Submodule.map_coe]
-      simpa using (hbij j).image_eq.ge
-    · rw [Submodule.disjoint_def]
-      intro x hx hx0
-      exact (hbij j).injOn (by simpa using hx) (zero_mem _) (by simpa using hx0)
   funext a
-  rw [hgr.monodromyFiltration_eq_biSup_le, zero_add, weightFiltration_def]
+  rw [t.isMonodromyGrading_toEnd_f.monodromyFiltration_eq_biSup_le, zero_add, weightFiltration_def]
 
 end TauCeti.IsSl2TripleOrZero
 

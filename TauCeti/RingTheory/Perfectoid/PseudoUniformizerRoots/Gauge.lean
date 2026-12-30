@@ -264,6 +264,14 @@ theorem gauge_zpow_mul (m : ℤ) (n : ℕ) (x : R) :
     _ = (2 ^ (-((m : ℝ) / p ^ n)) * ϖ.gauge x) ^ p ^ n := by
         rw [hscale, hpow, mul_pow, h2]
 
+/-- After scaling by a power of a root, a power-bounded factor does not increase
+the resulting gauge bound. -/
+theorem gauge_zpow_mul_mul_le (m : ℤ) (n : ℕ) (x : R) {z : R} (hz : z ∈ powerBoundedSubring R) :
+    ϖ.gauge (ϖ.zpow m n * (x * z)) ≤ ϖ.gauge x * 2 ^ (-((m : ℝ) / p ^ n)) := by
+  rw [ϖ.gauge_zpow_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_right ((map_mul_le_mul ϖ.gauge _ _).trans
+    (mul_le_of_le_one_right (apply_nonneg _ _) (ϖ.gauge_le_one_iff.mpr hz))) (by positivity)
+
 /-- Multiplication by `ϖ ^ (-(m / p ^ n))` scales the spectral gauge by `2 ^ (m / p ^ n)`. -/
 private theorem gauge_zpow_neg_mul (m : ℤ) (n : ℕ) (x : R) :
     ϖ.gauge (ϖ.zpow (-m) n * x) = 2 ^ ((m : ℝ) / p ^ n) * ϖ.gauge x := by

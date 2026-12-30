@@ -37,6 +37,8 @@ finiteness where the value is computed.
 
 * `TauCeti.Algebra.unitsMap_norm_eq_normUnits`: `TauCeti.Algebra.normUnits` is `Units.map` of the
   norm, for passing between the two forms.
+* `TauCeti.Algebra.normUnits_eq_one_of_not_module_finite`: the norm is trivial if the algebra is not
+  module-finite.
 * `TauCeti.mem_normGroup_of_norm_eq` accepts a norm witness that need not be given as a unit.
 * `TauCeti.normGroup_eq_bot_of_not_exists_basis` gives the trivial group if `L` has no finite
   basis over `K`, in particular if `L/K` is not finite
@@ -74,6 +76,12 @@ theorem Algebra.unitsMap_norm_eq_normUnits :
 theorem Algebra.coe_normUnits (x : Sˣ) : (Algebra.normUnits R x : R) = Algebra.norm R (x : S) := by
   simp [Algebra.normUnits]
 
+variable {R} in
+/-- The norm on the units of an algebra that is not module-finite is trivial. -/
+theorem Algebra.normUnits_eq_one_of_not_module_finite (h : ¬Module.Finite R S) (x : Sˣ) :
+    Algebra.normUnits R x = 1 :=
+  Units.ext (by simp [Algebra.norm_eq_one_of_not_module_finite h])
+
 /-- **The norm of a scalar.** In a free `R`-algebra `S`, the norm of a unit `a` of `R`, viewed in
 `S`, is `a ^ finrank R S`. -/
 @[simp]
@@ -101,6 +109,12 @@ noncomputable def normGroup : Subgroup Kˣ :=
 theorem normGroup_def :
     normGroup K L = (Algebra.normUnits K : Lˣ →* Kˣ).range :=
   (rfl)
+
+/-- The `ℤ`-module structure of the additive group `Kˣ / N(Lˣ)`. Instance search does not find it by
+itself, because it does not unify the two forms of the group structure on `Kˣ`. -/
+noncomputable instance instModuleIntAdditiveUnitsQuotientNormGroup :
+    Module ℤ (Additive (Kˣ ⧸ normGroup K L)) :=
+  AddCommGroup.toIntModule (Additive (Kˣ ⧸ normGroup K L))
 
 variable {K L} in
 /-- The norm group is the whole unit group exactly when the norm on units is surjective. -/

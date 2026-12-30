@@ -13,10 +13,13 @@ public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Algebra.Group.End
 -- `SubmonoidClass`, for `MonoidHom.twistedNorm_mem`.
 public import Mathlib.Algebra.Group.Submonoid.Defs
+-- `Subgroup`, for `MonoidHom.exists_twistedNorm_mul_eq`.
+public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Algebra.Group.Hom.Defs
 import Mathlib.Data.Finset.Range
+import Mathlib.Dynamics.PeriodicPts.Lemmas
 
 /-!
 # Twisted norms
@@ -41,8 +44,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
   `twistedNorm τ` to `twistedNorm τ'`.
 * `MonoidHom.map_mul_pow_eq_map_twistedNorm_mul_pow`: `(f x * d) ^ n = f (N_n(x)) * d ^ n` when
-  conjugation by `d` implements `τ` through `f`.
-* `MonoidHom.map_twistedNorm_eq_pow`: a multiplicative map `f` with `f ∘ τ = f` takes
+  `d * f x = f (τ x) * d` for all `x`.
+* `MonoidHom.map_twistedNorm_eq_pow`: a monoid homomorphism `f` with `f ∘ τ = f` takes
   `twistedNorm τ r x` to `f x ^ r`.
 * `MonoidHom.twistedNorm_eq_list_prod_iterate`: the ordered product of iterates.
 * `MonoidHom.twistedNorm_succ'`: the recurrence `N_{p+1}(δ) = N_p(δ) * τ^p δ` at the last factor.
@@ -51,8 +54,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.iterate_twistedNorm`: the iterates of `τ` commute with its twisted norms.
 * `MonoidHom.twistedNorm_mul_eq_pow_of_iterate_twistedNorm_eq`: `N_{m * r}(δ) = N_m(δ) ^ r` when
   `τ^m` fixes `N_m(δ)`, in particular (`MonoidHom.twistedNorm_mul_eq_pow`) when `τ^m` fixes `δ`.
-* `MonoidHom.semiconjBy_twistedNorm`: if `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to
-  `N_n δ`.
+* `MonoidHom.semiconjBy_twistedNorm`: if `τ^n` fixes `δ`, then `δ * τ (N_n δ) = N_n δ * δ`, that is,
+  `δ` semiconjugates `τ (N_n δ)` to `N_n δ`.
 * `MonoidHom.iterate_eq_of_twistedNorm_eq_one`: `τ^n` fixes the elements with `N_n(δ) = 1`.
 * `MonoidHom.twistedNorm_mul_iterate_of_mul_apply_eq`: if `δ' * τ y = y * δ`, then
   `N_n(δ') * τ^n y = y * N_n(δ)`.
@@ -62,6 +65,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.twistedNorm_inv_mul_mul_apply_of_iterate_eq`: if `τ^n` fixes `x`, the norm of
   `x⁻¹ * δ * τ x` is `x⁻¹ * N_n(δ) * x`.
 * `MonoidHom.twistedNorm_inv_mul_apply`: the twisted norm telescopes on a Lang defect.
+* `MonoidHom.exists_twistedNorm_mul_eq`: if `v ↦ x * τ v * x⁻¹` maps a finite subgroup `H` into
+  itself and `τ` is injective on `H`, then `u * x`, for `u ∈ H`, and `x` have a common twisted norm.
 * `MonoidHom.iterate_conj_comp_apply`: the iterates of the inner twist `v ↦ c * τ v * c⁻¹` are
   `v ↦ twistedNorm τ n c * τ^[n] v * (twistedNorm τ n c)⁻¹`.
 * `MonoidHom.iterate_conj_comp_eq_iterate`: that inner twist and `τ` have the same `m * r`-th
@@ -170,7 +175,7 @@ theorem map_mul_pow_eq_map_twistedNorm_mul_pow {τ : M →* M} {f : M →* N} {d
     simp only [mul_assoc]
     rw [← mul_assoc d, hd, mul_assoc]
 
-/-- A multiplicative map `f` with `f (τ x) = f x` for all `x` takes the `r`-th twisted norm of `x`
+/-- A monoid homomorphism `f` with `f (τ x) = f x` for all `x` takes the `r`-th twisted norm of `x`
 under `τ` to `f x ^ r`. -/
 theorem map_twistedNorm_eq_pow {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F)
     {τ : M →* M} (h : ∀ x, f (τ x) = f x) (r : ℕ) (x : M) :
@@ -255,8 +260,8 @@ theorem twistedNorm_eq_pow_of_apply_eq_self (τ : M →* M) {δ : M} (hδ : τ �
   simpa only [one_mul, twistedNorm_succ, twistedNorm_zero, map_one, mul_one] using
     τ.twistedNorm_mul_eq_pow (m := 1) (by rwa [Function.iterate_one]) n
 
-/-- If `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to `N_n δ`, for the twisted norm `N_n` of
-length `n`. -/
+/-- If `τ^n` fixes `δ`, then `δ * τ (N_n δ) = N_n δ * δ` for the twisted norm `N_n` of length `n`:
+`δ` semiconjugates `τ (N_n δ)` to `N_n δ`. -/
 theorem semiconjBy_twistedNorm (τ : M →* M) {n : ℕ} {δ : M} (hδ : (⇑τ)^[n] δ = δ) :
     SemiconjBy δ (τ (τ.twistedNorm n δ)) (τ.twistedNorm n δ) := by
   rw [SemiconjBy, ← twistedNorm_succ, twistedNorm_succ', hδ]
@@ -314,6 +319,23 @@ theorem iterate_conj_comp_apply {G : Type*} [Group G] (τ : G →* G) (c : G) (n
   | succ n ih =>
     rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply']
     simp [twistedNorm_succ, mul_assoc]
+
+/-- **Multiplication by an element of a finite normalized subgroup does not change some twisted
+norm.** Let `H` be a finite subgroup which `v ↦ x * τ v * x⁻¹` maps into itself, and on which `τ` is
+injective. For `u ∈ H` there is `n ≠ 0` with `N_n(u * x) = N_n(x)`. -/
+theorem exists_twistedNorm_mul_eq {G : Type*} [Group G] {τ : G →* G} {H : Subgroup G} [Finite H]
+    (hτ : Set.InjOn τ H) {x : G} (hx : ∀ v ∈ H, x * τ v * x⁻¹ ∈ H) {u : G} (hu : u ∈ H) :
+    ∃ n ≠ 0, τ.twistedNorm n (u * x) = τ.twistedNorm n x := by
+  -- The quotients `N_n(u * x) * N_n(x)⁻¹` are the orbit of `1` under a permutation `φ` of `H`.
+  let φ : H → H := fun v ↦ ⟨u * (x * τ v * x⁻¹), H.mul_mem hu (hx v v.property)⟩
+  have hφ : Function.Injective φ := fun v w h ↦ Subtype.ext <| hτ v.property w.property <| by
+    simpa [φ] using congrArg Subtype.val h
+  have key (n : ℕ) : τ.twistedNorm n (u * x) = φ^[n] 1 * τ.twistedNorm n x := by
+    induction n with
+    | zero => simp
+    | succ n ih => simp [Function.iterate_succ_apply', φ, twistedNorm_succ, ih, mul_assoc]
+  obtain ⟨n, hn, h⟩ := hφ.mem_periodicPts 1
+  exact ⟨n, hn.ne', by rw [key, h.eq, OneMemClass.coe_one, one_mul]⟩
 
 /-- If `τ^m` fixes `c` and the twisted norm `N_m(c)` has `r`-th power `1`, the inner twist
 `v ↦ c * τ v * c⁻¹` of `τ` has the same `m * r`-th iterate as `τ`. -/

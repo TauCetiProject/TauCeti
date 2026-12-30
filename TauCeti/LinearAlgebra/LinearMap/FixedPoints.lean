@@ -10,11 +10,14 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.RingTheory.IsTensorProduct
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Basis.Semilinear
-import TauCeti.LinearAlgebra.Basis.SpanExtend
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 
 /-!
 # The span of the fixed vectors of a semilinear map
@@ -34,7 +37,8 @@ the cyclic group of order `n`, in a form that does not mention the fixed field o
 
 A linear map `f` intertwining two linear endomorphisms, `f ∘ₗ T = T' ∘ₗ f`, intertwines `T - 1`
 and `T' - 1`, so it maps the fixed vectors `ker (T - 1)` of `T` and the range of `T - 1` into
-those of `T'`.
+those of `T'`. If `Q * (T - 1) = S - 1`, then a linear map that intertwines `T` and `Q` with `T'`
+and `Q'` also intertwines `S` with the corresponding `S'`.
 
 ## Main results
 
@@ -50,9 +54,16 @@ those of `T'`.
   the span of the fixed vectors if some scalar has minimal period `n` under `σ`.
 * `LinearMap.exists_basis_isFixedPt_of_iterate_apply_eq`: if `F ^ n` fixes a basis, for such an
   `n`, then there is a basis of vectors fixed by `F`.
+* `LinearMap.isBaseChange_subtype_of_coe_eq_fixedPoints`: if the fixed vectors span `V` over `L`,
+  then `V` is the scalar extension of the module of the fixed vectors.
 * `Module.End.ker_sub_one_le_comap_of_comp_eq_comp` and
   `Module.End.range_sub_one_le_comap_of_comp_eq_comp`: a linear map intertwining `T` and `T'`
   maps the kernel and the range of `T - 1` into those of `T' - 1`.
+* `Module.End.comp_eq_comp_of_mul_sub_one_eq`: for `Q * (T - 1) = S - 1` and
+  `Q' * (T' - 1) = S' - 1`, a linear map intertwining `T` with `T'` and `Q` with `Q'` intertwines
+  `S` with `S'`.
+* `Module.End.commute_of_mul_sub_one_eq`: if `Q * (T - 1) = S - 1 = (T - 1) * Q`, then `S` commutes
+  with `T`.
 -/
 
 public section
@@ -178,6 +189,27 @@ theorem exists_basis_isFixedPt_of_iterate_apply_eq {ι : Type*} (hc : c ∈ peri
   rintro _ ⟨i, rfl⟩
   exact mem_span_fixedPoints_of_isPeriodicPt hc (he i)
 
+/-- **Fixed vectors descend a semilinear map.** Let `F` be a `σ`-semilinear endomorphism of a vector
+space `V` over `L` that is spanned by the fixed vectors of `F`, and let every element of `L` fixed
+by `σ` come from `k`. If the fixed vectors form a `k`-submodule `W` of `V`, then the inclusion of
+`W` is a base change from `k` to `L`: the natural map `L ⊗[k] W → V` is an isomorphism. The
+dimension of `V` may be infinite. -/
+theorem isBaseChange_subtype_of_coe_eq_fixedPoints {k L V : Type*} [CommSemiring k] [Field L]
+    [Algebra k L] [AddCommGroup V] [Module L V] [Module k V] [IsScalarTower k L V] {σ : L →+* L}
+    (hσ : fixedPoints σ ⊆ Set.range (algebraMap k L)) {F : V →ₛₗ[σ] V}
+    (hF : span L (fixedPoints F) = ⊤) {W : Submodule k V} (hW : (W : Set V) = fixedPoints F) :
+    IsBaseChange L W.subtype := by
+  let e := Module.Basis.ofSpan hF.ge
+  have he i : IsFixedPt F (e i) :=
+    mem_fixedPoints.1 (Module.Basis.ofSpan_subset hF.ge (Set.mem_range_self i))
+  have h : W = span k (Set.range e) := by
+    refine le_antisymm (fun x hx ↦ (e.mem_span_range_iff_forall_repr_mem x).2 fun i ↦ ?_)
+      (span_le.2 (Set.range_subset_iff.2 fun i ↦ hW.ge (mem_fixedPoints.2 (he i))))
+    have hx' : IsFixedPt F x := mem_fixedPoints.1 (hW.le hx)
+    exact hσ (mem_fixedPoints.2 ((e.isFixedPt_iff_forall_repr he).1 hx' i))
+  rw [h]
+  exact e.isBaseChange_span
+
 end Field
 
 end LinearMap
@@ -205,5 +237,23 @@ theorem range_sub_one_le_comap_of_comp_eq_comp (hf : f ∘ₗ T = T' ∘ₗ f) :
     LinearMap.range (T - 1) ≤ (LinearMap.range (T' - 1)).comap f := by
   rintro _ ⟨x, rfl⟩
   exact ⟨f x, sub_one_apply_of_comp_eq_comp hf x⟩
+
+/-- Let `Q * (T - 1) = S - 1` and `Q' * (T' - 1) = S' - 1`. A linear map that intertwines `T` with
+`T'` and `Q` with `Q'` also intertwines `S` with `S'`. -/
+theorem comp_eq_comp_of_mul_sub_one_eq {S Q : Module.End R M} {S' Q' : Module.End R N}
+    (hQ : Q * (T - 1) = S - 1) (hQ' : Q' * (T' - 1) = S' - 1) (hf : f ∘ₗ T = T' ∘ₗ f)
+    (hfQ : f ∘ₗ Q = Q' ∘ₗ f) : f ∘ₗ S = S' ∘ₗ f := by
+  rw [sub_eq_iff_eq_add.mp hQ.symm, sub_eq_iff_eq_add.mp hQ'.symm]
+  have hfQ' (y : M) : f (Q y) = Q' (f y) := by simpa using congr($hfQ y)
+  ext x
+  simp only [LinearMap.comp_apply, LinearMap.add_apply, mul_apply_eq_comp, one_apply_eq_self,
+    map_add, hfQ', sub_one_apply_of_comp_eq_comp hf]
+
+/-- If `Q * (T - 1) = S - 1 = (T - 1) * Q`, then `S` commutes with `T`. -/
+theorem commute_of_mul_sub_one_eq {S Q : Module.End R M} (hQ : Q * (T - 1) = S - 1)
+    (hQ' : (T - 1) * Q = S - 1) : Commute S T := by
+  have h : T * Q = Q * T := by
+    rw [← sub_left_inj (a := Q), ← sub_one_mul, hQ', ← hQ, mul_sub_one]
+  exact (comp_eq_comp_of_mul_sub_one_eq hQ hQ rfl h).symm
 
 end Module.End

@@ -58,6 +58,8 @@ structural properties.
 * `TauCeti.MaassForms.isMaassForm_const`, `TauCeti.MaassForms.not_isMaassCuspForm_const`: for `N`
   positive, a constant lies in `M(N, 1, 0)`, and a nonzero one not in `S(N, 1, 0)`.
 * `TauCeti.MaassForms.IsMaassForm.eigenvalue_eq`: a nonzero Maass form determines its eigenvalue.
+* `TauCeti.MaassForms.IsMaassCuspForm.constantTerm_eq_zero`: the constant term of a cusp form
+  vanishes at every regular cusp.
 
 ## References
 
@@ -72,6 +74,7 @@ public section
 
 open UpperHalfPlane CongruenceSubgroup
 open TauCeti.UpperHalfPlane
+open scoped MatrixGroups
 
 namespace TauCeti.MaassForms
 
@@ -198,6 +201,12 @@ theorem IsMaassCuspForm.add (hf : IsMaassCuspForm N χ lam f) (hg : IsMaassCuspF
 theorem IsMaassCuspForm.const_smul (hf : IsMaassCuspForm N χ lam f) (c : ℂ) :
     IsMaassCuspForm N χ lam (c • f) :=
   ⟨hf.toIsMaassForm.const_smul c, hf.isCuspidal.const_smul c⟩
+
+/-- **The constant term of a Maass cusp form vanishes** at every regular cusp. -/
+theorem IsMaassCuspForm.constantTerm_eq_zero (hf : IsMaassCuspForm N χ lam f) {σ : SL(2, ℤ)}
+    (hσ : IsRegularCusp χ σ) {y : ℝ} (hy : 0 < y) : constantTerm N σ f y = 0 :=
+  (isCuspidal_iff_constantTerm_eq_zero hf.isAutomorphic.apply_cuspGeneratorGamma0_smul).mp
+    hf.isCuspidal σ hσ y hy
 
 /-- **A nonzero constant is not a Maass cusp form** at positive level: its cusp integrals are
 `N c ≠ 0`. -/

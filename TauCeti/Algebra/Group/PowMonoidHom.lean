@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Even
 public import Mathlib.GroupTheory.Schreier
 import Mathlib.GroupTheory.Perm.Cycle.Type
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.Data.Nat.Factorization.Basic
 
 /-!
@@ -60,6 +61,9 @@ of `G`.
   commutative group with `y ^ n = 1` for all `y` are the `gcd(n, d)`-th powers.
 * `TauCeti.range_powMonoidHom_sup_range_powMonoidHom`, and its additive counterpart: in a
   commutative group, the products of an `m`-th and an `n`-th power are the `gcd(m, n)`-th powers.
+* `TauCeti.range_powMonoidHom_inf_range_powMonoidHom`, and its additive counterpart: in a
+  commutative group, the elements that are both an `m`-th and an `n`-th power are the
+  `lcm(m, n)`-th powers.
 * `TauCeti.square_eq_range_powMonoidHom`: `G²` is the range of the squaring homomorphism.
 * `TauCeti.quotient_square_sq_eq_one`: every element of `G ⧸ G²` has square `1`.
 * `MonoidHom.square_le_comap`: `G² ≤ (H²).comap f` for a homomorphism `f : G →* H`.
@@ -233,6 +237,34 @@ theorem range_powMonoidHom_sup_range_powMonoidHom {G : Type*} [CommGroup G] (m n
     simp only [← zpow_natCast, Nat.gcd_eq_gcd_ab, zpow_add, ← zpow_mul, mul_comm]
   rw [powMonoidHom_apply, hy]
   exact Subgroup.mul_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩
+
+/-- **The elements that are both an `m`-th and an `n`-th power are exactly the `lcm(m, n)`-th
+powers** in a commutative group. -/
+@[to_additive /-- **The elements that are both an `m`-th and an `n`-th multiple are exactly the
+`lcm(m, n)`-th multiples** in an additive commutative group. -/]
+theorem range_powMonoidHom_inf_range_powMonoidHom {G : Type*} [CommGroup G] (m n : ℕ) :
+    (powMonoidHom m : G →* G).range ⊓ (powMonoidHom n : G →* G).range =
+      (powMonoidHom (m.lcm n) : G →* G).range := by
+  refine le_antisymm ?_ (le_inf
+    (range_powMonoidHom_le_of_dvd (Nat.dvd_lcm_left m n))
+    (range_powMonoidHom_le_of_dvd (Nat.dvd_lcm_right m n)))
+  obtain ⟨m', n', hcop, hm, hn⟩ := Nat.exists_coprime m n
+  generalize m.gcd n = d at hm hn
+  subst hm hn
+  rintro g ⟨⟨a, ha⟩, b, hb⟩
+  rw [powMonoidHom_apply, pow_mul'] at ha hb
+  -- `(a ^ d) ^ m' = (b ^ d) ^ n'` in the group of `d`-th powers, so `a ^ d` is an `n'`-th power
+  -- there.
+  obtain ⟨⟨_, c, rfl⟩, hac, -⟩ := (pow_eq_pow_iff_of_coprime' hcop
+    (x := (⟨a ^ d, a, rfl⟩ : (powMonoidHom d : G →* G).range))
+    (y := ⟨b ^ d, b, rfl⟩)).1
+      (Subtype.ext (by simpa only [SubmonoidClass.coe_pow] using ha.trans hb.symm))
+  have hac' : a ^ d = (c ^ d) ^ n' := by
+    simpa only [SubmonoidClass.coe_pow, powMonoidHom_apply] using congrArg Subtype.val hac
+  refine ⟨c, ?_⟩
+  rw [← ha, hac', powMonoidHom_apply, Nat.lcm_mul_right, hcop.lcm_eq_mul, ← pow_mul, ← pow_mul]
+  congr 1
+  ring
 
 /-- In a commutative group, Mathlib's subgroup of squares agrees with the range of the
 squaring homomorphism. -/

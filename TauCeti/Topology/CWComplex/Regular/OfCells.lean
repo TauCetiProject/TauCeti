@@ -15,8 +15,9 @@ import Mathlib.Analysis.Normed.Module.RCLike.Real
 In practice a regular cell decomposition of a space is given by its closed cells and their
 boundaries as subsets of the space, and the partial order on the cells is inclusion. This file
 builds the structure `TauCeti.RegularCellDecomposition` from such data. A set `K`
-is a closed cell with boundary `B`, `TauCeti.IsClosedCell E K B`, if `K` is an embedded closed unit
-ball of the real normed space `E` and `B` corresponds to the unit sphere.
+is a closed cell with boundary `B`, `TauCeti.IsClosedCell E K B`, if `K` is the image of the closed
+unit ball of the real normed space `E` under a continuous injective map and `B` is the image of the
+unit sphere. The map is an embedding when `E` is proper and the space is Hausdorff.
 
 Let `(K i, B i)` be a family of closed cells modelled on finite-dimensional spaces, in a
 Hausdorff space, such that the sets `K i \ B i` are disjoint, the sets `K i` cover the space, and
@@ -69,7 +70,7 @@ namespace IsClosedCell
 
 variable {K B : Set X}
 
-/-- The model space of a closed cell can be replaced by an isometric one. -/
+/-- The model space of a closed cell can be replaced by a linearly isometric one. -/
 theorem of_linearIsometryEquiv {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ E]
     [NormedSpace ℝ F] (h : IsClosedCell E K B) (L : F ≃ₗᵢ[ℝ] E) : IsClosedCell F K B := by
   obtain ⟨f, hf, hfi, rfl, rfl⟩ := h

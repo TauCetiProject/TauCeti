@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
-public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
+public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
@@ -86,9 +86,7 @@ structure TwoLegShtuka (ha : Nat.card k = p ^ a) (pole zero : S ⟶ Over.mk f) (
   /-- The modification `E₂ ⟶ E₁` at the zero. -/
   map₂₁ : E₂ ⟶ E₁
   /-- The isomorphism `(Frob_S × id_X)^* E₀ ≅ E₂`. -/
-  frobeniusIso :
-    (FiniteLocallyFreeSheaf.pullback
-      (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E₀ ≅ E₂
+  frobeniusIso : (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).obj E₀ ≅ E₂
   isElementaryModification_map₀₁ :
     map₀₁.hom.IsElementaryModification (graphSection pole)
   isElementaryModification_map₂₁ :
@@ -128,9 +126,7 @@ structure Hom (E F : TwoLegShtuka ha pole zero r) where
   map₀₁_comm : E.map₀₁ ≫ hom₁ = hom₀ ≫ F.map₀₁ := by cat_disch
   map₂₁_comm : E.map₂₁ ≫ hom₁ = hom₂ ≫ F.map₂₁ := by cat_disch
   frobeniusIso_comm : E.frobeniusIso.hom ≫ hom₂ =
-    (FiniteLocallyFreeSheaf.pullback
-        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map hom₀ ≫
-      F.frobeniusIso.hom := by cat_disch
+    (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).map hom₀ ≫ F.frobeniusIso.hom := by cat_disch
 
 attribute [reassoc] Hom.map₀₁_comm Hom.map₂₁_comm Hom.frobeniusIso_comm
 
@@ -235,9 +231,7 @@ def isoMk {E F : TwoLegShtuka ha pole zero r} (e₀ : E.E₀ ≅ F.E₀) (e₁ :
     (e₂ : E.E₂ ≅ F.E₂) (h : E.map₀₁ ≫ e₁.hom = e₀.hom ≫ F.map₀₁)
     (h' : E.map₂₁ ≫ e₁.hom = e₂.hom ≫ F.map₂₁)
     (hσ : E.frobeniusIso.hom ≫ e₂.hom =
-      (FiniteLocallyFreeSheaf.pullback
-          (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map e₀.hom ≫
-        F.frobeniusIso.hom) :
+      (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).map e₀.hom ≫ F.frobeniusIso.hom) :
     E ≅ F where
   hom := { hom₀ := e₀.hom, hom₁ := e₁.hom, hom₂ := e₂.hom }
   inv :=

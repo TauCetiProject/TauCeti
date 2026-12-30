@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback
 public import TauCeti.Topology.Sheaves.ClosedEmbedding
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
+public import TauCeti.Topology.Sheaves.Functors
 
 /-!
 # Cohomology of pushforward from a closed subspace
@@ -19,6 +20,8 @@ of `Y` is naturally isomorphic to the cohomology of `F` over `f⁻¹(U)`.
 The comparison uses Mathlib's `CategoryTheory.Adjunction.extEquiv` for the exact
 inverse-image/direct-image adjunction, and identifies the first Ext argument by the
 comparison `CategoryTheory.Functor.freeYonedaSheafToSheafPullback` of free abelian sheaves.
+On classes it is inverse image followed by the counit `f⁻¹ f_* F ⟶ F`
+(`TopCat.Hom.cohomologyPushforwardIso_hom_apply`).
 
 ## References
 
@@ -57,12 +60,6 @@ def cohomologyPushforwardNatIso (hf : IsClosedEmbedding f) (n : ℕ) (U : Opens 
       _root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor (Opens.grothendieckTopology X) n ⋙
         (evaluation (Opens X)ᵒᵖ AddCommGrpCat.{u}).obj (op ((Opens.map f).obj U)) := by
   haveI := preservesFiniteColimits_pushforward_of_isClosedEmbedding f hf
-  haveI : RepresentablyFlat (Opens.map f) := _root_.CategoryTheory.flat_of_preservesFiniteLimits _
-  haveI : PreservesFiniteLimits (TopCat.Sheaf.pullback AddCommGrpCat.{u} f) :=
-    Functor.sheafPullbackConstruction.preservesFiniteLimits
-      (Opens.map f) AddCommGrpCat.{u} _ _
-  haveI : (TopCat.Sheaf.pullback AddCommGrpCat.{u} f).Additive :=
-    Functor.additive_of_preserves_binary_products _
   rw [cohomologyPresheafFunctor_eq, cohomologyPresheafFunctor_eq]
   let adj := TopCat.Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} f
   exact NatIso.ofComponents (fun F ↦ (adj.extEquiv.{u, u} (n := n)).symm.toAddCommGrpIso)
@@ -96,6 +93,45 @@ lemma cohomologyPushforwardNatIso_hom_app (hf : IsClosedEmbedding f)
     (cohomologyPushforwardNatIso f hf n U).hom.app F =
       (cohomologyPushforwardIso f hf F n U).hom :=
   (rfl)
+
+/-- The cohomology comparison is inverse image of cohomology classes along `f`, followed by the map
+induced by the counit `f⁻¹ f_* F ⟶ F`. -/
+lemma _root_.TopCat.Hom.cohomologyPushforwardIso_hom_apply (hf : IsClosedEmbedding f)
+    (F : X.Sheaf AddCommGrpCat.{u}) (n : ℕ) (U : Opens Y)
+    (x : _root_.CategoryTheory.Sheaf.H'.{u}
+      ((TopCat.Sheaf.pushforward AddCommGrpCat f).obj F) n U) :
+    (cohomologyPushforwardIso f hf F n U).hom x =
+      ((_root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor
+          (Opens.grothendieckTopology X) n).map
+        ((TopCat.Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} f).counit.app F)).app
+          (op ((Opens.map f).obj U))
+        (_root_.CategoryTheory.Sheaf.H'.pullback
+          ((Opens.map f).sheafPullback AddCommGrpCat.{u} (Opens.grothendieckTopology Y)
+            (Opens.grothendieckTopology X))
+          ((Opens.map f).freeYonedaSheafToSheafPullback _ _)
+          ((TopCat.Sheaf.pushforward AddCommGrpCat f).obj F) n (𝟙 _) x) := by
+  have := preservesFiniteColimits_pushforward_of_isClosedEmbedding f hf
+  have : PreservesFiniteLimits (TopCat.Sheaf.pullback AddCommGrpCat.{u} f) :=
+    TopCat.Hom.preservesFiniteLimits_sheafPullback f
+  have : (TopCat.Sheaf.pullback AddCommGrpCat.{u} f).Additive :=
+    Functor.additive_of_preserves_binary_products _
+  let adj := TopCat.Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} f
+  let c := (Opens.map f).freeYonedaSheafToSheafPullback (Opens.grothendieckTopology Y)
+    (Opens.grothendieckTopology X)
+  -- On `Ext`, the comparison is by definition `adj.extEquiv.symm`, precomposed with
+  -- `ℤ[f⁻¹ U] ⟶ f⁻¹ ℤ[U]`.
+  have h : F.H'AddEquivExt n _ ((cohomologyPushforwardIso f hf F n U).hom x) =
+      (Abelian.Ext.mk₀ (c.app U)).comp (adj.extEquiv.symm
+        (((TopCat.Sheaf.pushforward AddCommGrpCat f).obj F).H'AddEquivExt n U x))
+          (zero_add n) := rfl
+  rw [_root_.CategoryTheory.Sheaf.H'.pullback_apply, CategoryTheory.Functor.map_id,
+    Category.id_comp]
+  apply (F.H'AddEquivExt n _).injective
+  refine (h.trans (congrArg (fun z ↦ (Abelian.Ext.mk₀ (c.app U)).comp z (zero_add n))
+    (adj.extEquiv_symm_apply _))).trans (Eq.trans ?_
+      (_root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor_map_app_apply _ _ _ _).symm)
+  -- `Sheaf.H'AddEquivExt` is the identity, so both sides compose the same three `Ext` classes.
+  exact (Abelian.Ext.comp_assoc_of_third_deg_zero _ _ _ _).symm
 
 /-- The cohomology comparison commutes with maps of coefficient sheaves. -/
 @[reassoc]

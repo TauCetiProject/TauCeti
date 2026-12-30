@@ -443,24 +443,6 @@ private theorem abs_bulk_hermiteKernel_sub_le (hE : |E| < 2) (n : ℕ) {T u v : 
 
 /-! ### The limits of the coefficients -/
 
-/-- The point `ξ = √((n + 1) / 2) E` stays in a fixed proportion of the oscillatory region of
-`ψₙ`: `|ξ| ≤ c √(2n + 1)` for large `n`, with `c = (|E| + 2) / 4 < 1`. -/
-private theorem eventually_abs_bulkCentre_le (hE : |E| < 2) :
-    ∀ᶠ n : ℕ in atTop, |bulkCentre E n| ≤ (|E| + 2) / 4 * √(2 * n + 1) := by
-  set c := (|E| + 2) / 4
-  have hd : 0 < 2 * c ^ 2 - E ^ 2 / 2 := by
-    simp only [c]
-    nlinarith [abs_nonneg E, sq_abs E]
-  have hlim : Tendsto (fun n : ℕ ↦ (n : ℝ) * (2 * c ^ 2 - E ^ 2 / 2)) atTop atTop :=
-    tendsto_natCast_atTop_atTop.atTop_mul_const hd
-  filter_upwards [hlim.eventually_ge_atTop (E ^ 2 / 2)] with n hn
-  have hc0 : 0 ≤ c := by positivity
-  rw [bulkCentre, abs_mul, abs_of_nonneg (sqrt_nonneg _), ← sqrt_sq (abs_nonneg E),
-    ← sqrt_mul (by positivity), ← sqrt_sq hc0, ← sqrt_mul (sq_nonneg _)]
-  refine sqrt_le_sqrt ?_
-  rw [sq_abs]
-  nlinarith
-
 /-- `Ω / √(2n + 1 - ξ²) → 1`. -/
 private theorem tendsto_bulkScale_div (hE : |E| < 2) :
     Tendsto (fun n : ℕ ↦ bulkScale E n / √(2 * n + 1 - bulkCentre E n ^ 2)) atTop (𝓝 1) := by
@@ -478,8 +460,12 @@ private theorem tendsto_bulkScale_div (hE : |E| < 2) :
 /-- The coefficients satisfy `a² + b² = Ω ψₙ(ξ)² + ψₙ'(ξ)² / Ω`, which tends to `2 / π`. -/
 private theorem tendsto_bulkA_sq_add_bulkB_sq (hE : |E| < 2) :
     Tendsto (fun n ↦ bulkA E n ^ 2 + bulkB E n ^ 2) atTop (𝓝 (2 / π)) := by
-  have hc : (|E| + 2) / 4 < 1 := by linarith
-  refine (tendsto_mul_hermiteFunction_sq_add_deriv_sq_div hc (eventually_abs_bulkCentre_le hE)
+  -- `ξ = √((n + 1) / 2) E` stays in a fixed proportion `c < 1` of the oscillatory region of `ψₙ`
+  obtain ⟨c, hc, hbulk⟩ := exists_eventually_forall_abs_sqrt_div_two_mul_le hE 1
+  have hξ : ∀ᶠ n : ℕ in atTop, |bulkCentre E n| ≤ c * √(2 * n + 1) := by
+    filter_upwards [(tendsto_add_atTop_nat 1).eventually hbulk] with n hn
+    simpa only [bulkCentre, Nat.cast_add_one] using hn n le_rfl E le_rfl
+  refine (tendsto_mul_hermiteFunction_sq_add_deriv_sq_div hc hξ
     (tendsto_bulkScale_div hE)).congr fun n ↦ ?_
   have hΩ := bulkScale_pos hE n
   rw [bulkA, bulkB, mul_pow, mul_pow, sq_sqrt hΩ.le, div_pow]

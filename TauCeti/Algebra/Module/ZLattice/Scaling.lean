@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Algebra.Module.ZLattice.Determinant
+import TauCeti.Analysis.Normed.Group.DiscreteSubgroup
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 
 /-!
@@ -50,6 +51,8 @@ first statement does not extend to `|c| < 1`.
 * `ZLattice.covolume_smul`, `ZLattice.det_smul`: `covolume (c • L) = |c|ⁿ covolume L` and
   `det (c • L) = c²ⁿ det L` (for `c = 0` in positive dimension both sides vanish).
 * `ZLattice.covolume_natCast_smul`: `covolume (c • L) = cⁿ covolume L` for a natural number `c`.
+* `ZLattice.exists_covolume_eq`: in positive dimension there are full lattices of every positive
+  covolume.
 * `ZLattice.isIntegral_smul_iff`, `ZLattice.isEven_smul_iff`: the exact criteria for `c • L` to be
   integral or even.
 * `ZLattice.IsIntegral.sqrt_smul`, `ZLattice.IsEven.sqrt_smul`,
@@ -178,16 +181,14 @@ theorem exists_forall_ne_zero_lt_norm [FiniteDimensional ℝ E] (R : ℝ) :
       ∀ ℓ ∈ L, ℓ ≠ 0 → R < ‖ℓ‖ := by
   -- Scale up the integer span of a basis, whose nonzero vectors have norm at least some `δ`.
   set L₀ := span ℤ (Set.range (Module.finBasis ℝ E))
-  obtain ⟨δ, hδ, hL₀⟩ := Metric.isOpen_singleton_iff.1 (isOpen_discrete ({0} : Set L₀))
+  have : DiscreteTopology L₀.toAddSubgroup := inferInstanceAs (DiscreteTopology L₀)
+  obtain ⟨δ, hδ, hL₀⟩ := L₀.toAddSubgroup.exists_pos_le_norm_of_ne_zero
   set c : ℝ := (|R| + 1) / δ
   have hc : 0 < c := by positivity
   have : NeZero c := ⟨hc.ne'⟩
   refine ⟨c • L₀, inferInstance, inferInstance, fun ℓ hℓ hne ↦ ?_⟩
   obtain ⟨y, hy, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hℓ
-  have hδy : δ ≤ ‖y‖ := by
-    by_contra! h
-    have h0 := hL₀ ⟨y, hy⟩ (by simpa [dist_eq_norm] using h)
-    exact hne (by rw [show y = 0 from congrArg Subtype.val h0, smul_zero])
+  have hδy : δ ≤ ‖y‖ := hL₀ y hy (by rintro rfl; exact hne (smul_zero _))
   rw [norm_smul, Real.norm_of_nonneg hc.le]
   calc R < |R| + 1 := by linarith [le_abs_self R]
     _ = c * δ := (div_mul_cancel₀ _ hδ.ne').symm
@@ -241,6 +242,21 @@ the dimension of the space, for any Haar measure. -/
 theorem covolume_natCast_smul (c : ℕ) (μ : Measure E := by volume_tac) [μ.IsAddHaarMeasure] :
     covolume ((c : ℝ) • L) μ = (c : ℝ) ^ finrank ℝ E * covolume L μ := by
   rw [covolume_smul L μ, Nat.abs_cast]
+
+/-- **Full lattices of prescribed covolume.** A nonzero finite-dimensional space has full lattices
+of every positive covolume, for any Haar measure. -/
+theorem exists_covolume_eq {a : ℝ} (ha : 0 < a) (hE : finrank ℝ E ≠ 0)
+    (μ : Measure E := by volume_tac) [μ.IsAddHaarMeasure] :
+    ∃ (L : Submodule ℤ E) (_ : DiscreteTopology L) (_ : IsZLattice ℝ L), covolume L μ = a := by
+  -- Rescale the integer span of a basis.
+  let L : Submodule ℤ E := span ℤ (Set.range (finBasis ℝ E))
+  have hL := covolume_pos L μ
+  let c : ℝ := (a / covolume L μ) ^ (finrank ℝ E : ℝ)⁻¹
+  have hc : 0 < c := Real.rpow_pos_of_pos (div_pos ha hL) _
+  have : NeZero c := ⟨hc.ne'⟩
+  refine ⟨c • L, inferInstance, inferInstance, ?_⟩
+  rw [covolume_smul L μ, abs_of_pos hc, Real.rpow_inv_natCast_pow (div_pos ha hL).le hE,
+    div_mul_cancel₀ _ hL.ne']
 
 end Normed
 

@@ -510,6 +510,14 @@ theorem quantumDividedPower_mul_of_mul_eq_sq_smul_mul' (q : K) {r : K} {u x : A}
   simpa only [MulOpposite.op_mul, MulOpposite.op_smul, ← MulOpposite.op_pow,
     op_quantumDividedPower] using quantumDividedPower_mul_of_mul_eq_sq_smul_mul q hop n
 
+/-- A product of three divided powers is the product of the powers, divided by the product of the
+three quantum factorials. -/
+theorem quantumDividedPower_mul_mul_eq_smul (q : K) (a b c : A) (x y z : ℕ) :
+    quantumDividedPower q a x * quantumDividedPower q b y * quantumDividedPower q c z =
+      (quantumFactorial q x * quantumFactorial q y * quantumFactorial q z)⁻¹ •
+        (a ^ x * b ^ y * c ^ z) := by
+  simp only [quantumDividedPower_def, smul_mul_smul_comm, mul_inv]
+
 /-- Product of two quantum divided powers of the same element:
 `x^(a) x^(b) = [a + b choose a]_q • x^(a + b)` when `[a + b]_q! ≠ 0`. -/
 theorem quantumDividedPower_mul_quantumDividedPower {q : K} (x : A) {a b : ℕ}
@@ -601,6 +609,20 @@ theorem prod_range_zpow_sub_zpow_neg_eq (u : K) (n : ℕ) :
       rw [quantumInteger_def]; exact mul_div_cancel₀ _ hu
     rw [prod_range_succ, ih, quantumFactorial_succ, ← hq]
     ring
+
+/-- `∏_(s < n) (1 - u^(-2(s + 1))) · ∏_(s < n) u^s = (1 - u⁻²)^n [n]_u!` for `u ≠ 0`. -/
+theorem prod_range_one_sub_zpow_mul_prod_range_pow {u : K} (hu : u ≠ 0) (n : ℕ) :
+    (∏ s ∈ range n, (1 - u ^ (-2 * ((s : ℤ) + 1)))) * ∏ s ∈ range n, u ^ s =
+      (1 - (u ^ 2)⁻¹) ^ n * quantumFactorial u n := by
+  have h1 : u - u⁻¹ = u * (1 - (u ^ 2)⁻¹) := by field_simp
+  have h2 (s : ℕ) : u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) =
+      u * ((1 - u ^ (-2 * ((s : ℤ) + 1))) * u ^ s) := by
+    rw [show -((s : ℤ) + 1) = -2 * ((s : ℤ) + 1) + ((s : ℤ) + 1) by ring,
+      zpow_add₀ hu (-2 * ((s : ℤ) + 1)), zpow_add_one₀ hu, zpow_natCast]
+    ring
+  have h := prod_range_zpow_sub_zpow_neg_eq u n
+  simp only [h1, h2, prod_mul_distrib, prod_const, card_range, mul_pow, mul_assoc] at h
+  exact mul_left_cancel₀ (pow_ne_zero n hu) h
 
 theorem zpow_sub_zpow_neg_ne_zero {u : K} (hu : IsGenericQuantumParameter u) (n : ℕ) :
     u ^ ((n : ℤ) + 1) - u ^ (-((n : ℤ) + 1)) ≠ 0 :=
