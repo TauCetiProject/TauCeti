@@ -12,13 +12,13 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.LinearAlgebra.Projectivization.Cardinality
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.LinearAlgebra.Matrix.Eigenvectors
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PrescribedRowColumn
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # The stabilizers of a coordinate line and of a coordinate hyperplane
@@ -271,9 +271,11 @@ theorem mul_inv_mem_hyperplaneStabilizer_iff {g h : GL n K} {i : n} :
 with chosen representative `g`, and a unique scalar `u ∈ Kˣ`. -/
 noncomputable def hyperplaneStabilizerQuotientProdUnitsEquiv (i : n) :
     Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i)) × Kˣ ≃ {v : n → K // v ≠ 0} :=
+  have hrow (g : GL n K) : (g : Matrix n n K).row i ≠ 0 := by
+    simpa only [row_def] using (g.isUnimodular_apply i).ne_zero
   Equiv.ofBijective
     (fun p ↦ ⟨p.2 • (p.1.out : Matrix n n K).row i,
-      (smul_ne_zero_iff_ne p.2).2 (GeneralLinearGroup.row_ne_zero _ i)⟩) <| by
+      (smul_ne_zero_iff_ne p.2).2 (hrow _)⟩) <| by
     refine ⟨fun ⟨q, u⟩ ⟨q', u'⟩ h ↦ ?_, fun ⟨v, hv⟩ ↦ ?_⟩
     · replace h : u • (q.out : Matrix n n K).row i = u' • (q'.out : Matrix n n K).row i :=
         congrArg Subtype.val h
@@ -283,8 +285,7 @@ noncomputable def hyperplaneStabilizerQuotientProdUnitsEquiv (i : n) :
           (mul_inv_mem_hyperplaneStabilizer_iff.2 ⟨u'⁻¹ * u, ?_⟩))
         rw [mul_smul, h, inv_smul_smul]
       subst hq
-      exact Prod.ext rfl
-        (Units.ext (smul_left_injective K (GeneralLinearGroup.row_ne_zero q.out i) h))
+      exact Prod.ext rfl (Units.ext (smul_left_injective K (hrow q.out) h))
     · obtain ⟨g, rfl⟩ := exists_row_eq_of_ne_zero hv i
       obtain ⟨u, hu⟩ := mul_inv_mem_hyperplaneStabilizer_iff.1 (QuotientGroup.rightRel_apply.1
         (Quotient.mk_out (s := QuotientGroup.rightRel (hyperplaneStabilizer K i)) g))

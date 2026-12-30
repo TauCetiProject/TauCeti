@@ -265,10 +265,7 @@ theorem isHaarMeasure_quotientMeasure [μ.IsHaarMeasure] [SMulInvariantMeasure �
   rw [hν isOpen_interior] at h0
   refine ((isOpen_interior.preimage QuotientGroup.continuous_mk).measure_ne_zero μ
     (hL'.preimage QuotientGroup.mk_surjective)) (h𝓕.measure_zero_of_invariant _ (fun γ ↦ ?_) h0)
-  ext x
-  rw [mem_smul_set_iff_inv_smul_mem, mem_preimage, mem_preimage, Subgroup.smul_def,
-    MulOpposite.smul_eq_mul_unop,
-    QuotientGroup.mk_mul_of_mem x (Subgroup.mem_op.1 (γ⁻¹).property)]
+  simpa only [QuotientGroup.coe_mk'] using QuotientGroup.sound Γ (interior L) γ
 
 variable [IsFiniteMeasureOnCompacts μ]
 
