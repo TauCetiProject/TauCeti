@@ -71,29 +71,40 @@ variable {E F V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCo
 
 /-! ### The two sheets of the fold -/
 
+/-- A sheet `(s, t) ↦ (s / 2, c t + d)` with `|c| ≥ 1 / 2` which maps `[0, 1]` into itself pushes
+the strip measure forward to at most four times itself. -/
+private theorem map_sheet_le {c d : ℝ} (hc : 1 / 2 ≤ |c|)
+    (hcd : MapsTo (fun t ↦ c * t + d) (Icc 0 1) (Icc 0 1)) :
+    stripMeasure.map (fun z : ℝ × ℝ ↦ (2⁻¹ * z.1 + 0, c * z.2 + d)) ≤
+      (4 : ℝ≥0∞) • stripMeasure := by
+  have hc₀ : c ≠ 0 := fun h ↦ by norm_num [h] at hc
+  have hc₂ : |c|⁻¹ ≤ 2 := by
+    rw [inv_le_comm₀ (abs_pos.2 hc₀) two_pos]
+    linarith
+  refine (map_restrict_mul_add_prod_mul_add_le (inv_ne_zero two_ne_zero) hc₀ 0 d
+    (S := univ ×ˢ Icc 0 1) (T := univ ×ˢ Icc 0 1) (MeasurableSet.univ.prod measurableSet_Icc)
+    fun z hz ↦ ⟨mem_univ _, hcd hz.2⟩).trans (IsOrderedSMul.smul_le_smul_right _ _ ?_ _)
+  rw [inv_inv, abs_two, abs_inv, ← ENNReal.ofReal_mul zero_le_two,
+    show (4 : ℝ≥0∞) = ENNReal.ofReal (2 * 2) by norm_num]
+  exact ENNReal.ofReal_le_ofReal (by gcongr)
+
 /-- The first sheet `(s, t) ↦ (s / 2, t / 2)` pushes the strip measure forward to at most four times
 itself. -/
 private theorem map_half_le :
     stripMeasure.map (fun z : ℝ × ℝ ↦ (z.1 / 2, z.2 / 2)) ≤ (4 : ℝ≥0∞) • stripMeasure := by
-  have h := map_restrict_mul_add_prod_mul_add_le (a := 1 / 2) (c := 1 / 2)
-    (S := univ ×ˢ Icc 0 1) (T := univ ×ˢ Icc 0 1) (by norm_num) (by norm_num) 0 0
-    (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ ⟨mem_univ _, by
-      constructor <;> linarith [hz.2.1, hz.2.2]⟩
-  convert h using 2
-  · ext z <;> simp <;> ring
-  · norm_num [← ENNReal.ofReal_mul]
+  have h : (fun z : ℝ × ℝ ↦ (z.1 / 2, z.2 / 2)) = fun z ↦ (2⁻¹ * z.1 + 0, 2⁻¹ * z.2 + 0) :=
+    funext fun z ↦ Prod.ext (by ring) (by ring)
+  rw [h]
+  exact map_sheet_le (by norm_num) fun t ht ↦ ⟨by linarith [ht.1], by linarith [ht.2]⟩
 
 /-- The second sheet `(s, t) ↦ (s / 2, 1 - t / 2)` pushes the strip measure forward to at most four
 times itself. -/
 private theorem map_one_sub_half_le :
     stripMeasure.map (fun z : ℝ × ℝ ↦ (z.1 / 2, 1 - z.2 / 2)) ≤ (4 : ℝ≥0∞) • stripMeasure := by
-  have h := map_restrict_mul_add_prod_mul_add_le (a := 1 / 2) (c := -(1 / 2))
-    (S := univ ×ˢ Icc 0 1) (T := univ ×ˢ Icc 0 1) (by norm_num) (by norm_num) 0 1
-    (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ ⟨mem_univ _, by
-      constructor <;> linarith [hz.2.1, hz.2.2]⟩
-  convert h using 2
-  · ext z <;> simp <;> ring
-  · norm_num [← ENNReal.ofReal_mul]
+  have h : (fun z : ℝ × ℝ ↦ (z.1 / 2, 1 - z.2 / 2)) = fun z ↦ (2⁻¹ * z.1 + 0, -2⁻¹ * z.2 + 1) :=
+    funext fun z ↦ Prod.ext (by ring) (by ring)
+  rw [h]
+  exact map_sheet_le (by norm_num) fun t ht ↦ ⟨by linarith [ht.2], by linarith [ht.1]⟩
 
 /-! ### Folding `Lᵖ` sections -/
 
@@ -204,6 +215,7 @@ def cylinderFold (Θ₀ Θ₁ : ℝ → F →L[ℝ] V) (η : ℝ × ℝ → F) (
   Θ₀ z.2 (η (z.1 / 2, z.2 / 2)) + Θ₁ z.2 (η (z.1 / 2, 1 - z.2 / 2))
 
 /-- The value of the fold of a section. -/
+@[simp]
 theorem cylinderFold_apply (Θ₀ Θ₁ : ℝ → F →L[ℝ] V) (η : ℝ × ℝ → F) (z : ℝ × ℝ) :
     cylinderFold Θ₀ Θ₁ η z =
       Θ₀ z.2 (η (z.1 / 2, z.2 / 2)) + Θ₁ z.2 (η (z.1 / 2, 1 - z.2 / 2)) :=
@@ -221,13 +233,13 @@ theorem cylinderFold_mem_testSection (hΘ₀ : ContDiff ℝ 2 Θ₀) (hΘ₁ : C
   · exact ((hΘ₀.comp contDiff_snd).clm_apply (hη2.comp (by fun_prop))).add
       ((hΘ₁.comp contDiff_snd).clm_apply (hη2.comp (by fun_prop)))
   · have h := hηp (s / 2) 0
-    simpa [cylinderFold_apply, ← h] using h₀ (η (s / 2, 0))
+    simpa [← h] using h₀ (η (s / 2, 0))
   · have h : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
     simpa only [cylinderFold_apply, h] using h₁ (η (s / 2, 1 / 2))
   · have hs' : R ≤ |s / 2| := by
       rw [abs_div, abs_two]
       linarith
-    simp [cylinderFold_apply, hR _ _ hs']
+    simp [hR _ _ hs']
 
 /-- The coefficient field through which one sheet `(s, t) ↦ Θ(t) η(s / 2, c t + d)` of the fold
 acts on jets: `(a, b, e) ↦ (Θ a, Θ b / 2, c Θ e + Θ' a)`. -/

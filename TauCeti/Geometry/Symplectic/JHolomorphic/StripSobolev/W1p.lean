@@ -382,6 +382,29 @@ section Isomorphism
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {J : AlmostComplexStructure V} {L₀ L₁ : Submodule ℝ V} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+/-- **Transversality gives nondegeneracy.** If `e ∘ exp B = R₁ ∘ R₀ ∘ e` for the reflections `R₀`
+and `R₁` in disjoint subspaces anticommuting with `J`, then `exp (-B)` fixes no nonzero vector: on
+the image under `e` of a fixed vector the two reflections agree. So the stationary operator of `-B`
+on the cylinder is nondegenerate. -/
+private theorem det_one_sub_dysonSeriesLeft_neg_ne_zero_of_disjoint {Y : Type*}
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    (hR₀ : ∀ v, L₀.reflection (J v) = -J (L₀.reflection v))
+    (hR₁ : ∀ v, L₁.reflection (J v) = -J (L₁.reflection v)) (hL : Disjoint L₀ L₁)
+    (e : Y ≃ₗᵢ[ℝ] V) {B : Y →L[ℝ] Y}
+    (hB : ∀ x, e (NormedSpace.exp B x) = L₁.reflection (L₀.reflection (e x))) :
+    LinearMap.det ((1 - dysonSeriesLeft (fun _ ↦ -B) 1 : Y →L[ℝ] Y) : Y →ₗ[ℝ] Y) ≠ 0 := by
+  have : FiniteDimensional ℝ Y := e.toLinearEquiv.symm.finiteDimensional
+  have : CompleteSpace Y := FiniteDimensional.completeSpace ℝ Y
+  refine det_one_sub_dysonSeriesLeft_const_ne_zero_iff.2 fun x hx ↦ ?_
+  rw [← B.expEquiv_symm_apply, ContinuousLinearEquiv.symm_apply_eq, B.expEquiv_apply] at hx
+  have h := hB x
+  rw [← hx] at h
+  have h' : L₀.reflection (e x) = L₁.reflection (e x) := by
+    conv_rhs => rw [h, L₁.reflection_reflection]
+  have hJ : Function.Injective J.toLinearMap := fun v w hvw ↦ by
+    simpa [J.apply_apply] using congrArg J hvw
+  simpa using Submodule.eq_zero_of_reflection_eq_of_disjoint hJ hR₀ hR₁ hL h'
+
 /-- The Cauchy--Riemann operator of the strip in terms of an operator on the cylinder: there are a
 stationary operator `D` on the cylinder with dense range, invertible for `2 ≤ p`, and bounded
 operators `W` and `P`, with `P` onto, such that `(∂s + J ∂t) ∘ W = P ∘ D`. -/
@@ -400,17 +423,7 @@ private theorem exists_comp_eq_comp_denseRange (hJ : ∀ v w, ⟪J v, w⟫ = -�
   have hR₁ := reflection_apply_eq hL₁ hd₁
   obtain ⟨n, e, B, he, hBI, hBω, hB⟩ := exists_frame hJ hR₀ hR₁
   obtain ⟨W, P, hP, hWP⟩ := exists_comp_eq_comp hR₀ e he hBI hB p
-  -- The two reflections agree on the image under `e` of a fixed vector of `exp B`.
-  have hdet := (det_one_sub_dysonSeriesLeft_const_ne_zero_iff (a := -B)).2 fun x hx ↦ by
-    have : CompleteSpace (EuclideanSpace ℂ (Fin n)) := FiniteDimensional.completeSpace ℂ _
-    rw [← B.expEquiv_symm_apply, ContinuousLinearEquiv.symm_apply_eq, B.expEquiv_apply] at hx
-    have h := hB x
-    rw [← hx] at h
-    have h' : L₀.reflection (e x) = L₁.reflection (e x) := by
-      conv_rhs => rw [h, L₁.reflection_reflection]
-    have hJ' : Function.Injective J.toLinearMap := fun v w hvw ↦ by
-      simpa [J.apply_apply] using congrArg J hvw
-    simpa using Submodule.eq_zero_of_reflection_eq_of_disjoint hJ' hR₀ hR₁ hL h'
+  have hdet := det_one_sub_dysonSeriesLeft_neg_ne_zero_of_disjoint hR₀ hR₁ hL e hB
   have hBω' (v w : EuclideanSpace ℂ (Fin n)) :
       (inner ℂ ((-B) v) w).im + (inner ℂ v ((-B) w)).im = 0 := by
     rw [neg_apply, neg_apply, inner_neg_left, inner_neg_right, Complex.neg_im, Complex.neg_im,
@@ -433,7 +446,7 @@ private theorem denseRange_of_skew (hJ : ∀ v w, ⟪J v, w⟫ = -⟪v, J w⟫)
     exists_comp_eq_comp_denseRange hJ hL₀ hL₁ hd₀ hd₁ hL hp hpt
   refine (hP.denseRange.comp hD P.continuous).mono ?_
   rintro _ ⟨x, rfl⟩
-  exact ⟨W x, hWP x⟩
+  exact ⟨W x, by rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]; exact hWP x⟩
 
 variable {ω : SymplecticForm V}
 
@@ -476,8 +489,8 @@ theorem injective_jetOperator_cauchyRiemannJetCoeff_comp_subtypeL
   refine (map_eq_zero_iff _ valueL_injective).1
     (Lp.eq_zero_of_forall_integral_inner_eq_zero (𝕜 := ℝ) hpt hdense fun y ↦ ?_)
   have h := integral_inner_jetOperator_cauchyRiemannJetCoeff_add_eq_zero hJ h₀ h₁ x y
-  have hx' : jetOperator p stripMeasure (fun _ ↦ cauchyRiemannJetCoeff J) x = 0 := hx
-  rwa [hx', integral_eq_zero_of_ae ((Lp.coeFn_zero V p stripMeasure).mono fun z hz ↦ by
+  rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hx
+  rwa [hx, integral_eq_zero_of_ae ((Lp.coeFn_zero V p stripMeasure).mono fun z hz ↦ by
     simp only [hz, Pi.zero_apply, inner_zero_left]), zero_add] at h
 
 /-- **The Cauchy--Riemann operator of the strip is an isomorphism `W^{1,p} ≃ Lᵖ`.** For transverse
@@ -500,7 +513,7 @@ theorem isInvertible_jetOperator_cauchyRiemannJetCoeff_comp_subtypeL
     hL₀.two_mul_finrank.symm hL₁.two_mul_finrank.symm hL hp1 hpt
   obtain ⟨y, rfl⟩ := hP f
   obtain ⟨x, rfl⟩ := (hD hp).bijective.surjective y
-  exact ⟨W x, hWP x⟩
+  exact ⟨W x, by rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]; exact hWP x⟩
 
 end Isomorphism
 
