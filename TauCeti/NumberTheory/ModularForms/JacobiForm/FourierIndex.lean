@@ -155,7 +155,8 @@ theorem dvd_sub_fourierShift_snd (a c : R) (ℓ : ι → R) (p : QuadraticForm R
 private theorem exists_fourierShift_snd_eq (a c : R) (p : QuadraticForm R (ι → R) × (ι → R))
     {ν : ι → R} (hν : ∀ i, 2 * a ∣ p.2 i - ν i) : ∃ ℓ, (fourierShift a c ℓ p).2 = ν := by
   obtain ⟨ℓ, hℓ⟩ : (fun _ : ι ↦ 2 * a) ∣ p.2 - ν := pi_dvd_iff.mpr hν
-  replace hℓ : p.2 - ν = (2 * a) • ℓ := hℓ
+  replace hℓ : p.2 - ν = (2 * a) • ℓ :=
+    hℓ.trans (funext fun i ↦ by simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul])
   exact ⟨ℓ, by rw [fourierShift_snd, ← hℓ, sub_sub_cancel]⟩
 
 /-- When `2a` is regular, a Fourier index is determined by its vector and its discriminant form. -/
@@ -176,7 +177,7 @@ theorem fourierShift_injective {a : R} (ha : IsRegular (2 * a)) (c : R)
   intro ℓ k h
   have h₂ := congrArg Prod.snd h
   simp only [fourierShift_snd, sub_right_inj] at h₂
-  exact funext fun i ↦ ha.left (congrFun h₂ i)
+  exact funext fun i ↦ ha.left (by simpa only [Pi.smul_apply, smul_eq_mul] using congrFun h₂ i)
 
 /-- **Classification of shift orbits.** When `2a` is regular, the index `q` is a shift of the
 index `p` exactly when the two have the same discriminant form and their vectors are congruent
