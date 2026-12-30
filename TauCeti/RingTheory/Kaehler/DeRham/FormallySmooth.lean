@@ -24,6 +24,8 @@ extension of fields, finite or not.
 
 * `TauCeti.KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth`: the pullback of differential
   forms to a formally smooth extension is injective.
+* `TauCeti.KaehlerDeRham.extDeriv_eq_zero_iff_map_toAlgHom_of_formallySmooth`: a differential form
+  is closed if and only if its pullback to a faithful formally smooth extension is closed.
 
 ## References
 
@@ -65,5 +67,28 @@ theorem map_toAlgHom_injective_of_formallySmooth [Algebra.FormallySmooth A B]
   exact Module.Flat.tensorProduct_mk_injective A _ B
     ((ExteriorAlgebra.baseChangeEquiv A Ω[A⁄R] B).injective
       (ExteriorAlgebra.map_injective (exists_retraction_mapBaseChange R A B) h))
+
+/-- Under a faithful formally smooth extension with projective `Ω[A⁄R]`, pullback of differential
+forms reflects equality. -/
+theorem map_toAlgHom_inj_of_formallySmooth [Algebra.FormallySmooth A B]
+    [Module.Projective A Ω[A⁄R]] [FaithfulSMul A B] {x y : ExteriorAlgebra A Ω[A⁄R]} :
+    map (IsScalarTower.toAlgHom R A B) x = map (IsScalarTower.toAlgHom R A B) y ↔ x = y :=
+  (map_toAlgHom_injective_of_formallySmooth (R := R) (A := A) (B := B)).eq_iff
+
+/-- Under a faithful formally smooth extension with projective `Ω[A⁄R]`, a differential form
+vanishes if and only if its pullback vanishes. -/
+theorem map_toAlgHom_eq_zero_iff_of_formallySmooth [Algebra.FormallySmooth A B]
+    [Module.Projective A Ω[A⁄R]] [FaithfulSMul A B] {x : ExteriorAlgebra A Ω[A⁄R]} :
+    map (IsScalarTower.toAlgHom R A B) x = 0 ↔ x = 0 := by
+  rw [← map_zero (map (IsScalarTower.toAlgHom R A B)),
+    map_toAlgHom_inj_of_formallySmooth]
+
+/-- A differential form on `A` is closed if and only if its pullback to a faithful formally smooth
+extension `B` is closed, when `Ω[A⁄R]` is projective. -/
+theorem extDeriv_eq_zero_iff_map_toAlgHom_of_formallySmooth [Algebra.FormallySmooth A B]
+    [Module.Projective A Ω[A⁄R]] [FaithfulSMul A B] {x : ExteriorAlgebra A Ω[A⁄R]} :
+    extDeriv R A x = 0 ↔ extDeriv R B (map (IsScalarTower.toAlgHom R A B) x) = 0 := by
+  rw [← map_toAlgHom_eq_zero_iff_of_formallySmooth (R := R) (A := A) (B := B),
+    (map (IsScalarTower.toAlgHom R A B)).map_d x]
 
 end TauCeti.KaehlerDeRham
