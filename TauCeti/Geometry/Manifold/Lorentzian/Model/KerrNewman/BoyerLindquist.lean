@@ -107,13 +107,13 @@ theorem isSymm_toBilinForm_knadsMetric : (knadsMetric M a e Λ x).toBilinForm.Is
 
 /-- **The Reissner–Nordström–(anti-)de Sitter metric.** Without rotation the Boyer–Lindquist metric
 is `-D dt² + D⁻¹ dr² + r² (dθ² + sin² θ dφ²)` with `D = 1 - 2M/r + e²/r² - Λr²/3`. -/
-theorem knadsMetric_zero_apply (hr : x 1 ≠ 0) (v w : EuclideanSpace ℝ (Fin 4)) :
+theorem knadsMetric_zero_rotation_apply (hr : x 1 ≠ 0) (v w : EuclideanSpace ℝ (Fin 4)) :
     knadsMetric M 0 e Λ x v w =
       -(1 - 2 * M / x 1 + e ^ 2 / x 1 ^ 2 - Λ * x 1 ^ 2 / 3) * (v 0 * w 0) +
         (1 - 2 * M / x 1 + e ^ 2 / x 1 ^ 2 - Λ * x 1 ^ 2 / 3)⁻¹ * (v 1 * w 1) +
         x 1 ^ 2 * (v 2 * w 2 + sin (x 2) ^ 2 * (v 3 * w 3)) := by
-  simp only [knadsMetric_apply, knadsAlpha_apply, knadsBeta_apply, knadsDeltaR_zero hr,
-    knadsXi_zero_left, knadsRhoSq_zero, knadsDeltaTheta_zero_left,
+  simp only [knadsMetric_apply, knadsAlpha_apply, knadsBeta_apply, knadsDeltaR_zero_rotation hr,
+    knadsXi_zero_left, knadsRhoSq_zero_left, knadsDeltaTheta_zero_left,
     div_mul_cancel_left₀ (pow_ne_zero 2 hr)]
   field_simp
   ring

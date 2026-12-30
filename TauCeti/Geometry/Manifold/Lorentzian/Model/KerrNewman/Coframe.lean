@@ -95,7 +95,7 @@ theorem knadsDeltaTheta_def (a Λ θ : ℝ) :
 
 @[simp] theorem knadsXi_zero_right (a : ℝ) : knadsXi a 0 = 1 := by simp [knadsXi]
 
-@[simp] theorem knadsRhoSq_zero (r θ : ℝ) : knadsRhoSq 0 r θ = r ^ 2 := by simp [knadsRhoSq]
+@[simp] theorem knadsRhoSq_zero_left (r θ : ℝ) : knadsRhoSq 0 r θ = r ^ 2 := by simp [knadsRhoSq]
 
 @[simp] theorem knadsDeltaTheta_zero_left (Λ θ : ℝ) : knadsDeltaTheta 0 Λ θ = 1 := by
   simp [knadsDeltaTheta]
@@ -105,7 +105,7 @@ theorem knadsDeltaTheta_def (a Λ θ : ℝ) :
 
 /-- Without rotation `Δ_r = r² D(r)`, with `D = 1 - 2M/r + e²/r² - Λr²/3` the coefficient of the
 Reissner–Nordström–(anti-)de Sitter metric. -/
-theorem knadsDeltaR_zero {r : ℝ} (hr : r ≠ 0) (M e Λ : ℝ) :
+theorem knadsDeltaR_zero_rotation {r : ℝ} (hr : r ≠ 0) (M e Λ : ℝ) :
     knadsDeltaR M 0 e Λ r = r ^ 2 * (1 - 2 * M / r + e ^ 2 / r ^ 2 - Λ * r ^ 2 / 3) := by
   rw [knadsDeltaR, knadsXi_zero_left]
   field_simp

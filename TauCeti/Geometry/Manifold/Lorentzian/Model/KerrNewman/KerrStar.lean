@@ -111,12 +111,12 @@ theorem kerrStarMetric_congr {y : EuclideanSpace ℝ (Fin 4)} (h1 : x 1 = y 1) (
 /-- **The Reissner–Nordström–(anti-)de Sitter metric in ingoing Eddington–Finkelstein form.**
 Without rotation the Kerr-star metric is `-D dv² + 2 dv dr + r² (dθ² + sin² θ dφ²)` with
 `D = 1 - 2M/r + e²/r² - Λr²/3`. -/
-theorem kerrStarMetric_zero_apply (hr : x 1 ≠ 0) (v w : EuclideanSpace ℝ (Fin 4)) :
+theorem kerrStarMetric_zero_rotation_apply (hr : x 1 ≠ 0) (v w : EuclideanSpace ℝ (Fin 4)) :
     kerrStarMetric M 0 e Λ x v w =
       -(1 - 2 * M / x 1 + e ^ 2 / x 1 ^ 2 - Λ * x 1 ^ 2 / 3) * (v 0 * w 0) +
         (v 0 * w 1 + v 1 * w 0) + x 1 ^ 2 * (v 2 * w 2 + sin (x 2) ^ 2 * (v 3 * w 3)) := by
-  simp only [kerrStarMetric_apply, knadsAlpha_apply, knadsBeta_apply, knadsDeltaR_zero hr,
-    knadsXi_zero_left, knadsRhoSq_zero, knadsDeltaTheta_zero_left]
+  simp only [kerrStarMetric_apply, knadsAlpha_apply, knadsBeta_apply, knadsDeltaR_zero_rotation hr,
+    knadsXi_zero_left, knadsRhoSq_zero_left, knadsDeltaTheta_zero_left]
   field_simp
   ring
 
@@ -386,7 +386,7 @@ theorem kerrStarLorentzianMetric_eq_kerrStarMetric (x : U) :
 /-! ### Horizons -/
 
 /-- The differential of the function `r` on an open set of points `(v, r, θ, φ_*)`. -/
-private theorem mvfderiv_dr (x : U) :
+private theorem mvfderiv_r (x : U) :
     mvfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (fun y : U ↦ (y : EuclideanSpace ℝ (Fin 4)) 1) x =
       EuclideanSpace.proj 1 :=
   ContinuousLinearMap.mvfderiv_comp_subtype_val
@@ -394,14 +394,14 @@ private theorem mvfderiv_dr (x : U) :
 
 /-- The gradient of the function `r` for the metric `kerrStarLorentzianMetric` has the components
 computed in `kerrStarMetric_inverse_dr`. -/
-theorem gradient_kerrStarLorentzianMetric (x : U) :
+theorem gradient_r_kerrStarLorentzianMetric (x : U) :
     (kerrStarLorentzianMetric U M a e Λ hΞ hU k).val.gradient
         (fun y : U ↦ (y : EuclideanSpace ℝ (Fin 4)) 1) x =
       (kerrStarMetric M a e Λ x).inverse (EuclideanSpace.proj 1) := by
   rw [ContMDiffNondegenerateMetric.gradient_def, ← ContMDiffNondegenerateMetric.inverse_apply,
     LorentzianMetric.val_apply, kerrStarLorentzianMetric_eq_kerrStarMetric]
   -- The tangent space at a point of `U` is the model space by definition.
-  exact congrArg (kerrStarMetric M a e Λ x).inverse (mvfderiv_dr x)
+  exact congrArg (kerrStarMetric M a e Λ x).inverse (mvfderiv_r x)
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} {S : Type*} [TopologicalSpace S] [ChartedSpace H' S]
@@ -426,13 +426,13 @@ theorem isNullHypersurface_kerrStarLorentzianMetric_iff [Nonempty S] {F : S → 
         (EuclideanSpace.proj 1)) = 0 ↔ knadsDeltaR M a e Λ r₀ = 0 := by
       rw [kerrStarMetric_inverse_dr_dr hΞ.ne' (knadsDeltaTheta_pos hΞ _).ne' hy.2,
         div_eq_zero_iff, or_iff_left hy.1, hr]
-    rw [ContMDiffNondegenerateMetric.apply_gradient_left, mvfderiv_dr,
-      gradient_kerrStarLorentzianMetric]
+    rw [ContMDiffNondegenerateMetric.apply_gradient_left, mvfderiv_r,
+      gradient_r_kerrStarLorentzianMetric]
     -- The tangent space at a point of `U` is the model space by definition.
     exact h
   have key (y : S) := (g.not_restrict_range_mfderiv_nondegenerate_iff
     (hF.mfderiv_injective one_ne_zero y) hdim' (u := u)
-    (.of_forall fun z ↦ (hr z).trans (hr y).symm) ((mvfderiv_dr (F y)).trans_ne hdr)).trans (hΔ y)
+    (.of_forall fun z ↦ (hr z).trans (hr y).symm) ((mvfderiv_r (F y)).trans_ne hdr)).trans (hΔ y)
   exact ⟨fun h ↦ (key (Classical.arbitrary S)).mp (h.not_nondegenerate _),
     fun h ↦ ⟨hF, hdim', fun y ↦ (key y).mpr h⟩⟩
 
