@@ -56,7 +56,7 @@ theorem ihom_obj_unit_eq_dual : (ihom E).obj (𝟙_ (FiniteLocallyFreeSheaf X)) 
 /-- Internal Hom from `E`, restricted to quasicoherent target sheaves. -/
 def internalHom : QuasicoherentSheaf X ⥤ QuasicoherentSheaf X :=
   (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf).lift
-    ((ObjectProperty.ι _ : QuasicoherentSheaf X ⥤ X.Modules) ⋙ ihom (C := X.Modules) E.obj)
+    (QuasicoherentSheaf.toModules X ⋙ ihom (C := X.Modules) E.obj)
     fun F ↦ by
       have : F.obj.IsQuasicoherent := F.property
       exact _root_.SheafOfModules.isQuasicoherent_ihom_of_isLocallyFree

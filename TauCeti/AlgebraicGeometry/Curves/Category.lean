@@ -88,6 +88,10 @@ abbrev of (X : Scheme.{u}) [X.Over (Spec (.of k))] [X.IsCurveOver k]
     RegularProperCurveCat k :=
   ⟨X⟩
 
+/-- The points of a regular proper curve have codimension at most one. -/
+instance (X : RegularProperCurveCat k) : Fact (∀ x : X.toScheme, Order.coheight x ≤ 1) :=
+  ⟨Scheme.IsCurveOver.coheight_le_one (k := k)⟩
+
 /-- A regular proper curve over a perfect field is smooth. -/
 instance [PerfectField k] (X : RegularProperCurveCat k) :
     SmoothOfRelativeDimension 1 (X.toScheme ↘ Spec (.of k)) :=
