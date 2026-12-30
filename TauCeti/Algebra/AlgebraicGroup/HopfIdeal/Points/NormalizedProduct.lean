@@ -59,10 +59,10 @@ open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
 
-universe u v w
+universe u v v' w
 
-variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R}
-  (I : HopfIdeal R H) (φ : H →ₐc[R] K)
+variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R}
+  {K : _root_.CommHopfAlgCat.{v'} R} (I : HopfIdeal R H) (φ : H →ₐc[R] K)
 
 /-- The pullback of functions along the multiplication `N × T → G`, `(u, s) ↦ u f(s)`, where `N` is
 the closed subgroup cut out by `I` and `f : T → G` is the homomorphism with coordinate map `φ`. It

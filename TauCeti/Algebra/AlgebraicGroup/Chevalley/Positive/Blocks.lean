@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Weight.Blocks
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 /-!
 # Weight blocks of positive and negative Chevalley points
@@ -58,11 +59,10 @@ theorem blockUnitriangular_of_mem_subsystemPoints_of_degree (degree : (Fin t.ran
     Matrix.BlockUnitriangular
       ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A)
       (orderedWeightBlock degree D.weight) := by
-  rw [D.subsystemPoints_eq_closure] at hg
-  induction hg using Subgroup.closure_induction with
-  | mem g hg =>
-    obtain ⟨γ, hγ, u, rfl⟩ := hg
-    rw [D.coe_rootSubgroupPoints,
+  have h : D.subsystemPoints S A ≤
+      (unitriangularSubgroup (orderedWeightBlock degree D.weight) A).subgroupOf (D.points A) := by
+    refine D.subsystemPoints_le_iff.mpr fun γ hγ u ↦ ?_
+    rw [Subgroup.mem_subgroupOf, mem_unitriangularSubgroup, D.coe_rootSubgroupPoints,
       ← kostantRootSubgroupParam_chevalleySystem D.representation D.lattice
         D.representation_mem_lattice D.isNilpotent_representation_rootGenerator,
       basisMatrix_kostantRootSubgroupParam]
@@ -72,13 +72,7 @@ theorem blockUnitriangular_of_mem_subsystemPoints_of_degree (degree : (Fin t.ran
         D.representation_mem_lattice D.isNilpotent_representation_rootGenerator)
       D.basis D.weight degree γ _ D.isCartanWeightVector_basis
       (t.lie_lieBasis_h_chevalleySystem ht γ) (hS γ hγ) _
-  -- The characterization also reconciles the order instances on the finite block index.
-  | one => simpa only [Subgroup.coe_one, Units.val_one, Matrix.blockUnitriangular_iff] using
-      (Matrix.blockUnitriangular_one (R := A) (b := orderedWeightBlock degree D.weight))
-  | mul g h _ _ hg hh =>
-    simpa only [Subgroup.coe_mul, Units.val_mul, Matrix.blockUnitriangular_iff] using hg.mul hh
-  | inv g _ hg =>
-    simpa only [Subgroup.coe_inv, Matrix.coe_units_inv, Matrix.blockUnitriangular_iff] using hg.inv
+  exact (mem_unitriangularSubgroup _).mp (Subgroup.mem_subgroupOf.mp (h hg))
 
 /-- Positive Chevalley points are upper unitriangular in their weight-space blocks.
 The blocks are indexed by distinct weights, not by individual basis vectors. -/

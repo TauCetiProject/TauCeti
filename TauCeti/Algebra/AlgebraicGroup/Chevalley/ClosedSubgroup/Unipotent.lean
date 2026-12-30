@@ -11,6 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 public import Mathlib.RingTheory.Smooth.StandardSmooth
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 
 /-!
@@ -45,6 +47,8 @@ points `U_degree(A)`, in which the order does not occur.
 * `TauCeti.DynkinType.ChevalleyDatum.unipotentIdeal`: the Hopf ideal of `U_degree`.
 * `TauCeti.DynkinType.ChevalleyDatum.mem_quotientPointsSubgroup_unipotentIdeal_iff`: the points of
   `U_degree` over every commutative ring, with the special cases `U⁺` and `U⁻`.
+* `TauCeti.DynkinType.ChevalleyDatum.le_unipotentIdeal_iff`: `U_degree` is the smallest closed
+  subgroup scheme through which the root subgroups of the roots of positive degree factor.
 * `TauCeti.DynkinType.ChevalleyDatum.ker_rootProductPullback`: the kernel of the pullback along the
   ordered product is `unipotentIdeal`, for every order.
 * `TauCeti.DynkinType.ChevalleyDatum.unipotentCoordinateEquiv`: the coordinate ring of `U_degree` is
@@ -149,16 +153,46 @@ theorem mem_quotientPointsSubgroup_unipotentIdeal_neg_weightDegree_iff {A : Type
   rw [mem_quotientPointsSubgroup_unipotentIdeal_iff, negativePoints_def]
   simp only [t.neg_weightDegree_root_pos_iff ht, Set.ofPred_mem_eq]
 
+/-- **The universal property of `U_degree`.** A closed subgroup scheme of `G_D` contains `U_degree`
+if and only if every root subgroup of a root of positive degree factors through it. -/
+theorem le_unipotentIdeal_iff {J : HopfIdeal ℤ D.coordinateHopfAlgebra} :
+    J ≤ D.unipotentIdeal degree ↔ ∀ γ, 0 < degree ((t.simplyConnectedRootDatum ht).root γ) →
+      J.toIdeal ≤ RingHom.ker ((D.rootSubgroupCoordinateMap γ).hom :
+        D.coordinateHopfAlgebra →+* AdditiveGroup.coordinateHopfAlgebra ℤ) := by
+  constructor
+  · intro hJ γ hγ
+    -- The coordinate map is the universal point of the root subgroup, which lies in `U_degree`.
+    have h := CommHopfAlgCat.quotientPointsSubgroup_le_of_le _ hJ _
+      ((D.mem_quotientPointsSubgroup_unipotentIdeal_iff degree
+        ((D.rootSubgroupCoordinateMap γ).hom.mapDomain (toConv (AlgHom.id ℤ _)))).mpr <| by
+          rw [mulEquiv_mapDomain_rootSubgroupCoordinateMap]
+          exact D.rootSubgroupPoints_mem_subsystemPoints _ hγ _)
+    rwa [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, BialgHom.mapDomain_apply,
+      ofConv_toConv, ofConv_toConv, AlgHom.id_comp] at h
+  · intro hJ
+    refine (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A g hg ↦ ?_
+    have h : D.subsystemPoints {γ | 0 < degree ((t.simplyConnectedRootDatum ht).root γ)} A ≤
+        (CommHopfAlgCat.quotientPointsSubgroup D.coordinateHopfAlgebra J A).comap
+          ((D.pointsPresentation A).mulEquiv (A := A)).symm.toMonoidHom := by
+      refine D.subsystemPoints_le_iff.mpr fun γ hγ u ↦ ?_
+      obtain ⟨q, rfl⟩ := (AdditiveGroup.gaPointsMulEquiv (R := ℤ) (A := A)).surjective u
+      rw [Subgroup.mem_comap, ← mulEquiv_mapDomain_rootSubgroupCoordinateMap,
+        MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
+        CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+      intro x hx
+      have hx' : (D.rootSubgroupCoordinateMap γ).hom x = 0 := by
+        simpa using hJ γ hγ (HopfIdeal.mem_toIdeal.mpr hx)
+      rw [BialgHom.mapDomain_apply_apply, hx', map_zero]
+    simpa using h ((D.mem_quotientPointsSubgroup_unipotentIdeal_iff degree g).mp hg)
+
 /-- The unipotent subgroup scheme depends only on the set of roots of positive degree: more such
 roots give a larger subgroup scheme, hence a smaller Hopf ideal. -/
 theorem unipotentIdeal_le_of_forall_pos_imp {degree degree' : (Fin t.rank → ℤ) →+ ℚ}
     (h : ∀ γ, 0 < degree' ((t.simplyConnectedRootDatum ht).root γ) →
       0 < degree ((t.simplyConnectedRootDatum ht).root γ)) :
     D.unipotentIdeal degree ≤ D.unipotentIdeal degree' :=
-  (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A g hg ↦
-    (D.mem_quotientPointsSubgroup_unipotentIdeal_iff degree g).mpr <|
-      D.subsystemPoints_mono (fun γ ↦ h γ) A
-        ((D.mem_quotientPointsSubgroup_unipotentIdeal_iff degree' g).mp hg)
+  (D.le_unipotentIdeal_iff degree').mpr fun γ hγ ↦
+    (D.le_unipotentIdeal_iff degree).mp le_rfl γ (h γ hγ)
 
 variable {l : List (Fin t.numRoots)} (hl : l.Nodup)
   (hmem : ∀ γ, γ ∈ l ↔ 0 < degree ((t.simplyConnectedRootDatum ht).root γ))
@@ -192,14 +226,22 @@ theorem unipotentCoordinateEquiv_mk (x : D.coordinateHopfAlgebra) :
       D.rootProductPullback l x :=
   TauCeti.Ideal.quotientAlgEquivOfKerEq_mk _ _ x
 
+/-- The coordinates on `U_degree`, as an isomorphism of schemes over `ℤ`. Both sides are by
+definition the spectrum of a `ℤ`-algebra, with its structure morphism. -/
+private def unipotentSpecIso : (Spec (.of (MvPolynomial {γ // γ ∈ l} ℤ))).asOver (Spec (.of ℤ)) ≅
+    (CommHopfAlgCat.quotientSpec D.coordinateHopfAlgebra (D.unipotentIdeal degree)).X :=
+  (TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv (D.unipotentCoordinateEquiv degree hl hmem)).symm
+
+private theorem unipotentSpecIso_hom_left : (D.unipotentSpecIso degree hl hmem).hom.left =
+    Spec.map (CommRingCat.ofHom (D.unipotentCoordinateEquiv degree hl hmem).toRingHom) :=
+  TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv_inv_left _
+
 /-- **Ordered multiplication is an isomorphism of schemes onto the unipotent subgroup scheme**, for
 every enumeration `l` of the roots of positive degree. The target does not depend on `l`. -/
 def rootProductIso : t.rootProductParameters l ≅
     (CommHopfAlgCat.quotientSpec D.coordinateHopfAlgebra (D.unipotentIdeal degree)).X :=
   (asIso (t.rootProductParametersPoint l)).symm ≪≫
-    Over.isoMk (Scheme.Spec.mapIso
-      (D.unipotentCoordinateEquiv degree hl hmem).toRingEquiv.toCommRingCatIso.op)
-      (specZIsTerminal.hom_ext _ _)
+    D.unipotentSpecIso degree hl hmem
 
 /-- The isomorphism onto the unipotent subgroup scheme, followed by the inclusion into `G_D`, is
 ordered multiplication of the root subgroups. -/
@@ -208,15 +250,15 @@ theorem rootProductIso_hom_comp_quotientSpecι :
     (D.rootProductIso degree hl hmem).hom ≫
       (CommHopfAlgCat.quotientSpecι D.coordinateHopfAlgebra (D.unipotentIdeal degree)).hom.hom =
         D.rootProduct l := by
-  rw [← cancel_epi (t.rootProductParametersPoint l), rootProductIso, Iso.trans_hom, Iso.symm_hom,
-    asIso_inv, Category.assoc, IsIso.hom_inv_id_assoc]
-  apply Over.OverMorphism.ext
-  rw [← spec_map_rootProductPullback, CommHopfAlgCat.quotientSpecι_hom_hom]
   have h : (D.rootProductPullback l).toRingHom =
       ((D.unipotentCoordinateEquiv degree hl hmem).toRingEquiv.toRingHom).comp
         (Ideal.Quotient.mkₐ ℤ (D.unipotentIdeal degree).toIdeal).toRingHom :=
     RingHom.ext fun x ↦ (D.unipotentCoordinateEquiv_mk degree hl hmem x).symm
-  rw [h, CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
+  rw [← cancel_epi (t.rootProductParametersPoint l), rootProductIso, Iso.trans_hom, Iso.symm_hom,
+    asIso_inv, Category.assoc, IsIso.hom_inv_id_assoc]
+  apply Over.OverMorphism.ext
+  rw [← spec_map_rootProductPullback, h, CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc,
+    Over.comp_left, unipotentSpecIso_hom_left, CommHopfAlgCat.quotientSpecι_hom_hom]
   -- `D.groupScheme` is by definition the spectrum of its coordinate ring.
   exact congrArg (Spec.map _ ≫ ·) (Category.comp_id _).symm
 
