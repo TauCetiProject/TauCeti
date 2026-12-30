@@ -101,16 +101,18 @@ private theorem exists_tendsto_outerIntegral_of_dense {Ωn : ℕ → Type*}
   simp only [Real.dist_eq] at htri ⊢
   linarith
 
-/-- Under asymptotic measurability, the pointwise limit of outer integrals is linear on
-`E →ᵇ ℝ`. -/
-private noncomputable def limitLinearMap {Ωn : ℕ → Type*} [∀ n, MeasurableSpace (Ωn n)]
-    {μ : ∀ n, Measure (Ωn n)} [∀ n, IsProbabilityMeasure (μ n)] {X : ∀ n, Ωn n → E}
-    {φ : ℕ → ℕ} (hφ : StrictMono φ)
+/-- Under asymptotic measurability, a pointwise limit of outer integrals is realized by a linear
+functional `L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ`. -/
+private theorem exists_linearMap_of_tendsto_outerIntegral {Ωn : ℕ → Type*}
+    [∀ n, MeasurableSpace (Ωn n)] {μ : ∀ n, Measure (Ωn n)} [∀ n, IsProbabilityMeasure (μ n)]
+    {X : ∀ n, Ωn n → E} {φ : ℕ → ℕ} (hφ : StrictMono φ)
     (hmeas : ∀ f : E →ᵇ ℝ, Tendsto (fun n ↦ outerIntegral (μ n) (fun ω ↦ f (X n ω)) -
       innerIntegral (μ n) (fun ω ↦ f (X n ω))) atTop (𝓝 0))
     (l : (E →ᵇ ℝ) → ℝ)
     (hl : ∀ f : E →ᵇ ℝ, Tendsto (fun j ↦ outerIntegral (μ (φ j)) (fun ω ↦ f (X (φ j) ω)))
-      atTop (𝓝 (l f))) : (E →ᵇ ℝ) →ₗ[ℝ] ℝ := by
+      atTop (𝓝 (l f))) :
+    ∃ L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ, ∀ f : E →ᵇ ℝ,
+      Tendsto (fun j ↦ outerIntegral (μ (φ j)) (fun ω ↦ f (X (φ j) ω))) atTop (𝓝 (L f)) := by
   have hl_neg (f : E →ᵇ ℝ) : l (-f) = -l f := by
     have hinner : Tendsto (fun j ↦ innerIntegral (μ (φ j)) (fun ω ↦ f (X (φ j) ω)))
         atTop (𝓝 (l f)) := by
@@ -120,11 +122,12 @@ private noncomputable def limitLinearMap {Ωn : ℕ → Type*} [∀ n, Measurabl
       simpa [innerIntegral_def, Pi.neg_def] using hinner.neg
     exact tendsto_nhds_unique (hl (-f)) hneg
   have hl_add_le (f g : E →ᵇ ℝ) : l (f + g) ≤ l f + l g :=
-    le_of_tendsto_of_tendsto (hl (f + g)) ((hl f).add (hl g)) <| .of_forall fun j ↦
-      outerIntegral_add_le (f.exists_comp_le (μ (φ j)) (X (φ j)))
-        (g.exists_comp_le (μ (φ j)) (X (φ j)))
-        ⟨_, integrable_const _, ae_of_all _ fun ω ↦ f.neg_norm_le_apply (X (φ j) ω)⟩
-        ⟨_, integrable_const _, ae_of_all _ fun ω ↦ g.neg_norm_le_apply (X (φ j) ω)⟩
+    le_of_tendsto_of_tendsto (hl (f + g)) ((hl f).add (hl g)) <| .of_forall fun j ↦ by
+      simpa only [FunLike.coe_add, Pi.add_apply, Pi.add_def] using
+        outerIntegral_add_le (f.exists_comp_le (μ (φ j)) (X (φ j)))
+          (g.exists_comp_le (μ (φ j)) (X (φ j)))
+          ⟨_, integrable_const _, ae_of_all _ fun ω ↦ f.neg_norm_le_apply (X (φ j) ω)⟩
+          ⟨_, integrable_const _, ae_of_all _ fun ω ↦ g.neg_norm_le_apply (X (φ j) ω)⟩
   have hl_smul_nonneg {c : ℝ} (hc : 0 ≤ c) (f : E →ᵇ ℝ) : l (c • f) = c * l f := by
     have h := (hl f).const_mul c
     have h' : (fun j ↦ c * outerIntegral (μ (φ j)) (fun ω ↦ f (X (φ j) ω))) =
@@ -134,7 +137,7 @@ private noncomputable def limitLinearMap {Ωn : ℕ → Type*} [∀ n, Measurabl
       simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     rw [h'] at h
     exact tendsto_nhds_unique (hl (c • f)) h
-  exact
+  refine ⟨
     { toFun := l
       map_add' f g := le_antisymm (hl_add_le f g) <| by
         have := hl_add_le (-f) (-g)
@@ -146,7 +149,8 @@ private noncomputable def limitLinearMap {Ωn : ℕ → Type*} [∀ n, Measurabl
         · exact hl_smul_nonneg hc f
         · have heq : c • f = (-c) • (-f) := by ext x; simp
           rw [heq, hl_smul_nonneg (neg_nonneg.2 hc), hl_neg]
-          ring }
+          ring },
+    fun f ↦ by simpa only [LinearMap.coe_mk, AddHom.coe_mk] using hl f⟩
 
 /-- Extracting a subsequence along which `outerIntegral (μ (φ j)) (f ∘ X (φ j))` converges for
 every `f : E →ᵇ ℝ` to a tight positive linear functional `L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ`. -/
@@ -172,8 +176,8 @@ private theorem exists_linearMap_tendsto_outerIntegral {Ωn : ℕ → Type*}
   choose l hl using fun f : E →ᵇ ℝ ↦
     exists_tendsto_outerIntegral_of_dense hK_comp hK_ne hK_tail hℱ_approx hφ
       (fun g hg ↦ let ⟨c, _, hc⟩ := hφ_lim g hg; ⟨c, hc⟩) f
-  let L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ := limitLinearMap hφ hmeas l hl
-  refine ⟨φ, hφ, L, hl, fun f hf ↦ ge_of_tendsto' (hl f) fun j ↦
+  obtain ⟨L, hL⟩ := exists_linearMap_of_tendsto_outerIntegral hφ hmeas l hl
+  refine ⟨φ, hφ, L, hL, fun f hf ↦ ge_of_tendsto' (hL f) fun j ↦
       outerIntegral_nonneg (ae_of_all _ fun ω ↦ hf (X (φ j) ω)), fun ε hε ↦ ?_⟩
   obtain ⟨Kε, hKε_comp, hKε_ne, hKε_tail⟩ := isAsymptoticallyTight_iff.1 htight ε hε
   refine ⟨Kε, hKε_comp, fun f hf hf1 hfK ↦ le_of_forall_pos_le_add fun η hη ↦ ?_⟩
@@ -190,7 +194,7 @@ private theorem exists_linearMap_tendsto_outerIntegral {Ωn : ℕ → Type*}
     have hmul : ‖f‖ * (μ (φ j)).real {ω | δ ≤ Metric.infDist (X (φ j) ω) Kε} ≤ ε :=
       (mul_le_mul hfn hj measureReal_nonneg zero_le_one).trans (by simp)
     linarith
-  exact le_of_tendsto (hl f) hev
+  exact le_of_tendsto (hL f) hev
 
 end Helpers
 

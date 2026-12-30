@@ -845,7 +845,9 @@ theorem _root_.IsCompact.exists_pos_abs_outerIntegral_sub_le {E : Type*} [Pseudo
     (b := ‖f - g‖) (norm_nonneg _) (S := {ω | δ ≤ Metric.infDist (Y ω) K}) fun ω ↦ by
       by_cases hω : δ ≤ Metric.infDist (Y ω) K
       · rw [indicator_of_mem hω, Pi.one_apply, mul_one]
-        have hle : |f (Y ω) - g (Y ω)| ≤ ‖f - g‖ := (f - g).norm_coe_le_norm (Y ω)
+        have hle : |f (Y ω) - g (Y ω)| ≤ ‖f - g‖ := by
+          simpa only [Real.norm_eq_abs, FunLike.coe_sub, Pi.sub_apply] using
+            (f - g).norm_coe_le_norm (Y ω)
         linarith
       · rw [indicator_of_notMem hω, mul_zero, add_zero]
         have hmem : Y ω ∈ Metric.thickening δ K :=

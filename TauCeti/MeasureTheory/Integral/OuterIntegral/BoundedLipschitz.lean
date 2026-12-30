@@ -7,9 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.Topology.MetricSpace.Completion
-import TauCeti.MeasureTheory.Measure.Tight.Completion
 import TauCeti.MeasureTheory.Measure.Tight.Law
 import TauCeti.Topology.ContinuousMap.Bounded.Lipschitz.Basic
 
@@ -28,13 +28,15 @@ of both outer and inner integrals and hence asymptotic measurability
 (`TauCeti.TendstoInOuterDistribution.tendsto_outerIntegral_sub_innerIntegral`).
 
 For the forward direction, `E` is mapped isometrically into its completion `Completion E`, where
-separable concentration gives nonempty compact subsets of `Completion E` with arbitrarily small
-preimage complement under `L`
-(`TopologicalSpace.IsSeparable.exists_isCompact_nonempty_completion_preimage_compl_lt`).
-Extending each `f ∈ BL₁` to `Completion E` and applying the Arzelà–Ascoli theorem on such a
+`TauCeti.TendstoInOuterDistribution.comp`,
+`MeasureTheory.AEStronglyMeasurable.isTightMeasureSet_map`, and
+`TauCeti.TendstoInOuterDistribution.isAsymptoticallyTight` produce nonempty compact subsets of
+`Completion E` with asymptotically small tails, while
+`TauCeti.TendstoInOuterDistribution.measure_le_of_eventually_measureReal_le` controls the limit
+tail. Extending each `f ∈ BL₁` to `Completion E` and applying the Arzelà–Ascoli theorem on such a
 compact set produces a finite uniform approximation of `BL₁`
-(`IsCompact.exists_finset_approx_completion_extension`), and the closed-set portmanteau theorem
-controls the remaining tail via `LipschitzWith.dist_le_of_completion_extension`.
+(`IsCompact.exists_finset_approx_completion_extension`), and
+`LipschitzWith.dist_le_of_completion_extension` combines the compact and tail estimates.
 
 ## Main results
 
@@ -164,7 +166,7 @@ private theorem abs_outerIntegral_sub_le_of_completion_approx {Ω' : Type*} [Mea
     {f g : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f}}
     (hfg : ∀ y ∈ K, dist (UniformSpace.Completion.extension f.val y)
       (UniformSpace.Completion.extension g.val y) < η)
-    (hρC : ρ.real (Z ⁻¹' {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}) ≤ δ) :
+    (hρC : ρ.real {ω | η ≤ Metric.infDist (Z ω : UniformSpace.Completion E) K} ≤ δ) :
     |outerIntegral ρ (fun ω ↦ f.val (Z ω)) - outerIntegral ρ (fun ω ↦ g.val (Z ω))| ≤
       3 * η + 2 * δ := by
   have hnorm : ‖f.val - g.val‖ ≤ 2 :=
@@ -179,9 +181,9 @@ private theorem abs_outerIntegral_sub_le_of_completion_approx {Ω' : Type*} [Mea
     (a := 3 * η) (b := ‖f.val - g.val‖) (norm_nonneg _)
     (S := Z ⁻¹' {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}) fun ω ↦ by
       simpa only [← Set.indicator_comp_right, Function.comp_apply, Pi.one_comp] using hpt (Z ω)
-  simp only [probReal_univ, mul_one] at hb
+  simp only [probReal_univ, mul_one, Set.preimage_ofPred_eq] at hb
   have hmul : ‖f.val - g.val‖ *
-      ρ.real (Z ⁻¹' {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}) ≤ 2 * δ :=
+      ρ.real {ω | η ≤ Metric.infDist (Z ω : UniformSpace.Completion E) K} ≤ 2 * δ :=
     mul_le_mul hnorm hρC measureReal_nonneg zero_le_two
   linarith
 
@@ -193,7 +195,7 @@ private theorem abs_outerIntegral_sub_integral_le_of_approx {Ω₀ : Type*} [Mea
     {f g : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f}}
     (hfg : ∀ y ∈ K, dist (UniformSpace.Completion.extension f.val y)
       (UniformSpace.Completion.extension g.val y) < η)
-    (hνC : ν.real (Y ⁻¹' {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}) ≤ δ)
+    (hνC : ν.real {ω | η ≤ Metric.infDist (Y ω : UniformSpace.Completion E) K} ≤ δ)
     (hLC : L.real {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K} ≤ δ)
     (hg : |outerIntegral ν (fun ω ↦ g.val (Y ω)) - ∫ x, g.val x ∂L| < η) :
     |outerIntegral ν (fun ω ↦ f.val (Y ω)) - ∫ x, f.val x ∂L| ≤ 7 * η + 4 * δ := by
@@ -201,7 +203,8 @@ private theorem abs_outerIntegral_sub_integral_le_of_approx {Ω₀ : Type*} [Mea
   have hint : |∫ x, f.val x ∂L - ∫ x, g.val x ∂L| ≤ 3 * η + 2 * δ := by
     rw [← outerIntegral_eq_integral_of_measurable f.val.continuous.measurable (f.val.integrable L),
       ← outerIntegral_eq_integral_of_measurable g.val.continuous.measurable (g.val.integrable L)]
-    exact abs_outerIntegral_sub_le_of_completion_approx (Z := id) hKne hfg hLC
+    exact abs_outerIntegral_sub_le_of_completion_approx (Z := id) hKne hfg
+      (by simpa only [id_eq] using hLC)
   have htri := dist_triangle4_right (outerIntegral ν (fun ω ↦ f.val (Y ω))) (∫ x, f.val x ∂L)
     (outerIntegral ν (fun ω ↦ g.val (Y ω))) (∫ x, g.val x ∂L)
   simp only [Real.dist_eq] at htri
@@ -227,35 +230,44 @@ theorem TendstoInOuterDistribution.tendsto_iSup_boundedLipschitz
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
   have := h.isProbabilityMeasure
+  have : Nonempty (UniformSpace.Completion E) := (nonempty_of_isProbabilityMeasure L).map (↑)
+  borelize (UniformSpace.Completion E)
+  obtain ⟨S, hS_sep, hSL⟩ := hsep
+  have hμcl : L (closure S)ᶜ = 0 :=
+    (prob_compl_eq_zero_iff isClosed_closure.measurableSet).2 <| le_antisymm prob_le_one
+      (by rw [← measure_univ (μ := L), ← hSL]; exact measure_mono subset_closure)
+  have htight : IsTightMeasureSet {L.map ((↑) : E → UniformSpace.Completion E)} :=
+    ((UniformSpace.Completion.continuous_coe E).comp_aestronglyMeasurable
+      (aestronglyMeasurable_id_of_isSeparable hS_sep.closure hμcl)).isTightMeasureSet_map
+  have hat := (h.comp (UniformSpace.Completion.continuous_coe E)).isAsymptoticallyTight htight
   rw [Metric.tendsto_nhds]
   intro ε hε
   let η : ℝ := ε / 15
   let δ : ℝ := ε / 9
   have hη : 0 < η := by positivity
   have hδ : 0 < δ := by positivity
-  obtain ⟨S, hS_sep, hSL⟩ := hsep
-  have : Nonempty E := nonempty_of_isProbabilityMeasure L
-  obtain ⟨K, hK_comp, hK_ne, hKL⟩ :=
-    hS_sep.exists_isCompact_nonempty_completion_preimage_compl_lt hSL (ENNReal.ofReal_pos.2 hδ)
+  obtain ⟨K, hK_comp, hK_ne, hK_tail⟩ := isAsymptoticallyTight_iff.1 hat δ hδ
   obtain ⟨F, hF⟩ := hK_comp.exists_finset_approx_completion_extension (F := ℝ) 1 1 hη
-  let C : Set E := {x : E | η ≤ Metric.infDist (x : UniformSpace.Completion E) K}
-  have hC_closed : IsClosed C :=
-    isClosed_le continuous_const
-      ((Metric.continuous_infDist_pt K).comp (UniformSpace.Completion.continuous_coe E))
-  have hC_sub : C ⊆ ((↑) : E → UniformSpace.Completion E) ⁻¹' Kᶜ := fun x hx hmem ↦
-    (Metric.infDist_zero_of_mem hmem ▸ hx : η ≤ 0).not_gt hη
-  have hLC_lt : L C < ENNReal.ofReal δ := (measure_mono hC_sub).trans_lt hKL
-  have hLC_real : L.real C ≤ δ := ENNReal.toReal_le_of_le_ofReal hδ.le hLC_lt.le
-  have hev_C : ∀ᶠ i in l, (μ i).real (X i ⁻¹' C) ≤ δ := by
-    filter_upwards [eventually_lt_of_limsup_lt
-      ((h.limsup_measure_preimage_le hC_closed).trans_lt hLC_lt)] with i hi
-    exact ENNReal.toReal_le_of_le_ofReal hδ.le hi.le
+  have hLC_real : L.real {x : E | η ≤ Metric.infDist (x : UniformSpace.Completion E) K} ≤ δ := by
+    have hG_open : IsOpen {x : E | η / 2 < Metric.infDist (x : UniformSpace.Completion E) K} :=
+      isOpen_lt continuous_const
+        ((Metric.continuous_infDist_pt K).comp (UniformSpace.Completion.continuous_coe E))
+    have hLG : L {x : E | η / 2 < Metric.infDist (x : UniformSpace.Completion E) K} ≤
+        ENNReal.ofReal δ :=
+      h.measure_le_of_eventually_measureReal_le hG_open <| by
+        filter_upwards [hK_tail (η / 2) (half_pos hη)] with i hi
+        have hsub : X i ⁻¹' {x : E | η / 2 < Metric.infDist (x : UniformSpace.Completion E) K} ⊆
+            {ω | η / 2 ≤ Metric.infDist (X i ω : UniformSpace.Completion E) K} :=
+          fun _ hω ↦ Set.mem_ofPred.2 (le_of_lt (Set.mem_ofPred.1 (Set.mem_preimage.1 hω)))
+        exact (measureReal_mono hsub (measure_ne_top _ _)).trans hi
+    exact ENNReal.toReal_le_of_le_ofReal hδ.le <|
+      (measure_mono fun x hx ↦ (half_lt_self hη).trans_le hx).trans hLG
   have hev_F : ∀ᶠ i in l, ∀ g ∈ F,
       |outerIntegral (μ i) (fun ω ↦ g.val (X i ω)) - ∫ x, g.val x ∂L| < η :=
     (Filter.eventually_all_finset F).2 fun g _ ↦ by
       simpa [Real.dist_eq] using
         Metric.tendsto_nhds.1 (tendstoInOuterDistribution_iff.1 h g.val) η hη
-  filter_upwards [hev_C, hev_F] with i hiC hiF
+  filter_upwards [hK_tail η hη, hev_F] with i hiC hiF
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (Real.iSup_nonneg fun _ ↦ abs_nonneg _)]
   refine (Real.iSup_le (a := 7 * η + 4 * δ) (fun f ↦ ?_) (by positivity)).trans_lt
     (by dsimp only [η, δ]; linarith)
