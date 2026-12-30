@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Lie.Distribution.EnvelopingAlgebra
 public import TauCeti.Geometry.Lie.Distribution.HaarDensity
 public import TauCeti.RepresentationTheory.Continuous.Representative
 public import TauCeti.RepresentationTheory.GFinite
+import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.RepresentationTheory.BaseChange
+import TauCeti.RepresentationTheory.Tensor.GFinite
 
 /-!
 # The archimedean Hecke algebra
@@ -131,20 +134,25 @@ section EnvelopingAlgebra
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-- The complex span of the derivatives at the identity, as the range of a linear map on the
-finite-dimensional space `ℂ ⊗ 𝔤`. -/
-private def lieRange (I : ModelWithCorners ℝ E H) (G : Type*) [TopologicalSpace G]
-    [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [SigmaCompactSpace G] :
-    Submodule ℂ (LieDistribution I G) :=
-  LinearMap.range ((ofLieAlgebra (I := I) (G := G)).liftBaseChange ℂ).toLinearMap
-
-private theorem ofLieAlgebra_mem_lieRange (X : GroupLieAlgebra I G) :
-    ofLieAlgebra X ∈ lieRange I G :=
-  ⟨1 ⊗ₜ X, by simp⟩
-
-private theorem lieRange_fg : (lieRange I G).FG := by
+/-- Let `B x T` be bilinear in `x ∈ ℂ ⊗ 𝔤` and the distribution `T`, and covariant for the adjoint
+action of `K` and a representation `ρ` of `K` on the distributions. If `T` is `K`-finite, then so is
+`B x T`, because `x ⊗ T` is and `B` intertwines the actions. -/
+private theorem isGFinite_apply_of_covariant {K : Subgroup G}
+    {ρ : Representation ℂ K (LieDistribution I G)}
+    (B : ℂ ⊗[ℝ] GroupLieAlgebra I G →ₗ[ℂ] LieDistribution I G →ₗ[ℂ] LieDistribution I G)
+    (hB : ∀ (k : K) (X : GroupLieAlgebra I G) (T : LieDistribution I G), ρ k (B (1 ⊗ₜ X) T) =
+      B (1 ⊗ₜ Lie.adjointContinuousLinearMap (I := I) (k : G) X) (ρ k T))
+    {T : LieDistribution I G} (hT : ρ.IsGFinite T) (x : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
+    ρ.IsGFinite (B x T) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  exact Submodule.fg_range _
+  let Ad : Representation ℂ K (ℂ ⊗[ℝ] GroupLieAlgebra I G) :=
+    (Representation.baseChange ℂ (Lie.adjointRepresentation ℝ I G)).comp K.subtype
+  let f : Representation.IntertwiningMap (Ad.tprod ρ) ρ :=
+    { toLinearMap := TensorProduct.lift B
+      isIntertwining' := fun k ↦ by
+        ext X S φ
+        simp [Ad, hB, -Lie.adjointContinuousLinearMap_apply] }
+  simpa [f] using ((Representation.IsGFinite.of_finiteDimensional (ρ := Ad) x).tmul hT).map f
 
 omit [CompactSpace K] in
 private theorem supportedOn_ofLieAlgebra (X : GroupLieAlgebra I G) :
@@ -158,20 +166,11 @@ private theorem ofLieAlgebra_mul_mem (X : GroupLieAlgebra I G) {T : LieDistribut
   refine mem_archimedeanHeckeAlgebra_iff.2
     ⟨mul_mem_supportedOn_subgroup (supportedOn_ofLieAlgebra X) hs, ?_,
       isGFinite_rightTranslation_mul hr _⟩
-  -- By `δ_k * X = Ad(k) X * δ_k`, the translates lie in the product of `𝔤` and the span of those
-  -- of `T`.
-  have : FiniteDimensional ℂ (lieRange I G * Submodule.span ℂ
-      (range fun k : K ↦ (leftTranslation I G).comp K.subtype k T) : Submodule ℂ _) :=
-    Module.Finite.of_fg (lieRange_fg.mul
-      (Module.Finite.iff_fg.1 ((Representation.isGFinite_iff _ T).1 hl)))
-  refine .of_forall_apply_mem (W := lieRange I G * Submodule.span ℂ
-    (range fun k : K ↦ (leftTranslation I G).comp K.subtype k T)) fun k ↦ ?_
-  have h : (leftTranslation I G).comp K.subtype k (ofLieAlgebra X * T) =
-      ofLieAlgebra (Lie.adjointContinuousLinearMap (I := I) (k : G) X) *
-        (leftTranslation I G).comp K.subtype k T := by
-    simp [← mul_assoc, delta_mul_ofLieAlgebra]
-  rw [h]
-  exact Submodule.mul_mem_mul (ofLieAlgebra_mem_lieRange _) (Submodule.subset_span ⟨k, rfl⟩)
+  -- Left multiplication by `𝔤` is covariant because `δ_k * X = Ad(k) X * δ_k`.
+  simpa using isGFinite_apply_of_covariant
+    (LinearMap.mul ℂ (LieDistribution I G) ∘ₗ (ofLieAlgebra.liftBaseChange ℂ).toLinearMap)
+    (fun k X T ↦ by
+      simp [← mul_assoc, delta_mul_ofLieAlgebra, -Lie.adjointContinuousLinearMap_apply]) hl (1 ⊗ₜ X)
 
 private theorem mul_ofLieAlgebra_mem (X : GroupLieAlgebra I G) {T : LieDistribution I G}
     (hT : T ∈ archimedeanHeckeAlgebra I K) :
@@ -180,22 +179,13 @@ private theorem mul_ofLieAlgebra_mem (X : GroupLieAlgebra I G) {T : LieDistribut
   refine mem_archimedeanHeckeAlgebra_iff.2
     ⟨mul_mem_supportedOn_subgroup hs (supportedOn_ofLieAlgebra X),
       isGFinite_leftTranslation_mul hl _, ?_⟩
-  have : FiniteDimensional ℂ (Submodule.span ℂ
-      (range fun k : K ↦ (rightTranslation I G).comp K.subtype k T) * lieRange I G :
-        Submodule ℂ _) :=
-    Module.Finite.of_fg ((Module.Finite.iff_fg.1
-      ((Representation.isGFinite_iff _ T).1 hr)).mul lieRange_fg)
-  refine .of_forall_apply_mem (W := Submodule.span ℂ
-    (range fun k : K ↦ (rightTranslation I G).comp K.subtype k T) * lieRange I G) fun k ↦ ?_
-  have h : (rightTranslation I G).comp K.subtype k (T * ofLieAlgebra X) =
-      (rightTranslation I G).comp K.subtype k T *
-        ofLieAlgebra (Lie.adjointContinuousLinearMap (I := I) (k : G) X) := by
-    have hk : ofLieAlgebra X * delta (k : G)⁻¹ = delta (k : G)⁻¹ *
-        ofLieAlgebra (Lie.adjointContinuousLinearMap (I := I) (k : G) X) := by
-      rw [delta_mul_ofLieAlgebra, Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap]
-    simp [mul_assoc, hk]
-  rw [h]
-  exact Submodule.mul_mem_mul (Submodule.subset_span ⟨k, rfl⟩) (ofLieAlgebra_mem_lieRange _)
+  -- Right multiplication by `𝔤` is covariant because `X * δ_{k⁻¹} = δ_{k⁻¹} * Ad(k) X`.
+  have h (k : K) (X : GroupLieAlgebra I G) : ofLieAlgebra X * delta (k : G)⁻¹ =
+      delta (k : G)⁻¹ * ofLieAlgebra (Lie.adjointContinuousLinearMap (I := I) (k : G) X) := by
+    rw [delta_mul_ofLieAlgebra, Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap]
+  simpa using isGFinite_apply_of_covariant
+    ((LinearMap.mul ℂ (LieDistribution I G)).flip ∘ₗ (ofLieAlgebra.liftBaseChange ℂ).toLinearMap)
+    (fun k X T ↦ by simp [mul_assoc, h, -Lie.adjointContinuousLinearMap_apply]) hr (1 ⊗ₜ X)
 
 /-- The Hecke algebra is stable under multiplication by the enveloping algebra on the left. -/
 theorem ofEnvelopingAlgebra_mul_mem_archimedeanHeckeAlgebra

@@ -10,12 +10,12 @@ public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complex
+import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.FunctionalFamily
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
@@ -101,9 +101,9 @@ theorem ext {S T : LieDistribution I G} (h : ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ
 is meant for closed sets `A`. -/
 def supportedOn (A : Set G) : Submodule ℂ (LieDistribution I G) where
   carrier := {T | IsVanishingOn T Aᶜ}
-  zero_mem' _ _ := rfl
-  add_mem' hS hT f hf := by rw [WithConv.ofConv_add, add_apply, hS f hf, hT f hf, add_zero]
-  smul_mem' c T hT f hf := by rw [WithConv.ofConv_smul, smul_apply, hT f hf, smul_zero]
+  zero_mem' := by simpa using IsVanishingOn.zero
+  add_mem' hS hT := by simpa using IsVanishingOn.add hS hT
+  smul_mem' c _ hT := by simpa using IsVanishingOn.smul c hT
 
 /-- `T` is supported on `A` when it vanishes on the complement of `A`, in Mathlib's sense. -/
 theorem mem_supportedOn_iff {A : Set G} {T : LieDistribution I G} :
