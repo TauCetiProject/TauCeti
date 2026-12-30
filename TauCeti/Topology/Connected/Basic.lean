@@ -50,6 +50,8 @@ chooses one of its points.
 
 An open set is not preconnected exactly when it is the union of two disjoint nonempty open sets
 (`IsOpen.not_isPreconnected_iff`), as for clopen sets in Mathlib.
+Likewise a closed set is preconnected exactly when it is not the union of two disjoint nonempty
+closed sets (`IsClosed.isPreconnected_iff_forall_disjoint`).
 In a normal space two disjoint open sets can cover a closed set that fails to be preconnected
 while each meeting it (`IsClosed.exists_isOpen_disjoint_of_not_isPreconnected`).
 
@@ -296,6 +298,21 @@ theorem IsOpen.not_isPreconnected_iff {s : Set α} (hs : IsOpen s) :
   · rintro ⟨a, b, ha, hb, ⟨x, hx⟩, ⟨y, hy⟩, hab, rfl⟩ h
     obtain ⟨z, -, hza, hzb⟩ := h a b ha hb subset_rfl ⟨x, Or.inl hx, hx⟩ ⟨y, Or.inr hy, hy⟩
     exact disjoint_left.1 hab hza hzb
+
+/-- A closed set is preconnected if and only if it is not the union of two disjoint nonempty
+closed sets. -/
+theorem IsClosed.isPreconnected_iff_forall_disjoint {s : Set α} (hs : IsClosed s) :
+    IsPreconnected s ↔ ∀ c d : Set α, IsClosed c → IsClosed d → Disjoint c d → c ∪ d = s →
+      c.Nonempty → d.Nonempty → False := by
+  rw [isPreconnected_closed_iff]
+  refine ⟨?_, fun H u v hu hv huv hsu hsv ↦ ?_⟩
+  · rintro h c d hc hd hcd rfl ⟨x, hx⟩ ⟨y, hy⟩
+    obtain ⟨z, -, hzc, hzd⟩ := h c d hc hd subset_rfl ⟨x, Or.inl hx, hx⟩ ⟨y, Or.inr hy, hy⟩
+    exact disjoint_left.1 hcd hzc hzd
+  · by_contra hne
+    refine H (s ∩ u) (s ∩ v) (hs.inter hu) (hs.inter hv) ?_ ?_ hsu hsv
+    · rwa [disjoint_iff_inter_eq_empty, ← inter_inter_distrib_left, ← not_nonempty_iff_eq_empty]
+    · rw [← inter_union_distrib_left, inter_eq_left.2 huv]
 
 /-- In a normal space a closed set that is not preconnected admits a cover by two disjoint
 open sets, each meeting it. -/

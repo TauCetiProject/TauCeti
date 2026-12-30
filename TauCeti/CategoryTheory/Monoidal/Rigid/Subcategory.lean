@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
 # Duality in full monoidal subcategories
@@ -20,10 +22,17 @@ satisfy a monoidal property remain dual to one another after imposing that prope
 If the ambient category is rigid and the property is closed under right and left duals, then the
 full subcategory is rigid, with the ambient duals, evaluations and coevaluations.
 
+The ambient category need not be rigid: if every object with the property has a right dual that also
+has the property, then the full subcategory is right rigid, for a choice of such duals.
+
 ## Main declarations
 
 * `CategoryTheory.ObjectProperty.exactPairingFullSubcategory`: an ambient exact pairing induces
   one in a full monoidal subcategory.
+* `CategoryTheory.ObjectProperty.rightRigidCategoryOfExists`: the full subcategory on a monoidal
+  property is right rigid if each of its objects has a right dual in it.
+* `CategoryTheory.ObjectProperty.rightMate_hom` and `CategoryTheory.ObjectProperty.leftMate_hom`
+  identify mates for restricted pairings with the ambient mates, without assuming rigidity.
 * `CategoryTheory.ObjectProperty.IsClosedUnderRightDuals`,
   `CategoryTheory.ObjectProperty.IsClosedUnderLeftDuals`: closure under duals.
 * `CategoryTheory.ObjectProperty.fullRigidSubcategory`: the full subcategory on a monoidal property
@@ -88,6 +97,40 @@ theorem exactPairingFullSubcategory_evaluation_hom (X Y : P.FullSubcategory)
   -- As above, the evaluation is by definition a preimage under `P.ι`.
   (P.ι.map_preimage _).trans (by simp)
 
+/-- Taking the right mate for two restricted exact pairings gives the ambient right mate
+on underlying morphisms. -/
+@[simp] theorem rightMate_hom {X X' Y Y' : P.FullSubcategory}
+    [pX : ExactPairing X.obj X'.obj] [pY : ExactPairing Y.obj Y'.obj] (f : X ⟶ Y) :
+    (ExactPairing.rightMate (exactPairingFullSubcategory X X')
+      (exactPairingFullSubcategory Y Y') f).hom = ExactPairing.rightMate pX pY f.hom :=
+  P.ι.map_rightMate_of_evaluation (𝟙 _) (exactPairingFullSubcategory X X')
+    (exactPairingFullSubcategory Y Y') pX pY
+    (by simp) (by simp) f
+
+/-- Taking the left mate for two restricted exact pairings gives the ambient left mate
+on underlying morphisms. -/
+@[simp] theorem leftMate_hom {X X' Y Y' : P.FullSubcategory}
+    [pX : ExactPairing X'.obj X.obj] [pY : ExactPairing Y'.obj Y.obj] (f : X ⟶ Y) :
+    (ExactPairing.leftMate (exactPairingFullSubcategory X' X)
+      (exactPairingFullSubcategory Y' Y) f).hom = ExactPairing.leftMate pX pY f.hom :=
+  P.ι.map_leftMate_of_evaluation (𝟙 _) (exactPairingFullSubcategory X' X)
+    (exactPairingFullSubcategory Y' Y) pX pY
+    (by simp) (by simp) f
+
+/-- If every object with the monoidal property `P` has a right dual with the property, then the full
+subcategory of these objects is right rigid. The ambient category need not be rigid. The duals are
+chosen, so this is not an instance. The pairing of `X` with its chosen dual gives an exact pairing
+of the underlying objects, with the same evaluation and coevaluation, by
+`CategoryTheory.Functor.mapExactPairing` for the inclusion `P.ι`. -/
+@[implicit_reducible]
+def rightRigidCategoryOfExists (h : ∀ X, P X → ∃ Y, P Y ∧ Nonempty (ExactPairing X Y)) :
+    RightRigidCategory P.FullSubcategory where
+  rightDual X :=
+    { rightDual := ⟨_, (h X.obj X.property).choose_spec.1⟩
+      exact :=
+        letI := (h X.obj X.property).choose_spec.2.some
+        exactPairingFullSubcategory _ _ }
+
 variable (P)
 
 /-- A full monoidal subcategory closed under right duals is right rigid, with the ambient duals. -/
@@ -150,21 +193,16 @@ theorem leftDual_coevaluation_hom [LeftRigidCategory C] [P.IsClosedUnderLeftDual
 @[simp]
 theorem rightAdjointMate_hom [RightRigidCategory C] [P.IsClosedUnderRightDuals]
     {X Y : P.FullSubcategory} (f : X ⟶ Y) : (fᘁ).hom = f.homᘁ := by
-  simp only [rightAdjointMate, rightUnitor_def, isoMk_inv, tensorObj_obj, tensorUnit_obj,
-    whiskerLeft_def, whiskerRight_def, homMk_hom, associator_def, leftUnitor_def, isoMk_hom,
-    FullSubcategory.comp_hom, rightDual_coevaluation_hom, rightDual_evaluation_hom]
-  -- The two sides now differ by `rightDual_obj`, which holds by definition. The types of the
-  -- morphisms depend on these objects, so it cannot be used for rewriting.
-  rfl
+  rw [TauCeti.rightAdjointMate_eq_rightMate, TauCeti.rightAdjointMate_eq_rightMate]
+  exact rightMate_hom (X' := ⟨X.objᘁ, prop_rightDual X.property⟩)
+    (Y' := ⟨Y.objᘁ, prop_rightDual Y.property⟩) f
 
 /-- The left dual of a morphism in a full monoidal subcategory is the ambient one. -/
 @[simp]
 theorem leftAdjointMate_hom [LeftRigidCategory C] [P.IsClosedUnderLeftDuals]
     {X Y : P.FullSubcategory} (f : X ⟶ Y) : (ᘁf).hom = ᘁf.hom := by
-  simp only [leftAdjointMate, leftUnitor_def, isoMk_inv, tensorObj_obj, tensorUnit_obj,
-    whiskerRight_def, whiskerLeft_def, homMk_hom, associator_def, isoMk_hom, rightUnitor_def,
-    FullSubcategory.comp_hom, leftDual_coevaluation_hom, leftDual_evaluation_hom]
-  -- As above, the two sides differ by `leftDual_obj`.
-  rfl
+  rw [TauCeti.leftAdjointMate_eq_leftMate, TauCeti.leftAdjointMate_eq_leftMate]
+  exact leftMate_hom (X' := ⟨ᘁX.obj, prop_leftDual X.property⟩)
+    (Y' := ⟨ᘁY.obj, prop_leftDual Y.property⟩) f
 
 end CategoryTheory.ObjectProperty

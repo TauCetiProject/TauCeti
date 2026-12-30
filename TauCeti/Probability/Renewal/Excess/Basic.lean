@@ -219,15 +219,12 @@ private lemma measure_arrival_le_lt_arrival_succ (hindep : iIndepFun T P)
       ∫⁻ s in Iic t, P.map (T 0) (Ioi (t - s + x)) ∂(P.map (T 0)).convolutionPower n := by
   have := hindep.isProbabilityMeasure
   have hT (i : ℕ) : AEMeasurable (T i) P := (hid i).aemeasurable_fst
-  have hS : arrival T n = ∑ j ∈ Finset.range n, T j := by
-    ext ω
-    simp [arrival_def]
-  have hind : IndepFun (arrival T n) (T n) P := hS ▸ hindep.indepFun_sum_range_succ₀ hT n
   have hpair : AEMeasurable (fun ω ↦ (arrival T n ω, T n ω)) P :=
     (aemeasurable_arrival hT n).prodMk (hT n)
   have hmap : P.map (fun ω ↦ (arrival T n ω, T n ω)) =
       ((P.map (T 0)).convolutionPower n).prod (P.map (T 0)) := by
-    rw [(indepFun_iff_map_prod_eq_prod_map_map (aemeasurable_arrival hT n) (hT n)).1 hind,
+    rw [(indepFun_iff_map_prod_eq_prod_map_map (aemeasurable_arrival hT n) (hT n)).1
+        (indepFun_arrival hindep hT n),
       (hasLaw_arrival hindep hid n).map_eq, (hid n).map_eq]
   set B : Set (ℝ≥0 × ℝ≥0) := {p | p.1 ≤ t ∧ t + x < p.1 + p.2}
   have hB : MeasurableSet B := (measurableSet_le measurable_fst measurable_const).inter

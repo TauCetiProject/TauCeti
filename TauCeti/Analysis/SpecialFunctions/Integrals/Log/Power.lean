@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
-import TauCeti.Analysis.SpecialFunctions.Exp.Image
+import TauCeti.MeasureTheory.Integral.Exp.Substitution
 
 /-!
 # Logarithmic moment integrals on the unit interval
@@ -51,9 +51,8 @@ namespace TauCeti
 open MeasureTheory Real Set
 
 private theorem exp_neg_pullback {r q u : ℝ} :
-    |exp (-u) * -1| • ((exp (-u)) ^ r * (-log (exp (-u))) ^ q) =
-      u ^ q * exp (-(r + 1) * u) := by
-  simp only [mul_neg_one, abs_neg, abs_exp, smul_eq_mul, ← exp_mul, log_exp, neg_neg]
+    exp (-u) • ((exp (-u)) ^ r * (-log (exp (-u))) ^ q) = u ^ q * exp (-(r + 1) * u) := by
+  simp only [smul_eq_mul, ← exp_mul, log_exp, neg_neg]
   rw [← mul_assoc, ← exp_add, mul_comm]
   congr 2
   ring
@@ -63,12 +62,10 @@ private theorem exp_neg_pullback {r q u : ℝ} :
 theorem integrableOn_Ioo_rpow_mul_neg_log_rpow {r q : ℝ} (hr : -1 < r) (hq : -1 < q) :
     IntegrableOn (fun t : ℝ ↦ t ^ r * (-log t) ^ q) (Ioo 0 1) := by
   have hb : 0 < r + 1 := by linarith
-  suffices IntegrableOn (fun t : ℝ ↦ t ^ r * (-log t) ^ q) ((fun u : ℝ ↦ exp (-u)) '' Ioi 0) by
-    simpa using this
-  rw [integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi
-    (fun u _ ↦ ((hasDerivAt_neg u).exp).hasDerivWithinAt) (exp_injective.comp neg_injective).injOn]
-  exact (integrableOn_rpow_mul_exp_neg_mul_rpow hq zero_lt_one hb).congr_fun
-    (fun u _ ↦ by simp only [exp_neg_pullback, rpow_one]) measurableSet_Ioi
+  have hsub := integrableOn_comp_exp_neg_Ioi (fun t ↦ t ^ r * (-log t) ^ q) 0
+  rw [neg_zero, exp_zero] at hsub
+  exact hsub.1 ((integrableOn_rpow_mul_exp_neg_mul_rpow hq zero_lt_one hb).congr_fun
+    (fun u _ ↦ by simp only [exp_neg_pullback, rpow_one]) measurableSet_Ioi)
 
 /-- For `r > -1` and `q > -1`, `t ↦ t ^ r * (-log t) ^ q` is interval integrable on `[0, 1]`. -/
 theorem intervalIntegrable_rpow_mul_neg_log_rpow {r q : ℝ} (hr : -1 < r) (hq : -1 < q) :
@@ -82,17 +79,14 @@ theorem intervalIntegrable_rpow_mul_neg_log_rpow {r q : ℝ} (hr : -1 < r) (hq :
 theorem integral_rpow_mul_neg_log_rpow {r q : ℝ} (hr : -1 < r) (hq : -1 < q) :
     ∫ t in (0 : ℝ)..1, t ^ r * (-log t) ^ q = Gamma (q + 1) / (r + 1) ^ (q + 1) := by
   have hb : 0 < r + 1 := by linarith
-  have hIoo : ∫ t in Ioo (0 : ℝ) 1, t ^ r * (-log t) ^ q =
-      ∫ t in (fun u : ℝ ↦ exp (-u)) '' Ioi 0, t ^ r * (-log t) ^ q := by simp
-  rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo, hIoo,
-    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
-      (fun u _ ↦ ((hasDerivAt_neg u).exp).hasDerivWithinAt)
-      (exp_injective.comp neg_injective).injOn]
+  have hsub := integral_comp_exp_neg_Ioi (fun t ↦ t ^ r * (-log t) ^ q) 0
+  rw [neg_zero, exp_zero] at hsub
   have hcongr :
-      ∫ u in Ioi (0 : ℝ), |exp (-u) * -1| • ((exp (-u)) ^ r * (-log (exp (-u))) ^ q) =
+      ∫ u in Ioi (0 : ℝ), exp (-u) • ((exp (-u)) ^ r * (-log (exp (-u))) ^ q) =
         ∫ u in Ioi (0 : ℝ), u ^ q * exp (-(r + 1) * u ^ (1 : ℝ)) :=
     setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ by rw [exp_neg_pullback, rpow_one]
-  rw [hcongr, integral_rpow_mul_exp_neg_mul_rpow zero_lt_one hq hb]
+  rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo, ← hsub, hcongr,
+    integral_rpow_mul_exp_neg_mul_rpow zero_lt_one hq hb]
   simp [-neg_add_rev, rpow_neg hb.le, inv_mul_eq_div]
 
 /-- For `r > -1` and `k : ℕ`, `t ↦ t ^ r * (-log t) ^ k` is interval integrable on every

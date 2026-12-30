@@ -44,6 +44,8 @@ map of sections covering `φ⁻¹` (`TauCeti.IsSmoothSectionMap.symm`).
 * `TauCeti.isSmoothSectionMap_sectionPullbackLinearEquiv`,
   `TauCeti.isSmoothSectionMap_formPullbackEquiv`: the pullbacks of sections and of one-forms along a
   diffeomorphism are smooth maps of sections.
+* `TauCeti.isSmoothSectionMap_piCongrRight`, `TauCeti.isSmoothSectionMap_piCongrRight_comp`: so are
+  the actions of a smooth bundle isomorphism on sections and on one-forms.
 * `TauCeti.IsSmoothSectionMap.apply_congr`: `T s x` depends only on `s (φ x)`.
 * `TauCeti.IsSmoothSectionMap.id`, `TauCeti.IsSmoothSectionMap.comp`,
   `TauCeti.IsSmoothSectionMap.symm`: identities, composites and inverses of smooth maps of sections
@@ -168,6 +170,55 @@ theorem isSmoothSectionMap_formPullbackEquiv :
     simpa using (φ.contMDiff_formPullback_iff (by simp) θ).2 θ.contMDiff
 
 end Pullback
+
+/-! ### Smooth bundle isomorphisms -/
+
+section BundleIso
+
+variable {V' : M → Type*} [TopologicalSpace (TotalSpace F V')] [∀ x, AddCommGroup (V' x)]
+  [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)] [FiberBundle F V']
+  [VectorBundle ℝ F V']
+  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] [VectorBundle ℝ G W]
+  {Φ : ∀ x, V' x ≃L[ℝ] W x}
+  (hΦ : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
+    TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V' x →L[ℝ] W x) x (Φ x : V' x →L[ℝ] W x))
+
+include hΦ in
+/-- The action `s ↦ (x ↦ Φ x (s x))` of a smooth bundle isomorphism `Φ` on sections is a smooth map
+of sections covering the identity. -/
+theorem isSmoothSectionMap_piCongrRight :
+    IsSmoothSectionMap E F G (Diffeomorph.refl 𝓘(ℝ, E) M ∞)
+      (LinearEquiv.piCongrRight fun x ↦ (Φ x).toLinearEquiv : (∀ x, V' x) →ₗ[ℝ] ∀ x, W x) where
+  map_smul_fun g s := by
+    funext x
+    simp
+  contMDiff_apply s := by
+    simpa using hΦ.clm_bundle_apply s.contMDiff
+
+variable [IsManifold 𝓘(ℝ, E) 1 M]
+  [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul ℝ (V' x)]
+
+include hΦ in
+/-- The action `θ ↦ (x ↦ Φ x ∘ θ x)` of a smooth bundle isomorphism `Φ` on one-forms is a smooth map
+of sections covering the identity. -/
+theorem isSmoothSectionMap_piCongrRight_comp :
+    IsSmoothSectionMap (V := fun x ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V' x)
+      (W := fun x ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] W x) E (E →L[ℝ] F) (E →L[ℝ] G)
+      (Diffeomorph.refl 𝓘(ℝ, E) M ∞)
+      (LinearEquiv.piCongrRight fun x ↦ ((ContinuousLinearEquiv.refl ℝ
+        (TangentSpace 𝓘(ℝ, E) x)).arrowCongr (Φ x)).toLinearEquiv :
+        (∀ x, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V' x) →ₗ[ℝ]
+          ∀ x, TangentSpace 𝓘(ℝ, E) x →L[ℝ] W x) where
+  map_smul_fun g θ := by
+    funext x
+    ext v
+    simp
+  contMDiff_apply θ := by
+    refine (hΦ.clm_bundle_comp (V₁ := TangentSpace 𝓘(ℝ, E)) θ.contMDiff).congr fun x ↦
+      congrArg (TotalSpace.mk x) (ContinuousLinearMap.ext fun v ↦ ?_)
+    simp
+
+end BundleIso
 
 variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ N] [T2Space N] [FiniteDimensional ℝ F]
   [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] [VectorBundle ℝ F V]

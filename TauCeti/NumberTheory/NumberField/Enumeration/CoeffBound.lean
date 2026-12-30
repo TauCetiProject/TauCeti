@@ -34,6 +34,9 @@ satisfy the bound, and an enumeration can list them coefficient by coefficient.
 * `Polynomial.Monic.abs_coeff_le_choose_mul_t2_rpow`: the bound for a monic integer
   polynomial.
 
+* `Polynomial.Monic.norm_coeff_le_choose_mul_relT2_rpow` bounds each conjugate of each
+  coefficient of a monic polynomial of fixed degree over the integers of a number field.
+
 ## References
 
 * G. H. Hardy, J. E. Littlewood, G. Pólya, *Inequalities*, 2nd ed., Cambridge 1952, Ch. II
@@ -87,5 +90,22 @@ theorem Monic.abs_coeff_le_choose_mul_t2_rpow {P : ℤ[X]} (hP : P.Monic) {n k :
   have h := (hP.map (Int.castRingHom ℂ)).norm_coeff_le_choose_mul_complexT2_rpow
     ((hP.natDegree_map _).trans hn) hk
   rwa [coeff_map, eq_intCast, Complex.norm_intCast, complexT2_map_intCast] at h
+
+open NumberField
+
+variable {F : Type*} [Field F] [NumberField F]
+
+/-- If `P` is monic of degree `n` over `𝓞 F` and `k ≤ n`, then every embedding `τ : F →+* ℂ`
+satisfies `‖τ (P.coeff (n - k))‖ ≤ n.choose k * (P.relT2 / n) ^ ((k : ℝ) / 2)`. -/
+theorem Monic.norm_coeff_le_choose_mul_relT2_rpow {P : (𝓞 F)[X]} (hP : P.Monic)
+    (τ : F →+* ℂ) {n k : ℕ} (hn : P.natDegree = n) (hk : k ≤ n) :
+    ‖τ (P.coeff (n - k))‖ ≤ (n.choose k : ℝ) * (P.relT2 / n) ^ ((k : ℝ) / 2) := by
+  have h := (hP.map (τ.comp (algebraMap (𝓞 F) F))).norm_coeff_le_choose_mul_complexT2_rpow
+    ((hP.natDegree_map _).trans hn) hk
+  rw [coeff_map, RingHom.comp_apply] at h
+  refine h.trans ?_
+  have hτ := P.complexT2_map_le_relT2 τ
+  have h₀ := complexT2_nonneg (P.map (τ.comp (algebraMap (𝓞 F) F)))
+  gcongr
 
 end Polynomial

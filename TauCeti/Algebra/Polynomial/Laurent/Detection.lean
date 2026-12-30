@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Exponent
 public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
@@ -25,14 +26,20 @@ Evaluation at a single unit `u` of an `R`-algebra (not necessarily commutative) 
 only if `u` is transcendental over `R` (`Units.laurentEval_injective_iff_transcendental` and
 `Units.laurent_eval₂_injective_iff_transcendental`).
 
+In a commutative ring with no zero divisors and infinitely many units, the power functions on units
+distinguish integer exponents (`Units.val_zpow_injective_of_infinite`). Hence the unit group of a
+commutative ring with no zero divisors has exponent zero exactly when it is infinite
+(`Units.exponent_eq_zero_iff_infinite`).
+
 As a consequence, an endomorphism of a field that fixes infinitely many elements and agrees with a
 Laurent polynomial at every unit is the identity (`RingHom.eq_id_of_forall_eval₂_eq`). For
 instance complex conjugation is not a Laurent polynomial function on `ℂˣ`.
 
 Evaluation at the generic point of the fraction field of `R[T;T⁻¹]` is injective over any
 commutative ring `R` without zero divisors, so an identity in `R[T;T⁻¹]` holds as soon as it holds
-at every transcendental unit of every field over `R` (`TauCeti.eq_of_forall_laurentEval_eq`). This
-transports identities of field-valued specializations to their Laurent forms.
+at every transcendental unit of every field over `R` (`TauCeti.eq_of_forall_laurentEval_eq`, and
+`TauCeti.eq_of_forall_laurentEval_int_eq` for `R = ℤ`). This transports identities of field-valued
+specializations to their Laurent forms.
 
 For a finite sum of monomials `∑ i ∈ s, cᵢ tᵏⁱ` over a field, in which several indices may share
 an exponent, detection says: if the sum takes a constant value `d` at infinitely many `t`, then
@@ -94,7 +101,6 @@ end RingHom
 namespace Units
 
 open LaurentPolynomial
-open scoped Polynomial
 
 /-- Evaluation of Laurent polynomials at a unit `u` is injective if and only if `u` is
 transcendental over the coefficient ring. The target algebra need not be commutative. -/
@@ -120,6 +126,26 @@ theorem laurent_eval₂_injective_iff_transcendental {R S : Type*} [CommRing R] 
   have h : (eval₂ (algebraMap R S) u : R[T;T⁻¹] → S) = TauCeti.laurentEval (R := R) u :=
     funext fun p ↦ (TauCeti.laurentEval_eq_eval₂ u p).symm
   rw [h, laurentEval_injective_iff_transcendental]
+
+/-- Two integer exponents that give the same power function on the units of a commutative
+ring with no zero divisors and infinitely many units must be equal. -/
+theorem val_zpow_injective_of_infinite (R : Type*) [CommRing R] [NoZeroDivisors R] [Infinite Rˣ] :
+    Function.Injective (fun n : ℤ ↦ fun t : Rˣ ↦ ((t ^ n : Rˣ) : R)) := by
+  intro m n h
+  have he : (LaurentPolynomial.T m : LaurentPolynomial R) = LaurentPolynomial.T n := by
+    apply RingHom.laurent_eval₂_family_injective (RingHom.id R) Function.injective_id id
+      (Set.infinite_range_of_injective Function.injective_id)
+    simpa only [LaurentPolynomial.eval₂_T, id_eq] using h
+  exact AddMonoidAlgebra.single_left_injective one_ne_zero he
+
+/-- The unit group of a commutative ring with no zero divisors has exponent zero exactly when it is
+infinite. -/
+theorem exponent_eq_zero_iff_infinite (R : Type*) [CommRing R] [NoZeroDivisors R] :
+    Monoid.exponent Rˣ = 0 ↔ Infinite Rˣ := by
+  refine ⟨fun h ↦ not_finite_iff_infinite.mp fun _ ↦ Monoid.exponent_ne_zero_of_finite h,
+    fun _ ↦ ?_⟩
+  refine Nat.cast_eq_zero.mp (val_zpow_injective_of_infinite R (funext fun u ↦ ?_))
+  simp [Monoid.pow_exponent_eq_one]
 
 end Units
 

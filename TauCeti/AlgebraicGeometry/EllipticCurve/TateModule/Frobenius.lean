@@ -160,13 +160,13 @@ theorem Affine.Point.map_map_eq_of_hasGoodReduction (h : W.HasGoodReduction 𝒪
     (natCast_notMem_maximalPrime hn) hP
 
 /-- **Frobenius on prime-to-`p` torsion at multiplicative reduction, over a finite extension.** Let
-`W` be an elliptic curve over a nonarchimedean local field `K` whose residue field has `q`
+`W` be a Weierstrass curve over a nonarchimedean local field `K` whose residue field has `q`
 elements, given by a minimal equation with multiplicative reduction, let `L/K` be a finite
 extension, and let `τ` be an automorphism of `L/K` acting on the residue field of `L` as
 `x ↦ x ^ q`. If `P` is a point of `W(L)` with nonsingular reduction and `n • P = 0` for an `n`
 nonzero in the residue field of `K`, then `τ P = (a_q q) • P`, where the Frobenius trace `a_q` of
 the reduction of `W` is `1` at split and `-1` at nonsplit multiplicative reduction. -/
-theorem Affine.Point.map_eq_zsmul_of_hasMultiplicativeReduction [W.IsElliptic]
+theorem Affine.Point.map_eq_zsmul_of_hasMultiplicativeReduction
     (h : W.HasMultiplicativeReduction 𝒪[K]) {τ : Gal(L/K)}
     (hτ : ∀ x : 𝓀[L], τ • x = x ^ Nat.card 𝓀[K]) {n : ℕ} (hn : (n : 𝓀[K]) ≠ 0)
     {P : (W⁄L).toAffine.Point} (hP₀ : P ∈ (W⁄L).toAffine.nonsingularReduction (valuation L))
@@ -184,11 +184,11 @@ theorem Affine.Point.map_eq_zsmul_of_hasMultiplicativeReduction [W.IsElliptic]
 
 omit [Module.Finite K L] in
 /-- **At additive reduction there is no torsion prime to `p` with nonsingular reduction, over an
-extension.** Let `W` be an elliptic curve over a nonarchimedean local field `K`, given by a minimal
-equation with additive reduction, and let `L/K` be an extension of nonarchimedean local fields. If
-`P` is a point of `W(L)` with nonsingular reduction and `n • P = 0` for an `n` nonzero in the
-residue field of `K`, then `P = 0`. -/
-theorem Affine.Point.eq_zero_of_hasAdditiveReduction [W.IsElliptic]
+extension.** Let `W` be a Weierstrass curve over a nonarchimedean local field `K`, given by a
+minimal equation with additive reduction, and let `L/K` be an extension of nonarchimedean local
+fields. If `P` is a point of `W(L)` with nonsingular reduction and `n • P = 0` for an `n` nonzero
+in the residue field of `K`, then `P = 0`. -/
+theorem Affine.Point.eq_zero_of_hasAdditiveReduction
     (h : W.HasAdditiveReduction 𝒪[K]) {n : ℕ} (hn : (n : 𝓀[K]) ≠ 0)
     {P : (W⁄L).toAffine.Point} (hP₀ : P ∈ (W⁄L).toAffine.nonsingularReduction (valuation L))
     (hP : n • P = 0) : P = 0 := by

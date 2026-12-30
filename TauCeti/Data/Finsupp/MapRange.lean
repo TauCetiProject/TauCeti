@@ -11,6 +11,10 @@ public import Mathlib.SetTheory.Cardinal.Finite
 /-!
 # Injectivity, surjectivity and fibres of `Finsupp.mapRange`
 
+For a zero-preserving map `f` and sets `S i` containing zero, a family `y` lifts through
+`mapRange f` with each coefficient in `S i` if and only if each `y i` lies in the image of
+`S i` under `f` (`Finsupp.exists_mapRange_eq_iff`).
+
 For a nonempty index type `α`, `Finsupp.mapRange f hf : (α →₀ M) → (α →₀ N)` is injective
 (respectively surjective) if and only if `f` is (`Finsupp.mapRange_injective_iff`,
 `Finsupp.mapRange_surjective_iff`).
@@ -27,6 +31,26 @@ public section
 namespace Finsupp
 
 variable {α M N : Type*} [Zero M] [Zero N]
+
+variable {ι A B : Type*}
+
+/-- A finitely supported family lifts through a zero-preserving map subject to local
+constraints exactly when each coefficient lifts. -/
+theorem exists_mapRange_eq_iff [Zero A] [Zero B] (y : ι →₀ B) (f : A → B) (hf : f 0 = 0)
+    (S : ι → Set A) (hS : ∀ i, 0 ∈ S i) :
+    (∃ x : ι →₀ A, (∀ i, x i ∈ S i) ∧ mapRange f hf x = y) ↔
+      ∀ i, y i ∈ f '' S i := by
+  constructor
+  · rintro ⟨x, hx, rfl⟩ i
+    exact ⟨x i, hx i, rfl⟩
+  · intro h
+    have lifts (i : ι) : ∃ a : A, a ∈ S i ∧ f a = y i ∧ (a ≠ 0 → i ∈ y.support) := by
+      by_cases hi : y i = 0
+      · exact ⟨0, hS i, hf.trans hi.symm, fun h₀ ↦ (h₀ rfl).elim⟩
+      obtain ⟨a, ha, e⟩ := h i
+      exact ⟨a, ha, e, fun _ ↦ mem_support_iff.mpr hi⟩
+    choose g hg he hs using lifts
+    exact ⟨onFinset y.support g hs, hg, Finsupp.ext he⟩
 
 section Nonempty
 

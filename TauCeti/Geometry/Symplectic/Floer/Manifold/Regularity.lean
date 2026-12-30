@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Chart
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.LinearAlgebra.Complex.LinearPart
 
@@ -48,9 +50,20 @@ bootstrapping in the complex coordinate of the domain
 * `TauCeti.SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv`: a `C¹` solution of the
   Floer equation in a symplectic vector space, with `C^ℓ` structures and `C^{ℓ + 1}` Hamiltonians,
   is `C^ℓ`.
+* `TauCeti.SymplecticForm.contDiffOn_of_floerOperator_eq_zero`: the same for a zero of the Floer
+  operator, for data on all of `U × V`.
+* `TauCeti.SymplecticForm.contDiff_of_isComplexLinearMap_perturbedFDeriv`: the same on the whole
+  plane, for data on all of `(ℝ × ℝ) × V`.
+* `TauCeti.SymplecticForm.contDiff_of_isComplexLinearMap_perturbedFDeriv_cylindrical`: the same for
+  the Floer equation on the cylinder, with structures `J_t` and a Hamiltonian `H_t`.
+* `TauCeti.SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family`: the same for a
+  solution at one parameter of a family of data.
 * `TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`: a `C¹` solution of
   the Floer equation in a manifold without boundary, with data that are `C^ℓ` in every chart, is
   `C^ℓ`.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`: the
+  same for a nondegenerate form, with the regularity of the perturbation stated for the Hamiltonians
+  instead of their vector fields in charts.
 * `TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero`: a `C¹`
   `J₀`-holomorphic map, for a smooth almost complex structure `J₀`, is smooth. Here a
   `J₀`-holomorphic map is a solution of the Floer equation with zero perturbation, whose perturbed
@@ -136,6 +149,78 @@ theorem SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv {V : Typ
   simpa only [ω.perturbedFDeriv_eq_sub, sub_apply, ContinuousLinearMap.coe_coe,
     Function.uncurry_apply_pair, LinearMap.coe_toContinuousLinearMap'] using h
 
+/-- **Elliptic regularity of zeros of the Floer operator.** Let the almost complex structures
+`J(z, x)` be of class `C^ℓ` and the Hamiltonians `K_s(z, x)` and `K_t(z, x)` of class `C^{ℓ + 1}`,
+`ℓ ≤ ∞`, on `U × V` for an open set `U`. Then every map of class `C¹` on `U` on which the Floer
+operator vanishes on `U` is of class `C^ℓ` on `U`. -/
+theorem SymplecticForm.contDiffOn_of_floerOperator_eq_zero {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {ℓ : ℕ∞} {U : Set (ℝ × ℝ)}
+    {u : ℝ × ℝ → V} (hU : IsOpen U)
+    (hJ : ContDiffOn ℝ ℓ
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (U ×ˢ univ))
+    (hKs : ContDiffOn ℝ (ℓ + 1) (Function.uncurry Ks) (U ×ˢ univ))
+    (hKt : ContDiffOn ℝ (ℓ + 1) (Function.uncurry Kt) (U ×ˢ univ)) (hu : ContDiffOn ℝ 1 u U)
+    (hfl : ∀ z ∈ U, ω.floerOperator
+      (fun w x ↦ (J w x).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0) :
+    ContDiffOn ℝ ℓ u U :=
+  ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv hU (hU.prod isOpen_univ) hJ hKs hKt
+    (fun _ hz ↦ ⟨hz, mem_univ _⟩) hu fun z hz ↦
+      (ω.floerOperator_eq_zero_iff J Ks Kt u z).1 (hfl z hz)
+
+/-- **Elliptic regularity of Floer solutions on the plane.** If the almost complex structures
+`J(z, x)` are of class `C^ℓ` and the Hamiltonians `K_s(z, x)` and `K_t(z, x)` of class `C^{ℓ + 1}`,
+`ℓ ≤ ∞`, then every `C¹` solution `u : ℝ × ℝ → V` of the Floer equation `(du - X_K)^{0,1} = 0`, for
+`K = K_s ds + K_t dt`, is of class `C^ℓ`. -/
+theorem SymplecticForm.contDiff_of_isComplexLinearMap_perturbedFDeriv {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {ℓ : ℕ∞} {u : ℝ × ℝ → V}
+    (hJ : ContDiff ℝ ℓ fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKs : ContDiff ℝ (ℓ + 1) (Function.uncurry Ks))
+    (hKt : ContDiff ℝ (ℓ + 1) (Function.uncurry Kt)) (hu : ContDiff ℝ 1 u)
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V)) : ContDiff ℝ ℓ u :=
+  contDiffOn_univ.1 <| ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv isOpen_univ isOpen_univ
+    hJ.contDiffOn hKs.contDiffOn hKt.contDiffOn (fun _ _ ↦ mem_univ _) hu.contDiffOn
+    fun z _ ↦ hfl z
+
+/-- **Elliptic regularity of Floer cylinders.** If the almost complex structures `J_t(x)` are of
+class `C^ℓ` and the Hamiltonian `H_t(x)` of class `C^{ℓ + 1}` in `(t, x)`, `ℓ ≤ ∞`, then every `C¹`
+solution `u : ℝ × ℝ → V` of the Floer equation for the perturbation `H_t dt` is of class `C^ℓ`. No
+periodicity in `t` is needed. -/
+theorem SymplecticForm.contDiff_of_isComplexLinearMap_perturbedFDeriv_cylindrical {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] (ω : SymplecticForm V)
+    {J : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ} {ℓ : ℕ∞} {u : ℝ × ℝ → V}
+    (hJ : ContDiff ℝ ℓ fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hH : ContDiff ℝ (ℓ + 1) (Function.uncurry H)) (hu : ContDiff ℝ 1 u)
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)) : ContDiff ℝ ℓ u :=
+  ω.contDiff_of_isComplexLinearMap_perturbedFDeriv (J := fun z ↦ J z.2)
+    (ContDiff.uncurry_comp_snd
+      (f := fun t x ↦ (J t x).toLinearMap.toContinuousLinearMap) hJ) contDiff_const
+    (contDiff_uncurry_cylindrical hH) hu hfl
+
+/-- **Elliptic regularity at one parameter.** Let the structures `J(p, z, x)` be of class `C^ℓ` and
+the Hamiltonians `K_s(p, z, x)` and `K_t(p, z, x)` of class `C^{ℓ + 1}` on `W × V`, for a set `W`
+of pairs `(p, z)` of a parameter and a point of the plane, and let `U` be an open set with
+`(p, z) ∈ W` for `z ∈ U`. Then a `C¹` solution on `U` of the Floer equation at `p` is of class
+`C^ℓ` on `U`. -/
+theorem SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family {V P : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] [NormedAddCommGroup P]
+    [NormedSpace ℝ P] (ω : SymplecticForm V) {J : P → ℝ × ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : P → ℝ × ℝ → V → ℝ} {W : Set (P × (ℝ × ℝ))} {ℓ : ℕ∞}
+    (hJ : ContDiffOn ℝ ℓ (fun q : (P × (ℝ × ℝ)) × V ↦
+      (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap) (W ×ˢ univ))
+    (hKs : ContDiffOn ℝ (ℓ + 1) (Function.uncurry (Function.uncurry Ks)) (W ×ˢ univ))
+    (hKt : ContDiffOn ℝ (ℓ + 1) (Function.uncurry (Function.uncurry Kt)) (W ×ˢ univ))
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U) {p : P} (hm : MapsTo (Prod.mk p) U W) {f : ℝ × ℝ → V}
+    (hf : ContDiffOn ℝ 1 f U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p z (f z))
+      (ω.perturbedFDeriv (Ks p) (Kt p) f z : ℝ × ℝ →ₗ[ℝ] V)) : ContDiffOn ℝ ℓ f U :=
+  ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv (J := J p) hU (hU.prod isOpen_univ)
+    (hJ.comp_prodMap_prodMk_right hm) (hKs.comp_prodMap_prodMk_right hm)
+    (hKt.comp_prodMap_prodMk_right hm) (fun _ hz ↦ ⟨hz, mem_univ _⟩) hf hfl
+
 namespace SmoothTwoForm
 
 open Floer
@@ -184,6 +269,28 @@ theorem contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (ω : SmoothTwoForm I
   -- A map into the chart source is `C^ℓ` exactly when its coordinate expression is.
   refine (contMDiffOn_iff_of_subset_source' (x := z₀) (y := α) (by simp) hsrc).2 ?_
   simpa [extChartAt_model_space_eq_id] using hvreg
+
+/-- **Elliptic regularity of Floer solutions, for `C^{ℓ + 1}` Hamiltonians.** Let `ω` be
+nondegenerate, let `K_s` and `K_t` be jointly of class `C^{ℓ + 1}` at the points of `U × M`, for an
+open set `U` of the plane, and let the structures `J`, read in the chart at every point of `M`, be
+of class `C^ℓ` on `U` times the chart target. Then a `C¹` solution on `U` of the Floer equation
+`(du - X_K)^{0,1} = 0` is of class `C^ℓ` on `U`. -/
+theorem IsNondegenerate.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv {ω : SmoothTwoForm I M}
+    (hω : ω.IsNondegenerate) {Ks Kt : ℝ × ℝ → M → ℝ}
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {ℓ : ℕ∞} {U : Set (ℝ × ℝ)}
+    {u : ℝ × ℝ → M} (hU : IsOpen U)
+    (hJ : ∀ α, ContDiffOn ℝ ℓ (almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
+    (hKs : ∀ z ∈ U, ∀ x,
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (ℓ + 1) (Function.uncurry Ks) (z, x))
+    (hKt : ∀ z ∈ U, ∀ x,
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (ℓ + 1) (Function.uncurry Kt) (z, x))
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ℓ u U :=
+  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv hU hJ
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt hKs)
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt hKt) hu hfl
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- For the zero perturbation the perturbed derivative `du - X_K` is the derivative `du`, so the

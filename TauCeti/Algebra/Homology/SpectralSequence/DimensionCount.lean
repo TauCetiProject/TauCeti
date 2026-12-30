@@ -12,6 +12,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.Algebra.Homology.ModuleCat.Finrank
 public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Basic
 public import TauCeti.Algebra.Homology.SpectralSequence.LimitPage
+import TauCeti.Algebra.Category.ModuleCat.Length
+import TauCeti.Algebra.Homology.SpectralSequence.Length
 import TauCeti.Algebra.Homology.SpectralSequence.ModuleCat
 
 /-!
@@ -21,7 +23,9 @@ Let `K` be a division ring. Each page of a spectral sequence in `ModuleCat K` is
 previous one, and the homology of a complex of vector spaces in a degree with finite-dimensional
 term has dimension at most that of the term (`HomologicalComplex.finrank_homology_le_finrank_X`),
 with equality exactly when both differentials at that degree vanish
-(`HomologicalComplex.finrank_homology_eq_finrank_X_iff`). So at a position `pq` whose object
+(`HomologicalComplex.finrank_homology_eq_finrank_X_iff`). The dimension of a finite-dimensional
+space is its length, so the statements on several pages below are cases of those in
+`TauCeti.Algebra.Homology.SpectralSequence.Length`. So at a position `pq` whose object
 on the page `r` is finite-dimensional, the dimensions on the pages `r' ≥ r` decrease, and the page
 of least dimension is one from which `E` stabilises at `pq`
 (`CategoryTheory.SpectralSequence.exists_stabilisesAt_of_module_finite`). Hence the limit page has
@@ -64,14 +68,6 @@ namespace CategoryTheory.SpectralSequence
 variable {κ : Type*} {c : ℤ → ComplexShape κ} {r₀ : ℤ}
   (E : SpectralSequence (ModuleCat.{v} K) c r₀)
 
-/-- Passing to the next page does not increase the dimension of a finite-dimensional object. -/
-lemma finrank_page_X_add_one_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
-    [Module.Finite K ((E.page r hr).X pq)] :
-    finrank K ((E.page (r + 1) (hr.trans (Int.le_add_one le_rfl))).X pq) ≤
-      finrank K ((E.page r hr).X pq) := by
-  rw [← (E.iso r (r + 1) pq rfl hr).toLinearEquiv.finrank_eq]
-  exact (E.page r hr).finrank_homology_le_finrank_X pq
-
 /-- A finite-dimensional object keeps its dimension on the next page exactly when both
 differentials of the page at its position vanish. -/
 lemma finrank_page_X_add_one_eq_iff {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
@@ -87,23 +83,8 @@ same position does not increase. -/
 lemma finrank_page_X_le_of_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
     [Module.Finite K ((E.page r hr).X pq)] (r' : ℤ) (hrr' : r ≤ r') :
     finrank K ((E.page r' (hr.trans hrr')).X pq) ≤ finrank K ((E.page r hr).X pq) := by
-  induction r', hrr' using Int.leInduction with
-  | base => exact le_rfl
-  | succ t hrt ih =>
-    have := E.finite_page_X_of_le hr ‹_› t hrt
-    exact (E.finrank_page_X_add_one_le (hr.trans hrt) pq).trans ih
-
-/-- If from the page `s` on the dimension at `pq` does not change, `E` stabilises at `pq` from the
-page `s`. -/
-private lemma stabilisesAt_of_forall_finrank_eq {s : ℤ} (hs : r₀ ≤ s) (pq : κ)
-    [Module.Finite K ((E.page s hs).X pq)]
-    (h : ∀ t (hst : s ≤ t), finrank K ((E.page t (hs.trans hst)).X pq) =
-      finrank K ((E.page s hs).X pq)) :
-    E.StabilisesAt pq s hs := by
-  refine (E.stabilisesAt_iff pq s hs).2 fun t hst ↦ ?_
-  have := E.finite_page_X_of_le hs ‹_› t hst
-  have h' := (h (t + 1) (by lia)).trans (h t hst).symm
-  exact ((E.finrank_page_X_add_one_eq_iff (hs.trans hst) pq).1 h').symm
+  have := E.finite_page_X_of_le hr ‹_› r' hrr'
+  simpa only [ModuleCat.length_eq_finrank, Nat.cast_le] using E.length_page_X_le_of_le hr pq r' hrr'
 
 /-- **Finite-dimensional positions stabilise.** If the object at `pq` of the page `r` is
 finite-dimensional, there is a page `s ≥ r` of least dimension at `pq` among the pages `t ≥ r`, and
@@ -113,14 +94,15 @@ theorem exists_stabilisesAt_of_module_finite {r : ℤ} (hr : r₀ ≤ r) (pq : �
     ∃ s, ∃ hrs : r ≤ s, E.StabilisesAt pq s (hr.trans hrs) ∧
       ∀ t (hrt : r ≤ t), finrank K ((E.page s (hr.trans hrs)).X pq) ≤
         finrank K ((E.page t (hr.trans hrt)).X pq) := by
-  let S : Set ℕ := {d | ∃ t, ∃ h : r ≤ t, finrank K ((E.page t (hr.trans h)).X pq) = d}
-  obtain ⟨s, hrs, hs⟩ := Nat.sInf_mem (s := S) ⟨_, r, le_rfl, rfl⟩
-  have hmin (t : ℤ) (hrt : r ≤ t) : finrank K ((E.page s (hr.trans hrs)).X pq) ≤
-      finrank K ((E.page t (hr.trans hrt)).X pq) :=
-    hs ▸ Nat.sInf_le ⟨t, hrt, rfl⟩
+  obtain ⟨s, hrs, hE⟩ := E.exists_stabilisesAt_of_length_ne_top hr
+    (ModuleCat.length_ne_top ((E.page r hr).X pq))
+  refine ⟨s, hrs, hE, fun t hrt ↦ ?_⟩
   have := E.finite_page_X_of_le hr ‹_› s hrs
-  refine ⟨s, hrs, E.stabilisesAt_of_forall_finrank_eq _ pq fun t hst ↦ ?_, hmin⟩
-  exact le_antisymm (E.finrank_page_X_le_of_le _ pq t hst) (hmin t (hrs.trans hst))
+  have := E.finite_page_X_of_le hr ‹_› t hrt
+  rcases le_total s t with hst | hts
+  · have h := (E.stabilisesAt_iff_forall_length_eq _ (ModuleCat.length_ne_top _)).1 hE t hst
+    simpa only [ModuleCat.length_eq_finrank, Nat.cast_le] using h.ge
+  · exact E.finrank_page_X_le_of_le _ pq s hts
 
 /-- The limit page at a position whose object on the page `r` is finite-dimensional is
 finite-dimensional. -/
@@ -134,9 +116,8 @@ theorem finite_limitPage {r : ℤ} (hr : r₀ ≤ r) (pq : κ) [Module.Finite K 
 finite-dimensional, the limit page has dimension at most that of the page `r`. -/
 theorem finrank_limitPage_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ) [Module.Finite K ((E.page r hr).X pq)] :
     finrank K (E.limitPage pq) ≤ finrank K ((E.page r hr).X pq) := by
-  obtain ⟨s, hrs, hstab, -⟩ := E.exists_stabilisesAt_of_module_finite hr pq
-  rw [(E.limitPageIsoPageX pq s _ hstab).toLinearEquiv.finrank_eq]
-  exact E.finrank_page_X_le_of_le hr pq s hrs
+  have := E.finite_limitPage hr pq
+  simpa only [ModuleCat.length_eq_finrank, Nat.cast_le] using E.length_limitPage_le hr pq
 
 /-- At a position whose object on the page `r` is finite-dimensional, the limit page has the
 dimension of the page `r` exactly when `E` stabilises at the position from the page `r`, that is,
@@ -144,11 +125,9 @@ when every differential of every page `r' ≥ r` leaving or entering it vanishes
 theorem finrank_limitPage_eq_iff {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
     [Module.Finite K ((E.page r hr).X pq)] :
     finrank K (E.limitPage pq) = finrank K ((E.page r hr).X pq) ↔ E.StabilisesAt pq r hr := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (E.limitPageIsoPageX pq r hr h).toLinearEquiv.finrank_eq⟩
-  obtain ⟨s, hrs, hstab, hmin⟩ := E.exists_stabilisesAt_of_module_finite hr pq
-  rw [(E.limitPageIsoPageX pq s _ hstab).toLinearEquiv.finrank_eq] at h
-  exact E.stabilisesAt_of_forall_finrank_eq hr pq fun t hrt ↦
-    le_antisymm (E.finrank_page_X_le_of_le hr pq t hrt) (h ▸ hmin t hrt)
+  have := E.finite_limitPage hr pq
+  rw [← E.length_limitPage_eq_iff hr (ModuleCat.length_ne_top _), ModuleCat.length_eq_finrank,
+    ModuleCat.length_eq_finrank, Nat.cast_inj]
 
 end CategoryTheory.SpectralSequence
 

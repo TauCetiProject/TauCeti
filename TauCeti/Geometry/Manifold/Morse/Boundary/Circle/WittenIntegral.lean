@@ -35,7 +35,7 @@ is given by the general theorems on exactness and surjectivity in degree one.
   `TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Exactness`, whose hypothesis
   `d_t α = 0` holds for every `1`-form on the circle by `TauCeti.mem_ker_mextDerivₗ_of_finrank_le`
   and `TauCeti.expSMulEquiv_mem_closedForms_iff`, and `wittenIntegralOne_surjective` of
-  `TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Surjective`, since every adapted
+  `TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Comparison`, since every adapted
   pseudo-gradient on the circle is Morse–Smale.
 * **Degree zero.** The integral of a function `g` with `d_t g = 0` is a cocycle, by the general
   `TauCeti.IsAdaptedPseudoGradient.wittenIntegralZero_comp_signedMorseBoundaryAt_eq_zero`, since

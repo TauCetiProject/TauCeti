@@ -226,14 +226,7 @@ theorem mem_of_norm_intervalRingRestrict_le_one {G : AddSubgroup B}
     refine IsUltrametricDist.norm_le_of_norm_sub_le hx ?_
     rw [norm_sub_rev, ← map_sub]
     exact (norm_intervalRingRestrict_le h₁ h₁₂ h₂ _).trans hl.le
-  obtain ⟨w, m, hw⟩ : ∃ (w : Wᵇ) (m : ℕ), algebraMap O B π ^ m * l = algebraMap Wᵇ B w := by
-    obtain ⟨w, ⟨_, m, rfl⟩, rfl⟩ :=
-      IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) l
-    refine ⟨w, m, ?_⟩
-    rw [IsScalarTower.algebraMap_apply O Wᵇ B, ← map_pow, Completion.algebraMap_def,
-      Completion.algebraMap_def, ← Completion.coe_mul]
-    exact congrArg _ (IsLocalization.mk'_spec' _ w
-      (⟨algebraMap O Wᵇ π ^ m, m, rfl⟩ : Submonoid.powers (algebraMap O Wᵇ π)))
+  obtain ⟨w, m, hw⟩ := exists_algebraMap_self_pow_mul_coe_eq l
   -- Expand `w = ∑_{i < N} V ^ i [wᵢ] + z` so far that the remainder `z / πᵐ` has norm at most `1`.
   have hcm := pow_pos hc.1 m
   obtain ⟨N, hN⟩ : ∃ N, c ^ N * max (gaussNorm f 1 r (w : W A)) (gaussNorm f 1 s (w : W A)) ≤
