@@ -116,7 +116,7 @@ theorem periodic_kelvinStuart (ε : ℝ) :
 
 /-- For `ε² < 1` the argument `cosh y + ε cos x` of the Kelvin–Stuart stream function is
 positive, since `|ε cos x| < 1 ≤ cosh y`. -/
-private theorem cosh_add_mul_cos_pos (hε : ε ^ 2 < 1) (x y : ℝ) : 0 < cosh y + ε * cos x := by
+theorem cosh_add_mul_cos_pos (hε : ε ^ 2 < 1) (x y : ℝ) : 0 < cosh y + ε * cos x := by
   have hε' : |ε| < 1 := (sq_lt_one_iff_abs_lt_one ε).1 hε
   have h : |ε * cos x| < 1 := by
     rw [abs_mul]
