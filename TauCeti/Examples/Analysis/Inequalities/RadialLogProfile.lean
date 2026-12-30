@@ -44,7 +44,8 @@ their quotient is
   function in Hardy's inequality.
 * `TauCeti.Examples.RadialLogProfile.lintegral_testFunction_sq` and
   `TauCeti.Examples.RadialLogProfile.lintegral_fderiv_testFunction_sq`: the values of the two sides.
-* `TauCeti.Examples.RadialLogProfile.lintegral_testFunction_sq_div_eq`: the quotient above.
+* `TauCeti.Examples.RadialLogProfile.lintegral_testFunction_sq_div_lintegral_fderiv_sq`: the
+  quotient above.
 * `TauCeti.Examples.RadialLogProfile.four_mul_sq_div_lt` and
   `TauCeti.Examples.RadialLogProfile.tendsto_four_mul_sq_div`: its comparison with the constant.
 -/
@@ -191,8 +192,8 @@ theorem lintegral_fderiv_testFunction_sq (μ : Measure E) [μ.IsAddHaarMeasure] 
 the weighted Dirichlet integral is `4 R² / ((n + s - 2)² R² + 12)`. Both integrals are positive and
 finite, by `TauCeti.Examples.RadialLogProfile.lintegral_testFunction_sq` and
 `TauCeti.Examples.RadialLogProfile.lintegral_fderiv_testFunction_sq`. -/
-theorem lintegral_testFunction_sq_div_eq (μ : Measure E) [μ.IsAddHaarMeasure] (s : ℝ)
-    (hR : 0 < R) :
+theorem lintegral_testFunction_sq_div_lintegral_fderiv_sq (μ : Measure E) [μ.IsAddHaarMeasure]
+    (s : ℝ) (hR : 0 < R) :
     (∫⁻ x : E, ‖testFunction ((finrank ℝ E + s - 2) / 2) R x‖ₑ ^ (2 : ℝ) *
         ENNReal.ofReal (‖x‖ ^ (s - 2)) ∂μ) /
       (∫⁻ x : E, ‖fderiv ℝ (testFunction ((finrank ℝ E + s - 2) / 2) R) x‖ₑ ^ (2 : ℝ) *
@@ -232,11 +233,11 @@ section Space
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
 /-- For `n = 3` and `s = 0` the quotient is `4 R² / (R² + 12)`. -/
-theorem lintegral_testFunction_sq_div_norm_sq (hR : 0 < R) :
+theorem lintegral_testFunction_sq_div_lintegral_fderiv_sq_three (hR : 0 < R) :
     (∫⁻ x : ℝ³, ‖testFunction (1 / 2) R x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (-2 : ℝ))) /
       (∫⁻ x : ℝ³, ‖fderiv ℝ (testFunction (1 / 2) R) x‖ₑ ^ (2 : ℝ)) =
       ENNReal.ofReal (4 * R ^ 2 / (R ^ 2 + 12)) := by
-  have h := lintegral_testFunction_sq_div_eq (volume : Measure ℝ³) 0 hR
+  have h := lintegral_testFunction_sq_div_lintegral_fderiv_sq (volume : Measure ℝ³) 0 hR
   norm_num at h ⊢
   exact h
 
@@ -245,7 +246,7 @@ example :
     (∫⁻ x : ℝ³, ‖testFunction (1 / 2) 10 x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (-2 : ℝ))) /
       (∫⁻ x : ℝ³, ‖fderiv ℝ (testFunction (1 / 2) 10) x‖ₑ ^ (2 : ℝ)) =
       ENNReal.ofReal (25 / 7) := by
-  rw [lintegral_testFunction_sq_div_norm_sq (by norm_num)]
+  rw [lintegral_testFunction_sq_div_lintegral_fderiv_sq_three (by norm_num)]
   norm_num
 
 /-- For `n = 3` and `s = 0` the quotient tends to `4`, the constant in Hardy's inequality. -/
@@ -260,7 +261,7 @@ example (hR : 0 < R) :
       (∫⁻ x : ℝ³, ‖fderiv ℝ (testFunction 0 R) x‖ₑ ^ (2 : ℝ) *
         ENNReal.ofReal (‖x‖ ^ (-1 : ℝ))) =
       ENNReal.ofReal (R ^ 2 / 3) := by
-  have h := lintegral_testFunction_sq_div_eq (volume : Measure ℝ³) (-1) hR
+  have h := lintegral_testFunction_sq_div_lintegral_fderiv_sq (volume : Measure ℝ³) (-1) hR
   norm_num at h ⊢
   rw [h]
   congr 1

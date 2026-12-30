@@ -26,7 +26,7 @@ with constant coefficients to which scale-invariant operators reduce in logarith
 
 ## Main results
 
-* `MeasureTheory.integral_inner_deriv_self_eq_zero`: `∫ ⟪f, f'⟫ = 0` for `f` square integrable.
+* `MeasureTheory.integral_inner_self_deriv_eq_zero`: `∫ ⟪f, f'⟫ = 0` for `f` square integrable.
 * `MeasureTheory.integral_norm_deriv_sub_smul_sq`: `∫ ‖f' - a f‖² = ∫ ‖f'‖² + a² ∫ ‖f‖²` for `f`
   and `f'` square integrable.
 -/
@@ -42,7 +42,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {f : ℝ �
 /-- A differentiable function on the line that is square integrable is orthogonal to its derivative:
 `∫ ⟪f, f'⟫ = 0`. The derivative need not be square integrable; if `⟪f, f'⟫` is not integrable, the
 statement holds because its Bochner integral is zero by convention. -/
-theorem integral_inner_deriv_self_eq_zero (hd : Differentiable ℝ f) (hf : MemLp f 2) :
+theorem integral_inner_self_deriv_eq_zero (hd : Differentiable ℝ f) (hf : MemLp f 2) :
     ∫ t, ⟪f t, deriv f t⟫ = 0 := by
   by_cases hi : Integrable fun t ↦ ⟪f t, deriv f t⟫
   swap
@@ -70,6 +70,6 @@ theorem integral_norm_deriv_sub_smul_sq (hd : Differentiable ℝ f) (hf : MemLp 
   simp_rw [h]
   rw [integral_sub (f := fun t ↦ ‖deriv f t‖ ^ 2 + a ^ 2 * ‖f t‖ ^ 2) (h2.add (h1.const_mul _))
     (h3.const_mul _), integral_add h2 (h1.const_mul _), integral_const_mul, integral_const_mul,
-    integral_inner_deriv_self_eq_zero hd hf, mul_zero, sub_zero]
+    integral_inner_self_deriv_eq_zero hd hf, mul_zero, sub_zero]
 
 end MeasureTheory
