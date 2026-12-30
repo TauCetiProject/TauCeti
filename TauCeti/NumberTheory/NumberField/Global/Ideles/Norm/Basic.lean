@@ -45,6 +45,10 @@ class group.
 
 * `NumberField.IdeleGroup.mem_of_forall_ofCompletion_mem_of_forall_ofAdicCompletion_mem`: a closed
   subgroup of the idele group contains an idele if it contains the local components of the idele.
+* `NumberField.IdeleGroup.eq_of_mk_eq_of_fst_eq`: an idele is determined by its class and its
+  infinite part.
+* `NumberField.IdeleClassGroup.ofAdicCompletion_injective`: the map from the units of a finite
+  completion to the idele class group is injective.
 * `TauCeti.GlobalNumberFields.eventually_norm_ideleFiniteCoord_eq_one`: the finite coordinates of
   an idele have norm `1` at all but finitely many places.
 * `TauCeti.GlobalNumberFields.coe_ideleNorm`: the idele norm is the product of the normalized local
@@ -152,6 +156,29 @@ theorem IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_
   Units.ext <| by
     rw [HeightOneSpectrum.coe_ideleFiniteCoord]
     exact FiniteAdeleRing.ofAdicCompletion_apply_of_ne K h u
+
+/-- An idele is determined by its class and its infinite part, because a principal idele that is `1`
+at the infinite places is `1`. -/
+theorem NumberField.IdeleGroup.eq_of_mk_eq_of_fst_eq [NumberField K] {a b : IdeleGroup R K}
+    (h : (a : IdeleClassGroup R K) = b) (h' : (a : AdeleRing R K).1 = (b : AdeleRing R K).1) :
+    a = b := by
+  obtain ⟨x, hx⟩ := (QuotientGroup.eq_iff_div_mem).1 h
+  have hab : IdeleGroup.unitEmbedding R K x * b = a := by rw [hx, div_mul_cancel]
+  -- The infinite part of `b` is a unit, so that of the principal idele `x` is `1`.
+  have hb : IsUnit (b : AdeleRing R K).1 := b.isUnit.map (RingHom.fst _ _)
+  obtain rfl : x = 1 := Units.ext ((algebraMap K (InfiniteAdeleRing K)).injective
+    ((hb.mul_eq_right.1 ((congrArg (fun a : IdeleGroup R K ↦ (a : AdeleRing R K).1) hab).trans
+      h')).trans (map_one _).symm))
+  rw [← hab, map_one, one_mul]
+
+/-- **`K_vˣ` embeds in the idele class group**: a unit of `K_v` is determined by the class of the
+idele concentrated at `v` with that component. -/
+theorem NumberField.IdeleClassGroup.ofAdicCompletion_injective [NumberField K]
+    (v : HeightOneSpectrum R) : Function.Injective (IdeleClassGroup.ofAdicCompletion R K v) := by
+  intro u u' h
+  -- The infinite parts of the ideles concentrated at `v` are `1` by definition.
+  have h' := IdeleGroup.eq_of_mk_eq_of_fst_eq h rfl
+  rw [← v.ideleFiniteCoord_ofAdicCompletion_self u, h', v.ideleFiniteCoord_ofAdicCompletion_self]
 
 /-- The finite coordinates of a product of ideles, one concentrated at each place of a finite set
 `S` of finite places: the prescribed unit at a place of `S`, and `1` elsewhere. -/

@@ -70,6 +70,8 @@ its conclusion, so instance search could not find it.
 * `IsSepClosed.prod_units_pow_eq_sub`: `∏ (c - x) = c ^ n - a` over the `n`-th roots `x` of a unit
   `a`, for `n` invertible in a separably closed field.
 * `IsSepClosed.of_ringEquiv`: separable closedness transfers along ring isomorphisms.
+* `IsSepClosed.exists_comp_eq_of_isSeparable`: a homomorphism into a separably closed field extends
+  along an embedding of its source in a separable extension.
 * `IsSepClosed.pow_sub_self_surjective`: the Artin–Schreier map `x ↦ x ^ p - x` is onto a
   separably closed field of characteristic `p`.
 -/
@@ -106,6 +108,16 @@ theorem IsSepClosed.of_ringEquiv {k K : Type*} [Field k] [Field K] [IsSepClosed 
   splits_of_separable p hp := by
     simpa [Polynomial.map_map] using
       IsSepClosed.splits_domain (f := (e : k →+* K)) _ (hp.map (f := (e.symm : K →+* k)))
+
+/-- **Extension along an embedding**: a `K`-homomorphism `f : L → M` into a separably closed field
+extends along every `K`-embedding `ι` of `L` in a separable extension `E` of `K`. -/
+theorem IsSepClosed.exists_comp_eq_of_isSeparable {K L E M : Type*} [Field K] [Field L] [Field E]
+    [Field M] [Algebra K L] [Algebra K E] [Algebra K M] [IsSepClosed M] [Algebra.IsSeparable K E]
+    (ι : L →ₐ[K] E) (f : L →ₐ[K] M) : ∃ τ : E →ₐ[K] M, τ.comp ι = f := by
+  let : Algebra L E := ι.toRingHom.toAlgebra
+  have : IsScalarTower K L E := .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
+  have : Algebra.IsSeparable L E := Algebra.isSeparable_tower_top_of_isSeparable K L E
+  exact IsSepClosed.surjective_domRestrict_of_isSeparable L f
 
 /-- **The product over the `n`-th roots of a unit `a`**: if `n` is invertible in a separably closed
 field, then `∏ (c - x) = c ^ n - a`, where `x` runs through the units with `x ^ n = a`. -/

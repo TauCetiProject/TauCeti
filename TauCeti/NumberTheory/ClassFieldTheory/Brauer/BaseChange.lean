@@ -53,6 +53,8 @@ On central simple algebras, base change is `A ↦ A ⊗_K L`; that comparison is
 * `TauCeti.ClassFieldTheory.brBaseChange_relBrInfl`: base change of a class inflated from a finite
   normal layer `L/K` is inflated from any finite normal layer `M/F` receiving `L`, along restriction
   `Gal(M/F) → Gal(L/K)` and the inclusion `Lˣ → Mˣ`.
+* `TauCeti.ClassFieldTheory.relBrInfl_eq`: inflation from `H²(Gal(L/K), Lˣ)` into `Br K` does not
+  depend on the embedding `L → Kˢ`.
 * `TauCeti.ClassFieldTheory.brBaseChange_characterCarryCocycle`: base change of the carry class
   `a ∪ δχ` of a character `χ` of `G_K` and `a ∈ Kˣ` is the carry class of `χ` read on `G_L` and
   the image of `a` in `Lˣ`.
@@ -206,17 +208,11 @@ theorem brBaseChange_relBrInfl (y : groupCohomology (Rep.ofMulDistribMulAction G
       relBrInfl F M σ' (groupCohomology.map
         ((AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K))
         (unitsBaseChangeHom K L F M) 2 y) := by
-  -- An embedding `τ : Kˢ → Fˢ` with `τ ∘ σ = σ' ∘ (L → M)`, extending the embedding
-  -- `σ' ∘ (L → M)` of `σ(L)` to the separable extension `Kˢ/σ(L)`.
+  -- An embedding `τ : Kˢ → Fˢ` with `τ ∘ σ = σ' ∘ (L → M)`.
   obtain ⟨τ, hτ⟩ : ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure F,
-      ∀ x : L, τ (σ x) = σ' (algebraMap L M x) := by
-    obtain ⟨τ, hτ⟩ := IsSepClosed.surjective_domRestrict_of_isSeparable (K := K) σ.fieldRange
-      (E := SeparableClosure K) (M := SeparableClosure F)
-      (((σ'.restrictScalars K).comp (IsScalarTower.toAlgHom K L M)).comp
-        (σ.equivFieldRange.symm : σ.fieldRange →ₐ[K] L))
-    refine ⟨τ, fun x ↦ ?_⟩
-    have := congrArg (fun g : σ.fieldRange →ₐ[K] SeparableClosure F ↦ g (σ.equivFieldRange x)) hτ
-    simpa [AlgHom.domRestrict] using this
+      ∀ x : L, τ (σ x) = σ' (algebraMap L M x) :=
+    (IsSepClosed.exists_comp_eq_of_isSeparable σ
+      ((σ'.restrictScalars K).comp (IsScalarTower.toAlgHom K L M))).imp fun _ ↦ DFunLike.congr_fun
   -- Restricting `g ∈ G_F` to `M` and then to `L` is restricting its image in `G_K` to `L`.
   have hres (g : AbsoluteGaloisGroup F) : σ.restrictNormalHom (absoluteGaloisGroupMap τ g) =
       (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)
@@ -240,6 +236,25 @@ theorem brBaseChange_relBrInfl (y : groupCohomology (Rep.ofMulDistribMulAction G
   rw [toMul_mapCocycles₂_unitsBaseChangeHom]
   -- Both sides are `σ' (algebraMap L M u)` for the same unit `u` of `L`, by the choice of `τ`.
   exact hτ _
+
+/-- **Inflation from `H²(Gal(L/K), Lˣ)` into `Br K` does not depend on the embedding** of `L` in
+the separable closure of `K`. -/
+theorem relBrInfl_eq (σ σ' : L →ₐ[K] SeparableClosure K) :
+    relBrInfl K L σ = relBrInfl K L σ' := by
+  ext y
+  rw [← brBaseChange_self K (relBrInfl K L σ y), brBaseChange_relBrInfl K K L L σ σ' y]
+  -- Restriction from `L` to `L` and the inclusion of `Lˣ` in itself are identities.
+  have hq : (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) =
+      MonoidHom.id Gal(L/K) := by
+    ext g x
+    exact AlgEquiv.restrictNormal_commutes (g.restrictScalars K) L x
+  have hu : (unitsBaseChangeHom K L K L).hom.toLinearMap =
+      (CategoryTheory.CategoryStruct.id
+        (Rep.ofMulDistribMulAction Gal(L/K) Lˣ)).hom.toLinearMap := by
+    ext a
+    exact (unitsBaseChangeHom_apply K L K L (Additive.toMul a)).trans
+      (congrArg Additive.ofMul (Units.ext rfl))
+  rw [groupCohomology.map_congr hq hu 2, groupCohomology.map_id, ModuleCat.id_apply]
 
 end Relative
 

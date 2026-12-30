@@ -39,7 +39,8 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
 * `GroupExtension.Splitting.restrictOfPullback`: restriction of a splitting across a map of
   extensions identifying their kernels. It preserves kernel conjugacy.
 * `GroupExtension.nonempty_splitting_pullback_iff`: the pullback splits exactly when `q` lifts.
-* `GroupExtension.InducesAction.pullback`: the pullback induces the action through `q`.
+* `GroupExtension.InducesAction.pullback`, `GroupExtension.InducesAction.pullback_of_smul_eq`: the
+  pullback induces the action through `q`.
 * `GroupExtension.range_pullback_inl_le_center`: the pullback of a central extension is central.
 -/
 
@@ -149,6 +150,16 @@ theorem InducesAction.pullback {S : GroupExtension N E Q} [MulDistribMulAction Q
   refine Subtype.ext (Prod.ext ?_ ?_)
   · simp
   · simp [inl_conjAct_comm]
+
+/-- If `G` acts on the kernel of `S` through `q : G →* Q`, then the pullback of `S` along `q`
+induces the action of `G`. This is `InducesAction.pullback` for an action of `G` that is given
+beforehand. -/
+theorem InducesAction.pullback_of_smul_eq {N : Type*} [CommGroup N] [MulDistribMulAction Q N]
+    [MulDistribMulAction G N] {S : GroupExtension N E Q} (hact : S.InducesAction) (q : G →* Q)
+    (hq : ∀ (g : G) (n : N), g • n = q g • n) : (S.pullback q).InducesAction := by
+  obtain rfl : ‹MulDistribMulAction G N› = MulDistribMulAction.compHom N q :=
+    MulDistribMulAction.ext (funext₂ hq)
+  exact hact.pullback q
 
 section Comparison
 
