@@ -25,6 +25,9 @@ For a σ-finite measure `μ`, embedding the real-valued Radon–Nikodym derivati
 (`MeasureTheory.Measure.ofReal_toReal_rnDeriv`), and when `μ ≪ ν` the real derivative is positive
 `μ`-almost everywhere (`MeasureTheory.Measure.toReal_rnDeriv_pos`).
 
+The real density of a combination `a • μ + b • ν` with weights in `ℝ≥0` is the combination of the
+real densities; with respect to `a • μ + b • ν` itself, it is `1` almost everywhere.
+
 The square root `√(dμ/dν)` of the density of a finite measure `μ` is square-integrable with
 respect to any reference measure `ν`
 (`MeasureTheory.Measure.memLp_two_sqrt_toReal_rnDeriv`), since its square integrates to at most
@@ -56,6 +59,10 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
 * `MeasureTheory.Measure.toReal_rnDeriv_pos`: `0 < (μ.rnDeriv ν ·).toReal` holds `μ`-almost
   everywhere when `μ ≪ ν`; `MeasureTheory.Measure.toReal_rnDeriv_pos'` is the same for
   `(ν.rnDeriv μ ·).toReal`.
+* `MeasureTheory.Measure.toReal_rnDeriv_smul_add_smul`: the real density of `a • μ + b • ν` with
+  respect to `ρ` is `a dμ/dρ + b dν/dρ` almost everywhere, and
+  `MeasureTheory.Measure.mul_toReal_rnDeriv_add_mul_toReal_rnDeriv_eq_one`: it is `1` for
+  `ρ = a • μ + b • ν`.
 * `MeasureTheory.Measure.memLp_two_sqrt_toReal_rnDeriv`: `√(dμ/dν) ∈ L²(ν)` for finite `μ`.
 * `MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_smul`:
   `‖√(dν/dκ) • f‖_{L²(κ)} = ‖f‖_{L²(ν)}` for `ν ≪ κ`;
@@ -114,6 +121,29 @@ theorem toReal_rnDeriv_pos' {μ ν : Measure α} [HaveLebesgueDecomposition ν �
     [SigmaFinite ν] (hμν : μ ≪ ν) : ∀ᵐ x ∂μ, 0 < (ν.rnDeriv μ x).toReal := by
   filter_upwards [rnDeriv_pos' hμν, rnDeriv_lt_top ν μ] with x h0 htop
   exact ENNReal.toReal_pos h0.ne' htop.ne
+
+/-- The real Radon–Nikodym derivative of a combination of two σ-finite measures with weights in
+`ℝ≥0` is almost everywhere the combination of their real Radon–Nikodym derivatives. -/
+theorem toReal_rnDeriv_smul_add_smul (μ ν ρ : Measure α) [SigmaFinite μ] [SigmaFinite ν]
+    [SigmaFinite ρ] (a b : ℝ≥0) :
+    (fun x ↦ ((a • μ + b • ν).rnDeriv ρ x).toReal) =ᵐ[ρ]
+      fun x ↦ a * (μ.rnDeriv ρ x).toReal + b * (ν.rnDeriv ρ x).toReal := by
+  filter_upwards [rnDeriv_add' (a • μ) (b • ν) ρ, rnDeriv_smul_left' μ ρ a,
+    rnDeriv_smul_left' ν ρ b, μ.rnDeriv_lt_top ρ, ν.rnDeriv_lt_top ρ] with x hadd hμ hν hμt hνt
+  rw [hadd, Pi.add_apply, hμ, hν]
+  simp only [Pi.smul_apply, ENNReal.smul_def, smul_eq_mul]
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  simp only [ENNReal.toReal_mul, ENNReal.coe_toReal]
+
+/-- The real Radon–Nikodym derivatives `u` and `v` of two σ-finite measures `μ` and `ν` with respect
+to their combination `a • μ + b • ν` satisfy `a u + b v = 1` almost everywhere. -/
+theorem mul_toReal_rnDeriv_add_mul_toReal_rnDeriv_eq_one (μ ν : Measure α) [SigmaFinite μ]
+    [SigmaFinite ν] (a b : ℝ≥0) :
+    ∀ᵐ x ∂(a • μ + b • ν), a * (μ.rnDeriv (a • μ + b • ν) x).toReal +
+      b * (ν.rnDeriv (a • μ + b • ν) x).toReal = 1 := by
+  filter_upwards [toReal_rnDeriv_smul_add_smul μ ν (a • μ + b • ν) a b,
+    (a • μ + b • ν).rnDeriv_self] with x hx h1
+  rw [← hx, h1, ENNReal.toReal_one]
 
 /-- The square root of the real Radon–Nikodym derivative is measurable. -/
 theorem measurable_sqrt_toReal_rnDeriv (μ ν : Measure α) :

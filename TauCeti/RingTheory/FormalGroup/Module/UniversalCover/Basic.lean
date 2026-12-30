@@ -52,6 +52,8 @@ a global instance: use `letI := ρ.isComm` and `letI := ρ.topNilpotentPointModu
   continuously on the universal cover.
 * `TauCeti.FormalModule.universalCoverProj_zero_surjective`: if `a` acts surjectively on `F(S)`,
   the zeroth coordinate, from the universal cover to `F(S)`, is surjective.
+* `TauCeti.FormalModule.universalCoverProj_zero_bijective`: if `a` acts bijectively on `F(S)`, this
+  coordinate is bijective.
 
 ## References
 
@@ -211,6 +213,21 @@ theorem universalCoverProj_zero_surjective
     (φ := algebraMap A (Module.End A (F.TopNilpotentPoint S)) a)
     (by simpa only [Function.Surjective, Module.algebraMap_end_apply] using h) z
   exact ⟨x, (universalCoverProj_apply 0 x).trans hx⟩
+
+/-- If `a` acts bijectively on the points over `S`, a point of the universal cover along `a` is
+determined by its zeroth coordinate, which is arbitrary. -/
+theorem universalCoverProj_zero_bijective
+    (hb : Function.Bijective ((ρ.act a).toTopNilpotentPointHom S)) :
+    Function.Bijective (ρ.universalCoverProj a S 0) := by
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  have h := Module.End.inverseLimit_coe_zero_bijective
+    (φ := algebraMap A (Module.End A (F.TopNilpotentPoint S)) a)
+    (by simpa only [Function.Bijective, Function.Injective, Function.Surjective,
+      Module.algebraMap_end_apply, ρ.smul_topNilpotentPoint] using hb)
+  simp only [Function.Bijective, Function.Injective, Function.Surjective, universalCoverProj_apply]
+  rw [universalCover_eq_inverseLimit]
+  exact h
 
 /-! ### The action of `A[1/a]` -/
 

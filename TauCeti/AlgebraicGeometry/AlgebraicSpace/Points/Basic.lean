@@ -225,6 +225,19 @@ theorem map_fst_map_snd_surjective (f : F ⟶ H) (g : G ⟶ H) :
   obtain ⟨r, rfl, rfl⟩ := exists_map_eq_map_eq (IsPullback.of_hasPullback f g) hpq
   exact ⟨r, rfl⟩
 
+/-- For a fibre product `P` of `f : F ⟶ H` and `g : G ⟶ H`, the inverse image in `|G|` of the image
+of a set `W` of points of `F` is the image of the inverse image of `W` in `|P|`. -/
+theorem preimage_map_image_map {P : SchemePresheaf.{u}} {fst : P ⟶ F} {snd : P ⟶ G} {f : F ⟶ H}
+    {g : G ⟶ H} (h : IsPullback fst snd f g) (W : Set (pointSet F)) :
+    map g ⁻¹' (map f '' W) = map snd '' (map fst ⁻¹' W) := by
+  ext q
+  constructor
+  · rintro ⟨p, hp, hpq⟩
+    obtain ⟨r, rfl, hr⟩ := exists_map_eq_map_eq h hpq
+    exact ⟨r, hp, hr⟩
+  · rintro ⟨r, hr, rfl⟩
+    exact ⟨_, hr, by rw [map_map, map_map, h.w]⟩
+
 end map
 
 section ofPresheaf

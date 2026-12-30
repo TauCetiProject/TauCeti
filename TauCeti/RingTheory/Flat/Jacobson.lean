@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Nakayama
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Reduction
 
 /-!
 # Faithful flatness criteria via the Jacobson radical
@@ -55,6 +56,8 @@ Jacobson radical of `C`.
 
 public section
 
+open scoped TensorProduct
+
 namespace Module.FaithfullyFlat
 
 variable {A B : Type*} [CommRing A] [Ring B] [Algebra A B]
@@ -85,19 +88,12 @@ theorem of_faithfullyFlat_quotient_smul_top [Module.Flat A M] {J : Ideal A}
     (hJ : J ≤ (⊥ : Ideal A).jacobson)
     [Module.FaithfullyFlat (A ⧸ J) (M ⧸ J • (⊤ : Submodule A M))] :
     Module.FaithfullyFlat A M := by
-  refine ⟨fun m hm h ↦ ?_⟩
-  have hJm : J ≤ m := hJ.trans (sInf_le ⟨bot_le, hm⟩)
-  -- The image of `m` in `A ⧸ J` is maximal, and it would act surjectively on `M ⧸ J M`.
-  have : (m.map (Ideal.Quotient.mk J)).IsMaximal :=
-    hm.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective (by rwa [Ideal.mk_ker])
-  refine Module.FaithfullyFlat.submodule_ne_top (M := M ⧸ J • (⊤ : Submodule A M)) this
-    (eq_top_iff.mpr fun x _ ↦ ?_)
-  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  have hx : x ∈ m • (⊤ : Submodule A M) := by rw [h]; exact Submodule.mem_top
-  -- The quotient map sends `m M` into `m (M ⧸ J M)`, which is `(m ⧸ J) (M ⧸ J M)`.
-  rw [← Submodule.restrictScalars_mem A, ← Ideal.Quotient.algebraMap_eq,
-    Ideal.smul_restrictScalars, Submodule.restrictScalars_top]
-  exact Submodule.smul_top_le_comap_smul_top m (J • ⊤ : Submodule A M).mkQ hx
+  -- The reduction `M ⧸ J M` is the base change `(A ⧸ J) ⊗[A] M`.
+  have : Module.FaithfullyFlat (A ⧸ J) ((A ⧸ J) ⊗[A] M) :=
+    .of_linearEquiv _ _ ((TensorProduct.quotTensorEquivQuotSMul M J).extendScalarsOfSurjective
+      Ideal.Quotient.mk_surjective)
+  exact ⟨((faithfullyFlat_quotient_tensorProduct_iff_of_le_jacobson
+    (hJ.trans_eq Ideal.jacobson_bot)).1 this).2⟩
 
 /-- If `M` is faithfully flat over `A`, then `M ⧸ J M` is faithfully flat over `A ⧸ J`: it is the
 base change `(A ⧸ J) ⊗[A] M`. -/

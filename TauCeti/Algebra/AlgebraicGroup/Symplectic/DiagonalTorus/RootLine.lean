@@ -160,5 +160,38 @@ theorem existsUnique_eq_tangentMatrix_iff
   apply imp_congr ?_ Iff.rfl
   exact tangentMatrix_apply_eq_zero_iff_root_ne.{u} root a b
 
+/-- **Off the diagonal, a matrix `[[A, B], [C, D]]` with `B` and `C` symmetric and with `D` equal to
+`-Aᵀ` off the diagonal is the sum of its root components.** -/
+theorem sum_tangentMatrix_coefficient_apply {R : Type*} [CommRing R]
+    [Fintype (RootSubgroupIndex m)]
+    {N : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R}
+    (hB : ∀ i j, N (.inl i) (.inr j) = N (.inl j) (.inr i))
+    (hC : ∀ i j, N (.inr i) (.inl j) = N (.inr j) (.inl i))
+    (hD : ∀ i j, i ≠ j → N (.inr i) (.inr j) = -N (.inl j) (.inl i))
+    {x y : Fin m ⊕ Fin m} (hxy : x ≠ y) :
+    ∑ root : RootSubgroupIndex m, root.tangentMatrix (root.coefficient N) x y = N x y := by
+  -- Exactly one root occupies the place `(x, y)`.
+  obtain ⟨root, hne, hroot⟩ : ∃ root : RootSubgroupIndex m, root.tangentMatrix (1 : ℤ) x y ≠ 0 ∧
+      root.tangentMatrix (root.coefficient N) x y = N x y := by
+    rcases x with i | i <;> rcases y with j | j
+    · have hij : i ≠ j := fun h ↦ hxy (congrArg _ h)
+      exact ⟨.difference i j hij, by simp⟩
+    · rcases lt_trichotomy i j with h | rfl | h
+      · exact ⟨.positiveSum i j h, by simp [h.ne]⟩
+      · exact ⟨.positiveLong i, by simp⟩
+      · exact ⟨.positiveSum j i h, by simp [h.ne, hB i j]⟩
+    · rcases lt_trichotomy i j with h | rfl | h
+      · exact ⟨.negativeSum i j h, by simp [h.ne]⟩
+      · exact ⟨.negativeLong i, by simp⟩
+      · exact ⟨.negativeSum j i h, by simp [h.ne, hC i j]⟩
+    · have hij : i ≠ j := fun h ↦ hxy (congrArg _ h)
+      exact ⟨.difference j i hij.symm, by simp [hD i j hij]⟩
+  rw [Finset.sum_eq_single root (fun root' _ h ↦
+    root'.tangentMatrix_apply_eq_zero_of_int_eq_zero _ x y ?_)
+    (fun h ↦ absurd (Finset.mem_univ _) h), hroot]
+  by_contra hne'
+  exact h ((diagonalRootDatum.{0} m).root.injective
+    (((tangentMatrix_apply_ne_zero_iff_root_eq root' x y).mp hne').trans
+      ((tangentMatrix_apply_ne_zero_iff_root_eq root x y).mp hne).symm))
 
 end TauCeti.Symplectic

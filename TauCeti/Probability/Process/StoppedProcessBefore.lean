@@ -9,7 +9,7 @@ public import Mathlib.Dynamics.HittingTime
 public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.SingleJump.Basic
 import Mathlib.Topology.Metrizable.Urysohn
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Processes stopped strictly before a random time
