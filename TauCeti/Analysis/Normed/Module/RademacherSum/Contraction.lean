@@ -89,11 +89,11 @@ theorem _root_.ConvexOn.expect_units_smul_smul_le {E : ι → Type*} [∀ i, Add
     𝔼 ε : ι → ℤˣ, F (fun i ↦ ε i • α i • x i) ≤ 𝔼 ε : ι → ℤˣ, F (fun i ↦ ε i • x i) := by
   -- the average is a convex function of `α`, so its maximum over a cube is attained at a vertex
   let L (ε : ι → ℤˣ) : (ι → ℝ) →ₗ[ℝ] ∀ i, E i :=
-    .pi fun i ↦ (LinearMap.toSpanSingleton ℝ (E i) (ε i • x i)).comp (.proj i)
+    .piMap fun i ↦ LinearMap.toSpanSingleton ℝ (E i) (ε i • x i)
   have hL (ε : ι → ℤˣ) (u : ι → ℝ) : L ε u = fun i ↦ ε i • u i • x i := by
     ext i
-    simp only [L, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.toSpanSingleton_apply,
-      LinearMap.proj_apply, smul_comm (u i) (ε i) (x i)]
+    simp only [L, LinearMap.coe_piMap, Pi.map_apply, LinearMap.toSpanSingleton_apply,
+      smul_comm (u i) (ε i) (x i)]
   have hvertex {u : ι → ℝ} (hu : u ∈ Set.univ.pi fun _ ↦ {-1, 1}) :
       ∃ η : ι → ℤˣ, ∀ ε, L ε u = fun i ↦ (ε * η) i • x i := by
     simp only [Set.mem_univ_pi, Set.mem_insert_iff, Set.mem_singleton_iff] at hu
@@ -128,7 +128,7 @@ theorem _root_.ConvexOn.expect_sum_units_smul_smul_le {E : Type*} [AddCommGroup 
     {s : Set E} {F : E → ℝ} (hF : ConvexOn ℝ s F) {x : ι → E}
     (hx : ∀ ε : ι → ℤˣ, ∑ i, ε i • x i ∈ s) {α : ι → ℝ} (hα : ∀ i, |α i| ≤ 1) :
     𝔼 ε : ι → ℤˣ, F (∑ i, ε i • α i • x i) ≤ 𝔼 ε : ι → ℤˣ, F (∑ i, ε i • x i) := by
-  have h := (hF.comp_linearMap (∑ i, LinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ E) i))
+  have h := (hF.comp_linearMap (LinearMap.lsum ℝ (fun _ : ι ↦ E) ℝ fun _ ↦ .id))
     |>.expect_units_smul_smul_le (x := x) (by simpa using hx) hα
   simpa using h
 
