@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
+public import Mathlib.Topology.CompactOpen
+import Mathlib.Topology.Compactification.OnePoint.Basic
+import Mathlib.Topology.UniformSpace.CompactConvergence
+import Mathlib.Topology.UniformSpace.OfCompactT2
 import TauCeti.Geometry.Manifold.MFDeriv.Convergence
 
 /-!
@@ -28,11 +32,15 @@ tangent bundle (`TauCeti.tendsto_tangentBundle_mfderiv_of_tendstoLocallyUniforml
 only sees a neighbourhood of the loop, so it is stated for maps that are differentiable, and
 converge, only on an open set containing it, such as the ends of punctured Floer domains read in end
 coordinates; the whole plane is the case `U = univ`.
+
+For maps that converge in the compact-open topology of `C(ℝ × ℝ, M)` no map `e` is needed
+(`TauCeti.tendsto_tangentBundle_curveVelocity_of_tendsto`): the one-point compactification of a
+locally compact Hausdorff space `M` has a uniform structure, and the inclusion of `M` serves as `e`.
 -/
 
 public section
 
-open Filter Function Topology
+open Filter Function Set Topology
 open scoped Manifold Uniformity
 
 namespace TauCeti
@@ -74,5 +82,30 @@ theorem tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformlyOn {e : M 
   filter_upwards [tendsto_fst.eventually hu,
     (tendsto_snd.comp hw).eventually (hU.mem_nhds hs₀)] with p hp hpU
   simp only [comp_apply, hcv ((hp _ hpU).mdifferentiableAt (hU.mem_nhds hpU))]
+
+omit [UniformSpace F] in
+/-- **Loops of converging cylinders converge in `C¹`, for the compact-open topology.** Let
+differentiable maps `u_k` of the plane into a locally compact Hausdorff manifold `M` converge to a
+`C¹` map `v` in the compact-open topology, and let their derivatives converge locally uniformly in
+the extended chart at `v(s₀, t₀)`, where `v` takes values in its source. Then the points
+`u_k(s₀, t)` with the velocities of the loops `τ ↦ u_k(s₀, τ)` converge in the tangent bundle to
+`v(s₀, t₀)` with the velocity of `τ ↦ v(s₀, τ)`, jointly as `k → ∞` and `t → t₀`. -/
+theorem tendsto_tangentBundle_curveVelocity_of_tendsto [T2Space M] [LocallyCompactSpace M]
+    {u : ℕ → C(ℝ × ℝ, M)} {v : C(ℝ × ℝ, M)} (hu : ∀ k, MDifferentiable 𝓘(ℝ, ℝ × ℝ) I (u k))
+    (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) (h : Tendsto u atTop (𝓝 v)) {s₀ t₀ : ℝ}
+    (hd : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (extChartAt I (v (s₀, t₀)) ∘ u k))
+      (fderiv ℝ (extChartAt I (v (s₀, t₀)) ∘ v)) atTop
+      (v ⁻¹' (extChartAt I (v (s₀, t₀))).source)) :
+    Tendsto (fun p : ℕ × ℝ ↦ (⟨u p.1 (s₀, p.2),
+        Manifold.curveVelocity I (fun τ ↦ u p.1 (s₀, τ)) p.2⟩ : TangentBundle I M))
+      (atTop ×ˢ 𝓝 t₀) (𝓝 ⟨v (s₀, t₀), Manifold.curveVelocity I (fun τ ↦ v (s₀, τ)) t₀⟩) := by
+  let : UniformSpace (OnePoint M) := uniformSpaceOfCompactR1
+  let c : C(M, OnePoint M) := ⟨(↑), OnePoint.continuous_coe⟩
+  have hconv := ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1
+    (((ContinuousMap.continuous_postcomp c).tendsto v).comp h)
+  exact tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformlyOn (e := c)
+    OnePoint.isOpenEmbedding_coe.isInducing isOpen_univ
+    (.of_forall fun k ↦ (hu k).mdifferentiableOn) hv.contMDiffOn
+    (tendstoLocallyUniformlyOn_univ.2 hconv) (mem_univ _) (by simpa only [univ_inter] using hd)
 
 end TauCeti

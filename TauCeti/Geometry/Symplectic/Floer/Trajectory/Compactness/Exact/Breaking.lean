@@ -8,10 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import Mathlib.Topology.Compactification.OnePoint.Basic
 import Mathlib.Topology.Metrizable.ContinuousMap
 import Mathlib.Topology.UniformSpace.CompactConvergence
-import Mathlib.Topology.UniformSpace.OfCompactT2
 import TauCeti.Dynamics.Flow.BrokenOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Dynamics.Flow.Translation
@@ -243,23 +241,14 @@ private theorem continuous_action (hω : ω.IsNondegenerate)
   have := I.locallyCompactSpace
   have := ChartedSpace.locallyCompactSpace G M
   refine continuous_iff_seqContinuous.2 fun u v huv ↦ ?_
-  -- The one-point compactification of `M` has a uniform structure, inducing the topology of `M`.
-  let : UniformSpace (OnePoint M) := uniformSpaceOfCompactR1
-  let c : C(M, OnePoint M) := ⟨(↑), OnePoint.continuous_coe⟩
-  have huv' : Tendsto (fun n ↦ c.comp (u n).val) atTop (𝓝 (c.comp v.val)) :=
-    (((ContinuousMap.continuous_postcomp c).comp continuous_subtypeVal).tendsto v).comp huv
-  have hconv := tendstoLocallyUniformlyOn_univ.2 <|
-    ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 huv'
   have hC1 (w : cylinders ω H J Q) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w.val :=
     w.property.contMDiff.of_le (by simp)
-  have hvel (t : ℝ) := tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformlyOn
-    (I := I) (e := c) (u := fun n ↦ (u n).val) (g := v.val)
-    OnePoint.isOpenEmbedding_coe.isInducing isOpen_univ
-    (.of_forall fun n ↦ ((hC1 (u n)).mdifferentiable one_ne_zero).mdifferentiableOn)
-    (hC1 v).contMDiffOn hconv (s₀ := 0) (t₀ := t) (mem_univ _)
-    (by
-      simpa only [univ_inter] using hω.tendstoLocallyUniformlyOn_fderiv_of_tendsto hα hQ hH hJ
-        hJt hf hf_inj huv (v.property.mem (0, t)))
+  have hvel (t : ℝ) := tendsto_tangentBundle_curveVelocity_of_tendsto
+    (u := fun n ↦ (u n).val) (s₀ := 0) (t₀ := t)
+    (fun n ↦ (hC1 (u n)).mdifferentiable one_ne_zero) (hC1 v)
+    ((continuous_subtypeVal.tendsto v).comp huv)
+    (hω.tendstoLocallyUniformlyOn_fderiv_of_tendsto hα hQ hH hJ hJt hf hf_inj huv
+      (v.property.mem (0, t)))
   have hloop (w : cylinders ω H J Q) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ w.val (0, t) :=
     (hC1 w).comp (contDiff_const.prodMk contDiff_id).contMDiff
   exact tendsto_neg_pathIntegral_sub_integral (u := fun z : ℕ × ℝ ↦ (u z.1).val (0, z.2))
