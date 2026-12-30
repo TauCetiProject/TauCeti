@@ -212,6 +212,16 @@ private theorem exists_bound
     exact ⟨K, fun _ p hp n hn b => hK p hp n hn b _ fun _ => trivial,
       fun _ _ n hn b _ => hK i le_rfl n hn b _ fun _ => trivial⟩
 
+/-- The components of the map induced by `G` as path sums along `fromBlocks δ G 0 δ'`, up to any
+number of right inputs past a bound. -/
+private theorem Bound.typeAABoxMapAct_apply_eq_sum_range {i K L : ℕ} (hB : Bound N N' Mm i K)
+    (hKL : K ≤ L) (G : Matrix X X' A) (b : Fin i → B) (φ : X → M) (z : X') :
+    typeAABoxMapAct N N' Mm G i b φ z = ∑ n ∈ range L, ungradedMatrixAct (X ⊕ X') n (Mm.act i n b)
+      (fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) (Sum.elim φ 0) (Sum.inr z) := by
+  rw [typeAABoxMapAct_apply, UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _
+    fun n hn => hB.act_fromBlocks G i le_rfl n (hKL.trans hn), Finset.sum_apply]
+  simp only [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq]
+
 /-- Under a bound on the operations of the matrix bimodule of `X ⊕ X'` along
 `fromBlocks δ F 0 δ'`, the operations of the matrix bimodules of `X` along `δ` and of `X'` along
 `δ'` vanish from the same number of right inputs on. -/
@@ -387,8 +397,7 @@ private theorem Bound.typeAABoxMapAct_apply_eq_sum {i K : ℕ} (hB : Bound N N' 
       (Mm.matrix (X ⊕ X')).act i n b
         (Function.update (fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) l
           (Matrix.fromBlocks 0 G 0 0)) (Sum.elim φ 0) (Sum.inr z) := by
-  rw [typeAABoxMapAct_apply, UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _
-    (hB.act_fromBlocks G i le_rfl), Finset.sum_apply]
+  rw [hB.typeAABoxMapAct_apply_eq_sum_range le_rfl]
   simp only [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq,
     sum_ungradedMatrixAct_update_fromBlocks_apply_inr]
 
@@ -590,13 +599,8 @@ private theorem typeAABoxMapAct_cone_fromCols_apply_inl
       typeAABoxMapAct N N' Mm F i b φ y := by
   obtain ⟨K, hB⟩ := exists_bound (N' := cone N' N'' G hG hG') h (isBounded_cone_or h' h'') i
   obtain ⟨K₁, hB₁⟩ := exists_bound h h' i
-  rw [typeAABoxMapAct_apply, typeAABoxMapAct_apply,
-    UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ (K := K + K₁)
-      fun n hn b' => hB.act_fromBlocks _ i le_rfl n (by omega) b',
-    UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ (K := K + K₁)
-      fun n hn b' => hB₁.act_fromBlocks _ i le_rfl n (by omega) b']
-  simp only [Finset.sum_apply, UngradedAInfinityBimodule.matrix_act,
-    UngradedAInfinityBimodule.matrixAct_apply_eq, cone_coeff]
+  rw [hB.typeAABoxMapAct_apply_eq_sum_range (Nat.le_add_right K K₁),
+    hB₁.typeAABoxMapAct_apply_eq_sum_range (Nat.le_add_left K₁ K), cone_coeff]
   exact sum_congr rfl fun n _ =>
     ungradedMatrixAct_fromCols_apply_inr_inl (Mm.act i n b) _ _ _ F H G φ y
 
@@ -612,13 +616,8 @@ private theorem typeAABoxMapAct_cone_fromCols_zero_apply_inr
       typeAABoxMapAct N N'' Mm H i b φ z := by
   obtain ⟨K, hB⟩ := exists_bound (N' := cone N' N'' G hG hG') h (isBounded_cone_or h' h'') i
   obtain ⟨K₂, hB₂⟩ := exists_bound h h'' i
-  rw [typeAABoxMapAct_apply, typeAABoxMapAct_apply,
-    UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ (K := K + K₂)
-      fun n hn b' => hB.act_fromBlocks _ i le_rfl n (by omega) b',
-    UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ (K := K + K₂)
-      fun n hn b' => hB₂.act_fromBlocks _ i le_rfl n (by omega) b']
-  simp only [Finset.sum_apply, UngradedAInfinityBimodule.matrix_act,
-    UngradedAInfinityBimodule.matrixAct_apply_eq, cone_coeff]
+  rw [hB.typeAABoxMapAct_apply_eq_sum_range (Nat.le_add_right K K₂),
+    hB₂.typeAABoxMapAct_apply_eq_sum_range (Nat.le_add_left K₂ K), cone_coeff]
   exact sum_congr rfl fun n _ =>
     ungradedMatrixAct_fromCols_zero_apply_inr_inr (Mm.act i n b) _ _ _ H G φ z
 
@@ -703,7 +702,7 @@ theorem typeAABoxCompHomotopyAct_stasheff [CharP R 2]
 
 variable {F : Matrix X X' A} {G : Matrix X' X'' A} (hF : F ∈ morphisms N N')
   (hF' : morphismDifferential N N' F = 0) (hG : G ∈ morphisms N' N'')
-  (hG' : morphismDifferential N' N'' G = 0) (hFG : F * G ∈ morphisms N N'')
+  (hG' : morphismDifferential N' N'' G = 0)
   (hFG' : morphismDifferential N N'' (F * G) = 0)
 
 /-- The components of `(id_M ⊠ G) ∘ (id_M ⊠ F)`, read with left inputs in `B`: the component
@@ -735,7 +734,7 @@ noncomputable def typeAABoxCompHomotopy [CharP R 2]
     (h'' : N''.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) :
     UngradedAInfinityRightModuleHom.Homotopy
       ((typeAABoxHom N' N'' Mm G hG hG' h' h'').comp (typeAABoxHom N N' Mm F hF hF' h h'))
-      (typeAABoxHom N N'' Mm (F * G) hFG hFG' h h'') :=
+      (typeAABoxHom N N'' Mm (F * G) (mul_mem_morphisms hF hG) hFG' h h'') :=
   UngradedAInfinityRightModuleHom.Homotopy.ofLeft (N.typeAABoxModule_act Mm h)
     (N''.typeAABoxModule_act Mm h'')
     (fun n => ((((typeAABoxHom N' N'' Mm G hG hG' h' h'').comp
@@ -744,7 +743,8 @@ noncomputable def typeAABoxCompHomotopy [CharP R 2]
     (fun n c => by
       simp only [MultilinearMap.domDomCongr_apply, MultilinearMap.compLinearMap_apply,
         Fin.revPerm_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv, Fin.rev_rev, op_unop])
-    (typeAABoxMapAct N N'' Mm (F * G)) (typeAABoxHom_map N N'' Mm (F * G) hFG hFG' h h'')
+    (typeAABoxMapAct N N'' Mm (F * G))
+    (typeAABoxHom_map N N'' Mm (F * G) (mul_mem_morphisms hF hG) hFG' h h'')
     (typeAABoxCompHomotopyAct N N' N'' Mm F G)
     fun n b φ => by
       rw [typeAABoxCompHomotopyAct_stasheff N N' N'' Mm h h' h'' hF' hG hG']
@@ -760,7 +760,7 @@ theorem typeAABoxCompHomotopy_map [CharP R 2]
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (h' : N'.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (h'' : N''.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
-    (typeAABoxCompHomotopy N N' N'' Mm hF hF' hG hG' hFG hFG' h h' h'').map n c =
+    (typeAABoxCompHomotopy N N' N'' Mm hF hF' hG hG' hFG' h h' h'').map n c =
       typeAABoxCompHomotopyAct N N' N'' Mm F G n fun l => unop (c (Fin.rev l)) :=
   UngradedAInfinityRightModuleHom.Homotopy.ofLeft_map _ _ _ _ _ _ _ _ n c
 

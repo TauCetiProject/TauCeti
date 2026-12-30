@@ -257,9 +257,8 @@ idempotents is the identity morphism. Its first component acts by the idempotent
 `M ⊗_I N`, and its other components vanish
 (`TauCeti.TypeDStructure.typeAABoxMapAct_idMorphism_eq_zero`). On all row vectors `X → M` the first
 component is not the identity, so the restriction is needed. -/
-theorem typeAABoxTensorHom_idMorphism [CharP R 2] (hid : N.idMorphism ∈ morphisms N N)
-    (hid' : morphismDifferential N N N.idMorphism = 0) :
-    typeAABoxTensorHom N N Mm N.idMorphism hid hid' h h hMm hι =
+theorem typeAABoxTensorHom_idMorphism [CharP R 2] (hid : N.idMorphism ∈ morphisms N N) :
+    typeAABoxTensorHom N N Mm N.idMorphism hid (morphismDifferential_idMorphism N hι) h h hMm hι =
       UngradedAInfinityRightModuleHom.id (N.typeAABoxTensorModule Mm h hMm hι) := by
   ext n c φ
   rw [coe_typeAABoxTensorHom_map_apply]
@@ -308,7 +307,7 @@ theorem typeAABoxCompHomotopyAct_mem_typeABoxTensor [CharP R 2] (N : TypeDStruct
 variable {N : TypeDStructure dA ι X} {N' : TypeDStructure dA ι X'} {N'' : TypeDStructure dA ι X''}
   {Mm : UngradedAInfinityBimodule dB dA M} {F : Matrix X X' A} {G : Matrix X' X'' A}
   (hF : F ∈ morphisms N N') (hF' : morphismDifferential N N' F = 0) (hG : G ∈ morphisms N' N'')
-  (hG' : morphismDifferential N' N'' G = 0) (hFG : F * G ∈ morphisms N N'')
+  (hG' : morphismDifferential N' N'' G = 0)
   (hFG' : morphismDifferential N N'' (F * G) = 0)
 
 /-- **Composites of homomorphisms of type `D` structures induce composites of morphisms of box
@@ -326,8 +325,8 @@ noncomputable def typeAABoxTensorCompHomotopy [CharP R 2]
     UngradedAInfinityRightModuleHom.Homotopy
       ((typeAABoxTensorHom N' N'' Mm G hG hG' h' h'' hMm hι).comp
         (typeAABoxTensorHom N N' Mm F hF hF' h h' hMm hι))
-      (typeAABoxTensorHom N N'' Mm (F * G) hFG hFG' h h'' hMm hι) :=
-  (typeAABoxCompHomotopy N N' N'' Mm hF hF' hG hG' hFG hFG' h h' h'').restrictComp _ _ _
+      (typeAABoxTensorHom N N'' Mm (F * G) (mul_mem_morphisms hF hG) hFG' h h'' hMm hι) :=
+  (typeAABoxCompHomotopy N N' N'' Mm hF hF' hG hG' hFG' h h' h'').restrictComp _ _ _
     (fun n c φ _ => by
       rw [typeAABoxHom_map]
       exact typeAABoxMapAct_mem_typeABoxTensor N' N'' hMm hι hG _ φ)
@@ -336,7 +335,7 @@ noncomputable def typeAABoxTensorCompHomotopy [CharP R 2]
       exact typeAABoxMapAct_mem_typeABoxTensor N N' hMm hι hF _ φ)
     (fun n c φ _ => by
       rw [typeAABoxHom_map]
-      exact typeAABoxMapAct_mem_typeABoxTensor N N'' hMm hι hFG _ φ)
+      exact typeAABoxMapAct_mem_typeABoxTensor N N'' hMm hι (mul_mem_morphisms hF hG) _ φ)
     fun n c φ _ => by
       rw [typeAABoxCompHomotopy_map]
       exact typeAABoxCompHomotopyAct_mem_typeABoxTensor N N' N'' hMm hι F hG _ φ
@@ -351,7 +350,7 @@ theorem coe_typeAABoxTensorCompHomotopy_map_apply [CharP R 2]
     (h'' : N''.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (hMm : Mm.IsStrictlyUnital ιB ι) (hι : ∀ s, dA (ι s) = 0) (n : ℕ) (c : Fin n → Bᵐᵒᵖ)
     (φ : N.typeABoxTensor Mm.toRightModule) :
-    ((typeAABoxTensorCompHomotopy hF hF' hG hG' hFG hFG' h h' h'' hMm hι).map n c φ : X'' → M) =
+    ((typeAABoxTensorCompHomotopy hF hF' hG hG' hFG' h h' h'' hMm hι).map n c φ : X'' → M) =
       typeAABoxCompHomotopyAct N N' N'' Mm F G n (fun l => unop (c (Fin.rev l))) φ := by
   rw [typeAABoxTensorCompHomotopy,
     UngradedAInfinityRightModuleHom.Homotopy.coe_restrictComp_map_apply, typeAABoxCompHomotopy_map]
@@ -394,11 +393,11 @@ noncomputable def typeAABoxTensorHomotopyId [CharP R 2] (hd : IsUngradedDGAlgebr
     have : N.idMorphism = morphismDifferential N N H + F * G := by
       rw [hH', add_comm (F * G), add_assoc, add_self_eq_zero_of_charTwo R, add_zero]
     exact this ▸ add_mem (morphismDifferential_mem_morphisms hd hι hH) hFG
-  have hid' := morphismDifferential_idMorphism N hι
-  (typeAABoxTensorCompHomotopy hF hF' hG hG' hFG hFG' h h' h hMm hι).trans <|
-    (typeAABoxTensorHomotopy hFG hFG' hid hid' h h hMm hι H hH' hH).trans <|
+  (typeAABoxTensorCompHomotopy hF hF' hG hG' hFG' h h' h hMm hι).trans <|
+    (typeAABoxTensorHomotopy hFG hFG' hid (morphismDifferential_idMorphism N hι) h h hMm hι H hH'
+      hH).trans <|
       UngradedAInfinityRightModuleHom.Homotopy.ofEq
-        (typeAABoxTensorHom_idMorphism N Mm h hMm hι hid hid')
+        (typeAABoxTensorHom_idMorphism N Mm h hMm hι hid)
 
 /-- The component `h_{n+1}(·, c₁, …, cₙ)` of the homotopy between `(id_M ⊠ G) ∘ (id_M ⊠ F)` and
 the identity of `M ⊗_I N` is the sum of the component of the homotopy between
