@@ -27,7 +27,7 @@ connected, then it is trivial
 
 A faithfully flat affine group homomorphism over any commutative base ring is étale
 exactly when its scheme-theoretic kernel is étale. Thus, over a field, a faithfully flat
-homomorphism with finite-type source is étale exactly when its differential is injective.
+homomorphism with kernel of finite type is étale exactly when its differential is injective.
 For formal unramifiedness flatness is not needed: over any commutative base ring, a homomorphism is
 formally unramified exactly when its kernel is
 (`CommHopfAlgCat.formallyUnramified_iff_algebraFormallyUnramified_quotient_kernelHopfIdeal`).
@@ -136,10 +136,10 @@ theorem algebraEtale_quotient_kernelHopfIdeal_iff (f : H ⟶ K)
   rw [← LieSubmodule.finrank_toSubmodule, Submodule.finrank_eq_zero,
     LieSubmodule.toSubmodule_eq_bot, LieHom.ker_eq_bot]
 
-/-- An affine group morphism from a finite-type source over a field with injective differential
-has a finite scheme-theoretic kernel. -/
+/-- If the scheme-theoretic kernel of an affine group morphism over a field is of finite type and
+the differential is injective, then the kernel is finite. -/
 theorem moduleFinite_quotient_kernelHopfIdeal_of_derivationCompLieHom_injective
-    [Algebra.FiniteType k K] {f : H ⟶ K}
+    {f : H ⟶ K} [Algebra.FiniteType k (K ⧸ (kernelHopfIdeal f).toIdeal)]
     (hf : Function.Injective (derivationCompLieHom (B := k) f.hom)) :
     Module.Finite k (K ⧸ (kernelHopfIdeal f).toIdeal) := by
   have : Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) :=
@@ -190,10 +190,11 @@ namespace CommHopfAlgCat
 
 variable {k : Type u} [Field k] {H K : CommHopfAlgCat.{u} k}
 
-/-- A faithfully flat affine group homomorphism with finite-type source over a field
-is étale exactly when its differential at the identity is injective. Smoothness of
+/-- A faithfully flat affine group homomorphism over a field whose kernel is of finite type is
+étale exactly when its differential at the identity is injective. Smoothness of
 the source and target is not assumed. -/
-theorem etale_iff_derivationCompLieHom_injective [Algebra.FiniteType k K] (f : H ⟶ K)
+theorem etale_iff_derivationCompLieHom_injective (f : H ⟶ K)
+    [Algebra.FiniteType k (K ⧸ (TauCeti.CommHopfAlgCat.kernelHopfIdeal f).toIdeal)]
     (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat) :
     f.hom.toAlgHom.toRingHom.Etale ↔
       Function.Injective (TauCeti.derivationCompLieHom (B := k) f.hom) :=

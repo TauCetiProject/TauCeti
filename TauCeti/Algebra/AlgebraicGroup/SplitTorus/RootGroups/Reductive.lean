@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Cotangent
@@ -23,8 +22,9 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
-import TauCeti.Algebra.DirectSum.Module
 import TauCeti.Algebra.Group.OneParameterGauss
+import TauCeti.Algebra.Ring.Card
+import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
 # Groups with a system of root groups are reductive
@@ -128,7 +128,11 @@ private theorem dualCotangentMap_injective_of_forall_ne {k : Type u} [Field k]
       Submodule.map_iSup]
     exact iSup_le fun o ↦ (hWχ o).trans (le_iSup₂_of_le (χ o) ⟨o, rfl⟩ le_rfl)
   have hind := (Derivation.isInternal_adjointWeightSpace π).submodule_iSupIndep
-  refine LinearMap.injective_of_iSupIndep_map _ hW ((hind.comp hχ).mono hWχ) ?_
+  -- The kernel is the sum of its intersections with the subspaces `W o`.
+  rw [← LinearMap.ker_eq_bot,
+    LinearMap.ker_eq_iSup_inf_of_map_le _ hW (hind.comp hχ) hWχ, iSup_eq_bot]
+  suffices h : ∀ o, Set.InjOn (Derivation.dualCotangentMap p.hom) (W o) from fun o ↦
+    (Submodule.eq_bot_iff _).mpr fun y hy ↦ h o hy.2 (W o).zero_mem (hy.1.trans (map_zero _).symm)
   rintro (_ | i) <;> refine Function.Injective.injOn_range ?_ <;>
     rw [← LinearMap.coe_comp, ← Derivation.dualCotangentMap_comp]
   · exact hπ ▸ π.dualCotangentMap_injective_of_surjective hT
@@ -156,7 +160,6 @@ private theorem baseChange_rootHom_comp_ne (i : ι) {Q : CommHopfAlgCat.{u} k}
     ((gaScalarTensorBialgEquiv (k := R) (K := k)).toBialgHom.comp
       (Bialgebra.TensorProduct.map (BialgHom.id k k) (D.rootHom i).hom)).comp p.hom ≠
       (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k Q) := by
-  classical
   intro h
   -- Compare points in an algebraic closure, since a finite field `k` may have too few units.
   let E := AlgebraicClosure k
@@ -191,13 +194,12 @@ private theorem baseChange_rootHom_comp_ne (i : ι) {Q : CommHopfAlgCat.{u} k}
       ⟨_, by rw [T.corootPoints_def, T.cocharacter_def, BialgHom.pointsHom_cocharacter]⟩
     rw [ht] at h1 ⊢
     rw [(injective_iff_map_eq_one _).mp hq t h1, map_one]
-  obtain ⟨c, hc'⟩ : ∃ c : E, c ∉ ({0, 1, -1} : Finset E) := Infinite.exists_notMem_finset _
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hc'
-  have h2 := D.corootPoints_mul_rootPoints i i (Units.mk0 c hc'.1) 1
+  obtain ⟨c, hc0, hc2⟩ := exists_ne_zero_sq_ne_one_of_four_le_enatCard (R := E) (by simp)
+  have h2 := D.corootPoints_mul_rootPoints i i (Units.mk0 c hc0) 1
   rw [hc, one_mul, mul_one, P.pairing_same, mul_one] at h2
   have h3 : (1 : E) = c ^ 2 := by
     simpa using Multiplicative.ofAdd.injective (D.rootPoints_injective i h2)
-  exact (sq_eq_sq_iff_eq_or_eq_neg.mp (h3.symm.trans (one_pow 2).symm)).elim hc'.2.1 hc'.2.2
+  exact hc2 h3.symm
 
 include D in
 /-- Let `G` be an affine group of finite type over `R` with projective cotangent space and with a

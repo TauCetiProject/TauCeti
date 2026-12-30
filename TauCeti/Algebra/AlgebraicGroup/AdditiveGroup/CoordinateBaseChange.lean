@@ -71,12 +71,11 @@ noncomputable abbrev coordinateHopfAlgebraBaseChangeIso :
 /-- The base change of the coordinate Hopf algebra of `𝔾ₐ` has connected prime spectrum
 when the extension ring is a domain. -/
 theorem connectedSpace_primeSpectrum_baseChange_coordinateHopfAlgebra
-    (k : Type u) (K : Type max u v) [CommRing k] [CommRing K] [IsDomain K] [Algebra k K] :
+    (k : Type u) (K : Type v) [CommRing k] [CommRing K] [IsDomain K] [Algebra k K] :
     ConnectedSpace (PrimeSpectrum
       (CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra k))) := by
-  let e := coordinateHopfAlgebraBaseChangeIso k K
-  exact RingHom.connectedSpace_primeSpectrum_of_injective e.hom.hom.toAlgHom.toRingHom
-    (ConcreteCategory.bijective_of_isIso e.hom).1
+  let e := (gaScalarTensorBialgEquiv (k := k) (K := K)).toAlgEquiv
+  exact e.toRingHom.connectedSpace_primeSpectrum_of_injective e.injective
 
 /-- The coordinate Hopf algebra of the additive group is geometrically connected over every
 field. -/

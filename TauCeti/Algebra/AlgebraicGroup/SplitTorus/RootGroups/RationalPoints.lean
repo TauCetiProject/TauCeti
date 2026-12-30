@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
@@ -147,10 +148,8 @@ theorem connectedSpace_baseChange_of_vanishingIdeal_eq_bot (D : T.RootGroups P) 
       (PrimeSpectrum (E ⊗[R] MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)))) :=
     DiagonalizableGroup.connectedSpace_primeSpectrum_baseChange_coordinateRing R E
       (SplitTorus.characterGroup (ULift.{u} (Fin r)))
-  -- `AdditiveGroup.connectedSpace_primeSpectrum_baseChange_coordinateHopfAlgebra` does not apply:
-  -- it requires the universe of `E` to contain that of `R`.
-  let e := (AdditiveGroup.gaScalarTensorBialgEquiv (k := R) (K := E)).toAlgEquiv
-  have := e.toRingHom.connectedSpace_primeSpectrum_of_injective e.injective
+  have : ConnectedSpace (PrimeSpectrum (E ⊗[R] SymmetricAlgebra R R)) :=
+    AdditiveGroup.connectedSpace_primeSpectrum_baseChange_coordinateHopfAlgebra R E
   simp_rw [D.range_rootPoints, Subgroup.map_sup, Subgroup.map_iSup]
   exact sup_le (hle _) (iSup_le fun i ↦ hle _)
 
