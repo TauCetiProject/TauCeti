@@ -57,18 +57,13 @@ private abbrev coordinateRange (K : Type*) {A ι : Type*} [CommRing K] [CommRing
 private theorem exists_of_mem_coordinateRange_empty {z : A ⊗[K] N}
     (hz : z ∈ coordinateRange K s N ∅) : ∃ n : N, 1 ⊗ₜ n = z := by
   obtain ⟨y, rfl⟩ := hz
-  induction y using TensorProduct.inductionOn with
-  | tmul a n =>
-    obtain ⟨a, ha⟩ := a
+  have h : Function.Surjective (algebraMap K (Algebra.adjoin K (s '' (∅ : Set ι)))) := by
+    rintro ⟨a, ha⟩
     rw [Set.image_empty, Algebra.adjoin_empty, Algebra.mem_bot] at ha
     obtain ⟨r, hr⟩ := ha
-    refine ⟨r • n, ?_⟩
-    rw [← smul_tmul, ← Algebra.algebraMap_eq_smul_one, hr]
-    simp
-  | add y z hy hz =>
-    obtain ⟨m, hm⟩ := hy
-    obtain ⟨n, hn⟩ := hz
-    exact ⟨m + n, by rw [tmul_add, hm, hn, map_add]⟩
+    exact ⟨r, Subtype.ext hr⟩
+  obtain ⟨n, rfl⟩ := TensorProduct.mk_surjective _ _ _ h y
+  exact ⟨n, by simp⟩
 
 private theorem exists_of_mem_coordinateRange_insert {n : ℕ} (hn : n ≠ 0) {i : ι} {t : Set ι}
     (hi : s i ^ n ∈ Algebra.adjoin K (s '' t)) {z : A ⊗[K] N}

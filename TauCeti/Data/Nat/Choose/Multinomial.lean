@@ -67,6 +67,8 @@ import TauCeti.Data.Nat.Factorial.Basic
   class of a count vector is most likely under its own empirical law. The maximal term is at
   least `N ^ N` divided by `(N + 1) ^ #s`, an upper bound on the number of vectors with
   total `N = ∑ i ∈ s, k i` (`Nat.pow_le_mul_multinomial_mul_prod_pow`).
+* A multinomial coefficient of three parts is a product of two binomial coefficients
+  (`Nat.multinomial_univ_three_eq_choose_mul_choose`).
 * Pascal's rule: unless all parts are `0`, a multinomial coefficient is the sum of those obtained
   by lowering one nonzero part by `1` (`Nat.multinomial_eq_sum_multinomial_sub_single`).
 * Indexing the multinomial theorem for `(1 + x₁ + ⋯ + xₘ)^d` by the multi-indices
@@ -205,6 +207,18 @@ end Multiset
 namespace Nat
 
 open Finset
+
+/-- A multinomial coefficient of three parts as a product of two binomial coefficients: choose the
+last two parts together, and then the last part among them. -/
+theorem multinomial_univ_three_eq_choose_mul_choose (a b c : ℕ) :
+    multinomial univ ![a, b, c] = (a + b + c).choose (b + c) * (b + c).choose c := by
+  have hspec := multinomial_spec univ ![a, b, c]
+  simp only [Fin.prod_univ_three, Fin.sum_univ_three, Matrix.cons_val] at hspec
+  have hpos : 0 < a.factorial * b.factorial * c.factorial := by positivity
+  refine Nat.eq_of_mul_eq_mul_left hpos ?_
+  rw [hspec, add_assoc, ← add_choose_mul_factorial_mul_factorial a (b + c),
+    ← add_choose_mul_factorial_mul_factorial b c]
+  ring
 
 /-- **Maps with prescribed fibre sizes.** If the sizes `v b` add up to the number of elements of
 `N`, the maps `f : N → X` with exactly `v b` points over each `b` number the multinomial coefficient

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import TauCeti.Topology.Algebra.InfiniteSum.ConvolutionRing
+public import TauCeti.Topology.Algebra.InfiniteSum.ConvolutionRing.Integer
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Basic.Real.Pointwise
@@ -66,6 +67,8 @@ not constructed here.
 * `TauCeti.RobbaRing`: the Robba ring, with its `Ring`, `CommRing` and `Algebra` instances from
   `TauCeti.instIsConvolutionRingRobbaCoeff`.
 * `TauCeti.RobbaRing.annulus`, `TauCeti.RobbaRing.bounded`: the annular and bounded subrings.
+* `TauCeti.RobbaRing.integralEquiv`: for a complete nonarchimedean field `K`, the Robba ring over
+  `𝒪[K]` is the integral Robba ring `R^int` over `K`.
 
 ## Main results
 
@@ -91,7 +94,7 @@ not constructed here.
 public section
 
 open Filter Topology
-open scoped DiscreteConvolution
+open scoped DiscreteConvolution NormedField Valued
 
 namespace TauCeti
 
@@ -880,6 +883,24 @@ theorem coe_algebraMap_integral (x : integral (robbaCoeff R)) :
   (rfl)
 
 end CommRing
+
+section Integer
+
+variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+
+omit [CompleteSpace K] in
+/-- A family in `𝒪[K]` belongs to the Robba ring over `𝒪[K]` exactly when it does over `K`. -/
+theorem mem_robbaCoeff_integer_iff {a : ℤ → 𝒪[K]} :
+    a ∈ robbaCoeff 𝒪[K] ↔ (fun n ↦ (a n : K)) ∈ robbaCoeff K := by
+  simp only [mem_robbaCoeff, mem_annularCoeff, laurentConvergesAt_iff, AddSubgroupClass.coe_norm]
+
+variable (K) in
+/-- **The Robba ring over `𝒪[K]` is the integral Robba ring `R^int`**, the subring of the Robba ring
+over `K` of series with coefficients in the closed unit ball. -/
+noncomputable abbrev integralEquiv : RobbaRing 𝒪[K] ≃+* integral (robbaCoeff K) :=
+  IsConvolutionRing.integralEquiv fun _ ↦ mem_robbaCoeff_integer_iff
+
+end Integer
 
 end RobbaRing
 

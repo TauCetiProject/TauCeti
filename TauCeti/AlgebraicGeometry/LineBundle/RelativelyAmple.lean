@@ -85,6 +85,10 @@ Tag 0C4K): over each of finitely many affine opens of `T` this is the absolute s
   is relatively ample, then so is `a`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.pow`: positive powers of a
   relatively ample class are relatively ample.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.mul` and
+  `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.mul_pullback`: products of
+  relatively ample classes, and the product of a class relatively ample for `f ≫ g` with the
+  pullback of a class relatively ample for `g`, are relatively ample.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.pullback`: the pullback of a
   `g`-ample class along an affine morphism `f` is `f ≫ g`-ample.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_of_isAffineHom`: every line-bundle
@@ -194,6 +198,26 @@ theorem IsRelativelyAmple.pow {f : X ⟶ S} {a : LineBundleClass X} (h : a.IsRel
     rw [pullback_pow]
     exact (h.isAmple_pullback V hV).pow hn
 
+/-- **Products of relatively ample classes are relatively ample.** -/
+theorem IsRelativelyAmple.mul {f : X ⟶ S} {a b : LineBundleClass X} (ha : a.IsRelativelyAmple f)
+    (hb : b.IsRelativelyAmple f) : (a * b).IsRelativelyAmple f where
+  isAmple_pullback V hV := by
+    rw [pullback_mul]
+    exact (ha.isAmple_pullback V hV).mul (hb.isAmple_pullback V hV)
+
+/-- If `a` is relatively ample for `f ≫ g` and `b` is relatively ample for `g`, then `a * f^*b` is
+relatively ample for `f ≫ g`. -/
+theorem IsRelativelyAmple.mul_pullback {T : Scheme.{u}} {f : X ⟶ S} {g : S ⟶ T}
+    {a : LineBundleClass X} {b : LineBundleClass S} (ha : a.IsRelativelyAmple (f ≫ g))
+    (hb : b.IsRelativelyAmple g) :
+    (a * LineBundleClass.pullback f b).IsRelativelyAmple (f ≫ g) where
+  isAmple_pullback V hV := by
+    rw [Scheme.Hom.comp_preimage]
+    have ha' := ha.isAmple_pullback V hV
+    rw [Scheme.Hom.comp_preimage] at ha'
+    have h := ha'.mul_pullback (f := f ∣_ g ⁻¹ᵁ V) (hb.isAmple_pullback V hV)
+    rwa [pullback_comp, morphismRestrict_ι, ← pullback_comp, ← pullback_mul] at h
+
 /-- **Relative ampleness is preserved by affine pullback.** If `a` is relatively ample for
 `g : Y ⟶ S` and `f : X ⟶ Y` is an affine morphism, for instance a closed immersion, then the
 pullback of `a` to `X` is relatively ample for `f ≫ g`. -/
@@ -274,6 +298,37 @@ theorem IsRelativelyAmple.isRelativelyAmple_one_nonvanishingLocus {f : X ⟶ S}
       ((L.obj.nonvanishingLocus s).ι ≫ f) := by
   rw [← pullback_nonvanishingLocus_ι_pow_eq_one hL s]
   exact (ha.pullback _).pow hn
+
+/-- **Affine charts from a relatively ample class.** Let `c : X ⟶ Q` and `q : Q ⟶ S` be morphisms,
+`b` a class on `Q` relatively ample for `q`, and `L` an invertible sheaf on `X` of class `c^* b`.
+Every point of `Q` has an affine open neighbourhood `U`, lying over an affine open `W` of `S`, such
+that `c⁻¹ U` is the nonvanishing locus of a section over `(c ≫ q)⁻¹ W` of a positive power of
+`L`. -/
+theorem IsRelativelyAmple.exists_preimage_eq_nonvanishingLocus {Q : Scheme.{u}} {c : X ⟶ Q}
+    {q : Q ⟶ S} {b : LineBundleClass Q} (hb : b.IsRelativelyAmple q) (L : InvertibleSheaf X)
+    (hL : LineBundleClass.pullback c b = LineBundleClass.mk L) (y : Q) :
+    ∃ (d : ℕ) (W : S.Opens) (s : Γ((TauCeti.tensorPow L d).obj, (c ≫ q) ⁻¹ᵁ W)) (U : Q.Opens),
+      0 < d ∧ IsAffineOpen W ∧ IsAffineOpen U ∧ U ≤ q ⁻¹ᵁ W ∧ y ∈ U ∧
+        c ⁻¹ᵁ U = (TauCeti.tensorPow L d).obj.nonvanishingLocus s := by
+  obtain ⟨B, rfl⟩ := mk_surjective b
+  obtain ⟨W, hW, hyW, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top (q y))
+  -- Near `y` there is an affine nonvanishing locus of a section `t` of a power `Bᵈ` over `q⁻¹ W`.
+  obtain ⟨d, hd, I, -, U, hU, hUW, ht⟩ :=
+    B.exists_nonvanishingLocus_eq_of_dvd_of_isAmple_pullback_ι (q ⁻¹ᵁ W) (hb.isAmple_pullback W hW)
+  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hUW.ge hyW)
+  obtain ⟨t, ht⟩ := ht d dvd_rfl hd i
+  -- It pulls back to a section of `Lᵈ`.
+  obtain ⟨α⟩ : Nonempty ((Scheme.Modules.pullback c).obj (TauCeti.tensorPow B.obj d) ≅
+      (TauCeti.tensorPow L d).obj) := by
+    rw [pullback_mk] at hL
+    obtain ⟨β⟩ := mk_eq_mk_iff.mp hL
+    rw [InvertibleSheaf.tensorPow_obj]
+    exact ⟨pullbackTensorPowIsoOfIso c (ObjectProperty.isoMk _ β) d⟩
+  have hs : c ⁻¹ᵁ U i = (TauCeti.tensorPow L d).obj.nonvanishingLocus
+      (α.hom.app (c ⁻¹ᵁ q ⁻¹ᵁ W) (c.pullbackSections _ _ t)) := by
+    rw [Scheme.Modules.nonvanishingLocus_hom_app, c.nonvanishingLocus_pullbackSections, ht]
+  -- `(c ≫ q) ⁻¹ᵁ W` is `c ⁻¹ᵁ q ⁻¹ᵁ W` by definition (`Scheme.Hom.comp_preimage`).
+  exact ⟨d, W, _, U i, hd, hW, hU i, (le_iSup U i).trans_eq hUW, hi, hs⟩
 
 private theorem exists_common_power_section_on_preimage {f : X ⟶ S} (A : InvertibleSheaf X)
     (ha : (mk A).IsRelativelyAmple f) {V : S.Opens} (hV : IsAffineOpen V) :
