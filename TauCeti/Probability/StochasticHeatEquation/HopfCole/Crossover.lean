@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.CDF
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
+import TauCeti.Probability.Cdf
 
 /-!
 # The KPZ crossover distribution
@@ -17,7 +18,8 @@ Quastel is the logarithm of the ratio of the solution to the deterministic heat 
 shifted by `T / 24`. The kernel here solves the heat equation
 with generator Δ, so the profile for generator Δ/2 uses time `T / 2`.
 
-The change of law only requires positivity almost surely. We prove the CDF formula and recover
+At positive time the change of law requires only almost-sure positivity of the random variable.
+We prove the CDF formula and recover
 the original law by exponentiation, without assuming that the solution has a density.
 
 ## References
@@ -30,21 +32,28 @@ public section
 
 open MeasureTheory ProbabilityTheory Real Set
 
-namespace TauCeti
+open TauCeti
+
+namespace MeasureTheory.Measure
 
 /-- The crossover law at time `T` from the one-point law `μ` of the stochastic heat solution. -/
-noncomputable def kpzCrossoverLaw (T : ℝ) (μ : Measure ℝ) : Measure ℝ :=
+noncomputable def kpzCrossoverLaw (μ : Measure ℝ) (T : ℝ) : Measure ℝ :=
   μ.map fun z ↦ log (z / heatKernel (T / 2) (0 : ℝ)) + T / 24
 
+/-- The forward transformation as a pushforward of the one-point law. -/
+theorem kpzCrossoverLaw_def (μ : Measure ℝ) (T : ℝ) :
+    μ.kpzCrossoverLaw T =
+      μ.map (fun z ↦ log (z / heatKernel (T / 2) (0 : ℝ)) + T / 24) := (rfl)
+
 instance (T : ℝ) (μ : Measure ℝ) [IsProbabilityMeasure μ] :
-    IsProbabilityMeasure (kpzCrossoverLaw T μ) :=
+    IsProbabilityMeasure (μ.kpzCrossoverLaw T) :=
   (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
 
 variable {T : ℝ} {μ : Measure ℝ}
 
 /-- Undoing the shift and the heat normalization recovers the full one-point law. -/
-theorem map_exp_kpzCrossoverLaw (hT : 0 < T) (hμ : ∀ᵐ z ∂μ, 0 < z) :
-    (kpzCrossoverLaw T μ).map (fun s ↦ heatKernel (T / 2) (0 : ℝ) * exp (s - T / 24)) = μ := by
+@[simp] theorem map_exp_kpzCrossoverLaw (hT : 0 < T) (hμ : ∀ᵐ z ∂μ, 0 < z) :
+    (μ.kpzCrossoverLaw T).map (fun s ↦ heatKernel (T / 2) (0 : ℝ) * exp (s - T / 24)) = μ := by
   have hp := heatKernel_pos (half_pos hT) (0 : ℝ)
   rw [kpzCrossoverLaw, Measure.map_map (by fun_prop) (by fun_prop)]
   refine (Measure.map_congr ?_).trans (Measure.map_id (μ := μ))
@@ -55,10 +64,9 @@ theorem map_exp_kpzCrossoverLaw (hT : 0 < T) (hμ : ∀ᵐ z ∂μ, 0 < z) :
 /-- The crossover CDF is the KPZ one-point CDF at the exponentially transformed threshold. -/
 theorem cdf_kpzCrossoverLaw [IsProbabilityMeasure μ] (hT : 0 < T) (hμ : ∀ᵐ z ∂μ, 0 < z)
     (s : ℝ) :
-    cdf (kpzCrossoverLaw T μ) s = cdf μ (heatKernel (T / 2) (0 : ℝ) * exp (s - T / 24)) := by
+    cdf (μ.kpzCrossoverLaw T) s = cdf μ (heatKernel (T / 2) (0 : ℝ) * exp (s - T / 24)) := by
   have hp := heatKernel_pos (half_pos hT) (0 : ℝ)
-  rw [cdf_eq_real, cdf_eq_real, kpzCrossoverLaw,
-    map_measureReal_apply (by fun_prop) measurableSet_Iic]
+  rw [kpzCrossoverLaw, Measure.cdf_map μ _ (by fun_prop), cdf_eq_real]
   apply measureReal_congr
   filter_upwards [hμ] with z hz
   simp only [mem_preimage, mem_Iic, ← le_sub_iff_add_le, log_le_iff_le_exp (div_pos hz hp),
@@ -66,8 +74,8 @@ theorem cdf_kpzCrossoverLaw [IsProbabilityMeasure μ] (hT : 0 < T) (hμ : ∀ᵐ
 
 /-- At unit time the threshold uses the exact factor `1 / √(2π)`. -/
 theorem cdf_kpzCrossoverLaw_one [IsProbabilityMeasure μ] (hμ : ∀ᵐ z ∂μ, 0 < z) (s : ℝ) :
-    cdf (kpzCrossoverLaw 1 μ) s = cdf μ ((√(2 * π))⁻¹ * exp (s - 1 / 24)) := by
+    cdf (μ.kpzCrossoverLaw 1) s = cdf μ ((√(2 * π))⁻¹ * exp (s - 1 / 24)) := by
   rw [cdf_kpzCrossoverLaw one_pos hμ, heatKernel_real_zero,
     show 4 * π * (1 / 2) = 2 * π by ring]
 
-end TauCeti
+end MeasureTheory.Measure
