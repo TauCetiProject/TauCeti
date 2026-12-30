@@ -24,6 +24,9 @@ general result `RepresentableProperty.comp` of `Stack/Representable/Property/Com
 * `TauCeti.AlgebraicGeometry.representableProperty_presheaf_iff`: a morphism has the property
   `Q.presheaf` exactly when each base change to a scheme `T` is equivalent over `T` to the stack
   of a scheme `U` with `U ⟶ T` satisfying `Q`.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.of_presheaf`: a morphism with the property
+  `Q.presheaf` has every property of morphisms of algebraic spaces that holds for the morphisms of
+  schemes with `Q`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.representableProperty_presheaf_ofSheafMap_iff`: a
   morphism of fppf sheaves satisfies `Q.presheaf` exactly when the morphism of stacks it induces
   has the property `Q.presheaf`.
@@ -80,6 +83,19 @@ theorem representableProperty_presheaf_iff [Q.IsStableUnderBaseChange] (f : X �
   rw [← hw]
   exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
     (α_ _ _ _ ≪≫ whiskerLeftIso (ofSheafMap β) (eqToIso hα) ≪≫ (ofSheafMapComp β α).symm)
+
+/-- Let `Q` be a property of morphisms of schemes stable under base change, and let `P` be a
+property of morphisms of algebraic spaces that holds for every morphism of schemes with `Q`. A
+morphism of stacks whose base changes to schemes are morphisms of schemes with `Q` has the
+representable property `P`. For `P = Spaces.EtaleLocal Q` the hypothesis is
+`Spaces.EtaleLocal.yoneda_map`. -/
+theorem RepresentableProperty.of_presheaf [Q.IsStableUnderBaseChange]
+    {P : MorphismProperty SchemePresheaf.{u}} [P.RespectsIso]
+    (hQ : ∀ ⦃U T : Scheme.{u}⦄ (g : U ⟶ T), Q g → P (yoneda.map g)) {f : X ⟶ Y}
+    (hf : RepresentableProperty Q.presheaf f) : RepresentableProperty P f := by
+  refine (representableProperty_iff_forall_exists f).2 fun T y ↦ ?_
+  obtain ⟨U, g, φ, hφ, hg, hQg⟩ := (representableProperty_presheaf_iff f).1 hf y
+  exact ⟨_, φ, _, .yoneda_obj U, hφ, hg, hQ g hQg⟩
 
 namespace StackInGroupoids
 
