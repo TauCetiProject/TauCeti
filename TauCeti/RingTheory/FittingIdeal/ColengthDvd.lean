@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FittingIdeal.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.FittingIdeal.Prod
 import TauCeti.RingTheory.Valuation.ColengthDvd
 import TauCeti.RingTheory.Valuation.Ideal.Span
@@ -87,23 +88,18 @@ theorem fittingIdeal_quotient_comap_subtype_eq_span_det {ι : Type*} [Fintype ι
     [Module.Finite O M] {Φ : ι → V} (hΦ : span O (Set.range Φ) = M) :
     fittingIdeal O (M ⧸ N.comap M.subtype) 0 =
       Ideal.span {r | ∃ A : Matrix ι ι O, (∀ i, ∑ k, A i k • Φ k ∈ N) ∧ A.det = r} := by
-  nontriviality O
-  -- the coefficient vectors of `Φ` map onto `M / (M ∩ N)`, with kernel the relations into `N`
-  let comb : (ι → O) →ₗ[O] M := (Fintype.linearCombination O Φ).codRestrict M fun v ↦ by
-    rw [← hΦ, ← Fintype.range_linearCombination]
-    exact LinearMap.mem_range_self _ v
-  let π := (N.comap M.subtype).mkQ ∘ₗ comb
-  have hπ : Function.Surjective π := by
-    refine (mkQ_surjective _).comp fun x ↦ ?_
-    obtain ⟨v, hv⟩ : (x : V) ∈ LinearMap.range (Fintype.linearCombination O Φ) := by
-      rw [Fintype.range_linearCombination, hΦ]
-      exact x.property
-    exact ⟨v, Subtype.ext hv⟩
-  have hker (v : ι → O) : v ∈ LinearMap.ker π ↔ ∑ k, v k • Φ k ∈ N := by
-    simp [π, comb, Quotient.mk_eq_zero, Fintype.linearCombination_apply]
-  rw [fittingIdeal_eq_minorsIdeal_ker hπ, Module.finrank_fintype_fun_eq_card, Nat.sub_zero,
-    minorsIdeal_card_eq_span_det]
-  simp only [hker]
+  have hmem (k : ι) : Φ k ∈ M := hΦ ▸ subset_span ⟨k, rfl⟩
+  -- the classes of the `Φ k` span `M / (M ∩ N)`, and the relations among them are those into `N`
+  have hspan : span O (Set.range fun k ↦ (N.comap M.subtype).mkQ ⟨Φ k, hmem k⟩) = ⊤ := by
+    rw [Set.range_comp', ← map_span, (span_range_subtype_eq_top_iff M hmem).2 hΦ, map_top,
+      range_mkQ]
+  have hrel (v : ι → O) :
+      ∑ k, v k • (N.comap M.subtype).mkQ ⟨Φ k, hmem k⟩ = 0 ↔ ∑ k, v k • Φ k ∈ N := by
+    simp_rw [← map_smul, ← map_sum]
+    rw [mkQ_apply, Quotient.mk_eq_zero]
+    simp
+  rw [fittingIdeal_zero_eq_span_det_of_span_eq_top hspan]
+  simp only [hrel]
 
 /-- **A colength bound lies in the Fitting ideal.** Over any commutative ring, for `M` finitely
 generated, `M ⊸_z N` gives `z ∈ Fitt₀(M / (M ∩ N))`. -/
