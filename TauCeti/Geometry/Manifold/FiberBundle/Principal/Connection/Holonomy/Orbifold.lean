@@ -46,7 +46,7 @@ all identifications in `𝓜` between points of `σ(U)` come from the residual g
 **Proof.** The holonomy at `y₀` identifies `𝓜` with an open subset of `Hom(π₁(B, b₀), G) / G`
 (`TauCeti.PrincipalBundle.isOpenEmbedding_flatModuliHolonomy`), and evaluation at `y₀` identifies
 `Stab(A) / I_P` with `C(ρ) / Z(G)`, where `C(ρ)` is the centralizer of the image of the holonomy `ρ`
-of `A` (`TauCeti.PrincipalBundle.residualStabilizerEquiv`, in
+of `A` (`TauCeti.PrincipalBundle.residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy`, in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge`). The charts are the
 restrictions of those of the space of representations
 (`TauCeti.Lie.exists_orbifoldChart_homRegularLocus`).
@@ -103,15 +103,16 @@ variable [Nontrivial EB] [PreconnectedSpace G] [T2Space B] [SigmaCompactSpace B]
 /-- A representation `r` of `C(ρ) / Z(G)`, restricted along the isomorphism of the residual
 stabilizer with `C(ρ) / Z(G)`, takes at the class of `u` the value of `r` at the class of
 `u(y₀)`. -/
-private theorem restrict_residualStabilizerEquiv_mk_apply {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V]
+private theorem restrict_residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy_mk_apply
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (r : ContRepresentation ℝ (Subgroup.centralizer (range (flatHolonomy hβ y₀ hy₀ A)) ⧸
       (Subgroup.center G).subgroupOf (Subgroup.centralizer (range (flatHolonomy hβ y₀ hy₀ A)))) V)
     (u : gaugeStabilizer (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)) (v : V) :
-    r.restrict (residualStabilizerEquiv hβ hy₀ A).toMonoidHom (QuotientGroup.mk u) v =
+    r.restrict (residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hy₀ A).toMonoidHom
+        (QuotientGroup.mk u) v =
       r (gaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hy₀ A u) v := by
   rw [ContRepresentation.restrict_apply_apply, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, residualStabilizerEquiv_mk]
+    MonoidHom.coe_ofClass, residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy_mk]
 
 end Residual
 
@@ -265,9 +266,11 @@ theorem exists_slice_framedFlatRegularLocus [CompactSpace G] [Nontrivial EB]
     obtain ⟨h₁, h₂⟩ := hinv (φ u) v hv.1
     rw [coe_gaugeStabilizerEquivCentralizerRangeFlatHolonomy_apply] at h₂
     exact (mem_range_and_lift_eq_smul hβ hy₀ hτ _ hv.2 h₂).imp_left (.intro h₁)
-  have hr := restrict_residualStabilizerEquiv_mk_apply hβ hy₀ A r
-  refine ⟨V, r.restrict (residualStabilizerEquiv hβ hy₀ A).toMonoidHom, τ, _, hdim, hU',
-    ⟨h0, a, ha⟩, congrArg _ (hj.injective ((hτ 0 ⟨a, ha⟩).trans ha.symm)), hτs, fun v hv ↦ ?_,
+  have hr := restrict_residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy_mk_apply hβ hy₀ A r
+  refine ⟨V,
+    r.restrict (residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hy₀ A).toMonoidHom,
+    τ, _, hdim, hU', ⟨h0, a, ha⟩, congrArg _ (hj.injective ((hτ 0 ⟨a, ha⟩).trans ha.symm)), hτs,
+    fun v hv ↦ ?_,
     fun u v hv ↦ by simpa only [hr] using hstab u v hv,
     fun q v hv w hw ↦ ⟨fun h ↦ ?_, ?_⟩, ?_⟩
   · have hev : j ∘ τ =ᶠ[𝓝 v] σ := Filter.mem_of_superset (hU'.mem_nhds hv) fun w hw ↦ hτ w hw.2

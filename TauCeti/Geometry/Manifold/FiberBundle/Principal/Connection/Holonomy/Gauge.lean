@@ -95,10 +95,12 @@ of the two sides, including those of the reducible connections. For a connected 
 and a σ-compact base of positive dimension, the gauge transformations acting trivially on all
 connections form the group `I_P` of the constant central ones, so this identification descends to
 an isomorphism of `Stab(A) / I_P` with `C(ρ) / Z(G)`, where `C(ρ)` is the centralizer of the image
-of the holonomy `ρ` (`TauCeti.PrincipalBundle.residualStabilizerEquiv`). If the flat bundle of a
-representation receives a smooth equivariant fibre-preserving map from the given bundle, then the
-representation lies in the image of the framed holonomy map at every point that the map sends to
-the class `[e₀, 1]` of the identity over the constant path `e₀` of the universal cover
+of the holonomy `ρ`
+(`TauCeti.PrincipalBundle.residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy`). If the flat
+bundle of a representation receives a smooth equivariant fibre-preserving map from the given
+bundle, then the representation lies in the image of the framed holonomy map at every point that
+the map sends to the class `[e₀, 1]` of the identity over the constant path `e₀` of the universal
+cover
 (`MonoidHom.mem_range_framedFlatModuliHolonomy`), and its conjugacy class lies in the
 image of the unbased holonomy map (`MonoidHom.conjugacyClass_mem_range_flatModuliHolonomy`; both in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range`). The continuity of the
@@ -117,9 +119,10 @@ holonomy maps is proved in
   stabilizer identification under the completeness and base hypotheses above.
 * `TauCeti.PrincipalBundle.gaugeStabilizerEquivCentralizerRangeFlatHolonomy`: the same
   identification for a flat connection form over a connected finite-dimensional base.
-* `TauCeti.PrincipalBundle.residualStabilizerEquiv`: for a connected structure group and a σ-compact
-  base of positive dimension, the induced isomorphism of the stabilizer modulo the ineffective
-  kernel of the gauge action with the centralizer of the holonomy modulo the centre of `G`.
+* `TauCeti.PrincipalBundle.residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy`: for a
+  connected structure group and a σ-compact base of positive dimension, the induced isomorphism
+  of the stabilizer modulo the ineffective kernel of the gauge action with the centralizer of the
+  holonomy modulo the centre of `G`.
 
 ## Main results
 
@@ -684,7 +687,7 @@ variable [Nontrivial EB] [PreconnectedSpace G] [T2Space B] [SigmaCompactSpace B]
 structure group and a σ-compact base of positive dimension, evaluation at `x₀` identifies
 `Stab(A) / I_P`, where `I_P` is the ineffective kernel of the gauge action, with `C(ρ) / Z(G)`,
 where `C(ρ)` is the centralizer of the image of the holonomy `ρ` of `A` at `x₀`. -/
-def residualStabilizerEquiv :
+def residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy :
     gaugeStabilizer (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) ⧸
         (gaugeIneffectiveKernel G P IB IG).subgroupOf (gaugeStabilizer _) ≃*
       Subgroup.centralizer (range (flatHolonomy hβ x₀ hx₀ A)) ⧸
@@ -705,9 +708,9 @@ def residualStabilizerEquiv :
 
 /-- The class of `u` in the residual stabilizer corresponds to the class of `u(x₀)`. -/
 @[simp]
-theorem residualStabilizerEquiv_mk
+theorem residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy_mk
     (u : gaugeStabilizer (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)) :
-    residualStabilizerEquiv hβ hx₀ A (QuotientGroup.mk u) =
+    residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hx₀ A (QuotientGroup.mk u) =
       QuotientGroup.mk (gaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hx₀ A u) :=
   QuotientGroup.congr_mk _ _ _ _ _
 

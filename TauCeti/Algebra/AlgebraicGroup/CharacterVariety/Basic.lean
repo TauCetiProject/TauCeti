@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CharacterVariety.ReductiveHom
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
-import TauCeti.Topology.Algebra.PointwiseTopology.ConjugacyClass
+import TauCeti.GroupTheory.GroupAction.ConjAct.ToConjugacyClass
 
 /-!
 # Character varieties
