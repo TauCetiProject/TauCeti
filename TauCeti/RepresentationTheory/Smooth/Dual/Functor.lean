@@ -114,14 +114,14 @@ def compSmoothDualFunctorIso :
 /-- The components of `compSmoothDualFunctorIso` are the inverses of the given isomorphisms. -/
 @[simp]
 theorem compSmoothDualFunctorIso_hom_app (V : SmoothRep.{max u w} A H) :
-    (compSmoothDualFunctorIso.{w} e he).hom.app V = (e V).inv.op :=
-  (rfl)
+    (compSmoothDualFunctorIso.{w} e he).hom.app V = (e V).inv.op := by
+  rw [compSmoothDualFunctorIso, NatIso.ofComponents_hom_app _ _ V, Iso.op_hom, Iso.symm_hom]
 
 /-- The components of the inverse of `compSmoothDualFunctorIso` are the given isomorphisms. -/
 @[simp]
 theorem compSmoothDualFunctorIso_inv_app (V : SmoothRep.{max u w} A H) :
-    (compSmoothDualFunctorIso.{w} e he).inv.app V = (e V).hom.op :=
-  (rfl)
+    (compSmoothDualFunctorIso.{w} e he).inv.app V = (e V).hom.op := by
+  rw [compSmoothDualFunctorIso, NatIso.ofComponents_inv_app _ _ V, Iso.op_inv, Iso.symm_inv]
 
 end CompIso
 

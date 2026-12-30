@@ -60,6 +60,8 @@ nontrivial elements is
 
 * `Matrix.GeneralLinearGroup.commutator_eq_ker_det`: over a field with an element other than `0`
   and `1`, the commutator subgroup of `GLₙ` is the determinant kernel.
+* `TauCeti.elementarySubgroup_le_ker_of_isMulTorsionFree`: over every ring, a homomorphism from `GLₙ`
+  to a torsion-free monoid is trivial on the elementary subgroup.
 * `Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar`: over a commutative ring where the
   transvections generate the matrices of determinant one, such as a field, a homomorphism from
   `GLₙ` to a torsion-free monoid is trivial if it is trivial on the scalar matrices.
@@ -125,6 +127,29 @@ theorem _root_.Matrix.GeneralLinearGroup.isAbelianization_det [Nonempty ι] {a :
     Group.IsAbelianization (GeneralLinearGroup.det (n := ι) (R := K)) :=
   ⟨GeneralLinearGroup.det_surjective, (GeneralLinearGroup.commutator_eq_ker_det ha₀ ha₁).symm⟩
 
+/-- Over every ring `R`, a homomorphism from `GLₙ(R)` to a torsion-free monoid, such as `ℚ≥0`, is
+trivial on the elementary subgroup. -/
+theorem elementarySubgroup_le_ker_of_isMulTorsionFree {R : Type*} [Ring R] {N : Type*}
+    [Monoid N] [IsMulTorsionFree N] (f : GL ι R →* N) : elementarySubgroup ι R ≤ f.ker := by
+  refine elementarySubgroup_le_iff.2 fun i j hij c ↦ MonoidHom.mem_ker.2 ?_
+  -- A transvection `x` is conjugate to `x⁻¹` by an element `d` of order two, so `f x ^ 2 = 1`.
+  let t : ι → Rˣ := Function.update 1 i (-1)
+  have ht : t * t = 1 := by
+    ext k
+    by_cases hk : k = i <;> simp [t, hk]
+  have hd : f (GeneralLinearGroup.diagonal t) = 1 := (pow_eq_one_iff_left two_ne_zero).1 <| by
+    rw [sq, ← map_mul, ← map_mul, ht, map_one, map_one]
+  have hd' : f (GeneralLinearGroup.diagonal t)⁻¹ = 1 := by
+    rwa [← map_inv, inv_eq_of_mul_eq_one_left ht]
+  have ht' : (t i : R) * c * ((t j)⁻¹ : Rˣ) = -c := by simp [t, hij.symm]
+  have hc := congrArg f (diagGL_mul_transvectionUnit_mul_inv hij t c)
+  rw [map_mul, map_mul, hd, hd', one_mul, mul_one, ht'] at hc
+  refine (pow_eq_one_iff_left two_ne_zero).1 ?_
+  calc f (transvectionUnit hij c) ^ 2
+    _ = f (transvectionUnit hij c) * f (transvectionUnit hij (-c)) := by rw [sq, ← hc]
+    _ = 1 := by
+      rw [← map_mul, ← transvectionUnit_add, add_neg_cancel, transvectionUnit_zero, map_one]
+
 /-- Let `R` be a commutative ring over which the transvections generate the matrices of determinant
 one, such as a field or a semilocal ring
 (`TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum`). A homomorphism from `GLₙ(R)` to
@@ -133,29 +158,9 @@ theorem _root_.Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar {R : Type*} 
     (h : elementarySubgroup ι R = GeneralLinearGroup.det.ker) {N : Type*} [Monoid N]
     [IsMulTorsionFree N] {f : GL ι R →* N}
     (hf : ∀ c : Rˣ, f (GeneralLinearGroup.scalar ι c) = 1) : f = 1 := by
-  -- A transvection `x` is conjugate to `x⁻¹` by an element `d` of order two, so `f x ^ 2 = 1`.
-  have hx {i j : ι} (hij : i ≠ j) (c : R) : f (transvectionUnit hij c) = 1 := by
-    let t : ι → Rˣ := Function.update 1 i (-1)
-    have ht : t * t = 1 := by
-      ext k
-      by_cases hk : k = i <;> simp [t, hk]
-    have hd : f (GeneralLinearGroup.diagonal t) = 1 := (pow_eq_one_iff_left two_ne_zero).1 <| by
-      rw [sq, ← map_mul, ← map_mul, ht, map_one, map_one]
-    have hd' : f (GeneralLinearGroup.diagonal t)⁻¹ = 1 := by
-      rwa [← map_inv, inv_eq_of_mul_eq_one_left ht]
-    have ht' : (t i : R) * c * ((t j)⁻¹ : Rˣ) = -c := by simp [t, hij.symm]
-    have hc := congrArg f (diagGL_mul_transvectionUnit_mul_inv hij t c)
-    rw [map_mul, map_mul, hd, hd', one_mul, mul_one, ht'] at hc
-    refine (pow_eq_one_iff_left two_ne_zero).1 ?_
-    calc f (transvectionUnit hij c) ^ 2
-      _ = f (transvectionUnit hij c) * f (transvectionUnit hij (-c)) := by rw [sq, ← hc]
-      _ = 1 := by
-        rw [← map_mul, ← transvectionUnit_add, add_neg_cancel, transvectionUnit_zero, map_one]
-  -- Hence `f` is trivial on the matrices of determinant one, which the transvections generate.
-  have hle : elementarySubgroup ι R ≤ f.ker :=
-    elementarySubgroup_le_iff.2 fun _ _ hij c ↦ MonoidHom.mem_ker.2 (hx hij c)
   have hdet {g : GL ι R} (hg : GeneralLinearGroup.det g = 1) : f g = 1 :=
-    MonoidHom.mem_ker.1 <| hle <| h.ge <| MonoidHom.mem_ker.2 hg
+    MonoidHom.mem_ker.1 <| elementarySubgroup_le_ker_of_isMulTorsionFree f <| h.ge <|
+      MonoidHom.mem_ker.2 hg
   ext g
   cases isEmpty_or_nonempty ι
   · rw [Subsingleton.elim g 1, map_one, map_one]

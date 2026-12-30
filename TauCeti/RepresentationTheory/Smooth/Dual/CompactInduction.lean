@@ -690,8 +690,9 @@ noncomputable def smoothDualCIndIso (V : SmoothRep.{max u v w} A H) :
 theorem smoothDualCIndIso_hom_hom_hom_apply (V : SmoothRep.{max u v w} A H)
     (l : (smoothDualObj.{max v w} ((cIndFunctor.{u, v, max u w} A H).obj V)).obj) :
     (smoothDualCIndIso.{w} hU₀ hA hH V).hom.hom.hom l =
-      smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH l :=
-  (rfl)
+      smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH l := by
+  rw [smoothDualCIndIso, mkIso_hom_hom_hom_apply, Representation.Equiv.toLinearEquiv_apply,
+    Representation.Equiv.coe_toIntertwiningMap]
 
 /-- The inverse of `smoothDualCIndIso` is the inverse of
 `Representation.smoothDualCompactInductionEquiv`. -/
@@ -699,8 +700,8 @@ theorem smoothDualCIndIso_inv_hom_hom_apply (V : SmoothRep.{max u v w} A H)
     (φ : ((indFunctor.{u, v, max u w} A H).obj ((twist (relativeModulus A hU₀ hA hH)
         (isSmoothCharacter_relativeModulus hU₀ hA hH)).obj (smoothDualObj.{max v w} V))).obj) :
     (smoothDualCIndIso.{w} hU₀ hA hH V).inv.hom.hom φ =
-      (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).symm φ :=
-  (rfl)
+      (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).symm φ := by
+  rw [smoothDualCIndIso, mkIso_inv_hom_hom_apply, Representation.Equiv.coe_symm]
 
 /-- **The isomorphism `(c-Ind_H^G V)^∨ ≅ Ind_H^G (V^∨ ⊗ δ_H / δ_G)` is natural in `V`.** -/
 @[reassoc]
@@ -716,7 +717,9 @@ theorem smoothDualObjMap_cIndFunctor_comp_smoothDualCIndIso_hom
   -- Both functors on the right act on values by the transpose of `t`.
   rw [indFunctor_map_hom_hom_apply_val_val.{u, v, max u w}, twist_map_hom_hom_apply,
     smoothDualCIndIso_hom_hom_hom_apply, smoothDualCIndIso_hom_hom_hom_apply]
-  exact smoothDualCompactInductionEquiv_smoothDualMap V.obj.ρ hU₀ hA hH t.hom.hom l g
+  -- By definition `smoothDualObjMap f` is the transpose of the intertwining map underlying `f`.
+  rw [ObjectProperty.homMk_hom, Rep.hom_ofHom, cIndFunctor_map_hom_hom.{u, v, max u w},
+    ObjectProperty.homMk_hom, Rep.hom_ofHom, smoothDualCompactInductionEquiv_smoothDualMap]
 
 /-- **The smooth dual exchanges compact and smooth induction**, up to the relative modulus: the
 isomorphisms `(c-Ind_H^G V)^∨ ≅ Ind_H^G (V^∨ ⊗ δ_H / δ_G)` as an isomorphism of contravariant

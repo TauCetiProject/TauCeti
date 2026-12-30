@@ -36,30 +36,46 @@ universe w u v
 variable {A : Type u} {G : Type v} [CommRing A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
 
+/-- The linear equivalence underlying `smoothDualTwistIso`: the identity on linear forms. -/
+private noncomputable def smoothDualTwistLinearEquiv (V : SmoothRep.{max u w} A G) :
+    (smoothDualObj ((twist χ hχ).obj V)).obj ≃ₗ[A]
+      ((twist χ⁻¹ hχ.inv).obj (smoothDualObj V)).obj :=
+  LinearEquiv.ofEq _ V.obj.ρ.dual.smoothVectors.toSubmodule <|
+    (congrArg (fun ρ ↦ ρ.smoothVectors.toSubmodule) (dual_charTwist χ V.obj.ρ)).trans
+      (hχ.inv.toSubmodule_smoothVectors_charTwist V.obj.ρ.dual)
+
+private theorem smoothDualTwistLinearEquiv_apply_val (V : SmoothRep.{max u w} A G)
+    (l : (smoothDualObj ((twist χ hχ).obj V)).obj) :
+    (smoothDualTwistLinearEquiv.{w} hχ V l).val = l.val :=
+  -- The two sides have the type `Dual A V`, because a twist keeps the module.
+  LinearEquiv.coe_ofEq_apply _ l
+
+private theorem smoothDualTwistLinearEquiv_symm_apply_val (V : SmoothRep.{max u w} A G)
+    (l : ((twist χ⁻¹ hχ.inv).obj (smoothDualObj V)).obj) :
+    ((smoothDualTwistLinearEquiv.{w} hχ V).symm l).val = l.val := by
+  rw [← smoothDualTwistLinearEquiv_apply_val.{w} hχ V, LinearEquiv.apply_symm_apply]
+
 /-- **The smooth dual of a twist** by a smooth character `χ` is the twist of the smooth dual by
 `χ⁻¹`. The isomorphism does not change the underlying linear forms. -/
 noncomputable def smoothDualTwistIso (V : SmoothRep.{max u w} A G) :
     smoothDualObj ((twist χ hχ).obj V) ≅ (twist χ⁻¹ hχ.inv).obj (smoothDualObj V) :=
-  have h : (charTwist χ V.obj.ρ).dual = charTwist χ⁻¹ V.obj.ρ.dual := dual_charTwist χ V.obj.ρ
-  let e : (smoothDualObj ((twist χ hχ).obj V)).obj.V ≃ₗ[A] (smoothDualObj V).obj.V :=
-    LinearEquiv.ofEq _ _ <| (congrArg (fun ρ ↦ ρ.smoothVectors.toSubmodule) h).trans
-      (hχ.inv.toSubmodule_smoothVectors_charTwist V.obj.ρ.dual)
-  mkIso e fun g ↦ LinearMap.ext fun l ↦ Subtype.ext <|
-    (LinearMap.congr_fun (DFunLike.congr_fun h g) l.val).trans <|
-      (charTwist_apply_apply χ⁻¹ V.obj.ρ.dual g l.val).trans
-        (congrArg Subtype.val (twist_obj_obj_ρ_apply χ⁻¹ hχ.inv (smoothDualObj V) g (e l))).symm
+  mkIso (smoothDualTwistLinearEquiv.{w} hχ V) fun g ↦ LinearMap.ext fun l ↦ Subtype.ext <|
+    (LinearMap.congr_fun (DFunLike.congr_fun (dual_charTwist χ V.obj.ρ) g) l.val).trans <|
+      (charTwist_apply_apply χ⁻¹ V.obj.ρ.dual g l.val).trans <| congrArg Subtype.val
+        (twist_obj_obj_ρ_apply χ⁻¹ hχ.inv (smoothDualObj V) g
+          (smoothDualTwistLinearEquiv.{w} hχ V l)).symm
 
 /-- The isomorphism `smoothDualTwistIso` does not change the underlying linear form. -/
 theorem smoothDualTwistIso_hom_hom_hom_apply_val (V : SmoothRep.{max u w} A G)
     (l : (smoothDualObj ((twist χ hχ).obj V)).obj) :
-    ((smoothDualTwistIso.{w} hχ V).hom.hom.hom l).val = l.val :=
-  (rfl)
+    ((smoothDualTwistIso.{w} hχ V).hom.hom.hom l).val = l.val := by
+  rw [smoothDualTwistIso, mkIso_hom_hom_hom_apply, smoothDualTwistLinearEquiv_apply_val]
 
 /-- The inverse of `smoothDualTwistIso` does not change the underlying linear form. -/
 theorem smoothDualTwistIso_inv_hom_hom_apply_val (V : SmoothRep.{max u w} A G)
     (l : ((twist χ⁻¹ hχ.inv).obj (smoothDualObj V)).obj) :
-    ((smoothDualTwistIso.{w} hχ V).inv.hom.hom l).val = l.val :=
-  (rfl)
+    ((smoothDualTwistIso.{w} hχ V).inv.hom.hom l).val = l.val := by
+  rw [smoothDualTwistIso, mkIso_inv_hom_hom_apply, smoothDualTwistLinearEquiv_symm_apply_val]
 
 /-- The isomorphism `(V ⊗ χ)^∨ ≅ V^∨ ⊗ χ⁻¹` is natural in `V`. -/
 @[reassoc]

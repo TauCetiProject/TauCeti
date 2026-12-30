@@ -43,32 +43,52 @@ variable {A : Type u} {G : Type v} {H : Type v'} [CommRing A] [Group G] [Topolog
   [SeparatelyContinuousMul G] [Group H] [TopologicalSpace H] [SeparatelyContinuousMul H]
   {φ : H →ₜ* G} (hφ : IsQuotientMap φ)
 
+omit [SeparatelyContinuousMul G] [SeparatelyContinuousMul H] in
+/-- The dual of the restriction of `V` along `φ` is the restriction of the dual of `V`. -/
+private theorem dual_resFunctor_obj (V : SmoothRep.{max u w} A G) :
+    ((resFunctor A φ).obj V).obj.ρ.dual = V.obj.ρ.dual.comp (φ : H →* G) :=
+  -- By `resFunctor_obj_obj`, restriction keeps the module and composes the action with `φ`.
+  dual_comp V.obj.ρ (φ : H →* G)
+
+/-- The linear equivalence underlying `smoothDualResIso`: the identity on linear forms. -/
+private noncomputable def smoothDualResLinearEquiv (V : SmoothRep.{max u w} A G) :
+    (smoothDualObj ((resFunctor A φ).obj V)).obj ≃ₗ[A]
+      ((resFunctor A φ).obj (smoothDualObj V)).obj :=
+  LinearEquiv.ofEq _ V.obj.ρ.dual.smoothVectors.toSubmodule <| Submodule.ext fun _ ↦ by
+    rw [dual_resFunctor_obj]
+    exact mem_smoothVectors_comp_iff_of_isQuotientMap (ρ := V.obj.ρ.dual) (φ := (φ : H →* G)) hφ
+
+private theorem smoothDualResLinearEquiv_apply_val (V : SmoothRep.{max u w} A G)
+    (l : (smoothDualObj ((resFunctor A φ).obj V)).obj) :
+    (smoothDualResLinearEquiv.{w} hφ V l).val = l.val :=
+  -- The two sides have the type `Dual A V`, because restriction keeps the module.
+  LinearEquiv.coe_ofEq_apply _ l
+
+private theorem smoothDualResLinearEquiv_symm_apply_val (V : SmoothRep.{max u w} A G)
+    (l : ((resFunctor A φ).obj (smoothDualObj V)).obj) :
+    ((smoothDualResLinearEquiv.{w} hφ V).symm l).val = l.val := by
+  rw [← smoothDualResLinearEquiv_apply_val.{w} hφ V, LinearEquiv.apply_symm_apply]
+
 /-- **The smooth dual of an inflation** along a quotient map `φ : H → G` is the inflation of the
 smooth dual. The isomorphism does not change the underlying linear forms. -/
 noncomputable def smoothDualResIso (V : SmoothRep.{max u w} A G) :
     smoothDualObj ((resFunctor A φ).obj V) ≅ (resFunctor A φ).obj (smoothDualObj V) :=
-  -- By `resFunctor_obj_obj`, restriction keeps the module and composes the action with `φ`.
-  have h : ((resFunctor A φ).obj V).obj.ρ.dual = V.obj.ρ.dual.comp (φ : H →* G) :=
-    dual_comp V.obj.ρ (φ : H →* G)
-  let e : (smoothDualObj ((resFunctor A φ).obj V)).obj.V ≃ₗ[A] (smoothDualObj V).obj.V :=
-    LinearEquiv.ofEq _ _ <| Submodule.ext fun _ ↦ by
-      rw [h]
-      exact mem_smoothVectors_comp_iff_of_isQuotientMap (ρ := V.obj.ρ.dual) (φ := (φ : H →* G)) hφ
-  mkIso e fun x ↦ LinearMap.ext fun l ↦ Subtype.ext <|
-    (LinearMap.congr_fun (DFunLike.congr_fun h x) l.val).trans <| congrArg Subtype.val
-      (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ (smoothDualObj V) x) (e l)).symm
+  mkIso (smoothDualResLinearEquiv.{w} hφ V) fun x ↦ LinearMap.ext fun l ↦ Subtype.ext <|
+    (LinearMap.congr_fun (DFunLike.congr_fun (dual_resFunctor_obj (φ := φ) V) x) l.val).trans <|
+      congrArg Subtype.val (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ (smoothDualObj V) x)
+        (smoothDualResLinearEquiv.{w} hφ V l)).symm
 
 /-- The isomorphism `smoothDualResIso` does not change the underlying linear form. -/
 theorem smoothDualResIso_hom_hom_hom_apply_val (V : SmoothRep.{max u w} A G)
     (l : (smoothDualObj ((resFunctor A φ).obj V)).obj) :
-    ((smoothDualResIso.{w} hφ V).hom.hom.hom l).val = l.val :=
-  (rfl)
+    ((smoothDualResIso.{w} hφ V).hom.hom.hom l).val = l.val := by
+  rw [smoothDualResIso, mkIso_hom_hom_hom_apply, smoothDualResLinearEquiv_apply_val]
 
 /-- The inverse of `smoothDualResIso` does not change the underlying linear form. -/
 theorem smoothDualResIso_inv_hom_hom_apply_val (V : SmoothRep.{max u w} A G)
     (l : ((resFunctor A φ).obj (smoothDualObj V)).obj) :
-    ((smoothDualResIso.{w} hφ V).inv.hom.hom l).val = l.val :=
-  (rfl)
+    ((smoothDualResIso.{w} hφ V).inv.hom.hom l).val = l.val := by
+  rw [smoothDualResIso, mkIso_inv_hom_hom_apply, smoothDualResLinearEquiv_symm_apply_val]
 
 /-- The isomorphism between the smooth dual of an inflation and the inflation of the smooth dual is
 natural. -/
@@ -86,7 +106,10 @@ theorem smoothDualObjMap_resFunctor_comp_smoothDualResIso_hom {V W : SmoothRep.{
       _ = ((smoothDualObjMap.{w} f').hom.hom l).val v :=
         LinearMap.congr_fun (smoothDualResIso_hom_hom_hom_apply_val.{w} hφ V
           ((smoothDualObjMap.{w} f').hom.hom l)) v
-      _ = l.val (f.hom.hom v) := smoothDualObjMap_hom_hom_apply_val_apply.{w} f' l v
+      _ = l.val (f'.hom.hom v) := smoothDualObjMap_hom_hom_apply_val_apply.{w} f' l v
+      _ = l.val (f.hom.hom v) := by
+        rw [resFunctor_map_hom φ f]
+        exact congrArg l.val (Rep.resMap_hom_apply (φ : H →* G) f.hom v)
       _ = l'.val (f.hom.hom v) :=
         (LinearMap.congr_fun (smoothDualResIso_hom_hom_hom_apply_val.{w} hφ W l) _).symm
       _ = ((smoothDualObjMap.{w} f).hom.hom l').val v :=
