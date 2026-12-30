@@ -40,16 +40,16 @@ give a bound for all `1 < p, q < ∞` with a constant depending only on `p` and 
   times of conditional expectations, for any linearly ordered time set.
 * `TauCeti.eLpNorm_tsum_biSup_condLExp_rpow_rpow_inv_le_of_le_exponent`: the same for the running
   maxima `⨆ j ≤ n, E[g k | ℱ j]` of a countable family.
-* `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent`: the same for processes dominated
-  by their values at time `n` in set integrals.
+* `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent`: the same for processes measurable at
+  every time `j ≤ n` and dominated by their values at time `n` in set integrals.
 * `TauCeti.eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le_of_le_exponent`: the same for real
   submartingales on a cover, through their positive parts.
 * `TauCeti.eLpNorm_tsum_biSup_eNorm_rpow_rpow_inv_le_of_le_exponent`: the same for the norms of
   Banach-valued martingales on a cover.
 * `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le_max`,
   `TauCeti.eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le_max`: both ranges together, for
-  `1 < p, q < ∞`, for processes dominated by their values at time `n` and for real submartingales
-  on a cover.
+  `1 < p, q < ∞`, for processes measurable at every time `j ≤ n` and dominated by their values at
+  time `n`, and for real submartingales on a cover.
 
 ## Implementation notes
 
@@ -344,9 +344,7 @@ theorem eLpNorm_tsum_biSup_condLExp_rpow_rpow_inv_le_of_le_exponent [Countable �
     (((measurable_tsum_biSup_rpow (fun k j _ ↦ measurable_condLExp (ℱ j) μ (g k)) q).mono
       (ℱ.le n) le_rfl).pow_const _).aestronglyMeasurable ?_
   simp only [eNorm_eq_self, ENNReal.toReal_ofReal hp0.le]
-  rw [lintegral_congr hsup, lintegral_iSup_directed (fun ts ↦ (hFm ts).aemeasurable)
-    fun a b ↦ ⟨(a.1 ∪ b.1, a.2 ∪ b.2), hFmono ⟨Finset.subset_union_left,
-      Finset.subset_union_left⟩, hFmono ⟨Finset.subset_union_right, Finset.subset_union_right⟩⟩,
+  rw [lintegral_congr hsup, lintegral_iSup_directed_of_measurable hFm hFmono.directed_le,
     ← ENNReal.ofReal_rpow_of_nonneg hc hp0.le]
   refine iSup_le fun ts ↦ ?_
   have h := lintegral_rpow_sum_iSup_condLExp_rpow_le (ℱ := ℱ) (t := ts.1)

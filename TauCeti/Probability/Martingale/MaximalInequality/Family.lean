@@ -51,8 +51,8 @@ again with constant one for `p = ∞`, where the times need only form a preorder
   the increments `M n t - M m t`, `n` in a countable subset of `[m, N]`, of a family of
   martingales `n ↦ M n t` indexed by a countable set of parameters `t`.
 * `TauCeti.eLpNorm_iSup_biSup_le`: Doob's inequality with constant `p / (p - 1)` for the supremum
-  of a countable family of nonnegative processes dominated by their values at `n` in set
-  integrals, on a σ-finite filtration.
+  of a countable family of nonnegative processes, measurable for `ℱ j` at each time `j ≤ n` and
+  dominated by their values at `n` in set integrals, on a σ-finite filtration.
 * `TauCeti.eLpNorm_top_iSup_biSup_le`: the same estimate with constant one at `p = ∞`.
 * `TauCeti.eLpNorm_iSup_biSup_ofReal_le_of_submartingaleOnCover`,
   `TauCeti.eLpNorm_top_iSup_biSup_ofReal_le_of_submartingaleOnCover`: the same for the positive
@@ -263,7 +263,7 @@ variable [Preorder ι] {ℱ : Filtration ι m0} [SigmaFiniteFiltration μ ℱ]
 /-- With unit weights, the weighted measures of `TauCeti.eLpNorm_biSup_withDensity_le` are `μ`. -/
 private theorem withDensity_biSup_one : μ.withDensity (fun _ ↦ ⨆ j ≤ n, (1 : ℝ≥0∞)) = μ := by
   have hone : (fun _ : Ω ↦ ⨆ j, ⨆ (_ : j ≤ n), (1 : ℝ≥0∞)) = 1 :=
-    funext fun _ ↦ le_antisymm (iSup₂_le fun _ _ ↦ le_rfl) (le_iSup₂_of_le n le_rfl le_rfl)
+    funext fun _ ↦ biSup_const (nonempty_Iic (a := n))
   rw [hone, withDensity_one]
 
 /-- **Doob's `L∞` inequality for a countable family of dominated processes.** On a σ-finite

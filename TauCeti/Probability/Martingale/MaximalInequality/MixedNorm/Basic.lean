@@ -15,11 +15,12 @@ import TauCeti.Probability.Process.Adapted
 /-!
 # Doob's inequality in mixed norms `Lᵖ(ℓ^q)`
 
-Let `(u i)` be a countable family of nonnegative processes on a σ-finite filtration indexed by a
-linear order, each dominated by its value at a time `n`, with countably many times `j ≤ n`, in the
-sense of set integrals on every conditioning level: nonnegative submartingales, and the norms of
-Banach-valued martingales, are the main examples. Write `u i★ = ⨆ j ≤ n, u i j` for the running
-maxima. For `1 < q ≤ p < ∞` this file proves the vector-valued Doob inequality
+Let `ℱ` be a σ-finite filtration indexed by a linear order and `n` a time with countably many times
+`j ≤ n`. Let `(u i)` be a countable family of nonnegative processes, each measurable for `ℱ j` at
+every time `j ≤ n` and dominated by its value at `n` in the sense of set integrals on every
+conditioning level: nonnegative submartingales, and the norms of Banach-valued martingales, are the
+main examples. Write `u i★ = ⨆ j ≤ n, u i j` for the running maxima. For `1 < q ≤ p < ∞` this file
+proves the vector-valued Doob inequality
 
 `‖(∑ᵢ (u i★) ^ q) ^ (1 / q)‖ₚ ≤ q / (q - 1) · (p / q) ^ (1 / q) · ‖(∑ᵢ (u i n) ^ q) ^ (1 / q)‖ₚ`,
 
@@ -47,9 +48,9 @@ includes the diagonal `p = q` and which combines the two ranges.
 ## Main results
 
 * `TauCeti.lintegral_tsum_biSup_rpow_withDensity_le`: the weighted inequality above, for a family
-  whose members are each dominated by their value at `n` in set integrals over the conditioning
-  sets, between the output measure `w dμ` and the input measure `(⨆ j ≤ n, v j) dμ` for a weight
-  `v j` dominating `w` on each conditioning level.
+  whose members are each measurable at every time `j ≤ n` and dominated by their value at `n` in set
+  integrals over the conditioning sets, between the output measure `w dμ` and the input measure
+  `(⨆ j ≤ n, v j) dμ` for a weight `v j` dominating `w` on each conditioning level.
 * `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le`: Doob's inequality in `Lᵖ(ℓ^q)` for
   `1 < q ≤ p`.
 * `TauCeti.eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le`: the same for countable families
@@ -80,13 +81,14 @@ private theorem measurable_tsum_rpow [Countable κ] {u : κ → ι → Ω → �
     Measurable fun ω ↦ ∑' i, u i n ω ^ q :=
   Measurable.tsum fun i ↦ ((hu i n le_rfl).mono (ℱ.le n) le_rfl).pow_const q
 
-/-- **Weighted Doob inequality for families at the diagonal exponent.** For `1 < q`, the sum over
-a countable family of the `q`-th powers of the running maxima up to `n` integrates against the
-weight `w` to at most `(q / (q - 1)) ^ q` times the integral of the sum of the `q`-th powers of the
-values at `n` against `⨆ j ≤ n, v j`. Here each member `u i` of the family is dominated by its
-value at `n` in set integrals over the conditioning sets of time `j ≤ n`, and each `v j` is
-measurable at time `j` and dominates `w` in set integrals over the conditioning sets of time `j`.
--/
+/-- **Weighted Doob inequality for families at the diagonal exponent.** Let `(u i)` be a countable
+family of processes with values in `[0, ∞]`, each measurable at every time `j ≤ n` and dominated by
+its value at `n` in set integrals over the conditioning sets of time `j`, on a σ-finite filtration
+with countably many times `j ≤ n`. Let each `v j` be measurable at time `j` and dominate the weight
+`w` in set integrals over the conditioning sets of time `j`. For `1 < q`, the sum over the family of
+the `q`-th powers of the running maxima up to `n` integrates against `w` to at most
+`(q / (q - 1)) ^ q` times the integral of the sum of the `q`-th powers of the values at `n` against
+`⨆ j ≤ n, v j`. -/
 theorem lintegral_tsum_biSup_rpow_withDensity_le [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
@@ -237,10 +239,11 @@ private theorem eLpNorm_tsum_biSup_rpow_le [Countable (Iic n)] [Countable κ]
 
 /-- **Doob's inequality in mixed norms `Lᵖ(ℓ^q)`.** Let `(u i)` be a countable family of
 processes with values in `[0, ∞]`, each measurable at every time `j ≤ n` and dominated by its
-value at `n` in set integrals over the conditioning sets of time `j`, on a σ-finite filtration.
-For `1 < q ≤ p < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to `n` is at most
-`q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of the `ℓ^q` norm of the values at `n`.
-The constant does not depend on the family, and the measure may be infinite. -/
+value at `n` in set integrals over the conditioning sets of time `j`, on a σ-finite filtration with
+countably many times `j ≤ n`. For `1 < q ≤ p < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the
+running maxima up to `n` is at most `q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of the
+`ℓ^q` norm of the values at `n`. The constant does not depend on the family, and the measure may be
+infinite. -/
 theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))

@@ -229,7 +229,7 @@ theorem eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingaleOnCover (hq : 1 < q) (
           (q.toReal / (q.toReal - 1) * (p / q.toReal) ^ q.toReal⁻¹)) *
         eLpNorm (f n) (ENNReal.ofReal p) μ :=
   eLpNorm_ofCoeffs_iSup_norm_Iic_le hq hq_top hf
-    (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
+    (fun t j _ ↦ ((hu t).stronglyAdapted j).eNorm)
     (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs)
     hp
 
@@ -245,7 +245,7 @@ theorem ae_isLUB_ofCoeffs_iSup_norm_Iic_of_submartingaleOnCover (hq : 1 < q) (hq
     ∀ᵐ ω ∂μ, ∀ t, IsLUB (range fun j : Iic n ↦ ‖f j ω t‖)
       (lp.ofCoeffs (E := fun _ ↦ ℝ) q (fun t ↦ ⨆ j : Iic n, ‖f j ω t‖) t) :=
   ae_isLUB_ofCoeffs_iSup_norm_Iic hq hq_top hf
-    (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
+    (fun t j _ ↦ ((hu t).stronglyAdapted j).eNorm)
     (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs)
     hp hp_top hfn
 
@@ -260,7 +260,7 @@ theorem memLp_ofCoeffs_iSup_norm_Iic_of_submartingaleOnCover (hq : 1 < q) (hq_to
     (hfn : MemLp (f n) p μ) :
     MemLp (fun ω ↦ lp.ofCoeffs (E := fun _ ↦ ℝ) q fun t ↦ ⨆ j : Iic n, ‖f j ω t‖) p μ :=
   memLp_ofCoeffs_iSup_norm_Iic hq hq_top hf
-    (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
+    (fun t j _ ↦ ((hu t).stronglyAdapted j).eNorm)
     (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs)
     hp hp_top hfn
 

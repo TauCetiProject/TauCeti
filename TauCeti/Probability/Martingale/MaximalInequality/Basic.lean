@@ -517,23 +517,34 @@ namespace MartingaleOnCover
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
 /-- **Jensen's inequality on the first-crossing events** of the norm of a martingale on a cover
-indexed by a countable linear order: if `M_n` is integrable, then
-`∑_{j ∈ s} E[‖M_j‖ 1_{C_j}] ≤ E[‖M_n‖]` for every finite set `s` of times `j ≤ n`, where `C_j` is
-the event that `‖M‖` first reaches `ε` at time `j`. Neither the measure nor the filtration needs to
-be σ-finite. -/
-theorem sum_setIntegral_firstCrossingSet_norm_le [Countable ι] {M : ι → Ω → E}
-    (hM : MartingaleOnCover M ℱ μ) (ε : ℝ) {n : ι} (hint : Integrable (M n) μ) (s : Finset ι)
-    (hs : ∀ j ∈ s, j ≤ n) :
+indexed by a linear order: if `M_n` is integrable, then `∑_{j ∈ s} E[‖M_j‖ 1_{C_j}] ≤ E[‖M_n‖]` for
+every finite set `s` of times `j ≤ n`, where `C_j` is the event that `‖M‖` first reaches `ε` at time
+`j`. There may be uncountably many times. Then `C_j` need not be measurable, and the integral over
+it is that for the restriction of the measure to `C_j`. Neither the measure nor the filtration needs
+to be σ-finite. -/
+theorem sum_setIntegral_firstCrossingSet_norm_le {M : ι → Ω → E} (hM : MartingaleOnCover M ℱ μ)
+    (ε : ℝ) {n : ι} (hint : Integrable (M n) μ) (s : Finset ι) (hs : ∀ j ∈ s, j ≤ n) :
     ∑ j ∈ s, ∫ ω in firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M j ω‖ ∂μ ≤ ∫ ω, ‖M n ω‖ ∂μ := by
-  have hC := hM.stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet ε
-  calc ∑ j ∈ s, ∫ ω in firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M j ω‖ ∂μ
-      ≤ ∑ j ∈ s, ∫ ω in firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M n ω‖ ∂μ :=
-        Finset.sum_le_sum fun j hj ↦
-          hM.setIntegral_norm_le (hs j hj) (hC j) hint.integrableOn
-    _ = ∫ ω in ⋃ j ∈ s, firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M n ω‖ ∂μ :=
-        (integral_biUnion_finset s (fun j _ ↦ ℱ.le j _ (hC j))
-          ((pairwise_disjoint_firstCrossingSet _ ε).set_pairwise _)
-          fun _ _ ↦ hint.norm.integrableOn).symm
+  -- Enlarge each event to the one that the process sampled at the times of `s` first reaches `ε` at
+  -- time `j`. It is measurable at time `j`, because `s` is finite.
+  have hτ : Monotone ((↑) : s → ι) := fun _ _ h ↦ h
+  set C : s → Set Ω := firstCrossingSet (fun (j : s) ω ↦ ‖M j ω‖) ε
+  have hC (j : s) : MeasurableSet[ℱ j] (C j) := by
+    have h := (hM.comp hτ).stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet ε j
+    rwa [ℱ.comp_apply hτ j] at h
+  have hsub (j : s) : firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j ⊆ C j := fun _ h ↦
+    mem_firstCrossingSet.2
+      ⟨(mem_firstCrossingSet.1 h).1, fun i hi ↦ (mem_firstCrossingSet.1 h).2 i hi⟩
+  have hj (j : s) : Integrable (M j) μ := (hM.isRelativeCondExp (hs j j.property)).integrable hint
+  rw [← Finset.sum_coe_sort]
+  calc ∑ j : s, ∫ ω in firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M j ω‖ ∂μ
+      ≤ ∑ j : s, ∫ ω in C j, ‖M n ω‖ ∂μ := Finset.sum_le_sum fun j _ ↦
+        (setIntegral_mono_set (hj j).norm.integrableOn (ae_of_all _ fun _ ↦ norm_nonneg _)
+          (hsub j).eventuallySubset).trans
+            (hM.setIntegral_norm_le (hs j j.property) (hC j) hint.integrableOn)
+    _ = ∫ ω in ⋃ j, C j, ‖M n ω‖ ∂μ :=
+        (integral_iUnion_fintype (s := C) (fun j ↦ ℱ.le j _ (hC j))
+          (pairwise_disjoint_firstCrossingSet _ ε) fun _ ↦ hint.norm.integrableOn).symm
     _ ≤ ∫ ω, ‖M n ω‖ ∂μ :=
         setIntegral_le_integral hint.norm (ae_of_all _ fun _ ↦ norm_nonneg _)
 

@@ -102,8 +102,7 @@ theorem congr [LE E] {u v : ι → Ω → E} (hu : SubmartingaleOnCover u ℱ μ
     (hv : StronglyAdapted ℱ v) (huv : ∀ i, u i =ᵐ[μ] v i) : SubmartingaleOnCover v ℱ μ := by
   refine ⟨hv, fun _ j hij ↦ (hu.sigmaIntegrable hij).congr (huv j), fun i j hij ↦ ?_⟩
   obtain ⟨g, hg, hug⟩ := hu.exists_isRelativeCondExp_ae_ge hij
-  refine ⟨g, hg.congr_left (huv j), ?_⟩
-  filter_upwards [hug, huv i] with ω h₁ h₂ using h₂ ▸ h₁
+  exact ⟨g, hg.congr_left (huv j), hug.congr (huv i) .rfl⟩
 
 /-- Restricting the measure to an event measurable at every time preserves submartingales on a
 cover. For a filtration indexed by `ℕ` it suffices that the event be measurable at time zero. -/
@@ -132,7 +131,7 @@ relative conditional expectation of `u j` with respect to `ℱ i`. -/
 theorem ae_le [LE E] {u : ι → Ω → E} (hu : SubmartingaleOnCover u ℱ μ) {i j : ι} (hij : i ≤ j)
     {g : Ω → E} (hg : IsRelativeCondExp (ℱ.le i) μ (u j) g) : u i ≤ᵐ[μ] g := by
   obtain ⟨g', hg', hug'⟩ := hu.exists_isRelativeCondExp_ae_ge hij
-  filter_upwards [hug', hg'.ae_eq hg (hu.sigmaIntegrable hij)] with ω h₁ h₂ using h₂ ▸ h₁
+  exact hug'.congr .rfl (hg'.ae_eq hg (hu.sigmaIntegrable hij))
 
 /-- At two times `i ≤ j ≤ i` of a preorder the levels of a submartingale on a cover agree almost
 everywhere. -/
@@ -287,9 +286,8 @@ theorem setLIntegral_eNorm_le (hu : SubmartingaleOnCover u ℱ μ) {i j : ι} (h
     {s : Set Ω} (h0 : i < j → 0 ≤ᵐ[μ.restrict s] u i) (hs : MeasurableSet[ℱ i] s) :
     ∫⁻ ω in s, ‖u i ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖u j ω‖ₑ ∂μ := by
   by_cases hji : j ≤ i
-  · refine (lintegral_congr_ae ?_).le
-    filter_upwards [ae_restrict_of_ae (hu.ae_eq_of_le_of_ge hij hji)] with ω h
-    rw [h]
+  · exact (lintegral_congr_ae
+      ((hu.ae_eq_of_le_of_ge hij hji).restrict.fun_comp fun x ↦ ‖x‖ₑ)).le
   · rw [lintegral_eNorm_of_ae_nonneg (h0 (lt_of_le_not_ge hij hji))]
     exact (hu.setLIntegral_ofReal_le hij hs).trans (lintegral_ofReal_le_lintegral_eNorm (u j))
 

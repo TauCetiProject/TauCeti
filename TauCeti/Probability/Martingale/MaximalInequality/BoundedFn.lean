@@ -173,7 +173,7 @@ theorem eLpNorm_top_iSupAbs_Iic_le_of_submartingaleOnCover
     (htb : ∀ᵐ ω ∂μ, TotallyBounded (range fun j : Iic n ↦ f j ω)) :
     eLpNorm (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) ∞ μ ≤ eLpNorm (f n) ∞ μ :=
   eLpNorm_top_iSupAbs_Iic_le hf
-    (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
+    (fun t j _ ↦ ((hu t).stronglyAdapted j).eNorm)
     (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs)
     htb
 
@@ -232,7 +232,7 @@ theorem eLpNorm_iSupAbs_Iic_le_of_submartingaleOnCover
     eLpNorm (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) * eLpNorm (f n) (ENNReal.ofReal p) μ :=
   eLpNorm_iSupAbs_Iic_le hf
-    (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
+    (fun t j _ ↦ ((hu t).stronglyAdapted j).eNorm)
     (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs)
     htb hp
 
@@ -245,7 +245,7 @@ theorem memLp_iSupAbs_Iic_of_submartingaleOnCover (hf : ∀ j ≤ n, AEStronglyM
     (hnn : ∀ t, ∀ j < n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t)
     (htb : ∀ᵐ ω ∂μ, TotallyBounded (range fun j : Iic n ↦ f j ω)) {p : ℝ≥0∞} (hp : 1 < p)
     (hfn : MemLp (f n) p μ) : MemLp (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) p μ :=
-  memLp_iSupAbs_Iic hf (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
+  memLp_iSupAbs_Iic hf (fun t j _ ↦ ((hu t).stronglyAdapted j).eNorm)
     (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs)
     htb hp hfn
 

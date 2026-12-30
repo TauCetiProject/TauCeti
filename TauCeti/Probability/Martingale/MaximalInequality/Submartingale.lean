@@ -73,9 +73,9 @@ theorem eLpNorm_top_biSup_ofReal_withDensity_le [Preorder ι] [Countable (Set.Ii
 variable [LinearOrder ι] [Countable (Set.Iic n)] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
 
 /-- **Weighted level-set inequality for submartingales.** On the set where the running maximum up to
-`n` of the positive parts of a submartingale on a cover exceeds `t`, the integral of the weight `w`
-times `t` is at most the integral of the positive part at time `n` against the supremum over `j ≤ n`
-of the conditional expectations `μ⁻[w | ℱ j]`. -/
+`n` of the positive parts of a submartingale on a cover over a σ-finite filtration exceeds `t`, the
+integral of the weight `w` times `t` is at most the integral of the positive part at time `n`
+against the supremum over `j ≤ n` of the conditional expectations `μ⁻[w | ℱ j]`. -/
 theorem mul_setLIntegral_lt_iSup_ofReal_le_setLIntegral_mul_condLExp
     (hu : SubmartingaleOnCover u ℱ μ) (w : Ω → ℝ≥0∞) (t : ℝ≥0∞) :
     t * ∫⁻ ω in {ω | t < ⨆ j ≤ n, ENNReal.ofReal (u j ω)}, w ω ∂μ ≤
@@ -86,9 +86,9 @@ theorem mul_setLIntegral_lt_iSup_ofReal_le_setLIntegral_mul_condLExp
     (fun _ hj _ hs ↦ hu.setLIntegral_ofReal_le hj hs) w t
 
 /-- **Weighted Doob inequality in `Lᵖ` for submartingales.** For `1 < p < ∞`, the running maximum up
-to `n` of the positive parts of a submartingale on a cover has `Lᵖ(w dμ)` norm at most
-`p / (p - 1)` times the `Lᵖ` norm of the positive part at time `n` for the measure with density
-`⨆ j ≤ n, μ⁻[w | ℱ j]`. -/
+to `n` of the positive parts of a submartingale on a cover over a σ-finite filtration has `Lᵖ(w dμ)`
+norm at most `p / (p - 1)` times the `Lᵖ` norm of the positive part at time `n` for the measure with
+density `⨆ j ≤ n, μ⁻[w | ℱ j]`. -/
 theorem eLpNorm_biSup_ofReal_withDensity_le (hu : SubmartingaleOnCover u ℱ μ) (w : Ω → ℝ≥0∞)
     {p : ℝ} (hp : 1 < p) :
     eLpNorm (fun ω ↦ ⨆ j ≤ n, ENNReal.ofReal (u j ω)) (ENNReal.ofReal p) (μ.withDensity w) ≤
@@ -100,8 +100,8 @@ theorem eLpNorm_biSup_ofReal_withDensity_le (hu : SubmartingaleOnCover u ℱ μ)
     (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge) hp
 
 /-- **Weighted weak-type Doob inequality for submartingales.** For `1 ≤ p < ∞`, the running maximum
-up to `n` of the positive parts of a submartingale on a cover has weak `Lᵖ(w dμ)` norm at most the
-`Lᵖ` norm of the positive part at time `n` for the measure with density
+up to `n` of the positive parts of a submartingale on a cover over a σ-finite filtration has weak
+`Lᵖ(w dμ)` norm at most the `Lᵖ` norm of the positive part at time `n` for the measure with density
 `⨆ j ≤ n, μ⁻[w | ℱ j]`. -/
 theorem eLorentzNorm_biSup_ofReal_withDensity_le_eLpNorm (hu : SubmartingaleOnCover u ℱ μ)
     (w : Ω → ℝ≥0∞) {p : ℝ} (hp : 1 ≤ p) :
@@ -115,9 +115,9 @@ theorem eLorentzNorm_biSup_ofReal_withDensity_le_eLpNorm (hu : SubmartingaleOnCo
     (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge) hp
 
 /-- **Weighted Doob inequality in weak `Lᵖ` for submartingales.** For `1 < p < ∞`, the running
-maximum up to `n` of the positive parts of a submartingale on a cover has weak `Lᵖ(w dμ)` norm at
-most `p / (p - 1)` times the weak `Lᵖ` norm of the positive part at time `n` for the measure with
-density `⨆ j ≤ n, μ⁻[w | ℱ j]`. -/
+maximum up to `n` of the positive parts of a submartingale on a cover over a σ-finite filtration has
+weak `Lᵖ(w dμ)` norm at most `p / (p - 1)` times the weak `Lᵖ` norm of the positive part at time `n`
+for the measure with density `⨆ j ≤ n, μ⁻[w | ℱ j]`. -/
 theorem eLorentzNorm_biSup_ofReal_withDensity_le (hu : SubmartingaleOnCover u ℱ μ)
     (w : Ω → ℝ≥0∞) {p : ℝ} (hp : 1 < p) :
     eLorentzNorm (fun ω ↦ ⨆ j ≤ n, ENNReal.ofReal (u j ω)) (ENNReal.ofReal p) ∞
