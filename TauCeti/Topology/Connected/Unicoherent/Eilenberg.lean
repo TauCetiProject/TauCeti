@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Topology.Connected.Unicoherent.Basic
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Topology.Circle.Degree
+import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
 
 /-!
 # Eilenberg's criterion for unicoherence
@@ -53,24 +54,19 @@ private theorem exists_continuousMap_eq_circleExp {s t : Set X} (hs : IsClosed s
     (h : s ∪ t = univ) (φ : C(X, ℝ)) (hφ : ∀ x ∈ s ∩ t, φ x = 0 ∨ φ x = 1) :
     ∃ f : C(X, Circle), (∀ x ∈ s, f x = Circle.exp (π * φ x)) ∧
       ∀ x ∈ t, f x = Circle.exp (-(π * φ x)) := by
-  classical
-  let f : X → Circle :=
-    s.piecewise (fun x ↦ Circle.exp (π * φ x)) fun x ↦ Circle.exp (-(π * φ x))
-  have hfs : ∀ x ∈ s, f x = Circle.exp (π * φ x) := piecewise_eqOn _ _ _
-  have hft : ∀ x ∈ t, f x = Circle.exp (-(π * φ x)) := fun x hxt ↦ by
-    by_cases hxs : x ∈ s
-    · rw [hfs x hxs]
-      rcases hφ x ⟨hxs, hxt⟩ with h0 | h1
+  let f : C(X, Circle) := ContinuousMap.glueClosedEmbeddings
+    (i := (Subtype.val : s → X)) (j := (Subtype.val : t → X))
+    ⟨fun x ↦ Circle.exp (π * φ x), by fun_prop⟩ ⟨fun x ↦ Circle.exp (-(π * φ x)), by fun_prop⟩
+    hs.isClosedEmbedding_subtypeVal ht.isClosedEmbedding_subtypeVal
+    (by simpa only [Subtype.range_val] using h) fun ⟨x, hxs⟩ ⟨y, hyt⟩ hxy ↦ by
+      obtain rfl : x = y := hxy
+      rcases hφ x ⟨hxs, hyt⟩ with h0 | h1
       · simp [h0]
       · -- `exp π = exp (-π)`, because `π` and `-π` differ by the period `2π`.
-        simp only [h1, mul_one]
+        simp only [ContinuousMap.coe_mk, h1, mul_one]
         exact Circle.exp_eq_exp.mpr ⟨1, by push_cast; ring⟩
-    · exact piecewise_eq_of_notMem _ _ _ hxs
-  have hf : Continuous f := by
-    rw [← continuousOn_univ, ← h]
-    exact .union_of_isClosed (ContinuousOn.congr (by fun_prop) hfs)
-      (ContinuousOn.congr (by fun_prop) hft) hs ht
-  exact ⟨⟨f, hf⟩, hfs, hft⟩
+  exact ⟨f, fun x hx ↦ ContinuousMap.glueClosedEmbeddings_apply_left _ _ _ _ _ _ (⟨x, hx⟩ : s),
+    fun x hx ↦ ContinuousMap.glueClosedEmbeddings_apply_right _ _ _ _ _ _ (⟨x, hx⟩ : t)⟩
 
 /-- **Eilenberg's criterion.** A connected normal space on which every continuous map to the circle
 has a continuous real logarithm is unicoherent. -/
@@ -84,19 +80,23 @@ theorem UnicoherentSpace.of_forall_exists_exp_eq [ConnectedSpace X] [NormalSpace
   obtain ⟨f, hfs, hft⟩ := exists_continuousMap_eq_circleExp hsc htc hst φ fun x hx ↦
     (hu.ge hx).imp (fun h ↦ hφc h) fun h ↦ hφd h
   obtain ⟨g, hg⟩ := H f
-  -- `g - π φ` lifts the constant map `1` on `s`, and so does `g + π φ` on `t`.
-  have hs1 : ∀ x ∈ s, Circle.exp (g x - π * φ x) = 1 := fun x hx ↦ by
-    rw [Circle.exp_sub, hg, hfs x hx, div_self']
-  have ht1 : ∀ x ∈ t, Circle.exp (g x + π * φ x) = 1 := fun x hx ↦ by
-    rw [Circle.exp_add, hg, hft x hx, Circle.exp_neg, inv_mul_cancel]
-  -- So each is constant, and `φ p = 0`, `φ q = 1` give `g p = g q - π` and `g p = g q + π`.
-  have hgs := Circle.isCoveringMap_exp.constOn_of_comp (g := fun x ↦ g x - π * φ x) hs
-    (by fun_prop) (fun x hx y hy ↦ (hs1 x hx).trans (hs1 y hy).symm) hps hqs
-  have hgt := Circle.isCoveringMap_exp.constOn_of_comp (g := fun x ↦ g x + π * φ x) ht
-    (by fun_prop) (fun x hx y hy ↦ (ht1 x hx).trans (ht1 y hy).symm) hpt hqt
+  -- On `s` both `g` and `π φ` are logarithms of `f`, and on `t` so are `g` and `-π φ`.
+  have := Subtype.preconnectedSpace hs
+  have := Subtype.preconnectedSpace ht
+  obtain ⟨a, ha⟩ := Circle.exists_forall_eq_add_of_exp_eq (G := fun x : s ↦ g x)
+    (G' := fun x : s ↦ π * φ x) (by fun_prop) (by fun_prop)
+    fun x ↦ (hg x).trans (hfs x x.property)
+  obtain ⟨b, hb⟩ := Circle.exists_forall_eq_add_of_exp_eq (G := fun x : t ↦ g x)
+    (G' := fun x : t ↦ -(π * φ x)) (by fun_prop) (by fun_prop)
+    fun x ↦ (hg x).trans (hft x x.property)
+  -- So they differ by constants, and `φ p = 0`, `φ q = 1` give `g q = g p + π` and `g q = g p - π`.
+  have hap := ha ⟨p, hps⟩
+  have haq := ha ⟨q, hqs⟩
+  have hbp := hb ⟨p, hpt⟩
+  have hbq := hb ⟨q, hqt⟩
   have hφp : φ p = 0 := hφc hp
   have hφq : φ q = 1 := hφd hq
-  simp only [hφp, hφq] at hgs hgt
+  simp only [hφp, hφq] at hap haq hbp hbq
   linarith [Real.pi_pos]
 
 end TauCeti
