@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.KreinMilman
-public import Mathlib.Topology.Semicontinuity.Basic
+public import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import Mathlib.Analysis.LocallyConvex.WeakDual
 import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Compact
 
 /-!
 # Extreme points maximizing a continuous linear functional, and Milman's converse
@@ -34,10 +36,10 @@ whose closed convex hull is the given set. In representation theory it shows tha
 of a compact convex set of positive-definite functions, approximated by convex combinations of a
 family of such functions, is approximated by single members of the family.
 
-An upper semicontinuous function on a compact convex set has continuous affine majorants whose
-values at a given extreme point are arbitrarily close to that of the function
-(`IsCompact.exists_affine_ge_of_mem_extremePoints`). At a point that is not extreme this fails for
-every strictly convex function.
+If the continuous linear functionals separate points, an upper semicontinuous function on a compact
+convex set has continuous affine majorants whose values at a given extreme point are arbitrarily
+close to that of the function (`IsCompact.exists_affine_ge_of_mem_extremePoints`). At a
+point that is not extreme this fails for every strictly convex function.
 
 ## References
 
@@ -134,19 +136,19 @@ theorem extremePoints_closure_convexHull_subset_closure {F : Set E}
     (inter_extremePoints_subset_extremePoints_of_subset hDC' ⟨hxD, hx⟩))
   exact hUW (hDT y hxy) (by simpa using htK y hy)
 
-/-- **Affine majorants at an extreme point.** Let `f` be an upper semicontinuous function on a
-compact convex set `s` and `x` an extreme point of `s`. For every `a > f x` there is a continuous
-affine function `l + c` with `f ≤ l + c` on `s` and `l x + c = a`. In other words the upper envelope
-of `f`, the infimum of its continuous affine majorants, agrees with `f` at the extreme points of
-`s`. -/
-theorem _root_.IsCompact.exists_affine_ge_of_mem_extremePoints (hs : IsCompact s)
-    (hsc : Convex ℝ s) {f : E → ℝ} (hf : UpperSemicontinuousOn f s) {x : E}
+/-- `IsCompact.exists_affine_ge_of_mem_extremePoints` (below) for the weak topology. -/
+private theorem exists_affine_ge_of_mem_extremePoints_weakSpace {F : Type*} [AddCommGroup F]
+    [Module ℝ F] [TopologicalSpace F] [SeparatingDual ℝ F] {s : Set (WeakSpace ℝ F)}
+    (hs : IsCompact s) (hsc : Convex ℝ s) {f : WeakSpace ℝ F → ℝ}
+    (hf : UpperSemicontinuousOn f s) {x : WeakSpace ℝ F}
     (hx : x ∈ s.extremePoints ℝ) {a : ℝ} (ha : f x < a) :
-    ∃ (l : StrongDual ℝ E) (c : ℝ), (∀ y ∈ s, f y ≤ l y + c) ∧ l x + c = a := by
+    ∃ (l : StrongDual ℝ (WeakSpace ℝ F)) (c : ℝ), (∀ y ∈ s, f y ≤ l y + c) ∧ l x + c = a := by
+  have : LocallyConvexSpace ℝ (WeakSpace ℝ F) :=
+    LinearMap.IsWeak.locallyConvexSpace (WeakSpace.pairing ℝ F)
   have hxs : x ∈ s := hx.1
   obtain ⟨z, -, hz⟩ := hf.exists_isMaxOn ⟨x, hxs⟩ hs
   -- `G` is the part of the hypograph of `max f (f x)` above the height `f x`. It is compact.
-  set G : Set (E × ℝ) := {p | p.1 ∈ s ∧ f x ≤ p.2 ∧ (p.2 ≤ f p.1 ∨ p.2 ≤ f x)}
+  set G : Set (WeakSpace ℝ F × ℝ) := {p | p.1 ∈ s ∧ f x ≤ p.2 ∧ (p.2 ≤ f p.1 ∨ p.2 ≤ f x)}
   have hGs : G ⊆ s ×ˢ Icc (f x) (f z) := by
     rintro ⟨y, r⟩ ⟨hy, hr, h⟩
     exact ⟨hy, hr, h.elim (fun h ↦ h.trans (hz hy)) (fun h ↦ h.trans (hz hxs))⟩
@@ -154,7 +156,8 @@ theorem _root_.IsCompact.exists_affine_ge_of_mem_extremePoints (hs : IsCompact s
   have hGclosed : IsClosed G := by
     have h₁ := (upperSemicontinuousOn_iff_isClosed_hypograph hs.isClosed).1 hf
     have h₂ : IsClosed (s ×ˢ Iic (f x)) := hs.isClosed.prod isClosed_Iic
-    have h₃ : IsClosed {p : E × ℝ | f x ≤ p.2} := isClosed_le continuous_const continuous_snd
+    have h₃ : IsClosed {p : WeakSpace ℝ F × ℝ | f x ≤ p.2} :=
+      isClosed_le continuous_const continuous_snd
     convert (h₁.union h₂).inter h₃ using 1
     ext p
     simp only [G, mem_ofPred_eq, mem_inter_iff, mem_union, mem_prod, mem_Iic]
@@ -165,7 +168,8 @@ theorem _root_.IsCompact.exists_affine_ge_of_mem_extremePoints (hs : IsCompact s
   have hxG : (x, f x) ∈ G := ⟨hxs, le_rfl, Or.inr le_rfl⟩
   -- The highest point `(x, r)` of the closed convex hull over `x` is extreme, so it lies in `G`.
   obtain ⟨⟨x', r⟩, ⟨hrC, rfl⟩, hr⟩ := (hC.inter_right
-    (isClosed_singleton.preimage continuous_fst : IsClosed {p : E × ℝ | p.1 = x})).exists_isMaxOn
+    (isClosed_singleton.preimage continuous_fst :
+      IsClosed {p : WeakSpace ℝ F × ℝ | p.1 = x})).exists_isMaxOn
       ⟨(x, f x), subset_closure (subset_convexHull ℝ G hxG), rfl⟩ continuousOn_snd
   have hrG : (x', r) ∈ G := by
     have h := extremePoints_closure_convexHull_subset_closure hC
@@ -178,5 +182,23 @@ theorem _root_.IsCompact.exists_affine_ge_of_mem_extremePoints (hs : IsCompact s
     isClosed_closure (hGC hxG) ha fun h ↦ (ha.trans_le (hr ⟨h, rfl⟩ : a ≤ r)).not_ge hrle
   exact ⟨l, c, fun y hy ↦ (le_max_left _ (f x')).trans
     (hl (y, max (f y) (f x')) (hGC ⟨hy, le_max_right _ _, le_max_iff.1 le_rfl⟩)), hlx⟩
+
+/-- **Affine majorants at an extreme point.** Let `f` be an upper semicontinuous function on a
+compact convex set `s` in a real space whose continuous linear functionals separate points, and let
+`x` be an extreme point of `s`. For every `a > f x` there is a continuous affine function `l + c`
+with `f ≤ l + c` on `s` and `l x + c = a`. In other words the upper envelope of `f`, the infimum of
+its continuous affine majorants, agrees with `f` at the extreme points of `s`. -/
+theorem _root_.IsCompact.exists_affine_ge_of_mem_extremePoints {E : Type*} [AddCommGroup E]
+    [Module ℝ E] [TopologicalSpace E] [SeparatingDual ℝ E] {s : Set E} (hs : IsCompact s)
+    (hsc : Convex ℝ s) {f : E → ℝ} (hf : UpperSemicontinuousOn f s) {x : E}
+    (hx : x ∈ s.extremePoints ℝ) {a : ℝ} (ha : f x < a) :
+    ∃ (l : StrongDual ℝ E) (c : ℝ), (∀ y ∈ s, f y ≤ l y + c) ∧ l x + c = a := by
+  -- Pass to the weak topology, which is locally convex and agrees with the given one on `s`.
+  obtain ⟨l, c, hl, hlx⟩ := exists_affine_ge_of_mem_extremePoints_weakSpace
+    (hs.image (toWeakSpaceCLM ℝ E).continuous) (hsc.linear_image (toWeakSpace ℝ E).toLinearMap)
+    (hf.comp hs.continuousOn_toWeakSpace_symm (by rintro _ ⟨y, hy, rfl⟩; simpa using hy))
+    (image_extremePoints (toWeakSpace ℝ E) s ▸ mem_image_of_mem _ hx) (by simpa using ha)
+  exact ⟨l.comp (toWeakSpaceCLM ℝ E), c,
+    fun y hy ↦ by simpa using hl _ (mem_image_of_mem _ hy), by simpa using hlx⟩
 
 end TauCeti

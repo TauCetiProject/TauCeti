@@ -8,12 +8,11 @@ module
 public import TauCeti.Analysis.Convex.Choquet.Order
 public import TauCeti.Analysis.Convex.Choquet.Simplex
 public import Mathlib.Analysis.Convex.Extreme
-public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.Analysis.Convex.Approximation
 import Mathlib.MeasureTheory.Measure.Sub
 import TauCeti.Analysis.Convex.Choquet.Barycenter
 import TauCeti.Analysis.Convex.KreinMilman
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Compact
 import TauCeti.MeasureTheory.Function.MeasurableSelection
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -26,10 +25,10 @@ Let `K` be a compact convex set in a real topological vector space `V`. A probab
 relates Choquet simplices (`TauCeti.IsChoquetSimplex`) to the uniqueness of the representing
 measures carried by the extreme points of `K`.
 
-* If `V` is a locally convex Hausdorff space and `K` is a Choquet simplex, then each point of `K` is
-  represented by at most one probability measure that is inner regular for compact sets and carried
-  by the extreme points. The inner regularity is automatic when `K` is metrizable with its Borel
-  σ-algebra.
+* If the continuous linear functionals separate the points of `V` and `K` is a Choquet simplex, then
+  each point of `K` is represented by at most one probability measure that is inner regular for
+  compact sets and carried by the extreme points. The inner regularity is automatic
+  when `K` is metrizable with its Borel σ-algebra.
 * If the continuous linear functionals separate the points of `V` and each point of `K` is
   represented by exactly one probability measure carried by the extreme points, then `K` is a
   Choquet simplex. Neither local convexity nor metrizability is assumed.
@@ -44,15 +43,15 @@ A measure `μ` on `K` is carried by the extreme points if
 
 ## Main results
 
-* `TauCeti.IsChoquetSimplex.eq_of_forall_integral_eq`: on a compact convex Choquet simplex in a
-  locally convex Hausdorff space, two finite inner regular Borel measures carried by the extreme
-  points with the same mass and the same integrals of continuous linear functionals are equal.
+* `TauCeti.IsChoquetSimplex.eq_of_forall_integral_eq`: on a compact convex Choquet simplex, two
+  finite inner regular measures carried by the extreme points with the same mass and the same
+  integrals of continuous linear functionals are equal, if these functionals separate points.
 * `TauCeti.isChoquetSimplex_of_forall_existsUnique`: existence and uniqueness of the representing
   measures carried by the extreme points imply that `K` is a Choquet simplex.
-* `TauCeti.IsChoquetSimplex.choquetLE_of_forall_integral_eq`: on a compact convex Choquet simplex
-  in a locally convex Hausdorff space, a finite measure that is carried by the extreme points and
-  inner regular for compact sets is above every finite measure with the same mass and the same
-  integrals of continuous linear functionals in the Choquet order `TauCeti.ChoquetLE`. The inner
+* `TauCeti.IsChoquetSimplex.choquetLE_of_forall_integral_eq`: on a compact Choquet simplex,
+  if the continuous linear functionals separate points, a finite measure that is carried by the
+  extreme points and inner regular for compact sets is above every finite measure with the same mass
+  and the same integrals of these functionals in the Choquet order `TauCeti.ChoquetLE`. The inner
   regularity is automatic when `K` is metrizable with its Borel σ-algebra.
 * `IsCompact.exists_mk_mem_coneOver_forall_apply_eq_integral`: a finite measure on a nonempty
   compact convex set is represented by a point of the cone over the set.
@@ -177,24 +176,24 @@ section Comparison
 
 variable [OpensMeasurableSpace K] {f : V → ℝ}
 
-variable [T2Space V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [LocallyConvexSpace ℝ V]
+variable [SeparatingDual ℝ V]
 
 /-- A continuous convex function on `K` has continuous affine minorants, chosen measurably from a
 finite family, that differ from it by less than `ε`. -/
-private theorem exists_minorant_selection (hK : IsCompact K) (hne : K.Nonempty)
+private theorem exists_minorant_selection (hK : IsCompact K)
     (hf : ConvexOn ℝ K f) (hfc : ContinuousOn f K) {ε : ℝ} (hε : 0 < ε) :
     ∃ (m : ℕ) (a : Fin m → StrongDual ℝ V × ℝ) (p : K → Fin m), Measurable p ∧
       (∀ i, ∀ x ∈ K, (a i).1 x + (a i).2 ≤ f x) ∧
       ∀ y : K, f y - ε < (a (p y)).1 y + (a (p y)).2 := by
+  rcases isEmpty_or_nonempty K with _ | ⟨⟨x₀⟩⟩
+  · exact ⟨0, Fin.elim0, isEmptyElim, measurable_of_empty _, fun i ↦ i.elim0, isEmptyElim⟩
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have hmin (x : K) : ∃ a : StrongDual ℝ V × ℝ, (∀ y ∈ K, a.1 y + a.2 ≤ f y) ∧
       f x - ε < a.1 x + a.2 := by
-    obtain ⟨l, c, hl, hlx⟩ := hf.exists_affine_le_of_lt (𝕜 := ℝ) x.property
-      (sub_lt_self (f x) (half_pos hε)) hK.isClosed hfc.lowerSemicontinuousOn
-    refine ⟨(l, c), fun y hy ↦ by simpa using hl ⟨y, hy⟩, ?_⟩
-    have hlx' : l x + c = f x - ε / 2 := by simpa using hlx
-    linarith
-  obtain ⟨a₀, ha₀, -⟩ := hmin ⟨_, hne.some_mem⟩
+    obtain ⟨l, c, hl, hlx⟩ := hf.exists_affine_le_of_lt_of_isCompact hK hfc.lowerSemicontinuousOn
+      (sub_lt_self (f x) (half_pos hε))
+    exact ⟨(l, c), hl, by linarith⟩
+  obtain ⟨a₀, ha₀, -⟩ := hmin x₀
   obtain ⟨m, a, p, hp, ha, hap⟩ := (isCompact_univ (X := K)).exists_measurable_mem_open_cover
     (S := {a : StrongDual ℝ V × ℝ | ∀ y ∈ K, a.1 y + a.2 ≤ f y})
     (U := fun a ↦ {y | f y - ε < a.1 y + a.2})
@@ -208,12 +207,20 @@ private theorem exists_minorant_selection (hK : IsCompact K) (hne : K.Nonempty)
 family, that exceed it by less than `ε` off a set of measure at most `ε`, provided the measure is
 carried by the extreme points and is inner regular for compact sets. -/
 private theorem exists_majorant_selection (hK : IsCompact K) (hKc : Convex ℝ K)
-    (hfc : ContinuousOn f K) {M : ℝ} (hM : ∀ x ∈ K, f x ≤ M) (μ : Measure K) [IsFiniteMeasure μ]
+    (hfc : ContinuousOn f K) {M : ℝ} (hM : ∀ x ∈ K, f x ≤ M) (μ : Measure K)
     [μ.InnerRegularCompactLTTop] (hμ : μ {y : K | y.val ∉ K.extremePoints ℝ} = 0) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ (n : ℕ) (a : Fin n → StrongDual ℝ V × ℝ) (q : K → Fin n) (C : Set K), Measurable q ∧
       (∀ j, ∀ x ∈ K, f x ≤ (a j).1 x + (a j).2) ∧ MeasurableSet C ∧ μ.real Cᶜ ≤ ε ∧
       ∀ y : K, (a (q y)).1 y + (a (q y)).2 < f y + ε ∨ (a (q y) = (0, M) ∧ y ∉ C) := by
+  by_cases hfin : IsFiniteMeasure μ
+  -- If `μ` is infinite, then `μ.real univ = 0`, and `C = ∅` will do.
+  swap
+  · refine ⟨1, fun _ ↦ (0, M), fun _ ↦ 0, ∅, measurable_const, fun _ x hx ↦ by simpa using hM x hx,
+      .empty, ?_, fun y ↦ Or.inr ⟨rfl, notMem_empty y⟩⟩
+    rw [compl_empty, measureReal_def, not_isFiniteMeasure_iff.1 hfin, ENNReal.toReal_top]
+    exact hε.le
+  have : T2Space V := SeparatingDual.t2Space (R := ℝ)
   let S : Set (StrongDual ℝ V × ℝ) := {a | ∀ x ∈ K, f x ≤ a.1 x + a.2}
   let U (a : StrongDual ℝ V × ℝ) : Set K := {y | a.1 y + a.2 < f y + ε}
   have hU (a : StrongDual ℝ V × ℝ) : IsOpen (U a) :=
@@ -241,62 +248,64 @@ private theorem exists_majorant_selection (hK : IsCompact K) (hKc : Convex ℝ K
   exact ⟨n, a, q, C, hq, fun j ↦ (ha j).elim (fun h ↦ by simpa [h] using hM) id,
     hC.measurableSet, hCε, fun y ↦ (haq y).imp_left And.right⟩
 
-/-- The integral form of `exists_majorant_selection`, for a function with `|f| ≤ M` on `K`. -/
+/-- The integral form of `exists_majorant_selection`. -/
 private theorem exists_majorant_selection_integral_le (hK : IsCompact K) (hKc : Convex ℝ K)
-    (hfc : ContinuousOn f K) {M : ℝ} (hM₀ : 0 ≤ M) (hM : ∀ x ∈ K, |f x| ≤ M) (μ : Measure K)
-    [IsFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
+    (hfc : ContinuousOn f K) (μ : Measure K) [IsFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
     (hμ : μ {y : K | y.val ∉ K.extremePoints ℝ} = 0) {ε : ℝ} (hε : 0 < ε) :
     ∃ (n : ℕ) (a : Fin n → StrongDual ℝ V × ℝ) (q : K → Fin n), Measurable q ∧
       (∀ j, ∀ x ∈ K, f x ≤ (a j).1 x + (a j).2) ∧
-      ∫ y, ((a (q y)).1 y + (a (q y)).2) ∂μ ≤ ∫ y, f y ∂μ + ε * (μ.real univ + 2 * M) := by
+      ∫ y, ((a (q y)).1 y + (a (q y)).2) ∂μ ≤ ∫ y, f y ∂μ + ε := by
+  obtain ⟨M, hM₀, hM⟩ : ∃ M : ℝ, 0 ≤ M ∧ ∀ x ∈ K, |f x| ≤ M := by
+    obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hfc
+    exact ⟨|M|, abs_nonneg M, fun x hx ↦ (hM x hx).trans (le_abs_self M)⟩
+  obtain ⟨δ, hδ, hδε⟩ := exists_pos_mul_lt hε (μ.real univ + 2 * M)
   obtain ⟨n, a, q, C, hq, ha, hC, hCε, haq⟩ := exists_majorant_selection hK hKc hfc
-    (fun x hx ↦ (le_abs_self _).trans (hM x hx)) μ hμ hε
+    (fun x hx ↦ (le_abs_self _).trans (hM x hx)) μ hμ hδ
   refine ⟨n, a, q, hq, ha, ?_⟩
   have hfμ := hfc.integrable_subtype_of_isCompact (μ := μ) hK
   have hint : Integrable (Cᶜ.indicator fun _ ↦ 2 * M) μ :=
     (integrable_const (2 * M)).indicator hC.compl
   have hpt (y : K) :
-      (a (q y)).1 y + (a (q y)).2 ≤ f y + ε + Cᶜ.indicator (fun _ ↦ 2 * M) y := by
+      (a (q y)).1 y + (a (q y)).2 ≤ f y + δ + Cᶜ.indicator (fun _ ↦ 2 * M) y := by
     rcases haq y with h | ⟨h, hy⟩
     · exact h.le.trans (le_add_of_nonneg_right (indicator_nonneg (fun _ _ ↦ by positivity) y))
     · have h₁ : -M ≤ f y := (abs_le.1 (hM y y.property)).1
       rw [h, indicator_of_mem (mem_compl hy), zero_apply]
       linarith
   calc ∫ y, ((a (q y)).1 y + (a (q y)).2) ∂μ
-      ≤ ∫ y, (f y + ε + Cᶜ.indicator (fun _ ↦ 2 * M) y) ∂μ :=
+      ≤ ∫ y, (f y + δ + Cᶜ.indicator (fun _ ↦ 2 * M) y) ∂μ :=
         integral_mono (integrable_affine_selection hK μ hq a)
-          ((hfμ.add (integrable_const ε)).add hint) hpt
-    _ = ∫ y, f y ∂μ + μ.real univ * ε + μ.real Cᶜ * (2 * M) := by
-        have hfε : Integrable (fun y : K ↦ f y + ε) μ := hfμ.add (integrable_const ε)
-        rw [integral_add hfε hint, integral_add hfμ (integrable_const ε),
+          ((hfμ.add (integrable_const δ)).add hint) hpt
+    _ = ∫ y, f y ∂μ + μ.real univ * δ + μ.real Cᶜ * (2 * M) := by
+        have hfδ : Integrable (fun y : K ↦ f y + δ) μ := hfμ.add (integrable_const δ)
+        rw [integral_add hfδ hint, integral_add hfμ (integrable_const δ),
           integral_indicator_const _ hC.compl, integral_const, smul_eq_mul, smul_eq_mul]
-    _ ≤ ∫ y, f y ∂μ + ε * (μ.real univ + 2 * M) := by
-        have h : μ.real Cᶜ * (2 * M) ≤ ε * (2 * M) := by gcongr
+    _ ≤ ∫ y, f y ∂μ + ε := by
+        have h : μ.real Cᶜ * (2 * M) ≤ δ * (2 * M) := by gcongr
         linarith
 
-/-- **Measures carried by the extreme points dominate on a simplex.** Let `K` be a compact convex
-set that is a Choquet simplex, and let `μ` and `ν` be finite measures on `K` with the same mass and
-the same integral of every continuous linear functional. If `μ` is carried by the extreme points and
-is inner regular for compact sets, then `ν` precedes `μ` in the Choquet order: `∫ f dν ≤ ∫ f dμ` for
-every function `f` that is convex and continuous on `K`. The inner regularity is automatic when `K`
-is metrizable with its Borel σ-algebra. -/
+/-- **Measures carried by the extreme points dominate on a simplex.** Let `K` be a compact Choquet
+simplex in a space whose continuous linear functionals separate points, and let `μ` and `ν` be
+finite measures on `K` with the same mass and the same integral of every continuous linear
+functional. If `μ` is carried by the extreme points and is inner regular for compact sets, then `ν`
+precedes `μ` in the Choquet order: `∫ f dν ≤ ∫ f dμ` for every function `f` that is convex and
+continuous on `K`. If `K` is not convex, there is no such `f` and the statement is void. The inner
+regularity is automatic when `K` is metrizable with its Borel σ-algebra. -/
 theorem IsChoquetSimplex.choquetLE_of_forall_integral_eq (h : IsChoquetSimplex K)
-    (hK : IsCompact K) (hKc : Convex ℝ K) {μ ν : Measure K} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hK : IsCompact K) {μ ν : Measure K} [IsFiniteMeasure μ]
     [μ.InnerRegularCompactLTTop] (huniv : ν univ = μ univ)
     (hνμ : ∀ φ : StrongDual ℝ V, ∫ y, φ y ∂ν = ∫ y, φ y ∂μ)
     (hμ : μ {y : K | y.val ∉ K.extremePoints ℝ} = 0) : ChoquetLE ν μ := by
+  have : IsFiniteMeasure ν := ⟨huniv ▸ measure_lt_top μ univ⟩
   refine choquetLE_iff.2 fun f hf hfc ↦ ?_
+  have hKc : Convex ℝ K := hf.1
   rcases K.eq_empty_or_nonempty with rfl | hne
   · simp [Subsingleton.elim ν μ]
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hfc
-  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM _ hne.some_mem)
   have hfν := hfc.integrable_subtype_of_isCompact (μ := ν) hK
-  set D : ℝ := ν.real univ + (μ.real univ + 2 * M)
-  -- The inequality holds up to `ε * D` for every `ε > 0`.
-  have key (ε : ℝ) (hε : 0 < ε) : ∫ y, f y ∂ν ≤ ∫ y, f y ∂μ + ε * D := by
-    obtain ⟨m, a, p, hp, ha, hap⟩ := exists_minorant_selection hK hne hf hfc hε
-    obtain ⟨n, b, q, hq, hb, hbq⟩ :=
-      exists_majorant_selection_integral_le hK hKc hfc hM₀ hM μ hμ hε
+  -- The inequality holds up to `ε * (ν(K) + 1)` for every `ε > 0`.
+  have key (ε : ℝ) (hε : 0 < ε) : ∫ y, f y ∂ν ≤ ∫ y, f y ∂μ + ε * (ν.real univ + 1) := by
+    obtain ⟨m, a, p, hp, ha, hap⟩ := exists_minorant_selection hK hf hfc hε
+    obtain ⟨n, b, q, hq, hb, hbq⟩ := exists_majorant_selection_integral_le hK hKc hfc μ hμ hε
     have h₁ : ∫ y, (f y - ε) ∂ν ≤ ∫ y, ((a (p y)).1 y + (a (p y)).2) ∂ν :=
       integral_mono (hfν.sub (integrable_const ε))
         (integrable_affine_selection hK ν hp a) fun y ↦ (hap y).le
@@ -305,25 +314,67 @@ theorem IsChoquetSimplex.choquetLE_of_forall_integral_eq (h : IsChoquetSimplex K
     rw [integral_sub hfν (integrable_const ε), integral_const, smul_eq_mul] at h₁
     linarith
   refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
-  obtain ⟨ε, hε, hεD⟩ := exists_pos_mul_lt hδ D
+  obtain ⟨ε, hε, hεδ⟩ := exists_pos_mul_lt hδ (ν.real univ + 1)
   linarith [key ε hε]
 
-omit [OpensMeasurableSpace K] in
+/-- The Choquet order is antisymmetric on the finite measures that are inner regular for compact
+sets, also if the σ-algebra is larger than the Borel σ-algebra: such a measure is determined by its
+restriction to the Borel sets, to which `ChoquetLE.antisymm` applies. -/
+private theorem eq_of_choquetLE_of_choquetLE (hK : IsCompact K) (hKc : Convex ℝ K)
+    {μ ν : Measure K} [IsFiniteMeasure μ] [IsFiniteMeasure ν] [μ.InnerRegularCompactLTTop]
+    [ν.InnerRegularCompactLTTop] (h : ChoquetLE μ ν) (h' : ChoquetLE ν μ) : μ = ν := by
+  have : T2Space V := SeparatingDual.t2Space (R := ℝ)
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have hle := OpensMeasurableSpace.borel_le (X := K)
+  have hb : @BorelSpace K _ (borel K) := @BorelSpace.mk K _ (borel K) rfl
+  have hC {C : Set K} (hC : IsCompact C) : MeasurableSet[borel K] C :=
+    @IsClosed.measurableSet K C _ (borel K) (@BorelSpace.opensMeasurable K _ (borel K) hb)
+      hC.isClosed
+  have hreg (ρ : Measure K) [IsFiniteMeasure ρ] [ρ.InnerRegularCompactLTTop] :
+      @Measure.Regular K (borel K) _ (ρ.trim hle) := by
+    have : @Measure.InnerRegularCompactLTTop K (borel K) _ (ρ.trim hle) := by
+      refine @Measure.InnerRegularCompactLTTop.mk K (borel K) _ _ fun U hU r hr ↦ ?_
+      rw [trim_measurableSet_eq hle hU.1] at hr
+      obtain ⟨C, hCU, hCc, hrC⟩ := Measure.InnerRegularCompactLTTop.innerRegular
+        (μ := ρ) ⟨hle _ hU.1, measure_ne_top ρ U⟩ r hr
+      exact ⟨C, hCU, hCc, by rwa [trim_measurableSet_eq hle (hC hCc)]⟩
+    have := isFiniteMeasure_trim (μ := ρ) hle
+    infer_instance
+  have hint (ρ : Measure K) {f : V → ℝ} (hf : ContinuousOn f K) :
+      ∫ y : K, f y ∂(ρ.trim hle) = ∫ y : K, f y ∂ρ :=
+    (integral_trim hle (@Continuous.stronglyMeasurable K ℝ (borel K) _ _ _ _ _ _
+      hf.domRestrict)).symm
+  have htrim {ρ σ : Measure K} (h : ChoquetLE ρ σ) :
+      @ChoquetLE V _ _ _ K (borel K) (ρ.trim hle) (σ.trim hle) :=
+    (@choquetLE_iff V _ _ _ K (borel K) _ _).2 fun f hf hfc ↦ by
+      simpa only [hint _ hfc] using choquetLE_iff.1 h f hf hfc
+  have heq : μ.trim hle = ν.trim hle :=
+    @ChoquetLE.antisymm V _ _ _ K (borel K) _ _ _ hb (hreg μ) (hreg ν)
+      (htrim h) (htrim h') hK hKc
+  ext s hs
+  refine Measure.InnerRegularWRT.eq_of_innerRegularWRT_of_forall_eq (μ := μ) (ν := ν)
+    Measure.InnerRegular.innerRegular Measure.InnerRegular.innerRegular (fun C hCc ↦ ?_) hs
+  rw [← trim_measurableSet_eq hle (hC hCc), heq, trim_measurableSet_eq hle (hC hCc)]
+
 /-- **Uniqueness of representing measures on a simplex** (Choquet–Meyer). Let `K` be a compact
-convex set that is a Choquet simplex. Two finite Borel measures on `K` that are inner regular for
-compact sets, are carried by the extreme points, have the same mass and give the same integral to
-every continuous linear functional are equal. In particular a point of `K` is the barycenter of at
-most one such probability measure. The inner regularity is automatic when `K` is metrizable: it is
-found by instance inference once `CompactSpace K` is available. -/
-theorem IsChoquetSimplex.eq_of_forall_integral_eq [BorelSpace K] (h : IsChoquetSimplex K)
-    (hK : IsCompact K) (hKc : Convex ℝ K) {μ ν : Measure K} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+convex set that is a Choquet simplex, in a space whose continuous linear functionals separate
+points. Two finite measures on `K` that are inner regular for compact sets, are carried by the
+extreme points, have the same mass and give the same integral to every continuous linear functional
+are equal. In particular a point of `K` is the barycenter of at most one such probability measure.
+The σ-algebra on `K` is the Borel σ-algebra or a larger one. If it is the Borel σ-algebra and `K` is
+metrizable, the inner regularity is automatic: it is found by instance inference once
+`CompactSpace K` is available. -/
+theorem IsChoquetSimplex.eq_of_forall_integral_eq (h : IsChoquetSimplex K)
+    (hK : IsCompact K) (hKc : Convex ℝ K) {μ ν : Measure K} [IsFiniteMeasure μ]
     [μ.InnerRegularCompactLTTop] [ν.InnerRegularCompactLTTop] (huniv : μ univ = ν univ)
     (hμν : ∀ φ : StrongDual ℝ V, ∫ y, φ y ∂μ = ∫ y, φ y ∂ν)
     (hμ : μ {y : K | y.val ∉ K.extremePoints ℝ} = 0)
     (hν : ν {y : K | y.val ∉ K.extremePoints ℝ} = 0) : μ = ν := by
+  have : T2Space V := SeparatingDual.t2Space (R := ℝ)
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  exact (h.choquetLE_of_forall_integral_eq hK hKc huniv hμν hν).antisymm
-    (h.choquetLE_of_forall_integral_eq hK hKc huniv.symm (fun φ ↦ (hμν φ).symm) hμ) hK hKc
+  have : IsFiniteMeasure ν := ⟨huniv ▸ measure_lt_top μ univ⟩
+  exact eq_of_choquetLE_of_choquetLE hK hKc (h.choquetLE_of_forall_integral_eq hK huniv hμν hν)
+    (h.choquetLE_of_forall_integral_eq hK huniv.symm (fun φ ↦ (hμν φ).symm) hμ)
 
 end Comparison
 
