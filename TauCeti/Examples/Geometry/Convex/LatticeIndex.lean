@@ -44,7 +44,7 @@ general theorem cannot be dropped.
   of the tetrahedron comes from
   `TauCeti.Examples.LatticePolygon.exists_latticeIndex_ne_one_of_reeve`.
 * Any three corners of the square `[0, 2]²` span a triangle of index `4`
-  (`TauCeti.Examples.LatticeIndex.latticeIndex_corners`).
+  (`TauCeti.Examples.LatticeIndex.latticeIndex_eq_four_of_subset_corners`).
 
 For the segment and for `{0, 1 / 2}`, both lattices are also computed in integer coordinates, as the
 two groups in `Submodule.latticeIndex_span_int_basisFun`
@@ -298,7 +298,7 @@ private theorem exists_sub_eq_of_subset_corners {t : Finset (Fin 2 → ℤ)}
   exact key t (Finset.mem_powerset.2 ht) hcard
 
 /-- Three corners of the square `[0, 2]²` span a triangle of index `4`. -/
-theorem latticeIndex_corners {s : Finset (Fin 2 → ℝ)}
+theorem latticeIndex_eq_four_of_subset_corners {s : Finset (Fin 2 → ℝ)}
     (hs : (s : Set (Fin 2 → ℝ)) ⊆ {![0, 0], ![2, 0], ![2, 2], ![0, 2]}) (hcard : s.card = 3) :
     (span ℤ (Set.range (Pi.basisFun ℝ (Fin 2)))).latticeIndex s = 4 := by
   obtain ⟨t, ht, htcard, hst⟩ := exists_eq_image_intCast_of_subset_corners hs hcard

@@ -140,7 +140,7 @@ triangle has index `4`. The complex need not cover the square. -/
 theorem latticeIndex_eq_four (hK : K.vertices ⊆ {![0, 0], ![2, 0], ![2, 2], ![0, 2]})
     {s : Finset (Fin 2 → ℝ)} (hs : s ∈ K.faces) (hcard : s.card = 3) :
     (span ℤ (Set.range (Pi.basisFun ℝ (Fin 2)))).latticeIndex s = 4 :=
-  LatticeIndex.latticeIndex_corners
+  LatticeIndex.latticeIndex_eq_four_of_subset_corners
     (fun _ hx ↦ hK (SimplicialComplex.mem_vertices_of_mem_faces hs hx)) hcard
 
 end TauCeti.Examples.LatticeSquare
