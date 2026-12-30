@@ -353,6 +353,15 @@ theorem cayleyMeasure_def :
     cayleyMeasure A μ = (μ.withDensity (cayleyDensity A)).map (cayleyChartUnitary A) :=
   (rfl)
 
+omit [BorelSpace (unitaryGroupOf A)] in
+/-- For a singular matrix `A`, the Cayley measure `cayleyMeasure A μ` is the pushforward of `μ`
+along the constant map to `1`. -/
+theorem cayleyMeasure_eq_of_not_isUnit (hA : ¬ IsUnit A) :
+    cayleyMeasure A μ = μ.map (fun _ ↦ (1 : unitaryGroupOf A)) := by
+  have hd : cayleyDensity A = 1 := funext fun S ↦ by
+    simp [cayleyDensity_def, nonsing_inv_apply_not_isUnit A (mt (isUnit_iff_isUnit_det A).2 hA)]
+  simp [cayleyMeasure_def, funext (cayleyChartUnitary_eq_one_of_not_isUnit hA), hd]
+
 /-- **Integrals for the Cayley measure** in Cayley coordinates:
 `∫ F dμ^c = ∫ |det (1 - A⁻¹ S / 2)|^(-2 n) F (φ(S)) dμ(S)`, for every `F`, measurable or not. -/
 theorem lintegral_cayleyMeasure (hA : A.IsHermitian) (F : unitaryGroupOf A → ℝ≥0∞) :

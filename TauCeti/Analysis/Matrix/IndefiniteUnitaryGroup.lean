@@ -83,9 +83,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
   operator norm are compact.
 * `Matrix.unitaryGroupOf.norm_conj_fromBlocksInl_le`: for unitary Gram matrices `A`, `D`,
   `‖w (g ⊕ 1) w⁻¹‖ ≤ 1 + ‖w‖ ^ 2 ‖g - 1‖` for `w` in the unitary group of `A ⊕ D`.
-* `Matrix.unitaryGroupOf.continuous_frameEquiv`, `Matrix.unitaryGroupOf.continuous_conjEquiv`,
-  `Matrix.unitaryGroupOf.continuous_transport`: the change-of-frame, conjugation and transport
-  maps between unitary groups of congruent forms are continuous.
+* `Matrix.unitaryGroupOf.continuous_conjEquiv`, `Matrix.unitaryGroupOf.continuous_transport`: the
+  conjugation and transport maps between unitary groups of congruent forms are continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_fromBlocksHom`: the block-diagonal embedding
   of `U(p) × U(q)` is continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_range_fromBlocksHom`: the block-diagonal
@@ -129,16 +128,6 @@ namespace Matrix
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 section Congruence
-
-/-- The change-of-frame isomorphism `g ↦ b⁻¹ g b` (`Matrix.unitaryGroupOf.frameEquiv`) between
-unitary groups of congruent forms is continuous. -/
-@[fun_prop]
-theorem unitaryGroupOf.continuous_frameEquiv {R : Type*} [Semiring R] [StarRing R]
-    [TopologicalSpace R] [IsTopologicalSemiring R] {A A' : Matrix n n R} {b : GL n R}
-    (hx : star (b : Matrix n n R) * A * b = A') : Continuous (frameEquiv hx) :=
-  (((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk
-    fun g ↦ inv_mul_mul_mem_unitaryGroupOf hx g.property).congr fun g ↦
-    Subtype.ext (coe_frameEquiv hx g).symm
 
 variable {R : Type*} [CommRing R] [StarRing R] [TopologicalSpace R] [IsTopologicalRing R]
   {A A' : Matrix n n R} {b : GL n R} {K : Type*} [Semifield K] [Algebra K R] {t : K}

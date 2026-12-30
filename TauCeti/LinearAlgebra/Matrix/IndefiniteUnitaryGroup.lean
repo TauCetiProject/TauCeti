@@ -374,9 +374,11 @@ theorem coe_transport_symm_apply (ht : t ≠ 0) (hb : star (b : Matrix n n R) * 
 
 /-- For `t = 1` and `a = b⁻¹`, `Matrix.unitaryGroupOf.transport` agrees with the change of frame
 `Matrix.unitaryGroupOf.frameEquiv`. -/
-theorem transport_eq_frameEquiv (hb : star (b : Matrix n n R) * ((1 : K) • A) * b = A')
-    (hab : b⁻¹ * b ∈ unitaryGroupOf A') (hx : star (b : Matrix n n R) * A * b = A') :
-    transport (one_ne_zero (α := K)) hb hab = (frameEquiv hx).toEquiv :=
+theorem transport_eq_frameEquiv (hx : star (b : Matrix n n R) * A * b = A') :
+    transport (one_ne_zero (α := K))
+      (by rwa [one_smul] : star (b : Matrix n n R) * ((1 : K) • A) * b = A')
+      (by rw [inv_mul_cancel]; exact one_mem _ : b⁻¹ * b ∈ unitaryGroupOf A') =
+      (frameEquiv hx).toEquiv :=
   Equiv.ext fun g ↦ unitaryGroupOf.ext <| by
     simp [coe_transport_apply, coe_frameEquiv, Units.val_mul]
 

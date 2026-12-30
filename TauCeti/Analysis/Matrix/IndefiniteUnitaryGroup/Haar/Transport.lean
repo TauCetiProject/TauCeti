@@ -158,7 +158,7 @@ theorem measurePreserving_frameEquiv (hA : A.IsHermitian)
   · have hb : star (b : Matrix n n ℂ) * ((1 : ℝ) • A) * b = A' := by rwa [one_smul]
     have hab : b⁻¹ * b ∈ unitaryGroupOf A' := by rw [inv_mul_cancel]; exact one_mem _
     have hfun : ⇑(transport (one_ne_zero (α := ℝ)) hb hab) = ⇑(frameEquiv hx) := funext fun g ↦ by
-      rw [transport_eq_frameEquiv hb hab hx, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv]
+      rw [transport_eq_frameEquiv hx, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv]
     rw [← hfun]
     exact measurePreserving_transport μ hA hA' one_ne_zero hb hab hdet
   · have hA'' : ¬ IsUnit A' := fun hA'' ↦ hA' <| by
@@ -167,17 +167,9 @@ theorem measurePreserving_frameEquiv (hA : A.IsHermitian)
         rw [hx]; exact hA''.ne_zero
       simp only [det_mul, mul_ne_zero_iff] at h1
       exact h1.1.2.isUnit
-    have hAinv : A⁻¹ = 0 := nonsing_inv_apply_not_isUnit A (mt (isUnit_iff_isUnit_det A).2 hA')
-    have hA'inv : A'⁻¹ = 0 := nonsing_inv_apply_not_isUnit A' (mt (isUnit_iff_isUnit_det A').2 hA'')
     have hmeas : Measurable (frameEquiv hx) := (continuous_frameEquiv hx).measurable
-    have hdA : cayleyDensity A = fun _ ↦ 1 := funext fun S ↦ by simp [cayleyDensity_def, hAinv]
-    have hdA' : cayleyDensity A' = fun _ ↦ 1 := funext fun S ↦ by simp [cayleyDensity_def, hA'inv]
-    have hcA : cayleyChartUnitary A = fun _ ↦ 1 := funext fun S ↦ unitaryGroupOf.ext <| by
-      simp [cayleyChartUnitary_def, cayleyChart_eq, hAinv]
-    have hcA' : cayleyChartUnitary A' = fun _ ↦ 1 := funext fun S ↦ unitaryGroupOf.ext <| by
-      simp [cayleyChartUnitary_def, cayleyChart_eq, hA'inv]
     refine ⟨hmeas, ?_⟩
-    rw [cayleyMeasure_def, cayleyMeasure_def, hdA, hdA', hcA, hcA',
+    rw [cayleyMeasure_eq_of_not_isUnit μ hA', cayleyMeasure_eq_of_not_isUnit μ hA'',
       Measure.map_map hmeas measurable_const]
     simp only [Function.comp_def, map_one]
 
