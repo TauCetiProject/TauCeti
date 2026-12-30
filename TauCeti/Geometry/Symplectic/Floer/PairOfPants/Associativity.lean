@@ -10,6 +10,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.End.Pullback
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 
 /-!
@@ -901,6 +902,25 @@ theorem contDiff_uncurry_elim_neg_comp_neg {n : WithTop ℕ∞}
   | some i => exact hHs i
 
 end EndData
+
+/-- **The associativity family in its end charts.** For `L > 2`, beyond the height `2` of every
+end of the configuration at `τ`, the associativity family read in the positive end chart of the end
+`e` is the end Hamiltonian times `dt`: `H i` on the input end `some i`, and
+`(t, y) ↦ -Hout (-t) y` on the output end `none`. -/
+theorem perturbationPullback_movingEndChart_associativityPerturbation (hL : 2 < L) (τ : ℝ)
+    (hH : ∀ i, Periodic (H i) 1) (hHout : Periodic Hout 1) (e : Option (Fin 3)) {ζ : ℝ × ℝ}
+    (hζ : 2 ≤ ζ.1) (v : ℝ × ℝ) :
+    perturbationPullback
+        (movingEndChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+          (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) e)
+        (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
+          Complex.I) v ζ =
+      fun x ↦ v.2 * e.elim (fun t y ↦ -Hout (-t) y) H ζ.2 x :=
+  perturbationPullback_movingEndChart
+    (fun i _ y w hw ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL τ (hH i) hw y w)
+    (fun _ y w hw ↦ associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout hw y w)
+    e hζ v
 
 end TauCeti.Floer
 

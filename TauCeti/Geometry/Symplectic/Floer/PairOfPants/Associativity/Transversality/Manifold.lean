@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Transversality.Manifold
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.End.Pullback
 
 /-!
 # Hamiltonian variations make the operators of the associativity family in a manifold onto
@@ -175,11 +174,8 @@ theorem exists_hamiltonianVariations_forall_exists_continuousValue_eq_associativ
   -- Beyond the height `2` of the ends `K_τ` is the end Hamiltonian times `dt`.
   exact exists_hamiltonianVariations_forall_exists_continuousValue_eq_of_movingEnds ha hsep hout hσ
     cov htor (contMDiff_uncurry_elim_neg_comp_neg hHs hHouts) (T₀ := max T₀ 2)
-    (fun e ζ hζ v ↦ perturbationPullback_movingEndChart
-      (fun i _ y w hw ↦ associativityPerturbation_cylindricalEndLift_of_two_le (by linarith) τ
-        (hH i) ((le_max_right T₀ 2).trans hw) y w)
-      (fun _ y w hw ↦ associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two (by linarith) τ
-        hHout (by linarith [le_max_right T₀ 2]) y w) e hζ v)
+    (fun e ζ hζ v ↦ perturbationPullback_movingEndChart_associativityPerturbation (by linarith) τ
+      hH hHout e ((le_max_right T₀ 2).trans hζ) v)
     (fun e ζ hζ ↦ hJe e ζ ((le_max_left T₀ 2).trans hζ)) hJₑ hJ hK hfl hx hus hχs hχJ hΘ
     (fun e ζ hζ ↦ hχe e ζ ((le_max_left T₀ 2).trans hζ)) (periodic_elim_neg_comp_neg hH hHout)
     (fun e ↦ (hΘ e).not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff (hnd e)) hO hOne hOU hW hp

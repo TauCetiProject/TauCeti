@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Closed
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.MovingEnds.TotalEnergy
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.End.Pullback
 import TauCeti.Order.Filter.AtTopBot.Cluster
 
 /-!
@@ -229,11 +228,8 @@ theorem setIntegral_floerEnergyDensity_add_sum_levels_le_and_eq_empty_associativ
     (fun α ↦ (hX 1 α).mono (prod_mono_left inter_subset_right))
     (fun α ↦ (hX Complex.I α).mono (prod_mono_left inter_subset_right)) hJt
     (H := fun r ↦ r.elim (fun t y ↦ -Hout (-t) y) H) (T₀ := max T₀ 2)
-    (fun τ _ r ζ hζ v ↦ perturbationPullback_movingEndChart
-      (fun i _ y w hw ↦ associativityPerturbation_cylindricalEndLift_of_two_le (by linarith) τ
-        (hH i) ((le_max_right T₀ 2).trans hw) y w)
-      (fun _ y w hw ↦ associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two (by linarith) τ
-        hHout (by linarith [le_max_right T₀ 2]) y w) r hζ v)
+    (fun τ _ r ζ hζ v ↦ perturbationPullback_movingEndChart_associativityPerturbation (by linarith)
+      τ hH hHout r ((le_max_right T₀ 2).trans hζ) v)
     (periodic_elim_neg_comp_neg hH hHout) (contMDiff_uncurry_elim_neg_comp_neg hHs hHouts)
     (Jq := fun r ↦ r.elim (fun t ↦ Jout (-t)) Jin)
     (fun τ hτ r s t x hs ↦ by

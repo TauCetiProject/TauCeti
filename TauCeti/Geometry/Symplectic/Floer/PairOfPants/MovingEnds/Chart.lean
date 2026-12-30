@@ -119,6 +119,7 @@ theorem isOpen_movingEndsDomain [Finite ι] (c : ι → ℂ) : IsOpen (movingEnd
   isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
 
 /-- The sphere with input ends centered at `0` and `1` is the pair of pants `ℂ ∖ {0, 1}`. -/
+@[simp]
 theorem movingEndsDomain_zero_one : movingEndsDomain ![0, 1] = thricePuncturedSphereReal := by
   ext z
   simp [mem_thricePuncturedSphereReal_iff]
