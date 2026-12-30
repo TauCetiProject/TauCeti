@@ -32,6 +32,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   cocharacters of `G`.
 * `BialgHom.cocharacter_comp`: composition of a cocharacter through `D(X)` with a homomorphism of
   groups.
+* `BialgHom.cocharacter_comp_of_comp_eq`: the same for a homomorphism of groups that restricts to a
+  homomorphism `D(X) → D(Y)`.
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
 * `BialgHom.pointsHom_cocharacter_mul`, `BialgHom.cocharacter_pow` and `BialgHom.cocharacter_inv`:
   products, powers and inverses of cocharacters of `D(X)`.
@@ -127,6 +129,14 @@ theorem cocharacter_comp {H' : Type*} [CommRing H'] [Bialgebra R H'] (f : H' →
     (ψ : X →* Multiplicative ℤ) :
     (π.cocharacter ψ).comp f = (π.comp f).cocharacter ψ := by
   rw [← cocharacter_id_comp, ← cocharacter_id_comp (π.comp f), BialgHom.comp_assoc]
+
+/-- If `G → G'` restricts to the homomorphism `D(X) → D(Y)` with character map `f : Y → X`, then it
+carries the cocharacter of `D(X)` for `ψ` to the cocharacter of `D(Y)` for `ψ ∘ f`. -/
+theorem cocharacter_comp_of_comp_eq {H' Y : Type*} [CommRing H'] [Bialgebra R H'] [CommGroup Y]
+    {σ : H' →ₐc[R] H} {π' : H' →ₐc[R] MonoidAlgebra R Y} {f : Y →* X}
+    (h : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π') (ψ : X →* Multiplicative ℤ) :
+    (π.cocharacter ψ).comp σ = π'.cocharacter (ψ.comp f) := by
+  simp only [cocharacter, BialgHom.comp_assoc, h, MonoidAlgebra.mapDomainBialgHom_comp]
 
 /-- The cocharacter of `ψ` factors through `D(X)`, so it kills every function vanishing on
 `D(X)`. -/

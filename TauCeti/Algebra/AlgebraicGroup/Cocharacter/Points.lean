@@ -76,6 +76,11 @@ formula for these coefficients gives one for the component
 (`BialgHom.baseChange_cocharacterWeightProj_endOfPoint_of_coeff_conjugate_eq`). Pairing with a
 functional gives the coefficients of the conjugate on a matrix coefficient of `v`
 (`BialgHom.coeff_conjugate_matrixCoefficient_of_mem_cocharacterWeightSpace`).
+
+On the coordinate ring of the group, right translation by `l(T)` multiplies a function of weight `n`
+by `Tⁿ` (`BialgHom.mul_genericPoint_ofConv_of_mem_cocharacterWeightSpace`). Comparing the lowest
+weights shows that for a polynomial family `F(T)` of points, a function that vanishes at `F(T) l(T)`
+is zero as soon as `F(0)` has this property (`BialgHom.injective_ofPolyPoint_mul_genericPoint`).
 -/
 
 public section
@@ -508,6 +513,60 @@ theorem coeff_conjugate_matrixCoefficient_of_mem_cocharacterWeightSpace
   | add x y hx hy => simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hx, hy]
 
 end CoeffConjugate
+
+section RightTranslate
+
+variable {R H A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- **Right translation by the generic point on weight vectors of the coordinate ring.** A function
+`h` of weight `n` for right translation satisfies `h(g l(T)) = h(g) Tⁿ`. -/
+theorem mul_genericPoint_ofConv_of_mem_cocharacterWeightSpace [Semiring H] [Bialgebra R H]
+    (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] LaurentPolynomial A)) {n : ℤ} {h : H}
+    (hh : h ∈ l.cocharacterWeightSpace H n) :
+    (g * genericPoint A l).ofConv h = g.ofConv h * LaurentPolynomial.T n := by
+  have hc : Algebra.TensorProduct.lift g.ofConv (genericPoint A l).ofConv (fun _ _ ↦ .all _ _) =
+      (Algebra.TensorProduct.lift g.ofConv (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R A))
+        fun _ _ ↦ .all _ _).comp (Algebra.TensorProduct.map (.id R H) l.toAlgHom) := by
+    ext <;> simp [genericPoint_ofConv]
+  have hm := l.mem_cocharacterWeightSpace.mp hh
+  rw [AlgHom.convMul_apply, hc, AlgHom.comp_apply]
+  refine (congrArg _ hm).trans ?_
+  simp
+
+/-- **Dominance can be checked at the limit.** Let `F` be a polynomial family of points of `G`. If a
+function on `G` is determined by its value at `F(0)`, then it is determined by its value at
+`F(T) l(T)`. -/
+theorem injective_ofPolyPoint_mul_genericPoint [Ring H] [Bialgebra R H]
+    (l : H →ₐc[R] LaurentPolynomial R) {F : WithConv (H →ₐ[R] Polynomial A)}
+    (hF : Function.Injective (evalZeroPoint A F).ofConv) :
+    Function.Injective (ofPolyPoint A F * genericPoint A l).ofConv := by
+  refine (injective_iff_map_eq_zero _).mpr fun h h0 ↦ ?_
+  obtain ⟨s, hs⟩ := (l.eventually_sum_cocharacterWeightProj h).exists
+  suffices hz : ∀ n ∈ s, l.cocharacterWeightProj H n h = 0 by
+    rw [← hs, Finset.sum_eq_zero hz]
+  by_contra! hne
+  -- For the lowest weight `n` of `h`, the coefficient of `Tⁿ` is the value at `F(0)` of the
+  -- component of weight `n`.
+  obtain ⟨n, ⟨hn, hne⟩, hmin⟩ := (s.finite_toSet.sep
+    fun n ↦ l.cocharacterWeightProj H n h ≠ 0).exists_minimal hne
+  refine hne ((injective_iff_map_eq_zero _).mp hF _ ?_)
+  have hc := congrArg (·.coeff n) h0
+  rw [← hs, map_sum] at hc
+  simp only [l.mul_genericPoint_ofConv_of_mem_cocharacterWeightSpace _
+    (l.cocharacterWeightProj_mem _ h)] at hc
+  rw [AddMonoidAlgebra.coeff_sum, sum_apply, Finset.sum_eq_single_of_mem n hn] at hc
+  · rw [← coeff_zero_ofPolyPoint_ofConv_apply]
+    simpa using hc
+  · intro m hm hmn
+    rcases hmn.lt_or_gt with hlt | hgt
+    · have : l.cocharacterWeightProj H m h = 0 := by
+        by_contra h'
+        exact hlt.not_ge (hmin ⟨hm, h'⟩ hlt.le)
+      simp [this]
+    · rw [LaurentPolynomial.coeff_mul_T, ofPolyPoint_apply]
+      exact LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg _ (by omega)
+
+end RightTranslate
 
 end BialgHom
 

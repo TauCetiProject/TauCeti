@@ -14,7 +14,9 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.RepresentationTheory.ToMultiplicative
 
 /-!
 # Realizing a based root datum on a split maximal torus
@@ -23,7 +25,8 @@ The character lattice of a split maximal torus includes the central characters.
 Identifying it with the weight lattice of a root datum determines the corresponding
 cocharacter identification by the perfect pairing. The model also matches the
 adjoint weights, the simple roots selected by a subgroup and the normalizer action
-with the given roots, base and Weyl action.
+with the given roots, base and Weyl action. The automorphisms of the root datum then act on the
+characters of the torus (`TauCeti.SplitMaximalTorus.RootModel.characterAut`).
 
 For a Borel pair this supplies the geometric lattices for the absolute based root datum
 and its integral dual. A pinning supplies such a pair. Existence of a model for a given
@@ -169,6 +172,23 @@ theorem exists_normalizerCharacterHom_apply_eq_reflection (i : ι) :
   rw [hg, M.weylGroupEquiv_symm_apply, RootPairing.weylGroup.ofIdx_smul]
   exact congrArg (fun y ↦ Multiplicative.ofAdd (M.characterEquiv y))
     (RootPairing.Equiv.reflection_smul P i x)
+
+/-- The action of the automorphisms of the root datum on the characters of the torus, through the
+identification of the weight lattice with the character lattice. -/
+def characterAut : P.Aut →* MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :=
+  (MulAut.congr (AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv)).toMonoidHom.comp
+    (P.weightRepresentation (.id _)).toMulAut
+
+/-- An automorphism of the root datum acts on a character through the corresponding weight. -/
+theorem characterAut_apply (g : P.Aut) (x : ULift.{u} (Fin r) →₀ ℤ) :
+    M.characterAut g (.ofAdd x) = .ofAdd (M.characterEquiv (g • M.characterEquiv.symm x)) := by
+  simp [characterAut]
+
+/-- The identification of weights with characters is equivariant for the automorphisms of the root
+datum. -/
+@[simp] theorem characterAut_apply_characterEquiv (g : P.Aut) (x : X) :
+    M.characterAut g (.ofAdd (M.characterEquiv x)) = .ofAdd (M.characterEquiv (g • x)) := by
+  rw [characterAut_apply, LinearEquiv.symm_apply_apply]
 
 section Map
 

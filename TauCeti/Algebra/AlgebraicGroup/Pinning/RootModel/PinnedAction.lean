@@ -17,6 +17,8 @@ import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 A lift of the dual based action to the pinned dual group recovers the original
 action on the weight lattice. More precisely, `PinnedAction.pointsAction_cocharacterPoints`
 computes this action on the points of every cocharacter of the dual torus.
+In coordinates, `PinnedAction.coordinateMap_comp_coordinate_inv` describes the restriction
+of a lift to the torus.
 For a trivial based action, `trivialLift` supplies the identity lift.
 
 A lift preserves the Borel, the torus and the chosen simple root vectors.
@@ -98,6 +100,38 @@ theorem PinnedAction.pointsAction_torusPoints {a : Q →* b.basedAut}
   refine h.trans (congrArg M.torusPoints (MonoidHom.ext fun x ↦ ?_))
   rw [MonoidHom.comp_apply, MonoidHom.dualAction_apply, MonoidHom.dualAction_apply, ← hz,
     MonoidHom.comp_apply]
+
+variable {M} in
+/-- **The automorphism by which `q` acts restricts to the torus as the based action.** The action on
+points is composition with the coordinate automorphism of `q⁻¹`, and this acts on the characters of
+the torus through the inverse of `a q`. -/
+theorem PinnedAction.coordinateMap_comp_coordinate_inv {a : Q →* b.basedAut}
+    (L : M.PinnedAction a) (q : Q) :
+    p.torus.coordinateMap.hom.comp ((L.coordinate q)⁻¹).asIso.hom.hom =
+      (MonoidAlgebra.mapDomainBialgHom k
+        (M.characterAut (a q : P.Aut)⁻¹).toMonoidHom).comp p.torus.coordinateMap.hom := by
+  -- Compare the two sides on the universal point `t` of the torus.
+  let t := M.torusPointsMulEquiv.symm (.toConv (AlgHom.id k _))
+  have ht (x : X) : (t (.ofAdd x)).val =
+      MonoidAlgebra.single (Multiplicative.ofAdd (M.characterEquiv x)) 1 := by
+    have h := M.pointsMulEquiv_torusPointsMulEquiv t (M.characterEquiv x)
+    rw [MulEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply] at h
+    rw [← h]
+    simp
+  have hs : (M.torusPointsMulEquiv ((P.weightRepresentation b.basedAut.subtype).toMulAut.dualAction
+      _ (a q) t)).ofConv = (MonoidAlgebra.mapDomainBialgHom k
+        (M.characterAut (a q : P.Aut)⁻¹).toMonoidHom : _ →ₐ[k] _) := by
+    refine MonoidAlgebra.algHom_ext (fun x ↦ ?_) (by ext)
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    have h := M.pointsMulEquiv_torusPointsMulEquiv
+      ((P.weightRepresentation b.basedAut.subtype).toMulAut.dualAction _ (a q) t) x
+    rw [MonoidHom.dualAction_apply, Units.ext_iff] at h
+    simpa [-map_inv, M.characterAut_apply, ht] using h
+  refine BialgHom.ext fun h ↦ ?_
+  have := congr(($(L.pointsAction_torusPoints _ q t)).ofConv h)
+  rw [CommHopfAlgCat.pointsAction_apply_apply, M.torusPoints_apply, M.torusPoints_apply, hs,
+    MulEquiv.apply_symm_apply] at this
+  exact this
 
 /-- Lift a trivial based action by the identity in every component.
 If the original based action is trivial, as for a split original group,

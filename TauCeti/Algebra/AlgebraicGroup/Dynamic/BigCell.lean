@@ -34,7 +34,8 @@ has unique factors over every value algebra: it is a monomorphism of schemes
 (`BialgHom.mono_specMap_bigCellCoordinateMap`), over any base ring. A point of the group factors
 through it exactly when it is a product of points of the two subgroups
 (`BialgHom.exists_comp_bigCellCoordinateMap_eq_iff`). The equality of dimensions
-makes this product dominant for smooth connected affine groups over fields. The same dimension
+makes this product dominant for smooth connected affine groups over fields, so its coordinate
+morphism is injective (`BialgHom.bigCellCoordinateMap_injective`). The same dimension
 argument applied to open subsets of the product shows that their images contain dense opens.
 Distinct components of the opposite parabolic would give disjoint opens in the ambient group. This
 gives geometric connectedness of the parabolic and, by the limit morphism onto the Levi, of the
@@ -436,6 +437,14 @@ theorem isDominant_specMap_bigCellCoordinateMap [Algebra.Smooth k H]
     exact (ringKrullDim_lt_top_of_finiteType k H).ne
   · rw [topologicalKrullDim_Spec, topologicalKrullDim_Spec, l.ringKrullDim_bigCell]
 
+/-- **The big cell of a smooth connected group is schematically dense**: a function on `G` is
+determined by its values on the product `U(λ) × P(λ⁻¹)`. -/
+theorem bigCellCoordinateMap_injective [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] :
+    Function.Injective l.bigCellCoordinateMap := by
+  have : IsReduced H := isReduced_of_smooth k H
+  exact (RingHom.denseRange_comap_iff_injective l.bigCellCoordinateMap.toRingHom).mp
+    l.isDominant_specMap_bigCellCoordinateMap.denseRange
+
 /-- The coordinate map of multiplication of the dynamic unipotent subgroup with the opposite
 dynamic parabolic is injective for a smooth connected affine group of finite type. -/
 theorem injective_map_unipotent_parabolic_oppositeCocharacter_comp_comul [Algebra.Smooth k H]
@@ -446,10 +455,8 @@ theorem injective_map_unipotent_parabolic_oppositeCocharacter_comp_comul [Algebr
         (Ideal.Quotient.mkₐ k
           (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal).toLinearMap ∘ₗ
         Coalgebra.comul) := by
-  let : IsReduced H := isReduced_of_smooth k H
   rw [← l.bigCellCoordinateMap_toLinearMap]
-  exact (RingHom.denseRange_comap_iff_injective l.bigCellCoordinateMap.toRingHom).mp
-    l.isDominant_specMap_bigCellCoordinateMap.denseRange
+  exact l.bigCellCoordinateMap_injective
 
 /-- The product with the opposite dynamic parabolic first is also schematically dominant. -/
 theorem injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul [Algebra.Smooth k H]
