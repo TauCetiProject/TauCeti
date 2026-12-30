@@ -41,22 +41,16 @@ theorem hasUniqueContinuation_ideal (h : HasUniqueContinuation I) :
     HasUniqueContinuation (ideal I) where
   successor := by
     intro i j a
-    refine ⟨fun b c => Subtype.ext ((inclusion I).star_injective j ?_)⟩
-    -- The second projection of the star map is the included arrow in the product test.
-    exact congrArg Subtype.val ((h.successor ((inclusion I).map a)).allEq
-      ⟨(inclusion I).toPrefunctor.star j b.val, fun hb =>
-        b.property ((ofArrow_mul_ofArrow_mem_ideal a b.val.2).mpr hb)⟩
-      ⟨(inclusion I).toPrefunctor.star j c.val, fun hc =>
-        c.property ((ofArrow_mul_ofArrow_mem_ideal a c.val.2).mpr hc)⟩)
+    refine @Function.Injective.subsingleton _ _ _
+      (Subtype.map_injective ?_ ((inclusion I).star_injective j))
+      (h.successor ((inclusion I).map a))
+    exact fun b hb h' => hb ((ofArrow_mul_ofArrow_mem_ideal a b.2).mpr h')
   predecessor := by
     intro i j a
-    refine ⟨fun b c => Subtype.ext ((inclusion I).costar_injective i ?_)⟩
-    -- The costar map likewise includes the predecessor as its second projection.
-    exact congrArg Subtype.val ((h.predecessor ((inclusion I).map a)).allEq
-      ⟨(inclusion I).toPrefunctor.costar i b.val, fun hb =>
-        b.property ((ofArrow_mul_ofArrow_mem_ideal b.val.2 a).mpr hb)⟩
-      ⟨(inclusion I).toPrefunctor.costar i c.val, fun hc =>
-        c.property ((ofArrow_mul_ofArrow_mem_ideal c.val.2 a).mpr hc)⟩)
+    refine @Function.Injective.subsingleton _ _ _
+      (Subtype.map_injective ?_ ((inclusion I).costar_injective i))
+      (h.predecessor ((inclusion I).map a))
+    exact fun b hb h' => hb ((ofArrow_mul_ofArrow_mem_ideal b.2 a).mpr h')
 
 /-- A bounded monomial presentation with the two special biserial bounds becomes
 a string presentation after removal of all zero vertices and arrows. -/

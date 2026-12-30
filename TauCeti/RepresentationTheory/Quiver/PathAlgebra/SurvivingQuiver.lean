@@ -24,8 +24,9 @@ quotient map is surjective and preserves the unit.
 Its kernel gives the new relations, and `SurvivingQuiver.quotientEquiv` identifies the
 two presented algebras.
 
-Use `SurvivingQuiver.presentation_ofArrow` to compute the image of a surviving arrow and
-`SurvivingQuiver.quotientEquiv_symm_mk_ofArrow` to pull its class back to the smaller quiver.
+To evaluate the presentation, use `SurvivingQuiver.presentation_apply` followed by
+`SurvivingQuiver.push_ofPath` or `SurvivingQuiver.push_ofArrow`. The inverse equivalence
+pulls an included arrow class back by `SurvivingQuiver.quotientEquiv_symm_mk_ofArrow`.
 -/
 
 public section
@@ -213,15 +214,6 @@ theorem presentation_surjective : Function.Surjective (presentation I) := by
   obtain ⟨x, hx⟩ := mk_comp_push_surjective I z
   exact ⟨x, (presentation_apply I x).trans hx⟩
 
-theorem presentation_ofPath (p : Quiver.TotalPath (SurvivingQuiver I)) :
-    presentation I (ofPath p) =
-      Ideal.Quotient.mk I (ofPath ((inclusion I).toPrefunctor.mapTotalPath p)) := by
-  rw [presentation_apply, push_ofPath]
-
-theorem presentation_ofArrow {i j : SurvivingQuiver I} (a : i ⟶ j) :
-    presentation I (ofArrow a) = Ideal.Quotient.mk I (ofArrow ((inclusion I).map a)) := by
-  rw [presentation_apply, push_ofArrow]
-
 /-- Relations on the surviving quiver, pulled back from the original presentation. -/
 noncomputable def ideal : Ideal (pathAlgebra k (SurvivingQuiver I)) :=
   RingHom.ker (presentation I).toRingHom
@@ -267,6 +259,7 @@ theorem quotientEquiv_symm_mk_ofPath (p : Quiver.TotalPath (SurvivingQuiver I)) 
       Ideal.Quotient.mk (ideal I) (ofPath p) := by
   rw [← push_ofPath I p, quotientEquiv_symm_mk_push]
 
+@[simp↓]
 theorem quotientEquiv_symm_mk_ofArrow {i j : SurvivingQuiver I} (a : i ⟶ j) :
     (quotientEquiv I).symm (Ideal.Quotient.mk I (ofArrow ((inclusion I).map a))) =
       Ideal.Quotient.mk (ideal I) (ofArrow a) := by

@@ -33,19 +33,29 @@ variable [Ring k] (I : Ideal (pathAlgebra k Q)) [I.IsTwoSided] (S : Set (Quiver.
 noncomputable def pathClassIdeal : Ideal (pathAlgebra k Q ⧸ I) :=
   (TwoSidedIdeal.span (Ideal.Quotient.mk I '' (ofPath '' S))).asIdeal
 
+/-- The path-class ideal as a two-sided span of quotient classes. -/
+theorem pathClassIdeal_eq_span :
+    pathClassIdeal I S = (TwoSidedIdeal.span (Ideal.Quotient.mk I '' (ofPath '' S))).asIdeal :=
+  (rfl)
+
+/-- Membership in the path-class ideal can be tested in the generating two-sided span. -/
+theorem mem_pathClassIdeal_iff {x : pathAlgebra k Q ⧸ I} :
+    x ∈ pathClassIdeal I S ↔ x ∈ TwoSidedIdeal.span (Ideal.Quotient.mk I '' (ofPath '' S)) := by
+  rw [pathClassIdeal_eq_span, TwoSidedIdeal.mem_asIdeal]
+
 instance : (pathClassIdeal I S).IsTwoSided := by
-  unfold pathClassIdeal
+  rw [pathClassIdeal_eq_span]
   infer_instance
 
 /-- Each chosen path class belongs to the generated ideal. -/
 theorem mk_ofPath_mem_pathClassIdeal {p : Quiver.TotalPath Q} (hp : p ∈ S) :
     Ideal.Quotient.mk I (ofPath p) ∈ pathClassIdeal I S :=
-  TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.subset_span ⟨_, ⟨p, hp, rfl⟩, rfl⟩)
+  (mem_pathClassIdeal_iff I S).mpr (TwoSidedIdeal.subset_span ⟨_, ⟨p, hp, rfl⟩, rfl⟩)
 
 /-- The path-class ideal is the least two-sided ideal containing the chosen classes. -/
 theorem pathClassIdeal_le_iff {K : Ideal (pathAlgebra k Q ⧸ I)} [K.IsTwoSided] :
     pathClassIdeal I S ≤ K ↔ ∀ p ∈ S, Ideal.Quotient.mk I (ofPath p) ∈ K := by
-  rewrite [pathClassIdeal, TwoSidedIdeal.asIdeal_span_le_iff, Set.image_subset_iff,
+  rewrite [pathClassIdeal_eq_span, TwoSidedIdeal.asIdeal_span_le_iff, Set.image_subset_iff,
     Set.image_subset_iff]
   simp only [Set.subset_def, Set.mem_preimage, SetLike.mem_coe]
 
@@ -53,7 +63,7 @@ theorem pathClassIdeal_le_iff {K : Ideal (pathAlgebra k Q ⧸ I)} [K.IsTwoSided]
 theorem comap_pathClassIdeal :
     (pathClassIdeal I S).comap (Ideal.Quotient.mk I) =
       I ⊔ (TwoSidedIdeal.span (ofPath '' S)).asIdeal := by
-  rw [pathClassIdeal, Ideal.comap_mk_asIdeal_span_image]
+  rw [pathClassIdeal_eq_span, Ideal.comap_mk_asIdeal_span_image]
 
 end
 
@@ -92,6 +102,7 @@ theorem quotQuotEquiv_mk_ofPath
       Ideal.Quotient.mk _ (ofPath p) := by
   rw [← push_ofPath _ p, quotQuotEquiv_mk_push]
 
+@[simp↓]
 theorem quotQuotEquiv_mk_ofArrow
     {i j : SurvivingQuiver (K.comap (Ideal.Quotient.mk I))} (a : i ⟶ j) :
     quotQuotEquiv I K (Ideal.Quotient.mk K (Ideal.Quotient.mk I
