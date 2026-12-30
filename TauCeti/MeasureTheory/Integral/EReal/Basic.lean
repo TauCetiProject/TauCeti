@@ -59,7 +59,8 @@ decreasing sequence of continuous majorants that converges pointwise to the func
 * `MeasureTheory.integrable_toReal_of_erealIntegral_ne_bot_of_ne_top`,
   `MeasureTheory.erealIntegral_eq_integral_toReal`: conversely, a function whose integral is finite
   has integrable real part, and its integral is the Bochner integral of that real part.
-* `MeasureTheory.erealIntegral_const`: the integral of a constant over a finite measure.
+* `MeasureTheory.erealIntegral_const_eq_measure_univ_mul`: the integral of a constant, over an
+  arbitrary measure. `MeasureTheory.erealIntegral_const` is the case of a finite measure.
 * `MeasureTheory.erealIntegral_mono_ae`: the integral is monotone.
 * `MeasureTheory.erealIntegral_neg`: the integral of `-f` is minus that of `f` unless both parts of
   `f` have infinite lower integral.
@@ -232,20 +233,23 @@ theorem erealIntegral_eq_integral_toReal (hf : AEMeasurable f μ) (hbot : erealI
   rw [erealIntegral_congr_ae hae,
     erealIntegral_coe (integrable_toReal_of_erealIntegral_ne_bot_of_ne_top hf hbot htop)]
 
+/-- The integral of a constant is the total mass, which may be infinite, times the constant. -/
+@[simp low]
+theorem erealIntegral_const_eq_measure_univ_mul (μ : Measure α) (c : EReal) :
+    erealIntegral μ (fun _ ↦ c) = (μ univ : EReal) * c := by
+  rw [erealIntegral_def, lintegral_const, lintegral_const, EReal.coe_ennreal_mul,
+    EReal.coe_ennreal_mul, mul_comm (μ univ : EReal)]
+  rcases le_total c 0 with hc | hc
+  · simp [EReal.toENNReal_of_nonpos hc, EReal.coe_toENNReal (EReal.neg_nonneg.2 hc)]
+  · simp [EReal.toENNReal_of_nonpos (EReal.neg_le_zero.2 hc), EReal.coe_toENNReal hc]
+
 /-- The integral of a constant over a finite measure is the total mass times the constant; for the
 constant `⊥` it is `⊥` unless the measure vanishes. -/
 @[simp]
 theorem erealIntegral_const [IsFiniteMeasure μ] (c : EReal) :
     erealIntegral μ (fun _ ↦ c) = (μ.real univ : EReal) * c := by
-  induction c using EReal.rec with
-  | coe a => rw [erealIntegral_coe (integrable_const a), integral_const, smul_eq_mul, EReal.coe_mul]
-  | bot | top =>
-    rcases eq_or_ne μ 0 with rfl | hμ
-    · simp [erealIntegral_def]
-    have : NeZero μ := ⟨hμ⟩
-    have hpos : 0 < μ.real univ := measureReal_univ_pos
-    simp [erealIntegral_def, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hμ),
-      EReal.coe_mul_bot_of_pos hpos, EReal.coe_mul_top_of_pos hpos]
+  rw [erealIntegral_const_eq_measure_univ_mul, measureReal_def,
+    EReal.coe_ennreal_toReal (measure_ne_top μ univ)]
 
 /-- The integral of a function with values in `ℝ≥0∞` is its lower integral. -/
 @[simp]
