@@ -62,6 +62,8 @@ axis through two opposite face centres a double transposition, a third-turn abou
   transitively on the edges.
 * `TauCeti.cubeEdgeOrientation_smul`, `TauCeti.cubeEdgeOrientation_neg`: the orientation is
   invariant under the rotations and changes sign on the antipodal edge.
+* `TauCeti.cubeEdgeHalfTurn_smul_mk_zero_one`, `TauCeti.cubeEdgeOrientation_mk_zero_one`: the
+  edge with midpoint `(0, 1, 1)` is fixed by the edge half-turn and has weights `(0, 0, 8, -8)`.
 * `TauCeti.cubeBodyDiagonalHom_cubeEdgeHalfTurn` and its three companions: the permutations of the
   diagonals induced by the four named rotations.
 * `TauCeti.prod_cubeRotationGroup_smul`: a rotation multiplies the product of the coordinates of
@@ -646,6 +648,22 @@ theorem natCard_fixed_cubeVertex_cubeEdgeHalfTurn :
     Nat.card {v : Fin 3 → ℤˣ // cubeEdgeHalfTurn • v = v} = 0 := by
   rw [Nat.card_eq_fintype_card]
   decide
+
+/-- The edge half-turn exchanges the endpoints of the edge with midpoint `(0, 1, 1)`, so it
+fixes that edge. -/
+@[simp]
+theorem cubeEdgeHalfTurn_smul_mk_zero_one :
+    cubeEdgeHalfTurn • (⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet zero_ne_one⟩ : cubeEdgeSet) =
+      ⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet zero_ne_one⟩ := by
+  decide
+
+/-- At the edge with midpoint `(0, 1, 1)` the orientation vanishes on the two incident
+diagonals and takes the values `8` and `-8` on diagonals `2` and `3`, respectively. -/
+theorem cubeEdgeOrientation_mk_zero_one (i : Fin 4) :
+    cubeEdgeOrientation ⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet zero_ne_one⟩ i =
+      ![0, 0, 8, -8] i := by
+  fin_cases i <;> norm_num [cubeEdgeOrientation_mk, cubeBodyDiagonal_def, det_fin_three,
+    dotProduct, Fin.sum_univ_three]
 
 /-- The edge half-turn fixes the two edges its axis passes through. -/
 theorem natCard_fixed_cubeEdgeSet_cubeEdgeHalfTurn :

@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # The sinc function: smoothness, nonnegativity and the scaled function `t ↦ t sinc (ω t)`
@@ -44,10 +46,15 @@ For `ω ≠ 0` the function `t ↦ t sinc (ω t)` is `t ↦ sin (ω t) / ω`, an
 identity. Either way its derivative is `t ↦ cos (ω t)`, so it is the solution of
 `f'' = -ω² f` with `f 0 = 0` and `f' 0 = 1`, uniformly in the frequency `ω`, including the
 degenerate frequency `0`. Together with `t ↦ cos (ω t)` it satisfies the subtraction formulas of
-`sin` and `cos` (`Real.sub_mul_sinc_sub_mul`, `Real.cos_sub_mul`), again for every `ω`.
+`sin` and `cos` (`Real.sub_mul_sinc_sub_mul`, `Real.cos_sub_mul`), again for every `ω`. In
+integral form, `∫ t in 0..u, cos (ω t) = u sinc (ω u)` (`Real.integral_cos_mul_eq_mul_sinc`).
 
 For each frequency `a`, the function `t ↦ sin (a * t) / t` is interval-integrable because
-it agrees almost everywhere with `t ↦ a * sinc (a * t)`.
+it agrees almost everywhere with `t ↦ a * sinc (a * t)`, and so is its product with any
+interval-integrable vector-valued function (`IntervalIntegrable.sin_mul_div_smul`). The scaled
+function `t ↦ sinc (ω t)` is smooth (`Real.contDiff_sinc_const_mul`), with continuous derivative
+and primitives
+(`Real.continuous_deriv_sinc_const_mul`, `Real.continuous_integral_sinc_const_mul`).
 
 On `(0, π / 2]`, `1 / sin x ≤ 1 / x + π² / 24` (`Real.inv_sin_le_inv_add`), since
 `1 - sinc x ≤ x² / 6` and `sinc x ≥ 2 / π` there; it bounds the Dirichlet kernel by its sinc
@@ -69,6 +76,21 @@ theorem analyticAt_sinc (x : ℝ) : AnalyticAt ℝ sinc x := by
 @[fun_prop]
 theorem contDiff_sinc {n : WithTop ℕ∞} : ContDiff ℝ n sinc :=
   AnalyticOnNhd.contDiff fun x _ => analyticAt_sinc x
+
+/-- The scaled function `t ↦ sinc (ω t)` is smooth, for every frequency `ω`. -/
+theorem contDiff_sinc_const_mul (ω : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun t ↦ sinc (ω * t) := by
+  fun_prop
+
+/-- The derivative of the scaled function `t ↦ sinc (ω t)` is continuous. -/
+theorem continuous_deriv_sinc_const_mul (ω : ℝ) : Continuous (deriv fun t ↦ sinc (ω * t)) :=
+  (contDiff_sinc_const_mul ω (n := 1)).continuous_deriv le_rfl
+
+/-- The primitives `t ↦ ∫ₐᵗ sinc (ω u) du` of the scaled function are continuous. -/
+theorem continuous_integral_sinc_const_mul (ω a : ℝ) :
+    Continuous fun t ↦ ∫ u in a..t, sinc (ω * u) :=
+  intervalIntegral.continuous_primitive (fun _ _ ↦
+    (contDiff_sinc_const_mul ω (n := 0)).continuous.intervalIntegrable _ _) a
 
 /-- `x sinc x = sin x` for every real `x`, including `x = 0`. -/
 @[simp]
@@ -116,6 +138,16 @@ theorem intervalIntegrable_sin_mul_div (a x y : ℝ) :
   filter_upwards [compl_mem_ae_iff.2 (measure_singleton (0 : ℝ))] with t ht
   simpa only [mul_comm a t] using mul_sinc_mul_of_ne_zero (by simpa using ht) a
 
+/-- The product of the Dirichlet kernel `sin (T v) / v` with an interval integrable function is
+interval integrable. -/
+theorem _root_.IntervalIntegrable.sin_mul_div_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ → E} {a b : ℝ} (hg : IntervalIntegrable g volume a b) (T : ℝ) :
+    IntervalIntegrable (fun v ↦ (sin (T * v) / v) • g v) volume a b := by
+  refine (hg.continuousOn_smul (f := fun v ↦ T * sinc (T * v))
+    (by fun_prop : Continuous fun v ↦ T * sinc (T * v)).continuousOn).congr_ae ?_
+  filter_upwards [ae_restrict_of_ae (compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ)))] with v hv
+  rw [mul_comm T v, ← mul_sinc_mul_of_ne_zero hv T]
+
 /-- The derivative of `t ↦ t sinc (ω t)` is `cos (ω t)`, for every frequency `ω`. -/
 theorem hasDerivAt_mul_sinc_mul (ω t : ℝ) :
     HasDerivAt (fun s ↦ s * sinc (ω * s)) (cos (ω * t)) t := by
@@ -124,6 +156,13 @@ theorem hasDerivAt_mul_sinc_mul (ω t : ℝ) :
   · simp_rw [mul_sinc_mul_of_ne_zero hω]
     convert ((hasDerivAt_id' t).const_mul ω).sin.div_const ω using 1
     field_simp
+
+/-- `∫ t in 0..u, cos (ω t) = u sinc (ω u)` for every frequency `ω`, including `ω = 0`. -/
+theorem integral_cos_mul_eq_mul_sinc (ω u : ℝ) :
+    ∫ t in 0..u, cos (ω * t) = u * sinc (ω * u) := by
+  simpa using intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ ↦ hasDerivAt_mul_sinc_mul ω t)
+    ((by fun_prop : Continuous fun t ↦ cos (ω * t)).intervalIntegrable 0 u)
 
 /-- `sin (π x / 2)² - 1 = (π / 2)² sinc (π (1 - x) / 2) sinc (π (1 + x) / 2) (x² - 1)`: the defect
 `sin (π x / 2)² - 1` is a continuous function of `x` times `x² - 1`, because `cos (π x / 2)` is

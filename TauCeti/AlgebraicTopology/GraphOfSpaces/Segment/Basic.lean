@@ -22,7 +22,9 @@ In `TopCat`, the span uses universe lifts of `C₀` and `A` to the universe of `
 The inclusions of `A` and `B` are closed embeddings (`TauCeti.GraphOfSpaces.segmentInl`,
 `TauCeti.GraphOfSpaces.segmentInr`), every slice of the cylinder at an interior height is a copy of
 `C₀` (`TauCeti.GraphOfSpaces.isEmbedding_segment_cylinder_false`), and these pieces cover the double
-mapping cylinder (`TauCeti.GraphOfSpaces.segment_ind`). The height function
+mapping cylinder (`TauCeti.GraphOfSpaces.segment_ind`). The two inclusions form a square with `f`
+and `g` which commutes up to homotopy
+(`TauCeti.GraphOfSpaces.homotopic_segmentInl_comp_segmentInr_comp`). The height function
 (`TauCeti.GraphOfSpaces.segmentHeight`) is `0` on `A`, `1` on `B` and the second projection on the
 cylinder. A map of spans gives a morphism of graphs of spaces (`TauCeti.GraphOfSpaces.segmentHom`),
 and so a map of double mapping cylinders, which preserves the height.
@@ -258,6 +260,28 @@ def segmentLift (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
     (h₀ : ∀ p, k (p, 0) = a (f p)) (h₁ : ∀ p, k (p, 1) = b (g p)) (p : C₀ × I) :
     segmentLift f g a b k h₀ h₁ ((segment f g).cylinder true p) = k (p.1, σ p.2) := by
   simp only [segment_cylinder_true, segmentLift_cylinder_false]
+
+@[simp] theorem segmentLift_comp_segmentInl (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
+    (h₀ : ∀ p, k (p, 0) = a (f p)) (h₁ : ∀ p, k (p, 1) = b (g p)) :
+    (segmentLift f g a b k h₀ h₁).comp (segmentInl f g) = a :=
+  ContinuousMap.ext fun p ↦ (congrArg _ (segmentInl_apply f g p)).trans
+    (segmentLift_vertex_false ..)
+
+@[simp] theorem segmentLift_comp_segmentInr (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
+    (h₀ : ∀ p, k (p, 0) = a (f p)) (h₁ : ∀ p, k (p, 1) = b (g p)) :
+    (segmentLift f g a b k h₀ h₁).comp (segmentInr f g) = b :=
+  ContinuousMap.ext fun p ↦ (congrArg _ (segmentInr_apply f g p)).trans
+    (segmentLift_vertex_true ..)
+
+/-- The square formed by the span and the two inclusions into its double mapping cylinder commutes
+up to homotopy, by the homotopy across the cylinder. -/
+theorem homotopic_segmentInl_comp_segmentInr_comp :
+    ((segmentInl f g).comp f).Homotopic ((segmentInr f g).comp g) :=
+  ⟨{
+    toFun x := (segment f g).cylinder false (x.2, x.1)
+    continuous_toFun := by fun_prop
+    map_zero_left c := by simp [segment_cylinder_false_zero f g c]
+    map_one_left c := by simp [segment_cylinder_false_one f g c] }⟩
 
 /-! ### The height function -/
 

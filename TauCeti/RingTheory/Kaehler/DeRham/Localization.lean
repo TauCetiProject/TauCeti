@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.RingTheory.Localization.Defs
-public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
+public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 import Mathlib.RingTheory.Etale.Kaehler
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
@@ -34,8 +34,6 @@ fraction field of a domain.
 * `TauCeti.KaehlerDeRham.exists_smul_eq_map`: every form on `S⁻¹A` is a fraction of a form on `A`.
 * `TauCeti.KaehlerDeRham.map_injective_of_le_nonZeroDivisors`: injectivity of the pullback to a
   localization at non-zero-divisors.
-* `Submonoid.exists_smul_eq_map_deRhamLieDeriv`: simultaneous denominators for a form and
-  its Lie derivative.
 
 ## References
 
@@ -89,25 +87,3 @@ theorem map_injective_of_le_nonZeroDivisors [Module.Projective A Ω[A⁄R]]
   exact Module.Flat.isSMulRegular_of_nonZeroDivisors (hS s.property) hs
 
 end TauCeti.KaehlerDeRham
-
-open TauCeti
-
-variable {R A B k l : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing k] [CommRing l]
-  [Algebra R A] [Algebra R B] [Algebra k A] [Algebra l B]
-  {P : Derivation k A A} {Q : Derivation l B B}
-
-/-- For compatible derivations, a denominator for a form gives a squared
-denominator for its Lie derivative, with explicit numerator. -/
-theorem Submonoid.exists_smul_eq_map_deRhamLieDeriv
-    [Algebra A B] [IsScalarTower R A B] (S : Submonoid A) [IsLocalization S B]
-    (hP : ∀ r : R, KaehlerDifferential.D R A (P (algebraMap R A r)) = 0)
-    (h : ∀ a, algebraMap A B (P a) = Q (algebraMap A B a)) (ω : ExteriorAlgebra B Ω[B⁄R]) :
-    let hQ := (IsScalarTower.toAlgHom R A B).D_algebraMap_eq_zero_of_commute hP h
-    ∃ (s : S) (x : ExteriorAlgebra A Ω[A⁄R]),
-      algebraMap A B s • ω = KaehlerDeRham.map (IsScalarTower.toAlgHom R A B) x ∧
-      (algebraMap A B s)^2 • Q.deRhamLieDeriv hQ ω =
-        KaehlerDeRham.map (IsScalarTower.toAlgHom R A B)
-          (s.val • P.deRhamLieDeriv hP x - P s • x) := by
-  intro hQ
-  obtain ⟨s, x, hx⟩ := KaehlerDeRham.exists_smul_eq_map S ω
-  exact ⟨s, x, hx, (IsScalarTower.toAlgHom R A B).sq_smul_deRhamLieDeriv_eq_map hP h hx⟩

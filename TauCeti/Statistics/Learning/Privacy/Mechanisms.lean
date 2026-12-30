@@ -32,6 +32,8 @@ proportional to `exp (ε u(D, r) / (2 Δu))` for a utility `u`.
   statement is trivial. The general form
   `TauCeti.isDifferentiallyPrivate_laplaceMechanism_of_le` asks
   `(∑ j, |f D j - f D' j|) / b ≤ ε`.
+* `TauCeti.isLocallyPrivate_laplaceMeasure`: adding Laplace noise of scale `b > 0` to
+  `f : X → ℝ` gives `ε`-local privacy if `|f x - f x'| / b ≤ ε` for all inputs `x` and `x'`.
 * `TauCeti.isDifferentiallyPrivate_exponentialMechanism`: for `ε ≥ 0` and a utility of
   sensitivity at most `Δu` in each output, the exponential mechanism is `ε`-differentially private
   (Dwork–Roth, Thm 3.10, p. 38).
@@ -146,6 +148,30 @@ theorem isDifferentiallyPrivate_laplaceMechanism [DecidableEq X] (f : (Fin n →
   have hε' : 0 < ε := hε.lt_of_ne fun h ↦ by simp [← h] at hb
   rw [div_le_iff₀ hb, mul_div_cancel₀ _ hε'.ne']
   exact hsens D D' hD
+
+/-- For `b > 0`, adding Laplace noise of scale `b` to `f` gives `ε`-local privacy when
+`|f x - f x'| / b ≤ ε` for every pair of inputs. For `b ≤ 0`, the measures are zero,
+so the privacy inequality holds trivially. -/
+theorem isLocallyPrivate_laplaceMeasure (f : X → ℝ) {b ε : ℝ}
+    (hsens : ∀ x x', |f x - f x'| / b ≤ ε) :
+    IsLocallyPrivate (fun x ↦ Probability.laplaceMeasure (f x) b) ε := by
+  rcases le_or_gt b 0 with hb | hb
+  · simp [Probability.laplaceMeasure_of_nonpos hb]
+  classical
+  have := Probability.isProbabilityMeasure_laplaceMeasure hb
+  -- one record, one coordinate: the Laplace mechanism, read off at its only coordinate
+  let g : (Fin 1 → X) → Fin 1 → ℝ := fun D _ ↦ f (D 0)
+  have hDP : IsDifferentiallyPrivate (laplaceMechanism g b) ε 0 :=
+    isDifferentiallyPrivate_laplaceMechanism_of_le g fun D D' _ ↦ by
+      simpa [g] using hsens (D 0) (D' 0)
+  have hLP : IsLocallyPrivate (fun x ↦ laplaceMechanism g b fun _ ↦ x) ε :=
+    isLocallyPrivate_iff_isDifferentiallyPrivate.2 <| by
+      convert hDP using 2 with D
+      simp only [laplaceMechanism_def, g]
+  convert hLP.postProcess (fun _ ↦ inferInstance)
+    (Kernel.deterministic (fun y : Fin 1 → ℝ ↦ y 0) (measurable_pi_apply 0)) using 2 with x
+  rw [Measure.deterministic_comp_eq_map, laplaceMechanism_def]
+  exact (measurePreserving_eval (fun _ : Fin 1 ↦ Probability.laplaceMeasure (f x) b) 0).map_eq.symm
 
 end Laplace
 
