@@ -320,7 +320,7 @@ end System
 
 section PolynomialTwist
 
-variable {G : Type*} {O : Type*} [CommRing O] {σ : Type*} [Fintype σ] {q : ℕ}
+variable {G : Type*} {O : Type*} [CommSemiring O] {σ : Type*} [Fintype σ] {q : ℕ}
 
 /-- **The polynomial twist** `ψ_X(g) = ∏_j (1 + X_j)^(h_j(g))` in `O[X_j : j ∈ σ]`, with the
 exponents `h_j(g) ∈ ℤ/q` read through `ZMod.val`: in `[0, q)` when `q > 0`, and as the absolute
@@ -333,7 +333,7 @@ def polynomialTwist (h : σ → G → ZMod q) (g : G) : MvPolynomial σ O :=
 /-- The specialisation of the polynomial twist at a point `x` over `e : O → O'` is
 `∏_j (1 + x_j)^(h_j(g))`. -/
 @[simp]
-theorem eval₂_polynomialTwist {O' : Type*} [CommRing O'] (e : O →+* O') (x : σ → O')
+theorem eval₂_polynomialTwist {O' : Type*} [CommSemiring O'] (e : O →+* O') (x : σ → O')
     (h : σ → G → ZMod q) (g : G) :
     MvPolynomial.eval₂ e x (polynomialTwist h g) = ∏ j, (1 + x j) ^ (h j g).val := by
   simp [polynomialTwist, MvPolynomial.eval₂_prod]
@@ -349,7 +349,11 @@ theorem eval₂_sub_one_polynomialTwist {O' : Type*} [CommRing O'] (e : O →+* 
     MvPolynomial.eval₂ e (fun j ↦ ζ j - 1) (polynomialTwist h g) = ∏ j, ζ j ^ (h j g).val := by
   simp
 
-variable {n : Type*}
+end PolynomialTwist
+
+section PolynomialTwistMatrix
+
+variable {G O : Type*} [CommRing O] {σ : Type*} [Fintype σ] {q : ℕ} {n : Type*}
 
 /-- **The polynomial twist of a matrix-valued map** `g ↦ ψ_X(g) ρ(g)` over `O[X_j : j ∈ σ]`.
 Its specialisations are the matrix-valued maps `g ↦ ψ_x(g) e(ρ(g))`
@@ -458,6 +462,6 @@ theorem isLeast_length_cocycleSelmerModule_polynomialTwist [Fintype n] [Decidabl
     (MvPolynomial.eval₂Hom e x) (by simpa using ha)
   rwa [length_cocycleSelmerModule_eval₂Hom_polynomialTwistMatrix] at this
 
-end PolynomialTwist
+end PolynomialTwistMatrix
 
 end TauCeti
