@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 public import TauCeti.Geometry.Convex.LatticeIndex
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
-import TauCeti.Algebra.BigOperators.Fin.SuccAbove
 import TauCeti.Algebra.Group.Submonoid.Telescoping
 import TauCeti.GroupTheory.Index.Sup.ZMultiples
 import TauCeti.LinearAlgebra.AffineSpace.Span
@@ -317,7 +316,12 @@ private theorem exists_image_subset_image_kuhnCellVertices [Module ℝ E] {v : F
         simpa only [sum_add_distrib, add_right_inj] using this
       have h' : ∑ i, z i = ∑ i, z' i := by exact_mod_cast h
       simpa [Fin.sum_univ_succAbove _ p, hZ z hz, hZ z' hz'] using h'
-    · simp only [prefixSum_comp_succAbove (hZ z hz), prefixSum_comp_succAbove (hZ z' hz')]
+    · have hprefix {z : Fin (n + 2) → ℤ} (hz : z ∈ Z) (k : ℕ) :=
+        p.succAboveOrderEmb.prefixSum_comp k (x := z) fun i hi ↦ by
+          obtain rfl : i = p := by simpa using hi
+          exact hZ z hz
+      simp only [Fin.coe_succAboveOrderEmb] at hprefix
+      simp only [hprefix hz, hprefix hz']
       exact (hchain z hz z' hz').imp (fun h k ↦ h _) fun h k ↦ h _
   refine ⟨c, fun x hx ↦ ?_⟩
   obtain ⟨z, hz, rfl⟩ := mem_image.1 hx
