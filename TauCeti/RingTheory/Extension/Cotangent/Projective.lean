@@ -7,10 +7,10 @@ module
 
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.Syntomic.Basic
-import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
 import TauCeti.RingTheory.Extension.Cotangent.Basic
 import TauCeti.RingTheory.Extension.Cotangent.FlatLift
+import TauCeti.RingTheory.Extension.Cotangent.Smooth
 import TauCeti.RingTheory.Extension.Smooth
 import TauCeti.RingTheory.Finiteness.Projective
 import TauCeti.RingTheory.Regular.Presentation
@@ -22,9 +22,10 @@ Let `S` be an `R`-algebra of finite type. This file studies the condition that t
 `I/I²` of a formally smooth presentation `P → S` of finite type with kernel `I` is finite projective
 over `S`. The condition does not depend on the presentation, because the conormal module of one
 formally smooth presentation `Q` is a direct summand of the sum of the conormal module of another
-one and `S ⊗[Q] Ω[Q⁄R]`. For the same reason, it then holds for every formally smooth presentation
-`Q` such that `S ⊗[Q] Ω[Q⁄R]` is finite, for instance if `Q` is essentially of finite type. It is
-local on `Spec S`, it passes from `S` to a smooth `S`-algebra, and it holds for syntomic algebras.
+one and `S ⊗[Q] Ω[Q⁄R]` (`Algebra.Extension.exists_comp_eq_id_of_formallySmooth`). For the same
+reason, it then holds for every formally smooth presentation `Q` such that `S ⊗[Q] Ω[Q⁄R]` is
+finite, for instance if `Q` is essentially of finite type. It is local on `Spec S`, it passes from
+`S` to a smooth `S`-algebra, and it holds for syntomic algebras.
 
 ## Main definitions
 
@@ -61,44 +62,6 @@ attribute [local instance] SMulCommClass.of_commMonoid
 
 variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra S T]
   [Algebra R T] [IsScalarTower R S T]
-
-/-- For formally smooth presentations `P` and `Q` of `S`, the conormal module of `Q` is a direct
-summand of the sum of the conormal module of `P` and `S ⊗[Q] Ω[Q⁄R]`. -/
-theorem exists_comp_eq_id_of_formallySmooth (P : Extension.{w} R S) (Q : Extension.{w'} R S)
-    [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] :
-    ∃ (i : Q.Cotangent →ₗ[S] P.Cotangent × Q.CotangentSpace)
-      (r : P.Cotangent × Q.CotangentSpace →ₗ[S] Q.Cotangent), r ∘ₗ i = LinearMap.id := by
-  let a := LinearEquiv.ofBijective _ (Cotangent.map_toInfinitesimal_bijective P)
-  let b := LinearEquiv.ofBijective _ (Cotangent.map_toInfinitesimal_bijective Q)
-  let c := LinearEquiv.ofBijective _ (CotangentSpace.map_toInfinitesimal_bijective Q)
-  let f := P.homInfinitesimal Q
-  let g := Q.homInfinitesimal P
-  let h := (Hom.id Q.infinitesimal).sub (f.comp g)
-  refine ⟨(a.symm.toLinearMap ∘ₗ Cotangent.map g ∘ₗ b.toLinearMap).prod Q.cotangentComplex,
-    (b.symm.toLinearMap ∘ₗ Cotangent.map f ∘ₗ a.toLinearMap).coprod
-      (b.symm.toLinearMap ∘ₗ h ∘ₗ c.toLinearMap), LinearMap.ext fun x ↦ b.injective ?_⟩
-  have hx : c (Q.cotangentComplex x) = Q.infinitesimal.cotangentComplex (b x) :=
-    CotangentSpace.map_cotangentComplex Q.toInfinitesimal x
-  have hh := LinearMap.congr_fun (Cotangent.map_sub_map (.id Q.infinitesimal) (f.comp g)) (b x)
-  simp only [Cotangent.map_id, Cotangent.map_comp, LinearMap.sub_apply, LinearMap.id_apply,
-    LinearMap.comp_apply] at hh
-  -- The composite of the comparison maps `Q → P → Q` is homotopic to the identity.
-  simp [hx, h, ← hh]
-
-/-- Finiteness of the conormal module passes from a formally smooth presentation `P` to a formally
-smooth presentation `Q` for which `S ⊗[Q] Ω[Q⁄R]` is finite. -/
-theorem finite_cotangent_of_formallySmooth (P : Extension.{w} R S) (Q : Extension.{w'} R S)
-    [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] [Module.Finite S P.Cotangent]
-    [Module.Finite S Q.CotangentSpace] : Module.Finite S Q.Cotangent :=
-  have ⟨_, r, h⟩ := P.exists_comp_eq_id_of_formallySmooth Q
-  .of_surjective r (LinearMap.surjective_of_comp_eq_id _ _ h)
-
-/-- Projectivity of the conormal module passes from one formally smooth presentation to another. -/
-theorem projective_cotangent_of_projective (P : Extension.{w} R S) (Q : Extension.{w'} R S)
-    [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] [Projective S P.Cotangent] :
-    Projective S Q.Cotangent :=
-  have ⟨i, r, h⟩ := P.exists_comp_eq_id_of_formallySmooth Q
-  .of_split i r h
 
 /-- **Finite projectivity of the conormal module is local.** Let `Q` be a formally smooth
 presentation of `S` such that `S ⊗[Q] Ω[Q⁄R]` is finite. If `Spec S` is covered by principal opens,

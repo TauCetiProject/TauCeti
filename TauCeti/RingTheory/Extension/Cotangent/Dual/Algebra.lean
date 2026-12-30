@@ -109,8 +109,8 @@ theorem equivH1DualCotangentComplex_map {P : Extension.{w} R S} {P' : Extension.
     P.equivH1DualCotangentComplex (H1DualCotangentComplex.map f x) =
       P'.equivH1DualCotangentComplex x := by
   rw [P.equivH1DualCotangentComplex_apply P.defaultHom,
-    P'.equivH1DualCotangentComplex_apply (f.comp P.defaultHom), H1DualCotangentComplex.map_comp,
-    LinearMap.comp_apply]
+    P'.equivH1DualCotangentComplex_apply (f.comp P.defaultHom),
+    H1DualCotangentComplex.map_comp_apply]
 
 /-- For the standard presentation, `equivH1DualCotangentComplex` is the identity. -/
 @[simp]

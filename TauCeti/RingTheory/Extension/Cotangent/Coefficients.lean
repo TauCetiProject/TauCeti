@@ -320,6 +320,7 @@ variable {R'' S'' : Type*} [CommRing R''] [CommRing S''] [Algebra R'' S''] [Alge
   [IsScalarTower S' S'' N]
 
 /-- The map induced by a composite homomorphism of presentations is the composite. -/
+@[simp]
 theorem map_comp_apply (f : P.Hom P') (g : P'.Hom P'') (x : P.coeffH1Cotangent T N) :
     haveI : IsScalarTower S S'' N := .to₁₃₄ S S' S'' N
     coeffH1Cotangent.map T N (g.comp f) x =

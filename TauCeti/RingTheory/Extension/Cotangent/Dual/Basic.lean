@@ -104,6 +104,14 @@ theorem map_comp {P'' : Extension.{w''} R S} (f : P.Hom P') (g : P'.Hom P'') :
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
   simp [Cotangent.map_comp, LinearMap.comp_assoc]
 
+/-- The value of the map induced by a composite homomorphism of presentations. -/
+@[simp]
+theorem map_comp_apply {P'' : Extension.{w''} R S} (f : P.Hom P') (g : P'.Hom P'')
+    (x : P''.H1DualCotangentComplex) :
+    H1DualCotangentComplex.map (g.comp f) x =
+      H1DualCotangentComplex.map f (H1DualCotangentComplex.map g x) := by
+  rw [map_comp, LinearMap.comp_apply]
+
 /-- The presentations `P → S` and `P/I² → S` have the same first cohomology. -/
 theorem map_toInfinitesimal_bijective (P : Extension.{w} R S) :
     Function.Bijective (H1DualCotangentComplex.map P.toInfinitesimal) := by
@@ -154,8 +162,7 @@ theorem map_equivOfFormallySmooth {Q : Extension.{w''} R S} (f : Q.Hom P) (g : Q
   -- homomorphisms of presentations.
   change H1DualCotangentComplex.map g (H1DualCotangentComplex.map P'.toInfinitesimal
     (H1DualCotangentComplex.map (P'.homInfinitesimal P) y)) = _
-  simp only [← LinearMap.comp_apply, ← map_comp]
-  rw [map_eq]
+  rw [← map_comp_apply, ← map_comp_apply, ← map_comp_apply, map_eq]
 
 /-- The isomorphism `equivOfFormallySmooth` is induced by any homomorphism of presentations. -/
 theorem equivOfFormallySmooth_apply (f : P'.Hom P) (x : P.H1DualCotangentComplex) :

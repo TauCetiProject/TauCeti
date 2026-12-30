@@ -37,8 +37,7 @@ instance Generators.formallySmooth_toExtension_ring {R S ι : Type*} [CommRing R
     [Algebra R S] (P : Generators R S ι) : FormallySmooth R P.toExtension.Ring :=
   inferInstanceAs (FormallySmooth R (MvPolynomial ι R))
 
-/-- An algebra of finite type has a formally smooth presentation of finite type: a polynomial ring
-in finitely many variables. -/
+/-- An algebra of finite type has a formally smooth presentation of finite type. -/
 theorem FiniteType.exists_extension_formallySmooth (R : Type u) (S : Type*) [CommRing R]
     [CommRing S] [Algebra R S] [FiniteType R S] :
     ∃ P : Extension.{u} R S, FormallySmooth R P.Ring ∧ FiniteType R P.Ring := by

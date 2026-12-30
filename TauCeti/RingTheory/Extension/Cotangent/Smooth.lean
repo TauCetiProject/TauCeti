@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.Extension.Smooth
+import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.RingTheory.Extension.Basic
 import TauCeti.RingTheory.Kaehler.BaseChange
 
@@ -25,6 +26,11 @@ If only `P` is formally smooth over `R`, Mathlib's
 cotangent complex of `P → S` with `Algebra.H1Cotangent R S`. These identifications
 are compatible with homomorphisms of extensions
 (`Algebra.Extension.H1Cotangent.map_equivH1CotangentOfFormallySmooth_symm`).
+
+For two formally smooth extensions `P → S` and `Q → S`, the conormal module of `Q` is a direct
+summand of the sum of the conormal module of `P` and `S ⊗[Q] Ω[Q⁄R]`
+(`Algebra.Extension.exists_comp_eq_id_of_formallySmooth`). So projectivity of the conormal module
+passes from `P` to `Q`, and so does finiteness if `S ⊗[Q] Ω[Q⁄R]` is finite.
 
 A homomorphism of extensions `P → E` over `S → T` whose map of rings is formally smooth makes
 `T ⊗[S] (S ⊗[P] Ω[P⁄R])` a direct summand of `T ⊗[E] Ω[E⁄R]`
@@ -53,6 +59,44 @@ theorem projective_cotangent_of_formallySmooth (P : Extension R S)
     [FormallySmooth R P.Ring] [FormallySmooth R S] : Module.Projective S P.Cotangent :=
   have ⟨l, hl⟩ := P.formallySmooth_iff_split_injection.mp ‹_›
   .of_split P.cotangentComplex l hl
+
+/-- For formally smooth presentations `P` and `Q` of `S`, the conormal module of `Q` is a direct
+summand of the sum of the conormal module of `P` and `S ⊗[Q] Ω[Q⁄R]`. -/
+theorem exists_comp_eq_id_of_formallySmooth (P : Extension.{w} R S) (Q : Extension.{w'} R S)
+    [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] :
+    ∃ (i : Q.Cotangent →ₗ[S] P.Cotangent × Q.CotangentSpace)
+      (r : P.Cotangent × Q.CotangentSpace →ₗ[S] Q.Cotangent), r ∘ₗ i = LinearMap.id := by
+  let a := LinearEquiv.ofBijective _ (Cotangent.map_toInfinitesimal_bijective P)
+  let b := LinearEquiv.ofBijective _ (Cotangent.map_toInfinitesimal_bijective Q)
+  let c := LinearEquiv.ofBijective _ (CotangentSpace.map_toInfinitesimal_bijective Q)
+  let f := P.homInfinitesimal Q
+  let g := Q.homInfinitesimal P
+  let h := (Hom.id Q.infinitesimal).sub (f.comp g)
+  refine ⟨(a.symm.toLinearMap ∘ₗ Cotangent.map g ∘ₗ b.toLinearMap).prod Q.cotangentComplex,
+    (b.symm.toLinearMap ∘ₗ Cotangent.map f ∘ₗ a.toLinearMap).coprod
+      (b.symm.toLinearMap ∘ₗ h ∘ₗ c.toLinearMap), LinearMap.ext fun x ↦ b.injective ?_⟩
+  have hx : c (Q.cotangentComplex x) = Q.infinitesimal.cotangentComplex (b x) :=
+    CotangentSpace.map_cotangentComplex Q.toInfinitesimal x
+  have hh := LinearMap.congr_fun (Cotangent.map_sub_map (.id Q.infinitesimal) (f.comp g)) (b x)
+  simp only [Cotangent.map_id, Cotangent.map_comp, LinearMap.sub_apply, LinearMap.id_apply,
+    LinearMap.comp_apply] at hh
+  -- The composite of the comparison maps `Q → P → Q` is homotopic to the identity.
+  simp [hx, h, ← hh]
+
+/-- Finiteness of the conormal module passes from a formally smooth presentation `P` to a formally
+smooth presentation `Q` for which `S ⊗[Q] Ω[Q⁄R]` is finite. -/
+theorem finite_cotangent_of_formallySmooth (P : Extension.{w} R S) (Q : Extension.{w'} R S)
+    [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] [Module.Finite S P.Cotangent]
+    [Module.Finite S Q.CotangentSpace] : Module.Finite S Q.Cotangent :=
+  have ⟨_, r, h⟩ := P.exists_comp_eq_id_of_formallySmooth Q
+  .of_surjective r (LinearMap.surjective_of_comp_eq_id _ _ h)
+
+/-- Projectivity of the conormal module passes from one formally smooth presentation to another. -/
+theorem projective_cotangent_of_projective (P : Extension.{w} R S) (Q : Extension.{w'} R S)
+    [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] [Module.Projective S P.Cotangent] :
+    Module.Projective S Q.Cotangent :=
+  have ⟨i, r, h⟩ := P.exists_comp_eq_id_of_formallySmooth Q
+  .of_split i r h
 
 /-- The inverse of `equivH1CotangentOfFormallySmooth` is induced by any homomorphism from the
 standard presentation of `S` by a polynomial algebra. -/
