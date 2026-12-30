@@ -14,7 +14,6 @@ import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Measure.Haar.Cube
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Ball
 import TauCeti.Probability.PointProcess.Poisson.Independence
-import TauCeti.Probability.PointProcess.Poisson.Laplace
 import TauCeti.Probability.PointProcess.Poisson.Superposition.Law
 
 /-!

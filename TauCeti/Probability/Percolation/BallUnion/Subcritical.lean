@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
 public import TauCeti.Probability.Percolation.BallUnion.Renormalisation.Inequality
-import TauCeti.Analysis.SpecificLimits.ENNReal
 import TauCeti.MeasureTheory.Measure.Haar.Cube
 import TauCeti.Probability.Percolation.BallUnion.Covering
+import TauCeti.Probability.Percolation.BallUnion.Renormalisation.Decay
 
 /-!
 # The subcritical phase of the Poisson Boolean model with random radii
@@ -123,30 +123,16 @@ theorem tendsto_renormProb_atTop [IsFiniteMeasure ν]
     refine renormEvent_iff.1 hμ fun y _ ↦ ?_
     rw [Subsingleton.elim y 0]
     exact mem_ball_self (by linarith [RenormEvent.pos hμ])
-  set C : ℝ≥0∞ := 3381 ^ finrank ℝ E
-  have hC0 : C ≠ 0 := by simp [C]
-  have hC : C ≠ ∞ := by finiteness
-  have hB : m (ball (0 : E) 100) ≠ ∞ := measure_ball_lt_top.ne
-  obtain ⟨a, ha, hsmall⟩ := exists_forall_le_mul_renormProb_le (m := m) (γ := γ) (ν := ν) hC
-    (ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top : (2⁻¹ : ℝ≥0∞) ≠ 0)
-  have hrec : Tendsto (fun α ↦ C * m.renormProb γ ν α) atTop (𝓝 0) := by
-    refine ENNReal.tendsto_zero_of_mul_le_sq_add (b := 10) (a := a / 10) (by norm_num)
-      (by positivity) (fun α hα ↦ hsmall α (by linarith [hα.2])) (fun α _ ↦ ?_)
-      (g := fun α ↦ C * (γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) α)) (fun α _ ↦ ?_) ?_
-    · calc C * m.renormProb γ ν (10 * α)
-          ≤ C * (C * m.renormProb γ ν α ^ 2 +
-              γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) α) := by
-            gcongr
-            exact renormProb_ten_mul_le m γ ν α
-        _ = _ := by ring
-    · rw [mul_assoc] at h
-      refine le_trans ?_ (ENNReal.le_inv_iff_mul_le.2 (mul_comm (4 : ℝ≥0∞) _ ▸ h.le))
-      rw [radiusTail_def]
-      gcongr
-      exact Measure.restrict_le_self
-    · simpa using ENNReal.Tendsto.const_mul (tendsto_mul_radiusTail_atTop h hB) (.inr hC)
-  have := ENNReal.Tendsto.const_mul (a := C⁻¹) hrec (.inr (by simpa using hC0))
-  simpa [← mul_assoc, ENNReal.inv_mul_cancel hC0 hC] using this
+  obtain ⟨a, ha, hsmall⟩ := exists_forall_le_mul_renormProb_le (m := m) (γ := γ) (ν := ν)
+    (C := 2 * 3381 ^ finrank ℝ E) (by finiteness) one_ne_zero
+  refine tendsto_renormProb_of_forall_mem_Icc (M := a / 10) (by positivity) (fun α hα ↦ ?_) ?_
+    (by simpa using tendsto_mul_radiusTail_atTop h ENNReal.one_ne_top)
+  · rw [ENNReal.le_inv_iff_mul_le, mul_comm]
+    exact hsmall α (by linarith [hα.2])
+  · rw [ENNReal.le_inv_iff_mul_le, mul_comm, radiusTail_def]
+    refine le_trans ?_ h.le
+    gcongr
+    exact Measure.restrict_le_self
 
 end MeasureTheory.Measure
 
@@ -165,15 +151,9 @@ theorem IsPoissonRandomMeasure.measure_percolates_eq_zero {E : Type*} [NormedAdd
     [m.IsAddHaarMeasure] {N : Ω → Measure (E × ℝ)} (hN : IsPoissonRandomMeasure P N (γ • m.prod ν))
     (h : 4 * 3381 ^ finrank ℝ E * (γ * m (ball 0 100) *
       ∫⁻ ρ, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν) < 1) :
-    P {ω | (N ω).Percolates} = 0 := by
-  have ht := (tendsto_renormProb_atTop h).add
-    (tendsto_mul_radiusTail_atTop h (measure_ball_lt_top (μ := m) (x := 0) (r := 10)).ne)
-  rw [add_zero] at ht
-  refine nonpos_iff_eq_zero.1 (ge_of_tendsto ht ?_)
-  filter_upwards [eventually_gt_atTop 0] with α hα
-  refine (measure_mono fun ω hω ↦ ?_).trans (hN.measure_le_clusterDiam_le hα)
-  rw [mem_ofPred_eq, percolates_iff_clusterDiam_eq_top.1 hω]
-  exact le_top
+    P {ω | (N ω).Percolates} = 0 :=
+  hN.measure_percolates_eq_zero_of_tendsto_renormProb (tendsto_renormProb_atTop h)
+    (by simpa using tendsto_mul_radiusTail_atTop h ENNReal.one_ne_top)
 
 /-- **No percolation at small intensity**, for Lebesgue measure on a Euclidean space: the condition
 is `4 * 3381 ^ (2 * d) * (γ * ∫ ρ ^ d ν(dρ)) < 1`. -/

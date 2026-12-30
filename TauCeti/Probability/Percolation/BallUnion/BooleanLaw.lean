@@ -213,8 +213,8 @@ theorem mem_annulusSubcriticalSet_iff : γ ∈ annulusSubcriticalSet d ν ↔
     0 < γ ∧ Tendsto (fun r : ℝ ↦ booleanLaw d γ ν {μ | μ.CrossesAnnulus r}) atTop (𝓝 0) :=
   Iff.rfl
 
-/-- In dimension `0` there is no point of positive norm, so no annulus is ever crossed, and every
-positive intensity is annulus-subcritical. -/
+/-- In dimension `0` there is no point of positive norm, so no annulus at a positive scale is
+crossed, and every positive intensity is annulus-subcritical. -/
 @[simp]
 theorem annulusSubcriticalSet_zero (ν : Measure ℝ) [SigmaFinite ν] :
     annulusSubcriticalSet 0 ν = Ioi 0 := by
