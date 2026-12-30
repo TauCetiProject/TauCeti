@@ -48,8 +48,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   `Gal(L/E)`, which has index `[E:K]`.
 * `existsUnique_relativeGlobalWeilInclusion_comp_eq`: a homomorphism to `W_{L/K}` with values over
   `Gal(L/E)` factors uniquely through it.
-* `rightHom_apply_of_comp_inl_eq`: a homomorphism `W_{L/E} → W_{L/K}` that is the identity on `C_L`
-  lies over the inclusion `Gal(L/E) → Gal(L/K)`.
+* `rightHom_relativeGlobalWeilExtension_apply_of_comp_inl_eq`: a homomorphism `W_{L/E} → W_{L/K}`
+  that is the identity on `C_L` lies over the inclusion `Gal(L/E) → Gal(L/K)`.
 * `exists_eq_conj_relativeGlobalWeilInclusion`: it is unique up to conjugation by `C_L`.
 * `exists_relativeGlobalWeilInclusion_self_eq_conj`,
   `exists_relativeGlobalWeilInclusion_comp_eq_conj`: for `E = K` it is a conjugation by `C_L`, and
@@ -232,7 +232,7 @@ variable {K E L}
 
 /-- A homomorphism `W_{L/E} → W_{L/K}` that is the identity on `C_L` lies over the inclusion
 `Gal(L/E) → Gal(L/K)`, since `Gal(L/K)` acts faithfully on `C_L`. -/
-theorem rightHom_apply_of_comp_inl_eq
+theorem rightHom_relativeGlobalWeilExtension_apply_of_comp_inl_eq
     {φ : RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L}
     (hinl : φ.comp (relativeGlobalWeilExtension E L).inl = (relativeGlobalWeilExtension K L).inl)
     (w : RelativeGlobalWeilGroup E L) :
@@ -247,13 +247,13 @@ theorem rightHom_apply_of_comp_inl_eq
   rw [inl_conjAct_comm, ← hinl' c, ← hinl', MonoidHom.comp_apply, MonoidHom.comp_apply,
     inl_conjAct_comm, map_mul, map_mul, map_inv]
 
-/-- `rightHom_apply_of_comp_inl_eq` as an equality of homomorphisms. -/
-theorem rightHom_comp_of_comp_inl_eq
+/-- `rightHom_relativeGlobalWeilExtension_apply_of_comp_inl_eq` as an equality of homomorphisms. -/
+theorem rightHom_relativeGlobalWeilExtension_comp_of_comp_inl_eq
     {φ : RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L}
     (hinl : φ.comp (relativeGlobalWeilExtension E L).inl = (relativeGlobalWeilExtension K L).inl) :
     (relativeGlobalWeilExtension K L).rightHom.comp φ =
       (AlgEquiv.restrictScalarsHom K).comp (relativeGlobalWeilExtension E L).rightHom :=
-  MonoidHom.ext (rightHom_apply_of_comp_inl_eq hinl)
+  MonoidHom.ext (rightHom_relativeGlobalWeilExtension_apply_of_comp_inl_eq hinl)
 
 /-- **Uniqueness of the inclusion**: a homomorphism `W_{L/E} → W_{L/K}` that is the identity on
 `C_L` is the inclusion followed by the conjugation by an element of `C_L`. -/
@@ -264,7 +264,7 @@ theorem exists_eq_conj_relativeGlobalWeilInclusion
       (relativeGlobalWeilExtension K L).inl c * relativeGlobalWeilInclusion K E L w *
         ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
   obtain ⟨α, hα, -⟩ := existsUnique_relativeGlobalWeilInclusion_comp_eq K E L φ fun w ↦
-    ⟨_, (rightHom_apply_of_comp_inl_eq hinl w).symm⟩
+    ⟨_, (rightHom_relativeGlobalWeilExtension_apply_of_comp_inl_eq hinl w).symm⟩
   replace hα (w) : relativeGlobalWeilInclusion K E L (α w) = φ w := DFunLike.congr_fun hα w
   have hαinl : α.comp (relativeGlobalWeilExtension E L).inl =
       (relativeGlobalWeilExtension E L).inl := MonoidHom.ext fun c ↦
@@ -274,7 +274,7 @@ theorem exists_eq_conj_relativeGlobalWeilInclusion
       (relativeGlobalWeilExtension E L).rightHom := MonoidHom.ext fun w ↦
     AlgEquiv.restrictScalarsHom_injective K <|
       (rightHom_relativeGlobalWeilInclusion K E L _).symm.trans <|
-        (congrArg _ (hα w)).trans (rightHom_apply_of_comp_inl_eq hinl w)
+        (congrArg _ (hα w)).trans (rightHom_relativeGlobalWeilExtension_apply_of_comp_inl_eq hinl w)
   let e : (relativeGlobalWeilExtension E L).Equiv (relativeGlobalWeilExtension E L) :=
     Equiv.ofMonoidHom α hαinl hαright
   have : Subsingleton (groupCohomology.H1 (ideleClassRep E L)) :=
@@ -371,9 +371,9 @@ theorem exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj 
     DFunLike.congr_fun hφ w
   rw [← hw, hc, map_mul, map_mul, map_inv, relativeGlobalWeilInclusion_inl]
 
-/-- **The transfer on the Weil group of an intermediate field is the norm.** If the transfer of
-`w ∈ W_{L/E}` to `C_L` is the idele class `c` of `E`, then the transfer of its image in `W_{L/K}` is
-the norm `N_{E/K} c`, an idele class of `K`. -/
+/-- **The transfers of `W_{L/E}` and `W_{L/K}` are related by the norm `N_{E/K}`.** If the transfer
+of `w ∈ W_{L/E}` to `C_L` is the idele class `c` of `E`, then the transfer of its image in `W_{L/K}`
+is the norm `N_{E/K} c`, an idele class of `K`. -/
 theorem transfer_relativeGlobalWeilInclusion (w : RelativeGlobalWeilGroup E L)
     {c : IdeleClassGroup (𝓞 E) E}
     (hc : (relativeGlobalWeilExtension E L).transfer (M := IdeleClassGroup (𝓞 L) L) w =

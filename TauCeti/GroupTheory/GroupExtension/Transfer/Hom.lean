@@ -200,9 +200,10 @@ theorem comp [Finite r.ker] [Finite (r.comp q).ker] (h' : T.IsTransferHom U r j 
 
 /-- **Restriction of transfer homomorphisms to subgroups of the quotients.** Let `ρ` and `ρ'` be
 morphisms from extensions `S₁` and `T₁` to `S` and `T` that are the identity on the kernels and lie
-over injective homomorphisms `p : G₁ →* G` and `p' : Q₁ →* Q`. Suppose that the image of `p`
-contains the kernel of `q`. If a transfer homomorphism `φ` from `S` to `T` restricts to a
-homomorphism `φ₁`, then `φ₁` is a transfer homomorphism from `S₁` to `T₁`. -/
+over injective homomorphisms `p : G₁ →* G` and `p' : Q₁ →* Q`. Let `q₁ : G₁ →* Q₁` be the
+restriction of `q : G →* Q`, that is `p' ∘ q₁ = q ∘ p`, and suppose that the image of `p` contains
+the kernel of `q`. If a transfer homomorphism `φ` from `S` to `T` over `q` restricts to `φ₁`, that
+is `ρ' ∘ φ₁ = φ ∘ ρ`, then `φ₁` is a transfer homomorphism from `S₁` to `T₁` over `q₁`. -/
 theorem of_injective {E₁ G₁ E₁' Q₁ : Type*} [Group E₁] [Group G₁] [Group E₁'] [Group Q₁]
     {S₁ : GroupExtension M E₁ G₁} {T₁ : GroupExtension A E₁' Q₁} {q₁ : G₁ →* Q₁} [Finite q₁.ker]
     {φ₁ : E₁ →* E₁'} (h : S.IsTransferHom T q i φ)

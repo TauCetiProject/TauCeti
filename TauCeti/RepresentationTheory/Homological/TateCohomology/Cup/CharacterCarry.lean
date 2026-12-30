@@ -162,10 +162,12 @@ theorem cup_characterConnectingClass_eq_H2π
     have hφ : φ.hom (1 : ℤ) = (a : A) :=
       (TauCeti.Rep.tensorInvariant_braiding_rightUnitor_hom_apply a 1).trans
         ((int_smul_eq_zsmul _ _ _).trans (one_zsmul _))
+    have hχ' : χ'.comp (MonoidHom.id G).toAdditive = χ' := AddMonoidHom.ext fun _ ↦ by simp
+    -- The values of `φ` and `χ'` are no longer needed, and unfolding them is slow.
     clear_value φ χ'
     have key := TauCeti.groupCohomology.map_H2π_characterCarryCocycles₂ χ' (A := Rep.trivial ℤ G ℤ)
       (a := ⟨(1 : ℤ), fun _ ↦ rfl⟩) (b := a) (MonoidHom.id G) φ hφ
-    exact key
+    rwa [hχ'] at key
   refine h.symm.trans ?_
   rw [← hmap]
   -- The left side evaluates a composite of morphisms, and the functor `groupCohomology.functor`

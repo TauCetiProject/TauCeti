@@ -48,8 +48,8 @@ theorem MonoidHom.surjective_mk_range_symm {G A B : Type*} [Group G] [Group A] [
   exact ⟨b⁻¹, QuotientGroup.eq.2 ⟨a⁻¹, by simp [hb]⟩⟩
 
 /-- **Coset representatives and unique factorization.** Let `p : M →* G` be injective with range
-`H`. Every element of `G` is `f i * p m` for exactly one `i` and exactly one `m` if and only if every
-left coset of `H` contains `f i` for exactly one `i`. -/
+`H`. Every element of `G` is `f i * p m` for exactly one `i` and exactly one `m` if and only if
+every left coset of `H` contains `f i` for exactly one `i`. -/
 theorem MonoidHom.bijective_mul_iff_bijective_mk {G M ι : Type*} [Group G] [Group M] {p : M →* G}
     (hp : Function.Injective p) {H : Subgroup G} (hH : p.range = H) {f : ι → G} :
     Function.Bijective (fun x : ι × M ↦ f x.1 * p x.2) ↔

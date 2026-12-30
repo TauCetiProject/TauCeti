@@ -147,8 +147,8 @@ theorem ideleClassInv_ideleClassRes (x : groupCohomology (ideleClassRep K L) 2) 
   let y' := ideleClassExtensionInvariants E M (ideleClassExtension K E c)
   have hyy' : (y' : ideleClassRep E M) =
       (ideleClassExtensionInvariants K M c : ideleClassRep K M) := by
-    rw [coe_ideleClassExtensionInvariants, coe_ideleClassExtensionInvariants,
-      ← ideleClassExtension_comp K E M, MonoidHom.comp_apply]
+    rw [coe_ideleClassExtensionInvariants, coe_ideleClassExtensionInvariants]
+    exact congrArg Additive.ofMul (DFunLike.congr_fun (ideleClassExtension_comp K E M) c)
   rw [← ideleClassInv_ideleClassInfl (M := M), ← ideleClassRes_ideleClassInfl, hx,
     ← ideleClassInv_ideleClassInfl (K := K) (M := M), hx,
     ideleClassInv_H2π_characterCarryCocycles₂ ι χ c, ideleClassRes_apply,

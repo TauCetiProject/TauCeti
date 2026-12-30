@@ -70,7 +70,8 @@ def ideleClassExtensionInvariants (c : IdeleClassGroup (𝓞 K) K) :
 /-- `ideleClassExtensionInvariants K L c` is the image of `c` in `C_L`. -/
 @[simp]
 theorem coe_ideleClassExtensionInvariants (c : IdeleClassGroup (𝓞 K) K) :
-    (ideleClassExtensionInvariants K L c : ideleClassRep K L) = .ofMul (ideleClassExtension K L c) :=
+    (ideleClassExtensionInvariants K L c : ideleClassRep K L) =
+      .ofMul (ideleClassExtension K L c) :=
   (rfl)
 
 /-- The character formula in a layer `V ◁ G_K` whose fixed field `E` is identified with `L` by
@@ -87,7 +88,8 @@ private theorem inv_symm_H2π_characterCarryCocycles₂
     (globalClassFormation K).inv _
         (((NormalLayer.ofOpenNormal V).ideleClassCohomologyEquiv hE he 2).symm
           (ideleClassCohomologyCongr φ 2 (H2π _ (characterCarryCocycles₂
-            (χ.comp Group.Abelianization.of.toAdditive) _ (ideleClassExtensionInvariants K L c))))) =
+            (χ.comp Group.Abelianization.of.toAdditive) _
+              (ideleClassExtensionInvariants K L c))))) =
       χ (MulEquiv.toAdditive (e.trans φ.autCongr.symm).abelianizationCongr
         ((globalClassFormation K).artinMap (NormalLayer.ofOpenNormal V)
           (NormalLayer.groundEquivOfOpenNormal (globalFormation K) V
