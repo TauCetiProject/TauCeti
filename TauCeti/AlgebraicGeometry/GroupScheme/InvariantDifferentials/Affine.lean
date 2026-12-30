@@ -100,11 +100,15 @@ theorem affineColieSectionsIso_hom {R B : Type u} [CommRing R] [CommRing B]
               (AlgebraicGeometry.Scheme.relativeDifferentialsOverSpecIso
                 (Spec (.of B)) R).hom ≫
               (AlgebraicGeometry.relativeDifferentialsSpecIso R (CommRingCat.of B)).hom)) := by
+  -- These local instances make `G.left ↘ Spec R` definitionally equal to `G.hom` and
+  -- `Spec B ↘ Spec R` to `Spec.map (algebraMap R B)`.
   let _ : G.left.Over (Spec (.of R)) := ⟨G.hom⟩
   have _ : chart.IsOver (Spec (.of R)) := ⟨hchart⟩
   simp only [affineColieSectionsIso, Functor.mapIso_hom, Iso.app_hom, Iso.trans_hom,
     Iso.symm_hom]
   rw [Category.assoc]
+  -- Splitting the composite isomorphism is `Iso.trans_hom`; applying it under the pullback
+  -- and global-sections functors is `congrArg`.
   have hcomp :
       (TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackIsoOfFormallyEtale
           (R := R) chart ≪≫
@@ -192,6 +196,7 @@ theorem affineColie_toCotangent {R B : Type u} [CommRing R] [CommRing B] [Algebr
     let isoA := (CommRingCat.ofHom (ε : B →+* R)).moduleSpecΓPullbackTildeIso
       (ModuleCat.of B Ω[B⁄R])
     let isoB := (affineColieSectionsIso G chart hchart ε hu).symm
+    -- Evaluate the composite linear equivalence and the two composite isomorphisms.
     change (ε.kerCotangentEquivTensorKaehler ≪≫ₗ (isoA ≪≫ isoB).toLinearEquiv) y =
       (affineColieSectionsIso G chart hchart ε hu).inv
         (isoA.hom (ε.kerCotangentEquivTensorKaehler y))
@@ -211,7 +216,8 @@ theorem affineColie_toCotangent {R B : Type u} [CommRing R] [CommRing B] [Algebr
             congrArg (fun m ↦ m (isoA.hom (ε.kerCotangentEquivTensorKaehler y)))
               (Iso.symm_hom (affineColieSectionsIso G chart hchart ε hu))
   rw [hlin, ε.kerCotangentEquivTensorKaehler_toCotangent]
-  -- Both sides are the same morphism after unfolding the `let` algebra instance.
+  -- Both sides are the same morphism after unfolding the local `Algebra B R` instance
+  -- `(ε : B →+* R).toAlgebra`.
   rfl
 
 end
