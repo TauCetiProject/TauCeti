@@ -18,7 +18,7 @@ has homology in every degree, and each of its terms consists of cycles
 (Mathlib's `HomologicalComplex.iCyclesIso`). Hence a family of morphisms `e i : E i ⟶ K.cycles i`
 into the cycles of a complex `K` defines a morphism of complexes `K.fromGraded e` (natural in both
 arguments via `HomologicalComplex.gradedMap_fromGraded`), which induces `e i` on cycles
-(`HomologicalComplex.iCyclesIso_inv_cyclesMap_fromGraded`). It is surjective on
+(`HomologicalComplex.iCyclesIso_inv_cyclesMap_fromGraded`). It induces epimorphisms on
 homology when every `e i` is an epimorphism (`HomologicalComplex.epi_homologyMap_fromGraded`), and
 a quasi-isomorphism when every `e i ≫ K.homologyπ i` is an isomorphism
 (`HomologicalComplex.quasiIso_fromGraded`). Such morphisms are the first step in the
@@ -215,7 +215,7 @@ lemma iCyclesIso_inv_cyclesMap_fromGraded (i : ι) :
     ((graded c E).iCyclesIso i (c.next i) rfl rfl).inv ≫ cyclesMap (K.fromGraded e) i = e i := by
   simp [← cancel_mono (K.iCycles i)]
 
-/-- If every `e i` is an epimorphism, then `K.fromGraded e` is surjective on homology. -/
+/-- If every `e i` is an epimorphism, then `K.fromGraded e` induces epimorphisms on homology. -/
 lemma epi_homologyMap_fromGraded [∀ i, Epi (e i)] (i : ι) :
     Epi (homologyMap (K.fromGraded e) i) := by
   have : Epi ((((graded c E).iCyclesIso i (c.next i) rfl rfl).inv ≫ (graded c E).homologyπ i) ≫

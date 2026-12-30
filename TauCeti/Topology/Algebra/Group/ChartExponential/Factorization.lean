@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.ChartExponential
+import TauCeti.Analysis.Normed.Group.Int
 import TauCeti.Topology.Algebra.Group.Compact.AutomaticContinuity
 
 /-!
@@ -90,7 +91,7 @@ theorem eq_chartExp_of_hasFDerivAt [NormSMulClass ℤ 𝕜] {γ : W →+ G} {F :
     (hF : HasFDerivAt (fun w ↦ φ (γ w)) F 0) (w : W) : γ w = chartExp ψ (F w) := by
   have := IsTopologicalAddGroup.t2Space_of_continuousAt_of_eventually_eq hφ.self_of_nhds hψφ
   have hcast (n : ℕ) : ‖(n : 𝕜)‖ = n := norm_natCast n
-  have : CharZero 𝕜 := charZero_of_inj_zero fun n h ↦ by simpa [h] using (hcast n).symm
+  have := charZero_of_normSMulClass_int 𝕜
   have hc : Tendsto (fun n : ℕ ↦ ‖(n : 𝕜)‖) atTop atTop := by
     simpa only [hcast] using tendsto_natCast_atTop_atTop (R := ℝ)
   -- `n • φ (γ (w / n)) → F w`, as `F` is the derivative of `φ ∘ γ` at `0` and `φ (γ 0) = 0`
