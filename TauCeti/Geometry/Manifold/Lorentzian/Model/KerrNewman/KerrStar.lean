@@ -387,7 +387,7 @@ theorem kerrStarLorentzianMetric_eq_kerrStarMetric (x : U) :
 private theorem mvfderiv_r (x : U) :
     mvfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (fun y : U ↦ (y : EuclideanSpace ℝ (Fin 4)) 1) x =
       EuclideanSpace.proj 1 :=
-  -- The coordinate function `r` is `EuclideanSpace.proj 1` after the inclusion of `U`, by definition.
+  -- By definition the function `r` is `EuclideanSpace.proj 1` after the inclusion of `U`.
   ContinuousLinearMap.mvfderiv_comp_subtype_val
     (EuclideanSpace.proj 1 : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ) x
 
