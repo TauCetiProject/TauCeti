@@ -178,8 +178,8 @@ theorem langevinSym_comp_fst (α β : ℝ) (g : X → ℝ) :
   ext z
   simp [langevinSym_def]
 
-/-- The symmetric part of the Langevin generator is additive on functions that are twice
-differentiable in the velocity. -/
+/-- The symmetric part of the Langevin generator is additive at `z = (x, ω)` on functions that are
+of class `C²` in the velocity at `ω`, for fixed position `x`. -/
 theorem langevinSym_add (α β : ℝ) {f g : X × EuclideanSpace ℝ ι → ℝ} {z : X × EuclideanSpace ℝ ι}
     (hf : ContDiffAt ℝ 2 (fun w ↦ f (z.1, w)) z.2) (hg : ContDiffAt ℝ 2 (fun w ↦ g (z.1, w)) z.2) :
     langevinSym α β (f + g) z = langevinSym α β f z + langevinSym α β g z := by
