@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Basic
+public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Reduced
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.Wave
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Coulomb.PowerSeries
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
-import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
 # The expansion of the regular Coulomb wave in spherical Bessel functions
@@ -87,6 +85,7 @@ theorem coulombSphericalCoeff_zero (ℓ : ℕ) (η : ℝ) :
   rw [coulombSphericalCoeff]
 
 /-- `a_1 = 2η a_0 (2ℓ + 3)/(2ℓ + 2)`. -/
+@[simp]
 theorem coulombSphericalCoeff_one (ℓ : ℕ) (η : ℝ) :
     coulombSphericalCoeff ℓ η 1 =
       2 * η * coulombSphericalCoeff ℓ η 0 * (2 * ℓ + 3) / (2 * ℓ + 2) := by
@@ -210,80 +209,29 @@ private theorem abs_coulombSphericalCoeff_le (ℓ : ℕ) (η : ℝ) (k : ℕ) :
       _ ≤ A * B ^ k * B ^ 2 := by gcongr
       _ = A * B ^ (k + 2) := by ring
 
-/-! ### The spherical Bessel functions divided by their leading power -/
-
-/-- The entire function `R_n(z) = z^{-n} j_n(z)`. -/
-private def sphericalReduced (n : ℕ) (z : ℂ) : ℂ :=
-  √π / 2 ^ (n + 1) * regularizedHGFun 0 {(n : ℂ) + 3 / 2} (-4⁻¹ * z ^ 2)
-
-private theorem sphericalBesselJ_eq_pow_mul (n : ℕ) (z : ℂ) :
-    sphericalBesselJ n z = z ^ n * sphericalReduced n z := by
-  rw [sphericalBesselJ_def, sphericalReduced, show -4⁻¹ * z ^ 2 = -(z / 2) ^ 2 by ring,
-    div_pow z 2 n, pow_succ (2 : ℂ) n]
-  ring
-
-/-- `R_n' = -z R_{n+1}`. -/
-private theorem hasDerivAt_sphericalReduced (n : ℕ) (z : ℂ) :
-    HasDerivAt (sphericalReduced n) (-z * sphericalReduced (n + 1) z) z := by
-  refine ((hasDerivAt_regularizedHGFun_zero_singleton_mul_sq ((n : ℂ) + 3 / 2) (-4⁻¹) z).const_mul
-    (√π / 2 ^ (n + 1) : ℂ)).congr_deriv ?_
-  rw [sphericalReduced, show ((n + 1 : ℕ) : ℂ) + 3 / 2 = (n : ℂ) + 3 / 2 + 1 by push_cast; ring]
-  ring
-
-/-- `R_n + z² R_{n+2} = (2n + 3) R_{n+1}`. -/
-private theorem sphericalReduced_add_sq_mul (n : ℕ) (z : ℂ) :
-    sphericalReduced n z + z ^ 2 * sphericalReduced (n + 2) z =
-      (2 * n + 3) * sphericalReduced (n + 1) z := by
-  simp only [sphericalReduced]
-  rw [regularizedHGFun_zero_singleton_eq_mul_add_mul ((n : ℂ) + 3 / 2),
-    show ((n + 1 : ℕ) : ℂ) + 3 / 2 = (n : ℂ) + 3 / 2 + 1 by push_cast; ring,
-    show ((n + 2 : ℕ) : ℂ) + 3 / 2 = (n : ℂ) + 3 / 2 + 2 by push_cast; ring]
-  ring
-
-/-- `(2n + 1)‼ R_n` is the function `Γ(s) ₀F₁(; s; -z²/4)` with `s = n + 3/2`. -/
-private theorem doubleFactorial_mul_sphericalReduced (n : ℕ) (z : ℂ) :
-    ((2 * n + 1 : ℕ)‼ : ℂ) * sphericalReduced n z =
-      Gamma ((n : ℂ) + 3 / 2) * regularizedHGFun 0 {(n : ℂ) + 3 / 2} (-4⁻¹ * z ^ 2) := by
-  have h := Gamma_natCast_add_one_add_half n
-  rw [show (n : ℂ) + 1 + 1 / 2 = n + 3 / 2 by ring] at h
-  rw [h, sphericalReduced]
-  ring
-
-/-- `|R_n(z)| ≤ e^{|z|²/4} / n!`. -/
-private theorem norm_sphericalReduced_le (n : ℕ) (z : ℂ) :
-    ‖sphericalReduced n z‖ ≤ Real.exp (‖z‖ ^ 2 / 4) / n ! := by
-  have h := norm_Gamma_mul_regularizedHGFun_zero_singleton_le (s := (n : ℂ) + 3 / 2)
-    (by simp; linarith [n.cast_nonneg (α := ℝ)]) (-4⁻¹ * z ^ 2)
-  rw [← doubleFactorial_mul_sphericalReduced, norm_mul, norm_natCast, norm_mul, norm_neg, norm_inv,
-    norm_pow, Complex.norm_ofNat, inv_mul_eq_div] at h
-  have hn : (n ! : ℝ) ≤ (2 * n + 1 : ℕ)‼ := by
-    have h₁ := Nat.factorial_le_doubleFactorial_two_mul_sub_one (n + 1)
-    exact_mod_cast (Nat.factorial_le n.le_succ).trans h₁
-  rw [le_div_iff₀' (by positivity)]
-  exact (mul_le_mul_of_nonneg_right hn (norm_nonneg _)).trans h
-
 /-! ### The reduced Coulomb operator on the terms of the expansion -/
 
 /-- The entire function `V_k(z) = z^k R_{ℓ+k}(z)`, so that `j_{ℓ+k}(z) = z^ℓ V_k(z)`. -/
-private def coulombSphericalTerm (ℓ k : ℕ) (z : ℂ) : ℂ := z ^ k * sphericalReduced (ℓ + k) z
+private def coulombSphericalTerm (ℓ k : ℕ) (z : ℂ) : ℂ :=
+  z ^ k * sphericalBesselJReduced (ℓ + k) z
 
 /-- `V_k' = k z^{k-1} R_{ℓ+k} - z^{k+1} R_{ℓ+k+1}`. -/
 private theorem hasDerivAt_coulombSphericalTerm (ℓ k : ℕ) (z : ℂ) :
     HasDerivAt (coulombSphericalTerm ℓ k)
-      (k * z ^ (k - 1) * sphericalReduced (ℓ + k) z -
-        z ^ (k + 1) * sphericalReduced (ℓ + k + 1) z) z :=
-  ((hasDerivAt_pow k z).mul (hasDerivAt_sphericalReduced (ℓ + k) z)).congr_deriv (by ring)
+      (k * z ^ (k - 1) * sphericalBesselJReduced (ℓ + k) z -
+        z ^ (k + 1) * sphericalBesselJReduced (ℓ + k + 1) z) z :=
+  ((hasDerivAt_pow k z).mul (hasDerivAt_sphericalBesselJReduced (ℓ + k) z)).congr_deriv (by ring)
 
 private theorem deriv_deriv_coulombSphericalTerm (ℓ k : ℕ) (z : ℂ) :
     deriv (deriv (coulombSphericalTerm ℓ k)) z =
-      k * ((k - 1 : ℕ) * z ^ (k - 1 - 1) * sphericalReduced (ℓ + k) z -
-          z ^ (k - 1) * z * sphericalReduced (ℓ + k + 1) z) -
-        ((k + 1) * z ^ k * sphericalReduced (ℓ + k + 1) z -
-          z ^ (k + 1) * z * sphericalReduced (ℓ + k + 2) z) := by
+      k * ((k - 1 : ℕ) * z ^ (k - 1 - 1) * sphericalBesselJReduced (ℓ + k) z -
+          z ^ (k - 1) * z * sphericalBesselJReduced (ℓ + k + 1) z) -
+        ((k + 1) * z ^ k * sphericalBesselJReduced (ℓ + k + 1) z -
+          z ^ (k + 1) * z * sphericalBesselJReduced (ℓ + k + 2) z) := by
   rw [funext fun w ↦ (hasDerivAt_coulombSphericalTerm ℓ k w).deriv]
   have h₁ := ((hasDerivAt_pow (k - 1) z).const_mul (k : ℂ)).mul
-    (hasDerivAt_sphericalReduced (ℓ + k) z)
-  have h₂ := (hasDerivAt_pow (k + 1) z).mul (hasDerivAt_sphericalReduced (ℓ + k + 1) z)
+    (hasDerivAt_sphericalBesselJReduced (ℓ + k) z)
+  have h₂ := (hasDerivAt_pow (k + 1) z).mul (hasDerivAt_sphericalBesselJReduced (ℓ + k + 1) z)
   refine ((h₁.sub h₂).congr_deriv ?_).deriv
   rw [Nat.add_sub_cancel]
   push_cast
@@ -298,7 +246,7 @@ private theorem coulombOperator_term_zero (ℓ : ℕ) (η : ℝ) (z : ℂ) :
     coulombOperator ℓ η (coulombSphericalTerm ℓ 0) z = -2 * η * coulombSphericalTerm ℓ 0 z := by
   rw [coulombOperator, deriv_deriv_coulombSphericalTerm,
     (hasDerivAt_coulombSphericalTerm ℓ 0 z).deriv, coulombSphericalTerm]
-  have h := sphericalReduced_add_sq_mul ℓ z
+  have h := sphericalBesselJReduced_add_sq_mul ℓ z
   simp only [add_zero, Nat.cast_zero, pow_zero, zero_add, pow_one, zero_mul, one_mul]
   linear_combination z * h
 
@@ -308,8 +256,8 @@ private theorem coulombOperator_term_succ (ℓ : ℕ) (η : ℝ) (k : ℕ) (z : 
       coulombSphericalWeight ℓ (k + 1) *
           (coulombSphericalTerm ℓ k z + coulombSphericalTerm ℓ (k + 2) z) -
         2 * η * coulombSphericalTerm ℓ (k + 1) z := by
-  have h₁ := sphericalReduced_add_sq_mul (ℓ + k) z
-  have h₂ := sphericalReduced_add_sq_mul (ℓ + k + 1) z
+  have h₁ := sphericalBesselJReduced_add_sq_mul (ℓ + k) z
+  have h₂ := sphericalBesselJReduced_add_sq_mul (ℓ + k + 1) z
   have hk : z * ((k : ℂ) * z ^ (k - 1)) = k * z ^ k := by
     rcases k with _ | k
     · simp
@@ -326,8 +274,9 @@ private theorem coulombOperator_term_succ (ℓ : ℕ) (η : ℝ) (k : ℕ) (z : 
     (hasDerivAt_coulombSphericalTerm ℓ (k + 1) z).deriv]
   simp only [coulombSphericalTerm, Nat.add_sub_cancel, ← add_assoc] at h₁ h₂ ⊢
   push_cast at h₁ h₂ ⊢
-  linear_combination (k + 1) * sphericalReduced (ℓ + k + 1) z * hk + z ^ (k + 2) * h₂ -
-    coulombSphericalWeight ℓ (k + 1) * z ^ k * h₁ - z ^ k * sphericalReduced (ℓ + k + 1) z * hw
+  linear_combination (k + 1) * sphericalBesselJReduced (ℓ + k + 1) z * hk + z ^ (k + 2) * h₂ -
+    coulombSphericalWeight ℓ (k + 1) * z ^ k * h₁ -
+    z ^ k * sphericalBesselJReduced (ℓ + k + 1) z * hw
 
 /-- The partial sums of `∑ a_k L V_k` telescope. -/
 private theorem sum_range_mul_coulombOperator (ℓ : ℕ) (η : ℝ) (z : ℂ) (N : ℕ) :
@@ -355,10 +304,10 @@ private theorem norm_coulombSphericalTerm_le (ℓ k : ℕ) {r : ℝ} {z : ℂ} (
     ‖coulombSphericalTerm ℓ k z‖ ≤ Real.exp (r ^ 2 / 4) * (r ^ k / k !) := by
   have hr : 0 ≤ r := (norm_nonneg z).trans hz
   rw [coulombSphericalTerm, norm_mul, norm_pow]
-  calc ‖z‖ ^ k * ‖sphericalReduced (ℓ + k) z‖
+  calc ‖z‖ ^ k * ‖sphericalBesselJReduced (ℓ + k) z‖
       ≤ r ^ k * (Real.exp (r ^ 2 / 4) / k !) := by
         gcongr
-        refine (norm_sphericalReduced_le _ _).trans ?_
+        refine (norm_sphericalBesselJReduced_le _ _).trans ?_
         gcongr
         exact Nat.le_add_left k ℓ
     _ = _ := by ring
@@ -456,15 +405,9 @@ private theorem coulombOperator_coulombSphericalSum (ℓ : ℕ) (η : ℝ) (z : 
 
 private theorem coulombSphericalSum_zero (ℓ : ℕ) (η : ℝ) :
     coulombSphericalSum ℓ η 0 = coulombC ℓ η := by
-  have hΓ : Gamma ((ℓ : ℂ) + 3 / 2) ≠ 0 :=
-    Gamma_ne_zero_of_re_pos (by simp only [add_re, natCast_re, div_ofNat_re, re_ofNat]; positivity)
-  have hR : ((2 * ℓ + 1 : ℕ)‼ : ℂ) * sphericalReduced ℓ 0 = 1 := by
-    rw [doubleFactorial_mul_sphericalReduced]
-    simp [regularizedHGFun_zero, hΓ]
-  rw [coulombSphericalSum, tsum_eq_single 0 fun k hk ↦ by simp [coulombSphericalTerm, hk],
-    coulombSphericalTerm, pow_zero, one_mul, add_zero, coulombSphericalCoeff_zero, ofReal_mul,
-    ofReal_natCast]
-  linear_combination coulombC ℓ η * hR
+  rw [coulombSphericalSum, tsum_eq_single 0 fun k hk ↦ by simp [coulombSphericalTerm, hk]]
+  simp [coulombSphericalTerm]
+  field_simp
 
 /-- `∑ a_k V_k` is `C_ℓ(η)` times the reduced regular Coulomb wave. -/
 private theorem coulombSphericalSum_eq (ℓ : ℕ) (η : ℝ) (z : ℂ) :
@@ -492,7 +435,7 @@ theorem hasSum_coulombFComplex_sphericalBesselJ (ℓ : ℕ) (η : ℝ) (z : ℂ)
   simp only [iteratedDeriv_zero] at h
   rw [coulombFComplex_eq_mul_coulombFReduced, mul_right_comm, ← coulombSphericalSum_eq, mul_comm]
   refine h.congr_fun fun k ↦ ?_
-  rw [sphericalBesselJ_eq_pow_mul, coulombSphericalTerm]
+  rw [sphericalBesselJ_eq_pow_mul_sphericalBesselJReduced, coulombSphericalTerm]
   ring
 
 /-- **The expansion of the regular Coulomb wave in spherical Bessel functions** (DLMF 33.9.1):
