@@ -56,26 +56,24 @@ namespace TauCeti
 
 variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
   {HM : Type*} [TopologicalSpace HM] (IM : ModelWithCorners ℝ EM HM) [IM.Boundaryless]
-  {M : Type} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM ∞ M] [T2Space M]
-  [CompactSpace M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
-  {L : M → Type} [TopologicalSpace (TotalSpace F L)] [∀ x, AddCommGroup (L x)]
+
+section Reduction
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM ∞ M] [T2Space M]
+  [SecondCountableTopology M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {L : M → Type*} [TopologicalSpace (TotalSpace F L)] [∀ x, AddCommGroup (L x)]
   [∀ x, Module ℂ (L x)] [∀ x, TopologicalSpace (L x)] [FiberBundle F L] [VectorBundle ℂ F L]
-  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
-  {L' : M → Type} [TopologicalSpace (TotalSpace F' L')] [∀ x, AddCommGroup (L' x)]
-  [∀ x, Module ℂ (L' x)] [∀ x, TopologicalSpace (L' x)] [FiberBundle F' L'] [VectorBundle ℂ F' L']
 
 include IM
 
-omit [CompactSpace M] [FiniteDimensional ℂ F] in
 variable (F L) in
 /-- **Every complex line bundle over a manifold is the line of a smooth principal circle bundle.**
 For a complex line bundle `L` over a Hausdorff, second countable, finite-dimensional manifold
 without boundary there are a smooth principal circle bundle `P` and complex linear isomorphisms
 `P ×_{U(1)} ℂ ≃ L`, continuous on total spaces. The inverses are then continuous as well
 (`TauCeti.continuous_bundle_symm`). -/
-theorem exists_contMDiffFiberBundle_associatedBundle_equiv [SecondCountableTopology M]
-    (hF : finrank ℂ F = 1) :
+theorem exists_contMDiffFiberBundle_associatedBundle_equiv (hF : finrank ℂ F = 1) :
     ∃ (P : M → Type) (_ : TopologicalSpace (TotalSpace Circle P)) (_ : ∀ x, TopologicalSpace (P x))
       (_ : FiberBundle Circle P) (_ : ∀ x, MulAction Circleᵐᵒᵖ (P x)) (_ : PrincipalBundle Circle P)
       (_ : ContMDiffFiberBundle ∞ Circle P IM (𝓡 1))
@@ -88,6 +86,19 @@ theorem exists_contMDiffFiberBundle_associatedBundle_equiv [SecondCountableTopol
   exact ⟨Q, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, fun x ↦ (ψ.symm.associatedContinuousLinearEquiv ℂ ℂ x).trans (Φ x),
     hΦ.comp (ψ.symm.continuous_associatedContinuousLinearEquiv (𝕜 := ℂ) (F := ℂ))⟩
+
+end Reduction
+
+variable {M : Type} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM ∞ M] [T2Space M]
+  [CompactSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {L : M → Type} [TopologicalSpace (TotalSpace F L)] [∀ x, AddCommGroup (L x)]
+  [∀ x, Module ℂ (L x)] [∀ x, TopologicalSpace (L x)] [FiberBundle F L] [VectorBundle ℂ F L]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
+  {L' : M → Type} [TopologicalSpace (TotalSpace F' L')] [∀ x, AddCommGroup (L' x)]
+  [∀ x, Module ℂ (L' x)] [∀ x, TopologicalSpace (L' x)] [FiberBundle F' L'] [VectorBundle ℂ F' L']
+
+include IM
 
 /-- **Complex line bundles over a compact manifold are classified by the first Chern class.** Two
 complex line bundles `L` and `L'` over a compact manifold without boundary have the same first Chern
