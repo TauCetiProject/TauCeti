@@ -80,6 +80,14 @@ theorem preimage_fiberSubsetOpen [UniversallyClosed f] {P T : Scheme.{u}}
     using congrArg (fun s : Set T ↦ sᶜ)
       (Scheme.image_preimage_eq_of_isPullback h (U : Set X)ᶜ).symm
 
+/-- For a universally closed morphism injective on points, the fibre-containment open
+pulls back to the prescribed source open. -/
+@[simp] theorem preimage_fiberSubsetOpen_of_injective [UniversallyClosed f]
+    (hf : Function.Injective f) (V : X.Opens) : f ⁻¹ᵁ f.fiberSubsetOpen V = V := by
+  apply SetLike.coe_injective
+  rw [Scheme.Hom.coe_preimage, coe_fiberSubsetOpen, Set.preimage_compl,
+    Set.preimage_image_eq _ hf, compl_compl]
+
 /-- Under a universally closed locally quasi-finite morphism from an irreducible scheme, the
 fibre over the image of the generic point lies in any nonempty open of the source. -/
 theorem apply_genericPoint_mem_fiberSubsetOpen [UniversallyClosed f] [LocallyQuasiFinite f]
