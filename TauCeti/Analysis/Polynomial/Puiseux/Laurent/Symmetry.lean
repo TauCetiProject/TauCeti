@@ -22,8 +22,7 @@ parameters need not be fixed points of the involution.
 The branches are constructed by `exists_analyticOnNhd_nonmonic_laurent`. The unique
 conjugation permutation of a distinct root labelling,
 `existsUnique_root_conj_perm_of_powerSubstitution`, then acts on those same branches.
-`TauCeti.eq_and_eqOn_starRingEnd_of_zpow_mul_eq` identifies the exponents and units at paired
-parameters.
+`AccPt.eq_and_eqOn_star_of_zpow_mul_eq` identifies the exponents and units at paired parameters.
 No symmetry assumption on the leading or trailing coefficient units is needed. Original
 fibers may drop degree or be nullified on the hyperplane.
 
@@ -95,16 +94,23 @@ theorem exists_analyticOnNhd_nonmonic_laurent_conj
   obtain ⟨hκ, hκT, hκS⟩ := TauCeti.continuousOn_mapsTo_prodMap_conj hτ hτU
   obtain ⟨x₀⟩ : Nonempty U := inferInstance
   -- Compare units at `x` and `τ x`; a fixed point of `τ` is unnecessary.
-  have hcompat (i : Fin d) := TauCeti.eq_and_eqOn_starRingEnd_of_zpow_mul_eq
-    (nhdsWithin_le_nhds (ball_mem_nhds 0 hR'))
-    (fun x hx ↦ (hWa (σ i) _ ⟨hx, mem_ball_self hR'⟩).continuousAt.comp
-      (Continuous.prodMk_right x).continuousAt)
-    (fun x hx ↦ (hWa i _ ⟨hτU hx, mem_ball_self hR'⟩).continuousAt.comp
-      (Continuous.prodMk_right (τ x)).continuousAt)
-    ⟨x₀.val, x₀.property, hW0 (σ i) _ ⟨x₀.property, mem_ball_self hR'⟩,
-      hW0 i _ ⟨hτU x₀.property, mem_ball_self hR'⟩⟩
-    fun b hb ↦ by
-      rw [← hWform b hb (σ i), ← hWform _ (hκS hb) i, hσ i b hb]
+  have hacc : AccPt (0 : ℂ) (𝓟 (ball 0 R')) :=
+    accPt_iff_frequently_nhdsNE.mpr
+      (Filter.Eventually.frequently (nhdsWithin_le_nhds (ball_mem_nhds 0 hR')))
+  have hcompat (i : Fin d) : e (σ i) = e i ∧
+      Set.EqOn (W (σ i)) (fun b ↦ conj (W i (τ b.1, conj b.2))) (U ×ˢ ball 0 R') := by
+    have h := hacc.eq_and_eqOn_star_of_zpow_mul_eq
+      (fun x hx ↦
+        (hWa (σ i) (x, 0) ⟨hx, mem_ball_self hR'⟩).curry_right.continuousAt.continuousWithinAt)
+      (fun x hx ↦
+        (hWa i (τ x, 0) ⟨hτU hx, mem_ball_self hR'⟩).curry_right.continuousAt.continuousWithinAt)
+      ⟨x₀.val, x₀.property, hW0 (σ i) _ ⟨x₀.property, mem_ball_self hR'⟩,
+        hW0 i _ ⟨hτU x₀.property, mem_ball_self hR'⟩⟩
+      fun b hb ↦ by
+        simpa only [Complex.star_def] using
+          (hWform b hb (σ i)).symm.trans <| (hσ i b hb).trans <|
+            congrArg conj (hWform _ (hκS hb) i)
+    exact ⟨h.1, fun b hb ↦ by simpa only [Complex.star_def] using h.2 hb⟩
   exact ⟨R', hR', hfit, r, g, hra, hg, hr, σ, hσσ, hσ,
     TauCeti.eqOn_conj_extension (τ := τ) (fun i ↦ (hg i).1.continuousOn) (fun i ↦ (hg i).2) hσ
       hκ hκT,

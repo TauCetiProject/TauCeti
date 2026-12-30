@@ -85,17 +85,16 @@ theorem exists_root_sub_eq_zpow_mul_unit_conj {d a c : ℕ}
     have hform₂ := hform i j hij
     have hwc {a b : Fin d} (hab : a ≠ b) :
         ∀ᶠ x in 𝓝 x₀, ContinuousAt (fun z ↦ w₀ a b hab (x, z)) 0 :=
-      ((Continuous.prodMk_left (0 : ℂ)).continuousAt.eventually
-        (hw a b hab).eventually_continuousAt).mono fun x h ↦
-          h.comp (Continuous.prodMk_right x).continuousAt
-    refine eq_and_eventuallyEq_starRingEnd_of_eventually_eq_zpow_mul (hwc hσij)
+      (hw a b hab).eventually_analyticAt_curry_right.mono fun _ h ↦ h.continuousAt
+    have h := (hwc hσij).eq_and_eventuallyEq_star_of_eventually_eq_zpow_mul
       (hw0 (σ i) (σ j) hσij) (by simpa only [hτ0] using hwc hij)
       (by simpa only [hτ0] using hw0 i j hij) hτ
       (by simpa only [sub_zero] using hform₁.mono fun p hp ↦ hp.2)
-      (by rw [hτ0]; simpa only [sub_zero] using hform₂.mono fun p hp ↦ hp.2) ?_
-    filter_upwards [hσ] with p hsigma hp0
-    rw [hsigma hp0 i, hsigma hp0 j]
-    exact (map_sub (starRingEnd ℂ) (r i (T p)) (r j (T p))).symm
+      (by rw [hτ0]; simpa only [sub_zero] using hform₂.mono fun p hp ↦ hp.2)
+      (by
+        filter_upwards [hσ] with p hsigma hp0
+        simp only [Complex.star_def, hsigma hp0 i, hsigma hp0 j, map_sub])
+    exact ⟨h.1, h.2.mono fun p hp ↦ by simpa only [Complex.star_def, T] using hp⟩
   -- Assemble the paired forms into the indexed result.
   refine ⟨e, w, ?_, ?_, ?_, ?_⟩
   · intro i j hij

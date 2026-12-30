@@ -68,16 +68,17 @@ theorem exists_root_eq_zpow_mul_unit_conj {d a c : ℕ}
       (∀ i, w i p ≠ 0) ∧ (p.2 ≠ 0 → ∀ i, r i p = p.2 ^ e i * w i p) := by
     simpa only [sub_zero] using hform
   have hwc (i : Fin d) : ∀ᶠ x in 𝓝 x₀, ContinuousAt (fun z ↦ w i (x, z)) 0 :=
-    ((Continuous.prodMk_left (0 : ℂ)).continuousAt.eventually
-      (hw i).eventually_continuousAt).mono fun x h ↦
-        h.comp (Continuous.prodMk_right x).continuousAt
+    (hw i).eventually_analyticAt_curry_right.mono fun _ h ↦ h.continuousAt
   have hcompat (i : Fin d) : e (σ i) = e i ∧
-      ∀ᶠ p in 𝓝 (x₀, (0 : ℂ)), w (σ i) p = conj (w i (τ p.1, conj p.2)) :=
-    eq_and_eventuallyEq_starRingEnd_of_eventually_eq_zpow_mul (hwc (σ i)) (hw0 (σ i))
+      ∀ᶠ p in 𝓝 (x₀, (0 : ℂ)), w (σ i) p = conj (w i (τ p.1, conj p.2)) := by
+    have h := (hwc (σ i)).eq_and_eventuallyEq_star_of_eventually_eq_zpow_mul (hw0 (σ i))
       (by simpa only [hτ0] using hwc i) (by simpa only [hτ0] using hw0 i) hτ
       (hform'.mono fun p hp ↦ fun h ↦ hp.2 h (σ i))
       (by rw [hτ0]; exact hform'.mono fun p hp ↦ fun h ↦ hp.2 h i)
-      (by filter_upwards [hσ] with p hp hp0; exact hp hp0 i)
+      (by
+        filter_upwards [hσ] with p hp hp0
+        simpa only [Complex.star_def] using hp hp0 i)
+    exact ⟨h.1, h.2.mono fun p hp ↦ by simpa only [Complex.star_def] using hp⟩
   have hall : ∀ᶠ p in 𝓝 (x₀, (0 : ℂ)),
       ∀ i, w (σ i) p = conj (w i (τ p.1, conj p.2)) := by
     rw [eventually_all]
