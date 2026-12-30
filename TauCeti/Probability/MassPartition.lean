@@ -9,8 +9,12 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import TauCeti.Topology.Order.DecreasingRearrangement.Measurable
+-- Proof-only: measurability of countable sums.
+import Mathlib.MeasureTheory.Constructions.Polish.Basic
 -- Proof-only: rearrangement preserves the sum of the positive parts.
 import TauCeti.Analysis.Normed.Lp.DecreasingRearrangement
+-- Proof-only: a finite sum of positive parts bounds a family and its superlevel sets.
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal.OfReal
 
 /-!
 # Mass partitions and ranking
@@ -54,7 +58,7 @@ countable index, are ranked into a mass partition.
 
 public section
 
-open Filter Finset MeasureTheory Topology
+open Finset MeasureTheory
 open scoped ENNReal
 
 namespace TauCeti
@@ -183,16 +187,11 @@ theorem dust_le_one (s : MassPartition) : s.dust ≤ 1 :=
 theorem dust_zero : (0 : MassPartition).dust = 1 := by
   simp [dust_def]
 
-/-- The total mass of a mass partition is a measurable function of it. -/
-@[fun_prop]
-theorem measurable_tsum : Measurable fun s : MassPartition ↦ ∑' i, (s : ℕ → ℝ) i :=
-  measurable_of_tendsto_metrizable (f := fun n (s : MassPartition) ↦ ∑ i ∈ range n, (s : ℕ → ℝ) i)
-    (fun n ↦ by fun_prop) (tendsto_pi_nhds.2 fun s ↦ s.property.summable.hasSum.tendsto_sum_nat)
-
 /-- **The dust is measurable.** -/
 @[fun_prop]
 theorem measurable_dust : Measurable dust :=
-  measurable_const.sub measurable_tsum
+  measurable_const.sub <| Measurable.tsum fun i ↦
+    (measurable_pi_apply i).comp measurable_subtypeVal
 
 end MassPartition
 
@@ -202,20 +201,13 @@ section rankMass
 
 variable {ι : Type*} {w : ι → ℝ}
 
-/-- A family of total positive mass at most one is bounded above by one. -/
-private theorem bddAbove_range_of_tsum_ofReal_le_one (h : ∑' i, ENNReal.ofReal (w i) ≤ 1) :
-    BddAbove (Set.range w) :=
-  ⟨1, by
-    rintro _ ⟨i, rfl⟩
-    exact ENNReal.ofReal_le_one.1 ((le_tsum _ i).trans h)⟩
-
 /-- The decreasing rearrangement of a family of total positive mass at most one, computed in
 `ℝ≥0∞`, is a mass partition. -/
 theorem isMassPartition_decreasingRearrangement (h : ∑' i, ENNReal.ofReal (w i) ≤ 1) :
     IsMassPartition (decreasingRearrangement w) := by
   refine .of_tsum_ofReal_le_one antitone_decreasingRearrangement decreasingRearrangement_nonneg ?_
-  have hsum := (bddAbove_range_of_tsum_ofReal_le_one h).tsum_ofReal_rpow_decreasingRearrangement
-    one_pos
+  have hsum := (ENNReal.bddAbove_range_of_tsum_ofReal_ne_top
+    (ne_top_of_le_ne_top ENNReal.one_ne_top h)).tsum_ofReal_rpow_decreasingRearrangement one_pos
   simp only [ENNReal.rpow_one] at hsum
   exact hsum.trans_le h
 
@@ -243,35 +235,23 @@ exceed `t`, counted in `ℕ∞`. -/
 theorem lt_rankMass_iff_lt_encard (h : ∑' i, ENNReal.ofReal (w i) ≤ 1) {t : ℝ} (ht : 0 ≤ t)
     (k : ℕ) : t < (rankMass w : ℕ → ℝ) k ↔ (k : ℕ∞) < {i | t < w i}.encard := by
   rw [coe_rankMass h]
-  rcases Set.finite_or_infinite {i | t < w i} with hfin | hinf
-  · have hk := Set.ext_iff.1 (setOf_lt_decreasingRearrangement ht hfin) k
-    rw [Set.mem_ofPred_eq, Set.mem_Iio] at hk
-    rw [hk, hfin.encard_eq_coe_toFinset_card, Nat.cast_lt]
-  · have hk := Set.ext_iff.1
-      ((bddAbove_range_of_tsum_ofReal_le_one h).setOf_lt_decreasingRearrangement_of_infinite hinf) k
-    rw [Set.mem_ofPred_eq] at hk
-    simpa [hinf.encard_eq] using hk
-
-/-- For a family of total positive mass at most one, only finitely many entries exceed a
-positive threshold. -/
-theorem finite_setOf_lt_of_tsum_ofReal_le_one (h : ∑' i, ENNReal.ofReal (w i) ≤ 1) {t : ℝ}
-    (ht : 0 < t) : {i | t < w i}.Finite :=
-  (ENNReal.finite_const_le_of_tsum_ne_top (h.trans_lt ENNReal.one_lt_top).ne
-    (ENNReal.ofReal_pos.2 ht).ne').subset fun _ hi ↦ ENNReal.ofReal_le_ofReal (le_of_lt hi)
+  exact (ENNReal.bddAbove_range_of_tsum_ofReal_ne_top
+    (ne_top_of_le_ne_top ENNReal.one_ne_top h)).lt_decreasingRearrangement_iff_lt_encard ht k
 
 /-- **Ranking lists the positive entries with multiplicities.** For a family of total positive
 mass at most one and a positive threshold `t`, the `k`-th ranked mass exceeds `t` exactly when
 more than `k` entries exceed `t`. -/
 theorem lt_rankMass_iff (h : ∑' i, ENNReal.ofReal (w i) ≤ 1) {t : ℝ} (ht : 0 < t) (k : ℕ) :
     t < (rankMass w : ℕ → ℝ) k ↔ k < {i | t < w i}.ncard := by
-  rw [lt_rankMass_iff_lt_encard h ht.le,
-    ← (finite_setOf_lt_of_tsum_ofReal_le_one h ht).cast_ncard_eq, Nat.cast_lt]
+  rw [lt_rankMass_iff_lt_encard h ht.le, ← (ENNReal.finite_setOf_lt_of_tsum_ofReal_ne_top
+    (ne_top_of_le_ne_top ENNReal.one_ne_top h) ht).cast_ncard_eq, Nat.cast_lt]
 
 /-- Ranking preserves the total positive mass, computed in `ℝ≥0∞`. -/
 theorem tsum_ofReal_rankMass (h : ∑' i, ENNReal.ofReal (w i) ≤ 1) :
     ∑' k, ENNReal.ofReal ((rankMass w : ℕ → ℝ) k) = ∑' i, ENNReal.ofReal (w i) := by
   simpa only [coe_rankMass h, ENNReal.rpow_one] using
-    (bddAbove_range_of_tsum_ofReal_le_one h).tsum_ofReal_rpow_decreasingRearrangement one_pos
+    (ENNReal.bddAbove_range_of_tsum_ofReal_ne_top
+      (ne_top_of_le_ne_top ENNReal.one_ne_top h)).tsum_ofReal_rpow_decreasingRearrangement one_pos
 
 /-- **Ranking preserves the total mass** of a nonnegative family of total mass at most one. -/
 theorem tsum_rankMass (hw : ∀ i, 0 ≤ w i) (h : ∑' i, ENNReal.ofReal (w i) ≤ 1) :
@@ -304,11 +284,9 @@ theorem rankMass_coe (s : MassPartition) : rankMass (s : ℕ → ℝ) = s :=
 function of the family, for the product σ-algebra. -/
 @[fun_prop]
 theorem measurable_rankMass [Countable ι] : Measurable (rankMass : (ι → ℝ) → MassPartition) := by
-  have hD : MeasurableSet {w : ι → ℝ | ∑' i, ENNReal.ofReal (w i) ≤ 1} := by
-    -- The total positive mass is the supremum of the countably many finite sums.
-    refine measurableSet_le ?_ measurable_const
-    simp_rw [tsum_eq_iSup_sum]
-    exact .iSup fun s ↦ s.measurable_sum fun i _ ↦ (measurable_pi_apply i).ennreal_ofReal
+  have hD : MeasurableSet {w : ι → ℝ | ∑' i, ENNReal.ofReal (w i) ≤ 1} :=
+    measurableSet_le (Measurable.tsum fun i ↦ (measurable_pi_apply i).ennreal_ofReal)
+      measurable_const
   have hval : Measurable fun w : ι → ℝ ↦ (rankMass w : ℕ → ℝ) := by
     refine measurable_pi_iff.2 fun k ↦ ?_
     have h : (fun w : ι → ℝ ↦ (rankMass w : ℕ → ℝ) k) =

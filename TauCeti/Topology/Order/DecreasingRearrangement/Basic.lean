@@ -29,7 +29,9 @@ bounds the sum of a family by the sum of its rearrangement.
 
 For a family bounded above, every strict superlevel set at a nonnegative threshold has as many
 rearranged terms as original entries (`BddAbove.encard_setOf_lt_decreasingRearrangement`), whether
-this number is finite or not. Consequently, for a nonnegative first threshold and a subtracted
+this number is finite or not; equivalently, the `n`-th rearranged term exceeds the threshold
+exactly when more than `n` entries do (`BddAbove.lt_decreasingRearrangement_iff_lt_encard`).
+Consequently, for a nonnegative first threshold and a subtracted
 family bounded above, a difference of two strict superlevel sets can only shrink under
 rearrangement (`BddAbove.encard_sdiff_setOf_lt_decreasingRearrangement_le`): when both original
 superlevel sets are finite and both thresholds are nonnegative, the rearranged ones are nested
@@ -230,6 +232,24 @@ theorem _root_.BddAbove.encard_setOf_lt_decreasingRearrangement (hr : BddAbove (
       ← Finset.coe_range, Set.encard_coe_eq_coe_finsetCard, card_range]
   · rw [hr.setOf_lt_decreasingRearrangement_of_infinite hinf, hinf.encard_eq,
       Set.encard_univ, ENat.card_eq_top_of_infinite]
+
+/-- **Threshold counts, termwise.** For a family bounded above and a nonnegative threshold `a`, the
+`n`-th rearranged term exceeds `a` exactly when more than `n` entries exceed `a`, counted in
+`ℕ∞`. -/
+theorem _root_.BddAbove.lt_decreasingRearrangement_iff_lt_encard (hr : BddAbove (Set.range r))
+    {a : ℝ} (ha : 0 ≤ a) (n : ℕ) :
+    a < decreasingRearrangement r n ↔ (n : ℕ∞) < {i | a < r i}.encard := by
+  rw [lt_decreasingRearrangement_iff hr ha, ← ENat.add_one_le_iff (ENat.natCast_ne_top n)]
+  constructor
+  · rintro ⟨s, hs, hsa⟩
+    rw [← Nat.cast_add_one, ← hs, ← Set.encard_coe_eq_coe_finsetCard]
+    exact Set.encard_le_encard hsa
+  · intro h
+    obtain ⟨t, ht, htn⟩ := Set.exists_subset_encard_eq h
+    have hfin : t.Finite := Set.finite_of_encard_eq_coe (k := n + 1) (by simpa using htn)
+    refine ⟨hfin.toFinset, ?_, fun i hi ↦ ht (hfin.mem_toFinset.1 hi)⟩
+    rw [hfin.encard_eq_coe_toFinset_card] at htn
+    exact_mod_cast htn
 
 /-- Rearranging can only shrink the difference of two strict superlevel sets, counted in `ℕ∞`,
 when the first threshold `a` is nonnegative and the subtracted family `g` is bounded above.
