@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Inv
 
 /-!
 # Double coset indicators and powers in the Hecke function algebra
@@ -157,33 +158,6 @@ theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
     (mul_mem_doubleCoset_iff_right hk).mpr (hb.mem_doubleCoset c)
   simp [coe_indicatorDoubleCoset, hbk, hmem, mul_assoc, f.isHeckeFunction.mul_left _ (K.inv_mem hk)]
 
-/-- For a finite coset system of `D = K g K` with `D² ⊆ K ∪ D` and `D` disjoint from `K`,
-the inverse of each element of `D` belongs to `D`. -/
-private theorem inv_mem_doubleCoset_of_mul_subset {g : G} {ι : Type*} [Finite ι] {b : ι → G}
-    (hb : IsCosetSystem K K g b) (hdisj : Disjoint (doubleCoset g K K) (K : Set G))
-    (hmul : doubleCoset g K K * doubleCoset g K K ⊆ (K : Set G) ∪ doubleCoset g K K)
-    {a : G} (ha : a ∈ doubleCoset g K K) : a⁻¹ ∈ doubleCoset g K K := by
-  let S := insert ((1 : G) : G ⧸ K) (QuotientGroup.mk '' doubleCoset g K K)
-  have hfin : S.Finite := (hb.finite_iff.mp inferInstance).insert ((1 : G) : G ⧸ K)
-  have hmap : Set.MapsTo (a • ·) S S := by
-    intro q hq
-    rcases Set.mem_insert_iff.mp hq with he | ⟨x, hx, rfl⟩
-    · simp only [he, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
-      exact Set.mem_insert_of_mem _ ⟨a, ha, rfl⟩
-    simp only [MulAction.Quotient.smul_mk, smul_eq_mul]
-    rcases hmul (Set.mul_mem_mul ha hx) with hk | hd
-    · exact Set.mem_insert_iff.mpr (Or.inl (QuotientGroup.mk_eq_one_iff.mpr hk))
-    · exact Set.mem_insert_of_mem _ ⟨a * x, hd, rfl⟩
-  have hbij := (hfin.injOn_iff_bijOn_of_mapsTo hmap).mp (MulAction.injective a).injOn
-  obtain ⟨q, hq, he⟩ := hbij.surjOn (Set.mem_insert ((1 : G) : G ⧸ K) _)
-  rw [smul_eq_iff_eq_inv_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one] at he
-  rw [he] at hq
-  rcases Set.mem_insert_iff.mp hq with hk | hd
-  · exact (Set.disjoint_left.mp hdisj ha
-      (K.inv_mem_iff.mp (QuotientGroup.mk_eq_one_iff.mp hk))).elim
-  exact (mk_mem_image_iff_of_forall_mul_mem (W := K) (K := doubleCoset g K K)
-    (fun _ hx _ hy ↦ mul_mem_doubleCoset_of_mem_right hx hy)).mp hd
-
 /-- For a finite coset system of `D = K g K`, assume `D` is disjoint from `K` and
 `D² ⊆ K ∪ D`. At any `x ∈ D`, the sum of the indicator on the inverse translates of `x`
 counts all left cosets except `x K`. -/
@@ -203,7 +177,8 @@ private theorem sum_indicatorDoubleCoset_inv_mul_of_mem {A : Type*} [AddCommMono
   refine Finset.sum_eq_card_nsmul fun j hj ↦ ?_
   have hnot : (b j)⁻¹ * x ∉ K := fun hjK ↦ Finset.ne_of_mem_erase hj
     (hb.injective ((QuotientGroup.eq.mpr hjK).trans (QuotientGroup.eq.mpr hiK).symm))
-  have hjinv := inv_mem_doubleCoset_of_mul_subset hb hdisj hmul (hb.mem_doubleCoset j)
+  have hjinv := inv_mem_doubleCoset_of_mul_subset (hb.finite_iff.mp inferInstance) hdisj hmul
+    (hb.mem_doubleCoset j)
   rw [Set.indicator_of_mem ((hmul (Set.mul_mem_mul hjinv hx)).resolve_left hnot),
     Pi.one_apply]
 
@@ -248,7 +223,8 @@ theorem sq_indicatorDoubleCoset (K : Subgroup G) (A : Type*) [CommSemiring A] (g
   rw [Set.indicator_of_notMem hx, smul_zero, zero_add, ← Finset.card_univ]
   refine Finset.sum_eq_card_nsmul fun i _ ↦ ?_
   by_cases hk : x ∈ K
-  · have hbinv := inv_mem_doubleCoset_of_mul_subset hb hdisj hsq (hb.mem_doubleCoset i)
+  · have hbinv := inv_mem_doubleCoset_of_mul_subset (hb.finite_iff.mp inferInstance) hdisj hsq
+      (hb.mem_doubleCoset i)
     rw [Set.indicator_of_mem (mul_mem_doubleCoset_of_mem_right hbinv hk),
       Set.indicator_of_mem hk, Pi.one_apply, Pi.one_apply]
   have h : (b i)⁻¹ * x ∉ doubleCoset g K K := by
