@@ -10,7 +10,7 @@ public import TauCeti.Topology.Order.LevelSplit
 import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Data.Fin.Basic
-import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
@@ -219,25 +219,24 @@ section Comp
 /-- **Putting two records together.** If the action of `q` lies strictly between those of `x₁` and
 `x₀` and is not a level, a point of the compactified moduli space from `x₀` to `q` and one from `q`
 to `x₁` give a point of the compactified moduli space from `x₀` to `x₁`. -/
-theorem levelSplitHomeomorph_symm_mem_floerBrokenTrajectorySpace
+theorem concatLevelRecords_mem_floerBrokenTrajectorySpace
     (hq : ∀ i, c i ≠ contractibleLoopAction ω.val H q)
     (h : contractibleLoopAction ω.val H q ∈
       Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀))
-    {p : (floerLevels ω H c x₀ q → C(ℝ × ℝ, M)) × (floerLevels ω H c q x₁ → C(ℝ × ℝ, M))}
-    (hp₁ : p.1 ∈ floerBrokenTrajectorySpace ω H J c x₀ q)
-    (hp₂ : p.2 ∈ floerBrokenTrajectorySpace ω H J c q x₁) :
-    (levelSplitHomeomorph h.1.le h.2.le hq).symm p ∈
-      floerBrokenTrajectorySpace ω H J c x₀ x₁ := by
-  obtain ⟨-, k₁, y₁, z₁, hb₁, rfl, hl₁, hw₁⟩ := hp₁
-  obtain ⟨-, k₂, y₂, z₂, hb₂, h0₂, rfl, hw₂⟩ := hp₂
+    {w₁ : floerLevels ω H c x₀ q → C(ℝ × ℝ, M)} {w₂ : floerLevels ω H c q x₁ → C(ℝ × ℝ, M)}
+    (h₁ : w₁ ∈ floerBrokenTrajectorySpace ω H J c x₀ q)
+    (h₂ : w₂ ∈ floerBrokenTrajectorySpace ω H J c q x₁) :
+    concatLevelRecords c hq w₁ w₂ ∈ floerBrokenTrajectorySpace ω H J c x₀ x₁ := by
+  obtain ⟨-, k₁, y₁, z₁, hb₁, rfl, hl₁, hw₁⟩ := h₁
+  obtain ⟨-, k₂, y₂, z₂, hb₂, h0₂, rfl, hw₂⟩ := h₂
   have h₁₂ := hl₁.trans h0₂.symm
   refine ⟨fun e ↦ (h.1.trans h.2).ne' (congrArg _ e), k₁ + k₂, _, _, hb₁.append hb₂ h₁₂,
     Fin.append_init_zero h₁₂, Fin.append_init_last, fun i ↦ ?_⟩
   rcases lt_or_gt_of_ne (hq i) with hi | hi
-  · rw [levelSplitHomeomorph_symm_apply_of_gt _ _ _ _ hi]
+  · rw [concatLevelRecords_of_gt _ _ _ hi]
     obtain ⟨ha, j, s, hs⟩ := hw₂ ⟨i, i.property.1, hi⟩
     exact ⟨ha, Fin.natAdd k₁ j, s, by rwa [Fin.append_right]⟩
-  · rw [levelSplitHomeomorph_symm_apply_of_lt _ _ _ _ hi]
+  · rw [concatLevelRecords_of_lt _ _ _ hi]
     obtain ⟨ha, j, s, hs⟩ := hw₁ ⟨i, hi, i.property.2⟩
     exact ⟨ha, Fin.castAdd k₂ j, s, by rwa [Fin.append_left]⟩
 
@@ -251,28 +250,32 @@ noncomputable def floerBrokenTrajectorySpaceComp (ω : SmoothTwoForm I M) (H : �
       Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀)) :
     C(floerBrokenTrajectorySpace ω H J c x₀ q × floerBrokenTrajectorySpace ω H J c q x₁,
       floerBrokenTrajectorySpace ω H J c x₀ x₁) where
-  toFun p := ⟨(levelSplitHomeomorph h.1.le h.2.le hq).symm (p.1.val, p.2.val),
-    levelSplitHomeomorph_symm_mem_floerBrokenTrajectorySpace hq h p.1.property p.2.property⟩
-  continuous_toFun := ((levelSplitHomeomorph h.1.le h.2.le hq).symm.continuous.comp
+  toFun p := ⟨concatLevelRecords c hq p.1.val p.2.val,
+    concatLevelRecords_mem_floerBrokenTrajectorySpace hq h p.1.property p.2.property⟩
+  continuous_toFun := ((continuous_concatLevelRecords hq).comp
     (continuous_subtypeVal.prodMap continuous_subtypeVal)).subtype_mk _
 
 variable (hq : ∀ i, c i ≠ contractibleLoopAction ω.val H q)
   (h : contractibleLoopAction ω.val H q ∈
     Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀))
 
-/-- The record of a composite is put together from the records of its two factors. -/
+/-- The record of a composite is the concatenation of the records of its two factors. -/
 @[simp]
 theorem coe_floerBrokenTrajectorySpaceComp_apply
     (p : floerBrokenTrajectorySpace ω H J c x₀ q × floerBrokenTrajectorySpace ω H J c q x₁) :
     (floerBrokenTrajectorySpaceComp ω H J hq h p).val =
-      (levelSplitHomeomorph h.1.le h.2.le hq).symm (p.1.val, p.2.val) :=
+      concatLevelRecords c hq p.1.val p.2.val :=
   (rfl)
 
 /-- The composition maps are injective. -/
 theorem injective_floerBrokenTrajectorySpaceComp :
     Injective (floerBrokenTrajectorySpaceComp (x₀ := x₀) (x₁ := x₁) ω H J hq h) := by
   intro p p' hp
-  have := (levelSplitHomeomorph h.1.le h.2.le hq).symm.injective (congrArg Subtype.val hp)
+  have := (levelSplitHomeomorph h.1.le h.2.le hq).symm.injective
+    (a₁ := (p.1.val, p.2.val)) (a₂ := (p'.1.val, p'.2.val))
+    (by
+      rw [levelSplitHomeomorph_symm_apply, levelSplitHomeomorph_symm_apply]
+      exact congrArg Subtype.val hp)
   exact Prod.ext (Subtype.ext (congrArg Prod.fst this)) (Subtype.ext (congrArg Prod.snd this))
 
 /-- **The composition maps are associative.** -/
@@ -286,7 +289,7 @@ theorem floerBrokenTrajectorySpaceComp_assoc {q' : ℝ → M}
         (floerBrokenTrajectorySpaceComp ω H J hq ⟨h'.2, h.2⟩ (u, v), w) =
       floerBrokenTrajectorySpaceComp ω H J hq h
         (u, floerBrokenTrajectorySpaceComp ω H J hq' h' (v, w)) :=
-  Subtype.ext (levelSplitHomeomorph_symm_assoc h'.1.le hq' h'.2.le h.2.le hq _ _ _)
+  Subtype.ext (concatLevelRecords_assoc hq hq' h'.2.le _ _ _)
 
 end Comp
 
@@ -302,24 +305,6 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
 section Orbits
 
 include hω hH hHper hJ hJper hJt
-
-/-- A Floer trajectory starts at a contractible one-periodic orbit. -/
-theorem IsFloerTrajectory.left_mem_contractiblePeriodicSolutions {u : ℝ × ℝ → M}
-    (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
-    x₀ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 :=
-  (mem_contractiblePeriodicSolutions_iff_exists_isCap
-    (hω.contMDiff_hamiltonianVectorField_uncurry (by simp) hH)
-    (hu.left_mem_periodicSolutions hω hH hHper hJ hJper hJt)).2
-      (hu.exists_isCap_left hω hH hHper hJ hJper hJt)
-
-/-- A Floer trajectory ends at a contractible one-periodic orbit. -/
-theorem IsFloerTrajectory.right_mem_contractiblePeriodicSolutions {u : ℝ × ℝ → M}
-    (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
-    x₁ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 :=
-  (mem_contractiblePeriodicSolutions_iff_exists_isCap
-    (hω.contMDiff_hamiltonianVectorField_uncurry (by simp) hH)
-    (hu.right_mem_periodicSolutions hω hH hHper hJ hJper hJt)).2
-      (hu.exists_isCap_right hω hH hHper hJ hJper hJt)
 
 /-- The loops through which a broken trajectory passes are contractible one-periodic orbits. -/
 theorem IsBrokenFloerTrajectory.mem_contractiblePeriodicSolutions {k : ℕ}
@@ -457,7 +442,7 @@ theorem floerBrokenTrajectorySpaceComp_mem_floerBrokenTrajectorySpaceBoundary
   obtain ⟨-, s, hs⟩ := hw ⟨i, h.1.trans hi.1, hi.2⟩
   obtain ⟨-, j, s', hs'⟩ := hp ⟨i, hi⟩
   rw [coe_floerBrokenTrajectorySpaceComp_apply,
-    levelSplitHomeomorph_symm_apply_of_lt _ _ _ _ hi.1] at hs
+    concatLevelRecords_of_lt _ _ _ hi.1] at hs
   -- On the level `c i` the composite is a translate of a component of its first factor, which ends
   -- at an orbit of action at least that of `q`.
   have h₁ := mem_floerTrajectorySpace.1
@@ -553,11 +538,11 @@ theorem isSeqCompact_floerBrokenTrajectorySpace :
   obtain ⟨ψ, hψ, a, ha, hlima⟩ := exists_subseq_tendsto_mem_floerBrokenTrajectorySpace hω hωe hH
     hHper hJ hJper hJt hJ₀ hc hnd hw₁
   obtain ⟨b, hb, θ, hθ, hlimb⟩ := ih q hq h.2 fun n ↦ hw₂ (ψ n)
-  refine ⟨_, levelSplitHomeomorph_symm_mem_floerBrokenTrajectorySpace (p := (a, b)) (hc q hq) h ha
-    hb, φ ∘ ψ ∘ θ, hφ.comp (hψ.comp hθ), ?_⟩
-  exact (((levelSplitHomeomorph h.1.le h.2.le (hc q hq)).symm.continuous.tendsto (a, b)).comp
+  refine ⟨_, concatLevelRecords_mem_floerBrokenTrajectorySpace (hc q hq) h ha hb,
+    φ ∘ ψ ∘ θ, hφ.comp (hψ.comp hθ), ?_⟩
+  exact (((continuous_concatLevelRecords (hc q hq)).tendsto (a, b)).comp
     ((hlima.comp hθ.tendsto_atTop).prodMk_nhds hlimb)).congr fun n ↦
-      (levelSplitHomeomorph h.1.le h.2.le (hc q hq)).symm_apply_apply _
+      concatLevelRecords_levelSplitHomeomorph h.1.le h.2.le (hc q hq) _
 
 variable [Countable ι]
 
@@ -614,7 +599,7 @@ theorem floerBrokenTrajectorySpaceBoundary_eq_iUnion :
       hωe hH hHper hJ hJper hJt hJ₀ hc w.property).resolve_left hw
     exact mem_iUnion₂.2 ⟨⟨q, hq⟩, h,
       ⟨⟨_, floerTrajectoryRecords_subset_floerBrokenTrajectorySpace h₁⟩, ⟨_, h₂⟩⟩,
-      Subtype.ext ((levelSplitHomeomorph h.1.le h.2.le (hc q hq)).symm_apply_apply w.val)⟩
+      Subtype.ext (concatLevelRecords_levelSplitHomeomorph h.1.le h.2.le (hc q hq) w.val)⟩
   · exact floerBrokenTrajectorySpaceComp_mem_floerBrokenTrajectorySpaceBoundary hω hωe hH hHper hJ
       hJper hJt hJ₀ _ h (hsep q q.property x₀ (ends_of_mem_floerBrokenTrajectorySpace hω hωe hH
         hHper hJ hJper hJt hJ₀ p.1.property).1 h.2) p
