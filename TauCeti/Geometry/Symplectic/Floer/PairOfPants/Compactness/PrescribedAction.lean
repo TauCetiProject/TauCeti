@@ -43,9 +43,12 @@ with `s → ∞` at the puncture.
 
 * `TauCeti.SymplecticForm.floerPairsOfPants`: the Floer pairs of pants with values in a set, with
   bounded energy and with prescribed limits of the action at the ends.
+* `TauCeti.SymplecticForm.floerPairsOfPantsInCharts`: the same with the ends read in given charts.
 
 ## Main results
 
+* `TauCeti.SymplecticForm.floerPairsOfPantsInCharts_congr`: the solutions only depend on the data
+  on `S`.
 * `TauCeti.SymplecticForm.mem_floerPairsOfPants_congr`: membership only depends on the values on
   `S`.
 * `TauCeti.SymplecticForm.floerPairsOfPants_mono`: the set of Floer pairs of pants is monotone in
@@ -106,6 +109,69 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V}
 
+/-- **Floer pairs of pants with prescribed actions, read in given end charts.** For charts `φ_r` of
+the ends of `S = ℂ ∖ {0, 1}`, this is the set of maps `u` of class `C¹` on `S`, with values in `B`,
+that solve the Floer equation `(du - X_K)^{0,1} = 0` for `J(z, u)`, with energy at most `E`, whose
+loops `t ↦ u(φ_r(s, t))` have actions tending to `a_r` as `s → ∞`, for the end Hamiltonian `H'_r`
+(`TauCeti.Floer.positiveEndHamiltonian`). The charts enter only through the actions at the ends. For
+the positive end charts this is `TauCeti.SymplecticForm.floerPairsOfPants`. -/
+def floerPairsOfPantsInCharts (ω : SymplecticForm V) (φ : Puncture → ℝ × ℝ → ℝ × ℝ)
+    (K : ℂ → V → ℂ →L[ℝ] ℝ) (J : ℝ × ℝ → V → AlmostComplexStructure V) (H : Puncture → ℝ → V → ℝ)
+    (B : Set V) (E : ℝ) (a : Puncture → ℝ) : Set (ℝ × ℝ → V) :=
+  {u | ContDiffOn ℝ 1 u thricePuncturedSphereReal ∧ MapsTo u thricePuncturedSphereReal B ∧
+    (∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
+    ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤ ENNReal.ofReal E ∧
+    ∀ r, Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H r)
+      (fun t ↦ (u ∘ φ r) (s, t))) atTop (𝓝 (a r))}
+
+/-- Membership in the set of Floer pairs of pants with prescribed actions, read in given end
+charts. -/
+theorem mem_floerPairsOfPantsInCharts {φ : Puncture → ℝ × ℝ → ℝ × ℝ} {E : ℝ} {a : Puncture → ℝ}
+    {u : ℝ × ℝ → V} :
+    u ∈ ω.floerPairsOfPantsInCharts φ K J H B E a ↔
+      ContDiffOn ℝ 1 u thricePuncturedSphereReal ∧ MapsTo u thricePuncturedSphereReal B ∧
+      (∀ z ∈ thricePuncturedSphereReal,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+          (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
+      ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤ ENNReal.ofReal E ∧
+      ∀ r, Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H r)
+        (fun t ↦ (u ∘ φ r) (s, t))) atTop (𝓝 (a r)) :=
+  Iff.rfl
+
+/-- The set of Floer pairs of pants with prescribed actions only depends on the perturbation and the
+almost complex structures on `S = ℂ ∖ {0, 1}`, not on their values at the two punctures, and on the
+almost complex structures only at the points of the target set `B`. -/
+theorem floerPairsOfPantsInCharts_congr {φ : Puncture → ℝ × ℝ → ℝ × ℝ} {E : ℝ} {a : Puncture → ℝ}
+    {K' : ℂ → V → ℂ →L[ℝ] ℝ} {J' : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hK : ∀ w, w ≠ 0 → w ≠ 1 → K w = K' w)
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, EqOn (J z) (J' z) B) :
+    ω.floerPairsOfPantsInCharts φ K J H B E a = ω.floerPairsOfPantsInCharts φ K' J' H B E a := by
+  have hKv {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (v : ℂ) :
+      (fun x ↦ K (Complex.equivRealProdCLM.symm z) x v) =
+        fun x ↦ K' (Complex.equivRealProdCLM.symm z) x v := by
+    rw [hK _ (mem_thricePuncturedSphereReal_iff.1 hz).1 (mem_thricePuncturedSphereReal_iff.1 hz).2]
+  ext u
+  rw [mem_floerPairsOfPantsInCharts, mem_floerPairsOfPantsInCharts,
+    setLIntegral_congr_fun isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦
+      congrArg ENNReal.ofReal (ω.floerEnergyDensity_congr_perturbation u
+        (Ks' := fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
+        (Kt' := fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (hKv hz 1) (hKv hz Complex.I))]
+  refine and_congr_right' (and_congr_right fun huB ↦ and_congr_left'
+    (forall₂_congr fun z hz ↦ ?_))
+  rw [hJ z hz (huB hz), ω.perturbedFDeriv_congr u
+    (Ks' := fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt' := fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (hKv hz 1) (hKv hz Complex.I)]
+
 /-- **Floer pairs of pants with prescribed actions at the ends.** For a perturbation `K` and almost
 complex structures `J(z, x)` on the pair of pants `S = ℂ ∖ {0, 1}`, in the real coordinates
 `ℝ × ℝ ≃ ℂ`, a set `B ⊆ V`, a bound `E` and real numbers `a_r`, this is the set of maps `u` of class
@@ -116,19 +182,17 @@ have actions tending to `a_r`, for the end Hamiltonian `H'_r`
 `TauCeti.SymplecticForm.exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants`
 the `a_r` are the actions of the asymptotic orbits when these are nondegenerate. The values of `u`
 at the two punctures are not restricted. -/
-def floerPairsOfPants (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ] ℝ)
+noncomputable def floerPairsOfPants (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ] ℝ)
     (J : ℝ × ℝ → V → AlmostComplexStructure V) (H : Puncture → ℝ → V → ℝ) (B : Set V) (E : ℝ)
     (a : Puncture → ℝ) : Set (ℝ × ℝ → V) :=
-  {u | ContDiffOn ℝ 1 u thricePuncturedSphereReal ∧ MapsTo u thricePuncturedSphereReal B ∧
-    (∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
-    ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤ ENNReal.ofReal E ∧
-    ∀ r, Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H r)
-      (fun t ↦ (u ∘ positiveEndChart r) (s, t))) atTop (𝓝 (a r))}
+  ω.floerPairsOfPantsInCharts positiveEndChart K J H B E a
+
+/-- Read in the positive end charts, the Floer pairs of pants with prescribed actions are those of
+`TauCeti.SymplecticForm.floerPairsOfPants`. -/
+@[simp]
+theorem floerPairsOfPantsInCharts_positiveEndChart {E : ℝ} {a : Puncture → ℝ} :
+    ω.floerPairsOfPantsInCharts positiveEndChart K J H B E a = ω.floerPairsOfPants K J H B E a :=
+  (rfl)
 
 /-- Membership in the set of Floer pairs of pants with prescribed actions at the ends. -/
 theorem mem_floerPairsOfPants {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V} :
