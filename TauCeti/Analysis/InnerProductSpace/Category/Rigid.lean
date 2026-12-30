@@ -39,7 +39,7 @@ The canonical comparison `Y* ⊗ X* ≅ (X ⊗ Y)*` sends `ψ ⊗ φ` to the fun
   `StrongDual.tensor_evaluation_hom_tmul`: arrows into `X*` from their composites with
   the cap, and the cap of a tensor product.
 * `TauCeti.FDHilbertCat.dagger_coevaluation_hom_tmul`,
-  `OrthonormalBasis.dagger_evaluation_hom_apply_one_eq_sum`: their daggers.
+  `OrthonormalBasis.dagger_evaluation_hom_apply_one_eq_sum`: the daggers of the cup and the cap.
 * `TauCeti.FDHilbertCat.coevaluation_comp_whiskerRight_comp_dagger_coevaluation`,
   `TauCeti.FDHilbertCat.dagger_evaluation_comp_whiskerLeft_comp_evaluation`: closing an endomorphism
   on either side gives its trace.
@@ -166,13 +166,20 @@ theorem hom_apply_apply_of_whiskerRight_evaluation {Z : FDHilbertCat.{u, u} 𝕜
   rw [ExactPairing.tensor_evaluation_eq_comp]
   simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, whiskerLeft_hom,
     whiskerRight_hom, associator_hom_hom, associator_inv_hom, leftUnitor_hom_hom]
-  -- The associators, the evaluation of `X` and the left unitor send the vector to `ψ ⊗ (φ x • y)`.
-  -- Their simp lemmas do not apply, because the carriers of `X ⊗ Y` and `dual Y ⊗ dual X` have to
-  -- be unfolded to tensor products.
-  refine (StrongDual.evaluation_hom_tmul (X := Y) ψ
-    (((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) (φ ⊗ₜ x) • y)).trans ?_
-  rw [map_smul, smul_eq_mul]
-  exact congrArg (· * ψ y) (StrongDual.evaluation_hom_tmul φ x)
+  -- The same composite on plain tensor products, where the simp lemmas for pure tensors apply.
+  have h {A B E F : Type u} [NormedAddCommGroup A] [InnerProductSpace 𝕜 A]
+      [NormedAddCommGroup B] [InnerProductSpace 𝕜 B] [NormedAddCommGroup E]
+      [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+      (a : A ⊗[𝕜] E →L[𝕜] 𝕜) (b : B ⊗[𝕜] F →L[𝕜] 𝕜) (ψ : B) (φ : A) (x : E) (y : F) :
+      ((((b ∘L (lidIsometry 𝕜 F : 𝕜 ⊗[𝕜] F →L[𝕜] F).lTensor B) ∘L (a.rTensor F).lTensor B) ∘L
+          ((assocIsometry 𝕜 A E F).symm : A ⊗[𝕜] (E ⊗[𝕜] F) →L[𝕜] _).lTensor B) ∘L
+            (assocIsometry 𝕜 B A (E ⊗[𝕜] F) : (B ⊗[𝕜] A) ⊗[𝕜] (E ⊗[𝕜] F) →L[𝕜] _))
+        ((ψ ⊗ₜ φ) ⊗ₜ (x ⊗ₜ y)) = a (φ ⊗ₜ x) * b (ψ ⊗ₜ y) := by simp
+  -- This step only identifies carriers, as in `tensorObj_carrier` and `tensorUnit_carrier`: that of
+  -- `X ⊗ Y` is `X ⊗[𝕜] Y`, that of `dual Y ⊗ dual X` is `dual Y ⊗[𝕜] dual X`, that of `𝟙_` is `𝕜`.
+  exact (h ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜)
+    ((ε_ Y (dual Y)).hom : StrongDual 𝕜 Y ⊗[𝕜] Y →L[𝕜] 𝕜) ψ φ x y).trans
+    (congrArg₂ (· * ·) (StrongDual.evaluation_hom_tmul φ x) (StrongDual.evaluation_hom_tmul ψ y))
 
 /-- The dagger of the coevaluation is the flipped evaluation: it sends `x ⊗ φ` to `φ x`. -/
 @[simp↓] theorem dagger_coevaluation_hom_tmul (x : X) (φ : StrongDual 𝕜 X) :

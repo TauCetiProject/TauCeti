@@ -90,11 +90,12 @@ instance isUnitaryDualFunctor : IsUnitaryDualFunctor (FDHilbertCat.{u, u} 𝕜) 
       rightAdjointMate_hom, ObjectProperty.dagger_hom, HilbertCat.dagger_eq_adjoint]
     exact ContinuousLinearMap.adjoint_precomp _
   isUnitary_rightDualTensorIso_hom X Y := by
-    let ι := (HilbertCat.isFiniteDimensional.{u, u} 𝕜).ι
-    have h : IsUnitary (rightDualTensorIso X Y).symm.hom := (Functor.isUnitary_map_iff ι _).1
-      ((Iso.isUnitary_hom_iff_forall_inner (ι.mapIso (rightDualTensorIso X Y).symm)).2
-        inner_rightDualTensorIso_inv_hom)
-    rw [Iso.symm_hom, ← IsIso.Iso.inv_hom] at h
+    have h : IsUnitary (rightDualTensorIso X Y).inv := by
+      rw [← Functor.isUnitary_map_iff (HilbertCat.isFiniteDimensional.{u, u} 𝕜).ι, ← Iso.symm_hom,
+        ← Functor.mapIso_hom, Iso.isUnitary_hom_iff_forall_inner, Functor.mapIso_hom,
+        Iso.symm_hom, ObjectProperty.ι_map]
+      exact inner_rightDualTensorIso_inv_hom
+    rw [← IsIso.Iso.inv_hom] at h
     exact (isUnitary_inv_iff _).1 h
 
 /-! ### The induced pivotal structure -/
