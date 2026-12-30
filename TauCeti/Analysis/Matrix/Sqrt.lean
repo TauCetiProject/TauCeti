@@ -53,6 +53,12 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
 * `Matrix.PosSemidef.sqrt_mul_transpose_sqrt` — over the reals, the square root times its
   transpose recovers the matrix;
 * `Matrix.PosSemidef.range_toEuclideanLin_sqrt` — its Euclidean linear map has the same range;
+* `Matrix.PosSemidef.toEuclideanLin_sqrt_eq_zero_iff` and
+  `Matrix.PosSemidef.ker_toEuclideanLin_sqrt` — the kernel is unchanged as well;
+* `Matrix.PosSemidef.sqrt_mul_eq_zero_iff`, `Matrix.PosSemidef.mul_sqrt_eq_zero_iff` and
+  `Matrix.PosSemidef.sqrt_mul_mul_sqrt_eq_zero_iff` — the same zero products on either side;
+* `Matrix.inner_toEuclideanLin_add_toEuclideanCLM_sqrt` — a real quadratic form after an
+  affine change of variable;
 * `Matrix.sqrt_diagonal_ofReal` — the square root of a diagonal matrix with nonnegative real
   entries is computed entry by entry, with the real form `Matrix.sqrt_diagonal`;
 * `Matrix.inv_sqrt_smul_one` — the inverse square root of a scalar matrix `c • 1` is
@@ -209,6 +215,56 @@ theorem PosSemidef.range_toEuclideanLin_sqrt [DecidableEq ι] {S : Matrix ι ι 
   · rw [← rank_eq_finrank_range_toEuclideanLin, ← rank_eq_finrank_range_toEuclideanLin,
       hS.rank_sqrt]
 
+namespace PosSemidef
+
+/-- A vector lies in the kernel of the square root of a positive-semidefinite matrix if and only if
+it lies in the kernel of the matrix itself. -/
+@[simp]
+theorem toEuclideanLin_sqrt_eq_zero_iff [DecidableEq ι] {C : Matrix ι ι 𝕜} (hC : C.PosSemidef)
+    (v : EuclideanSpace 𝕜 ι) :
+    (CFC.sqrt C).toEuclideanLin v = 0 ↔ C.toEuclideanLin v = 0 := by
+  have hK := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg C)).isHermitian.eq
+  have h := (Matrix.conjTranspose_mul_self_mulVec_eq_zero (CFC.sqrt C) v).symm
+  rw [hK, CFC.sqrt_mul_sqrt_self C hC.nonneg] at h
+  simpa only [Matrix.toLpLin_apply, WithLp.toLp_eq_zero] using h
+
+/-- The Euclidean linear map of a positive-semidefinite matrix and that of its square root have the
+same kernel. -/
+@[simp]
+theorem ker_toEuclideanLin_sqrt [DecidableEq ι] {C : Matrix ι ι 𝕜} (hC : C.PosSemidef) :
+    LinearMap.ker (CFC.sqrt C).toEuclideanLin = LinearMap.ker C.toEuclideanLin := by
+  ext v
+  exact hC.toEuclideanLin_sqrt_eq_zero_iff v
+
+open scoped Classical in
+/-- For positive-semidefinite `C` and any matrix `X`, `CFC.sqrt C * X = 0` if and only if
+`C * X = 0`. -/
+theorem sqrt_mul_eq_zero_iff {κ : Type*} {C : Matrix ι ι 𝕜} (hC : C.PosSemidef)
+    (X : Matrix ι κ 𝕜) :
+    CFC.sqrt C * X = 0 ↔ C * X = 0 := by
+  have hK := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg C)).isHermitian.eq
+  simpa only [hK, CFC.sqrt_mul_sqrt_self C hC.nonneg] using
+    (Matrix.conjTranspose_mul_self_mul_eq_zero (CFC.sqrt C) X).symm
+
+open scoped Classical in
+/-- For positive-semidefinite `C` and any matrix `X`, `X * CFC.sqrt C = 0` if and only if
+`X * C = 0`. -/
+theorem mul_sqrt_eq_zero_iff {κ : Type*} {C : Matrix ι ι 𝕜} (hC : C.PosSemidef)
+    (X : Matrix κ ι 𝕜) :
+    X * CFC.sqrt C = 0 ↔ X * C = 0 := by
+  have hK := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg C)).isHermitian.eq
+  simpa only [hK, CFC.sqrt_mul_sqrt_self C hC.nonneg] using
+    (Matrix.mul_conjTranspose_mul_self_eq_zero (CFC.sqrt C) X).symm
+
+open scoped Classical in
+/-- Sandwiching any matrix `M` between copies of `CFC.sqrt C` vanishes if and only if sandwiching
+`M` between copies of `C` vanishes, for positive-semidefinite `C`. -/
+theorem sqrt_mul_mul_sqrt_eq_zero_iff {C : Matrix ι ι 𝕜} (hC : C.PosSemidef) (M : Matrix ι ι 𝕜) :
+    CFC.sqrt C * M * CFC.sqrt C = 0 ↔ C * M * C = 0 := by
+  rw [Matrix.mul_assoc, hC.sqrt_mul_eq_zero_iff, ← Matrix.mul_assoc, hC.mul_sqrt_eq_zero_iff]
+
+end PosSemidef
+
 open scoped Classical in
 /-- Sandwiching a Hermitian matrix between two copies of a square root gives a Hermitian
 matrix. -/
@@ -234,6 +290,30 @@ theorem inner_toEuclideanCLM_sqrt_toEuclideanLin [DecidableEq ι] (S Θ : Matrix
       ⟪x, (CFC.sqrt S * Θ * CFC.sqrt S).toEuclideanLin x⟫_𝕜 := by
   simp only [← ContinuousLinearMap.coe_coe, coe_toEuclideanCLM_eq_toEuclideanLin,
     inner_toEuclideanLin_toEuclideanLin, (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).1.eq]
+
+open scoped RealInnerProductSpace in
+/-- Pulling back an arbitrary real quadratic form along `z ↦ μ + √C z`. The linear
+term involves only the symmetric part of the matrix. -/
+theorem inner_toEuclideanLin_add_toEuclideanCLM_sqrt [DecidableEq ι] (C A : Matrix ι ι ℝ)
+    (μ z : EuclideanSpace ℝ ι) :
+    ⟪μ + toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt C) z,
+        A.toEuclideanLin (μ + toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt C) z)⟫ =
+      ⟪μ, A.toEuclideanLin μ⟫ +
+        (⟪z, (CFC.sqrt C * A * CFC.sqrt C).toEuclideanLin z⟫ +
+          ⟪(CFC.sqrt C * (A + Aᴴ)).toEuclideanLin μ, z⟫) := by
+  have hs := isSymmetric_toEuclideanLin_iff.mpr
+    (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg C)).isHermitian
+  have hc : ⟪μ, A.toEuclideanLin ((CFC.sqrt C).toEuclideanLin z)⟫ =
+      ⟪(CFC.sqrt C).toEuclideanLin (Aᴴ.toEuclideanLin μ), z⟫ := by
+    rw [← LinearMap.adjoint_inner_left, ← toEuclideanLin_conjTranspose_eq_adjoint, hs]
+  have hc' : ⟪(CFC.sqrt C).toEuclideanLin z, A.toEuclideanLin μ⟫ =
+      ⟪(CFC.sqrt C).toEuclideanLin (A.toEuclideanLin μ), z⟫ := by
+    rw [hs, real_inner_comm]
+  rw [map_add, inner_add_left, inner_add_right, inner_add_right,
+    inner_toEuclideanCLM_sqrt_toEuclideanLin, toEuclideanCLM_apply, hc, hc',
+    toLpLin_mul_same 2 (CFC.sqrt C) (A + Aᴴ), LinearMap.comp_apply,
+    map_add, LinearMap.add_apply, map_add, inner_add_left]
+  ring
 
 /-- The squared length of the `i`th column of the square root `CFC.sqrt S`, as an operator on
 `EuclideanSpace 𝕜 ι`, is the `i`th diagonal entry of `CFC.sqrt S * CFC.sqrt S`; this is `S i i`
