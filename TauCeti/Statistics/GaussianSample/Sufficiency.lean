@@ -10,7 +10,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Statistics.Completeness.Basic
 public import TauCeti.Statistics.Sufficiency.Basic
 
-import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.Statistics.ExponentialFamily.Completeness
@@ -29,15 +28,12 @@ Positive-variance laws belong to the two-parameter Gaussian natural exponential 
 `TauCeti.Statistics.ExponentialFamily.Gaussian`, which gives sufficiency and completeness on the
 open half-plane `{p | p.snd < 0}`. For samples of size at least two, positive-variance
 laws assign probability zero to the boundary `(∑ i, x i) ^ 2 = n * ∑ i, x i ^ 2` where all
-coordinates coincide (`TauCeti.measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero`), so overriding the
-exponential-family disintegration kernel on that boundary by the deterministic constant sample
-extends sufficiency to zero-variance laws as well.
+coordinates coincide (`MeasureTheory.Measure.measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero`), so
+overriding the exponential-family disintegration kernel on that boundary by the deterministic
+constant sample extends sufficiency to zero-variance laws as well.
 
 ## Main results
 
-* `TauCeti.measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero`: the Cauchy–Schwarz equality event
-  `(∑ k, x k) ^ 2 = Fintype.card ι * ∑ k, x k ^ 2` is null under a product of at least two σ-finite
-  real measures, one of which has null singletons.
 * `TauCeti.isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal`: sufficiency of
   `(∑ i, x i, ∑ i, x i ^ 2)` for every family of i.i.d. Gaussian laws.
 * `TauCeti.isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal`: completeness of
@@ -65,23 +61,6 @@ open scoped NNReal
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
-
-/-- For at least two σ-finite real measures, one of which has null singletons, the Cauchy–Schwarz
-equality event `(∑ k, x k) ^ 2 = Fintype.card ι * ∑ k, x k ^ 2` (where all coordinates coincide)
-has product measure zero. -/
-theorem measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero [Nontrivial ι]
-    (μ : ι → Measure ℝ) [∀ i, SigmaFinite (μ i)] (i : ι) [NullSingletonClass (μ i)] :
-    Measure.pi μ
-      {x : ι → ℝ | (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2} = 0 := by
-  obtain ⟨a, ha⟩ := exists_ne i
-  refine measure_mono_null (fun x (hEq : (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2) ↦
-    ?_) (ae_iff.mp (Measure.ae_eval_ne_eval μ ha))
-  have hall := Multiset.eq_of_sq_sum_eq_card_mul_sum_sq (Finset.univ.val.map x) (by
-    rw [Multiset.card_map, Multiset.map_map]
-    simpa only [Finset.sum_eq_multiset_sum, ← Finset.card_univ, Finset.card_def,
-      Function.comp_def] using hEq)
-  exact not_not.mpr (hall (x a) (Multiset.mem_map_of_mem x (Finset.mem_univ a))
-    (x i) (Multiset.mem_map_of_mem x (Finset.mem_univ i)))
 
 /-- The canonical statistic `(∑ i, x i, ∑ i, x i ^ 2)` is sufficient for every family of i.i.d.
 Gaussian laws on `ι → ℝ`, including laws of variance zero. -/
@@ -122,7 +101,7 @@ theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal {Θ : Type*} (m 
       nullSingletonClass_gaussianReal hvpos.ne'
     have hnull : ((Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T) B = 0 := by
       rw [Measure.map_apply hT hB]
-      exact measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero _ (Classical.arbitrary ι)
+      exact Measure.measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero _ (Classical.arbitrary ι)
     have hae : K =ᵐ[(Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T] K₀ := by
       filter_upwards [compl_mem_ae_iff.mpr hnull] with q hq
       rw [Kernel.piecewise_apply, ite_eq_right hq]

@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
-import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Probability.IdentDistribIndep
-import TauCeti.MeasureTheory.Measure.PiWithDensity
-import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.ProductMeasure.Prod
@@ -345,25 +343,16 @@ theorem ae_injective_infinitePi {ι β : Type*} [Countable ι] [MeasurableSpace 
     fun i ↦ (measurable_pi_apply i).aemeasurable
 
 /-- A finite product sample of σ-finite measures with null singletons has pairwise distinct
-coordinates almost everywhere. Each factor is equivalent to a probability measure with null
-singletons, so this reduces to `TauCeti.Probability.ae_injective_infinitePi`. -/
+coordinates almost everywhere. That two given coordinates differ, which needs null singletons for
+only one of the two measures, is `MeasureTheory.Measure.ae_eval_ne_eval`. -/
 theorem ae_injective_pi {ι β : Type*} [Fintype ι] [MeasurableSpace β] [MeasurableEq β]
     (P : ι → Measure β) [∀ i, SigmaFinite (P i)] [∀ i, NullSingletonClass (P i)] :
     ∀ᵐ x ∂Measure.pi P, Function.Injective x := by
-  by_cases h0 : ∃ i, P i = 0
-  · obtain ⟨i, hi⟩ := h0
-    have : Measure.pi P = 0 := by
-      rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
-      exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
-    simp [this]
-  simp only [not_exists] at h0
-  have (i : ι) : NeZero (P i) := ⟨h0 i⟩
-  have (i : ι) : NullSingletonClass (P i).toFinite :=
-    .of_absolutelyContinuous (toFinite_absolutelyContinuous (P i))
-  have h : ∀ᵐ x ∂Measure.pi fun i ↦ (P i).toFinite, Function.Injective x := by
-    simpa only [Measure.infinitePi_eq_pi] using ae_injective_infinitePi fun i ↦ (P i).toFinite
-  exact h.filter_mono
-    (Measure.AbsolutelyContinuous.pi fun i ↦ absolutelyContinuous_toFinite (P i)).ae_le
+  simp only [Function.injective_iff_pairwise_ne, Pairwise]
+  refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ ?_
+  by_cases hij : i = j
+  · exact .of_forall fun _ h ↦ (h hij).elim
+  · exact (Measure.ae_eval_ne_eval P hij).mono fun _ h _ ↦ h
 
 section ProdInfinitePi
 
