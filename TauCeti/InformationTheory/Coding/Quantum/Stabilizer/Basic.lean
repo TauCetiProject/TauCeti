@@ -12,8 +12,6 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.InformationTheory.Coding.Quantum.Pauli
 public import TauCeti.RepresentationTheory.OfGL
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Finsupp.Basic
 import Mathlib.Algebra.Group.Subgroup.Lattice
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -21,7 +19,6 @@ import Mathlib.LinearAlgebra.Matrix.Action
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.SetTheory.Cardinal.Finite
-import TauCeti.Data.ZMod.Two
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.OfGL.Invariants
 import TauCeti.RepresentationTheory.Stabilizer
@@ -49,7 +46,6 @@ and hence trace `0`). This yields the dimension formula
 
 ## Main definitions
 
-* `TauCeti.pauliHermUnit`: the Hermitian Pauli involution `i ^ (a ⬝ᵥ b) X(a) Z(b)` as a unit.
 * `Subgroup.IsStabilizerGroup`: the predicate that a subgroup of invertible operators is a
   stabilizer group.
 * `Subgroup.stabilizerCode`: the subspace of vectors fixed by every element of `G`.
@@ -63,10 +59,14 @@ and hence trace `0`). This yields the dimension formula
 * `Subgroup.IsStabilizerGroup.commute`: every stabilizer group is commutative.
 * `Subgroup.IsStabilizerGroup.pauliLabelEmbedding`,
   `Subgroup.IsStabilizerGroup.exists_eq_smul_pauliOp_pauliLabelEmbedding`,
+  `Subgroup.IsStabilizerGroup.pauliLabelEmbedding_eq_iff`,
+  `Subgroup.IsStabilizerGroup.pauliLabelEmbedding_one`,
+  `Subgroup.IsStabilizerGroup.pauliLabelEmbedding_mul`,
   `Subgroup.IsStabilizerGroup.eq_of_eq_smul_pauliOp`, `Subgroup.IsStabilizerGroup.finite`:
   elements of a stabilizer group are determined by their Pauli labels, so `G` is finite.
-* `Subgroup.IsStabilizerGroup.isStarProjection_stabilizerProj`: `G.stabilizerProj` is the
-  orthogonal projection onto `G.stabilizerCode`.
+* `Subgroup.IsStabilizerGroup.isStarProjection_stabilizerProj`: `G.stabilizerProj` is an
+  orthogonal projection (Hermitian and idempotent); its range is `G.stabilizerCode` by
+  `Subgroup.range_mulVecLin_stabilizerProj`.
 * `Subgroup.IsStabilizerGroup.finrank_stabilizerCode_mul_natCard`:
   `dim (G.stabilizerCode) * Nat.card G = 2 ^ Fintype.card ι`.
 
@@ -80,37 +80,6 @@ and hence trace `0`). This yields the dimension formula
 public section
 
 open Matrix Module
-
-namespace TauCeti
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The Hermitian Pauli involution `i ^ (a ⬝ᵥ b) X(a) Z(b)` as an invertible operator. -/
-noncomputable def pauliHermUnit (a b : ι → ZMod 2) :
-    (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ :=
-  Units.mkOfMulEqOne (Complex.I ^ (a ⬝ᵥ b).val • pauliOp a b)
-    (Complex.I ^ (a ⬝ᵥ b).val • pauliOp a b) (I_pow_smul_pauliOp_mul_self a b)
-
-/-- The underlying matrix of `TauCeti.pauliHermUnit a b` is `i ^ (a ⬝ᵥ b) X(a) Z(b)`. -/
-@[simp]
-theorem coe_pauliHermUnit (a b : ι → ZMod 2) :
-    (pauliHermUnit a b : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) =
-      Complex.I ^ (a ⬝ᵥ b).val • pauliOp a b :=
-  (rfl)
-
-/-- Every `TauCeti.pauliHermUnit` squares to `1`. -/
-@[simp]
-theorem pauliHermUnit_mul_self (a b : ι → ZMod 2) :
-    pauliHermUnit a b * pauliHermUnit a b = 1 :=
-  Units.ext (I_pow_smul_pauliOp_mul_self a b)
-
-/-- The inverse of `TauCeti.pauliHermUnit` is itself. -/
-@[simp]
-theorem pauliHermUnit_inv (a b : ι → ZMod 2) :
-    (pauliHermUnit a b)⁻¹ = pauliHermUnit a b :=
-  inv_eq_of_mul_eq_one_right (pauliHermUnit_mul_self a b)
-
-end TauCeti
 
 namespace Subgroup
 
@@ -216,7 +185,7 @@ theorem IsStabilizerGroup.eq_one_of_eq_smul_one (hG : G.IsStabilizerGroup)
     exact hG.2 (hneg ▸ hg)
 
 /-- If `c • 1` belongs to a stabilizer group, then `c = 1`. -/
-theorem IsStabilizerGroup.smul_one_eq_one (hG : G.IsStabilizerGroup)
+theorem IsStabilizerGroup.scalar_eq_one_of_eq_smul_one (hG : G.IsStabilizerGroup)
     {g : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ} (hg : g ∈ G) {c : ℂ}
     (hc : (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = c • 1) : c = 1 := by
   have h1 := hG.eq_one_of_eq_smul_one hg hc
@@ -276,6 +245,39 @@ theorem IsStabilizerGroup.exists_eq_smul_pauliOp_pauliLabelEmbedding (hG : G.IsS
   ⟨((isStabilizerGroup_iff.mp hG).1 g.val g.property).choose,
     ((isStabilizerGroup_iff.mp hG).1 g.val g.property).choose_spec.2.choose_spec.choose_spec⟩
 
+/-- The Pauli label of an element of a stabilizer group is `(a, b)` if and only if it is a scalar
+multiple of `TauCeti.pauliOp a b`. -/
+theorem IsStabilizerGroup.pauliLabelEmbedding_eq_iff (hG : G.IsStabilizerGroup)
+    (g : G) {a b : ι → ZMod 2} :
+    hG.pauliLabelEmbedding g = (a, b) ↔
+      ∃ c : ℂ, (g.val : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = c • TauCeti.pauliOp a b := by
+  constructor
+  · intro h
+    simpa [h] using hG.exists_eq_smul_pauliOp_pauliLabelEmbedding g
+  · rintro ⟨c, hc⟩
+    obtain ⟨c', hc'⟩ := hG.exists_eq_smul_pauliOp_pauliLabelEmbedding g
+    have hne : c' ≠ 0 := left_ne_zero_of_smul (hc' ▸ g.val.ne_zero)
+    obtain ⟨-, ha, hb⟩ :=
+      (TauCeti.smul_pauliOp_eq_smul_pauliOp_iff hne).mp (hc'.symm.trans hc)
+    exact Prod.ext ha hb
+
+/-- The Pauli label of the identity element of a stabilizer group is `0`. -/
+@[simp]
+theorem IsStabilizerGroup.pauliLabelEmbedding_one (hG : G.IsStabilizerGroup) :
+    hG.pauliLabelEmbedding 1 = 0 :=
+  (hG.pauliLabelEmbedding_eq_iff 1).mpr ⟨1, by simp⟩
+
+/-- `Subgroup.IsStabilizerGroup.pauliLabelEmbedding` is additive under multiplication. -/
+theorem IsStabilizerGroup.pauliLabelEmbedding_mul (hG : G.IsStabilizerGroup) (g h : G) :
+    hG.pauliLabelEmbedding (g * h) =
+      hG.pauliLabelEmbedding g + hG.pauliLabelEmbedding h := by
+  obtain ⟨c, hc⟩ := hG.exists_eq_smul_pauliOp_pauliLabelEmbedding g
+  obtain ⟨d, hd⟩ := hG.exists_eq_smul_pauliOp_pauliLabelEmbedding h
+  refine (hG.pauliLabelEmbedding_eq_iff (g * h)).mpr
+    ⟨c * d * (-1 : ℂ) ^ ((hG.pauliLabelEmbedding g).2 ⬝ᵥ (hG.pauliLabelEmbedding h).1).val, ?_⟩
+  rw [Subgroup.coe_mul, Units.val_mul, hc, hd, smul_mul_smul_comm, TauCeti.pauliOp_mul_pauliOp,
+    smul_smul]
+
 /-- Every stabilizer group is finite: its elements inject into the finite set of Pauli labels. -/
 theorem IsStabilizerGroup.finite (hG : G.IsStabilizerGroup) : Finite G :=
   Finite.of_injective _ hG.pauliLabelEmbedding.injective
@@ -293,7 +295,7 @@ noncomputable def stabilizerCode (G : Subgroup (Matrix (ι → ZMod 2) (ι → Z
 theorem mem_stabilizerCode {ψ : (ι → ZMod 2) → ℂ} :
     ψ ∈ G.stabilizerCode ↔ ∀ g ∈ G, (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *ᵥ ψ = ψ := by
   rw [stabilizerCode, Representation.mem_invariants_ofGL, Subtype.forall]
-  rfl
+  simp only [Subgroup.subtype_apply]
 
 /-- The stabilizer code of the trivial subgroup is the whole state space. -/
 @[simp]
@@ -310,23 +312,32 @@ theorem stabilizerCode_antitone :
     (MonoidHom.id (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ)).invariants_comp_subtype_antitone hle
   simpa only [stabilizerCode, ← Representation.ofGL_comp, MonoidHom.id_comp] using h
 
+private theorem mem_mulActionStabilizer_iff {g : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ}
+    {ψ : (ι → ZMod 2) → ℂ} :
+    g ∈ MulAction.stabilizer (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ ψ ↔
+      (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *ᵥ ψ = ψ := by
+  rw [MulAction.mem_stabilizer_iff, Units.smul_def, Matrix.smul_eq_mulVec]
+
+private theorem mem_stabilizerCode_iff_le_mulActionStabilizer {ψ : (ι → ZMod 2) → ℂ} :
+    ψ ∈ G.stabilizerCode ↔
+      G ≤ MulAction.stabilizer (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ ψ := by
+  simp only [mem_stabilizerCode, le_iff_mem_imp_mem, mem_mulActionStabilizer_iff]
+
 /-- The stabilizer code of a generated subgroup consists of the vectors fixed by the
 generators. -/
 theorem mem_stabilizerCode_closure {s : Set (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ}
     {ψ : (ι → ZMod 2) → ℂ} :
     ψ ∈ (Subgroup.closure s).stabilizerCode ↔
       ∀ g ∈ s, (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *ᵥ ψ = ψ := by
-  rw [mem_stabilizerCode]
-  exact Subgroup.closure_le (MulAction.stabilizer (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ ψ)
+  rw [mem_stabilizerCode_iff_le_mulActionStabilizer, Subgroup.closure_le]
+  simp only [Set.subset_def, SetLike.mem_coe, mem_mulActionStabilizer_iff]
 
 /-- The stabilizer code of `G ⊔ H` is the intersection of the codes of `G` and `H`. -/
 @[simp]
 theorem stabilizerCode_sup (G H : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) :
     (G ⊔ H).stabilizerCode = G.stabilizerCode ⊓ H.stabilizerCode := by
   ext ψ
-  simp only [Submodule.mem_inf, mem_stabilizerCode]
-  exact sup_le_iff (a := G) (b := H)
-    (c := MulAction.stabilizer (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ ψ)
+  simp only [Submodule.mem_inf, mem_stabilizerCode_iff_le_mulActionStabilizer, sup_le_iff]
 
 /-- A vector lies in the stabilizer code of `zpowers u` exactly when `u` fixes it. -/
 theorem mem_stabilizerCode_zpowers {u : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ}
@@ -396,7 +407,8 @@ theorem stabilizerProj_mul [Finite G] {g : (Matrix (ι → ZMod 2) (ι → ZMod 
   refine Matrix.mulVecLin_injective ?_
   rw [Matrix.mulVecLin_mul, mulVecLin_stabilizerProj_eq_averageMap,
     show (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ).mulVecLin =
-      (Representation.ofGL G.subtype) ⟨g, hg⟩ by rw [Representation.ofGL_apply]; rfl]
+      (Representation.ofGL G.subtype) ⟨g, hg⟩ by
+      rw [Representation.ofGL_apply, Matrix.toLin'_apply', Subgroup.subtype_apply]]
   exact (Representation.ofGL G.subtype).averageMap_comp_ρ ⟨g, hg⟩
 
 /-- For a finite subgroup, `G.stabilizerProj` is idempotent. -/
@@ -427,8 +439,8 @@ theorem IsStabilizerGroup.conjTranspose_stabilizerProj (hG : G.IsStabilizerGroup
   · simp
   · exact Finset.sum_congr rfl fun g _ ↦ hG.isHermitian g.property
 
-/-- For a stabilizer group, `G.stabilizerProj` is an orthogonal projection onto
-`G.stabilizerCode`. -/
+/-- For a stabilizer group, `G.stabilizerProj` is an orthogonal projection (Hermitian and
+idempotent); its range is `G.stabilizerCode` by `Subgroup.range_mulVecLin_stabilizerProj`. -/
 theorem IsStabilizerGroup.isStarProjection_stabilizerProj (hG : G.IsStabilizerGroup) :
     IsStarProjection G.stabilizerProj := by
   have : Finite G := hG.finite

@@ -55,6 +55,7 @@ character `p ↦ (-1) ^ p` of `ZMod 2`; their trace is the character of that rep
 ## Main definitions
 
 * `TauCeti.pauliOp a b`: the Pauli operator `X(a) Z(b)`.
+* `TauCeti.pauliHermUnit a b`: the Hermitian Pauli involution `i ^ (a ⬝ᵥ b) X(a) Z(b)` as a unit.
 * `TauCeti.symplecticForm`: the binary symplectic form on `(ι → ZMod 2) × (ι → ZMod 2)`.
 * `TauCeti.pauliBasis`: the Pauli operators as a basis of the operators.
 
@@ -67,11 +68,12 @@ character `p ↦ (-1) ^ p` of `ZMod 2`; their trace is the character of that rep
 * `TauCeti.conjTranspose_pauliOp`: `(X(a) Z(b))ᴴ = (-1) ^ (a ⬝ᵥ b) X(a) Z(b)`; so Pauli operators
   are unitary (`TauCeti.pauliOp_mem_unitaryGroup`), Hermitian exactly when `a ⬝ᵥ b = 0`
   (`TauCeti.isHermitian_pauliOp_iff`), and `i ^ (a ⬝ᵥ b) X(a) Z(b)` is a Hermitian involution
-  (`TauCeti.isHermitian_I_pow_smul_pauliOp`, `TauCeti.I_pow_smul_pauliOp_mul_self`).
+  (`TauCeti.isHermitian_I_pow_smul_pauliOp`, `TauCeti.I_pow_smul_pauliOp_mul_self`), packaged as the
+  unit `TauCeti.pauliHermUnit` (`TauCeti.pauliHermUnit_zero_zero`).
 * `TauCeti.nondegenerate_symplecticForm`: the binary symplectic form is nondegenerate.
-* `TauCeti.commute_pauliOp_iff`: `X(a) Z(b)` and `X(a') Z(b')` commute if and only if
-  `ω((a, b), (a', b')) = 0`, and `TauCeti.pauliOp_mul_pauliOp_eq_neg_iff`: they anticommute
-  otherwise.
+* `TauCeti.commute_pauliOp_iff`, `TauCeti.commute_pauliHermUnit_iff`: `X(a) Z(b)` and
+  `X(a') Z(b')` (or their Hermitian units) commute if and only if `ω((a, b), (a', b')) = 0`, and
+  `TauCeti.pauliOp_mul_pauliOp_eq_neg_iff`: they anticommute otherwise.
 * `TauCeti.trace_pauliOp`, `TauCeti.trace_conjTranspose_pauliOp_mul_pauliOp`: trace orthogonality,
   and `TauCeti.trace_conjTranspose_pauliOp_mul_sum`: it extracts the coefficients of a linear
   combination of Pauli operators.
@@ -256,6 +258,37 @@ theorem I_pow_smul_pauliOp_mul_self [DecidableEq ι] (a b : ι → ZMod 2) :
   rw [smul_mul_smul_comm, pauliOp_mul_self, smul_smul, I_pow_val_mul_self_mul_neg_one_pow_val,
     one_smul]
 
+/-- The Hermitian Pauli involution `i ^ (a ⬝ᵥ b) X(a) Z(b)` as an invertible operator. -/
+noncomputable def pauliHermUnit [DecidableEq ι] (a b : ι → ZMod 2) :
+    (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ :=
+  Units.mkOfMulEqOne (Complex.I ^ (a ⬝ᵥ b).val • pauliOp a b)
+    (Complex.I ^ (a ⬝ᵥ b).val • pauliOp a b) (I_pow_smul_pauliOp_mul_self a b)
+
+/-- The underlying matrix of `TauCeti.pauliHermUnit a b` is `i ^ (a ⬝ᵥ b) X(a) Z(b)`. -/
+@[simp]
+theorem coe_pauliHermUnit [DecidableEq ι] (a b : ι → ZMod 2) :
+    (pauliHermUnit a b : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) =
+      Complex.I ^ (a ⬝ᵥ b).val • pauliOp a b :=
+  (rfl)
+
+/-- Every `TauCeti.pauliHermUnit` squares to `1`. -/
+@[simp]
+theorem pauliHermUnit_mul_self [DecidableEq ι] (a b : ι → ZMod 2) :
+    pauliHermUnit a b * pauliHermUnit a b = 1 :=
+  Units.ext (I_pow_smul_pauliOp_mul_self a b)
+
+/-- The inverse of `TauCeti.pauliHermUnit` is itself. -/
+@[simp]
+theorem pauliHermUnit_inv [DecidableEq ι] (a b : ι → ZMod 2) :
+    (pauliHermUnit a b)⁻¹ = pauliHermUnit a b :=
+  inv_eq_of_mul_eq_one_right (pauliHermUnit_mul_self a b)
+
+/-- `TauCeti.pauliHermUnit 0 0` is the identity unit. -/
+@[simp]
+theorem pauliHermUnit_zero_zero [DecidableEq ι] :
+    pauliHermUnit (0 : ι → ZMod 2) 0 = 1 :=
+  Units.ext (by simp [coe_pauliHermUnit])
+
 /-! ### The symplectic form and commutation -/
 
 /-- The **binary symplectic form** on `(ι → ZMod 2) × (ι → ZMod 2)`:
@@ -319,6 +352,20 @@ theorem commute_pauliOp_iff [DecidableEq ι] (a b a' b' : ι → ZMod 2) :
   rw [Commute, SemiconjBy, pauliOp_mul_pauliOp_comm,
     (smul_left_injective ℂ (pauliOp_mul_pauliOp_ne_zero a' b' a b)).eq_iff' (one_smul ℂ _),
     neg_one_pow_val_eq_one_iff]
+
+/-- Two Hermitian Pauli units `TauCeti.pauliHermUnit a b` and `TauCeti.pauliHermUnit a' b'`
+commute if and only if the symplectic form vanishes on their labels. -/
+theorem commute_pauliHermUnit_iff [DecidableEq ι] (a b a' b' : ι → ZMod 2) :
+    Commute (pauliHermUnit a b) (pauliHermUnit a' b') ↔
+      symplecticForm (a, b) (a', b') = 0 := by
+  have h1 : Complex.I ^ (a ⬝ᵥ b).val ≠ 0 := pow_ne_zero _ Complex.I_ne_zero
+  have h2 : Complex.I ^ (a' ⬝ᵥ b').val ≠ 0 := pow_ne_zero _ Complex.I_ne_zero
+  have hcoe : Commute (pauliHermUnit a b) (pauliHermUnit a' b') ↔
+      Commute (pauliHermUnit a b : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)
+        (pauliHermUnit a' b' : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) :=
+    ⟨fun h ↦ h.map (Units.coeHom _), fun h ↦ Units.ext h⟩
+  rw [hcoe, coe_pauliHermUnit, coe_pauliHermUnit, Commute.smul_left_iff₀ h1,
+    Commute.smul_right_iff₀ h2, commute_pauliOp_iff]
 
 /-- Two Pauli operators `X(a) Z(b)` and `X(a') Z(b')` anticommute if and only if the symplectic
 form is `1` on their labels. Together with `TauCeti.commute_pauliOp_iff`, any two Pauli operators
