@@ -27,12 +27,15 @@ is `r → ∞`. This file defines `θ` and records its first properties.
 * `TauCeti.Floer.PSSPlane.contDiff_heightChart`: the height chart is smooth.
 * `TauCeti.Floer.PSSPlane.norm_symm_heightChart`: the point at height `r` has the norm
   `exp (2π r)`.
+* `TauCeti.Floer.PSSPlane.tendsto_heightChart_atBot`: the height chart tends to the pole `0` as
+  `r → -∞`, jointly with the angle.
 -/
 
 public section
 
 noncomputable section
 
+open Filter Topology
 open TauCeti.Complex (realChart contDiff_realChart)
 
 namespace TauCeti.Floer.PSSPlane
@@ -63,5 +66,20 @@ theorem norm_symm_heightChart (p : PSSPlane) (ζ : ℝ × ℝ) :
     ‖Complex.equivRealProdCLM.symm (p.heightChart ζ)‖ = Real.exp (2 * Real.pi * ζ.1) := by
   rw [heightChart_apply, norm_symm_realChart_cylindricalEndLift, ← mul_assoc p.endSign,
     endSign_mul_endSign, one_mul]
+
+/-- As the height `r` tends to `-∞`, the points `φ(ε r + i t)` of the height chart shrink to the
+pole `0`, jointly with the angular coordinate. -/
+theorem tendsto_heightChart_atBot (p : PSSPlane) (l : Filter ℝ) :
+    Tendsto p.heightChart (atBot ×ˢ l) (𝓝 0) := by
+  -- The norm of the point at height `r` is `exp (2π r)`, which tends to `0`.
+  have hnorm : Tendsto (fun z ↦ Complex.equivRealProdCLM.symm (p.heightChart z))
+      (atBot ×ˢ l) (𝓝 0) := by
+    refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
+    simp only [norm_symm_heightChart]
+    exact Real.tendsto_exp_atBot.comp
+      ((tendsto_id.const_mul_atBot (by positivity)).comp tendsto_fst)
+  have h := (Complex.equivRealProdCLM.continuous.tendsto 0).comp hnorm
+  rw [map_zero] at h
+  exact h.congr fun z ↦ Complex.equivRealProdCLM.apply_symm_apply _
 
 end TauCeti.Floer.PSSPlane

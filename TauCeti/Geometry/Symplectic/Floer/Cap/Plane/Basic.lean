@@ -167,21 +167,6 @@ theorem periodic_endLoopMap (p : PSSPlane) (u : ℝ × ℝ → X) (s : ℝ) :
   simpa only [endLoopMap_eq_comp_heightChart, Function.comp_apply, heightChart_apply] using
     p.periodic_comp_realChart_cylindricalEndLift u (p.endSign * s) t
 
-/-- As the height `s` tends to `-∞`, the points `φ(ε s + i t)` of the end lift shrink to the pole
-`0`, jointly with the angular coordinate. -/
-private theorem tendsto_heightChart_atBot (p : PSSPlane) (l : Filter ℝ) :
-    Tendsto p.heightChart (atBot ×ˢ l) (𝓝 0) := by
-  -- The norm of the point of the end lift is `exp (2π s)`, which tends to `0`.
-  have hnorm : Tendsto (fun z ↦ Complex.equivRealProdCLM.symm (p.heightChart z))
-      (atBot ×ˢ l) (𝓝 0) := by
-    refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
-    simp only [norm_symm_heightChart]
-    exact Real.tendsto_exp_atBot.comp
-      ((tendsto_id.const_mul_atBot (by positivity)).comp tendsto_fst)
-  have h := (Complex.equivRealProdCLM.continuous.tendsto 0).comp hnorm
-  rw [map_zero] at h
-  exact h.congr fun z ↦ Complex.equivRealProdCLM.apply_symm_apply _
-
 /-- **The end loops of a plane shrink to the image of the pole.** As the height `s` tends to
 `-∞`, the circles `φ(ε s + i t)` of the end lift shrink to `0`, so for a map `u` continuous at
 `0` the end loops converge to `u(0)`, jointly with the angular coordinate. -/
