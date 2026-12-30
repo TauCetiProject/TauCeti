@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Improper.Abscissa
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The abscissa of convergence as an exponential growth bound
@@ -168,16 +168,8 @@ theorem laplaceAbscissaOfConv_eq_expGrowthBound
     (hc : ¬ ∃ c : E, Tendsto (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) atTop (𝓝 c)) :
     laplaceAbscissaOfConv f = expGrowthBound fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u := by
   have hf : LocallyIntegrableOn f (Ici 0) := by
-    -- otherwise `f` is not integrable on `[0, t]` for large `t`, so `Φ` is eventually `0`
     by_contra hf
-    obtain ⟨b, hb0, hb⟩ : ∃ b, 0 ≤ b ∧ ¬ IntegrableOn f (Icc 0 b) := by
-      by_contra! h
-      exact hf (locallyIntegrableOn_Ici_of_integrableOn_Icc h)
-    refine hc ⟨0, tendsto_const_nhds.congr' ?_⟩
-    filter_upwards [eventually_ge_atTop b] with t ht
-    refine (intervalIntegral.integral_undef fun hi ↦ hb ?_).symm
-    exact ((intervalIntegrable_iff_integrableOn_Icc_of_le (hb0.trans ht)).mp hi).mono_set
-      (Icc_subset_Icc_right ht)
+    exact hc ⟨0, tendsto_intervalIntegral_zero_of_not_locallyIntegrableOn_Ici hf⟩
   have hle := laplaceAbscissaOfConv_le_expGrowthBound_sub hf 0
   simp only [sub_zero] at hle
   refine hle.antisymm (EReal.le_of_forall_lt_iff_le.mp fun z hz ↦ ?_)
