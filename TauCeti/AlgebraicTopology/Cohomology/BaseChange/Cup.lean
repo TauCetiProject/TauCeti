@@ -234,7 +234,7 @@ theorem singularCohomologyRingCoefficientHom_singularCohomologyAlgHom {X Y : Top
 
 variable {S K : Type w} [CommRing S] [CommRing K]
 
-/-- Changing coefficients by the identity ring homomorphism fixes every singular cohomology class. -/
+/-- The identity coefficient change fixes each singular cohomology class. -/
 @[simp]
 theorem singularCohomologyRingCoefficientMap_id (n : ℕ)
     (a : X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R)) n) :
@@ -279,7 +279,8 @@ theorem singularCohomologyRingCoefficientHom_id :
 /-- Composition of changes of coefficients on the graded cohomology ring. -/
 theorem singularCohomologyRingCoefficientHom_comp (f : R →+* S) (g : S →+* K) :
     X.singularCohomologyRingCoefficientHom (g.comp f) =
-      (X.singularCohomologyRingCoefficientHom g).comp (X.singularCohomologyRingCoefficientHom f) := by
+      (X.singularCohomologyRingCoefficientHom g).comp
+        (X.singularCohomologyRingCoefficientHom f) := by
   apply RingHom.ext
   intro x
   apply DirectSum.ext
