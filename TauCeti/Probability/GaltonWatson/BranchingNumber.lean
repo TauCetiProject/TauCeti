@@ -59,7 +59,7 @@ For the growth of the generations, `br T ≤ liminf |T_n| ^ (1 / n)` holds for e
   `p_c(T) = 1 / m` and `θ_T(p) > 0` whenever `p m > 1`.
 * `MeasureTheory.Measure.ae_forall_percolationProb_eq_zero_iff_le_criticalProb`: if `ν ≠ δ₁`, then
   almost surely `θ_T(p) = 0` exactly when `p ≤ p_c(T)`. In particular `θ_T(p_c(T)) = 0`.
-* `MeasureTheory.Measure.ae_tendsto_generationSize`: almost surely on survival,
+* `MeasureTheory.Measure.ae_tendsto_generationSize_rpow_inv`: almost surely on survival,
   `|T_n| ^ (1 / n) → m`.
 * `MeasureTheory.Measure.IsGaltonWatson.ae_tendsto_rpow_inv`: the same for every BGW process `Z`,
   almost surely on survival `(Z n) ^ (1 / n) → m`.
@@ -185,7 +185,7 @@ theorem ae_forall_percolationProb_eq_zero_iff_le_criticalProb (h1 : ν {1} ≠ 1
 /-- **The growth rate of a BGW tree** (Lyons–Peres, Exercise 5.4). Almost surely, if the BGW tree is
 infinite, then `|T_n| ^ (1 / n) → m`, where `|T_n|` is the size of generation `n` and `m ∈ [0, ∞]`
 is the offspring mean. -/
-theorem ae_tendsto_generationSize :
+theorem ae_tendsto_generationSize_rpow_inv :
     ∀ᵐ T ∂bgwLaw ν, ¬T.IsFinite →
       Tendsto (fun n : ℕ ↦ (T.generationSize n : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 ν.offspringMean) := by
   filter_upwards [ae_branchingNumber_eq_offspringMean ν, ae_limsup_generationSize_le ν]
@@ -208,13 +208,13 @@ theorem IsGaltonWatson.ae_tendsto_rpow_inv {ν : Measure ℕ} [IsProbabilityMeas
       measurableSet_setOfPred.1 <| measurableSet_tendsto _ fun n ↦ by fun_prop
   refine ((isGaltonWatson_iff.1 h).ae_iff hmeas).2 <|
     ((isGaltonWatson_iff.1 (isGaltonWatson_generationSize ν)).ae_iff hmeas).1 ?_
-  filter_upwards [ae_tendsto_generationSize ν] with T hT hne
+  filter_upwards [ae_tendsto_generationSize_rpow_inv ν] with T hT hne
   exact hT fun hfin ↦ (isFinite_iff_exists_generationSize_eq_zero.1 hfin).elim hne
 
 /-- Almost surely, if the BGW tree is infinite, its lower growth rate is the offspring mean. -/
 theorem ae_lowerGrowth_eq_offspringMean :
     ∀ᵐ T ∂bgwLaw ν, ¬T.IsFinite → T.lowerGrowth = ν.offspringMean := by
-  filter_upwards [ae_tendsto_generationSize ν] with T hT hinf
+  filter_upwards [ae_tendsto_generationSize_rpow_inv ν] with T hT hinf
   rw [lowerGrowth_def, (hT hinf).liminf_eq]
 
 end MeasureTheory.Measure

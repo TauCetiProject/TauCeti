@@ -75,7 +75,7 @@ example : ∀ᵐ T ∂bgwLaw offspringLaw,
       Tendsto (fun n : ℕ ↦ (T.generationSize n : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 (5 / 4))) ∧
     (T.IsFinite →
       Tendsto (fun n : ℕ ↦ (T.generationSize n : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 0)) := by
-  filter_upwards [ae_tendsto_generationSize offspringLaw] with T hT
+  filter_upwards [ae_tendsto_generationSize_rpow_inv offspringLaw] with T hT
   exact ⟨fun hinf ↦ by simpa [offspringMean_offspringLaw] using hT hinf,
     LocallyFiniteTree.tendsto_generationSize_rpow_inv_of_isFinite⟩
 
@@ -94,7 +94,7 @@ than any exponential. -/
 example (ν : Measure ℕ) (hν : ν.offspringMean = ∞) :
     ∀ᵐ T ∂bgwLaw ν, ¬T.IsFinite →
       Tendsto (fun n : ℕ ↦ (T.generationSize n : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 ∞) :=
-  hν ▸ ae_tendsto_generationSize ν
+  hν ▸ ae_tendsto_generationSize_rpow_inv ν
 
 /-- For the offspring law `δ₁` the tree is the ray, which percolates at its critical probability. -/
 example : ∀ᵐ T ∂bgwLaw (dirac 1), T.criticalProb = 1 ∧ T.percolationProb 1 = 1 := by
