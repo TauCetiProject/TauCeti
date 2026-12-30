@@ -204,10 +204,6 @@ the first Chern number of the sphere glued in, and the class `A` accordingly. -/
 theorem index_eq_index (hu : IsFloerTrajectory σ H J x₀.val x₁.val u)
     (κ₀ κ₀' : OrbitCapClass a c x₀) (κ₁ κ₁' : OrbitCapClass a c x₁) :
     hu.index hσ hc hH κ₀ κ₁ = hu.index hσ hc hH κ₀' κ₁' := by
-  have h {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-      (κ κ' : OrbitCapClass a c x) : CappedOrbit.hamiltonianGrading hσ hc hH ⟨x, κ⟩ -
-        CappedOrbit.hamiltonianGrading hσ hc hH ⟨x, κ'⟩ = 2 * PeriodGroup.chern _ _ (κ -ᵥ κ') :=
-    (CappedOrbit.grading_sub_grading _ _ _ _ _ _ _ _).trans (PeriodGroup.degree_apply _ _ _)
   -- The two classes differ by those of the changes of caps.
   have hA := congrArg (PeriodGroup.chern _ _) <| (congrArg (· + _)
     (OrbitCapClass.vsub_add_vsub_cancel κ₀ κ₀' (.transportAlong hu.loopHomotopy κ₁'))).trans
@@ -215,7 +211,8 @@ theorem index_eq_index (hu : IsFloerTrajectory σ H J x₀.val x₁.val u)
         (.transportAlong hu.loopHomotopy κ₁))
   rw [map_add, map_add, OrbitCapClass.transportAlong_vsub_transportAlong] at hA
   rw [index_def, index_def]
-  linear_combination -h κ₀ κ₀' - h κ₁' κ₁ - 2 * hA
+  linear_combination -CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hH κ₀ κ₀' -
+    CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hH κ₁' κ₁ - 2 * hA
 
 /-- **Translations along `s` preserve the index** of a Floer trajectory. -/
 @[simp]

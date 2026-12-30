@@ -49,6 +49,10 @@ into `L∞`. The last term is the product of `ξ_t` with the derivative at `x` o
 
 ## Main results
 
+* `TauCeti.contDiffAt_quasilinearLinearization`: for bounded coefficients `A`, `A'`, `G'` that are
+  continuous in `(z, y)` on `U × V`, the linearization is a `C^n` function of `x` at a point if its
+  coefficients along `w + e x` are, as functions of `x` with values in `L∞`. It does not ask the
+  coefficients to be continuous in the domain point outside `U`.
 * `TauCeti.contDiff_quasilinearSection`: the quasilinear section is `C^(n+1)` when, along `w` and
   uniformly in the domain point, `A` is uniformly `C^(n+1)` in the value and `A'` (paired with
   `b`) and `G'` are Lipschitz and uniformly `C^n`.
@@ -68,7 +72,7 @@ noncomputable section
 
 open MeasureTheory Set
 open BoundedContinuousFunction (comp coeFn_toLpTop contDiff_diagCLM_comp diagCLM toLpTop)
-open scoped ENNReal NNReal BoundedContinuousFunction
+open scoped ContDiff ENNReal NNReal BoundedContinuousFunction Topology
 
 namespace TauCeti
 
@@ -129,19 +133,6 @@ private theorem uniformEquicontinuous_of_shift {W : Type*} [PseudoMetricSpace W]
   exact ⟨δ, hδ, fun y y' hyy' z ↦ by
     simpa using hFδ (y - w z) (y' - w z) (by rwa [dist_sub_right]) z⟩
 
-/-- The last term `h ↦ (A'(u) (e h)) ξ_t` of the derivative of the quasilinear section at `x`,
-with `u = w + e x`, is the product of `ξ_t` with the derivative at `x` of a map `Ψ` with values in
-bounded continuous functions whose derivative is `h ↦ A'(u) (e h)`. -/
-private theorem operatorMultiplication_fderiv_ae {Ψ : X → ℝ × ℝ →ᵇ (V →L[ℝ] V)} {x : X}
-    (hΨ : ∀ h z, fderiv ℝ Ψ x h z = A' z (w z + e x z) (e h z)) (h : X) :
-    ((Lp.operatorMultiplication (E := V) (F := V) p ∘L toLpTop μ ℝ).flip (jetT x) ∘L
-      fderiv ℝ Ψ x) h =ᵐ[μ]
-        fun z ↦ A' z (w z + e x z) (e h z) ((x : Lp (V × V × V) p μ) z).2.2 := by
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
-  filter_upwards [Lp.operatorMultiplication_ae (toLpTop μ ℝ (fderiv ℝ Ψ x h)) (jetT x),
-    coeFn_toLpTop (𝕜 := ℝ) μ (fderiv ℝ Ψ x h), jetT_apply_ae x] with z h₁ h₂ h₃
-  rw [h₁, h₂, h₃, hΨ]
-
 /-- The derivative of the quasilinear section at `x` is the sum of the jet component `ξ_s`, the
 products of the jet components with the coefficients `A(u)`, `(A'(u) ·) b` and `G'(u)` along
 `u = w + e x`, given in `L∞`, and of a continuous linear map `T` with `T h = (A'(u) (e h)) ξ_t`. -/
@@ -177,6 +168,41 @@ private theorem quasilinearLinearization_eq
   simp only [add_apply, ContinuousLinearMap.comp_apply]
   simp only [hL, h₁, h₂, h₃, h₄, hs, hA, ht, hb, hG, h₀, hT', hΨA, hΨB, hΨG', Pi.add_apply]
   simp
+
+/-- **The linearization of the quasilinear section is as smooth as its coefficients.** Let `A`,
+`A'`, `G'` be continuous in `(z, y)` on `U × V`, for `U` of full measure, and bounded. Let the
+coefficients `A(u)`, `(A'(u) ·) b` and `G'(u)` of the linearization at `x`, along `u = w + e x`, be
+given for `x` near `x₀` by `L∞` classes `ΨA x`, `ΨB x` and `ΨG' x`, and let the functions
+`A'(u) (e h)` be given by `ΨA' x h`, for a continuous linear map `ΨA' x`. If these four are `C^n`
+functions of `x` at `x₀`, then so is the linearization. -/
+theorem contDiffAt_quasilinearLinearization
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ)) (hw : AEStronglyMeasurable w μ)
+    {b : ℝ × ℝ →ᵇ V} {C : ℝ} {K L : ℝ≥0} (hAC : ∀ z y, ‖A z y‖ ≤ C)
+    (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L) {n : ℕ∞ω}
+    {ΨA ΨB ΨG' : X → Lp (V →L[ℝ] V) ∞ μ} {ΨA' : X → X →L[ℝ] Lp (V →L[ℝ] V) ∞ μ} {x₀ : X}
+    (hΨA : ∀ᶠ x in 𝓝 x₀, ΨA x =ᵐ[μ] fun z ↦ A z (w z + e x z))
+    (hΨB : ∀ᶠ x in 𝓝 x₀, ΨB x =ᵐ[μ] fun z ↦ (A' z (w z + e x z)).flip (b z))
+    (hΨG' : ∀ᶠ x in 𝓝 x₀, ΨG' x =ᵐ[μ] fun z ↦ G' z (w z + e x z))
+    (hΨA' : ∀ᶠ x in 𝓝 x₀, ∀ h, ΨA' x h =ᵐ[μ] fun z ↦ A' z (w z + e x z) (e h z))
+    (hA : ContDiffAt ℝ n ΨA x₀) (hB : ContDiffAt ℝ n ΨB x₀) (hG' : ContDiffAt ℝ n ΨG' x₀)
+    (hA' : ContDiffAt ℝ n ΨA' x₀) :
+    ContDiffAt ℝ n (quasilinearLinearization e A A' G' w b) x₀ := by
+  set M := Lp.operatorMultiplication (𝕜 := ℝ) (E := V) (F := V) (μ := μ) p
+  have hm {x : Lp (V →L[ℝ] V) ∞ μ} : ContDiffAt ℝ n M x := M.contDiff.contDiffAt
+  have hc (T : X →L[ℝ] Lp V p μ) : ContDiffAt ℝ n (fun _ : X ↦ T) x₀ := contDiffAt_const
+  have hT : ContDiffAt ℝ n (M.flip ∘L (jetT : X →L[ℝ] Lp V p μ)) x₀ :=
+    (M.flip ∘L jetT).contDiff.contDiffAt
+  refine ContDiffAt.congr_of_eventuallyEq ((((hc jetS).add
+    ((hm.comp x₀ hA).clm_comp (hc jetT))).add ((hm.comp x₀ hB).clm_comp (hc jetV))).add
+      ((hm.comp x₀ hG').clm_comp (hc jetV)) |>.add (hT.clm_comp hA')) ?_
+  filter_upwards [hΨA, hΨB, hΨG', hΨA'] with x h₁ h₂ h₃ h₄
+  refine quasilinearLinearization_eq hU hAc hA'c hG'c hw hAC hA'K hG'K h₁ h₂ h₃ fun h ↦ ?_
+  simp only [M, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
+  filter_upwards [Lp.operatorMultiplication_ae (ΨA' x h) (jetT x), h₄ h, jetT_apply_ae x]
+    with z h₅ h₆ h₇
+  rw [h₅, h₆, h₇]
 
 /-- **The quasilinear section is `C^(n+1)`.** Let `e` give continuous representatives of the
 values of the elements of `X`, and let `b` be bounded and continuous. Let the coefficients `A` and
@@ -231,18 +257,19 @@ theorem contDiff_quasilinearSection
     fun x ↦ (hasStrictFDerivAt_quasilinearSection he hU hAc hGc hA'c hG'c hw
       b.continuous.aestronglyMeasurable (fun z ↦ b.norm_coe_le_norm z) hAC hA hA'K hA'u hG hG'K
       hG'u x).hasFDerivAt⟩
-  set M := Lp.operatorMultiplication (E := V) (F := V) p ∘L toLpTop μ ℝ
-  have heq (x : X) := quasilinearLinearization_eq (b := b) hU hAc hA'c hG'c hw hAC hA'K hG'K
-    ((coeFn_toLpTop (𝕜 := ℝ) μ (ΨA x)).trans (.of_forall fun z ↦ by simp [hΨA_def, hAF]))
-    ((coeFn_toLpTop (𝕜 := ℝ) μ (diagCLM ℝ (comp A'bF hA'bFL (e x)))).trans
+  have hι : ContDiff ℝ n (toLpTop μ ℝ : (ℝ × ℝ →ᵇ (V →L[ℝ] V)) →L[ℝ] Lp (V →L[ℝ] V) ∞ μ) :=
+    ContinuousLinearMap.contDiff _
+  refine contDiff_iff_contDiffAt.2 fun x₀ ↦ contDiffAt_quasilinearLinearization (b := b)
+    (ΨA' := fun x ↦ toLpTop μ ℝ ∘L fderiv ℝ ΨA x) hU hAc hA'c hG'c hw hAC hA'K hG'K
+    (.of_forall fun x ↦ (coeFn_toLpTop (𝕜 := ℝ) μ (ΨA x)).trans
+      (.of_forall fun z ↦ by simp [hΨA_def, hAF]))
+    (.of_forall fun x ↦ (coeFn_toLpTop (𝕜 := ℝ) μ (diagCLM ℝ (comp A'bF hA'bFL (e x)))).trans
       (.of_forall fun z ↦ by simp [hA'bF]))
-    ((coeFn_toLpTop (𝕜 := ℝ) μ (diagCLM ℝ (comp G'F hG'FL (e x)))).trans
+    (.of_forall fun x ↦ (coeFn_toLpTop (𝕜 := ℝ) μ (diagCLM ℝ (comp G'F hG'FL (e x)))).trans
       (.of_forall fun z ↦ by simp [hG'F]))
-    (operatorMultiplication_fderiv_ae (hdA x))
-  rw [funext heq]
-  have hm := M.contDiff (n := n)
-  exact (((contDiff_const.add ((hm.comp (hΨA.of_le (by simp))).clm_comp contDiff_const)).add
-    ((hm.comp hΨB).clm_comp contDiff_const)).add ((hm.comp hΨG').clm_comp contDiff_const)).add
-    ((M.flip ∘L jetT).contDiff.clm_comp (hΨA.fderiv_right le_rfl))
+    (.of_forall fun x h ↦ (coeFn_toLpTop (𝕜 := ℝ) μ (fderiv ℝ ΨA x h)).trans
+      (.of_forall (hdA x h)))
+    (hι.comp (hΨA.of_le (by simp))).contDiffAt (hι.comp hΨB).contDiffAt (hι.comp hΨG').contDiffAt
+    (contDiff_const.clm_comp (hΨA.fderiv_right le_rfl)).contDiffAt
 
 end TauCeti

@@ -565,6 +565,13 @@ theorem coe_restrictedGramDeviation (A : Matrix m ι ℝ) (S : Finset ι) :
       ‖(A.submatrix id (Subtype.val : S → ι))ᵀ * A.submatrix id (Subtype.val : S → ι) - 1‖ := by
   rw [restrictedGramDeviation_def, coe_nnNorm]
 
+omit [Fintype ι] in
+/-- The Gram deviation of the empty set of columns is `0`. -/
+@[simp]
+theorem restrictedGramDeviation_empty (A : Matrix m ι ℝ) : A.restrictedGramDeviation ∅ = 0 := by
+  rw [restrictedGramDeviation_def,
+    Subsingleton.elim (_ - 1 : Matrix (∅ : Finset ι) (∅ : Finset ι) ℝ) 0, nnNorm_zero]
+
 /-- The **restricted isometry constant** `δₛ` of `A`: the largest Gram deviation
 `‖A_Sᵀ A_S - 1‖` over the sets `S` of at most `s` columns (Foucart–Rauhut, (6.2)). -/
 def restrictedIsometryConstant (A : Matrix m ι ℝ) (s : ℕ) : ℝ :=

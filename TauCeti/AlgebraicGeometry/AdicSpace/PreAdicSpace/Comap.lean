@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.PresentationLimit
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Hom
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Transport
+public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 
 /-!
 # Morphisms of presentation-limit pre-adic spaces
@@ -52,13 +53,16 @@ spaces. This applies, for instance, to the Frobenius automorphism of `Spa(A_inf,
   the map of adic spectra on points and the transport of the structure presheaf on sections.
 * `TauCeti.ValuationSpectrum.presentationLimitPreAdicSpaceComapIso_inv_base`: on points, its inverse
   is the map of adic spectra induced by `ψ`.
+* `presentationLimitPreAdicSpaceStructureHom_comp_comap_appLE` and
+  `presentationLimitPreAdicSpaceStructureHom_comp_comapIso_hom_appLE`: the morphism and the
+  isomorphism induced by `φ` pull the function given by `a ∈ A` back to the function given by `φ a`.
 
 ## References
 
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, §8.1.
 -/
 
-open CategoryTheory AlgebraicGeometry TopologicalSpace
+open CategoryTheory AlgebraicGeometry Opposite TopologicalSpace
 open TauCeti TauCeti.Huber TauCeti.Huber.PairOfDefinition
 
 public section
@@ -593,6 +597,76 @@ theorem presentationLimitRationalGerm_comp_stalkMap_presentationLimitPreAdicSpac
       hsheaf).presentationLimitRationalGerm_comp_stalkMap p hp q hq
         ((spaBasicOpen_le_map_spaBasicOpen_iff φ hφ hplus).mpr hsub) x hy hx)
 
+/-! ### Compatibility with the canonical maps from `A` and `B` -/
+
+/-- Let `c : 𝒪_{Spa A} ⟶ f_* 𝒪_{Spa B}` be a morphism of structure presheaves over the map `f` of
+adic spectra induced by `φ`. If `c` carries the image of `a ∈ A` to the image of `φ a`, then the
+morphism of presheafed spaces `(f, c)` pulls the function given by `a` back to the function given by
+`φ a`. -/
+private theorem presentationLimitPreAdicSpaceStructureHom_comp_appLE
+    (φ : A →+* B) (hφ : Continuous φ) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
+    (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (hBplus : ∀ ⦃b⦄, b ∈ Bplus → IsPowerBounded b)
+    (hP : P.ringOfDefinition ≤ Aplus) (hP' : P'.ringOfDefinition ≤ Bplus)
+    (c : presentationLimitPresheaf P Aplus ⟶
+      (TopCat.Presheaf.pushforward _ (spaComapTopHom φ hφ hplus)).obj
+        (presentationLimitPresheaf P' Bplus))
+    (hc : ∀ W : Opens ↥(spa Aplus), toPresentationLimitTopHom (P := P) Aplus W ≫
+        (eqToHom (presentationLimitPresheaf_obj P Aplus (op W)).symm ≫ c.app (op W) ≫
+          eqToHom (presentationLimitPresheaf_obj P' Bplus _)).hom =
+      (⟨φ, hφ⟩ : TopCommRingCat.of A ⟶ TopCommRingCat.of B) ≫
+        toPresentationLimitTopHom Bplus ((Opens.map (spaComapTopHom φ hφ hplus)).obj W))
+    {U : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)}
+    {V : Opens (presentationLimitPreAdicSpace P' Bplus hBplus hP')}
+    (hVU : V ≤ (Opens.map (spaComapTopHom φ hφ hplus)).obj U) :
+    presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP U ≫
+        (({ base := spaComapTopHom φ hφ hplus
+            c := c } : (presentationLimitPreAdicSpace P' Bplus hBplus hP').toPresheafedSpace ⟶
+          (presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace).appLE U V hVU).hom =
+      (⟨φ, hφ⟩ : TopCommRingCat.of A ⟶ TopCommRingCat.of B) ≫
+        presentationLimitPreAdicSpaceStructureHom P' Bplus hBplus hP' V := by
+  rw [← presentationLimitPreAdicSpaceStructureHom_comp_map (P := P') (homOfLE hVU).op]
+  -- Both sides restrict from `f⁻¹ U` to `V`, and over `f⁻¹ U` the claim is `hc U`. The presheaf of
+  -- `presentationLimitPreAdicSpace` is `presentationLimitPresheaf`, and the topological ring
+  -- homomorphism of a composite is the composite, only by definition, so `rw` cannot reassociate
+  -- and the steps are given as terms.
+  refine (congrArg (_ ≫ InducedCategory.Hom.hom ·) (PresheafedSpace.Hom.appLE_def ..)).trans ?_
+  refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) ?_).trans (Category.assoc _ _ _))
+  have h := congrArg (· ≫ (eqToHom (presentationLimitPresheaf_obj P' Bplus
+    (op ((Opens.map (spaComapTopHom φ hφ hplus)).obj U))).symm).hom) (hc U)
+  simp only [Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom, eqToHom_trans,
+    eqToHom_refl, Category.comp_id] at h
+  exact ((congrArg (· ≫ _) (presentationLimitPreAdicSpaceStructureHom_def ..)).trans
+    (Category.assoc _ _ _)).trans <| h.trans <|
+      congrArg (_ ≫ ·) (presentationLimitPreAdicSpaceStructureHom_def ..).symm
+
+/-- **On elements of `A`, `presentationLimitPreAdicSpaceComap` is `φ`**: it pulls the function on
+`Spa(A, A⁺)` given by `a` back to the function on `Spa(B, B⁺)` given by `φ a`. The rings `A` and `B`
+need not be complete. -/
+@[reassoc]
+theorem presentationLimitPreAdicSpaceStructureHom_comp_comap_appLE
+    (φ : A →+* B) (hφ : Continuous φ) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
+    (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (hBplus : ∀ ⦃b⦄, b ∈ Bplus → IsPowerBounded b)
+    (hP : P.ringOfDefinition ≤ Aplus) (hP' : P'.ringOfDefinition ≤ Bplus)
+    (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa Bplus))
+      (presentationLimitPresheaf P' Bplus))
+    {U : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)}
+    {V : Opens (presentationLimitPreAdicSpace P' Bplus hBplus hP')}
+    (hVU : V ≤ (Opens.map (presentationLimitPreAdicSpaceComap φ hφ hplus hAplus hBplus hP hP'
+      hsheaf).base).obj U) :
+    presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP U ≫
+        ((presentationLimitPreAdicSpaceComap φ hφ hplus hAplus hBplus hP hP'
+          hsheaf).toHom.appLE U V hVU).hom =
+      (⟨φ, hφ⟩ : TopCommRingCat.of A ⟶ TopCommRingCat.of B) ≫
+        presentationLimitPreAdicSpaceStructureHom P' Bplus hBplus hP' V := by
+  have h := presentationLimitPreAdicSpaceComap_toHom φ hφ hplus hAplus hBplus hP hP' hsheaf
+  have hVU' : V ≤ (Opens.map (spaComapTopHom φ hφ hplus)).obj U := by rwa [h] at hVU
+  rw [PresheafedSpace.Hom.congr_appLE h hVU hVU']
+  refine presentationLimitPreAdicSpaceStructureHom_comp_appLE φ hφ hplus hAplus hBplus hP hP'
+    (presentationLimitPresheafComap φ hφ hplus hBplus hsheaf) (fun W ↦ ?_) hVU'
+  rw [← toPresentationLimitTopHom_comp_presentationLimitComap (P := P) φ hφ hplus hBplus hsheaf]
+  simp only [presentationLimitPresheafComap_app, Category.assoc, eqToHom_trans, eqToHom_trans_assoc,
+    eqToHom_refl, Category.id_comp, Category.comp_id]
+
 /-! ### Functoriality -/
 
 /-- `presentationLimitPreAdicSpaceComap` depends on `(φ, hφ, hplus)` only through `φ`. -/
@@ -794,6 +868,25 @@ theorem presentationLimitPreAdicSpaceComapIso_hom_toHom :
         (presentationLimitPreAdicSpace P' Bplus hBplus hP').toPresheafedSpace ⟶
           (presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace) :=
   (rfl)
+
+/-- **On elements of `A`, `presentationLimitPreAdicSpaceComapIso` is `φ`**: it pulls the function on
+`Spa(A, A⁺)` given by `a` back to the function on `Spa(B, B⁺)` given by `φ a`. -/
+@[reassoc]
+theorem presentationLimitPreAdicSpaceStructureHom_comp_comapIso_hom_appLE
+    {U : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)}
+    {V : Opens (presentationLimitPreAdicSpace P' Bplus hBplus hP')}
+    (hVU : V ≤ (Opens.map (presentationLimitPreAdicSpaceComapIso φ hφ hplus ψ hψ hψφ hφψ hplus'
+      hAplus hBplus hP hP').hom.base).obj U) :
+    presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP U ≫
+        ((presentationLimitPreAdicSpaceComapIso φ hφ hplus ψ hψ hψφ hφψ hplus' hAplus hBplus hP
+          hP').hom.toHom.appLE U V hVU).hom =
+      (⟨φ, hφ⟩ : TopCommRingCat.of A ⟶ TopCommRingCat.of B) ≫
+        presentationLimitPreAdicSpaceStructureHom P' Bplus hBplus hP' V :=
+  -- the map of sections of the isomorphism is `presentationLimitPresheafIsoPushforward` by
+  -- definition
+  presentationLimitPreAdicSpaceStructureHom_comp_appLE φ hφ hplus hAplus hBplus hP hP' _
+    (toPresentationLimitTopHom_comp_presentationLimitPresheafIsoPushforward_hom_app φ hφ hplus ψ hψ
+      hψφ hφψ hplus') hVU
 
 end Iso
 
