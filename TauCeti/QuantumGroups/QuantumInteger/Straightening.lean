@@ -229,6 +229,29 @@ theorem quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_ge
   refine sum_congr rfl fun k _ => ?_
   rw [MulOpposite.op_smul, mul_comm (n - k), mul_assoc]
 
+/-- Straightening with a scaled middle vector. If `b a = u a b + c t`, the coefficient
+of the ordered monomial with middle exponent `k` acquires the factor `c^k`. -/
+theorem quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_smul
+    {c : K} (hba : b * a = u • (a * b) + c • t) (hta : t * a = u⁻¹ • (a * t))
+    (hbt : b * t = u⁻¹ • (t * b)) {m n : ℕ} (hmn : quantumFactorial u (max m n) ≠ 0) :
+    quantumDividedPower u b m * quantumDividedPower u a n =
+      ∑ k ∈ range (min m n + 1), (u ^ ((m - k) * (n - k)) * c ^ k) •
+        (quantumDividedPower u a (n - k) * quantumDividedPower u t k *
+          quantumDividedPower u b (m - k)) := by
+  have ha : (c • t) * a = u⁻¹ • (a * (c • t)) := by
+    rw [smul_mul_assoc, hta, mul_smul_comm, smul_comm]
+  have hb : b * (c • t) = u⁻¹ • ((c • t) * b) := by
+    rw [mul_smul_comm, hbt, smul_mul_assoc, smul_comm]
+  rcases le_total n m with h | h
+  · rw [max_eq_left h] at hmn
+    rw [min_eq_right h, quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_le
+      hba ha hb h hmn]
+    simp only [quantumDividedPower_smul, mul_smul_comm, smul_mul_assoc, smul_smul]
+  · rw [max_eq_right h] at hmn
+    rw [min_eq_left h, quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_ge
+      hba ha hb h hmn]
+    simp only [quantumDividedPower_smul, mul_smul_comm, smul_mul_assoc, smul_smul]
+
 /-- Suppose `b a = u a b + t`, `t a = u⁻¹ a t`, `b t = u⁻¹ t b` and `n ≤ m`, and the quantum
 factorials of `m` and `l + n` are not zero. Then `a^(l) b^(m) a^(n) =
 ∑ₖ u^((m - k)(n - k)) [l + n - k choose l] a^(l + n - k) t^(k) b^(m - k)`, where `k ≤ n`. -/
