@@ -20,6 +20,8 @@ substitution that turns integrals over a half-line into integrals over `(0, π)`
 
 * `TauCeti.cos_half_sq`, `TauCeti.sin_half_sq`: the half-angle identities
   `cos² (θ/2) = (1 + cos θ)/2` and `sin² (θ/2) = (1 - cos θ)/2`.
+* `TauCeti.sqrt_two_sub_two_mul_cos`: for `θ ∈ [0, 2π]`, the unit circle chord has length
+  `√(2 - 2 cos θ) = 2 sin (θ/2)`.
 * `TauCeti.one_sub_cos_pos`, `TauCeti.one_add_cos_pos`: positivity of `1 ∓ cos θ`.
 * `TauCeti.injOn_one_sub_cos_div_one_add_cos`: `θ ↦ (1 - cos θ)/(1 + cos θ)` is injective on
   `[0, π)`.
@@ -43,6 +45,13 @@ theorem cos_half_sq (θ : ℝ) : cos (θ / 2) ^ 2 = (1 + cos θ) / 2 := by
 theorem sin_half_sq (θ : ℝ) : sin (θ / 2) ^ 2 = (1 - cos θ) / 2 := by
   rw [sin_sq, cos_half_sq]
   ring
+
+/-- The chord of the unit circle over the angle `θ ∈ [0, 2π]` has length
+`√(2 - 2 cos θ) = 2 sin (θ/2)`. -/
+theorem sqrt_two_sub_two_mul_cos {θ : ℝ} (h₀ : 0 ≤ θ) (h₁ : θ ≤ 2 * π) :
+    √(2 - 2 * cos θ) = 2 * sin (θ / 2) := by
+  rw [sin_half_eq_sqrt h₀ h₁, show 2 - 2 * cos θ = 2 ^ 2 * ((1 - cos θ) / 2) by ring,
+    sqrt_mul (by positivity), sqrt_sq zero_le_two]
 
 /-- For `θ ∈ (0, 2π)`, `1 - cos θ` is positive. -/
 theorem one_sub_cos_pos {θ : ℝ} (h₀ : 0 < θ) (h₁ : θ < 2 * π) : 0 < 1 - cos θ :=
