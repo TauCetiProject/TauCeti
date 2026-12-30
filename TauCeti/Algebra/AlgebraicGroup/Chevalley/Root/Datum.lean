@@ -216,9 +216,8 @@ theorem rootDatumEquivCoordinate_indexEquiv :
 @[simp]
 theorem coordinateRootDatum_root_apply (γ : Fin t.numRoots) (i : ULift.{0} (Fin t.rank)) :
     D.coordinateRootDatum.root γ i = D.coordinateRoot γ i.down := by
-  rw [coordinateRootDatum, RootPairing.mapDual_root_apply, Module.Basis.repr_reindex_apply,
-    ← D.weightLatticeBasis_repr_rootDatum_root, Equiv.refl_symm, Equiv.refl_apply, Equiv.symm_symm,
-    Equiv.ulift_apply]
+  rw [coordinateRootDatum, RootPairing.mapDual_root_apply, Module.Basis.repr_reindex_apply]
+  simp
 
 @[simp]
 theorem coordinateRootDatum_toLinearMap :

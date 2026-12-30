@@ -112,10 +112,9 @@ theorem mulEquiv_corootPoints_splitMaximalTorus (γ : Fin t.numRoots) (A : Type 
     corootPoints_eq_torusPoints]
   congr 1
   ext i
-  rw [SplitTorus.pointsMulEquiv_apply_coe, ← DiagonalizableGroup.charOfPoint_apply_coe,
-    ← DiagonalizableGroup.pointsMulEquiv_apply,
-    DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom,
-    LinearMap.pairing_coweightCocharacter, corootParameter_apply, toAdd_ofAdd,
-    coordinateRootDatum_toLinearMap, Module.Dual.eval_apply, coordinateRootDatum_coroot_single]
+  -- The coordinate `i` of the coroot is its value at the character of the basis vector `i`.
+  simpa using congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom
+    (D.coordinateRootDatum.toLinearMap.coweightCocharacter (D.coordinateRootDatum.coroot γ)) c
+    (.ofAdd (Finsupp.single (ULift.up i) 1)))
 
 end TauCeti.DynkinType.ChevalleyDatum

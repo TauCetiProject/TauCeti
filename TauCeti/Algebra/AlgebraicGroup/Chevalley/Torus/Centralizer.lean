@@ -74,12 +74,6 @@ theorem positivePoints_inf_normalizer_range_torusPoints_le_centralizer
       (D.range_torusPoints_le_normalizer_positivePoints A)
       (D.positivePoints_inf_range_torusPoints_eq_bot A)
 
-/-- Different weights have different coordinates in the chosen basis of the weight lattice. -/
-private theorem coordinateWeight_ne {i j : Fin D.dim} (h : D.weight i ≠ D.weight j) :
-    D.coordinateWeight i ≠ D.coordinateWeight j := fun heq ↦
-  h (by simpa only [D.weightLatticeEmbedding_coordinateWeight] using
-    congrArg D.weightLatticeEmbedding heq)
-
 /-- **The torus is the group of points that preserve the weight spaces.** Over every commutative
 ring, a point of `G_D` lies in the torus exactly when its matrix has no entry between basis vectors
 of different weights. The torus consists of diagonal matrices whose entries are the values of the
@@ -148,7 +142,7 @@ theorem mem_range_torusPoints_iff_forall_commute {A : Type v} [CommRing A] {g : 
     replace hc := congrArg Units.val hc
     simp only [Units.val_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply, hq] at hc
     exact Matrix.apply_eq_zero_of_commute_diagonal_monomial _ _ hc
-      (SplitTorus.weightCharacter_injective.ne (D.coordinateWeight_ne hij).symm)
+      (SplitTorus.weightCharacter_injective.ne (D.coordinateWeight_inj.not.mpr hij.symm))
 
 variable (K : Type v) [CommRing K] [IsDomain K] [Infinite Kˣ]
 
@@ -164,14 +158,9 @@ theorem mem_centralizer_range_torusPoints_iff (g : D.points K) :
       (fun s => (D.coe_torusPoints K s).trans
         (kostantTorusMatrix_apply D.lattice D.basis D.coordinateWeight s))]
   constructor
-  · exact fun hg i j hij ↦ hg i j (exists_torusCharacter_ne (D.coordinateWeight_ne hij))
+  · exact fun hg i j hij ↦ hg i j (exists_torusCharacter_ne (D.coordinateWeight_inj.not.mpr hij))
   · rintro hg i j ⟨s, hs⟩
-    apply hg i j
-    intro heq
-    have hcoord : D.coordinateWeight i = D.coordinateWeight j :=
-      D.weightLatticeEmbedding_injective (by simpa only
-        [D.weightLatticeEmbedding_coordinateWeight] using heq)
-    exact hs (congrArg (torusCharacter s) hcoord)
+    exact hg i j fun heq ↦ hs (congrArg (torusCharacter s) (D.coordinateWeight_inj.mpr heq))
 
 /-- **The torus of a Chevalley group is its own centralizer** in the group of points over a
 domain with infinitely many units, for instance an infinite field. -/
