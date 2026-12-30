@@ -59,9 +59,11 @@ theorem finiteDimensional_sections_iff_of_isBasis_nonvanishingLocus :
         LineBundleClass.isAmple_of_isBasis_nonvanishingLocus h
     let _ : Algebra k Γ(X, ⊤) := (Modules.baseRingToGlobalSections k X).toAlgebra
     have := IsScalarTower.of_compHom k Γ(X, ⊤) Γ(L.obj, ⊤)
-    have hfin : (algebraMap k Γ(X, ⊤)).Finite := RingHom.finite_algebraMap.mpr <|
+    have : Module.Finite k Γ(X, ⊤) :=
       .of_injective ((LinearMap.toSpanSingleton Γ(X, ⊤) Γ(L.obj, ⊤) s).restrictScalars k)
         (Modules.injective_smul_of_le_nonvanishingLocus hs.ge)
+    have : IsArtinianRing Γ(X, ⊤) := .of_finite k _
+    have hfin := RingHom.finite_algebraMap.mpr ‹Module.Finite k Γ(X, ⊤)›
     rw [RingHom.algebraMap_toAlgebra,
       ← CommRingCat.hom_ofHom (Modules.baseRingToGlobalSections k X),
       Modules.ofHom_baseRingToGlobalSections] at hfin

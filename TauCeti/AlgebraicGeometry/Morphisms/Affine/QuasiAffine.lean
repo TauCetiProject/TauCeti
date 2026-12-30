@@ -21,8 +21,9 @@ A universally closed morphism from a quasi-affine scheme is affine. Its graph in
 the target and the spectrum of the source's global sections is a closed immersion.
 
 A quasi-affine scheme `X` whose ring of global functions is Artinian is affine: it is an open
-subscheme of the spectrum of that ring, which is finite and discrete. So a quasi-affine scheme over
-a field is finite as soon as its global functions form a finite-dimensional vector space.
+subscheme of the spectrum of that ring, which is finite and discrete. A morphism from such a scheme
+is finite if it is so on global functions. So a quasi-affine scheme over a field is finite as soon
+as its global functions form a finite-dimensional vector space.
 
 The characterization of quasi-affineness via global sections is
 [Stacks Project, Tag 01P9](https://stacks.math.columbia.edu/tag/01P9).
@@ -42,13 +43,10 @@ theorem Scheme.IsQuasiAffine.isAffine_of_isArtinianRing {X : Scheme.{u}} [X.IsQu
   have : IsArtinianScheme X := { IsLocallyArtinian.of_isImmersion X.toSpecΓ with }
   infer_instance
 
-/-- A morphism from a quasi-affine scheme to a scheme with Artinian ring of global functions, for
-instance the spectrum of a field, is finite if it makes the global functions of the source a finite
-module over those of the target. -/
+/-- A morphism from a quasi-affine scheme with Artinian ring of global functions is finite if it
+makes the global functions of the source a finite module over those of the target. -/
 theorem IsFinite.of_isQuasiAffine_of_finite_appTop {X Y : Scheme.{u}} [X.IsQuasiAffine]
-    [IsArtinianRing Γ(Y, ⊤)] (f : X ⟶ Y) (hf : f.appTop.hom.Finite) : IsFinite f := by
-  algebraize [f.appTop.hom]
-  have : IsArtinianRing Γ(X, ⊤) := .of_finite Γ(Y, ⊤) _
+    [IsArtinianRing Γ(X, ⊤)] (f : X ⟶ Y) (hf : f.appTop.hom.Finite) : IsFinite f := by
   have : IsAffine X := Scheme.IsQuasiAffine.isAffine_of_isArtinianRing
   have : IsLocallyArtinian X := .of_isImmersion X.toSpecΓ
   have : IsFinite (Spec.map f.appTop) := (IsFinite.SpecMap_iff _).mpr hf
