@@ -16,7 +16,9 @@ For a scheme over a commutative ring, the wedge product of relative forms is ind
 exterior multiplication of the sheaves of forms. The comparison with algebraic differential
 forms over affine opens identifies their wedge products. In particular, the sheaf de Rham
 differential satisfies the signed Leibniz rule on every open. In particular, it is linear over
-functions whose own differential is zero (`differentialFormsDApp_smul_of_d_eq_zero`).
+functions whose own differential is zero (`differentialFormsDApp_smul_of_d_eq_zero`), and over
+`m`-th powers whenever `m = 0` on the open (`differentialFormsDApp_pow_smul_of_natCast_eq_zero`,
+specializing to `p`-th powers in characteristic `p`).
 
 See [the Stacks Project, Tag 0FKF](https://stacks.math.columbia.edu/tag/0FKF) for the affine
 exterior differential.
@@ -280,6 +282,37 @@ theorem differentialFormsDApp_smul_of_d_eq_zero (n : ℕ) (U : X.Opens) {a : Γ(
   exact (congrArg (differentialFormsDApp R X n U)
     (differentialFormsWedgeApp_differentialFormsZeroIso_inv_right R X U a ω).symm).trans
       (h.trans (differentialFormsWedgeApp_differentialFormsZeroIso_inv_right R X U a _))
+
+/-- If `m = 0` in `Γ(X, U)`, the sheaf de Rham differential commutes with multiplication by
+`a ^ m` on `U` (in particular, with `p`-th powers in characteristic `p`). -/
+theorem differentialFormsDApp_pow_smul_of_natCast_eq_zero (n : ℕ) (U : X.Opens) {m : ℕ}
+    (hm : (m : Γ(X, U)) = 0) (a : Γ(X, U)) (ω : Γ(Ωᶠ n, U)) :
+    differentialFormsDApp R X n U (a ^ m • ω) = a ^ m • differentialFormsDApp R X n U ω := by
+  refine differentialFormsDApp_smul_of_d_eq_zero R X n U ?_ ω
+  have hd_pow : ∀ k : ℕ, (X.universalDerivation R).d (X := op U) (a ^ k) =
+      (k : Γ(X, U)) • a ^ (k - 1) • (X.universalDerivation R).d (X := op U) a := by
+    intro k
+    induction k with
+    | zero => simp [(X.universalDerivation R).d_one]
+    | succ k ih =>
+      rw [pow_succ, (X.universalDerivation R).d_mul, ih]
+      cases k with
+      | zero => simp
+      | succ k =>
+        simp only [Nat.add_sub_cancel, smul_smul, ← add_smul]
+        congr 1
+        push_cast
+        ring
+  rw [hd_pow m, hm, zero_smul]
+
+/-- In characteristic `p` over `R`, the sheaf de Rham differential commutes with multiplication by
+`p`-th powers `a ^ p` on every open `U`. -/
+theorem differentialFormsDApp_pow_char_smul (p : ℕ) [CharP R p] (n : ℕ) (U : X.Opens)
+    (a : Γ(X, U)) (ω : Γ(Ωᶠ n, U)) :
+    differentialFormsDApp R X n U (a ^ p • ω) = a ^ p • differentialFormsDApp R X n U ω :=
+  differentialFormsDApp_pow_smul_of_natCast_eq_zero R X n U (by
+    let _ : Algebra R Γ(X, U) := X.algebraOfOver R U
+    rw [← map_natCast (algebraMap R Γ(X, U)), CharP.cast_eq_zero, map_zero]) a ω
 
 end
 
