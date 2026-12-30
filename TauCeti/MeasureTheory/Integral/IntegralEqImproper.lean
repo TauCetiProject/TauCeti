@@ -629,9 +629,10 @@ namespace TauCeti
 
 open MeasureTheory
 
-/-- If the intervals `[a i, b i]` lie in `U` and eventually contain every point of `U`, then the
-integrals of `f` over the rectangles `[a i, b i] × T` converge to its integral over `U × T`. The set
-`T` need not be measurable: the sets `[a i, b i] × β` cover `U × T` for the restriction of `μ`. -/
+/-- Let `f` be integrable on `U × T`. If the intervals `[a i, b i]` lie in `U` and, along a
+countably generated filter, eventually contain every point of `U`, then the integrals of `f` over
+the rectangles `[a i, b i] × T` converge to its integral over `U × T`. No measurability of `U` or
+`T` is assumed. -/
 private theorem tendsto_setIntegral_Icc_prod_of_forall_eventually_mem {ι β F : Type*}
     [MeasurableSpace β] [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure (ℝ × β)}
     {l : Filter ι} [l.IsCountablyGenerated] {a b : ι → ℝ} {U : Set ℝ}
@@ -643,6 +644,7 @@ private theorem tendsto_setIntegral_Icc_prod_of_forall_eventually_mem {ι β F :
   have hU : U.OrdConnected := ⟨fun s hs t ht ↦ by
     obtain ⟨i, hsi, hti⟩ := ((hmem s hs).and (hmem t ht)).exists
     exact (Icc_subset_Icc hsi.1 hti.2).trans (hsub i)⟩
+  -- As `T` may not be measurable, cover `U × T` by the measurable sets `[a i, b i] × β`.
   have hφ : AECover (μ.restrict (U ×ˢ T)) l fun i ↦ Icc (a i) (b i) ×ˢ (univ : Set β) :=
     ⟨(ae_restrict_of_ae_restrict_of_subset (prod_mono subset_rfl (subset_univ T))
       (ae_restrict_mem (hU.measurableSet.prod MeasurableSet.univ))).mono fun z hz ↦
@@ -653,9 +655,8 @@ private theorem tendsto_setIntegral_Icc_prod_of_forall_eventually_mem {ι β F :
     inter_eq_left.2 (hsub i), univ_inter]
 
 /-- **Integrals over a strip are limits over its truncations.** Let `f` be integrable on the strip
-`ℝ × T`. If `a i → -∞` and `b i → ∞`, the integrals of `f` over
-the rectangles `[a i, b i] × T` converge to its integral over the strip. No measurability of `T` is
-assumed. -/
+`ℝ × T`. If `a i → -∞` and `b i → ∞`, the integrals of `f` over the rectangles `[a i, b i] × T`
+converge to its integral over the strip. No measurability of `T` is assumed. -/
 theorem tendsto_setIntegral_Icc_prod {ι β F : Type*} [MeasurableSpace β] [NormedAddCommGroup F]
     [NormedSpace ℝ F] {μ : Measure (ℝ × β)} {l : Filter ι}
     {a b : ι → ℝ} (ha : Tendsto a l atBot) (hb : Tendsto b l atTop) {T : Set β}

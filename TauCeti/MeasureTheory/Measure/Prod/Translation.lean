@@ -7,24 +7,48 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.MeasureTheory.Group.MeasurableEquiv
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.AESection
 
 /-!
-# Functions on a product almost invariant under the translations of one factor
+# Translations of one factor of a product
 
 Let `G` be a group with a left-invariant s-finite measure `ν ≠ 0`. A measurable function on `X × G`
 that is almost everywhere invariant under each translation `(x, s) ↦ (x, s * t)` is almost
 everywhere a measurable function of `x`. The exceptional null set may depend on `t`.
 
+For a right-invariant measure `ν` on `G` and any measure on `X`, translating the second variable is
+a change of variables in the integral over any product set.
+
 ## Main results
 
 * `Measurable.exists_measurable_ae_eq_comp_fst_of_forall_mul`, and its additive form
   `Measurable.exists_measurable_ae_eq_comp_fst_of_forall_add`.
+* `MeasureTheory.setLIntegral_prod_preimage_mul_right`, and its additive form
+  `MeasureTheory.setLIntegral_prod_preimage_add_right`.
 -/
 
 public section
 
 open MeasureTheory
+open scoped ENNReal
+
+/-- **Translating the second variable by `c`.** For a right-invariant measure `ν`, the integral of
+`g (x, t * c)` over `S ×ˢ ((· * c) ⁻¹' T)` is that of `g` over `S ×ˢ T`. No measurability or
+s-finiteness is assumed. -/
+@[to_additive MeasureTheory.setLIntegral_prod_preimage_add_right
+/-- **Translating the second variable by `c`.** For a right-invariant measure `ν`, the integral of
+`g (x, t + c)` over `S ×ˢ ((· + c) ⁻¹' T)` is that of `g` over `S ×ˢ T`. No measurability or
+s-finiteness is assumed. -/]
+theorem MeasureTheory.setLIntegral_prod_preimage_mul_right {X G : Type*} [MeasurableSpace X]
+    [Group G] [MeasurableSpace G] [MeasurableMul G] (μ : Measure X) (ν : Measure G)
+    [ν.IsMulRightInvariant] (c : G) (S : Set X) (T : Set G) (g : X × G → ℝ≥0∞) :
+    ∫⁻ z in S ×ˢ ((· * c) ⁻¹' T), g (z.1, z.2 * c) ∂μ.prod ν = ∫⁻ z in S ×ˢ T, g z ∂μ.prod ν := by
+  have h := ((MeasurePreserving.id μ).prodMap_of_sfinite_imp (measurePreserving_mul_right ν c)
+    id).setLIntegral_comp_preimage_emb
+      (MeasurableEmbedding.id.prodMap (measurableEmbedding_mulRight c)) g (S ×ˢ T)
+  rwa [Set.preimage_prod_map_prod, Set.preimage_id] at h
 
 variable {X G E : Type*} [MeasurableSpace X] [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
   [MeasurableSpace E] [MeasurableEq E] {μ : Measure X} [SFinite μ] {ν : Measure G} [SFinite ν]

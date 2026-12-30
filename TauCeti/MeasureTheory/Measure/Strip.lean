@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.ArctanCenter
 public import TauCeti.MeasureTheory.Measure.FiniteMeasure.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
 # Densities on the strip and their arctan centers
@@ -69,9 +70,8 @@ variable (f) in
 @[simp]
 theorem stripMeasure_apply {A : Set ℝ} (hA : MeasurableSet A) :
     stripMeasure f A = ∫⁻ z in A ×ˢ Icc 0 1, ENNReal.ofReal (f z) := by
-  rw [stripMeasure, Measure.map_apply measurable_fst hA,
-    withDensity_apply _ (measurable_fst hA), Measure.restrict_restrict (measurable_fst hA),
-    ← prod_univ, prod_inter_prod, inter_univ, univ_inter]
+  rw [stripMeasure, Measure.map_withDensity_restrict_apply _ _ _ measurable_fst hA, ← prod_univ,
+    prod_inter_prod, inter_univ, univ_inter]
 
 variable (f) in
 /-- The total mass of the strip measure is the integral of the positive part of `f` over the

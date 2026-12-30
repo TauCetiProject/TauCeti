@@ -22,7 +22,9 @@ import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
 import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.ShiftBall
+import TauCeti.MeasureTheory.Measure.Prod.Translation
+import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.Order.Interval.Finite
 
 /-!
@@ -75,8 +77,8 @@ zero energy.
 For a function on `α × ℝ` of period `c` in the second variable, as the energy density of a Floer
 cylinder is, the integrals over all horizontal bands `S × [τ, τ + c]` of width `c` agree
 (`TauCeti.setLIntegral_prod_Icc_add_eq_of_periodic`), with no measurability, s-finiteness, or sign
-assumption. Over a part `S × T` of the strip with `S` null-measurable on which the function is
-periodic, translating `T` by a period does not change the integral
+assumption. It is enough that the function is periodic over almost every point of `S`. Likewise,
+translating `T` by a period does not change the integral
 (`TauCeti.setLIntegral_prod_preimage_add_eq_of_periodic`); this moves the energy of a Floer
 half-cylinder between the strips `[-1, 0]` and `[0, 1]`.
 
@@ -123,15 +125,6 @@ namespace TauCeti
 
 open Function MeasureTheory Set Filter Topology
 open scoped ENNReal
-
-/-- The image under `φ` of the measure with density `g` on `D` gives a measurable set `A` the
-integral of `g` over the part of `D` that `φ` maps to `A`. No measurability of `g` or `D` is
-assumed. -/
-private theorem map_withDensity_restrict_apply {X Y : Type*} [MeasurableSpace X]
-    [MeasurableSpace Y] (μ : Measure X) (g : X → ℝ≥0∞) (D : Set X) {φ : X → Y} (hφ : Measurable φ)
-    {A : Set Y} (hA : MeasurableSet A) :
-    ((μ.restrict D).withDensity g).map φ A = ∫⁻ x in φ ⁻¹' A ∩ D, g x ∂μ := by
-  rw [Measure.map_apply hφ hA, withDensity_apply g (hφ hA), Measure.restrict_restrict (hφ hA)]
 
 /-! ### Exhaustion of strips and half-strips -/
 
@@ -409,12 +402,12 @@ theorem setLIntegral_univ_prod_eq_zero_of_periodic {β : Type*} [MeasurableSpace
     ∫⁻ z in (univ : Set ℝ) ×ˢ T, f z ∂μ = 0 := by
   wlog hc' : 0 < c generalizing c
   · have hpos : 0 < -c := neg_pos.2 (lt_of_le_of_ne (not_lt.1 hc') hc)
-    let e : ℝ × β ≃ᵐ ℝ × β := (MeasurableEquiv.addRight c).prodCongr (MeasurableEquiv.refl β)
     have hμ' : MeasurePreserving (fun z : ℝ × β ↦ (z.1 + -c, z.2)) μ μ := by
-      have heq : (e.symm : ℝ × β → ℝ × β) = fun z ↦ (z.1 + -c, z.2) :=
-        funext fun z ↦ Prod.ext (sub_eq_add_neg z.1 c) rfl
-      rw [← heq]
-      exact hμ.symm e
+      have hm : Measurable fun z : ℝ × β ↦ (z.1 + -c, z.2) := by fun_prop
+      refine ⟨hm, ?_⟩
+      have h := Measure.map_map (μ := μ) hm hμ.measurable
+      rw [hμ.map_eq] at h
+      simpa [Function.comp_def] using h
     refine this hpos.ne' hμ' (fun s t ht ↦ ?_) hpos
     simpa [sub_eq_add_neg] using (hf (s + -c) t ht).symm
   -- The strip is the union of the period rectangles `(n c, (n + 1) c] × T`.
@@ -427,34 +420,35 @@ theorem setLIntegral_univ_prod_eq_zero_of_periodic {β : Type*} [MeasurableSpace
   refine (lintegral_iUnion_le _ _).trans (le_of_eq ?_)
   simp [setLIntegral_Ioc_prod_eq_zero_of_periodic hT hμ hf hfin]
 
-/-- Translating the second variable by `c`: the integral of `g (s, t + c)` over `S × (T - c)` is
-that of `g` over `S × T`. -/
-private theorem setLIntegral_prod_preimage_add {α : Type*} [MeasurableSpace α]
-    (μ : Measure α) (c : ℝ) (S : Set α) (T : Set ℝ) (g : α × ℝ → ℝ≥0∞) :
-    ∫⁻ z in S ×ˢ ((· + c) ⁻¹' T), g (z.1, z.2 + c) ∂μ.prod volume =
-      ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume := by
-  have h := ((MeasurePreserving.id μ).prodMap_of_sfinite_imp (measurePreserving_add_right volume c)
-    id).setLIntegral_comp_preimage_emb
-      (MeasurableEmbedding.id.prodMap (measurableEmbedding_addRight c)) g (S ×ˢ T)
-  rwa [preimage_prod_map_prod, preimage_id] at h
+/-- **Translating by a period over part of the strip.** If `g (s, ·)` has period `c` for almost
+every `s ∈ S`, the integral of `g` over `S × (T - c)` is its integral over `S × T`, for every
+`T ⊆ ℝ` and every measure `μ` on `α`. No measurability of `g`, `S` or `T` and no s-finiteness of
+`μ` is needed. -/
+theorem setLIntegral_prod_preimage_add_eq_of_periodic {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {c : ℝ} {S : Set α} {g : α × ℝ → ℝ≥0∞}
+    (hper : ∀ᵐ s ∂μ.restrict S, ∀ t, g (s, t + c) = g (s, t)) (T : Set ℝ) :
+    ∫⁻ z in S ×ˢ ((· + c) ⁻¹' T), g z ∂μ.prod volume = ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume := by
+  rw [← setLIntegral_prod_preimage_add_right μ volume c S T]
+  have hfst : MapsTo Prod.fst (S ×ˢ ((· + c) ⁻¹' T)) S := fun _ hz ↦ hz.1
+  exact lintegral_congr_ae (((Measure.quasiMeasurePreserving_fst.restrict hfst).ae hper).mono
+    fun z hz ↦ (hz z.2).symm)
 
-/-- **Functions periodic in the second variable.** If `g` has period `c` in its second variable on
-`α × ℝ`, its integrals over all horizontal bands `S × [τ, τ + c]` of width `c` agree, for any
+/-- **Functions periodic in the second variable.** If `g (s, ·)` has period `c` for almost every
+`s ∈ S`, the integrals of `g` over all horizontal bands `S × [τ, τ + c]` of width `c` agree, for any
 measure `μ` on `α` and any `S : Set α`. No measurability, s-finiteness, or sign assumption is
 needed. -/
 theorem setLIntegral_prod_Icc_add_eq_of_periodic {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {c : ℝ} {S : Set α} {g : α × ℝ → ℝ≥0∞}
-    (hper : ∀ s t, g (s, t + c) = g (s, t)) (τ₁ τ₂ : ℝ) :
+    (hper : ∀ᵐ s ∂μ.restrict S, ∀ t, g (s, t + c) = g (s, t)) (τ₁ τ₂ : ℝ) :
     ∫⁻ z in S ×ˢ Icc τ₁ (τ₁ + c), g z ∂μ.prod volume =
       ∫⁻ z in S ×ˢ Icc τ₂ (τ₂ + c), g z ∂μ.prod volume := by
   rw [setLIntegral_congr (Measure.set_prod_ae_eq .rfl Ioc_ae_eq_Icc.symm),
     setLIntegral_congr (Measure.set_prod_ae_eq .rfl Ioc_ae_eq_Icc.symm)]
   rcases le_or_gt c 0 with hc | hc
   · rw [Ioc_eq_empty (by linarith), Ioc_eq_empty (by linarith)]
-  let ρ : Measure ℝ := (((μ.prod volume).restrict (S ×ˢ univ)).withDensity g).map Prod.snd
+  let ρ : Measure ℝ := (((μ.prod volume).restrict (S ×ˢ univ)).withDensity g).snd
   have hρ {A : Set ℝ} (hA : MeasurableSet A) : ρ A = ∫⁻ z in S ×ˢ A, g z ∂μ.prod volume := by
-    rw [map_withDensity_restrict_apply _ g _ measurable_snd hA, ← univ_prod, prod_inter_prod,
-      univ_inter, inter_univ]
+    rw [Measure.snd_withDensity_restrict_set_prod_apply _ g S univ hA, inter_univ]
   -- Both intervals are fundamental domains for the translations by multiples of `c`.
   have : VAddInvariantMeasure (AddSubgroup.zmultiples c) ℝ ρ := by
     refine ⟨fun ⟨x, hx⟩ A hA ↦ ?_⟩
@@ -463,40 +457,22 @@ theorem setLIntegral_prod_Icc_add_eq_of_periodic {α : Type*} [MeasurableSpace �
         (· + n • c) ⁻¹' A := by
       ext t
       simp only [mem_preimage, AddSubgroup.mk_vadd, vadd_eq_add, add_comm]
-    rw [hpre, hρ (measurable_add_const _ hA), hρ hA,
-      ← setLIntegral_prod_preimage_add μ (n • c) S A]
-    have hp (s : α) : Periodic (fun t ↦ g (s, t)) c := hper s
-    exact lintegral_congr fun z : α × ℝ ↦ ((hp z.1).zsmul n z.2).symm
+    rw [hpre, hρ (measurable_add_const _ hA), hρ hA]
+    exact setLIntegral_prod_preimage_add_eq_of_periodic (hper.mono fun s hs ↦
+      Periodic.zsmul (f := fun t ↦ g (s, t)) hs n) A
   rw [← hρ measurableSet_Ioc, ← hρ measurableSet_Ioc]
   exact (isAddFundamentalDomain_Ioc hc τ₁ ρ).measure_eq (isAddFundamentalDomain_Ioc hc τ₂ ρ)
 
-/-- **Translating by a period over part of the strip.** If `g` has period `c` in its second
-variable over a null-measurable set `S`, its integral over `S × (T - c)` is its integral over
-`S × T`, for every `T ⊆ ℝ` and every measure `μ` on `α`. No measurability of `g` or `T` and no
-s-finiteness of `μ` is needed. -/
-theorem setLIntegral_prod_preimage_add_eq_of_periodic {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {c : ℝ} {S : Set α} (hS : NullMeasurableSet S μ) {g : α × ℝ → ℝ≥0∞}
-    (hper : ∀ s ∈ S, ∀ t, g (s, t + c) = g (s, t)) (T : Set ℝ) :
-    ∫⁻ z in S ×ˢ ((· + c) ⁻¹' T), g z ∂μ.prod volume = ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume := by
-  rw [← setLIntegral_prod_preimage_add μ c S T]
-  have hSu : NullMeasurableSet (S ×ˢ (univ : Set ℝ)) (μ.prod volume) := by
-    rw [prod_univ]
-    exact hS.preimage Measure.quasiMeasurePreserving_fst
-  have hae : ∀ᵐ z ∂(μ.prod volume).restrict (S ×ˢ ((· + c) ⁻¹' T)), z.1 ∈ S :=
-    ae_mono (Measure.restrict_mono (prod_mono subset_rfl (subset_univ _)) le_rfl)
-      ((ae_restrict_mem₀ hSu).mono fun _ hz ↦ hz.1)
-  exact lintegral_congr_ae (hae.mono fun z hz ↦ (hper z.1 hz z.2).symm)
-
 /-! ### Averaging over windows -/
 
-/-- The integrals of `g` over the parts `A × T` of the strip, for measurable `A`, are the values at
-`A` of one measure on `ℝ`: the image of the measure with density `g` on the strip. -/
-private theorem map_fst_withDensity_restrict_univ_prod_apply {β : Type*} [MeasurableSpace β]
-    (μ : Measure (ℝ × β)) (g : ℝ × β → ℝ≥0∞) (T : Set β) {A : Set ℝ} (hA : MeasurableSet A) :
-    ((μ.restrict ((univ : Set ℝ) ×ˢ T)).withDensity g).map Prod.fst A =
-      ∫⁻ z in A ×ˢ T, g z ∂μ := by
-  rw [map_withDensity_restrict_apply μ g _ measurable_fst hA, ← prod_univ, prod_inter_prod,
-    inter_univ, univ_inter]
+/-- The integral of `g` over the window `(c - r, c + r) × T` is the mass of a ball for the first
+marginal of the measure with density `g` on the strip `ℝ × T`. -/
+private theorem setLIntegral_Ioo_sub_add_prod_eq_measure_ball {β : Type*} [MeasurableSpace β]
+    (μ : Measure (ℝ × β)) (g : ℝ × β → ℝ≥0∞) (r : ℝ) (T : Set β) (c : ℝ) :
+    ∫⁻ z in Ioo (c - r) (c + r) ×ˢ T, g z ∂μ =
+      ((μ.restrict ((univ : Set ℝ) ×ˢ T)).withDensity g).fst (Metric.ball c r) := by
+  rw [Measure.fst_withDensity_restrict_set_prod_apply μ g univ T measurableSet_ball, inter_univ,
+    Real.ball_eq_Ioo]
 
 /-- The integral of any `ℝ≥0∞`-valued function over the window `(c - r, c + r) × T` is lower
 semicontinuous in the centre `c`. No measurability of `g` or `T` and no s-finiteness of `μ` is
@@ -504,10 +480,9 @@ needed. -/
 theorem lowerSemicontinuous_setLIntegral_Ioo_sub_add_prod {β : Type*} [MeasurableSpace β]
     (μ : Measure (ℝ × β)) (g : ℝ × β → ℝ≥0∞) (r : ℝ) (T : Set β) :
     LowerSemicontinuous fun c ↦ ∫⁻ z in Ioo (c - r) (c + r) ×ˢ T, g z ∂μ := by
-  simp_rw [← map_fst_withDensity_restrict_univ_prod_apply μ g T measurableSet_Ioo]
-  simpa only [Metric.eball_ofReal, Real.ball_eq_Ioo] using
+  simpa only [setLIntegral_Ioo_sub_add_prod_eq_measure_ball, Metric.eball_ofReal] using
     Measure.lowerSemicontinuous_measure_eball
-      (((μ.restrict ((univ : Set ℝ) ×ˢ T)).withDensity g).map Prod.fst) (ENNReal.ofReal r)
+      ((μ.restrict ((univ : Set ℝ) ×ˢ T)).withDensity g).fst (ENNReal.ofReal r)
 
 /-- The integral of any `ℝ≥0∞`-valued function over the window `(c - r, c + r) × T` is measurable
 in the centre `c`. No measurability of `g` or `T` and no s-finiteness of `μ` is needed. -/
@@ -523,46 +498,9 @@ theorem lintegral_setLIntegral_Ioo_sub_add_prod {β : Type*} [MeasurableSpace β
     (μ : Measure (ℝ × β)) (g : ℝ × β → ℝ≥0∞) (r : ℝ) (T : Set β) :
     ∫⁻ c, ∫⁻ z in Ioo (c - r) (c + r) ×ˢ T, g z ∂μ =
       ENNReal.ofReal (2 * r) * ∫⁻ z in (univ : Set ℝ) ×ˢ T, g z ∂μ := by
-  rcases le_or_gt r 0 with hr | hr
-  · have hempty (c : ℝ) : Ioo (c - r) (c + r) = ∅ := Ioo_eq_empty (by linarith)
-    simp [hempty, ENNReal.ofReal_eq_zero.2 (by linarith)]
-  let ρ : Measure ℝ := ((μ.restrict ((univ : Set ℝ) ×ˢ T)).withDensity g).map Prod.fst
-  have hρ {A : Set ℝ} (hA : MeasurableSet A) : ρ A = ∫⁻ z in A ×ˢ T, g z ∂μ :=
-    map_fst_withDensity_restrict_univ_prod_apply μ g T hA
-  simp_rw [← hρ measurableSet_Ioo, ← hρ MeasurableSet.univ]
-  by_cases hinf : ∃ n : ℤ, ρ (Ico (n • r) ((n + 1) • r)) = ∞
-  · obtain ⟨n, hn⟩ := hinf
-    rw [(top_le_iff (a := ρ univ)).1 (hn ▸ measure_mono (subset_univ _)),
-      ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
-    refine top_le_iff.1 (le_trans ?_ (setLIntegral_le_lintegral (Ioo (n • r) ((n + 1) • r)) _))
-    rw [setLIntegral_congr_fun measurableSet_Ioo fun c hc ↦
-      top_le_iff.1 (hn ▸ measure_mono fun x hx ↦ by
-        simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, add_mul, one_mul] at hc hx
-        exact ⟨by linarith [hc.2, hx.1], by linarith [hc.1, hx.2]⟩),
-      setLIntegral_const, Real.volume_Ioo, ENNReal.top_mul]
-    exact (ENNReal.ofReal_pos.2 (by simp only [add_smul, one_smul]; linarith)).ne'
-  · push Not at hinf
-    have : SigmaFinite ρ := ⟨⟨⟨fun k ↦ Ico (Equiv.intEquivNat.symm k • r)
-      ((Equiv.intEquivNat.symm k + 1) • r), fun _ ↦ trivial, fun k ↦ (hinf _).lt_top, by
-      rw [Equiv.intEquivNat.symm.surjective.iUnion_comp (fun n : ℤ ↦ Ico (n • r) ((n + 1) • r))]
-      simpa only [zero_add] using iUnion_Ico_add_zsmul hr 0⟩⟩⟩
-    have hm : MeasurableSet {p : ℝ × ℝ | p.2 ∈ Ioo (p.1 - r) (p.1 + r)} :=
-      (measurableSet_lt (by fun_prop) (by fun_prop)).inter
-        (measurableSet_lt (by fun_prop) (by fun_prop))
-    have h1 (c : ℝ) : ρ (Ioo (c - r) (c + r)) =
-        ∫⁻ x, {p : ℝ × ℝ | p.2 ∈ Ioo (p.1 - r) (p.1 + r)}.indicator 1 (c, x) ∂ρ := by
-      rw [← lintegral_indicator_one measurableSet_Ioo]
-      exact lintegral_congr fun x ↦ by simp [indicator]
-    simp_rw [h1]
-    rw [lintegral_lintegral_swap
-      (f := fun c x ↦ {p : ℝ × ℝ | p.2 ∈ Ioo (p.1 - r) (p.1 + r)}.indicator 1 (c, x))
-      (measurable_const.indicator hm).aemeasurable, ← lintegral_const]
-    refine lintegral_congr fun x ↦ ?_
-    have hiff (c : ℝ) : x ∈ Ioo (c - r) (c + r) ↔ c ∈ Ioo (x - r) (x + r) :=
-      ⟨fun ⟨h₁, h₂⟩ ↦ ⟨by linarith, by linarith⟩, fun ⟨h₁, h₂⟩ ↦ ⟨by linarith, by linarith⟩⟩
-    trans ∫⁻ c, (Ioo (x - r) (x + r)).indicator 1 c
-    · exact lintegral_congr fun c ↦ by simp only [indicator, Pi.one_apply, mem_ofPred_eq, hiff]
-    · rw [lintegral_indicator_one measurableSet_Ioo, Real.volume_Ioo]; congr 1; ring
+  simp_rw [setLIntegral_Ioo_sub_add_prod_eq_measure_ball]
+  rw [lintegral_measure_ball,
+    Measure.fst_withDensity_restrict_set_prod_apply μ g univ T MeasurableSet.univ, inter_univ]
 
 /-! ### Sets escaping along a strip -/
 

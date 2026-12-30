@@ -102,7 +102,7 @@ theorem setLIntegral_ball_le_two_mul_of_periodic {g : ℝ × ℝ → ℝ≥0∞}
   have hstrip (τ : ℝ) :
       ∫⁻ y in (univ : Set ℝ) ×ˢ Icc τ (τ + 1), g y = ∫⁻ y, g y ∂stripMeasure := by
     simpa only [zero_add, stripMeasure, Measure.volume_eq_prod] using
-      setLIntegral_prod_Icc_add_eq_of_periodic (μ := volume) hper τ 0
+      setLIntegral_prod_Icc_add_eq_of_periodic (μ := volume) (.of_forall hper) τ 0
   calc ∫⁻ y in ball z 1, g y
       ≤ ∫⁻ y in (univ : Set ℝ) ×ˢ Icc (z.2 - 1) (z.2 - 1 + 1) ∪
           (univ : Set ℝ) ×ˢ Icc z.2 (z.2 + 1), g y := lintegral_mono_set hsub

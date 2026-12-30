@@ -252,7 +252,7 @@ private theorem setLIntegral_ball_floerEnergyDensity_le {ε : ℝ}
       perturbedFDeriv_apply_stdComplexLineImag, fderiv_add_snd_of_periodic_snd hper, hper]
   exact (lintegral_mono_set hsub).trans_eq
     (by simpa only [Measure.volume_eq_prod, zero_add] using
-      setLIntegral_prod_Icc_add_eq_of_periodic hdper _ 0)
+      setLIntegral_prod_Icc_add_eq_of_periodic (.of_forall hdper) _ 0)
 
 /-- **A uniform bound on the derivative.** There are `ε₀ > 0` and `M` such that for `|ε| < ε₀`
 every finite-energy Floer cylinder `u` of `εH` with image in `K` has `‖du‖ ≤ M` everywhere, and
