@@ -148,7 +148,10 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
-* `Matrix.map_mulVec_comp`: `M.map f *ᵥ (f ∘ v) = f ∘ (M *ᵥ v)` for a ring homomorphism `f`.
+* `NonUnitalRingHomClass.map_mulVec_comp`: for a matrix with finitely many columns and a
+  nonunital ring homomorphism `f` between nonassociative semirings,
+  `M.map f *ᵥ (f ∘ v) = f ∘ (M *ᵥ v)`.
+* `RingHom.map_mulVec_comp`: the same formula for a ring homomorphism `f`.
 * `Matrix.map_mulVec_map_mulVec_of_mul_eq_one`: if `B * A = 1`, then
   `B.map f *ᵥ (A.map f *ᵥ z) = z` for a ring homomorphism `f`.
 * `Matrix.map_smul_mul_map_smul`: matrices of multiples of `a` and of `b` multiply to the matrix
@@ -680,11 +683,23 @@ theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [Comm
     Matrix.map_one _ (map_zero f) (map_one f)]
 
 omit [DecidableEq n] in
-/-- Matrix-vector multiplication commutes with entrywise ring homomorphisms. This is
-`RingHom.map_mulVec` as an equation of vectors. -/
-theorem map_mulVec_comp {R S m : Type*} [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S)
-    (M : Matrix m n R) (v : n → R) : M.map f *ᵥ (f ∘ v) = f ∘ (M *ᵥ v) :=
-  funext fun i ↦ (f.map_mulVec M v i).symm
+/-- Matrix-vector multiplication commutes with a map preserving addition, zero and multiplication.
+This extends `RingHom.map_mulVec` to nonunital maps and gives an equality of vectors.
+Use it explicitly to move the map across a matrix-vector product in either direction. -/
+theorem _root_.NonUnitalRingHomClass.map_mulVec_comp {R S F m : Type*}
+    [NonUnitalNonAssocSemiring R] [NonUnitalNonAssocSemiring S] [FunLike F R S]
+    [NonUnitalRingHomClass F R S] (f : F)
+    (M : Matrix m n R) (v : n → R) : M.map f *ᵥ (f ∘ v) = f ∘ (M *ᵥ v) := by
+  funext i
+  simp only [Matrix.mulVec, dotProduct, Function.comp_apply, Matrix.map_apply, map_sum, map_mul]
+
+omit [DecidableEq n] in
+/-- The vector form of `RingHom.map_mulVec` for a ring homomorphism `f`.
+Use `f.map_mulVec_comp` explicitly to rewrite in either direction. -/
+theorem _root_.RingHom.map_mulVec_comp {R S m : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    (f : R →+* S) (M : Matrix m n R) (v : n → R) :
+    M.map f *ᵥ (f ∘ v) = f ∘ (M *ᵥ v) :=
+  NonUnitalRingHomClass.map_mulVec_comp f M v
 
 /-- If `B * A = 1`, then the entrywise images of `B` and `A` under a ring homomorphism `f` still
 cancel on vectors: `B.map f *ᵥ (A.map f *ᵥ z) = z`. -/

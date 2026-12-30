@@ -104,7 +104,7 @@ theorem exists_finite_descend [Finite F] [Algebra.IsAlgebraic F K] {ρ : Γ →*
       ∀ g, Matrix.GeneralLinearGroup.map (algebraMap k K) (ρk g) = ρ g :=
   ⟨entryField F ρ, descend (algebraMap (entryField F ρ) K).injective
     (entries_subset_range_of_le F le_rfl), finite_entryField F hρ,
-    continuous_descend .subtypeVal _ hρ _, map_descend _ _⟩
+    continuous_descend _ continuous_of_discreteTopology hρ _, map_descend _ _⟩
 
 end EntryField
 
