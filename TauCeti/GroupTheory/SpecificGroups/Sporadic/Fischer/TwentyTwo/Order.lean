@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTwo.Transversal
 import all TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTwo.Order.Graph
-import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask
+import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Blocks
 
 /-!
 # The order of the permutation model of the Fischer group `Fi₂₂`
@@ -477,16 +477,16 @@ private noncomputable def involution : Equiv.Perm (Fin 3510) :=
 private noncomputable def networkT : List (ℕ × ℕ) :=
   Nat.benesDeltaSwaps 12 swapMasksTLow swapMasksTHigh
 
-/-- The kernel-checked fact that the check `TauCeti.bitRowCheck` holds at every point for
-`involution` and its network. -/
-private theorem bitRowCheck_involution :
-    ((List.range 3510).all (bitRowCheck graphRow networkT involution)) = true := by
+/-- The check `TauCeti.bitRowBlocksCheck` holds for `involution` and its network. -/
+private theorem bitRowBlocksCheck_involution :
+    bitRowBlocksCheck graphRow 4096 8 8 networkT involution = true := by
   decide +kernel
 
 /-- The permutation `involution` preserves the graph. -/
 private theorem testBit_graphRow_involution (x y : Fin 3510) :
     (graphRow (involution x)).testBit (involution y) = (graphRow x).testBit y :=
-  testBit_bitRow_apply_apply_of_all_bitRowCheck (fun x ↦ graphRow_lt x) bitRowCheck_involution x y
+  testBit_bitRow_apply_apply_of_bitRowBlocksCheck (fun x ↦ graphRow_lt x)
+    bitRowBlocksCheck_involution x y
 
 /-- The permutation `involution` is its own inverse. -/
 private theorem involutive_involution : Function.Involutive involution :=

@@ -26,6 +26,7 @@ table.
 * `Nat.packRows_def`: `Nat.packRows` as a row of rows, in ordinary arithmetic.
 * `Nat.packRow_eq_sum`: `Nat.packRow` as the value of a word of digits in base `2 ^ w`.
 * `Nat.bitField_packRow`, `Nat.bitField_packRows`: the fields of these numbers.
+* `Nat.bitField_packRow_one_mul`: the fields of a number that repeats another one in each field.
 * `Nat.packRow_lt`, `Nat.packRows_lt`: these numbers have no bits beyond their fields.
 -/
 
@@ -57,6 +58,21 @@ fields from `r` on are zero. -/
 theorem bitField_packRow {w r : ℕ} {f : ℕ → ℕ} (hf : ∀ j < r, f j < 2 ^ w) (i : ℕ) :
     bitField w (packRow w f r) i = if i < r then f i else 0 := by
   rw [packRow_eq_sum, bitField, pow_mul, sum_range_mul_pow_div_pow_mod hf]
+
+/-- **A number repeated in many fields.** For `m < 2 ^ w`, the number `m` times the number whose
+first `r` fields of width `w` are `1` has `m` in its first `r` fields, and `0` in the others. -/
+theorem bitField_packRow_one_mul {w m : ℕ} (hm : m < 2 ^ w) (r j : ℕ) :
+    bitField w (packRow w (fun _ ↦ 1) r * m) j = if j < r then m else 0 := by
+  obtain rfl | hw := eq_or_ne w 0
+  · have h0 := bitField_lt 0 (packRow 0 (fun _ ↦ 1) r * m) j
+    rw [pow_zero] at h0 hm
+    split <;> omega
+  · have h1 : ∀ j < r, 1 < 2 ^ w := fun _ _ ↦ Nat.one_lt_two_pow hw
+    rw [bitField_mul_of_forall_bitField_mul_lt, bitField_packRow h1]
+    · split <;> simp
+    · intro k _
+      rw [bitField_packRow h1]
+      split <;> simp [hm]
 
 /-- The natural number with the fields `f 0, …, f (r * m - 1)` of width `w`, for values `f i`
 below `2 ^ w`, written as `m` rows of `r` fields. -/
