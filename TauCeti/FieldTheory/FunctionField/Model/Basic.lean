@@ -222,9 +222,8 @@ instance : SMul (GL (Fin (n + 1)) k) (Model k F n) where
   smul B y := by
     let C := GeneralLinearGroup.map (algebraMap k F) B
     refine ⟨B.val.map (algebraMap k F) *ᵥ y.coords, ?_, ?_⟩
-    · -- The action of C reduces through Units.map and RingHom.mapMatrix to multiplication
-      -- by B with the algebra map applied entrywise.
-      exact (smul_ne_zero_iff_ne C).mpr y.coords_ne_zero
+    · simpa only [C, Units.smul_def, Matrix.smul_eq_mulVec, GeneralLinearGroup.val_map_apply]
+        using (smul_ne_zero_iff_ne C).mpr y.coords_ne_zero
     · rw [← TauCeti.IntermediateField.adjoin_div_span_range,
         GeneralLinearGroup.span_range_map_mulVec, ← coordSpan_eq]
       exact y.adjoin_div_coordSpan_eq_top
@@ -236,8 +235,9 @@ theorem coords_smul_matrix :
 instance : MulAction (GL (Fin (n + 1)) k) (Model k F n) :=
   letI : MulAction (GL (Fin (n + 1)) k) (Fin (n + 1) → F) :=
     MulAction.compHom (Fin (n + 1) → F) (GeneralLinearGroup.map (algebraMap k F))
-  -- The transported action multiplies by the matrix obtained by mapping each entry.
-  Function.Injective.mulAction Model.coords (fun _ _ h => Model.ext h) (fun _ _ => rfl)
+  Function.Injective.mulAction Model.coords (fun _ _ h => Model.ext h) fun B y => by
+    rw [coords_smul_matrix, MulAction.compHom_smul_def, Units.smul_def,
+      Matrix.smul_eq_mulVec, GeneralLinearGroup.val_map_apply]
 
 /-- Invertible changes of coordinates preserve the linear system. -/
 @[simp]
