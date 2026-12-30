@@ -13,17 +13,19 @@ import TauCeti.Probability.Distributions.Mixture.Basic
 # Submultiplicative moments of compound Poisson laws
 
 Let `f ≥ 0` be a measurable real function on an additive monoid with `f (x + y) ≤ K * f x * f y`
-for a constant `K`. A compound Poisson law of positive rate integrates `f` if and only if its jump
-measure does. The sum of `n + 1` jumps has `E f ≤ K ^ n * m ^ (n + 1)`, where `m` is the integral of
-`f` against the jump measure, so the Poisson average over `n` is bounded by an exponential series.
+for a constant `K`. A compound Poisson law of positive rate with s-finite jump measure integrates
+`f` if and only if its jump measure does. The sum of `n + 1` jumps has `E f ≤ K ^ n * m ^ (n + 1)`,
+where `m` is the integral of `f` against the jump measure, so the Poisson average over `n` is
+bounded by an exponential series.
 
-The functions `x ↦ exp (t * x)` and `x ↦ max 1 (|x| ^ p)` on `ℝ` are examples. For the exponential
-of an additive function, `TauCeti.Probability.mgf_compoundPoissonMeasure` computes the integral.
+The functions `x ↦ exp (t * x)`, for every real `t`, and `x ↦ max 1 (|x| ^ p)`, for `p ≥ 0`, on `ℝ`
+are examples. For the exponential of an additive function,
+`TauCeti.Probability.mgf_compoundPoissonMeasure` computes the integral.
 
 ## Main results
 
 * `TauCeti.Probability.integrable_compoundPoissonMeasure_of_le_mul`: a submultiplicative function
-  that is integrable for the jump measure is integrable for the compound Poisson law.
+  that is integrable for the s-finite jump measure is integrable for the compound Poisson law.
 * `TauCeti.Probability.integrable_compoundPoissonMeasure_iff_of_le_mul`: the converse holds at
   positive rate.
 
@@ -43,8 +45,8 @@ namespace TauCeti.Probability
 variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α] {μ : Measure α}
   [SFinite μ] {f : α → ℝ} {K : ℝ}
 
-/-- A measurable `f ≥ 0` with `f (x + y) ≤ K * f x * f y` that is integrable for the jump measure is
-integrable for the compound Poisson law, at every rate. -/
+/-- A measurable `f ≥ 0` with `f (x + y) ≤ K * f x * f y` that is integrable for the s-finite
+jump measure is integrable for the compound Poisson law, at every rate. -/
 theorem integrable_compoundPoissonMeasure_of_le_mul (r : ℝ≥0) (hfm : Measurable f)
     (hf0 : ∀ x, 0 ≤ f x) (hf : ∀ x y, f (x + y) ≤ K * f x * f y) (hμ : Integrable f μ) :
     Integrable f (compoundPoissonMeasure r μ) := by
@@ -83,8 +85,8 @@ theorem integrable_compoundPoissonMeasure_of_le_mul (r : ℝ≥0) (hfm : Measura
             (pow_le_pow_right₀ hM1 n.le_succ)
 
 /-- **Submultiplicative moments of a compound Poisson law.** Let `f ≥ 0` be measurable with
-`f (x + y) ≤ K * f x * f y`. A compound Poisson law of positive rate integrates `f` if and only if
-its jump measure does. -/
+`f (x + y) ≤ K * f x * f y`. A compound Poisson law of positive rate with s-finite jump measure
+integrates `f` if and only if its jump measure does. -/
 theorem integrable_compoundPoissonMeasure_iff_of_le_mul {r : ℝ≥0} (hr : r ≠ 0)
     (hfm : Measurable f) (hf0 : ∀ x, 0 ≤ f x) (hf : ∀ x y, f (x + y) ≤ K * f x * f y) :
     Integrable f (compoundPoissonMeasure r μ) ↔ Integrable f μ :=

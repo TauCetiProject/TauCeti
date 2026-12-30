@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
@@ -27,9 +25,9 @@ satisfies `f (x + y) = f x * f y` and is unbounded on every interval.
 
 ## Main results
 
-* `TauCeti.exists_eventually_le_of_le_mul`: a measurable submultiplicative function on a locally
+* `Measurable.exists_eventually_le_of_le_mul`: a measurable submultiplicative function on a locally
   compact group is bounded near the identity.
-* `TauCeti.exists_forall_le_mul_exp_of_add_le_mul`: on a finite-dimensional real normed space it
+* `Measurable.exists_forall_le_mul_exp_of_add_le_mul`: on a finite-dimensional real normed space it
   grows at most exponentially.
 
 ## References
@@ -48,10 +46,10 @@ namespace TauCeti
 
 /-- A Borel measurable `f ≥ 0` on a locally compact group with `f (x * y) ≤ K * f x * f y` is
 bounded on a neighbourhood of the identity. -/
-@[to_additive exists_eventually_le_of_add_le_mul
+@[to_additive Measurable.exists_eventually_le_of_add_le_mul
   /-- A Borel measurable `f ≥ 0` on a locally compact additive group with
   `f (x + y) ≤ K * f x * f y` is bounded on a neighbourhood of `0`. -/]
-theorem exists_eventually_le_of_le_mul {G : Type*} [Group G] [TopologicalSpace G]
+theorem _root_.Measurable.exists_eventually_le_of_le_mul {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
     {f : G → ℝ} {K : ℝ} (hfm : Measurable f) (hf0 : ∀ x, 0 ≤ f x)
     (hf : ∀ x y, f (x * y) ≤ K * f x * f y) : ∃ C, ∀ᶠ x in 𝓝 (1 : G), f x ≤ C := by
@@ -81,12 +79,13 @@ theorem exists_eventually_le_of_le_mul {G : Type*} [Group G] [TopologicalSpace G
 /-- **Submultiplicative functions grow at most exponentially.** A Borel measurable `f ≥ 0` on a
 finite-dimensional real normed space with `f (x + y) ≤ K * f x * f y` satisfies
 `f x ≤ C * exp (c * ‖x‖)` for some constants `C` and `c ≥ 0`. -/
-theorem exists_forall_le_mul_exp_of_add_le_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {f : E → ℝ} {K : ℝ}
+theorem _root_.Measurable.exists_forall_le_mul_exp_of_add_le_mul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {f : E → ℝ} {K : ℝ}
     (hfm : Measurable f) (hf0 : ∀ x, 0 ≤ f x) (hf : ∀ x y, f (x + y) ≤ K * f x * f y) :
     ∃ C c, 0 ≤ c ∧ ∀ x, f x ≤ C * Real.exp (c * ‖x‖) := by
   have := FiniteDimensional.proper ℝ E
-  obtain ⟨C, hC⟩ := exists_eventually_le_of_add_le_mul hfm hf0 hf
+  obtain ⟨C, hC⟩ := hfm.exists_eventually_le_of_add_le_mul hf0 hf
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 hC
   have hC0 : 0 ≤ C := (hf0 0).trans (hball 0 (Metric.mem_ball_self hr))
   set M := max 1 (|K| * C)

@@ -92,14 +92,8 @@ when its jump law does. The one-jump component gives the reverse implication. -/
 -- whose instance search on an arbitrary normed group can time out in larger import environments.
 theorem memLp_id_compoundPoissonMeasure_iff {p : ℝ≥0∞} (hp_top : p ≠ ∞)
     {r : ℝ≥0} (hr : r ≠ 0) :
-    MemLp id p (compoundPoissonMeasure r μ) ↔ MemLp id p μ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ memLp_id_compoundPoissonMeasure hp_top h r⟩
-  let c := ENNReal.ofReal (Real.exp (-(r : ℝ)) * (r : ℝ))
-  have hc : c ≠ 0 := (ENNReal.ofReal_pos.mpr
-    (mul_pos (Real.exp_pos _) (NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hr)))).ne'
-  have hle : c • μ ≤ compoundPoissonMeasure r μ := smul_le_compoundPoissonMeasure r μ
-  have hμ := (h.mono_measure hle).smul_measure (ENNReal.inv_ne_top.mpr hc)
-  simpa only [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.ofReal_ne_top, one_smul] using hμ
+    MemLp id p (compoundPoissonMeasure r μ) ↔ MemLp id p μ :=
+  ⟨fun h ↦ h.of_compoundPoissonMeasure hr, fun h ↦ memLp_id_compoundPoissonMeasure hp_top h r⟩
 
 /-- A finite first jump moment gives a finite first compound Poisson moment. -/
 theorem integrable_id_compoundPoissonMeasure (hμ : Integrable id μ) (r : ℝ≥0) :

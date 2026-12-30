@@ -13,7 +13,6 @@ import TauCeti.Basic.NNReal.MonotoneAdditive
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.InfinitelyDivisible.SubmultiplicativeMoment
-import TauCeti.Probability.LevyProcesses.CharFun
 import TauCeti.Probability.LevyProcesses.Triplet
 
 /-!
@@ -180,7 +179,7 @@ theorem integrable_comp_eval_iff_of_le_mul (hX : IsLevyProcessInLaw X P)
     Integrable (fun ω ↦ f (X t ω)) P ↔ IntegrableOn f (Icc (-1) 1)ᶜ T.levyMeasure := by
   rw [← Function.comp_def, ← integrable_map_measure hfm.aestronglyMeasurable (hX.aemeasurable t),
     (hX.hasLevyTriplet_map hT t).integrable_iff_of_le_mul hfm hf0 hf, LevyTriplet.smul_levyMeasure,
-    IntegrableOn, Measure.restrict_smul]
+    IntegrableOn, Measure.restrict_smul, ← Measure.coe_nnreal_smul]
   exact integrable_smul_measure (ENNReal.coe_ne_zero.2 ht) ENNReal.coe_ne_top
 
 /-- **Exponential moments of a Lévy process.** If the law of `X 1` has the triplet `T`, with Lévy
@@ -199,9 +198,8 @@ then at every time `t ≠ 0` and for `p < ∞`, `X t` has a finite `p`-th moment
 theorem memLp_eval_iff (hX : IsLevyProcessInLaw X P) (hT : HasLevyTriplet (P.map (X 1)) T)
     (ht : t ≠ 0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (X t) p P ↔ MemLp id p (T.levyMeasure.restrict (Icc (-1) 1)ᶜ) := by
-  rw [← Function.id_comp (X t), ← memLp_map_measure_iff aestronglyMeasurable_id (hX.aemeasurable t),
-    ← hT.memLp_id_iff hp, memLp_map_measure_iff aestronglyMeasurable_id (hX.aemeasurable t),
-    memLp_map_measure_iff aestronglyMeasurable_id (hX.aemeasurable 1)]
+  rw [← hT.memLp_id_iff hp, memLp_map_measure_iff aestronglyMeasurable_id (hX.aemeasurable 1),
+    Function.id_comp]
   exact ⟨fun h ↦ hX.memLp_eval ht h 1, fun h ↦ hX.memLp_eval one_ne_zero h t⟩
 
 end LevyMeasure

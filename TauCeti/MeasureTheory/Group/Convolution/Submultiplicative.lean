@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.IntegralConvolution
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 
 /-!
 # Submultiplicative functions under convolutions
 
 Let `f ≥ 0` be a measurable real function on a monoid with `f (x * y) ≤ K * f x * f y` for a
-constant `K`, such as `x ↦ exp (c * |x|)` or `x ↦ max 1 (|x| ^ p)` on the additive group `ℝ`. If `f`
-is integrable for `μ` and for `ν`, it is integrable for `μ ∗ₘ ν`, with integral at most
-`K * ∫ f ∂μ * ∫ f ∂ν`, and hence for every convolution power of `μ`, with
-`∫ f ∂μ^{*(n+1)} ≤ K ^ n * (∫ f ∂μ) ^ (n + 1)`. In a group the converse holds as well: a convolution
-of two nonzero measures integrates `f` only if both factors do, since
-`f y ≤ K * f x⁻¹ * f (x * y)`.
+constant `K`, such as `x ↦ exp (c * |x|)` with `c ≥ 0` or `x ↦ max 1 (|x| ^ p)` with `p ≥ 0` on the
+additive group `ℝ`. If `f` is integrable for `μ` and for `ν`, it is integrable for `μ ∗ₘ ν`, and
+hence for every convolution power of `μ`. If `μ` and `ν` are s-finite, the integral is at most
+`K * ∫ f ∂μ * ∫ f ∂ν`, and `∫ f ∂μ^{*(n+1)} ≤ K ^ n * (∫ f ∂μ) ^ (n + 1)` when `K ≥ 0`. In a group
+the converse holds as well: a convolution of two nonzero s-finite measures integrates `f` only if
+both factors do, since `f y ≤ K * f x⁻¹ * f (x * y)`.
 
 In probabilistic terms, for independent `X` and `Y` with values in a group, `f (X * Y)` is
 integrable if and only if `f X` and `f Y` are.
@@ -25,7 +24,7 @@ integrable if and only if `f X` and `f Y` are.
 ## Main results
 
 * `MeasureTheory.Measure.integrable_mconv_iff_of_le_mul`: on a group, `f` is integrable for a
-  convolution of nonzero measures if and only if it is integrable for both factors.
+  convolution of nonzero s-finite measures if and only if it is integrable for both factors.
 * `MeasureTheory.Measure.integral_mconv_le_of_le_mul`: `∫ f ∂(μ ∗ₘ ν) ≤ K * ∫ f ∂μ * ∫ f ∂ν`.
 * `MeasureTheory.Measure.integrable_mconvolutionPower_of_le_mul`,
   `MeasureTheory.Measure.integral_mconvolutionPower_succ_le_of_le_mul`: the same for convolution
@@ -33,6 +32,11 @@ integrable if and only if `f X` and `f Y` are.
 
 Each result has an additive counterpart, such as
 `MeasureTheory.Measure.integrable_conv_iff_of_le_mul`.
+
+The proofs of `MeasureTheory.Measure.integrable_mconv_of_le_mul` and
+`MeasureTheory.Measure.integrable_mconvolutionPower_of_le_mul` are modelled on that of
+`MeasureTheory.Measure.integrable_mconvolutionPower_of_le_add`, the corresponding result for
+subadditive functions.
 
 ## References
 
@@ -118,12 +122,12 @@ variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] {μ ν :
   {f : G → ℝ} {K : ℝ}
 
 /-- **Submultiplicative moments of a convolution.** Let `f ≥ 0` be measurable on a group with
-`f (x * y) ≤ K * f x * f y`. A convolution of two nonzero measures integrates `f` if and only if
-both factors do. -/
+`f (x * y) ≤ K * f x * f y`. A convolution of two nonzero s-finite measures integrates `f` if and
+only if both factors do. -/
 @[to_additive integrable_conv_iff_of_le_mul
   /-- **Submultiplicative moments of a convolution.** Let `f ≥ 0` be measurable on an additive group
-  with `f (x + y) ≤ K * f x * f y`. A convolution of two nonzero measures integrates `f` if and only
-  if both factors do. -/]
+  with `f (x + y) ≤ K * f x * f y`. A convolution of two nonzero s-finite measures integrates `f` if
+  and only if both factors do. -/]
 theorem integrable_mconv_iff_of_le_mul [SFinite μ] [SFinite ν] [NeZero μ] [NeZero ν]
     (hfm : Measurable f) (hf0 : ∀ x, 0 ≤ f x) (hf : ∀ x y, f (x * y) ≤ K * f x * f y) :
     Integrable f (μ ∗ₘ ν) ↔ Integrable f μ ∧ Integrable f ν := by

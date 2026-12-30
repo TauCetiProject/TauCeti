@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.Moments.ConvolutionPower
 public import Mathlib.Probability.ConditionalProbability
+import TauCeti.Probability.Distributions.CompoundPoisson.Submultiplicative
 import TauCeti.Probability.Distributions.Mixture.Basic
 
 /-!
@@ -42,26 +43,9 @@ variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α]
 any measurable additive real observable. -/
 theorem integrable_exp_mul_compoundPoissonMeasure (r : ℝ≥0) (hf : Measurable f) {t : ℝ}
     (ht : Integrable (fun x ↦ exp (t * f x)) μ) :
-    Integrable (fun x ↦ exp (t * f x)) (compoundPoissonMeasure r μ) := by
-  have hpow (n : ℕ) : Integrable (fun x ↦ exp (t * f x)) (μ.convolutionPower n) := by
-    induction n with
-    | zero =>
-        rw [Measure.convolutionPower_zero]
-        exact integrable_dirac' (by fun_prop) (by simp)
-    | succ n ih =>
-        rw [Measure.convolutionPower_succ, Measure.conv,
-          integrable_map_measure (by fun_prop) (by fun_prop)]
-        simpa only [Function.comp_def, map_add, mul_add, exp_add] using ih.mul_prod ht
-  rw [compoundPoissonMeasure_def, Measure.integrable_bind_iff Measurable.of_discrete.aemeasurable
-    (by fun_prop)]
-  refine ⟨ae_of_all _ hpow, ?_⟩
-  simp_rw [Real.norm_of_nonneg (exp_pos _).le]
-  have hM (n : ℕ) : ∫ x, exp (t * f x) ∂μ.convolutionPower n = mgf f μ t ^ n :=
-    μ.mgf_addMonoidHom_convolutionPower f hf n t
-  simp_rw [hM]
-  rw [integrable_poissonMeasure_iff]
-  simpa only [Real.norm_of_nonneg (pow_nonneg mgf_nonneg _)] using
-    (hasSum_pow_poissonMeasure r (mgf f μ t)).summable
+    Integrable (fun x ↦ exp (t * f x)) (compoundPoissonMeasure r μ) :=
+  integrable_compoundPoissonMeasure_of_le_mul (K := 1) r (by fun_prop) (fun _ ↦ (exp_pos _).le)
+    (fun x y ↦ by rw [map_add, mul_add, exp_add, one_mul]) ht
 
 /-- At positive rate, exponential integrability under a compound Poisson law is equivalent
 to exponential integrability under its jump law. -/

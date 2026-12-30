@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.MeasureTheory.Group.Convolution.Submultiplicative
 import TauCeti.MeasureTheory.Group.SubmultiplicativeGrowth
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.CompoundPoisson.Submultiplicative
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
@@ -30,7 +30,7 @@ factors do. The first factor has every exponential moment, and `f` grows at most
 second integrates `f` if and only if its jump measure does.
 
 Local boundedness of `f`, which the references assume, follows from measurability
-(`TauCeti.exists_eventually_le_of_add_le_mul`).
+(`Measurable.exists_eventually_le_of_add_le_mul`).
 
 ## Main results
 
@@ -57,30 +57,6 @@ namespace TauCeti
 
 variable {μ : Measure ℝ} {T : LevyTriplet}
 
-/-- The jumps larger than `1` have a finite Lévy measure. -/
-private theorem isFiniteMeasure_restrict_compl_Icc (T : LevyTriplet) :
-    IsFiniteMeasure (T.levyMeasure.restrict (Icc (-1) 1)ᶜ) := by
-  rw [show (Icc (-1 : ℝ) 1)ᶜ = {x | 1 < |x|} from ext fun _ ↦ mem_compl_Icc_neg_self_iff]
-  exact isFiniteMeasure_restrict.2 (T.measure_abs_gt_lt_top one_pos).ne
-
-/-- A triplet is the sum of its restriction to the jumps of size at most `1` and of the compound
-Poisson triplet of the larger jumps, which needs no drift. -/
-private theorem restrict_Icc_add_compoundPoisson (T : LevyTriplet)
-    [IsFiniteMeasure (T.levyMeasure.restrict (Icc (-1) 1)ᶜ)] :
-    T.restrict (Icc (-1) 1) + .compoundPoisson (T.levyMeasure.restrict (Icc (-1) 1)ᶜ) = T := by
-  ext1
-  · have h0 : ∫ x in (Icc (-1 : ℝ) 1)ᶜ, Real.truncate 1 x ∂T.levyMeasure = 0 :=
-      setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by
-        rw [Real.truncate_def, indicator_of_notMem]
-        simpa using hx
-    simp [h0]
-  · simp
-  · have h0 : (T.levyMeasure.restrict (Icc (-1) 1)ᶜ).restrict {0}ᶜ =
-        T.levyMeasure.restrict (Icc (-1) 1)ᶜ :=
-      Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1
-        (Measure.restrict_apply_le _ _ |>.trans_eq T.measure_zero |>.antisymm zero_le))
-    simp [h0, Measure.restrict_add_restrict_compl measurableSet_Icc]
-
 /-- A law whose Lévy measure is carried by `[-1, 1]` integrates every measurable submultiplicative
 function. -/
 private theorem integrable_of_restrict_Icc (h : HasLevyTriplet μ (T.restrict (Icc (-1) 1)))
@@ -90,18 +66,12 @@ private theorem integrable_of_restrict_Icc (h : HasLevyTriplet μ (T.restrict (I
     h.integrable_exp_neg_mul_of_integrable <| by
       rw [LevyTriplet.restrict_levyMeasure]
       exact T.integrableOn_levyLaplaceIntegrand_Icc s
-  obtain ⟨C, c, -, hC⟩ := exists_forall_le_mul_exp_of_add_le_mul hfm hf0 hf
-  have hC0 : 0 ≤ C := by simpa using (hf0 0).trans (hC 0)
-  -- `f x ≤ C e^{c |x|} ≤ C (e^{c x} + e^{-c x})`.
-  refine (((hexp (-c)).add (hexp c)).const_mul C).mono' hfm.aestronglyMeasurable
-    (ae_of_all _ fun x ↦ ?_)
+  obtain ⟨C, c, -, hC⟩ := hfm.exists_forall_le_mul_exp_of_add_le_mul hf0 hf
+  have habs : Integrable (fun x ↦ Real.exp (c * |x|)) μ :=
+    integrable_exp_mul_abs (X := id) (by simpa using hexp (-c)) (hexp c)
+  refine (habs.const_mul C).mono' hfm.aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
   rw [Real.norm_of_nonneg (hf0 x)]
-  refine (hC x).trans (mul_le_mul_of_nonneg_left ?_ hC0)
-  rw [Real.norm_eq_abs, neg_neg]
-  rcases abs_cases x with ⟨hx, -⟩ | ⟨hx, -⟩ <;> rw [hx]
-  · exact le_add_of_nonneg_right (Real.exp_pos _).le
-  · rw [mul_neg, ← neg_mul]
-    exact le_add_of_nonneg_left (Real.exp_pos _).le
+  exact hC x
 
 /-- **Submultiplicative moments of an infinitely divisible law.** Let `f ≥ 0` be measurable with
 `f (x + y) ≤ K * f x * f y`. A law with Lévy–Khintchine triplet `(b, σ², ν)` integrates `f` if and
@@ -109,11 +79,11 @@ only if `∫_{|x| > 1} f dν < ∞`. -/
 theorem HasLevyTriplet.integrable_iff_of_le_mul (h : HasLevyTriplet μ T) {f : ℝ → ℝ} {K : ℝ}
     (hfm : Measurable f) (hf0 : ∀ x, 0 ≤ f x) (hf : ∀ x y, f (x + y) ≤ K * f x * f y) :
     Integrable f μ ↔ IntegrableOn f (Icc (-1) 1)ᶜ T.levyMeasure := by
-  have := isFiniteMeasure_restrict_compl_Icc T
+  have := T.isFiniteMeasure_restrict_compl_Icc one_pos
   set ν := T.levyMeasure.restrict (Icc (-1) 1)ᶜ with hν
   obtain ⟨μ₁, -, h₁⟩ := (T.restrict (Icc (-1) 1)).exists_hasLevyTriplet
   have := h₁.isProbabilityMeasure
-  have hconv := restrict_Icc_add_compoundPoisson T ▸
+  have hconv := T.restrict_add_compoundPoisson measurableSet_Icc subset_rfl ▸
     h₁.conv (hasLevyTriplet_compoundPoissonMeasure ν)
   rw [h.measure_eq hconv, IntegrableOn, ← hν]
   rcases eq_or_ne ν 0 with h0 | h0
@@ -127,9 +97,7 @@ theorem HasLevyTriplet.integrable_iff_of_le_mul (h : HasLevyTriplet μ T) {f : �
       and_iff_right (integrable_of_restrict_Icc h₁ hfm hf0 hf),
       integrable_compoundPoissonMeasure_iff_of_le_mul
         (ENNReal.toNNReal_ne_zero.2 ⟨hν0, measure_ne_top ν _⟩) hfm hf0 hf,
-      ProbabilityTheory.cond, Measure.restrict_univ]
-    exact integrable_smul_measure (ENNReal.inv_ne_zero.2 (measure_ne_top ν _))
-      (ENNReal.inv_ne_top.2 hν0)
+      integrable_cond_iff (measure_ne_top ν univ), integrableOn_univ]
 
 /-- **Exponential moments of an infinitely divisible law.** A law with Lévy–Khintchine triplet
 `(b, σ², ν)` integrates `e^{θ x}` if and only if `∫_{|x| > 1} e^{θ x} dν < ∞`, for every real
@@ -147,7 +115,7 @@ theorem HasLevyTriplet.memLp_id_iff (h : HasLevyTriplet μ T) {p : ℝ≥0∞} (
     MemLp id p μ ↔ MemLp id p (T.levyMeasure.restrict (Icc (-1) 1)ᶜ) := by
   have := h.isProbabilityMeasure
   rcases eq_or_ne p 0 with rfl | hp0
-  · have := isFiniteMeasure_restrict_compl_Icc T
+  · have := T.isFiniteMeasure_restrict_compl_Icc one_pos
     exact iff_of_true (memLp_zero_iff.2 ⟨aestronglyMeasurable_id, measure_lt_top _ _⟩)
       (memLp_zero_iff.2 ⟨aestronglyMeasurable_id, measure_lt_top _ _⟩)
   set q := p.toReal with hqp
@@ -167,14 +135,11 @@ theorem HasLevyTriplet.memLp_id_iff (h : HasLevyTriplet μ T) {p : ℝ≥0∞} (
   rw [← integrable_norm_rpow_iff aestronglyMeasurable_id hp0 hp,
     ← integrable_norm_rpow_iff aestronglyMeasurable_id hp0 hp]
   simp only [id, Real.norm_eq_abs, ← hqp]
-  -- The two functions agree for `|x| > 1`, and on a finite measure they differ by at most `1`.
+  -- The two functions agree for `|x| > 1`, and on a finite measure the constant `1` is integrable.
   refine Iff.trans ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩ (key.trans (integrableOn_congr_fun (fun x hx ↦ ?_)
     measurableSet_Icc.compl))
-  · refine (hx.add (integrable_const 1)).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg (hm x) q)]
-    rcases max_cases 1 |x| with ⟨h1, -⟩ | ⟨h1, -⟩ <;> simp only [h1, Pi.add_apply]
-    · simpa using Real.rpow_nonneg (abs_nonneg x) q
-    · simp
+  · simp_rw [Real.rpow_max zero_le_one (abs_nonneg _) hq, Real.one_rpow]
+    exact (integrable_const (1 : ℝ)).sup hx
   · refine hx.mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
     rw [Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg x) q)]
     exact Real.rpow_le_rpow (abs_nonneg x) (le_max_right _ _) hq
