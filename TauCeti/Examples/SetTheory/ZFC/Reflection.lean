@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.ZFC.Reflection
-import TauCeti.ModelTheory.SetTheory.VonNeumann
 
 /-!
 # Examples: reflection for cumulative hierarchies
@@ -16,8 +15,6 @@ import TauCeti.ModelTheory.SetTheory.VonNeumann
   `α + 1` is elementary (it has a largest element while the union does not).
 * Continuity cannot be dropped: for `W α = V_ (α + 1)`, every level satisfies "some set includes
   every set" (witnessed by `V_ α`), which fails in the universe `ZFSet`, so no level is elementary.
-* Every level `V_ β` admitting an elementary embedding into `ZFSet` has `β` a limit ordinal above
-  `ω` and satisfies ZFC.
 -/
 
 public section
@@ -115,15 +112,5 @@ theorem setOf_elementary_vonNeumann_add_one_eq_empty :
       Matrix.cons_val_fin_one] at h
     exact mem_irrefl x.val (h (mem_singleton.2 rfl))
   exact hnot ((f.map_sentence hasTopSubsetSentence).1 hsat)
-
-/-- Every level `V_ β` admitting an elementary embedding into `ZFSet` has `β` a limit ordinal
-above `ω` and satisfies ZFC. -/
-example {β : Ordinal.{u}} (f : (V_ β) ↪ₑ[Language.set] ZFSet.{u}) :
-    Order.IsSuccLimit β ∧ ω < β ∧ (V_ β) ⊨ Theory.zfc := by
-  have h : (V_ β) ⊨ Theory.zfc := f.elementarilyEquivalent.symm.theory_model
-  have hω : ω < β := omega0_lt_of_vonNeumann_realize_infinity
-    (Theory.realize_sentence_of_mem Theory.zf (by simp))
-  exact ⟨isSuccLimit_of_vonNeumann_realize_pairing (Ordinal.omega0_pos.trans hω).ne'
-    (Theory.realize_sentence_of_mem Theory.zf (by simp)), hω, h⟩
 
 end TauCeti.Examples.Reflection
