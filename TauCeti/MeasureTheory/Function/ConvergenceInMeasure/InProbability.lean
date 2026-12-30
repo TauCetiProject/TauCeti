@@ -331,8 +331,8 @@ theorem TendstoInProbability.clm_apply_of_isBoundedInProbabilityAlong {𝕜 E F 
     hX.mono (.of_forall fun _ ↦ .of_forall fun _ ↦ (norm_norm _).le)
   refine (hX'.smul_tendstoInProbability_zero hT').of_dist_le (.of_forall fun i ↦ .of_forall
     fun ω ↦ ?_)
-  rw [dist_zero_right, dist_zero_right, smul_eq_mul, mul_comm, norm_mul, norm_norm, norm_norm]
-  exact (T i ω).le_opNorm _
+  simpa only [dist_zero_right, smul_eq_mul, norm_mul, norm_norm, mul_comm] using
+    (T i ω).le_opNorm (X i ω)
 
 /-- If `|y| ≤ C` and `|x - y| ≥ 2 η`, then `x` and `y` are separated by two neighbouring points of
 the grid `-C + k η`, where the index `k` is at most `⌊2 C / η⌋`. -/

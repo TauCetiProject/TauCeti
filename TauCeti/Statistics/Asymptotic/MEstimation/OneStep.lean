@@ -8,13 +8,15 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 
 /-!
 # One-step estimators
 
 Let `Ψ` be a random estimating function and `θ₀` the parameter. The one-step estimator takes one
 Newton step from a preliminary estimator `θ'`: it is `θ' - V'⁻¹ Ψ(θ')`, where `V'` estimates the
-derivative `V` of `Ψ` at `θ₀`. It avoids solving the equation `Ψ(θ) = 0`.
+invertible linear map `V` in the local asymptotic expansion. This map may be a population
+derivative. The step avoids solving the equation `Ψ(θ) = 0`.
 
 Let `r` be the rate, `√n` in the classical case. Suppose that the errors `r (θ' - θ₀)` and the
 values `r Ψ(θ₀)` are bounded in probability, that `V' → V` in probability with `V` invertible, and
@@ -24,7 +26,11 @@ asymptotically linear:
 `r (θ' - V'⁻¹ Ψ(θ') - θ₀) + V⁻¹ (r Ψ(θ₀)) → 0` in probability.
 
 The expansion at `θ'` follows from an expansion that is uniform on the balls of radius `C / r`
-around `θ₀`. If `θ'` takes its values in the grid `r⁻¹ ℤ^κ`, an expansion along every deterministic
+around `θ₀` for every `C > 0`, provided `r` is eventually nonnegative and, for each such `C`,
+the remainder norm is eventually almost surely bounded on the ball. This bound ensures that
+the real supremum controls every remainder norm on the ball.
+
+If `θ'` takes its values in the grid `r⁻¹ ℤ^κ`, an expansion along every deterministic
 sequence `θ₀ + r⁻¹ h` with bounded `h` suffices, because each ball contains a bounded number of grid
 points.
 
@@ -97,7 +103,9 @@ theorem oneStep_asymptotically_linear_of_expansion
 
 /-- **One-step estimators** (van der Vaart, Theorem 5.45). Let the expansion
 `r (Ψ(θ) - Ψ(θ₀)) - V (r (θ - θ₀)) → 0` hold in probability, uniformly on the ball of radius `C / r`
-around `θ₀` for every `C > 0`. If `r (θ' - θ₀)` and `r Ψ(θ₀)` are bounded in probability and
+around `θ₀` for every `C > 0`. Assume `r` is eventually nonnegative and, for each such `C`, the
+remainder norm is eventually almost surely bounded on the ball so that its real supremum is
+an upper bound. If `r (θ' - θ₀)` and `r Ψ(θ₀)` are bounded in probability and
 `V' → V` in probability with `V` invertible, then the one-step estimator `θ' - V'⁻¹ Ψ(θ')` satisfies
 `r (θ' - V'⁻¹ Ψ(θ') - θ₀) + V⁻¹ (r Ψ(θ₀)) → 0` in probability. -/
 theorem oneStep_asymptotically_linear (hr : ∀ᶠ i in l, 0 ≤ r i)
@@ -136,42 +144,6 @@ variable {κ F : Type*} [Fintype κ] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : EuclideanSpace ℝ κ ≃L[ℝ] F} {θtilde : ∀ i, Ω i → EuclideanSpace ℝ κ}
   {Vhat : ∀ i, Ω i → EuclideanSpace ℝ κ →L[ℝ] F}
 
-/-- The point `m - {a}` of `ℝ^κ`, where `m` is an integer vector and `{a}` is the vector of the
-fractional parts of the coordinates of `a`. -/
-private noncomputable def gridPoint (a : EuclideanSpace ℝ κ) (m : κ → ℤ) : EuclideanSpace ℝ κ :=
-  WithLp.toLp 2 fun j ↦ (m j : ℝ) - Int.fract (a j)
-
-/-- For fixed `m`, the points `gridPoint a m` are bounded uniformly in `a`. -/
-private theorem norm_gridPoint_le (a : EuclideanSpace ℝ κ) (m : κ → ℤ) :
-    ‖gridPoint a m‖ ≤ √(∑ j, (|(m j : ℝ)| + 1) ^ 2) := by
-  rw [EuclideanSpace.norm_eq]
-  refine Real.sqrt_le_sqrt (Finset.sum_le_sum fun j _ ↦ ?_)
-  gcongr
-  refine (norm_sub_le _ _).trans ?_
-  gcongr
-  · exact le_rfl
-  · rw [Real.norm_of_nonneg (Int.fract_nonneg _)]
-    exact (Int.fract_lt_one _).le
-
-/-- If the coordinates of `a + x` are integers and `‖x‖ ≤ C`, then `x = gridPoint a m` for one of
-the finitely many integer vectors `m` with coordinates between `-(⌈C⌉ + 1)` and `⌈C⌉ + 1`. -/
-private theorem exists_gridPoint_eq [DecidableEq κ] {a x : EuclideanSpace ℝ κ} {C : ℝ}
-    (hx : ‖x‖ ≤ C) (hint : ∀ j, ∃ z : ℤ, a j + x j = z) :
-    ∃ m ∈ Fintype.piFinset fun _ : κ ↦ Finset.Icc (-(⌈C⌉ + 1)) (⌈C⌉ + 1), gridPoint a m = x := by
-  choose z hz using hint
-  have hm (j : κ) : ((z j - ⌊a j⌋ : ℤ) : ℝ) - Int.fract (a j) = x j := by
-    rw [Int.cast_sub, ← hz, Int.fract]
-    ring
-  refine ⟨fun j ↦ z j - ⌊a j⌋, Fintype.mem_piFinset.2 fun j ↦ ?_, PiLp.ext hm⟩
-  have hxj := abs_le.1 ((PiLp.norm_apply_le x j).trans hx)
-  have h0 := Int.fract_nonneg (a j)
-  have h1 := Int.fract_lt_one (a j)
-  have hC := Int.le_ceil C
-  rw [Finset.mem_Icc]
-  have hj := hm j
-  push_cast at hj
-  constructor <;> rw [← Int.cast_le (R := ℝ)] <;> push_cast <;> linarith
-
 /-- **One-step estimators from a discretized preliminary estimator** (van der Vaart, Theorem 5.48).
 Let `θ'` take values in the grid `r⁻¹ ℤ^κ`, and let the expansion
 `r (Ψ(θ₀ + r⁻¹ h) - Ψ(θ₀)) - V h → 0` hold in probability along every deterministic bounded `h`. If
@@ -192,13 +164,15 @@ theorem oneStep_asymptotically_linear_of_discretized
   refine oneStep_asymptotically_linear_of_expansion ?_ htight hVhat htightΨ
   refine htight.tendstoInProbability_of_tendsto_measure_norm_le fun ε hε C _ ↦ ?_
   -- On the event `‖r (θ' - θ₀)‖ ≤ C`, the vector `r (θ' - θ₀)` is one of the finitely many
-  -- deterministic vectors `gridPoint (r θ₀) m`, along each of which the expansion holds.
-  let S := Fintype.piFinset fun _ : κ ↦ Finset.Icc (-(⌈C⌉ + 1)) (⌈C⌉ + 1)
+  -- deterministic vectors obtained by translating a fixed finite set of lattice points.
+  obtain ⟨S, hS⟩ := exists_finset_cover_latticePoint_sub (ι := κ) C
+  let h (m : κ → ℤ) (i : ι) := latticePoint m +
+    (latticePoint (fun j ↦ ⌊(r i • θ₀) j⌋) - r i • θ₀)
   let A (m : κ → ℤ) (i : ι) : Set (Ω i) := {ω | ε ≤ dist (r i •
-    (Ψ i ω (θ₀ + (r i)⁻¹ • gridPoint (r i • θ₀) m) - Ψ i ω θ₀) - V (gridPoint (r i • θ₀) m)) 0}
+    (Ψ i ω (θ₀ + (r i)⁻¹ • h m i) - Ψ i ω θ₀) - V (h m i)) 0}
   have hA : Tendsto (fun i ↦ ∑ m ∈ S, μ i (A m i)) l (𝓝 0) := by
-    simpa only [Finset.sum_const_zero] using tendsto_finsetSum S fun m _ ↦
-      tendstoInProbability_iff_dist.1 (hdet _ ⟨_, fun i ↦ norm_gridPoint_le _ m⟩) ε hε
+    simpa only [Finset.sum_const_zero] using tendsto_finsetSum S fun m hm ↦
+      tendstoInProbability_iff_dist.1 (hdet (h m) ⟨_, fun i ↦ (hS _).1 m hm⟩) ε hε
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hA
     (.of_forall fun _ ↦ bot_le) ?_
   filter_upwards [hgrid] with i hg
@@ -207,13 +181,16 @@ theorem oneStep_asymptotically_linear_of_discretized
   rcases eq_or_ne (r i) 0 with hi | hi
   · simp only [hi, zero_smul, map_zero, sub_zero, dist_self] at hε'
     exact absurd hε' hε.not_ge
-  obtain ⟨m, hm, hmx⟩ := exists_gridPoint_eq (a := r i • θ₀) hC fun j ↦ by
-    obtain ⟨z, hz⟩ := hω j
-    refine ⟨z, ?_⟩
-    rw [PiLp.smul_apply, PiLp.smul_apply, PiLp.sub_apply, hz, ← smul_add, add_sub_cancel,
-      smul_eq_mul, mul_div_cancel₀ _ hi]
+  choose z hz using hω
+  have hz' : latticePoint z - r i • θ₀ = r i • (θtilde i ω - θ₀) := by
+    rw [smul_sub]
+    congr 1
+    ext j
+    simp only [latticePoint_apply, PiLp.smul_apply, hz, smul_eq_mul, mul_div_cancel₀ _ hi]
+  obtain ⟨m, hm, hmx⟩ := (hS (r i • θ₀)).2 z (hz'.symm ▸ hC)
+  have heq : h m i = r i • (θtilde i ω - θ₀) := hmx.trans hz'
   refine mem_iUnion₂.2 ⟨m, hm, ?_⟩
-  rwa [mem_ofPred, hmx, inv_smul_smul₀ hi, add_sub_cancel]
+  rwa [mem_ofPred, heq, inv_smul_smul₀ hi, add_sub_cancel]
 
 end Grid
 
