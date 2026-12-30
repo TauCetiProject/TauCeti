@@ -52,11 +52,11 @@ theorem apply_natCast_mul_le {R S : Type*} [Semiring R] [Semiring S] [PartialOrd
 variable {R S : Type*} [Semiring R] [Semiring S] [LinearOrder S] [IsOrderedRing S]
 
 /-- A sum of `card s` terms of size at most `T` has size at most `c ^ card s * T`, for an
-absolute value satisfying `v (a + b) ≤ c * max (v a) (v b)` with `1 ≤ c`. -/
-theorem apply_sum_le_pow_mul {v : AbsoluteValue R S} {c : S} (hc : 1 ≤ c)
+absolute value satisfying `v (a + b) ≤ c * max (v a) (v b)` with `0 ≤ c`. -/
+theorem apply_sum_le_pow_mul {v : AbsoluteValue R S} {c : S} (hc : 0 ≤ c)
     (hv : ∀ a b, v (a + b) ≤ c * max (v a) (v b)) {ι : Type*} (s : Finset ι) (f : ι → R)
     {T : S} (hT : 0 ≤ T) (hf : ∀ i ∈ s, v (f i) ≤ T) : v (∑ i ∈ s, f i) ≤ c ^ s.card * T :=
-  TauCeti.map_sum_le_pow_mul_of_card_le_two_pow (zero_le_one.trans hc) hv (by simpa using hT)
+  TauCeti.map_sum_le_pow_mul_of_card_le_two_pow hc hv (by simpa using hT)
     Nat.lt_two_pow_self.le hf
 
 /-- One elimination step: if the pivot `q` maximizes `v (·) / s` in its column, then subtracting
