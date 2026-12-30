@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Meromorphic.Order
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Contour.PolarPart.PartialFraction
+import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Normed.Field.AtInfinity
 
 /-!
@@ -40,6 +43,7 @@ Heun's equation, with `A = {0, 1, a}`, this is the relation `α + β + 1 = γ + 
 ## Main results
 
 * `TauCeti.fuchsian_partial_fractions`: Fuchs' theorem in partial fractions.
+* `MeromorphicAt.exists_fuchsian_exponents`: local exponents at a regular singular point.
 * `TauCeti.fuchs_relation`: the exponents of a Fuchsian equation sum to `#A - 1`.
 * `TauCeti.fuchsian_coeffs_eq_sum_div_sub`: finitely many finite singular points with given limits
   of the coefficients there and at `∞` determine the coefficients, and the limits satisfy Fuchs's
@@ -60,6 +64,29 @@ public section
 open Bornology Filter Topology
 
 namespace TauCeti
+
+/-- Suppose `f` and `g` are meromorphic at `c` with orders at least `-1` and `-2`, respectively.
+Then `w'' + f w' + g w = 0` has local exponents `r`, `s` at `c` such that
+`(z - c) f(z) → 1 - r - s` and `(z - c)² g(z) → r s` as `z → c` with `z ≠ c`. -/
+theorem _root_.MeromorphicAt.exists_fuchsian_exponents {c : ℂ} {f g : ℂ → ℂ}
+    (hfm : MeromorphicAt f c) (hgm : MeromorphicAt g c)
+    (hfo : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f c)
+    (hgo : ((-2 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt g c) :
+    ∃ r s : ℂ, Tendsto (fun z => (z - c) * f z) (𝓝[≠] c) (𝓝 (1 - r - s)) ∧
+      Tendsto (fun z => (z - c) ^ 2 * g z) (𝓝[≠] c) (𝓝 (r * s)) := by
+  have hF := Contour.tendsto_sub_mul_nhds_residue hfm hfo
+  have hm : MeromorphicAt ((· - c) ^ 2) c :=
+    ((analyticAt_id.sub analyticAt_const).pow 2).meromorphicAt
+  obtain ⟨G, hG⟩ := tendsto_nhds_of_meromorphicOrderAt_nonneg (hm.mul hgm) (by
+    rw [meromorphicOrderAt_mul hm hgm, meromorphicOrderAt_pow_id_sub_const]
+    exact le_trans (by decide : (0 : WithTop ℤ) ≤ (↑(2 : ℕ) + ↑(-2 : ℤ)))
+      (add_le_add_right hgo _))
+  obtain ⟨r, s, hsum, hprod⟩ := exists_add_eq_and_mul_eq_of_isSquare_discrim
+    (s := 1 - Contour.residue f c) (p := G) (IsAlgClosed.isSquare _)
+  refine ⟨r, s, ?_, ?_⟩
+  · rwa [sub_sub, hsum, sub_sub_cancel]
+  · rw [hprod]
+    exact hG
 
 /-- **Fuchs' theorem in partial fractions.** Let `f` and `g` be holomorphic off a finite set `A`,
 meromorphic at each `c ∈ A` with order at least `-1`, respectively `-2`, and let `f(z) → 0` and

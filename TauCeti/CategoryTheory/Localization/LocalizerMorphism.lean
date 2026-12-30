@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Localization.CalculusOfFractions
 public import Mathlib.CategoryTheory.Localization.LocalizerMorphism
+import Mathlib.CategoryTheory.Localization.CalculusOfFractions.Fractions
 
 /-!
-# Morphisms of localizers: opposites and composites
+# Morphisms of localizers: opposites, composites and full subcategories
 
 A morphism of localizers `Φ : LocalizerMorphism W₁ W₂` induces an equivalence on localized
 categories if and only if its opposite localizer morphism `Φ.op` does
@@ -25,10 +27,25 @@ localization functors `L₁`, `L₂`, `L₃` for `W₁`, `W₂`, `W₃`, the com
 `Φ.localizedFunctor L₁ L₂ ⋙ Ψ.localizedFunctor L₂ L₃` lifts `(Φ.functor ⋙ Ψ.functor) ⋙ L₃`
 through `L₁`, by pasting the two commutative squares of the induced functors.
 
+Let `P` be a full subcategory of `C`, and `W` a class of morphisms of `C` with a left calculus of
+fractions, such that every morphism in `W` that starts in `P` can be prolonged to a morphism in `W`
+that also ends in `P`. Then the localization of `P` at the morphisms in `W` is a full subcategory of
+the localization of `C`.
+
 ## Main definitions
 
 * `CategoryTheory.LocalizerMorphism.liftingCompLocalizedFunctor`: the composite of the induced
   functors lifts the composite of the functors of the morphisms of localizers.
+* `CategoryTheory.ObjectProperty.localizerMorphism`: the inclusion of a full subcategory.
+
+## Main results
+
+* `CategoryTheory.ObjectProperty.isLocalizedFullyFaithful_localizerMorphism`: the localization of a
+  full subcategory is a full subcategory of the localization.
+
+## References
+
+* M. Kashiwara, P. Schapira, *Categories and Sheaves*, Proposition 7.2.1.
 -/
 
 public section
@@ -88,3 +105,93 @@ noncomputable instance liftingCompLocalizedFunctor :
 end Comp
 
 end CategoryTheory.LocalizerMorphism
+
+/-! ### Full subcategories -/
+
+namespace CategoryTheory.ObjectProperty
+
+variable {C : Type*} [Category* C] (P : ObjectProperty C) (W : MorphismProperty C)
+
+/-- The inclusion of a full subcategory, as a localizer morphism from the restriction of `W`. -/
+abbrev localizerMorphism : LocalizerMorphism (W.inverseImage P.ι) W where
+  functor := P.ι
+  map := le_rfl
+
+variable [W.HasLeftCalculusOfFractions] {P W}
+  (hP : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), W f → P X → ∃ (Z : C) (g : Y ⟶ Z), P Z ∧ W (f ≫ g))
+
+include hP
+
+omit [W.HasLeftCalculusOfFractions] in
+/-- A left fraction in `C` between objects of `P` can be prolonged to a left fraction in `P`. -/
+private lemma exists_leftFraction_inverseImage_ι {X Y : P.FullSubcategory}
+    (ψ : W.LeftFraction X.obj Y.obj) :
+    ∃ (φ : (W.inverseImage P.ι).LeftFraction X Y) (u : ψ.Y' ⟶ φ.Y'.obj),
+      φ.f.hom = ψ.f ≫ u ∧ φ.s.hom = ψ.s ≫ u := by
+  obtain ⟨Z, u, hZ, hu⟩ := hP _ ψ.hs Y.property
+  exact ⟨{
+    Y' := ⟨Z, hZ⟩
+    f := P.homMk (ψ.f ≫ u)
+    s := P.homMk (ψ.s ≫ u)
+    hs := (W.inverseImage_iff P.ι _).2 (by simpa using hu) }, u, by simp, by simp⟩
+
+omit [W.HasLeftCalculusOfFractions] in
+/-- If a morphism in `W` equalizes two morphisms of `P`, then so does a morphism in `W` that ends in
+`P`. -/
+private lemma exists_postcomp_eq_inverseImage_ι {X Y : P.FullSubcategory} {f g : X ⟶ Y} {Z : C}
+    {s : Y.obj ⟶ Z} (hs : W s) (h : f.hom ≫ s = g.hom ≫ s) :
+    ∃ (Z' : P.FullSubcategory) (t : Y ⟶ Z') (_ : W.inverseImage P.ι t), f ≫ t = g ≫ t := by
+  obtain ⟨Z', u, hZ', hu⟩ := hP _ hs Y.property
+  exact ⟨⟨Z', hZ'⟩, P.homMk (s ≫ u), (W.inverseImage_iff P.ι _).2 (by simpa using hu),
+    P.hom_ext (by simpa using h =≫ u)⟩
+
+/-- Let `W` have a left calculus of fractions, and let `P` be a full subcategory such that every
+morphism in `W` that starts in `P` can be prolonged to a morphism in `W` that also ends in `P`. Then
+the restriction of `W` to `P` has a left calculus of fractions. -/
+theorem _root_.CategoryTheory.MorphismProperty.hasLeftCalculusOfFractions_inverseImage_ι :
+    (W.inverseImage P.ι).HasLeftCalculusOfFractions where
+  exists_leftFraction X Y φ := by
+    obtain ⟨ψ, h⟩ := MorphismProperty.RightFraction.exists_leftFraction (W := W)
+      ⟨φ.s.hom, by simpa using (W.inverseImage_iff P.ι _).1 φ.hs, φ.f.hom⟩
+    obtain ⟨ψ', u, hf, hs⟩ := exists_leftFraction_inverseImage_ι hP ψ
+    exact ⟨ψ', P.hom_ext (by simpa [hf, hs] using h =≫ u)⟩
+  ext X' X Y f₁ f₂ s hs h := by
+    obtain ⟨Y', t, ht, h'⟩ := MorphismProperty.HasLeftCalculusOfFractions.ext f₁.hom f₂.hom s.hom
+      (by simpa using (W.inverseImage_iff P.ι _).1 hs) (by simpa using congr($(h).hom))
+    exact exists_postcomp_eq_inverseImage_ι hP ht h'
+
+/-- Let `W` have a left calculus of fractions, and let `P` be a full subcategory such that every
+morphism in `W` that starts in `P` can be prolonged to a morphism in `W` that also ends in `P`. Then
+the localization of `P` is a full subcategory of the localization of `C`. -/
+theorem isLocalizedFullyFaithful_localizerMorphism :
+    (P.localizerMorphism W).IsLocalizedFullyFaithful := by
+  -- The proof follows the case of Verdier quotients in Mathlib, see
+  -- `CategoryTheory.ObjectProperty.triangulatedLocalizerMorphism`.
+  have := MorphismProperty.hasLeftCalculusOfFractions_inverseImage_ι hP
+  let Φ := P.localizerMorphism W
+  let G := Φ.localizedFunctor (W.inverseImage P.ι).Q W.Q
+  let e : P.ι ⋙ W.Q ≅ (W.inverseImage P.ι).Q ⋙ G := (Φ.catCommSq (W.inverseImage P.ι).Q W.Q).iso
+  have := Localization.essSurj (W.inverseImage P.ι).Q (W.inverseImage P.ι)
+  have : G.Full := by
+    refine G.full_of_comp_essSurj (W.inverseImage P.ι).Q fun X Y φ ↦ ?_
+    obtain ⟨φ', rfl⟩ : ∃ φ', φ = e.inv.app X ≫ φ' ≫ e.hom.app Y :=
+      ⟨e.hom.app X ≫ φ ≫ e.inv.app Y, by
+        simp [dsimp% e.inv_hom_id_app_assoc, dsimp% e.inv_hom_id_app]⟩
+    obtain ⟨ψ, rfl⟩ := Localization.exists_leftFraction W.Q W φ'
+    obtain ⟨g, u, hf, hs⟩ := exists_leftFraction_inverseImage_ι hP ψ
+    have := Localization.inverts (W.inverseImage P.ι).Q (W.inverseImage P.ι) _ g.hs
+    refine ⟨g.map (W.inverseImage P.ι).Q (Localization.inverts _ _), ?_⟩
+    rw [← cancel_mono (G.map ((W.inverseImage P.ι).Q.map g.s)), ← Functor.map_comp,
+      MorphismProperty.LeftFraction.map_comp_map_s]
+    simp [hf, hs, ← dsimp% NatIso.naturality_1 e, dsimp% e.hom_inv_id_app_assoc]
+  have : G.Faithful := by
+    refine (W.inverseImage P.ι).Q.faithful_of_comp_of_hasLeftCalculusOfFractions
+      (W.inverseImage P.ι) G fun X Y f g h ↦ ?_
+    have h' : W.Q.map f.hom = W.Q.map g.hom := by
+      rw [← dsimp% NatIso.naturality_2 e f, h, dsimp% NatIso.naturality_2 e g]
+    obtain ⟨_, s, hs, h⟩ := (MorphismProperty.map_eq_iff_postcomp W.Q W _ _).1 h'
+    exact (MorphismProperty.map_eq_iff_postcomp (W.inverseImage P.ι).Q (W.inverseImage P.ι) _ _).2
+      (exists_postcomp_eq_inverseImage_ι hP hs h)
+  exact ⟨⟨.ofFullyFaithful G⟩⟩
+
+end CategoryTheory.ObjectProperty

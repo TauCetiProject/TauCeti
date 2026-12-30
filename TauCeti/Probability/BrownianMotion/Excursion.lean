@@ -43,7 +43,7 @@ everywhere measurable and lives on a probability space), that the time reversal 
 excursion is a normalized excursion, and that the marginals determine the law: two almost everywhere
 measurable normalized excursions have the same law on `C(I, ℝ)`. The excursion is the normalization
 used for the Brownian continuum random tree, which is the tree coded by `2 e`; Vervaat's theorem
-obtains it from the Brownian bridge.
+(`TauCeti.IsBrownianBridge.isNormalizedExcursion_vervaat`) obtains it from the Brownian bridge.
 
 ## Main definitions
 
@@ -90,6 +90,8 @@ obtains it from the Brownian bridge.
   when the coordinate process is one under the law of `e`.
 * `TauCeti.IsNormalizedExcursion.map_eq`: the law of a normalized excursion on `C(I, ℝ)` is
   unique.
+* `TauCeti.IsNormalizedExcursion.iff_identDistrib`: given a normalized excursion `e`, a random path
+  is a normalized excursion if and only if it has the same law as `e`.
 
 ## References
 
@@ -617,6 +619,16 @@ theorem map_eq {Ω' : Type*} [MeasurableSpace Ω'] {e' : Ω' → C(I, ℝ)} {P' 
   have h0 := unitInterval.coe_pos.2 (hJ (hmem 0)).1
   have h1 := unitInterval.coe_lt_one.2 (hJ (hmem (Fin.last p))).2
   rw [hres, hres, h p t t.strictMono h0 h1, h' p t t.strictMono h0 h1]
+
+/-- If `e` is a normalized excursion, then the normalized excursions are the random paths with the
+same law as `e`. -/
+theorem iff_identDistrib {Ω' : Type*} [MeasurableSpace Ω'] {e' : Ω' → C(I, ℝ)} {P' : Measure Ω'}
+    (he : IsNormalizedExcursion e P) :
+    IsNormalizedExcursion e' P' ↔ IdentDistrib e' e P' P := by
+  refine ⟨fun he' ↦ ⟨he'.aemeasurable, he.aemeasurable,
+    he'.map_eq he he'.aemeasurable he.aemeasurable⟩, fun h ↦ ?_⟩
+  rw [← isNormalizedExcursion_id_map_iff h.aemeasurable_fst, h.map_eq]
+  exact (isNormalizedExcursion_id_map_iff he.aemeasurable).2 he
 
 end IsNormalizedExcursion
 

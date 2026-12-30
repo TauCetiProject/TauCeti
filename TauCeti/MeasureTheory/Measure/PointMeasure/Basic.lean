@@ -596,15 +596,6 @@ instance : CoeOut (MarkedPointMeasure S E) (Measure (S × E)) := ⟨toMeasure⟩
 instance (ξ : MarkedPointMeasure S E) : IsFiniteMeasureOnCompacts (ξ : Measure (S × E)).fst :=
   ξ.property.1
 
-/-- A marked point measure is σ-finite when its ground space is σ-compact. -/
-instance [SigmaCompactSpace S] (ξ : MarkedPointMeasure S E) :
-    SigmaFinite (ξ : Measure (S × E)) := by
-  -- The ground measure `Measure.fst` is by definition the image under `Prod.fst`, and it is
-  -- locally finite on the σ-compact space `S`.
-  have h : SigmaFinite (ξ : Measure (S × E)).fst := inferInstance
-  rw [Measure.fst] at h
-  exact SigmaFinite.of_map _ measurable_fst.aemeasurable h
-
 /-- The underlying measure of a marked point measure is integer-valued. -/
 theorem isIntegerValued (ξ : MarkedPointMeasure S E) :
     (ξ : Measure (S × E)).IsIntegerValued :=
@@ -647,6 +638,12 @@ instance : Coe (MarkedPointMeasure S E) (MarkedLocallyFiniteMeasure S E) :=
 theorem toMeasure_toMarkedLocallyFinite (ξ : MarkedPointMeasure S E) :
     (ξ.toMarkedLocallyFinite : Measure (S × E)) = ξ :=
   MarkedLocallyFiniteMeasure.toMeasure_mk _
+
+/-- A marked point measure is σ-finite when its ground space is σ-compact. -/
+instance [SigmaCompactSpace S] (ξ : MarkedPointMeasure S E) :
+    SigmaFinite (ξ : Measure (S × E)) := by
+  rw [← ξ.toMeasure_toMarkedLocallyFinite]
+  infer_instance
 
 theorem toMarkedLocallyFinite_injective :
     Function.Injective
@@ -712,10 +709,16 @@ theorem toLocallyFinite_ground (ξ : MarkedPointMeasure S E) :
     ξ.ground.toLocallyFinite = ξ.toMarkedLocallyFinite.ground :=
   LocallyFiniteMeasure.ext (by simp)
 
+/-- The ground measure of a measurable set is the mass of the cylinder over it. -/
+theorem ground_apply (ξ : MarkedPointMeasure S E) {A : Set S} (hA : MeasurableSet A) :
+    (ξ.ground : Measure S) A = (ξ : Measure (S × E)) (A ×ˢ univ) := by
+  simpa only [← toLocallyFinite_ground, PointMeasure.toMeasure_toLocallyFinite,
+    toMeasure_toMarkedLocallyFinite] using ξ.toMarkedLocallyFinite.ground_apply hA
+
 /-- The ground count of a measurable set is the mass of the cylinder over it. -/
 theorem coe_count_ground (ξ : MarkedPointMeasure S E) {A : Set S} (hA : MeasurableSet A) :
     (ξ.ground.count A : ℝ≥0∞) = (ξ : Measure (S × E)) (A ×ˢ univ) := by
-  rw [PointMeasure.coe_count, toMeasure_ground, Measure.fst_apply hA, prod_univ]
+  rw [PointMeasure.coe_count, ground_apply ξ hA]
 
 @[simp]
 theorem ground_zero : (0 : MarkedPointMeasure S E).ground = 0 :=
@@ -745,6 +748,13 @@ theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → MarkedPoint
 theorem measurable_toMeasure :
     Measurable (fun ξ : MarkedPointMeasure S E ↦ (ξ : Measure (S × E))) :=
   comap_measurable _
+
+/-- Viewing a marked point measure as a marked locally finite measure is measurable. -/
+@[fun_prop]
+theorem measurable_toMarkedLocallyFinite :
+    Measurable (toMarkedLocallyFinite (S := S) (E := E)) :=
+  MarkedLocallyFiniteMeasure.measurable_iff.2 <| by
+    simpa only [toMeasure_toMarkedLocallyFinite] using measurable_toMeasure
 
 end MarkedPointMeasure
 

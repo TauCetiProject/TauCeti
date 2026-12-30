@@ -42,6 +42,9 @@ This file contains basic facts about finite partial sums.
   indices up to `i`.
 * `TauCeti.prefixSum_eq_sum_castLE`, `TauCeti.prefixSum_comp_rev`: up to `n`, prefix sums are sums
   over the first indices, and prefix sums of a reversed tuple are suffix sums.
+* `OrderEmbedding.prefixSum_comp`, `OrderEmbedding.prefixSum_comp_sub_mem`: deleting zero
+  coordinates preserves prefix sums up to reindexing, and deleting coordinates where two
+  tuples agree preserves constraints on their prefix differences.
 * `TauCeti.prefixSum_comp_rev_eq_sum_sub`: a reversed prefix sum is the total minus the
   complementary prefix sum.
 * `TauCeti.prefixSum_neg_comp_rev`: a prefix sum of the reversed, negated tuple is the
@@ -472,6 +475,34 @@ theorem sum_smul_by_parts_prefixSum_extend {R : Type*} [Ring R] {G : Type*} [Add
   have hYN : Function.extend Fin.val y (0 : ℕ → R) n = 0 :=
     Function.extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ j.isLt.ne hj
   simpa [hY, hYN] using sum_smul_by_parts_prefixSum (Function.extend Fin.val y 0) x
+
+/-- Each prefix of the selected coordinates sums to the corresponding prefix of the original
+tuple if the omitted entries vanish. At or beyond the end, take the entire original tuple. -/
+theorem _root_.OrderEmbedding.prefixSum_comp {M : Type*} [AddCommMonoid M] {m n : ℕ}
+    (e : Fin m ↪o Fin n) (k : ℕ) {x : Fin n → M} (hx : ∀ i ∉ Set.range e, x i = 0) :
+    prefixSum k (x ∘ e) = prefixSum (if h : k < m then (e ⟨k, h⟩).val else n) x := by
+  split
+  next h =>
+    simp only [prefixSum_def, Finset.sum_filter]
+    refine Fintype.sum_of_injective e e.injective _ _ (fun j hj ↦ by simp [hx j hj]) ?_
+    intro i
+    have hlt : i.val < k ↔ (e i).val < (e ⟨k, h⟩).val :=
+      (e.lt_iff_lt (a := i) (b := ⟨k, h⟩)).symm
+    simp only [Function.comp_apply, hlt]
+  next h =>
+    rw [prefixSum_of_le (le_of_not_gt h), prefixSum_of_le le_rfl]
+    exact Fintype.sum_of_injective e e.injective _ _ hx fun _ ↦ rfl
+
+/-- A comparison of prefix differences survives deletion of coordinates where the two
+tuples agree. In particular a difference in `{0, 1}` stays in that set. -/
+theorem _root_.OrderEmbedding.prefixSum_comp_sub_mem {G : Type*} [AddCommGroup G] {m n : ℕ}
+    (e : Fin m ↪o Fin n) {x y : Fin n → G} (hxy : Set.EqOn x y (Set.range e)ᶜ)
+    {s : Set G} (hs : ∀ k, prefixSum k x - prefixSum k y ∈ s) (k : ℕ) :
+    prefixSum k (x ∘ e) - prefixSum k (y ∘ e) ∈ s := by
+  have hzero : ∀ i ∉ Set.range e, (x - y) i = 0 := fun i hi ↦ by
+    rw [Pi.sub_apply, hxy hi, sub_self]
+  rw [← prefixSum_sub, ← Pi.sub_comp, e.prefixSum_comp k hzero, prefixSum_sub]
+  exact hs _
 
 end PrefixSum
 

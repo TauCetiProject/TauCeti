@@ -263,8 +263,7 @@ theorem surjective_coprod_endTailL_const_iff (hB : (B : E →ₗ[ℝ] E).IsSymme
   -- `K 0 ⊔ K 1 = ker B`.
   have h := T.index_eq_finrank_sub
   rw [hindex, hker] at h
-  rw [← ContinuousLinearMap.coe_coe T, ← LinearMap.range_eq_top,
-    ← Submodule.Quotient.subsingleton_iff, ← Module.finrank_zero_iff (R := ℝ)]
+  rw [← ContinuousLinearMap.coe_coe T, LinearMap.surjective_iff_finrank_coker_eq_zero]
   constructor
   · intro h0
     rw [h0] at h

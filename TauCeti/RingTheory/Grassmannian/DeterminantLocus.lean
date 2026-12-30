@@ -39,6 +39,8 @@ change.
   change.
 * `Module.Grassmannian.quotientDetPoly_baseChangeEquiv`: it is unchanged by base change of the
   module and of the family of endomorphisms.
+* `Module.Grassmannian.quotientDetPoly_sum_smul`: passing to linear combinations of the family
+  substitutes linear forms for the variables.
 * `Module.Grassmannian.determinantLocus_eq_bot_iff`: the determinant locus vanishes exactly when
   the determinant condition holds.
 * `Module.Grassmannian.determinantLocus_map`: the formation of `determinantLocus` commutes with
@@ -155,6 +157,25 @@ theorem quotientDetPoly_smul_one (N : G(d, A ⊗[R] M; A)) (c : κ → R)
   rw [← LinearMap.projectiveDetPoly_smul_one N.rankAtStalk_eq]
   congr 1
   ext k x
+  simp
+
+/-- **Linear combinations substitute linear forms.** The determinant polynomial of the family
+`j ↦ ∑ k, a j k • φ k` on the quotient by `N` is obtained from that of `φ` by substituting
+`∑ j, a j k X j` for `X k`. -/
+theorem quotientDetPoly_sum_smul {κ' : Type*} [Fintype κ'] (N : G(d, A ⊗[R] M; A))
+    (φ : κ → Module.End R M) (a : κ' → κ → R)
+    (hN : ∀ k, N.toSubmodule ∈ Module.End.invtSubmodule ((φ k).baseChange A))
+    (hN' : ∀ j, N.toSubmodule ∈ Module.End.invtSubmodule ((∑ k, a j k • φ k).baseChange A)) :
+    quotientDetPoly N (fun j ↦ ∑ k, a j k • φ k) hN' =
+      aeval (fun k ↦ ∑ j, C (algebraMap R A (a j k)) * X j : κ → MvPolynomial κ' A)
+        (quotientDetPoly N φ hN) := by
+  rw [quotientDetPoly_def, quotientDetPoly_def, ← LinearMap.projectiveDetPoly_sum_smul]
+  congr 1
+  ext j x
+  simp only [AlgebraTensorModule.curry_apply, LinearMap.restrictScalars_comp, curry_apply,
+    LinearMap.coe_comp, LinearMap.coe_restrictScalars, Function.comp_apply, Submodule.mkQ_apply,
+    Submodule.mapQ_apply, LinearMap.baseChange_tmul, LinearMap.sum_apply, LinearMap.smul_apply]
+  rw [tmul_sum, ← Submodule.mkQ_apply, map_sum]
   simp
 
 /-- The **determinant locus** of a stable point `N` for a polynomial `P` over `R`: the ideal of `A`

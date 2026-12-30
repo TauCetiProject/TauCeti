@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjun
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic
 import Mathlib.CategoryTheory.Monad.Adjunction
+import TauCeti.Algebra.Homology.Additive
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Shift
@@ -143,11 +144,8 @@ lemma derivedRestrictCompDerivedExtendByZeroIso_hom_app_Q_obj
         (extendByZero U).mapDerivedCategoryFactors.hom.app
           (((restrictFunctor U.ι).mapHomologicalComplex (.up ℤ)).obj K) ≫
           (restrictExtendByZero U).mapDerivedCategoryFactors.inv.app K := by
-  have : (Functor.mapHomologicalComplexCompIso (Iso.refl (restrictExtendByZero U))
-      (.up ℤ)).hom.app K = 𝟙 _ :=
-    NatTrans.congr_app (NatTrans.mapHomologicalComplex_id (.up ℤ) _) K
   simp [derivedRestrictCompDerivedExtendByZeroIso,
-    Functor.mapDerivedCategoryCompIso_hom_app_Q_obj, this]
+    Functor.mapDerivedCategoryCompIso_hom_app_Q_obj]
 
 /-- Restriction to the empty open followed by extension by zero is zero. -/
 lemma isZero_derivedRestrictExtendByZero_bot_obj (E : DerivedCategory X.Modules) :

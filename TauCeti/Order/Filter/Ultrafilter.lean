@@ -30,6 +30,12 @@ Along an ultrafilter, a function either tends to the cofinite filter or is event
 (`Ultrafilter.tendsto_cofinite_or_exists_eventually_eq`). For values in `ℕ` this says that it tends
 to infinity or is eventually constant.
 
+For an ultrafilter on `I` and a relation between `A` and `I`, every choice of a related `a : A` for
+almost every `i` is eventually constant exactly when the ultrafilter is closed under the diagonal
+intersections of families indexed by `A`
+(`Ultrafilter.forall_exists_eventually_eq_iff_forall_diag_mem`). This is the common content of the
+descriptions of normal ultrafilters by regressive functions and by diagonal intersections.
+
 An ultrafilter that is not countably complete contains a decreasing sequence of sets with empty
 intersection (`Ultrafilter.exists_antitone_iInter_eq_empty`), and a nontrivial filter finer than
 the cofinite filter on a countable type is not countably complete
@@ -64,6 +70,26 @@ theorem tendsto_cofinite_or_exists_eventually_eq {B : Type*} (U : Ultrafilter I)
   refine (U.map f).le_cofinite_or_eq_pure.imp (fun h ↦ ?_) fun ⟨b, hb⟩ ↦ ⟨b, tendsto_pure.1 ?_⟩
   · rwa [Tendsto, ← coe_map]
   · rw [Tendsto, ← coe_map, hb, coe_pure]
+
+/-- Let `r` be a relation between `A` and `I`. Every function `g : I → A` with `r (g i) i` for
+almost every `i` is almost everywhere constant if and only if `U` is closed under the diagonal
+intersections `{i | ∀ a, r a i → i ∈ f a}` of families `f : A → Set I`. -/
+theorem forall_exists_eventually_eq_iff_forall_diag_mem {A : Type*} (r : A → I → Prop) :
+    (∀ g : I → A, (∀ᶠ i in U, r (g i) i) → ∃ a, ∀ᶠ i in U, g i = a) ↔
+      ∀ f : A → Set I, (∀ a, f a ∈ U) → {i | ∀ a, r a i → i ∈ f a} ∈ U := by
+  refine ⟨fun h f hf ↦ ?_, fun h g hg ↦ ?_⟩
+  · by_contra hdiag
+    have hc : ∀ᶠ i in U, ∃ a, r a i ∧ i ∉ f a := by
+      filter_upwards [compl_mem_iff_notMem.mpr hdiag] with i hi
+      simpa using hi
+    have : Nonempty A := hc.exists.choose_spec.nonempty
+    choose! g hg using fun i (hi : ∃ a, r a i ∧ i ∉ f a) ↦ hi
+    obtain ⟨a, ha⟩ := h g (hc.mono fun i hi ↦ (hg i hi).1)
+    obtain ⟨i, ⟨hi, rfl⟩, hif⟩ := ((hc.and ha).and (hf a)).exists
+    exact (hg i hi).2 hif
+  · by_contra! hne
+    obtain ⟨i, hi, hgi⟩ := U.nonempty_of_mem (U.inter_mem (h (fun a ↦ {i | g i ≠ a}) hne) hg)
+    exact hi (g i) hgi rfl
 
 /-- If every member of `S` belongs to `U` but `⋂₀ S` does not, some map `I → S` pushes
 `U` forward to a nonprincipal ultrafilter. -/

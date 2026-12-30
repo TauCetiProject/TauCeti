@@ -25,6 +25,9 @@ of `GL₂` is not constructed in this file.
 We define it as the monoidal full subcategory of the homogeneous objects `(of n, d)` of
 `TLCat R δ`, with degrees `d : ℤ`, on those with `d` congruent to `n` modulo `2`; the object
 `(n, a)` is `(of n, n + 2 * a)`.
+
+The parity `(-1) ^ n` of `(n, a)` is a monoidal involution of the identity functor
+(`TauCeti.TLDetCat.parity`).
 -/
 
 public section
@@ -283,6 +286,51 @@ theorem not_full_forget [Nontrivial R] : ¬ (forget R δ).Full := by
     rfl
   rw [TLCat.cap_eq_diagBasis] at h₀
   exact TLCat.diagBasis_ne_zero _ h₀
+
+/-! ### The parity as a monoidal involution of the identity functor -/
+
+variable (R δ) in
+/-- The **parity** of the determinant-graded Temperley–Lieb category: the endomorphism `(-1) ^ n` of
+`(n, a)`. The forgetful functor sends it to `TauCeti.TLCat.parity` (`forget_map_parity_app`). -/
+noncomputable def parity : 𝟭 (TLDetCat R δ) ⟶ 𝟭 (TLDetCat R δ) where
+  app X := ((-1) ^ X.strands : ℤˣ) • 𝟙 X
+  naturality _ _ f := (forget R δ).map_injective <| by
+    have h := (TLCat.parity R δ).naturality f.hom.hom
+    simp only [TLCat.parity_app] at h
+    -- The forgetful functor is the identity on scalar multiples and on identities, by definition.
+    exact h
+
+@[simp]
+theorem parity_app (X : TLDetCat R δ) : (parity R δ).app X = ((-1) ^ X.strands : ℤˣ) • 𝟙 X := (rfl)
+
+/-- The forgetful functor sends the parity to the parity of the Temperley–Lieb category. -/
+theorem forget_map_parity_app (X : TLDetCat R δ) :
+    (forget R δ).map ((parity R δ).app X) = (TLCat.parity R δ).app ((forget R δ).obj X) := by
+  rw [parity_app, TLCat.parity_app]
+  -- The forgetful functor is the identity on scalar multiples and on identities, by definition.
+  rfl
+
+@[simp]
+theorem parity_comp_parity : parity R δ ≫ parity R δ = 𝟙 _ := by
+  ext X : 2
+  simp only [NatTrans.comp_app, parity_app, Linear.comp_units_smul, Category.comp_id, smul_smul,
+    Int.units_mul_self, one_smul, NatTrans.id_app, Functor.id_obj]
+
+instance : NatTrans.IsMonoidal (parity R δ) where
+  unit := by simp
+  tensor X Y := (forget R δ).map_injective <| by
+    have h := NatTrans.IsMonoidal.tensor (τ := TLCat.parity R δ) X.obj.obj Y.obj.obj
+    simp only [TLCat.parity_app] at h
+    -- The forgetful functor is the identity on scalar multiples and on identities, by definition.
+    exact h
+
+theorem parity_app_of_even {X : TLDetCat R δ} (h : Even X.strands) :
+    (parity R δ).app X = 𝟙 X := by
+  rw [parity_app, h.neg_one_pow, one_smul]
+
+theorem parity_app_of_odd {X : TLDetCat R δ} (h : Odd X.strands) :
+    (parity R δ).app X = -𝟙 X := by
+  rw [parity_app, h.neg_one_pow, Units.neg_smul, one_smul]
 
 end TLDetCat
 

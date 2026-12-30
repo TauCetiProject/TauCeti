@@ -10,6 +10,7 @@ public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Bordered
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.GroupTheory.Perm.Sign
+import TauCeti.Data.Fin.ProdLex
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Block
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
@@ -39,6 +40,8 @@ the product of the determinant of the first columns and the Pfaffian of `[s (x�
 ## Main results
 
 * `TauCeti.kernelPfaffian_comp_equiv`: the Pfaffian does not depend on the order of the points.
+* `TauCeti.kernelPfaffian_diagonal_mul_mul_diagonal`: a gauge change of the kernel by diagonal
+  matrices multiplies the Pfaffian by their determinants at the points.
 * `TauCeti.kernelPfaffian_cons`: the dependence of the Pfaffian on one of the points.
 * `TauCeti.kernelPfaffian_correctedPairKernel_eq_zero_of_card_lt`,
   `TauCeti.exists_kernelPfaffian_correctedPairKernel_eq`: the Pfaffians of the kernels
@@ -126,6 +129,28 @@ theorem kernelPfaffian_comp_equiv {κ' : Type*} [Fintype κ'] [LinearOrder κ']
   · simp [kernelPfaffian_def]
   · simpa using congrFun₂ (kernelPairMatrix_transpose hK x) i j
 
+/-- The Pfaffian of a kernel pulled back along `f` is the Pfaffian of the kernel at the images of
+the points. -/
+theorem kernelPfaffian_comp {F : Type*} (K : F → F → Matrix (Fin 2) (Fin 2) R) (f : E → F)
+    (x : κ → E) : kernelPfaffian (fun x y ↦ K (f x) (f y)) x = kernelPfaffian K (f ∘ x) :=
+  (rfl)
+
+/-- **Gauge changes of a matrix kernel.** Multiplying `K x y` on the left by `diagonal (d x)` and
+on the right by `diagonal (d y)` multiplies the Pfaffian of the kernel by the determinants
+`d x 0 * d x 1` at the points. The kernel need not be skew. -/
+theorem kernelPfaffian_diagonal_mul_mul_diagonal (d : E → Fin 2 → R)
+    (K : E → E → Matrix (Fin 2) (Fin 2) R) (x : κ → E) :
+    kernelPfaffian (fun x y ↦ diagonal (d x) * K x y * diagonal (d y)) x =
+      (∏ i, d (x i) 0 * d (x i) 1) * kernelPfaffian K x := by
+  have h : kernelPairMatrix (fun x y ↦ diagonal (d x) * K x y * diagonal (d y)) x =
+      diagonal (fun p : κ ×ₗ Fin 2 ↦ d (x (ofLex p).1) (ofLex p).2) * kernelPairMatrix K x *
+        diagonal fun p : κ ×ₗ Fin 2 ↦ d (x (ofLex p).1) (ofLex p).2 := by
+    ext p q
+    simp only [kernelPairMatrix_apply, mul_diagonal, diagonal_mul]
+  rw [kernelPfaffian_def, h, pfaffian_diagonal_mul_mul_diagonal, kernelPfaffian_def,
+    ← toLex.prod_comp, Fintype.prod_prod_type]
+  simp only [Fin.prod_univ_two, ofLex_toLex]
+
 /-- **Expansion of a kernel Pfaffian in its first point.** The Pfaffian of a kernel `K` at the
 points `z, x₀, …, x_{k-1}` is `K(z, z)₀₁` times its Pfaffian at the points `x`, plus the bilinear
 form of the Pfaffian adjugate of `[K (xᵢ, xⱼ)]` at the two rows of `[K (z, xⱼ)]`. -/
@@ -153,6 +178,19 @@ theorem kernelPfaffian_fin_one (K : E → E → Matrix (Fin 2) (Fin 2) R) (x : F
   have : IsEmpty (Fin 0 ×ₗ Fin 2) := toLex.symm.isEmpty
   rw [Fin.cons_self_tail, kernelPfaffian_of_isEmpty K (Fin.tail x), mul_one] at h
   simpa [dotProduct] using h
+
+/-- The Pfaffian of a kernel at two points, in terms of the entries of the kernel above the
+diagonal. -/
+theorem kernelPfaffian_fin_two (K : E → E → Matrix (Fin 2) (Fin 2) R) (x : Fin 2 → E) :
+    kernelPfaffian K x = K (x 0) (x 0) 0 1 * K (x 1) (x 1) 0 1 -
+      K (x 0) (x 1) 0 0 * K (x 0) (x 1) 1 1 + K (x 0) (x 1) 0 1 * K (x 0) (x 1) 1 0 := by
+  let e : Fin 2 ×ₗ Fin 2 ≃o Fin (2 * 2) :=
+    { toEquiv := ofLex.trans finProdFinEquiv
+      map_rel_iff' := strictMono_finProdFinEquiv_ofLex.le_iff_le }
+  have he (i : Fin (2 * 2)) : ofLex (e.symm i) = (i.divNat, i.modNat) :=
+    finProdFinEquiv_symm_apply i
+  rw [kernelPfaffian_def, ← pfaffian_submatrix_orderIso _ e.symm, pfaffian_fin_four]
+  simp [kernelPairMatrix_apply, he, Fin.divNat, Fin.modNat]
 
 end Pfaffian
 

@@ -59,6 +59,7 @@ form used by its explicit Dixon-prime certificate.
   `quaternionHom` is injective when `orderOf r = 2 * n`, and its image is `Subgroup.closure {r, s}`.
 * `TauCeti.index_quaternionRotations`, `TauCeti.natCard_quaternionRotations`: the rotation subgroup
   has index `2` and cardinality `2 * n`.
+* `TauCeti.neZero_of_finite_quaternionGroup`: if `QuaternionGroup n` is finite, then `n ≠ 0`.
 * `TauCeti.conj_eq_inv_of_notMem_quaternionRotations`: an element outside the rotation subgroup
   conjugates every rotation to its inverse.
 * `TauCeti.quaternionGroup_a_zpow`, `TauCeti.quaternionGroup_a_pow`: the `k`-th power of `a i` is
@@ -330,6 +331,13 @@ theorem natCard_quaternionGroup (n : ℕ) : Nat.card (QuaternionGroup n) = 4 * n
       DihedralGroup.nat_card]
     rfl
   · rw [Nat.card_eq_fintype_card, QuaternionGroup.card]
+
+/-- If `QuaternionGroup n` is finite, then `n` is nonzero: `QuaternionGroup 0` is infinite. This is
+the converse of Mathlib's `Fintype` instance for nonzero `n`. -/
+theorem neZero_of_finite_quaternionGroup (n : ℕ) [Finite (QuaternionGroup n)] : NeZero n :=
+  ⟨by
+    rintro rfl
+    exact Nat.card_pos.ne' (natCard_quaternionGroup 0)⟩
 
 /-- The quaternion rotation subgroup has cardinality `2 * n` for every `n : ℕ` (including `n = 0`,
 where both sides are zero). -/

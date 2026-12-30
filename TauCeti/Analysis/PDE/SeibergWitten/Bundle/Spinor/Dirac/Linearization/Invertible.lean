@@ -172,18 +172,13 @@ theorem injective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveHa
     (hA' : IsConnectionForm A') (ψ : Γ(W⁺)) {m κ : ℝ} (hm : ∀ x, m ≤ ‖ψ x‖ ^ 2)
     (hκ : ∀ x v, ‖(∇⁺) ψ x v‖ ≤ κ * ‖v‖) (hκm : 12 * κ < m) :
     Function.Injective (s.gaugeFixedLinearizationSection hs hA' ψ) := by
-  refine (injective_iff_map_eq_zero _).2 fun σ hσ ↦ ?_
-  obtain ⟨hθ, hφ⟩ := s.eq_zero_of_gaugeFixedLinearization_eq_zero hs h₂ hA' (θ := θ[σ])
+  refine (injective_iff_map_eq_zero _).2 fun σ hσ ↦ s.variation_eq_zero_iff.2 ?_
+  exact s.eq_zero_of_gaugeFixedLinearization_eq_zero hs h₂ hA' (θ := θ[σ])
     (φ := fun x ↦ (σ x).2) ψ.contMDiff (Bundle.Prod.contMDiff_snd.comp σ.contMDiff)
     hm hκ hκm fun x ↦ by
       rw [← s.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization hs hA', hσ,
         ContMDiffSection.coe_zero, Pi.zero_apply]
       exact Prod.ext rfl (Prod.ext (map_zero (s.selfDualTwoVector o hQ b x)) rfl)
-  have hθ' := congrArg SmoothBundleForm.toContMDiffSection hθ
-  rw [SmoothBundleForm.toContMDiffSection_ofContMDiffSection,
-    SmoothBundleForm.zero_toContMDiffSection] at hθ'
-  refine ContMDiffSection.ext fun x ↦ Prod.ext ?_ (congrFun hφ x)
-  exact (ContMDiffSection.fstLinearMap_apply σ x).symm.trans (congrArg (fun η ↦ η x) hθ')
 
 /-- **The gauge-fixed linearization is surjective on smooth sections at a large spinor**: when
 `|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|` with `6 κ < m`, every smooth section of `(ℝ ⊕ Λ⁺) ⊕ W⁻` is

@@ -35,9 +35,11 @@ the forward direction only.
 applies to the intervals of partial orders, where `OrderIso.Iic` and its companions need lattices.
 
 For a predicate `p` that holds above an element `x` of `Subtype p`, the elements of `Subtype p`
-above `x` are all the elements above `x` in the ambient order (`OrderIso.iciSubtype`). An interval
-`[x, y]` is the set of elements below `y` in `Set.Ici x` (`OrderIso.iicSubtypeIci`) and the set of
-elements above `x` in `Set.Iic y` (`OrderIso.iciSubtypeIic`).
+above `x` are all the elements above `x` in the ambient order (`OrderIso.iciSubtype`). If `p` holds
+between two elements `x` and `y` of `Subtype p`, then the interval `[x, y]` of `Subtype p` is the
+interval `[x, y]` of the ambient order (`OrderIso.iccSubtype`). An interval `[x, y]` is the set of
+elements below `y` in `Set.Ici x` (`OrderIso.iicSubtypeIci`) and the set of elements above `x` in
+`Set.Iic y` (`OrderIso.iciSubtypeIic`).
 
 Two subsingleton sets, both empty or both nonempty, are order isomorphic
 (`Set.Subsingleton.nonempty_orderIso`).
@@ -122,6 +124,24 @@ theorem iciSubtype_apply_coe (x : Subtype p) (h : ∀ y, x.val ≤ y → p y) (y
 @[simp]
 theorem iciSubtype_symm_apply_coe (x : Subtype p) (h : ∀ y, x.val ≤ y → p y)
     (y : Set.Ici x.val) : (((iciSubtype x h).symm y : Subtype p) : γ) = y :=
+  (rfl)
+
+/-- If `p` holds for every element between two elements `x` and `y` of `Subtype p`, then the
+interval `[x, y]` of `Subtype p` is the interval `[x, y]` of the ambient order. -/
+def iccSubtype (x y : Subtype p) (h : ∀ z, x.val ≤ z → z ≤ y.val → p z) :
+    Set.Icc x y ≃o Set.Icc x.val y.val where
+  toEquiv := Equiv.subtypeSubtypeEquivSubtype (p := p) (q := fun z ↦ x.val ≤ z ∧ z ≤ y.val)
+    fun hz ↦ h _ hz.1 hz.2
+  map_rel_iff' := Iff.rfl
+
+@[simp]
+theorem iccSubtype_apply_coe (x y : Subtype p) (h : ∀ z, x.val ≤ z → z ≤ y.val → p z)
+    (z : Set.Icc x y) : (iccSubtype x y h z : γ) = z.val.val :=
+  (rfl)
+
+@[simp]
+theorem iccSubtype_symm_apply_coe (x y : Subtype p) (h : ∀ z, x.val ≤ z → z ≤ y.val → p z)
+    (z : Set.Icc x.val y.val) : (((iccSubtype x y h).symm z : Subtype p) : γ) = z :=
   (rfl)
 
 /-- The elements below `y` in the upper set `Set.Ici x` form the interval `[x, y]` of the ambient

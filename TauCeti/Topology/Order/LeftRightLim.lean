@@ -50,10 +50,17 @@ has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left 
 * `Filter.Tendsto.inseparable_leftLim` and `Filter.Tendsto.inseparable_rightLim`: in a preregular
   (R₁) space, a one-sided limit in the sense of Mathlib is inseparable from every limit on that
   side, provided the point is not isolated on that side.
+* `TauCeti.leftLim_sub` and `TauCeti.rightLim_sub`: one-sided limits of a difference of functions
+  which have a limit on that side.
 * `Filter.Tendsto.leftLim_nhdsGT`: if `f` converges from the right at `x` in a regular space, its
   strict left limit also converges from the right to the same limit.
+* `Filter.Tendsto.comp_min_const_of_forall_lt`: the limit of a function stopped at a constant, along
+  times `< t` which eventually pass every `u < t`.
 * `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
   constant.
+* `Monotone.iSup_comp_eq_leftLim` and `Monotone.iInf_comp_eq_rightLim`: a one-sided limit of a
+  monotone function at `a` is the supremum, or infimum, of its values along any family of points
+  strictly on that side of `a` which converges to `a`.
 * `Monotone.exists_tendsto_comp_nhdsLT`: if `g` is monotone with `g s → a` as `s ↑ t` and
   `g s ≤ a` for `s < t`, and `f` has a left limit at `a`, then `f ∘ g` has a left limit at `t`.
 * `TauCeti.leftLim_ite_le`: the left limits of a step function; at its jump, this is the value
@@ -233,6 +240,19 @@ theorem Filter.Tendsto.inseparable_leftLim {X Y : Type*} [LinearOrder X] [Topolo
     [(𝓝[<] a).NeBot] (h : Tendsto f (𝓝[<] a) (𝓝 y)) : Inseparable (f.leftLim a) y :=
   tendsto_nhds_unique_inseparable (tendsto_leftLim_of_tendsto ⟨y, h⟩) h
 
+/-- If `f` and `g` have a limit from the left at `a`, then the left limit of their difference is the
+difference of their left limits. The point `a` may be isolated on the left. -/
+@[to_dual /-- If `f` and `g` have a limit from the right at `a`, then the right limit of their
+difference is the difference of their right limits. The point `a` may be isolated on the right. -/]
+theorem TauCeti.leftLim_sub {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [TopologicalSpace Y] [T2Space Y] [Sub Y] [ContinuousSub Y] {f g : X → Y} {a : X}
+    (hf : ∃ y, Tendsto f (𝓝[<] a) (𝓝 y)) (hg : ∃ y, Tendsto g (𝓝[<] a) (𝓝 y)) :
+    leftLim (f - g) a = leftLim f a - leftLim g a := by
+  obtain ha | ha := eq_or_neBot (𝓝[<] a)
+  · simp [leftLim_eq_of_eq_bot _ ha]
+  · exact leftLim_eq_of_tendsto
+      ((tendsto_leftLim_of_tendsto hf).sub (tendsto_leftLim_of_tendsto hg))
+
 section RightConvergence
 
 open Set
@@ -324,19 +344,42 @@ end TauCeti
 
 end RightConvergence
 
+/-- Along times `g a < t` which eventually pass every `u < t`, a path stopped at the constant time
+`u` tends to the value `f u` if `u < t`, and to the limit `l` of `f` along these times if `t ≤ u`.
+The times `g a` may stay at the predecessor of `t`, when there is one. -/
+theorem Filter.Tendsto.comp_min_const_of_forall_lt {α X Y : Type*} [LinearOrder X]
+    [TopologicalSpace Y] {k : Filter α} {g : α → X} {f : X → Y} {t : X} {l : Y}
+    (hf : Tendsto (fun a ↦ f (g a)) k (𝓝 l)) (hgt : ∀ᶠ a in k, g a < t)
+    (hg : ∀ u < t, ∀ᶠ a in k, u ≤ g a) (u : X) :
+    Tendsto (fun a ↦ f (min (g a) u)) k (𝓝 (if t ≤ u then l else f u)) := by
+  split_ifs with htu
+  · refine hf.congr' ?_
+    filter_upwards [hgt] with a ha
+    rw [min_eq_left (ha.trans_le htu).le]
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hg u (lt_of_not_ge htu)] with a ha
+    rw [min_eq_right ha]
+
 /-- Along times increasing strictly to `t`, a path stopped at the constant time `u` tends to the
 value `f u` if `u < t`, and to the left limit `l` of `f` at `t` if `t ≤ u`. -/
 theorem Filter.Tendsto.comp_min_const_nhdsLT {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [ClosedIicTopology X] [TopologicalSpace Y] {f : X → Y} {t : X} {l : Y}
     (hf : Tendsto f (𝓝[<] t) (𝓝 l)) (u : X) :
-    Tendsto (fun s ↦ f (min s u)) (𝓝[<] t) (𝓝 (if t ≤ u then l else f u)) := by
-  split_ifs with htu
-  · refine hf.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    rw [min_eq_left (le_of_lt (lt_of_lt_of_le hs htu))]
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [Ioo_mem_nhdsLT (lt_of_not_ge htu)] with s hs
-    rw [min_eq_right hs.1.le]
+    Tendsto (fun s ↦ f (min s u)) (𝓝[<] t) (𝓝 (if t ≤ u then l else f u)) :=
+  hf.comp_min_const_of_forall_lt self_mem_nhdsWithin
+    (fun _ hu ↦ mem_of_superset (Ioo_mem_nhdsLT hu) fun _ hs ↦ hs.1.le) u
+
+/-- The left limit of a monotone function `f` at `a` is the supremum of the values of `f` along any
+family of points `u i < a` which converges to `a`. -/
+@[to_dual /-- The right limit of a monotone function `f` at `a` is the infimum of the values of `f`
+along any family of points `u i > a` which converges to `a`. -/]
+theorem Monotone.iSup_comp_eq_leftLim {ι X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [ConditionallyCompleteLinearOrder Y] [TopologicalSpace Y] [OrderTopology Y]
+    {f : X → Y} (hf : Monotone f) {l : Filter ι} [l.NeBot] {u : ι → X} {a : X}
+    (hua : ∀ i, u i < a) (hu : Tendsto u l (𝓝 a)) : ⨆ i, f (u i) = leftLim f a :=
+  iSup_eq_of_forall_le_of_tendsto (fun i ↦ hf.le_leftLim (hua i)) <|
+    (hf.tendsto_leftLim a).comp <|
+      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hu (.of_forall hua)
 
 /-- Let `g` be monotone with `g s → a` as `s ↑ t` and `g s ≤ a` for `s < t`. If `f` has a left limit
 at `a`, then `f ∘ g` has a left limit at `t`. -/
