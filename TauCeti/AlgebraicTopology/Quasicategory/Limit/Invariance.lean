@@ -12,9 +12,12 @@ import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Op
 /-!
 # Invariance of limits and colimits under equivalence
 
-An equivalence of cones on the entire cone shape transports the limit property,
-even when their base diagrams differ. An equivalence between two diagrams therefore
-transports existence of limits. Reversal gives the corresponding assertions for colimits.
+For cones equivalent on the entire cone shape, one is a limit cone exactly when the other
+is, even when their base diagrams differ (`SSet.slice.isLimit_iff_of_isEquivalence`). Of two
+equivalent diagrams, one therefore admits a limit exactly when the other does
+(`SSet.slice.exists_isLimit_iff_of_isEquivalence`). Reversal gives the corresponding assertions
+for colimits (`SSet.coslice.isColimit_iff_of_isEquivalence`,
+`SSet.coslice.exists_isColimit_iff_of_isEquivalence`).
 
 ## References
 
@@ -35,9 +38,8 @@ namespace slice
 
 variable {p q : K ⟶ C} {c : (slice p) _⦋0⦌} {d : (slice q) _⦋0⦌}
 
-/-- A cone equivalent to a limit cone is a limit cone. The equivalence is in the functor
-quasicategory on the entire cone shape, so the two base diagrams may differ. -/
-theorem IsLimit.of_isEquivalence (hd : IsLimit q d)
+/-- One direction of `SSet.slice.isLimit_iff_of_isEquivalence`. -/
+private lemma IsLimit.of_isEquivalence (hd : IsLimit q d)
     (e : Edge ((ihomObj₀Equiv _ C).symm (objEquiv c).val)
       ((ihomObj₀Equiv _ C).symm (objEquiv d).val)) (he : e.IsEquivalence) :
     IsLimit p c := by
@@ -74,8 +76,16 @@ theorem IsLimit.of_isEquivalence (hd : IsLimit q d)
   rw [homEquiv_comp_coe, Equiv.apply_symm_apply]
   exact hφ.symm
 
-/-- A diagram equivalent to a diagram admitting a limit admits a limit as well. -/
-theorem exists_isLimit_of_isEquivalence (e : Edge ((ihomObj₀Equiv K C).symm p)
+/-- **Limit cones are invariant under equivalence.** The equivalence is in the functor
+quasicategory on the entire cone shape, so the two base diagrams may differ. -/
+theorem isLimit_iff_of_isEquivalence (e : Edge ((ihomObj₀Equiv _ C).symm (objEquiv c).val)
+    ((ihomObj₀Equiv _ C).symm (objEquiv d).val)) (he : e.IsEquivalence) :
+    IsLimit p c ↔ IsLimit q d :=
+  ⟨fun hc ↦ hc.of_isEquivalence he.invStruct.inv he.invStruct.invStructInv.isEquivalence,
+    fun hd ↦ hd.of_isEquivalence e he⟩
+
+/-- One direction of `SSet.slice.exists_isLimit_iff_of_isEquivalence`. -/
+private lemma exists_isLimit_of_isEquivalence (e : Edge ((ihomObj₀Equiv K C).symm p)
     ((ihomObj₀Equiv K C).symm q)) (he : e.IsEquivalence) (h : ∃ c, IsLimit p c) :
     ∃ d, IsLimit q d := by
   obtain ⟨c, hc⟩ := h
@@ -87,19 +97,26 @@ theorem exists_isLimit_of_isEquivalence (e : Edge ((ihomObj₀Equiv K C).symm p)
   exact ⟨d, hc.of_isEquivalence (hτ.invStruct.inv.ofEq (congrArg _ hd) rfl)
     ((Edge.isEquivalence_ofEq_iff _ _).2 hτ.invStruct.invStructInv.isEquivalence)⟩
 
+/-- **Existence of limits is invariant under equivalence of diagrams**: of two equivalent
+diagrams, one admits a limit exactly when the other does. -/
+theorem exists_isLimit_iff_of_isEquivalence (e : Edge ((ihomObj₀Equiv K C).symm p)
+    ((ihomObj₀Equiv K C).symm q)) (he : e.IsEquivalence) :
+    (∃ c, IsLimit p c) ↔ ∃ d, IsLimit q d :=
+  ⟨exists_isLimit_of_isEquivalence e he, exists_isLimit_of_isEquivalence he.invStruct.inv
+    he.invStruct.invStructInv.isEquivalence⟩
+
 end slice
 
 namespace coslice
 
 variable {p q : K ⟶ C} {c : (coslice p) _⦋0⦌} {d : (coslice q) _⦋0⦌}
 
-/-- An equivalence of cocones on the entire cocone shape takes a colimit cocone to
-a colimit cocone, even when their base diagrams differ. -/
-theorem IsColimit.of_isEquivalence (hd : IsColimit q d)
-    (e : Edge ((ihomObj₀Equiv _ C).symm (objEquiv d).val)
-      ((ihomObj₀Equiv _ C).symm (objEquiv c).val)) (he : e.IsEquivalence) :
-    IsColimit p c := by
-  rw [isColimit_iff_isLimit_op] at hd ⊢
+/-- **Colimit cocones are invariant under equivalence.** The equivalence is in the functor
+quasicategory on the entire cocone shape, so the two base diagrams may differ. -/
+theorem isColimit_iff_of_isEquivalence (e : Edge ((ihomObj₀Equiv _ C).symm (objEquiv c).val)
+    ((ihomObj₀Equiv _ C).symm (objEquiv d).val)) (he : e.IsEquivalence) :
+    IsColimit p c ↔ IsColimit q d := by
+  rw [isColimit_iff_isLimit_op, isColimit_iff_isLimit_op]
   let j := join.map (stdSimplex.opIso ⦋0⦌).inv (𝟙 K.op) ≫ (join.opIso K Δ[0]).inv
   let a := (ihomOpIso (join K Δ[0]) C).hom ≫ (pre j).app C.op
   have hv {r : K ⟶ C} (b : (coslice r) _⦋0⦌) :
@@ -109,18 +126,19 @@ theorem IsColimit.of_isEquivalence (hd : IsColimit q d)
     unfold a j
     rw [NatTrans.comp_app_apply, ihomOpIso_hom_app_ihomObj₀Equiv_symm,
       pre_app_app_ihomObj₀Equiv_symm, objEquiv_opSliceIso_hom_app_coe, Category.assoc]
-  exact hd.of_isEquivalence (((Edge.opEquiv e).map a).ofEq (hv c) (hv d))
-    ((Edge.isEquivalence_ofEq_iff _ _).2 (((Edge.isEquivalence_opEquiv_iff e).2 he).map a))
+  exact (slice.isLimit_iff_of_isEquivalence (((Edge.opEquiv e).map a).ofEq (hv d) (hv c))
+    ((Edge.isEquivalence_ofEq_iff _ _).2 (((Edge.isEquivalence_opEquiv_iff e).2 he).map a))).symm
 
-/-- A diagram equivalent to a diagram admitting a colimit admits a colimit as well. -/
-theorem exists_isColimit_of_isEquivalence (e : Edge ((ihomObj₀Equiv K C).symm p)
-    ((ihomObj₀Equiv K C).symm q)) (he : e.IsEquivalence) (h : ∃ c, IsColimit p c) :
-    ∃ d, IsColimit q d := by
-  rw [exists_isColimit_iff_exists_isLimit_op] at h ⊢
+/-- **Existence of colimits is invariant under equivalence of diagrams**: of two equivalent
+diagrams, one admits a colimit exactly when the other does. -/
+theorem exists_isColimit_iff_of_isEquivalence (e : Edge ((ihomObj₀Equiv K C).symm p)
+    ((ihomObj₀Equiv K C).symm q)) (he : e.IsEquivalence) :
+    (∃ c, IsColimit p c) ↔ ∃ d, IsColimit q d := by
+  rw [exists_isColimit_iff_exists_isLimit_op, exists_isColimit_iff_exists_isLimit_op]
   have hτ := ((Edge.isEquivalence_opEquiv_iff e).2 he).map (ihomOpIso K C).hom
-  exact slice.exists_isLimit_of_isEquivalence (hτ.invStruct.inv.ofEq
-    (ihomOpIso_hom_app_ihomObj₀Equiv_symm p) (ihomOpIso_hom_app_ihomObj₀Equiv_symm q))
-    ((Edge.isEquivalence_ofEq_iff _ _).2 hτ.invStruct.invStructInv.isEquivalence) h
+  exact (slice.exists_isLimit_iff_of_isEquivalence (Edge.ofEq _
+    (ihomOpIso_hom_app_ihomObj₀Equiv_symm q) (ihomOpIso_hom_app_ihomObj₀Equiv_symm p))
+    ((Edge.isEquivalence_ofEq_iff _ _).2 hτ)).symm
 
 end coslice
 

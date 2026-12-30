@@ -50,21 +50,21 @@ private lemma exists_equivalence_evalAt (f : K ⟶ (ihom S).obj C) {s t : S _⦋
 
 variable {p : K ⟶ (ihom S).obj C}
 
-/-- Transport existence of a pointwise limit along an isomorphism in the homotopy category. -/
-lemma slice.exists_isLimit_evalAt_of_iso (f : K ⟶ (ihom S).obj C) {s t : S _⦋0⦌}
-    (i : HomotopyCategory.mk s ≅ HomotopyCategory.mk t)
-    (h : ∃ c, IsLimit (f ≫ evalAt s C) c) :
-    ∃ d, IsLimit (f ≫ evalAt t C) d := by
+/-- A diagram in the functor quasicategory has a pointwise limit at one of two isomorphic
+vertices of the indexing homotopy category exactly when it has one at the other. -/
+lemma slice.exists_isLimit_evalAt_iff_of_iso (f : K ⟶ (ihom S).obj C) {s t : S _⦋0⦌}
+    (i : HomotopyCategory.mk s ≅ HomotopyCategory.mk t) :
+    (∃ c, IsLimit (f ≫ evalAt s C) c) ↔ ∃ d, IsLimit (f ≫ evalAt t C) d := by
   obtain ⟨a, ha⟩ := exists_equivalence_evalAt f i rfl rfl
-  exact exists_isLimit_of_isEquivalence a ha h
+  exact exists_isLimit_iff_of_isEquivalence a ha
 
-/-- Transport existence of a pointwise colimit along an isomorphism in the homotopy category. -/
-lemma coslice.exists_isColimit_evalAt_of_iso (f : K ⟶ (ihom S).obj C) {s t : S _⦋0⦌}
-    (i : HomotopyCategory.mk s ≅ HomotopyCategory.mk t)
-    (h : ∃ c, IsColimit (f ≫ evalAt s C) c) :
-    ∃ d, IsColimit (f ≫ evalAt t C) d := by
+/-- A diagram in the functor quasicategory has a pointwise colimit at one of two isomorphic
+vertices of the indexing homotopy category exactly when it has one at the other. -/
+lemma coslice.exists_isColimit_evalAt_iff_of_iso (f : K ⟶ (ihom S).obj C) {s t : S _⦋0⦌}
+    (i : HomotopyCategory.mk s ≅ HomotopyCategory.mk t) :
+    (∃ c, IsColimit (f ≫ evalAt s C) c) ↔ ∃ d, IsColimit (f ≫ evalAt t C) d := by
   obtain ⟨a, ha⟩ := exists_equivalence_evalAt f i rfl rfl
-  exact exists_isColimit_of_isEquivalence a ha h
+  exact exists_isColimit_iff_of_isEquivalence a ha
 
 /-- Evaluations of a fixed cone at isomorphic vertices are simultaneously
 limit cones. -/
@@ -74,18 +74,12 @@ lemma slice.isLimit_evalAt_iff_of_iso (c : (slice p) _⦋0⦌) {s t : S _⦋0⦌
         ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c) ↔
       IsLimit (p ≫ evalAt t C)
         ((map (𝟙 K) (evalAt t C) (Category.id_comp _)).app _ c) := by
-  have transport {s t : S _⦋0⦌} (i : HomotopyCategory.mk s ≅ HomotopyCategory.mk t)
-      (h : IsLimit (p ≫ evalAt s C)
-        ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c)) :
-      IsLimit (p ≫ evalAt t C)
-        ((map (𝟙 K) (evalAt t C) (Category.id_comp _)).app _ c) := by
-    obtain ⟨a, ha⟩ := exists_equivalence_evalAt (objEquiv c).val i.symm
-      (p := (objEquiv ((map (𝟙 K) (evalAt t C) (Category.id_comp _)).app _ c)).val)
-      (q := (objEquiv ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c)).val)
-      (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
-      (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
-    exact h.of_isEquivalence a ha
-  exact ⟨transport i, transport i.symm⟩
+  obtain ⟨a, ha⟩ := exists_equivalence_evalAt (objEquiv c).val i
+    (p := (objEquiv ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c)).val)
+    (q := (objEquiv ((map (𝟙 K) (evalAt t C) (Category.id_comp _)).app _ c)).val)
+    (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
+    (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
+  exact isLimit_iff_of_isEquivalence a ha
 
 /-- Evaluations of a fixed cocone at isomorphic vertices are simultaneously
 colimit cocones. -/
@@ -95,18 +89,12 @@ lemma coslice.isColimit_evalAt_iff_of_iso (c : (coslice p) _⦋0⦌) {s t : S _�
         ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c) ↔
       IsColimit (p ≫ evalAt t C)
         ((map (𝟙 K) (evalAt t C) (Category.id_comp _)).app _ c) := by
-  have transport {s t : S _⦋0⦌} (i : HomotopyCategory.mk s ≅ HomotopyCategory.mk t)
-      (h : IsColimit (p ≫ evalAt s C)
-        ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c)) :
-      IsColimit (p ≫ evalAt t C)
-        ((map (𝟙 K) (evalAt t C) (Category.id_comp _)).app _ c) := by
-    obtain ⟨a, ha⟩ := exists_equivalence_evalAt (objEquiv c).val i
-      (p := (objEquiv ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c)).val)
-      (q := (objEquiv ((map (𝟙 K) (evalAt t C) (Category.id_comp _)).app _ c)).val)
-      (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
-      (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
-    exact h.of_isEquivalence a ha
-  exact ⟨transport i, transport i.symm⟩
+  obtain ⟨a, ha⟩ := exists_equivalence_evalAt (objEquiv c).val i
+    (p := (objEquiv ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c)).val)
+    (q := (objEquiv ((map (𝟙 K) (evalAt t C) (Category.id_comp _)).app _ c)).val)
+    (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
+    (by rw [objEquiv_map_app_coe, join.map_id, Category.id_comp])
+  exact isColimit_iff_of_isEquivalence a ha
 
 section EssSurj
 
@@ -137,7 +125,7 @@ theorem slice.exists_isLimit_of_forall_evalAt_of_essSurj
     ∃ c, IsLimit p c := by
   refine exists_isLimit_of_forall_evalAt fun t ↦ ?_
   obtain ⟨s, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
-  exact exists_isLimit_evalAt_of_iso p i (h s)
+  exact (exists_isLimit_evalAt_iff_of_iso p i).1 (h s)
 
 /-- Colimits at vertices in the image of an essentially surjective map suffice for existence
 of a colimit in the functor quasicategory. -/
@@ -146,7 +134,7 @@ theorem coslice.exists_isColimit_of_forall_evalAt_of_essSurj
     ∃ c, IsColimit p c := by
   refine exists_isColimit_of_forall_evalAt fun t ↦ ?_
   obtain ⟨s, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
-  exact exists_isColimit_evalAt_of_iso p i (h s)
+  exact (exists_isColimit_evalAt_iff_of_iso p i).1 (h s)
 
 /-- If pointwise limits exist on the image of an essentially surjective map,
 evaluation there jointly preserves and reflects limits. -/
@@ -159,7 +147,7 @@ theorem slice.isLimit_iff_forall_evalAt_of_essSurj
     isLimit_of_forall_evalAt_of_essSurj f c⟩
   intro t
   obtain ⟨u, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
-  exact exists_isLimit_evalAt_of_iso p i (h u)
+  exact (exists_isLimit_evalAt_iff_of_iso p i).1 (h u)
 
 /-- If pointwise colimits exist on the image of an essentially surjective map,
 evaluation there jointly preserves and reflects colimits. -/
@@ -172,7 +160,7 @@ theorem coslice.isColimit_iff_forall_evalAt_of_essSurj
     isColimit_of_forall_evalAt_of_essSurj f c⟩
   intro t
   obtain ⟨u, ⟨i⟩⟩ := (essSurj_mapHomotopyCategory_iff_exists_iso f).1 inferInstance t
-  exact exists_isColimit_evalAt_of_iso p i (h u)
+  exact (exists_isColimit_evalAt_iff_of_iso p i).1 (h u)
 
 end EssSurj
 
