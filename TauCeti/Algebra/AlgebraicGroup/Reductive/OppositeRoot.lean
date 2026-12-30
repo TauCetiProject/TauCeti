@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 public import Mathlib.Algebra.Lie.Sl2
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.AdjointAction.CentralizerFiltration
 import TauCeti.Algebra.Lie.Reductive.Basic
@@ -75,15 +73,13 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
       ⁅x, y⁆ ≠ 0 := by
   have := hH.hasCentralRadical_dual_cotangentSpace
   let κ := killingForm k (Dual k (Bialgebra.CotangentSpace k H))
-  -- The tangent vector `t i` of `T` acts on the weight space of `χ` by the `i`-th exponent of `χ`.
-  let t (i : ULift.{u} (Fin r)) : Dual k (Bialgebra.CotangentSpace k H) :=
-    Derivation.cotangentDualLieEquiv.symm (derivationComp (B := k) T.coordinateMap.hom
-      (SplitTorus.tangentBasis (R := k) (B := k) i))
+  -- The vector `t i` of `Lie G` acts on the weight space of `χ` by the `i`-th exponent of `χ`.
+  choose t ht' using fun i : ULift.{u} (Fin r) ↦
+    Derivation.exists_forall_lie_eq_apply_smul (A := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
+      ((Int.castAddHom k).comp (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) i))
   have ht (i) {χ : ULift.{u} (Fin r) →₀ ℤ} {z : Dual k (Bialgebra.CotangentSpace k H)}
       (hz : z ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd χ)) :
-      ⁅t i, z⁆ = (χ i : k) • z := by
-    rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace _ hz]
-    exact congrArg (· • z) (SplitTorus.algEquivSelf_tangentBasis_single i (Multiplicative.ofAdd χ))
+      ⁅t i, z⁆ = (χ i : k) • z := ht' i χ z hz
   obtain ⟨i, hi⟩ := DFunLike.ne_iff.mp hα
   have hi' : (α i : k) ≠ 0 := Int.cast_ne_zero.mpr hi
   -- A root vector is not central, so it is not in the radical of the Killing form.
