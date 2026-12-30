@@ -18,7 +18,9 @@ Much of the literature writes `∇ : M → Ω ⊗ M` with `∇ (a m) = da ⊗ m 
 by `∇ (ξ ⊗ m) = dξ ⊗ m + involute ξ ∧ ∇ m` (so `dξ ⊗ m + (-1) ^ n ξ ∧ ∇ m` for `ξ` of degree `n`).
 Exchanging the tensor factors identifies the two conventions, including the sign and the curvature.
 A map `f` is horizontal if and only if `∇ (f m) = (1 ⊗ f) (∇ m)`
-(`TauCeti.ModuleConnection.isHorizontal_iff_leftForm`).
+(`TauCeti.ModuleConnection.isHorizontal_iff_leftForm`), a section is horizontal iff
+`c.leftForm m = 0` (`TauCeti.ModuleConnection.leftForm_eq_zero_iff`), and two connections coincide
+iff their left forms agree (`TauCeti.ModuleConnection.eq_iff_leftForm`).
 
 ## References
 
@@ -43,6 +45,22 @@ def leftForm (c : ModuleConnection d M) : M →+ Ω ⊗[A] M :=
 @[simp]
 theorem leftForm_apply (c : ModuleConnection d M) (m : M) :
     c.leftForm m = TensorProduct.comm A M Ω (c m) := (rfl)
+
+/-- A section is horizontal iff its left form vanishes: `c.leftForm m = 0 ↔ c m = 0`. -/
+theorem leftForm_eq_zero_iff (c : ModuleConnection d M) (m : M) :
+    c.leftForm m = 0 ↔ c m = 0 := by
+  rw [leftForm_apply, EmbeddingLike.map_eq_zero_iff]
+
+/-- Two connections are equal iff their left forms agree. -/
+theorem eq_iff_leftForm (c₁ c₂ : ModuleConnection d M) :
+    c₁ = c₂ ↔ c₁.leftForm = c₂.leftForm := by
+  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ ModuleConnection.ext fun m ↦ ?_⟩
+  exact (TensorProduct.comm A M Ω).injective (congrArg (fun f ↦ f m) h)
+
+/-- The left form of a connection twisted by `θ` is `c.leftForm m + comm (θ m)`. -/
+theorem leftForm_addLinearMap (c : ModuleConnection d M) (θ : M →ₗ[A] M ⊗[A] Ω) (m : M) :
+    (c.addLinearMap θ).leftForm m = c.leftForm m + TensorProduct.comm A M Ω (θ m) := by
+  simp [leftForm_apply]
 
 /-- The Leibniz rule with the forms on the left: `∇ (a m) = da ⊗ m + a ∇ m`. -/
 theorem leftForm_smul (c : ModuleConnection d M) (a : A) (m : M) :
