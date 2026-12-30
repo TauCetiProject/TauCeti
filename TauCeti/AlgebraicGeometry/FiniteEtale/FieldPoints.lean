@@ -93,8 +93,8 @@ theorem specOverMap_comp_bijective {Ω M : Type u} [Field Ω] [Algebra K Ω] [Is
 variable (M : Type u) [Field M] [Algebra K M] [IsSepClosed M]
 
 variable (X) in
-/-- The geometric fibre of a finite étale `K`-scheme at `Spec M` is its set of points in `M`. This is
-`fiberCompInclIso`, stated for points. -/
+/-- The geometric fibre of a finite étale `K`-scheme at `Spec M` is its set of points in `M`. This
+is `fiberCompInclIso`, stated for points. -/
 noncomputable def fiberEquivAlgPoints :
     (fiber (Spec.algebraMap K M)).obj X ≃ AlgPoints X.obj M :=
   ((fiberCompInclIso (Spec.algebraMap K M)).app X).toEquiv
@@ -137,8 +137,8 @@ noncomputable def isTerminalOfUniqueAlgPoints [PreconnectedSpace (Spec (.of K))]
   .isTerminalOfObj (finiteEtaleSchemeProperty _).ι _ <|
     Over.mkIdTerminal.ofIso (Over.isoMk (asIso X.obj.hom)).symm
 
-/-- **Morphisms of finite étale schemes over a connected `Spec K` that agree on points in a separably
-closed field over `K` are equal.** -/
+/-- **Morphisms of finite étale schemes over a connected `Spec K` that agree on points in a
+separably closed field over `K` are equal.** -/
 theorem hom_ext_algPoints [PreconnectedSpace (Spec (.of K))] {f g : X ⟶ Y}
     (h : ∀ P : AlgPoints X.obj M, P ≫ f.hom = P ≫ g.hom) : f = g := by
   have : ConnectedSpace (Spec (.of K)) := { toNonempty := ⟨Spec.algebraMap K M default⟩ }
