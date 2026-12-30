@@ -23,9 +23,9 @@ the head letter carrying the largest integration variable (`TauCeti.iteratedInte
 index `k = (k₁, …, k_r)` corresponds to the word `0^(k₁-1) 1 ⋯ 0^(k_r-1) 1`, and for admissible
 `k` the limit of `I_{a,b}` of that word as `a → 0⁺` and `b → 1⁻` is the multiple zeta value
 `ζ(k)` in the descending convention; that limit is proved in
-`TauCeti.NumberTheory.MultipleZeta.EndpointLimit`, while this file works on compact subintervals
-of `(0, 1)`. Brown writes the integration variables in increasing order, so
-his word is the reverse of ours.
+`TauCeti.NumberTheory.MultipleZeta.EndpointLimit`, while this file works on subintervals of
+`[0, 1)`, and proves the shuffle formula on compact subintervals of `(0, 1)`. Brown writes the
+integration variables in increasing order, so his word is the reverse of ours.
 
 This file records the kernels, the singleton integrals
 `I_{a,b}(0) = log (b / a)` and `I_{a,b}(1) = log ((1 - a) / (1 - b))`, the nonnegativity of the

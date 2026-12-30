@@ -22,7 +22,8 @@ For a real power series `g(s) = ∑ₙ dₙ sⁿ` that converges absolutely at `
 `TauCeti.intervalIntegrable_of_hasSum_mul_pow` and `TauCeti.hasSum_mul_integral_pow` show that `g`
 is integrable on `[0, b]` and may be integrated termwise there. The series only has to represent
 `g` on `Ι 0 b`, so `g` may be singular-looking or junk-valued at `0`: this is how a power series
-`∑ₙ dₙ sⁿ` with `d₀ ≠ 0` represents `s⁻¹ ∑ₙ dₙ₊₁ sⁿ⁺¹` away from `0`.
+`∑ₙ dₙ sⁿ` with `d₀ ≠ 0` represents `s⁻¹ ∑ₙ dₙ sⁿ⁺¹` away from `0`, whose junk value `0` at
+`s = 0` differs from `d₀`.
 
 The first result is adapted from `hasSum_integral_sinPow` in
 `DLMF/Struve/AngerWeber/IntegralAndSeries.lean` of B. Braams' lean-DLMF (Apache-2.0).

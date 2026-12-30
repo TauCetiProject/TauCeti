@@ -181,13 +181,6 @@ theorem hasSum_polylogCoeff_encode {k : List ℕ} (hk : Admissible k) :
   rw [hasSum_iff_tendsto_nat_of_nonneg (polylogCoeff_nonneg _), ← tendsto_add_atTop_iff_nat 1]
   simpa only [sum_range_succ_polylogCoeff_encode hk.positiveIndex] using tendsto_truncatedSum hk
 
-/-- The tail of an index word is an index word, and a one-letter index word is `1`. -/
-private theorem isIndexWord_of_cons {c : Bool} {u : List Bool} (hw : IsIndexWord (c :: u)) :
-    IsIndexWord u ∧ (c = true ∨ u ≠ []) := by
-  rcases eq_or_ne u [] with rfl | hu
-  · exact ⟨isIndexWord_nil, .inl ((isIndexWord_singleton c).mp hw)⟩
-  · exact ⟨(isIndexWord_cons hu).mp hw, .inr hu⟩
-
 /-- The derivative coefficients `(n + 1) c_{n+1}(c u)` are bounded by `n + 1`, so their power
 series converges absolutely on the open unit disc. -/
 private theorem summable_abs_succ_mul_polylogCoeff_mul_pow (w : List Bool) {b : ℝ}
@@ -245,7 +238,7 @@ theorem hasSum_polylogCoeff_mul_pow {w : List Bool} (hw : IsIndexWord w) {b : �
     convert hasSum_ite_eq 0 (1 : ℝ) using 2 with n
     split_ifs with h <;> simp [h]
   | cons c u ih =>
-    obtain ⟨hu, hcu⟩ := isIndexWord_of_cons hw
+    obtain ⟨hu, hcu⟩ := hw.of_cons
     have h := hasSum_mul_integral_pow
       (summable_abs_succ_mul_polylogCoeff_mul_pow (c :: u) (by rwa [abs_of_nonneg hb₀]))
       (g := fun s ↦ kernel c s * iteratedIntegral kernel 0 s u) fun s hs ↦ by
@@ -275,7 +268,7 @@ theorem intervalIntegrable_kernel_mul_iteratedIntegral_zero {c : Bool} {u : List
     (hw : IsIndexWord (c :: u)) {b : ℝ} (hb₀ : 0 ≤ b) (hb₁ : b < 1) :
     IntervalIntegrable (fun s ↦ kernel c s * iteratedIntegral kernel 0 s u) MeasureTheory.volume
       0 b := by
-  obtain ⟨hu, hcu⟩ := isIndexWord_of_cons hw
+  obtain ⟨hu, hcu⟩ := hw.of_cons
   refine intervalIntegrable_of_hasSum_mul_pow
     (summable_abs_succ_mul_polylogCoeff_mul_pow (c :: u) (by rwa [abs_of_nonneg hb₀])) ?_
   intro s hs
@@ -302,7 +295,7 @@ theorem antitoneOn_iteratedIntegral_kernel_left {w : List Bool} (hw : IsIndexWor
   | nil => exact fun _ _ _ _ _ ↦ by simp
   | cons c u ih =>
     intro a' ha' a ha haa'
-    obtain ⟨hu, -⟩ := isIndexWord_of_cons hw
+    obtain ⟨hu, -⟩ := hw.of_cons
     have hint := intervalIntegrable_kernel_mul_iteratedIntegral_of_nonneg hw ha'.1 ha'.2 hb
     have h₁ : IntervalIntegrable (fun s ↦ kernel c s * iteratedIntegral kernel a' s u)
         MeasureTheory.volume a' a :=
@@ -349,7 +342,7 @@ theorem tendsto_iteratedIntegral_kernel_nhdsGT_zero {w : List Bool} (hw : IsInde
   induction w generalizing b with
   | nil => simp
   | cons c u ih =>
-    obtain ⟨hu, -⟩ := isIndexWord_of_cons hw
+    obtain ⟨hu, -⟩ := hw.of_cons
     -- Extend the integrand of `I_{a,b}(c :: u)` by zero to `(0, b]` and apply dominated
     -- convergence, with the integrand of `I_{0,b}(c :: u)` as the dominating function.
     let F : ℝ → ℝ → ℝ := fun a ↦
@@ -407,8 +400,8 @@ theorem ofReal_iteratedIntegral_kernel_zero_encode_singleton {n : ℕ} (hn : 0 <
 
 /-- **The polylogarithm as a limit of iterated integrals.** For `n ≥ 1` and `0 < b < 1`, the
 iterated integral `I_{a,b}(0^(n-1) 1)` tends to `Li_n(b)` as `a → 0⁺`. -/
-theorem tendsto_iteratedIntegral_kernel_encode_singleton {n : ℕ} (hn : 0 < n) {b : ℝ}
-    (hb₀ : 0 < b) (hb₁ : b < 1) :
+theorem tendsto_ofReal_iteratedIntegral_kernel_encode_singleton_nhdsGT_zero {n : ℕ} (hn : 0 < n)
+    {b : ℝ} (hb₀ : 0 < b) (hb₁ : b < 1) :
     Tendsto (fun a ↦ (iteratedIntegral kernel a b (encode [n]) : ℂ)) (𝓝[>] 0)
       (𝓝 (Polylog.polylog n b)) := by
   rw [← ofReal_iteratedIntegral_kernel_zero_encode_singleton hn hb₀.le hb₁]
