@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
-import Mathlib.RingTheory.LocalRing.RingHom.Basic
-import Mathlib.RingTheory.Nilpotent.Basic
-import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -20,10 +17,11 @@ file proves that its class in the de Rham cohomology of `S` over `A` only depend
 modulo `n`: if two classes of `K_*ᴹ(S)` have the same image under a surjection `h : S → F` with
 kernel in `(n)`, then their differential symbols differ by an exact form.
 
-The point is that a unit `u = 1 + n a` has a logarithm. In the series
-`log (1 + n a) = ∑_{i ≥ 1} (-1) ^ (i - 1) n ^ i a ^ i / i`, the quotient `n ^ i / i` makes sense
-modulo every power of `n`, as `gcd(i, n ^ N)` divides `n ^ i`. The series is finite, because `n` is
-nilpotent, and its differential is `u⁻¹ du`.
+The point is that for a unit `u = 1 + n a` the form `u⁻¹ du` is exact. A primitive is a finite
+polynomial `∑_{i ≥ 1} (-1) ^ (i - 1) cᵢ a ^ i` that resembles the logarithm series. Its coefficients
+are chosen integers `cᵢ` with `i cᵢ = n ^ i` in `S`. They exist because `n ^ N = 0` in `S` for some
+`N`, and `gcd(i, n ^ N)` divides `n ^ i`. They need not be unique, so this does not define a
+quotient `n ^ i / i` in `S`.
 
 ## Main results
 
@@ -75,7 +73,7 @@ theorem dlog_sub_dlog_mem_range_extDeriv {n : ℕ} (hn : IsNilpotent (n : S))
       refine Ideal.mem_span_singleton.mp (hker ?_)
       rw [RingHom.mem_ker, map_sub, map_one, sub_eq_zero]
       have : Units.map (h : S →* F) (u * v⁻¹) = 1 := by rw [map_mul, map_inv, huv, mul_inv_cancel]
-      exact congrArg Units.val this
+      simpa only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_one] using congrArg Units.val this
     obtain ⟨y, hy⟩ := (KaehlerDifferential.D A S).exists_apply_eq_logDeriv hn hdvd
     rw [← sub_eq_zero, ← map_sub, sub_eq_add_neg, ← ofUnit_inv, ← ofUnit_mul, dlogClass_apply,
       IsDGAlgebra.quotientMk_eq_zero_iff, IsDGAlgebra.mem_boundaries]
@@ -89,13 +87,14 @@ theorem dlog_sub_dlog_mem_range_extDeriv {n : ℕ} (hn : IsNilpotent (n : S))
       rw [← map_add, ← ofUnit_mul]
       exact hcl (by rw [map_mul, hσ, hσ, hσ, toMul_add])) fun a b hab ↦ by
       -- Lift the Steinberg relation: `1 - σ a` is a unit, with reduction `b`.
-      have hb : h (1 - σ a) = b := by
-        rw [map_sub, map_one, show h (σ a) = a from congrArg Units.val (hσ a), ← hab,
-          add_sub_cancel_left]
+      have hσa : h (σ a) = a := by
+        simpa only [Units.coe_map, MonoidHom.coe_ofClass] using congrArg Units.val (hσ a)
+      have hb : h (1 - σ a) = b := by rw [map_sub, map_one, hσa, ← hab, add_sub_cancel_left]
       obtain ⟨v, hv⟩ : IsUnit (1 - σ a : S) := isUnit_of_map_unit h _ (hb ▸ b.isUnit)
-      have hv' : Units.map (h : S →* F) v = b := Units.ext ((congrArg h hv).trans hb)
+      have hv' : Units.map (h : S →* F) v = b := Units.ext (by
+        rw [Units.coe_map, MonoidHom.coe_ofClass, hv, hb])
       have hv1 : (σ a : S) + v = 1 := by rw [hv, add_sub_cancel]
-      change dlogClass A S (ofUnit (σ a)) * dlogClass A S (ofUnit (σ b)) = 0
+      simp only [AddMonoidHom.mk'_apply, toMul_ofMul]
       rw [hcl ((hσ b).trans hv'.symm), ← map_mul, ofUnit_mul_ofUnit_of_add_eq_one hv1, map_zero]
   have hL : L.comp (map h) = dlogClass A S := ringHom_ext fun a ↦ by
     rw [RingHom.comp_apply, map_ofUnit, lift_ofUnit]

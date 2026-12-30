@@ -58,6 +58,9 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 * `Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_add`: the Cartan homotopy formula
   `L_δ = d ∘ ι_δ + ι_δ ∘ d` for an `R`-derivation `δ`, where `ι_δ` is contraction with the
   `S`-linear form on `Ω[S⁄R]` that `δ` induces.
+* `Derivation.extDeriv_deRhamLieDeriv_pow`, `Derivation.deRhamLieDeriv_pow_mem_range_extDeriv`:
+  powers of a Lie derivative commute with `extDeriv R S`, and positive powers of the Lie derivative
+  along an `R`-derivation map closed forms to exact forms.
 * `Derivation.deRhamLieDeriv_smul_derivation`: the Lie derivative along `s • δ` is
   `s L_δ + ds ∧ ι_δ`.
 * `Derivation.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add_of_sub_eq`: the
@@ -302,6 +305,25 @@ theorem deRhamLieDeriv_eq_extDeriv_contractLeft_add (δ : Derivation R S S)
     abel
   · simp [κ]
   · simp [κ]
+
+/-- The exterior derivative commutes with the powers of a Lie derivative. -/
+theorem extDeriv_deRhamLieDeriv_pow (δ : Derivation k S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) (n : ℕ)
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    extDeriv R S ((δ.deRhamLieDeriv hδ ^ n) x) = (δ.deRhamLieDeriv hδ ^ n) (extDeriv R S x) := by
+  simp only [pow_apply_eq_iterate]
+  exact Function.Semiconj.iterate_right (δ.extDeriv_deRhamLieDeriv hδ) n x
+
+/-- A positive power of the Lie derivative along an `R`-derivation maps closed forms to exact
+forms, by the Cartan homotopy formula. -/
+theorem deRhamLieDeriv_pow_mem_range_extDeriv (δ : Derivation R S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) {n : ℕ} (hn : n ≠ 0)
+    {x : ExteriorAlgebra S Ω[S⁄R]} (hx : extDeriv R S x = 0) :
+    (δ.deRhamLieDeriv hδ ^ n) x ∈ LinearMap.range (extDeriv R S) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  refine ⟨(δ.deRhamLieDeriv hδ ^ m) (contractLeft δ.liftKaehlerDifferential x), ?_⟩
+  rw [extDeriv_deRhamLieDeriv_pow, pow_succ, mul_apply_eq_comp,
+    deRhamLieDeriv_eq_extDeriv_contractLeft_add, hx, map_zero, add_zero]
 
 /-- **Scaling a vector field.** The Lie derivative along `s • δ` is `s` times the
 Lie derivative along `δ`, plus exterior multiplication by `ds` after contraction by `δ`. -/

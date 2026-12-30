@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.ZMod
-public import Mathlib.RingTheory.EssentialFiniteness
-public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.FieldTheory.TranscendentalSeparable
-import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.RingTheory.Unramified.LocalRing
 import Mathlib.RingTheory.ZMod
@@ -80,43 +77,29 @@ private theorem residueHom_algebraMap (a : MvPolynomial s ℤ) :
     residueHom s (algebraMap _ _ a) = evalInt s a :=
   Ideal.ResidueField.lift_algebraMap ..
 
-private theorem residueHom_mem_adjoin (x : (RingHom.ker (evalInt s)).ResidueField) :
-    residueHom s x ∈ IntermediateField.adjoin (ZMod p) s := by
-  have hmem (a : MvPolynomial s ℤ) :
-      residueHom s (algebraMap _ _ a) ∈ IntermediateField.adjoin (ZMod p) s := by
+/-- The image in `F` of the residue field of `ℤ[s]` at the kernel of `ℤ[s] → F` is `𝔽_p(s)`. -/
+private theorem exists_residueHom_eq_iff {y : F} :
+    (∃ x, residueHom s x = y) ↔ y ∈ IntermediateField.adjoin (ZMod p) s := by
+  have h (a : MvPolynomial s ℤ) :
+      aeval Subtype.val (map (algebraMap ℤ (ZMod p)) a) = residueHom s (algebraMap _ _ a) := by
     rw [residueHom_algebraMap]
-    induction a using MvPolynomial.induction_on with
-    | C n => simp
-    | add a b ha hb => rw [map_add]; exact add_mem ha hb
-    | mul_X a i ha =>
-      rw [map_mul]
-      exact mul_mem ha (by simpa using IntermediateField.subset_adjoin _ _ i.property)
-  obtain ⟨a, b, -, rfl⟩ :=
-    IsFractionRing.div_surjective (A := MvPolynomial s ℤ ⧸ RingHom.ker (evalInt s)) x
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-  rw [map_div₀]
-  exact div_mem (hmem a) (hmem b)
-
-private theorem exists_residueHom_eq {y : F} (hy : y ∈ IntermediateField.adjoin (ZMod p) s) :
-    ∃ x, residueHom s x = y := by
-  induction hy using IntermediateField.adjoin_induction with
-  | mem y hy =>
-    exact ⟨algebraMap _ _ (X (⟨y, hy⟩ : s)), by rw [residueHom_algebraMap]; simp⟩
-  | algebraMap r =>
-    obtain ⟨n, rfl⟩ := ZMod.intCast_surjective r
-    exact ⟨n, (map_intCast (residueHom s) n).trans (map_intCast (algebraMap (ZMod p) F) n).symm⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨a, rfl⟩ := hx
-    obtain ⟨b, rfl⟩ := hy
-    exact ⟨a + b, map_add _ _ _⟩
-  | inv x _ hx =>
-    obtain ⟨a, rfl⟩ := hx
-    exact ⟨a⁻¹, map_inv₀ _ _⟩
-  | mul x y _ _ hx hy =>
-    obtain ⟨a, rfl⟩ := hx
-    obtain ⟨b, rfl⟩ := hy
-    exact ⟨a * b, map_mul _ _ _⟩
+    exact aeval_map_algebraMap (ZMod p) _ a
+  rw [IntermediateField.mem_adjoin_iff]
+  constructor
+  · rintro ⟨x, rfl⟩
+    obtain ⟨a, b, -, rfl⟩ :=
+      IsFractionRing.div_surjective (A := MvPolynomial s ℤ ⧸ RingHom.ker (evalInt s)) x
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
+    refine ⟨map (algebraMap ℤ (ZMod p)) a, map (algebraMap ℤ (ZMod p)) b, ?_⟩
+    rw [h, h, map_div₀, Ideal.algebraMap_quotient_residueField_mk,
+      Ideal.algebraMap_quotient_residueField_mk]
+  · rintro ⟨r, t, rfl⟩
+    have hsurj : Function.Surjective (map (σ := s) (algebraMap ℤ (ZMod p))) :=
+      map_surjective _ ZMod.intCast_surjective
+    obtain ⟨a, rfl⟩ := hsurj r
+    obtain ⟨b, rfl⟩ := hsurj t
+    exact ⟨algebraMap _ _ a / algebraMap _ _ b, by rw [h, h, map_div₀]⟩
 
 private noncomputable instance : Algebra (RingHom.ker (evalInt s)).ResidueField F :=
   (residueHom s).toAlgebra
@@ -129,9 +112,10 @@ private theorem finite_and_isSeparable_residueField
     Module.Finite (RingHom.ker (evalInt s)).ResidueField F ∧
       Algebra.IsSeparable (RingHom.ker (evalInt s)).ResidueField F := by
   let e : (RingHom.ker (evalInt s)).ResidueField ≃+* IntermediateField.adjoin (ZMod p) s :=
-    .ofBijective ((residueHom s).codRestrict _ (residueHom_mem_adjoin p s))
+    .ofBijective ((residueHom s).codRestrict _ fun x ↦
+        (exists_residueHom_eq_iff p s).mp ⟨x, rfl⟩)
       ⟨RingHom.injective _, fun y ↦
-        (exists_residueHom_eq p s y.property).imp fun x hx ↦ Subtype.ext hx⟩
+        ((exists_residueHom_eq_iff p s).mpr y.property).imp fun x hx ↦ Subtype.ext hx⟩
   have he : (algebraMap (RingHom.ker (evalInt s)).ResidueField F).comp
       (e.symm : IntermediateField.adjoin (ZMod p) s →+* (RingHom.ker (evalInt s)).ResidueField) =
       ((RingEquiv.refl F : F ≃+* F) : F →+* F).comp (algebraMap _ F) := by

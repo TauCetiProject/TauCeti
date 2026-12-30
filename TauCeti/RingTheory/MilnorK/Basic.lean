@@ -621,10 +621,10 @@ theorem surjective_of_symbol_mem_range {M : Type*} [AddCommGroup M] (φ : M →+
 
 /-- A ring homomorphism that is surjective on units is surjective on Milnor K-theory. -/
 theorem map_surjective {S : Type*} [CommRing S] {f : R →+* S}
-    (hf : Function.Surjective (Units.map (f : R →* S))) : Function.Surjective (map f) := by
-  choose σ hσ using hf
-  exact surjective_of_symbol_mem_range (map f).toAddMonoidHom fun l ↦
-    ⟨symbol (l.map σ), by simp [Function.comp_def, hσ]⟩
+    (hf : Function.Surjective (Units.map (f : R →* S))) : Function.Surjective (map f) :=
+  surjective_of_symbol_mem_range (map f).toAddMonoidHom fun l ↦ by
+    obtain ⟨l', rfl⟩ := hf.list_map l
+    exact ⟨symbol l', map_symbol f l'⟩
 
 /-- An additive map into the Milnor K-ring whose image of a subgroup `A` contains every symbol of
 length `n` maps `A` onto `K_nᴹ(R)`. -/

@@ -30,6 +30,8 @@ of `f ω` under the inverse Cartier operator: `Φ` lifts `C⁻¹`. Within charac
 
 ## Main results
 
+* `TauCeti.KaehlerDeRham.dividedFrobenius_mem_exteriorPower`: `Φ` preserves the exterior degree.
+* `TauCeti.KaehlerDeRham.pow_nsmul_dividedFrobenius`: `p ^ n Φ ω = φ ω` for an `n`-form `ω`.
 * `TauCeti.KaehlerDeRham.extDeriv_dividedFrobenius`: `d (Φ ω) = p Φ (dω)`.
 * `TauCeti.KaehlerDeRham.inverseCartier_map`: the divided Frobenius lifts the inverse Cartier
   operator.
@@ -51,84 +53,68 @@ variable (p : ℕ) [hp : Fact p.Prime] (A : Type*) [CommRing A] [DeltaRing p A]
 
 /-! ### Construction -/
 
-/-- The ring `⋀_A Ω[A⁄ℤ]`, on which `A` acts through its Frobenius lift. -/
-private def FrobeniusTwist (_ : ℕ) (A : Type*) [CommRing A] : Type _ := ExteriorAlgebra A Ω[A⁄ℤ]
+/-- The group `Ω[A⁄ℤ]`, on which `A` acts through its Frobenius lift. -/
+private def FrobeniusTwist (_ : ℕ) (A : Type*) [CommRing A] : Type _ := Ω[A⁄ℤ]
 
-private noncomputable instance : Ring (FrobeniusTwist p A) :=
-  inferInstanceAs (Ring (ExteriorAlgebra A Ω[A⁄ℤ]))
+private noncomputable instance : AddCommGroup (FrobeniusTwist p A) :=
+  inferInstanceAs (AddCommGroup Ω[A⁄ℤ])
 
-/-- The identity map from `⋀_A Ω[A⁄ℤ]` to its Frobenius twist. -/
-private noncomputable def toTwist : ExteriorAlgebra A Ω[A⁄ℤ] ≃+* FrobeniusTwist p A :=
-  RingEquiv.refl _
+/-- The identity map from `Ω[A⁄ℤ]` to its Frobenius twist. -/
+private noncomputable def toTwist : Ω[A⁄ℤ] ≃+ FrobeniusTwist p A :=
+  AddEquiv.refl _
 
-private noncomputable instance : Algebra A (FrobeniusTwist p A) :=
-  ((toTwist p A).toRingHom.comp
-    ((algebraMap A (ExteriorAlgebra A Ω[A⁄ℤ])).comp (DeltaRing.frobenius p A))).toAlgebra'
-    fun a x ↦ by
-      obtain ⟨x, rfl⟩ := (toTwist p A).surjective x
-      refine (map_mul (toTwist p A) (algebraMap A _ (DeltaRing.frobenius p A a)) x).symm.trans ?_
-      rw [Algebra.commutes, map_mul]
-      rfl
+private noncomputable instance : Module A (FrobeniusTwist p A) :=
+  Module.compHom Ω[A⁄ℤ] (DeltaRing.frobenius p A)
 
-private theorem algebraMap_twist (a : A) : algebraMap A (FrobeniusTwist p A) a =
-    toTwist p A (algebraMap A (ExteriorAlgebra A Ω[A⁄ℤ]) (DeltaRing.frobenius p A a)) :=
+private theorem smul_toTwist (a : A) (ω : Ω[A⁄ℤ]) :
+    a • toTwist p A ω = toTwist p A (DeltaRing.frobenius p A a • ω) :=
   rfl
-
-private theorem smul_toTwist (a : A) (x : ExteriorAlgebra A Ω[A⁄ℤ]) :
-    a • toTwist p A x = toTwist p A (DeltaRing.frobenius p A a • x) := by
-  rw [Algebra.smul_def, algebraMap_twist, ← map_mul, ← Algebra.smul_def]
 
 /-- The additive map `b ↦ b ^ (p - 1) db + d (δ b)`. -/
 private noncomputable def twistedAdd : A →+ FrobeniusTwist p A :=
-  .mk' (fun b ↦ toTwist p A (ExteriorAlgebra.ι A
-      (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b)))) fun x y ↦ by
-    rw [← map_add, ← map_add, DeltaRing.delta_add, map_add (D ℤ A) (_ + _)
-      (DeltaRing.addCorrection ..), Derivation.map_addCorrection,
-      map_add (D ℤ A) (DeltaRing.delta p x)]
-    congr 2
+  .mk' (fun b ↦ toTwist p A (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b))) fun x y ↦ by
+    rw [← map_add, DeltaRing.delta_add, map_add (D ℤ A) (_ + _) (DeltaRing.addCorrection ..),
+      Derivation.map_addCorrection, map_add (D ℤ A) (DeltaRing.delta p x)]
+    congr 1
     abel
 
-private theorem twistedAdd_apply (b : A) : twistedAdd p A b = toTwist p A (ExteriorAlgebra.ι A
-    (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b))) :=
+private theorem twistedAdd_apply (b : A) :
+    twistedAdd p A b = toTwist p A (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b)) :=
   rfl
 
 /-- The derivation `b ↦ b ^ (p - 1) db + d (δ b)`, for the action of `A` through `φ`. -/
 private noncomputable def twistedD : Derivation ℤ A (FrobeniusTwist p A) :=
   .mk' (twistedAdd p A).toIntLinearMap fun x y ↦ by
-    simp only [AddMonoidHom.coe_toIntLinearMap, twistedAdd_apply]
-    rw [smul_toTwist, smul_toTwist, ← map_add, ← LinearMap.map_smul, ← LinearMap.map_smul,
-      ← map_add, DeltaRing.delta_mul, DeltaRing.frobenius_apply, DeltaRing.frobenius_apply]
-    congr 2
-    simp only [map_add, Derivation.leibniz, Derivation.leibniz_pow, Derivation.map_natCast,
-      ← Nat.cast_smul_eq_nsmul A, smul_zero, add_zero]
+    simp only [AddMonoidHom.coe_toIntLinearMap, twistedAdd_apply, smul_toTwist, ← map_add]
+    congr 1
+    simp only [DeltaRing.delta_mul, DeltaRing.frobenius_apply, map_add, Derivation.leibniz,
+      Derivation.leibniz_pow, Derivation.map_natCast, ← Nat.cast_smul_eq_nsmul A, smul_zero,
+      add_zero]
     have hx (z : A) : z ^ p = z ^ (p - 1) * z := (pow_sub_one_mul hp.out.ne_zero z).symm
     rw [hx, hx, mul_pow]
     module
 
-private theorem twistedD_apply (b : A) : twistedD p A b = toTwist p A (ExteriorAlgebra.ι A
-    (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b))) :=
+private theorem twistedD_apply (b : A) :
+    twistedD p A b = toTwist p A (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b)) :=
   rfl
 
-private theorem exists_twistedD_lift_eq (ω : Ω[A⁄ℤ]) :
-    ∃ η, (twistedD p A).liftKaehlerDifferential ω = toTwist p A (ExteriorAlgebra.ι A η) := by
-  induction ω using KaehlerDifferential.inductionOn with
-  | D b => exact ⟨_, (Derivation.liftKaehlerDifferential_comp_D _ _).trans (twistedD_apply p A b)⟩
-  | smul s ω ih =>
-    obtain ⟨η, hη⟩ := ih
-    exact ⟨DeltaRing.frobenius p A s • η, by
-      rw [LinearMap.map_smul, hη, smul_toTwist, LinearMap.map_smul]⟩
-  | add ω₁ ω₂ ih₁ ih₂ =>
-    obtain ⟨η₁, h₁⟩ := ih₁
-    obtain ⟨η₂, h₂⟩ := ih₂
-    exact ⟨η₁ + η₂, by rw [map_add, h₁, h₂, map_add, map_add]⟩
+/-- The divided Frobenius on one-forms, `db ↦ b ^ (p - 1) db + d (δ b)`. -/
+private noncomputable def dividedFrobeniusOne : Ω[A⁄ℤ] →ₛₗ[DeltaRing.frobenius p A] Ω[A⁄ℤ] where
+  toFun ω := (toTwist p A).symm ((twistedD p A).liftKaehlerDifferential ω)
+  map_add' ω η := by rw [map_add, map_add]
+  map_smul' a ω := by
+    rw [LinearMap.map_smul, AddEquiv.symm_apply_eq, ← smul_toTwist, AddEquiv.apply_symm_apply]
+
+private theorem dividedFrobeniusOne_D (b : A) :
+    dividedFrobeniusOne p A (D ℤ A b) =
+      b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b) := by
+  refine (toTwist p A).symm_apply_eq.mpr ?_
+  rw [Derivation.liftKaehlerDifferential_comp_D, twistedD_apply]
 
 /-- The **divided Frobenius** of a `δ`-ring `A`: the ring endomorphism `Φ` of `⋀_A Ω[A⁄ℤ]` with
 `Φ a = φ a` for `a ∈ A` and `Φ (db) = b ^ (p - 1) db + d (δ b)`. -/
 noncomputable def dividedFrobenius : ExteriorAlgebra A Ω[A⁄ℤ] →+* ExteriorAlgebra A Ω[A⁄ℤ] :=
-  (toTwist p A).symm.toRingHom.comp (ExteriorAlgebra.lift A
-    ⟨(twistedD p A).liftKaehlerDifferential, fun ω ↦ by
-      obtain ⟨η, hη⟩ := exists_twistedD_lift_eq p A ω
-      rw [hη, ← map_mul, ExteriorAlgebra.ι_sq_zero, map_zero]⟩).toRingHom
+  ExteriorAlgebra.semilinearMap (dividedFrobeniusOne p A)
 
 /-! ### Characterization -/
 
@@ -137,22 +123,28 @@ variable {A}
 /-- The divided Frobenius is the Frobenius lift `φ` on functions. -/
 @[simp]
 theorem dividedFrobenius_algebraMap (a : A) :
-    dividedFrobenius p A (algebraMap A _ a) = algebraMap A _ (DeltaRing.frobenius p A a) := by
-  refine (toTwist p A).injective ?_
-  simp [dividedFrobenius, algebraMap_twist]
+    dividedFrobenius p A (algebraMap A _ a) = algebraMap A _ (DeltaRing.frobenius p A a) :=
+  ExteriorAlgebra.semilinearMap_algebraMap _ a
 
 /-- The divided Frobenius sends `db` to `b ^ (p - 1) db + d (δ b)`. -/
 @[simp]
 theorem dividedFrobenius_ι_D (b : A) :
     dividedFrobenius p A (ExteriorAlgebra.ι A (D ℤ A b)) =
       ExteriorAlgebra.ι A (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b)) := by
-  refine (toTwist p A).injective ?_
-  simp [dividedFrobenius, twistedD_apply]
+  rw [dividedFrobenius, ExteriorAlgebra.semilinearMap_ι, dividedFrobeniusOne_D]
 
 /-- The divided Frobenius is semilinear for the Frobenius lift `φ`. -/
+@[simp]
 theorem dividedFrobenius_smul (a : A) (ω : ExteriorAlgebra A Ω[A⁄ℤ]) :
-    dividedFrobenius p A (a • ω) = DeltaRing.frobenius p A a • dividedFrobenius p A ω := by
-  rw [Algebra.smul_def, map_mul, dividedFrobenius_algebraMap, ← Algebra.smul_def]
+    dividedFrobenius p A (a • ω) = DeltaRing.frobenius p A a • dividedFrobenius p A ω :=
+  ExteriorAlgebra.semilinearMap_smul _ a ω
+
+/-- The divided Frobenius commutes with the grading involution. -/
+@[simp]
+theorem dividedFrobenius_involute (ω : ExteriorAlgebra A Ω[A⁄ℤ]) :
+    dividedFrobenius p A (involute (Q := (0 : QuadraticForm A Ω[A⁄ℤ])) ω) =
+      involute (Q := (0 : QuadraticForm A Ω[A⁄ℤ])) (dividedFrobenius p A ω) :=
+  ExteriorAlgebra.semilinearMap_involute _ ω
 
 /-- The divided Frobenius is the only ring endomorphism of `⋀_A Ω[A⁄ℤ]` with `a ↦ φ a` and
 `db ↦ b ^ (p - 1) db + d (δ b)`. -/
@@ -164,34 +156,61 @@ theorem eq_dividedFrobenius {f : ExteriorAlgebra A Ω[A⁄ℤ] →+* ExteriorAlg
   ringHom_ext (fun a ↦ by rw [h_algebraMap, dividedFrobenius_algebraMap])
     fun b ↦ by rw [h_ι_D, dividedFrobenius_ι_D]
 
-/-! ### The exterior derivative -/
+/-! ### Exterior degree and the undivided Frobenius -/
 
-/-- The divided Frobenius commutes with the grading involution. -/
-theorem dividedFrobenius_involute (ω : ExteriorAlgebra A Ω[A⁄ℤ]) :
-    dividedFrobenius p A (involute (Q := (0 : QuadraticForm A Ω[A⁄ℤ])) ω) =
-      involute (Q := (0 : QuadraticForm A Ω[A⁄ℤ])) (dividedFrobenius p A ω) := by
-  induction ω using TauCeti.KaehlerDeRham.inductionOn with
-  | algebraMap a => simp
-  | ι_D b => rw [involute_ι, map_neg, dividedFrobenius_ι_D, involute_ι]
-  | mul x y hx hy => simp only [map_mul, hx, hy]
-  | add x y hx hy => simp only [map_add, hx, hy]
+/-- The divided Frobenius preserves the exterior degree. -/
+theorem dividedFrobenius_mem_exteriorPower {n : ℕ} {ω : ExteriorAlgebra A Ω[A⁄ℤ]}
+    (hω : ω ∈ ⋀[A]^n Ω[A⁄ℤ]) : dividedFrobenius p A ω ∈ ⋀[A]^n Ω[A⁄ℤ] :=
+  ExteriorAlgebra.semilinearMap_mem_exteriorPower _ hω
+
+private theorem D_frobenius (b : A) : D ℤ A (DeltaRing.frobenius p A b) =
+    p • (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b)) := by
+  simp only [DeltaRing.frobenius_apply, map_add, Derivation.leibniz_pow, Derivation.leibniz,
+    Derivation.map_natCast, smul_zero, add_zero, Nat.cast_smul_eq_nsmul, smul_add]
+
+private theorem nsmul_dividedFrobeniusOne (ω : Ω[A⁄ℤ]) : p • dividedFrobeniusOne p A ω =
+    KaehlerDifferential.mapSemilinear (DeltaRing.frobenius p A).toIntAlgHom ω := by
+  induction ω using KaehlerDifferential.inductionOn with
+  | D b =>
+    rw [dividedFrobeniusOne_D, KaehlerDifferential.mapSemilinear_D, RingHom.toIntAlgHom_apply,
+      D_frobenius]
+  | smul a ω ih =>
+    rw [LinearMap.map_smulₛₗ, KaehlerDifferential.mapSemilinear_smul, ← ih, smul_comm,
+      RingHom.toIntAlgHom_apply]
+  | add ω η hω hη => rw [map_add, map_add, smul_add, hω, hη]
+
+/-- **The divided Frobenius is the Frobenius divided by `p ^ n` on `n`-forms**: `p ^ n Φ ω = φ ω`
+for an `n`-form `ω`, where `φ` acts on forms by pullback. This determines `Φ ω` if multiplication by
+`p` is injective on forms. -/
+theorem pow_nsmul_dividedFrobenius {n : ℕ} {ω : ExteriorAlgebra A Ω[A⁄ℤ]}
+    (hω : ω ∈ ⋀[A]^n Ω[A⁄ℤ]) :
+    p ^ n • dividedFrobenius p A ω = map (DeltaRing.frobenius p A).toIntAlgHom ω := by
+  induction hω using Submodule.pow_induction_on_left' with
+  | algebraMap a =>
+    rw [pow_zero, one_smul, dividedFrobenius_algebraMap, map_algebraMap, RingHom.toIntAlgHom_apply]
+  | add x y i _ _ hx hy => rw [map_add, map_add, smul_add, hx, hy]
+  | mem_mul m hm i x _ hx =>
+    obtain ⟨η, rfl⟩ := hm
+    rw [map_mul, map_mul, ← hx, map_ι, ← nsmul_dividedFrobeniusOne, map_nsmul, pow_succ',
+      smul_mul_smul_comm, dividedFrobenius, ExteriorAlgebra.semilinearMap_ι]
+
+/-! ### The exterior derivative -/
 
 /-- **The exterior derivative of the divided Frobenius**: `d (Φ ω) = p Φ (dω)`. -/
 theorem extDeriv_dividedFrobenius (ω : ExteriorAlgebra A Ω[A⁄ℤ]) :
     extDeriv ℤ A (dividedFrobenius p A ω) = p • dividedFrobenius p A (extDeriv ℤ A ω) := by
   induction ω using TauCeti.KaehlerDeRham.inductionOn with
   | algebraMap a =>
-    rw [dividedFrobenius_algebraMap, extDeriv_algebraMap, extDeriv_algebraMap,
-      dividedFrobenius_ι_D, DeltaRing.frobenius_apply, map_add, Derivation.leibniz_pow,
-      Derivation.leibniz, Derivation.map_natCast, smul_zero, add_zero, Nat.cast_smul_eq_nsmul,
-      ← smul_add, map_nsmul]
+    simp only [dividedFrobenius_algebraMap, extDeriv_algebraMap, dividedFrobenius_ι_D, D_frobenius,
+      map_nsmul]
   | ι_D b =>
-    rw [dividedFrobenius_ι_D, extDeriv_ι_D, map_zero, smul_zero, map_add, map_add, extDeriv_ι_D,
-      add_zero, LinearMap.map_smul]
-    exact (IsDGAlgebra.mem_cycles _).mp (pow_smul_ι_D_mem_cycles b (p - 1))
+    have h : extDeriv ℤ A (b ^ (p - 1) • ExteriorAlgebra.ι A (D ℤ A b)) = 0 :=
+      (IsDGAlgebra.mem_cycles _).mp (pow_smul_ι_D_mem_cycles b (p - 1))
+    simp only [dividedFrobenius_ι_D, extDeriv_ι_D, map_add, LinearMap.map_smul, h, map_zero,
+      smul_zero, add_zero]
   | mul x y hx hy =>
-    rw [map_mul, extDeriv_mul, extDeriv_mul, map_add, map_mul, map_mul, hx, hy,
-      dividedFrobenius_involute, smul_add, smul_mul_assoc, mul_smul_comm]
+    simp only [map_mul, extDeriv_mul, map_add, hx, hy, dividedFrobenius_involute, smul_add,
+      smul_mul_assoc, mul_smul_comm]
   | add x y hx hy => simp only [map_add, hx, hy, smul_add]
 
 /-! ### Reduction to characteristic `p` -/
@@ -214,17 +233,16 @@ theorem inverseCartier_map (ω : ExteriorAlgebra A Ω[A⁄ℤ]) :
   | algebraMap a =>
     rw [map_algebraMap, inverseCartier_algebraMap]
     refine congrArg _ (Subtype.ext ?_)
-    dsimp only
-    rw [dividedFrobenius_algebraMap, map_algebraMap, DeltaRing.frobenius_apply, map_add, map_mul,
-      map_natCast, CharP.cast_eq_zero, zero_mul, add_zero, map_pow, map_pow, map_pow]
+    simp only [dividedFrobenius_algebraMap, map_algebraMap]
+    simp [DeltaRing.frobenius_apply]
   | ι_D b =>
     rw [map_ι, KaehlerDifferential.mapSemilinear_D, inverseCartier_ι_D,
       IsDGAlgebra.quotientMk_eq_quotientMk_iff]
     refine ⟨-algebraMap B _ (f (DeltaRing.delta p b)), ?_⟩
-    dsimp only
-    rw [dividedFrobenius_ι_D, map_ι, map_add, KaehlerDifferential.mapSemilinear_smul,
-      KaehlerDifferential.mapSemilinear_D, KaehlerDifferential.mapSemilinear_D, map_add, map_pow,
-      LinearMap.map_smul, map_neg, extDeriv_algebraMap, sub_add_cancel_left]
+    simp only [dividedFrobenius_ι_D, map_ι, map_add, map_smul,
+      KaehlerDifferential.mapSemilinear_D, map_pow, LinearMap.map_smul, map_neg,
+      extDeriv_algebraMap]
+    abel
   | mul x y hx hy =>
     rw [map_mul, map_mul, hx, hy, ← map_mul]
     exact congrArg _ (Subtype.ext (by simp))

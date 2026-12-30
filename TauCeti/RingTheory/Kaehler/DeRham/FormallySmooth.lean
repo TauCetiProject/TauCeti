@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Smooth.Basic
-public import TauCeti.LinearAlgebra.ExteriorAlgebra.BaseChange
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 import TauCeti.RingTheory.Kaehler.BaseChange
+import TauCeti.RingTheory.Kaehler.DeRham.BaseChange
 
 /-!
 # The de Rham complex of a formally smooth extension
@@ -22,8 +22,6 @@ extension of fields, finite or not.
 
 ## Main results
 
-* `TauCeti.KaehlerDeRham.map_toAlgHom_eq_map_mapBaseChange`: the pullback of forms in terms of
-  the map `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]`.
 * `TauCeti.KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth`: the pullback of differential
   forms to a formally smooth extension is injective.
 
@@ -41,22 +39,6 @@ namespace TauCeti.KaehlerDeRham
 
 variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
   [Algebra A B] [IsScalarTower R A B]
-
-/-- The pullback of forms along `A → B` is the composite
-`⋀_A Ω[A⁄R] → B ⊗[A] ⋀_A Ω[A⁄R] ≃ ⋀_B (B ⊗[A] Ω[A⁄R]) → ⋀_B Ω[B⁄R]`. -/
-theorem map_toAlgHom_eq_map_mapBaseChange (x : ExteriorAlgebra A Ω[A⁄R]) :
-    map (IsScalarTower.toAlgHom R A B) x =
-      ExteriorAlgebra.map (mapBaseChange R A B)
-        (ExteriorAlgebra.baseChangeEquiv A Ω[A⁄R] B (1 ⊗ₜ x)) := by
-  induction x using inductionOn with
-  | algebraMap a => simp
-  | ι_D a =>
-    rw [map_ι, mapSemilinear_D]
-    simp [ExteriorAlgebra.baseChangeEquiv_apply]
-  | mul x y hx hy =>
-    simp only [← Algebra.TensorProduct.includeRight_apply, map_mul] at hx hy ⊢
-    rw [hx, hy]
-  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
 
 /-- **Injectivity of the pullback of forms along a formally smooth extension.** If `B` is a faithful
 formally smooth `A`-algebra and `Ω[A⁄R]` is projective, then `⋀_A Ω[A⁄R] → ⋀_B Ω[B⁄R]` is

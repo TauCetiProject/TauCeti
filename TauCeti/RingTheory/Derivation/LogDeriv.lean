@@ -8,9 +8,9 @@ module
 public import Mathlib.RingTheory.Derivation.DifferentialRing
 public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Int.GCD
 
 /-!
 # The logarithmic derivative of units
@@ -122,60 +122,44 @@ theorem map_logDeriv_comm (D₁ D₂ : Derivation R A A) {u : Aˣ} (h : D₁ (D�
   simp only [logDeriv_apply, smul_eq_mul, leibniz, leibniz_of_mul_eq_one _ u.inv_mul, h]
   ring
 
-/-- For a natural number `n`, the numerator of `n ^ (i + 1) / (i + 1)` can be divided by the
-denominator modulo every power of `n`. -/
-private theorem exists_natCast_mul_eq_pow_add (n N i : ℕ) :
-    ∃ c b : ℤ, ((i + 1 : ℕ) : ℤ) * c = (n : ℤ) ^ (i + 1) + n ^ N * b := by
-  have hdvd : (i + 1).gcd (n ^ N) ∣ n ^ (i + 1) := by
-    refine (Nat.dvd_iff_prime_pow_dvd_dvd _ _).mpr fun q k hq hk ↦ ?_
-    rcases k.eq_zero_or_pos with rfl | hk0
-    · simp
-    have hqn : q ∣ n := hq.dvd_of_dvd_pow
-      ((dvd_pow_self q hk0.ne').trans (hk.trans (Nat.gcd_dvd_right _ _)))
-    have hki : k ≤ i + 1 := (Nat.lt_pow_self hq.one_lt).le.trans
-      (Nat.le_of_dvd i.succ_pos (hk.trans (Nat.gcd_dvd_left _ _)))
-    exact (pow_dvd_pow q hki).trans (pow_dvd_pow_of_dvd hqn _)
-  obtain ⟨m, hm⟩ := hdvd
-  refine ⟨Nat.gcdA (i + 1) (n ^ N) * m, -(Nat.gcdB (i + 1) (n ^ N) * m), ?_⟩
-  have hbez := Nat.gcd_eq_gcd_ab (i + 1) (n ^ N)
-  have hm' : (n : ℤ) ^ (i + 1) = ((i + 1).gcd (n ^ N) : ℤ) * m := mod_cast hm
-  rw [hm', hbez]
-  push_cast
-  ring
+end CommRing
 
-/-- **The logarithm of a unit congruent to `1` modulo a nilpotent integer.** Let `n` be a natural
-number that is nilpotent in `A`. For a unit `u ≡ 1` modulo `n`, the logarithmic derivative of `u` is
-a value of the derivation `D`, namely the value at the logarithm
-`∑_{i ≥ 1} (-1) ^ (i - 1) n ^ i a ^ i / i` of `u = 1 + n a`. -/
+section NilpotentInteger
+
+variable {R A M : Type*} [CommSemiring R] [CommRing A] [Algebra R A] [AddCommGroup M]
+  [Module A M] [Module R M] (D : Derivation R A M)
+
+/-- **A primitive of the logarithmic derivative of a unit congruent to `1` modulo a nilpotent
+integer.** Let `n` be a natural number that is nilpotent in `A`, and let `u = 1 + n a` be a unit.
+Then the logarithmic derivative of `u` is a value of the derivation `D`. The proof takes the value
+at a finite polynomial `∑_{i ≥ 1} (-1) ^ (i - 1) cᵢ a ^ i`, which resembles the logarithm series of
+`1 + n a`: its coefficients are chosen integers `cᵢ` with `i cᵢ = n ^ i` in `A`. -/
 theorem exists_apply_eq_logDeriv {n : ℕ} (hn : IsNilpotent (n : A)) {u : Aˣ}
     (hu : (n : A) ∣ u - 1) : ∃ y, D y = D.logDeriv (.ofMul u) := by
   obtain ⟨N, hN⟩ := hn
   obtain ⟨a, ha⟩ := hu
-  choose c b hc using exists_natCast_mul_eq_pow_add n N
-  have hc' (i : ℕ) : ((i + 1 : ℕ) : A) * c i = (n : A) ^ (i + 1) := by
-    have := congrArg (Int.cast (R := A)) (hc i)
-    push_cast at this ⊢
-    rw [this, hN, zero_mul, add_zero]
+  choose c b hc using fun i : ℕ ↦ Int.exists_mul_eq_pow_add_pow_mul n N i.succ_ne_zero
+  have hc' (i : ℕ) : ((i : A) + 1) * c i = (n : A) ^ (i + 1) := by
+    simpa [hN] using congrArg (Int.cast (R := A)) (hc i)
   have hinv : (↑u⁻¹ : A) = ∑ i ∈ Finset.range N, (-(n * a)) ^ i := by
     have hgeom := geom_sum_mul_neg (-((n : A) * a)) N
     rw [neg_pow, mul_pow, hN, zero_mul, mul_zero, sub_zero, sub_neg_eq_add,
       ← sub_eq_iff_eq_add'.mp ha] at hgeom
     exact (Units.eq_inv_of_mul_eq_one_left ((mul_comm _ _).trans hgeom)).symm
-  refine ⟨∑ i ∈ Finset.range N, (-1) ^ i * c i * a ^ (i + 1), ?_⟩
-  rw [logDeriv_apply, hinv, Finset.sum_smul, map_sum, sub_eq_iff_eq_add.mp ha]
+  have hDu : D (u : A) = (n : A) • D a := by
+    simp [sub_eq_iff_eq_add.mp ha]
+  refine ⟨∑ i ∈ Finset.range N, (((-1) ^ i * c i : ℤ) : A) * a ^ (i + 1), ?_⟩
+  rw [logDeriv_apply, hinv, hDu, Finset.sum_smul, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h1 : D ((-1) ^ i * (c i : A)) = 0 := by
-    have : ((-1) ^ i * (c i : A)) = (((-1) ^ i * c i : ℤ) : A) := by push_cast; rfl
-    rw [this, D.map_intCast]
-  have hi := hc' i
-  rw [leibniz, h1, smul_zero, add_zero, leibniz_pow, map_add, D.map_one_eq_zero,
-    add_zero, leibniz, D.map_natCast, smul_zero, add_zero, Nat.add_sub_cancel,
-    ← Nat.cast_smul_eq_nsmul A, smul_smul, smul_smul, smul_smul]
+  have hDc : D (((-1) ^ i * c i : ℤ) : A) = 0 := (D.restrictScalars ℤ).map_intCast _
+  simp only [leibniz, leibniz_pow, hDc, smul_zero, add_zero, Nat.add_sub_cancel,
+    ← Nat.cast_smul_eq_nsmul A, smul_smul]
   congr 1
   rw [neg_pow ((n : A) * a), mul_pow]
-  linear_combination (-1) ^ i * a ^ i * hi
+  push_cast
+  linear_combination (-1) ^ i * a ^ i * hc' i
 
-end CommRing
+end NilpotentInteger
 
 end Derivation
 

@@ -94,10 +94,6 @@ private noncomputable abbrev eulerOp (i : σ) :
     Module.End A (ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) :=
   (euler i).deRhamLieDeriv (euler i).D_apply_algebraMap_eq_zero
 
-private theorem commute_extDeriv_eulerOp (i : σ) :
-    Commute (extDeriv A (MvPolynomial σ A)) (eulerOp i) :=
-  LinearMap.ext fun x ↦ (euler i).extDeriv_deRhamLieDeriv _ x
-
 /-! ### The monomial basis and weights -/
 
 section Basis
@@ -140,28 +136,17 @@ private noncomputable def proj (i : σ) :
   1 - eulerOp i ^ (p - 1)
 
 omit hp in
-private theorem extDeriv_eulerOp_pow_apply (i : σ) (n : ℕ)
-    (z : ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) :
-    extDeriv A (MvPolynomial σ A) ((eulerOp i ^ n) z) =
-      (eulerOp i ^ n) (extDeriv A (MvPolynomial σ A) z) :=
-  LinearMap.congr_fun ((commute_extDeriv_eulerOp i).pow_right n).eq z
-
-omit hp in
 private theorem extDeriv_proj (i : σ)
     (z : ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) :
     extDeriv A (MvPolynomial σ A) (proj p i z) = proj p i (extDeriv A (MvPolynomial σ A) z) := by
-  simp [proj, extDeriv_eulerOp_pow_apply]
+  simp [proj, Derivation.extDeriv_deRhamLieDeriv_pow]
 
 /-- On a closed form `z`, `z - proj p i z = Lᵢ ^ (p - 1) z` is exact, by the Cartan formula. -/
 private theorem sub_proj_mem_range {z : ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]}
     (hz : extDeriv A (MvPolynomial σ A) z = 0) (i : σ) :
     z - proj p i z ∈ LinearMap.range (extDeriv A (MvPolynomial σ A)) := by
-  obtain ⟨n, hn⟩ : ∃ n, p - 1 = n + 1 := ⟨p - 2, by have := hp.out.two_le; omega⟩
-  have hsub : z - proj p i z = (eulerOp i ^ n) (eulerOp i z) := by
-    simp [proj, hn, pow_succ]
-  refine ⟨(eulerOp i ^ n) (contractLeft (euler i).liftKaehlerDifferential z), ?_⟩
-  rw [extDeriv_eulerOp_pow_apply, hsub, Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_add, hz,
-    map_zero, add_zero]
+  rw [proj, LinearMap.sub_apply, one_apply_eq_self, sub_sub_cancel]
+  exact (euler i).deRhamLieDeriv_pow_mem_range_extDeriv _ (Nat.sub_ne_zero_of_lt hp.out.one_lt) hz
 
 variable [LinearOrder σ]
 

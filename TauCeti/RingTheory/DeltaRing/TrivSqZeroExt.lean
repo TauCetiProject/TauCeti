@@ -104,8 +104,8 @@ end TrivSqZeroExt
 open TauCeti DeltaRing in
 /-- The value of a derivation `D` on `addCorrection p x y = (x ^ p + y ^ p - (x + y) ^ p) / p` is
 `x ^ (p - 1) • D x + y ^ (p - 1) • D y - (x + y) ^ (p - 1) • D (x + y)`. -/
-theorem Derivation.map_addCorrection {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [AddCommGroup M] [Module A M] [Module R M] (D : Derivation R A M)
+theorem Derivation.map_addCorrection {R A M : Type*} [CommSemiring R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module A M] [Module R M] (D : Derivation R A M)
     (p : ℕ) [Fact p.Prime] (x y : A) :
     D (addCorrection p x y) =
       x ^ (p - 1) • D x + y ^ (p - 1) • D y - (x + y) ^ (p - 1) • D (x + y) := by
