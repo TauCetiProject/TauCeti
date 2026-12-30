@@ -31,7 +31,7 @@ finite groups: there it controls the orders of all finite subgroups at once.
 * `TauCeti.isUnit_natCard_iff_forall_isUnit_orderOf` and
   `TauCeti.isUnit_natCard_iff_forall_isUnit_addOrderOf`: the order of a finite group is a unit
   of `k` exactly when every element order is a unit of `k`.
-* `TauCeti.isUnit_natCard_of_isUnit_exponent` and `IsUnit.natCard_of_addExponent`: the
+* `TauCeti.isUnit_natCard_of_isUnit_exponent` and `IsUnit.natCard_of_addMonoidExponent`: the
   cardinality of a finite monoid is a unit of `k` if its exponent is a unit of `k`.
 * `Subgroup.natCast_orderOf_ne_zero`, and its additive counterpart: if the order of a subgroup is
   nonzero in a semiring, then so is the order of each of its elements.
@@ -60,7 +60,7 @@ theorem isUnit_natCard_iff_forall_isUnit_orderOf {G k : Type*} [Group G] [Finite
 /-- **The cardinality of a finite monoid is invertible when its exponent is.** If the exponent of
 a finite monoid `G` is a unit of a semiring `k`, then so is `#G`. Unless `k` is trivial, the
 exponent must be nonzero, so every element of `G` has finite order and `G` is a group. -/
-@[to_additive (dont_translate := k) _root_.IsUnit.natCard_of_addExponent
+@[to_additive (dont_translate := k) _root_.IsUnit.natCard_of_addMonoidExponent
   /-- If the exponent of a finite additive monoid `G` is a unit of a semiring `k`, then so is
   the cardinality of `G`. -/]
 theorem isUnit_natCard_of_isUnit_exponent {G k : Type*} [Monoid G] [Finite G] [Semiring k]
