@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Perm.Cycle.Type
+public import TauCeti.GroupTheory.Perm.Partition
 import Mathlib.Tactic.IntervalCases
 
 /-!
@@ -15,6 +15,8 @@ An involution of a finite type is a product of disjoint transpositions, so its c
 multiset of `2`s (Mathlib's `Equiv.Perm.cycleType_of_pow_prime_eq_one`). This file records the
 resulting list of cycle types on at most six letters, and the cycle type of a product of three
 disjoint transpositions, the analogue of Mathlib's `Equiv.Perm.cycleType_swap_mul_swap_of_nodup`.
+With the fixed points counted as parts equal to `1`, the cycle type of an involution is determined
+by the number of its fixed points.
 
 ## Main results
 
@@ -22,9 +24,13 @@ disjoint transpositions, the analogue of Mathlib's `Equiv.Perm.cycleType_swap_mu
   a permutation of cycle type `{2, 2, 2}`.
 * `Equiv.Perm.cycleType_eq_of_sq_eq_one_of_card_le_six`: an involution of at most six letters is
   the identity, a transposition, a double transposition or a triple transposition.
+* `Equiv.Perm.fullCycleType_of_sq_eq_one`: an involution of `n` letters with `f` fixed points has
+  `f` cycles of length `1` and `(n - f) / 2` cycles of length `2`.
 -/
 
 public section
+
+open Finset
 
 namespace Equiv.Perm
 
@@ -59,5 +65,20 @@ theorem cycleType_eq_of_sq_eq_one_of_card_le_six [DecidableEq α] [Fintype α]
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inl rfl))
   · exact Or.inr (Or.inr (Or.inr rfl))
+
+/-- **The cycle type of an involution, fixed points included.** If `σ ^ 2 = 1`, then `σ` has a cycle
+of length `1` for each of its fixed points, and its other cycles have length `2`. -/
+theorem fullCycleType_of_sq_eq_one [DecidableEq α] [Fintype α] {σ : Perm α} (hσ : σ ^ 2 = 1) :
+    σ.fullCycleType = Multiset.replicate #{x | σ x = x} 1 +
+      Multiset.replicate ((Fintype.card α - #{x | σ x = x}) / 2) 2 := by
+  have h := cycleType_of_pow_prime_eq_one hσ
+  have hsum := σ.sum_cycleType
+  rw [h, Multiset.sum_replicate, smul_eq_mul] at hsum
+  have hfix : #{x | σ x = x} = Fintype.card α - #σ.supportFinset := by
+    rw [← count_one_fullCycleType_eq_card_filter, count_one_fullCycleType]
+  have hle : #σ.supportFinset ≤ Fintype.card α := card_le_univ _
+  rw [fullCycleType_def, parts_partition, add_comm, hfix, h]
+  congr 2
+  omega
 
 end Equiv.Perm
