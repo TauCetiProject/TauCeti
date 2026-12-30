@@ -27,7 +27,8 @@ This file establishes full `ω`-model and computable incomparability between `Pr
   degree over `∅'`, contradicting `X' ≤ᵀ ∅'`. The same argument shows that `COH` admits neither
   low solutions nor computable solutions.
 * `WKL ≰_ω COH` (and hence `WKL ≰_c COH`): starting from any set `A` that is not of PA degree
-  over `∅`, a finite-extension construction computable in `A'` produces a set `X` such that
+  over `∅`, an `A''`-computable finite-extension construction — using an `A'`-computable
+  avoidance step followed by coding one bit of `A''` at each stage — produces a set `X` such that
   `(X ⊕ A)'` computes `A''` (hence has PA degree over `A'`) while `X ⊕ A` still avoids computing
   any `2`-valued `∅`-DNC function (hence is not of PA degree over `∅`). By the Jockusch–Stephan
   characterization, `COH` therefore preserves `{X | ¬ IsPAOver X ∅}`, whereas `WKL` does not.
