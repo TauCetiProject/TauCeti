@@ -160,6 +160,15 @@ theorem mem_weylGroup_iff_exists_conjugatesBy {w : MulAut X} :
   simp_rw [mem_weylGroup_iff, conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom]
   exact (Equiv.inv _).exists_congr_left.trans (by simp)
 
+/-- **The Weyl group in a closed subgroup.** Let `D(X) → G' → G` be closed subgroups, `f` being the
+restriction of functions from `G` to `G'`. An automorphism of the characters is in the Weyl group of
+`D(X)` in `G'` exactly when it is induced by conjugation in `G` by a rational point of `G'`. -/
+theorem mem_weylGroup_iff_exists_mapDomain_conjugatesBy {H' : Type*} [CommRing H']
+    [HopfAlgebra R H'] {f : H' →ₐc[R] H} (hf : Function.Surjective f) {w : MulAut X} :
+    w ∈ weylGroup π hπ ↔
+      ∃ g : WithConv (H →ₐ[R] R), (π.comp f).ConjugatesBy (f.mapDomain g) w.toMonoidHom := by
+  simp_rw [mem_weylGroup_iff_exists_conjugatesBy, conjugatesBy_comp_iff hf]
+
 /-- On a commutative affine group, that is for cocommutative `H`, **the Weyl group of every closed
 diagonalizable subgroup is trivial**: conjugation by a rational point is the identity. -/
 theorem weylGroup_eq_bot_of_isCocomm [Coalgebra.IsCocomm R H] : weylGroup π hπ = ⊥ :=

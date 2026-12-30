@@ -19,6 +19,8 @@ character `(1, …, 1)` of the diagonal torus, the product of the coordinate cha
 
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_determinantGroupLike`: the determinant restricts
   to the character `(1, …, 1)`.
+* `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_ringInverse_det_genericMatrix`: the inverse of
+  the determinant restricts to the inverse of the product of the coordinate characters.
 
 ## References
 
@@ -46,5 +48,24 @@ theorem diagonalTorusCoordinateMap_determinantGroupLike (R : Type u) [CommRing R
     ← SplitTorus.prod_ofAdd_single_eq_weightCharacter]
   simp only [← MonoidAlgebra.of_apply, map_prod]
   exact Fintype.prod_equiv Equiv.ulift.symm _ _ fun _ ↦ rfl
+
+/-- On the diagonal torus, the inverse of the determinant of the generic matrix is the inverse of
+the product of the coordinate characters. -/
+theorem diagonalTorusCoordinateMap_ringInverse_det_genericMatrix (R : Type u) [CommRing R] (n : ℕ) :
+    (diagonalTorusCoordinateMap (R := R) (N := n)).hom (Ring.inverse (genericMatrix R n).det) =
+      MonoidAlgebra.single
+        (Multiplicative.ofAdd (-∑ i, Finsupp.single (ULift.up i) (1 : ℤ))) (1 : R) := by
+  have hdet : (diagonalTorusCoordinateMap (R := R) (N := n)).hom (genericMatrix R n).det =
+      MonoidAlgebra.single (Multiplicative.ofAdd (∑ i, Finsupp.single (ULift.up i) (1 : ℤ)))
+        (1 : R) := by
+    rw [det_genericMatrix, ← BialgHom.val_mapGroupLike,
+      diagonalTorusCoordinateMap_determinantGroupLike,
+      ← SplitTorus.prod_ofAdd_single_eq_weightCharacter, ← ofAdd_sum,
+      ← Equiv.ulift.symm.sum_comp, Equiv.ulift_symm_apply]
+  refine ((isUnit_det_genericMatrix R n).map (diagonalTorusCoordinateMap (R := R)
+    (N := n)).hom).mul_left_cancel ?_
+  rw [← map_mul, Ring.mul_inverse_cancel _ (isUnit_det_genericMatrix R n), map_one, hdet,
+    MonoidAlgebra.single_mul_single, ← ofAdd_add, add_neg_cancel, ofAdd_zero, one_mul,
+    MonoidAlgebra.one_def]
 
 end TauCeti.GeneralLinear

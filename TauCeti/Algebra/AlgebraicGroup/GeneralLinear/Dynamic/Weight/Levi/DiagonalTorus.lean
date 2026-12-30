@@ -19,6 +19,10 @@ diagonal split torus.
 
 ## Main declarations
 
+* `TauCeti.GeneralLinear.weightLeviDiagonalCoordinateMap`: restriction of functions from a weight
+  Levi, for an arbitrary weight, to the diagonal torus. By
+  `TauCeti.GeneralLinear.weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap` it is
+  compatible with restriction from `GL_N`.
 * `TauCeti.GeneralLinear.weightLeviDiagonalCoordinateIso`: the coordinate Hopf algebra of an
   injective-weight Levi is that of the diagonal split torus.
 * `TauCeti.GeneralLinear.isLinearlyReductive_leviDefiningHopfIdeal_weightCocharacter`: over a
@@ -56,7 +60,7 @@ private theorem weightLeviDefiningHopfIdeal_le_ker_diagonalTorusCoordinateMap
 
 /-- Restriction from a weight Levi to the diagonal torus. The construction exists for every
 weight because diagonal matrices preserve every weight space. -/
-private noncomputable def weightLeviDiagonalCoordinateMap (w : Fin N → ℤ) :
+noncomputable def weightLeviDiagonalCoordinateMap (w : Fin N → ℤ) :
     weightLeviCoordinateHopfAlgebra R w ⟶
       CommHopfAlgCat.of R
         (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))) :=
@@ -65,7 +69,7 @@ private noncomputable def weightLeviDiagonalCoordinateMap (w : Fin N → ℤ) :
     (weightLeviDefiningHopfIdeal_le_ker_diagonalTorusCoordinateMap R w)
 
 @[simp]
-private theorem weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap
+theorem weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap
     (w : Fin N → ℤ) :
     CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
         (weightLeviDefiningHopfIdeal R w) ≫

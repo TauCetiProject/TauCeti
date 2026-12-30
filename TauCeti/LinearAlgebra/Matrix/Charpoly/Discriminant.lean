@@ -23,7 +23,8 @@ The discriminant `Matrix.discr` of a matrix is the discriminant of its character
 Over an integral domain, a diagonal matrix has nonzero discriminant exactly when its diagonal
 entries are distinct (`Matrix.discr_diagonal_ne_zero_iff`). The discriminant commutes with ring
 maps (`Matrix.discr_map`). Over a field it is nonzero exactly when the characteristic polynomial is
-separable (`Matrix.discr_ne_zero_iff`); for a `2 × 2` matrix of determinant one this means that
+separable (`Matrix.discr_ne_zero_iff`, and `Matrix.separable_charpoly_map_iff` after an injective
+map to a field); for a `2 × 2` matrix of determinant one this means that
 the trace is neither `2` nor `-2` (`Matrix.separable_charpoly_iff_of_det_eq_one_fin_two`).
 
 Let `S` be a commutative `R`-algebra. The entries of an `R`-affine family `x ↦ M + L x` of
@@ -71,6 +72,13 @@ distinct. -/
 theorem discr_ne_zero_iff {K : Type*} [Field K] {M : Matrix ι ι K} :
     M.discr ≠ 0 ↔ M.charpoly.Separable :=
   M.charpoly_monic.discr_ne_zero_iff
+
+/-- Under an injective ring map to a field, the characteristic polynomial of a matrix becomes
+separable exactly when the matrix has nonzero discriminant. -/
+theorem separable_charpoly_map_iff [CommRing R] {K : Type*} [Field K] {M : Matrix ι ι R}
+    {f : R →+* K} (hf : Function.Injective f) :
+    (M.map f).charpoly.Separable ↔ M.discr ≠ 0 := by
+  rw [← discr_ne_zero_iff, discr_map, map_ne_zero_iff f hf]
 
 /-- A `2 × 2` matrix of determinant one over a field has distinct characteristic roots exactly
 when its trace is neither `2` nor `-2`. This holds in every characteristic. -/
