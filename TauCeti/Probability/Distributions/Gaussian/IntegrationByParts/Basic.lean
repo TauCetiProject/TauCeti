@@ -96,8 +96,7 @@ theorem setIntegral_Ioi_sub_gaussianReal (m : ℝ) (v : ℝ≥0) (t : ℝ) :
   rcases eq_or_ne v 0 with rfl | hv
   · rw [gaussianReal_zero_var, ← integral_indicator measurableSet_Ioi, integral_dirac]
     simp [Set.indicator_apply]
-  have hint : Integrable (fun x ↦ x - m) (gaussianReal m v) :=
-    (memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)).sub (integrable_const m)
+  have hint := integrable_sub_gaussianReal m v
   rw [setIntegral_gaussianReal_eq_setIntegral_smul hv measurableSet_Ioi]
   have hv' : (v : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hv
   have hderiv (x : ℝ) : HasDerivAt (fun x ↦ -(v * gaussianPDFReal m v x))
@@ -119,9 +118,8 @@ theorem setIntegral_Iic_sub_gaussianReal (m : ℝ) (v : ℝ≥0) (t : ℝ) :
     ∫ x in Set.Iic t, (x - m) ∂gaussianReal m v = -(v * gaussianPDFReal m v t) := by
   have hid : Integrable (fun x : ℝ ↦ x) (gaussianReal m v) :=
     memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)
-  have hint := hid.sub (integrable_const m)
+  have hint := integrable_sub_gaussianReal m v
   have hsum := intervalIntegral.integral_Iic_add_Ioi (b := t) hint.integrableOn hint.integrableOn
-  simp only [Pi.sub_apply] at hsum
   rw [setIntegral_Ioi_sub_gaussianReal, integral_sub hid (integrable_const m),
     integral_id_gaussianReal, integral_const, probReal_univ, one_smul, sub_self] at hsum
   linarith

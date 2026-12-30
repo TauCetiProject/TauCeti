@@ -38,7 +38,7 @@ Stieltjes measures adapted to a filtration. These are the densely ordered cases 
 stated for Mathlib's `StieltjesFunction.measure`.
 
 A monotone function agrees with its right-continuous version off the countable set of its
-discontinuities, hence almost everywhere for every measure without atoms
+discontinuities, hence almost everywhere for every measure that gives zero mass to singletons
 (`Monotone.stieltjesFunction_ae_eq`).
 
 A Stieltjes function is continuous exactly at the points its measure does not charge
@@ -53,7 +53,7 @@ open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal
 
 /-- The right-continuous version of a monotone function `f` agrees with `f` almost everywhere, for
-every measure without atoms. -/
+every measure that gives zero mass to singletons. -/
 theorem Monotone.stieltjesFunction_ae_eq {R : Type*} [LinearOrder R] [TopologicalSpace R]
     [OrderTopology R] [MeasurableSpace R] {f : R → ℝ} (hf : Monotone f) (μ : Measure R)
     [NullSingletonClass μ] :

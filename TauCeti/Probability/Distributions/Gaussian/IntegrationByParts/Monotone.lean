@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import Mathlib.Algebra.Order.Monovary
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 
@@ -44,16 +46,13 @@ open scoped NNReal ENNReal
 
 namespace TauCeti.Probability
 
-/-- The deviation from the mean is integrable under a Gaussian law. -/
-private theorem integrable_sub_gaussianReal (m : ℝ) (v : ℝ≥0) :
-    Integrable (fun x ↦ x - m) (gaussianReal m v) :=
-  (memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)).sub (integrable_const m)
-
 /-- The integral of `|x - m|` under `N(m, v)` over the points `x` that `t` separates from `m` is
 `v` times the density at `t`. -/
-private theorem lintegral_indicator_uIoc_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (t : ℝ) :
+private theorem lintegral_indicator_uIoc_gaussianReal (m : ℝ) (v : ℝ≥0) (t : ℝ) :
     ∫⁻ x, (uIoc m x).indicator (fun _ ↦ ENNReal.ofReal |x - m|) t ∂gaussianReal m v =
       v * gaussianPDF m v t := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
   have := nullSingletonClass_gaussianReal (μ := m) hv
   have hint := integrable_sub_gaussianReal m v
   have hv0 : (v : ℝ≥0∞) * gaussianPDF m v t = ENNReal.ofReal (v * gaussianPDFReal m v t) := by
@@ -93,8 +92,6 @@ density `φ`, the integral of `(x - m) (S x - S m)`, which is nonnegative, is `v
 theorem lintegral_sub_mul_sub_gaussianReal (m : ℝ) (v : ℝ≥0) (S : StieltjesFunction ℝ) :
     ∫⁻ x, ENNReal.ofReal ((x - m) * (S x - S m)) ∂gaussianReal m v =
       v * ∫⁻ t, gaussianPDF m v t ∂S.measure := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
   -- `(x - m) (S x - S m)` is `|x - m|` times the measure of the interval between `m` and `x`.
   have hS (x : ℝ) : ENNReal.ofReal ((x - m) * (S x - S m)) =
       ∫⁻ t, (uIoc m x).indicator (fun _ ↦ ENNReal.ofReal |x - m|) t ∂S.measure := by
@@ -112,15 +109,8 @@ theorem lintegral_sub_mul_sub_gaussianReal (m : ℝ) (v : ℝ≥0) (S : Stieltje
     exact Measurable.indicator (f := fun p : ℝ × ℝ ↦ ENNReal.ofReal |p.1 - m|) (by fun_prop) hset
   simp only [hS]
   rw [lintegral_lintegral_swap hmeas.aemeasurable]
-  simp only [lintegral_indicator_uIoc_gaussianReal m hv]
+  simp only [lintegral_indicator_uIoc_gaussianReal m v]
   exact lintegral_const_mul _ (measurable_gaussianPDF m v)
-
-/-- The product `(x - m) (S x - S m)` is nonnegative for a Stieltjes function `S`. -/
-private theorem sub_mul_sub_nonneg (S : StieltjesFunction ℝ) (m x : ℝ) :
-    0 ≤ (x - m) * (S x - S m) := by
-  rcases le_total m x with hx | hx
-  · exact mul_nonneg (sub_nonneg.2 hx) (sub_nonneg.2 (S.mono hx))
-  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 hx) (sub_nonpos.2 (S.mono hx))
 
 /-- The product `(x - m) (S x - S m)` is measurable for a Stieltjes function `S`. -/
 private theorem aestronglyMeasurable_sub_mul_sub (S : StieltjesFunction ℝ) (m : ℝ) (μ : Measure ℝ) :
@@ -142,19 +132,15 @@ theorem lintegral_gaussianPDF_stieltjesFunction_lt_top_iff (m : ℝ) (v : ℝ≥
   have hF : ∫⁻ t, gaussianPDF m v t ∂S.measure < ∞ ↔
       Integrable (fun x ↦ (x - m) * (S x - S m)) (gaussianReal m v) := by
     rw [← lintegral_ofReal_ne_top_iff_integrable (aestronglyMeasurable_sub_mul_sub S m _)
-      (ae_of_all _ (sub_mul_sub_nonneg S m)), lintegral_sub_mul_sub_gaussianReal, lt_top_iff_ne_top]
-    refine not_congr ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · rw [h, ENNReal.mul_top (ENNReal.coe_ne_zero.2 hv)]
-    · exact (ENNReal.mul_eq_top.1 h).elim And.right fun h ↦ absurd h.1 ENNReal.coe_ne_top
+      (ae_of_all _ ((monotone_id.monovary S.mono).sub_mul_sub_nonneg m)),
+      lintegral_sub_mul_sub_gaussianReal, lt_top_iff_ne_top]
+    exact (ENNReal.nnreal_smul_ne_top_iff hv).symm
   -- The two integrands differ by a multiple of `x - m`, almost everywhere.
   have hlin := (integrable_sub_gaussianReal m v).mul_const (S m)
-  rw [hF]
-  refine ⟨fun h ↦ (h.add hlin).congr ?_, fun h ↦ (h.sub hlin).congr ?_⟩ <;>
-    filter_upwards [hg.stieltjesFunction_ae_eq (gaussianReal m v)] with x hx
-  · simp only [Pi.add_apply, S, hx]
-    ring
-  · simp only [Pi.sub_apply, S, hx]
-    ring
+  rw [hF, ← integrable_add_iff_integrable_left' hlin]
+  refine integrable_congr ?_
+  filter_upwards [hg.stieltjesFunction_ae_eq (gaussianReal m v)] with x hx
+  simp only [S, hx, mul_sub, sub_add_cancel]
 
 /-- **Gaussian integration by parts for a nondecreasing function**: if `Z` has the law `N(m, v)`
 with density `φ` and `g` is nondecreasing, then `Cov(g(Z), Z) = v ∫ φ dg`, the integral of the
@@ -183,12 +169,10 @@ theorem covariance_gaussianReal_of_monotone (m : ℝ) (v : ℝ≥0) {g : ℝ →
     filter_upwards [hg.stieltjesFunction_ae_eq (gaussianReal m v)] with x hx
     simp only [F, S, hx]
     ring
-  have hadd : ∫ x, (F x + (x - m) * (S m - a)) ∂gaussianReal m v = ∫ x, F x ∂gaussianReal m v := by
-    by_cases hF : Integrable F (gaussianReal m v)
-    · rw [integral_add hF hlin, hlin0, add_zero]
-    · rw [integral_undef hF, integral_undef ((integrable_add_iff_integrable_left' hlin).not.2 hF)]
-  rw [hcov, hadd, integral_eq_lintegral_of_nonneg_ae (ae_of_all _ (sub_mul_sub_nonneg S m))
-    (aestronglyMeasurable_sub_mul_sub S m _),
+  have hnonneg (x : ℝ) : 0 ≤ F x := (monotone_id.monovary S.mono).sub_mul_sub_nonneg m x
+  rw [hcov, TauCeti.integral_add_of_integral_eq_zero hlin hlin0,
+    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hnonneg)
+      (aestronglyMeasurable_sub_mul_sub S m _),
     lintegral_sub_mul_sub_gaussianReal, ENNReal.toReal_mul, ENNReal.coe_toReal]
 
 end TauCeti.Probability
