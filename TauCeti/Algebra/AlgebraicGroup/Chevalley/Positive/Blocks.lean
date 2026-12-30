@@ -138,6 +138,25 @@ theorem eq_of_negativePoints_mul_diagonal_mul_positivePoints_eq {v u : D.points 
     (D.blockUnitriangular_of_mem_positivePoints A hu) hL hM hM' hU
     ((Matrix.isUnit_iff_isUnit_det _).mp (Units.isUnit _)) (by simpa only [Units.val_mul] using h)
 
+/-- **Uniqueness of the factors of `v * diag(d) * u`**, with `v` negative and `u` positive. The
+diagonal matrices need not come from the torus of the datum. -/
+theorem negativePoints_mul_diagonal_mul_positivePoints_inj {v v' u u' : D.points A}
+    (hv : v ∈ D.negativePoints A) (hv' : v' ∈ D.negativePoints A)
+    (hu : u ∈ D.positivePoints A) (hu' : u' ∈ D.positivePoints A) {d d' : Fin D.dim → Aˣ} :
+    v.val * Matrix.GeneralLinearGroup.diagonal d * u.val =
+        v'.val * Matrix.GeneralLinearGroup.diagonal d' * u'.val ↔
+      v = v' ∧ d = d' ∧ u = u' := by
+  refine ⟨fun h => ?_, by rintro ⟨rfl, rfl, rfl⟩; rfl⟩
+  obtain ⟨hv, hd, hu⟩ := D.eq_of_negativePoints_mul_diagonal_mul_positivePoints_eq hv hu d
+    (D.blockUnitriangular_toDual_of_mem_negativePoints A hv')
+    (Matrix.blockTriangular_diagonal fun j => (d' j : A)) (Matrix.blockTriangular_diagonal _)
+    (D.blockUnitriangular_of_mem_positivePoints A hu')
+    (by rw [h, Units.val_mul, Units.val_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply])
+  rw [Matrix.GeneralLinearGroup.coe_diagonal_apply] at hd
+  exact ⟨Subtype.ext (Units.ext hv),
+    funext fun j => Units.ext (congrFun (Matrix.diagonal_injective hd) j),
+    Subtype.ext (Units.ext hu)⟩
+
 /-- The leading weight-block minors of `v * diag(d) * u`, with `v` negative and `u` positive, are
 units. The diagonal matrix need not come from the torus of the datum. -/
 theorem isUnit_det_toBlock_negativePoints_mul_diagonal_mul_positivePoints {v u : D.points A}

@@ -43,6 +43,8 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
 * `ToralExtension.root`: the character of the larger torus on each root vector.
 * `ToralExtension.groupScheme` and `ToralExtension.points`: the group scheme over `ℤ` and its
   matrix-valued points.
+* `ToralExtension.groupSchemeι` and `ToralExtension.torus`: the closed immersions `G → GLₙ` and
+  `T → G`.
 * `ToralExtension.pointsInclusion`: the inclusion `G_D(A) → G(A)`.
 * `ToralExtension.torusPoints`: the inclusion `T(A) → G(A)`.
 
@@ -301,6 +303,11 @@ theorem ext {E E' : D.ToralExtension κ} (h : E.weight = E'.weight) : E = E' := 
 theorem root_injective : Function.Injective E.root :=
   .of_comp (f := E.restrict) (by simpa [Function.comp_def] using D.coordinateRoot_injective)
 
+/-- Two roots of the larger torus are equal exactly when the roots of `D` are. -/
+@[simp]
+theorem root_inj {γ δ : Fin t.numRoots} : E.root γ = E.root δ ↔ γ = δ :=
+  E.root_injective.eq_iff
+
 /-- The roots of the larger torus are nonzero. -/
 @[simp]
 theorem root_ne_zero (γ : Fin t.numRoots) : E.root γ ≠ 0 := fun h =>
@@ -324,6 +331,40 @@ noncomputable abbrev groupScheme : Grp (Over (Spec (CommRingCat.of ℤ))) :=
   kostantToralGroupScheme (t.lieBasis ht).rootGenerator (t.lieBasis ht).h D.representation
     D.lattice D.representation_mem_lattice D.isNilpotent_representation_rootGenerator D.basis
     E.weight
+
+/-- The closed immersion of the group scheme of a toral extension into `GLₙ`. -/
+noncomputable def groupSchemeι : E.groupScheme ⟶ GeneralLinear.groupScheme ℤ D.dim :=
+  kostantToralGroupSchemeι (t.lieBasis ht).rootGenerator (t.lieBasis ht).h D.representation
+    D.lattice D.representation_mem_lattice D.isNilpotent_representation_rootGenerator D.basis
+    E.weight
+
+/-- The inclusion of the group scheme of a toral extension is the inclusion of its Kostant toral
+closure. -/
+theorem groupSchemeι_def :
+    E.groupSchemeι = kostantToralGroupSchemeι (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
+      D.representation D.lattice D.representation_mem_lattice
+      D.isNilpotent_representation_rootGenerator D.basis E.weight :=
+  (rfl)
+
+/-- The group scheme of a toral extension is a closed subgroup scheme of `GLₙ`. -/
+instance isClosedImmersion_groupSchemeι : IsClosedImmersion E.groupSchemeι.hom.hom.left :=
+  isClosedImmersion_kostantToralGroupSchemeι _ _ _ _ _ _ _ _
+
+/-- **The larger torus** as a morphism into the group scheme of the toral extension. -/
+noncomputable def torus : SplitTorus.groupScheme ℤ κ ⟶ E.groupScheme :=
+  kostantWeightTorusToToral (t.lieBasis ht).rootGenerator (t.lieBasis ht).h D.representation
+    D.lattice D.representation_mem_lattice D.isNilpotent_representation_rootGenerator D.basis
+    E.weight
+
+/-- In `GLₙ`, the larger torus is the diagonal torus acting through the weights. -/
+@[reassoc (attr := simp)]
+theorem torus_comp_groupSchemeι :
+    E.torus ≫ E.groupSchemeι = GeneralLinear.weightTorus (R := ℤ) E.weight :=
+  kostantWeightTorusToToral_comp_ι _ _ _ _ _ _ _ _
+
+/-- The larger torus is a closed subgroup scheme, because its weights span the character lattice. -/
+instance isClosedImmersion_torus : IsClosedImmersion E.torus.hom.hom.left :=
+  isClosedImmersion_kostantWeightTorusToToral _ _ _ _ _ _ _ _ E.span_range_weight_eq_top
 
 /-- The defining ideal of the group scheme of a toral extension in the coordinate ring of `GLₙ`. -/
 noncomputable abbrev definingIdeal :

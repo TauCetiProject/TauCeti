@@ -75,20 +75,13 @@ local notation "β" => orderedWeightBlock (t.weightDegree ht) D.weight
 /-- **A big-cell factorization is unique**, over every commutative ring. -/
 theorem bigCellMul_injective (A : Type v) [CommRing A] : Function.Injective (E.bigCellMul A) := by
   rintro ⟨v, s, u⟩ ⟨v', s', u'⟩ h
-  have h := congrArg (fun g : E.points A => ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-    Matrix (Fin D.dim) (Fin D.dim) A)) h
+  have h := congrArg Subtype.val h
   simp only [bigCellMul_apply, Subgroup.coe_mul, coe_pointsInclusion, coe_torusPoints] at h
-  obtain ⟨hv, hs, hu⟩ := D.eq_of_negativePoints_mul_diagonal_mul_positivePoints_eq
-    v.property u.property _
-    (D.blockUnitriangular_toDual_of_mem_negativePoints _ v'.property)
-    (Matrix.blockTriangular_diagonal _) (Matrix.blockTriangular_diagonal _)
-    (D.blockUnitriangular_of_mem_positivePoints _ u'.property)
-    (h.trans (by rw [Units.val_mul, Units.val_mul,
-      Matrix.GeneralLinearGroup.coe_diagonal_apply]))
-  refine Prod.ext (Subtype.ext (Subtype.ext (Units.ext hv))) (Prod.ext
-    (E.torusPoints_injective A (Subtype.ext (Units.ext ?_)))
-    (Subtype.ext (Subtype.ext (Units.ext hu))))
-  rw [coe_torusPoints, coe_torusPoints, hs, Matrix.GeneralLinearGroup.coe_diagonal_apply]
+  obtain ⟨hv, hs, hu⟩ := (D.negativePoints_mul_diagonal_mul_positivePoints_inj v.property
+    v'.property u.property u'.property).mp h
+  refine Prod.ext (Subtype.ext hv) (Prod.ext (E.torusPoints_injective A (Subtype.ext ?_))
+    (Subtype.ext hu))
+  rw [coe_torusPoints, coe_torusPoints, hs]
 
 /-- Equality of big-cell products is equality of their three factors. -/
 @[simp]
