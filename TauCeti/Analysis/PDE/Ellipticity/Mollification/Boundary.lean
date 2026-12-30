@@ -118,7 +118,7 @@ of class `C^∞` on `N` and satisfy
 
 `‖Dˡ (a' k)ⁱʲ x‖ ≤ |Aⁱʲ|_{l,∞}` for `x ∈ Ω ∩ N` and `l ≤ m + 1`.
 
-Off `N` the fields `a' k` agree with `a`, and no smoothness is claimed there. -/
+No smoothness is claimed off `N`. -/
 theorem exists_opens_forall_exists_seq_contDiffOn_tendsto_ae [DecidableEq ι] {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)}
     {γ : E → ℝ} {L : ℝ≥0} {h r : ℝ}

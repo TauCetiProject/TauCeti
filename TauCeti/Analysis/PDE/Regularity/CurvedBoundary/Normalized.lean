@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Regularity.CurvedBoundary.SobolevCoefficients
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
-import TauCeti.Analysis.PDE.Ellipticity.SobolevCoefficients
 
 /-!
 # The `H²` and `H^{m+2}` estimates up to a curved boundary normalized by the ellipticity constant
