@@ -14,6 +14,7 @@ public import TauCeti.Probability.Quantile
 import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
+import TauCeti.Probability.Independence.Randomization
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -340,6 +341,26 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_sq_eq_one_of_rademacherMeasure
     ∀ᵐ ω ∂μ, ε ω ^ 2 = 1 :=
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
+
+/-- The product of two independent fair signs is independent of either factor separately. -/
+theorem _root_.ProbabilityTheory.IndepFun.indepFun_mul_rademacher
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {r s : Ω → ℝ} (h : IndepFun r s P)
+    (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
+    IndepFun (fun ω ↦ r ω * s ω) r P ∧ IndepFun (fun ω ↦ r ω * s ω) s P := by
+  have := hr.isProbabilityMeasure
+  have aux {x y : Ω → ℝ} (hi : IndepFun x y P) (hx : HasLaw x rademacherMeasure P)
+      (hy : HasLaw y rademacherMeasure P) : IndepFun (fun ω ↦ x ω * y ω) x P := by
+    apply IndepFun.symm
+    apply indepFun_of_identDistrib_pair hi
+    apply IdentDistrib.symm
+    refine hi.identDistrib_prodMk_of_map_eq hx.aemeasurable hy.aemeasurable
+      (T := (· * ·)) measurable_mul ?_
+    rw [hx.map_eq, hy.map_eq]
+    filter_upwards [ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure Measure.map_id'] with a ha
+    rcases ha with rfl | rfl
+    · simp
+    · simpa only [neg_one_mul] using rademacherMeasure_map_neg
+  exact ⟨aux h hr hs, by simpa only [mul_comm] using aux h.symm hs hr⟩
 
 /-- The coordinates of `ε` have Rademacher law, and every subfamily of at most `m`
 coordinates is mutually independent under `μ`. -/

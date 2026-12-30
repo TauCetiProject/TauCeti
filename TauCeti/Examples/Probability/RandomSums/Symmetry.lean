@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Probability.Independence.FinTwo
-import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
 # Two independent signs and the hypotheses of randomization
@@ -40,27 +39,11 @@ namespace TauCeti.Examples.RandomSums
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {r s : Ω → ℝ}
 
-/-- The product of two independent fair signs is independent of either factor separately. -/
-theorem indepFun_mul_rademacher (h : IndepFun r s P)
-    (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
-    IndepFun (fun ω ↦ r ω * s ω) r P ∧ IndepFun (fun ω ↦ r ω * s ω) s P := by
-  have := hr.isProbabilityMeasure
-  have aux {x y : Ω → ℝ} (hi : IndepFun x y P) (hx : HasLaw x rademacherMeasure P)
-      (hy : HasLaw y rademacherMeasure P) : IndepFun (fun ω ↦ x ω * y ω) x P := by
-    apply IndepFun.symm
-    apply indepFun_of_identDistrib_pair hi
-    apply IdentDistrib.symm
-    refine hi.identDistrib_prodMk_of_map_eq hx.aemeasurable hy.aemeasurable
-      (T := (· * ·)) measurable_mul ?_
-    rw [hx.map_eq, hy.map_eq]
-    exact Measure.isUnitLaw_rademacherMeasure.ae_norm_eq_one.mono fun _ ha ↦
-      Measure.isUnitLaw_rademacherMeasure.map_const_mul ha
-  exact ⟨aux h hr hs, by simpa only [mul_comm] using aux h.symm hs hr⟩
-
 /-- The diagonal event separates the joint law of `(rs · r, s)` from that of `(r, s)`.
 The transformed pair lies on the diagonal almost surely, while the independent pair
 lies there with probability one half. -/
-private theorem not_identDistrib_mul_rademacher (h : IndepFun r s P)
+private theorem _root_.ProbabilityTheory.IndepFun.not_identDistrib_mul_rademacher
+    (h : IndepFun r s P)
     (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
     ¬ IdentDistrib (fun ω ↦ (r ω * s ω * r ω, s ω)) (fun ω ↦ (r ω, s ω)) P P := by
   have := hr.isProbabilityMeasure
@@ -77,7 +60,8 @@ private theorem not_identDistrib_mul_rademacher (h : IndepFun r s P)
 /-- The unit multiplier vector `(rs, 1)` is independent of every single coordinate of
 the independent sign vector `(r, s)`, yet changes its joint law. In particular it is
 not independent of the full vector. -/
-theorem randomization_counterexample (h : IndepFun r s P)
+theorem _root_.ProbabilityTheory.IndepFun.randomization_counterexample
+    (h : IndepFun r s P)
     (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
     let X : Fin 2 → Ω → ℝ := ![r, s]
     let U : Fin 2 → Ω → ℝ := ![fun ω ↦ r ω * s ω, fun _ ↦ 1]
@@ -104,11 +88,11 @@ theorem randomization_counterexample (h : IndepFun r s P)
   have hne : ¬ IdentDistrib (fun ω i ↦ U i ω • X i ω) (fun ω i ↦ X i ω) P P := by
     intro hd
     have hp := hd.comp (show Measurable (fun z : Fin 2 → ℝ ↦ (z 0, z 1)) by fun_prop)
-    apply not_identDistrib_mul_rademacher h hr hs
+    apply h.not_identDistrib_mul_rademacher hr hs
     simpa [Function.comp_def, U, X] using hp
   refine ⟨hi, hsym, hm, hu, ?_, fun hj ↦ hne (hi.randomize_joint hsym hj hm hu), hne⟩
   intro i
-  obtain ⟨h₀, h₁⟩ := indepFun_mul_rademacher h hr hs
+  obtain ⟨h₀, h₁⟩ := h.indepFun_mul_rademacher hr hs
   have hp : IndepFun (fun ω ↦ r ω * s ω) (X i) P := by
     fin_cases i
     exacts [h₀, h₁]
@@ -147,7 +131,8 @@ open Complex in
 /-- The two sign-symmetric summands are independent, and both complex multipliers
 have modulus one. At threshold `3 / 2` even an arbitrary factor on the original
 tail probability fails to bound the rotated tail. -/
-theorem tail_contraction_counterexample (h : IndepFun r s P)
+theorem _root_.ProbabilityTheory.IndepFun.tail_contraction_counterexample
+    (h : IndepFun r s P)
     (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
     let Z : Fin 2 → Ω → ℂ × ℂ :=
       ![fun ω ↦ r ω • ((1, 1) : ℂ × ℂ), fun ω ↦ s ω • (I, -I)]
