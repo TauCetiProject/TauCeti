@@ -84,9 +84,11 @@ An `eLpNorm` bound by a finite constant `C` gives both `f ∈ Lᵖ(μ)` and
 An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
 `(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`). For
 `0 ≤ β` it gives `g ∈ L^∞(μ)` with real norm at most `β`
-(`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound`). So a function within `S` of an
-essentially bounded `g` is essentially bounded, with `L^∞` norm at most `S + ‖g‖_∞`
-(`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le`). On a finite
+(`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound`). Such a bound holds almost
+everywhere on a null measurable set `s` for a function that agrees almost everywhere on `s` with one
+bounded by `β` on a superset of `s` (`MeasureTheory.ae_restrict_norm_le_of_ae_eq`). So a function
+within `S` of an essentially bounded `g` is essentially bounded, with `L^∞` norm at most
+`S + ‖g‖_∞` (`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le`). On a finite
 measure space, for `f ∈ L^q`, `1 ≤ q`, a scalar coefficient `‖c‖ ≤ Γ` and an essentially bounded
 `u`, `‖f - c • u‖_q ≤ ‖f‖_q + Γ μ(X)^{1/q} ‖u‖_∞`
 (`MeasureTheory.memLp_sub_smul_and_toReal_eLpNorm_le`).
@@ -195,6 +197,15 @@ theorem memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound {g : α → F}
     MemLp g ⊤ μ ∧ (eLpNorm g ⊤ μ).toReal ≤ β :=
   ⟨memLp_top_of_bound hg β hgβ,
     (toReal_eLpNorm_top_le_max_of_ae_bound hg hgβ).trans_eq (max_eq_left hβ)⟩
+
+/-- A function that agrees almost everywhere on a null measurable set `s` with a function bounded
+by `R` on a superset `t ⊇ s` is bounded by `R` almost everywhere on `s`. -/
+theorem ae_restrict_norm_le_of_ae_eq {E : Type*} [Norm E] {V k : α → E} {s t : Set α} {R : ℝ}
+    (hs : NullMeasurableSet s μ) (hst : s ⊆ t) (hk : V =ᵐ[μ.restrict s] k)
+    (hkR : ∀ y ∈ t, ‖k y‖ ≤ R) : ∀ᵐ x ∂μ.restrict s, ‖V x‖ ≤ R := by
+  filter_upwards [hk, ae_restrict_mem₀ hs] with x hx hxs
+  rw [hx]
+  exact hkR x (hst hxs)
 
 /-- A function within `S` of an essentially bounded function is essentially bounded: if
 `g ∈ L^∞(μ)` and `‖u x - g x‖ ≤ S` almost everywhere, with `0 ≤ S`, then `u ∈ L^∞(μ)` and

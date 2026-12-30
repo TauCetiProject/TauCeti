@@ -213,16 +213,6 @@ private theorem IsBoundedBy.mono {w : W1p volume Ω 2} {R R' : ℝ} (hw : IsBoun
   exact ⟨hval.mono fun x hx => hx.trans hR, hnorm.trans hR, k, hk,
     hK.mono_const (Real.toNNReal_le_toNNReal hR), fun y hy => (hM y hy).trans hR⟩
 
-/-- A field that agrees almost everywhere on `Ω` with a function bounded by `R` on `closure Ω` is
-bounded by `R` almost everywhere on `Ω`. -/
-private theorem ae_norm_le_of_ae_eq
-    {V k : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    (hk : V =ᵐ[volume.restrict Ω] k) (hkR : ∀ y ∈ closure (Ω : Set _), ‖k y‖ ≤ R) :
-    ∀ᵐ x ∂volume.restrict (Ω : Set _), ‖V x‖ ≤ R := by
-  filter_upwards [hk, ae_restrict_mem Ω.isOpen.measurableSet] with x hx hxΩ
-  rw [hx]
-  exact hkR x (subset_closure hxΩ)
-
 /-- `C` bounds the weak solutions `w ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼw) + c w = h` by
 `C ‖h‖_{L^q(Ω)} / λ`, uniformly over the coefficients of this file. -/
 private def IsDriftFreeBound (Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))) (α β : ℝ≥0)
@@ -358,7 +348,8 @@ private theorem exists_toReal_eLpNorm_gradient_top_le (hα : 0 < α)
     ((forall_energyFormH1_eq_setIntegral_iff_zero_drift (hco.memLp_energyIntegrand hα) hco.memLp_b
       hco.memLp_c w fun v => (hh.mono_exponent le_top).integrable_mul (p := 2) (Lp.memLp _)).1 hw)
   have htop := (memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound (Lp.aestronglyMeasurable _)
-    (by positivity) (ae_norm_le_of_ae_eq hl hlR)).2
+    (by positivity)
+    (ae_restrict_norm_le_of_ae_eq Ω.isOpen.nullMeasurableSet subset_closure hl hlR)).2
   have habs := toReal_eLpNorm_le_two_mul_add_of_le_add_mul (s := ((2 * (n + 1) : ℕ) : ℝ≥0∞))
     (A := Cr * k * (N / lam)) (K := Cr * B) two_ne_zero (by norm_cast; omega)
     (ENNReal.natCast_lt_top _) (Lp.eLpNorm_ne_top _)
@@ -421,7 +412,8 @@ private theorem IsDriftCoefficient.exists_continuousLinearMap_ae_eq_inner_gradie
           C₀ * ((eLpNorm h ⊤ (volume.restrict (Ω : Set _))).toReal / lam) := by
     obtain ⟨-, -, k, hk, -, hkR⟩ := H₀ H hh (S h).property (hS h)
     exact memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound (Lp.aestronglyMeasurable _)
-      (by positivity) (ae_norm_le_of_ae_eq hk hkR)
+      (by positivity)
+      (ae_restrict_norm_le_of_ae_eq Ω.isOpen.nullMeasurableSet subset_closure hk hkR)
   -- The drift term of the solution operator on `L²(Ω)`.
   obtain ⟨T, hT⟩ : ∃ T : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) →ₗ[ℝ]
       Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))), ∀ h,
@@ -714,7 +706,8 @@ theorem existsUnique_energyFormH1_eq_and_holderOnWith_gradient_closure_of_drift
   have hQ : 0 ≤ Q := by positivity
   -- The correction `w`, with the datum `-⟪b, ∇u₀⟫`.
   obtain ⟨hgrad₀, hgradle₀⟩ := memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound
-    (Lp.aestronglyMeasurable _) (mul_nonneg hC hQ) (ae_norm_le_of_ae_eq hk₀ hM₀)
+    (Lp.aestronglyMeasurable _) (mul_nonneg hC hQ)
+    (ae_restrict_norm_le_of_ae_eq Ω.isOpen.nullMeasurableSet subset_closure hk₀ hM₀)
   obtain ⟨hd, hdle⟩ := H.memLp_inner_and_toReal_eLpNorm_le hgrad₀
   obtain ⟨w, hw0, hw, hwb⟩ := H₁ H hd.neg
   replace hwb := hwb.mono (R' := C₁ * (B * C) * Q) (by

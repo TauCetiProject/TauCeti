@@ -402,10 +402,8 @@ private theorem memLp_value_top_of_frontier_charts {E : Type*} [NormedAddCommGro
       obtain ⟨e, γ, h₀, r₀, -, hex, hh₀, hr₀, hγ0, hγ, -, hgraph⟩ := hchart x hx
       exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ.contDiffAt, hgraph⟩
   refine W1p.memLp_value_top_of_memLp_gradient_top_of_isLipschitzDomain hΩL hΩ
-    (memLp_top_of_bound (Lp.aestronglyMeasurable _) Mg ?_)
-  filter_upwards [hgD, ae_restrict_mem Ω.isOpen.measurableSet] with x hx hxΩ
-  rw [hx]
-  exact hMg x (subset_closure hxΩ)
+    (memLp_top_of_bound (Lp.aestronglyMeasurable _) Mg
+      (ae_restrict_norm_le_of_ae_eq Ω.isOpen.nullMeasurableSet subset_closure hgD hMg))
 
 /-- The bookkeeping of the constants: with `W = ‖u - g‖_{H¹}` and `U = ‖u‖_∞` bounded by the data,
 so is the right-hand side of the Schauder estimate. -/
