@@ -38,6 +38,8 @@ submatrix of its flattening across `a`, as a tensor at `a` and `b`, is an integr
 
 ## Main results
 
+* `TauCeti.CoordTensor.map_ofMatrix`: a map applied to the coordinates is applied to the entries
+  of `M`.
 * `TauCeti.CoordTensor.restrictLE_ofMatrix_mul_mul`,
   `TauCeti.CoordTensor.isIntegralRestriction_ofMatrix_mul_mul`: `A * M * B` is a restriction of
   `M`, and an integral restriction when `A` and `B` have entries in `O_v`.
@@ -93,6 +95,13 @@ the index at `a` and the column given by the index at `b`. -/
 theorem coeff_ofMatrix (M : Matrix (Fin m) (Fin n) K) (x : ∀ s, Fin ((ofMatrix hab M).dim s)) :
     (ofMatrix hab M).coeff x =
       M (Fin.cast (dim_ofMatrix_left hab M) (x _)) (Fin.cast (dim_ofMatrix_right hab M) (x _)) :=
+  (rfl)
+
+/-- Applying `f` to the coordinates of the tensor of `M` gives the tensor of `M.map f`. -/
+@[simp]
+theorem map_ofMatrix {L : Type*} (M : Matrix (Fin m) (Fin n) K) (f : K → L) :
+    (ofMatrix hab M).map f = ofMatrix hab (M.map f) :=
+  -- by definition, both sides have the format of `M` and the entries of `M` under `f`
   (rfl)
 
 /-- A row `i` with a nonzero diagonal entry `Matrix.rectDiag M i` is an index of `ofMatrix hab M`

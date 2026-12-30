@@ -14,7 +14,7 @@ import Mathlib.Tactic.IntervalCases
 
 An exterior power has Eulerian weights if its entire integer-indexed multiplicity
 function is a shifted multiple of a descent-indexed Eulerian row. The
-condition includes vanishing outside the row. Translation of the standard weights
+condition includes vanishing outside the row. Translation and negation of the standard weights
 and complementation of subsets preserve it, with the corresponding changes of shift.
 
 For `n > 0` and `d > 0`, the support is exactly an interval of length `n`, the endpoint
@@ -139,6 +139,22 @@ theorem compl (h : hasEulerianExteriorWeights w k n d s) (hk : k ≤ m) :
     rw [hnat, eulerianNumber_symm (by omega : q.toNat < n)]
   · rfl
 
+/-- Negating the standard weights reverses the row; the new shift is minus the old right
+endpoint `s + n - 1`. -/
+theorem neg (h : hasEulerianExteriorWeights w k n d s) :
+    hasEulerianExteriorWeights (fun i => -w i) k n d (-s - (n : ℤ) + 1) := by
+  rw [hasEulerianExteriorWeights_iff]
+  intro q
+  rw [wedgeMultiplicity_neg, show -(-s - (n : ℤ) + 1 + q) = s + (n : ℤ) - 1 - q by omega,
+    h.multiplicity]
+  have hrange : s ≤ s + (n : ℤ) - 1 - q ∧ s + (n : ℤ) - 1 - q < s + (n : ℤ) ↔
+      0 ≤ q ∧ q < (n : ℤ) := by omega
+  simp only [hrange]
+  split_ifs with hq
+  · have hnat : (s + (n : ℤ) - 1 - q - s).toNat = n - 1 - q.toNat := by omega
+    rw [hnat, eulerianNumber_symm (by omega : q.toNat < n)]
+  · rfl
+
 end hasEulerianExteriorWeights
 
 /-- Translating all standard weights, with the corresponding shift, preserves the condition
@@ -163,6 +179,17 @@ theorem hasEulerianExteriorWeights_compl_iff (hk : k ≤ m) :
       omega
     simpa only [hdegree, hshift] using h'
   · exact fun h => h.compl hk
+
+/-- Negating the standard weights, with the corresponding shift, preserves the condition in both
+directions. -/
+@[simp] theorem hasEulerianExteriorWeights_neg_iff :
+    hasEulerianExteriorWeights (fun i => -w i) k n d (-s - (n : ℤ) + 1) ↔
+      hasEulerianExteriorWeights w k n d s := by
+  constructor
+  · intro h
+    have hshift : -(-s - (n : ℤ) + 1) - (n : ℤ) + 1 = s := by omega
+    simpa only [neg_neg, hshift] using h.neg
+  · exact fun h => h.neg
 
 /-- The exterior square of weights `0, 0, 1, 1` realizes the threefold row `1, 4, 1`. -/
 theorem hasEulerianExteriorWeights_threefold :

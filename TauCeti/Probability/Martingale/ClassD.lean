@@ -18,7 +18,7 @@ import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Martingale.CountableStopping.Submartingale
 import TauCeti.Probability.Process.LocalProperty
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.StoppingApproximation
 
 /-!

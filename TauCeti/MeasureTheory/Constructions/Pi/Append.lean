@@ -16,6 +16,9 @@ For σ-finite measures `μ i` on `T`, `i : Fin (m + k)`, concatenation of tuples
 over `Fin (m + k) → T` be computed by Fubini's theorem over the first `m` and the last `k`
 coordinates. Appending a single coordinate, `(s, t) ↦ Fin.snoc s t`, likewise carries the product of
 `Measure.pi` over the first `k` factors and the last factor to `Measure.pi μ` on `Fin (k + 1) → T`.
+
+Tuples of probability measures stay tuples of probability measures when they are concatenated or
+when a probability measure is appended to them.
 -/
 
 public section
@@ -55,5 +58,21 @@ theorem measurePreserving_finSnoc {k : ℕ} (μ : Fin (k + 1) → Measure T)
   convert h using 1
   funext z
   simp [MeasurableEquiv.piFinSuccAbove_symm_apply]
+
+/-- The members of a concatenation of two tuples of probability measures are probability
+measures. -/
+instance isProbabilityMeasure_finAppend {m k : ℕ} (μ : Fin m → Measure T) (ν : Fin k → Measure T)
+    [∀ i, IsProbabilityMeasure (μ i)] [∀ j, IsProbabilityMeasure (ν j)] (i : Fin (m + k)) :
+    IsProbabilityMeasure (Fin.append μ ν i) := by
+  induction i using Fin.addCases <;> simp only [Fin.append_left, Fin.append_right] <;>
+    infer_instance
+
+/-- The members of a tuple of probability measures with a probability measure appended are
+probability measures. -/
+instance isProbabilityMeasure_finSnoc {k : ℕ} (μ : Fin k → Measure T) (ν : Measure T)
+    [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure ν] (i : Fin (k + 1)) :
+    IsProbabilityMeasure (Fin.snoc (α := fun _ ↦ Measure T) μ ν i) := by
+  induction i using Fin.lastCases <;> simp only [Fin.snoc_last, Fin.snoc_castSucc] <;>
+    infer_instance
 
 end MeasureTheory
