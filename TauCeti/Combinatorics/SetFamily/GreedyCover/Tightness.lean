@@ -185,7 +185,6 @@ theorem isFractionalCover_harmonicTightWhole (n : ℕ) :
   exact ⟨none, by simp, by simp [harmonicTightSets]⟩
 
 /-- The whole-set fractional cover costs one. -/
-@[simp]
 theorem sum_harmonicTightWholeCost (n : ℕ) :
     (∑ i, harmonicTightCost n i * ({none} : Set (Option (Fin n))).indicator 1 i) = 1 := by
   classical
