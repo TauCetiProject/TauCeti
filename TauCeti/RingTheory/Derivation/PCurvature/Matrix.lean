@@ -35,6 +35,9 @@ In rank one, the connection on `A` acts along `D` as `D + ω(D)` with `ω(D) = �
   `ψ(D) = Γ_p(D) - Γ(D^[p])`.
 * `TauCeti.ModuleConnection.pCurvature_eq_zero_iff_iteratedConnectionMatrix_eq`: `ψ(D) = 0` if
   and only if `Γ_p(D) = Γ(D^[p])`.
+* `TauCeti.ModuleConnection.prod_pCurvature_eq_toLin'`,
+  `TauCeti.ModuleConnection.prod_pCurvature_eq_zero_iff`: matrix formula and vanishing criterion
+  for finite products of `p`-curvatures.
 * `TauCeti.ModuleConnection.pCurvature_eq_mulLeft`: the `p`-curvature of a connection on `A`
   is multiplication by `ω(D) ^ p + D^[p - 1] (ω(D)) - ω(D^[p])` (Jacobson's identity,
   Katz 1972, (7.1.2.3)).
@@ -119,6 +122,26 @@ theorem pCurvature_eq_zero_iff_iteratedConnectionMatrix_eq (p : ℕ) [ExpChar A 
     c.pCurvature p D = 0 ↔
       D.iteratedConnectionMatrix (c.connectionMatrix D) p = c.connectionMatrix (D.pPow p) := by
   rw [pCurvature_eq_toLin', LinearEquiv.map_eq_zero_iff, sub_eq_zero]
+
+/-- On the free module `ι → A`, a finite product of `p`-curvatures is the linear map of the
+product of the matrices `Γ_p(D) - Γ(D^[p])`. -/
+theorem prod_pCurvature_eq_toLin' (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) :
+    (L.map (c.pCurvature p)).prod = Matrix.toLin'
+      (L.map fun D ↦ D.iteratedConnectionMatrix (c.connectionMatrix D) p -
+        c.connectionMatrix (D.pPow p)).prod := by
+  induction L with
+  | nil => simp [Module.End.one_eq_id]
+  | cons D Ds ih =>
+    ext v i
+    simp [List.map_cons, List.prod_cons, ih, pCurvature_eq_toLin']
+
+/-- On the free module `ι → A`, a finite product of `p`-curvatures vanishes iff the product of the
+corresponding `p`-curvature matrices vanishes. -/
+theorem prod_pCurvature_eq_zero_iff (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) :
+    (L.map (c.pCurvature p)).prod = 0 ↔
+      (L.map fun D ↦ D.iteratedConnectionMatrix (c.connectionMatrix D) p -
+        c.connectionMatrix (D.pPow p)).prod = 0 := by
+  rw [prod_pCurvature_eq_toLin', LinearEquiv.map_eq_zero_iff]
 
 end Matrix
 
