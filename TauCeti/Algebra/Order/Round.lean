@@ -19,7 +19,7 @@ interval into an odd number of parts. This applies at every level of the triadic
 
 public section
 
-section
+namespace TauCeti
 
 variable {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R] [FloorRing R]
 
@@ -38,7 +38,7 @@ theorem round_mem_Icc {ι : Type*} {x : ι → R} {l u : ι → ℤ}
   exact ⟨fun i ↦ by simpa using round_mono (hx.1 i),
     fun i ↦ by simpa using round_mono (hx.2 i)⟩
 
-end
+end TauCeti
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
   {n : ℕ}
