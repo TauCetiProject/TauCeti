@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Twist
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Completion
 public import TauCeti.Algebra.Lie.Current.AdjointLift.SpecialLinear
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
-import TauCeti.Algebra.Central.BaseChange
+import TauCeti.Algebra.Central.TensorProduct
 import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Center
 import TauCeti.Algebra.Lie.Killing.Perfect
 

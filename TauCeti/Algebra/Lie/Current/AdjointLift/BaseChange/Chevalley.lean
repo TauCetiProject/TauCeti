@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Completion
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Chevalley
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Adjoint.Perfect
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Semilocal
-import TauCeti.Algebra.Central.BaseChange
+import TauCeti.Algebra.Central.TensorProduct
 import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Center
 import TauCeti.RingTheory.HahnSeries.TensorProduct
 

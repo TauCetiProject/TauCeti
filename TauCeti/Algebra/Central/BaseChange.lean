@@ -33,8 +33,6 @@ contained in the centralizer of `1 ⊗ A`, which is `L ⊗ 1` because `A` is cen
 
 ## Main results
 
-* `Algebra.TensorProduct.tmul_mem_center_baseChange`: `l ⊗ₜ a` is central in `L ⊗[K] A`, over `L`,
-  when `a` is central in `A`.
 * `Algebra.IsCentral.baseChange`: **`L ⊗[K] A` is central over `L`** when `A` is central
   over `K` and `L` is a commutative `K`-algebra free as a `K`-module. It is an instance, so
   together with `IsSimpleRing.tensorProduct_of_isCentral_right` instance search sees
@@ -67,14 +65,6 @@ R. S. Pierce, *Associative Algebras*, GTM 88, Chapter 12.
 public section
 
 open scoped TensorProduct
-
-/-- A pure tensor `l ⊗ₜ a` with `a` central in `A` is central in the scalar extension `L ⊗[K] A`,
-as an algebra over `L`. Compare `Algebra.TensorProduct.tmul_mem_center`, for the centre over `K`. -/
-theorem Algebra.TensorProduct.tmul_mem_center_baseChange {K L A : Type*} [CommSemiring K]
-    [CommSemiring L] [Algebra K L] [Semiring A] [Algebra K A] (l : L) {a : A}
-    (ha : a ∈ Subalgebra.center K A) : l ⊗ₜ[K] a ∈ Subalgebra.center L (L ⊗[K] A) :=
-  Subalgebra.mem_center_iff.2 <| Subalgebra.mem_center_iff.1 <|
-    tmul_mem_center (Subalgebra.mem_center_iff.2 (mul_comm · l)) ha
 
 namespace Algebra.IsCentral
 

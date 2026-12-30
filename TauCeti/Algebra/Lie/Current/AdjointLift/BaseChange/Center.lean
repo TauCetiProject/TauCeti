@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Unipotent
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Completion
-import TauCeti.Algebra.Central.BaseChange
+import TauCeti.Algebra.Central.TensorProduct
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Current.MaurerCartan.Unipotent
 import TauCeti.LinearAlgebra.End.Exp

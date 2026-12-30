@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Twis
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.SpecialLinear
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.VectorField
 public import TauCeti.Algebra.Lie.Current.BaseChange.CompletedDifferential
-import TauCeti.Algebra.Central.BaseChange
+import TauCeti.Algebra.Central.TensorProduct
 import TauCeti.Topology.Algebra.Ring.Basic
 
 /-!
