@@ -138,7 +138,7 @@ theorem isSplitSeparable_splitSpecialization :
         MvPolynomial (Fin N) R →+* Localization.Away (Matrix.vandermonde r).det))
       fun i ↦ algebraMap R _ (r i) :=
   isSplitSeparable_coefficientSpecialization_prod_X_sub_C fun _ _ hij ↦ by
-    simpa using isUnit_algebraMap_sub_of_isUnit_algebraMap_det_vandermonde
+    simpa using RingHom.isUnit_map_sub_of_isUnit_map_det_vandermonde (algebraMap R _)
       (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (Matrix.vandermonde r).det)
         (Matrix.vandermonde r).det) hij
 

@@ -150,8 +150,8 @@ The index type `α` may be infinite, and then the rank is `n`.
   over the pairs `i < j`.
 * `TauCeti.isUnit_det_vandermonde_iff`: the Vandermonde determinant is a unit exactly when the
   differences of distinct nodes are units.
-* `TauCeti.isUnit_algebraMap_sub_of_isUnit_algebraMap_det_vandermonde`: in an algebra where the
-  Vandermonde determinant becomes a unit, the differences of distinct nodes are units.
+* `RingHom.isUnit_map_sub_of_isUnit_map_det_vandermonde`: a ring homomorphism that sends the
+  Vandermonde determinant to a unit sends the differences of distinct nodes to units.
 * `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
   as a product over strictly increasing pairs of indices.
 * `TauCeti.det_vandermonde_comp_perm`: permuting the nodes multiplies the Vandermonde determinant by
@@ -289,12 +289,11 @@ theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing 
     f (vandermonde v).det = (vandermonde fun i ↦ f (v i)).det := by
   simp only [det_vandermonde, map_prod, map_sub]
 
-/-- In an `R`-algebra `S` in which the Vandermonde determinant of `v` becomes a unit, for
-instance a localization away from it, the differences of distinct nodes become units. -/
-theorem isUnit_algebraMap_sub_of_isUnit_algebraMap_det_vandermonde {R S : Type*} [CommRing R]
-    [CommRing S] [Algebra R S] {n : ℕ} {v : Fin n → R}
-    (h : IsUnit (algebraMap R S (vandermonde v).det)) {i j : Fin n} (hij : i ≠ j) :
-    IsUnit (algebraMap R S (v i - v j)) := by
+/-- A ring homomorphism that sends the Vandermonde determinant of `v` to a unit, for instance the
+map to a localization away from it, sends the differences of distinct nodes to units. -/
+theorem _root_.RingHom.isUnit_map_sub_of_isUnit_map_det_vandermonde {R S : Type*} [CommRing R]
+    [CommRing S] (f : R →+* S) {n : ℕ} {v : Fin n → R} (h : IsUnit (f (vandermonde v).det))
+    {i j : Fin n} (hij : i ≠ j) : IsUnit (f (v i - v j)) := by
   rw [RingHom.map_det_vandermonde, isUnit_det_vandermonde_iff] at h
   simpa using h hij
 
