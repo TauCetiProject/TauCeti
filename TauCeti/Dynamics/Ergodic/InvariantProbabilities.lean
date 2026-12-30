@@ -8,9 +8,9 @@ module
 public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 public import Mathlib.Analysis.Convex.Basic
-import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.MeasureTheory.Measure.DiracProba
-import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Analysis.Convex.Segment.Basic
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
@@ -134,27 +134,23 @@ theorem infinite_invariantProbabilities_of_nontrivial
     (h : (invariantProbabilities T).Nontrivial) : (invariantProbabilities T).Infinite := by
   obtain ⟨μ, hμ, ν, hν, hne⟩ := h
   obtain ⟨s, hs⟩ := DFunLike.exists_ne hne
-  have hμν : (μ s : ℝ) ≠ (ν s : ℝ) := NNReal.coe_injective.ne hs
-  have : Infinite (Icc (0 : ℝ≥0∞) 1) := Icc.infinite zero_lt_one
-  let f (t : Icc (0 : ℝ≥0∞) 1) : ProbabilityMeasure X :=
-    ProbabilityMeasure.convexComb (add_tsub_cancel_of_le t.property.2) μ ν
-  refine Set.infinite_of_injective_forall_mem (f := f) (fun t₁ t₂ ht ↦ ?_) fun t ↦ ?_
-  · have hval (u : Icc (0 : ℝ≥0∞) 1) :
-        (f u s : ℝ) = AffineMap.lineMap (ν s : ℝ) (μ s : ℝ) u.val.toReal := by
-      simp only [f, ProbabilityMeasure.convexComb_apply, NNReal.coe_add, NNReal.coe_mul,
-        ENNReal.coe_toNNReal_eq_toReal,
-        ENNReal.toReal_sub_of_le u.property.2 ENNReal.one_ne_top, ENNReal.toReal_one,
-        AffineMap.lineMap_apply_ring, add_comm]
-    have heval : (f t₁ s : ℝ) = (f t₂ s : ℝ) := by rw [ht]
-    rw [hval t₁, hval t₂] at heval
-    have htoReal : t₁.val.toReal = t₂.val.toReal :=
-      AffineMap.lineMap_injective ℝ hμν.symm heval
-    exact Subtype.ext ((ENNReal.toReal_eq_toReal_iff'
-      (ne_top_of_le_ne_top ENNReal.one_ne_top t₁.property.2)
-      (ne_top_of_le_ne_top ENNReal.one_ne_top t₂.property.2)).1 htoReal)
-  · rw [mem_invariantProbabilities, ProbabilityMeasure.toMeasure_convexComb]
-    exact ((mem_invariantProbabilities.1 hμ).smul_measure _).add_measure
-      ((mem_invariantProbabilities.1 hν).smul_measure _)
+  have hμν : (μ : Measure X).real s ≠ (ν : Measure X).real s := by
+    simpa only [Measure.real, ProbabilityMeasure.coeFn_def, ENNReal.coe_toNNReal_eq_toReal] using
+      NNReal.coe_injective.ne hs
+  refine Set.Infinite.of_image (fun ρ : ProbabilityMeasure X ↦ (ρ : Measure X).real s) ?_
+  refine ((convex_segment ((μ : Measure X).real s) ((ν : Measure X).real s)).infinite_of_nontrivial
+    ⟨_, left_mem_segment ℝ _ _, _, right_mem_segment ℝ _ _, hμν⟩).mono ?_
+  rw [segment_eq_image]
+  rintro _ ⟨t, ⟨ht0, ht1⟩, rfl⟩
+  have hconv := convex_setOf_measurePreserving (T := T)
+    ⟨mem_invariantProbabilities.1 hμ, inferInstance⟩
+    ⟨mem_invariantProbabilities.1 hν, inferInstance⟩
+    (a := ENNReal.ofReal (1 - t)) (b := ENNReal.ofReal t) bot_le bot_le
+    (by rw [TauCeti.ofReal_sub_add_ofReal ht0 ht1, ENNReal.ofReal_one])
+  refine ⟨⟨_, hconv.2⟩, mem_invariantProbabilities.2 hconv.1, ?_⟩
+  simpa [smul_eq_mul] using
+    TauCeti.MeasureTheory.measureReal_ofReal_smul_add_ofReal_smul_apply ht0 ht1 (μ : Measure X)
+      (ν : Measure X) s
 
 /-- A measurable map with two distinct fixed points on a space whose measurable sets separate
 points has infinitely many invariant probability measures. -/

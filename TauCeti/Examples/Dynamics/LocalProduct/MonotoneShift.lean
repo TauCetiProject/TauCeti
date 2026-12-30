@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 public import TauCeti.Dynamics.LocalProduct
-public import TauCeti.Dynamics.SymbolicDynamics.Shift
+public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
 public import TauCeti.Dynamics.SymbolicDynamics.TwoSidedShift
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import Mathlib.MeasureTheory.Measure.Regular
@@ -23,6 +23,8 @@ import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
 import TauCeti.Dynamics.LocalProduct.FullShift
 import TauCeti.Dynamics.LocalProduct.PeriodicPts
+import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided.Shift
+import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.Dynamics.Transitive
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.Order.UpperLower
@@ -32,8 +34,8 @@ import TauCeti.Topology.Homeomorph.Semiconj
 # The monotone shift: signed transitivity without unique equilibrium states
 
 The *monotone shift* is the left shift on the closed, shift-invariant subspace of nondecreasing
-two-sided binary sequences `monotoneShiftSet = {x : ℤ → Bool | Monotone x}`, endowed with the
-two-sided sequence metric `SymbolicDynamics.FullShift.twoSidedMetricSpace`.
+two-sided binary sequences `monotoneShiftSet = sftTwoSided (fun i j : Bool ↦ decide (i ≤ j))`,
+endowed with the two-sided sequence metric `SymbolicDynamics.FullShift.twoSidedMetricSpace`.
 
 Every point of `monotoneShiftSet` is either constant (`constFalse` or `constTrue`) or a single
 switch sequence `switch k = fun i ↦ decide (k ≤ i)` that switches from `false` to `true` at `k`.
@@ -71,40 +73,29 @@ attribute [local instance] twoSidedMetricSpace
 
 /-! ### The space and the shift homeomorphism -/
 
-/-- The set of nondecreasing two-sided binary sequences. -/
-def monotoneShiftSet : Set (ℤ → Bool) :=
-  {x | Monotone x}
+/-- The set of nondecreasing two-sided binary sequences, realized as the two-sided subshift of
+finite type with transition relation `i ≤ j`. -/
+abbrev monotoneShiftSet : Set (ℤ → Bool) :=
+  sftTwoSided fun i j : Bool ↦ decide (i ≤ j)
 
-@[simp]
+/-- A two-sided binary sequence lies in `monotoneShiftSet` if and only if it is monotone. -/
 theorem mem_monotoneShiftSet {x : ℤ → Bool} : x ∈ monotoneShiftSet ↔ Monotone x :=
-  Iff.rfl
-
-/-- The set of nondecreasing two-sided binary sequences is closed. -/
-theorem isClosed_monotoneShiftSet : IsClosed monotoneShiftSet := by
-  let : OrderClosedTopology Bool := ⟨isClosed_discrete _⟩
-  exact isClosed_monotone
-
-/-- The set of nondecreasing two-sided binary sequences is compact. -/
-theorem isCompact_monotoneShiftSet : IsCompact monotoneShiftSet :=
-  isClosed_monotoneShiftSet.isCompact
-
-instance : CompactSpace monotoneShiftSet :=
-  isCompact_iff_compactSpace.mp isCompact_monotoneShiftSet
+  ⟨fun hx ↦ monotone_int_of_le_succ fun k ↦ of_decide_eq_true (mem_sftTwoSided.1 hx k),
+    fun hx ↦ mem_sftTwoSided.2 fun _ ↦ decide_eq_true (hx (Int.le_add_one le_rfl))⟩
 
 /-- The constant-`false` sequence in `monotoneShiftSet`. -/
 def constFalse : monotoneShiftSet :=
-  ⟨fun _ ↦ false, monotone_const⟩
+  ⟨fun _ ↦ false, mem_monotoneShiftSet.2 monotone_const⟩
 
 /-- The constant-`true` sequence in `monotoneShiftSet`. -/
 def constTrue : monotoneShiftSet :=
-  ⟨fun _ ↦ true, monotone_const⟩
+  ⟨fun _ ↦ true, mem_monotoneShiftSet.2 monotone_const⟩
 
 /-- The switch sequence that is `false` on `i < k` and `true` on `k ≤ i`. -/
 def switch (k : ℤ) : monotoneShiftSet :=
-  ⟨fun i ↦ decide (k ≤ i), fun i j hij ↦ by
-    by_cases h : k ≤ i
-    · simp [h, le_trans h hij]
-    · simp [h]⟩
+  ⟨fun i ↦ decide (k ≤ i), mem_sftTwoSided.2 fun i ↦ by
+    simp only [Bool.le_iff_imp, decide_eq_true_eq]
+    omega⟩
 
 instance : Nonempty monotoneShiftSet :=
   ⟨constFalse⟩
@@ -149,47 +140,41 @@ theorem switch_injective : Injective switch := by
 theorem switch_inj {k l : ℤ} : switch k = switch l ↔ k = l :=
   switch_injective.eq_iff
 
-/-- Shifting preserves monotonicity of two-sided binary sequences. -/
-theorem monotone_shift_iff {x : ℤ → Bool} : Monotone (shift (1 : ℤ) x) ↔ Monotone x := by
-  refine ⟨fun h a b hab ↦ ?_,
-    fun h a b hab ↦ h (by simpa [shift_apply] using add_le_add_right hab 1)⟩
-  simpa [shift_apply] using h (a := a - 1) (b := b - 1) (by omega)
-
 /-- The monotone shift: the left shift restricted to `monotoneShiftSet`. -/
-noncomputable def monotoneShift : monotoneShiftSet ≃ₜ monotoneShiftSet :=
-  (shiftHomeomorph (A := Bool) (1 : ℤ)).subtype (p := (· ∈ monotoneShiftSet))
-    (q := (· ∈ monotoneShiftSet)) fun x ↦ by
-      simp only [mem_monotoneShiftSet, coe_shiftHomeomorph]
-      exact monotone_shift_iff.symm
+def monotoneShift : monotoneShiftSet ≃ₜ monotoneShiftSet where
+  toEquiv := sftTwoSidedShift (fun i j : Bool ↦ decide (i ≤ j))
+  continuous_toFun := continuous_sftTwoSidedShift
+  continuous_invFun := continuous_sftTwoSidedShift_symm
 
 @[simp]
 theorem monotoneShift_apply (x : monotoneShiftSet) (i : ℤ) :
-    (monotoneShift x : ℤ → Bool) i = (x : ℤ → Bool) (i + 1) := by
-  simp [monotoneShift, Homeomorph.subtype, shift_apply, add_comm]
+    (monotoneShift x : ℤ → Bool) i = (x : ℤ → Bool) (i + 1) :=
+  sftTwoSidedShift_apply x i
 
 @[simp]
 theorem monotoneShift_symm_apply (x : monotoneShiftSet) (i : ℤ) :
-    (monotoneShift.symm x : ℤ → Bool) i = (x : ℤ → Bool) (i - 1) := by
-  simp [monotoneShift, Homeomorph.subtype, shiftHomeomorph_symm, shift_apply, sub_eq_neg_add]
+    (monotoneShift.symm x : ℤ → Bool) i = (x : ℤ → Bool) (i - 1) :=
+  sftTwoSidedShift_symm_apply x i
 
 private theorem val_iterate_monotoneShift (n : ℕ) (x : monotoneShiftSet) :
-    (monotoneShift^[n] x : ℤ → Bool) = (shiftHomeomorph (A := Bool) (1 : ℤ))^[n] x.val :=
-  (Function.Semiconj.iterate_right (fun y ↦ by
-    funext i; simp [monotoneShift_apply, coe_shiftHomeomorph, shift_apply, add_comm]) n) x
+    (monotoneShift^[n] x : ℤ → Bool) = (shiftHomeomorph (A := Bool) (1 : ℤ))^[n] x.val := by
+  rw [show (⇑monotoneShift) = ⇑(sftTwoSidedShift fun i j : Bool ↦ decide (i ≤ j)) from rfl,
+    coe_sftTwoSidedShift, coe_shiftHomeomorph]
+  exact (mapsTo_shift_sftTwoSided (fun i j : Bool ↦ decide (i ≤ j)) 1).coe_iterate_restrict x n
 
 private theorem val_symm_iterate_monotoneShift (n : ℕ) (x : monotoneShiftSet) :
     (monotoneShift.symm^[n] x : ℤ → Bool) =
-      (shiftHomeomorph (A := Bool) (1 : ℤ)).symm^[n] x.val :=
-  (Function.Semiconj.iterate_right (fun y ↦ by
-    funext i
-    simp [monotoneShift_symm_apply, shiftHomeomorph_symm, coe_shiftHomeomorph, shift_apply,
-      sub_eq_neg_add]) n) x
+      (shiftHomeomorph (A := Bool) (1 : ℤ)).symm^[n] x.val := by
+  rw [show (⇑monotoneShift.symm) =
+      (mapsTo_shift_sftTwoSided (fun i j : Bool ↦ decide (i ≤ j)) (-1)).restrict _ _ _ from
+      funext fun y ↦ Subtype.ext <| funext fun i ↦ by simp [shift_apply, sub_eq_neg_add],
+    shiftHomeomorph_symm, coe_shiftHomeomorph]
+  exact (mapsTo_shift_sftTwoSided (fun i j : Bool ↦ decide (i ≤ j)) (-1)).coe_iterate_restrict x n
 
 @[simp]
 theorem monotoneShift_iterate_apply (n : ℕ) (x : monotoneShiftSet) (i : ℤ) :
-    (monotoneShift^[n] x : ℤ → Bool) i = (x : ℤ → Bool) (i + n) := by
-  rw [val_iterate_monotoneShift]
-  simp [shift_apply, add_comm]
+    (monotoneShift^[n] x : ℤ → Bool) i = (x : ℤ → Bool) (i + n) :=
+  sftTwoSidedShift_iterate_apply n x i
 
 @[simp]
 theorem monotoneShift_symm_iterate_apply (n : ℕ) (x : monotoneShiftSet) (i : ℤ) :
@@ -221,27 +206,28 @@ theorem monotoneShift_symm_constTrue : monotoneShift.symm constTrue = constTrue 
   monotoneShift.symm_apply_eq.2 monotoneShift_constTrue.symm
 
 @[simp]
+theorem monotoneShift_zpow_switch (n : ℤ) (k : ℤ) :
+    (monotoneShift ^ n) (switch k) = switch (k - n) := by
+  ext i; simp only [monotoneShift_zpow_apply, switch_apply, decide_eq_decide]; omega
+
+@[simp]
 theorem monotoneShift_switch (k : ℤ) : monotoneShift (switch k) = switch (k - 1) := by
-  ext i; simp only [monotoneShift_apply, switch_apply, decide_eq_decide]; omega
+  simpa using monotoneShift_zpow_switch 1 k
 
 @[simp]
 theorem monotoneShift_symm_switch (k : ℤ) : monotoneShift.symm (switch k) = switch (k + 1) := by
-  ext i; simp only [monotoneShift_symm_apply, switch_apply, decide_eq_decide]; omega
+  simpa [sub_neg_eq_add] using monotoneShift_zpow_switch (-1) k
 
 @[simp]
 theorem monotoneShift_iterate_switch (n : ℕ) (k : ℤ) :
     monotoneShift^[n] (switch k) = switch (k - n) := by
-  ext i; simp only [monotoneShift_iterate_apply, switch_apply, decide_eq_decide]; omega
+  simpa [zpow_natCast] using monotoneShift_zpow_switch (n : ℤ) k
 
 @[simp]
 theorem monotoneShift_symm_iterate_switch (n : ℕ) (k : ℤ) :
     monotoneShift.symm^[n] (switch k) = switch (k + n) := by
-  ext i; simp only [monotoneShift_symm_iterate_apply, switch_apply, decide_eq_decide]; omega
-
-@[simp]
-theorem monotoneShift_zpow_switch (n : ℤ) (k : ℤ) :
-    (monotoneShift ^ n) (switch k) = switch (k - n) := by
-  ext i; simp only [monotoneShift_zpow_apply, switch_apply, decide_eq_decide]; omega
+  simpa [Homeomorph.coe_zpow_neg_natCast, sub_neg_eq_add] using
+    monotoneShift_zpow_switch (-(n : ℤ)) k
 
 /-! ### Classification of points -/
 
@@ -249,10 +235,11 @@ theorem monotoneShift_zpow_switch (n : ℤ) (k : ℤ) :
 sequence `switch k`. -/
 theorem eq_constFalse_or_eq_constTrue_or_exists_switch (x : monotoneShiftSet) :
     x = constFalse ∨ x = constTrue ∨ ∃ k : ℤ, x = switch k := by
+  let mx : {f : ℤ → Bool // Monotone f} := ⟨x.val, mem_monotoneShiftSet.1 x.property⟩
   have hmem (i : ℤ) :
-      (x : ℤ → Bool) i = true ↔ i ∈ (monotoneBoolEquivUpperSet ℤ x : Set ℤ) :=
-    (SetLike.mem_coe.trans (mem_monotoneBoolEquivUpperSet x i)).symm
-  rcases (monotoneBoolEquivUpperSet ℤ x).upper.eq_empty_or_univ_or_Ioi_or_Ici with
+      (x : ℤ → Bool) i = true ↔ i ∈ (monotoneBoolEquivUpperSet ℤ mx : Set ℤ) :=
+    (SetLike.mem_coe.trans (mem_monotoneBoolEquivUpperSet mx i)).symm
+  rcases (monotoneBoolEquivUpperSet ℤ mx).upper.eq_empty_or_univ_or_Ioi_or_Ici with
     h | h | ⟨k, h | h⟩
   · left; ext i; simp [Bool.eq_false_iff, hmem, h]
   · right; left; ext i; simp [hmem, h]
@@ -296,9 +283,9 @@ theorem hasHyperbolicLocalProductStructure_monotoneShift :
       simpa using (mem_localUnstableSet_shiftHomeomorph_iff (n := 0)).1 h
     have hymono : Monotone y :=
       MonotoneOn.Iic_union_Ici
-        ((z.property.monotoneOn (Iic 0)).congr fun i hi ↦ hyu0 i hi)
-        ((x.property.monotoneOn (Ici 0)).congr fun i hi ↦ hys0 i hi)
-    refine ⟨⟨y, hymono⟩,
+        (((mem_monotoneShiftSet.1 z.property).monotoneOn (Iic 0)).congr fun i hi ↦ hyu0 i hi)
+        (((mem_monotoneShiftSet.1 x.property).monotoneOn (Ici 0)).congr fun i hi ↦ hys0 i hi)
+    refine ⟨⟨y, mem_monotoneShiftSet.2 hymono⟩,
       mem_localStableSet_monotoneShift_iff.2 (localStableSet_mono (min_le_left _ _) hys),
       mem_localUnstableSet_monotoneShift_iff.2
         (Homeomorph.localUnstableSet_mono (min_le_left _ _) hyu)⟩
@@ -497,7 +484,7 @@ theorem isEquilibriumState_zero_iff_mem_invariantProbabilities
     {μ : ProbabilityMeasure monotoneShiftSet} :
     IsEquilibriumState monotoneShift 0 μ ↔ μ ∈ invariantProbabilities monotoneShift :=
   isEquilibriumState_zero_iff_mem_invariantProbabilities_of_coverEntropy_eq_zero
-    monotoneShift.continuous coverEntropy_monotoneShift_eq_zero
+    coverEntropy_monotoneShift_eq_zero
 
 /-- The point mass at `constFalse` is invariant under the monotone shift. -/
 theorem diracProba_constFalse_mem_invariantProbabilities :
