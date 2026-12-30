@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Tactic.Linarith
+import TauCeti.Analysis.Complex.Conformal.Reflection.Basic
 
 /-!
 # Reflection on the lower modular strip
 
-Reflection across the midline exchanges the two edges. Adding the reflected conjugate
-recovers the sum of the boundary values on the real axis when the lower values are real.
+The reflection `z ↦ conj z - I` exchanges the edges of `-1 ≤ im z ≤ 0` and fixes the midline.
+Adding the reflected conjugate of a bounded holomorphic function gives conjugate boundary
+values and real values on the midline. This reconstructs modular coefficients from their
+regularized extensions.
 
 ## References
 
@@ -29,7 +30,7 @@ open scoped ComplexConjugate
 namespace TauCeti.Modular
 
 /-- The midline reflection preserves the closed strip. -/
-public theorem reflection_mapsTo :
+public theorem mapsTo_reflection_closedStrip :
     MapsTo (fun z : ℂ => conj z - I) {z | -1 ≤ z.im ∧ z.im ≤ 0}
       {z | -1 ≤ z.im ∧ z.im ≤ 0} := by
   rintro z ⟨h₁, h₂⟩
@@ -37,34 +38,35 @@ public theorem reflection_mapsTo :
   constructor <;> linarith
 
 /-- The midline reflection preserves the open strip. -/
-public theorem reflection_mapsTo_open :
+public theorem mapsTo_reflection_openStrip :
     MapsTo (fun z : ℂ => conj z - I) {z | -1 < z.im ∧ z.im < 0}
       {z | -1 < z.im ∧ z.im < 0} := by
   rintro z ⟨h₁, h₂⟩
   simp only [mem_ofPred_eq, sub_im, conj_im, I_im]
   constructor <;> linarith
 
+end TauCeti.Modular
+
+open TauCeti.Modular
+
 /-- Conjugating the reflected function preserves holomorphy in the strip. -/
-public theorem differentiableOn_reflection {g : ℂ → ℂ}
+public theorem DifferentiableOn.modularStrip_reflection {g : ℂ → ℂ}
     (hd : DifferentiableOn ℂ g {z : ℂ | -1 < z.im ∧ z.im < 0}) :
     DifferentiableOn ℂ (fun z => conj (g (conj z - I))) {z : ℂ | -1 < z.im ∧ z.im < 0} := by
-  rintro z ⟨h₁, h₂⟩
-  have ho : IsOpen {w : ℂ | -1 < w.im ∧ w.im < 0} :=
-    (isOpen_lt continuous_const continuous_im).inter (isOpen_lt continuous_im continuous_const)
-  have hz : -1 < (conj z - I).im ∧ (conj z - I).im < 0 :=
-    reflection_mapsTo_open (x := z) ⟨h₁, h₂⟩
-  exact ((differentiableAt_conj_conj_iff (x := z) (f := fun w => g (w - I))).mpr
-    ((hd.differentiableAt (ho.mem_nhds hz)).comp (conj z)
-      (differentiableAt_id.sub_const I))).differentiableWithinAt
+  let D := {z : ℂ | -1 < z.im ∧ z.im < 0}
+  have h : MapsTo (fun z : ℂ => z - I) (conj '' D) D :=
+    mapsTo_image_iff.mpr mapsTo_reflection_openStrip
+  simpa only [D, image_image, conj_conj, image_id', Function.comp_def, id_eq] using
+    TauCeti.differentiableOn_conj_conj (hd.comp (differentiableOn_id.sub_const I) h)
 
-/-- Add the reflected conjugate of a bounded strip function with real values on the
-lower edge. The sum realizes conjugate boundary data and is real on the midline. -/
-public theorem exists_reflected_extension {g : ℂ → ℂ} {a : ℝ → ℂ}
+/-- Adding the reflected conjugate of a bounded strip function realizes the prescribed
+sum on the real axis, its conjugate on the lower edge and real values on the midline. -/
+public theorem ContinuousOn.exists_modularStrip_reflected_extension
+    {g : ℂ → ℂ} {a : ℝ → ℂ}
     (hc : ContinuousOn g {z : ℂ | -1 ≤ z.im ∧ z.im ≤ 0})
     (hb : Bornology.IsBounded (g '' {z : ℂ | -1 ≤ z.im ∧ z.im ≤ 0}))
     (hd : DifferentiableOn ℂ g {z : ℂ | -1 < z.im ∧ z.im < 0})
-    (hs : ∀ t : ℝ, g t + g (t - I) = a t)
-    (hr : ∀ t : ℝ, (g (t - I)).im = 0) :
+    (hs : ∀ t : ℝ, g t + conj (g (t - I)) = a t) :
     ∃ f : ℂ → ℂ,
       ContinuousOn f {z : ℂ | -1 ≤ z.im ∧ z.im ≤ 0} ∧
       Bornology.IsBounded (f '' {z : ℂ | -1 ≤ z.im ∧ z.im ≤ 0}) ∧
@@ -72,28 +74,20 @@ public theorem exists_reflected_extension {g : ℂ → ℂ} {a : ℝ → ℂ}
       (∀ t : ℝ, f t = a t) ∧
       (∀ t : ℝ, f (t - I) = conj (a t)) ∧
       (∀ t : ℝ, (f (t - I / 2)).im = 0) := by
-  refine ⟨fun z => g z + conj (g (conj z - I)), ?_, ?_, hd.add (differentiableOn_reflection hd),
+  refine ⟨fun z => g z + conj (g (conj z - I)), ?_, ?_, hd.add hd.modularStrip_reflection,
     ?_, ?_, ?_⟩
   · exact hc.add (continuous_conj.comp_continuousOn
-      (hc.comp (continuous_conj.sub continuous_const).continuousOn reflection_mapsTo))
-  · obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp hb
-    refine isBounded_iff_forall_norm_le.mpr ⟨C + C, ?_⟩
+      (hc.comp (continuous_conj.sub continuous_const).continuousOn mapsTo_reflection_closedStrip))
+  · refine (hb.add (Complex.isometry_conj.lipschitzWith.isBounded_image hb)).subset ?_
     rintro _ ⟨z, hz, rfl⟩
-    refine (norm_add_le _ _).trans (add_le_add (hC _ (mem_image_of_mem g hz)) ?_)
-    rw [norm_conj]
-    exact hC _ (mem_image_of_mem g (reflection_mapsTo hz))
+    exact Set.add_mem_add (mem_image_of_mem g hz)
+      (mem_image_of_mem conj (mem_image_of_mem g (mapsTo_reflection_closedStrip hz)))
   · intro t
-    dsimp only
-    rw [conj_ofReal, conj_eq_iff_im.mpr (hr t), hs]
+    simp only [conj_ofReal, hs t]
   · intro t
-    dsimp only
-    rw [map_sub, conj_ofReal, conj_I, sub_neg_eq_add, add_sub_cancel_right, ← hs, map_add,
-      conj_eq_iff_im.mpr (hr t), add_comm]
+    have h : conj ((t : ℂ) - I) - I = t := by simp
+    simp only [h, ← hs t, map_add, conj_conj, add_comm]
   · intro t
-    dsimp only
     have hfix : conj ((t : ℂ) - I / 2) - I = t - I / 2 := by
-      apply Complex.ext <;> simp only [sub_re, sub_im, conj_re, conj_im, I_re, I_im,
-        div_ofNat_re, div_ofNat_im, ofReal_im] <;> norm_num
-    rw [hfix, add_im, conj_im, add_neg_cancel]
-
-end TauCeti.Modular
+      apply Complex.ext <;> norm_num [map_ofNat]
+    simp only [hfix, add_im, conj_im, add_neg_cancel]
