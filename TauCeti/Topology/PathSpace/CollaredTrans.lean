@@ -26,10 +26,12 @@ and `[5/6, 1]`, and the collared concatenation of two smooth loops based at a po
 periodic map. The collared concatenation of two constant paths is constant
 (`Path.collaredTrans_refl`). On the two halves `t ↦ t / 2` and `t ↦ (1 + t) / 2` of the unit
 interval it runs through `γ₁` and `γ₂` along `t ↦ β (3 t - 1)`
-(`Path.collaredTrans_apply_half_left`, `Path.collaredTrans_apply_half_right`); the same holds for
-every map of the unit interval shaped like it, such as a frame along it
-(`TauCeti.apply_half_left_of_collaredTrans_shape`,
-`TauCeti.apply_half_right_of_collaredTrans_shape`).
+(`Path.collaredTrans_apply_half_left`, `Path.collaredTrans_apply_half_right`). The same holds for
+a map `g` of the unit interval given by these formulas with maps `g₁` and `g₂` of the unit interval
+in place of `γ₁` and `γ₂`, such as a frame along the collared concatenation: on the first half if
+`g t = g₁ (β (6 t - 1))` for `t ≤ 1 / 2` (`TauCeti.apply_half_left_of_collaredTrans_shape`), and on
+the second half if moreover `g t = g₂ (β (6 t - 4))` for `1 / 2 < t` and `g₁ 1 = g₂ 0`
+(`TauCeti.apply_half_right_of_collaredTrans_shape`).
 
 Being a reparametrization, the collared concatenation is joined to the concatenation by the
 straight-line reparametrization homotopy `Path.reparamHomotopy`, which is continuous on the whole
@@ -40,9 +42,10 @@ groupoid of the path space, an identity for constant paths (`Path.collaredTransH
 
 ## Main definitions
 
-* `Path.transReparam f g`: a reparametrization of the unit interval under which the
+* `Path.transReparam f g`: a map of the unit interval to itself under which the
   concatenation of two paths runs through them along `Real.smoothTransition ∘ f` and
-  `Real.smoothTransition ∘ g`.
+  `Real.smoothTransition ∘ g`. It is continuous for continuous `f` and `g` with `1 ≤ f r` for
+  `1 ≤ r` and `g r ≤ 0` for `r ≤ 0`.
 * `Path.collaredTransReparam`: the reparametrization of the unit interval.
 * `Path.collaredTrans γ₁ γ₂`: the collared concatenation of two paths.
 * `Path.collaredTransPath γ₁ γ₂`: the path of paths from the concatenation to the collared
@@ -62,14 +65,15 @@ namespace Path
 
 variable {X : Type*} [TopologicalSpace X] {a b c : X}
 
-/-- The reparametrization of the unit interval that is `t ↦ β (f (3 t)) / 2` on `[0, 1/2]` and
+/-- The map of the unit interval to itself that is `t ↦ β (f (3 t)) / 2` on `[0, 1/2]` and
 `t ↦ (1 + β (g (3 t - 2))) / 2` on `(1/2, 1]`, where `β = Real.smoothTransition`
 (`Path.coe_transReparam_of_le`, `Path.coe_transReparam_of_lt`): the curve concatenation
 `TauCeti.curveConcat` of `r ↦ β (f r) / 2` and `r ↦ (1 + β (g r)) / 2`. Under it the
 concatenation `γ₁.trans γ₂` of two paths runs through `γ₁` along `β ∘ f` and then through `γ₂`
-along `β ∘ g`, each at triple speed. It is continuous and fixes `0` and `1` when `β ∘ f` rests at
-`1` from time `1` on, `β ∘ g` rests at `0` up to time `0`, `β (f 0) = 0` and `β (g 1) = 1`
-(`Path.continuous_transReparam`, `Path.transReparam_zero`, `Path.transReparam_one`). -/
+along `β ∘ g`, each at triple speed. It is continuous when `f` and `g` are continuous, `β ∘ f` rests
+at `1` from time `1` on and `β ∘ g` rests at `0` up to time `0` (`Path.continuous_transReparam`). It
+fixes `0` when `β (f 0) = 0` and `1` when `β (g 1) = 1` (`Path.transReparam_zero`,
+`Path.transReparam_one`). -/
 def transReparam (f g : ℝ → ℝ) (t : unitInterval) : unitInterval :=
   ⟨TauCeti.curveConcat (fun r ↦ Real.smoothTransition (f r) / 2)
     (fun r ↦ (1 + Real.smoothTransition (g r)) / 2) t, by
@@ -251,7 +255,9 @@ The following lemmas are about a map `g` of the unit interval which runs through
 collared concatenation does (`Path.collaredTrans_apply_of_le'`, `Path.collaredTrans_apply_of_lt'`).
 Besides the collared concatenation itself, such maps are for instance frames along it built from
 frames along the two paths. On the two halves `t ↦ t / 2` and `t ↦ (1 + t) / 2` of the unit
-interval, `g` runs through `g₁` and `g₂` along the same reparametrization `t ↦ β (3 t - 1)`. -/
+interval, `g` runs through `g₁` and `g₂` along the same reparametrization `t ↦ β (3 t - 1)`. On the
+second half this needs both formulas and `g₁ 1 = g₂ 0`, since the point `1/2` belongs to the
+first formula. -/
 
 variable {Y : Type*} {g g₁ g₂ : unitInterval → Y}
 
