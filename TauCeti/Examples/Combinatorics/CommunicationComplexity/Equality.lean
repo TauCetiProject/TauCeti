@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.Combinatorics.CommunicationComplexity.Disjointness
 public import TauCeti.Combinatorics.CommunicationComplexity.Equality
 public import TauCeti.Combinatorics.CommunicationComplexity.Rank
+import TauCeti.Order.Partition.Fibre
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -43,6 +44,16 @@ namespace TauCeti.Examples.CommunicationComplexity
 /-- Equality on the three-element set `Fin 3`. -/
 def eqThree (x y : Fin 3) : Bool :=
   decide (x = y)
+
+/-- Equality on `Fin 3` is `true` exactly at equal inputs. -/
+@[simp]
+theorem eqThree_eq_true {x y : Fin 3} : eqThree x y = true ↔ x = y :=
+  decide_eq_true_iff
+
+/-- Equality on `Fin 3` is `false` exactly at distinct inputs. -/
+@[simp]
+theorem eqThree_eq_false {x y : Fin 3} : eqThree x y = false ↔ x ≠ y :=
+  decide_eq_false_iff_not
 
 /-! ### The rank bound for equality on a three-element set -/
 
@@ -102,15 +113,18 @@ example :
 off-diagonal pairs: the pairs `(x, y)` and `(x', y')` lie in one part when `x = x'` and the two
 pairs are both diagonal or both off-diagonal. -/
 def eqThreePartition : Finpartition (univ : Finset (Fin 3 × Fin 3)) :=
-  let g : Fin 3 × Fin 3 → Fin 3 × Bool := fun q => (q.1, eqThree q.1 q.2)
-  let _ : DecidableRel (Setoid.ker g) := fun a b => decEq (g a) (g b)
-  Finpartition.ofSetoid (Setoid.ker g)
+  fibrePartition fun q : Fin 3 × Fin 3 => (q.1, eqThree q.1 q.2)
 
 /-- The parts of `eqThreePartition`. -/
 theorem parts_eqThreePartition : eqThreePartition.parts =
     {({0} : Finset (Fin 3)) ×ˢ {0}, ({1} : Finset (Fin 3)) ×ˢ {1}, ({2} : Finset (Fin 3)) ×ˢ {2},
       ({0} : Finset (Fin 3)) ×ˢ {1, 2}, ({1} : Finset (Fin 3)) ×ˢ {0, 2},
       ({2} : Finset (Fin 3)) ×ˢ {0, 1}} := by
+  have h : eqThreePartition.parts = univ.image fun a : Fin 3 × Fin 3 =>
+      ({b | (b.1, eqThree b.1 b.2) = (a.1, eqThree a.1 a.2)} : Finset _) := by
+    ext B
+    simp [eqThreePartition]
+  rw [h]
   decide
 
 /-- The parts of `eqThreePartition` are monochromatic rectangles of equality on `Fin 3`. -/
@@ -118,12 +132,8 @@ theorem isMonoRectangle_of_mem_parts_eqThreePartition {R : Finset (Fin 3 × Fin 
     (hR : R ∈ eqThreePartition.parts) : IsMonoRectangle eqThree R := by
   simp only [parts_eqThreePartition, mem_insert, mem_singleton] at hR
   rcases hR with rfl | rfl | rfl | rfl | rfl | rfl
-  exacts [isMonoRectangle_product_iff.2 ⟨true, by decide⟩,
-    isMonoRectangle_product_iff.2 ⟨true, by decide⟩,
-    isMonoRectangle_product_iff.2 ⟨true, by decide⟩,
-    isMonoRectangle_product_iff.2 ⟨false, by decide⟩,
-    isMonoRectangle_product_iff.2 ⟨false, by decide⟩,
-    isMonoRectangle_product_iff.2 ⟨false, by decide⟩]
+  iterate 3 rw [singleton_product_singleton]; exact isMonoRectangle_singleton _ _
+  all_goals exact isMonoRectangle_product_iff.2 ⟨false, by decide⟩
 
 /-- The partition number of equality on `Fin 3` is `6`: the rank bound over `ℝ` is attained by
 `eqThreePartition`. -/

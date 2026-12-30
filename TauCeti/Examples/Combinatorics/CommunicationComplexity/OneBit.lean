@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.CommunicationComplexity.Discrepancy
 public import TauCeti.Combinatorics.CommunicationComplexity.FoolingSet
 public import TauCeti.Combinatorics.CommunicationComplexity.InnerProduct.Rank
+import TauCeti.Order.Partition.Fibre
 
 /-!
 # Examples of communication complexity with one-bit inputs
@@ -69,15 +70,18 @@ def andProtocol : Protocol Bool Bool Bool :=
   alice id (leaf false) (bob id (leaf false) (leaf true))
 
 /-- The protocol `andProtocol` computes `x && y`. -/
+@[simp]
 theorem eval_andProtocol (x y : Bool) : andProtocol.eval x y = (x && y) := by
   cases x <;> cases y <;> simp [andProtocol]
 
 /-- The protocol `andProtocol` has depth `2`. -/
+@[simp]
 theorem depth_andProtocol : andProtocol.depth = 2 := by
   simp [andProtocol]
 
 /-- The transcript of `andProtocol` is `[false]` when Alice holds `false` and `[true, y]` when
 she holds `true`. -/
+@[simp]
 theorem transcript_andProtocol (x y : Bool) :
     andProtocol.transcript x y = if x then [true, y] else [false] := by
   cases x <;> cases y <;> simp [andProtocol]
@@ -102,18 +106,20 @@ example : ({q : Bool × Bool | andProtocol.transcript q.1 q.2 = [true, true]} :
   simp only [transcript_andProtocol]
   decide
 
-/-- The partition of `Bool × Bool` by the transcripts of `andProtocol`, whose transcript at
-`(x, y)` is `[true, y]` for `x = true` and `[false]` for `x = false`. -/
+/-- The partition of `Bool × Bool` into the fibres of the transcript of `andProtocol`. -/
 def andPartition : Finpartition (univ : Finset (Bool × Bool)) :=
-  let t : Bool × Bool → List Bool := fun q => if q.1 then [true, q.2] else [false]
-  let _ : DecidableRel (Setoid.ker t) := fun a b => decEq (t a) (t b)
-  Finpartition.ofSetoid (Setoid.ker t)
+  fibrePartition fun q : Bool × Bool => andProtocol.transcript q.1 q.2
 
 /-- The parts of `andPartition` are the three rectangles `{false} × Bool`, `{true} × {false}` and
 `{true} × {true}`. -/
 theorem parts_andPartition : andPartition.parts =
     {({false} : Finset Bool) ×ˢ univ, ({true} : Finset Bool) ×ˢ {false},
       ({true} : Finset Bool) ×ˢ {true}} := by
+  have h : andPartition.parts = univ.image fun a : Bool × Bool =>
+      ({b | andProtocol.transcript b.1 b.2 = andProtocol.transcript a.1 a.2} : Finset _) := by
+    ext B
+    simp [andPartition]
+  simp only [h, transcript_andProtocol]
   decide
 
 /-- The parts of `andPartition` are monochromatic rectangles of `x && y`. -/
@@ -121,9 +127,8 @@ theorem isMonoRectangle_of_mem_parts_andPartition {R : Finset (Bool × Bool)}
     (hR : R ∈ andPartition.parts) : IsMonoRectangle (fun x y => x && y) R := by
   simp only [parts_andPartition, mem_insert, mem_singleton] at hR
   rcases hR with rfl | rfl | rfl
-  exacts [isMonoRectangle_product_iff.2 ⟨false, by decide⟩,
-    isMonoRectangle_product_iff.2 ⟨false, by decide⟩,
-    isMonoRectangle_product_iff.2 ⟨true, by decide⟩]
+  · exact isMonoRectangle_product_iff.2 ⟨false, by decide⟩
+  all_goals rw [singleton_product_singleton]; exact isMonoRectangle_singleton _ _
 
 /-! ### Lower bounds for `x && y` -/
 
@@ -148,16 +153,18 @@ theorem partitionNumber_and : partitionNumber (fun x y : Bool => x && y) = 3 := 
   · exact card_add_one_le_partitionNumber_of_isFoolingSet isFoolingSet_and ⟨true, true, rfl⟩
 
 /-- The communication complexity of `x && y` is `2`. -/
-theorem commComplexity_and : commComplexity (fun x y : Bool => x && y) = 2 := by
-  refine le_antisymm ((commComplexity_le_depth andProtocol eval_andProtocol).trans_eq
-    depth_andProtocol) ?_
-  have h := partitionNumber_le_two_pow_commComplexity fun x y : Bool => x && y
-  rw [partitionNumber_and] at h
-  exact (Nat.pow_lt_pow_iff_right Nat.one_lt_two).1 (show 2 ^ 1 < _ by omega)
+theorem commComplexity_and : commComplexity (fun x y : Bool => x && y) = 2 :=
+  commComplexity_eq_add_one_of_isFoolingSet (n := 1) (by decide) isFoolingSet_and (by decide)
+    ⟨true, true, rfl⟩
+
+/-- The depth of `andProtocol` bounds the communication complexity of `x && y` from above. -/
+example : commComplexity (fun x y : Bool => x && y) ≤ andProtocol.depth :=
+  commComplexity_le_depth andProtocol eval_andProtocol
 
 /-! ### `x && y` as the inner product of `1`-bit strings -/
 
 /-- The inner product of two `1`-bit strings is the `and` of their bits. -/
+@[simp]
 theorem innerProduct_one (x y : Fin 1 → Bool) : innerProduct 1 x y = (x 0 && y 0) := by
   rw [← boolSign_inj, boolSign_innerProduct, Fin.prod_univ_one]
 
