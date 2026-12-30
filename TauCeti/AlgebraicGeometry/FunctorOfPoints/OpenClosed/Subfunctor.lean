@@ -61,13 +61,13 @@ public section
 
 open CategoryTheory Opposite
 
-universe u
+universe u w
 
 namespace TauCeti.FunctorOfPoints
 
 open _root_.CommAlgCat Subfunctor TauCeti.CommAlgCat
 
-variable {R : Type u} [CommRing R] {F F' : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
+variable {R : Type u} [CommRing R] {F F' : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type w}
 
 /-! ### The predicates -/
 
@@ -101,7 +101,7 @@ theorem isClosedSubfunctor_iff (G : Subfunctor F) :
   Iff.rfl
 
 /-- A subfunctor is open iff its pullback to every point `h_A ⟶ F` is an affine open `D(I)`. -/
-theorem isOpenSubfunctor_iff_preimage (G : Subfunctor F) :
+theorem isOpenSubfunctor_iff_preimage {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} (G : Subfunctor F) :
     IsOpenSubfunctor G ↔ ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))),
       ∃ I : Ideal A, G.preimage (yonedaEquiv.symm x) = openSubfunctor A I := by
   refine forall₂_congr fun A x ↦ exists_congr fun I ↦ ?_
@@ -112,7 +112,7 @@ theorem isOpenSubfunctor_iff_preimage (G : Subfunctor F) :
 
 /-- A subfunctor is closed iff its pullback to every point `h_A ⟶ F` is an affine closed
 `V(I)`. -/
-theorem isClosedSubfunctor_iff_preimage (G : Subfunctor F) :
+theorem isClosedSubfunctor_iff_preimage {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} (G : Subfunctor F) :
     IsClosedSubfunctor G ↔ ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))),
       ∃ I : Ideal A, G.preimage (yonedaEquiv.symm x) = closedSubfunctor A I := by
   refine forall₂_congr fun A x ↦ exists_congr fun I ↦ ?_
