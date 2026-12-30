@@ -479,26 +479,15 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
   have hM {Ψ} : Ψ ∈ M ↔ ∃ Φ, (Φ, matrixReading ℂ ℂ σ (.refl b) Ψ) ∈ sameSectionPairs
       (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r' := by
     simp [M]
-  have hpair {Φ Ψ} (hp : (Φ, Ψ) ∈ sameSectionPairs
-      (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r') :
-      ∃ f : LocallyConstant.compactlySupported ℂ
-          (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ,
-        Φ = matrixReading ℂ ℂ (.refl a) σ f ∧
-        (∀ x, matrixReading ℂ ℂ (.refl a) σ f x ≠ 0 →
-          xᵀ ∈ unimodularFrames _ (b ⊕ a) a) ∧
-        T Ψ = W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
-          S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθ μ v f := by
-    obtain ⟨hl, hc, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
-    obtain ⟨f, rfl⟩ := exists_eq_matrixReading ℂ (.refl a) σ hl hc
-    exact ⟨f, rfl, hs, (hT _ _ hp).trans (hΛf f hs)⟩
   refine ⟨M, T ∘ₗ matrixReading ℂ ℂ σ (.refl b), ⟨fun hΨ y hy ↦ ?_, fun hΨ ↦ ?_, fun hΨ _ _ ↦ ?_,
     fun hΨ g hg x ↦ ?_⟩, fun f f' hm ↦ ?_⟩
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
     obtain ⟨-, -, -, -, -, hs', -⟩ := mem_sameSectionPairs_iff.mp hp
     exact mem_unimodularFrames_of_matrixReading σ (.refl b) hs' hy
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
-    obtain ⟨f, rfl, hs, hf⟩ := hpair hp
-    rw [LinearMap.comp_apply, hf]
+    obtain ⟨hl, hc, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
+    obtain ⟨f, rfl⟩ := exists_eq_matrixReading ℂ (.refl a) σ hl hc
+    rw [LinearMap.comp_apply, hT _ _ hp, hΛf f hs]
     exact W.isAutomorphicFunction_thetaLarge h₄ h₇ _ _ _ hθ μ h.nonempty hv fun x hx ↦
       mem_unimodularFrames_iff.mp <|
         transpose_mem_unimodularFrames_of_matrixReading (.refl a) σ hs hx
@@ -506,7 +495,8 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
     rw [hM, matrixReading_compactlySupportedRep_left]
     exact ⟨_, sameSectionPairs.translate_mem hp _⟩
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
-    obtain ⟨f, rfl, -⟩ := hpair hp
+    obtain ⟨hl, hc, -⟩ := mem_sameSectionPairs_iff.mp hp
+    obtain ⟨f, rfl⟩ := exists_eq_matrixReading ℂ (.refl a) σ hl hc
     rw [LinearMap.comp_apply, LinearMap.comp_apply]
     exact W.apply_matrixReading_compactlySupportedRep h₄ h₇ hθ v h.hasWeightTamePart
       h.apply_principal h.conjPlace_notMem σ hT hΛf hp hg x
