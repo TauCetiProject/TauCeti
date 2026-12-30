@@ -15,6 +15,8 @@ compare the pullbacks `K.comap (f^[n])` and `K.comap (e.symm^[n])` along iterate
 
 * `MeasurableSpace.comap_iterate_add_comap_symm_iterate`: pulling `K.comap (e.symm^[m])` back
   along `e^[m + j]` gives `K.comap (e^[j])`.
+* `MeasurableSpace.iInf_comap_iterate_le`: the tail σ-algebra `⨅ n, K.comap (f^[n])` lies below
+  `K`.
 * `MeasurableSpace.antitone_comap_iterate`, `MeasurableSpace.monotone_comap_symm_iterate`: when
   `K.comap e ≤ K`, the pullbacks `K.comap (e^[n])` decrease and `K.comap (e.symm^[n])` increase.
 * `MeasurableSpace.comap_comap_symm_iterate_le`,
@@ -38,6 +40,11 @@ theorem comap_iterate_add_comap_symm_iterate (e : X ≃ X) (K : MeasurableSpace 
   funext x
   simp only [Function.comp_apply, Function.iterate_add_apply]
   exact e.left_inv.iterate m _
+
+/-- The tail σ-algebra `⨅ n, K.comap (f^[n])` of any map `f` lies below `K`, since its `n = 0`
+term is `K` itself. -/
+theorem iInf_comap_iterate_le (f : X → X) : ⨅ n : ℕ, K.comap (f^[n]) ≤ K :=
+  (iInf_le _ 0).trans_eq (by rw [Function.iterate_zero, MeasurableSpace.comap_id])
 
 /-- If pulling back along `f` maps `K` into itself, the pullbacks `K.comap (f^[n])` decrease. -/
 theorem antitone_comap_iterate {f : X → X} (h : K.comap f ≤ K) :
