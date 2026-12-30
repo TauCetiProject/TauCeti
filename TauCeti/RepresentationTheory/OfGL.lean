@@ -46,8 +46,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 * `TauCeti.leftMulRepresentation u`: the representation on `∏_x M_n(A)` by left multiplication by
   `(u_x(g))_x`, for a family of homomorphisms `u_x : Γ →* GL_n(A)`.
 * `Representation.ofGL_comp`: `Representation.ofGL` commutes with precomposition.
-* `Representation.Equiv.exists_conj_ofGL`: an equivalence between `Representation.ofGL ρ₀` and
-  `Representation.ofGL ρ₁` yields a conjugating matrix `Q : GL n A`.
+* `Representation.Equiv.exists_conj_ofGL`: over a commutative semiring, an equivalence between
+  `Representation.ofGL ρ₀` and `Representation.ofGL ρ₁` yields a conjugating matrix `Q : GL n A`.
 * `TauCeti.adRepresentation ρ`: the adjoint representation `g ↦ (X ↦ ρ(g) X ρ(g)⁻¹)` of a
   homomorphism `ρ : Γ →* GL_n(A)` on `n × n` matrices, which preserves traces
   (`TauCeti.trace_adRepresentation`). A matrix is fixed by `g` exactly when it commutes with
@@ -147,21 +147,23 @@ theorem isIntertwiningMap_ofGL_comp_mulVecLin_iff {G H K m : Type*} [Monoid G] [
     refine ⟨fun g v ↦ ?_⟩
     simpa [ofGL_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using congrArg (· *ᵥ v) (h g)
 
-/-- An equivalence between two `Representation.ofGL` representations over a commutative ring yields
-a conjugating matrix `Q : GL n R` with `ρ₀ g = Q * ρ₁ g * Q⁻¹` for all `g`. -/
-theorem Equiv.exists_conj_ofGL {R : Type*} [CommRing R] {ρ₀ ρ₁ : Γ →* GL n R}
+/-- An equivalence between two `Representation.ofGL` representations over a commutative semiring
+yields a conjugating matrix `Q : GL n R` with `ρ₀ g = Q * ρ₁ g * Q⁻¹` for all `g`. -/
+theorem Equiv.exists_conj_ofGL {R : Type*} [CommSemiring R] {ρ₀ ρ₁ : Γ →* GL n R}
     (e : Representation.Equiv (ofGL ρ₀) (ofGL ρ₁)) :
     ∃ Q : GL n R, ∀ g : Γ, ρ₀ g = Q * ρ₁ g * Q⁻¹ := by
-  -- the linear equivalence `e`, read as a matrix, conjugates `ρ₀` into `ρ₁`
-  obtain ⟨P, hP⟩ : ∃ P : GL n R, ∀ g : Γ, ρ₁ g = P * ρ₀ g * P⁻¹ := by
-    refine ⟨Matrix.GeneralLinearGroup.toLin.symm
-      (LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv), fun g ↦ ?_⟩
-    rw [eq_mul_inv_iff_mul_eq]
-    apply Matrix.GeneralLinearGroup.toLin.injective
-    refine Units.ext (LinearMap.ext fun v ↦ ?_)
-    simpa using
-      (IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g v).symm
-  exact ⟨P⁻¹, fun g ↦ by simp [hP g, mul_assoc]⟩
+  let Q := TauCeti.matrixLinearEquiv.symm e.symm.toLinearEquiv
+  have hQ (v : n → R) : e.symm v = Q.val *ᵥ v :=
+    (DFunLike.congr_fun (MulEquiv.apply_symm_apply TauCeti.matrixLinearEquiv
+      e.symm.toLinearEquiv) v).symm.trans (TauCeti.matrixGeneralLinearEquiv_apply Q v)
+  refine ⟨Q, fun g ↦ ?_⟩
+  rw [eq_mul_inv_iff_mul_eq]
+  apply Units.ext
+  apply Matrix.mulVecLin_injective
+  refine LinearMap.ext fun v ↦ ?_
+  simpa only [Units.val_mul, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, ← hQ,
+    ofGL_apply, Matrix.toLin'_apply', Equiv.coe_toIntertwiningMap] using
+    (IntertwiningMap.isIntertwining _ _ e.symm.toIntertwiningMap g v).symm
 
 end Representation
 
