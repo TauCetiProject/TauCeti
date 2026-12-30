@@ -17,9 +17,7 @@ import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Analysis.Calculus.RealCharts
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
-import TauCeti.Analysis.SpecialFunctions.Exp.Image
 
 /-!
 # Elementary Gaussian bounds and derivatives
@@ -44,9 +42,6 @@ derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
 * `TauCeti.abs_pow_mul_exp_neg_pi_mul_sq_le`: an exponential majorant for a monomial times the
   standard Gaussian.
 * `TauCeti.exp_mul_sq_mul_exp_neg_mul_sq`: the cancellation `exp (c y²) exp (-c y²) = 1`.
-* `TauCeti.exp_neg_sq_div_lt_exp_neg_sq_div_iff`, `TauCeti.image_exp_neg_sq_div_Ioi`: the Gaussian
-  `exp (-x² / c)` with `c > 0` is strictly decreasing in `|x|`, and maps `(a, ∞)` onto
-  `(0, exp (-a² / c))` for `a ≥ 0`.
 * `TauCeti.exp_neg_mul_sq_sub_mul_le`: uniform completing-the-square bound for
   `exp (-b u² - c u)` when `0 < b`.
 * `TauCeti.mul_exp_neg_mul_sq_mul_le_exp_neg_mul_sub_sq_sub`: moving inward from radius `r`, the
@@ -178,18 +173,6 @@ theorem abs_pow_mul_exp_neg_pi_mul_sq_le (j : ℕ) (x : ℝ) :
 theorem exp_mul_sq_mul_exp_neg_mul_sq (c y : ℝ) :
     Real.exp (c * y ^ 2) * Real.exp (-c * y ^ 2) = 1 := by
   rw [← Real.exp_add]; simp
-
-/-- For `0 < c` the Gaussian `x ↦ exp (-x² / c)` is strictly decreasing in `|x|`. -/
-theorem exp_neg_sq_div_lt_exp_neg_sq_div_iff {c : ℝ} (hc : 0 < c) {x y : ℝ} :
-    Real.exp (-(x ^ 2) / c) < Real.exp (-(y ^ 2) / c) ↔ |y| < |x| := by
-  rw [Real.exp_lt_exp, div_lt_div_iff_of_pos_right hc, neg_lt_neg_iff, sq_lt_sq]
-
-/-- For `0 < c` and `0 ≤ a` the Gaussian `x ↦ exp (-x² / c)` maps the ray `(a, ∞)` onto the interval
-`(0, exp (-a² / c))`. -/
-theorem image_exp_neg_sq_div_Ioi {c : ℝ} (hc : 0 < c) {a : ℝ} (ha : 0 ≤ a) :
-    (fun x : ℝ ↦ Real.exp (-(x ^ 2) / c)) '' Set.Ioi a = Set.Ioo 0 (Real.exp (-(a ^ 2) / c)) := by
-  simp_rw [neg_div]
-  rw [← Real.image_exp_neg_Ioi, ← image_sq_div_const_Ioi hc ha, Set.image_image]
 
 /-- For `0 < b`, `exp (-b u² - c u) ≤ exp (c² / (2 b)) * exp (-(b / 2) u²)` uniformly in
 `c u : ℝ`. -/

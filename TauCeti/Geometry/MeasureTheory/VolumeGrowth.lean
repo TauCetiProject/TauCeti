@@ -390,7 +390,6 @@ theorem hasBoundedAreaRatios_iff :
 
 /-- A single measure, as a constant family, has bounded area ratios when one finite constant bounds
 the area ratios at all centres and radii. -/
-@[simp]
 theorem hasBoundedAreaRatios_const_iff [Nonempty ι] {μ : Measure X} :
     HasBoundedAreaRatios (fun _ : ι ↦ μ) k ↔
       ∃ Λ : ℝ≥0, ∀ y R, μ (ball y R) ≤ Λ * ENNReal.ofReal R ^ k := by

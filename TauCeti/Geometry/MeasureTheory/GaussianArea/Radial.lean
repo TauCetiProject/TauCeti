@@ -7,12 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Geometry.MeasureTheory.GaussianArea.Basic
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Function.JacobianOneDim
-import Mathlib.MeasureTheory.Integral.Layercake
-import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Analysis.Calculus.RealCharts
+import TauCeti.MeasureTheory.Integral.LayerCake.Exp
 
 /-!
 # The radial form of the Gaussian area
@@ -51,45 +48,31 @@ namespace MeasureTheory.Measure
 variable {X Y : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [PseudoMetricSpace Y]
   [MeasurableSpace Y]
 
-/-- The level sets of the Gaussian weight are the balls about its centre: the substitution
-`s = exp (-ρ² / (4t))` turns the integral of their masses over the levels `s > 0` into an integral
+/-- The sublevel sets of `x ↦ d(x, y)² / (4t)` are the balls about `y`: the substitution
+`s = ρ² / (4t)` turns the integral of their masses against the density `exp (-s)` into an integral
 over the radii `ρ > 0`. -/
-private lemma lintegral_measure_lt_exp_neg_sq_div (μ : Measure X) (y : X) {t : ℝ} (ht : 0 < t) :
-    ∫⁻ s in Ioi 0, μ {x | s < exp (-(dist x y ^ 2) / (4 * t))} =
+private lemma setLIntegral_exp_neg_mul_measure_dist_sq_div_lt (μ : Measure X) (y : X) {t : ℝ}
+    (ht : 0 < t) :
+    ∫⁻ s in Ioi 0, ENNReal.ofReal (1 * exp (-(1 * s))) * μ {x | dist x y ^ 2 / (4 * t) < s} =
       ∫⁻ ρ in Ioi 0, μ (ball y ρ) * ENNReal.ofReal (ρ / (2 * t) * exp (-(ρ ^ 2) / (4 * t))) := by
   have h4t : 0 < 4 * t := by positivity
-  have hderiv (ρ : ℝ) (_ : ρ ∈ Ioi (0 : ℝ)) :
-      HasDerivWithinAt (fun ρ : ℝ ↦ exp (-(ρ ^ 2) / (4 * t)))
-        (-(ρ / (2 * t) * exp (-(ρ ^ 2) / (4 * t)))) (Ioi 0) ρ := by
-    convert ((hasDerivAt_pow 2 ρ).fun_neg.div_const (4 * t)).exp.hasDerivWithinAt using 1
+  have himage : (fun ρ : ℝ ↦ ρ ^ 2 / (4 * t)) '' Ioi 0 = Ioi 0 := by
+    simpa using TauCeti.image_sq_div_const_Ioi h4t le_rfl
+  rw [← himage, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi
+    (fun ρ _ ↦ (TauCeti.hasDerivAt_sq_div_const (4 * t) ρ).hasDerivWithinAt)
+    (TauCeti.injOn_sq_div_const_Ioi h4t.ne'), himage]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ ?_
+  have hball : {x | dist x y ^ 2 / (4 * t) < ρ ^ 2 / (4 * t)} = ball y ρ := by
+    ext x
+    rw [mem_ofPred_eq, div_lt_div_iff_of_pos_right h4t, sq_lt_sq₀ dist_nonneg hρ.le, mem_ball]
+  have hweight : |2 * ρ / (4 * t)| * (1 * exp (-(1 * (ρ ^ 2 / (4 * t))))) =
+      ρ / (2 * t) * exp (-(ρ ^ 2) / (4 * t)) := by
+    rw [abs_of_pos (by positivity), one_mul, one_mul, neg_div]
+    congr 1
     field_simp
     ring
-  have hinj : InjOn (fun ρ : ℝ ↦ exp (-(ρ ^ 2) / (4 * t))) (Ioi 0) :=
-    StrictAntiOn.injOn fun a (ha : 0 < a) b (hb : 0 < b) hab ↦
-      (TauCeti.exp_neg_sq_div_lt_exp_neg_sq_div_iff h4t).2 (by rwa [abs_of_pos ha, abs_of_pos hb])
-  have himage : (fun ρ : ℝ ↦ exp (-(ρ ^ 2) / (4 * t))) '' Ioi 0 = Ioo 0 1 := by
-    simpa using TauCeti.image_exp_neg_sq_div_Ioi h4t le_rfl
-  -- The weight is at most `1`, so only the levels in `(0, 1)` contribute.
-  have hzero : ∫⁻ s in Ici 1, μ {x | s < exp (-(dist x y ^ 2) / (4 * t))} = 0 := by
-    rw [setLIntegral_congr_fun (g := fun _ ↦ 0) measurableSet_Ici fun s (hs : 1 ≤ s) ↦ ?_,
-      lintegral_zero]
-    have hempty : {x | s < exp (-(dist x y ^ 2) / (4 * t))} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun x hx ↦ (hs.trans_lt hx).not_ge <| exp_le_one_iff.2 <|
-        div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg _)) (by positivity)
-    simp only [hempty, measure_empty]
-  have hdisj : Disjoint (Ioo (0 : ℝ) 1) (Ici 1) := Set.disjoint_left.2 fun _ hs ↦ hs.2.not_ge
-  have hlevel : ∫⁻ s in Ioi 0, μ {x | s < exp (-(dist x y ^ 2) / (4 * t))} =
-      ∫⁻ s in Ioo 0 1, μ {x | s < exp (-(dist x y ^ 2) / (4 * t))} := by
-    rw [← Ioo_union_Ici_eq_Ioi zero_lt_one, lintegral_union measurableSet_Ici hdisj, hzero,
-      add_zero]
-  rw [hlevel, ← himage, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi hderiv hinj]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ ?_
-  have hball : {x | exp (-(ρ ^ 2) / (4 * t)) < exp (-(dist x y ^ 2) / (4 * t))} = ball y ρ :=
-    Set.ext fun x ↦ (TauCeti.exp_neg_sq_div_lt_exp_neg_sq_div_iff h4t).trans <| by
-      rw [abs_of_nonneg dist_nonneg, abs_of_pos hρ, mem_ball]
-  have hweight : 0 < ρ / (2 * t) * exp (-(ρ ^ 2) / (4 * t)) := by positivity
-  simp only [hball, abs_neg, abs_of_pos hweight]
-  exact mul_comm _ _
+  simp only [hball]
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _), hweight, mul_comm]
 
 /-- **The radial form of the Gaussian area.** For `t > 0` the Gaussian area of `μ` about `y` is the
 integral of the masses of the balls about `y` against the density
@@ -98,9 +81,11 @@ theorem gaussianArea_eq_lintegral_measure_ball [OpensMeasurableSpace X] (μ : Me
     (y : X) {t : ℝ} (ht : 0 < t) :
     μ.gaussianArea k y t = ENNReal.ofReal ((4 * π * t) ^ (-(k : ℝ) / 2)) *
       ∫⁻ ρ in Ioi 0, μ (ball y ρ) * ENNReal.ofReal (ρ / (2 * t) * exp (-(ρ ^ 2) / (4 * t))) := by
-  have hcont : Continuous fun x : X ↦ exp (-(dist x y ^ 2) / (4 * t)) := by fun_prop
-  rw [gaussianArea_def, lintegral_eq_lintegral_meas_lt μ (.of_forall fun _ ↦ (exp_pos _).le)
-    hcont.measurable.aemeasurable, lintegral_measure_lt_exp_neg_sq_div μ y ht]
+  have hcont : Continuous fun x : X ↦ dist x y ^ 2 / (4 * t) := by fun_prop
+  rw [gaussianArea_def, ← setLIntegral_exp_neg_mul_measure_dist_sq_div_lt μ y ht,
+    ← μ.lintegral_exp_neg_mul_eq_setLIntegral_measure_lt (.of_forall fun x ↦ by positivity)
+      hcont.measurable.aemeasurable one_pos]
+  simp_rw [one_mul, neg_div]
 
 /-- The upper bound in the radial form of the Gaussian area holds without any relation between the
 measurable sets and the topology. -/
@@ -108,10 +93,31 @@ theorem gaussianArea_le_lintegral_measure_ball (μ : Measure X) (k : ℕ) (y : X
     (ht : 0 < t) :
     μ.gaussianArea k y t ≤ ENNReal.ofReal ((4 * π * t) ^ (-(k : ℝ) / 2)) *
       ∫⁻ ρ in Ioi 0, μ (ball y ρ) * ENNReal.ofReal (ρ / (2 * t) * exp (-(ρ ^ 2) / (4 * t))) := by
-  rw [gaussianArea_def, ← lintegral_measure_lt_exp_neg_sq_div μ y ht]
+  rw [gaussianArea_def, ← setLIntegral_exp_neg_mul_measure_dist_sq_div_lt μ y ht]
   gcongr
-  simpa using TauCeti.lintegral_ofReal_rpow_le_lintegral_meas_lt_mul (ν := μ)
-    (.of_forall fun x ↦ (exp_pos (-(dist x y ^ 2) / (4 * t))).le) one_pos
+  -- Replace the weight by a measurable minorant `g` with the same integral; where `g ≠ 0` it is
+  -- `exp (-h)` with `h = -log g ≥ d(x, y)² / (4t)`, and the layer-cake formula applies to `h`.
+  obtain ⟨g, hg, hgf, hint⟩ := exists_measurable_le_lintegral_eq μ
+    fun x ↦ ENNReal.ofReal (exp (-(dist x y ^ 2) / (4 * t)))
+  have hS : MeasurableSet (Function.support g) := measurableSet_support hg
+  have htop (x : X) : g x ≠ ∞ := ((hgf x).trans_lt ENNReal.ofReal_lt_top).ne
+  have hpos (x : X) (hx : x ∈ Function.support g) : 0 < (g x).toReal :=
+    ENNReal.toReal_pos hx (htop x)
+  have hle (x : X) (hx : x ∈ Function.support g) :
+      dist x y ^ 2 / (4 * t) ≤ -log (g x).toReal := by
+    rw [le_neg, log_le_iff_le_exp (hpos x hx), ← neg_div]
+    exact ENNReal.toReal_le_of_le_ofReal (exp_pos _).le (hgf x)
+  have hgexp : EqOn g (fun x ↦ ENNReal.ofReal (exp (-(1 * -log (g x).toReal))))
+      (Function.support g) := fun x hx ↦ by
+    simp only [one_mul, neg_neg, exp_log (hpos x hx), ENNReal.ofReal_toReal (htop x)]
+  have hmeas : Measurable fun x ↦ -log (g x).toReal := by fun_prop
+  rw [hint, ← setLIntegral_eq_of_support_subset subset_rfl, setLIntegral_congr_fun hS hgexp,
+    (μ.restrict _).lintegral_exp_neg_mul_eq_setLIntegral_measure_lt
+      (ae_restrict_of_forall_mem hS fun x hx ↦ le_trans (by positivity) (hle x hx))
+      hmeas.aemeasurable one_pos]
+  refine lintegral_mono fun s ↦ mul_le_mul_right ?_ _
+  rw [restrict_apply (measurableSet_lt hmeas measurable_const)]
+  exact measure_mono fun x hx ↦ (hle x hx.2).trans_lt hx.1
 
 /-- **Comparison of Gaussian areas.** If the ball of each radius `R > 0` about `x` has at most `c`
 times the `ν`-mass of the ball of radius `R` about `y`, then the Gaussian areas about `x` are at
