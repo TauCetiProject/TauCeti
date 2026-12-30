@@ -217,9 +217,8 @@ private theorem eNorm_firstVariation_immersionMeasure_le
   rw [lintegral_const_mul _ (show Measurable fun x ↦ ‖Hf x‖ₑ * ‖X (f x)‖ₑ from hH.mul hXf),
     ← Nat.cast_mul, Real.eNorm_natCast]
   gcongr
-  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x ↦ ?_)
-  simp only [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal (norm_inner_le_norm _ _)
+  exact (eNorm_integral_le_lintegral_eNorm _).trans
+    (lintegral_mono fun x ↦ eNorm_inner_le_eNorm _ _)
 
 variable [IsManifold J ∞ N] [T2Space N]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Minimal
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten.Sphere
 
@@ -71,10 +72,7 @@ theorem immersionSecondFundamentalFormAt_unitSphereMap (L : E →ₗᵢ[ℝ] F) 
       rw [← L.coe_unitSphereMap_apply, real_inner_comm, hb]
       exact inner_coe_mvfderiv_subtypeVal_sphere _ _
     set e' : E := e - ⟪(x : E), e⟫_ℝ • (x : E) with he'
-    have h1 : ⟪(x : E), e'⟫_ℝ = 0 := by
-      rw [he', inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
-        norm_eq_of_mem_sphere]
-      ring
+    have h1 : ⟪(x : E), e'⟫_ℝ = 0 := inner_sub_inner_smul_self_eq_zero (norm_eq_of_mem_sphere x) e
     have h2 : ⟪b, L e'⟫_ℝ = 0 := by
       rw [← mvfderiv_subtypeVal_sphereTangentProj_of_inner_eq_zero (n := n) h1,
         ← mvfderiv_coe_comp_unitSphereMap, mvfderiv_comp x
@@ -84,7 +82,7 @@ theorem immersionSecondFundamentalFormAt_unitSphereMap (L : E →ₗᵢ[ℝ] F) 
     have h3 : L e = L e' + ⟪(x : E), e⟫_ℝ • L x := by
       rw [← map_smul, ← map_add, he', sub_add_cancel]
     rw [h3, inner_add_right, h2, real_inner_smul_right, hx, mul_zero, add_zero]
-  -- It is orthogonal to the constant normal fields, by the Weingarten equation.
+  -- It is orthogonal to every constant normal field, by the Weingarten equation.
   have hN {u : F} (hu : ∀ e, ⟪L e, u⟫_ℝ = 0) : ⟪b, u⟫_ℝ = 0 := by
     have h := inner_mvfderiv_immersionSecondFundamentalFormAt_sphere
       (L.isImmersion_unitSphereMap (m := n) (n := N)).contMDiff.contMDiffAt
@@ -96,16 +94,10 @@ theorem immersionSecondFundamentalFormAt_unitSphereMap (L : E →ₗᵢ[ℝ] F) 
       rw [mvfderiv_const]
       exact zero_apply v
     rwa [h0, inner_zero_left, neg_zero] at h
-  -- The two families span `F`.
-  have hb0 : b = 0 := by
-    obtain ⟨p, ⟨e, rfl⟩, q, hq, hpq⟩ :=
-      (LinearMap.range L.toLinearMap).exists_add_mem_mem_orthogonal b
-    rw [← inner_self_eq_zero (𝕜 := ℝ)]
-    nth_rw 2 [hpq]
-    rw [inner_add_right, LinearIsometry.coe_toLinearMap, hL,
-      hN fun e ↦ (Submodule.mem_orthogonal _ _).1 hq _ (LinearMap.mem_range_self _ e), add_zero]
-  have hB0 : B = 0 := by
-    rw [← inner_self_eq_zero (𝕜 := ℝ), inner_tangentSpace_sphere, ← hb, hb0, inner_zero_left]
+  -- In particular `b`, being orthogonal to the image of `L`, is orthogonal to itself.
+  have hb0 : b = 0 :=
+    inner_self_eq_zero.1 (hN fun e ↦ (real_inner_comm _ _).trans (hL e))
+  have hB0 : B = 0 := (map_eq_zero_iff _ (injective_mvfderiv_subtypeVal_sphere _)).1 hb0
   simpa only [zero_apply] using hB0
 
 /-- **Great spheres are minimal** in the unit sphere. -/
