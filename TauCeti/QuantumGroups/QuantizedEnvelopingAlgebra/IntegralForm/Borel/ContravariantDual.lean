@@ -63,27 +63,27 @@ theorem unop_specializedTranspose_smul_of_mem_toralWeightSpace (hm : m ∈ toral
       obtain ⟨⟨i, n⟩, rfl⟩ | ⟨a, rfl⟩ := hx
       · dsimp only
         obtain _ | n := n
-        · rw [specializedDividedF_zero, map_one, unop_one, specializedWeightFunctional_one]
-          simp only [one_smul]
-        · have h := specializedWeightFunctional_dividedF_mul D μ R i n.succ_ne_zero 1
-          rw [mul_one] at h
-          rw [specializedTranspose_specializedDividedF, unop_op, hE, h, zero_smul]
-      · have h := specializedWeightFunctional_toral_mul D μ R a 1
-        rw [mul_one, specializedWeightFunctional_one, mul_one] at h
+        · simp
+        · have h := specializedNegativeBorelCharacter_dividedF D μ R i n.succ_ne_zero
+          rw [specializedNegativeBorelCharacter_apply] at h
+          rw [specializedTranspose_specializedDividedF, unop_op, h, zero_smul]
+          exact hE i n
+      · have h := specializedNegativeBorelCharacter_toral D μ R a
+        rw [specializedNegativeBorelCharacter_apply] at h
         rw [specializedTranspose_specializedToral, unop_op, h]
         rcases a with y | ⟨y, c, n⟩ | ⟨i, n⟩
         · simpa using (mem_toralWeightSpace.1 hm).1 y
         · simpa using (mem_toralWeightSpace.1 hm).2 y c n
         · simpa using specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace hm i n
     | algebraMap r =>
-      rw [AlgEquiv.commutes, MulOpposite.algebraMap_apply, unop_op, algebraMap_smul,
-        Algebra.algebraMap_eq_smul_one, map_smul, specializedWeightFunctional_one, smul_eq_mul,
-        mul_one]
-    | add x y _ _ hx hy => rw [map_add, unop_add, add_smul, hx, hy, map_add, add_smul]
+      rw [Algebra.algebraMap_eq_smul_one]
+      simp [smul_assoc]
+    | add x y _ _ hx hy => simp [add_smul, hx, hy]
     | mul x y hxB _ hx hy =>
-      rw [map_mul, unop_mul, mul_smul, hx, smul_algebra_smul_comm, hy,
-        specializedWeightFunctional_mul_of_mem D μ R (by rwa [specializedNegativeBorel_def]),
-        mul_smul]
+      rw [← specializedNegativeBorel_def] at hxB
+      rw [specializedWeightFunctional_mul_of_mem D μ R hxB]
+      simp only [map_mul, unop_mul, mul_smul, hx]
+      rw [smul_algebra_smul_comm, hy]
   rw [specializedNegativeBorelCharacter_apply]
   exact key b b.property
 

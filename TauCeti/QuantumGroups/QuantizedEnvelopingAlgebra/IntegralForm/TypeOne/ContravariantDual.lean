@@ -88,8 +88,9 @@ are finitely many if only finitely many pieces of the grading of `M` are nonzero
 theorem SatisfiesWeightLaws.isTypeOne_contravariantDual [DecidableEq X] {G : InternalGrading k M X}
     (h : SatisfiesWeightLaws D M G.piece) (hG : {μ | G.piece μ ≠ ⊥}.Finite) :
     IsTypeOne D k (ContravariantDual D k M) := by
-  refine SatisfiesWeightLaws.isTypeOne (G := contravariantDualGrading D G hG) ?_
-  rw [funext (contravariantDualGrading_piece (D := D) G hG)]
+  have hD := G.finite_dualPiece_ne_bot hG
+  refine SatisfiesWeightLaws.isTypeOne (G := contravariantDualGrading D G hD) ?_
+  rw [funext (contravariantDualGrading_piece (D := D) G hD)]
   exact h.contravariantDual G.isInternal.submodule_iSup_eq_top
 
 /-- **The contravariant dual of a finite-dimensional type-1 module is type-1.** -/

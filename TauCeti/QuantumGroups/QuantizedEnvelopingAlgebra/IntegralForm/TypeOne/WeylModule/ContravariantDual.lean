@@ -9,7 +9,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Bore
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.WeylModule.Basic
 
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.ContravariantDual
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Torus
 
 /-!
 # The contravariant dual of the Weyl module
@@ -64,19 +63,11 @@ theorem isTypeOne_contravariantDual_weylModule [DecidableEq X]
   satisfiesWeightLaws_weylModule.isTypeOne.contravariantDual
 
 variable (D k lam) in
-/-- The highest weight vector `v_λ` of `Δ(λ)` has weight `λ`. -/
-theorem weylModuleHighestVector_mem_toralWeightSpace :
-    weylModuleHighestVector D k lam ∈ toralWeightSpace D k (weylModule D k lam) lam := by
-  classical
-  exact satisfiesWeightLaws_weylModule.le_toralWeightSpace lam
-    weylModuleHighestVector_mem_weylModuleGrading_piece
-
-variable (D k lam) in
 /-- The `B_k`-linear map `φ ↦ φ(v_λ)` from `Δ(λ)^τ` to `k_λ`. It is written as a map to `k` that is
 semilinear for the character `B_k → k` of weight `λ`. -/
 def weylModuleContravariantDualEval : ContravariantDual D k (weylModule D k lam)
     →ₛₗ[(specializedNegativeBorelCharacter D lam k : specializedNegativeBorel D k →+* k)] k :=
-  ContravariantDual.evalHighestWeight (weylModuleHighestVector_mem_toralWeightSpace D k lam)
+  ContravariantDual.evalHighestWeight weylModuleHighestVector_mem_toralWeightSpace
     specializedDividedE_succ_smul_weylModuleHighestVector_eq_zero
 
 /-- The map `Δ(λ)^τ → k_λ` is evaluation at the highest weight vector. -/
@@ -91,7 +82,7 @@ theorem eq_zero_of_forall_weylModuleContravariantDualEval_smul
     {φ : ContravariantDual D k (weylModule D k lam)}
     (h : ∀ u : IntegralFormBaseChange D k, weylModuleContravariantDualEval D k lam (u • φ) = 0) :
     φ = 0 :=
-  ContravariantDual.eq_zero_of_forall_smul_apply_eq_zero span_weylModuleHighestVector fun u =>
-    (weylModuleContravariantDualEval_apply _).symm.trans (h u)
+  ContravariantDual.eq_zero_of_forall_smul_apply_eq_zero span_weylModuleHighestVector fun u m hm =>
+    by simpa [Set.mem_singleton_iff.1 hm] using h u
 
 end TauCeti.QuantizedEnvelopingAlgebra
