@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.CMType.Generalized.Basic
+import TauCeti.Basic.Complex.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.RingTheory.Algebraic.Denominator
@@ -304,9 +305,7 @@ theorem exists_nat_im_add_mul_pos {E : Type*} [CommRing E] [Finite (E →+* ℂ)
     (div_lt_iff₀ (hz φ)).mp ((hB φ).trans_lt hk)
   have hneg : -((φ : E →+* ℂ) x).im < (k : ℝ) * ((φ : E →+* ℂ) z).im :=
     (neg_le_abs _).trans_lt hmul
-  have him_term : ((φ : E →+* ℂ) ((k : E) * z)).im = (k : ℝ) * ((φ : E →+* ℂ) z).im := by
-    simp [Complex.mul_im]
-  rw [map_add, Complex.add_im, him_term]
+  rw [map_add, map_mul, map_natCast, Complex.add_im, Complex.im_natCast_mul]
   linarith
 
 end TauCeti.CMType

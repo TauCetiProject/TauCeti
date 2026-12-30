@@ -375,6 +375,7 @@ theorem mem_flipPair_self (Φ : CMType E) (φ : E →+* ℂ) :
   simp [mem_flipPair]
 
 /-- Flipping the pair of `φ` does not change membership of embeddings outside `{φ, star φ}`. -/
+@[simp]
 theorem mem_flipPair_of_ne {Φ : CMType E} {φ ψ : E →+* ℂ} (h₁ : ψ ≠ φ) (h₂ : ψ ≠ star φ) :
     ψ ∈ flipPair Φ φ ↔ ψ ∈ Φ := by
   simp [mem_flipPair, h₁, h₂]

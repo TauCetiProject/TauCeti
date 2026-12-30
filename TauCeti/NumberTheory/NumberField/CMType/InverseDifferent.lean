@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 
+import TauCeti.Basic.Complex.Basic
 import TauCeti.NumberTheory.NumberField.CMType.Generalized.PositiveCone
 import TauCeti.NumberTheory.NumberField.Discriminant.Different
 
@@ -75,7 +76,8 @@ theorem exists_complexConj_eq_neg_and_im_pos_and_mul_eq_sub_one (Φ : CMType E) 
   have hsz₀_im : ∀ φ : Φ, 0 < ((φ : E →+* ℂ) ((s : E) * (z₀ : E))).im := fun φ ↦ by
     have hφ1 : GeneralizedCMType.ofCMType Φ (φ : E →+* ℂ) = 1 :=
       GeneralizedCMType.ofCMType_apply_eq_one_iff.mpr φ.property
-    simpa [Complex.mul_im] using mul_pos (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hs)) (hz₀_im φ hφ1)
+    rw [map_mul, map_natCast]
+    exact Complex.im_natCast_mul_pos (Nat.pos_of_ne_zero hs) (hz₀_im φ hφ1)
   obtain ⟨k, hk⟩ := Φ.exists_nat_im_add_mul_pos (algebraMap F E a * (γ : E)) ((s : E) * (z₀ : E))
     hsz₀_im
   let ξ : E := algebraMap F E a * (γ : E) + (k : E) * ((s : E) * (z₀ : E))

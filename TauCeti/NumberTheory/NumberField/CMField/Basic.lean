@@ -611,9 +611,9 @@ open scoped Pointwise in
 of `complexConj K`. -/
 theorem map_ringOfIntegersComplexConj_eq_smul (I : Ideal (𝓞 K)) :
     I.map (ringOfIntegersComplexConj K) = complexConj K • I := by
-  rw [Ideal.pointwise_smul_def]
-  refine congrArg (fun f : 𝓞 K →+* 𝓞 K ↦ I.map f)
-    (RingHom.ext fun x ↦ (complexConj_smul_eq_ringOfIntegersComplexConj x).symm)
+  rw [NumberField.smul_ideal_eq_map_mapRingEquiv,
+    ← RingOfIntegers.toRingEquiv_mapAlgEquiv (complexConj K)]
+  rfl
 
 /-- Complex conjugation maps the integers of a CM number field to integers: the conjugate of an
 element of `𝓞 K` lies in the submodule `1 = 𝓞 K` of `K`. -/

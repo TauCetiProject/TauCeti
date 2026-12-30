@@ -205,19 +205,6 @@ private theorem beta_pel_conditions {Φ : CMType E} {σ : E →+* ℂ} (hσ : σ
     simp [β, RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply]
   rw [h1, hcomp, h2]
 
-/-- If neither `k` nor `r` lies in the finite place `w`, then no divisor of `(k (r²)^d)^e` lies
-in `w`. This is applied to `#T`, using the bound of
-`TauCeti.exists_forall_dvd_exists_pelData`. -/
-private theorem natCast_notMem_of_dvd_mul_sq_pow_pow {E : Type*} [Field E]
-    {w : HeightOneSpectrum (𝓞 E)} {t k r d e : ℕ} (ht : t ∣ (k * (r ^ 2) ^ d) ^ e)
-    (hk : (k : 𝓞 E) ∉ w.asIdeal) (hr : (r : 𝓞 E) ∉ w.asIdeal) : (t : 𝓞 E) ∉ w.asIdeal := by
-  intro hmem
-  have hprod : ((k * (r ^ 2) ^ d) ^ e : 𝓞 E) ∈ w.asIdeal := by
-    exact_mod_cast w.asIdeal.mem_of_dvd (Nat.cast_dvd_cast ht) hmem
-  rcases w.isPrime.mem_or_mem (w.isPrime.mem_of_pow_mem _ hprod) with h | h
-  · exact hk h
-  · exact hr (w.isPrime.mem_of_pow_mem 2 (w.isPrime.mem_of_pow_mem _ h))
-
 /-- **Existence of PEL data good at all safe places.** Let `K₀ ⊆ E` be CM number fields with
 `[K₀ : ℚ] = 2`, `β₀ ∈ 𝓞 K₀` with `conj β₀ = 1 - β₀`, `n` a nonempty finite type, `σ : E →+* ℂ`,
 and `B` a finite set of finite places of `E`. Assume `𝓞 E` contains a unit `γ`
@@ -276,8 +263,7 @@ theorem exists_pelData_isGoodAt_of_isSafePlace (hK₀ : Module.finrank ℚ K₀ 
       (hr_cop.mul_right hκ_cop)).symm
   refine ⟨Φ, hσ, hΦ_restrict, N, mul_pos (mul_pos (by omega) hκ_odd.pos) hN₀_pos,
     fun w hwB ↦ ?_, fun 𝔑 h𝔑 hN𝔑 ↦ ?_⟩
-  · -- `N` is coprime to `s`, which is the factorial of a number that is at least `N(w)`.
-    have := Finset.le_sup (f := fun w : HeightOneSpectrum (𝓞 E) ↦ Ideal.absNorm w.asIdeal) hwB
+  · have := Finset.le_sup (f := fun w : HeightOneSpectrum (𝓞 E) ↦ Ideal.absNorm w.asIdeal) hwB
     exact w.natCast_notMem_of_coprime_factorial hN_cop (by omega)
   · -- A safe place `w` does not contain the divisors `r` and `N(κ)` of `N`, so not `#T` either.
     obtain ⟨D, hDβ, hDlev, -, -, hDT⟩ :=
@@ -286,11 +272,13 @@ theorem exists_pelData_isGoodAt_of_isSafePlace (hK₀ : Module.finrank ℚ K₀ 
     have hnot {a : ℕ} (ha : a ∣ N) : (a : 𝓞 E) ∉ w.asIdeal := fun hmem ↦
       hw.not_le ((Ideal.span_singleton_le_iff_mem _).mpr
         (w.asIdeal.mem_of_dvd ((Nat.cast_dvd_cast ha).trans hN𝔑) hmem))
-    have hwT : (Nat.card D.dualTorsion : 𝓞 E) ∉ w.asIdeal :=
-      natCast_notMem_of_dvd_mul_sq_pow_pow hDT
-        (hnot ((dvd_mul_left _ r).trans (dvd_mul_right _ _)))
-        (hnot ((dvd_mul_right r _).trans (dvd_mul_right _ _)))
-    exact D.isGoodAt_of_isSafePlace hK₀ hDβ (hDlev ▸ hw) hwT (hsplit w hw.conjPlace_under_ne)
+    refine D.isGoodAt_of_isSafePlace hK₀ hDβ (hDlev ▸ hw) (fun hmem ↦
+      w.isPrime.mul_notMem (hnot ((dvd_mul_left _ r).trans (dvd_mul_right _ _)))
+        (mt (w.isPrime.mem_of_pow_mem _) (mt (w.isPrime.mem_of_pow_mem 2)
+          (hnot ((dvd_mul_right r _).trans (dvd_mul_right _ _)))))
+        (w.isPrime.mem_of_pow_mem _
+          (by exact_mod_cast w.asIdeal.mem_of_dvd (Nat.cast_dvd_cast hDT) hmem)))
+      (hsplit w hw.conjPlace_under_ne)
 
 /-- **Existence of PEL data good at all safe places, under a primitive `5040`-th root of unity.**
 Specialization of `TauCeti.exists_pelData_isGoodAt_of_isSafePlace` to a CM field `E` containing a

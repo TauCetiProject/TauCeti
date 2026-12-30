@@ -156,18 +156,18 @@ theorem exists_coeIdeal_eq_spanSingleton_mul_and_sup_eq_top (J : (FractionalIdea
       (P := ⊥) bot_ne_top
     obtain ⟨I, hI⟩ := hint ha
     exact ⟨a, hne hr hr0, I, hI, by rw [htop, sup_top_eq]⟩
-  -- One `a ∈ J⁻¹` works for all the finitely many maximal ideals `P ⊇ 𝔞`.
-  obtain ⟨a, ha, hax⟩ := exists_mem_inv_forall_exists_mem_mul_notMem J h𝔞 fun P hP => hP.1
+  -- The Bézout identity supplies `s ∈ 𝔞`, `a ∈ J⁻¹`, `x ∈ J` with `1 - s = a * x ∈ I \ 𝔞`.
+  obtain ⟨s, hs, a, ha, x, hx, hsax⟩ :=
+    exists_mem_inv_exists_mem_algebraMap_add_mul_eq_one J h𝔞
   obtain ⟨I, hI⟩ := hint ha
-  obtain ⟨P, hP, h𝔞P⟩ := Ideal.exists_le_maximal 𝔞 htop
-  obtain ⟨_, -, s, hs, hsP⟩ := hax P ⟨hP, h𝔞P⟩
-  refine ⟨a, hne hs hsP, I, hI, ?_⟩
-  -- A maximal ideal `Q ⊇ I ⊔ 𝔞` would contain the element `a * x` of `I`.
-  by_contra hI𝔞
-  obtain ⟨Q, hQ, hIQ⟩ := Ideal.exists_le_maximal _ hI𝔞
-  obtain ⟨x, hx, s, hs, hsQ⟩ := hax Q ⟨hQ, le_sup_right.trans hIQ⟩
-  obtain ⟨s', hs', hs's⟩ := (mem_coeIdeal R⁰).mp
+  have h1s : algebraMap R K (1 - s) = a * x := by
+    rw [map_sub, map_one, eq_sub_of_add_eq' hsax]
+  have h1s_notMem : 1 - s ∉ 𝔞 := fun h ↦
+    htop ((Ideal.eq_top_iff_one 𝔞).mpr (by simpa using 𝔞.add_mem h hs))
+  refine ⟨a, hne h1s h1s_notMem, I, hI, (Ideal.eq_top_iff_one _).mpr ?_⟩
+  obtain ⟨r, hrI, hr⟩ := (mem_coeIdeal R⁰).mp
     (hI ▸ mul_mem_mul (mem_spanSingleton_self R⁰ a) hx)
-  exact hsQ (IsFractionRing.injective R K (hs's.trans hs.symm) ▸ le_sup_left.trans hIQ hs')
+  have h1sI : 1 - s ∈ I := IsFractionRing.injective R K (hr.trans h1s.symm) ▸ hrI
+  simpa using (I ⊔ 𝔞).add_mem (Ideal.mem_sup_left h1sI) (Ideal.mem_sup_right hs)
 
 end FractionalIdeal
