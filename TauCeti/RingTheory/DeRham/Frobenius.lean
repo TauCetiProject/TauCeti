@@ -68,8 +68,11 @@ theorem dFrobeniusImage_apply {m : ℕ} (hm : (m : B) = 0) (n : ℕ) (ω : Forms
   (rfl)
 
 /-- When `(m : B) = 0`, the algebraic de Rham complex `Ω•_(B/A)` as a cochain complex of
-`frobeniusImage A B m`-modules. In prime characteristic `m = p`, this is the affine form of
-`F_{X/S,*} Ω•_{X/S}` as a cochain complex of `𝒪_{X^{(p)}}`-modules. -/
+`frobeniusImage A B m`-modules. In prime characteristic `m = p`, `frobeniusImage A B p` is the
+image of the relative Frobenius `B^{(p)} → B` (`𝒪_{X^{(p)}} → F_{X/S,*} 𝒪_X`), so the complex of
+`𝒪_{X^{(p)}}`-modules `F_{X/S,*} Ω•_{X/S}` is obtained by restricting scalars along
+`B^{(p)} → frobeniusImage A B p`; the two base rings agree when relative Frobenius is injective
+(for example when `B` is smooth over `A`). -/
 @[expose]
 noncomputable def complexFrobeniusImage {m : ℕ} (hm : (m : B) = 0) :
     CochainComplex (ModuleCat.{v} (frobeniusImage A B m)) ℕ :=
