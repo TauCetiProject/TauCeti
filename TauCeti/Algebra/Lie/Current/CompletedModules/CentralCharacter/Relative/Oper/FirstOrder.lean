@@ -346,6 +346,7 @@ theorem inv_neg {D : continuousDerivationLieAlgebra K Û}
 
 end IsInfinitesimalArrowLift
 
+omit [Invertible (2 : K)] in
 /-- **The categories attached to opers related by an infinitesimal gauge transformation are
 equivalent.** Let `f : p ⟶ p'` be an arrow between `PGL₂`-opers over `K[ε]` which is the identity
 modulo `ε`. Then the categories `C(p)` and `C(p')` of modules at the critical level over `K[ε]` are
@@ -354,6 +355,7 @@ theorem exists_linear_equivalence_of_gauge_mem_loopTangentKer
     (hf : IsomonodromyGroupoid.gauge f ∈ loopTangentKer K (coordinateHopfAlgebra 2 K) K) :
     ∃ F : (relativeOperModules.{w} h hs p).FullSubcategory ≌
         (relativeOperModules.{w} h hs p').FullSubcategory, F.functor.Linear K[ε] := by
+  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   obtain ⟨D, hD⟩ := (exists_isInfinitesimalArrowLift_iff (hΦ := hΦ) (hΦs := hΦs) h).2 hf
   exact ⟨hD.transport h hs, inferInstance⟩
 
