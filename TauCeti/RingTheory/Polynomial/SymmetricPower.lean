@@ -496,52 +496,16 @@ theorem exists_map_eval_esymm_eq_eval (q : K[X]) :
     ∃ Q : ℕ → MvPolynomial (Fin n) K, ∀ (s : Sym K n) (k : ℕ),
       (Sym.map (fun z => eval z q) s : Multiset K).esymm k =
         MvPolynomial.eval (fun j : Fin n => (s : Multiset K).esymm ((j : ℕ) + 1)) (Q k) := by
-  classical
-  have hftsf : ∀ k : ℕ, ∃ W : MvPolynomial (Fin n) K,
-      MvPolynomial.aeval (fun j : Fin n => esymm (Fin n) K ((j : ℕ) + 1)) W =
-        MvPolynomial.aeval (fun i : Fin n => Polynomial.aeval (MvPolynomial.X i) q)
-          (esymm (Fin n) K k) := fun k => by
-    obtain ⟨W, hW⟩ := (esymmAlgHom_fin_bijective K n).surjective
-      ⟨_, (esymm_isSymmetric (Fin n) K k).bind₁_aeval_X q⟩
-    exact ⟨W, by rw [← esymmAlgHom_apply, hW]⟩
-  choose W hW using hftsf
+  choose W hW using fun k : ℕ => ((esymm_isSymmetric (Fin n) K k).bind₁_aeval_X
+    q).exists_aeval_eq_aeval_esymm n (Fintype.card_fin n).le
   refine ⟨W, fun s k => ?_⟩
   obtain ⟨v, hv⟩ := Sym.ofFn_surjective s
   have hcoe : (s : Multiset K) = univ.val.map v := by
     rw [← hv, Sym.coe_ofFn, ← Fin.univ_val_map]
-  have hmap : (Sym.map (fun z => eval z q) s : Multiset K) =
-      univ.val.map (fun j => Polynomial.eval (v j) q) := by
-    rw [Sym.coe_map, hcoe, Multiset.map_map]
-    rfl
-  calc
-    (Sym.map (fun z => eval z q) s : Multiset K).esymm k =
-        MvPolynomial.aeval (fun j => Polynomial.eval (v j) q) (esymm (Fin n) K k) := by
-      rw [hmap]
-      exact (MvPolynomial.aeval_esymm_eq_multiset_esymm (Fin n) K k
-        (fun j => Polynomial.eval (v j) q)).symm
-    _ = MvPolynomial.aeval (fun j => Polynomial.aeval (v j) q) (esymm (Fin n) K k) := by
-      refine congrArg (fun g => MvPolynomial.aeval g (esymm (Fin n) K k))
-        (_root_.funext fun j => (congrFun (Polynomial.coe_aeval_eq_eval (v j)) q).symm)
-    _ = MvPolynomial.aeval v
-          (MvPolynomial.aeval (fun j : Fin n => Polynomial.aeval (MvPolynomial.X j) q)
-            (esymm (Fin n) K k)) := by
-      rw [MvPolynomial.comp_aeval_apply]
-      refine congrArg (fun g => MvPolynomial.aeval g (esymm (Fin n) K k))
-        (_root_.funext fun j => ?_)
-      calc
-        Polynomial.aeval (v j) q =
-            Polynomial.aeval (MvPolynomial.aeval v (MvPolynomial.X j)) q := by
-          rw [MvPolynomial.aeval_X]
-        _ = MvPolynomial.aeval v (Polynomial.aeval (MvPolynomial.X j) q) :=
-          Polynomial.aeval_algHom_apply (MvPolynomial.aeval v) (MvPolynomial.X j) q
-    _ = MvPolynomial.aeval v
-          (MvPolynomial.aeval (fun j : Fin n => esymm (Fin n) K ((j : ℕ) + 1)) (W k)) := by
-      rw [hW]
-    _ = MvPolynomial.aeval (fun j : Fin n => (s : Multiset K).esymm ((j : ℕ) + 1)) (W k) := by
-      rw [MvPolynomial.comp_aeval_apply]
-      refine congrArg (fun g => MvPolynomial.aeval g (W k)) (_root_.funext fun j => ?_)
-      rw [MvPolynomial.aeval_esymm_eq_multiset_esymm, hcoe]
-    _ = MvPolynomial.eval (fun j : Fin n => (s : Multiset K).esymm ((j : ℕ) + 1)) (W k) := rfl
+  rw [← MvPolynomial.aeval_eq_eval, Sym.coe_map, hcoe, ← hW, MvPolynomial.comp_aeval_apply,
+    MvPolynomial.aeval_esymm_eq_multiset_esymm, Multiset.map_map]
+  simp only [Function.comp_def, ← Polynomial.aeval_algHom_apply, MvPolynomial.aeval_X,
+    Polynomial.coe_aeval_eq_eval]
 
 end PolynomialMapAlg
 

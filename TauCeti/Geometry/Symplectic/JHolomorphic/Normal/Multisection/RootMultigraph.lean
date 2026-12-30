@@ -161,6 +161,23 @@ private def conjForm (c : ℂ) : ℂ →L⋆[ℂ] ℂ := c • ((starL ℂ : ℂ
 
 private theorem conjForm_apply_one (c : ℂ) : conjForm c 1 = c := by simp [conjForm]
 
+variable {A} in
+/-- **The equation of a normal multisection, as an equation of conjugate linear forms.** The
+coefficients `ν i z` and `μ i z` act through the conjugate linear forms `w ↦ ν i z * conj w` and
+`w ↦ μ i z * conj w`, whose values at `1` are the coefficients. -/
+theorem IsNormalMultisection.conjWirtingerDeriv_esymm_add_smul_add_smul_eq_zero
+    {ν μ : Fin A.n → ℂ → ℂ} {m : ℕ} {R : ∀ x, Multiset (V x)}
+    (hR : A.IsNormalMultisection ν μ m R) (i : Fin A.n) {z : ℂ} (hz : z ∈ A.image i) {j : ℕ}
+    (hj : j ∈ Finset.Icc 1 m) :
+    conjWirtingerDeriv (fun z ↦ (A.multisectionCoord i R z).esymm j) z +
+      (j * (A.multisectionCoord i R z).esymm j) •
+        (ν i z • ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ) : ℂ →L⋆[ℂ] ℂ)) +
+      ((A.multisectionCoord i R z).map fun w ↦
+        conj w * ((A.multisectionCoord i R z).erase w).esymm (j - 1)).sum •
+        (μ i z • ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ) : ℂ →L⋆[ℂ] ℂ)) = 0 :=
+  ContinuousLinearMap.coe_injective (LinearMap.ext_ring (by
+    simpa using hR.conjWirtingerDeriv_esymm_add_add_eq_zero i z hz j hj))
+
 /-- A smooth function gives a field of conjugate linear forms which is Lipschitz on compact sets. -/
 private theorem exists_holderOnWith_conjForm {f : ℂ → ℂ} (hf : ContDiff ℝ ∞ f) {K : Set ℂ}
     (hK : IsCompact K) : ∃ C, HolderOnWith C 1 (fun z ↦ conjForm (f z)) K := by
@@ -277,9 +294,7 @@ theorem IsNormalMultisection.exists_multisectionBranches
       (fun z _ ↦ ⟨(A.card_multisectionCoord i R z).trans (hR.card_eq _), fun _ _ ↦ rfl⟩) one_pos
       (fun K _ hK ↦ exists_holderOnWith_conjForm (h.contDiff_coeff i).1 hK)
       (fun K _ hK ↦ exists_holderOnWith_conjForm (h.contDiff_coeff i).2 hK)
-      (fun z hz j hj ↦ ContinuousLinearMap.coe_injective (LinearMap.ext_ring (by
-        simpa [conjForm_apply_one] using
-          hR.conjWirtingerDeriv_esymm_add_add_eq_zero i z (hrU hz) j hj)))
+      (fun z hz j hj ↦ hR.conjWirtingerDeriv_esymm_add_smul_add_smul_eq_zero i (hrU hz) hj)
       (mem_ball_self hr)
   simp only [conjForm_apply_one] at hJ
   -- over the disc of radius `min ε r` the branches lie in the discs of parameters of radius `δ`
