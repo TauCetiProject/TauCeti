@@ -14,9 +14,10 @@ import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Gradient
 import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Twist
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Convexity
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Interior
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isotropy
-import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Polytope
 
 /-!
 # Moment twists of toric orbifolds
@@ -30,18 +31,20 @@ map `k : 𝔱* → 𝔱`, the **moment twist** of `k` is the bijection
 `[x] ↦ exp (k (μ x)) • [x]`
 
 of `P / K`, which moves each point by the element of `T` that `k` assigns to its moment value. So
-`[x]` goes to `[g • x]` for any `g : G` with `π g = exp (k (μ x))`. For a manifold with a
-Hamiltonian torus action these are the maps `TauCeti.momentTwist`.
+`[x]` goes to `[g • x]` for any `g : G` with `π g = exp (k (μ x))`. It is the moment twist
+`TauCeti.momentTwist` of the action of `T` on `P / K`, for the moment map induced by `μ`, so it
+commutes with the action of `T`, preserves the moment map, and moment twists compose by adding.
 
 **Gradients give automorphisms.** A linear section of `dπ` lifts `exp ∘ k ∘ μ` to a map `γ : P → G`,
 smooth where `k` is, and `y ↦ γ y • y` is a lift of the moment twist to `P`. Although `G` need not
-be commutative, this lift pulls `σ` back at `x` to
+be commutative, where `γ` is differentiable at `x` and `k` at `μ x` this lift pulls `σ` back at `x`
+to
 
 `σ(v, w) + b' (dk b) - b (dk b')`, where `b = dμ(v)` and `b' = dμ(w)`,
 
-since the orbits of `G` are isotropic. If `k` is the gradient of a function `F` on `𝔱*`, with
-`dF_c = (b ↦ b (k c))`, then `dk` is symmetric and the moment twist is an automorphism of the toric
-orbifold.
+since the orbits of `G` are isotropic. If `k` is smooth and the gradient of a function `F`, with
+`dF_c = (b ↦ b (k c))`, on an open set containing the image of `μ`, then `dk` is symmetric there and
+the moment twist is an automorphism of the toric orbifold.
 
 **From local to global.** Let the orbifold be compact and connected, with moment polytope `Δ`, and
 let `W` be an open set of `𝔱*` such that `W ∩ interior Δ` is simply connected or empty, for instance
@@ -49,7 +52,8 @@ convex. A self-map of `P / K` which near every moment value in `W` is the moment
 gradient is the moment twist of one smooth gradient over all of `W`. Indeed the points of `P` with
 trivial stabilizer in `G` are dense, so two of the local gradients have the same exponential on the
 common part of their domains in `Δ`, and `TauCeti.exists_hasFDerivAt_eqOn_mulInvariantExp_of_convex`
-combines them. The set `W` may meet the boundary of `Δ`, where the orbifold has nontrivial isotropy.
+combines them. The set `W` may meet the boundary of `Δ`, over which the stabilizers of the action of
+the torus `T` on `P / K` are nontrivial.
 Cutting off the potential extends the map from a closed subset of `W` to an automorphism of the
 whole orbifold.
 
@@ -62,12 +66,17 @@ whole orbifold.
 All are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation`.
 
 * `momentTwist_mk`: the value of the moment twist at the class of a point.
+* `momentTwist_momentTwist`, `momentTwist_trans`: moment twists compose by adding.
+* `momentTwist_mk_smul`, `apply_eq_of_momentTwist_mk_eq`: moment twists commute with the action of
+  the torus and preserve the moment map.
 * `momentTwist_mk_eq_momentTwist_mk_iff`: two moment twists agree at `[x]` exactly when the group
   elements differ by an element of the isotropy group of `T` at `[x]`.
 * `eval₂_mfderiv_smul_self`: the form under a lift of a moment twist.
-* `isToricOrbifoldIso_momentTwist`: the moment twist of a smooth gradient is an automorphism.
-* `forall_momentTwist_mk_eq_iff`: over an open set of moment values, the moment twist of `k`
-  determines `exp ∘ k` at the values of `μ`, and conversely.
+* `isToricOrbifoldIso_momentTwist`: the moment twist of a gradient, smooth on an open set containing
+  the image of `μ`, is an automorphism.
+* `forall_momentTwist_mk_eq_iff`: if `G` acts properly and `P / K` is connected, then for maps `k`
+  continuous over an open set `V` of moment values, the moment twist of `k` over `V` determines
+  `exp ∘ k` at the values of `μ` in `V`, and conversely.
 * `exists_hasFDerivAt_forall_eq_momentTwist`: maps which are locally moment twists of gradients are
   moment twists of gradients.
 * `exists_isToricOrbifoldIso_forall_eq`: such maps extend from closed sets of moment values to
@@ -110,94 +119,128 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### Moment twists of the orbit space -/
 
-/-- The map underlying the moment twist: the class of `x` is moved by the element of `G ⧸ K = T`
-with value `exp (k (μ x))`. -/
-private def momentTwistFun (h : σ.IsToricOrbifoldPresentation I π μ) (k : StrongDual ℝ ET → ET)
-    (q : Quotient (orbitRel π.ker P)) : Quotient (orbitRel π.ker P) :=
-  -- The map `x ↦ exp (k (μ x))` descends to the orbit space, since `μ` is invariant.
-  let t : orbitRel.Quotient π.ker P → T := TauCeti.MulAction.orbitRelQuotientLift
-    (fun x ↦ mulInvariantExp (I := IT) (G := T)
-      (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra IT T))
-    fun (g : π.ker) x ↦ by rw [Subgroup.smul_def, h.apply_smul_eq]
-  let q' : orbitRel.Quotient π.ker P := q
-  (QuotientGroup.quotientKerEquivOfSurjective π h.surjective_hom).symm (t q') • q'
+/-- The action of `T` on `P / K` through the isomorphism `T ≃ G ⧸ K`. -/
+private abbrev torusAction (h : σ.IsToricOrbifoldPresentation I π μ) :
+    MulAction T (Quotient (orbitRel π.ker P)) :=
+  MulAction.compHom (orbitRel.Quotient π.ker P)
+    (QuotientGroup.quotientKerEquivOfSurjective π h.surjective_hom).symm.toMonoidHom
 
-private theorem momentTwistFun_mk (h : σ.IsToricOrbifoldPresentation I π μ)
-    {k : StrongDual ℝ ET → ET} {x : P} {g : G}
-    (hg : π g = mulInvariantExp (I := IT) (G := T)
-      (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra IT T)) :
-    h.momentTwistFun k (Quotient.mk _ x) = Quotient.mk _ (g • x) := by
-  have he : (QuotientGroup.quotientKerEquivOfSurjective π h.surjective_hom).symm (π g) = g :=
-    (MulEquiv.symm_apply_eq _).2 rfl
-  simp only [momentTwistFun, TauCeti.MulAction.orbitRelQuotientLift_mk, ← hg, he]
+/-- The moment map induced by `μ` on `P / K`. -/
+private def quotientMomentMap (h : σ.IsToricOrbifoldPresentation I π μ) :
+    Quotient (orbitRel π.ker P) → Dual ℝ (GroupLieAlgebra IT T) :=
+  TauCeti.MulAction.orbitRelQuotientLift μ fun (g : π.ker) x ↦ h.apply_smul_eq (g : G) x
+
+omit [FiniteDimensional ℝ ET] [T2Space T] in
+private theorem quotientMomentMap_mk (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
+    h.quotientMomentMap (Quotient.mk _ x) = μ x :=
+  TauCeti.MulAction.orbitRelQuotientLift_mk x
+
+omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] [T2Space T] in
+/-- The element `π g` of `T` moves the class of `x` to the class of `g • x`. -/
+private theorem smul_mk (h : σ.IsToricOrbifoldPresentation I π μ) (g : G) (x : P) :
+    letI := h.torusAction
+    π g • (Quotient.mk _ x : Quotient (orbitRel π.ker P)) = Quotient.mk _ (g • x) := by
+  rw [torusAction, MulAction.compHom_smul_def, MulEquiv.coe_toMonoidHom,
+    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_symm_apply]
   exact orbitRel.Quotient.mk_smul_mk π.ker g x
 
-private theorem momentTwistFun_neg_momentTwistFun (h : σ.IsToricOrbifoldPresentation I π μ)
-    (k : StrongDual ℝ ET → ET) (q : Quotient (orbitRel π.ker P)) :
-    h.momentTwistFun (-k) (h.momentTwistFun k q) = q := by
+omit [FiniteDimensional ℝ ET] [T2Space T] in
+private theorem quotientMomentMap_smul (h : σ.IsToricOrbifoldPresentation I π μ) (t : T)
+    (q : Quotient (orbitRel π.ker P)) :
+    letI := h.torusAction
+    h.quotientMomentMap (t • q) = h.quotientMomentMap q := by
+  obtain ⟨g, rfl⟩ := h.surjective_hom t
   induction q using Quotient.inductionOn with
-  | h x =>
-    obtain ⟨g, hg⟩ := h.surjective_hom (mulInvariantExp (I := IT) (G := T)
-      (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra IT T))
-    rw [h.momentTwistFun_mk hg, h.momentTwistFun_mk (g := g⁻¹), inv_smul_smul]
-    rw [map_inv, hg, h.apply_smul_eq]
-    exact (mulInvariantExp_neg (I := IT) (G := T) _).symm
+  | h x => rw [h.smul_mk, h.quotientMomentMap_mk, h.quotientMomentMap_mk, h.apply_smul_eq]
 
 /-- **Moment twists of a toric orbifold.** Let `σ`, `π : G → T` and `μ` present the toric orbifold
 `P / K`, where `K` is the kernel of `π`. The moment twist of a map `k : 𝔱* → 𝔱` is the bijection of
 `P / K` that moves the class of `x` by the element `exp (k (μ x))` of `T`, that is, to the class of
 `g • x` for any `g : G` with `π g = exp (k (μ x))`
-(`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.momentTwist_mk`). As `μ` is invariant, its
-inverse is the moment twist of `-k`. -/
+(`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.momentTwist_mk`). It is the moment twist
+`TauCeti.momentTwist` of the action of `T = G ⧸ K` on `P / K`, for the moment map induced by `μ`.
+As `μ` is invariant, its inverse is the moment twist of `-k`. -/
 def momentTwist (h : σ.IsToricOrbifoldPresentation I π μ) (k : StrongDual ℝ ET → ET) :
-    Quotient (orbitRel π.ker P) ≃ Quotient (orbitRel π.ker P) where
-  toFun := h.momentTwistFun k
-  invFun := h.momentTwistFun (-k)
-  left_inv := h.momentTwistFun_neg_momentTwistFun k
-  right_inv q := by simpa using h.momentTwistFun_neg_momentTwistFun (-k) q
+    Quotient (orbitRel π.ker P) ≃ Quotient (orbitRel π.ker P) :=
+  letI := h.torusAction
+  { toFun := TauCeti.momentTwist IT T h.quotientMomentMap k
+    invFun := TauCeti.momentTwist IT T h.quotientMomentMap (-k)
+    left_inv := TauCeti.momentTwist_neg_momentTwist h.quotientMomentMap_smul k
+    right_inv q := by
+      simpa using TauCeti.momentTwist_neg_momentTwist h.quotientMomentMap_smul (-k) q }
+
+private theorem coe_momentTwist (h : σ.IsToricOrbifoldPresentation I π μ)
+    (k : StrongDual ℝ ET → ET) :
+    letI := h.torusAction
+    ⇑(h.momentTwist k) = TauCeti.momentTwist IT T h.quotientMomentMap k :=
+  rfl
 
 /-- The moment twist of `k` carries the class of `x` to that of `g • x` if `π g = exp (k (μ x))`. -/
 theorem momentTwist_mk (h : σ.IsToricOrbifoldPresentation I π μ) {k : StrongDual ℝ ET → ET} {x : P}
     {g : G} (hg : π g = mulInvariantExp (I := IT) (G := T)
       (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra IT T)) :
-    h.momentTwist k (Quotient.mk _ x) = Quotient.mk _ (g • x) :=
-  h.momentTwistFun_mk hg
+    h.momentTwist k (Quotient.mk _ x) = Quotient.mk _ (g • x) := by
+  let _ : MulAction T (Quotient (orbitRel π.ker P)) := h.torusAction
+  rw [h.coe_momentTwist, TauCeti.momentTwist_apply, h.quotientMomentMap_mk, ← hg, h.smul_mk]
 
 /-- The inverse of the moment twist of `k` is the moment twist of `-k`. -/
 @[simp]
 theorem momentTwist_symm (h : σ.IsToricOrbifoldPresentation I π μ) (k : StrongDual ℝ ET → ET) :
     (h.momentTwist k).symm = h.momentTwist (-k) :=
+  -- Both are built from the same maps underlying `TauCeti.momentTwist`.
   Equiv.ext fun _ ↦ rfl
 
 /-- The moment twist of `k` fixes the class of every point `x` with `k (μ x) = 0`. -/
 theorem momentTwist_mk_of_eq_zero (h : σ.IsToricOrbifoldPresentation I π μ)
     {k : StrongDual ℝ ET → ET} {x : P} (hx : k (LinearMap.toContinuousLinearMap (μ x)) = 0) :
     h.momentTwist k (Quotient.mk _ x) = Quotient.mk _ x := by
-  rw [h.momentTwist_mk (g := 1), one_smul]
-  rw [map_one, hx]
-  -- The zero of `ET` is the zero of the Lie algebra `𝔱 = ET`.
-  exact (mulInvariantExp_zero (I := IT) (G := T)).symm
+  let _ : MulAction T (Quotient (orbitRel π.ker P)) := h.torusAction
+  rw [h.coe_momentTwist]
+  exact TauCeti.momentTwist_apply_of_eq_zero (by rwa [h.quotientMomentMap_mk])
 
 /-- The moment twist of the zero map is the identity. -/
 @[simp]
 theorem momentTwist_zero (h : σ.IsToricOrbifoldPresentation I π μ) :
     h.momentTwist 0 = Equiv.refl _ :=
-  Equiv.ext fun q ↦ q.inductionOn fun _ ↦ h.momentTwist_mk_of_eq_zero rfl
+  Equiv.ext fun q ↦ by
+    let _ : MulAction T (Quotient (orbitRel π.ker P)) := h.torusAction
+    rw [h.coe_momentTwist, TauCeti.momentTwist_zero]
+    rfl
+
+/-- **Moment twists compose by adding**, pointwise. -/
+@[simp]
+theorem momentTwist_momentTwist (h : σ.IsToricOrbifoldPresentation I π μ)
+    (k k' : StrongDual ℝ ET → ET) (q : Quotient (orbitRel π.ker P)) :
+    h.momentTwist k (h.momentTwist k' q) = h.momentTwist (k + k') q := by
+  let _ : MulAction T (Quotient (orbitRel π.ker P)) := h.torusAction
+  rw [h.coe_momentTwist, h.coe_momentTwist, h.coe_momentTwist]
+  exact TauCeti.momentTwist_momentTwist h.quotientMomentMap_smul k k' q
 
 /-- **Moment twists compose by adding.** -/
 theorem momentTwist_trans (h : σ.IsToricOrbifoldPresentation I π μ)
     (k k' : StrongDual ℝ ET → ET) :
-    (h.momentTwist k).trans (h.momentTwist k') = h.momentTwist (k + k') := by
-  have : IsMulCommutative T := ⟨⟨mul_comm⟩⟩
-  refine Equiv.ext fun q ↦ q.inductionOn fun x ↦ ?_
-  obtain ⟨g, hg⟩ := h.surjective_hom (mulInvariantExp (I := IT) (G := T)
-    (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra IT T))
-  obtain ⟨g', hg'⟩ := h.surjective_hom (mulInvariantExp (I := IT) (G := T)
-    (k' (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra IT T))
-  rw [Equiv.trans_apply, h.momentTwist_mk hg, h.momentTwist_mk (g := g') (by
-    rw [hg', h.apply_smul_eq]), smul_smul, h.momentTwist_mk]
-  rw [map_mul, hg, hg', mul_comm]
-  exact (GroupLieAlgebra.mulInvariantExp_add (I := IT) (G := T) _ _).symm
+    (h.momentTwist k).trans (h.momentTwist k') = h.momentTwist (k + k') :=
+  Equiv.ext fun q ↦ by rw [Equiv.trans_apply, momentTwist_momentTwist, add_comm]
+
+/-- **Moment twists commute with the torus action.** If the moment twist of `k` carries the class of
+`x₁` to that of `x₂`, and `π g₁ = π g₂`, then it carries the class of `g₁ • x₁` to that of
+`g₂ • x₂`. -/
+theorem momentTwist_mk_smul (h : σ.IsToricOrbifoldPresentation I π μ) {k : StrongDual ℝ ET → ET}
+    {g₁ g₂ : G} (hg : π g₁ = π g₂) {x₁ x₂ : P}
+    (hx : h.momentTwist k (Quotient.mk _ x₁) = Quotient.mk _ x₂) :
+    h.momentTwist k (Quotient.mk _ (g₁ • x₁)) = Quotient.mk _ (g₂ • x₂) := by
+  let _ : MulAction T (Quotient (orbitRel π.ker P)) := h.torusAction
+  rw [← h.smul_mk g₁ x₁, ← h.smul_mk g₂ x₂, ← hg, ← hx, h.coe_momentTwist]
+  exact TauCeti.momentTwist_smul h.quotientMomentMap_smul k (π g₁) _
+
+/-- **Moment twists preserve the moment map.** If the moment twist of `k` carries the class of `x₁`
+to that of `x₂`, then `μ x₁ = μ x₂`. -/
+theorem apply_eq_of_momentTwist_mk_eq (h : σ.IsToricOrbifoldPresentation I π μ)
+    {k : StrongDual ℝ ET → ET} {x₁ x₂ : P}
+    (hx : h.momentTwist k (Quotient.mk _ x₁) = Quotient.mk _ x₂) : μ x₁ = μ x₂ := by
+  let _ : MulAction T (Quotient (orbitRel π.ker P)) := h.torusAction
+  rw [← h.quotientMomentMap_mk x₁, ← h.quotientMomentMap_mk x₂, ← hx, h.coe_momentTwist]
+  exact (TauCeti.apply_momentTwist_eq h.quotientMomentMap_smul k _).symm
 
 /-- **When two moment twists agree at a point.** The moment twists of `k` and `k'` agree at the
 class of `x` exactly when `exp (k (μ x))` and `exp (k' (μ x))` differ by an element of the image in
@@ -210,23 +253,21 @@ theorem momentTwist_mk_eq_momentTwist_mk_iff (h : σ.IsToricOrbifoldPresentation
         mulInvariantExp (I := IT) (G := T)
           (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra IT T) ∈
         (stabilizer G x).map π := by
+  let _ : MulAction T (Quotient (orbitRel π.ker P)) := h.torusAction
   obtain ⟨g, hg⟩ := h.surjective_hom (mulInvariantExp (I := IT) (G := T)
     (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra IT T))
   obtain ⟨g', hg'⟩ := h.surjective_hom (mulInvariantExp (I := IT) (G := T)
     (k' (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra IT T))
   rw [h.momentTwist_mk hg, h.momentTwist_mk hg', ← hg, ← hg', ← map_inv, ← map_mul,
     π.apply_mem_map_stabilizer_iff]
-  -- Translate by the class of `g'` in `G ⧸ ker π`, which acts on the orbits of `ker π`.
-  have key (a : G) (y : P) : (Quotient.mk (orbitRel π.ker P) (a • y)) =
-      (a : G ⧸ π.ker) • (Quotient.mk'' y : orbitRel.Quotient π.ker P) :=
-    (orbitRel.Quotient.mk_smul_mk π.ker a y).symm
-  rw [key, key, key, QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_smul]
-  exact inv_smul_eq_iff.symm
+  -- Translate by `π g'`, which acts on the orbits of `ker π`.
+  simp only [← h.smul_mk, map_inv, mul_smul, inv_smul_eq_iff]
 
 /-! ### Smooth lifts and the form under a moment twist -/
 
-/-- Let `γ : P → G` with `π (γ y) = exp (k (μ y))` near `x`. The left translate of `dγ_x v` to the
-Lie algebra of `G` is mapped by `dπ` to `dk (dμ_x v)`. -/
+/-- Let `γ : P → G` with `π (γ y) = exp (k (μ y))` near `x`, with `γ` differentiable at `x` and `k`
+differentiable at `μ x`. The left translate of `dγ_x v` to the Lie algebra of `G` is mapped by `dπ`
+to `dk (dμ_x v)`. -/
 private theorem groupLieAlgebraMap_mfderiv_inv_mul (h : σ.IsToricOrbifoldPresentation I π μ)
     {k : StrongDual ℝ ET → ET} {γ : P → G} {x : P} (hγ : MDifferentiableAt IP I γ x)
     (hk : DifferentiableAt ℝ k (LinearMap.toContinuousLinearMap (μ x)))
@@ -245,9 +286,11 @@ private theorem groupLieAlgebraMap_mfderiv_inv_mul (h : σ.IsToricOrbifoldPresen
       (fun w : ET ↦ mulInvariantExp (I := IT) (G := T) (w : GroupLieAlgebra IT T)) ∘
         fun y ↦ k (c y) - k (c x) := by
     filter_upwards [hγk] with y hy
-    rw [map_mul, map_inv, hy, hγk.self_of_nhds, comp_apply, sub_eq_add_neg, mul_comm]
-    exact (congrArg _ (mulInvariantExp_neg (I := IT) (G := T) _).symm).trans
-      (GroupLieAlgebra.mulInvariantExp_add (I := IT) (G := T) _ _).symm
+    rw [map_mul, map_inv, hy, hγk.self_of_nhds, inv_mul_eq_iff_eq_mul, comp_apply]
+    -- The sum in `ET` is the sum in the Lie algebra `𝔱 = ET`.
+    exact (congrArg (fun w : ET ↦ mulInvariantExp (I := IT) (G := T) (w : GroupLieAlgebra IT T))
+      (add_sub_cancel (k (c x)) (k (c y)))).symm.trans
+        (GroupLieAlgebra.mulInvariantExp_add (I := IT) (G := T) _ _)
   have hkc : HasMFDerivAt IP 𝓘(ℝ, ET) (fun y ↦ k (c y) - k (c x)) x
       ((fderiv ℝ k (c x)).comp (mfderiv IP 𝓘(ℝ, StrongDual ℝ ET) c x)) :=
     ((hk.hasFDerivAt.sub_const (k (c x))).hasMFDerivAt).comp x hc.hasMFDerivAt
@@ -267,7 +310,8 @@ private theorem groupLieAlgebraMap_mfderiv_inv_mul (h : σ.IsToricOrbifoldPresen
 
 /-- **The form under a moment twist.** Let `γ : P → G` be a lift of `exp ∘ k ∘ μ`, that is,
 `π (γ y) = exp (k (μ y))` for `y` near `x`, so that `y ↦ γ y • y` is a lift of the moment twist of
-`k` near `x`. At `x`, it pulls `σ` back to
+`k` near `x`. If `γ` is differentiable at `x` and `k` at `μ x`, then at `x` this lift pulls `σ`
+back to
 
 `σ(v, w) + b' (dk b) - b (dk b')`, where `b = dμ_x(v)` and `b' = dμ_x(w)`.
 
@@ -312,15 +356,15 @@ theorem eval₂_mfderiv_smul_self (h : σ.IsToricOrbifoldPresentation I π μ)
       0 :=
     h.isEquivariantMomentMap.toIsMomentMap.eval₂_fundamentalVectorField_eq_zero_of_apply_smul_eq
       (z := x) (fun g ↦ by rw [h.apply_smul_eq]) (ξ v) (ξ w)
-  rw [hd, hd, SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq (I := I) h.mpullback_smul,
-    SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right,
-    SmoothBundleForm.eval₂_add_right, horb, hpair, SmoothBundleForm.eval₂_swap σ x v, hpair]
+  rw [hd v, hd w, SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq (I := I) h.mpullback_smul]
+  simp only [SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right, horb]
+  rw [SmoothBundleForm.eval₂_swap σ x v (fundamentalVectorField IP (ξ w) x), hpair v w, hpair w v]
   ring
 
 /-- **Moment twists by gradients preserve the form.** Let `γ : P → G` be a lift of `exp ∘ k ∘ μ`
-near `x`, and let `k` be the gradient of a function `F : 𝔱* → ℝ` near `μ x`, with
-`dF_c = (b ↦ b (k c))`, and differentiable at `μ x`. Then `y ↦ γ y • y` pulls `σ` back to itself at
-`x`. -/
+near `x`, differentiable at `x`, and let `k` be the gradient of a function `F : 𝔱* → ℝ` near `μ x`,
+with `dF_c = (b ↦ b (k c))`, and differentiable at `μ x`. Then `y ↦ γ y • y` pulls `σ` back to
+itself at `x`. -/
 theorem eval₂_mfderiv_smul_self_of_hasFDerivAt (h : σ.IsToricOrbifoldPresentation I π μ)
     {k : StrongDual ℝ ET → ET} {F : StrongDual ℝ ET → ℝ} {γ : P → G} {x : P}
     (hF : ∀ᶠ c in 𝓝 (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET),
@@ -389,49 +433,38 @@ theorem exists_isSymplecticMapOn_forall_mk_eq_momentTwist (h : σ.IsToricOrbifol
       ((hk.contDiffAt (hV.mem_nhds hy)).differentiableAt (by simp)) (.of_forall hγk) v w
 
 /-- **Moment twists by gradients are automorphisms of the toric orbifold.** Let `σ`, `π : G → T` and
-`μ` present the toric orbifold `P / K`, where `K` is the kernel of `π`, and let `k : 𝔱* → 𝔱` be a
-smooth map which is the gradient of a function `F`, `dF_c = (b ↦ b (k c))`. Then the moment twist
-`[x] ↦ exp (k (μ x)) • [x]` is an isomorphism of the toric orbifold `P / K` with itself. -/
+`μ` present the toric orbifold `P / K`, where `K` is the kernel of `π`, and let `k : 𝔱* → 𝔱` be
+smooth on an open set `V` containing the image of `μ`, and there the gradient of a function `F`,
+`dF_c = (b ↦ b (k c))`. Then the moment twist `[x] ↦ exp (k (μ x)) • [x]` is an isomorphism of the
+toric orbifold `P / K` with itself. -/
 theorem isToricOrbifoldIso_momentTwist (h : σ.IsToricOrbifoldPresentation I π μ)
-    {k : StrongDual ℝ ET → ET} {F : StrongDual ℝ ET → ℝ} (hk : ContDiff ℝ ∞ k)
-    (hF : ∀ c, HasFDerivAt F (inclusionInDoubleDual ℝ ET (k c)) c) :
+    {V : Set (StrongDual ℝ ET)} (hV : IsOpen V)
+    (hμV : ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) ∈ V)
+    {k : StrongDual ℝ ET → ET} {F : StrongDual ℝ ET → ℝ} (hk : ContDiffOn ℝ ∞ k V)
+    (hF : ∀ c ∈ V, HasFDerivAt F (inclusionInDoubleDual ℝ ET (k c)) c) :
     IsToricOrbifoldIso σ π μ σ π μ (h.momentTwist k) where
   isOrbitSpaceSymplecticMap := by
-    obtain ⟨f, hf, hfσ, hfk⟩ := h.exists_isSymplecticMapOn_forall_mk_eq_momentTwist isOpen_univ
-      hk.contDiffOn fun c _ ↦ hF c
-    rw [preimage_univ] at hf hfσ
+    obtain ⟨f, hf, hfσ, hfk⟩ := h.exists_isSymplecticMapOn_forall_mk_eq_momentTwist hV hk hF
+    rw [preimage_eq_univ_iff.2 (range_subset_iff.2 hμV)] at hf hfσ
     exact (isSymplecticMapOn_univ.1 hfσ).isOrbitSpaceSymplecticMap (contMDiffOn_univ.1 hf) hfk
-  mk_smul {g₁ g₂} hg {x₁ x₂} hx := by
-    obtain ⟨g, hgk⟩ := h.surjective_hom (mulInvariantExp (I := IT) (G := T)
-      (k (LinearMap.toContinuousLinearMap (μ x₁)) : GroupLieAlgebra IT T))
-    rw [h.momentTwist_mk hgk] at hx
-    rw [h.momentTwist_mk (g := g) (by rw [hgk, h.apply_smul_eq]), smul_smul]
-    -- `π (g * g₁) = π (g₂ * g)`, as `T` is commutative.
-    refine (Quotient.sound (π.ker.orbitRel_smul_smul_of_inv_mul_mem (g' := g₂ * g) ?_
-      ((orbitRel π.ker P).refl x₁))).trans ?_
-    · rw [MonoidHom.mem_ker, map_mul, map_inv, map_mul, map_mul, hg, mul_comm (π g),
-        inv_mul_cancel]
-    · rw [mul_smul]
-      exact Quotient.sound (π.ker.orbitRel_smul_smul_of_inv_mul_mem
-        (by rw [inv_mul_cancel]; exact one_mem _) (Quotient.exact hx))
-  apply_eq {x₁ x₂} hx := by
-    obtain ⟨g, hgk⟩ := h.surjective_hom (mulInvariantExp (I := IT) (G := T)
-      (k (LinearMap.toContinuousLinearMap (μ x₁)) : GroupLieAlgebra IT T))
-    rw [h.momentTwist_mk hgk] at hx
-    obtain ⟨a, ha⟩ := MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hx
-    rw [← ha, Subgroup.smul_def, h.apply_smul_eq, h.apply_smul_eq]
+  mk_smul hg _ _ hx := h.momentTwist_mk_smul hg hx
+  apply_eq hx := h.apply_eq_of_momentTwist_mk_eq hx
 
 /-! ### Moment twists determine the exponential of `k` -/
 
 /-- **A moment twist determines `exp ∘ k`.** Let `P / K` be connected and let `G` act properly. If
-`k` and `k'` are continuous on an open set `V` of `𝔱*`, their moment twists agree at the classes of
-the points over `V` exactly when `exp ∘ k` and `exp ∘ k'` agree at the values of `μ` in `V`. At the
+`k` and `k'` are continuous on the values of `μ` in an open set `V` of `𝔱*`, their moment twists
+agree at the classes of the points over `V` exactly when `exp ∘ k` and `exp ∘ k'` agree at the
+values of `μ` in `V`. At the
 points with trivial stabilizer the moved class determines the element of `T`, and these points are
 dense. -/
 theorem forall_momentTwist_mk_eq_iff [I.Boundaryless] [IP.Boundaryless] [ProperSMul G P]
     [PreconnectedSpace (orbitRel.Quotient π.ker P)] (h : σ.IsToricOrbifoldPresentation I π μ)
     {V : Set (StrongDual ℝ ET)} (hV : IsOpen V) {k k' : StrongDual ℝ ET → ET}
-    (hk : ContinuousOn k V) (hk' : ContinuousOn k' V) :
+    (hk : ContinuousOn k
+      (V ∩ range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)))
+    (hk' : ContinuousOn k'
+      (V ∩ range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET))) :
     (∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) ∈ V →
         h.momentTwist k (Quotient.mk _ y) = h.momentTwist k' (Quotient.mk _ y)) ↔
       ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) ∈ V →
@@ -441,16 +474,17 @@ theorem forall_momentTwist_mk_eq_iff [I.Boundaryless] [IP.Boundaryless] [ProperS
             (k' (LinearMap.toContinuousLinearMap (μ y)) : GroupLieAlgebra IT T) := by
   refine ⟨fun heq ↦ ?_, fun heq y hy ↦ h.momentTwist_mk_eq_momentTwist_mk_iff.2 ?_⟩
   · have hc := h.contMDiff_toContinuousLinearMap.continuous
-    have hcont {l : StrongDual ℝ ET → ET} (hl : ContinuousOn l V) :
+    have hcont {l : StrongDual ℝ ET → ET} (hl : ContinuousOn l
+        (V ∩ range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET))) :
         ContinuousOn (fun y ↦ mulInvariantExp (I := IT) (G := T)
           (l (LinearMap.toContinuousLinearMap (μ y)) : GroupLieAlgebra IT T))
           ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) ⁻¹' V) :=
       (contMDiff_mulInvariantExp (I := IT) (G := T)).continuous.comp_continuousOn
-        (hl.comp hc.continuousOn (mapsTo_preimage _ _))
+        (hl.comp hc.continuousOn fun y hy ↦ ⟨hy, mem_range_self y⟩)
     refine EqOn.of_subset_closure (fun y hy ↦ ?_) (hcont hk) (hcont hk') inter_subset_left
       (h.dense_setOf_stabilizer_eq_bot.open_subset_closure_inter (hV.preimage hc))
     have hy' := h.momentTwist_mk_eq_momentTwist_mk_iff.1 (heq y hy.1)
-    rw [show stabilizer G y = ⊥ from hy.2, Subgroup.map_bot, Subgroup.mem_bot] at hy'
+    rw [hy.2.out, Subgroup.map_bot, Subgroup.mem_bot] at hy'
     exact (inv_mul_eq_one.1 hy').symm
   · rw [heq y hy, inv_mul_cancel]
     exact one_mem _
@@ -469,7 +503,7 @@ interior of `Δ` in a simply connected or empty set, for instance a convex one, 
 self-map of `P / K` which near every value `μ x ∈ W` is the moment twist of a smooth gradient. Then
 there are smooth `k : 𝔱* → 𝔱` and `F` on `W`, with `dF_c = (b ↦ b (k c))`, such that `φ` is the
 moment twist of `k` at the classes of all points over `W`. The set `W` may meet the boundary of `Δ`,
-where the isotropy groups are nontrivial. -/
+over which the stabilizers of the action of `T` on `P / K` are nontrivial. -/
 theorem exists_hasFDerivAt_forall_eq_momentTwist [PreconnectedSpace T]
     (h : σ.IsToricOrbifoldPresentation I π μ) {W : Set (StrongDual ℝ ET)} (hW : IsOpen W)
     (hWc : (W ∩ interior
@@ -507,8 +541,8 @@ theorem exists_hasFDerivAt_forall_eq_momentTwist [PreconnectedSpace T]
       -- Over `V a ∩ V b`, the moment twists of both gradients are `φ`.
       obtain ⟨x, rfl⟩ := interior_subset hd.2
       exact (h.forall_momentTwist_mk_eq_iff ((hV a ha).inter (hV b hb))
-        ((hk a ha).continuousOn.mono inter_subset_left)
-        ((hk b hb).continuousOn.mono inter_subset_right)).1
+        ((hk a ha).continuousOn.mono fun _ hc ↦ hc.1.1)
+        ((hk b hb).continuousOn.mono fun _ hc ↦ hc.1.2)).1
         (fun y hy ↦ (hφk a ha y hy.1).symm.trans (hφk b hb y hy.2)) x hd.1
   refine ⟨k', F', hk', hF', hdF', fun y hy ↦ ?_⟩
   have hy' : c y ∈ W ∩ range c := ⟨hy, mem_range_self y⟩
@@ -547,7 +581,8 @@ theorem exists_isToricOrbifoldIso_forall_eq [PreconnectedSpace T]
   obtain ⟨k, F, hk, -, hF, hφk⟩ := h.exists_hasFDerivAt_forall_eq_momentTwist hW hWc hφ
   obtain ⟨k', F', O, D, hO, hAO, hD, hDW, hk', hF', hkk', hk0⟩ :=
     exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed hW hA hAW hk hF
-  refine ⟨h.momentTwist k', O ∩ W, D, h.isToricOrbifoldIso_momentTwist hk' hF', hO.inter hW,
+  refine ⟨h.momentTwist k', O ∩ W, D, h.isToricOrbifoldIso_momentTwist isOpen_univ
+    (fun _ ↦ mem_univ _) hk'.contDiffOn fun c _ ↦ hF' c, hO.inter hW,
     subset_inter hAO hAW, hD, hDW, fun y hy ↦ ?_, fun y hy ↦ h.momentTwist_mk_of_eq_zero (hk0 _ hy)⟩
   rw [hφk y hy.2, h.momentTwist_mk_eq_momentTwist_mk_iff, hkk' hy.1, inv_mul_cancel]
   exact one_mem _

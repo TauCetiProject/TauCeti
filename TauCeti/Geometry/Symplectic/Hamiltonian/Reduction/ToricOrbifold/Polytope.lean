@@ -13,7 +13,6 @@ import TauCeti.Analysis.Convex.LocalToGlobal.ExtremePoints
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Convexity
-import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isotropy
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Corner
 import TauCeti.Geometry.Toric.Delzant.VertexCone
 
@@ -64,7 +63,6 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
   onto `𝔱`.
 * `extremePoints_range_eq`: the vertices of the image are the values at these points.
 * `map_stabilizer_eq_top`: if `T` is connected, the classes of these points are fixed by `T`.
-* `range_subset_closure_interior_range`: the interior of the image of `μ` is dense in the image.
 * `existsUnique_isRationalSimple_facetPolyhedron_eq_range`: the image is a rational simple polytope
   with a unique facet set, for every integral lattice of vectors of finite order in `T`.
 * `existsUnique_isRationalSimple_facetPolyhedron_eq_range_periodLattice`: the same for the period
@@ -176,30 +174,6 @@ theorem exists_mem_isotropy_eq_of_mem_activeSet [BoundarylessManifold IP P]
   -- change values, so this compares the values at `i (u j)` of `μ x` and `μ y`.
   exact (Toric.mem_activeSet_facetPairing.1 hj).trans_le
     (Toric.mem_facetPolyhedron.1 (hΔ (mem_range_self y)) j)
-
-/-! ### Interior points -/
-
-/-- **The interior of the moment image of a toric orbifold is dense in it.** Let `σ`, `π : G → T`
-and `μ` be a toric orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K`
-is the kernel of `π`, is connected. Then the image of `μ` lies in the closure of its interior: the
-points of `P` with trivial stabilizer are dense and lie over the interior. -/
-theorem range_subset_closure_interior_range [PreconnectedSpace (Quotient (orbitRel π.ker P))]
-    (h : σ.IsToricOrbifoldPresentation I π μ) :
-    (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) ⊆
-      closure (interior
-        (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET))) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have := h.properSMul
-  have : T2Space P := t2Space_of_properSMul_of_t1Group (G := G)
-  rintro _ ⟨y, rfl⟩
-  refine closure_mono ?_ (mem_closure_image
-    (f := fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET))
-    h.contMDiff_toContinuousLinearMap.continuous.continuousAt (h.dense_setOf_stabilizer_eq_bot y))
-  rintro _ ⟨z, hz, rfl⟩
-  refine h.mem_interior_range_of_isotropy_eq_bot
-    (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot.1 ?_)
-  rw [show stabilizer G z = ⊥ from hz]
-  infer_instance
 
 variable [CompactSpace (Quotient (orbitRel π.ker P))]
 

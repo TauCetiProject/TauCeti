@@ -57,7 +57,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 * `apply_smul_eq`, `contMDiff_apply`, `contMDiff_toContinuousLinearMap`: `μ` is invariant under
   `G`, so it descends to `P / K`, and it is smooth.
 * `ker_bilinFormAt`: the null directions of `σ` are exactly the directions `ξ_P(x)`, `dπ ξ = 0`.
-* `mvfderiv_toContinuousLinearMap_apply`: the derivative of `μ` along `dπ ξ` is `σ(ξ_P, ·)`.
+* `mvfderiv_toContinuousLinearMap_apply`: the moment map equation `d⟨μ, dπ ξ⟩ = σ(ξ_P, ·)`.
 * `mem_criticalPoints_iff`: the component `⟨μ, τ⟩` is critical at `x` exactly when `τ` is the
   image of an element of the isotropy algebra `𝔤_x`.
 * `eq_zero_of_forall_apply_eq`: the component `⟨μ, τ⟩` is constant only for `τ = 0`.
