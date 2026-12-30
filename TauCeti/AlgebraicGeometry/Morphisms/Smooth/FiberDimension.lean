@@ -104,8 +104,9 @@ theorem topologicalKrullDimAt_eq_add_fiberDimAt [IsLocallyNoetherian Y] (f : X �
   let U' : X.Opens := ⟨U, hU⟩
   let W : Y.Opens := ⟨f '' U, f.isOpenMap _ hU⟩
   have hUW : U' ≤ f ⁻¹ᵁ W := fun u hu ↦ ⟨u, hu, rfl⟩
+  have hUV' : U' ≤ V := hUV
   have : SmoothOfRelativeDimension n (U'.ι ≫ f) := by
-    rw [← X.homOfLE_ι (U := U') hUV, Category.assoc]
+    rw [← X.homOfLE_ι hUV', Category.assoc]
     exact IsZariskiLocalAtSource.comp hV _
   have : SmoothOfRelativeDimension n (f.resLE W U' hUW) :=
     (smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension _).mpr ⟨inferInstance,
