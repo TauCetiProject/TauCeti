@@ -81,11 +81,8 @@ noncomputable def rootGroups : D.splitMaximalTorus.RootGroups D.coordinateRootDa
   rootHom_surjective := D.rootSubgroupCoordinateMap_surjective
   hasConjugationWeight := D.hasConjugationWeight_splitMaximalTorus
   range_sup_iSup_range_eq_top := by
-    rw [splitMaximalTorus_coordinateMap, CommHopfAlgCat.hom_comp]
-    -- `CommHopfAlgCat.ofIso` has the morphism of the isomorphism as its underlying map.
-    refine (congrArg (· ⊔ _) (BialgHom.range_dualCotangentMap_bialgEquiv_comp
-      D.torusCoordinateMap.hom (CommHopfAlgCat.ofIso
-        (SplitTorus.uliftCoordinateRingIso ℤ t.rank)))).trans ?_
+    rw [splitMaximalTorus_coordinateMap, CommHopfAlgCat.hom_comp, ← CommHopfAlgCat.coe_ofIso,
+      BialgHom.range_dualCotangentMap_bialgEquiv_comp]
     exact D.range_dualCotangentMap_sup_iSup_range_eq_top
   mapDomain_mul_opposite γ A _ _ a b c hc := by
     apply ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective

@@ -10,8 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import TauCeti.Algebra.Module.Projective.Vanishing
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Connected
 
 /-!
 # Base change of adjoint weight spaces and roots

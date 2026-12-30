@@ -5,21 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.RingTheory.Ideal.Operations
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Ideal.Prime
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Projection.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Connected
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # Vanishing of elements of projective modules
@@ -121,27 +118,6 @@ open scoped TensorProduct
 
 variable {R M : Type*} [CommRing R] [PreconnectedSpace (PrimeSpectrum R)] [AddCommGroup M]
   [Module R M]
-
-/-- **Over a ring with connected spectrum, a nonzero finitely presented flat module is faithfully
-flat**: its rank is constant, so none of its fibres vanishes. -/
-theorem Module.FaithfullyFlat.of_preconnectedSpace [Module.FinitePresentation R M]
-    [Module.Flat R M] [Nontrivial M] : Module.FaithfullyFlat R M where
-  submodule_ne_top m _ h := by
-    have : Subsingleton (m.Fiber M) :=
-      TauCeti.subsingleton_tensorProduct_of_isTorsionBySet_left (fun x a ↦ by
-        rw [Algebra.smul_def, Ideal.algebraMap_residueField_eq_zero.mpr a.property, zero_mul]) h
-    exact not_subsingleton M (m.subsingleton_of_subsingleton_fiber this)
-
-/-- Over a ring with connected spectrum, the tensor product of a finitely presented flat module
-with a nonzero module vanishes only if the flat module does. -/
-theorem Module.subsingleton_tensorProduct_iff_of_preconnectedSpace (N : Type*) [AddCommGroup N]
-    [Module R N] [Nontrivial N] [Module.FinitePresentation R M] [Module.Flat R M] :
-    Subsingleton (N ⊗[R] M) ↔ Subsingleton M := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
-  by_contra hM
-  have := not_subsingleton_iff_nontrivial.mp hM
-  have := Module.FaithfullyFlat.of_preconnectedSpace (R := R) (M := M)
-  exact not_subsingleton (N ⊗[R] M) h
 
 namespace LinearMap.IsIdempotentElem
 
