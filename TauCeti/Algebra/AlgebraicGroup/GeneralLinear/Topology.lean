@@ -64,7 +64,7 @@ variable {R : Type*} [CommRing R] [Algebra k R] [TopologicalSpace R]
 
 /-- Reading a point of `GL_n` as an invertible matrix is continuous for the point topology and
 the topology of the unit group. -/
-private theorem continuous_pointsMulEquiv :
+theorem continuous_pointsMulEquiv :
     Continuous (pointsMulEquiv (R := k) (A := R) n) := by
   refine Units.continuous_iff.2 ⟨continuous_matrix fun i j ↦ ?_, continuous_matrix fun i j ↦ ?_⟩
   · simpa only [Function.comp_apply, pointsMulEquiv_apply, pointToGeneralLinear_apply] using

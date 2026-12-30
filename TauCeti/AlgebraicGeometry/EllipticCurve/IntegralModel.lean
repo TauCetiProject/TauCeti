@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.Field
+import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -57,6 +58,8 @@ compatible with `K → L`.
 * `WeierstrassCurve.IsIntegral.baseChange` and `WeierstrassCurve.integralModel_baseChange`:
   integrality is preserved by base change along a map `R → S` compatible with `K → L`, and the
   integral model of the base change is the image of the integral model.
+* `WeierstrassCurve.exists_isElliptic_integralModel_baseChange_and_map_residue_eq`: good reduction
+  is preserved by base change to a local ring `S`.
 * `WeierstrassCurve.IsIntegral.map_ringEquiv`: integrality is likewise preserved along an
   isomorphism `e : R ≃+* R'` extended by an isomorphism `σ : K ≃+* K'`.
 
@@ -392,6 +395,40 @@ theorem integralModel_baseChange [Field L] [Algebra S L] [Algebra K L] [Faithful
     (W : WeierstrassCurve K) [IsIntegral R W] [IsIntegral S (W.baseChange L)] :
     integralModel S (W.baseChange L) = (integralModel R W).map (algebraMap R S) :=
   integralModel_eq_of_baseChange_eq (baseChange_map_integralModel hRS W)
+
+open IsLocalRing in
+/-- **Good reduction is preserved by base change.** Let `W` over `K` be integral over `R`, with
+image `W_k` under a ring map `π : R → k`. Let `S` be a local ring with `R → S` compatible with
+`K → L`, whose residue field `κ` is a `k`-algebra such that the residue in `κ` of the image of
+`r : R` is `π r`, and suppose that `W_k` is elliptic over `κ`. Then the base change of `W` to `L`
+is integral over `S`, its integral model is elliptic, and the reduction of that model is the base
+change of `W_k` to `κ`. -/
+theorem exists_isElliptic_integralModel_baseChange_and_map_residue_eq {k : Type*} [CommRing k]
+    [IsLocalRing S] [Field L] [Algebra S L] [Algebra K L] [Algebra k (ResidueField S)]
+    (hRS : (algebraMap S L).comp (algebraMap R S) = (algebraMap K L).comp (algebraMap R K))
+    {π : R →+* k} (hres : ∀ r, residue S (algebraMap R S r) = algebraMap k (ResidueField S) (π r))
+    (W : WeierstrassCurve K) [IsIntegral R W]
+    [(((integralModel R W).map π).baseChange (ResidueField S)).IsElliptic] :
+    ∃ _ : IsIntegral S (W.baseChange L), (integralModel S (W.baseChange L)).IsElliptic ∧
+      (integralModel S (W.baseChange L)).map (residue S) =
+        ((integralModel R W).map π).baseChange (ResidueField S) := by
+  have := IsIntegral.baseChange hRS W
+  -- the kernel of `S → L` is a proper ideal of the local ring `S`, so residues factor through `L`
+  have hS (a b : S) (h : algebraMap S L a = algebraMap S L b) : residue S a = residue S b := by
+    rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, mem_maximalIdeal, mem_nonunits_iff]
+    exact fun hu ↦ (hu.map (algebraMap S L)).ne_zero (by rw [map_sub, h, sub_self])
+  have hL := (baseChange_integralModel_eq S (W.baseChange L)).trans
+    (baseChange_map_integralModel hRS W).symm
+  have hres' : (integralModel S (W.baseChange L)).map (residue S) =
+      ((integralModel R W).map (algebraMap R S)).map (residue S) := by
+    rw [WeierstrassCurve.ext_iff] at hL ⊢
+    simp only [baseChange, map_a₁, map_a₂, map_a₃, map_a₄, map_a₆] at hL ⊢
+    exact ⟨hS _ _ hL.1, hS _ _ hL.2.1, hS _ _ hL.2.2.1, hS _ _ hL.2.2.2.1, hS _ _ hL.2.2.2.2⟩
+  have hmodel : (integralModel S (W.baseChange L)).map (residue S) =
+      ((integralModel R W).map π).baseChange (ResidueField S) := by
+    rw [hres', baseChange, map_map, map_map]
+    exact congrArg _ (RingHom.ext fun r ↦ by rw [RingHom.comp_apply, RingHom.comp_apply, hres])
+  exact ⟨this, (isElliptic_map_iff (residue S)).mp (by rw [hmodel]; infer_instance), hmodel⟩
 
 end BaseChange
 

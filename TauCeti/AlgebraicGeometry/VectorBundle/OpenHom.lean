@@ -14,10 +14,11 @@ import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
 # Morphisms of finite locally free sheaves on opens
 
 This file defines restriction of morphisms of finite locally free sheaves to smaller opens
-and pullback along scheme morphisms, with computation rules for their interaction and for
-equivariant squares. It also defines the tensor product of a morphism on an open with a finite
-locally free sheaf on the whole scheme (`FiniteLocallyFreeSheaf.tensorOpenHom`), which is functorial
-and associative and commutes with restriction and pullback.
+and pullback along scheme morphisms, with computation rules for their interaction, for
+equivariant squares, and for opens replaced by isomorphic schemes (`pullbackOpenHom_conj`). It also
+defines the tensor product of a morphism on an open with a finite locally free sheaf on the whole
+scheme (`FiniteLocallyFreeSheaf.tensorOpenHom`), which is functorial and associative and commutes
+with restriction and pullback.
 -/
 
 public noncomputable section
@@ -420,6 +421,28 @@ lemma _root_.CategoryTheory.CommSq.pullbackOpenHom_pullbackOpenHom {Y Z W : Sche
   simp only [eqToHom_map, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]
 
 end OpenHom
+
+/-- **Pullback of a morphism on an open given on another model.** Let `π` and `π'` compare opens
+`O ⊆ P` and `O' ⊆ G⁻¹ O` with schemes `A ⟶ P` and `A' ⟶ P'`, compatibly with `G : P' ⟶ P` and
+`q : A' ⟶ A`. If a morphism on `O` corresponds to `φ` on `A`, its pullback along `G` to `O'`
+corresponds to the pullback of `φ` along `q`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_conj {P P' A A' : Scheme.{u}}
+    {G : P' ⟶ P}
+    {O : P.Opens} {O' : P'.Opens} (hle : O' ≤ G ⁻¹ᵁ O) {π : (O : Scheme.{u}) ⟶ A} {i : A ⟶ P}
+    {π' : (O' : Scheme.{u}) ⟶ A'} {i' : A' ⟶ P'} {q : A' ⟶ A} (hπ : π ≫ i = O.ι)
+    (hπ' : π' ≫ i' = O'.ι) (sq : CommSq (G.resLE O O' hle) π' π q) (sq' : CommSq q i' i G)
+    {E F : FiniteLocallyFreeSheaf P}
+    (φ : (FiniteLocallyFreeSheaf.pullback i).obj E ⟶ (FiniteLocallyFreeSheaf.pullback i).obj F) :
+    Scheme.Hom.pullbackOpenHom G hle ((pullbackCompIsoOfEq hπ).inv.app E ≫
+        (FiniteLocallyFreeSheaf.pullback π).map φ ≫ (pullbackCompIsoOfEq hπ).hom.app F) =
+      (pullbackCompIsoOfEq hπ').inv.app _ ≫
+        (FiniteLocallyFreeSheaf.pullback π').map ((pullbackCompIsoOfCommSq sq').inv.app E ≫
+          (FiniteLocallyFreeSheaf.pullback q).map φ ≫ (pullbackCompIsoOfCommSq sq').hom.app F) ≫
+        (pullbackCompIsoOfEq hπ').hom.app _ := by
+  rw [Scheme.Hom.pullbackOpenHom_def]
+  exact ((pullbackCompIsoOfCommSq _).app E).inv_comp_eq.mpr
+    (pullback_map_conj_comp_pullbackCompIsoOfCommSq_hom_app hπ' hπ sq sq'
+      ⟨Scheme.Hom.resLE_comp_ι G hle⟩ φ)
 
 section TensorOpenHom
 

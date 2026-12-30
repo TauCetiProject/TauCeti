@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.Morse.DG.Unbroken
 # A chain system of fundamental classes on the circle that does not extend to the Latour cells
 
 The fibration theorem for DG Morse homology
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_dgMorseFibrationHomologyIso_naturality`) asks
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_quasiIso_dgMorseComplex_naturality`) asks
 that the twisting chain system `S` on the trajectory spaces extend to the Latour cells
 (`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`). Over a ring whose only unit is `1` every
 chain system representing fundamental classes of the trajectory spaces does

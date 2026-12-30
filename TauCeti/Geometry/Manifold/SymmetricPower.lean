@@ -347,10 +347,11 @@ section SymChartedSpace
 variable [TopologicalSpace α] [T2Space α] [ChartedSpace K α] {n : ℕ}
 
 open scoped Classical in
-/-- **Every unordered tuple of points of a Hausdorff charted space has a chart around it.** The
-chart is the elementary symmetric coordinates of the points of the tuple, taken in disjoint
-coordinate patches of `α` around its distinct points and regrouped into a single `n`-tuple of
-scalars. -/
+/-- **Every unordered tuple of points of a Hausdorff space charted by a proper algebraically closed
+normed field `K` has a chart around it, with values in `Fin n → K`.** The chart is the elementary
+symmetric coordinates of the points of the tuple, taken in disjoint coordinate patches of `α` around
+its distinct points and regrouped into a single `n`-tuple of scalars: the patch `V i` contains the
+point `i`, and its degree `m i` is the multiplicity of `i` in the tuple. -/
 theorem exists_symOpenPartialHomeomorph (s : Sym α n) :
     ∃ chart : OpenPartialHomeomorph (Sym α n) (Fin n → K), s ∈ chart.source ∧
       ∃ (V : ↥(symChartSupport s) → Set α)
@@ -359,11 +360,12 @@ theorem exists_symOpenPartialHomeomorph (s : Sym α n) :
         (hVsub : ∀ i, V i ⊆ (chartAt K (i : α)).source)
         (hVdisj : Pairwise (Function.onFun Disjoint V))
         (e : (Σ i, Fin (m i)) ≃ Fin n) (hp : Nonempty (∀ i, Sym ↥(V i) (m i))),
+        (∀ i, (i : α) ∈ V i) ∧ (∀ i, m i = Multiset.count (i : α) (s : Multiset α)) ∧
         chart = symOpenPartialHomeomorph
           (fun i : ↥(symChartSupport s) => chartAt K (i : α))
           V m hm hVo hVsub hVdisj e hp := by
   rw [symChartSupport]
-  obtain ⟨V, hVo, -, hVsub, hVdisj, hparts⟩ :=
+  obtain ⟨V, hVo, hVmem, hVsub, hVdisj, hparts⟩ :=
     (s : Multiset α).toFinset.exists_mem_range_sumSubtype_of_t2
       (fun a => (chartAt K a).source)
       (fun a _ => (chartAt K a).open_source) fun a _ => mem_chart_source K a
@@ -376,7 +378,7 @@ theorem exists_symOpenPartialHomeomorph (s : Sym α n) :
   refine ⟨symOpenPartialHomeomorph
       (fun i : ↥(s : Multiset α).toFinset => chartAt K (i : α))
       V m hm hVo hVsub hVdisj e hp,
-    ?_, V, m, hm, hVo, hVsub, hVdisj, e, hp, rfl⟩
+    ?_, V, m, hm, hVo, hVsub, hVdisj, e, hp, hVmem, fun _ ↦ rfl, rfl⟩
   rw [symOpenPartialHomeomorph_source]
   exact hmem
 
@@ -390,8 +392,10 @@ noncomputable def symChartAt (s : Sym α n) :
 theorem mem_symChartAt_source (s : Sym α n) : s ∈ (symChartAt (K := K) s).source :=
   (exists_symOpenPartialHomeomorph (K := K) s).choose_spec.1
 
+open scoped Classical in
 /-- The chosen chart is one of the explicit elementary-symmetric charts constructed from disjoint
-coordinate patches around the tuple's distinct points. -/
+coordinate patches around the tuple's distinct points: the patch `V i` contains the point `i`, and
+its degree `m i` is the multiplicity of `i` in the tuple. -/
 theorem symChartAt_spec (s : Sym α n) :
     ∃ (V : ↥(symChartSupport s) → Set α)
       (m : ↥(symChartSupport s) → ℕ) (hm : ∑ i, m i = n)
@@ -399,6 +403,7 @@ theorem symChartAt_spec (s : Sym α n) :
       (hVsub : ∀ i, V i ⊆ (chartAt K (i : α)).source)
       (hVdisj : Pairwise (Function.onFun Disjoint V))
       (e : (Σ i, Fin (m i)) ≃ Fin n) (hp : Nonempty (∀ i, Sym ↥(V i) (m i))),
+      (∀ i, (i : α) ∈ V i) ∧ (∀ i, m i = Multiset.count (i : α) (s : Multiset α)) ∧
       symChartAt (K := K) s =
         symOpenPartialHomeomorph
           (fun i : ↥(symChartSupport s) => chartAt K (i : α))
@@ -442,7 +447,7 @@ theorem exists_continuousLinearMap_ne_zero_mem_iff_symChartAt (z : α) (t : Sym 
     ∃ (ℓ : (Fin n → K) →L[K] K) (b : K), ℓ ≠ 0 ∧
       ∀ s ∈ (symChartAt (K := K) t).source,
         s ∈ Sym.basepointDivisor z ↔ ℓ (symChartAt (K := K) t s) = b := by
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hp, h⟩ := symChartAt_spec (K := K) t
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hp, -, -, h⟩ := symChartAt_spec (K := K) t
   rw [h] at hz ⊢
   exact exists_continuousLinearMap_ne_zero_mem_iff_symOpenPartialHomeomorph _ V m hm hVo hVsub
     hVdisj e hp hz

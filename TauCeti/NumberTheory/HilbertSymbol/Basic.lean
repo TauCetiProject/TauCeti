@@ -9,6 +9,9 @@ public import TauCeti.Algebra.Quaternion.SplittingCriterion
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Hom
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.SquareClass
+import TauCeti.LinearAlgebra.QuadraticForm.Representation
 
 /-!
 # The norm-equation Hilbert symbol
@@ -32,6 +35,8 @@ as expressed by `TauCeti.hilbertSymbol_inv_left` and `TauCeti.hilbertSymbol_inv_
 
 * `TauCeti.hilbertSymbol_eq_one_iff_exists_unit_norm_eq`: `(a, b) = 1` exactly when `b` is the
   norm of a unit of `K[√a]`.
+* `TauCeti.hilbertSymbol_eq_neg_one_iff_anisotropic_weightedSumSquares_neg_mul`: `(a, b) = -1`
+  exactly when the ternary form `⟨a, b, -a b⟩` is anisotropic (when `2` is invertible).
 * `TauCeti.hilbertSymbol_comm`: the symbol is symmetric when `2` is invertible.
 
 ## References
@@ -254,6 +259,40 @@ theorem hilbertSymbol_eq_one_iff_not_anisotropic_weightedSumSquares (a b : Kˣ) 
       ¬(QuadraticMap.weightedSumSquares K ![1, -(a : K), -(b : K)]).Anisotropic := by
   rw [hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix,
     QuaternionAlgebra.nonempty_algEquiv_matrix_iff_not_anisotropic_weightedSumSquares]
+
+/-- The negative sign is equivalent to anisotropy of the ternary form `⟨a, b, -a b⟩`. -/
+theorem hilbertSymbol_eq_neg_one_iff_anisotropic_weightedSumSquares_neg_mul (a b : Kˣ) :
+    hilbertSymbol a b = -1 ↔
+      (QuadraticMap.weightedSumSquares K ![(a : K), b, -((a : K) * b)]).Anisotropic := by
+  rw [← Int.units_ne_iff_eq_neg, Ne, hilbertSymbol_eq_one_iff_not_anisotropic_weightedSumSquares,
+    not_not, ← QuadraticMap.anisotropic_smul_iff (-(a * b)).isUnit,
+    QuadraticMap.smul_weightedSumSquares]
+  have hsmul :
+      ((-(a * b) : Kˣ) : K) • ![(1 : K), -(a : K), -(b : K)] =
+        fun i : Fin 3 ↦ ((![-(a * b), a * a * b, a * b * b] i : Kˣ) : K) := by
+    funext i
+    fin_cases i
+    · simp
+    · simp; ring
+    · simp
+  rw [hsmul, ← QuadraticMap.weightedSumSquares_units]
+  have hsq : QuadraticMap.Equivalent
+      (QuadraticMap.weightedSumSquares K (![-(a * b), a * a * b, a * b * b] : Fin 3 → Kˣ))
+      (QuadraticMap.weightedSumSquares K (![-(a * b), b, a] : Fin 3 → Kˣ)) := by
+    refine equivalent_weightedSumSquares_of_isSquare_div fun i ↦ ?_
+    fin_cases i
+    · exact ⟨1, by simp⟩
+    · exact ⟨a, by ext; simp⟩
+    · exact ⟨b, by simp [mul_left_comm, mul_comm]⟩
+  rw [QuadraticMap.weightedSumSquares_units] at hsq
+  have hperm :
+      (QuadraticMap.weightedSumSquares K
+        fun i : Fin 3 ↦ ((![-(a * b), b, a] i : Kˣ) : K)).Equivalent
+        (QuadraticMap.weightedSumSquares K ![(a : K), b, -((a : K) * b)]) := by
+    refine QuadraticForm.equivalent_weightedSumSquares_of_comp_eq (Equiv.swap (0 : Fin 3) 2)
+      fun i ↦ ?_
+    fin_cases i <;> simp [Equiv.swap_apply_of_ne_of_ne]
+  exact (hsq.trans hperm).anisotropic_iff
 
 /-- Isomorphic quaternion algebras have the same norm-equation sign. -/
 theorem hilbertSymbol_eq_of_nonempty_algEquiv {a b c d : Kˣ}
