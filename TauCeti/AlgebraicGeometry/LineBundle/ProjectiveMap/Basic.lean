@@ -9,11 +9,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Naturality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
-import Mathlib.AlgebraicGeometry.Gluing
 import TauCeti.AlgebraicGeometry.Cover.Open
-import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Thin
-import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
 import TauCeti.Topology.Sets.OpenCover
 
 /-!
@@ -148,12 +145,12 @@ end Ratios
 
 section Morphism
 
-variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I : Type u}
+variable {X : Scheme.{max u v}} (L : InvertibleSheaf X) {I : Type v}
   (s : I → Γ(L.obj, ⊤))
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-variable {R : Type u} [CommRing R] (c : R →+* Γ(X, ⊤))
+variable {R : Type (max u v)} [CommRing R] (c : R →+* Γ(X, ⊤))
 
 /-- Evaluation at the ratios in a nonvanishing chart, with coefficients pulled back from `R`. -/
 def coordinateRingHom (i : I) :
@@ -180,7 +177,7 @@ theorem coordinateRingHom_X (i j : I) :
 /-- The coordinate defining the chart evaluates to one. -/
 theorem coordinateRingHom_X_self (i : I) :
     L.coordinateRingHom s c i (MvPolynomial.X i) = 1 := by
-  simp only [L.coordinateRingHom_X, L.sectionRatio_self, map_one]
+  simp only [L.coordinateRingHom_X s c, L.sectionRatio_self, map_one]
 
 /-- The coordinate defining the chart becomes a unit under evaluation. -/
 theorem isUnit_coordinateRingHom_X (i : I) :
@@ -400,7 +397,7 @@ theorem projectiveMap_appLE_awayXRatio (i j : I) :
       (L.coordinateRingHom_X_self s c i))
     (MvPolynomial.X j)
   simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_X,
-    L.coordinateRingHom_X] at h
+    L.coordinateRingHom_X s c] at h
   rw [h, Iso.inv_hom_id_apply]
 
 /-- **The chart homomorphism through the projective map.** The homomorphism from the polynomial ring
