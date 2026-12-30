@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Multiplier
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
@@ -43,6 +42,8 @@ component `det g` at `w` and `1` elsewhere
   `ι_w(g)` and `ι_w(g)⁻¹`.
 * `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace_scalar_zpow`: for a uniformizer `ϖ`
   at `w`, the lattice index of `ι_w(ϖ ^ z)` is `q_w ^ (n |z|)`.
+* `TauCeti.WeilData.finMultiplier_pow_ofSplitPlace`: the multiplier on the split embedding of a
+  local matrix with integral entries commutes with natural powers.
 
 ## Attribution
 
@@ -166,3 +167,32 @@ theorem relIndexLattice_ofSplitPlace_scalar_zpow (hw : w.conjPlace ≠ w)
     exact relIndexLattice_ofSplitPlace_inv hw (hint n) (hdet n)
 
 end TauCeti.finiteAdelicUnitaryGroup
+
+namespace TauCeti.WeilData
+
+open finiteAdelicUnitaryGroup in
+/-- At a split place, the finite multiplier of the embedded `k`-th power of a local invertible
+matrix with integral entries equals the `k`-th power of its finite multiplier. -/
+theorem finMultiplier_pow_ofSplitPlace {E : Type} [Field E] [NumberField E] [IsCMField E]
+    {Φ : CMType E} (W : WeilData Φ) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    {g : GL ι (w.adicCompletion E)}
+    (hg : ∀ i j, (g : Matrix ι ι (w.adicCompletion E)) i j ∈ w.adicCompletionIntegers E)
+    (k : ℕ) :
+    W.finMultiplier ((ofSplitPlace E ι w hw g : GL ι 𝔸ᶠ[E]) ^ k) =
+      W.finMultiplier (ofSplitPlace E ι w hw g : GL ι 𝔸ᶠ[E]) ^ k := by
+  have hk : ∀ i j, (↑(g ^ k) : Matrix ι ι (w.adicCompletion E)) i j ∈
+      w.adicCompletionIntegers E := by
+    rw [Units.val_pow_eq_pow_val]
+    have hg' : (g : Matrix ι ι (w.adicCompletion E)) ∈
+        (w.adicCompletionIntegers E).toSubring.matrix := by
+      simpa only [Subring.mem_matrix, ValuationSubring.mem_toSubring] using hg
+    simpa only [Subring.mem_matrix, ValuationSubring.mem_toSubring] using pow_mem hg' k
+  have heq : (ofSplitPlace E ι w hw (g ^ k) : GL ι 𝔸ᶠ[E]) =
+      (ofSplitPlace E ι w hw g : GL ι 𝔸ᶠ[E]) ^ k := by
+    rw [map_pow, Subgroup.coe_pow]
+  rw [← heq, (isSaturating_ofSplitPlace hw hk).finMultiplier_eq,
+    (isSaturating_ofSplitPlace hw hg).finMultiplier_eq]
+  simp only [map_pow, star_pow, Units.val_pow_eq_pow_val]
+
+end TauCeti.WeilData
