@@ -41,10 +41,12 @@ algebra is proved in `TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Filtration` 
 * `TauCeti.SingerModule.mem_filtration_iff`: the elements of `F n` in terms of coefficients.
 * `TauCeti.SingerModule.iSup_filtration`, `TauCeti.SingerModule.iInf_filtration`: the
   filtration is exhaustive and separated.
+* `TauCeti.SingerModule.coeff_eq_zero_of_mem_filtration_of_mem_grading`: a lower bound for `M`
+  bounds the exponents `r` which occur in an element of `F n` of given degree.
 * `TauCeti.SingerModule.eq_zero_of_mem_filtration_of_mem_grading`: a lower bound for `M` gives one
   for `F n`.
 * `TauCeti.SingerModule.finite_filtration_inf_grading`: finiteness of `F n` in each degree.
-* `TauCeti.SingerModule.filtration_shift`: a suspension of `M` shifts the filtration.
+* `TauCeti.SingerModule.filtration_comp_sub`: a suspension of `M` shifts the filtration.
 
 ## References
 
@@ -88,7 +90,7 @@ theorem monotone_filtration (hc : 0 ≤ c) : Monotone (filtration ℳ c) := fun 
     ((mul_le_mul_of_nonneg_left (by lia) hc).trans h) ha
 
 /-- For the grading of the `k`-fold suspension of `M`, the filtration is shifted by `k`. -/
-theorem filtration_shift (ℳ : ℤ → AddSubgroup M) (c n k : ℤ) :
+theorem filtration_comp_sub (ℳ : ℤ → AddSubgroup M) (c n k : ℤ) :
     filtration (fun e ↦ ℳ (e - k)) c n = filtration ℳ c (n - k) := by
   refine le_antisymm (filtration_le_iff.2 fun r e h a ha ↦ single_mem_filtration ?_ ha)
     (filtration_le_iff.2 fun r e h a ha ↦ single_mem_filtration (e := e + k) ?_ (by simpa using ha))
@@ -133,16 +135,16 @@ theorem mem_filtration_iff {v : SingerModule M} : v ∈ filtration ℳ c n ↔
     ∀ r e, r < c * (e - n) → (DirectSum.decompose ℳ (coeff r v) e : M) = 0 := by
   classical
   refine ⟨fun hv r e hr ↦ ?_, fun h ↦ ?_⟩
-  · let g : SingerModule M →+ ℳ e := (DFinsupp.evalAddMonoidHom e).comp
-      ((DirectSum.decomposeAddEquiv ℳ).toAddMonoidHom.comp (coeff r))
+  · let g : SingerModule M →+ M :=
+      .mk' (fun w ↦ (DirectSum.decompose ℳ (coeff r w) e : M)) fun _ _ ↦ by simp
     have hg : filtration ℳ c n ≤ g.ker := filtration_le_iff.2 fun s d hs a ha ↦ by
-      refine Subtype.ext (?_ : (DirectSum.decompose ℳ (coeff r (single s a)) e : M) = 0)
+      rw [AddMonoidHom.mem_ker, AddMonoidHom.mk'_apply]
       obtain rfl | hsr := eq_or_ne s r
       · rw [coeff_single_self, DirectSum.decompose_of_mem_ne ℳ ha]
         rintro rfl
         exact hs.not_gt hr
       · simp [hsr]
-    exact congrArg Subtype.val (hg hv)
+    simpa only [AddMonoidHom.mem_ker, g, AddMonoidHom.mk'_apply] using hg hv
   · rw [← sum_single_coeff v]
     refine sum_mem fun r _ ↦ ?_
     rw [← DirectSum.sum_support_decompose ℳ (coeff r v), map_sum]
@@ -209,6 +211,17 @@ theorem iInf_filtration (hc : 0 < c) : ⨅ n, filtration ℳ c n = ⊥ := by
 
 /-! ### Boundedness and finiteness -/
 
+/-- If `M` vanishes in degrees below `b`, then for an element of degree `d` in the filtration step
+`n` only the coefficients of `t_r` with `c (b - n) ≤ r ≤ d - 1 - b` can be nonzero. -/
+theorem coeff_eq_zero_of_mem_filtration_of_mem_grading (hc : 0 ≤ c) {b d r : ℤ}
+    (hb : ∀ e < b, ℳ e = ⊥) (hr : r ∉ Set.Icc (c * (b - n)) (d - 1 - b)) {v : SingerModule M}
+    (hv : v ∈ filtration ℳ c n) (hvd : v ∈ grading ℳ d) : coeff r v = 0 := by
+  obtain he | he := lt_or_ge (d - 1 - r) b
+  · simpa [hb _ he] using mem_grading_iff.1 hvd r
+  · refine (mem_filtration_iff_of_mem_grading hvd).1 hv r ?_
+    have hr' : r < c * (b - n) := not_le.1 fun h ↦ hr ⟨h, by lia⟩
+    linarith [mul_le_mul_of_nonneg_left (show b - n ≤ d - 1 - r - n by lia) hc]
+
 /-- If `M` vanishes in degrees below `b`, then the filtration step `n` vanishes in degrees below
 `1 + b + c (b - n)`. -/
 theorem eq_zero_of_mem_filtration_of_mem_grading (hc : 0 ≤ c) {b d : ℤ} (hb : ∀ e < b, ℳ e = ⊥)
@@ -216,10 +229,8 @@ theorem eq_zero_of_mem_filtration_of_mem_grading (hc : 0 ≤ c) {b d : ℤ} (hb 
     (hvd : v ∈ grading ℳ d) : v = 0 := by
   ext r
   rw [map_zero]
-  obtain he | he := lt_or_ge (d - 1 - r) b
-  · simpa [hb _ he] using mem_grading_iff.1 hvd r
-  · refine (mem_filtration_iff_of_mem_grading hvd).1 hv r ?_
-    linarith [mul_le_mul_of_nonneg_left (show b - n ≤ d - 1 - r - n by lia) hc]
+  exact coeff_eq_zero_of_mem_filtration_of_mem_grading hc hb
+    (fun h ↦ by linarith [h.1.trans h.2]) hv hvd
 
 /-- If `M` vanishes in degrees below `b` and is finite in each degree, then every step of the
 filtration is finite in each degree. -/
@@ -233,13 +244,8 @@ theorem finite_filtration_inf_grading (hc : 0 ≤ c) {b : ℤ} (hb : ∀ e < b, 
   refine Finite.of_injective g fun v w h ↦ Subtype.ext (ext fun r ↦ ?_)
   by_cases hr : r ∈ I
   · exact congrArg Subtype.val (congrFun h ⟨r, hr⟩)
-  have key (u : ↥(filtration ℳ c n ⊓ grading ℳ d)) : coeff r u.val = 0 := by
-    obtain he | he := lt_or_ge (d - 1 - r) b
-    · simpa [hb _ he] using mem_grading_iff.1 u.property.2 r
-    · refine (mem_filtration_iff_of_mem_grading u.property.2).1 u.property.1 r ?_
-      have hr' : r < c * (b - n) := not_le.1 fun h ↦ hr ⟨h, by lia⟩
-      linarith [mul_le_mul_of_nonneg_left (show b - n ≤ d - 1 - r - n by lia) hc]
-  rw [key, key]
+  · rw [coeff_eq_zero_of_mem_filtration_of_mem_grading hc hb hr v.property.1 v.property.2,
+      coeff_eq_zero_of_mem_filtration_of_mem_grading hc hb hr w.property.1 w.property.2]
 
 end Decomposition
 

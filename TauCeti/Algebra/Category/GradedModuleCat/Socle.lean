@@ -111,7 +111,7 @@ theorem hom_socleι (M : GradedModuleCat.{v} 𝒜) :
   M.hom_submoduleι _ _
 
 instance (M : GradedModuleCat.{v} 𝒜) : Mono (socleι M) :=
-  (mono_iff_injective _).2 Subtype.val_injective
+  inferInstanceAs (Mono (M.submoduleι _ _))
 
 /-- A graded morphism whose range lies in the graded socle, viewed as a morphism into the
 socle. -/

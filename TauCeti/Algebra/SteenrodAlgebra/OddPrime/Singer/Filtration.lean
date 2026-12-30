@@ -217,14 +217,12 @@ theorem finite_filtrationFunctor_obj_piece [∀ e, Module.Finite (ZMod p) (M.gra
     (n d : ℤ) : Module.Finite (ZMod p) (((filtrationFunctor M).obj n).grading.piece d) := by
   have (e : ℤ) : Finite (M.grading.piece e).toAddSubgroup :=
     Module.finite_of_finite (ZMod p) (M := M.grading.piece e)
-  have := finite_filtration_inf_grading (ℳ := fun e ↦ (M.grading.piece e).toAddSubgroup)
+  have h := finite_filtration_inf_grading (ℳ := fun e ↦ (M.grading.piece e).toAddSubgroup)
     (prime_sub_one_pos p).le (b := b) (fun e he ↦ by simp [hb e he]) n d
   have : Finite (((filtrationFunctor M).obj n).grading.piece d) :=
-    .of_injective (fun v ↦ (⟨v.val.val, mem_filtrationSubmodule_iff.1 v.val.property,
-      mem_filtrationFunctor_obj_piece_iff.1 v.property⟩ :
-      ↥(filtration (fun e ↦ (M.grading.piece e).toAddSubgroup) (p - 1) n ⊓
-        grading (fun e ↦ (M.grading.piece e).toAddSubgroup) d)))
-      fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))
+    (gradedObj M).finite_submoduleObj_piece (isHomogeneous_filtrationSubmodule M n) <|
+      (Set.finite_coe_iff.1 h).subset fun _ hv ↦
+        ⟨mem_filtrationSubmodule_iff.1 hv.1, mem_gradedObj_piece_iff.1 hv.2⟩
   exact .of_finite
 
 end TauCeti.SingerModule.OddPrime

@@ -29,6 +29,8 @@ version of `TauCeti.ModuleCat.submoduleCoconeIsColimit`.
 
 ## Main results
 
+* `TauCeti.GradedModuleCat.finite_submoduleObj_piece`: a piece of a homogeneous submodule is finite
+  if the submodule has only finitely many elements of that degree.
 * `TauCeti.GradedModuleCat.submoduleCoconeIsColimit`: a graded module is the colimit of a directed
   family of homogeneous submodules which exhausts it.
 -/
@@ -66,6 +68,20 @@ def submoduleι : M.submoduleObj U hU ⟶ M :=
 theorem hom_submoduleι : (M.submoduleι U hU).hom = U.subtype :=
   rfl
 
+instance : Mono (M.submoduleι U hU) where
+  right_cancellation _ _ h := hom_ext <| (LinearMap.cancel_left U.injective_subtype).1 <| by
+    simpa only [hom_comp, hom_submoduleι] using congrArg Hom.hom h
+
+variable {U} in
+/-- The piece of degree `d` of a homogeneous submodule `U` is finite if `U` contains only finitely
+many elements of degree `d`. -/
+theorem finite_submoduleObj_piece {d : ℤ} (h : ((U : Set M) ∩ M.grading.piece d).Finite) :
+    Finite ((M.submoduleObj U hU).grading.piece d) :=
+  have := h.to_subtype
+  .of_injective (fun x ↦ (⟨x.val.val, x.val.property,
+    (M.grading.mem_submodule_piece U hU).1 x.property⟩ : ↥((U : Set M) ∩ M.grading.piece d)))
+    fun _ _ hxy ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj hxy))
+
 end Object
 
 section Diagram
@@ -100,6 +116,12 @@ point `M`. -/
 def submoduleCocone : Cocone (M.submoduleFunctor hU hU') where
   pt := M
   ι := { app i := M.submoduleι (U i) (hU' i) }
+
+instance (i : ι) : Mono ((M.submoduleCocone hU hU').ι.app i) :=
+  inferInstanceAs (Mono (M.submoduleι (U i) (hU' i)))
+
+instance {i j : ι} (f : i ⟶ j) : Mono ((M.submoduleFunctor hU hU').map f) :=
+  mono_of_mono_fac ((M.submoduleCocone hU hU').w f)
 
 /-- The leg at `i` of a cocone over `submoduleFunctor`, as a linear map on `U i`. -/
 private def leg (s : Cocone (M.submoduleFunctor hU hU')) (i : ι) : U i →ₗ[A] s.pt :=
