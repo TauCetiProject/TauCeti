@@ -367,7 +367,6 @@ private theorem exists_eventually_forall_mem_floerPairsOfPants_of_broken {E₀ :
 variable (hu : ∃ E, u ∈ ω.floerPairsOfPants K J H B E fun r ↦
       ω.hamiltonianAction (positiveEndHamiltonian H r) (y r))
     (huy : ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop)
-    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (xp t)) t)
     (hv : ω.IsConnectingTrajectory (positiveEndHamiltonian H q) (Je q) B (y q) xp v)
     (hnv : ∃ s t, v (s, t) ≠ v (0, t))
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
@@ -400,7 +399,92 @@ variable (hu : ∃ E, u ∈ ω.floerPairsOfPants K J H B E fun r ↦
       (fun w y ↦ (Je q w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) v).ker = 1)
 
-include hu huy hxp hv hnv hp hpt hJC hJ' hJ'K hJ'L hG hG'K hG'L hXs hXt hsu hku hsv hkv
+include hu huy hv hnv hp hpt hJC hJ' hJ'K hJ'L hG hG'K hG'L hXs hXt hsu hku hsv hkv
+
+/-- **The glued family of a regular broken pair of pants**, with sections `ξ_R → 0` for which the
+glued maps are smooth solutions of the Floer equation, and which is an open embedding of a ray into
+the moduli space, with the limits and the neighbourhood statement of
+`TauCeti.SymplecticForm.exists_isOpenEmbedding_preglueEnd_add_continuousValue_of_regular`, as soon
+as the moduli space contains the glued maps for every large `R`. -/
+private theorem exists_tendsto_zero_and_isOpenEmbedding_of_broken :
+    ∃ ξ : ℝ → W1p V thricePuncturedSphereReal cylindricalWeight p, Tendsto ξ atTop (𝓝 0) ∧
+      (∀ᶠ R in atTop,
+        ContDiffOn ℝ (⊤ : ℕ∞) (fun z ↦ preglueEnd q (y q) u v R z +
+          continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z)
+            thricePuncturedSphereReal ∧
+        ∀ z ∈ thricePuncturedSphereReal,
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+            (fun z ↦ preglueEnd q (y q) u v R z +
+              continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) z = 0) ∧
+      ((∀ᶠ R in atTop, ∀ f : C(thricePuncturedSphereReal, V),
+          (∀ z, f z = preglueEnd q (y q) u v R z +
+            continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) →
+          f ∈ ω.floerPairOfPantsSpace K J H B (update y q xp)) →
+        ∃ (R₀ : ℝ) (G : Ioi R₀ → ω.floerPairOfPantsSpace K J H B (update y q xp)),
+          (∀ R z, (G R).val z = preglueEnd q (y q) u v R z +
+            continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) ∧
+          IsOpenEmbedding G ∧ Tendsto G atTop (cocompact _) ∧
+          TendstoLocallyUniformlyOn (fun R z ↦ preglueEnd q (y q) u v R z +
+            continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) u atTop
+              thricePuncturedSphereReal ∧
+          TendstoLocallyUniformly (fun R ζ ↦
+            preglueEnd q (y q) u v R (positiveEndChart q (ζ + (2 * R, 0))) +
+              continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R)
+                (positiveEndChart q (ζ + (2 * R, 0)))) v atTop ∧
+          ∀ r : ℝ, ∃ C ⊆ thricePuncturedSphereReal, IsCompact C ∧ ∃ D : Set (ℝ × ℝ),
+            IsCompact D ∧ ∃ ε > 0, ∃ ρ, ∀ f ∈ ω.floerPairOfPantsSpace K J H B (update y q xp),
+              ∀ w : ℝ × ℝ → V, (∀ z, f z = w z) → ∀ R ≥ ρ,
+              (∀ z ∈ C, dist (w z) (u z) < ε) →
+              (∀ ζ ∈ D, dist (w (positiveEndChart q (ζ + (2 * R, 0)))) (v ζ) < ε) →
+              ∃ R' : Ioi R₀, r < R' ∧ (G R').val = f) := by
+  obtain ⟨-, hHe, hJe, hJp, hJK⟩ := contDiff_and_periodic_and_tames_end hKH hH hJt hJeq hKs hKt hJ
+  obtain ⟨E₀, hu⟩ := hu
+  have hy := periodic_and_hasDerivAt_and_mem_of_tendstoUniformly hKH hH hB hJt hJeq hKs hKt hJ
+    hu huy
+  have hxp := (hv.hasDerivAt_ends ((hHe q).of_le (by norm_num))
+    (periodic_positiveEndHamiltonian (hH q)) (hJe q).continuous (hJp q) hB (hJK q)).2
+  obtain ⟨κ, hκ, C, he, hvl, hvr⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken hKH hH hB hJt hJeq hL hnd
+      hKs hKt hJ ⟨E₀, hu⟩ huy (hy q).2.1 hxp hv
+  have hmem {E a w} (hw : w ∈ ω.floerPairsOfPants K J H B E a) :=
+    contDiffOn_and_floerOperator_eq_zero_of_mem_floerPairsOfPants hKs hKt hJ hw
+  -- The linearized operators have bounded right inverses.
+  have := Submodule.finiteDimensional_of_le (K := ℝ) hku.le
+  have : FiniteDimensional ℝ (ω.floerSobolevOperator p _ _ _ v).ker := .of_finrank_eq_succ hkv
+  obtain ⟨Qu, hQu⟩ := ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hsu
+  obtain ⟨Qv, hQv⟩ := ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hsv
+  have hj := hv.memLp_jet_fderiv_apply_one_zero hp hpt (hHe q)
+    (periodic_positiveEndHamiltonian (hH q)) (hJe q) (hJp q) hB (hJK q) (hL q) (hy q).2.1
+    (hnd q _ hv.left_periodic (hy q).2.1 (hv.left_mem hB.isClosed)) hxp (hnd q _ hv.right_periodic
+      hxp (hv.right_mem hB.isClosed)) (by simp [LinearMap.range_eq_top.2 hsv])
+  obtain ⟨z₀, hz₀⟩ := hv.exists_fderiv_apply_one_zero_ne_zero hnv
+  obtain ⟨C', ξ, hξ, hM⟩ := exists_isOpenEmbedding_preglueEnd_add_continuousValue_of_regular
+    (ω := ω) hH hB hJK hL hnd (R₁ := max T₀ 2)
+    (fun r ζ hζ ↦ hJeq r ζ ((le_max_left _ _).trans hζ))
+    (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (fun r z _ hz ↦
+      have h := eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH r) hz
+      ⟨congrArg (fun k x ↦ k x 1) h, congrArg (fun k x ↦ k x Complex.I) h⟩)
+    (hy q).2.1 (hy q).2.2 hxp (hv.right_mem hB.isClosed) (fun r _ ↦ (hy r).2.1)
+    (fun r _ ↦ (hy r).2.2) ((hmem hu).1.of_le (by norm_num)) (hmem hu).2 (hv.contDiff_nat 1)
+    hv.periodic (fun z ↦ (ω.floerOperator_eq_zero_iff (fun p y ↦ Je q p.2 y) _ _ v z).2
+      (hv.isComplexLinearMap z)) hκ (he q) (fun r _ ↦ he r) hvl hvr hp hpt hJ hKs hKt hJC hJ'
+    hJ'K hJ'L hG hG'K hG'L hXs hXt (ContinuousLinearMap.ext hQu) hku
+    (ContinuousLinearMap.ext hQv) hkv hj (z₀ := z₀) (m := innerSL ℝ (fderiv ℝ v z₀ (1, 0)))
+    (by simpa using hz₀)
+  -- The elements of the moduli space are solutions with the right actions at the ends.
+  refine ⟨ξ, squeeze_zero_norm' (hξ.mono fun R hR ↦ hR.2.1)
+    (tendsto_const_mul_exp_neg_mul_atTop C' hκ), hξ.mono fun R hR ↦ hR.2.2,
+    hM _ fun f hf ↦ ?_⟩
+  obtain ⟨w, hfw, ⟨_, hw⟩, _⟩ := mem_floerPairOfPantsSpace.1 hf
+  refine ⟨w, hfw, (hmem hw).1.of_le (by norm_num), (hmem hw).2, fun r ζ hζ ↦
+    mapsTo_of_mem_floerPairsOfPants hw (positiveEndChart_mem_thricePuncturedSphereReal
+      (two_pos.trans_le ((le_max_right _ _).trans hζ))), ?_, fun r hr ↦ ?_⟩
+  · simpa only [update_self] using tendsto_hamiltonianAction_of_mem_floerPairsOfPants hw q
+  · simpa only [update_of_ne hr] using tendsto_hamiltonianAction_of_mem_floerPairsOfPants hw r
 
 /-- **A regular broken pair of pants is an end of the moduli space.** Let the perturbation `K` and
 the structures `J(z, x)` on `S = ℂ ∖ {0, 1}` be smooth, equal to `H_r(t) dt` and `J_r(t, x)` beyond
@@ -449,61 +533,23 @@ theorem exists_isOpenEmbedding_floerPairOfPantsSpace_of_broken {B₀ : Set V} (h
           (∀ z ∈ C, dist (w z) (u z) < ε) →
           (∀ ζ ∈ D, dist (w (positiveEndChart q (ζ + (2 * R, 0)))) (v ζ) < ε) →
           ∃ R' : Ioi R₀, r < R' ∧ (G R').val = f := by
+  obtain ⟨ξ, hξ0, hξ, hM⟩ := exists_tendsto_zero_and_isOpenEmbedding_of_broken hKH hH hB hJt hJeq
+    hL hnd hKs hKt hJ hu huy hv hnv hp hpt hJC hJ' hJ'K hJ'L hG hG'K hG'L hXs hXt hsu hku hsv hkv
   obtain ⟨-, hHe, hJe, hJp, hJK⟩ := contDiff_and_periodic_and_tames_end hKH hH hJt hJeq hKs hKt hJ
   obtain ⟨E₀, hu⟩ := hu
-  have hy := periodic_and_hasDerivAt_and_mem_of_tendstoUniformly hKH hH hB hJt hJeq hKs hKt hJ
-    hu huy
-  obtain ⟨κ, hκ, C, he, hvl, hvr⟩ :=
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken hKH hH hB hJt hJeq hL hnd
-      hKs hKt hJ ⟨E₀, hu⟩ huy (hy q).2.1 hxp hv
-  have hmem {E a w} (hw : w ∈ ω.floerPairsOfPants K J H B E a) :=
-    contDiffOn_and_floerOperator_eq_zero_of_mem_floerPairsOfPants hKs hKt hJ hw
-  -- The linearized operators have bounded right inverses.
-  have := Submodule.finiteDimensional_of_le (K := ℝ) hku.le
-  have : FiniteDimensional ℝ (ω.floerSobolevOperator p _ _ _ v).ker := .of_finrank_eq_succ hkv
-  obtain ⟨Qu, hQu⟩ := ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hsu
-  obtain ⟨Qv, hQv⟩ := ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hsv
-  have hj := hv.memLp_jet_fderiv_apply_one_zero hp hpt (hHe q)
-    (periodic_positiveEndHamiltonian (hH q)) (hJe q) (hJp q) hB (hJK q) (hL q) (hy q).2.1
-    (hnd q _ hv.left_periodic (hy q).2.1 (hv.left_mem hB.isClosed)) hxp (hnd q _ hv.right_periodic
-      hxp (hv.right_mem hB.isClosed)) (by simp [LinearMap.range_eq_top.2 hsv])
-  obtain ⟨z₀, hz₀⟩ := hv.exists_fderiv_apply_one_zero_ne_zero hnv
-  obtain ⟨C', ξ, hξ, hM⟩ := exists_isOpenEmbedding_preglueEnd_add_continuousValue_of_regular
-    (ω := ω) hH hB hJK hL hnd (R₁ := max T₀ 2)
-    (fun r ζ hζ ↦ hJeq r ζ ((le_max_left _ _).trans hζ))
-    (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-    (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-    (fun r z _ hz ↦
-      have h := eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH r) hz
-      ⟨congrArg (fun k x ↦ k x 1) h, congrArg (fun k x ↦ k x Complex.I) h⟩)
-    (hy q).2.1 (hy q).2.2 hxp (hv.right_mem hB.isClosed) (fun r _ ↦ (hy r).2.1)
-    (fun r _ ↦ (hy r).2.2) ((hmem hu).1.of_le (by norm_num)) (hmem hu).2 (hv.contDiff_nat 1)
-    hv.periodic (fun z ↦ (ω.floerOperator_eq_zero_iff (fun p y ↦ Je q p.2 y) _ _ v z).2
-      (hv.isComplexLinearMap z)) hκ (he q) (fun r _ ↦ he r) hvl hvr hp hpt hJ hKs hKt hJC hJ'
-    hJ'K hJ'L hG hG'K hG'L hXs hXt (ContinuousLinearMap.ext hQu) hku
-    (ContinuousLinearMap.ext hQv) hkv hj (z₀ := z₀) (m := innerSL ℝ (fderiv ℝ v z₀ (1, 0)))
-    (by simpa using hz₀)
   -- Beyond `R₂` the glued maps are Floer pairs of pants of energy at most `E`.
   obtain ⟨E, r, hr, hmemg⟩ := exists_eventually_forall_mem_floerPairsOfPants_of_broken hKH hH hB
-    hJt hJeq hL hnd hKs hKt hJ hu huy hxp hv hB₀ hB₀B huB₀ hvB₀ hp hpt
-  have hξ0 : Tendsto ξ atTop (𝓝 0) := squeeze_zero_norm' (hξ.mono fun R hR ↦ hR.2.1)
-    (tendsto_const_mul_exp_neg_mul_atTop C' hκ)
+    hJt hJeq hL hnd hKs hKt hJ hu huy (hv.hasDerivAt_ends ((hHe q).of_le (by norm_num))
+      (periodic_positiveEndHamiltonian (hH q)) (hJe q).continuous (hJp q) hB (hJK q)).2 hv hB₀
+    hB₀B huB₀ hvB₀ hp hpt
   obtain ⟨R₂, hR₂⟩ := eventually_atTop.1 ((hmemg.and hξ).and
     ((tendsto_zero_iff_norm_tendsto_zero.1 hξ0).eventually_le_const hr))
   have hg {R : ℝ} (hR : R₂ ≤ R) := by
-    obtain ⟨⟨hm, -, -, hs, hF⟩, hn⟩ := hR₂ R hR
+    obtain ⟨⟨hm, hs, hF⟩, hn⟩ := hR₂ R hR
     exact hm (ξ R) hn (hs.of_le (by simp)) hF
-  obtain ⟨R₀, G, hG, hemb, hco, hgu, hgv, hnear⟩ :=
-    hM (ω.floerPairOfPantsSpace K J H B (update y q xp)) (fun f hf ↦
-      have ⟨w, hfw, ⟨_, hw⟩, _⟩ := mem_floerPairOfPantsSpace.1 hf
-      ⟨w, hfw, (hmem hw).1.of_le (by norm_num), (hmem hw).2, fun r ζ hζ ↦
-        mapsTo_of_mem_floerPairsOfPants hw (positiveEndChart_mem_thricePuncturedSphereReal
-          (two_pos.trans_le ((le_max_right _ _).trans hζ))),
-        by simpa only [update_self] using tendsto_hamiltonianAction_of_mem_floerPairsOfPants hw q,
-        fun r hr ↦ by simpa only [update_of_ne hr] using
-          tendsto_hamiltonianAction_of_mem_floerPairsOfPants hw r⟩)
-      ((eventually_ge_atTop R₂).mono fun R hR f hf ↦
-        (mem_floerPairOfPantsSpace_iff_of_forall_apply_eq hf).2 ⟨⟨E, (hg hR).1⟩, (hg hR).2⟩)
+  obtain ⟨R₀, G, hG, hemb, hco, hgu, hgv, hnear⟩ := hM ((eventually_ge_atTop R₂).mono
+    fun R hR f hf ↦ (mem_floerPairOfPantsSpace_iff_of_forall_apply_eq hf).2
+      ⟨⟨E, (hg hR).1⟩, (hg hR).2⟩)
   -- Restrict the family to the ray beyond `R₂`, where the energy bound holds.
   let i : Ioi (max R₀ R₂) → Ioi R₀ := inclusion (Ioi_subset_Ioi (le_max_left _ _))
   have hi : IsOpenEmbedding i := .of_comp i isOpen_Ioi.isOpenEmbedding_subtypeVal
