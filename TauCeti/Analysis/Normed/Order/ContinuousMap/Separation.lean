@@ -15,12 +15,12 @@ import TauCeti.Topology.ContinuousMap.Compact
 # Positive functionals separating a cone of continuous functions
 
 Let `X` be a compact space and `g i`, `i ∈ ι`, a family of real continuous functions on `X`.
-Suppose that no nonnegative finite combination `∑ i ∈ s, w i • g i` is everywhere positive: each
-takes a nonpositive value somewhere. Then there is a positive linear functional `Λ` on `C(X, ℝ)`,
-normalized by `Λ 1 = 1`, with `Λ (g i) ≤ 0` for every `i`. On a compact Hausdorff space the
-Riesz–Markov–Kakutani theorem represents `Λ` by a regular probability measure `ν`
-(`LinearMap.exists_isProbabilityMeasure_integral_eq_div`), and the conclusion reads
-`∫ g i dν ≤ 0` for every `i`.
+Suppose that no nonnegative finite combination `∑ i ∈ s, w i • g i` is bounded below by a
+positive constant: for every `δ > 0` it takes a value below `δ` somewhere. Then there is a
+positive linear functional `Λ` on `C(X, ℝ)`, normalized by `Λ 1 = 1`, with `Λ (g i) ≤ 0` for
+every `i`. On a compact Hausdorff space the Riesz–Markov–Kakutani theorem represents `Λ` by a
+regular probability measure `ν` (`LinearMap.exists_isProbabilityMeasure_integral_eq_div`), and the
+conclusion reads `∫ g i dν ≤ 0` for every `i`.
 
 This is the minimax step behind domination theorems such as Pietsch's and the measure form of
 Grothendieck's inequality: a family of pointwise inequalities, one for each finite combination,
@@ -48,10 +48,11 @@ variable {X ι : Type*} [TopologicalSpace X] [CompactSpace X]
 
 /-- **Separation of a cone from the positive functions.** Let `g i` be real continuous functions
 on a compact space such that every nonnegative finite combination `∑ i ∈ s, w i • g i` takes a
-nonpositive value somewhere. Then some linear functional `Λ` on `C(X, ℝ)` that is nonnegative on
-nonnegative functions and satisfies `Λ 1 = 1` is nonpositive on every `g i`. -/
+value below `δ` somewhere, for every `δ > 0`. Then some linear functional `Λ` on `C(X, ℝ)` that
+is nonnegative on nonnegative functions and satisfies `Λ 1 = 1` is nonpositive on every `g i`. -/
 theorem exists_linearMap_forall_apply_nonpos (g : ι → C(X, ℝ))
-    (hg : ∀ (s : Finset ι) (w : ι → ℝ), (∀ i ∈ s, 0 ≤ w i) → ∃ x, ∑ i ∈ s, w i * g i x ≤ 0) :
+    (hg : ∀ (s : Finset ι) (w : ι → ℝ), (∀ i ∈ s, 0 ≤ w i) → ∀ δ > 0,
+      ∃ x, ∑ i ∈ s, w i * g i x < δ) :
     ∃ Λ : C(X, ℝ) →ₗ[ℝ] ℝ, Λ 1 = 1 ∧ (∀ h, 0 ≤ h → 0 ≤ Λ h) ∧ ∀ i, Λ (g i) ≤ 0 := by
   classical
   let Φ : (ι →₀ ℝ) →ₗ[ℝ] C(X, ℝ) := Finsupp.linearCombination ℝ g
@@ -60,7 +61,7 @@ theorem exists_linearMap_forall_apply_nonpos (g : ι → C(X, ℝ))
   have hdisj : Disjoint {h : C(X, ℝ) | ∃ δ > 0, ∀ x, δ ≤ h x} (Φ '' Set.Ici 0) := by
     rw [Set.disjoint_left]
     rintro h ⟨δ, hδ, hhδ⟩ ⟨w, hw, rfl⟩
-    obtain ⟨x, hx⟩ := hg w.support w fun i _ ↦ hw i
+    obtain ⟨x, hx⟩ := hg w.support w (fun i _ ↦ hw i) δ hδ
     have hΦ : Φ w x = ∑ i ∈ w.support, w i * g i x := by
       simp [Φ, Finsupp.linearCombination_apply, Finsupp.sum]
     linarith [hhδ x]

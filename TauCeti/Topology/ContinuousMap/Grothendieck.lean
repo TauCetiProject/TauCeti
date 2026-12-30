@@ -10,13 +10,14 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.Convex.PartitionOfUnity
 import TauCeti.Analysis.InnerProductSpace.BilinearSum
 import TauCeti.Analysis.Matrix.Grothendieck
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Order.ContinuousMap.Separation
 import TauCeti.LinearAlgebra.BilinearMap.Sum
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 
 /-!
@@ -308,16 +309,17 @@ private theorem exists_isProbabilityMeasure_re_apply_apply_le [T2Space K] [T2Spa
   have hG (p : C(K, 𝕜) × C(L, 𝕜)) (z : K × L) :
       G p z = RCLike.re (B p.1 p.2) - M / 2 * (‖p.1 z.1‖ ^ 2 + ‖p.2 z.2‖ ^ 2) := by
     simp [G, q, mul_add]
-  obtain ⟨Λ, hΛ1, hΛpos, hΛG⟩ := TauCeti.exists_linearMap_forall_apply_nonpos G fun s w hw ↦ by
-    -- The weighted square functions attain their maxima at some `x₀` and `y₀`.
-    obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty
-      (by fun_prop : Continuous fun x ↦ ∑ p ∈ s, w p * ‖p.1 x‖ ^ 2).continuousOn
-    obtain ⟨y₀, -, hy₀⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty
-      (by fun_prop : Continuous fun y ↦ ∑ p ∈ s, w p * ‖p.2 y‖ ^ 2).continuousOn
-    have h := sum_mul_re_le B hB hw (fun x ↦ hx₀ (Set.mem_univ x)) fun y ↦ hy₀ (Set.mem_univ y)
-    refine ⟨(x₀, y₀), le_of_eq_of_le ?_ (sub_nonpos.2 h)⟩
-    simp only [hG, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun p _ ↦ by ring
+  obtain ⟨Λ, hΛ1, hΛpos, hΛG⟩ :=
+    TauCeti.exists_linearMap_forall_apply_nonpos G fun s w hw δ hδ ↦ by
+      -- The weighted square functions attain their maxima at some `x₀` and `y₀`.
+      obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty
+        (by fun_prop : Continuous fun x ↦ ∑ p ∈ s, w p * ‖p.1 x‖ ^ 2).continuousOn
+      obtain ⟨y₀, -, hy₀⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty
+        (by fun_prop : Continuous fun y ↦ ∑ p ∈ s, w p * ‖p.2 y‖ ^ 2).continuousOn
+      have h := sum_mul_re_le B hB hw (fun x ↦ hx₀ (Set.mem_univ x)) fun y ↦ hy₀ (Set.mem_univ y)
+      refine ⟨(x₀, y₀), (le_of_eq_of_le ?_ (sub_nonpos.2 h)).trans_lt hδ⟩
+      simp only [hG, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun p _ ↦ by ring
   -- The marginals of `Λ` on `K` and `L` are integration against regular probability measures.
   let ΛK : C(K, ℝ) →ₗ[ℝ] ℝ :=
     Λ ∘ₗ (ContinuousMap.compRightAlgHom ℝ ℝ (ContinuousMap.fst : C(K × L, K))).toLinearMap
@@ -374,19 +376,6 @@ private theorem norm_apply_apply_le_of_forall_re_le (B : C(K, 𝕜) →ₗ[𝕜]
     Real.sq_sqrt ha, Real.sq_sqrt hb]
   linarith
 
-/-- The square functions of a family of continuous functions with square function at most one
-integrate to at most one against a probability measure. -/
-private theorem sum_integral_norm_apply_sq_le_one {X : Type*} [TopologicalSpace X] [CompactSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] (ρ : Measure X) [IsProbabilityMeasure ρ]
-    {h : ι → C(X, 𝕜)} (hh : ∀ x, ∑ i, ‖h i x‖ ^ 2 ≤ 1) : ∑ i, ∫ x, ‖h i x‖ ^ 2 ∂ρ ≤ 1 := by
-  have hint (i : ι) : Integrable (fun x ↦ ‖h i x‖ ^ 2) ρ :=
-    (by fun_prop : Continuous fun x ↦ ‖h i x‖ ^ 2).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
-  rw [← integral_finsetSum _ fun i _ ↦ hint i]
-  calc ∫ x, ∑ i, ‖h i x‖ ^ 2 ∂ρ ≤ ∫ _, (1 : ℝ) ∂ρ :=
-        integral_mono (integrable_finsetSum _ fun i _ ↦ hint i) (integrable_const 1) hh
-    _ = 1 := by simp
-
 /-- Probability measures `μ` and `ν` with `‖B f g‖ ≤ M * √(∫ ‖f‖² dμ) * √(∫ ‖g‖² dν)` give the
 finite-family bound with constant `M`, by the Cauchy–Schwarz inequality. -/
 private theorem norm_sum_apply_apply_le_of_isProbabilityMeasure
@@ -407,8 +396,12 @@ private theorem norm_sum_apply_apply_le_of_isProbabilityMeasure
           (fun i ↦ integral_nonneg fun _ ↦ by positivity)) hM
     _ ≤ M * (1 * 1) := by
         gcongr
-        · exact Real.sqrt_le_one.2 (sum_integral_norm_apply_sq_le_one μ hf)
-        · exact Real.sqrt_le_one.2 (sum_integral_norm_apply_sq_le_one ν hg)
+        · exact Real.sqrt_le_one.2 <| sum_integral_le_of_ae_sum_le
+            (fun i _ ↦ (by fun_prop : Continuous fun x ↦ ‖f i x‖ ^ 2).integrable_of_compactSpace)
+            (ae_of_all _ hf)
+        · exact Real.sqrt_le_one.2 <| sum_integral_le_of_ae_sum_le
+            (fun i _ ↦ (by fun_prop : Continuous fun y ↦ ‖g i y‖ ^ 2).integrable_of_compactSpace)
+            (ae_of_all _ hg)
     _ = M := by ring
 
 /-- **Grothendieck's inequality, measure form**, with an abstract constant. Let `K` and `L` be
