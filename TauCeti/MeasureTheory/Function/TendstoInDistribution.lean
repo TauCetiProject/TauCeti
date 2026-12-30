@@ -574,4 +574,26 @@ theorem TendstoInDistribution.isTightMeasureSet_range_map {E : Type*} [Measurabl
 
 end BoundedInProbability
 
+/-- Scaling the norming constants of normalized sums by `c > 0` scales the limit law by the
+inverse factor `x ↦ c⁻¹ * x`. The identity is valid also at indices where the norming vanishes. -/
+theorem tendstoInDistribution_div_mul_of_pos {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} {B : ℕ → ℝ} {c : ℝ} (hc : 0 < c) {Q : Measure ℝ}
+    [IsProbabilityMeasure Q] [IsProbabilityMeasure (Q.map fun x : ℝ => c⁻¹ * x)]
+    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
+      (fun _ : ℕ => P) Q) :
+    TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / (c * B n)) atTop id
+      (fun _ : ℕ => P) (Q.map fun x : ℝ => c⁻¹ * x) := by
+  have hcomp := hconv.continuous_comp (g := fun x : ℝ => c⁻¹ * x) (by fun_prop)
+  refine hcomp.congr_map (fun n => ?_) aemeasurable_id (Eventually.of_forall fun n => ?_) ?_
+  · have hinner : AEMeasurable (fun ω => (∑ i ∈ Finset.range n, X i ω) / B n) P :=
+      hconv.forall_aemeasurable n
+    have hg : Measurable (fun x : ℝ => c⁻¹ * x) := by fun_prop
+    refine (hg.comp_aemeasurable hinner).congr (Eventually.of_forall fun ω => ?_)
+    simp only [Function.comp_apply]
+    field_simp [hc.ne']
+  · refine Measure.map_congr (Eventually.of_forall fun ω => ?_)
+    simp only [Function.comp_apply]
+    field_simp [hc.ne']
+  · simp
+
 end MeasureTheory

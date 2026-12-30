@@ -4,55 +4,49 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.Probability.GaltonWatson.Forest
-public import TauCeti.Probability.GaltonWatson.Survival.Basic
+public import TauCeti.Analysis.SpecialFunctions.Exp.LaplaceKernel
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
-public import TauCeti.MeasureTheory.Function.TendstoInDistribution
-public import TauCeti.Probability.Distributions.Stable.Classification
-public import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
-public import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
-public import TauCeti.MeasureTheory.Integral.TruncatedMoment
-public import TauCeti.MeasureTheory.Integral.DominatedConvergence
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Tails
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.TruncatedMoments
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
-public import TauCeti.Probability.InfinitelyDivisible.ScaledRoot
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
+public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Basic
+public import TauCeti.Probability.Distributions.Stable.SmallJump.Basic
 public import TauCeti.Probability.Distributions.Pareto.Basic
-public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-public import Mathlib.Analysis.Complex.Exponential
+public import TauCeti.Probability.InfinitelyDivisible.Convergence
 public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 /-!
-# Triplet calculations for the stable Laplace asymptotics
-Internal helper results describing the Lévy triplet of the spectrally positive stable law
-`S₀(α, 1, s_α, m_α)` and the behavior of its truncated moments and affine scalings.
+# Triplet calculations for the spectrally positive stable law
+
+The Lévy–Khintchine triplet of the spectrally positive stable law `S₀(α, 1, s_α, m_α)`, its
+Lévy measure, Laplace exponent, truncated moments and affine scalings.
 -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
-/-- Quadratic bound for the second-order exponential remainder `exp (-y r) - 1 + y r`. -/
-theorem abs_exp_neg_mul_sub_one_add_le {y r : ℝ} (h : |(-y) * r| ≤ 1) :
-    |Real.exp ((-y) * r) - 1 + y * r| ≤ y ^ 2 * r ^ 2 := by
-  have h' := Real.abs_exp_sub_one_sub_id_le h
-  have heq : Real.exp ((-y) * r) - 1 + y * r = Real.exp ((-y) * r) - 1 - (-y) * r := by ring
-  rw [heq]
-  exact h'.trans_eq (by ring)
 /-- The Lévy–Khintchine triplet of `S₀(α, 1, s_α, m_α)` for `1 < α < 2`. -/
-noncomputable def stableTriplet (α : ℝ) (hα : α ∈ Ioo 1 2) : LevyTriplet :=
+@[expose] noncomputable def stableTriplet (α : ℝ) (hα : α ∈ Ioo 1 2) : LevyTriplet :=
   (stableLevyTriplet α 1).mapAffine
     (ne_of_gt (NNReal.coe_pos.2 (stableScale_pos ⟨hα.1, hα.2.le⟩))) (stableLocation α)
-private theorem stableTriplet_eq {α : ℝ} (hα : α ∈ Ioo 1 2) : stableTriplet α hα =
+/-- The defining equation of the stable Lévy–Khintchine triplet. -/
+theorem stableTriplet_eq {α : ℝ} (hα : α ∈ Ioo 1 2) : stableTriplet α hα =
   (stableLevyTriplet α 1).mapAffine (ne_of_gt (NNReal.coe_pos.2 (stableScale_pos ⟨hα.1, hα.2.le⟩)))
   (stableLocation α) := rfl
-/-- The triplet `stableTriplet α hα` has the stable law `S₀(α, 1, s_α, m_α)` as its Lévy measure. -/
+/-- The spectrally positive stable probability law `S₀(α, 1, s_α, m_α)` has Lévy–Khintchine
+triplet `stableTriplet α hα`. -/
 theorem hasLevyTriplet_stableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2) : HasLevyTriplet (stableMeasure α 1
   (stableScale α) (stableLocation α)) (stableTriplet α hα) := by
   rw [stableTriplet_eq hα]; exact hasLevyTriplet_stableMeasure ⟨by linarith [hα.1], hα.2⟩ (by simp)
     (stableScale_pos ⟨hα.1, hα.2.le⟩).ne' (stableLocation α)
+/-- The Lévy measure of `stableTriplet α hα` is `s_α ^ α` times the standard stable Lévy
+measure. -/
+@[simp]
+theorem stableTriplet_levyMeasure {α : ℝ} (hα : α ∈ Ioo 1 2) :
+    (stableTriplet α hα).levyMeasure =
+      ENNReal.ofReal ((stableScale α : ℝ) ^ α) • stableLevyMeasure α 1 := by
+  rw [(hasLevyTriplet_stableTriplet hα).levyMeasure_of_stableMeasure]
 /-- The Lévy measure of `stableTriplet α hα` is supported on `[0, ∞)`. -/
 theorem stableTriplet_ae_nonneg {α : ℝ} (hα : α ∈ Ioo 1 2) : ∀ᵐ r ∂(stableTriplet α hα).levyMeasure,
   0 ≤ r := by
@@ -67,17 +61,18 @@ theorem stableTriplet_ae_nonneg {α : ℝ} (hα : α ∈ Ioo 1 2) : ∀ᵐ r ∂
     Real.rpow_pos_of_pos (coe_stableScale_pos hα1) α
   exact (ENNReal.ofReal_pos.mpr hpos).ne'
 /-- The Gaussian variance of `stableTriplet α hα` vanishes. -/
+@[simp]
 theorem stableTriplet_gaussVar {α : ℝ} (hα : α ∈ Ioo 1 2) : (stableTriplet α hα).gaussVar = 0 := by
   rw [stableTriplet_eq hα, LevyTriplet.mapAffine_gaussVar, stableLevyTriplet_gaussVar, mul_zero]
-/-- The Laplace exponent of `stableTriplet α hα` is `l ^ α` for `l ≥ 0`. -/
-theorem stableTriplet_logLaplace {α : ℝ} (hα : α ∈ Ioo 1 2) {y : ℝ} (hy : 0 < y) : tripletLogLaplace
+/-- The Laplace exponent of `stableTriplet α hα` is `y ^ α` for `y ≥ 0`. -/
+theorem stableTriplet_logLaplace {α : ℝ} (hα : α ∈ Ioo 1 2) {y : ℝ} (hy : 0 ≤ y) : tripletLogLaplace
   (stableTriplet α hα) y = y ^ α := by
   have hα1 : α ∈ Ioc 1 2 := ⟨hα.1, hα.2.le⟩
   have hT := hasLevyTriplet_stableTriplet hα
-  rw [← hT.logLaplace_eq (stableTriplet_ae_nonneg hα) hy.le, TauCeti.logLaplace_def]; exact
-    cgf_id_stableMeasure_stableScale hα1 hy.le
+  rw [← hT.logLaplace_eq (stableTriplet_ae_nonneg hα) hy, TauCeti.logLaplace_def]; exact
+    cgf_id_stableMeasure_stableScale hα1 hy
 /-- The identity is integrable against the Lévy measure of `stableTriplet α hα` on `(1, ∞)`. -/
-theorem stableTriplet_integrableOn_id_Ioi_one {α : ℝ} (hα : α ∈ Ioo 1 2) : IntegrableOn (fun r : ℝ
+theorem integrableOn_id_stableTriplet_Ioi_one {α : ℝ} (hα : α ∈ Ioo 1 2) : IntegrableOn (fun r : ℝ
   => r) (Ioi (1 : ℝ)) (stableTriplet α hα).levyMeasure := by
   have hα0 : α ∈ Ioo 0 2 := ⟨by linarith [hα.1], hα.2⟩
   have hT := hasLevyTriplet_stableTriplet hα
@@ -95,13 +90,11 @@ theorem stableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 2) : (stableTriple
   (1 : ℝ), r ∂(stableTriplet α hα).levyMeasure := by
   let T := stableTriplet α hα
   have hTν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r := stableTriplet_ae_nonneg hα
-  have hgt : Tendsto (fun r : ℝ => r) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
-    tendsto_id.mono_left nhdsWithin_le_nhds
   have hpow : Tendsto (fun y : ℝ => tripletLogLaplace T y / y) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
     have hy : Tendsto (fun y : ℝ => y ^ (α - 1)) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
       TauCeti.tendsto_rpow_nhdsGT_zero (by linarith [hα.1])
     refine hy.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with y hypos; rw [stableTriplet_logLaplace hα hypos,
+    filter_upwards [self_mem_nhdsWithin] with y hypos; rw [stableTriplet_logLaplace hα hypos.le,
       Real.rpow_sub hypos, Real.rpow_one]
   let g : ℝ → ℝ := fun r =>
     (Iic (1 : ℝ)).indicator (fun r => min 1 (r ^ 2)) r +
@@ -111,7 +104,7 @@ theorem stableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 2) : (stableTriple
     T.integrable_min_one_sq.indicator measurableSet_Iic
   have hint2 : Integrable (fun r : ℝ => (Ioi (1 : ℝ)).indicator (fun r => r) r) T.levyMeasure :=
     (integrable_indicator_iff measurableSet_Ioi).2
-      (stableTriplet_integrableOn_id_Ioi_one hα)
+      (integrableOn_id_stableTriplet_Ioi_one hα)
   have hintg : Integrable g T.levyMeasure := hint1.add hint2
   have hbound : ∀ᶠ y : ℝ in 𝓝[>] (0 : ℝ), ∀ᵐ r ∂T.levyMeasure, ‖TauCeti.levyLaplaceIntegrand y r /
     y‖ ≤ g r := by
@@ -156,39 +149,34 @@ theorem stableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 2) : (stableTriple
   have hlim : ∀ᵐ r ∂T.levyMeasure, Tendsto (fun y : ℝ => TauCeti.levyLaplaceIntegrand y r / y) (𝓝[>]
     (0 : ℝ)) (𝓝 (f r)) := by
     filter_upwards [hTν] with r hr
-    by_cases hr1 : r ≤ 1
-    · have hf : f r = 0 := by
-        simp only [f, Pi.neg_apply, indicator_of_notMem (show r ∉ Ioi (1 : ℝ) from not_lt.mpr
-          hr1)]; simp
-      rw [hf]
-      have hup : Tendsto (fun y : ℝ => y * r ^ 2) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-        simpa using hgt.mul_const (r ^ 2)
-      refine squeeze_zero_norm' ?_ hup
-      filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
-        (eventually_lt_nhds zero_lt_one)] with y hypos hy1; have hy0 : 0 < y := hypos
-      have htr : Real.truncate 1 r = r := by
-        rw [Real.truncate_of_abs_le (by rwa [abs_of_nonneg hr])]
-      rw [TauCeti.levyLaplaceIntegrand_def, htr, Real.norm_eq_abs, abs_div, abs_of_pos hy0]
-      have hyabs : |(-y) * r| ≤ 1 := by
-        rw [abs_mul, abs_neg, abs_of_pos hy0, abs_of_nonneg hr]; nlinarith [hy1, hr, hy0]
-      have hmain : |Real.exp ((-y) * r) - 1 + y * r| ≤ y ^ 2 * r ^ 2 :=
-        abs_exp_neg_mul_sub_one_add_le hyabs
-      rw [div_le_iff₀ hy0]; nlinarith [hmain, hy0]
-    · have hrgt : 1 < r := lt_of_not_ge hr1
-      have hf : f r = -r := by simp only [f, Pi.neg_apply, indicator_of_mem (mem_Ioi.mpr hrgt)]
-      rw [hf]
-      have htr : Real.truncate 1 r = 0 := by
-        rw [Real.truncate_of_lt_abs]; rw [abs_of_nonneg hr]; exact hrgt
-      have hderiv : HasDerivAt (fun y : ℝ => Real.exp ((-y) * r)) (-r) 0 := by
-        have hlin : HasDerivAt (fun y : ℝ => (-y) * r) (-r) 0 := by
-          have h := (hasDerivAt_id (0 : ℝ)).neg.mul_const r
-          simpa using h
-        have h := hlin.exp
+    have hderiv : HasDerivAt (fun y : ℝ => Real.exp ((-y) * r)) (-r) 0 := by
+      have hlin : HasDerivAt (fun y : ℝ => (-y) * r) (-r) 0 := by
+        have h := (hasDerivAt_id (0 : ℝ)).neg.mul_const r
         simpa using h
-      have hslope := hderiv.tendsto_slope_zero_right
+      have h := hlin.exp
+      simpa using h
+    have hslope := hderiv.tendsto_slope_zero_right
+    have hlim_quot : Tendsto (fun y : ℝ => (Real.exp ((-y) * r) - 1) / y) (𝓝[>] (0 : ℝ))
+        (𝓝 (-r)) := by
       refine hslope.congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with y hypos; have hy0 : 0 < y := hypos; simp
-        [TauCeti.levyLaplaceIntegrand_def, htr]; field_simp [hy0.ne']
+      filter_upwards [self_mem_nhdsWithin] with y _
+      simp [div_eq_inv_mul]
+    have hf_eq : f r = -r + Real.truncate 1 r := by
+      by_cases hr1 : r ≤ 1
+      · have htr : Real.truncate 1 r = r := by
+          rw [Real.truncate_of_abs_le (by rwa [abs_of_nonneg hr])]
+        simp [f, Pi.neg_apply, indicator_of_notMem (show r ∉ Ioi (1 : ℝ) from not_lt.mpr hr1), htr]
+      · have hrgt : 1 < r := lt_of_not_ge hr1
+        have htr : Real.truncate 1 r = 0 := by
+          rw [Real.truncate_of_lt_abs (by rwa [abs_of_nonneg hr])]
+        simp [f, Pi.neg_apply, indicator_of_mem (mem_Ioi.mpr hrgt), htr]
+    rw [hf_eq]
+    have hsum := hlim_quot.add (tendsto_const_nhds (x := Real.truncate 1 r))
+    refine hsum.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with y hypos
+    have hy0 : 0 < y := hypos
+    rw [TauCeti.levyLaplaceIntegrand_def]
+    field_simp [hy0.ne']
   have hlimInt : Tendsto (fun y : ℝ => ∫ r, TauCeti.levyLaplaceIntegrand y r / y ∂T.levyMeasure)
     (𝓝[>] (0 : ℝ)) (𝓝 (-∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure)) := by
     have hF_meas : ∀ᶠ y : ℝ in 𝓝[>] (0 : ℝ), AEStronglyMeasurable (fun r : ℝ =>
@@ -199,8 +187,9 @@ theorem stableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 2) : (stableTriple
       (μ := T.levyMeasure) (F := fun y r => TauCeti.levyLaplaceIntegrand y r / y)
       (f := f) g hF_meas hbound hintg hlim
     have hval : (∫ r, f r ∂T.levyMeasure) = -∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure := by
-      change (∫ r, -((Ioi (1 : ℝ)).indicator (fun r => r) r) ∂T.levyMeasure) = _; rw [integral_neg,
-        integral_indicator measurableSet_Ioi]
+      dsimp only [f]
+      simp only [Pi.neg_apply]
+      rw [integral_neg, integral_indicator measurableSet_Ioi]
     simpa only [hval] using h
   have htriplet : ∀ᶠ y : ℝ in 𝓝[>] (0 : ℝ), tripletLogLaplace T y / y = -T.drift + ∫ r,
     TauCeti.levyLaplaceIntegrand y r / y ∂T.levyMeasure := by
@@ -222,7 +211,7 @@ theorem stableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 2) : (stableTriple
   linarith
 /-- The truncated second moment of the Lévy measure of `stableTriplet` vanishes as the truncation
   shrinks. -/
-theorem stableTriplet_tendsto_integral_sq_Icc_zero {α : ℝ} (hα : α ∈ Ioo 1 2) : Tendsto (fun c : ℝ
+theorem tendsto_integral_sq_stableTriplet_Icc_zero {α : ℝ} (hα : α ∈ Ioo 1 2) : Tendsto (fun c : ℝ
   => ∫ r in Icc (-c) c, r ^ 2 ∂(stableTriplet α hα).levyMeasure) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
   have hT := hasLevyTriplet_stableTriplet hα
   have hαIoc : α ∈ Ioc (1 : ℝ) 2 := ⟨hα.1, hα.2.le⟩
@@ -248,23 +237,29 @@ private theorem invOrOne_ne_zero (c : ℝ) : invOrOne c ≠ 0 := by
   unfold invOrOne; split_ifs with hc
   · norm_num
   · exact inv_ne_zero hc
-/-- The affine image of the stable triplet by `x ↦ c⁻¹ x`. -/
+/-- The affine image of the stable triplet by `x ↦ c⁻¹ x`; for `c = 0` the multiplier is `1`
+instead, giving the identity scaling. -/
 noncomputable def scaledStableTriplet (α : ℝ) (hα : α ∈ Ioo 1 2) (c : ℝ) : LevyTriplet :=
   (stableTriplet α hα).mapAffine (invOrOne_ne_zero c) 0
-/-- The affine image of `stableTriplet α hα` by `x ↦ c⁻¹ x`. -/
-theorem scaledStableTriplet_eq {α c : ℝ} (hα : α ∈ Ioo 1 2) (hc : 0 < c) : scaledStableTriplet α hα
-  c = (stableTriplet α hα).mapAffine (ne_of_gt (inv_pos.mpr hc)) 0 := by
-  unfold scaledStableTriplet invOrOne; simp [hc.ne']
-/-- The drift of the scaled stable triplet tends to `0` as the scaling constant tends to
-  infinity. -/
-theorem stableTriplet_tendsto_scale_drift_zero {α : ℝ} (hα : α ∈ Ioo 1 2) : Tendsto (fun c : ℝ => c
-  * (scaledStableTriplet α hα c).drift) atTop (𝓝 0) := by
+/-- The affine image of `stableTriplet α hα` by `x ↦ c⁻¹ x` for nonzero `c`. -/
+theorem scaledStableTriplet_eq {α c : ℝ} (hα : α ∈ Ioo 1 2) (hc : c ≠ 0) :
+    scaledStableTriplet α hα c = (stableTriplet α hα).mapAffine (inv_ne_zero hc) 0 := by
+  unfold scaledStableTriplet invOrOne; simp [hc]
+/-- At zero scaling the scaled stable triplet uses the identity multiplier. -/
+@[simp]
+theorem scaledStableTriplet_zero {α : ℝ} (hα : α ∈ Ioo 1 2) :
+    scaledStableTriplet α hα 0 =
+      (stableTriplet α hα).mapAffine (show (1 : ℝ) ≠ 0 by norm_num) 0 := by
+  unfold scaledStableTriplet invOrOne; simp
+/-- `c` times the drift of the scaled stable triplet tends to `0` as `c → ∞`. -/
+theorem tendsto_mul_scaledStableTriplet_drift_zero {α : ℝ} (hα : α ∈ Ioo 1 2) :
+    Tendsto (fun c : ℝ => c * (scaledStableTriplet α hα c).drift) atTop (𝓝 0) := by
   let T := stableTriplet α hα
   have hTν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r := stableTriplet_ae_nonneg hα
   have hformula : ∀ᶠ c : ℝ in atTop, c * (scaledStableTriplet α hα c).drift =
       T.drift + ∫ r, (Real.truncate c r - Real.truncate 1 r) ∂T.levyMeasure := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with c hc
-    rw [scaledStableTriplet_eq hα hc, LevyTriplet.mapAffine_drift]
+    rw [scaledStableTriplet_eq hα hc.ne', LevyTriplet.mapAffine_drift]
     have habs : |c⁻¹|⁻¹ = c := by rw [abs_of_pos (inv_pos.mpr hc), inv_inv]
     rw [habs]
     have hIeq : c * (c⁻¹ * T.drift + 0 + c⁻¹ * ∫ x, x * ((Icc (-c) c).indicator (1 : ℝ → ℝ) x -
@@ -279,7 +274,7 @@ theorem stableTriplet_tendsto_scale_drift_zero {α : ℝ} (hα : α ∈ Ioo 1 2)
   have hlim : Tendsto (fun c : ℝ => ∫ r, (Real.truncate c r - Real.truncate 1 r) ∂T.levyMeasure)
       atTop (𝓝 (∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure)) := by
     have hint := intervalIntegral_tendsto_integral_Ioi (f := fun r : ℝ => r)
-      (μ := T.levyMeasure) 1 (stableTriplet_integrableOn_id_Ioi_one hα) tendsto_id
+      (μ := T.levyMeasure) 1 (integrableOn_id_stableTriplet_Ioi_one hα) tendsto_id
     refine hint.congr' ?_
     filter_upwards [eventually_ge_atTop (1 : ℝ)] with c hc1
     have hae : (fun r : ℝ => Real.truncate c r - Real.truncate 1 r)
@@ -315,8 +310,8 @@ theorem stableTriplet_tendsto_scale_drift_zero {α : ℝ} (hα : α ∈ Ioo 1 2)
     rw [hd]; ring
   rw [hzero] at hlim'
   exact hlim'.congr' (hformula.mono fun c hc => hc.symm)
-/-- The truncated second moment of the scaled stable triplet equals `c ^ 2` times that of the
-  original triplet on `[-c, c]`. -/
+/-- The truncated second moment of the affine image of `stableTriplet α hα` by `x ↦ c⁻¹ x`
+  equals `(c⁻¹) ^ 2` times its truncated second moment on `[-c, c]`. -/
 theorem stableTriplet_scale_truncVar_eq {α c : ℝ} (hα : α ∈ Ioo 1 2) (hc : 0 < c) : ((stableTriplet
   α hα).mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).truncVar = c⁻¹ ^ 2 * ∫ r in Icc (-c) c, r ^ 2
   ∂(stableTriplet α hα).levyMeasure := by
@@ -325,10 +320,8 @@ theorem stableTriplet_scale_truncVar_eq {α c : ℝ} (hα : α ∈ Ioo 1 2) (hc 
     (fun x : ℝ => c⁻¹ * x) := measurable_const.mul measurable_id; rw [setIntegral_map
     measurableSet_Icc (by fun_prop) hmeas.aemeasurable]
   have hpre : (fun x : ℝ => c⁻¹ * x) ⁻¹' Icc (-1) 1 = Icc (-c) c := by
-    ext x
-    have hle : c⁻¹ * x ≤ 1 ↔ x ≤ c := by rw [inv_mul_le_iff₀ hc, mul_one]
-    have hge : -1 ≤ c⁻¹ * x ↔ -c ≤ x := by rw [le_inv_mul_iff₀ hc]; norm_num
-    simp only [mem_preimage, mem_Icc, hle, hge]
+    simpa only [div_inv_eq_mul, mul_one, one_mul, neg_one_mul] using
+      (Set.preimage_const_mul_Icc₀ (-1) (1 : ℝ) (inv_pos.mpr hc))
   rw [hpre]
   have hfun : (fun x : ℝ => (c⁻¹ * x) ^ 2) = fun x => c⁻¹ ^ 2 * x ^ 2 := by funext x; ring
   rw [hfun, integral_const_mul]

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
+import TauCeti.Analysis.SpecificLimits.NatSub
 
 /-!
 # Norming sequences of nonincreasing regularly varying functions
@@ -304,5 +305,82 @@ theorem IsRegularlyVarying.exists_forall_sum_Icc_natFloor_inv_rpow_div_le
         gcongr
         exact Nat.floor_le (by positivity)
     _ = _ := by ring
+
+/-- For a positive norming sequence `B` tending to infinity and multiplicative ratios determined
+by `B`, every positive `u j → 0` admits indices `nidx j → ∞` along which
+`1 ≤ B (nidx j) * u j` and `B (nidx j) * u j → 1`. -/
+theorem exists_tendsto_norming_mul_one {B : ℕ → ℝ} (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
+    (hBtop : Tendsto B atTop atTop)
+    (hBratio : ∀ {m n : ℕ → ℕ}, Tendsto n atTop atTop →
+      Tendsto (fun j : ℕ => (m j : ℝ) / (n j)) atTop (𝓝 1) →
+      Tendsto (fun j : ℕ => B (m j) / B (n j)) atTop (𝓝 1)) {u : ℕ → ℝ} (hu_pos : ∀ j : ℕ, 0 < u j)
+    (hu_tendsto0 : Tendsto u atTop (𝓝 0)) : ∃ nidx : ℕ → ℕ, Tendsto nidx atTop atTop ∧
+    (∀ j : ℕ, 1 ≤ B (nidx j) * u j) ∧ Tendsto (fun j : ℕ => B (nidx j) * u j) atTop (𝓝 1) := by
+  classical
+  have hexists : ∀ j : ℕ, ∃ n : ℕ, 1 ≤ B n * u j := by
+    intro j
+    obtain ⟨n, hn⟩ := (hBtop.eventually (eventually_ge_atTop (1 / u j))).exists
+    refine ⟨n, ?_⟩
+    have hmul := mul_le_mul_of_nonneg_right hn (hu_pos j).le
+    have h1 : (1 / u j) * u j = 1 := by field_simp [(hu_pos j).ne']
+    linarith
+  let nidx : ℕ → ℕ := fun j => Nat.find (hexists j)
+  have hspec : ∀ j : ℕ, 1 ≤ B (nidx j) * u j := fun j => Nat.find_spec (hexists j)
+  have hnidx_tendsto : Tendsto nidx atTop atTop := by
+    rw [tendsto_atTop]; intro N
+    have hfin : ∀ᶠ j : ℕ in atTop, ∀ i ∈ Finset.range N, B i * u j < 1 := by
+      rw [Filter.eventually_all_finset]
+      intro i _
+      by_cases hBi : 0 < B i
+      · have hsmall := hu_tendsto0.eventually
+          (Iio_mem_nhds (show (0 : ℝ) < 1 / B i by exact div_pos one_pos hBi))
+        filter_upwards [hsmall] with j hj
+        have h := mul_lt_mul_of_pos_right hj hBi
+        have h1 : (1 / B i) * B i = 1 := by field_simp [hBi.ne']
+        have h' : u j * B i < 1 := by rwa [h1] at h
+        simpa only [mul_comm] using h'
+      · have hBneg : B i ≤ 0 := le_of_not_gt hBi
+        filter_upwards with j
+        have hprod : B i * u j ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hBneg (hu_pos j).le
+        linarith
+    filter_upwards [hfin] with j hj
+    by_contra hlt
+    push Not at hlt
+    exact not_le_of_gt (hj (nidx j) (Finset.mem_range.mpr hlt)) (hspec j)
+  have hnidx_pred_tendsto : Tendsto (fun j : ℕ => nidx j - 1) atTop atTop :=
+    (tendsto_sub_atTop_nat 1).comp hnidx_tendsto
+  have hratio_idx : Tendsto (fun j : ℕ => (nidx j : ℝ) / ((nidx j - 1 : ℕ) : ℝ)) atTop (𝓝 1) := by
+    have hconst : Tendsto (fun n : ℕ => ((1 : ℕ) : ℝ) / n) atTop (𝓝 0) := by
+      simpa using (tendsto_const_nhds (x := (1 : ℝ))).div_atTop tendsto_natCast_atTop_atTop
+    have hpred_div : Tendsto (fun j : ℕ => ((nidx j - 1 : ℕ) : ℝ) / (nidx j : ℝ)) atTop (𝓝 1) := by
+      have h := (Filter.Tendsto.natCast_sub_div (k := fun _ : ℕ => 1) (a := 0) hconst
+        (by norm_num : (0 : ℝ) ≤ 1)).comp hnidx_tendsto
+      simpa only [Function.comp_def, sub_zero] using h
+    have hinv : Tendsto (fun j : ℕ => (((nidx j - 1 : ℕ) : ℝ) / (nidx j : ℝ))⁻¹) atTop (𝓝 1) := by
+      simpa using hpred_div.inv₀ one_ne_zero
+    refine hinv.congr' ?_
+    filter_upwards [hnidx_tendsto.eventually_ge_atTop 2] with j hj
+    have hcast : ((nidx j - 1 : ℕ) : ℝ) ≠ 0 := by
+      have : 0 < nidx j - 1 := by omega
+      exact_mod_cast this.ne'
+    have hcast' : (nidx j : ℝ) ≠ 0 := by exact_mod_cast (by omega : nidx j ≠ 0)
+    field_simp [hcast, hcast']
+  have hBratio_pred : Tendsto (fun j : ℕ => B (nidx j) / B (nidx j - 1)) atTop (𝓝 1) :=
+    hBratio hnidx_pred_tendsto hratio_idx
+  have hy_le : ∀ᶠ j : ℕ in atTop, B (nidx j) * u j ≤ B (nidx j) / B (nidx j - 1) := by
+    have hBcur_ev : ∀ᶠ j : ℕ in atTop, 0 < B (nidx j) := hnidx_tendsto.eventually hB
+    have hBprev_ev : ∀ᶠ j : ℕ in atTop, 0 < B (nidx j - 1) :=
+      hnidx_pred_tendsto.eventually hB
+    filter_upwards [hnidx_tendsto.eventually_ge_atTop 1, hBcur_ev, hBprev_ev] with j hj hBcur hBprev
+    have hlt : nidx j - 1 < nidx j := by omega
+    have hnot := Nat.find_min (hexists j) hlt
+    have hprod_lt : B (nidx j - 1) * u j < 1 := lt_of_not_ge hnot
+    have hu_lt : u j < (B (nidx j - 1))⁻¹ := by
+      rw [inv_eq_one_div]; exact (lt_div_iff₀ hBprev).2 (by simpa [mul_comm] using hprod_lt)
+    have hmul := mul_le_mul_of_nonneg_left hu_lt.le hBcur.le
+    simpa only [div_eq_mul_inv] using hmul
+  refine ⟨nidx, hnidx_tendsto, hspec, ?_⟩
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (tendsto_const_nhds (x := (1 : ℝ)))
+    hBratio_pred (Eventually.of_forall hspec) hy_le
 
 end TauCeti
