@@ -193,8 +193,8 @@ theorem IsConnectingTrajectory.exists_isRigid {x₀ x₁ : ℝ → F} {u : ℝ �
   let w : AsymptoticMap ω H x₀ x₁ := ⟨u, h.contDiff_nat 2, h.periodic, h.tendstoUniformly_atBot,
     h.tendstoUniformly_atTop, hδ₀, hδ₁⟩
   have := ((isFredholm_iff_finite_ker_coker _).1
-    (w.isFredholm_floerSobolevOperator hω hH hHper hJ hJper hJc hL hx₀ h.left_periodic hnd₀ hx₁
-      h.right_periodic hnd₁ hp.le hpt)).1
+    (w.isFredholm_floerSobolevOperator hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁
+      hp.le hpt)).1
   obtain ⟨ξ, hξ, hξu⟩ := hb.exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv hp hpt hH
     hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
     (by rw [LinearMap.range_eq_top.2 hs]; exact isClosed_univ)
@@ -249,8 +249,7 @@ theorem nonempty_floerOrientation_periodicOrbitsIn (hp : 2 ≤ p) (hpt : p ≠ �
   have hndw (w : ω.periodicOrbitsIn H K) := hnd _ (periodicOrbitsIn.periodic w)
     (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w)
   exact ⟨fun x y ↦ (AsymptoticMap.FloerOrientation.nonempty hω hH hHper hJ hJper hJc hL
-    (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.periodic x) (hndw x)
-    (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.periodic y) (hndw y) hp hpt).some⟩
+    (periodicOrbitsIn.hasDerivAt x) (hndw x) (periodicOrbitsIn.hasDerivAt y) (hndw y) hp hpt).some⟩
 
 /-- For regular data, replacing the orientation for the ends `x`, `y` by its opposite negates the
 entry of the integral Floer matrix at `(x, y)`. -/

@@ -149,10 +149,8 @@ theorem isFredholm_floerSobolevOperator (u : AsymptoticMap ω H x₀ x₁)
     (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hx₀per : Periodic x₀ 1)
     (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
-    (hx₁per : Periodic x₁ 1)
     (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
     (hp : 2 ≤ p) (hpt : p ≠ ∞) :
     (ω.floerSobolevOperator p (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
@@ -160,9 +158,9 @@ theorem isFredholm_floerSobolevOperator (u : AsymptoticMap ω H x₀ x₁)
   ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le hω
     (Floer.isCylindricalNearEnds_comp_snd (hJ.of_le one_le_two) (hH.of_le (by norm_num)) (R := 0) u)
     (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)) (fun _ ↦ hJper) (fun z ↦ hJc z.2)
-    u.contDiff u.periodic hL hH hHper hx₀ hx₀per hnd₀
+    u.contDiff u.periodic hL hH hHper hx₀ u.left_periodic hnd₀
     u.tendstoUniformly_atBot.tendstoUniformlyOn u.tendstoUniformlyOn_sliceDefect_atBot
-    hL hH hHper hx₁ hx₁per hnd₁
+    hL hH hHper hx₁ u.right_periodic hnd₁
     u.tendstoUniformly_atTop.tendstoUniformlyOn u.tendstoUniformlyOn_sliceDefect_atTop hp hpt
 
 /-- **The linearized Floer operators can be oriented.** If `x₀` and `x₁` are nondegenerate
@@ -175,16 +173,14 @@ theorem FloerOrientation.nonempty
     (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hx₀per : Periodic x₀ 1)
     (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
-    (hx₁per : Periodic x₁ 1)
     (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
     (hp : 2 ≤ p) (hpt : p ≠ ∞) :
     Nonempty (FloerOrientation ω H J x₀ x₁ p) := by
   have hH₂ : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
   have hF (u : AsymptoticMap ω H x₀ x₁) := u.isFredholm_floerSobolevOperator hω hH hHper hJ hJper
-    hJc hL hx₀ hx₀per hnd₀ hx₁ hx₁per hnd₁ hp hpt
+    hJc hL hx₀ hnd₀ hx₁ hnd₁ hp hpt
   rcases isEmpty_or_nonempty (AsymptoticMap ω H x₀ x₁) with h | h
   · exact ⟨.ofIsDetLineCoherentOn (fun u ↦ h.elim u) (isDetLineCoherentOn_iff.2 fun u ↦ h.elim u)⟩
   · have := contractibleSpace (ω := ω) (x₀ := x₀) (x₁ := x₁) hH₂

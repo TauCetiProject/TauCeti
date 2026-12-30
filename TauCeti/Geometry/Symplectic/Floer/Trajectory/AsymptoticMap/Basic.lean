@@ -11,6 +11,7 @@ public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 import TauCeti.Topology.UniformSpace.UniformConvergence.Translate
 
@@ -137,6 +138,16 @@ include u in
 theorem continuous_right : Continuous x₁ :=
   u.tendstoUniformly_atTop.continuous
     (.of_forall fun s ↦ u.contDiff.continuous.comp (Continuous.prodMk_right s))
+
+include u in
+/-- The negative end of an asymptotic map has period one. -/
+theorem left_periodic : Periodic x₀ 1 :=
+  .of_tendsto (.of_forall u.periodic) u.tendstoUniformly_atBot.tendsto_at
+
+include u in
+/-- The positive end of an asymptotic map has period one. -/
+theorem right_periodic : Periodic x₁ 1 :=
+  .of_tendsto (.of_forall u.periodic) u.tendstoUniformly_atTop.tendsto_at
 
 /-! ### The topology -/
 
