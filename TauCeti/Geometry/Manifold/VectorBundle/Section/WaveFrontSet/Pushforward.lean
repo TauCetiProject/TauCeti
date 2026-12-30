@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
@@ -85,6 +86,7 @@ the charts to the manifold only uses that the pushforwards `Q χ T` with cutoffs
   `TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward`: the bound above
   with the cone `f_* (Γ, supp χ)`, which does not depend on `T`, when the wave front set of `T` lies
   in `Γ`.
+* `ContMDiffMap.covectorPushforward_comp`: `(g ∘ f)_* (Γ, K) = g_* (f_* (Γ, K), f(K))`.
 * `TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_of_surjective`: when `D f(x)` is
   surjective on `supp χ ∩ supp T`, the bound
   `WF(f_* (χ T)) ⊆ {(f x, η) | x ∈ supp χ ∩ supp T, (x, η ∘ D f(x)) ∈ WF(T)}`.
@@ -173,6 +175,41 @@ theorem ne_zero_of_mem_covectorPushforward (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0)
   · intro hp0
     exact hΓ0 _ h ((congrArg (· ∘L mfderiv I J f x) hp0).trans (ContinuousLinearMap.zero_comp _))
   · exact h.1
+
+/-- The covectors of `f_* (Γ, K)` lie over `f(K)`. -/
+theorem proj_mem_image_of_mem_covectorPushforward {p : TauCeti.CotangentBundle J Y}
+    (hp : p ∈ f.covectorPushforward K Γ) : p.proj ∈ f '' K :=
+  let ⟨x, hx, hxp, _⟩ := mem_covectorPushforward.1 hp
+  ⟨x, hx, hxp⟩
+
+/-- **Pushing covectors forward is functorial**: `(g ∘ f)_* (Γ, K) = g_* (f_* (Γ, K), f(K))`, since
+`ζ ∘ D (g ∘ f)(x) = (ζ ∘ D g(f x)) ∘ D f(x)`. -/
+theorem covectorPushforward_comp {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    [TopologicalSpace H''] {L : ModelWithCorners ℝ E'' H''} [TopologicalSpace Z]
+    [ChartedSpace H'' Z] (g : C^∞⟮J, Y; L, Z⟯) (f : C^∞⟮I, X; J, Y⟯) (K : Set X)
+    (Γ : Set (TauCeti.CotangentBundle I X)) :
+    (g.comp f).covectorPushforward K Γ =
+      g.covectorPushforward (f '' K) (f.covectorPushforward K Γ) := by
+  -- The base point `z` of `ζ` is kept general, so that the chain rule rewrites the conditions.
+  have hcomp (x : X) {z : Z} (ζ : TangentSpace L z →L[ℝ] ℝ) :
+      ζ ∘L mfderiv I L (g.comp f) x = (ζ ∘L mfderiv J L g (f x)) ∘L mfderiv I J f x := by
+    rw [ContMDiffMap.mfderiv_comp (by simp) g f x]
+    exact (ContinuousLinearMap.comp_assoc _ _ _).symm
+  ext ⟨z, ζ⟩
+  simp only [mem_covectorPushforward, hcomp]
+  constructor
+  · rintro ⟨x, hx, hz, h⟩
+    refine ⟨f x, ⟨x, hx, rfl⟩, hz, ?_⟩
+    by_cases h0 : ζ ∘L mfderiv J L g (f x) = 0
+    · by_cases hζ : ζ = 0
+      · exact Or.inl ⟨x, hx, rfl, Or.inl (h.resolve_right fun h ↦ h.1 hζ)⟩
+      · exact Or.inr ⟨hζ, h0⟩
+    · exact Or.inl ⟨x, hx, rfl, h.imp_right fun h ↦ ⟨h0, h.2⟩⟩
+  · rintro ⟨y, hy, hz, ⟨x, hx, rfl, h⟩ | ⟨hζ, h0⟩⟩
+    · exact ⟨x, hx, hz, h.imp_right fun h ↦ ⟨fun hζ ↦ h.1 ((congrArg
+        (· ∘L mfderiv J L g (f x)) hζ).trans (ContinuousLinearMap.zero_comp _)), h.2⟩⟩
+    · obtain ⟨x, hx, rfl⟩ := hy
+      exact ⟨x, hx, hz, Or.inr ⟨hζ, by rw [h0, ContinuousLinearMap.zero_comp]⟩⟩
 
 /-- The covectors of an open subset `U` whose image in `T*X` lies in `Γ`, pushed forward along the
 inclusion of `U`, lie in `Γ`. -/
