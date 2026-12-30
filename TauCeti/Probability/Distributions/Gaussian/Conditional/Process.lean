@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.CondVar
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Probability.Moments.CrossCovariance
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
+import TauCeti.Probability.Independence.CondVar
 
 /-!
-# Regression of a Gaussian process on a Gaussian vector
+# Regression of a Gaussian process on a Gaussian vector or on its own variables
 
 Let the process `X t`, with values in `EuclideanSpace ℝ ι`, be jointly Gaussian with a random vector
 `V`. If every `X t` is uncorrelated with `V`, then the whole process is independent of `V`
@@ -24,6 +26,14 @@ of the process given `V`, at all indices simultaneously.
 
 For a process indexed by a finite set, `ProbabilityTheory.HasGaussianLaw.indepFun_sub_affineMap` is
 the corresponding statement for a Gaussian vector.
+
+A real Gaussian process can also be conditioned on an arbitrary, possibly infinite, family
+`(X s)`, `s ∈ S`, of its own variables, provided that the regression of `X t` on the family is a
+finite linear combination `∑ s, c s * X s`, that is, the residual `X t - ∑ s, c s * X s` is
+uncorrelated with every `X s`, `s ∈ S`. Then the residual is independent of the family
+(`ProbabilityTheory.IsGaussianProcess.indepFun_sub_finsuppSum`), which gives the conditional mean
+and the constant conditional variance
+(`ProbabilityTheory.IsGaussianProcess.condExp_condVar_ae_eq`).
 -/
 
 public section
@@ -31,6 +41,8 @@ public section
 open MeasureTheory TauCeti
 
 namespace ProbabilityTheory.IsGaussianProcess
+
+section Vector
 
 variable {T Ω ι κ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [Fintype ι] [Fintype κ]
   [DecidableEq κ] {X : T → Ω → EuclideanSpace ℝ ι} {V : Ω → EuclideanSpace ℝ κ}
@@ -74,5 +86,59 @@ theorem indepFun_sub_toEuclideanLin (h : IsGaussianProcess (fun t ω ↦ (X t ω
       (LinearMap.toContinuousLinearMap (R t).toEuclideanLin).comp (.snd ℝ _ _)).prod (.snd ℝ _ _)
   · simpa using (hR t).sub_left (hL2 t) (Matrix.memLp_toEuclideanLin (R t) (hV t)) (hV t)
       (hS.map_left (R t))
+
+end Vector
+
+section Scalar
+
+variable {T Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : T → Ω → ℝ}
+
+/-- **Uncorrelated residuals are independent of the process.** Let `X` be a real Gaussian process
+and let `e = X t - ∑ s, c s * X s` be the residual of `X t` with respect to a finite linear
+combination of the variables of the process. If `e` is uncorrelated with every `X s`, `s ∈ S`, then
+`e` is independent of the family `(X s)`, `s ∈ S`, which may be infinite. -/
+theorem indepFun_sub_finsuppSum (hX : IsGaussianProcess X P) (t : T) (S : Set T) (c : T →₀ ℝ)
+    (h0 : ∀ s ∈ S, cov[fun ω ↦ X t ω - c.sum fun s a ↦ a * X s ω, X s; P] = 0) :
+    IndepFun (fun ω ↦ X t ω - c.sum fun s a ↦ a * X s ω) (fun ω (s : S) ↦ X s ω) P := by
+  classical
+  have hG : IsGaussianProcess (Sum.elim
+      (fun (_ : Unit) ω ↦ X t ω - c.sum fun s a ↦ a * X s ω) fun (s : S) ω ↦ X s ω) P := by
+    refine hX.of_isGaussianProcess ?_
+    rintro (_ | s)
+    · refine ⟨insert t c.support, .proj ⟨t, by simp⟩ -
+        ∑ s : c.support, c s • .proj ⟨s, by simp⟩, fun ω ↦ ?_⟩
+      simp [Finsupp.sum, Finset.sum_attach c.support fun s ↦ c s * X s ω]
+    · exact ⟨{s.val}, .proj ⟨s, by simp⟩, fun ω ↦ rfl⟩
+  exact (hG.indepFun_of_covariance_eq_zero (fun u ↦ hG.aemeasurable (.inl u))
+    (fun s ↦ hG.aemeasurable (.inr s)) fun _ s ↦ h0 s s.property).comp
+    (measurable_pi_apply ()) measurable_id
+
+/-- **Conditioning a Gaussian process on an arbitrary set of its variables.** Let `X` be a real
+Gaussian process, `S` a set of indices, and `∑ s, c s * X s` a finite linear combination of the
+variables with index in `S` such that the residual `e = X t - ∑ s, c s * X s` is uncorrelated with
+every `X s`, `s ∈ S`. Then, given the whole family `(X s)`, `s ∈ S`, the conditional mean of `X t`
+is `∑ s, c s * X s + E e` and its conditional variance is the constant `Var e`. -/
+theorem condExp_condVar_ae_eq (hX : IsGaussianProcess X P) (t : T) {S : Set T}
+    (hm : ∀ s ∈ S, Measurable (X s)) {c : T →₀ ℝ} (hc : ↑c.support ⊆ S)
+    (h0 : ∀ s ∈ S, cov[fun ω ↦ X t ω - c.sum fun s a ↦ a * X s ω, X s; P] = 0) :
+    P[X t | MeasurableSpace.comap (fun ω (s : S) ↦ X s ω) inferInstance] =ᵐ[P]
+        (fun ω ↦ (c.sum fun s a ↦ a * X s ω) +
+          ∫ ω', (X t ω' - c.sum fun s a ↦ a * X s ω') ∂P) ∧
+      Var[X t; P | MeasurableSpace.comap (fun ω (s : S) ↦ X s ω) inferInstance] =ᵐ[P]
+        fun _ ↦ Var[fun ω ↦ X t ω - c.sum fun s a ↦ a * X s ω; P] := by
+  have := hX.isProbabilityMeasure
+  have hind := (IndepFun_iff_Indep _ _ _).1 (hX.indepFun_sub_finsuppSum t S c h0)
+  have hle : MeasurableSpace.comap (fun ω (s : S) ↦ X s ω) inferInstance ≤ mΩ :=
+    (measurable_pi_iff.2 fun s : S ↦ hm s s.property).comap_le
+  have hXt : Integrable (X t) P := (hX.hasGaussianLaw_eval t).integrable
+  have hY : AEStronglyMeasurable[MeasurableSpace.comap (fun ω (s : S) ↦ X s ω) inferInstance]
+      (fun ω ↦ c.sum fun s a ↦ a * X s ω) P :=
+    (Finset.measurable_sum _ fun s hs ↦ (((measurable_pi_apply (⟨s, hc hs⟩ : S)).comp
+      (comap_measurable fun ω (s : S) ↦ X s ω)).const_mul _)).aestronglyMeasurable
+  have hres := (comap_measurable
+    (fun ω ↦ X t ω - c.sum fun s a ↦ a * X s ω)).aestronglyMeasurable (μ := P)
+  exact hind.condExp_condVar_ae_eq_of_sub hle hY hres hXt
+
+end Scalar
 
 end ProbabilityTheory.IsGaussianProcess
