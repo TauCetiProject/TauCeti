@@ -51,8 +51,8 @@ state (`TauCeti.IsGibbsMeasure.isEquilibriumState_iff_eq`,
 The statements for positively expansive maps, such as one-sided subshifts, are in the namespace
 `TauCeti.IsPositivelyExpansive`, for example
 `TauCeti.IsPositivelyExpansive.isEquilibriumState_iff_eq`. The two cases share the proof: it uses
-expansiveness only through finiteness of the topological entropy, the closeness of points
-away from the ends of an orbit segment along which they stay `δ`-close, and the entropy bound for labels that
+expansiveness only through finiteness of the topological entropy, the closeness of points away from
+the ends of an orbit segment along which they stay `δ`-close, and the entropy bound for labels that
 are small for `n` steps.
 
 ## References
@@ -132,8 +132,8 @@ private theorem natCast_mul_measureEntropy_add_integral_le {T : X → X} (φ : C
   linarith [hHr, hS, hcount]
 
 /-- **Bowen's inequality for singular measures**, from the consequences of expansiveness that the
-proof uses: finite topological entropy (`hfin`), closeness away from the ends of orbit segments (`hw`)
-and the entropy bound for labels that are small for `n` steps (`hent`). -/
+proof uses: finite topological entropy (`hfin`), closeness away from the ends of orbit segments
+(`hw`) and the entropy bound for labels that are small for `n` steps (`hent`). -/
 private theorem measureEntropy_add_integral_lt_of_mutuallySingular_aux {T : X → X} {φ : C(X, ℝ)}
     {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : IsGibbsMeasure T φ μ)
     {δ : ℝ} (hδ : 0 < δ) (hT : Continuous T) (hfin : coverEntropy T univ < ⊤)
