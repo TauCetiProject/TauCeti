@@ -12,6 +12,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.ChangeBasis
+import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
 
 /-!
 # Unitary diagonalization of commuting normal matrices
@@ -41,6 +42,8 @@ vector `v`.
 
 * `Matrix.exists_mem_unitaryGroup_star_mul_mul_eq_diagonal`: **the spectral theorem for normal
   matrices**, a normal complex matrix is diagonalized by a unitary matrix.
+
+* `Matrix.isSemisimple_toLin'_of_isStarNormal`: a normal complex matrix is semisimple.
 
 * `Matrix.star_vecMul_eq_smul_of_isStarNormal` gives `xᴴ A = μ xᴴ` from `A x = μ x` for a normal
   real or complex matrix.
@@ -119,6 +122,12 @@ theorem exists_mem_unitaryGroup_star_mul_mul_eq_diagonal (A : Matrix n n ℂ) [I
   obtain ⟨U, hU, d, hd⟩ := TauCeti.exists_mem_unitaryGroup_forall_star_mul_mul_eq_diagonal
     (fun _ : Unit => A) (fun _ => inferInstance) (fun _ _ _ => Commute.refl _)
   exact ⟨U, hU, d (), hd ()⟩
+
+/-- A normal complex matrix is semisimple. -/
+theorem isSemisimple_toLin'_of_isStarNormal (A : Matrix n n ℂ) [IsStarNormal A] :
+    Module.End.IsSemisimple A.toLin' := by
+  obtain ⟨U, hU, d, hd⟩ := exists_mem_unitaryGroup_star_mul_mul_eq_diagonal A
+  exact isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal (E := Unitary.toUnits ⟨U, hU⟩) hd
 
 open Module Module.End in
 /-- For a normal complex matrix the algebraic multiplicity of an eigenvalue, its multiplicity as a
