@@ -16,8 +16,8 @@ public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
   ball, and smooth with values in `G` on the half-ball `0 < ⟪e, x⟫`
   (`TauCeti.Examples.GaugeApproximation.exists_seq_eq_on_halfBall_contDiffOn_halfBall`). The
   closures of the two half-balls meet
-  (`TauCeti.Examples.GaugeApproximation.zero_mem_closure_halfBall_inter`): the approximation theorem
-  asks for disjoint open sets only.
+  (`TauCeti.Examples.GaugeApproximation.zero_mem_closure_halfBall_inter_closure_halfBall`): the
+  approximation theorem asks for disjoint open sets only.
 -/
 
 public section
@@ -34,7 +34,7 @@ variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAdd
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The closures of the two open half-balls cut out by a hyperplane through the centre meet. -/
-theorem zero_mem_closure_halfBall_inter {e : E} (he : e ≠ 0) :
+theorem zero_mem_closure_halfBall_inter_closure_halfBall {e : E} (he : e ≠ 0) :
     (0 : E) ∈ closure (ball 0 1 ∩ {x | ⟪e, x⟫ < 0}) ∩ closure (ball 0 1 ∩ {x | 0 < ⟪e, x⟫}) := by
   have hlim (c : ℝ) : Tendsto (fun t : ℝ => (c * t) • e) (𝓝[>] 0) (𝓝 0) := by
     have : Continuous fun t : ℝ => (c * t) • e := by fun_prop
