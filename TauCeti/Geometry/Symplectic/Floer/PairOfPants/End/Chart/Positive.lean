@@ -12,8 +12,8 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.RealChart
+import TauCeti.Analysis.Complex.RealChart.LocalInverse
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import Mathlib.MeasureTheory.Function.Floor
 
@@ -430,55 +430,37 @@ theorem abs_snd_fderiv_positiveEndChart_le (q : Puncture) (ζ : ℝ × ℝ) :
     (sq_positiveEndChartScale_eq_sq_add_sq q ζ).symm) (positiveEndChartScale_pos q ζ).le
 
 /-- **A local inverse of the positive end chart.** Near `φ'_q(ζ)` the positive end chart has a right
-inverse `ψ` taking the value `ζ` at `φ'_q(ζ)`. It is differentiable there, its derivative `L` is a
-right inverse of that of the chart, and the components of the images under `L` of the two coordinate
-vectors are at most the reciprocal of the conformal scale in absolute value. -/
+inverse `ψ` taking the value `ζ` at `φ'_q(ζ)`. It is differentiable there, and the components of the
+images under its derivative `L` of the two coordinate vectors are at most the reciprocal of the
+conformal scale in absolute value. -/
 theorem exists_localInverse_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ) :
     ∃ ψ : ℝ × ℝ → ℝ × ℝ, ψ (positiveEndChart q ζ) = ζ ∧
       (∀ᶠ w in nhds (positiveEndChart q ζ), positiveEndChart q (ψ w) = w) ∧
       ∃ L : ℝ × ℝ →L[ℝ] ℝ × ℝ, HasFDerivAt ψ L (positiveEndChart q ζ) ∧
-        (∀ e, fderiv ℝ (positiveEndChart q) ζ (L e) = e) ∧
         ∀ e ∈ ({stdComplexLineReal, stdComplexLineImag} : Set (ℝ × ℝ)),
           |(L e).1| ≤ (positiveEndChartScale q ζ)⁻¹ ∧
             |(L e).2| ≤ (positiveEndChartScale q ζ)⁻¹ := by
-  set A := fderiv ℝ (positiveEndChart q) ζ with hA
-  set r := positiveEndChartScale q ζ
-  have hr : 0 < r := positiveEndChartScale_pos q ζ
-  let e := A.toContinuousLinearEquivOfDetNeZero (det_fderiv_positiveEndChart_pos q ζ).ne'
-  have hφ : HasStrictFDerivAt (positiveEndChart q) (e : ℝ × ℝ →L[ℝ] ℝ × ℝ) ζ :=
-    (contDiff_positiveEndChart q 1).contDiffAt.hasStrictFDerivAt
-      ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ).hasFDerivAt one_ne_zero
-  have he (v : ℝ × ℝ) : A (e.symm v) = v := e.apply_symm_apply v
-  refine ⟨hφ.localInverse _ _ _, hφ.localInverse_apply_image, hφ.eventually_right_inverse,
-    e.symm, hφ.to_localInverse.hasFDerivAt, he, fun v hv ↦ ?_⟩
-  -- In coordinates, `A (v₁, v₂) = (a v₁ - b v₂, b v₁ + a v₂)` with `a² + b² = r²`.
-  have hs := sq_positiveEndChartScale_eq_sq_add_sq q ζ
-  have h01 := fderiv_positiveEndChart_apply_zero_one q ζ
-  have ha := abs_fst_fderiv_positiveEndChart_le q ζ
-  have hb := abs_snd_fderiv_positiveEndChart_le q ζ
-  rw [← hA] at hs h01 ha hb
-  set c := A (1, 0)
-  have h := he v
-  set w := e.symm v
-  have hw : A w = w.1 • c + w.2 • (-c.2, c.1) := by
-    rw [← h01, ← map_smul, ← map_smul, ← map_add]
-    simp
-  rw [hw] at h
-  have h1 : r ^ 2 * w.1 = c.1 * v.1 + c.2 * v.2 := by
-    rw [hs, ← h]
-    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-    ring
-  have h2 : r ^ 2 * w.2 = c.1 * v.2 - c.2 * v.1 := by
-    rw [hs, ← h]
-    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-    ring
-  have key {x y : ℝ} (hxy : r ^ 2 * x = y) (hy : |y| ≤ r) : |x| ≤ r⁻¹ := by
-    rw [← hxy, abs_mul, abs_of_pos (by positivity)] at hy
-    rw [← one_div, le_div_iff₀ hr]
-    nlinarith
-  rcases hv with rfl | rfl
-  · exact ⟨key h1 (by simpa using ha), key h2 (by simpa using hb)⟩
-  · exact ⟨key h1 (by simpa using hb), key h2 (by simpa using ha)⟩
+  let f (w : ℂ) : ℂ := q.cylindricalEndLift ((q.endSign : ℂ) * w)
+  have hf : ContDiffAt ℂ 1 f (Complex.equivRealProdCLM.symm ζ) :=
+    ((q.contDiff_cylindricalEndLift 1).comp (contDiff_const.mul contDiff_id)).contDiffAt
+  have hd := hf.hasStrictDerivAt (hf.differentiableAt one_ne_zero).hasDerivAt one_ne_zero
+  have hφ : positiveEndChart q = TauCeti.Complex.realChart f := positiveEndChart_eq_realChart q
+  -- The conformal scale is the absolute value of the derivative.
+  have hr : ‖deriv f (Complex.equivRealProdCLM.symm ζ)‖ = positiveEndChartScale q ζ := by
+    refine (sq_eq_sq₀ (norm_nonneg _) (positiveEndChartScale_pos q ζ).le).1 ?_
+    rw [sq_positiveEndChartScale, hφ, TauCeti.Complex.det_fderiv_realChart hd.hasDerivAt,
+      Complex.normSq_eq_norm_sq]
+  obtain ⟨ψ, hψ, hψr, L, hL, hLn⟩ := TauCeti.Complex.exists_localInverse_realChart hd
+    (norm_pos_iff.1 (hr ▸ positiveEndChartScale_pos q ζ))
+  rw [← hφ] at hψ hψr hL
+  refine ⟨ψ, hψ, hψr, L, hL, fun e he ↦ ?_⟩
+  have he1 : ‖Complex.equivRealProdCLM.symm e‖ = 1 := by
+    rcases he with rfl | rfl <;> simp
+  have h := hLn e
+  rw [hr, he1, mul_one] at h
+  rw [← h]
+  exact ⟨by simpa using Complex.abs_re_le_norm (Complex.equivRealProdCLM.symm (L e)),
+    by simpa using Complex.abs_im_le_norm (Complex.equivRealProdCLM.symm (L e))⟩
 
 /-- The point `±(ζ + (L, 0))` of `ℂ` is the point `±ζ` translated by `±L`. -/
 private theorem equivRealProdCLM_symm_endSign_smul_add_fst (q : Puncture) (ζ : ℝ × ℝ) (L : ℝ) :
