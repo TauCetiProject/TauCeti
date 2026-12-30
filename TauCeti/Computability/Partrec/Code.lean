@@ -26,6 +26,9 @@ codes `Nat.Partrec.Code`, transported from `TauCeti.Computability.SingleOracle.C
 * `Nat.Partrec.Code.restrictId`, `Nat.Partrec.Code.toSingleOracleCode_restrictId`,
   `Nat.Partrec.Code.eval_restrictId`: partial identity restricted to a program's domain and its
   translation into query-free oracle code.
+* `Nat.Partrec.Code.specialize`, `Nat.Partrec.Code.primrec_specialize`,
+  `Nat.Partrec.Code.eval_specialize`: uniform primitive-recursive specialization of a binary
+  partial-recursive function on `Primcodable` types.
 -/
 
 public section
@@ -144,5 +147,40 @@ theorem ran_eval_restrictId (c : Code) :
   have hrestrict : (restrictId c).eval = fun x => (c.eval x).map fun _ => x :=
     funext (eval_restrictId c)
   rw [hrestrict, PFun.ran_map_const]
+
+/-! ### Uniform program specialization -/
+
+section Specialize
+
+variable {α β σ : Type*} [Primcodable α] [Primcodable β] [Primcodable σ] {f : α → β →. σ}
+
+private noncomputable def specializeMaster (hf : _root_.Partrec₂ f) : Code :=
+  (exists_code.1 hf).choose
+
+/-- Given a binary partial-recursive function `f : α → β →. σ` and a parameter `a : α`, return an
+ordinary program code computing `b ↦ (f a b).map Encodable.encode` on encoded inputs. -/
+noncomputable def specialize (hf : _root_.Partrec₂ f) (a : α) : Code :=
+  (specializeMaster hf).curry (Encodable.encode a)
+
+/-- Specialization of a binary partial-recursive function is primitive recursive in the
+parameter. -/
+theorem primrec_specialize (hf : _root_.Partrec₂ f) : _root_.Primrec (specialize hf) :=
+  primrec₂_curry.comp (_root_.Primrec.const (specializeMaster hf)) _root_.Primrec.encode
+
+/-- Evaluating `specialize hf a` on an encoded input `b` returns the encoded output of `f a b`. -/
+@[simp]
+theorem eval_specialize (hf : _root_.Partrec₂ f) (a : α) (b : β) :
+    (specialize hf a).eval (Encodable.encode b) = (f a b).map Encodable.encode := by
+  have h := congrFun (exists_code.1 hf).choose_spec (Encodable.encode (a, b))
+  rw [specialize, eval_curry, ← Encodable.encode_prod_val]
+  simpa [specializeMaster, Encodable.encodek] using h
+
+/-- Specializing a `ℕ`-valued binary partial-recursive function computes `f a b` directly on
+encoded inputs. -/
+theorem eval_specialize_nat {f : α → β →. ℕ} (hf : _root_.Partrec₂ f) (a : α) (b : β) :
+    (specialize hf a).eval (Encodable.encode b) = f a b := by
+  rw [eval_specialize, Part.map_id' Encodable.encode_nat]
+
+end Specialize
 
 end Nat.Partrec.Code

@@ -16,9 +16,9 @@ This file develops basic functorial and algebraic operations on descriptive tree
 * **Pullback along an alphabet map** (`Descriptive.Tree.comap f T`): sequences over `B` whose
   image under `f : B → A` lies in `T`. It preserves well-foundedness, does not increase
   `Descriptive.Tree.rank` on well-founded trees, and preserves rank along surjective alphabet maps.
-* **Transport along an alphabet equivalence** (`Descriptive.Tree.mapEquiv e`): the order
+* **Transport along an alphabet equivalence** (`Equiv.toOrderIsoTree e`): the order
   isomorphism `tree A ≃o tree B` induced by `e : A ≃ B`, preserving bodies, well-foundedness,
-  and ranks. In particular, `mapEquiv Nat.pairEquiv` identifies trees on `ℕ × ℕ` with trees on
+  and ranks. In particular, `Nat.pairEquiv.toOrderIsoTree` identifies trees on `ℕ × ℕ` with trees on
   `ℕ`.
 * **Synchronous product** (`Descriptive.Tree.prod S T`): the tree on `A × B` whose nodes are pairs
   of equal-length nodes from `S` and `T`, zipped together. It is well-founded exactly when at
@@ -147,7 +147,7 @@ variable {A : Type u} {B : Type v} {C : Type w}
 
 /-- The order isomorphism between trees on `A` and trees on `B` induced by an equivalence
 `e : A ≃ B`. -/
-def mapEquiv (e : A ≃ B) : tree A ≃o tree B :=
+def _root_.Equiv.toOrderIsoTree (e : A ≃ B) : tree A ≃o tree B :=
   Equiv.toOrderIso
     { toFun := comap e.symm
       invFun := comap e
@@ -156,59 +156,62 @@ def mapEquiv (e : A ≃ B) : tree A ≃o tree B :=
     (fun _ _ h => comap_mono h)
     (fun _ _ h => comap_mono h)
 
-/-- `mapEquiv e` acts on trees as pullback along `e.symm`. -/
-theorem mapEquiv_apply (e : A ≃ B) (T : tree A) : mapEquiv e T = comap e.symm T :=
+/-- `e.toOrderIsoTree` acts on trees as pullback along `e.symm`. -/
+theorem _root_.Equiv.toOrderIsoTree_apply (e : A ≃ B) (T : tree A) :
+    e.toOrderIsoTree T = comap e.symm T :=
   (rfl)
 
-/-- Membership in `mapEquiv e T`. -/
+/-- Membership in `e.toOrderIsoTree T`. -/
 @[simp]
-theorem mem_mapEquiv (e : A ≃ B) (T : tree A) (l : List B) :
-    l ∈ mapEquiv e T ↔ l.map e.symm ∈ T :=
+theorem mem_toOrderIsoTree (e : A ≃ B) (T : tree A) (l : List B) :
+    l ∈ e.toOrderIsoTree T ↔ l.map e.symm ∈ T :=
   Iff.rfl
 
-/-- A mapped list belongs to `mapEquiv e T` iff the original list belongs to `T`. -/
-theorem map_mem_mapEquiv (e : A ≃ B) (T : tree A) (l : List A) :
-    l.map e ∈ mapEquiv e T ↔ l ∈ T := by
+/-- A mapped list belongs to `e.toOrderIsoTree T` iff the original list belongs to `T`. -/
+theorem map_mem_toOrderIsoTree (e : A ≃ B) (T : tree A) (l : List A) :
+    l.map e ∈ e.toOrderIsoTree T ↔ l ∈ T := by
   simp [List.map_map]
 
-/-- The inverse of `mapEquiv e` is `mapEquiv e.symm`. -/
+/-- The inverse of `e.toOrderIsoTree` is `e.symm.toOrderIsoTree`. -/
 @[simp]
-theorem mapEquiv_symm (e : A ≃ B) : (mapEquiv e).symm = mapEquiv e.symm :=
+theorem _root_.Equiv.toOrderIsoTree_symm (e : A ≃ B) :
+    e.toOrderIsoTree.symm = e.symm.toOrderIsoTree :=
   (rfl)
 
 /-- Transporting along the identity equivalence is the identity order isomorphism. -/
 @[simp]
-theorem mapEquiv_refl : mapEquiv (Equiv.refl A) = OrderIso.refl (tree A) := by
+theorem _root_.Equiv.toOrderIsoTree_refl :
+    (Equiv.refl A).toOrderIsoTree = OrderIso.refl (tree A) := by
   ext T l
   simp
 
 /-- Transporting along a composite equivalence is the composite of the transports. -/
-theorem mapEquiv_trans (e₁ : A ≃ B) (e₂ : B ≃ C) :
-    mapEquiv (e₁.trans e₂) = (mapEquiv e₁).trans (mapEquiv e₂) := by
+theorem _root_.Equiv.toOrderIsoTree_trans (e₁ : A ≃ B) (e₂ : B ≃ C) :
+    (e₁.trans e₂).toOrderIsoTree = e₁.toOrderIsoTree.trans e₂.toOrderIsoTree := by
   ext T l
   simp [List.map_map]
 
-/-- Taking a residual subtree commutes with `mapEquiv`. -/
+/-- Taking a residual subtree commutes with `Equiv.toOrderIsoTree`. -/
 @[simp]
-theorem subAt_mapEquiv (e : A ≃ B) (T : tree A) (x : List B) :
-    subAt (mapEquiv e T) x = mapEquiv e (subAt T (x.map e.symm)) :=
+theorem subAt_toOrderIsoTree (e : A ≃ B) (T : tree A) (x : List B) :
+    subAt (e.toOrderIsoTree T) x = e.toOrderIsoTree (subAt T (x.map e.symm)) :=
   subAt_comap e.symm T x
 
-/-- Membership in the body of `mapEquiv e T`. -/
-theorem mem_body_mapEquiv (e : A ≃ B) (T : tree A) (y : ℕ → B) :
-    y ∈ body (mapEquiv e T) ↔ e.symm ∘ y ∈ body T :=
+/-- Membership in the body of `e.toOrderIsoTree T`. -/
+theorem mem_body_toOrderIsoTree (e : A ≃ B) (T : tree A) (y : ℕ → B) :
+    y ∈ body (e.toOrderIsoTree T) ↔ e.symm ∘ y ∈ body T :=
   mem_body_comap
 
 /-- Transport along an alphabet equivalence preserves well-foundedness. -/
 @[simp]
-theorem isWellFounded_mapEquiv_iff (e : A ≃ B) (T : tree A) :
-    IsWellFounded (mapEquiv e T) ↔ IsWellFounded T :=
+theorem isWellFounded_toOrderIsoTree_iff (e : A ≃ B) (T : tree A) :
+    IsWellFounded (e.toOrderIsoTree T) ↔ IsWellFounded T :=
   isWellFounded_comap_iff e.symm.surjective
 
 /-- Transport along an alphabet equivalence preserves tree rank. -/
 @[simp]
-theorem rank_mapEquiv {A B : Type u} (e : A ≃ B) (T : tree A) :
-    rank (mapEquiv e T) = rank T :=
+theorem rank_toOrderIsoTree {A B : Type u} (e : A ≃ B) (T : tree A) :
+    rank (e.toOrderIsoTree T) = rank T :=
   rank_comap_of_surjective e.symm.surjective T
 
 end MapEquiv

@@ -167,13 +167,8 @@ theorem isWellFounded_iff_body_eq_empty : IsWellFounded T ↔ body T = ∅ := by
 /-- The full tree on `A` is well-founded if and only if `A` is empty. -/
 @[simp]
 theorem isWellFounded_top_iff : IsWellFounded (⊤ : tree A) ↔ IsEmpty A := by
-  rw [isWellFounded_iff_body_eq_empty, body_top, Set.univ_eq_empty_iff]
-  exact ⟨fun h => ⟨fun a => h.false (fun _ => a)⟩, fun h => ⟨fun x => h.false (x 0)⟩⟩
-
-/-- Over a nonempty alphabet, the full tree is not well-founded. -/
-theorem not_isWellFounded_top [Nonempty A] : ¬ IsWellFounded (⊤ : tree A) := by
-  rw [isWellFounded_top_iff]
-  exact not_isEmpty_of_nonempty A
+  rw [isWellFounded_iff_body_eq_empty, body_top, Set.univ_eq_empty_iff, isEmpty_fun]
+  exact and_iff_right inferInstance
 
 /-- The body of a tree is the intersection of the sets of sequences with a given initial segment
 in the tree. -/
