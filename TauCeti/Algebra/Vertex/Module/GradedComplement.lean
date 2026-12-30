@@ -36,9 +36,9 @@ public section
 
 noncomputable section
 
-namespace TauCeti.FormalVertexAxioms.WeakModule
-
 open scoped DirectSum VertexOperator
+
+namespace TauCeti.FormalVertexAxioms.WeakModule
 
 variable {R V M : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   [AddCommGroup M] [Module R M] {A : FormalVertexAxioms R V}
@@ -62,15 +62,15 @@ def Hom.levelDiagonal
     induction ha using Submodule.iSup_induction' with
     | zero => simp
     | add a b _ _ ia ib =>
-        simp only [VertexOperator.ncoeff_apply, map_add, Pi.add_apply,
+        simp only [LinearMap.toFun_eq_coe, VertexOperator.ncoeff_apply, map_add, Pi.add_apply,
           LinearMap.add_apply] at ia ib ⊢
         rw [ia, ib]
     | mem w a ha =>
         simpa only [Module.End.smul_def] using
           G.homogeneousPart_apply_smul G f.toLinearMap 0 (w - n - 1) ((B.field a)[[n]])
             (fun y ↦ f.map_ncoeff_field_apply a n y)
-            (fun _ _ hy ↦ (shift w a ha n).map_mem hy)
-            (fun _ _ hy ↦ (shift w a ha n).map_mem hy) x
+            (fun _ _ hy ↦ ((shift w a ha).isHomogeneous n).map_mem hy)
+            (fun _ _ hy ↦ ((shift w a ha).isHomogeneous n).map_mem hy) x
 
 /-- The bundled diagonal uses the canonical degree-zero homogeneous part. -/
 @[simp]
@@ -112,17 +112,23 @@ theorem ker_levelDiagonal_projection
     G.isHomogeneous_homogeneousPart G F.toLinearMap 0
   have dmem (x : M) : d x ∈ P := by
     rw [Hom.coe_levelDiagonal, G.homogeneousPart_zero_eq_diagonal]
-    exact G.diagonal_mem F.toLinearMap (Submodule.projection_apply_mem hPQ) hgradedG x
+    apply G.diagonal_mem F.toLinearMap _ hgradedG x
+    intro y
+    rw [Hom.toLinearMap_projection]
+    exact Submodule.projection_apply_mem hPQ y
   have dleft (x : M) (hx : x ∈ P) : d x = x := by
     rw [Hom.coe_levelDiagonal, G.homogeneousPart_zero_eq_diagonal]
-    exact G.diagonal_eq_self_of_mem F.toLinearMap
-      (fun y hy ↦ Submodule.projection_apply_of_mem_left hPQ hy) hgradedG hx
+    apply G.diagonal_eq_self_of_mem F.toLinearMap _ hgradedG hx
+    intro y hy
+    rw [Hom.toLinearMap_projection]
+    exact Submodule.projection_apply_of_mem_left hPQ hy
   refine ⟨d.isStable_ker,
     (InternalGrading.isHomogeneous_ofDecomposition_piece_iff levels _).mp hd.isHomogeneous_ker, ?_⟩
   have h := LinearMap.isCompl_of_proj (p := P) (f := d.toLinearMap.codRestrict P dmem)
     (fun x ↦ Subtype.ext (dleft x x.property))
   simpa only [LinearMap.ker_codRestrict] using h
 
+include hstates in
 /-- The weak-complement predicate implies the graded-complement predicate for
 each actual grading whose signed mode shifts are homogeneous. -/
 theorem levelGraded_complemented_of_complemented
