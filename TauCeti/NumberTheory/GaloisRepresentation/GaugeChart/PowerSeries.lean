@@ -322,6 +322,7 @@ variable [IsLocalHom f] (w : Shape) (a p u₀ d₀ : O)
 
 /-- Along a local homomorphism `f`, the power series chart ideal extends to the power series chart
 ideal with constant `f a`, `p` replaced by `f p`, and the residual values `f u₀` and `f d₀`. -/
+@[simp]
 theorem map_seriesIdeal :
     Ideal.map (MvPowerSeries.map f) (seriesIdeal w a p u₀ d₀) =
       seriesIdeal w (f a) (f p) (f u₀) (f d₀) := by
@@ -329,6 +330,7 @@ theorem map_seriesIdeal :
 
 /-- Along a local homomorphism `f`, the `(2,1)` component ideal of the power series chart extends
 to the one with constants `f a`, `f p` and residual values `f u₀`, `f d₀`. -/
+@[simp]
 theorem map_seriesComponentIdeal21 :
     Ideal.map (MvPowerSeries.map f) (seriesComponentIdeal21 w a p u₀ d₀) =
       seriesComponentIdeal21 w (f a) (f p) (f u₀) (f d₀) := by
@@ -337,6 +339,7 @@ theorem map_seriesComponentIdeal21 :
 
 /-- Along a local homomorphism `f`, the `(3,0)` component ideal of the power series chart extends
 to the one with constants `f a`, `f p` and residual values `f u₀`, `f d₀`. -/
+@[simp]
 theorem map_seriesComponentIdeal30 :
     Ideal.map (MvPowerSeries.map f) (seriesComponentIdeal30 w a p u₀ d₀) =
       seriesComponentIdeal30 w (f a) (f p) (f u₀) (f d₀) := by

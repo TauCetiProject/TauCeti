@@ -330,6 +330,15 @@ theorem baseChangeQuotientEquiv_tmul (I : Ideal (MvPowerSeries σ R)) (s : S)
       Ideal.Quotient.mk _ (s • map (algebraMap R S) f) := by
   simp [baseChangeQuotientEquiv, baseChangeEquiv_tmul]
 
+/-- `(baseChangeQuotientEquiv σ R S I).symm` sends the class of `map (algebraMap R S) f` to
+`1 ⊗ₜ [f]`. -/
+@[simp]
+theorem baseChangeQuotientEquiv_symm_mk_map (I : Ideal (MvPowerSeries σ R))
+    (f : MvPowerSeries σ R) :
+    (baseChangeQuotientEquiv σ R S I).symm (Ideal.Quotient.mk _ (map (algebraMap R S) f)) =
+      1 ⊗ₜ[R] Ideal.Quotient.mk I f := by
+  rw [AlgEquiv.symm_apply_eq, baseChangeQuotientEquiv_tmul, one_smul]
+
 end Quotient
 
 end MvPowerSeries

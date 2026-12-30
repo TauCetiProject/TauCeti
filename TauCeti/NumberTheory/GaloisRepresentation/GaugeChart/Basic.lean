@@ -313,6 +313,7 @@ variable [IsLocalHom f]
 
 /-- Along a local homomorphism `f`, the chart ideal with constant `a` extends to the chart ideal
 with constant `f a`. -/
+@[simp]
 theorem map_ideal (w : Shape) (a p : O) :
     Ideal.map (MvPolynomial.map f) (ideal w a p) = ideal w (f a) (f p) := by
   rw [ideal_def, ideal_def, Ideal.map_span, ← Set.range_comp]
@@ -320,6 +321,7 @@ theorem map_ideal (w : Shape) (a p : O) :
 
 /-- Along a local homomorphism `f`, the `(2,1)` component ideal with constants `a`, `p` extends to
 the one with constants `f a`, `f p`. -/
+@[simp]
 theorem map_componentIdeal21 (w : Shape) (a p : O) :
     Ideal.map (MvPolynomial.map f) (componentIdeal21 w a p) = componentIdeal21 w (f a) (f p) := by
   rw [componentIdeal21_def, componentIdeal21_def, Ideal.map_sup, map_ideal, Ideal.map_span,
@@ -327,6 +329,7 @@ theorem map_componentIdeal21 (w : Shape) (a p : O) :
 
 /-- Along a local homomorphism `f`, the `(3,0)` component ideal with constants `a`, `p` extends to
 the one with constants `f a`, `f p`. -/
+@[simp]
 theorem map_componentIdeal30 (w : Shape) (a p : O) :
     Ideal.map (MvPolynomial.map f) (componentIdeal30 w a p) = componentIdeal30 w (f a) (f p) := by
   rw [componentIdeal30_def, componentIdeal30_def, Ideal.map_sup, map_ideal, Ideal.map_span,
