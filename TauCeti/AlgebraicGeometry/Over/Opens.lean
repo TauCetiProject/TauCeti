@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.Topology.Sets.Closeds
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import TauCeti.CategoryTheory.Comma.Over.OverClass
 import TauCeti.Topology.Sets.Closeds
 
@@ -27,6 +28,8 @@ the inclusions `AlgebraicGeometry.Scheme.overOpensι`. A morphism `f : T' ⟶ T`
 * `AlgebraicGeometry.Scheme.overOpensFunctorTopIso`: `T` is the open `⊤` of `T`;
 * `AlgebraicGeometry.Scheme.overOpens T W` and `AlgebraicGeometry.Scheme.overOpensι T W`: the open
   `W` of `T` as a scheme over `S`, with its inclusion into `T`;
+* `AlgebraicGeometry.Scheme.isPullback_overOpensι`: the intersection of two opens is their pullback
+  over `T`;
 * `AlgebraicGeometry.Scheme.overComplMap`: the restriction `T' ∖ Z' ⟶ T ∖ Z` of a morphism
   `f : T' ⟶ T` with `f⁻¹ Z ⊆ Z'`;
 * `AlgebraicGeometry.Scheme.Hom.isOver_resLE`: for schemes with a chosen structure over `S`
@@ -70,23 +73,6 @@ lemma overOpensFunctor_obj (T : Over S) (W : T.left.Opens) :
     (overOpensFunctor T).obj W = overOpens T W :=
   (rfl)
 
-/-- Two morphisms into opens `U` and `V` of `X` that agree as morphisms into an open `W` containing
-both factor through `U ⊓ V`, which is the pullback of `U` and `V` over `W`. -/
-theorem exists_overOpensFunctor_inf {X Z : Over S} {U V W : X.left.Opens} (hU : U ≤ W)
-    (hV : V ≤ W) (a : Z ⟶ (overOpensFunctor X).obj U) (b : Z ⟶ (overOpensFunctor X).obj V)
-    (h : a ≫ (overOpensFunctor X).map (homOfLE hU) = b ≫ (overOpensFunctor X).map (homOfLE hV)) :
-    ∃ k : Z ⟶ (overOpensFunctor X).obj (U ⊓ V),
-      k ≫ (overOpensFunctor X).map (homOfLE inf_le_left) = a ∧
-        k ≫ (overOpensFunctor X).map (homOfLE inf_le_right) = b := by
-  have hpb := isPullback_opens_inf_le hU hV
-  let l : Z.left ⟶ ((overOpensFunctor X).obj (U ⊓ V)).left :=
-    hpb.lift a.left b.left (congrArg CommaMorphism.left h)
-  have hl : l ≫ ((overOpensFunctor X).map (homOfLE inf_le_left)).left = a.left :=
-    hpb.lift_fst _ _ _
-  refine ⟨Over.homMk l ?_, Over.OverMorphism.ext hl, Over.OverMorphism.ext (hpb.lift_snd _ _ _)⟩
-  rw [← Over.w ((overOpensFunctor X).map (homOfLE inf_le_left)), ← Category.assoc, hl]
-  exact Over.w a
-
 /-- `X` is the open `⊤` of `X`, as a scheme over `S`. -/
 @[expose, simps! hom_left inv_left]
 noncomputable def overOpensFunctorTopIso (X : Over S) : X ≅ (overOpensFunctor X).obj ⊤ :=
@@ -97,6 +83,15 @@ instance (T : Over S) (W : T.left.Opens) : IsOpenImmersion (overOpensι T W).lef
 
 instance (T : Over S) (W : T.left.Opens) : Mono (overOpensι T W) :=
   (Over.forget _).mono_of_mono_map (inferInstanceAs (Mono W.ι))
+
+/-- For opens `U` and `V` of an `S`-scheme `T`, the open `U ⊓ V` is the pullback of `U` and `V` over
+`T`, in schemes over `S`. -/
+theorem isPullback_overOpensι (T : Over S) (U V : T.left.Opens) :
+    IsPullback ((overOpensFunctor T).map (homOfLE inf_le_left : U ⊓ V ⟶ U))
+      ((overOpensFunctor T).map (homOfLE inf_le_right : U ⊓ V ⟶ V))
+      (overOpensι T U) (overOpensι T V) :=
+  -- the image of the square under `Over.forget S` is by definition that of `isPullback_opens_inf`
+  .of_map_of_faithful (Over.forget S) (isPullback_opens_inf U V)
 
 section complMap
 
