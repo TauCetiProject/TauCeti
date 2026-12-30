@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CompactO
 public import
   TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.SobolevScale
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.NormContinuity
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.IsometricAction.Representation
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.ClosurePrincipalSymbol
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Continuous.Family
 
@@ -236,7 +237,10 @@ theorem sectionClassicalClosureEquivariantIndex_eq_of_forall_bijective_smul_add_
     isFredholm_of_bijective_sectionClassicalClosurePrincipalSymbol hψ hρψ hφ hχφ hq fun x ξ hξ ↦ by
       simpa only [map_add, map_smul, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
         Pi.smul_apply] using h r hr x ξ hξ
-  rwa [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul] at hr'
+  rw [ContIntertwiningMap.toContinuousLinearMap_add, ContIntertwiningMap.toContinuousLinearMap_smul,
+    ContIntertwiningMap.toContinuousLinearMap_smul]
+  rw [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul] at hr'
+  exact hr'
 
 /-- **The equivariant index is locally constant in the symbol.** Let a compact Lie group `G` act as
 in `TauCeti.sectionClassicalClosureEquivariantIndex`, and let `y ↦ T y` be a family of equivariant
@@ -352,12 +356,12 @@ theorem sectionClassicalClosureEquivariantIndex_eq_of_homotopy {X : Type*} [Topo
     (hTG₁ : ∀ g, T₁.val ∘L sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s g =
       sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q g ∘L T₁.val) :
     sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-        (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-        (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) (T := T₀)
+        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (T := T₀)
         (by simpa only [h₀] using hSb y₀) hTG₀ =
       sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-        (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-        (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) (T := T₁)
+        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (T := T₁)
         (by simpa only [h₁] using hSb y₁) hTG₁ := by
   -- Lift the homotopy to equivariant operators `T y` with symbols `S y`, by averaging. No
   -- continuity of the lift is needed.
@@ -376,20 +380,20 @@ theorem sectionClassicalClosureEquivariantIndex_eq_of_homotopy {X : Type*} [Topo
       (hRG : ∀ g, R.val ∘L sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s g =
         sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q g ∘L R.val) :
       sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-          (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-          (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) (T := R)
+          (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+          (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (T := R)
           (by simpa only [hR] using hSb y) hRG =
         sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-          (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-          (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) (hTb y) (hTG y) := by
+          (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+          (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (hTb y) (hTG y) := by
     refine sectionClassicalClosureEquivariantIndex_eq_of_forall_bijective_smul_add_smul _ _ _ _ _ _
       _ _ _ _ _ _ _ fun r _ x ξ hξ ↦ ?_
     rw [hR, hT, ← add_smul, ← Complex.ofReal_add, sub_add_cancel, Complex.ofReal_one, one_smul]
     exact hSb y x ξ hξ
   rw [hind y₀ h₀ hTG₀, hind y₁ h₁ hTG₁]
   exact (isLocallyConstant_sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-    (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-    (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) (by simpa only [hT] using hSc) hTb
+    (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+    (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (by simpa only [hT] using hSc) hTb
     hTG).apply_eq_of_preconnectedSpace y₀ y₁
 
 omit [IsTopologicalGroup G] in
@@ -455,11 +459,11 @@ private theorem exists_eq_sectionChartSobolevScaleEquivariantIndex
         (r : ℂ) • sectionClassicalPrincipalSymbol m P x ξ)) :
     ∃ hPe : IsSectionClassicalElliptic m P,
       sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-        (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-        (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) hT hTG =
+        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) hT hTG =
         sectionChartSobolevScaleEquivariantIndex he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hσ
-        (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-        (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) hP hPe hPG s := by
+        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) hP hPe hPG s := by
   have hPb (x) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (hξ : ξ ≠ 0) :
       Function.Bijective (sectionClassicalPrincipalSymbol m P x ξ) := by
     simpa using h 1 (right_mem_Icc.2 zero_le_one) x ξ hξ
@@ -472,8 +476,8 @@ private theorem exists_eq_sectionChartSobolevScaleEquivariantIndex
   refine ⟨hPe, ?_⟩
   rw [sectionClassicalClosureEquivariantIndex_eq_of_forall_bijective_smul_add_smul hψ hρψ hφ hχφ hq
     hσ
-        (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-        (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) hT hTG
+        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) hT hTG
     (T' := ⟨_, hmem⟩) (by simpa only [hsymb] using hPb)
     (fun g ↦ sectionChartSobolevExtension_comp_sectionChartSobolevRepresentation he ψ t ρ hρ b hψ
       hρψ σ hσ he' φ t' χ hχ b' hφ hχφ τ hτ hP (hPG g) hq.le) (by simpa only [hsymb] using h)]
@@ -500,11 +504,11 @@ theorem exists_norm_sub_lt_and_sectionClassicalClosureEquivariantIndex_eq
       (hPe : IsSectionClassicalElliptic m P) (hPG : ∀ g u, P (σ g u) = τ g (P u)),
       ‖sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q - T.val‖ < ε ∧
       sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-        (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-        (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) hT hTG =
+        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) hT hTG =
         sectionChartSobolevScaleEquivariantIndex he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hσ
-          (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-          (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) hP hPe hPG s := by
+          (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+          (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) hP hPe hPG s := by
   obtain ⟨P, hP, hPG, hPT, h⟩ :=
     exists_equivariant_norm_sub_lt_and_forall_bijective_smul_add_smul hψ hρψ hφ hχφ hΦ hΨ hσΦ hτΨ hσ
       hτ hq hT hTG hε
@@ -552,11 +556,11 @@ theorem sectionClassicalClosureEquivariantIndex_congr {ι₂ κ₂ ι₂' κ₂'
       sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
         T) :
     sectionClassicalClosureEquivariantIndex hψ₂ hρψ₂ hφ₂ hχφ₂ hr hσ
-        (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-        (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) (T := T₂) (by rwa [h]) hTG₂ =
+        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) (T := T₂) (by rwa [h]) hTG₂ =
       sectionClassicalClosureEquivariantIndex hψ hρψ hφ hχφ hq hσ
-        (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) hτ
-        (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) hT hTG := by
+        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) hτ
+        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) hT hTG := by
   -- One equivariant classical operator `P` whose symbol is close to the common symbol computes both
   -- equivariant indices.
   obtain ⟨P, hP, hPG, -, hPT⟩ :=

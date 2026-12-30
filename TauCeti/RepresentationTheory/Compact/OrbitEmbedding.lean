@@ -128,7 +128,9 @@ theorem exists_equiv_isUnitary :
     exact ⟨π g v, J.isIntertwining g v⟩
   have : CompleteSpace H := hcl.completeSpace_coe
   let e : V ≃L[𝕜] H := J.toContinuousLinearMap.equivRange hC.injective hcl
-  have he (v : V) : (e v : Lp V 2 (haarProb G)) = J v := rfl
+  have he (v : V) : (e v : Lp V 2 (haarProb G)) = J v := by
+    rw [ContinuousLinearMap.coe_equivRange]
+    simp
   refine ⟨H, inferInstance, inferInstance, this, subrepresentation κ H hH,
     ⟨.mk e fun g ↦ ?_⟩, isUnitary_lpKoopman.subrepresentation _,
     continuous_subrepresentation_apply fun f ↦ continuous_lpKoopman_apply (by simp) f⟩
