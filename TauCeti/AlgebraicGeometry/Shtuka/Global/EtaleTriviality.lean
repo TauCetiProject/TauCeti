@@ -9,8 +9,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Level
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.GlobalSections
 import TauCeti.AlgebraicGeometry.Shtuka.Global.FrobeniusMatrix
+import TauCeti.AlgebraicGeometry.Shtuka.Global.Lang
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
-import TauCeti.RingTheory.Etale.PartialFrobenius.Lang
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!

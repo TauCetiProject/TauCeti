@@ -34,7 +34,7 @@ so that the resulting algebra is still finite over `R`.
 
 This algebra trivializes shtukas without legs on `Spec B` over `Spec R`, see
 `TauCeti/AlgebraicGeometry/Shtuka/Global/EtaleTriviality.lean`. For `A` invertible it is moreover
-faithfully flat over `R`, see `TauCeti/RingTheory/Etale/PartialFrobenius/Lang.lean`.
+faithfully flat over `R`, see `TauCeti/AlgebraicGeometry/Shtuka/Global/Lang.lean`.
 
 ## Main declarations
 
