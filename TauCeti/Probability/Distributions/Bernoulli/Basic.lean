@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
+public import Mathlib.Probability.ProductMeasure
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 public import TauCeti.Probability.GeneratingFunction
@@ -60,6 +61,9 @@ This file computes the elementary moments and transforms of the real-valued Bern
   probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
 * `measureReal_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true`: two distinct coordinates under a
   product of Boolean Bernoulli laws are both true with the product of their probabilities;
+* `measureReal_infinitePi_bernoulliMeasure_eval_eq_true`: under the product
+  of Boolean Bernoulli laws with success probabilities `q`, indexed by any type, the coordinate at
+  `i` is `true` with probability `q i`;
 * `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`,
   `measureReal_pi_bernoulliMeasure_singleton_eq_pow`,
   `map_pi_bernoulliMeasure`, `integrable_pi_bernoulliMeasure`,
@@ -227,6 +231,18 @@ theorem measureReal_pi_bernoulliMeasure_eval_eq_true {α : Type*} [Fintype α]
     ← Measure.map_apply (measurable_pi_apply a) (measurableSet_singleton _),
     (measurePreserving_eval (fun a ↦ bernoulliMeasure true false (q a)) a).map_eq,
     ← measureReal_def]
+  simp
+
+/-- Under the product, over any index type `ι`, of Boolean Bernoulli laws with success
+probabilities `q`, the coordinate at `i` is `true` with probability `q i`. In particular
+`Bern(s)^{⊗ι}` has density `s`. -/
+@[simp]
+theorem measureReal_infinitePi_bernoulliMeasure_eval_eq_true {ι : Type*}
+    (q : ι → unitInterval) (i : ι) :
+    (Measure.infinitePi fun i ↦ Ber(true, false, q i)).real {ε | ε i = true} = q i := by
+  rw [← Set.preimage_ofPred_eq (p := (· = true)) (f := fun ε : ι → Bool ↦ ε i),
+    (measurePreserving_eval_infinitePi _ i).measureReal_preimage
+      (MeasurableSet.of_discrete).nullMeasurableSet]
   simp
 
 /-- Under independent Boolean Bernoulli trials with success probabilities `q`, two distinct

@@ -410,6 +410,5 @@ theorem Monotone.sum_sq_succ_sub_castSucc_le {R : Type*} [Ring R] [PartialOrder 
     simp only [Fin.castSucc_le_castSucc_iff, Fin.succ_le_succ_iff, filter_le_le_eq_Icc]
     refine (sum_sq_le_sq_sum_of_nonneg fun k _ ↦ sub_nonneg.2 (hg k.castSucc_le_succ)).trans ?_
     rw [Fin.sum_Icc_sub hab g, ← neg_sub, neg_sq]
-  · refine (sum_eq_zero fun k hk ↦ ?_).trans_le (pow_nonneg (sub_nonneg.2 (hg hij)) 2)
-    obtain ⟨_, h₁, h₂⟩ := mem_filter.mp hk
-    exact (Fin.castSucc_lt_succ.not_ge (h₂.trans (hij.trans h₁))).elim
+  · exact (Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le hij _).trans_le
+      (pow_nonneg (sub_nonneg.2 (hg hij)) 2)

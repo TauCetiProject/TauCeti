@@ -203,7 +203,8 @@ private theorem chartSobolevExtension_smul_patchedSymbolQuantization_toChartSobo
   obtain ⟨b, hbK, hb⟩ :=
     exists_chartSobolevQuantization_eq_smul_patchedSymbolQuantization he φ ψ₁ θ B hB hφ
   have hbc (i : ι) : ((b i).eval z⁻¹).HasCompactSpatialSupport :=
-    (b i).hasCompactSpatialSupport_eval (ψ₁ i).hasCompactSupport.isCompact (hbK i) _
+    (WeakParameterSymbol.hasCompactSpatialSupport_iff.2
+      ⟨_, (ψ₁ i).hasCompactSupport.isCompact, hbK i⟩).eval _
   refine LinearMap.rangeClosureExtension_toRangeClosure
     ⟨‖chartSobolevQuantization he φ θ φ (fun i ↦ (b i).eval z⁻¹) hbc 0‖, fun v ↦ ?_⟩ u
   have h := (chartSobolevQuantization he φ θ φ _ hbc 0).le_opNorm (toChartSobolevSpace he φ 0 v)
@@ -267,7 +268,7 @@ private theorem continuousOn_chartSobolevInclusion_comp_of_eq_chartSobolevExtens
   have hT (z : ℂ) (i : ι) : (Symbol.inclusion hlt.le ((b i).eval z⁻¹)).HasCompactSpatialSupport :=
     Symbol.hasCompactSpatialSupport_iff.2 ⟨_, hK i, hTK i z⟩
   have hbc (z : ℂ) (i : ι) : ((b i).eval z⁻¹).HasCompactSpatialSupport :=
-    (b i).hasCompactSpatialSupport_eval (hK i) (hbK i) _
+    (WeakParameterSymbol.hasCompactSpatialSupport_iff.2 ⟨_, hK i, hbK i⟩).eval _
   -- On the spectral parameters considered, the operator is minus the chart quantization of the
   -- `bᵢ(z⁻¹)` as symbols of order `-ρ`, followed by the inclusion `H^{0 - (-ρ)}(M) ⊆ H^ρ(M)`.
   have heq : EqOn (fun z ↦ chartSobolevInclusion he φ hρ.le ∘L G z)
@@ -376,8 +377,8 @@ theorem chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix
               ((ψ₁ i).contDiff.smul contDiff_const))).comp
                 (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
                   N)).eval z⁻¹))
-        (fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_eval_ofSymbol_ofSpatial_comp
-          (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _ _).inclusion (by linarith)) 0 := by
+        (fun i ↦ ((WeakParameterSymbol.hasCompactSpatialSupport_ofSymbol_ofSpatial_comp
+          (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _).eval _).inclusion (by linarith)) 0 := by
   refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
   rw [ContinuousLinearMap.comp_apply,
     chartSobolevExpansionResolventParametrix_toChartSobolevSpace he φ ψ₁ θ hp b N hφ hz,
