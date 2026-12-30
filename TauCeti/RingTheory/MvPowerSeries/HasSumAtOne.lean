@@ -24,7 +24,8 @@ The values at `1` are compatible with sums and products, and they agree with the
 polynomials. This holds over every semiring `R`. When `R` is commutative, such a series, with its
 coefficients read as Hahn series, comes from a unique Hahn series over the polynomial ring
 `MvPolynomial σ R`, and its value at `1` is taken coefficientwise there
-(`MvPowerSeries.hasSumAtOne_iff_exists_hahnSeries`).
+(`MvPowerSeries.hasSumAtOne_iff_exists_hahnSeries` and
+`HahnSeries.toMvPowerSeriesOfMvPolynomial_injective`).
 
 The main theorem says that specialization at `1` preserves algebraicity: if `y` is algebraic over
 the polynomials `MvPolynomial σ F` and `y(1, 1, …) = z`, then `z` is algebraic over `F`. For
@@ -39,8 +40,8 @@ every characteristic and for infinitely many variables.
 ## Main results
 
 * `MvPowerSeries.HasSumAtOne.unique`: there is at most one value at `1`.
-* `MvPowerSeries.HasSumAtOne.add`, `MvPowerSeries.HasSumAtOne.mul`: compatibility with sums and
-  products.
+* `MvPowerSeries.HasSumAtOne.add`, `MvPowerSeries.HasSumAtOne.smul`,
+  `MvPowerSeries.HasSumAtOne.mul`: compatibility with sums, scalars and products.
 * `MvPolynomial.hasSumAtOne_coe`: the value at `1` of a polynomial.
 * `MvPowerSeries.HasSumAtOne.isAlgebraic`: the value at `1` of a series algebraic over
   `MvPolynomial σ F` is algebraic over `F`.
@@ -99,8 +100,15 @@ theorem HasSumAtOne.add {y y' : MvPowerSeries σ S} {z z' : R⟦Γ⟧} (h : HasS
   obtain ⟨t, ht, rfl⟩ := h'
   exact ⟨s + t, fun m ↦ by simp [hs, ht], SummableFamily.hsum_add⟩
 
+/-- Setting the variables to `1` is compatible with scalars. -/
+theorem HasSumAtOne.smul {y : MvPowerSeries σ S} {z : R⟦Γ⟧} (r : S) (h : HasSumAtOne y z) :
+    HasSumAtOne (r • y) (r • z) := by
+  obtain ⟨s, hs, rfl⟩ := h
+  exact ⟨algebraMap S R⟦Γ⟧ r • s, fun m ↦ by simp [hs, of_symm_smul_of_eq_mul], by
+    rw [SummableFamily.hsum_smul, Algebra.smul_def]⟩
+
 /-- Setting the variables to `1` is multiplicative. In particular the value of a product at `1` is
-defined when those of the factors are. The Hahn series need not commute. -/
+defined when those of the factors are. The semiring `R⟦Γ⟧` need not be commutative. -/
 theorem HasSumAtOne.mul {y y' : MvPowerSeries σ S} {z z' : R⟦Γ⟧} (h : HasSumAtOne y z)
     (h' : HasSumAtOne y' z') : HasSumAtOne (y * y') (z * z') := by
   classical
@@ -164,33 +172,8 @@ theorem hasSumAtOne_iff_exists_hahnSeries {y : MvPowerSeries σ S} {z : R⟦Γ�
     HasSumAtOne y z ↔ ∃ x : (MvPolynomial σ R)⟦Γ⟧,
       toMvPowerSeriesOfMvPolynomial x = map (algebraMap S R⟦Γ⟧) y ∧
         mapRingHom (MvPolynomial.eval 1) x = z := by
-  rw [HasSumAtOne, summableFamilyEquivMvPolynomial.surjective.exists]
+  rw [HasSumAtOne, summableFamilyEquivMonoidAlgebra.surjective.exists]
   simp [MvPowerSeries.ext_iff]
-
-variable (σ) in
-/-- The ring homomorphism `S[σ] → R[σ]⟦Γ⟧` that extends the algebra map `S → R⟦Γ⟧` of the
-coefficients. -/
-private noncomputable def polyHom : MvPolynomial σ S →+* (MvPolynomial σ R)⟦Γ⟧ :=
-  MvPolynomial.eval₂Hom ((mapRingHom MvPolynomial.C).comp (algebraMap S R⟦Γ⟧)) fun i ↦
-    HahnSeries.C (MvPolynomial.X i)
-
-private theorem polyHom_C (r : S) :
-    (polyHom σ (MvPolynomial.C r) : (MvPolynomial σ R)⟦Γ⟧) =
-      mapRingHom MvPolynomial.C (algebraMap S R⟦Γ⟧ r) := by
-  simp [polyHom]
-
-private theorem polyHom_X (i : σ) :
-    (polyHom σ (MvPolynomial.X i : MvPolynomial σ S) : (MvPolynomial σ R)⟦Γ⟧) =
-      single 0 (MvPolynomial.X i) := by
-  simp [polyHom]
-
-private theorem toMvPowerSeriesOfMvPolynomial_polyHom (p : MvPolynomial σ S) :
-    toMvPowerSeriesOfMvPolynomial (polyHom σ p) =
-      map (algebraMap S R⟦Γ⟧) (p : MvPowerSeries σ S) := by
-  have : (toMvPowerSeriesOfMvPolynomial (Γ := Γ) (R := R)).comp (polyHom σ) =
-      (map (algebraMap S R⟦Γ⟧)).comp MvPolynomial.coeToMvPowerSeries.ringHom :=
-    MvPolynomial.ringHom_ext (fun r ↦ by simp [polyHom_C]) fun i ↦ by simp [polyHom_X]
-  exact congr($this p)
 
 end CommSemiring
 
@@ -200,43 +183,22 @@ open scoped Polynomial
 
 variable {F : Type*} [CommRing F] [CommRing R] [Algebra F R⟦Γ⟧]
 
-/-- The one-variable analogue of `polyHom`. -/
-private noncomputable def uniPolyHom : F[X] →+* R[X]⟦Γ⟧ :=
-  Polynomial.eval₂RingHom ((mapRingHom Polynomial.C).comp (algebraMap F R⟦Γ⟧))
-    (HahnSeries.C Polynomial.X)
-
-private theorem uniPolyHom_C (r : F) :
-    (uniPolyHom (Polynomial.C r) : R[X]⟦Γ⟧) = mapRingHom Polynomial.C (algebraMap F R⟦Γ⟧ r) := by
-  simp [uniPolyHom]
-
-private theorem uniPolyHom_X :
-    (uniPolyHom (Polynomial.X : F[X]) : R[X]⟦Γ⟧) = single 0 Polynomial.X := by
-  simp [uniPolyHom]
-
-/-- `polyHom` and `uniPolyHom` are compatible with the substitution `Xₛ ↦ X ^ eₛ`. -/
-private theorem mapRingHom_aeval_X_pow_comp_polyHom (e : σ → ℕ) :
-    (mapRingHom (Γ := Γ)
-        (MvPolynomial.aeval fun s ↦ (Polynomial.X : R[X]) ^ e s : _ →ₐ[R] R[X]).toRingHom).comp
-          (polyHom σ) =
-      uniPolyHom.comp
-        (MvPolynomial.aeval fun s ↦ (Polynomial.X : F[X]) ^ e s : _ →ₐ[F] F[X]).toRingHom :=
-  MvPolynomial.ringHom_ext (fun r ↦ by ext; simp [polyHom_C, uniPolyHom_C]) fun i ↦ by
-    simp [polyHom_X, uniPolyHom_X]
-
 /-- Setting the variable to `1` in a Hahn series over `R[X]` that is algebraic over `F[X]` gives a
 Hahn series algebraic over `F`. -/
 private theorem isAlgebraic_mapRingHom_eval_one {x : R[X]⟦Γ⟧} {P : F[X][X]} (hP : P ≠ 0)
-    (hPx : P.eval₂ uniPolyHom x = 0) :
+    (hPx : P.eval₂ (AddMonoidAlgebra.toHahnSeries (algebraMap F R⟦Γ⟧)) x = 0) :
     IsAlgebraic F (mapRingHom (Polynomial.evalRingHom 1) x) := by
-  let := (uniPolyHom (Γ := Γ) (R := R) (F := F)).toAlgebra
-  have h1 : (mapRingHom (Polynomial.evalRingHom 1)).comp uniPolyHom =
+  -- below, `algebraMap F[X] R[X]⟦Γ⟧` is by definition `toHahnSeries (algebraMap F R⟦Γ⟧)`
+  let := (AddMonoidAlgebra.toHahnSeries (algebraMap F R⟦Γ⟧) : F[X] →+* R[X]⟦Γ⟧).toAlgebra
+  have h1 : (mapRingHom (Polynomial.evalRingHom 1)).comp
+        (AddMonoidAlgebra.toHahnSeries (algebraMap F R⟦Γ⟧)) =
       (algebraMap F R⟦Γ⟧).comp (Polynomial.evalRingHom 1) :=
-    Polynomial.ringHom_ext (fun r ↦ by ext; simp [uniPolyHom_C]) (by simp [uniPolyHom_X])
+    Polynomial.ringHom_ext (fun r ↦ by ext; simp) (by simp)
   have hx : IsAlgebraic F[X] x := ⟨P, hP, (Polynomial.aeval_def _ _).trans hPx⟩
   refine hx.map_of_algebraMap_eval (a := 1) ?_ _ fun p ↦ congr($h1 p)
   have h2 : algebraMap F[X] R[X]⟦Γ⟧ (Polynomial.X - Polynomial.C 1) =
       single 0 (Polynomial.X - Polynomial.C 1) := by
-    simp [RingHom.algebraMap_toAlgebra, uniPolyHom_X]
+    simp [RingHom.algebraMap_toAlgebra]
   rw [h2, single_mem_nonZeroDivisors]
   exact (Polynomial.monic_X_sub_C 1).mem_nonZeroDivisors
 
@@ -249,12 +211,14 @@ theorem HasSumAtOne.isAlgebraic [CommRing S] [Algebra F S] [Algebra S R⟦Γ⟧]
     (hy : IsAlgebraic (MvPolynomial σ F) y) : IsAlgebraic F z := by
   obtain ⟨x, hx, rfl⟩ := hasSumAtOne_iff_exists_hahnSeries.mp h
   obtain ⟨P, hP, hPy⟩ := hy
-  have hPx : P.eval₂ (polyHom σ) x = 0 := by
+  have hPx : P.eval₂ (AddMonoidAlgebra.toHahnSeries (algebraMap F R⟦Γ⟧)) x = 0 := by
     apply toMvPowerSeriesOfMvPolynomial_injective
-    have hcomp : (toMvPowerSeriesOfMvPolynomial (Γ := Γ) (R := R)).comp (polyHom σ) =
-        (map (algebraMap S R⟦Γ⟧)).comp (algebraMap (MvPolynomial σ F) (MvPowerSeries σ S)) := by
+    have hcomp : toMvPowerSeriesOfMvPolynomial.comp
+        (AddMonoidAlgebra.toHahnSeries (algebraMap F R⟦Γ⟧)) =
+          (map (algebraMap S R⟦Γ⟧)).comp (algebraMap (MvPolynomial σ F) (MvPowerSeries σ S)) := by
       refine RingHom.ext fun p ↦ ?_
-      simp only [RingHom.comp_apply, toMvPowerSeriesOfMvPolynomial_polyHom, algebraMap_apply',
+      simp only [RingHom.comp_apply, algebraMap_apply',
+        MvPolynomial.toMvPowerSeriesOfMvPolynomial_toHahnSeries,
         IsScalarTower.algebraMap_eq F S R⟦Γ⟧, map_comp]
     rw [Polynomial.hom_eval₂, hcomp, hx, ← Polynomial.hom_eval₂, ← Polynomial.aeval_def, hPy,
       map_zero, map_zero]
@@ -270,8 +234,8 @@ theorem HasSumAtOne.isAlgebraic [CommRing S] [Algebra F S] [Algebra S R⟦Γ⟧]
     · exact (MvPolynomial.mem_restrictSupport_iff F).mpr subset_rfl
     · exact zero_mem _
     · simpa [κF] using congr(($h0).coeff P.natDegree)
-  · rw [Polynomial.eval₂_map, ← mapRingHom_aeval_X_pow_comp_polyHom, ← Polynomial.hom_eval₂, hPx,
-      map_zero]
+  · rw [Polynomial.eval₂_map, ← MvPolynomial.mapRingHom_aeval_X_pow_comp_toHahnSeries,
+      ← Polynomial.hom_eval₂, hPx, map_zero]
 
 end Algebraic
 

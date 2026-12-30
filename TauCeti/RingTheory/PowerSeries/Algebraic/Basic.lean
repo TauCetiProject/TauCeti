@@ -22,6 +22,7 @@ import TauCeti.RingTheory.HahnSeries.PowerSeries
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -211,8 +212,7 @@ theorem isAlgebraic_rescale (a : R) {g : R⟦X⟧} (hg : IsAlgebraic R[X] g) :
     IsAlgebraic R[X] (rescale a g) := by
   have hX : algebraMap R[X] R⟦X⟧ Polynomial.X ∈ nonZeroDivisors R⟦X⟧ := by
     rw [algebraMap_polynomial_powerSeries, Polynomial.coe_X]
-    -- `PowerSeries.X` is by definition the variable of `MvPowerSeries Unit R`
-    exact MvPowerSeries.X_mem_nonZeroDivisors
+    exact X_mem_nonZeroDivisors R
   refine hg.ringHom_of_comp_eq_of_dvd hX
     (fun q hq ↦ by simpa using Polynomial.finiteMultiplicity_X_sub_C 0 hq)
     (Polynomial.compRingHom (Polynomial.C a * Polynomial.X)) (rescale a) (fun q hq ↦ ?_) ?_

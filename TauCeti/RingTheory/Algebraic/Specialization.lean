@@ -37,8 +37,8 @@ element of the base ring to a finite power only.
   Proposition 6.1.12, p. 168.
 * The cancellation argument is adapted from
   `EnumerativeCombinatorics.exists_eval₂_pushSummable_eq_zero` in
-  [`AxiomMath/EnumerativeCombinatorics`](https://github.com/AxiomMath/EnumerativeCombinatorics),
-  `EnumerativeCombinatorics/AlgebraicSeries/EvalOne.lean`, commit
+  [`AxiomMath/EnumerativeCombinatorics`](https://github.com/AxiomMath/EnumerativeCombinatorics) by
+  Colin Defant, `EnumerativeCombinatorics/AlgebraicSeries/EvalOne.lean`, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0).
 -/
 

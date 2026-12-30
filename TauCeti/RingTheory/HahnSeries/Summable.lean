@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.HahnSeries.Summable
 public import TauCeti.RingTheory.HahnSeries.PowerSeries
+import TauCeti.Data.Finsupp.Fiber
 
 /-!
 # Constructions of summable families of Hahn series
@@ -32,6 +33,9 @@ coefficient (`HahnSeries.SummableFamily.hsum_ofPowerSeries`).
   and its sum generalize the summable family constructed in the proof of
   `EnumerativeCombinatorics.exists_summableFamily_wordsOver_ringInverse_one_sub_X_smul` in
   `EnumerativeCombinatorics/NoncommutativeSeries/LaurentPolynomialPowers.lean`.
+  `HahnSeries.SummableFamily.mapDomain` and its sum generalize
+  `EnumerativeCombinatorics.pushSummable` and `EnumerativeCombinatorics.hsum_eq_of_pushSummable` in
+  `EnumerativeCombinatorics/AlgebraicSeries/EvalOne.lean`.
 -/
 
 public section
@@ -107,13 +111,41 @@ are grouped by `Finsupp.mapDomain`. -/
 members of `s` over the fibre. -/
 theorem mapDomain_apply_eq_sum (f : α → β) (s : SummableFamily Γ R α) {b : β} {t : Finset α}
     (ht : ∀ a, a ∈ t ↔ f a = b) : s.mapDomain f b = ∑ a ∈ t, s a := by
-  classical
   ext g
-  rw [coeff_mapDomain_apply, Finsupp.mapDomain_apply, HahnSeries.coeff_sum, Finsupp.sum]
-  simp only [Finsupp.single_apply, ← Finset.sum_filter, coeff_def]
-  refine Finset.sum_subset (fun a ha => (ht a).mpr (Finset.mem_filter.mp ha).2.symm) ?_
-  exact fun a ha hn => by_contra fun h =>
-    hn (Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr h, ((ht a).mp ha).symm⟩)
+  rw [coeff_mapDomain_apply, Finsupp.mapDomain_apply_eq_finsum, HahnSeries.coeff_sum,
+    finsum_cond_eq_sum_of_cond_iff _ (t := t) fun _ => (ht _).symm]
+  simp only [coeff_def]
+
+@[simp] theorem mapDomain_id (s : SummableFamily Γ R α) : s.mapDomain id = s := by
+  ext a g
+  simp
+
+@[simp] theorem mapDomain_zero (f : α → β) : (0 : SummableFamily Γ R α).mapDomain f = 0 := by
+  ext b g
+  have h : (0 : SummableFamily Γ R α).coeff g = 0 := by ext; simp
+  simp [h]
+
+@[simp] theorem mapDomain_add (f : α → β) (s t : SummableFamily Γ R α) :
+    (s + t).mapDomain f = s.mapDomain f + t.mapDomain f := by
+  ext b g
+  have h : (s + t).coeff g = s.coeff g + t.coeff g := by ext; simp
+  simp [h, Finsupp.mapDomain_add]
+
+/-- Grouping the indices along `f` and then along `g` is grouping them along `g ∘ f`. -/
+theorem mapDomain_comp {γ : Type*} (f : α → β) (g : β → γ) (s : SummableFamily Γ R α) :
+    s.mapDomain (g ∘ f) = (s.mapDomain f).mapDomain g := by
+  ext c i
+  simp only [coeff_mapDomain_apply, coeff_mapDomain, Finsupp.mapDomain_comp]
+
+/-- Extending a family by zero along an embedding is grouping its indices along it. This is the
+analogue of `Finsupp.embDomain_eq_mapDomain`. -/
+theorem embDomain_eq_mapDomain (e : α ↪ β) (s : SummableFamily Γ R α) :
+    s.embDomain e = s.mapDomain e := by
+  ext b g
+  by_cases hb : b ∈ Set.range e
+  · obtain ⟨a, rfl⟩ := hb
+    simp [Finsupp.mapDomain_apply_of_injective e.injective]
+  · simp [embDomain_of_notMem_range _ _ hb, Finsupp.mapDomain_of_notMem_range _ _ hb]
 
 /-- Grouping the indices of a summable family does not change its sum. -/
 @[simp] theorem hsum_mapDomain (f : α → β) (s : SummableFamily Γ R α) :
