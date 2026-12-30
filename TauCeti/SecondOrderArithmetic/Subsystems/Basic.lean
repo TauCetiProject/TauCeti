@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Syntax.Hierarchy
-import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # The formal systems `RCA₀` and `ACA₀`
