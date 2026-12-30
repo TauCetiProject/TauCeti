@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.TorusEmbedding
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 public import TauCeti.RepresentationTheory.ToMultiplicative
-import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 
 /-!
 # Lifting a based action to the pinned group
@@ -99,6 +98,24 @@ theorem PinnedAction.pointsAction_torusPoints {a : Q →* b.basedAut}
   rw [MonoidHom.comp_apply, MonoidHom.dualAction_apply, MonoidHom.dualAction_apply, ← hz,
     MonoidHom.comp_apply]
 
+variable {M} in
+/-- A lift moves the points of a cocharacter of the torus by the inverse of the coweight action. -/
+-- Not `@[simp]`: for the dual group, `PinnedAction.pointsAction_cocharacterPoints` below gives the
+-- action on weights instead.
+theorem PinnedAction.pointsAction_cocharacterPoints_eq_coweightEquiv_symm {a : Q →* b.basedAut}
+    (L : M.PinnedAction a) {R : Type*} [CommRing R] [Algebra k R] (q : Q) (y : Y) (u : Rˣ) :
+    CommHopfAlgCat.pointsAction L.coordinate R q (M.cocharacterPoints y u) =
+      M.cocharacterPoints ((a q : P.Aut).coweightEquiv.symm y) u := by
+  rw [M.cocharacterPoints_apply, M.cocharacterPoints_apply, L.pointsAction_torusPoints]
+  refine congrArg M.torusPoints (MonoidHom.ext fun x ↦ ?_)
+  have h := P.toLinearMap_weightRepresentation_dualGaloisRepresentation b.basedAut.subtype (a q)
+    (P.weightRepresentation b.basedAut.subtype (a q)⁻¹ x.toAdd) y
+  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self,
+    P.dualGaloisRepresentation_apply_eq_coweightEquiv_symm] at h
+  rw [MonoidHom.dualAction_apply, Representation.toMulAut_symm_apply,
+    RootPairing.cocharacterHom_apply, RootPairing.cocharacterHom_apply]
+  exact congrArg (u ^ ·) h.symm
+
 /-- Lift a trivial based action by the identity in every component.
 If the original based action is trivial, as for a split original group,
 use `RootPairing.Base.dualGaloisAction_one` to obtain the trivial dual action. -/
@@ -136,15 +153,11 @@ theorem PinnedAction.pointsAction_cocharacterPoints
     {R : Type*} [CommRing R] [Algebra k R] (q : Q) (x : X) (u : Rˣ) :
     CommHopfAlgCat.pointsAction L.coordinate R q (N.cocharacterPoints x u) =
       N.cocharacterPoints (P.weightRepresentation (b.basedAut.subtype.comp a) q x) u := by
-  rw [N.cocharacterPoints_apply, N.cocharacterPoints_apply,
-    L.pointsAction_torusPoints, RootPairing.weightRepresentation_apply]
-  refine congrArg N.torusPoints ?_
-  refine Eq.trans ?_ (P.dualAction_cocharacterHom b.basedAut.subtype (a q) x u)
-  refine MonoidHom.ext fun y ↦ ?_
-  simp only [MonoidHom.dualAction_apply, Representation.toMulAut_symm_apply,
-    RootPairing.weightRepresentation_apply, RootPairing.dualGaloisRepresentation_apply,
-    RootPairing.Base.dualGaloisAction_apply, RootPairing.dualGaloisAction_apply,
-    ← map_inv, Subgroup.subtype_apply, RootPairing.Base.coe_basedAutFlip_apply]
+  rw [L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm,
+    RootPairing.weightRepresentation_apply, RootPairing.Base.dualGaloisAction_apply,
+    RootPairing.Base.coe_basedAutFlip_apply, RootPairing.Equiv.coweightEquiv_autFlip]
+  -- Both sides apply the action of `a q` on weights.
+  rfl
 
 end Dual
 
