@@ -110,7 +110,8 @@ theorem finite_setOf_exists_apply_diagGL_mul_ne_zero [LinearOrder m] (hϖ : ¬Is
 /-- A function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and supported on
 finitely many cosets is nonzero at `ϖ ^ a` for only finitely many `a`. Here `R` embeds in `K`, and
 `ϖ` is a non-unit of `R` which becomes a unit in `K`. -/
-theorem finite_setOf_apply_diagGL_ne_zero [DecidableEq m] (hϖ : ¬IsUnit ϖ) (hπ : algebraMap R K ϖ = π) {X : Type*} [Zero X] {f : GL m K → X}
+theorem finite_setOf_apply_diagGL_ne_zero [DecidableEq m] (hϖ : ¬IsUnit ϖ)
+    (hπ : algebraMap R K ϖ = π) {X : Type*} [Zero X] {f : GL m K → X}
     (hf : ∀ g, ∀ k ∈ integralGL R K m, f (g * k) = f g)
     (hf_fin : (Function.support fun q : GL m K ⧸ integralGL R K m ↦ f q.out).Finite) :
     {a : m → ℤ | f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) ≠ 0}.Finite := by

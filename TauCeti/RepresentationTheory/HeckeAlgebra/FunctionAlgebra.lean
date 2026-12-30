@@ -214,9 +214,9 @@ theorem isHeckeFunction (f : K.HeckeFunctionAlgebra A) : K.IsHeckeFunction f :=
 @[simp] theorem apply_out (f : K.HeckeFunctionAlgebra A) (x : G) : f (x : G ⧸ K).out = f x := by
   simpa only [one_mul] using f.isHeckeFunction.apply_mul_out 1 x
 
-/-- For a Hecke function `f` of level `K` and a subgroup `H`, the value of `f` at `g * h` for `h : H`
-depends only on the coset of `h` in `H ⧸ (H ∩ K)`: it can be computed at the chosen representative
-of that coset. -/
+/-- For a Hecke function `f` of level `K` and a subgroup `H`, the value of `f` at `g * h` for
+`h : H` depends only on the coset of `h` in `H ⧸ (H ∩ K)`: it can be computed at the chosen
+representative of that coset. -/
 @[simp] theorem apply_mul_out_subgroupOf (f : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G)
     (h : H) : f (g * ((h : H ⧸ K.subgroupOf H).out : G)) = f (g * h) :=
   QuotientGroup.apply_out_mk (f := fun x : H ↦ f (g * x)) (fun x k hk ↦ by
