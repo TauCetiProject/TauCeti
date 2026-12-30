@@ -9,7 +9,9 @@ public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.Combinatorics.Young.Transcendental
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
@@ -45,6 +47,9 @@ transcendental over a ring of characteristic zero.
   (`TauCeti.Macdonald.eigenvalue_one_injective`) those of `D_n^1` separate the partitions of `n`.
 * `TauCeti.Macdonald.eigenvalue_one_q_q_injOn`, `TauCeti.Macdonald.eigenvalue_one_t_one_injOn`: the
   same separation for transcendental `q` at `t = q` and, in characteristic zero, at `t = 1`.
+* `TauCeti.Macdonald.isUnit_eigenvalue_one_sub_of_injOn`: over a field, such a separation makes the
+  eigenvalues of `D_N^1` at comparable partitions differ by units;
+  `TauCeti.Macdonald.isUnit_eigenvalue_one_sub_of_strictlyDominates` is the case of `D_n^1`.
 
 ## References
 
@@ -201,5 +206,25 @@ theorem eigenvalue_one_t_one_injOn {S R : Type*} [CommRing S] [CharZero S] [Comm
   ofPartition_injective <| eq_of_sum_pow_rowLen_eq hq
     ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
     (by simpa only [one_pow, mul_one, eigenvalue_one] using h)
+
+/-- **Distinct eigenvalues separate comparable partitions by units** over a field: if the
+eigenvalues of `D_N^1` are pairwise distinct for the partitions of `n` with at most `N` parts, then
+those at `μ` and `ν` differ by a unit when `μ` strictly dominates `ν` and `ν` has at most `N`
+parts. -/
+theorem isUnit_eigenvalue_one_sub_of_injOn {K : Type*} [Field K] {q t : K} {N : ℕ}
+    (hinj : Set.InjOn (eigenvalue q t N 1) {μ : n.Partition | μ.parts.card ≤ N})
+    {μ ν : n.Partition} (hν : ν.parts.card ≤ N) (hμν : μ.StrictlyDominates ν) :
+    IsUnit (eigenvalue q t N 1 μ - eigenvalue q t N 1 ν) := by
+  obtain ⟨hdom, hne⟩ := Nat.Partition.strictlyDominates_iff.1 hμν
+  exact isUnit_iff_ne_zero.2 (sub_ne_zero.2 (hinj.ne (hdom.card_parts_le.trans hν) hν hne))
+
+/-- **Pairwise distinct eigenvalues of `D_n^1` separate comparable partitions by units** over a
+field. The hypothesis holds when `q` and `t` are algebraically independent over a nontrivial
+commutative ring, by `TauCeti.Macdonald.eigenvalue_one_injective`. -/
+theorem isUnit_eigenvalue_one_sub_of_strictlyDominates {K : Type*} [Field K] {q t : K}
+    (hinj : Function.Injective (eigenvalue q t n 1 : n.Partition → K))
+    (lam ν : n.Partition) (h : lam.StrictlyDominates ν) :
+    IsUnit (eigenvalue q t n 1 lam - eigenvalue q t n 1 ν) :=
+  isUnit_eigenvalue_one_sub_of_injOn hinj.injOn ν.card_parts_le h
 
 end TauCeti.Macdonald

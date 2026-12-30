@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Commute
-import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Triangular.Eigenvector
 
@@ -38,8 +37,6 @@ parts, every `m_μ` with `μ ⊴ λ` vanishes in `N` variables, and so does `P_�
 * `TauCeti.Macdonald.existsUnique_macdonald_of_forall_exists_isUnit_sub`: existence and uniqueness
   of the Macdonald polynomial `P_λ`, as a joint eigenvector of any set of the `D_N^r` whose joint
   eigenvalues separate `λ` by units from the partitions that it strictly dominates.
-* `TauCeti.Macdonald.isUnit_eigenvalue_one_sub_of_injOn`: this separation by units over a field,
-  when the eigenvalues of `D_N^1` are pairwise distinct.
 * `TauCeti.Macdonald.existsUnique_macdonald`: existence and uniqueness of the Macdonald polynomial
   over a field, for `q` and `t` algebraically independent over a base ring such as `ℚ`.
 * `TauCeti.Macdonald.existsUnique_difference_one_eq`: the same for the eigenvectors of `D_N^1`
@@ -190,8 +187,8 @@ theorem existsUnique_macdonald_of_forall_exists_isUnit_sub {q t : R} {S : Set �
   -- Uniqueness: the coordinates of another such polynomial are the triangular eigenvector too.
   rintro P ⟨⟨c', hc'l, hc', rfl⟩, h'⟩
   have hw : (fun μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)} ↦ c' μ.val) = v := by
-    refine eq_triangularEigenvector hX hsep' hc'l (fun s hs ↦ by_contra fun hne ↦ hs (hc' _ hne))
-      fun r ↦ ?_
+    refine eq_triangularEigenvector hX (fun u hu ↦ (hsep' u hu).imp fun _ h ↦ h.isRegular.left)
+      hc'l (fun s hs ↦ by_contra fun hne ↦ hs (hc' _ hne)) fun r ↦ ?_
     obtain ⟨e, he⟩ := h' r r.property
     have hev := (difference_eq_mul_iff_mulVec_eq_smul (hmem c')).1 he
     rwa [funext (msymmBasis_repr_sum_smul_msymm c'),
@@ -204,18 +201,6 @@ end Domain
 section Field
 
 variable {k K : Type*} [CommRing k] [Field K] [Algebra k K] {q t : K}
-
-omit [CommRing k] [Algebra k K] in
-/-- **Distinct eigenvalues separate comparable partitions by units** over a field: if the
-eigenvalues of `D_N^1` are pairwise distinct for the partitions of `n` with at most `N` parts, then
-those at `μ` and `ν` differ by a unit when `μ` strictly dominates `ν` and `ν` has at most `N`
-parts. -/
-theorem isUnit_eigenvalue_one_sub_of_injOn
-    (hinj : Set.InjOn (eigenvalue q t N 1) {μ : n.Partition | μ.parts.card ≤ N})
-    {μ ν : n.Partition} (hν : ν.parts.card ≤ N) (hμν : μ.StrictlyDominates ν) :
-    IsUnit (eigenvalue q t N 1 μ - eigenvalue q t N 1 ν) := by
-  obtain ⟨hdom, hne⟩ := Nat.Partition.strictlyDominates_iff.1 hμν
-  exact isUnit_iff_ne_zero.2 (sub_ne_zero.2 (hinj.ne (hdom.card_parts_le.trans hν) hν hne))
 
 /-- Over a field `K`, for `q` and `t` algebraically independent over a commutative ring `k`, any set
 of Macdonald's difference operators that contains `D_N^1` has the Macdonald polynomials as its joint

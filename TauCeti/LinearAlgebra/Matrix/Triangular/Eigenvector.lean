@@ -21,7 +21,8 @@ the entry `X i s t` vanishes unless `t ≤ s`, so `X i` sends the basis vector `
 separate `t` from the larger indices by units: for every `u > t` some `X i t t - X i u u` is a unit.
 Then `t` has a unique joint eigenvector `triangularEigenvector X t` of the form
 `e_t + ∑ (t < s), a_s • e_s`, and its eigenvalue for `X i` is the diagonal entry `X i t t`. If this
-holds for every `t`, these vectors are a basis.
+holds for every `t`, these vectors are a basis. For uniqueness alone it is enough that the
+differences `X i t t - X i u u` are regular, that is, not zero divisors.
 
 When the diagonal entries separate all pairs of distinct indices and a matrix `G` is invariant, in
 the sense that `(X i)ᵀ * G = G * X i` for every `i`, these eigenvectors are orthogonal for the
@@ -45,7 +46,8 @@ invariant under it.
   by `TauCeti.triangularEigenvector` for an arbitrary family.
 * `TauCeti.triangularEigenvector_apply_self`, `TauCeti.triangularEigenvector_apply_of_not_le`,
   `TauCeti.mulVec_triangularEigenvector`: the defining properties of the eigenvector.
-* `TauCeti.eq_triangularEigenvector`: its uniqueness.
+* `TauCeti.eq_triangularEigenvector`: its uniqueness, for diagonal entries that differ by regular
+  elements.
 * `TauCeti.triangularEigenbasis_apply`: the vectors of the eigenbasis are the eigenvectors.
 * `TauCeti.triangularEigenvector_dotProduct_mulVec_eq_zero`: the eigenvectors are orthogonal for
   an invariant bilinear form.
@@ -107,9 +109,9 @@ variable [CommRing R] {X : ι → Matrix T T R}
 
 /-- Two vectors supported on the indices `s ≥ t`, agreeing at `t`, and both joint eigenvectors of
 `X` with the eigenvalues `X i t t`, are equal, provided `X` is lower triangular and its diagonal
-entries separate `t` from the larger indices by units. -/
+entries separate `t` from the larger indices by regular elements. -/
 private theorem eq_of_joint_eigenvector (hX : ∀ i s r, ¬ r ≤ s → X i s r = 0) {t : T}
-    (hsep : ∀ u, t < u → ∃ i, IsUnit (X i t t - X i u u)) {v w : T → R}
+    (hsep : ∀ u, t < u → ∃ i, IsLeftRegular (X i t t - X i u u)) {v w : T → R}
     (hvw : v t = w t) (hv : ∀ s, ¬ t ≤ s → v s = 0) (hw : ∀ s, ¬ t ≤ s → w s = 0)
     (hve : ∀ i, X i *ᵥ v = X i t t • v) (hwe : ∀ i, X i *ᵥ w = X i t t • w) : v = w := by
   classical
@@ -128,8 +130,7 @@ private theorem eq_of_joint_eigenvector (hX : ∀ i s r, ¬ r ≤ s → X i s r 
   have key := mulVec_apply_of_minimal (hX i) (U := {s | (v - w) s ≠ 0}) (v := v - w)
     (fun s hs ↦ by simpa using hs) hmin
   rw [mulVec_sub, hve i, hwe i, ← smul_sub, Pi.smul_apply, smul_eq_mul] at key
-  refine hm0 (hi.mul_right_injective ?_)
-  simp only [mul_zero, sub_mul, key, sub_self]
+  exact hm0 (hi.mul_left_eq_zero_iff.1 (by rw [sub_mul, key, sub_self]))
 
 /-- The existence of the unitriangular joint eigenvector, as the image of `e_t` under the product
 of the commuting factors `(X i t t - X i u u)⁻¹ • (X i - X i u u)`, one for each `u > t`. -/
@@ -242,9 +243,10 @@ end Eigenbasis
 /-- **Uniqueness of the unitriangular joint eigenvector**: a vector with coordinate `1` at `t`,
 supported on the indices `s ≥ t`, and an eigenvector of each `X i` for the diagonal entry
 `X i t t`, is `triangularEigenvector X t`, provided `X` is lower triangular and its diagonal
-entries separate `t` from the larger indices by units. No commutativity is needed. -/
+entries separate `t` from the larger indices by regular elements, for instance by units. No
+commutativity is needed. -/
 theorem eq_triangularEigenvector (hX : ∀ i s r, ¬ r ≤ s → X i s r = 0) {t : T}
-    (hsep : ∀ u, t < u → ∃ i, IsUnit (X i t t - X i u u)) {v : T → R} (hvt : v t = 1)
+    (hsep : ∀ u, t < u → ∃ i, IsLeftRegular (X i t t - X i u u)) {v : T → R} (hvt : v t = 1)
     (hv : ∀ s, ¬ t ≤ s → v s = 0) (hve : ∀ i, X i *ᵥ v = X i t t • v) :
     v = triangularEigenvector X t := by
   obtain ⟨h1, h2, h3⟩ := triangularEigenvector_spec ⟨v, hvt, hv, hve⟩

@@ -18,10 +18,9 @@ symmetric functions: to the Schur function at `t = q` and to the monomial symmet
 
 There are two ways to read these equations, and we prove both. In the first, the parameters of
 `TauCeti.Macdonald.stableMacdonaldP` are themselves `q, q` or `q, 1`. The hypothesis is the one that
-characterizes `P_λ`: the eigenvalues of Macdonald's first difference operator `D_n^1` at these
-parameters separate `λ` by units from the partitions that it strictly dominates. Over a field it
-holds, by `TauCeti.Macdonald.isUnit_eigenvalue_one_sub_of_injOn`, for `q` transcendental over a
-nontrivial commutative ring, which at `t = 1` must have characteristic zero
+characterizes `P_λ`: at these parameters, the eigenvalue at `λ` of Macdonald's first difference
+operator `D_n^1` differs from those at the partitions that `λ` strictly dominates. It holds for `q`
+transcendental over a nontrivial commutative ring, which at `t = 1` must have characteristic zero
 (`TauCeti.Macdonald.eigenvalue_one_q_q_injOn`, `TauCeti.Macdonald.eigenvalue_one_t_one_injOn`).
 
 In the second, `q` and `t` are generic and the coefficients of `P_λ(q, t)` in the monomial symmetric
@@ -33,6 +32,9 @@ together with the value says that `φ` maps the symmetric function `P_λ(q, t)` 
 generic `P_λ`, and `ψ` maps it to `s_λ` or `m_λ`. For `t = q` over `ℚ(q, t)`, the ring `A` is the
 localization of `ℚ[q, t]` at the prime ideal `(t - q)`, `φ` is its inclusion in `ℚ(q, t)`, and `ψ`
 is the evaluation at `t = q` with values in `ℚ(q)`. For `t = 1` the prime ideal is `(t - 1)`.
+Regularity holds for every specialization `ψ` at which the eigenvalues separate `λ`
+(`TauCeti.Macdonald.stableSymmetricMap_stableMacdonaldP_of_isLocalHom`), so for special values of
+`q` it can be combined with the first reading of the equations.
 
 ## Main results
 
@@ -62,21 +64,21 @@ section Domain
 variable {R : Type*} [CommRing R] [IsDomain R]
 
 /-- **The Macdonald symmetric functions at `t = q` are the Schur functions**: `P_λ(q, q) = s_λ`,
-when the eigenvalues `∑_{i < n} q^{λ_i + n - 1 - i}` of `D_n^1` separate `λ` by units from the
-partitions that it strictly dominates. -/
+when the eigenvalue `∑_{i < n} q^{λ_i + n - 1 - i}` of `D_n^1` at `λ` differs from those at the
+partitions that `λ` strictly dominates. -/
 theorem stableMacdonaldP_q_q {q : Rˣ} {lam : n.Partition}
     (hsep : ∀ ν, lam.StrictlyDominates ν →
-      IsUnit (eigenvalue (q : R) (q : R) n 1 lam - eigenvalue (q : R) (q : R) n 1 ν)) :
+      eigenvalue (q : R) (q : R) n 1 lam ≠ eigenvalue (q : R) (q : R) n 1 ν) :
     stableMacdonaldP (q : R) q lam = stableSchur R lam :=
   (eq_stableMacdonaldP hsep (by simp) (fun μ hμ ↦ dominates_of_kostkaNumber_ne_zero fun h ↦
     hμ (by simp [h])) (stableDifference_q_q_stableSchur q lam)).symm
 
 /-- **The Macdonald symmetric functions at `t = 1` are the monomial symmetric functions**:
-`P_λ(q, 1) = m_λ`, when the eigenvalues `∑_{i < n} q^{λ_i}` of `D_n^1` separate `λ` by units from
-the partitions that it strictly dominates. -/
+`P_λ(q, 1) = m_λ`, when the eigenvalue `∑_{i < n} q^{λ_i}` of `D_n^1` at `λ` differs from those at
+the partitions that `λ` strictly dominates. -/
 theorem stableMacdonaldP_t_one {q : R} {lam : n.Partition}
     (hsep : ∀ ν, lam.StrictlyDominates ν →
-      IsUnit (eigenvalue q 1 n 1 lam - eigenvalue q 1 n 1 ν)) :
+      eigenvalue q 1 n 1 lam ≠ eigenvalue q 1 n 1 ν) :
     stableMacdonaldP q 1 lam = stableMsymm R lam := by
   refine (eq_stableMacdonaldP (by simpa using hsep) (by simp) (fun μ hμ ↦ ?_)
     (stableDifference_t_one_stableMsymm q lam)).symm
@@ -107,16 +109,13 @@ theorem stableSymmetricMap_stableMacdonaldP_eq_and_eq_stableSchur (φ : A →+* 
   have : Nontrivial S := (algebraMap S k).domain_nontrivial
   have hu : ψ q = (Units.map (ψ : A →* k) t : k) := by simp [hqt]
   have hsep (ν : n.Partition) (h : lam.StrictlyDominates ν) :
-      IsUnit (eigenvalue (ψ q) (ψ q) n 1 lam - eigenvalue (ψ q) (ψ q) n 1 ν) :=
-    isUnit_eigenvalue_one_sub_of_injOn (eigenvalue_one_q_q_injOn hq) ν.card_parts_le h
-  have hsepA (ν : n.Partition) (h : lam.StrictlyDominates ν) :
-      IsUnit (eigenvalue q (t : A) n 1 lam - eigenvalue q (t : A) n 1 ν) := by
-    rw [← isUnit_eigenvalue_sub_map_iff ψ, hqt]
-    exact hsep ν h
-  refine ⟨stableSymmetricMap_stableMacdonaldP hsepA φ, ?_⟩
-  rw [stableSymmetricMap_stableMacdonaldP hsepA ψ]
-  rw [hu] at hsep ⊢
-  exact stableMacdonaldP_q_q hsep
+      eigenvalue (ψ q) (ψ t) n 1 lam ≠ eigenvalue (ψ q) (ψ t) n 1 ν := by
+    rw [hqt]
+    exact (eigenvalue_one_q_q_injOn hq).ne lam.card_parts_le ν.card_parts_le
+      (Nat.Partition.strictlyDominates_iff.1 h).2
+  refine ⟨stableSymmetricMap_stableMacdonaldP_of_isLocalHom ψ hsep φ, ?_⟩
+  rw [stableSymmetricMap_stableMacdonaldP_of_isLocalHom ψ hsep ψ, hu]
+  exact stableMacdonaldP_q_q fun ν h ↦ by simpa [hqt] using hsep ν h
 
 /-- **The Macdonald symmetric functions are regular at `t = 1`, with value the monomial symmetric
 functions.** Let `q` be an element and `t` a unit of a domain `A`, and let `ψ : A →+* k` be a local
@@ -134,15 +133,13 @@ theorem stableSymmetricMap_stableMacdonaldP_eq_and_eq_stableMsymm [CharZero S] (
       stableSymmetricMap ψ n (stableMacdonaldP q t lam) = stableMsymm k lam := by
   have hu : Units.map (ψ : A →* k) t = 1 := Units.ext (by simpa using ht)
   have hsep (ν : n.Partition) (h : lam.StrictlyDominates ν) :
-      IsUnit (eigenvalue (ψ q) 1 n 1 lam - eigenvalue (ψ q) 1 n 1 ν) :=
-    isUnit_eigenvalue_one_sub_of_injOn (eigenvalue_one_t_one_injOn hq) ν.card_parts_le h
-  have hsepA (ν : n.Partition) (h : lam.StrictlyDominates ν) :
-      IsUnit (eigenvalue q (t : A) n 1 lam - eigenvalue q (t : A) n 1 ν) := by
-    rw [← isUnit_eigenvalue_sub_map_iff ψ, ht]
-    exact hsep ν h
-  refine ⟨stableSymmetricMap_stableMacdonaldP hsepA φ, ?_⟩
-  rw [stableSymmetricMap_stableMacdonaldP hsepA ψ, hu]
-  exact stableMacdonaldP_t_one hsep
+      eigenvalue (ψ q) (ψ t) n 1 lam ≠ eigenvalue (ψ q) (ψ t) n 1 ν := by
+    rw [ht]
+    exact (eigenvalue_one_t_one_injOn hq).ne lam.card_parts_le ν.card_parts_le
+      (Nat.Partition.strictlyDominates_iff.1 h).2
+  refine ⟨stableSymmetricMap_stableMacdonaldP_of_isLocalHom ψ hsep φ, ?_⟩
+  rw [stableSymmetricMap_stableMacdonaldP_of_isLocalHom ψ hsep ψ, hu]
+  exact stableMacdonaldP_t_one fun ν h ↦ by simpa only [ht] using hsep ν h
 
 end Regularity
 
