@@ -44,6 +44,10 @@ fixed constant `C` and `∑ i, Var[X n i] → ∞`, then the centred row sum div
 deviation converges in distribution to the standard Gaussian law. Sums of independent Bernoulli
 variables with diverging variance are the basic example.
 
+Another consequence is the central limit theorem of Hájek and Šidák for weighted sums
+`∑ i, c n i * ξ n i` of independent variables with one centred square integrable law: the Lindeberg
+condition holds as soon as the largest absolute weight `maxᵢ |c n i|` tends to `0`.
+
 ## Main results
 
 * `MeasureTheory.MemLp.norm_charFun_sub_one_sub_le`: the truncation estimate
@@ -52,6 +56,9 @@ variables with diverging variance are the basic example.
   functions of one row with variance sum `V` is close to `exp (-t² V / 2)`, with an explicit error.
 * `ProbabilityTheory.HasLaw.tendstoInDistribution_sum_of_lindeberg`: the Lindeberg–Feller theorem
   for any limiting variance `v : ℝ≥0` (sufficiency direction).
+* `ProbabilityTheory.HasLaw.tendstoInDistribution_sum_mul`: the central limit theorem of Hájek and
+  Šidák for weighted sums of independent variables with one centred square integrable law, when the
+  largest absolute weight tends to `0`.
 * `ProbabilityTheory.HasLaw.tendstoInDistribution_sum_sub_div_sqrt_of_abs_sub_le`: the central
   limit theorem for uniformly bounded independent summands with diverging variance.
 
@@ -73,6 +80,8 @@ needed separately.
   Wahrscheinlichkeitsrechnung, *Mathematische Zeitschrift* 15 (1922), 211–225.
 * W. Feller, Über den zentralen Grenzwertsatz der Wahrscheinlichkeitsrechnung,
   *Mathematische Zeitschrift* 40 (1935), 521–559.
+* J. Hájek, Z. Šidák, *Theory of Rank Tests*, Academic Press, 1967, for the weighted
+  sums.
 
 ## Tags
 
@@ -312,6 +321,61 @@ theorem HasLaw.tendstoInDistribution_sum_of_lindeberg {ι : ℕ → Type*} [∀ 
         (((continuous_const.mul continuous_id).div_const 2).neg))).tendsto _).comp hV
     simpa only [V, sub_add_cancel, zero_add] using
       (tendsto_prod_charFun_sub_exp_zero hL2 h0 hV hlind t).add hG_lim
+
+/-- **Central limit theorem for weighted sums** (Hájek–Šidák). Let the rows `ξ n i`, `i : ι n`, be
+independent, the `n`th row on its own probability space `(Ω n, P n)`, all with one centred and
+square integrable law `μ`. If the largest absolute weight `maxᵢ |c n i|` tends to `0` and the
+variances `(∑ i, c n i ^ 2) Var[μ]` of the weighted sums tend to `v`, then the weighted sums
+`∑ i, c n i * ξ n i` converge in distribution to any random variable `Y` with law
+`gaussianReal 0 v`. -/
+theorem HasLaw.tendstoInDistribution_sum_mul {ι : ℕ → Type*} [∀ n, Fintype (ι n)]
+    {ξ : (n : ℕ) → ι n → Ω n → ℝ} {c : (n : ℕ) → ι n → ℝ} {μ : Measure ℝ} {v : ℝ≥0}
+    (hY : HasLaw Y (gaussianReal 0 v) P')
+    (hindep : ∀ n, iIndepFun (ξ n) (P n))
+    (hξ : ∀ n i, HasLaw (ξ n i) μ (P n))
+    (hμ : MemLp id 2 μ) (h0 : ∫ x, x ∂μ = 0)
+    (hc : Tendsto (fun n ↦ ‖c n‖) atTop (𝓝 0))
+    (hvar : Tendsto (fun n ↦ (∑ i, c n i ^ 2) * Var[id; μ]) atTop (𝓝 (v : ℝ))) :
+    TendstoInDistribution (fun n ω ↦ ∑ i, c n i * ξ n i ω) atTop Y P P' := by
+  have hsq : Integrable (fun x : ℝ ↦ x ^ 2) μ := hμ.integrable_sq
+  refine hY.tendstoInDistribution_sum_of_lindeberg (X := fun n i ω ↦ c n i * ξ n i ω)
+    (fun n ↦ (hindep n).comp (fun i x ↦ c n i * x) fun i ↦ by fun_prop)
+    (fun n i ↦ ((hξ n i).memLp hμ).const_mul _) (fun n i ↦ ?_) ?_ fun ε hε ↦ ?_
+  · rw [integral_const_mul, (hξ n i).integral_eq, h0, mul_zero]
+  · refine hvar.congr fun n ↦ ?_
+    simp only [variance_const_mul, (hξ n _).variance_eq, Finset.sum_mul]
+  -- `H n` is the second moment of `μ` beyond the level `ε / maxᵢ |c n i|`
+  set A : ℕ → Set ℝ := fun n ↦ {x | ε ≤ ‖c n‖ * |x|}
+  have hA n : MeasurableSet (A n) := measurableSet_le (by fun_prop) (by fun_prop)
+  set H : ℕ → ℝ := fun n ↦ ∫ x, (A n).indicator (fun x ↦ x ^ 2) x ∂μ
+  have hH : Tendsto H atTop (𝓝 0) := by
+    rw [← integral_zero ℝ ℝ (μ := μ)]
+    refine tendsto_integral_of_dominated_convergence (fun x ↦ x ^ 2)
+      (fun n ↦ (hsq.indicator (hA n)).aestronglyMeasurable) hsq
+      (fun n ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦ ?_)
+    · exact (norm_indicator_le_norm_self _ x).trans_eq (Real.norm_of_nonneg (sq_nonneg x))
+    · have hx : Tendsto (fun n ↦ ‖c n‖ * |x|) atTop (𝓝 0) := by simpa using hc.mul_const |x|
+      refine tendsto_const_nhds.congr' ?_
+      filter_upwards [hx.eventually_lt_const hε] with n hn
+      exact (Set.indicator_of_notMem (not_le.2 hn) _).symm
+  have hH0 n : 0 ≤ H n := integral_nonneg fun x ↦ Set.indicator_nonneg (fun _ _ ↦ sq_nonneg _) x
+  have hle n i : ∫ ω, {ω | ε ≤ |c n i * ξ n i ω|}.indicator (fun ω ↦ (c n i * ξ n i ω) ^ 2) ω
+      ∂(P n) ≤ c n i ^ 2 * H n :=
+    (((hξ n i).memLp hμ).integral_indicator_const_mul_sq_le (norm_le_pi_norm (c n) i) ε).trans_eq <|
+      congrArg _ ((hξ n i).integral_comp (hsq.indicator (hA n)).aestronglyMeasurable)
+  have hlim : Tendsto (fun n ↦ (∑ i, c n i ^ 2) * H n) atTop (𝓝 0) := by
+    rw [variance_of_integral_eq_zero aemeasurable_id h0] at hvar
+    obtain hμ0 | hμ0 := eq_or_ne (∫ x, id x ^ 2 ∂μ) 0
+    · -- `μ` is the point mass at `0`
+      have hH' n : H n = 0 := (hH0 n).antisymm' <| hμ0 ▸ integral_mono (hsq.indicator (hA n)) hsq
+        (Set.indicator_le_self' fun x _ ↦ sq_nonneg x)
+      simp [hH']
+    · simpa only [mul_zero] using
+        ((hvar.div_const _).congr fun n ↦ mul_div_cancel_right₀ _ hμ0).mul hH
+  refine squeeze_zero (fun n ↦ Finset.sum_nonneg fun i _ ↦ integral_nonneg fun ω ↦
+    Set.indicator_nonneg (fun _ _ ↦ sq_nonneg _) ω) (fun n ↦ ?_) hlim
+  rw [Finset.sum_mul]
+  exact Finset.sum_le_sum fun i _ ↦ hle n i
 
 /-- **Central limit theorem for bounded summands with diverging variance.** Let the rows of the
 triangular array `X n i`, `i : ι n`, be independent, the `n`th row on its own probability space

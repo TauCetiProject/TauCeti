@@ -26,7 +26,8 @@ probability space the second moment splits as `E[X²] ≤ ε² + E[X²; ε ≤ |
 (`MeasureTheory.MemLp.integral_sq_le_sq_add_integral_indicator`). The truncated second moment is
 the quantity in the Lindeberg condition of the central limit theorem, and the split is how that
 condition controls each individual variance. Only almost-everywhere measurability is used, through
-`Integrable.indicator₀`.
+`Integrable.indicator₀`. For a multiple `c X` with `|c| ≤ d`, the truncated second moment is at
+most `c² E[X²; ε ≤ d |X|]` (`MeasureTheory.MemLp.integral_indicator_const_mul_sq_le`).
 
 For functions in `Lᵖ`, with finite positive `p` and values in a seminormed group, cutting off
 values above increasing real norm levels makes the integral of the `p`-th power of the error
@@ -116,6 +117,25 @@ theorem MemLp.integral_sq_le_sq_add_integral_indicator [IsProbabilityMeasure P]
     _ = ε ^ 2 + ∫ ω, ({ω | ε ≤ |X ω|}.indicator fun ω ↦ X ω ^ 2) ω ∂P := by
         rw [integral_add (integrable_const _) h]
         simp
+
+/-- For `|c| ≤ d`, the truncated second moment of `c X` satisfies
+`E[(c X)²; ε ≤ |c X|] ≤ c² E[X²; ε ≤ d |X|]`. -/
+theorem MemLp.integral_indicator_const_mul_sq_le (hX : MemLp X 2 P) {c d : ℝ} (hcd : |c| ≤ d)
+    (ε : ℝ) :
+    ∫ ω, {ω | ε ≤ |c * X ω|}.indicator (fun ω ↦ (c * X ω) ^ 2) ω ∂P ≤
+      c ^ 2 * ∫ ω, {ω | ε ≤ d * |X ω|}.indicator (fun ω ↦ X ω ^ 2) ω ∂P := by
+  have hm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
+  have hint : Integrable ({ω | ε ≤ d * |X ω|}.indicator fun ω ↦ X ω ^ 2) P :=
+    hX.integrable_sq.indicator₀ (nullMeasurableSet_le (by fun_prop) (by fun_prop))
+  rw [← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun ω ↦ indicator_nonneg (fun _ _ ↦ sq_nonneg _) ω)
+    (hint.const_mul _) (.of_forall fun ω ↦ indicator_apply_le' (fun hω ↦ ?_)
+      fun _ ↦ mul_nonneg (sq_nonneg _) (indicator_nonneg (fun _ _ ↦ sq_nonneg _) ω))
+  have hω' : ω ∈ {ω | ε ≤ d * |X ω|} := hω.out.trans <| by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_right hcd (abs_nonneg _)
+  beta_reduce
+  rw [indicator_of_mem hω', mul_pow]
 
 /-- Cutting off a strongly measurable function at a real norm level preserves strong
 measurability. -/
