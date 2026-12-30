@@ -28,6 +28,10 @@ The `p`-curvatures of Hom and dual connections are in
 
 * `TauCeti.ModuleConnection.pCurvature_tensor_tmul`, `TauCeti.ModuleConnection.pCurvature_tensor`:
   the `p`-curvature of a tensor product.
+* `TauCeti.ModuleConnection.pCurvature_tensor_eq_rTensor_of_eq_zero`,
+  `TauCeti.ModuleConnection.pCurvature_tensor_eq_lTensor_of_eq_zero`,
+  `TauCeti.ModuleConnection.pCurvature_tensor_eq_zero`: simplification when one or both factors
+  have vanishing `p`-curvature.
 
 ## References
 
@@ -75,5 +79,31 @@ theorem pCurvature_tensor (c : ModuleConnection (KaehlerDifferential.D R A) M)
       (c.pCurvature p D).rTensor N + (c'.pCurvature p D).lTensor M := by
   refine TensorProduct.ext' fun m n ↦ ?_
   rw [pCurvature_tensor_tmul, LinearMap.add_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]
+
+/-- When `c'.pCurvature p D = 0`, the `p`-curvature of `c.tensor c'` along `D` reduces to
+`(c.pCurvature p D).rTensor N`. -/
+theorem pCurvature_tensor_eq_rTensor_of_eq_zero
+    (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (c' : ModuleConnection (KaehlerDifferential.D R A) N) (p : ℕ) [ExpChar A p]
+    (D : Derivation R A A) (hc' : c'.pCurvature p D = 0) :
+    (c.tensor c').pCurvature p D = (c.pCurvature p D).rTensor N := by
+  rw [pCurvature_tensor, hc', LinearMap.lTensor_zero, add_zero]
+
+/-- When `c.pCurvature p D = 0`, the `p`-curvature of `c.tensor c'` along `D` reduces to
+`(c'.pCurvature p D).lTensor M`. -/
+theorem pCurvature_tensor_eq_lTensor_of_eq_zero
+    (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (c' : ModuleConnection (KaehlerDifferential.D R A) N) (p : ℕ) [ExpChar A p]
+    (D : Derivation R A A) (hc : c.pCurvature p D = 0) :
+    (c.tensor c').pCurvature p D = (c'.pCurvature p D).lTensor M := by
+  rw [pCurvature_tensor, hc, LinearMap.rTensor_zero, zero_add]
+
+/-- If both `c` and `c'` have vanishing `p`-curvature along `D`, then so does `c.tensor c'`. -/
+theorem pCurvature_tensor_eq_zero
+    (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (c' : ModuleConnection (KaehlerDifferential.D R A) N) (p : ℕ) [ExpChar A p]
+    (D : Derivation R A A) (hc : c.pCurvature p D = 0) (hc' : c'.pCurvature p D = 0) :
+    (c.tensor c').pCurvature p D = 0 := by
+  rw [pCurvature_tensor, hc, hc', LinearMap.rTensor_zero, LinearMap.lTensor_zero, add_zero]
 
 end TauCeti.ModuleConnection
