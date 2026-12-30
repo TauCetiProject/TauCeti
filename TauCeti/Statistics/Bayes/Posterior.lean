@@ -19,12 +19,13 @@ For a prior `μ₀` on a space `X` of unknowns and a potential `Φ : X → Y →
 log-likelihood of the data `y`), the *likelihood* is `exp(-Φ(u; y))`, the *evidence* is
 `Z(y) = ∫ exp(-Φ(u; y)) dμ₀(u)` and the *posterior* is `μʸ = Z(y)⁻¹ exp(-Φ(·; y)) μ₀`, all with
 values in `ℝ≥0∞`. The likelihood is positive and finite everywhere, so the evidence is positive
-whenever `μ₀ ≠ 0` and `Φ(·; y)` is measurable, and the posterior then has mass `1` exactly when the
-evidence is finite. When `Z(y) = ∞` the posterior is the zero measure, since `∞⁻¹ = 0`.
+whenever `μ₀ ≠ 0` and the likelihood is a.e. measurable, and the posterior then has mass `1` exactly
+when the evidence is finite. When `Z(y) = ∞` the posterior is the zero measure, since `∞⁻¹ = 0`.
 
-The evidence is finite, and the posterior is a probability measure, when the prior has a Gaussian
-tail `∫ exp(α ‖u‖²) dμ₀ < ∞` for some `α > 0` and `Φ(·; y)` is bounded below by `M - ε ‖u‖²` for
-every `ε > 0`: with `ε = α`, `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`.
+For a nonzero prior and an a.e. measurable likelihood, the posterior is a probability measure
+if the prior has a finite exponential moment `∫ exp(α ‖u‖²) dμ₀ < ∞` and
+`Φ(·; y) ≥ M - α ‖u‖²` almost everywhere.
+Indeed, `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`.
 
 ## Main definitions
 
@@ -36,8 +37,8 @@ every `ε > 0`: with `ε = α`, `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`.
 
 * `TauCeti.evidence_pos`: the evidence is positive.
 * `TauCeti.bayesPosterior_apply`: the posterior mass of a measurable set.
-* `TauCeti.bayesPosterior_eq_tilted`: for a measurable potential, the posterior is Mathlib's
-  tilted measure `μ₀.tilted (-Φ(·; y))`, so the `Measure.tilted` API applies to it.
+* `TauCeti.bayesPosterior_eq_tilted`: for an a.e. measurable likelihood, the posterior is
+  Mathlib's tilted measure `μ₀.tilted (-Φ(·; y))`, so the `Measure.tilted` API applies to it.
 * `TauCeti.isProbabilityMeasure_bayesPosterior_iff`: the posterior is a probability measure
   exactly when the evidence is finite.
 * `TauCeti.bayesPosterior_eq_zero`: the junk value `0` of the posterior when `Z(y) = ∞`.
@@ -153,30 +154,32 @@ theorem bayesPosterior_eq_zero {μ₀ : Measure X} {Φ : X → Y → ℝ} {y : Y
     (h : evidence μ₀ Φ y = ∞) : bayesPosterior μ₀ Φ y = 0 := by
   rw [bayesPosterior_def, h, ENNReal.inv_top, zero_smul]
 
-/-- For a measurable `Φ(·; y)`, the likelihood `exp(-Φ(·; y))` is integrable exactly when the
+/-- For an a.e. measurable likelihood, `exp(-Φ(·; y))` is integrable exactly when the
 evidence is finite. -/
 theorem integrable_exp_neg_iff_evidence_ne_top {μ₀ : Measure X} {Φ : X → Y → ℝ} {y : Y}
-    (hm : Measurable fun u ↦ Φ u y) :
+    (hm : AEMeasurable (likelihood Φ y) μ₀) :
     Integrable (fun u ↦ Real.exp (-Φ u y)) μ₀ ↔ evidence μ₀ Φ y ≠ ∞ := by
   rw [evidence_def, ← lt_top_iff_ne_top]
   simp only [likelihood_def]
   rw [← hasFiniteIntegral_iff_ofReal (ae_of_all _ fun u ↦ (Real.exp_pos _).le)]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨(Real.measurable_exp.comp hm.neg).aestronglyMeasurable, h⟩⟩
+  refine ⟨fun h ↦ h.2, fun h ↦ ⟨?_, h⟩⟩
+  simpa only [Function.comp_def, likelihood_def, ENNReal.toReal_ofReal (Real.exp_pos _).le]
+    using hm.ennreal_toReal.aestronglyMeasurable
 
-/-- If `Φ(·; y)` is measurable and the evidence is finite, the evidence is the Bochner integral
-`∫ exp(-Φ(u; y)) dμ₀(u)`. -/
+/-- If the likelihood is a.e. measurable and the evidence is finite, the evidence is the
+Bochner integral `∫ exp(-Φ(u; y)) dμ₀(u)`. -/
 theorem evidence_eq_ofReal_integral {μ₀ : Measure X} {Φ : X → Y → ℝ} {y : Y}
-    (hm : Measurable fun u ↦ Φ u y) (hZ : evidence μ₀ Φ y ≠ ∞) :
+    (hm : AEMeasurable (likelihood Φ y) μ₀) (hZ : evidence μ₀ Φ y ≠ ∞) :
     evidence μ₀ Φ y = ENNReal.ofReal (∫ u, Real.exp (-Φ u y) ∂μ₀) := by
   rw [ofReal_integral_eq_lintegral_ofReal ((integrable_exp_neg_iff_evidence_ne_top hm).2 hZ)
     (ae_of_all _ fun u ↦ (Real.exp_pos _).le), evidence_def]
   simp only [likelihood_def]
 
-/-- **The posterior is a tilted prior.** If `Φ(·; y)` is measurable, the posterior is Mathlib's
-exponentially tilted measure `μ₀.tilted (-Φ(·; y))`; when the evidence is infinite, both are the
-zero measure. -/
+/-- **The posterior is a tilted prior.** If the likelihood is a.e. measurable, the posterior is
+Mathlib's exponentially tilted measure `μ₀.tilted (-Φ(·; y))`; when the evidence is infinite, both
+are the zero measure. -/
 theorem bayesPosterior_eq_tilted {μ₀ : Measure X} {Φ : X → Y → ℝ} {y : Y}
-    (hm : Measurable fun u ↦ Φ u y) :
+    (hm : AEMeasurable (likelihood Φ y) μ₀) :
     bayesPosterior μ₀ Φ y = μ₀.tilted (fun u ↦ -Φ u y) := by
   by_cases hZ : evidence μ₀ Φ y = ∞
   · rw [bayesPosterior_eq_zero hZ, tilted_of_not_integrable
@@ -185,7 +188,7 @@ theorem bayesPosterior_eq_tilted {μ₀ : Measure X} {Φ : X → Y → ℝ} {y :
   · simp [bayesPosterior_def]
   have hZr := evidence_eq_ofReal_integral hm hZ
   have hpos : 0 < ∫ u, Real.exp (-Φ u y) ∂μ₀ :=
-    ENNReal.ofReal_pos.1 (hZr ▸ evidence_pos hμ₀ (measurable_likelihood hm).aemeasurable)
+    ENNReal.ofReal_pos.1 (hZr ▸ evidence_pos hμ₀ hm)
   ext s hs
   rw [bayesPosterior_apply _ _ _ hs, tilted_apply' _ _ hs, hZr,
     ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hpos).ne')]
@@ -202,26 +205,23 @@ theorem isProbabilityMeasure_bayesPosterior_iff {μ₀ : Measure X} (hμ₀ : μ
     simpa using h.measure_univ
   · exact ⟨by rw [bayesPosterior_univ, ENNReal.inv_mul_cancel (evidence_pos hμ₀ hm).ne' hZ]⟩
 
-/-- **The posterior is a probability measure.** If the prior is nonzero and has a Gaussian
-tail `∫ exp(α ‖u‖²) dμ₀ < ∞` for some `α > 0`, the likelihood is a.e. measurable, and
-`Φ(u; y) ≥ M(ε) - ε ‖u‖²` for every `ε > 0`, then `0 < Z(y) < ∞` and `μʸ` is a probability
-measure. -/
-theorem bayesPosterior_isProbabilityMeasure [NormedAddCommGroup X] (μ₀ : Measure X)
-    [NeZero μ₀]
-    (hμ₀ : ∃ α > 0, ∫⁻ u, ENNReal.ofReal (Real.exp (α * ‖u‖ ^ 2)) ∂μ₀ ≠ ∞)
+/-- **The posterior is a probability measure.** If the prior is nonzero and has a finite
+exponential moment `∫ exp(α ‖u‖²) dμ₀ < ∞`, the likelihood is a.e. measurable, and
+`Φ(u; y) ≥ M - α ‖u‖²` almost everywhere for the same exponent, then `0 < Z(y) < ∞`
+and `μʸ` is a probability measure. -/
+theorem bayesPosterior_isProbabilityMeasure [Norm X] (μ₀ : Measure X) [NeZero μ₀]
     (Φ : X → Y → ℝ) (y : Y) (hm : AEMeasurable (likelihood Φ y) μ₀)
-    (hlow : ∀ ε > 0, ∃ M, ∀ u, M - ε * ‖u‖ ^ 2 ≤ Φ u y) :
+    {α M : ℝ} (hint : ∫⁻ u, ENNReal.ofReal (Real.exp (α * ‖u‖ ^ 2)) ∂μ₀ ≠ ∞)
+    (hlow : ∀ᵐ u ∂μ₀, M - α * ‖u‖ ^ 2 ≤ Φ u y) :
     0 < evidence μ₀ Φ y ∧ evidence μ₀ Φ y ≠ ∞ ∧ IsProbabilityMeasure (bayesPosterior μ₀ Φ y) := by
   have hpos := evidence_pos (NeZero.ne μ₀) hm
-  obtain ⟨α, hα, hint⟩ := hμ₀
-  obtain ⟨M, hM⟩ := hlow α hα
   -- `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`
   have hle : evidence μ₀ Φ y ≤
       ENNReal.ofReal (Real.exp (-M)) * ∫⁻ u, ENNReal.ofReal (Real.exp (α * ‖u‖ ^ 2)) ∂μ₀ := by
     rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, evidence_def]
-    refine lintegral_mono fun u ↦ ?_
+    refine lintegral_mono_ae (hlow.mono fun u hu ↦ ?_)
     rw [likelihood_def, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
-    exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith [hM u]))
+    exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith))
   have hfin : evidence μ₀ Φ y ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hint) hle
   exact ⟨hpos, hfin,

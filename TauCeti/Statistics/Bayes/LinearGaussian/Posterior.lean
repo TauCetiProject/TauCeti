@@ -62,7 +62,8 @@ private theorem bayesPosterior_linearGaussian_zero_one (hΓ : Γ.PosDef) (A : Ma
   obtain ⟨c, hc⟩ := exists_inner_div_two_add_gaussianPotential_eq hΓ PosDef.one A 0 y
   simp only [map_zero, sub_zero, zero_add] at hc
   -- Both laws are tilts of Lebesgue measure, by functions that differ by a constant.
-  rw [bayesPosterior_eq_tilted hm, multivariateGaussian_eq_tilted PosDef.one,
+  rw [bayesPosterior_eq_tilted (measurable_likelihood hm).aemeasurable,
+    multivariateGaussian_eq_tilted PosDef.one,
     multivariateGaussian_eq_tilted (PosDef.one.measurementUpdate hΓ A),
     tilted_tilted (integrable_exp_neg_inner_div_two PosDef.one 0), ← Measure.tilted_add_const _ _ c]
   congr 1
@@ -104,14 +105,15 @@ theorem bayesPosterior_linearGaussian (A : Matrix κ ι ℝ) (Γ : Matrix κ κ 
       abel
     rw [gaussianPotential_def, gaussianPotential_def, h]
   have hpost := bayesPosterior_linearGaussian_zero_one hΓ (A * L) (y - A.toEuclideanLin m₀)
-  rw [bayesPosterior_eq_tilted (hm (A * L) _)] at hpost
+  rw [bayesPosterior_eq_tilted (measurable_likelihood (hm (A * L) _)).aemeasurable] at hpost
   have hmap := Measure.map_tilted (multivariateGaussian 0 1) hL
     (g := fun u ↦ -gaussianPotential Γ A.toEuclideanLin u y)
     (hm A y).neg
   simp only [Function.comp_def, hpot] at hmap
   rw [hpost, hprior, map_affine_multivariateGaussian _
     (PosSemidef.one.measurementUpdate hΓ.posSemidef _)] at hmap
-  rw [bayesPosterior_eq_tilted (hm A y), measurementUpdate_mul_mul_transpose,
+  rw [bayesPosterior_eq_tilted (measurable_likelihood (hm A y)).aemeasurable,
+    measurementUpdate_mul_mul_transpose,
     kalmanGain_mul_mul_transpose, toLpLin_mul_same,
     LinearMap.comp_apply, add_comm m₀, hmap]
 
@@ -144,8 +146,8 @@ theorem minimizer_generalizedTikhonov_iff_eq_integral_bayesPosterior (A : Matrix
         ((isUnit_iff_isUnit_det _).not.1 hU)]
     have hpost : bayesPosterior (multivariateGaussian 0 C)
         (gaussianPotential Γ A.toEuclideanLin) y = multivariateGaussian 0 C := by
-      rw [bayesPosterior_eq_tilted (continuous_gaussianPotential Γ
-        (LinearMap.continuous_of_finiteDimensional _) y).measurable]
+      rw [bayesPosterior_eq_tilted (measurable_likelihood (continuous_gaussianPotential Γ
+        (LinearMap.continuous_of_finiteDimensional _) y).measurable).aemeasurable]
       simp only [hpot, neg_zero]
       exact tilted_const _ 0
     -- The left side says that `u` minimizes `⟪u, C⁻¹ u⟫ / 2`. This is the generalized Tikhonov

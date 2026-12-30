@@ -103,6 +103,24 @@ theorem conv_withDensity_eq_withDensity_lintegral (ν : Measure G) [SFinite ν] 
   simpa only [Measure.conv, id_eq, add_comm] using
     Measure.map_add_prod_withDensity ν aemeasurable_id hk
 
+/-- A bounded continuous function integrated over translations against a finite weight
+depends continuously on the evaluation point. -/
+theorem continuous_lintegral_mul_sub {𝓧 E : Type*} [MeasurableSpace 𝓧] [Sub E]
+    [TopologicalSpace E] [ContinuousSub E] [FirstCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E]
+    {ν : Measure 𝓧} {w : 𝓧 → ℝ≥0∞} (hw : AEMeasurable w ν) (hwi : ∫⁻ y, w y ∂ν ≠ ∞)
+    {g : 𝓧 → E} (hg : AEMeasurable g ν) {p : E → ℝ≥0∞} (hp : Continuous p) {C : ℝ≥0∞}
+    (hC : C ≠ ∞) (hpC : ∀ x, p x ≤ C) :
+    Continuous fun u ↦ ∫⁻ y, w y * p (u - g y) ∂ν := by
+  refine continuous_iff_continuousAt.2 fun u ↦
+    tendsto_lintegral_filter_of_dominated_convergence' (fun y ↦ w y * C)
+      (.of_forall fun u ↦ hw.mul
+        ((hp.comp (continuous_const.sub continuous_id)).measurable.comp_aemeasurable hg))
+      (.of_forall fun u ↦ .of_forall fun y ↦ mul_le_mul_right (hpC _) _)
+      (by rw [lintegral_mul_const'' _ hw]; exact ENNReal.mul_ne_top hwi hC)
+      ((ae_lt_top' hw hwi).mono fun y hy ↦ ((ENNReal.continuous_const_mul hy.ne).comp
+        (hp.comp (continuous_id.sub continuous_const))).continuousAt)
+
 /-- **The continuous density of a weighted sum with an independent variable.** Let `μ` be a
 σ-finite translation-invariant measure that is positive on nonempty open sets. Let `ξ` have the
 bounded continuous density `p` with respect to `μ`, let `y` have law `ν`, which may be any measure,
@@ -120,41 +138,20 @@ theorem lintegral_mul_sub_eq_of_continuous {𝓧 E : Type*} [MeasurableSpace �
       ∫⁻ z, s.indicator 1 (z.2 + g z.1) * w z.1 ∂ν.prod (μ.withDensity p) = ∫⁻ u in s, K u ∂μ)
     (u : E) : ∫⁻ y, w y * p (u - g y) ∂ν = K u := by
   have := isFiniteMeasure_withDensity hwi
-  have hm : Measurable (uncurry fun (u : E) y ↦ w y * p (u - g y)) :=
-    (hw.comp measurable_snd).mul
-      (hp.measurable.comp (measurable_fst.sub (hg.comp measurable_snd)))
-  have hcont : Continuous fun u ↦ ∫⁻ y, w y * p (u - g y) ∂ν := by
-    refine continuous_iff_continuousAt.2 fun u ↦
-      tendsto_lintegral_filter_of_dominated_convergence (fun y ↦ w y * C)
-        (.of_forall fun u ↦ hm.comp measurable_prodMk_left)
-        (.of_forall fun u ↦ .of_forall fun y ↦ mul_le_mul_right (hpC _) _)
-        (by rw [lintegral_mul_const _ hw]; exact ENNReal.mul_ne_top hwi hC)
-        ((ae_lt_top hw hwi).mono fun y hy ↦ ((ENNReal.continuous_const_mul hy.ne).comp
-          (hp.comp (continuous_id.sub continuous_const))).continuousAt)
+  have hcont := continuous_lintegral_mul_sub hw.aemeasurable hwi hg.aemeasurable hp hC hpC
   refine congrFun ((withDensity_eq_iff_of_continuous (μ := μ) hcont hK).1 ?_) u
-  -- the weighted law is the convolution of the image under `g` of `w • ν` with `p • μ`
   have hF : (fun u ↦ ∫⁻ y, w y * p (u - g y) ∂ν) =
-      fun u ↦ ∫⁻ x, p (u - x) ∂(ν.withDensity w).map g := by
-    ext u
-    rw [lintegral_map (by fun_prop) hg, lintegral_withDensity_eq_lintegral_mul _ hw (by fun_prop)]
-    simp only [Pi.mul_apply]
+      fun u ↦ ∫⁻ y, p (u - g y) ∂ν.withDensity w := by
+    funext u
+    rw [lintegral_withDensity_eq_lintegral_mul _ hw (by fun_prop)]
+    rfl
+  rw [hF, ← Measure.map_add_prod_withDensity _ hg.aemeasurable hp.measurable.aemeasurable,
+    prod_withDensity_left hw]
   ext s hs
   have hs1 : Measurable (s.indicator (1 : E → ℝ≥0∞)) := measurable_one.indicator hs
-  calc μ.withDensity (fun u ↦ ∫⁻ y, w y * p (u - g y) ∂ν) s
-      = ((ν.withDensity w).map g ∗ μ.withDensity p) s := by
-        rw [hF, conv_withDensity_eq_withDensity_lintegral _ hp.measurable.aemeasurable]
-    _ = ∫⁻ x, ∫⁻ z, s.indicator 1 (x + z) ∂μ.withDensity p ∂(ν.withDensity w).map g := by
-        rw [← lintegral_indicator_one hs, Measure.lintegral_conv hs1]
-    _ = ∫⁻ y, w y * ∫⁻ z, s.indicator 1 (g y + z) ∂μ.withDensity p ∂ν := by
-        rw [lintegral_map (by fun_prop) hg,
-          lintegral_withDensity_eq_lintegral_mul _ hw (by fun_prop)]
-        simp only [Pi.mul_apply]
-    _ = ∫⁻ y, ∫⁻ z, s.indicator 1 (z + g y) * w y ∂μ.withDensity p ∂ν :=
-        lintegral_congr fun y ↦ by
-          simp only [lintegral_mul_const _ (show Measurable fun z ↦ s.indicator 1 (z + g y) by
-            fun_prop), mul_comm (w y), add_comm (g y)]
-    _ = ∫⁻ z, s.indicator 1 (z.2 + g z.1) * w z.1 ∂ν.prod (μ.withDensity p) :=
-        (lintegral_prod (fun z ↦ s.indicator 1 (z.2 + g z.1) * w z.1) (by fun_prop)).symm
-    _ = μ.withDensity K s := by rw [h s hs, withDensity_apply K hs]
+  rw [withDensity_apply K hs, ← h s hs, ← lintegral_indicator_one hs,
+    lintegral_map hs1 (by fun_prop),
+    lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
+  exact lintegral_congr fun z ↦ mul_comm _ _
 
 end MeasureTheory

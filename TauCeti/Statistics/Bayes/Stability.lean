@@ -58,7 +58,7 @@ theorem bayesPosterior_eq_withDensity_sq {μ₀ : Measure X} {Φ : X → Y → �
     bayesPosterior μ₀ Φ y = μ₀.withDensity fun u ↦ ENNReal.ofReal
       (Real.exp (-Φ u y / 2) ^ 2 / ∫ u, Real.exp (-Φ u y / 2) ^ 2 ∂μ₀) := by
   simp only [sq, Real.exp_half_mul_exp_half]
-  rw [bayesPosterior_eq_tilted hm, Measure.tilted]
+  rw [bayesPosterior_eq_tilted (measurable_likelihood hm).aemeasurable, Measure.tilted]
 
 end Density
 
@@ -160,11 +160,12 @@ theorem sqHellinger_bayesPosterior_le [OpensMeasurableSpace X] (μ₀ : Measure 
   have : IsFiniteMeasure μ₀ := ⟨(lintegral_one (μ := μ₀) ▸ lintegral_mono fun u ↦
     ENNReal.one_le_ofReal.2 (Real.one_le_exp (by positivity))).trans_lt hfin.lt_top⟩
   -- On the ball the evidence is finite, so `exp(-Φ(·; y))` is integrable.
-  have hint (y : Y) (hy : ‖y‖ < r) : Integrable (fun u ↦ Real.exp (-Φ u y)) μ₀ :=
-    (integrable_exp_neg_iff_evidence_ne_top (hm y)).2
-      (bayesPosterior_isProbabilityMeasure μ₀ ⟨α, hα, hfin⟩ Φ y
-        (measurable_likelihood (hm y)).aemeasurable
-        fun ε hε ↦ (hlow ε hε r hr).imp fun _ h u ↦ h u y hy).2.1
+  have hint (y : Y) (hy : ‖y‖ < r) : Integrable (fun u ↦ Real.exp (-Φ u y)) μ₀ := by
+    obtain ⟨M, hM⟩ := hlow α hα r hr
+    have hmeas := (measurable_likelihood (hm y)).aemeasurable (μ := μ₀)
+    exact (integrable_exp_neg_iff_evidence_ne_top hmeas).2
+      (bayesPosterior_isProbabilityMeasure μ₀ Φ y hmeas hfin
+        (ae_of_all _ fun u ↦ hM u y hy)).2.1
   obtain ⟨L, hL, hLle⟩ := exists_pos_le_integral_exp_neg hα hg hm hr hM hint hK
   have hsq (y : Y) (u : X) : Real.exp (-Φ u y / 2) ^ 2 = Real.exp (-Φ u y) := by
     rw [sq, Real.exp_half_mul_exp_half]

@@ -170,10 +170,14 @@ omit [StandardBorelSpace α] [Nonempty α] in
 /-- Sampling the base point from `μ` before applying the randomized map gives the image
 of the product measure under `f`. -/
 theorem _root_.ProbabilityTheory.Kernel.map_id_prod_const_comp
-    {ξ : Type*} [MeasurableSpace ξ] (μ : Measure β) [SFinite μ] (ρ : Measure ξ) [SFinite ρ]
+    {ξ : Type*} [MeasurableSpace ξ] (μ : Measure β) (ρ : Measure ξ) [SFinite ρ]
     {f : β × ξ → α} (hf : Measurable f) :
     (Kernel.id ×ₖ Kernel.const β ρ).map f ∘ₘ μ = (μ.prod ρ).map f := by
-  rw [← Measure.map_comp _ _ hf, ← Measure.compProd_eq_comp_prod, Measure.compProd_const]
+  rw [← Measure.map_comp _ _ hf]
+  congr 1
+  ext s hs
+  rw [Measure.bind_apply hs (Kernel.id ×ₖ Kernel.const β ρ).aemeasurable, Measure.prod_apply hs]
+  exact lintegral_congr fun b ↦ Kernel.id_prod_apply' _ b hs
 
 omit [StandardBorelSpace α] [Nonempty α] in
 /-- A kernel whose fibres are the laws of a jointly measurable family under an s-finite noise

@@ -8,9 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.LinearAlgebra.Matrix.Control.Riccati
 public import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.MeasureTheory.Measure.Mixture.Basic
-import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.MeasureTheory.Group.Convolution.Translation
+import TauCeti.Analysis.Convolution.Density
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
 import TauCeti.Statistics.Bayes.Gaussian.Density
@@ -61,33 +59,6 @@ namespace TauCeti
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
   {Γ : Matrix κ κ ℝ} {C : Matrix ι ι ℝ}
 
-/-- The average over `u` of the density of `N(A u, Γ)` at `y` is continuous in `y`. -/
-private theorem continuous_lintegral_multivariateGaussianPDF (A : Matrix κ ι ℝ) (hΓ : Γ.PosDef)
-    (μ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ] :
-    Continuous fun y ↦ ∫⁻ u, multivariateGaussianPDF (A.toEuclideanLin u) Γ y ∂μ := by
-  have hA : Continuous A.toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
-  -- The density is bounded by its value at the mean, uniformly in `u` and `y`.
-  have hle (y : EuclideanSpace ℝ κ) (u : EuclideanSpace ℝ ι) :
-      ‖multivariateGaussianPDFReal (A.toEuclideanLin u) Γ y‖ ≤
-        multivariateGaussianPDFReal 0 Γ 0 := by
-    rw [Real.norm_of_nonneg (multivariateGaussianPDFReal_nonneg _ _ _)]
-    simpa [multivariateGaussianPDFReal_def 0] using
-      multivariateGaussianPDFReal_le hΓ.posSemidef (A.toEuclideanLin u) y
-  have hmeas (y : EuclideanSpace ℝ κ) : AEStronglyMeasurable
-      (fun u ↦ multivariateGaussianPDFReal (A.toEuclideanLin u) Γ y) μ :=
-    (measurable_uncurry_multivariateGaussianPDFReal.comp
-      (hA.measurable.prodMk ((measurable_const (a := Γ)).prodMk (measurable_const (a := y)))))
-      |>.aestronglyMeasurable
-  have hreal (y : EuclideanSpace ℝ κ) :
-      ∫⁻ u, multivariateGaussianPDF (A.toEuclideanLin u) Γ y ∂μ =
-        ENNReal.ofReal (∫ u, multivariateGaussianPDFReal (A.toEuclideanLin u) Γ y ∂μ) := by
-    simp only [multivariateGaussianPDF_def]
-    exact (ofReal_integral_eq_lintegral_ofReal (.of_bound (hmeas y) _ (.of_forall (hle y)))
-      (.of_forall fun u ↦ multivariateGaussianPDFReal_nonneg _ _ _)).symm
-  simp only [hreal]
-  exact ENNReal.continuous_ofReal.comp (continuous_of_dominated hmeas
-    (fun y ↦ .of_forall (hle y)) (integrable_const _) (.of_forall fun u ↦ by fun_prop))
-
 /-- **The evidence of a linear Gaussian problem.** Averaging the density of `N(A u, Γ)` at `y` over
 the prior `u ∼ N(m₀, C)` gives the density of `N(A m₀, A C Aᵀ + Γ)` at `y`, for every `y`. The noise
 covariance `Γ` is positive definite and the prior covariance `C` may be singular. -/
@@ -97,35 +68,33 @@ theorem _root_.Matrix.lintegral_multivariateGaussianPDF_linearGaussian (A : Matr
       multivariateGaussianPDF (A.toEuclideanLin m₀) (innovationCov A Γ C) y := by
   have hA : Continuous A.toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
   have hS : (innovationCov A Γ C).PosDef := hC.posDef_innovationCov hΓ A
-  have hm : AEMeasurable (Function.uncurry fun u y ↦
-      multivariateGaussianPDF (A.toEuclideanLin u) Γ y)
-      ((multivariateGaussian m₀ C).prod volume) := by
-    simp only [Function.uncurry_def, multivariateGaussianPDF_def]
-    exact (measurable_uncurry_multivariateGaussianPDFReal.comp
-      ((hA.measurable.comp measurable_fst).prodMk
-        ((measurable_const (a := Γ)).prodMk measurable_snd))).ennreal_ofReal.aemeasurable
-  -- Both sides are densities of the law of `A u + η`.
-  have hlaw : volume.withDensity (fun z ↦ ∫⁻ u, multivariateGaussianPDF (A.toEuclideanLin u) Γ z
-        ∂multivariateGaussian m₀ C) =
-      volume.withDensity (multivariateGaussianPDF (A.toEuclideanLin m₀) (innovationCov A Γ C)) := by
-    have hbind := Measure.bind_map_add_eq_conv (multivariateGaussian m₀ C)
-      (multivariateGaussian 0 Γ) hA.measurable
-    have hmap := map_affine_multivariateGaussian m₀ hC A 0
-    simp only [add_zero] at hmap
-    simp only [map_const_add_multivariateGaussian, add_zero, hmap] at hbind
-    rw [multivariateGaussian_conv_multivariateGaussian _ _
-        (by simpa using hC.mul_mul_conjTranspose_same A) hΓ.posSemidef,
-      add_zero, ← innovationCov_def] at hbind
-    simp only [multivariateGaussian_eq_withDensity hΓ, multivariateGaussian_eq_withDensity hS]
-      at hbind
-    rw [← hbind, Measure.bind_withDensity _ _ hm]
-  -- They are continuous, so they agree at every point.
-  have hcont := continuous_lintegral_multivariateGaussianPDF A hΓ (multivariateGaussian m₀ C)
-  have hcont' : Continuous
-      (multivariateGaussianPDF (A.toEuclideanLin m₀) (innovationCov A Γ C)) := by
+  have hmap := map_affine_multivariateGaussian m₀ hC A 0
+  simp only [add_zero] at hmap
+  have hlaw : ((multivariateGaussian m₀ C).prod (multivariateGaussian 0 Γ)).map
+      (fun z ↦ z.2 + A.toEuclideanLin z.1) =
+      multivariateGaussian (A.toEuclideanLin m₀) (innovationCov A Γ C) := by
+    have hc := multivariateGaussian_conv_multivariateGaussian (A.toEuclideanLin m₀) 0
+      (show (A * C * A.transpose).PosSemidef by simpa using hC.mul_mul_conjTranspose_same A)
+      hΓ.posSemidef
+    rw [add_zero, ← innovationCov_def, ← hmap, Measure.conv,
+      ← Measure.map_id (μ := multivariateGaussian 0 Γ),
+      Measure.map_prod_map _ _ hA.measurable measurable_id,
+      Measure.map_map measurable_add (hA.measurable.prodMap measurable_id)] at hc
+    simpa only [Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq, add_comm] using hc
+  have hcont (m : EuclideanSpace ℝ κ) (S : Matrix κ κ ℝ) :
+      Continuous (multivariateGaussianPDF m S) := by
     rw [multivariateGaussianPDF_def]
     exact ENNReal.continuous_ofReal.comp (continuous_multivariateGaussianPDFReal _ _)
-  exact congrFun ((withDensity_eq_iff_of_continuous hcont hcont').1 hlaw) y
+  have heq := lintegral_mul_sub_eq_of_continuous (μ := volume) (ν := multivariateGaussian m₀ C)
+    (w := fun _ ↦ 1) measurable_const (by simp) hA.measurable (hcont 0 Γ)
+    (multivariateGaussianPDF_ne_top 0 Γ 0) (multivariateGaussianPDF_le_apply_mean hΓ.posSemidef 0)
+    (hcont (A.toEuclideanLin m₀) (innovationCov A Γ C)) (by
+      intro s hs
+      simp only [mul_one]
+      rw [← withDensity_apply _ hs, ← multivariateGaussian_eq_withDensity hS, ← hlaw,
+        ← multivariateGaussian_eq_withDensity hΓ, ← lintegral_indicator_one hs,
+        lintegral_map (measurable_one.indicator hs) (by fun_prop)]) y
+  simpa only [one_mul, multivariateGaussianPDF_zero_sub] using heq
 
 /-- **Bayes' formula for a linear Gaussian problem.** The prior `N(m₀, C)` weighted by the density
 of `N(A u, Γ)` at the data point `y` is the density of `N(A m₀, A C Aᵀ + Γ)` at `y` times the

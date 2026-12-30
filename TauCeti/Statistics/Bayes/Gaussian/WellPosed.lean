@@ -175,7 +175,7 @@ theorem MeasureTheory.Measure.bayesPosterior_gaussian_wellPosed {X : Type*}
     exact hLip.continuousOn.continuousAt (Metric.isOpen_ball.mem_nhds
       (mem_ball_zero_iff.2 (by linarith [le_max_left (‖u‖ + 1) (‖y‖ + 1)])))
   refine ⟨fun y ↦ ?_, fun r _ ↦ sqHellinger_bayesPosterior_le μ₀ hμ₀ _ hm hlow hlip r⟩
-  refine (bayesPosterior_isProbabilityMeasure μ₀ hμ₀ _ y
-    (measurable_likelihood (hm y)).aemeasurable fun ε hε ↦ ?_).2.2
+  obtain ⟨ε, hε, hint⟩ := hμ₀
   obtain ⟨M, hM⟩ := hlow ε hε (‖y‖ + 1) (by positivity)
-  exact ⟨M, fun u ↦ hM u y (by linarith)⟩
+  exact (bayesPosterior_isProbabilityMeasure μ₀ _ y (measurable_likelihood (hm y)).aemeasurable
+    hint (ae_of_all _ fun u ↦ hM u y (by linarith))).2.2

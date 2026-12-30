@@ -298,7 +298,8 @@ end LIntegral
 
 variable {α : Type*} [MeasurableSpace α] {G : Type*} [MeasurableSpace G] [AddGroup G]
   {ν : Measure G} [SFinite ν] [ν.IsAddRightInvariant] in
-/-- Assume measurable subtraction, `μ`-a.e. measurable `f` and `ν`-a.e. measurable `ρ`.
+/-- Let `ν` be s-finite and right-invariant. Assume measurable subtraction,
+`μ`-a.e. measurable `f` and `ν`-a.e. measurable `ρ`.
 If `μ` is finite and `ρ` has finite integral, then `y ↦ ∫ ρ (y - f x) dμ(x)` is finite
 for `ν`-almost every `y`. For its integral see `TauCeti.lintegral_lintegral_sub_right`. -/
 theorem ae_lintegral_sub_ne_top [MeasurableSub₂ G] {μ : Measure α}

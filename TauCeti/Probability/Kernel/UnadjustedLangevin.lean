@@ -201,7 +201,7 @@ theorem ulaKernel_of_not_measurable (hg : ¬ Measurable g) (hh : h ≠ 0) : ulaK
 /-- **The law after one step is a convolution.** For a measurable drift, the law after one step of
 the unadjusted Langevin algorithm from `μ` is the image of `μ` under the gradient step
 `x ↦ x - h • g x`, convolved with the law of `√(2 h) • ξ` for a standard Gaussian `ξ`. -/
-theorem ulaKernel_comp (hg : Measurable g) (h : ℝ) (μ : Measure E) [SFinite μ] :
+theorem ulaKernel_comp (hg : Measurable g) (h : ℝ) (μ : Measure E) :
     ulaKernel g h ∘ₘ μ =
       μ.map (fun x ↦ x - h • g x) ∗ (stdGaussian E).map fun ξ ↦ √(2 * h) • ξ := by
   rw [ulaKernel, Kernel.map_id_prod_const_comp _ _ (by fun_prop), Measure.conv,
