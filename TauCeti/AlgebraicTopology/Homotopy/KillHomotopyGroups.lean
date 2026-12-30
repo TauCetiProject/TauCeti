@@ -587,8 +587,8 @@ theorem exists_mapOfEq_comp_killHomotopyGroupsFundamentalGroupMulEquiv [T2Space 
     rw [← ConcreteCategory.comp_apply, hF]
   refine ⟨F, hFx, hF, MonoidHom.ext fun g ↦ ?_⟩
   rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    killHomotopyGroupsFundamentalGroupMulEquiv_apply, FundamentalGroup.mapOfEq_comp]
-  exact FundamentalGroup.mapOfEq_congr (congrArg TopCat.Hom.hom hF) _ _ g
+    killHomotopyGroupsFundamentalGroupMulEquiv_apply]
+  exact FundamentalGroup.mapOfEq_mapOfEq_eq_mapOfEq (congrArg TopCat.Hom.hom hF) rfl hFx rfl g
 
 /-- **The `K(πₙ, n)` of an `(n - 1)`-connected space is unique up to weak homotopy equivalence.**
 Let `n ≥ 1` and let `X` be a Hausdorff, path-connected space whose homotopy groups `πₖ(X, x)`
