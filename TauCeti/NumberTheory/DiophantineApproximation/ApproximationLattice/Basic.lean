@@ -43,6 +43,8 @@ lattice vector to the rounded form `∑ i, xᵢ φᵢ`, and the bounds relating 
 * `TauCeti.approximationMatrix_mulVec_injective`: the columns are independent when the weights and
   `φₙ` are nonzero, so they form a basis of the lattice.
 * `TauCeti.mem_approximationLattice_iff_dvd`: membership in the lattice as divisibility conditions.
+* `TauCeti.approximationLattice_le_of_dvd_sub`: the lattice of `φ'` lies in that of `φ` when
+  `φ' ≡ φ` modulo `φₙ`.
 * `TauCeti.norm_sq_approximationMatrix_mulVec_sub_single`: the squared distance from a lattice
   vector to `(0, …, 0, -ψ)`; `TauCeti.norm_sq_approximationMatrix_mulVec` is the case `ψ = 0`.
 * `TauCeti.abs_sum_mul_sub_mul_sum_mul_le`, `TauCeti.abs_add_sum_mul_sub_mul_add_sum_mul_le`: the
@@ -164,6 +166,25 @@ theorem mem_approximationLattice_iff_dvd (hW : ∀ i, W i ≠ 0) {v : Fin (n + 1
       simp only [Fin.snoc_castSucc, Fin.snoc_last]
       linarith
     | cast i => simp [Int.mul_ediv_cancel' (h i)]
+
+/-- **Comparison of approximation lattices.** If `φₙ` divides `φ'ᵢ - φᵢ` for every `i`, then the
+approximation lattice of `φ'` is contained in that of `φ`, for the same weights. -/
+theorem approximationLattice_le_of_dvd_sub {φ' : Fin (n + 1) → ℤ}
+    (h : ∀ i, φ (Fin.last n) ∣ φ' i - φ i) :
+    approximationLattice W φ' ≤ approximationLattice W φ := by
+  intro v hv
+  obtain ⟨x, rfl⟩ := mem_approximationLattice.mp hv
+  choose k hk using h
+  refine mem_approximationLattice.mpr
+    ⟨x + Pi.single (Fin.last n) (∑ i, x i * k i), funext fun i ↦ ?_⟩
+  induction i using Fin.lastCases with
+  | last =>
+    have hφ' : ∀ i, φ' i = φ i + φ (Fin.last n) * k i := fun i ↦ by linarith [hk i]
+    simp only [approximationMatrix_mulVec_last, hφ', Pi.add_apply, add_mul, mul_add,
+      Finset.sum_add_distrib, Pi.single_apply, ite_mul, zero_mul, Finset.sum_ite_eq',
+      Finset.mem_univ, ite_true, Finset.sum_mul]
+    exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by ring)
+  | cast i => simp [Fin.castSucc_ne_last]
 
 /-- **Squared distance from a lattice vector to the target of an inhomogeneous form.** For
 `y = (0, …, 0, -ψ)`, `‖A x - y‖² = ∑ i < n, Wᵢ² xᵢ² + (ψ + ∑ i, xᵢ φᵢ)²`. -/

@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.DiophantineApproximation.ApproximationLattice.Padic
 public import TauCeti.NumberTheory.DiophantineApproximation.ApproximationLattice.Reduction
+public import TauCeti.NumberTheory.Enclosure.Padic.Basic
 public import TauCeti.NumberTheory.Enclosure.Archimedean
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.LinearAlgebra.Matrix.Integer
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.NumberTheory.BinaryQuadraticForm.Reduced
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # Checks for approximation lattices of linear forms
@@ -28,6 +32,14 @@ import TauCeti.NumberTheory.BinaryQuadraticForm.Reduced
   coefficients and a target rounded with errors at most `1` after scaling by `10 ^ 12`: if the
   absolute value of the inhomogeneous form is less than `63877.1 * exp (-3.303 * ‖x‖)`, then a lower
   bound `780` for the distance from the lattice reduces the bound `72` for the unknowns to `10`.
+* For `p = 3`, `m = 1`, weights `(1, 1)`, `θ₀ = 0` and `β = 1`, the vector `b = (0, 1)` has
+  `Λ'(b) = 0` and `b + y₁ = 0`, while `b + (0, 1)`, translated by the target with the opposite sign,
+  is not in the lattice.
+* For `p = 3`, `m = 2`, one variable, the weight `1` and `β = 5`, the lattice is `9ℤ` and the
+  target is `-5`, at distance `4` from the lattice. As `1 * 3 ^ 2 < 4 ^ 2`, no integer `b` with
+  `|b| ≤ 3` satisfies `9 ∣ b - 5`. With `Padic.le_div_of_not_pow_dvd` for `ξ = 1`, `c₁ = 0` and
+  `c₂ = 1`, every real `t ≤ v_3(b - 5)` then satisfies `t ≤ 1`.
+* An enclosure of `z ∈ ℤ_3` with centre `1 / 2` and precision at least `2` gives `appr z 2 = 5`.
 
 ## References
 
@@ -35,6 +47,8 @@ import TauCeti.NumberTheory.BinaryQuadraticForm.Reduced
   and §3.8, Lemma 3.10.
 * N. Tzanakis, B. M. M. de Weger, *On the practical solution of the Thue equation*, J. Number
   Theory 31 (1989), 99–132, §III.2.
+* N. Tzanakis, B. M. M. de Weger, *How to explicitly solve a Thue–Mahler equation*, Compositio
+  Math. 84 (1992), 223–288, §15.
 -/
 
 public section
@@ -203,5 +217,72 @@ example {φ : Fin 3 → ℤ} {θ : Fin 3 → ℝ} {β ψ : ℝ} {x : Fin 3 → �
   have : (|x i| : ℝ) < 11 := by
     simpa [Int.norm_eq_abs] using (norm_le_pi_norm x i).trans_lt h₁₁
   exact Int.lt_add_one_iff.mp (by exact_mod_cast this)
+
+/-! ### The approximation lattice of a `p`-adic linear form -/
+
+/-- The residue of `5 ∈ ℤ_3` modulo `9` is `5`. -/
+private theorem appr_five_two : (5 : ℤ_[3]).appr 2 = 5 := by
+  simpa using PadicInt.appr_natCast (p := 3) 5 2
+
+/-- For `p = 3`, `m = 1`, the weights `(1, 1)`, `θ₀ = 0` and `β = 1`, the vector `b = (0, 1)` has
+`Λ'(b) = 0`, so `b + y₁` lies in the lattice; in fact `b + y₁ = 0`. -/
+example : (fun _ ↦ 1) * ![0, 1] + padicApproximationTarget 1 (fun _ ↦ 1) (1 : ℤ_[3]) = 0 ∧
+    padicLinearForm (1 : ℤ_[3]) ![0] ![0, 1] = 0 := by
+  have h : (1 : ℤ_[3]).appr 1 = 1 := by simpa using PadicInt.appr_natCast (p := 3) 1 1
+  refine ⟨funext fun i ↦ ?_, by simp [padicLinearForm_def]⟩
+  fin_cases i <;> simp [padicApproximationTarget_def, h]
+
+/-- In the same situation, the translate of `b = (0, 1)` by `(0, 1)`, the target with the opposite
+sign, is not in the lattice, although `3 ∣ Λ'(b)`. -/
+example : (3 : ℤ_[3]) ^ 1 ∣ padicLinearForm (1 : ℤ_[3]) ![0] ![0, 1] ∧
+    ![0, 1] + ![0, 1] ∉ approximationLattice (Fin.init fun _ ↦ (1 : ℤ))
+      (padicApproximationRow 1 (fun _ ↦ 1) ![(0 : ℤ_[3])]) := by
+  refine ⟨by simp [padicLinearForm_def], fun h ↦ ?_⟩
+  rw [mem_approximationLattice_iff_dvd (by simp [Fin.init]), padicApproximationRow_last] at h
+  simp at h
+
+/-- For `p = 3`, `m = 2`, one variable, the weight `1` and `β = 5`: every vector of the lattice
+`9ℤ` has distance at least `4` from the target `-5`, so `9` does not divide `Λ'(b) = b - 5` for any
+integer `b` with `|b| ≤ 3`. -/
+private theorem not_pow_dvd_padicLinearForm_five {b : ℤ} (hb : |b| ≤ 3) :
+    ¬((3 : ℕ) : ℤ_[3]) ^ 2 ∣ padicLinearForm (5 : ℤ_[3]) ![] ![b] := by
+  refine not_pow_dvd_padicLinearForm_of_approximationLattice_sub (W := fun _ ↦ 1)
+    (X := fun _ ↦ 3) (B := 16) (by norm_num) (fun v hv ↦ ?_)
+    (fun i ↦ by fin_cases i; simpa using (show |(b : ℝ)| ≤ 3 by exact_mod_cast hb))
+  obtain ⟨-, k, hk⟩ := (mem_approximationLattice_iff_dvd (by simp)).mp hv
+  rw [padicApproximationRow_last] at hk
+  -- `|9 k + 5| ≥ 4` for every integer `k`.
+  have h16 : (16 : ℤ) ≤ (v (Fin.last 0) + 5) ^ 2 := by
+    have hk' : v (Fin.last 0) = 9 * k := by simpa using hk
+    rw [hk']
+    rcases le_or_gt k (-1) with h | h <;> nlinarith
+  rw [EuclideanSpace.real_norm_sq_eq]
+  simpa [padicApproximationTarget_def, appr_five_two] using (Int.cast_le (R := ℝ)).mpr h16
+
+/-- In the same situation, no integer `b` with `|b| ≤ 3` satisfies `9 ∣ b - 5`. -/
+example {b : ℤ} (hb : |b| ≤ 3) : ¬(9 : ℤ) ∣ b - 5 := by
+  have h := not_pow_dvd_padicLinearForm_five hb
+  rw [pow_dvd_padicLinearForm_iff_dvd] at h
+  simpa [appr_five_two] using h
+
+/-- In the same situation, the exponent bound with `ξ = 1`, `c₁ = 0` and `c₂ = 1`: if
+`t ≤ v_3(b - 5)` for an integer `b` with `|b| ≤ 3`, then `t ≤ 1`. -/
+example {b : ℤ} (hb : |b| ≤ 3) {t : ℝ} (ht : t ≤ padicValInt 3 (b - 5)) : t ≤ 1 := by
+  have hz : padicLinearForm (5 : ℤ_[3]) ![] ![b] = ((b - 5 : ℤ) : ℤ_[3]) := by
+    simp [padicLinearForm_def]
+  have h := Padic.le_div_of_not_pow_dvd (ξ := 1) (c₁ := 0) (t := t)
+    (not_pow_dvd_padicLinearForm_five hb) one_pos <| by
+      simpa only [hz, one_mul, zero_add, PadicInt.coe_intCast, Padic.valuation_intCast,
+        Int.cast_natCast] using ht
+  exact h.trans_eq (by norm_num)
+
+/-- An enclosure of `z ∈ ℤ_3` with centre `1 / 2` and precision at least `2` determines
+`appr z 2 = 5`, since `2 * 5 ≡ 1 (mod 9)`. -/
+example {z : ℤ_[3]} (E : PadicEnclosure 3 z) (hc : E.center = 1 / 2) (hN : 2 ≤ E.prec) :
+    z.appr 2 = 5 := by
+  rw [E.appr_eq_val_num_mul_inv_den hN, hc, show (1 / 2 : ℚ).num = 1 by norm_num,
+    show (1 / 2 : ℚ).den = 2 by norm_num, Nat.cast_ofNat,
+    ZMod.inv_eq_of_mul_eq_one (3 ^ 2) 2 5 (by decide)]
+  decide
 
 end TauCeti.Examples.NumberTheory.DiophantineApproximation
