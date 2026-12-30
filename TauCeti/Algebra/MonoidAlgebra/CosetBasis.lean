@@ -9,10 +9,13 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.GroupTheory.Coset.Basic
-import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+import Mathlib.RingTheory.AlgebraTower
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.LinearAlgebra.Basis.OfSMulTower
 
 /-!
 # Bases of monoid algebras from right representatives
@@ -59,39 +62,14 @@ namespace MonoidHom
 variable {R M N ι : Type*} [Semiring R] [Monoid M] [Monoid N]
     (p : M →* N) (t : ι → N) (e : ι × M ≃ N) (he : ∀ i m, e (i, m) = p m * t i)
 
-/-- Regroup the coefficients at the exponents indexed by each representative. -/
-private def cosetAddEquiv (e : ι × M ≃ N) : (ι →₀ R[M]) ≃+ R[N] :=
-  -- MonoidAlgebra.curryAddEquiv requires a monoid on the index type.
-  -- A coset space need not have one, so regroup the coefficients in Finsupp.
-  (Finsupp.mapRange.addEquiv coeffAddEquiv).trans <|
-    Finsupp.curryAddEquiv.symm.trans <| (Finsupp.domCongr e).trans coeffAddEquiv.symm
-
 include he in
-/-- Under `e (i, m) = p m * t i`, the summand at `i` is right multiplication by
-the monomial at `t i` after extending exponents along `p`. -/
-private theorem cosetAddEquiv_single (i : ι) (a : R[M]) :
-    cosetAddEquiv e (Finsupp.single i a) = mapDomain p a * single (t i) 1 := by
-  induction a using induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [Finsupp.single_add, ha, hb, mapDomain_add, add_mul]
-  | single m r =>
-    simp [cosetAddEquiv, Finsupp.curryAddEquiv, Finsupp.curryEquiv, he, single_mul_single]
-
-/-- Regrouping by right representatives respects the left action through `p`. -/
-private def cosetLinearEquiv :
-    letI := (mapDomainRingHom R p).toModule
-    (ι →₀ R[M]) ≃ₗ[R[M]] R[N] := by
-  letI := (mapDomainRingHom R p).toModule
-  refine { cosetAddEquiv e with map_smul' := ?_ }
-  intro a x
-  simp only [AddEquiv.toFun_eq_coe, RingHom.id_apply]
-  induction x using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [smul_add, hx, hy]
-  | single i b =>
-    rw [Finsupp.smul_single, smul_eq_mul, cosetAddEquiv_single p t e he,
-      cosetAddEquiv_single p t e he, RingHom.toModule_smul]
-    simp [mapDomainRingHom_apply, mapDomain_mul, mul_assoc]
+/-- For `e (i, m) = p m * t i`, the product of the standard monomial at `m` with the
+representative monomial at `t i` is the reindexed standard basis vector at `(i, m)`. -/
+private theorem basis_smul_single_eq_reindex (i : ι) (m : M) :
+    let _ := (mapDomainRingHom R p).toModule
+    basis M R m • single (t i) (1 : R) = (basis N R).reindex e.symm (i, m) := by
+  let _ := (mapDomainRingHom R p).toModule
+  simp [RingHom.toModule_smul, mapDomainRingHom_apply, single_mul_single, he]
 
 /-- For monoids `M` and `N`, suppose the equivalence `e : ι × M ≃ N` sends `(i,m)` to
 `p m * t i`. The monomials at the representatives `t i` form a basis of `R[N]` over
@@ -100,15 +78,16 @@ def basisOfRightTransversal (R : Type*) [Semiring R] :
     letI := (mapDomainRingHom R p).toModule
     Module.Basis ι R[M] R[N] := by
   letI := (mapDomainRingHom R p).toModule
-  exact ⟨(p.cosetLinearEquiv t e he).symm⟩
+  haveI := p.isScalarTower_mapDomain (R := R)
+  exact (basis M R).ofSMulTower' ((basis N R).reindex e.symm) (fun i ↦ single (t i) 1)
+    fun i m ↦ (p.basis_smul_single_eq_reindex t e he i m).symm
 
 /-- For the decomposition `e (i, m) = p m * t i`, the basis vector at `i` is the monomial
 at the representative `t i`. -/
 @[simp]
 theorem basisOfRightTransversal_apply (i : ι) :
     p.basisOfRightTransversal t e he R i = single (t i) (1 : R) := by
-  simp [basisOfRightTransversal, Module.Basis.coe_ofRepr, cosetLinearEquiv,
-    cosetAddEquiv_single p t e he]
+  simp [basisOfRightTransversal]
 
 /-- In the decomposition `e (i, m) = p m * t i`, the monomial at `p m * t i` has just
 one coordinate, at `i`. -/
@@ -118,9 +97,9 @@ theorem basisOfRightTransversal_repr_single (i : ι) (m : M) (r : R) :
     (p.basisOfRightTransversal t e he R).repr (single (p m * t i) r) =
       Finsupp.single i (single m r) := by
   let _ := (mapDomainRingHom R p).toModule
-  rw [← he]
-  simp [basisOfRightTransversal, cosetLinearEquiv, cosetAddEquiv, Finsupp.curryAddEquiv,
-    Finsupp.curryEquiv, Finsupp.curry_single]
+  rw [← LinearEquiv.eq_symm_apply, Module.Basis.repr_symm_single,
+    basisOfRightTransversal_apply, RingHom.toModule_smul]
+  simp [mapDomainRingHom_apply, single_mul_single]
 
 /-- For `e (i, m) = p m * t i`, the coefficient at `m` in coordinate `i` is the ambient
 coefficient at `p m * t i`. -/
@@ -129,8 +108,14 @@ theorem coeff_basisOfRightTransversal_repr (x : R[N]) (i : ι) (m : M) :
     let _ := (mapDomainRingHom R p).toModule
     ((p.basisOfRightTransversal t e he R).repr x i).coeff m = x.coeff (p m * t i) := by
   let _ := (mapDomainRingHom R p).toModule
-  simp [basisOfRightTransversal, cosetLinearEquiv, cosetAddEquiv,
-    Finsupp.curry_apply, he]
+  have : IsScalarTower R R[M] R[N] := p.isScalarTower_mapDomain
+  have h : (basis M R).smulTower' (p.basisOfRightTransversal t e he R) =
+      (basis N R).reindex e.symm := by
+    refine DFunLike.ext _ _ fun ⟨j, n⟩ ↦ ?_
+    rw [Module.Basis.smulTower'_apply, basisOfRightTransversal_apply]
+    exact p.basis_smul_single_eq_reindex t e he j n
+  rw [← basis_repr, ← Module.Basis.smulTower'_repr_mk, h, Module.Basis.repr_reindex_apply]
+  simp [he]
 
 end MonoidHom
 
