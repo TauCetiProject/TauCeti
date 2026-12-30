@@ -8,7 +8,11 @@ module
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.OrthogonalPolynomials.MonicRecurrence
 public import TauCeti.LinearAlgebra.Matrix.Hankel.ShiftedColumn
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
+import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Hankel determinants of the moments and the monic orthogonal polynomials
@@ -233,6 +237,27 @@ theorem nextCoeff_monic_eq (n : ℕ) :
   · rw [← neg_div, ← hankelDet_mul_nextCoeff_monic hint, mul_div_cancel_left₀ _ h0]
 
 end FiniteMoments
+
+/-- With nonnegative weight `u^d` and the moments needed for the size `n` section, the shifted
+Hankel determinant is positive iff the weighted measure has at least `n` support points. -/
+theorem hankelDet_shifted_moment_pos_iff {d n : ℕ} (hpos : ∀ᵐ u ∂μ, 0 ≤ u ^ d)
+    (hint : ∀ k, k + 2 ≤ 2 * n → Integrable (fun u : ℝ ↦ u ^ (d + k)) μ) :
+    0 < hankelDet (fun k ↦ ∫ u, u ^ (d + k) ∂μ) n ↔
+      (n : ℕ∞) ≤ (μ.withDensity fun u ↦ ENNReal.ofReal (u ^ d)).support.encard := by
+  cases n with
+  | zero => simp [← det_hankelMatrix]
+  | succ n =>
+    have hrep : RepresentsUpTo (μ.withDensity fun u ↦ ENNReal.ofReal (u ^ d))
+        (fun k ↦ ∫ u, u ^ (d + k) ∂μ) (2 * n) := by
+      apply representsUpTo_iff.mpr
+      intro k hk
+      refine ⟨?_, by simpa [moment_def] using moment_withDensity_pow hpos k⟩
+      rw [MeasureTheory.integrable_withDensity_ofReal_iff (ρ := fun u : ℝ ↦ u ^ d)
+        (by fun_prop) hpos]
+      simpa only [smul_eq_mul, pow_add] using hint k (by omega)
+    rw [← det_hankelMatrix, Nat.cast_succ, ← hrep.posDef_hankelMatrix_iff_le_encard]
+    exact ⟨fun h ↦ hrep.posSemidef_hankelMatrix.posDef_iff_det_ne_zero.mpr h.ne',
+      fun h ↦ h.det_pos⟩
 
 /-- The Hankel determinants of an orthogonality measure are positive (Chihara, Ch. I,
 Theorem 3.4). -/

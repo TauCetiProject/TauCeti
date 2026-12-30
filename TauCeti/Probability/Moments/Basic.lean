@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Basic facts about moments and moment-generating functions
@@ -689,5 +690,13 @@ theorem _root_.AEMeasurable.mgf_le_tilt [IsFiniteMeasure μ] {S : Ω → ℝ} (h
           E.indicator (fun _ ↦ exp (a * y)) ω) (hb'.add hi) hc', integral_add hb' hi,
           integral_const_mul, integral_const_mul, hindicator]
         rfl
+
+/-- Weighting by an almost everywhere nonnegative power shifts the moments by its exponent. -/
+theorem moment_withDensity_pow {ν : Measure ℝ} {d : ℕ} (hpos : ∀ᵐ u ∂ν, 0 ≤ u ^ d) (k : ℕ) :
+    moment id k (ν.withDensity fun u ↦ ENNReal.ofReal (u ^ d)) = ∫ u, u ^ (d + k) ∂ν := by
+  simp only [moment_def, Pi.pow_apply, id_eq]
+  rw [TauCeti.MeasureTheory.integral_withDensity_ofReal (ρ := fun u : ℝ ↦ u ^ d)
+    (by fun_prop) hpos]
+  simp only [smul_eq_mul, pow_add]
 
 end ProbabilityTheory
