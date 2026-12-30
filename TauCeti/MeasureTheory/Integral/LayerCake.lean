@@ -162,8 +162,6 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
   `MeasureTheory.Integrable.integral_max_neg_sub_sub_le_mul_measureReal_Iio` — for a finite
   measure with integrable negative part, `∫ (-x - z')⁺ dμ - ∫ (-x - z)⁺ dμ` lies between
   `(z - z') μ (-∞, -z]` and `(z - z') μ (-∞, -z')`;
-* `MeasureTheory.Measure.lintegral_Ioi_measure_Ioi` — the tail integral
-  `∫_{t > s} μ (t, ∞) dt` is the mean of `(y - s)⁺`;
 * `TauCeti.lintegral_le_mul_lintegral_add_of_forall_measure_le` — affine domination of measures
   extends from sets to functions with values at most `1`;
 * `TauCeti.lintegral_div_rpow_le_of_measure_lt_le` — a distributional domination
@@ -1474,19 +1472,3 @@ theorem integral_max_neg_sub_sub_le_mul_measureReal_Iio
 end Integrable
 
 end MeasureTheory
-
-namespace MeasureTheory.Measure
-
-/-- **The tail integral of a distribution function.** For an s-finite measure `μ` on `ℝ`,
-`∫_{t > s} μ (t, ∞) dt` is the mean `∫ (y - s)⁺ dμ(y)`: the case `f = s`, `g = id` of
-`TauCeti.lintegral_ofReal_sub_eq_lintegral_measure`. -/
-theorem lintegral_Ioi_measure_Ioi (μ : Measure ℝ) [SFinite μ] (s : ℝ) :
-    ∫⁻ t in Ioi s, μ (Ioi t) = ∫⁻ y, ENNReal.ofReal (y - s) ∂μ := by
-  rw [TauCeti.lintegral_ofReal_sub_eq_lintegral_measure μ aemeasurable_const aemeasurable_id',
-    setLIntegral_congr Ioi_ae_eq_Ici, ← lintegral_indicator measurableSet_Ici]
-  refine lintegral_congr fun t ↦ ?_
-  by_cases ht : s ≤ t
-  · simp [ht, Ioi]
-  · simp [ht]
-
-end MeasureTheory.Measure

@@ -55,6 +55,7 @@ position, centred with the identity as covariance operator, which again has a lo
   products, marginals and surjective affine maps.
 * `TauCeti.LogConcave.exists_le_mul_exp_neg_mul_norm`: an integrable log-concave function with
   nonzero integral is bounded by `A * exp (-(b * ‖x‖))` everywhere.
+* `TauCeti.LogConcave.ne_top`: in particular, it is finite everywhere.
 * `MeasureTheory.Measure.HasLogConcaveDensity.exists_integrable_exp_mul_norm`: a finite measure
   with a log-concave Haar density has an exponential moment.
 * `MeasureTheory.Measure.HasLogConcaveDensity.memLp_id`: such a measure has moments of every
@@ -276,6 +277,13 @@ theorem exists_le_mul_exp_neg_mul_norm (hf : LogConcave f) (h0 : ∫⁻ x, f x �
     gcongr
     · linarith
     · nlinarith
+
+/-- A log-concave function on a finite-dimensional real normed space whose integral against an
+additive Haar measure is finite and nonzero is finite everywhere, by its exponential decay. -/
+theorem ne_top (hf : LogConcave f) (h0 : ∫⁻ x, f x ∂μ ≠ 0) (htop : ∫⁻ x, f x ∂μ ≠ ∞) (x : E) :
+    f x ≠ ∞ := by
+  obtain ⟨A, b, -, -, hle⟩ := hf.exists_le_mul_exp_neg_mul_norm h0 htop
+  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hle x)
 
 end LogConcave
 

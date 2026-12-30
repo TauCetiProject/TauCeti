@@ -23,8 +23,8 @@ The proof is the bathtub principle: with `a = 1 / (2M)` and `I = [c - a, c + a]`
 `∫ (x - c)² g ≥ M ∫_I (x - c)² = 1 / (12 M²)`.
 
 No log-concavity is assumed: this is the lower half of the two-sided bound
-`1/12 ≤ (ess sup g)² Var ≤ 1` for log-concave densities on `ℝ`, and is attained by uniform
-densities.
+`1/12 ≤ (ess sup g)² Var ≤ 1` for log-concave densities on `ℝ`, and is attained by the uniform
+densities on bounded nondegenerate intervals.
 
 ## Main results
 
@@ -71,15 +71,14 @@ private theorem indicator_add_le_add_indicator {r m a c x : ℝ} (hr0 : 0 ≤ r)
 /-- The integrated bathtub inequality: if `g` has mass `1`, `m > 0`, `m a = 1 / 2` and the
 pointwise bathtub inequality holds almost everywhere for `I = [c - a, c + a]`, then
 `m · 2 a³ / 3 ≤ ∫ g(x) (x - c)² dx`. -/
-private theorem ofReal_le_lintegral_mul_sq_sub {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g)
-    (h1 : ∫⁻ x, g x = 1) {m a c : ℝ} (hm : 0 < m) (ha : 0 ≤ a) (hma : m * a = 1 / 2)
+private theorem ofReal_le_lintegral_mul_sub_sq {g : ℝ → ℝ≥0∞} (h1 : ∫⁻ x, g x = 1)
+    {m a c : ℝ} (hm : 0 < m) (hma : m * a = 1 / 2)
     (hpt : ∀ᵐ x, (Icc (c - a) (c + a)).indicator (fun x ↦ ENNReal.ofReal (m * (x - c) ^ 2)) x +
       ENNReal.ofReal (a ^ 2) * g x ≤ g x * ENNReal.ofReal ((x - c) ^ 2) +
         (Icc (c - a) (c + a)).indicator (fun _ ↦ ENNReal.ofReal (a ^ 2 * m)) x) :
     ENNReal.ofReal (m * (2 * a ^ 3 / 3)) ≤ ∫⁻ x, g x * ENNReal.ofReal ((x - c) ^ 2) := by
   set I := Icc (c - a) (c + a)
-  have hmeas : AEMeasurable fun x ↦ g x * ENNReal.ofReal ((x - c) ^ 2) :=
-    hg.mul (by fun_prop)
+  have ha : 0 ≤ a := (pos_of_mul_pos_right (hma ▸ one_half_pos) hm.le).le
   have hmI : Measurable fun x ↦ ENNReal.ofReal (m * (x - c) ^ 2) := by fun_prop
   -- The integrals of the two sides of the bathtub inequality.
   have hL : ∫⁻ x, (I.indicator (fun x ↦ ENNReal.ofReal (m * (x - c) ^ 2)) x +
@@ -89,12 +88,13 @@ private theorem ofReal_le_lintegral_mul_sq_sub {g : ℝ → ℝ≥0∞} (hg : AE
       lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h1, mul_one,
       lintegral_indicator measurableSet_Icc,
       setLIntegral_congr_fun measurableSet_Icc (fun x _ ↦ ENNReal.ofReal_mul hm.le),
-      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, TauCeti.lintegral_Icc_ofReal_sq_sub c ha,
+      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, TauCeti.lintegral_Icc_ofReal_sub_sq c ha,
       ← ENNReal.ofReal_mul hm.le]
   have hR : ∫⁻ x, (g x * ENNReal.ofReal ((x - c) ^ 2) +
       I.indicator (fun _ ↦ ENNReal.ofReal (a ^ 2 * m)) x) =
         (∫⁻ x, g x * ENNReal.ofReal ((x - c) ^ 2)) + ENNReal.ofReal (a ^ 2) := by
-    rw [lintegral_add_left' hmeas, lintegral_indicator_const measurableSet_Icc, Real.volume_Icc,
+    rw [lintegral_add_right _ (measurable_const.indicator measurableSet_Icc),
+      lintegral_indicator_const measurableSet_Icc, Real.volume_Icc,
       ← ENNReal.ofReal_mul (by positivity),
       show a ^ 2 * m * (c + a - (c - a)) = a ^ 2 by linear_combination (2 * a ^ 2) * hma]
   have hint := lintegral_mono_ae hpt
@@ -103,7 +103,7 @@ private theorem ofReal_le_lintegral_mul_sq_sub {g : ℝ → ℝ≥0∞} (hg : AE
 
 /-- **The bathtub bound.** For a probability density `g` on `ℝ`, the second moment of
 `volume.withDensity g` about any point `c` is at least `(12 (ess sup g)²)⁻¹`. -/
-theorem inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sq_sub {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g)
+theorem inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sub_sq {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g)
     (h1 : ∫⁻ x, g x = 1) (c : ℝ) :
     (12 * essSup g volume ^ 2)⁻¹ ≤ ∫⁻ x, ENNReal.ofReal ((x - c) ^ 2) ∂volume.withDensity g := by
   set M := essSup g volume
@@ -137,15 +137,15 @@ theorem inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sq_sub {g : ℝ → ℝ≥0
           ← ENNReal.ofReal_ofNat 12, ← ENNReal.ofReal_mul (by norm_num),
           ← ENNReal.ofReal_inv_of_pos (by positivity)]
     _ ≤ ∫⁻ x, (g * fun x ↦ ENNReal.ofReal ((x - c) ^ 2)) x :=
-        ofReal_le_lintegral_mul_sq_sub hg h1 hm ha.le hma hpt
+        ofReal_le_lintegral_mul_sub_sq h1 hm hma hpt
 
 /-- **A density bounded by `M` has variance at least `1 / (12 M²)`.** For a probability density
 `g` on `ℝ`, `(12 (ess sup g)²)⁻¹ ≤ Var (volume.withDensity g)`, in `[0, ∞]`. Equality holds for
-uniform densities. -/
+the uniform densities on bounded nondegenerate intervals. -/
 theorem inv_twelve_mul_essSup_sq_le_evariance {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g)
     (h1 : ∫⁻ x, g x = 1) :
     (12 * essSup g volume ^ 2)⁻¹ ≤ evariance id (volume.withDensity g) := by
   rw [evariance_eq_lintegral_ofReal]
-  exact inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sq_sub hg h1 _
+  exact inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sub_sq hg h1 _
 
 end AEMeasurable

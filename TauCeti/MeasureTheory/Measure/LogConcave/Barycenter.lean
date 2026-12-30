@@ -10,8 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Convex.LogConcave
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.Exp.FirstMoment
 import TauCeti.MeasureTheory.Measure.LogConcave
 
 /-!
@@ -56,30 +55,16 @@ namespace TauCeti.LogConcave
 
 variable {g : ℝ → ℝ≥0∞}
 
-/-- A log-concave function on `ℝ` with finite nonzero integral is finite everywhere, by its
-exponential decay. -/
-private theorem ne_top (hg : LogConcave g) (h0 : ∫⁻ x, g x ≠ 0) (htop : ∫⁻ x, g x ≠ ∞) (x : ℝ) :
-    g x ≠ ∞ := by
-  obtain ⟨A, b, -, -, hle⟩ := hg.exists_le_mul_exp_neg_mul_norm (μ := volume) h0 htop
-  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hle x)
-
-/-- Log-concavity of a finite function on `ℝ`, for real values. -/
-private theorem toReal_rpow_mul_toReal_rpow_le (hg : LogConcave g) (hfin : ∀ x, g x ≠ ∞)
-    {x y a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
-    (g x).toReal ^ a * (g y).toReal ^ b ≤ (g (a * x + b * y)).toReal := by
-  have h := ENNReal.toReal_mono (hfin _) (hg.rpow_mul_rpow_le ha hb hab (x := x) (y := y))
-  rwa [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow, smul_eq_mul,
-    smul_eq_mul] at h
-
 /-- Log-concavity along the segment from `s < 0` to `x₁ > 0`, evaluated at `0`. -/
 private theorem toReal_rpow_mul_toReal_rpow_le_zero (hg : LogConcave g) (hfin : ∀ x, g x ≠ ∞)
     {x₁ s : ℝ} (hx₁ : 0 < x₁) (hs : s < 0) :
     (g s).toReal ^ (x₁ / (x₁ - s)) * (g x₁).toReal ^ (-s / (x₁ - s)) ≤ (g 0).toReal := by
   have hxs : 0 < x₁ - s := by linarith
-  have h := toReal_rpow_mul_toReal_rpow_le hg hfin (x := s) (y := x₁) (a := x₁ / (x₁ - s))
+  have h := hg.toReal_rpow_mul_toReal_rpow_le (x := s) (y := x₁) (a := x₁ / (x₁ - s))
     (b := -s / (x₁ - s)) (div_pos hx₁ hxs).le (div_nonneg (by linarith) hxs.le)
-    (by field_simp; ring)
-  rwa [show x₁ / (x₁ - s) * s + -s / (x₁ - s) * x₁ = 0 by field_simp; ring] at h
+    (by field_simp; ring) (hfin _)
+  rwa [smul_eq_mul, smul_eq_mul,
+    show x₁ / (x₁ - s) * s + -s / (x₁ - s) * x₁ = 0 by field_simp; ring] at h
 
 /-- If a log-concave function on `ℝ` with nonzero integral has no larger first moment on the right
 of `0` than on the left, and `g(0) < g(x₁)` for some `x₁ > 0`, then `g(0) ≠ 0`: otherwise `g`
@@ -148,9 +133,10 @@ private theorem ofReal_mul_exp_le_of_mem_Icc (hg : LogConcave g) (hfin : ∀ x, 
   set θ := t / x₁
   have hθ0 : 0 ≤ θ := div_nonneg ht.1 hx₁.le
   have hθ1 : θ ≤ 1 := (div_le_one hx₁).2 ht.2
-  have h := toReal_rpow_mul_toReal_rpow_le hg hfin (x := 0) (y := x₁) (sub_nonneg.2 hθ1) hθ0
-    (by ring)
-  rw [show (1 - θ) * 0 + θ * x₁ = t by simp only [θ]; field_simp; ring] at h
+  have h := hg.toReal_rpow_mul_toReal_rpow_le (x := 0) (y := x₁) (sub_nonneg.2 hθ1) hθ0
+    (by ring) (hfin _)
+  rw [smul_eq_mul, smul_eq_mul,
+    show (1 - θ) * 0 + θ * x₁ = t by simp only [θ]; field_simp; ring] at h
   rw [← ENNReal.ofReal_toReal (hfin t)]
   refine ENNReal.ofReal_le_ofReal (le_trans (le_of_eq ?_) h)
   rw [Real.rpow_def_of_pos hm, Real.rpow_def_of_pos hM, ← Real.exp_add,
@@ -160,53 +146,6 @@ private theorem ofReal_mul_exp_le_of_mem_Icc (hg : LogConcave g) (hfin : ∀ x, 
   simp only [θ]
   field_simp
   ring
-
-/-- A function bounded by `m e^{a s}` on `(-∞, 0]`, with `a > 0`, has first moment at most
-`m / a²` on `(-∞, 0]`. -/
-private theorem lintegral_mul_ofReal_neg_le {f : ℝ → ℝ≥0∞} {m a : ℝ} (hm : 0 ≤ m) (ha : 0 < a)
-    (hf : ∀ s ≤ 0, f s ≤ ENNReal.ofReal (m * Real.exp (a * s))) :
-    ∫⁻ x, f x * ENNReal.ofReal (-x) ≤ ENNReal.ofReal (m * (1 / a ^ 2)) := by
-  calc ∫⁻ x, f x * ENNReal.ofReal (-x)
-      ≤ ∫⁻ x, (Ioi 0).indicator
-          (fun x ↦ ENNReal.ofReal (x * (m * Real.exp (-(a * x))))) (-x) := by
-        refine lintegral_mono fun x ↦ ?_
-        rcases le_or_gt 0 x with hx | hx
-        · simp [ENNReal.ofReal_of_nonpos (neg_nonpos.2 hx)]
-        · rw [indicator_of_mem (show -x ∈ Ioi 0 by simpa using hx),
-            ENNReal.ofReal_mul (neg_nonneg.2 hx.le), mul_comm (ENNReal.ofReal (-x))]
-          refine mul_le_mul_left ?_ _
-          simpa only [mul_neg, neg_neg] using hf x hx.le
-    _ = ∫⁻ x in Ioi 0, ENNReal.ofReal (x * (m * Real.exp (-(a * x)))) := by
-        rw [lintegral_neg_eq_self, lintegral_indicator measurableSet_Ioi]
-    _ = ENNReal.ofReal (m * (1 / a ^ 2)) := by
-        rw [ENNReal.ofReal_mul hm, ← TauCeti.lintegral_Ioi_ofReal_self_mul_exp_neg_mul ha,
-          ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-        refine setLIntegral_congr_fun measurableSet_Ioi fun x _ ↦ ?_
-        rw [← ENNReal.ofReal_mul hm]
-        ring_nf
-
-/-- A function bounded below by `m e^{a t}` on `[0, x₁]` has first moment at least
-`m ((x₁ / a - 1 / a²) e^{a x₁} + 1 / a²)`. -/
-private theorem ofReal_le_lintegral_mul_ofReal {f : ℝ → ℝ≥0∞} {m a x₁ : ℝ} (hm : 0 ≤ m)
-    (ha : a ≠ 0) (hx₁ : 0 ≤ x₁)
-    (hf : ∀ t ∈ Icc 0 x₁, ENNReal.ofReal (m * Real.exp (a * t)) ≤ f t) :
-    ENNReal.ofReal (m * ((x₁ / a - 1 / a ^ 2) * Real.exp (a * x₁) + 1 / a ^ 2)) ≤
-      ∫⁻ x, f x * ENNReal.ofReal x := by
-  calc ENNReal.ofReal (m * ((x₁ / a - 1 / a ^ 2) * Real.exp (a * x₁) + 1 / a ^ 2))
-      = ∫⁻ x in Icc 0 x₁, ENNReal.ofReal (m * Real.exp (a * x)) * ENNReal.ofReal x := by
-        rw [← TauCeti.integral_mul_exp_mul ha, ← intervalIntegral.integral_const_mul,
-          intervalIntegral.integral_of_le hx₁, ← integral_Icc_eq_integral_Ioc,
-          ofReal_integral_eq_lintegral_ofReal]
-        · refine setLIntegral_congr_fun measurableSet_Icc fun x _ ↦ ?_
-          rw [← ENNReal.ofReal_mul (by positivity)]
-          ring_nf
-        · exact (by fun_prop : Continuous fun x ↦ m * (x * Real.exp (a * x))).integrableOn_Icc
-        · exact (ae_restrict_iff' measurableSet_Icc).2
-            (.of_forall fun x hx ↦ by
-              simpa using mul_nonneg hm (mul_nonneg hx.1 (by positivity)))
-    _ ≤ ∫⁻ x in Icc 0 x₁, f x * ENNReal.ofReal x :=
-        setLIntegral_mono' measurableSet_Icc fun x hx ↦ mul_le_mul_left (hf x hx) _
-    _ ≤ ∫⁻ x, f x * ENNReal.ofReal x := setLIntegral_le_lintegral _ _
 
 /-- **The one-dimensional comparison with exponential densities.** Let `g` be a log-concave
 function on `ℝ` with finite nonzero integral, whose mass on the right of `0` has no larger first
@@ -218,7 +157,7 @@ If `L = log (g(x₁) / g(0)) > 0`, log-concavity gives `g(t) ≥ g(0) e^{L t / x
 private theorem le_exp_one_mul_of_pos (hg : LogConcave g) (h0 : ∫⁻ x, g x ≠ 0)
     (htop : ∫⁻ x, g x ≠ ∞) (hE : ∫⁻ x, g x * ENNReal.ofReal x ≤ ∫⁻ x, g x * ENNReal.ofReal (-x))
     {x₁ : ℝ} (hx₁ : 0 < x₁) : g x₁ ≤ ENNReal.ofReal (Real.exp 1) * g 0 := by
-  have hfin := ne_top hg h0 htop
+  have hfin := hg.ne_top h0 htop
   rcases le_or_gt (g x₁) (g 0) with h | hlt
   · exact h.trans (le_mul_of_one_le_left zero_le
       (ENNReal.one_le_ofReal.2 (Real.one_le_exp zero_le_one)))
@@ -231,10 +170,12 @@ private theorem le_exp_one_mul_of_pos (hg : LogConcave g) (h0 : ∫⁻ x, g x �
   have ha : 0 < Real.log ((g x₁).toReal / (g 0).toReal) / x₁ := div_pos hL hx₁
   -- Comparing the two first moments forces `L ≤ 1`.
   have hcmp := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1
-    (((ofReal_le_lintegral_mul_ofReal hm.le ha.ne' hx₁.le fun t ht ↦
-      ofReal_mul_exp_le_of_mem_Icc hg hfin hx₁ hm hM ht).trans hE).trans
-      (lintegral_mul_ofReal_neg_le hm.le ha fun s hs ↦
-        le_ofReal_mul_exp_of_nonpos hg hfin hx₁ hm hM hs))
+    (((ofReal_le_lintegral_mul_ofReal_of_mul_exp_le hx₁.le <|
+      ae_restrict_of_forall_mem measurableSet_Icc fun t ht ↦
+        ofReal_mul_exp_le_of_mem_Icc hg hfin hx₁ hm hM ht).trans hE).trans
+      (lintegral_mul_ofReal_neg_le_of_le_mul_exp ha <|
+        ae_restrict_of_forall_mem measurableSet_Iic fun s hs ↦
+          le_ofReal_mul_exp_of_nonpos hg hfin hx₁ hm hM hs))
   set m := (g 0).toReal
   set M := (g x₁).toReal
   set L := Real.log (M / m)
@@ -243,10 +184,7 @@ private theorem le_exp_one_mul_of_pos (hg : LogConcave g) (h0 : ∫⁻ x, g x �
   rw [hax] at hcmp
   have hL1 : L ≤ 1 := by
     have h2 : (x₁ / a - 1 / a ^ 2) * Real.exp L ≤ 0 := by nlinarith
-    have h3 : x₁ / a ≤ 1 / a ^ 2 := by
-      by_contra hc
-      have := mul_pos (sub_pos.2 (not_le.1 hc)) (Real.exp_pos L)
-      linarith
+    have h3 := sub_nonpos.1 (nonpos_of_mul_nonpos_left h2 (Real.exp_pos L))
     rw [div_le_div_iff₀ ha (by positivity)] at h3
     nlinarith
   have hMm : M ≤ Real.exp 1 * m := by

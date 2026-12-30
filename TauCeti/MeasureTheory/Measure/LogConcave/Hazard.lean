@@ -28,6 +28,10 @@ the total positivity of order two of `(x, y) ↦ g(x - y)`, after writing the ha
 
 * `TauCeti.LogConcave.mul_withDensity_Iic_le`
 * `TauCeti.LogConcave.mul_withDensity_Ioi_le`
+* `TauCeti.LogConcave.mul_setLIntegral_withDensity_Iic_le` and
+  `TauCeti.LogConcave.mul_setLIntegral_withDensity_Ioi_le`: the same bounds integrated over a
+  half-line, `g(x₀) ∫_{s < t} μ (-∞, s] ds ≤ μ (-∞, t] μ (-∞, x₀]` for `t ≤ x₀` and
+  `g(x₀) ∫_{t > s} μ (t, ∞) dt ≤ μ (s, ∞) μ (x₀, ∞)` for `x₀ ≤ s`.
 
 ## References
 
@@ -78,5 +82,36 @@ theorem mul_withDensity_Ioi_le (hg : LogConcave g) {t x₀ : ℝ} (ht : x₀ ≤
   refine setLIntegral_mono' measurableSet_Ioi fun u hu ↦ ?_
   have h := hg.mul_le_mul_add_sub (s := x₀) (u := t) (t := t + u) ht (by linarith [mem_Ioi.1 hu])
   rwa [show x₀ + (t + u) - t = x₀ + u by ring] at h
+
+/-- **The hazard bound on the left, integrated.** For a log-concave `g` on `ℝ` and `t ≤ x₀`,
+`g(x₀) ∫_{s < t} F(s) ds ≤ F(t) F(x₀)`, where `F(s) = μ (-∞, s]` for `μ = g(x) dx`. -/
+theorem mul_setLIntegral_withDensity_Iic_le (hg : LogConcave g) {t x₀ : ℝ} (ht : t ≤ x₀) :
+    g x₀ * ∫⁻ s in Iio t, volume.withDensity g (Iic s) ≤
+      volume.withDensity g (Iic t) * volume.withDensity g (Iic x₀) := by
+  refine (lintegral_const_mul_le _ _).trans ?_
+  calc ∫⁻ s in Iio t, g x₀ * volume.withDensity g (Iic s)
+      ≤ ∫⁻ s in Iio t, g s * volume.withDensity g (Iic x₀) :=
+        setLIntegral_mono' measurableSet_Iio fun s hs ↦
+          hg.mul_withDensity_Iic_le ((mem_Iio.1 hs).le.trans ht)
+    _ = (∫⁻ s in Iio t, g s) * volume.withDensity g (Iic x₀) :=
+        lintegral_mul_const _ hg.measurable
+    _ ≤ volume.withDensity g (Iic t) * volume.withDensity g (Iic x₀) := by
+        rw [← withDensity_apply _ measurableSet_Iio]
+        gcongr
+        exact Iio_subset_Iic_self
+
+/-- **The hazard bound on the right, integrated.** For a log-concave `g` on `ℝ` and `x₀ ≤ s`,
+`g(x₀) ∫_{t > s} G(t) dt ≤ G(s) G(x₀)`, where `G(t) = μ (t, ∞)` for `μ = g(x) dx`. -/
+theorem mul_setLIntegral_withDensity_Ioi_le (hg : LogConcave g) {s x₀ : ℝ} (hs : x₀ ≤ s) :
+    g x₀ * ∫⁻ t in Ioi s, volume.withDensity g (Ioi t) ≤
+      volume.withDensity g (Ioi s) * volume.withDensity g (Ioi x₀) := by
+  refine (lintegral_const_mul_le _ _).trans ?_
+  calc ∫⁻ t in Ioi s, g x₀ * volume.withDensity g (Ioi t)
+      ≤ ∫⁻ t in Ioi s, g t * volume.withDensity g (Ioi x₀) :=
+        setLIntegral_mono' measurableSet_Ioi fun t ht ↦
+          hg.mul_withDensity_Ioi_le (hs.trans (mem_Ioi.1 ht).le)
+    _ = volume.withDensity g (Ioi s) * volume.withDensity g (Ioi x₀) := by
+        rw [lintegral_mul_const _ hg.measurable, withDensity_apply _ measurableSet_Ioi,
+          withDensity_apply _ measurableSet_Ioi]
 
 end TauCeti.LogConcave

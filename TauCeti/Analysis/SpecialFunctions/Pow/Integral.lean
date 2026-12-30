@@ -94,7 +94,7 @@ leaving the Sobolev space.
 * `TauCeti.lintegral_ofReal_sub_pow_Ioo`:
   `∫⁻ t in (a, b), (b - t) ^ k = (b - a) ^ (k + 1) / (k + 1)` for a natural number `k` and `a ≤ b`.
 * `TauCeti.lintegral_Ici_ofReal_sub`: `∫⁻ s in [x, ∞), (y - s)⁺ = ((y - x)⁺)² / 2`.
-* `TauCeti.lintegral_Icc_ofReal_sq_sub`: `∫⁻ x in [c - a, c + a], (x - c) ^ 2 = 2 a ^ 3 / 3`.
+* `TauCeti.lintegral_Icc_ofReal_sub_sq`: `∫⁻ x in [c - a, c + a], (x - c) ^ 2 = 2 a ^ 3 / 3`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi`: `∫⁻ t in (0, ∞), t ^ s = ∞`, for every `s`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`: `∫⁻ t in (c, ∞), t ^ s = -c ^ (s + 1) / (s + 1)` for
   `s < -1` and `0 < c`.
@@ -232,7 +232,7 @@ theorem lintegral_Ici_ofReal_sub (x y : ℝ) :
   simpa [one_add_one_eq_two] using lintegral_ofReal_sub_pow_Ioo 1 hxy.le
 
 /-- The integral of `(x - c) ^ 2` over `[c - a, c + a]` is `2 a ^ 3 / 3`. -/
-theorem lintegral_Icc_ofReal_sq_sub (c : ℝ) {a : ℝ} (ha : 0 ≤ a) :
+theorem lintegral_Icc_ofReal_sub_sq (c : ℝ) {a : ℝ} (ha : 0 ≤ a) :
     ∫⁻ x in Icc (c - a) (c + a), ENNReal.ofReal ((x - c) ^ 2) = ENNReal.ofReal (2 * a ^ 3 / 3) := by
   rw [← ofReal_integral_eq_lintegral_ofReal
       ((by fun_prop : Continuous fun x : ℝ ↦ (x - c) ^ 2).integrableOn_Icc)

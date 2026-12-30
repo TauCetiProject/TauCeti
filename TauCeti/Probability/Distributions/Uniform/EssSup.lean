@@ -31,17 +31,17 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The essential supremum of the uniform density on a set `s` with `μ s ≠ 0` is `(μ s)⁻¹`. -/
+/-- The essential supremum of the uniform density on a set `s` with `μ s ≠ 0` is `(μ s)⁻¹`.
+The set `s` need not be measurable. -/
 @[simp]
 theorem essSup_uniformPDF {α : Type*} [MeasurableSpace α] {s : Set α} {μ : Measure α}
-    (hs : NullMeasurableSet s μ) (hμs : μ s ≠ 0) :
-    essSup (fun x ↦ pdf.uniformPDF s x μ) μ = (μ s)⁻¹ := by
-  have hconst : (μ s)⁻¹ • (1 : α → ℝ≥0∞) = fun _ ↦ (μ s)⁻¹ := by
-    ext
-    simp
-  simp only [pdf.uniformPDF]
-  rw [ENNReal.essSup_indicator_eq_essSup_restrict hs, hconst,
-    essSup_const _ (by simpa [Measure.restrict_eq_zero] using hμs)]
+    (hμs : μ s ≠ 0) : essSup (fun x ↦ pdf.uniformPDF s x μ) μ = (μ s)⁻¹ := by
+  refine le_antisymm (essSup_le_of_ae_le _ (.of_forall fun x ↦ ?_)) ?_
+  · simp only [pdf.uniformPDF_ite]
+    split_ifs <;> simp
+  · obtain ⟨x, hxs, hx⟩ := ((frequently_ae_mem_iff.2 hμs).and_eventually
+      (ENNReal.ae_le_essSup fun x ↦ pdf.uniformPDF s x μ)).exists
+    rwa [pdf.uniformPDF_ite, ite_eq_left hxs] at hx
 
 /-- **The uniform density attains the lower bound:** for the uniform density on `(a, b]`,
 `(ess sup g)² Var (g(x) dx) = (b - a)⁻² (b - a)² / 12 = 1 / 12`. -/
@@ -50,7 +50,7 @@ theorem essSup_uniformPDF_sq_mul_variance {a b : ℝ} (hab : a < b) :
       variance id (volume.withDensity fun x ↦ pdf.uniformPDF (Ioc a b) x volume) = 1 / 12 := by
   rw [← TauCeti.Probability.uniformMeasure_eq_withDensity,
     TauCeti.Probability.variance_id_uniformMeasure hab.le,
-    essSup_uniformPDF measurableSet_Ioc.nullMeasurableSet (by simp [hab]), Real.volume_Ioc,
+    essSup_uniformPDF (by simp [hab]), Real.volume_Ioc,
     ENNReal.toReal_inv, ENNReal.toReal_ofReal (sub_pos.2 hab).le]
   have : b - a ≠ 0 := (sub_pos.2 hab).ne'
   field_simp

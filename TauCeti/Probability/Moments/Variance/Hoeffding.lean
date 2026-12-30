@@ -7,8 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.PositivePart
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -28,8 +27,8 @@ function, so that pointwise bounds on `F` and `1 - F` in terms of a density turn
 variance. It is the route to the bound `(sup g)² Var ≤ 1` for log-concave densities `g` on `ℝ`.
 
 The proof writes `Var μ = (1/2) ∫∫ (x - y)² dμ(x) dμ(y)` and, for `x < y`,
-`(y - x)² / 2 = ∫∫_{x ≤ s < t < y} ds dt` (`TauCeti.lintegral_Ici_ofReal_sub`), then exchanges the
-order of integration; the inner tail integral is
+`(y - x)² / 2 = ∫∫_{x ≤ s < t < y} ds dt`, then exchanges the order of integration
+(`MeasureTheory.Measure.lintegral_lintegral_ofReal_max_sub_sq_div_two`); the inner tail integral is
 `MeasureTheory.Measure.lintegral_Ioi_measure_Ioi`.
 
 ## Main results
@@ -44,37 +43,8 @@ order of integration; the inner tail integral is
 
 public section
 
-open Function MeasureTheory ProbabilityTheory Set
+open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
-
-/-- `∫∫ ((y - x)⁺)² / 2 dμ(y) dμ(x) = ∫ μ (-∞, s] ∫ (y - s)⁺ dμ(y) ds`. -/
-private theorem lintegral_lintegral_ofReal_max_sq (μ : Measure ℝ) [SFinite μ] :
-    ∫⁻ x, ∫⁻ y, ENNReal.ofReal (max (y - x) 0 ^ 2 / 2) ∂μ ∂μ =
-      ∫⁻ s, μ (Iic s) * ∫⁻ y, ENNReal.ofReal (y - s) ∂μ := by
-  set φ : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ y, ENNReal.ofReal (y - s) ∂μ
-  set B : Set (ℝ × ℝ) := {p | p.1 ≤ p.2}
-  have hφ : Measurable φ :=
-    Measurable.lintegral_prod_right' (f := fun p : ℝ × ℝ ↦ ENNReal.ofReal (p.2 - p.1))
-      (by fun_prop)
-  have hB : Measurable (uncurry fun x s : ℝ ↦ B.indicator (fun p ↦ φ p.2) (x, s)) :=
-    (hφ.comp measurable_snd).indicator (measurableSet_le measurable_fst measurable_snd)
-  calc ∫⁻ x, ∫⁻ y, ENNReal.ofReal (max (y - x) 0 ^ 2 / 2) ∂μ ∂μ
-      = ∫⁻ x, ∫⁻ y, (∫⁻ s in Ici x, ENNReal.ofReal (y - s)) ∂μ ∂μ := by
-        simp_rw [TauCeti.lintegral_Ici_ofReal_sub]
-    _ = ∫⁻ x, (∫⁻ s in Ici x, φ s) ∂μ := by
-        refine lintegral_congr fun x ↦ lintegral_lintegral_swap (μ := μ)
-          (ν := volume.restrict (Ici x)) ?_
-        exact (by fun_prop : Measurable fun p : ℝ × ℝ ↦ ENNReal.ofReal (p.1 - p.2)).aemeasurable
-    _ = ∫⁻ x, (∫⁻ s, B.indicator (fun p ↦ φ p.2) (x, s)) ∂μ := by
-        refine lintegral_congr fun x ↦ ?_
-        rw [← lintegral_indicator measurableSet_Ici]
-        exact lintegral_congr fun s ↦ by simp [B, indicator_apply]
-    _ = ∫⁻ s, ∫⁻ x, B.indicator (fun p ↦ φ p.2) (x, s) ∂μ :=
-        lintegral_lintegral_swap (μ := μ) (ν := volume) hB.aemeasurable
-    _ = ∫⁻ s, μ (Iic s) * φ s := by
-        refine lintegral_congr fun s ↦ ?_
-        rw [mul_comm, ← lintegral_indicator_const measurableSet_Iic]
-        exact lintegral_congr fun x ↦ by simp [B, indicator_apply]
 
 namespace MeasureTheory.MemLp
 
@@ -116,7 +86,7 @@ theorem evariance_id_eq_two_mul_lintegral {μ : Measure ℝ} [IsProbabilityMeasu
   -- Each half is computed by Fubini.
   have hhalf : ∫⁻ z, φ z ∂μ.prod μ = ∫⁻ s, μ (Iic s) * ∫⁻ t in Ioi s, μ (Ioi t) := by
     rw [lintegral_prod _ hφ.aemeasurable]
-    refine (lintegral_lintegral_ofReal_max_sq μ).trans ?_
+    refine (μ.lintegral_lintegral_ofReal_max_sub_sq_div_two μ).trans ?_
     simp_rw [Measure.lintegral_Ioi_measure_Ioi]
   rw [hsym, hhalf] at hprod
   exact ((ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top).1 hprod).symm
