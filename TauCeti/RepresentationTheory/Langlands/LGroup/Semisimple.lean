@@ -49,8 +49,8 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
 ## Main results
 
 * `TauCeti.Langlands.LGroup.isSemisimple_iff_twistedNorm`: the criterion by twisted norms.
-* `TauCeti.Langlands.LGroup.isSemisimple_map_iff_twistedNorm`: the same criterion for the image under
-  a homomorphism of L-groups.
+* `TauCeti.Langlands.LGroup.isSemisimple_map_iff_twistedNorm`: the criterion for the image
+  under a homomorphism of L-groups.
 * `TauCeti.Langlands.LGroup.isSemisimplePoint_toFiniteForm_iff`: semisimplicity can be tested in any
   finite form in which the image of `w` has order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.isSemisimple_conj_iff`: invariance under conjugation.
