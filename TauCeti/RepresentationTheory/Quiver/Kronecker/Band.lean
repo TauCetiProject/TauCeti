@@ -210,7 +210,7 @@ section Morphisms
 open scoped ModuleCat.Algebra
 
 /-- A morphism between Kronecker bands has the same component at both vertices. -/
-theorem kroneckerBand_app_tgt
+theorem _root_.CategoryTheory.NatTrans.kroneckerBand_app_tgt
     (f : (kroneckerBandFunctor R).obj V ⟶ (kroneckerBandFunctor R).obj W) :
     f.app tgt = f.app src := by
   have h := f.naturality (arrowPath (1 : Fin 2))
@@ -228,7 +228,7 @@ instance : (kroneckerBandFunctor.{u, v} R).Full where
       have h : (f.app tgt).hom ((((kroneckerBandFunctor R).obj V).map (arrowPath 0)).hom x) =
           (((kroneckerBandFunctor R).obj W).map (arrowPath 0)).hom ((f.app src).hom x) :=
         NatTrans.naturality_apply f (arrowPath (0 : Fin 2)) x
-      rw [kroneckerBand_app_tgt, ModuleCat.kroneckerBandFunctor_obj_map_arrowPath_apply] at h
+      rw [f.kroneckerBand_app_tgt, ModuleCat.kroneckerBandFunctor_obj_map_arrowPath_apply] at h
       exact h.trans (W.kroneckerBandFunctor_obj_map_arrowPath_apply 0 _)
     let p : V →ₗ[R[T;T⁻¹]] W :=
       { toAddHom := g.toAddHom
@@ -237,12 +237,12 @@ instance : (kroneckerBandFunctor.{u, v} R).Full where
     refine ⟨ModuleCat.ofHom p, kroneckerRep_hom_ext ?_ ?_⟩
     · rw [ModuleCat.Hom.kroneckerBandFunctor_map_app_src]
       rfl
-    · rw [ModuleCat.Hom.kroneckerBandFunctor_map_app_tgt, kroneckerBand_app_tgt]
+    · rw [ModuleCat.Hom.kroneckerBandFunctor_map_app_tgt, f.kroneckerBand_app_tgt]
       rfl
 
 /-- The inverse on morphisms reads the source component. -/
 @[simp]
-theorem kroneckerBandFunctor_preimage_apply
+theorem _root_.CategoryTheory.NatTrans.kroneckerBandFunctor_preimage_apply
     (f : (kroneckerBandFunctor R).obj V ⟶ (kroneckerBandFunctor R).obj W) (x : V) :
     ((kroneckerBandFunctor R).preimage f).hom x = (f.app src).hom x := by
   rw [← ModuleCat.Hom.kroneckerBandFunctor_map_app_src_apply, Functor.map_preimage]
@@ -251,14 +251,14 @@ instance : (kroneckerBandFunctor.{u, v} R).Additive where
   map_add := by
     intros
     apply kroneckerRep_hom_ext <;>
-      simp only [kroneckerBand_app_tgt, NatTrans.app_add,
+      simp only [NatTrans.kroneckerBand_app_tgt, NatTrans.app_add,
         ModuleCat.Hom.kroneckerBandFunctor_map_app_src, ModuleCat.hom_add,
         LinearMap.restrictScalars_add] <;> exact ModuleCat.ofHom_add _ _
 
 instance : (kroneckerBandFunctor.{u, v} R).Linear R where
   map_smul f r := by
     apply kroneckerRep_hom_ext <;>
-      simp only [kroneckerBand_app_tgt, NatTrans.app_smul,
+      simp only [NatTrans.kroneckerBand_app_tgt, NatTrans.app_smul,
         ModuleCat.Hom.kroneckerBandFunctor_map_app_src, ModuleCat.hom_smul,
         LinearMap.restrictScalars_smul] <;>
       exact ModuleCat.hom_ext
