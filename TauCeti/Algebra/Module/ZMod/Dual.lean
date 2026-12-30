@@ -9,12 +9,12 @@ public import Mathlib.Algebra.Module.ZMod
 
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.LinearAlgebra.FreeModule.ModN
 import TauCeti.Algebra.Group.Torsion
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Module.ZMod.Extend
 import TauCeti.Algebra.Module.ZMod.Injective
 import TauCeti.Data.ZMod.MonoidHomEquiv
+import TauCeti.LinearAlgebra.FreeModule.ModN
 import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
@@ -40,8 +40,11 @@ The case `n = p` prime is the linear algebra of the `𝔽_p`-vector space `M`.
 * `TauCeti.natCard_addMonoidHom_zmod`: `Nat.card (M →+ ZMod n) = Nat.card M` for `M` killed
   by `n`, and `AddEquiv.natCard_addMonoidHom_zmod`: the same count for the homomorphisms
   into any additive group `N ≃+ ZMod n`; `AddEquiv.natCard_linearMap_zmod`: the same count for the
-  `ℤ/n`-linear maps of a `ℤ/n`-module. Without the exponent hypothesis, a finite `M` has at most
-  as many (`TauCeti.natCard_addMonoidHom_zmod_le`).
+  `ℤ/n`-linear maps of a `ℤ/n`-module.
+* `TauCeti.natCard_addMonoidHom_zmod_dvd`: for every `n`, the number of homomorphisms into
+  `ZMod n` divides `Nat.card M`, without an exponent or finiteness hypothesis. This gives the
+  upper bound for finite `M` (`TauCeti.natCard_addMonoidHom_zmod_le`) and the relative-index
+  divisibility for annihilators in cyclic-valued pairings.
 * `TauCeti.exists_addMonoidHom_zmod_apply_ne_zero`: for `a ≠ 0` in `M` killed by `n`, some
   `f : M →+ ZMod n` has `f a ≠ 0`; `TauCeti.exists_distribMulActionHom_apply_ne_zero`: the same
   separation for equivariant maps to any `N ≃+ ZMod n` when a monoid acts trivially on `M` and
@@ -115,20 +118,32 @@ instance finite_addMonoidHom_zmod {m : ℕ} [Finite M] : Finite (M →+ ZMod m) 
     exact .of_injective _ DFunLike.coe_injective
 
 omit [NeZero n] in
-/-- A finite additive commutative group has at most as many additive homomorphisms to `ZMod n` as
-elements, for every `n`, including `n = 0`. -/
-theorem natCard_addMonoidHom_zmod_le [Finite M] : Nat.card (M →+ ZMod n) ≤ Nat.card M := by
-  -- For `n = 0` the only homomorphism is `0`; for `n ≠ 0` they factor through `M ⧸ nM`, which is
-  -- killed by `n` (Mathlib's `ModN`).
+/-- The order of the group of homomorphisms to `ZMod n` divides the order of the source.
+Both orders are taken as `Nat.card`, which is zero for an infinite group. -/
+theorem natCard_addMonoidHom_zmod_dvd :
+    Nat.card (M →+ ZMod n) ∣ Nat.card M := by
   rcases eq_or_ne n 0 with rfl | hn
-  · exact (Finite.card_le_one_iff_subsingleton.mpr inferInstance).trans Nat.card_pos
+  · rcases finite_or_infinite M with _ | _
+    · let : Unique (M →+ ZMod 0) := uniqueOfSubsingleton 0
+      rw [Nat.card_unique]
+      exact one_dvd _
+    · rw [Nat.card_eq_zero_of_infinite (α := M)]
+      exact dvd_zero _
   have : NeZero n := ⟨hn⟩
+  -- Every character factors uniquely through the quotient killed by `n`.
   calc Nat.card (M →+ ZMod n)
       = Nat.card (ModN M n →+ ZMod n) :=
         Nat.card_congr ((Equiv.subtypeUnivEquiv fun f m ↦
           ZModModule.char_nsmul_eq_zero n (f m)).symm.trans ModN.liftEquiv.symm)
     _ = Nat.card (ModN M n) := natCard_addMonoidHom_zmod (ZModModule.char_nsmul_eq_zero n)
-    _ ≤ Nat.card M := Nat.card_le_card_of_surjective _ (Submodule.mkQ_surjective _)
+    _ ∣ Nat.card M := AddSubgroup.card_dvd_of_surjective (f := ModN.mkQ n)
+      (ModN.mkQ_surjective n)
+
+omit [NeZero n] in
+/-- A finite additive commutative group has at most as many additive homomorphisms to `ZMod n` as
+elements, for every `n`, including `n = 0`. -/
+theorem natCard_addMonoidHom_zmod_le [Finite M] : Nat.card (M →+ ZMod n) ≤ Nat.card M :=
+  Nat.le_of_dvd Nat.card_pos natCard_addMonoidHom_zmod_dvd
 
 /-- For `e : N ≃+ ZMod n` with `n ≠ 0` and a monoid `G` acting trivially on `N` and on an
 additive commutative group `M` killed by `n`, the equivariant maps `M → N` detect every nonzero
