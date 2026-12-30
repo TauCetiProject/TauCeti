@@ -47,6 +47,8 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
 * `TauCeti.HaarMeasureWithValues.integratedAction_ofMeasureRCLike_apply`: on a smooth
   real or complex Banach representation of a Hausdorff topological group, the integrated action
   for a left-invariant Borel measure finite on compact sets is given by the Bochner integral.
+* `TauCeti.HaarMeasureWithValues.integratedAction_congr`: `f · v` depends only on the orbit map
+  `g ↦ ρ(g) v` on the support of `f`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_trivial`: on a trivial representation,
   `f · v = (∫ f dμ) • v`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_convolution`:
@@ -122,6 +124,19 @@ theorem integratedAction_apply (f : compactlySupported A G A) (v : V) :
     integratedAction μ ρ f v = μ.integral (ρ.orbitIntegrand f v) :=
   (rfl)
 
+variable {ρ} in
+/-- The vector `f · v` depends only on the orbit map `g ↦ ρ(g) v` on the support of `f`: if
+`ρ(g) v = σ(g) w` for every `g` with `f(g) ≠ 0`, then `f · v` for `ρ` is `f · w` for `σ`. -/
+theorem integratedAction_congr {σ : Representation A G V} [σ.IsSmooth]
+    {f : compactlySupported A G A} {v w : V} (h : ∀ g ∈ support f.val, ρ g v = σ g w) :
+    integratedAction μ ρ f v = integratedAction μ σ f w := by
+  rw [integratedAction_apply, integratedAction_apply]
+  congr 1
+  ext g
+  by_cases hg : f.val g = 0
+  · simp [hg]
+  · simp [h g hg]
+
 /-- On a trivial representation, `f · v = (∫ f dμ) • v`. -/
 @[simp]
 theorem integratedAction_trivial (f : compactlySupported A G A) (v : V) :
@@ -188,14 +203,11 @@ theorem integratedAction_compactOpenIndicator (K : CompactOpens G) (a : A) {v : 
     (hv : ∀ g ∈ K, ρ g v = v) :
     integratedAction μ ρ ⟨compactOpenIndicator K a, compactOpenIndicator_mem_compactlySupported K a⟩
       v = μ K • a • v := by
-  classical
-  rw [integratedAction_apply, ← μ.integral_compactOpenIndicator]
-  congr 1
-  ext g
-  simp only [orbitIntegrand_apply, coe_compactOpenIndicator]
-  by_cases hg : g ∈ K
-  · simp [Set.indicator_of_mem (SetLike.mem_coe.2 hg), hv g hg]
-  · simp [Set.indicator_of_notMem (mt SetLike.mem_coe.1 hg)]
+  rw [integratedAction_congr μ (σ := trivial A G V) (w := v), integratedAction_trivial,
+    μ.integral_compactOpenIndicator, smul_assoc]
+  intro g hg
+  rw [coe_compactOpenIndicator] at hg
+  simpa using hv g (Set.support_indicator_subset hg)
 
 end Action
 
