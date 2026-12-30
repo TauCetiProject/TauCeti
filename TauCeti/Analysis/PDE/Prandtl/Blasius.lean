@@ -308,7 +308,7 @@ theorem blasiusProfile_momentum_defect_eq (hU : 0 ≤ Uinf) (hν : 0 < ν) {z : 
 
 /-- The similarity field of a function of class `C^(n+1)` on `(0, ∞)` is of class `C^n` on
 `{x > -x₀, y > 0}`. For `U∞ / ν ≤ 0` the field is constant. -/
-theorem contDiffOn_blasiusProfile {n : WithTop ℕ∞} (hf : ContDiffOn ℝ (n + 1) f (Ioi 0)) :
+theorem _root_.ContDiffOn.blasiusProfile {n : WithTop ℕ∞} (hf : ContDiffOn ℝ (n + 1) f (Ioi 0)) :
     ContDiffOn ℝ n (blasiusProfile Uinf ν x₀ f) {z | -x₀ < z.1 ∧ 0 < z.2} := by
   have hs (z : ℝ × ℝ) (hz : z ∈ {z : ℝ × ℝ | -x₀ < z.1 ∧ 0 < z.2}) : 0 < z.1 + x₀ :=
     neg_lt_iff_pos_add.1 hz.1
@@ -357,7 +357,7 @@ theorem isStationaryPrandtlSolution_blasiusProfile_iff (hU : 0 < Uinf) (hν : 0 
     have hD : IsOpen {z : ℝ × ℝ | -x₀ < z.1 ∧ 0 < z.2} :=
       (isOpen_lt continuous_const continuous_fst).inter (isOpen_lt continuous_const continuous_snd)
     have hw : ContDiffOn ℝ 2 (blasiusProfile Uinf ν x₀ f) {z | -x₀ < z.1 ∧ 0 < z.2} :=
-      contDiffOn_blasiusProfile (hf.of_le (by norm_num))
+      ContDiffOn.blasiusProfile (hf.of_le (by norm_num))
     -- `∂_yU` is jointly of class `C¹`.
     have hUy {z : ℝ × ℝ} (hz : z ∈ {z : ℝ × ℝ | -x₀ < z.1 ∧ 0 < z.2}) : ContDiffAt ℝ 1
         (fun z : ℝ × ℝ ↦ deriv (fun y ↦ (blasiusProfile Uinf ν x₀ f (z.1, y)).1) z.2) z :=
