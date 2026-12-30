@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 
@@ -51,6 +52,8 @@ algebra.
 * `TauCeti.GeneralLinear.map_comul_map_genericMatrix` and
   `TauCeti.GeneralLinear.map_counit_map_genericMatrix`: the image of the generic matrix under a
   morphism of commutative bialgebras is multiplicative.
+* `TauCeti.GeneralLinear.coordinateBialgHomOfGroupLike`: the coordinate morphism of a group-like
+  element, that is, a character as a homomorphism to `GL₁`.
 
 ## References
 
@@ -178,5 +181,44 @@ theorem coordinateBialgHomOfMultiplicative_map_genericMatrix
   rw [coordinateBialgHomOfMultiplicative_X, Matrix.map_apply, genericMatrix_apply]
 
 end CoordinateMorphism
+
+/-! ### Characters as morphisms to `GL₁`
+
+A multiplicative matrix of size one is a group-like element, so a character of an affine group
+scheme is a homomorphism to `GL₁`. -/
+
+section GroupLike
+
+variable [CommRing R] {S : Type v} [CommRing S] [HopfAlgebra R S]
+
+/-- **The homomorphism to `GL₁` of a character**: the morphism of commutative Hopf algebras out of
+the coordinate algebra of `GL₁` sending the generic entry to the group-like element `g`. -/
+noncomputable def coordinateBialgHomOfGroupLike (g : _root_.GroupLike R S) :
+    coordinateHopfAlgebra R 1 →ₐc[R] S :=
+  coordinateBialgHomOfMultiplicative R 1 (Matrix.of fun _ _ ↦ (g : S))
+    (by ext i j; simp [Matrix.mul_apply])
+    (by ext i j; obtain rfl := Subsingleton.elim i j; simp)
+
+/-- The morphism of a group-like element `g` carries the generic matrix of size one to `(g)`. -/
+@[simp]
+theorem map_genericMatrix_coordinateBialgHomOfGroupLike (g : _root_.GroupLike R S) :
+    (genericMatrix R 1).map (coordinateBialgHomOfGroupLike R g) = Matrix.of fun _ _ ↦ (g : S) :=
+  map_genericMatrix_coordinateBialgHomOfMultiplicative ..
+
+/-- **The homomorphism to `GL₁` of a character on points**: the image of a point `x` is the
+invertible matrix of size one whose determinant is the value of the character at `x`. -/
+theorem det_pointsMulEquiv_mapDomain_coordinateBialgHomOfGroupLike {A : Type*} [CommRing A]
+    [Algebra R A] (g : _root_.GroupLike R S) (x : WithConv (S →ₐ[R] A)) :
+    Matrix.GeneralLinearGroup.det
+        (pointsMulEquiv 1 (BialgHom.mapDomain (coordinateBialgHomOfGroupLike R g) x)) =
+      g.characterValue A x := by
+  have h := congrFun₂ (map_genericMatrix_coordinateBialgHomOfGroupLike R g) 0 0
+  rw [Matrix.map_apply, genericMatrix_apply] at h
+  ext
+  rw [Matrix.GeneralLinearGroup.val_det_apply, Matrix.det_fin_one, pointsMulEquiv_apply,
+    pointToGeneralLinear_apply]
+  simp [h]
+
+end GroupLike
 
 end TauCeti.GeneralLinear

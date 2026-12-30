@@ -55,15 +55,11 @@ theorem splitHeckeOperator_apply_of_le (hϖ : Irreducible ϖ)
     (hv : v ∈ ρ.splitSphericalVectors w hw) :
     ρ.splitHeckeOperator w hw j v =
       ρ (ofSplitPlace E (Fin n) w hw (GeneralLinearGroup.scalar (Fin n) π)) v := by
-  -- inversion at `j = 0` gives `v = ρ(η_n)⁻¹ (T_{w,n} v)`
-  have h := doubleCosetOperator_inv_minusculeDiag_apply (ρ.comp (ofSplitPlace E (Fin n) w hw)) π 0
-    ((mem_splitSphericalVectors_iff_mem_weightSpace hw).mp hv)
-  rw [Nat.sub_zero, ← splitHeckeOperator_eq hw ρ hϖ hπ n, minusculeDiag_zero, inv_one,
-    ← minusculeDiag_zero π n, ← splitHeckeOperator_eq hw ρ hϖ hπ 0,
-    splitHeckeOperator_zero_apply hw hv] at h
-  rw [splitHeckeOperator_of_le hw ρ hj, ← minusculeDiag_of_le π (le_refl n)]
-  conv_rhs => rw [h]
-  rw [MonoidHom.comp_apply, map_inv, self_inv_apply]
+  rw [splitHeckeOperator_of_le hw ρ hj, splitHeckeOperator_eq hw ρ hϖ hπ n,
+    doubleCosetOperator_apply_of_mem_normalizer
+      (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n))
+      ((mem_splitSphericalVectors_iff_mem_weightSpace hw).mp hv),
+    minusculeDiag_of_le π le_rfl, MonoidHom.comp_apply]
 
 section Polynomial
 
