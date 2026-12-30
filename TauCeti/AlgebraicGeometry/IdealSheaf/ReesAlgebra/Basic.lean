@@ -299,7 +299,7 @@ theorem reesAlgebraHomOfLE_refl :
   exact (I ^ n).sheafHomOfLE_refl
 
 /-- Graded Rees comparisons compose in the direction of the ideal inclusions. -/
-@[simp, reassoc]
+@[simp, reassoc (attr := simp)]
 theorem reesAlgebraHomOfLE_comp (h' : J ≤ K) :
     reesAlgebraHomOfLE h ≫ reesAlgebraHomOfLE h' = reesAlgebraHomOfLE (h.trans h') := by
   symm

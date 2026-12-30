@@ -109,7 +109,7 @@ theorem reesModuleSheafι_def :
   (rfl)
 
 /-- The canonical factorization through the Rees sheaf recovers the comparison. -/
-@[simp, reassoc]
+@[simp, reassoc (attr := simp)]
 theorem factorThruImage_reesModuleSheafι :
     factorThruImage (I.reesModuleComparison M) ≫ eqToHom (I.reesModuleSheaf_def M).symm ≫
       I.reesModuleSheafι M = I.reesModuleComparison M := by

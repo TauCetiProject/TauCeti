@@ -50,7 +50,7 @@ theorem reesSpecMapOfLE_refl : reesSpecMapOfLE (le_rfl : I ≤ I) = 𝟙 _ := by
   simp
 
 /-- Affine Rees scheme comparisons compose in the reverse direction of the ideal inclusions. -/
-@[simp, reassoc]
+@[simp, reassoc (attr := simp)]
 theorem reesSpecMapOfLE_comp {K : X.IdealSheafData} (h' : J ≤ K) :
     reesSpecMapOfLE h' ≫ reesSpecMapOfLE h = reesSpecMapOfLE (h.trans h') := by
   rw [reesSpecMapOfLE_def (h.trans h'), ← reesAlgebraHomOfLE_comp h h']
