@@ -1,0 +1,81 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.SpanRank
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.LocalRing.Defs
+import Mathlib.Algebra.Module.SpanRankOperations
+import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.RingTheory.Ideal.TensorProduct
+import TauCeti.RingTheory.Spectrum.Prime.FiberDimension
+
+/-!
+# Minimal numbers of generators along faithfully flat extensions of local rings
+
+Let `R` be a local ring and `S` a faithfully flat `R`-algebra, for instance a flat local
+homomorphism `R → S` of local rings. Then an `R`-module `M` and its base change `S ⊗[R] M` have the
+same minimal number of generators (`Submodule.spanFinrank`), and so do an ideal `I` of `R` and its
+extension `I S`, which is `S ⊗[R] I` by flatness (`Ideal.liftBaseChange_idealMap_bijective`).
+
+When `M` is finitely generated, images of generators of `M` generate `S ⊗[R] M`. Conversely, let `K`
+be the residue field of `S` at a maximal ideal containing `𝔪_R S`, which is a proper ideal by
+faithful flatness. By Nakayama's lemma (`Module.spanFinrank_top_eq_finrank_tensorProduct`), the
+minimal number of generators of `M` is the dimension of `K ⊗[R] M = K ⊗[S] (S ⊗[R] M)`, which is at
+most the minimal number of generators of `S ⊗[R] M`. When `M` is not finitely generated, neither is
+`S ⊗[R] M`, so both `spanFinrank` values are `0`.
+
+## Main results
+
+* `Module.spanFinrank_top_tensorProduct_of_faithfullyFlat`: a module over a local ring `R` and its
+  base change to a faithfully flat `R`-algebra have the same minimal number of generators.
+* `Ideal.spanFinrank_map_eq_of_faithfullyFlat`: an ideal of a local ring `R` and its extension to a
+  faithfully flat `R`-algebra have the same minimal number of generators.
+-/
+
+public section
+
+open IsLocalRing TensorProduct
+
+variable {R : Type*} (S : Type*) [CommRing R] [CommRing S] [Algebra R S] [IsLocalRing R]
+  [Module.FaithfullyFlat R S]
+
+/-- A module `M` over a local ring `R` and its base change to a faithfully flat `R`-algebra `S` have
+the same minimal number of generators. -/
+theorem Module.spanFinrank_top_tensorProduct_of_faithfullyFlat (M : Type*) [AddCommMonoid M]
+    [Module R M] :
+    (⊤ : Submodule S (S ⊗[R] M)).spanFinrank = (⊤ : Submodule R M).spanFinrank := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  by_cases hM : Module.Finite R M
+  · refine le_antisymm ?_ ?_
+    · rw [← Submodule.baseChange_top]
+      exact Module.Finite.fg_top.spanFinrank_baseChange_le
+    -- Compare the fibres at the residue field of a maximal ideal of `S` containing `𝔪_R S`.
+    have hne : (maximalIdeal R).map (algebraMap R S) ≠ ⊤ := fun h ↦
+      (maximalIdeal.isMaximal R).ne_top <| by
+        rw [← Ideal.comap_map_eq_self_of_faithfullyFlat (B := S) (maximalIdeal R), h,
+          Ideal.comap_top]
+    obtain ⟨n, _, hn⟩ := Ideal.exists_le_maximal _ hne
+    let : Field (S ⧸ n) := Ideal.Quotient.field n
+    have : IsLocalHom (algebraMap R (S ⧸ n)) := ⟨fun r hr ↦ by_contra fun h ↦ hr.ne_zero <|
+      Ideal.Quotient.eq_zero_iff_mem.2 (hn (Ideal.mem_map_of_mem _ ((mem_maximalIdeal r).2 h)))⟩
+    rw [Module.spanFinrank_top_eq_finrank_tensorProduct M (S ⧸ n),
+      ← (AlgebraTensorModule.cancelBaseChange R S (S ⧸ n) (S ⧸ n) M).finrank_eq,
+      Module.finrank_eq_spanFinrank_of_free, ← Submodule.baseChange_top]
+    exact Module.Finite.fg_top.spanFinrank_baseChange_le
+  · have hS : ¬ Module.Finite S (S ⊗[R] M) := fun _ ↦
+      hM (.of_finite_tensorProduct_of_faithfullyFlat S)
+    rw [Submodule.spanFinrank_of_not_fg fun h ↦ hM ⟨h⟩,
+      Submodule.spanFinrank_of_not_fg fun h ↦ hS ⟨h⟩]
+
+/-- An ideal of a local ring `R` and its extension to a faithfully flat `R`-algebra `S` have the
+same minimal number of generators. -/
+theorem Ideal.spanFinrank_map_eq_of_faithfullyFlat (I : Ideal R) :
+    (I.map (algebraMap R S)).spanFinrank = I.spanFinrank := by
+  let e := LinearEquiv.ofBijective _ (I.liftBaseChange_idealMap_bijective S)
+  rw [← Submodule.spanFinrank_top I, ← Module.spanFinrank_top_tensorProduct_of_faithfullyFlat S I,
+    ← Submodule.spanFinrank_map_eq_of_injective e.toLinearMap e.injective, Submodule.map_top,
+    LinearEquiv.range, Submodule.spanFinrank_top]
