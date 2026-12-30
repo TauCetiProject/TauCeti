@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Data.Fintype.Prod
+public import Mathlib.Data.Set.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -68,6 +69,16 @@ theorem natCard_pow_eq_of_ne_zero [Finite F] [DecidableEq F] {d : ℕ} (hd : d �
   lift a to Fˣ using IsUnit.mk0 a ha
   rw [Units.natCard_pow_eq_val hd, IsCyclic.natCard_pow_eq, Nat.card_units]
   exact if_congr (by rw [← Units.val_pow_eq_pow_val, Units.val_eq_one]) rfl rfl
+
+/-- If the units of a finite group with zero are cyclic and `n ∣ #F - 1`, then exactly
+`n` elements of `F` are `n`-th roots of unity. -/
+theorem ncard_pow_eq_one [Finite F] {n : ℕ}
+    (hn : n ∣ Nat.card F - 1) : {y : F | y ^ n = 1}.ncard = n := by
+  classical
+  have hn0 := Nat.pos_of_dvd_of_pos hn (Nat.sub_pos_of_lt Finite.one_lt_card)
+  rw [← Nat.card_coe_set_eq]
+  refine (natCard_pow_eq_of_ne_zero hn0.ne' (one_ne_zero : (1 : F) ≠ 0)).trans ?_
+  rw [Nat.gcd_eq_right hn, one_pow, ite_eq_left rfl]
 
 /-- **The number of points of `y ^ d = g(x)`.** Let `F` be a finite group with zero whose units
 form a cyclic group, for instance a finite field. Let `F` have `q` elements, let `d ≠ 0`, and

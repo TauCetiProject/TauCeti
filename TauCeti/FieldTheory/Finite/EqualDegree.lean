@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdjoinRoot.Factors
+import TauCeti.Algebra.GroupWithZero.Units.CardPowEq
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.EulerCriterion
 import TauCeti.FieldTheory.Finite.Irreducible
-import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.Polynomial.DegreeLT
 

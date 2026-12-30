@@ -20,6 +20,7 @@ import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.PrincipalIdealDomain
+import TauCeti.Algebra.Polynomial.FieldDivision
 import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
@@ -288,14 +289,10 @@ lemma exists_dvd_map {L : Type*} [CommSemiring L] (σ : K →+* L) (hf : f ≠ 0
 `x`. -/
 theorem isCoprime_iff_forall_not_dvd (x : K[X]) :
     IsCoprime x f ↔ ∀ p : f.Factors, ¬ (p : K[X]) ∣ x := by
-  classical
   refine ⟨fun h p hp ↦ p.irreducible.not_isUnit (h.isUnit_of_dvd' hp p.dvd), fun h ↦ ?_⟩
-  -- If `x = f = 0`, then the factor `X` of `f` divides `x`.
-  refine isCoprime_of_irreducible_dvd (fun ⟨hx, hf⟩ ↦ h ⟨X, irreducible_X, monic_X, hf ▸ dvd_zero X⟩
-    (by rw [hx]; exact dvd_zero X)) fun z hz hzx hzf ↦ ?_
-  -- The normalization of an irreducible common divisor is a monic irreducible factor of `f`.
-  refine h ⟨normalize z, (normalize_associated z).symm.irreducible hz, monic_normalize hz.ne_zero,
-    normalize_dvd_iff.mpr hzf⟩ (normalize_dvd_iff.mpr hzx)
+  by_contra hn
+  obtain ⟨p, hi, hm, hx, hf⟩ := exists_monic_irreducible_dvd_of_not_isCoprime hn
+  exact h ⟨p, hi, hm, hf⟩ hx
 
 /-- The gcd of a polynomial `x` with `f` is `1` exactly when no monic irreducible factor of `f`
 divides `x`. -/
