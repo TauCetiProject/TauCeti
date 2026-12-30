@@ -43,7 +43,7 @@ variable {E : Type u} [CommRing E] [TopologicalSpace E] {A B : _root_.CommHopfAl
 
 /-- The homomorphism of affine groups of an L-homomorphism into a commutative group is
 equivariant. -/
-theorem asIso_hom_comp_hom (φ : LHom σ τ) (w : W) :
+theorem asIso_hom_comp_hom_of_isCocomm (φ : LHom σ τ) (w : W) :
     (τ w).asIso.hom ≫ φ.hom = φ.hom ≫ (σ w).asIso.hom := by
   have h := φ.cocycle_smul w⁻¹
   rw [CommHopfAlgCat.smul_hom_of_isCocomm] at h
@@ -76,7 +76,7 @@ affine groups and a continuous crossed cocycle. -/
 def equivOfIsCocomm : LHom σ τ ≃
     {f : B ⟶ A // ∀ w, (τ w).asIso.hom ≫ f = f ≫ (σ w).asIso.hom} ×
       {a : CrossedCocycle (pointsAction τ E) // Continuous a} where
-  toFun φ := (⟨φ.hom, φ.asIso_hom_comp_hom⟩, ⟨φ.cocycle, φ.continuous_cocycle⟩)
+  toFun φ := (⟨φ.hom, φ.asIso_hom_comp_hom_of_isCocomm⟩, ⟨φ.cocycle, φ.continuous_cocycle⟩)
   invFun p := ofIsCocomm p.fst.val p.fst.property p.snd.val p.snd.property
   left_inv _ := LHom.ext (ofIsCocomm_hom ..) (ofIsCocomm_cocycle ..)
   right_inv p := Prod.ext

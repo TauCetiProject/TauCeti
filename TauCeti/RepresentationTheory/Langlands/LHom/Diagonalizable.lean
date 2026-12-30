@@ -78,7 +78,7 @@ def equivMapDomain : LHom σ τ ≃
       {a : CrossedCocycle (pointsAction τ E) // Continuous a} where
   toFun φ := (⟨MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom, fun w ↦ by
     simpa only [MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom,
-      _root_.CommHopfAlgCat.ofHom_hom] using φ.asIso_hom_comp_hom w⟩,
+      _root_.CommHopfAlgCat.ofHom_hom] using φ.asIso_hom_comp_hom_of_isCocomm w⟩,
     ⟨φ.cocycle, φ.continuous_cocycle⟩)
   invFun p := ofIsCocomm _ p.fst.property p.snd.val p.snd.property
   left_inv φ := LHom.ext (by simp) (by simp)

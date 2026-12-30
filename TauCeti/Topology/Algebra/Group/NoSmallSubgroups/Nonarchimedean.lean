@@ -19,8 +19,8 @@ every subgroup of `G` close enough to `1`
 (`ContinuousMonoidHom.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups`). When `G` is
 nonarchimedean, every neighbourhood of `1` contains an open subgroup, so the kernel of `f` is open.
 This applies to circle-valued characters, and to characters with values in the units of a normed
-ring such as `ℂˣ`, which are therefore smooth. If `G` is also compact, for example profinite, then the
-characters have finite order.
+ring such as `ℂˣ`, which are therefore smooth. If `G` is also compact, for example profinite, then
+the characters have finite order.
 
 This is kept apart from `TauCeti.Topology.Algebra.Group.NoSmallSubgroups`, which is widely
 imported, so that importing the latter does not bring in the nonarchimedean API.
