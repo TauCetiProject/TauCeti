@@ -183,9 +183,7 @@ theorem completionEquivOfMapEqX_mapₐ {l : Type*} [CommRing l] [Algebra l H] [A
   have hle (w : AdicCompletion (span {t}) H →+* PowerSeries R')
       (hw : ∀ f, w (algebraMap _ _ f) = c' (G f)) :
       (span {t}).map (algebraMap _ _) ≤ (span {X}).comap w := by
-    rw [Ideal.map_span, Set.image_singleton, span_singleton_le_iff_mem, mem_comap, hw, hG, ht,
-      map_X]
-    exact mem_span_singleton_self _
+    simp [Ideal.map_span, hw, hG, ht]
   exact RingHom.congr_fun (AdicCompletion.ringHom_ext (Submodule.fg_span_singleton _) (hle u hu)
     (hle v hv) (RingHom.ext fun f ↦ (hu f).trans (hv f).symm)) x
 

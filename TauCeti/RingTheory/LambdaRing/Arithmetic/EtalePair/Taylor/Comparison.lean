@@ -248,9 +248,8 @@ theorem taylor_arithmeticHabiroRingEquiv (n : ℕ+) (f : arithmeticHabiroRing R)
 theorem arithmeticHabiroRingEquiv_q : arithmeticHabiroRingEquiv R (arithmeticHabiroRing.q R) =
     q (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) :=
   ext fun n ↦ by
-    rw [taylor_arithmeticHabiroRingEquiv, arithmeticHabiroRing.taylor_apply,
-      arithmeticHabiroRing.coe_q_apply, taylor_q, map_add, PowerSeries.map_X, PowerSeries.map_C,
-      AdjoinRoot.map_root]
+    rw [taylor_arithmeticHabiroRingEquiv, taylor_q]
+    simp [arithmeticHabiroRing.taylor_apply]
 
 variable {R S} in
 /-- The identification of the arithmetic Habiro ring with the Taylor equalizer is natural in the

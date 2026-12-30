@@ -123,9 +123,8 @@ private theorem gluingError_mem_errorFiltration {N : ℕ}
     (hp : p ∈ sourceFiltration A B N) : gluingError u p ∈ errorFiltration B S N := by
   obtain ⟨h1, h2⟩ := mem_sourceFiltration.1 hp
   refine mem_errorFiltration.2 fun i m k hk ↦ ?_
-  rw [gluingError_apply, map_sub, PowerSeries.coeff_map,
-    PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 h1 m k hk, map_zero,
-    coeff_taylorAt_eq_zero_of_mem_factorialIdeal (h2 i) hk, sub_zero]
+  simp [gluingError_apply, PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 h1 m k hk,
+    coeff_taylorAt_eq_zero_of_mem_factorialIdeal (h2 i) hk]
 
 /-- **The approximation step.** An error of weight at least `N` is, up to weight `N + 1`, the error
 of a family of weight at least `N` and of elements of the factorial ideals of level `N`. -/

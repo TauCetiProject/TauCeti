@@ -144,8 +144,7 @@ theorem taylorLocal_taylorFactorMap {Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q)
       PowerSeries.map (AdjoinRoot.map (twistCompletionMap φ p d) _ _
         (map_cyclotomic (m : ℕ) _).symm.dvd) (P.taylorLocal p h f) := by
   ext k
-  rw [coeff_taylorLocal, taylorFactorMap_apply, PowerSeries.coeff_map, taylorLocalCoeff_map,
-    PowerSeries.coeff_map, coeff_taylorLocal]
+  simp [taylorFactorMap_apply]
 
 /-- The local Taylor map does not depend on the way in which `m` is written as `p ^ v * d`. -/
 private theorem taylorLocal_congr {w : ℕ} (hd : ¬p ∣ (d : ℕ)) (h : (m : ℕ) = p ^ v * d)
@@ -172,11 +171,12 @@ private theorem taylorExtend_eq_taylorFrobenius_iff_taylorLocal (h : (m : ℕ) =
       rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe,
         ← twistFrobeniusEquiv_algebraMap p hn (by rw [hn, pow_one])]
       exact twistFrobeniusEquiv_twistFrobeniusEquiv p h _ hn' _
+  -- Apply the injective map induced by `e` to both sides of the gluing equation.
   rw [taylorExtend_eq_taylorFrobenius_iff, ← (PowerSeries.map_injective _
     (AdjoinRoot.map_injective he (cyclotomic.monic _ _)
-      (map_cyclotomic (n : ℕ) _).symm)).eq_iff, map_cyclotomicReexpand, taylorLocal_apply,
-    taylorLocal_apply, taylorLocalCoeff, taylorLocalCoeff]
-  simp only [← RingHom.comp_apply, ← PowerSeries.map_comp, AdjoinRoot.map_comp_map, hcomp, e]
+      (map_cyclotomic (n : ℕ) _).symm)).eq_iff, map_cyclotomicReexpand]
+  simp only [taylorLocal_apply, taylorLocalCoeff, ← RingHom.comp_apply, ← PowerSeries.map_comp,
+    AdjoinRoot.map_comp_map, hcomp, e]
 
 /-- For an element `f` of the Taylor equalizer, a prime `p` and an order `d` prime to `p`, the
 images of the components of orders `m = p ^ v * d` under the local Taylor maps are the Taylor

@@ -310,9 +310,8 @@ theorem twistFrobeniusEquiv_algebraMap (h : (n : ℕ) = p * m) (h' : (n : ℕ) =
   | tmul a r =>
     have ha : (TensorAlong.tmul a r : P.Twist n) =
         algebraMap P.base _ a * TensorAlong.tmul 1 r := by simp
-    rw [ha, map_mul, map_mul, map_mul, AlgHom.commutes, ← IsScalarTower.algebraMap_apply,
-      AlgEquiv.commutes, twistFrobenius_one_tmul, twistFrobeniusEquiv_one_tmul,
-      Function.iterate_one]
+    simp only [ha, map_mul, AlgHom.commutes, AlgEquiv.commutes, twistFrobenius_one_tmul,
+      twistFrobeniusEquiv_one_tmul, Function.iterate_one, ← IsScalarTower.algebraMap_apply]
     exact congrArg _ (RingHom.congr_fun (twistCompletionInclude_eq_completion_map P p m) _)
   | add x y hx hy => simp only [map_add, hx, hy]
 

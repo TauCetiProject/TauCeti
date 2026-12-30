@@ -203,8 +203,8 @@ private theorem taylorOne_q_sub_one : taylorOne P (q P - 1) = PowerSeries.X := b
 theorem taylorOne_map (φ : P ⟶ Q) (f : P.taylorEqualizer) :
     taylorOne Q (map φ f) = PowerSeries.map φ.alg (taylorOne P f) := by
   ext k
-  rw [coeff_taylorOne, taylor_map, taylorFactorMap_apply, PowerSeries.coeff_map,
-    adjoinRootOneEquiv_map, PowerSeries.coeff_map, coeff_taylorOne]
+  simp only [coeff_taylorOne, taylor_map, taylorFactorMap_apply, PowerSeries.coeff_map,
+    adjoinRootOneEquiv_map]
 
 /-- If a prime `ℓ` is invertible in the nonzero ring `R`, the completion map is not injective. -/
 theorem not_injective_taylorOne [Nontrivial P.alg] {ℓ : ℕ} [hℓ : Fact ℓ.Prime]
@@ -227,7 +227,7 @@ theorem not_injective_taylorOne [Nontrivial P.alg] {ℓ : ℕ} [hℓ : Fact ℓ.
     have h1 : taylor 1 (⟨e, he⟩ : P.taylorEqualizer) = 0 :=
       (taylor_apply _ _).trans (ite_eq_right (by simpa using hℓ.out.ne_one))
     ext k
-    rw [coeff_taylorOne, h1, map_zero, map_zero, map_zero, map_zero]
+    simp only [coeff_taylorOne, h1, map_zero]
   exact TaylorProduct.ite_dvd_ne_zero P.Twist ℓ (congrArg Subtype.val h0)
 
 /-! ### Elements which vanish at `q = 1` -/
@@ -248,8 +248,8 @@ private theorem q_sub_one_dvd_map_taylor {f : P.taylorEqualizer}
         0 := by
     by_cases h1 : ∃ v, ((1 : ℕ+) : ℕ) = p ^ v * d
     · obtain ⟨w, hw⟩ := h1
-      rw [hx w 1 hw, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_taylorLocal,
-        PowerSeries.coeff_zero_eq_constantCoeff_apply, ← taylor_apply, hf, map_zero]
+      rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply] at hf ⊢
+      rw [hx w 1 hw, coeff_taylorLocal, ← taylor_apply, hf, map_zero]
     · rw [hx0 1 h1, map_zero]
   rw [CycloCompletion.constantCoeff_taylorAt, CycloCompletion.evalRoot_root_eq_zero_iff_dvd] at h1
   obtain ⟨y, rfl⟩ := h1
@@ -263,8 +263,8 @@ private theorem q_sub_one_dvd_map_taylor {f : P.taylorEqualizer}
     · simp [j, e]
     · simp [j]
   have key := congrArg (PowerSeries.map j) (hx v m h)
-  rw [taylorLocal_apply, ← RingHom.comp_apply (PowerSeries.map j), ← PowerSeries.map_comp, hj,
-    map_mul, map_mul, CycloCompletion.taylorAt_fromPoly] at key
+  simp only [taylorLocal_apply, ← RingHom.comp_apply, ← PowerSeries.map_comp, hj] at key
+  simp only [map_mul, CycloCompletion.taylorAt_fromPoly] at key
   rw [taylor_apply, ← key]
   refine Dvd.intro _ (congrArg (· * _) ?_)
   simp [j]
@@ -325,15 +325,14 @@ theorem constantCoeff_taylorOne_surjective :
           (by rw [pow_zero, one_mul])
           (algebraMap (P.Twist 1) _ (TensorAlong.tmul 1 r))), fun v m h k hk ↦ ?_⟩
         obtain ⟨rfl, -, rfl, rfl⟩ := key h hk
-        rw [AlgHom.commutes, PowerSeries.algebraMap_apply, PowerSeries.coeff_zero_C,
-          coeff_taylorLocal, PowerSeries.coeff_zero_C, taylorLocalCoeff_of,
-          AdjoinRoot.algebraMap_eq]
+        simp only [AlgHom.commutes, PowerSeries.algebraMap_apply, coeff_taylorLocal,
+          PowerSeries.coeff_zero_C, a, taylorLocalCoeff_of, AdjoinRoot.algebraMap_eq]
       · exact ⟨0, fun v m h k hk ↦ absurd (key h hk).2.1 hd1⟩
   refine ⟨⟨g, hg⟩, ?_⟩
   have h2 := PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 h 1 0 (by simp)
   rw [Pi.sub_apply, map_sub, sub_eq_zero, PowerSeries.coeff_zero_C,
     PowerSeries.coeff_zero_eq_constantCoeff_apply] at h2
-  rw [RingHom.comp_apply, RingHom.coe_coe, constantCoeff_taylorOne, taylor_apply, h2,
+  simp only [RingHom.comp_apply, RingHom.coe_coe, constantCoeff_taylorOne, taylor_apply, h2, a,
     adjoinRootOneEquiv_of, twistOneEquiv_tmul, one_smul]
 
 /-! ### The quotient by `q - 1` and the completion at `q - 1` -/
@@ -431,10 +430,12 @@ theorem taylorOne_arithmeticHabiroRingEquiv (R : Type) [CommRing R] [Algebra.Eta
     taylorOne (of ArithmeticLambdaStructure.isPerfectlyCovered_int R)
         (arithmeticHabiroRingEquiv R f) = arithmeticHabiroRing.taylorOne R f := by
   ext k
-  rw [coeff_taylorOne, taylor_arithmeticHabiroRingEquiv, PowerSeries.coeff_map,
-    adjoinRootOneEquiv_apply, adjoinRootCyclotomicOneEquiv_map,
-    TensorAlong.includeRightRingHom_apply, arithmeticHabiroRing.coeff_taylorOne,
+  -- Express both sides by the coefficients of the component of order `1` of `f`.
+  rw [coeff_taylorOne, taylor_arithmeticHabiroRingEquiv, arithmeticHabiroRing.coeff_taylorOne,
     arithmeticHabiroRing.taylor_apply]
+  -- The left side is the image of the right side under `r ↦ 1 ⊗ r`, read in `R` again.
+  rw [PowerSeries.coeff_map, adjoinRootOneEquiv_apply, adjoinRootCyclotomicOneEquiv_map,
+    TensorAlong.includeRightRingHom_apply]
   -- The base of the pair is `ℤ` by definition.
   exact (twistOneEquiv_tmul (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) 1 _).trans
     (one_smul _ _)

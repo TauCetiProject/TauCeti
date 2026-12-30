@@ -147,8 +147,8 @@ theorem AdjoinRoot.exists_forall_natCast_dvd_sub_map {R : Type*} [CommRing R] {f
               AdjoinRoot.root (g p) ^ i := by
       simp [hz, sub_mul]
     rw [hsub]
-    exact Finset.dvd_sum fun i _ ↦ .mul_right (by simpa using _root_.map_dvd
-      ((AdjoinRoot.of (g p)).comp (σ p)) (hc i p)) _
+    refine Finset.dvd_sum fun i _ ↦ .mul_right ?_ _
+    simpa using _root_.map_dvd ((AdjoinRoot.of (g p)).comp (σ p)) (hc i p)
   · -- If `p ∤ n`, then `n` is a unit in the `p`-adic completion.
     have hu : IsUnit (n : AdicCompletion (.span {((p : ℕ) : R)}) R) :=
       TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson
