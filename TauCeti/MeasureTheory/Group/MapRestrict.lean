@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 Let `μ` be a measure on a group `Z`, `π : Z → G` a measurable multiplicative map to a type with
 a multiplication and `O ⊆ Z`. If every `h : G` has a preimage under `π` whose left translation
-preserves both `O` and `μ`, then the pushforward `ν = π_*(μ|_O)` is left invariant. The corresponding
+preserves both `O` and `μ`, then the pushforward `ν = π_*(μ|_O)` is left invariant. The same
 condition on right translations gives right invariance. Now let `G` be a group and `π : Z →* G` a
 measurable homomorphism. Suppose
 `μ` is invariant under left and right translations and every `h : G` has a preimage whose left and
