@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 public import TauCeti.RingTheory.DeltaRing.Completion
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Extension
 

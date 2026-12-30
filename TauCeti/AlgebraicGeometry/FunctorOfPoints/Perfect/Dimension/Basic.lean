@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Points
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Data.ENat.Lattice
+import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
 /-!
 # The dimension of a functor on perfect algebras
@@ -36,6 +39,8 @@ points, such as universal homeomorphisms.
 
 ## Main results
 
+* `TauCeti.FunctorOfPoints.Perfect.pointSet.exists_isAlgClosed_mk_eq_toENat_trdeg_eq`: every point
+  is defined over an algebraically closed field with the transcendence degree of the point.
 * `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.dimension_le`: the dimension is monotone
   for fieldwise embeddings.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_iSup` and
@@ -62,6 +67,19 @@ universe v v' w u
 namespace TauCeti.FunctorOfPoints.Perfect
 
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k]
+
+omit [Fact p.Prime] in
+/-- For a perfect extension field `T` of `K`, the transcendence degree over `k` is the sum of the
+transcendence degrees of `K` over `k` and of `T` over `K`. -/
+theorem trdeg_perfectRestrictScalars_obj {K : Type w} [Field K] [Algebra k K]
+    {T : PerfectFpAlgCat.{w} p K} (hT : IsField T.obj) :
+    Algebra.trdeg k ((perfectRestrictScalars (algebraMap k K)).obj T).obj =
+      Algebra.trdeg k K + Algebra.trdeg K T.obj := by
+  let := hT.toField
+  -- The restriction of `T` to `k` has the underlying ring `T` and this algebra structure.
+  let : Algebra k T.obj := Algebra.compHom _ (algebraMap k K)
+  have : IsScalarTower k K T.obj := .of_algebraMap_eq' rfl
+  exact (trdeg_add_eq k K (A := T.obj)).symm
 
 /-! ### The transcendence degree of a point -/
 
@@ -108,6 +126,22 @@ theorem exists_mk_eq_toENat_trdeg_eq (x : pointSet F) :
   refine ⟨K, hK, y, hy, le_antisymm (le_trdeg_iff.2 fun L hL z hz ↦ ?_) (hy ▸ trdeg_mk_le hK y)⟩
   exact h.trans_le (iInf_le _ (⟨⟨L, z⟩, hL, hz⟩ : ι))
 
+/-- Every point is defined over an algebraically closed field whose transcendence degree is that of
+the point. -/
+theorem exists_isAlgClosed_mk_eq_toENat_trdeg_eq (x : pointSet F) :
+    ∃ (K : Type w) (_ : Field K) (_ : IsAlgClosed K) (_ : Algebra k K)
+      (hK : CommAlgCat.isPerfectFpAlgebra p (of k K)) (y : F.obj ⟨of k K, hK⟩),
+      mk (Field.toIsField K) y = x ∧ (Algebra.trdeg k K).toENat = x.trdeg := by
+  obtain ⟨K, hK, y, rfl, h⟩ := x.exists_mk_eq_toENat_trdeg_eq
+  obtain ⟨K, _, _, _, _, hK', rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
+  let Ω := AlgebraicClosure K
+  let E : PerfectFpAlgCat.{w} p k :=
+    ⟨of k Ω, CommAlgCat.isPerfectFpAlgebra_iff.2 ⟨inferInstance, CharP.cast_eq_zero Ω p⟩⟩
+  let i : (⟨of k K, hK'⟩ : PerfectFpAlgCat.{w} p k) ⟶ E :=
+    ObjectProperty.homMk (ofHom (IsScalarTower.toAlgHom k K Ω))
+  exact ⟨Ω, inferInstance, inferInstance, inferInstance, E.property, F.map i y,
+    pointSet.mk_map hK _ i y, by rw [← h, ← trdeg_eq_of_isAlgebraic_top (S := K)]⟩
+
 /-- Natural maps do not increase the transcendence degree of points. -/
 theorem trdeg_map_le (f : G ⟶ F) (x : pointSet G) : (map f x).trdeg ≤ x.trdeg :=
   le_trdeg_iff.2 fun K hK y hy ↦ by
@@ -140,6 +174,12 @@ most `d`. -/
 theorem dimension_le_iff {d : WithBot ℕ∞} :
     dimension F ≤ d ↔ ∀ x : pointSet F, (x.trdeg : WithBot ℕ∞) ≤ d :=
   iSup_le_iff
+
+/-- The sum of `a` and the dimension of `F` is at most `d` exactly when this holds for the sum of
+`a` and the transcendence degree of every point of `F`. -/
+theorem add_dimension_le_iff {a d : WithBot ℕ∞} :
+    a + dimension F ≤ d ↔ ∀ x : pointSet F, a + x.trdeg ≤ d := by
+  rw [dimension, WithBot.add_iSup_enat, iSup_le_iff]
 
 /-- The transcendence degree of a point is at most the dimension. -/
 theorem trdeg_le_dimension (x : pointSet F) : (x.trdeg : WithBot ℕ∞) ≤ dimension F :=

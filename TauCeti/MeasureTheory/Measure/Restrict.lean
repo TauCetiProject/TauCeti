@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
@@ -39,7 +40,10 @@ restriction of a measure finite on compact sets to a set with compact closure
 
 Two functions agree almost everywhere on a null-measurable set `s` exactly when their indicators
 of `s` agree almost everywhere (`MeasureTheory.ae_eq_restrict_iff_indicator_ae_eq₀`, the
-null-measurable form of Mathlib's `MeasureTheory.ae_eq_restrict_iff_indicator_ae_eq`).
+null-measurable form of Mathlib's `MeasureTheory.ae_eq_restrict_iff_indicator_ae_eq`). A function
+that agrees almost everywhere on a null-measurable set `s` with one bounded in norm by `R` on a
+superset of `s` is bounded by `R` almost everywhere on `s`
+(`MeasureTheory.ae_restrict_norm_le_of_ae_eq`).
 
 Splitting a restriction along a second set `E` bounds it by the restriction to `s ∩ E` plus the
 mass of `Eᶜ` under the restriction to `s`, with no measurability assumption
@@ -202,6 +206,15 @@ theorem ae_eq_restrict_iff_indicator_ae_eq₀ {α β : Type*} [MeasurableSpace �
     · simp [hxs]
   · intro hxs
     simpa [hxs] using hx
+
+/-- A function that agrees almost everywhere on a null-measurable set `s` with a function bounded
+by `R` on a superset `t ⊇ s` is bounded by `R` almost everywhere on `s`. -/
+theorem ae_restrict_norm_le_of_ae_eq {α E : Type*} [MeasurableSpace α] [Norm E] {μ : Measure α}
+    {V k : α → E} {s t : Set α} {R : ℝ} (hs : NullMeasurableSet s μ) (hst : s ⊆ t)
+    (hk : V =ᵐ[μ.restrict s] k) (hkR : ∀ y ∈ t, ‖k y‖ ≤ R) : ∀ᵐ x ∂μ.restrict s, ‖V x‖ ≤ R := by
+  filter_upwards [hk, ae_restrict_mem₀ hs] with x hx hxs
+  rw [hx]
+  exact hkR x (hst hxs)
 
 /-- Summing the measures of the cells `S ∩ a ⁻¹' {i}` of a set `S` over a measurable label `a`
 into a countable type gives the measure of `S`. This is

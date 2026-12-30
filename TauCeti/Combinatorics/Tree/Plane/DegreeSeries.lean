@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
 import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
 import TauCeti.Combinatorics.Enumerative.StarsAndBars
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
-import TauCeti.Combinatorics.Tree.Plane.LeafCount
+import TauCeti.Combinatorics.Tree.Plane.Leaf.Count
 import TauCeti.Data.List.Finite
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.SetTheory.Cardinal.Finite
