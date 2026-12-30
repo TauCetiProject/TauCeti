@@ -243,4 +243,36 @@ theorem iterate_derivativeIdeal_le_pow {m n : ℕ} (h : I ≤ J ^ (n + m)) :
     rw [Function.iterate_succ_apply]
     exact ih (derivativeIdeal_le_pow_of_le_pow_succ k (by rwa [← add_assoc] at h))
 
+/-- Every ideal is contained in its `m`-th iterated derivative ideal. -/
+theorem le_iterate_derivativeIdeal (m : ℕ) : I ≤ (derivativeIdeal k)^[m] I := by
+  induction m with
+  | zero => exact le_rfl
+  | succ m ih =>
+    rw [Function.iterate_succ_apply']
+    exact ih.trans (le_derivativeIdeal k _)
+
+/-- Iterated derivative ideals are monotone in the ideal. -/
+theorem iterate_derivativeIdeal_mono (m : ℕ) (h : I ≤ J) :
+    (derivativeIdeal k)^[m] I ≤ (derivativeIdeal k)^[m] J := by
+  induction m with
+  | zero => exact h
+  | succ m ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    exact derivativeIdeal_mono k ih
+
+/-- A differential ideal (`I.derivativeIdeal k ≤ I`) is fixed by all iterates of
+`derivativeIdeal k`. -/
+theorem iterate_derivativeIdeal_eq_self (h : I.derivativeIdeal k ≤ I) (m : ℕ) :
+    (derivativeIdeal k)^[m] I = I := by
+  refine le_antisymm ?_ (le_iterate_derivativeIdeal k m)
+  induction m with
+  | zero => exact le_rfl
+  | succ m ih =>
+    rw [Function.iterate_succ_apply']
+    exact (derivativeIdeal_mono k ih).trans h
+
+/-- The derivative ideal of `I ^ (n + 1)` is contained in `I ^ n`. -/
+theorem derivativeIdeal_pow_le (n : ℕ) : (I ^ (n + 1)).derivativeIdeal k ≤ I ^ n :=
+  derivativeIdeal_le_pow_of_le_pow_succ k le_rfl
+
 end Ideal
