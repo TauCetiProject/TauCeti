@@ -130,14 +130,15 @@ The generic stalk morphism used below is defined in
 * `AlgebraicGeometry.isDominant_of_isOpenImmersion` and
   `AlgebraicGeometry.isIso_functionFieldMap_of_isOpenImmersion`: a nonempty open immersion into an
   irreducible scheme is dominant and induces an isomorphism of generic stalks.
-* `AlgebraicGeometry.Scheme.Hom.ext_of_functionFieldMap_eq`: dominant morphisms from a reduced
-  irreducible scheme to a separated scheme agree as soon as their pullbacks of rational functions
-  agree.
+* `AlgebraicGeometry.Scheme.Hom.ext_of_functionFieldMap_eq`: dominant morphisms over a base `S`
+  from a reduced irreducible scheme to an irreducible scheme separated over `S` agree as soon as
+  their pullbacks of rational functions agree.
 * `AlgebraicGeometry.Scheme.Hom.stalkClosedPointTo_comp_ofHom_of_specMap_comp_eq` and
   `Scheme.Hom.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_comp_eq`:
-  along a morphism from the spectrum of a local ring compatible with the generic-point pullback of
-  a dominant morphism inducing an isomorphism on generic stalks, the stalk at the closed-point
-  image maps into the local ring inside the target function field.
+  along a morphism from the spectrum of a local ring `R` compatible with the generic-point pullback
+  of a dominant morphism inducing an isomorphism on generic stalks, the stalk at the closed-point
+  image maps into the image of `R` in the target function field. The homomorphism `φ` from `R` to
+  that field is not assumed injective, so this image can be a proper quotient of `R`.
 
 ## References
 
@@ -413,9 +414,9 @@ namespace Scheme.Hom
 /-- A morphism `f : X ⟶ Y` of irreducible schemes is dominant when the canonical morphism
 `Spec K(X) ⟶ X` followed by `f` factors as `Spec φ` followed by the canonical morphism
 `Spec K(Y) ⟶ Y`, for a homomorphism `φ : K(Y) ⟶ K(X)` of generic stalks (function fields
-when `X` and `Y` are integral). The homomorphism `φ` need not be local, since the spectrum of the
-generic stalk of `Y` has a single point, which maps to the generic point. It is then the
-pullback of rational functions along `f` (`Scheme.Hom.eq_functionFieldMap_iff`). -/
+when `X` and `Y` are integral). It is not necessary to assume that `φ` is local, since the spectrum
+of the generic stalk of `Y` has a single point, which maps to the generic point. Then `φ` is the
+pullback of rational functions along `f` (`Scheme.Hom.eq_functionFieldMap_iff`), so it is local. -/
 theorem isDominant_of_SpecMap_fromSpecStalk (f : X ⟶ Y) (φ : Y.functionField ⟶ X.functionField)
     (h : Spec.map φ ≫ Y.fromSpecStalk (genericPoint Y) = X.fromSpecStalk (genericPoint X) ≫ f) :
     IsDominant f := by
