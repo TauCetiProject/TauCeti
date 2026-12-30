@@ -10,6 +10,8 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 public import TauCeti.RingTheory.TensorProduct.IsDomain
+import TauCeti.AlgebraicGeometry.Geometrically.Descent
+import TauCeti.FieldTheory.AlgebraicClosure
 
 /-!
 # Geometric irreducibility over a separably closed field, images, and dense opens
@@ -42,6 +44,10 @@ The proof has three steps.
 Mathlib's `AlgebraicGeometry.Scheme.Hom.irreducibleComponentsEquiv` turns a geometrically
 irreducible open morphism into a bijection of irreducible components.
 
+More generally, a field extension `L / K` such that `K` is separably closed in `L` is geometrically
+irreducible. The algebraic closure `E` of `K` in `L` is then purely inseparable over `K`, and
+`L ⊗[E] Eˢ` is a field for a separable closure `Eˢ` of `E`, so the previous case applies over `Eˢ`.
+
 The file also transports geometric irreducibility through dominant maps over a field, and supplies
 geometric connectedness. Mathlib supplies the corresponding transport to nonempty open
 subschemes.
@@ -54,6 +60,9 @@ subschemes.
   inseparable field extension gives a geometrically irreducible morphism of spectra.
 * `TauCeti.AlgebraicGeometry.geometricallyIrreducible_Spec_of_isSepClosed`: over a separably closed
   field, a morphism from an irreducible affine scheme is geometrically irreducible.
+* `TauCeti.AlgebraicGeometry.geometricallyIrreducible_Spec_of_separableClosure_eq_bot`: a field
+  extension `L / K` such that `K` is separably closed in `L` gives a geometrically irreducible
+  morphism of spectra.
 * `TauCeti.AlgebraicGeometry.bijOn_preimage_irreducibleComponents_of_isSepClosed`: over a separably
   closed field, preimage under a base change `X' ⟶ X` to a `K`-algebra with irreducible spectrum is
   a bijection from the irreducible components of `X` to those of `X'`.
@@ -180,6 +189,44 @@ instance geometricallyIrreducible_Spec_of_isSepClosed {K A : Type u} [Field K] [
     rw [h]
     exact GeometricallyIrreducible.comp _ _
   exact GeometricallyIrreducible.of_comp_of_surjective p _
+
+/-- If `K` is algebraically closed in the field `L`, then `Spec L ⟶ Spec K` is geometrically
+irreducible. -/
+private theorem geometricallyIrreducible_Spec_of_isIntegrallyClosedIn {K L : Type u} [Field K]
+    [Field L] [Algebra K L] (h : IsIntegrallyClosedIn K L) :
+    GeometricallyIrreducible (Spec.map (CommRingCat.ofHom (algebraMap K L))) := by
+  let Ω := SeparableClosure K
+  let f := Spec.map (CommRingCat.ofHom (algebraMap K L))
+  let g := Spec.map (CommRingCat.ofHom (algebraMap K Ω))
+  let e : pullback f g ≅ Spec (.of (L ⊗[K] Ω)) := pullbackSpecIso K L Ω
+  -- `L ⊗[K] Ω` is a field, so its spectrum is geometrically irreducible over `Ω`.
+  have : IsDomain (L ⊗[K] Ω) := isDomain_tensorProduct_of_isIntegrallyClosedIn h Ω
+  have : GeometricallyIrreducible (e.inv ≫ pullback.snd f g) := inferInstance
+  have : GeometricallyIrreducible (pullback.snd f g) := .of_comp_of_surjective e.inv _
+  -- Geometric irreducibility descends along `Spec Ω ⟶ Spec K`.
+  exact MorphismProperty.of_isPullback_of_descendsAlong (P := @GeometricallyIrreducible)
+    (Q := @Surjective) (IsPullback.of_hasPullback f g).flip (inferInstanceAs (Surjective g)) this
+
+/-- **A field extension `L / K` such that `K` is separably closed in `L` is geometrically
+irreducible**: if every element of `L` that is algebraic and separable over `K` lies in `K`, then
+`Spec (L ⊗[K] M)` is irreducible for every field `M` over `K`. Nothing is asked of the
+inseparable elements, and `L` need not be algebraic or finitely generated over `K`. -/
+theorem geometricallyIrreducible_Spec_of_separableClosure_eq_bot {K L : Type u} [Field K]
+    [Field L] [Algebra K L] (h : separableClosure K L = ⊥) :
+    GeometricallyIrreducible (Spec.map (CommRingCat.ofHom (algebraMap K L))) := by
+  -- The algebraic closure `E` of `K` in `L` is purely inseparable over `K`.
+  let E := algebraicClosure K L
+  have : IsPurelyInseparable K E := separableClosure.eq_bot_iff.mp <| le_bot_iff.mp fun x hx ↦ by
+    have hx' := (map_mem_separableClosure_iff E.val).mpr hx
+    rw [h] at hx'
+    obtain ⟨y, hy⟩ := hx'
+    exact ⟨y, Subtype.ext hy⟩
+  have : IsIntegrallyClosedIn E L :=
+    algebraicClosure_eq_bot_iff_isIntegrallyClosedIn.mp
+      (algebraicClosure.algebraicClosure_eq_bot K L)
+  have := geometricallyIrreducible_Spec_of_isIntegrallyClosedIn this
+  rw [IsScalarTower.algebraMap_eq K E L, CommRingCat.ofHom_comp, Spec.map_comp]
+  exact GeometricallyIrreducible.comp _ _
 
 /-- **The irreducible components of a scheme over a separably closed field are geometrically
 irreducible.** Let `X` be a scheme over a separably closed field `K` and `X'` its base change to a

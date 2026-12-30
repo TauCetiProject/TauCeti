@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
 import TauCeti.AlgebraicGeometry.Rigidity.SurjectiveBaseChange
 
 /-!
@@ -49,7 +48,6 @@ theorem baseChangeFunctor_map_injective_of_field {K : Type u} [Field K]
     (q : S ⟶ Spec (.of K)) (i : T ⟶ S) [Surjective i] {B : AbelianScheme S} :
     Function.Injective ((baseChangeFunctor i).map : (A.baseChange q ⟶ B) → _) := by
   exact (A.baseChange q).baseChangeFunctor_map_injective_of_isIso_app i fun V ↦
-    isIso_app_pullback_snd_of_flat A.toOver.hom q
-      (fun U ↦ A.toOver.hom.isIso_app_of_universallyClosed_of_geometricallyIntegral U) V
+    A.isIso_app_baseChange_toOver_hom q V.val
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

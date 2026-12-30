@@ -16,12 +16,14 @@ import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 In a tower `K → L → M`, extending scalars twice gives the same abelian variety up to a
 canonical isomorphism. This lets us compare geometric properties after choosing different
 algebraic closures. The comparison transports `AbelianScheme.baseChangeCompIsoOfEq`
-through the equivalence between abelian schemes over fields and abelian varieties.
+through the equivalence between abelian schemes over fields and abelian varieties. It is a morphism
+over `A`, and it carries the projection of the iterated base change to `A_L` to the projection
+`A_M ⟶ A_L` attached to `L → M`.
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -75,6 +77,39 @@ theorem toOverHom_baseChangeTowerIso_inv :
   rw [← Hom.toOverHom_comp, Iso.hom_inv_id, Hom.toOverHom_id, toOverHom_baseChangeTowerIso_hom]
   simp only [eqToHom_map, Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
     Category.id_comp, Iso.hom_inv_id_app_assoc]
+
+/-- The identification of `(A_L)_M` with `A_M` is a morphism over `A`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeTowerIso_hom_baseChangeπ :
+    Hom.toSchemeHom (A.baseChangeTowerIso L M).hom ≫ A.baseChangeπ M =
+      (A.baseChange L).baseChangeπ M ≫ A.baseChangeπ L := by
+  have h : ((Over.pullback (Spec.algebraMap L M)).map
+      (eqToHom (baseChange_toOver A L))).left ≫ pullback.fst (pullback.snd _ _) _ =
+      pullback.fst _ _ ≫ (eqToHom (baseChange_toOver A L)).left :=
+    (Over.isPullback_pullback_map_left _ _).w
+  rw [Hom.toSchemeHom, toOverHom_baseChangeTowerIso_hom]
+  simp only [Over.comp_left, baseChangeπ_def, Over.eqToHom_left, Category.assoc,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  refine congr(_ ≫ _ ≫ $(Over.pullbackCompIsoOfEq_hom_app_left_fst
+    (Spec.algebraMap_comp_algebraMap K L M) A.toOver)).trans ?_
+  refine congr(_ ≫ $((reassoc_of% h) (pullback.fst _ _))).trans ?_
+  simp
+
+/-- Under the identification of `(A_L)_M` with `A_M`, the projection to `A_L` is the one attached to
+the structure map `L → M`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeTowerIso_inv_baseChangeπ :
+    Hom.toSchemeHom (A.baseChangeTowerIso L M).inv ≫ (A.baseChange L).baseChangeπ M =
+      A.baseChangeMap (IsScalarTower.toAlgHom K L M) := by
+  have h : Hom.toSchemeHom (A.baseChangeTowerIso L M).inv ≫
+      Hom.toSchemeHom (A.baseChangeTowerIso L M).hom = 𝟙 _ := by
+    rw [← Hom.toSchemeHom_comp, Iso.inv_hom_id, Hom.toSchemeHom_id]
+  apply (A.isPullback_baseChangeπ L).hom_ext
+  · rw [Category.assoc, ← baseChangeTowerIso_hom_baseChangeπ, reassoc_of% h,
+      baseChangeMap_baseChangeπ]
+  · simp only [Category.assoc, ((A.baseChange L).isPullback_baseChangeπ M).w, baseChangeMap_hom,
+      reassoc_of% Hom.toSchemeHom_comp_hom (A.baseChangeTowerIso L M).inv,
+      AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom]
 
 /-- The comparison commutes with every homomorphism defined over the ground field. -/
 @[reassoc (attr := simp)]

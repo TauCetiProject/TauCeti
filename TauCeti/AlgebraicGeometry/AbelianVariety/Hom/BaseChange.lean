@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -31,6 +32,9 @@ Base change also respects the pointwise group law on homomorphisms of
 `baseChange_zpow` its unbundled forms. It is injective (`AbelianVariety.Hom.baseChange_injective`,
 `AbelianVariety.Hom.baseChange_inj`), since pullback along the faithfully flat `Spec L ⟶ Spec K` is
 faithful.
+
+A homomorphism `τ : L →ₐ[K] M` of extensions of `K` gives a projection `A_M ⟶ A_L`
+(`AbelianVariety.baseChangeMap`), functorially in `τ`, over the projections to `A`.
 
 This lets base-change comparisons of abelian varieties be stated as isomorphisms of abelian
 varieties, not merely as isomorphisms of their underlying schemes.
@@ -146,6 +150,58 @@ lemma isPullback_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Alg
   · rw [Iso.refl_hom, Category.comp_id]
     simpa only [Over.eqToHom_left, eqToIso.hom, Over.pullback_obj_hom] using
       Over.w (eqToHom (baseChange_toOver A L))
+
+section FieldMap
+
+variable {A : AbelianVariety K} {L M N : Type u} [Field L] [Algebra K L] [Field M] [Algebra K M]
+  [Field N] [Algebra K N]
+
+/-- A homomorphism into `A_L` is determined by its composite with the projection to `A`. -/
+theorem hom_ext_baseChangeπ {D : AbelianVariety L} {f g : D ⟶ A.baseChange L}
+    (h : Hom.toSchemeHom f ≫ A.baseChangeπ L = Hom.toSchemeHom g ≫ A.baseChangeπ L) : f = g :=
+  Hom.ext <| (A.isPullback_baseChangeπ L).hom_ext h
+    ((Hom.toSchemeHom_comp_hom f).trans (Hom.toSchemeHom_comp_hom g).symm)
+
+/-- The projection `A_M ⟶ A_L` attached to a homomorphism `τ : L →ₐ[K] M` of extensions of `K`, that
+is, `A ×_K Spec τ`. -/
+noncomputable def baseChangeMap (A : AbelianVariety K) (τ : L →ₐ[K] M) :
+    (A.baseChange M).toScheme ⟶ (A.baseChange L).toScheme :=
+  (A.isPullback_baseChangeπ L).lift (A.baseChangeπ M)
+    ((A.baseChange M).toOver.hom ≫ Spec.map (CommRingCat.ofHom τ.toRingHom)) (by
+      rw [Category.assoc, (A.isPullback_baseChangeπ M).w]
+      exact congr(_ ≫ $(Spec.map_algHom_comp_map_algebraMap τ)).symm)
+
+/-- `AbelianVariety.baseChangeMap` is a morphism over `A`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_baseChangeπ (A : AbelianVariety K) (τ : L →ₐ[K] M) :
+    A.baseChangeMap τ ≫ A.baseChangeπ L = A.baseChangeπ M :=
+  IsPullback.lift_fst _ _ _ _
+
+/-- `AbelianVariety.baseChangeMap` lies over `Spec τ`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_hom (A : AbelianVariety K) (τ : L →ₐ[K] M) :
+    A.baseChangeMap τ ≫ (A.baseChange L).toOver.hom =
+      (A.baseChange M).toOver.hom ≫ Spec.map (CommRingCat.ofHom τ.toRingHom) :=
+  IsPullback.lift_snd _ _ _ _
+
+/-- The identity of `L` gives the identity of `A_L`. -/
+@[simp]
+theorem baseChangeMap_id (A : AbelianVariety K) : A.baseChangeMap (AlgHom.id K L) = 𝟙 _ := by
+  apply (A.isPullback_baseChangeπ L).hom_ext
+  · simp
+  · rw [baseChangeMap_hom, Category.id_comp]
+    exact (congr(_ ≫ $(Spec.map_id _))).trans (Category.comp_id _)
+
+/-- The projections are compatible with composition of maps of fields. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_comp (A : AbelianVariety K) (τ : L →ₐ[K] M) (σ : M →ₐ[K] N) :
+    A.baseChangeMap σ ≫ A.baseChangeMap τ = A.baseChangeMap (σ.comp τ) := by
+  apply (A.isPullback_baseChangeπ L).hom_ext
+  · simp
+  · simp only [Category.assoc, baseChangeMap_hom, baseChangeMap_hom_assoc, ← Spec.map_comp,
+      ← CommRingCat.ofHom_comp, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+
+end FieldMap
 
 /-- The underlying scheme map of a base-changed homomorphism is the pullback of the original
 scheme map along the base-change projection on the target. -/
