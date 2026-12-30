@@ -6,11 +6,9 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Struve.KM
-import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.LaplaceTransform.Watson.Basic
-import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
+import TauCeti.Analysis.LaplaceTransform.BinomialKernel.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.Binomial
 
@@ -130,62 +128,15 @@ private theorem sum_struveMTerm_sub_one (ν : ℂ) {z : ℂ} (hz : z ≠ 0) (N :
 
 /-! ### Watson's lemma for `Re ν > −½` -/
 
-/-- The binomial expansion of the weight `(1 − t²)^a` at `t = 0`, in the form of Watson's lemma. -/
-private theorem isBigO_indicator_one_sub_sq_cpow (a : ℂ) (N : ℕ) :
-    (fun t : ℝ => (Set.Ioc 0 1).indicator (fun t : ℝ => (1 - (t : ℂ) ^ 2) ^ a) t -
-        ∑ k ∈ range N, (-1) ^ k * Ring.choose a k * (t : ℂ) ^ ((2 * k + 1 : ℂ) - 1))
-      =O[𝓝[>] 0] fun t => t ^ ((2 * N + 1 : ℂ).re - 1) := by
-  have hsq : Tendsto (fun t : ℝ => -(t : ℂ) ^ 2) (𝓝[>] 0) (𝓝 0) :=
-    (Continuous.tendsto' (by fun_prop) _ _ (by simp)).mono_left nhdsWithin_le_nhds
-  refine ((isBigO_one_add_cpow_sub_sum a N).comp_tendsto hsq).congr' ?_ .rfl |>.trans ?_
-  · filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with t ht
-    rw [Function.comp_apply, ← sub_eq_add_neg, Set.indicator_of_mem (Set.Ioo_subset_Ioc_self ht)]
-    congr 1
-    refine sum_congr rfl fun k _ => ?_
-    rw [add_sub_cancel_right, show (2 * k : ℂ) = (2 * k : ℕ) by push_cast; rfl, cpow_natCast,
-      neg_pow, pow_mul]
-    ring
-  · refine .of_bound 1 ?_
-    filter_upwards [self_mem_nhdsWithin] with t _
-    have hre : (2 * N + 1 : ℂ).re - 1 = (2 * N : ℕ) := by simp
-    rw [Function.comp_apply, hre, Real.rpow_natCast, one_mul, norm_pow, norm_neg, norm_pow,
-      norm_real, norm_pow, pow_mul]
-
-/-- **Watson's lemma for the weight `(1 − t²)^a`** on `(0, 1]`, extended by `0`: the expansion of
-its Laplace transform. -/
-private theorem hasAsymptoticExpansion_laplace_indicator_one_sub_sq_cpow {a : ℂ} (ha : -1 < a.re)
-    {δ : ℝ} (hδ : 0 < δ) :
-    HasAsymptoticExpansion (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π / 2 - δ})
-      (fun k z => z ^ (-(2 * k + 1 : ℂ)))
-      (fun k => Gamma (2 * k + 1) * ((-1) ^ k * Ring.choose a k))
-      fun z => ∫ t in Set.Ioi (0 : ℝ), exp (-(z * t)) *
-        (Set.Ioc 0 1).indicator (fun t : ℝ => (1 - (t : ℂ) ^ 2) ^ a) t := by
-  refine hasAsymptoticExpansion_laplace_sector_of_re_pos (α := fun k => 2 * k + 1) (σ := 0)
-    (fun k => ?_) hδ ?_ (isBigO_indicator_one_sub_sq_cpow a)
-  · simp only [add_re, mul_re, re_ofNat, natCast_re, im_ofNat, natCast_im, mul_zero, sub_zero,
-      one_re]
-    positivity
-  · simp only [neg_zero, zero_mul, Real.exp_zero, one_smul]
-    exact ((integrable_indicator_iff measurableSet_Ioc).2
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
-        (intervalIntegrable_one_sub_sq_cpow ha))).integrableOn
-
 /-- For `Re ν > −½` the remainder of the expansion of `𝐌_ν` is a multiple of that of the Laplace
 transform. -/
 private theorem struveM_sub_sum_eq {ν : ℂ} (hν : -1 / 2 < ν.re) {z : ℂ} (hz : z ≠ 0) (N : ℕ) :
     struveM ν z - ∑ k ∈ range N, struveMTerm ν z k =
       -2 * (z / 2) ^ ν * ((√π : ℂ) * Gamma (ν + 1 / 2))⁻¹ *
-        ((∫ t in Set.Ioi (0 : ℝ), exp (-(z * t)) *
-            (Set.Ioc 0 1).indicator (fun t : ℝ => (1 - (t : ℂ) ^ 2) ^ (ν - 1 / 2)) t) -
+        ((∫ t in (0 : ℝ)..1, exp (-(z * t)) * (1 - (t : ℂ) ^ 2) ^ (ν - 1 / 2)) -
           ∑ k ∈ range N, z ^ (-(2 * k + 1 : ℂ)) •
             (Gamma (2 * k + 1) * ((-1) ^ k * Ring.choose (ν - 1 / 2) k))) := by
-  have hq (t : ℝ) : exp (-(z * t)) *
-      (Set.Ioc 0 1).indicator (fun t : ℝ => (1 - (t : ℂ) ^ 2) ^ (ν - 1 / 2)) t =
-        (Set.Ioc 0 1).indicator (fun t : ℝ => exp (-(z * t)) * (1 - (t : ℂ) ^ 2) ^ (ν - 1 / 2)) t :=
-    (Set.indicator_mul_right _ (fun t : ℝ => exp (-(z * t))) _).symm
-  simp_rw [hq]
-  rw [setIntegral_indicator measurableSet_Ioc, Set.inter_eq_right.2 Set.Ioc_subset_Ioi_self,
-    ← intervalIntegral.integral_of_le zero_le_one, mul_sub, ← struveM_eq_integral hν, mul_sum]
+  rw [mul_sub, ← struveM_eq_integral hν, mul_sum]
   exact congrArg _ (sum_congr rfl fun k _ => struveMTerm_eq ν hz k)
 
 /-! ### All orders -/
@@ -211,7 +162,7 @@ private theorem isBigO_struveM_sub_sum_struveMTerm (ν : ℂ) {δ : ℝ} (hδ : 
   induction m generalizing ν N with
   | zero =>
     have hν : -1 / 2 < ν.re := by simpa using hm
-    have hE := hasAsymptoticExpansion_laplace_indicator_one_sub_sq_cpow (a := ν - 1 / 2)
+    have hE := hasAsymptoticExpansion_laplace_one_sub_sq_cpow (a := ν - 1 / 2)
       (by simp only [sub_re, div_ofNat_re, one_re]; linarith) hδ
     refine ((isBigO_refl _ l).mul (hE.isBigO N)).congr'
       (hl.mono fun z hz => (struveM_sub_sum_eq hν (slitPlane_ne_zero hz) N).symm) .rfl |>.trans

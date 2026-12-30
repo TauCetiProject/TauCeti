@@ -131,8 +131,8 @@ theorem struveM_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     linear_combination besselI_ode ν hz
   linear_combination struveL_ode ν hz - hI0
 
-/-- The three-term recurrence of `𝐌_ν` on the slit plane, the common recurrence of `𝐋_ν` and
-`I_ν` (DLMF 11.4.25 and 10.29.1):
+/-- The three-term recurrence of `𝐌_ν` on the slit plane has the same inhomogeneous term
+as that of `𝐋_ν` (DLMF 11.4.25), since `I_ν` satisfies the homogeneous recurrence (DLMF 10.29.1):
 `𝐌_{ν−1}(z) − 𝐌_{ν+1}(z) = (2ν/z) 𝐌_ν(z) + (z/2)^ν / (√π Γ(ν + 3/2))`. -/
 theorem struveM_sub_one_sub_struveM_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     struveM (ν - 1) z - struveM (ν + 1) z =
