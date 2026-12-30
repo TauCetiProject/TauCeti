@@ -239,21 +239,6 @@ namespace TauCeti
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
-/-- A nonempty product is closed exactly when both factors are closed. -/
-theorem isClosed_prod_iff_of_nonempty {s : Set X} {t : Set Y} (h : (s ×ˢ t).Nonempty) :
-    IsClosed (s ×ˢ t) ↔ IsClosed s ∧ IsClosed t := by
-  rw [← closure_eq_iff_isClosed, closure_prod_eq,
-    prod_eq_prod_iff_of_nonempty (h.mono (prod_mono subset_closure subset_closure)),
-    closure_eq_iff_isClosed, closure_eq_iff_isClosed]
-
-/-- A nonempty product is compact exactly when both factors are compact. -/
-theorem isCompact_prod_iff_of_nonempty {s : Set X} {t : Set Y} (h : (s ×ˢ t).Nonempty) :
-    IsCompact (s ×ˢ t) ↔ IsCompact s ∧ IsCompact t := by
-  obtain ⟨hs, ht⟩ := prod_nonempty_iff.mp h
-  exact ⟨fun hc ↦ ⟨by simpa only [fst_image_prod _ ht] using hc.image continuous_fst,
-    by simpa only [snd_image_prod hs] using hc.image continuous_snd⟩,
-    fun ⟨h₁, h₂⟩ ↦ h₁.prod h₂⟩
-
 /-- Pairing with a fixed point `x` sends a filter `l` to `𝓝 x ×ˢ l`: the map `a ↦ (x, a)` tends
 to `𝓝 x ×ˢ l` along `l`. -/
 theorem tendsto_prodMk_right_nhds {α : Type*} (x : X) {l : Filter α} :

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
-import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # Cartan involutions of real affine algebraic groups
@@ -328,8 +327,12 @@ theorem isCartanInvolution_tensorProductCongr_iff {θ₁ : H₁ ≅ H₁} {θ₂
       IsCartanInvolution θ₁ ∧ IsCartanInvolution θ₂ := by
   simp only [isCartanInvolution_iff_isCompact, twistedRealPoints_tensorProductCongr,
     Homeomorph.isCompact_preimage, CommHopfAlgCat.tensorProductCongr_hom_comp_self_eq_id_iff]
-  rw [TauCeti.isCompact_prod_iff_of_nonempty
-    ((twistedRealPoints_nonempty θ₁).prod (twistedRealPoints_nonempty θ₂)), and_and_and_comm]
+  refine ⟨fun ⟨⟨h₁, h₂⟩, hc⟩ ↦ ⟨⟨h₁, ?_⟩, ⟨h₂, ?_⟩⟩, fun ⟨⟨h₁, hc₁⟩, ⟨h₂, hc₂⟩⟩ ↦
+    ⟨⟨h₁, h₂⟩, hc₁.prod hc₂⟩⟩
+  · simpa only [Set.fst_image_prod _ (twistedRealPoints_nonempty θ₂)] using
+      hc.image continuous_fst
+  · simpa only [Set.snd_image_prod (twistedRealPoints_nonempty θ₁)] using
+      hc.image continuous_snd
 
 /-- The product of two Cartan involutions is a Cartan involution of the product. -/
 theorem IsCartanInvolution.tensorProductCongr {θ₁ : H₁ ≅ H₁} {θ₂ : H₂ ≅ H₂}
