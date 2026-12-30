@@ -76,7 +76,8 @@ theorem Representation.character_comp_matrixHom_diagonal_eq_aeval_plethysm {K : 
       rw [hF, eval_map, aeval_def, algebraMap_int_eq]
   have hFc : (specialization ℤ n F : MvPolynomial (Fin n) ℤ) = ∑ j, monomial (c j) 1 :=
     map_injective _ (RingHom.injective_int (Int.castRingHom K)) (by simp [hc])
-  rw [specialization_plethysm_of_specialization_eq_sum_monomial hFc, comp_aeval_apply]
+  rw [specialization_plethysm_of_specialization_eq_sum_monomial isLine_binomial_one hFc,
+    comp_aeval_apply]
   congr 2
   funext j
   simp [aeval_monomial, Finsupp.prod_fintype, hac]

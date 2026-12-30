@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 -- The `GL` notation, the coercion of an element of `GL n k` to a matrix,
 -- `Matrix.GeneralLinearGroup.det` and `Matrix.GeneralLinearGroup.det_ne_zero`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import TauCeti.Algebra.MvPolynomial.Eval
 
 /-!
 # Polynomial and rational functions on the general linear group
@@ -211,16 +212,8 @@ theorem eval_inv_mem_rationalFunctions (P : MvPolynomial (Fin n × Fin n) k) :
     (fun g : GL (Fin n) k ↦ MvPolynomial.eval
       (fun p ↦ ((g⁻¹ : GL (Fin n) k) : Matrix (Fin n) (Fin n) k) p.1 p.2) P) ∈
         rationalFunctions k n := by
-  induction P using MvPolynomial.induction_on with
-  | C c =>
-    simp only [eval_C]
-    exact (rationalFunctions k n).algebraMap_mem c
-  | add p q hp hq =>
-    simp only [map_add]
-    exact add_mem hp hq
-  | mul_X p i hp =>
-    simp only [map_mul, eval_X]
-    exact mul_mem hp (entry_inv_mem_rationalFunctions i.1 i.2)
+  simpa only [aeval_eq_eval] using
+    aeval_apply_mem_subalgebra P fun p ↦ entry_inv_mem_rationalFunctions p.1 p.2
 
 /-- **Rational functions are stable under inversion**: if `f` is a rational function on `GL n k`,
 so is `g ↦ f g⁻¹`. If `det g ^ m * f g = P(g)`, then `f g⁻¹ = det g ^ m * P(g⁻¹)`

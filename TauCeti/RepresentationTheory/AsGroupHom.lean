@@ -75,8 +75,16 @@ theorem matrixHom_comp {H : Type*} [Group H] (f : H →* G) :
 /-- The matrix form, in the standard basis, of the representation on `ι → k` of a homomorphism to
 `GL ι k` is that homomorphism. -/
 @[simp]
-theorem matrixHom_ofGL (f : G →* GL ι k) : (ofGL f).matrixHom (Pi.basisFun k ι) = f :=
+theorem _root_.MonoidHom.matrixHom_ofGL (f : G →* GL ι k) :
+    (ofGL f).matrixHom (Pi.basisFun k ι) = f :=
   MonoidHom.ext fun g ↦ Units.ext <| by
+    simp [LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply']
+
+/-- A representation on `ι → k` is the representation of its matrix form in the standard basis. -/
+@[simp]
+theorem ofGL_matrixHom_basisFun (σ : Representation k G (ι → k)) :
+    ofGL (σ.matrixHom (Pi.basisFun k ι)) = σ :=
+  MonoidHom.ext fun g ↦ by
     simp [LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply']
 
 /-- **A representation is equivalent to its matrix form** acting on `ι → k`, by the coordinates in
@@ -109,12 +117,13 @@ theorem matrixHom_eq_conj_comp (e : ρ.Equiv σ) (b : Module.Basis ι k V)
   exact (e.toLinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b c (e.isIntertwining' g)).symm
 
 /-- **Composites with equivalent representations are equivalent**: for `e : ρ ≃ σ`, any bases of
-the two spaces with the same index type `ι`, and a representation `ψ` of `GL ι k`, the matrix of
-`e` acts through `ψ` as an equivalence between the two composites. For the identity equivalence
-this says that a composite does not depend on the basis. -/
+the two spaces with the same index type `ι`, and a representation `ψ` of `GL ι k` over any
+commutative semiring `R`, the matrix of `e` acts through `ψ` as an equivalence between the two
+composites. For the identity equivalence this says that a composite does not depend on the
+basis. -/
 noncomputable def compMatrixHom (e : ρ.Equiv σ) (b : Module.Basis ι k V)
-    (c : Module.Basis ι k W) {U : Type*} [AddCommMonoid U] [Module k U]
-    (ψ : Representation k (GL ι k) U) :
+    (c : Module.Basis ι k W) {R U : Type*} [CommSemiring R] [AddCommMonoid U] [Module R U]
+    (ψ : Representation R (GL ι k) U) :
     Representation.Equiv (ψ.comp (ρ.matrixHom b)) (ψ.comp (σ.matrixHom c)) :=
   .mk (ψ.compConjEquiv (ρ.matrixHom b) (e.toLinearEquiv.toMatrixGL b c)).toLinearEquiv fun g ↦ by
     rw [e.matrixHom_eq_conj_comp b c]
@@ -122,7 +131,8 @@ noncomputable def compMatrixHom (e : ρ.Equiv σ) (b : Module.Basis ι k V)
 
 @[simp]
 theorem compMatrixHom_apply (e : ρ.Equiv σ) (b : Module.Basis ι k V) (c : Module.Basis ι k W)
-    {U : Type*} [AddCommMonoid U] [Module k U] (ψ : Representation k (GL ι k) U) (u : U) :
+    {R U : Type*} [CommSemiring R] [AddCommMonoid U] [Module R U]
+    (ψ : Representation R (GL ι k) U) (u : U) :
     e.compMatrixHom b c ψ u = ψ (e.toLinearEquiv.toMatrixGL b c) u :=
   ψ.compConjEquiv_apply _ _ u
 

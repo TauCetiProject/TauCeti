@@ -65,8 +65,8 @@ occurs `γᵢ` times in total.
   `EnumerativeCombinatorics/GLRepresentation/CompositionPlethysm.lean` of
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa (Apache-2.0, by Colin Defant). There the coefficients
-  are rational and the proof expands `f` in power sums; here they are integral and the proof uses
-  the λ-operations.
+  are rational and the proof expands `f` in power sums; here they lie in a pre-λ ring and the
+  proof uses the λ-operations.
 -/
 
 public section
@@ -103,14 +103,16 @@ theorem toMultiplicative_specialization_plethysm (d : ℕ) (g f : SymmetricFunct
 
 /-- **Plethysm by a sum of monomials**: if `g`, specialized to `d` variables, is a sum of monomials
 `xˢ⁽¹⁾ + ⋯ + xˢ⁽ᵏ⁾` with coefficient `1`, then `f[g]`, specialized to `d` variables, is
-`f(xˢ⁽¹⁾, …, xˢ⁽ᵏ⁾)`. -/
-theorem specialization_plethysm_of_specialization_eq_sum_monomial {d k : ℕ}
-    {g : SymmetricFunction ℤ} {s : Fin k → Fin d →₀ ℕ}
-    (hg : specialization ℤ d g = ∑ j, monomial (s j) 1) (f : SymmetricFunction ℤ) :
-    specialization ℤ d (plethysm ℤ (symmetricFunction (binomial ℤ)) g f) =
-      aeval (fun j => monomial (s j) 1) (specialization ℤ k f : MvPolynomial (Fin k) ℤ) := by
+`f(xˢ⁽¹⁾, …, xˢ⁽ᵏ⁾)`. This holds over any pre-λ ring in which `1` is a line element, such as `ℤ`
+with the binomial structure (`TauCeti.PreLambdaStructure.isLine_binomial_one`). -/
+theorem specialization_plethysm_of_specialization_eq_sum_monomial {A : Type*} [CommRing A]
+    {Λ : PreLambdaStructure A} (h1 : Λ.IsLine 1) {d k : ℕ} {g : SymmetricFunction A}
+    {s : Fin k → Fin d →₀ ℕ} (hg : specialization A d g = ∑ j, monomial (s j) 1)
+    (f : SymmetricFunction A) :
+    specialization A d (plethysm A (symmetricFunction Λ) g f) =
+      aeval (fun j => monomial (s j) 1) (specialization A k f : MvPolynomial (Fin k) A) := by
   rw [specialization_plethysm, hg,
-    plethysm_sum_of_isLine _ fun j => isLine_mvPolynomial_monomial_one isLine_binomial_one (s j),
+    plethysm_sum_of_isLine _ fun j => isLine_mvPolynomial_monomial_one h1 (s j),
     eval_apply]
 
 /-- **Plethysm preserves monomial positivity**: if `f` and `g` have nonnegative monomial
@@ -128,7 +130,7 @@ theorem monomialBasis_repr_plethysm_nonneg {f g : SymmetricFunction ℤ}
   -- so `f[g]` is `f(xˢ⁽¹⁾, …, xˢ⁽ᵏ⁾)`, which has natural-number coefficients
   have h : specialization ℤ d (plethysm ℤ (symmetricFunction (binomial ℤ)) g f) =
       MvPolynomial.map (Nat.castRingHom ℤ) (aeval (fun i => monomial (s i) 1) q) := by
-    rw [specialization_plethysm_of_specialization_eq_sum_monomial hs, ← hq,
+    rw [specialization_plethysm_of_specialization_eq_sum_monomial isLine_binomial_one hs, ← hq,
       map_aeval_eq_aeval_map_map]
     simp_rw [map_monomial, map_one]
   rw [h]

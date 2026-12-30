@@ -8,8 +8,9 @@ module
 public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
-public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Character
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Comp
+import TauCeti.RepresentationTheory.Character.Basic
 
 /-!
 # Composites of representations of general linear groups
@@ -25,8 +26,8 @@ rational representations are rational.
 
 If `b` consists of weight vectors, of weights `a₁, …, a_N`, then the matrix form sends `diag(t)` to
 the diagonal matrix with entries the monomials `t ^ a₁, …, t ^ a_N`. So the character of the
-composite at `diag(t)` is the character of `ψ` at the diagonal matrix of these monomials. For a
-Weyl module of shape `μ` this is the Schur polynomial `s_μ(t ^ a₁, …, t ^ a_N)`.
+composite at `diag(t)` is the character of `ψ` at the diagonal matrix of these monomials. The case
+of a Weyl module is in `TauCeti.RepresentationTheory.ClassicalGroups.Composite.WeylModule`.
 
 ## Main definitions
 
@@ -41,7 +42,6 @@ Weyl module of shape `μ` this is the Schur polynomial `s_μ(t ^ a₁, …, t ^ 
 * `Representation.matrixHom_diagonal`: the matrix form in a basis of weight vectors at a diagonal
   matrix.
 * `Representation.character_comp_matrixHom_diagonal`: the torus character of a composite.
-* `Representation.character_weylRepOfShape_comp_matrixHom_diagonal`: the case of a Weyl module.
 
 ## References
 
@@ -62,18 +62,12 @@ public section
 open Matrix MvPolynomial TauCeti
 open scoped MatrixGroups TensorProduct
 
-universe u
-
-namespace TauCeti
-
 /-- Composing the standard representation of `GL N k` with a homomorphism `f` to `GL N k` gives the
 representation of `f` on column vectors. -/
-theorem stdRep_comp_eq_ofGL {G k : Type*} [Monoid G] [CommSemiring k] {N : ℕ}
+theorem MonoidHom.stdRep_comp_eq_ofGL {G k : Type*} [Monoid G] [CommSemiring k] {N : ℕ}
     (f : G →* GL (Fin N) k) :
     (stdRep k N).comp f = Representation.ofGL f :=
   MonoidHom.ext fun g ↦ LinearMap.ext fun v ↦ by simp [Matrix.toLin'_apply']
-
-end TauCeti
 
 namespace Representation
 
@@ -90,19 +84,14 @@ variable [CommSemiring k] [AddCommMonoid V] [Module k V] (ρ : Representation k 
 to the equivalence given by the coordinates in the basis `b`. -/
 noncomputable def equivStdRepComp : ρ.Equiv ((stdRep k N).comp (ρ.matrixHom b)) :=
   .mk (ρ.matrixHomEquiv b).toLinearEquiv fun g ↦ by
-    rw [stdRep_comp_eq_ofGL]
+    rw [MonoidHom.stdRep_comp_eq_ofGL]
     exact (ρ.matrixHomEquiv b).isIntertwining' g
 
 @[simp]
 theorem equivStdRepComp_apply (v : V) : ρ.equivStdRepComp b v = b.equivFun v :=
   ρ.matrixHomEquiv_apply b v
 
-end CommSemiring
-
-section Powers
-
-variable [CommRing k] [AddCommGroup V] [Module k V] (ρ : Representation k G V)
-  (b : Module.Basis (Fin N) k V) (d : ℕ)
+variable (d : ℕ)
 
 /-- **A tensor power of a representation is a composite** of the tensor power of the standard
 representation of `GL N k` with the matrix form. -/
@@ -130,6 +119,13 @@ theorem symmetricPowerEquivComp_apply (x : Sym[k]^d V) :
     ρ.symmetricPowerEquivComp b d x = (ρ.equivStdRepComp b).symmetricPower d x :=
   (rfl)
 
+end CommSemiring
+
+section CommRing
+
+variable [CommRing k] [AddCommGroup V] [Module k V] (ρ : Representation k G V)
+  (b : Module.Basis (Fin N) k V) (d : ℕ)
+
 /-- **An exterior power of a representation is a composite** of the exterior power of the standard
 representation of `GL N k` with the matrix form. -/
 noncomputable def exteriorPowerEquivComp :
@@ -143,7 +139,7 @@ theorem exteriorPowerEquivComp_apply (x : ⋀[k]^d V) :
     ρ.exteriorPowerEquivComp b d x = (ρ.equivStdRepComp b).exteriorPower d x :=
   (rfl)
 
-end Powers
+end CommRing
 
 end Representation
 
@@ -178,48 +174,28 @@ end TauCeti
 
 namespace Representation
 
-variable {k : Type u} {n N : ℕ} {W U : Type*} [AddCommGroup W] [AddCommGroup U]
-
-section CommRing
-
-variable [CommRing k] [Module k W] [Module k U] {ρ : Representation k (GL (Fin n) k) W}
-  {b : Module.Basis (Fin N) k W} {a : Fin N → Fin n → ℤ}
+variable {k W ι : Type*} {n : ℕ} [CommRing k] [AddCommGroup W] [Module k W] [Fintype ι]
+  [DecidableEq ι] {ρ : Representation k (GL (Fin n) k) W} {b : Module.Basis ι k W}
+  {a : ι → Fin n → ℤ}
 
 /-- **The matrix form in a basis of weight vectors** of weights `a j` sends `diag(t)` to the
 diagonal matrix with entries the monomials `t ^ a j`. -/
 theorem matrixHom_diagonal (hb : ∀ j, b j ∈ weightSpace ρ (a j)) (t : Fin n → kˣ) :
     ρ.matrixHom b (GeneralLinearGroup.diagonal t) =
       GeneralLinearGroup.diagonal fun j ↦ ∏ i, t i ^ a j i := by
-  refine Units.ext (Matrix.ext fun i j ↦ ?_)
-  rw [coe_matrixHom, LinearMap.toMatrix_apply, apply_of_mem_weightSpace (hb j), weightChar_apply,
-    torusCharacter_def]
-  obtain rfl | hij := eq_or_ne i j
-  · simp
-  · simp [hij]
+  refine Units.ext ?_
+  rw [coe_matrixHom, GeneralLinearGroup.coe_diagonal_apply, b.toMatrix_eq_diagonal_iff]
+  intro j
+  rw [apply_of_mem_weightSpace (hb j), weightChar_apply, torusCharacter_def]
 
 /-- **The torus character of a composite**: if `b` consists of weight vectors of `ρ`, of weights
 `a j`, then the character of the composite of `ψ` with the matrix form of `ρ` at `diag(t)` is the
-character of `ψ` at the diagonal matrix of the monomials `t ^ a j`. -/
-theorem character_comp_matrixHom_diagonal (hb : ∀ j, b j ∈ weightSpace ρ (a j))
-    (ψ : Representation k (GL (Fin N) k) U) (t : Fin n → kˣ) :
+character of `ψ` at the diagonal matrix of the monomials `t ^ a j`. The representation `ψ` may have
+coefficients in another ring `R`. -/
+theorem character_comp_matrixHom_diagonal {R U : Type*} [CommRing R] [AddCommGroup U] [Module R U]
+    (hb : ∀ j, b j ∈ weightSpace ρ (a j)) (ψ : Representation R (GL ι k) U) (t : Fin n → kˣ) :
     character (ψ.comp (ρ.matrixHom b)) (GeneralLinearGroup.diagonal t) =
       ψ.character (GeneralLinearGroup.diagonal fun j ↦ ∏ i, t i ^ a j i) := by
-  rw [← matrixHom_diagonal hb t, character.eq_1, character.eq_1, MonoidHom.comp_apply]
-
-end CommRing
-
-/-- **The torus character of a Schur functor applied to a representation**: if `b` consists of
-weight vectors of `ρ`, of weights `a j`, then the character at `diag(t)` of the composite of the
-Weyl module of shape `μ` with the matrix form of `ρ` is the Schur polynomial of `μ` at the
-monomials `t ^ a j`. -/
-theorem character_weylRepOfShape_comp_matrixHom_diagonal [Field k] [CharZero k] [Module k W]
-    {ρ : Representation k (GL (Fin n) k) W} {b : Module.Basis (Fin N) k W}
-    {a : Fin N → Fin n → ℤ} (hb : ∀ j, b j ∈ weightSpace ρ (a j)) (μ : YoungDiagram)
-    (t : Fin n → kˣ) :
-    character (V := ↥(weylModuleOfShape k N μ).toSubmodule)
-        ((weylRepOfShape k N μ).comp (ρ.matrixHom b)) (GeneralLinearGroup.diagonal t) =
-      eval (fun j ↦ ((∏ i, t i ^ a j i : kˣ) : k)) (diagramSchurPoly N k μ) := by
-  rw [character_comp_matrixHom_diagonal hb,
-    char_weylRepOfShape_diagonal_eq_eval_diagramSchurPoly]
+  rw [character_comp, Function.comp_apply, matrixHom_diagonal hb t]
 
 end Representation

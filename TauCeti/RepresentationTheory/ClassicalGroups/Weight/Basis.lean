@@ -11,10 +11,9 @@ public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 -- `Matrix.GeneralLinearGroup.diagonal` and the characters `TauCeti.weightChar` of the diagonal
 -- torus.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
-public import Mathlib.RepresentationTheory.Character
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Weight spaces read off a basis of weight vectors
@@ -106,11 +105,10 @@ theorem character_diagonal_eq_sum [Fintype ι] (b : Module.Basis ι k W)
     (hb : ∀ j, b j ∈ weightSpace ρ (wt j)) (t : Fin n → kˣ) :
     ρ.character (GeneralLinearGroup.diagonal t) = ∑ j, ((∏ i, t i ^ wt j i : kˣ) : k) := by
   classical
-  rw [Representation.character, LinearMap.trace_eq_matrix_trace k b, Matrix.trace]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, apply_of_mem_weightSpace (hb j), map_smul,
-    b.repr_self, Finsupp.smul_single_one, Finsupp.single_eq_same, weightChar_apply,
-    torusCharacter_def]
+  rw [Representation.character, LinearMap.trace_eq_matrix_trace k b,
+    (b.toMatrix_eq_diagonal_iff b _ _).mpr fun j => apply_of_mem_weightSpace (hb j) t,
+    Matrix.trace_diagonal]
+  simp [weightChar_apply, torusCharacter_def]
 
 end CommRing
 

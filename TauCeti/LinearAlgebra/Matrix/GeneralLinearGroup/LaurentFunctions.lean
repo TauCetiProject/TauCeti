@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.Matrix.GeneralLinearGroup.rationalFunctions`, restricted along
 -- `Matrix.GeneralLinearGroup.diagonal` below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
+import TauCeti.Algebra.MvPolynomial.Eval
 
 /-!
 # Restricting a rational function on `GL n R` to the diagonal torus
@@ -79,16 +80,8 @@ theorem eval_diagGL_mem_laurentFunctions (P : MvPolynomial (Fin n × Fin n) R) :
         MvPolynomial.eval (fun p ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n)
             R) p.1 p.2) P)
       ∈ laurentFunctions R (Fin n) := by
-  induction P using MvPolynomial.induction_on with
-  | C a =>
-    simp only [MvPolynomial.eval_C]
-    exact Subalgebra.algebraMap_mem _ a
-  | add P Q hP hQ =>
-    simp only [map_add]
-    exact add_mem hP hQ
-  | mul_X P p hP =>
-    simp only [map_mul, MvPolynomial.eval_X]
-    exact mul_mem hP (entry_diagGL_mem_laurentFunctions p)
+  simpa only [MvPolynomial.aeval_eq_eval] using
+    MvPolynomial.aeval_apply_mem_subalgebra P entry_diagGL_mem_laurentFunctions
 
 /-- **A rational function on `GL n R` restricts to a Laurent function on the diagonal torus.**
 The determinant of a diagonal matrix is the product of its coordinates, so the denominator is an

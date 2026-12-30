@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
@@ -86,21 +85,9 @@ variable {E W V V' : Type*} [Field E] [Group W] [TopologicalSpace W] [Separately
 namespace WeilDeligneParameter
 
 omit [SeparatelyContinuousMul W] in
-/-- The matrices of the Weil action in a basis, as a homomorphism to the invertible matrices. -/
-def matrixHom (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V) :
-    W →* Matrix.GeneralLinearGroup (Fin n) E :=
-  Representation.matrixHom D.r b
-
-omit [SeparatelyContinuousMul W] in
-@[simp]
-theorem coe_matrixHom (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
-    (w : W) : (D.matrixHom b w : Matrix (Fin n) (Fin n) E) = LinearMap.toMatrix b b (D.r w) :=
-  Representation.coe_matrixHom D.r b w
-
-omit [SeparatelyContinuousMul W] in
 /-- The kernel of the Weil action acts trivially on coordinates. -/
 theorem ker_r_le_ker_matrixHom (D : WeilDeligneParameter E W V deg q)
-    (b : Module.Basis (Fin n) E V) : D.r.ker ≤ (D.matrixHom b).ker := fun w hw ↦ by
+    (b : Module.Basis (Fin n) E V) : D.r.ker ≤ (D.r.matrixHom b).ker := fun w hw ↦ by
   rw [MonoidHom.mem_ker]
   ext i j
   simp [MonoidHom.mem_ker.1 hw]
@@ -109,11 +96,11 @@ omit [SeparatelyContinuousMul W] in
 /-- The matrices of a parameter have finite inertia image if the parameter has. -/
 theorem finite_image_matrixHom_ker (D : WeilDeligneParameter E W V deg q)
     (b : Module.Basis (Fin n) E V) (hI : (D.r '' (deg.ker : Set W)).Finite) :
-    (D.matrixHom b '' (deg.ker : Set W)).Finite := by
+    (D.r.matrixHom b '' (deg.ker : Set W)).Finite := by
   refine Set.Finite.of_finite_image ((hI.image (LinearMap.toMatrix b b)).subset ?_)
     Units.val_injective.injOn
   rintro _ ⟨_, ⟨w, hw, rfl⟩, rfl⟩
-  exact ⟨_, ⟨w, hw, rfl⟩, (D.coe_matrixHom b w).symm⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, (Representation.coe_matrixHom D.r b w).symm⟩
 
 end WeilDeligneParameter
 
@@ -126,10 +113,10 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 /-- **The parameter with values in `GLₙ` of a linear parameter** with a basis of its space. -/
 def ofLinear (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V) :
     GroupWeilDeligneParameter E W (coordinateHopfAlgebra E n) deg q where
-  φ := (GeneralLinear.pointsMulEquiv (R := E) (A := E) n).symm.toMonoidHom.comp (D.matrixHom b)
+  φ := (GeneralLinear.pointsMulEquiv (R := E) (A := E) n).symm.toMonoidHom.comp (D.r.matrixHom b)
   isOpen_ker := Subgroup.isOpen_mono
     ((D.ker_r_le_ker_matrixHom b).trans
-      (((D.matrixHom b).ker_le_comap _).trans (MonoidHom.comap_ker _ _).le)) D.isOpen_ker
+      (((D.r.matrixHom b).ker_le_comap _).trans (MonoidHom.comap_ker _ _).le)) D.isOpen_ker
   N := (tangentLieEquivMatrix (R := E) (B := E) n).symm (LinearMap.toMatrix b b D.N)
   exists_iterate_N := by
     refine exists_iterate_leftInvariantDerivation_eq_zero n _ ?_
@@ -141,7 +128,7 @@ def ofLinear (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E 
 
 @[simp]
 theorem ofLinear_φ (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V) (w : W) :
-    (ofLinear D b).φ w = generalLinearToPoint n (D.matrixHom b w) :=
+    (ofLinear D b).φ w = generalLinearToPoint n (D.r.matrixHom b w) :=
   pointsMulEquiv_symm_apply n _
 
 @[simp]
@@ -162,8 +149,8 @@ theorem ofLinear_eq_conj_of_iso {D : WeilDeligneParameter E W V deg q}
   · rw [ofLinear_φ, conj_φ, ofLinear_φ, ← generalLinearToPoint_inv, ← generalLinearToPoint_mul,
       ← generalLinearToPoint_mul]
     refine congrArg _ (eq_mul_inv_of_mul_eq (Units.ext ?_))
-    rw [Units.val_mul, Units.val_mul, WeilDeligneParameter.coe_matrixHom,
-      WeilDeligneParameter.coe_matrixHom,
+    rw [Units.val_mul, Units.val_mul, Representation.coe_matrixHom,
+      Representation.coe_matrixHom,
       LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b b' (f.comp_r w)]
   · apply (tangentLinearEquivMatrix (R := E) (B := E) n).injective
     rw [tangentLinearEquivMatrix_apply, tangentLinearEquivMatrix_apply, conj_N,
@@ -184,7 +171,7 @@ variable (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
 
 /-- An element `w` acts on the composite `ρ ∘ (r, N)` by `ρ(r(w))`. -/
 theorem ofLinear_algebraicComp_r (w : W) :
-    ((ofLinear D b).algebraicComp M).r w = matrixAction M (D.matrixHom b w) := by
+    ((ofLinear D b).algebraicComp M).r w = matrixAction M (D.r.matrixHom b w) := by
   simp
 
 /-- The monodromy of the composite `ρ ∘ (r, N)` is `dρ(N)`. -/
@@ -229,7 +216,7 @@ theorem _root_.TauCeti.WeilDeligneParameter.IsFrobeniusSemisimple.algebraicComp 
     rw [ofLinear_algebraicComp_r]
     refine isSemisimple_matrixAction M ((LinearEquiv.isSemisimple_iff (D.r w) _ b.equivFun
       (LinearMap.ext fun v ↦ ?_)).1 (h.isSemisimple hw))
-    rw [WeilDeligneParameter.coe_matrixHom]
+    rw [Representation.coe_matrixHom]
     exact (LinearMap.toMatrix_mulVec_repr b b (D.r w) v).symm
 
 /-- **Composition preserves geometricity.** For `q' > 1`, if every eigenvalue of every `r(w)` is a
@@ -242,7 +229,7 @@ theorem isGeometric_ofLinear_algebraicComp_r [FiniteDimensional E V] [Algebra �
     rw [ofLinear_algebraicComp_r, matrixAction_apply, Comodule.isMixed_basePointsRepresentation_iff]
     refine ((isMixedPoint_iff_isMixed_mulVecLin hq).mpr ?_).isMixed_endOfPoint M
     refine (isMixed_iff_of_charpoly_eq ?_).mpr (h.isMixed w)
-    rw [pointToGeneralLinear_generalLinearToPoint, WeilDeligneParameter.coe_matrixHom,
+    rw [pointToGeneralLinear_generalLinearToPoint, Representation.coe_matrixHom,
       Matrix.charpoly_mulVecLin, LinearMap.charpoly_toMatrix]
 
 end Composition
@@ -335,7 +322,8 @@ def algebraicCompStandardIso : Iso D ((ofLinear D b).algebraicComp (Fin n → E)
   Iso.ofBijective
     { toLinearMap := b.equivFun.toLinearMap
       isIntertwining' w := LinearMap.ext fun v ↦ by
-        rw [ofLinear_algebraicComp_r, matrixAction_standardComodule, coe_matrixHom]
+        rw [ofLinear_algebraicComp_r, matrixAction_standardComodule,
+          Representation.coe_matrixHom]
         exact (LinearMap.toMatrix_mulVec_repr b b (D.r w) v).symm
       comp_N := LinearMap.ext fun v ↦ by
         rw [ofLinear_algebraicComp_N, matrixDifferential_standardComodule]
@@ -368,7 +356,7 @@ theorem ofLinear_algebraicComp_eq_map :
     ext i j
     rw [ofLinear_φ, ← pointsMulEquiv_symm_apply (R := E) n, MulEquiv.apply_symm_apply, map_φ,
       BialgHom.mapDomain_apply, AlgHom.pointsMulEquiv_comp_coordinateBialgHom,
-      WeilDeligneParameter.coe_matrixHom, Matrix.map_apply, coefficientMatrix_apply,
+      Representation.coe_matrixHom, Matrix.map_apply, coefficientMatrix_apply,
       LinearMap.toMatrix_apply, algebraicComp_r]
     exact (apply_matrixCoefficient (D.φ w) (c.coord i) (c j)).symm
   · apply (tangentLinearEquivMatrix (R := E) (B := E) n).injective

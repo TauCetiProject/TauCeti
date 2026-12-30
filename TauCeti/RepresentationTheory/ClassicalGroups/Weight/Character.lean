@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Decomposition
 public import Mathlib.RepresentationTheory.Character
 import Mathlib.Algebra.DirectSum.LinearMap
+import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Weight multiplicities from torus characters
@@ -47,19 +47,6 @@ public section
 open TauCeti
 
 universe u v
-
-/-- The value of a polynomial `P` at the entries of `t` is the combination of the weight
-characters `t ↦ t ^ d`, for the monomials `d` of `P`, with the coefficients of `P`. -/
-theorem TauCeti.linearCombination_weightCharHom_mapDomain {K : Type u} [Field K] {n : ℕ}
-    (P : MvPolynomial (Fin n) K) :
-    Finsupp.linearCombination K (fun l ↦ ⇑(weightCharHom K l))
-        (Finsupp.mapDomain (fun (d : Fin n →₀ ℕ) i ↦ (d i : ℤ)) P.coeff) =
-      fun t ↦ MvPolynomial.eval (fun i ↦ (t i : K)) P := by
-  ext t
-  rw [Finsupp.linearCombination_mapDomain, Finsupp.linearCombination_apply, Finsupp.sum,
-    Finset.sum_apply, MvPolynomial.eval_eq']
-  refine Finset.sum_congr rfl fun d _ ↦ ?_
-  simp [weightCharHom_apply, weightChar_apply, torusCharacter_def]
 
 namespace Representation
 
@@ -141,7 +128,7 @@ theorem coeff_eq_finrank_weightSpace_of_character_diagGL [Infinite K]
     rw [Finsupp.linearCombination_apply_of_mem_supported K
       (s := (finite_setOf_weightSpace_ne_bot weightChar_injective ρ).toFinset) (by
         simpa only [Finsupp.mem_supported, a, Finsupp.ofSupportFinite_support,
-          Set.Finite.coe_toFinset] using hs), linearCombination_weightCharHom_mapDomain]
+          Set.Finite.coe_toFinset] using hs), P.linearCombination_weightCharHom_mapDomain]
     ext t
     rw [Finset.sum_apply]
     simp only [a, Finsupp.ofSupportFinite_coe, Pi.smul_apply, smul_eq_mul]
@@ -174,18 +161,15 @@ theorem Module.Basis.exists_eq_sum_monomial_of_character_diagonal {K : Type u} [
   -- by independence of the weight characters, the monomials of `P` are the weights
   have hcomb : ∑ j, Finsupp.single (a j) (1 : K) = Finsupp.mapDomain e P.coeff := by
     refine hinj ?_
-    rw [linearCombination_weightCharHom_mapDomain]
+    rw [P.linearCombination_weightCharHom_mapDomain]
     ext t
     rw [← hP t, b.character_diagonal_eq_sum hb]
     simp [weightCharHom_apply, weightChar_apply, torusCharacter_def]
   -- in characteristic zero the coefficient of each weight is nonzero
-  have hrange (j : ι) : ∃ d, e d = a j := by
-    by_contra! h
-    have hzero := Finsupp.mapDomain_of_notMem_range P.coeff (a j) (by simpa using h)
-    rw [← hcomb, sum_apply] at hzero
-    simp only [Finsupp.single_apply, Finset.sum_boole, Nat.cast_eq_zero,
-      Finset.card_eq_zero] at hzero
-    exact Finset.filter_eq_empty_iff.mp hzero (Finset.mem_univ j) rfl
+  have hrange (j : ι) : ∃ d, e d = a j :=
+    Finsupp.mem_range_of_mapDomain_ne_zero (x := P.coeff) <| by
+      rw [← hcomb]
+      exact Finsupp.sum_single_one_apply_ne_zero_iff.mpr ⟨j, Finset.mem_univ j, rfl⟩
   choose c hc using hrange
   refine ⟨c, fun j i ↦ (congrFun (hc j) i).symm, ?_⟩
   -- so `P` is recovered, since distinct monomials are distinct weights

@@ -72,8 +72,9 @@ theorem algebraicComp_determinantComodule :
     (ofLinear D b).algebraicComp E = D.det := by
   let _ : Comodule E (coordinateHopfAlgebra E n) E := determinantComodule E n E
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ LinearMap.ext fun x ↦ ?_) ?_
-  · rw [ofLinear_algebraicComp_r, matrixAction_determinantComodule, coe_matrixHom,
-      LinearMap.det_toMatrix, det_r_apply, LinearMap.smul_apply, one_apply_eq_self, smul_eq_mul]
+  · rw [ofLinear_algebraicComp_r, matrixAction_determinantComodule,
+      Representation.coe_matrixHom, LinearMap.det_toMatrix, det_r_apply, LinearMap.smul_apply,
+      one_apply_eq_self, smul_eq_mul]
   · have hN : IsNilpotent (LinearMap.toMatrix b b D.N) :=
       D.isNilpotent_N.map (LinearMap.toMatrixAlgEquiv b)
     rw [ofLinear_algebraicComp_N, matrixDifferential_determinantComodule, det_N,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
+import TauCeti.Algebra.MvPolynomial.Eval
 
 /-!
 # Pulling back polynomial and rational functions on `GL n`
@@ -41,25 +42,6 @@ namespace TauCeti.Matrix.GeneralLinearGroup
 
 universe u
 
-/-- If the matrix entries of `φ g` lie in a subalgebra of the functions on `GL n k`, then so does
-every polynomial in them. -/
-private theorem eval_entries_mem {k : Type u} [CommSemiring k] {n m : ℕ}
-    {A : Subalgebra k (GL (Fin n) k → k)} {φ : GL (Fin n) k → GL (Fin m) k}
-    (hφ : ∀ i j, (fun g ↦ (φ g : _root_.Matrix (Fin m) (Fin m) k) i j) ∈ A)
-    (P : MvPolynomial (Fin m × Fin m) k) :
-    (fun g ↦ MvPolynomial.eval
-      (fun p ↦ (φ g : _root_.Matrix (Fin m) (Fin m) k) p.1 p.2) P) ∈ A := by
-  induction P using MvPolynomial.induction_on with
-  | C a =>
-    simp only [MvPolynomial.eval_C]
-    exact A.algebraMap_mem a
-  | add P Q hP hQ =>
-    simp only [map_add]
-    exact add_mem hP hQ
-  | mul_X P p hP =>
-    simp only [map_mul, MvPolynomial.eval_X]
-    exact mul_mem hP (hφ p.1 p.2)
-
 /-- **The pullback of a polynomial function** along a map `φ` from `GL n k` to `GL m k` whose
 matrix entries are polynomial functions is a polynomial function. -/
 theorem comp_mem_polynomialFunctions {k : Type u} [CommSemiring k] {n m : ℕ}
@@ -69,7 +51,8 @@ theorem comp_mem_polynomialFunctions {k : Type u} [CommSemiring k] {n m : ℕ}
     (fun g ↦ f (φ g)) ∈ polynomialFunctions k n := by
   obtain ⟨P, hP⟩ := mem_polynomialFunctions.mp hf
   simp only [hP]
-  exact eval_entries_mem hφ P
+  simpa only [MvPolynomial.aeval_eq_eval] using
+    MvPolynomial.aeval_apply_mem_subalgebra P fun p ↦ hφ p.1 p.2
 
 /-- **The pullback of a rational function** along a group homomorphism `φ` from `GL n k` to
 `GL m k` whose matrix entries are rational functions is a rational function. -/
@@ -80,22 +63,20 @@ theorem comp_mem_rationalFunctions {k : Type u} [CommRing k] {n m : ℕ}
   obtain ⟨P, d, hP⟩ := mem_rationalFunctions.mp hf
   -- the inverse of the denominator `det (φ g) ^ d` is `det (φ g⁻¹) ^ d`, and both this and the
   -- numerator are polynomials in rational functions
+  have heval (Q : MvPolynomial (Fin m × Fin m) k) :
+      (fun g ↦ MvPolynomial.eval (fun p ↦ (φ g : _root_.Matrix (Fin m) (Fin m) k) p.1 p.2) Q) ∈
+        rationalFunctions k n := by
+    simpa only [MvPolynomial.aeval_eq_eval] using
+      MvPolynomial.aeval_apply_mem_subalgebra Q fun p ↦ hφ p.1 p.2
   obtain ⟨D, hD⟩ := mem_polynomialFunctions.mp (det_mem_polynomialFunctions (k := k) (n := m))
   have hdet : (fun g ↦ (φ g : _root_.Matrix (Fin m) (Fin m) k).det) ∈ rationalFunctions k n := by
-    simp only [hD]
-    exact eval_entries_mem hφ D
-  have hnum := eval_entries_mem hφ P
-  have hfun : (fun g ↦ f (φ g)) =
-      (fun g ↦ (φ g⁻¹ : _root_.Matrix (Fin m) (Fin m) k).det) ^ d *
-        fun g ↦ MvPolynomial.eval
-          (fun p ↦ (φ g : _root_.Matrix (Fin m) (Fin m) k) p.1 p.2) P := by
-    funext g
-    have h1 : (φ g⁻¹ : _root_.Matrix (Fin m) (Fin m) k).det *
-        (φ g : _root_.Matrix (Fin m) (Fin m) k).det = 1 := by
-      rw [← _root_.Matrix.det_mul, ← Units.val_mul, ← map_mul, inv_mul_cancel, map_one,
-        Units.val_one, _root_.Matrix.det_one]
-    rw [Pi.mul_apply, Pi.pow_apply, ← hP, ← mul_assoc, ← mul_pow, h1, one_pow, one_mul]
-  rw [hfun]
-  exact mul_mem (pow_mem (comp_inv_mem_rationalFunctions hdet) d) hnum
+    simpa only [hD] using heval D
+  convert mul_mem (pow_mem (comp_inv_mem_rationalFunctions hdet) d) (heval P) using 1
+  funext g
+  have h1 : (φ g⁻¹ : _root_.Matrix (Fin m) (Fin m) k).det ^ d *
+      (φ g : _root_.Matrix (Fin m) (Fin m) k).det ^ d = 1 := by
+    rw [← mul_pow, ← _root_.Matrix.det_mul, ← Units.val_mul, ← map_mul]
+    simp
+  grind [Pi.mul_apply, Pi.pow_apply]
 
 end TauCeti.Matrix.GeneralLinearGroup

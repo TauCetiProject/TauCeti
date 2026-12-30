@@ -119,6 +119,14 @@ noncomputable def Equiv.tensorPower {N : Type*} [AddCommMonoid N] [Module R N]
     (ρ.tensorPower d).Equiv (σ.tensorPower d) :=
   .piTensorProduct fun _ : Fin d ↦ e
 
+/-- The underlying linear map of the induced equivalence applies the equivalence in every tensor
+factor. -/
+@[simp]
+theorem Equiv.tensorPower_toLinearMap {N : Type*} [AddCommMonoid N] [Module R N]
+    {ρ : Representation R G M} {σ : Representation R G N} (e : ρ.Equiv σ) (d : ℕ) :
+    (e.tensorPower d).toLinearMap = PiTensorProduct.map fun _ : Fin d ↦ e.toLinearMap :=
+  Equiv.piTensorProduct_toLinearMap _
+
 /-- The induced equivalence sends a pure tensor to the tensor of the images. -/
 @[simp]
 theorem Equiv.tensorPower_apply_tprod {N : Type*} [AddCommMonoid N] [Module R N]

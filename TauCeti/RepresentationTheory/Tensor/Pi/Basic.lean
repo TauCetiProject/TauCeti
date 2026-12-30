@@ -111,9 +111,14 @@ theorem IntertwiningMap.piTensorProduct_comp (g : ∀ i, (τ i).IntertwiningMap 
 the tensor products of the two families. -/
 noncomputable def Equiv.piTensorProduct (e : ∀ i, (ρ i).Equiv (τ i)) :
     (Representation.piTensorProduct ρ).Equiv (Representation.piTensorProduct τ) :=
-  .mk (PiTensorProduct.congr fun i ↦ (e i).toLinearEquiv) fun g ↦ by
-    ext m
-    simp [piTensorProduct_apply_tprod, (e _).toIntertwiningMap.isIntertwining]
+  .mk (PiTensorProduct.congr fun i ↦ (e i).toLinearEquiv)
+    (IntertwiningMap.piTensorProduct fun i ↦ (e i).toIntertwiningMap).isIntertwining'
+
+/-- The underlying linear map applies each equivalence in its own tensor factor. -/
+@[simp]
+theorem Equiv.piTensorProduct_toLinearMap (e : ∀ i, (ρ i).Equiv (τ i)) :
+    (Equiv.piTensorProduct e).toLinearMap = PiTensorProduct.map fun i ↦ (e i).toLinearMap :=
+  (rfl)
 
 /-- The tensor product of a family of equivalences acts factorwise on pure tensors. -/
 @[simp]
