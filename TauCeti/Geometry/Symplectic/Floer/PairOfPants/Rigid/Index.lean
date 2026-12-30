@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
@@ -68,6 +69,8 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderIndex_eq`: finiteness of the
   regular solutions of index zero.
+* `finite_floerPairOfPantsSpace_of_sum_orbitConleyZehnderIndex_eq`: finiteness of the moduli space
+  `TauCeti.SymplecticForm.floerPairOfPantsSpace` of index zero, for data regular at every energy.
 
 ## References
 
@@ -165,5 +168,61 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderInde
   refine (h.image Prod.snd).subset ?_
   rintro _ ⟨u, hu, rfl⟩
   exact ⟨_, mem_image_of_mem _ (show ((), u) ∈ _ from ⟨mem_univ _, hu⟩), rfl⟩
+
+/-- **Finiteness of the rigid moduli space.** Under the assumptions of
+`finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderIndex_eq`, in the same
+namespace, with regularity assumed for every energy, among them that `∑ r, CZ(x_r) = dim_ℂ F`, the
+moduli space of Floer pairs of pants in `B` with asymptotic orbits `x_r` is finite. -/
+theorem finite_floerPairOfPantsSpace_of_sum_orbitConleyZehnderIndex_eq
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    {L : Puncture → ℝ≥0}
+    (hL : ∀ r, LipschitzWith (L r)
+      (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
+    (hnd : ∀ r, ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
+      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, F)
+        (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J z x))
+    (hreg : ∀ E b, ∀ u ∈ ω.floerPairsOfPants K J H B E b, Surjective
+      (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u))
+    (hregEnd : ∀ r y₀ y₁ v, ω.IsConnectingTrajectory (positiveEndHamiltonian H r) (Je r) B y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) →
+      Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Je r w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H r w.2) v))
+    {x : Puncture → ℝ → F}
+    (hx : ∀ r t, HasDerivAt (x r)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (x r t)) t)
+    (hindex : ∑ r, ω.orbitConleyZehnderIndex
+      ((contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm
+        (hKH r) (hH r) hKs hKt).of_le (by simp))
+      (continuous_iff_continuousAt.2 fun t ↦ (hx r t).continuousAt) = Module.finrank ℂ F) :
+    Finite (ω.floerPairOfPantsSpace K J H B x) := by
+  have hHs (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) :=
+    (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q) hKs hKt).of_le (by simp)
+  obtain ⟨E, -, hE⟩ := exists_forall_mem_floerPairsOfPants_of_mem_floerPairOfPantsSpace hKH hH hB
+    (fun z hz x _ ↦ (hJc z hz x).tames) (hKs.of_le (by simp)) (hKt.of_le (by simp))
+    (hJ.of_le (by simp)) x
+  have h := finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderIndex_eq hω hKH hH
+    hHs hB hJeq hL hnd hKs hKt hJ hJc (hreg E) hregEnd hx hindex
+  refine (Finite.of_finite_image (h.subset ?_) DFunLike.coe_injective.injOn).to_subtype
+  rintro _ ⟨f, hf, rfl⟩
+  obtain ⟨u, hfu, -, hux⟩ := mem_floerPairOfPantsSpace.1 hf
+  exact ⟨u, ⟨hE f hf u hfu, hux⟩, funext fun z ↦ (hfu z).symm⟩
 
 end TauCeti.SymplecticForm
