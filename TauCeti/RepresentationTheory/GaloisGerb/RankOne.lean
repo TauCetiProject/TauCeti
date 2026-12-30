@@ -22,7 +22,7 @@ into the split extension of the Galois group by the units. Conversely the two
 components of such a homomorphism act on the coefficient field by Galois conjugation
 followed by scaling. This criterion concerns one extension, before passage to a tower.
 
-Over a finite extension, `nonempty_iso_of_finrank_eq_one` identifies any two lines
+When the automorphism group is finite, `nonempty_iso_of_finrank_eq_one` identifies any two lines
 with a common weight. Their scalar ratio descends to the automorphism group,
 where Hilbert 90 makes it a coboundary.
 -/
@@ -34,8 +34,6 @@ open TauCeti
 namespace GroupExtension.GerbRep
 
 universe f k w u
-
-attribute [local instance] Units.mulDistribMulActionRight
 
 variable {F : Type f} [Field F]
 
@@ -79,9 +77,9 @@ private lemma mem_piece_of_finrank_eq_one (V : GerbRep S ρ)
   exact (V.grading.piece x).smul_mem t hw
 
 open CategoryTheory in
-/-- Two rank-one representations of the same gerb over a finite extension are
-isomorphic if a weight occurs in both. -/
-theorem nonempty_iso_of_finrank_eq_one [FiniteDimensional F K] (V W : GerbRep S ρ)
+/-- When the automorphism group is finite, two rank-one representations of the same
+gerb are isomorphic if a weight occurs in both. -/
+theorem nonempty_iso_of_finrank_eq_one [Finite (K ≃ₐ[F] K)] (V W : GerbRep S ρ)
     (hV : Module.finrank K V.toEquivariant = 1) (hW : Module.finrank K W.toEquivariant = 1)
     (hx : V.grading.piece x ≠ ⊥) (hy : W.grading.piece x ≠ ⊥) : Nonempty (V ≅ W) := by
   let := MulSemiringAction.compHom K S.rightHom
@@ -94,7 +92,8 @@ theorem nonempty_iso_of_finrank_eq_one [FiniteDimensional F K] (V W : GerbRep S 
     rw [← S.range_inl_eq_ker_rightHom]
     rintro _ ⟨t, rfl⟩
     rw [hd, hc]
-  obtain ⟨b, hb⟩ := CrossedCocycle.exists_eq_smul_of_eqOn_ker S.rightHom_surjective d c hk
+  obtain ⟨b, hb⟩ : ∃ b : Kˣ, d = b • c :=
+    d.exists_eq_smul_of_eqOn_ker (K := K) (f := S.rightHom) c hk
   refine ⟨gradedIsoOfSymm (b • e) ?_ ?_⟩
   · intro a w
     obtain ⟨t, rfl⟩ := exists_smul_eq_of_finrank_eq_one hV hn w
@@ -103,7 +102,11 @@ theorem nonempty_iso_of_finrank_eq_one [FiniteDimensional F K] (V W : GerbRep S 
     rw [LinearEquiv.smul_apply, LinearEquiv.smul_apply, ← hcv, LinearEquiv.map_smul]
     rw [smul_distrib_smul a (b : K), ← hdv, MulAction.compHom_smul_def S.rightHom]
     rw [smul_smul, smul_smul, mul_comm (S.rightHom a • (b : K))]
-    exact congrArg (fun z : Kˣ ↦ (z : K) • e v) (CrossedCocycle.eq_smul_iff.mp hb a).symm
+    -- Expand the action homomorphism at a before coercing the canonical action on units.
+    have hu : b * c a = d a * (S.rightHom a • b) := (CrossedCocycle.eq_smul_iff.mp hb a).symm
+    have he := congrArg Units.val hu
+    simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map] at he
+    exact congrArg (fun z : K ↦ z • e v) he
   · apply LinearMap.isHomogeneous_def.2
     intro y w hw
     rw [add_zero]

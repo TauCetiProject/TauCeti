@@ -5,64 +5,75 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Group.Subgroup.Ker
+public import Mathlib.Algebra.Ring.Action.Basic
+public import Mathlib.Basic.Finite.Defs
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
-import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
+import TauCeti.FieldTheory.GaloisCohomology.FaithfulHilbert90
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
 
 /-!
 # Hilbert 90 for crossed cocycles
 
-For a finite field extension, `exists_eq_smul_one_of_aut` identifies each unit-valued
-crossed cocycle of the automorphism group with a gauge transform of the trivial one.
-For a group mapping onto the automorphism group, `exists_eq_smul_of_eqOn_ker` identifies
-two such cocycles up to gauge if they agree on the kernel. This compares the scalar
-actions on lines with a common weight.
+For a finite group acting faithfully on a field by automorphisms,
+`exists_eq_smul_one_of_aut` identifies each unit-valued crossed cocycle with a gauge
+transform of the trivial one. For a homomorphism with finite image in a group acting
+faithfully on the field, `exists_eq_smul_of_eqOn_ker` identifies two crossed cocycles
+for the induced action up to gauge if they agree on the kernel.
 
 ## References
 
 * Noether's form of Hilbert 90, as in Mathlib's
-  `groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units`.
+  `groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units` and
+  `groupCohomology.IsMulCocycle₁.isMulCoboundary₁_of_faithfulSMul`.
 -/
 
 public section
 
 namespace TauCeti.CrossedCocycle
 
+-- For a general action on K, use the action on units of the faithful-action theorem.
 attribute [local instance] Units.mulDistribMulActionRight
 
-variable {F K : Type*} [Field F] [Field K] [Algebra F K] [FiniteDimensional F K]
+variable {G K : Type*} [Group G] [Field K] [MulSemiringAction G K] [FaithfulSMul G K]
 
-/-- Over a finite field extension, every unit-valued crossed cocycle of its automorphism
-group is a gauge transform of the trivial cocycle. -/
-theorem exists_eq_smul_one_of_aut
-    (c : CrossedCocycle (MulDistribMulAction.toMulAut (K ≃ₐ[F] K) Kˣ)) :
+/-- Every unit-valued crossed cocycle for a finite group acting faithfully on a field
+by automorphisms is a gauge transform of the trivial cocycle. -/
+theorem exists_eq_smul_one_of_aut [Finite G]
+    (c : CrossedCocycle (MulDistribMulAction.toMulAut G Kˣ)) :
     ∃ b : Kˣ, c = b • (1 : CrossedCocycle _) := by
   -- Mathlib's coboundary uses the reciprocal of the gauge convention.
   have hc : groupCohomology.IsMulCocycle₁ (fun g ↦ c⁻¹ g) := by
     intro g k
     exact ((c⁻¹).apply_mul g k).trans (mul_comm _ _)
-  obtain ⟨b, hb⟩ := groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units _ hc
+  obtain ⟨b, hb⟩ := hc.isMulCoboundary₁_of_faithfulSMul
   refine ⟨b, eq_smul_one_iff.mpr fun g ↦ ?_⟩
   have he : g • b / b = c⁻¹ g := hb g
   rw [inv_apply, div_eq_iff_eq_mul, eq_inv_mul_iff_mul_eq] at he
   exact he
 
-/-- For a surjection onto the automorphism group of a finite field extension, two
-unit-valued crossed cocycles for the induced action are gauge equivalent if they
+/-- For a homomorphism with finite image in a group acting faithfully on a field,
+two unit-valued crossed cocycles for the induced action are gauge equivalent if they
 agree on the kernel. -/
-theorem exists_eq_smul_of_eqOn_ker {E : Type*} [Group E]
-    {f : E →* (K ≃ₐ[F] K)} (hf : Function.Surjective f)
-    (c d : CrossedCocycle ((MulDistribMulAction.toMulAut _ Kˣ).comp f))
+theorem exists_eq_smul_of_eqOn_ker {E : Type*} [Group E] {f : E →* G} [Finite f.range]
+    (c d : CrossedCocycle ((MulDistribMulAction.toMulAut G Kˣ).comp f))
     (h : ∀ a ∈ f.ker, c a = d a) : ∃ b : Kˣ, c = b • d := by
-  have hk : ∀ a ∈ f.ker, (c / d) a = 1 := by
+  have hk : ∀ a ∈ f.rangeRestrict.ker, (c / d) a = 1 := by
+    rw [MonoidHom.ker_rangeRestrict]
     intro a ha
     rw [div_apply, h a ha, div_self']
-  obtain ⟨r, hr⟩ := (exists_comap_eq_iff hf).mpr hk
+  obtain ⟨r, hr⟩ := (exists_comap_eq_iff (β := MulDistribMulAction.toMulAut f.range Kˣ)
+    (c := c / d) f.rangeRestrict_surjective).mpr hk
   obtain ⟨b, hb⟩ := r.exists_eq_smul_one_of_aut
   refine ⟨b, eq_smul_iff.mpr fun a ↦ ?_⟩
-  have he := eq_smul_one_iff.mp hb (f a)
-  rw [← r.comap_apply f, hr, div_apply, div_mul_eq_mul_div, div_eq_iff_eq_mul] at he
+  have he := eq_smul_one_iff.mp hb (f.rangeRestrict a)
+  -- Evaluate the descent identity before switching from the range action to that of G.
+  have ha : r (f.rangeRestrict a) = c a / d a := calc
+    _ = r.comap f.rangeRestrict a := (r.comap_apply f.rangeRestrict a).symm
+    _ = (c / d) a := DFunLike.congr_fun hr a
+    _ = c a / d a := div_apply c d a
+  rw [ha, div_mul_eq_mul_div, div_eq_iff_eq_mul] at he
   exact he
 
 end TauCeti.CrossedCocycle

@@ -66,6 +66,17 @@ of `M` that meet `S`, and a boundary walk of `M` that stays in `S` is a boundary
   vertices as the map.
 * `TauCeti.CombinatorialMap.IsSubmapOn.eq_of_apply_eq`: a presentation of a connected submap is
   determined by its value at one dart.
+* `TauCeti.CombinatorialMap.IsSubmapOn.isSubmapOn_image_comp_iff`: a presentation of a submap
+  on a set of darts in a submap composes to a presentation on the image of that set in the map,
+  and conversely.
+* `TauCeti.CombinatorialMap.IsSubmapOn.rootDist_apply_le`,
+  `TauCeti.CombinatorialMap.IsSubmapOn.rootDist_apply_eq_of_le`: distances between darts of a
+  submap are at least their distances in the map. A submap containing the ball darts of radius
+  `r` around one of its darts preserves distances from that dart up to and including `r`.
+* `TauCeti.CombinatorialMap.IsSubmapOn.image_ballDarts_subset`,
+  `TauCeti.CombinatorialMap.IsSubmapOn.image_ballDarts`: a presentation maps a submap's ball darts
+  into the map's ball darts of the same radius around the image of the root, and onto them if the
+  range contains them. At radius `0` both sets are empty.
 * `TauCeti.CombinatorialMap.isSubmapOn_transport_iff`,
   `TauCeti.CombinatorialMap.isSubmapOn_transport_right_iff`: the submaps of a transported map, and
   the presentations of a submap by a transported map.
@@ -233,6 +244,149 @@ theorem eq_of_apply_eq {e' : E → D} (h : M.IsSubmapOn S N e) (h' : M.IsSubmapO
     rwa [smul_eq_transport, transport_eq_iff]
   have hg1 : g = 1 := hN.eq_one_of_smul_eq_of_apply_eq hfix (h'.injective ((hg x).trans hx))
   exact funext fun y ↦ by rw [← hg y, hg1, Perm.one_apply]
+
+section
+
+variable {F : Type*} {P : CombinatorialMap F} {f : F → E} {T : Set E}
+
+/-- **The submaps of a submap are submaps of the map.** If `e` presents `N` as a submap of `M`, then
+`f` presents `P` as the submap of `N` on `T` iff `e ∘ f` presents `P` as the submap of `M` on the
+image of `T`. -/
+theorem isSubmapOn_image_comp_iff (h : M.IsSubmapOn S N e) :
+    M.IsSubmapOn (e '' T) P (e ∘ f) ↔ N.IsSubmapOn T P f := by
+  have hsub : e '' T ⊆ S := by
+    rw [← h.range_eq]
+    exact image_subset_range e T
+  have hsem : Function.Semiconj e N.σ (inducedMap M.σ S) := h.apply_σ
+  have hiter (z : E) :
+      e (inducedMap N.σ T z) = inducedMap M.σ (e '' T) (e z) := by
+    have h' := (hsem.semiconj_inducedMap (e '' T)).eq z
+    rwa [preimage_image_eq T h.injective, inducedMap_inducedMap_of_subset M.σ hsub] at h'
+  have hα (x : F) : (e ∘ f) (P.α x) = M.α ((e ∘ f) x) ↔ f (P.α x) = N.α (f x) := by
+    rw [comp_apply, comp_apply, ← h.apply_α (f x), h.injective.eq_iff]
+  have hσ (x : F) : (e ∘ f) (P.σ x) = inducedMap M.σ (e '' T) ((e ∘ f) x) ↔
+      f (P.σ x) = inducedMap N.σ T (f x) := by
+    rw [comp_apply, comp_apply, ← hiter (f x), h.injective.eq_iff]
+  have hrange : range (e ∘ f) = e '' T ↔ range f = T := by
+    rw [range_comp]
+    exact h.injective.image_injective.eq_iff
+  rw [isSubmapOn_iff, isSubmapOn_iff]
+  exact and_congr (h.injective.of_comp_iff f)
+    (and_congr hrange (forall_congr' fun x ↦ and_congr (hα x) (hσ x)))
+
+end
+
+section
+
+variable {r : ℕ} {x y : E}
+
+/-- Distances in a submap are at least the distances in the map. -/
+theorem rootDist_apply_le (h : M.IsSubmapOn S N e) (x y : E) :
+    M.rootDist (e x) (e y) ≤ N.rootDist x y := by
+  have hcomp : (M.vertexOf ∘ e) ∘ N.σ = M.vertexOf ∘ e := by
+    funext z
+    exact h.vertexOf_eq_iff.1 (N.vertexOf_σ z)
+  obtain ⟨c, hc⟩ := N.comp_σ_eq_self_iff.1 hcomp
+  have hc_app (z : E) : c (N.vertexOf z) = M.vertexOf (e z) := congrFun hc z
+  let φ : N.graph →g M.graph :=
+    { toFun := c
+      map_rel' := by
+        intro u v huv
+        obtain ⟨hne, d, rfl, rfl⟩ := N.graph_adj_iff_exists_dart.1 huv
+        have hne' : M.vertexOf (e d) ≠ M.vertexOf (e (N.α d)) := h.vertexOf_eq_iff.not.1 hne
+        rw [hc_app, hc_app, h.apply_α d]
+        rw [h.apply_α d] at hne'
+        exact (M.graph_adj_or_eq (e d)).resolve_right hne' }
+  rw [M.rootDist_def, N.rootDist_def, ← hc_app x, ← hc_app y]
+  exact φ.edist_le (N.vertexOf x) (N.vertexOf y)
+
+private theorem rootDist_le_of_eq (h : M.IsSubmapOn S N e) (hS : M.ballDarts (e x) r ⊆ S) :
+    ∀ (n : ℕ) (y : E), n ≤ r → M.rootDist (e x) (e y) = n → N.rootDist x y ≤ n := by
+  intro n
+  induction n with
+  | zero =>
+    intro y _ hd
+    have hxyM : M.vertexOf (e x) = M.vertexOf (e y) := M.rootDist_eq_zero_iff.1 hd
+    rw [N.rootDist_eq_zero_iff.2 (h.vertexOf_eq_iff.2 hxyM)]
+    simp
+  | succ n ih =>
+    intro y hnr hd
+    let R := M.vertexOf (e x)
+    let Y := M.vertexOf (e y)
+    have hreach : M.graph.Reachable R Y :=
+      M.rootDist_ne_top_iff.1 (by rw [hd]; simp)
+    have hed : M.graph.edist R Y = ((n + 1 : ℕ) : ℕ∞) := by
+      rwa [← M.rootDist_def (e x) (e y)]
+    have hdist_cast : (M.graph.dist R Y : ℕ∞) = ((n + 1 : ℕ) : ℕ∞) := by
+      rw [hreach.coe_dist_eq_edist, hed]
+    have hdist : M.graph.dist R Y = n + 1 := by exact_mod_cast hdist_cast
+    rw [M.graph.dist_comm] at hdist
+    obtain ⟨u, hadj, hdistu⟩ := SimpleGraph.exists_adj_dist_eq hdist
+    have hreach_u : M.graph.Reachable R u := hreach.trans hadj.reachable
+    have hed_u : M.graph.edist R u = (n : ℕ∞) := by
+      rw [← hreach_u.coe_dist_eq_edist, M.graph.dist_comm, hdistu]
+    obtain ⟨-, d, hdY, hdu⟩ := M.graph_adj_iff_exists_dart.1 hadj
+    have hd_ball : d ∈ M.ballDarts (e x) r := by
+      rw [mem_ballDarts_iff_rootDist_lt]
+      right
+      rw [M.rootDist_def, hdu, hed_u]
+      exact_mod_cast (by omega : n < r)
+    have hdS : d ∈ S := hS hd_ball
+    rw [← h.range_eq] at hdS
+    obtain ⟨z, hz⟩ := hdS
+    have hzy : N.vertexOf z = N.vertexOf y :=
+      h.vertexOf_eq_iff.2 (by rw [hz, hdY])
+    have hvertex : M.vertexOf (e (N.α z)) = u := by rw [h.apply_α z, hz, hdu]
+    have hroot_alpha : M.rootDist (e x) (e (N.α z)) = (n : ℕ∞) := by
+      rw [M.rootDist_def, hvertex, hed_u]
+    calc
+      N.rootDist x y = N.rootDist x z := (N.rootDist_congr rfl hzy).symm
+      _ ≤ N.rootDist x (N.α z) + 1 := by
+        simpa [N.α_α] using N.rootDist_α_right_le x (N.α z)
+      _ ≤ (n : ℕ∞) + 1 := by
+        gcongr
+        exact ih (N.α z) (by omega) hroot_alpha
+      _ = ((n + 1 : ℕ) : ℕ∞) := by rw [Nat.cast_add, Nat.cast_one]
+
+/-- **A submap that contains the ball darts of radius `r` has the distances of the map up to `r`.**
+If the submap on `S` contains the ball darts of radius `r` around one of its darts, then the
+distance from this dart to a dart of the submap at distance at most `r` in the map is the same in
+the submap and in the map. For radius `0` this says that darts at the same vertex in the map
+remain at the same vertex in the submap. -/
+theorem rootDist_apply_eq_of_le (h : M.IsSubmapOn S N e) (hS : M.ballDarts (e x) r ⊆ S)
+    (hy : M.rootDist (e x) (e y) ≤ r) : M.rootDist (e x) (e y) = N.rootDist x y := by
+  refine le_antisymm (rootDist_apply_le h x y) ?_
+  obtain ⟨n, hn, hnr⟩ := ENat.le_natCast_iff.mp hy
+  rw [hn]
+  exact rootDist_le_of_eq h hS n y hnr hn
+
+/-- A submap presentation sends the ball darts around one of its darts into the ball darts around
+its image, at the same radius. -/
+theorem image_ballDarts_subset (h : M.IsSubmapOn S N e) :
+    e '' N.ballDarts x r ⊆ M.ballDarts (e x) r := by
+  rintro _ ⟨z, hz, rfl⟩
+  rw [mem_ballDarts_iff_rootDist_lt] at hz ⊢
+  rw [← h.apply_α z]
+  exact hz.imp ((rootDist_apply_le h x z).trans_lt) ((rootDist_apply_le h x (N.α z)).trans_lt)
+
+/-- Under a submap presentation, if its range contains the ball darts of radius `r` around the
+image of `x`, then the ball darts around `x` map onto those ball darts. For radius `0` both sets
+are empty. -/
+theorem image_ballDarts (h : M.IsSubmapOn S N e) (hS : M.ballDarts (e x) r ⊆ S) :
+    e '' N.ballDarts x r = M.ballDarts (e x) r := by
+  refine (image_ballDarts_subset h).antisymm ?_
+  intro d hd
+  have hdS : d ∈ S := hS hd
+  rw [← h.range_eq] at hdS
+  obtain ⟨z, rfl⟩ := hdS
+  refine ⟨z, ?_, rfl⟩
+  rw [mem_ballDarts_iff_rootDist_lt] at hd ⊢
+  rw [← h.apply_α z] at hd
+  have of_lt (w : E) (hw : M.rootDist (e x) (e w) < r) : N.rootDist x w < r :=
+    rootDist_apply_eq_of_le h hS hw.le ▸ hw
+  exact hd.imp (of_lt z) (of_lt (N.α z))
+
+end
 
 end IsSubmapOn
 
