@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Calculus.MeanValue
@@ -15,6 +16,7 @@ import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Monotone
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
 # Derivatives and convexity on intervals
@@ -63,6 +65,8 @@ positive derivative at the second.
   neighborhood.
 * `TauCeti.strictConvexOn_Icc_of_deriv3_pos`: strict convexity on `[a, b]` from a positive third
   derivative and a nonnegative second derivative at `a`.
+* `TauCeti.exists_convexOn_contDiff_deriv_mem_Icc`: a nonnegative convex `C¹` function with
+  derivative in `[0, 1]`, vanishing at `0` with its derivative and positive on `(0, ∞)`.
 
 ## References
 
@@ -316,6 +320,31 @@ theorem strictConvexOn_Icc_of_deriv3_pos {g : ℝ → ℝ} {a b : ℝ} (hc : Con
   refine strictConvexOn_of_deriv2_pos (convex_Icc _ _) hc fun y hy => ?_
   rw [interior_Icc] at hy
   exact h2.trans_lt (hmono (left_mem_Icc.2 (hy.1.trans hy.2).le) (Ioo_subset_Icc_self hy) hy.1)
+
+/-- There is a nonnegative convex function of class `C¹` which is positive on `(0, ∞)`, vanishes at
+`0` together with its derivative, and has its derivative in `[0, 1]`. -/
+theorem exists_convexOn_contDiff_deriv_mem_Icc :
+    ∃ f : ℝ → ℝ, ConvexOn ℝ univ f ∧ ContDiff ℝ 1 f ∧ (∀ x, deriv f x ∈ Icc 0 1) ∧
+      f 0 = 0 ∧ deriv f 0 = 0 ∧ (∀ x, 0 ≤ f x) ∧ ∀ x, 0 < x → 0 < f x := by
+  obtain ⟨f, hf, hf_deriv, hf_zero, hf_pow⟩ :=
+    exists_contDiff_deriv_eq_rpow 2 one_lt_two (K := 1 / 2) (by norm_num)
+  have hderiv : deriv f = fun x ↦ 2 * min (max x 0) (1 / 2) := funext fun x ↦ by
+    rw [(hf_deriv x).deriv, show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one]
+  have hpos (x : ℝ) (hx : 0 < x) : 0 < f x :=
+    (Real.rpow_pos_of_pos (lt_min (lt_max_of_lt_left hx) (by norm_num)) 2).trans_le (hf_pow x)
+  refine ⟨f, Monotone.convexOn_univ_of_deriv (fun x ↦ (hf_deriv x).differentiableAt) ?_, hf,
+    fun x ↦ ?_, hf_zero 0 le_rfl, by simp [hderiv], fun x ↦ ?_, hpos⟩
+  · rw [hderiv]
+    intro x y hxy
+    dsimp only
+    gcongr
+  · rw [hderiv]
+    constructor
+    · positivity
+    · linarith [min_le_right (max x 0) (1 / 2)]
+  · rcases le_or_gt x 0 with hx | hx
+    · exact (hf_zero x hx).ge
+    · exact (hpos x hx).le
 
 end TauCeti
 
