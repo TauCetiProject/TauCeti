@@ -115,6 +115,8 @@ convergence of the derivatives.
   adds `∫₀¹ c` to the action of every loop.
 * `SymplecticForm.hamiltonianAction_comp_neg`: traversing a loop backwards negates its action for
   the time-reversed Hamiltonian `-H(-t)`.
+* `SymplecticForm.hamiltonianAction_comp_add_right`: rotating a loop and the Hamiltonian by the same
+  time preserves the action.
 * `integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral_hamiltonianCurvature`:
   the energy of a map over `[a, b] × [0, 1]`, for a perturbation which is `H_a dt` and `H_b dt` on
   the two boundary circles, is the change of action minus the integrated curvature.

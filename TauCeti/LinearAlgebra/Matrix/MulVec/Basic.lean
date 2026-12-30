@@ -68,7 +68,9 @@ integer matrix `A` act on cast integer vectors through the powers of `A`, and wh
 the linear maps of the casts of `A` and of `A⁻¹` compose to the identity.
 
 A matrix invariant under row and column reindexing sends vectors invariant under the column
-permutation to vectors invariant under the row map.
+permutation to vectors invariant under the row map. A matrix whose entries are those of another
+with rows and columns reindexed by equivalences multiplies the reindexed vectors as the other one
+does.
 
 A right null vector whose last coordinate is a unit lets the submatrix omitting the last column
 reproduce every product `A *ᵥ x`.
@@ -109,6 +111,8 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   omitting its last column.
 * `Matrix.mulVec_comp_of_submatrix_eq`: multiplying an `e₂`-invariant vector by an
   `(e₁, e₂)`-invariant matrix yields an `e₁`-invariant vector.
+* `Matrix.mulVec_comp_equiv_symm_of_apply_eq`: if `N (e₁ i) (e₂ j) = M i j`, then
+  `N *ᵥ (v ∘ e₂.symm) = (M *ᵥ v) ∘ e₁.symm`.
 * `Matrix.diagonal_const_sub_mulVec_eq_zero_iff`: `(a - A) v = 0` for a constant diagonal `a`
   is the eigenvector equation `A v = a • v`.
 * `Matrix.of_sub_mulVec_add_sub`: the coordinate differences `(W *ᵥ x + b) i - (W *ᵥ x + b) j`
@@ -266,6 +270,14 @@ theorem mulVec_comp_of_submatrix_eq {M : Matrix m n R} {e₁ : m → m} {e₂ : 
     (M *ᵥ v) ∘ e₁ = M *ᵥ v := by
   conv_rhs => rw [← hM, ← hv]
   rw [submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
+
+/-- **Multiplication along a reindexing.** If `N (e₁ i) (e₂ j) = M i j` for equivalences `e₁` of the
+rows and `e₂` of the columns, then multiplying the reindexed vector `v ∘ e₂.symm` by `N` reindexes
+the product `M *ᵥ v` by `e₁`. -/
+theorem mulVec_comp_equiv_symm_of_apply_eq {m' n' : Type*} [Fintype n'] {M : Matrix m n R}
+    {N : Matrix m' n' R} (e₁ : m ≃ m') (e₂ : n ≃ n') (h : ∀ i j, N (e₁ i) (e₂ j) = M i j)
+    (v : n → R) : N *ᵥ (v ∘ e₂.symm) = (M *ᵥ v) ∘ e₁.symm := by
+  rw [Equiv.eq_comp_symm, ← submatrix_mulVec_equiv, show N.submatrix e₁ e₂ = M from Matrix.ext h]
 
 /-- Reindexing the rows of a matrix by `e` reindexes the entries of its product with a vector. -/
 theorem submatrix_mulVec_apply {l o p : Type*} [Fintype p] (A : Matrix m o R) (e : l → m)
