@@ -111,34 +111,19 @@ theorem finite_asModule_comp_of_forall_exists_finite {H : Type*} [Monoid H] (f :
   let T : Set σ.asModule := σ.asModuleEquiv.symm ''
     ⋃ v ∈ (s : Set ρ.asModule), O (ρ.asModuleEquiv v)
   have hT : T.Finite := (s.finite_toSet.biUnion fun v _ ↦ hO _).image _
-  -- All `G`-translates of an element of the `A[G]`-span of `s` lie in the `A[H]`-span of `T`.
-  have key : ∀ x ∈ Submodule.span A[G] (s : Set ρ.asModule), ∀ g : G,
-      σ.asModuleEquiv.symm (ρ g (ρ.asModuleEquiv x)) ∈ Submodule.span A[H] T := by
-    intro x hx
-    induction hx using Submodule.span_induction with
-    | mem v hv =>
-      intro g
-      obtain ⟨h, w, hw, e⟩ := hOf (ρ.asModuleEquiv v) g
-      rw [e, ← MonoidHom.comp_apply, asModuleEquiv_symm_map_rho]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, Set.mem_biUnion hv hw, rfl⟩)
-    | zero => intro g; simp only [map_zero, zero_mem]
-    | add x y _ _ hx hy => intro g; simpa only [map_add] using add_mem (hx g) (hy g)
-    | smul r x _ hx =>
-      intro g
-      induction r using MonoidAlgebra.induction_linear with
-      | zero => simp only [zero_smul, map_zero, zero_mem]
-      | add r r' hr hr' => simpa only [add_smul, map_add] using add_mem hr hr'
-      | single a t =>
-        have e : ρ g (ρ.asModuleEquiv (MonoidAlgebra.single a t • x)) =
-            t • ρ (g * a) (ρ.asModuleEquiv x) := by
-          rw [asModuleEquiv_map_smul, asAlgebraHom_single, LinearMap.smul_apply, map_smul, map_mul,
-            mul_apply_eq_comp]
-        rw [e, asModuleEquiv_symm_map_smul]
-        exact Submodule.smul_mem _ _ (hx _)
   refine ⟨Submodule.fg_def.2 ⟨T, hT, eq_top_iff.2 fun x _ ↦ ?_⟩⟩
-  have hx := key (ρ.asModuleEquiv.symm (σ.asModuleEquiv x)) (hs ▸ Submodule.mem_top) 1
-  rwa [LinearEquiv.apply_symm_apply, map_one, one_apply_eq_self,
-    LinearEquiv.symm_apply_apply] at hx
+  -- The `A[H]`-span of `T` contains the `G`-translates of the generators, which span `V` over `A`.
+  let N : Submodule A[H] σ.asModule := Submodule.span A[H] T
+  let Y : Subrepresentation σ := .ofSubmodule' N
+  have hY : ⊤ ≤ Y.toSubmodule := by
+    rw [← ρ.span_biUnion_range_apply_eq_top hs, Submodule.span_le]
+    refine Set.iUnion₂_subset fun v hv ↦ Set.range_subset_iff.2 fun g ↦ ?_
+    obtain ⟨h, w, hw, e⟩ := hOf (ρ.asModuleEquiv v) g
+    rw [e]
+    refine Y.apply_mem_toSubmodule h ((Subrepresentation.mem_ofSubmodule'_iff (N := N)).2 ?_)
+    exact Submodule.subset_span ⟨w, Set.mem_biUnion hv hw, asModuleEquiv_symm_apply w⟩
+  exact (Subrepresentation.mem_ofSubmodule'_iff (N := N)).1 <|
+    hY (Submodule.mem_top (x := σ.asModuleEquiv x))
 
 variable (ρ) in
 /-- **Finite generation along a homomorphism with representatives.** Let `f : H →* G` and let `C` be

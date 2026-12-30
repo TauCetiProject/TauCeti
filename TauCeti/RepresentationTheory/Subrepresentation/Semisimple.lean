@@ -118,9 +118,12 @@ theorem Representation.IntertwiningMap.exists_comp_eq_id_of_surjective
   obtain ⟨s, hs⟩ := IsSemisimpleModule.lifting_property (equivLinearMapAsModule ρ σ f)
     ((equivLinearMapAsModule_surjective_iff f).2 hf) LinearMap.id
   refine ⟨(equivLinearMapAsModule σ ρ).symm s, IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)⟩
-  have h := congrArg σ.asModuleEquiv (LinearMap.congr_fun hs (σ.asModuleEquiv.symm w))
-  rwa [LinearMap.comp_apply, equivLinearMapAsModule_apply, LinearMap.id_apply,
-    LinearEquiv.apply_symm_apply] at h
+  have h := LinearMap.congr_fun hs (σ.asModuleEquiv.symm w)
+  rw [LinearMap.comp_apply, equivLinearMapAsModule_apply, LinearMap.id_apply,
+    asModuleEquiv_symm_apply] at h
+  rw [toLinearMap_apply, toLinearMap_apply, comp_apply, id_apply,
+    equivLinearMapAsModule_symm_apply, asModuleEquiv_apply, asModuleEquiv_symm_apply]
+  exact h
 
 /-- **The image of a semisimple representation is semisimple.** The range of an intertwining map
 out of a semisimple representation carries a semisimple representation. -/

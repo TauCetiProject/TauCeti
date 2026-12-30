@@ -40,7 +40,7 @@ splitting-field criterion and its algebraically closed corollaries.
 * `TauCeti.mackeyDisjoint_iff_subsingleton`, `TauCeti.MackeyDisjoint.eq_zero` and
   `TauCeti.mackeyDisjoint_of_forall_eq_zero`: the predicate read back as the vanishing of every
   intertwiner.
-* `TauCeti.mackeyDisjoint_iff_inv_notMem_intertwiningSet`: disjointness at `s` says that `s⁻¹` is
+* `FDRep.mackeyDisjoint_iff_inv_notMem_intertwiningSet`: disjointness at `s` says that `s⁻¹` is
   not in `Representation.intertwiningSet`.
 * `FDRep.simple_and_mackeyDisjoint_of_finrank_end_indFDRep_eq_one`: the necessary condition
   from a one-dimensional induced endomorphism space, assuming only invertibility of `|H|`.
@@ -114,18 +114,6 @@ theorem mackeyDisjoint_iff_subsingleton (A : FDRep k H) (s : G) :
         (Action.res (FGModuleCat k) (mackeyToH s H H)).obj A) :=
   Iff.rfl
 
-/-- **Mackey disjointness at `s` says that `s⁻¹` does not intertwine `A`**, in the sense of
-`Representation.intertwiningSet`, which is defined for representations over any semiring. -/
-theorem mackeyDisjoint_iff_inv_notMem_intertwiningSet (A : FDRep k H) (s : G) :
-    MackeyDisjoint A s ↔ s⁻¹ ∉ Representation.intertwiningSet A.ρ := by
-  obtain ⟨g, rfl⟩ : ∃ g, s = g⁻¹ := ⟨s⁻¹, (inv_inv s).symm⟩
-  rw [mackeyDisjoint_iff_subsingleton, inv_inv,
-    Representation.mem_intertwiningSet_iff_exists_intertwiningMap, not_exists_not,
-    ← subsingleton_iff_forall_eq]
-  -- The representations underlying the two restrictions of `A` are the compositions of `A.ρ` with
-  -- the inclusion of the Mackey subgroup and with `mackeyToH`, by definition.
-  exact ((FDRep.forget₂HomLinearEquiv _ _).symm.toEquiv.trans Rep.homEquiv).subsingleton_congr
-
 /-- An intertwiner between the two restrictions of a Mackey disjoint pair is zero. -/
 theorem MackeyDisjoint.eq_zero {A : FDRep k H} {s : G} (h : MackeyDisjoint A s)
     (φ : Subgroup.resFDRep ((mackeySubgroup s H H).subgroupOf H) A ⟶
@@ -189,6 +177,18 @@ namespace FDRep
 open TauCeti
 
 variable {k G : Type u} [Field k] [Group G] {H : Subgroup G}
+
+/-- **Mackey disjointness at `s` says that `s⁻¹` does not intertwine `A`**, in the sense of
+`Representation.intertwiningSet`, which is defined for representations over any semiring. -/
+theorem mackeyDisjoint_iff_inv_notMem_intertwiningSet (A : FDRep k H) (s : G) :
+    MackeyDisjoint A s ↔ s⁻¹ ∉ Representation.intertwiningSet A.ρ := by
+  obtain ⟨g, rfl⟩ : ∃ g, s = g⁻¹ := ⟨s⁻¹, (inv_inv s).symm⟩
+  rw [mackeyDisjoint_iff_subsingleton, inv_inv,
+    Representation.mem_intertwiningSet_iff_exists_intertwiningMap, not_exists_not,
+    ← subsingleton_iff_forall_eq]
+  -- The representations underlying the two restrictions of `A` are the compositions of `A.ρ` with
+  -- the inclusion of the Mackey subgroup and with `mackeyToH`, by definition.
+  exact ((FDRep.forget₂HomLinearEquiv _ _).symm.toEquiv.trans Rep.homEquiv).subsingleton_congr
 
 /-- Mackey disjointness outside the subgroup is equivalent to disjointness at the
 chosen representatives of all nonidentity double cosets. -/

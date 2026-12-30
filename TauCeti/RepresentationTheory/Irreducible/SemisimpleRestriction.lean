@@ -15,9 +15,9 @@ import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 Let `π` be a nonzero representation of `G` whose restriction along `φ : H →* G` is semisimple, and
 `σ` an irreducible representation of `H`, with `H`-maps `u : σ → π` and `e : π → σ`. Suppose that
 the image of `u` generates `π`, that `e` vanishes on no nonzero subrepresentation, and that every
-`H`-map `σ → π` is `u` up to an endomorphism of `σ`. Then `π` is irreducible: for a
-subrepresentation `Y ≠ 0`, the map `e` is onto `σ` on `Y`, so it has a section `σ → Y`, which must
-be `u`.
+`H`-map `F : σ → π` satisfies `F = u ∘ e ∘ F`. Then `π` is irreducible: for a subrepresentation
+`Y ≠ 0`, the map `e` is onto `σ` on `Y`, so it has a section `F : σ → Y`, and `e ∘ F = id` gives
+`F = u`.
 
 The example is `π = c-Ind_H^G σ`, with `u` the functions supported on `H` and `e` evaluation at `1`.
 

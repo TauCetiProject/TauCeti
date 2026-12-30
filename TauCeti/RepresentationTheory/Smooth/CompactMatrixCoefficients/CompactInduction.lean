@@ -48,29 +48,12 @@ variable {A G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G] [Separate
   {σ : Representation A H V} {π : Representation A G W}
   [CompactSpace (H ⧸ (Subgroup.center G).subgroupOf H)]
 
-omit [CompactSpace (H ⧸ (Subgroup.center G).subgroupOf H)] in
-/-- The images in `c-Ind_H^G σ` of the vectors of an admissible representation fixed by a compact
-open subgroup are supported in one compact set of cosets. -/
-private theorem exists_isCompact_forall_mem_invariants [IsAdmissible π]
-    (j : IntertwiningMap π σ.compactInduction.toRepresentation) (K : OpenSubgroup G)
-    (hK : IsCompact (K : Set G)) :
-    ∃ S : Set (G ⧸ H), IsCompact S ∧ ∀ w ∈ invariants (π.comp (K : Subgroup G).subtype), ∀ g : G,
-      (j w).val.val g ≠ 0 → ((g⁻¹ : G) : G ⧸ H) ∈ S := by
-  obtain ⟨s, hs⟩ := Module.Finite.iff_fg.1 (IsAdmissible.finite_invariants (ρ := π) K hK)
-  refine ⟨⋃ w ∈ s, coindSupport (j w).val,
-    s.isCompact_biUnion fun w _ ↦ (mem_compactInduction_iff.1 (j w).property).2,
-    fun w hw g ↦ not_imp_comm.1 fun hg ↦ ?_⟩
-  refine LinearMap.eqOn_span (f := LinearMap.proj g ∘ₗ Submodule.subtype _ ∘ₗ
-    Submodule.subtype _ ∘ₗ j.toLinearMap) (g := 0) (fun w hw ↦ ?_) (hs.symm ▸ hw)
-  by_contra h
-  exact hg (Set.mem_biUnion hw (coindSupport_mk_inv_mem_iff.2 h))
-
 /-- **An admissible representation that embeds into a compactly induced one is compact modulo the
 centre.** Let `H` be a subgroup of `G`, compact modulo the centre of `G`, and `π` an admissible
 representation of `G` with an injective intertwining map to `c-Ind_H^G σ`. Then the matrix
-coefficients of `π` are supported in sets that are relatively compact modulo the centre of `G`. The
-compact open subgroups of `G` of pro-order invertible in the coefficients are assumed to form a
-neighbourhood basis of `1`. -/
+coefficients of `π` for smooth linear forms are supported in sets that are relatively compact modulo
+the centre of `G`. The compact open subgroups of `G` of pro-order invertible in the coefficients are
+assumed to form a neighbourhood basis of `1`. -/
 theorem HasCompactMatrixCoefficientsModCenter.of_injective_compactInduction [IsAdmissible π]
     (hG : HasCofinalUnitProOrder A G) (j : IntertwiningMap π σ.compactInduction.toRepresentation)
     (hj : Injective j) : HasCompactMatrixCoefficientsModCenter π where
@@ -85,7 +68,9 @@ theorem HasCompactMatrixCoefficientsModCenter.of_injective_compactInduction [IsA
     have hl' (w : W) : l (smoothAverage πK hK w) = l w :=
       map_smoothAverage_of_forall_apply_eq πK hK l fun k ↦
         mem_stabilizer_dual_iff.1 (hKl k.property) w
-    obtain ⟨S, hS, hSK⟩ := exists_isCompact_forall_mem_invariants j K hKc
+    -- The functions in the image of the vectors fixed by `K` are supported in one compact set.
+    obtain ⟨S, hS, hSK⟩ := exists_isCompact_forall_coindSupport_subset
+      ((Module.Finite.iff_fg.1 (IsAdmissible.finite_invariants (ρ := π) K hKc)).map j.toLinearMap)
     have hC := Subgroup.isCompact_image_mk_preimage_mk (Subgroup.center G) hS
     have hD := Subgroup.isCompact_image_mk_preimage_mk (Subgroup.center G)
       (mem_compactInduction_iff.1 (j f).property).2
@@ -108,7 +93,8 @@ theorem HasCompactMatrixCoefficientsModCenter.of_injective_compactInduction [IsA
       exact hg ((map_smoothAverage_of_forall_apply_eq πK hK ev fun k ↦
         (hev k).trans hev1.symm).trans hev1)
     refine ⟨_, ⟨_, ⟨_, K.inv_mem k.property, rfl⟩, _,
-      ⟨_, hSK _ (smoothAverage_apply_mem_invariants πK hK _) g hg, rfl⟩, rfl⟩, _,
+      ⟨_, hSK _ (Submodule.mem_map_of_mem (smoothAverage_apply_mem_invariants πK hK _))
+        (coindSupport_mk_inv_mem_iff.2 hg), rfl⟩, rfl⟩, _,
       Set.inv_mem_inv.2 ⟨_, coindSupport_mk_inv_mem_iff.2 hk, rfl⟩, ?_⟩
     simp only [← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv]
     congr 1

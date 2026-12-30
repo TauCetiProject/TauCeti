@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.Coset.SubgroupOf
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # The topology of the coset space of a subgroup inside the coset space of the group
@@ -65,11 +66,9 @@ theorem isClosedEmbedding_quotientSubgroupOfToQuotient {K H : Subgroup G} (hKH :
 modulo `N`, as a continuous image of `K`. -/
 theorem compactSpace_quotient_subgroupOf_sup {N K : Subgroup G} [CompactSpace K]
     (hKN : K ≤ normalizer (N : Set G)) : CompactSpace (↥(N ⊔ K) ⧸ N.subgroupOf (N ⊔ K)) := by
-  refine Function.Surjective.compactSpace
-    (QuotientGroup.continuous_mk.comp (continuous_inclusion (le_sup_right : K ≤ N ⊔ K))) fun q ↦ ?_
-  obtain ⟨⟨h, hh⟩, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [sup_comm, ← SetLike.mem_coe, coe_mul_of_left_le_normalizer_right K N hKN] at hh
-  obtain ⟨x, hx, n, hn, rfl⟩ := hh
-  exact ⟨⟨x, hx⟩, QuotientGroup.eq.2 (mem_subgroupOf.2 (by simpa using hn))⟩
+  have hle : K ≤ N ⊔ K := le_sup_right
+  have hs := (quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul N hle (by
+    rw [sup_comm, coe_mul_of_left_le_normalizer_right K N hKN])).comp QuotientGroup.mk_surjective
+  exact hs.compactSpace (QuotientGroup.continuous_mk.comp (continuous_inclusion hle))
 
 end Subgroup

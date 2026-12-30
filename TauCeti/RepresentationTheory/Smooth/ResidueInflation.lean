@@ -16,9 +16,9 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 Let `K` be a valued field with valuation ring `𝒪` and residue field `𝓀`, and `H` a subgroup of
 `GL_m(K)`. A representation of `H` whose restriction to `H ∩ GL_m(𝒪)` is inflated from a
-representation of `GL_m(𝓀)` is smooth, because the open subgroup `ker (GL_m(𝒪) → GL_m(𝓀))` acts
-trivially. An example is an extension to `Z GL_m(𝒪)`, for `Z` the centre, of a representation of
-`GL_m(𝓀)`.
+representation of `GL_m(𝓀)` is smooth, because the intersection of `H` with the open subgroup
+`ker (GL_m(𝒪) → GL_m(𝓀))` is open in `H` and acts trivially. An example is an extension to
+`Z GL_m(𝒪)`, for `Z` the centre, of a representation of `GL_m(𝓀)`.
 
 ## Main results
 

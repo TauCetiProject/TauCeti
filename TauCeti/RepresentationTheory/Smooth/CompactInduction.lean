@@ -23,7 +23,9 @@ induction as soon as it is locally constant
 (`Representation.mem_compactInduction_iff_isLocallyConstant`), because such a function is uniformly
 locally constant (`Representation.exists_mem_nhds_one_forall_eq_of_isCompact`).
 Up to the action of `H`, a compactly induced vector has only finitely many values
-(`Representation.exists_finite_forall_apply_eq_of_mem_compactInduction`).
+(`Representation.exists_finite_forall_apply_eq_of_mem_compactInduction`). The functions in a
+finitely generated submodule are supported in one compact set of cosets
+(`Representation.exists_isCompact_forall_coindSupport_subset`).
 `Representation.compactInduction_eq_smoothVectors` gives equality with smooth coinduction when
 the coset space is compact. `Representation.IntertwiningMap.compactInductionLift` uses
 `Representation.IntertwiningMap.coindSummand` to extend intertwiners from an open subgroup.
@@ -126,6 +128,22 @@ def compactInduction : Subrepresentation (σ.coind H.subtype) where
     f ∈ σ.compactInduction ↔
       f ∈ (σ.coind H.subtype).smoothVectors ∧ IsCompact (coindSupport f) :=
   (Iff.rfl)
+
+/-- **A uniform bound for the supports.** The functions in a finitely generated submodule of
+`c-Ind_H^G σ` are supported in one compact set of cosets. -/
+theorem exists_isCompact_forall_coindSupport_subset
+    {N : Submodule A σ.compactInduction.toSubmodule} (hN : N.FG) :
+    ∃ S : Set (G ⧸ H), IsCompact S ∧ ∀ f ∈ N, coindSupport f.val ⊆ S := by
+  obtain ⟨s, rfl⟩ := hN
+  refine ⟨⋃ w ∈ s, coindSupport w.val,
+    s.isCompact_biUnion fun w _ ↦ (mem_compactInduction_iff.1 w.property).2, fun f hf ↦ ?_⟩
+  rw [coindSupport_def]
+  rintro _ ⟨g, hg, rfl⟩
+  by_contra h
+  refine hg (LinearMap.eqOn_span (f := LinearMap.proj g ∘ₗ Submodule.subtype _ ∘ₗ
+    Submodule.subtype _) (g := 0) (fun w hw ↦ ?_) hf)
+  by_contra hw0
+  exact h (Set.mem_biUnion hw (coindSupport_mk_inv_mem_iff.2 hw0))
 
 variable (σ) in
 /-- A vector of the compact induction takes, up to the action of `H`, only finitely many values:

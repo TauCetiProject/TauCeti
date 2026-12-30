@@ -16,7 +16,7 @@ for all `h` in `H ∩ g⁻¹ H g`: a nonzero equivariant map, on that subgroup, 
 by `g`. The set of these elements is `Representation.intertwiningSet σ`. It is a union of double
 cosets of `H`, which is empty for `V = 0` and otherwise contains `H` and its centralizer. For a
 finite-dimensional representation over a field, `TauCeti.MackeyDisjoint` at `s` says that `s⁻¹` is
-not in this set (`TauCeti.mackeyDisjoint_iff_inv_notMem_intertwiningSet`).
+not in this set (`FDRep.mackeyDisjoint_iff_inv_notMem_intertwiningSet`).
 
 The values at `g` of an `H`-map from `σ` to the functions on `G` with `F (h x) = σ(h) (F x)` form
 such a map `f`. So these values vanish unless `g` intertwines `σ`.
@@ -159,16 +159,12 @@ theorem mul_coe_mem_intertwiningSet_iff (h : H) :
 
 private theorem Equiv.intertwiningSet_subset (e : σ.Equiv τ) :
     σ.intertwiningSet ⊆ τ.intertwiningSet := by
-  rintro g ⟨f, hf, hfσ⟩
-  refine ⟨e.toLinearMap ∘ₗ f ∘ₗ e.symm.toLinearMap, fun h0 ↦ hf (LinearMap.ext fun v ↦ ?_),
-    fun a b hab w ↦ ?_⟩
-  · exact e.injective (by simpa using LinearMap.congr_fun h0 (e v))
-  · have h1 := e.symm.toIntertwiningMap.isIntertwining _ _ a w
-    have h2 := e.toIntertwiningMap.isIntertwining _ _ b (f (e.symm w))
-    calc e (f (e.symm (τ a w)))
-      _ = e (f (σ a (e.symm w))) := congrArg (fun v ↦ e (f v)) h1
-      _ = e (σ b (f (e.symm w))) := by rw [hfσ a b hab]
-      _ = τ b (e (f (e.symm w))) := h2
+  intro g hg
+  obtain ⟨f, hf⟩ := mem_intertwiningSet_iff_exists_intertwiningMap.1 hg
+  refine mem_intertwiningSet_iff_exists_intertwiningMap.2
+    ⟨(e.toIntertwiningMap.res (mackeyToH g⁻¹ H H)).comp (f.comp (e.symm.toIntertwiningMap.res _)),
+      fun h0 ↦ hf (DFunLike.ext _ _ fun v ↦ e.injective ?_)⟩
+  simpa using DFunLike.congr_fun h0 (e v)
 
 /-- Equivalent representations are intertwined by the same elements. -/
 theorem Equiv.intertwiningSet_eq (e : σ.Equiv τ) : σ.intertwiningSet = τ.intertwiningSet :=
@@ -180,11 +176,13 @@ every function in the image of `F` vanishes at `g`. -/
 theorem IntertwiningMap.apply_val_eq_zero_of_notMem_intertwiningSet
     (F : IntertwiningMap σ ((σ.coind H.subtype).comp H.subtype)) (hg : g ∉ σ.intertwiningSet)
     (v : V) : (F v).val g = 0 := by
-  let f : V →ₗ[A] V := LinearMap.proj g ∘ₗ Submodule.subtype _ ∘ₗ F.toLinearMap
+  -- Restrict to the double coset of `g`, and evaluate at `1`.
+  let f := ((σ.mackeyRep H g⁻¹).coindEvalOne ((mackeySubgroup g⁻¹ H H).subgroupOf H).subtype).comp
+    (((σ.coindMackeyRes H g⁻¹).comp F).res ((mackeySubgroup g⁻¹ H H).subgroupOf H).subtype)
+  have hf : f v = (F v).val g := by simp [f, coindMackeyRes_apply]
+  rw [← hf]
   by_contra hv
-  refine hg ⟨f, fun h0 ↦ hv (LinearMap.congr_fun h0 v), fun h h' hh w ↦ ?_⟩
-  calc (F (σ h w)).val g
-    _ = (F w).val (g * h) := by rw [F.isIntertwining]; exact coe_coind_apply ..
-    _ = σ h' ((F w).val g) := by rw [← hh]; exact mem_coindV.1 (F w).property h' g
+  exact hg (mem_intertwiningSet_iff_exists_intertwiningMap.2
+    ⟨f, fun h0 ↦ hv (DFunLike.congr_fun h0 v)⟩)
 
 end Representation

@@ -56,11 +56,15 @@ irreducible representation.
   intertwine `σ`.
 * `Representation.IsIrreducible.compactInduction_iff`: the criterion as an equivalence.
 * `Representation.IsIrreducible.compactInduction_of_eq_top`: compact induction from `H = G`
-  preserves irreducibility, and
-  `Representation.IsIrreducible.compactInduction_iff_eq_top_of_isTrivial`: for a trivial irreducible
-  representation of an open subgroup this is the only case in which it does.
+  preserves irreducibility.
+* `Representation.IsIrreducible.compactInduction_iff_eq_top_of_forall_apply_eq`: for an irreducible
+  smooth representation of an open subgroup that extends to `G` this is the only case in which it
+  does, and `Representation.IsIrreducible.compactInduction_iff_eq_top_of_isTrivial`: in particular
+  for a trivial one.
 
-Compactness of `c-Ind_H^G σ` modulo the centre is proved in
+If `c-Ind_H^G σ` is admissible and the compact open subgroups of `G` whose pro-order is invertible
+in the coefficients form a neighbourhood basis of `1` (`TauCeti.HasCofinalUnitProOrder`), then
+`c-Ind_H^G σ` is compact modulo the centre, see
 `TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.CompactInduction`.
 
 ## References
@@ -153,9 +157,10 @@ theorem intertwiningSet_subset_of_surjective_algebraMap (hH : IsOpen (H : Set G)
   obtain ⟨Φ, v, hΦ⟩ := exists_intertwiningMap_compactInduction_of_mem_intertwiningSet hH hg
   obtain ⟨c, rfl⟩ := h Φ
   -- A multiple of a function supported on `H` vanishes at `g`.
+  rw [SetLike.mem_coe] at hgH
   refine hΦ ?_
   rw [IntertwiningMap.algebraMap_apply]
-  simp [compactInductionUnit_apply_val_val, show g ∉ H from hgH]
+  simp [compactInductionUnit_apply_val_val, hgH]
 
 end CommSemiring
 
@@ -173,18 +178,19 @@ theorem IsIrreducible.compactInduction_of_eq_top [σ.IsIrreducible] [IsSmooth σ
     ((compactInductionUnit ho).ofBijective (compactInductionUnit_bijective_of_eq_top ho hH)) ‹_›
   exact .of_comp (V := σ.compactInduction.toSubmodule) H.subtype
 
-/-- **The compact induction of a trivial irreducible representation from an open subgroup `H` is
-irreducible only for `H = G`.** For `H ≠ G`, a trivial representation of `G` is a proper quotient of
-it. -/
-theorem IsIrreducible.compactInduction_iff_eq_top_of_isTrivial [σ.IsIrreducible] [σ.IsTrivial]
-    (hH : IsOpen (H : Set G)) :
+/-- **The compact induction from an open subgroup `H` of a representation that extends to `G` is
+irreducible only for `H = G`.** Here `σ` is an irreducible smooth representation of `H`, the
+restriction of a representation `ρ` of `G`. For `H ≠ G`, `ρ` is a proper quotient of `c-Ind_H^G σ`.
+-/
+theorem IsIrreducible.compactInduction_iff_eq_top_of_forall_apply_eq [σ.IsIrreducible]
+    [IsSmooth σ] (hH : IsOpen (H : Set G)) (ρ : Representation k G V) (hρ : ∀ h : H, σ h = ρ h) :
     IsIrreducible (V := σ.compactInduction.toSubmodule) σ.compactInduction.toRepresentation ↔
       H = ⊤ := by
   classical
   refine ⟨fun hX ↦ (Subgroup.eq_top_iff' H).2 fun g ↦ ?_, .compactInduction_of_eq_top⟩
   -- The quotient map is Frobenius reciprocity for the identity of `V`.
-  let Φ := IntertwiningMap.compactInductionLift (ρ := trivial k G V) (τ := σ)
-    ⟨LinearMap.id, fun h ↦ LinearMap.ext fun v ↦ by simp [isTrivial_apply σ]⟩ hH
+  let Φ := IntertwiningMap.compactInductionLift (ρ := ρ) (τ := σ)
+    ⟨LinearMap.id, fun h ↦ LinearMap.ext fun v ↦ by simp [hρ]⟩ hH
   have hΦ (v : V) : Φ (compactInductionUnit hH v) = v :=
     IntertwiningMap.compactInductionLift_apply_compactInductionUnit _ hH v
   have := ‹σ.IsIrreducible›.nontrivial
@@ -192,14 +198,23 @@ theorem IsIrreducible.compactInduction_iff_eq_top_of_isTrivial [σ.IsIrreducible
   have hinj : Injective Φ := (IsIrreducible.injective_or_eq_zero
     (V := σ.compactInduction.toSubmodule) Φ).resolve_right fun h0 ↦
       hv ((hΦ v).symm.trans (DFunLike.congr_fun h0 _))
-  -- So `g` fixes the function supported on `H` with constant value `v`.
+  -- So `g` maps the function supported on `H` with value `v` at `1` to the one with value `ρ g v`.
   have hg : σ.compactInduction.toRepresentation g (compactInductionUnit hH v) =
-      compactInductionUnit hH v := hinj (by rw [Φ.isIntertwining]; simp)
+      compactInductionUnit hH (ρ g v) := hinj (by rw [Φ.isIntertwining, hΦ, hΦ])
   by_contra hgH
-  refine hv ?_
+  refine hv ((ρ.apply_bijective g).injective ?_)
   have h1 := congrArg (fun f ↦ f.val.val 1) hg
-  simpa [compactInduction_apply_apply, compactInductionUnit_apply_val_val, hgH,
-    isTrivial_apply σ, H.one_mem] using h1.symm
+  simpa [compactInduction_apply_apply, compactInductionUnit_apply_val_val, hgH, H.one_mem, hρ]
+    using h1.symm
+
+/-- **The compact induction of a trivial irreducible representation from an open subgroup `H` is
+irreducible only for `H = G`.** -/
+theorem IsIrreducible.compactInduction_iff_eq_top_of_isTrivial [σ.IsIrreducible] [σ.IsTrivial]
+    (hH : IsOpen (H : Set G)) :
+    IsIrreducible (V := σ.compactInduction.toSubmodule) σ.compactInduction.toRepresentation ↔
+      H = ⊤ :=
+  IsIrreducible.compactInduction_iff_eq_top_of_forall_apply_eq hH (trivial k G V) fun h ↦ by
+    rw [isTrivial_def, isTrivial_def]
 
 end Top
 
