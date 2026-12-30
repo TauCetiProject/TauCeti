@@ -73,6 +73,8 @@ two tubes changes these coordinates.
   `TauCeti.IsPathTube.fderiv_pathTubeTransition_apply`: the coordinates of tangent vectors in a tube
   are an isomorphism, and the change of coordinates between two tubes changes them by its derivative
   in the fibre.
+* `TauCeti.IsPathTube.pathTubeTangentCoord_mfderiv_apply`: they recover a vector `w` of the fibre
+  from the image of `(0, w)` under the derivative of the tube.
 
 ## References
 
@@ -359,6 +361,27 @@ theorem isInvertible_pathTubeTangentCoord (h : IsPathTube J x y Θ) {s : ℝ} {n
     (hn : (s, n) ∈ Θ.target) : (pathTubeTangentCoord J Θ s n).IsInvertible := by
   rw [pathTubeTangentCoord_def]
   exact (h.symmSlice s).isInvertible_mvfderiv (by simp) hn
+
+/-- The coordinates in a tube of the image of a vector `(0, w)` under the derivative of the tube
+are `w`. -/
+theorem pathTubeTangentCoord_mfderiv_apply (h : IsPathTube J x y Θ) {s : ℝ} {v : E}
+    (hv : (s, v) ∈ Θ.source) (w : E) :
+    pathTubeTangentCoord J Θ s (Θ (s, v)).2
+      (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ (s, v) (0, w)).2 = w := by
+  have hd := (h.isLocalDiffeomorphAt hv).mdifferentiableAt (by simp)
+  have hslice := (hd.mfderiv_snd_apply (0, w)).symm.trans
+    (hd.snd.mfderiv_apply_inr_eq_of_eventuallyEq (g := fun w ↦ (Θ (s, w)).2) .rfl w)
+  -- The slices of the tube and of its inverse are by definition the functions underlying the
+  -- partial diffeomorphism `h.symmSlice s` and its inverse.
+  have hcoe : ⇑(h.symmSlice s).symm = fun w ↦ (Θ (s, w)).2 := rfl
+  have hcoe_symm : ⇑(h.symmSlice s).symm.symm = fun m ↦ (Θ.symm (s, m)).2 := rfl
+  have key := (h.symmSlice s).symm.mfderiv_symm_apply_mfderiv_apply (by simp) hv w
+  rw [hcoe, hcoe_symm] at key
+  rw [pathTubeTangentCoord_def]
+  -- `mvfderiv` is `mfderiv` up to `NormedSpace.fromTangentSpace`, which is the identity by
+  -- definition. The lemmas for this step and `hslice` cannot be rewritten here, since `(0, w)` is a
+  -- tangent vector of `ℝ × E` only by definition.
+  exact (congrArg _ hslice).trans key
 
 /-- The derivative in the fibre of the change of coordinates between two tubes changes the
 coordinates of tangent vectors. -/
