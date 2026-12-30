@@ -193,7 +193,7 @@ theorem IsReductive.isHyperspecial_localPoints (hM : M.IsReductive) {v : HeightO
     ext x
     simp
   have hsmooth := ((isReductive_iff M).1 hM).1
-  rw [← M.pointsIn_toSmoothModel hsmooth hv, ← hrange, isHyperspecial_iff]
+  rw [← M.pointsIn_toSmoothModel_eq_localPoints hsmooth hv, ← hrange, isHyperspecial_iff]
   exact SmoothModel.isHyperspecialSubgroup_map_pointsIn_range _ _
     (M.toSmoothModel_coord hsmooth ▸ (isReductive_def M).1 hM)
 

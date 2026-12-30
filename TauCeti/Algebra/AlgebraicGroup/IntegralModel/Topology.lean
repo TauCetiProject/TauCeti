@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Reductive
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
 public import TauCeti.Topology.Algebra.PointTopology.Group
-public import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
+import TauCeti.Topology.Algebra.ValuativeRel.Integer
 
 /-!
 # Integral points of smooth models are compact open
@@ -120,16 +121,6 @@ theorem isCompact_range_pointsMap {O K A H L : Type*} [CommRing O] [CommSemiring
 
 section IntegralPoints
 
-/-- When `O → K` is injective, the integral points of `A` are its points with values in the image of
-`O` in `K`. -/
-private theorem coe_integralPoints_eq_range_pointsMap {O K : Type*} [CommSemiring O]
-    [CommSemiring K] [Algebra O K] [FaithfulSMul O K] (A : Type*) [Semiring A] [HopfAlgebra O A] :
-    (integralPoints O K A : Set (WithConv (K ⊗[O] A →ₐ[K] K))) =
-      Set.range (pointsMap (.refl K (K ⊗[O] A)) (⊥ : Subalgebra O K)) := by
-  ext g
-  rw [SetLike.mem_coe, mem_integralPoints_iff, ← MonoidHom.mem_mrange', mem_mrange_pointsMap_iff]
-  simp [Algebra.mem_bot]
-
 /-- **The integral points are open.** Let `O → K` be injective with open image. For a Hopf algebra
 `A` of finite type over `O`, the integral points form an open subgroup of the points of
 `K ⊗[O] A`. -/
@@ -137,7 +128,7 @@ theorem isOpen_integralPoints {O K : Type*} [CommSemiring O] [CommSemiring K] [A
     [FaithfulSMul O K] [TopologicalSpace K] (A : Type*) [Semiring A] [HopfAlgebra O A]
     [Algebra.FiniteType O A] (hO : IsOpen (Set.range (algebraMap O K))) :
     IsOpen (integralPoints O K A : Set (WithConv (K ⊗[O] A →ₐ[K] K))) := by
-  rw [coe_integralPoints_eq_range_pointsMap]
+  rw [integralPoints_eq_range_pointsMap_bot, MonoidHom.coe_range]
   exact isOpen_range_pointsMap _ _ (by rwa [Algebra.coe_bot])
 
 /-- **The integral points are compact.** Let `O → K` be injective with compact image. For a
@@ -147,7 +138,7 @@ theorem isCompact_integralPoints {O K : Type*} [CommRing O] [CommRing K] [Algebr
     [FaithfulSMul O K] [TopologicalSpace K] [IsTopologicalRing K] [T1Space K] (A : Type*)
     [CommRing A] [HopfAlgebra O A] (hO : IsCompact (Set.range (algebraMap O K))) :
     IsCompact (integralPoints O K A : Set (WithConv (K ⊗[O] A →ₐ[K] K))) := by
-  rw [coe_integralPoints_eq_range_pointsMap]
+  rw [integralPoints_eq_range_pointsMap_bot, MonoidHom.coe_range]
   exact isCompact_range_pointsMap _ _ (by rwa [Algebra.coe_bot])
 
 end IntegralPoints
