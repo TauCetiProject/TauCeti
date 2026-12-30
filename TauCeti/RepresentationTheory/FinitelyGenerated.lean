@@ -122,8 +122,8 @@ theorem finite_asModule_comp_of_forall_exists_finite {H : Type*} [Monoid H] (f :
     rw [e]
     refine Y.apply_mem_toSubmodule h ((Subrepresentation.mem_ofSubmodule'_iff (N := N)).2 ?_)
     exact Submodule.subset_span ⟨w, Set.mem_biUnion hv hw, asModuleEquiv_symm_apply w⟩
-  exact (Subrepresentation.mem_ofSubmodule'_iff (N := N)).1 <|
-    hY (Submodule.mem_top (x := σ.asModuleEquiv x))
+  have hx : σ.asModuleEquiv x ∈ Y := hY Submodule.mem_top
+  rwa [Subrepresentation.mem_ofSubmodule'_iff, asModuleEquiv_apply] at hx
 
 variable (ρ) in
 /-- **Finite generation along a homomorphism with representatives.** Let `f : H →* G` and let `C` be

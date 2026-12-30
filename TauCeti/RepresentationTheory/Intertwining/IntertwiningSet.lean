@@ -76,7 +76,7 @@ theorem mem_intertwiningSet_iff_exists_intertwiningMap : g ∈ σ.intertwiningSe
     ∃ f : IntertwiningMap (σ.comp ((mackeySubgroup g⁻¹ H H).subgroupOf H).subtype)
       (σ.mackeyRep H g⁻¹), f ≠ 0 := by
   refine ⟨fun ⟨f, hf, h⟩ ↦ ⟨f.intertwiningMap_of_isIntertwiningMap _ _ fun y v ↦ h _ _ ?_ v,
-    fun h0 ↦ hf (congrArg IntertwiningMap.toLinearMap h0)⟩,
+    fun h0 ↦ hf (LinearMap.ext fun v ↦ by simpa using DFunLike.congr_fun h0 v)⟩,
     fun ⟨f, hf⟩ ↦ ⟨f.toLinearMap, fun h0 ↦ hf (IntertwiningMap.ext h0), fun h h' hh v ↦ ?_⟩⟩
   · simp [coe_mackeyToH_apply]
   · have hy : h ∈ (mackeySubgroup g⁻¹ H H).subgroupOf H :=
@@ -94,8 +94,8 @@ variable (σ) in
 theorem coe_subset_intertwiningSet [Nontrivial V] : (H : Set G) ⊆ σ.intertwiningSet := fun g hg ↦ by
   refine ⟨σ ⟨g, hg⟩, LinearMap.ne_zero_of_injective (σ.apply_bijective ⟨g, hg⟩).injective,
     fun h h' hh v ↦ ?_⟩
-  rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul,
-    show h' * ⟨g, hg⟩ = ⟨g, hg⟩ * h from Subtype.ext hh]
+  have hh' : h' = ⟨g, hg⟩ * h * ⟨g, hg⟩⁻¹ := eq_mul_inv_of_mul_eq (Subtype.ext hh)
+  simp [hh']
 
 variable (σ) in
 /-- The elements of `G` commuting with `H` intertwine every nonzero representation of `H`. -/
@@ -138,7 +138,6 @@ theorem coe_mul_mem_intertwiningSet_iff (h : H) :
     · simpa using LinearMap.congr_fun h0 v
     · have := hfσ a (h⁻¹ * b * h) (by simp [mul_assoc, hab]) v
       rw [LinearMap.comp_apply, LinearMap.comp_apply, this]
-      simp only [← mul_apply_eq_comp (σ _)]
       simp [mul_assoc]
   exact ⟨fun hg ↦ by simpa using key h⁻¹ hg, key h⟩
 
@@ -153,7 +152,6 @@ theorem mul_coe_mem_intertwiningSet_iff (h : H) :
       exact LinearMap.congr_fun h0 w
     · have := hfσ (h * a * h⁻¹) b (by simp [← mul_assoc, ← hab]) (σ h v)
       rw [LinearMap.comp_apply, LinearMap.comp_apply, ← this]
-      simp only [← mul_apply_eq_comp (σ _), ← map_mul]
       simp
   exact ⟨fun hg ↦ by simpa using key h⁻¹ hg, key h⟩
 

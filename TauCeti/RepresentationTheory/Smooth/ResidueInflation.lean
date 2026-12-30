@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
+public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
@@ -23,7 +23,8 @@ representation of `GL_m(𝓀)` is smooth, because the intersection of `H` with t
 ## Main results
 
 * `Representation.isSmooth_of_residue_valued`: the statement for a valued field.
-* `Representation.isSmooth_of_residue`: the statement for a nonarchimedean local field.
+* `Representation.isSmooth_of_residue`: the statement for a field with the topology of a valuative
+  relation, for example a nonarchimedean local field.
 -/
 
 public section
@@ -55,12 +56,13 @@ theorem isSmooth_of_residue_valued {K Γ₀ : Type*} [Field K] [LinearOrderedCom
   have h1 : σ ⟨_, hg⟩ = 1 := by rw [hσ g hg, MonoidHom.mem_ker.1 hgN, map_one]
   exact LinearMap.congr_fun h1 v
 
-/-- **A representation inflated from the residue field of a nonarchimedean local field is smooth.**
-Let `F` be a nonarchimedean local field with ring of integers `𝒪` and residue field `𝓀`, and `σ` a
-representation of a subgroup `H` of `GL_m(F)` whose restriction to `H ∩ GL_m(𝒪)` is inflated from a
-representation `τ` of `GL_m(𝓀)`. Then `σ` is smooth. -/
+/-- **A representation inflated from the residue field is smooth**, for a field `F` with the
+topology of a valuative relation, for example a nonarchimedean local field. Let `𝒪` be the valuation
+ring and `𝓀` the residue field, and `σ` a representation of a subgroup `H` of `GL_m(F)` whose
+restriction to `H ∩ GL_m(𝒪)` is inflated from a representation `τ` of `GL_m(𝓀)`. Then `σ` is
+smooth. -/
 theorem isSmooth_of_residue {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
-    [IsNonarchimedeanLocalField F] {H : Subgroup (GL m F)} {σ : Representation A H V}
+    [IsValuativeTopology F] {H : Subgroup (GL m F)} {σ : Representation A H V}
     {τ : Representation A (GL m (IsLocalRing.ResidueField (valuation F).valuationSubring)) V}
     (hσ : ∀ (g : GL m (valuation F).valuationSubring)
       (hg : GeneralLinearGroup.map (valuation F).valuationSubring.subtype g ∈ H),

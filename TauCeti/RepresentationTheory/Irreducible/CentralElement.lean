@@ -208,12 +208,11 @@ theorem IsIrreducible.exists_isMaximal_forall_asAlgebraHom_eq_zero {k G C V : Ty
   let Φ : ρ.IntertwiningMap ρ := (ζ.asAlgebraHom r).intertwiningMap_of_isIntertwiningMap ρ ρ
     fun g x ↦ (LinearMap.congr_fun (ζ.commute_asAlgebraHom_of_forall_commute (h g) r) x).symm
   refine (IsIrreducible.surjective_or_eq_zero Φ).elim (fun hΦ ↦ (hN.1 ?_).elim) fun hΦ ↦
-    congrArg IntertwiningMap.toLinearMap hΦ
+    LinearMap.ext fun w ↦ by simpa [Φ] using DFunLike.congr_fun hΦ w
   refine Submodule.eq_top_iff'.2 fun x ↦ ?_
   obtain ⟨w, hw⟩ := hΦ (ζ.asModuleEquiv x)
   have hx : x = r • ζ.asModuleEquiv.symm w := ζ.asModuleEquiv.injective (by
-    rw [asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply]
-    exact hw.symm)
+    rw [asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply, ← hw, LinearMap.toIntertwiningMap])
   rw [hx, ← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
   exact Module.mem_annihilator.1 hr _
 

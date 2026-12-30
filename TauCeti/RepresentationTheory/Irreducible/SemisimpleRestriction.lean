@@ -63,7 +63,7 @@ theorem IsIrreducible.of_isSemisimpleRepresentation_comp [σ.IsIrreducible] [Non
   obtain ⟨s, hs⟩ := (e.comp i).exists_comp_eq_id_of_surjective hsurj
   -- The section is `u`, so the image of `u` lies in `Y`.
   have h1 := h (i.comp s) v
-  have h2 : e (i (s v)) = v := DFunLike.congr_fun hs v
+  have h2 : e (i (s v)) = v := by simpa using DFunLike.congr_fun hs v
   rw [IntertwiningMap.comp_apply, h2, hi] at h1
   exact h1 ▸ (s v).property
 

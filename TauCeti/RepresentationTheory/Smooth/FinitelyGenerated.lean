@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.RingTheory.Length
 import TauCeti.Topology.Algebra.Group.FiniteType
@@ -144,7 +145,7 @@ theorem finite_asModule_comp_subtype_of_isCompact [ContinuousConstSMul G G] [IsS
 compact. The orbit of a smooth vector of a representation of `G` is contained in the union of the
 `P`-orbits of finitely many vectors. -/
 theorem exists_finite_forall_exists_apply_eq {A V : Type*} [Semiring A] [AddCommMonoid V]
-    [Module A V] {ρ : Representation A G V} [SeparatelyContinuousMul G] (P : Subgroup G)
+    [Module A V] (ρ : Representation A G V) [SeparatelyContinuousMul G] (P : Subgroup G)
     [CompactSpace (G ⧸ P)] {v : V} (hv : v ∈ ρ.smoothVectors) :
     ∃ T : Set V, T.Finite ∧ ∀ g, ∃ p : P, ∃ w ∈ T, ρ g v = ρ p w := by
   have := P.finite_doubleCoset_of_compactSpace_quotient _ (mem_smoothVectors_iff.1 hv)
@@ -164,8 +165,9 @@ theorem finite_asModule_comp_subtype_of_compactSpace_quotient [SeparatelyContinu
     [IsSmooth ρ] (P : Subgroup G) [CompactSpace (G ⧸ P)] [Module.Finite A[G] ρ.asModule] :
     Module.Finite A[P] (asModule (ρ.comp P.subtype)) :=
   ρ.finite_asModule_comp_of_forall_exists_finite P.subtype
-    fun v ↦ exists_finite_forall_exists_apply_eq P (IsSmooth.mem_smoothVectors v)
+    fun v ↦ ρ.exists_finite_forall_exists_apply_eq P (IsSmooth.mem_smoothVectors v)
 
+variable (ρ) in
 /-- **A linear map equivariant for a normal subgroup is equivariant for an open subgroup.** Let `ρ`
 and `σ` be smooth representations of `G`, and `Z` a normal subgroup over which `ρ` is finitely
 generated, for instance one with `G ⧸ Z` compact if `ρ` is finitely generated
@@ -191,14 +193,12 @@ theorem exists_isOpen_forall_apply_eq_of_forall_mem [SeparatelyContinuousMul G] 
     obtain ⟨h1, h2⟩ := Subgroup.mem_inf.1 (Subgroup.mem_iInf.1 (Subgroup.mem_iInf.1 hs w) hw)
     rw [LinearMap.comp_apply, LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.subtype_apply]
     generalize asModuleEquiv (ρ.comp Z.subtype) w = v at h1 h2 ⊢
-    have hρ : ρ (s * z * s⁻¹) v = ρ s (ρ z v) := by
-      conv_lhs => rw [← mem_stabilizer.1 h1]
-      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right, map_mul, mul_apply_eq_comp]
-    have hσ : σ (s * z * s⁻¹) (p v) = σ s (σ z (p v)) := by
-      conv_lhs => rw [← mem_stabilizer.1 h2]
-      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right, map_mul, mul_apply_eq_comp]
+    have hρ : ρ s (ρ z v) = ρ (s * z * s⁻¹) v := by
+      simpa [mem_stabilizer.1 h1] using (ρ.isIntertwiningMap_conj s).isIntertwining z v
+    have hσ : σ s (σ z (p v)) = σ (s * z * s⁻¹) (p v) := by
+      simpa [mem_stabilizer.1 h2] using (σ.isIntertwiningMap_conj s).isIntertwining z (p v)
     calc p (ρ s (ρ z v))
-      _ = σ (s * z * s⁻¹) (p v) := by rw [← hρ, hp _ (‹Z.Normal›.conj_mem z hz s)]
+      _ = σ (s * z * s⁻¹) (p v) := by rw [hρ, hp _ (‹Z.Normal›.conj_mem z hz s)]
       _ = σ s (p (ρ z v)) := by rw [hp z hz, hσ]
   refine ⟨S ⊔ Z, Subgroup.isOpen_mono le_sup_left hSo, le_sup_right, fun h hh v ↦ ?_⟩
   obtain ⟨s, hs, z, hz, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 hh

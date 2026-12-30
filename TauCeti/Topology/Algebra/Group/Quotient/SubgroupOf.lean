@@ -69,6 +69,10 @@ theorem compactSpace_quotient_subgroupOf_sup {N K : Subgroup G} [CompactSpace K]
   have hle : K ≤ N ⊔ K := le_sup_right
   have hs := (quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul N hle (by
     rw [sup_comm, coe_mul_of_left_le_normalizer_right K N hKN])).comp QuotientGroup.mk_surjective
+  have he : quotientSubgroupOfEmbeddingOfLE N hle ∘ QuotientGroup.mk =
+      QuotientGroup.mk ∘ inclusion hle :=
+    funext fun k ↦ quotientSubgroupOfEmbeddingOfLE_apply_mk N hle k
+  rw [he] at hs
   exact hs.compactSpace (QuotientGroup.continuous_mk.comp (continuous_inclusion hle))
 
 end Subgroup

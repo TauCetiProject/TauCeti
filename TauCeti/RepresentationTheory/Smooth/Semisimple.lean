@@ -78,8 +78,8 @@ theorem isSemisimpleRepresentation_of_comp_subtype_of_hasUnitProOrder [IsSmooth 
   -- Average a `Z`-equivariant projection `π`, which is equivariant for an open subgroup `H`.
   refine isSemisimpleRepresentation_iff_forall_exists_equivariant_projection.2 fun Y ↦ ?_
   obtain ⟨π, hπ, hπZ⟩ := Subrepresentation.exists_equivariant_projection (Y.res Z.subtype)
-  obtain ⟨H, hHo, hZH, hH⟩ := exists_isOpen_forall_apply_eq_of_forall_mem
-    (ρ := W.toRepresentation) (σ := W.toRepresentation) (Z := Z)
+  obtain ⟨H, hHo, hZH, hH⟩ := W.toRepresentation.exists_isOpen_forall_apply_eq_of_forall_mem
+    (σ := W.toRepresentation) (Z := Z)
     (Y.toSubmodule.subtype ∘ₗ π) fun z hz ↦ hπZ ⟨z, hz⟩
   have : NeZero (H.index : k) := by
     rw [← H.index_map_eq (QuotientGroup.mk'_surjective Z) (by rwa [QuotientGroup.ker_mk'])]
