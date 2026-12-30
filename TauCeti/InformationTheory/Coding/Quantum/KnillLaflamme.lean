@@ -167,22 +167,25 @@ theorem isDetectable_of_finrank_le_one (hQ : finrank ℂ Q ≤ 1) (E : Matrix ι
 
 section Auxiliary
 
-/-- Every subspace of `ι → ℂ` has a finite family of vectors, orthonormal for
-`(x, y) ↦ star x ⬝ᵥ y`, in which each of its vectors expands. -/
-private theorem exists_orthonormal_expansion (W : Submodule ℂ (ι → ℂ)) :
-    ∃ (m : ℕ) (w : Fin m → ι → ℂ), (∀ i, w i ∈ W) ∧
+/-- Every subspace `W` of `ι → ℂ` has a family of `finrank ℂ W` vectors, orthonormal for
+`(x, y) ↦ star x ⬝ᵥ y`, in which each vector of `W` expands. -/
+theorem exists_orthonormal_expansion (W : Submodule ℂ (ι → ℂ)) :
+    ∃ w : Fin (finrank ℂ W) → ι → ℂ, (∀ i, w i ∈ W) ∧
       (∀ i j, star (w i) ⬝ᵥ w j = if i = j then 1 else 0) ∧
       ∀ x ∈ W, ∑ i, (star (w i) ⬝ᵥ x) • w i = x := by
-  let W' : Submodule ℂ (EuclideanSpace ℂ ι) :=
-    W.comap (WithLp.linearEquiv 2 ℂ (ι → ℂ)).toLinearMap
-  let b := stdOrthonormalBasis ℂ W'
-  refine ⟨_, fun i ↦ ((b i : W') : EuclideanSpace ℂ ι).ofLp,
-    fun i ↦ by simpa [WithLp.coe_linearEquiv] using Submodule.mem_comap.mp (b i).property,
+  let e := WithLp.linearEquiv 2 ℂ (ι → ℂ)
+  let W' : Submodule ℂ (EuclideanSpace ℂ ι) := W.comap e.toLinearMap
+  have hdim : finrank ℂ W' = finrank ℂ W := by
+    rw [← e.finrank_map_eq W', show W'.map e.toLinearMap = W from
+      Submodule.map_comap_eq_of_surjective e.surjective W]
+  let b := (stdOrthonormalBasis ℂ W').reindex (finCongr hdim)
+  refine ⟨fun i ↦ ((b i : W') : EuclideanSpace ℂ ι).ofLp,
+    fun i ↦ by simpa [e, WithLp.coe_linearEquiv] using Submodule.mem_comap.mp (b i).property,
     fun i j ↦ ?_, fun x hx ↦ ?_⟩
   · rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, ← Submodule.coe_inner]
     exact orthonormal_iff_ite.mp b.orthonormal i j
   · have := congrArg (fun y : W' ↦ (y : EuclideanSpace ℂ ι).ofLp)
-      (b.sum_repr' ⟨WithLp.toLp 2 x, by simpa [W'] using hx⟩)
+      (b.sum_repr' ⟨WithLp.toLp 2 x, by simpa [W', e] using hx⟩)
     simpa [dotProduct_comm, EuclideanSpace.inner_eq_star_dotProduct] using this
 
 variable {K : ℕ} {q : Fin K → ι → ℂ}
@@ -348,8 +351,8 @@ the scalar `⟨F ψ₀, G ψ₀⟩`. An orthonormal basis `u i` of the subspace 
 in `V` with `F i ψ₀ = u i`, and these satisfy the hypotheses of the recovery construction. -/
 private theorem isCorrectable_of_isDetectable_of_ne_bot (hQ : Q ≠ ⊥) {E : κ → Matrix ι ι ℂ}
     (hD : ∀ k l, Q.IsDetectable ((E k)ᴴ * E l)) : Q.IsCorrectable E := by
-  obtain ⟨K, q, hq, hqo, hqe⟩ := exists_orthonormal_expansion Q
-  obtain ⟨a⟩ : Nonempty (Fin K) := by
+  obtain ⟨q, hq, hqo, hqe⟩ := exists_orthonormal_expansion Q
+  obtain ⟨a⟩ : Nonempty (Fin (finrank ℂ Q)) := by
     by_contra h
     obtain ⟨x, hx, hx0⟩ := exists_mem_ne_zero_of_ne_bot hQ
     exact hx0 (by simpa [not_nonempty_iff.mp h] using (hqe x hx).symm)
@@ -367,7 +370,7 @@ private theorem isCorrectable_of_isDetectable_of_ne_bot (hQ : Q ≠ ⊥) {E : κ
       map_add' M N := add_mulVec M N (q a)
       map_smul' c M := smul_mulVec c M (q a) }
   have hL (M : Matrix ι ι ℂ) : L M = M *ᵥ q a := rfl
-  obtain ⟨m, u, hu, huo, hue⟩ := exists_orthonormal_expansion (V.map L)
+  obtain ⟨u, hu, huo, hue⟩ := exists_orthonormal_expansion (V.map L)
   choose F hFV hFu using fun i ↦ mem_map.mp (hu i)
   simp only [hL] at hFu
   refine isCorrectable_of_orthonormal hq hqe (F := F) (fun i j ψ hψ φ hφ ↦ ?_)

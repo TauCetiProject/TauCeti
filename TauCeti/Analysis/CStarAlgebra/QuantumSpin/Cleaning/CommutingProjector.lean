@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Finset.NoncommProd
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.Cleaning.SiteDistance
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Commuting-projector quantum codes and the BPT union lemma
@@ -50,11 +52,6 @@ section Helpers
 
 variable {L S : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] {Λ A B : Finset L}
 
-private theorem star_mulVec_dotProduct_eq {α : Type*} [Fintype α]
-    (P : Matrix α α ℂ) (u v : α → ℂ) :
-    star (P *ᵥ u) ⬝ᵥ v = star u ⬝ᵥ (Pᴴ *ᵥ v) := by
-  simp only [star_mulVec, dotProduct_mulVec]
-
 omit [DecidableEq L] [Fintype S] [DecidableEq S] in
 /-- On the range of a star projection `P`, detectability of `E` is equivalent to
 `P * E * P = c • P`. -/
@@ -69,9 +66,9 @@ theorem isDetectable_range_iff {α : Type*} [Fintype α]
     have hdot (u : α → ℂ) : star u ⬝ᵥ ((P * E * P - c • P) *ᵥ v) = 0 := by
       have h1 := hc (P *ᵥ u) ⟨u, rfl⟩ (P *ᵥ v) ⟨v, rfl⟩
       have hPu : star (P *ᵥ u) ⬝ᵥ (E *ᵥ (P *ᵥ v)) = star u ⬝ᵥ ((P * E * P) *ᵥ v) := by
-        rw [star_mulVec_dotProduct_eq, hPh, mulVec_mulVec, mulVec_mulVec]
+        rw [Matrix.star_mulVec_dotProduct, hPh, mulVec_mulVec, mulVec_mulVec]
       have hP0 : star (P *ᵥ u) ⬝ᵥ (P *ᵥ v) = star u ⬝ᵥ (P *ᵥ v) := by
-        rw [star_mulVec_dotProduct_eq, hPh, mulVec_mulVec, hP.isIdempotentElem.eq]
+        rw [Matrix.star_mulVec_dotProduct, hPh, mulVec_mulVec, hP.isIdempotentElem.eq]
       rw [hPu, hP0] at h1
       rw [sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, smul_eq_mul, h1, sub_self]
     exact sub_eq_zero.1 (by rw [← sub_mulVec]; exact dotProduct_star_self_eq_zero.1 (hdot _))
@@ -80,97 +77,11 @@ theorem isDetectable_range_iff {α : Type*} [Fintype α]
     rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
     calc star (P *ᵥ u) ⬝ᵥ (E *ᵥ (P *ᵥ v))
         = star u ⬝ᵥ ((P * E * P) *ᵥ v) := by
-            rw [star_mulVec_dotProduct_eq, hPh, mulVec_mulVec, mulVec_mulVec]
+            rw [Matrix.star_mulVec_dotProduct, hPh, mulVec_mulVec, mulVec_mulVec]
       _ = star u ⬝ᵥ ((c • P) *ᵥ v) := by rw [hc]
       _ = c * (star (P *ᵥ u) ⬝ᵥ (P *ᵥ v)) := by
-            rw [smul_mulVec, dotProduct_smul, smul_eq_mul, star_mulVec_dotProduct_eq, hPh,
+            rw [smul_mulVec, dotProduct_smul, smul_eq_mul, Matrix.star_mulVec_dotProduct, hPh,
               mulVec_mulVec, hP.isIdempotentElem.eq]
-
-/-- Every term in the matrix product expanding
-`inclusion hA (single σA τA 1) * inclusion hB (single σB τB 1)`
-vanishes except at the unique midpoint gluing `τA` on `A` and `ρ` outside `A`. -/
-private theorem inclusion_single_mul_entry (hA : A ⊆ Λ) (hB : B ⊆ Λ)
-    (σ τ : ↥(A ∪ B) → S) (ρ ζ η : ↥Λ → S)
-    (hne : inclusion hA (single (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left σ)
-        (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left τ) (1 : ℂ)) ρ ζ *
-      inclusion hB (single (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right σ)
-        (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right τ) (1 : ℂ)) ζ η ≠ 0) :
-    (∀ i : ↥Λ, (i : L) ∉ A → ρ i = ζ i) ∧
-    (∀ i : ↥Λ, (i : L) ∉ B → ζ i = η i) ∧
-    Finset.restrict₂ (π := fun _ => S) hA ρ =
-      Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left σ ∧
-    Finset.restrict₂ (π := fun _ => S) hA ζ =
-      Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left τ ∧
-    Finset.restrict₂ (π := fun _ => S) hB ζ =
-      Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right σ ∧
-    Finset.restrict₂ (π := fun _ => S) hB η =
-      Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right τ := by
-  have ⟨h1, h2⟩ := mul_ne_zero_iff.1 hne
-  rw [inclusion_apply] at h1 h2
-  have ha1 : ∀ i : ↥Λ, (i : L) ∉ A → ρ i = ζ i := by
-    by_contra hc; rw [ite_eq_right hc] at h1; exact h1 rfl
-  have hb1 : ∀ i : ↥Λ, (i : L) ∉ B → ζ i = η i := by
-    by_contra hc; rw [ite_eq_right hc] at h2; exact h2 rfl
-  rw [ite_eq_left ha1] at h1; rw [ite_eq_left hb1] at h2
-  have ha2 : Finset.restrict₂ (π := fun _ => S) hA ρ =
-        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left σ ∧
-      Finset.restrict₂ (π := fun _ => S) hA ζ =
-        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left τ := by
-    by_contra hc
-    rw [Matrix.single_apply, ite_eq_right (fun h => hc ⟨h.1.symm, h.2.symm⟩)] at h1
-    exact h1 rfl
-  have hb2 : Finset.restrict₂ (π := fun _ => S) hB ζ =
-        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right σ ∧
-      Finset.restrict₂ (π := fun _ => S) hB η =
-        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right τ := by
-    by_contra hc
-    rw [Matrix.single_apply, ite_eq_right (fun h => hc ⟨h.1.symm, h.2.symm⟩)] at h2
-    exact h2 rfl
-  exact ⟨ha1, hb1, ha2.1, ha2.2, hb2.1, hb2.2⟩
-
-/-- Evaluation of the unique surviving term in the matrix-unit factorization on `A ∪ B`. -/
-private theorem inclusion_union_single_match (hA : A ⊆ Λ) (hB : B ⊆ Λ) (hd : Disjoint A B)
-    (σ τ : ↥(A ∪ B) → S) {ρ η : ↥Λ → S}
-    (hoff : ∀ i : ↥Λ, (i : L) ∉ A ∪ B → ρ i = η i)
-    (hρσ : Finset.restrict₂ (π := fun _ => S) (Finset.union_subset hA hB) ρ = σ)
-    (hητ : Finset.restrict₂ (π := fun _ => S) (Finset.union_subset hA hB) η = τ) :
-    ∑ ζ : ↥Λ → S,
-      inclusion hA (Matrix.single (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left σ)
-        (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left τ) (1 : ℂ)) ρ ζ *
-      inclusion hB (Matrix.single (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right σ)
-        (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right τ) (1 : ℂ)) ζ η = 1 := by
-  let ζ₀ : ↥Λ → S := fun i =>
-    if hi : (i : L) ∈ A then τ ⟨i.val, Finset.mem_union_left B hi⟩ else ρ i
-  rw [Finset.sum_eq_single ζ₀]
-  · have ha1 : ∀ i : ↥Λ, (i : L) ∉ A → ρ i = ζ₀ i := fun i hi => by simp [ζ₀, hi]
-    have hb1 : ∀ i : ↥Λ, (i : L) ∉ B → ζ₀ i = η i := fun i hi => by
-      by_cases hiA : (i : L) ∈ A
-      · simpa [ζ₀, hiA] using (congrFun hητ ⟨i.val, Finset.mem_union_left B hiA⟩).symm
-      · simpa [ζ₀, hiA] using hoff i (by simp [hiA, hi])
-    have hρA : Finset.restrict₂ (π := fun _ => S) hA ρ =
-        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left σ :=
-      funext fun i => congrFun hρσ ⟨i.val, Finset.mem_union_left B i.property⟩
-    have hηB : Finset.restrict₂ (π := fun _ => S) hB η =
-        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right τ :=
-      funext fun i => congrFun hητ ⟨i.val, Finset.mem_union_right A i.property⟩
-    have hζA : Finset.restrict₂ (π := fun _ => S) hA ζ₀ =
-        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left τ :=
-      funext fun i => by simp [ζ₀, i.property]
-    have hζB : Finset.restrict₂ (π := fun _ => S) hB ζ₀ =
-        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right σ :=
-      funext fun i => by
-        simpa [ζ₀, Finset.disjoint_right.1 hd i.property] using
-          congrFun hρσ ⟨i.val, Finset.mem_union_right A i.property⟩
-    rw [inclusion_apply, ite_eq_left ha1, Matrix.single_apply, ite_eq_left ⟨hρA.symm, hζA.symm⟩,
-        inclusion_apply, ite_eq_left hb1, Matrix.single_apply, ite_eq_left ⟨hζB.symm, hηB.symm⟩,
-        one_mul]
-  · intro ζ _ hne; by_contra h0
-    obtain ⟨ha1, _, _, hζA, _, _⟩ := inclusion_single_mul_entry hA hB σ τ ρ ζ η h0
-    apply hne; funext i
-    by_cases hiA : (i : L) ∈ A
-    · simpa [ζ₀, hiA] using congrFun hζA ⟨i.val, hiA⟩
-    · simpa [ζ₀, hiA] using (ha1 i hiA).symm
-  · intro h; exact (h (Finset.mem_univ _)).elim
 
 /-- Every matrix unit on `A ∪ B` (for disjoint `A, B ⊆ Λ`) factors as a product of an operator
 supported on `A` and an operator supported on `B`. -/
@@ -182,36 +93,33 @@ theorem inclusion_union_single (hA : A ⊆ Λ) (hB : B ⊆ Λ) (hd : Disjoint A 
       inclusion hB (Matrix.single (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right σ)
         (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right τ) (1 : ℂ)) := by
   ext ρ η
-  rw [Matrix.mul_apply, inclusion_apply]
-  by_cases hL : (∀ i : ↥Λ, (i : L) ∉ A ∪ B → ρ i = η i) ∧
-      Finset.restrict₂ (π := fun _ => S) (Finset.union_subset hA hB) ρ = σ ∧
-      Finset.restrict₂ (π := fun _ => S) (Finset.union_subset hA hB) η = τ
-  · rcases hL with ⟨hoff, hρσ, hητ⟩
-    rw [ite_eq_left hoff, Matrix.single_apply, ite_eq_left ⟨hρσ.symm, hητ.symm⟩]
-    exact (inclusion_union_single_match hA hB hd σ τ hoff hρσ hητ).symm
-  · have hlhs : (if ∀ i : ↥Λ, (i : L) ∉ A ∪ B → ρ i = η i then
-        Matrix.single σ τ (1 : ℂ)
-          (Finset.restrict₂ (π := fun _ => S) (Finset.union_subset hA hB) ρ)
-          (Finset.restrict₂ (π := fun _ => S) (Finset.union_subset hA hB) η) else 0) = 0 := by
-      by_cases hoff : ∀ i : ↥Λ, (i : L) ∉ A ∪ B → ρ i = η i
-      · rw [ite_eq_left hoff, Matrix.single_apply,
-          ite_eq_right (fun h => hL ⟨hoff, h.1.symm, h.2.symm⟩)]
-      · exact ite_eq_right hoff
-    rw [hlhs]; symm
-    refine Finset.sum_eq_zero fun ζ _ => ?_; by_contra h0
-    obtain ⟨ha1, hb1, hrA, hζA, hζB, hhB⟩ := inclusion_single_mul_entry hA hB σ τ ρ ζ η h0
-    exact hL ⟨fun i hi => by
-        rw [Finset.mem_union, not_or] at hi; exact (ha1 i hi.1).trans (hb1 i hi.2),
-      funext fun i => by
-        rcases Finset.mem_union.1 i.property with hi | hi
-        · exact congrFun hrA ⟨i.val, hi⟩
-        · exact (ha1 ⟨i.val, hB hi⟩ (Finset.disjoint_right.1 hd hi)).trans
-            (congrFun hζB ⟨i.val, hi⟩),
-      funext fun i => by
-        rcases Finset.mem_union.1 i.property with hi | hi
-        · exact (hb1 ⟨i.val, hA hi⟩ (Finset.disjoint_left.1 hd hi)).symm.trans
-            (congrFun hζA ⟨i.val, hi⟩)
-        · exact congrFun hhB ⟨i.val, hi⟩⟩
+  rw [inclusion_apply, inclusion_mul_inclusion_apply hA hB hd]
+  have hoff : (∀ i : ↥Λ, (i : L) ∉ A ∪ B → ρ i = η i) ↔
+      ∀ i : ↥Λ, (i : L) ∉ A → (i : L) ∉ B → ρ i = η i := by
+    simp only [Finset.mem_union, not_or, and_imp]
+  have hres (ξ : ↥Λ → S) (ζ : ↥(A ∪ B) → S) :
+      ζ = Finset.restrict₂ (π := fun _ => S) (Finset.union_subset hA hB) ξ ↔
+        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left ζ =
+          Finset.restrict₂ (π := fun _ => S) hA ξ ∧
+        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right ζ =
+          Finset.restrict₂ (π := fun _ => S) hB ξ := by
+    constructor
+    · rintro rfl; exact ⟨rfl, rfl⟩
+    · rintro ⟨h1, h2⟩; funext i
+      rcases Finset.mem_union.1 i.property with hi | hi
+      · exact congrFun h1 ⟨i.val, hi⟩
+      · exact congrFun h2 ⟨i.val, hi⟩
+  refine if_congr hoff ?_ rfl
+  simp only [Matrix.single_apply, mul_ite, mul_one, mul_zero, hres]
+  by_cases h1 : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left σ =
+      Finset.restrict₂ (π := fun _ => S) hA ρ <;>
+    by_cases h2 : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right σ =
+      Finset.restrict₂ (π := fun _ => S) hB ρ <;>
+    by_cases h3 : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left τ =
+      Finset.restrict₂ (π := fun _ => S) hA η <;>
+    by_cases h4 : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right τ =
+      Finset.restrict₂ (π := fun _ => S) hB η <;>
+    simp [h1, h2, h3, h4]
 
 /-- Detectability on `A ∪ B` reduces to detectability of all products
 `inclusion hA O_A * inclusion hB O_B`. -/
@@ -222,14 +130,43 @@ theorem isCorrectable_union_of_mul (Q : Submodule ℂ ((Λ → S) → ℂ))
     Q.IsCorrectable (inclusion (S := S) (R := ℂ) (Finset.union_subset hA hB)) := by
   rw [isCorrectable_inclusion_iff]
   intro O
-  have hexp : O = ∑ σ, ∑ τ, O σ τ • Matrix.single σ τ (1 : ℂ) := by
-    ext σ τ; simp [Matrix.single_apply, ite_and]
-  rw [hexp, map_sum, ← Submodule.mem_detectableOperators]
-  refine Q.detectableOperators.sum_mem fun σ _ => ?_
-  rw [map_sum]
-  refine Q.detectableOperators.sum_mem fun τ _ => ?_
-  rw [map_smul, inclusion_union_single hA hB hd σ τ]
+  rw [show inclusion (Finset.union_subset hA hB) O =
+      ∑ σ, ∑ τ, O σ τ • inclusion (Finset.union_subset hA hB) (Matrix.single σ τ (1 : ℂ)) from
+    (inclusion (Finset.union_subset hA hB)).toAlgHom.toLinearMap.apply_eq_sum_sum_smul_single O,
+    ← Submodule.mem_detectableOperators]
+  refine Q.detectableOperators.sum_mem fun σ _ => Q.detectableOperators.sum_mem fun τ _ => ?_
+  rw [inclusion_union_single hA hB hd σ τ]
   exact Submodule.mem_detectableOperators.2 ((h _ _).smul (O σ τ))
+
+/-- Multiplicative compression of a commuting product of two detectable operators: if
+`P = PA * PC` with `PA` and `PC` commuting and absorbed by `P`, `OA` commutes with `PC`, `OB`
+commutes with `PA`, and `P * OA * P = cA • P`, `P * OB * P = cB • P`, then
+`P * (OA * OB) * P = (cA * cB) • P`. -/
+theorem separated_mul_detectable {R A : Type*} [Monoid R] [Semigroup A] [MulAction R A]
+    [IsScalarTower R A A] {P PA PC OA OB : A} {cA cB : R} (hP : P = PA * PC)
+    (hcomm : Commute PA PC) (hPA_abs : P * PA = P) (hPC_abs : P * PC = P)
+    (hA_PC : Commute OA PC) (hB_PA : Commute PA OB)
+    (hcA : P * OA * P = cA • P) (hcB : P * OB * P = cB • P) :
+    P * (OA * OB) * P = (cA * cB) • P := by
+  have hP' : PC * PA = P := hcomm.symm.eq.trans hP.symm
+  calc P * (OA * OB) * P
+      = P * OA * (OB * (PA * PC)) := by
+          conv_lhs => arg 2; rw [hP]
+          simp only [mul_assoc]
+    _ = (P * OA * PA) * (OB * PC) := by
+          rw [← mul_assoc OB, hB_PA.symm.eq]; simp only [mul_assoc]
+    _ = (P * OA * (PC * PA)) * (OB * PC) := by
+          congr 1
+          conv_lhs => rw [← hPC_abs]
+          rw [mul_assoc P PC OA, hA_PC.symm.eq, ← mul_assoc P OA PC, mul_assoc (P * OA) PC PA]
+    _ = (P * OA * P) * (OB * PC) := by rw [hP']
+    _ = cA • (P * OB * PC) := by rw [hcA, smul_mul_assoc, mul_assoc]
+    _ = cA • (P * OB * (PA * PC)) := by
+          congr 1
+          conv_lhs => rw [← hPA_abs]
+          rw [mul_assoc P PA OB, hB_PA.eq, ← mul_assoc P OB PA, mul_assoc (P * OB) PA PC]
+    _ = cA • (P * OB * P) := by rw [← hP]
+    _ = (cA * cB) • P := by rw [hcB, smul_smul]
 
 end Helpers
 
@@ -301,10 +238,8 @@ def term (a : ι) : Matrix (Λ → S) (Λ → S) ℂ :=
   inclusion (F.supp_subset a) (F.proj a)
 
 /-- Each embedded term `F.term a` is a star projection. -/
-theorem isStarProjection_term (a : ι) : IsStarProjection (F.term a) := by
-  have h := F.isStarProjection_proj a
-  exact ⟨by rw [IsIdempotentElem, term, ← map_mul, h.isIdempotentElem.eq],
-    by rw [IsSelfAdjoint, term, ← map_star, h.isSelfAdjoint.star_eq]⟩
+theorem isStarProjection_term (a : ι) : IsStarProjection (F.term a) :=
+  (F.isStarProjection_proj a).map (inclusion (F.supp_subset a))
 
 /-- Any two embedded terms of a commuting-projector family commute. -/
 theorem commute_term (a b : ι) : Commute (F.term a) (F.term b) :=
@@ -319,18 +254,14 @@ theorem isStarProjection_subProj (s : Finset ι) : IsStarProjection (F.subProj s
   classical
   induction s using Finset.induction_on with
   | empty =>
-      have h1 : F.subProj ∅ = 1 := Finset.noncommProd_empty F.term _
-      rw [h1]
-      exact ⟨by simp [IsIdempotentElem], by simp [IsSelfAdjoint]⟩
+      rw [show F.subProj ∅ = 1 from Finset.noncommProd_empty F.term _]
+      exact IsStarProjection.one _
   | insert a s ha ih =>
-    have hcomm : Commute (F.term a) (F.subProj s) :=
-      Finset.noncommProd_commute s F.term _ (F.term a) fun b _ => F.commute_term a b
-    have hprod : F.subProj (insert a s) = F.term a * F.subProj s :=
-      Finset.noncommProd_insert_of_notMem s a F.term _ ha
-    rw [hprod]
-    exact ⟨(F.isStarProjection_term a).isIdempotentElem.mul_of_commute hcomm ih.isIdempotentElem,
-      by rw [IsSelfAdjoint, star_mul, (F.isStarProjection_term a).isSelfAdjoint.star_eq,
-        ih.isSelfAdjoint.star_eq, hcomm.symm.eq]⟩
+      have hcomm : Commute (F.term a) (F.subProj s) :=
+        Finset.noncommProd_commute s F.term _ (F.term a) fun b _ => F.commute_term a b
+      rw [show F.subProj (insert a s) = F.term a * F.subProj s from
+        Finset.noncommProd_insert_of_notMem s a F.term _ ha]
+      exact (F.isStarProjection_term a).mul ih hcomm
 
 /-- Any two subset products `F.subProj s` and `F.subProj t` commute. -/
 theorem commute_subProj (s t : Finset ι) : Commute (F.subProj s) (F.subProj t) :=
@@ -357,16 +288,13 @@ theorem exists_inclusion_subProj {s : Finset ι} {B : Finset L} (hB : B ⊆ Λ)
   classical
   induction s using Finset.induction_on with
   | empty =>
-      exact ⟨1, ⟨by simp [IsIdempotentElem], by simp [IsSelfAdjoint]⟩,
+      exact ⟨1, IsStarProjection.one _,
         (Finset.noncommProd_empty F.term _).trans (map_one _).symm⟩
   | insert a s ha ih =>
     obtain ⟨p, hp, hpeq⟩ := ih fun b hb => hs b (Finset.mem_insert_of_mem hb)
     have haB : supp a ⊆ B := hs a (Finset.mem_insert_self a s)
     let pa : Matrix (↥B → S) (↥B → S) ℂ := inclusion haB (F.proj a)
-    have hpa : IsStarProjection pa := by
-      have h := F.isStarProjection_proj a
-      exact ⟨by rw [IsIdempotentElem, ← map_mul, h.isIdempotentElem.eq],
-        by rw [IsSelfAdjoint, ← map_star, h.isSelfAdjoint.star_eq]⟩
+    have hpa : IsStarProjection pa := (F.isStarProjection_proj a).map (inclusion haB)
     have hcomm_Λ : Commute (inclusion hB pa) (inclusion hB p) := by
       rw [show inclusion hB pa = F.term a from inclusion_inclusion haB hB _, ← hpeq]
       exact Finset.noncommProd_commute s F.term _ (F.term a) fun b _ => F.commute_term a b
@@ -380,9 +308,7 @@ theorem exists_inclusion_subProj {s : Finset ι} {B : Finset L} (hB : B ⊆ Λ)
         · have : IsEmpty ↥B := ⟨fun x => hBne ⟨x.val, x.property⟩⟩
           have : Unique (↥B → S) := Pi.uniqueOfIsEmpty _
           ext σ τ; simp [Matrix.mul_apply, Subsingleton.elim _ σ, mul_comm]
-    refine ⟨pa * p, ⟨hpa.isIdempotentElem.mul_of_commute hcomm hp.isIdempotentElem,
-      by rw [IsSelfAdjoint, star_mul, hpa.isSelfAdjoint.star_eq, hp.isSelfAdjoint.star_eq,
-        hcomm.symm.eq]⟩, ?_⟩
+    refine ⟨pa * p, hpa.mul hp hcomm, ?_⟩
     rw [show F.subProj (insert a s) = F.term a * F.subProj s from
         Finset.noncommProd_insert_of_notMem s a F.term _ ha,
       map_mul, show inclusion hB pa = F.term a from inclusion_inclusion haB hB _, ← hpeq]
@@ -400,16 +326,35 @@ def globalProj : Matrix (Λ → S) (Λ → S) ℂ :=
 theorem isStarProjection_globalProj : IsStarProjection F.globalProj :=
   F.isStarProjection_subProj Finset.univ
 
+/-- Factorization of `F.globalProj` into a subset product `F.subProj s` and its complement. -/
+theorem globalProj_eq_subProj_mul_sdiff [DecidableEq ι] (s : Finset ι) :
+    F.globalProj = F.subProj s * F.subProj (Finset.univ \ s) := by
+  unfold globalProj
+  conv_lhs => rw [← Finset.union_sdiff_of_subset (Finset.subset_univ s)]
+  exact F.subProj_union_of_disjoint Finset.disjoint_sdiff
+
+/-- Partition the projector indices into those overlapping `A` and the remainder, yielding a
+factorization `F.globalProj = F.subProj sA * F.subProj sR` whose right factor commutes with every
+observable supported on `A`. -/
+theorem exists_globalProj_factor_touching {A : Finset L} (hA : A ⊆ Λ) :
+    ∃ sA sR : Finset ι,
+      (∀ a ∈ sA, ¬ Disjoint (supp a) A) ∧
+      F.globalProj = F.subProj sA * F.subProj sR ∧
+      ∀ O_A : Matrix (↥A → S) (↥A → S) ℂ, Commute (inclusion hA O_A) (F.subProj sR) := by
+  classical
+  let sA : Finset ι := Finset.univ.filter fun a => ¬ Disjoint (supp a) A
+  refine ⟨sA, Finset.univ \ sA, fun a ha => (Finset.mem_filter.1 ha).2,
+    F.globalProj_eq_subProj_mul_sdiff sA, fun O_A =>
+      (F.commute_subProj_inclusion hA (fun a ha => by
+        simp only [sA, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_filter,
+          not_not] at ha; exact ha) O_A).symm⟩
+
 /-- Right multiplication by any subset projector leaves `F.globalProj` invariant. -/
 theorem globalProj_mul_subProj (s : Finset ι) : F.globalProj * F.subProj s = F.globalProj := by
   classical
-  have hunion : (Finset.univ : Finset ι) = s ∪ (Finset.univ \ s) := by ext a; simp
-  have hsplit : F.subProj Finset.univ = F.subProj s * F.subProj (Finset.univ \ s) := by
-    conv_lhs => rw [hunion]
-    exact F.subProj_union_of_disjoint Finset.disjoint_sdiff
-  unfold globalProj
-  rw [hsplit, Matrix.mul_assoc, (F.commute_subProj (Finset.univ \ s) s).eq,
-    ← Matrix.mul_assoc, (F.isStarProjection_subProj s).isIdempotentElem.eq]
+  rw [F.globalProj_eq_subProj_mul_sdiff s, Matrix.mul_assoc,
+    (F.commute_subProj (Finset.univ \ s) s).eq, ← Matrix.mul_assoc,
+    (F.isStarProjection_subProj s).isIdempotentElem.eq]
 
 /-- Left multiplication by any subset projector leaves `F.globalProj` invariant. -/
 theorem subProj_mul_globalProj (s : Finset ι) : F.subProj s * F.globalProj = F.globalProj := by
@@ -450,37 +395,6 @@ theorem mem_codeSpace_iff {ψ : (Λ → S) → ℂ} :
 
 /-! ### BPT Lemma 2: Union Lemma -/
 
-omit [DecidableEq S] in
-private theorem separated_mul_detectable {P PA PC OA OB : Matrix (Λ → S) (Λ → S) ℂ}
-    {cA cB : ℂ} (hP : P = PA * PC) (hcomm : Commute PA PC)
-    (hPA_abs : P * PA = P) (hPC_abs : P * PC = P)
-    (hA_PC : Commute OA PC) (hB_PA : Commute PA OB)
-    (hcA : P * OA * P = cA • P) (hcB : P * OB * P = cB • P) :
-    P * (OA * OB) * P = (cA * cB) • P := by
-  have hP' : PC * PA = P := hcomm.symm.eq.trans hP.symm
-  calc P * (OA * OB) * P
-      = P * OA * (OB * (PA * PC)) := by
-          conv_lhs => arg 2; rw [hP]
-          simp only [Matrix.mul_assoc]
-    _ = P * OA * (PA * (OB * PC)) := by
-          rw [← Matrix.mul_assoc OB, hB_PA.symm.eq, Matrix.mul_assoc]
-          simp only [Matrix.mul_assoc]
-    _ = (P * OA * PA) * (OB * PC) := by simp only [Matrix.mul_assoc]
-    _ = (P * OA * (PC * PA)) * (OB * PC) := by
-          congr 1
-          conv_lhs => rw [← hPC_abs]
-          rw [Matrix.mul_assoc P PC OA, hA_PC.symm.eq, ← Matrix.mul_assoc P OA PC,
-              Matrix.mul_assoc (P * OA) PC PA]
-    _ = (P * OA * P) * (OB * PC) := by rw [hP']
-    _ = cA • (P * OB * PC) := by rw [hcA, Matrix.smul_mul, Matrix.mul_assoc]
-    _ = cA • (P * OB * (PA * PC)) := by
-          congr 1
-          conv_lhs => rw [← hPA_abs]
-          rw [Matrix.mul_assoc P PA OB, hB_PA.eq, ← Matrix.mul_assoc P OB PA,
-              Matrix.mul_assoc (P * OB) PA PC]
-    _ = cA • (P * OB * P) := by rw [← hP]
-    _ = (cA * cB) • P := by rw [hcB, smul_smul]
-
 /-- **BPT Union Lemma**: if `A` and `B` are disjoint erasure-correctable regions and no projector
 intersects both `A` and `B`, then `A ∪ B` is erasure-correctable. -/
 theorem isCorrectable_union_of_separated {A B : Finset L} (hA : A ⊆ Λ) (hB : B ⊆ Λ)
@@ -489,28 +403,16 @@ theorem isCorrectable_union_of_separated {A B : Finset L} (hA : A ⊆ Λ) (hB : 
     (hcorrB : F.codeSpace.IsCorrectable (inclusion (S := S) (R := ℂ) hB)) :
     F.codeSpace.IsCorrectable (inclusion (S := S) (R := ℂ) (Finset.union_subset hA hB)) := by
   rw [isCorrectable_inclusion_iff] at hcorrA hcorrB
-  classical
-  let sA : Finset ι := Finset.univ.filter fun a => ¬ Disjoint (supp a) A
-  let sC : Finset ι := Finset.univ \ sA
-  have hPeq : F.globalProj = F.subProj sA * F.subProj sC := by
-    unfold globalProj
-    have hu : (Finset.univ : Finset ι) = sA ∪ sC := by ext a; simp [sC]
-    rw [hu, F.subProj_union_of_disjoint Finset.disjoint_sdiff]
+  obtain ⟨sA, sC, hsA, hPeq, hcomm_A_PC⟩ := F.exists_globalProj_factor_touching hA
   refine isCorrectable_union_of_mul F.codeSpace hA hB hd fun O_A O_B => ?_
   obtain ⟨cA, hcA⟩ := (F.isDetectable_codeSpace_iff _).1 (hcorrA O_A)
   obtain ⟨cB, hcB⟩ := (F.isDetectable_codeSpace_iff _).1 (hcorrB O_B)
-  have hcomm_A_PC : Commute (inclusion hA O_A) (F.subProj sC) :=
-    (F.commute_subProj_inclusion hA (fun a ha => by
-      simp only [sC, Finset.mem_sdiff, Finset.mem_univ, true_and, sA, Finset.mem_filter,
-        not_not] at ha; exact ha) O_A).symm
   have hcomm_B_PA : Commute (F.subProj sA) (inclusion hB O_B) :=
-    F.commute_subProj_inclusion hB (fun a ha => by
-      simp only [sA, Finset.mem_filter, Finset.mem_univ, true_and] at ha
-      exact (hsep a).resolve_left ha) O_B
+    F.commute_subProj_inclusion hB (fun a ha => (hsep a).resolve_left (hsA a ha)) O_B
   exact (F.isDetectable_codeSpace_iff _).2 ⟨cA * cB,
     separated_mul_detectable hPeq (F.commute_subProj sA sC)
       (F.globalProj_mul_subProj sA) (F.globalProj_mul_subProj sC)
-      hcomm_A_PC hcomm_B_PA hcA hcB⟩
+      (hcomm_A_PC O_A) hcomm_B_PA hcA hcB⟩
 
 end Global
 
