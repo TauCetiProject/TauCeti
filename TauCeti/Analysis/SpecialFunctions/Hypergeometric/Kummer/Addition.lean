@@ -25,8 +25,8 @@ parameters. The regularized proofs cover all complex `a`, `b`, including the pol
 * For `‖y‖ < ‖x + y‖`, which for `x ≠ 0` is DLMF's condition `Re(y/x) > −1/2`: the expansions in
   `𝐌(a + n, b, x)` (13.13.3) and `𝐌(a − n, b, x)` (13.13.5), in powers of `y/(x + y)`.
 
-The last three expansions follow from the first three by Kummer's transformation
-`𝐌(a, b, z) = e^z 𝐌(b − a, b, −z)`. All powers are principal.
+Kummer's transformation `𝐌(a, b, z) = e^z 𝐌(b − a, b, −z)` gives 13.13.4 from 13.13.1,
+13.13.6 from 13.13.2, and 13.13.5 from 13.13.3. All powers are principal.
 
 ## Main results
 
