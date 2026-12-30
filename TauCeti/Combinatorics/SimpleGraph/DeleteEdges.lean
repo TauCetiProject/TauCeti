@@ -8,12 +8,13 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 
 /-!
-# Erasing the edges at a vertex
+# Erasing edges
 
 This file supplements `Mathlib.Combinatorics.SimpleGraph.DeleteEdges` with the effect of
 `SimpleGraph.deleteIncidenceSet`, which erases the edges at a vertex `v`, on the isolated vertices
 of a graph: it makes `v` isolated, it isolates exactly the vertices whose only neighbour is `v`,
-and it changes nothing when `v` is already isolated.
+and it changes nothing when `v` is already isolated. Deleting a single edge does not change the
+subgraph induced on a set that misses one of its endpoints.
 
 ## Main results
 
@@ -21,7 +22,9 @@ and it changes nothing when `v` is already isolated.
 * `SimpleGraph.IsIsolated.deleteIncidenceSet_eq`: erasing the edges at an isolated vertex changes
   nothing;
 * `SimpleGraph.isIsolated_deleteIncidenceSet_iff`: a vertex `w ≠ v` is isolated after erasing the
-  edges at `v` exactly when it was isolated or its only neighbour was `v`.
+  edges at `v` exactly when it was isolated or its only neighbour was `v`;
+* `SimpleGraph.induce_deleteEdges_singleton`: deleting the edge `ab` does not change the subgraph
+  induced on a set that does not contain both `a` and `b`.
 -/
 
 public section
@@ -57,5 +60,14 @@ theorem isIsolated_deleteIncidenceSet_iff {G : SimpleGraph V} {v w : V} (hw : w 
   · rintro (h | h) u hu - huv
     · exact h u hu
     · exact huv ((h u).1 hu)
+
+/-- Deleting the edge `ab` does not change the subgraph induced on a set that does not contain both
+`a` and `b`. -/
+theorem induce_deleteEdges_singleton (G : SimpleGraph V) {a b : V} {s : Set V}
+    (h : ¬(a ∈ s ∧ b ∈ s)) : (G.deleteEdges {s(a, b)}).induce s = G.induce s := by
+  ext ⟨x, hx⟩ ⟨y, hy⟩
+  simp only [induce_adj, deleteEdges_adj, and_iff_left_iff_imp, Set.mem_singleton_iff, Sym2.eq_iff]
+  rintro - (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+  exacts [h ⟨hx, hy⟩, h ⟨hy, hx⟩]
 
 end SimpleGraph

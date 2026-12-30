@@ -16,6 +16,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.SimpleGraph.DeleteEdges
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
 import TauCeti.Combinatorics.SimpleGraph.Sum
@@ -600,12 +601,8 @@ theorem matchingPolynomial_eq_deleteEdges_sub [Finite V] (G : SimpleGraph V)
   classical
   let := Fintype.ofFinite V
   let D := G.deleteEdges {s(u, v)}
-  have hind (s : Set V) (hs : u ∉ s) : D.induce s = G.induce s := by
-    ext a b
-    simp only [D, induce_adj, deleteEdges_adj, Set.mem_singleton_iff, Sym2.eq_iff]
-    have ha : (a : V) ≠ u := fun h ↦ hs (h ▸ a.property)
-    have hb : (b : V) ≠ u := fun h ↦ hs (h ▸ b.property)
-    tauto
+  have hind (s : Set V) (hs : u ∉ s) : D.induce s = G.induce s :=
+    G.induce_deleteEdges_singleton fun h ↦ hs h.1
   have hrec (H : SimpleGraph V) :
       H.matchingPolynomial = X * (H.induce ({u}ᶜ : Set V)).matchingPolynomial -
         ∑ w : V, if H.Adj u w then (H.induce ({u, w}ᶜ : Set V)).matchingPolynomial else 0 := by

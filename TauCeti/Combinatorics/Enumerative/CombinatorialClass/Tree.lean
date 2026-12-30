@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
 import TauCeti.Combinatorics.SimpleGraph.Acyclic.Dissymmetry
+import TauCeti.Data.Sigma.Basic
 
 /-!
 # Unlabelled trees and the dissymmetry theorem
@@ -29,11 +30,17 @@ commutes with isomorphisms, so it passes to the isomorphism classes.
 * `TauCeti.CombinatorialClass.freeTrees`: trees.
 * `TauCeti.CombinatorialClass.edgeRootedTrees`: trees with a distinguished edge.
 * `TauCeti.CombinatorialClass.arcRootedTrees`: trees with a distinguished oriented edge.
+* `TauCeti.CombinatorialClass.mkRootedTree`, `TauCeti.CombinatorialClass.mkEdgeRootedTree` and
+  `TauCeti.CombinatorialClass.mkArcRootedTree`: the object given by a tree on any finite type with a
+  distinguished vertex, edge or oriented edge.
 
 ## Main results
 
 * `TauCeti.CombinatorialClass.finiteSizes_rootedTrees` and its three analogues: each of the four
   classes has finitely many objects of each size.
+* `TauCeti.CombinatorialClass.mkRootedTree_eq_iff` and its analogues for `mkEdgeRootedTree` and
+  `mkArcRootedTree`: two trees give the same object exactly when an isomorphism takes one
+  distinguished element to the other.
 * `TauCeti.CombinatorialClass.count_rootedTrees_add_count_edgeRootedTrees`: the dissymmetry theorem.
 * `TauCeti.CombinatorialClass.ogf_rootedTrees_add_ogf_edgeRootedTrees`: the dissymmetry theorem for
   the ordinary generating functions.
@@ -232,6 +239,158 @@ theorem count_edgeRootedTrees_zero : edgeRootedTrees.count 0 = 0 := by
 theorem count_arcRootedTrees_zero : arcRootedTrees.count 0 = 0 := by
   have : IsEmpty (Quot (ArcRootedTreeRel 0)) := ⟨Quot.ind fun p ↦ p.val.2.1.elim0⟩
   rw [count_arcRootedTrees, Nat.card_of_isEmpty]
+
+/-! ### The class of a tree on a finite type -/
+
+section OfTree
+
+variable {V W : Type*} [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
+
+/-- The rooted tree given by a tree `G` on any finite type and a vertex `v` as its root: the
+isomorphism class of a copy of `G` on `Fin n`, for `n` the number of vertices. -/
+noncomputable def mkRootedTree (G : SimpleGraph V) (hG : G.IsTree) (v : V) :
+    rootedTrees.Carrier :=
+  ⟨Nat.card V, Quot.mk _ ⟨(G.map (Finite.equivFin V), Finite.equivFin V v),
+    (Iso.map (Finite.equivFin V) G).isTree_iff.1 hG⟩⟩
+
+/-- The size of `mkRootedTree G hG v` is the number of vertices of `G`. -/
+@[simp]
+theorem size_mkRootedTree (hG : G.IsTree) (v : V) :
+    rootedTrees.size (mkRootedTree G hG v) = Nat.card V :=
+  (rfl)
+
+private theorem mk_eq_mkRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
+    (k : Fin n) (hG : G.IsTree) (v : V) :
+    (⟨n, Quot.mk _ ⟨(K, k), hK⟩⟩ : rootedTrees.Carrier) = mkRootedTree G hG v ↔
+      ∃ φ : K ≃g G, φ k = v := by
+  let e := Iso.map (Finite.equivFin V) G
+  refine (sigmaMk_quotMk_eq_iff equivalence_rootedTreeRel).trans ⟨?_, fun ⟨φ, h⟩ ↦ ?_⟩
+  · rintro ⟨rfl, φ, h⟩
+    exact ⟨φ.trans e.symm, by simp [e, h]⟩
+  · obtain rfl : n = Nat.card V := by simpa using Nat.card_congr φ.toEquiv
+    exact ⟨rfl, φ.trans e, by simp [e, h]⟩
+
+/-- Every rooted tree is given by a tree on some `Fin n` and a vertex. -/
+theorem exists_mkRootedTree_eq (t : rootedTrees.Carrier) :
+    ∃ (n : ℕ) (G : SimpleGraph (Fin n)) (hG : G.IsTree) (v : Fin n), mkRootedTree G hG v = t := by
+  obtain ⟨n, ⟨⟨⟨G, v⟩, hG⟩⟩⟩ := t
+  exact ⟨n, G, hG, v, ((mk_eq_mkRootedTree_iff hG v hG v).2 ⟨Iso.refl, rfl⟩).symm⟩
+
+/-- Two trees with a root give the same rooted tree exactly when an isomorphism takes root to
+root. -/
+theorem mkRootedTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} {v : V} {w : W} :
+    mkRootedTree G hG v = mkRootedTree H hH w ↔ ∃ φ : G ≃g H, φ v = w := by
+  let e := Iso.map (Finite.equivFin V) G
+  refine (mk_eq_mkRootedTree_iff _ _ hH w).trans
+    ⟨fun ⟨φ, h⟩ ↦ ⟨e.trans φ, ?_⟩, fun ⟨φ, h⟩ ↦ ⟨e.symm.trans φ, ?_⟩⟩
+  · simpa [e] using h
+  · simpa [e] using h
+
+/-- The edge-rooted tree given by a tree `G` on any finite type and an edge `x` of `G`: the
+isomorphism class of a copy of `G` on `Fin n`, for `n` the number of vertices. -/
+noncomputable def mkEdgeRootedTree (G : SimpleGraph V) (hG : G.IsTree) (x : Sym2 V)
+    (hx : x ∈ G.edgeSet) : edgeRootedTrees.Carrier :=
+  ⟨Nat.card V, Quot.mk _ ⟨(G.map (Finite.equivFin V), x.map (Finite.equivFin V)),
+    (Iso.map (Finite.equivFin V) G).isTree_iff.1 hG,
+    (Iso.map (Finite.equivFin V) G).map_mem_edgeSet_iff.2 hx⟩⟩
+
+/-- The size of `mkEdgeRootedTree G hG x hx` is the number of vertices of `G`. -/
+@[simp]
+theorem size_mkEdgeRootedTree (hG : G.IsTree) {x : Sym2 V} (hx : x ∈ G.edgeSet) :
+    edgeRootedTrees.size (mkEdgeRootedTree G hG x hx) = Nat.card V :=
+  (rfl)
+
+private theorem mk_eq_mkEdgeRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
+    {k : Sym2 (Fin n)} (hk : k ∈ K.edgeSet) (hG : G.IsTree) {x : Sym2 V} (hx : x ∈ G.edgeSet) :
+    (⟨n, Quot.mk _ ⟨(K, k), hK, hk⟩⟩ : edgeRootedTrees.Carrier) = mkEdgeRootedTree G hG x hx ↔
+      ∃ φ : K ≃g G, k.map φ = x := by
+  let e := Iso.map (Finite.equivFin V) G
+  refine (sigmaMk_quotMk_eq_iff equivalence_edgeRootedTreeRel).trans ⟨?_, fun ⟨φ, h⟩ ↦ ?_⟩
+  · rintro ⟨rfl, φ, h⟩
+    exact ⟨φ.trans e.symm, by
+      simpa [e, Sym2.map_map, Function.comp_def] using congrArg (Sym2.map e.symm) h⟩
+  · obtain rfl : n = Nat.card V := by simpa using Nat.card_congr φ.toEquiv
+    exact ⟨rfl, φ.trans e, by simp [e, ← h, Sym2.map_map, Function.comp_def]⟩
+
+/-- Every edge-rooted tree is given by a tree on some `Fin n` and an edge. -/
+theorem exists_mkEdgeRootedTree_eq (t : edgeRootedTrees.Carrier) :
+    ∃ (n : ℕ) (G : SimpleGraph (Fin n)) (hG : G.IsTree) (x : Sym2 (Fin n)) (hx : x ∈ G.edgeSet),
+      mkEdgeRootedTree G hG x hx = t := by
+  obtain ⟨n, ⟨⟨⟨G, x⟩, hG, hx⟩⟩⟩ := t
+  exact ⟨n, G, hG, x, hx,
+    ((mk_eq_mkEdgeRootedTree_iff hG hx hG hx).2 ⟨Iso.refl, congrFun Sym2.map_id _⟩).symm⟩
+
+/-- Two trees with a distinguished edge give the same edge-rooted tree exactly when an isomorphism
+takes one edge to the other. -/
+theorem mkEdgeRootedTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} {x : Sym2 V} {y : Sym2 W}
+    {hx : x ∈ G.edgeSet} {hy : y ∈ H.edgeSet} :
+    mkEdgeRootedTree G hG x hx = mkEdgeRootedTree H hH y hy ↔ ∃ φ : G ≃g H, x.map φ = y := by
+  let e := Iso.map (Finite.equivFin V) G
+  refine (mk_eq_mkEdgeRootedTree_iff (e.isTree_iff.1 hG)
+    (e.map_mem_edgeSet_iff.2 hx) hH hy).trans ⟨fun ⟨φ, h⟩ ↦ ⟨e.trans φ, ?_⟩,
+    fun ⟨φ, h⟩ ↦ ⟨e.symm.trans φ, ?_⟩⟩
+  · simpa [e, Sym2.map_map, Function.comp_def] using h
+  · simpa [e, Sym2.map_map, Function.comp_def] using h
+
+/-- The arc-rooted tree given by a tree `G` on any finite type and an edge of `G`, oriented from `a`
+to `b`: the isomorphism class of a copy of `G` on `Fin n`, for `n` the number of vertices. -/
+noncomputable def mkArcRootedTree (G : SimpleGraph V) (hG : G.IsTree) (a b : V)
+    (hab : G.Adj a b) : arcRootedTrees.Carrier :=
+  ⟨Nat.card V, Quot.mk _
+    ⟨(G.map (Finite.equivFin V), Finite.equivFin V a, Finite.equivFin V b),
+      (Iso.map (Finite.equivFin V) G).isTree_iff.1 hG,
+      (Iso.map (Finite.equivFin V) G).map_adj_iff.2 hab⟩⟩
+
+/-- The size of `mkArcRootedTree G hG a b hab` is the number of vertices of `G`. -/
+@[simp]
+theorem size_mkArcRootedTree (hG : G.IsTree) {a b : V} (hab : G.Adj a b) :
+    arcRootedTrees.size (mkArcRootedTree G hG a b hab) = Nat.card V :=
+  (rfl)
+
+private theorem mk_eq_mkArcRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
+    {k l : Fin n} (hkl : K.Adj k l) (hG : G.IsTree) {a b : V} (hab : G.Adj a b) :
+    (⟨n, Quot.mk _ ⟨(K, k, l), hK, hkl⟩⟩ : arcRootedTrees.Carrier) =
+      mkArcRootedTree G hG a b hab ↔ ∃ φ : K ≃g G, φ k = a ∧ φ l = b := by
+  let e := Iso.map (Finite.equivFin V) G
+  refine (sigmaMk_quotMk_eq_iff equivalence_arcRootedTreeRel).trans ⟨?_, fun ⟨φ, h, h'⟩ ↦ ?_⟩
+  · rintro ⟨rfl, φ, h, h'⟩
+    exact ⟨φ.trans e.symm, by simp [e, h], by simp [e, h']⟩
+  · obtain rfl : n = Nat.card V := by simpa using Nat.card_congr φ.toEquiv
+    exact ⟨rfl, φ.trans e, by simp [e, h], by simp [e, h']⟩
+
+/-- Every arc-rooted tree is given by a tree on some `Fin n` and an oriented edge. -/
+theorem exists_mkArcRootedTree_eq (t : arcRootedTrees.Carrier) :
+    ∃ (n : ℕ) (G : SimpleGraph (Fin n)) (hG : G.IsTree) (a b : Fin n) (hab : G.Adj a b),
+      mkArcRootedTree G hG a b hab = t := by
+  obtain ⟨n, ⟨⟨⟨G, a, b⟩, hG, hab⟩⟩⟩ := t
+  exact ⟨n, G, hG, a, b, hab,
+    ((mk_eq_mkArcRootedTree_iff hG hab hG hab).2 ⟨Iso.refl, rfl, rfl⟩).symm⟩
+
+/-- Two trees with a distinguished oriented edge give the same arc-rooted tree exactly when an
+isomorphism takes source to source and target to target. -/
+theorem mkArcRootedTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} {a b : V} {c d : W}
+    {hab : G.Adj a b} {hcd : H.Adj c d} :
+    mkArcRootedTree G hG a b hab = mkArcRootedTree H hH c d hcd ↔
+      ∃ φ : G ≃g H, φ a = c ∧ φ b = d := by
+  let e := Iso.map (Finite.equivFin V) G
+  refine (mk_eq_mkArcRootedTree_iff (e.isTree_iff.1 hG)
+    (e.map_adj_iff.2 hab) hH hcd).trans ⟨fun ⟨φ, h⟩ ↦ ⟨e.trans φ, ?_⟩,
+    fun ⟨φ, h⟩ ↦ ⟨e.symm.trans φ, ?_⟩⟩
+  · simpa [e] using h
+  · simpa [e] using h
+
+/-- Two trees with distinguished edges `ab` and `cd` give the same edge-rooted tree exactly when the
+arc-rooted tree with the edge oriented from `a` to `b` is that with the edge oriented from `c` to
+`d` or that with the edge oriented from `d` to `c`. -/
+theorem mkEdgeRootedTree_eq_iff_mkArcRootedTree_eq {hG : G.IsTree} {hH : H.IsTree} {a b : V}
+    {c d : W} (hab : G.Adj a b) (hcd : H.Adj c d) :
+    mkEdgeRootedTree G hG s(a, b) (G.mem_edgeSet.2 hab) =
+        mkEdgeRootedTree H hH s(c, d) (H.mem_edgeSet.2 hcd) ↔
+      mkArcRootedTree G hG a b hab = mkArcRootedTree H hH c d hcd ∨
+        mkArcRootedTree G hG a b hab = mkArcRootedTree H hH d c hcd.symm := by
+  simp only [mkEdgeRootedTree_eq_iff, mkArcRootedTree_eq_iff, Sym2.map_mk, Sym2.eq_iff, exists_or]
+
+end OfTree
 
 /-! ### The dissymmetry theorem -/
 
