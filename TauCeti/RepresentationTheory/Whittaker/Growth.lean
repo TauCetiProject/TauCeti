@@ -17,7 +17,6 @@ import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.CongruenceSubgroup
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Admissible.Compression
-import TauCeti.RepresentationTheory.Whittaker.Function
 import TauCeti.RepresentationTheory.Whittaker.LocalField
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
@@ -336,7 +335,7 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
       ‖(whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t)‖ ≤
         A * B ^ ∑ i, (normalizedValuation F (t i)).toAdd.natAbs := by
   choose A B h using exists_forall_norm_whittakerMap_diagonal_le_pow
-    (mt AddChar.toUnits_compAddChar_eq_one_iff.1 hψ) ℓ
+    (mt AddChar.circle_toUnits_compAddChar_eq_one_iff.1 hψ) ℓ
   obtain ⟨T, hT⟩ := Module.Finite.fg_top (R := MonoidAlgebra ℂ (GL (Fin (n + 1)) F))
     (M := ρ.asModule)
   -- The translates of the generators by the maximal compact subgroup form a finite set.

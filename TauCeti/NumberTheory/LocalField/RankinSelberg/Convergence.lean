@@ -150,7 +150,7 @@ theorem exists_forall_integrable_unequalRankIntegrand (hψ : ψ ≠ 1)
     (isLocallyConstant_whittakerMap ℓ v).continuous
       (isLocallyConstant_whittakerMap ℓ' v').continuous s).aestronglyMeasurable (μ := ν.prod μ)
   obtain ⟨D, c, A, hD, hA⟩ := exists_forall_norm_whittakerMap_blockEmbedding_le h
-    (mt AddChar.toUnits_compAddChar_eq_one_iff.1 hψ) hℓ v
+    (mt AddChar.circle_toUnits_compAddChar_eq_one_iff.1 hψ) hℓ v
   obtain ⟨A', hA'⟩ := exists_forall_mem_norm_whittakerMap_diagonal_mul_le hℓ'
     (isCompact_integralGL_integer F (Fin (m + 1))) v'
   refine ⟨hmeas, ?_⟩
@@ -240,7 +240,7 @@ theorem exists_forall_integrable_equalRankIntegrand (hψ : ψ ≠ 1)
   obtain ⟨A, hA⟩ := exists_forall_mem_norm_whittakerMap_diagonal_mul_le hℓ hK v
   obtain ⟨A', hA'⟩ := exists_forall_mem_norm_whittakerMap_diagonal_mul_le hℓ' hK v'
   obtain ⟨c, hc⟩ := exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_mul_ne_zero ρ
-    (mt AddChar.toUnits_compAddChar_eq_one_iff.1 hψ) hK v
+    (mt AddChar.circle_toUnits_compAddChar_eq_one_iff.1 hψ) hK v
   obtain ⟨c', hc'⟩ := exists_forall_le_toAdd_normalizedValuation_of_row_mem (Fin.last n) hΦc
   obtain ⟨C, hC⟩ := hΦc.exists_bound_of_continuous hΦ
   lift C to ℝ≥0 using (norm_nonneg _).trans (hC 0)
