@@ -45,6 +45,8 @@ base change along any ring map `B → B'` for which `B'` also embeds in its coef
   `g ∈ GLₙ(B)`.
 * `Submodule.latticeFiltration_diagonalLattice`: `Fil^m (μ(ξ) Bⁿ)` consists of the vectors
   vanishing at every `i` with `m < k_i`.
+* `Submodule.latticeFiltration_eq_bot`, `Submodule.latticeFiltration_eq_top`: if
+  `ξ^b Bⁿ ⊆ Λ ⊆ ξ^a Bⁿ`, then `Fil^m Λ` is zero for `m < a` and everything for `b ≤ m`.
 * `Submodule.latticeFiltration_map_diagonalLattice_eq`: `Fil^m (g μ(ξ) Bⁿ)` is the image under
   `g mod ξ` of the coordinate subspace spanned by the `e_i` with `k_i ≤ m`.
 * `Submodule.finrank_latticeFiltration_map_diagonalLattice`: `Fil^m (g μ(ξ) Bⁿ)` has rank
@@ -270,6 +272,23 @@ theorem latticeFiltration_diagonalLattice (hinj : Function.Injective (algebraMap
       split_ifs with h
       · simp [hy i h]
       · exact hx i
+
+/-- If `B → K` is injective and `Λ ⊆ ξ^a Bⁿ`, then `Fil^m Λ = 0` for `m < a`. -/
+theorem latticeFiltration_eq_bot (hinj : Function.Injective (algebraMap B K))
+    {Λ : Submodule B (n → K)} {hξ : IsUnit (algebraMap B K ξ)} {a m : ℤ}
+    (h : Λ ≤ diagonalLattice (fun _ ↦ a) hξ) (hm : m < a) : Λ.latticeFiltration hξ m = ⊥ := by
+  refine eq_bot_iff.2 ((latticeFiltration_mono h hξ m).trans ?_)
+  rw [latticeFiltration_diagonalLattice hinj]
+  exact fun y hy ↦ (mem_bot _).2 (funext fun i ↦ hy i hm)
+
+/-- If `ξ^a Bⁿ ⊆ Λ`, then `Fil^m Λ = (B ⧸ ξ)ⁿ` for `a ≤ m`. -/
+theorem latticeFiltration_eq_top {Λ : Submodule B (n → K)} {hξ : IsUnit (algebraMap B K ξ)}
+    {a m : ℤ} (h : diagonalLattice (fun _ ↦ a) hξ ≤ Λ) (hm : a ≤ m) :
+    Λ.latticeFiltration hξ m = ⊤ := by
+  refine eq_top_iff.2 fun y _ ↦ ?_
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective.comp_left y
+  refine ⟨x, h (mem_diagonalLattice.2 fun i ↦ ⟨ξ ^ (m - a).toNat * x i, ?_⟩), rfl⟩
+  simp [Units.smul_def, hξ.val_unit_zpow_eq_mul_algebraMap_pow_of_le hm, mul_assoc]
 
 variable [Fintype n] [DecidableEq n]
 

@@ -63,6 +63,8 @@ as the trajectory stays where the equation holds
   set.
 * `TauCeti.IsHomogeneousAtInfinity.of_forall`: a function with `Z F = α F` everywhere is
   homogeneous at infinity.
+* `TauCeti.IsHomogeneousAtInfinity.congr`: on a Hausdorff manifold, homogeneity at infinity depends
+  only on the values of the function outside a compact set.
 * `TauCeti.isHomogeneousAtInfinity_const`: a constant is homogeneous of degree `0` at infinity.
 * `TauCeti.isHomogeneousAtInfinity_const_iff`: on a noncompact manifold a nonzero constant is
   homogeneous at infinity only of degree `0`.
@@ -135,6 +137,18 @@ theorem isHomogeneousAtInfinity_iff_exists_isCompact :
 theorem IsHomogeneousAtInfinity.of_forall (h : ∀ x, mvfderiv I F x (Z x) = α * F x) :
     IsHomogeneousAtInfinity Z α F :=
   Eventually.of_forall h
+
+/-- **Homogeneity at infinity depends only on the values outside a compact set**: on a manifold
+which is Hausdorff, or only `R₁`, a function which agrees outside a compact set with a function
+homogeneous of degree `α` at infinity is homogeneous of degree `α` at infinity. -/
+theorem IsHomogeneousAtInfinity.congr [R1Space M] (hF : IsHomogeneousAtInfinity Z α F)
+    (hFG : F =ᶠ[cocompact M] G) : IsHomogeneousAtInfinity Z α G := by
+  obtain ⟨K, hK, hKFG⟩ := hasBasis_cocompact.eventually_iff.1 hFG
+  filter_upwards [hF, hK.closure.compl_mem_cocompact] with x hx hxK
+  -- The complement of the closure of `K` is open, so the two functions have the same differential.
+  have hxFG : F =ᶠ[𝓝 x] G := mem_of_superset (isClosed_closure.isOpen_compl.mem_nhds hxK)
+    fun y hy ↦ hKFG fun hyK ↦ hy (subset_closure hyK)
+  rwa [← hxFG.mvfderiv_eq, ← hxFG.eq_of_nhds]
 
 /-- A compactly supported function is homogeneous at infinity of every degree. -/
 theorem _root_.HasCompactSupport.isHomogeneousAtInfinity (hF : HasCompactSupport F)

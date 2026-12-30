@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.PhaseGroup
-public import TauCeti.Probability.StationaryProcess.SpectralMeasure
+public import TauCeti.Probability.StationaryProcess.Spectral.Measure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!

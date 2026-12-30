@@ -300,6 +300,15 @@ theorem isProper_graphFst (sX : X ⟶ S) (sY : Y ⟶ S) [S.IsSeparated] [f.IsOve
   rw [← graphIsoGraphClosure_hom_graphClosureFst g.toRationalMap sX sY g rfl]
   infer_instance
 
+/-- **The two projections of the graph are over the base**, for `X` reduced and an `S`-rational map
+`f` over a separated base `S`: they have the same composite with the structure morphisms. -/
+theorem graphFst_comp_eq_graphSnd_comp (sX : X ⟶ S) (sY : Y ⟶ S) [S.IsSeparated]
+    [f.IsOver sX sY] : graphFst f ≫ sX = graphSnd f ≫ sY := by
+  obtain ⟨g, _, rfl⟩ := f.exists_partialMap_over sX sY
+  rw [← graphIsoGraphClosure_hom_graphClosureFst g.toRationalMap sX sY g rfl,
+    ← graphIsoGraphClosure_hom_graphClosureSnd g.toRationalMap sX sY g rfl, Category.assoc,
+    Category.assoc, graphClosureFst_comp]
+
 /-- **The first projection of the graph is an isomorphism over the domain of definition** of
 `f`, for `X` reduced, `Y` separated and the inclusion of the domain quasi-compact (for instance
 when `X` is locally Noetherian). -/

@@ -230,7 +230,7 @@ theorem map_symmetricInv_symmetricLebesgue (p : ℕ) :
     {A | (A : Matrix (Fin p) (Fin p) ℝ).PosDef}
   set g : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) → ℝ≥0∞ :=
     fun B => ENNReal.ofReal ((B : Matrix (Fin p) (Fin p) ℝ).det ^ (-((p : ℝ) + 1))) with hg_def
-  have hs : MeasurableSet s := measurableSet_posDefMatrix p
+  have hs : MeasurableSet s := Matrix.measurableSet_setOf_posDef_selfAdjoint
   have hdet : ∀ A ∈ s, (A : Matrix (Fin p) (Fin p) ℝ).det ≠ 0 := fun _ hA =>
     (Matrix.PosDef.det_pos hA).ne'
   have hbij : Set.BijOn symmetricInv s s := bijOn_symmetricInv p

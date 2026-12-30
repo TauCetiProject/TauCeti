@@ -68,9 +68,7 @@ theorem two_mul_log_inv_walkSpectralRadius_le_avezEntropy [IsZeroOrProbabilityMe
     ENNReal.ofReal (2 * Real.log (walkSpectralRadius fun g ↦ μ.real {g})⁻¹) ≤ μ.avezEntropy := by
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | hμ
   · -- The zero measure has spectral radius zero, and `log 0 = 0`.
-    have hρ : walkSpectralRadius (fun _ : G ↦ (0 : ℝ)) = 0 :=
-      le_antisymm (walkSpectralRadius_le (fun _ ↦ le_rfl) hasSum_zero)
-        (walkSpectralRadius_nonneg fun _ ↦ le_rfl)
+    have hρ : walkSpectralRadius (fun _ : G ↦ (0 : ℝ)) = 0 := walkSpectralRadius_zero
     simp [hρ]
   let p := fun g : G ↦ μ.real {g}
   have h0 : ∀ g, 0 ≤ p g := fun _ ↦ measureReal_nonneg

@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
+
+/-!
+# The moduli space of Floer pairs of pants in a symplectic vector space
+
+Let `(V, ω)` be a symplectic vector space, and let `K` be a perturbation and `J(z, x)` a family of
+almost complex structures on the pair of pants `S = ℂ ∖ {0, 1}`. The pair-of-pants product counts
+the finite-energy solutions of the Floer equation `(du - X_K)^{0,1} = 0` on `S` whose loops converge
+to prescribed periodic orbits `y_0`, `y_1`, `y_∞` at the three ends. This file defines the space of
+these maps, `TauCeti.SymplecticForm.floerPairOfPantsSpace`, with the topology of locally uniform
+convergence on `S`. No quotient is taken, since `S` has no nontrivial automorphism preserving its
+ends. As `V` is not compact, the maps are confined to a set `B`, as for the space of connecting
+trajectories `TauCeti.SymplecticForm.connectingTrajectorySpace`. The corresponding space for closed
+manifolds is `TauCeti.SmoothTwoForm.floerPairOfPantsSpace`.
+
+The solutions with a given energy bound and given limits of the actions form
+`TauCeti.SymplecticForm.floerPairsOfPants`. These are maps `ℝ × ℝ → V`, whose values at the two
+punctures do not matter, and an element of the moduli space is the restriction to `S` of such a map
+(`TauCeti.SymplecticForm.mem_floerPairOfPantsSpace_iff_of_forall_apply_eq`).
+
+## References
+
+* M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
+  ETH Zürich (1995), on the moduli spaces of pairs of pants.
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 3, on the pair-of-pants product.
+-/
+
+public section
+
+open Filter Set Function Topology TauCeti.ThricePuncturedSphere TauCeti.Floer
+
+namespace TauCeti.SymplecticForm
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The **moduli space of Floer pairs of pants** in `B` with asymptotic loops `y_r`, for a
+perturbation `K` and almost complex structures `J(z, x)` on the pair of pants `S = ℂ ∖ {0, 1}`, in
+the real coordinates `ℝ × ℝ ≃ ℂ`: the restrictions to `S` of the maps of finite energy, with values
+in `B`, that solve the Floer equation on `S`, whose loops along every end `r`, read in the positive
+end chart `φ'_r`, converge uniformly to `y_r`, with actions, for the end Hamiltonian `H'_r`
+(`TauCeti.Floer.positiveEndHamiltonian`), tending to that of `y_r`. It is a subset of the space
+`C(S, V)` of continuous maps with the compact-open topology. -/
+def floerPairOfPantsSpace (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ] ℝ)
+    (J : ℝ × ℝ → V → AlmostComplexStructure V) (H : Puncture → ℝ → V → ℝ) (B : Set V)
+    (y : Puncture → ℝ → V) : Set C(thricePuncturedSphereReal, V) :=
+  {f | ∃ u : ℝ × ℝ → V, (∀ z, f z = u z) ∧
+    (∃ E, u ∈ ω.floerPairsOfPants K J H B E fun r ↦
+      ω.hamiltonianAction (positiveEndHamiltonian H r) (y r)) ∧
+    ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop}
+
+variable {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ}
+  {J : ℝ × ℝ → V → AlmostComplexStructure V} {H : Puncture → ℝ → V → ℝ} {B : Set V}
+  {y : Puncture → ℝ → V} {f : C(thricePuncturedSphereReal, V)} {u : ℝ × ℝ → V}
+
+/-- The elements of the moduli space are the restrictions to `S` of the finite-energy Floer pairs of
+pants with the given ends. -/
+@[simp]
+theorem mem_floerPairOfPantsSpace : f ∈ ω.floerPairOfPantsSpace K J H B y ↔
+    ∃ u : ℝ × ℝ → V, (∀ z, f z = u z) ∧
+      (∃ E, u ∈ ω.floerPairsOfPants K J H B E fun r ↦
+        ω.hamiltonianAction (positiveEndHamiltonian H r) (y r)) ∧
+      ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop :=
+  Iff.rfl
+
+/-- **Membership in the moduli space, in terms of any extension.** The restriction `f` of `u` to `S`
+lies in the moduli space exactly when `u` is a Floer pair of pants of some finite energy whose loops
+converge uniformly to the `y_r`. -/
+theorem mem_floerPairOfPantsSpace_iff_of_forall_apply_eq (hfu : ∀ z, f z = u z) :
+    f ∈ ω.floerPairOfPantsSpace K J H B y ↔
+      (∃ E, u ∈ ω.floerPairsOfPants K J H B E fun r ↦
+        ω.hamiltonianAction (positiveEndHamiltonian H r) (y r)) ∧
+      ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop := by
+  refine ⟨fun ⟨v, hfv, ⟨E, hv⟩, hvy⟩ ↦ ?_, fun h ↦ ⟨u, hfu, h⟩⟩
+  have h : EqOn v u thricePuncturedSphereReal := fun z hz ↦ (hfv ⟨z, hz⟩).symm.trans (hfu ⟨z, hz⟩)
+  refine ⟨⟨E, (mem_floerPairsOfPants_congr h).1 hv⟩, fun r ↦ ?_⟩
+  refine tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 (hvy r)).congr ?_)
+  exact (eventually_gt_atTop 0).mono fun s hs t _ ↦
+    h (positiveEndChart_mem_thricePuncturedSphereReal (z := (s, t)) hs)
+
+/-- The elements of the moduli space take values in `B`. -/
+theorem apply_mem_of_mem_floerPairOfPantsSpace (hf : f ∈ ω.floerPairOfPantsSpace K J H B y)
+    (z : thricePuncturedSphereReal) : f z ∈ B := by
+  obtain ⟨u, hfu, ⟨E, hu⟩, -⟩ := hf
+  exact hfu z ▸ mapsTo_of_mem_floerPairsOfPants hu z.property
+
+/-- The moduli space of Floer pairs of pants is second countable. -/
+instance secondCountableTopology_floerPairOfPantsSpace :
+    SecondCountableTopology (ω.floerPairOfPantsSpace K J H B y) :=
+  have : LocallyCompactSpace thricePuncturedSphereReal :=
+    isOpen_thricePuncturedSphereReal.locallyCompactSpace
+  inferInstance
+
+end TauCeti.SymplecticForm

@@ -10,14 +10,16 @@ public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 /-!
 # Iterating a triangular map
 
-Each contribution from the first component to the second has a unique step at which it
-crosses from the first to the second. The antidiagonal indexes the steps after and before it.
+For `T (x, y) = (K x, L y + J x)`, the iterates of `T` have first component
+`K^[n + 1] x` and second component `L^[n + 1] y` plus the sum of contributions
+`L^[i] (J (K^[j] x))` over `i + j = n`. Only `L` is assumed additive.
 -/
 
 public section
 
-/-- Iterate a triangular map with arbitrary first component `K`, additive second component
-`L` and an arbitrary transfer `J` between the two types. -/
+/-- The `(n + 1)`-st iterate of `(x, y) ↦ (K x, L y + J x)` has first component
+`K^[n + 1] x` and second component `L^[n + 1] y + ∑ L^[i] (J (K^[j] x))` over
+`i + j = n`. Only `L` is assumed additive. -/
 theorem Function.iterate_triangular {A B : Type*} [AddCommMonoid B]
     (K : A → A) (L : B →+ B) (J : A → B) (n : ℕ) (x : A) (y : B) :
     let T := fun z : A × B ↦ (K z.1, L z.2 + J z.1)

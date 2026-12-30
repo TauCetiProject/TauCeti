@@ -9,15 +9,17 @@ public import TauCeti.Algebra.BigOperators.TriangularIterate
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
 /-!
-# The first subdiagonal of an iterated Čech–Lie action
+# Iterates of a triangular Lie-derivative map
 
-The first component is a cochain on the tail of a simplex, starting at its second vertex.
-The second is the edge component in the next Čech degree and one lower form degree.
-Each step propagates the edge and adds the contraction of the tail with the input parity
-sign. With initial edge zero and contraction by the difference of the two lifts, the
-second component isolates the signed single-contraction sum of Katz, *Algebraic solutions
-of differential equations (p-curvature and the Hodge filtration)* (1972), p. 47,
-Lemma 3.4.2, (3.4.2.2).
+We give a closed formula for the iterates of `(x, y) ↦ (L_Q x, L_P y + ι_ε (σ x))`
+on pairs of elements of an exterior algebra. Here `σ` is the grade involution and `ε`
+is an arbitrary `R`-derivation.
+
+The intended Čech application reads `x` as the value on the tail face of a fixed simplex,
+`y` as the value of the next component, and `ε` as the difference of two lifts. The
+Čech action itself is not formalized here. With initial second component zero, the formula
+isolates the signed single-contraction sum of Katz, *Algebraic solutions of differential
+equations (p-curvature and the Hodge filtration)* (1972), p. 47, Lemma 3.4.2, (3.4.2.2).
 -/
 
 public section
@@ -26,10 +28,9 @@ open CliffordAlgebra TauCeti.KaehlerDeRham
 
 namespace Derivation
 
-/-- For an input tail and an existing edge component, iteration propagates the
-edge and adds the antidiagonal sum of all single contractions. Parity is taken
-on the input, as in Katz, *Algebraic solutions of differential equations*,
-Lemma 3.4.2. The two diagonal actions can be chosen independently. -/
+/-- Iterating the pair map with diagonal actions `L_Q` and `L_P` and transfer
+`ι_ε ∘ σ` sends `(x, y)` to the iterated diagonal terms plus the antidiagonal sum
+of single contractions. The derivations `P`, `Q` and `ε` are independent. -/
 theorem iterate_deRhamLieDeriv_firstSubdiagonal {k l R S : Type*}
     [CommRing k] [CommRing l] [CommRing R] [CommRing S] [Algebra k S] [Algebra l S] [Algebra R S]
     (P : Derivation k S S) (Q : Derivation l S S) (ε : Derivation R S S)

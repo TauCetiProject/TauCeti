@@ -12,13 +12,16 @@ import Mathlib.Analysis.PSeries
 /-!
 # The Bowen property on the two-sided full shift
 
-Two potentials of the full shift on `ℤ → Bool`, for the metric `dist x y = (1/2)^N`, `N` the least
-`|i|` with `x i ≠ y i`:
+Potentials of the full shift on `ℤ → α`, for a discrete alphabet `α` and the metric
+`dist x y = (1/2)^N`, `N` the least `|i|` with `x i ≠ y i`:
 
-* `x ↦ x 0`, read as a number, is Lipschitz, and its Birkhoff sums along orbit segments that stay
-  `1/2`-close are equal;
-* `invFirstTrueIndex`, with value `1/m` at a sequence whose first `true` among the indices `i ≥ 1`
-  is at `m`, and `0` if there is none, is continuous but does not have the Bowen property. By
+* `x ↦ f (x 0)`, for any `f : α → ℝ`, has the Bowen property
+  (`hasBowenProperty_shift_comp_eval_zero`): its Birkhoff sums along orbit segments that stay
+  `1/2`-close are equal (`birkhoffSum_shift_comp_eval_zero_eq`). For `α = Bool` and `x 0` read as a
+  number, it is Lipschitz (`lipschitzWith_toNat_zero`);
+* `invFirstTrueIndex` on `ℤ → Bool`, with value `1/m` at a sequence whose first `true` among the
+  indices `i ≥ 1` is at `m`, and `0` if there is none, is continuous but does not have the Bowen
+  property. By
   `Homeomorph.HasHyperbolicLocalProductStructure.hasBowenProperty`, it is not Hölder continuous
   with any positive exponent.
 -/
@@ -47,18 +50,23 @@ theorem lipschitzWith_toNat_zero : LipschitzWith 1 fun x : ℤ → Bool ↦ ((x 
     rw [hdist, hi, pow_zero]
     cases x 0 <;> cases y 0 <;> simp
 
-/-- The Birkhoff sums of `x ↦ x 0` along two orbit segments that stay `1/2`-close are
-equal, so the Bowen property holds with the constant `0`. -/
-theorem birkhoffSum_toNat_zero_eq {n : ℕ} {x y : ℤ → Bool}
-    (h : ∀ j < n, dist ((shiftHomeomorph (1 : ℤ))^[j] x) ((shiftHomeomorph (1 : ℤ))^[j] y) ≤
-      1 / 2) :
-    birkhoffSum (shiftHomeomorph (1 : ℤ)) (fun x : ℤ → Bool ↦ ((x 0).toNat : ℝ)) n x =
-      birkhoffSum (shiftHomeomorph (1 : ℤ)) (fun x : ℤ → Bool ↦ ((x 0).toNat : ℝ)) n y := by
-  simp only [birkhoffSum]
+/-- For a potential `x ↦ f (x 0)` of the full shift on `ℤ → α`, the Birkhoff sums along two orbit
+segments that stay `1/2`-close are equal. -/
+theorem birkhoffSum_shift_comp_eval_zero_eq {α : Type*} [TopologicalSpace α] [DiscreteTopology α]
+    (f : α → ℝ) {n : ℕ} {x y : ℤ → α}
+    (h : ∀ j < n, dist ((shift (1 : ℤ))^[j] x) ((shift (1 : ℤ))^[j] y) ≤ 1 / 2) :
+    birkhoffSum (shift (1 : ℤ)) (fun x : ℤ → α ↦ f (x 0)) n x =
+      birkhoffSum (shift (1 : ℤ)) (fun x : ℤ → α ↦ f (x 0)) n y := by
   refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have := dist_twoSided_le_iff.1 ((h j (Finset.mem_range.1 hj)).trans_eq (pow_one _).symm) 0
-    (by simp)
-  simp only [this]
+  exact congrArg f (dist_twoSided_le_iff.1 ((h j (Finset.mem_range.1 hj)).trans_eq
+    (pow_one _).symm) 0 (by simp))
+
+/-- A potential depending only on the coordinate `0` has the Bowen property on the two-sided full
+shift. -/
+theorem hasBowenProperty_shift_comp_eval_zero {α : Type*} [TopologicalSpace α] [DiscreteTopology α]
+    (f : α → ℝ) : HasBowenProperty (shift (1 : ℤ)) fun x : ℤ → α ↦ f (x 0) :=
+  hasBowenProperty_iff.2 ⟨1 / 2, by norm_num, 0, le_rfl, fun n x y h ↦ by
+    simp [birkhoffSum_shift_comp_eval_zero_eq f h]⟩
 
 open Classical in
 /-- The potential `1 / m` of the full shift on `ℤ → Bool`, where `m` is the least index `i ≥ 1` with

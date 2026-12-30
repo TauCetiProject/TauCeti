@@ -164,16 +164,14 @@ theorem cyclesSubobject_eq_terminalCycles_of_bottom_vanishing (pq : ℤ × ℤ) 
     apply (X.exact₂ (homOfLE (bot_le : (⊥ : EInt) ≤ i)) (homOfLE hi)
       (homOfLE bot_le) (Subsingleton.elim _ _) (pq.1 + pq.2 + 1)).mono_g
     exact h.eq_of_src _ _
-  have hnat := X.δ_naturality (homOfLE (bot_le : (⊥ : EInt) ≤ pq.2))
-    (homOfLE (coe_le_coe_add_one pq.2)) (homOfLE hi) (homOfLE (coe_le_coe_add_one pq.2))
-    α (𝟙 _) (pq.1 + pq.2) (pq.1 + pq.2 + 1) (Subsingleton.elim _ _) rfl
-  rw [Functor.map_id, Category.id_comp] at hnat
+  have hnat := X.δ_comp_H_map_twoδ₁Toδ₀' (pq.1 + pq.2) (pq.1 + pq.2 + 1) rfl
+    (bot_le : (⊥ : EInt) ≤ i) hi (coe_le_coe_add_one pq.2)
   let d := (X.terminalMiddleIso pq).hom ≫ (X.terminalShortComplex pq).g
   have hd : (X.spectralSequenceFirstPageXIso E₂ pq _ _ rfl rfl _ rfl).hom ≫
       X.δ (homOfLE hi) (homOfLE (coe_le_coe_add_one pq.2))
         (pq.1 + pq.2) (pq.1 + pq.2 + 1) =
       d ≫ (X.H (pq.1 + pq.2 + 1)).map α :=
-    (congrArg ((X.terminalMiddleIso pq).hom ≫ ·) hnat).trans (Category.assoc _ _ _).symm
+    (congrArg ((X.terminalMiddleIso pq).hom ≫ ·) hnat.symm).trans (Category.assoc _ _ _).symm
   exact (congrArg (fun k ↦ kernelSubobject k) hd).trans
     (@kernelSubobject_comp_mono _ _ _ _ _ d _ _ ((X.H (pq.1 + pq.2 + 1)).map α) hm)
 

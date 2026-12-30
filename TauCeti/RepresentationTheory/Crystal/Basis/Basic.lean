@@ -55,6 +55,8 @@ integrable module, has crystal bases for the operators defined by its own string
 * `TauCeti.IsCrystalBasis.list_prod_F_mem_or_exists`,
   `TauCeti.IsCrystalBasis.list_prod_E_mem_or_exists`: a word in the `Fₖ`, or in the `Eₖ`, maps a
   member of `B` into `𝔪 L` or to a member of `B` modulo `𝔪 L`.
+* `TauCeti.IsCrystalBasis.linearMap_eq_of_eqOn`: two `O`-linear maps from `L` to a module killed by
+  `𝔪` are equal if they agree on `B`.
 * `TauCeti.IsCrystalBasis.index_eq_of_sub_mem`: if the `P_μ` are independent, then members of `P_μ`
   and `P_ν` that agree modulo `𝔪 L` and are nonzero modulo `𝔪 L` have `μ = ν`.
 * `TauCeti.IsCrystalBasis.of_congr`: the set `B` can be replaced by other representatives in the
@@ -183,6 +185,23 @@ theorem eq_of_sub_mem_smul (h : IsCrystalBasis F E P L B) {b b' : V} (hb : b ∈
     (hb' : b' ∈ B) (hs : b - b' ∈ maximalIdeal O • L) : b = b' :=
   congrArg Subtype.val <| h.residueBasis.injective (a₁ := ⟨b, hb⟩) (a₂ := ⟨b', hb'⟩) <| by
     rwa [residueBasis_apply, residueBasis_apply, Submodule.Quotient.eq, Submodule.mem_smul_top_iff]
+
+/-- Let `(L, B)` be a crystal basis over a local ring `O` with maximal ideal `𝔪`. Two
+`O`-linear maps from `L` to an `O`-module that is killed by `𝔪` are equal if they agree on `B`. -/
+theorem linearMap_eq_of_eqOn (h : IsCrystalBasis F E P L B) {N : Type*} [AddCommGroup N]
+    [Module O N] (hN : ∀ a ∈ maximalIdeal O, ∀ n : N, a • n = 0) {φ ψ : L →ₗ[O] N}
+    (hφ : ∀ b (hb : b ∈ B), φ ⟨b, h.subset hb⟩ = ψ ⟨b, h.subset hb⟩) : φ = ψ := by
+  have hle : L ≤ (LinearMap.eqLocus φ ψ).map L.subtype :=
+    h.le_span_sup.trans <| sup_le
+      (Submodule.span_le.mpr fun b hb =>
+        ⟨⟨b, h.subset hb⟩, LinearMap.mem_eqLocus.mpr (hφ b hb), rfl⟩) <|
+      Submodule.smul_le.mpr fun a ha x hx =>
+        ⟨a • ⟨x, hx⟩, by rw [SetLike.mem_coe, LinearMap.mem_eqLocus, map_smul, map_smul, hN a ha,
+          hN a ha], rfl⟩
+  ext x
+  obtain ⟨y, hy, hyx⟩ := hle x.property
+  obtain rfl : y = x := Subtype.ext hyx
+  exact LinearMap.mem_eqLocus.mp hy
 
 /-- A local ring over which there is a crystal basis is a domain, as it lies in its fraction
 field. -/
