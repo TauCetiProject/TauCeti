@@ -8,15 +8,13 @@ module
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.KrullDimension
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
-import TauCeti.LinearAlgebra.SymmetricAlgebra.KrullDimension
-import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.GradedAlgebra.RegularLocalRing
 import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
 /-!
 # Polynomial invariants from regularity at the vertex
 
-Let a finite group `G` act linearly on a vector space `M` over a field `k`,
+Let a group `G` act linearly with finite image on a vector space `M` over a field `k`,
 and so on the symmetric algebra `S = Sym M`, with invariant subalgebra `A = Sym(M)^G`. Write
 `A₊ = S₊ ∩ A` for the ideal of invariants with zero constant term, the vertex of `Spec A`.
 
@@ -54,28 +52,11 @@ open TauCeti.SymmetricAlgebra
 
 namespace Representation
 
-variable {k G M : Type*} [Field k] [Group G] [Finite G] [AddCommGroup M] [Module k M]
-  (ρ : Representation k G M)
+variable {k G M : Type*} [Field k] [Group G] [AddCommGroup M] [Module k M]
+  (ρ : Representation k G M) [Finite (G ⧸ ρ.ker)]
 
-/-- If the invariants of a finite group in `Sym M` have finite Krull dimension at the
-vertex, then `M` is finite-dimensional. -/
-theorem finiteDimensional_of_finiteRingKrullDim_atPrime_under_irrelevant
-    -- Use the semiring instance induced by the local ring for Noetherian instance search.
-    [@FiniteRingKrullDim (Localization.AtPrime
-      ((HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal.under
-        ρ.symmetricAlgebraInvariants)) CommRing.toCommSemiring] :
-    FiniteDimensional k M := by
-  -- The height of a prime is the Krull dimension of its local ring.
-  have hht {R : Type _} [CommRing R] (I : Ideal R) [I.IsPrime]
-      [FiniteRingKrullDim (Localization.AtPrime I)] : I.height ≠ ⊤ := fun h ↦
-    ringKrullDim_ne_top (R := Localization.AtPrime I) <| by
-      rw [IsLocalization.AtPrime.ringKrullDim_eq_height I, h, WithBot.coe_top]
-  have hle := Ideal.height_le_height_under_of_isIntegral (R := ρ.symmetricAlgebraInvariants)
-    (HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal
-  exact finite_of_height_irrelevant_ne_top (ne_top_of_le_ne_top (hht _) hle)
-
-/-- **Polynomial invariants from regularity at the vertex.** For a finite group acting linearly on
-a vector space `M`, if the invariant subalgebra `A = Sym(M)^G` is regular at the
+/-- **Polynomial invariants from regularity at the vertex.** For a linear action with finite
+image on a vector space `M`, if the invariant subalgebra `A = Sym(M)^G` is regular at the
 ideal `A₊` of invariants with zero constant term, then there are homogeneous invariants
 `f₁, …, fₙ` of positive degree, with `n = finrank k M`, such that `k[X₁, …, Xₙ] → A`,
 `Xᵢ ↦ fᵢ`, is an isomorphism. -/
@@ -87,6 +68,8 @@ theorem exists_bijective_aeval_symmetricAlgebraInvariants_of_isRegularLocalRing
       (∀ i, ∃ d, 0 < d ∧ (f i : SymmetricAlgebra k M) ∈ homogeneousSubmodule k M d) ∧
         Function.Bijective (MvPolynomial.aeval (R := k) f) := by
   have := ρ.finiteDimensional_of_finiteRingKrullDim_atPrime_under_irrelevant
+  have hdim := (ρ.ofQuotient ρ.ker).ringKrullDim_atPrime_under_irrelevant
+  rw [ρ.symmetricAlgebraInvariants_ofQuotient ρ.ker] at hdim
   set A := ρ.symmetricAlgebraInvariants
   let := Subalgebra.gradedAlgebra ρ.isHomogeneous_symmetricAlgebraInvariants
   -- The degree-zero invariants are scalars.
@@ -100,7 +83,7 @@ theorem exists_bijective_aeval_symmetricAlgebraInvariants_of_isRegularLocalRing
       (HomogeneousIdeal.irrelevant (A.grading (homogeneousSubmodule k M))).toIdeal :=
     (A.toIdeal_irrelevant_grading _).symm
   obtain ⟨f, hf, hbij⟩ := TauCeti.GradedAlgebra.exists_bijective_aeval_of_isRegularLocalRing
-    (A.grading (homogeneousSubmodule k M)) hA _ hP ρ.ringKrullDim_atPrime_under_irrelevant
+    (A.grading (homogeneousSubmodule k M)) hA _ hP hdim
   exact ⟨f, fun i ↦ by simpa using hf i, hbij⟩
 
 end Representation

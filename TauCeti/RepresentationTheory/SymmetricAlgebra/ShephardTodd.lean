@@ -247,7 +247,10 @@ theorem pseudoreflectionSubgroup_eq_top_of_isRegularLocalRing (hρ : Function.In
       (ρ.isUnramifiedAt_quotient_pseudoreflectionSubgroup_of_height_eq_one hρ)
     have hn := TauCeti.FixedPoints.forall_isDomain_and_isIntegrallyClosed_subring
       (SymmetricAlgebra K (Dual K V)) H
-    exact @hn 𝔮 (inferInstance : 𝔮.IsPrime)
+    -- Both fixed-point structures have the same carrier of elements fixed by every h ∈ H.
+    have hB : FixedPoints.subring (SymmetricAlgebra K (Dual K V)) H = B.toSubring := rfl
+    rw [hB] at hn
+    exact hn 𝔮
   exact Ideal.inertia_le_of_isUnramifiedAt_under (R := A) (S := B) H Q
     inferInstance (hQ g)
 
