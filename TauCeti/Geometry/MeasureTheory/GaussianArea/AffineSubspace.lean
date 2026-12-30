@@ -118,12 +118,12 @@ theorem gaussianArea_euclideanHausdorffMeasure_restrict (P : AffineSubspace ℝ 
   rw [lintegral_const_mul _ (by fun_prop), mul_left_comm]
 
 /-- **The entropy of an affine subspace is `1`.** For a nonempty affine subspace `P` of
-dimension `m`, the measure `μHE[m]⌞P` has entropy `1` in dimension `m`. -/
+dimension `k`, the measure `μHE[k]⌞P` has entropy `1` in dimension `k`. -/
 @[simp]
 theorem coldingMinicozziEntropy_euclideanHausdorffMeasure_restrict (P : AffineSubspace ℝ Q)
-    [Nonempty P] [FiniteDimensional ℝ P.direction] :
-    (μHE[finrank ℝ P.direction].restrict (P : Set Q)).coldingMinicozziEntropy
-      (finrank ℝ P.direction) = 1 := by
+    [Nonempty P] [FiniteDimensional ℝ P.direction] {k : ℕ} (hk : finrank ℝ P.direction = k) :
+    ((μHE[k] : Measure Q).restrict (P : Set Q)).coldingMinicozziEntropy k = 1 := by
+  subst hk
   refine le_antisymm ((coldingMinicozziEntropy_le_iff _ _).2 fun y t ht ↦ ?_) ?_
   · rw [gaussianArea_euclideanHausdorffMeasure_restrict P _ y ht]
     simpa using ENNReal.ofReal_exp_neg_sq_div_le_one (infDist y P) (s := 4 * t) (by positivity)
@@ -160,13 +160,14 @@ namespace MeasureTheory.Measure
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Lebesgue measure has entropy `1` in the dimension of the space. -/
+/-- Lebesgue measure has entropy `1` in the dimension `k` of the space. -/
 @[simp]
-theorem coldingMinicozziEntropy_volume :
-    (volume : Measure E).coldingMinicozziEntropy (finrank ℝ E) = 1 := by
+theorem coldingMinicozziEntropy_volume {k : ℕ} (hk : finrank ℝ E = k) :
+    (volume : Measure E).coldingMinicozziEntropy k = 1 := by
+  subst hk
   have h := (⊤ : AffineSubspace ℝ E).coldingMinicozziEntropy_euclideanHausdorffMeasure_restrict
-  rwa [AffineSubspace.direction_top, finrank_top,
-    InnerProductSpace.euclideanHausdorffMeasure_eq_volume, AffineSubspace.top_coe,
+    (k := finrank ℝ E) (by rw [AffineSubspace.direction_top, finrank_top])
+  rwa [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, AffineSubspace.top_coe,
     restrict_univ] at h
 
 /-- Lebesgue measure has infinite entropy in every dimension other than that of the space. -/
