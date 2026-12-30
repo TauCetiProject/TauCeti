@@ -13,8 +13,10 @@ import Mathlib.Algebra.Module.Torsion.Free
 # The kernel of the band action
 
 The occurring weights detect whether a band element acts trivially.
-For a family indexed by places, take the cofinite filter to obtain one
-finite exceptional set for all vectors and all band elements at each place.
+Consider representations over varying fields with a common multiset of weights.
+If each occurring weight kills the given family of band elements outside its own
+finite exceptional set of places, one finite exceptional set suffices for all
+vectors and all elements of the family.
 -/
 
 public section
@@ -22,6 +24,8 @@ public section
 open Filter
 
 namespace GroupExtension.GerbRep
+
+section
 
 variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [Group E]
     {S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K)}
@@ -33,10 +37,9 @@ theorem forall_inl_smul_eq_self_iff (d : Multiplicative X →* Kˣ) :
   constructor
   · intro h x hx
     obtain ⟨v, hv, hne⟩ := (V.grading.piece x).ne_bot_iff.mp ((V.mem_weights_iff x).mp hx)
-    apply Units.ext
+    apply Units.val_eq_one.mp
     apply smul_left_injective K hne
-    -- Unfold the function in the injectivity goal to expose scalar multiplication.
-    change (d (.ofAdd x) : K) • v = (1 : K) • v
+    dsimp only
     rw [← V.inl_smul x d v hv, h, one_smul]
   · intro h v
     induction v using DirectSum.Decomposition.inductionOn V.grading.piece with
@@ -48,14 +51,23 @@ theorem forall_inl_smul_eq_self_iff (d : Multiplicative X →* Kˣ) :
       have hx := (V.mem_weights_iff x).mpr ((V.grading.piece x).ne_bot_iff.mpr ⟨_, v.property, hv⟩)
       rw [V.inl_smul x d _ v.property, h x hx, Units.val_one, one_smul]
 
-/-- Eventual triviality can be tested one weight at a time, uniformly over a family
-of band elements at each index. -/
+end
+
+variable {X : Type*} [AddCommGroup X] [DecidableEq X]
+
+/-- For representations with a common multiset of weights, eventual triviality of a
+family of band actions can be tested one weight at a time. -/
 theorem eventually_forall_inl_smul_eq_self_iff {ι : Type*} {l : Filter ι} {A : ι → Type*}
-    (d : ∀ i, A i → Multiplicative X →* Kˣ) :
-    (∀ᶠ i in l, ∀ a, ∀ v : V.toEquivariant, S.inl (d i a) • v = v) ↔
-      ∀ x ∈ V.weights, ∀ᶠ i in l, ∀ a, d i a (.ofAdd x) = 1 := by
-  simp only [V.forall_inl_smul_eq_self_iff]
-  have h := eventually_all_finset (l := l) V.weights.toFinset
+    {F K E : ι → Type*} [∀ i, Field (F i)] [∀ i, Field (K i)] [∀ i, Algebra (F i) (K i)]
+    [∀ i, Group (E i)]
+    {S : ∀ i, GroupExtension (Multiplicative X →* (K i)ˣ) (E i) (K i ≃ₐ[F i] K i)}
+    {rho : ∀ i, Representation ℤ (K i ≃ₐ[F i] K i) X}
+    (V : ∀ i, GerbRep (S i) (rho i)) {w : Multiset X} (hw : ∀ i, (V i).weights = w)
+    (d : ∀ i, A i → Multiplicative X →* (K i)ˣ) :
+    (∀ᶠ i in l, ∀ a, ∀ v : (V i).toEquivariant, (S i).inl (d i a) • v = v) ↔
+      ∀ x ∈ w, ∀ᶠ i in l, ∀ a, d i a (.ofAdd x) = 1 := by
+  simp only [forall_inl_smul_eq_self_iff, hw]
+  have h := eventually_all_finset (l := l) w.toFinset
     (p := fun x i ↦ ∀ a, d i a (.ofAdd x) = 1)
   simp only [Multiset.mem_toFinset] at h
   rw [← h]
