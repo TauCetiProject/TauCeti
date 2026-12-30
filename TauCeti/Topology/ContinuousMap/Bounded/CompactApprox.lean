@@ -12,10 +12,10 @@ import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 /-!
 # Countable norm-controlled approximation of bounded continuous functions on compact sets
 
-On an `R₁` space `E` (in particular, any pseudometric or Hausdorff space), any countable family
-of second-countable compact sets `K i ⊆ E` admits a single countable family `ℱ ⊆ E →ᵇ ℝ` that
-approximates every `f : E →ᵇ ℝ` uniformly on each `K i` within `ε` by some `g ∈ ℱ` satisfying
-`‖g‖ ≤ ‖f‖ + ε` (`BoundedContinuousFunction.exists_countable_approx_on_compacts`).
+On any topological space `E`, any countable family of second-countable compact sets `K i ⊆ E`
+admits a single countable family `ℱ ⊆ E →ᵇ ℝ` that approximates every `f : E →ᵇ ℝ` uniformly on
+each `K i` within `ε` by some `g ∈ ℱ` satisfying `‖g‖ ≤ ‖f‖ + ε`
+(`BoundedContinuousFunction.exists_countable_approx_on_compacts`).
 
 ## Main results
 
@@ -26,15 +26,15 @@ approximates every `f : E →ᵇ ℝ` uniformly on each `K i` within `ε` by som
 
 public section
 
-open Set Topology
+open Filter Set Topology TopologicalSpace
 open scoped BoundedContinuousFunction
 
 namespace BoundedContinuousFunction
 
-/-- Given a countable family of second-countable compact sets `K i` in an `R₁` space `E`,
+/-- Given a countable family of second-countable compact sets `K i` in a topological space `E`,
 there exists a countable family `ℱ ⊆ E →ᵇ ℝ` that approximates every `f : E →ᵇ ℝ` uniformly on
 each `K i` within `ε` by some `g ∈ ℱ` with `‖g‖ ≤ ‖f‖ + ε`. -/
-theorem exists_countable_approx_on_compacts {E ι : Type*} [TopologicalSpace E] [R1Space E]
+theorem exists_countable_approx_on_compacts {E ι : Type*} [TopologicalSpace E]
     [Countable ι] (K : ι → Set E) (hK : ∀ i, IsCompact (K i))
     (hK_sc : ∀ i, SecondCountableTopology (K i)) :
     ∃ ℱ : Set (E →ᵇ ℝ), ℱ.Countable ∧
@@ -45,9 +45,21 @@ theorem exists_countable_approx_on_compacts {E ι : Type*} [TopologicalSpace E] 
         ∃ g ∈ D, (∀ x ∈ K i, |f x - g x| < ε) ∧ ‖g‖ ≤ ‖f‖ + ε := by
     have : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hK i)
     have : SecondCountableTopology (K i) := hK_sc i
+    have : SecondCountableTopology C(K i, ℝ) :=
+      ContinuousMap.secondCountableTopology
+        ⟨closure '' countableBasis (K i),
+          (countable_countableBasis (K i)).image closure,
+          by rintro _ ⟨U, -, rfl⟩; exact isClosed_closure.isCompact,
+          fun f V hV x hx ↦ by
+            obtain ⟨W, hW_nhds, hW_closed, hWV⟩ := exists_mem_nhds_isClosed_subset (hV.mem_nhds hx)
+            obtain ⟨U, hU, hxU, hUW⟩ := (isBasis_countableBasis (K i)).mem_nhds_iff.1
+              (f.continuous.continuousAt.preimage_mem_nhds hW_nhds)
+            exact ⟨closure U, mem_image_of_mem closure hU,
+              mem_of_superset ((isOpen_of_mem_countableBasis hU).mem_nhds hxU) subset_closure,
+              (closure_minimal hUW (hW_closed.preimage f.continuous)).trans (preimage_mono hWV)⟩⟩
     let Φ : (E →ᵇ ℝ) → C(K i, ℝ) × ℝ :=
       fun f ↦ (f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩, ‖f‖)
-    obtain ⟨S, hS_count, hS_dense⟩ := TopologicalSpace.exists_countable_dense (Set.range Φ)
+    obtain ⟨S, hS_count, hS_dense⟩ := exists_countable_dense (Set.range Φ)
     choose rep hrep using fun p : Set.range Φ ↦ p.property
     refine ⟨rep '' S, hS_count.image rep, fun f ε hε ↦ ?_⟩
     obtain ⟨p, hpS, hdist⟩ :=

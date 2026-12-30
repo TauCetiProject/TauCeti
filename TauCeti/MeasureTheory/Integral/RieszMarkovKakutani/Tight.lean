@@ -110,15 +110,13 @@ private theorem compactUpper_add [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] �
     let f₂ : E →ᵇ ℝ := f - f₁
     have hf₁_nn : 0 ≤ f₁ := fun x ↦ le_min (hf x) (mem_Ici.1 (hg1Ext_nn x))
     have hf₂_nn : 0 ≤ f₂ := fun x ↦ sub_nonneg.2 (min_le_left _ _)
-    have hgf₁ : ∀ x : K, g₁ x ≤ f₁ x := fun x ↦ by
+    have hmin (x : K) : f₁ x = g₁ x := by
       simp only [f₁, BoundedContinuousFunction.coe_inf, Pi.inf_apply, hx x]
-      exact le_min (le_trans (le_add_of_nonneg_right (hg₂ x)) (hgf x)) le_rfl
+      exact min_eq_right (le_trans (le_add_of_nonneg_right (hg₂ x)) (hgf x))
+    have hgf₁ : ∀ x : K, g₁ x ≤ f₁ x := fun x ↦ (hmin x).ge
     have hgf₂ : ∀ x : K, g₂ x ≤ f₂ x := fun x ↦ by
-      have hmin : f₁ x = g₁ x := by
-        simp only [f₁, BoundedContinuousFunction.coe_inf, Pi.inf_apply, hx x]
-        exact min_eq_right (le_trans (le_add_of_nonneg_right (hg₂ x)) (hgf x))
       have hsum : g₁ x + g₂ x ≤ f x := by simpa only [add_apply] using hgf x
-      simp only [f₂, FunLike.coe_sub, Pi.sub_apply]
+      simp only [f₂, FunLike.coe_sub, Pi.sub_apply, hmin x]
       linarith
     calc compactUpper L K g₁ + compactUpper L K g₂
         ≤ L f₁ + L f₂ := add_le_add (compactUpper_le L hpos hf₁_nn hgf₁)
@@ -145,12 +143,10 @@ private theorem compactUpper_smul (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
         (fun x ↦ mul_nonneg (inv_nonneg.2 hc) (hf x)) fun x ↦ by
           have hx : c * g x ≤ f x := by
             simpa only [smul_apply, smul_eq_mul] using hgf x
-          simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-          have h1 := mul_le_mul_of_nonneg_left hx (inv_nonneg.2 hc)
-          rwa [inv_mul_cancel_left₀ hcpos.ne'] at h1
+          simpa only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] using
+            (le_inv_mul_iff₀ hcpos).2 hx
       rw [map_smul, smul_eq_mul] at hle
-      have h2 := mul_le_mul_of_nonneg_left hle hc
-      rwa [← mul_assoc, mul_inv_cancel₀ hcpos.ne', one_mul] at h2
+      exact (le_inv_mul_iff₀ hcpos).1 hle
 
 /-- The `ℝ≥0`-linear upper envelope functional on `C_c(K, ℝ≥0)` induced by `compactUpper L K`. -/
 private def compactUpperNNReal [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
@@ -243,12 +239,8 @@ private theorem sub_le_compactUpper_of_tight (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ
         (fun x hx ↦ by simp [hw_zero x hx])
       rw [map_smul, smul_eq_mul, inv_mul_le_iff₀ hfpos] at h1
       linarith
-  have hLmin : L (f ⊓ h) ≤ L h := by
-    have := hpos (h - (f ⊓ h)) (fun x ↦ sub_nonneg.2 (min_le_right _ _))
-    rw [map_sub] at this
-    linarith
-  have hsum : L f = L (f ⊓ h) + L w := by
-    rw [← map_add]; congr 1; ext x; simp [w]
+  have hLmin : L (f ⊓ h) ≤ L h := (monotone_iff_map_nonneg L).2 hpos inf_le_right
+  simp only [w, map_sub] at hLw
   linarith
 
 end CompactUpper

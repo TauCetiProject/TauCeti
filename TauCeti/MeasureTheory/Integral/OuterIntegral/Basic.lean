@@ -13,6 +13,7 @@ import Mathlib.Basic.Real.Pointwise
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Algebra.Order.Group.Indicator
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Measure.AEMeasurable
@@ -748,11 +749,8 @@ theorem abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator {μ : Measure α} [
     {a b : ℝ} (hb : 0 ≤ b) {S : Set α}
     (h : ∀ ω, |f ω - g ω| ≤ a + b * S.indicator 1 ω) :
     |outerIntegral μ f - outerIntegral μ g| ≤ a * μ.real univ + b * μ.real S := by
-  have hdiff (ω : α) : |f ω - g ω| ≤ a + b := by
-    refine (h ω).trans (add_le_add_right ?_ a)
-    by_cases hω : ω ∈ S
-    · simp [hω]
-    · simpa [hω] using hb
+  have hdiff (ω : α) : |f ω - g ω| ≤ a + b :=
+    (h ω).trans (add_le_add_right (mul_le_of_le_one_right hb (S.indicator_one_le_one ω)) a)
   obtain ⟨u, hu_meas, hu_int, hfu'⟩ := hfu
   obtain ⟨l, hl_meas, hl_int, hfl'⟩ := hfl
   have hgu : ∃ u', Measurable u' ∧ Integrable u' μ ∧ g ≤ u' :=

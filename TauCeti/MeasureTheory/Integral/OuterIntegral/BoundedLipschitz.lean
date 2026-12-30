@@ -16,8 +16,8 @@ import TauCeti.Topology.ContinuousMap.Bounded.Lipschitz.Basic
 /-!
 # Uniform bounded-Lipschitz characterization of outer weak convergence
 
-When a Borel probability measure `L` on a pseudometric space `E` is concentrated on a separable
-set (in particular, when `L` is tight), Hoffmann-Jørgensen weak convergence
+When a finite Borel measure `L` on a pseudometric space `E` is concentrated on a separable set
+(`L S = L univ`; in particular, when `L` is tight), Hoffmann-Jørgensen weak convergence
 `TauCeti.TendstoInOuterDistribution X l L μ` is equivalent to uniform convergence of the outer
 integrals over the unit ball `BL₁` of `1`-Lipschitz functions bounded by `1`:
 ```text
@@ -99,17 +99,35 @@ theorem abs_outerIntegral_sub_integral_le_iSup_boundedLipschitz {Ω₀ : Type*}
   le_ciSup (bddAbove_range_abs_outerIntegral_sub_integral_boundedLipschitz Y)
     ⟨f, hf_norm, hf_lip⟩
 
-/-- **Bounded-Lipschitz criterion (sufficiency)**: if the outer integrals of `f ∘ X i` converge
-to `∫ f dL` uniformly over the unit ball `BL₁` of `1`-Lipschitz functions bounded by `1`, then
-`X i` converges weakly to `L` in the sense of Hoffmann-Jørgensen. No separability assumption on
-`L` is needed for this direction, and `E` may be any extended pseudometric space. -/
+/-- **Bounded-Lipschitz criterion (sufficiency)**: if `L` is a finite measure and the outer
+integrals of `f ∘ X i` converge to `∫ f dL` uniformly over the unit ball `BL₁` of `1`-Lipschitz
+functions bounded by `1`, then `X i` converges weakly to `L` in the sense of Hoffmann-Jørgensen.
+No separability or normalization assumption on `L` is needed for this direction, and `E` may be
+any extended pseudometric space. -/
 theorem _root_.Filter.Tendsto.tendstoInOuterDistribution_of_iSup_boundedLipschitz
     [OpensMeasurableSpace E] {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
     {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
-    {X : ∀ i, Ω i → E} {l : Filter ι} {L : Measure E} [IsProbabilityMeasure L]
+    {X : ∀ i, Ω i → E} {l : Filter ι} {L : Measure E} [IsFiniteMeasure L]
     (h : Tendsto (fun i ↦ ⨆ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
       |outerIntegral (μ i) (fun ω ↦ f.val (X i ω)) - ∫ x, f.val x ∂L|) l (𝓝 0)) :
     TendstoInOuterDistribution X l L μ := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendstoInOuterDistribution_iff.2 fun _ ↦ tendsto_bot
+  have hLprob : IsProbabilityMeasure L := by
+    have h1_lip : LipschitzWith 1 (BoundedContinuousFunction.const E (1 : ℝ)) := by
+      rw [BoundedContinuousFunction.const_apply]
+      exact (LipschitzWith.const (1 : ℝ)).weaken zero_le_one
+    have h1 : Tendsto (fun _ : ι ↦ |1 - L.real univ|) l (𝓝 0) :=
+      squeeze_zero (fun _ ↦ abs_nonneg _) (fun i ↦ by
+        have hle := abs_outerIntegral_sub_integral_le_iSup_boundedLipschitz (ν := μ i) (L := L)
+          (X i) (f := BoundedContinuousFunction.const E 1)
+          ((BoundedContinuousFunction.norm_const_le 1).trans_eq norm_one) h1_lip
+        simpa only [BoundedContinuousFunction.const_apply, outerIntegral_const, probReal_univ,
+          integral_const, smul_eq_mul, mul_one] using hle) h
+    have hreal : L.real univ = 1 := by
+      have habs : |1 - L.real univ| = 0 := tendsto_nhds_unique tendsto_const_nhds h1
+      linarith [abs_eq_zero.1 habs]
+    exact ⟨(ENNReal.toReal_eq_one_iff _).1 hreal⟩
   refine tendstoInOuterDistribution_iff_forall_lipschitz.2 fun g ⟨K, hK⟩ ↦ ?_
   obtain ⟨c, f, hcpos, hf_norm, hf_lip, hcf⟩ :=
     hK.exists_pos_smul_norm_le_one_lipschitzWith_one
@@ -159,9 +177,8 @@ private theorem abs_outerIntegral_sub_le_of_completion_approx {Ω' : Type*} [Mea
   have hb := abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator
     (f.val.exists_comp_le ρ Z) (f.val.exists_le_comp ρ Z)
     (a := 3 * η) (b := ‖f.val - g.val‖) (norm_nonneg _)
-    (S := Z ⁻¹' {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}) fun ω ↦
-      (hpt (Z ω)).trans_eq (by
-        by_cases hω : η ≤ Metric.infDist (Z ω : UniformSpace.Completion E) K <;> simp [hω])
+    (S := Z ⁻¹' {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}) fun ω ↦ by
+      simpa only [← Set.indicator_comp_right, Function.comp_apply, Pi.one_comp] using hpt (Z ω)
   simp only [probReal_univ, mul_one] at hb
   have hmul : ‖f.val - g.val‖ *
       ρ.real (Z ⁻¹' {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}) ≤ 2 * δ :=
@@ -197,16 +214,19 @@ section BoundedLipschitz
 variable {ι E : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
-  {X : ∀ i, Ω i → E} {l : Filter ι} {L : Measure E} [IsProbabilityMeasure L]
+  {X : ∀ i, Ω i → E} {l : Filter ι} {L : Measure E}
 
-/-- **Bounded-Lipschitz criterion (necessity)**: if `X i` converges weakly to a Borel probability
-measure `L` concentrated on a separable set, then the outer integrals of `f ∘ X i` converge to
-`∫ f dL` uniformly over the unit ball `BL₁` of `1`-Lipschitz functions bounded by `1`. -/
+/-- **Bounded-Lipschitz criterion (necessity)**: if `X i` converges weakly to a measure `L`
+concentrated on a separable set (`L S = L univ`), then the outer integrals of `f ∘ X i` converge
+to `∫ f dL` uniformly over the unit ball `BL₁` of `1`-Lipschitz functions bounded by `1`. -/
 theorem TendstoInOuterDistribution.tendsto_iSup_boundedLipschitz
     (h : TendstoInOuterDistribution X l L μ)
-    (hsep : ∃ S : Set E, TopologicalSpace.IsSeparable S ∧ L S = 1) :
+    (hsep : ∃ S : Set E, TopologicalSpace.IsSeparable S ∧ L S = L univ) :
     Tendsto (fun i ↦ ⨆ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
       |outerIntegral (μ i) (fun ω ↦ f.val (X i ω)) - ∫ x, f.val x ∂L|) l (𝓝 0) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have := h.isProbabilityMeasure
   rw [Metric.tendsto_nhds]
   intro ε hε
   let η : ℝ := ε / 15
@@ -216,8 +236,7 @@ theorem TendstoInOuterDistribution.tendsto_iSup_boundedLipschitz
   obtain ⟨S, hS_sep, hSL⟩ := hsep
   have : Nonempty E := nonempty_of_isProbabilityMeasure L
   obtain ⟨K, hK_comp, hK_ne, hKL⟩ :=
-    hS_sep.exists_isCompact_nonempty_completion_preimage_compl_lt (hSL.trans measure_univ.symm)
-      (ENNReal.ofReal_pos.2 hδ)
+    hS_sep.exists_isCompact_nonempty_completion_preimage_compl_lt hSL (ENNReal.ofReal_pos.2 hδ)
   obtain ⟨F, hF⟩ := hK_comp.exists_finset_approx_completion_extension (F := ℝ) 1 1 hη
   let C : Set E := {x : E | η ≤ Metric.infDist (x : UniformSpace.Completion E) K}
   have hC_closed : IsClosed C :=
@@ -244,11 +263,11 @@ theorem TendstoInOuterDistribution.tendsto_iSup_boundedLipschitz
   exact abs_outerIntegral_sub_integral_le_of_approx hK_ne hfgK hiC hLC_real (hiF g hgF)
 
 /-- **Bounded-Lipschitz characterization of outer weak convergence** (van der Vaart–Wellner,
-Theorem 1.12.2): when the Borel probability limit `L` is concentrated on a separable set,
-`TendstoInOuterDistribution X l L μ` is equivalent to uniform convergence of outer integrals
-over the unit ball `BL₁` of `1`-Lipschitz functions bounded by `1`. -/
-theorem tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz
-    (hsep : ∃ S : Set E, TopologicalSpace.IsSeparable S ∧ L S = 1) :
+Theorem 1.12.2): when the finite Borel measure `L` is concentrated on a separable set
+(`L S = L univ`), `TendstoInOuterDistribution X l L μ` is equivalent to uniform convergence of
+outer integrals over the unit ball `BL₁` of `1`-Lipschitz functions bounded by `1`. -/
+theorem tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz [IsFiniteMeasure L]
+    (hsep : ∃ S : Set E, TopologicalSpace.IsSeparable S ∧ L S = L univ) :
     TendstoInOuterDistribution X l L μ ↔
       Tendsto (fun i ↦ ⨆ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
         |outerIntegral (μ i) (fun ω ↦ f.val (X i ω)) - ∫ x, f.val x ∂L|) l (𝓝 0) :=
@@ -263,20 +282,20 @@ namespace MeasureTheory.IsTightMeasureSet
 
 open TauCeti
 
-/-- **Bounded-Lipschitz characterization for a tight limit**: if `L` is a tight Borel probability
+/-- **Bounded-Lipschitz characterization for a tight limit**: if `L` is a tight finite Borel
 measure on `E`, then `TendstoInOuterDistribution X l L μ` is equivalent to uniform convergence of
 outer integrals over the unit ball `BL₁`. -/
 theorem tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz
     {ι E : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
     [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
-    {X : ∀ i, Ω i → E} {l : Filter ι} {L : Measure E} [IsProbabilityMeasure L]
+    {X : ∀ i, Ω i → E} {l : Filter ι} {L : Measure E} [IsFiniteMeasure L]
     (hL : IsTightMeasureSet {L}) :
     TendstoInOuterDistribution X l L μ ↔
       Tendsto (fun i ↦ ⨆ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
         |outerIntegral (μ i) (fun ω ↦ f.val (X i ω)) - ∫ x, f.val x ∂L|) l (𝓝 0) := by
   obtain ⟨S, hS, hmem⟩ := hL.aestronglyMeasurable_id.isSeparable_ae_range
   exact TauCeti.tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz
-    ⟨S, hS, (measure_of_measure_compl_eq_zero (mem_ae_iff.1 hmem)).trans measure_univ⟩
+    ⟨S, hS, measure_of_measure_compl_eq_zero (mem_ae_iff.1 hmem)⟩
 
 end MeasureTheory.IsTightMeasureSet
