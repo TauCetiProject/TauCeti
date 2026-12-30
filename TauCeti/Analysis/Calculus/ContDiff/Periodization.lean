@@ -13,6 +13,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
 
 /-!
@@ -34,7 +36,9 @@ integer translates sum to one.
 
 Periodizing by `fract` instead (`TauCeti.apply_fract_snd_eventuallyEq`) needs a map that is already
 periodic near the seam; summing translates produces periodic maps from arbitrary ones supported in
-a band, for instance from mollifications of sections of the strip.
+a band, for instance from mollifications of sections of the strip. The two agree for a map with
+compact support in `X × (0, 1)`, so `(x, t) ↦ h (x, fract t)` is then `C^n` when `h` is
+(`TauCeti.contDiff_comp_fract_snd`).
 
 A function `g : ℝ → W` vanishing off `(-r, r)` with `r < 1 / 2` is periodized without sums as
 `x ↦ g (x - round x)`, which has period one for any `g` (`TauCeti.periodic_comp_sub_round`).
@@ -126,6 +130,24 @@ theorem contDiff_periodizeSnd {E W : Type*} [NormedAddCommGroup E] [NormedSpace 
   refine ContDiffAt.congr_of_eventuallyEq ?_ hev
   exact (ContDiff.sum fun k _ ↦
     hc.comp (contDiff_fst.prodMk (contDiff_snd.add contDiff_const))).contDiffAt
+
+/-- **Periodization by the fractional part.** A `C^n` map `h` with compact support in `E × (0, 1)`,
+read through the fractional part of its second variable, is `C^n`. -/
+theorem contDiff_comp_fract_snd {E W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] {n : WithTop ℕ∞} {h : E × ℝ → W}
+    (hc : ContDiff ℝ n h) (hcs : HasCompactSupport h) (hh : tsupport h ⊆ univ ×ˢ Ioo (0 : ℝ) 1) :
+    ContDiff ℝ n fun z : E × ℝ ↦ h (z.1, Int.fract z.2) := by
+  obtain ⟨g, hg, hgper, -, hgh⟩ := exists_contDiff_periodic_eventuallyEq hc hcs hh
+  convert hg using 1
+  funext z
+  -- Both maps are continuous in `t` and agree on `(0, 1)`, hence on `[0, 1]`.
+  have heq : EqOn (fun t ↦ g (z.1, t)) (fun t ↦ h (z.1, t)) (Icc 0 1) := by
+    rw [← closure_Ioo zero_ne_one]
+    exact EqOn.closure (fun t ht ↦ (hgh (z.1, t) ⟨mem_univ _, ht⟩).eq_of_nhds)
+      (hg.continuous.comp (Continuous.prodMk_right z.1))
+      (hc.continuous.comp (Continuous.prodMk_right z.1))
+  have hp : Function.Periodic (fun t ↦ g (z.1, t)) 1 := hgper z.1
+  exact (heq ⟨Int.fract_nonneg z.2, (Int.fract_lt_one z.2).le⟩).symm.trans (hp.apply_fract z.2)
 
 /-- **Periodic extension.** A `C^n` map `h` with period one in the second variable over a set `s`
 of first coordinates agrees on `s × ℝ` with a `C^n` map of period one in the second variable

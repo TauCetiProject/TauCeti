@@ -78,7 +78,8 @@ argument follow the Morse analogue
 * **Weak cokernel elements.** For a smooth map `ξ` with compact support in the open strip
   `ℝ × (0, 1)`, `D_u ξ` lies in the range of `D`: on the cylinder `ξ` periodizes to a test section
   (`TauCeti.CylinderSobolev.comp_fract_mem_testSection`) that agrees with `ξ` on the open strip,
-  which carries the strip measure (`TauCeti.StripSobolev.ae_mem_openStrip`). So `η` annihilates
+  which carries the strip measure (`TauCeti.StripSobolev.ae_mem_openStrip`); this is
+  `TauCeti.SymplecticForm.exists_floerSobolevOperator_ae_eq_floerLinearization`. So `η` annihilates
   `D_u ξ` for every such `ξ`, and every variation term supported in `W` over `U`: it is a weak
   cokernel element of the universal operator on the open strip. Such elements vanish
   (`ae_eq_zero_of_integral_floerLinearization_of_integral_floerOperator_add_sub` in the namespace
@@ -227,10 +228,27 @@ private theorem integral_floerOperator_add_sub_eq_zero (hU : IsOpen U)
       rw [ω.floerOperator_add_sub_eq_zero J Ks Kt δK u fun y ↦ image_eq_zero_of_notMem_tsupport
         (f := uncurry δK) (x := (z, y)) fun hy ↦ hz (hUΩ (h₃ hy).2.1), map_zero]] at h0
 
+/-- **The realization on maps supported in the open strip.** For a smooth map `ξ` with compact
+support in the open strip `ℝ × (0, 1)`, some element of `W^{1,p}(ℝ × S¹, V)`, the periodization of
+`ξ`, is sent to `D_u ξ` by the Sobolev realization of the linearized Floer operator. -/
+theorem exists_floerSobolevOperator_ae_eq_floerLinearization
+    (hM : MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure) {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 2 ξ)
+    (hξc : HasCompactSupport ξ) (hξΩ : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1) :
+    ∃ x, ω.floerSobolevOperator p J Ks Kt u x =ᵐ[stripMeasure]
+      ω.floerLinearization J Ks Kt u ξ := by
+  -- The periodization of `ξ` is a test section of the cylinder, agreeing with `ξ` near every point
+  -- of the open strip, which carries the strip measure.
+  set ξp : testSection V := ⟨_, comp_fract_mem_testSection hξ hξc hξΩ⟩
+  refine ⟨⟨jetLp p (testSection V) ξp, jetLp_mem_jetClosure ξp⟩, ?_⟩
+  filter_upwards [floerSobolevOperator_jetLp_ae_eq ω (p := p) hM ξp, ae_mem_openStrip]
+    with z hz hzΩ
+  rw [hz, ω.floerLinearization_congr_of_eventuallyEq J Ks Kt u
+    (apply_fract_snd_eventuallyEq_self hzΩ.2)]
+
 /-- **Annihilating the linearized operator.** A covector field `η` on the strip annihilating a
 representative `g` of `D_u ξ`, `∫ η g = 0`, for a map `ξ` supported in the open strip
 `ℝ × (0, 1)`, annihilates `D_u ξ` integrated over the plane. -/
-private theorem integral_floerLinearization_eq_zero_of_ae_eq {η : ℝ × ℝ → V →L[ℝ] ℝ}
+theorem integral_floerLinearization_eq_zero_of_ae_eq {η : ℝ × ℝ → V →L[ℝ] ℝ}
     {ξ g : ℝ × ℝ → V} (hξΩ : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1)
     (hg : g =ᵐ[stripMeasure] ω.floerLinearization J Ks Kt u ξ)
     (hη : ∫ z, η z (g z) ∂stripMeasure = 0) :
@@ -326,16 +344,9 @@ theorem range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top
     (hUΩ : U ⊆ univ ×ˢ Ioo (0 : ℝ) 1) (hW : ∀ z ∈ U, W ∈ 𝓝 (z, u z)) :
     (ω.floerSobolevOperator p J Ks Kt u).range ⊔
       Submodule.span ℝ (ω.hamiltonianVariations J Ks Kt u p W) = ⊤ := by
-  refine range_sup_span_hamiltonianVariations_eq_top hp hp_top hJ hJJ hKs hKt hu
-    (fun ξ hξ hξc hξS ↦ ?_) hDc hDf hU hUne hUΩ hW
-  -- The periodization of `ξ` is a test section of the cylinder, agreeing with `ξ` near every point
-  -- of the open strip, which carries the strip measure.
-  set ξp : testSection V := ⟨_, comp_fract_mem_testSection (hξ.of_le (by norm_num)) hξc hξS⟩
-  refine ⟨⟨jetLp p (testSection V) ξp, jetLp_mem_jetClosure ξp⟩, ?_⟩
-  filter_upwards [floerSobolevOperator_jetLp_ae_eq ω (p := p) hM ξp, ae_mem_openStrip]
-    with z hz hzΩ
-  rw [ContinuousLinearMap.coe_coe, hz, ω.floerLinearization_congr_of_eventuallyEq J Ks Kt u
-    (apply_fract_snd_eventuallyEq_self hzΩ.2)]
+  exact range_sup_span_hamiltonianVariations_eq_top hp hp_top hJ hJJ hKs hKt hu
+    (fun _ hξ hξc hξS ↦ exists_floerSobolevOperator_ae_eq_floerLinearization hM
+      (hξ.of_le (by norm_num)) hξc hξS) hDc hDf hU hUne hUΩ hW
 
 /-- **Finitely many Hamiltonian variations make the linearized Floer operator onto.** Under the
 hypotheses of
