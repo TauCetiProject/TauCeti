@@ -115,6 +115,17 @@ theorem toTopNilpotentPointHom_comp (g : FormalGroupHom G H) (f : FormalGroupHom
     PowerSeries.eval₂, PowerSeries.subst_def]
   exact eval₂_subst f.hasSubst.const (PowerSeries.hasEval x.hasEval) g.toPowerSeries
 
+/-- The sum of the values of two homomorphisms `f` and `g` at a point `x` is the value at `x` of
+their formal sum `G(f, g)`. -/
+theorem val_toTopNilpotentPointHom_add_toTopNilpotentPointHom [UniformSpace R]
+    [DiscreteUniformity R] (f g : FormalGroupHom F G) (x : F.TopNilpotentPoint A) :
+    (f.toTopNilpotentPointHom A x + g.toTopNilpotentPointHom A x).val =
+      PowerSeries.eval₂ (algebraMap R A) x.val
+        (subst ![f.toPowerSeries, g.toPowerSeries] G.toPowerSeries) := by
+  simp only [FormalGroup.TopNilpotentPoint.val_add_eq_eval₂, val_toTopNilpotentPointHom,
+    PowerSeries.eval₂]
+  exact (eval₂_subst_finTwo f.hasSubst g.hasSubst (PowerSeries.hasEval x.hasEval) _).symm
+
 variable {B : Type*} [CommRing B] [Algebra R B] [UniformSpace B] [IsUniformAddGroup B]
   [CompleteSpace B] [T2Space B] [IsTopologicalRing B] [IsLinearTopology B B]
 

@@ -58,6 +58,8 @@ for even complexes to have a cobordism relation of their own.
 
 * `TauCeti.ModuleWithInvolution.exists_homologyδ_eq_iff`: a symmetric class is the boundary of a
   relative one if and only if its pullback along `g` vanishes.
+* `TauCeti.ModuleWithInvolution.exists_symmetricFormClass_eq_homologyδ`: the boundary of a relative
+  class of degree `1` is the class of a symmetric form if `K` vanishes in negative degrees.
 * `TauCeti.ModuleWithInvolution.symmetricThomMap_f_coeff_zero_apply`,
   `TauCeti.ModuleWithInvolution.symmetricThomMap_f_coeff_succ_apply`: the algebraic
   Thom construction on elements.
@@ -119,6 +121,32 @@ theorem exists_homologyδ_eq_iff (g : K' ⟶ K) {m n : ℤ} (hmn : (down ℤ).Re
         m n hmn).hom η = q) ↔ (homologyMap (J.symmetricPairingComplexMap g) n).hom q = 0 :=
   ((ShortComplex.ab_exact_iff_function_exact _).1 (homotopyCofiber.exact_homologyδ_homologyMap
     (J.symmetricPairingComplexMap g) (fun j ↦ ⟨j + 1, rfl⟩) m n hmn) q).symm
+
+variable {J} in
+/-- Let `K` vanish in negative degrees. The boundary of the class of a relative cycle `(φ, ψ)` on
+`g : K' ⟶ K`, with `φ` of degree `0`, is the class of a symmetric form on `K_0`, the component `φ₀`
+of `φ`. -/
+theorem exists_symmetricFormClass_eq_homologyδ {g : K' ⟶ K} (hK : ∀ i < 0, IsZero (K.X i))
+    (z : (J.relativeSymmetricPairingComplex g).cycles 1) :
+    ∃ (β : K.X 0 →ₗ[R] J.FormDual (K.X 0)) (hβ : J.formTranspose β = β)
+      (hd : ∀ x y, β ((K.d 1 0).hom x) y = 0),
+      (J.symmetricPairingCoeff K 0 0).hom ((homotopyCofiber.fstX
+        (J.symmetricPairingComplexMap g) 1 0 rfl).hom
+          (((J.relativeSymmetricPairingComplex g).iCycles 1).hom z)) 0 0 ⟨by simp⟩ = β ∧
+      symmetricFormClass β hβ hd = (homotopyCofiber.homologyδ (J.symmetricPairingComplexMap g)
+        (fun j ↦ ⟨j + 1, rfl⟩) 1 0 rfl).hom
+          (((J.relativeSymmetricPairingComplex g).homologyπ 1).hom z) := by
+  let w := ((J.symmetricPairingComplex K).liftCycles
+    ((J.relativeSymmetricPairingComplex g).iCycles 1 ≫
+      homotopyCofiber.fstX (J.symmetricPairingComplexMap g) 1 0 rfl) _ rfl (by simp)).hom z
+  have hw : ((J.symmetricPairingComplex K).iCycles 0).hom w =
+      (homotopyCofiber.fstX (J.symmetricPairingComplexMap g) 1 0 rfl).hom
+        (((J.relativeSymmetricPairingComplex g).iCycles 1).hom z) := by
+    rw [← AddCommGrpCat.comp_apply, liftCycles_i, AddCommGrpCat.comp_apply]
+  obtain ⟨hβ, hd, h⟩ := exists_symmetricFormClass_eq_homologyπ hK w
+  refine ⟨_, hβ, hd, by rw [hw], h.trans ?_⟩
+  rw [← AddCommGrpCat.comp_apply, ← AddCommGrpCat.comp_apply,
+    homotopyCofiber.homologyπ_homologyδ]
 
 /-! ### The algebraic Thom map -/
 

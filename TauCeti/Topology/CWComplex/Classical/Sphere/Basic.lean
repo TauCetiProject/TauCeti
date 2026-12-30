@@ -304,6 +304,14 @@ theorem isEmpty_cell_sphereCWComplex {m : ℕ} (hm : n + 1 ≤ m) :
     IsEmpty (cell (sphere (0 : EuclideanSpace ℝ ι) 1) m) :=
   isEmpty_sphereCell hm
 
+/-- The CW structure on `Sⁿ` has cells only in dimensions `0` and `n`. -/
+theorem isEmpty_cell_sphereCWComplex_of_ne {m : ℕ} (hm : m ≠ 0) (hmn : m ≠ n) :
+    letI := sphereCWComplex h
+    IsEmpty (cell (sphere (0 : EuclideanSpace ℝ ι) 1) m) :=
+  -- `CWComplex.mkFinite` takes the supplied family as its `cell` field, so the `m`-cells are
+  -- `SphereCell n m` by definition.
+  ⟨fun ⟨i⟩ ↦ by rcases i with ⟨⟨h₀⟩⟩ | ⟨⟨h₁⟩⟩; exacts [hm h₀, hmn h₁]⟩
+
 /-- For `n ≠ 0`, the CW structure on `Sⁿ` has a unique `0`-cell, the pole. -/
 @[instance_reducible]
 def uniqueCellZeroSphereCWComplex (hn : n ≠ 0) :

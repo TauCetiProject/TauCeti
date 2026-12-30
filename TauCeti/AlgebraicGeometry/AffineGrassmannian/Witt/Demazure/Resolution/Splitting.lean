@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure.Truncation
 public import TauCeti.RingTheory.WittVector.Teichmuller.Splitting
+import TauCeti.RingTheory.AffineGrassmannian.Lattice.Minuscule.WittVector
 import TauCeti.RingTheory.Grassmannian.Invertible
 
 /-!
@@ -17,7 +18,8 @@ is a chain `W(S)ⁿ = L 0 ⊇ L 1 ⊇ L 2 ⊇ ⋯` of lattices with `p L i ⊆ L
 `L 1` and `L 2` by linear algebra over `S`.
 
 The lattice `L 1` is determined by its image `K` in `Sⁿ = L 0 ⧸ p L 0`, whose quotient `Sⁿ ⧸ K` is
-finite projective of rank `#{j | 0 < μ j}` (`TauCeti.AffineGrassmannian.wittFirstStep`). If all
+finite projective of rank `#{j | 0 < μ j}` (`TauCeti.AffineGrassmannian.wittFirstStep`). It is the
+point attached to `L 1` by the Białynicki–Birula isomorphism for minuscule lattices. If all
 parts of `μ` are at most one, then every such `K` comes from exactly one chain
 (`TauCeti.AffineGrassmannian.wittFirstStep_bijective`), and `K` is compatible with base change
 (`TauCeti.AffineGrassmannian.toSubmodule_wittFirstStep_awayNatCastBaseChange`).
@@ -107,28 +109,6 @@ private theorem exists_eq_algebraMap {i : ℕ} (v : x.step i) :
   obtain rfl : (fun j ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w j)) = v := funext hw
   exact ⟨w, hv, rfl⟩
 
-/-- Reduction modulo `p` of the standard lattice. -/
-private noncomputable def stepZeroReduction :
-    x.step 0 →ₛₗ[(constantCoeff : 𝕎 S →+* S)] (ι → S) :=
-  (constantCoeff.toSemilinearMap.compLeftSemilinear ι).comp
-    ((LinearEquiv.ofEq _ _ x.step_zero).trans
-      (standardEquiv (𝕎 S) (Localization.Away (p : 𝕎 S)) ι).symm).toLinearMap
-
-private theorem stepZeroReduction_mk {w : ι → 𝕎 S}
-    (hw : (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i)) ∈ x.step 0) :
-    stepZeroReduction x ⟨_, hw⟩ = fun i ↦ (w i).coeff 0 := by
-  have : (standardEquiv (𝕎 S) (Localization.Away (p : 𝕎 S)) ι).symm
-      ((LinearEquiv.ofEq _ _ x.step_zero) ⟨_, hw⟩) = w :=
-    (LinearEquiv.symm_apply_eq _).mpr (Subtype.ext (by simp))
-  rw [stepZeroReduction, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-    this]
-  ext i
-  simp
-
-private theorem stepZeroReduction_surjective : Function.Surjective (stepZeroReduction x) :=
-  fun u ↦ ⟨⟨fun i ↦ algebraMap _ _ (teichmuller p (u i)), by simp⟩, by
-    simp [stepZeroReduction_mk x]⟩
-
 variable [CharP S p] [PerfectRing S p]
 
 /-- A vector `w` of `W(S)^ι` lies in `p W(S)^ι` exactly when its zeroth coordinates vanish. -/
@@ -150,19 +130,13 @@ theorem mem_smul_standard_iff {ι : Type*} [Finite ι] {w : ι → 𝕎 S} :
     exact ⟨fun i ↦ algebraMap _ _ (u i), mem_standard.mpr fun i ↦ ⟨u i, rfl⟩,
       funext fun i ↦ by simp [hu, Algebra.smul_def]⟩
 
-private theorem ker_stepZeroReduction :
-    LinearMap.ker (stepZeroReduction x) = Ideal.span {(p : 𝕎 S)} • ⊤ := by
-  ext v
-  obtain ⟨w, hw, rfl⟩ := exists_eq_algebraMap x v
-  rw [LinearMap.mem_ker, stepZeroReduction_mk, Submodule.mem_smul_top_iff,
-    Submodule.coe_mk, x.step_zero, mem_smul_standard_iff]
-
 /-- **The first step of a chain modulo `p`.** The image `K` of `L 1` in `S^ι`, the reduction modulo
-`p` of `L 0 = W(S)^ι`. The quotient `S^ι ⧸ K` is finite projective of rank `#{j | 0 < μ j}`. -/
+`p` of `L 0 = W(S)^ι`. The quotient `S^ι ⧸ K` is finite projective of rank `#{j | 0 < μ j}`. This is
+the point attached to the minuscule modification `L 1` of `W(S)^ι` by
+`TauCeti.ProjectiveLattice.wittBialynickiBirulaEquiv`. -/
 noncomputable def wittFirstStep : G(#{j | 0 < μ j}, ι → S; S) :=
-  x.stepGrassmannian (constantCoeff_surjective p) ker_constantCoeff.ge
-    (stepZeroReduction_surjective x)
-      ((ker_stepZeroReduction x).trans_le (x.smul_top_le_comap_step 0))
+  wittBialynickiBirulaEquiv _ ι (CharP.cast_eq_zero S p)
+    ⟨x.stepLattice p_mem_nonZeroDivisors 1, x.isMinusculeModification_stepLattice_one _⟩
 
 variable {x}
 
@@ -172,8 +146,8 @@ first step. -/
 theorem coeff_zero_mem_wittFirstStep_iff {w : ι → 𝕎 S} :
     (fun i ↦ (w i).coeff 0) ∈ (wittFirstStep x).toSubmodule ↔
       (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i)) ∈ x.step 1 := by
-  have hw : (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i)) ∈ x.step 0 := by simp
-  rw [← stepZeroReduction_mk x hw, wittFirstStep, DemazureSublattice.apply_mem_stepGrassmannian_iff]
+  rw [wittFirstStep, coeff_zero_mem_wittBialynickiBirulaEquiv_iff,
+    DemazureSublattice.mem_stepLattice]
 
 /-- A vector `u` of `S^ι` lies in the first step exactly when its vector of Teichmüller
 representatives lies in `L 1`. -/
@@ -186,33 +160,9 @@ theorem mem_wittFirstStep_iff {u : ι → S} : u ∈ (wittFirstStep x).toSubmodu
 the same as a submodule of `S^ι` whose quotient is finite projective of rank `#{j | 0 < μ j}`. -/
 theorem wittFirstStep_bijective (hμ : ∀ j, μ j ≤ 1) :
     Function.Bijective fun x : DemazureSublattice (Ideal.span {(p : 𝕎 S)}) μ
-      (standard (𝕎 S) (Localization.Away (p : 𝕎 S)) ι) ↦ wittFirstStep x := by
-  obtain ⟨_⟩ := DemazureSublattice.nonempty_unique_of_forall_eq_zero
-    (I := Ideal.span {(p : 𝕎 S)}) (μ := fun j ↦ min (μ j) 0)
-    (Λ₀ := standard (𝕎 S) (Localization.Away (p : 𝕎 S)) ι) fun j ↦ Nat.min_zero _
-  let y : DemazureSublattice (Ideal.span {(p : 𝕎 S)}) (fun j ↦ min (μ j) 0)
-    (standard (𝕎 S) (Localization.Away (p : 𝕎 S)) ι) := default
-  let e := LinearEquiv.ofEq _ _ (y.step_eq_of_forall_le fun j ↦ (Nat.min_zero _).le).symm
-  have he (v) : (e v : ι → Localization.Away (p : 𝕎 S)) = v := LinearEquiv.coe_ofEq_apply _ v
-  refine (Function.bijective_iff_existsUnique _).mpr fun N ↦ ?_
-  refine (existsUnique_congr fun x ↦ ?_).mp <|
-    DemazureSublattice.existsUnique_truncate_eq_and_mem_step_iff p_mem_nonZeroDivisors
-      (IsLocalization.Away.algebraMap_isUnit _) hμ (constantCoeff_surjective p) ker_constantCoeff
-      (ψ := (stepZeroReduction y).comp e.toLinearMap)
-      ((stepZeroReduction_surjective y).comp e.surjective) N
-  refine (and_iff_right (Subsingleton.elim _ _)).trans ⟨fun h ↦ ?_, ?_⟩
-  · ext u
-    have hw : (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (teichmuller p (u i))) ∈
-        y.step 0 := by simp
-    have := h (e.symm ⟨_, hw⟩)
-    rw [← he, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply,
-      stepZeroReduction_mk] at this
-    simp only [teichmuller_coeff_zero] at this
-    exact mem_wittFirstStep_iff.trans this
-  · rintro rfl v
-    obtain ⟨w, hw, hv⟩ := exists_eq_algebraMap y (e v)
-    rw [← he, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hv, stepZeroReduction_mk,
-      coeff_zero_mem_wittFirstStep_iff]
+      (standard (𝕎 S) (Localization.Away (p : 𝕎 S)) ι) ↦ wittFirstStep x :=
+  (wittBialynickiBirulaEquiv _ ι (CharP.cast_eq_zero S p)).bijective.comp
+    (DemazureSublattice.stepLattice_one_bijective p_mem_nonZeroDivisors hμ)
 
 /-- The first step only depends on the truncation at a positive index. -/
 @[simp]
@@ -229,31 +179,11 @@ theorem toSubmodule_wittFirstStep_awayNatCastBaseChange {T : Type*} [CommRing T]
     [PerfectRing T p] [FaithfulSMul (𝕎 T) (Localization.Away (p : 𝕎 T))] (f : S →+* T) :
     (wittFirstStep (x.awayNatCastBaseChange (WittVector.map f)
       (awayNatCastBaseChange_standard _))).toSubmodule =
-        Submodule.span T ((f ∘ ·) '' (wittFirstStep x).toSubmodule) := by
-  apply le_antisymm
-  · intro u hu
-    rw [mem_wittFirstStep_iff, DemazureSublattice.step_awayNatCastBaseChange] at hu
-    -- The vectors with zeroth coordinates in the span on the right form a `W(T)`-submodule.
-    have h : Submodule.span (𝕎 T) ((Localization.awayNatCastMap p (WittVector.map f)).compLeft ι ''
-        (x.step 1)) ≤ (coeffZeroPreimage p (Submodule.span T
-          ((f ∘ ·) '' ((wittFirstStep x).toSubmodule : Set (ι → S))))).map
-            ((Algebra.linearMap (𝕎 T) (Localization.Away (p : 𝕎 T))).compLeft ι) := by
-      rw [Submodule.span_le]
-      rintro _ ⟨v, hv, rfl⟩
-      obtain ⟨w, hw, hv'⟩ := exists_eq_algebraMap x ⟨v, hv⟩
-      obtain rfl := congrArg Subtype.val hv'
-      exact ⟨fun i ↦ WittVector.map f (w i), mem_coeffZeroPreimage.mpr <| Submodule.subset_span
-        ⟨_, coeff_zero_mem_wittFirstStep_iff.mpr hw, by ext; simp⟩, by ext; simp⟩
-    obtain ⟨w, hw, hwu⟩ := h hu
-    rw [linearMap_compLeft_apply] at hwu
-    obtain rfl : w = fun i ↦ teichmuller p (u i) := funext fun i ↦
-      FaithfulSMul.algebraMap_injective (𝕎 T) (Localization.Away (p : 𝕎 T)) (congrFun hwu i)
-    simpa using mem_coeffZeroPreimage.mp hw
-  · rw [Submodule.span_le]
-    rintro _ ⟨u, hu, rfl⟩
-    refine mem_wittFirstStep_iff.mpr ?_
-    rw [DemazureSublattice.step_awayNatCastBaseChange]
-    exact Submodule.subset_span ⟨_, mem_wittFirstStep_iff.mp hu, by ext; simp⟩
+        Submodule.span T ((f ∘ ·) '' (wittFirstStep x).toSubmodule) :=
+  toSubmodule_wittBialynickiBirulaEquiv_of_awayNatCastBaseChange_eq f <| toSubmodule_injective <| by
+    rw [toSubmodule_awayNatCastBaseChange, DemazureSublattice.toSubmodule_stepLattice,
+      DemazureSublattice.step_awayNatCastBaseChange, ← coe_toSubmodule,
+      DemazureSublattice.toSubmodule_stepLattice]
 
 /-- If all but one of the parts of `μ` are nonzero, the first step `K` is an invertible
 `S`-module. -/
