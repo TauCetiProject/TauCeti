@@ -26,15 +26,24 @@ sheafification exists and inverts exactly the locally bijective morphisms.
   finitely many arrows.
 * `TauCeti.Topos.IsQuasicompact.of_epi` and `TauCeti.Topos.IsQuasicompact.sigma`: quasicompact
   sheaves are closed under epimorphic images and finite coproducts.
+* `TauCeti.Topos.IsQuasicompact.exists_finset_effectiveEpiFamily`: an effective epimorphic family
+  onto a quasicompact sheaf, indexed by a type in any universe, has a finite effective epimorphic
+  subfamily.
 * `TauCeti.Topos.IsQuasicompact.exists_epi_sigma` and
   `TauCeti.Topos.isQuasicompact_iff_exists_epi_sigma`: if the sheaves represented by a cover-dense
   class of objects are quasicompact, then a sheaf is quasicompact if and only if a finite coproduct
   of them maps onto it.
+* `TauCeti.Topos.IsQuasicompact.exists_finite_cover_lift`: if every sheaf is covered by quasicompact
+  sheaves, a quasicompact sheaf over the target of an effective epimorphic family is covered by
+  finitely many quasicompact sheaves which lift to the family.
+* `TauCeti.Topos.isQuasiseparated_of_cover`: let every sheaf be covered by quasicompact sheaves
+  and let `G i ⟶ F` be an effective epimorphic family with quasiseparated sources. If all the fibre
+  products `G i ×_F G j` are quasicompact, then `F` is quasiseparated.
 
 ## References
 
 * M. Artin, A. Grothendieck, J.-L. Verdier, *Théorie des topos et cohomologie étale des schémas*
-  (SGA 4), Exposé VI, §1.
+  (SGA 4), Exposé VI, §1, in particular Corollaire 1.17.
 -/
 
 public section
@@ -149,5 +158,86 @@ theorem isQuasicompact_iff_exists_epi_sigma (P : ObjectProperty C) [P.ι.IsCover
       Epi p :=
   ⟨fun hF ↦ hF.exists_epi_sigma P,
     fun ⟨_, U, hU, p, _⟩ ↦ .of_epi p (.sigma fun i ↦ h (U i) (hU i))⟩
+
+/-- An effective epimorphic family onto a quasicompact sheaf of sets has a finite effective
+epimorphic subfamily, for index types in any universe. The definition of `IsQuasicompact` only takes
+index types in the universe of morphisms. -/
+theorem IsQuasicompact.exists_finset_effectiveEpiFamily [HasSheafify J (Type w)]
+    [J.WEqualsLocallyBijective (Type w)] {F : Sheaf J (Type w)} (hF : IsQuasicompact F)
+    {ι : Type*} {Y : ι → Sheaf J (Type w)} (π : (i : ι) → Y i ⟶ F) [EffectiveEpiFamily Y π] :
+    ∃ s : Finset ι, EffectiveEpiFamily (fun i : s ↦ Y i) (fun i ↦ π i) := by
+  classical
+  -- One index for each section of `F` which lifts to the family gives a family in the universe of
+  -- morphisms.
+  let T := {x : Σ U : C, F.obj.obj (op U) // ∃ i, ∃ y, (π i).hom.app (op x.1) y = x.2}
+  choose i y hy using fun x : T ↦ x.property
+  have hT : EffectiveEpiFamily (fun x : T ↦ Y (i x)) (fun x ↦ π (i x)) := by
+    refine effectiveEpiFamily_iff_exists_sieve.2 fun U x ↦ ?_
+    obtain ⟨S, hS, hx⟩ := effectiveEpiFamily_iff_exists_sieve.1 ‹EffectiveEpiFamily Y π› U x
+    refine ⟨S, hS, fun V f hf ↦ ?_⟩
+    obtain ⟨k, hk⟩ := hx f hf
+    rw [Presheaf.imageSieve_apply] at hk
+    refine ⟨⟨⟨V, F.obj.map f.op x⟩, k, hk⟩, ?_⟩
+    rw [Presheaf.imageSieve_apply]
+    exact ⟨y _, hy _⟩
+  obtain ⟨s, hs⟩ := (isQuasicompact_iff _).1 hF _ _ hT
+  exact ⟨s.image i, effectiveEpiFamily_iff_jointly_epi.2 fun W m m' hm ↦
+    effectiveEpiFamily_iff_jointly_epi.1 hs W m m' fun x ↦
+      hm ⟨i x, Finset.mem_image_of_mem i x.property⟩⟩
+
+/-- If every sheaf is covered by quasicompact sheaves, then a quasicompact sheaf `Y` mapping to the
+target of an effective epimorphic family `π` is covered by finitely many quasicompact sheaves, each
+of which maps to some source of `π` over the target. -/
+theorem IsQuasicompact.exists_finite_cover_lift [HasSheafify J (Type w)]
+    [J.WEqualsLocallyBijective (Type w)]
+    (hcov : ∀ X : Sheaf J (Type w), ∃ (κ : Type t) (U : κ → Sheaf J (Type w))
+      (p : (k : κ) → U k ⟶ X), (∀ k, IsQuasicompact (U k)) ∧ EffectiveEpiFamily U p)
+    {F Y : Sheaf J (Type w)} (hY : IsQuasicompact Y) {ι : Type*} {G : ι → Sheaf J (Type w)}
+    (π : (i : ι) → G i ⟶ F) [EffectiveEpiFamily G π] (f : Y ⟶ F) :
+    ∃ (n : ℕ) (U : Fin n → Sheaf J (Type w)) (u : (a : Fin n) → U a ⟶ Y)
+      (i : Fin n → ι) (m : (a : Fin n) → U a ⟶ G (i a)),
+      (∀ a, IsQuasicompact (U a)) ∧ (∀ a, m a ≫ π (i a) = u a ≫ f) ∧ EffectiveEpiFamily U u := by
+  choose κ U p hU hp using fun i ↦ hcov (pullback (π i) f)
+  have : EffectiveEpiFamily (fun a : Σ i, κ i ↦ U a.1 a.2)
+      (fun a ↦ p a.1 a.2 ≫ pullback.snd (π a.1) f) :=
+    effectiveEpiFamily_comp (fun i ↦ pullback.snd (π i) f) p
+  obtain ⟨s, hs⟩ := hY.exists_finset_effectiveEpiFamily
+    (fun a : Σ i, κ i ↦ p a.1 a.2 ≫ pullback.snd (π a.1) f)
+  let e := s.equivFin.symm
+  refine ⟨s.card, fun a ↦ U _ (e a).val.2, fun a ↦ p _ (e a).val.2 ≫ pullback.snd _ f,
+    fun a ↦ (e a).val.1, fun a ↦ p _ (e a).val.2 ≫ pullback.fst _ f, fun a ↦ hU _ _,
+    fun a ↦ by simp only [Category.assoc, pullback.condition],
+    effectiveEpiFamily_iff_jointly_epi.2 fun W m m' hm ↦
+      effectiveEpiFamily_iff_jointly_epi.1 hs W m m' (e.forall_congr_right.1 hm)⟩
+
+/-- Let every sheaf be covered by quasicompact sheaves, and let `π i : G i ⟶ F` be an effective
+epimorphic family of sheaves with quasiseparated sources. If all the fibre products `G i ×_F G j`
+are quasicompact, then `F` is quasiseparated. -/
+theorem isQuasiseparated_of_cover [HasSheafify J (Type w)] [J.WEqualsLocallyBijective (Type w)]
+    (hcov : ∀ X : Sheaf J (Type w), ∃ (κ : Type t) (U : κ → Sheaf J (Type w))
+      (p : (k : κ) → U k ⟶ X), (∀ k, IsQuasicompact (U k)) ∧ EffectiveEpiFamily U p)
+    {F : Sheaf J (Type w)} {ι : Type*} {G : ι → Sheaf J (Type w)}
+    (π : (i : ι) → G i ⟶ F) [EffectiveEpiFamily G π] (hG : ∀ i, IsQuasiseparated (G i))
+    (h : ∀ i j, IsQuasicompact (pullback (π i) (π j))) : IsQuasiseparated F := by
+  refine (isQuasiseparated_iff F).2 fun Y Z W f g fst snd sq hY hZ ↦ ?_
+  obtain ⟨_, U, u, i, m, hU, hm, _⟩ := hY.exists_finite_cover_lift hcov π f
+  obtain ⟨_, V, v, j, n, hV, hn, _⟩ := hZ.exists_finite_cover_lift hcov π g
+  -- The part of `W` over `U a` and `V b` is the fibre product `U a ×_F V b`. It is quasicompact:
+  -- refine the two legs of `G i ×_F G j` one after the other.
+  have hB (a b) : IsQuasicompact (pullback (v b) (pullback.snd (u a) fst ≫ snd)) := by
+    have t := (IsPullback.of_hasPullback (v b) _).paste_vert
+      ((IsPullback.of_hasPullback (u a) fst).paste_vert sq).flip
+    rw [← hm, ← hn] at t
+    have hA : IsQuasicompact (pullback (m a ≫ π (i a)) (π (j b))) :=
+      (hG _).isQuasicompact_of_isPullback_comp (.of_hasPullback (π (i a)) (π (j b))) (h _ _)
+        (hU a) (.of_hasPullback _ _)
+    exact (hG _).isQuasicompact_of_isPullback_comp (IsPullback.of_hasPullback _ _).flip hA (hV b) t
+  -- These parts cover `W`, by base change of the covers of `Y` and `Z`.
+  let r (x : Σ _, _) := pullback.snd (v x.2) (pullback.snd (u x.1) fst ≫ snd) ≫
+    pullback.snd (u x.1) fst
+  have : Epi (Sigma.desc r) := (effectiveEpiFamily_iff_epi_sigmaDesc _ r).1 <|
+    effectiveEpiFamily_comp (fun a ↦ pullback.snd (u a) fst)
+      fun a b ↦ pullback.snd (v b) (pullback.snd (u a) fst ≫ snd)
+  exact .of_epi (Sigma.desc r) (.sigma fun x ↦ hB x.1 x.2)
 
 end TauCeti.Topos

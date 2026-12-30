@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
-public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
@@ -37,6 +37,10 @@ factor. The two partial Frobenius maps commute and their composite is the `q`-po
 * `AlgebraicGeometry.Scheme.partialFrobenius_naturality`: the partial Frobenius maps commute with
   the morphisms of products induced by morphisms of the two factors. The case of
   `S' ×_k X ⟶ S ×_k X` is `AlgebraicGeometry.Scheme.partialFrobenius_comp_baseChangeMap`.
+* `AlgebraicGeometry.Scheme.partialFrobenius_eq_baseChangeMap`: the partial Frobenius
+  `Frob × id_X` of `S ×_k X` is the base change of the `q`-power Frobenius of `S`.
+* `AlgebraicGeometry.Scheme.graphSection_qPowerFrobeniusOver_comp`: the graph of the Frobenius
+  twist of an `S`-point `x` is the graph of `x` followed by the partial Frobenius `id_S × Frob`.
 * `AlgebraicGeometry.Scheme.partialFrobenius_comp_partialFrobenius_flip`: the composite of the two
   partial Frobenius maps is the `q`-power Frobenius of the product.
 * `AlgebraicGeometry.Scheme.partialFrobenius_flip_apply_partialFrobenius_apply`: the two partial
@@ -128,6 +132,37 @@ theorem partialFrobenius_comp_baseChangeMap {S' S : Over (Spec (.of k))} (φ : S
     partialFrobenius (IsPullback.of_hasPullback S'.hom f).flip ha ≫ baseChangeMap f φ =
       baseChangeMap f φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha :=
   partialFrobenius_naturality _ ha _ (u := 𝟙 X) (by simp) (baseChangeMap_fst f φ)
+
+/-- The partial Frobenius maps `Frob_S × id` of `S ×_k X'` and `S ×_k X` commute with `id_S × i`,
+for a morphism `i : X' ⟶ X` over `k`. -/
+@[reassoc]
+theorem partialFrobenius_comp_mapSnd {S X X' : Scheme.{u}} (s : S ⟶ Spec (.of k))
+    {f : X ⟶ Spec (.of k)} {f' : X' ⟶ Spec (.of k)} (i : X' ⟶ X) (hi : i ≫ f = f') :
+    partialFrobenius (IsPullback.of_hasPullback s f').flip ha ≫ Limits.pullback.mapSnd s f f' i hi =
+      Limits.pullback.mapSnd s f f' i hi ≫
+        partialFrobenius (IsPullback.of_hasPullback s f).flip ha :=
+  partialFrobenius_naturality _ ha _ (u := i) (v := 𝟙 S) (by simp) (by simp)
+
+open TauCeti.AlgebraicGeometry in
+/-- The partial Frobenius `Frob × id_X` of `S ×_k X` is the base change `φ × id_X` of the `q`-power
+Frobenius `φ` of `S`. -/
+theorem partialFrobenius_eq_baseChangeMap (S : Over (Spec (.of k))) :
+    partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha =
+      baseChangeMap f (qPowerFrobeniusOver k a ha S) := by
+  apply Limits.pullback.hom_ext
+  · rw [baseChangeMap_fst, qPowerFrobeniusOver_left]
+    exact partialFrobenius_snd (IsPullback.of_hasPullback S.hom f).flip ha
+  · rw [baseChangeMap_snd]
+    exact partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha
+
+open TauCeti.AlgebraicGeometry in
+/-- The graph of the composite of the `q`-power Frobenius of `S` with an `S`-point `x` of `X` is the
+graph of `x` followed by the partial Frobenius `id_S × Frob_X` of `S ×_k X`. -/
+theorem graphSection_qPowerFrobeniusOver_comp {S : Over (Spec (.of k))} (x : S ⟶ Over.mk f) :
+    graphSection (qPowerFrobeniusOver k a ha S ≫ x) =
+      graphSection x ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f) ha := by
+  rw [← comp_qPowerFrobeniusOver]
+  apply Limits.pullback.hom_ext <;> simp
 
 /-- The composite of the partial Frobenius maps in the two factors is the `q`-power Frobenius of
 the product. -/

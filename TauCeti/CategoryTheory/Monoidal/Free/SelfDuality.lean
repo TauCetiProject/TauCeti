@@ -146,6 +146,16 @@ def liftCoupon :
   | .cup => η_ V V
   | .cap => ε_ V V
 
+/-- The image of the cup is the coevaluation of `V`. -/
+@[simp]
+theorem liftCoupon_cup : liftCoupon V .cup = η_ V V :=
+  (rfl)
+
+/-- The image of the cap is the evaluation of `V`. -/
+@[simp]
+theorem liftCoupon_cap : liftCoupon V .cap = ε_ V V :=
+  (rfl)
+
 private theorem freeLift_map_freeCup :
     (FreeMonoidal.lift (fun _ ↦ V) (liftCoupon V)).map freeCup = η_ V V :=
   FreeMonoidal.lift_map_coupon (S := signature) (fun _ ↦ V) (liftCoupon V) Coupon.cup

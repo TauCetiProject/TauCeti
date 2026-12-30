@@ -28,7 +28,11 @@ algebra over the base
 result concerns global sections over an affine base and holds under the cover and finiteness
 hypotheses above.
 
-Both are the cases `𝒪(n s)` of the results for line bundles of positive degree in
+Over a Noetherian affine base no cover or finiteness assumption is needed. Genus one
+on closed fibres gives the same cohomology conclusions, lifting from any quotient ring for
+`n > 0`, and global generation for `n ≥ 2`.
+
+These are the cases `𝒪(n s)` of the results for line bundles of positive degree in
 `TauCeti.AlgebraicGeometry.Curves.Genus.One.PositiveDegree`.
 
 ## References
@@ -78,6 +82,21 @@ theorem subsingleton_and_finrank_cohomology_pullback_sectionDivisorLineBundle_of
   exact ⟨M.subsingleton_cohomology_one_of_genus_eq_one hg hM,
     by exact_mod_cast (M.finrank_cohomology_zero_eq_eulerDegree_of_genus_eq_one hg hM).trans hdeg⟩
 
+/-- On a connected proper genus-one fibre, the space of sections of the nth tensor power of
+`𝒪(s)` has dimension `n` for `n > 0`. -/
+theorem finrank_cohomology_pullback_objTensorPow_sectionDivisorLineBundle_of_genus_eq_one
+    (hn : 0 < n) (k : Type u) [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [IsProper (Y ↘ Spec (.of k))] [ConnectedSpace Y]
+    (hg : finrank k (Cohomology (InvertibleSheaf.trivial Y).obj 1) = 1)
+    {g : Y ⟶ X} {t : Spec (.of k) ⟶ S} (H : IsPullback g (Y ↘ Spec (.of k)) π t) :
+    finrank k (Cohomology ((Scheme.Modules.pullback g).obj
+      (TauCeti.tensorPow (sectionDivisorLineBundle hs 1).obj n)) 0) = n := by
+  obtain ⟨e⟩ := nonempty_iso_sectionDivisorLineBundle_tensorPow hs n
+  exact (cohomologyBaseLinearEquivOfIso k
+    ((Scheme.Modules.pullback g).mapIso e) 0).finrank_eq.symm.trans
+    (subsingleton_and_finrank_cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one
+      hs n hn k hg H).2
+
 end Fibers
 
 variable {R : Type u} [CommRing R]
@@ -108,14 +127,50 @@ theorem projective_and_subsingleton_cohomology_sectionDivisorLineBundle_of_genus
           (Spec.map (CommRingCat.ofHom (algebraMap R R')))),
         Function.Bijective
           (cohomologyBaseChange H.toCommSq (sectionDivisorLineBundle hs n).obj 0) := by
-  refine (sectionDivisorLineBundle hs n).projective_and_subsingleton_cohomology_of_genus_eq_one
-    hU hV hUV hn hg fun p _ ↦ ?_
-  let K := p.asIdeal.ResidueField
-  let Y := pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
-  have H : IsPullback (pullback.fst _ _) (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
-      (Spec.algebraMap R K) := IsPullback.of_hasPullback _ _
-  have : IsProper (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
-  rw [InvertibleSheaf.residueFiber_def]
-  exact eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback hs n K H
+  exact (sectionDivisorLineBundle hs n).projective_and_subsingleton_cohomology_of_genus_eq_one
+    hU hV hUV hn hg fun p _ ↦ eulerDegree_residueFiber_sectionDivisorLineBundle hs n p
+
+variable [IsNoetherianRing R]
+  (hg : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
+    fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj (X ↘ Spec (.of R)) 1 p = 1)
+
+include hg
+
+/-- For a genus-one family over a Noetherian affine base,
+the global sections of `𝒪(n s)` for `n > 0` are finite projective of rank `n`, first cohomology
+vanishes, and global sections commute with every affine base change. -/
+theorem finite_and_projective_and_subsingleton_cohomology_sectionDivisorLineBundle_of_genus_eq_one
+    (n : ℕ) (hn : 0 < n) :
+    let L := sectionDivisorLineBundle hs n
+    Module.Finite R (Cohomology L.obj 0) ∧ Module.Projective R (Cohomology L.obj 0) ∧
+      Module.rankAtStalk (R := R) (Cohomology L.obj 0) = (fun _ ↦ n) ∧
+      Subsingleton (Cohomology L.obj 1) ∧
+      ∀ (A : Type u) [CommRing A] [Algebra R A] (Y : Scheme.{u}) [Y.Over (Spec (.of A))]
+        (g : Y ⟶ X) (H : IsPullback g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R))
+          (Spec.map (CommRingCat.ofHom (algebraMap R A)))),
+        Function.Bijective (cohomologyBaseChange H.toCommSq L.obj 0) := by
+  exact InvertibleSheaf.finite_and_projective_and_subsingleton_cohomology_of_genus_eq_one
+    (sectionDivisorLineBundle hs n) hg hn fun p _ ↦
+      eulerDegree_residueFiber_sectionDivisorLineBundle hs n p
+
+/-- For a genus-one family over a Noetherian affine base, global sections of
+`𝒪(n s)` for `n > 0` lift from any quotient of the base ring. -/
+theorem surjective_pullbackSections_sectionDivisorLineBundle_of_genus_eq_one (n : ℕ) (hn : 0 < n)
+    {A : Type u} [CommRing A] [Algebra R A] (hA : Function.Surjective (algebraMap R A))
+    {Y : Scheme.{u}} [Y.Over (Spec (.of A))] {g : Y ⟶ X}
+    (H : IsPullback g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)) :
+    Function.Surjective (g.pullbackSections (sectionDivisorLineBundle hs n).obj ⊤) := by
+  refine (sectionDivisorLineBundle hs n).surjective_pullbackSections_of_genus_eq_one hg ?_ hA H
+  intro p _
+  rw [eulerDegree_residueFiber_sectionDivisorLineBundle hs n p]
+  exact_mod_cast hn
+
+/-- For a genus-one family over a Noetherian affine base, the line bundle
+`𝒪(n s)` for `n ≥ 2` is generated by its global sections. -/
+theorem isGloballyGenerated_sectionDivisorLineBundle_of_genus_eq_one (n : ℕ) (hn : 2 ≤ n) :
+    InvertibleSheaf.IsGloballyGenerated (sectionDivisorLineBundle hs n) := by
+  refine (sectionDivisorLineBundle hs n).isGloballyGenerated_of_genus_eq_one hg fun p _ ↦ ?_
+  rw [eulerDegree_residueFiber_sectionDivisorLineBundle hs n p]
+  exact_mod_cast hn
 
 end TauCeti.AlgebraicGeometry

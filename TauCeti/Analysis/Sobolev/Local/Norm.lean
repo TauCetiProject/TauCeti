@@ -16,27 +16,36 @@ import TauCeti.Analysis.Complex.OperatorNorm
 # The `W^{k,p}` size of a function on a planar set
 
 `TauCeti.eLpNormWkp p U k f` is the extended `W^{k,p}(U)` norm of `f : ℂ → F`, for a real normed
-space `F`: the `Lᵖ(U)` norm of `f` plus, recursively, the `W^{k-1,p}(U)` size of its weak
-derivative on `interior U`, minimized over all weak derivatives. It is `∞` when no weak
-derivative exists, or when one of the norms is infinite. Its derivatives are taken on the
-interior and its norms on `U` itself, matching `TauCeti.MemWkpLoc`. On an open set weak
-derivatives are unique almost everywhere, so the minimum is attained by every weak derivative.
+space `F`. At order `k = 0` it is the `Lᵖ(U)` norm of `f`. For `k ≥ 1` it is, recursively, the
+`Lᵖ(U)` norm of `f` plus the `W^{k-1,p}(U)` size of its weak derivative on `interior U`, minimized
+over all weak derivatives; for these orders it is `∞` when `f` has no weak derivative. Weak
+derivatives are defined through Bochner integrals and `TauCeti.HasWeakFDerivOn` holds only for
+complete `F`, so for `k ≥ 1` and `F` not complete the norm is `∞` for every `f`, even for `f = 0`;
+the lemmas that need completeness assume it. Its derivatives are taken on the interior and its norms
+on `U` itself, matching `TauCeti.MemWkpLoc`. On an open set weak derivatives are unique almost
+everywhere, so the minimum is attained by every weak derivative.
 
 This is the quantity in which interior estimates of elliptic equations are stated. The file
 supplies its unfolding, its value through a given weak derivative on an open set or on a set
-that agrees almost everywhere with its interior, such as a half-disc, the `Lᵖ` and
+that agrees almost everywhere with its interior, such as a half-disc, the `Lᵖ` (for `p ≠ 0`) and
 `W^{k,p}_loc` membership of a function of finite norm and, conversely, the finiteness of the
 norm of a `W^{k,p}_loc` function on relatively compact subsets, the extraction of a weak
 derivative from a finite successor-order norm, the almost-everywhere vanishing of a function of
-zero norm, monotonicity in the set and in the derivative order, invariance under
-almost-everywhere change, the triangle inequality (also over finite sums and for pairs) and the
-operator-norm bound under a continuous linear map of the codomain. An upper bound of the form
+zero norm for `p ≠ 0`, monotonicity in the set and in the derivative order, invariance under
+almost-everywhere change, the triangle inequality for `1 ≤ p` (also over finite sums and for pairs,
+with complete codomains) and the operator-norm bound under a continuous linear map of the codomain
+into a complete space. For a function `v` which is a.e. strongly measurable on an open set, an
+almost everywhere bound `‖v‖ ≤ ε (‖f‖ + ‖D‖)` there by a function `f` and its weak derivative `D`
+gives `‖v‖_{Lᵖ} ≤ ε ‖f‖_{W^{1,p}}` for `1 ≤ p`
+(`TauCeti.eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_hasWeakFDerivOn`), in particular a pointwise bound
+by the one-jet of a `C¹` function
+(`TauCeti.eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_norm_le`). An upper bound of the form
 `a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with `‖f‖_{W^{k+1,p}(U)}` finite when `c = 0`) may be
 checked through each weak derivative of `f` separately. A chain bound
-`TauCeti.WeakDerivChainLe p S T C m f g` between the iterated weak derivatives of `f` and `g`,
-with a finite nonzero constant `C`, gives the norm bound `‖f‖_{W^{m,p}(S)} ≤ C ‖g‖_{W^{m,p}(T)}`
-when `f` has the iterated weak derivatives, for instance when `MemWkpLoc q S m f`
-(`TauCeti.WeakDerivChainLe.eLpNormWkp_le`).
+`TauCeti.WeakDerivChainLe p S T C m f g` between the iterated weak derivatives of `f` and `g`, with
+a finite nonzero constant `C`, gives the norm bound `‖f‖_{W^{m,p}(S)} ≤ C ‖g‖_{W^{m,p}(T)}` when `f`
+has the iterated weak derivatives, for instance when
+`MemWkpLoc q S m f` (`TauCeti.WeakDerivChainLe.eLpNormWkp_le`).
 
 ## References
 
@@ -54,8 +63,9 @@ namespace TauCeti
 variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
   [NormedSpace ℝ G] {p : ℝ≥0∞} {U V : Set ℂ} {k : ℕ} {f g : ℂ → F}
 
-/-- The extended `W^{k,p}(U)` norm: the `Lᵖ(U)` norm of `f` plus the smallest `W^{k-1,p}(U)` norm
-of a weak derivative of `f` on `interior U`. It is `∞` when no weak derivative exists. -/
+/-- The extended `W^{k,p}(U)` norm. For `k = 0` it is the `Lᵖ(U)` norm of `f`. For `k ≥ 1` it is the
+`Lᵖ(U)` norm of `f` plus the smallest `W^{k-1,p}(U)` norm of a weak derivative of `f` on
+`interior U`, and `∞` when no weak derivative exists, in particular when `F` is not complete. -/
 def eLpNormWkp (p : ℝ≥0∞) (U : Set ℂ) :
     (k : ℕ) → {F : Type*} → [NormedAddCommGroup F] → [NormedSpace ℝ F] → (ℂ → F) → ℝ≥0∞
   | 0, _, _, _, f => eLpNorm f p (volume.restrict U)
@@ -85,7 +95,8 @@ theorem memLp_of_eLpNormWkp_ne_top (hp : p ≠ 0) (hf : eLpNormWkp p U k f ≠ �
     MemLp f p (volume.restrict U) :=
   (memLp_iff_eLpNorm_of_ne_zero hp).2 (eLpNorm_le_eLpNormWkp.trans_lt (lt_top_iff_ne_top.2 hf))
 
-/-- A function of zero `W^{k,p}` norm vanishes almost everywhere on the set. -/
+/-- A function of zero `W^{k,p}` norm vanishes almost everywhere on the set, for a nonzero
+exponent. -/
 theorem ae_eq_zero_of_eLpNormWkp_eq_zero (hp : p ≠ 0) (hf : eLpNormWkp p U k f = 0) :
     f =ᵐ[volume.restrict U] 0 :=
   (eLpNorm_eq_zero_iff hp).1 (le_antisymm (hf ▸ eLpNorm_le_eLpNormWkp) zero_le)
@@ -172,6 +183,49 @@ theorem exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top (hf : eLpNormWkp p U (k
       HasWeakFDerivOn volume (Opens.interior U) f D ∧ eLpNormWkp p U k D < ∞ := by
     simpa [iInf_lt_iff, lt_top_iff_ne_top] using hf.2
   exact ⟨D, hD, hlt.ne⟩
+
+/-- **An almost everywhere bound by the weak one-jet bounds the `Lᵖ` norm by the `W^{1,p}` norm.**
+If `D` is a weak derivative of `f` on the open set `Ω`, `v` is a.e. strongly measurable on `Ω` and
+`‖v‖ ≤ ε (‖f‖ + ‖D‖)` almost everywhere there, with `0 ≤ ε`, then
+`‖v‖_{Lᵖ(Ω)} ≤ ε ‖f‖_{W^{1,p}(Ω)}` for `1 ≤ p`. -/
+theorem eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_hasWeakFDerivOn {G : Type*} [NormedAddCommGroup G]
+    (hp : 1 ≤ p) {Ω : Opens ℂ} {D : ℂ → ℂ →L[ℝ] F} (hD : HasWeakFDerivOn volume Ω f D) {v : ℂ → G}
+    (hv : AEStronglyMeasurable v (volume.restrict Ω)) {ε : ℝ} (hε : 0 ≤ ε)
+    (hbd : ∀ᵐ y ∂volume.restrict Ω, ‖v y‖ ≤ ε * (‖f y‖ + ‖D y‖)) :
+    eLpNorm v p (volume.restrict Ω) ≤ ENNReal.ofReal ε * eLpNormWkp p Ω 1 f := by
+  rw [← zero_add 1, eLpNormWkp_succ_eq_of_hasWeakFDerivOn hD, eLpNormWkp_zero,
+    ← eLpNorm_norm _ hD.locallyIntegrableOn.aestronglyMeasurable,
+    ← eLpNorm_norm _ hD.locallyIntegrableOn_deriv.aestronglyMeasurable]
+  refine (eLpNorm_mono_ae_real (g := ε • ((fun y ↦ ‖f y‖) + fun y ↦ ‖D y‖)) hv hbd).trans
+    ((eLpNorm_const_smul_le).trans ?_)
+  rw [Real.eNorm_of_nonneg hε]
+  gcongr
+  exact eLpNorm_add_le hp
+
+/-- **A pointwise bound by the one-jet bounds the `Lᵖ` norm by the `W^{1,p}` norm.** If `f` is `C¹`
+on the open set `Ω`, `v` is a.e. strongly measurable on `Ω` and `‖v‖ ≤ ε (‖f‖ + ‖df‖)` there, with
+`0 ≤ ε`, then `‖v‖_{Lᵖ(Ω)} ≤ ε ‖f‖_{W^{1,p}(Ω)}` for `1 ≤ p`. -/
+theorem eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_norm_le {G : Type*} [NormedAddCommGroup G]
+    (hp : 1 ≤ p) {Ω : Opens ℂ} (hf : ContDiffOn ℝ 1 f Ω) {v : ℂ → G}
+    (hv : AEStronglyMeasurable v (volume.restrict Ω)) {ε : ℝ} (hε : 0 ≤ ε)
+    (hbd : ∀ y ∈ Ω, ‖v y‖ ≤ ε * (‖f y‖ + ‖fderiv ℝ f y‖)) :
+    eLpNorm v p (volume.restrict Ω) ≤ ENNReal.ofReal ε * eLpNormWkp p Ω 1 f := by
+  have hΩ := Ω.isOpen.measurableSet
+  by_cases hF : CompleteSpace F
+  swap
+  · -- Without completeness `f` has no weak derivative, so its `W^{1,p}` norm is infinite.
+    have htop : eLpNormWkp p Ω 1 f = ∞ := by
+      by_contra h
+      obtain ⟨D, hD, -⟩ := exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top (k := 0) h
+      exact hF hD.completeSpace
+    obtain rfl | hε' := hε.eq_or_lt
+    · have hv0 : v =ᵐ[volume.restrict Ω] 0 :=
+        ae_restrict_of_forall_mem hΩ fun y hy ↦ norm_le_zero_iff.1 (by simpa using hbd y hy)
+      simp [eLpNorm_congr_ae hv0]
+    · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 hε').ne']
+      exact le_top
+  exact eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_hasWeakFDerivOn hp hf.hasWeakFDerivOn_fderiv hv hε
+    (ae_restrict_of_forall_mem hΩ hbd)
 
 /-- Let `c ≠ ∞`, and if `c = 0` let `f` have finite `W^{k+1,p}(U)` norm. To bound `b` by
 `a + c ‖f‖_{W^{k+1,p}(U)}` it suffices to bound it by `a + c (‖f‖_{Lᵖ(U)} + ‖D‖_{W^{k,p}(U)})`
@@ -270,7 +324,7 @@ theorem MemWkpLoc.memLpLoc_of_forall_exists_eLpNorm_le {Ω : Opens ℂ} {r t : �
   exact memLp_iff_eLpNorm_of_isFiniteMeasure.2 ((hC f).trans_lt (ENNReal.mul_lt_top
     ENNReal.coe_lt_top (lt_top_iff_ne_top.2 (hf.eLpNormWkp_ne_top_of_closure_subset hWc hWΩ))))
 
-/-- The zero function has zero `W^{k,p}` norm. -/
+/-- The zero function with values in a complete space has zero `W^{k,p}` norm. -/
 @[simp]
 theorem eLpNormWkp_zero_fun [CompleteSpace F] : eLpNormWkp p U k (0 : ℂ → F) = 0 := by
   induction k generalizing F with
@@ -279,7 +333,7 @@ theorem eLpNormWkp_zero_fun [CompleteSpace F] : eLpNormWkp p U k (0 : ℂ → F)
     refine le_antisymm ((eLpNormWkp_succ_le hasWeakFDerivOn_zero).trans ?_) zero_le
     simp [ih]
 
-/-- The triangle inequality for the `W^{k,p}` norm. -/
+/-- The triangle inequality for the `W^{k,p}` norm, `1 ≤ p`. -/
 theorem eLpNormWkp_add_le (hp : 1 ≤ p) :
     eLpNormWkp p U k (f + g) ≤ eLpNormWkp p U k f + eLpNormWkp p U k g := by
   induction k generalizing F with
@@ -291,14 +345,15 @@ theorem eLpNormWkp_add_le (hp : 1 ≤ p) :
     · exact ENNReal.le_iInf_add_iInf fun D D' => ENNReal.le_iInf_add_iInf fun hD hD' =>
         iInf₂_le_of_le (D + D') (hD.add hD') ih
 
-/-- The triangle inequality for the `W^{k,p}` norm over a finite sum. -/
+/-- The triangle inequality for the `W^{k,p}` norm, `1 ≤ p`, over a finite sum of functions with
+values in a complete space. -/
 theorem eLpNormWkp_sum_le [CompleteSpace F] {ι : Type*} {s : Finset ι} {u : ι → ℂ → F}
     (hp : 1 ≤ p) : eLpNormWkp p U k (∑ i ∈ s, u i) ≤ ∑ i ∈ s, eLpNormWkp p U k (u i) :=
   Finset.le_sum_of_subadditive (fun u : ℂ → F ↦ eLpNormWkp p U k u) eLpNormWkp_zero_fun.le
     (fun _ _ ↦ eLpNormWkp_add_le hp) s u
 
-/-- A continuous linear map of the codomain scales the `W^{k,p}` norm by at most its operator
-norm. -/
+/-- A continuous linear map of the codomain into a complete space scales the `W^{k,p}` norm by at
+most its operator norm. -/
 theorem eLpNormWkp_clm_comp_le [CompleteSpace G] (A : F →L[ℝ] G) :
     eLpNormWkp p U k (fun z => A (f z)) ≤ ‖A‖ₑ * eLpNormWkp p U k f := by
   induction k generalizing F G with
@@ -325,8 +380,8 @@ theorem eLpNormWkp_clm_comp_le [CompleteSpace G] (A : F →L[ℝ] G) :
         ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun B => A.opNorm_comp_le B
       exact eNorm_le_iff_norm_le.2 hle
 
-/-- The recursive Sobolev norm of a finite-dimensional reading is bounded by the sum of the
-norms of its scalar coordinate readings, weighted by the norms of the corresponding basis
+/-- For `1 ≤ p`, the recursive Sobolev norm of a finite-dimensional reading is bounded by the sum
+of the norms of its scalar coordinate readings, weighted by the norms of the corresponding basis
 vectors. This permits quantitative bounds on scalar readings to be combined in any finite
 basis of the target. -/
 theorem eLpNormWkp_le_sum_basis_coord {ι : Type*} [Fintype ι] [FiniteDimensional ℝ F]
@@ -372,15 +427,16 @@ theorem eLpNormWkp_linearIsometryEquiv_comp [CompleteSpace G]
     _ ≤ _ := eLpNormWkp_linearIsometryEquiv_comp_le e.symm _
 
 
-/-- A continuous linear map of norm at most one does not increase the `W^{k,p}` norm. -/
+/-- A continuous linear map of norm at most one into a complete space does not increase the
+`W^{k,p}` norm. -/
 theorem eLpNormWkp_clm_comp_le_of_norm_le_one [CompleteSpace G] (A : F →L[ℝ] G) (hA : ‖A‖ ≤ 1) :
     eLpNormWkp p U k (fun z => A (f z)) ≤ eLpNormWkp p U k f :=
   (eLpNormWkp_clm_comp_le A).trans (mul_le_of_le_one_left zero_le (by
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_one.2 hA))
 
-/-- The `W^{k,p}` norm of a pair of functions is at most the sum of the norms of its
-components. -/
+/-- For `1 ≤ p`, the `W^{k,p}` norm of a pair of functions with values in complete spaces is at most
+the sum of the norms of its components. -/
 theorem eLpNormWkp_prodMk_le [CompleteSpace F] [CompleteSpace G] (hp : 1 ≤ p) {v : ℂ → G} :
     eLpNormWkp p U k (fun z => (f z, v z)) ≤ eLpNormWkp p U k f + eLpNormWkp p U k v := by
   have h : (fun z => (f z, v z)) = (fun z => ContinuousLinearMap.inl ℝ F G (f z)) +
@@ -392,8 +448,8 @@ theorem eLpNormWkp_prodMk_le [CompleteSpace F] [CompleteSpace G] (hp : 1 ≤ p) 
     (eLpNormWkp_clm_comp_le_of_norm_le_one _ (ContinuousLinearMap.norm_inl_le_one ℝ F G))
     (eLpNormWkp_clm_comp_le_of_norm_le_one _ (ContinuousLinearMap.norm_inr_le_one ℝ F G)))
 
-/-- Evaluating a field of linear maps at a vector `v` with `‖v‖ ≤ 1` does not increase the
-`W^{k,p}` norm. -/
+/-- Evaluating a field of linear maps into a complete space at a vector `v` with `‖v‖ ≤ 1` does not
+increase the `W^{k,p}` norm. -/
 theorem eLpNormWkp_apply_le_of_norm_le_one {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace F] (f : ℂ → E →L[ℝ] F) {v : E} (hv : ‖v‖ ≤ 1) :
     eLpNormWkp p U k (fun z => f z v) ≤ eLpNormWkp p U k f :=
@@ -433,7 +489,7 @@ theorem eLpNormWkp_neg : eLpNormWkp p U k (-f) = eLpNormWkp p U k f := by
       (le_iInf₂ fun D hD => iInf₂_le_of_le (-D) (by simpa using hD.neg) ?_)
     all_goals exact (ih (f := D)).le
 
-/-- The triangle inequality for the `W^{k,p}` norm of a difference. -/
+/-- The triangle inequality for the `W^{k,p}` norm, `1 ≤ p`, of a difference. -/
 theorem eLpNormWkp_sub_le (hp : 1 ≤ p) :
     eLpNormWkp p U k (f - g) ≤ eLpNormWkp p U k f + eLpNormWkp p U k g := by
   rw [sub_eq_add_neg]
@@ -458,8 +514,8 @@ theorem WeakDerivChainLe.eLpNormWkp_le {S T : Set ℂ} {C : ℝ≥0∞} (hC : C 
         exact (eLpNormWkp_succ_le hDf).trans
           (add_le_add h.eLpNorm_le (ih (h.weakFDeriv hDf hDg) hDfm))
 
-/-- **The `W^{k+1,p}` norm through partial derivatives.** If `D` is a weak derivative of `f` on the
-interior of `U`, the `W^{k+1,p}(U)` norm of `f` is at most its `Lᵖ(U)` norm plus the
+/-- **The `W^{k+1,p}` norm through partial derivatives.** Let `1 ≤ p`. If `D` is a weak derivative
+of `f` on the interior of `U`, the `W^{k+1,p}(U)` norm of `f` is at most its `Lᵖ(U)` norm plus the
 `W^{k,p}(U)` norms of the partial derivatives `z ↦ D z 1` and `z ↦ D z I`, weighted by the norms
 of the maps `L₁`, `L₂` that reassemble `D` from them
 (`ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM`). This is the norm form of

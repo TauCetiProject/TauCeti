@@ -52,6 +52,8 @@ and the first-step equation there, `h x = 1 + h x`, has no real solution.
 * `ProbabilityTheory.Kernel.eq_toReal_meanHittingTime_iff`: the real mean hitting times are the
   unique real solution of the first-step equations;
   `ProbabilityTheory.Kernel.meanHittingTime_ne_top_and_eq_iff` combines it with finiteness.
+* `ProbabilityTheory.Kernel.add_mul_toReal_meanHittingTime_dirac_pair`: the mean hitting time of a
+  pair `{a, b}` in terms of those of `a` and of `b`.
 
 ## References
 
@@ -232,6 +234,61 @@ theorem eq_toReal_meanHittingTime_iff (hA : ∀ x, ∃ n : ℕ, 0 < (κ ^ n) x A
     (meanHittingTime_dirac_ne_top hA x)
   refine ⟨fun h => h ▸ ⟨hmA, hm⟩, fun ⟨hhA, hh⟩ => funext fun x => ?_⟩
   exact le_antisymm (hdiff hhA hh hmA hm x) (hdiff hmA hm hhA hh x)
+
+omit [Fintype S] in
+/-- **The mean hitting time of a pair of states.** On a finite state space, if `a` and `b` are
+reachable from every state, then
+`(E_a τ_b + E_b τ_a) E_x τ_{a,b} = E_a τ_b E_x τ_a + E_b τ_a E_x τ_b - E_a τ_b E_b τ_a` for every
+state `x`, read in `ℝ`. For `a = b` both sides are `0`. -/
+theorem add_mul_toReal_meanHittingTime_dirac_pair [Finite S] {a b : S}
+    (ha : ∀ x, ∃ n : ℕ, 0 < (κ ^ n) x {a}) (hb : ∀ x, ∃ n : ℕ, 0 < (κ ^ n) x {b}) (x : S) :
+    ((κ.meanHittingTime (Measure.dirac a) {b}).toReal +
+          (κ.meanHittingTime (Measure.dirac b) {a}).toReal) *
+        (κ.meanHittingTime (Measure.dirac x) {a, b}).toReal =
+      (κ.meanHittingTime (Measure.dirac a) {b}).toReal *
+          (κ.meanHittingTime (Measure.dirac x) {a}).toReal +
+        (κ.meanHittingTime (Measure.dirac b) {a}).toReal *
+          (κ.meanHittingTime (Measure.dirac x) {b}).toReal -
+        (κ.meanHittingTime (Measure.dirac a) {b}).toReal *
+          (κ.meanHittingTime (Measure.dirac b) {a}).toReal := by
+  cases nonempty_fintype S
+  obtain ⟨haa, hma⟩ := (eq_toReal_meanHittingTime_iff ha).1 rfl
+  obtain ⟨hbb, hmb⟩ := (eq_toReal_meanHittingTime_iff hb).1 rfl
+  have hpos (hab : a ≠ b) : 0 < (κ.meanHittingTime (Measure.dirac a) {b}).toReal :=
+    ENNReal.toReal_pos (zero_lt_one.trans_le (one_le_meanHittingTime_dirac_of_notMem
+      (measurableSet_singleton b) (Set.mem_singleton_iff.not.2 hab))).ne'
+      (meanHittingTime_dirac_ne_top hb a)
+  set u : S → ℝ := fun y => (κ.meanHittingTime (Measure.dirac y) {a}).toReal
+  set v : S → ℝ := fun y => (κ.meanHittingTime (Measure.dirac y) {b}).toReal
+  replace haa : u a = 0 := haa a rfl
+  replace hbb : v b = 0 := hbb b rfl
+  -- Only the abbreviations `u` and `v` are folded here.
+  change (v a + u b) * _ = v a * u x + u b * v x - v a * u b
+  rcases eq_or_ne a b with rfl | hab
+  · simp [haa, hbb]
+  have hD : v a + u b ≠ 0 := (add_pos_of_pos_of_nonneg (hpos hab) ENNReal.toReal_nonneg).ne'
+  -- The right-hand side over `E_a τ_b + E_b τ_a` solves the first-step equations of `{a, b}`.
+  have h := (eq_toReal_meanHittingTime_iff (κ := κ) (A := {a, b})
+    (h := fun y => (v a * u y + u b * v y - v a * u b) / (v a + u b)) fun y =>
+      (ha y).imp fun n hn => hn.trans_le (measure_mono (by simp))).2 ⟨?_, fun y hy => ?_⟩
+  · rw [← congrFun h x, mul_div_cancel₀ _ hD]
+  · rintro y (rfl | rfl)
+    · simp [haa, mul_comm]
+    · simp [hbb]
+  · rw [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hy
+    have hsum : ∑ z, (κ y).real {z} = 1 := by
+      simp [sum_measureReal_singleton]
+    have hu : u y = 1 + ∑ z, (κ y).real {z} * u z := hma y hy.1
+    have hv : v y = 1 + ∑ z, (κ y).real {z} * v z := hmb y hy.2
+    have hlin : ∑ z, (κ y).real {z} * ((v a * u z + u b * v z - v a * u b) / (v a + u b)) =
+        (v a * ∑ z, (κ y).real {z} * u z + u b * ∑ z, (κ y).real {z} * v z -
+          v a * u b * ∑ z, (κ y).real {z}) / (v a + u b) := by
+      simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib,
+        Finset.sum_div]
+      exact Finset.sum_congr rfl fun z _ => by ring
+    rw [hlin, hsum, hu, hv]
+    field_simp
+    ring
 
 /-- **The linear system for mean hitting times.** On a finite state space, if `A` is reachable
 from every state, every `E_x τ_A` is finite, and `x ↦ E_x τ_A`, read in `ℝ`, is the unique real

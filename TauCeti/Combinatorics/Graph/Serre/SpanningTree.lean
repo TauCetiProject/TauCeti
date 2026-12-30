@@ -177,6 +177,10 @@ vertices is a tree. -/
   /-- The darts form a tree on all vertices. -/
   isTree : (Γ.restrict darts rev_mem).IsTree
 
+/-- A graph with finitely many darts has finitely many spanning trees. -/
+instance [Finite Γ.E] : Finite Γ.SpanningTree :=
+  Finite.of_injective SpanningTree.darts fun _ _ => SpanningTree.ext
+
 /-- In a connected graph, every acyclic reversal-closed set of darts lies in a spanning tree. -/
 theorem exists_spanningTree_superset (h : Γ.Connected) (S : Set Γ.E)
     (hS : ∀ e ∈ S, Γ.rev e ∈ S) (hSa : (Γ.restrict S hS).IsAcyclic) :

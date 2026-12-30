@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Analysis.Matrix.RowMajor
+public import TauCeti.Analysis.Matrix.RowMajor.Integrable
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.BilinearNet
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
@@ -34,7 +34,7 @@ and `ℝⁿ`.
 ## Main results
 
 * `TauCeti.Probability.integral_sup'_inner_toEuclideanLin_toMatrix_le`: for finitely many pairs
-  of unit vectors `(uₚ, vₚ)` with `uₚ ∈ ℝⁿ` and `vₚ ∈ ℝᵐ`,
+  `(uₚ, vₚ)` with `uₚ ∈ ℝⁿ` of norm at most `1` and `vₚ ∈ ℝᵐ` a unit vector,
   `E maxₚ ⟪vₚ, G uₚ⟫ ≤ E maxₚ ⟪uₚ, g⟫ + E maxₚ ⟪vₚ, h⟫`.
 * `TauCeti.Probability.integral_l2_opNorm_toMatrix_le_integral_norm_add_integral_norm`:
   `E ‖G‖ ≤ E ‖h‖ + E ‖g‖`.
@@ -44,9 +44,9 @@ The comparison of the bilinear process `⟪v, G u⟫` with `⟪u, g⟫ + ⟪v, h
 Sudakov–Fernique inequality (`Matrix.PosSemidef.sudakov_fernique`): the covariance of the first
 process is the entrywise product of the Gram matrices of the `uₚ` and of the `vₚ`
 (`Matrix.of_mul_transpose_of_eq_gram_hadamard_gram`), that of the second their sum
-(`TauCeti.Probability.integral_sup'_multivariateGaussian_add_le`), and for unit vectors the
-increments of the first are dominated by those of the second. The operator norm is then
-recovered from finite nets of the unit spheres
+(`TauCeti.Probability.integral_sup'_multivariateGaussian_add_le`), and for `‖uₚ‖ ≤ 1` and unit
+vectors `vₚ` the increments of the first are dominated by those of the second. The operator norm
+is then recovered from finite nets of the unit spheres
 (`ContinuousLinearMap.one_sub_two_mul_opNorm_le_sup'_of_isCover_sphere`), the net of the target
 sphere being symmetric so that maxima control absolute values.
 
@@ -65,9 +65,9 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Metric Finset
 open scoped Matrix Matrix.Norms.L2Operator RealInnerProductSpace NNReal
 
-namespace TauCeti.Probability
-
 open EuclideanSpace
+
+namespace TauCeti.Probability
 
 variable {ι m n : Type*} [Fintype ι] [Fintype m] [Fintype n]
 
@@ -77,12 +77,12 @@ theorem integrable_l2_opNorm_toMatrix [DecidableEq n] :
   IsGaussian.integrable_of_lipschitzWith lipschitzWith_toMatrix_l2_opNorm.norm
 
 /-- **Gaussian comparison for the bilinear process of a Gaussian matrix** (Vershynin, proof of
-Theorem 7.3.1). For finitely many pairs of unit vectors `uₚ ∈ ℝⁿ`, `vₚ ∈ ℝᵐ`, the expected
-maximum of `⟪vₚ, G uₚ⟫` over `p`, for `G` with independent standard Gaussian entries, is at most
-the expected maximum of `⟪uₚ, g⟫` plus that of `⟪vₚ, h⟫`, for standard Gaussian vectors `g` of
-`ℝⁿ` and `h` of `ℝᵐ`. -/
+Theorem 7.3.1). For finitely many pairs of `uₚ ∈ ℝⁿ` with `‖uₚ‖ ≤ 1` and unit vectors `vₚ ∈ ℝᵐ`,
+the expected maximum of `⟪vₚ, G uₚ⟫` over `p`, for `G` with independent standard Gaussian
+entries, is at most the expected maximum of `⟪uₚ, g⟫` plus that of `⟪vₚ, h⟫`, for standard
+Gaussian vectors `g` of `ℝⁿ` and `h` of `ℝᵐ`. -/
 theorem integral_sup'_inner_toEuclideanLin_toMatrix_le [Nonempty ι] [DecidableEq n]
-    (u : ι → EuclideanSpace ℝ n) (v : ι → EuclideanSpace ℝ m) (hu : ∀ p, ‖u p‖ = 1)
+    (u : ι → EuclideanSpace ℝ n) (v : ι → EuclideanSpace ℝ m) (hu : ∀ p, ‖u p‖ ≤ 1)
     (hv : ∀ p, ‖v p‖ = 1) :
     ∫ x, univ.sup' univ_nonempty (fun p ↦ ⟪v p, (toMatrix x).toEuclideanLin (u p)⟫)
         ∂stdGaussian (EuclideanSpace ℝ (m × n)) ≤
@@ -118,17 +118,6 @@ theorem integral_sup'_inner_toEuclideanLin_toMatrix_le [Nonempty ι] [DecidableE
           IsGaussian.integrable_id.sup'_eval_piLp.aestronglyMeasurable]
       simp only [Matrix.toEuclideanLin_of_apply]
 
-/-- The maximum of finitely many bilinear forms `⟪vₚ, G uₚ⟫` of a Gaussian matrix `G` is
-integrable. -/
-private theorem integrable_sup'_inner_toEuclideanLin_toMatrix [Nonempty ι] [DecidableEq n]
-    (u : ι → EuclideanSpace ℝ n) (v : ι → EuclideanSpace ℝ m) :
-    Integrable (fun x ↦ univ.sup' univ_nonempty fun p ↦ ⟪v p, (toMatrix x).toEuclideanLin (u p)⟫)
-      (stdGaussian (EuclideanSpace ℝ (m × n))) := by
-  refine integrable_finset_sup' univ_nonempty fun p _ ↦ ?_
-  simp only [Matrix.inner_toEuclideanLin_eq_sum_prod, toMatrix_apply]
-  exact integrable_finsetSum _ fun q _ ↦
-    (integrable_piLp_iff.1 IsGaussian.integrable_id q).const_mul _
-
 /-- The net bound integrated: for every `η ∈ (0, 1/2)`, `(1 - 2η) E ‖G‖ ≤ E ‖h‖ + E ‖g‖`. -/
 private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [Nonempty m]
     [Nonempty n] {η : ℝ≥0} (hη0 : 0 < η) (hη1 : η < 1 / 2) :
@@ -160,13 +149,14 @@ private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [
     have h := le_sup' (fun p : N ×ˢ P ↦ ⟪v p, (toMatrix x).toEuclideanLin (u p)⟫)
       (mem_univ ⟨p, hp⟩)
     simpa only [u, v, LinearMap.coe_toContinuousLinearMap'] using h
-  have hΦ : Integrable Φ _ := integrable_sup'_inner_toEuclideanLin_toMatrix u v
+  have hΦ : Integrable Φ (stdGaussian (EuclideanSpace ℝ (m × n))) :=
+    IsGaussian.integrable_id.sup'_inner_toEuclideanLin_toMatrix univ_nonempty u v
   have hint : Integrable (fun x ↦ (1 - 2 * (η : ℝ)) * ‖toMatrix x‖)
       (stdGaussian (EuclideanSpace ℝ (m × n))) := integrable_l2_opNorm_toMatrix.const_mul _
   rw [← integral_const_mul, add_comm]
   calc ∫ x, (1 - 2 * (η : ℝ)) * ‖toMatrix x‖ ∂stdGaussian (EuclideanSpace ℝ (m × n))
       ≤ ∫ x, Φ x ∂stdGaussian (EuclideanSpace ℝ (m × n)) := integral_mono hint hΦ hpt
-    _ ≤ _ := integral_sup'_inner_toEuclideanLin_toMatrix_le u v hu hv
+    _ ≤ _ := integral_sup'_inner_toEuclideanLin_toMatrix_le u v (fun p ↦ (hu p).le) hv
     _ ≤ _ := add_le_add
         (integral_finset_sup'_inner_le_integral_norm (f := id) IsGaussian.integrable_id
           univ_nonempty fun p _ ↦ (hu p).le)

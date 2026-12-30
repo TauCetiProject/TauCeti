@@ -170,8 +170,8 @@ theorem isZero_singularHomology_complFiber_of_homotopyRel (m : ℕ) :
   obtain ⟨g, H, hg⟩ := hA
   exact (TopPair.isZero_singularHomology_ofInclusion_congr M
     (preimage_mono (f := p) (subset_compl_singleton_iff.2 hbA)) (preimage_subset_compl_fiber hbA)
-    preimage_compl rfl m).1 (isZero_singularHomology_preimage_of_homotopyRel hp
-      (subset_compl_singleton_iff.2 hbA) H hg M m)
+    preimage_compl rfl m).1 (isZero_singularHomology_preimage_of_homotopyRel
+      (mem_serreFibrations_restrictPreimage hp _) (subset_compl_singleton_iff.2 hbA) H hg M m)
 
 /-- **Living over the fundamental class through a punctured base**: the nonvanishing criterion
 corresponding to Lemma 2.9 of Barraud–Damian–Humilière–Oancea. Let `p : E ⟶ B` be a Serre fibration

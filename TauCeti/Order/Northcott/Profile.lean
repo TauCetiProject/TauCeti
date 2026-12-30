@@ -40,14 +40,14 @@ This file develops the order theory of these index categories.
   proper profiles has no common lower bound. Interchange theorems for `ℵ₁`-filtered colimits and
   countable limits therefore do not apply to profile colimits.
 * Two profiles `f` on `ι` and `g` on `κ` combine to the profile `f.prodAdd g : (i, k) ↦ f i + g k`
-  on `ι × κ`. Conversely every proper profile `h` on `ι × κ` dominates such a sum
-  (`TauCeti.ProperProfile.exists_prodAdd_le`): the halved row and column minima
-  `f i = (⨅ k, h (i, k)) / 2` and `g k = (⨅ i, h (i, k)) / 2` are proper, and
-  `f i + g k ≤ h (i, k)`. Hence the functor `(f, g) ↦ f.prodAdd g` between the profile
-  categories, `TauCeti.ProperProfile.prodAddFunctor`, is final
-  (`TauCeti.ProperProfile.final_prodAddFunctor`), so a colimit over proper profiles
-  on `ι × κ` can be computed over pairs of profiles on `ι` and on `κ`. This is the comparison of
-  profile colimits used to compute tensor products of completed countable sums.
+  on `ι × κ`. Conversely, for countable `ι` and `κ`, every proper profile `h` on `ι × κ` dominates
+  such a sum (`TauCeti.ProperProfile.exists_prodAdd_le`): when `ι` and `κ` are nonempty, the halved
+  row and column minima `f i = (⨅ k, h (i, k)) / 2` and `g k = (⨅ i, h (i, k)) / 2` are proper, and
+  `f i + g k ≤ h (i, k)`; when one of them is empty, any proper profiles do. Hence the functor
+  `(f, g) ↦ f.prodAdd g` between the profile categories, `TauCeti.ProperProfile.prodAddFunctor`, is
+  final (`TauCeti.ProperProfile.final_prodAddFunctor`), so a colimit over proper profiles on `ι × κ`
+  can be computed over pairs of profiles on `ι` and on `κ`. This is the comparison of profile
+  colimits used to compute tensor products of completed countable sums.
 
 ## References
 
@@ -213,9 +213,10 @@ theorem prodAddOrderHom_apply (p : ProperProfile ι × ProperProfile κ) :
   (rfl)
 
 /-- **Separable lower profiles.** Every proper profile `h` on a product `ι × κ` of countable index
-types dominates a profile `(i, k) ↦ f i + g k` with `f` and `g` proper. One choice is given by the
-halved row and column minima, `f i = (⨅ k, h (i, k)) / 2` and `g k = (⨅ i, h (i, k)) / 2`; when
-`ι` or `κ` is empty the inequality is vacuous. -/
+types dominates a profile `(i, k) ↦ f i + g k` with `f` and `g` proper. When `ι` and `κ` are
+nonempty, one choice is given by the halved row and column minima, `f i = (⨅ k, h (i, k)) / 2` and
+`g k = (⨅ i, h (i, k)) / 2`. When one of them is empty, the inequality is vacuous and any proper
+profiles `f` and `g` do; the halved minima, which are then constant `0`, need not be proper. -/
 theorem exists_prodAdd_le [Countable ι] [Countable κ] (h : ProperProfile (ι × κ)) :
     ∃ (f : ProperProfile ι) (g : ProperProfile κ), f.prodAdd g ≤ h := by
   rcases isEmpty_or_nonempty ι with hι | hι

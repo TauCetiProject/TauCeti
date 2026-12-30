@@ -8,8 +8,10 @@ module
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.WittVector.Basic
 
+import TauCeti.RingTheory.DiscreteValuationRing.IntegralBasis
 import TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -23,7 +25,7 @@ an algebra structure over the Witt vectors `W(κ)`, such that `W(κ)` surjects o
 of `O`. Then `κ` is perfect, which holds for any integrally closed local domain `O`, and `O` is a
 finite free module over `W(κ)`, of rank the ramification index. For the ring of integers `𝒪_E` of a
 finite extension `E` of `ℚ_p` with residue field `𝔽_q`, this applies to the map `W(𝔽_q) → 𝒪_E` over
-`𝔽_q` (`TauCeti.WittVector.existsUnique_comp_eq_constantCoeff`), whose image is the ring of
+`𝔽_q` (`RingHom.residueLift`), whose image is the ring of
 integers of the maximal unramified subextension. Completeness of `O` is not needed.
 
 ## Main definitions
@@ -111,12 +113,15 @@ noncomputable def powerBasisOfIrreducible {π : O} (hπ : Irreducible π) :
     PowerBasis (WittVector p κ) O :=
   have := perfectRing_of_surjective_algebraMap_residueField hp hres
   have : IsLocalHom (algebraMap (WittVector p κ) O) :=
-    have : IsLocalHom ((residue O).comp (algebraMap (WittVector p κ) O)) := .of_surjective _ hres
-    isLocalHom_of_comp _ (residue O)
-  have : FaithfulSMul (WittVector p κ) O := (faithfulSMul_iff_algebraMap_injective _ _).2 <|
-    RingHom.injective_of_not_isNilpotent_natCast _ fun h ↦ hp h.eq_zero
-  IsDiscreteValuationRing.powerBasisOfIrreducible
-    (surjective_algebraMap_residueField_iff.2 hres) hπ
+    .of_forall_exists_sub_mem_maximalIdeal fun s ↦
+      (hres (residue O s)).imp fun _ hr ↦ residue_eq_residue_iff.1 hr.symm
+  have hres' := surjective_algebraMap_residueField_iff.2 hres
+  have : Module.Finite (WittVector p κ) O := by
+    have : Module.Finite (ResidueField (WittVector p κ)) (ResidueField O) :=
+      .of_surjective (Algebra.linearMap _ _) hres'
+    refine IsDiscreteValuationRing.finite_of_isPrecomplete fun h ↦ hp ?_
+    simpa [(_root_.WittVector.irreducible p).maximalIdeal_eq, Ideal.map_span] using h
+  IsDiscreteValuationRing.powerBasisOfIrreducible hres' hπ
 
 @[simp]
 theorem powerBasisOfIrreducible_gen {π : O} (hπ : Irreducible π) :

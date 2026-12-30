@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Group.Indicator
-public import Mathlib.Data.Set.Finite.Basic
 public import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
 public import TauCeti.Order.Chain
 import Mathlib.Order.WellFoundedSet

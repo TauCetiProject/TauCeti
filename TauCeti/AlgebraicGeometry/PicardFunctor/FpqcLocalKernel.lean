@@ -67,7 +67,7 @@ theorem exists_pullback_eq_of_fpqc_locally_trivial
   let p := Limits.pullback.fst T.hom f
   exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj p L) ≪≫
     eqToIso (QuasicoherentSheaf.pullback_obj_obj p N).symm ≪≫
-      (ObjectProperty.ι _).mapIso e⟩
+      (QuasicoherentSheaf.toModules _).mapIso e⟩
 
 /-- If `f` preserves global functions after every base change through `T`, two line-bundle
 classes that agree on the pullback of an fpqc cover of `T` differ by a pullback from `T`. -/
@@ -125,16 +125,14 @@ theorem exists_opens_pullback_eq_of_relativePicardPresheaf_map_mk_eq {T : Over S
     rw [← LineBundleClass.pullback_comp, LineBundleClass.pullback_ι_mk_eq_one e,
       LineBundleClass.pullback_one]
   refine ⟨V, ⟨⟨t, htU⟩, htW, rfl⟩, ?_⟩
-  have hcomp : ((Over.pullback f).map (Over.homMk V.ι : Over.mk (V.ι ≫ T.hom) ⟶ T)).left =
-      ((Over.pullback f).map i).left ≫ ((Over.pullback f).map jU).left := by
-    rw [← hi, Functor.map_comp, Over.comp_left]
   have h1 := congrArg (LineBundleClass.pullback ((Over.pullback f).map i).left) hn
   -- The class `N` from the base becomes trivial over `V`.
   rw [LineBundleClass.pullback_comp, (Over.isPullback_pullback_map_left f i).w,
     ← LineBundleClass.pullback_comp, hiN, LineBundleClass.pullback_one] at h1
   -- What remains says that the pullbacks of `a` and `b` to `V` have trivial quotient.
   rw [LineBundleClass.pullback_mul, LineBundleClass.pullback_inv, eq_comm, inv_mul_eq_one] at h1
-  rw [hcomp, ← LineBundleClass.pullback_comp, ← LineBundleClass.pullback_comp]
+  rw [← hi, LineBundleClass.pullback_overPullback_map_comp,
+    LineBundleClass.pullback_overPullback_map_comp]
   exact h1
 
 /-- If `f` preserves global functions after every base change through `T`, its relative Picard

@@ -39,21 +39,18 @@ function. This file supplies that area for the actual embedded curves.
   `J`-holomorphic immersion, the integral `∫_Σ u^* σ` over the complex-oriented surface is
   positive (`TauCeti.EmbeddedPseudoholomorphicCurve.integralTopForm_mpullback_pos`). Here `σ` need
   not be closed.
-* **Periods are minus integrals.** The area of the curve class for a closed two-form `β` is
-  `∫_Σ u^* β` (`TauCeti.EmbeddedPseudoholomorphicCurve.areaHom_homologyClass`). Its period,
-  read with integer chain coefficients (`TauCeti.uliftIntHomologyIso`), is
-  `⟨[β], u_*[Σ]⟩ = -∫_Σ u^* β` (`TauCeti.EmbeddedPseudoholomorphicCurve.`
-  `closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm`).
-  The sign is that of
-  `TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm`,
-  which compares fundamental classes of homological orientations with integration.
-* **Classes of embedded curves are curve classes, after that sign.** The class `-u_*[Σ]` is a
-  curve class of `J` (`TauCeti.SmoothAlmostComplexStructure.IsCurveClass`) for every embedded curve
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.isCurveClass_neg_homologyClass`).
-* **Classes of embedded curves have negative period.** Hence `⟨[σ], [C]⟩ < 0` for every embedded
-  pseudoholomorphic image `C` (`TauCeti.closedFormHomologyPeriod_embeddedCurveClass_neg`).
+* **Periods are integrals.** The area of the curve class for a closed two-form `β` is
+  `∫_Σ u^* β` (`TauCeti.EmbeddedPseudoholomorphicCurve.areaHom_homologyClass`). It is its period,
+  read with integer chain coefficients (`TauCeti.uliftIntHomologyIso`):
+  `⟨[β], u_*[Σ]⟩ = ∫_Σ u^* β` (`TauCeti.EmbeddedPseudoholomorphicCurve.`
+  `closedFormHomologyPeriod_homologyClass_eq_integralTopForm`).
+* **Classes of embedded curves are curve classes.** The class `u_*[Σ]` is a curve class of `J`
+  (`TauCeti.SmoothAlmostComplexStructure.IsCurveClass`) for every embedded curve
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.isCurveClass_homologyClass`).
+* **Classes of embedded curves have positive period.** Hence `0 < ⟨[σ], [C]⟩` for every embedded
+  pseudoholomorphic image `C` (`TauCeti.closedFormHomologyPeriod_embeddedCurveClass_pos`).
 
-With the additive area `A ↦ -⟨[σ], A⟩`
+With the additive area `A ↦ ⟨[σ], A⟩`
 (`TauCeti.exists_addMonoidHom_forall_pos_embeddedCurveClass`), the general statements about
 configurations of candidates of positive area apply to embedded curves, for every compatibility
 relation and every set of candidate embedded images:
@@ -201,24 +198,24 @@ theorem areaHom_homologyClass (β : closedForms I X 2) :
   rw [homologyClass_def, complexHomologicalOrientation_def, hc]
   exact areaHom_mapFundamentalClass Complex.finrank_real_complex _ C.contMDiff β
 
-/-- **Periods on the class of an embedded curve are minus integrals.** For every embedded
+/-- **Periods on the class of an embedded curve are integrals.** For every embedded
 pseudoholomorphic curve `u : Σ → X` and every closed two-form `β` on `X`, the period of `β` on the
-class `u_*[Σ]`, read with integer chain coefficients, is `-∫_Σ u^* β` over `Σ` with its complex
+class `u_*[Σ]`, read with integer chain coefficients, is `∫_Σ u^* β` over `Σ` with its complex
 orientation. -/
-theorem closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm
+theorem closedFormHomologyPeriod_homologyClass_eq_integralTopForm
     (β : closedForms I X 2) :
     closedFormHomologyPeriod β ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom C.homologyClass) =
-      -integralTopForm ((complexManifoldOrientation ℂ C.carrier).reindex
+      integralTopForm ((complexManifoldOrientation ℂ C.carrier).reindex
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
         (mpullback 𝓘(ℝ, ℂ) I C.toFun β.val.val) := by
-  rw [← neg_eq_iff_eq_neg, ← areaHom_apply, areaHom_homologyClass]
+  rw [← areaHom_apply, areaHom_homologyClass]
 
-/-- **Embedded curve classes are curve classes, after one sign.** For every embedded
-pseudoholomorphic curve `C`, minus its class `[C]`, read with integer coefficients, is a curve
-class of `J`: the image of an integral fundamental class under a nonconstant `J`-holomorphic map,
-on which periods of closed two-forms are integrals. -/
-theorem isCurveClass_neg_homologyClass :
-    J.IsCurveClass 𝓘(ℝ, ℂ) (-(uliftIntHomologyIso (TopCat.of X) 2).hom.hom C.homologyClass) := by
+/-- **Embedded curve classes are curve classes.** For every embedded pseudoholomorphic curve `C`,
+its class `[C]`, read with integer coefficients, is a curve class of `J`: the image of an integral
+fundamental class under a nonconstant `J`-holomorphic map, on which periods of closed two-forms are
+integrals. -/
+theorem isCurveClass_homologyClass :
+    J.IsCurveClass 𝓘(ℝ, ℂ) ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom C.homologyClass) := by
   -- An injective map out of a Riemann surface, which has two points, is not constant.
   have hnc : ∃ c c', C.toFun c ≠ C.toFun c' := by
     have := ChartedSpace.perfectSpace (H := ℂ) (X := C.carrier)
@@ -228,35 +225,25 @@ theorem isCurveClass_neg_homologyClass :
   have hu : C.toContinuousMap = ⟨C.toFun, C.contMDiff.continuous⟩ :=
     ContinuousMap.ext fun _ ↦ by rw [coe_toContinuousMap, ContinuousMap.coe_mk]
   rw [homologyClass_def, hu]
-  exact isCurveClass_neg_mapFundamentalClass C.contMDiff C.isPseudoholomorphic hnc
-
-/-- **Embedded curves have negative period.** If the closed two-form `σ` tames `J`, then
-`⟨[σ], u_*[Σ]⟩ < 0` for every embedded pseudoholomorphic curve `u : Σ → X`: it is minus the
-positive area `∫_Σ u^* σ`. -/
-theorem closedFormHomologyPeriod_homologyClass_neg {σ : closedForms I X 2}
-    (hσ : SmoothTwoForm.Tames σ.val J) :
-    closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom C.homologyClass) <
-      0 := by
-  rw [closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm, neg_neg_iff_pos]
-  exact C.integralTopForm_mpullback_pos hσ
+  exact isCurveClass_mapFundamentalClass C.contMDiff C.isPseudoholomorphic hnc
 
 end EmbeddedPseudoholomorphicCurve
 
 variable [T2Space X] [SigmaCompactSpace X] {σ : closedForms I X 2} {A : secondHomology X}
   {r : Set X → Set X → Prop} {s : Set (Set X)}
 
-/-- **Embedded images have negative period.** If the closed two-form `σ` tames `J`, then
-`⟨[σ], [C]⟩ < 0` for every embedded pseudoholomorphic image `C`. -/
-theorem closedFormHomologyPeriod_embeddedCurveClass_neg (hσ : SmoothTwoForm.Tames σ.val J)
+/-- **Embedded images have positive period.** If the closed two-form `σ` tames `J`, then
+`0 < ⟨[σ], [C]⟩` for every embedded pseudoholomorphic image `C`. -/
+theorem closedFormHomologyPeriod_embeddedCurveClass_pos (hσ : SmoothTwoForm.Tames σ.val J)
     {S : Set X} (hS : IsEmbeddedPseudoholomorphicImage J S) :
-    closedFormHomologyPeriod σ
-      ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S)) < 0 := by
+    0 < closedFormHomologyPeriod σ
+      ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S)) := by
   obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
   rw [embeddedCurveClass_range]
-  exact C.closedFormHomologyPeriod_homologyClass_neg hσ
+  exact C.isCurveClass_homologyClass.closedFormHomologyPeriod_pos hσ
 
 /-- **A positive area for the candidates of the count.** If a closed two-form `σ` tames `J`,
-there is an additive map `area : H₂(X; ℤ) → ℝ`, a signed symplectic area vanishing where the
+there is an additive map `area : H₂(X; ℤ) → ℝ`, the signed symplectic area, vanishing where the
 period of `σ` does, which is positive on the class of every embedded pseudoholomorphic image.
 This is the positivity hypothesis of the area statements about the weighted counts of
 configurations, such as `TauCeti.configurationCount_zero`. -/
@@ -267,9 +254,9 @@ theorem exists_addMonoidHom_forall_pos_embeddedCurveClass (hσ : SmoothTwoForm.T
         area A = 0) ∧
       ∀ S : Set X, IsEmbeddedPseudoholomorphicImage J S → 0 < area (embeddedCurveClass J S) := by
   refine ⟨areaHom σ, fun A hA ↦ ?_, fun S hS ↦ ?_⟩
-  · rw [areaHom_apply, hA, neg_zero]
-  · rw [areaHom_apply, neg_pos]
-    exact closedFormHomologyPeriod_embeddedCurveClass_neg hσ hS
+  · rw [areaHom_apply, hA]
+  · rw [areaHom_apply]
+    exact closedFormHomologyPeriod_embeddedCurveClass_pos hσ hS
 
 /-- **A class with a multiple carrying an embedded curve is not torsion.** If a closed two-form
 `σ` tames `J` and `m • A`, `m : ℤ`, is the class of an embedded pseudoholomorphic image, then the

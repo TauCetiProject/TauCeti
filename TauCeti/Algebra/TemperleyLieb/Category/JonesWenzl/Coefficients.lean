@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Hom
 public import TauCeti.Combinatorics.PlanarMatching.InsertArc
+import TauCeti.Algebra.TemperleyLieb.Category.Augmentation
 import TauCeti.Algebra.TemperleyLieb.SingleClasp
 
 /-!
@@ -30,6 +31,7 @@ arc inserted at `i` (`TauCeti.TLAlg.incl_diagBasis_mul_descBlock`).
 ## Main results
 
 * `TauCeti.TLAlg.incl_diagBasis_mul_descBlock`: a descending word inserts an arc.
+* `TauCeti.TLCat.coeff_jonesWenzlHom_nested`: the coefficient of the identity diagram is `1`.
 * `TauCeti.TLCat.coeff_jonesWenzlHom_succ`: the recursion for the coefficients.
 
 ## References
@@ -134,6 +136,12 @@ private theorem coeff_apply_of_insertArc (i : Fin (n + 1))
         PlanarMatching.coe_cast_val_apply_mk, Fin.val_succ]
     rw [hL, coeff_diagBasis, coeff_diagBasis, Finsupp.single_apply, Finsupp.single_apply,
       if_congr hy rfl rfl, ite_and]
+
+/-- The coefficient of the identity diagram in `f_n` is `1`. -/
+@[simp]
+theorem coeff_jonesWenzlHom_nested (n : ℕ) :
+    (jonesWenzlHom δ n).coeff (PlanarMatching.nested n) = 1 := by
+  rw [← asHom_toTLAlg_jonesWenzl, ← TLAlg.aug_apply, TLAlg.aug_toTLAlg, aug_jonesWenzl]
 
 /-- **The recursion for the coefficients of the Jones–Wenzl projections** (Morrison,
 Proposition 4.1). When `[1], …, [n+1]` are units, the coefficient of a diagram `y` in `f_(n+1)` is

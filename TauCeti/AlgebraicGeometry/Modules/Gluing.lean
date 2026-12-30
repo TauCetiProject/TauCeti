@@ -839,6 +839,18 @@ theorem pushforwardπ_map {i j : J} (f : i ⟶ j) :
   -- by the restriction along an equality of opens.
   exact Scheme.Modules.hom_ext _ _ fun V ↦ rfl
 
+/-- The compatibility of the projections from the pushforward of the glued module with the
+transition morphisms, for projections to pushforwards along morphisms `qⱼ` equal to `ιⱼ ≫ g`. -/
+@[reassoc]
+theorem pushforwardπ_comp_pushforwardCongr_map {i j : J} (f : i ⟶ j) {qi : F.obj i ⟶ Y}
+    {qj : F.obj j ⟶ Y} (hi : colimit.ι F i ≫ g = qi) (hj : colimit.ι F j ≫ g = qj)
+    (hf : F.map f ≫ qj = qi) :
+    (D.pushforwardπ g j ≫ (pushforwardCongr hj).hom.app _) ≫ (pushforward qj).map (D.map f) ≫
+        (pushforwardComp (F.map f) qj).hom.app _ ≫ (pushforwardCongr hf).hom.app _ =
+      D.pushforwardπ g i ≫ (pushforwardCongr hi).hom.app _ := by
+  subst hi hj
+  simpa using D.pushforwardπ_map g f
+
 /-- The projections from the pushforward of the glued module along `g ≫ h` are the pushforwards
 along `h` of the projections from the pushforward along `g`. -/
 @[reassoc]

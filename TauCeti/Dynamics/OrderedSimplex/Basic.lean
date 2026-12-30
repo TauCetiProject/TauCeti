@@ -393,6 +393,10 @@ theorem simplexLift_castSucc (x : Fin d → ℝ) (i : Fin (d + 1)) :
 theorem simplexLift_last (x : Fin d → ℝ) : simplexLift x (Fin.last _) = 1 :=
   Fin.snoc_last ..
 
+/-- The lift `(w, 1)` is nonzero, since its last coordinate is `1`. -/
+theorem simplexLift_ne_zero (x : Fin d → ℝ) : simplexLift x ≠ 0 := fun h => by
+  simpa using congrFun h (Fin.last _)
+
 /-- The lift `(w, 1)` with the full point `w = (x, 1 - ∑ xᵢ)` written out. -/
 theorem simplexLift_eq_snoc_snoc (x : Fin d → ℝ) :
     simplexLift x = Fin.snoc (Fin.snoc x (1 - ∑ k, x k) : Fin (d + 1) → ℝ) 1 :=
@@ -408,7 +412,7 @@ theorem simplexLift_mem_orderedCone {x : Fin d → ℝ} (hx : x ∈ orderedSimpl
     simplexLift x ∈ orderedCone d := by
   obtain ⟨h0, hmono⟩ := mem_orderedSimplex_iff_simplexPoint.mp hx
   have hle := simplexPoint_le_one hx
-  refine ⟨fun h => by simpa using congrFun h (Fin.last _), fun i => ?_, ?_, by simp⟩
+  refine ⟨simplexLift_ne_zero x, fun i => ?_, ?_, by simp⟩
   · exact Fin.lastCases (by simp) (fun i => by simpa using h0 i) i
   · rw [Fin.monotone_iff_le_succ]
     intro i

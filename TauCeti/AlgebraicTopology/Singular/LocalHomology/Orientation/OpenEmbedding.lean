@@ -46,8 +46,9 @@ reverses orientation.
   homology induced by `j` carries the local orientation corresponding to `z` back to `z`.
 * `IsOpen.localHomologyMap_inclusion_localOrientationEquiv_symm`: the inclusion of open sets
   `V ⊆ U` carries the local orientations of `V` to the corresponding ones of `U`.
-* `TauCeti.HomologicalOrientation.localOrientationEquiv_comap_apply`: the local
-  orientation of the pullback at `x` corresponds to the local orientation at `j x`.
+* `TauCeti.HomologicalOrientation.localOrientationEquiv_comap_apply`,
+  `TauCeti.HomologicalOrientation.localHomologyMap_comap_apply`: the local orientation of the
+  pullback at `x` corresponds to the local orientation at `j x`.
 * `TauCeti.HomologicalOrientation.comap_injective_of_denseRange`: pulling back along an open
   embedding with dense range is injective on orientations.
 * `TauCeti.HomologicalOrientation.comap_neg`, `TauCeti.HomologicalOrientation.comap_id`,
@@ -216,6 +217,15 @@ lemma localOrientationEquiv_comap_apply (o : HomologicalOrientation N E d)
     (hj : IsOpenEmbedding j) (x : M) :
     hj.localOrientationEquiv x d (o.comap hj x) = o (j x) :=
   Equiv.apply_symm_apply _ _
+
+/-- The map of local homology induced by `j` carries the local orientation of the pullback at `x`
+to the local orientation of `o` at `j x`. -/
+lemma localHomologyMap_comap_apply (o : HomologicalOrientation N E d) (hj : IsOpenEmbedding j)
+    (x : M) (h : j ⁻¹' {j x} ⊆ {x}) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) ⟨j, hj.continuous⟩ h d (o.comap hj x).val =
+      (o (j x)).val := by
+  rw [comap_apply]
+  exact hj.localHomologyMap_localOrientationEquiv_symm x (o (j x)) h
 
 /-- Restricting to a dense open embedding detects equality of homological orientations. -/
 theorem comap_injective_of_denseRange

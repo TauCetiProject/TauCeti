@@ -169,8 +169,7 @@ theorem map_coe_lkjMeasure (hη : 0 < η) :
     Measure.map_map measurable_subtypeVal (by fun_prop),
     Measure.map_map (by fun_prop) (by fun_prop)]
   apply Measure.map_congr
-  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure
-    (lkjPartialCorrelationShape_pos hη)] with z hz
+  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure] with z hz
   exact coe_correlationMatrix_correlationCoordinatesOfPartialCorrelation (fun ij ↦ (hz ij).le)
 
 /-- Almost surely, an LKJ matrix is the Gram matrix of the triangular factor built from
@@ -205,9 +204,7 @@ theorem map_partialCorrelationOfCorrelationCoordinates_withDensity (hη : 0 < η
       continuous_correlationCoordinatesOfPartialCorrelation.measurable]
   conv_rhs => rw [← Measure.map_id (μ := Measure.pi _)]
   refine Measure.map_congr ?_
-  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure
-    (a := fun ij : strictLowerTriangle p ↦ lkjPartialCorrelationShape p η ij)
-    (lkjPartialCorrelationShape_pos hη)] with z hz
+  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure] with z hz
   exact partialCorrelationOfCorrelationCoordinates_correlationCoordinatesOfPartialCorrelation hz
 
 /-- The joint law of the partial correlations extracted from an LKJ matrix is the product of

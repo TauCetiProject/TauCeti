@@ -27,7 +27,7 @@ with `ρ` the `3`-cycle `(0 1 2)` and `s` the transposition `(0 1)`:
 * `p = 2`: over every field `k` of characteristic `2` the simple modules are the trivial line and
   the two-dimensional standard representation
   (`Representation.IsIrreducible.nonempty_equiv_trivial_or_standard_perm_fin_three`), which are not
-  isomorphic (`TauCeti.not_nonempty_equiv_trivial_standardRepresentation`), against the two
+  isomorphic (`TauCeti.nonempty_equiv_trivial_standardRepresentation_iff`), against the two
   `2`-regular classes, of `1` and `ρ`. Over a field of characteristic `2` with a primitive cube
   root of unity, with `m = 3`, the Brauer table on the classes of `1` and `ρ` is
   `[[1, 1], [2, -1]]` (`brauerTableTwo_eq`), of determinant `-3` (`det_brauerTableTwo`).
@@ -122,9 +122,10 @@ example : (trivial k S₃ k).IsIrreducible ∧ (standardRepresentation k (Fin 3)
   ⟨inferInstance, isIrreducible_standardRepresentation_fin_three
     (CharP.cast_ne_zero_of_ne_of_prime k (by decide : Nat.Prime 3) (by decide : 2 ≠ 3))⟩
 
--- They are not isomorphic, having dimensions `1` and `2`.
-example : ¬ Nonempty ((trivial k S₃ k).Equiv (standardRepresentation k (Fin 3))) :=
-  not_nonempty_equiv_trivial_standardRepresentation (by simp)
+-- Three labels rule out an isomorphism, even in characteristic `2`.
+example {R : Type*} [Semiring R] [Nontrivial R] :
+    ¬ Nonempty ((trivial R S₃ R).Equiv (standardRepresentation R (Fin 3))) :=
+  nonempty_equiv_trivial_standardRepresentation_iff.not.mpr (by simp)
 
 -- `S₃` has two `2`-regular classes, as many as simple modules in characteristic `2`.
 example : Nat.card (pRegularConjClasses 2 S₃) = 2 :=

@@ -17,6 +17,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.LinearAlgebra.Basis.Pi
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.MvPolynomial.Rename
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.LinearAlgebra.Basis.Submodule
@@ -91,6 +92,9 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   one, such as affine linear forms, for the variables occurring in a polynomial of total degree at
   most `m` gives a polynomial of total degree at most `m`, also when the substituted polynomials
   have coefficients in an `R`-algebra.
+* `MvPolynomial.map_killCompl_restrictTotalDegree`: setting the variables outside the range of an
+  injective renaming to zero maps the polynomials of total degree at most `m` onto those of total
+  degree at most `m` in the remaining variables.
 * `Submodule.exists_surjective_linearMap_restrictTotalDegree`: over an infinite field,
   restricting the polynomials of total degree at most `m` to a subspace `W`, in coordinates on
   `W`, is onto the polynomials of total degree at most `m` in `dim W` variables, with kernel the
@@ -598,6 +602,22 @@ theorem aeval_mem_restrictTotalDegree {τ S : Type*} [CommSemiring S] [Algebra R
     aeval f p ∈ restrictTotalDegree τ S m := by
   rw [mem_restrictTotalDegree] at hp ⊢
   exact (totalDegree_aeval_le p hf).trans ((mul_one _).trans_le hp)
+
+/-- Setting the variables outside the range of an injective renaming `f : σ → τ` to zero maps the
+polynomials of total degree at most `m` in the variables `τ` onto those in the variables `σ`. -/
+@[simp]
+theorem map_killCompl_restrictTotalDegree {τ : Type*} {f : σ → τ} (hf : Function.Injective f)
+    (m : ℕ) :
+    (restrictTotalDegree τ R m).map (killCompl hf).toLinearMap = restrictTotalDegree σ R m := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun p hp ↦ ?_) fun p hp ↦ ?_
+  · rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, aeval_unique (killCompl hf)]
+    refine aeval_mem_restrictTotalDegree p (fun i _ ↦ ?_) hp
+    by_cases hi : i ∈ Set.range f
+    · obtain ⟨j, rfl⟩ := hi
+      simp
+    · simp [killCompl_X_of_notMem_range hf hi]
+  · exact ⟨rename f p, (mem_restrictTotalDegree _ _ _).2 ((totalDegree_rename_le _ _).trans
+      ((mem_restrictTotalDegree _ _ _).1 hp)), killCompl_rename_app hf p⟩
 
 /-- Setting the variable `none` to `1` and keeping the variables `some j` does not raise the total
 degree. -/

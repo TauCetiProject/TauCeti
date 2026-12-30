@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Probability.IdentDistribIndep
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.ProductMeasure.Prod
 
@@ -42,9 +43,11 @@ For a finite product of σ-finite measures with null singletons, almost every sa
 distinct coordinates (`TauCeti.Probability.ae_injective_pi`).
 A product law pushed forward coordinatewise by measurable maps gives the product of the
 pushed-forward marginal laws, and independent random variables with a common law keep their joint
-law when they are reindexed along an injective map. For values in a countable space, an event about
-finitely many independent variables keeps its probability under a reindexing that is injective on
-their indices and preserves their laws (`ProbabilityTheory.iIndepFun.measure_setOf_comp_eq`).
+law when they are reindexed along an injective map; in particular every shift
+`X m, X (m + 1), …` of an i.i.d. sequence has the product law of the common law
+(`ProbabilityTheory.iIndepFun.map_shift_eq_infinitePi`). For values in a countable space, an event
+about finitely many independent variables keeps its probability under a reindexing that is injective
+on their indices and preserves their laws (`ProbabilityTheory.iIndepFun.measure_setOf_comp_eq`).
 
 On the product of a probability space with an infinite product of probability measures, the first
 factor and the coordinates of the second factor are independent
@@ -107,6 +110,19 @@ theorem iIndepFun.map_fun_comp_eq_map_fun {Ω ι β : Type*} [MeasurableSpace Ω
   rw [((h.precomp hg).hasLaw_infinitePi (fun i => hlaw (g i))
       ((measurable_pi_iff.mpr fun i => measurable_pi_apply (g i)).comp_aemeasurable hX)).map_eq,
     (h.hasLaw_infinitePi hlaw hX).map_eq]
+
+/-- The independent, identically distributed variables `X m, X (m + 1), …` of a shifted i.i.d.
+sequence have the product law of countably many copies of the common law. -/
+theorem iIndepFun.map_shift_eq_infinitePi {Ω β : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    {P : Measure Ω} {X : ℕ → Ω → β} (h : iIndepFun X P)
+    (hid : ∀ n, IdentDistrib (X n) (X 0) P P) (m : ℕ) :
+    P.map (fun ω k ↦ X (m + k) ω) = Measure.infinitePi (fun _ : ℕ ↦ P.map (X 0)) := by
+  have := h.isProbabilityMeasure
+  rw [(iIndepFun_iff_map_fun_eq_infinitePi_map₀' fun k ↦ (hid (m + k)).aemeasurable_fst).mp
+    (h.precomp (add_right_injective m))]
+  congr 1
+  funext k
+  exact (hid (m + k)).map_eq
 
 /-- For independent variables `X i` with values in a countable space, an event about the variables
 with index in a finite set `Δ` keeps its probability when the family is reindexed along a map `g`
@@ -321,11 +337,12 @@ theorem ae_eval_ne_eval_infinitePi {ι β : Type*} [MeasurableSpace β] [Measura
 theorem ae_injective_infinitePi {ι β : Type*} [Countable ι] [MeasurableSpace β] [MeasurableEq β]
     (P : ι → Measure β) [∀ i, IsProbabilityMeasure (P i)] [∀ i, NullSingletonClass (P i)] :
     ∀ᵐ x ∂Measure.infinitePi P, Function.Injective x := by
-  simp only [Function.injective_iff_pairwise_ne, Pairwise]
-  refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ ?_
-  by_cases hij : i = j
-  · exact Filter.Eventually.of_forall fun _ h ↦ (h hij).elim
-  · exact (ae_eval_ne_eval_infinitePi P hij).mono fun _ h _ ↦ h
+  have (i : ι) : NullSingletonClass ((Measure.infinitePi P).map fun x ↦ x i) := by
+    rw [Measure.infinitePi_map_eval]
+    infer_instance
+  exact ae_injective_of_pairwise_indepFun
+    (fun _ _ hij ↦ (iIndepFun_eval_infinitePi P).indepFun hij)
+    fun i ↦ (measurable_pi_apply i).aemeasurable
 
 /-- A finite product sample of σ-finite measures with null singletons has pairwise distinct
 coordinates almost everywhere. Each factor is equivalent to a probability measure with null

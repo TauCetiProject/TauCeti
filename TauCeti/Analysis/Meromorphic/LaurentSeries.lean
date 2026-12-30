@@ -8,10 +8,15 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Meromorphic.OrderFiltration
+public import TauCeti.Analysis.Meromorphic.Polynomial
 public import TauCeti.Analysis.Meromorphic.PrincipalPart
+import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.RingTheory.HahnSeries.Valuation
 import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.Multiplication
+import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # The Laurent expansion of a meromorphic germ
@@ -38,6 +43,8 @@ nonnegative coefficients are the Taylor coefficients of the regular part.
   `(z - a)⁻ᴺ h z` with `h` analytic at `a`.
 * `TauCeti.meromorphicGerms.orderTop_laurentSeries`: the Laurent order equals the germ order,
   with both equal to `⊤` for the zero germ.
+* `TauCeti.meromorphicGerms.order_nonneg_of_isRoot`: a meromorphic germ integral over the germs of
+  analytic functions is the germ of an analytic function.
 * `TauCeti.meromorphicGerms.coeff_laurentSeries_mul_eq_sum`: each coefficient of a product is a
   finite convolution over the interval determined by lower bounds on the germ orders.
 * `TauCeti.meromorphicGerms.coeff_principalPart_mul`: the negative coefficients of a product
@@ -46,6 +53,7 @@ nonnegative coefficients are the Taylor coefficients of the regular part.
   Laurent expansion.
 * `TauCeti.meromorphicGerms.laurentSeries_not_surjective`: not every formal Laurent series is the
   expansion of a meromorphic germ.
+* `TauCeti.meromorphicGerms.laurentSeries_ofPolynomial_zero`: the expansion at `0` of a polynomial.
 * `TauCeti.meromorphicGerms.laurentSeries_evalInvSub`: the expansion of a polynomial in
   `(z - a)⁻¹`.
 * `TauCeti.meromorphicGerms.coeff_laurentSeries_neg`: the negative coefficients are those of the
@@ -208,6 +216,15 @@ theorem laurentSeries_mk_of_analyticAt {f : 𝕜 → 𝕜} (hf : AnalyticAt 𝕜
     laurentSeries a (mk f hf.meromorphicAt) = ofPowerSeries ℤ 𝕜 (taylorSeries f a) := by
   rw [laurentSeries_eq hf (N := 0) (by simp), Nat.cast_zero, neg_zero, single_zero_one, one_mul]
 
+/-- The Laurent expansion at `0` of the germ of a polynomial is the polynomial itself, with its
+coefficients mapped to `𝕜`. -/
+@[simp]
+theorem laurentSeries_ofPolynomial_zero {k : Type*} [CommSemiring k] [Algebra k 𝕜] (P : k[X]) :
+    laurentSeries (0 : 𝕜) (ofPolynomial k 0 P) =
+      ofPowerSeries ℤ 𝕜 ((P : PowerSeries k).map (algebraMap k 𝕜)) := by
+  rw [ofPolynomial_eq_mk, laurentSeries_mk_of_analyticAt (analyticAt_id.aeval_polynomial P)]
+  exact congrArg _ (taylorSeries_aeval_zero P)
+
 /-- Taking a Laurent coefficient commutes with multiplication by a constant scalar. -/
 @[simp]
 theorem coeff_laurentSeries_smul (c : 𝕜) (x : meromorphicGerms 𝕜 a) (m : ℤ) :
@@ -324,6 +341,17 @@ theorem orderTop_laurentSeries (φ : meromorphicGerms 𝕜 a) :
         PowerSeries.isUnit_iff_constantCoeff.mpr (by simpa using hua)
     rw [laurentSeries_eq_zpow hu (hfu.mono fun z hz ↦ by simpa only [smul_eq_mul] using hz)]
     simp [orderTop_mul, orderTop_single, hu₀]
+
+/-- A root in the field of meromorphic germs of a monic polynomial whose coefficients have
+nonnegative order has nonnegative order. -/
+theorem order_nonneg_of_isRoot {p : (meromorphicGerms 𝕜 a)[X]} (hp : p.Monic)
+    (hcoeff : ∀ i, 0 ≤ order (p.coeff i)) {φ : meromorphicGerms 𝕜 a} (hφ : p.IsRoot φ) :
+    0 ≤ order φ := by
+  let v := (HahnSeries.addVal ℤ 𝕜).comap (laurentSeries a).toRingHom
+  have hv (ψ : meromorphicGerms 𝕜 a) : v.toValuation ψ ≤ 1 ↔ 0 ≤ order ψ := by
+    rw [← Valuation.mem_integer_iff, AddValuation.mem_integer_toValuation_iff]
+    simp [v, HahnSeries.addVal_apply]
+  exact (hv φ).mp (v.toValuation.le_one_of_root_monic hp (fun i _ ↦ (hv _).mpr (hcoeff i)) hφ)
 
 /-- Order at least `b` means that every earlier Laurent coefficient vanishes. -/
 theorem mem_orderGE_iff_coeff (a : 𝕜) (b : ℤ) (x : meromorphicGerms 𝕜 a) :

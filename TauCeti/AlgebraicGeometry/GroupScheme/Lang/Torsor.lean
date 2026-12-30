@@ -5,36 +5,39 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Surjective
+public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
+import TauCeti.AlgebraicGeometry.Frobenius.FieldPoints
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
 # Torsors over a finite field
 
-Let `G` be a group scheme over a finite field `k` with `q` elements, `F` the `q`-power Frobenius
-and `X` a `G`-torsor. A point `x` of `X` over a nonempty `k`-scheme `T` differs from its
-Frobenius transform by a point `c` of `G`, `F(x) = c • x`. The point `g • x` is fixed by Frobenius
-exactly when `F(g) * c = g`, and a Frobenius-fixed point comes from a rational point. So `X` has a
-rational point if and only if this equation has a solution `g` over `T`
+Let `G` be a group scheme over a finite field `k` with `q` elements, `F` the `q`-power Frobenius and
+`X` a pseudo-torsor under `G`: the morphism `(g, x) ↦ (g • x, x)` is an isomorphism
+`G × X ≅ X × X`. A point `x` of `X` over a nonempty `k`-scheme `T` differs from its Frobenius
+transform by a point `c` of `G`, `F(x) = c • x`. The point `g • x` is fixed by Frobenius exactly
+when `F(g) * c = g`, and a Frobenius-fixed point comes from a rational point. So `X` has a rational
+point if and only if this equation has a solution `g` over `T`
 (`TauCeti.GroupScheme.nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq`).
 
-For commutative `G` the equation says `F(g) / g = c⁻¹`, so it is solved over an algebraic closure
-of `k` by the surjectivity of the Lang map `g ↦ F(g) / g`, for `G` connected and locally of finite
-presentation. Hence every torsor under such a `G` has a rational point
-(`TauCeti.GroupScheme.nonempty_rationalPoint_of_isTorsor`). For `G` affine this says that there is
-a single class of torsors under the sheaf of points of `G`
+The equation says `g⁻¹ * F(g) = c⁻¹`. If `G` is connected and locally of finite presentation, Lang's
+theorem solves it over an algebraic closure of `k`, whether or not `G` is commutative. Hence every
+torsor under such a `G`, for a topology coarser than the fpqc topology, has a rational point
+(`TauCeti.GroupScheme.nonempty_rationalPoint_of_isTorsor`). For `G` affine and the fppf topology
+this says that there is a single class of torsors under the sheaf of points of `G`
 (`TauCeti.GroupScheme.subsingleton_nonabelianH1_of_finite`).
 
 ## Main results
 
 * `TauCeti.GroupScheme.nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq`: the
-  Frobenius criterion for a torsor under an arbitrary group scheme to have a rational point.
-* `TauCeti.GroupScheme.nonempty_rationalPoint_of_isTorsor`: torsors under a connected commutative
-  group scheme locally of finite presentation over a finite field have a rational point.
-* `TauCeti.GroupScheme.subsingleton_nonabelianH1_of_finite`: for `G` affine as well, all torsors
-  under the sheaf of points of `G` are trivial.
+  Frobenius criterion for a pseudo-torsor under an arbitrary group scheme to have a rational point.
+* `TauCeti.GroupScheme.nonempty_rationalPoint_of_isTorsor`: torsors under a connected group
+  scheme locally of finite presentation over a finite field have a rational point, for every
+  topology coarser than the fpqc topology.
+* `TauCeti.GroupScheme.subsingleton_nonabelianH1_of_finite`: for `G` affine as well, all fppf
+  torsors under the sheaf of points of `G` are trivial.
 
 ## References
 
@@ -55,13 +58,14 @@ variable (k : Type u) [Field k] {p : ℕ} [Fact p.Prime] [CharP k p] (a : ℕ)
   (ha : Nat.card k = p ^ a) {G : Grp (Over (Spec (.of k)))} {X : Over (Spec (.of k))}
   [ModObj G.X X]
 
-/-- **The Frobenius criterion for rational points of a torsor.** Let `X` be a torsor under a group
-scheme `G` over the finite field `k`, `x` a point of `X` over a nonempty `k`-scheme `T`, and `c` the
-point of `G` with `F(x) = c • x`. Then `X` has a rational point if and only if `F(g) * c = g` for
-some point `g` of `G` over `T`. -/
+/-- **The Frobenius criterion for rational points of a pseudo-torsor.** Let `G` be a group scheme
+over the finite field `k` and `X` a `k`-scheme with an action of `G` for which
+`(g, x) ↦ (g • x, x)` is an isomorphism, for example a `G`-torsor for any topology. Let `x` be a
+point of `X` over a nonempty `k`-scheme `T`, and `c` a point of `G` over `T` with `F(x) = c • x`.
+Then `X` has a rational point if and only if `F(g) * c = g` for some point `g` of `G` over `T`. -/
 theorem nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq
-    (h : (Scheme.fppfTopology.over (Spec (.of k))).IsTorsor G X) {T : Over (Spec (.of k))}
-    [Nonempty T.left] (x : T ⟶ X) (c : T ⟶ G.X)
+    [IsIso (ModObj.leftSMul G.X X)] {T : Over (Spec (.of k))} [Nonempty T.left] (x : T ⟶ X)
+    (c : T ⟶ G.X)
     (hc : qPowerFrobeniusOver k a ha _ ≫ x = c • x) :
     Nonempty (𝟙_ (Over (Spec (.of k))) ⟶ X) ↔
       ∃ g : T ⟶ G.X, (qPowerFrobeniusOver k a ha _ ≫ g) * c = g := by
@@ -71,9 +75,8 @@ theorem nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq
     rw [ModObj.comp_smul, hc, mul_smul]
   constructor
   · rintro ⟨y⟩
-    obtain ⟨g, hg, -⟩ := h.existsUnique_smul_eq x (toUnit _ ≫ y)
-    refine ⟨g, (h.existsUnique_smul_eq x (toUnit _ ≫ y)).unique ?_ hg⟩
-    rw [← key, hg, ← Category.assoc, comp_toUnit]
+    refine ⟨lift x (toUnit _ ≫ y) ≫ ModObj.diff G.X X, (ModObj.eq_lift_diff_iff G.X x _ _).2 ?_⟩
+    rw [← key, ModObj.lift_diff_smul, ← Category.assoc, comp_toUnit]
   · rintro ⟨g, hg⟩
     -- Restrict the fixed point `g • x` to the residue field of a point of `T`.
     obtain ⟨t⟩ := ‹Nonempty T.left›
@@ -86,11 +89,13 @@ theorem nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq
     exact ⟨y⟩
 
 omit [Fact p.Prime] [CharP k p] in
-/-- **Lang's theorem for torsors.** Every torsor under a connected commutative group scheme `G`
-locally of finite presentation over a finite field has a rational point. -/
-theorem nonempty_rationalPoint_of_isTorsor [Finite k] [IsCommMonObj G.X]
+/-- **Lang's theorem for torsors.** Every torsor under a connected group scheme `G` locally of
+finite presentation over a finite field, for a topology coarser than the fpqc topology, has a
+rational point. -/
+theorem nonempty_rationalPoint_of_isTorsor [Finite k]
     [LocallyOfFinitePresentation G.X.hom] [ConnectedSpace G.X.left]
-    (h : (Scheme.fppfTopology.over (Spec (.of k))).IsTorsor G X) :
+    {J : GrothendieckTopology Scheme.{u}} (hJ : J ≤ Scheme.fpqcTopology)
+    (h : (J.over (Spec (.of k))).IsTorsor G X) :
     Nonempty (𝟙_ (Over (Spec (.of k))) ⟶ X) := by
   obtain ⟨p, _⟩ := CharP.exists k
   have : Fact p.Prime := ⟨CharP.char_is_prime k p⟩
@@ -101,39 +106,29 @@ theorem nonempty_rationalPoint_of_isTorsor [Finite k] [IsCommMonObj G.X]
   let Ω := AlgebraicClosure k
   let T := Over.mk (Spec.algebraMap k Ω)
   have : Nonempty T.left := inferInstanceAs (Nonempty (Spec (.of Ω)))
-  have := surjective_of_isTorsor h
-  have := locallyOfFinitePresentation_of_isTorsor h
+  have := surjective_of_isTorsor hJ h
+  have := locallyOfFinitePresentation_of_isTorsor hJ h
   obtain ⟨x₀, hx₀⟩ := (X.hom.exists_comp_eq_iff_mem_range T.hom).2 (X.hom.surjective _)
   let x : T ⟶ X := Over.homMk x₀ hx₀
   obtain ⟨c, hc, -⟩ := h.existsUnique_smul_eq x (qPowerFrobeniusOver k a ha T ≫ x)
-  -- By Lang's theorem `c⁻¹ = F(g) / g` for a point `g` of `G`.
-  let G' : CommGrp (Over (Spec (.of k))) := ⟨G.X⟩
-  have : LocallyOfFinitePresentation G'.X.hom := ‹LocallyOfFinitePresentation G.X.hom›
-  have : GeometricallyConnected G'.X.hom := geometricallyConnected_of_section (Over.w η[G.X])
-  let L := (langMap k a ha G').hom.hom.hom
-  have := surjective_langMap k a ha G'
-  have : LocallyOfFiniteType (L.left ≫ G.X.hom) := by
-    rw [Over.w L]
-    infer_instance
-  have := locallyOfFiniteType_of_comp L.left G.X.hom
-  obtain ⟨g₀, hg₀⟩ := (L.left.exists_comp_eq_iff_mem_range (c⁻¹).left).2 (L.left.surjective _)
-  let g : T ⟶ G.X := Over.homMk g₀ (by rw [← Over.w L, reassoc_of% hg₀, Over.w])
-  have hg : (qPowerFrobeniusOver k a ha T ≫ g) / g = c⁻¹ :=
-    (comp_langMap_hom_hom_hom k a ha (G := G') g).symm.trans (Over.OverMorphism.ext hg₀)
-  refine (nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq k a ha h x c
+  -- By Lang's theorem `c⁻¹ = g⁻¹ * F(g)` for a point `g` of `G`.
+  have : GeometricallyConnected G.X.hom := geometricallyConnected_of_section (Over.w η[G.X])
+  obtain ⟨g, hg⟩ := exists_inv_mul_qPowerFrobeniusOver_comp_eq k a ha G (𝟙 G) Ω c⁻¹
+  have := h.isIso_leftSMul
+  refine (nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq k a ha x c
     hc.symm).2 ⟨g, ?_⟩
-  rw [div_eq_iff_eq_mul.1 hg, inv_mul_cancel_comm]
+  rw [Grp.id_hom_hom, Category.comp_id] at hg
+  exact (congrArg (· * c) (inv_mul_eq_iff_eq_mul.1 hg)).trans (inv_mul_cancel_right g c)
 
 omit [Fact p.Prime] [CharP k p] in
-/-- Over a finite field, all torsors under the sheaf of points of a connected commutative affine
-group scheme `G` locally of finite presentation are trivial: `H¹(k, G) = 1` for the fppf
-topology. -/
-theorem subsingleton_nonabelianH1_of_finite [Finite k] [IsCommMonObj G.X] [IsAffineHom G.X.hom]
+/-- Over a finite field, all torsors under the sheaf of points of a connected affine group scheme
+`G` locally of finite presentation are trivial: `H¹(k, G) = 1` for the fppf topology. -/
+theorem subsingleton_nonabelianH1_of_finite [Finite k] [IsAffineHom G.X.hom]
     [LocallyOfFinitePresentation G.X.hom] [ConnectedSpace G.X.left] :
     Subsingleton (Sheaf.NonabelianH1
       ((Scheme.fppfTopology.over (Spec (.of k))).uliftYonedaGrp.{w}.obj G)) :=
   subsingleton_nonabelianH1_iff.2 fun _ _ h ↦
-    let ⟨x⟩ := nonempty_rationalPoint_of_isTorsor k h
+    let ⟨x⟩ := nonempty_rationalPoint_of_isTorsor k Scheme.fppfTopology_le_fpqcTopology h
     ⟨x.left, Over.w x⟩
 
 end TauCeti.GroupScheme

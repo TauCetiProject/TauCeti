@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.Basic.ENNReal.Real
 import Mathlib.Basic.ENNReal.Inv
+import Mathlib.Basic.NNReal.Basic
 
 /-!
 # Suprema and infima in `ℝ≥0∞`
@@ -23,6 +24,15 @@ family (`ENNReal.exists_iSup_eq_ofReal`).
 A scale-invariant quantity is often the supremum or the infimum of the radii `r > 0` satisfying a
 condition. If the condition on `r` is another condition on `c * r`, then the two extrema differ by
 the factor `c⁻¹` (`ENNReal.iSup_ofReal_eq_ofReal_inv_mul`, `ENNReal.iInf_ofReal_eq_ofReal_inv_mul`).
+
+An optimal constant is often the infimum of the constants `B` satisfying estimates `u ≤ B * v`. A
+finite infimum satisfies the same estimates when the quantities `v` are finite, so the optimal
+constant is attained (`ENNReal.le_mul_of_iInf_le`).
+
+A random time with values in `ℝ≥0∞` can be a stopping time, whose finite value is read by
+`WithTop.untopA`. For a finite value this is `ENNReal.toNNReal` (`ENNReal.untopA_eq_toNNReal`).
+
+The positive real numbers are the points of the interval `(0, ∞)` (`ENNReal.image_ofReal_Ioi_zero`).
 
 ## References
 
@@ -100,5 +110,28 @@ theorem iInf_ofReal_eq_ofReal_inv_mul {P Q : ℝ → Prop} {c : ℝ} (hc : 0 < c
   refine (Equiv.mulLeft₀ c hc.ne').iInf_congr fun r ↦
     iInf_congr_Prop (mul_pos_iff_of_pos_left hc) fun hr ↦ iInf_congr_Prop (h r hr).symm fun _ ↦ ?_
   simp [hc.ne']
+
+/-- **Attainment of an optimal constant.** If `u ≤ f i * v` for every member of a family of
+constants `f i`, and `v` is finite, then `u ≤ a * v` for every finite `a` that is at least the
+infimum of the family. In particular a finite infimum of such constants is again such a
+constant. -/
+theorem le_mul_of_iInf_le {ι : Sort*} {f : ι → ℝ≥0∞} {a u v : ℝ≥0∞} (h : ⨅ i, f i ≤ a)
+    (ha : a ≠ ∞) (hv : v ≠ ∞) (hf : ∀ i, u ≤ f i * v) : u ≤ a * v := by
+  have : Nonempty ι := (iInf_lt_iff.1 (h.trans_lt ha.lt_top)).nonempty
+  calc u ≤ ⨅ i, f i * v := le_iInf hf
+    _ = (⨅ i, f i) * v := (iInf_mul fun hv' ↦ absurd hv' hv).symm
+    _ ≤ a * v := by gcongr
+
+/-- The finite value of `x ≠ ∞`, read in `WithTop ℝ≥0`, is `x.toNNReal`. At `∞` the left side is an
+arbitrary element of `ℝ≥0`. -/
+theorem untopA_eq_toNNReal {x : ℝ≥0∞} (hx : x ≠ ∞) : WithTop.untopA x = x.toNNReal := by
+  lift x to NNReal using hx
+  -- The coercion to `ℝ≥0∞` is by definition the one to `WithTop ℝ≥0`.
+  exact (WithTop.untopD_coe _ x).trans (ENNReal.toNNReal_coe x).symm
+
+/-- The positive real numbers in `[0, ∞]` are the points of the interval `(0, ∞)`. -/
+theorem image_ofReal_Ioi_zero : ENNReal.ofReal '' Set.Ioi 0 = Set.Ioo 0 ∞ := by
+  rw [← NNReal.coe_zero, ← NNReal.image_coe_Ioi, Set.image_image]
+  simp only [ofReal_coe_nnreal, image_coe_Ioi, coe_zero]
 
 end ENNReal

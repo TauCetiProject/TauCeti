@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Module.LinearMap.Basic
 public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
 public import Mathlib.Algebra.Order.Sub.Unbundled.Basic
 public import Mathlib.Data.Finset.Max
+public import TauCeti.Order.LeftStep
+import Mathlib.Tactic.Abel
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Spacings of a finite set
@@ -20,6 +24,12 @@ giving a total length of zero.
 More generally, for positive levels in a linearly ordered additive monoid with
 `ExistsAddOfLE`, the widths can be chosen to recover every level by partial sums
 (`Finset.exists_pos_sum_ite_le_eq`).
+
+In an additive commutative group the increments of any function between the consecutive points of a
+finite set telescope in the same way. `Finset.sum_sub_leftStep` states this for the points strictly
+before a time `t`, followed by `t` itself: this is the partition of `[⊥, t]` cut out by the set.
+Summation by parts along this partition, for a bilinear map, is
+`Finset.sum_map_sub_leftStep_sub_leftStep`.
 -/
 
 public section
@@ -76,5 +86,44 @@ theorem exists_pos_sum_ite_le_eq {R : Type*} [AddCommMonoid R] [LinearOrder R]
       simp [(hmax u hu).le, hne u hu]
     · rw [ite_eq_right (hmax t ht).not_ge, zero_add]
       exact (sum_congr rfl fun u hu ↦ by rw [update_of_ne (hne u hu)]).trans (he t ht)
+
+/-- **Telescoping along a finite set stopped at `t`.** The increments of `f` between each point of
+`s` strictly below `t` and its strict predecessor in `insert ⊥ s`, together with the last increment
+up to `t`, add up to `f t - f ⊥`. -/
+theorem sum_sub_leftStep {ι M : Type*} [LinearOrder ι] [OrderBot ι] [AddCommGroup M]
+    (s : Finset ι) (f : ι → M) (t : ι) :
+    ∑ d ∈ insert t (s.filter (· < t)), (f d - f (s.leftStep d)) = f t - f ⊥ := by
+  induction h : (s.filter (· < t)).card using Nat.strong_induction_on generalizing t with
+  | _ n ih =>
+  rw [sum_insert (by simp)]
+  rcases (s.filter (· < t)).eq_empty_or_nonempty with he | hne
+  · simp [he, leftStep_def]
+  -- The left step `p` at `t` is the largest point of `s` before `t`; split off the last interval.
+  obtain ⟨p, hp, hpt⟩ := exists_mem_eq_sup _ hne id
+  rw [← leftStep_def, id_eq] at hpt
+  obtain ⟨hps, hplt⟩ := mem_filter.1 hp
+  have hfilter : s.filter (· < t) = insert p (s.filter (· < p)) :=
+    filter_lt_eq_insert_of_forall_lt (α := ιᵒᵈ) (S := s) (s := t) (c := p) (t₂ := p) hps hplt
+      (fun x hx hxt ↦ hpt ▸ le_leftStep hx hxt) hplt.le fun _ _ h ↦ h
+  have hcard : (s.filter (· < p)).card < n := by
+    rw [← h, hfilter, card_insert_of_notMem (by simp)]
+    exact Nat.lt_succ_self _
+  rw [hfilter, ih _ hcard p rfl, hpt, sub_add_sub_cancel]
+
+/-- **Summation by parts along a finite set stopped at `t`.** For a bilinear map `C`, the sum of the
+values of `C` at the increments of `u` and `x` along the partition of `[⊥, t]` cut out by `s` is the
+increment of `C (u ·) (x ·)` minus the sums of the values of `C` at the left value of one function
+and the increment of the other one. -/
+theorem sum_map_sub_leftStep_sub_leftStep {ι R M N P : Type*} [LinearOrder ι] [OrderBot ι]
+    [CommSemiring R] [AddCommGroup M] [AddCommGroup N] [AddCommGroup P] [Module R M] [Module R N]
+    [Module R P] (s : Finset ι) (C : M →ₗ[R] N →ₗ[R] P) (u : ι → M) (x : ι → N) (t : ι) :
+    ∑ d ∈ insert t (s.filter (· < t)), C (u d - u (s.leftStep d)) (x d - x (s.leftStep d)) =
+      C (u t) (x t) - C (u ⊥) (x ⊥) -
+        ∑ d ∈ insert t (s.filter (· < t)), C (u (s.leftStep d)) (x d - x (s.leftStep d)) -
+        ∑ d ∈ insert t (s.filter (· < t)), C (u d - u (s.leftStep d)) (x (s.leftStep d)) := by
+  rw [← s.sum_sub_leftStep (fun r ↦ C (u r) (x r)) t, ← sum_sub_distrib, ← sum_sub_distrib]
+  refine sum_congr rfl fun d _ ↦ ?_
+  simp only [map_sub, LinearMap.sub_apply]
+  abel
 
 end Finset

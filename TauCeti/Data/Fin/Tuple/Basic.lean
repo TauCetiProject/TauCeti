@@ -54,7 +54,10 @@ set of the earlier ones.
   prepending.
 * `Fin.tail_tail_comp_swap_zero_one`: exchanging the first two entries leaves
   `Fin.tail (Fin.tail a)` unchanged.
+* `Fin.tail_apply_zero`: the first entry of the tail is the second entry of the tuple.
 * `Fin.tail_snoc`: dropping the first entry commutes with appending a last one.
+* `Fin.snoc_const_succ`: a constant tuple of length `n + 1` with an entry appended is the constant
+  tuple of length `n` with the same entry appended and the constant prepended.
 * `Fin.tail_single_zero`, `Fin.tail_single_succ`: dropping the first entry of `Pi.single i x`
   gives the zero tuple for `i = 0` and `Pi.single j x` for `i = j.succ`.
 * `Fin.snoc_tail_comp_rev`: appending the first entry to the reversed tail reverses the tuple.
@@ -75,6 +78,7 @@ set of the earlier ones.
 * `Fin.comp_append`, `Fin.comp_append_comp_cast`, `Fin.comp_cast_comp_cast`: postcomposing an
   appended (or casted appended) tuple with a function, and collapsing nested `Fin.cast`
   precompositions.
+* `Fin.append_comp_finAddFlip`: exchanging the two blocks of an appended tuple.
 * `Fin.append_apply_cast`: the entries of an appended tuple read through a cast of the index.
 * `Fin.append_comp_finSumFinEquiv`, `Fin.sumElim_comp_finSumFinEquiv_symm`: converting between
   `Fin.append` and `Sum.elim` across `finSumFinEquiv`.
@@ -121,6 +125,8 @@ set of the earlier ones.
   inserting at `i` after deleting entry `i.predAbove j`.
 * `Fin.contractNth_contractNth`: for an associative operation, two contractions of adjacent
   entries commute, up to reindexing.
+* `Set.image_comp_addNat_succ`: on sets of tuples, dropping the first `n + 1` entries is dropping
+  the first entry and then the first `n` of the remaining ones.
 * `Fin.insertNth_one_ne_zero`: inserting the entry `1` gives a nonzero tuple.
 * `Fin.injective_apply_zero_one_two`: a tuple of length three is determined by its entries.
 * `Fin.injective_comp_succAbove_of_eq` and `Fin.range_comp_succAbove_of_eq`: if `b p = b q`,
@@ -132,9 +138,6 @@ set of the earlier ones.
   right to left somewhere or never leaves the right summand once it has entered it.
 * `Fin.existsUnique_isLeft_castSucc_and_isRight_succ`: a tuple in `α ⊕ β` from the left summand to
   the right one that never steps back steps from left to right exactly once.
-* `Fin.comp_succ_succAbove_comp_predAbove`: when adjacent entries at `p.castSucc` and `p.succ`
-  agree, deleting `p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers the
-  tuple.
 * `Fin.insertNth_comp_succAbove_eq_comp_swap`: inserting `f i.castSucc` at `i.succ.succ` and
   deleting `i.castSucc.castSucc` swaps the entries of `f` at `i.castSucc` and `i.succ`.
 * `Fin.ofFn_drop_eq_drop_ofFn`: dropping the first `s` entries of a tuple is `List.drop s` of
@@ -214,10 +217,25 @@ theorem tail_tail_comp_swap_zero_one {n : ℕ} (a : Fin (n + 2) → α) :
   funext fun r => by
     simp [tail, Equiv.swap_apply_of_ne_of_ne (succ_ne_zero _) (succ_succ_ne_one r)]
 
+/-- The first entry of the tail of `a` is the entry of `a` in position `1`. -/
+@[simp]
+theorem tail_apply_zero {n : ℕ} {α : Fin (n + 2) → Sort*} (a : ∀ i, α i) : tail a 0 = a 1 :=
+  rfl
+
 /-- Dropping the first entry of `Fin.snoc a x` is appending `x` to the tail of `a`. -/
 theorem tail_snoc {n : ℕ} (a : Fin (n + 1) → α) (x : α) :
     tail (snoc a x : Fin (n + 2) → α) = snoc (tail a) x := by
   conv_lhs => rw [← cons_self_tail a, ← cons_snoc_eq_snoc_cons, tail_cons]
+
+/-- The tuple `a, …, a, b` with `n + 1` entries `a` is `a` followed by the tuple `a, …, a, b` with
+`n` entries `a`. -/
+theorem snoc_const_succ (a b : α) (n : ℕ) :
+    (snoc (fun _ : Fin (n + 1) => a) b : Fin (n + 2) → α) =
+      cons a (snoc (fun _ : Fin n => a) b) := by
+  rw [cons_snoc_eq_snoc_cons]
+  congr 1
+  funext i
+  exact cases rfl (fun _ => rfl) i
 
 /-- Dropping the first entry of `Pi.single 0 x` leaves the zero tuple. -/
 @[simp]
@@ -343,6 +361,13 @@ theorem append_apply_cast {n k : ℕ} (u : Fin m → α) (v : Fin n → α) (h :
 theorem comp_cast_comp_cast {k n : ℕ} (u : Fin n → α) (h₁ : k = m) (h₂ : m = n) :
     (u ∘ Fin.cast h₂) ∘ Fin.cast h₁ = u ∘ Fin.cast (h₁.trans h₂) :=
   rfl
+
+/-- Exchanging the two blocks of an appended tuple appends the tuples in the opposite order. -/
+@[simp]
+theorem append_comp_finAddFlip {n : ℕ} (u : Fin m → α) (v : Fin n → α) :
+    Fin.append u v ∘ finAddFlip = Fin.append v u := by
+  ext i
+  refine addCases (fun i ↦ ?_) (fun i ↦ ?_) i <;> simp
 
 /-- Reindexing `Fin.append u v` along `finSumFinEquiv` gives `Sum.elim u v`. -/
 theorem append_comp_finSumFinEquiv {n : ℕ} (u : Fin m → α) (v : Fin n → α) :
@@ -726,6 +751,19 @@ theorem image_cons_le_eq_insert {α : Type*} {n : ℕ} (x : α) (p : Fin m → �
   ext element
   simp [Set.mem_image, Fin.exists_fin_succ, eq_comm, Nat.add_one_le_iff]
 
+/-- Forgetting the first `n + 1` coordinates amounts to forgetting coordinate `0` and then the first
+`n` of the remaining coordinates. -/
+theorem _root_.Set.image_comp_addNat_succ {α : Type*} {n : ℕ} (C : Set (Fin (m + (n + 1)) → α)) :
+    (fun z ↦ z ∘ (addNat · (n + 1))) '' C =
+      (fun z : Fin (m + n) → α ↦ z ∘ (addNat · n)) '' (tail '' C) := by
+  rw [Set.image_image]
+  refine Set.image_congr fun z _ ↦ funext fun i ↦ ?_
+  have hi : i.addNat (n + 1) = (i.addNat n).succ := Fin.ext (by simp [Nat.add_assoc])
+  -- `Fin.tail` is stated for tuples of length `m + n + 1`, which is `m + (n + 1)` by definition.
+  have htail (w : Fin (m + n + 1) → α) (j : Fin (m + n)) : w j.succ = tail w j := by
+    rw [tail_def]
+  exact (congrArg z hi).trans (htail z _)
+
 /-- Inserting the entry `1` into a tuple gives a tuple that does not vanish. -/
 theorem insertNth_one_ne_zero {α : Type*} [Zero α] [One α] [NeZero (1 : α)] {n : ℕ}
     (i : Fin (n + 1)) (z : Fin n → α) : insertNth (α := fun _ ↦ α) i 1 z ≠ 0 :=
@@ -848,17 +886,6 @@ theorem existsUnique_isLeft_castSucc_and_isRight_succ {α β : Type*} {n : ℕ}
     omega
   · have := hmono (castSucc_lt_iff_succ_le.mp (castSucc_lt_castSucc_iff.mpr h))
     omega
-
-/-- When `f` takes equal values at the adjacent indices `p.castSucc` and `p.succ`, deleting
-`p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers `f`. -/
-theorem comp_succ_succAbove_comp_predAbove {α : Type*} {n : ℕ} {f : Fin (n + 1) → α} {p : Fin n}
-    (hf : f p.castSucc = f p.succ) :
-    (f ∘ p.succ.succAbove) ∘ p.predAbove = f := by
-  funext i
-  by_cases hi : i = p.succ
-  · subst hi
-    simp [hf]
-  · simp [Function.comp_apply, Fin.succ_succAbove_predAbove hi]
 
 /-- Inserting `f i.castSucc` at position `i.succ.succ` into a tuple `f : Fin (n + 2) → α` and then
 deleting position `i.castSucc.castSucc` swaps the entries at `i.castSucc` and `i.succ`. -/
