@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.CategoryTheory.Abelian.Images
-import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Restriction.FiniteType
 
 /-!
@@ -41,17 +40,6 @@ instance isQuasicoherent_image {X : Scheme.{u}} {M N : X.Modules} (f : M ⟶ N)
     [M.IsQuasicoherent] [N.IsQuasicoherent] : (image f).IsQuasicoherent :=
   (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso (Abelian.imageIsoImage f)
     (isQuasicoherent_kernel (cokernel.π f))
-
-/-- If the source and image are quasicoherent, the image inclusion on sections over an affine
-open has the same range as the original morphism. -/
-theorem Hom.range_image_ι_app {X : Scheme.{u}} {M N : X.Modules}
-    [M.IsQuasicoherent] (f : M ⟶ N) [(image f).IsQuasicoherent]
-    {V : X.Opens} (hV : IsAffineOpen V) :
-    Set.range ((image.ι f).app V) = Set.range (f.app V) := by
-  have hs := (factorThruImage f).app_surjective_of_epi_of_isAffineOpen V hV
-  have hfac (s : Γ(M, V)) : (image.ι f).app V ((factorThruImage f).app V s) = f.app V s := by
-    rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, image.fac]
-  exact (hs.range_comp ((image.ι f).app V)).symm.trans (congrArg Set.range (funext hfac))
 
 /-- A sheaf of modules which is both a quotient of a quasicoherent sheaf and a subsheaf of a
 quasicoherent sheaf is quasicoherent. -/

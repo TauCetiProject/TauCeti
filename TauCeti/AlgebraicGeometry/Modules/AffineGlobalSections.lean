@@ -237,6 +237,17 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.appₗ_surjective_of_epi_of_
   rw [Scheme.Modules.Hom.coe_appₗ]
   exact f.app_surjective_of_epi_of_isAffineOpen U hU
 
+/-- If the source and image are quasicoherent, the image inclusion on sections over an affine
+open has the same range as the original morphism. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.range_image_ι_app {M N : X.Modules}
+    [M.IsQuasicoherent] (f : M ⟶ N) [(image f).IsQuasicoherent]
+    {V : X.Opens} (hV : IsAffineOpen V) :
+    Set.range ((image.ι f).app V) = Set.range (f.app V) := by
+  have hs := (factorThruImage f).app_surjective_of_epi_of_isAffineOpen V hV
+  have hfac (s : Γ(M, V)) : (image.ι f).app V ((factorThruImage f).app V s) = f.app V s := by
+    rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, image.fac]
+  exact (hs.range_comp ((image.ι f).app V)).symm.trans (congrArg Set.range (funext hfac))
+
 noncomputable section
 
 variable (R : Type u) [CommRing R] (A : CommRingCat.{u}) [Algebra R A]
