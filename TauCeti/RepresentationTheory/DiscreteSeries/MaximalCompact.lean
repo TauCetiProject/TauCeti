@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Matrix.Exponential.Unitary.GroupOf
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Topology.Algebra.Group.FirstCountable
+public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
@@ -153,9 +154,6 @@ theorem isCompact_maxCompact : IsCompact (maxCompact ε : Set (GL ι ℂ)) := by
 
 instance : CompactSpace (maxCompact ε) :=
   isCompact_iff_compactSpace.1 (isCompact_maxCompact ε)
-
-instance : SecondCountableTopology (maxCompact ε) :=
-  TopologicalSpace.Subtype.secondCountableTopology (maxCompact ε : Set (GL ι ℂ))
 
 noncomputable instance : MeasurableSpace (maxCompact ε) := borel _
 
