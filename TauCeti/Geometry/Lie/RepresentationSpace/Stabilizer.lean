@@ -27,8 +27,8 @@ space of the vectors fixed by `Ad ∘ ρ`. So `ρ` is in the regular locus
 (`TauCeti.Lie.mem_homRegularLocus_iff_lieSubalgebraOfSubgroup_centralizer_le`).
 
 If `G` is compact and connected, this means that the residual group `C(ρ) / Z(G)` is finite
-(`TauCeti.Lie.finite_centralizer_quotient_center_iff`). In that case the elements of `G` acting
-trivially on a nonempty regular locus are exactly the central ones
+(`TauCeti.Lie.mem_homRegularLocus_iff_finite_quotient_center_subgroupOf`). In that case the
+elements of `G` acting trivially on a nonempty regular locus are exactly the central ones
 (`TauCeti.Lie.ker_toPermHom_homRegularLocus`): they form a normal subgroup of `G` which is finite
 modulo `Z(G)`, and `G` is connected. The action is that of the conjugation copy `ConjAct G`, which
 has the group law and the charts of `G`. So the group acting faithfully on the regular locus is
@@ -45,8 +45,8 @@ the diagonal matrices of `SO(3)`, a Klein four-group, it is that Klein four-grou
 
 ## Main results
 
-* `TauCeti.Lie.finite_centralizer_quotient_center_iff`: for a compact connected group, `ρ` is in
-  the regular locus exactly when `C(ρ) / Z(G)` is finite.
+* `TauCeti.Lie.mem_homRegularLocus_iff_finite_quotient_center_subgroupOf`: for a compact connected
+  group, `ρ` is in the regular locus exactly when `C(ρ) / Z(G)` is finite.
 * `TauCeti.Lie.isOpenEmbedding_toConjugacyClass_homRegularLocus`: the orbit space of the regular
   locus is open in the space of all conjugacy classes, by the map `SubMulAction.toConjugacyClass`.
 * `TauCeti.Lie.ker_toPermHom_homRegularLocus`: the kernel of the action is the centre.
@@ -110,16 +110,17 @@ theorem mem_homRegularLocus_iff_lieSubalgebraOfSubgroup_centralizer_le [T2Space 
 
 /-- **For a compact connected group the regular locus consists of the `ρ` with finite residual
 group** `C(ρ) / Z(G)`, where `C(ρ)` is the centralizer of the image of `ρ`. -/
-theorem finite_centralizer_quotient_center_iff [CompactSpace G] [PreconnectedSpace G] :
-    Finite (Subgroup.centralizer (range ρ) ⧸
-        (Subgroup.center G).subgroupOf (Subgroup.centralizer (range ρ))) ↔
-      ρ ∈ homRegularLocus I G Γ := by
+theorem mem_homRegularLocus_iff_finite_quotient_center_subgroupOf [CompactSpace G]
+    [PreconnectedSpace G] :
+    ρ ∈ homRegularLocus I G Γ ↔
+      Finite (Subgroup.centralizer (range ρ) ⧸
+        (Subgroup.center G).subgroupOf (Subgroup.centralizer (range ρ))) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   rw [mem_homRegularLocus_iff_lieSubalgebraOfSubgroup_centralizer_le,
     ← lieSubalgebraOfSubgroup_center]
-  exact finite_quotient_subgroupOf_iff_lieSubalgebraOfSubgroup_le Subgroup.isClosed_center
-    (Set.isClosed_centralizer _).isCompact
+  exact (finite_quotient_subgroupOf_iff_lieSubalgebraOfSubgroup_le Subgroup.isClosed_center
+    (Set.isClosed_centralizer _).isCompact).symm
 
 /-! ### The action by conjugation -/
 
@@ -166,7 +167,7 @@ theorem ker_toPermHom_homRegularLocus [CompactSpace G] [PreconnectedSpace G]
   -- The kernel lies in the stabilizer of `ρ`, so it is finite modulo the centre.
   have hle : (toPermHom (ConjAct G) (homRegularLocus I G Γ)).ker ≤ stabilizer (ConjAct G) ρ :=
     fun k hk ↦ mem_ker_toPermHom_iff.1 hk ρ
-  have := (finite_centralizer_quotient_center_iff (I := I)).2 ρ.property
+  have := mem_homRegularLocus_iff_finite_quotient_center_subgroupOf.1 ρ.property
   have := Finite.of_equiv _ (residualEquivStabilizerQuotient ρ).toEquiv
   have : Finite ((toPermHom (ConjAct G) (homRegularLocus I G Γ)).ker ⧸
       (Subgroup.center (ConjAct G)).subgroupOf
@@ -224,7 +225,7 @@ theorem coe_homRegularLocusStabilizerEquiv_mk (ρ : homRegularLocus I G Γ)
 /-- **The effective stabilizers of the regular locus are finite**, for a compact connected group. -/
 theorem finite_stabilizer_quotientKerToPermHom_homRegularLocus (ρ : homRegularLocus I G Γ) :
     Finite (stabilizer (ConjAct G ⧸ (toPermHom (ConjAct G) (homRegularLocus I G Γ)).ker) ρ) :=
-  have := (finite_centralizer_quotient_center_iff (I := I)).2 ρ.property
+  have := mem_homRegularLocus_iff_finite_quotient_center_subgroupOf.1 ρ.property
   .of_equiv _ (homRegularLocusStabilizerEquiv ρ).toEquiv
 
 end TauCeti.Lie
