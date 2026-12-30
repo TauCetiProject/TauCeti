@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Constant terms of spherical functions on `GL_m`
@@ -26,9 +25,9 @@ coefficients of the unnormalized Satake transform of `f`, an element of the grou
 any commutative semiring `A`.
 
 If `R` embeds in `K` and `π` is the image of a non-unit of `R`, then `f` is nonzero on
-`π ^ a N(K)` for only finitely many `a`, since the coset `π ^ a * u * GL_m(R)` determines `a`
-(`HeckeRing.GLn.eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL`). This only uses the right
-invariance of `f`. In particular only finitely many constant terms of `f` are nonzero.
+`π ^ a N(K)` for only finitely many `a`
+(`HeckeRing.GLn.finite_setOf_exists_apply_diagGL_mul_ne_zero`). In particular only finitely many
+constant terms of `f` are nonzero.
 
 ## Main definitions
 
@@ -36,12 +35,8 @@ invariance of `f`. In particular only finitely many constant terms of `f` are no
 
 ## Main results
 
-If `R` embeds in `K` and `π` is the image of a non-unit of `R`:
-
-* `HeckeRing.GLn.finite_setOf_exists_apply_diagGL_mul_ne_zero`: a right invariant function
-  supported on finitely many cosets is nonzero somewhere on `π ^ a N(K)` for only finitely many
-  `a`.
-* `HeckeRing.GLn.finite_support_constantTerm`: only finitely many constant terms are nonzero.
+* `HeckeRing.GLn.finite_support_constantTerm`: if `R` embeds in `K` and `π` is the image of a
+  non-unit of `R`, only finitely many constant terms are nonzero.
 
 The sum defining a constant term is finite by
 `Subgroup.HeckeFunctionAlgebra.finite_support_apply_mul_out`.
@@ -60,11 +55,8 @@ open Matrix TauCeti
 
 namespace HeckeRing.GLn
 
-variable {R K m A : Type*} [CommRing R] [CommRing K] [Algebra R K] [Fintype m] [CommSemiring A]
-
-section LinearOrder
-
-variable [LinearOrder m]
+variable {R K m A : Type*} [CommRing R] [CommRing K] [Algebra R K] [Fintype m]
+  [LinearOrder m] [CommSemiring A]
 
 /-- The constant terms of a spherical function `f` along the upper unitriangular group `N(K)`: the
 value at `a` is the sum of `f (π ^ a * u)` over `u` in `N(K) ⧸ N(R)`, a sum with finitely many
@@ -86,25 +78,6 @@ theorem constantTerm_apply (π : Kˣ) (f : (integralGL R K m).HeckeFunctionAlgeb
       f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * (u.out : GL m K)) :=
   (rfl)
 
-/-- Let `f` be a function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and
-supported on finitely many cosets. For only finitely many exponents `a` is `f` nonzero somewhere on
-`ϖ ^ a N(K)`. Here `R` embeds in `K`, and `ϖ` is a non-unit of `R` which becomes a unit in `K`. -/
-theorem finite_setOf_exists_apply_diagGL_mul_ne_zero [FaithfulSMul R K] {ϖ : R} {π : Kˣ}
-    (hϖ : ¬IsUnit ϖ) (hπ : algebraMap R K ϖ = π) {X : Type*} [Zero X] {f : GL m K → X}
-    (hf : ∀ g, ∀ k ∈ integralGL R K m, f (g * k) = f g)
-    (hf_fin : (Function.support fun q : GL m K ⧸ integralGL R K m ↦ f q.out).Finite) :
-    {a : m → ℤ | ∃ u ∈ upperUnitriangularGroup m K,
-      f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u) ≠ 0}.Finite := by
-  choose! u hu using fun a (ha : a ∈ {a : m → ℤ | ∃ u ∈ upperUnitriangularGroup m K,
-    f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u) ≠ 0}) ↦ ha
-  refine Set.Finite.of_finite_image (f := fun a ↦
-    ((GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u a : GL m K) : GL m K ⧸ integralGL R K m))
-    (hf_fin.subset ?_) fun a ha b hb hab ↦
-      eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ hπ (hu a ha).1 (hu b hb).1
-        (QuotientGroup.eq.1 hab)
-  rintro _ ⟨a, ha, rfl⟩
-  exact (QuotientGroup.apply_out_mk hf _).trans_ne (hu a ha).2
-
 /-- If `R` embeds in `K` and `π` is the image of a non-unit of `R`, then only finitely many constant
 terms of a spherical function are nonzero. -/
 theorem finite_support_constantTerm [FaithfulSMul R K] {ϖ : R} {π : Kˣ} (hϖ : ¬IsUnit ϖ)
@@ -116,21 +89,5 @@ theorem finite_support_constantTerm [FaithfulSMul R K] {ϖ : R} {π : Kˣ} (hϖ 
       rw [Function.mem_support, constantTerm_apply] at ha
       obtain ⟨u, hu⟩ := exists_ne_zero_of_finsum_ne_zero ha
       exact ⟨u.out, u.out.property, hu⟩
-
-end LinearOrder
-
-/-- A function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and supported on
-finitely many cosets is nonzero at `ϖ ^ a` for only finitely many `a`. Here `R` embeds in `K`, and
-`ϖ` is a non-unit of `R` which becomes a unit in `K`. -/
-theorem finite_setOf_apply_diagGL_ne_zero [DecidableEq m] [FaithfulSMul R K] {ϖ : R} {π : Kˣ}
-    (hϖ : ¬IsUnit ϖ) (hπ : algebraMap R K ϖ = π) {X : Type*} [Zero X] {f : GL m K → X}
-    (hf : ∀ g, ∀ k ∈ integralGL R K m, f (g * k) = f g)
-    (hf_fin : (Function.support fun q : GL m K ⧸ integralGL R K m ↦ f q.out).Finite) :
-    {a : m → ℤ | f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) ≠ 0}.Finite := by
-  -- The statement does not depend on an order of `m`, so choose any.
-  let : LinearOrder m := LinearOrder.lift' (Fintype.equivFin m) (Fintype.equivFin m).injective
-  obtain rfl : ‹DecidableEq m› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
-  exact (finite_setOf_exists_apply_diagGL_mul_ne_zero hϖ hπ hf hf_fin).subset fun _ ha ↦
-    ⟨1, one_mem _, by simpa using ha⟩
 
 end HeckeRing.GLn

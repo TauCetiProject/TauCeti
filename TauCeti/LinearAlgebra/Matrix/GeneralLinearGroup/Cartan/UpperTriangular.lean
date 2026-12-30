@@ -32,9 +32,9 @@ suitable minors.
 
 * `Matrix.GeneralLinearGroup.majorizes_cartanExponents_of_isUpperTriangular`: the orders of the
   diagonal entries of an upper triangular matrix are majorized by its Cartan exponents.
-* `Matrix.GeneralLinearGroup.valuation_apply_le_of_isUpperTriangular`: if these orders are the
-  Cartan exponents, in increasing order, then every entry has order at least that of the diagonal
-  entry of its row.
+* `Matrix.GeneralLinearGroup.valuation_apply_le_of_isUpperTriangular`: if the first `i` diagonal
+  entries have the `i` smallest Cartan exponents as orders, in increasing order, then every entry of
+  row `i` (counted from `0`) has order at least the next Cartan exponent.
 * `Matrix.GeneralLinearGroup.majorizes_cartanExponents_diagGL_zpow_mul`: for `u` upper
   unitriangular, the Cartan exponents of `ϖ ^ a * u` majorize `a`.
 * `Matrix.GeneralLinearGroup.cartanExponents_diagGL_zpow_mul_eq_iff`: for `u` upper unitriangular
@@ -58,17 +58,17 @@ variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [Field K] [Algebra R K] [IsFractionRing R K] {n : ℕ}
 
 /-- **Diagonal minors bound the Cartan exponents.** If `g` is upper triangular and its diagonal
-entries have orders `a i`, then the sum of the `#s` smallest Cartan exponents of `g` is at most
-`∑ i ∈ s, a i`, for every set `s` of indices. -/
+entries at the indices `i` of a set `s` have orders `a i`, then the sum of the `#s` smallest Cartan
+exponents of `g` is at most `∑ i ∈ s, a i`. -/
 theorem prefixSum_cartanExponents_le_sum_of_isUpperTriangular {g : GL (Fin n) K}
     (hg : (g : Matrix (Fin n) (Fin n) K).IsUpperTriangular) {a : Fin n → ℤ}
-    (ha : ∀ i, (IsDiscreteValuationRing.maximalIdeal R).valuation K (g i i) =
-      WithZero.exp (-a i)) (s : Finset (Fin n)) :
+    {s : Finset (Fin n)} (ha : ∀ i ∈ s,
+      (IsDiscreteValuationRing.maximalIdeal R).valuation K (g i i) = WithZero.exp (-a i)) :
     prefixSum #s (g.cartanExponents R) ≤ ∑ i ∈ s, a i := by
   have h := (forall_valuation_compound_le_iff (R := R) g (by simpa using s.card_le_univ) _).2
     le_rfl ⟨s, rfl⟩ ⟨s, rfl⟩
-  simpa only [hg.compound_apply_self, map_prod, ha, ← WithZero.exp_sum, sum_neg_distrib,
-    WithZero.exp_le_exp, neg_le_neg_iff] using h
+  simpa only [hg.compound_apply_self, map_prod, prod_congr rfl ha, ← WithZero.exp_sum,
+    sum_neg_distrib, WithZero.exp_le_exp, neg_le_neg_iff] using h
 
 /-- The orders of the diagonal entries of an upper triangular matrix are majorized by its Cartan
 exponents. This is the inequality between the Iwasawa and the Cartan decomposition of the general
@@ -82,21 +82,21 @@ theorem majorizes_cartanExponents_of_isUpperTriangular {g : GL (Fin n) K}
     Fin.card_filter_val_lt.trans (min_eq_right (by simpa using s.card_le_univ)), ?_⟩⟩
   · simpa [Matrix.valuation_det_of_isUpperTriangular _ hg, ha, ← WithZero.exp_sum] using
       valuation_det_eq_exp_neg_sum_cartanExponents (R := R) g
-  · simpa only [prefixSum_def] using prefixSum_cartanExponents_le_sum_of_isUpperTriangular hg ha s
+  · simpa only [prefixSum_def] using
+      prefixSum_cartanExponents_le_sum_of_isUpperTriangular hg fun i _ ↦ ha i
 
-/-- If the diagonal entries of an upper triangular matrix `g` have orders equal to the Cartan
-exponents of `g`, in increasing order, then every entry of the `i`-th row of `g` has order at least
-that of the diagonal entry. -/
+/-- Let `g` be upper triangular. If the diagonal entries of `g` in the rows before the `i`-th have
+orders equal to the Cartan exponents of `g` at the same indices, then every entry of the `i`-th row
+of `g` has order at least the `i`-th Cartan exponent. -/
 theorem valuation_apply_le_of_isUpperTriangular {g : GL (Fin n) K}
-    (hg : (g : Matrix (Fin n) (Fin n) K).IsUpperTriangular)
-    (ha : ∀ i, (IsDiscreteValuationRing.maximalIdeal R).valuation K (g i i) =
-      WithZero.exp (-g.cartanExponents R i)) (i j : Fin n) :
+    (hg : (g : Matrix (Fin n) (Fin n) K).IsUpperTriangular) {i : Fin n}
+    (ha : ∀ k < i, (IsDiscreteValuationRing.maximalIdeal R).valuation K (g k k) =
+      WithZero.exp (-g.cartanExponents R k)) (j : Fin n) :
     (IsDiscreteValuationRing.maximalIdeal R).valuation K (g i j) ≤
       WithZero.exp (-g.cartanExponents R i) := by
-  obtain hji | rfl | hij := lt_trichotomy j i
+  obtain hji | hij := lt_or_ge j i
   · rw [hg hji, map_zero]
     exact zero_le
-  · exact (ha _).le
   -- The rows `0, …, i` and the columns `0, …, i - 1, j` give a triangular minor.
   let c : Fin i ↪o Fin n := Fin.castLEOrderEmb i.isLt.le
   have hc (l : Fin i) : c l < i := l.isLt
@@ -104,7 +104,7 @@ theorem valuation_apply_le_of_isUpperTriangular {g : GL (Fin n) K}
     OrderEmbedding.ofStrictMono (Fin.snoc c i) (Fin.strictMono_snoc c.strictMono hc)
   let f : Fin (i + 1) ↪o Fin n :=
     OrderEmbedding.ofStrictMono (Fin.snoc c j)
-      (Fin.strictMono_snoc c.strictMono fun l ↦ (hc l).trans hij)
+      (Fin.strictMono_snoc c.strictMono fun l ↦ (hc l).trans_le hij)
   have h := (forall_valuation_compound_le_iff (R := R) g i.isLt _).2 le_rfl
     (Set.powersetCard.ofFinEmbEquiv e) (Set.powersetCard.ofFinEmbEquiv f)
   -- The row `i` vanishes in the columns `0, …, i - 1`, so only the corner entry contributes.
@@ -114,7 +114,8 @@ theorem valuation_apply_le_of_isUpperTriangular {g : GL (Fin n) K}
       WithZero.exp (-prefixSum i (g.cartanExponents R)) := by
     rw [Matrix.valuation_det_of_isUpperTriangular _ (hg.submatrix_of_strictMono c.strictMono),
       prefixSum_eq_sum_castLE i.isLt.le]
-    simp [c, ha, ← WithZero.exp_sum]
+    simp only [submatrix_apply, fun l ↦ ha (c l) (hc l)]
+    simp [c, ← WithZero.exp_sum]
   simp only [Matrix.compound_apply, Equiv.symm_apply_apply] at h
   rw [hminor, map_mul, hlead, prefixSum_succ i.isLt, neg_add_rev, WithZero.exp_add] at h
   exact le_of_mul_le_mul_right h (pos_iff_ne_zero.2 WithZero.exp_ne_zero)
@@ -148,8 +149,8 @@ theorem cartanExponents_diagGL_zpow_mul_eq_iff (hϖ : Irreducible ϖ)
       have := valuation_apply_le_of_isUpperTriangular
         (UpperTriangularGroup.mem_iff.1 (mul_mem (diagGL_mem_upperTriangularGroup _)
           (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu)))
-        (fun i ↦ by rw [h, valuation_diagGL_zpow_mul_apply_self hϖ hπ a
-          (UpperUnitriangularGroup.apply_diag ⟨u, hu⟩ i)]) i j
+        (fun k _ ↦ by rw [h, valuation_diagGL_zpow_mul_apply_self hϖ hπ a
+          (UpperUnitriangularGroup.apply_diag ⟨u, hu⟩ k)]) (i := i) j
       rw [h, valuation_diagGL_zpow_mul_apply hϖ hπ] at this
       exact le_of_mul_le_mul_left (this.trans_eq (mul_one _).symm)
         (pos_iff_ne_zero.2 WithZero.exp_ne_zero)

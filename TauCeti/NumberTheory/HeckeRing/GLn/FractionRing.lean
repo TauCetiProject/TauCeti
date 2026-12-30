@@ -16,6 +16,7 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.GroupTheory.Commensurable
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -69,6 +70,10 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL`: if `R` embeds in `K`, then for a
   non-unit `ϖ` of `R` which becomes a unit in `K` and `u` upper unitriangular, the coset
   `ϖ ^ a * u * GL_ι(R)` determines the exponents `a`.
+* `HeckeRing.GLn.finite_setOf_exists_apply_diagGL_mul_ne_zero`,
+  `HeckeRing.GLn.finite_setOf_apply_diagGL_ne_zero`: for such `ϖ`, a right `GL_ι(R)`-invariant
+  function supported on finitely many cosets is nonzero somewhere on `ϖ ^ a N(K)`, for `N(K)` the
+  upper unitriangular group, and in particular at `ϖ ^ a`, for only finitely many `a`.
 * `HeckeRing.GLn.commensurator_integralGL_eq_top`: the commensurator of `GL_ι(R)` in `GL_ι(K)` is
   the whole group.
 * the `IsHeckeTriple` instance for `(⊤, GL_ι(R))`.
@@ -245,6 +250,42 @@ theorem eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL [FaithfulSMul R K] {m : Typ
   have hba := hnonneg (c := a i - b i) (UpperTriangularGroup.diag ⟨g, hgtri⟩ i)⁻¹
     (by rw [map_inv, hdiag, ← _root_.zpow_neg, neg_sub])
   omega
+
+open TauCeti in
+/-- Let `f` be a function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and
+supported on finitely many cosets. For only finitely many exponents `a` is `f` nonzero somewhere on
+`ϖ ^ a N(K)`. Here `R` embeds in `K`, and `ϖ` is a non-unit of `R` which becomes a unit in `K`. -/
+theorem finite_setOf_exists_apply_diagGL_mul_ne_zero [FaithfulSMul R K] {m : Type*}
+    [Fintype m] [LinearOrder m] {ϖ : R} {π : Kˣ}
+    (hϖ : ¬IsUnit ϖ) (hπ : algebraMap R K ϖ = π) {X : Type*} [Zero X] {f : GL m K → X}
+    (hf : ∀ g, ∀ k ∈ integralGL R K m, f (g * k) = f g)
+    (hf_fin : (Function.support fun q : GL m K ⧸ integralGL R K m ↦ f q.out).Finite) :
+    {a : m → ℤ | ∃ u ∈ upperUnitriangularGroup m K,
+      f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u) ≠ 0}.Finite := by
+  choose! u hu using fun a (ha : a ∈ {a : m → ℤ | ∃ u ∈ upperUnitriangularGroup m K,
+    f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u) ≠ 0}) ↦ ha
+  refine Set.Finite.of_finite_image (f := fun a ↦
+    ((GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u a : GL m K) : GL m K ⧸ integralGL R K m))
+    (hf_fin.subset ?_) fun a ha b hb hab ↦
+      eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ hπ (hu a ha).1 (hu b hb).1
+        (QuotientGroup.eq.1 hab)
+  rintro _ ⟨a, ha, rfl⟩
+  exact (QuotientGroup.apply_out_mk hf _).trans_ne (hu a ha).2
+
+/-- A function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and supported on
+finitely many cosets is nonzero at `ϖ ^ a` for only finitely many `a`. Here `R` embeds in `K`, and
+`ϖ` is a non-unit of `R` which becomes a unit in `K`. -/
+theorem finite_setOf_apply_diagGL_ne_zero [FaithfulSMul R K] {m : Type*} [Fintype m]
+    [DecidableEq m] {ϖ : R} {π : Kˣ}
+    (hϖ : ¬IsUnit ϖ) (hπ : algebraMap R K ϖ = π) {X : Type*} [Zero X] {f : GL m K → X}
+    (hf : ∀ g, ∀ k ∈ integralGL R K m, f (g * k) = f g)
+    (hf_fin : (Function.support fun q : GL m K ⧸ integralGL R K m ↦ f q.out).Finite) :
+    {a : m → ℤ | f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) ≠ 0}.Finite := by
+  -- The statement does not depend on an order of `m`, so choose any.
+  let : LinearOrder m := LinearOrder.lift' (Fintype.equivFin m) (Fintype.equivFin m).injective
+  obtain rfl : ‹DecidableEq m› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
+  exact (finite_setOf_exists_apply_diagGL_mul_ne_zero hϖ hπ hf hf_fin).subset fun _ ha ↦
+    ⟨1, one_mem _, by simpa using ha⟩
 
 /-- The determinant of a conjugate `g⁻¹ γ g` of an element `γ` of `GL_ι(R)` by `g ∈ GL_ι(K)` is
 the image of the determinant of `γ`. -/
