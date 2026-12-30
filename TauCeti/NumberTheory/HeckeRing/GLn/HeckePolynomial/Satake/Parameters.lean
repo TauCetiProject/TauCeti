@@ -37,9 +37,9 @@ Hecke eigenvector.
 * `TauCeti.exists_forall_ne_zero_and_eq_pow_mul_esymm_of_last_ne_zero`: over an
   algebraically closed field with a unit square root of the residue cardinality, `T 0 = 1` and
   `T (Fin.last n) ≠ 0` give nonzero normalized Satake parameters unique up to permutation.
-* `TauCeti.det_eq_of_charpoly_pow_smul_eq_glnHeckePolynomial`: a matrix `M` for which
-  `s ^ (n - 1) • M` has the Hecke polynomial at `s ^ 2` as characteristic polynomial has determinant
-  `T (Fin.last n)`.
+* `TauCeti.det_eq_of_charpoly_pow_smul_eq_glnHeckePolynomial`: for a unit `s`, a matrix `M` for
+  which `s ^ (n - 1) • M` has the Hecke polynomial at `s ^ 2` as characteristic polynomial has
+  determinant `T (Fin.last n)`.
 
 ## References
 

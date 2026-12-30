@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
 
 /-!
 # L-homomorphisms between general linear groups
@@ -40,6 +42,15 @@ are the power maps `x ↦ x ^ k`.
 * `TauCeti.Langlands.LHom.generalLinearHom_comp_apply`: the matrix part of a composite.
 * `TauCeti.Langlands.LHom.generalLinearHom_smul_apply`: the matrix part of a conjugate.
 * `TauCeti.Langlands.LHom.det_generalLinearHom_determinantZPow_apply`: `det ^ k` on points.
+* `TauCeti.Langlands.LHom.ofContinuousMonoidHom_comp`,
+  `TauCeti.Langlands.LHom.comp_ofContinuousMonoidHom`,
+  `TauCeti.Langlands.LHom.ofContinuousMonoidHom_comap`,
+  `TauCeti.Langlands.LHom.smul_ofContinuousMonoidHom`: composition, pull-back and conjugation of the
+  L-homomorphism of `r`.
+* `TauCeti.Langlands.LHom.determinantZPow_one_one`,
+  `TauCeti.Langlands.LHom.determinantZPow_comp_determinantZPow`,
+  `TauCeti.Langlands.LHom.determinantZPow_comap`, `TauCeti.Langlands.LHom.smul_determinantZPow`:
+  the identity, composition, pull-back and conjugation for `det ^ k`.
 
 ## References
 
@@ -154,6 +165,51 @@ theorem generalLinearHom_ofContinuousMonoidHom_apply (r : W →ₜ* GL (Fin m) E
     (ofContinuousMonoidHom n r).generalLinearHom x = r x.2 := by
   simp [generalLinearHom, ofContinuousMonoidHom]
 
+/-- An L-homomorphism `φ`, followed by the L-homomorphism of `r`, is the L-homomorphism of `r`. -/
+@[simp]
+theorem ofContinuousMonoidHom_comp (r : W →ₜ* GL (Fin l) E) :
+    (ofContinuousMonoidHom m r).comp φ = ofContinuousMonoidHom n r :=
+  ofCocycle_comp ..
+
+/-- The L-homomorphism of `r`, followed by an L-homomorphism `ψ`, is the L-homomorphism of
+`w ↦ ψ(r(w), w)`. -/
+-- Not a simp lemma: for `ψ = ofContinuousMonoidHom m s` it competes with
+-- `ofContinuousMonoidHom_comp`.
+theorem comp_ofContinuousMonoidHom
+    (ψ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E l))) (r : W →ₜ* GL (Fin m) E) :
+    ψ.comp (ofContinuousMonoidHom n r) =
+      ofContinuousMonoidHom n (ψ.generalLinearHom.comp (r.prod (.id W))) :=
+  LHom.ext (_root_.CommHopfAlgCat.hom_ext (by
+      rw [comp_hom, ofContinuousMonoidHom_hom, ofContinuousMonoidHom_hom,
+        _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+        _root_.CommHopfAlgCat.hom_ofHom, BialgHom.unitBialgHom_comp_counitBialgHom_comp])) <|
+    CrossedCocycle.ext fun w ↦ (pointsMulEquiv l).injective <| by
+      simp [generalLinearHom_apply, -BialgHom.mapDomain_apply]
+
+/-- The pull-back of the L-homomorphism of `r` along `ι : W' → W` is that of `r ∘ ι`. -/
+@[simp]
+theorem ofContinuousMonoidHom_comap {W' : Type*} [Group W'] [TopologicalSpace W']
+    (r : W →ₜ* GL (Fin m) E) (ι : W' →ₜ* W) :
+    -- The trivial action of `W` pulls back to the trivial action of `W'` by definition.
+    (ofContinuousMonoidHom n r).comap ι = ofContinuousMonoidHom n (r.comp ι) :=
+  LHom.ext (by rw [comap_hom, ofContinuousMonoidHom_hom, ofContinuousMonoidHom_hom]) <|
+    CrossedCocycle.ext fun w ↦ (comap_cocycle_apply _ ι w).trans <| by
+      rw [ofContinuousMonoidHom_cocycle_apply, ofContinuousMonoidHom_cocycle_apply,
+        ContinuousMonoidHom.comp_toFun]
+
+/-- **Conjugating the L-homomorphism of `r`** by a point `g` of `GL_m` conjugates `r` by the matrix
+of `g`. -/
+@[simp]
+theorem smul_ofContinuousMonoidHom
+    [SeparatelyContinuousMul (LGroup (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m)) E)]
+    (g : WithConv (GeneralLinear.coordinateHopfAlgebra E m →ₐ[E] E)) (r : W →ₜ* GL (Fin m) E) :
+    g • ofContinuousMonoidHom n r = ofContinuousMonoidHom n
+      ((ContinuousMonoidHom.ofClass (ContinuousAut.conj (pointsMulEquiv m g))).comp r) :=
+  LHom.ext (by rw [smul_hom, ofContinuousMonoidHom_hom, ofContinuousMonoidHom_hom,
+      CommHopfAlgCat.smul_hom_unit_comp_counit]) <|
+    CrossedCocycle.ext fun w ↦ (pointsMulEquiv m).injective <| by simp [smul_cocycle]
+
 /-! ### Powers of the determinant -/
 
 variable (E W) in
@@ -191,5 +247,49 @@ theorem det_generalLinearHom_determinantZPow_apply (k : ℤ) (x : GL (Fin n) E �
     GroupLike.characterValue_zpow, GeneralLinear.characterValue_determinantGroupLike,
     MulEquiv.apply_symm_apply]
   simp
+
+omit [IsTopologicalRing E] in
+/-- The first power of the determinant of `GL₁` is the identity. -/
+@[simp]
+theorem determinantZPow_one_one :
+    determinantZPow E W 1 1 = LHom.id (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E 1)) :=
+  LHom.ext (_root_.CommHopfAlgCat.hom_ext (by
+      rw [determinantZPow_hom, zpow_one, id_hom, _root_.CommHopfAlgCat.hom_ofHom,
+        GeneralLinear.coordinateBialgHomOfGroupLike_determinantGroupLike]
+      ext x
+      simp)) <| by
+    rw [determinantZPow_cocycle, id_cocycle]
+
+/-- **Powers of powers of the determinant**: `det ^ k`, followed by the power map `x ↦ x ^ j` of
+`GL₁`, is `det ^ (k * j)`. -/
+@[simp]
+theorem determinantZPow_comp_determinantZPow (j k : ℤ) :
+    (determinantZPow E W 1 j).comp (determinantZPow E W n k) = determinantZPow E W n (k * j) :=
+  LHom.ext (by
+      rw [comp_hom, determinantZPow_hom, determinantZPow_hom, determinantZPow_hom,
+        ← CommHopfAlgCat.ofHom_comp, GeneralLinear.comp_coordinateBialgHomOfGroupLike, map_zpow,
+        GeneralLinear.mapGroupLike_coordinateBialgHomOfGroupLike, _root_.zpow_mul]) <|
+    CrossedCocycle.ext fun w ↦ by simp [-BialgHom.mapDomain_apply]
+
+omit [IsTopologicalRing E] in
+/-- The pull-back of `det ^ k` along `ι : W' → W` is `det ^ k`. -/
+@[simp]
+theorem determinantZPow_comap {W' : Type*} [Group W'] [TopologicalSpace W'] (k : ℤ)
+    (ι : W' →ₜ* W) :
+    -- The trivial action of `W` pulls back to the trivial action of `W'` by definition.
+    (determinantZPow E W n k).comap ι = determinantZPow E W' n k :=
+  LHom.ext (by rw [comap_hom, determinantZPow_hom, determinantZPow_hom]) <|
+    CrossedCocycle.ext fun w ↦ (comap_cocycle_apply _ ι w).trans <| by
+      rw [determinantZPow_cocycle, determinantZPow_cocycle, CrossedCocycle.one_apply,
+        CrossedCocycle.one_apply]
+
+/-- Conjugation by a point of `GL₁` fixes `det ^ k`. -/
+@[simp]
+theorem smul_determinantZPow
+    [SeparatelyContinuousMul (LGroup (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E 1)) E)]
+    (g : WithConv (GeneralLinear.coordinateHopfAlgebra E 1 →ₐ[E] E)) (k : ℤ) :
+    g • determinantZPow E W n k = determinantZPow E W n k :=
+  LHom.ext (by rw [smul_hom, CommHopfAlgCat.smul_hom_of_isCocomm]) <|
+    CrossedCocycle.ext fun w ↦ by simp [smul_cocycle]
 
 end TauCeti.Langlands.LHom

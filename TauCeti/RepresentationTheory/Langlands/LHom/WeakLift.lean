@@ -54,9 +54,9 @@ two forms above.
 * `TauCeti.Langlands.LHom.IsWeakLift.eventually_isConj`: if there are Frobenius elements at almost
   all places, then two weak lifts have the same Satake parameters up to conjugation at almost all
   places.
-* `TauCeti.Langlands.LHom.isWeakLift_ofContinuousMonoidHom_fin_zero_iff`: weak lifts from the
-  trivial group along `r : W → GL_m(ℂ)` are the representations whose Satake parameter at almost all
-  `v` is the class of `r(Fr_v)`.
+* `TauCeti.Langlands.LHom.isWeakLift_ofContinuousMonoidHom_fin_zero_iff`: weak lifts of a
+  nonzero representation of the trivial group along `r : W → GL_m(ℂ)` are the representations whose
+  Satake parameter at almost all `v` is the class of `r(Fr_v)`.
 * `TauCeti.Langlands.LHom.isWeakLift_determinantZPow_iff`: if `π` has central character `ω` and
   Satake parameters at almost all places, then `ω ^ k` is a weak lift of `π` along `det ^ k`.
 * `TauCeti.Langlands.LHom.isWeakLift_determinantZPow_ofLinearCharacter_iff`: along the power map

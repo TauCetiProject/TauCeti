@@ -283,6 +283,7 @@ theorem point_apply_determinantGroupLike
 
 /-- **The determinant character on points**: its value at a point is the unit-valued determinant of
 the invertible matrix of the point. -/
+@[simp]
 theorem characterValue_determinantGroupLike
     (f : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
     (determinantGroupLike R n).characterValue A f =

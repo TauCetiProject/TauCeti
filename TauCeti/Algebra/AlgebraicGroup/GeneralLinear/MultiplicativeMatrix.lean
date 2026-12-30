@@ -55,7 +55,8 @@ algebra.
 * `TauCeti.GeneralLinear.coordinateBialgHomOfGroupLike`: the coordinate morphism of a group-like
   element, that is, a character as a homomorphism to `GL₁`. It is inverse to taking the image of the
   determinant (`TauCeti.GeneralLinear.mapGroupLike_coordinateBialgHomOfGroupLike` and
-  `TauCeti.GeneralLinear.coordinateBialgHomOfGroupLike_mapGroupLike`).
+  `TauCeti.GeneralLinear.coordinateBialgHomOfGroupLike_mapGroupLike`), and natural in the group
+  (`TauCeti.GeneralLinear.comp_coordinateBialgHomOfGroupLike`).
 
 ## References
 
@@ -228,6 +229,22 @@ theorem coordinateBialgHomOfGroupLike_mapGroupLike (φ : coordinateHopfAlgebra R
   refine coordinateHopfAlgebra_bialgHom_ext R 1 fun i j ↦ ?_
   rw [coordinateBialgHomOfGroupLike_X, val_mapGroupLike_determinantGroupLike, Matrix.det_fin_one,
     Matrix.map_apply, genericMatrix_apply, Subsingleton.elim i 0, Subsingleton.elim j 0]
+
+/-- The morphism of the determinant of `GL₁` is the identity. -/
+@[simp]
+theorem coordinateBialgHomOfGroupLike_determinantGroupLike :
+    coordinateBialgHomOfGroupLike R (determinantGroupLike R 1) = BialgHom.id R _ := by
+  simpa using coordinateBialgHomOfGroupLike_mapGroupLike R (BialgHom.id R _)
+
+/-- **Naturality of the homomorphism to `GL₁` of a character**: restricting the character `g` along
+`f` restricts its homomorphism to `GL₁`. -/
+@[simp]
+theorem comp_coordinateBialgHomOfGroupLike {T : Type*} [CommRing T] [HopfAlgebra R T]
+    (f : S →ₐc[R] T) (g : _root_.GroupLike R S) :
+    f.comp (coordinateBialgHomOfGroupLike R g) =
+      coordinateBialgHomOfGroupLike R (f.mapGroupLike g) := by
+  rw [← coordinateBialgHomOfGroupLike_mapGroupLike R (f.comp _), BialgHom.mapGroupLike_comp,
+    MonoidHom.comp_apply, mapGroupLike_coordinateBialgHomOfGroupLike]
 
 /-- **The homomorphism to `GL₁` of a character on points**: the image of a point `x` is the
 invertible matrix of size one whose determinant is the value of the character at `x`. -/
