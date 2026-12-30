@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.SetFamily.GreedyCover
 public import Mathlib.Data.Fintype.Option
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.Data.Fintype.Fin
-import TauCeti.Data.List.TakeDrop
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
@@ -18,8 +17,8 @@ import TauCeti.NumberTheory.Harmonic.Basic
 For `n` elements, the family contains each singleton and the full universe. The latter costs
 one. The singleton with index `i : Fin n` costs `(n - i)⁻¹`, so the increasing index order
 corresponds to the descending sizes of the denominators. The greedy rule permits that order
-and its total cost is exactly the harmonic number `H_n`. This gives the tightness example
-in the ApproximationGuarantees roadmap, §1.2.
+and its total cost is exactly the harmonic number `H_n`. The full set gives a fractional
+cover of cost one, attaining the harmonic bound.
 -/
 
 public section
@@ -41,6 +40,45 @@ noncomputable def harmonicTightCost (n : ℕ) : Option (Fin n) → ℝ
 /-- Choose the singletons in increasing index order. -/
 def harmonicTightChoices (n : ℕ) : List (Option (Fin n)) :=
   List.ofFn some
+
+/-- The full set in the harmonic tightness family contains every index. -/
+@[simp]
+theorem harmonicTightSets_none (n : ℕ) : harmonicTightSets n none = univ := by
+  simp [harmonicTightSets]
+
+/-- The set indexed by a singleton contains exactly that index. -/
+@[simp]
+theorem harmonicTightSets_some (n : ℕ) (i : Fin n) :
+    harmonicTightSets n (some i) = {i} := by
+  simp [harmonicTightSets]
+
+/-- The cost of the full set is one. -/
+@[simp]
+theorem harmonicTightCost_none (n : ℕ) : harmonicTightCost n none = 1 := by
+  simp [harmonicTightCost]
+
+/-- The singleton cost is the reciprocal of its remaining index count. -/
+@[simp]
+theorem harmonicTightCost_some (n : ℕ) (i : Fin n) :
+    harmonicTightCost n (some i) = ((n - i.val : ℕ) : ℝ)⁻¹ := by
+  simp [harmonicTightCost]
+
+/-- The singleton sequence in increasing index order is `List.ofFn some`. -/
+theorem harmonicTightChoices_def (n : ℕ) :
+    harmonicTightChoices n = List.ofFn (fun i : Fin n ↦ some i) := by
+  unfold harmonicTightChoices
+  rfl
+
+/-- The singleton sequence contains exactly `n` choices. -/
+@[simp]
+theorem length_harmonicTightChoices (n : ℕ) : (harmonicTightChoices n).length = n := by
+  simp [harmonicTightChoices]
+
+/-- The choice at each valid index is the singleton at that index. -/
+@[simp]
+theorem getElem_harmonicTightChoices (n k : ℕ) (hk : k < (harmonicTightChoices n).length) :
+    (harmonicTightChoices n)[k] = some ⟨k, by simpa using hk⟩ := by
+  simp [harmonicTightChoices]
 
 private theorem harmonicTight_mem_take_iff {n k : ℕ} (e : Fin n) :
     some e ∈ (harmonicTightChoices n).take k ↔ e.val < k := by
@@ -115,6 +153,7 @@ theorem isGreedy_harmonicTightChoices (n : ℕ) :
 
 /-- The singleton sequence covers every element in the family, so no further
 greedy choice has positive gain. -/
+@[simp]
 theorem gain_harmonicTightChoices_eq_zero (n : ℕ) (j : Option (Fin n)) :
     gain (harmonicTightSets n) (harmonicTightChoices n) j = 0 := by
   rw [gain_eq_zero_iff]
@@ -122,6 +161,7 @@ theorem gain_harmonicTightChoices_eq_zero (n : ℕ) (j : Option (Fin n)) :
   exact ⟨some e, by simp [harmonicTightChoices, List.mem_ofFn], by simp [harmonicTightSets]⟩
 
 /-- The cost of the greedy singleton sequence is exactly the harmonic number. -/
+@[simp]
 theorem sum_harmonicTightCost (n : ℕ) :
     ((harmonicTightChoices n).map (harmonicTightCost n)).sum = (harmonic n : ℝ) := by
   rw [harmonicTightChoices, List.map_ofFn, List.sum_ofFn,
@@ -145,6 +185,7 @@ theorem isFractionalCover_harmonicTightWhole (n : ℕ) :
   exact ⟨none, by simp, by simp [harmonicTightSets]⟩
 
 /-- The whole-set fractional cover costs one. -/
+@[simp]
 theorem sum_harmonicTightWholeCost (n : ℕ) :
     (∑ i, harmonicTightCost n i * ({none} : Set (Option (Fin n))).indicator 1 i) = 1 := by
   classical
