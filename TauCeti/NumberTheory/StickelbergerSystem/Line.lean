@@ -81,17 +81,16 @@ namespace TauCeti
 
 section Line
 
-variable {K O C G : Type*} [CommSemiring O] [Monoid G] {n : ℕ} (lift : C → G)
-  (χ : G →* Multiplicative (ZMod n))
+variable {K O C G : Type*} [CommSemiring O] (lift : C → G)
 
-/-- At `X = x`, evaluating `g ↦ (1 + X) ^ χ(g)` on a monoid-algebra element `a` gives
-the value on `a` of the scalar function `g ↦ (1 + x) ^ χ(g)`. -/
-theorem eval_evalMonoidAlgebra_one_add_X_pow [CommSemiring K] [Algebra O K] (x : K)
+/-- At `X = x`, evaluating `g ↦ (1 + X) ^ e(g)` for a natural-number exponent function `e` on a
+monoid-algebra element `a` gives the value on `a` of `g ↦ (1 + x) ^ e(g)`. -/
+theorem eval_evalMonoidAlgebra_one_add_X_pow [CommSemiring K] [Algebra O K] (e : G → ℕ) (x : K)
     (a : MonoidAlgebra O C) :
-    (evalMonoidAlgebra lift (fun g ↦ (1 + X : K[X]) ^ (χ g).toAdd.val) a).eval x =
-      evalMonoidAlgebra lift (fun g ↦ (1 + x) ^ (χ g).toAdd.val) a := by
+    (evalMonoidAlgebra lift (fun g ↦ (1 + X : K[X]) ^ e g) a).eval x =
+      evalMonoidAlgebra lift (fun g ↦ (1 + x) ^ e g) a := by
   have hEval := map_evalMonoidAlgebra lift ((leval x).restrictScalars O)
-    (fun g ↦ (1 + X : K[X]) ^ (χ g).toAdd.val) a
+    (fun g ↦ (1 + X : K[X]) ^ e g) a
   simp only [LinearMap.restrictScalars_apply, leval_apply] at hEval
   rw [hEval]
   refine congrArg (evalMonoidAlgebra lift · a) (funext fun g ↦ ?_)
@@ -99,21 +98,22 @@ theorem eval_evalMonoidAlgebra_one_add_X_pow [CommSemiring K] [Algebra O K] (x :
 
 /-- At `X = ζ - 1` with `ζ ^ n = 1`, evaluating `g ↦ (1 + X) ^ χ(g)` on an element `a` of the
 monoid algebra gives the value of the character `g ↦ ζ ^ χ(g)` on `a`. -/
-theorem eval_sub_one_evalMonoidAlgebra_one_add_X_pow [CommRing K] [Algebra O K] [NeZero n] {ζ : K}
-    (hζ : ζ ^ n = 1)
-    (a : MonoidAlgebra O C) :
+theorem eval_sub_one_evalMonoidAlgebra_one_add_X_pow [Monoid G] {n : ℕ}
+    (χ : G →* Multiplicative (ZMod n)) [CommRing K] [Algebra O K] [NeZero n] {ζ : K}
+    (hζ : ζ ^ n = 1) (a : MonoidAlgebra O C) :
     (evalMonoidAlgebra lift (fun g ↦ (1 + X : K[X]) ^ (χ g).toAdd.val) a).eval (ζ - 1) =
       evalMonoidAlgebra lift ((AddChar.zmodChar n hζ).toMonoidHom.comp χ) a := by
-  rw [eval_evalMonoidAlgebra_one_add_X_pow, add_sub_cancel]
+  rw [eval_evalMonoidAlgebra_one_add_X_pow lift (fun g ↦ (χ g).toAdd.val), add_sub_cancel]
   exact congrArg (evalMonoidAlgebra lift · a) (funext fun g ↦ by simp [AddChar.zmodChar_apply])
 
-/-- At `X = 0`, evaluating `g ↦ (1 + X) ^ χ(g)` on `a` gives the value of the trivial
-character on `a`. -/
-theorem eval_zero_evalMonoidAlgebra_one_add_X_pow [CommSemiring K] [Algebra O K]
+/-- At `X = 0`, evaluating `g ↦ (1 + X) ^ e(g)` for a natural-number exponent function `e` on `a`
+gives the value of the trivial character on `a`. -/
+theorem eval_zero_evalMonoidAlgebra_one_add_X_pow [Monoid G] [CommSemiring K] [Algebra O K]
+    (e : G → ℕ)
     (a : MonoidAlgebra O C) :
-    (evalMonoidAlgebra lift (fun g ↦ (1 + X : K[X]) ^ (χ g).toAdd.val) a).eval 0 =
+    (evalMonoidAlgebra lift (fun g ↦ (1 + X : K[X]) ^ e g) a).eval 0 =
       evalMonoidAlgebra lift (1 : G →* K) a := by
-  rw [eval_evalMonoidAlgebra_one_add_X_pow]
+  rw [eval_evalMonoidAlgebra_one_add_X_pow lift e]
   exact congrArg (evalMonoidAlgebra lift · a) (funext fun g ↦ by simp)
 
 end Line
@@ -271,7 +271,8 @@ theorem exists_addValuation_eval_evalMonoidAlgebra_le
     (fun x hx ↦ hmem (hab x hx).1.le) (fun x hx ↦ hmem (hab x hx).2.le)
   -- The constant term of `A` is the value at `Θ_{P₀}` of the trivial character.
   have hA0 : v (A.coeff 0) ≤ β := by
-    rw [coeff_zero_eq_eval_zero, eval_zero_evalMonoidAlgebra_one_add_X_pow]
+    rw [coeff_zero_eq_eval_zero,
+      eval_zero_evalMonoidAlgebra_one_add_X_pow _ (fun g ↦ (χ g).toAdd.val)]
     exact h.addValuation_evalMonoidAlgebra_element_singleton_le v
       (hAux_anti (singleton_subset_iff.2 hP₀) hJ) hMod_one (hφ P₀ hP₀) hO (hϑ g₀) hφM hqM hβ
   have hs : B.natDegree = 2 * exponents.length * #(J.erase P₀) := by
@@ -347,8 +348,9 @@ theorem exists_addValuation_aeval_evalMonoidAlgebra_le
       · simp only [y, Function.update_self]
       · intro w _ hw
         simp only [y, Function.update_of_ne hw, Pi.zero_apply, add_zero, one_pow]
-    rw [funext hProd]
-    simpa only [eval_evalMonoidAlgebra_one_add_X_pow] using hval
+    rw [funext hProd, ← eval_evalMonoidAlgebra_one_add_X_pow (lift J)
+      (fun g ↦ (χ first g).toAdd.val) x]
+    exact hval
 
 end IsStickelbergerSystem
 
