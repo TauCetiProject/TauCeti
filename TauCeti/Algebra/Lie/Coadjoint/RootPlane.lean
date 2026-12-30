@@ -530,8 +530,8 @@ variable {R L : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Lie
 
 /-- Let `t` contain every element commuting with it. Two root pairs `x, y` and `u, w` of `t` with
 the same root, `B`-orthogonal for a positive definite invariant form, satisfy `⁅x, u⁆ = -⁅y, w⁆`
-and `⁅y, u⁆ = ⁅x, w⁆`: the brackets `⁅x, u⁆ + ⁅y, w⁆` and `⁅x, w⁆ - ⁅y, u⁆` commute with `t`, so they lie in `t`, and they are
-orthogonal to `t`. -/
+and `⁅y, u⁆ = ⁅x, w⁆`: the brackets `⁅x, u⁆ + ⁅y, w⁆` and `⁅x, w⁆ - ⁅y, u⁆` commute with `t`, so
+they lie in `t`, and they are orthogonal to `t`. -/
 private theorem lie_eq_neg_lie_and_lie_eq_lie (B : LinearMap.BilinForm R L)
     (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) {t : Submodule R L}
     (ht : ∀ z : L, (∀ H : t, ⁅(H : L), z⁆ = 0) → z ∈ t) {α : Dual R t} {x y : L}
