@@ -41,8 +41,7 @@ coded rationals forms a coded set (`L2.exists_codedSet_isCodedRat`).
   denominator.
 * `TauCeti.SecondOrderArithmetic.L2.IsCodedRat.eq_of_ratEq`: canonical representatives of
   equivalent triples coincide.
-* `TauCeti.SecondOrderArithmetic.L2.isCodedRat_natRep` (with specializations
-  `L2.isCodedRat_zeroRep` and `L2.isCodedRat_oneRep`): the standard codes `((n, 0), 1)` of
+* `TauCeti.SecondOrderArithmetic.L2.isCodedRat_natRep`: the standard codes `((n, 0), 1)` of
   natural numbers (in particular `0` and `1`) are canonical.
 * `TauCeti.SecondOrderArithmetic.L2.existsUnique_isCodedRat_ratEq`: unique canonical coded
   rational for any triple with positive denominator.
@@ -191,44 +190,12 @@ theorem isCodedRat_natRep (n : N) : IsCodedRat (pair (pair n zero) one) := by
       rw [← one_eq]; exact (one_le_iff_ne_zero hB hI).mpr (ne_of_lt hB hI hr'.2).symm)
   have ha_ge : n ≤ a' := by
     rw [← heq]
-    exact _root_.le_trans
-      (by simpa using mul_le_mul_of_nonneg_left hd_ge _root_.zero_le) le_self_add
-  by_cases hbd : b' = zero ∧ d' = one
-  · obtain ⟨rfl, rfl⟩ := hbd
-    simp only [zero_eq, one_eq, _root_.mul_one, _root_.add_zero] at heq
-    exact lt_irrefl hB hI _ (heq ▸ hr'.1 ▸ hlt)
-  · have hp2 : pair n zero + 1 < pair a' b' + d' := by
-      by_cases hb : b' = 0
-      · have hd_gt : (1 : N) < d' :=
-          _root_.lt_of_le_of_ne hd_ge
-            (Ne.symm fun hd => hbd ⟨hb.trans zero_eq.symm, hd.trans one_eq.symm⟩)
-        have hp1 : pair n zero ≤ pair a' b' := by
-          rcases eq_or_lt_of_le ha_ge with rfl | hna
-          · rw [hb, ← zero_eq]
-          · exact _root_.le_of_lt ((lt_iff _ _).mp (pair_lt_pair_of_add_lt_add hB hI
-              ((lt_iff _ _).mpr (by
-                rw [add_eq, add_eq, zero_eq, hb, _root_.add_zero, _root_.add_zero]; exact hna))))
-        exact add_lt_add_of_le_of_lt hp1 hd_gt
-      · have hb_pos : (0 : N) < b' := _root_.lt_of_le_of_ne _root_.zero_le (Ne.symm hb)
-        have hsum : lt (add n zero) (add a' b') :=
-          (lt_iff _ _).mpr (by
-            rw [add_eq, add_eq, zero_eq]; exact add_lt_add_of_le_of_lt ha_ge hb_pos)
-        have hp1 : pair n zero < pair a' b' :=
-          (lt_iff _ _).mp (pair_lt_pair_of_add_lt_add hB hI hsum)
-        exact add_lt_add_of_lt_of_le hp1 hd_ge
-    have hq_gt : lt (pair (pair n zero) one) q' := by
-      rw [hr'.1]
-      exact pair_lt_pair_of_add_lt_add hB hI
-        ((lt_iff _ _).mpr (by rw [add_eq, add_eq, one_eq]; exact hp2))
-    exact lt_asymm hB hI hlt hq_gt
-
-/-- The standard representative `((0, 0), 1)` of `0` is a canonical coded rational. -/
-theorem isCodedRat_zeroRep : IsCodedRat (pair (pair (zero : N) zero) one) :=
-  isCodedRat_natRep hB hI zero
-
-/-- The standard representative `((1, 0), 1)` of `1` is a canonical coded rational. -/
-theorem isCodedRat_oneRep : IsCodedRat (pair (pair (one : N) zero) one) :=
-  isCodedRat_natRep hB hI one
+    exact _root_.le_trans (le_mul_of_one_le_right _root_.zero_le hd_ge) le_self_add
+  have hmono : ∀ {i j i' j' : N}, i ≤ i' → j ≤ j' → pair i j ≤ pair i' j' := fun hi hj => by
+    rw [pair_eq, pair_eq]
+    exact add_le_add (mul_self_le_mul_self _root_.zero_le (add_le_add hi hj)) hi
+  rw [hr'.1, lt_iff, zero_eq, one_eq] at hlt
+  exact not_lt_of_ge (hmono (hmono ha_ge _root_.zero_le) hd_ge) hlt
 
 end Properties
 
