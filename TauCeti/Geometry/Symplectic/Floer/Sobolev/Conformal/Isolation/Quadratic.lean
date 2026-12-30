@@ -20,11 +20,14 @@ and `ξ = w - u`,
 
 `‖D_u ξ(z)‖ ≤ A ‖ξ(z)‖ ‖(√ρ ξ, ∂s ξ, ∂t ξ)(z)‖` at every `z ∈ L` with `‖ξ(z)‖ ≤ δ`.
 
-Then `‖D_u ξ‖_{L²} ≤ A sup ‖ξ‖ ‖ξ‖_{W^{1,2}}`, so a solution whose linearized operator on `W^{1,2}`
-is injective with closed range is isolated among the solutions that converge to it uniformly. This
-is the isolation theorem for families of data in
-`TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Parameter`, and this estimate is the
-hypothesis it needs on the compact part of the domain.
+If the estimate holds at every point of `U`, as when it is also known off `L`, then
+`‖D_u ξ‖_{L²} ≤ A sup ‖ξ‖ ‖ξ‖_{W^{1,2}}` as soon as `sup ‖ξ‖ ≤ δ`. For solutions `w_k` converging to
+`u` uniformly on `U` it then bounds `‖D_u (w_k - u)(z)‖` by an arbitrarily small multiple of the
+norm of the jet, which for a constant family of data is the hypothesis on the error in the isolation
+theorem
+`TauCeti.SymplecticForm.eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod`.
+For data that vary with a parameter, the error on a compact set is bounded instead by
+`TauCeti.SymplecticForm.exists_pos_forall_mem_norm_floerLinearization_add_floerParameterDeriv_le`.
 
 ## Main results
 

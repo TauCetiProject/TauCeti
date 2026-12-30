@@ -26,8 +26,9 @@ actions at the ends, and `ξ = w - v`,
 
 `‖D_v ξ(z)‖ ≤ A ‖ξ(z)‖ ‖(√ρ ξ, ∂s ξ, ∂t ξ)(z)‖` at every `z ∈ S` with `‖ξ(z)‖ ≤ δ`
 
-(`TauCeti.SymplecticForm.exists_pos_forall_mem_floerPairsOfPants_norm_floerLinearization_le`). It is
-the hypothesis under which regular rigid solutions are isolated in `W^{1,2}`
+(`TauCeti.SymplecticForm.exists_pos_forall_mem_floerPairsOfPants_norm_floerLinearization_le`). For
+solutions `w` that converge to `v` uniformly on `S`, it gives the hypothesis on the error under
+which regular rigid solutions are isolated in `W^{1,2}`
 (`TauCeti.SymplecticForm.eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod`,
 over a one-point space of parameters).
 

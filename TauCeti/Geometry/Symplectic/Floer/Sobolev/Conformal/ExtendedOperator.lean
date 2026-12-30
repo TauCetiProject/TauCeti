@@ -18,12 +18,13 @@ Let `(J_q, K_{s,q}, K_{t,q})` be Floer data on a set `U` of the plane that depen
 are the pairs `(q, u)` of a parameter and a solution `u` of the Floer equation of the data at `q`.
 This file defines the linearization of the equation at such a pair, the extended operator
 
-`(ξ, μ) ↦ D_{q,u} ξ + S μ : W^{1,2}(U, V) × P → L²(U, V)`,
+`(ξ, μ) ↦ D_{q,u} ξ + S μ : W^{1,2}_0(U, V) × P → L²(U, V)`,
 
 where `D_{q,u}` is the linearized Floer operator of the data at `q` for the weight `ρ` and `S` is
-the derivative of the Floer operator in the parameter. A family is regular when this operator is
-onto at all of its solutions. The plane and the pair of pants specialize it to their domains and
-weights.
+the derivative of the Floer operator in the parameter. Here `W^{1,2}_0(U, V)` is the closure of the
+test sections on `U` in the `W^{1,2}` norm of the weight `ρ` (`TauCeti.ConformalSobolev.H1`). A
+family is regular when this operator is onto at all of its solutions. The plane and the pair of
+pants specialize it to their domains and weights.
 
 The corresponding operator on `W^{1,p}` is `TauCeti.SymplecticForm.floerConformalExtendedOperator`.
 
@@ -61,10 +62,10 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   (U : Set (ℝ × ℝ)) (ρ : ℝ × ℝ → ℝ)
 
 /-- **The extended operator of a family of Floer data** on `L²`: the linearization
-`(ξ, μ) ↦ D_{q,u} ξ + S μ : W^{1,2}(U, V) × P → L²(U, V)` at `(q, u)` of the Floer equation in the
-pair of a parameter and a map, for the conformal weight `ρ`. Here `D_{q,u}` is the linearized Floer
-operator of the data at `q` (`TauCeti.SymplecticForm.floerConformalSobolevOperator`) and `S` is the
-derivative of the Floer operator in the parameter
+`(ξ, μ) ↦ D_{q,u} ξ + S μ : W^{1,2}_0(U, V) × P → L²(U, V)` at `(q, u)` of the Floer equation in
+the pair of a parameter and a map, for the conformal weight `ρ`. Here `D_{q,u}` is the linearized
+Floer operator of the data at `q` (`TauCeti.SymplecticForm.floerConformalSobolevOperator`) and `S`
+is the derivative of the Floer operator in the parameter
 (`TauCeti.SymplecticForm.floerParameterOperator`). -/
 def floerConformalSobolevExtendedOperator (ω : SymplecticForm V)
     (J : P → ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : P → ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (q : P) :
