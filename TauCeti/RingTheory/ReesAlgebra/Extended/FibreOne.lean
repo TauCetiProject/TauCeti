@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.ReesAlgebra.Extended
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
+public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.Algebra.Module.Filtration.Rees
@@ -24,7 +26,7 @@ Adapted from `ker_evalOne` and related lemmas in Paul-Lez/GromovWitten,
 
 public section
 
-open LaurentPolynomial
+open LaurentPolynomial CategoryTheory Limits
 
 namespace Ideal.extendedReesAlgebra
 
@@ -108,5 +110,52 @@ theorem quotientSpanTInvSubOneEquiv_symm_apply (r : R) :
     (quotientSpanTInvSubOneEquiv I).symm r =
       algebraMap R (I.extendedReesAlgebra ⧸ Ideal.span {tInv I - 1}) r :=
   (quotientSpanTInvSubOneEquiv I).symm.commutes r
+
+/-- Evaluation at one on the extended Rees algebra is the pushout of evaluation at one
+on the polynomial ring along the deformation parameter map. -/
+theorem isPushout_evalOne :
+    IsPushout (CommRingCat.ofHom (aevalTInv I).toRingHom)
+      (CommRingCat.ofHom (Polynomial.evalRingHom (1 : R)))
+      (CommRingCat.ofHom (evalOne I).toRingHom) (𝟙 (CommRingCat.of R)) := by
+  have he : (evalOne I).comp (aevalTInv I) = Polynomial.aeval (1 : R) := by
+    apply Polynomial.algHom_ext
+    rw [AlgHom.comp_apply, aevalTInv_X, evalOne_tInv, Polynomial.aeval_X]
+  have w : CommRingCat.ofHom (aevalTInv I).toRingHom ≫ CommRingCat.ofHom (evalOne I).toRingHom =
+      CommRingCat.ofHom (Polynomial.evalRingHom (1 : R)) ≫ 𝟙 (CommRingCat.of R) := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro p
+    simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, CommRingCat.hom_id,
+      RingHom.comp_apply, RingHom.id_apply]
+    rw [← Polynomial.coe_aeval_eq_evalRingHom]
+    exact AlgHom.congr_fun he p
+  refine ⟨⟨w⟩, ⟨PushoutCocone.IsColimit.mk w (fun s ↦ s.inr) ?_ (fun _ ↦ by simp)
+    (fun _ _ _ h ↦ by simpa using h)⟩⟩
+  intro s
+  have hs (p : Polynomial R) :
+      s.inl.hom (aevalTInv I p) = s.inr.hom (p.eval 1) := by
+    simpa only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Polynomial.coe_evalRingHom] using!
+      congrArg (fun f ↦ f.hom p) s.condition
+  apply CommRingCat.hom_ext
+  ext x
+  have hproof : s.inr.hom (evalOne I x) = s.inl.hom x := by
+    have h : x - algebraMap R I.extendedReesAlgebra (evalOne I x) ∈
+        RingHom.ker s.inl.hom := by
+      have hker : RingHom.ker (evalOne I : I.extendedReesAlgebra →+* R) ≤
+          RingHom.ker s.inl.hom := by
+        rw [ker_evalOne, Ideal.span_singleton_le_iff_mem, RingHom.sub_mem_ker_iff, map_one]
+        simpa only [aevalTInv_X, Polynomial.eval_X, map_one] using hs Polynomial.X
+      exact hker (by simp [RingHom.mem_ker])
+    rw [RingHom.sub_mem_ker_iff] at h
+    have hc : s.inl.hom (algebraMap R I.extendedReesAlgebra (evalOne I x)) =
+        s.inr.hom (evalOne I x) := by
+      have hc' := hs (Polynomial.C (evalOne I x))
+      rw [Polynomial.eval_C, Polynomial.C_eq_algebraMap, AlgHom.commutes] at hc'
+      exact hc'
+    rw [h]
+    exact hc.symm
+  simpa only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hproof
 
 end Ideal.extendedReesAlgebra
