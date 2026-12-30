@@ -51,8 +51,9 @@ process with càdlàg paths, and let `Y` be a strongly progressive process with 
 the path of `X` does not jump at `s`, that is whenever it converges to `X s ω` along the times
 strictly before `s`. If the values `Y s ω`, `s ≤ t`, are always summable, then the process
 `t ↦ ∑_{s ≤ t} Y s` is adapted. The filtration is arbitrary. -/
-theorem stronglyAdapted_tsum_Iic_of_forall_tendsto [PseudoMetrizableSpace G] {Y : ι → Ω → G}
-    (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsCadlag (X · ω)) (hY : IsStronglyProgressive ℱ Y)
+theorem stronglyAdapted_tsum_Iic_of_forall_tendsto_imp_eq_zero [PseudoMetrizableSpace G]
+    {Y : ι → Ω → G} (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsCadlag (X · ω))
+    (hY : IsStronglyProgressive ℱ Y)
     (hXY : ∀ s ω, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (X s ω)) → Y s ω = 0)
     (hs : ∀ (t : ι) ω, Summable fun s : Iic t ↦ Y s ω) :
     StronglyAdapted ℱ fun t ω ↦ ∑' s : Iic t, Y s ω := by
@@ -76,7 +77,7 @@ theorem stronglyAdapted_tsum_Iic_comp_leftLimProcess [TopologicalSpace F] [Metri
     (hφ₀ : ∀ w x, φ (w, x, x) = 0)
     (hs : ∀ (t : ι) ω, Summable fun s : Iic t ↦ φ (W s ω, leftLimProcess X s ω, X s ω)) :
     StronglyAdapted ℱ fun t ω ↦ ∑' s : Iic t, φ (W s ω, leftLimProcess X s ω, X s ω) := by
-  refine hX.stronglyAdapted_tsum_Iic_of_forall_tendsto hc
+  refine hX.stronglyAdapted_tsum_Iic_of_forall_tendsto_imp_eq_zero hc
     (Y := fun s ω ↦ φ (W s ω, leftLimProcess X s ω, X s ω)) (fun t ↦ ?_) (fun s ω h ↦ ?_) hs
   · exact hφ.comp_stronglyMeasurable ((hW t).prodMk
       (((hX.isStronglyPredictable_leftLimProcess_of_isCadlag hc).isStronglyProgressive t).prodMk
@@ -84,10 +85,7 @@ theorem stronglyAdapted_tsum_Iic_comp_leftLimProcess [TopologicalSpace F] [Metri
   · rcases eq_or_ne s ⊥ with rfl | hs
     · simp [hφ₀]
     -- `X₋ s ω` and `X s ω` are limits of the same path, so `φ` does not distinguish them.
-    have : Nonempty (Iio s) := ⟨⟨⊥, bot_lt_iff_ne_bot.2 hs⟩⟩
-    have hins : Inseparable (leftLimProcess X s ω) (X s ω) :=
-      tendsto_nhds_unique_inseparable
-        (tendsto_coe_Iio_leftLimProcess ((hc ω).tendsto_nhdsLT s)) h
+    have hins := inseparable_leftLimProcess_of_tendsto (mt IsMin.eq_bot hs) h
     rw [(((Inseparable.refl (W s ω)).prod (hins.prod .rfl)).map hφ).eq, hφ₀]
 
 end MeasureTheory.StronglyAdapted

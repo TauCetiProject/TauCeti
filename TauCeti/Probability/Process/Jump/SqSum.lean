@@ -12,8 +12,9 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Probability.Process.Filtration.Version
 import TauCeti.Probability.Process.Jump.Adapted
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Cumulative
 import TauCeti.Topology.Order.Cadlag
 
@@ -26,10 +27,10 @@ left value `X₋` is the left-limit process `MeasureTheory.leftLimProcess X`: at
 predecessor it is the value at the predecessor, so on `ℕ` this is the sum of the squared increments
 (`MeasureTheory.jumpSqSum_nat`). There is no jump at the initial time.
 
-For a martingale, this process and the predictable quadratic variation together control the
-stochastic integral, and it is the jump part of the quadratic variation of a semimartingale. For
-that use it has to be an adapted, nondecreasing and right-continuous process which increases exactly
-by the squared jumps.
+For a locally square-integrable martingale with values in a Hilbert space, this process and the
+predictable quadratic variation together control the stochastic integral. It is also the jump part
+of the quadratic variation of a semimartingale. For these uses it has to be an adapted,
+nondecreasing and right-continuous process which increases exactly by the squared jumps.
 
 ## Main results
 
@@ -48,8 +49,8 @@ by the squared jumps.
   random time is the supremum of its values before that time.
 * `MeasureTheory.jumpSqSum_stoppedProcess`, `MeasureTheory.jumpSqSum_stopIndicator`: it commutes
   with stopping.
-* `Isometry.jumpSqSum_comp`, `LinearIsometry.jumpSqSum_comp`: it is invariant under isometries of
-  the values.
+* `Isometry.jumpSqSum_comp`, `LinearIsometry.jumpSqSum_comp`: at time `t` it is invariant under
+  isometries of the values, for a path with left limits at all times up to `t`.
 
 Bounds on its expectation when `X` is a martingale are in
 `TauCeti.Probability.Martingale.JumpSum`.
@@ -77,7 +78,9 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace E] [Sub E] [ENorm 
 
 /-- The **sum of the squared jumps** `∑_{s ≤ t} ‖X s - X₋ s‖²` of a process `X` up to time `t`, with
 values in `[0, ∞]`. The left value `X₋ s` is the one of `MeasureTheory.leftLimProcess`: the left
-limit of the path, or its value at the predecessor of `s` when there is one. -/
+limit of the path, or its value at the predecessor of `s` when there is one. If `s` has no
+predecessor and the path has no left limit at `s`, or if `s` is the least time, then
+`X₋ s = X s`. -/
 noncomputable def jumpSqSum (X : ι → Ω → E) (t : ι) (ω : Ω) : ℝ≥0∞ :=
   ∑' s : Iic t, ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2
 
@@ -117,11 +120,7 @@ end Defs
 
 section Values
 
-variable {ι Ω E : Type*} [LinearOrder ι]
-
-section Seminormed
-
-variable [SeminormedAddCommGroup E]
+variable {ι Ω E : Type*} [LinearOrder ι] [SeminormedAddCommGroup E]
 
 /-- There is no jump at the initial time. -/
 @[simp]
@@ -166,22 +165,21 @@ theorem _root_.Isometry.jumpSqSum_comp [TopologicalSpace ι] [OrderTopology ι] 
   rw [← eDist_eq_eNorm_sub, ← eDist_eq_eNorm_sub, hg.edist_eq]
 
 /-- The sum of the squared jumps up to time `t` is invariant under a linear isometry of the values,
-for a path with left limits up to time `t`. -/
-theorem _root_.LinearIsometry.jumpSqSum_comp [TopologicalSpace ι] [OrderTopology ι] {R F : Type*}
-    [Semiring R] [SeminormedAddCommGroup F] [Module R E] [Module R F] (L : E →ₗᵢ[R] F)
-    {X : ι → Ω → E} {t : ι} {ω : Ω} (hX : ∀ s ≤ t, ∃ l, Tendsto (X · ω) (𝓝[<] s) (𝓝 l)) :
+possibly semilinear, for a path with left limits up to time `t`. -/
+theorem _root_.LinearIsometry.jumpSqSum_comp [TopologicalSpace ι] [OrderTopology ι] {R S F : Type*}
+    [Semiring R] [Semiring S] {σ : R →+* S} [SeminormedAddCommGroup F] [Module R E] [Module S F]
+    (L : E →ₛₗᵢ[σ] F) {X : ι → Ω → E} {t : ι} {ω : Ω}
+    (hX : ∀ s ≤ t, ∃ l, Tendsto (X · ω) (𝓝[<] s) (𝓝 l)) :
     jumpSqSum (fun t ω ↦ L (X t ω)) t ω = jumpSqSum X t ω :=
   L.isometry.jumpSqSum_comp hX
-
-end Seminormed
-
-variable [NormedAddCommGroup E]
 
 /-- A process constant in time has no jumps. -/
 @[simp]
 theorem jumpSqSum_const (Y : Ω → E) : jumpSqSum (fun _ : ι ↦ Y) = 0 := by
   ext t ω
-  simp [jumpSqSum_def]
+  have h (s : Iic t) : ‖Y ω - leftLimProcess (fun _ : ι ↦ Y) s ω‖ₑ = 0 :=
+    eNorm_sub_leftLimProcess_eq_zero_of_tendsto (X := fun _ ↦ Y) tendsto_const_nhds
+  simp [jumpSqSum_def, h]
 
 /-- The zero process has no jumps. -/
 @[simp]
@@ -274,7 +272,7 @@ end Jumps
 
 section Stopping
 
-variable {ι Ω E : Type*} [LinearOrder ι] [NormedAddCommGroup E]
+variable {ι Ω E : Type*} [LinearOrder ι] [SeminormedAddCommGroup E]
 
 /-- **The sum of the squared jumps of a stopped process** is the stopped sum of the squared
 jumps. -/
@@ -291,20 +289,17 @@ theorem jumpSqSum_stoppedProcess [Nonempty ι] (X : ι → Ω → E) (τ : Ω �
   have hge {s : ι} (hs : r ≤ s) : stoppedProcess X τ s ω = X r ω :=
     (stoppedProcess_eq_of_ge (hr ▸ WithTop.coe_le_coe.2 hs)).trans (stoppedValue_of_eq hr.symm)
   -- The stopped path is constant from `r` on, so it does not jump after `r`.
-  have hjump {s : ι} (hs : r < s) : leftLimProcess (stoppedProcess X τ) s ω = X r ω := by
-    let _ : TopologicalSpace ι := Preorder.topology ι
-    have : OrderTopology ι := ⟨rfl⟩
-    refine leftLimProcess_eq_of_tendsto (not_isMin_of_lt hs) (tendsto_const_nhds.congr' ?_)
-    filter_upwards [eventually_ge_atTop (⟨r, hs⟩ : Iio s)] with u hu using (hge hu).symm
+  have hjump (s : Ioc r t) :
+      ‖stoppedProcess X τ s ω - leftLimProcess (stoppedProcess X τ) s ω‖ₑ = 0 := by
+    refine eNorm_sub_leftLimProcess_eq_zero_of_tendsto (tendsto_const_nhds.congr' ?_)
+    filter_upwards [eventually_ge_atTop (⟨r, s.property.1⟩ : Iio (s : ι))] with u hu
+    exact (hge s.property.1.le).trans (hge hu).symm
   rw [(stoppedProcess_eq_of_ge h.le).trans (stoppedValue_of_eq hr.symm),
     ← jumpSqSum_congr (X := stoppedProcess X τ) fun s hs ↦ hle hs, jumpSqSum_def,
     ← CompleteLattice.summable.tsum_Iic_add_tsum_Ioc
       (φ := fun s ↦ ‖stoppedProcess X τ s ω - leftLimProcess (stoppedProcess X τ) s ω‖ₑ ^ 2)
       CompleteLattice.summable hrt.le, ← jumpSqSum_def]
-  have h0 (s : Ioc r t) :
-      ‖stoppedProcess X τ s ω - leftLimProcess (stoppedProcess X τ) s ω‖ₑ ^ 2 = 0 := by
-    simp [hge s.property.1.le, hjump s.property.1]
-  simp [h0]
+  simp [hjump]
 
 /-- The sum of the squared jumps of `1_{τ > ⊥} X^τ` is `1_{τ > ⊥} (∑ ‖ΔX‖²)^τ`. -/
 theorem jumpSqSum_stopIndicator [OrderBot ι] (X : ι → Ω → E) (τ : Ω → WithTop ι) :
@@ -340,17 +335,11 @@ theorem StronglyAdapted.adapted_jumpSqSum {ℱ : Filtration ι mΩ} (hX : Strong
 almost surely càdlàg paths is almost everywhere measurable. -/
 theorem aemeasurable_jumpSqSum {P : Measure Ω} (hX : ∀ t, StronglyMeasurable (X t))
     (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (t : ι) : AEMeasurable (jumpSqSum X t) P := by
-  -- Replace `X` by `0` outside a measurable almost sure set of càdlàg paths.
-  obtain ⟨A, hAP, hA, hgood⟩ := hc.exists_measurable_mem
-  have hY : StronglyAdapted (Filtration.const ι mΩ le_rfl) fun s ↦ A.indicator (X s) :=
-    fun s ↦ (hX s).indicator hA
-  have hYc (ω : Ω) : IsCadlag fun s ↦ A.indicator (X s) ω := by
-    by_cases hω : ω ∈ A
-    · simpa [hω] using hgood ω hω
-    · simp [hω]
-  refine ⟨_, hY.adapted_jumpSqSum hYc t, ?_⟩
-  filter_upwards [hAP] with ω hω
-  exact jumpSqSum_congr fun s _ ↦ (indicator_of_mem hω (X s)).symm
+  -- Replace `X` by an indistinguishable process with càdlàg paths.
+  have hX' : StronglyAdapted (Filtration.const ι mΩ le_rfl) X := hX
+  obtain ⟨Y, hY, hYc, hXY⟩ :=
+    hX'.exists_ambientNullAugmentation_indist_forall_of_ae ⟨fun _ ↦ 0, .const⟩ hc
+  exact ⟨_, (hY.adapted_jumpSqSum hYc).measurable, hXY.jumpSqSum.ae_eq_eval t⟩
 
 end Measurability
 
