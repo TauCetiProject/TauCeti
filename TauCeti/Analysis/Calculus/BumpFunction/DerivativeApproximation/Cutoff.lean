@@ -1,0 +1,62 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.Analysis.Calculus.ContDiff.Displacement
+
+/-!
+# Smooth approximation under a cutoff
+
+Let `f` be a `C^n` map on a finite-dimensional space and `χ` a compactly supported `C^m` cutoff,
+with `m ≤ n` finite. There is a smooth compactly supported map `g` for which `χ • (g - f)` is as
+`C^m`-small as desired. So `f + χ • (g - f)` is a `C^m`-small change of `f`, supported in the
+support of `χ`, which is equal to the smooth map `g` where `χ` is one.
+
+## Main results
+
+* `ContDiff.exists_contDiff_hasCompactSupport_norm_iteratedFDeriv_smul_sub_le`: the approximation.
+-/
+
+public section
+
+open Set
+open scoped ContDiff
+
+/-- A `C^n` map is replaced, where a cutoff `χ` is one, by a smooth compactly supported map, with an
+error which is `C^m`-small for a finite `m ≤ n`. -/
+theorem ContDiff.exists_contDiff_hasCompactSupport_norm_iteratedFDeriv_smul_sub_le {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {n : ℕ∞} {m : ℕ} {f : E → F}
+    (hf : ContDiff ℝ n f) (hmn : m ≤ n) {χ : E → ℝ} (hχ : ContDiff ℝ m χ)
+    (hχc : HasCompactSupport χ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ g : E → F, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧
+      ∀ k ≤ m, ∀ x, ‖iteratedFDeriv ℝ k (fun x ↦ χ x • (g x - f x)) x‖ ≤ ε := by
+  have hmn' : (m : ℕ∞ω) ≤ n := by exact_mod_cast hmn
+  obtain ⟨C, hC0, hC⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_comp_le (G := F) hχ hχc isOpen_univ
+    contDiffOn_id isOpen_univ (mapsTo_univ _ _) (subset_univ _)
+  have hδ : 0 < ε / (C + 1) := by positivity
+  obtain ⟨g, L, hL, -, hg, hlim⟩ :=
+    hf.contDiffOn.exists_contDiff_hasCompactSupport_tendstoUniformlyOn_iteratedFDeriv (N := n)
+      isOpen_univ hχc (subset_univ _)
+  obtain ⟨i, hi⟩ : ∃ i, ∀ k ∈ Finset.range (m + 1), ∀ x ∈ tsupport χ,
+      ‖iteratedFDeriv ℝ k f x - iteratedFDeriv ℝ k (g i) x‖ < ε / (C + 1) :=
+    ((Finset.eventually_all _).2 fun k hk ↦ by
+      simpa only [dist_eq_norm] using Metric.tendstoUniformlyOn_iff.1
+        (hlim k (hmn.trans' (by exact_mod_cast Finset.mem_range_succ_iff.1 hk))) _ hδ).exists
+  have hgn : ContDiff ℝ n (g i) := (hg i).1.of_le (by exact_mod_cast le_top)
+  refine ⟨g i, (hg i).1, hL.of_isClosed_subset (isClosed_tsupport _) (hg i).2, fun k hk x ↦ ?_⟩
+  refine (hC (fun x ↦ g i x - f x) ((hgn.sub hf).of_le hmn').contDiffOn (ε / (C + 1))
+    (fun j hj x hx ↦ ?_) k hk x).trans ?_
+  · rw [image_id] at hx
+    have hj' : (j : ℕ∞ω) ≤ n := hmn'.trans' (by exact_mod_cast hj)
+    rw [fun_iteratedFDeriv_sub_apply (hgn.contDiffAt.of_le hj') (hf.contDiffAt.of_le hj'),
+      norm_sub_rev]
+    exact (hi j (Finset.mem_range_succ_iff.2 hj) x hx).le
+  · rw [max_eq_left hδ.le, mul_div_assoc', div_le_iff₀ (by positivity)]
+    nlinarith

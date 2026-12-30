@@ -158,11 +158,11 @@ theorem timeDependentFlow_timeDependentFlowBoxPushforward_displacementIsotopyGen
     timeDependentFlow _ hv' τ₀ t z = timeDependentFlow v hv τ₀ t (displacementIsotopy h ρ t z) := by
   have hγ := isIntegralCurve_timeDependentFlowBoxPushforward_displacementIsotopyGenerator (hv := hv)
     (τ₀ := τ₀) hvs hu hc hρ hρd z
-  have h := eq_timeDependentFlow _ hv'
+  have hflow := eq_timeDependentFlow _ hv'
     (y := fun t ↦ timeDependentFlow v hv τ₀ t (displacementIsotopy h ρ t z))
     (fun t ↦ by
       simpa [Function.comp_def] using (hasFDerivAt_snd (𝕜 := ℝ)).comp_hasDerivAt t (hγ t)) τ₀ t
-  rw [h]
+  rw [hflow]
   simp [displacementIsotopy_of_eq_zero hρ₀]
 
 /-- **The support of the steering.** If `ρ` is constant up to `τ₀` and from `τ₁` on, the steered

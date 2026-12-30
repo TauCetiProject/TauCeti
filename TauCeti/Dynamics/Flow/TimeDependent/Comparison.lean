@@ -34,6 +34,8 @@ These statements are used to localize perturbations of a field in a tube around 
 
 * `TauCeti.timeDependentFlow_eq_of_forall_mem_uIcc`: the flow at a point depends only on the field
   along the orbit.
+* `TauCeti.timeDependentFlow_eq_comp_of_forall_mem`: the flow of a field modified in a slab is, at
+  a point, the concatenation of the flows of the fields which it agrees with along the orbit.
 * `TauCeti.dist_timeDependentFlow_timeDependentFlow_le`: the Grönwall comparison of two flows.
 * `TauCeti.isOpen_setOf_forall_timeDependentFlow_mem`: staying in an open set during a compact set
   of times is an open condition on the initial point.
@@ -99,6 +101,29 @@ theorem timeDependentFlow_eq_of_forall_mem_uIcc {s t : ℝ} {x : E}
     fun r hr ↦ by simp [h r hr]
   rw [gronwallBound_ε0, zero_mul] at h'
   exact (dist_le_zero.1 h').symm
+
+/-- **Evolution through a modified slab.** Let `v'` agree with `v₁` outside the open slab
+`(σ₀, σ₁)`, and with `s'` at the points of a set `G`. If the orbit of `z` for `v'` lies in `G`
+during `[σ₀, σ₁]`, then it is the concatenation of an orbit of `v₁`, one of `s'` and one of `v₁`. -/
+theorem timeDependentFlow_eq_comp_of_forall_mem {v₁ s' v' : ℝ → E → E} {K₁ K₂ K' : ℝ≥0}
+    (hv₁ : LipschitzWith K₁ (timeDependentSuspension v₁))
+    (hs' : LipschitzWith K₂ (timeDependentSuspension s'))
+    (hv' : LipschitzWith K' (timeDependentSuspension v')) {τ₀ σ₀ σ₁ τ₁ : ℝ} (h₀ : τ₀ ≤ σ₀)
+    (hσ : σ₀ ≤ σ₁) (h₁ : σ₁ ≤ τ₁) {G : Set (ℝ × E)} (hout : ∀ t ∉ Ioo σ₀ σ₁, v' t = v₁ t)
+    (hG : ∀ p ∈ G, v' p.1 p.2 = s' p.1 p.2) {z : E}
+    (hz : ∀ t ∈ Icc σ₀ σ₁, (t, timeDependentFlow v' hv' τ₀ t z) ∈ G) :
+    timeDependentFlow v' hv' τ₀ τ₁ z = timeDependentFlow v₁ hv₁ σ₁ τ₁
+      (timeDependentFlow s' hs' σ₀ σ₁ (timeDependentFlow v₁ hv₁ τ₀ σ₀ z)) := by
+  rw [← timeDependentFlow_trans v' hv' τ₀ σ₁ τ₁, ← timeDependentFlow_trans v' hv' τ₀ σ₀ σ₁,
+    timeDependentFlow_eq_of_forall_mem_uIcc hv' hv₁ (s := σ₁) (t := τ₁) fun t ht ↦ ?_,
+    timeDependentFlow_eq_of_forall_mem_uIcc hv' hs' (s := σ₀) (t := σ₁) fun t ht ↦ ?_,
+    timeDependentFlow_eq_of_forall_mem_uIcc hv' hv₁ (s := τ₀) (t := σ₀) fun t ht ↦ ?_]
+  · rw [uIcc_of_le h₀] at ht
+    rw [hout t fun h ↦ h.1.not_ge ht.2]
+  · rw [timeDependentFlow_trans]
+    exact hG _ (hz t (uIcc_of_le hσ ▸ ht))
+  · rw [uIcc_of_le h₁] at ht
+    rw [hout t fun h ↦ h.2.not_ge ht.1]
 
 variable {W : Set (ℝ × E)} {Z : Set E}
 
