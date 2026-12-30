@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
 import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
+import TauCeti.Examples.Geometry.Convex.LatticeIndex
 import TauCeti.LinearAlgebra.Basis.IntSpan
 
 /-!
@@ -36,12 +37,6 @@ public section
 open Geometry Submodule
 
 namespace TauCeti.Examples.LatticePolygon
-
-private theorem one_notMem_zmultiples_two : (1 : ℝ) ∉ AddSubgroup.zmultiples (2 : ℝ) := by
-  rw [AddSubgroup.mem_zmultiples_iff]
-  rintro ⟨n, hn⟩
-  have : n * 2 = 1 := by exact_mod_cast (zsmul_eq_mul (2 : ℝ) n).symm.trans hn
-  omega
 
 /-- A lattice triangulation that misses a lattice point need not be unimodular: the segment from
 `0` to `2` in `ℝ` has a regular lattice triangulation with a face of index different from `1`. -/
@@ -74,14 +69,13 @@ theorem exists_isRegular_latticeIndex_ne_one_Icc : ∃ K : SimplicialComplex ℝ
     obtain rfl | rfl := hsub y hy
     · exact hy
     · norm_num at hy0
-  refine ⟨s, hs, latticeIndex_ne_one_of_mem_directionLattice_of_notMem _ _
-    (H := AddSubgroup.zmultiples 2) (fun p hp q hq _ => ?_) (v := 1)
-    ((mem_directionLattice _ _).2 ⟨⟨1, by simp⟩, ?_⟩) ?_⟩
-  · refine sub_mem ?_ ?_
-    · obtain rfl | rfl := hsub p hp <;> simp
-    · obtain rfl | rfl := hsub q hq <;> simp
-  · simpa using (vectorSpan ℝ (s : Set ℝ)).smul_mem (1 / 2) (vsub_mem_vectorSpan ℝ h2s h0s)
-  · exact one_notMem_zmultiples_two
+  have hs02 : s = {0, 2} := Finset.Subset.antisymm (fun y hy => by simpa using hsub y hy)
+    (Finset.insert_subset_iff.2 ⟨h0s, Finset.singleton_subset_iff.2 h2s⟩)
+  refine ⟨s, hs, ?_⟩
+  rw [hs02, latticeIndex_pair _ Toric.isIntegralLattice_castAddHom
+    (AddSubgroup.toIntSubmodule_toAddSubgroup _).symm (v := 1)
+    (isPrimitive_def.2 ⟨LinearMap.id, by simp⟩) two_ne_zero (by simp)]
+  norm_num
 
 /-- The vertices of Reeve's tetrahedron of index `2`. -/
 private noncomputable def reeveVertices : Finset (Fin 3 → ℝ) :=
@@ -160,20 +154,9 @@ theorem exists_latticeIndex_ne_one_of_reeve {K : SimplicialComplex ℝ (Fin 3 �
   have hsub : s ⊆ reeveVertices := fun y hy =>
     convexHull_reeveVertices_inter_subset ⟨hspace.le (K.subset_space hs hy),
       hvert (SimplicialComplex.mem_vertices_of_mem_faces hs hy)⟩
-  obtain ⟨h₀, h₁, h₂, h₃⟩ := forall_mem_reeveVertices.1 fun _ hy =>
-    reeveVertices_subset_of_mem_convexHull hsub hxs hy
-  -- The third coordinates of the vertices are even, but `(0, 0, 1)` is parallel to `s`.
-  refine ⟨s, hs, latticeIndex_ne_one_of_mem_directionLattice_of_notMem _ _
-    (H := (AddSubgroup.zmultiples (2 : ℝ)).comap (Pi.evalAddMonoidHom _ 2))
-    (fun p hp q hq _ => ?_) (v := ![0, 0, 1]) ((mem_directionLattice _ _).2 ⟨?_, ?_⟩) ?_⟩
-  · have h : ∀ y ∈ reeveVertices, y 2 ∈ AddSubgroup.zmultiples (2 : ℝ) := by
-      rw [forall_mem_reeveVertices]; simp
-    exact sub_mem (h p (hsub hp)) (h q (hsub hq))
-  · rw [← SetLike.mem_coe, Pi.coe_span_int_basisFun]
-    exact ⟨![0, 0, 1], by simp [funext_iff, Fin.forall_fin_succ]⟩
-  · convert (vectorSpan ℝ (s : Set (Fin 3 → ℝ))).smul_mem (1 / 2)
-      (sub_mem (vsub_mem_vectorSpan ℝ h₃ h₁) (vsub_mem_vectorSpan ℝ h₂ h₀)) using 1
-    norm_num [funext_iff, Fin.forall_fin_succ]
-  · simpa using one_notMem_zmultiples_two
+  refine ⟨s, hs, ?_⟩
+  rw [hsub.antisymm (reeveVertices_subset_of_mem_convexHull hsub hxs), reeveVertices,
+    LatticeIndex.latticeIndex_tetrahedron]
+  norm_num
 
 end TauCeti.Examples.LatticePolygon
