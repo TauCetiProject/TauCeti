@@ -117,26 +117,23 @@ theorem exists_abs_sub_le_and_forall_surjective_floerSobolevOperator (hR : 0 < R
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H' u) := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
   have : ProperSpace F := FiniteDimensional.proper_real F
-  obtain ⟨r, hr⟩ := hB.isBounded.subset_ball 0
-  -- Perturb over a compact box around the point `(0, 1/2)`.
-  let C : Compacts ((ℝ × ℝ) × F) :=
-    ⟨(Icc (-(R / 2)) (R / 2) ×ˢ Icc (1 / 4) (3 / 4)) ×ˢ Metric.closedBall 0 r,
-      (isCompact_Icc.prod isCompact_Icc).prod (isCompact_closedBall _ _)⟩
-  have hC : (C : Set ((ℝ × ℝ) × F)) ⊆ (Ioo (-R) R ×ˢ Ioo (0 : ℝ) 1) ×ˢ univ :=
-    Set.prod_mono (Set.prod_mono (Icc_subset_Ioo (by linarith) (by linarith))
-      (Icc_subset_Ioo (by norm_num) (by norm_num))) (subset_univ _)
-  have hz₀ : ∀ y ∈ B, (((0 : ℝ), (1 / 2 : ℝ)), y) ∈ interior (C : Set ((ℝ × ℝ) × F)) := by
-    intro y hy
-    exact interior_maximal (Set.prod_mono (Set.prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self)
-      Metric.ball_subset_closedBall) ((isOpen_Ioo.prod isOpen_Ioo).prod Metric.isOpen_ball)
-      ⟨⟨⟨by linarith, by linarith⟩, by norm_num, by norm_num⟩, hr hy⟩
+  -- Perturb over a compact neighbourhood of `{(0, 1/2)} × B` in the open rectangle.
+  have hU : ({((0 : ℝ), (1 / 2 : ℝ))} ×ˢ B : Set ((ℝ × ℝ) × F)) ⊆
+      (Ioo (-R) R ×ˢ Ioo (0 : ℝ) 1) ×ˢ univ :=
+    Set.prod_mono (singleton_subset_iff.2 ⟨⟨by linarith, hR⟩, by norm_num, by norm_num⟩)
+      (subset_univ B)
+  obtain ⟨L, hL, hBL, hLU⟩ := exists_compact_between (isCompact_singleton.prod hB)
+    ((isOpen_Ioo.prod isOpen_Ioo).prod isOpen_univ) hU
+  let C : Compacts ((ℝ × ℝ) × F) := ⟨L, hL⟩
+  have hz₀ : ∀ y ∈ B, (((0 : ℝ), (1 / 2 : ℝ)), y) ∈ interior (C : Set ((ℝ × ℝ) × F)) :=
+    fun y hy ↦ hBL ⟨rfl, hy⟩
   have hsmall : ∀ᶠ h in 𝓝 (0 : 𝓓_{C}((ℝ × ℝ) × F, ℝ)),
       ContDiffMapSupportedIn.seminorm ℝ _ ℝ ⊤ C 0 h < ε :=
     ((ContDiffMapSupportedIn.withSeminorms ℝ _ ℝ ⊤ C).continuous_seminorm 0).continuousAt.eventually
       (gt_mem_nhds (by rwa [map_zero]))
   obtain ⟨h, hreg, hlt⟩ := ((frequently_nhds_zero_forall_surjective_floerSobolevOperator hω hB hLm
-    hLp hndm hndp hcyl hH hHper hJ hJper hJc hC hz₀).and_eventually hsmall).exists
-  obtain ⟨hHh, hcylh⟩ := hcyl.contDiff_and_isCylindricalNearEnds_perturbHomotopy le_top hH hC h
+    hLp hndm hndp hcyl hH hHper hJ hJper hJc hLU hz₀).and_eventually hsmall).exists
+  obtain ⟨hHh, hcylh⟩ := hcyl.contDiff_and_isCylindricalNearEnds_perturbHomotopy le_top hH hLU h
   refine ⟨perturbHomotopy H h, hHh, perturbHomotopy_add_one hHper, hcylh, fun z y ↦ ?_, hreg⟩
   rw [perturbHomotopy_apply, add_sub_cancel_left, ← Real.norm_eq_abs]
   exact (ContDiffMapSupportedIn.norm_apply_le_seminorm ℝ).trans hlt.le

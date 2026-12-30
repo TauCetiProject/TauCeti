@@ -16,7 +16,7 @@ Let `s` be a compact null-measurable set of finite measure. The extension by zer
 function on `s` is bounded and vanishes off `s`, so it lies in `Lᵖ(μ)` for every `p`, although `μ`
 need not be finite. This gives a continuous linear map `ContinuousMap.extendZeroToLpL` from
 `C(s, F)` to `Lᵖ(μ; F)`. For `p = ∞` no finiteness is needed, and the map is
-`ContinuousMap.extendZeroToLpTopL`.
+`ContinuousMap.extendZeroToLpTopL` (`ContinuousMap.extendZeroToLpL_top_eq_extendZeroToLpTopL`).
 
 Composed with a superposition operator into `C(s, F)`, which is `C^n` as soon as its integrand is,
 with no integrability or growth condition, it gives a `C^n` operator with values in `Lᵖ`.
@@ -61,5 +61,12 @@ theorem coeFn_extendZeroToLpL (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞
   by_cases hx : x ∈ s
   · rw [indicator_of_mem (subset_toMeasurable μ s hx), one_smul]
   · rw [u.extendZero_of_notMem hx, smul_zero]
+
+/-- For `p = ∞`, the extension by zero to `Lᵖ` is `ContinuousMap.extendZeroToLpTopL`, which needs
+no finiteness of the measure. -/
+theorem extendZeroToLpL_top_eq_extendZeroToLpTopL (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) :
+    (extendZeroToLpL 𝕜 ∞ hs hμs : C(s, F) →L[𝕜] Lp F ∞ μ) = extendZeroToLpTopL 𝕜 hs :=
+  ContinuousLinearMap.ext fun u ↦ Lp.ext <|
+    (coeFn_extendZeroToLpL 𝕜 ∞ hs hμs u).trans (coeFn_extendZeroToLpTopL 𝕜 hs u).symm
 
 end ContinuousMap

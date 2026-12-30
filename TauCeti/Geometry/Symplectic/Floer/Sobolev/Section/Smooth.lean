@@ -7,19 +7,19 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Topology.MetricSpace.UniformConvergence
-import TauCeti.Analysis.Calculus.ContDiff.CompactFamily
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction.CompactSupport
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Topology.Compactness.Normed
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # The Floer section of smooth data of compact support is smooth
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space and let `(J, K_s, K_t)` be Floer data
 that are smooth in the domain point and the target point together (for the last two statements
-below, `J` of class `C²` and `K_s`, `K_t` of class `C³`) and vanish for target points off one
+below, `J` of class `C¹` and `K_s`, `K_t` of class `C²`) and vanish for target points off one
 compact set. Let `κ` be a bounded continuous map of the plane `ℝ × ℝ` to itself. This file treats
 the pulled back data `(J_{κ z}, K_{s, κ z}, K_{t, κ z})`, whose maps of the target point all occur
 over a compact set of domain points. Cylindrical data become of this form after truncation in the
@@ -33,7 +33,8 @@ calculus (the last two statements need less regularity of `w`):
 * it is `C^n` for every `n`, which is the regularity that the Sard–Smale theorem needs for solutions
   of arbitrary index (`TauCeti.SymplecticForm.contDiff_floerSection_comp`);
 * its derivative at the elements `x₀` of `W^{1,p}(ℝ × S¹, V)`, `2 < p < ∞`, that represent the jet
-  of `u - w` for a differentiable map `u` with `∂t u` bounded is the linearized operator `D_u`
+  of `u - w` for a differentiable map `u` with `∂t u` essentially bounded on the strip is the
+  linearized operator `D_u`
   (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_comp`);
 * it is given by its pointwise formula (`TauCeti.SymplecticForm.floerSection_comp_apply_ae`).
 
@@ -62,8 +63,8 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 section FiniteRegularity
 
-variable (hJ : ContDiff ℝ 2 (uncurry J)) (hKs : ContDiff ℝ 3 (uncurry Ks))
-  (hKt : ContDiff ℝ 3 (uncurry Kt)) (hS : IsCompact S) (hJS : ∀ z, ∀ y ∉ S, J z y = 0)
+variable (hJ : ContDiff ℝ 1 (uncurry J)) (hKs : ContDiff ℝ 2 (uncurry Ks))
+  (hKt : ContDiff ℝ 2 (uncurry Kt)) (hS : IsCompact S) (hJS : ∀ z, ∀ y ∉ S, J z y = 0)
   (hKsS : ∀ z, ∀ y ∉ S, Ks z y = 0) (hKtS : ∀ z, ∀ y ∉ S, Kt z y = 0)
 
 include hJ hKs hKt in
@@ -83,8 +84,7 @@ private theorem floerData_comp (ω : SymplecticForm V) (κ : ℝ × ℝ →ᵇ �
     Continuous (uncurry fun z y ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt (κ z)) y) ∧
     ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks (κ z))) y ∧
       DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt (κ z))) y := by
-  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry
-    (hJ.of_le one_le_two) (hKs.of_le (by norm_num)) (hKt.of_le (by norm_num))
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry hJ hKs hKt
   have hκ : Continuous fun q : (ℝ × ℝ) × V ↦ (κ q.1, q.2) :=
     (κ.continuous.comp continuous_fst).prodMk continuous_snd
   refine ⟨fun z ↦ hJd (κ z), fun z y ↦ ?_, hJc.comp hκ, ?_, hJ'c.comp hκ, hG'c.comp hκ,
@@ -97,22 +97,38 @@ include hJ hKs hKt hS hJS hKsS hKtS in
 /-- The uniform bounds of the first-order calculus of the Floer section, for pulled back data. -/
 private theorem exists_bounds (ω : SymplecticForm V) (κ : ℝ × ℝ →ᵇ ℝ × ℝ) :
     ∃ A : ℝ≥0, (∀ z y, ‖J (κ z) y‖ ≤ A) ∧ (∀ z y, ‖fderiv ℝ (J (κ z)) y‖ ≤ A) ∧
-      (∀ z, LipschitzWith A (fderiv ℝ (J (κ z)))) ∧
+      UniformEquicontinuous (fun z ↦ fderiv ℝ (J (κ z))) ∧
       (∀ z y, ‖fderiv ℝ (ω.floerZerothOrder J Ks Kt (κ z)) y‖ ≤ A) ∧
-      ∀ z, LipschitzWith A (fderiv ℝ (ω.floerZerothOrder J Ks Kt (κ z))) := by
+      UniformEquicontinuous (fun z ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt (κ z))) := by
   have hκ (z : ℝ × ℝ) : κ z ∈ Metric.closedBall (0 : ℝ × ℝ) ‖κ‖ :=
     mem_closedBall_zero_iff.2 (κ.norm_coe_le_norm z)
-  obtain ⟨C₁, h₁⟩ := hJ.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact
-    (isCompact_closedBall 0 ‖κ‖) hS fun z _ ↦ hJS z
-  obtain ⟨C₂, h₂⟩ := (ω.contDiff_uncurry_floerZerothOrder hJ (hKs.of_le (by norm_num))
-    (hKt.of_le (by norm_num))).exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact
-    (isCompact_closedBall 0 ‖κ‖) hS fun z _ _ ↦
-      ω.floerZerothOrder_eq_zero_of_forall_notMem J hS.isClosed (hKsS z) (hKtS z)
-  exact ⟨C₁ ⊔ C₂, fun z y ↦ ((h₁ _ (hκ z)).1 y).trans (mod_cast le_sup_left),
-    fun z y ↦ ((h₁ _ (hκ z)).2.1 y).trans (mod_cast le_sup_left),
-    fun z ↦ (h₁ _ (hκ z)).2.2.weaken le_sup_left,
-    fun z y ↦ ((h₂ _ (hκ z)).2.1 y).trans (mod_cast le_sup_right),
-    fun z ↦ (h₂ _ (hκ z)).2.2.weaken le_sup_right⟩
+  have hA := isCompact_closedBall (0 : ℝ × ℝ) ‖κ‖
+  -- The data and their derivatives in the target point are continuous and vanish off `S`.
+  have hG := ω.contDiff_uncurry_floerZerothOrder hJ (hKs.of_le (by norm_num))
+    (hKt.of_le (by norm_num))
+  have hJ' : Continuous (uncurry fun z ↦ fderiv ℝ (J z)) :=
+    (hJ.uncurry_fderiv (m := 0) (by simp)).continuous
+  have hG' : Continuous (uncurry fun z ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt z)) :=
+    (hG.uncurry_fderiv (m := 0) (by simp)).continuous
+  have hJ'S (z : ℝ × ℝ) (_ : z ∈ Metric.closedBall (0 : ℝ × ℝ) ‖κ‖) (y : V) (hy : y ∉ S) :
+      fderiv ℝ (J z) y = 0 :=
+    fderiv_eq_zero_of_eqOn_const ℝ hS.isClosed.isOpen_compl (hJS z) hy
+  have hG'S (z : ℝ × ℝ) (_ : z ∈ Metric.closedBall (0 : ℝ × ℝ) ‖κ‖) (y : V) (hy : y ∉ S) :
+      fderiv ℝ (ω.floerZerothOrder J Ks Kt z) y = 0 :=
+    fderiv_eq_zero_of_eqOn_const ℝ hS.isClosed.isOpen_compl
+      (fun _ ↦ ω.floerZerothOrder_eq_zero_of_forall_notMem J hS.isClosed (hKsS z) (hKtS z)) hy
+  obtain ⟨C₁, h₁⟩ := hJ.continuous.continuousOn.exists_forall_norm_le_of_isCompact hA hS
+    fun z _ ↦ hJS z
+  obtain ⟨C₂, h₂⟩ := ContinuousOn.exists_forall_norm_le_of_isCompact
+    (g := fun z ↦ fderiv ℝ (J z)) hJ'.continuousOn hA hS hJ'S
+  obtain ⟨C₃, h₃⟩ := ContinuousOn.exists_forall_norm_le_of_isCompact
+    (g := fun z ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt z)) hG'.continuousOn hA hS hG'S
+  exact ⟨C₁ ⊔ C₂ ⊔ C₃, fun z y ↦ (h₁ _ (hκ z) y).trans (mod_cast le_sup_left.trans le_sup_left),
+    fun z y ↦ (h₂ _ (hκ z) y).trans (mod_cast le_sup_right.trans le_sup_left),
+    Continuous.uniformEquicontinuous_of_isCompact (f := fun z ↦ fderiv ℝ (J z)) hJ' hA hS hJ'S hκ,
+    fun z y ↦ (h₃ _ (hκ z) y).trans (mod_cast le_sup_right),
+    Continuous.uniformEquicontinuous_of_isCompact
+      (f := fun z ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt z)) hG' hA hS hG'S hκ⟩
 
 variable (hwM₁ : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ M₁)
 
@@ -124,7 +140,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure (ℝ × ℝ)} {X : Subm
 include hJ hKs hKt hS hJS hKsS hKtS hwM₁ he
 
 /-- **The pointwise formula of the Floer section for data of compact support.** For data
-`(J, K_s, K_t)` with `J` of class `C²` and `K_s`, `K_t` of class `C³` that vanish for target points
+`(J, K_s, K_t)` with `J` of class `C¹` and `K_s`, `K_t` of class `C²` that vanish for target points
 off a compact set, pulled back by a bounded continuous map `κ` of the domain, the Floer section
 around an almost everywhere strongly measurable map `w` with `∂t w` bounded is almost everywhere
 `ξ_s + J(w + ξ) (∂t w + ξ_t) - J(w) ∂t w + G(w + ξ) - G(w)`, with `G` the zeroth-order term, the
@@ -149,43 +165,59 @@ end Section
 section Linearization
 
 open CylinderSobolev (W1p continuousValue fst_ae_eq_continuousValue)
-open StripSobolev (jet stripMeasure)
+open StripSobolev (jet stripMeasure ae_mem_openStrip)
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 include hJ hKs hKt hS hJS hKsS hKtS hwM₁
 
 /-- **The derivative of the Floer section for data of compact support is the linearized operator.**
-Let `(J, K_s, K_t)` be Floer data with `J` of class `C²` and `K_s`, `K_t` of class `C³` that vanish
+Let `(J, K_s, K_t)` be Floer data with `J` of class `C¹` and `K_s`, `K_t` of class `C²` that vanish
 for target points off a compact set, pulled back by a bounded continuous map `κ` of the domain, let
 `w` be a differentiable map with `∂t w` bounded, and let `2 < p < ∞`. If `u` is differentiable with
-`∂t u` bounded, and `x₀ ∈ W^{1,p}(ℝ × S¹, V)` represents the jet of `u - w` and has continuous value
+`∂t u` essentially bounded on the strip, and `x₀ ∈ W^{1,p}(ℝ × S¹, V)` represents the jet of
 `u - w`, then the strict derivative at `x₀` of the Floer section around `w` is the Sobolev
 realization `D_u` of the linearized Floer operator along `u`. -/
 theorem hasStrictFDerivAt_floerSection_comp (hw : Differentiable ℝ w) (hp : 2 < p) (hpt : p ≠ ∞)
     (κ : ℝ × ℝ →ᵇ ℝ × ℝ) {u : ℝ × ℝ → V} (hu : Differentiable ℝ u) {M : ℝ}
-    (huM : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ M)
-    {x₀ : W1p V p} (hx₀ : (x₀ : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure] jet (u - w))
-    (hx₀u : ∀ z, w z + continuousValue p x₀ z = u z) :
+    (huM : ∀ᵐ z ∂stripMeasure, ‖fderiv ℝ u z (0, 1)‖ ≤ M)
+    {x₀ : W1p V p} (hx₀ : (x₀ : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure] jet (u - w)) :
     HasStrictFDerivAt (ω.floerSection (continuousValue p) (fun z ↦ J (κ z)) (fun z ↦ Ks (κ z))
         (fun z ↦ Kt (κ z)) w)
       (ω.floerSobolevOperator p (fun z ↦ J (κ z)) (fun z ↦ Ks (κ z)) (fun z ↦ Kt (κ z)) u) x₀ := by
   obtain ⟨A, h₁, h₂, h₃, h₄, h₅⟩ := exists_bounds hJ hKs hKt hS hJS hKsS hKtS ω κ
   obtain ⟨hJd, hGd, hJc, hGc, hJ'c, hG'c, hX⟩ := floerData_comp hJ hKs hKt ω κ
-  have hu' : w + ⇑(continuousValue p x₀) = u := funext hx₀u
-  rw [← hu'] at hu huM
-  have h := hasStrictFDerivAt_floerSection_floerSobolevOperator (ω := ω) hp hpt
+  -- On the open strip, `u` is `w` plus the continuous representative of `x₀`.
+  have hΩ : IsOpen ((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1) := isOpen_univ.prod isOpen_Ioo
+  have heq : EqOn (w + ⇑(continuousValue p x₀)) u ((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1) := by
+    refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ hΩ
+      (hw.continuous.add (continuousValue p x₀).continuous).continuousOn hu.continuous.continuousOn
+    refine ae_restrict_of_ae_restrict_of_subset (prod_mono subset_rfl Ioo_subset_Icc_self) ?_
+    filter_upwards [hx₀, fst_ae_eq_continuousValue hp hpt x₀] with z h₁ h₂
+    rw [Pi.add_apply, ← h₂, h₁, StripSobolev.jet_apply, Pi.sub_apply, add_sub_cancel]
+  have hev {z : ℝ × ℝ} (hz : z ∈ (univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1) :
+      w + ⇑(continuousValue p x₀) =ᶠ[nhds z] u :=
+    Filter.eventuallyEq_of_mem (hΩ.mem_nhds hz) heq
+  have hD : ω.floerSobolevOperator p (fun z ↦ J (κ z)) (fun z ↦ Ks (κ z)) (fun z ↦ Kt (κ z))
+      (w + ⇑(continuousValue p x₀)) =
+      ω.floerSobolevOperator p (fun z ↦ J (κ z)) (fun z ↦ Ks (κ z)) (fun z ↦ Kt (κ z)) u := by
+    rw [floerSobolevOperator_def, floerSobolevOperator_def, jetOperator_congr_ae]
+    filter_upwards [ae_mem_openStrip] with z hz
+    exact ω.floerJetCoeff_congr_of_eventuallyEq _ _ _ (hev hz)
+  rw [← hD]
+  exact hasStrictFDerivAt_floerSection_floerSobolevOperator (ω := ω) hp hpt
     (J := fun z ↦ J (κ z)) (Ks := fun z ↦ Ks (κ z)) (Kt := fun z ↦ Kt (κ z))
     (J' := fun z ↦ fderiv ℝ (J (κ z)))
     (G' := fun z ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt (κ z)))
-    hJc hGc hJ'c hG'c hw.continuous.aestronglyMeasurable hwM₁ h₁ hJd h₂
-    (LipschitzWith.uniformEquicontinuous _ A h₃) hGd h₄
-    (LipschitzWith.uniformEquicontinuous _ A h₅) x₀ (fun z ↦ (hX z _).1) (fun z ↦ (hX z _).2)
+    hJc hGc hJ'c hG'c hw.continuous.aestronglyMeasurable hwM₁ h₁ hJd h₂ h₃ hGd h₄ h₅ x₀
+    (fun z ↦ (hX z _).1) (fun z ↦ (hX z _).2)
     (by
-      filter_upwards [hx₀] with z hz
-      rw [hz, StripSobolev.jet_apply, fderiv_sub (hu' ▸ hu z) (hw z), hu']
-      simp) (.of_forall huM)
-  rwa [hu'] at h
+      filter_upwards [hx₀, ae_mem_openStrip] with z hz hzΩ
+      rw [(hev hzΩ).fderiv_eq, hz, StripSobolev.jet_apply, fderiv_sub (hu z) (hw z)]
+      simp)
+    (by
+      filter_upwards [huM, ae_mem_openStrip] with z hz hzΩ
+      rwa [(hev hzΩ).fderiv_eq])
 
 end Linearization
 
@@ -204,11 +236,11 @@ theorem contDiff_floerSection_comp (hJ : ContDiff ℝ (⊤ : ℕ∞) (uncurry J)
     (hw : ContDiff ℝ 1 w) (hwM₀ : ∀ z, ‖w z‖ ≤ M₀) (κ : ℝ × ℝ →ᵇ ℝ × ℝ) (n : ℕ) :
     ContDiff ℝ n
       (ω.floerSection e (fun z ↦ J (κ z)) (fun z ↦ Ks (κ z)) (fun z ↦ Kt (κ z)) w) := by
-  have hJ₂ : ContDiff ℝ 2 (uncurry J) := hJ.of_le (by simp)
-  have hKs₃ : ContDiff ℝ 3 (uncurry Ks) := hKs.of_le (by simp)
-  have hKt₃ : ContDiff ℝ 3 (uncurry Kt) := hKt.of_le (by simp)
-  obtain ⟨A, h₁, -, -, h₄, -⟩ := exists_bounds hJ₂ hKs₃ hKt₃ hS hJS hKsS hKtS ω κ
-  obtain ⟨hJd, hGd, hJc, hGc, hJ'c, hG'c, -⟩ := floerData_comp hJ₂ hKs₃ hKt₃ ω κ
+  have hJ₁ : ContDiff ℝ 1 (uncurry J) := hJ.of_le (by simp)
+  have hKs₂ : ContDiff ℝ 2 (uncurry Ks) := hKs.of_le (by simp)
+  have hKt₂ : ContDiff ℝ 2 (uncurry Kt) := hKt.of_le (by simp)
+  obtain ⟨A, h₁, -, -, h₄, -⟩ := exists_bounds hJ₁ hKs₂ hKt₂ hS hJS hKsS hKtS ω κ
+  obtain ⟨hJd, hGd, hJc, hGc, hJ'c, hG'c, -⟩ := floerData_comp hJ₁ hKs₂ hKt₂ ω κ
   have hG : ContDiff ℝ (⊤ : ℕ∞) (uncurry (ω.floerZerothOrder J Ks Kt)) :=
     ω.contDiff_uncurry_floerZerothOrder hJ (by simpa using hKs) (by simpa using hKt)
   let w' : ℝ × ℝ →ᵇ V := .ofNormedAddCommGroup w hw.continuous M₀ hwM₀

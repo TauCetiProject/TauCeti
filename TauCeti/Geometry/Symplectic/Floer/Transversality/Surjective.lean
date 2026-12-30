@@ -34,7 +34,8 @@ suffice
 (`exists_finset_subset_hamiltonianVariations_range_floerSobolevOperator_sup_span_eq_top`, in the
 namespace `TauCeti.SymplecticForm`).
 More generally, any set of elements of `Lᵖ` spans it together with the range of `D_u`, as soon as
-the covector fields that annihilate the set vanish on some nonempty open subset of the open strip
+the covector fields that annihilate the set and the range vanish on some nonempty open subset of
+the open strip
 (`TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero`): such a
 covector field annihilates the Hamiltonian variations over that subset. This serves other kinds of
 variations, such as those of `K_t`.
@@ -348,9 +349,9 @@ data `(J, K_s, K_t)` and the map `u` be regular over the open strip `ℝ × (0, 
 `K_s`, `K_t` are `C³` near the graph of `u`, `u` is `C²`, and `J(z, u z)² = -1`. Let `1 < p < ∞`.
 Suppose that the linearized operator `D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` has essentially
 bounded coefficients and closed range of finite codimension. Let `T` be a set of elements of `Lᵖ`
-such that every covector field `η ∈ L^{p'}` with `∫ η g = 0` for all `g ∈ T` vanishes almost
-everywhere on the nonempty open subset `U` of the open strip. Then the range of `D_u` and `T` span
-`Lᵖ`. -/
+such that every covector field `η ∈ L^{p'}` with `∫ η g = 0` for all `g` in the range of `D_u` and
+in `T` vanishes almost everywhere on the nonempty open subset `U` of the open strip. Then the range
+of `D_u` and `T` span `Lᵖ`. -/
 theorem range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero
     [UniformConvexSpace V] (hp : 1 < p) (hp_top : p ≠ ∞)
     (hJ : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 2 (uncurry J) (z, u z))
@@ -364,6 +365,7 @@ theorem range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero
     (hU : IsOpen U) (hUne : U.Nonempty) (hUΩ : U ⊆ univ ×ˢ Ioo (0 : ℝ) 1)
     {T : Set (Lp V p stripMeasure)}
     (hT : ∀ η : Lp (StrongDual ℝ V) p.conjExponent stripMeasure,
+      (∀ g ∈ (ω.floerSobolevOperator p J Ks Kt u).range, ∫ z, η z (g z) ∂stripMeasure = 0) →
       (∀ g ∈ T, ∫ z, η z (g z) ∂stripMeasure = 0) → ∀ᵐ z ∂stripMeasure, z ∈ U → η z = 0) :
     (ω.floerSobolevOperator p J Ks Kt u).range ⊔ Submodule.span ℝ T = ⊤ := by
   refine Lp.sup_span_eq_top_of_forall_ae_eq_zero hp hp_top hDc hDf fun η hηD hηT ↦ ?_
@@ -380,7 +382,7 @@ theorem range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero
     refine ⟨fun g hg ↦ (Lp.strongDualEquiv_apply hp hp_top η g).trans (hηD g hg), fun g hg ↦
       (Lp.strongDualEquiv_apply hp hp_top η g).trans (integral_eq_zero_of_ae ?_)⟩
     obtain ⟨δK, -, -, hδK, hg⟩ := mem_hamiltonianVariations.1 hg
-    filter_upwards [hT η hηT, hg] with z h₁ h₂
+    filter_upwards [hT η hηD hηT, hg] with z h₁ h₂
     by_cases hz : z ∈ U
     · rw [h₁ hz, zero_apply, Pi.zero_apply]
     · rw [h₂, ω.floerOperator_add_sub_eq_zero J Ks Kt δK u fun y ↦

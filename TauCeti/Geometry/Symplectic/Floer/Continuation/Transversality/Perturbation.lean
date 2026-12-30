@@ -105,14 +105,13 @@ theorem contDiff_uncurry_perturbHomotopy {n : WithTop ℕ∞} (hH : ContDiff ℝ
   exact hH.add (hper.comp ((contDiff_fst.fst.prodMk contDiff_snd).prodMk contDiff_fst.snd))
 
 /-- **The perturbed homotopy has the same ends.** If the data `(J, K_s, H)` are cylindrical near the
-ends with radius `R`, `H` is `C²`, and `h` is `C²` of compact support over `(-R, R) × (0, 1)`, then
-the data with `H` perturbed by `h` are cylindrical near the ends with the same end data and radius.
--/
+ends with radius `R`, and `h` is `C²` of compact support over `(-R, R) × (0, 1)`, then the data with
+`H` perturbed by `h` are cylindrical near the ends with the same end data and radius. -/
 theorem IsCylindricalNearEnds.perturbHomotopy [FiniteDimensional ℝ V]
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks : ℝ × ℝ → V → ℝ}
     {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → V}
-    (hcyl : IsCylindricalNearEnds J Ks H Jm Jp Hm Hp R u₀) (hH : ContDiff ℝ 2 (uncurry H))
-    (hh : ContDiff ℝ 2 h) (hhc : HasCompactSupport h)
+    (hcyl : IsCylindricalNearEnds J Ks H Jm Jp Hm Hp R u₀) (hh : ContDiff ℝ 2 h)
+    (hhc : HasCompactSupport h)
     (hs : tsupport h ⊆ (Ioo (-R) R ×ˢ Ioo (0 : ℝ) 1) ×ˢ univ) :
     IsCylindricalNearEnds J Ks (perturbHomotopy H h) Jm Jp Hm Hp R u₀ :=
   { hcyl with
@@ -122,8 +121,15 @@ theorem IsCylindricalNearEnds.perturbHomotopy [FiniteDimensional ℝ V]
     hamiltonianT_eq_of_le := fun z hz ↦
       (perturbHomotopy_eq_of_notMem hs fun h ↦ h.2.not_ge hz).trans
         (hcyl.hamiltonianT_eq_of_le z hz)
-    contDiffAt_hamiltonianT := fun _ ↦
-      (contDiff_uncurry_perturbHomotopy hH hh hhc hs).contDiffAt }
+    contDiffAt_hamiltonianT := fun z ↦ by
+      -- The perturbation is the perturbed zero homotopy, which is `C²`.
+      have h0 := contDiff_uncurry_perturbHomotopy (H := fun _ _ ↦ (0 : ℝ)) contDiff_const hh hhc hs
+      have hsum : uncurry (Floer.perturbHomotopy H h) =
+          uncurry H + uncurry (Floer.perturbHomotopy (fun _ _ ↦ (0 : ℝ)) h) :=
+        funext fun ⟨z', y⟩ ↦ by
+          simp only [uncurry_apply_pair, Pi.add_apply, Floer.perturbHomotopy_apply, zero_add]
+      rw [hsum]
+      exact (hcyl.contDiffAt_hamiltonianT z).add h0.contDiffAt }
 
 /-- **Perturbing by a function supported in a compact set over the open rectangle.** Let the data
 `(J, K_s, H)` be cylindrical near the ends with radius `R`, with `H` of class `C^n`, `2 ≤ n`, and
@@ -142,6 +148,6 @@ theorem IsCylindricalNearEnds.contDiff_and_isCylindricalNearEnds_perturbHomotopy
   have hs := h.tsupport_subset.trans hC
   have hn' : (2 : WithTop ℕ∞) ≤ n := WithTop.coe_le_coe.2 hn
   ⟨contDiff_uncurry_perturbHomotopy hH h.contDiff h.hasCompactSupport hs,
-    hcyl.perturbHomotopy (hH.of_le hn') (h.contDiff.of_le hn') h.hasCompactSupport hs⟩
+    hcyl.perturbHomotopy (h.contDiff.of_le hn') h.hasCompactSupport hs⟩
 
 end TauCeti.Floer

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TestFunction.SynthesisCarrier
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Connecting
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Transversality.Perturbation
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
@@ -29,8 +29,7 @@ supported in a compact set `C` over the open rectangle `(-R, R) × (0, 1)`, as i
 `Φ : W^{1,p}(ℝ × S¹, V) × carrier → Lᵖ(ℝ × S¹, V)`, `2 < p < ∞`, of class `C^n` for every `n`,
 with the following properties around a Floer cylinder `w` of one of the perturbed homotopies
 (`TauCeti.SymplecticForm.exists_universalSection_perturbHomotopy`). Whenever `u = w + ξ` is a Floer
-cylinder of the homotopy perturbed by `h`, with values in the compact set `B` and with the same
-limits as `w`,
+cylinder of the homotopy perturbed by `h`, with values in the compact set `B` and of finite energy,
 
 * `Φ (ξ, h) = 0`;
 * the derivative of `Φ` at `(ξ, h)` in `ξ` is the linearized operator `D_u` of the perturbed data;
@@ -257,25 +256,24 @@ end Localization
 variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {H : ℝ × ℝ → V → ℝ}
   {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {B : Set V}
-  {u₀ w : ℝ × ℝ → V} {xm xp : ℝ → V} {p : ℝ≥0∞} [Fact (1 ≤ p)] {C : Compacts ((ℝ × ℝ) × V)}
+  {u₀ w : ℝ × ℝ → V} {p : ℝ≥0∞} [Fact (1 ≤ p)] {C : Compacts ((ℝ × ℝ) × V)}
 
 /-- Floer cylinders in a compact set of the homotopy `H` perturbed by a function supported over
 `(-R, R) × (0, 1)` are smooth, of period one, with bounded derivative, and zeros of the Floer
 operator. -/
-private theorem smooth_and_bounded_of_mem_connectingCylinderSet_perturbHomotopy
+private theorem smooth_and_bounded_of_mem_floerCylinderSet_perturbHomotopy
     (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
     (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : ∀ s t, H (s, t + 1) = H (s, t))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
     (hC : (C : Set ((ℝ × ℝ) × V)) ⊆ (Ioo (-R) R ×ˢ Ioo (0 : ℝ) 1) ×ˢ univ)
-    {h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)} {u : ℝ × ℝ → V}
-    (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) (perturbHomotopy H h) B xm xp) :
+    {h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)} {u : ℝ × ℝ → V} {E : ℝ}
+    (hu : u ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) (perturbHomotopy H h) B E) :
     ContDiff ℝ 1 u ∧ (∃ M, ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ M) ∧
       (∀ s t, u (s, t + 1) = u (s, t)) ∧ (∀ z, u z ∈ B) ∧ ∀ z,
         ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           (perturbHomotopy H h) u z = 0 := by
-  obtain ⟨⟨E, hu⟩, -, -⟩ := mem_connectingCylinderSet.1 hu
   obtain ⟨hHh, hcylh⟩ := hcyl.contDiff_and_isCylindricalNearEnds_perturbHomotopy le_top hH hC h
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcylh contDiff_const
     (hHh.of_le (by simp))
@@ -348,11 +346,11 @@ private theorem floerSection_add_eq_zero {J' : ℝ × ℝ → V → V →L[ℝ] 
 /-- **The universal section of the perturbations of a homotopy.** Let `H` be a smooth homotopy and
 `J` a smooth family of almost complex structures, of period one in `t` and cylindrical near the ends
 with radius `R`, with `J` tamed by `ω` on the compact set `B`. Let `C` be a compact set over the
-open rectangle `(-R, R) × (0, 1)`, and let `w` be a Floer cylinder in `B` with limits `x₋` and `x₊`
-for the homotopy perturbed by the element `h₀` of the separable Banach carrier of smooth functions
-supported in `C`. For `2 < p < ∞` there is a map `Φ` on `W^{1,p}(ℝ × S¹, V)` times the carrier, with
+open rectangle `(-R, R) × (0, 1)`, and let `w` be a Floer cylinder in `B` of finite energy for the
+homotopy perturbed by the element `h₀` of the separable Banach carrier of smooth functions supported
+in `C`. For `2 < p < ∞` there is a map `Φ` on `W^{1,p}(ℝ × S¹, V)` times the carrier, with
 values in `Lᵖ(ℝ × S¹, V)` and of class `C^n` for every `n`, with the following properties at every
-`(ξ, h)` such that `u = w + ξ` is a Floer cylinder in `B` with limits `x₋` and `x₊` for the homotopy
+`(ξ, h)` such that `u = w + ξ` is a Floer cylinder in `B` of finite energy for the homotopy
 perturbed by `h`: it vanishes there, its derivative in `ξ` is the linearized operator `D_u` of the
 perturbed data, and its derivative in the direction of `k` is `-J(u) X_k(u)`. -/
 theorem exists_universalSection_perturbHomotopy (hp : 2 < p) (hpt : p ≠ ∞)
@@ -362,13 +360,13 @@ theorem exists_universalSection_perturbHomotopy (hp : 2 < p) (hpt : p ≠ ∞)
       fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
     (hC : (C : Set ((ℝ × ℝ) × V)) ⊆ (Ioo (-R) R ×ˢ Ioo (0 : ℝ) 1) ×ˢ univ)
-    {h₀ : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C}
-    (hw : w ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0)
-      (perturbHomotopy H (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h₀)) B xm xp) :
+    {h₀ : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C} {E₀ : ℝ}
+    (hw : w ∈ ω.floerCylinderSet J (fun _ _ ↦ 0)
+      (perturbHomotopy H (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h₀)) B E₀) :
     ∃ Φ : CylinderSobolev.W1p V p × SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C → Lp V p stripMeasure,
-      (∀ n : ℕ, ContDiff ℝ n Φ) ∧ ∀ x h,
-        (fun z ↦ w z + continuousValue p x z) ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0)
-          (perturbHomotopy H (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h)) B xm xp →
+      (∀ n : ℕ, ContDiff ℝ n Φ) ∧ ∀ x h E,
+        (fun z ↦ w z + continuousValue p x z) ∈ ω.floerCylinderSet J (fun _ _ ↦ 0)
+          (perturbHomotopy H (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h)) B E →
         Φ (x, h) = 0 ∧
         HasFDerivAt (fun x' ↦ Φ (x', h))
           (ω.floerSobolevOperator p (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
@@ -380,14 +378,15 @@ theorem exists_universalSection_perturbHomotopy (hp : 2 < p) (hpt : p ≠ ∞)
               (fun y ↦ supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C k (z, y))
               (w z + continuousValue p x z)) := by
   let ι := supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C
-  have hbd {h} {u} := smooth_and_bounded_of_mem_connectingCylinderSet_perturbHomotopy (h := h)
-    (u := u) (xm := xm) (xp := xp) hcyl hH hHper hJ hB hJt hC
+  have hbd {h} {u} {E} := smooth_and_bounded_of_mem_floerCylinderSet_perturbHomotopy (h := h)
+    (u := u) (E := E) hcyl hH hHper hJ hB hJt hC
   obtain ⟨hw₁, ⟨M₁, hwM₁⟩, hwper, hwB, hwfl⟩ := hbd hw
   obtain ⟨M₀, hM₀⟩ := hB.exists_bound_of_continuousOn continuousOn_id
   obtain ⟨S, J', K', hS, hJ', hJS, hK', hX, hloc⟩ :=
     exists_truncatedData (ω := ω) hcyl hH hJ hB hC
-  obtain ⟨N, hNs, hN⟩ := exists_contDiff_ae_eq_neg_apply_hamiltonianVectorField (p := p) ω hJ' C
-    hw₁.continuous (X := CylinderSobolev.W1p V p) (continuousValue p) stripMeasure
+  obtain ⟨N, hNs, hN⟩ := exists_contDiff_ae_eq_neg_apply_hamiltonianVectorField (p := p) ω
+    (m := ⊤) (n := ⊤) le_top hJ' C hw₁.continuous.continuousOn (X := CylinderSobolev.W1p V p)
+    (continuousValue p) stripMeasure
   -- The Floer section of the truncated data with the perturbation `h`.
   let T (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) := ω.floerSection (continuousValue p)
     (fun z ↦ J' (rectangleProj R z)) (fun _ _ ↦ 0) (fun z ↦ K' h (rectangleProj R z)) w
@@ -402,7 +401,7 @@ theorem exists_universalSection_perturbHomotopy (hp : 2 < p) (hpt : p ≠ ∞)
       (fun _ _ _ ↦ rfl) (hK' 0).2 hwM₁ (fst_ae_eq_continuousValue hp hpt) hw₁
       (fun z ↦ hM₀ _ (hwB z)) (rectangleProj R) n).comp contDiff_fst).add
         (hNs.of_le (by exact_mod_cast le_top))).sub contDiff_const
-  refine ⟨_, hΦs, fun x h hu ↦ ?_⟩
+  refine ⟨_, hΦs, fun x h E hu ↦ ?_⟩
   obtain ⟨hu₁, ⟨M, hM⟩, huper, huB, hufl⟩ := hbd hu
   have hcv : (fun z ↦ w z + continuousValue p x z) - w = continuousValue p x :=
     funext fun z ↦ add_sub_cancel_left _ _
@@ -419,7 +418,7 @@ theorem exists_universalSection_perturbHomotopy (hp : 2 < p) (hpt : p ≠ ∞)
     exact (hasStrictFDerivAt_floerSection_comp (Ks := fun _ _ ↦ 0) (hJ'.of_le (by simp))
       contDiff_const ((hK' (ι h)).1.of_le (by simp)) hS hJS (fun _ _ _ ↦ rfl) (hK' (ι h)).2 hwM₁
       (hw₁.differentiable one_ne_zero) hp hpt (rectangleProj R)
-      (hu₁.differentiable one_ne_zero) hM hξ fun _ ↦ rfl).hasFDerivAt.add_const _
+      (hu₁.differentiable one_ne_zero) (.of_forall hM) hξ).hasFDerivAt.add_const _
   · rw [fderiv_apply_inr_eq hN (A := fun x ↦ T 0 x - N (0, h₀)) (fun x h ↦ by abel)
       ((hΦs 1).differentiable one_ne_zero _) k]
     filter_upwards [hN x k, ae_mem_openStrip] with z hz hzΩ

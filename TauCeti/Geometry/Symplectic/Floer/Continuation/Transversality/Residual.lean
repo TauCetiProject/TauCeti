@@ -16,9 +16,8 @@ import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Transversality.UniversalSection
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.W1pFredholm
 import TauCeti.Geometry.Symplectic.Floer.Transversality.TimeVariation
 
 /-!
@@ -51,9 +50,10 @@ namespace `TauCeti.SymplecticForm`). By exponential decay these are, for all `h`
 `(ξ, h)` of one universal section on `W^{1,p}(ℝ × S¹, F)` times the carrier, `2 < p < ∞`
 (`TauCeti.SymplecticForm.exists_universalSection_perturbHomotopy`). At a zero its derivative in `ξ`
 is `D_u`, a Fredholm operator whose index is the difference of the Conley–Zehnder indices of the two
-orbits, and its total derivative is onto by unique continuation
+orbits, and whose surjectivity does not depend on the exponent `p`
+(`TauCeti.SymplecticForm.isFredholm_and_index_eq_and_surjective_iff_of_mem_connectingCylinderSet`),
+and its total derivative is onto by unique continuation
 (`TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_eq_top_of_mem_interior`).
-The surjectivity of `D_u` does not depend on the exponent `p`.
 
 ## References
 
@@ -101,43 +101,6 @@ variable (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t
   (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (xp 0))
 include hxm hxp hndm hndp
 
-/-- **The linearized operator of a continuation cylinder on `W^{1,p}`**, `2 ≤ p < ∞`: it is
-Fredholm, its index is the difference of the Conley–Zehnder indices of the ends, and it is onto
-exactly when the operator on `W^{1,2}` is. -/
-private theorem isFredholm_and_index_eq_and_surjective_iff
-    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHp : ContDiff ℝ 3 (uncurry Hp))
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞)
-    {u : ℝ × ℝ → F} (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) :
-    let D (q : ℝ≥0∞) [Fact (1 ≤ q)] := ω.floerSobolevOperator q
-      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H u
-    (D p).IsFredholm ∧
-      ((D p).index : ℝ) =
-        ω.orbitConleyZehnderIndex (hHp.of_le (by norm_num))
-            (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) -
-          ω.orbitConleyZehnderIndex (hHm.of_le (by norm_num))
-            (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) ∧
-      (Surjective (D p) ↔ Surjective (D 2)) := by
-  obtain ⟨⟨E, hu⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hJt (z : ℝ × ℝ) (x : F) (_ : x ∈ B) : ω.Tames (J z x) := (hJc z x).tames
-  have hJ₂ := hJ.of_le (hle (n := 2))
-  have hKs : ContDiff ℝ 2 (uncurry fun (_ : ℝ × ℝ) (_ : F) ↦ (0 : ℝ)) := contDiff_const
-  have hKt := hH.of_le (hle (n := 2))
-  obtain ⟨hcu, hδm, hδp, hxmper, hxpper, hHmper, hHpper⟩ :=
-    isCylindricalNearEnds_and_tendstoUniformlyOn_and_periodic_of_mem_floerCylinderSet hcyl
-      contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJt hu hxm hxp hum hup
-  have hu₂ := contDiff_of_mem_floerCylinderSet (n := 2) hu
-  have huper := periodic_of_mem_floerCylinderSet hu
-  exact ⟨ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le hω hcu hJ₂ hJper
-      hJc hu₂ huper hLm hHm hHmper hxm hxmper hndm hum.tendstoUniformlyOn hδm hLp hHp hHpper hxp
-      hxpper hndp hup.tendstoUniformlyOn hδp hp hpt,
-    ω.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le hω hcu hJ₂ hJper hJc
-      hu₂ huper hLm hHm hHmper hxm hxmper hndm hum.tendstoUniformlyOn hδm hLp hHp hHpper hxp hxpper
-      hndp hup.tendstoUniformlyOn hδp hp hpt hKs hKt,
-    ω.surjective_floerSobolevOperator_iff hω hcu hJ₂ hJper hJc hu₂ huper hLm hHm hHmper hxm hxmper
-      hndm hum.tendstoUniformlyOn hδm hLp hHp hHpper hxp hxpper hndp hup.tendstoUniformlyOn hδp
-      hp hpt le_rfl ENNReal.ofNat_ne_top⟩
-
 variable {C : Compacts ((ℝ × ℝ) × F)}
   (hC : (C : Set ((ℝ × ℝ) × F)) ⊆ (Ioo (-R) R ×ˢ Ioo (0 : ℝ) 1) ×ˢ univ)
   {z₀ : ℝ × ℝ} (hz₀ : ∀ y ∈ B, (z₀, y) ∈ interior (C : Set ((ℝ × ℝ) × F)))
@@ -157,7 +120,8 @@ private theorem surjective_of_comp_inl_eq_floerSobolevOperator {p : ℝ≥0∞} 
       -(J z (u z)).toLinearMap.toContinuousLinearMap (ω.hamiltonianVectorField
         (fun y ↦ supportedInCarrierMap ((ℝ × ℝ) × F) ℝ ⊤ C k (z, y)) (u z))) : Surjective L := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨hD, -, -⟩ := isFredholm_and_index_eq_and_surjective_iff hω hcyl hH hHper hJ
+  obtain ⟨hD, -, -⟩ :=
+    isFredholm_and_index_eq_and_surjective_iff_of_mem_connectingCylinderSet hω hcyl hH hHper hJ
     hJper hB hJc hLm hLp hxm hxp hndm hndp
     (hcyl.contDiff_endData_neg hJ (hH.of_le (hle (n := 3)))).2
     (hcyl.contDiff_endData_pos hJ (hH.of_le (hle (n := 3)))).2 hp hpt hu
@@ -166,13 +130,15 @@ private theorem surjective_of_comp_inl_eq_floerSobolevOperator {p : ℝ≥0∞} 
     contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB (fun z x _ ↦ hJc z x) hLm hLp hxm hxp hndm hndp hu
     hum hup).1
   have hz₀u := hz₀ _ (mem_of_mem_floerCylinderSet hu z₀)
+  have hu₂ := contDiff_of_mem_floerCylinderSet (n := 2) hu
   have htop := range_floerSobolevOperator_sup_span_eq_top_of_mem_interior
     (T := range fun k : SupportedInCarrier ((ℝ × ℝ) × F) ℝ ⊤ C ↦ L (0, k))
-    (ENNReal.one_lt_two.trans_le hp) hpt (hJ.of_le (hle (n := 2))) (fun _ _ ↦ by ext v; simp)
-    (fun _ _ ↦ contDiffAt_const) (fun _ _ ↦ (hH.of_le (hle (n := 3))).contDiffAt)
-    (contDiff_of_mem_floerCylinderSet (n := 2) hu) hM
-    hD.isClosed_range hD.finite_coker ⟨mem_univ _, (hC (interior_subset hz₀u)).1.2⟩ hz₀u
-    fun k ↦ ⟨_, mem_range_self k, hL₂ k⟩
+    (ENNReal.one_lt_two.trans_le hp) hpt (fun _ _ ↦ (hJ.of_le (hle (n := 2))).contDiffAt)
+    (fun _ _ ↦ by ext v; simp) (fun _ _ ↦ contDiffAt_const)
+    (fun _ _ ↦ (hH.of_le (hle (n := 3))).contDiffAt) (fun _ _ ↦ hu₂.contDiffAt) hM
+    hD.isClosed_range hD.finite_coker le_top hu₂.continuous.continuousOn
+    (hJ.continuous.comp (continuous_id.prodMk hu₂.continuous)).continuousOn
+    ⟨mem_univ _, (hC (interior_subset hz₀u)).1.2⟩ hz₀u fun k ↦ ⟨_, mem_range_self k, hL₂ k⟩
   refine LinearMap.range_eq_top.1 (top_le_iff.1 (htop.symm.le.trans (sup_le ?_ ?_)))
   · rw [← hL₁]
     rintro _ ⟨x, rfl⟩
@@ -225,7 +191,8 @@ private theorem mem_residual_of_universalSection {p : ℝ≥0∞} [Fact (1 ≤ p
     hcyl.contDiff_and_isCylindricalNearEnds_perturbHomotopy le_top hH hC (ι h)
   have hHs (h) := (hpert h).1
   have hcyls (h) := (hpert h).2
-  have hpkg (h) (u) := isFredholm_and_index_eq_and_surjective_iff hω (hcyls h) (hHs h)
+  have hpkg (h) (u) :=
+    isFredholm_and_index_eq_and_surjective_iff_of_mem_connectingCylinderSet hω (hcyls h) (hHs h)
     (perturbHomotopy_add_one hHper) hJ hJper hB hJc hLm hLp hxm hxp hndm hndp hHm hHp hp.le hpt
     (u := u)
   set c := ω.orbitConleyZehnderIndex (hHp.of_le (by norm_num))
@@ -254,7 +221,8 @@ private theorem mem_residual_of_universalSection {p : ℝ≥0∞} [Fact (1 ≤ p
     obtain ⟨ξ, -, hξ⟩ :=
       exists_ae_eq_jet_sub_and_eq_add_continuousValue_of_mem_connectingCylinderSet (hcyls h₀)
         (hHs h₀) (perturbHomotopy_add_one hHper) hJ hJper hB (fun z x _ ↦ (hJc z x).tames) hLm hLp
-        hxm hndm hxp hndp hp hpt (hcyls h) (hHs h) (perturbHomotopy_add_one hHper) hw hu
+        hxm hndm hxp hndp hp hpt (hcyls h) (hHs h) (perturbHomotopy_add_one hHper) hJ hJper
+        (fun z x _ ↦ (hJc z x).tames) hw hu
     obtain rfl := funext hξ
     have hreg := isRegularParameterOn_iff.1 hh ξ hu (hΦ ξ h hu).1
     rw [hinl (ξ, h) hu] at hreg
@@ -284,9 +252,11 @@ theorem mem_residual_setOf_forall_connectingCylinderSet_surjective_floerSobolevO
   obtain ⟨h₀, w, hw⟩ := hne
   have : Fact ((1 : ℝ≥0∞) ≤ 3) := ⟨by norm_num⟩
   obtain ⟨Φ, hΦs, hΦ⟩ := exists_universalSection_perturbHomotopy (p := 3) (by norm_num)
-    ENNReal.ofNat_ne_top hcyl hH hHper hJ hB (fun z x _ ↦ (hJc z x).tames) hC hw
+    ENNReal.ofNat_ne_top hcyl hH hHper hJ hB (fun z x _ ↦ (hJc z x).tames) hC
+    (mem_connectingCylinderSet.1 hw).1.choose_spec
   exact mem_residual_of_universalSection hω hcyl hH hHper hJ hJper hB hJc hLm hLp hxm hxp hndm hndp
-    hC hz₀ (by norm_num) ENNReal.ofNat_ne_top hw hΦs hΦ
+    hC hz₀ (by norm_num) ENNReal.ofNat_ne_top hw hΦs
+    fun x h hu ↦ hΦ x h _ (mem_connectingCylinderSet.1 hu).1.choose_spec
 
 end Orbits
 

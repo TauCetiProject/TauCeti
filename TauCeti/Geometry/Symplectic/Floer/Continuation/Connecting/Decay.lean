@@ -42,8 +42,9 @@ Consequently, under the same assumptions, the difference of two continuation cyl
 same orbits lies in `W^{1,p}(ℝ × S¹, V)` for `1 ≤ p < ∞`
 (`TauCeti.SymplecticForm.exists_ae_eq_jet_sub_of_mem_connectingCylinderSet`), so all of them are
 perturbations of one cylinder by elements of a Banach space. The two cylinders may belong to
-different homotopies with the same ends. For `2 < p < ∞`, where the elements of `W^{1,p}` have
-continuous representatives, the second cylinder is the first one plus such an element at every point
+different data `(J, H)` and `(J', H')` with the same ends. For `2 < p < ∞`, where the elements of
+`W^{1,p}` have continuous representatives, the second cylinder is the first one plus such an element
+at every point
 (`TauCeti.SymplecticForm.`
 `exists_ae_eq_jet_sub_and_eq_add_continuousValue_of_mem_connectingCylinderSet`).
 
@@ -157,25 +158,30 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken {x�
   exact exists_pos_eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs hκ₁ hκ₂ h₁ h₂
 
 /-- **The difference of two continuation cylinders lies in `W^{1,p}`.** Let `H` and `H'` be smooth
-homotopies with the same ends `H₋` and `H₊`, for example a homotopy and a perturbation of it, and
-`J` a smooth family of almost complex structures, of period one in `t` and cylindrical near the
-ends, with `J` tamed by `ω` on the compact set `B`, and let the suspended vector fields of `H₋` and
-`H₊` be globally Lipschitz. If `u` and `v` are Floer cylinders of `H` and of `H'` in `B` between the
-same nondegenerate orbits `x₋` of `H₋` and `x₊` of `H₊`, and `1 ≤ p < ∞`, then `v - u` represents an
-element of `W^{1,p}(ℝ × S¹, V)`, since its jet decays exponentially. -/
+homotopies and `J` and `J'` smooth families of almost complex structures, of period one in `t` and
+cylindrical near the ends with the same end data `(H₋, J₋)` and `(H₊, J₊)`, for example a homotopy
+and a perturbation of it, with `J` and `J'` tamed by `ω` on the compact set `B`, and let the
+suspended vector fields of `H₋` and `H₊` be globally Lipschitz. If `u` and `v` are Floer cylinders
+of `(J, H)` and of `(J', H')` in `B` between the same nondegenerate orbits `x₋` of `H₋` and `x₊` of
+`H₊`, and `1 ≤ p < ∞`, then `v - u` represents an element of `W^{1,p}(ℝ × S¹, V)`, since its jet
+decays exponentially. -/
 theorem exists_ae_eq_jet_sub_of_mem_connectingCylinderSet {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞)
-    {H' : ℝ × ℝ → V → ℝ} (hcyl' : IsCylindricalNearEnds J (fun _ _ ↦ 0) H' Jm Jp Hm Hp R u₀)
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V} {H' : ℝ × ℝ → V → ℝ} {R' : ℝ}
+    {u₀' : ℝ × ℝ → V} (hcyl' : IsCylindricalNearEnds J' (fun _ _ ↦ 0) H' Jm Jp Hm Hp R' u₀')
     (hH' : ContDiff ℝ (⊤ : ℕ∞) (uncurry H')) (hHper' : ∀ s t, H' (s, t + 1) = H' (s, t))
+    (hJ' : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJper' : ∀ s t, J' (s, t + 1) = J' (s, t)) (hJt' : ∀ z, ∀ x ∈ B, ω.Tames (J' z x))
     (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp)
-    (hv : v ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H' B xm xp) :
+    (hv : v ∈ ω.connectingCylinderSet J' (fun _ _ ↦ 0) H' B xm xp) :
     ∃ x : CylinderSobolev.W1p V p,
       ((x : Lp (V × V × V) p stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) := by
   obtain ⟨κ₁, hκ₁, C₁, R₁, hdu⟩ :=
     exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl hH hHper hJ
       hJper hB hJt hLm hLp hxm hndm hxp hndp hu
   obtain ⟨κ₂, hκ₂, C₂, R₂, hdv⟩ :=
-    exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl' hH' hHper' hJ
-      hJper hB hJt hLm hLp hxm hndm hxp hndp hv
+    exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl' hH' hHper' hJ'
+      hJper' hB hJt' hLm hLp hxm hndm hxp hndp hv
   obtain ⟨⟨E, hu⟩, -, -⟩ := mem_connectingCylinderSet.1 hu
   obtain ⟨⟨E', hv⟩, -, -⟩ := mem_connectingCylinderSet.1 hv
   obtain ⟨C, hC⟩ := StripSobolev.exists_forall_norm_jet_sub_le_exp
@@ -195,15 +201,19 @@ the setting of `TauCeti.SymplecticForm.exists_ae_eq_jet_sub_of_mem_connectingCyl
 continuous representative, and `ξ` represents the jet of `v - u`. -/
 theorem exists_ae_eq_jet_sub_and_eq_add_continuousValue_of_mem_connectingCylinderSet
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
-    {H' : ℝ × ℝ → V → ℝ} (hcyl' : IsCylindricalNearEnds J (fun _ _ ↦ 0) H' Jm Jp Hm Hp R u₀)
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V} {H' : ℝ × ℝ → V → ℝ} {R' : ℝ}
+    {u₀' : ℝ × ℝ → V} (hcyl' : IsCylindricalNearEnds J' (fun _ _ ↦ 0) H' Jm Jp Hm Hp R' u₀')
     (hH' : ContDiff ℝ (⊤ : ℕ∞) (uncurry H')) (hHper' : ∀ s t, H' (s, t + 1) = H' (s, t))
+    (hJ' : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJper' : ∀ s t, J' (s, t + 1) = J' (s, t)) (hJt' : ∀ z, ∀ x ∈ B, ω.Tames (J' z x))
     (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp)
-    (hv : v ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H' B xm xp) :
+    (hv : v ∈ ω.connectingCylinderSet J' (fun _ _ ↦ 0) H' B xm xp) :
     ∃ ξ : CylinderSobolev.W1p V p,
       ((ξ : Lp (V × V × V) p stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) ∧
         ∀ z, v z = u z + CylinderSobolev.continuousValue p ξ z := by
   obtain ⟨ξ, hξ⟩ := exists_ae_eq_jet_sub_of_mem_connectingCylinderSet hcyl hH hHper hJ hJper hB hJt
-    hLm hLp hxm hndm hxp hndp hpt hcyl' hH' hHper' hu hv
+    hLm hLp hxm hndm hxp hndp hpt hcyl' hH' hHper' hJ' hJper' hJt' hu hv
   obtain ⟨⟨E, hu⟩, -, -⟩ := mem_connectingCylinderSet.1 hu
   obtain ⟨⟨E', hv⟩, -, -⟩ := mem_connectingCylinderSet.1 hv
   refine ⟨ξ, hξ, fun z ↦ ?_⟩

@@ -179,7 +179,7 @@ theorem exists_pos_forall_exists_eq_add_continuousValue_of_mem_connectingCylinde
   refine ⟨min δ (ρ / (C + 1)), lt_min hδ (by positivity), fun v hv hvw ↦ ?_⟩
   obtain ⟨ξ, hξ, hvξ⟩ :=
     exists_ae_eq_jet_sub_and_eq_add_continuousValue_of_mem_connectingCylinderSet hcyl hH hHper hJ
-      hJper hB hJt hLm hLp hxm hndm hxp hndp hq hqt hcyl hH hHper hw hv
+      hJper hB hJt hLm hLp hxm hndm hxp hndp hq hqt hcyl hH hHper hJ hJper hJt hw hv
   obtain ⟨⟨E', hvE⟩, -, -⟩ := mem_connectingCylinderSet.1 hv
   refine ⟨ξ, (hnear v (contDiff_of_mem_floerCylinderSet hvE) (periodic_of_mem_floerCylinderSet hvE)
     (hfloer hvE) _ (min_le_left _ _) hvw ξ hξ).trans ?_, hvξ⟩
