@@ -38,6 +38,8 @@ intervals.
   definable predicates.
 * `Set.definableFun_iff_definable_setOf_eq_tail`: a function of `n` variables is definable exactly
   when its graph, read in `n + 1` variables with the value as coordinate `0`, is definable.
+* `Set.definable_withConstants_univ_iff`: adding constants interpreted in `M` does not change the
+  subsets definable with all parameters from `M`.
 * `Set.DefinableFun.ofPred_lt`: comparison of two definable functions in a definable order.
 * `Set.DefinableFun.definable_setOf_mem_or_exists_lt_lt`: the preimage of a finite union of points
   and open intervals under a definable function.
@@ -121,6 +123,43 @@ theorem definableFun_iff_definable_setOf_eq_tail {n : ℕ} {f : (Fin n → M) �
   · convert h.preimage_comp (finSuccEquiv n) using 1
     ext z
     simp [Function.tupleGraph, Fin.tail_def, Function.comp_def, eq_comm]
+
+/-- Adding constant symbols interpreted in `M` does not change the subsets definable with all
+parameters from `M`: every added constant can be replaced by the corresponding parameter. -/
+theorem definable_withConstants_univ_iff {γ : Type*} [L[[γ]].Structure M]
+    [(L.lhomWithConstants γ).IsExpansionOn M] :
+    (univ : Set M).Definable L[[γ]] s ↔ (univ : Set M).Definable L s := by
+  refine ⟨fun h => ?_, fun h => h.map_expansion (L.lhomWithConstants γ)⟩
+  rw [definable_iff_empty_definable_with_params] at h ⊢
+  let cval : γ → (univ : Set M) := fun c =>
+    ⟨Structure.funMap (L := L[[γ]]) (n := 0) (Sum.inr c) finZeroElim, mem_univ _⟩
+  let ψ : L[[γ]][[univ]] →ᴸ L[[univ]] :=
+    LHom.sumElim
+      (LHom.sumElim (L.lhomWithConstants univ) (LHom.sumInr.comp (LHom.constantsOnMap cval)))
+      LHom.sumInr
+  have : ψ.IsExpansionOn M := by
+    refine ⟨fun {k} f x => ?_, fun {k} r x => ?_⟩
+    · rcases f with (f | c) | a
+      · exact ((L.lhomWithConstants univ).map_onFunction f x).trans
+          ((L.lhomWithConstants γ).map_onFunction f x).symm
+      · cases k with
+        | zero =>
+          -- `constantsOn.Functions 0` is `γ` by definition, not under implicit transparency.
+          let c' : γ := c
+          exact (withConstants_funMap_sumInr (L := L) (α := (univ : Set M)) (a := cval c')
+            (x := x)).trans <|
+            (congrArg (Structure.funMap (L := L[[γ]]) (n := 0) (Sum.inr c'))
+              (Subsingleton.elim finZeroElim x)).trans
+              ((L[[γ]].lhomWithConstants (univ : Set M)).map_onFunction
+                (n := 0) (Sum.inr c') x).symm
+        | succ k => exact c.elim
+      · rfl
+    · rcases r with (r | r) | r
+      · exact ((L.lhomWithConstants univ).map_onRelation r x).trans
+          ((L.lhomWithConstants γ).map_onRelation r x).symm
+      · exact r.elim
+      · exact r.elim
+  exact h.map_expansion ψ
 
 section Order
 
