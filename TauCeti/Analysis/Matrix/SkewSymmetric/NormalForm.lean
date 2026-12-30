@@ -9,6 +9,7 @@ public import Mathlib.Basic.Real.Star
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Bipartite
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.ChangeBasis
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Even
 import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
@@ -23,7 +24,7 @@ blocks `[[0, ε k], [-ε k, 0]]` with `ε k ≥ 0`, including zero blocks for th
 of the orthogonal matrix `W` are the vectors of the paired basis supplied by
 `LinearMap.exists_orthonormalBasis_apply_eq_smul_of_skew`. As in the unitary diagonalization
 of complex normal matrices in `TauCeti.Analysis.Matrix.Normal`, the change of coordinates uses
-`basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix`.
+`Matrix.conjTranspose_toMatrix_mul_mul_toMatrix`.
 
 The block moduli give the absolute value of the Pfaffian, while the orientation of `W` gives
 its sign when the Pfaffian is nonzero. This is the sign used for ground-state parity of a
@@ -66,15 +67,9 @@ theorem exists_isSkewNormalForm (A : Matrix (Fin (2 * N)) (Fin (2 * N)) ℝ) (hA
   let W := b.toBasis.toMatrix s.toBasis
   have hW : W ∈ orthogonalGroup _ ℝ := b.toMatrix_orthonormalBasis_mem_orthogonal s
   refine ⟨W, ε, hW, hε, ?_⟩
-  have ht : Wᵀ = s.toBasis.toMatrix b.toBasis :=
-    left_inv_eq_right_inv ((mem_orthogonalGroup_iff' _ _).mp hW)
-      (b.toBasis.toMatrix_mul_toMatrix_flip s.toBasis)
   have hmatrix : W * A * Wᵀ = LinearMap.toMatrix b.toBasis b.toBasis A.toEuclideanLin := by
-    have hs : LinearMap.toMatrix s.toBasis s.toBasis A.toEuclideanLin = A := by
-      rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin]
-    rw [ht]
-    simpa only [hs] using basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix
-      b.toBasis s.toBasis b.toBasis s.toBasis A.toEuclideanLin
+    rw [← conjTranspose_toMatrix_mul_mul_toMatrix, s.conjTranspose_toMatrix,
+      ← b.conjTranspose_toMatrix, conjTranspose_eq_transpose_of_trivial]
   rw [hmatrix]
   apply submatrix_injective (finSumFinInterleaveEquiv N).surjective
     (finSumFinInterleaveEquiv N).surjective

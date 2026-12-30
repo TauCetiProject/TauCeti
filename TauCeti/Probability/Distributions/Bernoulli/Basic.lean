@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.GeneratingFunction
 
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -44,6 +45,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `lintegral_bernoulliMeasure`: on a space with measurable singletons, the lower integral of any
   function `f` against `Ber(x, y, p)` is `p f x + (1 - p) f y`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
+* `integral_abs_sub_pow_succ_bernoulliMeasure` and `integral_sub_pow_succ_bernoulliMeasure` give
+  the absolute central moments and the central moments of every positive order;
 * `lintegral_coe_bernoulliMeasure` gives the mean of a two-point law on `ℝ≥0` as an extended
   nonnegative integral;
 * `integral_of_hasLaw_bernoulliMeasure` and `variance_of_hasLaw_bernoulliMeasure` give the
@@ -77,7 +80,12 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `ProbabilityTheory.HasLaw.integrableExpSet_bernoulliMeasure` gives the exact exponential domain
   of a real-valued two-point random variable;
 * `ProbabilityTheory.HasLaw.mgf_bernoulliMeasure` and
-  `ProbabilityTheory.HasLaw.cgf_bernoulliMeasure` compute the real exponential transforms.
+  `ProbabilityTheory.HasLaw.cgf_bernoulliMeasure` compute the real exponential transforms;
+* `ProbabilityTheory.HasLaw.integral_comp_bernoulliMeasure`,
+  `ProbabilityTheory.HasLaw.variance_comp_bernoulliMeasure` and
+  `ProbabilityTheory.HasLaw.memLp_comp_bernoulliMeasure` give the mean, the variance and the
+  integrability at every exponent of a function of a two-point random variable. The central
+  moments are special cases.
 
 ## References
 
@@ -472,6 +480,25 @@ theorem variance_id_bernoulliMeasure (p : I) :
     Var[id; Ber((1 : ℝ), 0, p)] = (p : ℝ) * (1 - p) := by
   simp [variance_bernoulliMeasure]
 
+/-- The absolute central moment of order `k + 1` of the real-valued Bernoulli law with success
+probability `p` is `p (1 - p) ((1 - p) ^ k + p ^ k)`. -/
+@[simp]
+theorem integral_abs_sub_pow_succ_bernoulliMeasure (p : I) (k : ℕ) :
+    ∫ x, |x - (p : ℝ)| ^ (k + 1) ∂Ber((1 : ℝ), 0, p) =
+      p * (1 - p) * ((1 - p : ℝ) ^ k + (p : ℝ) ^ k) := by
+  rw [integral_bernoulliMeasure, zero_sub, abs_neg, abs_of_nonneg (unitInterval.nonneg p),
+    abs_of_nonneg (unitInterval.one_sub_nonneg p), smul_eq_mul, smul_eq_mul]
+  ring
+
+/-- The central moment of order `k + 1` of the real-valued Bernoulli law with success probability
+`p` is `p (1 - p) ((1 - p) ^ k - (-p) ^ k)`. -/
+@[simp]
+theorem integral_sub_pow_succ_bernoulliMeasure (p : I) (k : ℕ) :
+    ∫ x, (x - (p : ℝ)) ^ (k + 1) ∂Ber((1 : ℝ), 0, p) =
+      p * (1 - p) * ((1 - p : ℝ) ^ k - (-p : ℝ) ^ k) := by
+  rw [integral_bernoulliMeasure, zero_sub, smul_eq_mul, smul_eq_mul]
+  ring
+
 /-- A real-valued Bernoulli random variable with success probability `p` has mean `p`. -/
 -- This cannot be a simp lemma because `p` does not occur on the left-hand side.
 theorem integral_of_hasLaw_bernoulliMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -542,6 +569,37 @@ open TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
+section Comp
+
+variable {α E : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] [NormedAddCommGroup E]
+  {X : Ω → α} {x y : α} {p : unitInterval}
+
+/-- The mean of a function `f` of a random variable with the two-point law `Ber(x, y, p)` is
+`p f x + (1 - p) f y`. -/
+theorem integral_comp_bernoulliMeasure [NormedSpace ℝ E] [CompleteSpace E]
+    (hX : HasLaw X Ber(x, y, p) P) (f : α → E) :
+    ∫ ω, f (X ω) ∂P = (p : ℝ) • f x + (1 - p : ℝ) • f y :=
+  (hX.integral_comp (integrable_bernoulliMeasure x y p f).aestronglyMeasurable).trans
+    (integral_bernoulliMeasure x y p f)
+
+/-- The variance of a real function `f` of a random variable with the two-point law `Ber(x, y, p)`
+is `p (1 - p) (f x - f y)²`. -/
+theorem variance_comp_bernoulliMeasure (hX : HasLaw X Ber(x, y, p) P) (f : α → ℝ) :
+    Var[fun ω ↦ f (X ω); P] = p * (1 - p) * (f x - f y) ^ 2 :=
+  (hX.variance_comp (integrable_bernoulliMeasure x y p f).aemeasurable).trans
+    (variance_bernoulliMeasure x y p f)
+
+/-- Every function of a random variable with a two-point law lies in `L^q`, for every exponent
+`q`. -/
+theorem memLp_comp_bernoulliMeasure (hX : HasLaw X Ber(x, y, p) P) (f : α → E) (q : ℝ≥0∞) :
+    MemLp (fun ω ↦ f (X ω)) q P := by
+  apply hX.memLp_fun_comp
+  rw [bernoulliMeasure_def]
+  exact (memLp_dirac eNorm_lt_top).smul_measure_nnreal.add_measure
+    (memLp_dirac eNorm_lt_top).smul_measure_nnreal
+
+end Comp
+
 /-- The probability-generating function of a natural-valued Bernoulli random variable. -/
 theorem pgf_bernoulliMeasure {X : Ω → ℕ} {p : unitInterval}
     (hX : HasLaw X Ber((1 : ℕ), 0, p) P) (t : ℝ) :
@@ -554,11 +612,7 @@ theorem pgf_bernoulliMeasure {X : Ω → ℕ} {p : unitInterval}
 theorem integral_mul_comp_eq_of_bernoulliMeasure {W : Ω → ℕ} {p : unitInterval}
     (hW : HasLaw W Ber((1 : ℕ), 0, p) P) (f : ℕ → ℝ) :
     ∫ ω, (W ω : ℝ) * f (W ω) ∂P = p * f 1 := by
-  have h := hW.integral_comp (f := fun k : ℕ ↦ (k : ℝ) * f k)
-    (measurable_of_countable _).aestronglyMeasurable
-  simp only [Function.comp_def] at h
-  rw [h, integral_bernoulliMeasure]
-  simp
+  simpa using hW.integral_comp_bernoulliMeasure fun k : ℕ ↦ (k : ℝ) * f k
 
 /-- Every real exponential moment of a real-valued two-point random variable is integrable. -/
 theorem integrable_exp_mul_bernoulliMeasure {X : Ω → ℝ} {a b : ℝ} {p : unitInterval}

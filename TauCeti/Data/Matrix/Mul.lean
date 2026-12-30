@@ -119,6 +119,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.vecMulVec_const_const`: the outer product of constant vectors is a constant matrix.
 * `Matrix.map_vecMulVec`: a multiplicative map sends an outer product to the outer product of the
   images of the vectors.
+* `Matrix.map_sub_one_vecMulVec`: an additive map preserves subtraction of a fixed row
+  from every row of a matrix.
 * `Matrix.vecMulVec_apply_mul_vecMulVec_apply`: the `2 × 2` minors of an outer product vanish.
 * `Matrix.eq_vecMulVec_of_isUnit_apply`: conversely, a matrix with vanishing `2 × 2` minors and a
   unit entry `A i j` is the outer product of its column `j` and its row `i` divided by `A i j`.
@@ -485,6 +487,15 @@ theorem map_vecMulVec {F α β m n : Type*} [Mul α] [Mul β] [FunLike F α β] 
     (f : F) (u : m → α) (v : n → α) : (vecMulVec u v).map f = vecMulVec (f ∘ u) (f ∘ v) := by
   ext
   simp [vecMulVec_apply]
+
+/-- An additive map applied to the entries of the rank-one perturbation `A - vecMulVec 1 b`
+gives `A.map f - vecMulVec 1 (f ∘ b)`. -/
+theorem map_sub_one_vecMulVec {F R S m n : Type*} [AddGroup R] [SubtractionMonoid S]
+    [MulOneClass R] [MulOneClass S] [FunLike F R S] [AddMonoidHomClass F R S] (f : F)
+    (A : Matrix m n R) (b : n → R) :
+    (A - vecMulVec 1 b).map f = A.map f - vecMulVec 1 (f ∘ b) := by
+  ext i j
+  simp
 
 /-- The `2 × 2` minors of an outer product vanish. -/
 theorem vecMulVec_apply_mul_vecMulVec_apply {α m n : Type*} [CommSemigroup α] (u : m → α)

@@ -11,10 +11,10 @@ public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 public import Mathlib.Probability.Kernel.RadonNikodym
 
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
-import Mathlib.Probability.Kernel.Composition.RadonNikodym
 import Mathlib.Probability.Kernel.Composition.WithDensity
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Projection
+import TauCeti.Probability.Kernel.Composition.LebesgueDecomposition
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -91,8 +91,9 @@ hypothesis on the measurable spaces.
 ## Implementation notes
 
 The computation of `klDiv (μ ⊗ₘ κ) (μ ⊗ₘ η)` follows Mathlib's proof of
-`InformationTheory.klDiv_compProd_left`, with `ProbabilityTheory.rnDeriv_measure_compProd_right`
-in place of its left-hand analogue.
+`InformationTheory.klDiv_compProd_left`, with
+`MeasureTheory.Measure.lintegral_comp_rnDeriv_compProd_right` for the integral of a function of the
+density.
 
 ## References
 
@@ -174,18 +175,11 @@ theorem klDiv_compProd_right [IsFiniteMeasure μ] [IsFiniteKernel κ] [IsFiniteK
     klDiv (μ ⊗ₘ κ) (μ ⊗ₘ η) = ∫⁻ a, klDiv (κ a) (η a) ∂μ := by
   by_cases h : ∀ᵐ a ∂μ, κ a ≪ η a
   · rw [klDiv_eq_lintegral_klFun_of_ac (Measure.absolutelyContinuous_compProd_right_iff.2 h)]
-    calc ∫⁻ p, ENNReal.ofReal (klFun ((μ ⊗ₘ κ).rnDeriv (μ ⊗ₘ η) p).toReal) ∂(μ ⊗ₘ η)
-      _ = ∫⁻ p, ENNReal.ofReal (klFun (κ.rnDeriv η p.1 p.2).toReal) ∂(μ ⊗ₘ η) := by
-        refine lintegral_congr_ae ?_
-        filter_upwards [rnDeriv_measure_compProd_right μ κ η] with p hp
-        rw [hp]
-      _ = ∫⁻ a, ∫⁻ b, ENNReal.ofReal (klFun (κ.rnDeriv η a b).toReal) ∂η a ∂μ :=
-        Measure.lintegral_compProd
-          (measurable_klFun.comp (Kernel.measurable_rnDeriv κ η).ennreal_toReal).ennreal_ofReal
-      _ = ∫⁻ a, klDiv (κ a) (η a) ∂μ := by
-        refine lintegral_congr_ae ?_
-        filter_upwards [h] with a ha
-        rw [Kernel.klDiv_eq_lintegral_klFun_of_ac ha]
+    rw [Measure.lintegral_comp_rnDeriv_compProd_right
+      (g := fun x ↦ ENNReal.ofReal (klFun x.toReal)) (by fun_prop)]
+    refine lintegral_congr_ae ?_
+    filter_upwards [h] with a ha
+    rw [klDiv_eq_lintegral_klFun_of_ac ha]
   · -- Both sides are infinite: the kernels fail to be absolutely continuous on a set of
     -- positive `μ`-measure, where the integrand is `∞`.
     rw [klDiv_of_not_ac (mt Measure.absolutelyContinuous_compProd_right_iff.1 h), eq_comm]

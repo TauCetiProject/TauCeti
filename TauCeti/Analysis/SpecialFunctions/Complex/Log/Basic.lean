@@ -36,6 +36,9 @@ carries horizontal strips to sectors as `Re ζ → +∞`, so a limit in `z` pull
 * `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
+* `Complex.log_mul_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x * y) = log x + log y`;
+  for example `log (1 + z ^ 2) = log (z + I) + log (z - I)` for `0 < z.re`
+  (`Complex.log_one_add_sq_of_re_pos`).
 * `Complex.log_sq`: `log (z ^ 2) = 2 * log z` for `-π/2 < arg z ≤ π/2`.
 * `Complex.log_div_ofReal`: `log (x / r) = log x - Real.log r` for `x ≠ 0` and `r > 0`.
 * `Complex.log_ofReal_mul_exp_mul_I`: `log (r e^{iθ}) = Real.log r + θ i` for `r > 0` and
@@ -105,6 +108,23 @@ theorem log_div_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
   have hy₀ : y ≠ 0 := fun h ↦ hy.ne' (by rw [h, zero_re])
   exact (log_div_eq_sub_log_iff hx₀ hy₀).2 <|
     (arg_div_eq_sub_arg_iff hx₀ hy₀).1 (arg_div_of_re_pos hx hy)
+
+/-- The principal logarithm of the product of two points of the open right half-plane is the sum of
+their principal logarithms. -/
+theorem log_mul_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
+    log (x * y) = log x + log y := by
+  have hx' := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (.inl hx))
+  have hy' := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (.inl hy))
+  exact log_mul (ne_zero_of_re_pos hx) (ne_zero_of_re_pos hy)
+    ⟨by linarith [hx'.1, hy'.1], by linarith [hx'.2, hy'.2]⟩
+
+/-- For `z` in the open right half-plane, the factorization `1 + z² = (z + i)(z - i)` splits the
+principal logarithm. -/
+theorem log_one_add_sq_of_re_pos {z : ℂ} (hz : 0 < z.re) :
+    log (1 + z ^ 2) = log (z + I) + log (z - I) := by
+  rw [← log_mul_of_re_pos (by simpa using hz) (by simpa using hz)]
+  congr 1
+  linear_combination I_sq
 
 /-- The principal logarithm of `-z` is that of `z` minus `π I` exactly when the argument drops by
 `π`, that is, when `z` lies in the open upper half-plane or on the negative real axis. -/

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.Group.Profinite.MaximalProP
 public import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Containment
 
 /-!
 # Images of Sylow pro-`p` subgroups under continuous surjections
@@ -29,6 +31,8 @@ homomorphism.
   continuous surjective homomorphism with compact source and Hausdorff target is Sylow pro-`p`.
 * `TauCeti.IsProPSylow.subgroupOf_map`: for `P ≤ S` with `S` compact, a continuous homomorphism
   carries a Sylow pro-`p` subgroup `P` of `S` to one of the image of `S`.
+* `TauCeti.IsProPSylow.map_maximalProPQuotient_mk_eq_top`: a Sylow pro-`p` subgroup of a profinite
+  group maps onto the maximal pro-`p` quotient.
 
 ## References
 
@@ -87,6 +91,14 @@ theorem subgroupOf_map {S : Subgroup G} [CompactSpace S] (hP : IsProPSylow p (P.
   rw [← himage]
   exact hP.map_of_surjective _ (continuous_induced_rng.mpr (hf.comp continuous_subtypeVal))
     (f.subgroupMap_surjective S)
+
+/-- A Sylow pro-`p` subgroup of a profinite group maps onto the maximal pro-`p` quotient: its image
+is a Sylow pro-`p` subgroup of a pro-`p` group. -/
+theorem map_maximalProPQuotient_mk_eq_top [Fact p.Prime] [IsTopologicalGroup G]
+    [TotallyDisconnectedSpace G] (hP : IsProPSylow p P) :
+    P.map (maximalProPQuotient.mk p G) = ⊤ :=
+  (hP.map_of_surjective _ (maximalProPQuotient.continuous_mk p G)
+    (maximalProPQuotient.mk_surjective p G)).eq_top isProP_maximalProPQuotient
 
 end IsProPSylow
 

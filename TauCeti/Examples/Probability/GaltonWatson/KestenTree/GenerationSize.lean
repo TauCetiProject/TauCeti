@@ -10,6 +10,7 @@ public import TauCeti.Probability.GaltonWatson.KestenTree.GenerationSize
 import Mathlib.Analysis.PSeries
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 import TauCeti.Probability.GaltonWatson.CriticalPGF
+import TauCeti.Probability.GaltonWatson.GeometricOffspring
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -53,9 +54,7 @@ example {b : ℕ} (hb : b ≠ 0) (n : ℕ) :
 -- vertices at depth `n` is `1 + 2 n`. At depth `1` it is `3`.
 example (n : ℕ) :
     ∫⁻ T, (T.generationSize n : ℝ≥0∞) ∂kestenLaw (geometricMeasure half) = 1 + n * 2 := by
-  have hmean : offspringMean (geometricMeasure half) = 1 := by
-    rw [offspringMean_def, Probability.lintegral_cast_geometricMeasure]
-    norm_num
+  have hmean : offspringMean (geometricMeasure half) = 1 := by norm_num
   have hcast : AEMeasurable (Nat.cast : ℕ → ℝ) (geometricMeasure half) :=
     (measurable_of_countable _).aemeasurable
   have hvar : Var[(Nat.cast : ℕ → ℝ); geometricMeasure half] = 2 := by

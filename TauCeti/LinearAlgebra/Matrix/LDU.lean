@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Block
 -- `TauCeti.unitDiagonalMatrixOfEntries` is a source of block unitriangular matrices.
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Data.Matrix.Mul
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Block `LDU` factorization
@@ -71,6 +72,9 @@ how membership in the big cell is read off a Bruhat normal form.
   and `U` block upper unitriangular.
 * `Matrix.det_submatrix_castLE_mul_mul`: for `Fin n`-indexed matrices, the leading principal
   minors of `L * M * U` are those of `M` for lower unitriangular `L` and upper unitriangular `U`.
+  More generally `L` does not affect the minors on the first rows
+  (`Matrix.BlockUnitriangular.det_submatrix_castLE_mul_left`), and `U` does not affect the minors on
+  the first columns (`Matrix.BlockUnitriangular.det_submatrix_castLE_mul_right`).
 * `Matrix.exists_blockUnitriangular_mul_blockTriangular`: block row reduction.
 * `Matrix.exists_blockLDU`: a block `LDU` factorization exists when the leading blocks on the
   strict initial segments have unit determinants.
@@ -481,16 +485,33 @@ theorem det_submatrix_castLE_eq_det_toSquareBlockProp {n l : ℕ} (M : Matrix (F
   refine congrArg det (ext fun i j => ?_)
   simp
 
+/-- Multiplying on the left by a lower unitriangular matrix does not change the minors on the first
+rows. -/
+theorem BlockUnitriangular.det_submatrix_castLE_mul_left {κ : Type*} {n l : ℕ}
+    {L : Matrix (Fin n) (Fin n) R} (hL : L.BlockUnitriangular toDual) (M : Matrix (Fin n) κ R)
+    (h : l ≤ n) (cols : Fin l → κ) :
+    ((L * M).submatrix (Fin.castLE h) cols).det = (M.submatrix (Fin.castLE h) cols).det := by
+  rw [IsLowerTriangular.submatrix_mul hL.blockTriangular M (Fin.castLE_injective h)
+    (Fin.isLowerSet_range_castLE h), det_mul,
+    BlockUnitriangular.det_eq_one (hL.submatrix (Fin.castLE_injective h)), one_mul]
+
+/-- Multiplying on the right by an upper unitriangular matrix does not change the minors on the
+first columns. -/
+theorem BlockUnitriangular.det_submatrix_castLE_mul_right {κ : Type*} {n l : ℕ}
+    {U : Matrix (Fin n) (Fin n) R} (hU : U.BlockUnitriangular id) (M : Matrix κ (Fin n) R)
+    (h : l ≤ n) (rows : Fin l → κ) :
+    ((M * U).submatrix rows (Fin.castLE h)).det = (M.submatrix rows (Fin.castLE h)).det := by
+  have hU' : Uᵀ.BlockUnitriangular toDual := blockUnitriangular_transpose_iff.2 hU
+  rw [← det_transpose, transpose_submatrix, transpose_mul, hU'.det_submatrix_castLE_mul_left,
+    ← transpose_submatrix, det_transpose]
+
 /-- **Leading principal minors of `L * M * U`.** For a lower unitriangular `L` and an upper
 unitriangular `U`, the leading principal minors of `L * M * U` are those of `M`. -/
 theorem det_submatrix_castLE_mul_mul {n l : ℕ} {L M U : Matrix (Fin n) (Fin n) R}
     (hL : L.BlockUnitriangular toDual) (hU : U.BlockUnitriangular id) (h : l ≤ n) :
     ((L * M * U).submatrix (Fin.castLE h) (Fin.castLE h)).det =
       (M.submatrix (Fin.castLE h) (Fin.castLE h)).det := by
-  rw [det_submatrix_castLE_eq_det_toSquareBlockProp _ h,
-    det_submatrix_castLE_eq_det_toSquareBlockProp _ h]
-  exact det_toSquareBlockProp_blockLDU (b := id) hL hU fun i j hji hi =>
-    (Fin.le_iff_val_le_val.1 hji).trans_lt hi
+  rw [hU.det_submatrix_castLE_mul_right, hL.det_submatrix_castLE_mul_left]
 
 /-- **Block `LDU` factorization and leading block minors.** A square matrix has a block `LDU`
 factorization with invertible middle factor if and only if each of its leading block minors, the

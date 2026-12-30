@@ -43,7 +43,8 @@ compactness without bubbling in a compact subset of an exact manifold
 
 As for closed manifolds, sizes in `M` are measured through a `C¹` map `e : M → F` into a normed
 space, here injective on `{r ≤ R}`. The convergence is locally uniform, and in `C¹` for smooth
-cylinders. The breaking of cylinders as energy escapes along `s → ±∞` is not treated here.
+cylinders. The breaking of cylinders as energy escapes along `s → ±∞` is treated in
+`TauCeti.Geometry.Symplectic.Liouville.Floer.Breaking`.
 
 ## Main results
 

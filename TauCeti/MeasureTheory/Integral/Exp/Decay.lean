@@ -54,6 +54,8 @@ inclusion.
 * `TauCeti.integral_pow_mul_exp_neg_mul_Ioi`: evaluation in terms of a factorial.
 * `TauCeti.lintegral_ofReal_exp_neg_mul_mul_lintegral`: an iterated exponential integral is a
   Stieltjes-kernel integral.
+* `TauCeti.integrableOn_Ioi_of_norm_le_mul_exp_neg_mul`: a measurable function bounded by
+  `C * exp (-(c * t))` with `0 < c` is integrable on `(a, ∞)`.
 * `TauCeti.integrableOn_exp_mul_Ioi_iff`: `exp (a * ·)` is integrable on `(c, ∞)` exactly when
   `a < 0`.
 * `TauCeti.integrableOn_exp_mul_Iic_iff`: `exp (a * ·)` is integrable on `(-∞, c]` exactly when
@@ -141,6 +143,14 @@ open Asymptotics Filter MeasureTheory Set
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+/-- A function on `(a, ∞)` bounded in norm by `C * exp (-(c * t))` with `0 < c` is integrable. -/
+theorem integrableOn_Ioi_of_norm_le_mul_exp_neg_mul {E : Type*} [NormedAddCommGroup E] {g : ℝ → E}
+    {C c a : ℝ} (hc : 0 < c) (hg : AEStronglyMeasurable g (volume.restrict (Ioi a)))
+    (hb : ∀ t ∈ Ioi a, ‖g t‖ ≤ C * Real.exp (-(c * t))) : IntegrableOn g (Ioi a) := by
+  simp only [← neg_mul] at hb
+  exact ((exp_neg_integrableOn_Ioi a hc).const_mul C).mono' hg
+    ((ae_restrict_mem measurableSet_Ioi).mono hb)
 
 /-- Natural powers times an exponentially decaying factor are integrable on `(0, ∞)`. -/
 theorem integrableOn_pow_mul_exp_neg_mul_Ioi (n : ℕ) {b : ℝ} (hb : 0 < b) :
