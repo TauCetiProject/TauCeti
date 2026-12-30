@@ -121,11 +121,11 @@ variable {C : Type*} [Category* C] {P : MorphismProperty C}
 instance : (isomorphisms C).HasPullbacks :=
   ⟨fun {_ _ _ f} g (_ : IsIso f) ↦ hasPullback_of_left_iso f g⟩
 
+attribute [local instance] hasPullback_symmetry in
 /-- The pullback map with the base first and the base change in the over category satisfy
 the same properties invariant under arrow isomorphisms. -/
 theorem pullbackMap_iff_overPullbackMap (P : MorphismProperty C) [P.RespectsIso]
-    {S T : C} (t : T ⟶ S) [HasPullbacksAlong t] {X Y : Over S} (f : X ⟶ Y)
-    [HasPullback t X.hom] [HasPullback t Y.hom] :
+    {S T : C} (t : T ⟶ S) [HasPullbacksAlong t] {X Y : Over S} (f : X ⟶ Y) :
     P (pullback.map t X.hom t Y.hom (𝟙 _) f.left (𝟙 _) (by simp) (by simp)) ↔
       P ((Over.pullback t).map f).left :=
   P.arrow_mk_iso_iff (Over.pullbackMapIso t f)

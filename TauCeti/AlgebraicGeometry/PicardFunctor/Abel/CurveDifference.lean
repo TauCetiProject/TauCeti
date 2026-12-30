@@ -228,20 +228,17 @@ section-free Abel morphism of `f`, under the identification `S' ×_S X ≅ X ×_
 theorem abelMorphismToPicardComponent_comp_picardComponentBaseChangeIso_hom {S' : Scheme.{u}}
     (g : S' ⟶ S) :
     abelMorphismToPicardComponent (pullback.fst g f) ≫ (picardComponentBaseChangeIso f g 1).hom =
-      (Over.isoMk (pullbackSymmetry g f) (pullbackSymmetry_hom_comp_snd g f)).hom ≫
+      (Over.pullbackLeftIso g f).hom ≫
         (Over.pullback g).map (abelMorphismToPicardComponent f) := by
   apply ((Over.mapPullbackAdj g).homEquiv _ _).symm.injective
+  rw [Over.mapPullbackAdj_homEquiv_symm_pullbackLeftIso_hom_comp_map]
   apply (picardComponentRepresentableBy f 1).homEquiv.injective
   apply Subtype.ext
   rw [picardComponentRepresentableBy_homEquiv_baseChange,
     relativePicardDegreeFppfSubfunctorBaseChangeIso_hom_app_val,
     picardComponentRepresentableBy_homEquiv_abelMorphismToPicardComponent_val,
     relativePicardFppfSheafBaseChangeIso_hom_app_abelMapToPicFppf,
-    Adjunction.homEquiv_naturality_right_symm,
     picardComponentRepresentableBy_homEquiv_comp_abelMorphismToPicardComponent_val]
-  congr 3
-  apply Over.OverMorphism.ext
-  simp [Adjunction.homEquiv_counit, Over.mapPullbackAdj_counit_app]
 
 end PicOne
 

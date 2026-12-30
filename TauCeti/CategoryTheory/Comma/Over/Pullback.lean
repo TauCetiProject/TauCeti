@@ -106,7 +106,11 @@ exactly when base change along `g` is bijective on morphisms `f_! B ⟶ A`
 
 The map `CategoryTheory.Over.pullbackLeftMap` gives the underlying map of a base change written
 with the new base as the first factor. `CategoryTheory.Over.pullbackLeftMapIso` specializes
-this comparison to an isomorphism over the base.
+this comparison to an isomorphism over the base. The isomorphism
+`CategoryTheory.Over.pullbackLeftIso` exchanges the factors in the slice, naturally in the family
+(`CategoryTheory.Over.pullbackLeftHom_comp_pullbackLeftIso_hom` and
+`CategoryTheory.Over.pullback_map_comp_pullbackLeftIso_inv`). It generalizes exchanges for schemes
+from #20291, #47401, #51372 and #65152.
 
 An arrow over `S` induces a natural transformation between the functors that pull back along the
 two structure maps and then map back to `Over S` (`CategoryTheory.Over.pullbackCompMapNatTrans`).
@@ -206,19 +210,20 @@ theorem isLeftAdjoint_pullback_comp_forget_of_monoidalClosed [HasPullbacks C] [H
 
 end MonoidalClosed
 
+section
+
+attribute [local instance] hasPullback_symmetry
+
 /-- Pullback symmetry identifies the pullback map with the base first and the underlying
 morphism obtained by applying `Over.pullback`. -/
 noncomputable def pullbackMapIso {S T : C} (t : T ⟶ S) [HasPullbacksAlong t]
-    {X Y : Over S} (f : X ⟶ Y) [HasPullback t X.hom] [HasPullback t Y.hom] :
+    {X Y : Over S} (f : X ⟶ Y) :
     Arrow.mk (pullback.map t X.hom t Y.hom (𝟙 T) f.left (𝟙 S) (by simp) (by simp)) ≅
       Arrow.mk ((pullback t).map f).left :=
   Arrow.isoMk (pullbackSymmetry t X.hom) (pullbackSymmetry t Y.hom) (by
     apply pullback.hom_ext <;> simp)
 
-section
-
-variable {S T : C} (t : T ⟶ S) [HasPullbacksAlong t]
-  {X Y : Over S} (f : X ⟶ Y) [HasPullback t X.hom] [HasPullback t Y.hom]
+variable {S T : C} (t : T ⟶ S) [HasPullbacksAlong t] {X Y : Over S} (f : X ⟶ Y)
 
 @[simp]
 theorem pullbackMapIso_hom_left :
@@ -346,6 +351,54 @@ theorem pullbackRightPullbackFstIso_inv_naturality
     pullbackRightPullbackFstIso_hom_naturality X.hom Y.hom g p h.left h.w
 
 end LeftOrdered
+
+section FactorExchange
+
+variable {S T : C} (g : T ⟶ S)
+
+attribute [local instance] hasPullback_symmetry
+
+variable {Z : C} (f : Z ⟶ S) [HasPullback g f]
+
+/-- Exchanging the factors identifies `T ×_S Z` and `Z ×_S T` over `T`. When pullbacks along `g`
+exist, the target is `(Over.pullback g).obj (Over.mk f)` by definition. -/
+noncomputable def pullbackLeftIso :
+    Over.mk (pullback.fst g f) ≅ Over.mk (pullback.snd f g) :=
+  Over.isoMk (pullbackSymmetry g f) (pullbackSymmetry_hom_comp_snd g f)
+
+/-- The forward map of the factor exchange over `T` is pullback symmetry. -/
+@[simp]
+theorem pullbackLeftIso_hom_left :
+    (pullbackLeftIso g f).hom.left = (pullbackSymmetry g f).hom := by
+  simp only [pullbackLeftIso, Over.isoMk_hom_left]
+
+/-- The inverse map of the factor exchange over `T` is inverse pullback symmetry. -/
+@[simp]
+theorem pullbackLeftIso_inv_left :
+    (pullbackLeftIso g f).inv.left = (pullbackSymmetry g f).inv := by
+  simp only [pullbackLeftIso, Over.isoMk_inv_left]
+
+/-- When pullbacks along `g` exist, exchanging the factors is natural in the family over `S`. -/
+@[reassoc]
+theorem pullbackLeftHom_comp_pullbackLeftIso_hom [HasPullbacksAlong g] {X Y : Over S}
+    (h : X ⟶ Y) :
+    pullbackLeftHom g h ≫ (pullbackLeftIso g Y.hom).hom =
+      (pullbackLeftIso g X.hom).hom ≫ (Over.pullback g).map h := by
+  apply Over.OverMorphism.ext
+  simpa only [Over.comp_left, pullbackLeftHom_left, pullbackLeftMap_def, pullbackLeftIso_hom_left,
+    Arrow.mk_hom, pullbackMapIso_hom_left, pullbackMapIso_hom_right] using
+      (Arrow.w (pullbackMapIso g h).hom).symm
+
+/-- When pullbacks along `g` exist, the inverse exchange of the factors is natural in the family
+over `S`. -/
+@[reassoc]
+theorem pullback_map_comp_pullbackLeftIso_inv [HasPullbacksAlong g] {X Y : Over S} (h : X ⟶ Y) :
+    (Over.pullback g).map h ≫ (pullbackLeftIso g Y.hom).inv =
+      (pullbackLeftIso g X.hom).inv ≫ pullbackLeftHom g h := by
+  rw [Iso.comp_inv_eq, Category.assoc, pullbackLeftHom_comp_pullbackLeftIso_hom,
+    Iso.inv_hom_id_assoc]
+
+end FactorExchange
 
 section RightIso
 
