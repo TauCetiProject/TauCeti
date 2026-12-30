@@ -15,8 +15,9 @@ public import TauCeti.Topology.PathSpace.Moore.Truncate
 
 Real runs form a Polish space. The run constantly equal to a path of length one is coherent and its
 lifetime never vanishes, yet its duration is `0`: in `ℝ≥0`, the supremum of the unbounded set of
-times of positive lifetime is `0`. Truncating a fixed path `w` at a continuously varying length
-`f s` gives a coherent run, with lifetime `min (f s) w.length` at time `s`.
+times of positive lifetime is `0`. Minimal lifetimes and frozen runs vary continuously. Truncating a
+fixed path `w` at a continuously varying length `f s` gives a coherent run, with lifetime
+`min (f s) w.length` at time `s`.
 -/
 
 public section
@@ -29,6 +30,17 @@ namespace TauCeti.Examples.BrownianSnakeRun
 /-- Real runs form a Polish space. -/
 example : PolishSpace (Run ℝ) :=
   inferInstance
+
+/-- The minimal lifetime between two exploration times is jointly continuous in the run and both
+times. -/
+example {X : Type*} [TopologicalSpace X] :
+    Continuous fun p : Run X × ℝ≥0 × ℝ≥0 ↦ p.1.life.uIccInf p.2.1 p.2.2 := by
+  fun_prop
+
+/-- Freezing a run at a time is jointly continuous in the run and the time. -/
+example {X : Type*} [TopologicalSpace X] :
+    Continuous fun p : Run X × ℝ≥0 ↦ stopAt p.2 p.1 := by
+  fun_prop
 
 /-- The run constantly equal to a path of length one is coherent and its lifetime never vanishes:
 its first zero is `∞`. -/
@@ -46,8 +58,8 @@ example : Run.duration (.const ℝ≥0 (MoorePath.constOfLength (0 : ℝ) 1)) = 
 example {X : Type*} [TopologicalSpace X] (w : MoorePath X) (f : C(ℝ≥0, ℝ≥0)) :
     Run.Coherent (⟨fun s ↦ w.truncate (f s), by fun_prop⟩ : Run X) := by
   refine Run.coherent_def.2 fun s t u hu ↦ ?_
-  have hs := hu.trans (Run.lifeMin_le_life_left _ s t)
-  have ht := hu.trans (Run.lifeMin_le_life_right _ s t)
+  have hs := hu.trans (ContinuousMap.uIccInf_le_left _ s t)
+  have ht := hu.trans (ContinuousMap.uIccInf_le_right _ s t)
   simp only [Run.life_apply, ContinuousMap.coe_mk, MoorePath.length_truncate, le_min_iff] at hs ht
   simp [min_eq_left hs.1, min_eq_left ht.1]
 

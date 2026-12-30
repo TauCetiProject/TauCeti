@@ -47,6 +47,11 @@ space, such as `[0, 1]` or `[0, ∞)`. -/
 noncomputable def stopAt (a : T) (f : C(T, α)) : C(T, α) :=
   f.comp ⟨fun t ↦ min t a, continuous_id.min continuous_const⟩
 
+/-- Stopping at time `a` is reparametrizing by `t ↦ min t a`. -/
+theorem stopAt_eq_comp (a : T) (f : C(T, α)) :
+    stopAt a f = f.comp ⟨fun t ↦ min t a, continuous_id.min continuous_const⟩ :=
+  (rfl)
+
 @[simp]
 theorem stopAt_apply (a : T) (f : C(T, α)) (t : T) : stopAt a f t = f (min t a) := (rfl)
 

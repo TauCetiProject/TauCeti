@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ContinuousMap.Interpolate
+public import TauCeti.Topology.ContinuousMap.Stopped
 import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.UnitInterval
 
@@ -36,6 +37,9 @@ the running infimum only does so once the interpolation is below that minimum.
 * `ContinuousMap.le_uIccInf_iff`: its characterization as a greatest lower bound, attained by
   `ContinuousMap.exists_mem_uIcc_eq_uIccInf`.
 * `ContinuousMap.continuous_uIccInf`: its joint continuity in the map and both times.
+* `ContinuousMap.uIccInf_comp_le`, `ContinuousMap.uIccInf_comp_of_monotone`,
+  `ContinuousMap.uIccInf_stopAt`: its behaviour under a continuous change of time, a monotone one,
+  and stopping.
 * `TauCeti.dist_runningInf_interpolate_le`: the comparison with running minima of sequences.
 -/
 
@@ -65,6 +69,38 @@ theorem uIccInf_comm (f : C(T, E)) (s t : T) : f.uIccInf s t = f.uIccInf t s := 
 theorem uIccInf_self (f : C(T, E)) (s : T) : f.uIccInf s s = f s := by
   simp [uIccInf_def]
 
+theorem uIccInf_of_le (f : C(T, E)) {s t : T} (h : s ≤ t) :
+    f.uIccInf s t = sInf (f '' Icc s t) := by
+  rw [uIccInf_def, uIcc_of_le h]
+
+/-- The infimum of a map reparametrized by a continuous nondecreasing `φ` is the infimum between the
+reparametrized times. -/
+theorem uIccInf_comp_of_monotone {S : Type*} [ConditionallyCompleteLinearOrder S]
+    [DenselyOrdered S] [TopologicalSpace S] [OrderTopology S] [OrderClosedTopology T]
+    (f : C(T, E)) {φ : C(S, T)} (hφ : Monotone φ) (a b : S) :
+    (f.comp φ).uIccInf a b = f.uIccInf (φ a) (φ b) := by
+  rw [uIccInf_def, uIccInf_def, coe_comp, image_comp,
+    φ.continuous.continuousOn.image_uIcc_of_monotoneOn (hφ.monotoneOn _)]
+
+/-- The infimum of a path stopped at time `s` is the infimum between the stopped times. -/
+@[simp]
+theorem uIccInf_stopAt [OrderClosedTopology T] (s : T) (f : C(T, E)) (a b : T) :
+    (TauCeti.stopAt s f).uIccInf a b = f.uIccInf (min a s) (min b s) := by
+  have h : (min · s) '' uIcc a b = uIcc (min a s) (min b s) := by
+    have hmono : Monotone (min · s) := fun _ _ h ↦ min_le_min_right s h
+    refine (hmono.monotoneOn _).image_uIcc_subset.antisymm fun r hr ↦ ?_
+    rw [uIcc, ← inf_inf_distrib_right, ← inf_sup_right] at hr
+    have hrs : r ≤ s := hr.2.trans (min_le_right _ _)
+    refine ⟨max r (min a b), ⟨le_max_right _ _,
+      max_le (hr.2.trans (min_le_left _ _)) min_le_max⟩, ?_⟩
+    dsimp only
+    rcases le_total (min a b) r with hr' | hr'
+    · rw [max_eq_left hr', min_eq_left hrs]
+    · rw [max_eq_right hr']
+      exact hr.1.antisymm (le_min hr' hrs)
+  rw [uIccInf_def, uIccInf_def, ← h, image_image]
+  simp only [TauCeti.stopAt_apply]
+
 variable [CompactIccSpace T] [OrderTopology E]
 
 /-- The infimum of `f` between two times is attained. -/
@@ -82,7 +118,22 @@ theorem le_uIccInf_iff {f : C(T, E)} {s t : T} {a : E} :
 theorem uIccInf_le (f : C(T, E)) {s t r : T} (hr : r ∈ uIcc s t) : f.uIccInf s t ≤ f r :=
   le_uIccInf_iff.1 le_rfl r hr
 
+theorem uIccInf_le_left (f : C(T, E)) (s t : T) : f.uIccInf s t ≤ f s :=
+  f.uIccInf_le left_mem_uIcc
+
+theorem uIccInf_le_right (f : C(T, E)) (s t : T) : f.uIccInf s t ≤ f t :=
+  f.uIccInf_le right_mem_uIcc
+
 variable [OrderClosedTopology T]
+
+/-- Reparametrizing time by a continuous map can only lower the infimum between two times. -/
+theorem uIccInf_comp_le {S : Type*} [ConditionallyCompleteLinearOrder S] [DenselyOrdered S]
+    [TopologicalSpace S] [OrderTopology S] (f : C(T, E)) (φ : C(S, T)) (a b : S) :
+    (f.comp φ).uIccInf a b ≤ f.uIccInf (φ a) (φ b) := by
+  refine le_uIccInf_iff.2 fun r hr ↦ ?_
+  -- By the intermediate value theorem, `φ` covers the interval between `φ a` and `φ b`.
+  obtain ⟨r', hr', rfl⟩ := intermediate_value_uIcc φ.continuous.continuousOn hr
+  simpa only [comp_apply] using (f.comp φ).uIccInf_le hr'
 
 /-- The infimum of a continuous map on the interval between two times depends continuously on the
 map, for the compact-open topology, and on both times. -/

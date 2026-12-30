@@ -142,6 +142,11 @@ def codingDist (g : C(I, ℝ)) (s t : I) : ℝ :=
 theorem codingMin_def (g : C(I, ℝ)) (s t : I) : codingMin g s t = sInf (g '' uIcc s t) :=
   g.uIccInf_def s t
 
+/-- `m_g(s, t)` is the general infimum `ContinuousMap.uIccInf` of a continuous map between two
+times. -/
+theorem codingMin_eq_uIccInf (g : C(I, ℝ)) (s t : I) : codingMin g s t = g.uIccInf s t :=
+  (rfl)
+
 /-- The defining formula of `codingDist`. -/
 theorem codingDist_def (g : C(I, ℝ)) (s t : I) :
     codingDist g s t = g s + g t - 2 * codingMin g s t :=
@@ -164,8 +169,7 @@ theorem codingMin_self (g : C(I, ℝ)) (s : I) : codingMin g s s = g s :=
 /-- `m_g(0, t)` is the running infimum of `g` at `t`. -/
 theorem _root_.ContinuousMap.codingMin_zero_left (g : C(I, ℝ)) (t : I) :
     codingMin g 0 t = g.runningInf t := by
-  rw [codingMin_def, ← ContinuousMap.uIccInf_def, show (0 : I) = ⊥ from rfl,
-    ContinuousMap.uIccInf_bot_left]
+  rw [codingMin_eq_uIccInf, ← bot_eq_zero, ContinuousMap.uIccInf_bot_left]
 
 /-- `m_g(s, t)` does not depend on the order of `s` and `t`. -/
 theorem codingMin_comm (g : C(I, ℝ)) (s t : I) : codingMin g s t = codingMin g t s :=

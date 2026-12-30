@@ -9,9 +9,9 @@ public import Mathlib.Dynamics.HittingTime
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import TauCeti.Topology.ContinuousMap.RunningInf
+public import TauCeti.Topology.ContinuousMap.Stopped
 public import TauCeti.Topology.PathSpace.Moore
 import TauCeti.Probability.Process.HittingTime
-import TauCeti.Topology.ContinuousMap.Stopped
 
 /-!
 # Continuous explorations by Moore paths
@@ -24,14 +24,15 @@ distance of stopped paths). The length
 **tip**. Path-valued processes such as the Brownian snake, which erase and regrow a path along a
 lifetime process, are random runs.
 
-For two exploration times `s, t`, the **minimal lifetime** `W.lifeMin s t` is the least lifetime on
-the interval between them. A run is **coherent**, or has the *snake property*, when any two of its
-paths agree up to the minimal lifetime between their exploration times: whatever was erased between
-them was regrown from the common part. The minimal lifetime depends continuously on the run and on
-both times (`TauCeti.BrownianSnake.Run.continuous_lifeMin`), and for Hausdorff `X` coherence is a
-closed condition (`TauCeti.BrownianSnake.Run.isClosed_setOf_coherent`). Freezing a run at a time
-and shifting its origin of time are continuous operations that preserve coherence; more generally,
-reparametrizing time by any continuous map does (`TauCeti.BrownianSnake.Run.Coherent.comp`).
+For two exploration times `s, t`, the **minimal lifetime** `W.life.uIccInf s t` is the least
+lifetime on the interval between them (`ContinuousMap.uIccInf`). A run is **coherent**, or has the
+*snake property*, when any two of its paths agree up to the minimal lifetime between their
+exploration times: whatever was erased between them was regrown from the common part. The minimal
+lifetime depends continuously on the run and on both times (`Continuous.uIccInf`), and for Hausdorff
+`X` coherence is a closed condition (`TauCeti.BrownianSnake.Run.isClosed_setOf_coherent`). Freezing
+a run at a time (`TauCeti.stopAt`) and shifting its origin of time are continuous operations that
+preserve coherence; more generally, reparametrizing time by any continuous map does
+(`TauCeti.BrownianSnake.Run.Coherent.comp`).
 
 The **duration** `W.duration` is the supremum of the times of positive lifetime; when these times
 are bounded, the lifetime is `0` from the duration on. The **first zero**
@@ -47,12 +48,10 @@ Borel σ-algebra (`ContinuousMap.measurableSpace`).
 ## Main declarations
 
 * `TauCeti.BrownianSnake.Run`: continuous families of Moore paths.
-* `TauCeti.BrownianSnake.Run.life`, `TauCeti.BrownianSnake.Run.tip`,
-  `TauCeti.BrownianSnake.Run.lifeMin`: the lifetime, the tip and the minimal lifetime between two
-  times.
+* `TauCeti.BrownianSnake.Run.life`, `TauCeti.BrownianSnake.Run.tip`: the lifetime and the tip.
 * `TauCeti.BrownianSnake.Run.Coherent`: the snake property, and
   `TauCeti.BrownianSnake.Run.isClosed_setOf_coherent`.
-* `TauCeti.BrownianSnake.Run.freeze`, `TauCeti.BrownianSnake.Run.shift`: freezing and shifting.
+* `TauCeti.BrownianSnake.Run.shift`: shifting the origin of time.
 * `TauCeti.BrownianSnake.Run.duration`, with `TauCeti.BrownianSnake.Run.le_duration` and
   `TauCeti.BrownianSnake.Run.life_duration`.
 * `TauCeti.BrownianSnake.Run.measurable_duration`, `TauCeti.BrownianSnake.Run.measurable_firstZero`,
@@ -118,59 +117,7 @@ run, the time and the parameter. -/
 theorem continuous_eval_eval : Continuous fun p : Run X × ℝ≥0 × ℝ≥0 ↦ p.1 p.2.1 p.2.2 := by
   fun_prop
 
-/-! ### The minimal lifetime between two exploration times -/
-
-/-- The **minimal lifetime** between two exploration times: the least lifetime on the interval
-between them. In a coherent run, the paths at the two times agree up to this length. -/
-def lifeMin (W : Run X) (s t : ℝ≥0) : ℝ≥0 :=
-  W.life.uIccInf s t
-
-theorem lifeMin_def (W : Run X) (s t : ℝ≥0) : W.lifeMin s t = sInf (W.life '' uIcc s t) :=
-  W.life.uIccInf_def s t
-
-theorem lifeMin_of_le (W : Run X) (h : s ≤ t) : W.lifeMin s t = sInf (W.life '' Icc s t) := by
-  rw [lifeMin_def, uIcc_of_le h]
-
-theorem lifeMin_comm (W : Run X) (s t : ℝ≥0) : W.lifeMin s t = W.lifeMin t s :=
-  W.life.uIccInf_comm s t
-
-@[simp]
-theorem lifeMin_self (W : Run X) (s : ℝ≥0) : W.lifeMin s s = W.life s :=
-  W.life.uIccInf_self s
-
-/-- The minimal lifetime is attained between the two times. -/
-theorem exists_mem_uIcc_life_eq_lifeMin (W : Run X) (s t : ℝ≥0) :
-    ∃ r ∈ uIcc s t, W.life r = W.lifeMin s t :=
-  W.life.exists_mem_uIcc_eq_uIccInf s t
-
-theorem lifeMin_le (W : Run X) {r : ℝ≥0} (hr : r ∈ uIcc s t) : W.lifeMin s t ≤ W.life r :=
-  W.life.uIccInf_le hr
-
-/-- The minimal lifetime is the greatest lower bound of the lifetimes between the two times. -/
-theorem le_lifeMin_iff {a : ℝ≥0} : a ≤ W.lifeMin s t ↔ ∀ r ∈ uIcc s t, a ≤ W.life r :=
-  ContinuousMap.le_uIccInf_iff
-
-theorem lifeMin_le_life_left (W : Run X) (s t : ℝ≥0) : W.lifeMin s t ≤ W.life s :=
-  W.lifeMin_le left_mem_uIcc
-
-theorem lifeMin_le_life_right (W : Run X) (s t : ℝ≥0) : W.lifeMin s t ≤ W.life t :=
-  W.lifeMin_le right_mem_uIcc
-
-/-- The minimal lifetime from time `0` is the running infimum of the lifetime. -/
-theorem lifeMin_zero_left (W : Run X) (t : ℝ≥0) : W.lifeMin 0 t = W.life.runningInf t := by
-  rw [lifeMin_def, ← ContinuousMap.uIccInf_def, ← bot_eq_zero, ContinuousMap.uIccInf_bot_left]
-
-/-- The minimal lifetime is jointly continuous in the run and both exploration times. -/
-theorem continuous_lifeMin : Continuous fun p : Run X × ℝ≥0 × ℝ≥0 ↦ p.1.lifeMin p.2.1 p.2.2 :=
-  (continuous_life.comp continuous_fst).uIccInf (by fun_prop) (by fun_prop)
-
-/-- The minimal lifetime of a continuous family of runs between continuously varying times is
-continuous. -/
-@[fun_prop]
-protected theorem _root_.Continuous.run_lifeMin {Y : Type*} [TopologicalSpace Y] {f : Y → Run X}
-    {a b : Y → ℝ≥0} (hf : Continuous f) (ha : Continuous a) (hb : Continuous b) :
-    Continuous fun y ↦ (f y).lifeMin (a y) (b y) :=
-  continuous_lifeMin.comp (f := fun y ↦ (f y, a y, b y)) (by fun_prop)
+/-! ### Changes of time -/
 
 /-- The lifetime of a run reparametrized by `φ` is the lifetime reparametrized by `φ`. -/
 @[simp]
@@ -178,52 +125,33 @@ theorem life_comp (W : Run X) (φ : C(ℝ≥0, ℝ≥0)) : life (W.comp φ) = W.
   ext1 s
   simp
 
-/-- Reparametrizing time by a continuous map can only lower the minimal lifetime. -/
-theorem lifeMin_comp_le (W : Run X) (φ : C(ℝ≥0, ℝ≥0)) (a b : ℝ≥0) :
-    lifeMin (W.comp φ) a b ≤ W.lifeMin (φ a) (φ b) := by
-  refine le_lifeMin_iff.2 fun r hr ↦ ?_
-  -- By the intermediate value theorem, `φ` covers the interval between `φ a` and `φ b`.
-  obtain ⟨r', hr', rfl⟩ := intermediate_value_uIcc φ.continuous.continuousOn hr
-  simpa only [life_comp, ContinuousMap.comp_apply] using lifeMin_le (W.comp φ) hr'
-
-/-- The minimal lifetime of a run reparametrized by a continuous nondecreasing map `φ` is the
-minimal lifetime between the reparametrized times. -/
-theorem lifeMin_comp_of_monotone (W : Run X) {φ : C(ℝ≥0, ℝ≥0)} (hφ : Monotone φ) (a b : ℝ≥0) :
-    lifeMin (W.comp φ) a b = W.lifeMin (φ a) (φ b) := by
-  have h : φ '' uIcc a b = uIcc (φ a) (φ b) :=
-    φ.continuous.continuousOn.image_uIcc_of_monotoneOn (hφ.monotoneOn _)
-  rw [lifeMin_def, lifeMin_def, ← h, ← image_comp, life_comp, ContinuousMap.coe_comp]
-
-/-! ### Freezing and shifting -/
-
-/-- The run `W` **frozen** at time `s`: it follows `W` up to time `s` and stays at `W s`. -/
-def freeze (W : Run X) (s : ℝ≥0) : Run X :=
-  stopAt s W
-
+/-- The tip of a run reparametrized by `φ` is the tip reparametrized by `φ`. -/
 @[simp]
-theorem freeze_apply (W : Run X) (s u : ℝ≥0) : W.freeze s u = W (min u s) :=
-  stopAt_apply s W u
-
-private theorem freeze_eq_comp (W : Run X) (s : ℝ≥0) :
-    W.freeze s = W.comp ⟨fun u ↦ min u s, by fun_prop⟩ := by
-  ext1 u
+theorem tip_comp (W : Run X) (φ : C(ℝ≥0, ℝ≥0)) : tip (W.comp φ) = W.tip.comp φ := by
+  ext1 s
   simp
+
+/-- The lifetime of a run frozen at time `s` is the lifetime stopped at time `s`. -/
+@[simp]
+theorem life_stopAt (s : ℝ≥0) (W : Run X) : life (stopAt s W) = stopAt s W.life := by
+  rw [stopAt_eq_comp, life_comp, stopAt_eq_comp]
+
+/-- The tip of a run frozen at time `s` is the tip stopped at time `s`. -/
+@[simp]
+theorem tip_stopAt (s : ℝ≥0) (W : Run X) : tip (stopAt s W) = stopAt s W.tip := by
+  rw [stopAt_eq_comp, tip_comp, stopAt_eq_comp]
 
 /-- The run `W` **shifted** by `s`: the run `W` observed from time `s` on. -/
 def shift (W : Run X) (s : ℝ≥0) : Run X :=
-  W.comp ⟨fun u ↦ s + u, by fun_prop⟩
+  W.comp (.addLeft s)
+
+/-- Shifting by `s` is reparametrizing by `u ↦ s + u`. -/
+theorem shift_eq_comp (W : Run X) (s : ℝ≥0) : W.shift s = W.comp (.addLeft s) :=
+  (rfl)
 
 @[simp]
 theorem shift_apply (W : Run X) (s u : ℝ≥0) : W.shift s u = W (s + u) :=
   (rfl)
-
-private theorem shift_eq_comp (W : Run X) (s : ℝ≥0) :
-    W.shift s = W.comp ⟨fun u ↦ s + u, by fun_prop⟩ :=
-  (rfl)
-
-@[simp]
-theorem freeze_freeze (W : Run X) (s t : ℝ≥0) : (W.freeze s).freeze t = W.freeze (min t s) :=
-  stopAt_stopAt t s W
 
 @[simp]
 theorem shift_shift (W : Run X) (s t : ℝ≥0) : (W.shift s).shift t = W.shift (s + t) := by
@@ -235,9 +163,20 @@ theorem shift_zero (W : Run X) : W.shift 0 = W := by
   ext1 u
   simp
 
-/-- Freezing is jointly continuous in the run and the time. -/
-theorem continuous_freeze : Continuous fun p : Run X × ℝ≥0 ↦ p.1.freeze p.2 :=
-  continuous_uncurry_stopAt.comp continuous_swap
+@[simp]
+theorem life_shift (W : Run X) (s : ℝ≥0) : (W.shift s).life = W.life.comp (.addLeft s) := by
+  rw [shift_eq_comp, life_comp]
+
+@[simp]
+theorem tip_shift (W : Run X) (s : ℝ≥0) : (W.shift s).tip = W.tip.comp (.addLeft s) := by
+  rw [shift_eq_comp, tip_comp]
+
+/-- The minimal lifetime of a shifted run is the minimal lifetime between the shifted times. -/
+theorem uIccInf_life_shift (W : Run X) (s a b : ℝ≥0) :
+    (W.shift s).life.uIccInf a b = W.life.uIccInf (s + a) (s + b) := by
+  have h : Monotone (ContinuousMap.addLeft s) := fun _ _ h ↦ add_le_add_right h s
+  rw [life_shift]
+  exact (W.life.uIccInf_comp_of_monotone h a b).trans (by simp only [ContinuousMap.coe_addLeft])
 
 /-- Shifting is jointly continuous in the run and the time. -/
 theorem continuous_shift : Continuous fun p : Run X × ℝ≥0 ↦ p.1.shift p.2 :=
@@ -245,43 +184,23 @@ theorem continuous_shift : Continuous fun p : Run X × ℝ≥0 ↦ p.1.shift p.2
     simpa only [Function.uncurry_def, shift_apply] using
       (by fun_prop : Continuous fun q : (Run X × ℝ≥0) × ℝ≥0 ↦ q.1.1 (q.1.2 + q.2))
 
-/-- A continuous family of runs frozen at continuously varying times is continuous. -/
-@[fun_prop]
-protected theorem _root_.Continuous.run_freeze {Y : Type*} [TopologicalSpace Y] {f : Y → Run X}
-    {a : Y → ℝ≥0} (hf : Continuous f) (ha : Continuous a) : Continuous fun y ↦ (f y).freeze (a y) :=
-  continuous_freeze.comp (f := fun y ↦ (f y, a y)) (by fun_prop)
-
 /-- A continuous family of runs shifted by continuously varying times is continuous. -/
 @[fun_prop]
 protected theorem _root_.Continuous.run_shift {Y : Type*} [TopologicalSpace Y] {f : Y → Run X}
     {a : Y → ℝ≥0} (hf : Continuous f) (ha : Continuous a) : Continuous fun y ↦ (f y).shift (a y) :=
   continuous_shift.comp (f := fun y ↦ (f y, a y)) (by fun_prop)
 
-/-- The minimal lifetime of a frozen run is the minimal lifetime between the frozen times. -/
-@[simp]
-theorem lifeMin_freeze (W : Run X) (s a b : ℝ≥0) :
-    (W.freeze s).lifeMin a b = W.lifeMin (min a s) (min b s) := by
-  rw [freeze_eq_comp, lifeMin_comp_of_monotone W fun _ _ h ↦ min_le_min_right s h]
-  simp only [ContinuousMap.coe_mk]
-
-/-- The minimal lifetime of a shifted run is the minimal lifetime between the shifted times. -/
-@[simp]
-theorem lifeMin_shift (W : Run X) (s a b : ℝ≥0) :
-    (W.shift s).lifeMin a b = W.lifeMin (s + a) (s + b) := by
-  rw [shift_eq_comp, lifeMin_comp_of_monotone W fun _ _ h ↦ add_le_add_right h s]
-  simp only [ContinuousMap.coe_mk]
-
 /-! ### Coherence -/
 
 /-- A run is **coherent**, or has the *snake property*, if the paths at any two exploration times
 agree up to the minimal lifetime between these times. -/
 def Coherent (W : Run X) : Prop :=
-  ∀ s t u, u ≤ W.lifeMin s t → W s u = W t u
+  ∀ s t u, u ≤ W.life.uIccInf s t → W s u = W t u
 
-theorem coherent_def : W.Coherent ↔ ∀ s t u, u ≤ W.lifeMin s t → W s u = W t u :=
+theorem coherent_def : W.Coherent ↔ ∀ s t u, u ≤ W.life.uIccInf s t → W s u = W t u :=
   Iff.rfl
 
-theorem Coherent.apply_eq (hW : W.Coherent) (hu : u ≤ W.lifeMin s t) : W s u = W t u :=
+theorem Coherent.apply_eq (hW : W.Coherent) (hu : u ≤ W.life.uIccInf s t) : W s u = W t u :=
   hW s t u hu
 
 /-- All the paths of a coherent run start at the same point. -/
@@ -289,19 +208,19 @@ theorem Coherent.source_eq (hW : W.Coherent) (s t : ℝ≥0) : (W s).source = (W
   rw [MoorePath.source_def, MoorePath.source_def]
   exact hW.apply_eq zero_le
 
-/-- Coherence tested at the spatial parameters `min u (W.lifeMin s t)`, which depend continuously on
-the run. -/
-theorem coherent_iff_apply_min_lifeMin :
-    W.Coherent ↔ ∀ s t u, W s (min u (W.lifeMin s t)) = W t (min u (W.lifeMin s t)) :=
+/-- Coherence tested at the spatial parameters `min u (W.life.uIccInf s t)`, which depend
+continuously on the run. -/
+theorem coherent_iff_apply_min_uIccInf :
+    W.Coherent ↔ ∀ s t u, W s (min u (W.life.uIccInf s t)) = W t (min u (W.life.uIccInf s t)) :=
   ⟨fun hW _ _ _ ↦ hW.apply_eq (min_le_right _ _), fun h s t u hu ↦ by
     simpa only [min_eq_left hu] using h s t u⟩
 
 /-- Coherence is a closed condition on runs in a Hausdorff space. -/
 theorem isClosed_setOf_coherent [T2Space X] : IsClosed {W : Run X | W.Coherent} := by
   have h : {W : Run X | W.Coherent} = ⋂ (s) (t) (u),
-      {W : Run X | W s (min u (W.lifeMin s t)) = W t (min u (W.lifeMin s t))} := by
+      {W : Run X | W s (min u (W.life.uIccInf s t)) = W t (min u (W.life.uIccInf s t))} := by
     ext W
-    simp only [mem_ofPred_eq, mem_iInter, coherent_iff_apply_min_lifeMin]
+    simp only [mem_ofPred_eq, mem_iInter, coherent_iff_apply_min_uIccInf]
   rw [h]
   refine isClosed_iInter fun s ↦ isClosed_iInter fun t ↦ isClosed_iInter fun u ↦ ?_
   exact isClosed_eq (by fun_prop) (by fun_prop)
@@ -312,11 +231,13 @@ theorem coherent_const (w : MoorePath X) : Coherent (ContinuousMap.const ℝ≥0
 
 /-- A coherent run reparametrized by any continuous map of time is coherent. -/
 theorem Coherent.comp (hW : W.Coherent) (φ : C(ℝ≥0, ℝ≥0)) : Coherent (W.comp φ) :=
-  fun a b _ hu ↦ hW.apply_eq (hu.trans (W.lifeMin_comp_le φ a b))
+  fun a b _ hu ↦ hW.apply_eq <| hu.trans <| by
+    rw [life_comp]
+    exact W.life.uIccInf_comp_le φ a b
 
 /-- A frozen coherent run is coherent. -/
-theorem Coherent.freeze (hW : W.Coherent) (s : ℝ≥0) : (W.freeze s).Coherent := by
-  rw [freeze_eq_comp]
+theorem Coherent.stopAt (hW : W.Coherent) (s : ℝ≥0) : Coherent (stopAt s W) := by
+  rw [stopAt_eq_comp]
   exact hW.comp _
 
 /-- A shifted coherent run is coherent. -/
