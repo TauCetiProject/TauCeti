@@ -19,9 +19,12 @@ and anti-self-dual parts by at most the same bound.
 
 * `TauCeti.RoughForm.sqrt_alternatingFormInner_selfDualPart_le`: `|α⁺| ≤ |α|`.
 * `TauCeti.RoughForm.sqrt_alternatingFormInner_antiSelfDualPart_le`: `|α⁻| ≤ |α|`.
-* `TauCeti.SmoothForm.sqrt_alternatingFormInner_selfDualPart_add_le`: `|(α + β)⁺| ≤ |α⁺| + |β|`.
-* `TauCeti.SmoothForm.sqrt_alternatingFormInner_antiSelfDualPart_add_le`:
+* `TauCeti.RoughForm.sqrt_alternatingFormInner_selfDualPart_add_le`: `|(α + β)⁺| ≤ |α⁺| + |β|`.
+* `TauCeti.RoughForm.sqrt_alternatingFormInner_antiSelfDualPart_add_le`:
   `|(α + β)⁻| ≤ |α⁻| + |β|`.
+* `TauCeti.SmoothForm.sqrt_alternatingFormInner_selfDualPart_add_le`,
+  `TauCeti.SmoothForm.sqrt_alternatingFormInner_antiSelfDualPart_add_le`: the last two bounds for
+  the self-dual and anti-self-dual parts of smooth forms.
 -/
 
 public section
@@ -56,6 +59,28 @@ theorem sqrt_alternatingFormInner_antiSelfDualPart_le (α : RoughForm I M ℝ k)
   simpa only [selfDualPart_neg_orientation] using
     sqrt_alternatingFormInner_selfDualPart_le (-o) α x
 
+/-- The self-dual part of a sum of forms satisfies `|(α + β)⁺| ≤ |α⁺| + |β|` at every point. -/
+theorem sqrt_alternatingFormInner_selfDualPart_add_le (α β : RoughForm I M ℝ k) (x : M) :
+    √(alternatingFormInner (TangentSpace I x) k (selfDualPart o (α + β) x)
+        (selfDualPart o (α + β) x)) ≤
+      √(alternatingFormInner (TangentSpace I x) k (selfDualPart o α x) (selfDualPart o α x)) +
+        √(alternatingFormInner (TangentSpace I x) k (β x) (β x)) := by
+  refine le_trans ?_ (add_le_add_right (sqrt_alternatingFormInner_selfDualPart_le o β x) _)
+  simp only [ContinuousAlternatingMap.sqrt_alternatingFormInner_self]
+  rw [map_add, Pi.add_apply, map_add]
+  exact norm_add_le (E := ⋀[ℝ]^k (TangentSpace I x)) _ _
+
+/-- The anti-self-dual part of a sum of forms satisfies `|(α + β)⁻| ≤ |α⁻| + |β|` at every
+point. -/
+theorem sqrt_alternatingFormInner_antiSelfDualPart_add_le (α β : RoughForm I M ℝ k) (x : M) :
+    √(alternatingFormInner (TangentSpace I x) k (antiSelfDualPart o (α + β) x)
+        (antiSelfDualPart o (α + β) x)) ≤
+      √(alternatingFormInner (TangentSpace I x) k (antiSelfDualPart o α x)
+        (antiSelfDualPart o α x)) +
+          √(alternatingFormInner (TangentSpace I x) k (β x) (β x)) := by
+  simpa only [selfDualPart_neg_orientation] using
+    sqrt_alternatingFormInner_selfDualPart_add_le (-o) α β x
+
 end RoughForm
 
 namespace SmoothForm
@@ -63,21 +88,18 @@ namespace SmoothForm
 variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   (o : Manifold.Orientation I M (Fin (k + k)))
 
-/-- The self-dual part of a sum of forms satisfies `|(α + β)⁺| ≤ |α⁺| + |β|` at every point. -/
+/-- The self-dual part of a sum of smooth forms satisfies `|(α + β)⁺| ≤ |α⁺| + |β|` at every
+point. -/
 theorem sqrt_alternatingFormInner_selfDualPart_add_le (α β : SmoothForm I M ℝ k) (x : M) :
     √(alternatingFormInner (TangentSpace I x) k ((selfDualPart o (α + β)).val x)
         ((selfDualPart o (α + β)).val x)) ≤
       √(alternatingFormInner (TangentSpace I x) k ((selfDualPart o α).val x)
         ((selfDualPart o α).val x)) +
           √(alternatingFormInner (TangentSpace I x) k (β.val x) (β.val x)) := by
-  refine le_trans ?_ (add_le_add_right
-    (RoughForm.sqrt_alternatingFormInner_selfDualPart_le o β.val x) _)
-  rw [← coe_selfDualPart]
-  simp only [ContinuousAlternatingMap.sqrt_alternatingFormInner_self]
-  rw [map_add, Submodule.coe_add, Pi.add_apply, map_add]
-  exact norm_add_le (E := ⋀[ℝ]^k (TangentSpace I x)) _ _
+  simpa only [coe_selfDualPart, Submodule.coe_add] using
+    RoughForm.sqrt_alternatingFormInner_selfDualPart_add_le o α.val β.val x
 
-/-- The anti-self-dual part of a sum of forms satisfies `|(α + β)⁻| ≤ |α⁻| + |β|` at every
+/-- The anti-self-dual part of a sum of smooth forms satisfies `|(α + β)⁻| ≤ |α⁻| + |β|` at every
 point. -/
 theorem sqrt_alternatingFormInner_antiSelfDualPart_add_le (α β : SmoothForm I M ℝ k) (x : M) :
     √(alternatingFormInner (TangentSpace I x) k ((antiSelfDualPart o (α + β)).val x)
@@ -85,8 +107,8 @@ theorem sqrt_alternatingFormInner_antiSelfDualPart_add_le (α β : SmoothForm I 
       √(alternatingFormInner (TangentSpace I x) k ((antiSelfDualPart o α).val x)
         ((antiSelfDualPart o α).val x)) +
           √(alternatingFormInner (TangentSpace I x) k (β.val x) (β.val x)) := by
-  simpa only [selfDualPart_neg_orientation] using
-    sqrt_alternatingFormInner_selfDualPart_add_le (-o) α β x
+  simpa only [coe_antiSelfDualPart, Submodule.coe_add] using
+    RoughForm.sqrt_alternatingFormInner_antiSelfDualPart_add_le o α.val β.val x
 
 end SmoothForm
 

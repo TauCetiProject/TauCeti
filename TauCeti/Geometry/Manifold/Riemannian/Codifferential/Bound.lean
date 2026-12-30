@@ -22,8 +22,7 @@ is an admissible forcing.
 
 ## Main results
 
-* `TauCeti.SmoothForm.exists_forall_abs_apply_le`: a smooth two-form is bounded.
-* `TauCeti.SmoothForm.exists_abs_apply_le_and_abs_derivBilinearTensor_le_and_abs_codifferential_le`:
+* `TauCeti.SmoothForm.exists_abs_apply_le_and_abs_derivBilinearTensor_le_and_abs_mextDerivₗ_codifferential_le`:
   one constant bounds `ν`, `∇ν` and `d d* ν`.
 -/
 
@@ -43,17 +42,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 -- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-/-- A smooth two-form `ν` on a compact Riemannian manifold is bounded: `|ν(u, w)| ≤ C |u| |w|`. -/
-theorem exists_forall_abs_apply_le (ν : SmoothForm I M ℝ 2) :
-    ∃ C ≥ 0, ∀ x (u w : TangentSpace I x), |ν.val x ![u, w]| ≤ C * ‖u‖ * ‖w‖ := by
-  obtain ⟨C, hC⟩ := (ν.isSmoothForm.of_le bot_le).exists_bound_norm_of_isCompact isCompact_univ
-  refine ⟨C, C.coe_nonneg, fun x u w ↦ ?_⟩
-  simpa [Fin.prod_univ_two, mul_assoc] using (ν.val x).le_of_opNorm_le (hC x trivial) ![u, w]
-
 /-- **A smooth two-form on a closed manifold is bounded with its derivatives**: `ν`, `∇ν` and
 `d d* ν` are bounded by one constant, for the Levi-Civita connection `∇`. -/
-theorem exists_abs_apply_le_and_abs_derivBilinearTensor_le_and_abs_codifferential_le [T2Space M]
-    {m l : ℕ} (o : Manifold.Orientation I M (Fin m)) (hl : 1 + 1 + l = m)
+theorem exists_abs_apply_le_and_abs_derivBilinearTensor_le_and_abs_mextDerivₗ_codifferential_le
+    [T2Space M] {m l : ℕ} (o : Manifold.Orientation I M (Fin m)) (hl : 1 + 1 + l = m)
     (ν : SmoothForm I M ℝ 2) :
     ∃ C ≥ 0, (∀ x (u w : TangentSpace I x), |ν.val x ![u, w]| ≤ C * ‖u‖ * ‖w‖) ∧
       (∀ x (u w v : TangentSpace I x), |(leviCivitaConnection I M).derivBilinearTensor

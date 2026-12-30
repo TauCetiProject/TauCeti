@@ -264,9 +264,10 @@ private theorem exists_isConnectionForm_and_forall_isLargeParameterSolution
     (P := spinCDetCircleBundle 4 hpos s.P)
   obtain ⟨B, hB⟩ := (((2 : ℝ)⁻¹ • (hA₀.circleCurvature - F₀)).isSmoothForm.of_le
     bot_le).exists_norm_alternatingFormEquiv_symm_le isCompact_univ (by simp)
+  let ν : SmoothForm I M ℝ 2 := SmoothForm.selfDualPart oX (F₀ - hA₀.circleCurvature)
   obtain ⟨Λ', hΛ', h₁, h₂, h₃⟩ :=
-    SmoothForm.exists_abs_apply_le_and_abs_derivBilinearTensor_le_and_abs_codifferential_le oX rfl
-      (SmoothForm.selfDualPart oX (F₀ - hA₀.circleCurvature))
+    ν.exists_abs_apply_le_and_abs_derivBilinearTensor_le_and_abs_mextDerivₗ_codifferential_le
+      oX rfl
   exact ⟨A₀, hA₀, B, Λ', hΛ', B.coe_nonneg, fun x ↦ by
     rw [ContinuousAlternatingMap.sqrt_alternatingFormInner_self]; exact hB x,
     fun h ↦ h.of_selfDualPart_sub _ h₁ h₂ h₃⟩
