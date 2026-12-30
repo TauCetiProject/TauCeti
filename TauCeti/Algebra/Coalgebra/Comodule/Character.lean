@@ -110,15 +110,16 @@ theorem character_eq_trace_coefficientMatrix {ι : Type x} [Fintype ι] (b : Bas
   rw [character_def, LinearMap.trace_eq_matrix_trace H (b.baseChange H), toMatrix_endOfPoint,
     AlgHom.coe_id, Matrix.map_id]
 
-variable [Module.Free k M]
-
 /-- **The character computes traces.** The value of the character at a point `g` is the trace of
-the action of `g` on the scalar extension. -/
+the action of `g` on the scalar extension. It is enough that `H ⊗ M` is free over `H`, which holds
+if `M` is free over `k`. -/
 @[simp]
-theorem apply_character {A : Type*} [CommSemiring A] [Algebra k A] (g : H →ₐ[k] A) :
+theorem apply_character [Module.Free H (H ⊗[k] M)] {A : Type*} [CommSemiring A] [Algebra k A] (g : H →ₐ[k] A) :
     g (character k H M) = LinearMap.trace A (A ⊗[k] M) (endOfPoint M g) := by
   rw [← twistedCharacter_one, g.apply_twistedCharacter, LinearMap.baseChange_one,
     Module.End.one_eq_id, LinearMap.comp_id]
+
+variable [Module.Free k M]
 
 /-- Corestricting a comodule along a coalgebra morphism maps its character along that morphism. -/
 theorem character_corestrict {H' : Type*} [CommSemiring H'] [Algebra k H'] [Coalgebra k H']
