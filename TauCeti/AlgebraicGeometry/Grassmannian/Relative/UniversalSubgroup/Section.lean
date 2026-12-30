@@ -70,6 +70,7 @@ variable {X : Scheme.{u}} {G : Over X} [IsAffineHom G.hom] {k : ℕ} (I : G.left
   [IsFinite (I.subschemeι ≫ G.hom)] [AlgebraicGeometry.Flat (I.subschemeι ≫ G.hom)]
   [LocallyOfFinitePresentation (I.subschemeι ≫ G.hom)]
 
+variable (G) in
 /-- The classifying section `X ⟶ G(k, π_* 𝒪_G)` of restriction of functions to a closed subgroup
 scheme `V(I)` of `G`, finite locally free of constant rank `k` over `X`, factors uniquely through
 the Hopf-ideal locus. -/
@@ -112,7 +113,7 @@ theorem existsUnique_comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_eq [Gr
           (by simp [hs])) :=
     (comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left _).trans
       (congrArg _ (pullback.hom_ext (by simp) (by simp)))
-  obtain ⟨s, hs₀, -⟩ := existsUnique_grassmannianHopfIdealLocus_section I hI hk
+  obtain ⟨s, hs₀, -⟩ := existsUnique_grassmannianHopfIdealLocus_section G I hI hk
   have hs : s ≫ (G.grassmannianHopfIdealLocus k).subschemeι ≫
       Scheme.Modules.grassmannianToBase _ k = 𝟙 X := by
     rw [reassoc_of% hs₀, Scheme.Modules.Hom.grassmannianSection_toBase]
