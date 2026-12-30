@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.TwistedConjClasses
-public import TauCeti.LinearAlgebra.AffineSpace.NewtonPoint
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.NewtonPoint
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
@@ -53,7 +53,6 @@ fixed by that element.
 
 ## Main results
 
-* `RootPairing.exists_isNormTranslation`: some twisted norm of a periodic element is a translation.
 * `RootPairing.newtonPoint_map_eq_baseChange_coweightEquiv_symm`: the Newton point of `σ w`, for
   conjugation `σ` by an automorphism of `P`.
 * `RootPairing.root'_newtonPoint` and `RootPairing.root'_indexEquiv_symm_newtonPoint`: the values of
@@ -94,25 +93,6 @@ open Function Representation Set TensorProduct
 namespace RootPairing
 
 variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
-
-/-! ### Existence of the Newton point -/
-
-/-- **Some twisted norm is a translation.** If `w` in the Iwahori–Weyl group `N ⋊ W` is periodic
-under `σ`, there is `n ≠ 0` with `σⁿ w = w` for which `w · σ w ⋯ σ^(n-1) w` is a translation. -/
-theorem exists_isNormTranslation [Finite P.weylGroup]
-    {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup} {w : P.extendedAffineWeylGroup}
-    (hw : w ∈ periodicPts σ) :
-    ∃ n x, P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x := by
-  have hle : MonoidHom.mrange (AffineEquiv.linearHom.comp P.extendedAffineWeylGroup.subtype) ≤
-      (Subgroup.closure (range P.coreflection)).toSubmonoid := by
-    rintro _ ⟨g, rfl⟩
-    simpa using (P.mem_extendedAffineWeylGroup_iff.mp g.property).1
-  have : Finite P.flip.weylGroup := Finite.of_equiv _ (weylGroupFlipEquiv P).toEquiv
-  have : Finite (Subgroup.closure (range P.coreflection)) := by
-    rw [funext P.coreflection_eq_flip_reflection, ← P.flip.range_weylGroup_weightHom]
-    exact Finite.of_surjective _ (MonoidHom.rangeRestrict_surjective _)
-  have := Finite.Set.subset _ hle
-  exact MonoidHom.exists_isNormTranslation hw
 
 /-! ### Roots on the Newton point -/
 
