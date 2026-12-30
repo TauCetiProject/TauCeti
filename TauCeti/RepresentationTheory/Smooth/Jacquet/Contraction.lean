@@ -12,8 +12,8 @@ public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Set.Function
+import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 import TauCeti.LinearAlgebra.End.Basic
-import TauCeti.RepresentationTheory.HeckeOperator.Jacquet.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!

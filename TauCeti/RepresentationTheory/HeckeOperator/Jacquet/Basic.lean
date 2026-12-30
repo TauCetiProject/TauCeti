@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.Invariants
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.RepresentationTheory.Jacquet
 
 /-!
 # Double coset operators and the projection to the Jacquet module
@@ -25,8 +26,6 @@ condition on the coefficients.
 
 ## Main results
 
-* `Representation.IntertwiningMap.apply_mul_map_mul_apply`: the image under `pr` of a translate
-  `ρ (n φ(m) g) v`, for `n ∈ N`.
 * `Representation.IntertwiningMap.map_invariantsDoubleCosetOperator`: the projection intertwines
   `[K φ(b) K]` with `[K : K ∩ b K b⁻¹] • b` if `K ⊆ N (φ(b) K φ(b)⁻¹)`.
 * `Representation.IntertwiningMap.map_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid`: the
@@ -49,16 +48,6 @@ namespace Representation.IntertwiningMap
 variable {A G M V W : Type*} [CommRing A] [Group G] [Group M] [AddCommGroup V] [Module A V]
   [AddCommGroup W] [Module A W] {ρ : Representation A G V} {φ : M →* G} {J : Representation A M W}
   {N N' K : Subgroup G} {b : M} (pr : IntertwiningMap (ρ.comp φ) J)
-
-/-- Let `pr` kill the vectors `n v - v` with `n ∈ N`. Then `pr (ρ (n φ(m) g) v) = J m (pr (ρ g v))`
-for `n ∈ N`. -/
-theorem apply_mul_map_mul_apply
-    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap) {n : G} (hn : n ∈ N)
-    (m : M) (g : G) (v : V) : pr (ρ (n * φ m * g) v) = J m (pr (ρ g v)) := by
-  have hpr : pr (ρ (φ m) (ρ g v)) = J m (pr (ρ g v)) :=
-    IntertwiningMap.isIntertwining _ _ pr m _
-  rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← hpr, ← sub_eq_zero, ← map_sub]
-  exact hN (Coinvariants.sub_mem_ker (ρ := ρ.comp N.subtype) ⟨n, hn⟩ _)
 
 /-- **The projection intertwines `[K b K]` with a multiple of `b`.** Let `pr` kill the vectors
 `n v - v` with `n ∈ N`, and let `K ⊆ N (φ(b) K φ(b)⁻¹)`. Then
