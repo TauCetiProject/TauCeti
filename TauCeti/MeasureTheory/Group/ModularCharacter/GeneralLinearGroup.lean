@@ -33,7 +33,7 @@ infinite `K`: for a finite field `N` is finite.
 ## Main results
 
 * `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(K)` is unimodular, and more generally
-  `GLₙ(R)` for a locally compact semilocal ring `R`.
+  `GLₙ(R)` for a locally compact Hausdorff commutative ring `R` with finitely many maximal ideals.
 * `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: so is `N`.
 * `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`: the invariant measure on
   `N \ GLₙ(K)`.

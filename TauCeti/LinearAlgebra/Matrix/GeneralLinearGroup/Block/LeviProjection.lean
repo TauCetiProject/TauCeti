@@ -39,9 +39,9 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
   when its projection does.
 * `TauCeti.leviProjection_comp_blockDiagonalHom_surjective`: every element of the Levi subgroup is
   block diagonal with invertible blocks.
-* `TauCeti.monoidHom_leviSubgroup_eq_one_of_center`: over a semilocal ring, such as a field, a
-  homomorphism from the Levi subgroup to a torsion-free monoid is trivial if it is trivial on the
-  centre.
+* `TauCeti.monoidHom_leviSubgroup_eq_one_of_center`: over a commutative ring with finitely many
+  maximal ideals, such as a field, a homomorphism from the Levi subgroup to a torsion-free monoid is
+  trivial if it is trivial on the centre.
 -/
 
 public section

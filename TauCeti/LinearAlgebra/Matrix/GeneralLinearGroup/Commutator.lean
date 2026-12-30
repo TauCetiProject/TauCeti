@@ -60,8 +60,9 @@ nontrivial elements is
 
 * `Matrix.GeneralLinearGroup.commutator_eq_ker_det`: over a field with an element other than `0`
   and `1`, the commutator subgroup of `GLₙ` is the determinant kernel.
-* `Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar`: a homomorphism from `GLₙ` to a
-  torsion-free monoid is trivial if it is trivial on the scalar matrices.
+* `Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar`: over a commutative ring where the
+  transvections generate the matrices of determinant one, such as a field, a homomorphism from
+  `GLₙ` to a torsion-free monoid is trivial if it is trivial on the scalar matrices.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three`: an element of `SL₂(R)` with a unit
   upper-left entry and off-diagonal entries divisible by `u - 1` is a product of three commutators.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_four`: over a local ring with units `u` and

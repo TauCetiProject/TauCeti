@@ -339,12 +339,12 @@ theorem rightTranslationCharacter_apply_eq_zpow {q : ℕ} {u : Aˣ} (hu : (u : A
   · rw [hn, zpow_natCast] at hab
     have key : (U₀ : Subgroup G).relIndex V = q ^ n * (V : Subgroup G).relIndex U₀ :=
       mod_cast hab
-    rw [hn, zpow_natCast, key, Units.val_pow_eq_pow_val, hu, Nat.cast_mul, Nat.cast_pow]
+    simp [hn, key, hu]
   · rw [hn, zpow_neg, zpow_natCast, eq_inv_mul_iff_mul_eq₀ (by positivity)] at hab
     have key : q ^ n * (U₀ : Subgroup G).relIndex V = (V : Subgroup G).relIndex U₀ :=
       mod_cast hab
-    rw [hn, zpow_neg, zpow_natCast, Units.eq_inv_mul_iff_mul_eq, ← key, Units.val_pow_eq_pow_val,
-      hu, Nat.cast_mul, Nat.cast_pow]
+    rw [hn, zpow_neg, Units.eq_inv_mul_iff_mul_eq]
+    simp [← key, hu]
 
 /-- If every conjugation of `G` has modulus `1`, the character of right translation is trivial:
 right translations preserve the Haar measures with values in `A`. -/
