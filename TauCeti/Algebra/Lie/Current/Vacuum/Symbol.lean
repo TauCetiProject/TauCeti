@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Lie.Current.OrderQuotient.Arc
 public import TauCeti.Algebra.Lie.Current.Vacuum.Center
+public import TauCeti.Algebra.Lie.Current.Vacuum.Grading
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Symbol
 public import TauCeti.RingTheory.DifferentialPolynomial.Basic
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
 # Symbols of states of the vacuum module and the center of the affine vertex algebra
@@ -48,6 +50,10 @@ its center is a commutative algebra for the product `u₍₋₁₎ v`.
   `TauCeti.CurrentAlgebra.HasVacuumSymbol.envelopingι_smul`: symbols multiply along the action of
   `U(ĝ)`, in particular of creation operators.
 * `TauCeti.CurrentAlgebra.HasVacuumSymbol.translation`: symbols and translation.
+* `TauCeti.CurrentAlgebra.HasVacuumSymbol.mem_homogeneousSubmodule_of_jetCoord`,
+  `TauCeti.CurrentAlgebra.HasVacuumSymbol.exists_mem_vacuumDegreePiece_of_jetCoord`: if the symbol
+  in degree `n` is the function `P(A(0))` on the arcs `A(u) ∈ L*⟦u⟧`, then `P` is homogeneous of
+  degree `n`, and there is a state of conformal weight `n` with the same symbol.
 * `TauCeti.CurrentAlgebra.HasVacuumSymbol.centerToEnd`,
   `TauCeti.CurrentAlgebra.HasVacuumSymbol.aeval`: symbols and the action of the center, and symbols
   of polynomials in central states.
@@ -279,7 +285,131 @@ theorem mem_currentInvariants_of_forall_envelopingι_smul_eq_zero
     (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg k) 1 x), map_zero, hι,
     vacuumAction_apply, hw, hv]
 
+/-- If the symbol of a state in degree `n` is the function `P(A(0))` on the arcs `A(u) ∈ L*⟦u⟧`, for
+an element `P` of `S(L)`, then `P` is homogeneous of degree `n`. -/
+theorem mem_homogeneousSubmodule_of_jetCoord {P : SymmetricAlgebra K L}
+    (h : HasVacuumSymbol Φ hΦ hΦs a n v (jetCoord K ⊤ P 0)) :
+    P ∈ SymmetricAlgebra.homogeneousSubmodule K L n := by
+  -- evaluation at the constant arcs corresponds to taking the coefficient of `t⁻¹` in `ĝ`
+  let ℓ : (E ⧸ (B 0).toSubmodule) →ₗ[K] L := (B 0).toSubmodule.liftQ
+    (coeff K L (-1) ∘ₗ (ofTwoCocycle.proj c).toLinearMap) fun u hu ↦
+      coeff_eq_zero_of_mem_orderSubmodule K L (N := 0) (by simpa using hu) (by norm_num)
+  have hℓ : ((SymmetricAlgebra.map K ℓ).comp
+      (orderExtensionArcEquiv Φ hΦ hΦs 0).symm.toAlgHom).comp
+        (universalDerivation K (SymmetricAlgebra K L) ⊤).zerothAlgHom = AlgHom.id K _ := by
+    refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ ?_)
+    have hc : ℓ ((B 0).toSubmodule.mkQ
+        (ofProd c (HahnSeries.single (-1) (1 : K) ⊗ₜ[K] x, 0))) = x := by
+      refine (Submodule.liftQ_apply _ _ _).trans ?_
+      simp
+    simp [-Submodule.mkQ_apply, hc]
+  rw [HasVacuumSymbol] at h
+  have hs := h.mem_homogeneousSubmodule
+  have hP := DFunLike.congr_fun hℓ P
+  simp only [AlgHom.comp_apply, AlgHom.id_apply] at hP
+  rw [← hP]
+  simpa using TauCeti.SymmetricAlgebra.map_mem_homogeneousSubmodule ℓ hs
+
+/-- **The degree operator on symbols of functions at the origin.** If the symbol of `v` in degree
+`n` is the function `P(A(0))` on the arcs `A(u) ∈ L*⟦u⟧`, then the symbol of `L₀ v` is `n P(A(0))`:
+the degree operator `L₀ = -t d/dt` acts on `P(A(0))` by the degree of `P`. -/
+theorem vacuumDegreeOperator_of_jetCoord {P : SymmetricAlgebra K L}
+    (h : HasVacuumSymbol Φ hΦ hΦs a n v (jetCoord K ⊤ P 0)) :
+    HasVacuumSymbol Φ hΦ hΦs a n (vacuumDegreeOperator Φ hΦ hΦs a v)
+      ((n : K) • jetCoord K ⊤ P 0) := by
+  have hP := h.mem_homogeneousSubmodule_of_jetCoord
+  obtain ⟨w, rfl, hw⟩ := hasVacuumSymbol_iff.1 h
+  have ht : (0 : WithTop ℤ) ≤ (-HahnSeries.single 1 1 : K⸨X⸩).orderTop := by
+    rw [HahnSeries.orderTop_neg]
+    exact HahnSeries.zero_le_orderTop_single zero_le_one 1
+  let D := vectorFieldExtensionDerivation Φ hΦ hΦs (-HahnSeries.single 1 1)
+  refine hasVacuumSymbol_iff.2 ⟨⟨_, envelopingDerivation_mem_pbwFiltration D w.property⟩, ?_, ?_⟩
+  · rw [vacuumDegreeOperator_def ht, vacuumVectorField_smul_vacuum,
+      vectorFieldEnvelopingDerivation_mk]
+  -- the derivation of `Sym (ĝ / B₀)` induced by `L₀`
+  let g := (B 0).toSubmodule.mapQ (B 0).toSubmodule D.toLinearMap fun u hu ↦ by
+    have hu' := vectorFieldDerivation_mem_orderSubmodule_zero ht
+      (u := ofTwoCocycle.proj c u) (by simpa using hu)
+    rw [vectorFieldDerivation_neg, LieDerivation.neg_apply, Submodule.neg_mem_iff] at hu'
+    simpa [D] using hu'
+  let φ : SymmetricAlgebra K L →ₐ[K] SymmetricAlgebra K (E ⧸ (B 0).toSubmodule) :=
+    (orderExtensionArcEquiv Φ hΦ hΦs 0).symm.toAlgHom.comp
+      (universalDerivation K (SymmetricAlgebra K L) ⊤).zerothAlgHom
+  have hφ : SymmetricAlgebra.map K (B 0).toSubmodule.mkQ (pbwSymbol K E n w) = φ P := by
+    simp [φ, ← hw]
+  have hι (x : L) : φ (SymmetricAlgebra.ι K L x) = SymmetricAlgebra.ι K _
+      ((B 0).toSubmodule.mkQ (ofProd c (HahnSeries.single (-1) (1 : K) ⊗ₜ[K] x, 0))) := by
+    simp [φ, -Submodule.mkQ_apply]
+  have hg (x : L) : g ((B 0).toSubmodule.mkQ
+      (ofProd c (HahnSeries.single (-1) (1 : K) ⊗ₜ[K] x, 0))) =
+        (B 0).toSubmodule.mkQ (ofProd c (HahnSeries.single (-1) (1 : K) ⊗ₜ[K] x, 0)) := by
+    refine (Submodule.mapQ_apply _ _ _ _).trans (congrArg (B 0).toSubmodule.mkQ ?_)
+    simp [D, TensorProduct.neg_tmul]
+  have hD : SymmetricAlgebra.derivationOfEnd K _ g (φ P) = n * 1 * φ P :=
+    LinearMap.apply_eq_mul_of_mem_homogeneousSubmodule
+      ((SymmetricAlgebra.derivationOfEnd K _ g).toLinearMap ∘ₗ φ.toLinearMap) φ (by simp)
+      (fun p q ↦ by simp) (fun x ↦ by
+        simp [-Submodule.mkQ_apply, hι, hg]) hP
+  rw [pbwSymbol_envelopingDerivation, SymmetricAlgebra.map_apply_derivationOfEnd K _ (g := g)
+    (Submodule.mapQ_mkQ _ _ _).symm, hφ, hD, mul_one, ← hφ, map_mul, hw, map_natCast,
+    Nat.cast_smul_eq_nsmul K, nsmul_eq_mul]
+
 variable [CharZero K]
+
+/-- **Homogeneous states with the symbol of a function at the origin.** Let `W` be a subspace of the
+vacuum module preserved by the degree operator `L₀`. If `W` contains a state whose symbol in degree
+`n` is the function `P(A(0))` on the arcs `A(u) ∈ L*⟦u⟧`, then it contains such a state of conformal
+weight `n`. -/
+theorem exists_mem_vacuumDegreePiece_of_jetCoord {P : SymmetricAlgebra K L}
+    {W : Submodule K V} (hW : W ≤ W.comap (vacuumDegreeOperator Φ hΦ hΦs a)) (hv : v ∈ W)
+    (h : HasVacuumSymbol Φ hΦ hΦs a n v (jetCoord K ⊤ P 0)) :
+    ∃ u ∈ W ⊓ vacuumDegreePiece Φ hΦ hΦs a n,
+      HasVacuumSymbol Φ hΦ hΦs a n u (jetCoord K ⊤ P 0) := by
+  classical
+  -- it is enough to remove finitely many weights `d ≠ n` from `v`, one at a time
+  suffices key : ∀ s : Finset ℕ, n ∉ s → ∀ v ∈ W,
+      v ∈ vacuumDegreePiece Φ hΦ hΦs a n ⊔ ⨆ d ∈ s, vacuumDegreePiece Φ hΦ hΦs a d →
+      HasVacuumSymbol Φ hΦ hΦs a n v (jetCoord K ⊤ P 0) →
+      ∃ u ∈ W ⊓ vacuumDegreePiece Φ hΦ hΦs a n,
+        HasVacuumSymbol Φ hΦ hΦs a n u (jetCoord K ⊤ P 0) by
+    obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.1 <|
+      (isInternal_vacuumDegreePiece Φ hΦ hΦs a).submodule_iSup_eq_top.ge
+        (Submodule.mem_top (x := v))
+    refine key (s.erase n) (Finset.notMem_erase n s) v hv ?_ h
+    refine (iSup₂_le fun d hd ↦ ?_ : ⨆ d ∈ s, vacuumDegreePiece Φ hΦ hΦs a d ≤ _) hs
+    by_cases hdn : d = n
+    · exact hdn ▸ le_sup_left
+    · exact le_sup_of_le_right (le_iSup₂_of_le d (Finset.mem_erase.2 ⟨hdn, hd⟩) le_rfl)
+  have hL {d : ℕ} {u : V} (hu : u ∈ vacuumDegreePiece Φ hΦ hΦs a d) :
+      vacuumDegreeOperator Φ hΦ hΦs a u = (d : K) • u :=
+    Module.End.mem_eigenspace_iff.1 (vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a d hu)
+  intro s
+  induction s using Finset.induction_on with
+  | empty => exact fun _ v hv hvn h ↦ ⟨v, ⟨hv, by simpa using hvn⟩, h⟩
+  | insert d s hd ih =>
+    intro hn v hv hvn h
+    rw [Finset.mem_insert, not_or] at hn
+    have hnd : (n : K) - d ≠ 0 := sub_ne_zero.2 (Nat.cast_injective.ne hn.1)
+    -- `(n - d)⁻¹ (L₀ - d)` kills the weight `d` and preserves the symbol
+    let T : Module.End K V := ((n : K) - d)⁻¹ • (vacuumDegreeOperator Φ hΦ hΦs a - (d : K) • 1)
+    have hT (u : V) :
+        T u = ((n : K) - d)⁻¹ • (vacuumDegreeOperator Φ hΦ hΦs a u - (d : K) • u) := by
+      simp [T]
+    have hTu {e : ℕ} : vacuumDegreePiece Φ hΦ hΦs a e ≤ (vacuumDegreePiece Φ hΦ hΦs a e).comap T :=
+      fun u hu ↦ by
+        rw [Submodule.mem_comap, hT, hL hu, ← sub_smul]
+        exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ hu)
+    refine ih hn.2 (T v) ?_ ?_ ?_
+    · exact W.smul_mem _ (W.sub_mem (hW hv) (W.smul_mem _ hv))
+    · refine (sup_le (hTu.trans (Submodule.comap_mono le_sup_left)) (iSup₂_le fun e he ↦ ?_) :
+        _ ≤ (vacuumDegreePiece Φ hΦ hΦs a n ⊔ ⨆ d ∈ s, vacuumDegreePiece Φ hΦ hΦs a d).comap T) hvn
+      rcases Finset.mem_insert.1 he with rfl | he
+      · intro u hu
+        rw [Submodule.mem_comap, hT, hL hu, sub_self, smul_zero]
+        exact zero_mem _
+      · exact hTu.trans (Submodule.comap_mono (le_sup_of_le_right (le_iSup₂_of_le e he le_rfl)))
+    · have := (h.vacuumDegreeOperator_of_jetCoord.sub (h.smul (d : K))).smul ((n : K) - d)⁻¹
+      rwa [← sub_smul, inv_smul_smul₀ hnd] at this
 
 /-- **Symbols multiply along the action of the center.** For a central state `z`, the symbol of
 `z₍₋₁₎ v` is the product of the symbols of `v` and `z`. -/

@@ -85,6 +85,17 @@ theorem mem_center_vacuumFormalVertexAxioms_iff_forall_ncoeff_currentField_apply
     | add b d hb hd => intro n hn; simp [hb n hn, hd n hn]
     | smul r b hb => intro n hn; simp [hb n hn]
 
+variable {Φ hΦ hΦs a} in
+/-- The degree operator `L₀ = -t d/dt` preserves the center of the affine vertex algebra. -/
+theorem vacuumDegreeOperator_apply_mem_center {v : VacuumModule Φ hΦ hΦs a}
+    (hv : v ∈ (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) :
+    vacuumDegreeOperator Φ hΦ hΦs a v ∈ (vacuumFormalVertexAxioms Φ hΦ hΦs a).center := by
+  rw [mem_center_vacuumFormalVertexAxioms_iff_forall_ncoeff_currentField_apply_eq_zero] at hv ⊢
+  intro x n hn
+  have h := LinearMap.congr_fun (lie_vacuumDegreeOperator_ncoeff_currentField (Φ := Φ) (hΦ := hΦ)
+    (hΦs := hΦs) (a := a) x n) v
+  simpa [Ring.lie_def, -ncoeff_currentField, hv x n hn] using h
+
 /-- Invariance under formal currents of nonnegative order implies center membership. -/
 theorem mem_center_vacuumFormalVertexAxioms_of_forall_envelopingι_smul_eq_zero
     (v : VacuumModule Φ hΦ hΦs a)

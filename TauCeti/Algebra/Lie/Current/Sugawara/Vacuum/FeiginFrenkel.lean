@@ -36,7 +36,6 @@ The counterpart for the center of the completed enveloping algebra is in
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.hasVacuumSymbol_sugawaraVacuum`: the symbol of `S₋₂|0⟩`.
 * `TauCeti.CurrentAlgebra.lift_sugawaraVacuum_injective`: at the critical level `S₋₂|0⟩` generates
   a free commutative differential algebra.
 * `TauCeti.CurrentAlgebra.lift_sugawaraVacuum_bijective_of_lieEquiv_slTwo`: for `sl₂` this is the
@@ -66,21 +65,6 @@ open HasseSchmidtAlgebra
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
   [LieAlgebra.IsKilling K L]
   {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
-
-variable (Φ hΦ hΦs a) in
-/-- **The symbol of the quadratic Segal--Sugawara state** `S₋₂|0⟩` in degree two is the quadratic
-Casimir element of `S(L)`, evaluated at the origin of the arcs of `L*`, at every level and central
-value. -/
-theorem hasVacuumSymbol_sugawaraVacuum :
-    HasVacuumSymbol Φ hΦ hΦs a 2 (sugawaraVacuum Φ hΦ hΦs a)
-      (jetCoord K ⊤ (symmetricCasimir K L) 0) := by
-  -- the element of `U(ĝ)` representing the mode `S₋₂` modulo `I₀` sends the vacuum to `S₋₂|0⟩`
-  obtain ⟨w, hw, hs⟩ :=
-    exists_symbol_sugawaraMode_eq_jetCoord Φ hΦ hΦs a (n := -2) (N := 0) (by norm_num)
-  rw [mem_completedOrderLeftIdeal, map_sub, sub_eq_zero, limπ_toCompletedEnveloping] at hw
-  refine hasVacuumSymbol_iff.2 ⟨w, ?_, by simpa using hs⟩
-  rw [sugawaraVacuum_def, ModuleTower.limSmul_eq_smul _ _ (fun _ hu ↦
-    smul_vacuum_eq_zero_of_mem_orderLeftIdeal (Nat.cast_nonneg 0) hu) hw.symm]
 
 variable [CharZero K] (h : (2 * a) • Φ = killingForm K L)
 

@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Lie.Current.JetSymbol.Basic
 public import TauCeti.Algebra.Lie.Current.Sugawara.Basic
 public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
+import TauCeti.Algebra.Lie.Current.JetSymbol.Vacuum
 import TauCeti.Algebra.Lie.Current.Sugawara.Symbol
+import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Field
 import TauCeti.Algebra.Lie.Killing.ArcCasimir
 import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Symbol
 
@@ -153,14 +155,17 @@ critical level the series `∑ⱼ S_{-j-2} tʲ` of central elements has the jet 
 for the quadratic Casimir element `Ω` of `S(L)`. -/
 theorem hasJetSymbols_sugawaraMode (h : (2 * a) • Φ = killingForm K L) :
     HasJetSymbols (fun _ : Unit ↦ symmetricCasimir K L) (fun _ ↦ 2)
-      fun _ j ↦ (⟨sugawaraMode Φ hΦ hΦs a (-j - 2), sugawaraMode_mem_center h _⟩ : Z) where
-  mem_centerOrderIdeal _ N j hj := mem_centerOrderIdeal_iff_coe_mem.2 <|
-    sugawaraMode_mem_completedOrderLeftIdeal (by push_cast at hj; omega)
-  exists_symbol _ N k := by
-    obtain ⟨w, hw, hsymb⟩ := exists_symbol_sugawaraMode_eq_jetCoord Φ hΦ hΦs a
-      (n := -((k : ℤ) - (2 * N : ℕ)) - 2) (N := N) (by omega)
-    have hk : (2 * (N : ℤ) - 2 - (-((k : ℤ) - (2 * N : ℕ)) - 2)).toNat = k := by omega
-    exact ⟨w, hw, by rw [hsymb, hk]⟩
+      fun _ j ↦ (⟨sugawaraMode Φ hΦ hΦs a (-j - 2), sugawaraMode_mem_center h _⟩ : Z) := by
+  -- `Sₙ` is the mode of index `n + 1` of the Segal--Sugawara vector
+  have hS (n : ℤ) : vacuumMode n (sugawaraVacuum Φ hΦ hΦs a) = sugawaraMode Φ hΦ hΦs a (n - 1) := by
+    rw [← vacuumMode_sugawaraVacuum, sub_add_cancel]
+  convert hasJetSymbols_vacuumMode (v := fun _ : Unit ↦ sugawaraVacuum Φ hΦ hΦs a)
+    (fun _ n ↦ hS n ▸ sugawaraMode_mem_center h (n - 1))
+    (fun _ ↦ sugawaraVacuum_mem_vacuumDegreePiece Φ hΦ hΦs a)
+    (fun _ ↦ hasVacuumSymbol_sugawaraVacuum Φ hΦ hΦs a) using 4 with _ j
+  rw [hS]
+  congr 1
+  ring
 
 /-- **The homomorphism to the critical center defined by the Segal--Sugawara modes.** At the
 critical level `2 a Φ = κ_L`, the continuous homomorphism from the coordinate algebra

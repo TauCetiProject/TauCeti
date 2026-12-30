@@ -5,35 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.OrderQuotient.Arc
-public import TauCeti.Algebra.Lie.Current.Sugawara.Basic
+public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Basic
+public import TauCeti.Algebra.Lie.Current.Vacuum.Grading
+public import TauCeti.Algebra.Lie.Current.Vacuum.Symbol
 public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
-public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symbol
+import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Field
+import TauCeti.Algebra.Lie.Current.Vacuum.Mode.Symbol
 
 /-!
-# The symbols of the Segal--Sugawara modes
+# The symbols of the Segal--Sugawara vector and its modes
 
 Let `L` be a finite-dimensional Lie algebra over a field `K` with nondegenerate Killing form, let
-`Û = lim_N U / I_N` be the completed enveloping algebra of the residue central extension `ĝ` of an
-invariant symmetric form on `L` at a central value, and let `Sₙ ∈ Û` be the Segal--Sugawara modes
-(`TauCeti.CurrentAlgebra.sugawaraMode`).
+`V` be the vacuum module and `Û = lim_N U / I_N` the completed enveloping algebra of the residue
+central extension `ĝ` of an invariant symmetric form on `L` at a central value.
 
-The associated graded of `U / I_N` is the symmetric algebra of the quotient of `ĝ` by the central
-line and the currents of order at least `N`, which is the arc algebra of `S(L)`
-(`TauCeti.CurrentAlgebra.orderExtensionArcEquiv`). The class of `Sₙ` in `U / I_N` is represented by
-the finite sum `∑ᵢ ∑ₘ :(xᵢ tᵐ) (yᵢ tⁿ⁻ᵐ):` over `min (n + 1 - N) 0 ≤ m < N`, for Killing-dual bases
-`xᵢ`, `yᵢ` of `L`. The terms with `m < n + 1 - N` have symbol zero, because `yᵢ tⁿ⁻ᵐ` then has order
-at least `N`. For `n ≤ 2 N - 2` the symbol `∑ᵢ ∑ₘ xᵢ⁽ᴺ⁻¹⁻ᵐ⁾ yᵢ⁽ᴺ⁻¹⁻ⁿ⁺ᵐ⁾`, summed over
-`n + 1 - N ≤ m < N`, is, by the Leibniz rule for jet coordinates, the jet coordinate of order
-`2 N - 2 - n` of the quadratic Casimir element `Ω = ∑ᵢ xᵢ yᵢ` in `S(L)`.
+The Segal--Sugawara vector `S₋₂|0⟩ = ∑ᵢ (xᵢ)₋₁ (yᵢ)₋₁|0⟩`, for Killing-dual bases `xᵢ`, `yᵢ` of `L`
+(`TauCeti.CurrentAlgebra.sugawaraVacuum`), has conformal weight two, and its symbol is the quadratic
+Casimir element `Ω = ∑ᵢ xᵢ yᵢ` of `S(L)`, evaluated at the origin of the arcs of `L*`. The
+Segal--Sugawara modes `Sₙ ∈ Û` (`TauCeti.CurrentAlgebra.sugawaraMode`) are the modes of this vector.
+So by the general description of the symbols of modes
+(`TauCeti.CurrentAlgebra.HasVacuumSymbol.exists_symbol_vacuumMode_of_jetCoord`) the symbol of `Sₙ`
+in `U / I_N`, for `n ≤ 2 N - 2`, is the jet coordinate of order `2 N - 2 - n` of `Ω`.
 
-The symbols of the central elements of `Û` are invariants of the formal currents `L⟦u⟧` in the arc
-algebra, and central elements whose symbols generate these invariants generate the center modulo
-each `I_N`: see `TauCeti.Algebra.Lie.Current.OrderQuotient.Symbol`, which needs neither the Killing
-form nor the modes `Sₙ`.
+These statements hold at every level and central value, over every field.
 
-## Main result
+## Main results
 
+* `TauCeti.CurrentAlgebra.hasVacuumSymbol_sugawaraVacuum`: the symbol of `S₋₂|0⟩` is `Ω`.
+* `TauCeti.CurrentAlgebra.sugawaraVacuum_mem_vacuumDegreePiece`: `S₋₂|0⟩` has conformal weight two.
 * `TauCeti.CurrentAlgebra.exists_symbol_sugawaraMode_eq_jetCoord`: for `n ≤ 2 N - 2` the symbol of
   `Sₙ` in `U / I_N` is the jet coordinate `Ω⁽²ᴺ⁻²⁻ⁿ⁾`.
 
@@ -47,129 +46,61 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct
 open LieAlgebra TauCeti.UniversalEnvelopingAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement envelopingι envelopingι_apply)
+open LieAlgebra.ofTwoCocycle (centralElement)
 
 namespace TauCeti.CurrentAlgebra
 
 open HasseSchmidtAlgebra
 
-variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-  (Φ : LinearMap.BilinForm K L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
+  [LieAlgebra.IsKilling K L]
+  (Φ : LinearMap.BilinForm K L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a : K)
 
 local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
 local notation "E" => LieAlgebra.ofTwoCocycle c
 local notation "B" => orderExtensionLieSubalgebra Φ hΦ hΦs
 
-/-- The mode `x ⊗ tᵐ` in the central extension, with central coordinate zero. -/
-private def mode (x : L) (m : ℤ) : E := ofProd c (HahnSeries.single m (1 : K) ⊗ₜ[K] x, 0)
+/-- **The Segal--Sugawara vector `S₋₂|0⟩` has conformal weight two**, at every level and central
+value and in every characteristic. -/
+theorem sugawaraVacuum_mem_vacuumDegreePiece :
+    sugawaraVacuum Φ hΦ hΦs a ∈ vacuumDegreePiece Φ hΦ hΦs a 2 := by
+  rw [sugawaraVacuum_eq_sum (Module.finBasis K L)]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  rw [mul_smul]
+  simpa using envelopingι_single_smul_mem_vacuumDegreePiece Φ hΦ hΦs a 0 1 _
+    (envelopingι_single_smul_vacuum_mem_vacuumDegreePiece Φ hΦ hΦs a 0 _)
 
-/-- The normally ordered product of two modes in `U(ĝ)`, in PBW filtration degree two. -/
-private def modeProd (x y : L) (n m : ℤ) : pbwFiltration K E 2 :=
-  if m < 0 then
-    ⟨UniversalEnvelopingAlgebra.ι K (mode Φ hΦ hΦs x m) *
-      UniversalEnvelopingAlgebra.ι K (mode Φ hΦ hΦs y (n - m)),
-      mul_mem_pbwFiltration K E (ι_mem_pbwFiltration_one K E _) (ι_mem_pbwFiltration_one K E _)⟩
-  else
-    ⟨UniversalEnvelopingAlgebra.ι K (mode Φ hΦ hΦs y (n - m)) *
-      UniversalEnvelopingAlgebra.ι K (mode Φ hΦ hΦs x m),
-      mul_mem_pbwFiltration K E (ι_mem_pbwFiltration_one K E _) (ι_mem_pbwFiltration_one K E _)⟩
-
-/-- The normally ordered product of two modes represents the normally ordered summand. -/
-private theorem mk_modeProd (a : K) (x y : L) (n m : ℤ) :
-    CentralQuotient.mk (centralElement c) a (modeProd Φ hΦ hΦs x y n m) =
-      normalOrderedSummand Φ hΦ hΦs a 0 n m x y := by
-  rw [normalOrderedSummand_apply, modeProd]
-  split_ifs <;> simp [mode, envelopingι_apply, CentralQuotient.ι_apply]
-
-/-- The symbol does not see the order of the two modes. -/
-private theorem pbwSymbol_modeProd (x y : L) (n m : ℤ) :
-    pbwSymbol K E 2 (modeProd Φ hΦ hΦs x y n m) =
-      SymmetricAlgebra.ι K E (mode Φ hΦ hΦs x m) *
-        SymmetricAlgebra.ι K E (mode Φ hΦ hΦs y (n - m)) := by
-  have h (u v : E) : pbwSymbol K E 2 ⟨UniversalEnvelopingAlgebra.ι K u *
-      UniversalEnvelopingAlgebra.ι K v, mul_mem_pbwFiltration K E (ι_mem_pbwFiltration_one K E u)
-        (ι_mem_pbwFiltration_one K E v)⟩ = SymmetricAlgebra.ι K E u * SymmetricAlgebra.ι K E v := by
-    rw [← pbwSymbol_ι, ← pbwSymbol_ι, ← pbwSymbol_mul]
-  rw [modeProd]
-  split_ifs
-  · exact h _ _
-  · rw [h, mul_comm]
-
-/-- A representative of `Sₙ` modulo `I_N` in `U(ĝ)`, of filtration degree two: the finite sum
-`∑ᵢ ∑ₘ :(xᵢ)ₘ (yᵢ)_{n-m}:` over the window `min (n + 1 - N) 0 ≤ m < N`. -/
-private def sugawaraRepr [FiniteDimensional K L] [LieAlgebra.IsKilling K L] (n : ℤ) (N : ℕ) :
-    pbwFiltration K E 2 :=
-  ∑ i, ∑ m ∈ Finset.Ico (min (n + 1 - N) 0) (N : ℤ),
-    modeProd Φ hΦ hΦs (Module.finBasis K L i) (killingDualBasis (Module.finBasis K L) i) n m
-
-/-- The image in the arc algebra of the symbol of the normally ordered product of two modes, which
-vanishes if one of the modes has order at least `N`. -/
-private theorem orderExtensionArcEquiv_symbol_modeProd (x y : L) (n m : ℤ) {N : ℕ} (hm : m < N) :
-    orderExtensionArcEquiv Φ hΦ hΦs N (SymmetricAlgebra.map K (B N).toSubmodule.mkQ
-        (pbwSymbol K E 2 (modeProd Φ hΦ hΦs x y n m))) =
-      if n + 1 - N ≤ m then jetCoord K ⊤ (SymmetricAlgebra.ι K L x) ((N : ℤ) - 1 - m).toNat *
-        jetCoord K ⊤ (SymmetricAlgebra.ι K L y) ((N : ℤ) - 1 - (n - m)).toNat else 0 := by
-  rw [pbwSymbol_modeProd, map_mul, map_mul, SymmetricAlgebra.map_apply_ι,
-    SymmetricAlgebra.map_apply_ι, mode, mode, orderExtensionArcEquiv_ι_mkQ Φ hΦ hΦs hm]
-  split_ifs with h
-  · rw [orderExtensionArcEquiv_ι_mkQ Φ hΦ hΦs (by omega)]
-  · have hmem : (B N).toSubmodule.mkQ (ofProd c (HahnSeries.single (n - m) (1 : K) ⊗ₜ[K] y, 0)) =
-        0 := by
-      simpa using single_tmul_mem_orderSubmodule K L (N := N) (by omega) 1 y
-    rw [hmem, map_zero, map_zero, mul_zero]
-
-variable [FiniteDimensional K L] [LieAlgebra.IsKilling K L]
-
-/-- The representative `sugawaraRepr` has the class of `Sₙ` in `U / I_N`. -/
-private theorem sugawaraMode_sub_mk_sugawaraRepr_mem (a : K) (n : ℤ) (N : ℕ) :
-    sugawaraMode Φ hΦ hΦs a n - toCompletedEnveloping Φ hΦ hΦs a
-      (CentralQuotient.mk (centralElement c) a (sugawaraRepr Φ hΦ hΦs n N)) ∈
-        completedOrderLeftIdeal Φ hΦ hΦs a N := by
-  rw [mem_completedOrderLeftIdeal, map_sub, limπ_toCompletedEnveloping,
-    limπ_sugawaraMode (Module.finBasis K L), ← map_sub, ModuleTower.quotientsπ_eq_zero_iff]
-  simp [sugawaraRepr, mk_modeProd]
-
-/-- The symbol of the representative of `Sₙ` is a jet coordinate of the quadratic Casimir. -/
-private theorem orderExtensionArcEquiv_symbol_sugawaraRepr {n : ℤ} {N : ℕ} (hn : n ≤ 2 * N - 2) :
-    orderExtensionArcEquiv Φ hΦ hΦs N (SymmetricAlgebra.map K (B N).toSubmodule.mkQ
-        (pbwSymbol K E 2 (sugawaraRepr Φ hΦ hΦs n N))) =
-      jetCoord K ⊤ (symmetricCasimir K L) (2 * N - 2 - n).toNat := by
-  rw [symmetricCasimir_eq_sum (Module.finBasis K L), ← universalDerivation_apply, map_sum]
-  simp only [sugawaraRepr, map_sum, universalDerivation_apply, jetCoord_mul (n := ⊤) le_top]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finset.sum_congr rfl fun m hm ↦ orderExtensionArcEquiv_symbol_modeProd Φ hΦ hΦs _ _ n m
-    (Finset.mem_Ico.1 hm).2, ← Finset.sum_filter]
-  refine Finset.sum_nbij' (fun m ↦ (((N : ℤ) - 1 - m).toNat, ((N : ℤ) - 1 - (n - m)).toNat))
-    (fun p ↦ (N : ℤ) - 1 - p.1) ?_ ?_ ?_ ?_ ?_
-  · intro m hm
-    rw [Finset.mem_filter, Finset.mem_Ico] at hm
-    exact Finset.HasAntidiagonal.mem_antidiagonal.2 (by omega)
-  · intro p hp
-    have := Finset.HasAntidiagonal.mem_antidiagonal.1 hp
-    rw [Finset.mem_filter, Finset.mem_Ico]
-    omega
-  · intro m hm
-    rw [Finset.mem_filter, Finset.mem_Ico] at hm
-    dsimp only
-    omega
-  · rintro ⟨p, q⟩ hp
-    have := Finset.HasAntidiagonal.mem_antidiagonal.1 hp
-    exact Prod.ext (by dsimp only at this ⊢; omega) (by dsimp only at this ⊢; omega)
-  · exact fun _ _ ↦ rfl
+/-- **The symbol of the quadratic Segal--Sugawara state** `S₋₂|0⟩` in degree two is the quadratic
+Casimir element of `S(L)`, evaluated at the origin of the arcs of `L*`, at every level and central
+value. -/
+theorem hasVacuumSymbol_sugawaraVacuum :
+    HasVacuumSymbol Φ hΦ hΦs a 2 (sugawaraVacuum Φ hΦ hΦs a)
+      (jetCoord K ⊤ (symmetricCasimir K L) 0) := by
+  rw [sugawaraVacuum_eq_sum (Module.finBasis K L), symmetricCasimir_eq_sum (Module.finBasis K L),
+    ← universalDerivation_apply, map_sum]
+  refine .sum _ fun i _ ↦ ?_
+  rw [mul_smul]
+  simpa [jetCoord_mul] using ((HasVacuumSymbol.vacuum Φ hΦ hΦs a).envelopingι_smul
+    (killingDualBasis (Module.finBasis K L) i) (m := -1) (by norm_num)).envelopingι_smul
+      (Module.finBasis K L i) (m := -1) (by norm_num)
 
 /-- **The symbols of the Segal--Sugawara modes.** For `n ≤ 2 N - 2` the mode `Sₙ` is represented in
 `U / I_N` by an element of `U(ĝ)` of filtration degree two whose symbol, read in the arc algebra of
 `S(L)`, is the jet coordinate `Ω⁽²ᴺ⁻²⁻ⁿ⁾` of the quadratic Casimir element `Ω`. -/
-theorem exists_symbol_sugawaraMode_eq_jetCoord (a : K) {n : ℤ} {N : ℕ} (hn : n ≤ 2 * N - 2) :
+theorem exists_symbol_sugawaraMode_eq_jetCoord {n : ℤ} {N : ℕ} (hn : n ≤ 2 * N - 2) :
     ∃ w : pbwFiltration K E 2,
       sugawaraMode Φ hΦ hΦs a n - toCompletedEnveloping Φ hΦ hΦs a
           (CentralQuotient.mk (centralElement c) a w) ∈ completedOrderLeftIdeal Φ hΦ hΦs a N ∧
         orderExtensionArcEquiv Φ hΦ hΦs N
             (SymmetricAlgebra.map K (B N).toSubmodule.mkQ (pbwSymbol K E 2 w)) =
-          jetCoord K ⊤ (symmetricCasimir K L) (2 * N - 2 - n).toNat :=
-  ⟨sugawaraRepr Φ hΦ hΦs n N, sugawaraMode_sub_mk_sugawaraRepr_mem Φ hΦ hΦs a n N,
-    orderExtensionArcEquiv_symbol_sugawaraRepr Φ hΦ hΦs hn⟩
+          jetCoord K ⊤ (symmetricCasimir K L) (2 * N - 2 - n).toNat := by
+  obtain ⟨w, hw, hs⟩ :=
+    (hasVacuumSymbol_sugawaraVacuum Φ hΦ hΦs a).exists_symbol_vacuumMode_of_jetCoord
+      (N := N) (m := n + 1) (by push_cast; omega)
+  rw [vacuumMode_sugawaraVacuum] at hw
+  refine ⟨w, hw, hs.trans (congrArg _ ?_)⟩
+  push_cast
+  omega
 
 end TauCeti.CurrentAlgebra

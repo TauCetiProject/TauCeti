@@ -49,6 +49,8 @@ not say how large the center is.
   `TauCeti.CurrentAlgebra.vacuumMode_ncoeff_currentField_ncoeff_currentField_vacuum`: the modes of
   `|0⟩`, `x₋₁|0⟩` and `x₋₁y₋₁|0⟩`.
 * `TauCeti.CurrentAlgebra.toCompletedEnveloping_mul_vacuumMode_sub_mul`: the commutator formula.
+* `TauCeti.CurrentAlgebra.vacuumMode_ncoeff_currentField_sub_sum_mem`: the modes of `xₙ v` in terms
+  of those of `v`, modulo the kernel of `Û → U / I_N`.
 * `TauCeti.CurrentAlgebra.tendsto_vacuumMode_atTop`: `v₍ₙ₎` tends to zero as `n` tends to `∞`.
 * `TauCeti.CurrentAlgebra.vacuumMode_vacuumTranslation`: `(T v)₍ₙ₎ = -n v₍ₙ₋₁₎`.
 * `TauCeti.CurrentAlgebra.limSmul_vacuumMode_neg_one_vacuum`: `v₍₋₁₎|0⟩ = v`.
@@ -221,6 +223,42 @@ theorem vacuumMode_ncoeff_currentField_ncoeff_currentField_vacuum (x y : L) (n :
     rw [limSmul_vacuumMode, vacuumStateField_ncoeff_currentField_apply,
       vacuumStateField_ncoeff_currentField_vacuum, nthProduct_neg_one, normalOrderₗ_apply]
     exact ncoeff_normalOrder_currentField_apply_eq_limSmul Φ hΦ hΦs a (smoothQ N) n x y _
+
+/-- **The mode recursion.** The field of `xₙ v` is the `n`-th product of the current of `x` and the
+field of `v`. So modulo the kernel of `Û → U / I_N` the mode `(xₙ v)₍ₘ₎` is the finite sum
+
+`∑ i < M, (-1)ⁱ (n choose i) (xₙ₋ᵢ v₍ₘ₊ᵢ₎ - (-1)ⁿ v₍ₙ₊ₘ₋ᵢ₎ xᵢ)`,
+
+for every `M ≥ N` such that the modes `v₍ₘ₊ᵢ₎` with `i ≥ M` lie in this kernel. -/
+theorem vacuumMode_ncoeff_currentField_sub_sum_mem (x : L) (v : VacuumModule Φ hΦ hΦs a) (n m : ℤ)
+    {N M : ℕ} (hNM : N ≤ M)
+    (hv : ∀ i : ℕ, M ≤ i → vacuumMode (m + i) v ∈ completedOrderLeftIdeal Φ hΦ hΦs a N) :
+    vacuumMode m (((J x)[[n]]) v) - ∑ i ∈ range M, (-1 : ℤ) ^ i • Ring.choose n i •
+        (ι[x, n - i] * vacuumMode (m + i) v -
+          Int.negOnePow n • (vacuumMode (n + m - i) v * ι[x, (i : ℤ)])) ∈
+      completedOrderLeftIdeal Φ hΦ hΦs a N := by
+  have hx (j : ℤ) : envelopingι (twoCocycleOfBilinear R L Φ hΦ hΦs) a
+      (HahnSeries.single j (1 : R) ⊗ₜ[R] x) • (Q).limπ N 1 = (Q).limπ N ι[x, j] := by
+    rw [← map_smul ((Q).limπ N) _ 1, smul_eq_toCompletedEnveloping_mul, mul_one]
+  have hl (j k : ℤ) : (Q).limπ N (ι[x, j] * vacuumMode k v) =
+      envelopingι (twoCocycleOfBilinear R L Φ hΦ hΦs) a (HahnSeries.single j (1 : R) ⊗ₜ[R] x) •
+        ((Y[smoothQ N] v)[[k]]) ((Q).limπ N 1) := by
+    rw [limπ_mul, limSmul_toCompletedEnveloping, limπ_vacuumMode]
+  have hr (j k : ℤ) : (Q).limπ N (vacuumMode k v * ι[x, j]) =
+      ((Y[smoothQ N] v)[[k]]) (envelopingι (twoCocycleOfBilinear R L Φ hΦ hΦs) a
+        (HahnSeries.single j (1 : R) ⊗ₜ[R] x) • (Q).limπ N 1) := by
+    rw [limπ_mul, limSmul_vacuumMode, hx]
+  rw [mem_completedOrderLeftIdeal, map_sub, sub_eq_zero, limπ_vacuumMode,
+    vacuumStateField_ncoeff_currentField_apply, ncoeff_nthProduct_apply_eq_sum n _ _ m _
+      (K := M) (fun i hi ↦ ?_) (fun i hi ↦ ?_), map_sum]
+  · refine sum_congr rfl fun i _ ↦ ?_
+    simp only [map_zsmul, map_sub, Units.smul_def, hl, hr, ncoeff_currentField,
+      envelopingAction_apply]
+  · rw [ncoeff_currentField, envelopingAction_apply, hx, ← mem_completedOrderLeftIdeal,
+      toCompletedEnveloping_mem_completedOrderLeftIdeal_iff]
+    exact envelopingι_mem_orderLeftIdeal (single_tmul_mem_orderSubmodule R L (by omega) 1 x)
+  · rw [← limπ_vacuumMode, ← mem_completedOrderLeftIdeal]
+    exact hv i hi
 
 /-! ### Creation -/
 
