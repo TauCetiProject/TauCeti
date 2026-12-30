@@ -110,6 +110,9 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
   with `w(log ‖z‖) - log ‖z‖`, then `w` is `Cⁿ` at `log ‖y‖`.
 * `laplacian_norm_rpow`: the radial Laplacian formula
   `Δ ‖x‖^p = p (p + dim E - 2) ‖x‖^(p-2)`.
+* `laplacian_add_proj_rpow`: the rank-one Hessian perturbation
+  `Δ ‖x‖^α + b ‖x‖^(-2) D²(‖·‖^α)(x, x)`
+  `= α ‖x‖^(α - 2) ((dim E + α - 2) + b (α - 1))`.
 * `ContDiffAt.laplacian_comp_norm`: the Laplacian of a radial function,
   `Δ F(‖x‖) = F''(‖x‖) + (dim E - 1) F'(‖x‖) / ‖x‖` away from zero.
 * `ContDiffAt.laplacian_comp_norm'`: the same for a radial function with values in a real normed
@@ -1170,6 +1173,52 @@ theorem laplacian_norm_rpow (p : ℝ) (x : E) :
     (stdOrthonormalBasis ℝ E).orthonormal.norm_eq_one, one_pow]
   simp only [mul_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   linear_combination p * sub_two_mul_rpow_sub_four_mul_sq p ‖x‖
+
+/-- **The Laplacian of a power of the distance with a rank-one Hessian perturbation.** For
+`x ≠ 0` in a finite-dimensional real inner-product space,
+`Δ ‖x‖ ^ α + b ‖x‖ ^ (-2) D²(‖x‖ ^ α)(x, x) = α ‖x‖ ^ (α - 2) ((dim E + α - 2) + b (α - 1))`. -/
+theorem laplacian_add_proj_rpow {α b : ℝ} {x : E} (hx : x ≠ 0) :
+    Δ (fun y : E => ‖y‖ ^ α) x +
+        b * ‖x‖ ^ (-2 : ℝ) *
+          iteratedFDeriv ℝ 2 (fun y : E => ‖y‖ ^ α) x ![x, x] =
+      α * ‖x‖ ^ (α - 2) *
+        (((Module.finrank ℝ E : ℝ) + α - 2) + b * (α - 1)) := by
+  have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
+  let e := NormedSpace.normalize x
+  have he : ‖e‖ = 1 := NormedSpace.norm_normalize hx
+  have hx' : ‖x‖ • e = x := NormedSpace.norm_smul_normalize x
+  have hH_e : iteratedFDeriv ℝ 2 (fun y : E => ‖y‖ ^ α) x ![e, e] =
+      α * (α - 1) * ‖x‖ ^ (α - 2) := by
+    simpa [hx'] using
+      iteratedFDeriv_two_norm_rpow_smul_apply (p := α) (e := e) (t := ‖x‖) he (norm_nonneg x)
+  have hH : iteratedFDeriv ℝ 2 (fun y : E => ‖y‖ ^ α) x ![x, x] =
+      α * (α - 1) * ‖x‖ ^ α := by
+    have hscaled := (iteratedFDeriv ℝ 2 (fun y : E => ‖y‖ ^ α) x).map_smul_univ
+      (fun _ : Fin 2 => ‖x‖) ![e, e]
+    simp only [Fin.prod_univ_two, smul_eq_mul] at hscaled
+    have hsmul : (fun i : Fin 2 => ‖x‖ • (![e, e] : Fin 2 → E) i) = ![x, x] := by
+      ext i
+      fin_cases i <;> simp [hx']
+    rw [hsmul] at hscaled
+    rw [hscaled, hH_e]
+    have hpow2 : ‖x‖ ^ (2 : ℝ) = ‖x‖ * ‖x‖ := by
+      rw [Real.rpow_two]
+      ring
+    calc (‖x‖ * ‖x‖) * (α * (α - 1) * ‖x‖ ^ (α - 2))
+        = α * (α - 1) * (‖x‖ ^ (2 : ℝ) * ‖x‖ ^ (α - 2)) := by
+          rw [hpow2]
+          ring
+      _ = α * (α - 1) * ‖x‖ ^ α := by
+          rw [← Real.rpow_add hr]
+          congr 2
+          ring
+  have hlap := laplacian_norm_rpow α x
+  rw [hlap, hH]
+  have hpow : ‖x‖ ^ (-2 : ℝ) * ‖x‖ ^ α = ‖x‖ ^ (α - 2) := by
+    rw [← Real.rpow_add hr]
+    congr 1
+    ring
+  linear_combination α * b * (α - 1) * hpow
 
 open Gradient in
 /-- **The radial Laplacian.** Away from the origin, a radial function `x ↦ F ‖x‖` has Laplacian
