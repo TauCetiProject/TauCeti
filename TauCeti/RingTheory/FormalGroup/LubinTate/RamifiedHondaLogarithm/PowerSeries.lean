@@ -1,0 +1,187 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.FormalGroup.Honda
+public import TauCeti.RingTheory.FormalGroup.LubinTate.RamifiedHondaLogarithm.Basic
+import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Trunc
+
+/-!
+# The power series `∑ X ^ qⁿ / πⁿ`
+
+Over a ring in which `π` becomes a unit `ϖ`, the logarithm `ℓ = ∑ₙ ϖ⁻ⁿ X ^ qⁿ` is a power series
+(`Units.ramifiedHondaLogSeries`). The condition `TauCeti.HasRamifiedHondaLog` on a series `g` is
+stated without denominators, over a ring in which `π` need not be a unit. This file shows that over
+a ring in which `π` is a unit, and for `q > 1`, it is the equation `ℓ(g(X)) = π ℓ(X)`.
+
+## Main definitions
+
+* `Units.ramifiedHondaLogSeries ϖ q`: the power series `∑ₙ ϖ⁻ⁿ X ^ qⁿ`.
+
+## Main results
+
+* `TauCeti.hasRamifiedHondaLog_iff_subst_eq`: for `q > 1`, a series `g` satisfies
+  `TauCeti.HasRamifiedHondaLog` for the unit `ϖ` exactly when it has no constant term and
+  `ℓ(g(X)) = ϖ ℓ(X)`.
+* `Units.ramifiedHondaLog_eq_tsum_coeff_mul_pow`: the logarithm `Units.ramifiedHondaLog` is the
+  value of the series.
+* `TauCeti.toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries`: for `π = p` and `q = pʰ` the series is
+  Honda's logarithm `TauCeti.hondaLog`.
+
+## References
+
+* M. Hazewinkel, *Formal groups and applications*, Academic Press, 1978, §2 and §8.
+-/
+
+public section
+
+open PowerSeries
+
+namespace Units
+
+section Semiring
+
+variable {R : Type*} [Semiring R] (ϖ : Rˣ) {q : ℕ}
+
+/-- The power series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` for `q > 1`. In general its coefficient of `X ^ k` is `ϖ⁻ⁿ`
+for `n = log_q k` if `k` is a power of `q`, and `0` otherwise, so for `q ≤ 1` it is `X`. -/
+noncomputable def ramifiedHondaLogSeries (q : ℕ) : R⟦X⟧ :=
+  PowerSeries.mk fun k ↦ if q ^ Nat.log q k = k then ((ϖ⁻¹ ^ Nat.log q k : Rˣ) : R) else 0
+
+/-- For `q > 1`, the coefficient of `X ^ qⁿ` in `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is `ϖ⁻ⁿ`. -/
+@[simp]
+theorem coeff_ramifiedHondaLogSeries_pow (hq : 1 < q) (n : ℕ) :
+    coeff (q ^ n) (ϖ.ramifiedHondaLogSeries q) = ((ϖ⁻¹ ^ n : Rˣ) : R) := by
+  simp [ramifiedHondaLogSeries, Nat.log_pow hq]
+
+/-- The series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` has no terms outside the degrees `qⁿ`. -/
+@[simp]
+theorem coeff_ramifiedHondaLogSeries_eq_zero {k : ℕ} (hk : ∀ n, q ^ n ≠ k) :
+    coeff k (ϖ.ramifiedHondaLogSeries q) = 0 := by
+  simp [ramifiedHondaLogSeries, hk]
+
+@[simp]
+theorem constantCoeff_ramifiedHondaLogSeries : constantCoeff (ϖ.ramifiedHondaLogSeries q) = 0 := by
+  simp [← coeff_zero_eq_constantCoeff_apply, ramifiedHondaLogSeries]
+
+@[simp]
+theorem coeff_one_ramifiedHondaLogSeries : coeff 1 (ϖ.ramifiedHondaLogSeries q) = 1 := by
+  simp [ramifiedHondaLogSeries]
+
+/-- The series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is preserved by ring homomorphisms. -/
+@[simp]
+theorem map_ramifiedHondaLogSeries {S : Type*} [Semiring S] (φ : R →+* S) :
+    (ϖ.ramifiedHondaLogSeries q).map φ = (Units.map (φ : R →* S) ϖ).ramifiedHondaLogSeries q := by
+  ext k
+  simp only [coeff_map, ramifiedHondaLogSeries, coeff_mk]
+  split_ifs <;> simp [← map_inv]
+
+/-- For `q > 1`, the logarithm `Units.ramifiedHondaLog` is the value of the power series
+`∑ₙ ϖ⁻ⁿ X ^ qⁿ`. -/
+theorem ramifiedHondaLog_eq_tsum_coeff_mul_pow [TopologicalSpace R] (hq : 1 < q) (b : R) :
+    ϖ.ramifiedHondaLog q b = ∑' k, coeff k (ϖ.ramifiedHondaLogSeries q) * b ^ k := by
+  rw [ramifiedHondaLog_def, ← (Nat.pow_right_injective hq).tsum_eq
+    (f := fun k ↦ coeff k (ϖ.ramifiedHondaLogSeries q) * b ^ k)]
+  · simp only [coeff_ramifiedHondaLogSeries_pow _ hq]
+  · refine Function.support_subset_iff'.2 fun k hk ↦ ?_
+    rw [coeff_ramifiedHondaLogSeries_eq_zero _ fun n hn ↦ hk ⟨n, hn⟩, zero_mul]
+
+end Semiring
+
+/-- The series `Units.ramifiedHondaLogSeries` agrees with the partial sum over `n < N` of
+`∑ₙ ϖ⁻ⁿ X ^ qⁿ` modulo `X ^ q ^ N`. -/
+theorem X_pow_dvd_ramifiedHondaLogSeries_sub {R : Type*} [Ring R] (ϖ : Rˣ) (q N : ℕ) :
+    X ^ q ^ N ∣ ϖ.ramifiedHondaLogSeries q -
+      ∑ n ∈ Finset.range N, C ((ϖ⁻¹ ^ n : Rˣ) : R) * X ^ q ^ n := by
+  rcases le_or_gt q 1 with hq | hq
+  · -- For `q ≤ 1` the statement is about constant terms, or empty.
+    interval_cases q
+    · rcases N with _ | N <;> simp [X_dvd_iff]
+    · simp [X_dvd_iff]
+  refine X_pow_dvd_iff.2 fun m hm ↦ ?_
+  simp only [map_sub, map_sum, coeff_C_mul, coeff_X_pow, sub_eq_zero]
+  by_cases h : ∃ n, q ^ n = m
+  · obtain ⟨n, rfl⟩ := h
+    simp [hq, (Nat.pow_right_injective hq).eq_iff, (Nat.pow_lt_pow_iff_right hq).1 hm]
+  · push Not at h
+    simp [h, fun n ↦ (h n).symm]
+
+end Units
+
+namespace TauCeti
+
+/-- For `q > 1` and a unit `ϖ`, a series `g` satisfies the congruences of
+`TauCeti.HasRamifiedHondaLog` exactly when it has no constant term and `ℓ(g(X)) = ϖ ℓ(X)` for the
+power series `ℓ = ∑ₙ ϖ⁻ⁿ X ^ qⁿ`. -/
+theorem hasRamifiedHondaLog_iff_subst_eq {R : Type*} [CommRing R] {ϖ : Rˣ} {q : ℕ} (hq : 1 < q)
+    {g : R⟦X⟧} : HasRamifiedHondaLog (ϖ : R) q g ↔ constantCoeff g = 0 ∧
+      (ϖ.ramifiedHondaLogSeries q).subst g = C (ϖ : R) * ϖ.ramifiedHondaLogSeries q := by
+  suffices h : constantCoeff g = 0 → ∀ N, (X ^ q ^ (N + 1) ∣
+      ∑ k ∈ Finset.range (N + 1), C (ϖ : R) ^ (N - k) * g ^ q ^ k - (C (ϖ : R) ^ (N + 1) * X +
+        ∑ k ∈ Finset.range (N + 1), C (ϖ : R) ^ (N - k) * X ^ q ^ (k + 1)) ↔
+      X ^ q ^ (N + 1) ∣ (ϖ.ramifiedHondaLogSeries q).subst g -
+        C (ϖ : R) * ϖ.ramifiedHondaLogSeries q) by
+    refine ⟨fun hg ↦ ?_, fun ⟨hg₀, hg⟩ ↦ hasRamifiedHondaLog_iff.2 fun N ↦ (h hg₀ N).2 ?_⟩
+    · have hg₀ := hg.constantCoeff_eq_zero (by omega)
+      exact ⟨hg₀, eq_of_forall_X_pow_dvd_sub fun n ↦ (pow_dvd_pow X (Nat.lt_pow_self hq).le).trans
+        ((h hg₀ n).1 (hasRamifiedHondaLog_iff.1 hg n))⟩
+    · simp [hg]
+  intro hg₀ N
+  have hg : HasSubst g := .of_constantCoeff_zero' hg₀
+  -- Modulo `X ^ q ^ (N + 1)`, both series `ℓ` can be replaced by partial sums.
+  have h₁ := X_pow_dvd_subst hg₀ (ϖ.X_pow_dvd_ramifiedHondaLogSeries_sub q (N + 1))
+  have h₂ := ((pow_dvd_pow X (Nat.pow_le_pow_right (by omega) (Nat.le_succ (N + 1)))).trans
+    (ϖ.X_pow_dvd_ramifiedHondaLogSeries_sub q (N + 2))).mul_left (C (ϖ : R))
+  have hS : (∑ n ∈ Finset.range (N + 1), C ((ϖ⁻¹ ^ n : Rˣ) : R) * X ^ q ^ n : R⟦X⟧).subst g =
+      ∑ n ∈ Finset.range (N + 1), C ((ϖ⁻¹ ^ n : Rˣ) : R) * g ^ q ^ n := by
+    have hC (r : R) : (C r).subst g = C r := subst_C r
+    simp only [← coe_substAlgHom hg, map_sum, map_mul, map_pow, substAlgHom_X]
+    simp only [coe_substAlgHom hg, hC]
+  -- Multiplication by the unit `ϖ⁻ᴺ` turns the two sides of the congruence into partial sums.
+  have hC := (Units.map (C (R := R) : R →* R⟦X⟧) ϖ).inv_pow_mul_sum_sub_eq q N X g
+  simp only [← map_inv, ← map_pow, Units.coe_map, MonoidHom.coe_ofClass] at hC
+  have hu := ((Units.map (C (R := R) : R →* R⟦X⟧) ϖ)⁻¹ ^ N).isUnit
+  simp only [← map_inv, ← map_pow, Units.coe_map, MonoidHom.coe_ofClass] at hu
+  rw [← hu.dvd_mul_left]
+  simp only [← map_pow]
+  rw [hC, ← hS]
+  refine (dvd_iff_dvd_of_dvd_sub ?_).symm
+  rw [subst_sub hg] at h₁
+  convert dvd_sub h₁ h₂ using 1
+  ring
+
+/-- For a prime number `p`, or any natural number which is a unit `ϖ` of the `ℚ`-algebra `K`,
+Honda's logarithm of height `h` is the series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` with `q = pʰ`. -/
+theorem toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries {K : Type*} [CommRing K] [Algebra ℚ K]
+    {p : ℕ} (h : ℕ+) {ϖ : Kˣ} (hϖ : (ϖ : K) = p) :
+    (hondaLog p h K).toPowerSeries = ϖ.ramifiedHondaLogSeries (p ^ (h : ℕ)) := by
+  have hh : (h : ℕ) ≠ 0 := h.ne_zero
+  rcases p.eq_zero_or_pos with rfl | hp₀
+  · have : Subsingleton K :=
+      subsingleton_of_zero_eq_one (isUnit_zero_iff.1 (by simpa [hϖ] using ϖ.isUnit))
+    exact Subsingleton.elim _ _
+  rcases (Nat.succ_le_of_lt hp₀).eq_or_lt with rfl | hp
+  · ext k
+    rcases eq_or_ne k 1 with rfl | hk
+    · simp [hondaLog_def]
+    · rw [hondaLog_def, coeff_hazewinkelLog_eq_zero _ (by simpa using hk.symm),
+        ϖ.coeff_ramifiedHondaLogSeries_eq_zero (by simpa using hk.symm)]
+  have hq : 1 < p ^ (h : ℕ) := Nat.one_lt_pow hh hp
+  ext k
+  by_cases hk : ∃ n, (p ^ (h : ℕ)) ^ n = k
+  · obtain ⟨n, rfl⟩ := hk
+    rw [ϖ.coeff_ramifiedHondaLogSeries_pow hq, ← pow_mul, mul_comm, coeff_hondaLog_pow_mul hp]
+    refine (inv_pow ϖ n ▸ Units.inv_eq_of_mul_eq_one_right ?_).symm
+    have hp' : (p : ℚ) ^ n ≠ 0 := by positivity
+    rw [Units.val_pow_eq_pow_val, hϖ, mul_smul_one, ← map_natCast (algebraMap ℚ K), ← map_pow,
+      Algebra.algebraMap_eq_smul_one, smul_smul, inv_mul_cancel₀ hp', one_smul]
+  · push Not at hk
+    rw [ϖ.coeff_ramifiedHondaLogSeries_eq_zero hk, coeff_hondaLog_eq_zero hp h fun n ↦ ?_]
+    rw [mul_comm, pow_mul]
+    exact hk n
+
+end TauCeti

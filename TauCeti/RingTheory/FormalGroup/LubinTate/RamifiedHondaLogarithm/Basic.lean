@@ -45,6 +45,7 @@ between the formal and the ordinary sum of two points are of second order. So th
 ## Main results
 
 * `Units.summable_ramifiedHondaLog`: the logarithm series converges for `‖b‖ < 1` and `q > 1`.
+* `Units.ramifiedHondaLog_eq_add`: the recursion `ℓ(b) = b + ϖ⁻¹ ℓ(b ^ q)`.
 * `TauCeti.HasRamifiedHondaLog.ramifiedHondaLog_toTopNilpotentPointHom`: if the series of a
   homomorphism `f` of formal groups satisfies `ℓ(f(X)) = π ℓ(X)`, then `ℓ(f(x)) = ϖ ℓ(x)` at
   every point `x` with `‖ι(x)‖ < 1`.
@@ -63,13 +64,15 @@ open Filter IsUltrametricDist TauCeti Topology
 
 namespace Units
 
-variable {B : Type*} [NormedRing B]
+section Topological
+
+variable {B : Type*} [Semiring B] [TopologicalSpace B]
 
 /-- The sum `∑ₙ ϖ⁻ⁿ b ^ qⁿ`, the value at `b` of the series `∑ X ^ qⁿ / ϖⁿ`. -/
 noncomputable def ramifiedHondaLog (ϖ : Bˣ) (q : ℕ) (b : B) : B :=
   ∑' n : ℕ, ((ϖ⁻¹ ^ n : Bˣ) : B) * b ^ q ^ n
 
-variable {ϖ : Bˣ} {q : ℕ} {c : ℝ} {b : B}
+variable {ϖ : Bˣ} {q : ℕ} {b : B}
 
 /-- The defining equation of `Units.ramifiedHondaLog`. -/
 theorem ramifiedHondaLog_def (ϖ : Bˣ) (q : ℕ) (b : B) :
@@ -79,6 +82,23 @@ theorem ramifiedHondaLog_def (ϖ : Bˣ) (q : ℕ) (b : B) :
 @[simp]
 theorem ramifiedHondaLog_zero (hq : q ≠ 0) : ϖ.ramifiedHondaLog q 0 = 0 := by
   simp [ramifiedHondaLog_def, hq]
+
+/-- **The recursion for the logarithm**, `ℓ(b) = b + ϖ⁻¹ ℓ(b ^ q)`, if the series `ℓ(b ^ q)`
+converges. In a complete normed ring this holds for `q > 1` and `‖b‖ < 1`
+(`Units.ramifiedHondaLog_eq_add`). -/
+theorem ramifiedHondaLog_eq_add_of_summable [T2Space B] [IsTopologicalSemiring B]
+    (h : Summable fun n : ℕ ↦ ((ϖ⁻¹ ^ n : Bˣ) : B) * (b ^ q) ^ q ^ n) :
+    ϖ.ramifiedHondaLog q b = b + ((ϖ⁻¹ : Bˣ) : B) * ϖ.ramifiedHondaLog q (b ^ q) := by
+  have hterm (n : ℕ) : ((ϖ⁻¹ ^ (n + 1) : Bˣ) : B) * b ^ q ^ (n + 1) =
+      ((ϖ⁻¹ : Bˣ) : B) * (((ϖ⁻¹ ^ n : Bˣ) : B) * (b ^ q) ^ q ^ n) := by
+    rw [pow_succ' ϖ⁻¹, Units.val_mul, mul_assoc, ← pow_mul, ← pow_succ']
+  simp only [ramifiedHondaLog_def]
+  rw [tsum_eq_zero_add' (by simpa only [hterm] using h.mul_left _)]
+  simp only [hterm, h.tsum_mul_left, pow_zero, Units.val_one, one_mul, pow_one]
+
+end Topological
+
+variable {B : Type*} [NormedRing B] {ϖ : Bˣ} {q : ℕ} {c : ℝ} {b : B}
 
 /-- For `q > 1` the logarithm series `∑ₙ ϖ⁻ⁿ b ^ qⁿ` converges for `‖b‖ < 1`. -/
 theorem summable_ramifiedHondaLog {B : Type*} [SeminormedRing B] [CompleteSpace B] (ϖ : Bˣ) {b : B}
@@ -91,6 +111,12 @@ theorem summable_ramifiedHondaLog {B : Type*} [SeminormedRing B] [CompleteSpace 
   · rw [val_pow_eq_pow_val]
     exact (norm_mul_le _ _).trans <| mul_le_mul (norm_pow_le' _ n.succ_pos)
       (norm_pow_le' b (pow_pos (by omega) _)) (norm_nonneg _) (by positivity)
+
+/-- **The recursion for the logarithm**: `ℓ(b) = b + ϖ⁻¹ ℓ(b ^ q)` for `q > 1` and `‖b‖ < 1`. -/
+theorem ramifiedHondaLog_eq_add [CompleteSpace B] (hq : 1 < q) (hb : ‖b‖ < 1) :
+    ϖ.ramifiedHondaLog q b = b + ((ϖ⁻¹ : Bˣ) : B) * ϖ.ramifiedHondaLog q (b ^ q) :=
+  ramifiedHondaLog_eq_add_of_summable <| summable_ramifiedHondaLog ϖ hq <|
+    (norm_pow_le' b (by omega)).trans_lt (pow_lt_one₀ (norm_nonneg b) hb (by omega))
 
 section Scaling
 
@@ -161,22 +187,7 @@ private theorem exists_sum_sub_mul_sum_eq (f : FormalGroupHom F G)
     rw [FormalGroupHom.val_toTopNilpotentPointHom, PowerSeries.coe_aeval]
   simp only [map_sub, map_add, map_sum, map_mul, map_pow, PowerSeries.aeval_C, hfx,
     AlgHom.commutes, hπ, PowerSeries.aeval_X] at he
-  -- Multiplication by `ϖ⁻ᴺ` turns the coefficients `ϖ ^ (N - k)` into `ϖ⁻ᵏ`.
-  have hcancel (j : ℕ) (b : B) : ((ϖ⁻¹ : Bˣ) : B) ^ j * ((ϖ : B) ^ j * b) = b := by
-    rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, inv_pow, Units.inv_mul_cancel_left]
-  have hterm (d : ℕ → B) : ((ϖ⁻¹ ^ N : Bˣ) : B) *
-      ∑ k ∈ Finset.range (N + 1), (ϖ : B) ^ (N - k) * d k =
-        ∑ k ∈ Finset.range (N + 1), ((ϖ⁻¹ ^ k : Bˣ) : B) * d k := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (Finset.mem_range_succ_iff.1 hk)
-    simp [pow_add, mul_assoc, hcancel]
-  have hX : ((ϖ⁻¹ ^ N : Bˣ) : B) * ((ϖ : B) ^ (N + 1) * ι x.val) = ϖ * ι x.val := by
-    rw [pow_succ, mul_assoc, Units.val_pow_eq_pow_val, hcancel]
-  rw [← he, mul_sub, mul_add, hX, hterm, hterm, Finset.sum_range_succ' _ (N + 1)]
-  simp only [pow_succ' ϖ⁻¹, Units.val_mul, mul_assoc, ← Finset.mul_sum, Units.mul_inv_cancel_left,
-    pow_zero, Units.val_one, one_mul, pow_one, mul_add]
-  ring
+  rw [← he, Units.inv_pow_mul_sum_sub_eq]
 
 include hπ hq hι in
 /-- If the series of a homomorphism `f` of formal groups satisfies `ℓ(f(X)) = π ℓ(X)`, and `q > 1`,

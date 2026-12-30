@@ -27,7 +27,9 @@ satisfies `ℓ(g(X)) = π ℓ(X)`. It is `X ^ q` modulo `π`, and `π X` modulo 
 local ring and `π` lies in its maximal ideal, `g` is a Lubin–Tate series for `π` and `q`, and in the
 first example `ℓ` is the logarithm of its formal group law. The equation is stated here without
 denominators (`TauCeti.HasRamifiedHondaLog`): for every `N`, the partial sums up to `N` of
-`πᴺ ℓ(g(X))` and `πᴺ⁺¹ ℓ(X)` agree modulo `X ^ q ^ (N + 1)`.
+`πᴺ ℓ(g(X))` and `πᴺ⁺¹ ℓ(X)` agree modulo `X ^ q ^ (N + 1)`. If `π` is a unit, this is equivalent to
+the equation (`TauCeti.hasRamifiedHondaLog_iff_subst_eq`, in the file `PowerSeries.lean` of this
+folder).
 
 The definitions allow `q ≤ 1`, but then the exponents `q ^ (N + 1)` do not grow, and there is no
 logarithm: the condition is empty for `q = 0`, and for `q = 1` it consists of congruences modulo
@@ -50,6 +52,8 @@ quotients have coefficients in `O` because `g ≡ X ^ q` modulo `π` implies
   modulo `π`.
 * `TauCeti.HasRamifiedHondaLog.unique`: for `q > 1` there is only one series with this property, so
   it is `TauCeti.ramifiedHondaSeries` (`TauCeti.HasRamifiedHondaLog.eq_ramifiedHondaSeries`).
+* `TauCeti.HasRamifiedHondaLog.map` and `TauCeti.map_ramifiedHondaSeries`: base change along a ring
+  homomorphism.
 * `TauCeti.isLubinTateSeries_ramifiedHondaSeries` and
   `TauCeti.HasRamifiedHondaLog.isLubinTateSeries`: over a local ring with `π` in the maximal ideal,
   and for `q > 1`, this series is a Lubin–Tate series.
@@ -70,7 +74,8 @@ namespace TauCeti
 variable {O : Type*} [CommRing O]
 
 /-- For `q > 1`, the series `g` satisfies `ℓ(g(X)) = π ℓ(X)` for `ℓ = ∑ X ^ qⁿ / πⁿ`. For `π = p`
-and `q = pʰ` with `h ≥ 1`, this `ℓ` is Honda's logarithm `TauCeti.hondaLog`. To avoid denominators
+and `q = pʰ` with `h ≥ 1`, this `ℓ` is Honda's logarithm `TauCeti.hondaLog`
+(`TauCeti.toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries`). To avoid denominators
 the equation is expressed through partial sums: for every `N`, the series `∑ₖ πᴺ⁻ᵏ g ^ qᵏ` and
 `πᴺ⁺¹ X + ∑ₖ πᴺ⁻ᵏ X ^ qᵏ⁺¹`, over `k ≤ N`, agree modulo `X ^ qᴺ⁺¹`. For `q ≤ 1` these congruences
 are the definition, but they do not express an equation for `ℓ`: they are modulo `1` for `q = 0` and
@@ -86,9 +91,40 @@ theorem hasRamifiedHondaLog_iff {π : O} {q : ℕ} {g : O⟦X⟧} :
         (C π ^ (N + 1) * X + ∑ k ∈ Finset.range (N + 1), C π ^ (N - k) * X ^ q ^ (k + 1)) :=
   Iff.rfl
 
+/-- **Denominators.** Multiplication by `ϖ⁻ᴺ` turns the two sides of the `N`-th congruence of
+`TauCeti.HasRamifiedHondaLog`, evaluated at elements `x` and `y`, into the partial sums of
+`∑ₖ ϖ⁻ᵏ y ^ qᵏ` and of `ϖ ∑ₖ ϖ⁻ᵏ x ^ qᵏ`. -/
+theorem _root_.Units.inv_pow_mul_sum_sub_eq (ϖ : Oˣ) (q N : ℕ) (x y : O) :
+    ((ϖ⁻¹ ^ N : Oˣ) : O) * (∑ k ∈ Finset.range (N + 1), (ϖ : O) ^ (N - k) * y ^ q ^ k -
+        ((ϖ : O) ^ (N + 1) * x +
+          ∑ k ∈ Finset.range (N + 1), (ϖ : O) ^ (N - k) * x ^ q ^ (k + 1))) =
+      (∑ k ∈ Finset.range (N + 1), ((ϖ⁻¹ ^ k : Oˣ) : O) * y ^ q ^ k) -
+        ϖ * ∑ k ∈ Finset.range (N + 2), ((ϖ⁻¹ ^ k : Oˣ) : O) * x ^ q ^ k := by
+  have hcancel (j : ℕ) (b : O) : ((ϖ⁻¹ : Oˣ) : O) ^ j * ((ϖ : O) ^ j * b) = b := by
+    rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, inv_pow, Units.inv_mul_cancel_left]
+  have hterm (d : ℕ → O) : ((ϖ⁻¹ ^ N : Oˣ) : O) *
+      ∑ k ∈ Finset.range (N + 1), (ϖ : O) ^ (N - k) * d k =
+        ∑ k ∈ Finset.range (N + 1), ((ϖ⁻¹ ^ k : Oˣ) : O) * d k := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (Finset.mem_range_succ_iff.1 hk)
+    simp [pow_add, mul_assoc, hcancel]
+  have hX : ((ϖ⁻¹ ^ N : Oˣ) : O) * ((ϖ : O) ^ (N + 1) * x) = ϖ * x := by
+    rw [pow_succ, mul_assoc, Units.val_pow_eq_pow_val, hcancel]
+  rw [mul_sub, mul_add, hX, hterm, hterm, Finset.sum_range_succ' _ (N + 1)]
+  simp only [pow_succ' ϖ⁻¹, Units.val_mul, mul_assoc, ← Finset.mul_sum, Units.mul_inv_cancel_left,
+    pow_zero, Units.val_one, one_mul, pow_one, mul_add]
+  ring
+
 namespace HasRamifiedHondaLog
 
 variable {π : O} {m : ℕ} {g g' : O⟦X⟧}
+
+/-- **Base change.** The congruences of `TauCeti.HasRamifiedHondaLog` are preserved by ring
+homomorphisms. -/
+theorem map {R : Type*} [CommRing R] (hg : HasRamifiedHondaLog π m g) (φ : O →+* R) :
+    HasRamifiedHondaLog (φ π) m (g.map φ) := fun N ↦ by
+  simpa using map_dvd (PowerSeries.map φ) (hasRamifiedHondaLog_iff.1 hg N)
 
 /-- A series `g` satisfying the congruences of `TauCeti.HasRamifiedHondaLog` for `π` and `m` is
 `π X` modulo `X ^ m`. -/
@@ -263,7 +299,7 @@ theorem coeff_one_ramifiedHondaSeries (hq : 1 < q) : coeff 1 (ramifiedHondaSerie
 /-- The series `TauCeti.ramifiedHondaSeries` becomes `X ^ q` along every ring homomorphism that
 kills `π`, for example modulo the maximal ideal of a local ring containing `π`. -/
 @[simp]
-theorem map_ramifiedHondaSeries {R : Type*} [CommRing R] {φ : O →+* R} (hφ : φ π = 0) :
+theorem map_ramifiedHondaSeries_of_map_eq_zero {R : Type*} [CommRing R] {φ : O →+* R} (hφ : φ π = 0) :
     (ramifiedHondaSeries hdiv hreg).map φ = X ^ q := by
   have h := map_dvd (PowerSeries.map φ) (C_dvd_ramifiedHondaSeries_sub_X_pow hdiv hreg)
   rwa [map_C, hφ, map_zero, zero_dvd_iff, map_sub, map_pow, map_X, sub_eq_zero] at h
@@ -274,13 +310,22 @@ theorem isLubinTateSeries_ramifiedHondaSeries [IsLocalRing O] (hq : 1 < q)
     (hπ : π ∈ maximalIdeal O) : IsLubinTateSeries π q (ramifiedHondaSeries hdiv hreg) where
   constantCoeff_eq_zero := constantCoeff_ramifiedHondaSeries hdiv hreg (by omega)
   coeff_one := coeff_one_ramifiedHondaSeries hdiv hreg hq
-  map_residue := map_ramifiedHondaSeries hdiv hreg ((residue_eq_zero_iff π).2 hπ)
+  map_residue := map_ramifiedHondaSeries_of_map_eq_zero hdiv hreg ((residue_eq_zero_iff π).2 hπ)
 
 /-- If `ℓ(g(X)) = π ℓ(X)` for `ℓ = ∑ X ^ qⁿ / πⁿ` and `q > 1`, then `g` is
 `TauCeti.ramifiedHondaSeries`. -/
 theorem HasRamifiedHondaLog.eq_ramifiedHondaSeries {g : O⟦X⟧} (hg : HasRamifiedHondaLog π q g)
     (hq : 1 < q) : g = ramifiedHondaSeries hdiv hreg :=
   hg.unique hreg hq (hasRamifiedHondaLog_ramifiedHondaSeries hdiv hreg)
+
+/-- **Base change.** For `q > 1`, a ring homomorphism `φ` which maps `π` to a regular element maps
+`TauCeti.ramifiedHondaSeries` for `π` to that for `φ π`. -/
+@[simp]
+theorem map_ramifiedHondaSeries {R : Type*} [CommRing R] {φ : O →+* R} (hq : 1 < q)
+    (hφ : φ π ∈ nonZeroDivisors R) :
+    (ramifiedHondaSeries hdiv hreg).map φ =
+      ramifiedHondaSeries (map_natCast φ q ▸ map_dvd φ hdiv) hφ :=
+  ((hasRamifiedHondaLog_ramifiedHondaSeries hdiv hreg).map φ).eq_ramifiedHondaSeries _ hφ hq
 
 include hdiv hreg in
 /-- If `ℓ(g(X)) = π ℓ(X)` for `ℓ = ∑ X ^ qⁿ / πⁿ`, where `q > 1` and the regular element `π` of the
