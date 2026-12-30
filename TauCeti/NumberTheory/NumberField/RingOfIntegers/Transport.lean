@@ -76,7 +76,11 @@ theorem mapAlgHom_apply {k F : Type*} [Field k] [Algebra k K] [Algebra k L]
 theorem mapAlgHom_injective {k F : Type*} [Field k] [Algebra k K] [Algebra k L]
     [FunLike F K L] [AlgHomClass F k K L] (f : F) :
     Function.Injective (mapAlgHom f) := by
-  let _ := (f : K →+* L).toAlgebra
+  let _ : Algebra K L := (f : K →+* L).toAlgebra
+  have h : (mapAlgHom f : 𝓞 K → 𝓞 L) = algebraMap (𝓞 K) (𝓞 L) := funext fun x ↦
+    RingOfIntegers.ext <| by
+      simp only [mapAlgHom_apply, RingHom.algebraMap_toAlgebra, mapRingHom_apply, RingHom.coe_coe]
+  rw [h]
   exact RingOfIntegers.algebraMap.injective K L
 
 /-- Restricting an algebra equivalence `e : K ≃ₐ[k] L` to rings of integers acts as `e` on
@@ -174,12 +178,14 @@ theorem algebraMap_subfieldMapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Su
       fun a ↦ (RingEquiv.restrict_apply_coe e A B hAB a).symm) x
 
 /-- The inverse of `subfieldMapRingEquiv e h` is the same construction for `e.symm`. -/
+@[simp]
 theorem subfieldMapRingEquiv_symm (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
-    (h : A.map (e : K →+* L) = B) (h' : B.map (e.symm : L →+* K) = A) :
-    (subfieldMapRingEquiv e h).symm = subfieldMapRingEquiv e.symm h' :=
-  RingEquiv.ext fun x ↦ RingOfIntegers.ext <| Subtype.ext <| e.injective <| by
-    rw [← subfieldMapRingEquiv_apply e h, RingEquiv.apply_symm_apply,
-      subfieldMapRingEquiv_apply, RingEquiv.apply_symm_apply]
+    (h : A.map (e : K →+* L) = B) :
+    (subfieldMapRingEquiv e h).symm =
+      subfieldMapRingEquiv e.symm (by ext x; simp [← h, Subfield.mem_map]) :=
+  RingEquiv.ext fun x ↦ RingOfIntegers.ext <| Subtype.ext <| by
+    simp only [subfieldMapRingEquiv, mapRingEquiv_symm_apply, mapRingEquiv_apply,
+      RingEquiv.restrict_symm_apply_coe, RingEquiv.restrict_apply_coe]
 
 end NumberField.RingOfIntegers
 
@@ -194,7 +200,7 @@ theorem comap_mapRingEquiv_refl (I : Ideal (𝓞 K)) :
     Ideal.comap (RingOfIntegers.mapRingEquiv (RingEquiv.refl K)) I = I := by
   rw [RingOfIntegers.mapRingEquiv_refl, RingEquiv.toRingHom_refl, Ideal.comap_id]
 
-/-- Pulling back along `e` and then `e'` is pulling back along `e.trans e'`. -/
+/-- Pulling back along `e'` and then `e` is pulling back along `e.trans e'`. -/
 theorem comap_mapRingEquiv_trans (I : Ideal (𝓞 M)) (e : K ≃+* L) (e' : L ≃+* M) :
     Ideal.comap (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L)
         (Ideal.comap (RingOfIntegers.mapRingEquiv e' : 𝓞 L →+* 𝓞 M) I) =
