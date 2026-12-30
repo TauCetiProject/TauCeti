@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.DataEstimate
 public import TauCeti.MeasureTheory.Function.Morrey
+import TauCeti.Analysis.PDE.DirichletProblem.Uniqueness
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Basic
@@ -666,17 +667,8 @@ private theorem exists_holderWith_and_energyFormH1_restrictL_eq {α : ℝ≥0} (
   refine ⟨C, fun {Omega B} hB {u a G f h Kh} hBb hG hh hhM hu => ?_⟩
   obtain ⟨H, hH, hHeq⟩ := hC hBb hh hhM
   refine ⟨H, hH, fun φ => ?_⟩
-  -- A test function on an open set `U` vanishes off `U`, so `∫_U k χ = ∫ k χ`.
-  have hint {U : Opens (EuclideanSpace ℝ (Fin (n + 1)))} (k : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-      (χ : 𝓓(U, ℝ)) : ∫ x in U, k x * χ x = ∫ x, k x * χ x := by
-    simpa only [smul_eq_mul, mul_comm] using
-      setIntegral_smul_eq_integral_smul (μ := volume) (w := k) χ
-  have hψ : ((TestFunction.monoCLM ℝ φ : 𝓓(Omega, ℝ)) : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =
-      φ := by
-    rw [TestFunction.monoCLM_apply]; simp [hB]
-  rw [energyFormH1_restrictL_ofTestFunctionₗ, hu, hHeq hG, hint f, hint f φ, hint h, hint h φ, hψ,
-    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G (φ.tsupport_subset.trans hB),
-    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset, add_right_comm]
+  rw [energyFormH1_restrictL_ofTestFunctionₗ, hu, hHeq hG, φ.setIntegral_inner_gradient_monoCLM hB,
+    φ.setIntegral_mul_monoCLM hB, φ.setIntegral_mul_monoCLM hB, add_right_comm]
 
 /-- The bookkeeping of the constants for the normalized estimates: adding to `G` the field of the
 Morrey datum, with Hölder constant `C K_h`, costs a factor `1 + C`. -/
@@ -845,23 +837,6 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_of_morreyNormPow
 
 /-! ### Well-posedness of the Dirichlet problem with a datum in a Morrey space -/
 
-/-- Two functions in `H¹(Ω)` whose energy forms agree on test functions have energy forms that
-agree on `H¹₀(Ω)`, for essentially bounded coefficients. -/
-private theorem energyFormH1_eq_of_forall_testFunction
-    {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (volume.restrict Ω))
-    {u w : W1p volume Ω 2}
-    (huw : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a b c u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      energyFormH1 a b c w (W1p.ofTestFunctionₗ volume Ω 2 φ)) (v : W1p0 volume Ω 2) :
-    energyFormH1 a b c u (v : W1p volume Ω 2) = energyFormH1 a b c w (v : W1p volume Ω 2) := by
-  simp only [← energyFormH1L_apply hcoeff] at huw ⊢
-  exact w1p0Submodule_subset_of_isClosed
-    (isClosed_eq (energyFormH1L hcoeff u).continuous (energyFormH1L hcoeff w).continuous) huw
-    v.property
-
 /-- **The Dirichlet problem for `c ≥ 0` on a `C^{1,α}` domain with a datum in a Morrey space is
 well posed in `C^{1,β}`, with bounds by the data.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with
 `C^{1,α}` boundary, `0 < α < 1`, as in
@@ -953,22 +928,28 @@ theorem
   have hGi : LocallyIntegrableOn G Ω :=
     ((hG.continuousOn hα).mono subset_closure).locallyIntegrableOn Ω.isOpen.measurableSet
   have hellΩ := hell.mono_set (subset_closure (s := (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-  have hcoeff := memLp_energyIntegrand_of_bounds (b := 0) (beta := 0) hellΩ.upper_nonneg
-    (aestronglyMeasurable_of_holderOnWith_matrixBilinearForm Ω.isOpen.measurableSet subset_closure
-      hα hKa) aestronglyMeasurable_const hc (fun _x hx eta xi => hellΩ.upper_bound hx eta xi)
-    (fun _ _ => by simp) fun x hx => (Real.norm_of_nonneg (hc0 x hx)).trans_le (hcΓ x hx)
   -- The problem with the field `G + H_f` and the scalar datum `f` alone, tested against `H¹₀(Ω)`.
-  obtain ⟨⟨u₀, ⟨hu₀g, hu₀⟩, huniq⟩, hest⟩ :=
+  obtain ⟨⟨u₀, ⟨hu₀g, hu₀⟩, -⟩, hest⟩ :=
     H hell hratio hKa hKaM hc hc0 hcΓ (hG.add (hHf.holderOnWith _)) hf hgD hDg hMg
-  have hu₀φ (φ : 𝓓(Ω, ℝ)) := (energyFormH1_ofTestFunctionₗ_eq_add_of_forall_w1p0 hu₀ φ).trans (by
-    rw [hHeq hGi, add_right_comm])
-  -- A solution tested against test functions has the same energy form as `u₀` on `H¹₀(Ω)`.
-  refine ⟨⟨u₀, ⟨hu₀g, hu₀φ⟩, fun u hu => huniq u ⟨hu.1, fun v =>
-    (energyFormH1_eq_of_forall_testFunction hcoeff (fun φ => (hu.2 φ).trans (hu₀φ φ).symm) v).trans
-      (hu₀ v)⟩⟩, fun u hug hu => ?_⟩
-  obtain ⟨hinf, hdiff, hnorm, g', hg', hhol, hsup⟩ := hest u hug fun v =>
-    (energyFormH1_eq_of_forall_testFunction hcoeff (fun φ => (hu φ).trans (hu₀φ φ).symm) v).trans
-      (hu₀ v)
+  have hu₀φ (φ : 𝓓(Ω, ℝ)) : energyFormH1 a 0 c u₀ (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+      (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+        (∫ x in Ω, f x * φ x) + ∫ x in Ω, h x * φ x := by
+    rw [energyFormH1_ofTestFunctionₗ_eq_add_of_forall_w1p0 hu₀ φ, hHeq hGi, add_right_comm]
+  -- A solution tested against test functions is `u₀`.
+  have heq {u : W1p volume Ω 2} (hug : u - g ∈ w1p0Submodule volume Ω 2)
+      (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 c u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+        (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          (∫ x in Ω, f x * φ x) + ∫ x in Ω, h x * φ x) : u = u₀ :=
+    hellΩ.eq_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq
+      (aestronglyMeasurable_of_holderOnWith_matrixBilinearForm Ω.isOpen.measurableSet
+        subset_closure hα hKa) hc
+      (fun x hx => (Real.norm_of_nonneg (hc0 x hx)).trans_le (hcΓ x hx)) hc0
+      hΩ.measure_lt_top.ne
+      (by rw [← sub_sub_sub_cancel_right u u₀ g]; exact (w1p0Submodule volume Ω 2).sub_mem hug hu₀g)
+      fun φ => (hu φ).trans (hu₀φ φ).symm
+  refine ⟨⟨u₀, ⟨hu₀g, hu₀φ⟩, fun u hu => heq hu.1 hu.2⟩, fun u hug hu => ?_⟩
+  obtain rfl := heq hug hu
+  obtain ⟨hinf, hdiff, hnorm, g', hg', hhol, hsup⟩ := hest u hug hu₀
   have hQ := mul_le_mul_of_nonneg_left (add_mul_add_div_add_le hlam C.coe_nonneg KG.coe_nonneg
     Kh.coe_nonneg (ENNReal.toReal_nonneg (a := eLpNorm f q (volume.restrict (Ω : Set _))))
     (U := Kg + Mg + Γ * (eLpNorm (W1p.value g) ⊤ (volume.restrict (Ω : Set _))).toReal)

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Extension
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
@@ -73,6 +74,9 @@ integrability hypotheses on `Ω`.
   `L u = f + div F` restrict to weak solutions of the same equation.
 * `TauCeti.PDE.setIntegral_sub_setIntegral_inner_le_energyFormH1_restrictL`: weak supersolutions
   of `L u ≥ f + div F` restrict to weak supersolutions of the same inequality.
+* `TestFunction.setIntegral_mul_monoCLM`, `TestFunction.setIntegral_inner_gradient_monoCLM`: for a
+  test function `φ` on `B ⊆ Ω`, regarded as one on `Ω`, the data integrals `∫_Ω k φ` and
+  `∫_Ω ⟨G, ∇φ⟩` equal those over `B`.
 * `TauCeti.PDE.energyFormH1_restrictL_ofTestFunctionₗ`: `a(u|_B, φ) = a(u, φ)` for a test function
   `φ` on `B ⊆ Ω`.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_of_forall_testFunction`: if a continuous functional
@@ -663,6 +667,27 @@ section Transfer
 open InnerProductSpace
 open scoped ContDiff Distributions Gradient InnerProductSpace
 
+/-- A test function `φ` on `B ⊆ Ω`, regarded as a test function on `Ω`, vanishes off `B`, so
+integrating `k φ` over `Ω` is the same as integrating it over `B`. -/
+theorem _root_.TestFunction.setIntegral_mul_monoCLM {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] {μ : Measure E} {B Ω : Opens E}
+    (φ : 𝓓(B, ℝ)) (hB : B ≤ Ω) (k : E → ℝ) :
+    ∫ x in Ω, k x * (TestFunction.monoCLM ℝ φ : 𝓓(Ω, ℝ)) x ∂μ = ∫ x in B, k x * φ x ∂μ := by
+  have hint {U : Opens E} (χ : 𝓓(U, ℝ)) : ∫ x in U, k x * χ x ∂μ = ∫ x, k x * χ x ∂μ := by
+    simpa only [smul_eq_mul, mul_comm] using setIntegral_smul_eq_integral_smul (μ := μ) (w := k) χ
+  rw [hint, hint, TestFunction.coe_monoCLM_of_le le_rfl hB]
+
+/-- The gradient of a test function `φ` on `B ⊆ Ω`, regarded as a test function on `Ω`, vanishes
+off `B`, so pairing a field `G` with it over `Ω` is the same as over `B`. -/
+theorem _root_.TestFunction.setIntegral_inner_gradient_monoCLM {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] [MeasurableSpace E] {μ : Measure E} {B Ω : Opens E}
+    (φ : 𝓓(B, ℝ)) (hB : B ≤ Ω) (G : E → E) :
+    ∫ x in Ω, ⟪G x, ∇ ((TestFunction.monoCLM ℝ φ : 𝓓(Ω, ℝ)) : E → ℝ) x⟫_ℝ ∂μ =
+      ∫ x in B, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ := by
+  rw [TestFunction.coe_monoCLM_of_le le_rfl hB,
+    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G (φ.tsupport_subset.trans hB),
+    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset]
+
 /-- Subtracting a constant `c` from a square-integrable field `G` on `B` does not change its
 pairing with gradients of test functions on `B`. -/
 theorem inner_toLp_gradient_ofTestFunctionₗ {B : Opens (EuclideanSpace ℝ ι)}
@@ -791,16 +816,12 @@ theorem forall_energyFormH1_restrictL_eq_inner_add_inner {B : Opens (EuclideanSp
     (fun φ ψ hψ => ?_) v).trans (by
       simp only [add_apply, ContinuousLinearMap.comp_apply,
         innerSL_apply_apply])
-  -- A test function on an open set `U` vanishes off `U`, so `∫_U f χ = ∫ f χ`.
-  have hfint {U : Opens (EuclideanSpace ℝ ι)} (χ : 𝓓(U, ℝ)) :
-      ∫ x in U, f x * χ x ∂mu = ∫ x, f x * χ x ∂mu := by
-    simpa only [smul_eq_mul, mul_comm] using setIntegral_smul_eq_integral_smul (μ := mu) (w := f) χ
+  obtain rfl : ψ = TestFunction.monoCLM ℝ φ :=
+    DFunLike.coe_injective (hψ.trans (TestFunction.coe_monoCLM_of_le le_rfl hB φ).symm)
   -- `a(u, φ) = ∫_Ω ⟪G, ∇φ⟫ + ∫_Ω f φ = ∫_B ⟪G, ∇φ⟫ + ∫_B f φ`.
   simp only [add_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
     inner_toLp_gradient_ofTestFunctionₗ hGc φ, hf.inner_toLp_value_ofTestFunctionₗ φ]
-  rw [hu, hfint ψ, hfint φ, hψ, φ.setIntegral_inner_gradient_eq_integral_inner_gradient G
-    (φ.tsupport_subset.trans hB),
-    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset]
+  rw [hu, φ.setIntegral_inner_gradient_monoCLM hB, φ.setIntegral_mul_monoCLM hB]
 
 /-- **Restricting a weak solution, tested against test functions.** The weak equation
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` on `Ω`, tested against test functions, holds for the restriction of `u`
@@ -815,15 +836,8 @@ theorem energyFormH1_restrictL_ofTestFunctionₗ_eq_setIntegral_inner_add_setInt
     (φ : 𝓓(B, ℝ)) :
     energyFormH1 a 0 0 (W1p.restrictL hB u) (W1p.ofTestFunctionₗ mu B 2 φ) =
       ∫ x in B, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu + ∫ x in B, f x * φ x ∂mu := by
-  -- A test function on an open set `U` vanishes off `U`, so `∫_U f χ = ∫ f χ`.
-  have hfint {U : Opens (EuclideanSpace ℝ ι)} (χ : 𝓓(U, ℝ)) :
-      ∫ x in U, f x * χ x ∂mu = ∫ x, f x * χ x ∂mu := by
-    simpa only [smul_eq_mul, mul_comm] using setIntegral_smul_eq_integral_smul (μ := mu) (w := f) χ
-  have hψ : ((TestFunction.monoCLM ℝ φ : 𝓓(Omega, ℝ)) : EuclideanSpace ℝ ι → ℝ) = φ := by
-    rw [TestFunction.monoCLM_apply]; simp [hB]
-  rw [energyFormH1_restrictL_ofTestFunctionₗ, hu, hfint, hfint, hψ,
-    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G (φ.tsupport_subset.trans hB),
-    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset]
+  rw [energyFormH1_restrictL_ofTestFunctionₗ, hu, φ.setIntegral_inner_gradient_monoCLM hB,
+    φ.setIntegral_mul_monoCLM hB]
 
 /-- **Zero extensions of weak solutions.** The zero extension of a weak solution `u ∈ H¹₀(Ω)` of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` to an open `W ⊇ Ω`, restricted to `W ∩ Ω`, solves the same equation
