@@ -41,8 +41,9 @@ ordered structures, exactly the copies of `M` as its models.
 
 * `FirstOrder.Language.order_age_eq_of_infinite`: the age of an infinite linear order consists of
   all finite linear orders.
-* `FirstOrder.Language.Equiv.subsingleton_of_wellFoundedLT`: a well-ordered structure in an
-  ordered language is rigid.
+* `FirstOrder.Language.Equiv.subsingleton_of_subsingleton_orderIso`: ordered structures with at
+  most one order isomorphism between them have at most one isomorphism between them; in
+  particular a well-ordered structure in an ordered language is rigid.
 * `FirstOrder.Language.exists_elementarilyEquivalent_not_wellFoundedLT`: every infinite linearly
   ordered structure in an ordered language is elementarily equivalent to a linearly ordered
   structure in the same universe that is not well-founded.
@@ -95,11 +96,12 @@ theorem order_age_eq_of_infinite (M : Type w) [Language.order.Structure M]
   let := Language.order.linearOrderOfModels N
   exact ⟨StrongHomClass.toEmbedding (nonempty_orderEmbedding_of_finite_infinite N M).some⟩
 
-/-- A well-ordered structure in an ordered language is rigid: an isomorphism from it to an ordered
-structure is an order isomorphism, and there is at most one of these. -/
-instance Equiv.subsingleton_of_wellFoundedLT {L : Language} [L.IsOrdered] {M N : Type*}
-    [L.Structure M] [LinearOrder M] [L.OrderedStructure M] [WellFoundedLT M] [L.Structure N]
-    [Preorder N] [L.OrderedStructure N] : Subsingleton (M ≃[L] N) := by
+/-- Two ordered structures in an ordered language with at most one order isomorphism between them
+have at most one isomorphism between them, since an isomorphism is an order isomorphism. For
+instance, a well-ordered structure is rigid, by `OrderIso.subsingleton_of_wellFoundedLT`. -/
+instance Equiv.subsingleton_of_subsingleton_orderIso {L : Language} [L.IsOrdered] {M N : Type*}
+    [L.Structure M] [LE M] [L.OrderedStructure M] [L.Structure N] [LE N] [L.OrderedStructure N]
+    [Subsingleton (M ≃o N)] : Subsingleton (M ≃[L] N) := by
   let := StrongHomClass.toOrderIsoClass L M N (M ≃[L] N)
   refine ⟨fun f g => ?_⟩
   have h := Subsingleton.elim (OrderIso.ofClass f) (OrderIso.ofClass g)

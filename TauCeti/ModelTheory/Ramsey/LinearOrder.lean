@@ -30,7 +30,7 @@ universe, is extremely amenable: each of its continuous actions on a nonempty co
 space has a fixed point
 (`FirstOrder.Language.IsUltrahomogeneous.extremelyAmenable_autGroup_order`). Finite linear orders
 are covered separately: they have no automorphism but the identity
-(`FirstOrder.Language.Equiv.subsingleton_of_wellFoundedLT`).
+(`FirstOrder.Language.Equiv.subsingleton_of_subsingleton_orderIso`).
 
 A countable nonempty dense linear order without endpoints is a Fraïssé limit
 (`FirstOrder.Language.isFraisseLimit_of_countable_nonempty_dlo`), hence ultrahomogeneous. For the
