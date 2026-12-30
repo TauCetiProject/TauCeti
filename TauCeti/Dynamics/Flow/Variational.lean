@@ -392,7 +392,9 @@ theorem injective_fderiv_timeDependentFlow (s t : ℝ) (x : E) :
     Function.Injective (fderiv ℝ (timeDependentFlow v hv s t) x) :=
   Function.LeftInverse.injective
     (g := fderiv ℝ (timeDependentFlow v hv t s) (timeDependentFlow v hv s t x))
-    (DFunLike.congr_fun (fderiv_timeDependentFlow_comp_fderiv_timeDependentFlow hv hvs t s x))
+    fun w ↦ by
+      simpa using
+        DFunLike.congr_fun (fderiv_timeDependentFlow_comp_fderiv_timeDependentFlow hv hvs t s x) w
 
 /-- **The derivative of a time-dependent flow is the propagator of the linearized equation.**
 For a jointly `C¹` time-dependent field whose suspension is globally Lipschitz, the derivative
