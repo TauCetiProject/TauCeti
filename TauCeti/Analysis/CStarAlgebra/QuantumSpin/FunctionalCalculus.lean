@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
 import TauCeti.Analysis.CStarAlgebra.QuantumSpin.GibbsState

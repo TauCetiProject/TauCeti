@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
 
 /-!
@@ -28,7 +27,7 @@ open Matrix
 
 namespace TauCeti.QuantumSpin
 
-variable {M F L S R : Type*} [Fintype F]
+variable {M F L S : Type*} [Fintype F]
 
 /-- The region of elementary sites belonging to the blocks indexed by `B`. -/
 def coarseRegion (site : M × F ↪ L) (B : Finset M) : Finset L :=
@@ -68,77 +67,84 @@ theorem coarseConfigEquiv_apply (site : M × F ↪ L) (B : Finset M)
     coarseConfigEquiv site B σ m f = σ ⟨site (m.val, f), by simp [coarseRegion, m.property]⟩ :=
   (rfl)
 
+/-- Evaluating the inverse of `coarseConfigEquiv` at the elementary site `site (m, f)` reads the
+`f`-th component of the super-site configuration at `m`. -/
+@[simp]
+theorem coarseConfigEquiv_symm_apply (site : M × F ↪ L) (B : Finset M)
+    (σ : B → (F → S)) (m : B) (f : F) :
+    (coarseConfigEquiv site B).symm σ ⟨site (m.val, f), by simp [coarseRegion, m.property]⟩ =
+      σ m f := by
+  exact congrFun (congrFun ((coarseConfigEquiv site B).apply_symm_apply σ) m) f
+
 /-- Reindexing `⋆`-algebra equivalence between the local algebra of `coarseRegion site B` with
 basis `S` and the local algebra of `B` with coarse-grained basis `F → S`. -/
-def coarseGrainStarAlgEquiv [DecidableEq M] [DecidableEq L] [DecidableEq F] [Fintype S]
-    [CommSemiring R] [StarRing R] (site : M × F ↪ L) (B : Finset M) :
-    Matrix (coarseRegion site B → S) (coarseRegion site B → S) R ≃⋆ₐ[R]
-      Matrix (B → (F → S)) (B → (F → S)) R :=
-  Matrix.reindexStarAlgEquiv R R (coarseConfigEquiv site B)
+def coarseGrainStarAlgEquiv (R A : Type*) [DecidableEq M] [DecidableEq L] [DecidableEq F]
+    [Fintype S] [AddCommMonoid A] [Mul A] [SMul R A] [Star A] (site : M × F ↪ L) (B : Finset M) :
+    Matrix (coarseRegion site B → S) (coarseRegion site B → S) A ≃⋆ₐ[R]
+      Matrix (B → (F → S)) (B → (F → S)) A :=
+  Matrix.reindexStarAlgEquiv R A (coarseConfigEquiv site B)
 
 /-- `coarseGrainStarAlgEquiv` is `Matrix.reindexStarAlgEquiv` along `coarseConfigEquiv`. -/
-theorem coarseGrainStarAlgEquiv_def [DecidableEq M] [DecidableEq L] [DecidableEq F] [Fintype S]
-    [CommSemiring R] [StarRing R] (site : M × F ↪ L) (B : Finset M) :
-    coarseGrainStarAlgEquiv (R := R) (S := S) site B =
-      Matrix.reindexStarAlgEquiv R R (coarseConfigEquiv site B) :=
+theorem coarseGrainStarAlgEquiv_def (R A : Type*) [DecidableEq M] [DecidableEq L] [DecidableEq F]
+    [Fintype S] [AddCommMonoid A] [Mul A] [SMul R A] [Star A] (site : M × F ↪ L) (B : Finset M) :
+    coarseGrainStarAlgEquiv (S := S) R A site B =
+      Matrix.reindexStarAlgEquiv R A (coarseConfigEquiv site B) :=
   (rfl)
 
 /-- Entrywise formula for `coarseGrainStarAlgEquiv`. -/
 @[simp]
-theorem coarseGrainStarAlgEquiv_apply [DecidableEq M] [DecidableEq L] [DecidableEq F] [Fintype S]
-    [CommSemiring R] [StarRing R] (site : M × F ↪ L) (B : Finset M)
-    (x : Matrix (coarseRegion site B → S) (coarseRegion site B → S) R) (σ τ : B → (F → S)) :
-    coarseGrainStarAlgEquiv site B x σ τ =
+theorem coarseGrainStarAlgEquiv_apply (R : Type*) {A : Type*} [DecidableEq M] [DecidableEq L]
+    [DecidableEq F] [Fintype S] [AddCommMonoid A] [Mul A] [SMul R A] [Star A]
+    (site : M × F ↪ L) (B : Finset M)
+    (x : Matrix (coarseRegion site B → S) (coarseRegion site B → S) A) (σ τ : B → (F → S)) :
+    coarseGrainStarAlgEquiv R A site B x σ τ =
       x ((coarseConfigEquiv site B).symm σ) ((coarseConfigEquiv site B).symm τ) := by
   simp [coarseGrainStarAlgEquiv_def, coe_reindexStarAlgEquiv, reindex_apply]
 
 /-- Entrywise formula for the inverse of `coarseGrainStarAlgEquiv`. -/
 @[simp]
-theorem coarseGrainStarAlgEquiv_symm_apply [DecidableEq M] [DecidableEq L] [DecidableEq F]
-    [Fintype S] [CommSemiring R] [StarRing R] (site : M × F ↪ L) (B : Finset M)
-    (y : Matrix (B → (F → S)) (B → (F → S)) R) (σ τ : coarseRegion site B → S) :
-    (coarseGrainStarAlgEquiv site B).symm y σ τ =
+theorem coarseGrainStarAlgEquiv_symm_apply (R : Type*) {A : Type*} [DecidableEq M] [DecidableEq L]
+    [DecidableEq F] [Fintype S] [AddCommMonoid A] [Mul A] [SMul R A] [Star A]
+    (site : M × F ↪ L) (B : Finset M)
+    (y : Matrix (B → (F → S)) (B → (F → S)) A) (σ τ : coarseRegion site B → S) :
+    (coarseGrainStarAlgEquiv R A site B).symm y σ τ =
       y (coarseConfigEquiv site B σ) (coarseConfigEquiv site B τ) := by
   simp [coarseGrainStarAlgEquiv_def, symm_reindexStarAlgEquiv, coe_reindexStarAlgEquiv,
     reindex_apply]
 
 /-- Coarse-graining commutes with local-algebra inclusions. -/
-theorem coarseGrainStarAlgEquiv_inclusion [DecidableEq M] [DecidableEq L] [DecidableEq F]
-    [Fintype S] [DecidableEq S] [CommSemiring R] [StarRing R] (site : M × F ↪ L) {B B' : Finset M}
-    (h : B ⊆ B') (x : Matrix (coarseRegion site B → S) (coarseRegion site B → S) R) :
-    coarseGrainStarAlgEquiv site B' (inclusion (coarseRegion_mono site h) x) =
-      inclusion h (coarseGrainStarAlgEquiv site B x) := by
+theorem coarseGrainStarAlgEquiv_inclusion (R : Type*) {A : Type*} [DecidableEq M] [DecidableEq L]
+    [DecidableEq F] [Fintype S] [DecidableEq S] [CommSemiring A] [StarRing A] [SMul R A]
+    (site : M × F ↪ L) {B B' : Finset M} (h : B ⊆ B')
+    (x : Matrix (coarseRegion site B → S) (coarseRegion site B → S) A) :
+    coarseGrainStarAlgEquiv R A site B' (inclusion (coarseRegion_mono site h) x) =
+      inclusion h (coarseGrainStarAlgEquiv R A site B x) := by
   ext σ τ
   simp only [coarseGrainStarAlgEquiv_apply, inclusion_apply]
   have hagree :
       (∀ i : coarseRegion site B', (i : L) ∉ coarseRegion site B →
         (coarseConfigEquiv site B').symm σ i = (coarseConfigEquiv site B').symm τ i) ↔
       (∀ m : B', (m : M) ∉ B → σ m = τ m) := by
-    refine ⟨fun H m hm => funext fun f => ?_, fun H i hi => ?_⟩
-    · have hnot : site (m.val, f) ∉ coarseRegion site B := by
-        rintro hmem
-        obtain ⟨m', hm', f', heq⟩ := (mem_coarseRegion site B _).1 hmem
-        exact hm ((Prod.mk.inj (site.injective heq)).1 ▸ hm')
-      have := H ⟨site (m.val, f), by simp [coarseRegion, m.property]⟩ hnot
-      simpa [← coarseConfigEquiv_apply] using this
-    · obtain ⟨m, hm, f, hmf⟩ := (mem_coarseRegion site B' i.val).1 i.property
-      have hnot : m ∉ B := fun hmB => hi ((mem_coarseRegion site B i.val).2 ⟨m, hmB, f, hmf⟩)
-      have heq : i = ⟨site (m, f), by simp [coarseRegion, hm]⟩ := Subtype.ext hmf.symm
-      subst heq
-      rw [← coarseConfigEquiv_apply site B' ((coarseConfigEquiv site B').symm σ) ⟨m, hm⟩ f,
-        ← coarseConfigEquiv_apply site B' ((coarseConfigEquiv site B').symm τ) ⟨m, hm⟩ f,
-        Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-      exact congrFun (H ⟨m, hm⟩ hnot) f
+    refine ⟨fun H m hm => funext fun f => ?_, fun H => ?_⟩
+    · have hnot : site (m.val, f) ∉ coarseRegion site B := by simpa [coarseRegion] using hm
+      simpa only [coarseConfigEquiv_symm_apply] using
+        H ⟨site (m.val, f), by simp [coarseRegion, m.property]⟩ hnot
+    · rw [Finset.forall_coe]
+      exact Finset.forall_mem_map.2 fun ⟨m, f⟩ hmf hnot => by
+        have hm : m ∈ B' := (Finset.mem_product.1 hmf).1
+        have hmB : m ∉ B := fun hmB => hnot
+          ((Finset.mem_map' site).2 (Finset.mem_product.2 ⟨hmB, Finset.mem_univ f⟩))
+        rw [coarseConfigEquiv_symm_apply site B' σ ⟨m, hm⟩ f,
+          coarseConfigEquiv_symm_apply site B' τ ⟨m, hm⟩ f]
+        exact congrFun (H ⟨m, hm⟩ hmB) f
   have harg (ρ : B' → (F → S)) :
       Finset.restrict₂ (π := fun _ => S) (coarseRegion_mono site h)
         ((coarseConfigEquiv site B').symm ρ) =
       (coarseConfigEquiv site B).symm (Finset.restrict₂ (π := fun _ => F → S) h ρ) := by
     apply (coarseConfigEquiv site B).injective
     funext m f
-    rw [Equiv.apply_symm_apply, coarseConfigEquiv_apply]
-    simp only [Finset.restrict₂_def]
-    rw [← coarseConfigEquiv_apply site B' ((coarseConfigEquiv site B').symm ρ)
-      ⟨m.val, h m.property⟩ f, Equiv.apply_symm_apply]
+    rw [Equiv.apply_symm_apply, coarseConfigEquiv_apply, Finset.restrict₂_def]
+    exact coarseConfigEquiv_symm_apply site B' ρ ⟨m.val, h m.property⟩ f
   refine if_congr hagree ?_ rfl
   rw [harg σ, harg τ]
 

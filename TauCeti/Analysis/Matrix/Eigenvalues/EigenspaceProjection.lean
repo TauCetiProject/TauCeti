@@ -12,7 +12,7 @@ import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Eigenbasis
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.LinearAlgebra.Matrix.Idempotent.RightRange
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Orthogonal projections onto the eigenspaces of a Hermitian matrix
@@ -221,11 +221,13 @@ theorem cfc_indicator_zero_mul (hA : A.IsHermitian) :
 kernel of that matrix. -/
 theorem mulVec_cfc_indicator_zero_eq_self_iff (hA : A.IsHermitian) (v : ι → 𝕜) :
     _root_.cfc (Set.indicator {0} (1 : ℝ → ℝ)) A *ᵥ v = v ↔ A *ᵥ v = 0 := by
-  rw [← (WithLp.toLp_injective 2 (V := ι → 𝕜)).eq_iff, ← toLpLin_toLp,
-    ← hA.eigenspaceProjection_eq_cfc_indicator 0, hA.toEuclideanLin_eigenspaceProjection 0,
-    ContinuousLinearMap.coe_coe, Submodule.starProjection_eq_self_iff, mem_eigenspace_iff,
-    RCLike.ofReal_zero, zero_smul, toLpLin_toLp, ← WithLp.toLp_zero,
-    (WithLp.toLp_injective 2 (V := ι → 𝕜)).eq_iff]
+  have hP : toEuclideanLin (_root_.cfc (Set.indicator {0} (1 : ℝ → ℝ)) A) (WithLp.toLp 2 v) =
+      WithLp.toLp 2 v ↔ toEuclideanLin A (WithLp.toLp 2 v) = 0 := by
+    rw [← hA.eigenspaceProjection_eq_cfc_indicator 0, hA.toEuclideanLin_eigenspaceProjection 0,
+      ContinuousLinearMap.coe_coe, Submodule.starProjection_eq_self_iff, mem_eigenspace_iff,
+      RCLike.ofReal_zero, zero_smul]
+  simpa only [toLpLin_toLp, (WithLp.toLp_injective 2 (V := ι → 𝕜)).eq_iff,
+    WithLp.toLp_eq_zero, WithLp.ofLp_zero] using hP
 
 /-- The range of the zero-eigenspace projector of a Hermitian matrix is its kernel. -/
 theorem range_mulVecLin_cfc_indicator_zero (hA : A.IsHermitian) :
@@ -233,18 +235,15 @@ theorem range_mulVecLin_cfc_indicator_zero (hA : A.IsHermitian) :
       LinearMap.ker A.mulVecLin := by
   ext v
   have hP := TauCeti.isStarProjection_cfc_indicator A ({0} : Set ℝ)
-  simp only [LinearMap.mem_range, mulVecLin_apply, LinearMap.mem_ker]
-  rw [← hA.mulVec_cfc_indicator_zero_eq_self_iff,
-    ← hP.isIdempotentElem.mem_range_mulVecBilin_iff]
-  simp [mulVecBilin_apply]
+  simpa only [LinearMap.IsIdempotentElem.mem_range_iff (hP.isIdempotentElem.mulVecBilin 𝕜 𝕜),
+    mulVecBilin_apply, LinearMap.mem_ker, mulVecLin_apply] using
+    hA.mulVec_cfc_indicator_zero_eq_self_iff v
 
 /-- The zero-eigenspace projector of a Hermitian matrix is nonzero iff `0` lies in its real
 spectrum. -/
 theorem cfc_indicator_zero_ne_zero_iff_zero_mem_spectrum (hA : A.IsHermitian) :
-    _root_.cfc (Set.indicator {0} (1 : ℝ → ℝ)) A ≠ 0 ↔ (0 : ℝ) ∈ spectrum ℝ A := by
-  rw [ne_eq, ← cfc_zero ℝ A,
-    cfc_eq_cfc_iff_eqOn (g := (0 : ℝ → ℝ)) (hf := A.finite_real_spectrum.continuousOn _)
-      (hg := continuousOn_const) (ha := hA.isSelfAdjoint)]
-  simp [Set.EqOn]
+    _root_.cfc (Set.indicator {0} (1 : ℝ → ℝ)) A ≠ 0 ↔ (0 : ℝ) ∈ spectrum ℝ A :=
+  TauCeti.cfc_indicator_singleton_ne_zero_iff A hA.isSelfAdjoint
+    (A.finite_real_spectrum.continuousOn _)
 
 end Matrix.IsHermitian

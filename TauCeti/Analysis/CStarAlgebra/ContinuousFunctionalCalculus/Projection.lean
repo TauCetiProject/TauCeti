@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 public import TauCeti.Analysis.Normed.Algebra.Spectrum
-import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import TauCeti.Topology.Algebra.Indicator
 
 /-!
@@ -38,6 +37,8 @@ wherever the spectrum of `a` avoids the frontier of `Ω`.
   star projection;
 * `TauCeti.cfc_indicator_mul_cfc_indicator` — the product of the spectral projectors for two
   sets is the spectral projector for their intersection;
+* `TauCeti.cfc_indicator_singleton_ne_zero_iff` — the spectral projector for `{μ}` is nonzero iff
+  `μ` lies in the spectrum;
 * `IsUnit.continuousOn_indicator_spectrum` — at an invertible element, the indicator of a set
   whose frontier is contained in `{0}` is continuous on the spectrum;
 * `TauCeti.cfc_indicator_Ioi_add_cfc_indicator_Iio` — for invertible self-adjoint `a`, the
@@ -87,6 +88,21 @@ theorem cfc_indicator_mul_cfc_indicator (a : A) {Ω Ω' : Set R}
       cfc ((Ω ∩ Ω').indicator (1 : R → R)) a := by
   rw [← cfc_mul _ _ a hf hf', Set.inter_indicator_one]
   rfl
+
+/-- The spectral projector `cfc ({μ}.indicator 1) a` is nonzero if and only if `μ` lies in the
+spectrum of `a`, when `a` satisfies the functional-calculus predicate and the indicator is
+continuous on the spectrum. -/
+theorem cfc_indicator_singleton_ne_zero_iff (a : A) {μ : R}
+    (ha : p a := by cfc_tac)
+    (hf : ContinuousOn (Set.indicator {μ} (1 : R → R)) (spectrum R a) := by cfc_cont_tac) :
+    cfc (Set.indicator {μ} (1 : R → R)) a ≠ 0 ↔ μ ∈ spectrum R a := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · have : Subsingleton A := Module.subsingleton R A
+    exact ⟨fun h => (h (Subsingleton.elim _ _)).elim,
+      fun h => (h (isUnit_of_subsingleton _)).elim⟩
+  · rw [ne_eq, ← cfc_zero R a,
+      cfc_eq_cfc_iff_eqOn (g := (0 : R → R)) (hf := hf) (hg := continuousOn_const) (ha := ha)]
+    simp [Set.EqOn]
 
 end Semiring
 

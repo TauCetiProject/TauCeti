@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.RingTheory.Idempotents.Combination
-import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.RingTheory.Idempotents.Refinement
@@ -59,7 +58,7 @@ general a proper subset of the pairwise sums of the spectra of `T` and `S`.
   `CompleteOrthogonalIdempotents.spectrum_sum_smul_add_sum_smul_of_commute`,
   `CompleteOrthogonalIdempotents.spectrum_sum_smul_add_sum_smul_eq_image_of_commute`: the spectrum
   of the sum of two commuting combinations.
-* `TauCeti.spectrum_sum_subset_natCast_of_isIdempotentElem`: the spectrum of a finite sum of
+* `Finset.spectrum_sum_subset_natCast_of_isIdempotentElem`: the spectrum of a finite sum of
   pairwise commuting idempotents consists of natural numbers at most the number of summands.
 -/
 
@@ -228,20 +227,17 @@ theorem spectrum_sum_smul_add_sum_smul_eq_image_of_commute (hP : CompleteOrthogo
 
 end CompleteOrthogonalIdempotents
 
+open scoped IsMulCommutative in
 /-- The spectrum of a finite sum of pairwise commuting idempotents in a unital algebra over a
 field consists of natural numbers at most the number of summands. -/
-theorem TauCeti.spectrum_sum_subset_natCast_of_isIdempotentElem
+theorem Finset.spectrum_sum_subset_natCast_of_isIdempotentElem
     {𝕜 A ι : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A]
     (s : Finset ι) {P : ι → A} (hP : ∀ i ∈ s, IsIdempotentElem (P i))
     (hC : (s : Set ι).Pairwise (Function.onFun Commute P)) :
     ∀ lam ∈ spectrum 𝕜 (∑ i ∈ s, P i), ∃ k : ℕ, k ≤ s.card ∧ lam = k := by
   classical
   let R : Subalgebra 𝕜 A := Algebra.adjoin 𝕜 (P '' (s : Set ι))
-  have : IsMulCommutative R := Algebra.isMulCommutative_adjoin 𝕜 fun _ hx _ hy hxy ↦ by
-    obtain ⟨i, hi, rfl⟩ := hx
-    obtain ⟨j, hj, rfl⟩ := hy
-    exact hC hi hj (fun h ↦ hxy (congrArg P h))
-  let : CommRing R := { (inferInstance : Ring R) with mul_comm := fun a b ↦ mul_comm' a b }
+  have : IsMulCommutative R := Algebra.isMulCommutative_adjoin 𝕜 hC.image
   let e : {i // i ∈ s} → R := fun i ↦ ⟨P i.val, Algebra.subset_adjoin ⟨i.val, i.property, rfl⟩⟩
   have he : ∀ i, IsIdempotentElem (e i) := fun i ↦ Subtype.ext (hP i.val i.property).eq
   let atom : ({i // i ∈ s} → Bool) → R := fun σ ↦ ∏ i, if σ i then e i else 1 - e i

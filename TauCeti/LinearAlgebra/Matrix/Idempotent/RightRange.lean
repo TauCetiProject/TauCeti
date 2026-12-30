@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.NoncommProd
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 import TauCeti.Algebra.Group.Idempotent
 
@@ -21,9 +20,10 @@ file proves projectivity of the column range of an idempotent matrix
 projective presentation `Module.Finite.exists_linearEquiv_range_mulVecBilin`.
 
 For a finite pairwise commuting family of idempotent matrices, the fixed vectors of their product
-are the vectors fixed by every factor (`Matrix.noncommProd_mulVec_eq_self_iff`), and over a
-commutative semiring the column range of the product is the intersection of the column ranges
-(`Matrix.range_mulVecLin_noncommProd`).
+are the vectors fixed by every factor (`Matrix.noncommProd_mulVec_eq_self_iff`), and the column
+range of the product is the intersection of the column ranges for any compatible scalar action
+(`Matrix.range_mulVecBilin_noncommProd`) and in particular for `Matrix.mulVecLin` over a commutative
+semiring (`Matrix.range_mulVecLin_noncommProd`).
 
 ## References
 
@@ -77,9 +77,26 @@ theorem Matrix.noncommProd_mulVec_eq_self_iff [Semiring R] (s : Finset ι)
     (P : ι → Matrix n n R) (hP : ∀ i ∈ s, IsIdempotentElem (P i))
     (hC : (s : Set ι).Pairwise (Commute on P)) (v : n → R) :
     s.noncommProd P hC *ᵥ v = v ↔ ∀ i ∈ s, P i *ᵥ v = v :=
-  ⟨fun hv i hi => by rw [← hv, mulVec_mulVec, TauCeti.mul_noncommProd_of_mem s P hC hi (hP i hi)],
+  ⟨fun hv i hi => by rw [← hv, mulVec_mulVec, Finset.mul_noncommProd_of_mem s P hC hi (hP i hi)],
    fun hv => Finset.noncommProd_induction s P hC (fun X => X *ᵥ v = v)
      (fun _ _ ha hb => by rw [← mulVec_mulVec, hb, ha]) (one_mulVec v) hv⟩
+
+/-- The column range of a finite product of pairwise commuting idempotent matrices is the
+intersection of the column ranges of the factors, for any compatible scalar action
+`Matrix.mulVecBilin R S`. -/
+theorem Matrix.range_mulVecBilin_noncommProd (R S : Type*) {A : Type*}
+    [Semiring R] [Semiring S] [Semiring A] [Module R A] [Module S A]
+    [SMulCommClass S R A] [SMulCommClass S A A] [IsScalarTower R A A]
+    (s : Finset ι) (P : ι → Matrix n n A) (hP : ∀ i ∈ s, IsIdempotentElem (P i))
+    (hC : (s : Set ι).Pairwise (Commute on P)) :
+    LinearMap.range ((s.noncommProd P hC).mulVecBilin R S) =
+      ⨅ i ∈ s, LinearMap.range ((P i).mulVecBilin R S) := by
+  ext v
+  simp only [Submodule.mem_iInf,
+    ((s.isIdempotentElem_noncommProd P hP hC).mulVecBilin R S).mem_range_iff,
+    mulVecBilin_apply, Matrix.noncommProd_mulVec_eq_self_iff s P hP hC]
+  exact forall₂_congr fun i hi => by
+    rw [((hP i hi).mulVecBilin R S).mem_range_iff, mulVecBilin_apply]
 
 /-- The column range of a finite product of pairwise commuting idempotent matrices over a
 commutative semiring is the intersection of the column ranges of the factors. -/
@@ -87,17 +104,8 @@ theorem Matrix.range_mulVecLin_noncommProd [CommSemiring R] (s : Finset ι)
     (P : ι → Matrix n n R) (hP : ∀ i ∈ s, IsIdempotentElem (P i))
     (hC : (s : Set ι).Pairwise (Commute on P)) :
     LinearMap.range (s.noncommProd P hC).mulVecLin =
-      ⨅ i ∈ s, LinearMap.range (P i).mulVecLin := by
-  ext v
-  simp only [LinearMap.mem_range, mulVecLin_apply, Submodule.mem_iInf]
-  rw [← (by simp [mulVecBilin_apply] :
-      v ∈ LinearMap.range ((s.noncommProd P hC).mulVecBilin R Rᵐᵒᵖ) ↔
-        ∃ w, s.noncommProd P hC *ᵥ w = v),
-    (TauCeti.isIdempotentElem_noncommProd s P hP hC).mem_range_mulVecBilin_iff,
-    Matrix.noncommProd_mulVec_eq_self_iff s P hP hC]
-  refine forall₂_congr fun i hi => ?_
-  rw [← (hP i hi).mem_range_mulVecBilin_iff]
-  simp [mulVecBilin_apply]
+      ⨅ i ∈ s, LinearMap.range (P i).mulVecLin :=
+  Matrix.range_mulVecBilin_noncommProd R R s P hP hC
 
 end NoncommProd
 

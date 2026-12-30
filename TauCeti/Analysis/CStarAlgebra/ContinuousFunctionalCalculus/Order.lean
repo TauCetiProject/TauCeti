@@ -34,6 +34,9 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
   nonnegative element to a strictly positive element (on either side) yields a strictly positive
   element in any real-CFC star-ordered algebra.
 * `TauCeti.convex_setOf_isStrictlyPositive`: `{p : A | IsStrictlyPositive p}` is convex over `ℝ`.
+* `TauCeti.smul_le_mul_self_iff_spectrum_subset` and
+  `TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le`: quadratic spectral-gap
+  characterizations `γ • a ≤ a * a` for nonnegative elements of a star-ordered real-CFC algebra.
 * `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element of a unital C⋆-algebra is at most
   its norm times `1`.
 -/
@@ -110,6 +113,55 @@ theorem TauCeti.convex_setOf_isStrictlyPositive : Convex ℝ {p : A | IsStrictly
   exact (hp.smul hu).add_nonneg_of_cfc (smul_nonneg hv.le hq.nonneg)
 
 end StrictPositivity
+
+section QuadraticGap
+
+variable {A : Type*} [Ring A] [PartialOrder A] [StarRing A] [StarOrderedRing A]
+  [TopologicalSpace A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
+  [NonnegSpectrumClass ℝ A]
+
+/-- A nonnegative element `a` of a star-ordered algebra with a real continuous functional calculus
+satisfies `γ • a ≤ a * a` iff its real spectrum lies in `{0} ∪ [γ, ∞)`. -/
+theorem TauCeti.smul_le_mul_self_iff_spectrum_subset {a : A} (ha : 0 ≤ a) (γ : ℝ) :
+    γ • a ≤ a * a ↔ spectrum ℝ a ⊆ {0} ∪ Set.Ici γ := by
+  have hsa : IsSelfAdjoint a := ha.isSelfAdjoint
+  rw [← pow_two, ← cfc_const_mul_id γ a hsa, ← cfc_pow_id (R := ℝ) a 2 hsa,
+    cfc_le_iff (γ * ·) (· ^ 2) a (continuousOn_const.mul continuousOn_id)
+      (continuousOn_id.pow 2) hsa]
+  refine ⟨fun h x hx => ?_, fun h x hx => ?_⟩
+  · have hx0 : 0 ≤ x := spectrum_nonneg_of_nonneg ha hx
+    rcases eq_or_lt_of_le hx0 with rfl | hxpos
+    · exact Or.inl rfl
+    · refine Or.inr (Set.mem_Ici.2 ?_)
+      have h' : γ * x ≤ x * x := by simpa only [sq] using h x hx
+      exact le_of_mul_le_mul_right h' hxpos
+  · rcases h hx with rfl | hγ
+    · simp
+    · have hx0 : 0 ≤ x := spectrum_nonneg_of_nonneg ha hx
+      simpa only [sq] using mul_le_mul_of_nonneg_right (Set.mem_Ici.1 hγ) hx0
+
+/-- A nonnegative element `a` of a star-ordered algebra with a real continuous functional calculus
+satisfies `γ • a ≤ a * a` iff `γ • (1 - cfc ({0}.indicator 1) a) ≤ a`, assuming the indicator of
+`{0}` is continuous on the spectrum of `a`. -/
+theorem TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le {a : A} (ha : 0 ≤ a)
+    (hf : ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) (spectrum ℝ a)) (γ : ℝ) :
+    γ • a ≤ a * a ↔ γ • (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) a) ≤ a := by
+  have hsa : IsSelfAdjoint a := ha.isSelfAdjoint
+  have hsub : ContinuousOn (fun x : ℝ => 1 - Set.indicator {0} (1 : ℝ → ℝ) x) (spectrum ℝ a) :=
+    continuousOn_const.sub hf
+  have hc : cfc (fun x : ℝ => γ * (1 - Set.indicator {0} (1 : ℝ → ℝ) x)) a =
+      γ • (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) a) := by
+    rw [cfc_const_mul γ _ a hsub,
+      cfc_sub (fun _ => (1 : ℝ)) (Set.indicator {0} (1 : ℝ → ℝ)) a continuousOn_const hf,
+      cfc_const_one ℝ a hsa]
+  rw [TauCeti.smul_le_mul_self_iff_spectrum_subset ha]
+  conv_rhs => rw [← hc]; arg 2; rw [← cfc_id' ℝ a hsa]
+  rw [cfc_le_iff (fun x : ℝ => γ * (1 - Set.indicator {0} (1 : ℝ → ℝ) x)) (fun x : ℝ => x) a
+    (continuousOn_const.mul hsub) continuousOn_id hsa]
+  refine forall₂_congr fun x _ => ?_
+  by_cases hx : x = 0 <;> simp [hx, Set.mem_Ici]
+
+end QuadraticGap
 
 /-- A self-adjoint element of a unital C⋆-algebra is at most its norm times `1`: the scalar
 multiplication form of `IsSelfAdjoint.le_algebraMap_norm_self`. -/

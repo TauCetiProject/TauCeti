@@ -24,7 +24,7 @@ In a star ring, a star projection `p` commutes with a self-adjoint `s` exactly w
 `(1 - p) * s * p = 0` (`IsStarProjection.mul_comm_iff_one_sub_mul_mul_eq_zero`).
 
 In a monoid with a multiplicative star, a finite product of pairwise commuting star projections is
-again a star projection (`TauCeti.isStarProjection_noncommProd`).
+again a star projection (`Finset.isStarProjection_noncommProd`).
 -/
 
 public section
@@ -84,7 +84,7 @@ open Function
 
 /-- A finite product of pairwise commuting star projections in a monoid with multiplicative star
 is a star projection. -/
-theorem TauCeti.isStarProjection_noncommProd {ι R : Type*} [Monoid R] [StarMul R]
+theorem Finset.isStarProjection_noncommProd {ι R : Type*} [Monoid R] [StarMul R]
     (s : Finset ι) (P : ι → R) (hP : ∀ i ∈ s, IsStarProjection (P i))
     (hC : (s : Set ι).Pairwise (Commute on P)) :
     IsStarProjection (s.noncommProd P hC) := by
@@ -98,7 +98,7 @@ theorem TauCeti.isStarProjection_noncommProd {ι R : Type*} [Monoid R] [StarMul 
       (hC.mono (by simp [Set.subset_insert]))
     have hcomm : Commute (P a) (s.noncommProd P (hC.mono (by simp [Set.subset_insert]))) :=
       Finset.noncommProd_commute s P _ (P a) fun i hi =>
-        hC (Finset.mem_insert_self a s) (Finset.mem_insert_of_mem hi) (by rintro rfl; exact ha hi)
+        hC.forall₂ (Finset.mem_insert_self a s) (Finset.mem_insert_of_mem hi)
     exact ⟨hPa.isIdempotentElem.mul_of_commute hcomm hQ.isIdempotentElem,
       (IsSelfAdjoint.commute_iff hPa.isSelfAdjoint hQ.isSelfAdjoint).mp hcomm⟩
 
