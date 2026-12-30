@@ -93,7 +93,7 @@ theorem boundaryDirections_prod (hc : 0 < c) {s : Set E} {t : Set F}
 /-- The ideal boundary of the product of radial relative skeleta is the product stop. -/
 @[simp] theorem boundaryDirections_prod_relativeSkeleton (hc : 0 < c) (s : Set E) (t : Set F) :
     boundaryDirections hc (relativeSkeleton s ×ˢ relativeSkeleton t) = productStop s t := by
-  rw [← relativeSkeleton_productStop, boundaryDirections_relativeSkeleton, productStop_def,
-    ← inter_assoc, inter_self]
+  rw [← relativeSkeleton_productStop, boundaryDirections_relativeSkeleton,
+    sphere_inter_productStop]
 
 end TauCeti.Radial
