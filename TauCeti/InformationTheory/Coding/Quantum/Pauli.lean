@@ -67,6 +67,7 @@ character `p ↦ (-1) ^ p` of `ZMod 2`; their trace is the character of that rep
   are unitary (`TauCeti.pauliOp_mem_unitaryGroup`), Hermitian exactly when `a ⬝ᵥ b = 0`
   (`TauCeti.isHermitian_pauliOp_iff`), and `i ^ (a ⬝ᵥ b) X(a) Z(b)` is a Hermitian involution
   (`TauCeti.isHermitian_I_pow_smul_pauliOp`, `TauCeti.I_pow_smul_pauliOp_mul_self`).
+* `TauCeti.nondegenerate_symplecticForm`: the binary symplectic form is nondegenerate.
 * `TauCeti.commute_pauliOp_iff`: `X(a) Z(b)` and `X(a') Z(b')` commute if and only if
   `ω((a, b), (a', b')) = 0`, and `TauCeti.pauliOp_mul_pauliOp_eq_neg_iff`: they anticommute
   otherwise.
@@ -286,6 +287,17 @@ theorem isSymm_symplecticForm :
   LinearMap.BilinForm.isSymm_def.mpr fun u v ↦ by
     rw [symplecticForm_apply, symplecticForm_apply, dotProduct_comm u.1, dotProduct_comm u.2,
       add_comm]
+
+/-- The binary symplectic form is nondegenerate. -/
+theorem nondegenerate_symplecticForm :
+    (symplecticForm :
+      LinearMap.BilinForm (ZMod 2) ((ι → ZMod 2) × (ι → ZMod 2))).Nondegenerate := by
+  have hB : (dotProductBilin (ZMod 2) (ZMod 2) :
+      (ι → ZMod 2) →ₗ[ZMod 2] (ι → ZMod 2) →ₗ[ZMod 2] ZMod 2).Nondegenerate :=
+    ⟨fun x hx ↦ dotProduct_eq_zero_iff.mp hx,
+      fun y hy ↦ dotProduct_eq_zero_iff.mp fun x ↦ by rw [dotProduct_comm]; exact hy x⟩
+  exact isSymm_symplecticForm.isRefl.nondegenerate_iff_separatingLeft.mpr
+    (LinearMap.separatingLeft_polarizedForm_sub_flip hB)
 
 /-- **The commutation rule** for Pauli operators:
 `X(a) Z(b) · X(a') Z(b') = (-1) ^ ω((a, b), (a', b')) X(a') Z(b') · X(a) Z(b)`. -/
