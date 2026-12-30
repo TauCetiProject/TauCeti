@@ -33,6 +33,7 @@ each cell, so it lists the vertices of all cells in this order at the same time.
 
 * `TauCeti.AEquivalent v w`: the families `v` and `w` have the same differences of consecutive
   points, up to order.
+* `TauCeti.AEquivalent.setoid`: A-equivalence as a setoid.
 
 ## Main statements
 
@@ -91,6 +92,17 @@ protected theorem trans (h : AEquivalent u v) (h' : AEquivalent v w) : AEquivale
   obtain ⟨σ, hσ⟩ := h
   obtain ⟨τ, hτ⟩ := h'
   exact ⟨τ.trans σ, fun i ↦ by rw [hτ, hσ, Equiv.trans_apply]⟩
+
+/-- A-equivalence of families of `n + 1` points, as a setoid. Its classes are the A-equivalence
+classes of ordered simplices. -/
+protected def setoid (E : Type*) [AddCommGroup E] (n : ℕ) : Setoid (Fin (n + 1) → E) where
+  r := AEquivalent
+  iseqv := ⟨AEquivalent.refl, AEquivalent.symm, AEquivalent.trans⟩
+
+/-- Two families have the same class exactly when they are A-equivalent. -/
+@[simp]
+theorem quotientMk_eq_iff :
+    Quotient.mk (AEquivalent.setoid E n) v = Quotient.mk _ w ↔ AEquivalent v w := Quotient.eq
 
 /-- An affine map carries A-equivalent families to A-equivalent families. -/
 theorem map {𝕜 F : Type*} [Ring 𝕜] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
