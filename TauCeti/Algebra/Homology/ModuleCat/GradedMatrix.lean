@@ -33,7 +33,10 @@ of each degree `a` form a complex for the shape `ComplexShape.up A`
 (`TauCeti.gradedMatrixComplexBasis`), on which the differential is given by the rows of `D`
 (`TauCeti.gradedMatrixComplex_d_basis`). Conversely, a complex whose terms have bases indexed by
 the generators of each degree, on which the differential is given by the rows of `D`, is
-isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`). For generators
+isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`), and a family of
+elements `z i` of a complex, of degree `e i`, with `d (z i) = ∑ₖ D i k • z k` is a chain map out of
+`gradedMatrixComplex e D` (`TauCeti.gradedMatrixComplexDesc`). Relabelling the generators does not
+change the complex (`TauCeti.gradedMatrixComplexReindexIso`). For generators
 of integer degrees `emb (ind i)`, for an embedding `emb` of the chain complexes indexed by `ℕ` into
 the cochain complexes indexed by `ℤ` such as `n ↦ -n` or `n ↦ p - n`, a chain complex `C` indexed by
 `ℕ` whose term of degree `n` has a basis indexed by the generators of index `n`, on which the
@@ -547,6 +550,53 @@ theorem gradedMatrixComplexHom_one [DecidableEq ι]
   refine HomologicalComplex.hom_ext _ _ fun a ↦ ?_
   exact blockMap_one e a
 
+section Desc
+
+omit [Fintype κ] [Fintype ν]
+
+variable {C C' : HomologicalComplex (ModuleCat.{max u v} R) (ComplexShape.up A)}
+  (z : ∀ a, {i // e i = a} → C.X a)
+  (hz : ∀ a a' i, (C.d a a').hom (z a i) = ∑ k : {k // e k = a'}, D i k • z a' k)
+
+variable (D hD hDD) in
+/-- **The map out of the complex of a graded matrix given by a family of elements.** Elements `z i`
+of a complex `C`, one of degree `e i` for each generator `i`, whose differentials are given by the
+rows of `D`, `d (z i) = ∑ₖ D i k • z k`, define a chain map from `gradedMatrixComplex e D` to `C`
+sending the generator `i` to `z i` (`TauCeti.gradedMatrixComplexDesc_f_basis`). -/
+def gradedMatrixComplexDesc : gradedMatrixComplex e D hD hDD ⟶ C where
+  f a := ModuleCat.homEquiv.symm ((gradedMatrixComplexBasis e D hD hDD a).constr R (z a))
+  comm' a a' _ := ModuleCat.hom_ext <| (gradedMatrixComplexBasis e D hD hDD a).ext fun i ↦ by
+    simp [ModuleCat.homEquiv, Basis.constr_basis, hz, -Basis.constr_apply_fintype]
+
+/-- The map `gradedMatrixComplexDesc` sends the generator `i` to the given element `z i`. -/
+@[simp]
+theorem gradedMatrixComplexDesc_f_basis (a : A) (i : {i // e i = a}) :
+    ((gradedMatrixComplexDesc D hD hDD z hz).f a).hom (gradedMatrixComplexBasis e D hD hDD a i) =
+      z a i := by
+  simp [gradedMatrixComplexDesc, ModuleCat.homEquiv, Basis.constr_basis,
+    -Basis.constr_apply_fintype]
+
+/-- Two chain maps out of the complex of a graded matrix agree when they agree on the
+generators. -/
+theorem gradedMatrixComplex_hom_ext {φ ψ : gradedMatrixComplex e D hD hDD ⟶ C}
+    (h : ∀ a i, (φ.f a).hom (gradedMatrixComplexBasis e D hD hDD a i) =
+      (ψ.f a).hom (gradedMatrixComplexBasis e D hD hDD a i)) : φ = ψ :=
+  HomologicalComplex.hom_ext _ _ fun a ↦ ModuleCat.hom_ext <|
+    (gradedMatrixComplexBasis e D hD hDD a).ext (h a)
+
+/-- The map given by a family of elements, followed by a chain map `φ`, is the map given by the
+images of the elements under `φ`. -/
+@[reassoc]
+theorem gradedMatrixComplexDesc_comp (φ : C ⟶ C') :
+    gradedMatrixComplexDesc D hD hDD z hz ≫ φ =
+      gradedMatrixComplexDesc D hD hDD (fun a i ↦ (φ.f a).hom (z a i)) fun a a' i ↦ by
+        rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, φ.comm, ModuleCat.hom_comp,
+          LinearMap.comp_apply, hz]
+        simp :=
+  gradedMatrixComplex_hom_ext fun a i ↦ by simp
+
+end Desc
+
 section OfBasis
 
 omit [Fintype κ] [Fintype ν]
@@ -583,6 +633,40 @@ theorem isoGradedMatrixComplexOfBasis_inv_f_basis (a : A) (i : {i // e i = a}) :
   simp [isoGradedMatrixComplexOfBasis, Basis.equiv_symm, Basis.equiv_apply]
 
 end OfBasis
+
+section Reindex
+
+variable {e' : κ → A} {D' : Matrix κ κ R} {hD' : ∀ i k, D' i k ≠ 0 → e' k = e' i + 1}
+  {hDD' : D' * D' = 0} (σ : ι ≃ κ) (he : ∀ i, e' (σ i) = e i) (hσ : ∀ i j, D' (σ i) (σ j) = D i j)
+
+/-- The generators of degree `a`, relabelled along `σ`. -/
+private def reindexDegreeEquiv (a : A) : {i // e i = a} ≃ {k // e' k = a} :=
+  σ.subtypeEquiv fun i ↦ by rw [he]
+
+variable (D hD hDD D' hD' hDD') in
+/-- **Relabelling the generators** along a bijection preserving the degrees and the entries of the
+matrix is an isomorphism of complexes. It sends the generator `i` to `σ i`
+(`TauCeti.gradedMatrixComplexReindexIso_hom_f_basis`). -/
+def gradedMatrixComplexReindexIso :
+    gradedMatrixComplex e D hD hDD ≅ gradedMatrixComplex e' D' hD' hDD' :=
+  (isoGradedMatrixComplexOfBasis e D hD hDD (C := gradedMatrixComplex e' D' hD' hDD')
+    (fun a ↦ (gradedMatrixComplexBasis e' D' hD' hDD' a).reindex (reindexDegreeEquiv σ he a).symm)
+    fun a a' i ↦ by
+      simp only [Basis.reindex_apply, Equiv.symm_symm, gradedMatrixComplex_d_basis]
+      rw [← (reindexDegreeEquiv σ he a').sum_comp]
+      exact Finset.sum_congr rfl fun k _ ↦ congrArg (· • _) (hσ i k)).symm
+
+/-- The isomorphism `gradedMatrixComplexReindexIso` sends the generator `i` to `σ i`. -/
+@[simp]
+theorem gradedMatrixComplexReindexIso_hom_f_basis (a : A) (i : {i // e i = a}) :
+    ((gradedMatrixComplexReindexIso D hD hDD D' hD' hDD' σ he hσ).hom.f a).hom
+        (gradedMatrixComplexBasis e D hD hDD a i) =
+      gradedMatrixComplexBasis e' D' hD' hDD' a ⟨σ i, (he i).trans i.property⟩ := by
+  rw [gradedMatrixComplexReindexIso, Iso.symm_hom, isoGradedMatrixComplexOfBasis_inv_f_basis,
+    Basis.reindex_apply, Equiv.symm_symm]
+  rfl
+
+end Reindex
 
 end Complex
 

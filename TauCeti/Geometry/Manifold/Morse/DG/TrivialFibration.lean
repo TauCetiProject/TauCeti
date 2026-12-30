@@ -80,7 +80,8 @@ Morse boundary of `f` (`IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundary
 augmented complex is then the mod-two Morse complex
 (`IsMorseSmale.augmentedCochainComplexIsoMorseComplex`, in
 `TauCeti.Geometry.Manifold.Morse.DG.MorseComplex`). The identification of its homology with the
-singular homology of `M`, which would give `H_*(M) ⊗ H_*(F)`, is not made here.
+singular homology of `M`, which gives `H_*(M) ⊗ H_*(F)`, is not used here; it is in
+`TauCeti.Geometry.Manifold.Morse.DG.SingularHomology`.
 
 ## Main definitions
 

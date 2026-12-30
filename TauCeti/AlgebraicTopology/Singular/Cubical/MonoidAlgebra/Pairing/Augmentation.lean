@@ -29,6 +29,10 @@ the augmentations.
   the identity matrix.
 * `TauCeti.cubicalChainModuleAugmentation_coefficientPairing`: the augmentation of the pairing of a
   finitely supported coefficient vector with a family of chains.
+* `TauCeti.cubicalChainModuleLinearMap_const`: pushing chains forward to a point multiplies the
+  chain of the point by the augmentation.
+* `TauCeti.cubicalChainPairing_comp_snd`, `TauCeti.coefficientPairing_comp_snd`: the pairings along
+  a map `(x, y) ↦ q y` only see the augmentations of the chains of `X`.
 
 ## References
 
@@ -121,6 +125,52 @@ theorem cubicalChainModuleAugmentation_coefficientPairing {P : Type*}
   | zero => simp
   | add u u' hu hu' =>
     rw [map_add, map_add, hu, hu', Finsupp.sum_add_index' (by simp) (by simp [add_mul])]
+  | single x σ => simp
+
+/-! ### Pairings along a map forgetting the first factor -/
+
+/-- **Pushing chains forward to a point chain**: the push-forward of `m` along the constant map at
+`y` is `ε(m) • [y]`. -/
+@[simp]
+theorem cubicalChainModuleLinearMap_const (y : Y) (m : cubicalChainModule X H R) :
+    cubicalChainModuleLinearMap (G' := K) R (ContinuousMap.const X y) m =
+      cubicalChainModuleAugmentation X H R m • cubicalChainModulePoint Y K R y := by
+  induction m using cubicalChainModule.induction_on with
+  | add m m' hm hm' => rw [map_add, map_add, hm, hm', add_smul]
+  | lof n c =>
+    rw [cubicalChainModuleLinearMap_lof]
+    rcases n with _ | n
+    · rw [NormalizedCubicalChain.map_const_zero, map_smul, cubicalChainModuleAugmentation_lof_zero,
+        cubicalChainModulePoint_def]
+    · rw [NormalizedCubicalChain.map_const_succ, LinearMap.zero_apply, map_zero,
+        cubicalChainModuleAugmentation_lof_succ, zero_smul]
+
+/-- **The pairing along a map forgetting the first factor** only sees the augmentation of the first
+chain: `(q ∘ pr₂)_*(σ × c) = ε(σ) q_* c`. The part of `σ` of positive dimension contributes
+degenerate cubes. -/
+@[simp]
+theorem cubicalChainPairing_comp_snd (q : C(Y, Z)) (σ : cubicalChainModule X H R)
+    (c : cubicalChainModule Y K R) :
+    cubicalChainPairing H K R (q.comp ContinuousMap.snd) σ c =
+      cubicalChainModuleAugmentation X H R σ • cubicalChainModuleLinearMap R q c := by
+  have h := cubicalChainPairing_cubicalChainModuleLinearMap_left (H := Unit) (H' := H)
+    (q.comp (ContinuousMap.snd : C(Unit × Y, Y))) (ContinuousMap.const X ()) σ c
+  rw [cubicalChainModuleLinearMap_const, map_smul, LinearMap.smul_apply,
+    cubicalChainModulePoint_def, cubicalChainPairing_lof_point_left] at h
+  exact h.symm
+
+/-- The pairing of a coefficient vector `u` with a family of chains `c`, along a map forgetting the
+space of coefficients, is the combination of the push-forwards of the chains with the augmentations
+of the coefficients. -/
+theorem coefficientPairing_comp_snd {P : Type*} (c : P → cubicalChainModule Y K R) (q : C(Y, Z))
+    (u : P →₀ cubicalChainModule X H R) :
+    coefficientPairing c (q.comp ContinuousMap.snd) u =
+      u.sum fun x σ ↦ cubicalChainModuleAugmentation X H R σ •
+        cubicalChainModuleLinearMap R q (c x) := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp
+  | add u u' hu hu' =>
+    rw [map_add, hu, hu', Finsupp.sum_add_index' (by simp) (by simp [add_smul])]
   | single x σ => simp
 
 end TauCeti
