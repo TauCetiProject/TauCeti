@@ -224,15 +224,10 @@ private theorem picardComponentZSMul_eq_comp_inv (n : ℕ)
       (picardComponentIsoOfSection (picardComponentZSMul α n (mul_one _))
         (jacobianRepresentableBy (X ↘ Spec (.of k)))).inv := by
   refine (picardComponentRepresentableBy _ n).homEquiv.injective (Subtype.ext ?_)
-  let r := jacobianRepresentableBy (X ↘ Spec (.of k))
-  have hpow : r.homEquiv (c ^ n) = n • r.homEquiv c := by
-    rw [← r.homMulEquivOfMapMul_toAdd (jacobianRepresentableBy_homEquiv_mul _), map_pow, toAdd_pow,
-      r.homMulEquivOfMapMul_toAdd]
-    -- The two multiples are taken in the group of sections and in its image under `forget`.
-    rfl
   rw [picardComponentRepresentableBy_homEquiv_comp_picardComponentIsoOfSection_inv_val,
     toUnit_unit, Category.id_comp, picardComponentRepresentableBy_homEquiv_picardComponentZSMul_val,
-    picardComponentRepresentableBy_homEquiv_picardComponentZSMul_val, hc, hpow]
+    picardComponentRepresentableBy_homEquiv_picardComponentZSMul_val, hc,
+    (jacobianRepresentableBy _).homEquiv_pow_of_map_mul (jacobianRepresentableBy_homEquiv_mul _)]
   refine (smul_add _ _ _).trans (congrArg (· + _) ?_)
   rw [natCast_zsmul]
   exact (map_nsmul ((relativePicardDegreeZeroFppfSheafι (X ↘ Spec (.of k))).hom.app _).hom

@@ -76,11 +76,7 @@ theorem basePointClass_val_eq_nsmul (T : Over S) :
       d • (abelMapToPicFppf f).app (op T) ⟨basePoint hx₀ T⟩ := by
   rw [basePointClass_val, abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul,
     ← abelMapMonoidHom_apply, ← abelMapMonoidHom_apply, map_pow]
-  induction d with
-  | zero => rw [pow_zero, zero_smul]; exact relativePicardToFppfSheafOfMul_app_one f
-  | succ d ih =>
-    rw [pow_succ, succ_nsmul, ← ih]
-    exact relativePicardToFppfSheafOfMul_app_mul f _ _
+  exact relativePicardToFppfSheafOfMul_app_pow f _ d
 
 /-- The section `picardComponentBasePoint` is `d` times the degree-one class of `𝒪(x₀)`. -/
 theorem picardComponentZSMul_abelMapToPicOneFppf_basePoint :
