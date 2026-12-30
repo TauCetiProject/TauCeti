@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.FormalAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.InnerProduct
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
+import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Differential
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
 import TauCeti.Topology.Algebra.Module.Complement
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
@@ -302,7 +302,24 @@ theorem isTopCompl_range_sobolevGaugeDirection_ker_sobolevGaugeAdjoint [Preconne
   · exact ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp
       (isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection hs hψ)
 
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F W] in
+omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F W] in
+/-- At the spinor `ψ = 0`, the kernel of the infinitesimal gauge action `d₀ f = (-2 df, 0)` is that
+of the differential. -/
+private theorem ker_sobolevGaugeDirection_zero_eq_ker
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) :
+    (sobolevGaugeDirection A B C hs 0).ker =
+      ((CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevCovariantDerivativeCLM A B
+        le_rfl).ker := by
+  ext f
+  simp [sobolevGaugeDirection_zero_apply]
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F W] in
 /-- **The infinitesimal stabilizer of a reducible configuration.** At the spinor `ψ = 0` on a
 connected manifold, the kernel of the infinitesimal gauge action `d₀ f = (-2 df, 0)` is the line of
 constant functions. -/
@@ -310,46 +327,20 @@ theorem ker_sobolevGaugeDirection_zero [PreconnectedSpace M]
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) :
     (sobolevGaugeDirection A B C hs 0).ker =
       ℝ ∙ A.ofContMDiffSection (s + 1) ⟨fun _ ↦ (1 : ℝ), Trivial.contMDiff_mk_const 1⟩ := by
-  set e : Cₛ^∞⟮I₀; ℝ, Trivial M ℝ⟯ := ⟨fun _ ↦ (1 : ℝ), Trivial.contMDiff_mk_const 1⟩ with he
-  refine le_antisymm (fun f hf ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 ?_)
-  · -- A function with `d₀ f = 0` is harmonic, and harmonic functions are constant.
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sobolevGaugeDirection_zero_apply,
-      Prod.mk_eq_zero] at hf
-    have hΔ : sobolevLaplacian A (t := s - 1) (by linarith) f = 0 := by
-      rw [← sobolevFormalAdjointCLM_sobolevCovariantDerivativeCLM (B := B) (sub_add_cancel s 1).le
-          le_rfl f,
-        (smul_eq_zero.1 hf.1).resolve_left (by norm_num), map_zero]
-    obtain ⟨v, rfl, hv⟩ :=
-      exists_ofContMDiffSection_eq_and_forall_eq_of_sobolevLaplacian_eq_zero _ hΔ
-    rw [Submodule.mem_span_singleton]
-    obtain _ | ⟨⟨x₀⟩⟩ := isEmpty_or_nonempty M
-    · exact ⟨0, by rw [← map_smul]; exact congrArg _ (ContMDiffSection.ext isEmptyElim)⟩
-    · refine ⟨v x₀, ?_⟩
-      rw [← map_smul]
-      exact congrArg _ (ContMDiffSection.ext fun x ↦ by simp [he, hv x x₀])
-  · have hd : (CovariantDerivative.trivial (I := I₀) (M := M) ℝ).smoothCovariantDerivative e =
-        0 := ContMDiffSection.ext fun x ↦ by simp [he, trivial_apply, mvfderiv_const]
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sobolevGaugeDirection_zero_apply,
-      sobolevCovariantDerivativeCLM_ofContMDiffSection, hd, map_zero, smul_zero, Prod.mk_zero_zero]
+  rw [ker_sobolevGaugeDirection_zero_eq_ker, ker_sobolevCovariantDerivativeCLM_trivial]
+  exact congrArg (fun σ ↦ ℝ ∙ A.ofContMDiffSection (s + 1) σ)
+    (ContMDiffSection.ext fun _ ↦ by simp)
 
 omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F W] in
 /-- **A complement of the infinitesimal stabilizer of a reducible configuration.** At the spinor
 `ψ = 0` on a connected manifold, the functions of mean value zero are a closed complement of the
 kernel of the infinitesimal gauge action, which is the line of constant functions by
 `TauCeti.SeibergWitten.ker_sobolevGaugeDirection_zero`. -/
-theorem isTopCompl_ker_sobolevIntegralL_ker_sobolevGaugeDirection_zero [ConnectedSpace M]
+theorem isTopCompl_ker_sobolevIntegralL_ker_sobolevGaugeDirection_zero [PreconnectedSpace M]
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) :
     (A.sobolevIntegralL (s + 1)).ker.IsTopCompl (sobolevGaugeDirection A B C hs 0).ker := by
-  rw [ker_sobolevGaugeDirection_zero]
-  refine ContinuousLinearMap.isTopCompl_ker_span_singleton ?_
-  -- The integral of the constant function `1` is the volume of `M`, which is not zero.
-  borelize M
-  have : IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-      (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-  rw [sobolevIntegralL_ofContMDiffSection]
-  simp [MeasureTheory.measureReal_eq_zero_iff, NeZero.ne (riemannianVolume I₀ M)]
+  rw [ker_sobolevGaugeDirection_zero_eq_ker]
+  exact isTopCompl_ker_sobolevIntegralL_ker_sobolevCovariantDerivativeCLM_trivial A B le_rfl
 
 /-- **Moving a variation into the slice.** At a spinor `ψ ≠ 0` of class `H^s` on a connected
 manifold, for every variation `p = (a, φ)` of class `H^s` there is exactly one `f ∈ H^(s + 1)` such
