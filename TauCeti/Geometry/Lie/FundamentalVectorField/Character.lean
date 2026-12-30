@@ -14,9 +14,9 @@ public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 # The infinitesimal action on the line of a character
 
 Let `χ : G → U(1)` be a continuous character of a finite-dimensional Lie group `G`, and let `G`
-act on the line `ℂ_χ = TauCeti.CharacterLine χ` by `g • w = χ(g) w`. A continuous homomorphism of
-Lie groups is smooth (`TauCeti.Lie.contMDiff_of_continuous_monoidHom`), so this action is smooth,
-jointly in the group element and the vector (`TauCeti.CharacterLine.instContMDiffSMul`). It is
+act on `ℂ` by `g • w = χ(g) w`; this line is `ℂ_χ`. A continuous homomorphism of Lie groups is
+smooth (`TauCeti.Lie.contMDiff_of_continuous_monoidHom`), so this action is smooth, jointly in the
+group element and the vector (`ContinuousMonoidHom.contMDiffSMul_distribMulActionComplex`). It is
 linear over `ℂ` and isometric, so it commutes with the complex structure `w ↦ i w`, which is
 skew-adjoint with square `-1`.
 
@@ -24,10 +24,10 @@ This file computes its infinitesimal action. The element `ξ` of the Lie algebra
 
 `ξ_ℂ w = Im (ι_* (dχ ξ)) • i w`
 
-(`TauCeti.fundamentalLinearMap_characterLine_apply`), where `dχ` is the differential of `χ` at the
-identity and `ι_* η ∈ ℂ` is the image of an element `η` of the Lie algebra of the circle under the
-derivative of the inclusion `ι : Circle → ℂ`, read as a real number by
-`TauCeti.imCircleLieAlgebra`. So the infinitesimal action is `L(ξ) J₀` for the complex structure
+(`ContinuousMonoidHom.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul`), where `dχ` is the
+differential of `χ` at the identity and `ι_* η ∈ ℂ` is the image of an element `η` of the Lie
+algebra of the circle under the derivative of the inclusion `ι : Circle → ℂ`, read as a real number
+by `TauCeti.imCircleLieAlgebra`. So the infinitesimal action is `L(ξ) J₀` for the complex structure
 `J₀ = i` and the *real weight* `L(ξ) = Im (ι_* (dχ ξ))` of `χ`
 (`ContinuousMonoidHom.groupLieAlgebraWeight`, defined in
 `TauCeti.Geometry.Lie.FundamentalVectorField.Circle`), which is therefore invariant under the
@@ -39,11 +39,10 @@ connection under `L`. The formula holds on every complex normed space on which `
 
 ## Main results
 
-* `TauCeti.CharacterLine.instContMDiffSMul`: the action of a Lie group on the line of a continuous
-  character is smooth.
+* `ContinuousMonoidHom.contMDiffSMul_distribMulActionComplex`: the action of a Lie
+  group on `ℂ` through a continuous character is smooth.
 * `ContinuousMonoidHom.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul`: if `G` acts on a
   complex normed space through `χ`, the infinitesimal action is `ξ ↦ Im (ι_* (dχ ξ)) • i`.
-* `TauCeti.fundamentalLinearMap_characterLine_apply`: the case of the line of `χ`.
 * `ContinuousMonoidHom.groupLieAlgebraWeight_leftInvariantDerivationEquivGroupLieAlgebra`,
   `ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight`: on a Lie group, the real weight
   `ξ ↦ Im (ι_* (dχ ξ))` of a character `χ` is its weight `ContinuousMonoidHom.lieWeight χ`, read on
@@ -161,36 +160,24 @@ end ContinuousMonoidHom
 variable {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
   {IG : ModelWithCorners ℝ EG HG} {G : Type} [TopologicalSpace G] [ChartedSpace HG G] [Group G]
 
-namespace TauCeti
+namespace ContinuousMonoidHom
 
-variable {χ : G →ₜ* Circle}
+variable (χ : G →ₜ* Circle)
 
-namespace CharacterLine
-
-/-- **The action of a Lie group on the line of a continuous character is smooth**: it is the
+/-- **The action of a Lie group on `ℂ` through a continuous character is smooth**: it is the
 smooth action of the circle on `ℂ` (`Circle.instContMDiffSMul`) pulled back along the character,
 which is smooth (`TauCeti.Lie.contMDiff_of_continuous_monoidHom`). -/
-instance instContMDiffSMul [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
-    ContMDiffSMul IG 𝓘(ℝ, CharacterLine χ) ∞ G (CharacterLine χ) :=
+instance contMDiffSMul_distribMulActionComplex [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
+    letI := χ.distribMulActionComplex; ContMDiffSMul IG 𝓘(ℝ, ℂ) ∞ G ℂ :=
   MulAction.contMDiffSMul_compHom (I := 𝓡 1) (f := (χ : G →* Circle))
-    (Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ))
+    (TauCeti.Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ))
 
-instance instContMDiffSMulOne [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
-    ContMDiffSMul IG 𝓘(ℝ, CharacterLine χ) 1 G (CharacterLine χ) :=
-  ContMDiffSMul.of_le (M := CharacterLine χ) (show (1 : ℕ∞ω) ≤ ∞ by norm_cast)
+instance contMDiffSMul_one_distribMulActionComplex [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
+    letI := χ.distribMulActionComplex; ContMDiffSMul IG 𝓘(ℝ, ℂ) 1 G ℂ :=
+  letI := χ.distribMulActionComplex
+  ContMDiffSMul.of_le (M := ℂ) (show (1 : ℕ∞ω) ≤ ∞ by norm_cast)
 
-end CharacterLine
-
-/-- **The infinitesimal action on the line of a character.** The element `ξ` of the Lie algebra of
-`G` acts on the line of `χ` by `w ↦ Im (ι_* (dχ ξ)) • i w`, where `dχ ξ` is its image under the
-differential of `χ` at the identity and `ι_*` reads the Lie algebra of the circle in `ℂ`. -/
-theorem fundamentalLinearMap_characterLine_apply [FiniteDimensional ℝ EG] [LieGroup IG ∞ G]
-    (ξ : GroupLieAlgebra IG G) (w : CharacterLine χ) :
-    fundamentalLinearMap IG G (CharacterLine χ) ξ w =
-      χ.groupLieAlgebraWeight IG ξ • (Complex.I • w) :=
-  χ.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul CharacterLine.smul_eq_circle_smul ξ w
-
-end TauCeti
+end ContinuousMonoidHom
 
 namespace ContinuousMonoidHom
 
@@ -208,10 +195,11 @@ theorem groupLieAlgebraWeight_adjointContinuousLinearMap [FiniteDimensional ℝ 
     χ.groupLieAlgebraWeight IG (Lie.adjointContinuousLinearMap (I := IG) g ξ) =
       χ.groupLieAlgebraWeight IG ξ :=
   -- The line of `χ` is acted on infinitesimally by multiples of `i`, which commutes with `G`.
-  haveI : Nontrivial (CharacterLine χ) := (CharacterLine.toComplex χ).toEquiv.nontrivial
+  letI := χ.distribMulActionComplex
   apply_adjointContinuousLinearMap_eq_of_fundamentalLinearMap_eq_smul (I := IG)
-    (V := CharacterLine χ) (J₀ := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
-    (fun g w ↦ (smul_comm g Complex.I w).symm) (fun w ↦ by simp [smul_smul])
-    (fun ξ w ↦ fundamentalLinearMap_characterLine_apply ξ w) g ξ
+    (V := ℂ) (J₀ := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
+    (fun g w ↦ (smul_comm g Complex.I w).symm) (fun w ↦ by simp [← mul_assoc])
+    (fun ξ w ↦ χ.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul
+      χ.distribMulActionComplex_smul ξ w) g ξ
 
 end ContinuousMonoidHom

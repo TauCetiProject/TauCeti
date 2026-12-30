@@ -198,7 +198,7 @@ end
 
 namespace IsDelzant
 
--- The character lines `TauCeti.CharacterLine` and their first Chern classes are built for
+-- The first Chern classes of the lines of characters are built for
 -- `Type`, so the facet lines are too.
 variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
@@ -235,14 +235,14 @@ is the first Chern class of the facet line `Z ×_{χ_j} ℂ`, pulled back from t
 theorem facetClass_eq_firstChernClass (j : ι) :
     letI := hΔ.kernelTorusFiberBundle hi
     haveI := hΔ.principalBundle_kernelTorus hi
-    hΔ.facetClass hi j = firstChernClass (CharacterLine (facetCharacter i u j))
+    hΔ.facetClass hi j = firstChernClass ℂ
       (⇑(DelzantQuotient.homeomorphOrbitRelQuotient i u c).toContinuousMap *ᵖ
-        (AssociatedBundle (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
-          (CharacterLine (facetCharacter i u j)))) := by
+        (CharacterLineBundle (orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
+          (facetCharacter i u j))) := by
   let _ := hΔ.kernelTorusFiberBundle hi
   have := hΔ.principalBundle_kernelTorus hi
   rw [firstChernClass_pullback, firstChernClass_eq_lineFirstChernClass
-    (CharacterLine.finrank_eq_one _), facetClass_def, PrincipalBundle.characterFirstChernClass_def]
+    (Module.finrank_self ℂ), facetClass_def, PrincipalBundle.characterFirstChernClass_def]
 
 /-- **The linear relations among the facet classes.** For every integral character
 `m : N →+ ℤ`, `∑_j m(u_j) D_j = 0` in `H²(M_Δ; ℤ)`: the line of the trivial character
@@ -265,20 +265,19 @@ theorem sum_zsmul_facetClass_eq_zero (m : N →+ ℤ) :
 omit [FiniteDimensional ℝ V] hΔ hi in
 variable (c) in
 /-- The coordinate `z_j` of the point of the level underlying a point of the principal bundle
-`Z → Z / N_Δ`, as a point of the line of the facet character `χ_j`. -/
+`Z → Z / N_Δ`. -/
 private def facetCoordinate (j : ι) :
-    C(TotalSpace (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)),
-      CharacterLine (facetCharacter i u j)) where
-  toFun p := (CharacterLine.toComplex _).symm
-    ((complexEuclideanEquivRealProd ι).symm ((LeftToRightAction.equiv _ _).symm p.snd.val).val j)
-  continuous_toFun := (CharacterLine.toComplex _).symm.continuous.comp
+    C(TotalSpace (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)), ℂ) where
+  toFun p :=
+    (complexEuclideanEquivRealProd ι).symm ((LeftToRightAction.equiv _ _).symm p.snd.val).val j
+  continuous_toFun :=
     (((EuclideanSpace.proj j).continuous.comp
       (complexEuclideanEquivRealProd ι).symm.continuous).comp
       (continuous_subtypeVal.comp
       (LeftToRightAction.continuous_equiv_symm.comp
         ((MapFiber.totalSpaceHomeomorph (kernelTorus i u)
           (orbitRelFiber.proj (kernelTorus i u) (delzantLevel i u c))).continuous.congr
-          fun _ ↦ MapFiber.totalSpaceHomeomorph_apply _))))
+          fun _ ↦ MapFiber.totalSpaceHomeomorph_apply _)))).congr fun _ ↦ rfl
 
 omit [FiniteDimensional ℝ V] hΔ hi in
 /-- The coordinate `z_j` transforms through the facet character:
@@ -286,11 +285,10 @@ omit [FiniteDimensional ℝ V] hΔ hi in
 private theorem facetCoordinate_op_smul (j : ι)
     (q : MulAction.orbitRel.Quotient (kernelTorus i u) (delzantLevel i u c))
     (p : orbitRelFiber (kernelTorus i u) (delzantLevel i u c) q) (θ : kernelTorus i u) :
-    facetCoordinate c j ⟨q, op θ • p⟩ = θ⁻¹ • facetCoordinate c j ⟨q, p⟩ := by
-  simp only [facetCoordinate, ContinuousMap.coe_mk, CharacterLine.smul_def]
+    facetCoordinate c j ⟨q, op θ • p⟩ = facetCharacter i u j θ⁻¹ * facetCoordinate c j ⟨q, p⟩ := by
+  simp only [facetCoordinate, ContinuousMap.coe_mk]
   rw [MapFiber.coe_smul, LeftToRightAction.equiv_symm_op_smul,
     complexEuclideanEquivRealProd_symm_kernelTorus_smul_apply]
-  exact map_smul (CharacterLine.toComplex _).symm _ _
 
 /-- The **coordinate section** of the facet line `Z ×_{χ_j} ℂ`: the section `[x] ↦ [x, z_j(x)]`,
 well defined because the kernel torus acts on `z_j` through `χ_j`
@@ -299,10 +297,11 @@ over the `j`-th facet (`TauCeti.Toric.IsDelzant.facetSection_eq_zero_iff`). -/
 def facetSection (j : ι) :
     letI := hΔ.kernelTorusFiberBundle hi
     haveI := hΔ.principalBundle_kernelTorus hi
-    ∀ q, AssociatedBundle (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
-      (CharacterLine (facetCharacter i u j)) q :=
+    ∀ q, CharacterLineBundle (orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
+      (facetCharacter i u j) q :=
   letI := hΔ.kernelTorusFiberBundle hi
   haveI := hΔ.principalBundle_kernelTorus hi
+  letI := (facetCharacter i u j).distribMulActionComplex
   (AssociatedBundle.continuousSectionEquiv.symm
     ⟨facetCoordinate c j, fun q p θ ↦ facetCoordinate_op_smul j q p θ⟩).val
 
@@ -312,11 +311,12 @@ theorem facetSection_mk (j : ι) (x : delzantLevel i u c) :
     letI := hΔ.kernelTorusFiberBundle hi
     haveI := hΔ.principalBundle_kernelTorus hi
     hΔ.facetSection hi j (Quotient.mk _ x) =
-      AssociatedBundle.mk (P := orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
-        (kernelTorus i u) ⟨LeftToRightAction.equiv _ _ x, orbitRelFiber.proj_equiv x⟩
-        ((CharacterLine.toComplex _).symm ((complexEuclideanEquivRealProd ι).symm x j)) := by
+      CharacterLineBundle.mk (P := orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
+        (facetCharacter i u j) ⟨LeftToRightAction.equiv _ _ x, orbitRelFiber.proj_equiv x⟩
+        ((complexEuclideanEquivRealProd ι).symm x j) := by
   let _ := hΔ.kernelTorusFiberBundle hi
   have := hΔ.principalBundle_kernelTorus hi
+  let _ := (facetCharacter i u j).distribMulActionComplex
   exact AssociatedBundle.continuousSectionEquiv_symm_apply _ _
 
 /-- **The facet sections in the preferred trivializations.** At the class of a point `z` of the
@@ -330,30 +330,28 @@ theorem trivializationAt_facetSection_mk_snd (j : ι) (z : delzantLevel i u c)
         (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) b).baseSet) :
     letI := hΔ.kernelTorusFiberBundle hi
     haveI := hΔ.principalBundle_kernelTorus hi
-    (trivializationAt _ (AssociatedBundle (kernelTorus i u)
-        (orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
-        (CharacterLine (facetCharacter i u j))) b
+    (trivializationAt ℂ (CharacterLineBundle
+        (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) (facetCharacter i u j)) b
         ⟨Quotient.mk _ z, hΔ.facetSection hi j (Quotient.mk _ z)⟩).2 =
       (facetCharacter i u j (trivializationAt (kernelTorus i u)
         (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) b
-          ⟨_, ⟨LeftToRightAction.equiv _ _ z, orbitRelFiber.proj_equiv z⟩⟩).2 : ℂ) •
-        (CharacterLine.toComplex (facetCharacter i u j)).symm
-          ((complexEuclideanEquivRealProd ι).symm
-            (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) j) := by
+          ⟨_, ⟨LeftToRightAction.equiv _ _ z, orbitRelFiber.proj_equiv z⟩⟩).2 : ℂ) *
+        (complexEuclideanEquivRealProd ι).symm
+          (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) j := by
   let _ := hΔ.kernelTorusFiberBundle hi
   have := hΔ.principalBundle_kernelTorus hi
-  rw [hΔ.facetSection_mk hi, AssociatedBundle.trivializationAt_mk_snd hb, CharacterLine.smul_def]
+  rw [hΔ.facetSection_mk hi, CharacterLineBundle.trivializationAt_mk_snd hb]
 
 /-- The coordinate section of a facet line is continuous. -/
 theorem continuous_facetSection (j : ι) :
     letI := hΔ.kernelTorusFiberBundle hi
     haveI := hΔ.principalBundle_kernelTorus hi
     Continuous fun q ↦ (⟨q, hΔ.facetSection hi j q⟩ :
-      TotalSpace (CharacterLine (facetCharacter i u j))
-        (AssociatedBundle (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
-          (CharacterLine (facetCharacter i u j)))) := by
+      TotalSpace ℂ (CharacterLineBundle
+        (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) (facetCharacter i u j))) := by
   let _ := hΔ.kernelTorusFiberBundle hi
   have := hΔ.principalBundle_kernelTorus hi
+  let _ := (facetCharacter i u j).distribMulActionComplex
   exact (AssociatedBundle.continuousSectionEquiv.symm
     ⟨facetCoordinate c j, fun q p θ ↦ facetCoordinate_op_smul j q p θ⟩).property
 
@@ -367,11 +365,7 @@ theorem facetSection_mk_eq_zero_iff (j : ι) (x : delzantLevel i u c) :
         (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) j = 0 := by
   let _ := hΔ.kernelTorusFiberBundle hi
   have := hΔ.principalBundle_kernelTorus hi
-  rw [hΔ.facetSection_mk hi, ← AssociatedBundle.mk_zero (G := kernelTorus i u)
-    (P := orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
-    ⟨LeftToRightAction.equiv _ _ x, orbitRelFiber.proj_equiv x⟩,
-    (AssociatedBundle.mk_bijective _).1.eq_iff]
-  exact (CharacterLine.toComplex _).symm.map_eq_zero_iff
+  rw [hΔ.facetSection_mk hi, CharacterLineBundle.mk_eq_zero_iff]
 
 /-- **The coordinate section vanishes exactly over the facet.** The section `z_j` of the `j`-th
 facet line vanishes at a point `q` of `Z / N_Δ` exactly when the reduced moment map sends `q` into

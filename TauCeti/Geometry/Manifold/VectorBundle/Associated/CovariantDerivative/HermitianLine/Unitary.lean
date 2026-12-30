@@ -91,17 +91,14 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_unitar
       β a b = ⁅a, b⁆)
     (hA : PrincipalBundle.IsConnectionForm A) (hflat : gaugeCurvature β A = 0)
     (hX : finrank ℝ X = 2) (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2))
-    (o : VectorBundleOrientation
-      (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n))))
-      (AssociatedBundle (Matrix.unitaryGroup n ℂ) P
-        (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))))
-      (Fin 2))
-    (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle (Matrix.unitaryGroup n ℂ) P
-        (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))) x),
+    (o : VectorBundleOrientation ℂ
+      (CharacterLineBundle P (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))) (Fin 2))
+    (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ
+        (CharacterLineBundle P (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n))) x),
       b.toBasis.orientation = o x ∧ b 1 = Complex.I • b 0)
     (g : C^∞⟮𝓘(ℝ, X), N; IB, B⟯) :
     (oN.toHomologicalOrientation hX).evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
-      (ContinuousMap.ofClass g) (o.eulerClass (CharacterLine.finrank_real_eq_two _)) = 0 :=
+      (ContinuousMap.ofClass g) (o.eulerClass Complex.finrank_real_complex) = 0 :=
   haveI : FiniteDimensional ℝ
       (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ)) :=
     Unitary.finiteDimensional_model

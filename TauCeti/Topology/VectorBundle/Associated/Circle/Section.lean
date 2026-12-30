@@ -83,22 +83,22 @@ theorem singularCohomologyMap_projHom_characterFirstChernClass_eq_zero (χ : G �
     {s : X → Circle} (hs : Continuous s) (hsχ : ∀ (g : G) (x : X), s (g • x) = χ g * s x) :
     TopCat.singularCohomologyMap (AssociatedBundle.projHom G P X) 2
       (characterFirstChernClass P χ) = 0 := by
-  -- The map `s`, read in the line of `χ`, is equivariant and nowhere zero.
-  let φ : X →[G] CharacterLine χ :=
-    { toFun x := (CharacterLine.toComplex χ).symm (s x)
-      map_smul' g x := (CharacterLine.toComplex χ).injective <| by
-        simp [CharacterLine.toComplex_smul, hsχ, Circle.smul_def] }
+  -- The map `s`, read in `ℂ` with the action through `χ`, is equivariant and nowhere zero.
+  let _ := χ.distribMulActionComplex
+  let φ : X →[G] ℂ :=
+    { toFun x := s x
+      map_smul' g x := by rw [hsχ, Circle.coe_mul]; rfl }
   let f : C(TotalSpace X (AssociatedBundle G P X), B) :=
     ⟨TotalSpace.proj, FiberBundle.continuous_proj X (AssociatedBundle G P X)⟩
   rw [characterFirstChernClass_def, lineFirstChernClass_def]
-  refine (complexEulerClass_pullback (CharacterLine χ)
-    (AssociatedBundle G P (CharacterLine χ)) (CharacterLine.finrank_eq_one χ) f).symm.trans ?_
+  refine (complexEulerClass_pullback ℂ (CharacterLineBundle P χ) (Module.finrank_self ℂ)
+    f).symm.trans ?_
   -- The induced map `[p, x] ↦ [p, s x]` is a nowhere-vanishing section of the pulled back line.
   refine complexEulerClass_eq_zero_of_forall_ne_zero _ _ _
     (s := fun v ↦ AssociatedBundle.map φ v.snd) ?_ fun v ↦ ?_
   · refine Pullback.continuous_iff.2 ⟨continuous_id,
-      (AssociatedBundle.continuous_totalSpaceMap φ ((CharacterLine.toComplex χ).symm.continuous.comp
-        (continuous_subtypeVal.comp hs))).congr fun ⟨b, w⟩ ↦ ?_⟩
+      (AssociatedBundle.continuous_totalSpaceMap φ (continuous_subtypeVal.comp hs)).congr
+        fun ⟨b, w⟩ ↦ ?_⟩
     rw [Pullback.lift_mk]
     exact AssociatedBundle.totalSpaceMap_mk' φ w
   · obtain ⟨p, x, hx⟩ := AssociatedBundle.exists_mk v.snd
@@ -107,8 +107,7 @@ theorem singularCohomologyMap_projHom_characterFirstChernClass_eq_zero (χ : G �
     change AssociatedBundle.map φ v.snd ≠ 0
     rw [← hx, AssociatedBundle.map_mk, ← AssociatedBundle.mk_zero (G := G) p,
       (AssociatedBundle.mk_bijective p).injective.ne_iff]
-    exact (CharacterLine.toComplex χ).symm.toLinearEquiv.map_ne_zero_iff.2
-      (Circle.coe_ne_zero (s x))
+    exact Circle.coe_ne_zero (s x)
 
 /-- **An equivariant map to a homogeneous space kills the lines of the characters trivial on its
 stabilizer.** Let `P` be a principal `G`-bundle over `B`, let `H` be a subgroup of `G`, and let

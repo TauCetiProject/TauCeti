@@ -84,15 +84,15 @@ theorem groupLieAlgebraWeight_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_c
       (gaugeCurvature β A).val x v =
         φ.val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) • ξ)
     (hX : finrank ℝ X = 2) (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2))
-    (o : VectorBundleOrientation (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) (Fin 2))
-    (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle G P (CharacterLine χ) x),
+    (o : VectorBundleOrientation ℂ (CharacterLineBundle P χ) (Fin 2))
+    (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ (CharacterLineBundle P χ x),
       b.toBasis.orientation = o x ∧ b 1 = Complex.I • b 0)
     (g : C^∞⟮𝓘(ℝ, X), N; IB, B⟯) :
     χ.groupLieAlgebraWeight IG ξ *
         integralTopForm oN (mpullback 𝓘(ℝ, X) IB g φ.val) =
       -(2 * π * ((oN.toHomologicalOrientation hX).evalFundamentalClass hX
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass g)
-        (o.eulerClass (CharacterLine.finrank_real_eq_two χ))).down) := by
+        (o.eulerClass Complex.finrank_real_complex)).down) := by
   rw [← integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine
     hβ hA hX oN o hJo g, hA.curvaturePairing_eq_mapCoeff_toSpanSingleton hF]
   -- The central curvature form is `χ_* ξ · φ`, and pullback and integration are linear.
@@ -135,13 +135,10 @@ variable {n : Type} [Fintype n] [DecidableEq n]
           mfderiv (IB.prod (Unitary.model (Matrix n n ℂ))) IB
             (proj (Matrix.unitaryGroup n ℂ) P) x (v i)) • ξ)
   (hX : finrank ℝ X = 2) (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2))
-  (o : VectorBundleOrientation
-    (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n))))
-    (AssociatedBundle (Matrix.unitaryGroup n ℂ) P
-      (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))))
-    (Fin 2))
-  (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle (Matrix.unitaryGroup n ℂ) P
-      (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))) x),
+  (o : VectorBundleOrientation ℂ
+    (CharacterLineBundle P (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))) (Fin 2))
+  (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ
+      (CharacterLineBundle P (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n))) x),
     b.toBasis.orientation = o x ∧ b 1 = Complex.I • b 0)
   (g : C^∞⟮𝓘(ℝ, X), N; IB, B⟯)
 include hβ hA hξ hF hJo
@@ -157,7 +154,7 @@ theorem card_mul_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_unitary :
     Fintype.card n * t * integralTopForm oN (mpullback 𝓘(ℝ, X) IB g φ.val) =
       -(2 * π * ((oN.toHomologicalOrientation hX).evalFundamentalClass hX
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass g)
-        (o.eulerClass (CharacterLine.finrank_real_eq_two _))).down) := by
+        (o.eulerClass Complex.finrank_real_complex)).down) := by
   have h : (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n))).groupLieAlgebraWeight
       (Unitary.model (Matrix n n ℂ)) ξ = Fintype.card n * t := by
     rw [Matrix.UnitaryGroup.groupLieAlgebraWeight_ofClass_detCircleSmoothHom, hξ,
@@ -176,7 +173,7 @@ theorem eq_neg_two_pi_mul_eulerClass_div_of_gaugeCurvature_eq_unitary [Nonempty 
     (hφ : integralTopForm oN (mpullback 𝓘(ℝ, X) IB g φ.val) ≠ 0) :
     t = -(2 * π * ((oN.toHomologicalOrientation hX).evalFundamentalClass hX
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass g)
-        (o.eulerClass (CharacterLine.finrank_real_eq_two _))).down) /
+        (o.eulerClass Complex.finrank_real_complex)).down) /
       (Fintype.card n * integralTopForm oN (mpullback 𝓘(ℝ, X) IB g φ.val)) := by
   have hn : (Fintype.card n : ℝ) ≠ 0 := by simp
   rw [eq_div_iff (mul_ne_zero hn hφ),

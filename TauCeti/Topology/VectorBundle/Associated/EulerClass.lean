@@ -41,27 +41,26 @@ by the Whitney product formula (`TauCeti.complexEulerClass_prod`) its Euler clas
 
 (`TauCeti.complexEulerClass_associatedBundle_prod`).
 
-**Weight lines.** For a continuous character `χ : G → U(1)`, the weight line `ℂ_χ`
-(`TauCeti.CharacterLine χ`) has the bundle `P ×_χ ℂ`, whose Euler class is its first Chern class
-`c₁(P ×_χ ℂ)` (`TauCeti.PrincipalBundle.characterFirstChernClass`). So adding a weight line to a
-representation multiplies the Euler class by the first Chern class of its line:
+**Weight lines.** For a continuous character `χ : G → U(1)`, let `ℂ_χ` be a complex line on which
+`G` acts through `χ`. Its bundle is `P ×_χ ℂ` (`TauCeti.CharacterLineBundle P χ`), whose Euler class
+is its first Chern class `c₁(P ×_χ ℂ)` (`TauCeti.PrincipalBundle.characterFirstChernClass`). So
+adding a weight line to a representation multiplies the Euler class by the first Chern class of its
+line:
 
 `e(P ×_G (ℂ_χ × V)) = c₁(P ×_χ ℂ) ⌣ e(P ×_G V)`
 
-(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_characterLine_prod`). By induction,
-the bundle associated with the diagonal representation `ℂ_{χ₀} × ⋯ × ℂ_{χ_r}` of `G` on
-`(j : Fin (r + 1)) → CharacterLine (χ j)` has the Euler class
+(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_line_prod`). By induction, the bundle
+associated with the diagonal representation `ℂ_{χ₀} × ⋯ × ℂ_{χ_r}` of `G` has the Euler class
 
 `e(P ×_G (ℂ_{χ₀} × ⋯ × ℂ_{χ_r})) = c₁(P ×_{χ₀} ℂ) ⌣ ⋯ ⌣ c₁(P ×_{χ_r} ℂ)`,
 
 the iterated cup product `TopCat.degreeTwoCupMultilinear` of the first Chern classes of its lines
-(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_characterLine`). In particular it
-vanishes as soon as one of the characters is trivial
-(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_characterLine_eq_zero`). When `G`
-is a torus and `P` a finite stage `ETₙ → BTₙ` of
-its universal bundle, `P ×_G V` is the Borel construction of the representation `V` over a point,
-and this is the equivariant Euler class of `V` as the product of its weights; see
-`TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.EulerClass`.
+(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line`). In particular it vanishes as
+soon as one of the characters is trivial
+(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero`). When `G` is a torus
+and `P` a finite stage `ETₙ → BTₙ` of its universal bundle, `P ×_G V` is the Borel construction of
+the representation `V` over a point, and this is the equivariant Euler class of `V` as the product
+of its weights; see `TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.EulerClass`.
 
 ## Main results
 
@@ -71,15 +70,15 @@ and this is the equivariant Euler class of `V` as the product of its weights; se
   bundles with the same Euler class.
 * `TauCeti.complexEulerClass_associatedBundle_prod`: the Euler class of the bundle associated with
   a direct sum of representations is the cup product of the Euler classes of the summands.
-* `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_characterLine`: the Euler class of
+* `TauCeti.PrincipalBundle.complexEulerClass_characterLineBundle`: the Euler class of
   the line of a character is the first Chern class of that line.
 * `TauCeti.PrincipalBundle.lineFirstChernClass_eq_characterFirstChernClass`: a line on which the
   structure group acts through `χ` has the first Chern class of `χ`.
-* `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_characterLine_prod`: adding the
+* `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_line_prod`: adding the
   weight line of a character multiplies the Euler class by the first Chern class of its line.
-* `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_characterLine`: the Euler class
+* `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line`: the Euler class
   of a sum of weight lines is the iterated cup product of the first Chern classes of the lines.
-* `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_characterLine_eq_zero`: it
+* `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero`: it
   vanishes when one of the characters is trivial.
 
 ## References
@@ -190,10 +189,8 @@ namespace PrincipalBundle
 /-- **The Euler class of the line of a character is its first Chern class**: for a continuous
 character `χ : G → U(1)`, the Euler class of the complex line bundle `P ×_χ ℂ` is
 `c₁(P ×_χ ℂ)`. -/
-theorem complexEulerClass_associatedBundle_characterLine (χ : G →ₜ* Circle)
-    (h : finrank ℂ (CharacterLine χ) = 0 + 1) :
-    complexEulerClass (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) h =
-      characterFirstChernClass P χ := by
+theorem complexEulerClass_characterLineBundle (χ : G →ₜ* Circle) (h : finrank ℂ ℂ = 0 + 1) :
+    complexEulerClass ℂ (CharacterLineBundle P χ) h = characterFirstChernClass P χ := by
   rw [characterFirstChernClass_def, lineFirstChernClass_def]
 
 /-- **A line on which the structure group acts through a character** has the first Chern class of
@@ -205,72 +202,85 @@ theorem lineFirstChernClass_eq_characterFirstChernClass {F : Type} [NormedAddCom
     (χ : G →ₜ* Circle) (hF : finrank ℂ F = 1) (hsmul : ∀ (g : G) (v : F), g • v = χ g • v) :
     lineFirstChernClass F (AssociatedBundle G P F) hF = characterFirstChernClass P χ := by
   rw [lineFirstChernClass_def]
+  let _ := χ.distribMulActionComplex
   refine (complexEulerClass_associatedBundle_congr P
-    (ContinuousLinearEquiv.ofFinrankEq (hF.trans (CharacterLine.finrank_eq_one χ).symm))
-      (fun g v ↦ ?_) hF (CharacterLine.finrank_eq_one χ)).trans
-    (complexEulerClass_associatedBundle_characterLine P χ _)
-  rw [hsmul, CharacterLine.smul_def, Circle.smul_def, map_smul]
+    (ContinuousLinearEquiv.ofFinrankEq (hF.trans (finrank_self ℂ).symm))
+      (fun g v ↦ ?_) hF (finrank_self ℂ)).trans (complexEulerClass_characterLineBundle P χ _)
+  rw [hsmul, Circle.smul_def, map_smul]
+  exact (χ.distribMulActionComplex_smul g _).symm
 
 variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   [NormedSpace ℝ V] [IsScalarTower ℝ ℂ V]
   [DistribMulAction G V] [SMulCommClass G ℂ V] [ContinuousSMul G V]
   {r' r : ℕ}
 
-/-- **Adding a weight line multiplies the Euler class by its first Chern class.** For a continuous
-character `χ : G → U(1)` and a complex representation `V` of `G` of complex dimension `r' + 1`,
-the Euler class of the bundle associated with `ℂ_χ × V` is
-`e(P ×_G (ℂ_χ × V)) = c₁(P ×_χ ℂ) ⌣ e(P ×_G V)`. -/
-theorem complexEulerClass_associatedBundle_characterLine_prod (χ : G →ₜ* Circle)
-    (hV' : finrank ℂ V = r' + 1) (hV : finrank ℂ (CharacterLine χ × V) = r + 1) :
-    complexEulerClass (CharacterLine χ × V) (AssociatedBundle G P (CharacterLine χ × V)) hV =
+/-- **Adding a weight line multiplies the Euler class by its first Chern class.** Let `L` be a
+complex line on which `G` acts through a continuous character `χ : G → U(1)`, `g v = χ(g) v`, and
+let `V` be a complex representation of `G` of complex dimension `r' + 1`. The Euler class of the
+bundle associated with `L × V` is `e(P ×_G (L × V)) = c₁(P ×_χ ℂ) ⌣ e(P ×_G V)`. -/
+theorem complexEulerClass_associatedBundle_line_prod {L : Type} [NormedAddCommGroup L]
+    [NormedSpace ℂ L] [FiniteDimensional ℂ L] [NormedSpace ℝ L] [IsScalarTower ℝ ℂ L]
+    [DistribMulAction G L] [SMulCommClass G ℂ L] [ContinuousSMul G L] (χ : G →ₜ* Circle)
+    (hL : finrank ℂ L = 1) (hsmul : ∀ (g : G) (v : L), g • v = χ g • v)
+    (hV' : finrank ℂ V = r' + 1) (hV : finrank ℂ (L × V) = r + 1) :
+    complexEulerClass (L × V) (AssociatedBundle G P (L × V)) hV =
       (TopCat.of B).singularCup ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
         (ModuleCat.uliftTensorSelfIso ℤ).hom 2 (2 * r' + 2) (2 * r + 2)
-        (by rw [finrank_prod, CharacterLine.finrank_eq_one, hV'] at hV; omega)
+        (by rw [finrank_prod, hL, hV'] at hV; omega)
         (characterFirstChernClass P χ) (complexEulerClass V (AssociatedBundle G P V) hV') :=
-  (complexEulerClass_associatedBundle_prod (G := G) P (r₁ := 0) (CharacterLine.finrank_eq_one χ)
-    hV' hV).trans (by
-      congr 1
-      exact congrArg _ (complexEulerClass_associatedBundle_characterLine P χ _))
+  (complexEulerClass_associatedBundle_prod (G := G) P (r₁ := 0) hL hV' hV).trans (by
+    congr 1
+    exact congrArg _ ((lineFirstChernClass_def L (AssociatedBundle G P L) hL).symm.trans
+      (lineFirstChernClass_eq_characterFirstChernClass P χ hL hsmul)))
 
-/-- **The Euler class of a sum of weight lines is the product of their first Chern classes.** For
-continuous characters `χ₀, …, χ_r : G → U(1)`, the bundle associated with the representation
-`ℂ_{χ₀} × ⋯ × ℂ_{χ_r}`, on which `G` acts diagonally, has Euler class
-`e(P ×_G (ℂ_{χ₀} × ⋯ × ℂ_{χ_r})) = c₁(P ×_{χ₀} ℂ) ⌣ ⋯ ⌣ c₁(P ×_{χ_r} ℂ)`. -/
-theorem complexEulerClass_associatedBundle_pi_characterLine :
-    ∀ {r : ℕ} (χ : Fin (r + 1) → G →ₜ* Circle)
-      (h : finrank ℂ ((j : Fin (r + 1)) → CharacterLine (χ j)) = r + 1),
-      complexEulerClass ((j : Fin (r + 1)) → CharacterLine (χ j))
-          (AssociatedBundle G P ((j : Fin (r + 1)) → CharacterLine (χ j))) h =
+/-- **The Euler class of a sum of weight lines is the product of their first Chern classes.** Let
+`L₀, …, L_r` be complex lines on which `G` acts through continuous characters
+`χ₀, …, χ_r : G → U(1)`. The bundle associated with `L₀ × ⋯ × L_r`, on which `G` acts diagonally,
+has Euler class `e(P ×_G (L₀ × ⋯ × L_r)) = c₁(P ×_{χ₀} ℂ) ⌣ ⋯ ⌣ c₁(P ×_{χ_r} ℂ)`. -/
+theorem complexEulerClass_associatedBundle_pi_line :
+    ∀ {r : ℕ} {L : Fin (r + 1) → Type} [∀ j, NormedAddCommGroup (L j)] [∀ j, NormedSpace ℂ (L j)]
+      [∀ j, FiniteDimensional ℂ (L j)] [∀ j, NormedSpace ℝ (L j)] [∀ j, IsScalarTower ℝ ℂ (L j)]
+      [act : ∀ j, DistribMulAction G (L j)] [∀ j, SMulCommClass G ℂ (L j)]
+      [∀ j, ContinuousSMul G (L j)] (χ : Fin (r + 1) → G →ₜ* Circle)
+      (_ : ∀ j, finrank ℂ (L j) = 1) (_ : ∀ j (g : G) (v : L j), g • v = χ j g • v)
+      (h : finrank ℂ ((j : Fin (r + 1)) → L j) = r + 1),
+      complexEulerClass ((j : Fin (r + 1)) → L j)
+          (AssociatedBundle G P ((j : Fin (r + 1)) → L j)) h =
         (TopCat.of B).degreeTwoCupMultilinear r (fun j ↦ characterFirstChernClass P (χ j))
-  | 0, χ, h => by
+  | 0, L, _, _, _, _, _, _, _, _, χ, hL, hsmul, h => by
     refine (complexEulerClass_associatedBundle_congr P
-      (ContinuousLinearEquiv.piUnique ℂ fun j : Fin 1 ↦ CharacterLine (χ j)) (fun _ _ ↦ rfl) h
-      (CharacterLine.finrank_eq_one (χ 0))).trans
-      ((complexEulerClass_associatedBundle_characterLine P (χ 0) _).trans ?_)
+      (ContinuousLinearEquiv.piUnique ℂ fun j : Fin 1 ↦ L j) (fun _ _ ↦ rfl) h (hL 0)).trans
+      ((lineFirstChernClass_def (L 0) (AssociatedBundle G P (L 0)) (hL 0)).symm.trans
+        ((lineFirstChernClass_eq_characterFirstChernClass P (χ 0) (hL 0) (hsmul 0)).trans ?_))
     rw [TopCat.degreeTwoCupMultilinear_zero_apply]
-  | r + 1, χ, h => by
-    have hr : finrank ℂ ((j : Fin (r + 1)) → CharacterLine (χ j.succ)) = r + 1 := by
-      simp [Module.finrank_pi_fintype, CharacterLine.finrank_eq_one]
-    have hp : finrank ℂ (CharacterLine (χ 0) × ((j : Fin (r + 1)) → CharacterLine (χ j.succ))) =
-        r + 1 + 1 := by
-      rw [finrank_prod, CharacterLine.finrank_eq_one, hr, add_comm]
-    -- Split off the first weight line, `ℂ_{χ₀} × ⋯ × ℂ_{χ_{r+1}} ≅ ℂ_{χ₀} × (ℂ_{χ₁} × ⋯)`.
+  | r + 1, L, _, _, _, _, _, _, _, _, χ, hL, hsmul, h => by
+    have hr : finrank ℂ ((j : Fin (r + 1)) → L j.succ) = r + 1 := by
+      simp [Module.finrank_pi_fintype, hL]
+    have hp : finrank ℂ (L 0 × ((j : Fin (r + 1)) → L j.succ)) = r + 1 + 1 := by
+      rw [finrank_prod, hL, hr, add_comm]
+    -- Split off the first weight line, `L₀ × ⋯ × L_{r+1} ≅ L₀ × (L₁ × ⋯)`.
     refine (complexEulerClass_associatedBundle_congr P
-      (Fin.consEquivL ℂ fun j ↦ CharacterLine (χ j)) (fun g x ↦ by
+      (Fin.consEquivL ℂ L) (fun g x ↦ by
         ext j
         cases j using Fin.cases <;> rfl) hp h).symm.trans ?_
-    rw [complexEulerClass_associatedBundle_characterLine_prod P (χ 0) hr hp]
+    rw [complexEulerClass_associatedBundle_line_prod P (χ 0) (hL 0) (hsmul 0) hr hp]
     rw [TopCat.degreeTwoCupMultilinear_succ_apply]
-    exact congrArg _ (complexEulerClass_associatedBundle_pi_characterLine (fun j ↦ χ j.succ) hr)
+    exact congrArg _ (complexEulerClass_associatedBundle_pi_line (fun j ↦ χ j.succ)
+      (fun j ↦ hL j.succ) (fun j ↦ hsmul j.succ) hr)
 
-/-- **A trivial weight line kills the Euler class.** If one of the characters `χⱼ` is trivial, the
-bundle associated with `ℂ_{χ₀} × ⋯ × ℂ_{χ_r}` has Euler class zero. -/
-theorem complexEulerClass_associatedBundle_pi_characterLine_eq_zero {r : ℕ}
-    (χ : Fin (r + 1) → G →ₜ* Circle) {j : Fin (r + 1)} (hj : χ j = 1)
-    (h : finrank ℂ ((j : Fin (r + 1)) → CharacterLine (χ j)) = r + 1) :
-    complexEulerClass ((j : Fin (r + 1)) → CharacterLine (χ j))
-      (AssociatedBundle G P ((j : Fin (r + 1)) → CharacterLine (χ j))) h = 0 := by
-  rw [complexEulerClass_associatedBundle_pi_characterLine]
+/-- **A trivial weight line kills the Euler class.** If `G` acts trivially on one of the lines
+`L₀, …, L_r`, on which it acts through characters, then the bundle associated with
+`L₀ × ⋯ × L_r` has Euler class zero. -/
+theorem complexEulerClass_associatedBundle_pi_line_eq_zero {r : ℕ} {L : Fin (r + 1) → Type}
+    [∀ j, NormedAddCommGroup (L j)] [∀ j, NormedSpace ℂ (L j)] [∀ j, FiniteDimensional ℂ (L j)]
+    [∀ j, NormedSpace ℝ (L j)] [∀ j, IsScalarTower ℝ ℂ (L j)] [∀ j, DistribMulAction G (L j)]
+    [∀ j, SMulCommClass G ℂ (L j)] [∀ j, ContinuousSMul G (L j)]
+    (χ : Fin (r + 1) → G →ₜ* Circle) (hL : ∀ j, finrank ℂ (L j) = 1)
+    (hsmul : ∀ j (g : G) (v : L j), g • v = χ j g • v) {j : Fin (r + 1)} (hj : χ j = 1)
+    (h : finrank ℂ ((j : Fin (r + 1)) → L j) = r + 1) :
+    complexEulerClass ((j : Fin (r + 1)) → L j)
+      (AssociatedBundle G P ((j : Fin (r + 1)) → L j)) h = 0 := by
+  rw [complexEulerClass_associatedBundle_pi_line P χ hL hsmul]
   exact MultilinearMap.map_coord_zero _ j (by rw [hj, characterFirstChernClass_one])
 
 end PrincipalBundle

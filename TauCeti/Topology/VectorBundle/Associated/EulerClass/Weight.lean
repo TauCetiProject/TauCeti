@@ -16,7 +16,7 @@ Let `P → B` be a principal `G`-bundle and let `G` act continuously and complex
 complex space `V` of dimension `r + 1`. A *weight basis* of `V` is a basis `b₀, …, b_r` together
 with continuous characters `χ₀, …, χ_r : G → U(1)` such that `g • bⱼ = χⱼ(g) bⱼ`. Its coordinates
 identify `V` equivariantly with the diagonal representation `ℂ_{χ₀} × ⋯ × ℂ_{χ_r}`, so the
-product formula `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_characterLine`
+product formula `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line`
 transports to `V`:
 
 `e(P ×_G V) = c₁(P ×_{χ₀} ℂ) ⌣ ⋯ ⌣ c₁(P ×_{χ_r} ℂ)`
@@ -78,19 +78,27 @@ theorem complexEulerClass_associatedBundle_eq_degreeTwoCupMultilinear_of_basis
     complexEulerClass V (AssociatedBundle G P V) hV =
       (TopCat.of B).degreeTwoCupMultilinear r fun j ↦ characterFirstChernClass P (χ j) := by
   -- In the basis `b`, the `j`-th coordinate of `g • v` is `χⱼ(g)` times that of `v`, so the
-  -- coordinates of `b` identify `V` equivariantly with `ℂ_{χ₀} × ⋯ × ℂ_{χ_r}`.
-  let L : V ≃L[ℂ] ((j : Fin (r + 1)) → CharacterLine (χ j)) :=
-    b.equivFun.toContinuousLinearEquiv.trans
-      (ContinuousLinearEquiv.piCongrRight fun j ↦ (CharacterLine.toComplex (χ j)).symm)
+  -- coordinates of `b` identify `V` equivariantly with `ℂ^(r + 1)`, on whose `j`-th factor `G`
+  -- acts through `χⱼ`.
+  let act (j : Fin (r + 1)) : DistribMulAction G ℂ := (χ j).distribMulActionComplex
+  let _ : DistribMulAction G (Fin (r + 1) → ℂ) := @Pi.distribMulAction _ (fun _ ↦ ℂ) G _ _ act
+  have hact (g : G) (v : Fin (r + 1) → ℂ) (j : Fin (r + 1)) : (g • v) j = χ j g * v j := rfl
+  have : SMulCommClass G ℂ (Fin (r + 1) → ℂ) :=
+    ⟨fun g c v ↦ funext fun j ↦ by simp only [hact, Pi.smul_apply, smul_eq_mul, mul_left_comm]⟩
+  have : ContinuousSMul G (Fin (r + 1) → ℂ) := ⟨by
+    refine continuous_pi fun j ↦ ?_
+    simp only [hact]
+    exact (continuous_subtypeVal.comp ((map_continuous (χ j)).comp continuous_fst)).mul
+      ((continuous_apply j).comp continuous_snd)⟩
+  let L : V ≃L[ℂ] (Fin (r + 1) → ℂ) := b.equivFun.toContinuousLinearEquiv
   have hL (g : G) (v : V) : L (g • v) = g • L v := by
     funext j
-    apply (CharacterLine.toComplex (χ j)).injective
-    simpa [L, Circle.smul_def] using b.repr_apply_eq_mul_of_apply_eq_smul b
+    exact b.repr_apply_eq_mul_of_apply_eq_smul b
       (g := DistribSMul.toLinearMap ℂ V g) (w := fun j ↦ (χ j g : ℂ)) (hb g) v j
-  have hpi : finrank ℂ ((j : Fin (r + 1)) → CharacterLine (χ j)) = r + 1 := by
-    simp [Module.finrank_pi_fintype, CharacterLine.finrank_eq_one]
+  have hpi : finrank ℂ (Fin (r + 1) → ℂ) = r + 1 := by simp
   exact (complexEulerClass_associatedBundle_congr P L hL hV hpi).trans
-    (complexEulerClass_associatedBundle_pi_characterLine P χ hpi)
+    (complexEulerClass_associatedBundle_pi_line P (L := fun _ ↦ ℂ) (act := act) χ
+      (fun _ ↦ finrank_self ℂ) (fun j ↦ (χ j).distribMulActionComplex_smul) hpi)
 
 end Basis
 
