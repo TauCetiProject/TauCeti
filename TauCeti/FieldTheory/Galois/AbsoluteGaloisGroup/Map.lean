@@ -60,6 +60,8 @@ which statements about absolute Galois groups transport between isomorphic field
 ## Main results
 
 * `TauCeti.absoluteGaloisGroupMap_commutes`: `τ (absoluteGaloisGroupMap τ g x) = g (τ x)`.
+* `AlgHom.apply_restrictNormalHom_eq_absoluteGaloisGroupMap`: along compatible embeddings of normal
+  extensions `E/K` and `M/L`, the image of `g ∈ G_L` in `G_K` acts on `E` as `g` acts on `M`.
 * `IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap`: if `τ` maps `E` into `F`,
   automorphisms fixing `F` pull back to automorphisms fixing `E`.
 * `TauCeti.absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff`:
@@ -167,6 +169,22 @@ theorem _root_.IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap
 theorem absoluteGaloisGroupMap_eq_iff {g : AbsoluteGaloisGroup L} {h : AbsoluteGaloisGroup K} :
     absoluteGaloisGroupMap τ g = h ↔ ∀ x, g (τ x) = τ (h x) :=
   τ.restrictNormalHom_eq_iff
+
+/-- Let `M/L` and `E/K` be normal with a compatible embedding `E → M`, and let `τ : Kˢ → Lˢ` extend,
+along `ι : E → Kˢ`, an embedding `ι' : M → Lˢ`. Then the image of `g ∈ G_L` in `G_K` acts on `ι(E)`
+as the restriction to `E` of the automorphism of `M` that `g` induces along `ι'`. -/
+theorem _root_.AlgHom.apply_restrictNormalHom_eq_absoluteGaloisGroupMap {E M : Type*} [Field E]
+    [Algebra K E] [Normal K E] [Field M] [Algebra L M] [Normal L M] [Algebra K M]
+    [IsScalarTower K L M] [Algebra E M] [IsScalarTower K E M] (ι : E →ₐ[K] SeparableClosure K)
+    {ι' : M →ₐ[L] SeparableClosure L} {τ : SeparableClosure K →ₐ[K] SeparableClosure L}
+    (hτ : ∀ x : E, τ (ι x) = ι' (algebraMap E M x)) (g : AbsoluteGaloisGroup L) (x : E) :
+    ι ((AlgEquiv.restrictNormalHom E).comp (AlgEquiv.restrictScalarsHom K)
+      (ι'.restrictNormalHom g) x) = absoluteGaloisGroupMap τ g (ι x) := by
+  refine τ.injective ?_
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, absoluteGaloisGroupMap_commutes, hτ, hτ,
+    ← AlgHom.restrictNormalHom_commutes]
+  exact congrArg ι' (AlgEquiv.restrictNormal_commutes
+    ((ι'.restrictNormalHom g).restrictScalars K) E x)
 
 /-- The restriction of an embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ` over `K` to the separable closures: an element
 of `Kᵃˡᵍ` separable over `K` has image separable over `K`, hence over `L`. -/

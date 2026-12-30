@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.FundamentalClass
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.ConcentratedIdele
-import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
@@ -27,9 +26,7 @@ H²(Gal(L_w/K_v), L_wˣ) → H²(Gal(L_w/K_v), C_L) ← H²(Gal(L/K), C_L)
 
 The left one is induced by the map sending a unit of `L_w` to the class of the idele with that
 component at `w` and `1` elsewhere, and the right one is restriction. This file proves that the
-fundamental classes of `L_w/K_v` and of `L/K` have the same image. It also proves that
-`H¹(Γ, C_L) = 0` for every group `Γ` that acts on `C_L` through an injective homomorphism to
-`Gal(L/K)`, such as `Gal(L_w/K_v)`.
+fundamental classes of `L_w/K_v` and of `L/K` have the same image.
 
 For the proof, let `M` be the layer of the global class formation whose top field is `L` and whose
 Galois group is the decomposition group of `w`. The restriction of the fundamental class of `L/K` is
@@ -42,8 +39,6 @@ class of `M` as well.
 
 All in the namespace `TauCeti.ClassFieldTheory`:
 
-* `subsingleton_groupCohomology_one_ideleClassGroup_of_injective`: `H¹(Γ, C_L) = 0` for a group `Γ`
-  acting through an injective homomorphism to `Gal(L/K)`.
 * `map_unitsFundamentalClass_eq_map_ideleClassFundamentalClass`: the local and the global
   fundamental class agree in `H²(Gal(L_w/K_v), C_L)`.
 
@@ -403,19 +398,6 @@ private theorem exists_layerRestriction {Γ : Type*} [Group Γ] {q : Γ →* (L 
     refine AlgEquiv.ext fun x ↦ ι.injective ((hσ x).trans ?_)
     refine (AlgHom.restrictNormalHom_commutes ι g x).symm.trans ?_
     exact (congrArg (fun σ : L ≃ₐ[K] L ↦ ι (σ x)) (layerGalEquiv_mk ι ⟨g, hg⟩)).symm
-
-/-- **Hilbert 90 for the idele classes over a subgroup of the Galois group**: `H¹(Γ, C_L) = 0` for a
-group `Γ` that acts on `C_L` through an injective homomorphism `q : Γ → Gal(L/K)`. -/
-theorem subsingleton_groupCohomology_one_ideleClassGroup_of_injective {Γ : Type} [Group Γ]
-    [MulDistribMulAction Γ (IdeleClassGroup (𝓞 L) L)] {q : Γ →* (L ≃ₐ[K] L)}
-    (hq : Function.Injective q) (hact : ∀ (γ : Γ) (c : IdeleClassGroup (𝓞 L) L), γ • c = q γ • c) :
-    Subsingleton
-      (groupCohomology (Rep.ofMulDistribMulAction Γ (IdeleClassGroup (𝓞 L) L)) 1) := by
-  let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  obtain ⟨M, -, p, hpb, -, hM, hp, -⟩ := exists_layerRestriction hq ι
-  have := (globalClassFormation K).subsingleton_h1 M
-  exact (groupCohomology.map_bijective hpb
-    (ideleClassLevelHom_bijective M ι hM q hact p hp) 1).injective.subsingleton
 
 variable (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
   [MulDistribMulAction Gal(w.adicCompletion L/v.adicCompletion K) (IdeleClassGroup (𝓞 L) L)]

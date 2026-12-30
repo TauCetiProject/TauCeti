@@ -216,12 +216,9 @@ theorem brBaseChange_relBrInfl (y : groupCohomology (Rep.ofMulDistribMulAction G
   -- Restricting `g ∈ G_F` to `M` and then to `L` is restricting its image in `G_K` to `L`.
   have hres (g : AbsoluteGaloisGroup F) : σ.restrictNormalHom (absoluteGaloisGroupMap τ g) =
       (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)
-        (σ'.restrictNormalHom g) := by
-    refine σ.restrictNormalHom_eq_iff.2 fun x ↦ τ.injective ?_
-    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, absoluteGaloisGroupMap_commutes, hτ, hτ,
-      ← AlgHom.restrictNormalHom_commutes]
-    congr 1
-    exact (AlgEquiv.restrictNormal_commutes ((σ'.restrictNormalHom g).restrictScalars K) L x).symm
+        (σ'.restrictNormalHom g) :=
+    σ.restrictNormalHom_eq_iff.2 fun x ↦
+      (σ.apply_restrictNormalHom_eq_absoluteGaloisGroupMap hτ g x).symm
   induction y using groupCohomology.H2_induction_on with
   | h c =>
   rw [groupCohomology.H2π_comp_map_apply, relBrInfl_H2π, relBrInfl_H2π, brBaseChange_apply K F τ,

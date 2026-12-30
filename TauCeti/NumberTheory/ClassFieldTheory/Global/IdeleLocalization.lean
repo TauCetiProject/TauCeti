@@ -14,7 +14,6 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.InfiniteAde
 import Mathlib.RingTheory.DedekindDomain.Different
 import TauCeti.Data.DFinsupp.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Unramified
-import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel

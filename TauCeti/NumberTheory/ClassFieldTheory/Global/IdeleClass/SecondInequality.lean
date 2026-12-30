@@ -11,6 +11,8 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.NumberTheory.ClassFieldTheory.ClassField
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.CoprimeNorm
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.PrimeDegree
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
+import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 
 /-!
 # The second fundamental inequality
@@ -59,7 +61,9 @@ The steps are the following.
 * `TauCeti.ClassFieldTheory.subsingleton_h1_globalFormation`: `H¹` of every layer of the
   idele-class formation vanishes.
 * `TauCeti.ClassFieldTheory.subsingleton_groupCohomology_one_ideleClassRep`: `H¹(Gal(L/K), C_L)`
-  vanishes for every finite Galois extension `L/K` of number fields.
+  vanishes for every finite Galois extension `L/K` of number fields, and
+  `TauCeti.ClassFieldTheory.subsingleton_groupCohomology_one_ideleClassGroup_of_injective`: so does
+  `H¹(Γ, C_L)` for every group `Γ` that acts through an injective homomorphism to `Aut(L/K)`.
 * `TauCeti.ClassFieldTheory.natCard_H2_globalFormation_dvd_degree`: the second fundamental
   inequality for every layer of the idele-class formation.
 
@@ -74,7 +78,8 @@ public section
 
 noncomputable section
 
-open IntermediateField NumberField
+open IntermediateField NumberField TauCeti.GlobalNumberFields
+open scoped AdeleGaloisAction
 
 namespace TauCeti.ClassFieldTheory
 
@@ -153,6 +158,36 @@ theorem subsingleton_groupCohomology_one_ideleClassRep (L : Type) [Field L] [Num
     Subsingleton (groupCohomology (ideleClassRep K L) 1) :=
   (subsingleton_groupCohomology_ideleClassRep_iff_subsingleton_H 1).2
     (subsingleton_h1_globalFormation _)
+
+/-- **`H¹` of the idele classes for a subgroup of the automorphism group.** `H¹(Γ, C_L) = 0` for
+every group `Γ` that acts on the idele classes of a number field `L` through an injective
+homomorphism `q : Γ → Aut(L/K)`: the extension `L` of the fixed field of `q(Γ)` is Galois with group
+`Γ`. -/
+theorem subsingleton_groupCohomology_one_ideleClassGroup_of_injective {L : Type} [Field L]
+    [NumberField L] [Algebra K L] {Γ : Type} [Group Γ]
+    [MulDistribMulAction Γ (IdeleClassGroup (𝓞 L) L)] {q : Γ →* (L ≃ₐ[K] L)}
+    (hq : Function.Injective q) (hact : ∀ (γ : Γ) (c : IdeleClassGroup (𝓞 L) L), γ • c = q γ • c) :
+    Subsingleton (groupCohomology (Rep.ofMulDistribMulAction Γ (IdeleClassGroup (𝓞 L) L)) 1) := by
+  let F := fixedField q.range
+  -- `Aut(L/F)` acts on the idele classes of `L` as `Aut(L/K)` does: by transport of adeles.
+  obtain ⟨e, he⟩ : ∃ e : Γ ≃* (L ≃ₐ[F] L), ∀ γ (c : IdeleClassGroup (𝓞 L) L), γ • c = e γ • c := by
+    refine ⟨(MonoidHom.ofInjective hq).trans (subgroupEquivAlgEquiv q.range), fun γ c ↦ ?_⟩
+    let σ : L ≃ₐ[F] L := subgroupEquivAlgEquiv q.range (MonoidHom.ofInjective hq γ)
+    have hσ : (q γ).toRingEquiv = σ.toRingEquiv := RingEquiv.ext fun x ↦
+      (congrFun (coe_subgroupEquivAlgEquiv_apply _ (MonoidHom.ofInjective hq γ)) x).symm
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
+    refine (hact γ _).trans (congrArg (QuotientGroup.mk' _) ?_)
+    have h := idele_smul_eq_unitsMap_adeleEquiv (q γ) a
+    rw [hσ] at h
+    exact h.trans (idele_smul_eq_unitsMap_adeleEquiv σ a).symm
+  have := subsingleton_groupCohomology_one_ideleClassRep F L
+  let φ := Rep.resOfMulDistribMulActionHom (M := IdeleClassGroup (𝓞 L) L) e.toMonoidHom he
+  have hφ : Function.Bijective φ.hom := by
+    rw [show ⇑φ.hom = id from funext
+      (Rep.resOfMulDistribMulActionHom_hom_apply (M := IdeleClassGroup (𝓞 L) L) _ he)]
+    exact Function.bijective_id
+  exact (groupCohomology.map_bijective (f := e.toMonoidHom) e.bijective hφ
+    1).surjective.subsingleton
 
 /-- **The second fundamental inequality for the global idele-class formation.** For every finite
 normal layer `V ◁ U` of `G_K`, the order of `H²(U/V, C_L)` divides `[U : V]`. -/
