@@ -1,0 +1,316 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.TorusEmbedding
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
+import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.Group.Equiv.Pow
+
+/-!
+# The centre of a split group in terms of its root datum
+
+Let `G = Spec H` be a connected affine group of finite type over a field `k` with a split maximal
+torus `T`, and let a root model identify the character lattice and the roots of `T` with those of a
+root datum with character lattice `X` and root lattice `ℤΦ`. If `T` contains the centre `Z` of `G`,
+then `Z` is the diagonalizable group with character group `X ⧸ ℤΦ`. So its points over a `k`-algebra
+`A` are the homomorphisms `X ⧸ ℤΦ → Aˣ`, the centre is finite exactly when `X ⧸ ℤΦ` is finite, and
+it is a torus exactly when `X ⧸ ℤΦ` is torsion-free. Here `Z` is the scheme-theoretic centre, which
+need not be reduced.
+
+The hypothesis `T.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H` says that `T` contains the
+centre. For a reductive group over a field of characteristic zero it holds by
+`TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`, and so for the torus of a pinning, by
+`TauCeti.Pinning.definingIdeal_torus_le_centerDefiningIdeal`.
+
+If `G` is the dual group of a reductive group, then `X` is the cocharacter lattice and `ℤΦ` the
+coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental group.
+
+## Main definitions
+
+* `TauCeti.SplitMaximalTorus.RootModel.centerCoordinateMap`: the map `H → k[X ⧸ ℤΦ]` that restricts
+  functions on `G` to the intersection of the kernels of the roots.
+* `TauCeti.SplitMaximalTorus.RootModel.centerCoordinateBialgEquiv`: the coordinate ring of the
+  centre is the group algebra of `X ⧸ ℤΦ`.
+* `TauCeti.SplitMaximalTorus.RootModel.centerPointsMulEquiv`: the central `A`-points of `G` are the
+  homomorphisms `X ⧸ ℤΦ → Aˣ`.
+* `TauCeti.SplitMaximalTorus.RootModel.centerMulEquiv`: if `G(k)` is Zariski dense, the centre of
+  the abstract group `G(k)` is the group of homomorphisms `X ⧸ ℤΦ → kˣ`.
+
+## Main results
+
+* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff`: a point of the torus is
+  central exactly when all roots take the value `1` at it.
+* `TauCeti.SplitMaximalTorus.RootModel.kerOfSurjective_centerCoordinateMap`: the centre is the
+  intersection of the kernels of the roots.
+* `TauCeti.SplitMaximalTorus.RootModel.moduleFinite_centerCoordinate_iff`: the centre is finite
+  exactly when `X ⧸ ℤΦ` is.
+* `TauCeti.SplitMaximalTorus.RootModel.torus_center_iff`: the centre is a torus exactly when
+  `X ⧸ ℤΦ` is torsion-free.
+* `TauCeti.Pinning.definingIdeal_torus_le_centerDefiningIdeal`: in characteristic zero the torus of
+  a pinning contains the centre.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), Chapter 21.
+* T. A. Springer, *Reductive groups*, in *Automorphic forms, representations and L-functions*
+  (1979), 2.15.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory WithConv
+
+namespace TauCeti.SplitMaximalTorus.RootModel
+
+universe u
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
+  {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
+  (M : T.RootModel B b)
+
+/-- The restriction of characters of the maximal torus to the centre, as the projection of the
+character lattice onto its quotient by the root lattice. -/
+def centerCharacter : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →*
+    Multiplicative (X ⧸ P.rootSpan ℤ) :=
+  ((P.rootSpan ℤ).mkQ ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative
+
+/-- The character of the torus with coordinates `x` restricts to its class modulo the root lattice.
+-/
+@[simp]
+theorem centerCharacter_ofAdd (x : ULift.{u} (Fin r) →₀ ℤ) :
+    M.centerCharacter (.ofAdd x) = .ofAdd (Submodule.Quotient.mk (M.characterEquiv.symm x)) :=
+  (rfl)
+
+/-- Every character of the intersection of the kernels of the roots extends to the torus. -/
+theorem centerCharacter_surjective : Function.Surjective M.centerCharacter := fun y ↦ by
+  obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ y.toAdd
+  exact ⟨.ofAdd (M.characterEquiv x), by simp [hx]⟩
+
+/-- The characters which are trivial on the intersection of the kernels of the roots are generated
+by the nontrivial weights of the torus on the Lie algebra. -/
+theorem ker_centerCharacter : M.centerCharacter.ker =
+    Subgroup.closure (Derivation.nontrivialAdjointWeights T.coordinateMap.hom) := by
+  rw [← M.range_root_eq]
+  refine le_antisymm (fun x hx ↦ ?_) ((Subgroup.closure_le _).mpr ?_)
+  · have h (y : X) (hy : y ∈ P.rootSpan ℤ) : Multiplicative.ofAdd (M.characterEquiv y) ∈
+        Subgroup.closure (Set.range fun i ↦ .ofAdd (M.characterEquiv (P.root i))) := by
+      induction hy using Submodule.span_induction with
+      | mem y hy => obtain ⟨i, rfl⟩ := hy; exact Subgroup.subset_closure ⟨i, rfl⟩
+      | zero => simp
+      | add y z _ _ hy hz => simpa using mul_mem hy hz
+      | smul n y _ hy => simpa only [map_zsmul, ofAdd_zsmul] using zpow_mem hy n
+    have hx' : Submodule.Quotient.mk (M.characterEquiv.symm x.toAdd) = 0 :=
+      ofAdd_eq_one.mp ((M.centerCharacter_ofAdd x.toAdd).symm.trans hx)
+    simpa using h _ ((Submodule.Quotient.mk_eq_zero _).mp hx')
+  · rintro _ ⟨i, rfl⟩
+    rw [SetLike.mem_coe, MonoidHom.mem_ker, centerCharacter_ofAdd, LinearEquiv.symm_apply_apply,
+      ofAdd_eq_one, Submodule.Quotient.mk_eq_zero]
+    exact Submodule.subset_span (Set.mem_range_self i)
+
+/-- **The central points of the torus.** In a connected group, a point of the split maximal torus
+over a `k`-algebra is central exactly when every root takes the value `1` at it. -/
+theorem isCentralPoint_torusPoints_iff [ConnectedSpace (PrimeSpectrum H)] {A : Type*} [CommRing A]
+    [Algebra k A] (t : Multiplicative X →* Aˣ) :
+    HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i, t (.ofAdd (P.root i)) = 1 := by
+  have ht : M.torusPoints t =
+      BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t) := by
+    ext f
+    simp
+  rw [ht, BialgHom.isCentralPoint_mapDomain_iff, ← M.range_root_eq, Set.forall_mem_range]
+  refine forall_congr' fun i ↦ ?_
+  rw [← DiagonalizableGroup.pointsMulEquiv_apply, M.pointsMulEquiv_torusPointsMulEquiv,
+    LinearEquiv.symm_apply_apply]
+
+/-- The restriction of functions on the group to the intersection of the kernels of the roots, the
+diagonalizable subgroup of the torus with character group `X ⧸ ℤΦ`. If the torus contains the
+centre of the group, this subgroup is the centre: see `kerOfSurjective_centerCoordinateMap`. -/
+def centerCoordinateMap : H →ₐc[k] MonoidAlgebra k (Multiplicative (X ⧸ P.rootSpan ℤ)) :=
+  (MonoidAlgebra.mapDomainBialgHom k M.centerCharacter).comp T.coordinateMap.hom
+
+/-- The definition of `centerCoordinateMap`: restrict to the torus, then to the intersection of the
+kernels of the roots. -/
+theorem centerCoordinateMap_def : M.centerCoordinateMap =
+    (MonoidAlgebra.mapDomainBialgHom k M.centerCharacter).comp T.coordinateMap.hom :=
+  (rfl)
+
+/-- The intersection of the kernels of the roots is a closed subgroup. -/
+theorem centerCoordinateMap_surjective : Function.Surjective M.centerCoordinateMap := by
+  rw [centerCoordinateMap, BialgHom.coe_comp]
+  exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k
+    M.centerCharacter_surjective).comp T.surjective
+
+/-- A homomorphism `χ : X ⧸ ℤΦ → Aˣ`, as an `A`-point of the intersection of the kernels of the
+roots, is the point of the torus given by `χ` on the classes of characters. -/
+theorem mapDomain_centerCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
+    (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) :
+    BialgHom.mapDomain M.centerCoordinateMap (DiagonalizableGroup.pointsMulEquiv.symm χ) =
+      M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) := by
+  rw [centerCoordinateMap, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  have h : BialgHom.mapDomain (A := A) (MonoidAlgebra.mapDomainBialgHom k M.centerCharacter)
+      (DiagonalizableGroup.pointsMulEquiv.symm χ) = M.torusPointsMulEquiv
+        (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) := by
+    refine DiagonalizableGroup.pointsMulEquiv.injective (MonoidHom.ext fun x ↦ ?_)
+    have hx := M.pointsMulEquiv_torusPointsMulEquiv
+      (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) x.toAdd
+    rw [ofAdd_toAdd] at hx
+    rw [hx, BialgHom.mapDomain_apply, ← DiagonalizableGroup.pointsMap_apply,
+      DiagonalizableGroup.pointsMulEquiv_pointsMap, MulEquiv.apply_symm_apply,
+      MonoidHom.comp_apply, ← ofAdd_toAdd x, centerCharacter_ofAdd]
+    -- Both sides are the value of `χ` at the class of the character `x`.
+    rfl
+  rw [h]
+  ext f
+  rw [M.torusPoints_apply, BialgHom.mapDomain_apply_apply]
+
+variable [ConnectedSpace (PrimeSpectrum H)]
+  (hZ : T.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H)
+include M hZ
+
+/-- **The centre is the intersection of the kernels of the roots**, if the split maximal torus
+contains the centre. This is an equality of closed subgroup schemes. -/
+theorem kerOfSurjective_centerCoordinateMap :
+    HopfIdeal.kerOfSurjective M.centerCoordinateMap M.centerCoordinateMap_surjective =
+      CommHopfAlgCat.centerDefiningIdeal H :=
+  BialgHom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal T.surjective
+    (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) M.centerCharacter_surjective
+    M.ker_centerCharacter _
+
+/-- **The centre is diagonalizable with character group `X ⧸ ℤΦ`**, if the split maximal torus
+contains the centre: the coordinate ring of the scheme-theoretic centre is the group algebra of
+`X ⧸ ℤΦ`. -/
+def centerCoordinateBialgEquiv : (H ⧸ (CommHopfAlgCat.centerDefiningIdeal H).toIdeal) ≃ₐc[k]
+    MonoidAlgebra k (Multiplicative (X ⧸ P.rootSpan ℤ)) :=
+  have hker : RingHom.ker M.centerCoordinateMap.toAlgHom.toRingHom =
+      (CommHopfAlgCat.centerDefiningIdeal H).toIdeal :=
+    (HopfIdeal.kerOfSurjective_toIdeal _ M.centerCoordinateMap_surjective).symm.trans
+      (congrArg HopfIdeal.toIdeal (M.kerOfSurjective_centerCoordinateMap hZ))
+  .ofBijective (Bialgebra.Quotient.liftBialgHom _ M.centerCoordinateMap hker.ge)
+    ⟨Bialgebra.Quotient.liftBialgHom_injective _ _ _ hker.le, fun y ↦ by
+      obtain ⟨f, hf⟩ := M.centerCoordinateMap_surjective y
+      exact ⟨Ideal.Quotient.mk _ f, (Bialgebra.Quotient.liftBialgHom_mk _ _ _ f).trans hf⟩⟩
+
+/-- The identification of the coordinate ring of the centre sends the restriction of a function to
+its image under `centerCoordinateMap`. -/
+@[simp]
+theorem centerCoordinateBialgEquiv_mk (f : H) :
+    M.centerCoordinateBialgEquiv hZ (Ideal.Quotient.mk _ f) = M.centerCoordinateMap f :=
+  Bialgebra.Quotient.liftBialgHom_mk _ _ _ f
+
+/-- **The centre is finite exactly when the root lattice has finite index in the character
+lattice**, if the split maximal torus contains the centre. -/
+theorem moduleFinite_centerCoordinate_iff :
+    Module.Finite k (CommHopfAlgCat.centerCoordinateHopfAlgebra H) ↔
+      Finite (X ⧸ P.rootSpan ℤ) := by
+  let e := (M.centerCoordinateBialgEquiv hZ).toAlgEquiv.toLinearEquiv.trans
+    (MonoidAlgebra.coeffLinearEquiv k)
+  refine (e.toLinearMap.finite_iff_of_bijective e.bijective).trans ?_
+  simp [Module.finite_finsupp_self_iff, not_subsingleton k, Multiplicative.toAdd.finite_iff]
+
+/-- **The centre is a torus exactly when `X ⧸ ℤΦ` is torsion-free**, if the split maximal torus
+contains the centre. -/
+theorem torus_center_iff :
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
+      (CommHopfAlgCat.centerDefiningIdeal H)) ↔ IsAddTorsionFree (X ⧸ P.rootSpan ℤ) := by
+  -- A copy of the character group of the centre in the universe of `k`.
+  let N := M.centerCharacter.ker
+  let G := FGCommGrpCat.of ((Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) ⧸ N)
+  let q : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* G := QuotientGroup.mk' N
+  let f : H ⟶ _root_.CommHopfAlgCat.of k (MonoidAlgebra k G) :=
+    _root_.CommHopfAlgCat.ofHom
+      ((MonoidAlgebra.mapDomainBialgHom k q).comp T.coordinateMap.hom)
+  have hf : Function.Surjective f.hom := by
+    rw [_root_.CommHopfAlgCat.hom_ofHom, BialgHom.coe_comp]
+    exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k
+      (QuotientGroup.mk'_surjective N)).comp T.surjective
+  have hI := BialgHom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal T.surjective
+    (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) (QuotientGroup.mk'_surjective N)
+    ((QuotientGroup.ker_mk' N).trans M.ker_centerCharacter) hf
+  let i : FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
+      (CommHopfAlgCat.centerDefiningIdeal H) ≅ DiagonalizableGroup.coordinateRing k G :=
+    ObjectProperty.isoMk _ (CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq f hf hI)
+  rw [(torusCommHopfAlgProperty k).prop_iff_of_iso i,
+    torus_iff_isMulTorsionFree_of_baseChange_iso_coordinateRing G
+      (DiagonalizableGroup.baseChangeCoordinateRingIso k (AlgebraicClosure k) G).symm,
+    (QuotientGroup.quotientKerEquivOfSurjective _
+      M.centerCharacter_surjective).isMulTorsionFree_iff]
+  exact ⟨fun h ↦ ⟨h.eq_of_pow_eq_pow_of_commute⟩, fun _ ↦ inferInstance⟩
+
+/-- **The points of the centre.** If the split maximal torus contains the centre, the central
+`A`-points of the group are the homomorphisms `X ⧸ ℤΦ → Aˣ`. The point attached to `χ` is computed
+in the torus by `coe_centerPointsMulEquiv_apply`, and the isomorphism is natural in `A` by
+`mapValue_centerPointsMulEquiv`. -/
+def centerPointsMulEquiv (A : Type*) [CommRing A] [Algebra k A] :
+    (Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) ≃* HopfAlgebra.center k H A :=
+  DiagonalizableGroup.pointsMulEquiv.symm.trans <|
+    (MonoidHom.ofInjective
+      (BialgHom.mapDomain_injective_of_surjective _ M.centerCoordinateMap_surjective)).trans <|
+      MulEquiv.subgroupCongr <|
+        BialgHom.range_mapDomain_mapDomainBialgHom_comp_eq_center T.surjective
+          (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) M.centerCharacter_surjective
+          M.ker_centerCharacter A
+
+/-- The central point attached to `χ : X ⧸ ℤΦ → Aˣ` is the point of the torus given by `χ` on the
+classes of characters. -/
+@[simp]
+theorem coe_centerPointsMulEquiv_apply {A : Type*} [CommRing A] [Algebra k A]
+    (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) :
+    (M.centerPointsMulEquiv hZ A χ : WithConv (H →ₐ[k] A)) =
+      M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) := by
+  rw [← M.mapDomain_centerCoordinateMap]
+  -- The equivalence is the corestriction of `BialgHom.mapDomain M.centerCoordinateMap`.
+  rfl
+
+/-- The parametrization of the central points is natural in the `k`-algebra. -/
+theorem mapValue_centerPointsMulEquiv {A A' : Type*} [CommRing A] [Algebra k A] [CommRing A']
+    [Algebra k A'] (f : A →ₐ[k] A') (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) :
+    f.mapValue (M.centerPointsMulEquiv hZ A χ : WithConv (H →ₐ[k] A)) =
+      M.centerPointsMulEquiv hZ A' ((Units.map f.toMonoidHom).comp χ) := by
+  rw [coe_centerPointsMulEquiv_apply, coe_centerPointsMulEquiv_apply, M.mapValue_torusPoints,
+    MonoidHom.comp_assoc]
+
+/-- **The centre of the group of rational points.** If the split maximal torus contains the centre
+and the rational points are Zariski dense, then the centre of the abstract group `G(k)` is the group
+of homomorphisms `X ⧸ ℤΦ → kˣ`. The density holds for reduced groups over an algebraically closed
+field, by `TauCeti.HopfIdeal.vanishingIdeal_top`. -/
+def centerMulEquiv (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥) :
+    Subgroup.center (WithConv (H →ₐ[k] k)) ≃* (Multiplicative (X ⧸ P.rootSpan ℤ) →* kˣ) :=
+  (MulEquiv.subgroupCongr <| Subgroup.ext fun _ ↦
+    (HopfAlgebra.isCentralPoint_iff_mem_center_of_vanishingIdeal_top_eq_bot hk).symm.trans
+      HopfAlgebra.mem_center.symm).trans (M.centerPointsMulEquiv hZ k).symm
+
+/-- The central rational point attached to `χ : X ⧸ ℤΦ → kˣ` is the point of the torus given by `χ`
+on the classes of characters. -/
+@[simp]
+theorem coe_centerMulEquiv_symm_apply
+    (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
+    (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* kˣ) :
+    ((M.centerMulEquiv hZ hk).symm χ : WithConv (H →ₐ[k] k)) =
+      M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) :=
+  M.coe_centerPointsMulEquiv_apply hZ χ
+
+end TauCeti.SplitMaximalTorus.RootModel
+
+namespace TauCeti.Pinning
+
+/-- **The torus of a pinning contains the centre**, over a field of characteristic zero. Hopf ideals
+reverse inclusions of closed subgroups. -/
+theorem definingIdeal_torus_le_centerDefiningIdeal {k : Type*} [Field k]
+    [CharZero k] {H : _root_.CommHopfAlgCat k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
+    (p : Pinning k H r) : p.torus.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H :=
+  p.torus.definingIdeal_le_of_isCentral p.reductive.reductiveCommHopfAlgProperty
+    (CommHopfAlgCat.isCentral_centerDefiningIdeal H)
+
+end TauCeti.Pinning

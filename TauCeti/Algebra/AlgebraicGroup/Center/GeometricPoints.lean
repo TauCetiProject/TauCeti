@@ -82,17 +82,11 @@ theorem range_mapDomain_mkQuotient_centerDefiningIdeal [IsAlgClosed k]
     (H : _root_.CommHopfAlgCat.{v} k) [Algebra.FiniteType k H] [IsReduced H] :
     (BialgHom.mapDomain (A := k) (mkQuotient H (centerDefiningIdeal H)).hom).range =
       Subgroup.center (WithConv (H →ₐ[k] k)) := by
-  refine SetLike.coe_injective ?_
-  rw [MonoidHom.coe_range, range_mapDomain_mkQuotient]
-  refine subset_antisymm (fun g hg ↦ Subgroup.mem_center_iff.2 fun h ↦ ?_) fun g hg ↦ ?_
-  · exact ((isCentralPoint_of_mem_quotientPointsSubgroup H _ (isCentral_centerDefiningIdeal H) _
-      hg).commute h).eq.symm
-  · have : IsReduced (k ⊗[k] H) :=
-      isReduced_of_injective (Algebra.TensorProduct.lid k H) (AlgEquiv.injective _)
-    refine (mem_quotientPointsSubgroup_iff H _ (CommAlgCat.of k k) g).2 fun x hx ↦ ?_
-    refine (AlgHom.isNilpotent_map_of_mem_centerDefiningIdeal_of_forall_mem_center (K := k)
-      g.ofConv (fun p ↦ ?_) hx).eq_zero
-    rwa [Subsingleton.elim p (AlgHom.id k k), AlgHom.id_comp]
+  ext g
+  rw [← SetLike.mem_coe, MonoidHom.coe_range, range_mapDomain_mkQuotient, SetLike.mem_coe,
+    ← HopfAlgebra.isCentralPoint_iff_mem_center_of_vanishingIdeal_top_eq_bot
+      HopfIdeal.vanishingIdeal_top]
+  exact mem_centerPointsSubgroup_iff H (CommAlgCat.of k k) g
 
 /-- **The points of the center are the center of the points.** Over an algebraically closed field,
 the group of points of the center of an affine group of finite type with reduced coordinate algebra
