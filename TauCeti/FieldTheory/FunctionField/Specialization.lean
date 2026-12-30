@@ -44,7 +44,7 @@ an algebra map `A → k((t))`. This file produces branches with prescribed limit
 ## Main results
 
 * `TauCeti.transcendental_iff_exists_algHom_order_neg`: transcendence and poles.
-* `TauCeti.IsFunctionField.exists_algHom_laurentSeries_of_ker_lt_ker`: branches of a curve centred
+* `TauCeti.IsFunctionField.exists_algHom_laurentSeries_of_ker_le_ker`: branches of a curve centred
   at a given point.
 * `TauCeti.ker_le_ker_iff_exists_algHom_laurentSeries`: curve selection.
 * `TauCeti.exists_algHom_laurentSeries_of_forall_mem_span`: curve selection for the closed subset
@@ -99,25 +99,36 @@ theorem transcendental_iff_exists_algHom_order_neg {a : A} :
   rw [Place.laurentCoeff_apply] at hc
   exact (HahnSeries.order_le_of_coeff_ne_zero hc).trans_lt hP
 
-/-- Let `F / k` be a function field of one variable, `g : S → F` a `k`-algebra map and `r` a
-rational point of `S` in the closure of the image of the generic point of `F` but distinct from it.
-Then the expansion at some place of `F` centred at `r` sends every element of `S` to a power series
-with constant term its value at `r`. -/
-theorem IsFunctionField.exists_algHom_laurentSeries_of_ker_lt_ker {F S : Type*} [Field F]
+/-- Let `F` be a function field of one variable over an algebraically closed field `k`, `g : S → F`
+a `k`-algebra map and `r` a rational point of `Spec S` in the closure of the image of `Spec F`. Then
+some `k`-algebra map `ψ : F → k((t))` sends `g s`, for every `s ∈ S`, to a power series with
+constant term the value of `s` at `r`. -/
+theorem IsFunctionField.exists_algHom_laurentSeries_of_ker_le_ker {F S : Type*} [Field F]
     [Algebra k F] (hF : IsFunctionField k F) [CommRing S] [Algebra k S] (g : S →ₐ[k] F)
-    (r : S →ₐ[k] k) (hgr : RingHom.ker (g : S →+* F) < RingHom.ker (r : S →+* k)) :
+    (r : S →ₐ[k] k) (hgr : RingHom.ker (g : S →+* F) ≤ RingHom.ker (r : S →+* k)) :
     ∃ ψ : F →ₐ[k] LaurentSeries k, ∀ s, 0 ≤ (ψ (g s)).order ∧ (ψ (g s)).coeff 0 = r s := by
-  -- The ideal of `r` generates a proper nonzero ideal of the image of `S`.
+  -- The ideal of `r` generates a proper ideal of the image of `S`.
   let R := (g : S →+* F).range
   let g' : S →+* R := (g : S →+* F).rangeRestrict
   let m := RingHom.ker (r : S →+* k)
   have hker : RingHom.ker g' = RingHom.ker (g : S →+* F) := RingHom.ker_rangeRestrict _
   have : m.IsPrime := RingHom.ker_isPrime _
-  obtain ⟨P, hP, hPr⟩ := Place.exists_forall_mem_integers_and_valuation_lt_one hF
-    (R := R) (fun c ↦ ⟨algebraMap k S c, g.commutes c⟩) (I := m.map g')
-    (Ideal.map_isPrime_of_surjective (RingHom.rangeRestrict_surjective _)
-      (hker.trans_le hgr.le)).ne_top
-    (fun h ↦ hgr.not_ge (((Ideal.map_eq_bot_iff_le_ker _).mp h).trans_eq hker))
+  obtain ⟨P, hP, hPr⟩ : ∃ P : Place k F, (∀ x : R, (x : F) ∈ P.integers) ∧
+      ∀ a ∈ m.map g', P.valuation (a : F) < 1 := by
+    by_cases h : m.map g' = ⊥
+    · -- The image of `S` consists of constants, so every place is centred at `r`.
+      obtain ⟨P⟩ := Place.nonempty hF
+      refine ⟨P, ?_, fun a ha ↦ ?_⟩
+      · rintro ⟨-, s, rfl⟩
+        have hs : s - algebraMap k S (r s) ∈ RingHom.ker (g : S →+* F) :=
+          ((Ideal.map_eq_bot_iff_le_ker _).mp h).trans_eq hker (by simp [m, RingHom.mem_ker])
+        have hgs : g s = algebraMap k F (r s) := by simpa [sub_eq_zero] using hs
+        simp [hgs]
+      · simp [Ideal.mem_bot.mp (h ▸ ha)]
+    · exact Place.exists_forall_mem_integers_and_valuation_lt_one hF
+        (R := R) (fun c ↦ ⟨algebraMap k S c, g.commutes c⟩) (I := m.map g')
+        (Ideal.map_isPrime_of_surjective (RingHom.rangeRestrict_surjective _)
+          (hker.trans_le hgr)).ne_top h
   obtain ⟨t, -, ht⟩ := P.exists_ne_zero_ord_eq 1
   have hdeg := P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF
   refine ⟨P.laurentSeriesExpansion hdeg ht, fun s ↦ ⟨?_, ?_⟩⟩
@@ -167,8 +178,9 @@ private theorem exists_algHom_laurentSeries_of_ker_le_ker {S : Type*} [CommRing 
       ringKrullDim_nonneg_of_nontrivial.lt_of_ne' hdim0
   -- The branch is the expansion, at a place centred at `r`, of a lift of the curve to `A`.
   obtain ⟨L, _, _, hL, q, hq⟩ :=
-    IsFunctionField.exists_ker_comp_eq_of_mem_range_comap (p := ⟨p, hp⟩) hF (hlift ⟨p, hp⟩ hfp' hap)
-  obtain ⟨ψ, hψ⟩ := hL.exists_algHom_laurentSeries_of_ker_lt_ker (q.comp f) r (hq.trans_lt hlt)
+    IsFunctionField.exists_ker_comp_eq_of_mem_range_comap (p := ⟨p, hp⟩) hF
+      (.of_finitePresentation hfp) (hlift ⟨p, hp⟩ hfp' hap)
+  obtain ⟨ψ, hψ⟩ := hL.exists_algHom_laurentSeries_of_ker_le_ker (q.comp f) r (hq.trans_le hpr)
   exact ⟨ψ.comp q, hψ⟩
 
 /-- **Curve selection.** Let `f : S → A` be a map of finite type algebras over an algebraically

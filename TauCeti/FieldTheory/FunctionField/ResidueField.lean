@@ -74,17 +74,18 @@ theorem exists_algHom_of_nontrivial_tensorProduct {F : Type u} [Field F] [Algebr
   exact ⟨L, inferInstance, inferInstance, hF.finite_extension, IsScalarTower.toAlgHom k F L,
     q.restrictScalars k, fun s ↦ (q.commutes s).trans (IsScalarTower.algebraMap_apply S F L s)⟩
 
-/-- Let `f : S → A` be an algebra map and `p` a point of `Spec S` in the image of `Spec A` whose
-residue field is a function field of one variable over `k`. Then some point of `Spec A` with values
-in a function field of one variable over `k` lies over `p`. -/
-theorem exists_ker_comp_eq_of_mem_range_comap [Algebra.FiniteType k A] {S : Type w} [CommRing S]
-    [Algebra k S] {p : PrimeSpectrum S} (hF : IsFunctionField k p.asIdeal.ResidueField)
-    {f : S →ₐ[k] A} (hp : p ∈ Set.range (PrimeSpectrum.comap (f : S →+* A))) :
+/-- Let `f : S → A` be a map of `k`-algebras making `A` a finite type `S`-algebra, and let `p` be a
+point of `Spec S` in the image of `Spec A` whose residue field is a function field of one variable
+over `k`. Then some point of `Spec A` with values in a function field of one variable over `k` lies
+over `p`. -/
+theorem exists_ker_comp_eq_of_mem_range_comap {S : Type w} [CommRing S] [Algebra k S]
+    {p : PrimeSpectrum S} (hF : IsFunctionField k p.asIdeal.ResidueField) {f : S →ₐ[k] A}
+    (hf : f.FiniteType) (hp : p ∈ Set.range (PrimeSpectrum.comap (f : S →+* A))) :
     ∃ (L : Type (max v w)) (_ : Field L) (_ : Algebra k L), IsFunctionField k L ∧
       ∃ q : A →ₐ[k] L, RingHom.ker ((q.comp f : S →ₐ[k] L) : S →+* L) = p.asIdeal := by
   let : Algebra S A := (f : S →+* A).toAlgebra
   have : IsScalarTower k S A := IsScalarTower.of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  have : Algebra.FiniteType S A := Algebra.FiniteType.of_restrictScalars_finiteType k S A
+  have : Algebra.FiniteType S A := hf
   have : Nontrivial (p.asIdeal.ResidueField ⊗[S] A) :=
     (PrimeSpectrum.nontrivial_iff_mem_rangeComap p).mpr hp
   obtain ⟨L, _, _, hL, i, q, hq⟩ := hF.exists_algHom_of_nontrivial_tensorProduct (A := A) S

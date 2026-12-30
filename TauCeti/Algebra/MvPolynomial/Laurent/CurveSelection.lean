@@ -14,9 +14,10 @@ import TauCeti.FieldTheory.FunctionField.Specialization
 /-!
 # Curve selection for families of Laurent systems
 
-Let `F = (F_j)` be a system of Laurent polynomials in the variables `K` whose coefficients are
-polynomials over an algebraically closed field `k` in finitely many parameters `σ`, and let
-`W ⊆ k^σ` be the set of parameters at which the specialized system has a common zero on the torus.
+Let `F = (F_j)` be a system of Laurent polynomials in finitely many variables `K` whose
+coefficients are polynomials over an algebraically closed field `k` in finitely many parameters `σ`,
+and let `W ⊆ k^σ` be the set of parameters at which the specialized system has a common zero on the
+torus.
 The set `W` need not be closed: as the parameter approaches a point `c` of its Zariski closure, the
 common zeros may escape to infinity.
 
@@ -70,11 +71,11 @@ private theorem mem_vanishingIdeal_of_single_mem_span {g : MvPolynomial σ k}
     Ideal.span_le.mpr (Set.range_subset_iff.mpr hx)
   simpa [e] using RingHom.mem_ker.mp (he hg)
 
-/-- **Curve selection.** Let `F` be a system of Laurent polynomials whose coefficients are
-polynomials in parameters `σ` over an algebraically closed field `k`. If `c` lies in the Zariski
-closure of the set of parameters at which the specialized system has a common zero on the torus,
-then some branch kills every `F j` and sends every coefficient `g` to a power series with constant
-term `g(c)`. -/
+/-- **Curve selection.** Let `F` be a system of Laurent polynomials in finitely many variables `K`
+whose coefficients are polynomials in finitely many parameters `σ` over an algebraically closed
+field `k`. If `c` lies in the Zariski closure of the set of parameters at which the specialized
+system has a common zero on the torus, then some branch kills every `F j` and sends every
+coefficient `g` to a power series with constant term `g(c)`. -/
 theorem exists_branch_of_mem_zeroLocus_vanishingIdeal
     (hc : c ∈ MvPolynomial.zeroLocus k (MvPolynomial.vanishingIdeal k
       {c' : σ → k | ∃ x : K → kˣ, ∀ j,
@@ -88,12 +89,13 @@ theorem exists_branch_of_mem_zeroLocus_vanishingIdeal
   exact exists_algHom_laurentSeries_of_forall_mem_span (F := F) f (MvPolynomial.aeval c)
     fun g hg ↦ MvPolynomial.mem_zeroLocus_iff.mp hc g (mem_vanishingIdeal_of_single_mem_span hg)
 
-/-- **Zeros escaping to infinity.** Let `F` be a system of Laurent polynomials whose coefficients
-are polynomials in parameters `σ` over an algebraically closed field, and let `c` lie in the
-Zariski closure of the set of parameters at which the specialized system has a common zero on the
-torus. Suppose that for every weight, no exponent of any `F j` has smaller weight than all the
-exponents of its specialization at `c`. Then for some weight `ν`, possibly zero, the initial forms
-of the specialized system at `c` have a common zero on the torus. -/
+/-- **Zeros escaping to infinity.** Let `F` be a system of Laurent polynomials in finitely many
+variables `K` whose coefficients are polynomials in finitely many parameters `σ` over an
+algebraically closed field, and let `c` lie in the Zariski closure of the set of parameters at which
+the specialized system has a common zero on the torus. Suppose that for every weight, no exponent of
+any `F j` has smaller weight than all the exponents of its specialization at `c`. Then for some
+weight `ν`, possibly zero, the initial forms of the specialized system at `c` have a common zero on
+the torus. -/
 theorem exists_aeval_initialForm_eq_zero_of_mem_zeroLocus_vanishingIdeal
     (hc : c ∈ MvPolynomial.zeroLocus k (MvPolynomial.vanishingIdeal k
       {c' : σ → k | ∃ x : K → kˣ, ∀ j,

@@ -173,15 +173,16 @@ theorem exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero [IsDomain B]
     exact IsLocalization.Away.algebraMap_isUnit t
   exact ⟨q.comp ι, (comp_assoc q ι f).trans hq, (hunit.map q).ne_zero⟩
 
-/-- Let `φ : A →ₐ[k] B` be of finite presentation over an algebraically closed field `k`, with `B`
-a domain. If every rational point in the image of `Spec B ⟶ Spec A` lies in `S`, then `S` contains
-basic open points of the kernel of `φ`, which cuts out the closure of the image. -/
+/-- Let `φ : A →ₐ[k] B` be of finite presentation over an algebraically closed field `k`, with
+prime kernel, for instance with `B` a domain. If every rational point in the image of
+`Spec B ⟶ Spec A` lies in `S`, then `S` contains basic open points of the kernel of `φ`, which cuts
+out the closure of the image. -/
 theorem containsBasicOpenPoints_ker {k : Type u} {A : Type v} {B : Type w} [Field k]
-    [IsAlgClosed k] [CommRing A] [Algebra k A] [CommRing B] [IsDomain B] [Algebra k B]
-    (φ : A →ₐ[k] B) (hφ : φ.FinitePresentation) {S : Set (WithConv (A →ₐ[k] k))}
+    [IsAlgClosed k] [CommRing A] [Algebra k A] [CommRing B] [Algebra k B] (φ : A →ₐ[k] B)
+    [(RingHom.ker (φ : A →+* B)).IsPrime] (hφ : φ.FinitePresentation)
+    {S : Set (WithConv (A →ₐ[k] k))}
     (hS : ∀ b : B →ₐ[k] k, toConv (b.comp φ) ∈ S) :
     S.ContainsBasicOpenPoints (RingHom.ker (φ : A →+* B)) := by
-  have := RingHom.ker_isPrime (φ : A →+* B)
   obtain ⟨a, ha, h⟩ := φ.exists_notMem_ker_forall_exists_comp_eq hφ
   refine ⟨a, ha, fun z hz hza ↦ ?_⟩
   obtain ⟨b, hb⟩ := h z.ofConv hz hza
