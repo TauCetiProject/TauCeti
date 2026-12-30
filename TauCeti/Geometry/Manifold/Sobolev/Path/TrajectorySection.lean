@@ -158,8 +158,8 @@ theorem trajectorySection_eq_zero_iff
   obtain ⟨hs, ha, hb⟩ := hs a le_rfl b le_rfl
   have hξ := (h.sobolevChart hp).map_source hβ
   have hξ' := h.mem_sobolevChart_target.1 hξ
-  have hβξ : ⇑β = fun s ↦ (Θ (s, toZeroAtInfty hp (h.sobolevChart hp β) s)).2 := funext fun s ↦ by
-    rw [← h.sobolevChart_symm_apply hξ, (h.sobolevChart hp).left_inv hβ]
+  have hβξ : ⇑β = fun s ↦ (Θ (s, toZeroAtInfty hp (h.sobolevChart hp β) s)).2 :=
+    funext fun s ↦ (h.snd_apply_sobolevChart hβ s).symm
   rw [trajectorySection_def, lineTrajectorySection_eq_zero_iff hp hs Θ.open_source
     (h.contDiffOn_pathTubeField hX) ha hb hξ', hβξ]
   exact forall_congr' fun s ↦ (h.hasMFDerivAt_snd_apply_iff (.of_forall hξ')).symm
