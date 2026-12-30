@@ -17,6 +17,7 @@ import TauCeti.Probability.Kernel.Finite
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 import TauCeti.Probability.Process.Predictable.Field
+import TauCeti.Probability.Process.TimeIntegral
 
 /-!
 # Compensated sums of predictable integrands against a Poisson random measure
@@ -51,7 +52,7 @@ indistinguishable from a martingale in general. The file
 `TauCeti.Examples.Probability.PointProcess.CompensatedSum` has a compensated sum which is not
 adapted.
 
-For an integrand that does not depend on the sample point and the history of `N`, the martingale
+If the integrand does not depend on the sample point and `ℱ` is the history of `N`, the martingale
 property holds without completeness of `ℱ`, see
 `TauCeti.Probability.IsPoissonRandomMeasure.martingale_setIntegral_sub_setIntegral`.
 
@@ -117,8 +118,16 @@ theorem lintegral_eNorm_setIntegral_sub_setIntegral_le [SigmaFinite ν]
   -- The compensation formula holds on the measurable hull `K'` of `K`.
   let K' := toMeasurable (nnvolume.prod ν) K
   have hK' : MeasurableSet K' := measurableSet_toMeasurable _ _
+  -- The restriction of `‖h‖` to `K'` is predictable: it is the indicator of the preimage of `K'`.
+  have hSK (p : (ℝ≥0 × Ω) × E) :
+      ((fun p : (ℝ≥0 × Ω) × E ↦ (p.1.1, p.2)) ⁻¹' K').indicator
+          (fun p ↦ ‖h p.1.1 p.1.2 p.2‖ₑ) p =
+        K'.indicator (fun q ↦ ‖h q.1 p.1.2 q.2‖ₑ) (p.1.1, p.2) := by
+    classical simp only [indicator_apply, mem_preimage]
+  have hind := hh.indicator (hKp hK')
+  simp only [funext hSK] at hind
   have hNK := hN.lintegral_lintegral_eq_of_measurable_predictable
-    (H := fun s ω z ↦ K'.indicator (fun p ↦ ‖h p.1 ω p.2‖ₑ) (s, z)) (hh.indicator (hKp hK'))
+    (H := fun s ω z ↦ K'.indicator (fun p ↦ ‖h p.1 ω p.2‖ₑ) (s, z)) hind
   simp only [Prod.mk.eta, lintegral_indicator hK'] at hNK
   rw [Measure.restrict_toMeasurable_of_sfinite] at hNK
   calc _ ≤ ∫⁻ ω, (∫⁻ p in K', ‖h p.1 ω p.2‖ₑ ∂N ω +
@@ -210,7 +219,7 @@ theorem aestronglyAdapted_setIntegral_Ioc_prod [SigmaFinite ν]
     · simpa only [κ, Kernel.piecewise_apply, Kernel.coe_mk, hω, ite_true] using hω n
     · simp [κ, Kernel.piecewise_apply, hω]
   refine aestronglyAdapted_def.2 ⟨fun t ω ↦ ∫ p in Ioc 0 t ×ˢ univ, h p.1 ω p.2 ∂κ t ω, fun t ↦
-    ℱ.stronglyMeasurable_setIntegral_kernel_progressive hh (measurableSet_Ioc.prod .univ)
+    ℱ.stronglyMeasurable_setIntegral_kernel_of_progressive hh (measurableSet_Ioc.prod .univ)
       (prod_mono_left Ioc_subset_Iic_self), ?_⟩
   filter_upwards [ae_all_iff.2 hN.isPoissonRandomMeasure.ae_ne_top_spanningSets] with ω hω t
   have hωR : ω ∈ R t := fun n ↦ ne_top_of_le_ne_top (hω n) (Measure.restrict_apply_le _ _)
@@ -237,7 +246,7 @@ theorem exists_martingale_indist_setIntegral_sub_setIntegral [SigmaFinite ν]
   have hh' := hh.mono (MeasurableSpace.prod_mono ℱ.predictable_le_progressive le_rfl)
   have hdrift : StronglyAdapted ℱ
       fun (t : ℝ≥0) ω ↦ ∫ p in Ioc 0 t ×ˢ univ, h p.1 ω p.2 ∂nnvolume.prod ν := fun t ↦ by
-    simpa only [Kernel.const_apply] using ℱ.stronglyMeasurable_setIntegral_kernel_progressive
+    simpa only [Kernel.const_apply] using ℱ.stronglyMeasurable_setIntegral_kernel_of_progressive
       (κ := @Kernel.const _ _ (ℱ t) _ (nnvolume.prod ν)) hh' (measurableSet_Ioc.prod .univ)
       (prod_mono_left Ioc_subset_Iic_self)
   obtain ⟨M, hM, hMeq⟩ := aestronglyAdapted_def.1
