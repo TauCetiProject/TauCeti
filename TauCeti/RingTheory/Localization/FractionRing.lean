@@ -23,6 +23,8 @@ from a commutative ring to a field extends to the fraction field exactly when it
 
 ## Main results
 
+* `TauCeti.IsFractionRing.mk'_eq_iff_cross_mul`: in a fraction ring `K` of a commutative ring `R`,
+  two fractions `a / b` and `c / d` are equal exactly when `a * d = c * b`.
 * `TauCeti.IsFractionRing.iff_injective_and_closure_range`: a field is the fraction field of
   a ring exactly when the algebra map is injective and its image generates the field.
 * `TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing`: for commutative rings and
@@ -58,6 +60,13 @@ The file also records how a ring isomorphism acts on fraction rings of quotients
 public section
 
 namespace TauCeti.IsFractionRing
+
+/-- In a fraction ring `K` of a commutative ring `R`, two fractions `a / b` and `c / d` are equal
+if and only if `a * d = c * b`. -/
+theorem mk'_eq_iff_cross_mul {R : Type*} (K : Type*) [CommRing R] [CommRing K] [Algebra R K]
+    [IsFractionRing R K] {a c : R} {b d : nonZeroDivisors R} :
+    IsLocalization.mk' K a b = IsLocalization.mk' K c d ↔ a * d = c * b := by
+  rw [IsLocalization.mk'_eq_iff_eq', (IsFractionRing.injective R K).eq_iff]
 
 /-- A field is the fraction field of a commutative ring exactly when the algebra map is
 injective and its image generates the field. -/
