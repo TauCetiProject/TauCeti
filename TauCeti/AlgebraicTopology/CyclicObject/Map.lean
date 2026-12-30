@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.MixedComplex.Functor.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.MixedCone
+import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Additive functors and the mixed complex of a cyclic object
@@ -48,12 +49,12 @@ lemma map_cyclicOperator_asHom (n : ℕ) : ((X.map F).toPrecyclic.cyclicOperator
 @[simp]
 lemma map_cyclicNorm_asHom (n : ℕ) : ((X.map F).toPrecyclic.cyclicNorm n).asHom =
     F.map (X.toPrecyclic.cyclicNorm n).asHom := by
-  have h (i : ℕ) : ((X.map F).toPrecyclic.cyclicOperator n ^ i).asHom =
-      F.map (X.toPrecyclic.cyclicOperator n ^ i).asHom := by
-    induction i with
-    | zero => simp
-    | succ i ih => simp [pow_succ, ih]
-  simp [PrecyclicObject.cyclicNorm_def, h, F.map_sum]
+  have h : (X.map F).toPrecyclic.cyclicOperator n =
+      F.mapEndRingHom _ (X.toPrecyclic.cyclicOperator n) := by
+    ext
+    rw [map_cyclicOperator_asHom, Functor.mapEndRingHom_apply_asHom]
+  simp only [PrecyclicObject.cyclicNorm_def, h, ← map_pow, ← map_sum,
+    Functor.mapEndRingHom_apply_asHom]
 
 /-- An additive functor sends the Hochschild complex of `X` to that of `X.map F`. It is Mathlib's
 comparison of alternating face map complexes. -/
@@ -117,6 +118,7 @@ lemma mapMixedComplexIso_hom_hom : (X.mapMixedComplexIso F).hom.hom =
 
 /-- In natural degrees, the inverse of `mapMixedComplexIso` is the identity of the terms of
 `X.map F`, up to the identifications `HomologicalComplex.extendXIso`. -/
+@[simp]
 lemma mapMixedComplexIso_inv_hom_f (n : ℕ) : (X.mapMixedComplexIso F).inv.hom.f n =
     ((X.map F).toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫
       F.map (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv := by

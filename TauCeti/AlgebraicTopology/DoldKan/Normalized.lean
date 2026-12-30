@@ -99,24 +99,19 @@ noncomputable def normalizedMooreComplexHomEquiv (X : SimplicialObject A)
     ((normalizedMooreComplex A).obj X ⟶ L) ≃
       {f : (alternatingFaceMapComplex A).obj X ⟶ L //
         ∀ n, DegeneraciesVanish (X := X) (f.f n)} where
-  toFun φ := ⟨PInftyToNormalizedMooreComplex X ≫ φ, fun n ↦ by
-    have := (degeneraciesVanishPInfty_f X n).comp ((PInftyToNormalizedMooreComplex X ≫ φ).f n)
-    rwa [← HomologicalComplex.comp_f,
-      (Category.assoc _ _ _).symm.trans (PInfty_comp_PInftyToNormalizedMooreComplex X =≫ φ)]
-      at this⟩
+  toFun φ := ⟨PInftyToNormalizedMooreComplex X ≫ φ, fun n ↦
+    -- The projection of `normalizedMooreComplexRetract` is `PInftyToNormalizedMooreComplex` by
+    -- definition (`normalizedMooreComplexRetract_r`).
+    (degeneraciesVanish_normalizedMooreComplexRetract_r_f X n).comp (φ.f n)⟩
   invFun f := inclusionOfMooreComplexMap X ≫ f.val
   -- Mathlib states these identities with `N[X]`, which is not reducibly the source of `φ`, so
   -- they are composed as terms rather than rewritten.
   left_inv φ :=
     (Category.assoc _ _ _).symm.trans
       (((splitMonoInclusionOfMooreComplexMap X).id =≫ φ).trans (Category.id_comp φ))
-  right_inv f := Subtype.ext <| (Category.assoc _ _ _).symm.trans <|
-    (PInftyToNormalizedMooreComplex_comp_inclusionOfMooreComplexMap X =≫ f.val).trans <| by
-      ext n
-      have h := PInfty_f_add_QInfty_f (X := X) n =≫ f.val.f n
-      rw [Preadditive.add_comp, (degeneraciesVanish_iff_QInfty_f_comp _).1 (f.property n), add_zero,
-        Category.id_comp] at h
-      exact h
+  -- The two maps are those of `normalizedMooreComplexRetract` by definition.
+  right_inv f := Subtype.ext <| HomologicalComplex.hom_ext _ _ fun n ↦
+    (normalizedMooreComplexRetract_r_f_i_f_comp_eq_self_iff _).2 (f.property n)
 
 /-- A chain map out of the normalized Moore complex corresponds to its composite with the
 projection `PInftyToNormalizedMooreComplex X`. -/

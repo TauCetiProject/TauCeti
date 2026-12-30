@@ -142,8 +142,7 @@ lemma cyclicOperator_extraDegeneracy_mem_degenerateChains (x : X.toSimplicial _�
       X.toSimplicial.degenerateChains (n + 1) := by
   have h : (X.extraDegeneracy n ≫ (X.toPrecyclic.cyclicOperator (n + 1)).asHom) x =
       (-1 : ℤ) ^ (n + 1) • X.toSimplicial.σ 0 ((X.t n).asHom x) := by
-    rw [PrecyclicObject.cyclicOperator_asHom, Preadditive.comp_zsmul, toPrecyclic_t,
-      X.extraDegeneracy_comp_t]
+    rw [X.extraDegeneracy_comp_cyclicOperator_asHom]
     simp only [ModuleCat.hom_zsmul, LinearMap.smul_apply, ModuleCat.comp_apply]
   rw [← ModuleCat.comp_apply, h]
   exact zsmul_mem (X.toSimplicial.σ_mem_degenerateChains _ _) _

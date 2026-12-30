@@ -34,8 +34,8 @@ instance a single object in degree `0`, or in a negative degree, which a mixed c
   map is a quasi-isomorphism.
 * `TauCeti.MixedComplex.ofComplex`: a chain complex with `B = 0`, functorially.
 * `TauCeti.MixedComplex.ofRetract`: the mixed complex on a retract `K` of the `b`-complex of `M`
-  such that `B` descends along the projection `M ⟶ K`, as for a quotient by a contractible
-  subcomplex stable under `B`.
+  such that `B` descends along the projection `M ⟶ K`, as for the quotient of the mixed complex of a
+  cyclic object by the degenerate chains.
 
 ## References
 

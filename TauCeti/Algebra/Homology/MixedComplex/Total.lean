@@ -236,6 +236,7 @@ lemma totalSingleIso_hom_hom : M.totalSingleIso.hom.hom = M.complex.singleRowTot
 
 /-- The chain map underlying the inverse of `totalSingleIso` is the isomorphism from a complex to
 the total complex of that complex in row zero. -/
+@[simp]
 lemma totalSingleIso_inv_hom : M.totalSingleIso.inv.hom = M.complex.singleRowTotalIso.inv := (rfl)
 
 /-- On the only nonzero summand, `totalSingleIso` evaluates the stalk at zero. -/
