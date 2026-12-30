@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Malliavin.Contraction
 public import TauCeti.Probability.Malliavin.MultipleIntegral
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Trace
 
 /-!
@@ -44,17 +43,13 @@ both kernels on `T^r × T^r`, through the concatenation of tuples
 
 ## Main results
 
-* `TauCeti.compMeasurePreserving_append_swap_of_mem_symmetricKernels`: a symmetric kernel does not
-  change when the first `m` and the last `k` of its variables are exchanged.
-* `TauCeti.coeFn_compMeasurePreserving_append_kernelTensorPow`: the tensor power `h^{⊗(m+k)}`, read
-  on `T^m × T^k`, is the product of `h^{⊗m}` and `h^{⊗k}`.
 * `TauCeti.compMeasurePreserving_contraction_of_mem_symmetricKernels`: for symmetric `g`, the
   contraction is the composed kernel of `(s, u) ↦ f(s, u)` and `(u, t) ↦ g(u, t)`.
 * `TauCeti.inner_contraction_contraction`: `⟪f₁ ⊗ᵣ g₁, f₂ ⊗ᵣ g₂⟫ = ⟪f₁ ⊗_{p−r} f₂, g₁ ⊗_{q−r} g₂⟫`
   for symmetric kernels, and `TauCeti.norm_contraction_sq_eq_inner`, the case of the norm.
 * `TauCeti.norm_contraction_sq_le`: the contraction inequality.
-* `TauCeti.symContraction_mem_symmetricKernels`, `TauCeti.norm_symContraction_le`: `sym(f ⊗ᵣ g)` is
-  symmetric, and `‖sym(f ⊗ᵣ g)‖ ≤ ‖f ⊗ᵣ g‖`.
+* `MeasureTheory.Lp.symContraction_mem_symmetricKernels`, `MeasureTheory.Lp.norm_symContraction_le`:
+  `sym(f ⊗ᵣ g)` is symmetric, and `‖sym(f ⊗ᵣ g)‖ ≤ ‖f ⊗ᵣ g‖`.
 * `TauCeti.symContraction_eq_contraction_iff`: `sym(f ⊗ᵣ g) = f ⊗ᵣ g` exactly when `f ⊗ᵣ g` is
   symmetric.
 * `TauCeti.norm_symContractionL_le`: the bundled symmetrized contraction has operator norm at
@@ -77,55 +72,9 @@ namespace TauCeti
 
 variable {T : Type*} [MeasurableSpace T] {μ : Measure T}
 
-/-! ### Exchanging blocks of variables of a symmetric kernel -/
-
 section SigmaFinite
 
 variable [SigmaFinite μ]
-
-/-- A tensor power `h^{⊗N}`, read on `T^m × T^k` for `N = m + k`, is the product of `h^{⊗m}` and
-`h^{⊗k}`. -/
-theorem coeFn_compMeasurePreserving_append_kernelTensorPow (h : Lp ℝ 2 μ) {m k N : ℕ}
-    (hN : N = m + k) :
-    Lp.compMeasurePreserving _ (measurePreserving_append_kernelMeasure μ hN)
-        (kernelTensorPow μ h N) =ᵐ[(kernelMeasure μ m).prod (kernelMeasure μ k)]
-      fun z ↦ (∏ i, h (z.1 i)) * ∏ j, h (z.2 j) := by
-  have e := measurePreserving_append_kernelMeasure μ hN
-  filter_upwards [Lp.coeFn_compMeasurePreserving (kernelTensorPow μ h N) e,
-    e.quasiMeasurePreserving.ae_eq_comp (coeFn_kernelTensorPow μ h N)] with z h₁ h₂
-  rw [h₁, h₂]
-  subst hN
-  simp [Fin.prod_univ_add]
-
-/-- **Exchange of blocks.** For a symmetric kernel `f` of order `N = m + k`, `f(s, u) = f(u, s)`
-for almost all `u ∈ T^k` and `s ∈ T^m`. -/
-theorem compMeasurePreserving_append_swap_of_mem_symmetricKernels {m k N : ℕ} (hN : N = m + k)
-    {f : Lp ℝ 2 (kernelMeasure μ N)} (hf : f ∈ symmetricKernels μ N) :
-    Lp.compMeasurePreserving _
-        ((measurePreserving_append_kernelMeasure μ hN).comp Measure.measurePreserving_swap) f =
-      Lp.compMeasurePreserving _
-        (measurePreserving_append_kernelMeasure μ (hN.trans (add_comm m k))) f := by
-  have e := measurePreserving_append_kernelMeasure μ hN
-  have hs := Measure.measurePreserving_swap (μ := kernelMeasure μ k) (ν := kernelMeasure μ m)
-  have hN' : N = k + m := hN.trans (add_comm m k)
-  have e' := measurePreserving_append_kernelMeasure μ hN'
-  have htensor (h : Lp ℝ 2 μ) : Lp.compMeasurePreserving _ (e.comp hs) (kernelTensorPow μ h N) =
-      Lp.compMeasurePreserving _ e' (kernelTensorPow μ h N) := by
-    refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_compMeasurePreserving (kernelTensorPow μ h N) (e.comp hs),
-      hs.quasiMeasurePreserving.ae_eq_comp
-        (Lp.coeFn_compMeasurePreserving (kernelTensorPow μ h N) e),
-      hs.quasiMeasurePreserving.ae_eq_comp
-        (coeFn_compMeasurePreserving_append_kernelTensorPow h hN),
-      coeFn_compMeasurePreserving_append_kernelTensorPow h hN'] with z h₁ h₂ h₃ h₄
-    rw [h₁, h₄, mul_comm]
-    exact h₂.symm.trans h₃
-  -- The kernels with the asserted property form a closed subspace.
-  have hmem := symmetricKernels_le (ContinuousLinearMap.isClosed_eqLocus
-    (Lp.compMeasurePreservingₗᵢ ℝ _ (e.comp hs)).toContinuousLinearMap
-    (Lp.compMeasurePreservingₗᵢ ℝ _ e').toContinuousLinearMap)
-    (fun h ↦ by simpa [Lp.compMeasurePreservingₗᵢ_apply] using htensor h) hf
-  simpa [Lp.compMeasurePreservingₗᵢ_apply] using hmem
 
 /-! ### The contraction inequality -/
 
@@ -176,7 +125,7 @@ theorem inner_contraction_contraction {p q r : ℕ} (hr : r ≤ min p q)
   rw [compMeasurePreserving_contraction_of_mem_symmetricKernels hp' hp f₁ hf₂,
     compMeasurePreserving_contraction_of_mem_symmetricKernels hq hq' g₁ hg₂,
     ← adjointKernel_append_of_mem_symmetricKernels hp hf₁,
-    ← adjointKernel_append_of_mem_symmetricKernels hq hg₂, ← inner_compKernel_compKernel,
+    ← adjointKernel_append_of_mem_symmetricKernels hq hg₂, ← Lp.inner_compKernel_compKernel,
     ← compMeasurePreserving_contraction_of_mem_symmetricKernels hp hq f₁ hg₁,
     ← compMeasurePreserving_contraction_of_mem_symmetricKernels hp hq f₂ hg₂,
     Lp.inner_compMeasurePreserving, real_inner_comm]
@@ -219,18 +168,20 @@ section
 
 variable {p q r : ℕ} (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q))
 
-theorem symContraction_def :
+theorem _root_.MeasureTheory.Lp.symContraction_def :
     symContraction μ r f g =
       (symmetricKernels μ (p + q - 2 * r)).starProjection (contraction μ r f g) :=
   (rfl)
 
 /-- The symmetrized contraction is a symmetric kernel. -/
-theorem symContraction_mem_symmetricKernels :
+@[simp]
+theorem _root_.MeasureTheory.Lp.symContraction_mem_symmetricKernels :
     symContraction μ r f g ∈ symmetricKernels μ (p + q - 2 * r) :=
   Submodule.starProjection_apply_mem _ _
 
 /-- Symmetrization does not increase the norm: `‖sym(f ⊗ᵣ g)‖ ≤ ‖f ⊗ᵣ g‖`. -/
-theorem norm_symContraction_le : ‖symContraction μ r f g‖ ≤ ‖contraction μ r f g‖ :=
+theorem _root_.MeasureTheory.Lp.norm_symContraction_le :
+    ‖symContraction μ r f g‖ ≤ ‖contraction μ r f g‖ :=
   Submodule.norm_starProjection_apply_le _ _
 
 variable {f g} in
@@ -256,14 +207,14 @@ noncomputable def symContractionL [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min
 theorem symContractionL_apply [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
     (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
     symContractionL μ hr f g = symContraction μ r f g := by
-  simp [symContractionL, symContraction_def]
+  simp [symContractionL, Lp.symContraction_def]
 
 /-- The bundled symmetrized contraction has operator norm at most `1`. -/
 theorem norm_symContractionL_le [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q) :
     ‖symContractionL μ hr‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound₂ _ zero_le_one fun f g ↦ by
     rw [symContractionL_apply, one_mul]
-    exact (norm_symContraction_le f g).trans (norm_contraction_le hr f g)
+    exact (Lp.norm_symContraction_le f g).trans (norm_contraction_le hr f g)
 
 /-- The multiple integral does not see the symmetrization: `I(sym(f ⊗ᵣ g)) = I(f ⊗ᵣ g)`. -/
 theorem IsMultipleWienerIntegral.apply_symContraction {Ω : Type*} {mΩ : MeasurableSpace Ω}
@@ -272,6 +223,6 @@ theorem IsMultipleWienerIntegral.apply_symContraction {Ω : Type*} {mΩ : Measur
     (hI : IsMultipleWienerIntegral μ W P I) (r : ℕ) {p q : ℕ} (f : Lp ℝ 2 (kernelMeasure μ p))
     (g : Lp ℝ 2 (kernelMeasure μ q)) :
     I (p + q - 2 * r) (symContraction μ r f g) = I (p + q - 2 * r) (contraction μ r f g) := by
-  rw [symContraction_def, hI.apply_starProjection]
+  rw [Lp.symContraction_def, hI.apply_starProjection]
 
 end TauCeti

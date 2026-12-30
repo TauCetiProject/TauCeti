@@ -49,7 +49,7 @@ supplied by the user, whose diagonal values are almost everywhere the integrals
 * `TauCeti.trace_integralOperatorL2_comp_eq_integral_integral`: the same as an iterated integral.
 * `TauCeti.trace_integralOperatorL2_comp_eq_integral_diag`: the diagonal trace formula
   `Tr (T_{K₁} T_{K₂}) = ∫ K (x, x) dμ(x)`.
-* `TauCeti.inner_compKernel_compKernel`: the exchange formula
+* `MeasureTheory.Lp.inner_compKernel_compKernel`: the exchange formula
   `⟪K₁ ∘ L₁, K₂ ∘ L₂⟫ = ⟪K₂⋆ ∘ K₁, L₂ ∘ L₁⋆⟫` for composed kernels.
 
 ## References
@@ -131,7 +131,8 @@ theorem trace_integralOperatorL2_comp_eq_integral_diag (K₁ K₂ : Lp 𝕜 2 (�
 /-- **The exchange formula for composed kernels.** For `K₁ ∈ L²(μ ⊗ ν)`, `L₁ ∈ L²(ν ⊗ ρ)`,
 `K₂ ∈ L²(μ ⊗ σ)` and `L₂ ∈ L²(σ ⊗ ρ)`, the inner product `⟪K₁ ∘ L₁, K₂ ∘ L₂⟫` in `L²(μ ⊗ ρ)` is
 the inner product `⟪K₂⋆ ∘ K₁, L₂ ∘ L₁⋆⟫` in `L²(σ ⊗ ν)`. -/
-theorem inner_compKernel_compKernel {γ δ : Type*} {mγ : MeasurableSpace γ}
+theorem _root_.MeasureTheory.Lp.inner_compKernel_compKernel {γ δ : Type*}
+    {mγ : MeasurableSpace γ}
     {mδ : MeasurableSpace δ} {ρ : Measure γ} {σ : Measure δ} [SigmaFinite ρ] [SigmaFinite σ]
     (K₁ : Lp 𝕜 2 (μ.prod ν)) (L₁ : Lp 𝕜 2 (ν.prod ρ)) (K₂ : Lp 𝕜 2 (μ.prod σ))
     (L₂ : Lp 𝕜 2 (σ.prod ρ)) :
