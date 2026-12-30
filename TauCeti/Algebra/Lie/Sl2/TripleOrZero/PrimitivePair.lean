@@ -51,8 +51,8 @@ commutation with `e` and for the action on the spaces `U_m`.
   form with `B y x = ε * B x y`.
 * `LinearMap.BilinForm.lie_skewAdjointOfPrimitivePair`: elements commuting with `f` act as
   derivations.
-* `LinearMap.BilinForm.lie_skewAdjointOfPrimitivePair_eq_zero`: `T_n(u, v)` commutes with `f` if
-  `fⁿ⁺¹` kills `u` and `v`.
+* `LinearMap.BilinForm.lie_f_skewAdjointOfPrimitivePair_of_pow_succ_eq_zero`: `T_n(u, v)` commutes
+  with `f` if `fⁿ⁺¹` kills `u` and `v`.
 * `TauCeti.IsSl2TripleOrZero.lie_h_skewAdjointOfPrimitivePair`,
   `TauCeti.IsSl2TripleOrZero.lie_e_skewAdjointOfPrimitivePair` and
   `TauCeti.IsSl2TripleOrZero.lie_f_skewAdjointOfPrimitivePair`: `T_n(u, v)` commutes with the
@@ -118,7 +118,7 @@ theorem lie_skewAdjointOfPrimitivePair {x : skewAdjointLieSubalgebra B} (hx : �
     TauCeti.lie_pow_toEnd_of_lie_eq_zero hxf, smul_add, Finset.sum_add_distrib]
 
 /-- The operator `T_n(u, v)` commutes with `f` if `fⁿ⁺¹` kills `u` and `v`. -/
-theorem lie_skewAdjointOfPrimitivePair_eq_zero {u v : M}
+theorem lie_f_skewAdjointOfPrimitivePair_of_pow_succ_eq_zero {u v : M}
     (hu : (toEnd K (skewAdjointLieSubalgebra B) M f ^ (n + 1)) u = 0)
     (hv : (toEnd K (skewAdjointLieSubalgebra B) M f ^ (n + 1)) v = 0) :
     ⁅f, skewAdjointOfPrimitivePair hB f n u v⁆ = 0 := by
@@ -177,8 +177,8 @@ theorem lie_f_skewAdjointOfPrimitivePair (t : IsSl2TripleOrZero h e f)
     (hv : v ∈ LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
       (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K)) :
     ⁅f, skewAdjointOfPrimitivePair hB f n u v⁆ = 0 :=
-  lie_skewAdjointOfPrimitivePair_eq_zero hB f n (t.toEnd_f_pow_succ_apply_eq_zero hu)
-    (t.toEnd_f_pow_succ_apply_eq_zero hv)
+  lie_f_skewAdjointOfPrimitivePair_of_pow_succ_eq_zero hB f n
+    (t.toEnd_f_pow_succ_apply_eq_zero hu) (t.toEnd_f_pow_succ_apply_eq_zero hv)
 
 /-- For primitive `u` and `v` of weight `n`, the operator `T_n(u, v)` commutes with `e`. -/
 theorem lie_e_skewAdjointOfPrimitivePair (t : IsSl2TripleOrZero h e f)
