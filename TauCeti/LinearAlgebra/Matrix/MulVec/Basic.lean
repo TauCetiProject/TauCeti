@@ -18,6 +18,7 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Data.Matrix.Mul
@@ -75,6 +76,10 @@ does.
 A right null vector whose last coordinate is a unit lets the submatrix omitting the last column
 reproduce every product `A *ᵥ x`.
 
+Deleting an index `i₀` from a null vector `δ` of a square matrix `C` gives a vector that the
+principal submatrix on the other indices sends to minus the column at `i₀` scaled by `δ i₀`; when
+`δ` is a null vector on both sides, its norm for that submatrix is `C i₀ i₀ * δ i₀ ^ 2`.
+
 A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
 `LinearEquiv.finTwoArrow`. Over a commutative ring without zero divisors, a `2 × 2` matrix fixing
 two vectors whose determinant is nonzero is the identity.
@@ -130,6 +135,10 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   product with a vector whose entries are at least `1`.
 * `Matrix.mulVec_pos`: if row `i` of `A` is strictly positive, then `A` sends a nonzero
   nonnegative vector to one whose coordinate `i` is strictly positive.
+* `Matrix.submatrix_mulVec_comp_of_mulVec_eq_zero`: if `C *ᵥ δ = 0` and `f` is an injection onto
+  the indices other than `i₀`, then `C.submatrix f f *ᵥ (δ ∘ f) = -(C (f ·) i₀ * δ i₀)`.
+* `Matrix.comp_dotProduct_submatrix_mulVec_comp_of_mulVec_eq_zero`: if moreover `δ ᵥ* C = 0`, the
+  restriction `δ ∘ f` has norm `C i₀ i₀ * δ i₀ ^ 2` for that principal submatrix.
 * `Matrix.submatrix_id_castSucc_mulVec_eq_of_mulVec_eq_zero`: a right null vector with unit last
   coordinate lets the submatrix omitting the last column reproduce `A *ᵥ x`.
 * `Matrix.comp_smul_dotProduct_mulVec_smul`: `h(c v, c v) = σ c * c * h(v, v)`.
@@ -332,7 +341,40 @@ theorem of_sub_mulVec_add_sub (W : Matrix m n R) (b : m → R) (x : n → R) (i 
   simp only [Pi.add_apply, mulVec, of_apply, sub_dotProduct]
   abel
 
+/-- **The restriction of a null vector to the complement of one index**: if `C *ᵥ δ = 0`, then for
+an injection `f` onto the indices other than `i₀`, the principal submatrix of `C` along `f` sends
+the restriction `δ ∘ f` to minus the column of `C` at `i₀` scaled by `δ i₀`. This is row `f j` of
+`C *ᵥ δ = 0` with the term at `i₀` moved to the other side. -/
+theorem submatrix_mulVec_comp_of_mulVec_eq_zero {o : Type*} [Fintype o] {C : Matrix n n R}
+    {δ : n → R} (hδ : C *ᵥ δ = 0) {i₀ : n} {f : o → n} (hf : Function.Injective f)
+    (hrange : Set.range f = {i₀}ᶜ) :
+    C.submatrix f f *ᵥ (δ ∘ f) = fun j ↦ -(C (f j) i₀ * δ i₀) := by
+  classical
+  funext j
+  have h := congrFun hδ (f j)
+  rw [mulVec, dotProduct, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀), Pi.zero_apply] at h
+  simp only [mulVec, dotProduct, submatrix_apply, Function.comp_apply]
+  rw [hf.sum_comp_eq_sum_erase hrange (fun i ↦ C (f j) i * δ i)]
+  exact eq_neg_of_add_eq_zero_right h
+
 end NonUnitalNonAssocRing
+
+/-- **The norm of the restriction of a two-sided null vector to the complement of one index**: if
+`C *ᵥ δ = 0` and `δ ᵥ* C = 0`, then for an injection `f` onto the indices other than `i₀`, the
+restriction `δ ∘ f` has norm `C i₀ i₀ * δ i₀ ^ 2` for the principal submatrix of `C` along `f`. -/
+theorem comp_dotProduct_submatrix_mulVec_comp_of_mulVec_eq_zero {R o : Type*} [CommRing R]
+    [Fintype o] {C : Matrix n n R} {δ : n → R} (hδ : C *ᵥ δ = 0) (hδ' : δ ᵥ* C = 0) {i₀ : n}
+    {f : o → n} (hf : Function.Injective f) (hrange : Set.range f = {i₀}ᶜ) :
+    (δ ∘ f) ⬝ᵥ C.submatrix f f *ᵥ (δ ∘ f) = C i₀ i₀ * δ i₀ ^ 2 := by
+  classical
+  rw [submatrix_mulVec_comp_of_mulVec_eq_zero hδ hf hrange, dotProduct]
+  simp only [Function.comp_apply]
+  rw [hf.sum_comp_eq_sum_erase hrange (fun i ↦ δ i * -(C i i₀ * δ i₀))]
+  -- Entry `i₀` of `δ ᵥ* C = 0`, with the term at `i₀` split off.
+  have h := congrFun hδ' i₀
+  rw [vecMul, dotProduct, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀), Pi.zero_apply] at h
+  simp_rw [mul_neg, ← mul_assoc, Finset.sum_neg_distrib, ← Finset.sum_mul]
+  linear_combination (-δ i₀) * h
 
 /-- An eigenvector of a square matrix is an eigenvector of each of its powers, for the
 corresponding power of the eigenvalue. The eigenvalue may lie in any monoid `S` whose action
