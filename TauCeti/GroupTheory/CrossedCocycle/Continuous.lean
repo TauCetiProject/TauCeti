@@ -38,7 +38,7 @@ Let `c` be a continuous crossed cocycle on a nonarchimedean group, with coeffici
 small subgroups. If `c` is multiplicative on an open subgroup, for example because the action has
 open kernel, then `c` is locally constant
 (`TauCeti.CrossedCocycle.isLocallyConstant_of_isOpen_of_hasNoSmallSubgroups`; for restrictions to
-subgroups see `TauCeti.CrossedCocycle.isLocallyConstant_restrict_of_hasNoSmallSubgroups`). On a
+subgroups see `TauCeti.CrossedCocycle.isLocallyConstant_domRestrict_of_hasNoSmallSubgroups`). On a
 compact subgroup it then has finite image
 (`TauCeti.CrossedCocycle.finite_image_of_hasNoSmallSubgroups`). If the coefficients form a
 topological group, it is enough that the group acts through a finite quotient
@@ -188,12 +188,12 @@ theorem isLocallyConstant_of_isOpen_of_hasNoSmallSubgroups {Γ H : Type*} [Group
 /-- If a crossed cocycle with values in a group with no small subgroups is continuous on a
 nonarchimedean subgroup `P`, and the action has open kernel in `P`, then the crossed cocycle is
 locally constant on `P`. -/
-theorem isLocallyConstant_restrict_of_hasNoSmallSubgroups {Γ H : Type*} [Group Γ]
+theorem isLocallyConstant_domRestrict_of_hasNoSmallSubgroups {Γ H : Type*} [Group Γ]
     [TopologicalSpace Γ] [Group H] [TopologicalSpace H] {α : Γ →* MulAut H} {c : CrossedCocycle α}
     {P : Subgroup Γ} [NonarchimedeanGroup P] (hc : ContinuousOn c P)
     (hα : IsOpen (α.ker.subgroupOf P : Set P)) (hH : HasNoSmallSubgroups H) :
-    IsLocallyConstant fun p : P ↦ c p := by
-  have hcomap : ⇑(c.comap P.subtype) = fun p : P ↦ c p := funext fun p ↦ by simp
+    IsLocallyConstant ((P : Set Γ).domRestrict c) := by
+  have hcomap : ⇑(c.comap P.subtype) = (P : Set Γ).domRestrict c := funext fun p ↦ by simp
   rw [← hcomap]
   refine isLocallyConstant_of_isOpen_of_hasNoSmallSubgroups (hcomap ▸ hc.domRestrict) hH hα
     fun γ hγ δ _ ↦ ?_
@@ -209,8 +209,8 @@ theorem finite_image_of_hasNoSmallSubgroups {Γ H : Type*} [Group Γ] [Topologic
     (hα : IsOpen (α.ker.subgroupOf P : Set P)) (hH : HasNoSmallSubgroups H) :
     (c '' P).Finite := by
   have := isCompact_iff_compactSpace.mp hP
-  rw [Set.image_eq_range]
-  exact (isLocallyConstant_restrict_of_hasNoSmallSubgroups hc hα hH).range_finite
+  rw [← Set.range_domRestrict]
+  exact (isLocallyConstant_domRestrict_of_hasNoSmallSubgroups hc hα hH).range_finite
 
 /-- **Continuous crossed cocycles with values in a group with no small subgroups are locally
 constant.** Here `Γ` is a nonarchimedean group, for example a profinite group, that acts on `H`

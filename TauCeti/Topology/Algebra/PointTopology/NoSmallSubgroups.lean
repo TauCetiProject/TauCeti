@@ -14,13 +14,14 @@ import TauCeti.Algebra.Coalgebra.Convolution.Points
 /-!
 # Groups of points with no small subgroups
 
-Let `G = Spec H` be an affine group of finite type over a commutative ring `k`, and let `E` be a
-normed commutative `k`-algebra whose norm satisfies `‖n • x‖ = |n| * ‖x‖` for integers `n`, for
-example `ℝ`, `ℂ` or a commutative Banach algebra over one of them. This file proves that the
-topological group `G(E)` has no small subgroups. For example, it follows that a continuous
-homomorphism from a profinite group to `G(ℂ)` has finite image.
+Let `G = Spec H` be an affine group of finite type over a commutative ring `k`, or more generally
+let `H` be a finitely generated Hopf algebra, not necessarily commutative, over a commutative
+semiring `k`. Let `E` be a normed commutative `k`-algebra whose norm satisfies `‖n • x‖ = |n| * ‖x‖`
+for integers `n`, for example `ℝ`, `ℂ` or a commutative Banach algebra over one of them. This file
+proves that the topological group `G(E)` has no small subgroups. For example, it follows that a
+continuous homomorphism from a profinite group to `G(ℂ)` has finite image.
 
-No embedding of `G` into a general linear group is used, so there is no condition on `k`. Let
+No embedding of `G` into a general linear group is used, so `k` need not be a field. Let
 `a₁, …, aₙ` generate the `k`-algebra `H`, and let `V(g) ∈ Eⁿ` be the vector of the differences
 `aᵢ(g) - aᵢ(1)`. The formula for the comultiplication gives `V(g ^ 2) = 2 V(g) + o(V(g))` as `g`
 tends to `1`. So if all powers of `g` are close to `1`, then `V(g ^ 2 ^ n)` grows exponentially
@@ -45,8 +46,8 @@ open Asymptotics Filter Topology WithConv
 
 namespace TauCeti.PointTopology
 
-variable {k H E : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H] [NormedCommRing E]
-  [Algebra k E]
+variable {k H E : Type*} [CommSemiring k] [Semiring H] [HopfAlgebra k H]
+  [NormedCommRing E] [Algebra k E]
 
 /- Every coordinate is bounded near `1` by the coordinates in a finite set of generators, after the
 values at `1` are subtracted. -/

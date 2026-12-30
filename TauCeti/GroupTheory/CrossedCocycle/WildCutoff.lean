@@ -255,7 +255,7 @@ theorem isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups [NonarchimedeanGroup
     Subgroup.isOpen_mono (fun p hp ↦ by
       simp [Subgroup.mem_subgroupOf, MonoidHom.mem_ker.mp (Subgroup.mem_subgroupOf.mp hp)]) hη
   have hc₁ : IsOpen {p : P | c p = 1} :=
-    (isLocallyConstant_restrict_of_hasNoSmallSubgroups hc hker hH).isOpen_fiber 1
+    (isLocallyConstant_domRestrict_of_hasNoSmallSubgroups hc hker hH).isOpen_fiber 1
   convert hc₁.inter hη using 1
   ext p
   simp [Subgroup.mem_subgroupOf]

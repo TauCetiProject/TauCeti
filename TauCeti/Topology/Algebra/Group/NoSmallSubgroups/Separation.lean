@@ -10,9 +10,9 @@ public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 /-!
 # Groups with no small subgroups are Hausdorff
 
-In a topological group the closure of the trivial subgroup is a subgroup that lies in every
-neighbourhood of `1`. If the group has no small subgroups, then this closure is trivial, so the
-group is Hausdorff (`TauCeti.HasNoSmallSubgroups.t2Space`).
+If an element `g` of a topological group lies in every neighbourhood of `1`, then so do all its
+powers. If the group has no small subgroups, then `g = 1`, so the group is Hausdorff
+(`TauCeti.HasNoSmallSubgroups.t2Space`).
 -/
 
 public section
@@ -21,21 +21,16 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- A topological group with no small subgroups is Hausdorff: the closure of the trivial subgroup is
-a subgroup contained in every neighbourhood of `1`. -/
+/-- A topological group with no small subgroups is Hausdorff: the powers of an element that lies
+in every neighbourhood of `1` do so too. -/
 @[to_additive /-- A topological additive group with no small additive subgroups is Hausdorff: the
-closure of the trivial subgroup is a subgroup contained in every neighbourhood of `0`. -/]
+multiples of an element that lies in every neighbourhood of `0` do so too. -/]
 theorem HasNoSmallSubgroups.t2Space {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (hG : HasNoSmallSubgroups G) : T2Space G := by
-  obtain ⟨U, hU, hbot⟩ := hasNoSmallSubgroups_iff.mp hG
-  have h : (⊥ : Subgroup G).topologicalClosure = ⊥ := by
-    refine hbot _ fun g hg ↦ ?_
-    obtain ⟨V, ⟨hV, hVc⟩, hVU⟩ := (closed_nhds_basis (1 : G)).mem_iff.1 hU
-    refine hVU (closure_minimal ?_ hVc hg)
-    simpa using mem_of_mem_nhds hV
-  have h1 : IsClosed ({1} : Set G) := by
-    simpa [h] using (⊥ : Subgroup G).isClosed_topologicalClosure
-  have : T1Space G := IsTopologicalGroup.t1Space G h1
-  infer_instance
+  obtain ⟨U, hU, hpow⟩ := hasNoSmallSubgroups_iff_forall_zpow_mem.1 hG
+  refine IsTopologicalGroup.t2Space_of_one_sep fun g hg ↦ ?_
+  by_contra! h
+  exact hg <| hpow g fun n ↦
+    h _ ((continuous_zpow n).continuousAt.preimage_mem_nhds (by simpa using hU))
 
 end TauCeti

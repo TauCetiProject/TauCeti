@@ -8,31 +8,43 @@ module
 public import Mathlib.RingTheory.Bialgebra.Convolution
 
 /-!
-# Products of points near the identity
+# Values of a product of points
 
 Let `H` be a bialgebra over `R` and let `x` and `y` be points of `H` with values in a commutative
-`R`-algebra. In the convolution algebra of linear maps, the product `x * y` differs from `x + y - 1`
-by `(x - 1) * (y - 1)`. This file states the identity for the values at an element of `H`
-(`AlgHom.convMul_apply_sub_eq_sum`). So if `x` and `y` are close to the identity, then the product
-is `x + y - 1` up to an error of second order.
+`R`-algebra. If `Δ h = ∑ h₁ ⊗ h₂`, then the value of the convolution product `x * y` at `h` is
+`∑ x(h₁) * y(h₂)` (`AlgHom.convMul_apply_eq_sum`).
+
+In the convolution algebra of linear maps, the product `x * y` differs from `x + y - 1` by
+`(x - 1) * (y - 1)`. `AlgHom.convMul_apply_sub_eq_sum` is this identity for the values at `h`. So if
+`x` and `y` are close to the identity, then the product is `x + y - 1` up to an error of second
+order.
 -/
 
 public section
 
 open WithConv
 
+namespace AlgHom
+
+variable {R H A ι : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+
+/-- The value of a product of two points at `h`, through a representation of the coproduct of `h`.
+This is `Coalgebra.Repr.convMul_apply` for algebra maps. -/
+theorem convMul_apply_eq_sum [CommSemiring A] [Algebra R A] (x y : WithConv (H →ₐ[R] A)) {h : H}
+    (𝓡 : Coalgebra.Repr R h ι) :
+    (x * y).ofConv h = ∑ i ∈ 𝓡.index, x.ofConv (𝓡.left i) * y.ofConv (𝓡.right i) := by
+  simp [convMul_apply, ← 𝓡.eq]
+
 /-- **The product of two points to second order at the identity.** This is the identity
 `x * y - (x + y - 1) = (x - 1) * (y - 1)` in the convolution algebra, evaluated at `h` through a
 representation of the coproduct of `h`. -/
-theorem AlgHom.convMul_apply_sub_eq_sum {R H A ι : Type*} [CommSemiring R] [Semiring H]
-    [Bialgebra R H] [CommRing A] [Algebra R A] (x y : WithConv (H →ₐ[R] A)) {h : H}
+theorem convMul_apply_sub_eq_sum [CommRing A] [Algebra R A] (x y : WithConv (H →ₐ[R] A)) {h : H}
     (𝓡 : Coalgebra.Repr R h ι) :
     (x * y).ofConv h - (x.ofConv h + y.ofConv h - (1 : WithConv (H →ₐ[R] A)).ofConv h) =
       ∑ i ∈ 𝓡.index,
         (x.ofConv (𝓡.left i) - (1 : WithConv (H →ₐ[R] A)).ofConv (𝓡.left i)) *
           (y.ofConv (𝓡.right i) - (1 : WithConv (H →ₐ[R] A)).ofConv (𝓡.right i)) := by
-  have hr (a b : WithConv (H →ₐ[R] A)) : (a * b).ofConv h =
-      ∑ i ∈ 𝓡.index, a.ofConv (𝓡.left i) * b.ofConv (𝓡.right i) := by
-    simp [AlgHom.convMul_apply, ← 𝓡.eq]
-  simp only [sub_mul, mul_sub, Finset.sum_sub_distrib, ← hr, one_mul, mul_one]
+  simp only [sub_mul, mul_sub, Finset.sum_sub_distrib, ← convMul_apply_eq_sum, one_mul, mul_one]
   abel
+
+end AlgHom
