@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
+import TauCeti.AlgebraicGeometry.Cohomology.KrullDimension
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FinCases
 
@@ -64,8 +64,9 @@ numerical intersection number of two classes is their surface intersection numbe
 theorem eulerIntersectionNumber_eq_classIntersectionNumber [X.IsProjectiveOver k]
     (hX : topologicalKrullDim X ≤ 2) (a b : LineBundleClass X) :
     eulerIntersectionNumber k ![a, b] = Chow.classIntersectionNumber k X a b := by
+  have := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have h := Scheme.Modules.twistedEulerChar_trivial_eq_eulerCharBelow k (X := X) (n := 3)
-    fun L i hi ↦ Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt k L.obj
+    fun L i hi ↦ Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt L.obj
       (hX.trans_lt (by exact_mod_cast hi))
   have hX' : topologicalKrullDim X ≤ Fintype.card (Fin 2) := by simpa using hX
   -- The surface number is the mixed difference at `a⁻¹` and `b⁻¹`.

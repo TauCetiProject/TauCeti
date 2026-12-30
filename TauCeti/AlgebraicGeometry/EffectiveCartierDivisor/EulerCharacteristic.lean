@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
+import TauCeti.AlgebraicGeometry.Cohomology.KrullDimension
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
@@ -127,8 +127,9 @@ theorem eulerCharBelow_sub_eulerCharBelow_mul_mk [IsProper (X ↘ Spec (.of k))]
         LineBundleClass.eulerCharBelow k (a * LineBundleClass.mk hI.toInvertibleSheaf) (n + 1) =
       LineBundleClass.eulerCharBelow k (LineBundleClass.pullback I.subschemeι a) n := by
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
+  have := isNoetherian_of_finiteType (I.subscheme ↘ Spec (.of k))
   exact hI.eulerCharBelow_sub_eulerCharBelow_mul_mk_of_subsingleton_cohomology_restriction k
-    (Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt k
+    (Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt
       ((InvertibleSheaf.pullback I.subschemeι).obj L).obj hdim)
 
 /-- **The Euler characteristic of the structure sheaf of a divisor.** For an effective Cartier

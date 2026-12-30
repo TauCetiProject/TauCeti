@@ -9,8 +9,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.Topology.KrullDimension
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
+import TauCeti.AlgebraicGeometry.Cohomology.KrullDimension
 import TauCeti.AlgebraicGeometry.Curves.Projectivity
+import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Truncated Euler characteristics stabilise above the dimension
@@ -45,8 +46,9 @@ theorem AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_of_topologicalKrullDi
     [X.IsProjectiveOver k] (F : X.Modules) [F.IsQuasicoherent] {m n : ℕ}
     (hX : topologicalKrullDim X < m) (hmn : m ≤ n) :
     eulerCharBelow k X F n = eulerCharBelow k X F m :=
+  have := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType (X ↘ Spec (.of k))
   eulerCharBelow_eq_of_subsingleton_cohomology k F hmn fun _ hi _ ↦
-    subsingleton_cohomology_of_topologicalKrullDim_lt k F (hX.trans_le (by exact_mod_cast hi))
+    subsingleton_cohomology_of_topologicalKrullDim_lt F (hX.trans_le (by exact_mod_cast hi))
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 

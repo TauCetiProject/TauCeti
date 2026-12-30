@@ -36,12 +36,6 @@ These are the finite affine-cover bounds used for the high-degree part of projec
 cohomology. No generation-in-degree-one or Noetherian hypothesis on the graded ring is needed, and
 no freeness of `M`.
 
-A Noetherian scheme of dimension below `q` that is affine over a projective spectrum is covered
-by `q` such affine opens, so its quasi-coherent cohomology vanishes in degree `q`. In particular
-this is Grothendieck's vanishing theorem for schemes projective over a Noetherian ring, over any
-field, finite or not: a projective scheme of dimension `d` has no quasi-coherent cohomology above
-degree `d`, whatever the dimension of the ambient projective space.
-
 Over a base, only the fibres matter. Let `p : X ⟶ S` be universally closed and locally of finite
 type, with `X` affine over a projective spectrum. If the fibre over `s` has dimension below `q`,
 then `q` such basic opens cover the fibre, and therefore the preimage of an open neighbourhood of
@@ -57,7 +51,9 @@ then `q` such basic opens cover the fibre, and therefore the preimage of an open
 These are the quasi-coherent, projective forms of the vanishing of higher direct images above
 the fibre dimension (Stacks, Lemma 30.20.9 (02V7), proved there for coherent sheaves and proper
 morphisms by the theorem on formal functions); the covering argument needs no Noetherian
-hypothesis on the base.
+hypothesis on the base. For proper morphisms to locally Noetherian schemes, not necessarily
+projective, see
+`AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_of_forall_topologicalKrullDim_fiber_lt`.
 
 ## Main results
 
@@ -70,8 +66,6 @@ In the namespace `AlgebraicGeometry.Scheme.Hom`:
 * `subsingleton_cohomology_of_card_le_of_isAffineHom_to_projSymmetricAlgebra` and
   `isZero_higherDirectImage_of_card_le_of_isAffineHom_to_projSymmetricAlgebra`: the bounds over
   `Proj (Sym M)` for a module `M` spanned by `r` elements;
-* `subsingleton_cohomology_of_topologicalKrullDim_lt_of_isAffineHom_to_proj`: vanishing above the
-  dimension of a Noetherian scheme affine over a projective spectrum;
 * `subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isAffineHom_to_proj`:
   vanishing above the dimension of the closed fibre, over a local base;
 * `isZero_higherDirectImage_of_forall_topologicalKrullDim_fiber_lt_of_isAffineHom_to_proj`:
@@ -79,8 +73,6 @@ In the namespace `AlgebraicGeometry.Scheme.Hom`:
 
 In the namespace `AlgebraicGeometry.Scheme.Modules`:
 
-* `subsingleton_cohomology_of_topologicalKrullDim_lt`: Grothendieck vanishing for schemes
-  projective over a Noetherian ring;
 * `subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt`: vanishing above the
   dimension of the closed fibre, for schemes projective over a local ring.
 
@@ -88,7 +80,6 @@ In the namespace `AlgebraicGeometry.Scheme.Modules`:
 
 * R. Hartshorne, *Algebraic Geometry*, Exercise III.4.8.
 * The Stacks Project, Lemma 30.4.2 (tag 01XI).
-* The Stacks Project, Proposition 20.20.7 (tag 02UZ), Grothendieck vanishing.
 * Adapted from QPainleve (Apache-2.0),
   [`Cohomology/Support.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Cohomology/Support.lean),
   the vanishing theorem over an infinite field.
@@ -183,18 +174,6 @@ theorem isZero_higherDirectImage_of_card_le_of_isAffineHom_to_projSymmetricAlgeb
   simpa only [Finset.mem_univ, iSup_pos] using
     f.iSup_preimage_eq_top (SymmetricAlgebra.iSup_basicOpen_ι_eq_top R M v hv)
 
-/-- **Grothendieck vanishing for schemes affine over a projective spectrum.** On a Noetherian
-scheme of dimension below `q` with an affine morphism to a projective spectrum, quasi-coherent
-cohomology vanishes in degree `q`. -/
-@[stacks 02UZ "for schemes affine over a projective spectrum, by a cover with `q` affine opens"]
-theorem subsingleton_cohomology_of_topologicalKrullDim_lt_of_isAffineHom_to_proj
-    {X : Scheme.{u}} [TopologicalSpace.NoetherianSpace X] (f : X ⟶ Proj 𝒜) [IsAffineHom f]
-    (F : X.Modules) [F.IsQuasicoherent] {q : ℕ} (hq : topologicalKrullDim X < q) :
-    Subsingleton (Cohomology F q) := by
-  obtain ⟨a, ha, hcov⟩ := f.exists_iSup_preimage_basicOpen_eq_top_of_topologicalKrullDim_lt hq
-  exact f.subsingleton_cohomology_of_card_le_of_isAffineHom_to_proj (s := Finset.univ) a
-    (fun j _ ↦ ha j) (by simpa only [Finset.mem_univ, iSup_pos] using hcov) F q (by simp)
-
 /-- **Vanishing above the dimension of the closed fibre.** Let `R` be a local ring and
 `p : X ⟶ Spec R` universally closed and locally of finite type, where `X` has an affine morphism
 to a projective spectrum, as a scheme projective over `R` does. If the fibre of `p` over the closed
@@ -260,18 +239,6 @@ theorem isZero_higherDirectImage_of_forall_topologicalKrullDim_fiber_lt_of_isAff
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme.Modules
-
-/-- **Grothendieck vanishing on projective schemes.** If `X` is projective over a Noetherian ring
-`R` and has dimension below `q`, every quasi-coherent sheaf on `X` has vanishing cohomology in
-degree `q`. -/
-@[stacks 02UZ "for schemes projective over a Noetherian ring"]
-theorem subsingleton_cohomology_of_topologicalKrullDim_lt (R : Type u) [CommRing R]
-    [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] [X.IsProjectiveOver R]
-    (F : X.Modules) [F.IsQuasicoherent] {q : ℕ} (hq : topologicalKrullDim X < q) :
-    Subsingleton (Cohomology F q) := by
-  obtain ⟨M, _, _, _, f, _, -⟩ := IsProjectiveOver.exists_isClosedImmersion (R := R) (X := X)
-  have := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType (X ↘ Spec (.of R))
-  exact f.subsingleton_cohomology_of_topologicalKrullDim_lt_of_isAffineHom_to_proj F hq
 
 open Scheme.Hom in
 /-- **Vanishing above the dimension of the closed fibre, on projective schemes over a local
