@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Tactic.DSimpPercent
 import Mathlib.RingTheory.PolynomialAlgebra
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Changing coefficients at a pointed node
@@ -167,7 +168,7 @@ theorem mapSectionIdeal_comp (g : B →+* C') (j : J) :
     mapSectionIdeal (f γ) (f δ) (f s) (f t) g (mapSectionIdeal γ δ s t f j) =
       mapSectionIdeal γ δ s t (g.comp f) j := by
   apply Subtype.ext
-  rw [coe_mapSectionIdeal, coe_mapSectionIdeal]
+  simp only [coe_mapSectionIdeal]
   exact RingHom.congr_fun (mapRingHom_comp γ δ s t f g) _
 
 /-- Knudsen's generator commutes with specialization on every element of the section ideal. -/
@@ -239,38 +240,19 @@ local notation "incl" => LinearMap.baseChange B (LinearMap.restrictScalars A (Su
 local notation "E" => baseChange B γ δ s t
 
 /-- Inside the changed chart the image of the tensor of the inclusion is exactly the new
-section ideal. Surjectivity follows by subtracting the value at the section from each term
-of a tensor representative. -/
+section ideal. -/
 theorem range_baseChange_subtype_sectionIdeal :
     LinearMap.range ((E).toLinearMap.comp incl) = (J').restrictScalars B := by
-  let ev := sectionEval (ι γ) (ι δ) (ι s) (ι t)
-  let L := (E).toLinearMap.comp incl
-  have hL (b : B) (j : J) :
-      L (b ⊗ₜ[A] j) = algebraMap B R' b * mapRingHom γ δ s t ι j := by
-    simp [L]
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨z, rfl⟩
-    suffices L z ∈ J' from this
-    induction z with
-    | tmul b j =>
-      rw [hL]
-      exact Ideal.mul_mem_left _ _ (mapSectionIdeal γ δ s t ι j).property
-    | add x y hx hy => rw [map_add]; exact add_mem hx hy
-  · have h (z : B ⊗[A] R) : E z - algebraMap B R' (ev (E z)) ∈ LinearMap.range L := by
-      induction z with
-      | add x y hx hy =>
-        rw [map_add, map_add, map_add, add_sub_add_comm]
-        exact add_mem hx hy
-      | tmul b x =>
-        have hx := (sectionEval γ δ s t).sub_algebraMap_apply_mem_ker x
-        rw [ker_sectionEval] at hx
-        refine ⟨b ⊗ₜ[A] (⟨_, hx⟩ : J), ?_⟩
-        rw [hL, baseChange_tmul]
-        simp [ev, mul_sub]
-    intro y hy
-    have hy' : ev y = 0 := (mem_sectionIdeal_iff ..).mp hy
-    obtain ⟨z, rfl⟩ := (E).surjective y
-    simpa only [hy', map_zero, sub_zero] using h z
+  have h : (E).toAlgHom.baseChangeRingHom = mapRingHom γ δ s t ι :=
+    RingHom.ext fun x ↦ by simp
+  have hsub : ((J).restrictScalars A).subtype = (J).subtype.restrictScalars A := rfl
+  ext y
+  rw [Submodule.restrictScalars_mem, ← map_sectionIdeal γ δ s t ι, ← h]
+  rw [LinearMap.mem_range, (E).toAlgHom.mem_map_baseChangeRingHom_iff (E).surjective]
+  simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, LinearMap.baseChange_eq_lTensor,
+    AlgEquiv.toAlgHom_apply, hsub]
+  -- Restricting scalars leaves the underlying module of the ideal unchanged.
+  rfl
 
 /-- The section ideal commutes with arbitrary change of coefficients. -/
 def sectionIdealBaseChange : B ⊗[A] J ≃ₗ[B] J' :=
