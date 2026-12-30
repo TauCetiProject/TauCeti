@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.Equation
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.PowerDecay
 
 /-!
@@ -41,9 +42,11 @@ Airy's equation, a combination of `Ai` and `Bi` (DLMF 9.12.2). On the real line 
   `Real.scorerGi` their real restrictions, `Real.scorerHi_eq_integral` — the real integral
   formula for `Real.scorerHi`, and `Real.scorerHi_ofReal` — `Hi(x)` is the cast of
   `Real.scorerHi x`.
-* `Nat.iterate_deriv_scorerHi` — the iterated derivatives of `Hi` as moment integrals.
+* `Nat.iterate_deriv_scorerHi` — the iterated derivatives of `Hi` as moment integrals, and
+  `Nat.norm_iterate_deriv_scorerHi_le` — `‖Hi⁽ⁿ⁾(z)‖ ≤ n! / (π |Re z|^{n+1})` for `Re z < 0`.
 * `TauCeti.differentiable_scorerHi`, `TauCeti.differentiable_scorerGi` — `Hi` and `Gi` are
   entire; `Real.hasDerivAt_scorerHi` — `Real.scorerHi′(x) = π⁻¹ ∫₀^∞ t exp(−t³/3 + x t) dt`,
+  `Real.deriv_scorerHi_ofReal` — `Hi′(x)` is the cast of `Real.scorerHi′(x)`,
   and `Real.hasDerivAt_scorerGi` — `Real.scorerGi′(x) = Re Gi′(x)`; and
   `Real.differentiable_scorerHi`, `Real.differentiable_scorerGi` — the real restrictions are
   differentiable.
@@ -195,6 +198,27 @@ theorem _root_.Complex.hasDerivAt_scorerHi (z : ℂ) :
   simpa only [pow_zero, one_mul, zero_add, pow_one, ← Complex.scorerHi_def] using
     (Nat.hasDerivAt_integral_pow_mul_cexp_neg_cube_div_three_add_mul 0 z).const_mul ((π : ℂ)⁻¹)
 
+/-- In the open left half-plane the iterated derivatives of `Hi` satisfy
+`‖Hi⁽ⁿ⁾(z)‖ ≤ n! / (π |Re z|^{n+1})`. In particular `|Hi(x)| ≤ 1/(π |x|)` and
+`|Hi′(x)| ≤ 1/(π x²)` for real `x < 0`. -/
+theorem _root_.Nat.norm_iterate_deriv_scorerHi_le (n : ℕ) {z : ℂ} (hz : z.re < 0) :
+    ‖deriv^[n] scorerHi z‖ ≤ n.factorial / (π * (-z.re) ^ (n + 1)) := by
+  have hz' : 0 < -z.re := neg_pos.2 hz
+  have h : ‖∫ t in Ioi (0 : ℝ), (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + z * t)‖ ≤
+      n.factorial / (-z.re) ^ (n + 1) := by
+    rw [← integral_pow_mul_exp_neg_mul_Ioi n hz']
+    refine norm_integral_le_of_norm_le (integrableOn_pow_mul_exp_neg_mul_Ioi n hz') ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    have ht : 0 < t := ht
+    have hre : (-(t : ℂ) ^ 3 / 3 + z * t).re = -t ^ 3 / 3 + z.re * t := by
+      rw [add_re, re_mul_ofReal, ← ofReal_pow, ← ofReal_neg, div_ofNat_re, ofReal_re]
+    rw [norm_mul, norm_pow, norm_real, Real.norm_of_nonneg ht.le, norm_exp, hre]
+    gcongr
+    linarith [pow_pos ht 3]
+  rw [Nat.iterate_deriv_scorerHi, norm_mul, norm_inv, norm_real, Real.norm_of_nonneg Real.pi_pos.le,
+    mul_comm π, ← div_div, div_eq_inv_mul _ π]
+  gcongr
+
 /-- The Scorer function `Hi` is entire. -/
 @[fun_prop]
 theorem differentiable_scorerHi : Differentiable ℂ scorerHi :=
@@ -211,16 +235,29 @@ theorem deriv_scorerGi (z : ℂ) : deriv scorerGi z = deriv airyBi z - deriv sco
   rw [funext Complex.scorerGi_def]
   exact deriv_fun_sub (differentiable_airyBi z) (differentiable_scorerHi z)
 
+/-- `Hi′(x)` for real `x` is the cast of the real integral
+`π⁻¹ ∫₀^∞ t exp(−t³/3 + x t) dt`. -/
+private theorem deriv_scorerHi_ofReal_eq_integral (x : ℝ) :
+    deriv scorerHi (x : ℂ) =
+      ((π⁻¹ * ∫ t in Ioi (0 : ℝ), t * Real.exp (-t ^ 3 / 3 + x * t) : ℝ) : ℂ) := by
+  rw [(Complex.hasDerivAt_scorerHi x).deriv]
+  simpa only [pow_one, ofReal_mul, ofReal_inv] using
+    congrArg ((π : ℂ)⁻¹ * ·) (integral_pow_mul_cexp_ofReal 1 x)
+
 /-- The derivative of the real restriction of `Hi` is
 `Real.scorerHi′(x) = π⁻¹ ∫₀^∞ t exp(−t³/3 + x t) dt`. -/
 theorem _root_.Real.hasDerivAt_scorerHi (x : ℝ) :
     HasDerivAt Real.scorerHi (π⁻¹ * ∫ t in Ioi (0 : ℝ), t * Real.exp (-t ^ 3 / 3 + x * t)) x := by
-  have hval : (π : ℂ)⁻¹ * ∫ t in Ioi (0 : ℝ), (t : ℂ) * cexp (-(t : ℂ) ^ 3 / 3 + x * t) =
-      ((π⁻¹ * ∫ t in Ioi (0 : ℝ), t * Real.exp (-t ^ 3 / 3 + x * t) : ℝ) : ℂ) := by
-    simpa only [pow_one, ofReal_mul, ofReal_inv] using
-      congrArg ((π : ℂ)⁻¹ * ·) (integral_pow_mul_cexp_ofReal 1 x)
+  have h := (differentiable_scorerHi (x : ℂ)).hasDerivAt
+  rw [deriv_scorerHi_ofReal_eq_integral] at h
   rw [funext Real.scorerHi_def]
-  simpa only [hval, ofReal_re] using (Complex.hasDerivAt_scorerHi x).real_of_complex
+  simpa only [ofReal_re] using h.real_of_complex
+
+/-- On the real line `Hi′` is real: `Hi′(x)` is the cast of the derivative of `Real.scorerHi`. -/
+@[simp]
+theorem _root_.Real.deriv_scorerHi_ofReal (x : ℝ) :
+    deriv TauCeti.scorerHi x = deriv Real.scorerHi x := by
+  rw [deriv_scorerHi_ofReal_eq_integral, (Real.hasDerivAt_scorerHi x).deriv]
 
 /-- The real restriction of `Hi` is differentiable. -/
 @[fun_prop]

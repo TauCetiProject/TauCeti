@@ -52,7 +52,9 @@ continuous function, differentiable near both ends, whose derivative tends to `a
 More generally, the comparison form of the `∞ / ∞` rule holds for any real denominator: if
 `g → +∞` with `g' ≥ 0` eventually, and `f' = o(g')`, then `f = o(g)`
 (`TauCeti.isLittleO_atTop_of_hasDerivAt`), and likewise as `x` tends to the right end of any
-interval (`TauCeti.isLittleO_map_val_atTop_of_hasDerivAt`). It compares a function with an
+interval (`TauCeti.isLittleO_map_val_atTop_of_hasDerivAt`). For real `f` it gives the form for
+asymptotic equivalence: `f' ∼ g'` implies `f ∼ g`
+(`TauCeti.isEquivalent_atTop_of_hasDerivAt`). It compares a function with an
 explicit primitive of a dominant integrand, as in the asymptotics of `∫ˣ e^{2ξ} ξ' (1 + o(1))`,
 where only the derivatives are known in closed form. The proof is the mean value inequality with
 variable bound (`image_norm_le_of_norm_deriv_right_le_deriv_boundary'`). The linear-growth
@@ -133,6 +135,15 @@ theorem isLittleO_atTop_of_hasDerivAt {g g' : ℝ → ℝ} (hf : ∀ᶠ x in atT
     ordConnected_univ (by rwa [h]) (by rwa [h])
     (by rwa [h]) (by rwa [h]) (by rwa [h])
   rwa [h] at this
+
+/-- **L'Hôpital's rule for asymptotic equivalence at `+∞`.** If `f` and `g` are real with
+derivatives `f'` and `g'` eventually, `g → +∞`, `g' ≥ 0` eventually and `f' ∼ g'`, then
+`f ∼ g`. -/
+theorem isEquivalent_atTop_of_hasDerivAt {f f' g g' : ℝ → ℝ}
+    (hf : ∀ᶠ x in atTop, HasDerivAt f (f' x) x) (hg : ∀ᶠ x in atTop, HasDerivAt g (g' x) x)
+    (hg₀ : ∀ᶠ x in atTop, 0 ≤ g' x) (hgt : Tendsto g atTop atTop) (hfg : f' ~[atTop] g') :
+    f ~[atTop] g :=
+  isLittleO_atTop_of_hasDerivAt (hf.mp (hg.mono fun _ h h' ↦ h'.sub h)) hg hg₀ hgt hfg.isLittleO
 
 /-- **Comparison of derivatives at `+∞`.** If `g → +∞` and eventually `g' ≤ f'`, then
 `f → +∞`. -/
