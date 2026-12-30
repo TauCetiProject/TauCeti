@@ -65,7 +65,7 @@ theorem sum_Ico_reducedCharacteristicPolynomial_contract (F : M.Flat) :
   apply mul_left_cancel₀ (show (X - 1 : ℤ[X]) ≠ 0 by simpa using X_sub_C_ne_zero (1 : ℤ))
   rw [mul_geom_sum, ← h, add_sub_cancel_left, mul_sum]
   refine sum_congr rfl fun G hG ↦ X_sub_one_mul_reducedCharacteristicPolynomial _ ?_
-  rw [contract_ground, Set.sdiff_nonempty]
+  rw [contract_ground, Set.sdiff_nonempty, ← Flat.coe_top, SetLike.coe_subset_coe]
   exact (mem_Ico.1 hG).2.not_ge
 
 variable (M) [M.Loopless]
