@@ -1,0 +1,63 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.BaseChange
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Basic
+
+/-!
+# Decomposition numbers under scalar extension
+
+Extending the coefficients of stable lattices preserves their decomposition numbers when the
+simple residue-field representations remain irreducible over the extended field. This is the
+matrix form of scalar extension of reduction classes and preservation of Jordan–Hölder
+coordinates.
+-/
+
+public section
+
+open IsLocalRing
+open scoped MonoidAlgebra
+
+namespace TauCeti
+
+universe u
+
+variable {O O' : Type u} [CommRing O] [IsLocalRing O] [CommRing O'] [IsLocalRing O']
+  [Algebra O O'] [IsLocalHom (algebraMap O O')] {G : Type u} [Monoid G] [Finite G]
+
+local notation "k₀" => ResidueField O
+local notation "k₁" => ResidueField O'
+
+/-- Extending lattices along a local ring map leaves their decomposition matrix unchanged
+when the columns exhaust the simple representations over the original residue field and
+remain irreducible over the extended residue field. Repeated columns are allowed. -/
+theorem decompositionMatrix_baseChange {κ ι : Type*}
+    {L : κ → Type u} [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)]
+    [∀ c, Module.Finite O (L c)]
+    (ρ : ∀ c, Representation O G (L c))
+    {V : ι → Type u} [∀ i, AddCommGroup (V i)] [∀ i, Module k₀ (V i)]
+    (σ : ∀ i, Representation k₀ G (V i))
+    [∀ i, (σ i).IsIrreducible]
+    (hirr : ∀ i, ((σ i).baseChange k₁).IsIrreducible)
+    (hcomp : IsExhaustiveSimpleFamily fun i ↦ (σ i).asModuleFG) :
+    decompositionMatrix (fun c ↦ (ρ c).baseChange O')
+        (fun i ↦ ((σ i).baseChange k₁).asModule) =
+      decompositionMatrix ρ (fun i ↦ (σ i).asModule) := by
+  let σ' := fun i ↦ (σ i).baseChange k₁
+  let : ∀ i, IsSimpleModule k₁[G] (σ' i).asModule := fun i ↦
+    (Representation.irreducible_iff_isSimpleModule_asModule _).mp (hirr i)
+  let : ∀ i, Module.Finite k₀ (V i) := fun i ↦
+    inferInstanceAs (Module.Finite k₀ (σ i).asModule)
+  let S := fun i ↦ (σ i).asModuleFG
+  let S' := fun i ↦ (σ' i).asModuleFG
+  ext c i
+  rw [decompositionMatrix_eq_jordanHolderCoordinate _ S',
+    decompositionMatrix_eq_jordanHolderCoordinate _ S,
+    ← (ρ c).groupAlgebraBaseChangeK0_reductionK0 (F := k₀) (O' := O')]
+  exact jordanHolderCoordinate_groupAlgebraBaseChangeK0 k₁ σ hirr hcomp i _
+
+end TauCeti
