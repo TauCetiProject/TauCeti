@@ -88,8 +88,8 @@ the index of the simplex (Haase–Paffenholz–Piechnik–Santos, §4.3).
 * `Submodule.latticeIndex_span_int_basisFun`,
   `Submodule.latticeIndex_span_int_basisFun_eq_natCard`: the relative index and the criterion for
   the standard lattice of `ι → ℝ`, with `N = ι → ℤ`.
-* `Submodule.latticeIndex_zero_single`: in the standard lattice, the segment from `0` to `n ≠ 0`
-  times a coordinate vector has index `n`.
+* `Submodule.latticeIndex_span_int_basisFun_pair_zero_single`: in the standard lattice, the
+  segment from `0` to `n ≠ 0` times a coordinate vector has index `n`.
 
 ## References
 
@@ -462,8 +462,8 @@ theorem latticeIndex_span_int_basisFun_eq_natCard {G : Type*} [AddGroup G]
 
 /-- For the standard lattice of `ι → ℝ`, the segment from `0` to `n ≠ 0` times a coordinate vector
 has index `n`. -/
-theorem latticeIndex_zero_single [DecidableEq ι] [DecidableEq (ι → ℝ)] (i : ι) {n : ℕ}
-    (hn : n ≠ 0) :
+theorem latticeIndex_span_int_basisFun_pair_zero_single [DecidableEq ι] [DecidableEq (ι → ℝ)]
+    (i : ι) {n : ℕ} (hn : n ≠ 0) :
     (span ℤ (Set.range (Pi.basisFun ℝ ι))).latticeIndex {0, Pi.single i (n : ℝ)} = n := by
   refine latticeIndex_pair _ (TauCeti.Toric.isIntegralLattice_intCast_compLeft ι)
     TauCeti.range_intCast_compLeft_eq_span_int_basisFun (v := Pi.single i 1)
