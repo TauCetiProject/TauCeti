@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Analysis.Asymptotics.ExpDecay
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.Asymptotics.Lemmas
 
@@ -21,12 +22,6 @@ and decreases faster than any power of `x` at `+∞`.
 
 ## Main results
 
-* `TauCeti.HasExpDecay`: continuity and an exponential big-O bound at `+∞`.
-* `TauCeti.HasExpDecay.add`, `TauCeti.HasExpDecay.const_smul`, `TauCeti.HasExpDecay.neg`,
-  `TauCeti.HasExpDecay.sub`: these functions form a linear space.
-* `TauCeti.HasExpDecay.mono`: a decay bound persists at any smaller rate.
-* `TauCeti.HasExpDecay.pow_smul`, `TauCeti.HasExpDecay.id_smul`: lowering the rate strictly
-  allows multiplication by any natural power of the argument.
 * `TauCeti.HasExpDecay.integrable_comp_mul_add_sq`: `t ↦ h (c * (x + t ^ 2))` is integrable.
 * `TauCeti.HasExpDecay.hasDerivAt_integral`: differentiation under the integral sign.
 * `TauCeti.HasExpDecay.tendsto_pow_smul_integral`: rapid decrease of the averages.
@@ -43,62 +38,6 @@ open scoped Topology
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] {r : ℝ}
-
-/-- `h : ℝ → E` is continuous and `O(exp (-r * u))` at `+∞`. -/
-structure HasExpDecay (r : ℝ) (h : ℝ → E) : Prop where
-  /-- A function with exponential decay is continuous. -/
-  continuous : Continuous h
-  /-- The exponential bound at positive infinity. -/
-  isBigO : h =O[atTop] fun u ↦ Real.exp (-r * u)
-
-/-- Exponential decay is preserved by addition. -/
-theorem HasExpDecay.add {g h : ℝ → E} (hg : HasExpDecay r g) (hh : HasExpDecay r h) :
-    HasExpDecay r fun u ↦ g u + h u :=
-  ⟨hg.continuous.add hh.continuous, hg.isBigO.add hh.isBigO⟩
-
-/-- Exponential decay is preserved by multiplication by a constant. -/
-theorem HasExpDecay.const_smul [NormedSpace ℝ E] {h : ℝ → E} (hh : HasExpDecay r h) (a : ℝ) :
-    HasExpDecay r fun u ↦ a • h u :=
-  ⟨hh.continuous.const_smul a, hh.isBigO.const_smul_left a⟩
-
-/-- Exponential decay is preserved by negation. -/
-theorem HasExpDecay.neg {h : ℝ → E} (hh : HasExpDecay r h) : HasExpDecay r fun u ↦ -h u :=
-  ⟨hh.continuous.neg, hh.isBigO.neg_left⟩
-
-/-- Exponential decay is preserved by subtraction. -/
-theorem HasExpDecay.sub {g h : ℝ → E} (hg : HasExpDecay r g) (hh : HasExpDecay r h) :
-    HasExpDecay r fun u ↦ g u - h u :=
-  ⟨hg.continuous.sub hh.continuous, hg.isBigO.sub hh.isBigO⟩
-
-/-- A function with exponential decay at positive rate tends to `0` at `+∞`. -/
-theorem HasExpDecay.tendsto {h : ℝ → E} (hh : HasExpDecay r h) (hr : 0 < r) :
-    Tendsto h atTop (𝓝 0) := by
-  apply hh.isBigO.trans_tendsto
-  simpa only [neg_mul, Function.comp_def, id_eq] using Real.tendsto_exp_neg_atTop_nhds_zero.comp
-    (tendsto_id.const_mul_atTop hr)
-
-/-- Exponential decay at rate `b` implies exponential decay at every rate `r ≤ b`. -/
-theorem HasExpDecay.mono {h : ℝ → E} {b : ℝ} (hh : HasExpDecay b h) (hr : r ≤ b) :
-    HasExpDecay r h := by
-  refine ⟨hh.continuous, hh.isBigO.trans (IsBigO.of_bound 1 ?_)⟩
-  filter_upwards [eventually_ge_atTop (0 : ℝ)] with u hu
-  simpa only [one_mul, Real.norm_of_nonneg (Real.exp_pos _).le] using
-    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (neg_le_neg hr) hu)
-
-/-- At any strictly smaller rate, exponential decay absorbs any natural power of the argument. -/
-theorem HasExpDecay.pow_smul [NormedSpace ℝ E] {h : ℝ → E} {b : ℝ} (hh : HasExpDecay b h)
-    (hr : r < b) (n : ℕ) : HasExpDecay r fun u ↦ u ^ n • h u := by
-  refine ⟨(continuous_id.pow n).smul hh.continuous, ?_⟩
-  refine ((isLittleO_pow_exp_pos_mul_atTop n (sub_pos.mpr hr)).isBigO.smul
-    hh.isBigO).congr_right ?_
-  intro u
-  rw [smul_eq_mul, ← Real.exp_add]
-  ring_nf
-
-/-- At any strictly smaller rate, exponential decay absorbs multiplication by the argument. -/
-theorem HasExpDecay.id_smul [NormedSpace ℝ E] {h : ℝ → E} {b : ℝ} (hh : HasExpDecay b h)
-    (hr : r < b) : HasExpDecay r fun u ↦ u • h u := by
-  simpa only [pow_one] using hh.pow_smul hr 1
 
 section Average
 

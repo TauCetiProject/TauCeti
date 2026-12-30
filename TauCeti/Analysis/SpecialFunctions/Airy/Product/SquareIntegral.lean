@@ -297,7 +297,8 @@ private theorem smul_integral_indicator_mul_airyAi {x : ℝ} (hx : 0 < x) :
   have hF : (∫ t in Ioi 0, airyAi ↑(2 ^ (2 / 3 : ℝ) * (x + t ^ 2) : ℝ)) =
       2⁻¹ * mellin (fun t ↦ airyAi ↑(2 ^ (2 / 3 : ℝ) * (x + t) : ℝ)) (1 / 2) := by
     have h := mellin_comp_rpow (fun t ↦ airyAi ↑(2 ^ (2 / 3 : ℝ) * (x + t) : ℝ)) 1 2
-    simpa [mellin] using h
+    simpa only [mellin, Real.rpow_two, sub_self, Complex.cpow_zero, one_smul, abs_two,
+      Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_ofNat] using h
   have hG := mellin_comp_mul_right (fun t ↦ airyAi ↑(2 ^ (2 / 3 : ℝ) * (x + t) : ℝ)) (1 / 2) hx
   have hfun (t : ℝ) : x * (t + 1) * 2 ^ (2 / 3 : ℝ) = 2 ^ (2 / 3 : ℝ) * (x + t * x) := by ring
   have hx' : (x : ℂ) ^ (1 / 2 : ℂ) ≠ 0 := by simp [Complex.cpow_eq_zero_iff, hx.ne']

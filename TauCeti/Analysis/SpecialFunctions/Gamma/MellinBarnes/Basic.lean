@@ -167,13 +167,16 @@ theorem hasMellin_indicator_sub_one_cpow {s a : ℂ} (hs : 0 < s.re) (hsa : s.re
       (t : ℂ) ^ (s - 1) • (1 + (t : ℂ)) ^ (-a) := by
     rw [add_sub_cancel_right, smul_eq_mul, smul_eq_mul, mul_comm, ofReal_add, ofReal_one,
       add_comm (t : ℂ)]
+  let f := fun u : ℝ ↦ (u : ℂ) ^ (-a) • ((u - 1 : ℝ) : ℂ) ^ (s - 1)
   constructor
-  · rw [TauCeti.mellinConvergent_indicator_Ioi_iff zero_le_one, hexp, ← zero_add (1 : ℝ),
-      ← TauCeti.integrableOn_Ioi_comp_add_right_iff]
-    simpa only [zero_add, hfun, MellinConvergent] using h.1
-  · rw [TauCeti.mellin_indicator_Ioi _ zero_le_one, hexp, ← zero_add (1 : ℝ),
-      ← TauCeti.integral_comp_add_right_Ioi]
-    simpa only [zero_add, hfun, mellin] using h.2
+  · rw [TauCeti.mellinConvergent_indicator_Ioi_iff zero_le_one, hexp]
+    have shift := TauCeti.integrableOn_Ioi_comp_add_right_iff (f := f) (a := 0) (c := 1)
+    simp only [zero_add, f, hfun] at shift
+    exact shift.mp h.1
+  · rw [TauCeti.mellin_indicator_Ioi _ zero_le_one, hexp]
+    have shift := TauCeti.integral_comp_add_right_Ioi f 0 1
+    simp only [zero_add, f, hfun] at shift
+    exact shift.symm.trans h.2
 
 /-- The scaled Beta integral of the second kind: for `t > 0` and `0 < Re s < Re a`, the Mellin
 transform of `x ↦ (1 + x t)^{-a}` at `s` is `t^{-s} Γ(s) Γ(a - s) / Γ(a)`. -/
