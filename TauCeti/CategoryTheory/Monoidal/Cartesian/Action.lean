@@ -604,10 +604,8 @@ theorem orbitMap_left_of_smul_eq {C : Type*} [Category* C] {P Q : MorphismProper
     · have h : (snd G Z ≫ g) • (toUnit (G ⊗ Z) ≫ y) = toUnit (G ⊗ Z) ≫ x := by
         rw [toUnit_unique (toUnit (G ⊗ Z)) (snd G Z ≫ toUnit Z), Category.assoc, ← comp_smul, hg,
           Category.assoc]
-      rw [Category.assoc, whiskerRight_fst, whiskerRight_fst, TauCeti.comp_orbitMap,
-        TauCeti.comp_orbitMap, comp_smul, TauCeti.rightTranslationProd_hom, lift_fst,
-        ← Category.assoc, toUnit_unique (lift _ _ ≫ toUnit _) (toUnit _),
-        SemigroupAction.mul_smul, h]
+      simp only [Category.assoc, whiskerRight_fst, TauCeti.comp_orbitMap, comp_smul,
+        TauCeti.rightTranslationProd_hom, lift_fst, SemigroupAction.mul_smul, comp_toUnit_assoc, h]
     · simp
   refine of_isPullback_of_descendsAlong (hpb _).flip (Q.of_isPullback
     (Over.isPullback_of_binaryFan_isLimit _ (tensorProductIsBinaryProduct X Z)).flip hZ) ?_

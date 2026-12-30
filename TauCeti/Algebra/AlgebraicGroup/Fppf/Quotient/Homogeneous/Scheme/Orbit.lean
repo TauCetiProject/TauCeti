@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Transitive
 public import TauCeti.AlgebraicGeometry.Over
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 
 /-!
 # Homogeneous varieties are quotients by stabilizers
@@ -44,8 +45,8 @@ Over any commutative base ring, let `P` be smooth and let `x` be a section of `G
 lift to `G`. Then the orbit map `g ↦ g • x` is smooth: over the fibre of the projection `G ⟶ G/P`
 at `x`, which is a smooth cover of the base, it is a translate of this projection.
 
-Neither `G` nor `N` need be reduced: no smoothness hypothesis on the stabilizer is needed.
-Smoothness of `X`, as for a homogeneous variety, in particular supplies its reducedness.
+The representation of `G/N` by `X` needs neither `G` nor `N` to be reduced, and no smoothness of the
+stabilizer. Smoothness of `X`, as for a homogeneous variety, in particular supplies its reducedness.
 
 ## Main declarations
 
@@ -260,8 +261,7 @@ theorem orbitMap_representedQuotientProjection_one :
           representedQuotientProjection H I eI) = representedQuotientProjection H I eI := by
   have h := comp_orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) (𝟙 _)
     η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))]
-  rw [Category.id_comp, Hom.smul_def, ModObj.smul_eq_mul, ← Hom.mul_def, ← Hom.one_def,
-    mul_one] at h
+  rw [Category.id_comp, TauCeti.ModObj.regular_smul_eq_mul, ← Hom.one_def, mul_one] at h
   rw [← orbitMap_comp, h, Category.id_comp]
 
 include eI in
@@ -297,9 +297,7 @@ theorem smooth_orbitMap_left [Smooth (quotientSpec H I).X.hom]
   refine MorphismProperty.orbitMap_left_of_smul_eq (P := @Smooth) g ?_ hZ
     (y := η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫ q)
     (by rwa [orbitMap_representedQuotientProjection_one])
-  have hg : g • (toUnit Z ≫ η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))]) = g := by
-    rw [Hom.smul_def, ModObj.smul_eq_mul, ← Hom.mul_def, ← Hom.one_def, mul_one]
-  rw [← Category.assoc, ← IsModHom.map_smul, hg]
+  rw [TauCeti.ModObj.smul_toUnit_comp_one_comp q g]
   ext1
   rw [Over.comp_left, Over.comp_left, Over.toUnit_left]
   exact pullback.condition

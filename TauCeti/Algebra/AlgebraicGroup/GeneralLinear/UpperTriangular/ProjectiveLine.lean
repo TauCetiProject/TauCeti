@@ -23,9 +23,10 @@ representation of `GL₂/B` by the orbit scheme of `[e₀]` in `P(k²)`. Over an
 field this is the whole projective line `ℙ¹ = P(k²)`, which is proper over `k`.
 
 By the general criterion `TauCeti.HopfIdeal.isProper_overHom_iff_isParabolicOverAlgClosed`
-applied to the reduced group `GL₂`, every scheme representing `GL₂/H` for a smooth closed subgroup
-`H` is proper over `k` exactly when `H` is parabolic. In characteristic zero every closed subgroup
-is smooth, so the smoothness hypothesis on `H` is not needed.
+applied to the reduced group `GL₂` over an algebraically closed field `k`, every scheme representing
+`GL₂/H` for a smooth closed subgroup `H` is proper over `k` exactly when `H` is parabolic. In
+characteristic zero every closed subgroup is smooth, so the smoothness hypothesis on `H` is not
+needed.
 
 The representation of the Borel quotient by `ℙ¹`, its scheme-level projection, and the
 characteristic-zero equivalence adapt the corresponding results of
@@ -39,9 +40,9 @@ All declarations below are in the `TauCeti.GeneralLinear.UpperTriangular` namesp
   line, for `k` algebraically closed, and by the orbit scheme of `[e₀]` in general.
 * `projectiveOrbitQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints`: the
   associated quotient projection of schemes is the orbit map of `[e₀]`.
-* `isProper_overHom_iff_isParabolicOverAlgClosed_of_charZero`: in characteristic zero, given a
-  scheme presentation of `GL₂/H` for a closed subgroup `H`, the representing scheme is proper
-  exactly when `H` is parabolic.
+* `isProper_overHom_iff_isParabolicOverAlgClosed_of_charZero`: over an algebraically closed field of
+  characteristic zero, given a scheme presentation of `GL₂/H` for a closed subgroup `H`, the
+  representing scheme is proper exactly when `H` is parabolic.
 
 ## References
 

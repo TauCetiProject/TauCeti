@@ -26,7 +26,7 @@ This applies to a homogeneous space `G/N` with smooth `N`: there `G(K)` need not
 ## Main declarations
 
 * `TauCeti.SchemePointTopology.range_map_orbitMap`: the image of the orbit map on `K`-points is the
-  orbit under `G(K)`.
+  orbit under `G(K)`, for a group scheme or monoid scheme `G`.
 * `TauCeti.SchemePointTopology.isClosed_range_map_orbitMap_of_forall_isOpen`: if all orbits of
   `G(K)` on `X(K)` are open, then they are closed.
 
@@ -45,11 +45,10 @@ universe u
 namespace TauCeti.SchemePointTopology
 
 variable {K : Type u} [CommRing K] (G : Over (Spec (.of K))) {X : Over (Spec (.of K))}
-  [GrpObj G] [ModObj G X]
 
 /-- The image of the orbit map of `x` on `K`-points consists of the translates of `x` by the
-`K`-points of the group. -/
-theorem range_map_orbitMap (x : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
+`K`-points of the acting monoid scheme. -/
+theorem range_map_orbitMap [MonObj G] [ModObj G X] (x : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
     Set.range (map (R := K) (orbitMap G x).left (Over.w (orbitMap G x))) =
       {y | ∃ g : 𝟙_ (Over (Spec (.of K))) ⟶ G, (g • x).left = y.val} := by
   ext y
@@ -62,7 +61,7 @@ theorem range_map_orbitMap (x : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
     rw [map_val, ← hg, ← SchemeAction.left_comp_orbitMap_left, unitHomEquiv_apply_val]
 
 /-- If the orbits of `G(K)` on the `K`-points of `X` are all open, then they are all closed. -/
-theorem isClosed_range_map_orbitMap_of_forall_isOpen [TopologicalSpace K]
+theorem isClosed_range_map_orbitMap_of_forall_isOpen [GrpObj G] [ModObj G X] [TopologicalSpace K]
     (h : ∀ y : 𝟙_ (Over (Spec (.of K))) ⟶ X,
       IsOpen (Set.range (map (R := K) (orbitMap G y).left (Over.w (orbitMap G y)))))
     (x : 𝟙_ (Over (Spec (.of K))) ⟶ X) :

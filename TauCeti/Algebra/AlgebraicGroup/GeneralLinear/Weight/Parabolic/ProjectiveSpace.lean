@@ -18,9 +18,10 @@ line `k e₀` is the maximal standard parabolic `P_J` of `GL_(n+2)` whose Levi l
 omits only the first simple reflection
 (`stabilizerHopfIdeal_span_single_eq_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero`).
 The orbit scheme of `[e₀]` represents the homogeneous quotient of `GL_(n+2)` by the stabilizer of
-`k e₀`. Over an algebraically closed field it is the whole projective space
-`ℙ^(n+1) = P(k^(n+2))` (`isIso_projectiveOrbitι`). So `GL_(n+2)/P_({0}ᶜ)` is represented by
-`ℙ^(n+1)` and is proper over `k`, as is `GL_(n+2)/H` for every closed subgroup `H ⊇ P_({0}ᶜ)`.
+`k e₀`. Over an algebraically closed field `k` it is the whole projective space
+`ℙ^(n+1) = P(k^(n+2))` (`isIso_projectiveOrbitι`). So for such `k`, `GL_(n+2)/P_({0}ᶜ)` is
+represented by `ℙ^(n+1)` and is proper over `k`, as is `GL_(n+2)/H` for every closed subgroup
+`H ⊇ P_({0}ᶜ)`.
 
 This follows the special-linear construction of
 `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.ProjectiveLine`, which identifies `SL₂/B` with
@@ -36,8 +37,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 * `projectiveOrbitQuotientProjection_standardWeightComplZeroIsoProjectiveOrbitPoints`: the
   associated quotient projection of schemes is the orbit map of `[e₀]`.
 * `isProper_overHom_of_le_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero`:
-  given a scheme representing `GL_(n+2)/H` for a closed subgroup
-  `H ⊇ P_({0}ᶜ)`, that scheme is proper over `k`.
+  over an algebraically closed field `k`, given a scheme representing `GL_(n+2)/H` for a closed
+  subgroup `H ⊇ P_({0}ᶜ)`, that scheme is proper over `k`.
 
 ## References
 
