@@ -24,11 +24,16 @@ The lower bound needs no restriction on `r`. The Hessian may be degenerate, and 
 to infinity at the frontier of `U`. For `f = -log` on `(0, ∞)` the lower bound is an equality for
 `h ≥ 0` and the upper bound for `h ≤ 0`.
 
-Both bounds compare `s ↦ f (x + s h)` on `[0, 1]` with `s ↦ s a - log (1 + s a)`, for `a = r` and
-`a = -r`: the bounds on the local norm along the segment order the second derivatives.
+The derivative of `f` in the direction `h` increases from `x` to `x + h` by at least
+`r² / (1 + r)`.
+
+The bounds on `f` compare `s ↦ f (x + s h)` on `[0, 1]` with `s ↦ s a - log (1 + s a)`, for
+`a = r` and `a = -r`: the bounds on the local norm along the segment order the second derivatives.
 
 ## Main results
 
+* `TauCeti.SelfConcordantOn.sq_localNorm_div_le_fderiv_add_sub`: the lower bound
+  `r² / (1 + r) ≤ Df(x + h)[h] - Df(x)[h]`.
 * `TauCeti.SelfConcordantOn.bounds`: the two bounds on `f(x + h)`.
 
 ## References
@@ -56,6 +61,36 @@ private theorem hasDerivAt_mul_sub_log (a : ℝ) {s : ℝ} (hs : 1 + s * a ≠ 0
     (((hasDerivAt_const s a).fun_div hl hs).const_sub a).congr_deriv ?_⟩
   rw [div_pow]
   ring
+
+/-- **Strong monotonicity of the derivative of a self-concordant function** (Nesterov,
+Theorem 5.1.8). If `f` is self-concordant on `U`, `x, x + h ∈ U` and `r = |h|ₓ`, then
+`r² / (1 + r) ≤ Df(x + h)[h] - Df(x)[h]`. -/
+theorem SelfConcordantOn.sq_localNorm_div_le_fderiv_add_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : E → ℝ} {U : Set E} {x h : E} (hf : SelfConcordantOn f U) (hx : x ∈ U)
+    (hxh : x + h ∈ U) :
+    localNorm f x h ^ 2 / (1 + localNorm f x h) ≤ fderiv ℝ f (x + h) h - fderiv ℝ f x h := by
+  set r := localNorm f x h
+  have hr0 : 0 ≤ r := localNorm_nonneg f x h
+  have hU {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) : x + s • h ∈ U := hf.convex.add_smul_mem hx hxh hs
+  have hpos {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) : 0 < 1 + s * r := by
+    linarith [mul_nonneg hs.1 hr0]
+  -- `s ↦ Df(x + s h)[h]` has derivative `|h|² ≥ (r / (1 + s r))²` at `x + s h`, and the right-hand
+  -- side is the derivative of `s ↦ r - r / (1 + s r)`.
+  have hm := monotoneOn_of_hasDerivAt_nonneg (convex_Icc 0 1)
+    (fun s hs ↦ ((hf.contDiffOn.contDiffAt (hf.isOpen.mem_nhds (hU hs))).of_le
+      (by norm_num)).hasDerivAt_comp_add_smul_and_fderiv_apply.2.fun_sub
+        (hasDerivAt_mul_sub_log r (hpos hs).ne').2) fun s hs ↦ by
+      have hs := interior_subset hs
+      rw [sub_nonneg, ← hf.sq_localNorm (hU hs)]
+      exact pow_le_pow_left₀ (div_nonneg hr0 (hpos hs).le)
+        (hf.le_localNorm_add_smul hx hs.1 (hU hs)) 2
+  have key := hm (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
+  simp only [zero_smul, one_smul, add_zero, zero_mul, one_mul, div_one, sub_self, sub_zero] at key
+  have hsplit : r ^ 2 / (1 + r) = r - r / (1 + r) := by
+    have : 1 + r ≠ 0 := by positivity
+    field_simp
+    ring
+  linarith
 
 /-- **Bounds on a self-concordant function** (Nemirovski, §2.2, (2.4)–(2.5); Nesterov,
 Theorems 5.1.8 and 5.1.9). If `f` is self-concordant on `U`, `x, x + h ∈ U` and `r = |h|ₓ`, then
