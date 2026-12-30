@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Map
 
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.RingTheory.Ideal.Span.Comap
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.WittVector.Ramified.AdicLift
 import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Etale
 
@@ -56,8 +57,9 @@ compare the completed period rings over `O` and `O'` in
   `TauCeti.RamifiedWittVector.coefficientMap_self`,
   `TauCeti.RamifiedWittVector.coefficientMap_coefficientMap`: naturality, the case of unchanged
   coefficients, and transitivity.
-* `TauCeti.RamifiedWittVector.finite_coefficientMap`: the map is finite if `O'` is integral over
-  `O`.
+* `TauCeti.RamifiedWittVector.finite_coefficientMap_of_dvd_pow`,
+  `TauCeti.RamifiedWittVector.finite_coefficientMap`: the map is finite if `π` divides a power of
+  `π'`, for instance if `O'` is integral over `O`.
 * `TauCeti.RamifiedWittVector.formallyEtale_algebraMap_comp_coefficientMap`: the map is formally
   étale after inverting `π'` if `O → O'` is, for `O` complete and `O'` finite over `O`.
 
@@ -260,12 +262,19 @@ theorem coefficientMap_frobenius_pow {m : ℕ} (hm : f' = m * f) (x : W) :
       (fun y ↦ by rw [ghostComponent_zero, ghostComponent_zero,
         coeff_frobenius_of_algebraMap_eq_zero algebraMap_uniformizer_eq_zero]) hcard x
 
+/-- **Extension of coefficients is finite** if `π` divides a power of `π'` in `O'`. -/
+theorem finite_coefficientMap_of_dvd_pow {n : ℕ} (hn : algebraMap O O' π ∣ π' ^ n) :
+    (coefficientMap : W →+* W').Finite := by
+  rw [coefficientMap_eq_map]
+  exact (isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero).finite_map_of_dvd_pow
+    (isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero)
+    (.of_surjective _ (changeIdealAlgEquiv : T ≃ₐ[O] T').surjective) hn
+
 /-- **Extension of coefficients is finite** if `O'` is integral over `O`. -/
 theorem finite_coefficientMap [Algebra.IsIntegral O O'] : (coefficientMap : W →+* W').Finite := by
-  rw [coefficientMap_eq_map]
-  exact (isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero).finite_map
-    (isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero)
-    (.of_surjective _ (changeIdealAlgEquiv : T ≃ₐ[O] T').surjective)
+  obtain ⟨n, -, hn⟩ := IsLocalRing.exists_algebraMap_dvd_pow (π := π) (ϖ := π') Fact.out
+    (IsLocalRing.mem_maximalIdeal_of_eq_span Fact.out)
+  exact finite_coefficientMap_of_dvd_pow hn
 
 /-- **Extension of coefficients is formally étale after inverting `π'`.** Let `O'` be finite over
 the complete ring `O`, and let `E' = O'[1/π']` be formally étale over `O`. Then the localization
@@ -290,7 +299,7 @@ theorem coefficientMap_self (x : W) : (coefficientMap x : W) = x :=
   congr($(ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero
     (perfectRing_natCard (π := π)).bijective_frobenius.surjective algebraMap_uniformizer_eq_zero
     (g := (coefficientMap : W →+* W)) (h := .id W) coeff_zero_coefficientMap_uniformizer (by simp)
-    (by simp [changePolynomial_refl])) x)
+    (by simp)) x)
 
 /-- **`coefficientMap` intertwines the two Fontaine maps** `W_π(R^(♭,Q)) → R` and
 `W_π'(R^(♭,Q')) → R`. -/
@@ -352,7 +361,7 @@ once. -/
 theorem coefficientMap_coefficientMap {O'' : Type*} [CommRing O''] [IsLocalRing O'']
     [Finite (ResidueField O'')] {π'' : O''} [Fact (maximalIdeal O'' = Ideal.span {π''})]
     [Fact (π'' ∈ nonZeroDivisors O'')] [Algebra O O''] [Algebra O' O''] [IsScalarTower O O' O'']
-    [Algebra O'' R] [IsScalarTower O' O'' R] [IsScalarTower O O'' R] {f'' : ℕ}
+    [Algebra O'' R] [IsScalarTower O' O'' R] {f'' : ℕ}
     [Fact (Nat.card (ResidueField O'') = p ^ f'')] [Fact (f'' ≠ 0)]
     [CharP (R ⧸ Ideal.span {algebraMap O'' R π''}) p]
     [IsAdicComplete (Ideal.span {algebraMap O'' R π''}) R] {Q'' : O''[X]}
@@ -360,7 +369,9 @@ theorem coefficientMap_coefficientMap {O'' : Type*} [CommRing O''] [IsLocalRing 
     (x : W) :
     (coefficientMap (coefficientMap x : W') : RamifiedWittVector π''
       (TwistedPreTilt (Ideal.span {algebraMap O'' R π''}) p f'' (Q''.map (algebraMap O'' R)))) =
+      haveI : IsScalarTower O O'' R := .to₁₃₄ O O' O'' R
       coefficientMap x :=
+  haveI : IsScalarTower O O'' R := .to₁₃₄ O O' O'' R
   congr($(ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero
     (perfectRing_natCard (π := π)).bijective_frobenius.surjective algebraMap_uniformizer_eq_zero
     (g := coefficientMap.comp (coefficientMap : W →+* W')) (h := coefficientMap)

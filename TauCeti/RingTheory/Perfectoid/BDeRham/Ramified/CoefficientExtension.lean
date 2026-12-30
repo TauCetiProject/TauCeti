@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Map
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.CoefficientExtension
 
 import Mathlib.RingTheory.RingHom.Finite
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Etale.Lifting
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.Unramified.AdicCompletion
 
 /-!
@@ -161,14 +161,18 @@ theorem finite_coefficientMapAway : (coefficientMapAway π π' R p f f' Q Q').Fi
 section Theta
 
 variable (C : Type*) [CommRing C] [Algebra O C] [Algebra O' C] [Algebra R C] [IsScalarTower O R C]
-  [IsScalarTower O' R C] [IsLocalization.Away (algebraMap O R π) C]
-  [IsLocalization.Away (algebraMap O' R π') C]
+  [IsScalarTower O' R C] [IsLocalization.Away (algebraMap O' R π') C]
 
-/-- `coefficientMapAway` intertwines Fontaine's maps to `R[1/π] = R[1/π']`. -/
+/-- `coefficientMapAway` intertwines Fontaine's maps to `R[1/π] = R[1/π']`. A localization of `R`
+away from `π'` is one away from `π`, by `TauCeti.IsLocalRing.isLocalization_away_algebraMap_iff`. -/
 @[simp]
 theorem fontaineThetaAway_coefficientMapAway (x : L) :
     fontaineThetaAway π' R p f' Q' C (coefficientMapAway π π' R p f f' Q Q' x) =
+      haveI := (IsLocalRing.isLocalization_away_algebraMap_iff (A := R) (π := π) (ϖ := π')
+        Fact.out Fact.out C).2 inferInstance
       fontaineThetaAway π R p f Q C x := by
+  have := (IsLocalRing.isLocalization_away_algebraMap_iff (A := R) (π := π) (ϖ := π')
+    Fact.out Fact.out C).2 inferInstance
   have key : (fontaineThetaAway π' R p f' Q' C : L' →+* C).comp
       (coefficientMapAway π π' R p f f' Q Q') = (fontaineThetaAway π R p f Q C : L →+* C) :=
     IsLocalization.ringHom_ext (.powers (algebraMap O W π)) <| RingHom.ext fun y ↦ by simp
@@ -293,14 +297,19 @@ theorem bDeRhamPlusCoefficientMap_algebraMap_coefficients (a : O) :
   rw [IsScalarTower.algebraMap_apply O W B⁺, bDeRhamPlusCoefficientMap_algebraMap,
     coefficientMap_algebraMap, ← IsScalarTower.algebraMap_apply O' W' B'⁺]
 
-/-- **`bDeRhamPlusCoefficientMap` intertwines Fontaine's maps** to `R[1/π] = R[1/π']`. -/
+/-- **`bDeRhamPlusCoefficientMap` intertwines Fontaine's maps** to `R[1/π] = R[1/π']`. A
+localization of `R` away from `π'` is one away from `π`, by
+`TauCeti.IsLocalRing.isLocalization_away_algebraMap_iff`. -/
 @[simp]
 theorem fontaineThetaBDeRhamPlus_bDeRhamPlusCoefficientMap (C : Type*) [CommRing C] [Algebra O C]
     [Algebra O' C] [Algebra R C] [IsScalarTower O R C] [IsScalarTower O' R C]
-    [IsLocalization.Away (algebraMap O R π) C] [IsLocalization.Away (algebraMap O' R π') C]
-    (x : B⁺) :
+    [IsLocalization.Away (algebraMap O' R π') C] (x : B⁺) :
     fontaineThetaBDeRhamPlus π' R p f' Q' C (bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x) =
+      haveI := (IsLocalRing.isLocalization_away_algebraMap_iff (A := R) (π := π) (ϖ := π')
+        Fact.out Fact.out C).2 inferInstance
       fontaineThetaBDeRhamPlus π R p f Q C x := by
+  have := (IsLocalRing.isLocalization_away_algebraMap_iff (A := R) (π := π) (ϖ := π')
+    Fact.out Fact.out C).2 inferInstance
   obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
     (AdicCompletion.evalOneₐ (untiltIdeal π R p f Q) x)
   rw [fontaineThetaBDeRhamPlus_eq_of_evalOneₐ π R p f Q C hy.symm,
@@ -361,9 +370,8 @@ section Transitivity
 
 variable {O'' : Type*} [CommRing O''] [IsLocalRing O''] [Finite (ResidueField O'')] (π'' : O'')
   [Fact (maximalIdeal O'' = Ideal.span {π''})] [Fact (π'' ∈ nonZeroDivisors O'')] [Algebra O O'']
-  [Algebra O' O''] [IsScalarTower O O' O''] [Algebra.IsIntegral O O'']
-  [Algebra.IsIntegral O' O'']
-  [Algebra O'' R] [IsScalarTower O' O'' R] [IsScalarTower O O'' R] (f'' : ℕ)
+  [Algebra O' O''] [IsScalarTower O O' O''] [Algebra.IsIntegral O' O''] [Algebra O'' R]
+  [IsScalarTower O' O'' R] (f'' : ℕ)
   [Fact (Nat.card (ResidueField O'') = p ^ f'')] [Fact (f'' ≠ 0)]
   [CharP (R ⧸ Ideal.span {algebraMap O'' R π''}) p]
   [IsAdicComplete (Ideal.span {algebraMap O'' R π''}) R] (Q'' : O''[X])
@@ -373,7 +381,11 @@ variable {O'' : Type*} [CommRing O''] [IsLocalRing O''] [Finite (ResidueField O'
 @[simp]
 theorem coefficientMapAway_coefficientMapAway (x : L) :
     coefficientMapAway π' π'' R p f' f'' Q' Q'' (coefficientMapAway π π' R p f f' Q Q' x) =
+      haveI : Algebra.IsIntegral O O'' := .trans O'
+      haveI : IsScalarTower O O'' R := .to₁₃₄ O O' O'' R
       coefficientMapAway π π'' R p f f'' Q Q'' x := by
+  have : Algebra.IsIntegral O O'' := .trans O'
+  have : IsScalarTower O O'' R := .to₁₃₄ O O' O'' R
   have key : (coefficientMapAway π' π'' R p f' f'' Q' Q'').comp
       (coefficientMapAway π π' R p f f' Q Q') = coefficientMapAway π π'' R p f f'' Q Q'' :=
     IsLocalization.ringHom_ext (.powers (algebraMap O W π)) <| RingHom.ext fun y ↦ by simp
@@ -385,7 +397,11 @@ extending them once. -/
 theorem bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientMap (x : B⁺) :
     bDeRhamPlusCoefficientMap π' π'' R p f' f'' Q' Q''
         (bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x) =
+      haveI : Algebra.IsIntegral O O'' := .trans O'
+      haveI : IsScalarTower O O'' R := .to₁₃₄ O O' O'' R
       bDeRhamPlusCoefficientMap π π'' R p f f'' Q Q'' x := by
+  have : Algebra.IsIntegral O O'' := .trans O'
+  have : IsScalarTower O O'' R := .to₁₃₄ O O' O'' R
   rw [bDeRhamPlusCoefficientMap_apply, bDeRhamPlusCoefficientMap_apply, AdicCompletion.mapₐ_mapₐ]
   refine (bDeRhamPlusCoefficientMap_eq_mapₐ π π'' R p f f'' Q Q'' _ (fun y ↦ ?_) _ x).symm
   rw [AlgHom.comp_apply, RingHom.toIntAlgHom_apply, RingHom.toIntAlgHom_apply,
@@ -510,15 +526,20 @@ theorem bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientEquiv_symm (x : B'⁺) :
       ((bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ).symm x) = x :=
   (bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ).apply_symm_apply x
 
-/-- The inverse of `bDeRhamPlusCoefficientEquiv` is compatible with Fontaine's maps. -/
+/-- The inverse of `bDeRhamPlusCoefficientEquiv` is compatible with Fontaine's maps. A localization
+of `R` away from `π` is one away from `π'`, by
+`TauCeti.IsLocalRing.isLocalization_away_algebraMap_iff`. -/
 @[simp]
 theorem fontaineThetaBDeRhamPlus_bDeRhamPlusCoefficientEquiv_symm
     (C : Type*) [CommRing C] [Algebra O C] [Algebra O' C] [Algebra R C] [IsScalarTower O R C]
-    [IsScalarTower O' R C] [IsLocalization.Away (algebraMap O R π) C]
-    [IsLocalization.Away (algebraMap O' R π') C] (x : B'⁺) :
+    [IsScalarTower O' R C] [IsLocalization.Away (algebraMap O R π) C] (x : B'⁺) :
     fontaineThetaBDeRhamPlus π R p f Q C
         ((bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ).symm x) =
+      haveI := (IsLocalRing.isLocalization_away_algebraMap_iff (A := R) (π := π) (ϖ := π')
+        Fact.out Fact.out C).1 inferInstance
       fontaineThetaBDeRhamPlus π' R p f' Q' C x := by
+  have := (IsLocalRing.isLocalization_away_algebraMap_iff (A := R) (π := π) (ϖ := π')
+    Fact.out Fact.out C).1 inferInstance
   rw [← fontaineThetaBDeRhamPlus_bDeRhamPlusCoefficientMap π π' R p f f' Q Q' C,
     bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientEquiv_symm]
 

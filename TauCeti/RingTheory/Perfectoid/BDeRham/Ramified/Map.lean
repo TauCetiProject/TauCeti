@@ -196,6 +196,7 @@ omit [CharP (S ⧸ Ideal.span {algebraMap O S π}) p]
 variable (R C) in
 /-- The canonical isomorphism between two localizations `C` and `C'` of `R` away from `π` commutes
 with Fontaine's maps to them. -/
+@[simp]
 theorem algEquiv_fontaineThetaAway (C' : Type*) [CommRing C'] [Algebra O C'] [Algebra R C']
     [IsScalarTower O R C'] [IsLocalization.Away (algebraMap O R π) C'] (x : L[R, Q]) :
     IsLocalization.algEquiv (.powers (algebraMap O R π)) C C' (fontaineThetaAway π R p f Q C x) =
