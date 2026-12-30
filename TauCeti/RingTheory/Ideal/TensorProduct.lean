@@ -12,11 +12,11 @@ public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Torsion
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.PicardGroup
-public import TauCeti.RingTheory.Ideal.Maps
 
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Localization.Completion
 public import TauCeti.Topology.Algebra.UniformRing
 
 import Mathlib.Topology.Algebra.Algebra
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The completion `A⟨T/s⟩`
