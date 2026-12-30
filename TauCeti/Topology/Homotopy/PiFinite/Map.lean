@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Homotopy.MappingPath.Composition
 public import TauCeti.Topology.Homotopy.PiFinite.Basic
-import TauCeti.Topology.Homotopy.SerreFibration.Connected
 import TauCeti.Topology.Homotopy.SerreFibration.PiFinite
 
 /-!
@@ -32,7 +31,7 @@ public section
 
 universe u v w
 
-open CategoryTheory TauCeti TauCeti.TopCat
+open TauCeti TauCeti.TopCat
 
 namespace ContinuousMap
 
@@ -95,22 +94,6 @@ variable {X : Type u} {Y : Type v} {Z : Type w}
   [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
   {f : C(X, Y)} {g : C(Y, Z)} {m n : ℤ}
 
--- The mapping path space already lies in the common universe. Only the base needs lifting
--- to apply the Serre fibration results in TopCat.
-private noncomputable def liftedEndpoint (f : C(X, Y)) :
-    _root_.TopCat.of (MappingPathSpace f) ⟶ _root_.TopCat.of (ULift.{u} Y) :=
-  _root_.TopCat.ofHom (Homeomorph.ulift.symm.toContinuousMap.comp (MappingPathSpace.endpoint f))
-
-private theorem serreFibrations_liftedEndpoint (f : C(X, Y)) :
-    serreFibrations (liftedEndpoint f) :=
-  ((Homeomorph.ulift : ULift.{u} Y ≃ₜ Y).symm.isHurewiczFibration.comp
-    (MappingPathSpace.isHurewiczFibration_endpoint.{0} f)).mem_serreFibrations
-
-private noncomputable def liftedEndpointFiberHomeomorph (f : C(X, Y)) (y : Y) :
-    MappingPathFiber f y ≃ₜ (liftedEndpoint f).fiber (ULift.up y) :=
-  (MappingPathFiber.endpointHomeomorph f y).trans
-    ((Homeomorph.refl _).subtype fun _ ↦ ULift.up_inj.symm)
-
 /-- A map from an `m`-finite space to an `n`-finite space is `max m (n - 1)`-finite. -/
 theorem isPiFiniteOfLevel_of_source_target (f : C(X, Y))
     (hX : TauCeti.IsPiFiniteOfLevel m X) (hY : TauCeti.IsPiFiniteOfLevel n Y) :
@@ -161,8 +144,9 @@ theorem isPiFiniteOfLevel_iff_of_le_neg_two (f : C(X, Y)) (hm : m ≤ -2) :
   have h := (MappingPathSpace.isWeakHomotopyEquivalence_incl f).precomp_iff
     (g := MappingPathSpace.endpoint f)
   rw [MappingPathSpace.endpoint_comp_incl] at h
-  have he : f.IsWeakHomotopyEquivalence ↔ (liftedEndpoint f).hom.IsWeakHomotopyEquivalence :=
-    h.trans hu.postcomp_iff.symm
+  have he : f.IsWeakHomotopyEquivalence ↔ (liftedEndpoint f).hom.IsWeakHomotopyEquivalence := by
+    rw [liftedEndpoint_hom]
+    exact h.trans hu.postcomp_iff.symm
   rw [he, isWeakHomotopyEquivalence_iff_of_mem_serreFibrations hp]
   exact (Equiv.ulift.{u} (α := Y)).symm.forall_congr fun y ↦
     ((liftedEndpointFiberHomeomorph f y).isWeakHomotopyEquivalence.isPiFiniteOfLevel_iff
