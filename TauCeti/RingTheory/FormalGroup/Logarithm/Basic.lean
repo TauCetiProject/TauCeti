@@ -92,6 +92,8 @@ and `e^T - 1`.
 * `FormalGroup.eq_logIso`: this is the unique strict isomorphism to the additive formal group.
 * `FormalGroup.invariantDifferential_𝔾ₐ`, `FormalGroup.log_𝔾ₐ`, `FormalGroup.exp_𝔾ₐ`: the additive
   formal group law has invariant differential `dT`, and logarithm and exponential `T`.
+* `FormalGroup.invariantDerivation_𝔾ₐ`: the invariant derivation of the additive formal group
+  over a commutative ring is the ordinary derivative.
 * `FormalGroup.invariantDifferential_𝔾ₘ`, `FormalGroup.log_𝔾ₘ`, `FormalGroup.exp_𝔾ₘ`: the
   multiplicative formal group law has invariant differential `dT / (1 + T)`, logarithm
   `log(1 + T)` and exponential `e^T - 1`.
@@ -293,6 +295,15 @@ theorem invariantDifferential_𝔾ₐ : (𝔾ₐ (R := R)).invariantDifferential
   have hD : pderiv 0 (𝔾ₐ (R := R)).toPowerSeries = 1 := by simp [pderiv_X_of_ne]
   have h := (𝔾ₐ (R := R)).invariantDifferential_mul_subst_pderiv
   rwa [hD, ← coe_substAlgHom ha, map_one, mul_one] at h
+
+/-- Over a commutative ring the invariant derivation of the additive formal group is the
+ordinary derivative. -/
+@[simp]
+theorem invariantDerivation_𝔾ₐ : (𝔾ₐ (R := R)).invariantDerivation = PowerSeries.derivative := by
+  apply Derivation.ext
+  intro g
+  simpa only [invariantDifferential_𝔾ₐ, one_mul] using
+    (𝔾ₐ (R := R)).invariantDifferential_mul_invariantDerivation g
 
 /-- The invariant differential of the multiplicative formal group law `X + Y + XY` is
 `dT / (1 + T) = (1 - T + T² - ⋯) dT`. -/

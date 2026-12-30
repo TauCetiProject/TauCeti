@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
 
+import TauCeti.GroupTheory.GroupAction.Hom
+
 /-!
 # Invariant derivatives under a change of formal group coordinate
 
@@ -19,7 +21,6 @@ used in divisibility estimates over valuation rings.
 
 ## Main results
 
-* `FormalGroup.invariantDerivation_𝔾ₐ` identifies the additive invariant derivation.
 * `TauCeti.FormalGroupHom.invariantDerivation_subst` gives the pullback formula.
 * `TauCeti.FormalGroupHom.iterate_invariantDerivation_subst` gives the iterated pullback formula.
 * `TauCeti.FormalGroupIso.range_constantCoeff_iterate_invariantDerivation_eq` shows that an
@@ -32,21 +33,6 @@ used in divisibility estimates over valuation rings.
 -/
 
 public section
-
-namespace FormalGroup
-
-variable {R : Type*} [CommRing R]
-
-/-- Over a commutative ring the invariant derivation of the additive formal group is the
-ordinary derivative. -/
-@[simp]
-theorem invariantDerivation_𝔾ₐ : (𝔾ₐ (R := R)).invariantDerivation = PowerSeries.derivative := by
-  apply Derivation.ext
-  intro g
-  simpa only [invariantDifferential_𝔾ₐ, one_mul] using
-    (𝔾ₐ (R := R)).invariantDifferential_mul_invariantDerivation g
-
-end FormalGroup
 
 namespace TauCeti
 
@@ -107,10 +93,10 @@ theorem range_constantCoeff_iterate_invariantDerivation_eq (f : FormalGroupIso F
   have hunit : IsUnit c := f.isUnit_coeff_one.pow n
   have hsmul : Function.Surjective (fun g : PowerSeries R ↦ c • g) :=
     hunit.smul_bijective.surjective
-  have hlin : Function.Semiconj (fun g : PowerSeries R ↦ c • g) G.invariantDerivation
-      G.invariantDerivation := fun g ↦ (G.invariantDerivation.map_smul c g).symm
   have hscale (g : PowerSeries R) : G.invariantDerivation^[n] (c • g) =
-      c • G.invariantDerivation^[n] g := ((hlin.iterate_right n) g).symm
+      c • G.invariantDerivation^[n] g := by
+    simpa only [Derivation.coeFn_coe] using
+      iterate_map_smul (G.invariantDerivation : PowerSeries R →ₗ[R] PowerSeries R) n c g
   have hcompare (g : PowerSeries R) :
       atOrigin F (subst f.toHom.toPowerSeries g) = atOrigin G (c • g) := by
     dsimp only [atOrigin]
