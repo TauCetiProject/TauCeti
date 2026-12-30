@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Perfectoid.Integral.TensorProduct
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.RingTheory.Regular.Tor
 import TauCeti.RingTheory.WittVector.Defs
+import TauCeti.RingTheory.WittVector.HomEquiv
+import TauCeti.RingTheory.WittVector.Primitive.Torsion
 
 /-!
 # Tor independence of the Fontaine square
@@ -62,8 +64,8 @@ theorem isIso_derivedTensorWittVector_of_subsingleton {A R S : Type u}
     (ModuleCat.isZero_of_subsingleton _)),
     (singleFunctor _ 0).map_isZero (ModuleCat.isZero_of_subsingleton _)⟩
 
-variable {p : ℕ} [Fact p.Prime] {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
-  [IsIntegralPerfectoid p R] [IsIntegralPerfectoid p S] [Fact ¬IsUnit (p : R)]
+variable {p : ℕ} [Fact p.Prime] {R S : Type u} [CommRing R] [CommRing S]
+  [IsIntegralPerfectoid p R] [Fact ¬IsUnit (p : R)]
   [Fact ¬IsUnit (p : S)] [Algebra (WittVector p (PreTilt R p)) R]
   [Algebra (WittVector p (PreTilt R p)) (WittVector p (PreTilt S p))]
 
@@ -71,22 +73,21 @@ local notation "Aᵣ" => _root_.WittVector p (_root_.PreTilt R p)
 local notation "Aₛ" => _root_.WittVector p (_root_.PreTilt S p)
 
 variable (hR : algebraMap (WittVector p (PreTilt R p)) R = fontaineTheta R p)
-  (hS : algebraMap (WittVector p (PreTilt R p)) (WittVector p (PreTilt S p)) =
-    WittVector.map (PreTilt.map p (algebraMap R S)))
 
-include hR hS in
-/-- **Tor independence of the Fontaine square.** For a map of nonzero integral perfectoid
-rings `R → S`, the higher Tor groups of `A_inf(S)` and `R` over `A_inf(R)` vanish. -/
+include hR in
+/-- **Tor independence of the Fontaine square.** For integral perfectoid `R` and any ring map
+`A_inf(R) → A_inf(S)`, the higher Tor groups of `A_inf(S)` and `R` over `A_inf(R)` vanish. -/
 theorem isZero_Tor_succ_fontaineTheta (n : ℕ) :
     IsZero (((Tor (ModuleCat.{u} Aᵣ) (n + 1)).obj (ModuleCat.of Aᵣ Aₛ)).obj
       (ModuleCat.of Aᵣ R)) := by
-  obtain ⟨ξ, -, hξ⟩ :=
+  obtain ⟨ξ, hd, hξ⟩ :=
     IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := R)
-  have hreg := isRegular_iff_mem_nonZeroDivisors.mpr
-    (IsIntegralPerfectoid.mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span hξ)
+  have hreg := isRegular_iff_mem_nonZeroDivisors.mpr hd.mem_nonZeroDivisors
   have hmap : IsRegular (algebraMap Aᵣ Aₛ ξ) := by
-    rw [hS]
-    exact isRegular_map_of_ker_fontaineTheta_eq_span (algebraMap R S) hξ
+    obtain ⟨g, hg⟩ := (TauCeti.WittVector.mapHomEquiv p (PreTilt R p) (PreTilt S p)).surjective
+      (algebraMap Aᵣ Aₛ)
+    rw [← hg, TauCeti.WittVector.mapHomEquiv_apply]
+    exact isRegular_iff_mem_nonZeroDivisors.mpr (hd.map g).mem_nonZeroDivisors
   exact ModuleCat.isZero_Tor_succ_of_ker_eq_span_singleton
     (by rw [hR]; exact IsIntegralPerfectoid.surjective_fontaineTheta)
     (by rw [hR]; exact hξ) hreg.left.isSMulRegular
@@ -95,7 +96,7 @@ theorem isZero_Tor_succ_fontaineTheta (n : ℕ) :
 variable [HasDerivedCategory.{w} (ModuleCat.{u} (WittVector p (PreTilt R p)))]
   [HasDerivedCategory.{w'} (ModuleCat.{u} R)]
 
-include hR hS in
+include hR in
 /-- The canonical comparison from the derived Fontaine base change to the ordinary tensor
 product is an isomorphism. -/
 theorem isIso_derivedExtendScalarsSingleHom_app_fontaineTheta :
@@ -103,11 +104,14 @@ theorem isIso_derivedExtendScalarsSingleHom_app_fontaineTheta :
       (ModuleCat.of Aᵣ Aₛ)) := by
   rw [RingHom.isIso_derivedExtendScalarsSingleHom_app_iff]
   intro n
-  exact (isZero_Tor_succ_fontaineTheta hR hS n).of_iso
+  exact (isZero_Tor_succ_fontaineTheta hR n).of_iso
     (((Tor _ (n + 1)).obj (ModuleCat.of Aᵣ Aₛ)).mapIso
       (ModuleCat.restrictScalarsAlgebraMapIso (R := Aᵣ) (S := R) R))
 
-variable [Algebra (WittVector p (PreTilt R p)) S] [IsScalarTower (WittVector p (PreTilt R p)) R S]
+variable [Algebra R S] [IsIntegralPerfectoid p S]
+  (hS : algebraMap (WittVector p (PreTilt R p)) (WittVector p (PreTilt S p)) =
+    WittVector.map (PreTilt.map p (algebraMap R S)))
+  [Algebra (WittVector p (PreTilt R p)) S] [IsScalarTower (WittVector p (PreTilt R p)) R S]
 
 /-- **Derived Fontaine base change.** Extension of scalars along `θ_R` carries `A_inf(S)`
 in degree zero to `S` in degree zero. -/
@@ -115,7 +119,7 @@ def derivedTensorWittVectorIso :
     (derivedExtendScalars.{u, w, w'} (algebraMap Aᵣ R)).obj
         ((singleFunctor _ 0).obj (ModuleCat.of Aᵣ Aₛ)) ≅
       (singleFunctor _ 0).obj (ModuleCat.of R S) :=
-  have := isIso_derivedExtendScalarsSingleHom_app_fontaineTheta.{w, w'} hR hS
+  have := isIso_derivedExtendScalarsSingleHom_app_fontaineTheta.{w, w'} (S := S) hR
   asIso (((algebraMap Aᵣ R).derivedExtendScalarsSingleHom 0).app (ModuleCat.of Aᵣ Aₛ)) ≪≫
     (singleFunctor _ 0).mapIso (ModuleCat.extendScalarsAlgebraMapIso (ModuleCat.of Aᵣ Aₛ) ≪≫
       (tensorWittVectorEquiv p R S hR hS).toLinearEquiv.toModuleIso)
