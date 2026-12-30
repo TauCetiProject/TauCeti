@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.TensorProduct
 public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.Algebra.Lie.Weights.Linear
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.End.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Graded
 
 /-!
@@ -117,15 +118,10 @@ depend on the vector, and no finiteness is assumed. -/
 theorem exists_pow_toEnd_tensorProduct_eq_zero {x : L}
     (hM : ∀ m : M, ∃ k : ℕ, (toEnd R L M x ^ k) m = 0)
     (hN : ∀ n : N, ∃ k : ℕ, (toEnd R L N x ^ k) n = 0) (t : M ⊗[R] N) :
-    ∃ k : ℕ, (toEnd R L (M ⊗[R] N) x ^ k) t = 0 := by
-  have htop : (toEnd R L (M ⊗[R] N) x).maxGenEigenspace 0 = ⊤ := by
-    refine top_unique ?_
-    rw [← TensorProduct.span_tmul_eq_top, Submodule.span_le]
-    rintro _ ⟨m, n, rfl⟩
+    ∃ k : ℕ, (toEnd R L (M ⊗[R] N) x ^ k) t = 0 :=
+  End.exists_pow_apply_eq_zero_of_tmul (fun m n ↦ by
     simpa using tmul_mem_maxGenEigenspace_add (φ := (0 : R)) (ψ := 0) (m := m) (n := n)
-      (by simpa using hM m) (by simpa using hN n)
-  have ht : t ∈ (toEnd R L (M ⊗[R] N) x).maxGenEigenspace 0 := htop ▸ Submodule.mem_top
-  simpa using ht
+      (by simpa using hM m) (by simpa using hN n)) t
 
 /-- **Eigenvalues add on tensor products.** If `m` is an eigenvector of `x` at `μ` and `n` one
 at `ν`, then `m ⊗ₜ n` is an eigenvector of `x` at `μ + ν` on `M ⊗[R] N`. -/
