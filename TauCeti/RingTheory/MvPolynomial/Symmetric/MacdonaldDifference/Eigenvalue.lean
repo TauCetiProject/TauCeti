@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
+public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Young.Partitions
+import TauCeti.Combinatorics.Young.Transcendental
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
@@ -21,7 +23,8 @@ the monomial symmetric polynomials `m_μ`, with diagonal entry
 (`TauCeti.Macdonald.toMatrix_differenceEnd_apply_self`). This is also its eigenvalue on the
 Macdonald polynomial `P_μ`. Here we define these elements and prove that those of the first operator
 `D_N^1` separate the partitions with at most `N` parts, when `q` and `t` are algebraically
-independent.
+independent. They still do at `t = q` when `q` is transcendental, and at `t = 1` when `q` is
+transcendental over a ring of characteristic zero.
 
 ## Main definitions
 
@@ -31,6 +34,8 @@ independent.
 ## Main results
 
 * `TauCeti.Macdonald.map_eigenvalue`: compatibility with specialization of `q` and `t`.
+* `TauCeti.Macdonald.isUnit_eigenvalue_sub_map_iff`: a local homomorphism does not change whether
+  two eigenvalues differ by a unit.
 * `TauCeti.Macdonald.eigenvalue_one`: the eigenvalue of `D_N^1` is `∑ᵢ q^{μᵢ} t^{N-1-i}`.
 * `TauCeti.Macdonald.eigenvalue_one_add`: its dependence on the number `N` of variables, once `N` is
   at least the number of parts. By `TauCeti.Macdonald.isUnit_eigenvalue_one_sub_iff`, for a unit `t`
@@ -38,6 +43,8 @@ independent.
 * `TauCeti.Macdonald.eigenvalue_one_injOn`: for algebraically independent `q` and `t`, the
   eigenvalues of `D_N^1` separate the partitions with at most `N` parts; in particular
   (`TauCeti.Macdonald.eigenvalue_one_injective`) those of `D_n^1` separate the partitions of `n`.
+* `TauCeti.Macdonald.eigenvalue_one_q_q_injOn`, `TauCeti.Macdonald.eigenvalue_one_t_one_injOn`: the
+  same separation for transcendental `q` at `t = q` and, in characteristic zero, at `t = 1`.
 
 ## References
 
@@ -128,6 +135,14 @@ theorem map_eigenvalue {R S G : Type*} [CommSemiring R] [CommSemiring S] [FunLik
     f (eigenvalue q t N r μ) = eigenvalue (f q) (f t) N r μ := by
   simp [eigenvalue_def, ← Multiset.esymm_map, -Fin.univ_val_map]
 
+/-- Whether two diagonal entries of `D_N^r` differ by a unit does not change when `q` and `t` are
+specialized by a local homomorphism. So it can be checked in the residue field of a local ring. -/
+theorem isUnit_eigenvalue_sub_map_iff {A B G : Type*} [CommRing A] [CommRing B] [FunLike G A B]
+    [RingHomClass G A B] (ψ : G) [IsLocalHom ψ] {q t : A} {N r : ℕ} {μ ν : n.Partition} :
+    IsUnit (eigenvalue (ψ q) (ψ t) N r μ - eigenvalue (ψ q) (ψ t) N r ν) ↔
+      IsUnit (eigenvalue q t N r μ - eigenvalue q t N r ν) := by
+  rw [← map_eigenvalue ψ, ← map_eigenvalue ψ, ← map_sub, isUnit_map_iff]
+
 /-- **The eigenvalues of `D_N^1` separate partitions**: if `q` and `t` are algebraically
 independent, then `∑ᵢ q^{μᵢ} t^{N-1-i}` determines `μ` among the partitions of `n` with at most `N`
 parts. -/
@@ -167,5 +182,24 @@ theorem eigenvalue_one_injective {A R : Type*} [CommRing A] [Nontrivial A] [Comm
     [Algebra A R] {q t : R} (hqt : AlgebraicIndependent A ![q, t]) :
     Function.Injective (eigenvalue q t n 1 : n.Partition → R) := fun μ ν h ↦
   eigenvalue_one_injOn hqt μ.card_parts_le ν.card_parts_le h
+
+/-- **The eigenvalues of `D_N^1` separate partitions at `t = q`**: if `q` is transcendental, then
+`∑ᵢ q^{μᵢ + N - 1 - i}` determines `μ` among the partitions of `n` with at most `N` parts. -/
+theorem eigenvalue_one_q_q_injOn {S R : Type*} [CommRing S] [Nontrivial S] [CommRing R]
+    [Algebra S R] {q : R} {N : ℕ} (hq : Transcendental S q) :
+    Set.InjOn (eigenvalue q q N 1) {μ : n.Partition | μ.parts.card ≤ N} := fun μ hμ ν hν h ↦
+  ofPartition_injective <| eq_of_sum_pow_betaNumber_eq hq
+    ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
+    (by simpa only [betaNumber_def, pow_add, eigenvalue_one] using h)
+
+/-- **The eigenvalues of `D_N^1` separate partitions at `t = 1`**: if `q` is transcendental over a
+ring of characteristic zero, then `∑ᵢ q^{μᵢ}` determines `μ` among the partitions of `n` with at
+most `N` parts. -/
+theorem eigenvalue_one_t_one_injOn {S R : Type*} [CommRing S] [CharZero S] [CommRing R]
+    [Algebra S R] {q : R} {N : ℕ} (hq : Transcendental S q) :
+    Set.InjOn (eigenvalue q 1 N 1) {μ : n.Partition | μ.parts.card ≤ N} := fun μ hμ ν hν h ↦
+  ofPartition_injective <| eq_of_sum_pow_rowLen_eq hq
+    ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
+    (by simpa only [one_pow, mul_one, eigenvalue_one] using h)
 
 end TauCeti.Macdonald

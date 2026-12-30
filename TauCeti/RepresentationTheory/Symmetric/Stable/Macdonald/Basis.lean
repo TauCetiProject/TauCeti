@@ -526,7 +526,7 @@ theorem isUnit_eigenvalue_one_sub_of_strictlyDominates
     (hinj : Function.Injective (eigenvalue q (t : K) n 1 : n.Partition → K))
     (lam ν : n.Partition) (h : lam.StrictlyDominates ν) :
     IsUnit (eigenvalue q (t : K) n 1 lam - eigenvalue q (t : K) n 1 ν) :=
-  isUnit_iff_ne_zero.2 (sub_ne_zero.2 (hinj.ne (Nat.Partition.strictlyDominates_iff.1 h).2))
+  isUnit_eigenvalue_one_sub_of_injOn hinj.injOn ν.card_parts_le h
 
 variable [CharZero K] (hq : ∀ k, 0 < k → q ^ k ≠ 1) (ht : ∀ k, 0 < k → (t : K) ^ k ≠ 1)
 include hq ht
