@@ -79,13 +79,12 @@ theorem floerDegree_eq_floerDegree_iff {H' : ℝ → V → ℝ} {K' : Set V}
   rw [← intCast_floerDegree hH hL x hx, ← intCast_floerDegree hH' hL' y hy, Int.cast_inj]
 
 /-- The degree of an orbit depends only on the Hamiltonian and on the loop: equal Hamiltonians and
-equal loops give equal degrees. -/
-theorem floerDegree_congr {H' : ℝ → V → ℝ} (hH : ContDiff ℝ 2 (uncurry H))
+equal loops give equal degrees, even when the loops are viewed as orbits in different sets. -/
+theorem floerDegree_congr {H' : ℝ → V → ℝ} {K' : Set V} (hH : ContDiff ℝ 2 (uncurry H))
     (hH' : ContDiff ℝ 2 (uncurry H')) (h : H = H') {x : ω.periodicOrbitsIn H K}
-    {x' : ω.periodicOrbitsIn H' K} (hx : x.val = x'.val) :
+    {x' : ω.periodicOrbitsIn H' K'} (hx : x.val = x'.val) :
     floerDegree hH x = floerDegree hH' x' := by
-  subst h
-  rw [Subtype.ext hx]
+  rw [floerDegree_def, floerDegree_def, ω.orbitConleyZehnderIndex_congr hH _ hH' _ h hx]
 
 /-- **Moving the time origin preserves the degree.** For a one-periodic Hamiltonian `H`, the rotated
 orbit `t ↦ x (t + a)` of `t ↦ H (t + a)` (`TauCeti.SymplecticForm.periodicOrbitsIn.rotate`) has the

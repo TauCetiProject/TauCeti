@@ -53,9 +53,9 @@ properties follow fiberwise from the linear construction:
 
 Finally, for `L > 2` the member `c = 1` of the family of Floer data is the pullback along
 `w ↦ 1 - w` of the data of the capping family at `1` with exchanged Hamiltonians and end
-structures: if `u` solves the Floer equation for the latter at `1 - w`, then `u (1 - ·)` solves it
-at `w` for the member `c = 1`
-(`TauCeti.SmoothTwoForm.Compatible.isComplexLinearMap_perturbedMFDeriv_cappedExchange_one`).
+structures: `u (1 - ·)` solves the Floer equation at `w` for the member `c = 1` exactly when `u`
+solves it for the latter at `1 - w`
+(`TauCeti.SmoothTwoForm.Compatible.isComplexLinearMap_perturbedMFDeriv_cappedExchange_one_iff`).
 This is the invariance of the Floer equation under point reflections of the domain,
 `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff`, applied to
 `TauCeti.Floer.cappedExchangePerturbation_one`.
@@ -315,45 +315,38 @@ theorem contMDiff_cappedExchangeAlmostComplex {F G N : Type*} [NormedAddCommGrou
 
 /-- **Solutions at the end of the family.** Let `σ'(z) = (1, 0) - z` be the exchange `w ↦ 1 - w`
 in the real coordinates `ℝ × ℝ ≃ ℂ`, let the Hamiltonian `H_∞` on `M` and the output structures
-`J ∞` have period one, and let `L > 2`. If `u` solves the Floer equation at `σ'(z)` for the data of
-the capping family at `1` with exchanged Hamiltonians and end structures, then `u ∘ σ'` solves the
-Floer equation at `z` for the member `c = 1` of the family capped at `0`: the perturbation
+`J ∞` have period one, and let `L > 2`. Then `u ∘ σ'` solves the Floer equation at `z` for the
+member `c = 1` of the family capped at `0`, the perturbation
 `TauCeti.Floer.cappedExchangePerturbation H L 1` with the almost complex structure
-`cappedExchangeAlmostComplex h₀ J hJ L 1`. No differentiability is needed. -/
-theorem isComplexLinearMap_perturbedMFDeriv_cappedExchange_one {H : Puncture → ℝ → M → ℝ}
+`cappedExchangeAlmostComplex h₀ J hJ L 1`, exactly when `u` solves the Floer equation at `σ'(z)`
+for the data of the capping family at `1` with exchanged Hamiltonians and end structures. No
+differentiability is needed. -/
+theorem isComplexLinearMap_perturbedMFDeriv_cappedExchange_one_iff {H : Puncture → ℝ → M → ℝ}
     (hH : Periodic (H inf) 1) (hL : 2 < L) (hJp : Periodic (J inf) 1)
-    (hJ' : ∀ q t, σ.Tames (Floer.exchangeEndData J q t)) {u : ℝ × ℝ → M} {z : ℝ × ℝ}
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      ((h₀.cappingAlmostComplex (Floer.exchangeEndData J) hJ' one L
-        (Complex.equivRealProdCLM.symm ((1, 0) - z))).almostComplexStructureAt (u ((1, 0) - z)))
-      (σ.perturbedMFDeriv
-        (fun z x ↦ Floer.plumbedPerturbation (Pi.single inf (H zero)) (Floer.exchangeEndData H)
-          one L (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ Floer.plumbedPerturbation (Pi.single inf (H zero)) (Floer.exchangeEndData H)
-          one L (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u ((1, 0) - z)).toLinearMap) :
+    (hJ' : ∀ q t, σ.Tames (Floer.exchangeEndData J q t)) (u : ℝ × ℝ → M) (z : ℝ × ℝ) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      ((h₀.cappedExchangeAlmostComplex J hJ L 1
-        (Complex.equivRealProdCLM.symm z)).almostComplexStructureAt (u ((1, 0) - z)))
-      (σ.perturbedMFDeriv
-        (fun z x ↦ Floer.cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ Floer.cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x
-          Complex.I)
-        (u ∘ fun z ↦ (1, 0) - z) z).toLinearMap := by
-  set e := Complex.equivRealProdCLM.symm
-  have hσ (w : ℝ × ℝ) : 1 - e w = e ((1, 0) - w) := by
-    apply Complex.ext <;> simp [e]
+        ((h₀.cappedExchangeAlmostComplex J hJ L 1
+          (Complex.equivRealProdCLM.symm z)).almostComplexStructureAt (u ((1, 0) - z)))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ Floer.cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ Floer.cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          (u ∘ fun z ↦ (1, 0) - z) z).toLinearMap ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.cappingAlmostComplex (Floer.exchangeEndData J) hJ' one L
+          (Complex.equivRealProdCLM.symm ((1, 0) - z))).almostComplexStructureAt (u ((1, 0) - z)))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ Floer.plumbedPerturbation (Pi.single inf (H zero)) (Floer.exchangeEndData H)
+            one L (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ Floer.plumbedPerturbation (Pi.single inf (H zero)) (Floer.exchangeEndData H)
+            one L (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u ((1, 0) - z)).toLinearMap := by
   -- The structure at `z` is the exchanged capping structure at `σ'(z)`.
-  rw [cappedExchangeAlmostComplex_one h₀ J hJ hL hJp hJ', hσ]
+  rw [cappedExchangeAlmostComplex_one h₀ J hJ hL hJp hJ',
+    Complex.equivRealProdCLM_symm_prodMk_zero_sub, Complex.ofReal_one]
   -- The perturbation at `c = 1` is minus the exchanged capping perturbation along `σ'`.
-  have hP (v : ℂ) (w : ℝ × ℝ) (x : M) : Floer.cappedExchangePerturbation H L 1 (e w) x v =
-      -Floer.plumbedPerturbation (Pi.single inf (H zero)) (Floer.exchangeEndData H) one L
-        (e ((1, 0) - w)) x v := by
-    rw [Floer.cappedExchangePerturbation_one hH hL.le, hσ, neg_apply]
-  exact (σ.isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff u (1, 0) z _
-    (Ks := fun z x ↦ Floer.plumbedPerturbation (Pi.single inf (H zero)) (Floer.exchangeEndData H)
-      one L (e z) x 1)
-    (Kt := fun z x ↦ Floer.plumbedPerturbation (Pi.single inf (H zero)) (Floer.exchangeEndData H)
-      one L (e z) x Complex.I) (hP 1) (hP Complex.I)).2 h
+  have hP := Floer.component_eq_neg_comp_one_sub (Floer.cappedExchangePerturbation_one hH hL.le)
+  exact σ.isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff u (1, 0) z _
+    (fun w x ↦ congrFun₂ (hP 1) w x) (fun w x ↦ congrFun₂ (hP Complex.I) w x)
 
 end TauCeti.SmoothTwoForm.Compatible

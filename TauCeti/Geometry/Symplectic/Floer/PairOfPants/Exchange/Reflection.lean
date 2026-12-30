@@ -57,20 +57,6 @@ noncomputable section
 
 open MeasureTheory Function TauCeti.ConformalSobolev TauCeti.ThricePuncturedSphere
 
-namespace TauCeti.Floer
-
-/-- **Data pulled back along the exchange, in real coordinates.** If `P'(w) = -P(1 - w)`, then for
-every direction `v` the component `z ↦ P'(z)(·)(v)` of `P'` in the real coordinates `ℝ × ℝ ≃ ℂ` is
-minus the component of `P` at the exchanged point `(1, 0) - z`. -/
-theorem component_eq_neg_comp_one_sub {X : Type*} {P P' : ℂ → X → ℂ →L[ℝ] ℝ}
-    (hP : ∀ w x, P' w x = -P (1 - w) x) (v : ℂ) :
-    (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x v) =
-      fun z ↦ -fun x ↦ P (Complex.equivRealProdCLM.symm ((1, 0) - z)) x v := by
-  funext z x
-  simp [hP, Complex.equivRealProdCLM_symm_prodMk_zero_sub]
-
-end TauCeti.Floer
-
 namespace TauCeti.SymplecticForm
 
 open Floer

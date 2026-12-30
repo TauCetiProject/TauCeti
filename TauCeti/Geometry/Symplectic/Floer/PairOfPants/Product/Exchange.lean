@@ -125,19 +125,19 @@ private theorem comp_const_sub_mem_floerPairsOfPantsWithEnds {c c' : ℝ} (hc : 
   obtain ⟨hu₁, huB, hueq, huE, huend⟩ := mem_floerPairsOfPantsWithEnds.1 hu
   have hS {z : ℝ × ℝ} : (1, 0) - z ∈ thricePuncturedSphereReal ↔ z ∈ thricePuncturedSphereReal :=
     const_sub_mem_thricePuncturedSphereReal_iff z
-  have hKv (v : ℂ) (w : ℝ × ℝ) (y : V) : K' (Complex.equivRealProdCLM.symm w) y v =
-      -K (Complex.equivRealProdCLM.symm ((1, 0) - w)) y v := by
-    rw [hK, Complex.equivRealProdCLM_symm_prodMk_zero_sub, Complex.ofReal_one, neg_apply]
+  have hKv := component_eq_neg_comp_one_sub hK
   refine mem_floerPairsOfPantsWithEnds.2 ⟨hu₁.comp (contDiff_const.sub contDiff_id).contDiffOn
     fun z ↦ hS.2, fun z hz ↦ huB (hS.2 hz), fun z hz ↦ ?_, ?_, fun r ↦ ?_⟩
   · rw [hJ]
     exact (ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff u (1, 0) z _
       (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) (hKv 1)
-      (hKv Complex.I)).2 (hueq _ (hS.2 hz))
+      (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (fun w y ↦ congrFun₂ (hKv 1) w y) (fun w y ↦ congrFun₂ (hKv Complex.I) w y)).2
+      (hueq _ (hS.2 hz))
   · have h := ω.setLIntegral_floerEnergyDensity_comp_const_sub u (1, 0) thricePuncturedSphereReal
       (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) (hKv 1) (hKv Complex.I)
+      (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (fun w y ↦ congrFun₂ (hKv 1) w y) (fun w y ↦ congrFun₂ (hKv Complex.I) w y)
     rw [show (fun w : ℝ × ℝ ↦ (1, 0) - w) ⁻¹' thricePuncturedSphereReal =
       thricePuncturedSphereReal from Set.ext fun _ ↦ hS] at h
     exact h.trans_ne huE
