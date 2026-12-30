@@ -39,15 +39,15 @@ namespace TauCeti.Probability
 variable {p : ℕ}
 
 /-- The coordinatewise factorization of a lower-triangular Cholesky monomial holds almost
-everywhere under independent centered symmetric Beta laws. -/
+everywhere under independent centered Beta laws, with arbitrary shapes. -/
 theorem prod_pow_partialCorrelationCholesky_ae_eq_prod_pi_betaMeasure
-    {a : strictLowerTriangle p → ℝ} (ha : ∀ ij, 0 < a ij)
+    {a b : strictLowerTriangle p → ℝ}
     (m : Fin p × Fin p → ℕ) (hm : ∀ q, m q ≠ 0 → q.2 ≤ q.1) :
     (fun z ↦ ∏ q, partialCorrelationCholesky z q.1 q.2 ^ m q) =ᵐ[
-      Measure.pi fun ij ↦ (betaMeasure (a ij) (a ij)).map (fun x ↦ -1 + 2 * x)]
+      Measure.pi fun ij ↦ (betaMeasure (a ij) (b ij)).map (fun x ↦ -1 + 2 * x)]
       fun z ↦ ∏ ij, z ij ^ m ij.val *
         (1 - z ij ^ 2) ^ partialCorrelationCholeskyMonomialResidualPower m ij := by
-  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure ha] with z hz
+  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure] with z hz
   exact prod_pow_partialCorrelationCholesky_eq_prod (fun ij ↦ (hz ij).le) m hm
 
 /-- Every joint natural monomial in entries of the independent centered-symmetric-Beta Cholesky
@@ -60,7 +60,7 @@ theorem integrable_prod_pow_partialCorrelationCholesky_pi_betaMeasure
   classical
   by_cases hm : ∀ q, m q ≠ 0 → q.2 ≤ q.1
   · rw [integrable_congr
-      (prod_pow_partialCorrelationCholesky_ae_eq_prod_pi_betaMeasure ha m hm)]
+      (prod_pow_partialCorrelationCholesky_ae_eq_prod_pi_betaMeasure m hm)]
     apply integrable_prod_pow_mul_one_sub_sq_rpow_map_centered_betaMeasure
       a (partialCorrelationCholeskyMonomialResidualPower m)
         (fun ij ↦ m ij.val) ha
@@ -96,7 +96,7 @@ theorem integral_prod_pow_partialCorrelationCholesky_pi_betaMeasure
   classical
   by_cases hm : ∀ q, m q ≠ 0 → q.2 ≤ q.1
   · rw [ite_eq_left hm, integral_congr_ae
-      (prod_pow_partialCorrelationCholesky_ae_eq_prod_pi_betaMeasure ha m hm)]
+      (prod_pow_partialCorrelationCholesky_ae_eq_prod_pi_betaMeasure m hm)]
     apply integral_prod_pow_mul_one_sub_sq_rpow_map_centered_betaMeasure
       a (partialCorrelationCholeskyMonomialResidualPower m) (fun ij ↦ m ij.val) ha
     intro ij

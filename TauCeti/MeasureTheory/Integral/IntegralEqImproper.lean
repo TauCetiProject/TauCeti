@@ -46,7 +46,12 @@ The tail integral of a function nonnegative on `(a, ∞)` is antitone there
 (`MeasureTheory.antitoneOn_integral_Ioi`). If `f` is continuous from the right at `a` and `f`
 and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
 `∫ x in Ioi a, f' x = -f a`
-(`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`).
+(`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`). If `f` only has a limit `l` from the
+right at `a`, and a limit `m` at `∞`, the integral of `f'` is `m - l`
+(`MeasureTheory.integral_Ioi_of_hasDerivAt_of_tendsto_nhdsGT`).
+The integral of the derivative of a `C¹` function on `ℝ` which is constant, equal to `m` near
+`-∞` and to `n` near `∞`, is `n - m`
+(`MeasureTheory.integral_deriv_eq_sub_of_forall_le_of_forall_ge`).
 
 For a compactly supported `C¹` map `u` on a real normed space, integrating its derivative along a
 ray from `w` in a nonzero direction recovers `-u w`
@@ -163,15 +168,22 @@ theorem tendsto_exp_intervalIntegral {P : Type*} {l : Filter P} [l.IsCountablyGe
       (𝓝 (Real.exp (∫ t in Ioi a, f t ∂μ))) :=
   Real.continuous_exp.continuousAt.tendsto.comp (intervalIntegral_tendsto_integral_Ioi a hf hb)
 
+/-- The integral of a nonnegative function over a forward interval is bounded by its
+integral over the full ray. -/
+theorem intervalIntegral_le_integral_Ioi {f : ℝ → ℝ} {μ : Measure ℝ}
+    {a b : ℝ} (hf : IntegrableOn f (Ioi a) μ) (hn : ∀ᵐ t ∂μ.restrict (Ioi a), 0 ≤ f t)
+    (hab : a ≤ b) :
+    (∫ t in a..b, f t ∂μ) ≤ ∫ t in Ioi a, f t ∂μ := by
+  rw [intervalIntegral.integral_of_le hab]
+  exact setIntegral_mono_set hf hn Ioc_subset_Ioi_self.eventuallySubset
+
 /-- The exponential of a finite forward integral of a nonnegative function is bounded by the
 exponential of its full improper integral. -/
 theorem exp_intervalIntegral_le_exp_integral_Ioi {f : ℝ → ℝ} {μ : Measure ℝ}
     {a b : ℝ} (hf : IntegrableOn f (Ioi a) μ) (hn : ∀ᵐ t ∂μ.restrict (Ioi a), 0 ≤ f t)
     (hab : a ≤ b) :
-    Real.exp (∫ t in a..b, f t ∂μ) ≤ Real.exp (∫ t in Ioi a, f t ∂μ) := by
-  apply Real.exp_le_exp.mpr
-  rw [intervalIntegral.integral_of_le hab]
-  exact setIntegral_mono_set hf hn (ae_of_all _ fun _ ht ↦ ht.1)
+    Real.exp (∫ t in a..b, f t ∂μ) ≤ Real.exp (∫ t in Ioi a, f t ∂μ) :=
+  Real.exp_le_exp.mpr (hf.intervalIntegral_le_integral_Ioi hn hab)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 variable {f : ℝ → E} {a t : ℝ}
@@ -381,6 +393,42 @@ theorem integral_Ioi_of_hasDerivAt_of_integrableOn {E : Type*} [NormedAddCommGro
     ∫ x in Ioi a, f' x = -f a := by
   rw [integral_Ioi_of_hasDerivAt_of_tendsto hcont hderiv f'int
     (tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi hderiv f'int fint), zero_sub]
+
+/-- **Fundamental theorem of calculus on a half-line, with one-sided limits.** If `f` has
+derivative `f'` on `(a, ∞)`, `f'` is integrable there, and `f` tends to `l` at `a` from the right
+and to `m` at `∞`, then `∫ x in Ioi a, f' x = m - l`. Unlike Mathlib's
+`integral_Ioi_of_hasDerivAt_of_tendsto`, the value `f a` plays no role. -/
+theorem integral_Ioi_of_hasDerivAt_of_tendsto_nhdsGT {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f f' : ℝ → E} {a : ℝ} {l m : E}
+    (hderiv : ∀ x ∈ Ioi a, HasDerivAt f (f' x) x) (f'int : IntegrableOn f' (Ioi a))
+    (ha : Tendsto f (𝓝[>] a) (𝓝 l)) (htop : Tendsto f atTop (𝓝 m)) :
+    ∫ x in Ioi a, f' x = m - l := by
+  rw [← Ici_sdiff_left] at ha
+  have hderiv' (x : ℝ) (hx : x ∈ Ioi a) : HasDerivAt (Function.update f a l) (f' x) x :=
+    (hderiv x hx).congr_of_eventuallyEq <| (eventually_ne_nhds (ne_of_gt hx)).mono fun _ hy ↦
+      Function.update_of_ne hy l f
+  simpa using integral_Ioi_of_hasDerivAt_of_tendsto (continuousWithinAt_update_same.2 ha) hderiv'
+    f'int (htop.congr' <| (eventually_ne_atTop a).mono fun _ hx ↦
+      (Function.update_of_ne hx l f).symm)
+
+/-- **The integral of the derivative of a step.** If a `C¹` function `ρ` on `ℝ` is equal to `m` on
+`(-∞, s₁]` and to `n` on `[s₂, ∞)`, then `∫ ρ' = n - m`. -/
+theorem integral_deriv_eq_sub_of_forall_le_of_forall_ge {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {ρ : ℝ → E} (hρ : ContDiff ℝ 1 ρ) {s₁ s₂ : ℝ} {m n : E}
+    (h₁ : ∀ s ≤ s₁, ρ s = m) (h₂ : ∀ s, s₂ ≤ s → ρ s = n) : ∫ s, deriv ρ s = n - m := by
+  have hρ' : Integrable (deriv ρ) := by
+    refine (hρ.continuous_deriv le_rfl).integrable_of_hasCompactSupport
+      (.intro (isCompact_Icc (a := s₁) (b := s₂)) fun s hs ↦ ?_)
+    rcases not_and_or.1 hs with hs | hs
+    · have : ρ =ᶠ[𝓝 s] fun _ ↦ m :=
+        (eventually_lt_nhds (not_le.1 hs)).mono fun t ht ↦ h₁ t (le_of_lt ht)
+      rw [this.deriv_eq, deriv_const]
+    · have : ρ =ᶠ[𝓝 s] fun _ ↦ n :=
+        (eventually_gt_nhds (not_le.1 hs)).mono fun t ht ↦ h₂ t (le_of_lt ht)
+      rw [this.deriv_eq, deriv_const]
+  exact integral_of_hasDerivAt_of_tendsto (fun s ↦ (hρ.differentiable one_ne_zero s).hasDerivAt) hρ'
+    (tendsto_const_nhds.congr' ((eventually_le_atBot s₁).mono fun s hs ↦ (h₁ s hs).symm))
+    (tendsto_const_nhds.congr' ((eventually_ge_atTop s₂).mono fun s hs ↦ (h₂ s hs).symm))
 
 end MeasureTheory
 

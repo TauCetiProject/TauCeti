@@ -19,7 +19,7 @@ import TauCeti.Probability.Distributions.Gaussian.NullSets
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.LpLimit
-import TauCeti.Probability.Process.ExitExhaustion
+import TauCeti.Probability.Process.Exit.Exhaustion
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.TimeAverage

@@ -319,8 +319,7 @@ abbrev ExtendedWildParameterClass : Type _ :=
 namespace EnhancedParameterClass
 
 /-- The conjugacy class of the admissible parameter underlying an enhanced parameter. -/
-def paramClass : EnhancedParameterClass.{u, v, w} σ I E →
-    MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) :=
+def paramClass : EnhancedParameterClass.{u, v, w} σ I E → AdmissibleParameterClass σ I :=
   Quotient.map EnhancedParameter.param fun _ _ ⟨x, h, _⟩ ↦
     (MulAction.orbitRel _ _).symm (MulAction.orbitRel_apply.mpr ⟨x, h⟩)
 

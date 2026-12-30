@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.Analysis.Complex.Conformal.GlobalBranch
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
+import TauCeti.Analysis.Complex.UpperHalfPlane.Meromorphic
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.Meromorphic.BivariatePolynomial
 import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
@@ -148,22 +149,10 @@ private theorem SplitsOverJ.map_mapRingHom (hs : SplitsOverJ P) (σ : ℂ ≃+* 
     SplitsOverJ (P.map (mapRingHom (σ : ℂ →+* ℂ))) := fun w ↦ by
   obtain ⟨z, hz⟩ := ModularForm.j_surjective (σ.symm (j w))
   have hσ : (σ : ℂ →+* ℂ) (j z) = j w := by simp [hz]
-  have horder (z : ℍ) : analyticOrderAt (fun w ↦ (j ∘ ofComplex) w - (j ∘ ofComplex) z) z =
-      localMultiplicity j z := by
-    simpa using UpperHalfPlane.analyticOrderAt_comp_ofComplex_sub
-      (ModularGroup.localMultiplicity_j_ne_zero z)
   exact meromorphicGerms.splits_map_mapRingHom_of_dvd (σ : ℂ →+* ℂ) (analyticAt_j_comp_ofComplex z)
     (analyticAt_j_comp_ofComplex w) (by simpa using hσ)
-    (localMultiplicity_j_dvd_of_map_eq _ hσ) (horder z) (horder w) (hs z)
-
-private theorem splitsOverJ_of_map_aeval_j_eq_prod {S : Finset (ℍ → ℂ)} (hS : ∀ g ∈ S, MDiff g)
-    (hP : P.map (aeval j).toRingHom = ∏ g ∈ S, (X - C g)) : SplitsOverJ P := fun z ↦ by
-  refine meromorphicGerms.splits_map_aeval_mk_of_eventually _ (v := fun g ↦ g ∘ ofComplex)
-    (fun g hg ↦ (UpperHalfPlane.analyticAt_comp_ofComplex (hS g hg) z.im_pos).meromorphicAt)
-    (.of_forall fun w ↦ ?_)
-  have h := congrArg (Polynomial.map (Pi.evalRingHom (fun _ ↦ ℂ) (ofComplex w))) hP
-  rw [Polynomial.map_evalRingHom_map_aeval] at h
-  simpa [Polynomial.map_prod] using h
+    (localMultiplicity_j_dvd_of_map_eq _ hσ) (ModularGroup.analyticOrderAt_j_comp_ofComplex_sub z)
+    (ModularGroup.analyticOrderAt_j_comp_ofComplex_sub w) (hs z)
 
 /-- The conjugate of a weak form of weight `0`. -/
 private theorem IsWeakForm.exists_of_weight_zero {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex]
@@ -173,6 +162,9 @@ private theorem IsWeakForm.exists_of_weight_zero {Γ : Subgroup SL(2, ℤ)} [Γ.
       Periodic (g ∘ ofComplex) (h : ℕ) ∧ UpperHalfPlane.laurentQExpansion (h : ℕ) g =
         HahnSeries.mapRingHom (σ : ℂ →+* ℂ) (UpperHalfPlane.laurentQExpansion (h : ℕ) f) := by
   obtain ⟨S, P, hfS, hS, hP, hPS⟩ := hf.exists_monic_map_aeval_j_eq_prod
+  have hs : SplitsOverJ P :=
+    UpperHalfPlane.splits_map_aeval_mk_comp_ofComplex ModularForm.j_mdifferentiable
+      (fun g hg ↦ (hS g hg).mdifferentiable) hPS
   have hh : (0 : ℝ) < (h : ℕ) := Nat.cast_pos.mpr h.pos
   have hPσ : (P.map (mapRingHom (σ : ℂ →+* ℂ))).Monic := hP.map _
   have hjper : Periodic (j ∘ ofComplex) (h : ℕ) := by
@@ -181,12 +173,9 @@ private theorem IsWeakForm.exists_of_weight_zero {Γ : Subgroup SL(2, ℤ)} [Γ.
   have hfm := hf.meromorphicAt_cuspFunction (h := (h : ℕ)) (mod_cast hper)
   -- the relation `P (j, f) = 0`, on expansions, and its conjugate
   have hrel : aevalAeval (UpperHalfPlane.laurentQExpansion (h : ℕ) j)
-      (UpperHalfPlane.laurentQExpansion (h : ℕ) f) P = 0 := by
-    refine UpperHalfPlane.aevalAeval_laurentQExpansion_eq_zero_of_forall hjm hfm P fun τ ↦ ?_
-    have := congrArg (Polynomial.eval f) hPS
-    rw [eval_map, ← aevalAeval_eq_eval₂, eval_prod, Finset.prod_eq_zero hfS (by simp)] at this
-    simpa only [this, map_zero, Pi.evalAlgHom_apply] using
-      aevalAeval_algHom_apply (Pi.evalAlgHom ℂ (fun _ : ℍ ↦ ℂ) τ) j f P
+      (UpperHalfPlane.laurentQExpansion (h : ℕ) f) P = 0 :=
+    UpperHalfPlane.aevalAeval_laurentQExpansion_eq_zero_of_map_aeval_eq_prod hjm hfm
+      ((hfS f).mpr ⟨1, SlashAction.slash_one _ _⟩) hPS
   have hrelσ := Polynomial.map_aevalAeval_eq_aevalAeval_map (φ := (σ : ℂ →+* ℂ))
     (HahnSeries.mapRingHom (σ : ℂ →+* ℂ)) (by ext; simp [LaurentSeries.algebraMap_apply])
     (UpperHalfPlane.laurentQExpansion (h : ℕ) j) (UpperHalfPlane.laurentQExpansion (h : ℕ) f) P
@@ -197,8 +186,8 @@ private theorem IsWeakForm.exists_of_weight_zero {Γ : Subgroup SL(2, ℤ)} [Γ.
     meromorphicGerms.exists_laurentSeries_mk_eq_of_aevalAeval_eq_zero hjm
       (hPσ.map _).ne_zero hrelσ.symm
   -- it extends to `ℍ`, because `P^σ (j, Y)` splits at every point
-  obtain ⟨g, hg, hgrel, hgper, hgψ⟩ := ((splitsOverJ_of_map_aeval_j_eq_prod hS hPS).map_mapRingHom
-    σ).exists_mdifferentiable hPσ hh (mod_cast hjper) hψ hψrel
+  obtain ⟨g, hg, hgrel, hgper, hgψ⟩ :=
+    (hs.map_mapRingHom σ).exists_mdifferentiable hPσ hh (mod_cast hjper) hψ hψrel
   obtain ⟨Γ', hΓ', hgΓ'⟩ := exists_isWeakForm_of_evalEval_j_eq_zero hPσ hg hgrel
   refine ⟨Γ', g, hΓ', hgΓ', mod_cast hgper, ?_⟩
   rw [UpperHalfPlane.laurentQExpansion_eq_laurentSeries_mk hh

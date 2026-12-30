@@ -166,8 +166,7 @@ section Similitude
 
 variable {S : Type*} [Monoid S] [DistribMulAction S R] [IsScalarTower S R R]
 variable [Module.Free R M] {H : M →ₛₗ[σ] M →ₗ[R] R} {vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R}
-variable [Module.Finite R M] {hkl : k + l = finrank R M}
-  {L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M}
+variable {hkl : k + l = finrank R M} {L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M}
 
 /-- **Equivariance of the exterior operator**, with the determinant cleared, for a surjective
 endomorphism `g` multiplying `H` by `ν`. The scalar `ν ^ l • (1 : R)` uses only the action of
@@ -178,12 +177,12 @@ theorem IsExteriorStar.det_smul_map_similitude (hL : IsExteriorStar H vol hkl L)
     LinearMap.det g • L (exteriorPower.map l g x) =
       (ν ^ l • (1 : R)) • exteriorPower.map k g (L x) := by
   -- Test against transformed vectors so that both pairings scale by known factors.
-  refine (wedgePairing vol hkl).toPerfPair.injective (LinearMap.ext fun y ↦ ?_)
+  refine wedgePairing_injective vol hkl (LinearMap.ext fun y ↦ ?_)
   obtain ⟨z, rfl⟩ := exteriorPower.map_surjective (n := l) hg_surj y
   have hdet := LinearMap.congr_fun₂ (wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul rfl hkl
     vol.toLinearMap g) (L x) z
   simp only [compl₁₂_apply, LinearMap.smul_apply, smul_eq_mul] at hdet
-  simp only [toPerfPair_apply, map_smul, LinearMap.smul_apply, smul_eq_mul, hdet,
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hdet,
     isExteriorStar_iff.mp hL, sesqExteriorPower_map_map_of_similitude (ν := ν) (f := g) hg]
   rw [smul_one_mul, mul_smul_comm]
 
@@ -239,11 +238,10 @@ wedge-pairing identity. -/
 theorem isExteriorStar_iff_eq {H : M →ₛₗ[σ] M →ₗ[R] R} {vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R}
     {hkl : k + l = finrank R M} {L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M} :
     IsExteriorStar H vol hkl L ↔ L = H.exteriorStar vol hkl := by
-  refine ⟨fun h ↦ LinearMap.ext fun x ↦ (wedgePairing vol hkl).toPerfPair.injective ?_,
+  refine ⟨fun h ↦ LinearMap.ext fun x ↦ wedgePairing_injective vol hkl ?_,
     fun h ↦ h ▸ isExteriorStar_exteriorStar H vol hkl⟩
   refine LinearMap.ext fun y ↦ ?_
-  rw [toPerfPair_apply, toPerfPair_apply, wedgePairing_exteriorStar_apply,
-    isExteriorStar_iff.1 h]
+  rw [wedgePairing_exteriorStar_apply, isExteriorStar_iff.1 h]
 
 /-- **Existence and uniqueness of the exterior operator** (Ichino–Prasanna, §5.2): for every
 `σ`-sesquilinear form `H` and trivialisation `vol` of the top exterior power there is exactly one
@@ -267,9 +265,9 @@ theorem smul_exteriorStar_of_apply_eq_mul (H : M →ₛₗ[σ] M →ₗ[R] R)
     {vol vol' : ⋀[R]^(finrank R M) M ≃ₗ[R] R} (hkl : k + l = finrank R M) {α : R}
     (h : ∀ z, vol' z = α * vol z) :
     α • H.exteriorStar vol' hkl = H.exteriorStar vol hkl := by
-  refine LinearMap.ext fun x ↦ (wedgePairing vol hkl).toPerfPair.injective <|
+  refine LinearMap.ext fun x ↦ wedgePairing_injective vol hkl <|
     LinearMap.ext fun y ↦ ?_
-  simp only [toPerfPair_apply, LinearMap.smul_apply, map_smul, smul_eq_mul,
+  simp only [LinearMap.smul_apply, map_smul, smul_eq_mul,
     ← wedgePairing_apply_of_apply_eq_mul hkl h, wedgePairing_exteriorStar_apply]
 
 /-- For `σ = id` and a perfect (`Function.Bijective B`) bilinear form `B`, the exterior operator
@@ -301,8 +299,8 @@ theorem IsOrthoᵢ.smul_exteriorStar_exteriorPower [Nontrivial R] {H : M →ₛ�
   have hcard : k + l = Fintype.card ι := hkl.trans (finrank_eq_card_basis b)
   have hs : s = Set.powersetCard.compl hcard t :=
     (Set.powersetCard.disjoint_iff_eq_compl hcard).1 hst
-  refine (wedgePairing vol hkl).toPerfPair.injective ((b.exteriorPower l).ext fun u ↦ ?_)
-  simp only [toPerfPair_apply, map_smul, map_zsmul_unit, LinearMap.smul_apply,
+  refine wedgePairing_injective vol hkl ((b.exteriorPower l).ext fun u ↦ ?_)
+  simp only [map_smul, map_zsmul_unit, LinearMap.smul_apply,
     wedgePairing_exteriorStar_apply, hH.sesqExteriorPower_exteriorPower,
     wedgePairing_basis_exteriorPower vol hkl b, Set.powersetCard.disjoint_iff_eq_compl hcard, hs,
     (Set.powersetCard.compl hcard).apply_eq_iff_eq]
@@ -421,11 +419,10 @@ theorem IsSymm.exteriorStar_exteriorStar {H : M →ₛₗ[σ] M →ₗ[R] R} (h�
     rw [h₁, sesqVolume_compl₂]
   have hstar : H.exteriorStar vol hkl = S.exteriorStar vol hkl ∘ₛₗ exteriorPower.map l g := by
     rw [h₂, exteriorStar_comp]
-  refine (wedgePairing vol hlk).toPerfPair.injective (LinearMap.ext fun w ↦ ?_)
+  refine wedgePairing_injective vol hlk (LinearMap.ext fun w ↦ ?_)
   have hdet := LinearMap.congr_fun₂ (wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul rfl hlk
     (vol : ⋀[R]^(finrank R M) M →ₗ[R] R) g) x w
   simp only [compl₁₂_apply, LinearMap.smul_apply, smul_eq_mul] at hdet
-  simp only [toPerfPair_apply]
   calc wedgePairing vol hlk (H.exteriorStar vol hlk (H.exteriorStar vol hkl x)) w
       -- Pass from `H` to `S` on both sides of the pairing.
       = wedgePairing vol hlk (S.exteriorStar vol hlk (S.exteriorStar vol hkl
@@ -518,8 +515,8 @@ theorem IsSymm.separatingLeft_sesqExteriorPower {H : M →ₛₗ[σ] M →ₗ[R]
   have hkl : finrank R M - l + l = finrank R M := Nat.sub_add_cancel hl
   have hlk : l + (finrank R M - l) = finrank R M := by omega
   have hL : H.exteriorStar vol hkl x = 0 :=
-    (wedgePairing vol hkl).toPerfPair.injective <| LinearMap.ext fun y ↦ by
-      rw [toPerfPair_apply, wedgePairing_exteriorStar_apply, hx, map_zero, LinearMap.zero_apply]
+    eq_zero_of_forall_wedgePairing_eq_zero vol hkl fun y ↦ by
+      rw [wedgePairing_exteriorStar_apply, hx]
   have hunit : IsUnit ((-1 : R) ^ ((finrank R M - l) * l) * H.sesqVolume vol) :=
     ((isUnit_neg_one (α := R)).pow _).mul hvol
   rw [← hunit.smul_eq_zero, ← hH.exteriorStar_exteriorStar hσ vol hkl hlk, hL, map_zero]

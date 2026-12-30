@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.Theta.Coordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group.Section
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Commutator
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Isomorphism
@@ -55,8 +56,13 @@ makes `N ⊗ N ⊗ β^* N` isomorphic to `(β + 1)^* N`; their theta coordinates
 
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.complexPointFamily_comp_leftTranslation`: the
   translation by the section at `t` moves the complex point at `z` to the one at `z + a_t`.
-* `TauCeti.PELData.ThetaFamily.Object.TorusModel.dense_range_complexPointFamily`: over a valuative
-  arc, the complex points of a model are dense.
+* `TauCeti.PELData.ThetaFamily.Object.dense_range_complexPointFamily`: over a valuative arc, the
+  complex points of an object along a surjective map, such as the uniformization of a model, are
+  dense.
+* `TauCeti.PELData.ThetaFamily.Object.forall_apply_apply_tensorPowProdSection_eq_smul_iff`: over a
+  valuative arc, lifts of the translations by `e (a)` and `e (b)` to the `k`-th tensor power of the
+  line bundle commute on products of coordinates up to `c` exactly when the image of `c` is
+  `exp (2πi k E (b, a))`, for theta coordinates along a uniformization `e`.
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.exists_isSectionLift_periodPoint`: the theta law
   for the translation by `e (Q y)`, `[y]_g ∈ T`.
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.exists_isSectionLift_of_mem_dualSubmodule`: over
@@ -131,6 +137,94 @@ structure TorusModel (x : X.Object (Spec (.of O))) {g : GL n 𝔸ᶠ[E]} {ℓ : 
   exists_hasThetaCoordinates : ∃ theta : V → D.dualTorsion → ℂ,
     HasThetaCoordinates x.datum.lineBundle.obj x.datum.coordinate (complexPointFamily x expMap)
       appellHumbertData theta
+
+
+section ComplexPoints
+
+open SchemePointTopology
+
+omit [DecidableEq n]
+
+/-- Over `ℂ`, the complex point of an object at `z` along `e` is `e z`. -/
+theorem complexPointFamily_complex {x : X.Object (Spec (.of ℂ))} {V : Type} [NormedAddCommGroup V]
+    {e : V →+ Additive (Points (R := ℂ) x.datum.toOver.hom)} (z : V) :
+    complexPointFamily x e z = (e z).toMul.val := by
+  simp only [complexPointFamily, TauCeti.IsScalarTower.toAlgHom_self, mapAlgHom_id]
+
+variable (x : X.Object (Spec (.of O))) {V : Type} [NormedAddCommGroup V]
+  {e : V →+ Additive (Points (R := O) x.datum.toOver.hom)}
+
+variable (e) in
+/-- The translation by the section `e (b)` moves the complex point at `z` to the one at
+`z + b`. -/
+theorem complexPointFamily_comp_leftTranslation (b z : V) :
+    complexPointFamily x e z ≫
+        (leftTranslation ((unitHomMulEquiv x.datum.toOver).symm (e b).toMul)).hom.left =
+      complexPointFamily x e (z + b) := by
+  simp only [complexPointFamily, mapAlgHom_val, Category.assoc, leftTranslation_hom]
+  rw [val_comp_mulLeft_left, MulEquiv.apply_symm_apply, add_comm z, map_add, toMul_add]
+
+/-- Over a valuation ring with fraction field `ℂ`, the complex points of the abelian scheme of an
+object along a surjective homomorphism `e` onto its `O`-points are dense. -/
+theorem dense_range_complexPointFamily [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ]
+    (he : Function.Surjective e) :
+    Dense (Set.range fun z ↦ (complexPointFamily x e z) (IsLocalRing.closedPoint ℂ)) := by
+  have := x.datum.toAbelianScheme.smooth
+  have := x.datum.toAbelianScheme.isProper
+  refine (AlgebraicGeometry.dense_range_specMap_comp_left (K := ℂ) x.datum.toOver).mono ?_
+  rintro _ ⟨P, rfl⟩
+  obtain ⟨z, hz⟩ := he (Additive.ofMul (unitHomMulEquiv _ P))
+  refine ⟨z, ?_⟩
+  simp only [complexPointFamily, mapAlgHom_val, hz, toMul_ofMul, unitHomMulEquiv_apply_val]
+  -- `IsScalarTower.toAlgHom O O ℂ` is `algebraMap O ℂ` as a ring map, by definition
+  rfl
+
+/-- **The commutator of lifts of translations along a uniformization.** Let `x` be an object over a
+valuation ring `O` with fraction field `ℂ`, `e` a uniformization of its abelian scheme with kernel
+`L`, and `θ` theta coordinates of type `D'` along `e` for the coordinates of `x`. Let `Φ'`, `Ψ'` be
+lifts to the `k`-th tensor power of the line bundle of the translations by the sections `e (a)` and
+`e (b)`. Then `Φ' (Ψ' σ) = c • Ψ' (Φ' σ)` on all products `σ` of `k` coordinates exactly when the
+image of `c` in `ℂ` is the phase `exp (2πi k E_{D'} (b, a))`. -/
+theorem forall_apply_apply_tensorPowProdSection_eq_smul_iff [IsDomain O] [ValuationRing O]
+    [IsFractionRing O ℂ] [NormedSpace ℂ V] [FiniteDimensional ℂ V] (he : IsUniformization e)
+    {L : Submodule ℤ V} (hL : e.ker = L.toAddSubgroup) {D' : AppellHumbertData L}
+    {θ : V → D.dualTorsion → ℂ}
+    (hθ : HasThetaCoordinates x.datum.lineBundle.obj x.datum.coordinate (complexPointFamily x e)
+      D' θ)
+    {k : ℕ} {a b : V} {Φ' Ψ' : Γ(TauCeti.tensorPow x.datum.lineBundle.obj k, ⊤) →
+      Γ(TauCeti.tensorPow x.datum.lineBundle.obj k, ⊤)}
+    (hΦ' : Scheme.Hom.IsSectionLift
+      (leftTranslation ((unitHomMulEquiv x.datum.toOver).symm (e a).toMul)).hom.left
+      (TauCeti.tensorPow x.datum.lineBundle.obj k) (TauCeti.tensorPow x.datum.lineBundle.obj k) Φ')
+    (hΨ' : Scheme.Hom.IsSectionLift
+      (leftTranslation ((unitHomMulEquiv x.datum.toOver).symm (e b).toMul)).hom.left
+      (TauCeti.tensorPow x.datum.lineBundle.obj k) (TauCeti.tensorPow x.datum.lineBundle.obj k) Ψ')
+    (c : O) :
+    (∀ i : Fin k → D.dualTorsion,
+      Φ' (Ψ' (Scheme.Modules.tensorPowProdSection (x.datum.coordinate ∘ i))) =
+        c • Ψ' (Φ' (Scheme.Modules.tensorPowProdSection (x.datum.coordinate ∘ i)))) ↔
+      algebraMap O ℂ c = Circle.exp (2 * Real.pi * (k • D').riemannForm b a) := by
+  have := x.datum.toAbelianScheme.smooth
+  have := x.datum.toOver.hom.isReduced_of_smooth
+  have := he.discreteTopology hL
+  have := he.isZLattice hL
+  let : x.datum.toOver.left.Over (Spec (.of O)) := OverClass.fromOver x.datum.toOver
+  have hne (z : V) : ∃ j, θ z j ≠ 0 :=
+    hθ.exists_ne_zero x.separatesPointsOver.iSup_nonvanishingLocus_eq_top z
+  refine HasThetaCoordinates.forall_comp_eq_smul_comp_iff (k := O)
+    (φ := fun z ↦ mapAlgHom (IsScalarTower.toAlgHom O O ℂ) (e z).toMul)
+    (fun z ↦ he.isAnalyticFamilyAt z) (fun l z ↦ ?_)
+    (hθ.tensorPowProdSection k) (fun z ↦ ?_) (dense_range_complexPointFamily x he.surjective)
+    hΦ' hΨ' (fun z ↦ complexPointFamily_comp_leftTranslation x e a z)
+    (fun z ↦ complexPointFamily_comp_leftTranslation x e b z) c
+  · have hl : e l = 0 := by
+      rw [← AddMonoidHom.mem_ker, hL, Submodule.mem_toAddSubgroup]
+      exact l.property
+    rw [map_add, hl, add_zero]
+  · obtain ⟨j, hj⟩ := hne z
+    exact ⟨fun _ ↦ j, Finset.prod_ne_zero_iff.2 fun _ _ ↦ hj⟩
+
+end ComplexPoints
 
 end TauCeti.PELData.ThetaFamily.Object
 
@@ -214,35 +308,13 @@ theorem expMap_liftPoint_torsionClass (y : n → E) :
   rw [eq_comm, ← sub_eq_zero, ← map_sub, expMap_eq_zero_iff]
   exact Y.periodPoint_sub_liftPoint_mem_periodLattice rfl
 
-/-- The translation by the section `e (b)` moves the complex point at `z` to the one at
-`z + b`. -/
-theorem complexPointFamily_comp_leftTranslation_expMap (b z : V) :
-    complexPointFamily x m.expMap z ≫
-        (leftTranslation ((unitHomMulEquiv x.datum.toOver).symm (m.expMap b).toMul)).hom.left =
-      complexPointFamily x m.expMap (z + b) := by
-  simp only [complexPointFamily, mapAlgHom_val, Category.assoc, leftTranslation_hom]
-  rw [val_comp_mulLeft_left, MulEquiv.apply_symm_apply, add_comm z, map_add, toMul_add]
-
 /-- The translation by the section at `t` moves the complex point at `z` to the one at
 `z + a_t`. -/
 theorem complexPointFamily_comp_leftTranslation (t : n → AdeleQuotient (𝓞 E) E) (z : V) :
     complexPointFamily x m.expMap z ≫ (leftTranslation (m.torsionSectionHom t).toMul).hom.left =
       complexPointFamily x m.expMap (z + Y.liftPoint t) := by
   rw [torsionSectionHom_apply, torsionPointHom_apply,
-    complexPointFamily_comp_leftTranslation_expMap]
-
-/-- The complex points of a model over a valuation ring with fraction field `ℂ` are dense. -/
-theorem dense_range_complexPointFamily [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ] :
-    Dense (Set.range fun z ↦ (complexPointFamily x m.expMap z) (IsLocalRing.closedPoint ℂ)) := by
-  have := x.datum.toAbelianScheme.smooth
-  have := x.datum.toAbelianScheme.isProper
-  refine (AlgebraicGeometry.dense_range_specMap_comp_left (K := ℂ) x.datum.toOver).mono ?_
-  rintro _ ⟨P, rfl⟩
-  obtain ⟨z, hz⟩ := m.isUniformization.surjective (Additive.ofMul (unitHomMulEquiv _ P))
-  refine ⟨z, ?_⟩
-  simp only [complexPointFamily, mapAlgHom_val, hz, toMul_ofMul, unitHomMulEquiv_apply_val]
-  -- `IsScalarTower.toAlgHom O O ℂ` is `algebraMap O ℂ` as a ring map, by definition
-  rfl
+    Object.complexPointFamily_comp_leftTranslation]
 
 /-- **The commutator of lifts of translations on a model.** Over a valuative arc, lifts `Φ'` and
 `Ψ'` to the `k`-th tensor power of the line bundle of the translations by the sections at `s` and
@@ -262,24 +334,10 @@ theorem apply_apply_tensorPowProdSection_eq_smul_apply_apply [IsDomain O] [Valua
     (i : Fin k → D.dualTorsion) :
     Φ' (Ψ' (Scheme.Modules.tensorPowProdSection (x.datum.coordinate ∘ i))) =
       c • Ψ' (Φ' (Scheme.Modules.tensorPowProdSection (x.datum.coordinate ∘ i))) := by
-  have := x.datum.toAbelianScheme.smooth
-  have := x.datum.toOver.hom.isReduced_of_smooth
   have := Y.finiteDimensional
-  have := Y.discreteTopology_latticeOver (S := ⊥) bot_le
-  have := Y.isZLattice_latticeOver (S := ⊥) bot_le
-  let : x.datum.toOver.left.Over (Spec (.of O)) := OverClass.fromOver x.datum.toOver
-  have hθ (z : V) : ∃ j, m.theta z j ≠ 0 :=
-    m.hasThetaCoordinates.exists_ne_zero x.separatesPointsOver.iSup_nonvanishingLocus_eq_top z
-  refine HasThetaCoordinates.comp_eq_smul_comp (k := O)
-    (φ := fun z ↦ mapAlgHom (IsScalarTower.toAlgHom O O ℂ) (m.expMap z).toMul)
-    (fun z ↦ m.isUniformization.isAnalyticFamilyAt z) (fun l z ↦ ?_)
-    (m.hasThetaCoordinates.tensorPowProdSection k) (fun z ↦ ?_) m.dense_range_complexPointFamily
-    hΦ' hΨ'
-    (fun z ↦ m.complexPointFamily_comp_leftTranslation _ z)
-    (fun z ↦ m.complexPointFamily_comp_leftTranslation _ z) hc _
-  · rw [map_add, (m.expMap_eq_zero_iff l).2 l.property, add_zero]
-  · obtain ⟨j, hj⟩ := hθ z
-    exact ⟨fun _ ↦ j, Finset.prod_ne_zero_iff.2 fun _ _ ↦ hj⟩
+  rw [torsionSectionHom_apply, torsionPointHom_apply] at hΦ' hΨ'
+  exact (forall_apply_apply_tensorPowProdSection_eq_smul_iff x m.isUniformization
+    m.ker_expMap m.hasThetaCoordinates hΦ' hΨ' c).2 hc i
 
 /-- **The full level structure of a model**: the class `[y]_g` of `y ∈ Eⁿ` goes to
 `e (Q y)`. -/

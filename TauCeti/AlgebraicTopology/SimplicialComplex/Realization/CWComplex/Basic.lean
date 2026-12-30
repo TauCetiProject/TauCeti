@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.CWComplex.Classical.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Cell
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.CharacteristicMap
+public import TauCeti.Topology.CWComplex.Classical.CWType
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.CellMap
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Subcomplex
 
@@ -31,6 +32,9 @@ coordinates.  The attaching maps are injective, so this CW structure is regular.
 
 The polyhedron of a family of faces closed under passing to nonempty subsets is a CW subcomplex of
 the realization (`AbstractSimplicialComplex.realizationSubcomplex`).
+
+Ordering the vertices arbitrarily, the realization of every abstract simplicial complex has CW type
+(`AbstractSimplicialComplex.cwType_realization`).
 
 ## References
 
@@ -378,5 +382,14 @@ theorem cellAttachingMap_realization_injective
     ((diskHomeomorphClosedBall n).injective (Subtype.ext
       (c.injOn_characteristicMap_closedBall (diskHomeomorphClosedBall n _).property
         (diskHomeomorphClosedBall n _).property h')))
+
+open scoped Classical in
+/-- The realization of an abstract simplicial complex has CW type. -/
+instance _root_.AbstractSimplicialComplex.cwType_realization {ι : Type*}
+    (K : AbstractSimplicialComplex ι) :
+    CWType (AbstractSimplicialComplex.Realization K) :=
+  letI := (linearOrderOfSTO (WellOrderingRel (α := ι)) : LinearOrder ι)
+  letI := AbstractSimplicialComplex.realizationCWComplex K
+  .of_cwComplex_univ _
 
 end TauCeti

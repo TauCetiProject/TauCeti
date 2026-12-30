@@ -9,6 +9,7 @@ public import TauCeti.Topology.VectorBundle.SphereBundle.LocallyTrivial
 import TauCeti.Topology.Covering.Pullback
 import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.VectorBundle.Riemannian.Pullback
+import TauCeti.Topology.VectorBundle.SphereBundle.TautologicalSection
 import TauCeti.Topology.VectorBundle.UnitSection
 
 /-!
@@ -85,27 +86,14 @@ private theorem exists_radialPullbackHomeomorph [IsContinuousRiemannianBundle F 
     (hF : finrank ℝ F = 1) :
     ∃ e : sphereBundle F E × ℝ ≃ₜ Function.Pullback (π F E) (sphereBundleProj F E),
       ∀ z, (e z).fst = sphereBundleRadialMap F E z := by
-  let p : C(sphereBundle F E, B) := sphereBundleProj F E
-  have hp (v : sphereBundle F E) : v.val.proj = p v := (sphereBundleProj_apply F E v).symm
-  let u (v : sphereBundle F E) : ((p : sphereBundle F E → B) *ᵖ E) v :=
-    cast (congrArg E (hp v)) v.val.snd
-  have huLift (v : sphereBundle F E) : Bundle.Pullback.lift (p : sphereBundle F E → B)
-      (TotalSpace.mk' F v (u v)) = v.val :=
-    TotalSpace.mk_cast (hp v) v.val.snd
-  have hu : Continuous (fun v ↦ TotalSpace.mk' F v (u v)) :=
-    Bundle.Pullback.continuous_iff.2 ⟨continuous_id,
-      continuous_subtypeVal.congr fun v ↦ (huLift v).symm⟩
-  -- Transporting `v.val.snd` along `hp v` keeps its norm, so `u` is a unit section.
-  have hunit (v : sphereBundle F E) : ‖u v‖ = 1 :=
-    (congrArg (fun w : TotalSpace F E ↦ ‖w.snd‖) (TotalSpace.mk_cast (hp v) v.val.snd)).trans
-      (mem_sphereBundle.1 v.property)
-  let ψ := VectorBundle.unitSectionHomeomorph F _ hF hu hunit
-  refine ⟨ψ.trans (Bundle.Pullback.totalSpaceHomeomorph p), fun z ↦ ?_⟩
+  let ψ := VectorBundle.unitSectionHomeomorph F _ hF
+    (continuous_sphereBundleTautologicalSection F E) (norm_sphereBundleTautologicalSection F E)
+  refine ⟨ψ.trans (Bundle.Pullback.totalSpaceHomeomorph (sphereBundleProj F E)), fun z ↦ ?_⟩
   rw [Homeomorph.trans_apply, Bundle.Pullback.totalSpaceHomeomorph_apply_fst,
     VectorBundle.unitSectionHomeomorph_apply]
-  -- Both sides scale `z.1.val.snd` by `z.2`, on the left after transport along `hp z.1`.
+  -- Both sides scale by `z.2`, the left one the value of the tautological section at `z.1`.
   exact congrArg (fun w : TotalSpace F E ↦ (⟨w.proj, z.2 • w.snd⟩ : TotalSpace F E))
-    (TotalSpace.mk_cast (hp z.1) z.1.val.snd)
+    (pullbackLift_sphereBundleTautologicalSection F E z.1)
 
 /-- Signed radial parametrization is a covering of the total space, including over the zero
 section. -/

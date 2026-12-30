@@ -76,11 +76,8 @@ theorem finrank_weightSpace_irreducibleIntegrable_of_le (hq : IsGenericQuantumPa
     (h : mu + D.degreeWeight γ = lam) :
     finrank K (weightSpace D q (IrreducibleIntegrable D q lam) mu) = finrank K (𝒢 γ) := by
   have hlam : D.IsDominant lam := D.isDominant_iff.mpr fun j => (Nat.cast_nonneg _).trans (hγ j)
-  have hker : 𝒢 γ ⊓ (integrableKernel D q lam).restrictScalars K = ⊥ := by
-    refine (Submodule.eq_bot_iff _).mpr fun x hx => ?_
-    obtain ⟨hx, hx0⟩ := Submodule.mem_inf.mp hx
-    rw [← DirectSum.decompose_of_mem_same 𝒢 hx]
-    exact decompose_eq_zero_of_mem_integrableKernel hx0 fun j => by have := hγ j; omega
+  have hker := (disjoint_halfGradedPiece_integrableKernel (D := D) (q := q) (lam := lam) (ν := γ)
+    fun j => by have := hγ j; omega).eq_bot
   rw [← finrank_weightSpace_irreducibleIntegrable_add_kernel hq hlam h, hker, finrank_bot, add_zero]
 
 /-- **One simple root beyond the stable range**: if `γⱼ ≤ ⟨λ, hⱼ⟩` for every `j ≠ i` and

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -13,7 +14,9 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Calculus.Deriv.IncrementLIntegral
 
 /-!
 # Integrability of ordinary derivatives
@@ -23,6 +26,8 @@ derivative `r ↦ r ^ k * ‖deriv f r‖ ^ 2` (and `r ↦ r ^ k * (deriv f r) ^
 is integrable on `(0, ∞)`. An a.e.-strongly measurable function differentiable at a point `x`
 satisfies Dini's condition there: its difference quotient at `x` is integrable near `x`. If the
 function is locally integrable, the difference quotient is integrable on every bounded interval.
+If a twice differentiable function on the line and its second derivative are integrable, so is its
+first derivative.
 
 ## Main results
 
@@ -33,6 +38,9 @@ function is locally integrable, the difference quotient is integrable on every b
   differentiability.
 * `MeasureTheory.LocallyIntegrable.intervalIntegrable_inv_smul_sub`: for a locally integrable
   function, Dini's condition at a point of differentiability holds on every bounded interval.
+* `MeasureTheory.Integrable.integrable_deriv_of_hasDerivAt`: if `f` and `f''` are integrable on the
+  line, so is `f'`; `ContDiff.integrable_deriv_of_integrable_iteratedDeriv_two` is the form for
+  `C²` functions.
 -/
 
 public section
@@ -122,5 +130,49 @@ theorem _root_.MeasureTheory.LocallyIntegrable.intervalIntegrable_inv_smul_sub {
           (hf.integrableOn_isCompact (hKc.image (continuous_const_add x)))
     exact ⟨K, hK, (hfK.sub (integrableOn_const hKc.measure_lt_top.ne)).continuousOn_smul
       (continuousOn_inv₀.mono hK0) hKc⟩
+
+/-- **Integrability of the middle derivative.** Let `f : ℝ → E` have derivative `f'`, and let `f'`
+have derivative `f''`. If `f` and `f''` are integrable, then so is `f'`. -/
+theorem _root_.MeasureTheory.Integrable.integrable_deriv_of_hasDerivAt {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f f' f'' : ℝ → E} (hfi : Integrable f)
+    (hfi'' : Integrable f'') (hf : ∀ x, HasDerivAt f (f' x) x)
+    (hf' : ∀ x, HasDerivAt f' (f'' x) x) : Integrable f' := by
+  have hcont : Continuous f' := continuous_iff_continuousAt.2 fun x ↦ (hf' x).continuousAt
+  refine ⟨hcont.aestronglyMeasurable, ?_⟩
+  -- Taylor's formula on `[t, t + 1]` bounds `f' t` by the values of `f` and the mass of `f''`.
+  have hbound (t : ℝ) : ‖f' t‖ₑ ≤ (‖f (t + 1)‖ₑ + ‖f t‖ₑ) + ∫⁻ s in Icc 0 1, ‖f'' (t + s)‖ₑ := by
+    have hT := eNorm_sub_sub_smul_left_le_mul_lintegral (show t ≤ t + 1 by linarith)
+      (fun x _ ↦ (hf x).hasDerivWithinAt) (fun x _ ↦ (hf' x).hasDerivWithinAt)
+    have hshift : ∫⁻ s in Icc t (t + 1), ‖f'' s‖ₑ = ∫⁻ s in Icc 0 1, ‖f'' (t + s)‖ₑ := by
+      rw [← (measurePreserving_add_left volume t).setLIntegral_comp_preimage_emb
+        (measurableEmbedding_addLeft t)]
+      simp
+    rw [hshift] at hT
+    calc ‖f' t‖ₑ = ‖(f (t + 1) - f t) - (f (t + 1) - f t - (t + 1 - t) • f' t)‖ₑ := by simp
+      _ ≤ ‖f (t + 1) - f t‖ₑ + ‖f (t + 1) - f t - (t + 1 - t) • f' t‖ₑ := eNorm_sub_le
+      _ ≤ _ := add_le_add eNorm_sub_le (by simpa using hT)
+  -- By Tonelli, the last term integrates to the `L¹` norm of `f''`.
+  have hswap : ∫⁻ t, ∫⁻ s in Icc (0 : ℝ) 1, ‖f'' (t + s)‖ₑ = ∫⁻ t, ‖f'' t‖ₑ := by
+    rw [lintegral_lintegral_swap]
+    · simp [lintegral_add_right_eq_self (fun t ↦ ‖f'' t‖ₑ)]
+    · exact (hfi''.aestronglyMeasurable.eNorm.comp_quasiMeasurePreserving
+        (quasiMeasurePreserving_add volume volume)).mono_measure
+          (Measure.prod_mono le_rfl Measure.restrict_le_self)
+  refine (lintegral_mono hbound).trans_lt ?_
+  have hm1 := (hfi.comp_add_right 1).aestronglyMeasurable.eNorm
+  have hm : AEMeasurable (fun t ↦ ‖f (t + 1)‖ₑ + ‖f t‖ₑ) := hm1.add hfi.aestronglyMeasurable.eNorm
+  rw [lintegral_add_left' hm, lintegral_add_left' hm1, hswap]
+  exact ENNReal.add_lt_top.2 ⟨ENNReal.add_lt_top.2 ⟨(hfi.comp_add_right 1).2, hfi.2⟩, hfi''.2⟩
+
+/-- If a `C²` function on the line and its second derivative are integrable, then so is its first
+derivative. -/
+theorem _root_.ContDiff.integrable_deriv_of_integrable_iteratedDeriv_two {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} (hf : ContDiff ℝ 2 f)
+    (hfi : Integrable f) (hfi'' : Integrable (iteratedDeriv 2 f)) : Integrable (deriv f) := by
+  have hf' : ContDiff ℝ 1 (deriv f) := hf.deriv'
+  rw [iteratedDeriv_succ, iteratedDeriv_one] at hfi''
+  exact hfi.integrable_deriv_of_hasDerivAt hfi''
+    (fun x ↦ (hf.differentiable two_ne_zero x).hasDerivAt)
+    (fun x ↦ (hf'.differentiable one_ne_zero x).hasDerivAt)
 
 end TauCeti

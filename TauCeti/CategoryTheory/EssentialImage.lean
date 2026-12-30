@@ -14,7 +14,9 @@ public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 The essential image of the opposite of a functor consists of the opposites of the objects in its
 essential image (`CategoryTheory.Functor.essImage_op`). Following a functor by an equivalence `e`
 replaces its essential image by the inverse image along `e.inverse`
-(`CategoryTheory.Functor.essImage_comp_equivalence_functor`).
+(`CategoryTheory.Functor.essImage_comp_equivalence_functor`). Along a square of functors commuting
+up to a natural isomorphism `H ⋙ G ≅ F ⋙ K`, the functor `K` maps the essential image of `F` into
+that of `G` (`CategoryTheory.Functor.essImage.ofCompIso`).
 
 Natural transformations between functors out of the target of an essentially surjective functor are
 determined by their components on the image of that functor
@@ -43,6 +45,14 @@ lemma essImage_comp_equivalence_functor {E : Type*} [Category* E] (F : C ⥤ D) 
   ext Y
   exact ⟨fun ⟨X, ⟨i⟩⟩ ↦ ⟨X, ⟨e.unitIso.app _ ≪≫ e.inverse.mapIso i⟩⟩,
     fun ⟨X, ⟨i⟩⟩ ↦ ⟨X, ⟨e.functor.mapIso i ≪≫ e.counitIso.app Y⟩⟩⟩
+
+/-- Along a square of functors commuting up to a natural isomorphism `e : H ⋙ G ≅ F ⋙ K`, the
+functor `K` maps the essential image of `F` into the essential image of `G`. -/
+theorem essImage.ofCompIso {C' D' : Type*} [Category* C'] [Category* D'] {F : C ⥤ D}
+    {G : C' ⥤ D'} {H : C ⥤ C'} {K : D ⥤ D'} (e : H ⋙ G ≅ F ⋙ K) {Y : D} (hY : F.essImage Y) :
+    G.essImage (K.obj Y) :=
+  let ⟨X, ⟨i⟩⟩ := hY
+  ⟨H.obj X, ⟨e.app X ≪≫ K.mapIso i⟩⟩
 
 /-- For an essentially surjective functor `F : C ⥤ D` and a function `f` on the objects of `D` that
 takes equal values at isomorphic objects, the supremum of `f` over the objects `F.obj X` is its

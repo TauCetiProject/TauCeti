@@ -37,6 +37,12 @@ analytic operation on pairs of operators
 in the same way in the tensor-product charts, so their regularity needs no real structure on the
 two bundles.
 
+The real vector space structure of `E₁ x ⊗[ℂ] E₂ x` given by `TensorProduct.leftModule`, by real
+scalars acting on the first factor, makes the complex tensor product bundle a real vector bundle
+(`TauCeti.instVectorBundleProjectiveTensorComplex`). It is `C^n` when `E₁` and `E₂` are, by the
+instance `ContMDiffVectorBundle.tensorProduct_restrictScalars`, which holds for every real vector
+bundle structure on the complex tensor product.
+
 ## Main results
 
 * `TauCeti.contMDiffOn_tensorProductCoordChange_complex`: the complex tensor-product coordinate
@@ -122,19 +128,18 @@ end TauCeti
 
 variable [FiniteDimensional ℂ F₂]
   [∀ x, TopologicalSpace (E₁ x ⊗[ℂ] E₂ x)] [∀ x, IsModuleTopology ℂ (E₁ x ⊗[ℂ] E₂ x)]
-  [∀ x, Module ℝ (E₁ x ⊗[ℂ] E₂ x)] [∀ x, IsScalarTower ℝ ℂ (E₁ x ⊗[ℂ] E₂ x)]
+  [∀ x, Module ℝ (E₁ x ⊗[ℂ] E₂ x)]
+  [VectorBundle ℝ (TauCeti.ProjectiveTensor ℂ F₁ F₂) (fun x ↦ E₁ x ⊗[ℂ] E₂ x)]
 
 namespace ContMDiffVectorBundle
 
 /-- **The complex tensor product of `C^n` complex bundles over a real base is `C^n`.** For two
 finite-rank complex vector bundles over a real manifold whose underlying real bundles are `C^n`,
-the complex tensor-product bundle `x ↦ E₁ x ⊗[ℂ] E₂ x`, with its real structure obtained by
-restricting scalars, is a `C^n` vector bundle in its usual tensor-product atlas. -/
-theorem tensorProduct_restrictScalars [ContMDiffVectorBundle n F₁ E₁ IB]
-    [ContMDiffVectorBundle n F₂ E₂ IB] :
-    let : VectorBundle ℝ PF TE := VectorBundle.restrictScalars ℝ ℂ PF TE
-    ContMDiffVectorBundle n PF TE IB := by
-  let : VectorBundle ℝ PF TE := VectorBundle.restrictScalars ℝ ℂ PF TE
+the complex tensor-product bundle `x ↦ E₁ x ⊗[ℂ] E₂ x`, with any real vector bundle structure on
+the same total space, such as the one obtained by restricting scalars, is a `C^n` vector bundle in
+its usual tensor-product atlas. -/
+instance tensorProduct_restrictScalars [ContMDiffVectorBundle n F₁ E₁ IB]
+    [ContMDiffVectorBundle n F₂ E₂ IB] : ContMDiffVectorBundle n PF TE IB := by
   refine ContMDiffVectorBundle.mk ?_
   -- The tensor-product atlas consists of the charts `e₁.tensorProduct ℂ e₂` induced by pairs of
   -- factor trivializations.
@@ -156,6 +161,23 @@ theorem tensorProduct_restrictScalars [ContMDiffVectorBundle n F₁ E₁ IB]
 end ContMDiffVectorBundle
 
 end RealStructure
+
+section Instances
+
+variable [∀ x, Module ℝ (E₁ x)] [∀ x, IsScalarTower ℝ ℂ (E₁ x)]
+  [FiniteDimensional ℂ F₁] [FiniteDimensional ℂ F₂]
+  [∀ x, TopologicalSpace (E₁ x ⊗[ℂ] E₂ x)] [∀ x, IsModuleTopology ℂ (E₁ x ⊗[ℂ] E₂ x)]
+
+namespace TauCeti
+
+/-- The complex tensor product of two complex vector bundles is a real vector bundle, for the real
+structure of `TensorProduct.leftModule`. -/
+instance instVectorBundleProjectiveTensorComplex : VectorBundle ℝ PF TE :=
+  VectorBundle.restrictScalars ℝ ℂ _ _
+
+end TauCeti
+
+end Instances
 
 section PureTensor
 

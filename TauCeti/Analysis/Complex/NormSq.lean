@@ -25,11 +25,14 @@ as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`), and record
 nonnegative real number `r` has extended norm `ENNReal.ofReal r` in `ℂ` (`Complex.eNorm_of_nonneg`).
 It also writes the inverse of `x ± y i` in coordinates, with denominator
 `normSq (x ± y i) = x² + y²` (`Complex.inv_ofReal_add_ofReal_mul_I`,
-`Complex.inv_ofReal_sub_ofReal_mul_I`). Under a ring homomorphism to `ℂ`, a square root of an
+`Complex.inv_ofReal_sub_ofReal_mul_I`), and the distance from `i` to a real point `r` is
+`√(1 + r²)` (`Complex.norm_I_sub_ofReal`). Under a ring homomorphism to `ℂ`, a square root of an
 integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`).
 
 ## Main results
 
+* `Complex.abs_re_mul_sq_add_norm_sq_le` bounds the norm of `x ^ 2 + a ^ 2` from below for real
+  `x` and complex `a`. By `TauCeti.ofReal_sq_add_sq_ne_zero`, it cannot vanish when `a.re ≠ 0`.
 * `RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`: under a ring homomorphism to `ℂ`, a square
   root of an integer `D` has norm `√|D|`.
 * `Complex.sq_norm_add_mul_conj`: the squared norm of `z + μ * conj z` in real coordinates.
@@ -163,6 +166,13 @@ theorem inv_ofReal_sub_ofReal_mul_I (x y : ℝ) :
     ((x : ℂ) - y * I)⁻¹ =
       ((x / (x ^ 2 + y ^ 2) : ℝ) : ℂ) + ((y / (x ^ 2 + y ^ 2) : ℝ) : ℂ) * I := by
   simpa [sub_eq_add_neg, neg_div] using inv_ofReal_add_ofReal_mul_I x (-y)
+
+/-- The distance from `i` to a real point `r` is `√(1 + r²)`. -/
+theorem norm_I_sub_ofReal (r : ℝ) : ‖I - r‖ = √(1 + r ^ 2) := by
+  rw [norm_def, normSq_apply]
+  congr 1
+  simp
+  ring
 
 /-- The transformation `z ↦ z / (z - 1)` has modulus greater than one precisely to the right of
 the line `re z = 1 / 2`, except at `1`, where Lean's division by zero gives zero. -/
@@ -344,9 +354,32 @@ counterpart of `Complex.norm_of_nonneg`. -/
 theorem eNorm_of_nonneg {r : ℝ} (hr : 0 ≤ r) : ‖(r : ℂ)‖ₑ = ENNReal.ofReal r := by
   rw [← ofReal_norm, Complex.norm_of_nonneg hr]
 
+/-- A lower bound for the quadratic `x ^ 2 + a ^ 2` with a complex parameter `a` and real `x`:
+`|re a| (x ^ 2 + ‖a‖ ^ 2) ≤ ‖a‖ ‖x ^ 2 + a ^ 2‖`. -/
+theorem abs_re_mul_sq_add_norm_sq_le (a : ℂ) (x : ℝ) :
+    |a.re| * (x ^ 2 + ‖a‖ ^ 2) ≤ ‖a‖ * ‖(x : ℂ) ^ 2 + a ^ 2‖ := by
+  -- Pairing with `conj a`: `re (conj a * (x ^ 2 + a ^ 2)) = re a * (x ^ 2 + ‖a‖ ^ 2)`.
+  have hre : (starRingEnd ℂ a * ((x : ℂ) ^ 2 + a ^ 2)).re = a.re * (x ^ 2 + ‖a‖ ^ 2) := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    simp only [sq, mul_add, Complex.add_re, Complex.mul_re, Complex.mul_im, Complex.conj_re,
+      Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im]
+    ring
+  rw [← abs_of_nonneg (by positivity : 0 ≤ x ^ 2 + ‖a‖ ^ 2), ← abs_mul, ← hre,
+    ← Complex.norm_conj a, ← norm_mul]
+  exact Complex.abs_re_le_norm _
+
 end Complex
 
 namespace TauCeti
+
+/-- The quadratic `x ^ 2 + a ^ 2` with a complex parameter `a` off the imaginary axis has no real
+zero. -/
+theorem ofReal_sq_add_sq_ne_zero {a : ℂ} (ha : a.re ≠ 0) (x : ℝ) : (x : ℂ) ^ 2 + a ^ 2 ≠ 0 := by
+  intro h
+  have hle := a.abs_re_mul_sq_add_norm_sq_le x
+  rw [h, norm_zero, mul_zero] at hle
+  have ha0 : 0 < ‖a‖ := norm_pos_iff.2 fun h ↦ ha (by rw [h, Complex.zero_re])
+  exact hle.not_gt (by positivity)
 
 /-- For `r ≤ 1`, the set of the `z` with `‖z‖ < r` and `‖z/(z - 1)‖ < s` is the intersection of
 the disc `‖z‖ < r` with the region `‖z‖ < s ‖z - 1‖`. -/

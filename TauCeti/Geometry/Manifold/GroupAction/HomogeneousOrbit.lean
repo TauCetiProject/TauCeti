@@ -33,18 +33,19 @@ through the homogeneous space `G ⧸ G_x`, with the charts of
 the Lie algebra of `G_x` is the isotropy algebra `𝔤_x`
 (`TauCeti.Lie.lieSubalgebraOfSubgroup_stabilizer`), the homogeneous space has the dimension
 `dim 𝔤 - dim 𝔤_x` of that image, so the differential is injective
-(`TauCeti.injective_mfderiv_ofQuotientStabilizer`). Hence:
+(`TauCeti.injective_mfderiv_ofQuotientStabilizer`). For finite-dimensional boundaryless models of
+`G` and `M` we obtain the following conclusions.
 
-* for every smooth action on a Hausdorff manifold, `[g] ↦ g • x` is an injective immersion of
-  `G ⧸ G_x` onto the orbit of `x` (`TauCeti.isImmersion_ofQuotientStabilizer`);
-* for a proper action it is moreover a closed topological embedding
+* `[g] ↦ g • x` is an injective immersion of `G ⧸ G_x` onto the orbit of `x`
+  (`TauCeti.isImmersion_ofQuotientStabilizer`);
+* for a proper action it is also a closed topological embedding
   (`ProperSMul.isClosedEmbedding_ofQuotientStabilizer`), so **every orbit of a proper smooth action
   is a closed embedded submanifold, the image of the smooth embedding `[g] ↦ g • x` of the
   homogeneous space `G ⧸ G_x`** (`TauCeti.isSmoothEmbedding_ofQuotientStabilizer`). The stabilizer
   is then compact (`ProperSMul.isCompact_stabilizer`);
-* for a σ-compact group, `[g] ↦ g • x` is a topological embedding exactly when the orbit of `x` is
-  locally closed (`TauCeti.isEmbedding_ofQuotientStabilizer_iff`), so **every locally closed orbit
-  of a smooth action of a σ-compact Lie group is an embedded submanifold**
+* if `G` is σ-compact and `M` is Hausdorff, `[g] ↦ g • x` is a topological embedding exactly when
+  the orbit of `x` is locally closed (`TauCeti.isEmbedding_ofQuotientStabilizer_iff`), so **every
+  locally closed orbit of this action is an embedded submanifold**
   (`TauCeti.isSmoothEmbedding_ofQuotientStabilizer_of_isLocallyClosed`). Orbits of proper actions
   are closed, but a locally closed orbit need not be: the coadjoint orbit of a nonzero nilpotent
   element of `𝔰𝔩(2, ℝ)` is locally closed and not closed.
@@ -140,12 +141,12 @@ theorem range_mfderiv_ofQuotientStabilizer {x : M}
     mfderiv_ofQuotientStabilizer_comp_mfderiv_quotientMk hx g]
   exact range_mfderiv_smul_const x g
 
-omit [CompleteSpace E] [FiniteDimensional ℝ E'] in
+omit [CompleteSpace E] [FiniteDimensional ℝ E'] [I'.Boundaryless] in
 /-- **The differential of the orbit map of `G ⧸ G_x` is injective.** At every point of
 `G ⧸ G_x`, the differential of `[g] ↦ g • x` has the rank `dim 𝔤 - dim 𝔤_x` of the orbit map,
 which is the dimension of `G ⧸ G_x`, since the Lie algebra of `G_x` is the isotropy algebra
 `𝔤_x`. -/
-theorem injective_mfderiv_ofQuotientStabilizer [T2Space M] {x : M}
+theorem injective_mfderiv_ofQuotientStabilizer {x : M}
     (hx : IsClosed (MulAction.stabilizer G x : Set G)) (q : G ⧸ MulAction.stabilizer G x) :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I hx
     Injective (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.stabilizer G x)) I'
@@ -187,11 +188,11 @@ theorem injective_mfderiv_ofQuotientStabilizer [T2Space M] {x : M}
   omega
 
 omit [CompleteSpace E] [CompleteSpace E'] in
-/-- **The orbit map of `G ⧸ G_x` is an injective immersion.** For any smooth action of a
-finite-dimensional Lie group on a Hausdorff manifold, `[g] ↦ g • x` is an immersion of the
+/-- **The orbit map of `G ⧸ G_x` is an injective immersion.** For any smooth action with
+finite-dimensional boundaryless models of `G` and `M`, `[g] ↦ g • x` is an immersion of the
 homogeneous space `G ⧸ G_x` onto the orbit of `x`; it is injective by the definition of `G_x`
 (`MulAction.injective_ofQuotientStabilizer`). -/
-theorem isImmersion_ofQuotientStabilizer [T2Space M] {x : M}
+theorem isImmersion_ofQuotientStabilizer {x : M}
     (hx : IsClosed (MulAction.stabilizer G x : Set G)) :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I hx
     IsImmersion 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.stabilizer G x)) I' ∞
@@ -212,8 +213,8 @@ variable [ProperSMul G M]
 
 omit [CompleteSpace E] [CompleteSpace E'] in
 /-- **Orbits of proper smooth actions are closed embedded submanifolds.** For a proper smooth
-action of a finite-dimensional Lie group, `[g] ↦ g • x` is a smooth embedding of the homogeneous
-space `G ⧸ G_x` with image the orbit of `x`, a closed set (`ProperSMul.isClosed_orbit`). Its
+action with finite-dimensional boundaryless models of `G` and `M`, `[g] ↦ g • x` is a smooth
+embedding of `G ⧸ G_x` with image the orbit of `x`, a closed set (`ProperSMul.isClosed_orbit`). Its
 differential at `[g]` maps onto the orbit tangent space `𝔤 · (g • x)`
 (`TauCeti.range_mfderiv_ofQuotientStabilizer`). The stabilizer `G_x` is compact
 (`ProperSMul.isCompact_stabilizer`). -/
@@ -223,7 +224,6 @@ theorem isSmoothEmbedding_ofQuotientStabilizer {x : M}
     IsSmoothEmbedding 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.stabilizer G x)) I' ∞
       (MulAction.ofQuotientStabilizer G x) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I hx
   exact ⟨isImmersion_ofQuotientStabilizer hx,
     (ProperSMul.isClosedEmbedding_ofQuotientStabilizer x).isEmbedding⟩
@@ -234,9 +234,9 @@ end Proper
 
 omit [CompleteSpace E] [CompleteSpace E'] in
 /-- **Locally closed orbits of σ-compact Lie groups are embedded submanifolds.** For a smooth
-action of a σ-compact finite-dimensional Lie group on a Hausdorff manifold, if the orbit of `x` is
-locally closed, then `[g] ↦ g • x` is a smooth embedding of the homogeneous space `G ⧸ G_x` with
-image that orbit. By the open mapping theorem for orbits
+action of a σ-compact Lie group `G` on a Hausdorff manifold `M`, both with finite-dimensional
+boundaryless models, if the orbit of `x` is locally closed, then `[g] ↦ g • x` is a smooth embedding
+of the homogeneous space `G ⧸ G_x` with image that orbit. By the open mapping theorem for orbits
 (`TauCeti.isEmbedding_ofQuotientStabilizer_iff`), local closedness is also necessary for the
 orbit map to be an embedding. -/
 theorem isSmoothEmbedding_ofQuotientStabilizer_of_isLocallyClosed [SigmaCompactSpace G]

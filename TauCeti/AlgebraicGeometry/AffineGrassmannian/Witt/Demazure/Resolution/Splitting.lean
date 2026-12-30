@@ -1,0 +1,340 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure.Truncation
+public import TauCeti.RingTheory.WittVector.Teichmuller.Splitting
+import TauCeti.RingTheory.AffineGrassmannian.Lattice.Minuscule.WittVector
+import TauCeti.RingTheory.Grassmannian.Invertible
+
+/-!
+# The first two steps of the Demazure resolution
+
+Let `S` be a perfect ring of characteristic `p`. A point of the Demazure resolution `D_μ` over `S`
+is a chain `W(S)ⁿ = L 0 ⊇ L 1 ⊇ L 2 ⊇ ⋯` of lattices with `p L i ⊆ L (i + 1)`. This file describes
+`L 1` and `L 2` by linear algebra over `S`.
+
+The lattice `L 1` is determined by its image `K` in `Sⁿ = L 0 ⧸ p L 0`, whose quotient `Sⁿ ⧸ K` is
+finite projective of rank `#{j | 0 < μ j}` (`TauCeti.AffineGrassmannian.wittFirstStep`). It is the
+point attached to `L 1` by the Białynicki–Birula isomorphism for minuscule lattices. If all
+parts of `μ` are at most one, then every such `K` comes from exactly one chain
+(`TauCeti.AffineGrassmannian.wittFirstStep_bijective`), and `K` is compatible with base change
+(`TauCeti.AffineGrassmannian.toSubmodule_wittFirstStep_awayNatCastBaseChange`).
+
+Suppose that `K` is an invertible `S`-module, as happens when exactly `n - 1` parts of `μ` are
+nonzero. Then the Teichmüller expansion splits the reduction of `L 1`: writing
+`v ≡ [v₀] + p [v₁]` modulo `p²`, the map `v ↦ (v₀, v₁ mod K)` induces an isomorphism
+`L 1 ⧸ p L 1 ≃ K × Sⁿ ⧸ K` (`TauCeti.AffineGrassmannian.wittFirstStepSplitting`). So `L 2` is given
+by a quotient of `K × Sⁿ ⧸ K` of rank `#{j | 1 < μ j}`
+(`TauCeti.AffineGrassmannian.wittSecondStep`), and if all parts of `μ` are at most two, the fibres
+of `D_μ → D_{min(μ, 1)}` are the Grassmannians of `K × Sⁿ ⧸ K`. This is
+`TauCeti.AffineGrassmannian.isFiber_wittDemazureResolutionReductionFiberMap`, applied to the
+splitting on the lattice of a point of `D_{min(μ, 1)}`
+(`TauCeti.AffineGrassmannian.wittLatticeSplitting_surjective`,
+`TauCeti.AffineGrassmannian.ker_wittLatticeSplitting`).
+
+## Main definitions
+
+* `TauCeti.AffineGrassmannian.wittFirstStep x`: the submodule `K` of `S^ι` attached to `L 1`, as a
+  point of a Grassmannian.
+* `TauCeti.AffineGrassmannian.wittFirstStepSplitting x`: the map `L 1 → K × S^ι ⧸ K`.
+* `TauCeti.AffineGrassmannian.wittSecondStep x`: the image of `L 2` in `K × S^ι ⧸ K`, as a point of
+  a Grassmannian.
+* `TauCeti.AffineGrassmannian.wittLatticeSplitting y`: the splitting on the lattice of a point with
+  parts at most one.
+
+## Main results
+
+* `TauCeti.AffineGrassmannian.mem_wittFirstStep_iff`,
+  `TauCeti.AffineGrassmannian.coeff_zero_mem_wittFirstStep_iff`,
+  `TauCeti.AffineGrassmannian.wittFirstStepSplitting_mem_wittSecondStep_iff`: membership in `L 1`
+  and in `L 2` in terms of the first and the second step.
+* `TauCeti.AffineGrassmannian.wittFirstStep_bijective`: points with parts at most one.
+* `TauCeti.AffineGrassmannian.ker_wittFirstStepSplitting`: the kernel of the splitting is `p L 1`.
+* `TauCeti.AffineGrassmannian.step_two_eq_smul_step_zero_iff`: `L 2 = p L 0` exactly when the second
+  step is the summand `S^ι ⧸ K`.
+* `TauCeti.AffineGrassmannian.wittLatticeSplitting_surjective`,
+  `TauCeti.AffineGrassmannian.ker_wittLatticeSplitting`: the splitting on the lattice `Λ` of a point
+  with parts at most one is surjective with kernel `p Λ`.
+
+## References
+
+* B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.
+  209 (2017), §§7–8.
+* X. Zhu, *Affine Grassmannians and the geometric Satake in mixed characteristic*, Ann. of Math.
+  185 (2017), Appendix B, for the case of rank two.
+-/
+
+public section
+
+open Finset Module WittVector TauCeti.WittVector
+open scoped Module.Grassmannian
+
+namespace TauCeti.AffineGrassmannian
+
+open ProjectiveLattice
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "𝕎" => WittVector p
+
+/-- The inclusion of `W(S)^ι` in `W(S)[1/p]^ι` in coordinates. -/
+private theorem linearMap_compLeft_apply {S ι : Type*} [CommRing S] (w : ι → 𝕎 S) :
+    (Algebra.linearMap (𝕎 S) (Localization.Away (p : 𝕎 S))).compLeft ι w =
+      fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i) := by
+  ext i
+  simp
+
+private theorem linearMap_compLeft_injective {S ι : Type*} [CommRing S]
+    [FaithfulSMul (𝕎 S) (Localization.Away (p : 𝕎 S))] : Function.Injective
+      ((Algebra.linearMap (𝕎 S) (Localization.Away (p : 𝕎 S))).compLeft ι) := fun v w h ↦ by
+  rw [linearMap_compLeft_apply, linearMap_compLeft_apply] at h
+  exact (FaithfulSMul.algebraMap_injective _ _).comp_left h
+
+variable {S ι : Type*} [CommRing S] [Fintype ι]
+  [FaithfulSMul (WittVector p S) (Localization.Away (p : WittVector p S))] {μ : ι → ℕ}
+  (x : DemazureSublattice (Ideal.span {(p : WittVector p S)}) μ
+    (standard (WittVector p S) (Localization.Away (p : WittVector p S)) ι))
+
+/-- Every member of the chain consists of vectors with coordinates in `W(S)`. -/
+private theorem exists_eq_algebraMap {i : ℕ} (v : x.step i) :
+    ∃ (w : ι → 𝕎 S)
+      (h : (fun j ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w j)) ∈ x.step i),
+      v = ⟨_, h⟩ := by
+  obtain ⟨v, hv⟩ := v
+  choose w hw using mem_standard.mp (x.step_le i hv)
+  obtain rfl : (fun j ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w j)) = v := funext hw
+  exact ⟨w, hv, rfl⟩
+
+variable [CharP S p] [PerfectRing S p]
+
+/-- A vector `w` of `W(S)^ι` lies in `p W(S)^ι` exactly when its zeroth coordinates vanish. -/
+theorem mem_smul_standard_iff {ι : Type*} [Finite ι] {w : ι → 𝕎 S} :
+    (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i)) ∈ Ideal.span {(p : 𝕎 S)} •
+      (standard (𝕎 S) (Localization.Away (p : 𝕎 S)) ι).toSubmodule ↔
+        (fun i ↦ (w i).coeff 0) = 0 := by
+  simp only [funext_iff, Pi.zero_apply, ← mem_span_p_iff_coeff_zero_eq_zero,
+    Ideal.mem_span_singleton]
+  rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
+  constructor
+  · rintro ⟨v, hv, h⟩ i
+    obtain ⟨u, hu⟩ := mem_standard.mp hv i
+    refine ⟨u, FaithfulSMul.algebraMap_injective (𝕎 S) (Localization.Away (p : 𝕎 S)) ?_⟩
+    rw [← congrFun h i, Pi.smul_apply, ← hu]
+    simp [Algebra.smul_def]
+  · intro h
+    choose u hu using h
+    exact ⟨fun i ↦ algebraMap _ _ (u i), mem_standard.mpr fun i ↦ ⟨u i, rfl⟩,
+      funext fun i ↦ by simp [hu, Algebra.smul_def]⟩
+
+/-- **The first step of a chain modulo `p`.** The image `K` of `L 1` in `S^ι`, the reduction modulo
+`p` of `L 0 = W(S)^ι`. The quotient `S^ι ⧸ K` is finite projective of rank `#{j | 0 < μ j}`. This is
+the point attached to the minuscule modification `L 1` of `W(S)^ι` by
+`TauCeti.ProjectiveLattice.wittBialynickiBirulaEquiv`. -/
+noncomputable def wittFirstStep : G(#{j | 0 < μ j}, ι → S; S) :=
+  wittBialynickiBirulaEquiv _ ι (CharP.cast_eq_zero S p)
+    ⟨x.stepLattice p_mem_nonZeroDivisors 1, x.isMinusculeModification_stepLattice_one _⟩
+
+variable {x}
+
+/-- A vector `w` of `W(S)^ι` lies in `L 1` exactly when its vector of zeroth coordinates lies in the
+first step. -/
+@[simp]
+theorem coeff_zero_mem_wittFirstStep_iff {w : ι → 𝕎 S} :
+    (fun i ↦ (w i).coeff 0) ∈ (wittFirstStep x).toSubmodule ↔
+      (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i)) ∈ x.step 1 := by
+  rw [wittFirstStep, coeff_zero_mem_wittBialynickiBirulaEquiv_iff,
+    DemazureSublattice.mem_stepLattice]
+
+/-- A vector `u` of `S^ι` lies in the first step exactly when its vector of Teichmüller
+representatives lies in `L 1`. -/
+theorem mem_wittFirstStep_iff {u : ι → S} : u ∈ (wittFirstStep x).toSubmodule ↔
+    (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (teichmuller p (u i))) ∈ x.step 1 := by
+  rw [← coeff_zero_mem_wittFirstStep_iff]
+  simp only [teichmuller_coeff_zero]
+
+/-- **Points with parts at most one.** If all parts of `μ` are at most one, a point of type `μ` is
+the same as a submodule of `S^ι` whose quotient is finite projective of rank `#{j | 0 < μ j}`. -/
+theorem wittFirstStep_bijective (hμ : ∀ j, μ j ≤ 1) :
+    Function.Bijective fun x : DemazureSublattice (Ideal.span {(p : 𝕎 S)}) μ
+      (standard (𝕎 S) (Localization.Away (p : 𝕎 S)) ι) ↦ wittFirstStep x :=
+  (wittBialynickiBirulaEquiv _ ι (CharP.cast_eq_zero S p)).bijective.comp
+    (DemazureSublattice.stepLattice_one_bijective p_mem_nonZeroDivisors hμ)
+
+/-- The first step only depends on the truncation at a positive index. -/
+@[simp]
+theorem toSubmodule_wittFirstStep_truncate {m : ℕ} (hm : 1 ≤ m)
+    (hp : (p : 𝕎 S) ∈ nonZeroDivisors (𝕎 S)) :
+    (wittFirstStep (x.truncate m hp)).toSubmodule = (wittFirstStep x).toSubmodule := by
+  ext u
+  rw [mem_wittFirstStep_iff, mem_wittFirstStep_iff, DemazureSublattice.step_truncate,
+    min_eq_left hm]
+
+/-- **Base change of the first step.** For a map `f : S → T` of perfect rings, the first step of the
+base change of `x` is the `T`-span of the image of the first step of `x`. -/
+theorem toSubmodule_wittFirstStep_awayNatCastBaseChange {T : Type*} [CommRing T] [CharP T p]
+    [PerfectRing T p] [FaithfulSMul (𝕎 T) (Localization.Away (p : 𝕎 T))] (f : S →+* T) :
+    (wittFirstStep (x.awayNatCastBaseChange (WittVector.map f)
+      (awayNatCastBaseChange_standard _))).toSubmodule =
+        Submodule.span T ((f ∘ ·) '' (wittFirstStep x).toSubmodule) :=
+  toSubmodule_wittBialynickiBirulaEquiv_of_awayNatCastBaseChange_eq f <| toSubmodule_injective <| by
+    rw [toSubmodule_awayNatCastBaseChange, DemazureSublattice.toSubmodule_stepLattice,
+      DemazureSublattice.step_awayNatCastBaseChange, ← coe_toSubmodule,
+      DemazureSublattice.toSubmodule_stepLattice]
+
+/-- If all but one of the parts of `μ` are nonzero, the first step `K` is an invertible
+`S`-module. -/
+theorem invertible_wittFirstStep (hμ : #{j | 0 < μ j} + 1 = Fintype.card ι) :
+    Module.Invertible S (wittFirstStep x).toSubmodule :=
+  (wittFirstStep x).invertible_toSubmodule fun 𝔭 ↦ by
+    have := 𝔭.nontrivial
+    simp [rankAtStalk_eq_finrank_of_free, hμ]
+
+variable (x)
+
+/-- The vectors of `W(S)^ι` whose zeroth coordinates lie in the first step form the lattice
+`L 1`. -/
+private noncomputable def coeffZeroPreimageEquiv :
+    coeffZeroPreimage p (wittFirstStep x).toSubmodule ≃ₗ[𝕎 S] x.step 1 :=
+  (LinearEquiv.ofEq _ ((x.step 1).comap
+    ((Algebra.linearMap (𝕎 S) (Localization.Away (p : 𝕎 S))).compLeft ι)) <| by
+      ext w
+      rw [mem_coeffZeroPreimage, coeff_zero_mem_wittFirstStep_iff, Submodule.mem_comap,
+        linearMap_compLeft_apply]).trans <|
+    Submodule.comap_equiv_self_of_inj_of_le linearMap_compLeft_injective
+      ((x.step_le 1).trans_eq toSubmodule_standard)
+
+/-- `coeffZeroPreimageEquiv` is the inclusion of `W(S)^ι` in `W(S)[1/p]^ι`. -/
+private theorem coe_coeffZeroPreimageEquiv_apply
+    (w : coeffZeroPreimage p (wittFirstStep x).toSubmodule) :
+    (coeffZeroPreimageEquiv x w : ι → Localization.Away (p : 𝕎 S)) =
+      fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w.val i) := by
+  rw [coeffZeroPreimageEquiv, LinearEquiv.trans_apply,
+    Submodule.comap_equiv_self_of_inj_of_le_apply, LinearMap.codRestrict_apply,
+    LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_ofEq_apply,
+    linearMap_compLeft_apply]
+
+variable [Module.Invertible S (wittFirstStep x).toSubmodule]
+
+/-- **The splitting of the reduction of `L 1`.** If the first step `K` is invertible, the map
+`L 1 → K × S^ι ⧸ K` sends `v ≡ [v₀] + p [v₁]` modulo `p²` to `(v₀, v₁ mod K)`. It is surjective with
+kernel `p L 1`. -/
+noncomputable def wittFirstStepSplitting : x.step 1 →ₛₗ[(constantCoeff : 𝕎 S →+* S)]
+    (wittFirstStep x).toSubmodule × ((ι → S) ⧸ (wittFirstStep x).toSubmodule) :=
+  (teichmullerSplitting p (wittFirstStep x).toSubmodule).comp
+    (coeffZeroPreimageEquiv x).symm.toLinearMap
+
+variable {x} in
+/-- The splitting in terms of coordinates in `W(S)`. -/
+@[simp]
+theorem wittFirstStepSplitting_mk {w : ι → 𝕎 S}
+    (hw : (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i)) ∈ x.step 1) :
+    wittFirstStepSplitting x ⟨_, hw⟩ =
+      (⟨fun i ↦ (w i).coeff 0, coeff_zero_mem_wittFirstStep_iff.mpr hw⟩,
+        Submodule.Quotient.mk fun i ↦ (w i).teichmullerCoeff 1) := by
+  have : (coeffZeroPreimageEquiv x).symm ⟨_, hw⟩ =
+      ⟨w, mem_coeffZeroPreimage.mpr (coeff_zero_mem_wittFirstStep_iff.mpr hw)⟩ :=
+    (LinearEquiv.symm_apply_eq _).mpr
+      (Subtype.ext (coe_coeffZeroPreimageEquiv_apply x ⟨w, _⟩).symm)
+  rw [wittFirstStepSplitting, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, this,
+    teichmullerSplitting_apply]
+
+/-- The splitting `L 1 → K × S^ι ⧸ K` is surjective. -/
+theorem wittFirstStepSplitting_surjective : Function.Surjective (wittFirstStepSplitting x) :=
+  teichmullerSplitting_surjective.comp (coeffZeroPreimageEquiv x).symm.surjective
+
+/-- The kernel of the splitting `L 1 → K × S^ι ⧸ K` is `p L 1`. -/
+theorem ker_wittFirstStepSplitting :
+    LinearMap.ker (wittFirstStepSplitting x) = Ideal.span {(p : 𝕎 S)} • ⊤ := by
+  rw [wittFirstStepSplitting, LinearMap.ker_comp, ker_teichmullerSplitting,
+    ← Submodule.map_equiv_eq_comap_symm]
+  simp [Submodule.map_smul'']
+
+/-- **The second step of a chain modulo `p`.** If the first step `K` is invertible, this is the
+image of `L 2` in `K × S^ι ⧸ K`. The quotient by it is finite projective of rank
+`#{j | 1 < μ j}`. -/
+noncomputable def wittSecondStep : G(#{j | 1 < μ j},
+    (wittFirstStep x).toSubmodule × ((ι → S) ⧸ (wittFirstStep x).toSubmodule); S) :=
+  x.stepGrassmannian (constantCoeff_surjective p) ker_constantCoeff.ge
+    (wittFirstStepSplitting_surjective x)
+      ((ker_wittFirstStepSplitting x).trans_le (x.smul_top_le_comap_step 1))
+
+variable {x}
+
+/-- A vector of `L 1` lies in `L 2` exactly when its image in `K × S^ι ⧸ K` lies in the second
+step. -/
+@[simp]
+theorem wittFirstStepSplitting_mem_wittSecondStep_iff {v : x.step 1} :
+    wittFirstStepSplitting x v ∈ (wittSecondStep x).toSubmodule ↔
+      (v : ι → Localization.Away (p : 𝕎 S)) ∈ x.step 2 := by
+  rw [wittSecondStep, DemazureSublattice.apply_mem_stepGrassmannian_iff]
+
+/-- The member `L 2` of the chain is `p L 0` exactly when the second step is the summand `S^ι ⧸ K`
+of `K × S^ι ⧸ K`. -/
+theorem step_two_eq_smul_step_zero_iff :
+    x.step 2 = Ideal.span {(p : 𝕎 S)} • x.step 0 ↔
+      (wittSecondStep x).toSubmodule = Submodule.snd S _ _ := by
+  have hv (v : x.step 1) : wittFirstStepSplitting x v ∈ Submodule.snd S _ _ ↔
+      (v : ι → Localization.Away (p : 𝕎 S)) ∈ Ideal.span {(p : 𝕎 S)} • x.step 0 := by
+    obtain ⟨w, hw, rfl⟩ := exists_eq_algebraMap x v
+    rw [x.step_zero, mem_smul_standard_iff, wittFirstStepSplitting_mk, Submodule.mem_snd,
+      ← Submodule.coe_eq_zero]
+  constructor
+  · intro h
+    ext u
+    obtain ⟨v, rfl⟩ := wittFirstStepSplitting_surjective x u
+    rw [wittFirstStepSplitting_mem_wittSecondStep_iff, hv, h]
+  · intro h
+    ext v
+    by_cases hv₁ : v ∈ x.step 1
+    · rw [← hv ⟨v, hv₁⟩, ← h, wittFirstStepSplitting_mem_wittSecondStep_iff]
+    · exact iff_of_false (fun h ↦ hv₁ (x.step_antitone one_le_two h))
+        fun h ↦ hv₁ (x.smul_step_le 0 h)
+
+section Lattice
+
+variable (y : DemazureSublattice (Ideal.span {(p : WittVector p S)}) (fun j ↦ min (μ j) 1)
+    (standard (WittVector p S) (Localization.Away (p : WittVector p S)) ι))
+  [Module.Invertible S (wittFirstStep y).toSubmodule]
+
+/-- **The splitting of the reduction of the lattice of `y`**, for a point `y` with parts at most one
+whose first step `K` is invertible: the map `v ↦ (v₀, v₁ mod K)`. The lattice of `y` is `L 1`, and
+this is `TauCeti.AffineGrassmannian.wittFirstStepSplitting`. -/
+noncomputable def wittLatticeSplitting :
+    y.lattice.toSubmodule →ₛₗ[(constantCoeff : 𝕎 S →+* S)]
+      (wittFirstStep y).toSubmodule × ((ι → S) ⧸ (wittFirstStep y).toSubmodule) :=
+  (wittFirstStepSplitting y).comp (LinearEquiv.ofEq _ _
+    (y.step_eq_of_forall_le fun _ ↦ min_le_right _ _).symm).toLinearMap
+
+variable {y} in
+/-- The splitting in terms of coordinates in `W(S)`. -/
+@[simp]
+theorem wittLatticeSplitting_mk {w : ι → 𝕎 S}
+    (hw : (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i)) ∈
+      y.lattice.toSubmodule) :
+    wittLatticeSplitting y ⟨_, hw⟩ = (⟨fun i ↦ (w i).coeff 0, coeff_zero_mem_wittFirstStep_iff.mpr
+        ((y.step_eq_of_forall_le fun _ ↦ min_le_right _ _).ge hw)⟩,
+      Submodule.Quotient.mk fun i ↦ (w i).teichmullerCoeff 1) := by
+  have h := y.step_eq_of_forall_le fun _ ↦ min_le_right _ _
+  have : LinearEquiv.ofEq _ _ h.symm ⟨_, hw⟩ = ⟨_, h.ge hw⟩ :=
+    Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)
+  rw [wittLatticeSplitting, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, this,
+    wittFirstStepSplitting_mk]
+
+/-- The splitting on the lattice `Λ` of `y` is surjective. -/
+theorem wittLatticeSplitting_surjective : Function.Surjective (wittLatticeSplitting y) :=
+  (wittFirstStepSplitting_surjective y).comp (LinearEquiv.surjective _)
+
+/-- The kernel of the splitting on the lattice `Λ` of `y` is `p Λ`. -/
+theorem ker_wittLatticeSplitting :
+    LinearMap.ker (wittLatticeSplitting y) = Ideal.span {(p : 𝕎 S)} • ⊤ := by
+  rw [wittLatticeSplitting, LinearMap.ker_comp, ker_wittFirstStepSplitting,
+    ← LinearEquiv.symm_symm (LinearEquiv.ofEq _ _ _), ← Submodule.map_equiv_eq_comap_symm]
+  simp [Submodule.map_smul'']
+
+end Lattice
+
+end TauCeti.AffineGrassmannian

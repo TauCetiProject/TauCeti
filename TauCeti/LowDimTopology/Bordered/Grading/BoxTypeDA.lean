@@ -264,18 +264,18 @@ balanced product `U ×_{G_A} W` when the actions on `U` and on `W` commute and `
 `(y, z) ↦ π (gr y) (grQ z)` with differentials of degree `l_B`. -/
 theorem IsGraded.boxTypeDA (hP : P.IsGraded Ag Bg gr lB)
     (hQ : Q.IsGraded Cg Ag grQ lA) (hdB : IsUngradedDGAlgebra dB)
-    (hPK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hPK : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hπA : ∀ (g : GA) u w, π (op g • u) w = π u (g • w))
     (hπB : ∀ (h : GB) u w, π (h • u) w = h • π u w)
     (hπC : ∀ (c : GC) u w, π u (op c • w) = op c • π u w)
     (hπl : ∀ u w, π u (lA • w) = lB • π u w) :
     (P.boxTypeDA Q hdB hPK).IsGraded Cg Bg (fun p ↦ π (gr p.1) (grQ p.2)) lB := by
-  obtain ⟨L, hL⟩ := id hPK
   rw [isGraded_iff]
   intro n g c hc
+  obtain ⟨L, hL⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB hPK n
   rw [mem_homogeneousMatrices_iff]
   intro p q
-  rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_sum Q hdB hL]
+  rw [boxTypeDA_coeff, hL L le_rfl]
   refine Submodule.sum_mem _ fun k _ ↦ Submodule.sum_mem _ fun x _ ↦
     Submodule.sum_mem _ fun w _ ↦ ?_
   split_ifs with hx
@@ -318,7 +318,7 @@ in the balanced product `U ×_{G_A} W`, with its left `G_B` action and right `G_
 differentials of degree `l_B`. -/
 theorem IsGraded.boxTypeDA_bisetProduct [SMulCommClass GB GAᵐᵒᵖ U] [SMulCommClass GA GCᵐᵒᵖ W]
     (hP : P.IsGraded Ag Bg gr lB) (hQ : Q.IsGraded Cg Ag grQ lA) (hdB : IsUngradedDGAlgebra dB)
-    (hPK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hl : ∀ u : U, op lA • u = lB • u) :
+    (hPK : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hl : ∀ u : U, op lA • u = lB • u) :
     (P.boxTypeDA Q hdB hPK).IsGraded Cg Bg (fun p ↦ BisetProduct.mk GA (gr p.1) (grQ p.2)) lB :=
   hP.boxTypeDA hQ hdB hPK BisetProduct.mk_op_smul
     (fun h u w ↦ (BisetProduct.smul_mk h u w).symm)
@@ -376,7 +376,7 @@ theorem isGraded_boxTypeDA_identity {C : Type*} [Ring C] [Algebra R C] {GC : Typ
     (hsum : ∑ s, ι s = 1) (hA : ∀ {g h : G} {a b : A}, a ∈ Ag g → b ∈ Ag h → a * b ∈ Ag (g * h))
     (hι1 : ∀ s, ι s ∈ Ag 1) (hQ : Q.IsGraded Cg Ag grQ l) :
     ((identity ι hd hι hιι hsum).boxTypeDA Q hd
-      ⟨2, fun _ hk ↦ identity_coeff_eq_zero hd hι hιι hsum (by omega)⟩).IsGraded Cg Ag
+      (.inr (exists_forall_ge_identity_coeff_eq_zero hd hι hιι hsum))).IsGraded Cg Ag
       (fun p ↦ grQ p.2) l := by
   simpa using (isGraded_identity hd hι hιι hsum hA hι1 (l : G)).boxTypeDA hQ hd _
     (π := fun (u : G) (w : W) ↦ u • w) (fun g u w ↦ by rw [op_smul_eq_mul, mul_smul])

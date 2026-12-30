@@ -219,8 +219,7 @@ private theorem hatCoefficient_old_tip (x : H.Generator) {g : (H.fingerMove hP).
     rw [← betaStart_eq (hP := hP) hc]
     simp [hP.betaStart_mem_betaRightCut]
   rw [h'.hatCoefficient_eq_ite_of_cornerCount_eq_two
-    ((WeaklyAdmissible.fingerMove H hP hW).weaklyAdmissibleAt _ g) (cornerCount_pieces h' hc hz).1
-    (by simp) hα hβ fun D hD => covers_cut h' hW hc hz hg hD,
+    (cornerCount_pieces h' hc hz).1 (by simp) hα hβ fun D hD => covers_cut h' hW hc hz hg hD,
     point_fingerMoveGenerator]
   simp
 
@@ -239,8 +238,7 @@ private theorem hatCoefficient_tip_old {g : (H.fingerMove hP).Generator}
   have hβ : (H.fingerMove hP).betaRight (Sum.inr 1) = Sum.inl (H.alphaLeft P.alphaStart) := by
     simp [hP.alphaLeft_alphaStart_eq_betaRight_betaStart]
   rw [h'.hatCoefficient_eq_ite_of_cornerCount_eq_two
-    ((WeaklyAdmissible.fingerMove H hP hW).weaklyAdmissibleAt _ _) (cornerCount_pieces h' hc hz).2
-    (by simpa using hz) hα hβ
+    (cornerCount_pieces h' hc hz).2 (by simpa using hz) hα hβ
     fun D hD => covers_rest h' hW hc hz hg hD, point_fingerMoveGenerator]
   simp [mem_fingerMoveTipGenerators.mp hg]
 
@@ -300,8 +298,8 @@ private theorem hatCoefficient_eq_add (x y : H.Generator) :
     have hS : 0 ≤ D (H.alphaRight P.alphaStart) := hD0 _
     have hR' : 0 ≤ D (H.betaLeft P.alphaStart) := hD0 _
     rw [alphaBoundary_apply] at hlt
-    exact h.eq_single_of_mem_hatDomains_of_cornerCount_eq_two (hW.weaklyAdmissibleAt χ y) hc rfl
-      hβ hD (by omega) (by omega) (by omega)
+    exact h.eq_single_of_mem_hatDomains_of_cornerCount_eq_two hc rfl hβ hD (by omega) (by omega)
+      (by omega)
   rw [hab]
   split_ifs with hxy
   · rw [show H.hatDomains χ x y \
