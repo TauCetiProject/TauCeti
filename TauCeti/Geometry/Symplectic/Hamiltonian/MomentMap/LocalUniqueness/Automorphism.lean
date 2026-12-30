@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Twist
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Analysis.Convex.FeasibleDirection
+import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Gradient
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
@@ -538,7 +539,7 @@ theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexH
     exact (isCompact_range h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous).isClosed
   obtain ⟨k', F', hk', hF', hdF', hkk'⟩ := exists_hasFDerivAt_eqOn_mulInvariantExp_of_convex
     (I := I) (G := G) (Δ := Δ) hΔcl
-    (convex_convexHull ℝ _) hdense hW hWc hV haV hk hdF fun a ha b hb c hc ↦ by
+    (convex_convexHull ℝ _) hdense hW hWc.isSimplyConnected hV haV hk hdF fun a ha b hb c hc ↦ by
       -- The action is free over the interior, so the twists move each point by the same element.
       obtain ⟨y, rfl⟩ : c ∈ range μ' := hΔ ▸ interior_subset hc.2
       have hy := (hEq a ha hc.1.1).symm.trans (hEq b hb hc.1.2)

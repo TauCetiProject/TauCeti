@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Normed.Module.DoubleDual
-public import Mathlib.Analysis.Convex.Star
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
-import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.Calculus.ContDiff.Gluing
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
+import TauCeti.Analysis.Calculus.DifferentialForm.SimplyConnected
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.SimplyConnected
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
@@ -28,13 +28,13 @@ of `exp` (`TauCeti.exists_eqOn_add_of_eqOn_mulInvariantExp`), and their potentia
 function. This file shows that the local gradients can be corrected by such constants to a single
 one in two cases.
 
-* The subset is an open star-convex set `U` (`TauCeti.exists_hasFDerivAt_eqOn_mulInvariantExp`).
-  The exponentials form a continuous map `θ : U → G`. Since `U` is simply connected, `θ` lifts
-  through the covering map `exp` to a continuous `k`.
-  Near each point `k` differs from a smooth gradient by a constant, so its derivative is symmetric
-  and `k` is a gradient on `U` by the Poincaré lemma.
+* The subset is an open simply connected set `U`
+  (`TauCeti.exists_hasFDerivAt_eqOn_mulInvariantExp`). The exponentials form a continuous map
+  `θ : U → G`. Since `U` is simply connected, `θ` lifts through the covering map `exp` to a
+  continuous `k`. Near each point `k` differs from a smooth gradient by a constant, so its
+  derivative is symmetric and `k` is a gradient on `U` by the Poincaré lemma.
 * The subset is `W ∩ Δ` for an open set `W` and a closed convex set `Δ` in the closure of its
-  interior, such that `W ∩ interior Δ` is star-convex
+  interior, such that `W ∩ interior Δ` is simply connected or empty
   (`TauCeti.exists_hasFDerivAt_eqOn_mulInvariantExp_of_convex`). The points of `W ∩ Δ` may lie on
   the boundary of `Δ`, and the local gradients are defined on open sets of `𝔤*`. The first case
   gives a gradient over the interior points, and the local potentials, normalised to agree with its
@@ -46,7 +46,7 @@ The second case applies to toric manifolds and orbifolds with moment map `μ` an
 ## Main results
 
 * `TauCeti.exists_hasFDerivAt_eqOn_mulInvariantExp`: a map which is locally the exponential of a
-  smooth gradient on an open star-convex set is the exponential of one smooth gradient.
+  smooth gradient on an open simply connected set is the exponential of one smooth gradient.
 * `TauCeti.exists_hasFDerivAt_eqOn_mulInvariantExp_of_convex`: smooth gradients near the points of
   the part of a closed convex set in an open set, with the same exponentials, combine into one.
 
@@ -101,13 +101,14 @@ private theorem contDiffAt_and_fderiv_symmetric_of_eventually {k k₁ : StrongDu
       (hkc.differentiableAt (by simp))).hasFDerivAt)⟩
   simpa only [comp_apply, hd hc] using (hball hc).2.2.1.add_inclusionInDoubleDual d
 
-/-- **Maps which are locally exponentials of gradients, on a star-convex set.** Let `G` be a
-connected commutative Lie group with Lie algebra `𝔤`, `U` an open star-convex set of `𝔤*`, and
-`θ : 𝔤* → G` a map which near every point of `U` is `exp ∘ k₁` for a smooth `k₁` which is the
-gradient of a function `F₁`, that is, `(dF₁)_c = (b ↦ b (k₁ c))`. Then `θ = exp ∘ k` on `U` for one
-smooth `k` which is the gradient of a smooth function `F` on `U`. -/
+/-- **Maps which are locally exponentials of gradients, on a simply connected set.** Let `G` be a
+connected commutative Lie group with Lie algebra `𝔤`, `U` an open set of `𝔤*` which is simply
+connected or empty, and `θ : 𝔤* → G` a map which near every point of `U` is `exp ∘ k₁` for a smooth
+`k₁` which is the gradient of a function `F₁`, that is, `(dF₁)_c = (b ↦ b (k₁ c))`. Then
+`θ = exp ∘ k` on `U` for one smooth `k` which is the gradient of a smooth function `F` on `U`. For a
+star-convex `U` the hypothesis `hUc` is `StarConvex.isSimplyConnected`. -/
 theorem exists_hasFDerivAt_eqOn_mulInvariantExp {U : Set (StrongDual ℝ E)} (hU : IsOpen U)
-    {c₀ : StrongDual ℝ E} (hUc : StarConvex ℝ c₀ U) {θ : StrongDual ℝ E → G}
+    (hUc : U.Nonempty → IsSimplyConnected U) {θ : StrongDual ℝ E → G}
     (hθ : ∀ c₁ ∈ U, ∃ (k₁ : StrongDual ℝ E → E) (F₁ : StrongDual ℝ E → ℝ), ∀ᶠ c in 𝓝 c₁,
       ContDiffAt ℝ ∞ k₁ c ∧ HasFDerivAt F₁ (inclusionInDoubleDual ℝ E (k₁ c)) c ∧
       θ c = mulInvariantExp (I := I) (G := G) (k₁ c : GroupLieAlgebra I G)) :
@@ -116,13 +117,14 @@ theorem exists_hasFDerivAt_eqOn_mulInvariantExp {U : Set (StrongDual ℝ E)} (hU
       ∀ c ∈ U, θ c = mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G) := by
   rcases U.eq_empty_or_nonempty with rfl | hne
   · exact ⟨0, 0, contDiffOn_empty, contDiffOn_empty, by simp, by simp⟩
+  replace hUc := hUc hne
   -- `θ` is continuous on the simply connected set `U`, so it lifts through the exponential.
   have hexp := (isCoveringMap_mulInvariantExp (I := I) (G := G)).continuous
   have hθc : ContinuousOn θ U := fun c hc ↦ by
     obtain ⟨k₁, F₁, hk₁⟩ := hθ c hc
     exact ((hexp.continuousAt.comp hk₁.self_of_nhds.1.continuousAt).congr
       (hk₁.mono fun _ h ↦ h.2.2.symm)).continuousWithinAt
-  have : ContractibleSpace U := hUc.contractibleSpace hne
+  have : SimplyConnectedSpace U := hUc.simplyConnectedSpace
   have : LocallyPathConnectedSpace U := hU.locallyPathConnectedSpace
   obtain ⟨c₂, hc₂⟩ := hne
   obtain ⟨v, hv⟩ := mulInvariantExp_surjective (I := I) (G := G) (θ c₂)
@@ -142,7 +144,7 @@ theorem exists_hasFDerivAt_eqOn_mulInvariantExp {U : Set (StrongDual ℝ E)} (hU
   have hkU' : ContDiffOn ℝ ∞ k U := fun c hc ↦ (hksmooth c hc).1.contDiffWithinAt
   have hLU : ContDiffOn ℝ ∞ (fun c ↦ inclusionInDoubleDual ℝ E (k c)) U :=
     ContDiff.comp_contDiffOn (g := inclusionInDoubleDual ℝ E) (ContinuousLinearMap.contDiff _) hkU'
-  -- On the star-convex set `U`, the symmetric map `k` is the gradient of a smooth function `F`.
+  -- As `U` is simply connected, the symmetric map `k` is the gradient of a smooth function `F`.
   obtain ⟨F, hF, hdF⟩ := hUc.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric hU
     (r := ⊤) le_top hLU fun c hc v w ↦ (hksmooth c hc).2 v w
   exact ⟨k, F, hkU', hF.of_le le_self_add, hdF, hθk⟩
@@ -203,15 +205,15 @@ private theorem exists_hasFDerivAt_eqOn_of_eqOn_mulInvariantExp {S V : Set (Stro
 
 /-- **Local gradients with the same exponential combine into one, on a closed convex set.** Let `G`
 be a connected commutative Lie group with Lie algebra `𝔤`, `Δ ⊆ 𝔤*` a closed convex set lying in the
-closure of its interior, and `W` an open set such that `W ∩ interior Δ` is star-convex. For every
-`a ∈ W ∩ Δ` let `k a` be a smooth map on an open neighbourhood `V a` of `a` which is the gradient of
-a function `F a`, such that `exp ∘ k a` and `exp ∘ k b` agree at the points of `V a ∩ V b` in
-the interior of `Δ`. Then there is one smooth `k'` on `W`, the gradient of a smooth function `F'` on
-`W`, such that `exp ∘ k'` agrees with every `exp ∘ k a` on `V a ∩ W ∩ Δ`. The set `W` may meet the
-boundary of `Δ`, and `k'` is smooth on all of `W`. -/
+closure of its interior, and `W` an open set such that `W ∩ interior Δ` is simply connected or
+empty. For every `a ∈ W ∩ Δ` let `k a` be a smooth map on an open neighbourhood `V a` of `a` which
+is the gradient of a function `F a`, such that `exp ∘ k a` and `exp ∘ k b` agree at the points of
+`V a ∩ V b` in the interior of `Δ`. Then there is one smooth `k'` on `W`, the gradient of a smooth
+function `F'` on `W`, such that `exp ∘ k'` agrees with every `exp ∘ k a` on `V a ∩ W ∩ Δ`. The set
+`W` may meet the boundary of `Δ`, and `k'` is smooth on all of `W`. -/
 theorem exists_hasFDerivAt_eqOn_mulInvariantExp_of_convex {Δ W : Set (StrongDual ℝ E)}
     (hΔ : IsClosed Δ) (hΔc : Convex ℝ Δ) (hΔi : Δ ⊆ closure (interior Δ)) (hW : IsOpen W)
-    {c₀ : StrongDual ℝ E} (hWc : StarConvex ℝ c₀ (W ∩ interior Δ))
+    (hWc : (W ∩ interior Δ).Nonempty → IsSimplyConnected (W ∩ interior Δ))
     {V : StrongDual ℝ E → Set (StrongDual ℝ E)} {k : StrongDual ℝ E → StrongDual ℝ E → E}
     {F : StrongDual ℝ E → StrongDual ℝ E → ℝ} (hV : ∀ a ∈ W ∩ Δ, IsOpen (V a))
     (haV : ∀ a ∈ W ∩ Δ, a ∈ V a) (hk : ∀ a ∈ W ∩ Δ, ContDiffOn ℝ ∞ (k a) (V a))

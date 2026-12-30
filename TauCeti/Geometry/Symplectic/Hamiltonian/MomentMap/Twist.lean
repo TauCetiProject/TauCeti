@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
+import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Gradient
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
@@ -64,7 +65,7 @@ action is the moment twist by the gradient of a smooth function on all of `U`
 (`exists_hasFDerivAt_eqOn_momentTwist`). Since `Φ` preserves the fibres, which are orbits, and
 commutes with the commutative group `G`, it moves each point `x` by a group element `γ (μ x)`
 depending only on `μ x`. By the local result `γ` is near each point `exp ∘ k'` for a smooth
-gradient `k'`. As `U` is star-convex, `γ = exp ∘ k` for one smooth gradient `k` on `U`
+gradient `k'`. As `U` is simply connected, `γ = exp ∘ k` for one smooth gradient `k` on `U`
 (`TauCeti.exists_hasFDerivAt_eqOn_mulInvariantExp`).
 
 For a symplectic toric manifold the action is free over the interior of the moment polytope, each
@@ -715,7 +716,7 @@ theorem exists_hasFDerivAt_eqOn_momentTwist [I'.Boundaryless] [PreconnectedSpace
         ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' U) := by
   obtain ⟨γ, hγ⟩ := exists_forall_eq_smul_apply horb hΦg hμΦ
   obtain ⟨k, F, hk, hF, hdF, hγk⟩ := exists_hasFDerivAt_eqOn_mulInvariantExp (I := I) (G := G)
-    hU hUc (θ := γ) fun c₁ hc₁ ↦ by
+    hU hUc.isSimplyConnected (θ := γ) fun c₁ hc₁ ↦ by
       obtain ⟨x₁, rfl⟩ := hUμ hc₁
       exact exists_eventually_eq_mulInvariantExp h hσ hdim hU hfree hΦ hΦσ hΦg hμΦ hγ hc₁
   exact ⟨k, F, hk, hF, hdF, fun x hx ↦ by rw [hγ x hx, hγk _ hx, momentTwist_apply]⟩
