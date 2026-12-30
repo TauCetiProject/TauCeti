@@ -164,8 +164,8 @@ theorem measureReal_gaussianMechanism_le (f : α → ι → ℝ) {s : ℝ≥0} (
   apply le_of_eq
   apply measureReal_congr
   filter_upwards [hac.ae_le hrn] with y hy
-  change ENNReal.ofReal (exp ε) < _ ↔ ε < L y
-  rw [hy, ENNReal.ofReal_lt_ofReal_iff (exp_pos _), exp_lt_exp]
+  simp only [ENNReal.ofNNReal_toNNReal, hy, L]
+  rw [ENNReal.ofReal_lt_ofReal_iff (exp_pos _), exp_lt_exp]
 
 /-- **Gaussian mechanism**, general form. The Gaussian mechanism with standard deviation `s > 0` is
 `(ε, δ)`-differentially private, for `ε ≥ 0` and a query whose Euclidean sensitivity over
@@ -233,7 +233,13 @@ private theorem one_sub_cdf_le_of_two_mul_log_lt {c ε δ r : ℝ} (hc : 0 < c) 
         rw [div_le_iff₀ (by positivity)]
         linarith
       linarith
-    linarith [Probability.one_sub_cdf_gaussianReal_le_half_sub hr₀.le]
+    have h := Probability.cdf_gaussianReal_sub_le_sub_mul_gaussianPDFReal 0 1 le_rfl
+      (neg_nonneg.2 hr₀.le)
+    rw [Probability.cdf_gaussianReal_zero_one_neg, Probability.cdf_gaussianReal_self 0 one_ne_zero,
+      sub_zero, Probability.gaussianPDFReal_self, NNReal.coe_one, mul_one] at h
+    have hK : (√(2 * π))⁻¹ ≤ 1 :=
+      inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by linarith [two_le_pi]))
+    linarith [h.trans (mul_le_of_le_one_right (neg_nonneg.2 hr₀.le) hK)]
 
 /-- **Gaussian mechanism** (Dwork–Roth, Thm 3.22). For `0 < ε ≤ 1`, `δ > 0`, `c > 0` with
 `c² > 2 log (1.25 / δ)`, and a query whose Euclidean sensitivity over neighbouring data sets is at

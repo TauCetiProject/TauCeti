@@ -549,19 +549,6 @@ theorem mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf (r : ℝ) :
   rw [Real.sqrt_mul zero_le_two, mul_left_comm r, inv_mul_le_iff₀ (by positivity)]
   linarith
 
-/-- For `r ≤ 0` the tail probability `1 - Φ(r)` is at most `1 / 2 - r`, as `Φ` is
-`1`-Lipschitz. -/
-theorem one_sub_cdf_gaussianReal_le_half_sub {r : ℝ} (hr : r ≤ 0) :
-    1 - cdf (gaussianReal 0 1) r ≤ 1 / 2 - r := by
-  have hK : (√(2 * π * (1 : ℝ≥0)))⁻¹ ≤ 1 := by
-    refine inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 ?_)
-    rw [NNReal.coe_one]
-    linarith [two_le_pi]
-  have h := (lipschitzWith_cdf_gaussianReal 0 one_ne_zero).dist_le_mul 0 r
-  rw [Real.coe_toNNReal _ (by positivity), cdf_gaussianReal_self 0 one_ne_zero,
-    Real.dist_eq, Real.dist_eq, zero_sub, abs_neg, abs_of_nonpos hr] at h
-  linarith [(le_abs_self _).trans (h.trans (mul_le_of_le_one_left (neg_nonneg.2 hr) hK))]
-
 /-- The standard Gaussian upper tail is at most half the Gaussian factor: for `r ≥ 0`,
 `1 − Φ(r) ≤ e^{−r²/2}/2`, with equality at `r = 0`. This is `TauCeti.Real.erfc_le_exp_neg_sq` at
 `r/√2`. -/
