@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Combinatorics.Enumerative.Bell
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Data.Multiset.Fintype
 public import TauCeti.Combinatorics.Enumerative.ExponentialStructure
 
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Combinatorics.Enumerative.Bell.Finpartition
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Order.Interval.Set.Pi
@@ -47,6 +51,8 @@ of type `p` times `∏ M(i)`, because `∏ M(i)` minimal elements lie below each
 * `TauCeti.IsExponentialStructure.natCard_nonempty_orderIso_Iic_mul_prod_denom`,
   `TauCeti.IsExponentialStructure.natCard_nonempty_orderIso_Iic_mul_eq_factorial_mul_denom`: the
   number of elements of type `p`.
+* `TauCeti.IsExponentialStructure.one_div_denom_smul_sum_eq_sum_partition`: the sum over `Q n`
+  of any weight that depends only on the type, as a sum over the partitions of `n`.
 
 ## References
 
@@ -60,8 +66,10 @@ of type `p` times `∏ M(i)`, because `∏ M(i)` minimal elements lie below each
   `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructureType.lean`, and the counts from
   `IsExponentialStructure.card_expType_Ici_eq_card_blockType` and
   `IsExponentialStructure.ncard_expType_mul_prod` in
-  `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructureFormula.lean`. There the type is
-  a function chosen on the elements of `Q n`; here the statements refer to the decomposition itself.
+  `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructureFormula.lean`. The sum over types
+  `one_div_denom_smul_sum_eq_sum_partition` generalizes a step in the proof of
+  `IsExponentialStructure.denomEGF_eq_subst` in the same file. There the type is a function chosen
+  on the elements of `Q n`; here the statements refer to the decomposition itself.
 -/
 
 public section
@@ -181,6 +189,38 @@ theorem natCard_nonempty_orderIso_Iic_mul_eq_factorial_mul_denom (hQ : IsExponen
   rw [Multiset.prod_map_mul, ← hbell]
   linear_combination ((p.parts.map (· !)).prod * ∏ i ∈ p.parts.toFinset, (p.parts.count i)!) *
     hQ.natCard_nonempty_orderIso_Iic_mul_prod_denom p
+
+/-- Let the weights lie in a `ℚ`-module. If an element of `Q n` of type `p` has the weight `G p`,
+then the sum of the weights, divided by `M(n)`, is the sum over the partitions `p` of `n` of
+`G p / ∏ M(i)` times the number of partitions of `Fin n` with block sizes `p`. The product is over
+the parts `i` of `p`. -/
+theorem one_div_denom_smul_sum_eq_sum_partition {V : Type*} [AddCommMonoid V] [Module ℚ V]
+    (hQ : IsExponentialStructure Q) [Fintype (Q n)] (w : Q n → V) (G : n.Partition → V)
+    (hw : ∀ π, ∃ p : n.Partition,
+      Nonempty (Set.Iic π ≃o ((i : p.parts) → Q i)) ∧ w π = G p) :
+    (1 / denom Q n : ℚ) • ∑ π, w π =
+      ∑ p : n.Partition, p.parts.bell • (1 / (p.parts.map (denom Q)).prod : ℚ) • G p := by
+  classical
+  choose t ht hwt using hw
+  have hiff (π : Q n) (p : n.Partition) :
+      t π = p ↔ Nonempty (Set.Iic π ≃o ((i : p.parts) → Q i)) :=
+    ⟨fun h => h ▸ ht π, (hQ.existsUnique_nonempty_orderIso_Iic π).unique (ht π)⟩
+  simp_rw [hwt]
+  rw [← sum_card_filter_nsmul_eq_sum_comp (g := t) (fun _ _ => mem_univ _) G, smul_sum]
+  refine sum_congr rfl fun p _ => ?_
+  have hN := hQ.natCard_nonempty_orderIso_Iic_mul_prod_denom p
+  simp_rw [← hiff] at hN
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at hN
+  have hM : (denom Q n : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (denom_pos hQ n).ne'
+  have hP : ((p.parts.map (denom Q)).prod : ℚ) ≠ 0 := Nat.cast_ne_zero.2 <|
+    Multiset.prod_ne_zero fun h => by
+      obtain ⟨i, -, hi⟩ := Multiset.mem_map.1 h
+      exact (denom_pos hQ i).ne' hi
+  have key : (1 / denom Q n : ℚ) * #{π | t π = p} =
+      p.parts.bell * (1 / (p.parts.map (denom Q)).prod) := by
+    field_simp
+    exact_mod_cast hN
+  simpa only [mul_smul, Nat.cast_smul_eq_nsmul] using congrArg (· • G p) key
 
 end IsExponentialStructure
 

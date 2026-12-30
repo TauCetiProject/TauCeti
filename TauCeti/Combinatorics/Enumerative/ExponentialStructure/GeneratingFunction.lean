@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 public import TauCeti.Combinatorics.Enumerative.ExponentialStructure.Count
 
-import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Combinatorics.Enumerative.Bell.Finpartition
 
 /-!
@@ -32,8 +31,6 @@ partitions with block sizes `p`, divided by the product of the `M(i)` over the p
 
 ## Main results
 
-* `TauCeti.IsExponentialStructure.one_div_denom_smul_sum_eq_sum_partition`: the sum over `Q n`
-  of any weight that depends only on the type, as a sum over the partitions of `n`.
 * `TauCeti.IsExponentialStructure.denomEGF_sum_eq_subst`: the compositional formula.
 * `TauCeti.IsExponentialStructure.denomEGF_sum_eq_exp`: the exponential formula.
 * `TauCeti.IsExponentialStructure.denomEGF_natCard_eq_exp`: the numbers of elements of the `Q n`.
@@ -144,38 +141,6 @@ theorem denomEGF_inj (hQ : IsExponentialStructure Q) {a b : ℕ → K} :
       hQ.factorial_mul_denom_mul_coeff_denomEGF], fun h => h ▸ rfl⟩
 
 end Semiring
-
-/-- Let the weights lie in a `ℚ`-module. If an element of `Q n` of type `p` has the weight `G p`,
-then the sum of the weights, divided by `M(n)`, is the sum over the partitions `p` of `n` of
-`G p / ∏ M(i)` times the number of partitions of `Fin n` with block sizes `p`. The product is over
-the parts `i` of `p`. -/
-theorem one_div_denom_smul_sum_eq_sum_partition {V : Type*} [AddCommMonoid V] [Module ℚ V]
-    (hQ : IsExponentialStructure Q) {n : ℕ} [Fintype (Q n)] (w : Q n → V) (G : n.Partition → V)
-    (hw : ∀ π, ∃ p : n.Partition,
-      Nonempty (Set.Iic π ≃o ((i : p.parts) → Q i)) ∧ w π = G p) :
-    (1 / denom Q n : ℚ) • ∑ π, w π =
-      ∑ p : n.Partition, p.parts.bell • (1 / (p.parts.map (denom Q)).prod : ℚ) • G p := by
-  classical
-  choose t ht hwt using hw
-  have hiff (π : Q n) (p : n.Partition) :
-      t π = p ↔ Nonempty (Set.Iic π ≃o ((i : p.parts) → Q i)) :=
-    ⟨fun h => h ▸ ht π, (hQ.existsUnique_nonempty_orderIso_Iic π).unique (ht π)⟩
-  simp_rw [hwt]
-  rw [← sum_card_filter_nsmul_eq_sum_comp (g := t) (fun _ _ => mem_univ _) G, smul_sum]
-  refine sum_congr rfl fun p _ => ?_
-  have hN := hQ.natCard_nonempty_orderIso_Iic_mul_prod_denom p
-  simp_rw [← hiff] at hN
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at hN
-  have hM : (denom Q n : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (denom_pos hQ n).ne'
-  have hP : ((p.parts.map (denom Q)).prod : ℚ) ≠ 0 := Nat.cast_ne_zero.2 <|
-    Multiset.prod_ne_zero fun h => by
-      obtain ⟨i, -, hi⟩ := Multiset.mem_map.1 h
-      exact (denom_pos hQ i).ne' hi
-  have key : (1 / denom Q n : ℚ) * #{π | t π = p} =
-      p.parts.bell * (1 / (p.parts.map (denom Q)).prod) := by
-    field_simp
-    exact_mod_cast hN
-  simpa only [mul_smul, Nat.cast_smul_eq_nsmul] using congrArg (· • G p) key
 
 variable [CommRing K] [Algebra ℚ K] [∀ n, Fintype (Q n)]
 
