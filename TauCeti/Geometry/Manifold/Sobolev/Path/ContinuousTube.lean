@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Sobolev.Path.Tube
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Topology.UnitInterval
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
 import TauCeti.Dynamics.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Family
 import TauCeti.Geometry.Manifold.Flow.ChartContraction
@@ -86,13 +85,12 @@ private theorem exists_family_mem_image (hβ : Continuous β) {W V : Set N} {t t
   set δ := min (ε / 2) (t' - t)
   have hδ : 0 < δ := lt_min (half_pos hε) (sub_pos.2 ht)
   -- Flow backwards for a time growing from `0` to `T` over `[t, t + δ]`.
-  let r : ℝ → ℝ := fun s ↦ T * Real.smoothTransition ((s - t) / δ)
-  have hr : ContDiff ℝ ∞ r :=
-    contDiff_const.mul (Real.smoothTransition.contDiff.comp (by fun_prop))
-  have hr0 (s : ℝ) : 0 ≤ r s := mul_nonneg hT (Real.smoothTransition.nonneg _)
+  let r : ℝ → ℝ := fun s ↦ T * smoothStep t (t + δ) s
+  have hr : ContDiff ℝ ∞ r := contDiff_const.mul (contDiff_smoothStep _ _)
+  have hr0 (s : ℝ) : 0 ≤ r s := mul_nonneg hT (smoothStep_mem_Icc _ _ s).1
   have hrT {s : ℝ} (hs : t + δ ≤ s) : r s = T := by
     simp only [r]
-    rw [Real.smoothTransition.one_of_one_le ((one_le_div hδ).2 (by linarith)), mul_one]
+    rw [smoothStep_of_right_le (lt_add_of_pos_right t hδ) hs, mul_one]
   have hψ' (s : ℝ) : ContMDiff J J ∞ (ψ s) := hψ.curry_right
   let D : ℝ → N ≃ₘ^∞⟮J, J⟯ N := fun s ↦ ψ.toDiffeomorph hψ' (-r s)
   have hD (s : ℝ) (n : N) : D s n = ψ (-r s) n := by simp [D]
@@ -105,8 +103,7 @@ private theorem exists_family_mem_image (hβ : Continuous β) {W V : Set N} {t t
   · refine Diffeomorph.ext fun n ↦ ?_
     have : r s = 0 := by
       simp only [r]
-      rw [Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith) hδ.le),
-        mul_zero]
+      rw [smoothStep_of_le_left (le_add_of_nonneg_right hδ.le) hs, mul_zero]
     rw [hD, this, neg_zero, Flow.map_zero_apply, Diffeomorph.coe_refl, id]
   · simp only [D, hrT (htδ.trans hs), hrT htδ]
   · rcases le_total s (t + δ) with h | h
@@ -226,6 +223,22 @@ end Existence
 
 /-! ### The tube -/
 
+/-- Every point `x` has a chart with values in `E` which sends `x` to the origin and has a convex
+target. -/
+private theorem exists_partialDiffeomorph_convex_target [J.Boundaryless] [IsManifold J ∞ N]
+    (x : N) : ∃ κ : PartialDiffeomorph J 𝓘(ℝ, E) N E ∞,
+      x ∈ κ.source ∧ κ x = 0 ∧ Convex ℝ κ.target := by
+  let φ := (chartAt H x).centeredPartialDiffeomorph (I := J) (n := ∞)
+    (IsManifold.chart_mem_maximalAtlas x) x
+  have hxφ : x ∈ φ.source := by simp [φ]
+  have hφx : φ x = 0 := (chartAt H x).centeredPartialDiffeomorph_self _ x
+  obtain ⟨ρ, hρ, hρφ⟩ := Metric.mem_nhds_iff.1 (φ.open_target.mem_nhds (hφx ▸ φ.map_source hxφ))
+  refine ⟨φ.restrTarget (ball 0 ρ) isOpen_ball, ?_, by rw [φ.coe_restrTarget, hφx], ?_⟩
+  · rw [φ.restrTarget_source]
+    exact ⟨hxφ, by simpa [hφx] using hρ⟩
+  · rw [φ.restrTarget_target, inter_eq_right.2 hρφ]
+    exact convex_ball 0 ρ
+
 /-- **Tubes exist around every continuous path with limits at `±∞`**: on a Hausdorff smooth manifold
 without boundary, modelled on a finite-dimensional space, the graph of a continuous path tending to
 `x` at `-∞` and to `y` at `+∞` lies in the image of a tube from `x` to `y`. -/
@@ -235,37 +248,20 @@ theorem exists_isPathTube_forall_mk_mem_target [FiniteDimensional ℝ E] [J.Boun
     ∃ Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N), IsPathTube J x y Θ ∧
       ∀ s, (s, β s) ∈ Θ.target := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  -- A chart centred at `x`, restricted to a ball.
-  let φ := (chartAt H x).centeredPartialDiffeomorph (I := J) (n := ∞)
-    (IsManifold.chart_mem_maximalAtlas x) x
-  have hxφ : x ∈ φ.source := by simp [φ]
-  have hφx : φ x = 0 := (chartAt H x).centeredPartialDiffeomorph_self _ x
-  obtain ⟨ρ, hρ, hρφ⟩ := Metric.mem_nhds_iff.1 (φ.open_target.mem_nhds (hφx ▸ φ.map_source hxφ))
-  let κ := φ.restrTarget (ball 0 ρ) isOpen_ball
-  have hκ : κ.target = ball 0 ρ := by
-    rw [φ.restrTarget_target, inter_eq_right.2 hρφ]
-  have hxκ : x ∈ κ.source := by
-    rw [φ.restrTarget_source]
-    exact ⟨hxφ, by simpa [hφx] using hρ⟩
-  have hκx : κ x = 0 := by rw [φ.coe_restrTarget, hφx]
+  obtain ⟨κ, hxκ, hκx, hκ⟩ := exists_partialDiffeomorph_convex_target (J := J) x
   obtain ⟨a, b, hab, D, hD, hDa, hDb, hDβ, y', hy', hDy⟩ :=
     exists_family_forall_mem_image (J := J) hβ hbot htop κ.open_source hxκ
   -- The core of the tube, read in the moving chart, goes from the origin to `κ y'`.
-  let c : ℝ → E := fun s ↦ Real.smoothTransition ((s - a) / (b - a)) • κ y'
-  have hc : ContDiff ℝ ∞ c :=
-    (Real.smoothTransition.contDiff.comp (by fun_prop)).smul contDiff_const
+  let c : ℝ → E := fun s ↦ smoothStep a b s • κ y'
+  have hc : ContDiff ℝ ∞ c := (contDiff_smoothStep a b).smul contDiff_const
   have hca {s : ℝ} (hs : s ≤ a) : c s = 0 := by
     simp only [c]
-    rw [Real.smoothTransition.zero_of_nonpos
-      (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)), zero_smul]
+    rw [smoothStep_of_le_left hab.le hs, zero_smul]
   have hcb {s : ℝ} (hs : b ≤ s) : c s = κ y' := by
     simp only [c]
-    rw [Real.smoothTransition.one_of_one_le ((one_le_div (by linarith)).2 (by linarith)), one_smul]
-  have hcκ (s : ℝ) : c s ∈ κ.target := by
-    have hy'ρ : κ y' ∈ ball 0 ρ := hκ ▸ κ.map_source hy'
-    rw [hκ, mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg (Real.smoothTransition.nonneg _)]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (Real.smoothTransition.le_one _)).trans_lt
-      (mem_ball_zero_iff.1 hy'ρ)
+    rw [smoothStep_of_right_le hab hs, one_smul]
+  have hcκ (s : ℝ) : c s ∈ κ.target :=
+    hκ.smul_mem_of_zero_mem (hκx ▸ κ.map_source hxκ) (κ.map_source hy') (smoothStep_mem_Icc a b s)
   -- Both the family and the core are unchanged when the time is truncated to `[a, b]`.
   have hclamp (s : ℝ) : D s = D (max a (min b s)) ∧ c s = c (max a (min b s)) := by
     rcases le_total s a with h | h

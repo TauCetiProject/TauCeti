@@ -60,6 +60,12 @@ two tubes changes these coordinates.
 * `TauCeti.IsPathTube.isLocalDiffeomorphAt`, `TauCeti.IsPathTube.mfderiv_apply_fst`,
   `TauCeti.IsPathTube.exists_continuousLinearEquiv_hasMFDerivAt`: a tube is a local diffeomorphism,
   its derivative preserves the time component, and its time slices have invertible derivatives.
+* `TauCeti.IsPathTube.mem_target_iff_mk_max_min`,
+  `TauCeti.IsPathTube.snd_symm_apply_eq_snd_symm_apply_mk_max_min`: the image of a tube and the
+  fibre component of its inverse do not depend on the time near `±∞`.
+* `TauCeti.IsPathTube.tendsto_symm_apply_snd_atBot`,
+  `TauCeti.IsPathTube.tendsto_symm_apply_snd_atTop`: in a tube from `x` to `y`, a path
+  tending to `x` at `-∞`, or to `y` at `+∞`, tends to the origin there.
 * `TauCeti.IsPathTube.contDiffOn_pathTubeTransition`,
   `TauCeti.IsPathTube.exists_isStationaryAtEnds_pathTubeTransition`: the change of coordinates
   between two tubes with the same ends is smooth, stationary near `±∞`, and fixes the origin there.
@@ -78,7 +84,7 @@ public section
 
 noncomputable section
 
-open Set
+open Filter Set
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
@@ -186,24 +192,37 @@ theorem contDiffOn_pathTubeTransition (h : IsPathTube J x y Θ) (h' : IsPathTube
       (h.contMDiffOn.mono fun z hz ↦ hz.1) fun z hz ↦ hz.2)
   rwa [← modelWithCornersSelf_prod, chartedSpaceSelf_prod, contMDiffOn_iff_contDiffOn] at hc
 
-/-- The slices of the image of a tube are constant near `±∞`, and so is the inverse of the tube. -/
-theorem target_and_symm (h : IsPathTube J x y Θ) {a b : ℝ}
+/-- At two times with the same truncation to `[a, b]`, where the tube is stationary past `a` and
+`b`, the image of the tube has the same slice and the inverse of the tube the same fibre
+component. -/
+private theorem mem_target_and_snd_symm_apply_eq_of_clamp_eq (h : IsPathTube J x y Θ) {a b : ℝ}
+    (hs : IsStationaryAtEnds a b Θ.source (fun z ↦ (Θ z).2)) {s t : ℝ} {n : N}
+    (hst : max a (min b s) = max a (min b t)) (hn : (s, n) ∈ Θ.target) :
+    (t, n) ∈ Θ.target ∧ (Θ.symm (t, n)).2 = (Θ.symm (s, n)).2 := by
+  set v := (Θ.symm (s, n)).2
+  have hsv : Θ.symm (s, n) = (s, v) := h.symm_apply_mk hn
+  have hmem : (s, v) ∈ Θ.source := hsv ▸ Θ.map_target hn
+  have hmem' : (t, v) ∈ Θ.source := (hs.mk_mem_iff_of_clamp_eq hst v).1 hmem
+  have hval : Θ (t, v) = (t, n) := by
+    rw [h.apply_mk hmem', ← hs.apply_mk_of_clamp_eq hst hmem, ← hsv, Θ.right_inv hn]
+  exact ⟨hval ▸ Θ.map_source hmem', by rw [← hval, Θ.left_inv hmem']⟩
+
+/-- The slices of the image of a tube are constant near `±∞`: they are unchanged when the time is
+truncated to an interval `[a, b]` past which the tube is stationary. -/
+theorem mem_target_iff_mk_max_min (h : IsPathTube J x y Θ) {a b : ℝ}
     (hs : IsStationaryAtEnds a b Θ.source (fun z ↦ (Θ z).2)) (s : ℝ) (n : N) :
-    ((s, n) ∈ Θ.target ↔ (max a (min b s), n) ∈ Θ.target) ∧
-      ((s, n) ∈ Θ.target → (Θ.symm (s, n)).2 = (Θ.symm (max a (min b s), n)).2) := by
-  -- The tube takes the same value in `N` at two times with the same truncation to `[a, b]`.
-  have key {s t : ℝ} (hst : max a (min b s) = max a (min b t)) (hn : (s, n) ∈ Θ.target) :
-      (t, n) ∈ Θ.target ∧ (Θ.symm (t, n)).2 = (Θ.symm (s, n)).2 := by
-    set v := (Θ.symm (s, n)).2
-    have hsv : Θ.symm (s, n) = (s, v) := h.symm_apply_mk hn
-    have hmem : (s, v) ∈ Θ.source := hsv ▸ Θ.map_target hn
-    have hmem' : (t, v) ∈ Θ.source := (hs.mk_mem_iff_of_clamp_eq hst v).1 hmem
-    have hval : Θ (t, v) = (t, n) := by
-      rw [h.apply_mk hmem', ← hs.apply_mk_of_clamp_eq hst hmem, ← hsv, Θ.right_inv hn]
-    exact ⟨hval ▸ Θ.map_source hmem', by rw [← hval, Θ.left_inv hmem']⟩
+    (s, n) ∈ Θ.target ↔ (max a (min b s), n) ∈ Θ.target := by
   have hidem : max a (min b s) = max a (min b (max a (min b s))) := by have := hs.le; grind
-  exact ⟨⟨fun hn ↦ (key hidem hn).1, fun hn ↦ (key hidem.symm hn).1⟩,
-    fun hn ↦ (key hidem hn).2.symm⟩
+  exact ⟨fun hn ↦ (h.mem_target_and_snd_symm_apply_eq_of_clamp_eq hs hidem hn).1,
+    fun hn ↦ (h.mem_target_and_snd_symm_apply_eq_of_clamp_eq hs hidem.symm hn).1⟩
+
+/-- The fibre component of the inverse of a tube does not depend on the time near `±∞`: it is
+unchanged when the time is truncated to an interval `[a, b]` past which the tube is stationary. -/
+theorem snd_symm_apply_eq_snd_symm_apply_mk_max_min (h : IsPathTube J x y Θ) {a b : ℝ}
+    (hs : IsStationaryAtEnds a b Θ.source (fun z ↦ (Θ z).2)) {s : ℝ} {n : N}
+    (hn : (s, n) ∈ Θ.target) : (Θ.symm (s, n)).2 = (Θ.symm (max a (min b s), n)).2 := by
+  have hidem : max a (min b s) = max a (min b (max a (min b s))) := by have := hs.le; grind
+  exact (h.mem_target_and_snd_symm_apply_eq_of_clamp_eq hs hidem hn).2.symm
 
 /-- The times past which a tube is stationary can be taken as large as wished, and at these times
 the tube sends the origin to its two ends. -/
@@ -216,6 +235,44 @@ theorem exists_forall_isStationaryAtEnds (h : IsPathTube J x y Θ) :
       min_eq_right (ha.trans hs.le), max_eq_left ha, hx]
   · rw [h.apply_mk (h.mk_zero_mem b'), hs.apply_mk (h.mk_zero_mem b'),
       min_eq_left hb, max_eq_right hs.le, hy]
+
+/-- Let the truncation of the time to the interval where a tube varies be eventually equal to `c`,
+and let the tube send `(c, 0)` to `(c, n)`. Then a path in the tube tending to `n` tends to the
+origin in the coordinates of the tube. -/
+private theorem tendsto_symm_apply_snd (h : IsPathTube J x y Θ) {β : ℝ → N} {a b c : ℝ}
+    (hs : IsStationaryAtEnds a b Θ.source (fun z ↦ (Θ z).2)) {l : Filter ℝ}
+    (hl : ∀ᶠ s in l, max a (min b s) = c) {n : N} (hc : Θ (c, 0) = (c, n))
+    (hβ : ∀ᶠ s in l, (s, β s) ∈ Θ.target) (hn : Tendsto β l (𝓝 n)) :
+    Tendsto (fun s ↦ (Θ.symm (s, β s)).2) l (𝓝 0) := by
+  have hmem : (c, n) ∈ Θ.target := hc ▸ Θ.map_source (h.mk_zero_mem c)
+  have hlim : Tendsto (fun s ↦ (Θ.symm (c, β s)).2) l (𝓝 0) := by
+    have h₀ : (Θ.symm (c, n)).2 = 0 := by rw [← hc, Θ.left_inv (h.mk_zero_mem c)]
+    rw [← h₀]
+    exact (continuousAt_snd.comp (Θ.symm.continuousAt hmem)).tendsto.comp
+      (tendsto_const_nhds.prodMk_nhds hn)
+  refine hlim.congr' ?_
+  filter_upwards [hl, hβ] with s hsc hsβ
+  exact hsc ▸ (h.snd_symm_apply_eq_snd_symm_apply_mk_max_min hs hsβ).symm
+
+/-- In a tube from `x` to `y`, a path tending to `x` at `-∞` tends to the origin at `-∞`. -/
+theorem tendsto_symm_apply_snd_atBot (h : IsPathTube J x y Θ) {β : ℝ → N}
+    (hβ : ∀ᶠ s in atBot, (s, β s) ∈ Θ.target) (hx : Tendsto β atBot (𝓝 x)) :
+    Tendsto (fun s ↦ (Θ.symm (s, β s)).2) atBot (𝓝 0) := by
+  obtain ⟨a, b, hab⟩ := h.exists_forall_isStationaryAtEnds
+  obtain ⟨hs, ha, -⟩ := hab a le_rfl b le_rfl
+  refine h.tendsto_symm_apply_snd hs ?_ ha hβ hx
+  filter_upwards [eventually_le_atBot a] with s hsa
+  rw [min_eq_right (hsa.trans hs.le), max_eq_left hsa]
+
+/-- In a tube from `x` to `y`, a path tending to `y` at `+∞` tends to the origin at `+∞`. -/
+theorem tendsto_symm_apply_snd_atTop (h : IsPathTube J x y Θ) {β : ℝ → N}
+    (hβ : ∀ᶠ s in atTop, (s, β s) ∈ Θ.target) (hy : Tendsto β atTop (𝓝 y)) :
+    Tendsto (fun s ↦ (Θ.symm (s, β s)).2) atTop (𝓝 0) := by
+  obtain ⟨a, b, hab⟩ := h.exists_forall_isStationaryAtEnds
+  obtain ⟨hs, -, hb⟩ := hab a le_rfl b le_rfl
+  refine h.tendsto_symm_apply_snd hs ?_ hb hβ hy
+  filter_upwards [eventually_ge_atTop b] with s hsb
+  rw [min_eq_left hsb, max_eq_right hs.le]
 
 /-- **The change of coordinates between two tubes with the same ends is stationary near `±∞`**, and
 it fixes the origin there. -/
@@ -246,11 +303,11 @@ theorem exists_isStationaryAtEnds_pathTubeTransition (h : IsPathTube J x y Θ)
   · rw [h.mk_mem_trans_symm_source_iff, h.mk_mem_trans_symm_source_iff, ← hs.mk_mem_iff]
     refine and_congr_right fun hv ↦ ?_
     rw [hval hv]
-    exact (h'.target_and_symm hs' s _).1
+    exact h'.mem_target_iff_mk_max_min hs' s _
   · rw [h.mk_mem_trans_symm_source_iff] at hv
     simp only [pathTubeTransition, OpenPartialHomeomorph.trans_apply]
     rw [hval hv.1, h.apply_mk hv.1]
-    exact (h'.target_and_symm hs' s _).2 hv.2
+    exact h'.snd_symm_apply_eq_snd_symm_apply_mk_max_min hs' hv.2
 
 end IsPathTube
 
@@ -341,7 +398,7 @@ theorem exists_isPathTube_of_diffeomorph (κ : PartialDiffeomorph J 𝓘(ℝ, E)
     (hca : ∀ s, c s = c (max a (min b s))) :
     ∃ Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N),
       IsPathTube J (Φ (a, κ.symm (c a))).2 (Φ (b, κ.symm (c b))).2 Θ ∧
-      (∀ s, Θ (s, 0) = Φ (s, κ.symm (c s))) ∧ ∀ z, z ∈ Θ.target ↔ (Φ.symm z).2 ∈ κ.source := by
+      (∀ z, Θ z = Φ (z.1, κ.symm (c z.1 + z.2))) ∧ ∀ z, z ∈ Θ.target ↔ (Φ.symm z).2 ∈ κ.source := by
   have hfst' (z : ℝ × N) : (Φ.symm z).1 = z.1 := by rw [← hfst, Φ.apply_symm_apply]
   set Θ := ((prodVAddHomeomorph c hc.continuous).toOpenPartialHomeomorph.trans
     ((OpenPartialHomeomorph.refl ℝ).prod κ.symm.toOpenPartialHomeomorph)).trans
@@ -360,7 +417,7 @@ theorem exists_isPathTube_of_diffeomorph (κ : PartialDiffeomorph J 𝓘(ℝ, E)
     rw [hΦ b', hca b', hΦ b, hca b, show max a (min b b') = max a (min b b) by grind]
   refine ⟨Θ, ⟨fun {z} _ ↦ by rw [happly, hfst], ?_, ?_, hzero, a, b',
     ⟨le_max_left a b, fun s v ↦ ?_, fun {s v} _ ↦ ?_, hzero a, hzero b'⟩, by simp [happly],
-    by rw [← hend]; simp [happly]⟩, fun s ↦ by simp [happly], hmem'⟩
+    by rw [← hend]; simp [happly]⟩, happly, hmem'⟩
   · exact (Φ.contMDiff.comp_contMDiffOn (contMDiffOn_fst.prodMk (κ.contMDiffOn_invFun.comp
       ((hc'.comp contMDiff_fst).add contMDiff_snd).contMDiffOn fun z hz ↦ (hmem z).1 hz))).congr
       fun z _ ↦ happly z
@@ -401,11 +458,11 @@ theorem exists_isPathTube {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞
   have hκ' : κ.symm 0 = γ a := by
     rw [← hκ]
     exact κ.left_inv hγκ
-  obtain ⟨Θ, h, hzero, -⟩ := exists_isPathTube_of_diffeomorph κ contDiff_const
+  obtain ⟨Θ, h, hΘ, -⟩ := exists_isPathTube_of_diffeomorph κ contDiff_const
     (fun _ ↦ hκ ▸ κ.map_source hγκ) Φ hfst hstat fun _ ↦ rfl
-  simp only [hκ', hcore] at h hzero
+  simp only [hκ', hcore] at h
   rw [ha (a - 1) (by linarith), hb (max a b + 1) (by linarith [le_max_right a b])] at h
-  exact ⟨Θ, h, hzero⟩
+  exact ⟨Θ, h, fun s ↦ by rw [hΘ, add_zero, hκ', hcore]⟩
 
 end Existence
 

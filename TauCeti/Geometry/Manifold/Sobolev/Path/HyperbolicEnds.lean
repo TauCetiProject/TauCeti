@@ -35,9 +35,6 @@ Riemannian manifold, a critical point of `f` is a hyperbolic zero when it is non
 
 ## Main results
 
-* `TauCeti.IsPathTube.tendsto_symm_apply_snd_atBot`,
-  `TauCeti.IsPathTube.tendsto_symm_apply_snd_atTop`: in a tube from `x` to `y`, a path
-  tending to `x` at `-∞`, or to `y` at `+∞`, tends to the origin there.
 * `TauCeti.IsPathTube.exists_isBigO_exp_symm_apply_snd`: exponential convergence of trajectories.
 * `TauCeti.SobolevPathSpace.exists_coe_eq_iff_tendsto`,
   `TauCeti.SobolevPathSpace.exists_coe_eq_iff_tendsto_of_isMIntegralCurve`: a trajectory is a
@@ -59,7 +56,7 @@ open scoped ContDiff ENNReal Manifold Topology
 
 namespace TauCeti
 
-/-! ### Paths and trajectories in a tube -/
+/-! ### The field in a tube near the ends -/
 
 namespace IsPathTube
 
@@ -67,63 +64,7 @@ section Coordinates
 
 variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {J : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N] {x y : N}
-  {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} {β : ℝ → N}
-
-/-- Let the truncation of the time to the interval where a tube varies be eventually equal to `c`,
-and let the tube send `(c, 0)` to `(c, n)`. Then a path in the tube tending to `n` tends to the
-origin in the coordinates of the tube. -/
-private theorem tendsto_symm_apply_snd (h : IsPathTube J x y Θ) {a b c : ℝ}
-    (hs : IsStationaryAtEnds a b Θ.source (fun z ↦ (Θ z).2)) {l : Filter ℝ}
-    (hl : ∀ᶠ s in l, max a (min b s) = c) {n : N} (hc : Θ (c, 0) = (c, n))
-    (hβ : ∀ᶠ s in l, (s, β s) ∈ Θ.target) (hn : Tendsto β l (𝓝 n)) :
-    Tendsto (fun s ↦ (Θ.symm (s, β s)).2) l (𝓝 0) := by
-  have hmem : (c, n) ∈ Θ.target := hc ▸ Θ.map_source (h.mk_zero_mem c)
-  have hlim : Tendsto (fun s ↦ (Θ.symm (c, β s)).2) l (𝓝 0) := by
-    have h₀ : (Θ.symm (c, n)).2 = 0 := by rw [← hc, Θ.left_inv (h.mk_zero_mem c)]
-    rw [← h₀]
-    exact (continuousAt_snd.comp (Θ.symm.continuousAt hmem)).tendsto.comp
-      (tendsto_const_nhds.prodMk_nhds hn)
-  refine hlim.congr' ?_
-  filter_upwards [hl, hβ] with s hsc hsβ
-  exact hsc ▸ ((h.target_and_symm hs s (β s)).2 hsβ).symm
-
-/-- In a tube from `x` to `y`, a path tending to `x` at `-∞` tends to the origin at `-∞`. -/
-theorem tendsto_symm_apply_snd_atBot (h : IsPathTube J x y Θ)
-    (hβ : ∀ᶠ s in atBot, (s, β s) ∈ Θ.target) (hx : Tendsto β atBot (𝓝 x)) :
-    Tendsto (fun s ↦ (Θ.symm (s, β s)).2) atBot (𝓝 0) := by
-  obtain ⟨a, b, hab⟩ := h.exists_forall_isStationaryAtEnds
-  obtain ⟨hs, ha, -⟩ := hab a le_rfl b le_rfl
-  refine h.tendsto_symm_apply_snd hs ?_ ha hβ hx
-  filter_upwards [eventually_le_atBot a] with s hsa
-  rw [min_eq_right (hsa.trans hs.le), max_eq_left hsa]
-
-/-- In a tube from `x` to `y`, a path tending to `y` at `+∞` tends to the origin at `+∞`. -/
-theorem tendsto_symm_apply_snd_atTop (h : IsPathTube J x y Θ)
-    (hβ : ∀ᶠ s in atTop, (s, β s) ∈ Θ.target) (hy : Tendsto β atTop (𝓝 y)) :
-    Tendsto (fun s ↦ (Θ.symm (s, β s)).2) atTop (𝓝 0) := by
-  obtain ⟨a, b, hab⟩ := h.exists_forall_isStationaryAtEnds
-  obtain ⟨hs, -, hb⟩ := hab a le_rfl b le_rfl
-  refine h.tendsto_symm_apply_snd hs ?_ hb hβ hy
-  filter_upwards [eventually_ge_atTop b] with s hsb
-  rw [min_eq_left hsb, max_eq_right hs.le]
-
-/-- In a tube, a trajectory of a vector field on the manifold is a trajectory of the field read in
-the tube. -/
-theorem hasDerivAt_symm_apply_snd {X : ℝ → (n : N) → TangentSpace J n} (h : IsPathTube J x y Θ)
-    (hβΘ : ∀ s, (s, β s) ∈ Θ.target)
-    (hβ : ∀ s, HasMFDerivAt 𝓘(ℝ, ℝ) J β s ((1 : ℝ →L[ℝ] ℝ).smulRight (X s (β s)))) (s : ℝ) :
-    HasDerivAt (fun t ↦ (Θ.symm (t, β t)).2)
-      (pathTubeField J Θ X (s, (Θ.symm (s, β s)).2)) s := by
-  have hmem (t : ℝ) : (t, (Θ.symm (t, β t)).2) ∈ Θ.source :=
-    h.symm_apply_mk (hβΘ t) ▸ Θ.map_target (hβΘ t)
-  have hval (t : ℝ) : (Θ (t, (Θ.symm (t, β t)).2)).2 = β t := by
-    rw [← h.symm_apply_mk (hβΘ t), Θ.right_inv (hβΘ t)]
-  have key : ∀ γ : ℝ → N, γ = β →
-      HasMFDerivAt 𝓘(ℝ, ℝ) J γ s ((1 : ℝ →L[ℝ] ℝ).smulRight (X s (γ s))) := by
-    rintro _ rfl
-    exact hβ s
-  exact (h.hasMFDerivAt_snd_apply_iff (ξ := fun t ↦ (Θ.symm (t, β t)).2) (.of_forall hmem)).1
-    (key _ (funext hval))
+  {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)}
 
 /-- If a map `Y` is stationary past the times `a` and `b`, then a solution of `ξ' = Y (s, ξ)` solves
 the autonomous equation of `Y (c, ·)` near an end where the truncation of the time to `[a, b]` is
@@ -145,19 +86,6 @@ private theorem hasFDerivAt_pathTubeField_mk [IsManifold J 1 N] (h : IsPathTube 
   (((h.contDiffOn_pathTubeField hX).differentiableOn one_ne_zero).differentiableAt
     (Θ.open_source.mem_nhds (h.mk_zero_mem c))).comp (0 : E)
       ((differentiableAt_const c).prodMk differentiableAt_id) |>.hasFDerivAt
-
-omit [NormedSpace ℝ E] in
-/-- Exponential decay at both ends of the line, with a common rate. -/
-private theorem isBigO_cocompact_exp {f : ℝ → E} {δ₁ δ₂ : ℝ}
-    (h₁ : f =O[atBot] fun s ↦ Real.exp (δ₁ * s)) (h₂ : f =O[atTop] fun s ↦ Real.exp (-(δ₂ * s))) :
-    f =O[cocompact ℝ] fun s ↦ Real.exp (-(min δ₁ δ₂ * ‖s‖)) := by
-  rw [cocompact_eq_atBot_atTop, isBigO_sup]
-  refine ⟨(h₁.trans_eventuallyEq ?_).trans (isBigO_exp_neg_mul_norm_of_le (min_le_left _ _) _),
-    (h₂.trans_eventuallyEq ?_).trans (isBigO_exp_neg_mul_norm_of_le (min_le_right _ _) _)⟩
-  · filter_upwards [eventually_le_atBot 0] with s hs
-    rw [Real.norm_of_nonpos hs, mul_neg, neg_neg]
-  · filter_upwards [eventually_ge_atTop 0] with s hs
-    rw [Real.norm_of_nonneg hs]
 
 end Coordinates
 
@@ -220,9 +148,11 @@ theorem exists_isBigO_exp_symm_apply_snd (hbot : ∀ᶠ s in atBot, X s = Xminus
   obtain ⟨δ₂, hδ₂, hO₂, hO₂'⟩ := exists_isBigO_exp_atTop_of_hasFDerivAt_of_hasLyapunovForm
     (h.hasFDerivAt_pathTubeField_mk hX b) h₂
     (hplus.of_comp_eq e₂ he₂) hξb hξy
-  exact ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, isBigO_cocompact_exp hO₁ hO₂, isBigO_cocompact_exp
-    (hO₁'.congr' (hξa.mono fun s hs ↦ hs.deriv.symm) .rfl)
-    (hO₂'.congr' (hξb.mono fun s hs ↦ hs.deriv.symm) .rfl)⟩
+  -- The field along the path is its derivative near both ends.
+  replace hO₁' := hO₁'.congr' (hξa.mono fun s hs ↦ hs.deriv.symm) .rfl
+  replace hO₂' := hO₂'.congr' (hξb.mono fun s hs ↦ hs.deriv.symm) .rfl
+  exact ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, hO₁.cocompact_exp_neg_mul_norm_of_atBot_of_atTop hO₂,
+    hO₁'.cocompact_exp_neg_mul_norm_of_atBot_of_atTop hO₂'⟩
 
 end
 
