@@ -55,8 +55,8 @@ The stop-loss functions `(p ^ 2 - k)⁺` are compared by Stein's method: the equ
 `TauCeti.Probability.exists_nonneg_deriv_sq_sub_one_mul_sub_eq_max_sub` has a nondecreasing
 solution, and the Stein inequality
 `ProbabilityTheory.IsGaussian.integral_sq_sub_mul_comp_seminorm_sub_nonpos` applies to it. For two
-exponents on the same side of `2` the convex order of the squares says nothing, and the sharp
-comparison of Latała and Oleszkiewicz rests on their theorem on dilations of symmetric convex
+exponents on the same side of `2` the convex order of the squares does not give the sharp
+comparison, which Latała and Oleszkiewicz obtain from their theorem on dilations of symmetric convex
 sets. That theorem also implies the results of this file.
 
 ## References

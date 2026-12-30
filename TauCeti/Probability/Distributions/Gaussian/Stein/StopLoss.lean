@@ -24,10 +24,11 @@ Let `g` be a standard real Gaussian variable and `k` a real number. This file so
 
 `(t ^ 2 - 1) F(t) - t F'(t) = (t ^ 2 - k)⁺ - 𝔼 (g ^ 2 - k)⁺` for `t ≥ 0`
 
-with a nondecreasing `F` of bounded derivative. If `X ≥ 0` satisfies
-`𝔼 (X ^ 2 - 1) F(X) ≤ 𝔼 X F'(X)` for all nondecreasing `F` of this kind, then the equation gives
-`𝔼 (X ^ 2 - k)⁺ ≤ 𝔼 (g ^ 2 - k)⁺`; ranging over `k`, this is the convex order between `X ^ 2` and
-`g ^ 2`. Such an `X` is, for instance, a seminorm of a centred Gaussian vector with `𝔼 X ^ 2 = 1`
+with a nondecreasing `F` of bounded derivative, where `F'(0)` is the derivative from the right. If
+`X ≥ 0` satisfies `𝔼 X ^ 2 = 1` and `𝔼 (X ^ 2 - 1) F(X) ≤ 𝔼 X F'(X)` for all nondecreasing `F` of
+this kind, then the equation gives `𝔼 (X ^ 2 - k)⁺ ≤ 𝔼 (g ^ 2 - k)⁺`. Since `X ^ 2` and `g ^ 2` have
+the same mean, these inequalities for all `k` say that `X ^ 2` is below `g ^ 2` in the convex order.
+Such an `X` is, for instance, a continuous seminorm of a centred Gaussian vector with `𝔼 X ^ 2 = 1`
 (`ProbabilityTheory.IsGaussian.integral_comp_seminorm_mul_sq_le`).
 
 ## Main results
@@ -39,9 +40,11 @@ with a nondecreasing `F` of bounded derivative. If `X ≥ 0` satisfies
 For `k ≤ 0` the right-hand side is `t ^ 2 - 1`, and `F = 1` is a solution. Let `k > 0`.
 With `h(t) = (t ^ 2 - k)⁺`, let `H` be the negative of the solution
 `TauCeti.Probability.steinSolution h` of the normal Stein equation, so that
-`H'(w) = w H(w) + 𝔼 h(g) - h(w)`. Since `h` is even, `H(0) = 0`, and `F(w) = H(w) / w` solves the
-equation above. Its derivative is `N(w) / w ^ 2` with `N(w) = (w ^ 2 - 1) H(w) + w (𝔼 h(g) - h(w))`,
-so everything rests on the sign and size of `N`.
+`H'(w) = w H(w) + 𝔼 h(g) - h(w)`. Since `h` is even, `H(0) = 0`. The solution is `F(w) = H(w) / w`
+for `w > 0`, extended continuously by `F(0) = H'(0) = 𝔼 h(g)`. For `w > 0` its derivative is
+`N(w) / w ^ 2` with `N(w) = (w ^ 2 - 1) H(w) + w (𝔼 h(g) - h(w))`, and its right derivative at `0`
+is `0`, because `0 ≤ N(w) / w ^ 2 ≤ w` for `0 < w ≤ √k`. At `t = 0` both sides of the equation equal
+`-𝔼 h(g)`. The monotonicity of `F` and the bound on `F'` rest on the sign and size of `N`.
 
 * Below the threshold, `w ^ 2 ≤ k`, the function `h` vanishes, and `H` and `N` are nondecreasing
   from the value `0`.
@@ -292,8 +295,8 @@ private theorem hasDerivWithinAt_slQuot_zero (hk : 0 < k) :
 /-- **A nondecreasing Stein function for stop-loss tests of a squared Gaussian variable.** For
 every real `k` the equation `(t ^ 2 - 1) F t - t F' t = (t ^ 2 - k)⁺ - 𝔼 (g ^ 2 - k)⁺`, with `g` a
 standard real Gaussian variable, has a solution on `[0, ∞)` that is nondecreasing and has bounded
-derivative. In the variable `t ^ 2` this is the Stein equation of the chi-square law with one
-degree of freedom. -/
+derivative; at `t = 0` the derivative is taken from the right. In the variable `t ^ 2` this is the
+Stein equation of the chi-square law with one degree of freedom. -/
 theorem exists_nonneg_deriv_sq_sub_one_mul_sub_eq_max_sub (k : ℝ) :
     ∃ (F F' : ℝ → ℝ) (C : ℝ), (∀ t, 0 ≤ t → HasDerivWithinAt F (F' t) (Ici 0) t) ∧
       (∀ t, 0 ≤ t → 0 ≤ F' t) ∧ (∀ t, 0 ≤ t → F' t ≤ C) ∧

@@ -29,8 +29,8 @@ import TauCeti.Probability.Distributions.Gaussian.Symmetry
 For a centred real Gaussian variable `g` of variance `v`, integration by parts gives
 `𝔼 (g ^ 2 - v) F(|g|) = v 𝔼 |g| F'(|g|)`. Let now `μ` be a centred Gaussian measure on a separable
 real Banach space, `p` a continuous seminorm, and `v` the integral of `p ^ 2`. For a nondecreasing
-differentiable `F` on `[0, ∞)` whose derivative is bounded by a polynomial, one half of the identity
-survives:
+differentiable `F` on `[0, ∞)` whose derivative, taken from the right at `0`, is bounded by a
+polynomial, one half of the identity survives:
 
 `∫ F(p) p ^ 2 dμ ≤ v * (∫ F(p) dμ + ∫ p F'(p) dμ)`.
 
@@ -54,13 +54,15 @@ derivative is bounded by a polynomial, then integrating the equation at `t = p` 
 
 Let `x` and `y` be independent with law `μ` and set
 `Ψ(θ) = 𝔼 F(p(x)) p(cos θ • x + sin θ • y) ^ 2`. Then `Ψ(0) = ∫ F(p) p ^ 2` and
-`Ψ(π / 2) = ∫ F(p) * ∫ p ^ 2`, so it suffices to bound `Ψ'` from below by
-`-2 cos θ sin θ ∫ p F'(p) * ∫ p ^ 2`. The law of `(x, y)` is invariant under rotations, which moves
-an increment of `θ` from the second factor to the first and makes the derivative
+`Ψ(π / 2) = ∫ F(p) * ∫ p ^ 2`. The function `Ψ` is continuous and has a right derivative `Ψ'₊`, and
+the mean value inequality needs no more than that: it suffices to bound `Ψ'₊` from below on
+`[0, π / 2)` by `-2 cos θ sin θ ∫ p F'(p) * ∫ p ^ 2`. The law of `(x, y)` is invariant under
+rotations, which moves an increment of `θ` from the second factor to the first and makes the right
+derivative
 
-`Ψ'(θ) = 𝔼 F'(p(x)) D(x, -y) p(cos θ • x + sin θ • y) ^ 2`,
+`Ψ'₊(θ) = 𝔼 F'(p(x)) D(x, -y) p(cos θ • x + sin θ • y) ^ 2`,
 
-where `D(x, y)` is the one-sided derivative of `p` at `x` in the direction `y`. Averaging over
+where `D(x, y)` is the right derivative of `s ↦ p(x + s • y)` at `s = 0`. Averaging over
 `y` and `-y` and using `|D(x, y)| ≤ p(y)`, `D(x, y) + D(x, -y) ≥ 0` and
 `|p(a + b) ^ 2 - p(a - b) ^ 2| ≤ 4 p(a) p(b)` gives the bound. A seminorm has one-sided directional
 derivatives everywhere, by convexity (`Seminorm.hasDerivWithinAt_add_smul`), so no smoothness of `p`
@@ -132,13 +134,14 @@ private theorem norm_mul_sq_le_weight (hF : ∀ t, 0 ≤ t → HasDerivWithinAt 
   · linarith
 
 variable (p F) in
-/-- The difference quotient at `h = 0` of the integrand of `mixedMean`, with the increment `h` of
-the angle `θ` moved to the first factor. -/
+/-- The difference quotient, for the increment `h` of the angle `θ`, of the integrand of
+`mixedMean` after a rotation has moved the increment to the first factor. -/
 private noncomputable def diffQuot (θ h : ℝ) (z : V × V) : ℝ :=
   h⁻¹ * ((F (p (cos h • z.1 + sin h • -z.2)) - F (p z.1)) * p (cos θ • z.1 + sin θ • z.2) ^ 2)
 
 variable (p F') in
-/-- The limit of the difference quotients of the integrand of `mixedMean`. -/
+/-- The limit, as `h` decreases to `0`, of the difference quotients `diffQuot p F θ h`. Its mean is
+the right derivative of `mixedMean` at `θ`. -/
 private noncomputable def slopeLimit (θ : ℝ) (z : V × V) : ℝ :=
   F' (p z.1) * derivWithin (fun s : ℝ ↦ p (z.1 + s • -z.2)) (Ioi 0) 0 *
     p (cos θ • z.1 + sin θ • z.2) ^ 2
