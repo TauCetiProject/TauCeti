@@ -116,7 +116,8 @@ variable [NormedSpace ℝ E] [Fintype ι] {χ : OpenPartialHomeomorph E (ι → 
 
 private theorem contDiffOn_coordMap (hχ : ContDiffOn ℝ 2 χ χ.source) (hχ' : ContDiff ℝ 2 χ.symm)
     (hφ : ∀ i, ContDiff ℝ 2 (φ i)) : ContDiffOn ℝ 2 (coordMap χ φ) χ.source :=
-  have h : ContDiff ℝ 2 (Pi.map φ) := contDiff_pi.2 fun i => (hφ i).comp (contDiff_apply ℝ (fun _ => ℝ) i)
+  have h : ContDiff ℝ 2 (Pi.map φ) := contDiff_pi.2 fun i =>
+    (hφ i).comp (contDiff_apply ℝ (fun _ => ℝ) i)
   hχ'.comp_contDiffOn (h.comp_contDiffOn hχ)
 
 private theorem det_fderiv_coordMap_ne_zero [FiniteDimensional ℝ E] (ht : χ.target = univ)
@@ -147,8 +148,9 @@ variable {P : RoughBundle.{w₁} G X μ} {χ : OpenPartialHomeomorph E (ι → �
 
 /-- Within a bounded region of coordinates, there is a gauge over each box with short sides: it
 lies in one member of the cover. -/
-private theorem exists_pos_forall_isGaugeOn_box [Finite ι] (P : RoughBundle.{w₁} G X μ) (hs : χ.source = X)
-    (ht : χ.target = univ) (L U : ι → ℝ) : ∃ δ > 0, ∀ l u : ι → ℝ, L ≤ l → u ≤ U →
+private theorem exists_pos_forall_isGaugeOn_box [Finite ι] (P : RoughBundle.{w₁} G X μ)
+    (hs : χ.source = X) (ht : χ.target = univ) (L U : ι → ℝ) :
+    ∃ δ > 0, ∀ l u : ι → ℝ, L ≤ l → u ≤ U →
       (∀ i, u i - l i ≤ δ) → ∃ T, P.IsGaugeOn (box χ l u) T := by
   have := Fintype.ofFinite ι
   have hcont : Continuous χ.symm := by

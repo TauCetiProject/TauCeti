@@ -15,8 +15,8 @@ import TauCeti.MeasureTheory.Measure.Haar.Submersion
 
 Let `G` be a closed subgroup of `U(n)`. A map `Φ` of class `Cᵏ` and `C¹` with invertible derivative
 which maps the open set `Ω'` into the open set `Ω` pulls the class `G^{k,p}_loc(Ω)`
-(`ClosedSubgroup.MemWkpLoc`) back to `G^{k,p}_loc(Ω')`, for every order `k` and exponent `p`. The map
-`Φ` need not be injective, and its derivative need not be bounded.
+(`ClosedSubgroup.MemWkpLoc`) back to `G^{k,p}_loc(Ω')`, for every order `k` and exponent `p`. The
+map `Φ` need not be injective, and its derivative need not be bounded.
 
 In particular the class is preserved by invertible affine maps, such as translations and dilations.
 These are the symmetries of the gauge transformations that go with the scaling `A ↦ c A(c ·)` of

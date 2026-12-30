@@ -19,8 +19,8 @@ Let `P` be a rough bundle on `X` with structure group `G` (`ClosedSubgroup.Rough
 `T i * O i j = T j` almost everywhere on `U i ∩ U j ∩ W`.
 
 It trivializes the bundle over `W`: a gauge over `X` is an isomorphism with the trivial bundle, and
-a gauge over `W ⊆ X` is one of the restriction to `W`. The bundle has the gauge `T i = O a i` over the
-member `U a` of its cover.
+a gauge over `W ⊆ X` is one of the restriction to `W`. The bundle has the gauge `T i = O a i` over
+the member `U a` of its cover.
 
 In dimension `d ≥ 3`, two gauges `T`, `T'` over `W` differ by a gauge transformation: `T' i = g T i`
 for one `g ∈ G^{2,d/2}_loc(X ∩ W)`. Suppose that `T` is a gauge over `W₁` and `T'` one over `W₂`.
@@ -232,7 +232,8 @@ theorem exists_isGaugeOn_iSup_of_mapsTo (hd : 3 ≤ finrank ℝ E) {V W : ℕ �
   have hstep (m : ℕ) (T : {T // P.IsGaugeOn (W m) T}) : ∃ T' : {T // P.IsGaugeOn (W (m + 1)) T},
       ∀ i, ∀ᵐ x ∂μ, x ∈ V m → x ∈ P.cover i → T'.val i x = T.val i x := by
     obtain ⟨T₂, hT₂⟩ := hT (m + 1)
-    obtain ⟨T', hT', h⟩ := T.property.exists_sup hT₂ hd (hVW m) (hW _) (hΦ m) (hdet m) (hmaps m) (hid m)
+    obtain ⟨T', hT', h⟩ :=
+      T.property.exists_sup hT₂ hd (hVW m) (hW _) (hΦ m) (hdet m) (hmaps m) (hid m)
     exact ⟨⟨T', hT'.mono le_sup_right⟩, h⟩
   choose next hnext using hstep
   obtain ⟨T₀, hT₀⟩ := hT 0
@@ -244,7 +245,8 @@ theorem exists_isGaugeOn_iSup_of_mapsTo (hd : 3 ≤ finrank ℝ E) {V W : ℕ �
     | succ l hkl ih =>
       filter_upwards [ih, hnext l (S l) i] with x hx hx' hk hi
       exact (hx' (hVm hkl hk) hi).trans (hx hk hi)
-  obtain ⟨T, hT, -⟩ := exists_isGaugeOn_iSup V (fun m => (S m).property.mono (hVW m)) fun k l i => by
+  obtain ⟨T, hT, -⟩ := exists_isGaugeOn_iSup V (fun m => (S m).property.mono (hVW m))
+    fun k l i => by
     rcases le_total k l with hkl | hkl
     · exact (hS hkl i).mono fun x hx hk _ hi => (hx hk hi).symm
     · exact (hS hkl i).mono fun x hx _ hl hi => hx hl hi
