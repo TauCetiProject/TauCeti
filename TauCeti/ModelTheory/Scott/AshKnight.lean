@@ -16,7 +16,10 @@ import TauCeti.ModelTheory.Infinitary.Equiv
 This file defines Ash and Knight's rank `ashKnightRank M` (`r(M)`), the least ordinal at which the
 asymmetric back-and-forth relation `BFLe` stabilizes for all finite tuples of `M`, and Montalbán's
 parameterless Scott rank `parameterlessScottRank M` (`SR_{p-less}(M)`), the least positive ordinal
-at which every automorphism orbit of `M` is definable by a parameter-free `Σ^in_α` formula.
+in the universe of `M` at which every automorphism orbit of `M` is definable by a parameter-free
+`Σ^in_α` formula, or `0` if no such ordinal exists (so `0 < parameterlessScottRank M`
+distinguishes an attained rank from the `0` fallback, and holds for every countable structure over
+a finite relational language).
 
 It establishes the quantitative comparisons between `ashKnightRank M` and Tau Ceti's
 `selfStabilizationOrdinal M` (`r_K(M) = ⨆ orbitRank`, see
@@ -252,8 +255,10 @@ theorem OrbitsDefinableBySigmaInf.mono {α β : Ordinal.{o}} (hαβ : α ≤ β)
 
 variable (M)
 
-/-- Montalbán's parameterless Scott rank `SR_{p-less}(M)`: the least positive ordinal at which
-every automorphism orbit of finite tuples is definable without parameters by a `Σ^in_α` formula. -/
+/-- Montalbán's parameterless Scott rank `SR_{p-less}(M)`: the least positive ordinal in the
+universe of `M` at which every automorphism orbit of finite tuples is definable without parameters
+by a `Σ^in_α` formula, or `0` if no such ordinal exists. See `parameterlessScottRank_pos_iff` and
+`parameterlessScottRank_eq_zero_iff` to distinguish an attained rank from the `0` fallback. -/
 noncomputable def parameterlessScottRank : Ordinal.{w} :=
   sInf {α | 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α}
 
@@ -263,6 +268,43 @@ theorem parameterlessScottRank_def :
       sInf {α | 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α} :=
   (rfl)
 
+/-- `parameterlessScottRank M` is positive (attaining its defining infimum rather than taking
+the `0` fallback) iff some ordinal in the universe of `M` defines every automorphism orbit by
+a parameter-free `Σ^in_α` formula. -/
+theorem parameterlessScottRank_pos_iff :
+    0 < parameterlessScottRank (L := L) M ↔
+      ∃ α : Ordinal.{w}, OrbitsDefinableBySigmaInf (L := L) M α := by
+  constructor
+  · intro hpos
+    by_contra hno
+    have hempty :
+        {α : Ordinal.{w} | 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α} = ∅ :=
+      Set.eq_empty_iff_forall_notMem.mpr fun α ⟨_, hα⟩ => hno ⟨α, hα⟩
+    rw [parameterlessScottRank_def, hempty, Ordinal.sInf_empty] at hpos
+    exact lt_irrefl 0 hpos
+  · rintro ⟨α, hα⟩
+    exact (csInf_mem
+      (s := {β : Ordinal.{w} | 0 < β ∧ OrbitsDefinableBySigmaInf (L := L) M β})
+      ⟨α + 1, lt_of_le_of_lt bot_le (lt_add_one α), hα.mono le_self_add⟩).1
+
+/-- `parameterlessScottRank M` takes its `0` fallback iff no ordinal in the universe of `M`
+defines every automorphism orbit by a parameter-free `Σ^in_α` formula. -/
+theorem parameterlessScottRank_eq_zero_iff :
+    parameterlessScottRank (L := L) M = 0 ↔
+      ¬ ∃ α : Ordinal.{w}, OrbitsDefinableBySigmaInf (L := L) M α :=
+  ⟨fun h => (parameterlessScottRank_pos_iff M).not.mp (by simp [h]),
+   fun h => le_antisymm (not_lt.mp ((parameterlessScottRank_pos_iff M).not.mpr h)) bot_le⟩
+
+/-- Whenever `parameterlessScottRank M` is positive, the infimum is attained: every orbit is
+`Σ^in`-definable without parameters at `parameterlessScottRank M`. -/
+theorem orbitsDefinableBySigmaInf_parameterlessScottRank_of_pos
+    (hpos : 0 < parameterlessScottRank (L := L) M) :
+    OrbitsDefinableBySigmaInf (L := L) M (parameterlessScottRank (L := L) M) := by
+  obtain ⟨α, hα⟩ := (parameterlessScottRank_pos_iff M).mp hpos
+  exact (csInf_mem
+    (s := {β : Ordinal.{w} | 0 < β ∧ OrbitsDefinableBySigmaInf (L := L) M β})
+    ⟨α + 1, lt_of_le_of_lt bot_le (lt_add_one α), hα.mono le_self_add⟩).2
+
 variable {M}
 
 /-- `parameterlessScottRank` is at most any positive level defining all orbits. -/
@@ -271,6 +313,17 @@ theorem parameterlessScottRank_le {α : Ordinal.{w}} (hα : 0 < α)
     parameterlessScottRank (L := L) M ≤ α :=
   csInf_le' ⟨hα, h⟩
 
+/-- When `parameterlessScottRank M` is positive, a level is at least
+`parameterlessScottRank M` iff it is positive and defines every orbit by a `Σ^in_α`
+formula. -/
+theorem parameterlessScottRank_le_iff_of_pos (M : Type w) [L.Structure M]
+    (hpos : 0 < parameterlessScottRank (L := L) M) {α : Ordinal.{w}} :
+    parameterlessScottRank (L := L) M ≤ α ↔
+      0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α :=
+  ⟨fun h => ⟨hpos.trans_le h,
+      (orbitsDefinableBySigmaInf_parameterlessScottRank_of_pos M hpos).mono h⟩,
+   fun ⟨hα, h⟩ => parameterlessScottRank_le hα h⟩
+
 end Parameterless
 
 section ParameterlessRelational
@@ -278,14 +331,24 @@ section ParameterlessRelational
 variable {L : Language.{u, v}} [L.IsRelational] {M : Type w} [L.Structure M]
 
 /-- If every orbit is `Σ^in_α`-definable without parameters, then `BFLe` stabilizes at `α`. -/
-theorem OrbitsDefinableBySigmaInf.bfLeStabilizes [Countable M] {α : Ordinal.{w}}
+theorem OrbitsDefinableBySigmaInf.bfLeStabilizes {α : Ordinal.{o}}
     (h : OrbitsDefinableBySigmaInf (L := L) M α) : BFLeStabilizes (L := L) M α := by
-  rw [bfLeStabilizes_iff_of_countable]
-  intro n a b hab
+  intro n a b hab β
   obtain ⟨φ, hφ, hdef⟩ := h n b
   have hbb : φ.Realize Empty.elim b := (hdef b).mpr ⟨Language.Equiv.refl L M, rfl⟩
   obtain ⟨σ, hσ⟩ := (hdef a).mp (hab.realize_of_isSigmaInf hφ hbb)
-  exact ⟨σ.symm, by ext i; exact (σ.symm_apply_eq).mpr (congrFun hσ i).symm⟩
+  have hba : σ.symm ∘ a = b := by
+    ext i
+    exact σ.symm_apply_eq.mpr (congrFun hσ i).symm
+  exact hba ▸ σ.symm.bfLe β a
+
+/-- Whenever `parameterlessScottRank M` is positive (attained), it bounds Ash–Knight's rank
+from above: `r(M) ≤ SR_{p-less}(M)`. -/
+theorem ashKnightRank_le_parameterlessScottRank_of_pos (M : Type w) [L.Structure M]
+    (hpos : 0 < parameterlessScottRank (L := L) M) :
+    ashKnightRank (L := L) M ≤ parameterlessScottRank (L := L) M :=
+  ashKnightRank_le
+    (orbitsDefinableBySigmaInf_parameterlessScottRank_of_pos M hpos).bfLeStabilizes
 
 /-- On a countable structure over a finite relational language, if `BFLe` stabilizes at `α`, then
 every orbit is `Σ^in_{α+1}`-definable without parameters. -/
@@ -310,8 +373,8 @@ theorem exists_pos_orbitsDefinableBySigmaInf :
 
 /-- The parameterless Scott rank is positive. -/
 theorem parameterlessScottRank_pos : 0 < parameterlessScottRank (L := L) M :=
-  (csInf_mem (s := {α : Ordinal.{w} | 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α})
-    (exists_pos_orbitsDefinableBySigmaInf M)).1
+  let ⟨α, _, hα⟩ := exists_pos_orbitsDefinableBySigmaInf M
+  (parameterlessScottRank_pos_iff M).mpr ⟨α, hα⟩
 
 /-- The parameterless Scott rank is at least `1`. -/
 theorem one_le_parameterlessScottRank : 1 ≤ parameterlessScottRank (L := L) M :=
@@ -321,21 +384,18 @@ theorem one_le_parameterlessScottRank : 1 ≤ parameterlessScottRank (L := L) M 
 @[simp]
 theorem orbitsDefinableBySigmaInf_parameterlessScottRank :
     OrbitsDefinableBySigmaInf (L := L) M (parameterlessScottRank (L := L) M) :=
-  (csInf_mem (s := {α : Ordinal.{w} | 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α})
-    (exists_pos_orbitsDefinableBySigmaInf M)).2
+  orbitsDefinableBySigmaInf_parameterlessScottRank_of_pos M (parameterlessScottRank_pos M)
 
 /-- A level is at least `parameterlessScottRank M` exactly when it is positive and defines every
 orbit by a `Σ^in_α` formula. -/
 theorem parameterlessScottRank_le_iff {α : Ordinal.{w}} :
     parameterlessScottRank (L := L) M ≤ α ↔ 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α :=
-  ⟨fun h => ⟨(parameterlessScottRank_pos M).trans_le h,
-      (orbitsDefinableBySigmaInf_parameterlessScottRank M).mono h⟩,
-   fun ⟨hα, h⟩ => parameterlessScottRank_le hα h⟩
+  parameterlessScottRank_le_iff_of_pos M (parameterlessScottRank_pos M)
 
 /-- Montalbán's lower bound: `r(M) ≤ SR_{p-less}(M)`. -/
 theorem ashKnightRank_le_parameterlessScottRank :
     ashKnightRank (L := L) M ≤ parameterlessScottRank (L := L) M :=
-  ashKnightRank_le (orbitsDefinableBySigmaInf_parameterlessScottRank M).bfLeStabilizes
+  ashKnightRank_le_parameterlessScottRank_of_pos M (parameterlessScottRank_pos M)
 
 /-- Montalbán's upper bound: `SR_{p-less}(M) ≤ r(M) + 1`. -/
 theorem parameterlessScottRank_le_ashKnightRank_add_one :
