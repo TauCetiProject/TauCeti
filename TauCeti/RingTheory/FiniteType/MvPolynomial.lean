@@ -24,11 +24,15 @@ defined over a finitely generated `A`-subalgebra of `L`.
 ## Main results
 
 * `MvPolynomial.finiteType_iff_finite`: finite type means finitely many variables.
-* `Polynomial.exists_fg_forall_exists_map_map_eq`: finitely many polynomials in one variable over
-  a polynomial ring over `L` are defined over a finitely generated `A`-subalgebra of `L`.
+* `MvPolynomial.exists_fg_forall_mem_range_map`: finitely many polynomials over an `A`-algebra `L`
+  are defined over a finitely generated `A`-subalgebra of `L`.
+* `Polynomial.exists_fg_forall_exists_map_map_eq`: the same for polynomials in one variable
+  over a polynomial ring.
 -/
 
 public section
+
+open scoped Polynomial
 
 /-- A polynomial algebra over a nontrivial commutative semiring is of finite type exactly when it
 has finitely many variables. -/
@@ -43,22 +47,27 @@ theorem MvPolynomial.finiteType_iff_finite {R σ : Type*} [CommSemiring R] [Nont
   exact Set.finite_univ_iff.mp <| (t.biUnion vars).finite_toSet.subset fun i _ ↦
     (X_mem_supported (R := R)).mp (h ▸ Algebra.mem_top)
 
-namespace Polynomial
+/-- Finitely many polynomials over an `A`-algebra `L` are defined over a finitely generated
+`A`-subalgebra of `L`. -/
+theorem MvPolynomial.exists_fg_forall_mem_range_map {A L σ : Type*} [CommSemiring A]
+    [CommSemiring L] [Algebra A L] (s : Finset (MvPolynomial σ L)) :
+    ∃ A' : Subalgebra A L, A'.FG ∧ ∀ p ∈ s, p ∈ Set.range (map (σ := σ) (algebraMap A' L)) := by
+  classical
+  refine ⟨Algebra.adjoin A (s.biUnion coeffs), ⟨_, rfl⟩, fun p hp ↦ ?_⟩
+  rw [mem_range_map_iff_coeffs_subset, Subalgebra.setRange_algebraMap]
+  exact (Finset.coe_subset.mpr (Finset.subset_biUnion_of_mem coeffs hp)).trans
+    Algebra.subset_adjoin
 
 /-- Finitely many polynomials in one variable, with coefficients in a polynomial ring over an
 `A`-algebra `L`, are defined over a finitely generated `A`-subalgebra of `L`. -/
-theorem exists_fg_forall_exists_map_map_eq {A L σ : Type*} [CommRing A] [CommRing L] [Algebra A L]
-    (s : Finset (MvPolynomial σ L)[X]) : ∃ A' : Subalgebra A L, A'.FG ∧ ∀ p ∈ s,
+theorem Polynomial.exists_fg_forall_exists_map_map_eq {A L σ : Type*} [CommSemiring A]
+    [CommSemiring L] [Algebra A L] (s : Finset (MvPolynomial σ L)[X]) :
+    ∃ A' : Subalgebra A L, A'.FG ∧ ∀ p ∈ s,
       ∃ q : (MvPolynomial σ A')[X], q.map (MvPolynomial.map (algebraMap A' L)) = p := by
   classical
-  let t : Finset L := s.biUnion fun p ↦ ((MvPolynomial.optionEquivLeft L σ).symm p).coeffs
-  refine ⟨Algebra.adjoin A t, ⟨t, rfl⟩, fun p hp ↦ ?_⟩
-  obtain ⟨q, hq⟩ : (MvPolynomial.optionEquivLeft L σ).symm p ∈
-      Set.range (MvPolynomial.map (algebraMap (Algebra.adjoin A (t : Set L)) L)) := by
-    refine MvPolynomial.mem_range_map_iff_coeffs_subset.mpr fun c hc ↦ ?_
-    exact ⟨⟨c, Algebra.subset_adjoin
-      (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨p, hp, hc⟩))⟩, rfl⟩
-  exact ⟨MvPolynomial.optionEquivLeft _ σ q, by
+  obtain ⟨A', hA', h⟩ := MvPolynomial.exists_fg_forall_mem_range_map (A := A)
+    (s.image (MvPolynomial.optionEquivLeft L σ).symm)
+  refine ⟨A', hA', fun p hp ↦ ?_⟩
+  obtain ⟨q, hq⟩ := h _ (Finset.mem_image_of_mem _ hp)
+  exact ⟨MvPolynomial.optionEquivLeft A' σ q, by
     rw [← MvPolynomial.optionEquivLeft_map, hq, AlgEquiv.apply_symm_apply]⟩
-
-end Polynomial

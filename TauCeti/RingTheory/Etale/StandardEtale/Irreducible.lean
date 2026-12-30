@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Etale.StandardEtale
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
-import TauCeti.RingTheory.MvPolynomial.Map
+import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
 /-!
 # Irreducible factors of standard étale algebras
@@ -29,8 +29,8 @@ For a standard étale algebra over a polynomial ring `A[X_σ]`, extension of the
 * `StandardEtalePresentation.aeval_x_eq_zero_iff`: the polynomials that vanish in `S`.
 * `StandardEtalePresentation.exists_irreducible_dvd` and
   `StandardEtalePresentation.noZeroDivisors_of_prime`: integrality in terms of a factor of `f`.
-* `StandardEtalePresentation.exists_tensorProduct`: extension of coefficients of a standard étale
-  algebra over a polynomial ring.
+* `StandardEtalePresentation.exists_presentation_tensorProduct`: extension of coefficients of a
+  standard étale algebra over a polynomial ring.
 -/
 
 public section
@@ -108,7 +108,7 @@ section TensorProduct
 
 attribute [local instance] MvPolynomial.algebraMvPolynomial Algebra.TensorProduct.rightAlgebra
 
-private theorem exists_of_isPushout {A k σ E T : Type*} [CommRing A] [CommRing E]
+private theorem exists_presentation_of_isPushout {A k σ E T : Type*} [CommRing A] [CommRing E]
     [CommRing k] [CommRing T] [Algebra A E] [Algebra A k] [Algebra A T] [Algebra k T] [Algebra E T]
     [IsScalarTower A k T] [IsScalarTower A E T] [Algebra.IsPushout A k E T]
     [Algebra (MvPolynomial σ A) E] [IsScalarTower A (MvPolynomial σ A) E]
@@ -130,7 +130,7 @@ is the standard étale algebra `(A[X_σ][Y]/f)[1/g]`, then `k ⊗[A] E` is the s
 `(k[X_σ][Y]/f)[1/g]`: the `k`-algebra structure of `k ⊗[A] E` extends to a `k[X_σ]`-algebra
 structure in which `X i` acts as `1 ⊗ X i`, and for this structure `k ⊗[A] E` has a standard étale
 presentation with the images of `f` and `g`. -/
-theorem exists_tensorProduct {A σ E : Type*} [CommRing A] [CommRing E]
+theorem exists_presentation_tensorProduct {A σ E : Type*} [CommRing A] [CommRing E]
     [Algebra A E] [Algebra (MvPolynomial σ A) E] [IsScalarTower A (MvPolynomial σ A) E]
     (P : StandardEtalePresentation (MvPolynomial σ A) E) (k : Type*) [CommRing k] [Algebra A k] :
     ∃ (_ : Algebra (MvPolynomial σ k) (k ⊗[A] E))
@@ -153,7 +153,7 @@ theorem exists_tensorProduct {A σ E : Type*} [CommRing A] [CommRing E]
       1 ⊗ₜ algebraMap (MvPolynomial σ A) E (.X i) := MvPolynomial.aeval_X _ i
   have : IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) (k ⊗[A] E) :=
     MvPolynomial.isScalarTower_of_algebraMap_X (E := E) hX
-  obtain ⟨Q, hf, hg⟩ := P.exists_of_isPushout (k := k) (T := k ⊗[A] E)
+  obtain ⟨Q, hf, hg⟩ := P.exists_presentation_of_isPushout (k := k) (T := k ⊗[A] E)
   exact ⟨inferInstance, inferInstance, Q, hX, hf, hg⟩
 
 end TensorProduct

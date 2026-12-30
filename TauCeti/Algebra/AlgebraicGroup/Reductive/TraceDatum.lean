@@ -16,6 +16,7 @@ import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.Algebra.HopfAlgebra.BaseChange
 import TauCeti.RingTheory.TensorProduct.DirectLimitFG
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Faithful representations with nondegenerate trace form over a ring
@@ -127,74 +128,23 @@ theorem nonempty_baseChange {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebr
 
 section Descent
 
-section Tower
-variable {A A' L H : Type*} [CommRing A] [CommRing A'] [CommRing L] [Algebra A A'] [Algebra A L]
-  [Algebra A' L] [IsScalarTower A A' L] [CommRing H] [HopfAlgebra A H]
-
-variable (A A' L H) in
-/-- Extension of scalars `A' ⊗[A] H → L ⊗[A] H` along `A' → L`. -/
-private noncomputable def towerMap : A' ⊗[A] H →ₐ[A'] L ⊗[A] H :=
-  Algebra.TensorProduct.map (Algebra.ofId A' L) (.id A H)
-
-@[simp]
-private theorem towerMap_tmul (a : A') (h : H) :
-    towerMap A A' L H (a ⊗ₜ h) = algebraMap A' L a ⊗ₜ h := by
-  simp [towerMap, Algebra.ofId_apply]
-
-private theorem towerMap_eq_rTensor (x : A' ⊗[A] H) :
-    towerMap A A' L H x = (IsScalarTower.toAlgHom A A' L).toLinearMap.rTensor H x := by
-  induction x with
-  | tmul a h => simp
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-
-private theorem towerMap_injective [Module.Flat A H] (h : Function.Injective (algebraMap A' L)) :
-    Function.Injective (towerMap A A' L H) := by
-  rw [funext towerMap_eq_rTensor]
-  exact Module.Flat.rTensor_preserves_injective_linearMap _ h
-
-end Tower
-
-/-- An element of `L ⊗[A] H` is defined over every subalgebra of `L` containing a suitable finite
-set. -/
-private theorem exists_finset_forall_mem_range_towerMap {A L H : Type*} [CommRing A] [CommRing L]
-    [Algebra A L] [CommRing H] [HopfAlgebra A H] (z : L ⊗[A] H) :
-    ∃ t : Finset L, ∀ A' : Subalgebra A L, (t : Set L) ⊆ A' →
-      z ∈ Set.range (towerMap A A' L H) := by
-  obtain ⟨t, ht⟩ := TensorProduct.Algebra.exists_finset_mem_range_rTensor (R := A) z
-  refine ⟨t, fun A' h ↦ ?_⟩
-  obtain ⟨x, hx⟩ := ht A' h
-  have hval : IsScalarTower.toAlgHom A A' L = A'.val := by ext; simp
-  exact ⟨x, by rw [towerMap_eq_rTensor, hval, hx]⟩
-
 section Subalgebra
 
 variable {A L H : Type u} [CommRing A] [CommRing L] [Algebra A L] [CommRing H] [HopfAlgebra A H]
   {A' : Subalgebra A L}
 
-/-- A point of `L ⊗[A] H` that takes values in `A'` on generators of `H` comes from a point of
-`A' ⊗[A] H`. -/
-private theorem exists_algebraMap_apply_eq {t : Set H} (ht : Algebra.adjoin A t = ⊤)
-    (φ : L ⊗[A] H →ₐ[L] L) (hφ : ∀ h ∈ t, φ (1 ⊗ₜ h) ∈ A') :
-    ∃ p : A' ⊗[A] H →ₐ[A'] A', ∀ x, algebraMap A' L (p x) = φ (towerMap A A' L H x) := by
-  let ψ : H →ₐ[A] L := (φ.restrictScalars A).comp Algebra.TensorProduct.includeRight
-  have hψ (h : H) : ψ h ∈ A' :=
-    (Algebra.adjoin_le (S := A'.comap ψ) hφ) (ht.ge trivial)
-  refine ⟨Algebra.TensorProduct.lift (.id A' A') (ψ.codRestrict A' hψ) fun _ _ ↦ .all _ _,
-    fun x ↦ ?_⟩
-  induction x with
-  | tmul a h =>
-    have : towerMap A A' L H (a ⊗ₜ h) = algebraMap A' L a • ((1 : L) ⊗ₜ h) := by
-      simp [TensorProduct.smul_tmul']
-    rw [this, map_smul, smul_eq_mul]
-    simp [ψ, Subalgebra.algebraMap_apply]
-  | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
+/-- Extension of scalars `A' ⊗[A] H → L ⊗[A] H` is a homomorphism of `A'`-algebras. -/
+private theorem rTensor_val_apply (x : A' ⊗[A] H) : A'.val.toLinearMap.rTensor H x =
+    Algebra.TensorProduct.rTensor H (Algebra.ofId A' L) x :=
+  -- The maps of algebras over `A` and over `A'` have the same underlying function.
+  (A'.val.rTensor_toLinearMap_apply H x).trans rfl
 
 variable [Module.Flat A H] (D : FaithfulTraceDatum L (L ⊗[A] H))
 
 /-- The entries of a matrix over `A'`, together with their antipodes, generate `A' ⊗[A] H` if they
 do so over `L`, with coefficients in `A'` for generators of `H`. -/
-private theorem adjoin_eq_top_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H}
-    (hY : ∀ i k, towerMap A A' L H (Y i k) = D.matrix i k)
+private theorem adjoin_eq_top_of_rTensor_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H}
+    (hY : ∀ i k, A'.val.toLinearMap.rTensor H (Y i k) = D.matrix i k)
     {t : Set H} (ht : Algebra.adjoin A t = ⊤)
     (hgen : ∀ h ∈ t, (1 : L) ⊗ₜ[A] h ∈ Algebra.adjoin A'
       (Set.range (fun q : Fin D.n × Fin D.n ↦ D.matrix q.1 q.2) ∪
@@ -203,28 +153,28 @@ private theorem adjoin_eq_top_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗
       Set.range (fun q : Fin D.n × Fin D.n ↦ HopfAlgebra.antipode A' (Y q.1 q.2))) = ⊤ := by
   set N := Algebra.adjoin (A := A' ⊗[A] H) A' _ with hN
   -- The generators of the subalgebra `N` map onto the generators over `L`.
-  have himg : N.map (towerMap A A' L H) = Algebra.adjoin A'
+  have himg : N.map (Algebra.TensorProduct.rTensor H (Algebra.ofId A' L)) = Algebra.adjoin A'
       (Set.range (fun q : Fin D.n × Fin D.n ↦ D.matrix q.1 q.2) ∪
         Set.range (fun q : Fin D.n × Fin D.n ↦ HopfAlgebra.antipode L (D.matrix q.1 q.2))) := by
     rw [hN, AlgHom.map_adjoin, Set.image_union, ← Set.range_comp, ← Set.range_comp]
     congr 3 <;> funext q
-    · exact hY _ _
-    · rw [Function.comp_apply, ← hY, towerMap_eq_rTensor, towerMap_eq_rTensor,
-        TensorProduct.antipode_rTensor]
+    · exact (rTensor_val_apply _).symm.trans (hY _ _)
+    · rw [Function.comp_apply, ← hY, ← rTensor_val_apply, TensorProduct.antipode_rTensor]
   rw [eq_top_iff, ← Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := A') t ht,
     Algebra.adjoin_le_iff]
   rintro _ ⟨h, hh, rfl⟩
   obtain ⟨x, hx, hxh⟩ := himg.ge (hgen h hh)
-  have : x = 1 ⊗ₜ h := towerMap_injective Subtype.val_injective (hxh.trans (by simp))
+  have : x = 1 ⊗ₜ h := Module.Flat.rTensor_preserves_injective_linearMap A'.val.toLinearMap
+    Subtype.val_injective ((rTensor_val_apply x).trans (hxh.trans (by simp)))
   have hx' : (1 : A') ⊗ₜ[A] h ∈ N := this ▸ hx
   exact hx'
 
 /-- The matrix over `A'` is multiplicative, since it is so over `L`. -/
-private theorem comul_eq_sum_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H}
-    (hY : ∀ i k, towerMap A A' L H (Y i k) = D.matrix i k) (i k : Fin D.n) :
+private theorem comul_eq_sum_of_rTensor_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H}
+    (hY : ∀ i k, A'.val.toLinearMap.rTensor H (Y i k) = D.matrix i k) (i k : Fin D.n) :
     Coalgebra.comul (R := A') (Y i k) = ∑ l, Y i l ⊗ₜ[A'] Y l k := by
   let e := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv A A' H L
-  have he (y : A' ⊗[A] H) : e (1 ⊗ₜ y) = towerMap A A' L H y := by
+  have he (y : A' ⊗[A] H) : e (1 ⊗ₜ y) = A'.val.toLinearMap.rTensor H y := by
     induction y with
     | tmul a h => simp [e, Algebra.smul_def]
     | add x y hx hy => rw [TensorProduct.tmul_add, map_add, map_add, hx, hy]
@@ -244,11 +194,11 @@ private theorem comul_eq_sum_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗[
 
 /-- If the constituents of a faithful trace datum for `L ⊗[A] H` are defined over `A'`, then
 `A' ⊗[A] H` has a faithful trace datum. -/
-private theorem nonempty_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H}
-    (hY : ∀ i k, towerMap A A' L H (Y i k) = D.matrix i k)
+private theorem nonempty_of_rTensor_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H}
+    (hY : ∀ i k, A'.val.toLinearMap.rTensor H (Y i k) = D.matrix i k)
     {c : Fin D.r → A' ⊗[A] H}
-    (hc : ∀ l, towerMap A A' L H (c l) = D.coeff l) {p : Fin D.r → A' ⊗[A] H →ₐ[A'] A'}
-    (hp : ∀ l x, algebraMap A' L (p l x) = D.point l (towerMap A A' L H x))
+    (hc : ∀ l, A'.val.toLinearMap.rTensor H (c l) = D.coeff l) {p : Fin D.r → A' ⊗[A] H →ₐ[A'] A'}
+    (hp : ∀ l x, algebraMap A' L (p l x) = D.point l (A'.val.toLinearMap.rTensor H x))
     (hgen : Algebra.adjoin A' (Set.range (fun q : Fin D.n × Fin D.n ↦ Y q.1 q.2) ∪
       Set.range (fun q : Fin D.n × Fin D.n ↦ HopfAlgebra.antipode A' (Y q.1 q.2))) = ⊤)
     {d : A'} (hd : (Matrix.of fun l m ↦
@@ -258,21 +208,22 @@ private theorem nonempty_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H
   refine ⟨{
     n := D.n
     matrix := Matrix.of Y
-    comul_matrix := comul_eq_sum_of_towerMap_eq D hY
+    comul_matrix := comul_eq_sum_of_rTensor_eq D hY
     counit_matrix := fun i k ↦ hL ?_
     adjoin_eq_top := hgen
     r := D.r
     point := p
     coeff := c
-    sum_point_smul_coeff := fun i k ↦ towerMap_injective hL ?_
+    sum_point_smul_coeff := fun i k ↦
+      Module.Flat.rTensor_preserves_injective_linearMap A'.val.toLinearMap hL ?_
     isUnit_det := .of_mul_eq_one d (hL ?_) }⟩
-  · have h := LinearMap.counit_rTensor (IsScalarTower.toAlgHom A A' L).toLinearMap (Y i k)
-    rw [← towerMap_eq_rTensor, hY, D.counit_matrix] at h
+  · have h := LinearMap.counit_rTensor A'.val.toLinearMap (Y i k)
+    rw [hY, D.counit_matrix] at h
     refine h.symm.trans ?_
     split_ifs <;> simp
   · rw [map_sum, Matrix.of_apply, hY, ← D.sum_point_smul_coeff i k]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [map_smul, hc, ← hY i k, ← hp, algebraMap_smul]
+    rw [rTensor_val_apply, map_smul, ← rTensor_val_apply, hc, ← hY i k, ← hp, algebraMap_smul]
   · have hG : (algebraMap A' L).mapMatrix (Matrix.of fun l m ↦
         ((Matrix.of Y).map (p l) * (Matrix.of Y).map (p m)).trace) = Matrix.of fun l m ↦
           (D.matrix.map (D.point l) * D.matrix.map (D.point m)).trace := by
@@ -294,8 +245,9 @@ theorem exists_fg_nonempty {A L H : Type u} [CommRing A] [CommRing L]
   obtain ⟨t, ht⟩ := (inferInstance : Algebra.FiniteType A H).out
   -- Each of the data is defined over every subalgebra containing suitable finitely many scalars.
   choose t₁ hY using fun q : Fin D.n × Fin D.n ↦
-    exists_finset_forall_mem_range_towerMap (A := A) (D.matrix q.1 q.2)
-  choose t₂ hc using fun l ↦ exists_finset_forall_mem_range_towerMap (A := A) (D.coeff l)
+    TensorProduct.Algebra.exists_finset_mem_range_rTensor (R := A) (D.matrix q.1 q.2)
+  choose t₂ hc using fun l ↦
+    TensorProduct.Algebra.exists_finset_mem_range_rTensor (R := A) (D.coeff l)
   choose t₃ hgen using fun h : t ↦ Algebra.exists_finset_forall_mem_adjoin.{u, u, u}
     (x := 1 ⊗ₜ h.val) (D.adjoin_eq_top.ge trivial)
   obtain ⟨d, hd⟩ := D.isUnit_det.exists_right_inv
@@ -311,10 +263,10 @@ theorem exists_fg_nonempty {A L H : Type u} [CommRing A] [CommRing L]
   obtain ⟨⟨⟨h₁, h₂⟩, h₃⟩, hdA, hp⟩ := hsA
   choose Y hY using fun i k ↦ hY (i, k) A' (h₁ (i, k))
   choose c hc using fun l ↦ hc l A' (h₂ l)
-  choose p hp using fun l ↦ exists_algebraMap_apply_eq (A' := A') ht (D.point l) fun h hh ↦
-    hp (l, ⟨h, hh⟩)
-  exact ⟨A', Subalgebra.fg_def.mpr ⟨s, hs, rfl⟩, nonempty_of_towerMap_eq D hY hc hp
-    (adjoin_eq_top_of_towerMap_eq D hY ht fun h hh ↦ hgen ⟨h, hh⟩ A' fun x hx ↦
+  choose p hp using fun l ↦ TensorProduct.Algebra.exists_algHom_forall_coe_eq (A := A') ht
+    (D.point l) fun h hh ↦ hp (l, ⟨h, hh⟩)
+  exact ⟨A', Subalgebra.fg_def.mpr ⟨s, hs, rfl⟩, nonempty_of_rTensor_eq D hY hc hp
+    (adjoin_eq_top_of_rTensor_eq D hY ht fun h hh ↦ hgen ⟨h, hh⟩ A' fun x hx ↦
       ⟨⟨x, h₃ ⟨h, hh⟩ hx⟩, Subalgebra.algebraMap_apply _ _⟩)
     (d := ⟨d, hdA⟩) hd⟩
 

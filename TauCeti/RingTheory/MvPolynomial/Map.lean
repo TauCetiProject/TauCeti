@@ -10,14 +10,13 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.MvPolynomial.Basic
-public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
 /-!
-# Polynomial rings and their subobjects under extension of scalars
+# Polynomial subobjects under extension of scalars
 
 Let `k` be a commutative semiring, `K` a `k`-algebra and `A` a `k`-subalgebra of
 `MvPolynomial σ k`. Its *extension* to `K` is the `K`-subalgebra
@@ -37,14 +36,7 @@ integer polynomials independent over `ℤ` are independent over `ℂ`.
 For a projective scalar extension, an ideal defined by a possibly infinite family of linear
 coefficient equations extends to the ideal defined by the extended equations.
 
-If `T` is the base change to `K` of a `k`-algebra `E` that is an algebra over `k[X_σ]`, then `T` is
-also the base change of `E` along `k[X_σ] → K[X_σ]`.
-
 ## Main results
-
-* `MvPolynomial.map_comp_map`: changing the coefficients along two ring homomorphisms in turn.
-* `MvPolynomial.isPushout_of_isPushout`: base change along the coefficients is base change along
-  the polynomial rings; `MvPolynomial.isScalarTower_of_algebraMap_X` provides the scalar tower.
 
 * `MvPolynomial.map_ideal_of_linear_equations`: scalar extension of such an ideal.
 * `LinearIndependent.mvPolynomial_map_algebraMap`: linear independence is preserved by mapping
@@ -62,61 +54,6 @@ public section
 namespace MvPolynomial
 
 variable {σ k K : Type*}
-
-/-- Changing the coefficients along `f` and then along `g` is changing them along `g.comp f`. -/
-theorem map_comp_map {R S T : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T]
-    (f : R →+* S) (g : S →+* T) :
-    (map (σ := σ) g).comp (map f) = map (g.comp f) :=
-  RingHom.ext (map_map f g)
-
-section Pushout
-
-attribute [local instance] MvPolynomial.algebraMvPolynomial
-
-/-- If `T` is the base change of an `A[X_σ]`-algebra `E` along `A → k`, then it is also its base
-change along `A[X_σ] → k[X_σ]`. -/
-theorem isPushout_of_isPushout (A k : Type*) {σ E T : Type*} [CommSemiring A]
-    [CommSemiring E] [CommSemiring k] [CommSemiring T] [Algebra A E] [Algebra A k] [Algebra A T]
-    [Algebra k T] [Algebra E T]
-    [IsScalarTower A k T] [IsScalarTower A E T] [Algebra.IsPushout A k E T]
-    [Algebra (MvPolynomial σ A) E] [IsScalarTower A (MvPolynomial σ A) E]
-    [Algebra (MvPolynomial σ k) T] [IsScalarTower k (MvPolynomial σ k) T]
-    [Algebra (MvPolynomial σ A) T] [IsScalarTower (MvPolynomial σ A) E T]
-    [IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) T] :
-    Algebra.IsPushout (MvPolynomial σ A) (MvPolynomial σ k) E T := by
-  have hp : Algebra.IsPushout A E k T := .symm inferInstance
-  have : IsScalarTower A (MvPolynomial σ k) T := .of_algebraMap_eq fun a ↦ by
-    rw [IsScalarTower.algebraMap_apply A k T, IsScalarTower.algebraMap_apply k (MvPolynomial σ k) T,
-      ← IsScalarTower.algebraMap_apply A k (MvPolynomial σ k)]
-  have h := (Algebra.IsPushout.comp_iff A (MvPolynomial σ A) k (MvPolynomial σ k) (T := E)
-    (T' := T)).mp hp
-  exact h.symm
-
-/-- Two compatible coefficient structures and agreement on the variables give a scalar tower
-`A[X_σ] → k[X_σ] → T`. -/
-theorem isScalarTower_of_algebraMap_X {A k σ E T : Type*} [CommSemiring A]
-    [CommSemiring E] [CommSemiring k] [CommSemiring T] [Algebra A E] [Algebra A k] [Algebra A T]
-    [Algebra k T] [Algebra E T]
-    [IsScalarTower A k T] [IsScalarTower A E T]
-    [Algebra (MvPolynomial σ A) E] [IsScalarTower A (MvPolynomial σ A) E]
-    [Algebra (MvPolynomial σ k) T] [IsScalarTower k (MvPolynomial σ k) T]
-    [Algebra (MvPolynomial σ A) T] [IsScalarTower (MvPolynomial σ A) E T]
-    (h : ∀ i, algebraMap (MvPolynomial σ k) T (.X i) =
-      algebraMap E T (algebraMap (MvPolynomial σ A) E (.X i))) :
-    IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) T := .of_algebraMap_eq' <| by
-  refine MvPolynomial.ringHom_ext (fun a ↦ ?_) fun i ↦ ?_
-  · have h₂ : algebraMap (MvPolynomial σ A) (MvPolynomial σ k) (.C a) = .C (algebraMap A k a) := by
-      rw [algebraMap_def, map_C]
-    rw [RingHom.comp_apply, h₂, IsScalarTower.algebraMap_apply (MvPolynomial σ A) E T,
-      ← MvPolynomial.algebraMap_eq, ← MvPolynomial.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply A _ E, ← IsScalarTower.algebraMap_apply A E T,
-      ← IsScalarTower.algebraMap_apply k (MvPolynomial σ k) T,
-      ← IsScalarTower.algebraMap_apply A k T]
-  · have h₂ : algebraMap (MvPolynomial σ A) (MvPolynomial σ k) (.X i) = .X i := by
-      rw [algebraMap_def, map_X]
-    rw [RingHom.comp_apply, h₂, h, IsScalarTower.algebraMap_apply (MvPolynomial σ A) E T]
-
-end Pushout
 
 /-- **Linear independence under flat extension of scalars.** Polynomials over `k` that are linearly
 independent over `k` stay linearly independent over a flat `k`-algebra `K` once their coefficients

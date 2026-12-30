@@ -12,7 +12,7 @@ import TauCeti.RingTheory.Localization.GenericFinitePresentation
 import TauCeti.RingTheory.Smooth.Field
 
 /-!
-# Generic smoothness of finite-type domains
+# Generic smoothness
 
 If `A` is a domain of finite presentation over `R` whose fraction field is formally smooth over `R`,
 then `A` is smooth over `R` at the zero ideal and hence `A[1/a]` is smooth over `R` for some nonzero
@@ -28,6 +28,12 @@ spread a variety in characteristic zero out to a family over a base smooth over 
 Perfectness of `Frac R` is sufficient and cannot simply be dropped: for `R = 𝔽_p[t]` and
 `A = 𝔽_p[t^(1/p)]`, the module of differentials of `A[1/a]` over `R` is free of rank one for every
 nonzero `a`, whereas the relative dimension is zero.
+
+The algebra need not be a domain if smoothness of the whole generic fibre is known. Let `K` be the
+fraction field of a domain `R`, and let `A` be an `R`-algebra of finite type whose generic fibre
+`K ⊗[R] A` is formally smooth over `K`. Then `A` is smooth over `R` at the points of the generic
+fibre, and `A[1/r]` is smooth over `R` for some nonzero `r : R`. Hence `B ⊗[R] A` is smooth over
+every `R`-algebra `B` in which `r` is a unit.
 
 ## Main results
 
