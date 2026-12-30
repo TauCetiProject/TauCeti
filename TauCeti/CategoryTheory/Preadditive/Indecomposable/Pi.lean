@@ -12,11 +12,13 @@ import TauCeti.CategoryTheory.Limits.Shapes.ZeroObjects
 /-!
 # Indecomposables in an indexed product
 
-An indecomposable family is zero off one index and indecomposable there. Thus the
-isomorphism classes of indecomposables in the product form the disjoint union of
-the corresponding classes of the factors. No finiteness of the index type is needed
-for this description. We use `CategoryTheory.Pi.nonempty_iso_biprod_iff` to apply
-the binary decomposition criterion for `CategoryTheory.Indecomposable` pointwise.
+Suppose the factors have zero morphisms, binary biproducts and zero objects. A family is
+indecomposable exactly when it is indecomposable at one index and zero everywhere else.
+Thus the isomorphism classes of indecomposables in the product form the disjoint union
+of the corresponding classes of the factors, even for an infinite index type.
+
+We use `CategoryTheory.Pi.nonempty_iso_biprod_iff` to test decompositions pointwise.
+Only the forward implication needs zero objects to split off one component.
 -/
 
 public section
@@ -27,9 +29,8 @@ universe w v u
 
 namespace CategoryTheory.Pi
 
-variable {ι : Type w} {C : ι → Type u} [∀ i, Category.{v} (C i)] [∀ i, Preadditive (C i)]
-
-variable [∀ i, HasBinaryBiproducts (C i)]
+variable {ι : Type w} {C : ι → Type u} [∀ i, Category.{v} (C i)]
+  [∀ i, HasZeroMorphisms (C i)] [∀ i, HasBinaryBiproducts (C i)]
 
 /-- An indecomposable object at one index, with all other entries zero, gives an
 indecomposable family. -/
@@ -101,8 +102,8 @@ private theorem componentClass_toSkeleton {X : ∀ i, C i} (hX : Indecomposable 
 private theorem componentClass_injective :
     Function.Injective (componentClass (C := C)) := by
   intro x y
-  obtain ⟨⟨X, hX⟩, rfl⟩ := Quotient.exists_rep x
-  obtain ⟨⟨Y, hY⟩, rfl⟩ := Quotient.exists_rep y
+  obtain ⟨⟨X, hX⟩, rfl⟩ : ∃ X, toSkeleton X = x := ⟨_, toSkeleton_fromSkeleton_obj x⟩
+  obtain ⟨⟨Y, hY⟩, rfl⟩ : ∃ Y, toSkeleton Y = y := ⟨_, toSkeleton_fromSkeleton_obj y⟩
   obtain ⟨i, hi, hXi⟩ := (indecomposable_iff X).mp hX
   obtain ⟨j, hj, hYj⟩ := (indecomposable_iff Y).mp hY
   rw [componentClass_toSkeleton hX hi, componentClass_toSkeleton hY hj]
@@ -128,7 +129,7 @@ noncomputable def indecomposableSkeletonEquivSigma :
   classical
   refine Equiv.ofBijective componentClass ⟨componentClass_injective, ?_⟩
   rintro ⟨i, c⟩
-  obtain ⟨⟨X, hX⟩, rfl⟩ := Quotient.exists_rep c
+  obtain ⟨⟨X, hX⟩, rfl⟩ : ∃ X, toSkeleton X = c := ⟨_, toSkeleton_fromSkeleton_obj c⟩
   let Y := Function.update (fun j ↦ (0 : C j)) i X
   have he : Y i = X := Function.update_self ..
   have hi : Indecomposable (Y i) := he.symm ▸ hX

@@ -5,14 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-public import TauCeti.CategoryTheory.Inserter.Preadditive
-public import TauCeti.CategoryTheory.Limits.Shapes.ZeroObjects
 public import TauCeti.CategoryTheory.Preadditive.Indecomposable.Pi
-public import TauCeti.RepresentationTheory.Species.Relabel
-import TauCeti.Algebra.Category.FGModuleCat.Zero
-import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
+public import TauCeti.RepresentationTheory.Species.Preadditive
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -48,8 +43,13 @@ namespace TauCeti.Species
 variable {ι : Type v} {κ : Type w} (S : Species.{u} ι) (p : ι → κ)
 
 /-- The simple graph of a species, forgetting orientations, multiplicities and loops. -/
-abbrev supportGraph : SimpleGraph ι :=
+def supportGraph : SimpleGraph ι :=
   SimpleGraph.fromRel fun i j ↦ Nontrivial (S.M i j)
+
+@[simp]
+theorem supportGraph_adj (i j : ι) :
+    S.supportGraph.Adj i j ↔ i ≠ j ∧ (Nontrivial (S.M i j) ∨ Nontrivial (S.M j i)) :=
+  SimpleGraph.fromRel_adj _ _ _
 
 /-- No nonzero arrow bimodule joins distinct connected components. -/
 theorem subsingleton_of_connectedComponentMk_ne (i j : ι)
@@ -58,7 +58,7 @@ theorem subsingleton_of_connectedComponentMk_ne (i j : ι)
   apply not_nontrivial_iff_subsingleton.mp
   intro hij
   exact h (SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj
-    ((SimpleGraph.fromRel_adj _ _ _).mpr ⟨ne_of_apply_ne _ h, Or.inl hij⟩))
+    ((S.supportGraph_adj i j).mpr ⟨ne_of_apply_ne _ h, Or.inl hij⟩))
 
 /-- The full subspecies on the vertices labelled `k`. -/
 abbrev fiber (k : κ) := S.comap (Subtype.val : {i // p i = k} → ι)
@@ -67,8 +67,7 @@ abbrev fiber (k : κ) := S.comap (Subtype.val : {i // p i = k} → ι)
 theorem supportGraph_fiber (k : κ) :
     (S.fiber p k).supportGraph = S.supportGraph.induce {i | p i = k} := by
   ext i j
-  simp only [supportGraph, SimpleGraph.induce_adj, SimpleGraph.fromRel_adj,
-    ne_eq, Subtype.ext_iff]
+  simp only [supportGraph_adj, SimpleGraph.induce_adj, ne_eq, Subtype.ext_iff]
 
 /-- Restricting to one connected component gives a connected species. -/
 theorem connected_supportGraph_fiber (c : S.supportGraph.ConnectedComponent) :
@@ -90,6 +89,10 @@ theorem restrictToFibers_obj (X : S.Rep) (k : κ) :
 @[simp]
 theorem restrictToFibers_map_hom {X Y : S.Rep} (f : X ⟶ Y) (k : κ) (i : {i // p i = k}) :
     ((S.restrictToFibers p).map f k).hom i = f.hom i.val := (rfl)
+
+/-- Restriction to all fibers is additive, even when arrows cross the partition. -/
+instance additive_restrictToFibers : (S.restrictToFibers p).Additive :=
+  Pi.additive_pi' fun k ↦ S.comapFunctor (Subtype.val : {i // p i = k} → ι)
 
 /-- Every vertex belongs to a fiber, so restriction detects equality of morphisms. -/
 instance faithful_restrictToFibers : (S.restrictToFibers p).Faithful where
@@ -153,28 +156,16 @@ noncomputable def decompositionEquivalence
       essSurj := Functor.essSurj_of_surj (S.restrictToFibers_obj_surjective p) }
   (S.restrictToFibers p).asEquivalence
 
-/-- A representation is zero precisely when all vertex dimensions vanish. -/
-theorem dimensionVector_eq_zero_iff (X : S.Rep) : S.dimensionVector X = 0 ↔ IsZero X := by
-  have hz (i : ι) : S.dimensionVector X i = 0 ↔ IsZero (X.obj i) := by
-    rw [dimensionVector_apply, Nat.cast_eq_zero, Module.finrank_zero_iff,
-      FGModuleCat.isZero_iff_subsingleton]
-  constructor
-  · intro h
-    apply (Inserter.proj _ _).isZero_of_isZero_obj
-    exact IsZero.pi fun i ↦ (hz i).mp (congrFun h i)
-  · intro h
-    have hX : IsZero X.obj := (Inserter.proj _ _).map_isZero h
-    exact funext fun i ↦ (hz i).mpr ((Pi.eval _ i).map_isZero hX)
-
-/-- Isomorphism classes of indecomposable representations of a species. -/
-abbrev IndecomposableClasses :=
-  Skeleton (ObjectProperty.FullSubcategory (Indecomposable (C := S.Rep)))
-
 variable (h : ∀ i j, p i ≠ p j → Subsingleton (S.M i j))
 
 @[simp]
 theorem decompositionEquivalence_functor :
     (S.decompositionEquivalence p h).functor = S.restrictToFibers p := (rfl)
+
+/-- The equivalence acts additively on morphisms by restriction. -/
+instance additive_decompositionEquivalence_functor :
+    (S.decompositionEquivalence p h).functor.Additive :=
+  inferInstanceAs (S.restrictToFibers p).Additive
 
 /-- The dimension vector of a glued family has the prescribed value at every vertex. -/
 @[simp]

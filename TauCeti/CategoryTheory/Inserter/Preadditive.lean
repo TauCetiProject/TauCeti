@@ -17,10 +17,11 @@ of `C` to be a morphism of the inserter of `F` and `G` is additive in the morphi
 `Inserter F G` is a preadditive category, with sums and differences formed in `C`, and the
 projection to `C` is additive. If `C` and `D` only have zero morphisms and `F` and `G` preserve
 them, then the inserter has zero morphisms and the projection preserves them.
+The full subcategory `CategoryTheory.Inserter.IsoInserter` also inherits the preadditive
+structure and zero morphisms under the corresponding assumptions.
+
 A zero object in the source gives a zero object in the inserter, and for additive
 functors binary biproducts in the source give binary biproducts in the inserter.
-
-The full subcategory `CategoryTheory.Inserter.IsoInserter` inherits this structure.
 -/
 
 public section
