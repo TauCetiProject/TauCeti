@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.Basic
@@ -96,6 +97,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   derivative.
 * `TauCeti.conjWirtingerDeriv_fun_sub`, `TauCeti.conjWirtingerDeriv_fun_sum`: `\bar∂` of a
   pointwise difference and of a finite sum of real-differentiable functions.
+* `TauCeti.conjWirtingerDeriv_const_add_comp_sub`: `\bar∂` of the affine map `z ↦ w + A (z - c)`
+  is `A`, for a complex-antilinear `A`.
 * `TauCeti.conjWirtingerDeriv_comp`: the chain rule `\bar∂(φ ∘ g) = Dφ(g x) ∘ \bar∂g` after a
   holomorphic map `φ`, and `TauCeti.conjWirtingerDeriv_comp_eq_comp_fderiv`, the chain rule
   `\bar∂(φ ∘ g) = \bar∂φ(g x) ∘ Dg(x)` before a holomorphic map `g`; in one variable
@@ -370,6 +373,18 @@ theorem conjWirtingerDeriv_comp_add_right (g : V → W) (a x : V) :
     conjWirtingerDeriv (fun y ↦ g (y + a)) x = conjWirtingerDeriv g (x + a) := by
   rw [conjWirtingerDeriv_eq_complexAntilinearPart, fderiv_comp_add_right,
     conjWirtingerDeriv_eq_complexAntilinearPart]
+
+/-- **The conjugate Wirtinger derivative of an affine antilinear map.** The affine map
+`z ↦ w + A (z - c)`, for a continuous complex-antilinear map `A`, has the conjugate Wirtinger
+derivative `A` everywhere. -/
+theorem conjWirtingerDeriv_const_add_comp_sub (A : V →L⋆[ℂ] W) (w : W) (c x : V) :
+    conjWirtingerDeriv (fun z ↦ w + A (z - c)) x = A := by
+  have h : HasFDerivAt (fun z ↦ w + A (z - c)) ((A : V →+ W).toRealLinearMap A.continuous) x :=
+    ((A : V →+ W).toRealLinearMap A.continuous).hasFDerivAt_const_add_comp_sub w c x
+  ext u
+  rw [conjWirtingerDeriv_apply_eq_complexAntilinearPartL, h.fderiv,
+    ContinuousLinearMap.complexAntilinearPartL_eq_self_iff.2 fun v ↦ by simp [map_smulₛₗ],
+    AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass]
 
 /-- The conjugate Wirtinger derivative commutes with multiplication by a complex constant. -/
 theorem conjWirtingerDeriv_const_smul {g : V → W} {x : V} (c : ℂ) :

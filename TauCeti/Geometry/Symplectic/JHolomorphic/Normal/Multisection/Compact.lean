@@ -34,6 +34,9 @@ the intersection of `u` with the zero section, and show that some curves lie on 
 * **Negative degree.** If `c₁(V)[M] < 0`, every nonconstant closed `J_N`-curve lies on the zero
   section (`TauCeti.FiniteBundleAtlas.snd_eq_zero_of_evalFundamentalClass_neg`). The normal line of
   an exceptional sphere has degree `-1`.
+* **Nonpositive degree.** If `c₁(V)[M] ≤ 0`, a closed `J_N`-curve which does not lie on the zero
+  section does not meet it
+  (`TauCeti.FiniteBundleAtlas.snd_ne_zero_of_evalFundamentalClass_nonpos`).
 * **Euler characteristic zero.** If `χ(M) = 0` and `X` has genus at most one, then by
   Riemann–Hurwitz `φ` is an unbranched covering
   (`TauCeti.RiemannSurface.FiniteHolomorphicMap.isCoveringMap_iff_genus_eq_one`). So if `φ*D` has no
@@ -55,6 +58,8 @@ presentation of `M` as `ℂ / L` or trivialization of `V` over `ℂ` is used.
 * `TauCeti.FiniteBundleAtlas.snd_eq_zero_of_degree_mul_lt_ncard`,
   `TauCeti.FiniteBundleAtlas.snd_eq_zero_of_evalFundamentalClass_neg`: curves with too many zeros,
   or over a line bundle of negative degree, lie on the zero section.
+* `TauCeti.FiniteBundleAtlas.snd_ne_zero_of_evalFundamentalClass_nonpos`: over a line bundle of
+  nonpositive degree, curves off the zero section do not meet it.
 * `TauCeti.FiniteBundleAtlas.snd_eq_zero_of_genus_le_one`,
   `TauCeti.FiniteBundleAtlas.snd_eq_zero_of_adjunction`: curves covering a nondegenerate torus lie
   on the zero section.
@@ -182,6 +187,36 @@ theorem snd_eq_zero_of_degree_mul_lt_ncard
   have := ncard_le_ncard (show S ⊆ {x | (u x).snd = 0} from hS)
     (A.finite_setOf_snd_eq_zero hD hDs h hZ hu hhol ⟨x, hx⟩)
   omega
+
+/-- **Closed curves over a line bundle of nonpositive degree do not cross the zero section.** Let
+`V` be a line bundle with `c₁(V)[M] ≤ 0` over a closed connected Riemann surface, and let `u` be a
+closed `J_N`-curve in the total space of `V`, as in
+`TauCeti.FiniteBundleAtlas.ncard_setOf_snd_eq_zero_le`. If `u` does not lie on the zero section, it
+does not meet the zero section. Neither `u` nor its projection to `M` is assumed nonconstant. -/
+theorem snd_ne_zero_of_evalFundamentalClass_nonpos
+    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
+    (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ)
+    (h : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
+    (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
+    {u : X → TotalSpace ℂ V} (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
+    (hhol : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+      haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+        (M := TotalSpace ℂ V)
+      IsPseudoholomorphic (ofComplexManifold ℂ X) h.smoothNormalModelStructure u)
+    (hdeg : ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
+        (complexEulerClass ℂ V (r := 0) (finrank_self ℂ))).down ≤ 0)
+    (hne : ∃ x, (u x).snd ≠ 0) (x : X) : (u x).snd ≠ 0 := by
+  intro hx
+  obtain ⟨x₀, hx₀⟩ := hne
+  -- a zero and a nonzero point make `u` nonconstant, so its projection is nonconstant
+  have hproj := A.exists_proj_ne h hu hhol ⟨x, x₀, fun he ↦ hx₀ (he ▸ hx)⟩
+  have hle := (A.ncard_setOf_snd_eq_zero_le hD hDs h hZ hu hhol hproj ⟨x₀, hx₀⟩).trans
+    (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) hdeg)
+  have h0 :=
+    (ncard_eq_zero (A.finite_setOf_snd_eq_zero hD hDs h hZ hu hhol ⟨x₀, hx₀⟩)).1 (by omega)
+  exact Set.eq_empty_iff_forall_notMem.1 h0 x hx
 
 /-- **Closed curves over a line bundle of negative degree lie on the zero section.** Let `V` be a
 line bundle with `c₁(V)[M] < 0` over a closed connected Riemann surface, with a smooth real
