@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Monad
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 import Mathlib.RingTheory.MvPolynomial.Symmetric.Eval
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Data.Multiset.Bind
 import TauCeti.Data.Multiset.Fintype
 
@@ -96,10 +97,10 @@ theorem exists_esymm_map_product_eq_aeval_esymm {R : Type*} [CommRing R]
   let g (x : Fin m × Fin m) : MvPolynomial (Fin m) R := aeval ![X x.1, X x.2] f
   have hsymm : (aeval g (esymm (Fin m × Fin m) R j)).IsSymmetric := fun e ↦ by
     have hg (x : Fin m × Fin m) : rename e (g x) = g (e.prodCongr e x) := by
+      have h := congrArg (aeval · f) (Matrix.comp_vec2 (rename (R := R) e) (X x.1) (X x.2))
+      simp only [Function.comp_def, rename_X] at h
       rw [rename_aeval]
-      congr 2
-      ext i : 1
-      fin_cases i <;> simp
+      exact h
     conv_rhs => rw [← rename_esymm _ R j (e.prodCongr e), aeval_rename, Function.comp_def]
     simp_rw [rename_aeval, hg]
   obtain ⟨q, hq⟩ := hsymm.exists_aeval_eq_aeval_esymm m (Fintype.card_fin m).le
@@ -110,9 +111,10 @@ theorem exists_esymm_map_product_eq_aeval_esymm {R : Type*} [CommRing R]
     Finset.univ_product_univ]
   congr 1
   refine Multiset.map_congr rfl fun x _ ↦ ?_
+  have h := congrArg (aeval · f) (Matrix.comp_vec2 (aeval (R := R) w) (X x.1) (X x.2))
+  simp only [Function.comp_def, aeval_X] at h
   rw [← AlgHom.comp_apply, comp_aeval]
-  refine congrArg (fun v ↦ aeval v f) (funext fun i ↦ ?_)
-  fin_cases i <;> simp
+  exact h.symm
 
 /-- **The elementary symmetric functions of the differences of the elements of a multiset.** The
 elementary symmetric functions of the multiset of the `m²` differences `a - b` of the elements of a
