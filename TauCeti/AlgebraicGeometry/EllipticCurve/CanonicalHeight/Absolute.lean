@@ -47,30 +47,87 @@ theorem canonicalHeight_eq_finrank_mul_absolute (P : W.toAffine.Point) :
     P.canonicalHeight = finrank ℚ K * P.absoluteCanonicalHeight := by
   rw [absoluteCanonicalHeight_def, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr finrank_pos.ne')]
 
+/-- Negation preserves absolute canonical height. -/
+@[simp]
+theorem absoluteCanonicalHeight_neg (P : W.toAffine.Point) :
+    (-P).absoluteCanonicalHeight = P.absoluteCanonicalHeight := by
+  simp only [absoluteCanonicalHeight_def, canonicalHeight_neg]
+
 variable [W.IsElliptic]
+
+/-- The absolute canonical height is nonnegative. -/
+theorem absoluteCanonicalHeight_nonneg (P : W.toAffine.Point) :
+    0 ≤ P.absoluteCanonicalHeight := by
+  rw [absoluteCanonicalHeight_def]
+  exact div_nonneg P.canonicalHeight_nonneg (by positivity)
+
+/-- The absolute canonical height vanishes exactly on torsion points. -/
+@[simp]
+theorem absoluteCanonicalHeight_eq_zero_iff_isOfFinAddOrder (P : W.toAffine.Point) :
+    P.absoluteCanonicalHeight = 0 ↔ IsOfFinAddOrder P := by
+  simp [absoluteCanonicalHeight_def, div_eq_zero_iff, finrank_pos.ne']
+
+/-- The absolute canonical height scales quadratically under integer multiples. -/
+@[simp]
+theorem absoluteCanonicalHeight_zsmul (n : ℤ) (P : W.toAffine.Point) :
+    (n • P).absoluteCanonicalHeight = (n : ℝ) ^ 2 * P.absoluteCanonicalHeight := by
+  rw [absoluteCanonicalHeight_def, canonicalHeight_zsmul, mul_div_assoc,
+    absoluteCanonicalHeight_def]
+/-- The absolute canonical height scales quadratically under natural multiples. -/
+@[simp]
+theorem absoluteCanonicalHeight_nsmul (n : ℕ) (P : W.toAffine.Point) :
+    (n • P).absoluteCanonicalHeight = (n : ℝ) ^ 2 * P.absoluteCanonicalHeight := by
+  rw [absoluteCanonicalHeight_def, canonicalHeight_nsmul, mul_div_assoc,
+    absoluteCanonicalHeight_def]
 
 /-- The doubling limit for the absolute height, with x-coordinate zero at infinity. -/
 theorem tendsto_absLogHeight₁_two_pow_nsmul_div_four_pow (P : W.toAffine.Point) :
     Tendsto (fun n : ℕ ↦ absLogHeight₁ ((2 ^ n) • P).xCoord / 4 ^ n) atTop
       (𝓝 P.absoluteCanonicalHeight) := by
-  have hx (Q : W.toAffine.Point) : Q.naiveHeight = Height.logHeight₁ Q.xCoord := by
-    cases Q with
-    | zero => simp [← zero_def]
-    | some x y h => simp [naiveHeight_eq_logHeight₁]
   rw [absoluteCanonicalHeight_def]
   exact (P.tendsto_naiveHeight_two_pow_nsmul_div_four_pow.div_const
     (finrank ℚ K : ℝ)).congr' (Eventually.of_forall fun n ↦ by
-      simp only [hx, absLogHeight₁_eq_div, div_right_comm (b := (4 : ℝ) ^ n)])
+      simp only [naiveHeight_eq_logHeight₁_xCoord, absLogHeight₁_eq_div,
+        div_right_comm (b := (4 : ℝ) ^ n)])
 
-/-- Extending the ground field preserves absolute canonical heights. -/
+/-- An algebra homomorphism between number fields preserves absolute canonical heights. -/
 @[simp]
-theorem absoluteCanonicalHeight_mapAlong (f : K →+* L) (P : W.toAffine.Point) :
-    (P.mapAlong f f.injective).absoluteCanonicalHeight = P.absoluteCanonicalHeight := by
+theorem absoluteCanonicalHeight_map {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Algebra R K] [Algebra S K] [IsScalarTower R S K]
+    [Algebra R L] [Algebra S L] [IsScalarTower R S L]
+    {C : WeierstrassCurve R} [(C.map (algebraMap R K)).IsElliptic]
+    [(C.map (algebraMap R L)).IsElliptic]
+    (σ : K →ₐ[S] L) (P : (C⁄K).toAffine.Point) :
+    (Point.map σ P).absoluteCanonicalHeight = P.absoluteCanonicalHeight := by
+  -- Base change is the map along the structure homomorphism.
+  let _ : (C⁄K).IsElliptic := ‹(C.map (algebraMap R K)).IsElliptic›
+  let _ : (C⁄L).IsElliptic := ‹(C.map (algebraMap R L)).IsElliptic›
   refine tendsto_nhds_unique
     (tendsto_absLogHeight₁_two_pow_nsmul_div_four_pow _) ?_
   refine P.tendsto_absLogHeight₁_two_pow_nsmul_div_four_pow.congr' (Eventually.of_forall fun n ↦ ?_)
   dsimp only
-  rw [← mapAlongHom_apply, ← map_nsmul, mapAlongHom_apply, xCoord_mapAlong, absLogHeight₁_map]
+  rw [← map_nsmul, xCoord_map]
+  exact congrArg (· / (4 : ℝ) ^ n) (absLogHeight₁_map σ.toRingHom _).symm
+
+/-- Base change preserves height for points on the original curve. The general map rule
+expects a point on `W⁄K`, which simplification does not identify with `W`. -/
+@[simp]
+theorem absoluteCanonicalHeight_map_ofId [Algebra K L] (P : W.toAffine.Point) :
+    (Point.map (W' := W) (Algebra.ofId K L) P).absoluteCanonicalHeight =
+      P.absoluteCanonicalHeight :=
+  absoluteCanonicalHeight_map (C := W) (Algebra.ofId K L) P
+
+/-- Extending the ground field preserves absolute canonical heights. Simplify before
+`mapAlong_eq_map` changes the point but leaves the ambient curve as `W.map f`. -/
+@[simp↓]
+theorem absoluteCanonicalHeight_mapAlong (f : K →+* L) (P : W.toAffine.Point) :
+    (P.mapAlong f f.injective).absoluteCanonicalHeight = P.absoluteCanonicalHeight := by
+  -- With this algebra structure the base change is definitionally the curve mapped by f.
+  let _ : Algebra K L := f.toAlgebra
+  have hmap : P.mapAlong f f.injective = Point.map (W' := W) (Algebra.ofId K L) P := by
+    simpa only [f.algebraMap_toAlgebra] using mapAlong_eq_map (K := L) P
+  rw [hmap]
+  exact absoluteCanonicalHeight_map_ofId (L := L) P
 
 end Point
 
