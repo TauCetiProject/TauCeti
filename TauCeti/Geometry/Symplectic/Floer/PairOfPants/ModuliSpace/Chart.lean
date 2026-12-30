@@ -70,8 +70,8 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 `Φ z : F → M` is a chart along `u : S → M` on the ball `B(0, r)` for the Floer data `(K, J)` if
 
 * `Φ z 0 = u z`, and `Φ` is smooth on `S × B(0, r)`, injective with invertible derivatives on every
-  fibre, and `Φ z` reaches every `x` with `(u z, x) ∈ D`, for a neighbourhood `D` of the diagonal
-  of `M` that does not depend on `z`;
+  fibre, and for every `ε > 0` the map `Φ z` reaches from `B(0, ε)` every `x` with `(u z, x) ∈ D`,
+  for a neighbourhood `D` of the diagonal of `M` that does not depend on `z`;
 * the derivative of `Φ z` at `0` is complex linear from `F` to `(T_{u z} M, J z)`;
 * in the chart, the structure `J` (`TauCeti.Floer.fiberChartStructure`) and the zeroth-order term of
   the Floer equation (`TauCeti.SmoothTwoForm.fiberChartZerothOrder`), rescaled to the orthonormal
@@ -94,9 +94,10 @@ structure IsFloerPairOfPantsChart (σ : SmoothTwoForm I M) (K : ℂ → M → �
     (fiberChartFrame I Φ z y).IsInvertible
   /-- The chart is injective on every fibre. -/
   injOn : ∀ z ∈ thricePuncturedSphereReal, InjOn (Φ z) (ball 0 r)
-  /-- The chart reaches all points in a neighbourhood of `u` which is uniform over `S`. -/
-  exists_isOpen : ∃ D : Set (M × M), IsOpen D ∧ (∀ x, (x, x) ∈ D) ∧
-    ∀ z ∈ thricePuncturedSphereReal, ∀ x, (u z, x) ∈ D → ∃ y ∈ ball 0 r, Φ z y = x
+  /-- Every ball around the origin of the fibre reaches all points in a neighbourhood of `u` which
+  is uniform over `S`. -/
+  exists_isOpen : ∀ ε > 0, ∃ D : Set (M × M), IsOpen D ∧ (∀ x, (x, x) ∈ D) ∧
+    ∀ z ∈ thricePuncturedSphereReal, ∀ x, (u z, x) ∈ D → ∃ y ∈ ball 0 ε, Φ z y = x
   /-- The frame of the chart along `u` carries `i` to `J`. -/
   apply_I_smul : ∀ z ∈ thricePuncturedSphereReal, ∀ v,
     J z (Φ z 0) (fiberChartFrame I Φ z 0 v) = fiberChartFrame I Φ z 0 (Complex.I • v)
@@ -117,8 +118,8 @@ theorem IsFloerPairOfPantsChart.congr {σ : SmoothTwoForm I M} {K : ℂ → M �
     (h : EqOn u u' thricePuncturedSphereReal) : IsFloerPairOfPantsChart σ K J u' Φ r where
   __ := hΦ
   apply_zero z hz := (hΦ.apply_zero z hz).trans (h hz)
-  exists_isOpen := by
-    obtain ⟨D, hD, hdiag, hDΦ⟩ := hΦ.exists_isOpen
+  exists_isOpen ε hε := by
+    obtain ⟨D, hD, hdiag, hDΦ⟩ := hΦ.exists_isOpen ε hε
     exact ⟨D, hD, hdiag, fun z hz x hx ↦ hDΦ z hz x (by rwa [h hz])⟩
 
 end Definition
@@ -227,11 +228,12 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-- The exponential chart along `u` in a smooth complex linear frame `χ`, in which the structure `J`
 and the zeroth-order term of the Floer equation have fibre derivatives of order at most two bounded
-on a ball uniformly over `S`, has uniform coefficients. Its frame along `u` is `χ`. -/
+on a ball uniformly over `S`, has uniform coefficients, if the frame is bounded below. Its frame
+along `u` is `χ`. -/
 private theorem exists_isFloerPairOfPantsChart_of_forall_norm_iteratedFDeriv_le
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I ((⊤ : ℕ∞) : WithTop ℕ∞) E (fun x : M ↦ TangentSpace I x)]
-    (hσ : σ.IsNondegenerate)
+    [CompactSpace M] (hσ : σ.IsNondegenerate)
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
       ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
         (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
@@ -242,6 +244,7 @@ private theorem exists_isFloerPairOfPantsChart_of_forall_norm_iteratedFDeriv_le
       (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, χ p.1 p.2⟩ : TangentBundle I M))
       (thricePuncturedSphereReal ×ˢ univ))
     (hχJ : IsComplexPairOfPantsFrame J u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))
+    {a : ℝ} (ha : 0 < a) (hχa : ∀ z ∈ thricePuncturedSphereReal, ∀ v, a * ‖v‖ ≤ ‖χ z v‖)
     (hb : let Φ := riemannianExpChart I u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))
       ∃ r > 0, ∃ D : Set (M × M), IsOpen D ∧ (∀ y, (y, y) ∈ D) ∧ ∃ C,
         ∀ z ∈ thricePuncturedSphereReal, InjOn (Φ z) (ball 0 r) ∧
@@ -268,7 +271,7 @@ private theorem exists_isFloerPairOfPantsChart_of_forall_norm_iteratedFDeriv_le
                     (fun w ↦ Φ w v) z)) v‖ ≤ C) :
     ∃ (Φ : ℝ × ℝ → F → M) (r : ℝ), IsFloerPairOfPantsChart σ K J u Φ r ∧
       ∀ z v, (⟨Φ z 0, fiberChartFrame I Φ z 0 v⟩ : TangentBundle I M) = ⟨u z, χ z v⟩ := by
-  obtain ⟨r, hr, D, hD, hdiag, C, h⟩ := hb
+  obtain ⟨r, hr, _, -, -, C, h⟩ := hb
   set Φ := riemannianExpChart I u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))
   have hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I (⊤ : ℕ∞) (uncurry Φ)
       (thricePuncturedSphereReal ×ˢ ball 0 r) := by
@@ -285,9 +288,14 @@ private theorem exists_isFloerPairOfPantsChart_of_forall_norm_iteratedFDeriv_le
     rw [fiberChartFrame_def]
     exact ((h z hz).2.2 y hy).2.1
   refine ⟨Φ, r, ⟨hr, fun z _ ↦ riemannianExpChart_zero z, hΦ, hi, fun z hz ↦ (h z hz).1,
-    ⟨D, hD, hdiag, fun z hz ↦ (h z hz).2.1⟩, fun z hz ↦ ?_,
+    fun ε hε ↦ ?_, fun z hz ↦ ?_,
     isUniformlyC1On_fiberChartStructure (C := C) hJ hΦ hi fun z hz y hy ↦ ?_,
     isUniformlyC1On_fiberChartZerothOrder (C := C) hσ hK hJ hΦ hi fun z hz y hy ↦ ?_⟩, h0⟩
+  · obtain ⟨D, hD, hdiag, hDε⟩ := isCompact_univ
+      |>.exists_isOpen_forall_exists_mem_ball_riemannianExp_frame (I := I) (M := M) F ha hε
+    exact ⟨D, hD, fun x ↦ hdiag x (mem_univ x), fun z hz x hx ↦
+      (hDε _ (mem_univ _) (χ z) (hχa z hz) x hx).imp fun y hy ↦
+        ⟨hy.1, (riemannianExpChart_def z y).trans hy.2⟩⟩
   · exact apply_eq_apply_I_smul_of_mk_eq (J := J z) (h0 z) (hχJ.apply_I_smul z hz)
   · have h' := ((h z hz).2.2 y hy).2.2
     simp only [funext (fiberChartStructure_def _ Φ z), fiberChartFrame_def]
@@ -383,9 +391,13 @@ theorem exists_isFloerPairOfPantsChart
     fun q w y h ↦ hKH q w y (hT.trans h)
   have hJe' : ∀ q s t x, T ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x :=
     fun q s t x h ↦ hJe q s t x (hT.trans h)
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := I) (n := ((⊤ : ℕ∞) : WithTop ℕ∞))
+  obtain ⟨a₀, ha₀, _, hχa⟩ := hχ.exists_pos_forall_norm_bounds
   obtain ⟨Φ, r, hΦ, h0⟩ :=
     exists_isFloerPairOfPantsChart_of_forall_norm_iteratedFDeriv_le hσ.isNondegenerate hK hJ hχs
-      hχJ hb
+      hχJ ha₀ (fun z hz v ↦ (hχa z hz v).1) hb
   refine ⟨Φ, r, hΦ, fun cov _ htor p _ hp hpt ↦ ?_⟩
   have h := hu.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_index
     hσ.isNondegenerate cov htor hK hKH' hH hHs hJ hJt hJe' hx hχ hχJ hΘ hχe hp hpt
