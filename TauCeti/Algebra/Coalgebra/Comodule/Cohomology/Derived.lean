@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
-public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
 public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
-public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.FixedResolution
+public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Functoriality
 public import TauCeti.CategoryTheory.Abelian.AcyclicResolution
 
 /-!
@@ -43,6 +42,8 @@ coalgebra, as required by the enough-injectives instance.
 ## Main definitions and results
 
 * `TauCeti.Comodule.Cohomology.rightDerivedFixedFunctorIso`: `Rⁿ(-)ᴴ (M) ≅ Hⁿ(H, M)`.
+* `TauCeti.Comodule.Cohomology.rightDerivedFixedFunctorNatIso`: the comparison is natural in
+  the coefficient comodule.
 * `TauCeti.Comodule.Cohomology.rightDerivedFixedFunctorIso_hom_comp_homologyMap`:
   characterization through an augmentation-preserving map to an injective resolution.
 * `toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom_comp_cohomologyZeroIso_hom` (in
@@ -124,6 +125,41 @@ noncomputable def rightDerivedFixedFunctorIso (n : ℕ) :
       (hochschildAcyclic_cobarResolution_X R H M) n ≪≫
     (HomologicalComplex.homologyFunctor _ _ n).mapIso
       (hochschildComplexIsoFixedCobarResolution.{u, v, max u v w} R H M).symm
+
+/-- The computation of the derived functors of invariants by Hochschild cohomology is
+natural in the coefficient comodule. -/
+noncomputable def rightDerivedFixedFunctorNatIso (n : ℕ) :
+    (ComoduleCat.fixedFunctor.{u, v, max u v w} R H).rightDerived n ≅
+      cohomologyFunctor.{u, v, max u v w} R H n := by
+  exact (ComoduleCat.fixedFunctor.{u, v, max u v w} R H).rightDerivedIsoOfResolution
+    (hochschildAcyclic.{u, v, max u v w} R H)
+    (fun X _ ↦ isZero_cohomology_succ_of_injective.{u, v, max u v w} R H X)
+    (hochschildAcyclic_X₃.{u, v, max u v w} R H)
+    (fun S hS h₁ _ ↦ shortExact_map_fixedFunctor.{u, v, max u v w} R H S hS (h₁ 0))
+    (cobarResolutionFunctor.{u, v, max u v w} R H)
+    (cobarResolutionAugmentation.{u, v, max u v w} R H)
+    (fun X k ↦ hochschildAcyclic_cobarResolution_X.{u, v, w} R H X k) n ≪≫
+      Functor.isoWhiskerRight (cochainComplexFunctorIsoFixedCobar.{u, v, max u v w} R H).symm
+        (HomologicalComplex.homologyFunctor _ _ n)
+
+/-- At each coefficient comodule the natural isomorphism is the comparison induced by
+its cobar resolution. -/
+@[simp]
+theorem rightDerivedFixedFunctorNatIso_app (n : ℕ) (X : ComoduleCat.{u, v, max u v w} R H) :
+    (rightDerivedFixedFunctorNatIso.{u, v, w} R H n).app X =
+      rightDerivedFixedFunctorIso.{u, v, w} R H X n := by
+  unfold rightDerivedFixedFunctorNatIso
+  rw [NatIso.trans_app]
+  erw [Functor.rightDerivedIsoOfResolution_app]
+  apply Iso.ext
+  simp only [rightDerivedFixedFunctorIso, Iso.trans_hom, Iso.app_hom,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Iso.symm_hom]
+  -- The whiskered inverse has the objectwise inverse comparison as its component.
+  erw [← Iso.app_inv, cochainComplexFunctorIsoFixedCobar_app]
+  congr 1
+  exact congrArg Iso.hom (by
+    congr 1
+    exact cobarResolutionAugmentation_app R H X)
 
 /-- The derived comparison is characterized by any augmentation-preserving map from the
 cobar resolution to an injective resolution. -/

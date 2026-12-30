@@ -232,6 +232,29 @@ noncomputable def rightDerivedInvariantsFunctorIso
       (ComoduleCat.fixedFunctor R H) (invariantsFunctorIso R H) n).app V ≪≫
     Comodule.Cohomology.rightDerivedFixedFunctorIso R H ((toComodule R H).obj V) n
 
+/-- The calculation of the right derived functors of invariants by rational cohomology
+is natural in point representations. -/
+noncomputable def rightDerivedInvariantsFunctorNatIso (n : ℕ) :
+    (invariantsFunctor.{u, v, max u v w} R H).rightDerived n ≅
+      cohomologyFunctor.{u, v, max u v w} R H n :=
+  Functor.rightDerivedPrecompIso (invariantsFunctor R H) (toComodule R H)
+      (ComoduleCat.fixedFunctor R H) (invariantsFunctorIso R H) n ≪≫
+    Functor.isoWhiskerLeft (toComodule R H)
+      (Comodule.Cohomology.rightDerivedFixedFunctorNatIso R H n)
+
+/-- The natural isomorphism at a point representation is its derived cohomology comparison. -/
+@[simp]
+theorem rightDerivedInvariantsFunctorNatIso_app
+    (V : PointRepresentationCat.{u, v, max u v w} R H) (n : ℕ) :
+    (rightDerivedInvariantsFunctorNatIso R H n).app V =
+      rightDerivedInvariantsFunctorIso R H V n := by
+  unfold rightDerivedInvariantsFunctorNatIso rightDerivedInvariantsFunctorIso
+  rw [NatIso.trans_app]
+  -- The whiskered comparison is evaluated on the comodule of the point representation.
+  change _ ≪≫ (Comodule.Cohomology.rightDerivedFixedFunctorNatIso R H n).app
+    ((toComodule R H).obj V) = _
+  rw [Comodule.Cohomology.rightDerivedFixedFunctorNatIso_app]
+
 /-- In every degree, the derived comparison is the comparison of the right derived functors of
 the two functors of invariants, followed by the comparison for the comodule of the
 representation. -/
