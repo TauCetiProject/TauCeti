@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.MulSection
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent
 
 /-!
@@ -56,50 +57,28 @@ namespace AlgebraicGeometry.Proj
 variable {A : Type u} {σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
   (𝒜 : ℕ → σ) [GradedRing 𝒜] {v : A} (hv : v ∈ 𝒜 1)
 
-/-- Multiplication by a degree-one element, on the sections over an open. -/
-private def hyperplaneMulLinear (U : (Proj 𝒜).Opens) :
-    Γ(twistingSheaf 𝒜 (-1), U) →ₗ[Γ(Proj 𝒜, U)] Γ(Proj 𝒜, U) :=
-  (sectionsLinearEquivTwistingSheafZero 𝒜 U).symm.toLinearMap ∘ₗ
-    twistingSheaf.mul 𝒜 U 1 (-1) (toTwistingSheaf 𝒜 Nat.cast_one U ⟨v, hv⟩)
-
-/-- Multiplication by a degree-one element commutes with restriction of sections. -/
-private theorem hyperplaneMulLinear_res {U W : (Proj 𝒜).Opens} (i : W ⟶ U)
-    (t : Γ(twistingSheaf 𝒜 (-1), U)) :
-    hyperplaneMulLinear 𝒜 hv W ((twistingSheaf 𝒜 (-1)).presheaf.map i.op t) =
-      (Proj 𝒜).presheaf.map i.op (hyperplaneMulLinear 𝒜 hv U t) := by
-  apply (sectionsLinearEquivTwistingSheafZero 𝒜 W).injective
-  simp only [hyperplaneMulLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply, sectionsLinearEquivTwistingSheafZero_res]
-  rw [← res_toTwistingSheaf (n := 1) Nat.cast_one i, ← twistingSheaf.res_mul]
-  -- The two sides differ only in the degree index `1 + -1`, which reduces to `0`.
-  rfl
-
 /-- **Multiplication by a degree-one element.** For `v ∈ 𝒜 1`, multiplication by the global
-section `v` of `𝒪(1)`, as a morphism `𝒪(-1) ⟶ 𝒪` of sheaves of modules on `Proj A`. -/
-def hyperplaneMul : twistingSheaf 𝒜 (-1) ⟶ 𝟙_ (Proj 𝒜).Modules where
-  val :=
-    { app := fun U ↦ by
-        -- Elaborating the morphism first fixes the module structures on both sides.
-        let φ := ModuleCat.ofHom (hyperplaneMulLinear 𝒜 hv U.unop)
-        exact φ
-      naturality := by
-        rintro ⟨U⟩ ⟨W⟩ ⟨i⟩
-        apply ModuleCat.hom_ext
-        apply LinearMap.ext
-        intro t
-        -- The unit module is the structure sheaf, so its map is the restriction of functions.
-        exact hyperplaneMulLinear_res 𝒜 hv i t }
-
-private theorem hyperplaneMul_app (U : (Proj 𝒜).Opens) (t : Γ(twistingSheaf 𝒜 (-1), U)) :
-    (hyperplaneMul 𝒜 hv).app U t = hyperplaneMulLinear 𝒜 hv U t :=
-  (rfl)
+section `v` of `𝒪(1)`, as a morphism `𝒪(-1) ⟶ 𝒪` of sheaves of modules on `Proj A`: the
+multiplication `twistingSheaf.mulSection` by `v`, followed by the identification of `𝒪(0)` with
+the structure sheaf. -/
+def hyperplaneMul : twistingSheaf 𝒜 (-1) ⟶ 𝟙_ (Proj 𝒜).Modules :=
+  twistingSheaf.mulSection (-1) (toTwistingSheaf 𝒜 Nat.cast_one ⊤ ⟨v, hv⟩) ≫
+    eqToHom (congrArg (twistingSheaf 𝒜) (neg_add_cancel 1)) ≫ (unitIsoTwistingSheafZero 𝒜).inv
 
 /-- In every localization, `hyperplaneMul` multiplies the value of a section of `𝒪(-1)` by `v`. -/
+@[simp]
 theorem val_hyperplaneMul_app_apply (U : (Proj 𝒜).Opens) (t : Γ(twistingSheaf 𝒜 (-1), U))
     (x : U) : (((hyperplaneMul 𝒜 hv).app U t).val x).val = Localization.mk v 1 * t.val x := by
-  rw [hyperplaneMul_app, hyperplaneMulLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    sectionsLinearEquivTwistingSheafZero_symm_apply_val, twistingSheaf.mul_apply,
-    toTwistingSheaf_apply_apply]
+  -- The last composite is formed in `SheafOfModules`, so `Scheme.Modules.Hom.comp_app` does not
+  -- split it; the sections map of the composite is that of its factors by definition.
+  change (((sectionsLinearEquivTwistingSheafZero 𝒜 U).symm
+    ((eqToHom (congrArg (twistingSheaf 𝒜) (neg_add_cancel (1 : ℤ)))).app U
+      ((twistingSheaf.mulSection (-1) (toTwistingSheaf 𝒜 Nat.cast_one ⊤ ⟨v, hv⟩)).app U t))).val
+        x).val = _
+  rw [sectionsLinearEquivTwistingSheafZero_symm_apply_val,
+    twistingSheaf.eqToHom_app_val (neg_add_cancel (1 : ℤ)),
+    twistingSheaf.mulSection_app, twistingSheaf.mul_apply]
+  exact mul_comm _ _
 
 /-- On the chart `D₊(f)` of a degree-one element `f`, multiplication by `v` sends the standard
 generator `f⁻¹` of `𝒪(-1)` to the function `v / f`. -/
@@ -107,14 +86,11 @@ theorem hyperplaneMul_app_chartGenerator {f : A} (hf : f ∈ 𝒜 1) :
     (hyperplaneMul 𝒜 hv).app (basicOpen 𝒜 f)
         (twistingSheaf.chartGenerator (-1) f hf _ le_rfl) =
       awayToSection 𝒜 f (Away.mk 𝒜 hf 1 v (by simpa using hv)) := by
-  apply (sectionsLinearEquivTwistingSheafZero 𝒜 _).injective
-  simp only [hyperplaneMul_app, hyperplaneMulLinear, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-  refine twistingSheaf.ext fun x ↦ ?_
-  rw [twistingSheaf.mul_apply, sectionsLinearEquivTwistingSheafZero_apply_apply,
-    val_awayToSection_mk_apply]
+  refine Subtype.ext <| funext fun (x : basicOpen 𝒜 f) ↦ HomogeneousLocalization.val_injective _ ?_
+  rw [val_hyperplaneMul_app_apply, val_awayToSection_mk_apply, twistingSheaf.chartGenerator_apply,
+    Localization.mk_mul]
   -- Both sides are the fraction `v / f`, up to the factors `f ^ 0 = 1` and `1`.
-  norm_num [twistingSheaf.chartGenerator_apply, toTwistingSheaf_apply_apply, Localization.mk_mul]
+  norm_num
 
 /-- **The hyperplane section of a degree-one element.** For `v ∈ 𝒜 1`, the ideal sheaf of the
 closed subscheme `V₊(v)` of `Proj A`: the image of multiplication by `v` from `𝒪(-1)` to the
@@ -138,8 +114,9 @@ theorem hyperplaneIdeal_ideal_basicOpen {f : A} (hf : f ∈ 𝒜 1) :
   let e := twistingSheaf.chartSectionsLinearEquiv (-1) f hf (basicOpen 𝒜 f) le_rfl
   have he (a : Γ(Proj 𝒜, basicOpen 𝒜 f)) : (hyperplaneMul 𝒜 hv).app _ (e a) =
       a * awayToSection 𝒜 f (Away.mk 𝒜 hf 1 v (by simpa using hv)) := by
-    rw [twistingSheaf.chartSectionsLinearEquiv_apply, hyperplaneMul_app, map_smul,
-      ← hyperplaneMul_app, hyperplaneMul_app_chartGenerator, smul_eq_mul]
+    rw [twistingSheaf.chartSectionsLinearEquiv_apply, Scheme.Modules.Hom.app_smul,
+      hyperplaneMul_app_chartGenerator]
+    rfl
   constructor
   · rintro ⟨s, rfl⟩
     obtain ⟨a, rfl⟩ := e.surjective s
