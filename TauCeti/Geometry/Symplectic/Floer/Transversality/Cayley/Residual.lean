@@ -153,10 +153,11 @@ theorem mem_residual_setOf_forall_surjective_floerSobolevOperator
     (fun _ hr _ ↦ hr.2) (fun _ hr _ ↦ hr.1) fun _ _ _ ↦ by exact_mod_cast le_top)
     fun b hb hbV C u hu hns hKu ↦ ?_
   have hJ'2 := hJ' b hbV
-  obtain ⟨x, hx⟩ := hu.exists_eq_loopInterpolation_add_continuousValue h23 h3t hH3 hHper hJ'2
-    (hJ'per b hbV) (fun t y ↦ (hJ'c b hbV t y).tames) hL hx₀ hnd₀ hx₁ hnd₁
-  rw [← hw] at hx
   obtain ⟨r, hr⟩ := hu.exists_closedBall
+  obtain ⟨x, hx⟩ := hr.exists_eq_loopInterpolation_add_continuousValue h23 h3t hH3 hHper hJ'2
+    (hJ'per b hbV) (isCompact_closedBall 0 r) (fun t y _ ↦ (hJ'c b hbV t y).tames) hL hx₀ hnd₀
+    hx₁ hnd₁
+  rw [← hw] at hx
   have hM := hr.memLp_floerJetCoeff (hH3.of_le (by norm_num)) hHper hJ'2 (hJ'per b hbV)
     (isCompact_closedBall 0 r) fun t y _ ↦ (hJ'c b hbV t y).tames
   have hD := hu.isFredholm_floerSobolevOperator hω hH3 hHper hJ'2 (hJ'per b hbV) (hJ'c b hbV) hL hx₀

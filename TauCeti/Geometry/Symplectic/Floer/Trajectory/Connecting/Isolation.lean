@@ -55,10 +55,12 @@ and a kernel of any finite dimension, not only the line spanned by `∂_s u`, th
 uniformly close to `u` are close to `u` in `W^{1,q}`
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_forall_exists_ae_eq_jet_and_norm_le`).
 
-By the same exponential decay, for `2 < p < ∞` every connecting trajectory differs by an element of
-`W^{1,p}` from the interpolation `TauCeti.loopInterpolation` between its ends
-(`exists_eq_loopInterpolation_add_continuousValue`, in the namespace
-`TauCeti.SymplecticForm.IsConnectingTrajectory`), a map which does not depend on the trajectory.
+By the same exponential decay, for `1 ≤ p < ∞` every connecting trajectory differs by an element of
+`W^{1,p}` from the interpolation `TauCeti.loopInterpolation` between its ends, a map which does not
+depend on the trajectory
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_ae_eq_jet_sub_loopInterpolation`). For
+`2 < p` this is an equality of continuous maps (`exists_eq_loopInterpolation_add_continuousValue`,
+in the same namespace).
 
 ## References
 
@@ -210,24 +212,24 @@ theorem exists_ae_eq_jet_sub {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞)
     ((memLp_exp_neg_mul_abs hκ p hp).const_mul B) hB
   exact ⟨⟨_, hmem⟩, hj.coeFn_toLp⟩
 
-/-- **Connecting trajectories are `W^{1,p}` perturbations of one reference map.** Let `2 < p < ∞`. A
-connecting trajectory between nondegenerate one-periodic orbits `x₀` and `x₁` is the sum of the
-interpolation `TauCeti.loopInterpolation x₀ x₁` and the continuous representative of an element of
-`W^{1,p}`, since it converges exponentially to its ends. -/
-theorem exists_eq_loopInterpolation_add_continuousValue {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p)
-    (hpt : p ≠ ∞) (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hH : ContDiff ℝ 3 (uncurry H))
+/-- **Connecting trajectories are `W^{1,p}` perturbations of one reference map.** Let `1 ≤ p < ∞`.
+If `u` is a connecting trajectory in the compact set `K` between nondegenerate one-periodic orbits
+`x₀` and `x₁`, then its difference from the interpolation `TauCeti.loopInterpolation x₀ x₁`
+represents an element of `W^{1,p}`, since `u` converges exponentially to its ends. -/
+theorem exists_ae_eq_jet_sub_loopInterpolation {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞)
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hH : ContDiff ℝ 3 (uncurry H))
     (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hJt : ∀ t x, ω.Tames (J t x))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
     (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0)) :
-    ∃ x : W1p V p, ∀ z, u z = loopInterpolation x₀ x₁ z + continuousValue p x z := by
-  obtain ⟨r, hr⟩ := h.exists_closedBall
-  obtain ⟨κ, hκ, B, R, hdu⟩ := hr.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp hH hHper hJ hJper
-    (isCompact_closedBall 0 r) (fun t x _ ↦ hJt t x) hL hx₀ hnd₀ hx₁ hnd₁
+    ∃ x : W1p V p, ((x : Lp (V × V × V) p stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure]
+      jet (u - loopInterpolation x₀ x₁) := by
+  obtain ⟨κ, hκ, B, R, hdu⟩ := h.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp hH hHper hJ hJper
+    hK hJt hL hx₀ hnd₀ hx₁ hnd₁
   have hw2 : ContDiff ℝ 2 (loopInterpolation x₀ x₁) :=
     (contDiff_loopInterpolation_of_hasDerivAt (n := 1) (ω.contDiff_hamiltonianVectorField_uncurry
       (hH.of_le (by norm_num))) hx₀ hx₁).of_le (by norm_num)
@@ -253,9 +255,32 @@ theorem exists_eq_loopInterpolation_add_continuousValue {p : ℝ≥0∞} [Fact (
   rw [min_self] at hB'
   obtain ⟨hj, hmem, -⟩ := exists_mem_W1p_norm_le hpt ((h.contDiff_nat 2).sub hw2) hper
     ((memLp_exp_neg_mul_abs hκ p (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').const_mul B') hB'
-  refine ⟨⟨_, hmem⟩, fun z ↦ ?_⟩
-  rw [coe_continuousValue_eq_of_ae_eq_jet hp hpt ((h.contDiff_nat 2).sub hw2).continuous hper
-    ⟨_, hmem⟩ hj.coeFn_toLp]
+  exact ⟨⟨_, hmem⟩, hj.coeFn_toLp⟩
+
+/-- **Connecting trajectories as continuous perturbations of one reference map.** Let `2 < p < ∞`. A
+connecting trajectory in the compact set `K` between nondegenerate one-periodic orbits `x₀` and `x₁`
+is the sum of the interpolation `TauCeti.loopInterpolation x₀ x₁` and the continuous representative
+of an element of `W^{1,p}`. -/
+theorem exists_eq_loopInterpolation_add_continuousValue {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p)
+    (hpt : p ≠ ∞) (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hH : ContDiff ℝ 3 (uncurry H))
+    (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0)) :
+    ∃ x : W1p V p, ∀ z, u z = loopInterpolation x₀ x₁ z + continuousValue p x z := by
+  obtain ⟨x, hx⟩ := h.exists_ae_eq_jet_sub_loopInterpolation hpt hH hHper hJ hJper hK hJt hL hx₀
+    hnd₀ hx₁ hnd₁
+  have hw : Continuous (loopInterpolation x₀ x₁) :=
+    (contDiff_loopInterpolation_of_hasDerivAt (n := 1) (ω.contDiff_hamiltonianVectorField_uncurry
+      (hH.of_le (by norm_num))) hx₀ hx₁).continuous
+  refine ⟨x, fun z ↦ ?_⟩
+  rw [coe_continuousValue_eq_of_ae_eq_jet hp hpt ((h.contDiff_nat 1).continuous.sub hw)
+    (fun s t ↦ congrArg₂ (· - ·) (h.periodic s t)
+      (periodic_loopInterpolation h.left_periodic h.right_periodic s t)) x hx]
   simp
 
 /-- **Uniformly close trajectories are close in `W^{1,q}`.** Let `u` be a connecting trajectory in
