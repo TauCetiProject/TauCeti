@@ -7,9 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint
 
-import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.PosDef
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Neat levels
@@ -27,12 +27,11 @@ frame with `(x⁻¹ y x)⁻¹` a frame for `1` and `x⁻¹ y x ≡ 1` modulo `I�
 every ideal of norm `> (2n)^[E:ℚ]` is neat, and for all but finitely many finite places `w` of `E`
 every nonzero `𝔑 ⊆ w` is neat. Neatness passes to smaller nonzero ideals.
 An integral automorphism of a signed frame has finite order by reduction at a neat prime level.
-Torsion-freeness of the rational level subgroups therefore implies frame neatness.
+Torsion-freeness of the rational level subgroups at signed frames therefore implies frame neatness.
 
 ## Main definitions
 
 * `TauCeti.IsNeatLevel Φ φ₀ n 𝔑`: the ideal `𝔑` is a neat level.
-* `TauCeti.adelicFrameChange x`: the rational matrix homomorphism in the adelic frame `x`.
 
 ## Main results
 
@@ -41,7 +40,8 @@ Torsion-freeness of the rational level subgroups therefore implies frame neatnes
 * `TauCeti.eventually_isNeatLevel`: all but finitely many places contain only neat nonzero levels.
 * `TauCeti.IsSignedFrame.isOfFinOrder_of_mem_similitudePrincipalLevel_top`: integral automorphisms
   of a signed frame have finite order.
-* `TauCeti.isNeatLevel_of_isMulTorsionFree`: frame neatness from torsion-free rational levels.
+* `TauCeti.isNeatLevel_of_isMulTorsionFree`: frame neatness from torsion-free rational level
+  subgroups at signed frames.
 
 ## References
 
@@ -61,22 +61,6 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix NumberField Number
 open scoped NumberField.AdeleRing ComplexOrder
 
 namespace TauCeti
-
-section
-
-variable {E : Type*} [Field E] [NumberField E] {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The homomorphism expressing a rational matrix in the adelic frame `x`. -/
-def adelicFrameChange (x : GL n 𝔸ᶠ[E]) : GL n E →* GL n 𝔸ᶠ[E] :=
-  (MulAut.conj x⁻¹).toMonoidHom.comp (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]))
-
-/-- Expressing a rational matrix in the adelic frame `x` conjugates its image by `x⁻¹`. -/
-theorem adelicFrameChange_apply (x : GL n 𝔸ᶠ[E]) (y : GL n E) :
-    adelicFrameChange x y = x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y * x := by
-  simp only [adelicFrameChange, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
-    inv_inv]
-
-end
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ₀ : Φ}
   {n : Type*} [Fintype n] [DecidableEq n]
@@ -145,18 +129,12 @@ theorem IsSignedFrame.isOfFinOrder_of_mem_similitudePrincipalLevel_top
   have hNeat := hv v.asIdeal v.ne_bot le_rfl
   rw [← adelicFrameChange_apply] at hlevel
   obtain ⟨hGU, hprincipal⟩ := mem_similitudePrincipalLevel_iff.mp hlevel
-  rw [principalLevel_top] at hprincipal
-  obtain ⟨z, hz⟩ := MonoidHom.mem_range.mp hprincipal
-  have := Ideal.finiteQuotientOfFreeOfNeBot v.asIdeal v.ne_bot
-  have := finite_quotient_completedIdeal E v.ne_bot
-  let reduce := GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk (completedIdeal E v.asIdeal))
-  obtain ⟨m, hm, hreduce⟩ := isOfFinOrder_iff_pow_eq_one.mp (isOfFinOrder_of_finite (reduce z))
+  obtain ⟨m, hm, -, hmem⟩ := Subgroup.exists_pow_mem_of_relIndex_ne_zero
+    (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (isOpen_principalLevel E n v.ne_bot)
+      (isCompact_principalLevel E n ⊤)) hprincipal
   have hlevelPow : adelicFrameChange x (y ^ m) ∈ similitudePrincipalLevel E n v.asIdeal := by
     rw [map_pow]
-    refine mem_similitudePrincipalLevel_iff.mpr ⟨pow_mem hGU m, ?_⟩
-    rw [← hz, ← map_pow, principalLevel_eq_map_ker]
-    have hker : z ^ m ∈ reduce.ker := MonoidHom.mem_ker.mpr ((map_pow reduce z m).trans hreduce)
-    exact Subgroup.mem_map_of_mem _ hker
+    exact mem_similitudePrincipalLevel_iff.mpr ⟨pow_mem hGU m, hmem.1⟩
   have hfixPow :
       (ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) y)) ^ m • J = J :=
     MulAction.mem_stabilizer_iff.mp (pow_mem (MulAction.mem_stabilizer_iff.mpr hfix) m)
@@ -164,16 +142,16 @@ theorem IsSignedFrame.isOfFinOrder_of_mem_similitudePrincipalLevel_top
   · rwa [← adelicFrameChange_apply]
   · simpa only [map_pow] using hfixPow
 
-/-- A nonzero ideal defines a neat level for signed frames if its rational level subgroups are
-all torsion-free. -/
+/-- A nonzero ideal defines a neat level for signed frames if its rational level subgroups at
+signed frames are torsion-free. -/
 theorem isNeatLevel_of_isMulTorsionFree {𝔑 : Ideal (𝓞 E)} (h𝔑 : 𝔑 ≠ ⊥)
-    (htorsion : ∀ x : GL n 𝔸ᶠ[E],
+    (htorsion : ∀ ⦃x : GL n 𝔸ᶠ[E]⦄ ⦃J : Matrix n n ℂ⦄, IsSignedFrame Φ φ₀ x J →
       IsMulTorsionFree ((similitudePrincipalLevel E n 𝔑).comap (adelicFrameChange x))) :
     IsNeatLevel Φ φ₀ n 𝔑 := by
   refine isNeatLevel_iff.mpr ⟨h𝔑, fun x J y hx hlevel hfix ↦ ?_⟩
   have hy := hx.isOfFinOrder_of_mem_similitudePrincipalLevel_top
     (similitudePrincipalLevel_mono E n le_top hlevel) hfix
-  have := htorsion x
+  have := htorsion hx
   let yInLevel : (similitudePrincipalLevel E n 𝔑).comap (adelicFrameChange x) :=
     ⟨y, by rwa [Subgroup.mem_comap, adelicFrameChange_apply]⟩
   have hyInLevel : IsOfFinOrder yInLevel :=
