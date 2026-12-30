@@ -68,17 +68,20 @@ theorem smoothDualObjMap_twist_comp_smoothDualTwistIso_hom {V W : SmoothRep.{max
     smoothDualObjMap ((twist χ hχ).map f) ≫ (smoothDualTwistIso.{w} hχ V).hom =
       (smoothDualTwistIso.{w} hχ W).hom ≫ (twist χ⁻¹ hχ.inv).map (smoothDualObjMap f) :=
   hom_ext_apply fun l ↦ Subtype.ext <| LinearMap.ext fun v ↦ by
-    have h₁ := smoothDualTwistIso_hom_hom_hom_apply_val.{w} hχ V
-      ((smoothDualObjMap ((twist χ hχ).map f)).hom.hom l)
-    have h₂ := smoothDualTwistIso_hom_hom_hom_apply_val.{w} hχ W l
-    have h₃ := twist_map_hom_hom_apply χ⁻¹ hχ.inv (smoothDualObjMap f)
-      ((smoothDualTwistIso.{w} hχ W).hom.hom.hom l)
+    let f' := (twist χ hχ).map f
+    let l' := (smoothDualTwistIso.{w} hχ W).hom.hom.hom l
     -- A twist does not change linear maps, so both sides are the linear form `l ∘ f`.
-    exact ((LinearMap.congr_fun h₁ v).trans
-      ((smoothDualObjMap_hom_hom_apply_val_apply ((twist χ hχ).map f) l v).trans
-        (congrArg l.val (twist_map_hom_hom_apply χ hχ f v)))).trans <|
-          ((LinearMap.congr_fun (congrArg Subtype.val h₃) v).trans
-            ((smoothDualObjMap_hom_hom_apply_val_apply f _ v).trans
-              (LinearMap.congr_fun h₂ (f.hom.hom v)))).symm
+    calc
+      _ = ((smoothDualObjMap.{w} f').hom.hom l).val v :=
+        LinearMap.congr_fun (smoothDualTwistIso_hom_hom_hom_apply_val.{w} hχ V
+          ((smoothDualObjMap.{w} f').hom.hom l)) v
+      _ = l.val (f'.hom.hom v) := smoothDualObjMap_hom_hom_apply_val_apply.{w} f' l v
+      _ = l.val (f.hom.hom v) := congrArg l.val (twist_map_hom_hom_apply χ hχ f v)
+      _ = l'.val (f.hom.hom v) :=
+        (LinearMap.congr_fun (smoothDualTwistIso_hom_hom_hom_apply_val.{w} hχ W l) _).symm
+      _ = ((smoothDualObjMap.{w} f).hom.hom l').val v :=
+        (smoothDualObjMap_hom_hom_apply_val_apply.{w} f l' v).symm
+      _ = _ := LinearMap.congr_fun (congrArg Subtype.val
+        (twist_map_hom_hom_apply χ⁻¹ hχ.inv (smoothDualObjMap.{w} f) l').symm) v
 
 end TauCeti.SmoothRep

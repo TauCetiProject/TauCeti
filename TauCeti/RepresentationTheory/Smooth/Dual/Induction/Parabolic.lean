@@ -95,14 +95,18 @@ private theorem twistSmoothDualIso_hom_apply_val (W : SmoothRep.{max u v w} A M)
     (l : ((twist (relativeModulus A hU₀ hA hP) (isSmoothCharacter_relativeModulus hU₀ hA hP)).obj
         (smoothDualObj.{max v w} ((twist δ hδ).obj ((resFunctor A φ).obj W)))).obj) :
     ((twistSmoothDualIso.{w} hU₀ hA hP hφ hδ hδ' h W).hom.hom.hom l).val = l.val := by
-  have h₁ := twist_map_hom_hom_apply (relativeModulus A hU₀ hA hP)
-    (isSmoothCharacter_relativeModulus hU₀ hA hP)
-    (smoothDualTwistIso.{max v w} hδ ((resFunctor A φ).obj W)).hom l
-  have h₂ := smoothDualTwistIso_hom_hom_hom_apply_val.{max v w} hδ ((resFunctor A φ).obj W) l
-  -- The remaining factors do not change linear forms either, and two of them are identities.
-  exact ((congrArg Subtype.val (twist_map_hom_hom_apply δ' hδ' (smoothDualResIso.{max v w} hφ W).hom
-    _)).trans (smoothDualResIso_hom_hom_hom_apply_val.{max v w} hφ W _)).trans
-      ((congrArg Subtype.val h₁).trans h₂)
+  let X := (resFunctor A φ).obj W
+  let l' := (smoothDualTwistIso.{max v w} hδ X).hom.hom.hom l
+  -- The first and the last factor do not change linear forms, and the middle one is the identity.
+  have h₁ : l'.val = l.val := smoothDualTwistIso_hom_hom_hom_apply_val.{max v w} hδ X l
+  have h₂ := smoothDualResIso_hom_hom_hom_apply_val.{max v w} hφ W l'
+  -- The twists of the two factors are the same linear maps.
+  have h₃ := twist_map_hom_hom_apply (relativeModulus A hU₀ hA hP)
+    (isSmoothCharacter_relativeModulus hU₀ hA hP) (smoothDualTwistIso.{max v w} hδ X).hom l
+  let r := (smoothDualResIso.{max v w} hφ W).hom
+  have h₄ := twist_map_hom_hom_apply δ' hδ' r l'
+  exact (congrArg (fun x ↦ (((twist δ' hδ').map r).hom.hom x).val) h₃).trans <|
+    (congrArg Subtype.val h₄).trans (h₂.trans h₁)
 
 private theorem twistSmoothDualIso_inv_apply_val (W : SmoothRep.{max u v w} A M)
     (l : ((twist δ' hδ').obj ((resFunctor A φ).obj (smoothDualObj.{max v w} W))).obj) :
@@ -205,11 +209,10 @@ functors. -/
 noncomputable def twistedParabolicIndCompSmoothDualIso :
     twistedParabolicInd.{u, v, v', max u w} A P φ hδ ⋙ smoothDualFunctor.{max v w} A G ≅
       smoothDualFunctor.{max v w} A M ⋙ (twistedParabolicInd.{u, v, v', max u w} A P φ hδ').op :=
-  NatIso.ofComponents
-    (fun W ↦ (smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ hδ hδ' h W).symm.op) fun t ↦
-      Quiver.Hom.unop_inj <| (Iso.inv_comp_eq _).2 <| ((Iso.eq_comp_inv _).2
-        (smoothDualObjMap_twistedParabolicInd_comp_smoothDualTwistedParabolicIndIso_hom.{w} hU₀ hA
-          hP hφ hδ hδ' h t)).trans (Category.assoc _ _ _)
+  compSmoothDualFunctorIso.{max v w}
+    (smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ hδ hδ' h)
+    (smoothDualObjMap_twistedParabolicInd_comp_smoothDualTwistedParabolicIndIso_hom.{w} hU₀ hA hP
+      hφ hδ hδ' h)
 
 /-- The components of `twistedParabolicIndCompSmoothDualIso` are the inverses of
 `smoothDualTwistedParabolicIndIso`. -/
@@ -217,7 +220,7 @@ noncomputable def twistedParabolicIndCompSmoothDualIso :
 theorem twistedParabolicIndCompSmoothDualIso_hom_app (W : SmoothRep.{max u v w} A M) :
     (twistedParabolicIndCompSmoothDualIso.{w} hU₀ hA hP hφ hδ hδ' h).hom.app W =
       (smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ hδ hδ' h W).inv.op :=
-  (rfl)
+  compSmoothDualFunctorIso_hom_app.{max v w} _ _ W
 
 /-- The components of the inverse of `twistedParabolicIndCompSmoothDualIso` are given by
 `smoothDualTwistedParabolicIndIso`. -/
@@ -225,7 +228,7 @@ theorem twistedParabolicIndCompSmoothDualIso_hom_app (W : SmoothRep.{max u v w} 
 theorem twistedParabolicIndCompSmoothDualIso_inv_app (W : SmoothRep.{max u v w} A M) :
     (twistedParabolicIndCompSmoothDualIso.{w} hU₀ hA hP hφ hδ hδ' h).inv.app W =
       (smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ hδ hδ' h W).hom.op :=
-  (rfl)
+  compSmoothDualFunctorIso_inv_app.{max v w} _ _ W
 
 end Twisted
 
@@ -326,7 +329,7 @@ theorem normalizedParabolicIndCompSmoothDualIso_hom_app (W : SmoothRep.{max u v 
     (normalizedParabolicIndCompSmoothDualIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr).hom.app
         W =
       (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr W).inv.op :=
-  (rfl)
+  twistedParabolicIndCompSmoothDualIso_hom_app.{w} hU₀ hA hP hφ.isQuotientMap _ _ _ W
 
 /-- The components of the inverse of `normalizedParabolicIndCompSmoothDualIso` are given by
 `smoothDualNormalizedParabolicIndIso`. -/
@@ -335,7 +338,7 @@ theorem normalizedParabolicIndCompSmoothDualIso_inv_app (W : SmoothRep.{max u v 
     (normalizedParabolicIndCompSmoothDualIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr).inv.app
         W =
       (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr W).hom.op :=
-  (rfl)
+  twistedParabolicIndCompSmoothDualIso_inv_app.{w} hU₀ hA hP hφ.isQuotientMap _ _ _ W
 
 end Normalized
 

@@ -113,22 +113,20 @@ noncomputable def cIndCompSmoothDualIso :
     cIndFunctor.{u, v, max u w} A H ⋙ smoothDualFunctor.{max v w} A G ≅
       smoothDualFunctor.{max v w} A H ⋙ (twist (relativeModulus A hU₀ hA hH)
         (isSmoothCharacter_relativeModulus hU₀ hA hH) ⋙ indFunctor.{u, v, max u w} A H).op :=
-  NatIso.ofComponents (fun V ↦ (smoothDualCIndIso.{w} hU₀ hA hH V).symm.op) fun t ↦
-    Quiver.Hom.unop_inj <| (Iso.inv_comp_eq _).2 <| ((Iso.eq_comp_inv _).2
-      (smoothDualObjMap_cIndFunctor_comp_smoothDualCIndIso_hom.{w} hU₀ hA hH t)).trans
-        (Category.assoc _ _ _)
+  compSmoothDualFunctorIso.{max v w} (smoothDualCIndIso.{w} hU₀ hA hH)
+    (smoothDualObjMap_cIndFunctor_comp_smoothDualCIndIso_hom.{w} hU₀ hA hH)
 
 /-- The components of `cIndCompSmoothDualIso` are the inverses of `smoothDualCIndIso`. -/
 @[simp]
 theorem cIndCompSmoothDualIso_hom_app (V : SmoothRep.{max u v w} A H) :
     (cIndCompSmoothDualIso.{w} hU₀ hA hH).hom.app V = (smoothDualCIndIso.{w} hU₀ hA hH V).inv.op :=
-  (rfl)
+  compSmoothDualFunctorIso_hom_app.{max v w} _ _ V
 
 /-- The components of the inverse of `cIndCompSmoothDualIso` are given by `smoothDualCIndIso`. -/
 @[simp]
 theorem cIndCompSmoothDualIso_inv_app (V : SmoothRep.{max u v w} A H) :
     (cIndCompSmoothDualIso.{w} hU₀ hA hH).inv.app V = (smoothDualCIndIso.{w} hU₀ hA hH V).hom.op :=
-  (rfl)
+  compSmoothDualFunctorIso_inv_app.{max v w} _ _ V
 
 variable [CompactSpace (G ⧸ H)]
 
@@ -241,21 +239,19 @@ noncomputable def indCompSmoothDualIso :
     indFunctor.{u, v, max u w} A H ⋙ smoothDualFunctor.{max v w} A G ≅
       smoothDualFunctor.{max v w} A H ⋙ (twist (relativeModulus A hU₀ hA hH)
         (isSmoothCharacter_relativeModulus hU₀ hA hH) ⋙ indFunctor.{u, v, max u w} A H).op :=
-  NatIso.ofComponents (fun V ↦ (smoothDualIndIso.{w} hU₀ hA hH V).symm.op) fun t ↦
-    Quiver.Hom.unop_inj <| (Iso.inv_comp_eq _).2 <| ((Iso.eq_comp_inv _).2
-      (smoothDualObjMap_indFunctor_comp_smoothDualIndIso_hom.{w} hU₀ hA hH t)).trans
-        (Category.assoc _ _ _)
+  compSmoothDualFunctorIso.{max v w} (smoothDualIndIso.{w} hU₀ hA hH)
+    (smoothDualObjMap_indFunctor_comp_smoothDualIndIso_hom.{w} hU₀ hA hH)
 
 /-- The components of `indCompSmoothDualIso` are the inverses of `smoothDualIndIso`. -/
 @[simp]
 theorem indCompSmoothDualIso_hom_app (V : SmoothRep.{max u v w} A H) :
     (indCompSmoothDualIso.{w} hU₀ hA hH).hom.app V = (smoothDualIndIso.{w} hU₀ hA hH V).inv.op :=
-  (rfl)
+  compSmoothDualFunctorIso_hom_app.{max v w} _ _ V
 
 /-- The components of the inverse of `indCompSmoothDualIso` are given by `smoothDualIndIso`. -/
 @[simp]
 theorem indCompSmoothDualIso_inv_app (V : SmoothRep.{max u v w} A H) :
     (indCompSmoothDualIso.{w} hU₀ hA hH).inv.app V = (smoothDualIndIso.{w} hU₀ hA hH V).hom.op :=
-  (rfl)
+  compSmoothDualFunctorIso_inv_app.{max v w} _ _ V
 
 end TauCeti.SmoothRep

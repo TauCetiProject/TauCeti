@@ -75,13 +75,16 @@ theorem smoothDualObjMap_resFunctor_comp_smoothDualResIso_hom {V W : SmoothRep.{
     smoothDualObjMap ((resFunctor A φ).map f) ≫ (smoothDualResIso.{w} hφ V).hom =
       (smoothDualResIso.{w} hφ W).hom ≫ (resFunctor A φ).map (smoothDualObjMap f) :=
   hom_ext_apply fun l ↦ Subtype.ext <| LinearMap.ext fun v ↦ by
-    have h₁ := smoothDualResIso_hom_hom_hom_apply_val.{w} hφ V
-      ((smoothDualObjMap ((resFunctor A φ).map f)).hom.hom l)
-    have h₂ := smoothDualResIso_hom_hom_hom_apply_val.{w} hφ W l
+    let f' := (resFunctor A φ).map f
+    let l' := (smoothDualResIso.{w} hφ W).hom.hom.hom l
     -- Restriction does not change linear maps, so both sides are the linear form `l ∘ f`.
-    exact ((LinearMap.congr_fun h₁ v).trans
-      (smoothDualObjMap_hom_hom_apply_val_apply ((resFunctor A φ).map f) l v)).trans <|
-        ((smoothDualObjMap_hom_hom_apply_val_apply f _ v).trans
-          (LinearMap.congr_fun h₂ (f.hom.hom v))).symm
+    calc
+      _ = ((smoothDualObjMap.{w} f').hom.hom l).val v :=
+        LinearMap.congr_fun (smoothDualResIso_hom_hom_hom_apply_val.{w} hφ V
+          ((smoothDualObjMap.{w} f').hom.hom l)) v
+      _ = l.val (f.hom.hom v) := smoothDualObjMap_hom_hom_apply_val_apply.{w} f' l v
+      _ = l'.val (f.hom.hom v) :=
+        (LinearMap.congr_fun (smoothDualResIso_hom_hom_hom_apply_val.{w} hφ W l) _).symm
+      _ = _ := (smoothDualObjMap_hom_hom_apply_val_apply.{w} f l' v).symm
 
 end TauCeti.SmoothRep

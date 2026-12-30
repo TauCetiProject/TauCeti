@@ -322,11 +322,14 @@ theorem rightTranslationCharacter_apply_eq_zpow {q : ℕ} {u : Aˣ} (hu : (u : A
     ContinuousAut.conj_smul_compactOpenSubgroup_toSubgroup g⁻¹ U
   have hmap : (U₀ : Subgroup G).map (ContinuousAut.conj g⁻¹).toMulEquiv.toMonoidHom = V :=
     (ContinuousAut.smul_compactOpenSubgroup_toSubgroup (ContinuousAut.conj g⁻¹) U).symm
-  -- The numerator `a` and the denominator `b` of the index formula satisfy `a / b = q ^ (-k)`.
-  have hab := ContinuousAut.modulus_apply_eq_indexRatio (ContinuousAut.conj g⁻¹) U₀.isOpen hU₀
-  rw [hmap, map_inv, map_inv, hk, ← zpow_neg, Subgroup.indexRatio_def, eq_comm,
-    div_eq_iff (Nat.cast_ne_zero.2
-      (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact V.isOpen hU₀))] at hab
+  -- The numerator and the denominator of the index formula have the ratio `q ^ (-k)`.
+  have hab : ((U₀ : Subgroup G).relIndex V : ℚ≥0) =
+      (q : ℚ≥0) ^ (-k) * (V : Subgroup G).relIndex U₀ := by
+    have hne : ((V : Subgroup G).relIndex U₀ : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.2
+      (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact V.isOpen hU₀)
+    have hratio := ContinuousAut.modulus_apply_eq_indexRatio (ContinuousAut.conj g⁻¹) U₀.isOpen hU₀
+    rw [hmap, map_inv, map_inv, hk, ← zpow_neg, Subgroup.indexRatio_def] at hratio
+    exact ((eq_div_iff hne).1 hratio).symm
   refine Units.ext ?_
   rw [coe_rightTranslationCharacter_apply_eq_relIndex, ← hV]
   suffices ((U₀ : Subgroup G).relIndex V : A) =
