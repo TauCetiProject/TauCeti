@@ -86,6 +86,9 @@ restriction. Inflation, the other named instance, is in
   for `G` and `A` finite there are finitely many cocycles and classes.
 * `TauCeti.NonabelianH1.Cocycle.ext_of_topologicalClosure_closure_eq_top`: a continuous cocycle
   with values in a Hausdorff group is determined by its values on a topological generating set.
+* `TauCeti.NonabelianH1.Cocycle.exists_forall_apply_pow_eq_one`: for `G` compact, finitely many
+  cocycles with discrete coefficients are trivial on a common positive power of a given element.
+  The group operations of `G` need not be continuous.
 
 ## References
 
@@ -191,6 +194,23 @@ theorem ext_of_topologicalClosure_closure_eq_top [IsTopologicalGroup G] [T2Space
   have htop := hcl.closure f.continuous f'.continuous
   rw [← Subgroup.topologicalClosure_coe, hs] at htop
   exact ext fun g ↦ htop (Subgroup.mem_top g)
+
+/-- For `G` compact, finitely many cocycles with discrete coefficients are all trivial on a common
+positive power of a given `g : G`. The group operations of `G` need not be continuous. -/
+theorem exists_forall_apply_pow_eq_one [CompactSpace G] {ι : Type*} [Finite ι]
+    {B : ι → Type*} [∀ i, Group (B i)] [∀ i, TopologicalSpace (B i)] [∀ i, DiscreteTopology (B i)]
+    [∀ i, MulDistribMulAction G (B i)] (f : ∀ i, Cocycle G (B i)) (g : G) :
+    ∃ n ≠ 0, ∀ i, f i (g ^ n) = 1 := by
+  -- The cocycles have finite image, so they agree at `g ^ m` and `g ^ n` for some `m < n`.
+  obtain ⟨m, n, hmn, h⟩ := Set.Finite.exists_lt_map_eq_of_forall_mem
+    (f := fun (n : ℕ) i ↦ f i (g ^ n)) (fun n i ↦ Set.mem_range_self (g ^ n))
+    (Set.Finite.pi' fun i ↦ (isCompact_range (f i).continuous).finite_of_discrete)
+  refine ⟨n - m, Nat.sub_ne_zero_of_lt hmn, fun i ↦ ?_⟩
+  have hi : f i (g ^ m) = f i (g ^ m * g ^ (n - m)) := by
+    rw [pow_mul_pow_sub g hmn.le]
+    exact congrFun h i
+  rw [(f i).apply_mul, left_eq_mul] at hi
+  exact smul_left_cancel (g ^ m) (hi.trans (smul_one _).symm)
 
 /-- The trivial cocycle `g ↦ 1`; its underlying crossed cocycle is the unit crossed cocycle
 (`TauCeti.NonabelianH1.Cocycle.toCrossedCocycle_one`). -/

@@ -9,7 +9,7 @@ public import Mathlib.Probability.Process.Stopping
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.StoppingApproximation
 
 /-!

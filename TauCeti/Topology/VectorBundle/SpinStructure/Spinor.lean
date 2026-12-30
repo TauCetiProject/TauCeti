@@ -18,9 +18,12 @@ public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Associated.Pullback
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.VectorBilinearMap
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
+import Mathlib.Analysis.InnerProductSpace.Spectrum
+import Mathlib.Analysis.Normed.Affine.MazurUlam
 import Mathlib.Topology.Algebra.Module.Star
 import TauCeti.Algebra.Lie.ExteriorPower
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.LinearAlgebra.Eigenspace.Separation
 
 /-!
 # Spinor bundles and the determinant line of a `Spinᶜ` structure
@@ -138,6 +141,7 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
   `conj (det (χ g) w) = det g (conj w)`.
 * `Orientation.HalfSpinModel.conjEquiv_smul`, `Orientation.HalfSpinModel.cliffordMul_conjEquiv`:
   `j (g • ψ) = χ(g) • j ψ` and `c(v) (j ψ) = j (c(v) ψ)` on the model half-spinors.
+* `Orientation.HalfSpinModel.contDiff_conjEquiv`: `ψ ↦ j ψ` is smooth on the model half-spinors.
 * `Orientation.HalfSpinModel.conjEquiv_conjEquiv`: if `j' ∘ j = -1` (for instance `j² = -1`), so
   is the composite of their restrictions.
 * `TauCeti.SpinCStructure.finrank_determinantLine`: `L` is a line bundle.
@@ -153,6 +157,12 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
 * `TauCeti.SpinCStructure.halfSpinorFrame_cliffordMul`: read in a frame `p` as vectors of the
   model Clifford module (`TauCeti.SpinCStructure.halfSpinorFrame`), `c(v)` is model Clifford
   multiplication by `κ_p v`.
+* `TauCeti.SpinCStructure.halfSpinorFrame_mem_eigenspace`,
+  `TauCeti.SpinCStructure.exists_halfSpinorFrame_eq`: the frame of `W^ε_x` is onto the
+  `ε`-eigenspace of the chirality.
+* `TauCeti.SpinCStructure.norm_halfSpinorFrame_add_sq`,
+  `TauCeti.SpinCStructure.exists_halfSpinorFrame_add_eq`: the frames of `W⁺_x` and `W⁻_x` together
+  are isometric for the orthogonal sum and onto the model Clifford module.
 * `TauCeti.SpinCStructure.fundamentalLinearMap_determinantModel_apply`: the infinitesimal action of
   `Spinᶜ(n)` on the determinant model.
 * `TauCeti.SpinCStructure.trace_fundamentalEnd_halfSpinModel`: the trace of the infinitesimal
@@ -498,6 +508,23 @@ theorem conjEquiv_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W') (hj : ∀ v w, j (ρ (�
     conjEquiv hρ' hρ j' hj' hε' (conjEquiv hρ hρ' j hj hε ψ) = -ψ :=
   toEigenspace.injective <| Subtype.ext <| by simp [hjj]
 
+/-- Charge conjugation of the model half-spinors is `C^n` over the reals for every `n`. -/
+theorem contDiff_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') {n : WithTop ℕ∞} :
+    ContDiff ℝ n (conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε) := by
+  -- By Mazur–Ulam, the isometry `j` is real-linear, with the same underlying function.
+  exact ((conjEquiv hρ hρ' j hj hε).toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+    (map_zero (conjEquiv hρ hρ' j hj hε))).contDiff
+
+/-- The inverse of charge conjugation of the model half-spinors is `C^n` over the reals for every
+`n`. -/
+theorem contDiff_conjEquiv_symm (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') {n : WithTop ℕ∞} :
+    ContDiff ℝ n (conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε).symm := by
+  -- By Mazur–Ulam, the isometry `j` is real-linear, with the same underlying function.
+  exact ((conjEquiv hρ hρ' j hj hε).toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+    (map_zero (conjEquiv hρ hρ' j hj hε))).symm.contDiff
+
 end ChargeConjugation
 
 end HalfSpinModel
@@ -760,6 +787,22 @@ theorem cliffordMul_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε
   rw [cliffordMul_mk, cliffordMul_mk, Orientation.HalfSpinModel.cliffordMul_cliffordMul,
     LinearIsometryEquiv.norm_map, AssociatedBundle.mk_smul_scalar]
 
+/-- **The polarized Clifford relation** on the half-spinor bundles:
+`c(v) c(w) + c(w) c(v) = -2 ⟪v, w⟫`. -/
+theorem cliffordMul_cliffordMul_add_swap (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
+    (v w : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    s.cliffordMul o hQ b ρ hρ (neg_eq_iff_eq_neg.mp hε.symm) x v
+          (s.cliffordMul o hQ b ρ hρ hε x w ψ) +
+        s.cliffordMul o hQ b ρ hρ (neg_eq_iff_eq_neg.mp hε.symm) x w
+          (s.cliffordMul o hQ b ρ hρ hε x v ψ) =
+      ((-2 * ⟪v, w⟫_ℝ : ℝ) : ℂ) • ψ := by
+  have h := s.cliffordMul_cliffordMul (o := o) (hQ := hQ) (b := b) (hρ := hρ) hε (v + w) ψ
+  simp only [map_add, LinearMap.add_apply, cliffordMul_cliffordMul] at h
+  rw [← sub_eq_zero] at h ⊢
+  rw [← h, norm_add_sq_real]
+  push_cast
+  module
+
 /-- **Clifford multiplication is skew-adjoint**: `⟪c(v) ψ, φ⟫ = -⟪ψ, c(v) φ⟫` for `ψ ∈ W^ε_x` and
 `φ ∈ W^{ε'}_x`. -/
 theorem inner_cliffordMul_left (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
@@ -856,6 +899,59 @@ theorem halfSpinorFrame_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε 
   obtain ⟨φ, rfl⟩ := (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p).surjective ψ
   rw [AssociatedBundle.mkLinearIsometryEquiv_apply, cliffordMul_mk, halfSpinorFrame_mk,
     halfSpinorFrame_mk, Orientation.HalfSpinModel.coe_toEigenspace_cliffordMul]
+
+/-- A half-spinor of `W^ε_x` read in a frame lies in the `ε`-eigenspace of the chirality. -/
+theorem halfSpinorFrame_mem_eigenspace (s : SpinCStructure F E 4) {x : X} (p : s.P x)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    halfSpinorFrame o hQ b ρ hρ ε s p ψ ∈ eigenspace (ρ (chirality Q o)) ε := by
+  obtain ⟨ψ, rfl⟩ := (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p).surjective ψ
+  rw [AssociatedBundle.mkLinearIsometryEquiv_apply, halfSpinorFrame_mk]
+  exact Subtype.property _
+
+/-- **The half-spinor frame of `W^ε_x` is onto the `ε`-eigenspace of the chirality.** -/
+theorem exists_halfSpinorFrame_eq (s : SpinCStructure F E 4) {x : X} (p : s.P x) {w : W}
+    (hw : w ∈ eigenspace (ρ (chirality Q o)) ε) :
+    ∃ ψ : s.halfSpinorBundle o hQ b ρ hρ ε x, halfSpinorFrame o hQ b ρ hρ ε s p ψ = w := by
+  obtain ⟨φ, hφ⟩ := (Orientation.HalfSpinModel.toEigenspace (o := o) (hQ := hQ) (b := b)
+    (hρ := hρ) (ε := ε)).surjective ⟨w, hw⟩
+  exact ⟨AssociatedBundle.mk SpinC p φ, by rw [halfSpinorFrame_mk, hφ]⟩
+
+/-- A positive half-spinor read in a frame is a positive half-spinor of the model. -/
+theorem halfSpinorFrame_mem_positiveHalfSpinors (s : SpinCStructure F E 4) {x : X} (p : s.P x)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    halfSpinorFrame o hQ b ρ hρ 1 s p ψ ∈ positiveHalfSpinors o ρ := by
+  rw [positiveHalfSpinors_eq_eigenspace]
+  exact s.halfSpinorFrame_mem_eigenspace p ψ
+
+/-- The frames of `W⁺_x` and `W⁻_x` have orthogonal images: the eigenspaces of the self-adjoint
+chirality for `1` and `-1`. -/
+theorem inner_halfSpinorFrame_eq_zero (s : SpinCStructure F E 4) {x : X} (p : s.P x)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) (φ : s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) x) :
+    ⟪halfSpinorFrame o hQ b ρ hρ 1 s p ψ, halfSpinorFrame o hQ b ρ hρ (-(1 : ℂ)) s p φ⟫_ℂ = 0 :=
+  (LinearMap.isSymmetric_iff_isSelfAdjoint _ |>.2
+    (isSelfAdjoint_map_chirality o hρ)).orthogonalFamily_eigenspaces.isOrtho
+      (by norm_num [eq_neg_iff_add_eq_zero]) |>.inner_eq
+    (s.halfSpinorFrame_mem_eigenspace p ψ) (s.halfSpinorFrame_mem_eigenspace p φ)
+
+/-- The sum of the two half-spinor frames is isometric for the orthogonal sum. -/
+theorem norm_halfSpinorFrame_add_sq (s : SpinCStructure F E 4) {x : X} (p : s.P x)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) (φ : s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) x) :
+    ‖halfSpinorFrame o hQ b ρ hρ 1 s p ψ + halfSpinorFrame o hQ b ρ hρ (-(1 : ℂ)) s p φ‖ ^ 2 =
+      ‖ψ‖ ^ 2 + ‖φ‖ ^ 2 := by
+  rw [norm_add_sq (𝕜 := ℂ), inner_halfSpinorFrame_eq_zero, map_zero, mul_zero, add_zero,
+    LinearIsometry.norm_map, LinearIsometry.norm_map]
+
+/-- The two half-spinor frames together are onto: `W` is the sum of the `1`- and `-1`-eigenspaces
+of the chirality, which is an involution. -/
+theorem exists_halfSpinorFrame_add_eq (s : SpinCStructure F E 4) {x : X} (p : s.P x) (w : W) :
+    ∃ (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) (φ : s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) x),
+      halfSpinorFrame o hQ b ρ hρ 1 s p ψ + halfSpinorFrame o hQ b ρ hρ (-(1 : ℂ)) s p φ = w := by
+  obtain ⟨u, v, hu, hv, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1
+    (isCompl_eigenspace_one_neg_one two_ne_zero.isUnit
+      (map_chirality_involutive o hQ ρ)).codisjoint w
+  obtain ⟨ψ, rfl⟩ := s.exists_halfSpinorFrame_eq (hQ := hQ) (b := b) (hρ := hρ) p hu
+  obtain ⟨φ, rfl⟩ := s.exists_halfSpinorFrame_eq (hQ := hQ) (b := b) (hρ := hρ) p hv
+  exact ⟨ψ, φ, rfl⟩
 
 /-! ### The determinant of the half-spinors -/
 

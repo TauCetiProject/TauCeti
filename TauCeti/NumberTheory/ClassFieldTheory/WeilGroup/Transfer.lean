@@ -100,7 +100,10 @@ theorem absoluteGaloisGroupExtend_mem_localWeilGroup_iff {τ : Field.absoluteGal
 /-! ### The Weil transfer -/
 
 /-- **The Weil transfer** `W_L →* W_K` along a compatible extension `L/K` embedded by `ι`: the
-restriction of the embedding `G_L →* G_K` of absolute Galois groups to the Weil groups. -/
+restriction of the embedding `G_L →* G_K` of absolute Galois groups to the Weil groups.
+
+This is the inclusion of `W_L` in `W_K`. It is not the transfer map (Verlagerung) of group theory,
+which goes in the other direction, from the abelianization of `W_K` to that of `W_L`. -/
 def weilTransfer : WeilGroup L →* WeilGroup K :=
   haveI : FiniteDimensional K L := finite_of_valuativeExtension K L
   (weilGroupEquivLocalWeilGroup K).symm.toMonoidHom.comp

@@ -189,9 +189,7 @@ private theorem of_tprod_mem_sup {n : ℕ} (hn : 0 < n) (y : Fin n → TotalHom 
       (⨆ X : C, ⨆ Y : C, composableWords R X Y) ⊔ nonComposableWords R C := by
   classical
   have e : y = fun i ↦ ∑ q ∈ (y i).support, homInclusion q.1 q.2 (homProjection q.1 q.2 (y i)) :=
-    funext fun i ↦ by
-      simp only [homProjection_apply, homInclusion_eq_lof, DirectSum.lof_eq_of,
-        DirectSum.sum_support_of]
+    funext fun i ↦ eq_sum_support_homInclusion (y i)
   rw [e, MultilinearMap.map_sum_finset, map_sum]
   exact Submodule.sum_mem _ fun p _ ↦ of_tprod_homInclusion_mem_sup hn p _
 

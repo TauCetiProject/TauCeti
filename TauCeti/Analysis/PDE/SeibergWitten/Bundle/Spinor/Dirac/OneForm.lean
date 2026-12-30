@@ -192,16 +192,18 @@ theorem exists_forall_cliffordMul_metricDual_eq {ε ε' : ℂ} (hε : ε' = -ε)
     hα, ← hw, re_inner_cliffordMul_cliffordMul]
   exact ((inv_mul_eq_iff_eq_mul₀ hx).2 (mul_comm _ _)).symm
 
+variable (A') in
 /-- **The Dirac operator of `c(θ♯) ψ`.** Let `B` be a Riemannian four-manifold with its Levi-Civita
-connection, `s` a smooth `Spinᶜ` structure on `TB` and `A'` a connection form on its determinant
-circle bundle. For a smooth real one-form `θ` and a section `ψ` of `W⁺` differentiable at `x`,
+connection, `s` a smooth `Spinᶜ` structure on `TB` and `A'` a one-form, such as a connection form,
+on its determinant circle bundle. For a smooth real one-form `θ` and a section `ψ` of `W⁺`
+differentiable at `x`,
 
 `D_A⁻ (c(θ♯) ψ) = -c(θ♯) D_A⁺ ψ - 2 ∇_(A, θ♯) ψ - (div θ♯) ψ - i C(dθ) ψ`
 
 at `x`, where `dθ` is read as a two-vector and `C` is the Clifford map
 `TauCeti.SpinCStructure.cliffordRestriction`. -/
-theorem halfSpinorDiracOperator_cliffordMul_metricDual (hA' : IsConnectionForm A')
-    (θ : SmoothForm IB B ℝ 1) {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} {x : B}
+theorem halfSpinorDiracOperator_cliffordMul_metricDual (θ : SmoothForm IB B ℝ 1)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} {x : B}
     (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)) x) :
     (D⁻) (fun y ↦ c⁺[y] (θ♯ y) (ψ y)) x =
@@ -229,7 +231,7 @@ theorem halfSpinorDiracOperator_cliffordMul_metricDual (hA' : IsConnectionForm A
       ⟨hψ, (contMDiff_zeroSection ℝ _ (n := 1) x).mdifferentiableAt one_ne_zero⟩
   have h := congrArg Prod.fst <|
     ((s.isCliffordCompatible_spinorCovariantDerivative (o := o) (hQ := hQ) (b := b) (ρ := ρ)
-      (hρ := hρ) hs A' (leviCivitaConnection IB B) hLC hA').isCliffordCompatibleAt x
+      (hρ := hρ) hs A' (leviCivitaConnection IB B) hLC).isCliffordCompatibleAt x
         ).diracOperator_clifford_eq hcl (θ.mdifferentiableAt_metricDual x) hpair e
   -- The curvature term is the Clifford map of `dθ`.
   have hC := congrArg (Complex.I • ·)

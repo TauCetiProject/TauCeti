@@ -34,7 +34,9 @@ For integers `m ≠ 0` and `n`, the cosine of `2 n π / m` is one exactly when `
 the order of the rank-two rotations in the geometric representation of a Coxeter group.
 
 Finally, it records polar coordinates with the angle in an interval of length `2π`: they are
-injective on `(0, ∞) × [a, a + 2π)`, and each point of the plane has such a representation.
+injective on `(0, ∞) × [a, a + 2π)`, and each point of the plane has such a representation. The
+complex polar form `z = ‖z‖ e^{iθ}` is the same as the pair of real equations for the coordinates
+of `z`.
 
 The circle of angles is compact and has more than one point, as `AddCircle (2π)` does; recorded
 as instances, these make `C(Real.Angle, ℝ)` a space of continuous functions on a compact space,
@@ -47,6 +49,8 @@ with the supremum norm.
   injective on `(0, ∞) × [a, b)`.
 * `Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq`: each point `(u, v)` of the plane is
   `√(u² + v²) (cos φ, sin φ)` for some `φ ∈ [a, a + 2π)`.
+* `Complex.ofReal_add_ofReal_mul_I_eq_norm_mul_exp_iff`: `z = x + y i` satisfies
+  `z = ‖z‖ e^{iθ}` exactly when `(x, y) = √(x² + y²) (cos θ, sin θ)`.
 * `Real.exists_mem_Ico_mul_sqrt_mul_cos_eq_and_mul_sqrt_mul_sin_eq`: a point `(u, v)` of the
   plane with `u² + v² = c² q` is `c √q (cos φ, sin φ)` for some `φ ∈ [a, a + 2π)`.
 * `Real.mul_cos_ne_zero_or_mul_sin_ne_zero`: for `r ≠ 0`, `r cos φ` and `r sin φ` are not both
@@ -234,6 +238,14 @@ theorem Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq (a u v : ℝ) :
   refine ⟨φ, hφ, ?_, ?_⟩
   · rw [← hnorm, ← h.1, Complex.norm_mul_cos_arg]
   · rw [← hnorm, ← h.2, Complex.norm_mul_sin_arg]
+
+/-- `θ` is an argument of `x + y * I`, in the form `z = ‖z‖ * exp (I * θ)`, exactly when
+`x = √(x ^ 2 + y ^ 2) * cos θ` and `y = √(x ^ 2 + y ^ 2) * sin θ`. -/
+theorem Complex.ofReal_add_ofReal_mul_I_eq_norm_mul_exp_iff {x y θ : ℝ} :
+    (x + y * Complex.I : ℂ) = ‖(x + y * Complex.I : ℂ)‖ * Complex.exp (Complex.I * θ) ↔
+      x = √(x ^ 2 + y ^ 2) * Real.cos θ ∧ y = √(x ^ 2 + y ^ 2) * Real.sin θ := by
+  rw [Complex.norm_add_mul_I, mul_comm Complex.I, Complex.ext_iff]
+  simp [Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
 
 /-- Polar form with a scaled radius: a point `(u, v)` of the plane with `u ^ 2 + v ^ 2 = c ^ 2 * q`
 is `c * √q * (cos φ, sin φ)` for some `φ ∈ [a, a + 2π)`. -/

@@ -29,7 +29,9 @@ import TauCeti.Topology.Instances.Matrix.Trace
 The transpose and the trace commute with differentiation (`HasDerivAt.matrix_transpose`,
 `HasDerivAt.matrix_trace`), and the inverse has derivative `-A⁻¹ * A' * A⁻¹` at an invertible
 matrix (`HasDerivAt.matrix_inv`, and entrywise `Matrix.hasDerivWithinAt_inv_of_entries`).
-Entrywise derivatives obey the product rule `(A B)' = A' B + A B'`
+A curve whose entries are differentiable has the matrix of their derivatives as its derivative
+(`Matrix.hasDerivWithinAt_of_entries`, `Matrix.hasDerivAt_of_entries`). Entrywise derivatives obey
+the product rule `(A B)' = A' B + A B'`
 (`Matrix.hasDerivWithinAt_mul_of_entries`). These rules apply to finite matrix curves over a
 nontrivially normed field. Matrices carry the operator norm, and no completeness assumption is
 needed. Over `ℝ` or `ℂ`, a product `A G B` of curves whose derivative
@@ -56,6 +58,8 @@ evaluation point over a commutative normed algebra, the two vector-derivative te
 agree
 (`Matrix.IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries`), as in the energy identity for
 symmetric hyperbolic systems (F. John, *Partial Differential Equations*, 1982, Ch. 5, §3(a)).
+For a constant symmetric matrix `S` this gives `(u ⬝ᵥ S *ᵥ u)' = 2 * (u ⬝ᵥ S *ᵥ u')`
+(`Matrix.IsSymm.hasDerivAt_dotProduct_mulVec_self`).
 -/
 
 public section
@@ -167,6 +171,14 @@ theorem IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries [NormedCommRing 𝔸
   simpa only [hswap, two_mul, add_left_comm, add_assoc] using
     Matrix.hasDerivAt_dotProduct_mulVec_self_of_entries hM hu
 
+/-- The derivative of the quadratic form of a constant symmetric matrix `S` along a differentiable
+vector curve `u` is `2 * (u ⬝ᵥ S *ᵥ u')`. -/
+theorem IsSymm.hasDerivAt_dotProduct_mulVec_self [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {S : Matrix ι ι 𝔸} (hS : S.IsSymm) (hu : HasDerivAt u u' t) :
+    HasDerivAt (fun s ↦ u s ⬝ᵥ (S *ᵥ u s)) (2 * (u t ⬝ᵥ (S *ᵥ u'))) t := by
+  simpa using hS.hasDerivAt_dotProduct_mulVec_self_of_entries (M := fun _ ↦ S) (M' := 0)
+    (fun _ _ ↦ hasDerivAt_const t _) hu
+
 end QuadraticForm
 
 /-- The derivative of the real quadratic form `t ↦ Re ⟪w t, C t w t⟫` along a real curve `w` of
@@ -208,6 +220,33 @@ theorem posSemidef_sub_of_hasDerivAt_of_entries {𝕜 ι : Type*} [RCLike 𝕜] 
     (fun t ht ↦ (hq t ht).hasDerivWithinAt)
     fun t ht ↦ (hpos t ht).re_dotProduct_nonneg v
   simpa [sub_mulVec, dotProduct_sub] using hmono ha hb hab
+
+/-- **A matrix curve is differentiated entrywise.** If every entry of a matrix curve `A` has
+derivative given by the corresponding entry of `A'` at `t` within `s`, then `A` has derivative `A'`
+there, for the `L∞` operator norm on matrices. That norm induces the entrywise topology
+(`Matrix.linftyOpTopologicalSpace_eq`), along which `Matrix.of` is continuous as the identity. -/
+theorem hasDerivWithinAt_of_entries {𝕜 α m n : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup α] [NormedSpace 𝕜 α] [Finite m] [Finite n] {A : 𝕜 → Matrix m n α}
+    {A' : Matrix m n α} {s : Set 𝕜} {t : 𝕜}
+    (hA : ∀ i j, HasDerivWithinAt (fun τ ↦ A τ i j) (A' i j) s t) : HasDerivWithinAt A A' s t := by
+  have := Fintype.ofFinite m
+  have := Fintype.ofFinite n
+  -- Read `A` as a curve in the product space of its entries.
+  have hA' : HasDerivWithinAt (fun τ ↦ of.symm (A τ)) (of.symm A') s t :=
+    hasDerivWithinAt_pi.2 fun i ↦ hasDerivWithinAt_pi.2 fun j ↦ hA i j
+  have h := (ofContinuousLinearEquiv 𝕜).hasFDerivAt.comp_hasDerivWithinAt t hA'
+  simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe, coe_ofContinuousLinearEquiv,
+    Equiv.apply_symm_apply] at h
+  exact h
+
+/-- **A matrix curve is differentiated entrywise.** If every entry of a matrix curve `A` has
+derivative given by the corresponding entry of `A'` at `t`, then `A` has derivative `A'` at `t`,
+for the `L∞` operator norm on matrices. -/
+theorem hasDerivAt_of_entries {𝕜 α m n : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup α] [NormedSpace 𝕜 α] [Finite m] [Finite n] {A : 𝕜 → Matrix m n α}
+    {A' : Matrix m n α} {t : 𝕜} (hA : ∀ i j, HasDerivAt (fun τ ↦ A τ i j) (A' i j) t) :
+    HasDerivAt A A' t :=
+  hasDerivWithinAt_univ.1 <| hasDerivWithinAt_of_entries fun i j ↦ (hA i j).hasDerivWithinAt
 
 /-- **Product rule for matrix curves, entrywise.** If every entry of the matrix curves `A` and `B`
 has derivative given by the corresponding entry of `A'` and `B'` at `t` within `s`, then every entry
@@ -254,13 +293,8 @@ derivative given by the corresponding entry of `A'` at `t` within `s`, then `det
 theorem hasDerivWithinAt_det_of_entries_adjugate {s : Set 𝕜}
     (hA : ∀ i j, HasDerivWithinAt (fun τ ↦ A τ i j) (A' i j) s t) :
     HasDerivWithinAt (fun τ ↦ (A τ).det) ((A t).adjugate * A').trace s t := by
-  -- Read `A` as a curve in the product space of its entries.
-  have hA' : HasDerivWithinAt (fun τ ↦ of.symm (A τ)) (of.symm A') s t :=
-    hasDerivWithinAt_pi.2 fun i ↦ hasDerivWithinAt_pi.2 fun j ↦ hA i j
   have h := ((differentiable_det (𝕜 := 𝕜') _).hasFDerivAt.restrictScalars 𝕜).comp_hasDerivWithinAt
-    t ((ofContinuousLinearEquiv 𝕜).hasFDerivAt.comp_hasDerivWithinAt t hA')
-  simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe, coe_ofContinuousLinearEquiv,
-    Equiv.apply_symm_apply] at h
+    t (hasDerivWithinAt_of_entries hA)
   exact h.congr_deriv (fderiv_det_apply_adjugate _ _)
 
 /-- **Jacobi's adjugate formula along a curve.** If every entry of a matrix curve `A` has
@@ -271,6 +305,12 @@ theorem hasDerivAt_det_of_entries_adjugate
     HasDerivAt (fun τ ↦ (A τ).det) ((A t).adjugate * A').trace t :=
   hasDerivWithinAt_univ.1 <|
     hasDerivWithinAt_det_of_entries_adjugate fun i j ↦ (hA i j).hasDerivWithinAt
+
+/-- **Jacobi's formula** for a matrix of differentiable functions, with entrywise derivatives. -/
+theorem deriv_det_eq_trace (hA : ∀ i j, DifferentiableAt 𝕜 (fun z ↦ A z i j) t) :
+    deriv (fun z ↦ (A z).det) t =
+      ((A t).adjugate * of fun i j ↦ deriv (fun z ↦ A z i j) t).trace :=
+  (hasDerivAt_det_of_entries_adjugate fun i j ↦ (hA i j).hasDerivAt).deriv
 
 /-- **Jacobi's formula along a curve.** If every entry of a matrix curve `A` has derivative given
 by the corresponding entry of `A'` at `t` within `s`, and `A t` is invertible, then `det A` has
@@ -298,14 +338,10 @@ theorem hasDerivWithinAt_inv_of_entries {s : Set 𝕜}
     (hA : ∀ i j, HasDerivWithinAt (fun τ ↦ A τ i j) (A' i j) s t) (hdet : IsUnit (A t).det)
     (i j : ι) :
     HasDerivWithinAt (fun τ ↦ (A τ)⁻¹ i j) ((-((A t)⁻¹ * A' * (A t)⁻¹)) i j) s t := by
-  -- Read `A` as a curve in the product space of its entries, invert, and read off the entries.
-  have hA' : HasDerivWithinAt (fun τ ↦ of.symm (A τ)) (of.symm A') s t :=
-    hasDerivWithinAt_pi.2 fun i ↦ hasDerivWithinAt_pi.2 fun j ↦ hA i j
-  have hA'' := (ofContinuousLinearEquiv 𝕜).hasFDerivAt.comp_hasDerivWithinAt t hA'
-  simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe, coe_ofContinuousLinearEquiv,
-    Equiv.apply_symm_apply] at hA''
+  -- Differentiate `A` as a matrix curve, invert, and read off the entries.
   have h := (ofContinuousLinearEquiv 𝕜).symm.hasFDerivAt.comp_hasDerivWithinAt t <|
-    ((hasFDerivAt_inv hdet).restrictScalars 𝕜).comp_hasDerivWithinAt t hA''
+    ((hasFDerivAt_inv hdet).restrictScalars 𝕜).comp_hasDerivWithinAt t
+      (hasDerivWithinAt_of_entries hA)
   simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe,
     coe_ofContinuousLinearEquiv_symm] at h
   exact hasDerivWithinAt_pi.1 (hasDerivWithinAt_pi.1 h i) j

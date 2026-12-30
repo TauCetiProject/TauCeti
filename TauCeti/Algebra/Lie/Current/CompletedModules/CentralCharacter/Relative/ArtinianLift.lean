@@ -36,7 +36,7 @@ Data over `Art_k` restrict to jets, and have a value at the residue field `k`, w
 lift of the character fibers of `Û` itself (`TauCeti.CurrentAlgebra.PointLift`). No lift is
 constructed, and none is asserted to exist. The hypotheses require the loops to fix the center,
 which holds for `SLₙ` over a field of characteristic zero
-(`baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center`).
+(`baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero`).
 
 ## Main definitions
 
@@ -45,6 +45,12 @@ which holds for `SLₙ` over a field of characteristic zero
   `TauCeti.CurrentAlgebra.ArtinianLift.toPointLift`: the forgetful maps. The transport functors of
   the image in `PointLift` are described by
   `TauCeti.CurrentAlgebra.ArtinianLift.toPointLiftTransportIso`.
+
+## Main results
+
+* `TauCeti.CurrentAlgebra.ArtinianLift.exists_linear_equivalence`,
+  `TauCeti.CurrentAlgebra.JetLift.exists_linear_equivalence`: a lift gives `R`-linear equivalences
+  between the character fibers at isomorphic parameters.
 
 ## References
 
@@ -134,6 +140,21 @@ structure JetLift (n : ℕ) where
   /-- The transport functors over `R` are `R`-linear. -/
   isLinear : val.IsLinear fun R ↦ (ArtinLocalAlg.forget k k).obj R.obj
 
+variable {hΦ hΦs a χ hz hχ} in
+/-- **A lift over jets identifies the fibers at isomorphic parameters**: if `R` has maximal ideal
+with `(n + 1)`-st power zero and `p` and `q` are isomorphic in `Γ R`, a lift over jets of order `n`
+gives an `R`-linear equivalence between the character fibers `C_R(p)` and `C_R(q)`. -/
+theorem JetLift.exists_linear_equivalence {n : ℕ} (L : JetLift hΦ hΦs a χ hz hχ n)
+    {R : ArtinLocalAlg k k} (hR : ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1) R)
+    {p q : Γ.obj R} (hpq : IsIsomorphic p q) :
+    ∃ e : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory ≌
+        (relativeDiscreteCentralCharacterModules.{u} (χ R q)).FullSubcategory,
+      e.functor.Linear ((ArtinLocalAlg.forget k k).obj R) := by
+  obtain ⟨g⟩ := hpq
+  -- The prescribed fibers of the family over `R` are these full subcategories, by definition.
+  exact ⟨(L.val.lift ⟨R, hR⟩).transportEquivalence g,
+    (L.isLinear.isLinear_lift ⟨R, hR⟩).linear_transport g.hom⟩
+
 namespace ArtinianLift
 
 variable {hΦ hΦs a χ hz hχ} (L : ArtinianLift hΦ hΦs a χ hz hχ)
@@ -150,6 +171,19 @@ def toJetLift (n : ℕ) : JetLift hΦ hΦs a χ hz hχ n :=
 theorem toJetLift_val (n : ℕ) :
     (L.toJetLift n).val = L.val.pullback (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι :=
   (rfl)
+
+include L in
+/-- **A lift identifies the fibers at isomorphic parameters**: if `p` and `q` are isomorphic in
+`Γ R`, a lift over all Artinian coefficients gives an `R`-linear equivalence between the character
+fibers `C_R(p)` and `C_R(q)`. -/
+theorem exists_linear_equivalence {R : ArtinLocalAlg k k} {p q : Γ.obj R}
+    (hpq : IsIsomorphic p q) :
+    ∃ e : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory ≌
+        (relativeDiscreteCentralCharacterModules.{u} (χ R q)).FullSubcategory,
+      e.functor.Linear ((ArtinLocalAlg.forget k k).obj R) := by
+  obtain ⟨n, hn⟩ := ArtinLocalAlg.exists_maximalIdealPowEqBot R
+  exact (L.toJetLift n).exists_linear_equivalence
+    (ArtinLocalAlg.maximalIdealPowEqBot_mono n.le_succ _ hn) hpq
 
 end ArtinianLift
 

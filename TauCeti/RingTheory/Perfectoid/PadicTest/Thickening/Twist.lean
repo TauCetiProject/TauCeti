@@ -22,6 +22,9 @@ same thickening `B_S`, but its inclusion `ι_{gS} : T → B_S` is multiplication
 
 ## Main results
 
+* `TauCeti.PadicTest.thickeningProj_twist`, `TauCeti.PadicTest.thickeningMap_twistHom`: the
+  projection `B_S → T` and the maps of thickenings do not change under twisting.
+* `TauCeti.PadicTest.thickeningStructureMap_twist`: the structure map `B_R → B_{gS}`.
 * `TauCeti.PadicTest.thickeningι_twist`: the change of `ι` under a twist, from the twist formula
   `TauCeti.algebraMap_fontaineThickening_comp_eq_mul` for `fontaineThickening`.
 
@@ -46,9 +49,33 @@ open Ideal WittVector
 
 namespace TauCeti.PadicTest
 
-variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
-  [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
-  (c : PadicTest p R)
+variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] (c : PadicTest p R)
+
+/-- The projection `B_S → T` does not change under twisting. -/
+@[simp]
+theorem thickeningProj_twist (g : R →+* R) : (c.twist g).thickeningProj = c.thickeningProj :=
+  (c.twist g).thickeningProj_def.trans c.thickeningProj_def.symm
+
+variable {c} in
+/-- Twisting a map of tests does not change the map of thickenings. -/
+@[simp]
+theorem thickeningMap_twistHom {d : PadicTest p R} (g : R →+* R) (f : c ⟶ d) :
+    thickeningMap (c := c.twist g) (d := d.twist g) (twistHom g f) = thickeningMap f :=
+  (thickeningMap_def (c := c.twist g) (d := d.twist g) (twistHom g f)).trans <|
+    (congrArg (fontaineThickeningMap p 2) (RingHom.ext (twistHom_apply g f))).trans
+      (thickeningMap_def f).symm
+
+variable [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
+
+/-- The structure map `B_R → B_{gS}` of the twist is that of `S` precomposed with the map of `B_R`
+induced by `g`. -/
+@[simp]
+theorem thickeningStructureMap_twist (g : R →+* R) :
+    (c.twist g).thickeningStructureMap =
+      c.thickeningStructureMap.comp (fontaineThickeningMap p 2 g) := by
+  rw [thickeningStructureMap_def, thickeningStructureMap_def, ← fontaineThickeningMap_comp]
+  -- the structure map of `c.twist g` is `c.structureMap.comp g` by definition
+  exact congrArg (fontaineThickeningMap p 2) (c.twist_structureMap g)
 
 variable [Perfectoid.IsIntegralPerfectoid p R] {ξ τ : WittVector p (PreTilt R p)}
 
