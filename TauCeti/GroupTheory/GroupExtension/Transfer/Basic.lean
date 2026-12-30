@@ -42,6 +42,10 @@ group of `L`, and this homomorphism compares the abelianization with the idele c
 * `GroupExtension.transfer_restrict_ker_comp`: transitivity of the transfer.
 * `GroupExtension.InducesAction.transfer_restrict_conjNormal`: over a normal subgroup `H` of `G`,
   the transfer is equivariant for conjugation by `E`.
+* `GroupExtension.map_inl_transfer`: a homomorphism from `E` to a commutative group takes on the
+  transfer of `e` the `|G|`-th power of its value at `e`.
+* `GroupExtension.InducesAction.existsUnique_comp_inl_eq`: a `G`-invariant homomorphism from `M` to
+  a commutative group in which `|G|`-th roots exist and are unique extends uniquely to `E`.
 * `GroupExtension.InducesAction.ker_transfer_eq_commutator`,
   `GroupExtension.InducesAction.range_transfer_eq_fixedPoints`: if the induced map is injective, the
   kernel of the transfer is the commutator subgroup; if it is surjective, the values of the transfer
@@ -106,6 +110,18 @@ theorem Section.transfer_eq_prod [Fintype G] (σ : S.Section) {e : E} {m : G →
 theorem Section.transfer_section [Fintype G] (σ : S.Section) (g : G) :
     S.transfer (σ g) = ∏ h, factorSetFun σ (h, g) :=
   σ.transfer_eq_prod fun h ↦ by rw [section_mul, σ.rightHom_section]
+
+variable (S) in
+/-- A homomorphism from `E` to a commutative group takes on the transfer of `e` the `|G|`-th power
+of its value at `e`. -/
+theorem map_inl_transfer [Finite G] {A : Type*} [CommGroup A] (ψ : E →* A) (e : E) :
+    ψ (S.inl (S.transfer e)) = ψ e ^ Nat.card G := by
+  have := S.finiteIndex_range_inl
+  rw [← S.index_range_inl, ← MonoidHom.transfer_comp_subtype ψ e, S.transfer_def,
+    ← MonoidHom.comp_apply ψ, ← MonoidHom.comp_apply (ψ.comp S.inl), ← MonoidHom.transfer_comp]
+  congr 2
+  ext x
+  simp [MonoidHom.apply_ofInjective_symm]
 
 /-- **Transitivity of the transfer.** For `q : G →* Q` and `r : Q →* R`, let `σ k ∈ E` be
 representatives of the elements `k` of `ker r`. If `x` lies over `ker (r ∘ q)` and
@@ -199,6 +215,25 @@ theorem InducesAction.exists_transfer_eq_prod_smul_mul [Fintype G] (hS : S.Induc
     ∃ m : M, S.transfer e = (∏ g : G, g • m) * S.transfer e' := by
   obtain ⟨m, rfl⟩ := S.exists_eq_inl_mul_of_rightHom_eq h
   exact ⟨m, by rw [map_mul, hS.transfer_inl]⟩
+
+/-- **Extension of invariant homomorphisms.** Let `A` be a commutative group in which every element
+has a unique `|G|`-th root. A homomorphism `M →* A` that is invariant under `G` extends to a unique
+homomorphism `E →* A`. -/
+theorem InducesAction.existsUnique_comp_inl_eq (hS : S.InducesAction) {A : Type*} [CommGroup A]
+    (hA : Function.Bijective fun a : A ↦ a ^ Nat.card G) (φ : M →* A)
+    (hφ : ∀ (g : G) (m : M), φ (g • m) = φ m) : ∃! ψ : E →* A, ψ.comp S.inl = φ := by
+  let e := MonoidHom.ofInjective S.inl_injective
+  have key (ψ : E →* A) : ψ.comp S.inl.range.subtype = φ.comp e.symm.toMonoidHom ↔
+      ψ.comp S.inl = φ := by
+    rw [MonoidHom.ext_iff, MonoidHom.ext_iff, e.forall_congr_left]
+    simp [e]
+  rw [← S.index_range_inl] at hA
+  refine (existsUnique_congr key).1 (MonoidHom.existsUnique_comp_subtype_eq hA _ fun x y ↦ ?_)
+  obtain ⟨m, rfl⟩ := e.surjective y
+  have hx : MulAut.conjNormal x (e m) = e (S.rightHom x • m) := Subtype.ext <| by
+    rw [MulAut.conjNormal_apply, MonoidHom.ofInjective_apply, MonoidHom.ofInjective_apply,
+      ← inducesAction_iff.1 hS, S.inl_conjAct_comm]
+  simp [hx, hφ]
 
 /-- The transfer as a homomorphism from the abelianization of `E` to the fixed points `Mᴳ`. -/
 noncomputable def InducesAction.abelianizationTransfer [Finite G] (hS : S.InducesAction) :
