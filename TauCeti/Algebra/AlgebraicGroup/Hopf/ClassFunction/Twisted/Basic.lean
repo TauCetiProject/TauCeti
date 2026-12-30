@@ -170,11 +170,11 @@ to twisted class functions. -/
 theorem map_mem_twistedClassFunctions (φ : H₁ →ₐc[k] H₂) (h : φ.comp σ₁ = σ₂.comp φ) {f : H₁}
     (hf : f ∈ twistedClassFunctions σ₁) : φ f ∈ twistedClassFunctions σ₂ := by
   refine mem_twistedClassFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
-  have hg : σ₁.mapDomain (φ.mapDomain g) = φ.mapDomain (σ₂.mapDomain g) := by
-    rw [← MonoidHom.comp_apply, ← mapDomain_comp, h, mapDomain_comp,
-      MonoidHom.comp_apply]
-  rw [← mapDomain_apply_apply, ← mapDomain_apply_apply, map_mul, map_mul, map_inv,
-    ← hg, apply_mul_mul_inv_of_mem_twistedClassFunctions hf]
+  have hφ : (φ.mapDomain (A := A)).comp σ₂.mapDomain = σ₁.mapDomain.comp φ.mapDomain := by
+    rw [← mapDomain_comp, ← h, mapDomain_comp]
+  rw [← mapDomain_apply_apply, ← mapDomain_apply_apply,
+    ← MonoidHom.map_mul_map_mul_inv_eq_map hφ (b := x) (g := g) rfl,
+    apply_mul_mul_inv_of_mem_twistedClassFunctions hf]
 
 /-- The algebra map of twisted class functions induced by a homomorphism of groups that commutes
 with the endomorphisms. -/

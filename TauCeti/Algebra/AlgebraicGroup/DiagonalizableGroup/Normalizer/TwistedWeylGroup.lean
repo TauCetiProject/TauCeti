@@ -105,10 +105,9 @@ group as functions on `D(X)`. If `σ` acts on `D(X)` through `f`, then the twist
 `X ^ f` and these are the invariants of the action
 (`BialgHom.mem_twistedWeylInvariants_iff_domCongr`). -/
 def twistedWeylInvariants : Subalgebra R (MonoidAlgebra R (fixedSubgroup f)) :=
-  ⨅ w : twistedWeylGroup σ π hπ, AlgHom.equalizer
-    ((MonoidAlgebra.domCongr R R (w : MulAut X)).toAlgHom.comp
-      (MonoidAlgebra.mapDomainAlgHom R R (fixedSubgroup f).subtype))
-    (MonoidAlgebra.mapDomainAlgHom R R (fixedSubgroup f).subtype)
+  (FixedPoints.subalgebra R (MonoidAlgebra R X)
+    ((twistedWeylGroup σ π hπ).map (MonoidAlgebra.domCongrAut (R := R) (A := R)))).comap
+      (MonoidAlgebra.mapDomainAlgHom R R (fixedSubgroup f).subtype)
 
 /-- An element of `R[X ^ f]` is a twisted Weyl invariant exactly when the twisted Weyl group fixes
 it as a function on `D(X)`. -/
@@ -117,7 +116,7 @@ theorem mem_twistedWeylInvariants_iff {q : MonoidAlgebra R (fixedSubgroup f)} :
     q ∈ twistedWeylInvariants σ π hπ f ↔ ∀ w ∈ twistedWeylGroup σ π hπ,
       MonoidAlgebra.domCongr R R w (MonoidAlgebra.mapDomain Subtype.val q) =
         MonoidAlgebra.mapDomain Subtype.val q := by
-  simp [twistedWeylInvariants, Algebra.mem_iInf, AlgHom.mem_equalizer]
+  simp [twistedWeylInvariants, FixedPoints.mem_subalgebra, Subgroup.smul_def]
 
 /-- If `σ` acts on `D(X)` through `f`, then an element of `R[X ^ f]` is a twisted Weyl invariant
 exactly when it is fixed by the action of the twisted Weyl group on `X ^ f`. -/
