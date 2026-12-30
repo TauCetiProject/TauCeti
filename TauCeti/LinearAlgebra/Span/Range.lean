@@ -23,7 +23,8 @@ For a linear form `φ`, the vectors `φ y • x - φ x • y` lie in the kernel 
 (`Submodule.span_range_cons_smul_sub_smul_eq_top`).
 
 Replacing one member of a family by `x` gives the span of the other members together with `x`
-(`Submodule.span_range_update`).
+(`Submodule.span_range_update`), and prepending `x` to a family adds the line of `x` to its span
+(`Submodule.span_range_fin_cons`).
 -/
 
 public section
@@ -107,6 +108,12 @@ theorem Submodule.span_range_update {R M ι : Type*} [Semiring R] [AddCommMonoid
   · rintro (⟨i, hi, rfl⟩ | rfl)
     · exact ⟨i, by simp [hi]⟩
     · exact ⟨j, by simp⟩
+
+/-- Prepending `x` to a family adds the span of `x` to the span of the family. -/
+theorem Submodule.span_range_fin_cons {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {n : ℕ} (x : M) (v : Fin n → M) :
+    span R (Set.range (Fin.cons x v : Fin (n + 1) → M)) = span R {x} ⊔ span R (Set.range v) := by
+  rw [Fin.range_cons, Set.insert_eq, span_union]
 
 section
 

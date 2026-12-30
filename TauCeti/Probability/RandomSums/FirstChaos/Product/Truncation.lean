@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Probability.RandomSums.Duality
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
+import Mathlib.Order.Filter.AtTopBot.Finset
+import TauCeti.Data.Fintype.Pi
 import TauCeti.Probability.Independence.FinsetProd
 
 /-!
@@ -35,7 +38,10 @@ The sets `A i` are distinct (`TauCeti.BiorthogonalAt.injective_of_ae_eq`), so th
 indices `{i | A i ⊆ S}`, for finite `S`, are always arbitrarily large. The truncations to them need
 not be contractive, since for given factors there may be no finite `S` that satisfies the centering
 condition above. If every factor is centered, then every finite `S` satisfies it, and arbitrarily
-large truncations are contractive.
+large truncations are contractive, at two exponents and for two Banach spaces simultaneously
+(`TauCeti.BiorthogonalAt.frequently_norm_truncation_le_of_ae_eq_finsetProd`). This applies to
+products of one coordinate from each of finitely many families of independent coordinates with a
+common unit law (`MeasureTheory.Measure.IsUnitLaw.frequently_norm_truncation_le`).
 
 ## References
 
@@ -45,13 +51,13 @@ large truncations are contractive.
 
 public section
 
-open MeasureTheory ProbabilityTheory ContinuousLinearMap
+open MeasureTheory ProbabilityTheory ContinuousLinearMap Filter
 open scoped ENNReal
 
 namespace TauCeti
 
-variable {Ω ι κ 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {z : κ → Ω → 𝕜}
-  {A : ι → Finset κ}
+variable {Ω ι κ 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+  {μ : Measure Ω} {z : κ → Ω → 𝕜} {A : ι → Finset κ}
 
 /-- **Contractive truncations.** Let the coordinates `a i` have biorthogonal tests at `p`, and let
 them be products over finite sets `A i` of independent integrable random variables `z q`. If every
@@ -89,5 +95,56 @@ theorem BiorthogonalAt.norm_truncation_le_of_ae_eq_finsetProd [NormedAddCommGrou
   rw [eLpNorm_congr_ae (hcoe _), eLpNorm_congr_ae (hcoe _)]
   exact hi.eLpNorm_finsetSum_finsetProd_smul_le S A c.support (fun i _ ↦ hz i)
     (fun i _ ↦ h0 i) c Fact.out
+
+section Frequently
+
+variable {X₀ X₁ : Type*} [NormedAddCommGroup X₀] [NormedSpace ℝ X₀] [NormedSpace 𝕜 X₀]
+  [CompleteSpace X₀] [NormedAddCommGroup X₁] [NormedSpace ℝ X₁] [NormedSpace 𝕜 X₁]
+  [CompleteSpace X₁] {p₀ p₁ : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
+
+/-- **Arbitrarily large contractive truncations.** Let the coordinates `a i` have biorthogonal tests
+at two exponents, and let them be products of independent integrable centered random variables over
+finite sets of indices. Then arbitrarily large truncations do not increase norms on the closed span
+of the coefficient sums with vectors in `X₀` at the first exponent, nor on the closed span of those
+with vectors in `X₁` at the second. -/
+theorem BiorthogonalAt.frequently_norm_truncation_le_of_ae_eq_finsetProd {a b₀ b₁ : ι → Ω → 𝕜}
+    (h₀ : BiorthogonalAt a b₀ p₀ μ) (h₁ : BiorthogonalAt a b₁ p₁ μ) (hi : iIndepFun z μ)
+    (hz : ∀ i, ∀ q ∈ A i, Integrable (z q) μ) (h0 : ∀ i, ∀ q ∈ A i, ∫ ω, z q ω ∂μ = 0)
+    (ha : ∀ i, a i =ᵐ[μ] fun ω ↦ ∏ q ∈ A i, z q ω) :
+    ∃ᶠ t in atTop,
+      (∀ f : firstChaos h₀.coord X₀, ‖h₀.truncation X₀ t (f : Lp X₀ p₀ μ)‖ ≤ ‖f‖) ∧
+      ∀ g : firstChaos h₁.coord X₁, ‖h₁.truncation X₁ t (g : Lp X₁ p₁ μ)‖ ≤ ‖g‖ := by
+  -- The sets `A i` are distinct, so the finite sets `{i | A i ⊆ S}` are arbitrarily large.
+  have hA := h₀.injective_of_ae_eq (F := fun s ω ↦ ∏ q ∈ s, z q ω) ha
+  have hcof : ∃ᶠ t : Finset ι in atTop, ∃ S : Set κ, ∀ i, i ∈ t ↔ ↑(A i) ⊆ S :=
+    ((tendsto_finset_preimage_atTop_atTop hA).comp tendsto_finset_powerset_atTop_atTop).frequently
+      (.of_forall fun S ↦ ⟨S, fun i ↦ by simp⟩)
+  refine hcof.mono ?_
+  rintro t ⟨S, hS⟩
+  have h0S (i : ι) (hi : ¬↑(A i) ⊆ S) : ∃ q ∈ A i, q ∉ S ∧ ∫ ω, z q ω ∂μ = 0 := by
+    obtain ⟨q, hq, hqS⟩ := Set.not_subset.1 hi
+    exact ⟨q, hq, hqS, h0 i q hq⟩
+  exact ⟨h₀.norm_truncation_le_of_ae_eq_finsetProd hi hz ha h0S hS,
+    h₁.norm_truncation_le_of_ae_eq_finsetProd hi hz ha h0S hS⟩
+
+/-- **Contractive truncations for products of unit coordinates.** Let `z (j, i)` be independent with
+a common unit law, for `j` in a finite type. Then arbitrarily large truncations of the coefficient
+sums `∑ i, (∏ j, z (j, i j)) ⊗ x i` do not increase norms, at two exponents and for two Banach
+spaces simultaneously. -/
+theorem _root_.MeasureTheory.Measure.IsUnitLaw.frequently_norm_truncation_le [Fintype κ]
+    {z : κ × ι → Ω → 𝕜} {ν : Measure 𝕜} (hν : ν.IsUnitLaw)
+    (hi : iIndepFun z μ) (hz : ∀ q, HasLaw (z q) ν μ) :
+    ∃ᶠ t in atTop,
+      (∀ f : firstChaos (hν.biorthogonalAt_prod_apply hi hz p₀).coord X₀,
+        ‖(hν.biorthogonalAt_prod_apply hi hz p₀).truncation X₀ t (f : Lp X₀ p₀ μ)‖ ≤ ‖f‖) ∧
+      ∀ g : firstChaos (hν.biorthogonalAt_prod_apply hi hz p₁).coord X₁,
+        ‖(hν.biorthogonalAt_prod_apply hi hz p₁).truncation X₁ t (g : Lp X₁ p₁ μ)‖ ≤ ‖g‖ := by
+  have := hi.isProbabilityMeasure
+  exact BiorthogonalAt.frequently_norm_truncation_le_of_ae_eq_finsetProd _ _ hi
+    (fun _ q _ ↦ ((hz q).memLp hν.memLp_id_top).integrable le_top)
+    (fun _ q _ ↦ (hz q).integral_eq.trans hν.integral_id) (A := Function.finsetGraph)
+    (fun i ↦ .of_forall fun ω ↦ (i.prod_finsetGraph fun q ↦ z q ω).symm)
+
+end Frequently
 
 end TauCeti

@@ -328,25 +328,11 @@ theorem opMean_star_left_conjugate (f : ℝ → ℝ) {x : A} (hx : IsUnit x) (a 
   set S := sqrt a with hS_def
   set T := sqrt (star x * a * x) with hT_def
   by_cases ha : IsStrictlyPositive a
-  · have hS : IsUnit S := ha.sqrt.isUnit
-    have hc := hx.isStrictlyPositive_star_left_conjugate_iff.2 ha
-    have hT : IsUnit T := hc.sqrt.isUnit
-    have hSs : star S = S := (sqrt_nonneg _).isSelfAdjoint.star_eq
-    have hTs : star T = T := (sqrt_nonneg _).isSelfAdjoint.star_eq
-    obtain ⟨u, hpolar⟩ := hx.exists_unitary_mul_sqrt_star_left_conjugate ha
-    rw [← hS_def, ← hT_def] at hpolar
-    have hxu : x * T⁻¹ʳ = S⁻¹ʳ * (u : A) := by
-      rw [← inverse_mul_cancel_left S x hS, mul_assoc S⁻¹ʳ, ← hpolar,
-        mul_inverse_cancel_right _ _ hT]
-    have hxuStar : T⁻¹ʳ * star x = star (u : A) * S⁻¹ʳ := by
-      simpa only [star_mul, ← inverse_star, hTs, hSs] using congrArg star hxu
-    have hwhite : T⁻¹ʳ * (star x * b * x) * T⁻¹ʳ =
-        star (u : A) * (S⁻¹ʳ * b * S⁻¹ʳ) * (u : A) := by
-      calc
-        _ = (T⁻¹ʳ * star x) * b * (x * T⁻¹ʳ) := by simp only [mul_assoc]
-        _ = _ := by simp only [hxu, hxuStar, mul_assoc]
+  · obtain ⟨u, hpolar⟩ := hx.exists_unitary_mul_sqrt_star_left_conjugate ha
+    have hwhite := hx.ringInverse_sqrt_mul_star_left_conjugate_mul_ringInverse_sqrt ha hpolar b
+    rw [← hS_def, ← hT_def] at hpolar hwhite
     have hpolarStar : T * star (u : A) = star x * S := by
-      simpa only [star_mul, hSs, hTs] using congrArg star hpolar
+      simpa only [S, T, star_mul, star_sqrt] using congrArg star hpolar
     simp only [opMean_eq_sqrt_mul_mul, ← hS_def, ← hT_def, hwhite]
     let e := Unitary.conjStarAlgAut ℝ A (star u)
     rw [← Unitary.conjStarAlgAut_star_apply (S := ℝ) u]

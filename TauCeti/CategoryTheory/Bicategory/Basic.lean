@@ -40,6 +40,9 @@ The formulas `Iso.inv_whiskerRight_whiskerLeft_eq_leftUnitor` and
 `Iso.whiskerLeft_inv_whiskerRight_eq_rightUnitor` reduce whiskering by an arrow isomorphic to an
 identity to left and right unitors.
 
+The invertible 2-cell `pasteIso e κ₀ κ₁` pastes `e : a₀ ≫ r₀ ≅ a₁ ≫ r₁` with squares that commute a
+`1`-morphism past `r₀` and `r₁`.
+
 Endpoint transports `castHom` and `castHom₂` preserve composition, whiskering and coherence.
 The whiskering, unitor and associator congruence lemmas also compare 2-cells whose boundaries
 agree propositionally, without requiring explicit equality transports, and
@@ -412,6 +415,34 @@ theorem rightUnitor_trans_iso_trans_leftUnitor_symm_congr_heq
   subst hS hT
   cases eq_of_heq hσ
   rfl
+
+section pasteIso
+
+variable {K M₀ M₁ M₀' M₁' R R' : B} {a₀ : K ⟶ M₀} {a₁ : K ⟶ M₁} {r₀ : M₀ ⟶ R} {r₁ : M₁ ⟶ R}
+  {r₀' : M₀' ⟶ R'} {r₁' : M₁' ⟶ R'} (e : a₀ ≫ r₀ ≅ a₁ ≫ r₁) {a : M₀ ⟶ M₀'} {a' : M₁ ⟶ M₁'}
+  {b : R ⟶ R'} (κ₀ : r₀ ≫ b ≅ a ≫ r₀') (κ₁ : r₁ ≫ b ≅ a' ≫ r₁')
+
+/-- An invertible `2`-cell `e : a₀ ≫ r₀ ≅ a₁ ≫ r₁` followed by `b : R ⟶ R'`, and pasted with
+invertible `2`-cells `κ₀` and `κ₁` which commute `b` past `r₀` and `r₁`. -/
+def pasteIso : (a₀ ≫ a) ≫ r₀' ≅ (a₁ ≫ a') ≫ r₁' :=
+  α_ a₀ a r₀' ≪≫ whiskerLeftIso a₀ κ₀.symm ≪≫ (α_ a₀ r₀ b).symm ≪≫ whiskerRightIso e b ≪≫
+    α_ a₁ r₁ b ≪≫ whiskerLeftIso a₁ κ₁ ≪≫ (α_ a₁ a' r₁').symm
+
+/-- The `2`-cell of `pasteIso e κ₀ κ₁` as a composite of whiskerings. This is not a `simp` lemma, so
+that `simp` can evaluate the components of `pasteIso` between strong transformations
+(`CategoryTheory.Pseudofunctor.StrongTrans.pasteIso_hom_as_app_toNatTrans_app`). -/
+lemma pasteIso_hom :
+    (pasteIso e κ₀ κ₁).hom = (α_ a₀ a r₀').hom ≫ a₀ ◁ κ₀.inv ≫ (α_ a₀ r₀ b).inv ≫ e.hom ▷ b ≫
+      (α_ a₁ r₁ b).hom ≫ a₁ ◁ κ₁.hom ≫ (α_ a₁ a' r₁').inv := by
+  simp [pasteIso]
+
+/-- The inverse of `pasteIso e κ₀ κ₁` is the pasting of the inverse of `e` with `κ₁` and `κ₀`. -/
+@[simp]
+lemma pasteIso_symm : (pasteIso e κ₀ κ₁).symm = pasteIso e.symm κ₁ κ₀ := by
+  ext
+  simp [pasteIso]
+
+end pasteIso
 
 /-- Whiskered identity comparisons disappear around a 2-cell `X ≫ g ⟶ f ≫ Z`. -/
 theorem whiskerRight_comp_comp_whiskerLeft_eq {a b c d : B} {g : b ⟶ d} {f : a ⟶ c}
