@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Wronskian
-public import TauCeti.Analysis.SpecialFunctions.Spheroidal.FactorEquation
-public import TauCeti.Analysis.SpecialFunctions.Spheroidal.FactorSeries
+public import TauCeti.Analysis.SpecialFunctions.Spheroidal.Factor.Equation
+public import TauCeti.Analysis.SpecialFunctions.Spheroidal.Factor.Series
 public import TauCeti.Analysis.SpecialFunctions.Spheroidal.RegularSolution
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
