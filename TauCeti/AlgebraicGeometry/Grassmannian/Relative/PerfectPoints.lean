@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Perfect
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
-public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
+public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.BaseChange
 public import TauCeti.RingTheory.Grassmannian.Perfect
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.FiberComparison
+import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Basic
 
 /-!
 # Relative Grassmannians as functors on perfect algebras
@@ -34,6 +35,11 @@ over `R` is `AlgebraicGeometry.Scheme.Modules.grassmannianOver X E d`.
 * `AlgebraicGeometry.Scheme.Modules.exists_iso_perfectPointsFunctor_grassmannianOver`: a sheaf over
   `X` whose fibres are these Grassmannian functors, compatibly with restriction, is the functor of
   points of `G(d, E)`, compatibly with the identifications of the fibres.
+* `AlgebraicGeometry.Scheme.Modules.isIso_perfectPointsFunctor_map_pullbackGrassmannianHom`: a
+  morphism `f : T ⟶ X` which is bijective on points over perfect algebras, such as `X^perf ⟶ X`,
+  induces a bijection between the points of `G(d, f^* E)` and of `G(d, E)`.
+* `AlgebraicGeometry.Scheme.Modules.exists_perfectPointsFunctor_grassmannianOver_iso`: the same for
+  a module isomorphic to `f^* E`, as an isomorphism of functors over `X`.
 
 ## References
 
@@ -210,5 +216,50 @@ theorem exists_iso_perfectPointsFunctor_grassmannianOver {F : PerfectFpAlgCat.{u
     have hψ (t : T.obj) : ψ.hom.hom t = t :=
       RingHom.commAlgCatRestrictScalarsComp_inv_app_hom_apply _ _ _ _ T.obj t
     exact ⟨_, ψ, N', hjj h T ψ hψ N N' hN', map_grassmannianFiberMap_app E h T ψ hψ N N' hNN'⟩
+
+section BaseChange
+
+variable (p : ℕ) {R : Type u} [CommRing R] {T X : Over (Spec (CommRingCat.of R))} (f : T ⟶ X)
+  (E : X.left.Modules) [E.IsQuasicoherent] (d : ℕ)
+
+/-- Let `f : T ⟶ X` be a morphism of schemes over `R` which is bijective on points over perfect
+`R`-algebras, such as the projection from the perfection of `X`. Then so is the comparison
+`G(d, f^* E) ⟶ G(d, E)` of relative Grassmannians. -/
+theorem isIso_perfectPointsFunctor_map_pullbackGrassmannianHom
+    [IsIso ((perfectPointsFunctor p R).map f)] :
+    IsIso ((perfectPointsFunctor p R).map
+      (Over.homMk (f.left.pullbackGrassmannianHom E d) (by simp) :
+        grassmannianOver T ((pullback f.left).obj E) d ⟶ grassmannianOver X E d)) := by
+  have h : IsPullback (grassmannianOverToBase T ((pullback f.left).obj E) d)
+      (Over.homMk (f.left.pullbackGrassmannianHom E d) (by simp) :
+        grassmannianOver T ((pullback f.left).obj E) d ⟶ grassmannianOver X E d)
+      f (grassmannianOverToBase X E d) :=
+    .of_map (Over.forget _) (Over.OverMorphism.ext (by simp))
+      (f.left.isPullback_pullbackGrassmannianHom E d)
+  exact (h.map (perfectPointsFunctor p R)).isIso_snd_of_isIso
+
+/-- **Points of a relative Grassmannian under a bijection on points.** Let `f : T ⟶ X` be a morphism
+of schemes over `R` which is bijective on points over perfect `R`-algebras, and let `E'` be a
+quasi-coherent module on `T` isomorphic to `f^* E`. Then `G(d, E')` and `G(d, E)` have the same
+points over perfect `R`-algebras, compatibly with `f`. -/
+theorem exists_perfectPointsFunctor_grassmannianOver_iso [IsIso ((perfectPointsFunctor p R).map f)]
+    {E' : T.left.Modules} [E'.IsQuasicoherent] (i : (pullback f.left).obj E ≅ E') :
+    ∃ e : (perfectPointsFunctor p R).obj (grassmannianOver T E' d) ≅
+        (perfectPointsFunctor p R).obj (grassmannianOver X E d),
+      e.hom ≫ (perfectPointsFunctor p R).map (grassmannianOverToBase X E d) =
+        (perfectPointsFunctor p R).map (grassmannianOverToBase T E' d) ≫
+          (perfectPointsFunctor p R).map f := by
+  let c : grassmannianOver T E' d ≅ grassmannianOver T ((pullback f.left).obj E) d :=
+    Over.isoMk ⟨i.hom.grassmannianComap d, i.inv.grassmannianComap d, by simp, by simp⟩ (by simp)
+  let b : grassmannianOver T ((pullback f.left).obj E) d ⟶ grassmannianOver X E d :=
+    Over.homMk (f.left.pullbackGrassmannianHom E d) (by simp)
+  have : IsIso ((perfectPointsFunctor p R).map b) :=
+    isIso_perfectPointsFunctor_map_pullbackGrassmannianHom p f E d
+  refine ⟨(perfectPointsFunctor p R).mapIso c ≪≫ asIso ((perfectPointsFunctor p R).map b), ?_⟩
+  rw [Iso.trans_hom, Functor.mapIso_hom, asIso_hom, ← Functor.map_comp, ← Functor.map_comp,
+    ← Functor.map_comp]
+  exact congrArg _ (Over.OverMorphism.ext (by simp [c, b]))
+
+end BaseChange
 
 end AlgebraicGeometry.Scheme.Modules

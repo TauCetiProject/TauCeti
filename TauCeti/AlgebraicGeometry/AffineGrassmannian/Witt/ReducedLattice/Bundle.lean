@@ -10,7 +10,10 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.ReducedLattice.B
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Perfect
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.RingTheory.WittVector.Units
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Gluing
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -51,6 +54,9 @@ of a point `y` of `X` is to choose a quotient of prescribed rank of the reductio
 * `TauCeti.AffineGrassmannian.affineOpenLatticeToBundle_surjective`,
   `TauCeti.AffineGrassmannian.ker_affineOpenLatticeToBundle`: the reduction map is surjective, with
   kernel `p Λ_U`.
+* `TauCeti.AffineGrassmannian.exists_reducedLatticeBundle_iso`: a sheaf of modules with compatible
+  surjections from the lattices `Λ_U` onto its sections, with kernels `p Λ_U`, is the bundle of
+  reductions.
 
 ## References
 
@@ -206,5 +212,70 @@ theorem map_affineOpenLatticeToBundle {U V : X.left.affineOpens} (h : V.val ≤ 
   rw [reducedLatticeBundleSectionsEquiv_map,
     reducedLatticeBundleSectionsEquiv_affineOpenLatticeToBundle,
     reducedLatticeBundleSectionsEquiv_affineOpenLatticeToBundle, reducedLatticeMap_tmul, map_one]
+
+/-- **Recognizing the bundle of reductions.** Let `E` be a sheaf of modules on `X`, and for every
+affine open `U` let `ρ U` be a surjection from the lattice `Λ_U` onto the sections of `E` over `U`,
+semilinear along `W(Γ(X, U)) → Γ(X, U)`, with kernel `p Λ_U`. If these maps are compatible with
+restriction, then `E` is isomorphic to the bundle of reductions, and the isomorphism takes the
+section defined by `v` to `ρ U v`. -/
+theorem exists_reducedLatticeBundle_iso {E : X.left.Modules}
+    (ρ : ∀ U : X.left.affineOpens, (affineOpenLattice x U).toSubmodule
+      →ₛₗ[(WittVector.constantCoeff : WittVector p Γ(X.left, U.val) →+* Γ(X.left, U.val))]
+        Γ(E, U.val))
+    (hρ : ∀ U, Function.Surjective (ρ U))
+    (hker : ∀ U, LinearMap.ker (ρ U) = Ideal.span {(p : WittVector p Γ(X.left, U.val))} • ⊤)
+    (hmap : ∀ {U V : X.left.affineOpens} (h : V.val ≤ U.val)
+      (v : (affineOpenLattice x U).toSubmodule),
+      E.presheaf.map (homOfLE h).op (ρ U v) =
+        ρ V (awayNatCastBaseChangeMap _ (awayNatCastBaseChange_affineOpenLattice x h) v)) :
+    ∃ e : (reducedLatticeBundle x).obj ≅ E,
+      ∀ U v, e.hom.app U.val (affineOpenLatticeToBundle x U v) = ρ U v := by
+  -- Both reduction maps are surjective with the same kernel, so one factors through the other.
+  have hφ (U : X.left.affineOpens) : ∃ φ : Γ((reducedLatticeBundle x).obj, U.val)
+      →ₗ[Γ(X.left, U.val)] Γ(E, U.val), Function.Bijective φ ∧
+        ∀ v, φ (affineOpenLatticeToBundle x U v) = ρ U v := by
+    have h {v w} : affineOpenLatticeToBundle x U v = affineOpenLatticeToBundle x U w ↔
+        ρ U v = ρ U w := by
+      rw [← LinearMap.sub_mem_ker_iff, ← LinearMap.sub_mem_ker_iff,
+        ker_affineOpenLatticeToBundle, hker]
+    have hs := affineOpenLatticeToBundle_surjective x U
+    have hφ (v) : ρ U (Function.surjInv hs (affineOpenLatticeToBundle x U v)) = ρ U v :=
+      h.1 (Function.surjInv_eq hs _)
+    refine ⟨{ toFun s := ρ U (Function.surjInv hs s), map_add' := ?_, map_smul' := ?_ }, ?_, hφ⟩
+    · refine hs.forall₂.2 fun v w ↦ ?_
+      rw [← map_add, hφ, hφ, hφ, map_add]
+    · intro a
+      obtain ⟨a, rfl⟩ := WittVector.constantCoeff_surjective p a
+      refine hs.forall.2 fun v ↦ ?_
+      rw [← map_smulₛₗ, hφ, hφ, map_smulₛₗ, RingHom.id_apply]
+    · exact ⟨hs.forall₂.2 fun v w hvw ↦ h.2 ((hφ v).symm.trans (hvw.trans (hφ w))),
+        (hρ U).forall.2 fun v ↦ ⟨_, hφ v⟩⟩
+  choose φ hφb hφ using hφ
+  have hmap' {U V : X.left.affineOpens} (i : V.val ⟶ U.val)
+      (s : Γ((reducedLatticeBundle x).obj, U.val)) :
+      φ V ((reducedLatticeBundle x).obj.presheaf.map i.op s) = E.presheaf.map i.op (φ U s) := by
+    obtain ⟨v, rfl⟩ := affineOpenLatticeToBundle_surjective x U s
+    rw [Subsingleton.elim i (homOfLE i.le), map_affineOpenLatticeToBundle, hφ, hφ, hmap]
+  let ψ U := (LinearEquiv.ofBijective (φ U) (hφb U)).symm
+  have hψ (U s) : φ U (ψ U s) = s := (LinearEquiv.ofBijective (φ U) (hφb U)).apply_symm_apply s
+  let f : (reducedLatticeBundle x).obj ⟶ E :=
+    SheafOfModules.homOfIsBasis X.left.isBasis_range_affineOpens φ hmap'
+  have hψmap {U V : X.left.affineOpens} (i : V.val ⟶ U.val) (s : Γ(E, U.val)) :
+      ψ V (E.presheaf.map i.op s) = (reducedLatticeBundle x).obj.presheaf.map i.op (ψ U s) :=
+    (hφb V).injective <| (hψ V _).trans <| (congrArg _ (hψ U s)).symm.trans (hmap' i _).symm
+  let g : E ⟶ (reducedLatticeBundle x).obj :=
+    SheafOfModules.homOfIsBasis X.left.isBasis_range_affineOpens (fun U ↦ (ψ U).toLinearMap) hψmap
+  have hf (U : X.left.affineOpens) (s) : f.app U.val s = φ U s :=
+    SheafOfModules.homOfIsBasis_app (M := (reducedLatticeBundle x).obj) (N := E)
+      X.left.isBasis_range_affineOpens φ hmap' U s
+  have hg (U : X.left.affineOpens) (s) : g.app U.val s = ψ U s :=
+    SheafOfModules.homOfIsBasis_app (M := E) (N := (reducedLatticeBundle x).obj)
+      X.left.isBasis_range_affineOpens (fun U ↦ (ψ U).toLinearMap) hψmap U s
+  refine ⟨⟨f, g, ?_, ?_⟩, fun U v ↦ (hf U _).trans (hφ U v)⟩
+  · refine Scheme.Modules.hom_ext_of_isAffineOpen fun U hU ↦ ConcreteCategory.hom_ext _ _ fun s ↦ ?_
+    exact (hg ⟨U, hU⟩ _).trans ((congrArg _ (hf ⟨U, hU⟩ s)).trans
+      ((LinearEquiv.ofBijective _ (hφb ⟨U, hU⟩)).symm_apply_apply s))
+  · refine Scheme.Modules.hom_ext_of_isAffineOpen fun U hU ↦ ConcreteCategory.hom_ext _ _ fun s ↦ ?_
+    exact (hf ⟨U, hU⟩ _).trans ((congrArg _ (hg ⟨U, hU⟩ s)).trans (hψ ⟨U, hU⟩ s))
 
 end TauCeti.AffineGrassmannian

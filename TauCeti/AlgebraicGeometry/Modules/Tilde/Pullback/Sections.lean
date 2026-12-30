@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Sections of the pullback of `M~`
@@ -36,6 +37,8 @@ statements below install them with `letI`, as for `AlgebraicGeometry.Scheme.Hom.
   map `Γ(X, U) ⊗[R] M → Γ(f^* M~, U)`.
 * `AlgebraicGeometry.Scheme.Hom.pullbackTildeSectionsEquiv f M hU`: over an affine open `U`, the
   `Γ(X, U)`-linear identification `Γ(X, U) ⊗[R] M ≃ Γ(f^* M~, U)`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackTildePiSectionsEquiv f n hU`: for `M = Rⁿ`, the coordinates
+  `Γ(X, U)ⁿ ≃ Γ(f^* (Rⁿ)~, U)` of the sections over an affine open `U`.
 
 ## Main results
 
@@ -51,6 +54,8 @@ statements below install them with `letI`, as for `AlgebraicGeometry.Scheme.Hom.
   on an affine open the canonical map is the identification above.
 * `AlgebraicGeometry.Scheme.Hom.pullbackTildeSectionsEquiv_rTensor`: the identifications are
   compatible with restriction between affine opens.
+* `AlgebraicGeometry.Scheme.Hom.map_pullbackTildePiSectionsEquiv`: sections of `f^* (Rⁿ)~` are
+  restricted coordinatewise.
 -/
 
 public section
@@ -253,5 +258,36 @@ theorem pullbackTildeSectionsEquiv_rTensor {U V : X.Opens} (hU : IsAffineOpen U)
   rw [← LinearEquiv.coe_toLinearMap, ← LinearEquiv.coe_toLinearMap,
     pullbackTildeSectionsEquiv_toLinearMap, pullbackTildeSectionsEquiv_toLinearMap,
     map_pullbackTildeToSections]
+
+/-- The coordinates of the sections of the pullback of `Rⁿ` over an affine open `U`: the
+identification `Γ(X, U)ⁿ ≃ Γ(f^* (Rⁿ)~, U)`. -/
+def pullbackTildePiSectionsEquiv (n : ℕ) {U : X.Opens} (hU : IsAffineOpen U) :
+    (Fin n → Γ(X, U)) ≃ₗ[Γ(X, U)]
+      Γ((Modules.pullback f).obj (tilde (ModuleCat.of R (Fin n → R))), U) :=
+  letI := f.sectionsAlgebra U
+  (piScalarRight R Γ(X, U) Γ(X, U) (Fin n)).symm.trans
+    (f.pullbackTildeSectionsEquiv (ModuleCat.of R (Fin n → R)) hU)
+
+/-- `pullbackTildePiSectionsEquiv` is `pullbackTildeSectionsEquiv` for `M = Rⁿ`, preceded by the
+identification of `Γ(X, U)ⁿ` with `Γ(X, U) ⊗[R] Rⁿ`. -/
+theorem pullbackTildePiSectionsEquiv_apply (n : ℕ) {U : X.Opens} (hU : IsAffineOpen U)
+    (v : Fin n → Γ(X, U)) :
+    letI := f.sectionsAlgebra U
+    f.pullbackTildePiSectionsEquiv n hU v = f.pullbackTildeSectionsEquiv
+      (ModuleCat.of R (Fin n → R)) hU ((piScalarRight R Γ(X, U) Γ(X, U) (Fin n)).symm v) :=
+  (rfl)
+
+/-- `pullbackTildePiSectionsEquiv` commutes with restriction to a smaller affine open. -/
+theorem map_pullbackTildePiSectionsEquiv {n : ℕ} {U V : X.Opens} (hU : IsAffineOpen U)
+    (hV : IsAffineOpen V) (h : V ≤ U) (v : Fin n → Γ(X, U)) :
+    ((Modules.pullback f).obj (tilde (ModuleCat.of R (Fin n → R)))).presheaf.map (homOfLE h).op
+        (f.pullbackTildePiSectionsEquiv n hU v) =
+      f.pullbackTildePiSectionsEquiv n hV fun i ↦ X.presheaf.map (homOfLE h).op (v i) := by
+  let := f.sectionsAlgebra U
+  let := f.sectionsAlgebra V
+  refine (f.pullbackTildeSectionsEquiv_rTensor _ hU hV h _).symm.trans (congrArg _ ?_)
+  refine (LinearEquiv.eq_symm_apply _).2 ((piScalarRight_rTensor Γ(X, U) _ _).trans ?_)
+  refine (congrArg (_ ∘ ·) (LinearEquiv.apply_symm_apply _ _)).trans ?_
+  exact funext fun i ↦ RingHom.congr_fun (f.resₐ_toRingHom h) (v i)
 
 end AlgebraicGeometry.Scheme.Hom

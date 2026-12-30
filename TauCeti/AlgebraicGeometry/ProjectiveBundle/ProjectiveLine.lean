@@ -18,10 +18,13 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Free.OpenSections
 * `AlgebraicGeometry.Scheme.Modules.exists_isPullback_projectiveLine_twistingSheaf` identifies
   a projective bundle with the projective line over an affine open where the module of sections
   has a two-element basis.
+* `TauCeti.AlgebraicGeometry.projectiveLine.exists_iso_projectiveBundle_of_basis` identifies the
+  projective line over a ring `R` with the projective bundle of a quasi-coherent module on `Spec R`
+  whose global sections have a two-element basis.
 * `TauCeti.AlgebraicGeometry.projectiveLine.exists_iso_projectiveBundle` identifies the projective
   line over a ring with the projective bundle of the free sheaf of rank two on its spectrum.
 
-Both comparisons respect every integer twist.
+These comparisons respect every integer twist.
 -/
 
 public section
@@ -68,24 +71,19 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_isPullback_projectiveLine
       (asIso (Proj.pullbackTwistingSheafMap
         (SymmetricAlgebra.gradedMap Γ(S, U) e.toLinearMap) _ n))
 
-/-- The projective line over `R` is the projective bundle of a free sheaf of rank two on `Spec R`,
-with the same twisting sheaves. -/
-theorem projectiveLine.exists_iso_projectiveBundle (R : Type u) [CommRing R] :
-    ∃ e : projectiveLine R ≅ projectiveBundle (Spec (.of R))
-        (FiniteLocallyFreeSheaf.free (X := Spec (.of R)) (ULift.{u} (Fin 2))).obj,
-      e.hom ≫ projectiveBundle.projection _
-          (FiniteLocallyFreeSheaf.free (X := Spec (.of R)) (ULift.{u} (Fin 2))).obj =
-        projectiveLine R ↘ Spec (.of R) ∧
+/-- **Projective bundles of free sheaves of rank two over an affine scheme.** If the global sections
+of a quasi-coherent module `E` on `Spec R` have a two-element basis, then the projective line over
+`R` is the projective bundle of `E`, with the same twisting sheaves. -/
+theorem projectiveLine.exists_iso_projectiveBundle_of_basis {R : Type u} [CommRing R]
+    (E : (Spec (.of R)).Modules) [E.IsQuasicoherent]
+    (b : Module.Basis (Fin 2) Γ(Spec (.of R), ⊤) Γ(E, ⊤)) :
+    ∃ e : projectiveLine R ≅ projectiveBundle (Spec (.of R)) E,
+      e.hom ≫ projectiveBundle.projection _ E = projectiveLine R ↘ Spec (.of R) ∧
       ∀ n : ℤ, Nonempty ((Scheme.Modules.pullback e.hom).obj
-          (projectiveBundle.twistingSheaf _
-            (FiniteLocallyFreeSheaf.free (X := Spec (.of R)) (ULift.{u} (Fin 2))).obj n).obj ≅
+          (projectiveBundle.twistingSheaf _ E n).obj ≅
         Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) n) := by
-  set E := FiniteLocallyFreeSheaf.free (X := Spec (.of R)) (ULift.{u} (Fin 2))
   let hU := isAffineOpen_top (Spec (.of R))
-  obtain ⟨t, ht, htw⟩ := exists_isPullback_projectiveLine_twistingSheaf E.obj hU
-    ((Module.Basis.ofEquivFun
-      (FiniteLocallyFreeSheaf.freeSectionsLinearEquiv (ULift.{u} (Fin 2)) ⊤)).reindex
-        Equiv.ulift)
+  obtain ⟨t, ht, htw⟩ := exists_isPullback_projectiveLine_twistingSheaf E hU b
   let φ : Spec (.of Γ(Spec (.of R), ⊤)) ⟶ Spec (.of R) := hU.fromSpec
   let := (Spec.preimage φ).hom.toAlgebra
   have hφ : IsIso hU.fromSpec := by
@@ -101,5 +99,20 @@ theorem projectiveLine.exists_iso_projectiveBundle (R : Type u) [CommRing R] :
       (Scheme.Modules.pullback j.inv).mapIso ((htw n).some ≪≫
         (projectiveLine.pullbackBaseChangeProjectionTwistingSheafIso _ _ n).symm) ≪≫
       (Scheme.Modules.pullbackCompIsoId j.inv_hom_id).app _
+
+/-- The projective line over `R` is the projective bundle of a free sheaf of rank two on `Spec R`,
+with the same twisting sheaves. -/
+theorem projectiveLine.exists_iso_projectiveBundle (R : Type u) [CommRing R] :
+    ∃ e : projectiveLine R ≅ projectiveBundle (Spec (.of R))
+        (FiniteLocallyFreeSheaf.free (X := Spec (.of R)) (ULift.{u} (Fin 2))).obj,
+      e.hom ≫ projectiveBundle.projection _
+          (FiniteLocallyFreeSheaf.free (X := Spec (.of R)) (ULift.{u} (Fin 2))).obj =
+        projectiveLine R ↘ Spec (.of R) ∧
+      ∀ n : ℤ, Nonempty ((Scheme.Modules.pullback e.hom).obj
+          (projectiveBundle.twistingSheaf _
+            (FiniteLocallyFreeSheaf.free (X := Spec (.of R)) (ULift.{u} (Fin 2))).obj n).obj ≅
+        Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) n) :=
+  exists_iso_projectiveBundle_of_basis _ <| (Module.Basis.ofEquivFun
+    (FiniteLocallyFreeSheaf.freeSectionsLinearEquiv (ULift.{u} (Fin 2)) ⊤)).reindex Equiv.ulift
 
 end TauCeti.AlgebraicGeometry
