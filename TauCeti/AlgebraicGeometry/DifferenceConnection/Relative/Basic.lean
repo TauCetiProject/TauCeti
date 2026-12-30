@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Inserter.Basic
+public import TauCeti.CategoryTheory.Inserter.Preadditive
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 public import TauCeti.CategoryTheory.Inserter.UniversalProperty
@@ -25,8 +26,8 @@ the open complement `U = X ∖ D` (`RelativeDifferenceConnection σ I`).
 
 This file constructs:
 * the category `RelativeDifferenceConnection σ I` of regular horizontal morphisms, its faithful
-  isomorphism-reflecting forgetful functor to `FiniteLocallyFreeSheaf X`, its preadditive
-  structure, zero object, and binary biproducts;
+  isomorphism-reflecting forgetful functor to `FiniteLocallyFreeSheaf X`, the preadditive
+  structure it inherits from the inserter, its zero object, and binary biproducts;
 * divisor enlargement functors
   `enlarge : RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ I'`
   for nested complements (fully faithful when
@@ -159,43 +160,10 @@ instance : (forget σ I).ReflectsIsomorphisms := by
   unfold forget
   infer_instance
 
-instance : Preadditive (RelativeDifferenceConnection σ I) where
-  homGroup E F := by
-    letI : Zero (E ⟶ F) := ⟨homMk 0 (by simp)⟩
-    letI : Add (E ⟶ F) := ⟨fun f g ↦
-      homMk (f.hom.hom + g.hom.hom) (by simp [Preadditive.comp_add, comm f, comm g])⟩
-    letI : Neg (E ⟶ F) := ⟨fun f ↦ homMk (-f.hom.hom) (by simp [comm f])⟩
-    letI : Sub (E ⟶ F) := ⟨fun f g ↦
-      homMk (f.hom.hom - g.hom.hom) (by simp [Preadditive.comp_sub, comm f, comm g])⟩
-    letI : SMul ℕ (E ⟶ F) := ⟨fun n f ↦ homMk (n • f.hom.hom) (by simp [comm f])⟩
-    letI : SMul ℤ (E ⟶ F) := ⟨fun n f ↦ homMk (n • f.hom.hom) (by simp [comm f])⟩
-    exact Function.Injective.addCommGroup (fun f : E ⟶ F ↦ f.hom.hom) (fun _ _ ↦ hom_ext)
-      rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-  add_comp _ _ _ _ _ _ := hom_ext (Preadditive.add_comp _ _ _ _ _ _)
-  comp_add _ _ _ _ _ _ := hom_ext (Preadditive.comp_add _ _ _ _ _ _)
-
-section HomProjections
-
-variable {E F : RelativeDifferenceConnection σ I}
-
-@[simp] lemma hom_hom_zero : (0 : E ⟶ F).hom.hom = 0 := (rfl)
-
-@[simp] lemma hom_hom_add (f g : E ⟶ F) : (f + g).hom.hom = f.hom.hom + g.hom.hom := (rfl)
-
-@[simp] lemma hom_hom_neg (f : E ⟶ F) : (-f).hom.hom = -f.hom.hom := (rfl)
-
-@[simp] lemma hom_hom_sub (f g : E ⟶ F) : (f - g).hom.hom = f.hom.hom - g.hom.hom := (rfl)
-
-@[simp] lemma hom_hom_nsmul (n : ℕ) (f : E ⟶ F) : (n • f).hom.hom = n • f.hom.hom := (rfl)
-
-@[simp] lemma hom_hom_zsmul (n : ℤ) (f : E ⟶ F) : (n • f).hom.hom = n • f.hom.hom := (rfl)
-
-end HomProjections
-
-instance : (forget σ I).Additive where
-  map_add := by
-    intros
-    rfl
+/-- The forgetful functor from relative difference connections is additive. -/
+instance : (forget σ I).Additive := by
+  unfold forget
+  infer_instance
 
 instance : HasZeroObject (RelativeDifferenceConnection σ I) := by
   obtain ⟨Z₀, hZ₀⟩ := HasZeroObject.zero (C := FiniteLocallyFreeSheaf X)

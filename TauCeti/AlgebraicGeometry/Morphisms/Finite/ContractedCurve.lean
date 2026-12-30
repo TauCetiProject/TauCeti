@@ -98,9 +98,8 @@ theorem exists_curve_in_fiber_of_not_isFinite (hf : ¬ IsFinite f) :
       exact ⟨w, hw⟩
   let I := IdealSheafData.vanishingIdeal (X := F) ⟨closure {w}, isClosed_closure⟩
   refine ⟨y, hy, I.subscheme, I.subschemeι, inferInstance, inferInstance, ?_⟩
-  rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion I.subschemeι,
-    I.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal,
-    Closeds.coe_mk, ← TauCeti.height_eq_topologicalKrullDim_closure_singleton, hw]
+  rw [I.topologicalKrullDim_subscheme, IdealSheafData.coe_support_vanishingIdeal, Closeds.coe_mk,
+    ← TauCeti.height_eq_topologicalKrullDim_closure_singleton, hw]
   norm_cast
 
 end AlgebraicGeometry.Scheme.Hom
