@@ -58,13 +58,17 @@ theorem differentialEntropy_laplaceMeasure (hb : 0 < b) (μ : ℝ) :
     (integrable_const _).sub habs
   have hmean : ∫ x, |x - μ| ∂laplaceMeasure μ b = b := by
     simpa using integral_pow_abs_sub_laplaceMeasure hb μ 1
-  rw [differentialEntropy_eq_neg_boltzmannEntropy, boltzmannEntropy_of_integrable hac
-      (((integrable_laplaceMeasure_iff μ b).1 hint).congr hae.symm), integral_congr_ae hae,
-    ← integral_laplaceMeasure_eq μ b fun x ↦ -Real.log (2 * b) - b⁻¹ * |x - μ|,
-    integral_sub (integrable_const _) habs, integral_const_mul, hmean, inv_mul_cancel₀ hb.ne',
-    integral_const, probReal_univ, one_smul, ← EReal.coe_neg]
-  congr 1
-  ring
+  -- The entropy is minus the mean of the logarithm of the density.
+  have hentropy : differentialEntropy (laplaceMeasure μ b) =
+      ((-∫ x, (-Real.log (2 * b) - b⁻¹ * |x - μ|) ∂laplaceMeasure μ b : ℝ) : EReal) := by
+    rw [differentialEntropy_eq_neg_boltzmannEntropy, boltzmannEntropy_of_integrable hac
+        (((integrable_laplaceMeasure_iff μ b).1 hint).congr hae.symm), integral_congr_ae hae,
+      integral_laplaceMeasure_eq, EReal.coe_neg]
+  have hexp : ∫ x, (-Real.log (2 * b) - b⁻¹ * |x - μ|) ∂laplaceMeasure μ b =
+      -Real.log (2 * b) - 1 := by
+    rw [integral_sub (integrable_const _) habs]
+    simp [integral_const_mul, hmean, hb.ne']
+  rw [hentropy, hexp, neg_sub, sub_neg_eq_add]
 
 /-- **Divergence of a Laplace law from a Gaussian law.** For a scale `b > 0` and a variance
 `v ≠ 0`, the divergence of the Laplace law with location `μ` from `N(m, v)` is

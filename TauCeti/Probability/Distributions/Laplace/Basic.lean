@@ -861,6 +861,10 @@ theorem integrableExpSet_laplaceMeasure
     integrableExpSet X P = Set.Ioo (-b⁻¹) b⁻¹ := by
   exact hX.integrableExpSet_eq.trans (TauCeti.Probability.integrableExpSet_id_laplaceMeasure hb m)
 
+/-- A Laplace random variable belongs to every finite `Lᵖ`. -/
+theorem memLp_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) (p : ℝ≥0) : MemLp X p P :=
+  hX.memLp (TauCeti.Probability.memLp_id_laplaceMeasure m b p)
+
 /-- On the positive-scale exponential-integrability domain `(-b⁻¹, b⁻¹)`, the
 moment-generating function of a Laplace random variable is an exponential factor times a rational
 function. -/

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.DifferentialEntropy.Laplace
-import TauCeti.InformationTheory.DifferentialEntropy.Gaussian
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 
@@ -19,7 +18,7 @@ comparison with Gaussian laws on a law that is not Gaussian.
 
 * Its entropy is `1 + log 2 = 1.6931…`, and that of its image under `x ↦ 2 x` is larger by `log 2`.
 * Its divergence from `N(0, 2)` is `(log π - 1) / 2 = 0.0723…`, and its divergence from `N(-1, 3)`
-  is `(1/2) log (6π) + 1/2 - (1 + log 2) = 0.2751…`.
+  is `(1/2) log (6π) + 1/2 - (1 + log 2) = 0.275097…`.
 * Its entropy is strictly below the Gaussian maximum `(1/2) log (4πe) = 1.7655…` for variance `2`.
 -/
 
