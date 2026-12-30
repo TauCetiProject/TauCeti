@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 
 /-!
-# Matrices of an endomorphism on a split simple family
+# Matrices and traces of an endomorphism on a split simple family
 
 Let `S` be a split simple family (`TauCeti.IsSplitSimpleFamily`) of an `R`-linear category, for a
 commutative semiring `R`. An endomorphism `f` of an object `X` acts on the free modules `X ⟶ S i` by
@@ -17,12 +17,20 @@ precomposition, and so has a matrix on a basis of each of them. These matrices d
 finite sum of composites `X ⟶ S i ⟶ X`, and the composites in the other order are the entries of the
 matrices.
 
+Now let `t` be a family of `R`-linear maps from the endomorphism modules of the objects to an
+`R`-module `A`, such that `t (p ≫ q) = t (q ≫ p)`. Then `t f` is the sum over `i` of the trace of
+`f` on `X ⟶ S i` times the value `t (𝟙 (S i))`. So `t` is determined by its values on the
+identities of the members of the family. Examples are the traces `TauCeti.CyclicTrace`, for `A = R`,
+and the left and the right trace of a pivotal category, for `A` the endomorphisms of the tensor unit
+(`TauCeti.IsSplitSimpleFamily.leftTrace_eq_sum_matrixTrace_smul`).
+
 ## Main results
 
 * `TauCeti.IsSplitSimpleFamily.exists_sum_comp_eq_and_comp_eq_smul`: the decomposition of an
   endomorphism of `X` for given bases of the modules `X ⟶ S i`.
-* `TauCeti.IsSplitSimpleFamily.exists_basis_comp_eq_sum_and_trace_eq`: bases of the modules
-  `X ⟶ S i` with the matrices of precomposition with `f`, and the traces of these matrices.
+* `TauCeti.IsSplitSimpleFamily.cyclicTrace_eq_sum_matrixTrace_smul`: a linear cyclic trace in terms
+  of the matrices of `f` on bases of the modules `X ⟶ S i`.
+* `TauCeti.IsSplitSimpleFamily.cyclicTrace_eq_sum_trace_smul`: the same without a choice of bases.
 -/
 
 public section
@@ -58,20 +66,49 @@ theorem exists_sum_comp_eq_and_comp_eq_smul {X : C} (f : X ⟶ X) (s : Finset ι
     rw [hS.sum_sum_comp_eq_id X s hs' c (fun i ↦ b i) hc, Category.comp_id]
   · simp [hM i hi, Preadditive.comp_sum, hc]
 
-/-- **Matrices of precomposition.** For an endomorphism `f` of `X`, every module `X ⟶ S i` has a
-finite basis `b i`, on which precomposition with `f` has a matrix `M i`, with
-`f ≫ b i k = ∑ l, M i k l • b i l`. The trace of `M i` is the trace of precomposition with `f` as a
-linear map. -/
-theorem exists_basis_comp_eq_sum_and_trace_eq {X : C} (f : X ⟶ X) :
-    ∃ (κ : ι → Type) (_ : ∀ i, Fintype (κ i)) (b : ∀ i, Module.Basis (κ i) R (X ⟶ S i))
-      (M : ∀ i, Matrix (κ i) (κ i) R), (∀ i k, f ≫ b i k = ∑ l, M i k l • b i l) ∧
-        ∀ i, (M i).trace = LinearMap.trace R (X ⟶ S i) (Linear.leftComp R (S i) f) := by
+section CyclicTrace
+
+variable {A : Type*} [AddCommMonoid A] [Module R A] (t : ∀ Y : C, (Y ⟶ Y) →ₗ[R] A)
+  {X : C} (ht : ∀ i (p : X ⟶ S i) (q : S i ⟶ X), t X (p ≫ q) = t (S i) (q ≫ p))
+  (f : X ⟶ X) (s : Finset ι) (hs : ∀ i ∉ s, ∀ g : X ⟶ S i, g = 0)
+
+include ht hs
+
+/-- **A linear cyclic trace in bases.** Let `t` be linear on endomorphisms, with values in an
+`R`-module, and cyclic for morphisms between `X` and the members of the family. If an endomorphism
+`f` of `X` has the matrix `M i` on a basis of `X ⟶ S i`, then `t f` is the sum of the traces of the
+`M i` times the values of `t` on the identities of the `S i`. The sum is over a finite set of
+indices outside of which `X` has no nonzero morphism to the family. -/
+theorem cyclicTrace_eq_sum_matrixTrace_smul {κ : ι → Type*} [∀ i, Fintype (κ i)]
+    (b : ∀ i, Module.Basis (κ i) R (X ⟶ S i)) {M : ∀ i, Matrix (κ i) (κ i) R}
+    (hM : ∀ i ∈ s, ∀ k, f ≫ b i k = ∑ l, M i k l • b i l) :
+    t X f = ∑ i ∈ s, (M i).trace • t (S i) (𝟙 (S i)) := by
+  obtain ⟨c, hc, hcM⟩ := hS.exists_sum_comp_eq_and_comp_eq_smul f s hs b hM
+  conv_lhs => rw [← hc]
+  simp only [map_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Matrix.trace, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [ht, hcM i hi, map_smul, Matrix.diag_apply]
+
+/-- **A linear cyclic trace through a split simple family.** Let `t` be linear on endomorphisms,
+with values in an `R`-module, and cyclic for morphisms between `X` and the members of the family.
+Then `t f` is the sum of the traces of precomposition with `f` on the modules `X ⟶ S i`, times the
+values of `t` on the identities of the `S i`. The sum is over a finite set of indices outside of
+which `X` has no nonzero morphism to the family. -/
+theorem cyclicTrace_eq_sum_trace_smul :
+    t X f = ∑ i ∈ s,
+      LinearMap.trace R (X ⟶ S i) (Linear.leftComp R (S i) f) • t (S i) (𝟙 (S i)) := by
   choose κ _ _ _ b _ using fun i ↦ hS.exists_dual_bases i X
-  refine ⟨κ, inferInstance, b,
-    fun i ↦ (LinearMap.toMatrix (b i) (b i) (Linear.leftComp R (S i) f)).transpose,
-    fun i k ↦ ?_, fun i ↦ ?_⟩
-  · simp only [Matrix.transpose_apply, LinearMap.toMatrix_apply, Linear.leftComp_apply,
+  -- The matrix of precomposition with `f`, with the basis elements of the source as rows.
+  let M i := (LinearMap.toMatrix (b i) (b i) (Linear.leftComp R (S i) f)).transpose
+  have hM (i) (k) : f ≫ b i k = ∑ l, M i k l • b i l := by
+    simp only [M, Matrix.transpose_apply, LinearMap.toMatrix_apply, Linear.leftComp_apply,
       Module.Basis.sum_repr]
-  · rw [Matrix.trace_transpose, LinearMap.trace_eq_matrix_trace R (b i)]
+  rw [hS.cyclicTrace_eq_sum_matrixTrace_smul t ht f s hs b fun i _ ↦ hM i]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [M, Matrix.trace_transpose, LinearMap.trace_eq_matrix_trace R (b i)]
+
+end CyclicTrace
 
 end TauCeti.IsSplitSimpleFamily

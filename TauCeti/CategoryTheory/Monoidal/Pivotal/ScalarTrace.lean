@@ -19,8 +19,9 @@ sense over a ring such as `ℤ` or `ℤ/4`. This file proves the trace formulas 
 for such objects. Only the existence of scalars is used, so the hypotheses below ask for
 surjectivity of `algebraMap R (End X)` alone.
 
-Since the traces are `R`-linear, the trace of an endomorphism `f` which is the scalar
-`r • 𝟙 X` is `r` times the corresponding dimension:
+The traces are `R`-linear maps, `TauCeti.leftTraceLinearMap` and `TauCeti.rightTraceLinearMap`. So
+the trace of an endomorphism `f` which is the scalar `r • 𝟙 X` is `r` times the corresponding
+dimension:
 
 * `leftTrace f = r • leftDim X`, `rightTrace f = r • rightDim X`, and
   `trace f = r • quantumDim X` in a spherical category.
@@ -57,6 +58,34 @@ namespace TauCeti
 variable {R : Type w} [CommSemiring R]
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C] [PivotalCategory C]
   [Preadditive C] [MonoidalPreadditive C] [Linear R C] [MonoidalLinear R C]
+
+section LinearMap
+
+variable (R)
+
+/-- The left trace as an `R`-linear map from the endomorphisms of `X` to those of the tensor
+unit. -/
+noncomputable def leftTraceLinearMap (X : C) : (X ⟶ X) →ₗ[R] (𝟙_ C ⟶ 𝟙_ C) where
+  toFun := leftTrace
+  map_add' := leftTrace_add
+  map_smul' := leftTrace_smul
+
+@[simp]
+theorem leftTraceLinearMap_apply {X : C} (f : X ⟶ X) :
+    leftTraceLinearMap R X f = leftTrace f := (rfl)
+
+/-- The right trace as an `R`-linear map from the endomorphisms of `X` to those of the tensor
+unit. -/
+noncomputable def rightTraceLinearMap (X : C) : (X ⟶ X) →ₗ[R] (𝟙_ C ⟶ 𝟙_ C) where
+  toFun := rightTrace
+  map_add' := rightTrace_add
+  map_smul' := rightTrace_smul
+
+@[simp]
+theorem rightTraceLinearMap_apply {X : C} (f : X ⟶ X) :
+    rightTraceLinearMap R X f = rightTrace f := (rfl)
+
+end LinearMap
 
 section Scalar
 

@@ -17,7 +17,8 @@ object is a finite biproduct of members. Then the traces are determined by the d
 members of `S`: an endomorphism `f` of `X` acts on the free modules `X ⟶ S i` by precomposition, and
 its left and right traces are the sums of the traces of these linear maps, times the left and right
 dimensions of `S i`. For `X = S a ⊗ S b` this computes traces in bases of the modules
-`S a ⊗ S b ⟶ S c`.
+`S a ⊗ S b ⟶ S c`. The formulas hold for every linear cyclic trace, without a monoidal structure
+(`TauCeti.IsSplitSimpleFamily.cyclicTrace_eq_sum_matrixTrace_smul`).
 
 ## Main results
 
@@ -83,13 +84,9 @@ the `S i`. The sum is over a finite set of indices outside of which `X` has no n
 the family. -/
 theorem leftTrace_eq_sum_matrixTrace_smul :
     leftTrace f = ∑ i ∈ s, (M i).trace • leftDim (S i) := by
-  obtain ⟨c, hc, hcM⟩ := hS.exists_sum_comp_eq_and_comp_eq_smul f s hs b hM
-  conv_lhs => rw [← hc]
-  simp only [leftTrace_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Matrix.trace, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [leftTrace_comm, hcM i hi, leftTrace_smul, leftTrace_id, Matrix.diag_apply]
+  simpa only [leftTraceLinearMap_apply, leftTrace_id] using
+    hS.cyclicTrace_eq_sum_matrixTrace_smul (leftTraceLinearMap R)
+      (fun _ p q ↦ by simp only [leftTraceLinearMap_apply, leftTrace_comm p q]) f s hs b hM
 
 /-- **The right trace in bases.** If an endomorphism `f` of `X` has the matrix `M i` on a basis of
 `X ⟶ S i`, then its right trace is the sum of the traces of the `M i` times the right dimensions of
@@ -97,13 +94,9 @@ the `S i`. The sum is over a finite set of indices outside of which `X` has no n
 the family. -/
 theorem rightTrace_eq_sum_matrixTrace_smul :
     rightTrace f = ∑ i ∈ s, (M i).trace • rightDim (S i) := by
-  obtain ⟨c, hc, hcM⟩ := hS.exists_sum_comp_eq_and_comp_eq_smul f s hs b hM
-  conv_lhs => rw [← hc]
-  simp only [rightTrace_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Matrix.trace, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [rightTrace_comm, hcM i hi, rightTrace_smul, rightTrace_id, Matrix.diag_apply]
+  simpa only [rightTraceLinearMap_apply, rightTrace_id] using
+    hS.cyclicTrace_eq_sum_matrixTrace_smul (rightTraceLinearMap R)
+      (fun _ p q ↦ by simp only [rightTraceLinearMap_apply, rightTrace_comm p q]) f s hs b hM
 
 end Matrix
 
@@ -116,8 +109,9 @@ nonzero morphism to the family. -/
 theorem leftTrace_eq_sum_trace_smul :
     leftTrace f = ∑ i ∈ s,
       LinearMap.trace R (X ⟶ S i) (Linear.leftComp R (S i) f) • leftDim (S i) := by
-  obtain ⟨κ, _, b, M, hM, htr⟩ := hS.exists_basis_comp_eq_sum_and_trace_eq f
-  simp only [hS.leftTrace_eq_sum_matrixTrace_smul f s hs b fun i _ ↦ hM i, htr]
+  simpa only [leftTraceLinearMap_apply, leftTrace_id] using
+    hS.cyclicTrace_eq_sum_trace_smul (leftTraceLinearMap R)
+      (fun _ p q ↦ by simp only [leftTraceLinearMap_apply, leftTrace_comm p q]) f s hs
 
 /-- **The right trace through a split simple family.** The right trace of an endomorphism `f` of
 `X` is the sum of the traces of precomposition with `f` on the modules `X ⟶ S i`, times the right
@@ -126,8 +120,9 @@ nonzero morphism to the family. -/
 theorem rightTrace_eq_sum_trace_smul :
     rightTrace f = ∑ i ∈ s,
       LinearMap.trace R (X ⟶ S i) (Linear.leftComp R (S i) f) • rightDim (S i) := by
-  obtain ⟨κ, _, b, M, hM, htr⟩ := hS.exists_basis_comp_eq_sum_and_trace_eq f
-  simp only [hS.rightTrace_eq_sum_matrixTrace_smul f s hs b fun i _ ↦ hM i, htr]
+  simpa only [rightTraceLinearMap_apply, rightTrace_id] using
+    hS.cyclicTrace_eq_sum_trace_smul (rightTraceLinearMap R)
+      (fun _ p q ↦ by simp only [rightTraceLinearMap_apply, rightTrace_comm p q]) f s hs
 
 end Trace
 
