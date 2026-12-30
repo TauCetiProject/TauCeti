@@ -37,7 +37,7 @@ abelianization exactly when `σ ∈ H`.
 
 * `TauCeti.commute_of_tower`
 * `TauCeti.algEquiv_commute_of_isAbelianGalois`
-* `TauCeti.abelianization_of_restrictNormalHom_fixedField_eq_one_iff`
+* `Subgroup.abelianization_of_restrictNormalHom_fixedField_eq_one_iff`
 * `IntermediateField.isMulCommutative_iSup`
 * `IntermediateField.isAbelianGalois_iSup`
 * `Algebra.IsQuadraticExtension.isAbelianGalois`
@@ -70,12 +70,19 @@ theorem algEquiv_commute_of_isAbelianGalois [IsAbelianGalois K L] :
     ∀ σ τ : L ≃ₐ[K] L, Commute σ τ :=
   Commute.all
 
+end TauCeti
+
+namespace Subgroup
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+
 /-- **Trivial abelianized restriction to a fixed field.** Let `H` be a finite subgroup of `Gal(L/K)`
 whose fixed field is normal over `K` with commutative automorphism group. The restriction of
 `σ ∈ Gal(L/K)` to the fixed field of `H` has trivial image in the abelianization exactly when
 `σ ∈ H`. -/
 theorem abelianization_of_restrictNormalHom_fixedField_eq_one_iff
-    (H : Subgroup Gal(L/K)) [Finite H] [Normal K (IntermediateField.fixedField H)]
+    (H : Subgroup Gal(L/K)) [Finite H]
+    [_root_.Normal K (IntermediateField.fixedField H)]
     [IsMulCommutative Gal(IntermediateField.fixedField H/K)] (σ : Gal(L/K)) :
     Group.Abelianization.of (AlgEquiv.restrictNormalHom (IntermediateField.fixedField H) σ) = 1 ↔
       σ ∈ H := by
@@ -83,7 +90,7 @@ theorem abelianization_of_restrictNormalHom_fixedField_eq_one_iff
     ← MonoidHom.mem_ker, IntermediateField.restrictNormalHom_ker,
     IntermediateField.fixingSubgroup_fixedField_of_finite]
 
-end TauCeti
+end Subgroup
 
 namespace IntermediateField
 
