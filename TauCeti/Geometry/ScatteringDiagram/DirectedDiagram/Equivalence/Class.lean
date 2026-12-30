@@ -13,12 +13,12 @@ public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.RestrictScalars
 
 The type `DirectedDiagram.EquivalenceClass h H` consists of the directed diagrams for the wall
 spaces `H` modulo equivalence at every order, and `DirectedDiagram.LevelEquivalenceClass h H k` of
-those diagrams modulo equivalence at order `k`. A diagram is equivalent to one indexed by a
-countable type in the lowest universe (`DirectedDiagram.exists_countable_refinement`), so the
-classes are formed from diagrams of that kind alone. Every directed diagram, whatever the universe
-of its index type, still has a class, and two diagrams have the same class exactly when they are
-equivalent (`DirectedDiagram.equivalenceClass_eq_iff`,
-`DirectedDiagram.levelEquivalenceClass_eq_iff`).
+those diagrams modulo equivalence at order `k`. A diagram is equivalent to one indexed by a type in
+the lowest universe, which may even be taken countable
+(`DirectedDiagram.exists_countable_refinement`), so the classes are formed from the diagrams
+indexed by types in `Type`. Every directed diagram, whatever the universe of its index type, still
+has a class, and two diagrams have the same class exactly when they are equivalent
+(`DirectedDiagram.equivalenceClass_eq_iff`, `DirectedDiagram.levelEquivalenceClass_eq_iff`).
 
 A class is determined by its order-`k` classes (`DirectedDiagram.EquivalenceClass.ext`), and it is
 consistent exactly when these are (`DirectedDiagram.EquivalenceClass.isConsistent_iff`).
