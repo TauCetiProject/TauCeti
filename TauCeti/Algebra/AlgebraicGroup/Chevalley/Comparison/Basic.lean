@@ -99,20 +99,20 @@ private theorem existsUnique_comparisonCoordinateMap (h : E.weightLattice ≤ D.
   refine D.existsUnique_hom_of_forall_isAlgClosed _ _ _ fun k _ _ _ ↦ ?_
   let e : WithConv (E.coordinateHopfAlgebra →ₐ[ℤ] k) ≃* E.points k :=
     (E.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)
-  let c : D.points k →* D.extendedElementarySubgroup k :=
-    (MonoidHom.id _).codRestrict _ fun x ↦ by
-      rw [D.extendedElementarySubgroup_eq_top k]
-      trivial
-  have hroot (γ q) : ((e.symm.toMonoidHom.comp (extendedElementaryComparison k E h)).comp c)
-      (D.rootSubgroupPoints γ k (AdditiveGroup.gaPointsMulEquiv q)) =
-        (E.rootSubgroupCoordinateMap γ).hom.mapDomain q := by
-    -- Up to the isomorphism `e` this is an equation in `E(k)`, and `c` does not change the element.
-    refine e.symm_apply_eq.mpr ?_
-    exact (extendedElementaryComparison_rootSubgroupPoints E h γ _).trans
-      (E.mulEquiv_mapDomain_rootSubgroupCoordinateMap γ k q).symm
-  refine ⟨_, fun i q ↦ hroot _ q, fun i q ↦ hroot _ q, fun q ↦ e.symm_apply_eq.mpr ?_⟩
-  refine (extendedElementaryComparison_torusPoints E h _).trans ?_
-  rw [torusRestriction_def, ← SplitTorus.pointsMulEquiv_mapDomain_characterGroupMapOfLinearMap,
+  have hmem (x : D.points k) : x ∈ D.extendedElementarySubgroup k :=
+    (D.extendedElementarySubgroup_eq_top k).ge (Subgroup.mem_top x)
+  let φ : D.points k →* WithConv (E.coordinateHopfAlgebra →ₐ[ℤ] k) :=
+    (e.symm.toMonoidHom.comp (extendedElementaryComparison k E h)).comp
+      ((MonoidHom.id _).codRestrict _ hmem)
+  -- This evaluates the composite homomorphism; `codRestrict` does not change the element.
+  have hφ (x) : φ x = e.symm (extendedElementaryComparison k E h ⟨x, hmem x⟩) := rfl
+  have hroot (γ q) : φ (D.rootSubgroupPoints γ k (AdditiveGroup.gaPointsMulEquiv q)) =
+      (E.rootSubgroupCoordinateMap γ).hom.mapDomain q := by
+    rw [hφ, extendedElementaryComparison_rootSubgroupPoints, e.symm_apply_eq,
+      mulEquiv_mapDomain_rootSubgroupCoordinateMap]
+  refine ⟨φ, fun i q ↦ hroot _ q, fun i q ↦ hroot _ q, fun q ↦ ?_⟩
+  rw [hφ, extendedElementaryComparison_torusPoints, e.symm_apply_eq, torusRestriction_def,
+    ← SplitTorus.pointsMulEquiv_mapDomain_characterGroupMapOfLinearMap,
     ← mulEquiv_mapDomain_torusCoordinateMap, _root_.CommHopfAlgCat.hom_comp,
     BialgHom.mapDomain_comp, MonoidHom.comp_apply]
 
