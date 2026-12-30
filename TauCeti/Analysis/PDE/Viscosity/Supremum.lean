@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Viscosity.Basic
 public import TauCeti.Topology.Semicontinuity.Envelope
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Calculus.LocalExtr.ContactStability
 import TauCeti.Data.Real.Supremum
 
@@ -24,11 +23,12 @@ infimum of a nonempty family of lower semicontinuous supersolutions, locally uni
 below, is a supersolution. This is the first step of Perron's method.
 
 The proof uses `IsLocalMax.exists_perturbed_isLocalMax`. If `φ` touches `u = (sup_i vᵢ)*` from
-above at `x`, choose approximate maximizers: points `zₙ → x` and members `iₙ` with
-`vᵢₙ(zₙ) > u(x) - 1/(n+1)`. Since every `vᵢ` lies below `u` on `Ω`, the contact lemma gives a
-test function `ψ` with `Dψ(x) = Dφ(x)` and points `yₙ → x` with `vᵢₙ(yₙ) → u(x)` at which `ψ`
-touches `vᵢₙ` from above, so `F(yₙ, vᵢₙ(yₙ), Dψ(yₙ)) ≤ 0` passes to the limit
-`F(x, u(x), Dφ(x)) ≤ 0` by lower semicontinuity of `F`.
+above at `x`, `TauCeti.exists_seq_upperEnvelope_iSup_sub_lt` gives approximate maximizers: points
+`zₙ → x` and members `iₙ` with `vᵢₙ(zₙ) > u(x) - ε` eventually, for every `ε > 0`. Since every
+`vᵢ` lies below `u` on `Ω`, the contact lemma gives a test function `ψ` with `Dψ(x) = Dφ(x)` and
+points `yₙ → x` with `vᵢₙ(yₙ) → u(x)` at which `ψ` touches `vᵢₙ` from above, so
+`F(yₙ, vᵢₙ(yₙ), Dψ(yₙ)) ≤ 0` passes to the limit `F(x, u(x), Dφ(x)) ≤ 0` by lower semicontinuity
+of `F`.
 
 ## Main statements
 
@@ -64,24 +64,6 @@ open scoped Topology
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ι : Sort*} {Ω : Set V}
 
-/-- Approximate maximizers for the envelope of a supremum: at `x ∈ s`, there are points `zₙ → x`
-and members `iₙ` with `u(x) - 1/(n+1) < vᵢₙ(zₙ)`, where `u` is the upper semicontinuous envelope
-on `s` of `sup_i vᵢ`. -/
-private theorem exists_approx_maximizers {X : Type*} [PseudoMetricSpace X] {s : Set X}
-    [Nonempty ι] {v : ι → X → ℝ} {x : X} (hx : x ∈ s) :
-    ∃ z : ℕ → X, ∃ i : ℕ → ι, Tendsto z atTop (𝓝 x) ∧ ∀ n : ℕ,
-      s.upperEnvelope (fun y ↦ ⨆ i, v i y) x - 1 / ((n : ℝ) + 1) < v (i n) (z n) := by
-  have h (n : ℕ) : ∃ z i, dist z x < 1 / ((n : ℝ) + 1) ∧
-      s.upperEnvelope (fun y ↦ ⨆ i, v i y) x - 1 / ((n : ℝ) + 1) < v i z := by
-    have hn : (0 : ℝ) < 1 / ((n : ℝ) + 1) := Nat.one_div_pos_of_nat
-    obtain ⟨z, hz, hzx⟩ := ((frequently_lt_of_lt_upperEnvelope hx (sub_lt_self _ hn)).and_eventually
-      (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x hn))).exists
-    obtain ⟨i, hi⟩ := exists_lt_of_lt_ciSup (f := fun i ↦ v i z) hz
-    exact ⟨z, i, hzx, hi⟩
-  choose z i hzx hzi using h
-  exact ⟨z, i, tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero (fun _ ↦ dist_nonneg)
-    (fun n ↦ (hzx n).le) tendsto_one_div_add_atTop_nhds_zero_nat, hzi⟩
-
 /-- **Suprema of subsolutions** (Crandall–Ishii–Lions, Lemma 4.2). Let `Ω` be open and `F` lower
 semicontinuous on `Ω × ℝ × V*`. If `(vᵢ)` is a nonempty family of functions upper semicontinuous on
 `Ω` and viscosity subsolutions of `F = 0` in `Ω`, locally uniformly bounded above on `Ω`, then the
@@ -100,23 +82,20 @@ theorem IsOpen.isViscositySubsolution_upperEnvelope_iSup [Nonempty ι] (hΩ : Is
     exact (le_ciSup ⟨b, forall_mem_range.2 hb.self_of_nhds⟩ i).trans <| le_upperEnvelope hy
       ⟨b, eventually_map.2 <| (hb.filter_mono nhdsWithin_le_nhds).mono fun _ h ↦ ciSup_le h⟩
   refine ⟨fun x hx φ hφ hmax ↦ ?_⟩
-  obtain ⟨z, i, hz, hzi⟩ := exists_approx_maximizers (v := v) hx
-  have hlower (ε : ℝ) (hε : 0 < ε) : ∀ᶠ n in atTop, u x - ε < v (i n) (z n) := by
-    filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hε)] with n hn
-    linarith [hzi n]
+  obtain ⟨z, i, hz, hlower⟩ := exists_seq_upperEnvelope_iSup_sub_lt (v := v) hx
   obtain ⟨ψ, hψ, hψφ, y, hy, hvy, hev⟩ :=
     hmax.exists_perturbed_isLocalMax (hΩ.mem_nhds hx) (hφ.differentiableAt one_ne_zero)
       (.of_forall fun n ↦ hv (i n)) ⟨Ω, hΩ.mem_nhds hx, fun ε hε ↦ .of_forall fun n y hy ↦
-        (hvu y hy (i n)).trans_lt (lt_add_of_pos_right _ hε)⟩ hz hlower
+        (hvu y hy (i n)).trans_lt (lt_add_of_pos_right _ hε)⟩
+      (hz.mono_right nhdsWithin_le_nhds) hlower
   have hle : ∀ᶠ n in atTop, F (y n) (v (i n) (y n)) (fderiv ℝ ψ (y n)) ≤ 0 :=
     hev.mono fun n hn ↦ (hsub (i n)).le_zero hn.1 hψ.contDiffAt hn.2
   have hDψ := ((hψ.continuous_fderiv one_ne_zero).tendsto x).comp hy
   rw [hψφ] at hDψ
   have hq₀ : (x, u x, fderiv ℝ φ x) ∈ Ω ×ˢ (univ : Set (ℝ × (V →L[ℝ] ℝ))) := ⟨hx, mem_univ _⟩
-  by_contra! hpos
-  obtain ⟨n, hlen, hFn⟩ := (hle.and <| (hy.prodMk_nhds (hvy.prodMk_nhds hDψ)).eventually <|
-    (hΩ.prod isOpen_univ).nhdsWithin_eq hq₀ ▸ hF _ hq₀ 0 hpos).exists
-  exact hlen.not_gt hFn
+  refine hF.frequently _ hq₀ 0 ?_
+  rw [(hΩ.prod isOpen_univ).nhdsWithin_eq hq₀]
+  exact (hy.prodMk_nhds (hvy.prodMk_nhds hDψ)).frequently hle.frequently
 
 /-- **Infima of supersolutions** (Crandall–Ishii–Lions, Lemma 4.2). Let `Ω` be open and `F` upper
 semicontinuous on `Ω × ℝ × V*`. If `(vᵢ)` is a nonempty family of functions lower semicontinuous on

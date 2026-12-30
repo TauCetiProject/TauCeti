@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Topology.Semicontinuity.Regularization
+import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Data.Real.Supremum
 import TauCeti.Order.Filter.Basic
 
@@ -40,6 +42,9 @@ cobounded.
   `s`.
 * `Set.upperEnvelope_neg` and `Set.lowerEnvelope_neg`: for real functions, negation exchanges the
   two envelopes.
+* `TauCeti.exists_seq_upperEnvelope_iSup_sub_lt` and its dual
+  `TauCeti.exists_seq_lt_lowerEnvelope_iInf_add`: approximate maximizers (minimizers) for the
+  envelope of a supremum (infimum) of real functions on a pseudometric space.
 * `TauCeti.lowerEnvelope_univ`: on the whole space, in a complete linear order, `u_*` is the
   regularization `TauCeti.lscRegularization`.
 * The duals `TauCeti.lowerEnvelope_le`, `TauCeti.lowerSemicontinuousOn_lowerEnvelope`,
@@ -130,11 +135,9 @@ theorem UpperSemicontinuousOn.upperEnvelope_le (hv : UpperSemicontinuousOn v s)
 
 namespace TauCeti
 
-/-- At `x ∈ s`, `u` comes arbitrarily close to `u*(x)` from below near `x`: for every `c < u*(x)`,
-frequently near `x` within `s`, `c < u y`. -/
+/-- At `x ∈ s`, for every `c < u*(x)`, frequently near `x` within `s`, `c < u y`. -/
 @[to_dual frequently_lt_of_lowerEnvelope_lt
-  /-- At `x ∈ s`, `u` comes arbitrarily close to `u_*(x)` from above near `x`: for every
-  `c > u_*(x)`, frequently near `x` within `s`, `u y < c`. -/]
+  /-- At `x ∈ s`, for every `c > u_*(x)`, frequently near `x` within `s`, `u y < c`. -/]
 theorem frequently_lt_of_lt_upperEnvelope {c : β} (hx : x ∈ s) (hc : c < s.upperEnvelope u x) :
     ∃ᶠ y in 𝓝[s] x, c < u y :=
   frequently_lt_of_lt_limsup (isCoboundedUnder_of_pure_le (pure_le_nhdsWithin hx)) hc
@@ -187,6 +190,54 @@ theorem Set.lowerEnvelope_neg (s : Set X) (u : X → ℝ) :
     s.lowerEnvelope (-u) = -s.upperEnvelope u := by
   ext x
   rw [Pi.neg_apply, Set.upperEnvelope_def, Set.lowerEnvelope_def, Real.liminf_neg]
+
+namespace TauCeti
+
+variable {Y : Type*} [PseudoMetricSpace Y] {ι : Sort*} [Nonempty ι] {s : Set Y} {v : ι → Y → ℝ}
+  {x : Y}
+
+/-- **Approximate maximizers** for the upper semicontinuous envelope `u` on `s` of a supremum
+`y ↦ sup_i vᵢ(y)`: at `x ∈ s` there are points `zₙ → x` of `s` and indices `iₙ` such that, for
+every `ε > 0`, eventually `u(x) - ε < vᵢₙ(zₙ)`. -/
+theorem exists_seq_upperEnvelope_iSup_sub_lt (hx : x ∈ s) :
+    ∃ z : ℕ → Y, ∃ i : ℕ → ι, Tendsto z atTop (𝓝[s] x) ∧ ∀ ε > 0, ∀ᶠ n in atTop,
+      s.upperEnvelope (fun y ↦ ⨆ i, v i y) x - ε < v (i n) (z n) := by
+  have h (n : ℕ) : ∃ z i, z ∈ s ∩ Metric.ball x (1 / ((n : ℝ) + 1)) ∧
+      s.upperEnvelope (fun y ↦ ⨆ i, v i y) x - 1 / ((n : ℝ) + 1) < v i z := by
+    have hn : (0 : ℝ) < 1 / ((n : ℝ) + 1) := Nat.one_div_pos_of_nat
+    obtain ⟨z, hz, hzx⟩ := ((frequently_lt_of_lt_upperEnvelope hx (sub_lt_self _ hn)).and_eventually
+      (inter_mem_nhdsWithin s (Metric.ball_mem_nhds x hn))).exists
+    obtain ⟨i, hi⟩ := exists_lt_of_lt_ciSup (f := fun i ↦ v i z) hz
+    exact ⟨z, i, hzx, hi⟩
+  choose z i hzx hzi using h
+  refine ⟨z, i, tendsto_nhdsWithin_iff.2 ⟨tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero
+    (fun _ ↦ dist_nonneg) (fun n ↦ (hzx n).2.le) tendsto_one_div_add_atTop_nhds_zero_nat,
+    .of_forall fun n ↦ (hzx n).1⟩, fun ε hε ↦ ?_⟩
+  filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hε)] with n hn
+  linarith [hzi n]
+
+/-- **Approximate minimizers** for the lower semicontinuous envelope `u` on `s` of an infimum
+`y ↦ inf_i vᵢ(y)`: at `x ∈ s` there are points `zₙ → x` of `s` and indices `iₙ` such that, for
+every `ε > 0`, eventually `vᵢₙ(zₙ) < u(x) + ε`. -/
+theorem exists_seq_lt_lowerEnvelope_iInf_add (hx : x ∈ s) :
+    ∃ z : ℕ → Y, ∃ i : ℕ → ι, Tendsto z atTop (𝓝[s] x) ∧ ∀ ε > 0, ∀ᶠ n in atTop,
+      v (i n) (z n) < s.lowerEnvelope (fun y ↦ ⨅ i, v i y) x + ε := by
+  have h (n : ℕ) : ∃ z i, z ∈ s ∩ Metric.ball x (1 / ((n : ℝ) + 1)) ∧
+      v i z < s.lowerEnvelope (fun y ↦ ⨅ i, v i y) x + 1 / ((n : ℝ) + 1) := by
+    have hn : (0 : ℝ) < 1 / ((n : ℝ) + 1) := Nat.one_div_pos_of_nat
+    obtain ⟨z, hz, hzx⟩ := ((frequently_lt_of_lowerEnvelope_lt hx
+      (lt_add_of_pos_right _ hn)).and_eventually
+      (inter_mem_nhdsWithin s (Metric.ball_mem_nhds x hn))).exists
+    obtain ⟨i, hi⟩ := exists_lt_of_ciInf_lt (f := fun i ↦ v i z) hz
+    exact ⟨z, i, hzx, hi⟩
+  choose z i hzx hzi using h
+  refine ⟨z, i, tendsto_nhdsWithin_iff.2 ⟨tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero
+    (fun _ ↦ dist_nonneg) (fun n ↦ (hzx n).2.le) tendsto_one_div_add_atTop_nhds_zero_nat,
+    .of_forall fun n ↦ (hzx n).1⟩, fun ε hε ↦ ?_⟩
+  filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hε)] with n hn
+  linarith [hzi n]
+
+end TauCeti
 
 end Real
 
