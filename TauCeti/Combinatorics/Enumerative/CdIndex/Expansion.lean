@@ -37,6 +37,8 @@ with a given descent set.
   complementary elements in `{1, …, n - 1}`.
 * `Nat.omegaSet_eq_Ioo_iff`: for `S ⊆ {1, …, n - 1}`, `ω(S) = {1, …, n - 2}` exactly when `S`
   consists of the odd or of the even elements of `{1, …, n - 1}`.
+* `Nat.omegaSet_subset_omegaSet_filter_odd`: every `ω(S)` is contained in the set `ω` of the odd
+  numbers in `{1, …, n - 1}`.
 * `TauCeti.prod_map_add_mul_add_mul_eq_sum_abWord`, `TauCeti.cdSubst_prod_map_ι`: the expansion of
   a word in `c` and `d`, for elements `a` and `b` of any semiring and in the free algebra.
 * `List.card_filter_dPositions_subset_omegaSet`: a word with `k` letters expands into `2 ^ k`
@@ -148,6 +150,14 @@ theorem omegaSet_eq_Ioo_iff (hS : S ⊆ Ioo 0 n) :
   rw [← hodd, omegaSet_eq_omegaSet_iff, inter_eq_left.2 hS, inter_eq_left.2 (filter_subset _ _),
     ← filter_not]
   simp
+
+/-- For every `S`, the set `ω(S)` is contained in the set `ω` of the odd numbers in
+`{1, …, n - 1}`. -/
+theorem omegaSet_subset_omegaSet_filter_odd (n : ℕ) (S : Finset ℕ) :
+    n.omegaSet S ⊆ n.omegaSet {s ∈ Icc 1 (n - 1) | Odd s} := by
+  have hIcc : Icc 1 (n - 1) = Ioo 0 n := Icc_add_one_sub_one_eq_Ioo 0 n
+  rw [hIcc, (omegaSet_eq_Ioo_iff (filter_subset _ _)).2 (.inl rfl)]
+  exact n.omegaSet_subset_Ioo S
 
 end Nat
 

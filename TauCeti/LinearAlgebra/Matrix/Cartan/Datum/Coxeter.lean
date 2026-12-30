@@ -59,6 +59,8 @@ on `Y` follows by the perfect pairing.
   `TauCeti.CartanDatum.coweightCoxeterHom_injective`: both actions are faithful.
 * `TauCeti.CartanDatum.orderOf_coreflection_mul_coreflection`: `sᵢ sⱼ` has order exactly `mᵢⱼ`,
   and infinite order when `aᵢⱼ aⱼᵢ ≥ 4`.
+* `TauCeti.CartanDatum.weightAction_wordProd`: the product of a word in the simple reflections
+  acts on `X` by the product of the reflections.
 * `TauCeti.CartanDatum.pairing_weightAction`: the Weyl group preserves the pairing.
 * `TauCeti.CartanDatum.coxeterHom_simple_linearCombination_root`: in a realization of the Cartan
   matrix, simple reflections act on integral combinations of the simple roots by
@@ -373,6 +375,14 @@ theorem weightAction_weylCoxeterSystem_simple (i : ι) :
     D.weightAction (D.weylCoxeterSystem.simple i) = D.reflection i := by
   rw [weylCoxeterSystem, CoxeterSystem.map_simple, weightAction_weylCoxeterEquiv,
     CoxeterMatrix.toCoxeterSystem_simple, weightCoxeterHom_simple]
+
+/-- A product of simple reflections of the Weyl group acts on `X` by the product of the simple
+reflections of `X`. -/
+theorem weightAction_wordProd (ω : List ι) :
+    D.weightAction (D.weylCoxeterSystem.wordProd ω) = (ω.map D.reflection).prod := by
+  rw [CoxeterSystem.wordProd, map_list_prod, List.map_map]
+  exact congrArg List.prod
+    (List.map_congr_left fun i _ => D.weightAction_weylCoxeterSystem_simple i)
 
 /-- Taking the linear combination of simple roots carries a word of root lattice reflections
 to the weight action of that Weyl group word. -/

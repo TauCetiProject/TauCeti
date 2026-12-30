@@ -56,7 +56,7 @@ natural numbers, and integers that Mathlib does not provide directly.
 
 ### Modular arithmetic of squarefree integers
 
-* `TauCeti.Int.not_four_dvd_of_squarefree` and
+* `TauCeti.Int.not_four_dvd_of_squarefree`, `TauCeti.Int.emod_four_eq_two_of_squarefree` and
   `TauCeti.Int.emod_four_eq_two_or_three_of_squarefree`: the modulo-four restrictions on
   squarefree integers.
 * `TauCeti.Int.not_dvd_two_mul_and_sq_dvd_sq_sub_of_squarefree` and
@@ -237,6 +237,11 @@ namespace TauCeti.Int
 /-- A squarefree integer is not divisible by four. -/
 theorem not_four_dvd_of_squarefree {n : ℤ} (hn : Squarefree n) : ¬ (4 : ℤ) ∣ n :=
   fun h => (Int.isUnit_iff.not.mpr (by decide)) (hn 2 (by simpa using h))
+
+/-- An even squarefree integer is congruent to two modulo four. -/
+theorem emod_four_eq_two_of_squarefree {n : ℤ} (hn : Squarefree n) (h : 2 ∣ n) : n % 4 = 2 := by
+  have := not_four_dvd_of_squarefree hn
+  omega
 
 /-- A squarefree integer not congruent to one modulo four is congruent to two or three. -/
 theorem emod_four_eq_two_or_three_of_squarefree {n : ℤ} (hn : Squarefree n)
