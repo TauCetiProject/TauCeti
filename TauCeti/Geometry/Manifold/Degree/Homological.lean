@@ -330,8 +330,7 @@ homological orientations of `o` and `o'` is `1`. -/
 theorem localIndex_toHomologicalOrientation_of_isOrientationPreservingAt (f : C(M, N)) {x : M}
     (hf : IsOrientationPreservingAt o o' f x) :
     (o.toHomologicalOrientation hE).localIndex (o'.toHomologicalOrientation hF) f x = 1 := by
-  obtain ⟨e, he, -⟩ := (isOrientationPreservingAt_iff o o' f x).1 hf
-  rw [localIndex_toHomologicalOrientation hE hF o o' f ⟨e, he⟩,
+  rw [localIndex_toHomologicalOrientation hE hF o o' f hf.isInvertible_mfderiv,
     orientationSign_of_isOrientationPreservingAt hf]
 
 /-- **The homological orientation restricts to open subsets.** Restricting the homological
@@ -356,10 +355,8 @@ theorem localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt (
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f h (n + 1)
         ((o.toHomologicalOrientation hE) x).val =
       ((o'.toHomologicalOrientation hF) y).val := by
-  obtain ⟨e, he, -⟩ := (isOrientationPreservingAt_iff o o' f x).1 hf
-  have hi := localIndex_toHomologicalOrientation hE hF o o' f ⟨e, he⟩
-  rw [orientationSign_of_isOrientationPreservingAt hf,
-    HomologicalOrientation.localIndex_eq_iff_of_preimage_subset _ _ hF f hxy h] at hi
+  have hi := localIndex_toHomologicalOrientation_of_isOrientationPreservingAt hE hF o o' f hf
+  rw [HomologicalOrientation.localIndex_eq_iff_of_preimage_subset _ _ hF f hxy h] at hi
   rw [hi, one_smul]
 
 /-- **The local degree is the signed count of preimages.** For a proper map `f : M → N` and a

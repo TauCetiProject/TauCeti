@@ -57,7 +57,9 @@ An almost complex structure `J` on `M` orients each tangent space by its complex
 constancy uses only the continuity of `J`. The symplectic orientation of any two-form taming `J`
 is the complex orientation (`TauCeti.SmoothTwoForm.Tames.orientation_eq`), and on a complex
 manifold the complex orientation is the canonical orientation
-(`TauCeti.SmoothAlmostComplexStructure.orientation_ofComplexManifold`). A map between almost
+(`TauCeti.SmoothAlmostComplexStructure.orientation_ofComplexManifold`). The complex orientation of
+a constant structure on a vector space is its constant linear complex orientation
+(`TauCeti.AlmostComplexStructure.orientation_constSmooth`). A map between almost
 complex manifolds of the same dimension whose differential is injective and complex linear
 preserves the complex orientations
 (`TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_orientation`), since complex
@@ -100,6 +102,8 @@ constant symplectic form on a vector space is its constant linear symplectic ori
   bases are positive for the complex orientation.
 * `TauCeti.SmoothAlmostComplexStructure.toVectorBundleOrientation_orientation`: the underlying
   tangent bundle orientation is the complex orientation of the complex vector bundle `(TM, J)`.
+* `TauCeti.AlmostComplexStructure.orientation_constSmooth`: the complex orientation of a constant
+  almost complex structure on a vector space is constant.
 * `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_orientation`: maps with
   injective complex-linear differentials between almost complex manifolds of the same dimension
   preserve the complex orientations.
@@ -222,6 +226,20 @@ theorem orientation_eq_orientationAt_of_apply_one_eq (h2 : finrank ℝ E = 2) {x
   congr 1
   exact Basis.eq_of_apply_eq fun i ↦ by simp
 
+/-- The complex orientation of a constant almost complex structure on a vector space `V` is the
+constant orientation given at every point by the linear complex orientation of the structure. -/
+@[simp]
+theorem _root_.TauCeti.AlmostComplexStructure.orientation_constSmooth {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] (K : AlmostComplexStructure V)
+    {n : ℕ} (hn : finrank ℝ V = n) :
+    K.constSmooth.orientation hn =
+      Manifold.Orientation.model (K.orientation hn) (by rw [Fintype.card_fin, hn]) :=
+  Manifold.Orientation.ext fun x ↦ by
+    rw [orientationAt_orientation, Manifold.Orientation.orientationAt_model]
+    -- At every point, the constant structure given by `K` is `K`.
+    exact congrArg (AlmostComplexStructure.orientation · hn)
+      (K.constSmooth_almostComplexStructureAt x)
+
 section Transport
 
 variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
@@ -312,15 +330,7 @@ theorem isOrientationPreservingAt_prod_model_orientation {V : Type*} [NormedAddC
       ((J.orientation hk).prod
         (Manifold.Orientation.model (I := 𝓘(ℝ, V)) (K.orientation hn) (by simp [hn])))
       (J₂.orientation hk₂) τ (x, v) := by
-  -- The complex orientation of the constant structure given by `K` is the constant orientation.
-  have hK : K.constSmooth.orientation hn =
-      Manifold.Orientation.model (I := 𝓘(ℝ, V)) (K.orientation hn) (by simp [hn]) :=
-    Manifold.Orientation.ext fun z ↦ by
-      rw [orientationAt_orientation, Manifold.Orientation.orientationAt_model]
-      -- At every point, the constant structure given by `K` is `K`.
-      exact congrArg (AlmostComplexStructure.orientation · hn)
-        (K.constSmooth_almostComplexStructureAt z)
-  rw [← hK]
+  rw [← K.orientation_constSmooth hn]
   exact J.isOrientationPreservingAt_prod_orientation hk K.constSmooth hn hk₂ hD
     (fun ν ↦ (hl ν).imp fun w hw ↦ hw.trans (congrArg
       (_ - mfderiv 𝓘(ℝ, V) I₂ (fun z ↦ τ (x, z)) v ·) (K.constSmooth_apply v ν).symm)) hinj

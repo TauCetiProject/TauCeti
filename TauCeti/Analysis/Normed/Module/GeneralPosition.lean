@@ -29,9 +29,9 @@ This is the general-position step in approximating maps into `ℝⁿ` by maps mi
 combination of at most `k` points, every `k` of which are linearly independent, is nonzero.
 
 Over a nontrivially normed field `𝕜`, linearly independent families of at most `rank E` vectors
-of a normed space `E` are dense (`TauCeti.dense_setOfPred_linearIndependent`): for an independent
-family `w` and any family `v`, the family `v + t • w = t • (w + t⁻¹ • v)` is independent for all but
-finitely many `t ≠ 0` (`LinearIndependent.eventually_cofinite_add_smul`).
+of a topological vector space `E` are dense (`TauCeti.dense_setOfPred_linearIndependent`): for an
+independent family `w` and any family `v`, the family `v + t • w = t • (w + t⁻¹ • v)` is independent
+for all but finitely many `t ≠ 0` (`LinearIndependent.eventually_cofinite_add_smul`).
 -/
 
 public section
@@ -113,11 +113,11 @@ theorem exists_forall_mem_and_linearIndepOn {ι : Type*} [Finite ι] {k : ℕ}
       (fun u hut huk ↦ Submodule.mem_toAffineSubspace.not.1 (hzS ⟨u, hut, huk⟩)) hs hsk
 
 /-- **Linearly independent families are dense.** Over a nontrivially normed field `𝕜`, the families
-of vectors of a normed space `E`, indexed by a finite type with at most `rank E` elements, which
-are linearly independent are dense. -/
+of vectors of a topological vector space `E`, indexed by a finite type with at most `rank E`
+elements, which are linearly independent are dense. -/
 theorem dense_setOfPred_linearIndependent {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
-    (h : (Fintype.card ι : Cardinal) ≤ Module.rank 𝕜 E) :
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [Fintype ι] (h : (Fintype.card ι : Cardinal) ≤ Module.rank 𝕜 E) :
     Dense {v : ι → E | LinearIndependent 𝕜 v} := by
   obtain ⟨w₀, hw₀⟩ := exists_linearIndependent_of_le_rank h
   let w : ι → E := w₀ ∘ Fintype.equivFin ι

@@ -17,6 +17,7 @@ import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.GeneralPosition
 import TauCeti.Analysis.Normed.Operator.Determinant
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Perturbation
+import TauCeti.LinearAlgebra.Complex.Coprod
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.Topology.UniformSpace.HeineCantor
@@ -90,10 +91,14 @@ private theorem exists_mem_linearIndependent {S : Set ((ℂ × ℂ) × ℂ × �
     have hc : Continuous fun w : (ℂ × ℂ) × ℂ × ℂ ↦ ![w.1, w.2] :=
       continuous_fst.matrixVecCons (continuous_snd.matrixVecCons continuous_const)
     exact (isOpen_setOfPred_linearIndependent.preimage hc).preimage (by fun_prop)
-  have hLd : Dense L :=
-    (dense_setOfPred_linearIndependent (ι := Fin 2) (by simp [one_add_one_eq_two])).preimage
-      ((Homeomorph.addLeft ((a₁, a₂) : (ℂ × ℂ) × ℂ × ℂ)).trans
-        Homeomorph.finTwoArrow.symm).isOpenMap
+  have hLd : Dense L := by
+    let e := (Homeomorph.addLeft ((a₁, a₂) : (ℂ × ℂ) × ℂ × ℂ)).trans Homeomorph.finTwoArrow.symm
+    have he : L = e ⁻¹' {w | LinearIndependent ℂ w} := by
+      ext v
+      simp only [L, e, mem_preimage, mem_ofPred_eq, Homeomorph.trans_apply, Homeomorph.coe_addLeft,
+        Homeomorph.finTwoArrow_symm_apply, Prod.fst_add, Prod.snd_add]
+    rw [he]
+    exact (dense_setOfPred_linearIndependent (by simp [one_add_one_eq_two])).preimage e.isOpenMap
   obtain ⟨v, ⟨hvN, hvL⟩, hvS⟩ := hS.inter_open_nonempty _ (isOpen_interior.inter hLo)
     (hLd.inter_open_nonempty _ isOpen_interior ⟨0, mem_interior_iff_mem_nhds.2 hN⟩)
   exact ⟨v, interior_subset hvN, hvS, hvL⟩
@@ -220,20 +225,6 @@ private theorem localIndex_eq_one_of_injective_coprod {n : ℕ} (hn : finrank �
     simp [hlin _ hCR₁, hlin _ hCR₂]) hinj
   rw [o.localIndex_eq_sign_det hn hD hdet.ne', sign_pos hdet, SignType.coe_one]
 
-/-- The perturbed discs meet at the centre transversely if their first jets are independent. -/
-private theorem injective_coprod_of_linearIndependent {ψ₁ ψ₂ : ℂ →L[ℝ] ℂ × ℂ}
-    (h₁ : ψ₁ 1 + I • ψ₁ I = 0) (h₂ : ψ₂ 1 + I • ψ₂ I = 0)
-    (h : LinearIndependent ℂ ![ψ₁ 1, ψ₂ 1]) : Injective (ψ₁.coprod (-ψ₂)) := by
-  have hlin (ψ : ℂ →L[ℝ] ℂ × ℂ) (h : ψ 1 + I • ψ I = 0) (z : ℂ) : ψ z = z • ψ 1 := by
-    have hI (z : ℂ) : ψ (I * z) = I • ψ z :=
-      (LinearMap.forall_apply_I_mul_eq_iff (ψ : ℂ →ₗ[ℝ] ℂ × ℂ)
-        (A := ((I • ContinuousLinearMap.id ℝ (ℂ × ℂ) : ℂ × ℂ →L[ℝ] ℂ × ℂ) : ℂ × ℂ →ₗ[ℝ] ℂ × ℂ))
-        fun v ↦ by simp [smul_smul]).2 (by simpa using h) z
-    simpa using LinearMap.map_smul_of_map_I_smul (ψ : ℂ →ₗ[ℝ] ℂ × ℂ) hI z 1
-  convert LinearMap.injective_fst_smulRight_sub_snd_smulRight_iff.2 h using 1
-  funext p
-  simp [hlin _ h₁ p.1, hlin _ h₂ p.2, sub_eq_add_neg]
-
 section Pair
 
 variable {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ} {u₁ u₂ : ℂ → ℂ × ℂ} {a b : ℂ} {r c₁ c₂ : ℝ}
@@ -274,8 +265,11 @@ private theorem localIndex_perturbedDiff_eq_one {n : ℕ} (hn : finrank ℝ (ℂ
     have hab : u₁ a = u₂ b := by rwa [h₁.apply_centre _ hv'.1, h₂.apply_centre _ hv'.2] at heq
     rw [h₁.apply_centre _ hv'.1, hJ₁] at hCR₁
     rw [h₂.apply_centre _ hv'.2, ← hab, hJ₁] at hCR₂
-    refine injective_coprod_of_linearIndependent hCR₁ hCR₂ ?_
-    simpa only [h₁.jet _ hv'.1, h₂.jet _ hv'.2] using hind
+    refine (LinearMap.injective_coprod_neg_iff _ _).2
+      ((LinearMap.injective_coprod_iff_linearIndependent_apply_one
+        (ψ₁ := (fderiv ℝ (Φ₁ v.1) a : ℂ →ₗ[ℝ] ℂ × ℂ)) (ψ₂ := (fderiv ℝ (Φ₂ v.2) b : ℂ →ₗ[ℝ] ℂ × ℂ))
+        hCR₁ hCR₂).2 ?_)
+    simpa only [ContinuousLinearMap.coe_coe, h₁.jet _ hv'.1, h₂.jet _ hv'.2] using hind
   · have hs := isRegularParameterOn_iff.1 hreg q (hqU hqab) hq0
     have he : (fderiv ℝ (perturbedDiff Φ₁ Φ₂) (q, v)).comp (.inl ℝ (ℂ × ℂ) ((ℂ × ℂ) × ℂ × ℂ)) =
         (fderiv ℝ (Φ₁ v.1) q.1).coprod (-fderiv ℝ (Φ₂ v.2) q.2) :=
@@ -416,7 +410,10 @@ theorem localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann {n : ℕ} (hn : fin
     exact (hball q (hsub (hcl ▸ hq))).2 h hFq
   · obtain ⟨g, hg, hg₀, h⟩ := exists_perturbation_localIndex_eq_one hn o hc₁ hc₂ hP₁ hP₂ hJi hab
       hs hsr hδ (fun v hv z hz ↦ hN v hv z (ball_subset_ball hsδ.le hz)) hβ
-    exact ⟨g, fun q hq ↦ by rw [(hball q (hsub (hcl ▸ hq))).1]; exact hg q (hcl ▸ hq), hg₀,
+    refine ⟨g, fun q hq ↦ ?_, ⟨(a, b), mem_ball_self hs, hg₀⟩,
       fun q hq hgq ↦ zero_lt_one.trans_eq (h q hq hgq).symm⟩
+    have hq' : q ∈ closedBall (a, b) s := hcl ▸ frontier_subset_closure hq
+    rw [(hball q (hsub hq')).1]
+    exact hg q hq'
 
 end TauCeti
