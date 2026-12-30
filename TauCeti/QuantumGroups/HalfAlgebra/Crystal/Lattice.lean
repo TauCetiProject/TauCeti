@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Crystal.Grading
 public import TauCeti.RepresentationTheory.Crystal.Basis.ResidueClass
+import TauCeti.QuantumGroups.HalfAlgebra.DividedPower
+import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 
 /-!
 # Kashiwara's lattice `L(∞)` of the half algebra and the set `B(∞)`
@@ -238,6 +240,48 @@ theorem mk_halfKashiwaraF_mem_halfCrystalClasses (i : I) {P : Half χ hχ}
   rw [halfCrystalClasses_def] at h ⊢
   exact mk_apply_mem_wordResidueClasses (F := 𝐟)
     (fun j _ hy => halfKashiwaraF_mem_halfCrystalLattice ht hgen j hy) i hP h hi
+
+/-- The degree zero part of `B(∞)` consists exactly of the class of `1`. -/
+theorem mk_mem_halfCrystalClasses_iff_of_mem_halfGradedPiece_zero {x : Half χ hχ}
+    (hx : x ∈ halfCrystalLattice χ hχ ht hgen O) (hx₀ : x ∈ halfGradedPiece χ hχ 0) :
+    Submodule.Quotient.mk ⟨x, hx⟩ ∈ halfCrystalClasses χ hχ ht hgen O ↔
+      (Submodule.Quotient.mk ⟨x, hx⟩ : halfCrystalLattice χ hχ ht hgen O ⧸
+        (IsLocalRing.maximalIdeal O • ⊤ : Submodule O (halfCrystalLattice χ hχ ht hgen O))) =
+      Submodule.Quotient.mk ⟨1, one_mem_halfCrystalLattice ht hgen⟩ := by
+  rw [halfCrystalClasses_def]
+  exact mk_mem_wordResidueClasses_iff_of_mem_self (F := 𝐟)
+    (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSupIndep
+    (Finsupp.linearIndependent_single_one ℕ I)
+    (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
+    (SetLike.one_mem_graded (halfGradedPiece χ hχ)) one_ne_zero (halfCrystalLattice_def ..) hx hx₀
+
+/-- In degree `n αᵢ` the set `B(∞)` consists exactly of the class of `θᵢ^(n)`. -/
+theorem mk_mem_halfCrystalClasses_iff_of_mem_halfGradedPiece_single (i : I) (n : ℕ)
+    {x : Half χ hχ} (hx : x ∈ halfCrystalLattice χ hχ ht hgen O)
+    (hxν : x ∈ halfGradedPiece χ hχ (Finsupp.single i n)) :
+    Submodule.Quotient.mk ⟨x, hx⟩ ∈ halfCrystalClasses χ hχ ht hgen O ↔
+      (Submodule.Quotient.mk ⟨x, hx⟩ : halfCrystalLattice χ hχ ht hgen O ⧸
+        (IsLocalRing.maximalIdeal O • ⊤ : Submodule O (halfCrystalLattice χ hχ ht hgen O))) =
+      Submodule.Quotient.mk ⟨_, quantumDividedPower_mem_halfCrystalLattice ht hgen i n⟩ := by
+  have hne := (linearIndependent_quantumDividedPower_halfGenerator (hχ := hχ)
+    (ht i) (hgen i)).ne_zero n
+  rw [halfCrystalClasses_def, mk_mem_wordResidueClasses_iff_of_mem_add_nsmul
+    (u := quantumDividedPower (t i) (halfGenerator χ hχ i))
+    (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSupIndep
+    (Finsupp.linearIndependent_single_one ℕ I)
+    (fun j => isHomogeneous_halfKashiwaraF (ht j) (hgen j))
+    (SetLike.one_mem_graded (halfGradedPiece χ hχ)) (halfCrystalLattice_def ..) i
+    (by simp) (halfKashiwaraF_quantumDividedPower (ht i) (hgen i)) n hx (by simpa using hxν),
+    eq_comm, Submodule.Quotient.eq, Submodule.mem_smul_top_iff]
+  simp [hne]
+
+/-- Every divided power `θᵢ^(n)` has nonzero class in `B(∞)`. -/
+@[simp]
+theorem mk_quantumDividedPower_mem_halfCrystalClasses (i : I) (n : ℕ) :
+    Submodule.Quotient.mk ⟨_, quantumDividedPower_mem_halfCrystalLattice ht hgen i n⟩ ∈
+      halfCrystalClasses χ hχ ht hgen O :=
+  (mk_mem_halfCrystalClasses_iff_of_mem_halfGradedPiece_single ht hgen i n _
+    (quantumDividedPower_halfGenerator_mem_halfGradedPiece χ hχ i (t i) n)).2 rfl
 
 end Classes
 

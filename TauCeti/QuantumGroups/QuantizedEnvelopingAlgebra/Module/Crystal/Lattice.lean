@@ -233,6 +233,72 @@ theorem mk_kashiwaraF_mem_crystalClasses (i : ι) {x : IrreducibleIntegrable D q
   exact mk_apply_mem_wordResidueClasses (F := 𝐟)
     (fun j _ hy => kashiwaraF_mem_crystalLattice hq j hy) i hx h hi
 
+/-- The highest weight part of `B(λ)` consists exactly of the class of `u_λ`. -/
+theorem mk_mem_crystalClasses_iff_of_mem_weightSpace_self (hlam : D.IsDominant lam)
+    {x : IrreducibleIntegrable D q lam} (hx : x ∈ crystalLattice D hq O lam)
+    (hxlam : x ∈ weightSpace D q (IrreducibleIntegrable D q lam) lam) :
+    Submodule.Quotient.mk ⟨x, hx⟩ ∈ crystalClasses D hq O lam ↔
+      (Submodule.Quotient.mk ⟨x, hx⟩ : crystalLattice D hq O lam ⧸
+        (IsLocalRing.maximalIdeal O • ⊤ : Submodule O (crystalLattice D hq O lam))) =
+      Submodule.Quotient.mk ⟨_, highestVector_mem_crystalLattice hq⟩ := by
+  rw [crystalClasses_def]
+  exact mk_mem_wordResidueClasses_iff_of_mem_self (F := 𝐟) (iSupIndep_weightSpace hq)
+    D.linearIndependent_root.neg (fun _ => isHomogeneous_kashiwaraF _ _)
+    highestVector_mem_weightSpace (highestVector_ne_zero hq.ne_zero hlam)
+    (crystalLattice_def ..) hx hxlam
+
+/-- In weight `λ - n αᵢ`, the only possible member of `B(λ)` is the class of
+`fᵢ^(n) u_λ`, and it occurs exactly for `n ≤ ⟨λ, hᵢ⟩`. -/
+theorem mk_mem_crystalClasses_iff_of_mem_weightSpace_sub_nsmul_root
+    (hlam : D.IsDominant lam) (i : ι) (n : ℕ) {x : IrreducibleIntegrable D q lam}
+    (hx : x ∈ crystalLattice D hq O lam)
+    (hxμ : x ∈ weightSpace D q (IrreducibleIntegrable D q lam) (lam - n • D.root i)) :
+    Submodule.Quotient.mk ⟨x, hx⟩ ∈ crystalClasses D hq O lam ↔
+      (n : ℤ) ≤ D.coweight lam i ∧
+      (Submodule.Quotient.mk ⟨x, hx⟩ : crystalLattice D hq O lam ⧸
+        (IsLocalRing.maximalIdeal O • ⊤ : Submodule O (crystalLattice D hq O lam))) =
+      Submodule.Quotient.mk
+        ⟨_, quantumDividedPower_normalizedF_smul_highestVector_mem_crystalLattice hq i n⟩ := by
+  have hne : quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n •
+      highestVector D q lam ≠ 0 ↔ (n : ℤ) ≤ D.coweight lam i := by
+    rw [quantumDividedPower_normalizedF_smul i highestVector_mem_weightSpace]
+    constructor
+    · contrapose!
+      intro hn
+      have := D.isDominant_iff.mp hlam i
+      rw [quantumDividedPower_smul_eq_zero_of_le (f_pow_toNat_succ_smul_highestVector_eq_zero i)
+        (by omega : (D.coweight lam i).toNat + 1 ≤ n), smul_zero]
+    · intro hn
+      rw [D.coweight_def] at hn
+      have hqi := (hq.pow (D.symmetrizer_pos i)).ne_zero
+      exact smul_ne_zero (mul_ne_zero (pow_ne_zero _ (inv_ne_zero hqi))
+        (pow_ne_zero _ (zpow_ne_zero _ hqi))) (quantumDividedPower_f_smul_ne_zero i
+        (hq.pow (D.symmetrizer_pos i)) highestVector_mem_weightSpace
+        (highestVector_ne_zero hq.ne_zero hlam) ⟨1, by simp⟩ hn)
+  rw [crystalClasses_def, mk_mem_wordResidueClasses_iff_of_mem_add_nsmul
+    (u := fun m => quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) m •
+      highestVector D q lam)
+    (iSupIndep_weightSpace hq) D.linearIndependent_root.neg
+    (fun _ => isHomogeneous_kashiwaraF _ _) highestVector_mem_weightSpace
+    (crystalLattice_def ..) i (by simp)
+    (kashiwaraF_quantumDividedPower_smul _ _ (e_smul_highestVector i)) n hx
+    (by simpa [sub_eq_add_neg] using hxμ), hne,
+    eq_comm, Submodule.Quotient.eq, Submodule.mem_smul_top_iff]
+  simp
+
+/-- The class of `fᵢ^(n) u_λ` survives precisely along the highest weight string. -/
+@[simp]
+theorem mk_quantumDividedPower_normalizedF_smul_highestVector_mem_crystalClasses_iff
+    (hlam : D.IsDominant lam) (i : ι) (n : ℕ) :
+    Submodule.Quotient.mk
+      ⟨_, quantumDividedPower_normalizedF_smul_highestVector_mem_crystalLattice hq i n⟩ ∈
+        crystalClasses D hq O lam ↔ (n : ℤ) ≤ D.coweight lam i := by
+  rw [mk_mem_crystalClasses_iff_of_mem_weightSpace_sub_nsmul_root hq hlam i n _ ?_]
+  · simp
+  · rw [quantumDividedPower_normalizedF_smul i highestVector_mem_weightSpace]
+    exact Submodule.smul_mem _ _ (quantumDividedPower_f_smul_mem_weightSpace
+      highestVector_mem_weightSpace i n _)
+
 end Classes
 
 end TauCeti.QuantizedEnvelopingAlgebra
