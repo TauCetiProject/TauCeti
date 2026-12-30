@@ -58,6 +58,7 @@ theorem simpleRootVector_eq_rootVector (i : b.support) :
   (rfl)
 
 /-- The simple root vector of a node lies in the root space of its root. -/
+@[simp↓]
 theorem simpleRootVector_mem (i : b.support) :
     M.simpleRootVector i ∈ Derivation.adjointWeightSpace p.torus.coordinateMap.hom
       (Multiplicative.ofAdd (M.characterEquiv (P.root i))) := by
@@ -65,6 +66,7 @@ theorem simpleRootVector_mem (i : b.support) :
   exact p.rootVector_mem ⟨M.characterEquiv (P.root i), (M.isSimpleRoot_root_iff i).mpr i.property⟩
 
 /-- The simple root vectors are nonzero. -/
+@[simp]
 theorem simpleRootVector_ne_zero (i : b.support) : M.simpleRootVector i ≠ 0 := fun h ↦ by
   have : Nontrivial k := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   refine one_ne_zero (α := k) <|

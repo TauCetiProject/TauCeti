@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
-import TauCeti.Algebra.Lie.Sl2.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 
 /-!
 # Coroots in the Lie algebra of a reductive group
@@ -21,16 +19,11 @@ root spaces of `α` and `-α` contain an `sl₂`-triple `(h, x, y)`
 differential of the coroot.
 
 The reflection `χ ↦ χ - β χ • α` is assumed to be induced by a rational point `g` of the normalizer
-of `T`. The adjoint action of `g` exchanges the two root spaces, which are lines, so it multiplies
-`h = ⁅x, y⁆` by a scalar. On the other hand it acts on `Lie T` through the reflection. Comparing the
-two at `α` gives the scalar `-1`, and then the comparison at `χ` gives the derivative of `χ`.
+of `T`. The root spaces are lines, so the computation for a closed diagonalizable subgroup of an
+affine group applies (`TauCeti.DiagonalizableGroup.eq_of_isSl2Triple_tangentVector`).
 
 ## Main results
 
-* `TauCeti.DiagonalizableGroup.eq_of_isSl2Triple_tangentVector`: the computation for a closed
-  diagonalizable subgroup of an affine group.
-* `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff_mem_range_tangentVector`: the weight
-  space of the trivial character is `Lie T`.
 * `TauCeti.SplitMaximalTorus.eq_tangentVector_of_isSl2Triple`: the semisimple element of an
   `sl₂`-triple in opposite root spaces is the coroot.
 
@@ -45,88 +38,10 @@ open Module
 
 universe u
 
-namespace TauCeti.DiagonalizableGroup
-
-attribute [local instance] Derivation.adjointComodule in
-/-- Let `D(X)` be a closed subgroup of `G` and let `g` be a rational point of its normalizer that
-acts on the characters as the reflection `x ↦ x - β x • α`. Suppose that `tangentVector π c`, `x`
-and `y` form an `sl₂`-triple, in which `x` and `y` span the weight spaces of `α` and `-α`. Then
-`c = β`. -/
-theorem eq_of_isSl2Triple_tangentVector {k H : Type u} {X : Type*} [Field k] [NeZero (2 : k)]
-    [CommRing H] [HopfAlgebra k H] [Module.Finite k (Bialgebra.CotangentSpace k H)]
-    [AddCommGroup X] {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
-    (hπ : Function.Surjective π) {α : X} {β : X →ₗ[ℤ] ℤ} (hβ : β α = 2)
-    {g : BialgHom.normalizerPoints π hπ}
-    (hg : ∀ χ : X, BialgHom.normalizerCharacterHom π hπ g (.ofAdd χ) = .ofAdd (χ - β χ • α))
-    {c : X →ₗ[ℤ] k} {x y : Dual k (Bialgebra.CotangentSpace k H)}
-    (t : IsSl2Triple (tangentVector π c) x y)
-    (hx : Derivation.adjointWeightSpace π (.ofAdd α) = k ∙ x)
-    (hy : Derivation.adjointWeightSpace π (.ofAdd (-α)) = k ∙ y) :
-    c = Algebra.linearMap ℤ k ∘ₗ β := by
-  have hcα : c α = 2 := t.eq_two_of_lie_h_e_eq_smul
-    (lie_tangentVector π c (hx ▸ Submodule.mem_span_singleton_self x))
-  have hwα : BialgHom.normalizerCharacterHom π hπ g⁻¹ (.ofAdd α) = .ofAdd (-α) := by
-    rw [map_inv, MulAut.inv_apply, MulEquiv.symm_apply_eq, hg, map_neg, hβ]
-    exact congrArg Multiplicative.ofAdd (by module)
-  have hwα' : BialgHom.normalizerCharacterHom π hπ g⁻¹ (.ofAdd (-α)) = .ofAdd α := by
-    rw [map_inv, MulAut.inv_apply, MulEquiv.symm_apply_eq, hg, hβ]
-    exact congrArg Multiplicative.ofAdd (by module)
-  let A := Comodule.basePointsRepresentation (H := H) (Dual k (Bialgebra.CotangentSpace k H))
-    ((g⁻¹ : BialgHom.normalizerPoints π hπ) : WithConv (H →ₐ[k] k))
-  have hA {χ : Multiplicative X} {z} (hz : z ∈ Derivation.adjointWeightSpace π χ) :
-      A z ∈ Derivation.adjointWeightSpace π (BialgHom.normalizerCharacterHom π hπ g⁻¹ χ) := by
-    rw [← BialgHom.coe_normalizerAdjointWeightSpaceEquiv_apply π hπ g⁻¹ χ ⟨z, hz⟩]
-    exact Subtype.property _
-  -- The adjoint action `A` of `g⁻¹` exchanges the lines of `x` and `y`, so it multiplies their
-  -- bracket `tangentVector π c` by a scalar.
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
-    (hy ▸ hwα ▸ hA (hx ▸ Submodule.mem_span_singleton_self x))
-  obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp
-    (hx ▸ hwα' ▸ hA (hy ▸ Submodule.mem_span_singleton_self y))
-  have hAc : A (tangentVector π c) = (-(a * b)) • tangentVector π c := by
-    rw [← t.lie_e_f, Derivation.basePointsRepresentation_adjointComodule_bracket, ← ha, ← hb,
-      smul_lie, lie_smul, ← lie_skew, smul_neg, smul_neg, neg_smul, mul_smul]
-  have hc (χ : X) : c χ - β χ * 2 = -(a * b) * c χ := by
-    rw [← map_smul] at hAc
-    have h := LinearMap.congr_fun (tangentVector_injective π hπ
-      ((basePointsRepresentation_inv_tangentVector π hπ g c).symm.trans hAc)) χ
-    have hχ : AddMonoidHom.toMultiplicative.symm
-        (BialgHom.normalizerCharacterHom π hπ g).toMonoidHom χ = χ - β χ • α :=
-      congrArg Multiplicative.toAdd (hg χ)
-    rw [LinearMap.comp_apply, AddMonoidHom.coe_toIntLinearMap, hχ, map_sub, map_zsmul, hcα,
-      zsmul_eq_mul] at h
-    exact h
-  have hab : a * b = 1 := by
-    have := hc α
-    rw [hβ, hcα] at this
-    push_cast at this
-    refine mul_right_cancel₀ (two_ne_zero (α := k)) ?_
-    linear_combination this
-  refine LinearMap.ext fun χ ↦ ?_
-  have := hc χ
-  rw [hab] at this
-  rw [LinearMap.comp_apply, Algebra.linearMap_apply, algebraMap_int_eq, eq_intCast]
-  refine mul_right_cancel₀ (two_ne_zero (α := k)) ?_
-  linear_combination this
-
-end TauCeti.DiagonalizableGroup
-
 namespace TauCeti.SplitMaximalTorus
 
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   {r : ℕ}
-
-/-- **The weight space of the trivial character is the Lie algebra of the torus**: it consists of
-the tangent vectors of the torus given by the additive maps on its characters. -/
-theorem mem_adjointWeightSpace_one_iff_mem_range_tangentVector
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (T : SplitMaximalTorus k H r) {x : Dual k (Bialgebra.CotangentSpace k H)} :
-    x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 ↔
-      x ∈ LinearMap.range (DiagonalizableGroup.tangentVector
-        (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom) := by
-  rw [T.mem_adjointWeightSpace_one_iff hH, DiagonalizableGroup.mem_range_tangentVector_iff,
-    lieSubalgebra_definingIdeal, LieHom.mem_range]
-  simp only [derivationCompLieHom_apply]
 
 /-- **The coroot in the Lie algebra of a reductive group.** Let `x` and `y` be vectors of the root
 spaces of `α` and `-α` that belong to an `sl₂`-triple `(h, x, y)`, and suppose that a rational point

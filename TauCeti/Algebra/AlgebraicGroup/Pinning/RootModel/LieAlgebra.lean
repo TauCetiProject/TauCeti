@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.KacMoody.Pinning
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Coroot
+import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 
 /-!
 # The Lie algebra of a pinned reductive group
@@ -93,6 +94,13 @@ theorem lie_torusVector (v : X →ₗ[ℤ] R) {x : X}
   rw [torusVector_apply, DiagonalizableGroup.lie_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) _ _ hy,
     LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
+/-- The vectors `M.torusVector v` commute, since the torus is commutative. -/
+@[simp]
+theorem lie_torusVector_torusVector (v w : X →ₗ[ℤ] R) :
+    ⁅M.torusVector v, M.torusVector w⁆ = 0 := by
+  rw [torusVector_apply, torusVector_apply,
+    DiagonalizableGroup.lie_tangentVector_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ)]
+
 end TorusVector
 
 section Pinning
@@ -137,13 +145,11 @@ theorem exists_isPinning [Finite ι] :
       ⁅M.torusVector v, F i⁆ = -((b.cartanRealization k).root i v • F i) := by
     rw [M.lie_torusVector v (x := -P.root i) (by simpa only [map_neg] using hF i), map_neg,
       neg_smul, RootPairing.Base.cartanRealization_root_apply]
-  refine ⟨F, .of_isNoetherian (by simp) (fun v w ↦ ?_)
+  refine ⟨F, .of_isNoetherian (by simp) M.lie_torusVector_torusVector
     (fun v i ↦ by
       rw [M.lie_torusVector v (M.simpleRootVector_mem i),
         RootPairing.Base.cartanRealization_root_apply]) hneg (fun i ↦ (t i).lie_e_f)
     fun i j hij ↦ ?_, M.torusVector_injective, ?_⟩
-  · rw [torusVector_apply, torusVector_apply,
-      DiagonalizableGroup.lie_tangentVector_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ)]
   · -- The difference of two simple roots is neither zero nor a root.
     have hmem := Derivation.lie_mem_adjointWeightSpace_ofAdd (A := ULift.{u} (Fin r) →₀ ℤ)
       (γ := M.characterEquiv (P.root i - P.root j)) (by rw [map_sub, sub_eq_add_neg])
@@ -157,7 +163,7 @@ theorem exists_isPinning [Finite ι] :
       rintro ⟨l, hl⟩
       exact b.sub_notMem_range_root i.property j.property
         ⟨l, M.characterEquiv.injective (Multiplicative.ofAdd.injective hl)⟩
-  · refine p.torus.lieSubalgebra_eq_top_of_isSimpleRoot hH p.isBorel p.borel_le_torus
+  · refine p.torus.eq_top_of_adjointWeightSpace_le hH p.isBorel p.borel_le_torus
       (fun x hx ↦ ?_) fun α hα ↦ ?_
     · rw [p.torus.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH,
         ← M.range_torusVector] at hx

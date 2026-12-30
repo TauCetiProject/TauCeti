@@ -7,13 +7,16 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Integration
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Lie.Reductive.Pinning
+import TauCeti.Algebra.Module.Equiv.IntLinear
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
@@ -23,9 +26,9 @@ Let `G` and `G'` be split reductive groups over a field of characteristic zero w
 `q`, and let their based root data `(P, b)` and `(Q, c)` be realized on the tori of the pinnings by
 root models (`TauCeti.SplitMaximalTorus.RootModel`). This file proves that every isomorphism
 `(P, b) ≃ (Q, c)` is induced by exactly one isomorphism of the groups which matches the pinnings.
-Conversely, over any field, an isomorphism matching the pinnings induces an isomorphism of the based
-root data. For `G = G'` in characteristic zero this identifies the group of pinned automorphisms
-with the group of automorphisms of the based root datum.
+Conversely, over any base ring with connected spectrum, an isomorphism matching the pinnings induces
+an isomorphism of the based root data. For `G = G'` in characteristic zero this identifies the group
+of pinned automorphisms with the group of automorphisms of the based root datum.
 
 As in `TauCeti.Pinning.comapOfIso`, an isomorphism is written on coordinate Hopf algebras, and it
 matches the pinnings if it transports `q` to a reindexing of `p` by an isomorphism of the character
@@ -45,8 +48,11 @@ matches the Weyl groups of the tori.
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.RootModel.pinnedAutEquiv`: the pinned automorphisms are the based
-  automorphisms of the root datum.
+* `TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom`: the homomorphism from the pinned
+  automorphisms to the based automorphisms of the root datum, over any base ring with connected
+  spectrum.
+* `TauCeti.SplitMaximalTorus.RootModel.pinnedAutEquiv`: in characteristic zero it is an
+  isomorphism.
 
 ## Main results
 
@@ -69,14 +75,6 @@ open CategoryTheory Module
 namespace TauCeti.SplitMaximalTorus.RootModel
 
 universe u
-
-/-- The coordinate isomorphism of `φ` is reindexing along `φ`, as a bialgebra homomorphism. -/
-private theorem hom_characterCoordinateRingIso_hom_eq (k : Type u) [CommRing k] {r : ℕ}
-    (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)) :
-    (SplitTorus.characterCoordinateRingIso k φ).hom.hom =
-      MonoidAlgebra.mapDomainBialgHom k (AddEquiv.toMultiplicative φ).toMonoidHom := by
-  rw [SplitTorus.hom_characterCoordinateRingIso_hom]
-  ext; simp
 
 section CharZero
 
@@ -107,13 +105,38 @@ private theorem tangentVector_comp_characterCoordinateRingIso {T : SplitMaximalT
         (T.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso k
           (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).hom).hom
         (v ∘ₗ N.characterEquiv.symm.toLinearMap) = M.torusVector v := by
-  rw [CommHopfAlgCat.hom_comp, hom_characterCoordinateRingIso_hom_eq, torusVector_apply]
+  rw [CommHopfAlgCat.hom_comp, SplitTorus.hom_characterCoordinateRingIso_hom,
+    MonoidAlgebra.domCongrBialgEquiv_toBialgHom, torusVector_apply]
   refine (DiagonalizableGroup.tangentVector_mapDomainBialgHom_comp
     (X := ULift.{u} (Fin r) →₀ ℤ) (Y := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
     (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv.toAddMonoidHom _).trans ?_
   congr 1
   ext
   simp
+
+omit [CharZero k] in
+/-- A homomorphism of Lie algebras which matches the torus vectors of two root models restricts to
+the Lie algebras of the tori as the differential of the identification of characters. -/
+private theorem comp_derivationCompLieHom_coordinateMap {T : SplitMaximalTorus k H r}
+    {B : HopfIdeal k H} {T' : SplitMaximalTorus k L r} {B' : HopfIdeal k L} (M : T.RootModel B b)
+    (N : T'.RootModel B' b) {θ : Derivation k L (Bialgebra.CounitAlgebra k L k) →ₗ⁅k⁆
+      Derivation k H (Bialgebra.CounitAlgebra k H k)}
+    (hθ : ∀ v, θ (Derivation.cotangentLinearEquiv (B := k) (N.torusVector v)) =
+      Derivation.cotangentLinearEquiv (B := k) (M.torusVector v)) :
+    θ.comp (derivationCompLieHom (B := k) T'.coordinateMap.hom) =
+      derivationCompLieHom (B := k) (T.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso k
+        (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).hom).hom := by
+  refine LieHom.ext fun d ↦ ?_
+  obtain ⟨c, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv k
+    (ULift.{u} (Fin r) →₀ ℤ) k).symm.surjective d
+  obtain ⟨v, rfl⟩ : ∃ v : X →ₗ[ℤ] k, v ∘ₗ N.characterEquiv.symm.toLinearMap = c :=
+    ⟨c ∘ₗ N.characterEquiv.toLinearMap, by ext; simp⟩
+  have h := hθ v
+  rw [← tangentVector_comp_characterCoordinateRingIso M N v, torusVector_apply,
+    DiagonalizableGroup.cotangentLinearEquiv_tangentVector,
+    DiagonalizableGroup.cotangentLinearEquiv_tangentVector] at h
+  rw [LieHom.comp_apply, derivationCompLieHom_apply, derivationCompLieHom_apply]
+  exact h
 
 /-- The isomorphism with prescribed differential and prescribed restriction to the torus. -/
 private theorem exists_iso :
@@ -123,35 +146,26 @@ private theorem exists_iso :
       ∀ i, Derivation.dualCotangentMap e.hom.hom (N.simpleRootVector i) =
         M.simpleRootVector i := by
   obtain ⟨θ, hθ, hθ'⟩ := M.exists_lieEquiv N
+  have hθd (x) : ((Derivation.cotangentDualLieEquiv.symm.trans θ).trans
+      Derivation.cotangentDualLieEquiv).toLieHom (Derivation.cotangentLinearEquiv (B := k) x) =
+        Derivation.cotangentLinearEquiv (B := k) (θ x) := by
+    rw [LieEquiv.coe_toLieHom, LieEquiv.trans_apply, LieEquiv.trans_apply,
+      Derivation.cotangentDualLieEquiv_apply, Derivation.cotangentDualLieEquiv_symm_apply,
+      LinearEquiv.symm_apply_apply]
   obtain ⟨e, ⟨he, he'⟩, -⟩ := q.torus.existsUnique_iso_derivationCompLieHom_eq
     q.reductive.reductiveCommHopfAlgProperty
     p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected
     ((Derivation.cotangentDualLieEquiv.symm.trans θ).trans Derivation.cotangentDualLieEquiv)
     (p.torus.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso k
           (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).hom)
-    (CommHopfAlgCat.comp_iso_hom_surjective p.torus.surjective _) (by
-      refine LieHom.ext fun d ↦ ?_
-      obtain ⟨c, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv k
-        (ULift.{u} (Fin r) →₀ ℤ) k).symm.surjective d
-      obtain ⟨v, rfl⟩ : ∃ v : X →ₗ[ℤ] k, v ∘ₗ N.characterEquiv.symm.toLinearMap = c :=
-        ⟨c ∘ₗ N.characterEquiv.toLinearMap, by ext; simp⟩
-      have h := tangentVector_comp_characterCoordinateRingIso M N v
-      rw [← hθ, torusVector_apply] at h
-      have h' := congrArg (Derivation.cotangentLinearEquiv (B := k)) h
-      rw [DiagonalizableGroup.cotangentLinearEquiv_tangentVector] at h'
-      rw [LieHom.comp_apply, derivationCompLieHom_apply, derivationCompLieHom_apply]
-      refine Eq.trans ?_ h'.symm
-      rw [LieEquiv.coe_toLieHom, LieEquiv.trans_apply, LieEquiv.trans_apply,
-        Derivation.cotangentDualLieEquiv_apply, Derivation.cotangentDualLieEquiv_symm_apply,
-        ← DiagonalizableGroup.cotangentLinearEquiv_tangentVector, LinearEquiv.symm_apply_apply])
+    (CommHopfAlgCat.comp_iso_hom_surjective p.torus.surjective _) 
+    (comp_derivationCompLieHom_coordinateMap M N fun v ↦ by rw [hθd, hθ])
   refine ⟨e, he', fun i ↦ ?_⟩
   apply (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).injective
   rw [Derivation.cotangentLinearEquiv_dualCotangentMap]
   have := LieHom.congr_fun he (Derivation.cotangentLinearEquiv (B := k) (N.simpleRootVector i))
   rw [derivationCompLieHom_apply] at this
-  rw [this, LieEquiv.coe_toLieHom, LieEquiv.trans_apply, LieEquiv.trans_apply,
-    Derivation.cotangentDualLieEquiv_apply, Derivation.cotangentDualLieEquiv_symm_apply,
-    LinearEquiv.symm_apply_apply, hθ']
+  rw [this, hθd, hθ']
 
 /-- The existence part of the isomorphism theorem, for two models of the same based root datum. -/
 private theorem exists_comapOfIso_eq_reindex :
@@ -168,10 +182,11 @@ private theorem exists_comapOfIso_eq_reindex :
     rw [M.isSimpleRoot_iff, N.isSimpleRoot_iff]
     simp [← LinearEquiv.symm_apply_eq]
   refine ⟨e, Pinning.ext_rootVector htorus ?_ fun α h h' ↦ ?_⟩
-  · refine borel_eq_of_isSimpleRoot_iff p.reductive.reductiveCommHopfAlgProperty
+  · refine borel_eq_of_isSimpleRoot_imp p.reductive.reductiveCommHopfAlgProperty
       (q.comapOfIso e).torus (q.comapOfIso e).isBorel (q.comapOfIso e).borel_le_torus
       (Pinning.isBorel _) (htorus ▸ Pinning.borel_le_torus _) fun α ↦ ?_
     rw [q.isSimpleRoot_comapOfIso_iff, htorus, p.isSimpleRoot_reindex_iff, hsimple]
+    exact id
   · obtain ⟨i, hi, rfl⟩ := (N.isSimpleRoot_iff α).mp ((q.isSimpleRoot_comapOfIso_iff e α).mp h)
     rw [Pinning.comapOfIso_rootVector, Pinning.reindex_rootVector]
     have := he' ⟨i, hi⟩
@@ -198,38 +213,42 @@ end CharZero
 section Converse
 
 variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']
-  [AddCommGroup Y'] {k : Type u} [Field k] {H L : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] [Algebra.Smooth k H] [Algebra.FiniteType k L] [Algebra.Smooth k L]
+  [AddCommGroup Y'] {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
+  {H L : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H]
+  [Algebra.FiniteType R L] [Algebra.Smooth R L]
   {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {Q : RootDatum ι' X' Y'} {c : Q.Base}
-  {p : Pinning k H r} {q : Pinning k L r}
+  {p : Pinning R H r} {q : Pinning R L r}
 
-omit [Algebra.Smooth k L] in
+omit [Algebra.Smooth R L] in
 /-- The action on characters of an isomorphism matching two tori conjugates a root reflection for
 the first torus to an element of the Weyl group of the second. -/
-private theorem congr_reflection_mem_weylGroup {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
-    {T' : SplitMaximalTorus k L r} (M : T.RootModel B b) {f : H ≅ L}
+private theorem congr_reflection_mem_weylGroup {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
+    {T' : SplitMaximalTorus R L r} (M : T.RootModel B b) {f : H ≅ L}
     {φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)}
     (h : T'.comapOfIso f = T.reindex φ) (i : ι) :
-    MulAut.congr (AddEquiv.toMultiplicative φ)
-        (AddEquiv.toMultiplicative (M.characterEquiv.symm.trans
-          ((P.reflection i).trans M.characterEquiv)).toAddEquiv) ∈
+    ((AddEquiv.toMultiplicative φ).symm.trans (AddEquiv.toMultiplicative
+        (M.characterEquiv.symm.trans
+          ((P.reflection i).trans M.characterEquiv)).toAddEquiv)).trans
+            (AddEquiv.toMultiplicative φ) ∈
       BialgHom.weylGroup (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) T'.coordinateMap.hom
         T'.surjective := by
-  refine (BialgHom.mulAutCongr_mem_weylGroup_iff (f := CommHopfAlgCat.ofIso f)
-    (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) T.coordinateMap.hom T.surjective ?_).mpr ?_
+  refine (BialgHom.symm_trans_trans_mem_weylGroup_iff_of_comp_eq (f := CommHopfAlgCat.ofIso f)
+    (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) T.surjective T'.surjective ?_).mpr ?_
   · rw [← hom_comapOfIso_coordinateMap, h, reindex_coordinateMap, CommHopfAlgCat.hom_comp,
-      hom_characterCoordinateRingIso_hom_eq]
-  · convert (M.weylGroupEquiv.symm (RootPairing.weylGroup.ofIdx P i)).property
-    refine MulEquiv.ext fun χ ↦ ?_
-    obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
-    refine Eq.trans ?_ (M.weylGroupEquiv_symm_apply _ x).symm
-    rw [RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul]
-    exact congrArg (fun y ↦ Multiplicative.ofAdd (M.characterEquiv (P.reflection i y)))
-      (M.characterEquiv.symm_apply_apply x)
+      SplitTorus.hom_characterCoordinateRingIso_hom]
+  · have hx (x : X) : AddEquiv.toMultiplicative (M.characterEquiv.symm.trans
+        ((P.reflection i).trans M.characterEquiv)).toAddEquiv (.ofAdd (M.characterEquiv x)) =
+          .ofAdd (M.characterEquiv (P.reflection i x)) := by simp
+    obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
+    refine (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ T.surjective).mpr
+      ⟨g, MulEquiv.ext fun χ ↦ ?_⟩
+    obtain ⟨α, rfl⟩ := Multiplicative.ofAdd.surjective χ
+    obtain ⟨x, rfl⟩ := M.characterEquiv.surjective α
+    exact (hg x).trans (hx x).symm
 
 /-- The action on characters of an isomorphism matching two tori carries the roots to the roots. -/
-private theorem image_range_root_eq {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
-    {T' : SplitMaximalTorus k L r} {B' : HopfIdeal k L} (M : T.RootModel B b)
+private theorem image_range_root_eq {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
+    {T' : SplitMaximalTorus R L r} {B' : HopfIdeal R L} (M : T.RootModel B b)
     (N : T'.RootModel B' c) {f : H ≅ L}
     {φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)}
     (h : T'.comapOfIso f = T.reindex φ) :
@@ -245,9 +264,9 @@ private theorem image_range_root_eq {T : SplitMaximalTorus k H r} {B : HopfIdeal
   rw [(LinearEquiv.injective _).mem_set_image]
   simpa [LinearEquiv.eq_symm_apply] using hroot.symm
 
-/-- **An isomorphism of pinned groups induces an isomorphism of based root data**, over any field.
-If `f` matches the pinnings and acts on the characters of the tori by `φ`, then `φ` comes from an
-equivalence of root data which carries the base to the base. -/
+/-- **An isomorphism of pinned groups induces an isomorphism of based root data**, over any base
+ring with connected spectrum. If `f` matches the pinnings and acts on the characters of the tori by
+`φ`, then `φ` comes from an equivalence of root data which carries the base to the base. -/
 theorem exists_equiv_of_comapOfIso_eq_reindex (M : p.torus.RootModel p.borel b)
     (N : q.torus.RootModel q.borel c) {f : H ≅ L}
     {φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)}
@@ -258,15 +277,16 @@ theorem exists_equiv_of_comapOfIso_eq_reindex (M : p.torus.RootModel p.borel b)
     rw [← Pinning.comapOfIso_torus, h, Pinning.reindex_torus]
   let W := BialgHom.weylGroup (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
     q.torus.coordinateMap.hom q.torus.surjective
-  have : Finite W := BialgHom.finite_weylGroup _ _
+  have := N.finite_index
+  have := N.isReduced
+  have := Q.finite_weylGroup_of_base c
+  have : Finite W := .of_equiv _ N.weylGroupEquiv.symm.toEquiv
   -- The automorphisms of the weight lattice of `Q`, as automorphisms of the characters.
-  let ψ : (X' ≃ₗ[ℤ] X') →* MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :=
-    .mk' (fun a ↦ AddEquiv.toMultiplicative
-      (N.characterEquiv.symm.trans (a.trans N.characterEquiv)).toAddEquiv) fun a a' ↦ by
-        ext; simp
-  have hψ : Function.Injective ψ := fun a a' haa' ↦ LinearEquiv.ext fun x ↦ by
-    simpa [ψ] using DFunLike.congr_fun haa' (.ofAdd (N.characterEquiv x))
-  obtain ⟨e, he⟩ := RootPairing.exists_weightEquiv_eq_of_conj_mem P Q hψ W
+  let ψ : (X' ≃ₗ[ℤ] X') ≃* MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :=
+    (mulAutMultiplicativeEquivIntLinearEquiv X').symm.trans
+      (MulAut.congr (AddEquiv.toMultiplicative N.characterEquiv.toAddEquiv))
+  obtain ⟨e, he⟩ := RootPairing.exists_weightEquiv_eq_of_conj_mem P Q (φ := ψ.toMonoidHom)
+    ψ.injective W
     (g := M.characterEquiv.trans (φ.toIntLinearEquiv.trans N.characterEquiv.symm))
     (fun i ↦ by
       convert M.congr_reflection_mem_weylGroup htorus i
@@ -291,13 +311,13 @@ theorem exists_equiv_of_comapOfIso_eq_reindex (M : p.torus.RootModel p.borel b)
 
 end Converse
 
-section PinnedAut
+section PinnedAutHom
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k] [CharZero k]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
-  {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u} [CommRing R]
+  [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
+  [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning R H r}
+  (M : p.torus.RootModel p.borel b)
 
-omit [CharZero k] in
 /-- The action of a pinned automorphism on the characters is a based automorphism. -/
 private theorem exists_basedAut (σ : p.pinnedAut) :
     ∃ e : b.basedAut, ∀ x, M.characterEquiv ((e : P.Aut) • x) =
@@ -309,66 +329,84 @@ private theorem exists_basedAut (σ : p.pinnedAut) :
     RootPairing.Equiv.weightHom_apply, he']
   simp
 
-omit [CharZero k] in
-/-- The homomorphism underlying `pinnedAutEquiv`. -/
-private noncomputable def pinnedAutHom : p.pinnedAut →* b.basedAut :=
+/-- **The based automorphism of a pinned automorphism**, over any base ring with connected spectrum:
+the automorphism of the based root datum with the same action on the weight lattice
+(`TauCeti.SplitMaximalTorus.RootModel.characterEquiv_pinnedAutHom_smul`). -/
+noncomputable def pinnedAutHom : p.pinnedAut →* b.basedAut :=
   .mk' (fun σ ↦ (M.exists_basedAut σ).choose) fun σ τ ↦ by
     refine Subtype.ext (eq_of_smul_eq_smul fun x : X ↦ M.characterEquiv.injective ?_)
     rw [(M.exists_basedAut _).choose_spec, Subgroup.coe_mul, mul_smul,
       (M.exists_basedAut σ).choose_spec, (M.exists_basedAut τ).choose_spec, map_mul]
     simp
 
-omit [CharZero k] in
-private theorem characterEquiv_pinnedAutHom_smul (σ : p.pinnedAut) (x : X) :
+/-- The based automorphism of a pinned automorphism acts on the weight lattice as the pinned
+automorphism acts on the characters of the torus. -/
+@[simp]
+theorem characterEquiv_pinnedAutHom_smul (σ : p.pinnedAut) (x : X) :
     M.characterEquiv ((M.pinnedAutHom σ : P.Aut) • x) =
       (p.characterAction σ).toAdd (M.characterEquiv x) :=
   (M.exists_basedAut σ).choose_spec x
 
-private theorem bijective_pinnedAutHom : Function.Bijective M.pinnedAutHom := by
-  refine ⟨fun σ τ h ↦ p.characterAction_injective ?_, fun δ ↦ ?_⟩
-  · refine Multiplicative.toAdd.injective (AddEquiv.ext fun α ↦ ?_)
-    obtain ⟨x, rfl⟩ := M.characterEquiv.surjective α
-    rw [← characterEquiv_pinnedAutHom_smul, ← characterEquiv_pinnedAutHom_smul, h]
-  · obtain ⟨f, hf, -⟩ := M.existsUnique_comapOfIso_eq_reindex M (δ : P.Aut)
-      (RootPairing.Base.map_eq_of_mem_basedAut δ.property)
-    let σ : p.pinnedAut := ⟨Aut.isoEquiv.symm f, p.mem_pinnedAut_iff.mpr ⟨_, hf⟩⟩
-    refine ⟨σ, Subtype.ext (eq_of_smul_eq_smul fun x : X ↦ M.characterEquiv.injective ?_)⟩
-    rw [characterEquiv_pinnedAutHom_smul, (p.toAdd_characterAction_eq_iff (σ := σ)).mpr hf,
-      ← RootPairing.Equiv.weightHom_apply_eq_smul, RootPairing.Equiv.weightHom_apply]
-    simp
+/-- The differential of a pinned automorphism permutes the simple root vectors as the inverse of its
+based automorphism permutes the simple roots. -/
+@[simp↓]
+theorem dualCotangentMap_simpleRootVector (σ : p.pinnedAut) (i : b.support) :
+    Derivation.dualCotangentMap (σ : Aut H).asIso.hom.hom (M.simpleRootVector i) =
+      M.simpleRootVector ((b.basedAutSupportPerm (M.pinnedAutHom σ)).symm i) := by
+  rw [simpleRootVector_eq_rootVector, simpleRootVector_eq_rootVector, p.dualCotangentMap_rootVector]
+  refine congrArg p.rootVector (Subtype.ext ?_)
+  rw [AddEquiv.symm_apply_eq, ← characterEquiv_pinnedAutHom_smul,
+    ← RootPairing.Equiv.root_indexEquiv_eq_smul]
+  simp
+
+end PinnedAutHom
+
+/-- Over a domain of characteristic zero, a pinned automorphism is determined by its based
+automorphism. -/
+theorem pinnedAutHom_injective {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u}
+    [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHopfAlgCat.{u} R}
+    [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base}
+    {p : Pinning R H r} (M : p.torus.RootModel p.borel b) :
+    Function.Injective M.pinnedAutHom := fun σ τ h ↦ p.characterAction_injective <| by
+  refine Multiplicative.toAdd.injective (AddEquiv.ext fun α ↦ ?_)
+  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective α
+  rw [← characterEquiv_pinnedAutHom_smul, ← characterEquiv_pinnedAutHom_smul, h]
+
+section PinnedAut
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k] [CharZero k]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
+  {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
+
+/-- Over a field of characteristic zero, every based automorphism of the root datum comes from a
+pinned automorphism of the group, by the isomorphism theorem. -/
+theorem pinnedAutHom_surjective : Function.Surjective M.pinnedAutHom := fun δ ↦ by
+  obtain ⟨f, hf, -⟩ := M.existsUnique_comapOfIso_eq_reindex M (δ : P.Aut)
+    (RootPairing.Base.map_eq_of_mem_basedAut δ.property)
+  let σ : p.pinnedAut := ⟨Aut.isoEquiv.symm f, p.mem_pinnedAut_iff.mpr ⟨_, hf⟩⟩
+  refine ⟨σ, Subtype.ext (eq_of_smul_eq_smul fun x : X ↦ M.characterEquiv.injective ?_)⟩
+  rw [characterEquiv_pinnedAutHom_smul, (p.toAdd_characterAction_eq_iff (σ := σ)).mpr hf,
+    ← RootPairing.Equiv.weightHom_apply_eq_smul, RootPairing.Equiv.weightHom_apply]
+  simp
 
 /-- **The pinned automorphisms of a reductive group are the based automorphisms of its root datum**,
-over a field of characteristic zero. A pinned automorphism `σ` corresponds to its action on the
-weight lattice, `TauCeti.SplitMaximalTorus.RootModel.characterEquiv_pinnedAutEquiv_smul`. -/
+over a field of characteristic zero. The equivalence is the homomorphism
+`TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom`. -/
 noncomputable def pinnedAutEquiv : p.pinnedAut ≃* b.basedAut :=
-  .ofBijective M.pinnedAutHom M.bijective_pinnedAutHom
+  .ofBijective M.pinnedAutHom ⟨M.pinnedAutHom_injective, M.pinnedAutHom_surjective⟩
 
-/-- The based automorphism of a pinned automorphism acts on the weight lattice as the pinned
-automorphism acts on the characters of the torus. -/
+/-- The equivalence of pinned and based automorphisms is `pinnedAutHom`. -/
 @[simp]
-theorem characterEquiv_pinnedAutEquiv_smul (σ : p.pinnedAut) (x : X) :
-    M.characterEquiv ((M.pinnedAutEquiv σ : P.Aut) • x) =
-      (p.characterAction σ).toAdd (M.characterEquiv x) :=
-  M.characterEquiv_pinnedAutHom_smul σ x
+theorem pinnedAutEquiv_apply (σ : p.pinnedAut) : M.pinnedAutEquiv σ = M.pinnedAutHom σ :=
+  MulEquiv.ofBijective_apply ..
 
 /-- The pinned automorphism of a based automorphism `δ` acts on the characters of the torus as `δ`
 acts on the weight lattice. -/
 @[simp]
-theorem characterAction_pinnedAutEquiv_symm (δ : b.basedAut) (x : X) :
+theorem toAdd_characterAction_pinnedAutEquiv_symm_apply (δ : b.basedAut) (x : X) :
     (p.characterAction (M.pinnedAutEquiv.symm δ)).toAdd (M.characterEquiv x) =
       M.characterEquiv ((δ : P.Aut) • x) := by
-  rw [← characterEquiv_pinnedAutEquiv_smul, MulEquiv.apply_symm_apply]
-
-/-- The differential of a pinned automorphism permutes the simple root vectors as the inverse of its
-based automorphism permutes the simple roots. -/
-theorem dualCotangentMap_simpleRootVector (σ : p.pinnedAut) (i : b.support) :
-    Derivation.dualCotangentMap (σ : Aut H).asIso.hom.hom (M.simpleRootVector i) =
-      M.simpleRootVector ((b.basedAutSupportPerm (M.pinnedAutEquiv σ)).symm i) := by
-  rw [simpleRootVector_eq_rootVector, simpleRootVector_eq_rootVector, p.dualCotangentMap_rootVector]
-  refine congrArg p.rootVector (Subtype.ext ?_)
-  rw [AddEquiv.symm_apply_eq, ← characterEquiv_pinnedAutEquiv_smul,
-    ← RootPairing.Equiv.root_indexEquiv_eq_smul]
-  simp
+  rw [← characterEquiv_pinnedAutHom_smul, ← pinnedAutEquiv_apply, MulEquiv.apply_symm_apply]
 
 end PinnedAut
 

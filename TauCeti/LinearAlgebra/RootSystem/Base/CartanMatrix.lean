@@ -24,9 +24,14 @@ is nondegenerate without these assumptions. For a root datum, there may be a cen
   datum are pairings.
 * `RootPairing.Base.cartanMatrix_nondegenerate'`: the Cartan matrix is nondegenerate, without
   the assumptions that the roots and the coroots span and that the ring is a domain.
+* `RootPairing.Base.linearIndependent_of_apply_eq_pairing`: vectors and functionals that pair as the
+  simple coroots and the simple roots are linearly independent, over a domain of characteristic
+  zero.
 -/
 
 public section
+
+open Module
 
 namespace RootPairing.Base
 
@@ -69,5 +74,28 @@ theorem cartanMatrix_nondegenerate' {ι R M N : Type*} [Finite ι] [CommRing R]
   refine hv0 <| funext fun j ↦ ?_
   have h := Fintype.linearIndependent_iff.mp b.linearIndepOn_root.linearIndependent _ h0 j
   exact (mul_eq_zero.mp (Int.cast_eq_zero.mp h)).resolve_right (B.rootLength_pos j).ne'
+
+/-- Over a domain of characteristic zero, vectors and functionals that pair by the pairings of the
+simple coroots and the simple roots are linearly independent, because the Cartan matrix is
+nondegenerate. -/
+theorem linearIndependent_of_apply_eq_pairing {ι X Y : Type*} [Finite ι] [AddCommGroup X]
+    [AddCommGroup Y] {P : RootDatum ι X Y} (b : P.Base) (K : Type*) [CommRing K] [IsDomain K]
+    [CharZero K] {V : Type*} [AddCommGroup V] [Module K V]
+    {c : b.support → V} {a : b.support → Dual K V} (h : ∀ i j, a i (c j) = (P.pairing i j : K)) :
+    LinearIndependent K c ∧ LinearIndependent K a := by
+  classical
+  let := Fintype.ofFinite b.support
+  have hdet : (b.cartanMatrix.map (Int.cast : ℤ → K)).det ≠ 0 := by
+    rw [← Int.coe_castRingHom, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+    simpa using Matrix.nondegenerate_iff_det_ne_zero.mp b.cartanMatrix_nondegenerate'
+  constructor
+  · refine .of_comp (LinearMap.pi a) ?_
+    convert Matrix.linearIndependent_cols_of_det_ne_zero hdet using 1
+    ext j i
+    simp [h, cartanMatrix_apply_int]
+  · refine .of_comp (LinearMap.pi fun j ↦ Dual.eval K V (c j)) ?_
+    convert Matrix.linearIndependent_rows_of_det_ne_zero hdet using 1
+    ext i j
+    simp [h, cartanMatrix_apply_int]
 
 end RootPairing.Base

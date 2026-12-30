@@ -154,29 +154,16 @@ variable (X : Type*) [AddCommGroup X] (B : Type*) [Ring B] [Algebra R B]
 
 /-- **The tangent space at the identity of a diagonalizable group** `D(X)`, with coefficients in an
 algebra `B`, is the group of additive maps `X → B`: a tangent vector `d` corresponds to the map
-`x ↦ d x` that differentiates the characters. For a free group `X` with a finite basis,
-`TauCeti.SplitTorus.tangentLinearEquiv` describes it by the values on the basis. -/
+`x ↦ d x` that differentiates the characters. For a free group `X`,
+`TauCeti.SplitTorus.tangentLinearEquiv` describes it by the values on a basis. -/
 noncomputable def tangentLinearEquiv :
     Derivation R (MonoidAlgebra R (Multiplicative X))
-      (CounitAlgebra R (MonoidAlgebra R (Multiplicative X)) B) ≃ₗ[B] (X →ₗ[ℤ] B) where
-  toFun d := (LinearMap.liftBaseChangeEquiv R).symm
-    (Derivation.cotangentLinearEquiv.symm d ∘ₗ
-      (cotangentSpaceEquiv R (Multiplicative X)).toLinearMap) ∘ₗ
-        (AddEquiv.additiveMultiplicative X).symm.toAddMonoidHom.toIntLinearMap
-  map_add' d e := by simp [LinearMap.add_comp]
-  map_smul' b d := by ext; simp
-  invFun c := Derivation.cotangentLinearEquiv (LinearMap.liftBaseChangeEquiv R
-    (c ∘ₗ (AddEquiv.additiveMultiplicative X).toAddMonoidHom.toIntLinearMap) ∘ₗ
-      (cotangentSpaceEquiv R (Multiplicative X)).symm.toLinearMap)
-  left_inv d := by
-    refine (LinearEquiv.eq_symm_apply _).mp (LinearMap.ext fun x ↦ ?_)
-    obtain ⟨x, rfl⟩ := (cotangentSpaceEquiv R (Multiplicative X)).surjective x
-    induction x with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul a x =>
-      obtain ⟨x, rfl⟩ := (AddEquiv.additiveMultiplicative X).symm.surjective x
-      simp
-  right_inv c := by ext; simp
+      (CounitAlgebra R (MonoidAlgebra R (Multiplicative X)) B) ≃ₗ[B] (X →ₗ[ℤ] B) :=
+  Derivation.cotangentLinearEquiv.symm ≪≫ₗ
+    (cotangentSpaceEquiv R (Multiplicative X)).symm.congrLeft B B ≪≫ₗ
+      (LinearMap.liftBaseChangeEquiv R).symm.toAddEquiv.toLinearEquiv
+        (fun b c ↦ by ext; simp) ≪≫ₗ
+        (AddEquiv.additiveMultiplicative X).toIntLinearEquiv.congrLeft B B
 
 variable {R X B}
 
@@ -208,10 +195,10 @@ theorem tangentLinearEquiv_derivationComp_mapDomainBialgHom {Y : Type*} [AddComm
         (derivationComp (MonoidAlgebra.mapDomainBialgHom R f.toMultiplicative) d) =
       tangentLinearEquiv R Y B d ∘ₗ f.toIntLinearMap := by
   ext x
-  rw [tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply, LinearMap.comp_apply,
-    AddMonoidHom.coe_toIntLinearMap, tangentLinearEquiv_apply]
-  exact congrArg (fun a ↦ CounitAlgebra.algEquivSelf R _ B (d a))
-    (MonoidAlgebra.mapDomain_single ..)
+  -- `simp` alone would unfold `CounitAlgebra.algEquivSelf`.
+  simp only [tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply, LinearMap.comp_apply,
+    AddMonoidHom.coe_toIntLinearMap, BialgHom.coe_toAlgHom, MonoidAlgebra.mapDomainBialgHom_single,
+    AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd]
 
 end Tangent
 
