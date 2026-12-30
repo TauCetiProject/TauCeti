@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
+public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.RepresentationTheory.Continuous.Basic
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
@@ -31,6 +33,10 @@ this one along `g ↦ op g⁻¹`, so that `π(g) = C_(g⁻¹)` (`TauCeti.lpKoopm
 * `TauCeti.lpPullback_op_mul`: `C_(m * n) = C_n ∘ C_m`.
 * `TauCeti.norm_lpPullback_apply`: each `C_m` is an isometry.
 * `TauCeti.mem_invariants_lpPullback_iff`: the invariant vectors.
+* `TauCeti.continuous_lpPullback_op_apply`: for a continuous action the orbit maps `m ↦ C_m f` are
+  continuous, for `p ≠ ∞`.
+* `TauCeti.lpPullback_toLp`: on a compact space, `C_m` sends the class of a continuous function `u`
+  to the class of `x ↦ u (m • x)`.
 -/
 
 public section
@@ -103,5 +109,34 @@ theorem mem_invariants_lpPullback_iff {f : Lp E p μ} :
   refine forall_congr' fun m ↦ ?_
   rw [Lp.ext_iff]
   exact (coeFn_lpPullback (𝕜 := 𝕜) (hμ := hμ) (op m) f).congr_left
+
+section Topology
+
+variable [TopologicalSpace X] [BorelSpace X]
+
+/-- For a continuous action on an R₁ space, with a measure that is inner regular for compact sets on
+sets of finite measure and locally finite, and `p ≠ ∞`, the orbit map `m ↦ C_m f` is continuous. -/
+theorem continuous_lpPullback_op_apply [TopologicalSpace M] [ContinuousSMul M X] [R1Space X]
+    [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ] (hp : p ≠ ∞) (f : Lp E p μ) :
+    Continuous fun m : M ↦ lpPullback 𝕜 E p μ hμ (op m) f := by
+  let φ : C(M × X, X) := ⟨fun q ↦ q.1 • q.2, continuous_smul⟩
+  have hcurry (m : M) : ⇑(φ.curry m) = (m • ·) := by
+    ext x
+    simp [φ]
+  have h := (continuous_const (y := f)).compMeasurePreservingLp φ.curry.continuous
+    (fun m ↦ hcurry m ▸ hμ m) hp
+  simpa only [hcurry, lpPullback_apply, unop_op] using h
+
+/-- On a compact space, `C_m` sends the class of a continuous function `u` to the class of
+`x ↦ u (m • x)`. -/
+@[simp]
+theorem lpPullback_toLp [ContinuousConstSMul M X] [CompactSpace X]
+    [SecondCountableTopologyEither X E] [IsFiniteMeasure μ] (u : C(X, E)) (m : Mᵐᵒᵖ) :
+    lpPullback 𝕜 E p μ hμ m (ContinuousMap.toLp p μ 𝕜 u) =
+      ContinuousMap.toLp p μ 𝕜 (u.comp ⟨(m.unop • ·), continuous_const_smul _⟩) := by
+  rw [lpPullback_apply]
+  exact Lp.compMeasurePreserving_toLp 𝕜 u ⟨_, continuous_const_smul m.unop⟩ (hμ m.unop)
+
+end Topology
 
 end TauCeti
