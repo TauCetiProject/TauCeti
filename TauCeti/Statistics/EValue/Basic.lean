@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
+public import TauCeti.MeasureTheory.Integral.EReal.Basic
+import TauCeti.MeasureTheory.Integral.EReal.Jensen
 
 /-!
 # E-variables
@@ -40,6 +43,8 @@ they can be pulled back along measurable maps and, for the randomized ones, alon
 * `TauCeti.convex_isEVar`, `TauCeti.isEVar_liminf`: convexity and closure under lower limits.
 * `TauCeti.isEVar_image_map_iff`, `TauCeti.isRandEVar_image_comp_iff`: e-variables for the images
   of the null by a measurable map, or by a Markov kernel, in terms of e-variables for the null.
+* `TauCeti.isGreatest_erealIntegral_log_of_mem`: if the alternative is in the null, the greatest
+  expected logarithm of an e-variable is `0`.
 
 ## References
 
@@ -237,5 +242,17 @@ theorem IsRandEVar.comp {ξ : Kernel 𝓨 ℝ≥0∞} {κ : Kernel 𝓧 𝓨} [I
     (hξ : IsRandEVar ξ ((fun μ ↦ κ ∘ₘ μ) '' S)) : IsRandEVar (ξ ∘ₖ κ) S :=
   have := hξ.markov
   isRandEVar_image_comp_iff.1 hξ
+
+/-! ### Expected logarithm -/
+
+/-- If a probability measure `μ` is in the null `S`, and the measures of `S` have mass at most `1`,
+then the greatest expected logarithm under `μ` of an e-variable for `S` is `0`. It is attained by
+the constant `1`. -/
+theorem isGreatest_erealIntegral_log_of_mem [IsProbabilityMeasure μ] (hS : ∀ ν ∈ S, ν univ ≤ 1)
+    (hμ : μ ∈ S) :
+    IsGreatest ((fun X ↦ erealIntegral μ fun ω ↦ ENNReal.log (X ω)) '' {X | IsEVar X S}) 0 := by
+  refine ⟨⟨1, isEVar_one_iff.2 hS, by simp⟩, forall_mem_image.2 fun X hX ↦ ?_⟩
+  refine (erealIntegral_log_le_log_lintegral hX.measurable.aemeasurable).trans ?_
+  simpa using hX.lintegral_le_one hμ
 
 end TauCeti
