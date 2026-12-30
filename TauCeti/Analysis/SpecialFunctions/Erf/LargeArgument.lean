@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RemainderBounds
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -95,7 +96,7 @@ theorem isBigO_iteratedErfc_sub_sum (n : ℕ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ
     tendsto_const_mul_cobounded_sector (ofReal_sqrt_ne_zero two_pos) fun z hz _ => by
       rwa [arg_ofReal_mul (Real.sqrt_pos.2 two_pos)]
   refine (((isBigO_parabolicCylinderU_sub_sum (n + 1 / 2) hδ N).comp_tendsto hscale).congr_left
-    fun z => ?_).trans (IsBigO.of_bound (√2 ^ (-(2 * N : ℝ))) (.of_forall fun z => ?_))
+    fun z => ?_).trans ?_
   · simp only [Function.comp_apply, mul_iteratedErfc_eq_parabolicCylinderU]
     congr 1
     refine sum_congr rfl fun m _ => ?_
@@ -105,9 +106,8 @@ theorem isBigO_iteratedErfc_sub_sum (n : ℕ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ
       ring
     rw [show (1 / 2 + (n + 1 / 2) : ℂ) = n + 1 by ring, hpow, add_comm (2 * m) n,
       ← factorial_mul_ascPochhammer, mul_left_comm, mul_assoc (n ! : ℂ), mul_div_mul_left _ _ hn]
-  · rw [Function.comp_apply, norm_mul, Complex.norm_of_nonneg (Real.sqrt_nonneg 2),
-      Real.mul_rpow (Real.sqrt_nonneg 2) (norm_nonneg z),
-      Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+  · exact (isBigO_norm_comp_rpow_norm_rpow_cobounded
+      (isBigO_self_const_mul (ofReal_sqrt_ne_zero two_pos) _ _) (by simp)).mono inf_le_left
 
 /-- **The leading behaviour of `iⁿ erfc`** (DLMF 7.18.14): as `z → ∞` in `|arg z| ≤ 3π/4 − δ`,
 `iⁿ erfc(z) ∼ (2/√π) e^{−z²} / (2z)^{n+1}`. -/
@@ -117,7 +117,7 @@ theorem isEquivalent_iteratedErfc (n : ℕ) {δ : ℝ} (hδ : 0 < δ) :
   have hπ : (√π : ℂ) ≠ 0 := ofReal_sqrt_ne_zero Real.pi_pos
   have hdecay : Tendsto (fun z : ℂ => ‖z‖ ^ (-(2 * (1 : ℕ) : ℝ)))
       (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 3 * π / 4 - δ}) (𝓝 0) :=
-    ((tendsto_rpow_neg_atTop (by norm_num)).comp tendsto_norm_cobounded_atTop).mono_left inf_le_left
+    (tendsto_norm_rpow_cobounded (by norm_num)).mono_left inf_le_left
   have hlim := ((isBigO_iteratedErfc_sub_sum n hδ 1).trans_tendsto hdecay).add_const 1
   refine isEquivalent_of_tendsto_one (((zero_add (1 : ℂ)) ▸ hlim).congr' ?_)
   filter_upwards [((eventually_ne_cobounded (0 : ℂ)).filter_mono inf_le_left)] with z hz
