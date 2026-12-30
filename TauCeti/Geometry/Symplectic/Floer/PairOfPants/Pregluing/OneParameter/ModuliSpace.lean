@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Infinitesi
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.End
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Decay
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Perturbation
@@ -277,19 +278,13 @@ private theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_bro
     (hnd q _ hv.left_periodic hy (hv.left_mem hB.isClosed)) hxp
     (hnd q _ hv.right_periodic hxp (hv.right_mem hB.isClosed))
   -- Weaken both estimates to the smaller rate and the larger constant.
-  have hexp {κ' C' : ℝ} (hκ' : min κ₁ κ₂ ≤ κ') (hC' : C' ≤ max |C₁| |C₂|) (s : ℝ) :
-      C' * exp (-(κ' * |s|)) ≤ max |C₁| |C₂| * exp (-(min κ₁ κ₂ * |s|)) := by gcongr
-  have hC₁ : C₁ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_left _ _)
-  have hC₂ : C₂ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_right _ _)
-  refine ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, fun r ↦ ?_, ?_, ?_⟩
-  · filter_upwards [h₁, eventually_ge_atTop 0] with s hs hs0 t _
-    have h := hexp (min_le_left _ _) hC₁ s
-    rw [abs_of_nonneg hs0] at h
-    exact (hs r t).trans h
-  · filter_upwards [eventually_le_atBot (-R), eventually_le_atBot 0] with s hs hs0 t ht
-    simpa [abs_of_nonpos hs0] using ((h₂ s t ht).1 hs).trans (hexp (min_le_right _ _) hC₂ s)
-  · filter_upwards [eventually_ge_atTop R, eventually_ge_atTop 0] with s hs hs0 t ht
-    simpa [abs_of_nonneg hs0] using ((h₂ s t ht).2 hs).trans (hexp (min_le_right _ _) hC₂ s)
+  have hC0 : 0 ≤ max |C₁| |C₂| := (abs_nonneg _).trans (le_max_left _ _)
+  refine ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, fun r ↦ ?_,
+    eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs h₂
+      ((le_abs_self _).trans (le_max_right _ _)) hC0 (min_le_right _ _)⟩
+  filter_upwards [h₁, eventually_ge_atTop 0] with s hs hs0 t _
+  exact (hs r t).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+    ((le_abs_self _).trans (le_max_left _ _)) hC0 (min_le_left _ _) hs0)
 
 omit hL hnd in
 /-- The loops to which a Floer pair of pants in `B` converges at the ends are one-periodic orbits of
