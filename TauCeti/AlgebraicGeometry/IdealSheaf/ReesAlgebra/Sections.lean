@@ -40,17 +40,6 @@ def reesAlgebraTotalSectionsEquiv :
   (GradedQuasicoherentAlgebra.gradedSectionsEquiv I.reesAlgebra U hU).symm.trans
     (I.reesAlgebraSectionsEquiv hU)
 
-/-- The affine section comparison sends the degree-`n` summand to the monomials of degree `n`. -/
-@[simp]
-theorem coe_reesAlgebraTotalSectionsEquiv_ιTotal_app (n : ℕ) (x : Γ(I.reesAlgebra.obj.X n, U)) :
-    (I.reesAlgebraTotalSectionsEquiv hU
-      ((GradedQuasicoherentAlgebra.ιTotal I.reesAlgebra n).app U x) : Polynomial Γ(X, U)) =
-      Polynomial.monomial (R := Γ(X, U)) n
-        ((I ^ n).sheafι.app U ((eqToHom (congrFun I.reesAlgebra_obj_X n)).app U x)) := by
-  simp only [reesAlgebraTotalSectionsEquiv, AlgEquiv.trans_apply,
-    GradedQuasicoherentAlgebra.gradedSectionsEquiv_symm_ιTotal_app]
-  exact I.coe_reesAlgebraSectionsEquiv_of hU n x
-
 /-- The affine section comparisons are compatible with restriction to a smaller affine open. -/
 theorem reesAlgebraTotalSectionsEquiv_restrictSections {V : X.Opens} (hV : IsAffineOpen V)
     (h : U ≤ V)
@@ -79,6 +68,17 @@ theorem reesAlgebraTotalSectionsEquiv_restrictSections {V : X.Opens} (hV : IsAff
     ((I.reesAlgebraSectionsEquiv_restrictGradedSections hU hV h y).trans (congrArg
       (fun z ↦ reesAlgebra.map _ (I.ideal_le_comap_ideal (U := ⟨U, hU⟩) (V := ⟨V, hV⟩) h)
         (I.reesAlgebraSectionsEquiv hV z)) h₂.symm))
+
+/-- The affine section comparison sends the degree-`n` summand to the monomials of degree `n`. -/
+@[simp]
+theorem coe_reesAlgebraTotalSectionsEquiv_ιTotal_app (n : ℕ) (x : Γ(I.reesAlgebra.obj.X n, U)) :
+    (I.reesAlgebraTotalSectionsEquiv hU
+      ((GradedQuasicoherentAlgebra.ιTotal I.reesAlgebra n).app U x) : Polynomial Γ(X, U)) =
+      Polynomial.monomial (R := Γ(X, U)) n
+        ((I ^ n).sheafι.app U ((eqToHom (congrFun I.reesAlgebra_obj_X n)).app U x)) := by
+  simp only [reesAlgebraTotalSectionsEquiv, AlgEquiv.trans_apply,
+    GradedQuasicoherentAlgebra.gradedSectionsEquiv_symm_ιTotal_app]
+  exact I.coe_reesAlgebraSectionsEquiv_of hU n x
 
 end
 
