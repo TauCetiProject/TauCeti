@@ -29,11 +29,41 @@ namespace Graph
 variable {V E R : Type*} [CommSemiring R] (G : Graph V E)
 
 open scoped Classical in
+/-- The Potts weight of a colouring, with a factor of `1 + v e` for each monochromatic edge,
+including every loop. -/
+noncomputable def pottsWeight [Fintype E(G)] {C : Type*} (v : E(G) → R) (σ : V(G) → C) : R :=
+  ∏ e : E(G), (1 + if ∀ x y : V(G), G.IsLink e x y → σ x = σ y then v e else 0)
+
+open scoped Classical in
+/-- The product formula for the Potts weight. -/
+theorem pottsWeight_def [Fintype E(G)] {C : Type*} (v : E(G) → R) (σ : V(G) → C) :
+    G.pottsWeight v σ =
+      ∏ e : E(G), (1 + if ∀ x y : V(G), G.IsLink e x y → σ x = σ y then v e else 0) := by
+  rw [pottsWeight]
+
+/-- An injective change of colours preserves the Potts weight. -/
+theorem pottsWeight_comp_of_injective [Fintype E(G)] {C D : Type*} (v : E(G) → R)
+    (σ : V(G) → C) {g : C → D} (hg : Function.Injective g) :
+    G.pottsWeight v (g ∘ σ) = G.pottsWeight v σ := by
+  classical
+  simp only [pottsWeight_def, Function.comp_apply, hg.eq_iff]
+
+/-- A constant colouring contributes a factor of `1 + v e` for every edge. -/
+@[simp] theorem pottsWeight_const [Fintype E(G)] {C : Type*} (v : E(G) → R) (c : C) :
+    G.pottsWeight v (fun _ ↦ c) = ∏ e : E(G), (1 + v e) := by
+  simp [pottsWeight_def]
+
+open scoped Classical in
 /-- The Potts partition function with `q` colours and edge weights `v`. An edge contributes
 `1 + v e` when its endpoints have equal colours, and `1` otherwise. -/
 noncomputable def pottsPartition [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v : E(G) → R) : R :=
-  ∑ σ : V(G) → Fin q, ∏ e : E(G),
-    (1 + if ∀ x y : V(G), G.IsLink e x y → σ x = σ y then v e else 0)
+  ∑ σ : V(G) → Fin q, G.pottsWeight v σ
+
+open scoped Classical in
+/-- The free partition function sums the weights of all colourings. -/
+theorem pottsPartition_eq_sum_pottsWeight [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v : E(G) → R) :
+    G.pottsPartition q v = ∑ σ : V(G) → Fin q, G.pottsWeight v σ := by
+  rw [pottsPartition]
 
 open scoped Classical in
 /-- The Potts partition function as a sum of products over all vertex colourings. -/
@@ -41,6 +71,10 @@ theorem pottsPartition_def [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v : E(G) →
     G.pottsPartition q v = ∑ σ : V(G) → Fin q, ∏ e : E(G),
       (1 + if ∀ x y : V(G), G.IsLink e x y → σ x = σ y then v e else 0) := by
   rw [pottsPartition]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  rw [pottsWeight_def]
+  refine Finset.prod_congr rfl fun e _ ↦ ?_
+  split_ifs <;> rfl
 
 /-- The Fortuin–Kasteleyn partition function, with a weight `Q` per component of the
 spanning edge restriction and weight `v e` per retained edge. For graphs with finitely many
