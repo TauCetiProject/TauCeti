@@ -24,7 +24,7 @@ import TauCeti.Geometry.Convex.ConvexSpace.Module
 # Convex polytopes and their vertices
 
 A *convex polytope* in a real vector space is the convex hull of a finite set of points
-(`TauCeti.IsConvexPolytope`, defined in `TauCeti.Geometry.Convex.Polytope.Defs`). The empty set is
+(`Set.IsConvexPolytope`, defined in `TauCeti.Geometry.Convex.Polytope.Defs`). The empty set is
 a polytope. The *vertices* of a polytope are its extreme points, and its *faces* are its exposed
 subsets, the empty set and the polytope itself included.
 
@@ -38,21 +38,21 @@ polyhedra applies to them; in particular a vertex is the same thing as a face wi
 Mathlib's `Convexity.IsPolytope` is the corresponding notion in an abstract convex space. A module
 does not carry a canonical convex-space structure as an instance, and Mathlib's theory of extreme
 and exposed sets is stated for the hull `convexHull ℝ` of a module, which is why the predicate here
-is stated with the latter. `TauCeti.isPolytope_iff_isConvexPolytope` says that the two agree.
+is stated with the latter. `Set.isPolytope_iff_isConvexPolytope` says that the two agree.
 
 ## Main results
 
-* `TauCeti.IsConvexPolytope.finite_extremePoints` and
-  `TauCeti.IsConvexPolytope.convexHull_extremePoints`: a polytope has finitely many vertices and is
+* `Set.IsConvexPolytope.finite_extremePoints` and
+  `Set.IsConvexPolytope.convexHull_extremePoints`: a polytope has finitely many vertices and is
   their convex hull.
-* `TauCeti.IsConvexPolytope.convexHull_inter_extremePoints`: a convex extreme subset is the convex
+* `Set.IsConvexPolytope.convexHull_inter_extremePoints`: a convex extreme subset is the convex
   hull of the vertices it contains.
-* `TauCeti.IsConvexPolytope.finite_setOf_convex_isExtreme`: a polytope has finitely many convex
+* `Set.IsConvexPolytope.finite_setOf_convex_isExtreme`: a polytope has finitely many convex
   extreme subsets, in particular finitely many faces.
-* `TauCeti.IsConvexPolytope.ncard_extremePoints_eq_two`: a polytope of dimension one has exactly
+* `Set.IsConvexPolytope.ncard_extremePoints_eq_two`: a polytope of dimension one has exactly
   two vertices.
-* `TauCeti.IsConvexPolytope.isConvexPolyhedron` and
-  `TauCeti.isConvexPolytope_iff_isConvexPolyhedron_and_isBounded`: in finite dimension the polytopes
+* `Set.IsConvexPolytope.isConvexPolyhedron` and
+  `Set.isConvexPolytope_iff_isConvexPolyhedron_and_isBounded`: in finite dimension the polytopes
   are the bounded convex polyhedra.
 
 ## References
@@ -63,9 +63,9 @@ is stated with the latter. `TauCeti.isPolytope_iff_isConvexPolytope` says that t
 
 public section
 
-open Set Module
+open Module TauCeti
 
-namespace TauCeti
+namespace Set
 
 section Module
 
@@ -216,4 +216,4 @@ theorem isConvexPolytope_iff_isConvexPolyhedron_and_isBounded {E : Type*} [Norme
   obtain ⟨S, rfl⟩ := isConvexPolyhedron_and_isBounded_iff_convexHull.mp hP
   exact S.finite_toSet.isConvexPolytope_convexHull
 
-end TauCeti
+end Set

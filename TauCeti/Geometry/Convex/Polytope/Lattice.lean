@@ -230,6 +230,6 @@ theorem Submodule.IsLatticePolytope.finite_inter [Field 𝕜] [LinearOrder 𝕜]
 /-- A lattice polytope is a convex polytope. -/
 theorem Submodule.IsLatticePolytope.isConvexPolytope {E : Type*} [AddCommGroup E] [Module ℝ E]
     {L : Submodule ℤ E} {P : Set E} (hP : L.IsLatticePolytope ℝ P) :
-    TauCeti.IsConvexPolytope P := by
+    P.IsConvexPolytope := by
   obtain ⟨S, -, rfl⟩ := Submodule.isLatticePolytope_iff.mp hP
   exact S.finite_toSet.isConvexPolytope_convexHull

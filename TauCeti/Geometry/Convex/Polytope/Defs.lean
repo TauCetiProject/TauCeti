@@ -18,12 +18,12 @@ contains only the definition; vertices and faces are studied in
 
 ## Main definitions
 
-* `TauCeti.IsConvexPolytope P`: the set `P` is the convex hull of a finite set.
+* `Set.IsConvexPolytope P`: the set `P` is the convex hull of a finite set.
 -/
 
 public section
 
-namespace TauCeti
+namespace Set
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {P : Set E}
 
@@ -37,8 +37,8 @@ theorem isConvexPolytope_iff :
     IsConvexPolytope P ↔ ∃ S : Set E, S.Finite ∧ convexHull ℝ S = P := Iff.rfl
 
 /-- The convex hull of a finite set is a convex polytope. -/
-theorem _root_.Set.Finite.isConvexPolytope_convexHull {S : Set E} (hS : S.Finite) :
+theorem Finite.isConvexPolytope_convexHull {S : Set E} (hS : S.Finite) :
     IsConvexPolytope (convexHull ℝ S) :=
   ⟨S, hS, rfl⟩
 
-end TauCeti
+end Set

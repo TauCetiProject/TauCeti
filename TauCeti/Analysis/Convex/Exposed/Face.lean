@@ -14,29 +14,29 @@ import TauCeti.Analysis.Convex.Exposed
 # The poset of faces of a set and their rank
 
 The *faces* of a set `P` in a real topological vector space are its exposed subsets. Ordered by
-inclusion they form a poset `TauCeti.Face P` with least element `∅`, greatest element `P`, and
+inclusion they form a poset `Set.Face P` with least element `∅`, greatest element `P`, and
 intersections as meets.
 
 The *rank* of a face is its dimension plus one, and the rank of the empty face is `0`
-(`TauCeti.faceRank`). It increases strictly along strict inclusions of faces when the affine hull of
+(`Set.faceRank`). It increases strictly along strict inclusions of faces when the affine hull of
 `P` is finite-dimensional. Neither the poset nor the rank requires `P` to be convex.
 
 ## Main definitions
 
-* `TauCeti.Face P`: the poset of faces of `P`.
-* `TauCeti.faceRank F`: the rank of a face, `0` for `∅` and `dim F + 1` otherwise.
+* `Set.Face P`: the poset of faces of `P`.
+* `Set.faceRank F`: the rank of a face, `0` for `∅` and `dim F + 1` otherwise.
 
 ## Main results
 
 * `IsExposed.faceRank_lt`: a proper face has smaller rank than the whole set.
-* `TauCeti.faceRank_strictMono`: the rank is strictly monotone on faces.
+* `Set.faceRank_strictMono`: the rank is strictly monotone on faces.
 -/
 
 public section
 
-open Set Module
+open Module
 
-namespace TauCeti
+namespace Set
 
 section Rank
 
@@ -60,7 +60,7 @@ theorem faceRank_empty : faceRank (∅ : Set E) = 0 := by
   simp [faceRank]
 
 /-- The rank of a nonempty face is its dimension plus one. -/
-theorem _root_.Set.Nonempty.faceRank_eq (hF : F.Nonempty) :
+theorem Nonempty.faceRank_eq (hF : F.Nonempty) :
     faceRank F = finrank ℝ (vectorSpan ℝ F) + 1 :=
   ite_eq_left hF
 
@@ -138,4 +138,4 @@ theorem faceRank_strictMono [FiniteDimensional ℝ (vectorSpan ℝ P)] :
 
 end Face
 
-end TauCeti
+end Set

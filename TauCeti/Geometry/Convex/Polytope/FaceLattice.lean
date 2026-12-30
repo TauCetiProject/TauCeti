@@ -17,8 +17,8 @@ import TauCeti.Order.Grade.Height
 /-!
 # The face lattice of a convex polytope
 
-For a convex polytope `P` in a finite-dimensional space the poset `TauCeti.Face P` of its faces is
-finite and graded by the rank `TauCeti.faceRank`, which is `0` for the empty face and the dimension
+For a convex polytope `P` in a finite-dimensional space the poset `Set.Face P` of its faces is
+finite and graded by the rank `Set.faceRank`, which is `0` for the empty face and the dimension
 plus one for the others: the rank increases strictly along strict inclusions, and by exactly one
 when a face covers another. It also has the *diamond property*: between two faces `F ⊆ G` whose
 ranks differ by two there are exactly two further faces. For example, a vertex of a polygon lies on
@@ -30,13 +30,13 @@ Over a nonempty face these statements hold for every convex polyhedron and are p
 
 ## Main definitions
 
-* `TauCeti.IsConvexPolytope.gradeMinOrderFace`: the grading of the face lattice by `faceRank`.
+* `Set.IsConvexPolytope.gradeMinOrderFace`: the grading of the face lattice by `faceRank`.
 
 ## Main results
 
-* `TauCeti.IsConvexPolytope.faceRank_eq_add_one_of_covBy`: the rank increases by one along covers.
-* `TauCeti.IsConvexPolytope.ncard_Ioo_eq_two`: the diamond property.
-* `TauCeti.IsConvexPolytope.isThin_face`: the face lattice of a polytope is thin.
+* `Set.IsConvexPolytope.faceRank_eq_add_one_of_covBy`: the rank increases by one along covers.
+* `Set.IsConvexPolytope.ncard_Ioo_eq_two`: the diamond property.
+* `Set.IsConvexPolytope.isThin_face`: the face lattice of a polytope is thin.
 
 ## References
 
@@ -46,9 +46,9 @@ Over a nonempty face these statements hold for every convex polyhedron and are p
 
 public section
 
-open Set
+open TauCeti
 
-namespace TauCeti
+namespace Set
 
 namespace IsConvexPolytope
 
@@ -85,7 +85,7 @@ theorem faceRank_eq_add_one_of_covBy (hP : IsConvexPolytope P) {F G : Face P} (h
 /-- The face lattice of a convex polytope is graded by the rank of the faces. -/
 @[instance_reducible]
 noncomputable def gradeMinOrderFace (hP : IsConvexPolytope P) : GradeMinOrder ℕ (Face P) :=
-  have : Finite (Face P) := hP.finite_setOf_isExposed.to_subtype
+  have : _root_.Finite (Face P) := hP.finite_setOf_isExposed.to_subtype
   .ofCovBy (fun F => faceRank (F : Set E)) (fun F hF => by simp [isMin_iff_eq_bot.mp hF])
     fun _ _ => hP.faceRank_eq_add_one_of_covBy
 
@@ -93,7 +93,7 @@ noncomputable def gradeMinOrderFace (hP : IsConvexPolytope P) : GradeMinOrder �
 face has grade zero, the grade of a face is its rank. -/
 theorem grade_eq_faceRank [GradeMinOrder ℕ (Face P)] (hP : IsConvexPolytope P) (F : Face P) :
     grade ℕ F = faceRank (F : Set E) :=
-  have : Finite (Face P) := hP.finite_setOf_isExposed.to_subtype
+  have : _root_.Finite (Face P) := hP.finite_setOf_isExposed.to_subtype
   (GradeMinOrder.grade_eq_grade _ hP.gradeMinOrderFace F).trans
     (GradeMinOrder.grade_ofCovBy _ _ _ F)
 
@@ -141,4 +141,4 @@ theorem isThin_face (hP : IsConvexPolytope P) : IsThin (Face P) :=
 
 end IsConvexPolytope
 
-end TauCeti
+end Set
