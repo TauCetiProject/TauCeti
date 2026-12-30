@@ -26,6 +26,8 @@ set, and it is a Harish-Chandra module exactly when it is admissible.
 
 ## Main statements
 
+* `TauCeti.GKModule.isIrreducible_of_finrank_eq_one`: a one-dimensional `(𝔤, K)`-module is
+  irreducible.
 * `TauCeti.GKModule.IsIrreducible.exists_lieSpan_eq_top`: an irreducible `(𝔤, K)`-module is
   generated over `𝔤` by a finite set.
 * `TauCeti.GKModule.IsIrreducible.isHarishChandraModule_iff`: an irreducible `(𝔤, K)`-module is a
@@ -112,6 +114,15 @@ variable {M}
 theorem IsIrreducible.mk [Nontrivial V] (h : ∀ N : GKSubmodule M, N ≠ ⊥ → N = ⊤) :
     M.IsIrreducible :=
   IsSimpleOrder.of_forall_eq_top h
+
+/-- A one-dimensional `(𝔤, K)`-module is irreducible. -/
+theorem isIrreducible_of_finrank_eq_one (h : Module.finrank k V = 1) : M.IsIrreducible := by
+  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := k) (h ▸ one_pos)
+  have := isSimpleModule_iff_finrank_eq_one.mpr h
+  refine IsIrreducible.mk fun N hN ↦ GKSubmodule.toLieSubmodule_injective ?_
+  rw [GKSubmodule.toLieSubmodule_top, ← LieSubmodule.toSubmodule_eq_top]
+  refine (eq_bot_or_eq_top _).resolve_left fun hN' ↦ hN (GKSubmodule.toLieSubmodule_injective ?_)
+  rwa [GKSubmodule.toLieSubmodule_bot, ← LieSubmodule.toSubmodule_eq_bot]
 
 /-- An irreducible `(𝔤, K)`-module is nonzero. -/
 theorem IsIrreducible.nontrivial (hM : M.IsIrreducible) : Nontrivial V := by

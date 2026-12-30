@@ -54,6 +54,12 @@ parameter (`TauCeti.exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann`).
 * `TauCeti.exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann`: for small rescaling factors
   `t > 0` and `‖ξ‖ ≤ 1` the disc is, on the disc of radius `t / 2`, a `C¹` solution of the
   Cauchy–Riemann equation with first jet `ξ`.
+* `TauCeti.exists_pos_forall_contDiffOn_uncurry_pseudoholomorphicDisc`: for `J` of class `C³` near
+  `0`, the discs are jointly `C¹` in the first jet and the point.
+* `TauCeti.exists_pos_forall_norm_pseudoholomorphicDisc_sub_sub_le`: the difference of the discs
+  with first jets `ξ` and `ξ'` is within `|z| ‖ξ - ξ'‖ / 8` of `z (ξ - ξ')`.
+* `TauCeti.exists_pos_forall_pseudoholomorphicDisc_eq_smul`: if the complex line `z ↦ z ξ` is
+  `J`-holomorphic near `0`, then it is the disc with first jet `ξ`.
 
 ## References
 
@@ -500,6 +506,110 @@ private theorem exists_pos_forall_contDiffOn_pseudoholomorphicDisc (F : Type u)
   obtain ⟨hC, h0, h1, hb, heq⟩ := hprops p hp ξ hξ.le
   exact ((rescaled_disc ht hC h0 h1 hb heq fun x hx ↦ (hJ p hp).structure_apply x
     (closedBall_subset_closedBall (by norm_num) hx)).2.2.2 z hz).2.1
+
+/-- **Joint regularity of the discs of one structure.** If `J` is of class `C³` near `0`, with
+`J(0) = i` and `J(x)² = -1` near `0`, then for every sufficiently small rescaling factor `t > 0` the
+discs `u_ξ = pseudoholomorphicDisc J t ξ` are jointly `C¹` in the first jet and the point, for
+`‖ξ‖ < 1` and `|z| < t / 2`. -/
+theorem exists_pos_forall_contDiffOn_uncurry_pseudoholomorphicDisc {J : F → F →L[ℝ] F}
+    (hJ : ContDiffAt ℝ 3 J 0) (hJ0 : ∀ v, J 0 v = I • v)
+    (hJJ : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) :
+    ∃ t₀ > 0, ∀ t ∈ Ioc 0 t₀, ContDiffOn ℝ 1 (uncurry (pseudoholomorphicDisc J t))
+      (ball 0 1 ×ˢ ball 0 (t / 2)) := by
+  have := FiniteDimensional.completeSpace ℂ F
+  obtain ⟨η, hη, h⟩ := exists_pos_forall_contDiffOn_pseudoholomorphicDisc F
+  -- Regard `J` as a family over `ℝ` that does not depend on the parameter.
+  obtain ⟨r, hr, t₀, ht₀, hsmall⟩ := exists_pos_forall_rescaledSmall (n := 1)
+    (J := fun _ : ℝ ↦ J) (p₀ := 0)
+    (by
+      have h3 : ((1 : ℕ) : WithTop ℕ∞) + 2 = 3 := by norm_num
+      rw [h3]
+      exact ContDiffAt.comp ((0 : ℝ), (0 : F)) (g := J) hJ contDiffAt_snd)
+    (.of_forall fun _ ↦ hJ0) ((continuous_snd.tendsto ((0 : ℝ), (0 : F))).eventually hJJ) hη
+  refine ⟨t₀, ht₀, fun t ht ↦ ?_⟩
+  have hC := (h (J := fun _ : ℝ ↦ J) (U := ball 0 r) (n := 1) ht.1 isOpen_ball one_ne_zero
+    (fun p hp ↦ (hsmall t ht p (ball_subset_closedBall hp)).1)
+    fun p hp ↦ (hsmall t ht p (ball_subset_closedBall hp)).2).1
+  have hι : ContDiff ℝ 1 fun q : F × ℂ ↦ (((0 : ℝ), q.1), q.2) :=
+    (contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd
+  exact hC.comp hι.contDiffOn fun q hq ↦ ⟨⟨mem_ball_self hr, hq.1⟩, hq.2⟩
+
+/-- **Dependence of the discs on the first jet.** If `J` is of class `C²` near `0`, with `J(0) = i`
+and `J(x)² = -1` near `0`, then for every sufficiently small rescaling factor `t > 0` the difference
+of the discs with first jets `ξ` and `ξ'` is close to that of the complex lines: it differs from
+`z ↦ z (ξ - ξ')` by at most `|z| ‖ξ - ξ'‖ / 8` on the disc of radius `t / 2`. In particular
+`u_ξ(z) ≠ u_ξ'(z)` for `0 < |z| < t / 2` when `ξ ≠ ξ'`, where `u_ξ` is the disc with first jet
+`ξ`. -/
+theorem exists_pos_forall_norm_pseudoholomorphicDisc_sub_sub_le {J : F → F →L[ℝ] F}
+    (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J 0 v = I • v)
+    (hJJ : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) :
+    ∃ t₀ > 0, ∀ t ∈ Ioc 0 t₀, ∀ ξ ξ' : F, ‖ξ‖ ≤ 1 → ‖ξ'‖ ≤ 1 → ∀ z ∈ ball (0 : ℂ) (t / 2),
+      ‖pseudoholomorphicDisc J t ξ z - pseudoholomorphicDisc J t ξ' z - z • (ξ - ξ')‖ ≤
+        8⁻¹ * ‖ξ - ξ'‖ * ‖z‖ := by
+  have := FiniteDimensional.completeSpace ℂ F
+  obtain ⟨η, hη, -, -, hdisc, -, -, hjet, -⟩ :=
+    exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le (F := F)
+  obtain ⟨t₀, ht₀, hJt⟩ := exists_pos_forall_rescaledSmall_of_contDiffAt hJ hJ0 hJJ hη
+  refine ⟨t₀, ht₀, fun t ht ξ ξ' hξ hξ' z hz ↦ ?_⟩
+  have hJ' := hJt t ht
+  have hprops (ζ : F) (hζ : ‖ζ‖ ≤ 1) := by
+    obtain ⟨hC, h0, h1, hb, heq⟩ := (hdisc _ hJ'.map_zero hJ'.differentiableAt hJ'.norm_fderiv_le
+      hJ'.lipschitz_fderiv).1 ζ hζ
+    exact rescaled_disc ht.1 hC h0 h1 hb heq fun x hx ↦
+      hJ'.structure_apply x (closedBall_subset_closedBall (by norm_num) hx)
+  obtain ⟨hu, -, -, hdu⟩ := hprops ξ hξ
+  obtain ⟨hu', -, -, hdu'⟩ := hprops ξ' hξ'
+  -- The derivative of the difference is bounded by `‖ξ - ξ'‖ / 8`, and the difference vanishes
+  -- at `0`, so the mean value inequality applies.
+  set L := (ContinuousLinearMap.id ℝ ℂ).smulRight (ξ - ξ')
+  have hd {v : ℂ → F} (hv : ContDiffOn ℝ 1 v (ball 0 (t / 2))) {w : ℂ}
+      (hw : w ∈ ball (0 : ℂ) (t / 2)) : HasFDerivAt v (fderiv ℝ v w) w :=
+    ((hv.contDiffAt (isOpen_ball.mem_nhds hw)).differentiableAt one_ne_zero).hasFDerivAt
+  have h := (convex_ball (0 : ℂ) (t / 2)).norm_image_sub_le_of_norm_hasFDerivWithin_le
+    (f := fun w ↦ pseudoholomorphicDisc J t ξ w - pseudoholomorphicDisc J t ξ' w - L w)
+    (C := 8⁻¹ * ‖ξ - ξ'‖)
+    (fun w hw ↦ (((hd hu hw).sub (hd hu' hw)).sub L.hasFDerivAt).hasFDerivWithinAt)
+    (fun w hw ↦ by
+      rw [(hdu w hw).2.1, (hdu' w hw).2.1]
+      exact hjet _ hJ'.map_zero hJ'.differentiableAt hJ'.norm_fderiv_le hJ'.lipschitz_fderiv
+        ξ ξ' hξ hξ' _ (hdu w hw).1)
+    (mem_ball_self (half_pos ht.1)) hz
+  simpa [L] using h
+
+/-- **Complex lines as pseudoholomorphic discs.** If `J` is of class `C²` near `0`, with `J(0) = i`
+and `J(x)² = -1` near `0`, then for every sufficiently small rescaling factor `t > 0` and every
+first jet `‖ξ‖ ≤ 1`: if `J(z ξ) ξ = i ξ` for `|z| ≤ t`, so that the complex line `z ↦ z ξ` is
+`J`-holomorphic there, then the disc of `J` with first jet `ξ` is this line. -/
+theorem exists_pos_forall_pseudoholomorphicDisc_eq_smul {J : F → F →L[ℝ] F}
+    (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J 0 v = I • v)
+    (hJJ : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) :
+    ∃ t₀ > 0, ∀ t ∈ Ioc 0 t₀, ∀ ξ : F, ‖ξ‖ ≤ 1 →
+      (∀ z ∈ closedBall (0 : ℂ) t, J (z • ξ) ξ = I • ξ) →
+        ∀ z, pseudoholomorphicDisc J t ξ z = z • ξ := by
+  have := FiniteDimensional.completeSpace ℂ F
+  obtain ⟨η, hη, h⟩ := exists_pos_forall_beltramiDisc_eq_smul F
+  obtain ⟨t₀, ht₀, hJt⟩ := exists_pos_forall_rescaledSmall_of_contDiffAt hJ hJ0 hJJ hη
+  refine ⟨t₀, ht₀, fun t ht ξ hξ hline z ↦ ?_⟩
+  have hJ' := hJt t ht
+  rw [pseudoholomorphicDisc, h _ hJ'.map_zero hJ'.differentiableAt hJ'.norm_fderiv_le
+    hJ'.lipschitz_fderiv ξ hξ fun w hw ↦ ?_]
+  · rw [smul_assoc, smul_smul, mul_inv_cancel₀ ht.1.ne', one_smul]
+  -- The Beltrami coefficient `(A + i)⁻¹ (i - A)` of `A = J(t w ξ)` kills `ξ`, as `A ξ = i ξ`.
+  have hwξ : w • ξ ∈ closedBall (0 : F) 4 := by
+    rw [mem_closedBall_zero_iff] at hw ⊢
+    rw [norm_smul]
+    nlinarith [norm_nonneg w, norm_nonneg ξ]
+  obtain ⟨hsq, hunit⟩ := hJ'.structure_apply _ hwξ
+  have hA : J (t • w • ξ) ξ = I • ξ := by
+    rw [← smul_assoc]
+    refine hline _ (mem_closedBall_zero_iff.2 ?_)
+    rw [norm_smul, Real.norm_of_nonneg ht.1.le]
+    exact mul_le_of_le_one_right ht.1.le (mem_closedBall_zero_iff.1 hw)
+  have hkey := add_apply_neg_cayleyCoord hsq hunit ξ
+  rw [hA, sub_self] at hkey
+  refine (ContinuousLinearMap.isUnit_iff_bijective.1 hunit).injective ?_
+  rw [map_zero, add_apply, ContinuousLinearMap.lsmul_apply, add_comm]
+  exact hkey
 
 end FiniteDimensional
 

@@ -32,6 +32,8 @@ negative reflection unless `2 = 0`; the statement that needs `B (u, u) ≠ 0` sa
   negative reflection.
 * `Matrix.unitaryGroupOf.posDef_mul_neg_val_reflection`: `H (-R)` is positive definite when
   `B (u, u) > 0` and `B (y, y) < 0` for every `y ≠ 0` with `B (u, y) = 0`.
+* `Matrix.unitaryGroupOf.dotProduct_mulVec_neg_of_posDef_mul_neg_val_reflection`: if `H (-R)`
+  is positive definite, then `B (y, y) < 0` for every `y ≠ 0` with `B (u, y) = 0`.
 * `Matrix.IsNegReflection.exists_eq_neg_val_reflection`: a partial converse in characteristic
   other than `2`. A negative reflection `J` with `H J` positive definite is `-R` for the
   reflection `R` in a vector `u` with `B (u, u) > 0`; negativity of `B` on the orthogonal
@@ -98,6 +100,17 @@ theorem posDef_mul_neg_val_reflection [PartialOrder K] [StarOrderedRing K]
     rw [star_zero, zero_dotProduct, sub_zero]
     exact star_left_conjugate_pos hu (IsRegular.of_ne_zero hc0)
   · exact sub_pos.mpr ((hneg y hy0 huy).trans_le (star_left_conjugate_nonneg hu.le c))
+
+/-- If `H (-R)` is positive definite for the reflection `R` in `u`, then the form of `H`
+is negative on the nonzero vectors orthogonal to `u`. -/
+theorem dotProduct_mulVec_neg_of_posDef_mul_neg_val_reflection [PartialOrder K] [AddLeftMono K]
+    (hH : H.IsHermitian) {u y : n → K}
+    (hpos : (H * -((reflection hH u : GL n K) : Matrix n n K)).PosDef)
+    (hy : y ≠ 0) (huy : star u ⬝ᵥ H *ᵥ y = 0) : star y ⬝ᵥ H *ᵥ y < 0 := by
+  have h := hpos.dotProduct_mulVec_pos hy
+  rw [← mulVec_mulVec, neg_mulVec, reflection_mulVec_of_dotProduct_eq_zero hH u huy, mulVec_neg,
+    dotProduct_neg, neg_pos] at h
+  exact h
 
 end Matrix.unitaryGroupOf
 

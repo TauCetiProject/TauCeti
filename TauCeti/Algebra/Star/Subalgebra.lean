@@ -204,6 +204,13 @@ theorem NonUnitalStarAlgebra.adjoin_insert_one (R : Type*) {A : Type*} [CommSemi
 
 namespace StarAlgebra
 
+/-- A set generating the entire algebra also generates it as a star algebra. -/
+theorem adjoin_eq_top_of_algebra_adjoin_eq_top {R A : Type*} [CommSemiring R] [StarRing R]
+    [Semiring A] [Algebra R A] [StarRing A] [StarModule R A] {s : Set A}
+    (hs : Algebra.adjoin R s = ⊤) : adjoin R s = ⊤ := by
+  rw [← StarSubalgebra.toSubalgebra_eq_top, adjoin_toSubalgebra, eq_top_iff, ← hs]
+  exact Algebra.adjoin_mono Set.subset_union_left
+
 open scoped Pointwise
 
 variable {R A G : Type*} [CommSemiring R] [StarRing R]

@@ -13,12 +13,18 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.S
 /-!
 # Torsion over a separably closed field
 
-Rationality of geometric torsion over a separably closed field is the hypothesis the counts of
-`MulByInt/` take of the base field, so each of them holds here and the algebraically closed
-hypothesis they carried weakens to a separably closed one. The rationality theorem itself lives
-with the division-polynomial torsion theory in `DivisionPolynomial.Torsion.IsSepClosed`.
+Rationality of the geometric `n`-torsion over a separably closed field in which `n` is invertible is
+the hypothesis the counts of `MulByInt/` take of the base field, so each of them holds here and the
+algebraically closed hypothesis they carried weakens to a separably closed one. The rationality
+theorem itself lives with the division-polynomial torsion theory in
+`DivisionPolynomial.Torsion.IsSepClosed`.
 
 ## Main results
+
+The curve is elliptic. In every item except the last, the integer `n` or `N` or the prime `ℓ` is
+assumed invertible in the base field. Without this the counts fail: in characteristic `2` the
+`2`-torsion of a supersingular curve is trivial. The base field is separably closed, except in
+`WeierstrassCurve.torsionMapAlong_bijective_of_natCard`.
 
 * `TauCeti.Isogeny.card_ker_mulByIntIsogeny` and `WeierstrassCurve.Affine.natCard_torsionBy`:
   `#E[n] = n ²`, in the kernel and the torsion-subgroup forms.
@@ -28,6 +34,9 @@ with the division-polynomial torsion theory in `DivisionPolynomial.Torsion.IsSep
   closed field to any field with a field map from it.
 * `WeierstrassCurve.torsionMapAlong_bijective_of_natCard`: nor from any field already having all
   `N²` points of `E[N]` to any field with a field map from it.
+* `WeierstrassCurve.torsionBaseChange_bijective` and
+  `WeierstrassCurve.torsionBaseChange_bijective_of_natCard`: the same two statements for a curve
+  over a base ring `k` and the map `E[N](F) → E[N](K)` induced by a `k`-embedding `F → K`.
 * `TauCeti.Isogeny.card_ker_mulByPrimeIsogeny`,
   `TauCeti.Isogeny.finrank_ker_mulByPrimeIsogeny` and
   `TauCeti.Isogeny.nonempty_linearEquiv_ker_mulByPrimeIsogeny`: `E[ℓ] ≅ (ZMod ℓ) ²` at a prime.
@@ -46,6 +55,8 @@ with the division-polynomial torsion theory in `DivisionPolynomial.Torsion.IsSep
 -/
 
 public section
+
+open scoped WeierstrassCurve
 
 namespace TauCeti.Isogeny
 
@@ -211,6 +222,31 @@ theorem torsionMapAlong_bijective [IsSepClosed F] {N : ℤ} (hN : (N : F) ≠ 0)
   W.torsionMapAlong_bijective_of_natCard f hN (W.natCard_torsionBy hN)
 
 end MapAlong
+
+end WeierstrassCurve
+
+namespace WeierstrassCurve
+
+/-! ### Base changes of a curve along an embedding -/
+
+variable {k F K : Type*} [CommRing k] [Field F] [Field K] [DecidableEq F] [DecidableEq K]
+  [Algebra k F] [Algebra k K] (C : WeierstrassCurve k) (ψ : F →ₐ[k] K)
+
+/-- **`C[N](F) → C[N](K)` is bijective once `C(F)` has `N²` points of order dividing `N`**, for `N`
+invertible. -/
+theorem torsionBaseChange_bijective_of_natCard [(C⁄F).IsElliptic] {N : ℤ} (hN : (N : F) ≠ 0)
+    (hF : Nat.card (AddSubgroup.torsionBy (C⁄F).toAffine.Point N) = N.natAbs ^ 2) :
+    Function.Bijective (C.torsionBaseChange ψ N) := by
+  rw [funext (C.torsionBaseChange_apply ψ N)]
+  -- as in the definition of `torsionBaseChange`, `Submodule.torsionBy ℤ` is read as
+  -- `AddSubgroup.torsionBy`
+  exact ((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) (C.map_baseChange ψ)).torsionByCongr
+    N).bijective.comp <| torsionMapAlong_bijective_of_natCard (C⁄F) (ψ : F →+* K) hN hF
+
+/-- **The `N`-torsion does not grow beyond a separably closed field**, for `N` invertible. -/
+theorem torsionBaseChange_bijective [(C⁄F).IsElliptic] [IsSepClosed F] {N : ℤ}
+    (hN : (N : F) ≠ 0) : Function.Bijective (C.torsionBaseChange ψ N) :=
+  C.torsionBaseChange_bijective_of_natCard ψ hN ((C⁄F).natCard_torsionBy hN)
 
 end WeierstrassCurve
 

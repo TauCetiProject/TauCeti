@@ -57,6 +57,8 @@ let `A` be the realization of `L` in `L²(E, dV)` with domain `H²(M; E)`
   nonnegative (`CovariantDerivative.re_integral_inner_complexSmoothRoughLaplacian_nonneg`); both
   sides are continuous on `H²(M; E)`, in which the smooth sections are dense. In particular `A` is
   injective (`ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq_bot`).
+  With ellipticity, these are the hypotheses of the theorems on spectral powers
+  (`isSectionClassicalElliptic_and_isSelfAdjoint_id_add_complexSmoothRoughLaplacian`).
 * So `A` has spectral powers `A^s`, and for every real `s ≥ 0` the domain of `A^s` is the Sobolev
   space `H^{2 s}(M; E)`
   (`domain_posPow_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian`),
@@ -307,6 +309,33 @@ theorem ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq
   ker_sectionChartSobolevRealization_id_add zero_le_two
     (cov.complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
     (cov.re_integral_inner_complexSmoothRoughLaplacian_nonneg hJ hE hcov)
+
+include hE hcov in
+/-- **The spectral hypotheses for `1 + ∇*∇`.** `P = 1 + ∇*∇` is an elliptic classical operator of
+order `2`, and its realization `A` in `L²(E, dV)` with domain `H²(M; E)` is self-adjoint with
+compact resolvent, satisfies `0 ≤ re ⟪A f, f⟫` on its domain, and is injective. These are the
+hypotheses of the theorems on the spectral powers of elliptic operators. -/
+theorem isSectionClassicalElliptic_and_isSelfAdjoint_id_add_complexSmoothRoughLaplacian :
+    let P := LinearMap.id +
+      cov.complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ
+    let A := sectionChartSobolevRealization hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ b
+      hψ hρψ he ψ t ρ hρ b hψ hρψ P zero_le_two
+    (P ∈ sectionClassicalPseudodifferentialOperators 2 ∧ IsSectionClassicalElliptic 2 P) ∧
+      IsSelfAdjoint A ∧ A.HasCompactResolvent ∧
+      (∀ f : A.domain, 0 ≤ RCLike.re
+        ⟪A f, (f : LpSection ℂ V E 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M))⟫_ℂ) ∧
+      A.ker = ⊥ :=
+  ⟨⟨cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ,
+      cov.isSectionClassicalElliptic_id_add_complexSmoothRoughLaplacian _ hJ⟩,
+    cov.isSelfAdjoint_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ hE hcov
+      he ψ t ρ hρ b hψ hρψ,
+    cov.hasCompactResolvent_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ hE
+      hcov he ψ t ρ hρ b hψ hρψ,
+    fun f ↦ (sq_nonneg _).trans
+      (cov.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ
+        hE hcov he ψ t ρ hρ b hψ hρψ f),
+    cov.ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq_bot hJ hE hcov he
+      ψ t ρ hρ b hψ hρψ⟩
 
 include hE hcov in
 /-- **The Sobolev domains of the powers of `1 + ∇*∇`.** On a closed Riemannian manifold, let `∇`

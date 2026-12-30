@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.DeRham.Presentation
-import Mathlib.LinearAlgebra.PiTensorProduct.Generators
+import TauCeti.RingTheory.Kaehler.MultilinearLift
 
 /-!
 # Alternating multiderivations factor through exterior powers of Kähler differentials
@@ -52,9 +52,7 @@ variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup M
 /-- Alternating maps on Kähler differentials are determined by their values on differentials. -/
 theorem alternatingMap_ext {n : ℕ} {F G : Ω[A⁄R] [⋀^Fin n]→ₗ[A] M}
     (h : ∀ a : Fin n → A, F (D R A ∘ a) = G (D R A ∘ a)) : F = G :=
-  AlternatingMap.coe_multilinearMap_injective <|
-    MultilinearMap.ext_of_span_eq_top (g := fun _ ↦ D R A)
-      (fun _ ↦ span_range_derivation R A) fun a ↦ h a
+  AlternatingMap.coe_multilinearMap_injective <| multilinearMap_ext h
 
 /-- Linear maps on exterior powers of Kähler differentials are determined by their values on
 wedges of differentials. -/
