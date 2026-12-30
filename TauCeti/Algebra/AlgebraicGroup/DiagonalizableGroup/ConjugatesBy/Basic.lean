@@ -51,6 +51,10 @@ any algebra, `w` is given, and `D(X) → G` need not be a closed immersion. The 
 * `BialgHom.conjugatesBy_mapDomain`: the points of `D(X)` act trivially.
 * `BialgHom.ConjugatesBy.unique`: if `D(X)` is a closed subgroup of a group `G` and `B` is nonzero,
   then `n` determines `w`.
+* `BialgHom.ConjugatesBy.comp_eq_comp_of_mapDomain`: if `B` is nonzero, a homomorphism
+  `σ : G' → G` restricts to `D(X') → D(X)` as the homomorphism given by `f : X → X'`, `D(X)` is
+  closed in `G`, and `n` and `σ(n)` act on `D(X')` and `D(X)` through `w` and `w'`, then
+  `w ∘ f = f ∘ w'`.
 * `BialgHom.ConjugatesBy.comp`, `BialgHom.conjugatesBy_comp_iff`: homomorphisms `G' → G` preserve
   the action, and if `G'` is closed in `G`, then the action of a point of `G'` can be computed in
   `G`.
@@ -269,6 +273,29 @@ theorem ConjugatesBy.unique [Nontrivial B] (hπ : Function.Surjective π) {w w' 
     (h : π.ConjugatesBy n w) (h' : π.ConjugatesBy n w') : w = w' :=
   groupLikePoint_injective R B <| mapDomain_injective_of_surjective π hπ <| mul_right_cancel <|
     (conjugatesBy_iff_groupLikePoint.mp h).symm.trans (conjugatesBy_iff_groupLikePoint.mp h')
+
+/-- Let `σ : G' → G` be a homomorphism to a group `G` that restricts to `D(X') → D(X)` as the
+homomorphism given by `f : X → X'`, where `D(X)` is a closed subgroup of `G`. If the algebra `B` is
+nonzero and the `B`-points `n` and `σ(n)` act on `D(X')` and `D(X)` through `w` and `w'`, then
+`w ∘ f = f ∘ w'`. In particular, for an endomorphism `σ` of `G` and `w = w'`, the endomorphism `w`
+commutes with `f`. -/
+theorem ConjugatesBy.comp_eq_comp_of_mapDomain [Nontrivial B] (hπ : Function.Surjective π)
+    {H' X' : Type*} [Semiring H'] [Bialgebra R H'] [CommGroup X']
+    {π' : H' →ₐc[R] MonoidAlgebra R X'} {n : WithConv (H' →ₐ[R] B)} {σ : H →ₐc[R] H'} {f : X →* X'}
+    {w : X' →* X'} {w' : X →* X}
+    (hσ : π'.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) (h : π'.ConjugatesBy n w)
+    (h' : π.ConjugatesBy (σ.mapDomain n) w') : w.comp f = f.comp w' := by
+  -- On the points of `D(X')` the homomorphism `σ` is `pointsMap f`.
+  have hf (s : WithConv (MonoidAlgebra R X' →ₐ[R] MonoidAlgebra B X')) :
+      (π'.comp σ).mapDomain s = π.mapDomain (pointsMap f s) := by
+    rw [hσ, mapDomain_comp, MonoidHom.comp_apply, pointsMap]
+  -- Compare the image under `σ` of `n t = w(t) n` with `σ(n) σ(t) = w'(σ(t)) σ(n)`.
+  have h₁ := conjugatesBy_iff_groupLikePoint.mp (h.comp σ)
+  rw [hf, hf, h'.mapValue_mul_mapDomain] at h₁
+  have h₂ := mapDomain_injective_of_surjective π hπ (mul_right_cancel h₁)
+  rw [pointsMap_groupLikePoint, pointsMap_groupLikePoint, pointsMap_groupLikePoint,
+    MonoidHom.id_comp] at h₂
+  exact (groupLikePoint_injective R B h₂).symm
 
 end HopfAlgebra
 
