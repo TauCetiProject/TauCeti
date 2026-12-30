@@ -7,7 +7,7 @@ module
 
 public import Mathlib.ModelTheory.Types
 public import TauCeti.ModelTheory.LanguageMap
-import Mathlib.ModelTheory.Encoding
+import TauCeti.ModelTheory.Semantics
 
 /-!
 # Saturation of first-order structures
@@ -24,6 +24,8 @@ whole type to be realized. Complete types are maximal
 type of a tuple is that type. The sentences of a type over parameters are read as formulas in
 the parameters and the variables by
 `FirstOrder.Language.Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv`.
+A structure whose complete theory admits a complete type is nonempty
+(`FirstOrder.Language.Theory.CompleteType.nonempty_structure`).
 It also provides cardinality bounds on complete-type spaces
 (`FirstOrder.Language.Theory.CompleteType.card_le`,
 `FirstOrder.Language.Theory.CompleteType.card_le_two_power`, and
@@ -152,50 +154,11 @@ theorem Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv {L : Langu
       (xs := default)).symm
 
 /-- A structure whose complete theory has a complete type is nonempty. -/
-private theorem nonempty_of_completeType {L : Language} {M : Type*} [L.Structure M]
+theorem Theory.CompleteType.nonempty_structure {L : Language} {M : Type*} [L.Structure M]
     {α : Type*} (p : (L.completeTheory M).CompleteType α) : Nonempty M := by
   obtain ⟨K⟩ := Theory.CompleteType.nonempty_iff.mp ⟨p⟩
   exact (elementarilyEquivalent_iff.2
     (realize_iff_of_model_completeTheory (L := L) M K)).nonempty
-
-/-- Any structure elementarily equivalent to a nonempty subsingleton structure is isomorphic to
-it. -/
-private noncomputable def equivOfElementarilyEquivalentSubsingleton {L : Language}
-    {M N : Type*} [L.Structure M] [L.Structure N] [Nonempty M] [Subsingleton M]
-    (hNM : N ≅[L] M) : N ≃[L] M := by
-  have hsubN : Subsingleton N := Subsingleton.intro fun a b => by
-    let σ : L.Sentence :=
-      ((Term.var (Sum.inr 0)).bdEqual (Term.var (Sum.inr 1)) : L.BoundedFormula Empty 2).alls
-    have hM_sub : M ⊨ σ := by
-      simp only [σ, Sentence.Realize, BoundedFormula.realize_alls, BoundedFormula.realize_bdEqual,
-        Term.realize_var, Sum.elim_inr]
-      intro x; exact Subsingleton.elim _ _
-    have hN_sub := (hNM.realize_sentence σ).2 hM_sub
-    simp only [σ, Sentence.Realize, BoundedFormula.realize_alls, BoundedFormula.realize_bdEqual,
-      Term.realize_var, Sum.elim_inr] at hN_sub
-    exact hN_sub ![a, b]
-  have : Nonempty N := hNM.symm.nonempty
-  refine
-    { toFun := fun _ => Classical.arbitrary M
-      invFun := fun _ => Classical.arbitrary N
-      left_inv := fun _ => Subsingleton.elim _ _
-      right_inv := fun _ => Subsingleton.elim _ _
-      map_fun' := fun _ _ => Subsingleton.elim _ _
-      map_rel' := fun {n} R v => ?_ }
-  let σ : L.Sentence := (BoundedFormula.rel R fun i => Term.var (Sum.inr i)).exs
-  have hσ := hNM.realize_sentence σ
-  rw [Sentence.Realize, Sentence.Realize,
-    Subsingleton.elim (default : Empty → N) Empty.elim,
-    Subsingleton.elim (default : Empty → M) Empty.elim] at hσ
-  simp only [σ, BoundedFormula.realize_exs, BoundedFormula.Realize, Term.realize_var,
-    Sum.elim_inr] at hσ
-  constructor
-  · intro hv
-    obtain ⟨u, hu⟩ := hσ.2 ⟨_, hv⟩
-    exact Subsingleton.elim u v ▸ hu
-  · intro hv
-    obtain ⟨u, hu⟩ := hσ.1 ⟨_, hv⟩
-    exact Subsingleton.elim u ((fun _ => Classical.arbitrary M) ∘ v) ▸ hu
 
 /-- The complete theory of a subsingleton structure has at most one complete type in any set of
 variables. -/
@@ -208,15 +171,16 @@ theorem Theory.CompleteType.subsingleton_of_subsingleton {L : Language} {M : Typ
       r = (L.completeTheory M).typeOf fun _ => Classical.arbitrary M := by
     let := hM
     obtain ⟨N, x, hx⟩ := Theory.exists_modelType_is_realized_in _ r
-    let e := equivOfElementarilyEquivalentSubsingleton
-      ((completeTheory.isComplete L M).models_elementarily_equivalent N M)
+    obtain ⟨e⟩ :=
+      ((completeTheory.isComplete L M).models_elementarily_equivalent N
+        M).symm.nonempty_equiv_of_subsingleton
     rw [← hx]
     refine SetLike.ext fun φ => ?_
     simp only [Theory.CompleteType.mem_typeOf]
-    rw [show (fun _ : α => Classical.arbitrary M) = e ∘ x from
+    rw [show (fun _ : α => Classical.arbitrary M) = e.symm ∘ x from
       funext fun _ => Subsingleton.elim _ _]
-    exact (StrongHomClass.realize_formula e (Formula.equivSentence.symm φ) (v := x)).symm
-  have hM : Nonempty M := nonempty_of_completeType p
+    exact (StrongHomClass.realize_formula e.symm (Formula.equivSentence.symm φ) (v := x)).symm
+  have hM : Nonempty M := p.nonempty_structure
   exact (htype p hM).trans (htype q hM).symm
 
 section TypeCard
@@ -229,14 +193,27 @@ theorem Theory.CompleteType.card_le.{u, v, w₁} {L : Language.{u, v}} (T : L.Th
     (α : Type w₁) : #(T.CompleteType α) ≤ 2 ^ max ℵ₀ L[[α]].card := by
   have hSent : #L[[α]].Sentence ≤ max ℵ₀ L[[α]].card := by
     refine (Cardinal.mk_le_of_injective
-      (f := fun σ : L[[α]].Sentence => (⟨0, σ⟩ : Σ n, L[[α]].BoundedFormula Empty n))
-      fun _ _ h => eq_of_heq (Sigma.mk.inj h).2).trans ?_
+      (f := Sigma.mk (0 : ℕ) (β := L[[α]].BoundedFormula Empty))
+      (sigma_mk_injective (i := 0))).trans ?_
     refine BoundedFormula.card_le.trans ?_
     simp only [Cardinal.mk_empty, Cardinal.lift_zero, zero_add, Cardinal.lift_id']
     exact le_rfl
   refine (Cardinal.mk_le_of_injective SetLike.coe_injective).trans ?_
   rw [Cardinal.mk_set]
   exact Cardinal.power_le_power_left (by exact_mod_cast (show 2 ≠ 0 by decide)) hSent
+
+/-- Cross-universe cardinal bound for adjoining constants indexed by `α` to a language `L`. -/
+private theorem lift_card_withConstants_le.{u, v, w₁, w₂} {L : Language.{u, v}}
+    {α : Type w₂} {κ : Cardinal.{w₁}} (hκ : ℵ₀ ≤ κ)
+    (hL : Cardinal.lift.{w₁} L.card ≤ Cardinal.lift.{max u v} κ)
+    (hα : Cardinal.lift.{w₁} #α ≤ Cardinal.lift.{w₂} κ) :
+    Cardinal.lift.{w₁} L[[α]].card ≤ Cardinal.lift.{max u v w₂} κ := by
+  rw [card_withConstants, Cardinal.lift_add, Cardinal.lift_lift, Cardinal.lift_lift]
+  have h1 : Cardinal.lift.{max w₁ w₂} L.card ≤ Cardinal.lift.{max u v w₂} κ := by
+    simpa only [Cardinal.lift_lift] using Cardinal.lift_le.{w₂}.2 hL
+  have h2 : Cardinal.lift.{max u v w₁} #α ≤ Cardinal.lift.{max u v w₂} κ := by
+    simpa only [Cardinal.lift_lift] using Cardinal.lift_le.{max u v}.2 hα
+  exact Cardinal.add_le_of_le (Cardinal.aleph0_le_lift.2 hκ) h1 h2
 
 /-- If `κ` is an infinite cardinal bounding both `L.card` and `#α`, then any theory `T` in `L`
 has at most `2 ^ κ` complete `α`-types (after universe lifting). -/
@@ -245,13 +222,7 @@ theorem Theory.CompleteType.card_le_two_power.{u, v, w₁, w₂} {L : Language.{
     (hL : Cardinal.lift.{w₁} L.card ≤ Cardinal.lift.{max u v} κ)
     (hα : Cardinal.lift.{w₁} #α ≤ Cardinal.lift.{w₂} κ) :
     Cardinal.lift.{w₁} #(T.CompleteType α) ≤ Cardinal.lift.{max u v w₂} (2 ^ κ) := by
-  have hcard : Cardinal.lift.{w₁} L[[α]].card ≤ Cardinal.lift.{max u v w₂} κ := by
-    rw [card_withConstants, Cardinal.lift_add, Cardinal.lift_lift, Cardinal.lift_lift]
-    have h1 : Cardinal.lift.{max w₁ w₂} L.card ≤ Cardinal.lift.{max u v w₂} κ := by
-      simpa only [Cardinal.lift_lift] using Cardinal.lift_le.{w₂}.2 hL
-    have h2 : Cardinal.lift.{max u v w₁} #α ≤ Cardinal.lift.{max u v w₂} κ := by
-      simpa only [Cardinal.lift_lift] using Cardinal.lift_le.{max u v}.2 hα
-    exact Cardinal.add_le_of_le (Cardinal.aleph0_le_lift.2 hκ) h1 h2
+  have hcard := lift_card_withConstants_le hκ hL hα
   have h := Cardinal.lift_le.{w₁}.2 (Theory.CompleteType.card_le T α)
   rw [Cardinal.lift_power, Cardinal.lift_ofNat, Cardinal.lift_max, Cardinal.lift_aleph0] at h
   have hmax : max (ℵ₀ : Cardinal.{max u v w₁ w₂}) (Cardinal.lift.{w₁} L[[α]].card) ≤
@@ -275,16 +246,18 @@ theorem card_sigma_completeType_le.{u, v, w₁, w₂} {L : Language.{u, v}} {M :
         letI : (constantsOn K₀).Structure M := constantsOn.structure a
         (L[[K₀]].completeTheory M).CompleteType α) := ⟨fun ⟨a, p⟩ => by
       let : (constantsOn K₀).Structure M := constantsOn.structure a
-      exact absurd (nonempty_of_completeType p) (not_nonempty_iff.2 hM)⟩
+      exact absurd p.nonempty_structure (not_nonempty_iff.2 hM)⟩
     simp
   rcases subsingleton_or_nontrivial M with _ | hnt
-  · have : Subsingleton (Σ a : K₀ → M,
+  · have : ∀ a : K₀ → M, Subsingleton
+        (letI : (constantsOn K₀).Structure M := constantsOn.structure a
+         (L[[K₀]].completeTheory M).CompleteType α) := fun a =>
+      letI : (constantsOn K₀).Structure M := constantsOn.structure a
+      Theory.CompleteType.subsingleton_of_subsingleton
+    have : Subsingleton (Σ a : K₀ → M,
         letI : (constantsOn K₀).Structure M := constantsOn.structure a
-        (L[[K₀]].completeTheory M).CompleteType α) := Subsingleton.intro fun ⟨a, p⟩ ⟨b, q⟩ => by
-      cases Subsingleton.elim a b
-      let : (constantsOn K₀).Structure M := constantsOn.structure a
-      have := Theory.CompleteType.subsingleton_of_subsingleton (L := L[[K₀]]) (M := M) (α := α)
-      exact Sigma.ext rfl (heq_of_eq (Subsingleton.elim p q))
+        (L[[K₀]].completeTheory M).CompleteType α) :=
+      Sigma.fst_injective.subsingleton
     rw [Cardinal.mk_eq_one M, Cardinal.one_power, Cardinal.lift_one]
     exact Cardinal.le_one_iff_subsingleton.2 inferInstance
   have hsum : #(Σ a : K₀ → M,
@@ -294,10 +267,8 @@ theorem card_sigma_completeType_le.{u, v, w₁, w₂} {L : Language.{u, v}} {M :
     rw [Cardinal.mk_sigma]; refine Cardinal.sum_le_sum _ _ fun a => ?_
     let : (constantsOn K₀).Structure M := constantsOn.structure a
     have hLK₀ : Cardinal.lift.{w₁} L[[K₀]].card ≤ Cardinal.lift.{max (max u w₁) v} κ := by
-      rw [card_withConstants, Cardinal.lift_add, Cardinal.lift_lift, Cardinal.lift_lift]
-      exact Cardinal.add_le_of_le (Cardinal.aleph0_le_lift.2 hκ)
-        (by simpa only [Cardinal.lift_lift] using Cardinal.lift_le.{w₁}.2 hL)
-        (by simpa only [Cardinal.lift_lift] using Cardinal.lift_le.{max u v w₁}.2 hK₀)
+      simpa only [Cardinal.lift_id', Cardinal.lift_umax] using
+        lift_card_withConstants_le hκ hL (Cardinal.lift_le.2 hK₀)
     have h := Theory.CompleteType.card_le_two_power (L[[K₀]].completeTheory M) hκ hLK₀ hα
     rw [Cardinal.lift_id'.{w₁, max (max (max u w₁) v) w₂}] at h
     exact h.trans_eq (congrFun Cardinal.lift_umax.{w₁, max u v w₂} _)

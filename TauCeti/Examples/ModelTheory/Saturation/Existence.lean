@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.ElementaryMaps
-public import Mathlib.SetTheory.Cardinal.Aleph
 public import TauCeti.ModelTheory.Saturation.Basic
 import Mathlib.ModelTheory.Order
 import Mathlib.Order.Filter.Ultrafilter.Cardinality
@@ -64,30 +62,25 @@ theorem powersetNatStructure_relMap (s : Set ℕ) (x : Fin 1 → ℕ) :
 
 /-- The unary predicate formula corresponding to a subset `s ⊆ ℕ`. -/
 private def memPred (s : Set ℕ) : powersetNatLang.Formula (Empty ⊕ Unit) :=
-  BoundedFormula.rel (.mem s) fun _ => Term.var (Sum.inl (Sum.inr ()))
+  Relations.formula₁ (.mem s) (Term.var (Sum.inr ()))
 
 /-- In any elementary extension of `(ℕ, 𝒫(ℕ))`, no element satisfies both `s` and `sᶜ`. -/
 private theorem not_realize_memPred_and_compl {N : Type} [powersetNatLang.Structure N]
     (e : ℕ ↪ₑ[powersetNatLang] N) (s : Set ℕ) (z : N)
     (hs : (memPred s).Realize (Sum.elim Empty.elim fun _ => z))
     (hsc : (memPred sᶜ).Realize (Sum.elim Empty.elim fun _ => z)) : False := by
-  let ψ : powersetNatLang.Formula Empty := ((memPred s).imp (memPred sᶜ).not).iAlls Unit
-  have hnat : ψ.Realize (M := ℕ) Empty.elim := by
-    rw [Formula.realize_iAlls]
+  let σ : powersetNatLang.Sentence := ((memPred s).imp (memPred sᶜ).not).iAlls Unit
+  have hnat : ℕ ⊨ σ := by
+    rw [Sentence.Realize, Formula.realize_iAlls]
     intro x
-    simp only [memPred, Formula.Realize, BoundedFormula.Realize, Term.realize_var,
-      Sum.elim_inl, Sum.elim_inr, powersetNatStructure_relMap]
+    simp only [Formula.realize_imp, Formula.realize_not, memPred, Formula.realize_rel₁,
+      Term.realize_var, Sum.elim_inr, powersetNatStructure_relMap, Matrix.cons_val_zero]
     exact fun hn hnc => hnc hn
-  have hN : ψ.Realize (e ∘ Empty.elim) := (e.map_formula ψ Empty.elim).2 hnat
-  rw [Formula.realize_iAlls] at hN
+  have hN : N ⊨ σ := (e.map_sentence σ).1 hnat
+  rw [Sentence.Realize, Formula.realize_iAlls] at hN
   have hz := hN fun _ => z
-  rw [Formula.realize_imp, Formula.realize_not] at hz
-  have harg : (Sum.elim (⇑e ∘ Empty.elim) fun _ : Unit => z) =
-      Sum.elim Empty.elim fun _ : Unit => z := by
-    funext x; rcases x with x | _
-    · exact x.elim
-    · rfl
-  rw [harg] at hz
+  simp only [Formula.realize_imp, Formula.realize_not, memPred, Formula.realize_rel₁,
+    Term.realize_var, Sum.elim_inr] at hz hs hsc
   exact hz hs hsc
 
 /-- An `ℵ₁`-saturated elementary extension of `ℕ` in the language with a unary predicate for every
@@ -109,16 +102,9 @@ theorem two_power_two_power_aleph0_le_mk_of_isSaturated (N : Type) [powersetNatL
         obtain ⟨n, hn⟩ := U.nonempty_of_mem hmem
         refine ⟨e n, fun φ hφ => ?_⟩
         obtain ⟨s, hs, rfl⟩ := Finset.mem_image.1 hφ
-        have h := (e.map_formula (memPred s) (Sum.elim Empty.elim fun _ => n)).2 (by
-          simp only [memPred, Formula.Realize, BoundedFormula.Realize, Term.realize_var,
-            Sum.elim_inl, Sum.elim_inr, powersetNatStructure_relMap]
-          exact Set.mem_iInter₂.1 hn s hs)
-        have harg : (⇑e ∘ Sum.elim Empty.elim fun _ : Unit => n) =
-            Sum.elim Empty.elim fun _ : Unit => e n := by
-          funext x; rcases x with x | _
-          · exact x.elim
-          · rfl
-        rwa [harg] at h
+        simp only [memPred, Formula.realize_rel₁, Term.realize_var, Sum.elim_inr]
+        have h := (e.map_rel (.mem s) ![n]).2 (Set.mem_iInter₂.1 hn s hs)
+        rwa [show (⇑e ∘ ![n]) = ![e n] from funext fun i => by rw [Fin.eq_zero i]; rfl] at h
     exact ⟨y, fun s hs => hy _ ⟨s, hs, rfl⟩⟩
   choose y hy using hreal
   have hy_inj : Function.Injective y := fun U V hUV => by

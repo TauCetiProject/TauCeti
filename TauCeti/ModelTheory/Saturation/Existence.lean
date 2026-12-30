@@ -115,30 +115,17 @@ theorem exists_elementaryEmbedding_forall_realize {L : Language.{u, v}} (M : Typ
   obtain ⟨N, hN⟩ := exists_modelType_elementaryDiagram_forall_typeOf_eq (L := L) M
   let := (L.lhomWithConstants M).reduct N
   refine ⟨N, inferInstance, ElementaryEmbedding.ofModelsElementaryDiagram L M N, fun Φ hΦ => ?_⟩
-  -- The formulas of `Φ`, with the parameters named by constants.
-  let Ψ : Set (L[[M]].Formula Unit) := BoundedFormula.constantsVarsEquiv.symm '' Φ
-  obtain ⟨K, z, hz⟩ := T.exists_modelType_forall_realize_of_finset Ψ fun s hs => by
-    obtain ⟨x, hx⟩ := hΦ (s.image BoundedFormula.constantsVarsEquiv) fun φ' hφ' => by
-      obtain ⟨ψ, hψ, rfl⟩ := Finset.mem_image.1 hφ'
-      obtain ⟨φ, hφ, rfl⟩ := hs hψ
-      simpa using hφ
-    refine ⟨Theory.ModelType.of T M, fun _ => x, fun ψ hψ => ?_⟩
-    -- The carrier of `Theory.ModelType.of T M` is `M`, where each constant names itself.
-    have : Formula.Realize (M := M) ψ fun _ => x :=
-      BoundedFormula.realize_constantsVarsEquiv.1 (hx _ (Finset.mem_image_of_mem _ hψ))
-    exact this
-  obtain ⟨y, hy⟩ := hN (T.typeOf z)
+  obtain ⟨p, hp⟩ := exists_completeType_of_forall_finset (γ := Unit) id Φ fun s hs =>
+    let ⟨x, hx⟩ := hΦ s hs; ⟨fun _ => x, hx⟩
+  obtain ⟨y, hy⟩ := hN p
   refine ⟨y, fun φ hφ => ?_⟩
-  have hzφ := hz _ ⟨φ, hφ, rfl⟩
-  have hyφ : Formula.Realize (BoundedFormula.constantsVarsEquiv.symm φ : L[[M]].Formula Unit)
-      fun _ => y := by
-    rw [← Theory.CompleteType.formula_mem_typeOf (T := T), hy,
-      Theory.CompleteType.formula_mem_typeOf]
-    exact hzφ
-  have := BoundedFormula.realize_constantsVarsEquiv.2 hyφ
-  rw [BoundedFormula.constantsVarsEquiv.apply_symm_apply φ] at this
-  -- `f` sends `m` to the interpretation of the constant `m` in `N`.
-  exact this
+  have hmem :
+      Formula.equivSentence (BoundedFormula.constantsVarsEquiv.symm φ : L[[M]].Formula Unit) ∈
+        T.typeOf (fun _ : Unit => y) := hy ▸ hp φ hφ
+  have hreal : Formula.Realize (BoundedFormula.constantsVarsEquiv.symm φ : L[[M]].Formula Unit)
+      (fun _ => y) := Theory.CompleteType.formula_mem_typeOf.1 hmem
+  rw [Formula.Realize, BoundedFormula.realize_constantsVarsEquiv_symm] at hreal
+  exact hreal
 
 /-! ### Cardinality-bounded one-step realizing extension -/
 
@@ -146,10 +133,20 @@ section OneStep
 
 variable {L : Language.{u, v}}
 
+/-- One-variable specialization of `exists_realize_of_finite`. -/
+private theorem exists_realize_unit_of_finite {M : Type*} [L.Structure M] [Finite M]
+    {ι : Type*} (a : ι → M) (Φ : Set (L.Formula (ι ⊕ Unit)))
+    (hΦ : ∀ s : Finset (L.Formula (ι ⊕ Unit)), ↑s ⊆ Φ →
+      ∃ x : M, ∀ φ ∈ s, φ.Realize (Sum.elim a fun _ => x)) :
+    ∃ y : M, ∀ φ ∈ Φ, φ.Realize (Sum.elim a fun _ => y) := by
+  obtain ⟨y, hy⟩ := exists_realize_of_finite (γ := Unit) a Φ fun s hs =>
+    let ⟨x, hx⟩ := hΦ s hs; ⟨fun _ => x, hx⟩
+  exact ⟨y (), fun φ hφ => (eq_const_of_subsingleton y ()).symm ▸ hy φ hφ⟩
+
 /-- For a structure `M` and a cardinal `κ ≥ max ℵ₀ L.card`, some elementary extension of `M`
 realizes every complete one-type over every tuple `a : κ.out → M`, indexed by a type of cardinality
 at most `#M ^ κ`. -/
-private theorem exists_realize_kout (M : Type w) [L.Structure M] [Nonempty M]
+private theorem exists_realize_kout (M : Type w) [L.Structure M]
     (κ : Cardinal.{w}) (hκ : ℵ₀ ≤ κ)
     (hL : Cardinal.lift.{w} L.card ≤ Cardinal.lift.{max u v} κ) :
     let K₀ := κ.out
@@ -173,6 +170,7 @@ private theorem exists_realize_kout (M : Type w) [L.Structure M] [Nonempty M]
         Formula.Realize (BoundedFormula.constantsVarsEquiv (Formula.equivSentence.symm σ))
           (Sum.elim (f₀ ∘ q.1) fun _ => y) := by
     let : (constantsOn K₀).Structure M := constantsOn.structure q.1
+    let : Nonempty M := q.2.nonempty_structure
     let toF : L[[K₀]][[Unit]].Sentence → L.Formula (M ⊕ Unit) := fun σ =>
       Formula.relabel (Sum.map q.1 id)
         (BoundedFormula.constantsVarsEquiv (Formula.equivSentence.symm σ))
@@ -181,10 +179,9 @@ private theorem exists_realize_kout (M : Type w) [L.Structure M] [Nonempty M]
       obtain ⟨v, hv⟩ := q.2.exists_forall_mem_typeOf t ht
       refine ⟨v (), fun ψ hψ => ?_⟩
       obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.1 hψ
-      have hv' : (fun _ : Unit => v ()) = v := funext fun u => congrArg v (Subsingleton.elim () u)
       simpa only [toF, Formula.realize_relabel, Sum.elim_comp_map, Function.comp_id,
-        Function.id_comp, hv'] using (Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv
-          q.1 σ v).1 (hv σ hσ)
+        Function.id_comp, (eq_const_of_subsingleton v ()).symm] using
+        (Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv q.1 σ v).1 (hv σ hσ)
     exact ⟨y, fun σ hσ => by
       simpa only [toF, Formula.realize_relabel, Sum.elim_comp_map, Function.comp_id,
         Function.id_comp] using hy _ ⟨σ, hσ, rfl⟩⟩
@@ -217,14 +214,9 @@ private theorem exists_completeType_pad {M : Type w} [L.Structure M]
   have ha' (i : ι) : a' (j i) = a i := j.injective.extend_apply a (fun _ => x₀) i
   let : (constantsOn κ.out).Structure M := constantsOn.structure a'
   obtain ⟨p, hp⟩ := exists_completeType_of_forall_finset (γ := Unit) a'
-    (Formula.relabel (Sum.map j id) '' Φ) fun s hs => by
-      obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
-      obtain ⟨m, hm⟩ := hΦ t ht
-      refine ⟨fun _ => m, fun ψ hψ => ?_⟩
-      obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hψ
-      rw [Formula.realize_relabel, Sum.elim_comp_map, Function.comp_id,
-        show a' ∘ j = a from funext ha']
-      exact hm φ hφ
+    (Formula.relabel (Sum.map j id) '' Φ) fun _ hs =>
+      Formula.exists_forall_realize_relabel_image (funext ha')
+        (fun t ht => let ⟨x, hx⟩ := hΦ t ht; ⟨fun _ => x, hx⟩) hs
   exact ⟨j, a', ha', p, fun φ hφ => hp _ ⟨φ, hφ, rfl⟩⟩
 
 /-- **One-step realizing extension with cardinality bound.** For an infinite cardinal `κ` at least
@@ -241,12 +233,9 @@ theorem exists_elementaryEmbedding_forall_realize_card_le (M : Type w) [L.Struct
         ∃ y : N, ∀ φ ∈ Φ, φ.Realize (Sum.elim (f ∘ a) fun _ => y) := by
   classical
   rcases finite_or_infinite M with _ | _
-  · refine ⟨M, inferInstance, ElementaryEmbedding.refl L M,
-      Cardinal.self_le_power #M (Cardinal.one_le_aleph0.trans hκ), fun a _ Φ hΦ => ?_⟩
-    obtain ⟨y, hy⟩ := exists_realize_of_finite (γ := Unit) a Φ fun s hs =>
-      let ⟨x, hx⟩ := hΦ s hs; ⟨fun _ => x, hx⟩
-    exact ⟨y (), fun φ hφ =>
-      (funext fun u => congrArg y (Subsingleton.elim () u) : (fun _ : Unit => y ()) = y) ▸ hy φ hφ⟩
+  · exact ⟨M, inferInstance, ElementaryEmbedding.refl L M,
+      Cardinal.self_le_power #M (Cardinal.one_le_aleph0.trans hκ),
+      fun a _ Φ hΦ => exists_realize_unit_of_finite a Φ hΦ⟩
   obtain ⟨P, N₀, _, f₀, x, hP, hreal⟩ := exists_realize_kout M κ hκ hL
   set θ : Cardinal.{w} := #M ^ κ
   have hMθ : #M ≤ θ := Cardinal.self_le_power #M (Cardinal.one_le_aleph0.trans hκ)
@@ -336,24 +325,24 @@ private noncomputable def unionSubModel {U : Type w} {ι : Type*} [Nonempty ι]
         ∃ (i : ι) (hx : ∀ k : Fin n, (x k : U) ∈ (S i).carrier),
           (S i).str.RelMap r (fun k => ⟨(x k : U), hx k⟩) }
 
+/-- When all arguments lie in a common stage of `S`, `unionSubModel` evaluates `funMap` in the
+chosen witness stage. -/
+private theorem unionSubModel_funMap_val {U : Type w} {ι : Type*} [Nonempty ι]
+    (S : ι → SubModel L U) {n : ℕ} (f : L.Functions n)
+    (x : Fin n → (unionSubModel S).carrier)
+    (hex : ∃ j : ι, ∀ k : Fin n, (x k : U) ∈ (S j).carrier) :
+    ((unionSubModel S).str.funMap f x : U) =
+      ((S hex.choose).str.funMap f (fun k => ⟨(x k : U), hex.choose_spec k⟩) : U) := by
+  classical
+  exact congrArg Subtype.val (dite_eq_left hex)
+
 private theorem elemLe_unionSubModel_fun {U : Type w} {ι : Type*} [LinearOrder ι] [Nonempty ι]
     {S : ι → SubModel L U} (hmono : ∀ i j, i ≤ j → ElemLe (S i) (S j)) (i : ι)
     {n : ℕ} (f : L.Functions n) (x : Fin n → (S i).carrier) :
     ((S i).str.funMap f x : U) =
       ((unionSubModel S).str.funMap f (Set.inclusion (Set.subset_iUnion _ i) ∘ x) : U) := by
-  classical
   have hex : ∃ j : ι, ∀ k : Fin n, (x k : U) ∈ (S j).carrier := ⟨i, fun k => (x k).property⟩
-  have hval : ((unionSubModel S).str.funMap f (Set.inclusion (Set.subset_iUnion _ i) ∘ x) : U) =
-      ((S hex.choose).str.funMap f (fun k => ⟨(x k : U), hex.choose_spec k⟩) : U) := by
-    change (open Classical in
-      if h : ∃ j : ι, ∀ k : Fin n, (x k : U) ∈ (S j).carrier then
-        (⟨((S h.choose).str.funMap f (fun k => ⟨(x k : U), h.choose_spec k⟩) : U),
-          Set.mem_iUnion.2 ⟨h.choose, ((S h.choose).str.funMap f _).property⟩⟩ :
-          (unionSubModel S).carrier)
-      else _).val = _
-    split_ifs
-    rfl
-  rw [hval]
+  rw [unionSubModel_funMap_val S f _ hex]
   set j := hex.choose
   set m := max i j
   have h1 := congrArg Subtype.val ((hmono i m (le_max_left i j)).toElementaryEmbedding.map_fun f x)
@@ -429,14 +418,11 @@ private theorem exists_transportSubModel {I Θ : Type w} [Preorder I] (β : I)
   let B' : SubModel L (I × Θ) := ⟨Set.range emb, str⟩
   let e : B ≃[L] B'.carrier := eEquiv.inducedStructureEquiv (L := L)
   have hsub : A.carrier ⊆ B'.carrier := fun u hu => ⟨f ⟨u, hu⟩, hemb_f ⟨u, hu⟩⟩
-  have hB'_bound : B'.carrier ⊆ {p | p.1 ≤ β} := by
-    rintro _ ⟨b, rfl⟩
-    by_cases hb : ∃ a : A.carrier, f a = b
-    · obtain ⟨a, rfl⟩ := hb
-      rw [hemb_f]
-      exact (hbound a.property).le
-    · change (Function.extend f Subtype.val (fun b => (β, j b)) b).1 ≤ β
-      rw [Function.extend_apply' _ _ _ hb]
+  have hB'_bound : B'.carrier ⊆ {p | p.1 ≤ β} :=
+    (Set.range_extend_subset f Subtype.val fun b => (β, j b)).trans <|
+      Set.union_subset
+        (Set.range_subset_iff.2 fun a => (hbound a.property).le)
+        (Set.image_subset_iff.2 fun _ _ => le_rfl)
   exact ⟨B', e, hB'_bound,
     elemLe_of_inclusion hsub (e.toElementaryEmbedding.comp f) (fun a => Subtype.ext (hemb_f a)),
     fun a => hemb_f a⟩
@@ -609,8 +595,7 @@ private theorem isSaturated_union_chainStage {I Θ : Type w} [LinearOrder I] [We
     ⟨(a i : I × Θ), (hmono_all (idx i) α (hα i).le).subset (hidx i)⟩
   have hb_eq : (hemb_stage α).toElementaryEmbedding ∘ b = a := funext fun _ => Subtype.ext rfl
   have hα_not_max : ¬ IsMax α := fun hmax => by
-    have hle1 : Order.cof I ≤ 1 := Order.cof_le_one_iff.2 ⟨α, fun γ =>
-      le_of_not_gt fun h => not_le_of_gt h (hmax h.le)⟩
+    have hle1 : Order.cof I ≤ 1 := Order.cof_le_one_iff.2 ⟨α, hmax.isTop⟩
     rw [hcofI] at hle1
     exact not_le_of_gt (Cardinal.one_lt_aleph0.trans_le (hκ.trans (Order.le_succ κ))) hle1
   have hα_lt : α < Order.succ α := Order.lt_succ_of_not_isMax hα_not_max
@@ -647,14 +632,10 @@ theorem exists_elementaryEmbedding_isSaturated_succ_card_le (M : Type w) [L.Stru
     ∃ (N : Type w) (_ : L.Structure N),
       L.IsSaturated (Order.succ κ) N ∧ Nonempty (M ↪ₑ[L] N) ∧ #N ≤ #M ^ κ := by
   rcases finite_or_infinite M with _ | _
-  · refine ⟨M, inferInstance, IsSaturated.of_forall_exists_realize fun a _ Φ hΦ => ?_,
+  · exact ⟨M, inferInstance, IsSaturated.of_forall_exists_realize fun a _ Φ hΦ =>
+      exists_realize_unit_of_finite a Φ hΦ,
       ⟨ElementaryEmbedding.refl L M⟩,
       Cardinal.self_le_power #M (Cardinal.one_le_aleph0.trans hκ)⟩
-    obtain ⟨y, hy⟩ := exists_realize_of_finite (γ := Unit) a Φ fun s hs =>
-      let ⟨x, hx⟩ := hΦ s hs; ⟨fun _ => x, hx⟩
-    exact ⟨y (), fun φ hφ => by
-      have : (fun _ : Unit => y ()) = y := funext fun u => congrArg y (Subsingleton.elim () u)
-      exact this ▸ hy φ hφ⟩
   let θ : Cardinal.{w} := #M ^ κ
   have hθ_inf : ℵ₀ ≤ θ := (Cardinal.aleph0_le_mk M).trans
     (Cardinal.self_le_power #M (Cardinal.one_le_aleph0.trans hκ))
@@ -669,8 +650,7 @@ theorem exists_elementaryEmbedding_isSaturated_succ_card_le (M : Type w) [L.Stru
   have hIcard : #I = Order.succ κ := Cardinal.mk_ord_toType (Order.succ κ)
   have : IsRegularCardinalOrder I := (Cardinal.isRegular_succ hκ).isRegularCardinalOrder_toType
   have hcofI : Order.cof I = Order.succ κ := Order.cof_eq_cardinalMk.trans hIcard
-  have : Nonempty I := Cardinal.mk_ne_zero_iff.1 (by
-    rw [hIcard]; exact (Cardinal.aleph0_pos.trans_le (hκ.trans (Order.le_succ κ))).ne')
+  have : Nonempty I := Cardinal.nonempty_ord_toType (Cardinal.isRegular_succ hκ).ne_zero
   let := SuccOrder.ofLinearWellFoundedLT I
   let := WellFoundedLT.toOrderBot I
   have hIΘ : #(I × Θ) ≤ θ := by

@@ -10,7 +10,6 @@ public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Order.Filter.CountableInter
 public import TauCeti.ModelTheory.Saturation.Basic
 import Mathlib.ModelTheory.Encoding
-import Mathlib.ModelTheory.Satisfiability
 import TauCeti.Data.Set.Lattice
 import TauCeti.ModelTheory.Saturation.FiniteTypes
 import TauCeti.ModelTheory.Ultraproduct

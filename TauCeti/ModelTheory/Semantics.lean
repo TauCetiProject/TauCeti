@@ -35,8 +35,10 @@ trailing bound variables under `Sum.elim` and `Fin.snoc`.
 `FirstOrder.Language.Term.realize_liftSubst` express the valuation of substituted and
 lifted-substitution terms under `Sum.elim`.
 
-`FirstOrder.Language.BoundedFormula.realize_constantsVarsEquiv_symm` expresses realization of a
-formula whose free parameters are turned into constants via `constantsVarsEquiv.symm`.
+`FirstOrder.Language.BoundedFormula.realize_constantsVarsEquiv_symm` and
+`FirstOrder.Language.BoundedFormula.realize_constantsVarsEquiv_symm_withConstants` express
+realization of a formula whose free parameters are turned into constants via
+`constantsVarsEquiv.symm`.
 
 `FirstOrder.Language.Formula.realize_all` characterizes realization of a formula `∀'φ`, with `φ`
 in one bound variable, as realization of `φ` at every value of the bound variable.
@@ -64,11 +66,16 @@ such as `∃ x, x = x`, holds exactly in the nonempty structures.
 `FirstOrder.Language.Sentence.realize_cardGe_two_iff` says that Mathlib's sentence
 `Sentence.cardGe L 2`, asserting two distinct elements, holds exactly in the nontrivial structures.
 
-`FirstOrder.Language.Formula.exists_forall_realize_of_forall_realize_imp` transfers finite
+`FirstOrder.Language.Formula.exists_forall_realize_of_forall_realize_imp` and
+`FirstOrder.Language.Formula.exists_forall_realize_relabel_image` transfer finite
 satisfiability: if every formula true at a tuple `a` is true at a tuple `b`, then finitely many
-formulas in further variables that have a common solution over `a` have one over `b`. This is how
-partial types with parameters move along elementary embeddings and along embeddings of
+formulas in further variables that have a common solution over `a` have one over `b`, and
+relabelling parameters along a map `j` with `a' ∘ j = a` preserves finite satisfiability. This is
+how partial types with parameters move along elementary embeddings and along embeddings of
 substructures into models of a theory with quantifier elimination.
+
+`FirstOrder.Language.ElementarilyEquivalent.nonempty_equiv_of_subsingleton` says that any
+structure elementarily equivalent to a subsingleton structure is isomorphic to it.
 -/
 
 public section
@@ -196,6 +203,7 @@ theorem _root_.FirstOrder.Language.Formula.realize_restrictFreeVarLeft
 end RestrictFreeVarLeft
 
 /-- Realization of a bounded formula obtained from `constantsVarsEquiv.symm`. -/
+@[simp]
 theorem realize_constantsVarsEquiv_symm {β : Type*} [L[[α]].Structure M]
     [(L.lhomWithConstants α).IsExpansionOn M] {n : ℕ} {φ : L.BoundedFormula (α ⊕ β) n}
     {v : β → M} {xs : Fin n → M} :
@@ -204,6 +212,17 @@ theorem realize_constantsVarsEquiv_symm {β : Type*} [L[[α]].Structure M]
   have h := (realize_constantsVarsEquiv (L := L) (α := α) (M := M)
     (φ := constantsVarsEquiv.symm φ) (v := v) (xs := xs)).symm
   rwa [_root_.Equiv.apply_symm_apply] at h
+
+/-- Under the constant expansion `constantsOn.structure a`, restoring parameters as constants via
+`constantsVarsEquiv.symm` realizes a bounded formula with parameters evaluated at `a`. -/
+theorem realize_constantsVarsEquiv_symm_withConstants {β : Type*} (a : α → M) {n : ℕ}
+    {φ : L.BoundedFormula (α ⊕ β) n} {v : β → M} {xs : Fin n → M} :
+    letI : (constantsOn α).Structure M := constantsOn.structure a
+    (constantsVarsEquiv.symm φ).Realize v xs ↔ φ.Realize (Sum.elim a v) xs := by
+  let : (constantsOn α).Structure M := constantsOn.structure a
+  -- `constantsOn.structure a` interprets each added constant `L.con i` as `a i`.
+  have ha : (fun i => (L.con i : M)) = a := rfl
+  rw [realize_constantsVarsEquiv_symm, ha]
 
 end BoundedFormula
 
@@ -281,6 +300,49 @@ theorem Formula.exists_forall_realize_of_forall_realize_imp {L : Language} {α �
     ∃ y : γ → N, ∀ φ ∈ s, φ.Realize (Sum.elim b y) := by
   -- Apply `hab` to the existential closure of the conjunction of `s`.
   simpa using hab ((Formula.iInf fun φ : s => (φ : L.Formula (α ⊕ γ))).iExs γ) (by simpa using hs)
+
+/-- If every finite subset of `Φ` is realized over `a : α → M`, and `a' : β → M` satisfies
+`a' ∘ j = a`, then every finite subset of the relabeled image `Formula.relabel (Sum.map j id) '' Φ`
+is realized over `a'`. -/
+theorem Formula.exists_forall_realize_relabel_image {L : Language} {α β γ M : Type*}
+    [L.Structure M] {a : α → M} {a' : β → M} {j : α → β} (hj : a' ∘ j = a)
+    {Φ : Set (L.Formula (α ⊕ γ))}
+    (hΦ : ∀ s : Finset (L.Formula (α ⊕ γ)), ↑s ⊆ Φ →
+      ∃ x : γ → M, ∀ φ ∈ s, φ.Realize (Sum.elim a x))
+    {s : Finset (L.Formula (β ⊕ γ))} (hs : ↑s ⊆ Formula.relabel (Sum.map j id) '' Φ) :
+    ∃ x : γ → M, ∀ ψ ∈ s, ψ.Realize (Sum.elim a' x) := by
+  classical
+  obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
+  obtain ⟨x, hx⟩ := hΦ t ht
+  refine ⟨x, fun ψ hψ => ?_⟩
+  obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hψ
+  rw [Formula.realize_relabel, Sum.elim_comp_map, Function.comp_id, hj]
+  exact hx φ hφ
+
+/-- Any structure elementarily equivalent to a subsingleton structure is isomorphic to it. -/
+theorem ElementarilyEquivalent.nonempty_equiv_of_subsingleton {L : Language} {M N : Type*}
+    [L.Structure M] [L.Structure N] [Subsingleton M] (h : M ≅[L] N) :
+    Nonempty (M ≃[L] N) := by
+  have hsubN : Subsingleton N := not_nontrivial_iff_subsingleton.1 fun hnt =>
+    (not_nontrivial_iff_subsingleton.2 inferInstance)
+      (Sentence.realize_cardGe_two_iff.1 <|
+        (h.realize_sentence _).2 (Sentence.realize_cardGe_two_iff.2 hnt))
+  have heq : Nonempty (M ≃ N) := by
+    rcases isEmpty_or_nonempty M with hM | hM
+    · have : IsEmpty N := not_nonempty_iff.1 (mt h.nonempty_iff.2 (not_nonempty_iff.2 hM))
+      exact ⟨_root_.Equiv.equivOfIsEmpty M N⟩
+    · have : Nonempty N := h.nonempty
+      exact ⟨⟨fun _ => Classical.arbitrary N, fun _ => Classical.arbitrary M,
+        fun _ => Subsingleton.elim _ _, fun _ => Subsingleton.elim _ _⟩⟩
+  obtain ⟨e⟩ := heq
+  refine ⟨{ toEquiv := e, map_fun' := fun _ _ => Subsingleton.elim _ _, map_rel' := ?_ }⟩
+  intro n r v
+  let σ : L.Sentence := (BoundedFormula.rel r fun i => Term.var (Sum.inr i)).exs
+  have hσ : (∃ u : Fin n → M, Structure.RelMap r u) ↔ (∃ u : Fin n → N, Structure.RelMap r u) := by
+    simpa only [σ, Sentence.realize_exs, BoundedFormula.Realize, Term.realize_var,
+      Sum.elim_inr] using h.realize_sentence σ
+  exact ⟨fun hv => let ⟨u, hu⟩ := hσ.2 ⟨e ∘ v, hv⟩; Subsingleton.elim u v ▸ hu,
+    fun hv => let ⟨u, hu⟩ := hσ.1 ⟨v, hv⟩; Subsingleton.elim u (e ∘ v) ▸ hu⟩
 
 end Language
 

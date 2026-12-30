@@ -24,8 +24,8 @@ satisfiable set of such formulas over fewer than `κ` parameters
 so is `κ`-saturated (`FirstOrder.Language.IsSaturated.of_forall_exists_realize`).
 Over a finite structure every finitely satisfiable partial type in finitely many variables is
 already realized in the structure itself (`FirstOrder.Language.exists_realize_of_finite`), and in
-any structure a finitely satisfiable partial type extends to a complete type over the same
-parameters (`FirstOrder.Language.exists_completeType_of_forall_finset`).
+any structure a finitely satisfiable partial type in a nonempty family of variables extends to a
+complete type over the same parameters (`FirstOrder.Language.exists_completeType_of_forall_finset`).
 
 The one-element extension is the type-realization argument used in Marker,
 *Model Theory: An Introduction*, Lemma 4.3.17.
@@ -78,7 +78,7 @@ theorem exists_completeType_of_forall_finset {L : Language} {M : Type*} [L.Struc
       obtain ⟨x, hx⟩ := hΦ t ht
       refine ⟨Theory.ModelType.of T M, x, fun ψ hψ => ?_⟩
       obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hψ
-      exact (BoundedFormula.realize_constantsVarsEquiv_symm (L := L) (α := ι) (M := M)).2 (hx φ hφ)
+      exact (BoundedFormula.realize_constantsVarsEquiv_symm_withConstants a).2 (hx φ hφ)
   exact ⟨T.typeOf z, fun φ hφ => Theory.CompleteType.formula_mem_typeOf.2 (hz _ ⟨φ, hφ, rfl⟩)⟩
 
 namespace IsSaturated
@@ -219,9 +219,8 @@ theorem exists_realize (h : L.IsSaturated κ M) {ι : Type w} (a : ι → M)
       Formula.equivSentence (BoundedFormula.constantsVarsEquiv.symm φ : L[[ι]].Formula Unit) ∈
         (L[[ι]].completeTheory M).typeOf v :=
     hv ▸ hp φ hφ
-  have hv' : (fun _ : Unit => v ()) = v := funext fun u => congrArg v (Subsingleton.elim () u)
-  rw [hv']
-  exact (BoundedFormula.realize_constantsVarsEquiv_symm (L := L) (α := ι) (M := M)).1
+  rw [show (fun _ : Unit => v ()) = v from (eq_const_of_subsingleton v ()).symm]
+  exact (BoundedFormula.realize_constantsVarsEquiv_symm_withConstants a).1
     (Theory.CompleteType.formula_mem_typeOf.1 hmem)
 
 /-- **Saturation from realization of partial types.** A structure is `κ`-saturated if every set of
@@ -236,10 +235,7 @@ theorem of_forall_exists_realize
   classical
   refine ⟨fun {ι} a hι p => ?_⟩
   let : (constantsOn ι).Structure M := constantsOn.structure a
-  obtain ⟨K⟩ := Theory.CompleteType.nonempty_iff.mp ⟨p⟩
-  have hM : Nonempty M :=
-    (elementarilyEquivalent_iff.2
-      (realize_iff_of_model_completeTheory (L := L[[ι]]) M K)).nonempty
+  have hM : Nonempty M := p.nonempty_structure
   let : Nonempty M := hM
   refine ⟨hM, ?_⟩
   let E : L[[ι]][[Unit]].Sentence ≃ L.Formula (ι ⊕ Unit) :=
@@ -267,19 +263,16 @@ theorem mono_lift.{w'} {κ' : Cardinal.{w'}} (h : L.IsSaturated κ M)
   have : Small.{w} ι := Cardinal.small_of_lift_mk_le_lift hlt.le
   let e : Shrink.{w} ι ≃ ι := (equivShrink ι).symm
   have he : #(Shrink.{w} ι) < κ := Cardinal.lift_lt.1 (by rwa [Cardinal.lift_mk_shrink' ι])
+  have hej : (a ∘ e) ∘ e.symm = a := by
+    rw [Function.comp_assoc, e.self_comp_symm, Function.comp_id]
   obtain ⟨y, hy⟩ := h.exists_realize (a ∘ e) he (Formula.relabel (Sum.map e.symm id) '' Φ)
-    fun s hs => by
-      obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
-      obtain ⟨x, hx⟩ := hΦ t ht
-      refine ⟨x, fun ψ hψ => ?_⟩
-      obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hψ
-      rw [Formula.realize_relabel, Sum.elim_comp_map, Function.comp_assoc, e.self_comp_symm,
-        Function.comp_id]
-      exact hx φ hφ
+    fun _ hs =>
+      let ⟨x, hx⟩ := Formula.exists_forall_realize_relabel_image hej
+        (fun t ht => let ⟨x, hx⟩ := hΦ t ht; ⟨fun _ => x, hx⟩) hs
+      ⟨x (), fun ψ hψ => (eq_const_of_subsingleton x ()).symm ▸ hx ψ hψ⟩
   refine ⟨y, fun φ hφ => ?_⟩
   have hφ' := hy _ ⟨φ, hφ, rfl⟩
-  rwa [Formula.realize_relabel, Sum.elim_comp_map, Function.comp_assoc, e.self_comp_symm,
-    Function.comp_id] at hφ'
+  rwa [Formula.realize_relabel, Sum.elim_comp_map, Function.comp_id, hej] at hφ'
 
 end IsSaturated
 

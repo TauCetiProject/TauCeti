@@ -226,12 +226,7 @@ theorem ElementaryEmbedding.exists_shrink_card_le.{u₁, v₁, w₀, w₁, w₂}
   refine ⟨Shrink.{w₀} K, inferInstance, g, ?_, ?_⟩
   · rw [← Cardinal.lift_le.{w₁}, Cardinal.lift_mk_shrink' K]
     exact hK
-  · ext y
-    constructor
-    · rintro ⟨a, rfl⟩
-      exact ⟨e.symm a, rfl⟩
-    · rintro ⟨k, rfl⟩
-      exact ⟨e k, by simp [g]⟩
+  · exact e.symm.surjective.range_comp f
 
 /-- **Downward Löwenheim–Skolem with prescribed subset.** Given a subset `S` of `N` and an
 infinite cardinal `θ : Cardinal.{w₀}` at least `Cardinal.mk S` and `L.card`, there is an elementary

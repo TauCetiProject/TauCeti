@@ -36,10 +36,7 @@ theorem isSaturated_aleph0_of_dlo (M : Type*) [Language.order.Structure M]
   let : (constantsOn ι).Structure M := constantsOn.structure a
   intro p
   -- The existence of the type supplies the nonemptiness needed for the extension.
-  obtain ⟨K⟩ := Theory.CompleteType.nonempty_iff.mp ⟨p⟩
-  have hKM : K ≅[Language.order[[ι]]] M :=
-    elementarilyEquivalent_iff.2 (realize_iff_of_model_completeTheory M K)
-  have : Nonempty M := hKM.nonempty
+  have : Nonempty M := p.nonempty_structure
   obtain ⟨N, _, hN, ⟨e⟩⟩ :=
     exists_elementaryEmbedding_isSaturated_aleph0 (L := Language.order) M
   have : Nonempty N := e.elementarilyEquivalent.nonempty
