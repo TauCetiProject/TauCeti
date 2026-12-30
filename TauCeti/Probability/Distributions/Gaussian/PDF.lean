@@ -204,11 +204,15 @@ theorem gaussianPDFReal_toNNReal_mul_gaussianPDFReal_toNNReal (θ r t b w v y : 
     have h3 : 0 < θ * (b - r) := hadd ▸ add_pos h1 h2
     have hθ : θ ≠ 0 := left_ne_zero_of_mul h1.ne'
     have hbr : b - r ≠ 0 := right_ne_zero_of_mul h3.ne'
+    have hsum : (θ * (t - r)).toNNReal + (θ * (b - t)).toNNReal = (θ * (b - r)).toNNReal := by
+      rw [← Real.toNNReal_add h1.le h2.le, hadd]
+    have hquot : (θ * (t - r)).toNNReal * (θ * (b - t)).toNNReal / (θ * (b - r)).toNNReal =
+        (θ * ((t - r) * (b - t) / (b - r))).toNNReal := by
+      rw [hvar, Real.toNNReal_div (mul_pos h1 h2).le, Real.toNNReal_mul h1.le]
     simp only [gaussianPDFReal_sub, zero_add]
-    rw [gaussianPDFReal_mul_gaussianPDFReal, ← Real.toNNReal_add h1.le h2.le, hadd, hvar,
-      ← Real.toNNReal_mul h1.le, ← Real.toNNReal_div (mul_pos h1 h2).le,
-      Real.coe_toNNReal _ h1.le, Real.coe_toNNReal _ h2.le, hadd]
+    rw [gaussianPDFReal_mul_gaussianPDFReal, hsum, hquot]
     congr 2
+    rw [Real.coe_toNNReal _ h1.le, Real.coe_toNNReal _ h2.le, hadd]
     field_simp
     ring
   · -- One of the two variances on the left is `0`, and then one of those on the right.

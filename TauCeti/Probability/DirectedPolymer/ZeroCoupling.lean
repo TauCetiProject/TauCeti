@@ -9,6 +9,7 @@ public import TauCeti.Probability.BrownianMotion.Bridge.Interval
 public import TauCeti.Probability.DirectedPolymer.Continuum
 import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential.Gaussian
 import TauCeti.Probability.BrownianMotion.Bridge.Density
+import TauCeti.Probability.Process.Indistinguishable
 
 /-!
 # The continuum directed random polymer at zero coupling
@@ -98,11 +99,10 @@ theorem pos_of_zero_coupling (hZ : IsPolymerEnvironment κ 0 W P Z) : 0 < κ := 
 `Z(x, s; y, t) = p_(t-s)(y, x)` for all `x`, `y` and `s < t`. -/
 theorem ae_eq_heatKernel (hZ : IsPolymerEnvironment κ 0 W P Z) :
     ∀ᵐ ω ∂P, ∀ q : ForwardPair ℝ,
-      Z q ω = heatKernel (κ * (q.val.2.2 - q.val.1.2) / 2) (q.val.2.1 - q.val.1.1) := by
-  obtain ⟨D, hD, hDd⟩ := TopologicalSpace.exists_countable_dense (ForwardPair ℝ)
-  have h := (ae_ball_iff hD).2 fun q _ ↦ hZ.ae_eq_kernel q (mem_univ _) (mem_univ _)
-  filter_upwards [h, hZ.ae_continuous] with ω h hc
-  exact congrFun (hc.ext_on hDd (continuous_heatKernel_forwardPair hZ.pos_of_zero_coupling) h)
+      Z q ω = heatKernel (κ * (q.val.2.2 - q.val.1.2) / 2) (q.val.2.1 - q.val.1.1) :=
+  indist_of_ae_continuous hZ.ae_continuous
+    (.of_forall fun _ ↦ continuous_heatKernel_forwardPair hZ.pos_of_zero_coupling)
+    fun q ↦ hZ.ae_eq_kernel q (mem_univ _) (mem_univ _)
 
 /-- **The polymer at zero coupling.** The law of the Brownian bridge of rate `κ` from `(x, s)` to
 `(y, t)`, the same for every noise, is the polymer between these points in every environment with

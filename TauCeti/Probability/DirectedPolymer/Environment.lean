@@ -9,10 +9,10 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Probability.DirectedPolymer.Consistency
 public import TauCeti.Topology.MetricSpace.DirectedMetric.ForwardPair
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Order.Fin.Basic
 
 /-!
@@ -254,19 +254,14 @@ theorem lintegral_pointToPointDensity_insertNth (h : IsChapmanKolmogorov μ z)
     (hmem : ∀ i, τ i ∈ Ioo p.2 q.2) (i : Fin (k + 1)) (u : Fin k → X) :
     ∫⁻ a, pointToPointDensity z p q τ (i.insertNth a u) ∂μ =
       pointToPointDensity z p q (i.removeNth τ) u := by
-  have hmono (a : X) := strictMono_snd_vertices (u := i.insertNth a u)
+  -- The new vertex lies between its two neighbours, whatever its position is.
+  have hmono := strictMono_snd_vertices (u := i.insertNth p.1 u)
     ((hmem i).1.trans (hmem i).2) hτ hmem
-  simp only [pointToPointDensity, vertices_insertNth] at hmono ⊢
-  refine lintegral_density_insertNth _ i (fun a ↦ (a, τ i)) ?_
-  rcases isEmpty_or_nonempty X with hX | ⟨⟨a⟩⟩
-  · exact (hX.false p.1).elim
-  -- The new vertex lies between its two neighbours.
-  have hp := hmono a i.castSucc.castSucc_lt_succ
-  have hq := hmono a i.succ.castSucc_lt_succ
-  rw [← Fin.succ_castSucc] at hq
-  simp only [Fin.insertNth_apply_same, Fin.insertNth_succ_apply_castSucc] at hp hq
-  rw [Fin.succ_castSucc, Fin.insertNth_castSucc_apply_succ] at hq
-  exact h.lintegral_forwardWeight_mul hz hp hq
+  have hp := hmono (Fin.succAbove_lt_iff_castSucc_lt _ _ |>.2 i.castSucc.castSucc_lt_succ)
+  have hq := hmono (Fin.lt_succAbove_iff_le_castSucc _ _ |>.2 (Fin.succ_castSucc i).le)
+  simp only [vertices_insertNth, Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove] at hp hq
+  simp only [pointToPointDensity, vertices_insertNth]
+  exact lintegral_density_insertNth _ i (fun a ↦ (a, τ i)) (h.lintegral_forwardWeight_mul hz hp hq)
 
 /-- A measure for which a positive environment satisfies the Chapman–Kolmogorov identity is
 σ-finite, because it has a positive integrable function. -/
@@ -274,15 +269,11 @@ theorem sigmaFinite (h : IsChapmanKolmogorov μ z) (hz : ∀ q, 0 < z q) : Sigma
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x⟩⟩
   · rw [Measure.eq_zero_of_isEmpty μ]
     infer_instance
-  -- The product in the identity from `(x, 0)` to `(x, 1)` is integrable and nowhere zero.
+  -- The product in the identity from `(x, 0)` to `(x, 1)` is integrable and positive.
   have hCK := h ⟨((x, 0), (x, 1)), zero_lt_one⟩ 2⁻¹ (by norm_num) (by norm_num)
-  obtain ⟨t, -, ht, hσ⟩ := (Integrable.of_integral_ne_zero
-    (hCK.trans_ne (hz _).ne')).aefinStronglyMeasurable.exists_set_sigmaFinite
-  have h0 : μ.restrict tᶜ = 0 := ae_eq_bot.1 <| Filter.eventually_false_iff_eq_bot.1 <| by
-    filter_upwards [ht] with a ha using (mul_pos (hz _) (hz _)).ne' ha
-  rwa [Measure.restrict_eq_self_of_ae_mem
-    (measure_eq_zero_iff_ae_notMem.1 (Measure.restrict_eq_zero.1 h0) |>.mono
-      fun _ ↦ not_not.1)] at hσ
+  exact Measure.sigmaFinite_of_integrable_exp <|
+    (Integrable.of_integral_ne_zero (hCK.trans_ne (hz _).ne')).congr <|
+      .of_forall fun _ ↦ (Real.exp_log (mul_pos (hz _) (hz _))).symm
 
 /-- **Consistency of the polymer densities** in a positive measurable environment satisfying the
 Chapman–Kolmogorov identity: the measure on `k + 1` positions with the point-to-point density at the
