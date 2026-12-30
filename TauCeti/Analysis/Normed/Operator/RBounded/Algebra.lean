@@ -236,7 +236,7 @@ theorem familyBound_insert_zero [SigmaFinite ν] (hp : 1 ≤ p) (S : Set (X →L
 
 /-- A union of operator families over any index type has bound at most the sum of their bounds,
 for a σ-finite coefficient law invariant under negation, every input moment and output moment
-`1 ≤ p`. A finite test meets only finitely many of the families. -/
+`1 ≤ p`. Every finite test is contained in a finite subunion. -/
 theorem familyBound_iUnion_le_tsum [SigmaFinite ν] (hp : 1 ≤ p) {ι : Type*}
     (F : ι → Set (X →L[𝕜] Y)) :
     familyBound ν p q (⋃ i, F i) ≤ ∑' i, familyBound ν p q (F i) := by
