@@ -46,35 +46,6 @@ variable [AddCommMonoid H] [Module R H] [Coalgebra R H]
 
 variable {R H} {M N : ComoduleCat.{u, v, max v w} R H}
 
-/-- The map induced by a comodule morphism commutes with the cobar differential. -/
-theorem cobarDifferential_comp_cochainsMap (f : M ⟶ N) (n : ℕ) :
-    cobarDifferential.{u, v, max v w} R H N n ∘ₗ cochainsMap f n =
-      cochainsMap f (n + 1) ∘ₗ cobarDifferential.{u, v, max v w} R H M n := by
-  induction n with
-  | zero =>
-    rw [cobarDifferential_zero, cobarDifferential_zero, cochainsMap_succ, cochainsMap_zero]
-    exact (Hom.map_coact f).symm
-  | succ n ih =>
-    have htensor :
-        (cobarDifferential.{u, v, max v w} R H N n).rTensor H ∘ₗ cochainsMap f (n + 1) =
-          cochainsMap f (n + 2) ∘ₗ (cobarDifferential.{u, v, max v w} R H M n).rTensor H := by
-      simpa only [cochainsMap_succ, LinearMap.rTensor_comp] using congrArg (·.rTensor H) ih
-    have hcoact :
-        cofreeCoact R H (hochschildCochains.{u, v, max v w} R H N n) ∘ₗ cochainsMap f (n + 1) =
-          cochainsMap f (n + 2) ∘ₗ
-            cofreeCoact R H (hochschildCochains.{u, v, max v w} R H M n) := by
-      simpa only [cochainsMap_succ] using
-        (cofreeCoact_comp_rTensor (R := R) (C := H) (cochainsMap f n))
-    rw [cobarDifferential_succ, cobarDifferential_succ, LinearMap.add_comp, LinearMap.comp_add,
-      LinearMap.smul_comp, LinearMap.comp_smul, htensor, hcoact]
-
-/-- The cobar differential commutes with the map on individual cochains. -/
-theorem cobarDifferential_cochainsMap_apply (f : M ⟶ N) (n : ℕ)
-    (x : hochschildCochains.{u, v, max v w} R H M n) :
-    cobarDifferential R H N n (cochainsMap f n x) =
-      cochainsMap f (n + 1) (cobarDifferential R H M n x) :=
-  LinearMap.congr_fun (cobarDifferential_comp_cochainsMap f n) x
-
 /-- The map of cobar resolutions induced by a morphism of coefficient comodules. -/
 noncomputable def cobarResolutionMap (f : M ⟶ N) :
     cobarResolution.{u, v, max v w} R H M ⟶ cobarResolution.{u, v, max v w} R H N where
