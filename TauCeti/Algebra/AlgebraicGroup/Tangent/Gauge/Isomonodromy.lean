@@ -111,8 +111,8 @@ theorem hom_ext {a b : D.IsomonodromyGroupoid c} {f f' : a ⟶ b} (h : gauge f =
     f = f' :=
   InducedCategory.hom_ext (GaugeGroupoid.hom_ext h)
 
-/-- **The target of an arrow is determined by its source and its gauge transformation**, if different
-parameters have different connections. -/
+/-- **The target of an arrow is determined by its source and its gauge transformation**, if
+different parameters have different connections. -/
 theorem eq_of_gauge_eq (hc : Function.Injective c) {x y y' : X}
     {f : objEquiv D c x ⟶ objEquiv D c y} {f' : objEquiv D c x ⟶ objEquiv D c y'}
     (h : gauge f = gauge f') : y = y' := by
