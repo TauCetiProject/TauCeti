@@ -60,8 +60,6 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
   `Subgroup.exists_eq_smul_quotientMeasure`: the condition on the modular characters is necessary,
   and the invariant measure is unique up to scaling.
-* `Subgroup.orbitRel_mk_mul_of_mem`: left multiplication by an element of `H` does not change the
-  class in `H \ G`.
 * `Subgroup.exists_setLIntegral_comp_mk_le`, `Subgroup.exists_map_mk_restrict_le_smul`,
   `Subgroup.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure`,
   `Subgroup.locallyIntegrable_comp_mk`: for a nonzero right invariant measure on `H \ G` and a Haar
@@ -114,13 +112,6 @@ theorem integral_out_mul_eq_self {G : Type*} [Group G] [MeasurableSpace G] [Meas
     ∫ q, f (q.out * k) ∂ρ = ∫ q, f q.out ∂ρ := by
   simpa only [op_smul_eq_mul] using integral_smul_out_eq_self ρ
     (fun h g ↦ by rw [Subgroup.smul_def, smul_eq_mul, hf]) (MulOpposite.op k)
-
-/-- For `h ∈ H`, the elements `h * g` and `g` of `G` have the same class in `H \ G`. -/
-@[to_additive (attr := simp)
-/-- For `h ∈ H`, the elements `h + g` and `g` of `G` have the same class in `H \ G`. -/]
-theorem orbitRel_mk_mul_of_mem {G : Type*} [Group G] (H : Subgroup G) {h : G} (hh : h ∈ H) (g : G) :
-    Quotient.mk (orbitRel H G) (h * g) = Quotient.mk (orbitRel H G) g := by
-  rw [← smul_eq_mul, ← mk_smul h hh, orbitRel.Quotient.quotient_smul_eq]
 
 /-- The pullback to `G` of a class in `Lᵖ(H \ G)` is strongly measurable. -/
 theorem stronglyMeasurable_coeFn_Lp_comp_mk {G E : Type*} [Group G] [MeasurableSpace G]
