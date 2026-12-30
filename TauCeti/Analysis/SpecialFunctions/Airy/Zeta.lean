@@ -211,7 +211,7 @@ theorem two_thirds_mul_three_mul_div_two_cpow_two_thirds_cpow_three_halves {ζ :
 
 open Complex in
 /-- The rotations by `φ = ±2π/3` change the sign of `ζ`. -/
-theorem two_thirds_mul_cpow_rotate {φ : ℝ} (hφ : |φ| = 2 * π / 3) {z : ℂ}
+theorem two_thirds_mul_mul_exp_mul_I_cpow_three_halves_eq_neg {φ : ℝ} (hφ : |φ| = 2 * π / 3) {z : ℂ}
     (hz : arg (z * exp (φ * I)) = arg z + φ) :
     (2 / 3 : ℂ) * (z * exp (φ * I)) ^ (3 / 2 : ℂ) = -((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) := by
   have hexp : exp (φ * I * (3 / 2)) = -1 := by

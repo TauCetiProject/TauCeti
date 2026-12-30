@@ -71,7 +71,8 @@ private theorem hasAsymptoticExpansion_rotate {φ δ : ℝ} (hφ : |φ| = 2 * π
   refine ((hf.comp_tendsto hlim).smul_scale (κ := fun k ↦ (-1) ^ k) fun k ↦ ?_).congr_coeff
     fun k ↦ ?_
   · filter_upwards [harg] with z hz
-    rw [two_thirds_mul_cpow_rotate hφ hz.1, neg_pow, mul_inv, ← inv_pow, inv_neg_one]
+    rw [two_thirds_mul_mul_exp_mul_I_cpow_three_halves_eq_neg hφ hz.1,
+      neg_pow, mul_inv, ← inv_pow, inv_neg_one]
   · rw [smul_eq_mul, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
 
 /-- The rotations `e^{∓2πi/3}` of the connection formulas in the form `e^{iφ}` with `φ` real. -/
@@ -107,7 +108,8 @@ private theorem eventually_rotations_eq {δ : ℝ} (hδ : 0 < δ) :
   filter_upwards [harg (φ := 2 * π / 3) (by linarith) hδ,
     harg (φ := -(2 * π / 3)) (by linarith) hδ] with z hz hz'
   rw [exp_two_pi_mul_I_div_three_eq.1, exp_two_pi_mul_I_div_three_eq.2]
-  refine ⟨⟨two_thirds_mul_cpow_rotate hφ' hz'.1, two_thirds_mul_cpow_rotate hφ hz.1⟩, ?_, ?_⟩
+  refine ⟨⟨two_thirds_mul_mul_exp_mul_I_cpow_three_halves_eq_neg hφ' hz'.1,
+    two_thirds_mul_mul_exp_mul_I_cpow_three_halves_eq_neg hφ hz.1⟩, ?_, ?_⟩
   · rw [mul_exp_mul_I_cpow_of_arg_eq hz'.1]
     push_cast
     ring_nf
