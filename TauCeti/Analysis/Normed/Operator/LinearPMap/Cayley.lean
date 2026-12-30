@@ -72,8 +72,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {A : E →ₗ.[�
 
 /-- The **Cayley transform** `1 + 2i R(-i)` of a partial linear map `A`, where
 `R(-i) = (-i - A)⁻¹` is its resolvent. When `-i` is a resolvent point this is the bounded form of
-`(A - i)(A + i)⁻¹` (`LinearPMap.cayley_neg_I_smul_sub_apply`); otherwise the resolvent, and hence
-the Cayley transform, is a junk value. -/
+`(A - i)(A + i)⁻¹` (`LinearPMap.cayley_neg_I_smul_sub_apply`); otherwise the resolvent vanishes and
+`A.cayley` is the identity `1`. -/
 def cayley (A : E →ₗ.[ℂ] E) : E →L[ℂ] E :=
   1 + (2 * I) • A.resolvent (-I)
 

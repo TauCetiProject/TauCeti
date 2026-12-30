@@ -67,7 +67,8 @@ variable {X : Type*} [AddCommGroup X] [TopologicalSpace X] [Module ℂ X] {A : X
 variable (A) in
 /-- The bounded inverse `(1 + A²)⁻¹ = R(-i) R(i)` of `1 + A²`, for a partial linear map `A`
 whose resolvent set contains `±i`; this holds for every self-adjoint operator on a Hilbert space.
-Outside that case the value is the composite of the resolvents' junk values. -/
+If either `i` or `-i` lies outside the resolvent set, the corresponding resolvent vanishes and
+`A.invOneAddSq` is `0`. -/
 def invOneAddSq : X →L[ℂ] X :=
   A.resolvent (-I) ∘L A.resolvent I
 
@@ -80,8 +81,18 @@ theorem invOneAddSq_eq_resolvent_I_comp : A.invOneAddSq = A.resolvent I ∘L A.r
   A.resolvent_comm (-I) I
 
 /-- `(1 + A²)⁻¹` maps every vector into the domain of `A`. -/
+@[simp]
 theorem invOneAddSq_mem_domain (y : X) : A.invOneAddSq y ∈ A.domain :=
   A.resolvent_mem_domain (-I) _
+
+/-- `(1 + A²)⁻¹` maps the iterated domain `D(Aⁿ)` into `D(Aⁿ⁺²)`. -/
+theorem invOneAddSq_mem_domainPow_add_two {n : ℕ} {x : X} (hx : x ∈ A.domainPow n) :
+    A.invOneAddSq x ∈ A.domainPow (n + 2) :=
+  TauCeti.resolvent_mem_domainPow_succ A (-I) (TauCeti.resolvent_mem_domainPow_succ A I hx)
+
+/-- `(1 + A²)⁻¹` maps every vector into the iterated domain `D(A²)`. -/
+theorem invOneAddSq_mem_domainPow_two (y : X) : A.invOneAddSq y ∈ A.domainPow 2 :=
+  A.invOneAddSq_mem_domainPow_add_two (n := 0) (by simp)
 
 /-- `(1 + A²)⁻¹` commutes with `A` on its domain. -/
 theorem invOneAddSq_apply_comm (x : A.domain) :
@@ -89,6 +100,21 @@ theorem invOneAddSq_apply_comm (x : A.domain) :
   rw [invOneAddSq_apply, A.resolvent_apply_comm I x,
     A.resolvent_apply_comm (-I) ⟨A.resolvent I x, A.resolvent_mem_domain I x⟩]
   exact congrArg A (Subtype.ext (invOneAddSq_apply (A := A) (x : X)).symm)
+
+/-- An eigenvector of `(1 + A²)⁻¹` for a nonzero eigenvalue lies in every iterated domain
+`D(Aⁿ)`: it is a multiple of its image under `(1 + A²)⁻¹`, which raises the order of regularity
+by two. -/
+theorem eigenspace_invOneAddSq_le_domainPow {μ : ℂ} (hμ : μ ≠ 0) (n : ℕ) :
+    eigenspace (A.invOneAddSq : End ℂ X) μ ≤ A.domainPow n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    intro x hx
+    have hKx : A.invOneAddSq x = μ • x := mem_eigenspace_iff.mp hx
+    have hx' : x = μ⁻¹ • A.invOneAddSq x := by rw [hKx, inv_smul_smul₀ hμ]
+    rw [hx']
+    exact Submodule.smul_mem _ _
+      (domainPow_succ_le A _ (A.invOneAddSq_mem_domainPow_add_two (ih hx)))
 
 /-- `A` preserves each eigenspace of `(1 + A²)⁻¹`. -/
 theorem apply_mem_eigenspace_invOneAddSq {μ : ℂ} (x : A.domain)
@@ -102,15 +128,6 @@ theorem apply_mem_eigenspace_invOneAddSq {μ : ℂ} (x : A.domain)
 
 variable (hp : I ∈ A.continuousResolventSet) (hm : -I ∈ A.continuousResolventSet)
 include hp hm
-
-/-- `(1 + A²)⁻¹` maps the iterated domain `D(Aⁿ)` into `D(Aⁿ⁺²)`. -/
-theorem invOneAddSq_mem_domainPow_add_two {n : ℕ} {x : X} (hx : x ∈ A.domainPow n) :
-    A.invOneAddSq x ∈ A.domainPow (n + 2) :=
-  TauCeti.resolvent_mem_domainPow_succ hm (TauCeti.resolvent_mem_domainPow_succ hp hx)
-
-/-- `(1 + A²)⁻¹` maps every vector into the iterated domain `D(A²)`. -/
-theorem invOneAddSq_mem_domainPow_two (y : X) : A.invOneAddSq y ∈ A.domainPow 2 :=
-  invOneAddSq_mem_domainPow_add_two hp hm (n := 0) (by simp)
 
 /-- `(1 + A²)⁻¹` is a right inverse of `1 + A²`: `(1 + A²)⁻¹ y + A (A ((1 + A²)⁻¹ y)) = y`. -/
 theorem invOneAddSq_add_apply_apply (y : X) (h₁ : A.invOneAddSq y ∈ A.domain)
@@ -140,7 +157,7 @@ theorem invOneAddSq_apply_add_apply (x : A.domain) (hx : A x ∈ A.domain) :
 /-- `(1 + A²)⁻¹` is injective. -/
 theorem invOneAddSq_injective : Function.Injective A.invOneAddSq := by
   refine (injective_iff_map_eq_zero _).mpr fun y hy => ?_
-  have hd := invOneAddSq_mem_domainPow_two hp hm y
+  have hd := A.invOneAddSq_mem_domainPow_two y
   obtain ⟨h₁, h₂⟩ := mem_domainPow_succ.mp hd
   rw [mem_domainPow_succ] at h₂
   have h0 : (⟨A.invOneAddSq y, h₁⟩ : A.domain) = 0 := Subtype.ext hy
@@ -151,21 +168,6 @@ theorem invOneAddSq_injective : Function.Injective A.invOneAddSq := by
 theorem eigenspace_invOneAddSq_zero_eq_bot : eigenspace (A.invOneAddSq : End ℂ X) 0 = ⊥ := by
   rw [eigenspace_zero, LinearMap.ker_eq_bot, ContinuousLinearMap.coe_coe]
   exact invOneAddSq_injective hp hm
-
-/-- An eigenvector of `(1 + A²)⁻¹` for a nonzero eigenvalue lies in every iterated domain
-`D(Aⁿ)`: it is a multiple of its image under `(1 + A²)⁻¹`, which raises the order of regularity
-by two. -/
-theorem eigenspace_invOneAddSq_le_domainPow {μ : ℂ} (hμ : μ ≠ 0) (n : ℕ) :
-    eigenspace (A.invOneAddSq : End ℂ X) μ ≤ A.domainPow n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    intro x hx
-    have hKx : A.invOneAddSq x = μ • x := mem_eigenspace_iff.mp hx
-    have hx' : x = μ⁻¹ • A.invOneAddSq x := by rw [hKx, inv_smul_smul₀ hμ]
-    rw [hx']
-    exact Submodule.smul_mem _ _
-      (domainPow_succ_le A _ (invOneAddSq_mem_domainPow_add_two hp hm (ih hx)))
 
 /-- `(1 + A²)⁻¹` acts on an eigenvector of `A` for the eigenvalue `c` as multiplication by
 `(1 + c²)⁻¹`. For `c = ±i` both sides vanish: `±i` lies in the resolvent set, so `A` has no

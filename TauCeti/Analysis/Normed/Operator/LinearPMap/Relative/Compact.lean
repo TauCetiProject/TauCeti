@@ -393,14 +393,19 @@ theorem isRelativelyCompact_iff_exists_isCompactOperator (hz : z ∈ A.continuou
     rw [hK']
     exact hK
 
-/-- At a point `z` of the resolvent set of `A`, an `A`-compact map `V` composed with the
-resolvent `(z I - A)⁻¹` is a compact operator `K : E →SL[σ] G`. -/
+/-- For any scalar `z`, an `A`-compact map `V` composed with the resolvent `R(z, A)` is a compact
+operator `K : E →SL[σ] G` (equal to `0` when `z` lies outside the resolvent set). -/
 theorem IsRelativelyCompact.exists_isCompactOperator_compResolvent
-    (hV : V.IsRelativelyCompact A) (hz : z ∈ A.continuousResolventSet) :
+    (hV : V.IsRelativelyCompact A) (z : 𝕜) :
     ∃ K : E →SL[σ] G, IsCompactOperator K ∧
       ∀ y, V ⟨A.resolvent z y, hV.domain_le (A.resolvent_mem_domain z y)⟩ = K y := by
-  obtain ⟨_, hK⟩ := (isRelativelyCompact_iff_exists_isCompactOperator hz).1 hV
-  exact hK
+  by_cases hz : z ∈ A.continuousResolventSet
+  · obtain ⟨_, hK⟩ := (isRelativelyCompact_iff_exists_isCompactOperator hz).1 hV
+    exact hK
+  · refine ⟨0, isCompactOperator_zero, fun y ↦ ?_⟩
+    have h0 : (⟨A.resolvent z y, hV.domain_le (A.resolvent_mem_domain z y)⟩ : V.domain) = 0 :=
+      Subtype.ext (by simp [hz])
+    rw [h0, V.map_zero, _root_.zero_apply]
 
 end Bundled
 

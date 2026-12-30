@@ -164,7 +164,7 @@ theorem IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactReso
       (h.isCompactOperator_invOneAddSq hp) hK)
   rcases eq_or_ne μ 0 with rfl | hμ
   · exact h0.le.trans bot_le
-  · simpa using eigenspace_invOneAddSq_le_domainPow hp hm hμ 1
+  · simpa using eigenspace_invOneAddSq_le_domainPow hμ 1
 
 /-- A complex Hilbert space carrying a self-adjoint operator with compact resolvent is
 automatically separable: the eigenbasis index type is a countable union of finite sublevel sets

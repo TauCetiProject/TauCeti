@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 For a partial linear map `A` over a nontrivially normed field, the bounded Yosida approximation
 at `z` is `z² R(z) - z I`. At a resolvent point it factors through `A` and the normalized
-resolvent, and approximations at two resolvent points commute. A contractive normalized
+resolvent, while approximations at any two scalars commute unconditionally. A contractive normalized
 resolvent gives the estimate `‖A_z‖ ≤ 2 * ‖z‖`.
 
 For a densely defined operator, norm decay of the resolvents and a uniform bound on the
@@ -41,8 +41,9 @@ variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] 
 /-- The **Yosida approximation** of an unbounded operator `A` at `lambda`:
 `A_lambda = lambda ^ 2 R(lambda, A) - lambda I`.
 
-The definition is meaningful when `lambda` belongs to the resolvent set of `A`; its algebraic API
-carries that membership explicitly, while the norm estimates carry the resolvent bound they use. -/
+The factorization formulas through `A` carry `lambda ∈ A.continuousResolventSet` explicitly, while
+off the resolvent set the resolvent vanishes and `A_lambda = -lambda • 1`, so commutation holds
+unconditionally for all scalars; the norm estimates carry the resolvent bound they use. -/
 def yosidaApproximation (A : X →ₗ.[𝕜] X) (lambda : 𝕜) : X →L[𝕜] X :=
   lambda ^ 2 • LinearPMap.resolvent A lambda - lambda • 1
 

@@ -175,7 +175,7 @@ private theorem dense_domainPow_of (hb : S.HasGrowthBound omega M) (n : ℕ) :
   have heq : S.resolventFun hb lambda = LinearPMap.resolvent S.generator lambda := by
     rw [S.generator_resolvent_eq hb hlt, S.resolventFun_of_lt hb hlt]
   rw [heq]
-  exact resolvent_pow_mem_domainPow (S.mem_continuousResolventSet_generator hb hlt) n x
+  exact resolvent_pow_mem_domainPow S.generator lambda n x
 
 /-- **The iterated generator domains are dense.** For every `n`, the domain `D(Aⁿ)` of the
 `n`-th iterate of the infinitesimal generator of a C₀-semigroup is dense in the whole space.
