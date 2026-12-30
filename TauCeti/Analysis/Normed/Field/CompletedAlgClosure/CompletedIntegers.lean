@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Field.CompletedAlgClosure.Galois
+public import TauCeti.RingTheory.Huber.PowerBounded
 public import TauCeti.Topology.Algebra.ValuativeRel.NormedIntegers
 import TauCeti.Analysis.Normed.Field.IsAlgClosed
+import TauCeti.RingTheory.Huber.Normed
 
 /-!
 # The integers of the completed algebraic closure as an algebra over a valuation ring
@@ -127,7 +129,7 @@ theorem range_val_toSubring :
     (val K).range.toSubring = Huber.powerBoundedSubring (CompletedAlgClosure K) :=
   -- `val K` is by definition the inclusion of the subalgebra `normedIntegers K C`.
   (congrArg Subalgebra.toSubring (normedIntegers K (CompletedAlgClosure K)).range_val).trans
-    normedIntegers_toSubring_eq_powerBoundedSubring
+    (normedIntegers_toSubring.trans Huber.powerBoundedSubring_eq_integer.symm)
 
 /-- Elements of `𝒪_C` have norm at most `1` in `C`. -/
 @[simp]

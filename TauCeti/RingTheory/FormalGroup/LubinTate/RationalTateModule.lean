@@ -80,30 +80,30 @@ theorem exists_smul_universalCover_eq
   have hprim (n : ℕ) :
       π ^ n • (t : ℕ → (hg.formalGroup hπ).TopNilpotentPoint S) (n + 1) ≠ 0 := by
     rwa [Nat.add_comm, FormalModule.pow_smul_universalCover_coe_add]
-  -- Hence `y (n + 1) = a n • t (n + 1)`, and `a n` is determined modulo `π ^ (n + 1)`.
+  -- Hence scalars agree on `t (n + 1)` exactly when they agree modulo `π ^ (n + 1)`.
+  have hann (n : ℕ) {b c : O} : b - c ∈ maximalIdeal O ^ (n + 1) ↔
+      b • (t : ℕ → (hg.formalGroup hπ).TopNilpotentPoint S) (n + 1) =
+        c • (t : ℕ → (hg.formalGroup hπ).TopNilpotentPoint S) (n + 1) := by
+    rw [← hπ.span_pow_eq_maximalIdeal_pow,
+      ← Ideal.torsionOf_eq_span_pow_of_prime hπ.prime (hzero ht (n + 1)) (hprim n),
+      Ideal.mem_torsionOf_iff, sub_smul, sub_eq_zero]
+  -- Write `y (n + 1) = a n • t (n + 1)`. Then also `y (n + 1) = a (n + 1) • t (n + 1)`.
   choose a ha using fun n ↦
     hg.exists_smul_topNilpotentPoint_eq hπ (hzero ht (n + 1)) (hprim n) (hzero hy (n + 1))
-  have hcauchy (n : ℕ) : a (n + 1) - a n ∈ maximalIdeal O ^ n • (⊤ : Submodule O O) := by
-    rw [smul_eq_mul, Ideal.mul_top, ← hπ.span_pow_eq_maximalIdeal_pow]
-    refine Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow π n.le_succ) <|
-      (Ideal.torsionOf_eq_span_pow_of_prime hπ.prime (hzero ht (n + 1)) (hprim n)).le ?_
-    rw [Ideal.mem_torsionOf_iff, sub_smul, sub_eq_zero, ha,
-      ← FormalModule.smul_universalCover_coe_succ t (n + 1), smul_comm, ha,
+  have hdesc (n : ℕ) : a (n + 1) • (t : ℕ → (hg.formalGroup hπ).TopNilpotentPoint S) (n + 1) =
+      (y : ℕ → (hg.formalGroup hπ).TopNilpotentPoint S) (n + 1) := by
+    rw [← FormalModule.smul_universalCover_coe_succ t (n + 1), smul_comm, ha,
       FormalModule.smul_universalCover_coe_succ]
+  have hcauchy (n : ℕ) : a (n + 1) - a n ∈ maximalIdeal O ^ n • (⊤ : Submodule O O) := by
+    rw [smul_eq_mul, Ideal.mul_top]
+    exact Ideal.pow_le_pow_right n.le_succ <| (hann n).2 <| (hdesc n).trans (ha n).symm
   obtain ⟨b, hb⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem hcauchy
   refine ⟨b, FormalModule.universalCover_ext 1 fun n hn ↦ congrArg TopNilpotentPoint.val ?_⟩
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  -- Compare at the index `n + 2`, where `b` agrees with `a (n + 1)` modulo `π ^ (n + 1)`.
-  have h : (a (n + 1) - b) •
-      (t : ℕ → (hg.formalGroup hπ).TopNilpotentPoint S) (n + 1) = 0 := by
-    have hmem := hb (n + 1)
-    rw [smul_eq_mul, Ideal.mul_top, ← hπ.span_pow_eq_maximalIdeal_pow,
-      Ideal.mem_span_singleton'] at hmem
-    obtain ⟨c, hc⟩ := hmem
-    rw [← hc, mul_smul, hzero ht, smul_zero]
-  rw [Submodule.coe_smul, Pi.smul_apply, ← sub_eq_zero.1 ((sub_smul _ _ _).symm.trans h),
-    ← FormalModule.smul_universalCover_coe_succ t (n + 1), smul_comm, ha,
-    FormalModule.smul_universalCover_coe_succ]
+  -- The limit `b` agrees with `a (n + 1)` modulo `π ^ (n + 1)`.
+  have hmem := hb (n + 1)
+  rw [smul_eq_mul, Ideal.mul_top] at hmem
+  rw [Submodule.coe_smul, Pi.smul_apply, ← (hann n).1 hmem, hdesc]
 
 variable (K : Type*) [Field K] [Algebra O K] [IsLocalization.Away π K] [FaithfulSMul O S]
 

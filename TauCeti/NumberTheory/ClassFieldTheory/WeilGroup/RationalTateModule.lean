@@ -91,7 +91,7 @@ tilt this composes `w` with a power of Frobenius; see
 def universalCoverWeilRepresentation :
     Representation K (WeilGroup K) (CompletedUniversalCover hπ hg) :=
   Representation.charTwist
-    (GaloisRep.weilUnramifiedHom K (Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h))⁻¹)
+    (GaloisRep.weilUnramifiedHom K (Units.mk0 (π : K) hπ.coe_ne_zero)⁻¹)
     ((universalCoverGaloisRepresentation hπ hg).comp (weilToAbsolute K))
 
 /-- The defining formula of the Weil action. -/
@@ -99,7 +99,7 @@ theorem universalCoverWeilRepresentation_apply {ϖ : Kˣ} (hϖ : (ϖ : K) = π) 
     (x : CompletedUniversalCover hπ hg) :
     universalCoverWeilRepresentation hπ hg w x = ((ϖ ^ (-(weilDegree K w).toAdd) : Kˣ) : K) •
       universalCoverGaloisRepresentation hπ hg (weilToAbsolute K w) x := by
-  obtain rfl : ϖ = Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h) := Units.ext hϖ
+  obtain rfl : ϖ = Units.mk0 (π : K) hπ.coe_ne_zero := Units.ext hϖ
   rw [universalCoverWeilRepresentation, Representation.charTwist_apply_apply,
     GaloisRep.weilUnramifiedHom_apply, inv_zpow', MonoidHom.comp_apply]
 
@@ -109,8 +109,7 @@ theorem universalCoverWeilRepresentation_mem_completedRationalTateModule (w : We
     {s : CompletedUniversalCover hπ hg}
     (hs : s ∈ completedRationalTateModule hπ hg) :
     universalCoverWeilRepresentation hπ hg w s ∈ completedRationalTateModule hπ hg := by
-  rw [universalCoverWeilRepresentation_apply hπ hg
-    (Units.val_mk0 fun h ↦ hπ.ne_zero (Subtype.ext h))]
+  rw [universalCoverWeilRepresentation_apply hπ hg (Units.val_mk0 hπ.coe_ne_zero)]
   exact Submodule.smul_mem _ _
     (universalCoverGaloisRepresentation_mem_completedRationalTateModule _ hs)
 
@@ -156,8 +155,7 @@ theorem coe_universalCoverHomeomorphTopNilpotentPerfection_universalCoverWeilRep
           y : Perfection T p)) (π • ·) (· ^ p ^ r) :=
       hg.coe_universalCoverHomeomorphTopNilpotentPerfection_smul hπ hq φ hT hker hφ hφs
     simpa only [smul_iterate, pow_iterate] using h.iterate_right n y
-  obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : Kˣ, (ϖ : K) = π :=
-    ⟨Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h), rfl⟩
+  obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : Kˣ, (ϖ : K) = π := ⟨Units.mk0 (π : K) hπ.coe_ne_zero, rfl⟩
   have hunits : ϖ ^ b * ϖ ^ (-((b : ℤ) - a)) = ϖ ^ a := by
     rw [← zpow_natCast, ← zpow_add, neg_sub, add_sub_cancel, zpow_natCast]
   have hscalar : (π : K) ^ b * ((ϖ ^ (-((b : ℤ) - a)) : Kˣ) : K) = (π : K) ^ a := by
@@ -188,8 +186,7 @@ theorem universalCoverWeilRepresentation_eq_lubinTateReciprocity_smul (w : WeilG
     (hs : s ∈ completedRationalTateModule hπ hg) :
     universalCoverWeilRepresentation hπ hg w s =
       (lubinTateReciprocity hπ (w : TopologicalAbelianization (WeilGroup K)) : K) • s := by
-  obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : Kˣ, (ϖ : K) = π :=
-    ⟨Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h), rfl⟩
+  obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : Kˣ, (ϖ : K) = π := ⟨Units.mk0 (π : K) hπ.coe_ne_zero, rfl⟩
   rw [universalCoverWeilRepresentation_apply hπ hg hϖ, lubinTateReciprocity_apply hπ _ hϖ,
     weilDegreeAbelianization_mk, weilToAbsoluteAbelianization_mk,
     universalCoverGaloisRepresentation_eq_lubinTateCharacter_smul hπ _ hs, Units.val_mul, mul_smul]
