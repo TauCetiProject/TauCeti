@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import Mathlib.Algebra.Polynomial.Div
+public import Mathlib.RingTheory.Polynomial.Pochhammer
 
 import Mathlib.Algebra.Polynomial.Monic
 
@@ -17,7 +18,8 @@ A ring homomorphism into a nontrivial semiring sends a monic polynomial of degre
 monic polynomial of degree `n`. Over a nontrivial ring, `X ^ n - a` is monic of degree `n` for
 every `n ≠ 0`. Two monic polynomials of degree `n` differ by a polynomial of degree less than
 `n`, and so does the remainder of any polynomial on division by a monic polynomial of degree `n`.
-Multiplying a monic polynomial by `(X - r) ^ n` raises its degree by `n`.
+Multiplying a monic polynomial by `(X - r) ^ n` raises its degree by `n`. The rising factorial of
+length `n` of a monic polynomial of degree `m ≠ 0` is monic of degree `m n`.
 -/
 
 public section
@@ -54,5 +56,15 @@ theorem Monic.natDegree_X_sub_C_pow_mul {R : Type*} [Ring R] [Nontrivial R] {g :
     (hg : g.Monic) (r : R) (n : ℕ) : ((X - C r) ^ n * g).natDegree = g.natDegree + n := by
   rw [((monic_X_sub_C r).pow n).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
     natDegree_X_sub_C, mul_one, add_comm]
+
+/-- If `p` is monic of degree `m ≠ 0`, then its rising factorial `p (p + 1) ⋯ (p + n - 1)` is monic
+of degree `m n`. -/
+theorem IsMonicOfDegree.ascPochhammer_eval {p : R[X]} {m : ℕ} (hp : p.IsMonicOfDegree m)
+    (hm : m ≠ 0) (n : ℕ) : ((ascPochhammer R[X] n).eval p).IsMonicOfDegree (m * n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [ascPochhammer_succ_eval, mul_add_one]
+    exact ih.mul (hp.add_right (by simpa using Nat.pos_of_ne_zero hm))
 
 end Polynomial

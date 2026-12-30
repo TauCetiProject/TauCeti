@@ -8,7 +8,9 @@ module
 public import TauCeti.QuantumGroups.OqSL2.CompactType
 public import TauCeti.QuantumGroups.OqSL2.UniversalSeminorm
 public import TauCeti.Algebra.HopfAlgebra.Integral.Universal.Completion
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Star.Subalgebra
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Map
+import TauCeti.Topology.Algebra.StarSubalgebra
 
 /-!
 # The compact matrix quantum group SU_q(2)
@@ -121,13 +123,7 @@ theorem isUnit_fundamentalMatrix_map_star : IsUnit ((fundamentalMatrix q).map st
   have h := b.isUnit_map_star_coefficientMatrix
     (OqSL2.coefficientMatrix_fundamentalComodule_mem_unitary q)
   rw [OqSL2.coefficientMatrix_fundamentalComodule q] at h
-  have himage := h.map ((ι).toAlgHom.toRingHom.mapMatrix (m := Fin 2))
-  rw [RingHom.mapMatrix_apply] at himage
-  convert himage using 1
-  have ht := Matrix.conjTranspose_map (A := (OqSL2.fundamentalMatrix q).transpose) ι (map_star ι)
-  rw [Matrix.transpose_conjTranspose, Matrix.transpose_map, Matrix.transpose_conjTranspose] at ht
-  rw [fundamentalMatrix]
-  exact ht.symm
+  exact (OqSL2.fundamentalMatrix q).isUnit_map_star_map (ι).toRingHom (map_star ι) h
 
 /-- The fundamental coefficients generate SU_q(2) as a C*-algebra. -/
 theorem topologicalClosure_adjoin_fundamentalMatrix :
@@ -137,11 +133,8 @@ theorem topologicalClosure_adjoin_fundamentalMatrix :
   have hgen : ι '' Set.range (OqSL2.generator q) ⊆ s := by
     rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
     exact ⟨(g.row, g.col), by simp [fundamentalMatrix_apply]⟩
-  have hle : (ι).toAlgHom.range ≤ (StarAlgebra.adjoin ℂ s).toSubalgebra := by
-    rw [← Algebra.adjoin_image_eq_range (ι).toAlgHom (OqSL2.adjoin_range_generator q)]
-    exact Algebra.adjoin_le fun _ hx ↦ StarAlgebra.subset_adjoin ℂ s (hgen hx)
-  apply StarSubalgebra.dense_iff_topologicalClosure_eq_top.mp
-  exact (denseRange_of (OqSL2.bddAbove_representationSeminorms q)).mono fun _ hx ↦ hle hx
+  exact (ι).topologicalClosure_adjoin_eq_top (UniversalCompletion.denseRange_of _)
+    (StarAlgebra.adjoin_eq_top_of_algebra_adjoin_eq_top (OqSL2.adjoin_range_generator q)) hgen
 
 /-- Star homomorphisms from SU_q(2) are determined by their values on the two generators. -/
 @[ext high]

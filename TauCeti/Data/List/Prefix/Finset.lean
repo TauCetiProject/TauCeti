@@ -7,13 +7,16 @@ module
 
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Order.Interval.Finset.Nat
+public import TauCeti.Data.List.CommonPrefix
 
 /-!
 # The finite set of nonempty prefixes of a list
 
 The nonempty prefixes of a list `l` are the lists `l.take k` for `1 ≤ k ≤ |l|`, so they form the
 finite set `(Finset.Icc 1 l.length).image l.take` (`List.mem_image_take_Icc_one_length`), and
-there are exactly `|l|` of them (`List.card_image_take_Icc_one_length`).
+there are exactly `|l|` of them (`List.card_image_take_Icc_one_length`). Two lists have as many
+nonempty prefixes in common as the length of their longest common prefix
+(`List.card_image_take_inter_image_take`).
 -/
 
 public section
@@ -44,5 +47,22 @@ theorem card_image_take_Icc_one_length (l : List α) :
   have := congrArg length hab
   simp only [length_take] at this
   omega
+
+/-- Two lists `l₁` and `l₂` have exactly `commonPrefixLength l₁ l₂` nonempty prefixes in common. -/
+theorem card_image_take_inter_image_take (l₁ l₂ : List α) :
+    ((Finset.Icc 1 l₁.length).image l₁.take ∩ (Finset.Icc 1 l₂.length).image l₂.take).card =
+      l₁.commonPrefixLength l₂ := by
+  have hlen : (l₁.take (l₁.commonPrefixLength l₂)).length = l₁.commonPrefixLength l₂ := by
+    simp [commonPrefixLength_le_length_left]
+  rw [← hlen, ← card_image_take_Icc_one_length (l₁.take _)]
+  congr 1
+  ext y
+  simp only [Finset.mem_inter, mem_image_take_Icc_one_length]
+  refine ⟨fun ⟨⟨h₁, hy⟩, h₂, _⟩ ↦ ⟨?_, hy⟩, fun ⟨h, hy⟩ ↦
+    ⟨⟨h.trans (take_prefix _ _), hy⟩, ?_, hy⟩⟩
+  · refine prefix_take_iff.2 ⟨h₁, le_commonPrefixLength_iff.2 ⟨h₁.length_le, h₂.length_le, ?_⟩⟩
+    rw [← prefix_iff_eq_take.1 h₁, ← prefix_iff_eq_take.1 h₂]
+  · rw [take_commonPrefixLength_eq] at h
+    exact h.trans (take_prefix _ _)
 
 end List

@@ -97,8 +97,8 @@ and `HH^{4, -2}(Z, Z) ≠ 0`. In particular this holds for every affine `Dₙ` g
 This is consistent with `TauCeti.zigzagBacktrackOperation_coboundary`, by which the sum of the loop
 operations of a backtrack walk `B d e` and of its rotation `B' d e` is a coboundary: `Λ` takes
 opposite values on them. In particular the four rotations of one such walk with equal coefficients,
-as in Liu--Wang's affine `D₄` example, have a coboundary as their sum, while a single rotation does
-not.
+for instance those of the walk of Liu--Wang's affine `D₄` example, have a coboundary as their sum,
+while a single rotation does not.
 
 Kadeishvili's criterion
 `TauCeti.AInfinityAlgebra.isIntrinsicallyFormal_of_forall_hochschildVanishesAt` therefore does not

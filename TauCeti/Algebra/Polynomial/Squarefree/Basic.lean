@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Squarefree.Basic
+public import Mathlib.FieldTheory.Separable
 
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.FieldTheory.Separable
 import Mathlib.FieldTheory.KummerPolynomial
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Squarefree
 
 /-! # Simple roots of squarefree polynomials
@@ -24,6 +25,11 @@ the nondegeneracy hypothesis of Stepanov's bound for `y ^ d = f(x)`.
 
 The file also records that `-(X ^ 2 + 1)` is squarefree over a field of characteristic other than
 two, the polynomial of the conic `x ^ 2 + y ^ 2 + 1 = 0` in the form `y ^ 2 = f(x)`.
+
+If the characteristic is zero or exceeds the degree of a polynomial, it is separable
+whenever it is irreducible or squarefree. The irreducible case is adapted from B. Braams,
+`lean-POLY` (<https://github.com/bjbraams/lean-POLY>), `POLY/Squarefree/Decomposition.lean`,
+`POLY.Polynomial.separable_of_irreducible_of_dvd`.
 -/
 
 public section
@@ -55,6 +61,31 @@ theorem ne_C_mul_pow {R : Type*} [CommSemiring R] [NoZeroDivisors R] {f : R[X]}
   omega
 
 end Squarefree
+
+section
+
+variable {F : Type*} [Field F] {p : F[X]}
+
+/-- An irreducible polynomial is separable in characteristic zero or above its degree. -/
+theorem Irreducible.separable_of_natDegree_lt_ringChar (hp : Irreducible p)
+    (hchar : ringChar F = 0 ∨ p.natDegree < ringChar F) : p.Separable :=
+  hp.separable_of_natCast_natDegree_ne_zero <| TauCeti.natCast_ne_zero_of_le_of_ringChar hchar
+    hp.natDegree_pos.ne' le_rfl
+
+/-- A squarefree polynomial is separable in characteristic zero or above its degree. -/
+theorem Squarefree.separable_of_natDegree_lt_ringChar (hp : Squarefree p)
+    (hchar : ringChar F = 0 ∨ p.natDegree < ringChar F) : p.Separable := by
+  induction p using WfDvdMonoid.induction_on_irreducible with
+  | zero => exact (hp.ne_zero rfl).elim
+  | unit u hu => exact separable_one.of_dvd hu.dvd
+  | mul r q _ hq ih =>
+    have bound {s : F[X]} (hs : s ∣ q * r) :=
+      hchar.imp_right (lt_of_le_of_lt (natDegree_le_of_dvd hs hp.ne_zero))
+    obtain ⟨hqr, _, hr⟩ := squarefree_mul_iff.mp hp
+    exact (hq.separable_of_natDegree_lt_ringChar (bound (dvd_mul_right q r))).mul
+      (ih hr (bound (dvd_mul_left r q))) hqr.isCoprime
+
+end
 
 namespace TauCeti.Polynomial
 

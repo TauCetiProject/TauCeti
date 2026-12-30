@@ -380,9 +380,7 @@ theorem sectionPatchedQuantization_sub_mem_sectionClassicalPseudodifferentialOpe
   have hg : LocallyFinite fun i ↦ tsupport (g i) := hS.subset hgS
   have hQ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
       LocallyFinite fun i ↦ {x | (g i • (P ∘ₗ (g i • LinearMap.id))) s x ≠ 0} :=
-    hg.subset fun i x hx ↦
-      (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans
-        inter_subset_left (ContMDiffSection.mem_tsupport_of_ne_zero _ hx)
+    ContMDiffSection.locallyFinite_smul_apply_ne_zero hg _ s
   -- Each chart quantization is `ρᵢ P ρᵢ`.
   have key : sectionPatchedQuantization he t t' hE hF φ ψ a hS =
       ContMDiffSection.locallyFiniteSum (fun i ↦ g i • (P ∘ₗ (g i • LinearMap.id))) hQ := by

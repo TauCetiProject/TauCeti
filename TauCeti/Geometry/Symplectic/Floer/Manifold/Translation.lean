@@ -31,6 +31,8 @@ measure, they preserve the integrated quantities.
   `SmoothTwoForm.setIntegral_floerEnergyDensity_cylindrical_comp_add_right`: for the cylindrical
   perturbation `H_t dt`, translations along `s` preserve the integrability of the energy density
   and its integral, over corresponding sets.
+* `SmoothTwoForm.setIntegral_floerEnergyDensity_cylindrical_comp_add_right_Ioo`: the energy of the
+  translate by `σ` over the window `|s| < R` is that of the map over `|s - σ| < R`.
 * `SmoothTwoForm.floerEnergyDensity_add_one_of_isOpen`: for a Hamiltonian of period one in time,
   the energy density has period one in `t` on every open band `S × ℝ` on which the map has period
   one in `t`, such as a half-cylinder `(a, ∞) × ℝ`.
@@ -105,6 +107,21 @@ theorem setIntegral_floerEnergyDensity_cylindrical_comp_add_right (ω : SmoothTw
     (measurePreserving_add_right volume σ).prod (measurePreserving_add_right volume 0)
   rw [funext (ω.floerEnergyDensity_cylindrical_comp_add_right H u σ)]
   exact hv.setIntegral_preimage_emb (measurableEmbedding_addRight _) _ _
+
+/-- **The energy over a window of a cylinder.** For the cylindrical perturbation `H_t dt`, the
+integral of the energy density of the translate `w ↦ u (w + (σ, 0))` over the window
+`(-R, R) × S` is that of `u` over the window `(σ - R, σ + R) × S`. -/
+theorem setIntegral_floerEnergyDensity_cylindrical_comp_add_right_Ioo (ω : SmoothTwoForm I M)
+    (H : ℝ → M → ℝ) (u : ℝ × ℝ → M) (σ R : ℝ) (S : Set ℝ) :
+    ∫ z in Ioo (-R) R ×ˢ S,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (σ, 0))) z =
+      ∫ z in Ioo (σ - R) (σ + R) ×ˢ S, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z := by
+  have h : (· + ((σ, 0) : ℝ × ℝ)) ⁻¹' (Ioo (σ - R) (σ + R) ×ˢ S) = Ioo (-R) R ×ˢ S := by
+    ext z
+    simp only [mem_preimage, mem_prod, Prod.fst_add, Prod.snd_add, add_zero, mem_Ioo]
+    exact and_congr_left' ⟨fun h ↦ ⟨by linarith [h.1], by linarith [h.2]⟩,
+      fun h ↦ ⟨by linarith [h.1], by linarith [h.2]⟩⟩
+  rw [← h, setIntegral_floerEnergyDensity_cylindrical_comp_add_right]
 
 /-- For a Hamiltonian `H` of period one in time, the Floer energy density of `H_t dt` along a map
 `u` has period one in `t` on every open band `S × ℝ` on which `u` has period one in `t`, such as

@@ -53,9 +53,11 @@ public section
 open Matrix
 open scoped TensorProduct
 
+universe u v
+
 namespace TauCeti
 
-variable (k : Type) [CommRing k]
+variable (k : Type u) [CommRing k]
 
 section SymPower
 
@@ -102,7 +104,7 @@ end SymPower
 
 section PiTensorProduct
 
-variable {ι : Type*} [Finite ι] (d : ι → ℕ)
+variable {ι : Type v} [Finite ι] (d : ι → ℕ)
 
 /-- **`W_d = ⨂ᵢ Sym^{dᵢ}(k²)` is a self-dual representation of `SL₂(k)^ι`**, for `ι` finite and
 when every binomial coefficient `(d i).choose j` is a unit in `k`. Each factor of `SL₂(k)^ι` acts

@@ -29,8 +29,9 @@ by right translation by `a` is a map
 
 and `σ[h, a]_K` is the image of `σ[h, 1]` for the action of `G_E^ab` on `Sh_{K_a}(T, h)`.
 
-The conjugate is defined in terms of the representative `a`. This file does not prove that it
-depends only on the point `[h, a]_K` of `Sh_K(G, X)`.
+The conjugate is defined in terms of the special pair and the representative `a`. The file
+`TauCeti.Geometry.Shimura.Reciprocity.Functoriality` proves that it depends only on the point
+`[h, a]_K` of `Sh_K(G, X)`.
 
 ## Main definitions
 

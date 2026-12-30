@@ -39,6 +39,10 @@ finite limits and all colimits, so its full subcategory is abelian with exact in
 * `TauCeti.relativeDiscreteCentralCharacterModules_ofId_comp_iff`: for a constant family, given by
   a character `Z → k`, a module over `R ⊗[k] Λ` lies in the fiber exactly when the underlying
   `Λ`-module lies in the strict character fiber `TauCeti.discreteCentralCharacterModules`.
+* `TauCeti.relativeCentralCharacterModules_iff_of_dense_adjoin`: on relatively discrete modules, the
+  character equation can be checked on topological generators of `Z`.
+* `TauCeti.subsingleton_of_relativeCentralCharacterModules`: two characters whose values at some
+  element of `Z` differ by a unit have only the zero modules in common.
 
 ## References
 
@@ -136,6 +140,14 @@ theorem centralCharacterModules_iff_relativeCentralCharacterModules [Module.Free
   obtain rfl : (⟨ι t, hι t⟩ : Subalgebra.center R (R ⊗[k] Λ)) = c := Subtype.ext ht
   exact h t m
 
+/-- Two relative characters whose values at some central element differ by a unit of `R` have only
+the zero modules in common. -/
+theorem subsingleton_of_relativeCentralCharacterModules {χ χ' : Subalgebra.center k Λ →ₐ[k] R}
+    {M : ModuleCat.{w} (R ⊗[k] Λ)} (hM : relativeCentralCharacterModules χ M)
+    (hM' : relativeCentralCharacterModules χ' M) {z : Subalgebra.center k Λ}
+    (hz : IsUnit (χ z - χ' z)) : Subsingleton M :=
+  subsingleton_of_forall_eq 0 fun m ↦ by rw [← hz.smul_eq_zero, sub_smul, ← hM, ← hM', sub_self]
+
 /-- Relative strict characters pass to submodules. -/
 instance : (relativeCentralCharacterModules.{w} χ).IsClosedUnderSubobjects := by
   rw [relativeCentralCharacterModules_eq_inverseImage]; infer_instance
@@ -220,6 +232,35 @@ theorem relativeDiscreteCentralCharacterModules_iff (M : ModuleCat.{w} (R ⊗[k]
     relativeDiscreteCentralCharacterModules χ M ↔
       relativeDiscreteModules k Λ R M ∧ relativeCentralCharacterModules χ M :=
   Iff.rfl
+
+/-- **Relative characters of discrete modules can be checked on topological generators.** For a
+character `χ` continuous for the discrete topology on `R`, the center acts on a relatively discrete
+module through `χ` as soon as the elements of a set generating a dense subalgebra of the center
+do. -/
+theorem relativeCentralCharacterModules_iff_of_dense_adjoin [TopologicalSpace R]
+    [DiscreteTopology R] {χ : Subalgebra.center k Λ →ₐ[k] R} (hχ : Continuous χ)
+    {s : Set (Subalgebra.center k Λ)}
+    (hs : Dense (Algebra.adjoin k s : Set (Subalgebra.center k Λ)))
+    {M : ModuleCat.{w} (R ⊗[k] Λ)} (hM : relativeDiscreteModules k Λ R M) :
+    relativeCentralCharacterModules χ M ↔
+      ∀ z ∈ s, ∀ m : M, ((1 : R) ⊗ₜ[k] (z : Λ)) • m = χ z • m := by
+  refine ⟨fun h z _ ↦ h z, fun h z m ↦ ?_⟩
+  -- The actions of `Z` through `1 ⊗ z` and through `χ`, as homomorphisms to the endomorphisms.
+  let φ := (Algebra.lsmul k k M).comp
+    ((Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).comp (Subalgebra.center k Λ).val)
+  let ψ := (Algebra.lsmul k k M).comp ((IsScalarTower.toAlgHom k R (R ⊗[k] Λ)).comp χ)
+  have hψ (w : Subalgebra.center k Λ) (m : M) : ψ w m = χ w • m :=
+    algebraMap_smul (R ⊗[k] Λ) (χ w) m
+  have hφψ : Set.EqOn φ ψ (Algebra.adjoin k s) :=
+    AlgHom.eqOn_adjoin_iff.2 fun w hw ↦ LinearMap.ext fun m ↦ (h w hw m).trans (hψ w m).symm
+  -- Near `z` both sides are constant.
+  obtain ⟨w, ⟨hwz, hwχ⟩, hw⟩ := hs.inter_open_nonempty
+    ({w | ((1 : R) ⊗ₜ[k] (w : Λ)) • m = ((1 : R) ⊗ₜ[k] (z : Λ)) • m} ∩ χ ⁻¹' {χ z})
+    ((((relativeDiscreteModules_iff_isOpen M).1 hM m _).preimage continuous_subtypeVal).inter
+      ((isOpen_discrete _).preimage hχ)) ⟨z, rfl, rfl⟩
+  rw [← hwz, ← hwχ, ← hψ, ← hφψ hw]
+  -- `φ w` is multiplication by `1 ⊗ w`, by definition.
+  rfl
 
 /-- The fiber of a relative strict character is closed under subobjects. -/
 instance : (relativeDiscreteCentralCharacterModules.{w} χ).IsClosedUnderSubobjects :=

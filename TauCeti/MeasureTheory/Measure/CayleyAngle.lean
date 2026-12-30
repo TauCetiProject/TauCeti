@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Measure.PiWithDensity
@@ -32,8 +33,19 @@ namespace TauCeti
 
 /-- The Cayley angle is a measurable embedding of the line into itself. -/
 theorem measurableEmbedding_cayleyAngle : MeasurableEmbedding cayleyAngle :=
-  (continuous_iff_continuousAt.2 fun x ↦
-    (hasDerivAt_cayleyAngle x).continuousAt).measurableEmbedding cayleyAngle_injective
+  continuous_cayleyAngle.measurableEmbedding cayleyAngle_injective
+
+local instance cayleyAngleTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+
+/-- The Cayley angle, read modulo `2π`, is a measurable embedding of the line in the circle. -/
+theorem measurableEmbedding_coe_cayleyAngle :
+    MeasurableEmbedding fun x : ℝ ↦ (cayleyAngle x : AddCircle (2 * π)) := by
+  refine ((AddCircle.continuous_mk' _).comp continuous_cayleyAngle).measurableEmbedding
+    fun x y h ↦ ?_
+  have hmem (x : ℝ) : cayleyAngle x ∈ Ico 0 (0 + 2 * π) := by
+    rw [zero_add]
+    exact Ioo_subset_Ico_self (range_cayleyAngle ▸ mem_range_self x)
+  exact cayleyAngle_injective (AddCircle.injOn_coe_Ico _ 0 (hmem x) (hmem y) h)
 
 /-- **The Cayley angle pushes the density `2 / (1 + x ^ 2)` to Lebesgue measure**: the map
 `x ↦ π + 2 arctan x` carries `2 dx / (1 + x ^ 2)` on the line to Lebesgue measure on

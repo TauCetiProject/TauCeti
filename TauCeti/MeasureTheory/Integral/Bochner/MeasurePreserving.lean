@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.Probability.HasLaw
 
 /-!
 # Integrals of inner products moved by a measure-preserving map
@@ -57,10 +58,8 @@ measurable embedding, but `f` must be almost everywhere strongly measurable on `
 theorem MeasurePreserving.setIntegral_preimage [NormedAddCommGroup G] [NormedSpace ℝ G]
     {g : α → β} (hg : MeasurePreserving g μ ν) {t : Set β} (ht : MeasurableSet t) {f : β → G}
     (hf : AEStronglyMeasurable f (ν.restrict t)) :
-    ∫ x in g ⁻¹' t, f (g x) ∂μ = ∫ y in t, f y ∂ν := by
-  have hgt := hg.restrict_preimage ht
-  rw [← hgt.map_eq] at hf ⊢
-  exact (integral_map hgt.measurable.aemeasurable hf).symm
+    ∫ x in g ⁻¹' t, f (g x) ∂μ = ∫ y in t, f y ∂ν :=
+  (hg.restrict_preimage ht).hasLaw.integral_comp hf
 
 /-- Precomposing with `Function.invFun e` of a measure-preserving measurable equivalence `e`, that
 is with `e.symm`, preserves integrals. -/

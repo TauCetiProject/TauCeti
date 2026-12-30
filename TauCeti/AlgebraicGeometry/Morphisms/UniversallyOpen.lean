@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 
 /-!
@@ -18,6 +19,9 @@ particular to any pullback projection along a surjective universally open morphi
 change along an extension of ground fields. Without surjectivity, such a projection still pulls
 dense opens back to dense opens
 (`AlgebraicGeometry.Scheme.dense_preimage_of_isPullback_of_universallyOpen`).
+
+A universally open and universally closed morphism from a nonempty scheme to a connected one is
+surjective (`AlgebraicGeometry.Scheme.Hom.surjective_of_universallyOpen_of_universallyClosed`).
 -/
 
 public section
@@ -33,6 +37,13 @@ topological spaces. -/
 theorem isOpenQuotientMap {X Y : Scheme.{u}} (f : X ⟶ Y) [Surjective f] [UniversallyOpen f] :
     IsOpenQuotientMap f :=
   ⟨f.surjective, f.continuous, f.isOpenMap⟩
+
+/-- A universally open and universally closed morphism of schemes with nonempty source and
+preconnected target is surjective: its image is open, closed and nonempty. -/
+theorem surjective_of_universallyOpen_of_universallyClosed {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [UniversallyOpen f] [UniversallyClosed f] [Nonempty X] [PreconnectedSpace Y] : Surjective f :=
+  ⟨Set.range_eq_univ.mp <| IsClopen.eq_univ
+    ⟨f.isClosedMap.isClosed_range, f.isOpenMap.isOpen_range⟩ (Set.range_nonempty f)⟩
 
 end AlgebraicGeometry.Scheme.Hom
 

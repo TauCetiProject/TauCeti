@@ -18,7 +18,8 @@ Let `f` be a martingale indexed by `ℕ` with values in a real Banach space, on 
 levels are σ-finite, and let `a ≥ 0` be a height. The Gundy decomposition writes `f = g + b + h`
 as a sum of three martingales for the same filtration such that, at every time `n`,
 
-* the good part is bounded: `‖gₙ‖ ≤ 2a` almost everywhere, and `‖gₙ‖₁ ≤ 3‖fₙ‖₁`;
+* the good part is bounded: `‖gₙ‖ ≤ 2a` almost everywhere, and `‖gₙ‖₁ ≤ 3‖fₙ‖₁`; by
+  interpolation, `‖gₙ‖ₚᵖ ≤ (2a)ᵖ⁻¹ · 3‖fₙ‖₁` for every finite `p ≥ 1`;
 * the bad part vanishes off a small set: `a · μ {∃ j ≤ n, bⱼ ≠ 0} ≤ 3‖fₙ‖₁`;
 * the third part has small variation: `∑_{k < n} ‖hₖ₊₁ - hₖ‖₁ ≤ 4‖fₙ‖₁`.
 
@@ -28,9 +29,8 @@ three parts moves, so finitely many nonzero differences of `f` give finitely man
 differences of each part.
 
 This is the main tool for passing from strong or weak `Lᵖ` bounds of martingale transforms to
-weak-type `(1, 1)` bounds: the good part is bounded with controlled `L¹` norm, so it is controlled
-in every `Lᵖ`; the bad part is controlled by the measure of the set where it is nonzero, and the
-third part by its variation.
+weak-type `(1, 1)` bounds: the good part is controlled in every `Lᵖ`, the bad part by the measure of
+the set where it is nonzero, and the third part by its variation.
 
 ## Implementation notes
 
@@ -97,6 +97,8 @@ private theorem exists_gundy_decomposition_ae [SigmaFiniteFiltration μ ℱ]
       (∀ n, f (n + 1) =ᵐ[μ] f n →
         g (n + 1) =ᵐ[μ] g n ∧ b (n + 1) =ᵐ[μ] b n ∧ h (n + 1) =ᵐ[μ] h n) ∧
       ∀ n, (∀ᵐ ω ∂μ, ‖g n ω‖ ≤ 2 * a) ∧ eLpNorm (g n) 1 μ ≤ 3 * eLpNorm (f n) 1 μ ∧
+        (∀ p : ℝ, 1 ≤ p → eLpNorm (g n) (ENNReal.ofReal p) μ ^ p ≤
+          (2 * a : ℝ≥0∞) ^ (p - 1) * (3 * eLpNorm (f n) 1 μ)) ∧
         (a : ℝ≥0∞) * μ {ω | ∃ j ≤ n, b j ω ≠ 0} ≤ 3 * eLpNorm (f n) 1 μ ∧
         ∑ k ∈ range n, eLpNorm (h (k + 1) - h k) 1 μ ≤ 4 * eLpNorm (f n) 1 μ := by
   have hτ : Monotone Int.toNat := fun _ _ h ↦ Int.toNat_le_toNat h
@@ -118,9 +120,9 @@ private theorem exists_gundy_decomposition_ae [SigmaFiniteFiltration μ ℱ]
     TauCeti.ae_eq_of_tendsto_atBot (fun n hn ↦ (hstep₀ n hn).2.1) (hlim.mono fun _ h ↦ h.2.1),
     TauCeti.ae_eq_of_tendsto_atBot (L := 0) (fun n hn ↦ (hstep₀ n hn).2.2)
       (hlim.mono fun _ h ↦ h.2.2),
-    fun n hn ↦ ?_, fun n ↦ ⟨(hbd n).1, (hbd n).2.1,
-      (hbd n).2.2.1.trans' (by gcongr (a : ℝ≥0∞) * ?_; exact measure_exists_ne_zero_le b n),
-      (hbd n).2.2.2.trans' (sum_eLpNorm_sub_le_tsum h n)⟩⟩
+    fun n hn ↦ ?_, fun n ↦ ⟨(hbd n).1, (hbd n).2.1, (hbd n).2.2.1,
+      (hbd n).2.2.2.1.trans' (by gcongr (a : ℝ≥0∞) * ?_; exact measure_exists_ne_zero_le b n),
+      (hbd n).2.2.2.2.trans' (sum_eLpNorm_sub_le_tsum h n)⟩⟩
   have hn' : ((n : ℤ) + 1).toNat = n + 1 := by omega
   have hs := hstep n (by rwa [hn', Int.toNat_natCast])
   simpa only [Nat.cast_add, Nat.cast_one] using hs
@@ -132,6 +134,7 @@ three martingales for the same filtration. The initial value is split at the hei
 move almost everywhere is a step at which none of the three parts moves. At every time `n`:
 
 * `‖gₙ‖ ≤ 2a` almost everywhere and `‖gₙ‖₁ ≤ 3‖fₙ‖₁`;
+* `‖gₙ‖ₚᵖ ≤ (2a)ᵖ⁻¹ · 3‖fₙ‖₁` for every finite `p ≥ 1`;
 * `a · μ {ω | ∃ j ≤ n, bⱼ ω ≠ 0} ≤ 3‖fₙ‖₁`;
 * `∑_{k < n} ‖hₖ₊₁ - hₖ‖₁ ≤ 4‖fₙ‖₁`.
 
@@ -145,6 +148,8 @@ theorem exists_gundy_decomposition [SigmaFiniteFiltration μ ℱ] (hf : Martinga
       (∀ n, f (n + 1) =ᵐ[μ] f n →
         g (n + 1) =ᵐ[μ] g n ∧ b (n + 1) =ᵐ[μ] b n ∧ h (n + 1) =ᵐ[μ] h n) ∧
       ∀ n, (∀ᵐ ω ∂μ, ‖g n ω‖ ≤ 2 * a) ∧ eLpNorm (g n) 1 μ ≤ 3 * eLpNorm (f n) 1 μ ∧
+        (∀ p : ℝ, 1 ≤ p → eLpNorm (g n) (ENNReal.ofReal p) μ ^ p ≤
+          (2 * a : ℝ≥0∞) ^ (p - 1) * (3 * eLpNorm (f n) 1 μ)) ∧
         (a : ℝ≥0∞) * μ {ω | ∃ j ≤ n, b j ω ≠ 0} ≤ 3 * eLpNorm (f n) 1 μ ∧
         ∑ k ∈ range n, eLpNorm (h (k + 1) - h k) 1 μ ≤ 4 * eLpNorm (f n) 1 μ := by
   obtain ⟨g, b, h, hg, hb, hh, hsum, hg₀, hb₀, hh₀, hstep, hbd⟩ :=
@@ -177,7 +182,7 @@ theorem exists_gundy_decomposition [SigmaFiniteFiltration μ ℱ] (hf : Martinga
       ((integrable_zero _ _ μ).congr hcb₀.symm)),
     hh.add (martingale_const_fun ℱ μ (hh.stronglyAdapted 0).neg
       ((integrable_zero _ _ μ).congr hch₀.symm)), fun n ↦ ?_, by simp [hcg],
-    by simp [hcb], by simp [hch], fun n hn ↦ ?_, fun n ↦ ⟨?_, ?_, ?_, ?_⟩⟩
+    by simp [hcb], by simp [hch], fun n hn ↦ ?_, fun n ↦ ⟨?_, ?_, fun p hp ↦ ?_, ?_, ?_⟩⟩
   · have hre : g n + cg + (b n + cb) + (h n + ch) = g n + b n + h n + (cg + cb + ch) := by abel
     rw [hre, hc, add_zero, hsum]
   · obtain ⟨h₁, h₂, h₃⟩ := hstep n hn
@@ -186,11 +191,13 @@ theorem exists_gundy_decomposition [SigmaFiniteFiltration μ ℱ] (hf : Martinga
     rwa [h₂]
   · rw [eLpNorm_congr_ae (hgn n)]
     exact (hbd n).2.1
-  · refine le_trans ?_ (hbd n).2.2.1
+  · rw [eLpNorm_congr_ae (hgn n)]
+    exact (hbd n).2.2.1 p hp
+  · refine le_trans ?_ (hbd n).2.2.2.1
     gcongr (a : ℝ≥0∞) * ?_
     refine measure_mono_ae ?_
     filter_upwards [hcb₀] with ω hω ⟨j, hj, hne⟩
     exact ⟨j, hj, by simpa [hω] using hne⟩
-  · simpa only [add_sub_add_right_eq_sub] using (hbd n).2.2.2
+  · simpa only [add_sub_add_right_eq_sub] using (hbd n).2.2.2.2
 
 end MeasureTheory.Martingale

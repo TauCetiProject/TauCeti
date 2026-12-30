@@ -59,6 +59,8 @@ this is the presentation of `L⁺G` as a proalgebraic group.
 * `TauCeti.HopfAlgebra.positiveLoopHopfAlgebra`: the coordinate Hopf algebra of `L⁺G`, the
   directed colimit of the jet Hopf algebras.
 * `TauCeti.HopfAlgebra.positiveLoopPointsMulEquiv`: its points are the positive loops.
+* `TauCeti.HopfAlgebra.universalPositiveLoop`: the universal positive loop, with coefficients in
+  `positiveLoopHopfAlgebra k H`.
 * `TauCeti.HopfAlgebra.positiveLoopHopfAlgebraSelfAlgEquiv`: for the trivial group it is `k`.
 * `TauCeti.HopfAlgebra.positiveLoopEvalZero` and `TauCeti.HopfAlgebra.constantPositiveLoop`:
   evaluation `L⁺G(R) → G(R)` at `X = 0` and the constant loops, a section of it.
@@ -81,12 +83,16 @@ this is the presentation of `L⁺G` as a proalgebraic group.
   whose successive quotients lie in the subgroups `K_N(R)` has a unique limit.
 * `TauCeti.HopfAlgebra.positiveLoopJetLimitMulEquiv_naturality`: the isomorphism with the inverse
   limit is natural in `R`.
-* `TauCeti.HopfAlgebra.positiveLoopEvalZero_naturality`: evaluation at `X = 0` is natural in `R`.
+* `TauCeti.HopfAlgebra.positiveLoopEvalZero_naturality` and
+  `TauCeti.HopfAlgebra.constantPositiveLoop_naturality`: evaluation at `X = 0` and the constant
+  loops are natural in `R`.
 * `TauCeti.HopfAlgebra.ker_positiveLoopEvalZero`: the kernel of evaluation at `X = 0` is `K_1(R)`.
 * `TauCeti.HopfAlgebra.jetProjection_positiveLoopPointsMulEquiv` and
   `TauCeti.HopfAlgebra.positiveLoopPointsMulEquiv_naturality`: the points of
   `positiveLoopHopfAlgebra k H` are compatible with the projections to the jet groups and natural
   in `R`.
+* `TauCeti.HopfAlgebra.mapValue_universalPositiveLoop`: every positive loop is a specialization of
+  the universal one.
 
 ## References
 
@@ -496,6 +502,15 @@ theorem positiveLoopEvalZero_naturality {S : Type*} [CommRing S] [Algebra k S]
   WithConv.ofConv_injective <| AlgHom.ext fun h ↦ by
     simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
 
+/-- **Naturality of constant loops.** The coefficientwise image under `φ : R →ₐ[k] S` of the
+constant loop of a point is the constant loop of its image. -/
+theorem constantPositiveLoop_naturality {S : Type*} [CommRing S] [Algebra k S]
+    (φ : R →ₐ[k] S) (g : WithConv (H →ₐ[k] R)) :
+    constantPositiveLoop k H S (AlgHom.mapValue φ g) =
+      AlgHom.mapValue (PowerSeries.mapAlgHom φ) (constantPositiveLoop k H R g) :=
+  WithConv.ofConv_injective <| AlgHom.ext fun h ↦ by
+    simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
+
 end EvalZero
 
 section Colimit
@@ -560,6 +575,26 @@ theorem positiveLoopPointsMulEquiv_naturality {S : Type*} [CommRing S] [Algebra 
     positiveLoopJetLimitMulEquiv_apply, jetProjection_positiveLoopPointsMulEquiv,
     jetProjection_positiveLoopPointsMulEquiv, ← DirectLimit.pointsMulEquiv_apply,
     DirectLimit.pointsMulEquiv_mapValue, DirectLimit.pointsMulEquiv_apply]
+
+variable (k H) in
+/-- **The universal positive loop**, with coefficients in the coordinate ring of `L⁺G`: the loop
+attached to the identity of `positiveLoopHopfAlgebra k H`. -/
+noncomputable def universalPositiveLoop : WithConv (H →ₐ[k] (positiveLoopHopfAlgebra k H)⟦X⟧) :=
+  positiveLoopPointsMulEquiv k H _ (toConv (AlgHom.id k _))
+
+/-- The universal positive loop is attached to the identity of the coordinate ring of `L⁺G`. -/
+@[simp]
+theorem positiveLoopPointsMulEquiv_toConv_id :
+    positiveLoopPointsMulEquiv k H _ (toConv (AlgHom.id k _)) = universalPositiveLoop k H :=
+  (rfl)
+
+/-- **Universality.** The positive loop attached to a point `g` of `positiveLoopHopfAlgebra k H` is
+the specialization of the universal positive loop along `g`. -/
+theorem mapValue_universalPositiveLoop (g : WithConv (positiveLoopHopfAlgebra k H →ₐ[k] R)) :
+    AlgHom.mapValue (PowerSeries.mapAlgHom g.ofConv) (universalPositiveLoop k H) =
+      positiveLoopPointsMulEquiv k H R g := by
+  rw [universalPositiveLoop, ← positiveLoopPointsMulEquiv_naturality, AlgHom.mapValue_apply,
+    ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
 
 end Colimit
 

@@ -146,7 +146,7 @@ theorem toWildInertialParameter_mem (φ : AdmissibleParameter σ I) (i : P →* 
 /-- **Restriction to wild inertia on conjugacy classes**, from conjugacy classes of admissible
 parameters to conjugacy classes of admissible wild parameters. -/
 def wildClass (i : P →* W) :
-    MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) →
+    AdmissibleParameterClass σ I →
       MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker
         (admissibleWildParameters σ I i) :=
   MulActionHom.orbitRelQuotientMap (σ := id)

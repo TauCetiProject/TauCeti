@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.DividedDifference
 public import TauCeti.LinearAlgebra.Finsupp.LMapDomain
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.NonZeroDivisors
 import TauCeti.Algebra.MvPolynomial.Rename
+public import TauCeti.RingTheory.MvPolynomial.Prime
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Ring

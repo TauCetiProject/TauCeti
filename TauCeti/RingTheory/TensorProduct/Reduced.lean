@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.PolynomialAlgebra
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.FiniteType.Tensor.Product
 import TauCeti.RingTheory.Localization.TensorProduct
 import TauCeti.RingTheory.Polynomial.Nilpotent
@@ -39,6 +40,10 @@ closure of `k` embeds in `L` and the tensor product over a field preserves injec
 over any commutative ring `R`, geometric reducedness is preserved by arbitrary base change
 (`S ⊗[R] A` and `A ⊗[R] S`) and by localization, and in particular passes to any total quotient ring
 or `FractionRing` of `A ⊗[R] K`.
+
+An algebra over a field that embeds in a product of geometrically reduced algebras is geometrically
+reduced (`Algebra.IsGeometricallyReduced.of_forall_algHom`). For instance, this holds for an algebra
+whose elements are separated by its rational points.
 
 Separability cannot be dropped: over a field `k` of prime characteristic `p`, if `A` contains an
 element `a ∉ k` with `a ^ p ∈ k`, then `a ⊗ 1 - 1 ⊗ a` is a nonzero nilpotent of `A ⊗[k] A`
@@ -85,6 +90,19 @@ theorem of_isReduced_tensorProduct' {k A : Type*} [Field k] [Ring A] [Algebra k 
     isReduced_of_injective (Algebra.TensorProduct.comm k L A)
       (Algebra.TensorProduct.comm k L A).injective
   of_isReduced_tensorProduct L
+
+/-- If homomorphisms `f i : A → B i` to geometrically reduced algebras over a field detect whether
+an element of `A` is zero, then `A` is geometrically reduced. The family may be infinite. -/
+theorem of_forall_algHom {k A ι : Type*} {B : ι → Type*} [Field k] [Ring A] [Algebra k A]
+    [∀ i, Ring (B i)] [∀ i, Algebra k (B i)] [∀ i, IsGeometricallyReduced k (B i)]
+    (f : ∀ i, A →ₐ[k] B i) (hf : ∀ x, (∀ i, f i x = 0) → x = 0) : IsGeometricallyReduced k A := by
+  have : IsReduced (A ⊗[k] AlgebraicClosure k) := ⟨fun x hx ↦
+    TauCeti.tensor_eq_zero_of_forall_rTensor_eq_zero (fun i ↦ (f i).toLinearMap) hf x fun i ↦ by
+      have : IsReduced (B i ⊗[k] AlgebraicClosure k) := isReduced_of_injective
+        (Algebra.TensorProduct.comm k _ _) (Algebra.TensorProduct.comm k _ _).injective
+      -- `f i ⊗ id` as a linear map is the underlying linear map of `f i ⊗ id` as an algebra map.
+      exact (hx.map (Algebra.TensorProduct.map (f i) (.id k (AlgebraicClosure k)))).eq_zero⟩
+  exact of_isReduced_tensorProduct' (AlgebraicClosure k)
 
 end Algebra.IsGeometricallyReduced
 
