@@ -131,7 +131,8 @@ theorem le_gelfandNumber_matrixCLM_diagonal (σ : ι → 𝕜) {n : ℕ} {t : Fi
         ((e : lp (fun _ : ι ↦ 𝕜) p →L[𝕜] PiLp p (fun _ : ι ↦ 𝕜)) ∘L M.subtypeL) =
       ContinuousLinearMap.id 𝕜 M := by
     rw [← hBDA]
-    exact ContinuousLinearMap.ext fun x ↦ congrArg B (hD x)
+    refine ContinuousLinearMap.ext fun x ↦ ?_
+    simp only [ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'', hD]
   have hn : (n : Cardinal) < Module.rank 𝕜 M := by simpa [hM] using ht
   have h1 := ContinuousLinearMap.gelfandNumber_comp_comp_le
     (B ∘L (e.symm : PiLp p (fun _ : ι ↦ 𝕜) →L[𝕜] lp (fun _ : ι ↦ 𝕜) p))
@@ -202,7 +203,8 @@ private theorem exists_norm_toLp_indicator_compl_le_of_ne_top {p q r : ℝ≥0�
     (by positivity)
   by_cases hi : ‖e i‖ = 1
   · simp [hi]
-  · simpa [hi] using by positivity
+  · have h0 : 0 ≤ ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal := by positivity
+    simpa [hi] using h0
 
 /-- For `p ≤ q`, no subspace of codimension at most `n` does better than deleting entries. -/
 private theorem exists_norm_toLp_indicator_compl_le {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
