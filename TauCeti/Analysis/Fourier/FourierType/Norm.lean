@@ -57,7 +57,9 @@ and a complex Banach space `X`, the constants satisfy the following, also when t
   (`TauCeti.torusENorm_le_mul_fourierENorm`, `TauCeti.latticeENorm_le_mul_fourierENorm`), where
   `C_q` is the infimum `TauCeti.sincLower q` of the periodized `q`-th powers of `sinc`.
 * At `p = q = 2` the factor `C_2` is one, so the three constants agree
-  (`TauCeti.torusENorm_two_two`, `TauCeti.latticeENorm_two_two`).
+  (`TauCeti.torusENorm_two_two`, `TauCeti.latticeENorm_two_two`), and so do the bounds themselves
+  (`TauCeti.torusBound_two_two_iff_fourierBound`,
+  `TauCeti.latticeBound_two_two_iff_fourierBound`).
 
 Constant functions show that the torus and lattice constants of a nonzero space are at least one.
 Hence they are equal to one for the scalar field and `1 ≤ p ≤ 2` (`TauCeti.torusENorm_complex`,
@@ -396,6 +398,19 @@ theorem latticeENorm_two_two :
   refine le_antisymm ?_ (fourierENorm_le_latticeENorm ENNReal.ofNat_ne_top)
   simpa using latticeENorm_le_mul_fourierENorm (X := X) (d := d) (p := 2) (q := 2)
     ENNReal.one_lt_two ENNReal.ofNat_ne_top
+
+/-- At `p = q = 2` the torus bounds of a complex Banach space are its Fourier bounds on `ℝᵈ`, with
+the same constants. -/
+theorem torusBound_two_two_iff_fourierBound :
+    TorusBound X d 2 2 A ↔ FourierBound X (EuclideanSpace ℝ d) 2 2 A := by
+  rw [← torusENorm_le_iff, torusENorm_two_two, fourierENorm_le_iff (p := 2) ENNReal.ofNat_ne_top]
+
+/-- At `p = q = 2` the lattice bounds of a complex Banach space are its Fourier bounds on `ℝᵈ`, with
+the same constants. -/
+theorem latticeBound_two_two_iff_fourierBound :
+    LatticeBound X d 2 2 A ↔ FourierBound X (EuclideanSpace ℝ d) 2 2 A := by
+  rw [← latticeENorm_le_iff, latticeENorm_two_two,
+    fourierENorm_le_iff (p := 2) ENNReal.ofNat_ne_top]
 
 end Comparison
 

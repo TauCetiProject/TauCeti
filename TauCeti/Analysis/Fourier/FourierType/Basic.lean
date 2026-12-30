@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.HausdorffYoung
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
@@ -17,6 +18,7 @@ import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
@@ -37,10 +39,12 @@ For `p < ∞` the two phrasings agree: a bound `‖𝓕 f‖_q ≤ A ‖f‖_p` 
 to an operator (`TauCeti.fourierBound_iff_forall_eLpNorm_fourier_le`), and this operator is unique
 (`TauCeti.eq_of_forall_ae_eq_fourier`), because `L¹ ∩ Lᵖ` is dense in `Lᵖ`. In the inequality
 form a Fourier bound for `Y` passes to every space that embeds into `Y` by a linear isometry
-(`TauCeti.FourierBound.of_linearIsometry`), since the Fourier integral commutes with it. The
-Fourier integral also commutes with linear isometries of the domain, so a Fourier bound only
-depends on `V` up to linear isometry (`LinearIsometryEquiv.fourierBound_domain_iff`), that is, only
-on the dimension of `V` (`TauCeti.fourierBound_congr_of_finrank_eq`).
+(`TauCeti.FourierBound.of_linearIsometry`), since the Fourier integral commutes with it. More
+generally it passes, with a larger constant, to every space `X` with a bounded operator `X → Y`
+that is bounded below (`TauCeti.FourierBound.of_antilipschitz`). The Fourier integral also commutes
+with linear isometries of the domain, so a Fourier bound only depends on `V` up to linear isometry
+(`LinearIsometryEquiv.fourierBound_domain_iff`), that is, only on the dimension of `V`
+(`TauCeti.fourierBound_congr_of_finrank_eq`).
 
 Under a Fourier bound, the Fourier integrals of integrable functions converging in `Lᵖ` converge in
 `L^q` (`TauCeti.FourierBound.exists_tendsto_eLpNorm_fourier`). This applies to the truncations of a
@@ -51,7 +55,8 @@ The basic examples are:
 * every complex Banach space at `(1, ∞)` with constant `1`, from `‖𝓕 f‖_∞ ≤ ‖f‖₁`
   (`TauCeti.fourierBound_one_top`);
 * every complex Hilbert space at `(2, 2)` with constant `1`, by Plancherel's theorem
-  (`TauCeti.fourierBound_two_two`);
+  (`TauCeti.fourierBound_two_two`), and hence every complex Banach space with an isomorphism `e`
+  to a Hilbert space, with constant `‖e⁻¹‖ ‖e‖` (`ContinuousLinearEquiv.fourierBound_two_two`);
 * the scalar field at `(p, p')` for `1 ≤ p ≤ 2` with constant `1`, by the Hausdorff–Young
   inequality (`TauCeti.fourierBound_complex`);
 * every complex Banach space on a zero-dimensional space at all exponents `(p, q)` with
@@ -329,20 +334,39 @@ theorem fourierBound_iff_forall_eLpNorm_fourier_le [CompleteSpace X] (hp : p ≠
       eLpNorm (𝓕 f) q volume ≤ A * eLpNorm f p volume :=
   ⟨fun h _ hf hfp => h.eLpNorm_fourier_le hf hfp, fourierBound_of_forall_eLpNorm_fourier_le hp⟩
 
+/-- **Fourier bounds pass to isomorphic copies of subspaces.** Let `p < ∞` and let `J : X → Y` be a
+bounded operator between complex Banach spaces with `‖x‖ ≤ K ‖J x‖` for all `x`. A Fourier bound
+`A` for `Y` gives the Fourier bound `K A ‖J‖` for `X`. -/
+theorem FourierBound.of_antilipschitz [CompleteSpace X] {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℂ Y] [CompleteSpace Y] {J : X →L[ℂ] Y} {K : ℝ≥0} (hJ : AntilipschitzWith K J)
+    (hp : p ≠ ∞) (h : FourierBound Y V p q A) : FourierBound X V p q (K * A * ‖J‖₊) := by
+  refine fourierBound_of_forall_eLpNorm_fourier_le hp fun f hf hfp => ?_
+  have hJf : 𝓕 (fun x => J (f x)) = fun ξ => J (𝓕 f ξ) := funext (J.fourier_comp hf)
+  calc eLpNorm (𝓕 f) q volume
+      ≤ K * eLpNorm (fun ξ => J (𝓕 f ξ)) q volume :=
+        eLpNorm_le_mul_eLpNorm_of_ae_le_mul' hf.continuous_fourier.aestronglyMeasurable
+          (ae_of_all _ fun ξ => by
+            simpa only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe] using
+              hJ.le_mul_nnNorm (map_zero J) (𝓕 f ξ)) q
+    _ ≤ K * (A * eLpNorm (fun x => J (f x)) p volume) := by
+        rw [← hJf]
+        gcongr
+        exact h.eLpNorm_fourier_le (J.integrable_comp hf) (J.comp_memLp' hfp)
+    _ ≤ K * (A * (‖J‖ₑ * eLpNorm f p volume)) := by
+        gcongr
+        exact J.eLpNorm_comp_le
+    _ = ↑(K * A * ‖J‖₊) * eLpNorm f p volume := by
+        rw [ENNReal.coe_mul, ENNReal.coe_mul, ← eNorm_eq_nnNorm]
+        ring
+
 /-- **Fourier bounds pass to subspaces.** For `p < ∞`, a Fourier bound for a complex Banach space
 `Y` is a Fourier bound for every complex Banach space `X` that embeds into `Y` by a linear
 isometry `J : X →ₗᵢ[ℂ] Y`. -/
 theorem FourierBound.of_linearIsometry [CompleteSpace X] {Y : Type*} [NormedAddCommGroup Y]
     [NormedSpace ℂ Y] [CompleteSpace Y] (J : X →ₗᵢ[ℂ] Y) (hp : p ≠ ∞)
-    (h : FourierBound Y V p q A) : FourierBound X V p q A := by
-  refine fourierBound_of_forall_eLpNorm_fourier_le hp fun f hf hfp => ?_
-  have hJf : 𝓕 (fun x => J (f x)) = fun ξ => J (𝓕 f ξ) :=
-    funext (J.toContinuousLinearMap.fourier_comp hf)
-  have key := h.eLpNorm_fourier_le (f := fun x => J (f x))
-    (J.toContinuousLinearMap.integrable_comp hf)
-    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
-      ((J.eLpNorm_comp f p volume).trans_lt hfp.eLpNorm_lt_top))
-  rwa [hJf, J.eLpNorm_comp, J.eLpNorm_comp] at key
+    (h : FourierBound Y V p q A) : FourierBound X V p q A :=
+  (h.of_antilipschitz (J := J.toContinuousLinearMap) J.antilipschitzWith hp).mono <| by
+    simpa using mul_le_of_le_one_right (zero_le (a := A)) J.norm_toContinuousLinearMap_le
 
 /-! ### Invariance under isometries of the domain -/
 
@@ -437,6 +461,14 @@ theorem fourierBound_two_two {H : Type*} [NormedAddCommGroup H] [InnerProductSpa
     [CompleteSpace H] : FourierBound H V 2 2 1 :=
   fourierBound_of_forall_eLpNorm_fourier_le ENNReal.ofNat_ne_top fun _ hf hf₂ => by
     simp [hf.eLpNorm_fourier_two_eq hf₂]
+
+/-- A complex Banach space with an isomorphism `e` to a Hilbert space has the Fourier bound
+`‖e⁻¹‖ ‖e‖` at `(2, 2)`, by Plancherel's theorem in the Hilbert space. -/
+theorem _root_.ContinuousLinearEquiv.fourierBound_two_two [CompleteSpace X] {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] (e : X ≃L[ℂ] H) :
+    FourierBound X V 2 2 (‖e.symm.toContinuousLinearMap‖₊ * ‖e.toContinuousLinearMap‖₊) := by
+  simpa using (TauCeti.fourierBound_two_two (V := V) (H := H)).of_antilipschitz
+    (J := e.toContinuousLinearMap) e.antilipschitzWith ENNReal.ofNat_ne_top
 
 /-- The scalar field has the Fourier bound `1` at `(p, p')` for `1 ≤ p ≤ 2`: this is the
 Hausdorff–Young inequality `‖𝓕 f‖_{p'} ≤ ‖f‖_p`. -/
