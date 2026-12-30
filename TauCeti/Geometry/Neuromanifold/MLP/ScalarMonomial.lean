@@ -173,6 +173,10 @@ with exponent `e`, sends the weights `(u, v)` to `(c₀ u, v c₀⁻ᵉ)`. -/
   have h1 := scaleHidden_apply_succ (scalarMonomial r : MLPSpec K 2) 0 e c
     ((scalarMonomialWeightsEquiv K r).symm (u, v))
   simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one] at h0 h1
+  -- The widths `![1, 1, 1]` reduce to `1` only by unfolding `Matrix.vecCons`, so the matrix
+  -- indices of `h0` and `h1` have type `Fin 1` only up to that unfolding. `rw` with
+  -- `Matrix.diagonal_mul` or `Matrix.mul_diagonal` does not find its pattern at these indices, so
+  -- these lemmas and the entry lemmas are applied as terms.
   refine Prod.ext ((congrFun (congrFun h0 (0 : Fin 1)) (0 : Fin 1)).trans ?_)
     ((congrFun (congrFun h1 (0 : Fin 1)) (0 : Fin 1)).trans ?_)
   · exact (Matrix.diagonal_mul _ _ _ _).trans
@@ -257,15 +261,14 @@ theorem identifiableAt_hiddenSymmetrySetoid_scalarMonomial_iff (r : ℕ) (u v : 
   have h := (realizeWeights_scalarMonomial_eq_iff r u v u' v').1 ((mem_fiber _ _ _).1 hw)
   rw [Set.mem_ofPred_eq, hiddenSymmetrySetoid_scalarMonomial_iff]
   obtain ⟨a, rfl⟩ := hu
-  -- `u'ʳ` divides `v' u'ʳ a⁻ʳ = v`, so `u'` is a unit, and `c = u' a⁻¹` relates the two weights.
-  obtain ⟨b, rfl⟩ := ha u' ⟨v' * ((a⁻¹ ^ r : Kˣ) : K), by
-    rw [← mul_assoc, mul_comm _ v', h, Units.val_pow_eq_pow_val, mul_assoc, ← mul_pow,
-      Units.mul_inv, one_pow, mul_one]⟩
+  -- Cancelling the unit `aʳ` gives `v = v' u'ʳ (aʳ)⁻¹`. So `u'ʳ` divides `v`, hence `u'` is a
+  -- unit, and `c = u' a⁻¹` relates the two weights.
+  have hv : v = v' * u' ^ r * ((a ^ r)⁻¹ : Kˣ) :=
+    (Units.eq_mul_inv_iff_mul_eq _).2 (by rw [Units.val_pow_eq_pow_val, h])
+  obtain ⟨b, rfl⟩ := ha u' ⟨v' * ((a ^ r)⁻¹ : Kˣ), hv.trans (by ac_rfl)⟩
   refine ⟨b * a⁻¹, by simp, ?_⟩
-  rw [← (b ^ r).mul_left_inj, Units.val_pow_eq_pow_val, h]
-  simp only [mul_inv_rev, inv_inv, Units.val_pow_eq_pow_val, Units.val_mul, mul_pow, mul_assoc,
-    Matrix.cons_val_fin_one]
-  rw [← mul_pow, Units.inv_mul, one_pow, mul_one]
+  rw [Matrix.cons_val_fin_one, inv_pow, Units.eq_mul_inv_iff_mul_eq, hv, mul_pow, inv_pow,
+    Units.val_mul, Units.val_pow_eq_pow_val, mul_assoc]
 
 end Commutative
 
@@ -329,6 +332,9 @@ theorem fiber_realizeWeights_scalarMonomial_zero {r : ℕ} (hr : r ≠ 0) :
   obtain ⟨⟨u, v⟩, rfl⟩ := (scalarMonomialWeightsEquiv K r).symm.surjective w
   rw [mem_fiber, realizeWeights_scalarMonomial, Set.mem_preimage, Equiv.apply_symm_apply,
     Set.mem_ofPred_eq]
+  -- The zero function `0 : (Fin (width 0) → K) → Fin (width 2) → K` has unreduced width types,
+  -- so `Pi.zero_apply` does not rewrite its values; they are `0 : K` by unfolding `Pi.instZero`,
+  -- which the type ascription of `h1` and the `change` below use.
   refine ⟨fun h => ?_, fun h => ?_⟩
   · -- Evaluating at `x = 1` gives `v uʳ = 0`.
     have h1 : v * (u * 1) ^ r = 0 := congrFun (congrFun h fun _ => 1) 0
