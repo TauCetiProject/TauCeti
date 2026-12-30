@@ -8,10 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.CellRank
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Link.Basic
 public import TauCeti.LinearAlgebra.Span.Flag
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.Range
-import TauCeti.LinearAlgebra.Matrix.RowPad
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
@@ -56,8 +54,6 @@ Let `f = (e₀, …, e_{ϱ-1}, z)` be the standard Bessel frame (`TauCeti.bessel
   leading minor of order `j` is nonzero and every kernel vector has last coordinate zero.
 * `TauCeti.BesselNormOnePairOccursFrom.span_besselSubframe_sup_besselCommonIsotropic`: when
   norm-one pairs occur from `j`, those columns and `I_γ` generate the translated frame span.
-* `TauCeti.BesselHasCellRank.apply_last_eq_zero_of_mulVec_eq_zero`: over an integral domain, if `γ`
-  has a cell rank, every kernel vector of the translated frame matrix has last coordinate zero.
 * `TauCeti.BesselHasCellRank.exists_basis_besselSubframe_quotient`: over an integral domain, those
   columns give a basis of the translated frame span modulo `I_γ` at cell rank `j`.
 * `TauCeti.besselIsotropicSpan_one_eq_iff_finrank_besselCommonIsotropic_eq`.
@@ -259,7 +255,8 @@ theorem linearIndependent_mkQ_besselSubframe_of_frameMinor_ne_zero [IsDomain K]
   -- After the last coefficient vanishes, the nonzero leading minor makes the combination zero.
   have hcoeff : e.extend c 0 = 0 := by
     by_contra hne
-    refine hminor (frameMinor_eq_zero_of_mulVec_eq_zero hne hGram fun b hb ↦ ?_)
+    refine hminor (frameMinor_eq_zero_of_mulVec_eq_zero hne
+      (fun a _ ↦ congrFun hGram a) fun b hb ↦ ?_)
     by_cases hlast' : b = Fin.last ϱ
     · rwa [hlast']
     · have hnot : b ∉ Set.range e := fun hb' ↦ ((mem_range_besselSubframe_iff _).1 hb').elim
@@ -340,56 +337,6 @@ theorem BesselNormOnePairOccursFrom.span_besselSubframe_sup_besselCommonIsotropi
     (spanFlag_succ (R := K) (x := c) (Fin.last ϱ)).symm
 
 end Pairs
-
-/-- Over an integral domain, if `γ` has a cell rank, every kernel vector of the translated Bessel
-frame matrix has last coordinate zero. -/
-theorem BesselHasCellRank.apply_last_eq_zero_of_mulVec_eq_zero [IsDomain K] [StarRing K]
-    {N : K} {j : Fin (ϱ + 2)} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
-    (h : BesselHasCellRank N j γ) {x : Fin (ϱ + 1) → K}
-    (hx : (γ * besselFrameMatrix) *ᵥ x = 0) : x (Fin.last ϱ) = 0 := by
-  have hx' : γ.submatrix id besselFrame *ᵥ x = 0 := by
-    rw [submatrix_besselFrame_mulVec, mulVec_mulVec, hx]
-  by_cases hj : ϱ < (j : ℕ)
-  · -- At full order the frame Gram matrix kills `x` and has nonzero determinant.
-    have hGram := frameGram_mulVec_eq_single_of_mulVec_eq (middleGram N) (x := 0) (x' := x)
-      (γ := γ) (by rw [mulVec_zero, hx'])
-    rw [Pi.zero_apply, mul_zero, Pi.single_zero] at hGram
-    by_contra hne
-    exact h.frameMinor_ne_zero (frameMinor_eq_zero_of_mulVec_eq_zero
-      (fun h0 ↦ hne (by rw [h0, Pi.zero_apply])) hGram fun b hb ↦ absurd b.isLt (by omega))
-  -- Use the pair `f y = γ f y'` at the last index to cancel the last coordinate of `x`, then a
-  -- second shared vector to cancel the other coordinates from `j` on.
-  obtain ⟨y, y', hy, hyc, hy', -⟩ :=
-    h.normOnePairOccursFrom.exists_mulVec_eq (b := Fin.last ϱ) (by simpa using hj)
-  obtain ⟨u, u', hu, hu', hzero⟩ :=
-    h.normOnePairOccursFrom.exists_mulVec_eq_and_apply_eq (x (Fin.last ϱ) • y' - x)
-  have hulast : u (Fin.last ϱ) = 0 :=
-    (hzero ϱ (fun a ha ↦ by simp [Fin.last_le_iff.1 ha, hy']) (Fin.last ϱ) le_rfl).1
-  let v := x (Fin.last ϱ) • y - u
-  let w := x (Fin.last ϱ) • y' - x - u'
-  have hvw : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame *ᵥ v =
-      γ.submatrix id besselFrame *ᵥ w := by
-    simp only [v, w, mulVec_sub, mulVec_smul, hy, hu, hx', sub_zero]
-  -- The coefficients `w` vanish from `j` on, and the first `j` rows of the Gram matrix kill `w`.
-  have hw : w = 0 := by
-    by_contra hne
-    refine h.frameMinor_ne_zero ?_
-    rw [frameMinor_def, ← det_rowPad_lt j.is_le]
-    refine exists_mulVec_eq_zero_iff.1
-      ⟨w, hne, (rowPad_mulVec_eq_iff _ w 0).2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩⟩
-    · have hlast : a ≠ Fin.last ϱ := by
-        rintro rfl
-        exact hj (by simpa using ha)
-      rw [frameGram_mulVec_eq_single_of_mulVec_eq _ hvw, Pi.single_eq_of_ne hlast, Pi.zero_apply]
-    · simp [w, hu' a (not_lt.1 ha)]
-  have hv : v = 0 := by
-    refine mulVec_besselFrameMatrix_mulVec_injective (κ := κ)
-      (mulVec_injective_of_isUnit isUnit_one) ?_
-    simp only [← submatrix_besselFrame_mulVec, hvw, hw, mulVec_zero]
-  have hxy : x (Fin.last ϱ) * y (Fin.last ϱ) = 0 := by
-    simpa only [v, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hulast, sub_zero, Pi.zero_apply]
-      using congrFun hv (Fin.last ϱ)
-  rw [← mul_one (x (Fin.last ϱ)), ← hyc, ← mul_assoc, hxy, zero_mul]
 
 /-- Over an integral domain, the first `min(ϱ, j)` and last frame columns of a translate of cell
 rank `j` form a basis modulo the common isotropic span. These columns and the common isotropic span
