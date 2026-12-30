@@ -201,6 +201,15 @@ theorem bitRowAtoms_concat (row : ℕ → ℕ) (B : List (Fin n)) (s : Fin n) :
       (bitRowAtoms row B).flatMap fun A ↦ [A &&& row s, A ^^^ (A &&& row s)] :=
   List.foldl_concat ..
 
+/-- There is one mask for each pattern of adjacency to the points of `B`. -/
+@[simp]
+theorem length_bitRowAtoms (row : ℕ → ℕ) (B : List (Fin n)) :
+    (bitRowAtoms row B).length = 2 ^ B.length := by
+  induction B using List.reverseRecOn with
+  | nil => simp
+  | append_singleton B s ih =>
+    simp [bitRowAtoms_concat, List.length_flatMap, ih, pow_succ]
+
 /-- The number of neighbours of each point in the set with bit mask `A`, modulo `2 ^ k`, in `k`
 bit planes: plane `j` is the set of the points `z` for which the number of the points `y` of `A`
 with bit `z` of `row y` set has the binary digit `j` equal to `1`. The body is exposed so that
@@ -208,9 +217,14 @@ the kernel can evaluate the planes in importing modules. -/
 @[expose] def bitRowCountPlanes (n : ℕ) (row : ℕ → ℕ) (k A : ℕ) : List ℕ :=
   Nat.sumBitPlanes k ((Nat.bitIndicesBelow n A).map row)
 
+@[simp]
+theorem _root_.Nat.length_bitRowCountPlanes (n : ℕ) (row : ℕ → ℕ) (k A : ℕ) :
+    (bitRowCountPlanes n row k A).length = k :=
+  Nat.length_sumBitPlanes ..
+
 /-- **The numbers held by the planes** `TauCeti.bitRowCountPlanes n row k A`: at the position `z`,
 the number of the points `y < n` in the set `A` with bit `z` of `row y` set, modulo `2 ^ k`. -/
-theorem bitPlanesValue_bitRowCountPlanes (n : ℕ) (row : ℕ → ℕ) (k A z : ℕ) :
+theorem _root_.Nat.bitPlanesValue_bitRowCountPlanes (n : ℕ) (row : ℕ → ℕ) (k A z : ℕ) :
     Nat.bitPlanesValue (bitRowCountPlanes n row k A) z =
       ((List.range n).filter A.testBit).countP (fun y ↦ (row y).testBit z) % 2 ^ k := by
   rw [bitRowCountPlanes, Nat.bitPlanesValue_sumBitPlanes, Nat.bitIndicesBelow_eq_filter_range,
@@ -225,6 +239,12 @@ importing modules. -/
 @[expose] def bitRowPlanes (row : ℕ → ℕ) (k : ℕ) (B : List (Fin n)) : List ℕ :=
   B.map (fun s : Fin n ↦ 2 ^ (s : ℕ)) ++ B.map (fun s : Fin n ↦ row s) ++
     ((bitRowAtoms row B).map (bitRowCountPlanes n row k)).flatten
+
+/-- The list has two masks for each point of `B` and `k` for each pattern of adjacency. -/
+@[simp]
+theorem length_bitRowPlanes (row : ℕ → ℕ) (k : ℕ) (B : List (Fin n)) :
+    (bitRowPlanes row k B).length = 2 * B.length + 2 ^ B.length * k := by
+  simp [bitRowPlanes, List.length_flatten, Function.comp_def, two_mul, Nat.add_assoc]
 
 /-- The masks of `TauCeti.bitRowPlanes row k B` are those of the single points of `B`, the rows of
 these points, and the planes that count neighbours in the sets of `TauCeti.bitRowAtoms row B`. -/
@@ -337,8 +357,8 @@ theorem addBitPlanePairs_map_bitRowCountPlanes (row : ℕ → ℕ) (k : ℕ) (B 
     ((bitRowAtoms row (B ++ [s])).map (bitRowCountPlanes n row k)).addBitPlanePairs =
       (bitRowAtoms row B).map (bitRowCountPlanes n row k) := by
   rw [bitRowAtoms_concat, List.map_flatMap]
-  refine (List.addBitPlanePairs_flatMap (fun A ↦ bitRowCountPlanes n row k (A &&& row s))
-    (fun A ↦ bitRowCountPlanes n row k (A ^^^ (A &&& row s))) _).trans
+  refine (List.addBitPlanePairs_flatMap _ (fun A ↦ bitRowCountPlanes n row k (A &&& row s))
+    (fun A ↦ bitRowCountPlanes n row k (A ^^^ (A &&& row s)))).trans
       (List.map_congr_left fun A _ ↦ List.addBitPlaneLists_sumBitPlanes fun z ↦
         congrArg (· % 2 ^ k) ?_)
   simp only [Nat.bitIndicesBelow_eq_filter_range, List.countP_map]
@@ -364,8 +384,8 @@ the loop in importing modules. -/
 sets `TauCeti.bitRowPlanes row k (B.take i)` do not tell apart from the point `i` of `B`
 (`TauCeti.bitRowCellSizes_eq`). The rows are added up only once, in the sets of
 `TauCeti.bitRowAtoms row B` for the whole list `B`; the numbers of neighbours in the sets for
-`B.take i` are sums of these. The body is exposed
-so that the kernel can evaluate the sizes in importing modules. -/
+`B.take i` are sums of these. The body is exposed so that the kernel can evaluate the sizes in
+importing modules. -/
 @[expose] def bitRowCellSizes [NeZero n] (row : ℕ → ℕ) (k : ℕ) (B : List (Fin n)) : List ℕ :=
   bitRowCellSizesLoop row B B.length ((bitRowAtoms row B).map (bitRowCountPlanes n row k)) []
 
@@ -392,6 +412,11 @@ theorem bitRowCellSizes_eq [NeZero n] (row : ℕ → ℕ) (k : ℕ) (B : List (F
       (bitRowCell row k (B.take i) (B.getD i 0 : Fin n)).testBit).length := by
   have h := bitRowCellSizesLoop_eq row k B le_rfl []
   rwa [List.take_length, List.append_nil] at h
+
+@[simp]
+theorem length_bitRowCellSizes [NeZero n] (row : ℕ → ℕ) (k : ℕ) (B : List (Fin n)) :
+    (bitRowCellSizes row k B).length = B.length := by
+  rw [bitRowCellSizes_eq, List.length_map, List.length_range]
 
 /-- **The order of a group of permutations that preserve a relation kept as bit masks is at most
 the product of the sizes of the cells along a base.** If only the identity of the group `H` fixes

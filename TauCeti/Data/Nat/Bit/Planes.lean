@@ -132,7 +132,7 @@ theorem _root_.List.addBitPlaneLists_nil (ps : List ℕ) (c : ℕ) :
   simp
 
 @[simp]
-theorem _root_.List.cons_addBitPlaneLists_cons (p q : ℕ) (ps qs : List ℕ) (c : ℕ) :
+theorem _root_.List.cons_addBitPlaneLists_cons (ps qs : List ℕ) (p q c : ℕ) :
     (p :: ps).addBitPlaneLists (q :: qs) c =
       (p ^^^ q ^^^ c) :: ps.addBitPlaneLists qs ((p &&& q) ||| ((p ^^^ q) &&& c)) := by
   rw [List.addBitPlaneLists]
@@ -189,8 +189,22 @@ theorem _root_.List.addBitPlanePairs_cons_cons (ps qs : List ℕ) (L : List (Lis
     (ps :: qs :: L).addBitPlanePairs = ps.addBitPlaneLists qs 0 :: L.addBitPlanePairs :=
   (rfl)
 
+/-- Adding in pairs halves the number of lists, rounded up. -/
+@[simp]
+theorem _root_.List.length_addBitPlanePairs (L : List (List ℕ)) :
+    L.addBitPlanePairs.length = (L.length + 1) / 2 := by
+  induction L using List.addBitPlanePairs.induct with
+  | case1 ps qs L ih =>
+    rw [List.addBitPlanePairs_cons_cons, List.length_cons, ih, List.length_cons, List.length_cons]
+    omega
+  | case2 L h =>
+    match L, h with
+    | [], _ => simp
+    | [_], _ => simp
+    | ps :: qs :: L, h => exact (h ps qs L rfl).elim
+
 /-- In a list made of the pairs `f a`, `g a`, the two entries of each pair are added. -/
-theorem _root_.List.addBitPlanePairs_flatMap {α : Type*} (f g : α → List ℕ) (l : List α) :
+theorem _root_.List.addBitPlanePairs_flatMap {α : Type*} (l : List α) (f g : α → List ℕ) :
     (l.flatMap fun a ↦ [f a, g a]).addBitPlanePairs =
       l.map fun a ↦ (f a).addBitPlaneLists (g a) 0 := by
   induction l with

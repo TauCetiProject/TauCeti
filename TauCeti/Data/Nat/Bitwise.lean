@@ -18,8 +18,8 @@ is, can be read bit by bit: `Nat.testBit_foldl_or` says that a bit of the inclus
 initial value and the terms `f i`, for `i` in a list, is set exactly when it is set in the initial
 value or in one of the terms.
 
-The list of the set bits below `a + b` splits into those below `a` and those of the number shifted
-right by `a` (`Nat.filter_testBit_range_add`).
+The list of the set bits of `x` below `a + b` splits into those below `a` and the set bits below `b`
+of `x >>> a`, each increased by `a` (`Nat.filter_testBit_range_add`).
 
 `Nat.setBits?` accumulates the mask of the bits named by a list of natural numbers and fails when
 a bit is named twice, so that evaluating it tests in one pass whether the list has a repeated
@@ -71,8 +71,8 @@ theorem testBit_foldl_or (f : α → ℕ) (l : List α) (a p : ℕ) :
   | nil => simp
   | cons x l ih => rw [List.foldl_cons, ih, testBit_or, List.any_cons, Bool.or_assoc]
 
-/-- **The set bits below `a + b`** are the set bits below `a`, followed by the set bits of the
-number shifted right by `a`, each increased by `a`. -/
+/-- **The set bits of `x` below `a + b`** are the set bits of `x` below `a`, followed by the set
+bits below `b` of `x >>> a`, each increased by `a`. -/
 theorem filter_testBit_range_add (x a b : ℕ) :
     (List.range (a + b)).filter x.testBit =
       (List.range a).filter (x % 2 ^ a).testBit ++
