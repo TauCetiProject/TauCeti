@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
-import Mathlib.Analysis.Complex.Exponential
 import TauCeti.Analysis.Normed.Module.CoveringNumber
-import TauCeti.Topology.MetricSpace.CoveringNumbers
+import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
 
 /-!
 # Box-counting dimension of harmonic and power-decay sequences
@@ -51,39 +50,10 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-private theorem strictAnti_add_one_rpow_neg {p : ℝ} (hp : 0 < p) :
-    StrictAnti fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p) := fun _ _ hij ↦
-  Real.rpow_lt_rpow_of_neg (by positivity) (by exact_mod_cast Nat.add_lt_add_right hij 1)
-    (neg_lt_zero.2 hp)
-
-/-- Consecutive terms of `n ↦ (n + 1) ^ (-p)` satisfy the strict gap lower bound
-`p * (k + 2) ^ (-(p + 1)) < (k + 1) ^ (-p) - (k + 2) ^ (-p)` for `p > 0`. -/
-private theorem mul_rpow_lt_sub_add_one_rpow_neg {p : ℝ} (hp : 0 < p) (k : ℕ) :
-    p * ((k : ℝ) + 2) ^ (-(p + 1)) < ((k : ℝ) + 1) ^ (-p) - ((k : ℝ) + 2) ^ (-p) := by
-  have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-  have hk2 : (0 : ℝ) < (k : ℝ) + 2 := by positivity
-  set u : ℝ := ((k : ℝ) + 2)⁻¹ with hu_def
-  have hu : 0 < u := inv_pos.2 hk2
-  have h1u : 1 - u = ((k : ℝ) + 1) / ((k : ℝ) + 2) := by
-    rw [hu_def]
-    field_simp
-    ring
-  have hexp_le : Real.exp (p * u) ≤ (1 - u) ^ (-p) := by
-    have h1 : 1 - u ≤ Real.exp (-u) := by linarith [Real.add_one_le_exp (-u)]
-    calc Real.exp (p * u)
-        = (Real.exp (-u)) ^ (-p) := by rw [← Real.exp_mul]; ring_nf
-      _ ≤ (1 - u) ^ (-p) :=
-          Real.rpow_le_rpow_of_nonpos (by rw [h1u]; positivity) h1 (by linarith)
-  have hlt : 1 + p * u < (1 - u) ^ (-p) := by
-    linarith [Real.add_one_lt_exp (mul_pos hp hu).ne', hexp_le]
-  have hmul := mul_lt_mul_of_pos_right hlt (Real.rpow_pos_of_pos hk2 (-p))
-  rw [h1u, Real.div_rpow hk1.le hk2.le, div_mul_cancel₀ _ (Real.rpow_pos_of_pos hk2 (-p)).ne',
-    add_mul, one_mul, mul_assoc] at hmul
-  have hu_mul : u * ((k : ℝ) + 2) ^ (-p) = ((k : ℝ) + 2) ^ (-(p + 1)) := by
-    rw [hu_def, ← Real.rpow_neg_one, ← Real.rpow_add hk2]
-    ring_nf
-  rw [hu_mul] at hmul
-  linarith
+private theorem ofReal_inv_rpow {ε : ℝ≥0} (hε : 0 < ε) (q : ℝ) :
+    ENNReal.ofReal ((ε : ℝ)⁻¹ ^ q) = (ε : ℝ≥0∞)⁻¹ ^ q := by
+  rw [← ENNReal.ofReal_rpow_of_pos (inv_pos.2 (NNReal.coe_pos.2 hε)),
+    ENNReal.ofReal_inv_of_pos (NNReal.coe_pos.2 hε), ENNReal.ofReal_coe_nnreal]
 
 /-- The first `⌊(p / (2 * ε)) ^ (p + 1)⁻¹⌋₊` terms of `n ↦ (n + 1) ^ (-p)` are pairwise
 `(2 * ε)`-separated. -/
@@ -93,17 +63,13 @@ private theorem isSeparated_image_range_add_one_rpow_neg {p : ℝ} (hp : 0 < p) 
       (Finset.range ⌊(p / (2 * (ε : ℝ))) ^ (p + 1)⁻¹⌋₊ : Set ℕ)) := by
   set N : ℕ := ⌊(p / (2 * (ε : ℝ))) ^ (p + 1)⁻¹⌋₊
   have hp1 : 0 < p + 1 := by linarith
-  have hanti := strictAnti_add_one_rpow_neg hp
+  have hanti := Real.strictAntiOn_rpow_Ioi_of_exponent_neg (neg_lt_zero.2 hp)
   have hlt_dist {i j : ℕ} (hij : i < j) (hj : j < N) :
       2 * (ε : ℝ) < dist (((i : ℝ) + 1) ^ (-p)) (((j : ℝ) + 1) ^ (-p)) := by
     have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
     have hi2N : (i : ℝ) + 2 ≤ (N : ℝ) := by exact_mod_cast (by omega : i + 2 ≤ N)
     have hpow : (N : ℝ) ^ (p + 1) ≤ p / (2 * (ε : ℝ)) :=
-      calc (N : ℝ) ^ (p + 1)
-          ≤ ((p / (2 * (ε : ℝ))) ^ (p + 1)⁻¹) ^ (p + 1) :=
-            Real.rpow_le_rpow hNpos.le (Nat.floor_le (by positivity)) hp1.le
-        _ = p / (2 * (ε : ℝ)) := by
-            rw [← Real.rpow_mul (by positivity), inv_mul_cancel₀ hp1.ne', Real.rpow_one]
+      (Real.le_rpow_inv_iff_of_pos hNpos.le (by positivity) hp1).mp (Nat.floor_le (by positivity))
     have h2ε : 2 * (ε : ℝ) ≤ p * (N : ℝ) ^ (-(p + 1)) := by
       rw [Real.rpow_neg hNpos.le, ← div_eq_mul_inv, le_div_iff₀ (Real.rpow_pos_of_pos hNpos _)]
       have h := (le_div_iff₀ (by positivity : (0 : ℝ) < 2 * (ε : ℝ))).1 hpow
@@ -111,14 +77,18 @@ private theorem isSeparated_image_range_add_one_rpow_neg {p : ℝ} (hp : 0 < p) 
     have hmono : p * (N : ℝ) ^ (-(p + 1)) ≤ p * ((i : ℝ) + 2) ^ (-(p + 1)) :=
       mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow_of_nonpos (by positivity) hi2N (by linarith)) hp.le
-    have hstep := mul_rpow_lt_sub_add_one_rpow_neg hp i
-    have htail : ((i + 1 : ℕ) + 1 : ℝ) ^ (-p) = ((i : ℝ) + 2) ^ (-p) := by push_cast; ring_nf
-    have hja : ((j : ℝ) + 1) ^ (-p) ≤ ((i : ℝ) + 2) ^ (-p) := by
-      rw [← htail]
-      exact hanti.antitone (Nat.succ_le_of_lt hij)
+    have hstep : p * ((i : ℝ) + 2) ^ (-(p + 1)) < ((i : ℝ) + 1) ^ (-p) - ((i : ℝ) + 2) ^ (-p) := by
+      have h := Real.mul_mul_add_rpow_neg_lt_rpow_neg_sub hp (x := (i : ℝ) + 1) (h := 1)
+        (by positivity) zero_lt_one
+      simpa only [mul_one, add_assoc, one_add_one_eq_two] using h
+    have hja : ((j : ℝ) + 1) ^ (-p) ≤ ((i : ℝ) + 2) ^ (-p) :=
+      hanti.antitoneOn (mem_Ioi.2 (by positivity)) (mem_Ioi.2 (by positivity))
+        (by exact_mod_cast (by omega : i + 2 ≤ j + 1))
     have hdist : dist (((i : ℝ) + 1) ^ (-p)) (((j : ℝ) + 1) ^ (-p)) =
         ((i : ℝ) + 1) ^ (-p) - ((j : ℝ) + 1) ^ (-p) := by
-      rw [Real.dist_eq, abs_of_pos (sub_pos.2 (hanti hij))]
+      rw [Real.dist_eq, abs_of_pos (sub_pos.2
+        (hanti (mem_Ioi.2 (by positivity)) (mem_Ioi.2 (by positivity))
+          (by exact_mod_cast Nat.add_lt_add_right hij 1)))]
     linarith
   rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩ hne
   have hreal : 2 * (ε : ℝ) < dist (((i : ℝ) + 1) ^ (-p)) (((j : ℝ) + 1) ^ (-p)) := by
@@ -155,15 +125,14 @@ private theorem le_lowerBoxDim_range_add_one_rpow_neg {p : ℝ} (hp : 0 < p) :
       have h := (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * 2 ^ (p + 1))).1
         (NNReal.coe_lt_coe.2 hε)
       linarith
-    calc (2 : ℝ) = (2 ^ (p + 1)) ^ (p + 1)⁻¹ := by
-          rw [← Real.rpow_mul two_pos.le, mul_inv_cancel₀ hp1.ne', Real.rpow_one]
-      _ < (p / (2 * (ε : ℝ))) ^ (q : ℝ) :=
-          Real.rpow_lt_rpow (by positivity) hdiv (inv_pos.2 hp1)
+    exact (Real.lt_rpow_inv_iff_of_pos two_pos.le (by positivity) hp1).mpr hdiv
   have hNge : 2⁻¹ * (p / (2 * (ε : ℝ))) ^ (q : ℝ) ≤ (N : ℝ) := by
     linarith [Nat.sub_one_lt_floor ((p / (2 * (ε : ℝ))) ^ (q : ℝ))]
+  have hinj : Function.Injective fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p) := fun _ _ h ↦ by
+    simpa using (Real.strictAntiOn_rpow_Ioi_of_exponent_neg (neg_lt_zero.2 hp)).injOn
+      (mem_Ioi.2 (by positivity)) (mem_Ioi.2 (by positivity)) h
   have hcard : ((fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) '' (Finset.range N : Set ℕ)).encard = N := by
-    rw [(strictAnti_add_one_rpow_neg hp).injective.encard_image,
-      Set.encard_coe_eq_coe_finsetCard, Finset.card_range]
+    rw [hinj.encard_image, Set.encard_coe_eq_coe_finsetCard, Finset.card_range]
   have hN_le : (N : ℝ≥0∞) ≤ coveringNumber ε (range fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) := by
     rw [← ENat.toENNReal_coe, ← hcard]
     exact ENat.toENNReal_le.2 <|
@@ -171,14 +140,13 @@ private theorem le_lowerBoxDim_range_add_one_rpow_neg {p : ℝ} (hp : 0 < p) :
         (image_subset_range _ _)).trans <|
       (packingNumber_two_mul_le_externalCoveringNumber ε _).trans
         (externalCoveringNumber_le_coveringNumber ε _)
+  have hfactor : 2⁻¹ * (p / (2 * (ε : ℝ))) ^ (q : ℝ) =
+      2⁻¹ * (p / 2) ^ (q : ℝ) * (ε : ℝ)⁻¹ ^ (q : ℝ) := by
+    rw [show p / (2 * (ε : ℝ)) = p / 2 * (ε : ℝ)⁻¹ by field_simp,
+      Real.mul_rpow (by positivity) (inv_pos.2 (NNReal.coe_pos.2 hε0)).le, mul_assoc]
   have hlhs : c * (ε : ℝ≥0∞)⁻¹ ^ (q : ℝ) =
       ENNReal.ofReal (2⁻¹ * (p / (2 * (ε : ℝ))) ^ (q : ℝ)) := by
-    have hsplit : p / (2 * (ε : ℝ)) = p / 2 * (ε : ℝ)⁻¹ := by field_simp
-    rw [hc_def,
-      ← ENNReal.ofReal_coe_nnreal (p := ε), ← ENNReal.ofReal_inv_of_pos (NNReal.coe_pos.2 hε0),
-      ENNReal.ofReal_rpow_of_pos (inv_pos.2 (NNReal.coe_pos.2 hε0)),
-      ← ENNReal.ofReal_mul (by positivity), mul_assoc,
-      ← Real.mul_rpow (by positivity) (inv_pos.2 (NNReal.coe_pos.2 hε0)).le, ← hsplit]
+    rw [hfactor, ENNReal.ofReal_mul (by positivity), ofReal_inv_rpow hε0, hc_def]
   have hle : ENNReal.ofReal (2⁻¹ * (p / (2 * (ε : ℝ))) ^ (q : ℝ)) ≤ N := by
     rw [← ENNReal.ofReal_natCast]
     exact ENNReal.ofReal_le_ofReal hNge
@@ -193,37 +161,31 @@ private theorem coveringNumber_tail_add_one_rpow_neg_le {p : ℝ} (hp : 0 < p) {
   have hp1 : 0 < p + 1 := by linarith
   have hεr : (0 : ℝ) < ε := hε0
   set N : ℕ := ⌊(ε : ℝ)⁻¹ ^ (p + 1)⁻¹⌋₊
-  set r : ℝ≥0 := ⟨((N : ℝ) + 1) ^ (-p), by positivity⟩
-  have htail_sub : (fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) '' Ici N ⊆ closedBall (0 : ℝ) r := by
+  set γ : ℝ≥0 := ⟨p / (p + 1), by positivity⟩
+  have hγ1 : γ ≤ 1 := by
+    rw [← NNReal.coe_le_coe]
+    exact (div_le_one hp1).2 (by linarith)
+  have htail_sub : (fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) '' Ici N ⊆
+      closedBall (0 : ℝ) (1 * ε ^ (γ : ℝ) : ℝ≥0) := by
     rintro _ ⟨n, hn, rfl⟩
     rw [mem_closedBall, dist_zero_right, Real.norm_of_nonneg (by positivity)]
-    exact Real.rpow_le_rpow_of_nonpos (by positivity)
-      (by exact_mod_cast Nat.add_le_add_right hn 1) (by linarith)
-  have hreal : (r : ℝ) / (ε : ℝ) ≤ (ε : ℝ)⁻¹ ^ (p + 1)⁻¹ := by
-    have hr_le : (r : ℝ) ≤ ((ε : ℝ)⁻¹ ^ (p + 1)⁻¹) ^ (-p) :=
-      Real.rpow_le_rpow_of_nonpos (by positivity) (Nat.lt_floor_add_one _).le (by linarith)
-    calc (r : ℝ) / (ε : ℝ)
-        ≤ ((ε : ℝ)⁻¹ ^ (p + 1)⁻¹) ^ (-p) * (ε : ℝ)⁻¹ := by rw [div_eq_mul_inv]; gcongr
-      _ = (ε : ℝ)⁻¹ ^ ((p + 1)⁻¹ * (-p)) * (ε : ℝ)⁻¹ ^ (1 : ℝ) := by
-          rw [← Real.rpow_mul (by positivity), Real.rpow_one]
-      _ = (ε : ℝ)⁻¹ ^ ((p + 1)⁻¹ * (-p) + 1) := (Real.rpow_add (inv_pos.2 hεr) _ _).symm
-      _ = (ε : ℝ)⁻¹ ^ (p + 1)⁻¹ := by congr 1; field_simp [hp1.ne']; ring
-  have hratio : (r : ℝ≥0∞) / ε ≤ (ε : ℝ≥0∞)⁻¹ ^ (p + 1)⁻¹ := by
-    have hdiv : (r : ℝ≥0∞) / ε = ENNReal.ofReal ((r : ℝ) / ε) := by
-      rw [ENNReal.ofReal_div_of_pos hεr, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
-    rw [hdiv]
-    exact (ENNReal.ofReal_le_ofReal hreal).trans_eq <| by
-      rw [← ENNReal.ofReal_rpow_of_pos (inv_pos.2 hεr), ENNReal.ofReal_inv_of_pos hεr,
-        ENNReal.ofReal_coe_nnreal]
-  have h1le : (1 : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (p + 1)⁻¹ := by
-    have : (1 : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ := ENNReal.one_le_inv.2 (ENNReal.coe_le_one_iff.2 hε1)
-    simpa using ENNReal.rpow_le_rpow this (inv_nonneg.2 hp1.le)
-  calc (coveringNumber ε ((fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) '' Ici N) : ℝ≥0∞)
-      ≤ 1 + 2 * (r : ℝ≥0∞) / ε := by
-        simpa [Module.finrank_self] using coveringNumber_le_of_subset_closedBall htail_sub
-    _ = 1 + 2 * ((r : ℝ≥0∞) / ε) := by rw [mul_div_assoc]
-    _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (p + 1)⁻¹ + 2 * (ε : ℝ≥0∞)⁻¹ ^ (p + 1)⁻¹ := by gcongr
-    _ = 3 * (ε : ℝ≥0∞)⁻¹ ^ (p + 1)⁻¹ := by ring
+    have hle : (ε : ℝ)⁻¹ ^ (p + 1)⁻¹ ≤ (n : ℝ) + 1 :=
+      (Nat.lt_floor_add_one _).le.trans (by exact_mod_cast Nat.add_le_add_right hn 1)
+    calc ((n : ℝ) + 1) ^ (-p)
+        ≤ ((ε : ℝ)⁻¹ ^ (p + 1)⁻¹) ^ (-p) :=
+          (Real.strictAntiOn_rpow_Ioi_of_exponent_neg (neg_lt_zero.2 hp)).antitoneOn
+            (mem_Ioi.2 (by positivity)) (mem_Ioi.2 (by positivity)) hle
+      _ = (ε : ℝ) ^ (p / (p + 1)) := by
+          rw [← Real.rpow_mul (by positivity), Real.inv_rpow hεr.le, ← Real.rpow_neg hεr.le]
+          congr 1; field_simp
+      _ = ((1 * ε ^ (γ : ℝ) : ℝ≥0) : ℝ) := by simp only [one_mul, NNReal.coe_rpow]; rfl
+  have h1γ : ((1 - γ : ℝ≥0) : ℝ) = (p + 1)⁻¹ := by
+    rw [NNReal.coe_sub hγ1]
+    change 1 - p / (p + 1) = (p + 1)⁻¹
+    field_simp; ring
+  have h3 : (1 + 2 : ℝ≥0∞) = 3 := by norm_num
+  simpa only [Module.finrank_self, Nat.cast_one, one_mul, pow_one, ENNReal.coe_one, mul_one, h1γ,
+    h3] using coveringNumber_le_of_subset_closedBall_mul_rpow (C := 1) (γ := γ) hε1 htail_sub
 
 /-- Upper bound on the upper box-counting dimension of `{(n + 1) ^ (-p) | n : ℕ}`. -/
 private theorem upperBoxDim_range_add_one_rpow_neg_le {p : ℝ} (hp : 0 < p) :
@@ -236,14 +198,10 @@ private theorem upperBoxDim_range_add_one_rpow_neg_le {p : ℝ} (hp : 0 < p) :
   rw [hq]
   refine upperBoxDim_le_of_eventually_le_mul (C := 4) (by norm_num) ?_
   filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with ε ⟨hε0, hε1⟩
-  have hεr : (0 : ℝ) < ε := hε0
   set a : ℕ → ℝ := fun n ↦ ((n : ℝ) + 1) ^ (-p)
   set N : ℕ := ⌊(ε : ℝ)⁻¹ ^ (q : ℝ)⌋₊
   have hsplit : range a = a '' (Finset.range N : Set ℕ) ∪ a '' Ici N := by
-    ext x
-    simp only [mem_range, mem_union, mem_image, Finset.mem_coe, Finset.mem_range, mem_Ici]
-    exact ⟨fun ⟨n, hx⟩ ↦ (lt_or_ge n N).elim (fun h ↦ .inl ⟨n, h, hx⟩) (fun h ↦ .inr ⟨n, h, hx⟩),
-      fun h ↦ h.elim (fun ⟨n, _, hx⟩ ↦ ⟨n, hx⟩) (fun ⟨n, _, hx⟩ ↦ ⟨n, hx⟩)⟩
+    rw [Finset.coe_range, ← Set.compl_Iio, Set.image_union_image_compl_eq_range]
   have hhead : (coveringNumber ε (a '' (Finset.range N : Set ℕ)) : ℝ≥0∞) ≤
       (ε : ℝ≥0∞)⁻¹ ^ (q : ℝ) :=
     calc (coveringNumber ε (a '' (Finset.range N : Set ℕ)) : ℝ≥0∞)
@@ -255,9 +213,7 @@ private theorem upperBoxDim_range_add_one_rpow_neg_le {p : ℝ} (hp : 0 < p) :
             ENNReal.ofReal_natCast]
       _ ≤ ENNReal.ofReal ((ε : ℝ)⁻¹ ^ (q : ℝ)) :=
           ENNReal.ofReal_le_ofReal (Nat.floor_le (by positivity))
-      _ = (ε : ℝ≥0∞)⁻¹ ^ (q : ℝ) := by
-          rw [← ENNReal.ofReal_rpow_of_pos (inv_pos.2 hεr), ENNReal.ofReal_inv_of_pos hεr,
-            ENNReal.ofReal_coe_nnreal]
+      _ = (ε : ℝ≥0∞)⁻¹ ^ (q : ℝ) := ofReal_inv_rpow hε0 q
   calc (coveringNumber ε (range a) : ℝ≥0∞)
       ≤ (coveringNumber ε (a '' (Finset.range N : Set ℕ)) : ℝ≥0∞) +
           (coveringNumber ε (a '' Ici N) : ℝ≥0∞) := by

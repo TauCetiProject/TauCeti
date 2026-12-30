@@ -241,6 +241,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.tendsto_inv_rpow_nhdsGT_zero`: `ε⁻¹ ^ d → ∞` as `ε → 0⁺` in `ℝ≥0`, for `d > 0`.
 * `ENNReal.eventually_mul_inv_rpow_le`: `c * ε⁻¹ ^ d ≤ ε⁻¹ ^ d'` for small `ε > 0`, for finite `c`
   and `d < d'`.
+* `ENNReal.eventually_inv_rpow_lt_mul`: `ε⁻¹ ^ d < c * ε⁻¹ ^ d'` for small `ε > 0`, for
+  nonzero `c` and `d < d'`.
 * `ENNReal.ofReal_inv_sqrt_le_enorm_rpow`: `ofReal (√x)⁻¹ ≤ ‖x‖ₑ ^ (-2⁻¹)` for every real `x`.
 * `ENNReal.ofReal_inv_sqrt_le_of_pow_three_le`: `y³ ≤ 2 |d|` gives `1 / √d ≤ √2 y^(-3/2)`.
 * `ENNReal.exists_enorm_sub_rpow_neg_half_mul_le`: for three distinct points `eᵢ`, the product of
@@ -921,6 +923,27 @@ theorem eventually_mul_inv_rpow_le {c : ℝ≥0∞} (hc : c ≠ ∞) {d d' : ℝ
   have htop : (ε : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (coe_ne_zero.2 (ne_of_gt hε))
   calc c * (ε : ℝ≥0∞)⁻¹ ^ d ≤ (ε : ℝ≥0∞)⁻¹ ^ (d' - d) * (ε : ℝ≥0∞)⁻¹ ^ d := by gcongr
     _ = (ε : ℝ≥0∞)⁻¹ ^ d' := by rw [← rpow_add _ _ h0 htop, sub_add_cancel]
+
+/-- Raising the exponent strictly beats any nonzero constant factor: for `c ≠ 0` and `d < d'`,
+`ε⁻¹ ^ d < c * ε⁻¹ ^ d'` for all small `ε > 0` in `ℝ≥0`. -/
+theorem eventually_inv_rpow_lt_mul {c : ℝ≥0∞} (hc : c ≠ 0) {d d' : ℝ} (hdd' : d < d') :
+    ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, (ε : ℝ≥0∞)⁻¹ ^ d < c * (ε : ℝ≥0∞)⁻¹ ^ d' := by
+  filter_upwards [(tendsto_inv_rpow_nhdsGT_zero (sub_pos.2 hdd')).eventually_const_lt
+      (ENNReal.inv_lt_top.2 (pos_iff_ne_zero.2 hc)), self_mem_nhdsWithin] with ε hcε hε
+  have h0 : (ε : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 coe_ne_top
+  have htop : (ε : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (coe_ne_zero.2 (ne_of_gt hε))
+  have hpow0 : (ε : ℝ≥0∞)⁻¹ ^ d ≠ 0 := (rpow_pos (pos_iff_ne_zero.2 h0) htop).ne'
+  have hpowtop : (ε : ℝ≥0∞)⁻¹ ^ d ≠ ∞ := rpow_ne_top_of_ne_zero h0 htop
+  have h1 : 1 < c * (ε : ℝ≥0∞)⁻¹ ^ (d' - d) := by
+    rcases eq_or_ne c ∞ with rfl | hctop
+    · rw [top_mul (rpow_pos (pos_iff_ne_zero.2 h0) htop).ne']
+      exact one_lt_top
+    · simpa [ENNReal.mul_inv_cancel hc hctop] using ENNReal.mul_lt_mul_right hc hctop hcε
+  calc (ε : ℝ≥0∞)⁻¹ ^ d = 1 * (ε : ℝ≥0∞)⁻¹ ^ d := (one_mul _).symm
+    _ < c * (ε : ℝ≥0∞)⁻¹ ^ (d' - d) * (ε : ℝ≥0∞)⁻¹ ^ d :=
+        ENNReal.mul_lt_mul_left hpow0 hpowtop h1
+    _ = c * (ε : ℝ≥0∞)⁻¹ ^ d' := by
+        rw [mul_assoc, ← rpow_add _ _ h0 htop, sub_add_cancel]
 
 /-- A quantity bounded below by `a * n ^ c` at every positive natural `n`, for some `a ≠ 0` and
 `c > 0`, is infinite. -/
