@@ -13,8 +13,9 @@ public import TauCeti.Topology.Connected.Unicoherent.Basic
 A continuous map is _monotone_ if its fibres are connected. A quotient map with connected fibres
 pulls closed connected sets back to closed connected sets, so it carries unicoherence from its
 source to its target. For example, collapsing a connected subset of a unicoherent space to a point
-gives a unicoherent space. The theorem applies to closed continuous surjections, and in particular
-to every continuous surjection from a compact space onto a Hausdorff space.
+gives a unicoherent space. The theorem applies to closed continuous surjections with connected
+fibres, and in particular to every continuous surjection with connected fibres from a compact
+unicoherent space onto a Hausdorff space.
 
 Connectedness of the fibres cannot be dropped: identifying the endpoints of a closed interval, which
 is unicoherent, gives a circle, which is not.
