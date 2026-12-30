@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Naturality
-import TauCeti.AlgebraicGeometry.Scheme.SpecSelf
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
 # The points of an elliptic curve as points of an abelian variety
@@ -39,7 +39,8 @@ public section
 
 noncomputable section
 
-open CategoryTheory AlgebraicGeometry MonoidalCategory MonObj TauCeti.AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry MonoidalCategory
+  CartesianMonoidalCategory MonObj TauCeti.AlgebraicGeometry
 open TauCeti.AlgebraicGeometry.AbelianVariety
 
 universe u
@@ -51,22 +52,27 @@ variable {K : Type u} [Field K] (W : WeierstrassCurve K) [W.IsElliptic]
 /-- The case `L = K` of `toAbelianVarietyPointsEquiv`. -/
 private def selfPointsEquiv [DecidableEq K] :
     W.toAffine.Point ≃+ W.toAbelianVariety.Points K :=
-  AddEquiv.mk'
-    ((Multiplicative.ofAdd.trans W.projModelPointsMulEquiv.symm.toEquiv).trans
-      (((Over.specSelfIso K).symm.homCongr (eqToIso W.toAbelianVariety_toOver.symm)).trans
-        Additive.ofMul))
-    fun P Q ↦ Additive.toMul.injective <| by
-      simp [MonObj.comp_mul, MonObj.mul_comp]
+  have : IsMonHom (eqToIso W.toAbelianVariety_toOver.symm).hom :=
+    W.isMonHom_eqToHom_toAbelianVariety_toOver_symm
+  -- `specSectionsMulEquiv` is for the structure morphism `Spec K ↘ Spec K`, which is
+  -- `Spec.algebraMap K K` by definition
+  MulEquiv.toAdditiveRight ((W.projModelPointsMulEquiv.symm.trans
+    (Hom.mulEquivCongrRight (eqToIso W.toAbelianVariety_toOver.symm) _)).trans
+      (specSectionsMulEquiv K W.toAbelianVariety.toOver))
 
 private theorem toMul_selfPointsEquiv_left [DecidableEq K] (P : W.toAffine.Point) :
     (W.selfPointsEquiv P).toMul.left =
       (W.projModelPointsEquiv.symm P).val ≫ eqToHom W.toAbelianVariety_toScheme.symm := by
+  have hu : (toUnit ((Spec (.of K)).asOver (Spec (.of K)))).left = 𝟙 (Spec (.of K)) := by
+    rw [toUnit_unique (toUnit _) (eqToHom (Scheme.Spec_asOver_self_eq_tensorUnit K)),
+      Over.eqToHom_left]
+    exact eqToHom_refl (Spec (.of K)) _
   -- by definition of `selfPointsEquiv`
-  have h : (W.selfPointsEquiv P).toMul = (Over.specSelfIso K).hom ≫
-      W.projModelPointsMulEquiv.symm (.ofAdd P) ≫ eqToHom W.toAbelianVariety_toOver.symm := rfl
-  rw [h, Over.comp_left, Over.comp_left, projModelPointsMulEquiv_symm_apply_left,
-    Over.eqToHom_left]
-  exact (congrArg (· ≫ _) (Over.specSelfIso_hom_left K)).trans (Category.id_comp _)
+  have h : (W.selfPointsEquiv P).toMul = specSectionsMulEquiv K W.toAbelianVariety.toOver
+      (W.projModelPointsMulEquiv.symm (.ofAdd P) ≫ eqToHom W.toAbelianVariety_toOver.symm) := rfl
+  rw [h, specSectionsMulEquiv_apply, Over.comp_left, Over.comp_left,
+    projModelPointsMulEquiv_symm_apply_left, Over.eqToHom_left]
+  exact (congrArg (· ≫ _) hu).trans (Category.id_comp _)
 
 section Extension
 

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Nu
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety.Points
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChangeTower
 
 /-!
 # Selmer and Shafarevich–Tate groups of an elliptic curve and of its abelian variety
@@ -108,7 +109,9 @@ theorem toAbelianVarietyPointCoeffEquiv_smul (g : AbsoluteGaloisGroup K) (P : W.
   obtain ⟨P, rfl⟩ := W.pointCoeffEquiv.surjective P
   rw [smul_pointCoeffEquiv, toAbelianVarietyPointCoeffEquiv_pointCoeffEquiv,
     toAbelianVarietyPointCoeffEquiv_pointCoeffEquiv, AbelianVariety.smul_pointCoeffEquiv]
-  exact congrArg _ (W.map_toAbelianVarietyPointsEquiv g.toAlgHom P).symm
+  -- restricting the scalars of a `K`-algebra homomorphism to `K` does not change it
+  exact congrArg _ ((Points.map_congr (fun _ ↦ AlgHom.restrictScalars_apply ..) _).trans
+    (W.map_toAbelianVarietyPointsEquiv g.toAlgHom P)).symm
 
 /-! ### The Galois modules over an extension -/
 
@@ -151,15 +154,7 @@ theorem toAbelianVarietyPointCoeffEquivOver_smul (g : AbsoluteGaloisGroup L)
   rw [smul_pointCoeffEquiv, toAbelianVarietyPointCoeffEquivOver_pointCoeffEquiv,
     toAbelianVarietyPointCoeffEquivOver_pointCoeffEquiv, AbelianVariety.smul_pointCoeffEquiv,
     map_toAbelianVarietyPointsEquiv]
-  refine congrArg _ (congrArg _ ?_)
-  -- both sides apply `g` to the coordinates
-  rcases P with _ | ⟨x, y, h⟩
-  · simp only [← Affine.Point.zero_def, map_zero]
-  · simp only [Affine.Point.map_some, AddEquiv.cast_apply]
-    rw [Affine.Point.cast_some (W.baseChange_baseChange (A := L) (SeparableClosure L)),
-      Affine.Point.cast_some (W.baseChange_baseChange (A := L) (SeparableClosure L)),
-      Affine.Point.map_some]
-    rfl
+  exact congrArg _ (congrArg _ (Affine.Point.cast_baseChange_baseChange_map W g.toAlgHom P))
 
 /-- The identifications of Galois modules commute with extension of the field. -/
 @[simp]
@@ -172,7 +167,10 @@ theorem toAbelianVarietyPointCoeffEquivOver_pointCoeffBaseChange
   rw [pointCoeffBaseChange_pointCoeffEquiv, toAbelianVarietyPointCoeffEquivOver_pointCoeffEquiv,
     toAbelianVarietyPointCoeffEquiv_pointCoeffEquiv,
     AbelianVariety.pointCoeffBaseChange_pointCoeffEquiv]
-  refine congrArg _ (Eq.trans (congrArg _ ?_) (W.map_toAbelianVarietyPointsEquiv τ P).symm)
+  -- restricting the scalars of a `K`-algebra homomorphism to `K` does not change it
+  refine congrArg _ (Eq.trans (congrArg _ ?_)
+    ((Points.map_congr (fun _ ↦ AlgHom.restrictScalars_apply ..) _).trans
+      (W.map_toAbelianVarietyPointsEquiv τ P)).symm)
   exact (AddEquiv.cast (M := fun V : WeierstrassCurve (SeparableClosure L) ↦ V.toAffine.Point)
     (W.baseChange_baseChange (A := L) (SeparableClosure L))).apply_symm_apply _
 
