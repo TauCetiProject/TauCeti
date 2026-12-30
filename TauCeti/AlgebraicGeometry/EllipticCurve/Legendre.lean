@@ -43,13 +43,15 @@ elliptic curve to its `j`-invariant: this is how the criterion
 proved away from residue characteristic `2`. In residue characteristic `2` the Deuring normal form
 of `TauCeti/AlgebraicGeometry/EllipticCurve/DeuringNormalForm.lean` takes its place.
 
-Over an arbitrary commutative ring `R` the Legendre form is reached from two points of order two
-rather than from roots of the `2`-division polynomial. Let `(x₁, y₁)` and `(x₂, y₂)` be points of
+Over an arbitrary commutative ring `R` the Legendre form is reached from two points at which `ψ₂`
+vanishes (points of order two, for an elliptic curve over a field) rather than from roots of the
+`2`-division polynomial. Let `(x₁, y₁)` and `(x₂, y₂)` be points of
 `W` at which `ψ₂ = 2y + a₁x + a₃` vanishes, and `u` a unit with `x₂ - x₁ = u²`. If `W` is elliptic,
 this already forces `2` to be a unit (`WeierstrassCurve.isUnit_two_of_evalEval_ψ₂_eq_zero`).
-Exactly one change of variables with scaling `u` then carries `W` to a Legendre form, `(x₁, y₁)`
-to `(0, 0)` and `(x₂, y₂)` to `(1, 0)` (`WeierstrassCurve.existsUnique_variableChange_legendre`). It
-is `WeierstrassCurve.toLegendre`, with `r = x₁`, `s = -a₁/2` and `t = y₁`. A change of variables
+When `2` is a unit, exactly one change of variables with scaling `u` carries `W` to a Legendre form,
+`(x₁, y₁)` to `(0, 0)` and `(x₂, y₂)` to `(1, 0)`
+(`WeierstrassCurve.existsUnique_variableChange_legendre`). It is `WeierstrassCurve.toLegendre`, with
+`r = x₁`, `s = -a₁/2` and `t = y₁`. A change of variables
 with scaling `u` multiplies the invariant differential by `u`, so fixing `u` amounts to fixing the
 differential `ω = u·ω_W`. The ring `ℤ[1/2][λ, 1/λ(λ - 1)]` with the curve `y² = x (x - 1) (x - λ)`
 (`WeierstrassCurve.UniversalLegendre.curve`) classifies such data at the level of equations: an
@@ -65,8 +67,8 @@ an elliptic curve over a general base.
 
 ## Main definitions
 
-* `WeierstrassCurve.toLegendre`: the change of variables to Legendre form with scaling `u`,
-  centred at a point of order two; it commutes with base change
+* `WeierstrassCurve.toLegendre`: over a ring in which `2` is a unit, the change of variables to
+  Legendre form with scaling `u` and centre `(x₁, y₁)`; it commutes with base change
   (`WeierstrassCurve.toLegendre_map`).
 * `WeierstrassCurve.UniversalLegendre.Ring`, `WeierstrassCurve.UniversalLegendre.curve`: the ring
   `ℤ[1/2][λ, 1/λ(λ - 1)]` and the universal Legendre curve over it.
@@ -78,15 +80,17 @@ an elliptic curve over a general base.
 
 ## Main results
 
-* `WeierstrassCurve.exists_variableChange_smul_eq_freyCurve_one`: a curve whose `2`-division
-  polynomial splits, with `e₂ - e₁` a square, is a change of variables away from Legendre form.
+* `WeierstrassCurve.exists_variableChange_smul_eq_freyCurve_one`: over a field with `2 ≠ 0`, a curve
+  whose `2`-division polynomial splits, with `e₂ ≠ e₁` and `e₂ - e₁` a square, is a change of
+  variables away from Legendre form.
 * `WeierstrassCurve.exists_variableChange_smul_baseChange_eq_freyCurve_one`: away from
   characteristic `2`, an elliptic curve takes Legendre form over a finite separable extension.
 * `WeierstrassCurve.exists_variableChange_smul_eq_freyCurve_one_of_isSepClosed`: over a
   separably closed field of characteristic not `2`, every elliptic curve is a change of variables
   away from Legendre form.
-* `WeierstrassCurve.toLegendre_smul`: over a ring, `toLegendre` carries `W` to Legendre form, with
-  an explicit parameter.
+* `WeierstrassCurve.toLegendre_smul`: over a ring, if `ψ₂` vanishes at the points `(x₁, y₁)` and
+  `(x₂, y₂)` of `W` and `x₂ - x₁ = u²`, then `toLegendre` carries `W` to Legendre form, with an
+  explicit parameter.
 * `WeierstrassCurve.eq_toLegendre`: it is the only change of variables with scaling `u` doing so
   that sends `(x₁, y₁)` to `(0, 0)`.
 * `WeierstrassCurve.existsUnique_variableChange_legendre` and
@@ -126,9 +130,9 @@ variable {R : Type*} [CommRing R] (W : WeierstrassCurve R) {x₁ y₁ x₂ y₂ 
 
 /-- The **change of variables to Legendre form** with scaling `u` and centre `(x₁, y₁)`, defined
 when `2` is a unit: `u`, `r = x₁`, `s = -a₁/2` and `t = y₁`. When `(x₁, y₁)` and `(x₂, y₂)` are
-points of order two on `W` with `x₂ - x₁ = u²`, it carries `W` to Legendre form, `(x₁, y₁)` to
-`(0, 0)` and `(x₂, y₂)` to `(1, 0)` (`toLegendre_smul`), and it is the only change of variables with
-scaling `u` doing so (`eq_toLegendre`). -/
+points of `W` at which `ψ₂` vanishes and `x₂ - x₁ = u²`, it carries `W` to Legendre form
+(`toLegendre_smul`), `(x₁, y₁)` to `(0, 0)` and `(x₂, y₂)` to `(1, 0)` (`toLegendre_one_zero`), and
+it is the only change of variables with scaling `u` doing so (`eq_toLegendre`). -/
 noncomputable def toLegendre (h2 : IsUnit (2 : R)) (u : Rˣ) (x₁ y₁ : R) : VariableChange R where
   u := u
   r := x₁
@@ -165,8 +169,9 @@ variable {W}
 /-- **Existence of Legendre form.** Let `(x₁, y₁)` and `(x₂, y₂)` be points of `W` at which `ψ₂`
 vanishes, with `x₂ - x₁ = u²`. Then `toLegendre` carries `W` to the Legendre form
 `y² = x (x - 1) (x - λ)`, that is `freyCurve 1 (-λ)`, with `λ = -(b₂/4 + 2x₁ + x₂)/u²`. Thus
-`u² λ = x₃ - x₁` where `x₃ = -b₂/4 - x₁ - x₂` is the `x`-coordinate of the third point of order
-two. -/
+`u² λ = x₃ - x₁` where `x₃ = -b₂/4 - x₁ - x₂`. The number `x₃` is the remaining root of the
+`2`-division polynomial, which can be equal to `x₁` or `x₂` if `W` is singular; for an elliptic
+curve over a field it is the `x`-coordinate of the third point of order two. -/
 theorem toLegendre_smul (h₁ : W.toAffine.Equation x₁ y₁) (h₂ : W.toAffine.Equation x₂ y₂)
     (hψ₁ : W.ψ₂.evalEval x₁ y₁ = 0) (hψ₂ : W.ψ₂.evalEval x₂ y₂ = 0) (hu : x₂ - x₁ = u ^ 2) :
     W.toLegendre h2 u x₁ y₁ • W =
@@ -294,7 +299,8 @@ variable {F : Type*} [Field F] {W : WeierstrassCurve F}
 `4 (X - e₁) (X - e₂) (X - e₃)` with `e₁ ≠ e₂`, and `e₂ - e₁ = u²`, then a change of variables takes
 `W` to the Legendre form `y² = x (x - 1) (x - λ)` with `λ = (e₃ - e₁) / (e₂ - e₁)`, that is to
 `freyCurve 1 (-λ)`. It completes the square in `y`, moves `e₁` to the origin and scales `x` by
-`u²`: it is `toLegendre` centred at the point `(e₁, -(a₁e₁ + a₃)/2)` of order two. -/
+`u²`: it is `toLegendre` centred at the point `(e₁, -(a₁e₁ + a₃)/2)`, where `ψ₂` vanishes. This
+point has order two if `W` is elliptic; in general `e₃` can be equal to `e₁` or `e₂`. -/
 theorem exists_variableChange_smul_eq_freyCurve_one (h2 : (2 : F) ≠ 0) {e₁ e₂ e₃ u : F}
     (h : W.twoTorsionPolynomial.toPoly = C 4 * (X - C e₁) * (X - C e₂) * (X - C e₃))
     (he : e₂ ≠ e₁) (hu : u ^ 2 = e₂ - e₁) :
