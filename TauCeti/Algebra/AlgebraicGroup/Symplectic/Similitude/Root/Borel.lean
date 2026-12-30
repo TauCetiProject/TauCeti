@@ -75,7 +75,9 @@ theorem rootSubgroupCoordinateMap_eq_zero_of_mem_borelHopfIdeal
 variable [Nontrivial R]
 
 /-- **A root vector of `GSp₂ₘ` lies in the Lie algebra of the Borel subgroup exactly when its root
-is positive.** -/
+is positive.** The attribute is `simp↓` so that `simp` applies this before it expands the membership
+by `TauCeti.HopfIdeal.mem_lieSubalgebra_iff`. -/
+@[simp↓]
 theorem rootGroups_rootVector_mem_lieSubalgebra_borelHopfIdeal_iff :
     (rootGroups R m).rootVector root ∈ (borelHopfIdeal R m).lieSubalgebra ↔
       (splitBase.{u} m).IsPos root := by
