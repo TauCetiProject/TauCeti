@@ -68,8 +68,9 @@ theorem exists_localInverse_realChart_abs_le {f : ℂ → ℂ} {f' : ℂ} {w : �
   refine ⟨ψ, hψ, hψr, L, hL, fun e he ↦ ?_⟩
   have he1 : ‖Complex.equivRealProdCLM.symm e‖ = 1 := by
     rcases he with rfl | rfl <;> simp [Complex.equivRealProdCLM_symm_apply]
-  rw [← mul_one ‖f'‖⁻¹, ← he1, ← hLn e, ← Complex.equivRealProdCLM_symm_apply_re,
-    ← Complex.equivRealProdCLM_symm_apply_im]
-  exact ⟨Complex.abs_re_le_norm _, Complex.abs_im_le_norm _⟩
+  have h := hLn e
+  rw [he1, mul_one] at h
+  exact ⟨by simpa [h] using Complex.abs_re_le_norm (Complex.equivRealProdCLM.symm (L e)),
+    by simpa [h] using Complex.abs_im_le_norm (Complex.equivRealProdCLM.symm (L e))⟩
 
 end TauCeti.Complex
