@@ -9,11 +9,11 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
 import TauCeti.Analysis.Inequalities.Rellich.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -54,6 +54,60 @@ theorem hasCompactSupport_max_one_sub_norm_sq_pow_three [ProperSpace E] :
     have hx : 1 < ‖x‖ := by simpa using hx
     rw [max_eq_right (by nlinarith), zero_pow three_ne_zero]
 
+/-! ### The integral of `u² / ‖x‖⁴` -/
+
+section NormedSpace
+
+variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  (μ : Measure E) [μ.IsAddHaarMeasure]
+
+/-- For `u(x) = (1 - ‖x‖²)₊³` in dimension `n ≥ 5`,
+`∫ u² / ‖x‖⁴ = 46080 σ / ((n - 4) (n - 2) n (n + 2) (n + 4) (n + 6) (n + 8))`, where
+`σ = n μ(B(0, 1))`. -/
+theorem integral_sq_div_norm_pow_four (hn : 5 ≤ finrank ℝ E) :
+    ∫ x : E, (max (1 - ‖x‖ ^ 2) 0 ^ 3) ^ 2 / ‖x‖ ^ 4 ∂μ =
+      finrank ℝ E * μ.real (ball 0 1) *
+        (46080 / ((finrank ℝ E - 4) * (finrank ℝ E - 2) * finrank ℝ E * (finrank ℝ E + 2) *
+          (finrank ℝ E + 4) * (finrank ℝ E + 6) * (finrank ℝ E + 8))) := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' hn
+  rw [integral_fun_norm_addHaar_of_forall_lt_eq_zero μ
+    (f := fun r ↦ (max (1 - r ^ 2) 0 ^ 3) ^ 2 / r ^ 4) zero_le_one
+    fun r hr ↦ by simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]]
+  have hpoly : ∫ r in (0 : ℝ)..1,
+        r ^ (finrank ℝ E - 1) • ((max (1 - r ^ 2) 0 ^ 3) ^ 2 / r ^ 4) =
+      ∫ r in (0 : ℝ)..1, r ^ m * (1 - r ^ 2) ^ 6 :=
+    intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun r hr ↦ by
+      have := hr.1.ne'
+      simp only [smul_eq_mul]
+      rw [max_eq_left (by nlinarith [hr.1, hr.2] : 0 ≤ 1 - r ^ 2), hm,
+        show m + 5 - 1 = m + 4 by omega]
+      field_simp
+      ring
+  rw [hpoly, nsmul_eq_mul, smul_eq_mul, ← mul_assoc]
+  congr 1
+  have h (r : ℝ) : r ^ m * (1 - r ^ 2) ^ 6 = r ^ m - 6 * r ^ (m + 2) + 15 * r ^ (m + 4) -
+      20 * r ^ (m + 6) + 15 * r ^ (m + 8) - 6 * r ^ (m + 10) + r ^ (m + 12) := by ring
+  simp (disch := exact Continuous.intervalIntegrable (by fun_prop) _ _) only [h,
+    intervalIntegral.integral_add, intervalIntegral.integral_sub,
+    intervalIntegral.integral_const_mul, integral_pow]
+  simp only [one_pow, zero_pow (Nat.succ_ne_zero _), sub_zero, hm]
+  push_cast
+  rw [show (m : ℝ) + 5 - 4 = m + 1 by ring, show (m : ℝ) + 5 - 2 = m + 3 by ring]
+  field_simp
+  ring
+
+/-- In dimension four the constant in Rellich's inequality is zero, and `∫ u² / ‖x‖⁴` is infinite
+for every `u` that is continuous at the origin with `u 0 ≠ 0`. -/
+example (hn : finrank ℝ E = 4) {u : E → ℝ} (hu : ContinuousAt u 0) (h0 : u 0 ≠ 0) :
+    ((finrank ℝ E : ℝ) * (finrank ℝ E - 4) / 4) ^ 2 = 0 ∧
+      ∫⁻ x, ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 ∂μ = ∞ :=
+  ⟨by norm_num [hn], hu.lintegral_enorm_sq_div_enorm_pow_four_eq_top h0 hn.le⟩
+
+end NormedSpace
+
+/-! ### The Laplacian and its integral -/
+
 variable [InnerProductSpace ℝ E]
 
 /-- The function `(1 - ‖x‖²)₊³` is `C²`. -/
@@ -84,20 +138,6 @@ theorem laplacian_max_one_sub_norm_sq_pow_three (x : E) :
 
 variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
 
-/-! ### The two integrals -/
-
-/-- Integration in polar coordinates of a radial function that vanishes outside the unit ball. -/
-private theorem integral_fun_norm_eq_mul_integral [Nontrivial E] {f q : ℝ → ℝ}
-    (hf : ∀ r, 1 < r → f r = 0)
-    (hfq : ∀ r ∈ Ioc (0 : ℝ) 1, r ^ (finrank ℝ E - 1) * f r = q r) :
-    ∫ x, f ‖x‖ ∂μ = finrank ℝ E * μ.real (ball 0 1) * ∫ r in (0 : ℝ)..1, q r := by
-  rw [integral_fun_norm_addHaar, intervalIntegral.integral_of_le zero_le_one,
-    ← setIntegral_congr_fun measurableSet_Ioc hfq, nsmul_eq_mul, smul_eq_mul, mul_assoc]
-  simp only [smul_eq_mul]
-  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self]
-  intro r hr
-  rw [hf r (by simpa [hr.1.out] using hr.2), mul_zero]
-
 /-- For `u(x) = (1 - ‖x‖²)₊³` in dimension `n`,
 `∫ (Δu)² = 4608 σ / ((n + 4) (n + 6) (n + 8))`, where `σ = n μ(B(0, 1))`. -/
 theorem integral_laplacian_sq :
@@ -108,12 +148,16 @@ theorem integral_laplacian_sq :
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp [finrank_zero_of_subsingleton, norm_of_subsingleton]
   obtain ⟨m, hm⟩ : ∃ m, finrank ℝ E = m + 1 := Nat.exists_eq_add_one.2 finrank_pos
-  rw [integral_fun_norm_eq_mul_integral μ
+  rw [integral_fun_norm_addHaar_of_forall_lt_eq_zero μ
     (f := fun r ↦ (24 * r ^ 2 * max (1 - r ^ 2) 0 - 6 * finrank ℝ E * max (1 - r ^ 2) 0 ^ 2) ^ 2)
-    (q := fun r ↦ r ^ m * (24 * r ^ 2 * (1 - r ^ 2) - 6 * (m + 1) * (1 - r ^ 2) ^ 2) ^ 2)
-    (fun r hr ↦ by simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)])
-    fun r hr ↦ by
-      simp [hm, max_eq_left (by nlinarith [hr.1, hr.2] : 0 ≤ 1 - r ^ 2)]]
+    zero_le_one fun r hr ↦ by simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]]
+  have hpoly : ∫ r in (0 : ℝ)..1, r ^ (finrank ℝ E - 1) •
+        (24 * r ^ 2 * max (1 - r ^ 2) 0 - 6 * finrank ℝ E * max (1 - r ^ 2) 0 ^ 2) ^ 2 =
+      ∫ r in (0 : ℝ)..1,
+        r ^ m * (24 * r ^ 2 * (1 - r ^ 2) - 6 * (m + 1) * (1 - r ^ 2) ^ 2) ^ 2 :=
+    intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun r hr ↦ by
+      simp [hm, max_eq_left (by nlinarith [hr.1, hr.2] : 0 ≤ 1 - r ^ 2)]
+  rw [hpoly, nsmul_eq_mul, smul_eq_mul, ← mul_assoc]
   congr 1
   have h (r : ℝ) : r ^ m * (24 * r ^ 2 * (1 - r ^ 2) - 6 * (m + 1) * (1 - r ^ 2) ^ 2) ^ 2 =
       36 * (m + 1) ^ 2 * r ^ m - 144 * (m + 1) * (m + 3) * r ^ (m + 2) +
@@ -124,37 +168,6 @@ theorem integral_laplacian_sq :
     intervalIntegral.integral_const_mul, integral_pow]
   simp only [one_pow, zero_pow (Nat.succ_ne_zero _), sub_zero, hm]
   push_cast
-  field_simp
-  ring
-
-/-- For `u(x) = (1 - ‖x‖²)₊³` in dimension `n ≥ 5`,
-`∫ u² / ‖x‖⁴ = 46080 σ / ((n - 4) (n - 2) n (n + 2) (n + 4) (n + 6) (n + 8))`, where
-`σ = n μ(B(0, 1))`. -/
-theorem integral_sq_div_norm_pow_four (hn : 5 ≤ finrank ℝ E) :
-    ∫ x : E, (max (1 - ‖x‖ ^ 2) 0 ^ 3) ^ 2 / ‖x‖ ^ 4 ∂μ =
-      finrank ℝ E * μ.real (ball 0 1) *
-        (46080 / ((finrank ℝ E - 4) * (finrank ℝ E - 2) * finrank ℝ E * (finrank ℝ E + 2) *
-          (finrank ℝ E + 4) * (finrank ℝ E + 6) * (finrank ℝ E + 8))) := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' hn
-  rw [integral_fun_norm_eq_mul_integral μ
-    (f := fun r ↦ (max (1 - r ^ 2) 0 ^ 3) ^ 2 / r ^ 4) (q := fun r ↦ r ^ m * (1 - r ^ 2) ^ 6)
-    (fun r hr ↦ by simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)])
-    fun r hr ↦ by
-      have := hr.1.ne'
-      rw [max_eq_left (by nlinarith [hr.1, hr.2] : 0 ≤ 1 - r ^ 2), hm,
-        show m + 5 - 1 = m + 4 by omega]
-      field_simp
-      ring]
-  congr 1
-  have h (r : ℝ) : r ^ m * (1 - r ^ 2) ^ 6 = r ^ m - 6 * r ^ (m + 2) + 15 * r ^ (m + 4) -
-      20 * r ^ (m + 6) + 15 * r ^ (m + 8) - 6 * r ^ (m + 10) + r ^ (m + 12) := by ring
-  simp (disch := exact Continuous.intervalIntegrable (by fun_prop) _ _) only [h,
-    intervalIntegral.integral_add, intervalIntegral.integral_sub,
-    intervalIntegral.integral_const_mul, integral_pow]
-  simp only [one_pow, zero_pow (Nat.succ_ne_zero _), sub_zero, hm]
-  push_cast
-  rw [show (m : ℝ) + 5 - 4 = m + 1 by ring, show (m : ℝ) + 5 - 2 = m + 3 by ring]
   field_simp
   ring
 
@@ -214,16 +227,6 @@ example (hn : finrank ℝ E = 6) {u : E → ℝ} (hu : ContDiff ℝ 2 u) (hc : H
 
 /-! ### Dimension at most four -/
 
-/-- In dimension four the constant in Rellich's inequality is zero, and `∫ u² / ‖x‖⁴` is infinite
-for every compactly supported continuous `u` with `u 0 ≠ 0`. -/
-example (hn : finrank ℝ E = 4) {u : E → ℝ} (hu : Continuous u) (hc : HasCompactSupport u)
-    (h0 : u 0 ≠ 0) :
-    ((finrank ℝ E : ℝ) * (finrank ℝ E - 4) / 4) ^ 2 = 0 ∧
-      ∫⁻ x, ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 ∂μ = ∞ := by
-  refine ⟨by norm_num [hn], not_lt_top_iff.1 fun h ↦ ?_⟩
-  have := (lintegral_enorm_sq_div_enorm_pow_four_lt_top_iff hu hc h0).1 h
-  omega
-
 /-- In dimension `n ≤ 4` there is no inequality `c ∫ u² / ‖x‖⁴ ≤ ∫ (Δu)²` with `c > 0` for all
 compactly supported real `C²` functions `u`: the function `(1 - ‖x‖²)₊³` is one for which
 `∫ u² / ‖x‖⁴` is infinite and `∫ (Δu)²` is finite. -/
@@ -232,10 +235,9 @@ theorem exists_lintegral_laplacian_sq_lt_top_and_lintegral_sq_div_eq_top (hn : f
       ∫⁻ x, ‖Δ u x‖ₑ ^ 2 ∂μ < ∞ ∧ ∫⁻ x, ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 ∂μ = ∞ := by
   have hu := contDiff_max_one_sub_norm_sq_pow_three (E := E)
   have hc := hasCompactSupport_max_one_sub_norm_sq_pow_three (E := E)
-  refine ⟨_, hu, hc, ?_, not_lt_top_iff.1 fun h ↦ ?_⟩
-  · have hD := hu.continuous_laplacian.integrable_sq_of_hasCompactSupport (μ := μ) hc.laplacian
-    simpa only [Real.enorm_sq_eq_ofReal_sq] using hD.lintegral_lt_top
-  · have := (lintegral_enorm_sq_div_enorm_pow_four_lt_top_iff hu.continuous hc (by simp)).1 h
-    omega
+  refine ⟨_, hu, hc, ?_,
+    hu.continuous.continuousAt.lintegral_enorm_sq_div_enorm_pow_four_eq_top (by simp) hn⟩
+  have hD := hu.continuous_laplacian.integrable_sq_of_hasCompactSupport (μ := μ) hc.laplacian
+  simpa only [Real.enorm_sq_eq_ofReal_sq] using hD.lintegral_lt_top
 
 end TauCeti.Examples.Rellich
