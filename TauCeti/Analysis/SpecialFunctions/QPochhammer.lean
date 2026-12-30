@@ -17,7 +17,6 @@ public import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Analysis.Normed.Field.Instances
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.RingTheory.RootsOfUnity.Lemmas
-import Mathlib.Topology.Algebra.InfiniteSum.Field
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.SpecialFunctions.Log.Summable
@@ -331,38 +330,34 @@ omit [CompleteSpace 𝕜] in
 /-- For `‖q‖ < 1`, nonvanishing prefixes give a nonzero product of factor norms. -/
 theorem tprod_norm_one_sub_mul_pow_ne_zero {q z : 𝕜} (hq : ‖q‖ < 1)
     (h : ∀ n, qPochhammer z q n ≠ 0) : ∏' n : ℕ, ‖1 - z * q ^ n‖ ≠ 0 := by
-  have hp (n : ℕ) : 0 < ‖1 - z * q ^ n‖ :=
-    norm_pos_iff.mpr (right_ne_zero_of_mul (qPochhammer_succ z q n ▸ h (n + 1)))
-  have hs := (summable_norm_neg_mul_pow hq z).summable_log_norm_one_add
-  simp only [← sub_eq_add_neg] at hs
-  rw [← Real.rexp_tsum_eq_tprod hp hs]
-  exact Real.exp_ne_zero _
+  have hf := summable_norm_neg_mul_pow hq z
+  simp_rw [sub_eq_add_neg]
+  refine tprod_norm_one_add_ne_zero_of_summable hf fun n ↦ ?_
+  rw [← sub_eq_add_neg]
+  exact right_ne_zero_of_mul (qPochhammer_succ z q n ▸ h (n + 1))
 
 omit [CompleteSpace 𝕜] in
 /-- For `‖q‖ < 1`, the infinite q-product is nonzero exactly when all finite prefixes
 are nonzero. In an incomplete field a nonmultipliable family has product one by convention. -/
 theorem tprod_one_sub_mul_pow_ne_zero_iff {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
     (∏' n : ℕ, (1 - z * q ^ n)) ≠ 0 ↔ ∀ n, qPochhammer z q n ≠ 0 := by
+  have hf : Summable fun n : ℕ ↦ ‖z * q ^ n‖ := by
+    simpa only [norm_neg] using summable_norm_neg_mul_pow hq z
+  rw [Ne, tprod_one_sub_eq_zero_iff hf]
   constructor
   · intro h n hn
     obtain ⟨i, -, hi⟩ := qPochhammer_eq_zero_iff.mp hn
-    exact h (tprod_of_exists_eq_zero ⟨i, sub_eq_zero.mpr hi.symm⟩)
-  · intro h
-    by_cases hm : Multipliable fun n : ℕ ↦ 1 - z * q ^ n
-    · rw [← norm_ne_zero_iff, Multipliable.norm_tprod hm]
-      exact tprod_norm_one_sub_mul_pow_ne_zero hq h
-    · rw [tprod_eq_one_of_not_multipliable hm]
-      exact one_ne_zero
+    exact h ⟨i, hi⟩
+  · rintro h ⟨i, hi⟩
+    exact h (i + 1) (qPochhammer_eq_zero_iff.mpr ⟨i, Nat.lt_succ_self i, hi⟩)
 
 omit [CompleteSpace 𝕜] in
 /-- If the factors `1 - qⁿ⁺¹ w` are nonzero, so is `∏_{n ≥ 1} (1 - qⁿ w)`. If the product is not
 multipliable, it is `1` by convention. -/
 theorem tprod_one_sub_pow_mul_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) {w : 𝕜}
     (h : ∀ n : ℕ, 1 - q ^ (n + 1) * w ≠ 0) : ∏' n : ℕ, (1 - q ^ (n + 1) * w) ≠ 0 := by
-  have shift (n : ℕ) : q ^ (n + 1) * w = q * w * q ^ n := by ring
-  simp_rw [shift] at h ⊢
-  refine (tprod_one_sub_mul_pow_ne_zero_iff hq _).2 fun n hn ↦ ?_
-  obtain ⟨i, -, hi⟩ := qPochhammer_eq_zero_iff.mp hn
+  rw [Ne, tprod_one_sub_eq_zero_iff (summable_norm_pow_succ_mul hq w)]
+  rintro ⟨i, hi⟩
   exact h i (sub_eq_zero.mpr hi.symm)
 
 omit [CompleteSpace 𝕜] in
