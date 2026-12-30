@@ -62,7 +62,7 @@ example (hN : IsFilteredPoissonProcess ℱ α N P) : ¬DiffuseTime N P := by
   have : (ae nnvolume).NeBot := ae_neBot.2 fun h ↦ by simpa [h] using nnvolume_univ
   obtain ⟨t, ht⟩ := (diffuseTime_iff_measure_eq_zero.1 h).exists
   have h0 := hN.measureReal_eval_eq_zero t
-  rw [measureReal_def, ht] at h0
+  rw [measureReal_def, ht, ENNReal.toReal_zero] at h0
   exact (Real.exp_pos _).ne h0
 
 end Poisson

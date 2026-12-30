@@ -22,8 +22,9 @@ jointly measurable in `t` and `ω` and, for almost every `t`, `X t` and `Y t` ar
 the exceptional sets of times may depend on the value of `X`: if for `ρ`-almost every `x` the
 relation `p x (Y t ω)` holds almost surely for almost every `t`, then for almost every `t` the
 relation `p (X t ω) (Y t ω)` holds almost surely (`ProbabilityTheory.ae_ae_of_ae_indepFun`).
-With `p` the relation `≠`, this shows that a jointly measurable process which avoids every fixed
-value at almost every time also avoids an independent random variable at almost every time.
+If the state space has a measurable diagonal, `p` can be the relation `≠`. This shows that a jointly
+measurable process with values in such a space which avoids every fixed value at almost every time
+also avoids an independent random variable at almost every time.
 -/
 
 public section

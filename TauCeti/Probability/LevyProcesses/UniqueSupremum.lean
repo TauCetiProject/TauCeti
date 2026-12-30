@@ -142,9 +142,8 @@ private theorem ae_ae_ae_runningSup_ne_pathSup (hX : IsLevyProcessInLaw (fun t �
     filter_upwards [h1] with b hb
     refine ((ae_nnvolume_const_add_iff b (p := fun t ↦ a ≤ b → ∀ᵐ ω ∂P,
       (X ω).runningSup a ≠ (X ω).pathSup b t)).1 hb).mono fun t ht ↦ ?_
-    by_cases h : a ≤ b ∧ b ≤ t
-    · exact (ht h.2 h.1).mono fun ω hω _ _ ↦ hω
-    · exact ae_of_all _ fun ω ha hb ↦ (h ⟨ha, hb⟩).elim
+    rw [Filter.eventually_imp_distrib_left, Filter.eventually_imp_distrib_left]
+    exact fun ha hb ↦ ht hb ha
   have hE' : MeasurableSet {p : (ℝ≥0 × ℝ≥0) × Ω | a ≤ p.1.1 → p.1.1 ≤ p.1.2 →
       (X p.2).runningSup a ≠ (X p.2).pathSup p.1.1 p.1.2} :=
     (measurable_fst.fst measurableSet_Ici).imp <|

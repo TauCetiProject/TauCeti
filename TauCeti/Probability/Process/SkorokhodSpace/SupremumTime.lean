@@ -9,13 +9,16 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
 import TauCeti.Probability.Process.SkorokhodSpace.FirstPassage
+import TauCeti.Topology.Order.Monotone.GeneralizedInverse
 
 /-!
 # The time at which a càdlàg path first reaches its supremum
 
 Let `x` be a real càdlàg path on `ℝ≥0` with running supremum `S = TauCeti.Cadlag.runningSup x`.
-The *supremum time* `TauCeti.Cadlag.supTime x t = inf {s | S s = S t}` is the first time at which
-the running supremum takes the value `S t`. It is characterized by
+The *supremum time* `TauCeti.Cadlag.supTime x t = inf {s | S t ≤ S s}` is the first time at which
+the running supremum takes the value `S t`: it is also `inf {s | S s = S t}`
+(`TauCeti.Cadlag.supTime_eq_sInf_runningSup_eq`). It is the generalized inverse of `S` at the level
+`S t`, and is characterized by
 
 `supTime x t ≤ s ↔ S t ≤ S s` (`TauCeti.Cadlag.supTime_le_iff`),
 
@@ -58,31 +61,34 @@ variable (x : Cadlag ℝ) {s t : ℝ≥0}
 /-- The **supremum time** of a real càdlàg path `x` at time `t`: the first time at which its running
 supremum takes the value `x.runningSup t`. It is at most `t` (`TauCeti.Cadlag.supTime_le_self`). -/
 noncomputable def supTime (t : ℝ≥0) : ℝ≥0 :=
-  sInf {s | x.runningSup s = x.runningSup t}
+  sInf {s | x.runningSup t ≤ x.runningSup s}
 
 /-- The defining formula of the supremum time. -/
 theorem supTime_def (t : ℝ≥0) :
-    x.supTime t = sInf {s | x.runningSup s = x.runningSup t} := (rfl)
-
-/-- The supremum time at `t` is at most `t`. -/
-theorem supTime_le_self (t : ℝ≥0) : x.supTime t ≤ t :=
-  csInf_le (OrderBot.bddBelow _) rfl
-
-/-- The running supremum at the supremum time at `t` is the running supremum at `t`: by
-right-continuity, the infimum defining the supremum time is attained. -/
-@[simp] theorem runningSup_supTime (t : ℝ≥0) :
-    x.runningSup (x.supTime t) = x.runningSup t :=
-  ((isRightContinuous_iff_continuousWithinAt_Ici.1 x.runningSup.isCadlag.isRightContinuous _).mono
-    fun _ hu ↦ csInf_le (OrderBot.bddBelow _) hu).eq_const_of_mem_closure
-      (csInf_mem_closure ⟨t, rfl⟩ (OrderBot.bddBelow _)) fun _ hu ↦ hu
+    x.supTime t = sInf {s | x.runningSup t ≤ x.runningSup s} := (rfl)
 
 /-- **Characterization of the supremum time.** The supremum time at `t` is at most `s` exactly when
 the running supremum at `s` is at least the running supremum at `t`. -/
-theorem supTime_le_iff : x.supTime t ≤ s ↔ x.runningSup t ≤ x.runningSup s := by
-  refine ⟨fun h ↦ (x.runningSup_supTime t).ge.trans (x.monotone_runningSup h), fun h ↦ ?_⟩
-  rcases le_total s t with hst | hts
-  · exact csInf_le (OrderBot.bddBelow _) (le_antisymm (x.monotone_runningSup hst) h)
-  · exact (x.supTime_le_self t).trans hts
+theorem supTime_le_iff : x.supTime t ≤ s ↔ x.runningSup t ≤ x.runningSup s :=
+  x.monotone_runningSup.csInf_setOf_le_le_iff x.runningSup.isCadlag.isRightContinuous
+    ⟨t, le_rfl⟩ (OrderBot.bddBelow _)
+
+/-- The supremum time at `t` is at most `t`. -/
+theorem supTime_le_self (t : ℝ≥0) : x.supTime t ≤ t :=
+  x.supTime_le_iff.2 le_rfl
+
+/-- The running supremum at the supremum time at `t` is the running supremum at `t`: the infimum
+defining the supremum time is attained. -/
+@[simp] theorem runningSup_supTime (t : ℝ≥0) :
+    x.runningSup (x.supTime t) = x.runningSup t :=
+  le_antisymm (x.monotone_runningSup (x.supTime_le_self t)) (x.supTime_le_iff.1 le_rfl)
+
+/-- The supremum time at `t` is the infimum of the times at which the running supremum is equal to
+its value at `t`. -/
+theorem supTime_eq_sInf_runningSup_eq (t : ℝ≥0) :
+    x.supTime t = sInf {s | x.runningSup s = x.runningSup t} :=
+  (IsLeast.csInf_eq (s := {s | x.runningSup s = x.runningSup t})
+    ⟨x.runningSup_supTime t, fun _ h ↦ x.supTime_le_iff.2 h.ge⟩).symm
 
 /-- Before the supremum time at `t`, and only then, the running supremum is below its value
 at `t`. -/

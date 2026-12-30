@@ -109,9 +109,8 @@ theorem ae_ae_ne_of_diffuseTime (hX : IsLevyProcessInLaw X P) (hd : DiffuseTime 
         (hE.preimage ((measurable_fst.fst.prodMk measurable_snd).prodMk measurable_fst.snd))
     · exact hE.preimage ((measurable_const.prodMk measurable_fst).prodMk measurable_snd)
   filter_upwards [hpath] with ω hω
-  by_contra hne
-  obtain ⟨r, hra, hr⟩ := ((Filter.not_eventually.1 hne).and_eventually hω).exists
-  exact hne (hr.mono fun s hs hsa ↦ hs ⟨not_not.1 hra, hsa⟩)
+  simp only [not_and, Filter.eventually_imp_distrib_left] at hω
+  rwa [Filter.eventually_imp_distrib_right, Filter.Frequently, not_imp_self] at hω
 
 end IsLevyProcessInLaw
 
