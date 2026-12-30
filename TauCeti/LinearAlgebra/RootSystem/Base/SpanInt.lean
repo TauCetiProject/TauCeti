@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Span.AddMonoidHom
 
 /-!
@@ -63,26 +64,15 @@ theorem Base.isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M]
     P.IsCrystallographic := by
   -- `⟨αⱼ, αᵢ^∨⟩ αᵢ = αⱼ - sᵢ αⱼ` is an integer combination of the simple roots, which are linearly
   -- independent, so its coefficient is an integer if `αᵢ` is simple.
-  have hsimple : ∀ i ∈ b.support, ∀ j, ∃ z : ℤ, (z : R) = P.pairing j i := fun i hi j ↦ by
-    have hmem : P.pairing j i • P.root i ∈ Submodule.span ℤ (P.root '' b.support) := by
-      have h := sub_mem (b.root_mem_span_int j) (b.root_mem_span_int (P.reflectionPerm i j))
-      rwa [root_reflectionPerm, reflection_apply_root, sub_sub_cancel] at h
-    obtain ⟨l, hl, h⟩ := (Finsupp.mem_span_image_iff_linearCombination ℤ).mp hmem
-    refine ⟨l i, ?_⟩
-    have h0 := (linearIndepOn_iff.mp b.linearIndepOn_root)
-      (l.mapRange (Int.castAddHom R) (map_zero _) - Finsupp.single i (P.pairing j i))
-      (sub_mem (fun k hk ↦ hl (Finsupp.support_mapRange hk)) (Finsupp.single_mem_supported R _ hi))
-      (by
-        rw [map_sub, Finsupp.linearCombination_single, sub_eq_zero, ← h,
-          Finsupp.linearCombination_apply, Finsupp.linearCombination_apply,
-          Finsupp.sum_mapRange_index (by simp)]
-        simp [Int.cast_smul_eq_zsmul])
-    simpa [sub_eq_zero] using DFunLike.congr_fun h0 i
+  have hsimple : ∀ i ∈ b.support, ∀ j, ∃ z : ℤ, P.pairing j i = z := fun i hi j ↦ by
+    have hmem := sub_mem (b.root_mem_span_int j) (b.root_mem_span_int (P.reflectionPerm i j))
+    rw [root_reflectionPerm, reflection_apply_root, sub_sub_cancel, Set.image_eq_range] at hmem
+    exact LinearIndependent.exists_algebraMap_eq_of_smul_mem_span b.linearIndepOn_root
+      (i := ⟨i, hi⟩) hmem
   -- Every coroot is an integer combination of the simple ones.
   refine ⟨fun j i ↦ ?_⟩
   obtain ⟨z, hz⟩ := Submodule.exists_intCast_eq_of_mem_span_int (f := P.toLinearMap (P.root j))
-    (Set.forall_mem_image.mpr fun k hk ↦ (hsimple k hk j).imp fun _ h ↦ h.symm)
-    (b.coroot_mem_span_int i)
+    (Set.forall_mem_image.mpr fun k hk ↦ hsimple k hk j) (b.coroot_mem_span_int i)
   exact ⟨z, by simpa using hz.symm⟩
 
 /-- **The roots of a crystallographic pairing with the reflection permutations of `P` lie in the

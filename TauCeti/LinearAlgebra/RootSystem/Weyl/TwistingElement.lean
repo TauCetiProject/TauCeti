@@ -226,8 +226,9 @@ theorem isTwistingElement_iff_two_smul_sub_twoWeylVector (hμ : ∀ σ, μ σ �
     rw [map_sub, map_smul, coroot'_twoWeylVector P b hi, sub_eq_zero] at this
     simpa using this
 
-/-- **If the action preserves the base and the half sum of the positive roots is a weight, then it is
-a twisting element.** Here it is given as a weight `θ` with `2θ = 2ρ`. -/
+/-- **If the action preserves the base and the half sum of the positive roots is a weight, then it
+is a twisting element.** Here it is given as a weight `θ` with `2θ = 2ρ`. If `2` is invertible, this
+applies to `TauCeti.weylVector`, by `TauCeti.two_smul_weylVector`. -/
 theorem isTwistingElement_of_two_smul_eq (hμ : ∀ σ, μ σ ∈ b.basedAut)
     (h : (2 : R) • θ = twoWeylVector P b) :
     b.IsTwistingElement μ θ := by
@@ -265,12 +266,6 @@ theorem isTwistingElement_iff_two_smul_eq_of_eq_oppositionAut [P.IsCrystallograp
   rw [hσ, oppositionAut_smul, weylGroup_smul_eq_self_of_mem_corootKer hx, neg_eq_iff_add_eq_zero,
     ← two_smul R x] at h
   exact (smul_eq_zero_iff_right two_ne_zero).mp h
-
-/-- If the action preserves the base and `2` is invertible, then the half sum of the positive roots is
-a twisting element. -/
-theorem isTwistingElement_weylVector [Invertible (2 : R)] (hμ : ∀ σ, μ σ ∈ b.basedAut) :
-    b.IsTwistingElement μ (weylVector P b) :=
-  isTwistingElement_of_two_smul_eq hμ (two_smul_weylVector P b)
 
 end CharZero
 

@@ -32,8 +32,8 @@ element to a twisting element.
   and killed by every coroot.
 * `TauCeti.AbsoluteRootData.isTwistingElement_iff_of_isTwistingElement`: the twisting elements are
   the translates of one of them by these characters.
-* `TauCeti.AbsoluteRootData.isTwistingElement_iff_of_isEmpty`: if there are no roots, as for a torus,
-  the twisting elements are the characters of the torus defined over `k`.
+* `TauCeti.AbsoluteRootData.isTwistingElement_iff_of_isEmpty`: if there are no roots, as for a
+  torus, the twisting elements are the characters of the torus defined over `k`.
 
 ## References
 
