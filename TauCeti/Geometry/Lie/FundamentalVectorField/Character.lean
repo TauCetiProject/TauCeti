@@ -169,8 +169,11 @@ smooth action of the circle on `ℂ` (`Circle.instContMDiffSMul`) pulled back al
 which is smooth (`TauCeti.Lie.contMDiff_of_continuous_monoidHom`). -/
 instance contMDiffSMul_distribMulActionComplex [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
     letI := χ.distribMulActionComplex; ContMDiffSMul IG 𝓘(ℝ, ℂ) ∞ G ℂ :=
-  MulAction.contMDiffSMul_compHom (I := 𝓡 1) (f := (χ : G →* Circle))
-    (TauCeti.Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ))
+  letI := χ.distribMulActionComplex
+  ⟨by
+    simp only [distribMulActionComplex_smul_eq_circle_smul]
+    exact ((TauCeti.Lie.contMDiff_of_continuous_monoidHom (I' := 𝓡 1) χ (map_continuous χ)).comp
+      contMDiff_fst).smul contMDiff_snd⟩
 
 instance contMDiffSMul_one_distribMulActionComplex [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
     letI := χ.distribMulActionComplex; ContMDiffSMul IG 𝓘(ℝ, ℂ) 1 G ℂ :=

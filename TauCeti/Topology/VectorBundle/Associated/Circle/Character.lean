@@ -213,10 +213,55 @@ abbrev mk {b : B} (p : P b) (w : ℂ) : CharacterLineBundle P χ b :=
   AssociatedBundle.mk G p w
 
 /-- `[p · g, w] = [p, χ(g) w]` in the line bundle of `χ`. -/
+@[simp]
 theorem mk_op_smul {b : B} (p : P b) (g : G) (w : ℂ) :
     mk χ (op g • p) w = mk χ p (χ g * w) :=
   letI := χ.distribMulActionComplex
-  AssociatedBundle.mk_smul p g w
+  (AssociatedBundle.mk_smul p g w).trans (congrArg (mk χ p) (χ.distribMulActionComplex_smul g w))
+
+/-- The class `[p, 0]` is the zero of the fibre. -/
+@[simp]
+theorem mk_zero {b : B} (p : P b) : mk χ p 0 = 0 :=
+  letI := χ.distribMulActionComplex
+  AssociatedBundle.mk_zero p
+
+/-- The classes `[p, w]` for a fixed point `p` are additive in `w`. -/
+@[simp]
+theorem mk_add {b : B} (p : P b) (v w : ℂ) : mk χ p (v + w) = mk χ p v + mk χ p w :=
+  letI := χ.distribMulActionComplex
+  AssociatedBundle.mk_add p v w
+
+/-- The classes `[p, w]` for a fixed point `p` respect negation. -/
+@[simp]
+theorem mk_neg {b : B} (p : P b) (w : ℂ) : mk χ p (-w) = -mk χ p w :=
+  letI := χ.distribMulActionComplex
+  AssociatedBundle.mk_neg p w
+
+/-- The classes `[p, w]` for a fixed point `p` are `ℂ`-linear in `w`. As `r • w` is `r * w`, this is
+not a `simp` lemma. -/
+theorem mk_smul_scalar {b : B} (p : P b) (r w : ℂ) : mk χ p (r • w) = r • mk χ p w :=
+  letI := χ.distribMulActionComplex
+  AssociatedBundle.mk_smul_scalar p r w
+
+/-- `[p, v] = [q, w]` exactly when `v = χ(g) w`, where `g` is the element of `G` dividing `p` and
+`q`. -/
+theorem mk_eq_mk_iff {b : B} {p q : P b} {v w : ℂ} :
+    mk χ p v = mk χ q w ↔ v = χ (PrincipalBundle.division G p q) * w :=
+  letI := χ.distribMulActionComplex
+  AssociatedBundle.mk_eq_mk_iff.trans
+    (Eq.congr_right (χ.distribMulActionComplex_smul (PrincipalBundle.division G p q) w))
+
+/-- The class `[p, w]` has the norm of `w`. -/
+@[simp]
+theorem norm_mk {b : B} (p : P b) (w : ℂ) : ‖mk χ p w‖ = ‖w‖ :=
+  letI := χ.distribMulActionComplex
+  AssociatedBundle.norm_mk p w
+
+/-- The real inner product of two classes in the same frame `p` is that of `ℂ`. -/
+@[simp]
+theorem inner_mk {b : B} (p : P b) (v w : ℂ) : inner ℝ (mk χ p v) (mk χ p w) = inner ℝ v w :=
+  letI := χ.distribMulActionComplex
+  AssociatedBundle.inner_mk p v w
 
 /-- Each point `p` of the fibre of `P` identifies `ℂ` with the fibre of `P ×_χ ℂ`. -/
 theorem mk_bijective {b : B} (p : P b) : Function.Bijective (mk χ p) :=
@@ -237,7 +282,8 @@ theorem coordChange_trivializationAt {b b' x : B} (hb : x ∈ (trivializationAt 
         (trivializationAt ℂ (CharacterLineBundle P χ) b') x w =
       χ ((trivializationAt G P b).coordChange (trivializationAt G P b') x 1) * w :=
   letI := χ.distribMulActionComplex
-  AssociatedBundle.coordChange_trivializationAt hb hb' w
+  (AssociatedBundle.coordChange_trivializationAt hb hb' w).trans
+    (χ.distribMulActionComplex_smul _ w)
 
 /-- In the preferred trivialization at `b'`, the class `[p, w]` has coordinate `χ(g) w`, where `g`
 is the coordinate of `p` in the preferred trivialization of `P` at `b'`. -/
@@ -246,9 +292,10 @@ theorem trivializationAt_mk_snd {b' b : B} (hb : b ∈ (trivializationAt G P b')
     (trivializationAt ℂ (CharacterLineBundle P χ) b' ⟨b, mk χ p w⟩).2 =
       χ (trivializationAt G P b' ⟨b, p⟩).2 * w :=
   letI := χ.distribMulActionComplex
-  AssociatedBundle.trivializationAt_mk_snd hb p w
+  (AssociatedBundle.trivializationAt_mk_snd hb p w).trans (χ.distribMulActionComplex_smul _ w)
 
 /-- The class `[p, w]` vanishes exactly when `w` does. -/
+@[simp]
 theorem mk_eq_zero_iff {b : B} (p : P b) (w : ℂ) : mk χ p w = 0 ↔ w = 0 :=
   letI := χ.distribMulActionComplex
   AssociatedBundle.mk_eq_zero_iff p w

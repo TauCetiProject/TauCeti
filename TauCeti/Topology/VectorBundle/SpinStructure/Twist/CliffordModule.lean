@@ -270,7 +270,7 @@ theorem norm_spinorBundleTwistEquiv_symm_tmul (s : SpinStructure F E n) {x : X}
   -- The spinor bundles and the line of the sign character are associated bundles, whose frames
   -- are isometries.
   refine (AssociatedBundle.norm_mk (G := realCliffordSpinGroupZero n) _ _).trans ?_
-  rw [norm_smul, mul_comm, AssociatedBundle.norm_mk, AssociatedBundle.norm_mk]
+  rw [norm_smul, mul_comm, AssociatedBundle.norm_mk, CharacterLineBundle.norm_mk]
 
 variable (hQ b ρ hρ) in
 /-- **The comparison of spinor bundles is continuous** on total spaces. -/

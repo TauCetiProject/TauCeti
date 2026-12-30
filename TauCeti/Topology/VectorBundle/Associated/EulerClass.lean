@@ -59,8 +59,8 @@ the iterated cup product `TopCat.degreeTwoCupMultilinear` of the first Chern cla
 (`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line`). The Euler class of the
 bundle of a finite product vanishes when `G` acts trivially on one of the factors and that factor is
 nonzero, whatever the other factors are
-(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero`), because a nonzero
-fixed vector gives a nowhere vanishing section
+(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_eq_zero_of_forall_smul_eq_self`),
+because a nonzero fixed vector gives a nowhere vanishing section
 (`TauCeti.complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints`). When `G` is a torus
 and `P` a finite stage `ETₙ → BTₙ` of its universal bundle, `P ×_G V` is the Borel construction of
 the representation `V` over a point, and this is the equivariant Euler class of `V` as the product
@@ -84,7 +84,7 @@ of its weights; see `TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.EulerCla
   weight line of a character multiplies the Euler class by the first Chern class of its line.
 * `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line`: the Euler class
   of a sum of weight lines is the iterated cup product of the first Chern classes of the lines.
-* `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero`: a
+* `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_eq_zero_of_forall_smul_eq_self`: a
   product of representations with a nonzero trivial factor has Euler class zero.
 
 ## References
@@ -290,7 +290,8 @@ theorem complexEulerClass_associatedBundle_pi_line :
 /-- **A trivial factor kills the Euler class.** If `G` acts trivially on a nonzero factor `L j`, for
 instance on a line, then the bundle associated with a finite product of representations that has
 `L j` as a factor has Euler class zero. -/
-theorem complexEulerClass_associatedBundle_pi_line_eq_zero {κ : Type} [Fintype κ] {L : κ → Type}
+theorem complexEulerClass_associatedBundle_pi_eq_zero_of_forall_smul_eq_self
+    {κ : Type} [Fintype κ] {L : κ → Type}
     [∀ j, NormedAddCommGroup (L j)] [∀ j, NormedSpace ℂ (L j)] [∀ j, FiniteDimensional ℂ (L j)]
     [∀ j, NormedSpace ℝ (L j)] [∀ j, IsScalarTower ℝ ℂ (L j)] [∀ j, DistribMulAction G (L j)]
     [∀ j, SMulCommClass G ℂ (L j)] [∀ j, ContinuousSMul G (L j)] {j : κ}
