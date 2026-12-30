@@ -338,25 +338,17 @@ private theorem killCompl_twoUniversalIntegerMvPolynomial :
     MvPolynomial.killCompl topIncl_injective twoUniversalIntegerMvPolynomial =
       (MvPolynomial.X 0 + MvPolynomial.X 2 ^ 2) * (MvPolynomial.X 1 + MvPolynomial.X 2 ^ 2) *
         ((MvPolynomial.X 0 * MvPolynomial.X 1 * MvPolynomial.X 2 ^ 2 - 1) ^ 2 + 16) := by
-  have hnot (x : TopVar) (hx : ∀ j : Fin 3, topIncl j ≠ x) : x ∉ Set.range topIncl := by
-    simpa only [Set.mem_range, not_exists] using hx
+  have hkill (x : TopVar) (hx : ∀ j : Fin 3, topIncl j ≠ x) :
+      MvPolynomial.killCompl topIncl_injective (MvPolynomial.X (R := ℤ) x) = 0 :=
+    MvPolynomial.killCompl_X_of_notMem_range topIncl_injective
+      (by simpa only [Set.mem_range, not_exists] using hx)
   simp only [twoUniversalIntegerMvPolynomial, Fin.sum_univ_four, map_mul, map_add, map_sub,
     map_pow, map_one, map_ofNat, ← topIncl_zero, ← topIncl_one, ← topIncl_two,
     MvPolynomial.killCompl_X topIncl_injective,
-    MvPolynomial.killCompl_X_of_notMem_range topIncl_injective
-      (hnot (.inl 2) fun j ↦ by fin_cases j <;> simp [topIncl]),
-    MvPolynomial.killCompl_X_of_notMem_range topIncl_injective
-      (hnot (.inr (.inl 0)) fun j ↦ by fin_cases j <;> simp [topIncl]),
-    MvPolynomial.killCompl_X_of_notMem_range topIncl_injective
-      (hnot (.inr (.inl 1)) fun j ↦ by fin_cases j <;> simp [topIncl]),
-    MvPolynomial.killCompl_X_of_notMem_range topIncl_injective
-      (hnot (.inr (.inl 2)) fun j ↦ by fin_cases j <;> simp [topIncl]),
-    MvPolynomial.killCompl_X_of_notMem_range topIncl_injective
-      (hnot (.inr (.inr 0)) fun j ↦ by fin_cases j <;> simp [topIncl]),
-    MvPolynomial.killCompl_X_of_notMem_range topIncl_injective
-      (hnot (.inr (.inr 1)) fun j ↦ by fin_cases j <;> simp [topIncl]),
-    MvPolynomial.killCompl_X_of_notMem_range topIncl_injective
-      (hnot (.inr (.inr 2)) fun j ↦ by fin_cases j <;> simp [topIncl])]
+    hkill (.inl 2) (by decide), hkill (.inr (.inl 0)) (by decide),
+    hkill (.inr (.inl 1)) (by decide), hkill (.inr (.inl 2)) (by decide),
+    hkill (.inr (.inr 0)) (by decide), hkill (.inr (.inr 1)) (by decide),
+    hkill (.inr (.inr 2)) (by decide)]
   ring
 
 /-- The coefficient of `a² b² u₃⁸` in `twoUniversalIntegerMvPolynomial` is `1`. -/

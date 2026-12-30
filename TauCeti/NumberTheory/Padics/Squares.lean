@@ -7,8 +7,6 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import Mathlib.NumberTheory.Padics.RingHoms
-import Mathlib.NumberTheory.Padics.ProperSpace
-import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Henselian.SquareClasses
@@ -41,7 +39,6 @@ valuation is not a square (`Padic.not_isSquare_of_odd_valuation_of_norm_eq`).
 * `Padic.isSquare_one_add_of_norm_lt_one`: at an odd prime, `1 + z` with `‖z‖ < 1` is a square.
 * `Padic.not_isSquare_of_odd_valuation_of_norm_eq`: an element of `ℚ_p` with the norm of an
   element of odd valuation is not a square.
-* `Padic.isOpen_setOf_not_isSquare`: the set of nonsquares in `ℚ_p` is open.
 
 ## References
 
@@ -152,14 +149,5 @@ theorem not_isSquare_of_odd_valuation_of_norm_eq {x y : ℚ_[p]} (hy : Odd y.val
   have := zpow_right_injective₀ (by positivity) hp1.ne' h
   obtain ⟨k, hk⟩ := hy
   omega
-
-/-- The set of nonsquares in `ℚ_[p]` is open (as the complement of the closed range of
-`x ↦ x ^ 2`). -/
-theorem isOpen_setOf_not_isSquare (p : ℕ) [Fact p.Prime] :
-    IsOpen {z : ℚ_[p] | ¬IsSquare z} := by
-  have hrange : Set.range (fun x : ℚ_[p] ↦ x ^ 2) = {z : ℚ_[p] | IsSquare z} := by
-    ext z
-    simp only [Set.mem_range, Set.mem_ofPred_eq, isSquare_iff_exists_sq, eq_comm]
-  simpa [hrange, Set.compl_def] using (isClosedMap_pow ℚ_[p] 2).isClosed_range.isOpen_compl
 
 end Padic

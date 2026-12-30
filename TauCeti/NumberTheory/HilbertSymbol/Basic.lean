@@ -271,8 +271,10 @@ theorem hilbertSymbol_eq_neg_one_iff_anisotropic_weightedSumSquares_neg_mul (a b
       ((-(a * b) : Kˣ) : K) • ![(1 : K), -(a : K), -(b : K)] =
         fun i : Fin 3 ↦ ((![-(a * b), a * a * b, a * b * b] i : Kˣ) : K) := by
     funext i
-    fin_cases i <;> simp
-    ring
+    fin_cases i
+    · simp
+    · simp; ring
+    · simp
   rw [hsmul, ← QuadraticMap.weightedSumSquares_units]
   have hsq : QuadraticMap.Equivalent
       (QuadraticMap.weightedSumSquares K (![-(a * b), a * a * b, a * b * b] : Fin 3 → Kˣ))

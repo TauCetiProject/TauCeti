@@ -9,7 +9,9 @@ public import TauCeti.NumberTheory.Dioph.Rat.QuaternionTrace
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.Algebra.Group.Even
+import TauCeti.Analysis.Normed.Field.Powers
 import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Discriminant
@@ -404,24 +406,24 @@ private theorem represents_weightedSumSquares_map_iff_mem_quaternionTraceSet
   rw [hw]
   simp only [map_sub, map_pow, map_div₀, map_one, map_ofNat, eq_ratCast]
 
+-- Use the completion's `ℚ`-algebra structure, matching
+-- `QuadraticForm.locallyRepresentsScalar_weightedSumSquares_iff_of_ringEquiv`.
 private theorem represents_padicEquiv_iff_mem_quaternionTraceSet
     (v : HeightOneSpectrum (𝓞 ℚ)) (a b : ℚˣ) (t : ℚ) :
+    let _ : Algebra ℚ (v.adicCompletion ℚ) :=
+      HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v
     let e := RingEquiv.ofClass (Rat.HeightOneSpectrum.adicCompletion.padicEquiv v)
     Represents
         (weightedSumSquares ℚ_[Rat.HeightOneSpectrum.primesEquiv v] fun i ↦
-          e ((@algebraMap ℚ (v.adicCompletion ℚ) _ _
-            (HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v))
-            (![(a : ℚ), b, -((a : ℚ) * b)] i)))
-        (e ((@algebraMap ℚ (v.adicCompletion ℚ) _ _
-          (HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v)) ((t / 2) ^ 2 - 1))) ↔
+          e (algebraMap ℚ (v.adicCompletion ℚ) (![(a : ℚ), b, -((a : ℚ) * b)] i)))
+        (e (algebraMap ℚ (v.adicCompletion ℚ) ((t / 2) ^ 2 - 1))) ↔
       (t : ℚ_[Rat.HeightOneSpectrum.primesEquiv v]) ∈
         quaternionTraceSet (a : ℚ_[Rat.HeightOneSpectrum.primesEquiv v]) b := by
-  intro e
+  intro _ e
   let _ : Invertible (2 : ℚ_[Rat.HeightOneSpectrum.primesEquiv v]) :=
     invertibleOfNonzero two_ne_zero
   let φ : ℚ →+* ℚ_[Rat.HeightOneSpectrum.primesEquiv v] :=
-    e.toRingHom.comp (@algebraMap ℚ (v.adicCompletion ℚ) _ _
-      (HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v))
+    e.toRingHom.comp (algebraMap ℚ (v.adicCompletion ℚ))
   simpa only [φ, RingHom.comp_apply, RingEquiv.coe_toRingHom] using
     represents_weightedSumSquares_map_iff_mem_quaternionTraceSet φ a b t
 
@@ -506,7 +508,7 @@ private theorem exists_interior_trace_split (a b : ℚˣ) (x : ℚ)
     if (a : ℚ) < 0 ∧ (b : ℚ) < 0 then Set.Ioo (max (-2) ((x : ℝ) - 2)) (min 2 ((x : ℝ) + 2))
     else Set.univ
   have hUopen : ∀ p : S, IsOpen (U p) := fun p ↦ by
-    have hopen := Padic.isOpen_setOf_not_isSquare p.val
+    have hopen := isOpen_setOf_not_isSquare ℚ_[p.val]
     exact (hopen.preimage (by fun_prop)).inter (hopen.preimage (by fun_prop))
   have hUne : ∀ p : S, (U p).Nonempty := fun p ↦ by
     obtain ⟨s, hs₁, hs₂⟩ := exists_not_isSquare_sq_sub_four_and_not_isSquare_sub_sq_sub_four
