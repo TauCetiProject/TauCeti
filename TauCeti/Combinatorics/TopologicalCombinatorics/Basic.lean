@@ -28,8 +28,9 @@ facet `x₀ = 0` are those of the grid of one dimension less. `kuhnVertex` adds 
 `kuhnStep j`, the differences of consecutive unit vectors `Pi.single i 1`, in the order specified
 by a permutation. Distinct steps are distinct vectors (`kuhnStep_injective`), and the steps of
 the facet `x₀ = 0` are those of one dimension less with a zero prepended (`kuhnStep_succ`).
-`sum_kuhnVertex` shows that this operation preserves the coordinate sum, and `sum_kuhnVertex_smul`
-computes the combination of points with the coordinates as weights. `kuhnVertex_injective`
+`sum_kuhnVertex` shows that this operation preserves the coordinate sum, and `sum_kuhnStep_smul` and
+`sum_kuhnVertex_smul` compute the combinations of points with the coordinates of a step and of a
+staircase vertex as weights. `kuhnVertex_injective`
 distinguishes the vertices by the sum of their coordinates weighted by the coordinate indices, and
 `weighted_sum_sub_val_eq_of_kuhnVertex_eq` compares the positions of a common vertex of two
 staircases by the same weight.
@@ -38,13 +39,16 @@ staircases by the same weight.
 so far that raise and that lower it. Hence a coordinate does not decrease between two vertices
 when no step in between lowers it (`kuhnVertex_apply_le_of_forall_ne_succ`), and dually
 (`kuhnVertex_apply_le_of_forall_ne_castSucc`). By `eq_kuhnVertex`, the staircase vertices are the
-only sequence starting at the base vector and taking the steps `kuhnStep (σ j)` in turn, and by
+only sequence starting at the base vector and taking the steps `kuhnStep (σ j)` in turn; for the
+steps in decreasing order, `kuhnVertex_revPerm` gives them in closed form. By
 `exists_kuhnVertex_apply_ne_zero` no coordinate vanishes at every vertex of a staircase.
 
 For `N > 0`, `simplexGrid` is the vertex set of the Kuhn triangulation of the scaled
 simplex. The staircase chains that stay in `simplexGrid` span its maximal simplices.
 Cumulative-coordinate formulas (`prefixSum_kuhnVertex`) describe each step and show that any two
-vertices are coordinatewise within one, even when the staircase leaves the grid.
+vertices are coordinatewise within one, even when the staircase leaves the grid. They also show that
+a staircase with a nonnegative base vector meets the multiples of the last unit vector only at its
+base (`kuhnVertex_eq_single_last_iff`).
 
 This triangulation provides the cells for Sperner labellings; see H. W. Kuhn,
 *Some combinatorial lemmas in topology* (1960).
@@ -184,6 +188,12 @@ def kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
   rw [Finset.sum_comm]
   simp only [hstep, Finset.sum_const_zero, add_zero]
 
+/-- The combination of points `p i` with the coordinates of a step as weights is the difference
+`p j - p (j + 1)`. -/
+@[simp] theorem sum_kuhnStep_smul {n : ℕ} {E : Type*} [AddCommGroup E] (p : Fin (n + 1) → E)
+    (j : Fin n) : ∑ i, kuhnStep j i • p i = p j.castSucc - p j.succ := by
+  simp [kuhnStep_apply, sub_smul, sum_sub_distrib, ite_smul]
+
 /-- The combination of points `p i` with the coordinates of a staircase vertex as weights: the
 combination for the base vector `v`, plus the steps `p j - p (j + 1)` taken before the position
 `t`. -/
@@ -191,8 +201,6 @@ theorem sum_kuhnVertex_smul {n : ℕ} {E : Type*} [AddCommGroup E] (p : Fin (n +
     (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) (t : Fin (n + 1)) :
     ∑ i, kuhnVertex v σ t i • p i = ∑ i, v i • p i +
       ∑ j, (if (σ.symm j).castSucc < t then 1 else 0 : ℤ) • (p j.castSucc - p j.succ) := by
-  have hstep (j : Fin n) : ∑ i, kuhnStep j i • p i = p j.castSucc - p j.succ := by
-    simp [kuhnStep_apply, sub_smul, sum_sub_distrib, ite_smul]
   induction t using Fin.induction with
   | zero => simp
   | succ t ih =>
@@ -200,7 +208,8 @@ theorem sum_kuhnVertex_smul {n : ℕ} {E : Type*} [AddCommGroup E] (p : Fin (n +
         (if (σ.symm j).castSucc < t.castSucc then 1 else 0) + if j = σ t then 1 else 0 := by
       have h : σ.symm j = t ↔ j = σ t := Equiv.symm_apply_eq σ
       grind
-    simp only [kuhnVertex_succ, Pi.add_apply, add_smul, sum_add_distrib, ih, hstep, hlt, add_assoc]
+    simp only [kuhnVertex_succ, Pi.add_apply, add_smul, sum_add_distrib, ih, sum_kuhnStep_smul, hlt,
+      add_assoc]
     simp
 
 /-- The coordinate-index-weighted sum of a staircase vertex recovers its position. -/
@@ -260,6 +269,14 @@ theorem eq_kuhnVertex {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin 
   induction t using Fin.induction with
   | zero => simp [h0]
   | succ k ih => rw [hs, ih, kuhnVertex_succ]
+
+/-- The staircase taking its steps in decreasing order moves a single unit from the last coordinate
+down to the first: at position `t` that unit has reached the coordinate `t.rev`. -/
+theorem kuhnVertex_revPerm {n : ℕ} (v : Fin (n + 1) → ℤ) (t : Fin (n + 1)) :
+    kuhnVertex v Fin.revPerm t = v - Pi.single (Fin.last n) 1 + Pi.single t.rev 1 := by
+  refine congrFun (eq_kuhnVertex (v := v) (σ := Fin.revPerm)
+    (f := fun t => v - Pi.single (Fin.last n) 1 + Pi.single t.rev 1) (by simp) fun k => ?_).symm t
+  simp [kuhnStep, Fin.rev_succ, Fin.rev_castSucc]
 
 /-- Not every vertex of a staircase with at least one step lies on a given facet `xᵢ = 0`: some
 step changes the coordinate `i`. -/
@@ -340,6 +357,23 @@ theorem prefixSum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Per
       prefixSum (i.val + 1) v + if (σ.symm i).castSucc < t then 1 else 0 := by
   simpa only [← prefixSum_val_add_one_eq_sum_Iic, Fin.val_castSucc] using
     sum_Iic_kuhnVertex_castSucc v σ t i
+
+/-- A staircase with a nonnegative base point can contain a multiple `a • e_n` of the last unit
+vector only as that base point. -/
+theorem kuhnVertex_eq_single_last_iff {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
+    (hv : 0 ≤ v) {t : Fin (n + 1)} {a : ℤ} :
+    kuhnVertex v σ t = Pi.single (Fin.last n) a ↔ v = Pi.single (Fin.last n) a ∧ t = 0 := by
+  refine ⟨fun h => ?_, fun ⟨h, ht⟩ => by rw [ht, kuhnVertex_zero, h]⟩
+  suffices ht : t = 0 from ⟨by rw [← h, ht, kuhnVertex_zero], ht⟩
+  by_contra ht
+  obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 ht
+  -- the step into the vertex `k.succ` raises a nonnegative partial sum, so that partial sum is
+  -- positive there, while every proper partial sum of `a • e_n` vanishes
+  have hp := prefixSum_kuhnVertex v σ k.succ (σ k)
+  have hnonneg := monotone_prefixSum hv (Nat.zero_le ((σ k).val + 1))
+  simp only [prefixSum_zero] at hnonneg
+  simp [h] at hp
+  omega
 
 private theorem sum_Iic_kuhnVertex_sub_mem_Icc {n : ℕ}
     (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) {s t : Fin (n + 1)} (hst : s ≤ t)

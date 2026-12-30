@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Basic
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.GenusOne
+import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 import TauCeti.Topology.Algebra.GroupAction.Transitive
 
@@ -23,7 +24,8 @@ Consequently, the genus-one representation model `relationModuli r ζ 1` is a si
 (`TauCeti.GaugeModuli.nonempty_relationModuli_genus_one`,
 `TauCeti.GaugeModuli.subsingleton_relationModuli_genus_one`), hence simply connected, and the
 induced `PSU(r)` action identifies `PSU(r)` homeomorphically with `relationSet r ζ 1`
-(`TauCeti.GaugeModuli.psuOrbitHomeomorphGenusOne`).
+(`TauCeti.GaugeModuli.psuOrbitHomeomorphGenusOne`). Since `SU(r)` is connected, so is
+`relationSet r ζ 1` (`TauCeti.GaugeModuli.isPreconnected_relationSet_genus_one`).
 
 As immediate consequences (still for a primitive `r`-th root of unity `ζ`), we also deduce
 nonemptiness of `relationModuli r ζ g` for every positive genus `g ≥ 1`
@@ -48,6 +50,8 @@ parameter `r = 2`, `ζ = 1`, the moduli `relationModuli 2 1 1` is not a subsingl
   `TauCeti.GaugeModuli.subsingleton_relationModuli_genus_one`, and
   `TauCeti.GaugeModuli.simplyConnectedSpace_relationModuli_genus_one`: the genus-one moduli is a
   single point, hence simply connected.
+* `TauCeti.GaugeModuli.isPreconnected_relationSet_genus_one`: the genus-one relation set is
+  preconnected.
 * `TauCeti.GaugeModuli.nonempty_relationModuli_of_pos`: nonemptiness of `relationModuli r ζ g` for
   every genus `g ≥ 1` and primitive `r`-th root of unity `ζ`.
 * `TauCeti.GaugeModuli.centerTwist_smul_eq_self_relationModuli_genus_one` and
@@ -90,6 +94,18 @@ theorem subsingleton_relationModuli_genus_one (r : ℕ) (ζ : ℂ) (hζ : IsPrim
   haveI := isPretransitive_conjAct_relationSet_genus_one hζ
   (MulAction.pretransitive_iff_subsingleton_quotient
     (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) (relationSet r ζ 1)).mp inferInstance
+
+/-- **The genus-one relation set is preconnected.** For a primitive `r`-th root of unity `ζ`, the
+pairs `(A, B)` in `SU(r)` with `⁅A, B⁆ = ζ • 1` form a preconnected set, as a single conjugation
+orbit of the connected group `SU(r)`. -/
+theorem isPreconnected_relationSet_genus_one {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r) :
+    IsPreconnected (relationSet r ζ 1) := by
+  have := isPretransitive_conjAct_relationSet_genus_one hζ
+  obtain ⟨x⟩ := nonempty_relationSet_genus_one r ζ hζ
+  have hs : Function.Surjective fun u : specialUnitaryGroup (Fin r) ℂ ↦ ConjAct.toConjAct u • x :=
+    (MulAction.surjective_smul _ x).comp ConjAct.toConjAct.surjective
+  exact isPreconnected_iff_preconnectedSpace.2
+    (hs.denseRange.preconnectedSpace (continuous_conjAct_smul_relationSet r ζ 1).along_fst)
 
 /-- At genus one, for a primitive `r`-th root of unity `ζ`, `relationModuli r ζ 1` is simply
 connected. -/

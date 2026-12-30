@@ -329,7 +329,6 @@ theorem exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValu
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ LG) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {Qu : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
       W1p V thricePuncturedSphereReal cylindricalWeight p}
@@ -393,7 +392,7 @@ theorem exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValu
       (hux.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _))
       (hvx.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _))
       (hvx.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _)) huB hvB hvBv hp hpt hJℓ hKsℓ hKtℓ
-      hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQu hDu hQv hdim hj hm
+      hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQu hDu hQv hdim hj hm
   refine ⟨C', ξ, hξc, hξ.mono fun R ⟨h0, hn, _, _, hc, hF⟩ ↦ ⟨h0, hn, hc, hF⟩, ?_⟩
   intro ι l _ w R hR hw hwF hwK hAwxp hAwy hwu hdwu hwv hdwv
   exact exists_tendsto_eventually_eq_preglueEnd_add_continuousValue q hH hHper hW hJe hJeper hK hKW

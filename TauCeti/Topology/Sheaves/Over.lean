@@ -13,8 +13,7 @@ public import TauCeti.CategoryTheory.Sites.GlobalSections
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 
 public import Mathlib.Topology.Sheaves.Over
-public import Mathlib.Topology.Sheaves.Stalks
-public import Mathlib.CategoryTheory.Limits.Final
+public import TauCeti.Topology.Sheaves.Stalks
 public import TauCeti.Topology.Category.TopCat.Opens
 
 /-!
@@ -159,16 +158,9 @@ The comparison is natural in the sheaf. -/
 noncomputable def sheafRestrictCompStalkFunctorIso (y : U) :
     U.sheafRestrict ⋙ TopCat.Sheaf.forget A (TopCat.of U) ⋙
       stalkFunctor (X := TopCat.of U) A y ≅
-    TopCat.Sheaf.forget A X ⋙ stalkFunctor A (y : X) := by
-  -- Restriction precomposes with the image functor on opens. On neighbourhoods the
-  -- opposite of this functor is final. See also Scheme.Modules.restrictStalkNatIso.
-  let h : Topology.IsOpenEmbedding (TopCat.ofHom (X := TopCat.of U) (Y := X)
-      ⟨Subtype.val, continuous_subtypeVal⟩) := U.isOpenEmbedding
-  have := Functor.initial_of_adjunction (h.adjunctionNhds (y : TopCat.of U))
-  exact (TopCat.Sheaf.forget A X ⋙
-    (Functor.whiskeringLeft (OpenNhds (y : X))ᵒᵖ (Opens X)ᵒᵖ A).obj
-      (OpenNhds.inclusion (y : X)).op).isoWhiskerLeft
-        (Functor.Final.colimIso (h.functorNhds (y : TopCat.of U)).op)
+    TopCat.Sheaf.forget A X ⋙ stalkFunctor A (y : X) :=
+  (TopCat.Sheaf.forget A X).isoWhiskerLeft
+    (U.isOpenEmbedding.isOpenMap.whiskeringLeftCompStalkFunctorIso (y : TopCat.of U))
 
 /-- The stalk comparison takes a germ on the open subset to its germ on the image open. -/
 @[simp, reassoc]
@@ -176,13 +168,9 @@ lemma germ_sheafRestrictCompStalkFunctorIso_hom_app (F : X.Sheaf A) (V : Opens U
     (y : U) (hy : y ∈ V) :
     germ (X := TopCat.of U) (U.sheafRestrict.obj F).obj V y hy ≫
       (U.sheafRestrictCompStalkFunctorIso y).hom.app F =
-    F.presheaf.germ (U.isOpenEmbedding.functor.obj V) (y : X) ⟨y, hy, rfl⟩ := by
-  let h : Topology.IsOpenEmbedding (TopCat.ofHom (X := TopCat.of U) (Y := X)
-      ⟨Subtype.val, continuous_subtypeVal⟩) := U.isOpenEmbedding
-  have := Functor.initial_of_adjunction (h.adjunctionNhds (y : TopCat.of U))
-  exact Functor.Final.ι_colimitIso_hom
-    (h.functorNhds (y : TopCat.of U)).op
-    ((OpenNhds.inclusion (y : X)).op ⋙ F.presheaf) (op ⟨V, hy⟩)
+    F.presheaf.germ (U.isOpenEmbedding.functor.obj V) (y : X) ⟨y, hy, rfl⟩ :=
+  germ_whiskeringLeftCompStalkFunctorIso_hom_app U.isOpenEmbedding.isOpenMap
+    (y : TopCat.of U) F.presheaf V hy
 
 /-- The inverse comparison sends a germ on the image open back to the restricted germ. -/
 @[simp, reassoc]
@@ -190,13 +178,9 @@ lemma germ_sheafRestrictCompStalkFunctorIso_inv_app (F : X.Sheaf A) (V : Opens U
     (y : U) (hy : y ∈ V) :
     F.presheaf.germ (U.isOpenEmbedding.functor.obj V) (y : X) ⟨y, hy, rfl⟩ ≫
       (U.sheafRestrictCompStalkFunctorIso y).inv.app F =
-    germ (X := TopCat.of U) (U.sheafRestrict.obj F).obj V y hy := by
-  let h : Topology.IsOpenEmbedding (TopCat.ofHom (X := TopCat.of U) (Y := X)
-      ⟨Subtype.val, continuous_subtypeVal⟩) := U.isOpenEmbedding
-  have := Functor.initial_of_adjunction (h.adjunctionNhds (y : TopCat.of U))
-  exact Functor.Final.ι_colimitIso_inv
-    (h.functorNhds (y : TopCat.of U)).op
-    ((OpenNhds.inclusion (y : X)).op ⋙ F.presheaf) (op ⟨V, hy⟩)
+    germ (X := TopCat.of U) (U.sheafRestrict.obj F).obj V y hy :=
+  germ_whiskeringLeftCompStalkFunctorIso_inv_app U.isOpenEmbedding.isOpenMap
+    (y : TopCat.of U) F.presheaf V hy
 
 end Stalks
 

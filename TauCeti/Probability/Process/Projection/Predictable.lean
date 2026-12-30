@@ -9,7 +9,7 @@ public import TauCeti.Probability.Process.Predictable.Time
 public import TauCeti.Probability.Process.Projection.Basic
 import TauCeti.Probability.Process.Projection.Uniqueness
 import TauCeti.Probability.Process.SectionTheorem.Predictable
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The predictable projection

@@ -281,8 +281,8 @@ theorem exists_mapDatum [Subsingleton kˣ] {f₀ : M → ℝ} {f₁ : M' → ℝ
     (Hj : (g.comp p₀).Homotopy (p₁.comp j)) :
     ∃ (D₀ : DGMorseDatum E p₀ x₀ k) (D₁ : DGMorseDatum E' p₁ y₀ k),
       D₀.morseFunction = f₀ ∧ D₁.morseFunction = f₁ ∧ Nonempty (D₀.MapDatum D₁ j g Hj) := by
-  obtain ⟨D₀, h₀⟩ := exists_morseFunction_eq (k := k) hf₀ h₀
-  obtain ⟨D₁, h₁⟩ := exists_morseFunction_eq (k := k) hf₁ h₁
+  obtain ⟨D₀, h₀, -⟩ := exists_morseFunction_eq (k := k) hf₀ h₀
+  obtain ⟨D₁, h₁, -⟩ := exists_morseFunction_eq (k := k) hf₁ h₁
   obtain ⟨θ, Hθ, hθ, T⟩ := D₀.exists_nonempty_mapDatum D₁ j hg Hj
   exact ⟨D₀, { D₁ with eval := θ, evalHomotopy := Hθ, eval_eq := hθ }, h₀, h₁, T⟩
 
@@ -422,7 +422,8 @@ theorem nonempty_homotopy_umkehrHom_comp_directHom_smul_id (𝓕 : DGLocalSystem
     ..).1 T.continuation.representsFundamentalClasses
   obtain ⟨μT', hμT', hT'⟩ := (D₀.neg.isAdapted.continuationRepresentsFundamentalClasses_iff
     ..).1 T.negContinuation.representsFundamentalClasses
-  obtain ⟨μΓ, Γ, hμΓ, hΓ, hε⟩ := D₁.neg.exists_cellChainSystem_isRepresenting hp₁ Unit
+  obtain ⟨μΓ, Γ, hμΓ, hΓ, hε⟩ := D₁.neg.exists_cellChainSystem_isRepresenting
+    D₁.neg.extendsToLatourCells hp₁ Unit
   rw [ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ _ ⟨T.mapHomotopy⟩] at hd
   rw [umkehrHom_app, directHom_app]
   -- The formula is applied in two steps, so that the opposite chain systems of `D₀` and `D₁` are

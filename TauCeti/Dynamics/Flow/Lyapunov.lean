@@ -49,6 +49,8 @@ the parameter space: the parametrization is then a homeomorphism onto the stable
 * `Flow.exists_tendsto_atTop_of_finite` and `Flow.exists_tendsto_atBot_of_finite`: on a compact
   space with finitely many rest points, an orbit converges forward, and backward, in time to a rest
   point.
+* `Flow.exists_mem_unstableSet_inter_stableSet_of_finite`: so such a point lies in the unstable set
+  of a rest point and in the stable set of a rest point, which may be the same one.
 * `Flow.apply_le_apply_of_neck`: a continuous function antitone along orbits does not increase from
   one limit of a family of orbits to a later one, when the times between them tend to infinity.
 * `Flow.isGLB_of_mapClusterPt_of_antitone` and `Flow.apply_flow_eq_of_mapClusterPt_of_antitone`:
@@ -332,6 +334,19 @@ theorem exists_tendsto_atBot_of_finite [CompactSpace α] (hg : Continuous g)
     (hfin.inter_of_left univ).isDiscrete.isTotallyDisconnected
     (fun _ _ _ _ ↦ hg.continuousAt) fun z _ ↦ hrest z
   exact ⟨x, hx, hlim⟩
+
+/-- **Orbits run between rest points.** On a compact Hausdorff space, let a flow of `ℝ` have
+finitely many rest points, and let `g` be a continuous function constant only along the orbits of
+the rest points. A point along whose orbit `g` is antitone lies in the unstable set of a rest point
+`x` and in the stable set of a rest point `x'`. The two may agree, as they do when the point is
+itself a rest point. -/
+theorem exists_mem_unstableSet_inter_stableSet_of_finite [CompactSpace α] (hg : Continuous g)
+    (hanti : Antitone fun t ↦ g (φ t y)) (hrest : ∀ z, (∀ t, g (φ t z) = g z) → ∀ t, φ t z = z)
+    (hfin : {z | ∀ t, φ t z = z}.Finite) :
+    ∃ x x', (∀ t, φ t x = x) ∧ (∀ t, φ t x' = x') ∧ y ∈ φ.unstableSet x ∩ φ.stableSet x' := by
+  obtain ⟨x, hx, h₀⟩ := exists_tendsto_atBot_of_finite hg hanti hrest hfin
+  obtain ⟨x', hx', h₁⟩ := exists_tendsto_atTop_of_finite hg hanti hrest hfin
+  exact ⟨x, x', hx, hx', mem_unstableSet.2 h₀, mem_stableSet.2 h₁⟩
 
 /-! ### Compact sets containing one rest point -/
 

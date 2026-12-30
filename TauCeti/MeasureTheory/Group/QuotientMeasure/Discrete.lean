@@ -13,6 +13,8 @@ public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.Lattice
+import TauCeti.MeasureTheory.Group.ModularCharacter.FiniteCovolume
+import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
@@ -35,8 +37,11 @@ to the one on `G ⧸ Γ`, and the unfolding `∫_{Γ \ G} ∑_γ f(γ g) = ∫_G
 `QuotientGroup.automorphize`.
 
 Agreement and unfolding are proved for a countable group acting on a measurable space `X`, with
-counting measure and an invariant measure on `X`, and then specialized to `Γ` acting on `G`. All
+counting measure and an invariant measure on `X`, and then specialized to `Γ` acting on `G`. These
 results have additive versions; for example they apply to `ℤ ≤ ℝ`.
+
+Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure of a Haar measure of
+`G`. The quotient need not be compact.
 
 ## Main results
 
@@ -46,6 +51,8 @@ results have additive versions; for example they apply to `ℤ ≤ ℝ`.
   `Subgroup.integral_quotientMeasure_count_tsum`: the unfolding formula on `H \ X` and on `Γ \ G`.
 * `Subgroup.quotientMeasure_count_count_singleton`: for a subgroup of a countable group, both with
   counting measure, every right coset has mass `1`.
+* `Subgroup.exists_isHaarMeasure_quotientMeasureEqMeasurePreimage`: every nonzero finite right
+  invariant measure on `Γ \ G` is the quotient measure of a Haar measure of `G`.
 * `Subgroup.quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel`:
   inversion carries the quotient measure on `Γ \ G` to that on `G ⧸ Γ`.
 * `Subgroup.integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel`: inversion carries
@@ -206,6 +213,31 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
     Measure.integral_quotientMeasure_count_tsum (H := Γ) μ hf
 
 end Invariant
+
+/-- Let `Γ` be a discrete subgroup of `G`. Every nonzero finite right invariant measure on `Γ \ G`
+is the quotient measure of a Haar measure of `G`. -/
+theorem exists_isHaarMeasure_quotientMeasureEqMeasurePreimage
+    (ν : Measure (orbitRel.Quotient Γ G)) [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ν]
+    [IsFiniteMeasure ν] [NeZero ν] :
+    ∃ μ : Measure G, μ.IsHaarMeasure ∧ QuotientMeasureEqMeasurePreimage μ ν := by
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  -- The modular character of `G` is trivial on `Γ`, hence trivial, as `ν` is finite.
+  have : (Measure.haar : Measure G).IsMulRightInvariant :=
+    Measure.isMulRightInvariant_of_modularCharacter_eq_one _ <| DFunLike.congr_fun <|
+      MonoidHom.eq_one_of_le_ker_of_isFiniteMeasure
+        TauCeti.continuous_modularCharacter.measurable (Λ := Γ) (fun γ hγ ↦ by
+          rw [MonoidHom.mem_ker, Γ.modularCharacter_coe_eq_of_smulInvariantMeasure (ρ := ν) ⟨γ, hγ⟩,
+            TauCeti.modularCharacter_eq_one_of_discreteTopology]) ν
+  obtain ⟨c, hc⟩ := Γ.exists_eq_smul_quotientMeasure (μ := (Measure.haar : Measure G))
+    (ν := (Measure.count : Measure Γ)) (ρ := ν)
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact NeZero.ne ν (by simpa using hc)
+  rw [← Measure.quotientMeasure_smul_right] at hc
+  refine ⟨c • Measure.haar, .smul _ (by simpa using hc0) (by simp), ?_⟩
+  rw [hc]
+  exact Γ.quotientMeasureEqMeasurePreimage_quotientMeasure_count _
 
 variable [SMulInvariantMeasure Γ G μ] [μ.IsInvInvariant]
 
