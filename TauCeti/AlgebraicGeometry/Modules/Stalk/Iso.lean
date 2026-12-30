@@ -51,10 +51,14 @@ theorem stalkₗ_hom_stalkₗ_inv {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ 
 theorem span_singleton_stalkₗ_hom_eq_top_iff {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ N)
     (x : X) {m : M.presheaf.stalk x} :
     Submodule.span (X.presheaf.stalk x) {e.hom.stalkₗ x m} = ⊤ ↔
-      Submodule.span (X.presheaf.stalk x) {m} = ⊤ :=
-  (LinearEquiv.ofLinearMap (e.hom.stalkₗ x) (e.inv.stalkₗ x)
-    (LinearMap.ext (stalkₗ_hom_stalkₗ_inv e x)) (LinearMap.ext (stalkₗ_inv_stalkₗ_hom e x))
-    ).span_singleton_apply_eq_top_iff
+      Submodule.span (X.presheaf.stalk x) {m} = ⊤ := by
+  let eₓ : M.presheaf.stalk x ≃ₗ[X.presheaf.stalk x] N.presheaf.stalk x :=
+    PresheafOfModules.stalkLinearEquivCommRing x ((toPresheafOfModules X).mapIso e)
+  have h : eₓ m = e.hom.stalkₗ x m := by
+    rw [Hom.stalkₗ_eq_stalkMapCommRing]
+    exact PresheafOfModules.stalkLinearEquivCommRing_apply x _ m
+  rw [← h]
+  exact eₓ.span_singleton_apply_eq_top_iff
 
 /-- Isomorphic `𝒪_X`-modules have stalks of the same length over the local ring at every point. -/
 theorem length_stalk_congr {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ N) (x : X) :
