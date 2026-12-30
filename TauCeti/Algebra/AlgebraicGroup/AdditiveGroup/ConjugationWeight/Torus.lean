@@ -14,17 +14,13 @@ import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 Let `G` be an affine group scheme over a commutative ring `R` with coordinate algebra `H`, let
 `π : H → R[X]` be the coordinate map of a homomorphism `D(X) → G`, and let `x : H → R[s]` be that
-of a closed immersion `𝔾ₐ → G` which `D(X)` normalizes through a character `α`
+of a homomorphism `𝔾ₐ → G` which `D(X)` normalizes through a character `α`
 (`BialgHom.HasConjugationWeight`). For a root group and a split maximal torus `α` is a root. The
 base ring is arbitrary and `G` is not assumed flat, so the results hold over `ℤ` and for points
 with values in rings with nilpotents.
 
 ## Main results
 
-* `BialgHom.HasConjugationWeight.eq_zero_of_mapDomain_eq_mapDomain`: if `α ≠ 1`, then a point
-  `x(a)` lying in the image of `D(X)` has `a = 0`.
-* `BialgHom.HasConjugationWeight.map_eq_augmentation`: if `α ≠ 1`, then every closed subgroup of
-  `D(X) ⊆ G` meets `x` trivially, as a group scheme.
 * `BialgHom.hasConjugationWeight_mapDomainBialgHom_comp_iff`: conjugation weights can be computed
   after an epimorphism `D(X) → D(Y)`.
 * `BialgHom.HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff`: the root group `x`
@@ -92,61 +88,8 @@ theorem mapValue_toConv_toAlgHom {R H B : Type*} [CommSemiring R] [Semiring H] [
   rw [← ofConv_toConv φ, ofAdd_ofConv_ι_one, MulEquiv.symm_apply_apply, mapDomain_apply,
     AlgHom.mapValue_apply]
 
-variable {R H X : Type*} [CommRing R] [CommRing H] [CommGroup X] {α : X}
-
-/-- **A root group meets the torus trivially.** Let `D(X)` normalize the closed immersion
-`x : 𝔾ₐ → G` through a nontrivial character `α`. If `x(a)` is the image of a point of `D(X)`, with
-values in any commutative `R`-algebra, then `a = 0`. -/
-theorem HasConjugationWeight.eq_zero_of_mapDomain_eq_mapDomain [Bialgebra R H]
-    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X}
-    (h : x.HasConjugationWeight π α) (hα : α ≠ 1) (hx : Function.Surjective x)
-    {A : Type*} [CommRing A] [Algebra R A] {a : A} {t : WithConv (MonoidAlgebra R X →ₐ[R] A)}
-    (ha : x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) = π.mapDomain t) : a = 0 := by
-  -- Conjugate by the universal point `s` of `D(X)`, over `A[X]`. It commutes with the image of
-  -- `t`, and it multiplies `a` by the character `α`.
-  let c : A →ₐ[R] MonoidAlgebra A X := IsScalarTower.toAlgHom R A (MonoidAlgebra A X)
-  let s : WithConv (MonoidAlgebra R X →ₐ[R] MonoidAlgebra A X) :=
-    toConv (MonoidAlgebra.mapAlgHom X (Algebra.ofId R A))
-  have hc : x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (c a))) =
-      π.mapDomain (AlgHom.mapValue c t) := by
-    rw [BialgHom.mapDomain_mapValue_apply, ← ha, ← BialgHom.mapDomain_mapValue_apply,
-      mapValue_gaPointsMulEquiv_symm_apply, toAdd_ofAdd]
-  have key := h.mapDomain_mul_mapDomain s (c a)
-  rw [hc, ← map_mul, mul_comm, map_mul, ← hc,
-    ((Group.isUnit s).map π.mapDomain).mul_left_inj] at key
-  have h1 := gaPointsMulEquiv.symm.injective (BialgHom.mapDomain_injective_of_surjective x hx key)
-  -- Compare the coefficients of `a` and `α a` at the trivial character.
-  simpa [c, s, hα] using congrArg (fun z ↦ (Multiplicative.toAdd z).coeff 1) h1
-
-section HopfAlgebra
-
-variable [HopfAlgebra R H] {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X}
-
-/-- **A root group meets the subgroups of the torus trivially, as group schemes.** Let `D(X) ⊆ G`
-normalize the closed immersion `x : 𝔾ₐ → G` through a nontrivial character. For a closed subgroup
-of `D(X)`, with ideal `I` in the functions on `G`, the inverse image under `x` is the trivial
-subgroup of `𝔾ₐ`. -/
-theorem HasConjugationWeight.map_eq_augmentation (h : x.HasConjugationWeight π α) (hα : α ≠ 1)
-    (hx : Function.Surjective x) (hπ : Function.Surjective π) {I : HopfIdeal R H}
-    (hI : HopfIdeal.kerOfSurjective π hπ ≤ I) :
-    I.map x = HopfIdeal.augmentation R (SymmetricAlgebra R R) := by
-  refine le_antisymm (HopfIdeal.le_augmentation R _ _) fun y hy ↦ ?_
-  -- The generic point `x(a)` of the intersection is a point of `D(X)`, so `a = 0`.
-  let q : SymmetricAlgebra R R →ₐ[R] SymmetricAlgebra R R ⧸ (I.map x).toIdeal :=
-    Ideal.Quotient.mkₐ R _
-  have hq : RingHom.ker π.toAlgHom.toRingHom ≤ RingHom.ker (q.comp x.toAlgHom).toRingHom :=
-    fun z hz ↦ Ideal.Quotient.eq_zero_iff_mem.mpr
-      (HopfIdeal.mem_map_of_mem x (hI ((HopfIdeal.mem_kerOfSurjective π hπ).mpr hz)))
-  have hqι : toConv q = gaPointsMulEquiv.symm (.ofAdd (q (SymmetricAlgebra.ι R R 1))) := by
-    rw [MulEquiv.eq_symm_apply, ← ofAdd_ofConv_ι_one]
-  have h0 := h.eq_zero_of_mapDomain_eq_mapDomain hα hx (a := q (SymmetricAlgebra.ι R R 1))
-    (t := toConv (AlgHom.liftOfSurjective π.toAlgHom hπ (q.comp x.toAlgHom) hq)) <| by
-      rw [← hqι, mapDomain_apply, mapDomain_apply]
-      exact congrArg toConv (AlgHom.liftOfSurjective_comp π.toAlgHom hπ _ hq).symm
-  rw [h0, ofAdd_zero, map_one] at hqι
-  have hqy : q y = 0 := by
-    simpa [(HopfIdeal.mem_augmentation R _).mp hy] using congrArg (fun z ↦ z.ofConv y) hqι
-  exact Ideal.Quotient.eq_zero_iff_mem.mp hqy
+variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
+  {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
 
 /-- **A root group centralizes the subgroups of the torus on which its root is trivial.** Let
 `D(X)` normalize `x : 𝔾ₐ → G` through `α`, and let `q : X →* Y` satisfy `q α = 1`. Then `x` factors
@@ -177,7 +120,5 @@ theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff [Nontrivial R]
     mul_left_inj, (mapDomain_injective_of_surjective x hx).eq_iff,
     gaPointsMulEquiv.symm.injective.eq_iff, Multiplicative.ofAdd.injective.eq_iff] at key
   exact MonoidAlgebra.of_injective (R := R) (by simpa [MonoidAlgebra.one_def] using key.symm)
-
-end HopfAlgebra
 
 end BialgHom

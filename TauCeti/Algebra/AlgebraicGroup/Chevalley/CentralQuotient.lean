@@ -98,26 +98,24 @@ theorem isCentralIsogeny_coinvariantsι_centralKernel (h : (D.centralKernel p).I
 
 /-- **Root subgroups embed in the central quotients**: the composite
 `𝔾ₐ → G_D → G_D ⧸ D(X ⧸ p(Y))` with a root subgroup is a closed immersion over `ℤ`. -/
-theorem surjective_coinvariantsι_comp_rootSubgroupCoordinateMap (h : (D.centralKernel p).IsCentral)
-    (γ : Fin t.numRoots) :
+theorem surjective_coinvariantsι_comp_rootSubgroupCoordinateMap
+    (h : (D.centralKernel p).IsNormal) (γ : Fin t.numRoots) :
     Function.Surjective
-      (CommHopfAlgCat.coinvariantsι h.isNormal ≫ D.rootSubgroupCoordinateMap γ).hom :=
-  surjective_coinvariantsι_comp_of_hasConjugationWeight _ _ p h.isNormal
-    (D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
-    (mt SplitTorus.weightCharacter_eq_one_iff.mp (D.coordinateRoot_ne_zero γ))
+      (CommHopfAlgCat.coinvariantsι h ≫ D.rootSubgroupCoordinateMap γ).hom :=
+  surjective_coinvariantsι_latticeKernel_comp _ _ p h
     (D.rootSubgroupCoordinateMap_surjective γ)
 
 /-- **The roots of a central quotient.** If the character `β` of `D(Y)` is the root `γ`, viewed in
 `Y`, then the torus `D(Y)` of `G_D ⧸ D(X ⧸ p(Y))` acts on the image of the root subgroup of `γ`
 through `β`. -/
 theorem hasConjugationWeight_coinvariantsι_comp_rootSubgroupCoordinateMap
-    (hp : Function.Injective p) (h : (D.centralKernel p).IsCentral)
+    (hp : Function.Injective p) (h : (D.centralKernel p).IsNormal)
     {γ : Fin t.numRoots} {β : Y} (hβ : p β = SplitTorus.weightCharacter (D.coordinateRoot γ)) :
-    letI := (CommHopfAlgCat.coinvariants h.isNormal).hopfAlgebra
-    (CommHopfAlgCat.coinvariantsι h.isNormal ≫
+    letI := (CommHopfAlgCat.coinvariants h).hopfAlgebra
+    (CommHopfAlgCat.coinvariantsι h ≫
       D.rootSubgroupCoordinateMap γ).hom.HasConjugationWeight
-      (quotientTorusMap _ _ p hp h.isNormal).hom β :=
-  hasConjugationWeight_quotientTorusMap _ _ p hp h.isNormal
+      (quotientTorusMap _ _ p hp h).hom β :=
+  hasConjugationWeight_quotientTorusMap _ _ p hp h
     (hβ ▸ D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
 
 end TauCeti.DynkinType.ChevalleyDatum

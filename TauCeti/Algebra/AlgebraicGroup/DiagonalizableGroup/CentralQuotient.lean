@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteFlat
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.Torus
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Exact
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 
 /-!
 # Quotients by finite diagonalizable subgroups of a torus
@@ -24,9 +26,9 @@ lattice `Y`. We show, over an arbitrary base ring, that:
 * `1 → D(X ⧸ p(Y)) → G → G ⧸ Z → 1` is exact;
 * `G ⧸ Z` contains `D(Y)` as a closed subgroup, and `D(X) → G → G ⧸ Z` is the composite of
   `D(X) → D(Y)` with this inclusion, so that `G → G ⧸ Z` induces `p` on characters;
-* a closed immersion `x : 𝔾ₐ → G` which `D(X)` normalizes through a nontrivial character `p β`
-  stays a closed immersion into `G ⧸ Z`, with the same parameter, and `D(Y)` normalizes it through
-  `β`;
+* a closed immersion `x : 𝔾ₐ → G` stays a closed immersion into `G ⧸ Z`, with the same parameter;
+  if `D(X)` normalizes `x` through a character `p β`, then `D(Y)` normalizes the composite
+  `𝔾ₐ → G ⧸ Z` through `β`;
 * if `D(X)` and the images of root groups `x i : 𝔾ₐ → G` generate `G`, then `Z` is central as soon
   as `p(Y)` contains all the roots; conversely, if `Z` is central, then `p(Y)` contains the root of
   every root group.
@@ -39,7 +41,7 @@ The base ring may have positive characteristic or be `ℤ`, so `Z` need not be �
 * `TauCeti.DiagonalizableGroup.isShortExact_coinvariantsι_latticeKernelMap`: the exact sequence.
 * `TauCeti.DiagonalizableGroup.quotientTorusMap`: the closed subgroup `D(Y) ⊆ G ⧸ Z`
   (`TauCeti.DiagonalizableGroup.quotientTorusMap_surjective`).
-* `TauCeti.DiagonalizableGroup.surjective_coinvariantsι_comp_of_hasConjugationWeight`,
+* `TauCeti.DiagonalizableGroup.surjective_coinvariantsι_latticeKernel_comp`,
   `TauCeti.DiagonalizableGroup.hasConjugationWeight_quotientTorusMap`: the root groups of `G ⧸ Z`.
 * `TauCeti.DiagonalizableGroup.isCentral_latticeKernel`,
   `TauCeti.DiagonalizableGroup.mem_range_of_isCentral_latticeKernel`: when `Z` is central.
@@ -100,6 +102,13 @@ noncomputable def quotientLatticeKernelIso :
       _root_.CommHopfAlgCat.of R (MonoidAlgebra R (X ⧸ p.range)) :=
   _root_.CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso
     (_root_.CommHopfAlgCat.ofHom (latticeKernelMap π p)) (latticeKernelMap_surjective π hπ p)
+
+/-- The functions on `D(X ⧸ p(Y))` are spanned by its characters. -/
+theorem groupLikeSetSpan_quotient_latticeKernel_eq_top :
+    Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ (latticeKernel π hπ p).toIdeal)
+      Set.univ = ⊤ :=
+  (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv (_root_.CommHopfAlgCat.ofIso
+    (quotientLatticeKernelIso π hπ p)).toCoalgEquiv).mpr (MonoidAlgebra.groupLikeSetSpan_eq_top R _)
 
 /-- `D(X ⧸ p(Y))` is finite over the base when `p` has finite cokernel. -/
 instance moduleFinite_quotient_latticeKernel [Finite (X ⧸ p.range)] :
@@ -268,15 +277,14 @@ section RootGroups
 
 variable {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R R)} {α : X} {β : Y}
 
-/-- **Root groups embed in the quotient.** If `D(X)` normalizes the closed immersion `x : 𝔾ₐ → G`
-through a nontrivial character, then the composite `𝔾ₐ → G → G ⧸ D(X ⧸ p(Y))` is a closed
-immersion. -/
-theorem surjective_coinvariantsι_comp_of_hasConjugationWeight
-    (hI : (latticeKernel π hπ p).IsNormal) (h : x.hom.HasConjugationWeight π α)
-    (hα : α ≠ 1) (hx : Function.Surjective x.hom) :
+/-- **Root groups embed in the quotient.** If `x : 𝔾ₐ → G` is a closed immersion, then so is the
+composite `𝔾ₐ → G → G ⧸ D(X ⧸ p(Y))`. -/
+theorem surjective_coinvariantsι_latticeKernel_comp
+    (hI : (latticeKernel π hπ p).IsNormal) (hx : Function.Surjective x.hom) :
     Function.Surjective (CommHopfAlgCat.coinvariantsι hI ≫ x).hom :=
   (CommHopfAlgCat.surjective_coinvariantsι_comp_iff_of_finite hI x hx).mpr <|
-    h.map_eq_augmentation hα hx hπ (kerOfSurjective_le_latticeKernel π hπ p)
+    HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hx
+      (groupLikeSetSpan_quotient_latticeKernel_eq_top π hπ p)
 
 /-- **The roots of the quotient.** If `D(X)` normalizes `x : 𝔾ₐ → G` through `p β`, then `D(Y)`
 normalizes the composite `𝔾ₐ → G → G ⧸ D(X ⧸ p(Y))` through `β`. -/
