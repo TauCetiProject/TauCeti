@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Module.LocalizedModule.Saturation
 # Orthogonal complements under localization
 
 For an injective localization, right orthogonals commute with extension of scalars.
-The contraction formula already holds for any injective scalar extension.
+The perpendicular of a contraction is the contraction of the perpendicular.
 -/
 
 public section
@@ -22,20 +22,6 @@ open TensorProduct
 namespace LinearMap.BilinForm
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-
-/-- Over an injective scalar extension, contracting the perpendicular of the extended
-submodule recovers its integral perpendicular. -/
-@[simp]
-theorem comap_mk_orthogonal_baseChange (S : Type*) [CommSemiring S] [Algebra R S]
-    [FaithfulSMul R S] (B : LinearMap.BilinForm R M) (L : Submodule R M) :
-    (((B.baseChange S).orthogonal (L.baseChange S)).restrictScalars R).comap
-      (TensorProduct.mk R S M 1) = B.orthogonal L := by
-  ext y
-  rw [Submodule.mem_comap, Submodule.restrictScalars_mem, Submodule.baseChange_eq_span,
-    orthogonal, Submodule.mem_orthogonalBilin_span, mem_orthogonal_iff]
-  simp only [Submodule.map_coe, SetLike.mem_coe, Set.mem_image, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂, TensorProduct.mk_apply, baseChange_one_tmul_one_tmul,
-    map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R S)]
 
 variable (S : Type*) [CommSemiring S] [Algebra R S] [FaithfulSMul R S]
   (p : Submonoid R) [IsLocalization p S]
