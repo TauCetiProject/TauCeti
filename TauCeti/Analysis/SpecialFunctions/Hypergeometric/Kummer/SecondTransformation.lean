@@ -17,7 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
 
 Write `𝐌(a, b, z) = Complex.regularizedHGFun {a} {b} z = ∑ (a)ₙ zⁿ / (n! Γ(b + n))` for Olver's
 regularized Kummer function and `𝐅(c, z) = Complex.regularizedHGFun 0 {c} z = ∑ zⁿ / (n! Γ(c + n))`
-for the regularized `₀F₁`. Kummer's second transformation (DLMF 13.6.9 with 10.39.5, in
+for the regularized `₀F₁`. Kummer's second transformation (DLMF 13.6.9 with 10.39.9, in
 regularized form) states
 
 `e^{−x} 𝐌(a, 2a, 2x) = Γ(a + ½) Γ(2a)⁻¹ 𝐅(a + ½, x²/4)`
@@ -36,14 +36,16 @@ in the remaining case.
 
 ## Main results
 
-* `Complex.exp_neg_mul_kummer_two_mul`: Kummer's second transformation.
+* `Complex.exp_neg_mul_kummer_two_mul`: Kummer's second transformation, for `a + ½` not a
+  nonpositive integer.
 * `Complex.exp_neg_mul_kummer_two_mul_eq_div_Gamma`: the same transformation with the factor
   `2^(1 − 2a) √π / Γ(a)`, for all complex `a`.
 
 ## References
 
 * A. B. Olde Daalhuis, Chapter 13 of the NIST Digital Library of Mathematical Functions,
-  Release 1.2.8 of 2026-09-15, 13.2.4 and 13.6.9, <https://dlmf.nist.gov/13.6.E9>.
+  Release 1.2.8 of 2026-09-15, 13.2.4 and 13.6.9, <https://dlmf.nist.gov/13.6.E9>, and Chapter 10,
+  10.39.9, <https://dlmf.nist.gov/10.39.E9>, for the `₀F₁` form of the modified Bessel function.
 * G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Cambridge University Press, 1999,
   (4.1.12).
 
@@ -60,7 +62,7 @@ open scoped Nat Real
 
 namespace Complex
 
-/-- **Kummer's second transformation** (DLMF 13.6.9 with 10.39.5, in regularized form):
+/-- **Kummer's second transformation** (DLMF 13.6.9 with 10.39.9, in regularized form):
 `e^{−x} 𝐌(a, 2a, 2x) = Γ(a + ½) Γ(2a)⁻¹ 𝐅(a + ½, x²/4)` for all complex `x`, whenever `a + ½` is
 not a nonpositive integer. When `2a` is a nonpositive even integer both sides are `0`, the right
 side through Mathlib's convention `Γ(2a) = 0`. -/
