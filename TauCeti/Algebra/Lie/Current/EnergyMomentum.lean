@@ -32,8 +32,9 @@ derivative in the direction
 `a A' + a' (A + [ρ, A]) - a'' ρ`
 
 (`TauCeti.CurrentAlgebra.evalFirstOrder_gradedLieDeriv_sub`). This formula holds for every `ρ ∈ L`.
-If `L` is the direct sum of the eigenspaces of `ad ρ` at the integers, so that the rescaled pullback
-`TauCeti.connectionPullback` of connections along a change of coordinate is defined, then the
+Suppose that `L` is the direct sum of the eigenspaces of `ad ρ` at the integers and that `k((t))` is
+flat over `k`, for instance that `k` is a field. Then the rescaled pullback
+`TauCeti.connectionPullback` of connections along a change of coordinate is defined, and the
 direction is the first-order part of this pullback under the vector field `a(t) ∂_t`. In this case
 the functions of `T` generate the infinitesimal changes of the coordinate `t`.
 
@@ -246,9 +247,9 @@ theorem evalConnection_affinePoisson_energyMomentumHom_hamiltonian (A y : curren
 
 /-- **The Hamiltonian vector field of `u ∘ T`.** For the gradient `a` of `u` at `T(A)`, the
 derivation `{u ∘ T, ·}` is at the connection `d + A dt` the derivative in the direction
-`a A' + a' (A + [ρ, A]) - a'' ρ`. If `ad ρ` gives an integral grading of `L`, this direction is the
-first-order part of the rescaled pullback `TauCeti.connectionPullback` of the connection along the
-vector field `a(t) ∂_t`. -/
+`a A' + a' (A + [ρ, A]) - a'' ρ`. If `ad ρ` gives an integral grading of `L` and `k((t))` is flat
+over `k`, for instance if `k` is a field, this direction is the first-order part of the rescaled
+pullback `TauCeti.connectionPullback` of the connection along the vector field `a(t) ∂_t`. -/
 theorem evalFirstOrder_gradedLieDeriv_sub (A : currentAlgebra k L)
     (u : LaurentCoordinateAlgebra Unit k) (g : LaurentCoordinateAlgebra ι k) :
     let a := gradient (fun _ ↦ energyMomentum κ ρ A) (exists_isPoleBound _) u ()
