@@ -50,6 +50,8 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
 * `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`: the zero weight space is `Lie T`.
 * `TauCeti.SplitMaximalTorus.exists_forall_lie_eq_smul`: a vector of weight zero acts on the weight
   space of each character by a scalar which is additive in the character.
+* `TauCeti.SplitMaximalTorus.exists_forall_lie_eq_apply_smul`: every additive function of the
+  character gives the action of some vector on the weight spaces in this way.
 * `TauCeti.SplitMaximalTorus.isSemisimple_ad_of_mem_adjointWeightSpace_one`: a vector of weight zero
   is `ad`-semisimple.
 * `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: `T` is the
@@ -247,6 +249,28 @@ theorem exists_forall_lie_eq_smul
   -- `SplitTorus.characterGroup`, which is `Multiplicative` of the lattice only after unfolding.
   exact (congrArg (fun m ↦ Bialgebra.CounitAlgebra.algEquivSelf k _ k
     (e (MonoidAlgebra.single m 1))) (ofAdd_add χ ψ)).trans (e.algEquivSelf_apply_single_mul _ _)
+
+/-- **Every additive function on the character lattice of a split maximal torus is the differential
+of a tangent vector of the torus**: there is a vector of `Lie G` that acts on the weight space of
+each character `χ` by the scalar `c χ`. -/
+theorem exists_forall_lie_eq_apply_smul {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R}
+    [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ}
+    (T : SplitMaximalTorus R H r) (c : (ULift.{u} (Fin r) →₀ ℤ) →+ R) :
+    ∃ h : Dual R (Bialgebra.CotangentSpace R H), ∀ χ : ULift.{u} (Fin r) →₀ ℤ,
+      ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd χ),
+        ⁅h, x⁆ = c χ • x := by
+  let e := (SplitTorus.tangentLinearEquiv (R := R) (B := R)).symm
+    fun i : ULift.{u} (Fin r) ↦ c (Finsupp.single i 1)
+  refine ⟨Derivation.cotangentDualLieEquiv.symm (derivationComp (B := R) T.coordinateMap.hom e),
+    fun χ x hx ↦ ?_⟩
+  rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx]
+  congr 1
+  refine (SplitTorus.algEquivSelf_tangentLinearEquiv_symm_single _
+    (Multiplicative.ofAdd χ)).trans ?_
+  conv_rhs => rw [← Finsupp.sum_single χ, map_finsuppSum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  dsimp only
+  rw [toAdd_ofAdd, ← Finsupp.smul_single_one i (χ i), map_zsmul]
 
 omit [IsAlgClosed k] in
 /-- In a reductive group over a field of characteristic zero, a vector of weight zero for a split

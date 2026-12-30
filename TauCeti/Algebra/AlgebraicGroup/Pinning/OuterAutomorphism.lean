@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.GroupTheory.Complement
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Conjugacy
+
+/-!
+# Pinned automorphisms and outer automorphisms
+
+Let `G = Spec H` be a reductive group over an algebraically closed field `k` of characteristic zero,
+with a pinning `P` (`TauCeti.Pinning`). This file proves that the automorphism group of `G` is the
+semidirect product of the normal subgroup of inner automorphisms and the group of pinned
+automorphisms of `P`:
+
+`Aut G = Inn G ⋊ Aut(G, P)`.
+
+So every outer automorphism has exactly one pinned representative, and a pinning splits the
+projection of `Aut G` onto the group of outer automorphisms `Out G = Aut G / Inn G`.
+
+Both statements come from the action of `Aut G` on the pinnings of `G`, up to reindexing. The inner
+automorphisms act transitively on them, and an inner automorphism that preserves `P` is trivial.
+
+Automorphisms are taken on the coordinate Hopf algebra `H`, as in `TauCeti.Pinning.pinnedAut`. The
+inner automorphisms are the range of `CommHopfAlgCat.innerAut`. Over a field that is not
+algebraically closed the statement fails for this group: conjugation by `diag(2, 1)` is an
+automorphism of `SL₂` over `ℚ` which is not the product of conjugation by a point of `SL₂(ℚ)` and a
+pinned automorphism.
+
+## Main declarations
+
+* `TauCeti.Pinning.disjoint_range_innerAut_pinnedAut`: over a domain of characteristic zero, a
+  pinned automorphism that is inner is trivial.
+* `TauCeti.Pinning.isComplement'_range_innerAut_pinnedAut`: the pinned automorphisms are a
+  complement of the inner automorphisms. The isomorphism with the semidirect product is
+  `SemidirectProduct.mulEquivSubgroup`.
+* `TauCeti.Pinning.outerAutEquivPinnedAut`: the group of outer automorphisms is isomorphic to the
+  group of pinned automorphisms.
+
+## References
+
+* B. Conrad, *Reductive Group Schemes* (2014), Proposition 7.1.6 and Theorem 7.1.9.
+* T. A. Springer, *Reductive groups*, in *Automorphic Forms, Representations and L-functions*
+  (1979), Corollary 2.14.
+* J. S. Milne, *Algebraic Groups* (2017), Remark 23.26.
+-/
+
+public section
+
+open CategoryTheory
+
+namespace TauCeti.Pinning
+
+universe u
+
+/-- Over a domain of characteristic zero, the only pinned automorphism of a pinned group that is
+the inner automorphism of a rational point is the identity. -/
+theorem disjoint_range_innerAut_pinnedAut {R : Type u} [CommRing R] [IsDomain R] [CharZero R]
+    {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ}
+    (P : Pinning R H r) : Disjoint H.innerAut.range P.pinnedAut := by
+  rw [Subgroup.disjoint_def]
+  rintro _ ⟨g, rfl⟩ hg
+  obtain ⟨φ, hφ⟩ := P.mem_pinnedAut_iff.mp hg
+  rw [CommHopfAlgCat.innerAut_asIso, comapOfIso_innerConjugationIso_eq_reindex_iff,
+    ← CommHopfAlgCat.innerConjugationIso_eq_refl_iff, ← CommHopfAlgCat.innerAut_asIso,
+    ← Aut.one_asIso] at hφ
+  exact Aut.ext hφ.1
+
+variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ} (P : Pinning k H r)
+
+/-- **The automorphism group of a reductive group is the semidirect product of the inner and the
+pinned automorphisms.** Over an algebraically closed field of characteristic zero, every
+automorphism is in a unique way the product of an inner and a pinned one. The group of inner
+automorphisms is normal (`TauCeti.CommHopfAlgCat.normal_range_innerAut`). -/
+theorem isComplement'_range_innerAut_pinnedAut : H.innerAut.range.IsComplement' P.pinnedAut := by
+  refine (Subgroup.isComplement'_of_disjoint_and_mul_eq_univ
+    P.disjoint_range_innerAut_pinnedAut.symm (Set.eq_univ_of_forall fun σ ↦ ?_)).symm
+  obtain ⟨g, φ, h⟩ := exists_comapOfIso_innerConjugationIso_eq_reindex (P.comapOfIso σ.asIso) P
+  refine Set.mem_mul.mpr ⟨σ * H.innerAut g⁻¹, P.mem_pinnedAut_iff.mpr ⟨φ, ?_⟩,
+    H.innerAut g, ⟨g, rfl⟩, by rw [map_inv, inv_mul_cancel_right]⟩
+  rw [Aut.mul_asIso, CommHopfAlgCat.innerAut_asIso, inv_inv, ← h, comapOfIso_comapOfIso]
+
+/-- **A pinning identifies the outer automorphisms with the pinned automorphisms.** The isomorphism
+sends the class of an automorphism to the unique pinned automorphism in this class, see
+`TauCeti.Pinning.outerAutEquivPinnedAut_symm_apply`. -/
+noncomputable def outerAutEquivPinnedAut : Aut H ⧸ H.innerAut.range ≃* P.pinnedAut :=
+  P.isComplement'_range_innerAut_pinnedAut.symm.QuotientMulEquiv
+
+/-- The outer automorphism of a pinned automorphism is its class. -/
+@[simp]
+theorem outerAutEquivPinnedAut_symm_apply (σ : P.pinnedAut) :
+    P.outerAutEquivPinnedAut.symm σ = QuotientGroup.mk (σ : Aut H) :=
+  (rfl)
+
+/-- The pinned automorphism of the class of a pinned automorphism is that automorphism. -/
+@[simp]
+theorem outerAutEquivPinnedAut_mk_coe (σ : P.pinnedAut) :
+    P.outerAutEquivPinnedAut (QuotientGroup.mk (σ : Aut H)) = σ := by
+  rw [← outerAutEquivPinnedAut_symm_apply, MulEquiv.apply_symm_apply]
+
+/-- A pinned automorphism represents the class of `σ` exactly when it differs from `σ` by an inner
+automorphism. -/
+theorem outerAutEquivPinnedAut_mk_eq_iff {σ : Aut H} {τ : P.pinnedAut} :
+    P.outerAutEquivPinnedAut (QuotientGroup.mk σ) = τ ↔ σ⁻¹ * τ ∈ H.innerAut.range := by
+  rw [← MulEquiv.eq_symm_apply, outerAutEquivPinnedAut_symm_apply, QuotientGroup.eq]
+
+end TauCeti.Pinning

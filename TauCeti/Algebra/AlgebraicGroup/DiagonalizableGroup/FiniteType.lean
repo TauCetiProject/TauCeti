@@ -49,7 +49,9 @@ anti-equivalence.
   finitely generated commutative groups to finite-type commutative Hopf algebras.
 * `TauCeti.DiagonalizableGroup.coordinateRingIso`: the isomorphism of coordinate Hopf algebras
   induced by an isomorphism of character groups. Over a nontrivial base it determines that
-  isomorphism (`TauCeti.DiagonalizableGroup.coordinateRingIso_injective`).
+  isomorphism (`TauCeti.DiagonalizableGroup.coordinateRingIso_injective`), and over a base with
+  connected prime spectrum every isomorphism arises in this way
+  (`TauCeti.DiagonalizableGroup.coordinateRingIso_surjective`).
 * `TauCeti.DiagonalizableGroup.coordinateMap_injective`: coordinate maps remember their
   underlying group homomorphisms over a nontrivial base.
 * `TauCeti.DiagonalizableGroup.coordinateMapPreimage`: recover the character-group homomorphism
@@ -351,6 +353,17 @@ base with connected prime spectrum. -/
 noncomputable instance coordinateRingFunctor_full [ConnectedSpace (PrimeSpectrum R)] :
     (coordinateRingFunctor R).Full where
   map_surjective := coordinateMap_surjective R
+
+/-- Over a base with connected prime spectrum, every isomorphism of coordinate Hopf algebras of
+finite-type diagonalizable groups is induced by an isomorphism of character groups. -/
+theorem coordinateRingIso_surjective [ConnectedSpace (PrimeSpectrum R)] {G G' : FGCommGrpCat.{v}} :
+    Function.Surjective (coordinateRingIso R (G := G) (G' := G')) := fun e ↦ by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  let f := (coordinateRingFunctor R).preimageIso (X := G) (Y := G') (ObjectProperty.isoMk _ e)
+  refine ⟨((ObjectProperty.ι _).mapIso f).commGroupIsoToMulEquiv, Iso.ext ?_⟩
+  rw [coordinateRingIso_hom]
+  exact congrArg (·.hom) ((coordinateRingFunctor R).map_preimage (X := G) (Y := G')
+    (ObjectProperty.homMk e.hom))
 
 end DiagonalizableGroup
 

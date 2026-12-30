@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Trace.Exact
+import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Submodule.InfSup
 
@@ -15,7 +16,10 @@ import TauCeti.LinearAlgebra.Submodule.InfSup
 When two invariant subspaces span a finite-dimensional vector space, the sum of the traces
 on them is the ambient trace plus the trace on their intersection, and an endomorphism that acts as
 the identity on one member of a spanning family of subspaces and as zero on all others has trace
-equal to that member's dimension. Over any commutative ring `R`,
+equal to that member's dimension. An endomorphism that acts as a scalar on each member of a direct
+sum decomposition has as its trace the sum of these scalars, weighted by the dimensions.
+
+Over any commutative ring `R`,
 when two finite free invariant submodules are complementary, the ambient trace is the sum of the
 traces on the two summands; over an integral domain `R`, on a rank-one invariant line `R ∙ v`
 (`v ≠ 0`) in a torsion-free module, the trace is the eigenvalue on `v`.
@@ -47,6 +51,28 @@ theorem trace_eq_finrank_of_iSup_eq_top {ι : Type*} {W : ι → Submodule K V} 
     · rw [Submodule.mem_comap, hzero i hi x hx]
       exact zero_mem _
   exact LinearMap.IsProj.trace (p := W q) ⟨fun _ ↦ hle Submodule.mem_top, hq⟩
+
+/-- **The trace of an endomorphism which is a scalar on each member of a decomposition.** Let a
+finite-dimensional space `V` be the internal direct sum of subspaces `W i`, and let `f` act on `W i`
+as the scalar `a i`. Then the trace of `f` is the sum of the products `finrank (W i) * a i`. The sum
+can be taken over any finite set which contains every `i` with `W i ≠ ⊥` and `a i ≠ 0`. -/
+theorem trace_eq_sum_finrank_mul_of_isInternal {ι : Type*} [DecidableEq ι] {W : ι → Submodule K V}
+    (h : DirectSum.IsInternal W) {f : V →ₗ[K] V} {a : ι → K}
+    (hf : ∀ i, ∀ x ∈ W i, f x = a i • x) {s : Finset ι} (hs : ∀ i, W i ≠ ⊥ → a i ≠ 0 → i ∈ s) :
+    trace K V f = ∑ i ∈ s, (Module.finrank K (W i) : K) * a i := by
+  have hmaps (i) : Set.MapsTo f (W i) (W i) := fun x hx ↦ by
+    rw [hf i x hx]; exact (W i).smul_mem _ hx
+  have hfin : {i | W i ≠ ⊥}.Finite := WellFoundedGT.finite_ne_bot_of_iSupIndep h.submodule_iSupIndep
+  have hterm (i) : trace K (W i) (f.restrict (hmaps i)) = Module.finrank K (W i) * a i := by
+    have : f.restrict (hmaps i) = a i • id :=
+      ext fun x ↦ Subtype.ext (hf i x x.property)
+    rw [this, map_smul, trace_id, smul_eq_mul, mul_comm]
+  rw [trace_eq_sum_trace_restrict' h hfin hmaps, Finset.sum_congr rfl fun i _ ↦ hterm i]
+  refine Finset.sum_congr_of_eq_on_inter (fun i _ hi ↦ ?_) (fun i _ hi ↦ ?_) fun _ _ _ ↦ rfl
+  · by_contra hne
+    exact hi (hs i (hfin.mem_toFinset.mp ‹_›) (right_ne_zero_of_mul hne))
+  · have : W i = ⊥ := not_not.mp fun hne ↦ hi (hfin.mem_toFinset.mpr hne)
+    rw [this, _root_.finrank_bot, Nat.cast_zero, zero_mul]
 
 /-- **Inclusion-exclusion for traces.** If two invariant subspaces span the whole space,
 the sum of their traces equals the ambient trace plus the trace on their intersection. -/

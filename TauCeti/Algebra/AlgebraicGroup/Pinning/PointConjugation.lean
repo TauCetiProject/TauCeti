@@ -93,13 +93,19 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteTyp
   [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)] {r : ℕ} (P : Pinning R H r)
   (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] R))
 
+/-- Transport of a pinning along the inner automorphism of a rational point `g` of the group
+conjugates its Borel subgroup by `g`. -/
+theorem borel_comapOfIso_innerConjugationIso (g : WithConv (H →ₐ[R] R)) :
+    (P.comapOfIso (H.innerConjugationIso g)).borel = P.borel.conjugate g := by
+  simp only [comapOfIso_borel, CommHopfAlgCat.innerConjugationIso_hom_hom,
+    ← HopfIdeal.conjugate_eq_comapOfSurjective]
+
 /-- Conjugation by a point of the torus of a pinning fixes its Borel subgroup, which contains the
 torus. -/
 theorem comapOfIso_innerConjugationIso_borel :
     (P.comapOfIso (H.innerConjugationIso (BialgHom.mapDomain P.torus.coordinateMap.hom t))).borel =
       P.borel := by
-  simp only [comapOfIso_borel, CommHopfAlgCat.innerConjugationIso_hom_hom,
-    ← HopfIdeal.conjugate_eq_comapOfSurjective]
+  rw [borel_comapOfIso_innerConjugationIso]
   exact P.torus.conjugate_mapDomain_coordinateMap_eq_self_of_le_definingIdeal t
     P.borel_le_torus
 
