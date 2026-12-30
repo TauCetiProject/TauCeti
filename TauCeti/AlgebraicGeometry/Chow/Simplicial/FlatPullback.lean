@@ -31,12 +31,18 @@ The multiplicities are those of `AlgebraicGeometry.AlgebraicCycle.pullback`. As 
 `Chow.cyclesPullback`, flatness is not needed to define the map; for `f` flat it is the flat
 pullback, and flatness enters in the functoriality.
 
+The construction and its proofs are adapted from those for cubical cycles in
+`TauCeti.AlgebraicGeometry.Chow.Cubical.FlatPullback`: `Chow.simplicialCyclesPullback`, its
+functoriality and its base change follow `Chow.cubicalCyclesPullback` and
+`Chow.cubicalCyclesMap_cubicalCyclesPullback_of_isPullback`.
+
 ## Main declarations
 
 * `Chow.IsAdmissibleSimplexSupport.preimage_of_relativeDimensionLE`: the inverse image of an
   admissible support is admissible.
-* `Chow.simplicialCyclesPullback`: the pullback of simplicial cycles, with
-  `Chow.coe_simplicialCyclesPullback_id` and `Chow.coe_simplicialCyclesPullback_comp`.
+* `Chow.simplicialCyclesPullback`: the pullback of simplicial cycles, with its coefficients
+  `Chow.simplicialCyclesPullback_apply`, and with `Chow.coe_simplicialCyclesPullback_id` and
+  `Chow.coe_simplicialCyclesPullback_comp`.
 * `Chow.simplicialCyclesMap_simplicialCyclesPullback_of_isPullback`: base change, the pullback
   commutes with the pushforward along universally closed morphisms in cartesian squares.
 * `Chow.coe_simplicialCyclesMap_simplicialCyclesPullback_of_finrank_eq`: for `f` finite and flat of
@@ -116,6 +122,17 @@ lemma coe_simplicialCyclesPullback [IsLocallyNoetherian 𝔸(ULift.{u} (Fin n); 
     (simplicialCyclesPullback k f e j n α : AlgebraicCycle _ ℤ) =
       AlgebraicCycle.pullback (AffineSpace.map _ f) α.val :=
   (rfl)
+
+/-- The coefficient of a pullback of simplicial cycles at a point `y` is the coefficient at the
+image of `y` times the multiplicity. -/
+@[simp]
+lemma simplicialCyclesPullback_apply (f : Y ⟶ X) [f.IsOver (Spec (.of k))] (e : ℕ)
+    [PureRelativeDimension e f] (α : simplicialCycles X j n) (y : 𝔸(ULift.{u} (Fin n); Y)) :
+    (simplicialCyclesPullback k f e j n α : AlgebraicCycle _ ℤ) y =
+      (α : AlgebraicCycle _ ℤ) (AffineSpace.map _ f y) *
+        AlgebraicCycle.pullbackMultiplicity (AffineSpace.map _ f) y := by
+  have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+  rw [coe_simplicialCyclesPullback, AlgebraicCycle.pullback_apply]
 
 /-- Pulling back simplicial cycles along the identity does nothing. -/
 lemma coe_simplicialCyclesPullback_id (α : simplicialCycles X j n) :

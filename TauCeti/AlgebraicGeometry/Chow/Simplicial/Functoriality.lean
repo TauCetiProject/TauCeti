@@ -30,6 +30,11 @@ composite `f_* f^*` is multiplication by `d`. All these are identities of maps o
 groups, so they hold on cycles and not only up to homotopy. The maps on Bloch's cycle complexes are
 obtained by applying the functor `AlgebraicTopology.alternatingFaceMapComplex` to these morphisms.
 
+The construction is adapted from the one for the cubical cycle complex in
+`TauCeti.AlgebraicGeometry.Chow.Cubical.Complex`: `Chow.simplicialCycleModulePullback`,
+`Chow.simplicialCycleModuleMap` and their base change follow `Chow.cubicalCycleModulePullback`,
+`Chow.cubicalCycleModuleMap` and `Chow.cubicalCycleModulePullback_comp_cubicalCycleModuleMap`.
+
 ## Main declarations
 
 * `Chow.simplicialCyclesPullback_simplicialFace` and
@@ -297,22 +302,31 @@ theorem simplicialCycleModulePullback_comp_simplicialCycleModuleMap {W : Scheme.
             congrArg ((simplicialCycleModulePullback k f e rfl).app (op ⦋n⦌))
               (simplicialCycleModuleMap_app_apply k g α).symm
 
+/-- A multiple of the identity of a simplicial abelian group multiplies its simplices. -/
+private lemma nsmul_id_app_apply {M : SimplicialObject (ModuleCat.{u} ℤ)} (d : ℕ)
+    (m : SimplexCategoryᵒᵖ) (a : M.obj m) : (d • 𝟙 M).app m a = d • a := by
+  rw [NatTrans.app_nsmul, NatTrans.id_app]
+  exact (LinearMap.congr_fun (ModuleCat.hom_nsmul d (𝟙 (M.obj m))) a).trans
+    (by rw [LinearMap.smul_apply, ModuleCat.hom_id, LinearMap.id_apply])
+
 /-- **The degree formula.** For `f : Y ⟶ X` finite and flat of constant degree `d`, pulling back
 simplicial cycles along `f` and pushing them forward again is multiplication by `d`. This applies to
 the base changes of the morphism of spectra of a field extension of degree `d`, separable or not. -/
 theorem simplicialCycleModulePullback_comp_simplicialCycleModuleMap_of_finrank_eq (f : Y ⟶ X)
-    [f.IsOver (Spec (.of k))] [IsFinite f] [Flat f] {d : ℕ} (hd : ∀ x, f.finrank x = d)
-    (h : j + (0 : ℕ) = j) :
-    simplicialCycleModulePullback k f 0 h ≫ simplicialCycleModuleMap k f j =
+    [f.IsOver (Spec (.of k))] [IsFinite f] [Flat f] {d : ℕ} (hd : ∀ x, f.finrank x = d) :
+    simplicialCycleModulePullback k f 0 (j := j) (j' := j) (by simp) ≫
+        simplicialCycleModuleMap k f j =
       d • 𝟙 (simplicialCycleModule k X j) := by
+  have h : j + (0 : ℕ) = j := by simp
   refine simplicialCycleModule_hom_ext fun n α ↦ Subtype.ext ?_
-  have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
   let β : simplicialCycles Y j n := (simplicialCycleModulePullback k f 0 h).app (op ⦋n⦌) α
   have hβ : β.val = (simplicialCyclesPullback k f 0 j n α).val :=
     coe_simplicialCycleModulePullback_app_apply f 0 h α
   refine (congrArg Subtype.val (simplicialCycleModuleMap_app_apply k f β)).trans ?_
   rw [coe_simplicialCyclesMap, hβ, ← coe_simplicialCyclesMap]
-  exact coe_simplicialCyclesMap_simplicialCyclesPullback_of_finrank_eq f hd α
+  refine (coe_simplicialCyclesMap_simplicialCyclesPullback_of_finrank_eq f hd α).trans ?_
+  exact (AddSubgroup.coe_nsmul _ α d).symm.trans
+    (congrArg Subtype.val (nsmul_id_app_apply (M := simplicialCycleModule k X j) d (op ⦋n⦌) α).symm)
 
 /-- **The degree formula for a field extension.** Let `K` be a finite extension of `k`, separable or
 not, and let `f : Y ⟶ X` be the projection of the base change `Y` of `X` to `K`. Pulling back
@@ -322,14 +336,14 @@ operations are defined for morphisms with these properties. -/
 theorem simplicialCycleModulePullback_comp_simplicialCycleModuleMap_of_isPullback_SpecMap
     (K : Type u) [Field K] [Algebra k K] [FiniteDimensional k K] {f : Y ⟶ X}
     {p : Y ⟶ Spec (.of K)} [f.IsOver (Spec (.of k))] [IsFinite f] [Flat f]
-    (H : IsPullback f p (X ↘ Spec (.of k)) (Spec.map (CommRingCat.ofHom (algebraMap k K))))
-    (h : j + (0 : ℕ) = j) :
-    simplicialCycleModulePullback k f 0 h ≫ simplicialCycleModuleMap k f j =
+    (H : IsPullback f p (X ↘ Spec (.of k)) (Spec.map (CommRingCat.ofHom (algebraMap k K)))) :
+    simplicialCycleModulePullback k f 0 (j := j) (j' := j) (by simp) ≫
+        simplicialCycleModuleMap k f j =
       Module.finrank k K • 𝟙 (simplicialCycleModule k X j) :=
   simplicialCycleModulePullback_comp_simplicialCycleModuleMap_of_finrank_eq f
     (fun x ↦ (Scheme.Hom.finrank_of_isPullback _ _ _ _ H.flip x).trans <|
       (Scheme.Hom.finrank_SpecMap_algebraMap k K _).trans
-        (congrFun (Module.rankAtStalk_eq_finrank_of_free (R := k) (M := K)) _)) h
+        (congrFun (Module.rankAtStalk_eq_finrank_of_free (R := k) (M := K)) _))
 
 end Pushforward
 

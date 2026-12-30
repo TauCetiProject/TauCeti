@@ -22,6 +22,11 @@ other ones are weighted by their residue degrees. The image of an admissible sup
 because the intersection of the image with a face is the image of the intersection, and closed maps
 do not raise the dimensions of closures of points.
 
+The construction and its proofs are adapted from those for cubical cycles in
+`TauCeti.AlgebraicGeometry.Chow.Cubical.Pushforward`: `Chow.IsAdmissibleSimplexSupport.image`,
+`Chow.simplicialCyclesMap` and its functoriality follow `Chow.IsAdmissibleCubeSupport.image`,
+`Chow.cubicalCyclesMap` and `Chow.cubicalCyclesMap_comp`.
+
 ## Main declarations
 
 * `Chow.IsAdmissibleSimplexSupport.image`: the image of an admissible support is admissible.
@@ -67,7 +72,7 @@ private lemma map_mem_simplicialCycles (f : X ⟶ Y) [UniversallyClosed f]
     AlgebraicCycle.map (AffineSpace.map _ f) height height α ∈ simplicialCycles Y j n :=
   mem_simplicialCycles_iff.mpr fun _ hy ↦ mem_admissibleSimplexPoints_iff.mpr <|
     mem_pointsOfDimension_and_closure_of_mem_support_map _ (AffineSpace.map _ f).isClosedMap
-      (fun _ _ hZ h ↦ (hZ.image f).mono h)
+      (fun _ hZ ↦ hZ.image f)
       (fun _ hx ↦ mem_admissibleSimplexPoints_iff.mp (mem_simplicialCycles_iff.mp hα hx)) hy
 
 /-- The **pushforward of simplicial cycles** `z_j(X, n) →+ z_j(Y, n)` along a universally closed
@@ -75,8 +80,9 @@ morphism `f : X ⟶ Y`. A component whose image drops dimension is sent to zero,
 are weighted by their residue degrees. -/
 def simplicialCyclesMap (f : X ⟶ Y) [UniversallyClosed f] (j : ℤ) (n : ℕ) :
     simplicialCycles X j n →+ simplicialCycles Y j n :=
-  AddMonoidHom.mk' (fun α ↦ ⟨_, map_mem_simplicialCycles f α.property⟩) fun _ _ ↦
-    Subtype.ext (AlgebraicCycle.map_add _ _ _ _ _)
+  ((AlgebraicCycle.mapAddMonoidHom (AffineSpace.map _ f) height height).domRestrict
+    (simplicialCycles X j n)).codRestrict _ fun α ↦ by
+      simpa using map_mem_simplicialCycles f α.property
 
 /-- Forgetting admissibility, the pushforward of simplicial cycles is the pushforward of cycles
 along the map of simplices. -/
@@ -84,7 +90,7 @@ along the map of simplices. -/
 lemma coe_simplicialCyclesMap (f : X ⟶ Y) [UniversallyClosed f] (α : simplicialCycles X j n) :
     (simplicialCyclesMap f j n α : AlgebraicCycle _ ℤ) =
       AlgebraicCycle.map (AffineSpace.map _ f) height height α.val :=
-  (rfl)
+  congrFun (AlgebraicCycle.coe_mapAddMonoidHom _ _ _) _
 
 /-- The pushforward along the identity is the identity. -/
 @[simp]

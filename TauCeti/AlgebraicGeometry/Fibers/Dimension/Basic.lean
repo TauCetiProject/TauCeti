@@ -59,6 +59,12 @@ algebraic cycles, `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
 * `TauCeti.AlgebraicGeometry.height_eq_height_add_of_isFiberGenericPoint`: if moreover `f` has
   pure relative dimension `n`, a generic point `x` of its fibre satisfies
   `dim {x}⁻ = dim {f x}⁻ + n`.
+* `TauCeti.AlgebraicGeometry.topologicalKrullDimAt_eq_height_of_isFiberGenericPoint`: the local
+  dimension at a generic point of a scheme locally of finite type over a field is the dimension of
+  its closure.
+* `TauCeti.AlgebraicGeometry.height_eq_height_of_isPullback_of_field`: for the base change
+  `h : V' ⟶ V` along a field extension of a scheme `V` locally of finite type over a field, a
+  generic point `w` of a fibre of `h` satisfies `dim {w}⁻ = dim {h w}⁻`.
 * `TauCeti.AlgebraicGeometry.height_le_height_add_of_relativeDimensionLE`: over an arbitrary base,
   if `X` is locally Noetherian and `f` has relative dimension at most `n`, every point `x`
   satisfies `dim {x}⁻ ≤ dim {f x}⁻ + n`.
@@ -206,6 +212,64 @@ theorem height_le_height_add_of_relativeDimensionLE {X Y : Scheme.{u}} [IsLocall
     ← height_eq_topologicalKrullDim_closure_singleton] at h
   rw [(congrArg height hz).symm.trans ((pullback.fst f i).height_apply_eq_height z)]
   exact_mod_cast h
+
+/-- On a scheme locally of finite type over a field, the local dimension at a generic point is the
+dimension of its closure. The generic points of the scheme are those of the fibre of its structure
+morphism. -/
+theorem topologicalKrullDimAt_eq_height_of_isFiberGenericPoint {K : Type u} [Field K]
+    {X : Scheme.{u}} (p : X ⟶ Spec (.of K)) [LocallyOfFiniteType p] {x : X}
+    (hx : p.IsFiberGenericPoint x) : topologicalKrullDimAt X x = height x := by
+  let _ : X.Over (Spec (.of K)) := ⟨p⟩
+  have : LocallyOfFiniteType (X ↘ Spec (.of K)) := ‹LocallyOfFiniteType p›
+  have h0 : coheight x = 0 := coheight_eq_zero.mpr fun z hz ↦
+    ((p.isFiberGenericPoint_iff_forall_specializes x).mp hx z (Subsingleton.elim _ _)
+      (Scheme.le_iff_specializes.mp hz)).le
+  rw [topologicalKrullDimAt_eq_ringKrullDim_stalk_add_topologicalKrullDim_closure K,
+    ringKrullDim_stalk_eq_coheight, h0, ← height_eq_topologicalKrullDim_closure_singleton]
+  exact zero_add _
+
+/-- **Dimension of a point under a field extension.** Let `h : V' ⟶ V` be the base change along an
+extension of fields of a scheme `V` locally of finite type over a field. If `w` is the generic
+point of an irreducible component of its fibre under `h`, then the closures of `w` and of `h w` have
+the same dimension. -/
+theorem height_eq_height_of_isPullback_of_field {K L : Type u} [Field K] [Field L]
+    {V V' : Scheme.{u}} {h : V' ⟶ V} {p' : V' ⟶ Spec (.of L)} {p : V ⟶ Spec (.of K)}
+    [LocallyOfFiniteType p] {φ : CommRingCat.of K ⟶ .of L} (H : IsPullback h p' p (Spec.map φ))
+    {w : V'} (hw : h.IsFiberGenericPoint w) : height w = height (h w) := by
+  let _ := φ.hom.toAlgebra
+  -- Replace `V` by the closure of `h w`, so that both points become generic points.
+  let i := (Scheme.IdealSheafData.vanishingIdeal
+    ⟨closure {h w}, isClosed_closure⟩).subschemeι
+  have hi (v : V) : v ∈ Set.range i ↔ h w ⤳ v :=
+    Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_closure_singleton_iff (h w) v
+  obtain ⟨z, hz⟩ : ∃ z, i z = h w := (hi (h w)).mpr specializes_rfl
+  obtain ⟨t, ht, htz⟩ :=
+    Scheme.exists_preimage_of_isPullback (IsPullback.of_hasPullback h i) w z hz.symm
+  have H' : IsPullback (pullback.snd h i) (pullback.fst h i ≫ p') (i ≫ p) (Spec.map φ) :=
+    (IsPullback.of_hasPullback h i).flip.paste_vert H
+  have : LocallyOfFiniteType (pullback.fst h i ≫ p') :=
+    MorphismProperty.of_isPullback H' inferInstance
+  have hgen : (i ≫ p).IsFiberGenericPoint z :=
+    ((i ≫ p).isFiberGenericPoint_iff_forall_specializes z).mpr fun z' _ hz' ↦
+      (hz'.antisymm <| i.isEmbedding.isInducing.specializes_iff.mp <| by
+        rw [hz]
+        exact (hi (i z')).mp ⟨z', rfl⟩).eq
+  have hgen' : (pullback.fst h i ≫ p').IsFiberGenericPoint t := by
+    refine (Scheme.Hom.isFiberGenericPoint_iff_forall_specializes _ t).mpr fun t' _ ht' ↦ ?_
+    have h1 := ht'.map (pullback.fst h i).continuous
+    have h2 := ht'.map (pullback.snd h i).continuous
+    rw [ht] at h1
+    rw [htz] at h2
+    have hs : pullback.snd h i t' = z :=
+      ((i ≫ p).isFiberGenericPoint_iff_forall_specializes z).mp hgen _ (Subsingleton.elim _ _) h2
+    refine (pullback.fst h i).isEmbedding.injective <| Eq.trans ?_ ht.symm
+    refine (h.isFiberGenericPoint_iff_forall_specializes w).mp hw _ ?_ h1
+    rw [← Scheme.Hom.comp_apply, pullback.condition, Scheme.Hom.comp_apply, hs, hz]
+  have hd := IsPullback.topologicalKrullDimAt_eq_of_field (K := K) (L := L) H' t
+  rw [topologicalKrullDimAt_eq_height_of_isFiberGenericPoint _ hgen', htz,
+    topologicalKrullDimAt_eq_height_of_isFiberGenericPoint _ hgen,
+    ← (pullback.fst h i).height_apply_eq_height, ht, ← i.height_apply_eq_height, hz] at hd
+  exact_mod_cast hd
 
 section GenericPointDimension
 

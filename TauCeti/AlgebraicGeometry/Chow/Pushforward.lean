@@ -42,11 +42,11 @@ universe u
 namespace TauCeti.AlgebraicGeometry.Chow
 
 /-- Let `f` be a closed map. If the points of a cycle `α` have dimension `m` and their closures
-satisfy `P`, and `Q` holds for the subsets of the images of sets satisfying `P`, then the points of
-the pushforward of `α` have dimension `m` and their closures satisfy `Q`. -/
+satisfy `P`, and `Q` holds for the images of sets satisfying `P`, then the points of the pushforward
+of `α` have dimension `m` and their closures satisfy `Q`. -/
 lemma mem_pointsOfDimension_and_closure_of_mem_support_map {X Y : Scheme.{u}} (f : X ⟶ Y)
     [QuasiCompact f] (hf : IsClosedMap f) {P : Set X → Prop} {Q : Set Y → Prop}
-    (hPQ : ∀ Z W, P Z → W ⊆ f '' Z → Q W) {m : ℤ} {α : AlgebraicCycle X ℤ}
+    (hPQ : ∀ Z, P Z → Q (f '' Z)) {m : ℤ} {R : Type*} [Semiring R] {α : AlgebraicCycle X R}
     (hα : ∀ x ∈ α.support, x ∈ pointsOfDimension X m ∧ P (closure {x})) {y : Y}
     (hy : y ∈ (AlgebraicCycle.map f height height α).support) :
     y ∈ pointsOfDimension Y m ∧ Q (closure {y}) := by
@@ -55,10 +55,11 @@ lemma mem_pointsOfDimension_and_closure_of_mem_support_map {X Y : Scheme.{u}} (f
   have he : height x = height (f x) := by
     by_contra h
     exact hw (by simp [AlgebraicCycle.mapCoeff, h])
-  refine ⟨?_, hPQ _ _ hx.2 ?_⟩
+  refine ⟨?_, ?_⟩
   · rw [mem_pointsOfDimension, ← he, ← mem_pointsOfDimension]
     exact hx.1
-  · simpa only [Set.image_singleton] using hf.closure_image_subset {x}
+  · rw [← Set.image_singleton, hf.closure_image_eq_of_continuous f.continuous]
+    exact hPQ _ hx.2
 
 variable (k : Type u) [Field k] {X Y Z : Scheme.{u}}
   [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))] [Z.Over (Spec (.of k))]

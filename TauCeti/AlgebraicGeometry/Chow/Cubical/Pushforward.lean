@@ -71,7 +71,7 @@ lemma map_mem_cubicalCycles (f : X ⟶ Y) [UniversallyClosed f]
     AlgebraicCycle.map (AffineSpace.map _ f) height height α ∈ cubicalCycles Y j n :=
   mem_cubicalCycles_iff.mpr fun _ hy ↦ mem_admissibleCubePoints_iff.mpr <|
     mem_pointsOfDimension_and_closure_of_mem_support_map _ (AffineSpace.map _ f).isClosedMap
-      (fun _ _ hZ h ↦ (hZ.image f).mono h)
+      (fun _ hZ ↦ hZ.image f)
       (fun _ hx ↦ mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp hα hx)) hy
 
 /-- Pushforward in dimension grading `j` and cube degree `n`. A generator whose image drops
