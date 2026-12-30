@@ -51,7 +51,14 @@ the section algebra to `S' ×_S S'` (`TauCeti.DescentDatum.ModuleDatum.sectionAl
 Under `p^* A' ≅ A` it is the canonical identification of the two pullbacks of `A'`
 (`TauCeti.DescentDatum.ModuleDatum.pullbackSectionAlgebraIso_comm`). On the polarisations this is
 the statement that `q^* L' ≅ L` carries `φ` to the canonical gluing of `q^* L'`
-(`TauCeti.DescentDatum.ModuleDatum.pullbackIsoOfIsoDescentData_comm`).
+(`TauCeti.DescentDatum.ModuleDatum.pullbackIsoOfIsoDescentData_comm`). Consequently, when `p` is
+moreover surjective and quasi-compact and `L` is relatively ample, the gluing of the section
+algebra satisfies the cocycle condition over `S' ×_S S' ×_S S'`
+(`TauCeti.DescentDatum.ModuleDatum.sectionAlgebraGluing_cocycle`) and the unit condition over the
+diagonal (`TauCeti.DescentDatum.ModuleDatum.pullback_map_sectionAlgebraGluing_hom`), as
+morphisms of graded quasicoherent algebras, since a gluing carried to the canonical gluing of a
+pullback satisfies them
+(`TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.cocycle_of_pullback_map_comp_eq`).
 
 The descended scheme is recovered from the descended section algebra by relative `Proj`, as in
 SGA 1, Exposé VIII, §7. When `L'` is relatively globally generated, so is `L`
@@ -108,6 +115,9 @@ descends to `u^* L' ≅ L₁'` (`TauCeti.DescentDatum.ModuleDatum.descendMapPull
 * `TauCeti.DescentDatum.ModuleDatum.pullbackSectionAlgebraIso_comm`: **descent of the section
   algebra with its descent datum**. The identification of section algebras carries the gluing
   induced by `φ` to the canonical gluing of the pullback of the descended section algebra.
+* `TauCeti.DescentDatum.ModuleDatum.sectionAlgebraGluing_cocycle` and
+  `TauCeti.DescentDatum.ModuleDatum.pullback_map_sectionAlgebraGluing_hom`: **the cocycle and unit
+  conditions** for the gluing of the section algebra, as morphisms of graded algebras.
 * `TauCeti.DescentDatum.ModuleDatum.isPullback_toRelativeProjSectionAlgebra`: **base change of
   the morphism to relative `Proj`**. The morphism of `X` to the relative `Proj` of its section
   algebra is the base change of that of the descended scheme `Y`.
@@ -427,6 +437,59 @@ theorem ModuleDatum.pullbackSectionAlgebraIso_comm [Flat p] {D : DescentDatum p 
     (isPullback_snd_actionSpaceToKernelPair (IsPullback.of_hasPullback p p))
     (IsPullback.of_hasPullback p p).toCommSq _ _ g.isPullback_act_snd.w
     (φ.pullbackIsoOfIsoDescentData_comm g.isPullback_act_snd e)
+
+/-- **The gluing of the section algebra satisfies the cocycle condition.** Along a surjective,
+flat and quasi-compact `p : S' ⟶ S`, let `φ` be a module datum compatible with the descent datum
+`D` on a relatively ample invertible sheaf `L` on `X`, with section algebra
+`A = ⨁ₙ (X ⟶ S')_* Symⁿ L` and gluing `ψ : r₁^* A ≅ r₂^* A` over `S' ×_S S'`
+(`ModuleDatum.sectionAlgebraGluing`). For `d₀, d₁, d₂ : T ⟶ S' ×_S S'` with
+`d₁ ≫ r₁ = d₀ ≫ r₁`, `d₁ ≫ r₂ = d₂ ≫ r₁` and `d₂ ≫ r₂ = d₀ ≫ r₂`, such as the three projections
+of `S' ×_S S' ×_S S'`, it satisfies `d₁^* ψ ≫ d₂^* ψ = d₀^* ψ` as morphisms of graded
+quasicoherent algebras, up to the comparisons identifying the pullbacks along equal composites
+(`GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq`). -/
+theorem ModuleDatum.sectionAlgebraGluing_cocycle [Surjective p] [Flat p] [QuasiCompact p]
+    {D : DescentDatum p X} {L : InvertibleSheaf X.left} (φ : D.ModuleDatum L.obj)
+    (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) [QuasiCompact X.hom]
+    [QuasiSeparated X.hom] {d₀ d₁ d₂ : T ⟶ pullback p p}
+    (h₁ : CommSq d₁ d₀ (pullback.fst p p) (pullback.fst p p))
+    (h₂ : CommSq d₁ d₂ (pullback.snd p p) (pullback.fst p p))
+    (h₃ : CommSq d₂ d₀ (pullback.snd p p) (pullback.snd p p)) :
+    (GradedQuasicoherentAlgebra.pullback d₁).map φ.sectionAlgebraGluing.hom ≫
+        (GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq h₂).hom.app
+          ((InvertibleSheaf.sectionAlgebra X.hom).obj L) ≫
+          (GradedQuasicoherentAlgebra.pullback d₂).map φ.sectionAlgebraGluing.hom ≫
+            (GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq h₃).hom.app
+              ((InvertibleSheaf.sectionAlgebra X.hom).obj L) =
+      (GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq h₁).hom.app
+          ((InvertibleSheaf.sectionAlgebra X.hom).obj L) ≫
+        (GradedQuasicoherentAlgebra.pullback d₀).map φ.sectionAlgebraGluing.hom := by
+  obtain ⟨Y, g, _, L', hL', ⟨e⟩⟩ :=
+    exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple D L φ hL
+  have := hL'.quasiCompact
+  have := hL'.quasiSeparated
+  exact GradedQuasicoherentAlgebra.cocycle_of_pullback_map_comp_eq
+    (IsPullback.of_hasPullback p p).toCommSq h₁ h₂ h₃ (φ.pullbackSectionAlgebraIso g e)
+    (φ.pullbackSectionAlgebraIso_comm g e)
+
+/-- **The gluing of the section algebra satisfies the unit condition.** In the situation of
+`ModuleDatum.sectionAlgebraGluing_cocycle`, for `d : T ⟶ S' ×_S S'` with `d ≫ r₁ = d ≫ r₂`, such
+as the diagonal `S' ⟶ S' ×_S S'`, the pullback along `d` of the gluing `ψ : r₁^* A ≅ r₂^* A` is
+the comparison `d^* r₁^* A ≅ d^* r₂^* A` of the pullbacks of `A` along the equal composites. -/
+theorem ModuleDatum.pullback_map_sectionAlgebraGluing_hom [Surjective p] [Flat p]
+    [QuasiCompact p] {D : DescentDatum p X} {L : InvertibleSheaf X.left} (φ : D.ModuleDatum L.obj)
+    (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) [QuasiCompact X.hom]
+    [QuasiSeparated X.hom] {d : T ⟶ pullback p p}
+    (h : CommSq d d (pullback.fst p p) (pullback.snd p p)) :
+    (GradedQuasicoherentAlgebra.pullback d).map φ.sectionAlgebraGluing.hom =
+      (GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq h).hom.app
+        ((InvertibleSheaf.sectionAlgebra X.hom).obj L) := by
+  obtain ⟨Y, g, _, L', hL', ⟨e⟩⟩ :=
+    exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple D L φ hL
+  have := hL'.quasiCompact
+  have := hL'.quasiSeparated
+  exact GradedQuasicoherentAlgebra.pullback_map_eq_of_pullback_map_comp_eq
+    (IsPullback.of_hasPullback p p).toCommSq (φ.pullbackSectionAlgebraIso g e)
+    (φ.pullbackSectionAlgebraIso_comm g e) h
 
 /-- **The polarisation is relatively globally generated as soon as the descended polarisation
 is.** Let `g : Y ×_S S' ≅ X` make the descent datum `D` effective, and let `L'` be an invertible
