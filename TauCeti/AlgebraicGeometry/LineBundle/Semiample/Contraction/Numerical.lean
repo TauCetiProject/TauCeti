@@ -112,20 +112,22 @@ namespace InvertibleSheaf
 
 variable (L : InvertibleSheaf X) (f : X ⟶ S)
 
-section UniversallyClosed
+section QuasiCompactQuasiSeparated
 
-variable [UniversallyClosed f] [QuasiSeparated f]
+variable [QuasiCompact f] [QuasiSeparated f]
   (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f)
 
 /-- **The contraction of `L` contracts exactly the curves of `L`-degree zero.** Let `f : X ⟶ S` be
-universally closed and quasi-separated, for instance proper, and `L` relatively globally generated
-for `f`. Let `C` be a proper integral curve over `κ(s)` with a morphism `i : C ⟶ X_s` over `κ(s)` to
-the fibre of `f` over `s`, for instance a closed integral curve in `X_s` for `f` proper, or the
-normalization of such a curve. Then `C` is mapped to a single point by the canonical morphism
-`c : X ⟶ Q` of `L` (its contraction when `f` is proper) exactly when
-`(L · C) = deg_{κ(s)} (L|_C) = 0`. -/
-theorem subsingleton_range_toContraction_iff {s : S} {C : Scheme.{u}} [IsIntegral C]
-    [C.Over (Spec (.of (S.residueField s)))] [IsProper (C ↘ Spec (.of (S.residueField s)))]
+quasi-compact and quasi-separated and `L` relatively globally generated for `f`, and suppose that
+the canonical morphism `Q ⟶ S` of `L` is quasi-compact, for instance when `f` is universally closed
+(in particular proper) or `f_* L` is of finite type. Let `C` be a proper integral curve over
+`κ(s)` with a morphism `i : C ⟶ X_s` over `κ(s)` to the fibre of `f` over `s`, for instance a
+closed integral curve in `X_s` for `f` proper, or the normalization of such a curve. Then `C` is
+mapped to a single point by the canonical morphism `c : X ⟶ Q` of `L` (its contraction when `f` is
+proper) exactly when `(L · C) = deg_{κ(s)} (L|_C) = 0`. -/
+theorem subsingleton_range_toContraction_iff [QuasiCompact (L.contractionToBase f hL)] {s : S}
+    {C : Scheme.{u}} [IsIntegral C] [C.Over (Spec (.of (S.residueField s)))]
+    [IsProper (C ↘ Spec (.of (S.residueField s)))]
     (i : C ⟶ f.fiber s)
     (hi : C ↘ Spec (.of (S.residueField s)) = i ≫ f.fiberToSpecResidueField s)
     (hC : topologicalKrullDim C = 1) :
@@ -138,13 +140,15 @@ theorem subsingleton_range_toContraction_iff {s : S} {C : Scheme.{u}} [IsIntegra
       hC).symm
 
 /-- **`L` is positive on the curves not contracted by its contraction.** Let `f : X ⟶ S` be
-universally closed and quasi-separated, for instance proper, and `L` relatively globally generated
-for `f`. Let `C` be a proper integral curve over `κ(s)` with a morphism `i : C ⟶ X_s` over `κ(s)` to
-the fibre of `f` over `s`. Then `C` is not mapped to a single point by the canonical morphism
-`c : X ⟶ Q` of `L` (its contraction when `f` is proper) exactly when
-`(L · C) = deg_{κ(s)} (L|_C) > 0`. -/
-theorem not_subsingleton_range_toContraction_iff {s : S} {C : Scheme.{u}} [IsIntegral C]
-    [C.Over (Spec (.of (S.residueField s)))] [IsProper (C ↘ Spec (.of (S.residueField s)))]
+quasi-compact and quasi-separated and `L` relatively globally generated for `f`, and suppose that
+the canonical morphism `Q ⟶ S` of `L` is quasi-compact, for instance when `f` is universally closed
+(in particular proper) or `f_* L` is of finite type. Let `C` be a proper integral curve over
+`κ(s)` with a morphism `i : C ⟶ X_s` over `κ(s)` to the fibre of `f` over `s`. Then `C` is not
+mapped to a single point by the canonical morphism `c : X ⟶ Q` of `L` (its contraction when `f` is
+proper) exactly when `(L · C) = deg_{κ(s)} (L|_C) > 0`. -/
+theorem not_subsingleton_range_toContraction_iff [QuasiCompact (L.contractionToBase f hL)] {s : S}
+    {C : Scheme.{u}} [IsIntegral C] [C.Over (Spec (.of (S.residueField s)))]
+    [IsProper (C ↘ Spec (.of (S.residueField s)))]
     (i : C ⟶ f.fiber s)
     (hi : C ↘ Spec (.of (S.residueField s)) = i ≫ f.fiberToSpecResidueField s)
     (hC : topologicalKrullDim C = 1) :
@@ -157,7 +161,7 @@ theorem not_subsingleton_range_toContraction_iff {s : S} {C : Scheme.{u}} [IsInt
   exact LineBundleClass.intersectionNumber_pullback_pos_of_not_subsingleton_range
     (L.toContraction_contractionToBase f hL) (L.isRelativelyAmple_contractionClass f hL) i hi hC h
 
-end UniversallyClosed
+end QuasiCompactQuasiSeparated
 
 section Proper
 
