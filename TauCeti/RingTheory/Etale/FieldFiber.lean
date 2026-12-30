@@ -73,9 +73,7 @@ theorem exists_monic_irreducible_map_forall_isField_tensorProduct {R A B : Type*
   let : Algebra F L := (IsFractionRing.lift (K := F) (g := algebraMap A L)
     ((IsFractionRing.injective B L).comp (FaithfulSMul.algebraMap_injective A B))).toAlgebra
   have : IsScalarTower A F L := .of_algebraMap_eq fun x ↦ (IsFractionRing.lift_algebraMap _ x).symm
-  have : IsScalarTower R F L := .of_algebraMap_eq fun x ↦ by
-    rw [IsScalarTower.algebraMap_apply R A F, ← IsScalarTower.algebraMap_apply A F L,
-      ← IsScalarTower.algebraMap_apply R A L]
+  have : IsScalarTower R F L := .to₁₃₄ R A F L
   -- `L` is the base change of `B` to `F`, hence finite and separable over `F`.
   let e := Algebra.IsPushout.equiv A F B L
   have : Module.Finite F L := .equiv e.toLinearEquiv

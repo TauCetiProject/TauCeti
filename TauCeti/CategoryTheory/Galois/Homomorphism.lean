@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Galois.Decomposition
 public import Mathlib.CategoryTheory.Galois.IsFundamentalgroup
 public import TauCeti.CategoryTheory.Galois.Connected
 public import TauCeti.CategoryTheory.Galois.Topology
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Supplement
 
 /-!
 # Surjectivity, injectivity and image of homomorphisms of fundamental groups
@@ -240,13 +241,8 @@ theorem exists_isConnected_forall_codisjoint {U : Subgroup (Aut F)}
       Codisjoint G U := by
   obtain ⟨⟨Y, y, _⟩, -, hY⟩ :=
     (nhds_one_has_basis_stabilizers F).mem_iff.mp (hU.mem_nhds U.one_mem)
-  refine ⟨Y, inferInstance, fun G _ ↦ codisjoint_iff_le_sup.mpr fun τ _ ↦ ?_⟩
-  -- Some `σ` in `G` acts on `y` as `τ` does, and then `σ⁻¹τ` fixes `y`.
-  obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq G y (τ • y)
-  have hστ : (σ : Aut F)⁻¹ * τ ∈ U := hY <| by
-    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, mul_smul, ← hσ, Subgroup.smul_def,
-      inv_smul_smul]
-  simpa using mul_mem (Subgroup.mem_sup_left σ.property) (Subgroup.mem_sup_right (S := G) hστ)
+  exact ⟨Y, inferInstance, fun G _ ↦ codisjoint_iff.mpr <|
+    eq_top_mono (sup_le_sup_left (SetLike.coe_subset_coe.mp hY) G) (G.sup_stabilizer_eq_top y)⟩
 
 end PreGaloisCategory
 

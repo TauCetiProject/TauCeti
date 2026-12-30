@@ -1315,8 +1315,8 @@ theorem isField_of_irreducible_of_aeval_eq_zero {A : Type*} [Ring A] [Algebra F 
   have := Fact.mk hf
   let φ : AdjoinRoot f →ₐ[F] A := (AdjoinRoot.algHomEquiv A f).symm ⟨a, ha⟩
   have := (AdjoinRoot.powerBasis hf.ne_zero).finite
-  have hdim : Module.finrank F (AdjoinRoot f) = f.natDegree :=
-    (AdjoinRoot.powerBasis hf.ne_zero).finrank.trans (AdjoinRoot.powerBasis_dim hf.ne_zero)
+  -- `AdjoinRoot f` is `F[X] ⧸ (f)` by definition.
+  have hdim : Module.finrank F (AdjoinRoot f) = f.natDegree := finrank_quotient_span_eq_natDegree
   have hφ : Function.Injective φ.toLinearMap := φ.toRingHom.injective
   let e := φ.algEquivOfFinrankEq
     (le_antisymm (LinearMap.finrank_le_finrank_of_injective hφ) (hdim ▸ hA))

@@ -10,9 +10,9 @@ public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.FieldTheory.Minpoly.Finite
+import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.RingTheory.Localization.Integral
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
 # Criteria for primitive elements
@@ -100,12 +100,8 @@ theorem exists_monic_map_eq_minpoly_and_adjoin_simple_eq_top (R F : Type*) {B E 
       F⟮algebraMap B E b⟯ = ⊤ := by
   have : IsDomain R := Function.Injective.isDomain _ (IsFractionRing.injective R F)
   have : IsDomain B := Function.Injective.isDomain _ (IsFractionRing.injective B E)
-  have : FaithfulSMul R E := (faithfulSMul_iff_algebraMap_injective R E).mpr <| by
-    rw [IsScalarTower.algebraMap_eq R F E]
-    exact (algebraMap F E).injective.comp (IsFractionRing.injective R F)
-  have : FaithfulSMul R B := (faithfulSMul_iff_algebraMap_injective R B).mpr <| .of_comp <| by
-    rw [← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq R B E]
-    exact FaithfulSMul.algebraMap_injective R E
+  have : FaithfulSMul R E := .trans R F E
+  have : FaithfulSMul R B := .tower_bot R B E
   have : Algebra.IsAlgebraic R E :=
     (IsFractionRing.comap_isAlgebraic_iff (K := F)).mpr inferInstance
   have : Algebra.IsAlgebraic R B := (IsFractionRing.isAlgebraic_iff' R B E).mpr ‹_›
@@ -126,15 +122,11 @@ theorem exists_monic_map_eq_minpoly_and_adjoin_simple_eq_top (R F : Type*) {B E 
       ((minpoly.monic hp).leadingCoeff ▸ one_mem _)⟩
   obtain ⟨f, hf, -, hfm⟩ := Polynomial.lifts_and_natDegree_eq_and_monic hr
     ((Polynomial.monic_scaleRoots_iff _).mpr (minpoly.monic hp))
-  have hrb : algebraMap B E ((r : R) • b) = (r : R) • algebraMap B E b := by
-    simp only [Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply]
+  have hrb : algebraMap B E ((r : R) • b) = (r : R) • algebraMap B E b :=
+    algebraMap.smul (r : R) b E
   refine ⟨(r : R) • b, f, hfm, ?_, hsmul r.property hrb hbE⟩
-  rw [hf]
-  refine minpoly.eq_of_irreducible_of_monic ?_ ?_
-    ((Polynomial.monic_scaleRoots_iff _).mpr (minpoly.monic hp))
-  · exact (minpoly.irreducible hp).scaleRoots (IsLocalization.map_units F r)
-  · rw [hrb, ← algebraMap_smul F, Algebra.smul_def]
-    exact Polynomial.scaleRoots_aeval_eq_zero (minpoly.aeval _ _)
+  rw [hf, hrb, ← algebraMap_smul F, IsIntegrallyClosed.minpoly_smul
+    (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors r.property) hp]
 
 /-- In a separable algebraic extension, an element generates the whole extension if and only if
 its minimal-polynomial degree bounds those of all elements. No finite-dimensionality assumption

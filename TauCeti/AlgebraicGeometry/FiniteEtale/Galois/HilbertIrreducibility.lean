@@ -15,8 +15,8 @@ import TauCeti.AlgebraicGeometry.FiniteEtale.BaseChange
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
 import TauCeti.CategoryTheory.Galois.Homomorphism
-import TauCeti.FieldTheory.Hilbertian.FiniteEtale
 import TauCeti.FieldTheory.Hilbertian.SeveralParameters.LocalConditions
+import TauCeti.RingTheory.Etale.FieldFiber
 
 /-!
 # Hilbert irreducibility for étale fundamental groups
