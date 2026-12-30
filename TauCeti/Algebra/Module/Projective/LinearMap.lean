@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Isomorphisms
-import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.Algebra.Module.LinearMap.HomLength
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Length.Free
 import TauCeti.RingTheory.Regular.LinearMap.Divisibility
@@ -43,6 +43,10 @@ the maps `P → V`. Over `R = ℤ_p` and `x = p`, this makes the number of maps 
   for a projective `P` and any scalar `x`.
 * `Module.Finite.linearMap_of_projective`: `Hom_A(P, V)` is finitely generated over `S` when `P`
   is finitely generated and projective over `A` and `V` is finitely generated over `S`.
+* `LinearMap.mem_smul_top_of_range_le_smul_top` and
+  `LinearMap.mem_smul_top_of_range_le_smul_top_of_fg`: a linear map out of a projective module
+  with range in `I • ⊤` lies in `I • ⊤` in the module of linear maps whenever either the domain
+  or the ideal `I` is finitely generated.
 * `AddMonoidHom.exists_comp_eq_of_projective`: an additive homomorphism out of a projective
   `ℤ`-module, such as `ℤ ^ r`, lifts through every surjection of commutative groups.
 -/
@@ -186,6 +190,65 @@ instance Module.Finite.linearMap_of_projective [Module.Finite A P] [Module.Proje
     ⟨φ ∘ₗ f, by rw [LinearMap.lcomp_apply', LinearMap.comp_assoc, hfg, LinearMap.comp_id]⟩
 
 end Finite
+
+section IdealSMul
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N]
+
+/-- A linear map out of a finitely generated projective module whose range lies in `I • ⊤`
+lies in `I • ⊤` inside `M →ₗ[R] N`. -/
+theorem LinearMap.mem_smul_top_of_range_le_smul_top [Module.Projective R M] [Module.Finite R M]
+    {I : Ideal R} (f : M →ₗ[R] N) (hf : LinearMap.range f ≤ I • ⊤) :
+    f ∈ I • (⊤ : Submodule R (M →ₗ[R] N)) := by
+  obtain ⟨n, b, φ, hsum⟩ := TauCeti.exists_sum_dual_smul_eq (R := R) (M := M)
+  rw [f.eq_sum_smulRight hsum]
+  refine Submodule.sum_mem _ fun j _ ↦ ?_
+  have hmem : LinearMap.smulRightₗ (φ j) (f (b j)) ∈
+      (I • (⊤ : Submodule R N)).map (LinearMap.smulRightₗ (φ j)) :=
+    Submodule.mem_map_of_mem (hf (LinearMap.mem_range_self f (b j)))
+  rw [Submodule.map_smul''] at hmem
+  exact Submodule.smul_mono le_rfl le_top hmem
+
+/-- A linear map out of a projective module whose range lies in `I • ⊤`, for a finitely
+generated ideal `I`, lies in `I • ⊤` inside `M →ₗ[R] N`. -/
+theorem LinearMap.mem_smul_top_of_range_le_smul_top_of_fg [Module.Projective R M] {I : Ideal R}
+    (hI : I.FG) (f : M →ₗ[R] N) (hf : LinearMap.range f ≤ I • ⊤) :
+    f ∈ I • (⊤ : Submodule R (M →ₗ[R] N)) := by
+  classical
+  obtain ⟨s, hs⟩ := hI
+  let p : (s → N) →ₗ[R] N := ∑ a : s, (a : R) • LinearMap.proj a
+  have hp_mem (y : s → N) : p y ∈ I • (⊤ : Submodule R N) := by
+    simp only [p, LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
+      LinearMap.proj_apply]
+    exact Submodule.sum_mem _ fun a _ ↦
+      Submodule.smul_mem_smul (hs ▸ Submodule.subset_span a.property) Submodule.mem_top
+  have hp_range : LinearMap.range p = I • ⊤ := by
+    refine le_antisymm (by rintro _ ⟨y, rfl⟩; exact hp_mem y) ?_
+    rw [Submodule.smul_le]
+    intro r hr y _
+    rw [← hs] at hr
+    refine Submodule.span_induction (fun a ha ↦ ⟨Pi.single ⟨a, ha⟩ y, ?_⟩)
+      ⟨0, by rw [map_zero, zero_smul]⟩
+      (fun _ _ _ _ ⟨y₁, hy₁⟩ ⟨y₂, hy₂⟩ ↦ ⟨y₁ + y₂, by rw [map_add, hy₁, hy₂, add_smul]⟩)
+      (fun c _ _ ⟨y₁, hy₁⟩ ↦ ⟨c • y₁, by rw [map_smul, hy₁, smul_assoc]⟩) hr
+    simp [p, Pi.single_apply]
+  have hp_surj : Function.Surjective (p.codRestrict (I • ⊤) hp_mem) := fun ⟨x, hx⟩ ↦ by
+    obtain ⟨y, rfl⟩ := hp_range.ge hx
+    exact ⟨y, rfl⟩
+  obtain ⟨g, hg⟩ := Module.projective_lifting_property (p.codRestrict (I • ⊤) hp_mem)
+    (f.codRestrict (I • ⊤) fun x ↦ hf (LinearMap.mem_range_self f x)) hp_surj
+  have hfg : f = ∑ a : s, (a : R) • (LinearMap.proj a ∘ₗ g) := by
+    ext x
+    have hx := congrArg Subtype.val (LinearMap.congr_fun hg x)
+    simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, p, LinearMap.coe_sum,
+      LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply, LinearMap.proj_apply] at hx ⊢
+    exact hx.symm
+  rw [hfg]
+  exact Submodule.sum_mem _ fun a _ ↦
+    Submodule.smul_mem_smul (hs ▸ Submodule.subset_span a.property) Submodule.mem_top
+
+end IdealSMul
 
 /-- **Lifting out of a projective `ℤ`-module.** If the commutative group `F` is projective as a
 `ℤ`-module, for instance free abelian, every homomorphism `π : F →+ G` lifts through every

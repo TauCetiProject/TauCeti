@@ -9,13 +9,14 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.CategoryTheory.Retract
 
 /-!
-# `Ext` out of a retract
+# `Ext` of a retract
 
 If `X` is a retract of `Y`, then `Extⁿ(X, Z)` is a retract of `Extⁿ(Y, Z)`, so it vanishes
 whenever `Extⁿ(Y, Z)` does (`CategoryTheory.Retract.subsingleton_ext`). This is the
 single-degree, single-target form of the argument behind Mathlib's
 `CategoryTheory.Retract.hasProjectiveDimensionLT`; it applies, for instance, to direct summands of
-modules whose higher `Ext` into a given module vanishes.
+modules whose higher `Ext` into a given module vanishes. Covariantly, `Extⁿ(Z, X)` vanishes
+whenever `Extⁿ(Z, Y)` does (`CategoryTheory.Retract.subsingleton_ext_right`).
 -/
 
 public section
@@ -36,5 +37,16 @@ theorem subsingleton_ext (h : Retract X Y) (Z : C) (n : ℕ) [Subsingleton (Ext.
   rw [← Ext.mk₀_id_comp x, ← h.retract, ← Ext.mk₀_comp_mk₀,
     Ext.comp_assoc_of_second_deg_zero,
     Subsingleton.elim ((Ext.mk₀ h.r).comp x (zero_add n)) 0, Ext.comp_zero]
+
+/-- `Ext` into a retract `X` of `Y` vanishes in every degree in which `Ext` into `Y` does,
+the covariant counterpart of `CategoryTheory.Retract.subsingleton_ext`. -/
+theorem subsingleton_ext_right (h : Retract X Y) (Z : C) (n : ℕ) [Subsingleton (Ext.{w} Z Y n)] :
+    Subsingleton (Ext.{w} Z X n) := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  have hx : x.comp (Ext.mk₀ h.i) (add_zero n) = 0 := Subsingleton.elim _ _
+  calc
+    x = (x.comp (Ext.mk₀ h.i) (add_zero n)).comp (Ext.mk₀ h.r) (add_zero n) := by
+      rw [Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, h.retract, Ext.comp_mk₀_id]
+    _ = 0 := by rw [hx, Ext.zero_comp]
 
 end CategoryTheory.Retract

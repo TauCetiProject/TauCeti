@@ -227,9 +227,8 @@ private theorem smul_smulRight (φ : Module.Dual R P) (s : R) (m : M) :
 theorem DualModule.eq_sum_smulRight {ι : Type*} [Fintype ι] {b : ι → P}
     {φ : ι → Module.Dual R P} (hsum : ∀ x, ∑ i, φ i x • b i = x) (f : J.DualModule P) :
     f = ∑ i, ofLinearMap J P ((φ i).smulRight (f (b i))) := by
-  ext x
-  conv_lhs => rw [← hsum x]
-  simp [map_sum, map_smul]
+  simpa only [map_sum, AddEquiv.apply_symm_apply, ofLinearMap_symm_apply] using
+    congrArg (ofLinearMap J P) (((ofLinearMap J P).symm f).eq_sum_smulRight hsum)
 
 /-- **Evaluation is injective on projective modules** when the second action `R → End_R(M)` is
 injective, for instance when `M` is invertible. -/
