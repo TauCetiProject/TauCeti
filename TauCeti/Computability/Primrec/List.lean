@@ -33,9 +33,22 @@ primitive recursive, the sum of a list are primitive recursive as well.
 
 Extracting `Fin n`-indexed tuples from lists with a default entry (`List.getD`), and `Fin.cons`,
 `Fin.snoc`, and `Fin.tail` on tuples are also primitive recursive.
+`Primcodable.encode_finArrow` identifies the `Primcodable.finArrow` encoding of a finite tuple
+with the encoding of `List.ofFn x`.
 -/
 
 public section
+
+namespace Primcodable
+
+/-- Under `Primcodable.finArrow`, a finite tuple `x : Fin n → α` has the same code as
+`List.ofFn x`. -/
+theorem encode_finArrow {α : Type*} [Primcodable α] {n : ℕ} (x : Fin n → α) :
+    @Encodable.encode (Fin n → α) Primcodable.finArrow.toEncodable x =
+      Encodable.encode (List.ofFn x) :=
+  congrArg Encodable.encode (List.Vector.toList_ofFn x)
+
+end Primcodable
 
 namespace Primrec
 

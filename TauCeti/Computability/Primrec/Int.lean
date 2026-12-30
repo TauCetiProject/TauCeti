@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.Primrec.Basic
+import TauCeti.Logic.Encodable.Basic
 
 /-!
 # Primitive-recursive integer arithmetic
@@ -27,18 +28,15 @@ namespace Primrec
 
 variable {α σ : Type*} [Primcodable α] [Primcodable σ]
 
-private theorem encode_intEquivNatSumNat (z : ℤ) :
-    Encodable.encode (Equiv.intEquivNatSumNat z) = Encodable.encode z := by
-  cases z <;> rfl
-
 /-- The canonical equivalence `ℤ ≃ ℕ ⊕ ℕ` is primitive recursive. -/
 theorem intEquivNatSumNat : Primrec Equiv.intEquivNatSumNat :=
-  encode_iff.1 <| Primrec.encode.of_eq fun z => (encode_intEquivNatSumNat z).symm
+  encode_iff.1 <| Primrec.encode.of_eq fun z => (Encodable.encode_intEquivNatSumNat z).symm
 
 /-- The inverse of `Equiv.intEquivNatSumNat` is primitive recursive. -/
 theorem intEquivNatSumNat_symm : Primrec Equiv.intEquivNatSumNat.symm :=
   encode_iff.1 <| Primrec.encode.of_eq fun s => by
-    simpa using encode_intEquivNatSumNat (Equiv.intEquivNatSumNat.symm s)
+    have h := Encodable.encode_intEquivNatSumNat (Equiv.intEquivNatSumNat.symm s)
+    rwa [Equiv.apply_symm_apply] at h
 
 /-- The cast `ℕ → ℤ` is primitive recursive. -/
 theorem int_natCast : Primrec ((↑) : ℕ → ℤ) :=
@@ -93,8 +91,8 @@ theorem int_add : Primrec₂ ((· + ·) : ℤ → ℤ → ℤ) :=
     fun a b => by
       cases a <;> cases b <;> simp only [Int.ofNat_eq_natCast]
       · exact (Int.natCast_add _ _).symm
-      · simp [Int.subNatNat_eq_coe]; omega
-      · simp [Int.subNatNat_eq_coe]; omega
+      · exact (Int.ofNat_add_negSucc _ _).symm
+      · exact (Int.negSucc_add_ofNat _ _).symm
       · exact (Int.negSucc_add_negSucc _ _).symm
 
 /-- Integer subtraction is primitive recursive. -/

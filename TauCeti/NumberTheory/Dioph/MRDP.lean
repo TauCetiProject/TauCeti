@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Computability.PartrecCode
-public import Mathlib.Computability.RE
-public import Mathlib.NumberTheory.Dioph
 public import TauCeti.NumberTheory.Dioph.Coding
 import TauCeti.Computability.Primrec.Int
+import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 import TauCeti.NumberTheory.Dioph.Beta
 import TauCeti.NumberTheory.Dioph.BoundedForall
@@ -31,19 +29,22 @@ closure (`Dioph.vec_forall_lt_dioph`). Minimization explicitly requires defined 
 every earlier index, so divergence at an earlier index is never skipped.
 
 Combining `Nat.Partrec.dioph_graph` with the Diophantineness of the standard encoding of finite
-tuples (`Dioph.encode_fin_dioph`) gives `Partrec.diophPFun`, `Partrec.dioph_dom`, and
-`REPred.dioph`. Together with `Dioph.rePred` from `TauCeti.NumberTheory.Dioph.Coding`, this
-establishes `TauCeti.rePred_iff_dioph`, the normal-form characterization
-`TauCeti.rePred_iff_exists_fin_mvPolynomial`, and the primitive-recursive forward translations
-`TauCeti.exists_primrec_codeToPolyCode` and `TauCeti.exists_primrec_codeToPolyCode_graph`.
+tuples (`Dioph.encode_fin_dioph` from `TauCeti.NumberTheory.Dioph.Beta`) gives
+`Partrec.diophPFun`, `Partrec.dioph_dom`, and `REPred.dioph`. Together with `Dioph.rePred` from
+`TauCeti.NumberTheory.Dioph.Coding`, this establishes `TauCeti.rePred_iff_dioph`, the normal-form
+characterization `TauCeti.rePred_iff_exists_fin_mvPolynomial`, the uniform section
+parametrization `REPred.exists_primrec_polyCode_cons`, and the primitive-recursive forward
+translations `TauCeti.exists_primrec_codeToPolyCode` and
+`TauCeti.exists_primrec_codeToPolyCode_graph`.
 
 ## Main results
 
 * `Nat.Partrec.dioph_graph`, `Nat.Partrec.dioph_dom`: every partial recursive function on `ℕ`
   has a Diophantine graph and domain.
-* `Dioph.encode_fin_dioph`: the standard encoding `Fin n → ℕ → ℕ` is Diophantine.
 * `Partrec.diophPFun`, `Partrec.dioph_dom`, `REPred.dioph`: partial recursive functions and
   recursively enumerable predicates on `Fin n → ℕ` are Diophantine.
+* `REPred.exists_primrec_polyCode_cons`: uniform primitive-recursive polynomial coding of
+  sections of an RE subset of `Fin (n + 1) → ℕ`.
 * `TauCeti.rePred_iff_dioph`: the MRDP theorem.
 * `TauCeti.rePred_iff_exists_fin_mvPolynomial`: MRDP in finite integer-polynomial normal form.
 * `TauCeti.exists_primrec_codeToPolyCode`, `TauCeti.exists_primrec_codeToPolyCode_graph`:
@@ -64,48 +65,6 @@ namespace Nat.Partrec
 open Dioph Vector3
 
 open scoped Vector3
-
-/-- Characterizes a primitive-recursion step sequence by a single Gödel β-code. -/
-private theorem mem_prec_iff_exists_beta (f g : ℕ →. ℕ) (a n z : ℕ) :
-    z ∈ n.rec (motive := fun _ => Part ℕ) (f a)
-        (fun y IH => IH.bind fun i => g (Nat.pair a (Nat.pair y i))) ↔
-      ∃ u : ℕ, Nat.beta u 0 ∈ f a ∧
-        (∀ y < n, Nat.beta u (y + 1) ∈ g (Nat.pair a (Nat.pair y (Nat.beta u y)))) ∧
-        Nat.beta u n = z := by
-  induction n generalizing z with
-  | zero =>
-    constructor
-    · intro hz
-      obtain ⟨u, hu⟩ := Nat.exists_beta_eq (fun _ : Fin 1 => z)
-      have h0 : Nat.beta u 0 = z := hu 0
-      exact ⟨u, h0.symm ▸ hz, by simp, h0⟩
-    · rintro ⟨u, h0, -, rfl⟩
-      exact h0
-  | succ n ih =>
-    simp only [Part.mem_bind_iff]
-    constructor
-    · rintro ⟨i, hi, hz⟩
-      obtain ⟨u, h0, hstep, hui⟩ := (ih i).1 hi
-      let s : Fin (n + 2) → ℕ := Fin.snoc (fun k : Fin (n + 1) => Nat.beta u k.val) z
-      obtain ⟨u', hu'⟩ := Nat.exists_beta_eq s
-      have heq (k : ℕ) (hk : k ≤ n) : Nat.beta u' k = Nat.beta u k := by
-        have h1 : Nat.beta u' k = s ⟨k, by omega⟩ := hu' ⟨k, by omega⟩
-        have h2 : s ⟨k, by omega⟩ = Nat.beta u k :=
-          Fin.snoc_castSucc (α := fun _ => ℕ) z (fun j : Fin (n + 1) => Nat.beta u j.val)
-            ⟨k, by omega⟩
-        exact h1.trans h2
-      have hlast : Nat.beta u' (n + 1) = z := by
-        have h1 : Nat.beta u' (n + 1) = s (Fin.last (n + 1)) := hu' (Fin.last (n + 1))
-        exact h1.trans (Fin.snoc_last _ _)
-      refine ⟨u', (heq 0 (Nat.zero_le n)).symm ▸ h0, fun y hy => ?_, hlast⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hy with hlt | rfl
-      · rw [heq y hlt.le, heq (y + 1) hlt]
-        exact hstep y hlt
-      · rw [heq y le_rfl, hui, hlast]
-        exact hz
-    · rintro ⟨u, h0, hstep, rfl⟩
-      refine ⟨Nat.beta u n, (ih _).2 ⟨u, h0, fun y hy => hstep y (by omega), rfl⟩, ?_⟩
-      exact hstep n (Nat.lt_succ_self n)
 
 /-- Inductive step for primitive recursion in `Nat.Partrec.dioph_graph`. -/
 private theorem dioph_graph_prec {f g : ℕ →. ℕ}
@@ -138,7 +97,7 @@ private theorem dioph_graph_prec {f g : ℕ →. ℕ}
     (D∃) 2 (dbase D∧ vec_forall_lt_dioph (unpair_right_dioph (D&1)) dstep D∧ dlast)
   exact hall.ext fun v => by
     dsimp [a, n]
-    exact (mem_prec_iff_exists_beta f g (v &0).unpair.1 (v &0).unpair.2 (v &1)).symm
+    exact (Nat.mem_prec_iff_exists_beta f g (v &0).unpair.1 (v &0).unpair.2 (v &1)).symm
 
 /-- Inductive step for minimization in `Nat.Partrec.dioph_graph`. -/
 private theorem dioph_graph_rfind {f : ℕ →. ℕ}
@@ -153,6 +112,7 @@ private theorem dioph_graph_rfind {f : ℕ →. ℕ}
     ((D∃) 3 (dioph_comp2 (S := fun x y => y ∈ f x) (pair_dioph (D&2) (D&1)) (D&0) df D∧
       D.0 D< D&0)).ext fun v => Iff.rfl
   refine (dhit D∧ vec_forall_lt_dioph (D&1) dmiss).ext fun v => ?_
+  -- `Dioph` conjunction and `vec_forall_lt_dioph` unfold to intersection and bounded ∀.
   change 0 ∈ f (Nat.pair (v &0) (v &1)) ∧
       (∀ m < v &1, ∃ k, k ∈ f (Nat.pair (v &0) m) ∧ 0 < k) ↔
     v &1 ∈ Nat.rfind fun n => (fun m => decide (m = 0)) <$> f (Nat.pair (v &0) n)
@@ -197,6 +157,7 @@ theorem dioph_graph {f : ℕ →. ℕ} (hf : Nat.Partrec f) :
         dioph_comp2 (S := fun x y => y ∈ g x) (D&1) (D&0) dg D∧
         dioph_comp2 (S := fun x y => y ∈ f x) (D&0) (D&2) df).ext fun v => Iff.rfl
     exact h.ext fun v => by
+      -- Set membership and `Bind.bind` on `Part` unfold to `Part.mem_bind_iff`.
       change (∃ y, y ∈ g (v &0) ∧ v &1 ∈ f y) ↔ v &1 ∈ (g (v &0)).bind f
       exact Part.mem_bind_iff.symm
   | prec _ _ df dg =>
@@ -208,43 +169,11 @@ theorem dioph_graph {f : ℕ →. ℕ} (hf : Nat.Partrec f) :
 theorem dioph_dom {f : ℕ →. ℕ} (hf : Nat.Partrec f) :
     Dioph {v : Vector3 ℕ 1 | (f (v &0)).Dom} :=
   ((D∃) 1 (hf.dioph_graph.reindex_dioph (Fin2 2) [&1, &0])).ext fun v => by
+    -- Reindexing `[&1, &0]` swaps the existential witness into the output coordinate.
     change (∃ x, x ∈ f (v &0)) ↔ (f (v &0)).Dom
-    exact (Part.dom_iff_mem).symm
+    exact Part.dom_iff_mem.symm
 
 end Nat.Partrec
-
-namespace Dioph
-
-open Vector3
-
-open scoped Vector3
-
-/-- The encoding `fun x : Fin n → ℕ => Encodable.encode (List.ofFn x)` (matching
-`Primcodable.finArrow`) is a Diophantine function. -/
-theorem encode_fin_dioph (n : ℕ) :
-    DiophFn fun x : Fin n → ℕ => Encodable.encode (List.ofFn x) := by
-  induction n with
-  | zero =>
-    exact (const_dioph 0).ext fun v => by
-      change 0 = v none ↔ Encodable.encode (List.ofFn (v ∘ some : Fin 0 → ℕ)) = v none
-      rw [List.ofFn_zero]
-      rfl
-  | succ n ih =>
-    have hhead : DiophFn fun x : Fin (n + 1) → ℕ => x 0 := proj_dioph 0
-    have htail : DiophFn fun x : Fin (n + 1) → ℕ =>
-        Encodable.encode (List.ofFn (x ∘ Fin.succ)) :=
-      reindex_diophFn Fin.succ ih
-    have hrec : DiophFn fun x : Fin (n + 1) → ℕ =>
-        Nat.pair (x 0) (Encodable.encode (List.ofFn (x ∘ Fin.succ))) + 1 :=
-      pair_dioph hhead htail D+ D.1
-    exact hrec.ext fun v => by
-      change Nat.pair (v (some 0)) (Encodable.encode (List.ofFn (v ∘ some ∘ Fin.succ))) + 1 =
-          v none ↔
-        Encodable.encode (List.ofFn (v ∘ some : Fin (n + 1) → ℕ)) = v none
-      rw [List.ofFn_succ, Encodable.encode_list_cons]
-      exact Iff.rfl
-
-end Dioph
 
 namespace Partrec
 
@@ -254,18 +183,24 @@ open scoped Vector3
 
 /-- Every partial recursive function on finite tuples of natural numbers has a Diophantine graph. -/
 theorem diophPFun {n : ℕ} {f : (Fin n → ℕ) →. ℕ} (hf : Partrec f) : DiophPFun f := by
+  have hf' : Nat.Partrec fun k =>
+      Part.bind (Part.ofOption
+        (@Encodable.decode (Fin n → ℕ) Primcodable.finArrow.toEncodable k)) f := by
+    unfold Partrec at hf
+    simpa only [show @Encodable.encode ℕ _ = id from funext Encodable.encode_nat,
+      Part.map_id'] using hf.of_eq fun k => by simp [Part.map_id']
   let enc (x : Fin n → ℕ) : ℕ := Encodable.encode (List.ofFn x)
   have hd : Dioph {v : Option (Fin n) → ℕ |
       v Option.none ∈ (fun k => Part.bind (Part.ofOption
         (@Encodable.decode (Fin n → ℕ) Primcodable.finArrow.toEncodable k)) f)
         (enc (v ∘ some))} :=
-    dioph_comp (α := Option (Fin n)) (n := 2) hf.dioph_graph
+    dioph_comp (α := Option (Fin n)) (n := 2) hf'.dioph_graph
       [fun v => enc (v ∘ some), fun v => v Option.none]
       ⟨reindex_diophFn some (Dioph.encode_fin_dioph n), proj_dioph Option.none⟩
   refine hd.ext fun v => ?_
   have henc : enc (v ∘ some) =
       @Encodable.encode (Fin n → ℕ) Primcodable.finArrow.toEncodable (v ∘ some) :=
-    congrArg Encodable.encode (List.Vector.toList_ofFn (v ∘ some)).symm
+    (Primcodable.encode_finArrow (v ∘ some)).symm
   simp only [henc, @Encodable.encodek (Fin n → ℕ) Primcodable.finArrow.toEncodable (v ∘ some),
     PFun.graph, Set.mem_ofPred_eq, Part.coe_some]
   exact (Part.mem_bind_iff (g := fun a => (f a : Part ℕ))).trans (by simp)
@@ -284,6 +219,23 @@ theorem dioph {n : ℕ} {S : Set (Fin n → ℕ)} (h : REPred fun x => x ∈ S) 
   have hf : Partrec fun x : Fin n → ℕ => Part.assert (x ∈ S) fun _ => Part.some 0 :=
     h.map (Computable.const 0).to₂
   exact hf.dioph_dom.ext fun x => by simp [Part.dom_iff_mem]
+
+/-- Every recursively enumerable subset of `Fin (n + 1) → ℕ` admits a uniform Diophantine
+parametrization of its sections: there are a fixed witness arity `m` and a
+primitive-recursive map `f : ℕ → TauCeti.PolyCode` representing `Fin.cons k x ∈ U`. -/
+theorem exists_primrec_polyCode_cons {n : ℕ} {U : Set (Fin (n + 1) → ℕ)}
+    (hU : REPred fun v => v ∈ U) :
+    ∃ (m : ℕ) (f : ℕ → TauCeti.PolyCode), Primrec f ∧
+      ∀ (k : ℕ) (x : Fin n → ℕ),
+        Fin.cons k x ∈ U ↔
+          ∃ y : Fin m → ℕ,
+            eval (Nat.cast ∘ Sum.elim x y) ((f k).toMvPolynomial n m) = 0 := by
+  obtain ⟨m, p, hp⟩ := hU.dioph.exists_fin_mvPolynomial
+  obtain ⟨e, rfl⟩ := p.exists_polyCode
+  refine ⟨m, fun k => e.substFree0 (k : ℤ),
+    TauCeti.PolyCode.primrec_substFree0.comp Primrec.int_natCast (Primrec.const e),
+    fun k x => (hp (Fin.cons k x)).trans <| exists_congr fun y => ?_⟩
+  rw [TauCeti.PolyCode.eval_toMvPolynomial_nat_substFree0]
 
 end REPred
 
@@ -327,26 +279,9 @@ theorem exists_primrec_codeToPolyCode (n : ℕ) :
       Primrec.fin_app.comp .id (Primrec.const i.succ))).to_comp
   have hU : REPred fun v => v ∈ U :=
     (Nat.Partrec.Code.eval_part.comp hcode harg).dom_re
-  obtain ⟨m, p, hp⟩ := (REPred.dioph hU).exists_fin_mvPolynomial
-  obtain ⟨e, rfl⟩ := PolyCode.exists_toMvPolynomial_eq p
-  refine ⟨m, fun c => e.substFree0 (Encodable.encode c : ℤ),
-    PolyCode.primrec_substFree0.comp (Primrec.int_natCast.comp Primrec.encode) (Primrec.const e),
-    fun c x => ?_⟩
-  have hmem : Fin.cons (Encodable.encode c) x ∈ U ↔
-      (c.eval (Encodable.encode (List.ofFn x))).Dom := by
-    simp [U]
-  rw [← hmem, hp]
-  refine exists_congr fun y => ?_
-  have hcons : ((Nat.cast : ℕ → ℤ) ∘ Sum.elim (Fin.cons (Encodable.encode c) x) y) =
-      Sum.elim (Fin.cons (Encodable.encode c : ℤ) ((Nat.cast : ℕ → ℤ) ∘ x))
-        ((Nat.cast : ℕ → ℤ) ∘ y) := by
-    ext (i | j)
-    · refine Fin.cases ?_ ?_ i <;> simp
-    · rfl
-  have hxy : ((Nat.cast : ℕ → ℤ) ∘ Sum.elim x y) =
-      Sum.elim ((Nat.cast : ℕ → ℤ) ∘ x) ((Nat.cast : ℕ → ℤ) ∘ y) := by
-    ext (_ | _) <;> rfl
-  rw [hcons, hxy, ← PolyCode.eval_toMvPolynomial_substFree0]
+  obtain ⟨m, f, hf, hspec⟩ := hU.exists_primrec_polyCode_cons
+  exact ⟨m, fun c => f (Encodable.encode c), hf.comp Primrec.encode, fun c x => by
+    simpa [U] using hspec (Encodable.encode c) x⟩
 
 /-- **Uniform forward MRDP translation for graphs.** There are a fixed witness arity `m` and a
 primitive-recursive map sending each `Nat.Partrec.Code` to a `PolyCode` representing the graph
@@ -373,24 +308,8 @@ theorem exists_primrec_codeToPolyCode_graph :
       (Partrec.rePred_mem_graph (f := evalPFun) Nat.Partrec.Code.eval_part).comp
         ((hcode.pair hx).pair hy)
     exact REPred.of_eq h fun v => by simp [U, evalPFun, PFun.graph]
-  obtain ⟨m, p, hp⟩ := (REPred.dioph hU).exists_fin_mvPolynomial
-  obtain ⟨e, rfl⟩ := PolyCode.exists_toMvPolynomial_eq p
-  refine ⟨m, fun c => e.substFree0 (Encodable.encode c : ℤ),
-    PolyCode.primrec_substFree0.comp (Primrec.int_natCast.comp Primrec.encode) (Primrec.const e),
-    fun c x y => ?_⟩
-  have hmem : Fin.cons (Encodable.encode c) ![x, y] ∈ U ↔ y ∈ c.eval x := by
-    simp [U]
-  rw [← hmem, hp]
-  refine exists_congr fun w => ?_
-  have hcons : ((Nat.cast : ℕ → ℤ) ∘ Sum.elim (Fin.cons (Encodable.encode c) ![x, y]) w) =
-      Sum.elim (Fin.cons (Encodable.encode c : ℤ) ((Nat.cast : ℕ → ℤ) ∘ ![x, y]))
-        ((Nat.cast : ℕ → ℤ) ∘ w) := by
-    ext (i | j)
-    · refine Fin.cases ?_ ?_ i <;> simp
-    · rfl
-  have hxy : ((Nat.cast : ℕ → ℤ) ∘ Sum.elim ![x, y] w) =
-      Sum.elim ((Nat.cast : ℕ → ℤ) ∘ ![x, y]) ((Nat.cast : ℕ → ℤ) ∘ w) := by
-    ext (_ | _) <;> rfl
-  rw [hcons, hxy, ← PolyCode.eval_toMvPolynomial_substFree0]
+  obtain ⟨m, f, hf, hspec⟩ := hU.exists_primrec_polyCode_cons
+  exact ⟨m, fun c => f (Encodable.encode c), hf.comp Primrec.encode, fun c x y => by
+    simpa [U] using hspec (Encodable.encode c) ![x, y]⟩
 
 end TauCeti

@@ -16,7 +16,9 @@ the ambient type and keeping the result when it satisfies the predicate. This fi
 identities `(decode n).map f = (decode n).filter p`, for an embedding `f : α → β` whose image is
 cut out by a Boolean test `p` on `β`: for `Subtype.val` and `Fin.val`, and for the sum of two
 embeddings with this property. `Encodable.map_listMap_decode` extends them to lists. In
-particular, an element of `Fin k` has the same code as its value (`Encodable.encode_fin`).
+particular, an element of `Fin k` has the same code as its value (`Encodable.encode_fin`), and
+encoding an integer agrees with encoding its image in `ℕ ⊕ ℕ` under `Equiv.intEquivNatSumNat`
+(`Encodable.encode_intEquivNatSumNat`).
 -/
 
 public section
@@ -27,6 +29,13 @@ namespace Encodable
 @[simp]
 theorem encode_fin {k : ℕ} (i : Fin k) : encode i = i := by
   simp [encode_ofEquiv, Subtype.encode_eq]
+
+/-- Encoding an integer agrees with encoding its image in `ℕ ⊕ ℕ` under
+`Equiv.intEquivNatSumNat`. -/
+@[simp]
+theorem encode_intEquivNatSumNat (z : ℤ) :
+    encode (Equiv.intEquivNatSumNat z) = encode z := by
+  cases z <;> rfl
 
 /-- Decoding in a decidable subtype and forgetting the proof is decoding in the ambient type and
 keeping the elements satisfying the predicate. -/
