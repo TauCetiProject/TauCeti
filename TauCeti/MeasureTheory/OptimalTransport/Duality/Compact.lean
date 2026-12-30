@@ -39,10 +39,10 @@ potentials are read back as step functions on the fibres, which bounds the conti
 from below. Both estimates lose only a multiple of the modulus of continuity, so letting the net
 refine closes the duality gap.
 
-The smoothing result `Continuous.exists_continuous_feasible_pair_dominating` replaces any feasible pair
-by a *continuous* one that dominates it pointwise: the proof applies the infimal `c`-transform
-twice, and the transform of a real potential on a compact space is continuous for a continuous cost
-(`Continuous.iInf_sub`). This is what upgrades the
+The smoothing result `Continuous.exists_continuous_feasible_pair_dominating` replaces
+any feasible pair by a *continuous* one that dominates it pointwise: the proof applies the infimal
+`c`-transform twice, and the transform of a real potential on a compact space is continuous for a
+continuous cost (`Continuous.iInf_sub`). This is what upgrades the
 step-function potentials produced by the finite problem to the continuous potentials the theorem
 advertises, and it is also why the bounded-continuous and the integrable dual classes have the same
 supremum. The discretisation lemma `TauCeti.exists_measurable_dist_lt` is imported from

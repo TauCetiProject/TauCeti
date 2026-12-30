@@ -102,9 +102,9 @@ marginal integrals of a dual pair meaningful.
 * `TauCeti.IsCConcave.exists_real_conjugate` — for a bounded cost, a `c`-concave potential with a
   finite value and its transform are bounded real potentials, each the real
   infimal transform of the other.
-* `UniformContinuous.exists_boundedContinuousFunction_of_eq_iInf_sub` — for a bounded uniformly continuous
-  cost, two real potentials each the infimal transform of the other are bounded and uniformly
-  continuous.
+* `UniformContinuous.exists_boundedContinuousFunction_of_eq_iInf_sub` — for a bounded
+  uniformly continuous cost, two real potentials each the infimal transform of the other are bounded
+  and uniformly continuous.
 
 ## References
 
