@@ -37,8 +37,11 @@ Two properties of the index `M` then control the tensor structure of an abelian 
   tensor products contains all the `S (n • μ)`, `n ≥ 1`, but the hull of one object contains only
   finitely many simple objects up to isomorphism.
 
-For the representations of an affine group scheme these are the categorical forms of being of finite
-type and of being connected (Deligne–Milne, Proposition 2.20 and Corollary 2.22).
+For the finite-dimensional representations of an affine group scheme over a field, a tensor
+generator exists exactly when the group is of finite type (Deligne–Milne, Proposition 2.20). If
+every object with a tensor-closed hull is a sum of units, the group is connected. In characteristic
+zero the converse holds (Deligne–Milne, Corollary 2.22), but not in characteristic `p`: there the
+group `μ_p` is connected, and the hull of its regular representation is everything.
 
 The second statement needs the hypothesis on multiples: for the group `ℤ/2` over a field of
 characteristic other than two, the trivial and the sign representation form a Cartan family indexed

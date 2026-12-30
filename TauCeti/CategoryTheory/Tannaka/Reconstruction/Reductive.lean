@@ -28,8 +28,8 @@ a geometrically connected group of finite type is reductive exactly when `C` is 
 (`CategoryTheory.Functor.reductive_reconstructionCoalgebra_iff`). This is Deligne–Milne, Proposition
 2.23.
 
-Finite type and connectedness can be read off from the simple objects of `C` when these are indexed
-by weights: suppose that `C` has a Cartan family `S : M → C` (`TauCeti.IsCartanFamily`), that is,
+Finite type and connectedness can be deduced when the simple objects of `C` are indexed by suitable
+weights: suppose that `C` has a Cartan family `S : M → C` (`TauCeti.IsCartanFamily`), that is,
 the `S μ` represent each isomorphism class of simple objects of `C` exactly once, every object is a
 finite direct sum of members, and `S (μ + ν)` is a constituent of `S μ ⊗ S ν`. If `M` is finitely
 generated, the group is of finite type
