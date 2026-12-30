@@ -36,8 +36,9 @@ smooth differential forms:
 * `TauCeti.SmoothAlmostComplexStructure.kahlerTwoForm`: the smooth Kähler two-form
   `ω_x(u, w) = ⟪J_x u, w⟫` of an orthogonal smooth almost complex structure `J`.
 * `TauCeti.SmoothAlmostComplexStructure.tangentLinearIsometryEquiv`: an orthogonal `J` as
-  fibrewise linear isometries, continuous on the tangent bundle
-  (`TauCeti.SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv`) and
+  fibrewise linear isometries, continuous and smooth on the tangent bundle
+  (`TauCeti.SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv`,
+  `TauCeti.SmoothAlmostComplexStructure.contMDiff_totalSpaceMk_tangentLinearIsometryEquiv`) and
   smooth as a section of its endomorphism bundle
   (`TauCeti.SmoothAlmostComplexStructure.contMDiff_tangentLinearIsometryEquiv`).
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation`: existence at every point of an
@@ -372,6 +373,16 @@ theorem continuous_totalSpaceMk_tangentLinearIsometryEquiv (J : SmoothAlmostComp
   ((continuous_hom_bundle_iff (fun x ↦ J.toEndomorphism x)).1
     J.toEndomorphism.contMDiff.continuous).congr fun v ↦ by
       rw [tangentLinearIsometryEquiv_apply]
+
+omit [FiniteDimensional ℝ E] in
+/-- The isometries of a fibrewise orthogonal smooth almost complex structure are smooth on the
+tangent bundle: `v ↦ (v.proj, J v)` is smooth. -/
+theorem contMDiff_totalSpaceMk_tangentLinearIsometryEquiv (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) :
+    ContMDiff (I.prod 𝓘(ℝ, E)) (I.prod 𝓘(ℝ, E)) ∞ fun v : TangentBundle I M ↦
+      (⟨v.proj, J.tangentLinearIsometryEquiv hJ v.proj v.snd⟩ : TangentBundle I M) :=
+  (J.contMDiff_apply (V := fun v : TangentBundle I M ↦ v.snd) contMDiff_id).congr fun v ↦ by
+    rw [tangentLinearIsometryEquiv_apply]
 
 omit [FiniteDimensional ℝ E] in
 /-- The isometries of a fibrewise orthogonal smooth almost complex structure form a smooth section

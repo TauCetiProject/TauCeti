@@ -52,6 +52,11 @@ bundles:
   elliptic.
 * `TauCeti.SpinCStructure.isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one`: the path
   ends at a complex-linear operator.
+* `TauCeti.SpinCStructure.gaugeFixedLinearizationHomotopySection_zero_spinor`: at `ψ = 0`, `L_t` is
+  the direct sum of `T_t` and the Dirac operator.
+* `TauCeti.SpinCStructure.`
+  `exists_forall_injective_gaugeFixedLinearizationHomotopySection_sqrt_smul`: at `√r u`, with `u`
+  without zeros and `r` large, every `L_t`, `0 ≤ t ≤ 1`, is injective.
 
 ## References
 
@@ -242,6 +247,16 @@ theorem gaugeFixedLinearizationHomotopySection_apply (t : ℝ) (ψ : Γ(W⁺)) (
   · simp only [Prod.fst_add, Prod.snd_add, add_zero, sub_eq_add_neg]
   · simp only [Prod.snd_add, add_zero]
 
+/-- **At the zero spinor the path is the direct sum** of the homotopy `T_t` of the abelian
+deformation operator and the Dirac operator: `L_t(θ, φ) = (T_t θ, D_A⁺ φ)`. -/
+theorem gaugeFixedLinearizationHomotopySection_zero_spinor (t : ℝ) :
+    s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' t (0 : Γ(W⁺)) =
+      ContMDiffSection.blockLinearMap (s.abelianDeformationHomotopySection o hQ b hs hso hjo t) 0 0
+        (s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection IB B) rfl
+          (isMetricCompatible_leviCivitaConnection IB) hA') := by
+  rw [gaugeFixedLinearizationHomotopySection_def, gaugeFixedPotentialSection_zero]
+  simp only [LinearMap.comp_zero, add_zero]
+
 /-- **The path on sections starts at the gauge-fixed linearization.** -/
 @[simp]
 theorem gaugeFixedLinearizationHomotopySection_zero (ψ : Γ(W⁺)) :
@@ -304,6 +319,18 @@ theorem gaugeFixedLinearizationHomotopySection_eq_add_smul_sub (t : ℝ) (ψ : �
   · simp only [Prod.snd_add, Prod.snd_sub, Prod.smul_snd]
     module
 
+/-- **The path read backwards** is the segment from `L_1` to the gauge-fixed linearization `L_0`:
+`L_1 + τ (L_0 - L_1) = L_(1 - τ)`. -/
+theorem gaugeFixedLinearizationHomotopySection_one_add_smul (τ : ℝ) (ψ : Γ(W⁺)) :
+    s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' 1 ψ +
+        τ • (s.gaugeFixedLinearizationSection hs hA' ψ -
+          s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' 1 ψ) =
+      s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' (1 - τ) ψ := by
+  rw [s.gaugeFixedLinearizationHomotopySection_eq_add_smul_sub hs hso hjo hA' (1 - τ)]
+  refine LinearMap.ext fun σ ↦ ?_
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply]
+  module
+
 /-- **The operators of the path differ from the gauge-fixed linearizations in order zero**, for all
 pairs of spinors. -/
 theorem gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero (t : ℝ)
@@ -330,6 +357,21 @@ theorem gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zer
   rw [add_sub_add_comm]
   refine congrArg (· + _) (Prod.ext rfl ?_)
   simp
+
+/-- The gauge-fixed linearization at `(A, ψ)` differs in order zero from the operator `L_t` of the
+path at any other `(A₀, ψ₀)`. -/
+theorem gaugeFixedLinearizationSection_sub_homotopySection_mem_differentialOperators_zero
+    {A₀ : SmoothForm (IB.prod (𝓡 1))
+      (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+    (hA₀ : IsConnectionForm A₀) (ψ ψ₀ : Γ(W⁺)) (t : ℝ) :
+    s.gaugeFixedLinearizationSection hs hA' ψ -
+        s.gaugeFixedLinearizationHomotopySection hs hso hjo hA₀ t ψ₀ ∈
+      differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ Γ(Λ¹⊕W⁺) Γ(ℝ⊕Λ⁺⊕W⁻) 0 := by
+  have h := sub_mem
+    (s.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero hs hA₀ hA' ψ₀ ψ)
+    (s.gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero hs hso hjo hA₀ t
+      ψ₀ ψ₀)
+  rwa [sub_sub_sub_cancel_right] at h
 
 /-- `L_t` has order one. -/
 theorem gaugeFixedLinearizationHomotopySection_mem_differentialOperators_one (t : ℝ)
@@ -460,6 +502,28 @@ theorem isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one {ψ : Γ(W
   rw [← hJ, Prod.mk.injEq, Prod.mk.injEq] at h
   rw [gaugeFixedTargetComplexStructure_apply_apply]
   exact Prod.ext (Prod.ext h.1 ((s.selfDualTwoVector o hQ b x).injective h.2.1)) h.2.2
+
+/-! ### Injectivity at a large spinor -/
+
+/-- **Injectivity along the path on smooth sections, uniformly in `t`.** Let `u` be a
+nowhere-vanishing smooth positive spinor on a closed almost Hermitian four-manifold. For every
+sufficiently large `r` and every `t ∈ [0, 1]` the operator `L_t` at `(A, √r u)` is injective on
+smooth sections. -/
+theorem exists_forall_injective_gaugeFixedLinearizationHomotopySection_sqrt_smul
+    [IB.Boundaryless] [CompactSpace B] (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (u : Γ(W⁺))
+    (hu₀ : ∀ x, u x ≠ 0) :
+    ∃ R, ∀ r ≥ R, ∀ t ∈ Set.Icc (0 : ℝ) 1, Function.Injective
+      (s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' t (√r • u)) := by
+  obtain ⟨R, hR⟩ := s.exists_forall_eq_zero_of_gaugeFixedLinearizationHomotopy_sqrt_smul_eq_zero
+    hs hjo hso h₂ hA' u.contMDiff hu₀
+  refine ⟨R, fun r hr t ht ↦ (injective_iff_map_eq_zero _).2 fun σ hσ ↦
+    s.variation_eq_zero_iff.2 ?_⟩
+  exact hR r hr t ht θ[σ] (fun y ↦ (σ y).2)
+    (Bundle.Prod.contMDiff_snd.comp σ.contMDiff) fun x ↦ by
+      rw [← ContMDiffSection.coe_smul,
+        ← s.gaugeFixedLinearizationHomotopySection_apply_eq_gaugeFixedLinearizationHomotopy hs hso
+          hjo hA' t (√r • u) σ x, hσ, ContMDiffSection.coe_zero, Pi.zero_apply]
+      simp only [Prod.fst_zero, Prod.snd_zero, map_zero, Prod.mk_zero_zero]
 
 end Path
 
