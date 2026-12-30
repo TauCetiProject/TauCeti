@@ -32,12 +32,14 @@ either gives a coloring or starts a chain of approximations for fusion.
 
 ## Main results
 
-* `TauCeti.LocalGZero.Data.exists_derivative` constructs a refinement eliminating all
-  terminal approximations.
+* `TauCeti.LocalGZero.Data.exists_stage_localApproximations_eq_empty` constructs a refinement
+  eliminating all terminal approximations.
 * `TauCeti.LocalGZero.Data.exists_extends_not_isTerminal` gives Miller's Lemma 10 in
   contrapositive form.
-* `TauCeti.LocalGZero.Data.exists_stage_coloring_or_approximations` gives the coloring
-  alternative or the chain needed to build the continuous homomorphism.
+* `TauCeti.LocalGZero.Stage.exists_forall_le_terminalSet_eq` gives a countable stage beyond
+  which the terminal set is constant.
+* `TauCeti.LocalGZero.Data.exists_stage_hasCountableBorelColoring_or_exists_extends` gives
+  the coloring alternative or the chain needed to build the continuous homomorphism.
 
 ## References
 
@@ -161,7 +163,7 @@ private theorem sep_subset_sep {F' : Setoid X} (hF : F' ≤ F) :
   fun _ hq => ⟨hq.1, hF hq.2⟩
 
 /-- Shrinking `F` to a smooth equivalence relation above `E` keeps a stage. -/
-theorem IsStage.mono_left {F' : Setoid X} (h : IsStage E G F Y) (hE : E ≤ F')
+theorem IsStage.of_le {F' : Setoid X} (h : IsStage E G F Y) (hE : E ≤ F')
     (hF : F' ≤ F) (hs : F'.IsSmooth) : IsStage E G F' Y := by
   obtain ⟨𝓑, hc, hB, hcov⟩ := h.exists_cover
   exact ⟨hE, hs, h.measurableSet, 𝓑, hc,
@@ -179,7 +181,7 @@ theorem isStage_iInf {ι : Type*} [Countable ι] {F : ι → Setoid X} {Y : ι �
     exact iUnion_mono hcov
 
 /-- Removing from `Y` a Borel set independent for `F ∩ G` keeps a stage. -/
-theorem IsStage.diff (h : IsStage E G F Y) {B : Set X} (hB : MeasurableSet B)
+theorem IsStage.sdiff (h : IsStage E G F Y) {B : Set X} (hB : MeasurableSet B)
     (hBi : SetRel.IsIndependent {q ∈ G | F q.1 q.2} B) : IsStage E G F (Y \ B) := by
   obtain ⟨𝓑, hc, h𝓑, hcov⟩ := h.exists_cover
   refine ⟨h.le, h.isSmooth, h.measurableSet.diff hB, insert B 𝓑, hc.insert B, ?_, ?_⟩
@@ -246,7 +248,7 @@ private theorem IsStage.isRefutable_of_word_eq (h : IsStage E G F Y) (hpoint : C
     exact hG.inter_measurableSet hm
   obtain ⟨B, hBm, hAB, hB⟩ := SetRel.exists_measurableSet_isIndependent_superset hFG
     (analyticSet_fstPoints hpoint hedge hF h.measurableSet) (hp.isIndependent_fstPoints hw hGn)
-  refine ⟨F, Y \ B, h.diff hBm hB, eq_empty_of_forall_notMem fun l hl => ?_⟩
+  refine ⟨F, Y \ B, h.sdiff hBm hB, eq_empty_of_forall_notMem fun l hl => ?_⟩
   exact ((mem_localApproximations_iff.1 hl).2.2.2 _).2 (hAB (mem_fstPoints_iff.2
     ⟨l, localApproximations_mono le_rfl sdiff_subset hl, rfl⟩))
 
@@ -263,7 +265,7 @@ private theorem IsStage.isRefutable_of_subset_range (h : IsStage E G F Y)
     (analyticSet_sndPoints hpoint hedge hF h.measurableSet) (hp.disjoint_image_quotientMk hEn h.le)
   have hEC : E ≤ Setoid.ker (· ∈ C) := fun x y hxy => Setoid.ker_def.2 <| propext <| by
     rw [← hCinv, mem_preimage, mem_preimage, Quotient.sound hxy]
-  refine ⟨F ⊓ Setoid.ker (· ∈ C), Y, h.mono_left (le_inf h.le hEC) inf_le_left
+  refine ⟨F ⊓ Setoid.ker (· ∈ C), Y, h.of_le (le_inf h.le hEC) inf_le_left
     (h.isSmooth.inf_ker (measurable_mem.2 hCm)), eq_empty_of_forall_notMem fun l hl => ?_⟩
   -- the points of `l` at the two words of index `n` are separated by `C`
   have hl' := localApproximations_mono (F' := F) inf_le_left Subset.rfl hl
@@ -284,7 +286,8 @@ variable [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
 parametrizations are continuous. At each index suppose either the two words agree and the
 edges cover `G`, or the edges cover the graph of `E`. Then every stage has a refinement at
 which no previously terminal approximation has a compatible local approximation. -/
-theorem exists_derivative (hX : Continuous S.point) (hedge : ∀ k, Continuous (S.edge k))
+theorem exists_stage_localApproximations_eq_empty (hX : Continuous S.point)
+    (hedge : ∀ k, Continuous (S.edge k))
     (hE : AnalyticSet {q : X × X | E q.1 q.2}) (hG : AnalyticSet G)
     (hS : ∀ k, ((S.word k).2 = (S.word k).1 ∧ G ⊆ range (S.edge k)) ∨
       {q : X × X | E q.1 q.2} ⊆ range (S.edge k))
@@ -339,7 +342,7 @@ variable [MeasurableSpace X]
 variable (d : Stage E G → Stage E G)
 
 /-- Transfinite iteration of a choice of derivative below the first uncountable ordinal. -/
-private noncomputable def stages (a : Ordinal.{0}) : a < ω₁ → Stage E G :=
+noncomputable def stages (a : Ordinal.{0}) : a < ω₁ → Stage E G :=
   limitRecOn (motive := fun a => a < ω₁ → Stage E G) a
     (fun _ => ⟨⊤, univ, isStage_top_univ⟩)
     (fun _ prev ha => d (prev (lt_trans (lt_add_one _) ha)))
@@ -347,12 +350,27 @@ private noncomputable def stages (a : Ordinal.{0}) : a < ω₁ → Stage E G :=
       have : Countable (Iio a) := (countable_Iio_of_lt_omega_one ha).to_subtype
       intersect fun i : Iio a => prev i i.property (i.property.trans ha))
 
-private theorem stages_add_one {a : Ordinal.{0}} (ha : a + 1 < ω₁) :
+/-- The initial stage relates all points and retains the entire space. -/
+@[simp]
+theorem stages_zero : stages d 0 (omega_pos 1) = ⟨⊤, univ, isStage_top_univ⟩ := by
+  rw [stages, limitRecOn_zero]
+
+/-- At a successor ordinal the chosen derivative acts on the preceding stage. -/
+@[simp]
+theorem stages_add_one {a : Ordinal.{0}} (ha : a + 1 < ω₁) :
     stages d (a + 1) ha = d (stages d a (lt_trans (lt_add_one _) ha)) := by
   rw [stages, limitRecOn_add_one]
   rfl
 
-private theorem stages_anti (hd : ∀ s, (d s).F ≤ s.F ∧ (d s).Y ⊆ s.Y)
+/-- At a countable limit, both coordinates are intersections of all earlier coordinates. -/
+theorem stages_limit {a : Ordinal.{0}} (ha : a < ω₁) (hlim : IsSuccLimit a) :
+    (stages d a ha).F = ⨅ i : Iio a, (stages d i (i.property.trans ha)).F ∧
+    (stages d a ha).Y = ⋂ i : Iio a, (stages d i (i.property.trans ha)).Y := by
+  rw [stages, limitRecOn_limit _ _ _ _ hlim]
+  exact ⟨rfl, rfl⟩
+
+/-- If the derivative shrinks both coordinates, so does passage to any later stage. -/
+theorem stages_anti (hd : ∀ s, (d s).F ≤ s.F ∧ (d s).Y ⊆ s.Y)
     {a b : Ordinal.{0}} (ha : a < ω₁) (hb : b < ω₁) (hab : a ≤ b) :
     (stages d b hb).F ≤ (stages d a ha).F ∧ (stages d b hb).Y ⊆ (stages d a ha).Y := by
   induction b using limitRecOn with
@@ -369,11 +387,14 @@ private theorem stages_anti (hd : ∀ s, (d s).F ≤ s.F ∧ (d s).Y ⊆ s.Y)
   | limit b hlim _ =>
     rcases hab.eq_or_lt with rfl | h
     · exact ⟨le_rfl, Subset.rfl⟩
-    rw [stages, limitRecOn_limit _ _ _ _ hlim]
+    obtain ⟨hF, hY⟩ := stages_limit d hb hlim
+    rw [hF, hY]
     exact ⟨iInf_le _ (⟨a, h⟩ : Iio b), iInter_subset _ (⟨a, h⟩ : Iio b)⟩
 
-/-- Beyond a countable stage, the terminal set stays constant. -/
-private theorem exists_stable (S : Data X) (hd : ∀ s, (d s).F ≤ s.F ∧ (d s).Y ⊆ s.Y) :
+/-- If the derivative shrinks both coordinates, the terminal set stays constant from some
+countable stage onward. -/
+theorem exists_forall_le_terminalSet_eq (S : Data X)
+    (hd : ∀ s, (d s).F ≤ s.F ∧ (d s).Y ⊆ s.Y) :
     ∃ a : Iio (ω₁ : Ordinal.{0}), ∀ b : Iio (ω₁ : Ordinal.{0}), a ≤ b →
       S.terminalSet (stages d a a.property).F (stages d a a.property).Y =
         S.terminalSet (stages d b b.property).F (stages d b b.property).Y := by
@@ -428,7 +449,8 @@ In `Data.ofEvenOdd` these cases occur at even and odd indices respectively.
 At a single stage either the part of `G` inside the smooth classes has a countable Borel
 coloring, or there is a chain of successive global approximations, each admitting a
 compatible local approximation at that stage. -/
-theorem exists_stage_coloring_or_approximations [TopologicalSpace X] [T2Space X]
+theorem exists_stage_hasCountableBorelColoring_or_exists_extends
+    [TopologicalSpace X] [T2Space X]
     [MeasurableSpace X] [BorelSpace X] (hX : Continuous S.point)
     (hsurj : Function.Surjective S.point) (hedge : ∀ k, Continuous (S.edge k))
     (hE : AnalyticSet {q : X × X | E q.1 q.2}) (hG : AnalyticSet G)
@@ -437,8 +459,8 @@ theorem exists_stage_coloring_or_approximations [TopologicalSpace X] [T2Space X]
     ∃ s : Stage E G, SetRel.HasCountableBorelColoring {q ∈ G | s.F q.1 q.2} ∨
       ∃ p : ∀ n, GlobalApproximation n, (∀ n, (p (n + 1)).Extends (p n)) ∧
         ∀ n, (S.localApproximations (p n) s.F s.Y).Nonempty := by
-  choose d hF hY hkill using exists_derivative hX hedge hE hG hS
-  obtain ⟨a, ha⟩ := Stage.exists_stable d S fun s => ⟨hF s, hY s⟩
+  choose d hF hY hkill using exists_stage_localApproximations_eq_empty hX hedge hE hG hS
+  obtain ⟨a, ha⟩ := Stage.exists_forall_le_terminalSet_eq d S fun s => ⟨hF s, hY s⟩
   let s := Stage.stages d a a.property
   -- At the successor of the bound, every terminal approximation has already been removed.
   have hsucc : a.val + 1 < ω₁ := (isSuccLimit_omega 1).succ_lt a.property

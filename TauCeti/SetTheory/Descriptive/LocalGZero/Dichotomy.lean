@@ -28,9 +28,9 @@ complement of `E`, the dichotomy is the main step of the Glimm–Effros dichotom
 
 Miller's derivative refines a smooth relation and removes independent Borel sets until the
 terminal approximations stabilize. At that stage
-`TauCeti.LocalGZero.Data.exists_stage_coloring_or_approximations` gives a coloring or a chain of
-global approximations. In the second case, choose compatible local approximations and take their
-limit to obtain the continuous map.
+`TauCeti.LocalGZero.Data.exists_stage_hasCountableBorelColoring_or_exists_extends` gives a
+coloring or a chain of global approximations. In the second case, choose compatible local
+approximations and take their limit to obtain the continuous map.
 
 ## Main results
 
@@ -167,7 +167,7 @@ theorem exists_isSmooth_hasCountableBorelColoring_or_exists_continuous
         (φ (prependWord ((S.word k).1.toList ++ [false]) x),
           φ (prependWord ((S.word k).2.toList ++ [true]) x)) ∈ range (S.edge k) := by
   obtain ⟨s, hc | ⟨p, hext, hlocal⟩⟩ :=
-    exists_stage_coloring_or_approximations hpoint hsurj hedge hE hG hS
+    exists_stage_hasCountableBorelColoring_or_exists_extends hpoint hsurj hedge hE hG hS
   · exact .inl ⟨s.F, s.isStage.le, s.isStage.isSmooth, hc⟩
   · right
     choose l hl using hlocal
