@@ -12,6 +12,7 @@ import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 
 /-!
 # Quadratic remainders at a corner
@@ -140,11 +141,9 @@ theorem isLittleO_contDiffOn_bounded_comp_abs {f : ℝ → ℝ}
   · obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
       (h.continuousOn_iteratedDerivWithin (m := 2) le_rfl (uniqueDiffOn_Icc zero_lt_one))
     refine ⟨M, fun t ht ↦ ?_⟩
-    have ht' := Set.Ioc_subset_Icc_self ht
-    specialize hM t ht'
-    rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc zero_lt_one) (hf t ht') ht'] at hM
     rw [iteratedDerivWithin_congr heq ht,
-      iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ioc 0 1) (hf t ht') ht]
-    exact hM
+      h.iteratedDerivWithin_eq_of_subset (k := 2) le_rfl Set.Ioc_subset_Icc_self
+        (uniqueDiffOn_Ioc 0 1) (uniqueDiffOn_Icc zero_lt_one) ht]
+    exact hM t (Set.Ioc_subset_Icc_self ht)
 
 end TauCeti
