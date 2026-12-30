@@ -25,8 +25,8 @@ image `Rⁿ f_* (F|_X)` along the morphism of localized sites `C/X ⟶ C/Y` (Sta
 (03F3) and 21.7.4 (072W)). This file proves two facts about it.
 
 * A class `ξ ∈ Hⁿ⁺¹(V, F)` of positive degree pulled back to `V ×_Y X` vanishes locally on `V`
-  (`CategoryTheory.Sheaf.higherDirectImagePresheaf_equalizerSieve_zero_mem`): on a covering sieve
-  of `V` the class `ξ` itself vanishes, by
+  (`CategoryTheory.Sheaf.higherDirectImagePresheaf_equalizerSieve_ext_pullbackFst_zero_mem`): on a
+  covering sieve of `V` the class `ξ` itself vanishes, by
   `TauCeti.CategoryTheory.exists_mem_ext_uliftFreeYonedaSheaf_restrict_eq_zero`.
 * **Stacks, Lemma 21.30.6 (0EZD).** Let `θ ∈ Hⁿ⁺¹(X, F)` have equal pullbacks along the two
   projections `X ×_Y X ⟶ X`. If a sheaf `G` on `Over Y` receiving a locally injective map from
@@ -56,8 +56,8 @@ Lemma 21.30.7, which compares the cohomology of the big fppf and the big étale 
   `CategoryTheory.Sheaf.higherDirectImagePresheaf_map_pullbackFst` and
   `CategoryTheory.Sheaf.higherDirectImagePresheaf_map_pullbackSnd` on classes pulled back along
   the two projections.
-* `CategoryTheory.Sheaf.higherDirectImagePresheaf_equalizerSieve_zero_mem`: classes pulled back
-  from the base vanish locally.
+* `CategoryTheory.Sheaf.higherDirectImagePresheaf_equalizerSieve_ext_pullbackFst_zero_mem`: classes
+  pulled back from the base vanish locally.
 * `CategoryTheory.Sheaf.exists_mem_ext_pullbackSnd_eq_zero_of_isLocallyInjective`,
   `CategoryTheory.Sheaf.exists_mem_ext_pullbackSnd_eq_zero`: Stacks, Lemma 21.30.6.
 
@@ -86,24 +86,13 @@ variable {C : Type w} [Category.{v} C] {J : GrothendieckTopology C}
 Stacks, Lemmas 21.7.1 and 21.7.4, its sheafification for `J.over Y` is the higher direct image
 `Rⁿ f_* (F|_X)` along the morphism of localized sites `C/X ⟶ C/Y`.
 
-Like Mathlib's `CategoryTheory.Sheaf.cohomologyPresheaf`, this is an abbreviation, so that a
-section over `V` is literally a class in `Extⁿ(ℤ_{V ×_Y X}, F)`. -/
-abbrev higherDirectImagePresheaf : (Over Y)ᵒᵖ ⥤ AddCommGrpCat.{max w v} where
-  obj V := AddCommGrpCat.of
-    (Ext.{max w v} ((uliftFreeYonedaSheafFunctor.{w} J).obj (pullback V.unop.hom f)) F n)
-  map {V V'} k := AddCommGrpCat.ofHom (AddMonoidHom.mk' (fun x ↦
-    (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map
-      (pullback.lift (pullback.fst V'.unop.hom f ≫ k.unop.left) (pullback.snd V'.unop.hom f)
-        (by simp [pullback.condition])))).comp x (zero_add n)) (by simp))
-  map_id V := by
-    ext x
-    simp
-  map_comp k k' := by
-    ext x
-    simp only [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom, AddMonoidHom.coe_comp,
-      Function.comp_apply, AddMonoidHom.mk'_apply, Ext.mk₀_comp_mk₀_assoc, ← Functor.map_comp]
-    congr 3
-    ext <;> simp
+It is the composite of `CategoryTheory.Over.pullback f`, the free abelian sheaf functor and
+`CategoryTheory.Abelian.extFunctor n`. Like Mathlib's `CategoryTheory.Sheaf.cohomologyPresheaf`,
+this is an abbreviation, so that a section over `V` is literally a class in
+`Extⁿ(ℤ_{V ×_Y X}, F)`. -/
+abbrev higherDirectImagePresheaf : (Over Y)ᵒᵖ ⥤ AddCommGrpCat.{max w v} :=
+  (Over.pullback f ⋙ Over.forget X ⋙ uliftFreeYonedaSheafFunctor.{w} J).op ⋙
+    (Abelian.extFunctor.{max w v} n).flip.obj F
 
 /-- The restriction maps of `higherDirectImagePresheaf` are precomposition with the maps
 `V' ×_Y X ⟶ V ×_Y X` of free sheaves. -/
@@ -125,8 +114,11 @@ lemma higherDirectImagePresheaf_map_pullbackFst {V V' : Over Y} (k : V ⟶ V')
       (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map (pullback.fst V.hom f))).comp
         ((Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map k.left)).comp ξ (zero_add n))
         (zero_add n) := by
-  rw [higherDirectImagePresheaf_map_apply, Ext.mk₀_comp_mk₀_assoc, ← Functor.map_comp,
-    pullback.lift_fst, Functor.map_comp, ← Ext.mk₀_comp_mk₀_assoc, Quiver.Hom.unop_op]
+  simp only [higherDirectImagePresheaf_map_apply, Ext.mk₀_comp_mk₀_assoc, ← Functor.map_comp,
+    pullback.lift_fst, Quiver.Hom.unop_op]
+  -- both sides are now the same class; the equation's type is a section of the presheaf, which is
+  -- `Ext` only after unfolding `Abelian.extFunctor`
+  rfl
 
 /-- Restricting a class pulled back from `X` along `V' ×_Y X ⟶ X` to `V ×_Y X` is pulling it back
 along `V ×_Y X ⟶ X`. -/
@@ -140,13 +132,13 @@ lemma higherDirectImagePresheaf_map_pullbackSnd {V V' : Over Y} (k : V ⟶ V')
   rw [higherDirectImagePresheaf_map_apply, Ext.mk₀_comp_mk₀_assoc, ← Functor.map_comp,
     pullback.lift_snd]
 
-variable {F f n}
+variable {f n}
 
 /-- **Classes pulled back from the base vanish locally.** For `V` over `Y` and a class
 `ξ ∈ Hⁿ⁺¹(V, F)` of positive degree, the pullback of `ξ` along `V ×_Y X ⟶ V` restricts to zero on
 the members of a covering sieve of `V` in `J.over Y`. So its image in the sheafification of
 `higherDirectImagePresheaf F f (n + 1)`, the higher direct image `Rⁿ⁺¹ f_* (F|_X)`, is zero. -/
-theorem higherDirectImagePresheaf_equalizerSieve_zero_mem (V : Over Y)
+theorem higherDirectImagePresheaf_equalizerSieve_ext_pullbackFst_zero_mem (V : Over Y)
     (ξ : Ext.{max w v} ((uliftFreeYonedaSheafFunctor.{w} J).obj V.left) F (n + 1)) :
     Presheaf.equalizerSieve (F := F.higherDirectImagePresheaf f (n + 1)) (X := op V)
       ((Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map (pullback.fst V.hom f))).comp ξ
@@ -154,10 +146,12 @@ theorem higherDirectImagePresheaf_equalizerSieve_zero_mem (V : Over Y)
   obtain ⟨S, hS, hξ⟩ := exists_mem_ext_uliftFreeYonedaSheaf_restrict_eq_zero ξ
   rw [GrothendieckTopology.mem_over_iff]
   refine J.superset_covering (fun W h hh ↦ ?_) hS
-  rw [Sieve.overEquiv_iff, Presheaf.equalizerSieve_apply, map_zero,
-    higherDirectImagePresheaf_map_pullbackFst]
+  rw [Sieve.overEquiv_iff]
+  refine (F.higherDirectImagePresheaf_map_pullbackFst f (n + 1) _ ξ).trans ?_
+  rw [map_zero]
   dsimp only [Over.homMk_left]
-  rw [hξ h hh, Ext.comp_zero]
+  rw [hξ h hh]
+  exact Ext.comp_zero _ _ _ _ _
 
 /-- **Classes equalized over `X ×_Y X` are locally trivial over `Y`** (Stacks, Lemma 21.30.6). Let
 `θ ∈ Hⁿ⁺¹(X, F)` have equal pullbacks along the two projections `X ×_Y X ⟶ X`, and let
@@ -191,7 +185,7 @@ theorem exists_mem_ext_pullbackSnd_eq_zero_of_isLocallyInjective
     have hx : Presheaf.equalizerSieve (F := P)
         (P.map (Over.homMk f : Over.mk f ⟶ T).op θY) 0 ∈ J.over Y (Over.mk f) := by
       rw [e]
-      exact higherDirectImagePresheaf_equalizerSieve_zero_mem (Over.mk f) θ
+      exact F.higherDirectImagePresheaf_equalizerSieve_ext_pullbackFst_zero_mem (Over.mk f) θ
     refine (Sheaf.isSeparated G _ _ hx _ _ fun W h hh ↦ ?_).trans (map_zero (φ.app _).hom)
     rw [← NatTrans.naturality_apply φ, ← NatTrans.naturality_apply φ]
     exact congrArg (φ.app _) hh
@@ -229,7 +223,7 @@ theorem exists_mem_ext_pullbackSnd_eq_zero
     ∃ R ∈ J Y, ∀ ⦃V : C⦄ (g : V ⟶ Y), R g →
       (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map (pullback.snd g f))).comp θ
         (zero_add _) = 0 :=
-  exists_mem_ext_pullbackSnd_eq_zero_of_isLocallyInjective
+  F.exists_mem_ext_pullbackSnd_eq_zero_of_isLocallyInjective
     (toSheafify (J.over Y) (F.higherDirectImagePresheaf f (n + 1))) hG θ hθ
 
 end CategoryTheory.Sheaf
