@@ -21,6 +21,8 @@ through `j : Γ →* Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`. The conditions on `ρ` over 
 * Both kinds of admissibility pass to equivariant quotients, and all the conditions pass along an
   equivariant linear equivalence `V ≃ W`. Except for full admissibility, equivariance is only
   needed for the `g` with `j g` near `1`, and at `s` where a pair `(s, m)` is involved.
+* Both kinds of admissibility descend along jointly spanning families. The maps must be equivariant
+  near `1` for potential admissibility and everywhere for full admissibility.
 * If the range of `j` is a neighbourhood of `1`, potential admissibility and the polynomials killing
   `(s, m)` pass to subrepresentations, and more generally along finitely many jointly injective
   maps, under the same equivariance. This rests on the fact that an element of the fraction field of
@@ -36,6 +38,10 @@ fields.
 
 ## Main results
 
+* `TauCeti.GaloisRep.IsPotentiallyMaxAdmissible.of_span_range_eq_top`: potential admissibility
+  descends along jointly spanning maps equivariant near `1`.
+* `TauCeti.GaloisRep.IsMaxAdmissible.of_span_range_eq_top`: full admissibility descends along
+  jointly spanning equivariant maps.
 * `TauCeti.GaloisRep.IsPotentiallyMaxAdmissible.of_surjective`,
   `TauCeti.GaloisRep.IsMaxAdmissible.of_surjective`: admissibility of quotients.
 * `TauCeti.GaloisRep.IsPotentiallyMaxAdmissible.of_jointly_injective`,
@@ -107,6 +113,32 @@ open scoped TauCeti.GaloisRep.PeriodBase
 variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V W : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
   [AddCommGroup W] [Module ℤ_[ℓ] W] {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)}
   {ρ : Representation ℤ_[ℓ] Γ V} {ρ' : Representation ℤ_[ℓ] Γ W}
+
+/-- If the `f i` from potentially `B_max`-admissible representations span the target and are
+  equivariant near `1`, the target is potentially `B_max`-admissible. -/
+theorem IsPotentiallyMaxAdmissible.of_span_range_eq_top {ι : Type*} {U : ι → Type*}
+    [∀ i, AddCommGroup (U i)] [∀ i, Module ℤ_[ℓ] (U i)] {σ : ∀ i, Representation ℤ_[ℓ] Γ (U i)}
+    (f : ∀ i, U i →ₗ[ℤ_[ℓ]] W) (h : ∀ i, IsPotentiallyMaxAdmissible j (σ i))
+    (hf : ∀ i, ∀ᶠ g in (𝓝 1).comap j, ∀ v, f i (σ i g v) = ρ' g (f i v))
+    (hspan : Submodule.span ℤ_[ℓ] (⋃ i, Set.range (f i)) = ⊤) :
+    IsPotentiallyMaxAdmissible j ρ' :=
+  (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong (PeriodBase ℓ) j).2 <|
+    MaxAdmissibleAlong.of_span_range_eq_top f
+      (fun i ↦ (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong (PeriodBase ℓ) j).1
+        (h i)) hf hspan
+
+/-- If the `f i` from `B_max`-admissible representations span the target and are equivariant,
+the target is `B_max`-admissible. -/
+theorem IsMaxAdmissible.of_span_range_eq_top {ι : Type*} {U : ι → Type*}
+    [∀ i, AddCommGroup (U i)] [∀ i, Module ℤ_[ℓ] (U i)] {σ : ∀ i, Representation ℤ_[ℓ] Γ (U i)}
+    (f : ∀ i, U i →ₗ[ℤ_[ℓ]] W) (h : ∀ i, IsMaxAdmissible j (σ i))
+    (hf : ∀ i g v, f i (σ i g v) = ρ' g (f i v))
+    (hspan : Submodule.span ℤ_[ℓ] (⋃ i, Set.range (f i)) = ⊤) :
+    IsMaxAdmissible j ρ' :=
+  (Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top (PeriodBase ℓ) j).2 <|
+    MaxAdmissibleAlong.of_span_range_eq_top f
+      (fun i ↦ (Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top (PeriodBase ℓ) j).1 (h i))
+      (fun i ↦ Eventually.of_forall (hf i)) hspan
 
 /-- Potential `B_max`-admissibility passes to quotients: it is carried along a surjective linear map
 that is equivariant for the `g` with `j g` near `1`. -/

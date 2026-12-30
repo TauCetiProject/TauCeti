@@ -24,10 +24,13 @@ injective maps `B_cris → B_max → B_dR` are equivariant. Therefore the invari
   fixed by `Gal(PadicAlgCl p / K)` lies in `K`, viewed in `B_dR`.
 * `PadicComplexInt.exists_bMax_toBDeRham_eq_mul_of_eventually_mul_smul_eq`: a ratio of elements of
   `B_max` that is fixed by all `σ` near `1` lies in a finite extension of `ℚ_p`.
+* `PadicComplexInt.bMax_toBDeRham_algebraMap_padicInt`: on `ℤ_p`, the comparison map
+  `B_max → B_dR` agrees with `ℤ_p → PadicAlgCl p → B_dR⁺ → B_dR`.
 
 ## Provenance
 
-The last result corresponds to the first step of `New.Period.Bmax.exists_witt_ratio` in
+`PadicComplexInt.exists_bMax_toBDeRham_eq_mul_of_eventually_mul_smul_eq` corresponds to the first
+step of `New.Period.Bmax.exists_witt_ratio` in
 `src/Lib/PadicHodge/Crystalline/FixedRatios.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), descending from https://github.com/lsernau/grh-lean.
@@ -87,5 +90,17 @@ theorem exists_bMax_toBDeRham_eq_mul_of_eventually_mul_smul_eq {a b : BMax p �
     (fun h0 ↦ hb (BMax.toBDeRham_injective p _ (h0.trans (map_zero _).symm))) ?_
   filter_upwards [h] with σ hσ
   rw [← BMax.toBDeRham_smul, ← BMax.toBDeRham_smul, ← map_mul, hσ, map_mul]
+
+open scoped TauCeti.Perfectoid.ACris in
+/-- On `ℤ_p`, the comparison map `B_max → B_dR` agrees with `ℤ_p → PadicAlgCl p → B_dR⁺ → B_dR`. -/
+@[simp]
+theorem bMax_toBDeRham_algebraMap_padicInt (c : ℤ_[p]) :
+    BMax.toBDeRham p (exists_ker_fontaineTheta_eq_span p)
+        (algebraMap ℤ_[p] (BMax p 𝓞_ℂ_[p]) c) =
+      algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p)
+        (PadicAlgCl.toBDeRhamPlus p (algebraMap ℤ_[p] (PadicAlgCl p) c)) := by
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (BMax p 𝓞_ℂ_[p]), AlgHom.commutes,
+    IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p), PadicAlgCl.toBDeRhamPlus_padic,
+    ← IsScalarTower.algebraMap_apply ℚ_[p] (BDeRhamPlus 𝓞_ℂ_[p] p)]
 
 end TauCeti.PadicComplexInt
