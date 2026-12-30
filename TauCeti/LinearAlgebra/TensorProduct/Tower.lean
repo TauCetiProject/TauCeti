@@ -37,6 +37,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `TauCeti.tensorSMul`: the action map `A ⊗[R] M →ₗ[A] M`, `a ⊗ m ↦ a • m`.
 * `TensorProduct.AlgebraTensorModule.distribBaseChangeTriple`: scalar extension distributed
   over a tensor product of three modules.
+* `LinearMap.rTensor_distribBaseChange`: this distribution is compatible
+  with tensoring a linear map on the right.
 * `TensorProduct.AlgebraTensorModule.tmulBaseChange`: the product
   `A ⊗[R] M × A ⊗[R] N → A ⊗[R] (M ⊗[R] N)` given by the inverse of `distribBaseChange`, as an
   `A`-bilinear map.
@@ -306,6 +308,26 @@ theorem LinearMap.distribBaseChange_comp_baseChange_map
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     using (LinearMap.congr_fun (distribBaseChange_symm_comp_map_baseChange f g)
       (distribBaseChange R A M N x)).symm
+
+open TensorProduct.AlgebraTensorModule in
+/-- Scalar extension is compatible with tensoring a linear map `f : M → N ⊗[R] P` with `Q` on the
+right: distributing and then applying the extended map is the three-factor distribution of the
+extension of `f ⊗ Q`. -/
+theorem LinearMap.rTensor_distribBaseChange
+    {R A M N P Q : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
+    (f : M →ₗ[R] N ⊗[R] P) (t : A ⊗[R] (M ⊗[R] Q)) :
+    ((distribBaseChange R A N P).toLinearMap ∘ₗ f.baseChange A).rTensor (A ⊗[R] Q)
+        (distribBaseChange R A M Q t) =
+      distribBaseChangeTriple R A N P Q ((f.rTensor Q).baseChange A t) := by
+  rw [LinearMap.rTensor_comp_apply, distribBaseChangeTriple_apply]
+  have h := LinearMap.congr_fun
+    (f.distribBaseChange_comp_baseChange_map (A := A) (LinearMap.id : Q →ₗ[R] Q)) t
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_id,
+    ← LinearMap.rTensor_def, ← LinearMap.rTensor_def] at h
+  simp only [LinearEquiv.coe_toLinearMap] at h
+  rw [← h]
 
 open TensorProduct TensorProduct.AlgebraTensorModule in
 /-- Applying `f.baseChange B ⊗ id` after distributing `b ⊗ t` and mapping the second factor by `φ`

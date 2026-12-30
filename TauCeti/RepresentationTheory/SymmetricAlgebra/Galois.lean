@@ -160,18 +160,10 @@ theorem faithfulSMul_quotient_symmetricAlgebra (hρ : Function.Injective ρ) (H 
   haveI := ρ.faithfulSMul_symmetricAlgebraMulSemiringAction_iff.2 hρ
   inferInstance
 
-end IsDomain
-
-section Domain
-
-variable {R G M : Type*} [CommRing R] [IsDomain R] [Group G] [AddCommGroup M] [Module R M]
-  [Module.Free R M]
-variable (ρ : Representation R G M)
-
-/-- For a faithful representation `ρ` of a finite group `G` on a free module over a domain, the
-elements of `G` fixing every polynomial invariant of a subgroup `H` are exactly the elements of
-`H`. For normal `H`, this says that `G ⧸ H` acts faithfully on `Sym(M)^H`. -/
-theorem fixingSubgroup_symmetricAlgebraInvariants_comp_subtype [Finite G]
+/-- For a faithful representation `ρ` of a finite group `G` with `Sym M` a domain, the elements
+of `G` fixing every polynomial invariant of a subgroup `H` are exactly the elements of `H`.
+For normal `H`, this says that `G ⧸ H` acts faithfully on `Sym(M)^H`. -/
+theorem fixingSubgroup_symmetricAlgebraInvariants_comp_subtype
     (hρ : Function.Injective ρ) (H : Subgroup G) :
     letI := ρ.symmetricAlgebraMulSemiringAction
     fixingSubgroup G
@@ -191,6 +183,27 @@ theorem fixingSubgroup_symmetricAlgebraInvariants_comp_subtype [Finite G]
   rw [ρ.symmetricAlgebraInvariants_comp_subtype H]
   simpa using IsGaloisGroup.fixingSubgroup_range_algebraMap G ρ.symmetricAlgebraInvariants
     (FixedPoints.subalgebra R (SymmetricAlgebra R M) H) (SymmetricAlgebra R M) H
+
+/-- For a faithful action of a finite group with `Sym M` a domain, two subgroups
+have the same polynomial invariants exactly when they are equal. -/
+theorem symmetricAlgebraInvariants_comp_subtype_eq_iff
+    (hρ : Function.Injective ρ) (H K : Subgroup G) :
+    symmetricAlgebraInvariants (ρ.comp H.subtype) =
+      symmetricAlgebraInvariants (ρ.comp K.subtype) ↔ H = K := by
+  constructor
+  · intro h
+    rw [← ρ.fixingSubgroup_symmetricAlgebraInvariants_comp_subtype hρ H, h]
+    exact ρ.fixingSubgroup_symmetricAlgebraInvariants_comp_subtype hρ K
+  · rintro rfl
+    rfl
+
+end IsDomain
+
+section Domain
+
+variable {R G M : Type*} [CommRing R] [IsDomain R] [Group G] [AddCommGroup M] [Module R M]
+  [Module.Free R M]
+variable (ρ : Representation R G M)
 
 /-- For a faithful representation `ρ` of a finite group `G` on a free module over a domain,
 `Sym M` has rank `|G|` over the invariant subalgebra `Sym(M)^G`: this is the degree of the

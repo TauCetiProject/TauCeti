@@ -35,6 +35,8 @@ on `ℝ × [0, L]` is the case `ν = volume.restrict (Icc 0 L)`. The definition 
 * `TauCeti.IsIsonormal.isSpaceTimeWhiteNoise`: a white noise on `ℝ × E` is a space-time white noise
   relative to its natural filtration after every time, and
   `TauCeti.IsSpaceTimeWhiteNoise.naturalFiltration_le` says that this filtration is the smallest.
+* `TauCeti.WhiteNoise.naturalFiltration_translateTime`: translating the noise in time translates its
+  natural filtration.
 * `TauCeti.exists_isSpaceTimeWhiteNoise`: a space-time white noise exists.
 * `TauCeti.IsSpaceTimeWhiteNoise.indep_blockSigma_Ioi`: the whole noise after the time `t₀ + r` is
   independent of `ℱ r`. In particular an initial datum measurable for `ℱ 0` is independent of the
@@ -101,6 +103,35 @@ noncomputable def naturalFiltration (W : Lp ℝ 2 ((volume : Measure ℝ).prod �
 theorem naturalFiltration_apply (hW : ∀ φ, Measurable (W φ)) (t₀ : ℝ) (r : ℝ≥0) :
     naturalFiltration W hW t₀ r = Probability.blockSigma W (timeSlab ν (Ioc t₀ (t₀ + r))) :=
   (rfl)
+
+/-- The noise and its negative have the same natural filtration. -/
+@[simp]
+theorem naturalFiltration_neg (hW : ∀ φ, Measurable (W φ)) (t₀ : ℝ) :
+    naturalFiltration (-W) (fun φ ↦ (hW φ).neg) t₀ = naturalFiltration W hW t₀ := by
+  ext1
+  funext r
+  simp only [naturalFiltration_apply]
+  refine le_antisymm (Probability.blockSigma_le_iff.2 fun φ hφ ↦
+    (Probability.measurable_blockSigma_of_mem (Z := W) hφ).neg)
+      (Probability.blockSigma_le_iff.2 fun φ hφ ↦ ?_)
+  simpa using (Probability.measurable_blockSigma_of_mem (Z := -W) hφ).neg
+
+/-- **Translation in time.** The natural filtration after `t₀ + c` of the noise translated by `c` is
+the natural filtration after `t₀` of the original noise. -/
+@[simp]
+theorem naturalFiltration_translateTime (hW : ∀ φ, Measurable (W φ)) (t₀ c : ℝ) :
+    naturalFiltration (fun φ ↦ W (translateTime ν c φ)) (fun φ ↦ hW _) (t₀ + c) =
+      naturalFiltration W hW t₀ := by
+  ext1
+  funext r
+  simp only [naturalFiltration_apply]
+  refine le_antisymm (Probability.blockSigma_le_iff.2 fun φ hφ ↦
+    Probability.measurable_blockSigma_of_mem ?_) (Probability.blockSigma_le_iff.2 fun φ hφ ↦ ?_)
+  · simpa [add_right_comm t₀ c] using translateTime_mem_timeSlab c hφ
+  · have h := Probability.measurable_blockSigma_of_mem (Z := fun φ ↦ W (translateTime ν c φ))
+      (translateTime_mem_timeSlab (-c) hφ)
+    rw [preimage_add_const_Ioc, sub_neg_eq_add, sub_neg_eq_add, add_right_comm] at h
+    simpa using h
 
 end WhiteNoise
 

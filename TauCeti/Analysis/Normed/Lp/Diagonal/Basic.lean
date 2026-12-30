@@ -72,6 +72,16 @@ theorem diagonalCLM_single [DecidableEq ι] (d : ℓ^∞(ι, 𝕜)) (i : ι) (a 
     diagonalCLM d (lp.single p i a) = lp.single p i (d i * a) := by
   simp [diagonalCLM]
 
+/-- Left and right diagonal factors scale a matrix coefficient by the corresponding
+row and column entries. -/
+theorem diagonalCLM_mul_mul_diagonalCLM_single_apply [DecidableEq ι] (d e : ℓ^∞(ι, 𝕜))
+    (X : ℓ^p(ι, 𝕜) →L[𝕜] ℓ^p(ι, 𝕜)) (i j : ι) (a : 𝕜) :
+    (diagonalCLM (p := p) d * X * diagonalCLM (p := p) e) (lp.single p j a) i =
+      d i * e j * X (lp.single p j a) i := by
+  simp only [mul_apply_eq_comp, diagonalCLM_single, diagonalCLM_apply]
+  rw [← smul_eq_mul (e j) a, lp.single_smul, map_smul]
+  simp [mul_assoc]
+
 /-- The operator norm of a diagonal multiplier equals the supremum norm of its coefficients. -/
 @[simp]
 theorem norm_diagonalCLM (d : ℓ^∞(ι, 𝕜)) : ‖diagonalCLM (p := p) d‖ = ‖d‖ := by
@@ -112,6 +122,12 @@ theorem diagonalCLM_mul (d e : ℓ^∞(ι, 𝕜)) :
     diagonalCLM (p := p) (d * e) = (diagonalCLM d).comp (diagonalCLM e) := by
   ext x i
   simp [mul_assoc]
+
+/-- Any two bounded diagonal operators on the same sequence space commute. -/
+theorem commute_diagonalCLM (d e : ℓ^∞(ι, 𝕜)) :
+    Commute (diagonalCLM (p := p) d) (diagonalCLM e) := by
+  rw [commute_iff_eq, ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def,
+    ← diagonalCLM_mul, ← diagonalCLM_mul, mul_comm d e]
 
 /-- A diagonal operator is injective exactly when none of its coefficients vanishes. -/
 theorem injective_diagonalCLM_iff (d : ℓ^∞(ι, 𝕜)) :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.Basic
-public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso
+public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso.Basic
 import TauCeti.Algebra.Homology.CochainComplex.Double
 
 /-!
@@ -79,6 +79,13 @@ variable {𝒥 𝒦 ℒ : X.IdealSheafData} [EssentiallySmall.{w} 𝒥.strictCom
 formal subschemes `Y = V(𝒥)` and `Y' = V(𝒦)` with `Y ⊆ Y'`, that is, `𝒦 ≤ 𝒥`. -/
 noncomputable def strictK0Enlarge (h : 𝒦 ≤ 𝒥) : StrictK0 𝒥 →+ StrictK0 𝒦 :=
   QuasiIsoK0.ofLE (strictComplexes_anti h)
+
+/-- Enlargement of supports is the comparison homomorphism for the inclusion of the strict complexes
+with support in `Y` in those with support in `Y'`. -/
+theorem strictK0Enlarge_def (h : 𝒦 ≤ 𝒥) :
+    strictK0Enlarge h = QuasiIsoK0.ofLE (P₁ := 𝒥.strictComplexes) (P₂ := 𝒦.strictComplexes)
+      (strictComplexes_anti h) :=
+  (rfl)
 
 @[simp]
 theorem strictK0Enlarge_of (h : 𝒦 ≤ 𝒥) (E : 𝒥.strictComplexes.FullSubcategory) :
