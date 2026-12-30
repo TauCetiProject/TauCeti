@@ -128,9 +128,9 @@ theorem ofReal_norm_toLp_integral_conj_mul_le {p q : ℝ≥0∞} [p.HolderConjug
       rw [map_sum, Finset.sum_mul]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [map_mul]; ring
     simp only [hexp]
-    rw [integral_finsetSum _ fun i _ ↦ hint i, EuclideanSpace.norm_sq_eq, RCLike.ofReal_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [integral_const_mul, RCLike.ofReal_pow, ← RCLike.conj_mul]
+    rw [integral_finsetSum _ fun i _ ↦ hint i, RCLike.ofReal_pow]
+    simp_rw [integral_const_mul]
+    exact (EuclideanSpace.sum_conj_mul_self a).symm
   have hle : ENNReal.ofReal ‖a‖ * ENNReal.ofReal ‖a‖ ≤
       A * eLpNorm u q μ * ENNReal.ofReal ‖a‖ := by
     calc
