@@ -9,6 +9,8 @@ public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Normed.Module.FiniteDimension.ConvexRetraction
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Prod
+import Mathlib.Analysis.Matrix.MeasurableSpace
 
 /-!
 # Coefficients elliptic at almost every point
@@ -33,6 +35,9 @@ elliptic:
   the space, the measure, `λ`, `Λ` or `a`, so it applies to fields elliptic almost everywhere on a
   set `s` only. `TauCeti.PDE.exists_forall_uniformlyEllipticOn_univ_and_ae_restrict_eq` is the form
   for such a field whose VMO modulus is small at one scale.
+* `TauCeti.PDE.exists_forall_uniformlyEllipticOn_univ_and_ae_ae_eq`: for a family `a(t, ·)` jointly
+  measurable in `(t, x)`, elliptic at almost every point for almost every `t`, change the fields so
+  that the new family is still jointly measurable.
 
 The retraction exists because the operators elliptic with constants `λ, Λ` form a nonempty closed
 convex set in a finite-dimensional space
@@ -170,5 +175,31 @@ theorem exists_forall_uniformlyEllipticOn_univ_and_ae_restrict_eq (ι : Type*) [
   refine ⟨a', hloc', hell', ((hηa r).trans (mul_le_mul_right hη _)).trans_eq ?_, hell.mono haa'⟩
   rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul L.coe_nonneg,
     mul_inv_cancel_left₀ (by positivity)]
+
+/-- **Joint measurability of an elliptic representative.** Let `a(t, ·)` be a family of coefficient
+fields, jointly measurable in `(t, x)`, such that for almost every `t` the field `a(t, ·)` is
+uniformly elliptic with constants `λ, Λ` at almost every point. Then there is a jointly measurable
+family `a'` of fields uniformly elliptic with constants `λ, Λ` at every point, for every `t`, such
+that `a(t, ·) = a'(t, ·)` almost everywhere for almost every `t`. -/
+theorem exists_forall_uniformlyEllipticOn_univ_and_ae_ae_eq {T : Type*} [MeasurableSpace T]
+    {ν : Measure T} [MeasurableSpace X] {mu : Measure X} [SFinite mu]
+    {a : T → X → Matrix ι ι ℝ} (hlam : 0 < lam) (hle : lam ≤ Lam)
+    (ha : AEStronglyMeasurable (Function.uncurry a) (ν.prod mu))
+    (hell : ∀ᵐ t ∂ν, ∀ᵐ x ∂mu, UniformlyEllipticOn {x} (a t) lam Lam) :
+    ∃ a' : T → X → Matrix ι ι ℝ, AEStronglyMeasurable (Function.uncurry a') (ν.prod mu) ∧
+      (∀ t, UniformlyEllipticOn univ (a' t) lam Lam) ∧ ∀ᵐ t ∂ν, a t =ᵐ[mu] a' t := by
+  -- The matrices elliptic with constants `λ, Λ` form a nonempty closed set.
+  let S : Set (Matrix ι ι ℝ) := Matrix.toEuclideanCLM (𝕜 := ℝ) ⁻¹' ellipticCLMSet lam Lam
+  have hS : IsClosed S := (isClosed_ellipticCLMSet lam Lam).preimage
+    (LinearMap.continuous_of_finiteDimensional
+      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).toLinearEquiv.toLinearMap)
+  have hne : S.Nonempty := ⟨lam • 1, (uniformlyEllipticOn_singleton_iff.1
+    (uniformlyEllipticOn_const_smul_one (n := ι) {()} hlam le_rfl hle)).2.2⟩
+  have : TopologicalSpace.PseudoMetrizableSpace (Matrix ι ι ℝ) :=
+    inferInstanceAs (TopologicalSpace.PseudoMetrizableSpace (ι → ι → ℝ))
+  obtain ⟨a', ha', ha'S, haa'⟩ := ha.exists_stronglyMeasurable_uncurry_forall_mem hS.measurableSet
+    hne (hell.mono fun t ht ↦ ht.mono fun x hx ↦ (uniformlyEllipticOn_singleton_iff.1 hx).2.2)
+  exact ⟨a', ha'.aestronglyMeasurable, fun t ↦
+    uniformlyEllipticOn_of_forall_toEuclideanCLM_mem hlam hle fun x _ ↦ ha'S t x, haa'⟩
 
 end TauCeti.PDE

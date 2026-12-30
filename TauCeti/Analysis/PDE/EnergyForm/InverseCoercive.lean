@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
+import TauCeti.Analysis.PDE.Ellipticity.AlmostEverywhere
 import TauCeti.Analysis.PDE.EnergyForm.Garding
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Prod
 
 /-!
 # Normalizing inverse-coercive coefficients in the `H¹` energy form
@@ -46,6 +48,10 @@ Without normalizing, almost-everywhere bounds on all three coefficients become p
   if `‖b‖ ≤ β`, `|c| ≤ γ` and `δ ≤ c` almost everywhere on `Ω`, there are coefficients
   `(a', b', c')` with the same energy form on `H¹(Ω)` satisfying the ellipticity and all these
   bounds at every point of `Ω`, with the same constants.
+* `TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq`: the same
+  for coefficients depending on a parameter `t`, such as time, and jointly measurable in `(t, x)`.
+  The new coefficients are jointly measurable too, which applying the previous statement at each `t`
+  would not give, and agree with the old ones almost everywhere for almost every `t`.
 
 The normalization transfers the drift-free diagonal lower bounds to inverse-coercive `a`, for a
 drift vanishing almost everywhere and almost everywhere bounds on the mass coefficient:
@@ -300,6 +306,45 @@ theorem exists_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq {beta gamma de
     fun x _ ↦ mem_closedBall_zero_iff.1 (hb'_mem x),
     fun x _ ↦ mem_closedBall_zero_iff.1 (hc'_mem x).2, fun x _ ↦ (hc'_mem x).1,
     energyFormH1_congr_ae haa'.symm hbb'.symm hcc'.symm⟩
+
+/-- **From almost-everywhere to pointwise bounds on time-dependent coefficients.** Let
+`a(t, ·)`, `b(t, ·)`, `c(t, ·)` be jointly measurable on `T × Ω`, and for almost every `t` let
+`a(t, ·)` be inverse-coercive on `Ω` with constants `λ, Λ`, and `‖b(t, ·)‖ ≤ β` and
+`|c(t, ·)| ≤ γ` almost everywhere on `Ω`. Then there are jointly measurable coefficients
+`a'`, `b'`, `c'` which satisfy these bounds at every point of `Ω` for almost every `t`, with the
+same constants, and agree with `a`, `b`, `c` almost everywhere on `Ω` for almost every `t`; for
+`a'` the bound is the pointwise operator-bound predicate. -/
+theorem exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq {T : Type*} [MeasurableSpace T]
+    {ν : Measure T} {a : T → EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : T → EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : T → EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ}
+    (ha : AEStronglyMeasurable (Function.uncurry a) (ν.prod (mu.restrict Omega)))
+    (hb : AEStronglyMeasurable (Function.uncurry b) (ν.prod (mu.restrict Omega)))
+    (hc : AEStronglyMeasurable (Function.uncurry c) (ν.prod (mu.restrict Omega)))
+    (hell : ∀ᵐ t ∂ν, IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
+    (hb_bound : ∀ᵐ t ∂ν, ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
+    (hc_bound : ∀ᵐ t ∂ν, ∀ᵐ x ∂mu.restrict Omega, ‖c t x‖ ≤ gamma) :
+    ∃ (a' : T → EuclideanSpace ℝ ι → Matrix ι ι ℝ)
+      (b' : T → EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (c' : T → EuclideanSpace ℝ ι → ℝ),
+      AEStronglyMeasurable (Function.uncurry a') (ν.prod (mu.restrict Omega)) ∧
+      AEStronglyMeasurable (Function.uncurry b') (ν.prod (mu.restrict Omega)) ∧
+      AEStronglyMeasurable (Function.uncurry c') (ν.prod (mu.restrict Omega)) ∧
+      (∀ᵐ t ∂ν, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a' t) lam Lam) ∧
+      (∀ᵐ t ∂ν, ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b' t x‖ ≤ beta) ∧
+      (∀ᵐ t ∂ν, ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c' t x‖ ≤ gamma) ∧
+      ∀ᵐ t ∂ν, a t =ᵐ[mu.restrict Omega] a' t ∧ b t =ᵐ[mu.restrict Omega] b' t ∧
+        c t =ᵐ[mu.restrict Omega] c' t := by
+  obtain rfl | hν := eq_or_ne ν 0
+  · exact ⟨a, b, c, ha, hb, hc, by simp⟩
+  have : (ae ν).NeBot := ae_neBot.2 hν
+  obtain ⟨t₀, h₀⟩ := hell.exists
+  obtain ⟨a', ha', hell', haa'⟩ := exists_forall_uniformlyEllipticOn_univ_and_ae_ae_eq h₀.pos h₀.le
+    ha (hell.mono fun t ht ↦ ht.ae_uniformlyEllipticOn_singleton)
+  obtain ⟨b', hb', hb'_bound, hbb'⟩ := hb.exists_uncurry_forall_mem_norm_le hb_bound
+  obtain ⟨c', hc', hc'_bound, hcc'⟩ := hc.exists_uncurry_forall_mem_norm_le hc_bound
+  refine ⟨a', b', c', ha', hb', hc', ae_of_all _ fun t ↦ (hell' t).mono_set (subset_univ _),
+    hb'_bound, hc'_bound, ?_⟩
+  filter_upwards [haa', hbb', hcc'] with t h₁ h₂ h₃ using ⟨h₁, h₂, h₃⟩
 
 /-! ### Diagonal lower bounds without drift -/
 

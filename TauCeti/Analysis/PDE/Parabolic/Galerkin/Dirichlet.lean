@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.Parabolic.DirichletProblem
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Eigenbasis
+import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.Analysis.PDE.Parabolic.Galerkin.Basic
 
 /-!
@@ -62,6 +64,13 @@ supplies the basis need not be related to `L(t)`, and no regularity of `∂Ω` i
 * `exists_galerkinSolution_and_tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_energyFormH1`,
   in the `TauCeti.PDE` namespace: the Galerkin approximations in the spans of eigenfunctions exist
   and converge to the weak solution.
+
+The last two theorems are repeated, under the same names, in the namespace
+`TauCeti.PDE.IsUniformlyEllipticAE` for coefficients that satisfy their bounds only almost
+everywhere on `Ω`, with `a(t, ·)` uniformly elliptic in the inverse-coercive sense
+(`TauCeti.PDE.IsUniformlyEllipticAE`). The Galerkin equations do not change when the coefficients
+are replaced, jointly measurably in `(t, x)`, by coefficients satisfying their bounds at every point
+(`TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq`).
 
 ## References
 
@@ -352,5 +361,135 @@ theorem exists_galerkinSolution_and_tendsto_integral_norm_sub_sq_and_tendstoUnif
     hell hb_bound hc_bound hcoeff₀ hcoercive₀ hsymm₀ hφ heig hK hd hu hu' heq hw hae hW huW huW'
     heqW (fun m ↦ (W1p0.valueL.continuous.comp continuous_subtypeVal).comp_continuousOn
       (hcont m)) (fun _ ↦ EventuallyEq.rfl) h₀
+
+/-! ### Inverse-coercive coefficients -/
+
+namespace IsUniformlyEllipticAE
+
+/-- **Galerkin approximations of the parabolic Dirichlet problem for inverse-coercive
+coefficients.** Let the coefficients of `L(t)` be jointly measurable on `(t₀, t₁) × Ω`, and for
+almost every `t` let `a(t, ·)` be inverse-coercive on `Ω` with constants `λ, Λ`, and `‖b(t, ·)‖ ≤ β`
+and `|c(t, ·)| ≤ γ` almost everywhere on `Ω`. Let `f ∈ L²(t₀, t₁; H⁻¹(Ω))` and let `S` be a
+finite-dimensional subspace of `H¹₀(Ω)`. Then for every `x ∈ S` there is a Galerkin approximation
+`u_S ∈ L²(t₀, t₁; S)` of `∂ₜu + L(t) u = f` in `S`, continuous on `[t₀, t₁]` with `u_S(t₀) = x`,
+whose values in `S*` have a weak time derivative `u_S' ∈ L²(t₀, t₁; S*)`, with
+
+`u_S'(t)(k) + a_t(u_S(t), k) = f(t)(k)` for every `k ∈ S`, for almost every `t`.
+
+With `α = λ / 2` and `κ = λ / 2 + |γ| + β² / (2 λ)` it satisfies for every `t ∈ [t₀, t₁]` the energy
+estimate
+
+`‖u_S(t)‖²_{L²(Ω)} + α ∫_{t₀}^t ‖u_S‖²_{H¹₀(Ω)}`
+`  ≤ exp (2 κ (t - t₀)) (‖x‖²_{L²(Ω)} + α⁻¹ ∫_{t₀}^t ‖f‖²_{H⁻¹(Ω)})`,
+
+whose constants do not depend on `S`. -/
+theorem exists_galerkinSolution_and_norm_sq_add_mul_integral_le_energyFormH1 [DecidableEq ι]
+    (ht : t₀ < t₁)
+    (ha : AEStronglyMeasurable (Function.uncurry a)
+      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+    (hb : AEStronglyMeasurable (Function.uncurry b)
+      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+    (hc : AEStronglyMeasurable (Function.uncurry c)
+      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+    (hell : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
+    (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
+    (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖c t x‖ ≤ gamma)
+    {f : ℝ → StrongDual ℝ (W1p0 mu Omega 2)} (hf : MemLp f 2 (volume.restrict (Ioo t₀ t₁)))
+    (S : Submodule ℝ (W1p0 mu Omega 2)) [FiniteDimensional ℝ S] (x : S) :
+    ∃ (uS : ℝ → S) (uS' : ℝ → StrongDual ℝ S), ContinuousOn uS (Icc t₀ t₁) ∧ uS t₀ = x ∧
+      MemLp uS 2 (volume.restrict (Ioo t₀ t₁)) ∧ MemLp uS' 2 (volume.restrict (Ioo t₀ t₁)) ∧
+      HasWeakLineDerivOn volume ⟨Ioo t₀ t₁, isOpen_Ioo⟩
+        (fun t ↦ (W1p0.valueL ∘L S.subtypeL).gelfandDual
+          (W1p0.valueL (uS t : W1p0 mu Omega 2))) uS' 1 ∧
+      (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ k : S,
+        uS' t k + energyFormH1 (a t) (b t) (c t) ((uS t : W1p0 mu Omega 2) : W1p mu Omega 2)
+          ((k : W1p0 mu Omega 2) : W1p mu Omega 2) = f t k) ∧
+      ∀ t ∈ Icc t₀ t₁, ‖W1p0.valueL (uS t : W1p0 mu Omega 2)‖ ^ 2 +
+          lam / 2 * ∫ s in t₀..t, ‖uS s‖ ^ 2 ≤
+        Real.exp (2 * (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * (t - t₀)) *
+          (‖W1p0.valueL (x : W1p0 mu Omega 2)‖ ^ 2 + (lam / 2)⁻¹ * ∫ s in t₀..t, ‖f s‖ ^ 2) := by
+  obtain ⟨a', b', c', ha', hb', hc', hell', hb'_bound, hc'_bound, hcongr⟩ :=
+    exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq ha hb hc hell hb_bound hc_bound
+  obtain ⟨uS, uS', hu, hu₀, hu2, hu'2, hd, heq, hE⟩ :=
+    PDE.exists_galerkinSolution_and_norm_sq_add_mul_integral_le_energyFormH1 ht ha' hb' hc' hell'
+      hb'_bound hc'_bound hf S x
+  refine ⟨uS, uS', hu, hu₀, hu2, hu'2, hd, ?_, hE⟩
+  filter_upwards [heq, hcongr] with t h ⟨h₁, h₂, h₃⟩ k
+  rw [energyFormH1_congr_ae h₁ h₂ h₃, h k]
+
+/-- **The Galerkin method for the parabolic Dirichlet problem for inverse-coercive coefficients.**
+Let the coefficients of `L(t)` be jointly measurable on `(t₀, t₁) × Ω`, and for almost every `t` let
+`a(t, ·)` be inverse-coercive on `Ω` with constants `λ, Λ`, and `‖b(t, ·)‖ ≤ β` and `|c(t, ·)| ≤ γ`
+almost everywhere on `Ω`. Let `φ i ∈ H¹₀(Ω)` be Dirichlet eigenfunctions of an operator `L₀` with
+symmetric coercive energy form, whose values form a Hilbert basis `e` of `L²(Ω)`, and let the finite
+index sets `K m` tend to `atTop`. Let `u` be a weak solution of `∂ₜu + L(t) u = f`, `u = 0` on
+`(t₀, t₁) × ∂Ω`, with continuous `L²(Ω)`-valued representative `w`. Then for every `m` there is
+a Galerkin approximation `u_m ∈ L²(t₀, t₁; V_m)`, `V_m = span {φ i | i ∈ K m}`, continuous on
+`[t₀, t₁]` and starting from `u_m(t₀) = ∑_{i ∈ K m} ⟪e i, w(t₀)⟫ e i`, that solves
+`∂ₜu_m + L(t) u_m = f` tested against `V_m`, and `u_m → u` in `L²(t₀, t₁; H¹₀(Ω))`, and `u_m → w`
+uniformly on `[t₀, t₁]` in `L²(Ω)`. -/
+theorem exists_galerkinSolution_and_tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_energyFormH1
+    [DecidableEq ι] (ht : t₀ < t₁)
+    (ha : AEStronglyMeasurable (Function.uncurry a)
+      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+    (hb : AEStronglyMeasurable (Function.uncurry b)
+      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+    (hc : AEStronglyMeasurable (Function.uncurry c)
+      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+    (hell : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
+    (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
+    (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖c t x‖ ≤ gamma)
+    (hcoeff₀ : MemLp (fun x ↦ energyIntegrand (a₀ x) (b₀ x) (c₀ x)) ⊤ (mu.restrict Omega))
+    (hcoercive₀ : IsCoercive (energyFormH1L0 hcoeff₀))
+    (hsymm₀ : ∀ u v : W1p0 mu Omega 2,
+      energyFormH1 a₀ b₀ c₀ (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
+        energyFormH1 a₀ b₀ c₀ (v : W1p mu Omega 2) (u : W1p mu Omega 2))
+    (hφ : ∀ i, W1p.value (φ i : W1p mu Omega 2) = e i)
+    (heig : ∀ i (v : W1p0 mu Omega 2),
+      energyFormH1 a₀ b₀ c₀ (φ i : W1p mu Omega 2) (v : W1p mu Omega 2) =
+        κ i * ⟪W1p.value (φ i : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ)
+    (hK : Tendsto K atTop atTop)
+    {f : ℝ → StrongDual ℝ (W1p0 mu Omega 2)} {u : ℝ → W1p0 mu Omega 2}
+    {u' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)} {w : ℝ → Lp ℝ 2 (mu.restrict Omega)}
+    (hd : HasWeakLineDerivOn volume ⟨Ioo t₀ t₁, isOpen_Ioo⟩
+      (fun t ↦ (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual
+        (W1p0.valueL (u t))) u' 1)
+    (hu : MemLp u 2 (volume.restrict (Ioo t₀ t₁)))
+    (hu' : MemLp u' 2 (volume.restrict (Ioo t₀ t₁)))
+    (heq : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
+      u' t v + energyFormH1 (a t) (b t) (c t) (u t : W1p mu Omega 2) (v : W1p mu Omega 2) =
+        f t v)
+    (hw : ContinuousOn w (Icc t₀ t₁))
+    (hae : (fun t ↦ W1p0.valueL (u t)) =ᵐ[volume.restrict (Ioo t₀ t₁)] w) :
+    ∃ (uW : ∀ m, ℝ → Submodule.span ℝ (φ '' K m))
+      (uW' : ∀ m, ℝ → StrongDual ℝ (Submodule.span ℝ (φ '' K m))),
+      (∀ m, ContinuousOn (uW m) (Icc t₀ t₁)) ∧
+      (∀ m, W1p0.valueL (uW m t₀ : W1p0 mu Omega 2) = ∑ i ∈ K m, ⟪e i, w t₀⟫_ℝ • e i) ∧
+      (∀ m, MemLp (uW m) 2 (volume.restrict (Ioo t₀ t₁))) ∧
+      (∀ m, MemLp (uW' m) 2 (volume.restrict (Ioo t₀ t₁))) ∧
+      (∀ m, HasWeakLineDerivOn volume ⟨Ioo t₀ t₁, isOpen_Ioo⟩
+        (fun t ↦ (W1p0.valueL ∘L (Submodule.span ℝ (φ '' K m)).subtypeL).gelfandDual
+          (W1p0.valueL (uW m t : W1p0 mu Omega 2))) (uW' m) 1) ∧
+      (∀ m, ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ k : Submodule.span ℝ (φ '' K m),
+        uW' m t k + energyFormH1 (a t) (b t) (c t) ((uW m t : W1p0 mu Omega 2) : W1p mu Omega 2)
+          ((k : W1p0 mu Omega 2) : W1p mu Omega 2) = f t k) ∧
+      Tendsto (fun m ↦ ∫ t in Ioo t₀ t₁, ‖u t - uW m t‖ ^ 2) atTop (𝓝 0) ∧
+      TendstoUniformlyOn (fun m t ↦ W1p0.valueL (uW m t : W1p0 mu Omega 2)) w atTop
+        (Icc t₀ t₁) := by
+  obtain ⟨a', b', c', ha', hb', hc', hell', hb'_bound, hc'_bound, hcongr⟩ :=
+    exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq ha hb hc hell hb_bound hc_bound
+  obtain ⟨uW, uW', hcont, h₀, huW, huW', hW, heqW, hlim⟩ :=
+    PDE.exists_galerkinSolution_and_tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_energyFormH1
+      ht ha' hb' hc' hell' hb'_bound hc'_bound hcoeff₀ hcoercive₀ hsymm₀ hφ heig hK hd hu hu'
+      (f := f) (by
+        filter_upwards [heq, hcongr] with t h ⟨h₁, h₂, h₃⟩ v
+        rw [← energyFormH1_congr_ae h₁ h₂ h₃, h v]) hw hae
+  refine ⟨uW, uW', hcont, h₀, huW, huW', hW, fun m ↦ ?_, hlim⟩
+  filter_upwards [heqW m, hcongr] with t h ⟨h₁, h₂, h₃⟩ k
+  rw [energyFormH1_congr_ae h₁ h₂ h₃, h k]
+
+end IsUniformlyEllipticAE
 
 end TauCeti.PDE
