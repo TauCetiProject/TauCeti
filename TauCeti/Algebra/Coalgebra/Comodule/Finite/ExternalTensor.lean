@@ -211,11 +211,15 @@ theorem corestrictExternalTensorIso_hom_naturality {M' : FGComoduleCat.{u, v₁,
         (f.corestrictExternalTensorIso g M' N').hom =
       (f.corestrictExternalTensorIso g M N).hom ≫
         externalTensorMap ((corestrict f).map a) ((corestrict g).map b) := by
-  -- On underlying linear maps both composites are `a ⊗ b` composed with an identity.
-  have hl := Comodule.Hom.externalTensorMap_toLinearMap a.hom b.hom
-  have hr := Comodule.Hom.externalTensorMap_toLinearMap ((corestrict f).map a).hom
-    ((corestrict g).map b).hom
-  exact hom_ext_toLinearMap <|
-    (congrArg (LinearMap.id ∘ₗ ·) hl).trans (congrArg (· ∘ₗ LinearMap.id) hr).symm
+  apply hom_ext_toLinearMap
+  refine (toLinearMap_comp _ _).trans (.trans ?_ (toLinearMap_comp _ _).symm)
+  rw [corestrictExternalTensorIso_hom_toLinearMap, corestrictExternalTensorIso_hom_toLinearMap,
+    corestrict_map_toLinearMap]
+  -- All carriers are `M ⊗[R] N` or `M' ⊗[R] N'` by definition, and corestriction preserves linear
+  -- maps, so both composites are `a ⊗ b` composed with an identity.
+  exact (congrArg (LinearMap.id ∘ₗ ·)
+    (Comodule.Hom.externalTensorMap_toLinearMap a.hom b.hom)).trans <|
+      (congrArg (· ∘ₗ LinearMap.id) (Comodule.Hom.externalTensorMap_toLinearMap
+        ((corestrict f).map a).hom ((corestrict g).map b).hom)).symm
 
 end CoalgHom

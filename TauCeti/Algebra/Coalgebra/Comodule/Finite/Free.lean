@@ -87,11 +87,14 @@ to the dual of `C`. -/
 abbrev freeOne : FGComoduleCat.{u, v, max u v} R C :=
   free R C R
 
-/-- The free comodule on a finite projective module is projective over `R`. -/
-theorem isProjective_free [Module.Projective R K] : isProjective R C (free R C K) :=
+/-- The free comodule on a finite projective module is a projective `R`-module. -/
+instance projective_free [Module.Projective R K] : Module.Projective R (free R C K) :=
   -- By `free_def`, the module `free R C K` is `WithConv (Module.Dual R C) ⊗[R] K` by definition.
-  (isProjective_iff _).mpr <|
-    inferInstanceAs (Module.Projective R (WithConv (Module.Dual R C) ⊗[R] K))
+  inferInstanceAs (Module.Projective R (WithConv (Module.Dual R C) ⊗[R] K))
+
+/-- The free comodule on a finite projective module lies in the class `isProjective`. -/
+theorem isProjective_free [Module.Projective R K] : isProjective R C (free R C K) :=
+  (isProjective_iff _).mpr inferInstance
 
 /-- Over a coalgebra which is a free `R`-module, the free comodule on a free module is a free
 `R`-module. -/

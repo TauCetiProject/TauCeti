@@ -146,11 +146,15 @@ noncomputable def corestrictCompBaseChangeIso (f : C →ₗc[R] D) :
     exact TensorProduct.map_refl_id_comp_of_eq (R₀ := A) (C₀ := A ⊗[R] D) (M := A ⊗[R] M)
       (congrArg (fun ρ : Comodule A (A ⊗[R] D) (A ⊗[R] M) ↦ ρ.coact)
         (Comodule.baseChange_corestrict (M := M) A f))) fun g ↦ hom_ext_toLinearMap <| by
-    -- On underlying linear maps both composites are the scalar extension of `g` composed with an
-    -- identity.
-    have hl := baseChange_map_toLinearMap R D A ((corestrict f).map g)
-    have hr := baseChange_map_toLinearMap R C A g
-    exact (congrArg (LinearMap.id ∘ₗ ·) hl).trans (congrArg (· ∘ₗ LinearMap.id) hr).symm
+    refine (toLinearMap_comp _ _).trans (.trans ?_ (toLinearMap_comp _ _).symm)
+    -- Both composites are the scalar extension of `g` composed with an identity. The lemma
+    -- `isoOfLinearEquiv_hom_toLinearMap` does not rewrite here, because the carriers of the four
+    -- objects are `A ⊗[R] M` only by definition. So the `exact` uses that by definition the linear
+    -- map of `isoOfLinearEquiv (LinearEquiv.refl _ _)` is the identity and that corestriction
+    -- preserves linear maps.
+    exact (congrArg (LinearMap.id ∘ₗ ·)
+      (baseChange_map_toLinearMap R D A ((corestrict f).map g))).trans
+        (congrArg (· ∘ₗ LinearMap.id) (baseChange_map_toLinearMap R C A g)).symm
 
 /-- The components of `corestrictCompBaseChangeIso` are the identity on the underlying modules. -/
 @[simp]

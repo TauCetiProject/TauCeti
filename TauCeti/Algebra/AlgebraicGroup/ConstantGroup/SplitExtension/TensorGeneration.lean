@@ -165,6 +165,27 @@ theorem exists_forall_isFreeOrbitBasis_exists_surjective (V : FGComoduleCat.{u, 
 
 end Cover
 
+section OrbitRepresentation
+
+variable {R : Type u} [CommSemiring R] {C : Type v} [CommSemiring C] [HopfAlgebra R C] {G : Type w}
+  [CommMonoid G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G}
+  {s : Γ →* WithConv (C →ₐ[R] R)} (h : IsSplitExtension f s (.ofMulAction R Γ G))
+
+include h in
+/-- For every finite family `wt` of weights there is a finitely generated representation on a
+projective module with a free orbit basis with weights `wt`, namely `orbitComodule`. -/
+private theorem exists_isProjective_isFreeOrbitBasis {n : ℕ} (wt : Fin n → G) :
+    ∃ E : FGComoduleCat.{u, v, u} R C, isProjective R C E ∧
+      ∃ b : Module.Basis (Fin n × Γ) R E, IsFreeOrbitBasis f s b wt := by
+  let b := orbitBasis R (Fin n) Γ
+  let := h.orbitComodule b wt
+  -- The carrier of `of M` is by definition `M`, so `b` is a basis of it.
+  let E : FGComoduleCat.{u, v, u} R C := of (Fin n × Fin (Nat.card Γ) → R)
+  let b' : Module.Basis (Fin n × Γ) R E := b
+  exact ⟨E, (isProjective_iff E).mpr (.of_basis b'), b', h.isFreeOrbitBasis_orbitComodule b wt⟩
+
+end OrbitRepresentation
+
 section Retract
 
 variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] {G : Type w}
@@ -232,16 +253,12 @@ theorem exists_tensorPowRetractHull_surjective (U : FGComoduleCat.{u, v, u} R C)
         {g | weightSpace R G ((corestrict f.toCoalgHom).obj X) g ≠ ⊥} ∧
       ∃ p : E ⟶ X, Function.Surjective p := by
   obtain ⟨n, wt, hwt, hcover⟩ := h.exists_forall_isFreeOrbitBasis_exists_surjective X
-  let b := orbitBasis R (Fin n) Γ
-  let := h.orbitComodule b wt
-  have hb : IsFreeOrbitBasis f s b wt := h.isFreeOrbitBasis_orbitComodule b wt
-  let E : FGComoduleCat.{u, v, u} R C := of (Fin n × Fin (Nat.card Γ) → R)
+  obtain ⟨E, hE, b, hb⟩ := h.exists_isProjective_isFreeOrbitBasis wt
   choose a ha using fun i ↦ exists_hasSplitOrbitWeight_tensorPow hS hg₀ (g := g₀⁻¹ * wt i)
     (hS' ▸ Submonoid.mem_top _)
   simp only [mul_inv_cancel_left] at ha
-  have hE : Module.Projective R E :=
-    inferInstanceAs (Module.Projective R (Fin n × Fin (Nat.card Γ) → R))
-  refine ⟨E, (isProjective_iff E).mpr hE,
+  have : Module.Projective R E := (isProjective_iff E).mp hE
+  refine ⟨E, hE,
     (tensorPowRetractHull_iff U E).mpr ⟨Fin n, inferInstance, a,
       h.nonempty_retract_biproduct hb _ ha⟩, ?_, hcover E b hb⟩
   -- The carrier of `(corestrict f.toCoalgHom).obj E` is by definition that of `E`, so that `b` is a
@@ -303,13 +320,8 @@ theorem exists_isProjective_forall_hasSplitOrbitWeight [IsMulFG G] :
   let wt : Fin (n + 1) → G := Fin.cons 1 wt₀
   have hwt' : Submonoid.closure (Set.range wt) = ⊤ :=
     top_unique (hwt ▸ Submonoid.closure_mono (Set.range_subset_iff.mpr fun i ↦ ⟨i.succ, rfl⟩))
-  let b := orbitBasis R (Fin (n + 1)) Γ
-  let := h.orbitComodule b wt
-  have hb : IsFreeOrbitBasis f s b wt := h.isFreeOrbitBasis_orbitComodule b wt
-  let U : FGComoduleCat.{u, v, u} R C := of (Fin (n + 1) × Fin (Nat.card Γ) → R)
-  have hU : Module.Projective R U :=
-    inferInstanceAs (Module.Projective R (Fin (n + 1) × Fin (Nat.card Γ) → R))
-  exact ⟨U, (isProjective_iff U).mpr hU, n, wt, hwt', hb.hasSplitOrbitWeight⟩
+  obtain ⟨U, hU, b, hb⟩ := h.exists_isProjective_isFreeOrbitBasis wt
+  exact ⟨U, hU, n, wt, hwt', hb.hasSplitOrbitWeight⟩
 
 end Generator
 

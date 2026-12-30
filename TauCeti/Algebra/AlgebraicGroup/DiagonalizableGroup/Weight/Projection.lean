@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.WeightSupport
 
 /-!
 # The projection onto finitely many weights
@@ -23,9 +24,13 @@ the sum of the weight submodules for the weights in `T`.
 ## Main results
 
 * `CoalgHom.isIdempotentElem_weightSum`: it is idempotent for convolution.
+* `CoalgHom.convolutionAction_weightSum`: it acts as the sum of the projections
+  `TauCeti.Comodule.weightProj` for the weights in `T`.
 * `CoalgHom.convolutionAction_weightSum_of_mem_weightSpace`: its action on a weight vector.
 * `CoalgHom.range_convolutionAction_weightSum`: its image on a comodule is the sum of the weight
   submodules for the weights in `T`.
+* `CoalgHom.hasWeightsIn_corestrict_iff`: the weights of a comodule lie in `T` exactly when
+  `π.weightSum T` acts on it as the identity.
 * `CoalgHom.exists_finset_le_range_convolutionAction_weightSum`: a finitely generated submodule of a
   comodule lies in this image for some finite `T`, which can be chosen stable under a finite group
   acting on the weights.
@@ -75,6 +80,15 @@ theorem isIdempotentElem_weightSum : IsIdempotentElem (π.weightSum T) := by
 
 variable {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V]
 
+variable (V) in
+/-- The functional `π.weightSum T` acts as the sum of the projections onto the weight submodules for
+the weights in `T`. -/
+theorem convolutionAction_weightSum :
+    letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+    convolutionAction (M := V) (π.weightSum T) = ∑ x ∈ T, weightProj R X V x := by
+  rw [weightSum_eq_sum, map_sum]
+  exact Finset.sum_congr rfl fun x _ ↦ convolutionAction_convPrecomp_monoidCoeff V π x
+
 /-- The functional `π.weightSum T` acts on vectors of weight `x` as the identity if `x ∈ T`, and as
 zero otherwise. -/
 theorem convolutionAction_weightSum_of_mem_weightSpace [DecidableEq X] {x : X} {v : V}
@@ -95,6 +109,22 @@ theorem range_convolutionAction_weightSum :
     exact Submodule.sum_mem _ fun x hx ↦ Submodule.mem_iSup_of_mem x <|
       Submodule.mem_iSup_of_mem hx (convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace π x v)
   · rw [π.convolutionAction_weightSum_of_mem_weightSpace T hv, ite_eq_left hx]
+
+variable (V) in
+/-- The weights of a comodule `V` along `π` lie in the finite set `T` if and only if `π.weightSum T`
+acts on `V` as the identity. -/
+theorem hasWeightsIn_corestrict_iff :
+    letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+    HasWeightsIn R X V T ↔ ∀ v : V, convolutionAction (π.weightSum T) v = v := by
+  classical
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  refine ⟨fun h v ↦ ?_, fun h ↦ hasWeightsIn_iff.mpr fun g hg ↦
+    (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_⟩
+  · rw [convolutionAction_weightSum, LinearMap.sum_apply]
+    exact h.sum_weightProj v
+  · rw [← weightSpace_eq_comoduleWeightSpace] at hv
+    exact (h v).symm.trans <|
+      (π.convolutionAction_weightSum_of_mem_weightSpace T hv).trans (ite_eq_right hg)
 
 /-- Let a finite monoid `Γ` act on the set of weights. Every finitely generated submodule of a
 comodule lies in the image of `π.weightSum T` for some finite set `T` which is stable under `Γ`. -/
