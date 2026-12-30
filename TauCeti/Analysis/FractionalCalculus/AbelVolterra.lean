@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.MellinTransform.FractionalIntegral
 public import TauCeti.Analysis.SpecialFunctions.MittagLeffler.Basic
 import TauCeti.Analysis.Convolution.PosConvolution
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.Analysis.SpecialFunctions.MittagLeffler.FractionalIntegral
 
 /-!
@@ -24,12 +25,10 @@ This follows from the recurrence `E_{α,α}(z) = 1 / Γ(α) + z E_{α,2α}(z)` a
 of `s^(α - 1) E_{α,α}(c s^α)`. The first form shows that the formula solves the equation, and the
 second that every integrable solution is given by the formula. A solution is always integrable: if
 the integral defining `I^α v(t)` converges, then `v` is integrable on `(0, x]` for `x < t`, and if
-it diverges, then `v(t) = f(t)`, because a divergent Bochner integral has the value `0`.
+it diverges at a point where the equation holds, then `v(t) = f(t)` because the integral is `0`.
 
 ## Main results
 
-* `TauCeti.integrableOn_rpow_mul_mittagLeffler`: the kernel `s^(α - 1) E_{α,β}(c s^α)` is
-  integrable on `(0, T]`.
 * `TauCeti.abelVolterra_iff`: the solution formula is integrable on `(0, T]`, and a function
   solves the equation almost everywhere on `(0, T]` exactly when it agrees with the formula almost
   everywhere there.
@@ -46,18 +45,6 @@ open MeasureTheory Set
 open ContinuousLinearMap (lsmul)
 
 namespace TauCeti
-
-/-- For `α > 0` the kernel `s^(α - 1) E_{α,β}(c s^α)` is integrable on `(0, T]`. -/
-theorem integrableOn_rpow_mul_mittagLeffler {α : ℝ} (hα : 0 < α) (β c : ℂ) (T : ℝ) :
-    IntegrableOn (fun s : ℝ ↦ ((s ^ (α - 1) : ℝ) : ℂ) * mittagLeffler α β (c * ((s ^ α : ℝ) : ℂ)))
-      (Ioc 0 T) := by
-  have hE : Continuous fun s : ℝ ↦ mittagLeffler α β (c * ((s ^ α : ℝ) : ℂ)) :=
-    (differentiable_mittagLeffler hα β).continuous.comp
-      (continuous_const.mul (Complex.continuous_ofReal.comp (Real.continuous_rpow_const hα.le)))
-  have hpow : IntegrableOn (fun s : ℝ ↦ s ^ (α - 1)) (Ioc 0 T) :=
-    (intervalIntegral.intervalIntegrable_rpow' (by linarith)).1
-  exact hpow.ofReal.mul_continuousOn_of_subset hE.continuousOn measurableSet_Ioc isCompact_Icc
-    Ioc_subset_Icc_self
 
 /-- The kernel `k(s) = c s^(α - 1) / Γ(α)` of `c I^α`. -/
 private noncomputable def kernel (α : ℝ) (c : ℂ) (s : ℝ) : ℂ :=
@@ -83,8 +70,11 @@ private theorem integrableOn_kernel_and_resolvent {α : ℝ} (hα : 0 ≤ α) (c
     exact ⟨integrableOn_zero, integrableOn_zero⟩
   · have hpow := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := T)
       (by linarith : -1 < α - 1)).1
-    exact ⟨(hpow.const_mul _).ofReal.const_mul c,
-      (integrableOn_rpow_mul_mittagLeffler hα α c T).const_mul c⟩
+    have hγ : -1 < ((α - 1 : ℝ) : ℂ).re := by simp only [Complex.ofReal_re]; linarith
+    refine ⟨(hpow.const_mul _).ofReal.const_mul c,
+      IntegrableOn.congr_fun ((integrableOn_cpow_mul_mittagLeffler hα hγ α c T).const_mul c)
+        (fun s hs ↦ ?_) measurableSet_Ioc⟩
+    simp only [resolvent, Complex.ofReal_cpow hs.1.le]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
@@ -123,24 +113,16 @@ private theorem resolvent_eq {α : ℝ} (hα : 0 ≤ α) (c : ℂ) {t : ℝ} (ht
     rw [← smul_eq_mul, smul_fractionalIntegral_eq α c _ ht, posConvolution_of_pos _ _ _ _ ht,
       posConvolution_of_pos _ _ _ _ ht]
     simp [mul_comm]
-  rw [hconv, hI, resolvent, kernel, mittagLeffler_eq_inv_Gamma_add_mul hα α, Complex.ofReal_mul,
-    Complex.ofReal_inv, ← Complex.Gamma_ofReal, hpow ht.le, add_sub_assoc,
-    Complex.cpow_add _ _ (Complex.ofReal_ne_zero.2 ht.ne'), Complex.ofReal_cpow ht.le]
+  have hfactor : (t : ℂ) ^ ((α : ℂ) + α - 1) =
+      ((t ^ α : ℝ) : ℂ) * (t : ℂ) ^ ((α : ℂ) - 1) := by
+    rw [add_sub_assoc, Complex.cpow_add _ _ (Complex.ofReal_ne_zero.2 ht.ne'),
+      Complex.ofReal_cpow ht.le]
+  rw [hconv, hI, hfactor, resolvent, kernel, mittagLeffler_eq_inv_Gamma_add_mul hα α]
+  simp only [Complex.ofReal_mul, Complex.ofReal_inv, ← Complex.Gamma_ofReal, hpow ht.le]
   ring
 
-/-- Associativity `(f * k) * r = f * (k * r)` for a function and two complex kernels that are
-integrable on `(0, T]`. -/
-private theorem posConvolution_kernels_ae {T : ℝ} {f : ℝ → E} {k r : ℝ → ℂ}
-    (hf : IntegrableOn f (Ioc 0 T)) (hk : IntegrableOn k (Ioc 0 T))
-    (hr : IntegrableOn r (Ioc 0 T)) :
-    ∀ᵐ t ∂volume.restrict (Ioc 0 T),
-      posConvolution (posConvolution f k (lsmul ℝ ℂ).flip volume) r (lsmul ℝ ℂ).flip volume t =
-        posConvolution f (posConvolution k r (.mul ℝ ℂ) volume) (lsmul ℝ ℂ).flip volume t := by
-  by_cases hE : CompleteSpace E
-  · exact posConvolution_assoc_ae _ _ _ _ (fun a b c ↦ by simp [mul_smul, smul_comm b c]) hf hk hr
-  · simp [posConvolution_of_not_completeSpace hE]
-
-/-- For `f` integrable on `(0, T]`, `f * r = f * k + (f * r) * k = f * k + (f * k) * r`. -/
+/-- Almost everywhere on `(0, T]` for integrable `f`,
+`f * r = f * k + (f * r) * k = f * k + (f * k) * r`. -/
 private theorem posConvolution_resolvent_ae {α T : ℝ} (hα : 0 ≤ α) (c : ℂ) {f : ℝ → E}
     (hf : IntegrableOn f (Ioc 0 T)) :
     ∀ᵐ t ∂volume.restrict (Ioc 0 T),
@@ -160,24 +142,10 @@ private theorem posConvolution_resolvent_ae {α T : ℝ} (hα : 0 ≤ α) (c : �
       posConvolution (resolvent α c) (kernel α c) (.mul ℝ ℂ) volume := by
     rw [← posConvolution_flip, ContinuousLinearMap.flip_mul]
   filter_upwards [posConvolution_add_right_ae (lsmul ℝ ℂ).flip hf hk
-      (hr.posConvolution hk (.mul ℝ ℂ)), posConvolution_kernels_ae hf hr hk,
-    posConvolution_kernels_ae hf hk hr, ae_restrict_mem measurableSet_Ioc] with t h₁ h₂ h₃ ht
+      (hr.posConvolution hk (.mul ℝ ℂ)), posConvolution_smul_assoc_ae hf hr hk,
+    posConvolution_smul_assoc_ae hf hk hr, ae_restrict_mem measurableSet_Ioc] with t h₁ h₂ h₃ ht
   rw [h₂, h₃, hcomm, ← h₁, posConvolution_congr_ae _ .rfl hrk ht.2]
   exact ⟨rfl, rfl⟩
-
-/-- If the integral defining `I^α v(t)` converges, then `v` is integrable on `(0, x]` for every
-`x < t`, where the kernel is bounded below. -/
-private theorem integrableOn_of_intervalIntegrable {α t x : ℝ} {v : ℝ → E}
-    (h : IntervalIntegrable (fun s ↦ (t - s) ^ (α - 1) • v s) volume 0 t) (hx : x < t) :
-    IntegrableOn v (Ioc 0 x) := by
-  have hcont : ContinuousOn (fun s : ℝ ↦ (t - s) ^ (1 - α)) (Icc 0 x) :=
-    (continuousOn_const.sub continuousOn_id).rpow_const fun s hs ↦
-      .inl (sub_pos.2 (hs.2.trans_lt hx)).ne'
-  refine ((h.1.mono_set (Ioc_subset_Ioc_right hx.le)).continuousOn_smul_of_subset hcont
-    isCompact_Icc measurableSet_Ioc Ioc_subset_Icc_self).congr_fun (fun s hs ↦ ?_) measurableSet_Ioc
-  have hts : 0 < t - s := sub_pos.2 (hs.2.trans_lt hx)
-  simp only [smul_smul]
-  rw [← Real.rpow_add hts, sub_add_sub_cancel, sub_self, Real.rpow_zero, one_smul]
 
 /-- There is at most one point `t` at which the integral defining `I^α v(t)` converges and to the
 right of which there is no rational `q` with `v` integrable on `(0, q]`. -/
@@ -188,10 +156,11 @@ private theorem subsingleton_intervalIntegrable (α : ℝ) (v : ℝ → E) :
       (h₂ : IntervalIntegrable (fun s ↦ (t₂ - s) ^ (α - 1) • v s) volume 0 t₂) : t₂ ≤ t₁ := by
     by_contra! hlt
     obtain ⟨q, hq₁, hq₂⟩ := exists_rat_btwn hlt
-    exact h₁ ⟨q, hq₁, integrableOn_of_intervalIntegrable h₂ hq₂⟩
+    exact h₁ ⟨q, hq₁, integrableOn_of_intervalIntegrable_rpow_sub_smul h₂ hq₂⟩
   exact fun t₁ h₁ t₂ h₂ ↦ (hle h₂.1 h₁.2).antisymm (hle h₁.1 h₂.2)
 
-/-- Every solution of `v = f + c I^α v` on `(0, T]` is integrable and equal to `f + f * r`. -/
+/-- Every almost-everywhere solution on `(0, T]` is integrable and agrees almost everywhere
+there with `f + f * r`. -/
 private theorem integrableOn_and_ae_eq {α T : ℝ} (hα : 0 ≤ α) (c : ℂ) {f v : ℝ → E}
     (hf : IntegrableOn f (Ioc 0 T))
     (h : v =ᵐ[volume.restrict (Ioc 0 T)] fun t ↦ f t + c • fractionalIntegral α v t) :

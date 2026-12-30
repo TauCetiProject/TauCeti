@@ -105,4 +105,16 @@ theorem mittagLeffler_eq_one_add_mul_fractionalIntegral {α : ℝ} (hα : 0 < α
     ← ofReal_cpow hx.le] at h
   rw [mittagLeffler_eq_inv_Gamma_add_mul hα 1, Gamma_one, inv_one, h, mul_assoc]
 
+/-- For `α > 0` and `Re γ > -1`, the weighted Mittag–Leffler kernel is integrable on `(0, T]`. -/
+theorem integrableOn_cpow_mul_mittagLeffler {α : ℝ} (hα : 0 < α) {γ : ℂ} (hγ : -1 < γ.re)
+    (β c : ℂ) (T : ℝ) :
+    IntegrableOn (fun s : ℝ ↦ (s : ℂ) ^ γ * mittagLeffler α β (c * ((s ^ α : ℝ) : ℂ)))
+      (Ioc 0 T) := by
+  have hE : Continuous fun s : ℝ ↦ mittagLeffler α β (c * ((s ^ α : ℝ) : ℂ)) :=
+    (differentiable_mittagLeffler hα β).continuous.comp
+      (continuous_const.mul (Complex.continuous_ofReal.comp (Real.continuous_rpow_const hα.le)))
+  have hpow := (intervalIntegral.intervalIntegrable_cpow' (a := 0) (b := T) hγ).1
+  exact hpow.mul_continuousOn_of_subset hE.continuousOn measurableSet_Ioc isCompact_Icc
+    Ioc_subset_Icc_self
+
 end TauCeti

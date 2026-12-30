@@ -364,6 +364,20 @@ section Kernel
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- Integrability with an endpoint power weight implies unweighted integrability on every
+shorter interval, since the reciprocal weight is bounded there. -/
+theorem integrableOn_of_intervalIntegrable_rpow_sub_smul {μ : Measure ℝ} {a α t x : ℝ} {v : ℝ → E}
+    (h : IntervalIntegrable (fun s ↦ (t - s) ^ α • v s) μ a t) (hx : x < t) :
+    IntegrableOn v (Ioc a x) μ := by
+  have hcont : ContinuousOn (fun s : ℝ ↦ (t - s) ^ (-α)) (Icc a x) :=
+    (continuousOn_const.sub continuousOn_id).rpow_const fun s hs ↦
+      .inl (sub_pos.2 (hs.2.trans_lt hx)).ne'
+  refine ((h.1.mono_set (Ioc_subset_Ioc_right hx.le)).continuousOn_smul_of_subset hcont
+    isCompact_Icc measurableSet_Ioc Ioc_subset_Icc_self).congr_fun (fun s hs ↦ ?_) measurableSet_Ioc
+  have hts : 0 < t - s := sub_pos.2 (hs.2.trans_lt hx)
+  simp only [smul_smul]
+  rw [← Real.rpow_add hts, neg_add_cancel, Real.rpow_zero, one_smul]
+
 /-- A kernel `(x - t)^(μ - 1)` against a function integrable near `0` and continuous up to `x`. -/
 theorem intervalIntegrable_rpow_sub_smul {h : ℝ → E} {μ x c : ℝ} (hμ : 0 < μ)
     (hc : 0 < c) (hcx : c < x) (h₀ : IntegrableOn h (Ioc 0 c)) (h₁ : ContinuousOn h (Icc c x)) :

@@ -37,6 +37,16 @@ open Function Set
 
 namespace MeasureTheory
 
+/-- A function that is integrable on `(0, T]` agrees almost everywhere there with an integrable
+function supported in `(0, ∞)`. -/
+theorem IntegrableOn.exists_integrable_support_subset_Ioi
+    {E : Type*} [NormedAddCommGroup E] {μ : Measure ℝ} {f : ℝ → E} {T : ℝ}
+    (hf : IntegrableOn f (Ioc 0 T) μ) :
+    ∃ u, support u ⊆ Ioi 0 ∧ Integrable u μ ∧ f =ᵐ[μ.restrict (Ioc 0 T)] u :=
+  ⟨(Ioc 0 T).indicator f, support_indicator_subset.trans Ioc_subset_Ioi_self,
+    (integrable_indicator_iff measurableSet_Ioc).2 hf,
+    (indicator_ae_eq_restrict measurableSet_Ioc.nullMeasurableSet).symm⟩
+
 /-- Integrability of the square implies integrability of the identity outside `[-a, a]`
 for `a > 0`, where `|x| ≤ a⁻¹ x²`. -/
 theorem IntegrableOn.id_compl_Icc_of_sq {μ : Measure ℝ} {a : ℝ} (ha : 0 < a)
