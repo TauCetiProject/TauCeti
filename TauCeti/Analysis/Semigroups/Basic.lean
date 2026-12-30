@@ -117,6 +117,12 @@ theorem map_add_apply (S : StronglyContinuousSemigroup X) (s t : ℝ≥0) (x : X
   rw [S.map_add]
   rfl
 
+/-- For `s ≤ t`, running a semigroup for the time `s` and then for the time `t - s` is running it
+for the time `t`. -/
+theorem map_tsub_apply_apply (S : StronglyContinuousSemigroup X) {s t : ℝ≥0} (hst : s ≤ t)
+    (x : X) : S (t - s) (S s x) = S t x := by
+  rw [← S.map_add_apply, tsub_add_cancel_of_le hst]
+
 /-- **The increment of a semigroup over `[a, b]` factors through its value at `a`.** -/
 theorem sub_eq_comp_sub_one_of_le (S : StronglyContinuousSemigroup X) {a b : ℝ≥0} (hab : a ≤ b) :
     S b - S a = (S a).comp (S (b - a) - 1) := by

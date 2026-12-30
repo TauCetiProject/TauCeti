@@ -140,28 +140,10 @@ lemma cochainFiltrationSpectralSequenceConstantIso_hom_naturality (hX : Monotone
         (cochainFiltrationSpectralSequenceConstantIso M hX).hom =
       (cochainFiltrationSpectralSequenceConstantIso M hX').hom ≫
         filteredSpaceCohomologySpectralSequenceMap (ModuleCat.of R R) R M g hg hX hX' := by
-  -- Both composites are induced by composites of maps of cochains, which respect the filtrations
-  -- because each factor does.
-  have h₁ : ∀ p, (singularCochainFiltration (ModuleCat.of R R) R M X (p - 1)).Factors
-      ((cochainFiltration ((constantFunctor Y').obj M) X' (p - 1)).arrow ≫
-        extendMap (cochainComplexPullbackMap g (pullbackConstantIso g.hom M).hom)
-            ComplexShape.embeddingUpNat ≫
-          extendMap (cochainComplexConstantIso Y M).hom ComplexShape.embeddingUpNat) := fun p ↦
-    Subobject.factors_comp_of_factors (factors_cochainFiltration (p - 1) g (hg _) _)
-      (factors_singularCochainFiltration_cochainComplexConstantIso_hom M X (p - 1))
-  have h₂ : ∀ p, (singularCochainFiltration (ModuleCat.of R R) R M X (p - 1)).Factors
-      ((cochainFiltration ((constantFunctor Y').obj M) X' (p - 1)).arrow ≫
-        extendMap (cochainComplexConstantIso Y' M).hom ComplexShape.embeddingUpNat ≫
-          extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat) := fun p ↦
-    Subobject.factors_comp_of_factors
-      (factors_singularCochainFiltration_cochainComplexConstantIso_hom M X' (p - 1))
-      (factors_singularCochainFiltration (ModuleCat.of R R) R M g hg (p - 1))
   rw [cochainFiltrationSpectralSequenceMap_def, filteredSpaceCohomologySpectralSequenceMap_def,
     cochainFiltrationSpectralSequenceConstantIso_hom,
-    cochainFiltrationSpectralSequenceConstantIso_hom,
-    ← CochainComplex.decreasingFiltrationSpectralSequenceMap_comp _ _ _ _ h₁,
-    ← CochainComplex.decreasingFiltrationSpectralSequenceMap_comp _ _ _ _ h₂]
-  refine CochainComplex.decreasingFiltrationSpectralSequenceMap_congr ?_ _
+    cochainFiltrationSpectralSequenceConstantIso_hom]
+  refine CochainComplex.decreasingFiltrationSpectralSequenceMap_square _ _ _ _ ?_
   rw [← extendMap_comp, ← extendMap_comp, cochainComplexPullbackMap_def, Category.assoc,
     cochainComplexConstantIso_hom_space_naturality]
 

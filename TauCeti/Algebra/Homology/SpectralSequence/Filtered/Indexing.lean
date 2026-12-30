@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 public import TauCeti.Algebra.Homology.SpectralSequence.Reindex
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Exhaustive
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.FirstPage
+import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
 # Classical indexing of the spectral sequence of a filtered complex
@@ -368,6 +369,21 @@ lemma decreasingFiltrationSpectralSequenceMap_comp (f : K ⟶ L) (g : L ⟶ N)
     filtrationFunctorMap_comp f g (fun t ↦ hf (-t)) (fun t ↦ hg (-t)), spectralObjectMap_comp,
     Abelian.SpectralObject.spectralSequenceMap_comp]
   exact (SpectralSequence.reindexFunctor _ _ _ _ _ _ _).map_comp _ _
+
+/-- A commuting square of filtered cochain maps induces a commuting square of spectral sequences. -/
+lemma decreasingFiltrationSpectralSequenceMap_square
+    {P : CochainComplex C ℤ} {I : ℤ → Subobject P} {hI : Antitone I}
+    {f : K ⟶ L} {g : L ⟶ N} {i : K ⟶ P} {j : P ⟶ N}
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f)) (hg : ∀ p, (H p).Factors ((G p).arrow ≫ g))
+    (hi : ∀ p, (I p).Factors ((F p).arrow ≫ i)) (hj : ∀ p, (H p).Factors ((I p).arrow ≫ j))
+    (e : f ≫ g = i ≫ j) :
+    decreasingFiltrationSpectralSequenceMap hF hG f hf ≫
+        decreasingFiltrationSpectralSequenceMap hG hH g hg =
+      decreasingFiltrationSpectralSequenceMap hF hI i hi ≫
+        decreasingFiltrationSpectralSequenceMap hI hH j hj := by
+  rw [← decreasingFiltrationSpectralSequenceMap_comp f g hf hg
+      (fun p ↦ Subobject.factors_comp_of_factors (hf p) (hg p)),
+    decreasingFiltrationSpectralSequenceMap_congr e, decreasingFiltrationSpectralSequenceMap_comp]
 
 /-- Under the identifications `CochainComplex.decreasingFiltrationSpectralSequencePageXIso` of the
 pages with the pages of `CochainComplex.spectralSequence`, the morphism of spectral sequences of

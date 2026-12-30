@@ -41,6 +41,9 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   pairings for `A` on its blocks.
 * `Matrix.one_kronecker_mulVec_apply`: entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`.
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
+* `Matrix.forall_mulVec_mul_eq_iff_eq`: matrices which agree on all product vectors are equal.
+* `Matrix.mul_kronecker_one_add_one_kronecker_mulVec_mul`: `N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)` acts on a
+  product vector by the two terms of the Leibniz rule.
 * `Matrix.forall_mulVec_mul_eq_iff_mul_eq_mul_kronecker`: the bilinear product with matrix `N`
   satisfies the Leibniz rule for `A`, `A₀` and `A₁` if and only if
   `A * N = N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)`.
@@ -164,6 +167,26 @@ theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] 
   simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
 
+/-- **Matrices are determined by their action on product vectors**: `X` and `Y` are equal if and
+only if `X *ᵥ (a ⊗ b) = Y *ᵥ (a ⊗ b)` for all `a` and `b`. -/
+theorem forall_mulVec_mul_eq_iff_eq {R l m n : Type*} [NonAssocSemiring R] [Fintype m] [Fintype n]
+    {X Y : Matrix l (m × n) R} :
+    (∀ (a : m → R) (b : n → R), X *ᵥ (fun p ↦ a p.1 * b p.2) = Y *ᵥ (fun p ↦ a p.1 * b p.2)) ↔
+      X = Y := by
+  classical
+  refine ⟨fun h ↦ Matrix.ext_col fun p ↦ ?_, fun h a b ↦ by rw [h]⟩
+  simpa only [Pi.single_mul_single_prod, mul_one, mulVec_single_one] using
+    h (Pi.single p.1 1) (Pi.single p.2 1)
+
+/-- The product `N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)` with a Kronecker sum acts on a product vector `a ⊗ b` by
+`N *ᵥ ((A₀ *ᵥ a) ⊗ b) + N *ᵥ (a ⊗ (A₁ *ᵥ b))`. -/
+theorem mul_kronecker_one_add_one_kronecker_mulVec_mul {R l m n : Type*} [CommSemiring R]
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (N : Matrix l (m × n) R)
+    (A₀ : Matrix m m R) (A₁ : Matrix n n R) (a : m → R) (b : n → R) :
+    (N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)) *ᵥ (fun p ↦ a p.1 * b p.2) =
+      N *ᵥ (fun p ↦ (A₀ *ᵥ a) p.1 * b p.2) + N *ᵥ (fun p ↦ a p.1 * (A₁ *ᵥ b) p.2) := by
+  simp only [← mulVec_mulVec, add_mulVec, mulVec_add, kronecker_mulVec_mul, one_mulVec]
+
 /-- **The Leibniz rule for a bilinear product, in terms of its matrix.** The product
 `(a, b) ↦ N *ᵥ (a ⊗ b)` with matrix `N` satisfies the Leibniz rule
 `A (a · b) = (A₀ a) · b + a · (A₁ b)` if and only if `N` intertwines `A` with the Kronecker sum of
@@ -174,15 +197,8 @@ theorem forall_mulVec_mul_eq_iff_mul_eq_mul_kronecker {R l m n : Type*} [CommSem
     (∀ (a : m → R) (b : n → R), A *ᵥ N *ᵥ (fun p ↦ a p.1 * b p.2) =
       N *ᵥ (fun p ↦ (A₀ *ᵥ a) p.1 * b p.2) + N *ᵥ (fun p ↦ a p.1 * (A₁ *ᵥ b) p.2)) ↔
       A * N = N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁) := by
-  -- The right side of the Leibniz rule is a matrix applied to `a ⊗ b`.
-  have hr (a : m → R) (b : n → R) : N *ᵥ (fun p ↦ (A₀ *ᵥ a) p.1 * b p.2) +
-      N *ᵥ (fun p ↦ a p.1 * (A₁ *ᵥ b) p.2) =
-        (N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)) *ᵥ fun p ↦ a p.1 * b p.2 := by
-    simp only [← mulVec_mulVec, add_mulVec, mulVec_add, kronecker_mulVec_mul, one_mulVec]
-  simp only [hr, mulVec_mulVec]
-  refine ⟨fun h ↦ Matrix.ext_col fun p ↦ ?_, fun h a b ↦ by rw [h]⟩
-  simpa only [Pi.single_mul_single_prod, mul_one, mulVec_single_one] using
-    h (Pi.single p.1 1) (Pi.single p.2 1)
+  simp only [← mul_kronecker_one_add_one_kronecker_mulVec_mul, mulVec_mulVec,
+    forall_mulVec_mul_eq_iff_eq]
 
 /-- The entries of the product `N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)` with a Kronecker sum. -/
 theorem mul_kronecker_one_add_one_kronecker_apply {R l m n : Type*} [NonAssocSemiring R]

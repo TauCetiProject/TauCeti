@@ -178,8 +178,9 @@ lemma cochainFiltrationSpectralSequenceMap_def :
 
 /-- The identity of a filtered space induces the identity of its spectral sequence. -/
 @[simp]
-lemma cochainFiltrationSpectralSequenceMap_id (h : ∀ q, Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X q)) :
-    cochainFiltrationSpectralSequenceMap (𝟙 Y) h ((pullbackIdIso Y).hom.app K) hX hX = 𝟙 _ := by
+lemma cochainFiltrationSpectralSequenceMap_id :
+    cochainFiltrationSpectralSequenceMap (𝟙 Y) (fun _ ↦ by simp [Set.mapsTo_id])
+      ((pullbackIdIso Y).hom.app K) hX hX = 𝟙 _ := by
   rw [cochainFiltrationSpectralSequenceMap,
     CochainComplex.decreasingFiltrationSpectralSequenceMap_congr
       (by rw [cochainComplexPullbackMap_id, extendMap_id]),
@@ -188,11 +189,10 @@ lemma cochainFiltrationSpectralSequenceMap_id (h : ∀ q, Set.MapsTo (𝟙 Y : Y
 /-- A composite of maps of filtered spaces induces the composite of the morphisms of spectral
 sequences, in the opposite order. -/
 @[reassoc]
-lemma cochainFiltrationSpectralSequenceMap_comp
-    (hgg' : ∀ q, Set.MapsTo (g ≫ g') (X q) (X'' q)) :
+lemma cochainFiltrationSpectralSequenceMap_comp :
     cochainFiltrationSpectralSequenceMap g' hg' η' hX' hX'' ≫
         cochainFiltrationSpectralSequenceMap g hg η hX hX' =
-      cochainFiltrationSpectralSequenceMap (g ≫ g') hgg'
+      cochainFiltrationSpectralSequenceMap (g ≫ g') (fun q ↦ (hg' q).comp (hg q))
         ((pullbackCompIso g.hom g'.hom).hom.app P ≫ (pullback g.hom).map η' ≫ η) hX hX'' := by
   -- The map over the composite is the composite of the maps of cochains.
   have e := (extendMap_comp (cochainComplexPullbackMap g' η') (cochainComplexPullbackMap g η)
@@ -210,13 +210,12 @@ lemma cochainFiltrationSpectralSequenceMap_naturality
     {J : LocalCoefficientSystem.{u, v, max v w} R Y}
     {N : LocalCoefficientSystem.{u, v, max v w} R Y'} {θ : N ⟶ L} {θ' : J ⟶ K}
     {η : (pullback g.hom).obj L ⟶ K} {ζ : (pullback g.hom).obj N ⟶ J}
-    (h : (pullback g.hom).map θ ≫ η = ζ ≫ θ')
-    (h' : ∀ q, Set.MapsTo (𝟙 Y' : Y' ⟶ Y') (X' q) (X' q))
-    (h'' : ∀ q, Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X q)) :
-    cochainFiltrationSpectralSequenceMap (𝟙 Y') h' ((pullbackIdIso Y').hom.app N ≫ θ) hX' hX' ≫
+    (h : (pullback g.hom).map θ ≫ η = ζ ≫ θ') :
+    cochainFiltrationSpectralSequenceMap (𝟙 Y') (fun _ ↦ by simp [Set.mapsTo_id])
+      ((pullbackIdIso Y').hom.app N ≫ θ) hX' hX' ≫
         cochainFiltrationSpectralSequenceMap g hg η hX hX' =
       cochainFiltrationSpectralSequenceMap g hg ζ hX hX' ≫
-        cochainFiltrationSpectralSequenceMap (𝟙 Y) h''
+        cochainFiltrationSpectralSequenceMap (𝟙 Y) (fun _ ↦ by simp [Set.mapsTo_id])
           ((pullbackIdIso Y).hom.app J ≫ θ') hX hX := by
   have e : extendMap (cochainComplexPullbackMap (𝟙 Y') ((pullbackIdIso Y').hom.app N ≫ θ))
         ComplexShape.embeddingUpNat ≫ extendMap (cochainComplexPullbackMap g η) _ =
@@ -225,12 +224,7 @@ lemma cochainFiltrationSpectralSequenceMap_naturality
     rw [cochainComplexPullbackMap_id_left, cochainComplexPullbackMap_id_left,
       ← extendMap_comp, ← extendMap_comp, cochainComplexPullbackMap_naturality g h]
   unfold cochainFiltrationSpectralSequenceMap
-  rw [← CochainComplex.decreasingFiltrationSpectralSequenceMap_comp _ _ _ _
-      (fun p ↦ Subobject.factors_comp_of_factors
-        (factors_cochainFiltration (p - 1) _ (h' _) ((pullbackIdIso Y').hom.app N ≫ θ))
-        (factors_cochainFiltration _ g (hg _) η)),
-    CochainComplex.decreasingFiltrationSpectralSequenceMap_congr e,
-    CochainComplex.decreasingFiltrationSpectralSequenceMap_comp]
+  exact CochainComplex.decreasingFiltrationSpectralSequenceMap_square _ _ _ _ e
 
 /-- The morphism on the graded piece `F^p / F^{p+1}` is
 `TauCeti.LocalCoefficientSystem.cochainFiltrationCokernelMap` at `p - 1 ≤ p`. -/
@@ -256,10 +250,10 @@ private lemma decreasingFiltrationGradedMap_comp_cokernelOfLEIsoOfEq_hom (p a b 
     (hG := antitone_cochainFiltration_sub_one K hX) _
     (fun p ↦ factors_cochainFiltration (p - 1) g (hg _) η) p
   subst ha
-  rw [← cancel_epi (cokernel.π _), reassoc_of% π₁,
+  rw [← cancel_epi (cokernel.π _)]
+  simp only [reassoc_of% π₁,
     Subobject.π_cokernelOfLEIsoOfEq_hom, Subobject.π_cokernelOfLEIsoOfEq_hom_assoc,
-    π_cochainFiltrationCokernelMap, Subobject.ofLE_refl, Subobject.ofLE_refl, Category.id_comp,
-    Category.id_comp, e]
+    π_cochainFiltrationCokernelMap, Subobject.ofLE_refl, Category.id_comp, e]
 
 /-- Under the identifications of the graded pieces with the cochains of the pairs
 `(X p, X (p - 1))`, the morphism of graded pieces is induced by the map of pairs. -/

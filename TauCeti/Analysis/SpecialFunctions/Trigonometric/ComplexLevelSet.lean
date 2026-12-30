@@ -14,8 +14,8 @@ import Mathlib.Topology.Algebra.Module.Cardinality
 /-!
 # Level sets of the complex cosine and shifted sine
 
-`Complex.exists_sphere_sin_pi_mul_sub_ne_zero` gives a circle about any center avoiding
-the zeros of a shifted sine.
+`Complex.exists_sphere_sin_pi_mul_sub_ne_zero` gives arbitrarily small circles about any center
+avoiding the zeros of a shifted sine.
 
 The complex cosine is surjective, and it takes each value `c` at a point `θ` with
 `0 ≤ Re θ ≤ π` (`Complex.exists_cos_eq_re_mem_Icc`). Since `cos x = cos y` exactly when
@@ -147,12 +147,13 @@ theorem analyticOrderAt_cos_pi_mul_sub_eq_two_iff {c ν : ℂ} (hν : cos (π * 
   · subst hn
     exact analyticOrderAt_cos_pi_mul_sub_intCast hν
 
-/-- Every center admits a circle of positive radius avoiding all integer translates of `d`. -/
-theorem exists_sphere_sin_pi_mul_sub_ne_zero (d c : ℂ) :
-    ∃ r > 0, ∀ c' ∈ Metric.sphere c r, sin (π * (c' - d)) ≠ 0 := by
-  obtain ⟨r, hr, hr₀, -⟩ := ((Set.countable_range fun n : ℤ => dist (d + n) c).dense_compl
-    ℝ).exists_between one_pos
-  refine ⟨r, hr₀, fun c' hc' hs => hr ?_⟩
+/-- Every center admits circles of arbitrarily small positive radius avoiding all integer
+translates of `d`. -/
+theorem exists_sphere_sin_pi_mul_sub_ne_zero (d c : ℂ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r ∈ Set.Ioo 0 ε, ∀ c' ∈ Metric.sphere c r, sin (π * (c' - d)) ≠ 0 := by
+  obtain ⟨r, hr, hr₀, hrε⟩ := ((Set.countable_range fun n : ℤ => dist (d + n) c).dense_compl
+    ℝ).exists_between hε
+  refine ⟨r, ⟨hr₀, hrε⟩, fun c' hc' hs => hr ?_⟩
   obtain ⟨n, hn⟩ := sin_eq_zero_iff.mp hs
   refine ⟨n, ?_⟩
   rw [← Metric.mem_sphere.mp hc']

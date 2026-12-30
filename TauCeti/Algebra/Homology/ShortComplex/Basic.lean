@@ -30,6 +30,10 @@ It also records that a morphism of short complexes `φ : S ⟶ S'` maps `kernelS
 is an isomorphism as soon as `φ.τ₂` is one and `S'.f` and `φ.τ₃` are monomorphisms
 (`CategoryTheory.ShortComplex.isIso_τ₁_of_isLimit`).
 
+A morphism `φ : S₁ ⟶ S₂` is determined by `φ.τ₂` if `S₁.g` is an epimorphism and `S₂.f` a
+monomorphism (`CategoryTheory.ShortComplex.hom_ext_of_τ₂`), and it is an epimorphism if `φ.τ₁`,
+`φ.τ₂` and `S₂.g` are (`CategoryTheory.ShortComplex.epi_of_epi_τ₁_of_epi_τ₂`).
+
 Finally, `CategoryTheory.ShortComplex.transportX₂` replaces the middle term of a short complex
 along an isomorphism `e : S.X₂ ≅ X`, and `CategoryTheory.ShortComplex.transportX₂Iso` is the
 isomorphism from `S` to the result, along which exactness and splittings are transported. The
@@ -113,6 +117,29 @@ theorem isIso_τ₁_of_isLimit {C : Type*} [Category* C] [HasZeroMorphisms C] {S
     simp [hl, φ.comm₁₂_assoc]
   · rw [← cancel_mono S'.f]
     simp [φ.comm₁₂, reassoc_of% hl]
+
+section Hom
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] {S₁ S₂ : ShortComplex C}
+
+/-- Two morphisms of short complexes `S₁ ⟶ S₂` with the same middle component are equal if `S₁.g` is
+an epimorphism and `S₂.f` is a monomorphism, for example if both short complexes are short exact. -/
+lemma hom_ext_of_τ₂ [Epi S₁.g] [Mono S₂.f] {φ ψ : S₁ ⟶ S₂} (h : φ.τ₂ = ψ.τ₂) : φ = ψ := by
+  refine hom_ext _ _ ?_ h ?_
+  · rw [← cancel_mono S₂.f, φ.comm₁₂, ψ.comm₁₂, h]
+  · rw [← cancel_epi S₁.g, ← φ.comm₂₃, ← ψ.comm₂₃, h]
+
+/-- A morphism of short complexes `φ : S₁ ⟶ S₂` is an epimorphism if its first two components and
+`S₂.g` are epimorphisms. -/
+lemma epi_of_epi_τ₁_of_epi_τ₂ (φ : S₁ ⟶ S₂) [Epi φ.τ₁] [Epi φ.τ₂] [Epi S₂.g] : Epi φ where
+  left_cancellation a b h := by
+    have h₂ : a.τ₂ = b.τ₂ := by
+      rw [← cancel_epi φ.τ₂, ← comp_τ₂, ← comp_τ₂, h]
+    refine hom_ext _ _ ?_ h₂ ?_
+    · rw [← cancel_epi φ.τ₁, ← comp_τ₁, ← comp_τ₁, h]
+    · rw [← cancel_epi S₂.g, ← a.comm₂₃, ← b.comm₂₃, h₂]
+
+end Hom
 
 section TransportX₂
 

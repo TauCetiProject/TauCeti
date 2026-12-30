@@ -119,17 +119,18 @@ lemma cochainFiltrationMap_comp_cochainFiltrationIso_hom :
 
 /-- The identity of a filtered space induces the identity on the stages. -/
 @[simp]
-lemma cochainFiltrationMap_id (h : Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X q)) :
-    cochainFiltrationMap q (𝟙 Y) h ((pullbackIdIso Y).hom.app K) = 𝟙 _ := by
+lemma cochainFiltrationMap_id :
+    cochainFiltrationMap (X := X) q (𝟙 Y) (by simp [Set.mapsTo_id])
+      ((pullbackIdIso Y).hom.app K) = 𝟙 _ := by
   rw [← cancel_mono (cochainFiltration K X q).arrow]
   simp
 
 /-- A composite of maps of filtered spaces induces on the stages the composite, in the opposite
 order. -/
 @[reassoc]
-lemma cochainFiltrationMap_comp (hgg' : Set.MapsTo (g ≫ g') (X q) (X'' q)) :
+lemma cochainFiltrationMap_comp :
     cochainFiltrationMap q g' hg' η' ≫ cochainFiltrationMap q g hg η =
-      cochainFiltrationMap q (g ≫ g') hgg'
+      cochainFiltrationMap q (g ≫ g') (hg'.comp hg)
         ((pullbackCompIso g.hom g'.hom).hom.app P ≫ (pullback g.hom).map η' ≫ η) := by
   rw [← cancel_mono (cochainFiltration K X q).arrow]
   simp [← extendMap_comp, cochainComplexPullbackMap_comp]
@@ -141,13 +142,13 @@ do. The changes of coefficients are the maps over the identities of `Y'` and `Y`
 lemma cochainFiltrationMap_naturality {J : LocalCoefficientSystem.{u, v, max v w} R Y}
     {N : LocalCoefficientSystem.{u, v, max v w} R Y'} {θ : N ⟶ L} {θ' : J ⟶ K}
     {η : (pullback g.hom).obj L ⟶ K} {ζ : (pullback g.hom).obj N ⟶ J}
-    (h : (pullback g.hom).map θ ≫ η = ζ ≫ θ')
-    (h' : Set.MapsTo (𝟙 Y' : Y' ⟶ Y') (X' q) (X' q))
-    (h'' : Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X q)) :
-    cochainFiltrationMap q (𝟙 Y') h' ((pullbackIdIso Y').hom.app N ≫ θ) ≫
+    (h : (pullback g.hom).map θ ≫ η = ζ ≫ θ') :
+    cochainFiltrationMap q (𝟙 Y') (by simp [Set.mapsTo_id])
+      ((pullbackIdIso Y').hom.app N ≫ θ) ≫
         cochainFiltrationMap q g hg η =
       cochainFiltrationMap q g hg ζ ≫
-        cochainFiltrationMap q (𝟙 Y) h'' ((pullbackIdIso Y).hom.app J ≫ θ') := by
+        cochainFiltrationMap q (𝟙 Y) (by simp [Set.mapsTo_id])
+          ((pullbackIdIso Y).hom.app J ≫ θ') := by
   rw [← cancel_mono (cochainFiltration K X q).arrow]
   simp [← extendMap_comp, cochainComplexPullbackMap_naturality g h]
 
@@ -195,9 +196,9 @@ lemma π_cochainFiltrationCokernelMap :
 
 /-- The identity of a filtered space induces the identity on the quotients. -/
 @[simp]
-lemma cochainFiltrationCokernelMap_id (ha : Set.MapsTo (𝟙 Y : Y ⟶ Y) (X a) (X a))
-    (hb : Set.MapsTo (𝟙 Y : Y ⟶ Y) (X b) (X b)) :
-    cochainFiltrationCokernelMap (𝟙 Y) ha hb (K := K) (L := K) ((pullbackIdIso Y).hom.app K)
+lemma cochainFiltrationCokernelMap_id :
+    cochainFiltrationCokernelMap (𝟙 Y) (by simp [Set.mapsTo_id]) (by simp [Set.mapsTo_id])
+      (K := K) (L := K) ((pullbackIdIso Y).hom.app K)
       hX hX = 𝟙 _ := by
   rw [← cancel_epi (cokernel.π _), π_cochainFiltrationCokernelMap, cochainFiltrationMap_id,
     Category.id_comp, Category.comp_id]
@@ -205,15 +206,14 @@ lemma cochainFiltrationCokernelMap_id (ha : Set.MapsTo (𝟙 Y : Y ⟶ Y) (X a) 
 /-- A composite of maps of filtered spaces induces on the quotients the composite, in the opposite
 order. -/
 @[reassoc]
-lemma cochainFiltrationCokernelMap_comp (hgg'a : Set.MapsTo (g ≫ g') (X a) (X'' a))
-    (hgg'b : Set.MapsTo (g ≫ g') (X b) (X'' b)) :
+lemma cochainFiltrationCokernelMap_comp :
     cochainFiltrationCokernelMap g' hg'a hg'b η' hX' hX'' ≫
         cochainFiltrationCokernelMap g hga hgb η hX hX' =
-      cochainFiltrationCokernelMap (g ≫ g') hgg'a hgg'b
+      cochainFiltrationCokernelMap (g ≫ g') (hg'a.comp hga) (hg'b.comp hgb)
         ((pullbackCompIso g.hom g'.hom).hom.app P ≫ (pullback g.hom).map η' ≫ η) hX hX'' := by
   rw [← cancel_epi (cokernel.π _), π_cochainFiltrationCokernelMap_assoc,
     π_cochainFiltrationCokernelMap, π_cochainFiltrationCokernelMap,
-    cochainFiltrationMap_comp_assoc a g hga g' hg'a η η' hgg'a]
+    cochainFiltrationMap_comp_assoc a g hga g' hg'a η η']
 
 /-- **Naturality in the coefficients on the quotients.** The maps on the quotients induced by `g`
 commute with the changes of coefficients along `θ` on `Y'` and `θ'` on `Y` when the morphisms of
@@ -222,18 +222,16 @@ local systems on `Y` do. The changes of coefficients are the maps over the ident
 lemma cochainFiltrationCokernelMap_naturality {J : LocalCoefficientSystem.{u, v, max v w} R Y}
     {N : LocalCoefficientSystem.{u, v, max v w} R Y'} {θ : N ⟶ L} {θ' : J ⟶ K}
     {η : (pullback g.hom).obj L ⟶ K} {ζ : (pullback g.hom).obj N ⟶ J}
-    (h : (pullback g.hom).map θ ≫ η = ζ ≫ θ')
-    (h'a : Set.MapsTo (𝟙 Y' : Y' ⟶ Y') (X' a) (X' a))
-    (h'b : Set.MapsTo (𝟙 Y' : Y' ⟶ Y') (X' b) (X' b))
-    (h''a : Set.MapsTo (𝟙 Y : Y ⟶ Y) (X a) (X a))
-    (h''b : Set.MapsTo (𝟙 Y : Y ⟶ Y) (X b) (X b)) :
-    cochainFiltrationCokernelMap (𝟙 Y') h'a h'b ((pullbackIdIso Y').hom.app N ≫ θ) hX' hX' ≫
+    (h : (pullback g.hom).map θ ≫ η = ζ ≫ θ') :
+    cochainFiltrationCokernelMap (𝟙 Y') (by simp [Set.mapsTo_id]) (by simp [Set.mapsTo_id])
+      ((pullbackIdIso Y').hom.app N ≫ θ) hX' hX' ≫
         cochainFiltrationCokernelMap g hga hgb η hX hX' =
       cochainFiltrationCokernelMap g hga hgb ζ hX hX' ≫
-        cochainFiltrationCokernelMap (𝟙 Y) h''a h''b ((pullbackIdIso Y).hom.app J ≫ θ') hX hX := by
+        cochainFiltrationCokernelMap (𝟙 Y) (by simp [Set.mapsTo_id]) (by simp [Set.mapsTo_id])
+          ((pullbackIdIso Y).hom.app J ≫ θ') hX hX := by
   rw [← cancel_epi (cokernel.π _), π_cochainFiltrationCokernelMap_assoc,
     π_cochainFiltrationCokernelMap, π_cochainFiltrationCokernelMap_assoc,
-    π_cochainFiltrationCokernelMap, cochainFiltrationMap_naturality_assoc a g hga h h'a h''a]
+    π_cochainFiltrationCokernelMap, cochainFiltrationMap_naturality_assoc a g hga h]
 
 /-- The square of `TauCeti.LocalCoefficientSystem.cochainFiltrationCokernelMap` and restriction to
 `X b`, for the cochain complexes of the pairs before reindexing. -/

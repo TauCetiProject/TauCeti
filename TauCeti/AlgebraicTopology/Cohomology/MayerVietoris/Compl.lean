@@ -418,6 +418,19 @@ section Naturality
 
 variable {Y : TopCat.{w}} {S' T' : Set Y}
 
+private lemma ofInclusionIsoOfSubset_restrict_naturality
+    {A B D : Set X} {A' B' D' : Set Y} (h : A ⊆ B) (h' : A' ⊆ B')
+    (hB : ∀ x, x ∈ B) (hB' : ∀ y, y ∈ B')
+    (hD : ∀ x, x ∈ A ↔ x ∈ D) (hD' : ∀ y, y ∈ A' ↔ y ∈ D')
+    (f : X ⟶ Y) (ha : Set.MapsTo f A A') (hb : Set.MapsTo f B B') (hd : Set.MapsTo f D D') :
+    TopPair.ofInclusionRestrictMap h h' f ha hb ≫ (TopPair.ofInclusionIsoOfSubset h' hB' hD').hom =
+      (TopPair.ofInclusionIsoOfSubset h hB hD).hom ≫ TopPair.ofSubsetMap f hd :=
+    TopPair.hom_ext_of_fst _ (ConcreteCategory.ext_apply fun x ↦
+      (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ _).trans
+        ((TopPair.ofInclusionRestrictMap_fst_apply _ _ f _ _ x).trans
+          ((congrArg f (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ x).symm).trans
+            (TopPair.ofSubsetMap_fst_apply f hd _).symm)))
+
 variable (R k M) in
 /-- **Naturality of the connecting morphism for complements of closed sets.** A map `f : X ⟶ Y`
 carrying `X ∖ S` into `Y ∖ S'` and `X ∖ T` into `Y ∖ T'` commutes with the connecting morphisms,
@@ -454,21 +467,21 @@ lemma singularCohomologyComplMayerVietorisδ_naturality (hS : IsClosed S) (hT : 
         (Set.inter_subset_inter (Set.subset_univ S'ᶜ) (Set.subset_univ T'ᶜ))
         f (hfS.inter_inter hfT) (hfU.inter_inter hfU) ≫ (interComplPairIso S' T').hom =
       (interComplPairIso S T).hom ≫ TopPair.ofSubsetMap f hfV :=
-    TopPair.hom_ext_of_fst _ (ConcreteCategory.ext_apply fun x ↦
-      (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ _).trans
-        ((TopPair.ofInclusionRestrictMap_fst_apply _ _ f _ _ x).trans
-          ((congrArg f (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ x).symm).trans
-            (TopPair.ofSubsetMap_fst_apply f hfV _).symm)))
+    ofInclusionIsoOfSubset_restrict_naturality _ _
+      (fun x ↦ Set.mem_inter (Set.mem_univ x) (Set.mem_univ x))
+      (fun x ↦ Set.mem_inter (Set.mem_univ x) (Set.mem_univ x))
+      (fun _ ↦ by rw [Set.compl_union]) (fun _ ↦ by rw [Set.compl_union])
+      f (hfS.inter_inter hfT) (hfU.inter_inter hfU) hfV
   have hU : TopPair.ofInclusionRestrictMap
         (Set.union_subset_union (Set.subset_univ Sᶜ) (Set.subset_univ Tᶜ))
         (Set.union_subset_union (Set.subset_univ S'ᶜ) (Set.subset_univ T'ᶜ))
         f (hfS.union_union hfT) (hfU.union_union hfU) ≫ (unionComplPairIso S' T').hom =
       (unionComplPairIso S T).hom ≫ TopPair.ofSubsetMap f hfI :=
-    TopPair.hom_ext_of_fst _ (ConcreteCategory.ext_apply fun x ↦
-      (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ _).trans
-        ((TopPair.ofInclusionRestrictMap_fst_apply _ _ f _ _ x).trans
-          ((congrArg f (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ x).symm).trans
-            (TopPair.ofSubsetMap_fst_apply f hfI _).symm)))
+    ofInclusionIsoOfSubset_restrict_naturality _ _
+      (fun x ↦ Set.mem_union_left _ (Set.mem_univ x))
+      (fun x ↦ Set.mem_union_left _ (Set.mem_univ x))
+      (fun _ ↦ by rw [Set.compl_inter]) (fun _ ↦ by rw [Set.compl_inter])
+      f (hfS.union_union hfT) (hfU.union_union hfU) hfI
   have hU' : TopPair.ofSubsetMap f hfI ≫ (unionComplPairIso S' T').inv =
       (unionComplPairIso S T).inv ≫ TopPair.ofInclusionRestrictMap
         (Set.union_subset_union (Set.subset_univ Sᶜ) (Set.subset_univ Tᶜ))

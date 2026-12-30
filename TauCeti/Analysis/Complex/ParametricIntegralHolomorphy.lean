@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Complex
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Rpow
 
 /-!
 # Holomorphic dependence of integrals on parameters
@@ -137,32 +139,20 @@ private theorem norm_mul_cpow_le_add {t : ℝ} (ht : 0 < t) (z : ℂ) {σ₁ σ�
     Real.norm_of_nonneg (Real.rpow_nonneg ht.le _), ← mul_add]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_add_rpow_of_mem_Icc ht hs) (norm_nonneg z)
 
-/-- If `f a ^ σ₁` and `f a ^ σ₂` are a.e. measurable for some `σ₁ < σ₂`, then the positive function
-`a` agrees with an a.e. measurable function where `f` does not vanish. -/
-private theorem exists_aemeasurable_eq_of_mul_rpow {X : Type*} [MeasurableSpace X] {ν : Measure X}
-    {f a : X → ℝ} (ha : ∀ x, 0 < a x) {σ₁ σ₂ : ℝ} (hσ : σ₁ < σ₂)
-    (h₁ : AEMeasurable (fun x ↦ f x * a x ^ σ₁) ν) (h₂ : AEMeasurable (fun x ↦ f x * a x ^ σ₂) ν) :
-    ∃ b : X → ℝ, AEMeasurable b ν ∧ ∀ x, f x ≠ 0 → b x = a x :=
-  ⟨fun x ↦ (f x * a x ^ σ₂ / (f x * a x ^ σ₁)) ^ (σ₂ - σ₁)⁻¹, (h₂.div h₁).pow_const _,
-    fun x hf ↦ by
-      dsimp only
-      rw [mul_div_mul_left _ _ hf, ← Real.rpow_sub (ha x),
-        Real.rpow_rpow_inv (ha x).le (sub_pos.2 hσ).ne']⟩
-
-/-- If `F a ^ s` is a.e. strongly measurable and `a` agrees with an a.e. measurable function `b`
-where `F` does not vanish, then `F a ^ w` is a.e. strongly measurable for every `w`. -/
+/-- If `F a ^ s` is a.e. strongly measurable and the positive function `a` agrees almost everywhere
+where `F` does not vanish with an a.e. measurable function `b`, then `F a ^ w` is a.e. strongly
+measurable for every `w`. -/
 private theorem aestronglyMeasurable_mul_cpow {X : Type*} [MeasurableSpace X] {ν : Measure X}
     {F : X → ℂ} {a b : X → ℝ} (ha : ∀ x, 0 < a x) (hb : AEMeasurable b ν)
-    (hba : ∀ x, ‖F x‖ ≠ 0 → b x = a x) {s : ℂ}
+    (hba : ∀ᵐ x ∂ν, ‖F x‖ ≠ 0 → b x = a x) {s : ℂ}
     (h : AEStronglyMeasurable (fun x ↦ F x * (a x : ℂ) ^ s) ν) (w : ℂ) :
     AEStronglyMeasurable (fun x ↦ F x * (a x : ℂ) ^ w) ν := by
-  refine (h.mul ((Complex.measurable_ofReal.comp_aemeasurable hb).pow_const
-    (w - s)).aestronglyMeasurable).congr (ae_of_all _ fun x ↦ ?_)
-  rcases eq_or_ne (F x) 0 with hF | hF
-  · simp [hF]
-  simp only [Pi.mul_apply, Function.comp_apply]
-  rw [hba x (norm_ne_zero_iff.2 hF), mul_assoc,
-    ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.2 (ha x).ne'), add_sub_cancel]
+  have h' : AEStronglyMeasurable (fun x ↦ (a x : ℂ) ^ s • F x) ν := by
+    simpa only [smul_eq_mul, mul_comm] using h
+  simpa only [smul_eq_mul, mul_comm] using h'.cpow_smul_of_ae_eq
+    (ae_of_all _ fun x _ ↦ Complex.ofReal_ne_zero.2 (ha x).ne')
+    (Complex.measurable_ofReal.comp_aemeasurable hb)
+    (hba.mono fun _ hx hf ↦ congrArg Complex.ofReal (hx (norm_ne_zero_iff.2 hf))) w
 
 /-- **Convergence of a Mellin-type integral between two exponents.** Let `a` be a positive
 function on a measure space and let `σ₁ < σ₂`. If `F a ^ σ₁` and `F a ^ σ₂` are integrable, then so
@@ -174,7 +164,7 @@ theorem integrable_mul_cpow_of_re_mem_Icc {X : Type*} [MeasurableSpace X] {ν : 
     Integrable (fun x ↦ F x * (a x : ℂ) ^ s) ν := by
   have h_norm (σ : ℝ) (x : X) : ‖F x * (a x ^ σ : ℝ)‖ = ‖F x‖ * a x ^ σ := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (ha x).le σ)]
-  obtain ⟨b, hb, hba⟩ := exists_aemeasurable_eq_of_mul_rpow ha hσ
+  obtain ⟨b, hb, hba⟩ := exists_aemeasurable_eq_of_mul_rpow (ae_of_all _ fun x _ ↦ (ha x).le) hσ.ne
     (h₁.norm.aemeasurable.congr (ae_of_all _ (h_norm σ₁)))
     (h₂.norm.aemeasurable.congr (ae_of_all _ (h_norm σ₂)))
   refine (h₁.norm.add h₂.norm).mono' (aestronglyMeasurable_mul_cpow ha hb hba (s := σ₁) ?_ s)
@@ -255,7 +245,8 @@ theorem differentiableOn_integral_mul_cpow {X : Type*} [MeasurableSpace X] (ν :
     {F : X → ℂ} {a : X → ℝ} (ha : ∀ x, 0 < a x) {α : ℝ}
     (hint : ∀ σ : ℝ, α < σ → Integrable (fun x ↦ ‖F x‖ * a x ^ σ) ν) :
     DifferentiableOn ℂ (fun s : ℂ ↦ ∫ x, F x * (a x : ℂ) ^ s ∂ν) {s | α < s.re} := by
-  obtain ⟨b, hb, hba⟩ := exists_aemeasurable_eq_of_mul_rpow ha (by linarith : α + 1 < α + 2)
+  obtain ⟨b, hb, hba⟩ := exists_aemeasurable_eq_of_mul_rpow (ae_of_all _ fun x _ ↦ (ha x).le)
+    (by linarith : α + 1 < α + 2).ne
     (hint _ (by linarith)).aemeasurable (hint _ (by linarith)).aemeasurable
   by_cases hF : AEStronglyMeasurable F ν; swap
   · -- If `F` is not a.e. strongly measurable, no integrand `F x * a x ^ s` is, so all the

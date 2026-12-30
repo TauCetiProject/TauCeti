@@ -40,11 +40,17 @@ otherwise (`List.contractNth_of_length_le`).
 Updating a tuple at `i` replaces the entry `i` of its list, keeping the entries before and after
 it (`List.ofFn_update`), and removing the entry `i` of a tuple erases it from the list
 (`List.eraseIdx_ofFn`).
+Indexing `List.ofFn v` from any starting index pairs each entry with its shifted position
+(`List.zipIdx_ofFn`).
 
 A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
 (`List.ofFn_eq_iff_prefix_ofFn`). In particular the words of the first `m` and of the first `n ≥ m`
 terms of `ω` are comparable (`List.ofFn_prefix_ofFn`).
+
+Every list of length `n` is the list of a tuple on `Fin n` (`List.exists_ofFn_eq`). Pairing a list
+`w` with the list of a tuple `s` on `Fin w.length` lists the pairs `(w.get k, s k)`
+(`List.zip_ofFn_eq_map_finRange`).
 -/
 
 public section
@@ -76,6 +82,22 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
       simp [hj]
 
 variable {α : Type*} {l m n : ℕ}
+
+/-- Every list of length `n` is the list of the values of a tuple on `Fin n`. -/
+theorem exists_ofFn_eq {w : List α} (hw : w.length = n) : ∃ f : Fin n → α, ofFn f = w :=
+  hw ▸ ⟨w.get, ofFn_get w⟩
+
+/-- Pairing a list `w` with the values of a tuple of the same length lists the pairs
+`(w.get k, s k)` for the positions `k` of `w`. -/
+theorem zip_ofFn_eq_map_finRange {β : Type*} (w : List α) (s : Fin w.length → β) :
+    w.zip (ofFn s) = (finRange w.length).map fun k ↦ (w.get k, s k) :=
+  ext_getElem (by simp) fun i h₁ h₂ ↦ by simp
+
+/-- If all values of a tuple `s` satisfy `P`, then so do the second entries of all pairs in the
+pairing of a list with the values of `s`. -/
+theorem forall_mem_zip_ofFn {β : Type*} {P : β → Prop} (w : List α) {s : Fin n → β}
+    (hs : ∀ i, P (s i)) : ∀ p ∈ w.zip (ofFn s), P p.2 :=
+  fun _ hp ↦ forall_mem_ofFn_iff.2 hs _ (of_mem_zip hp).2
 
 /-- The prefix of `List.ofFn f` through position `i` ends in `f i`. -/
 theorem take_succ_ofFn (f : Fin n → α) (i : Fin n) :
@@ -252,6 +274,14 @@ terms. -/
 theorem ofFn_prefix_ofFn (ω : ℕ → α) {m n : ℕ} (hmn : m ≤ n) :
     (ofFn fun k : Fin m ↦ ω k) <+: ofFn fun k : Fin n ↦ ω k :=
   (ofFn_eq_iff_prefix_ofFn ω (by simpa using hmn)).1 (ext_getElem (by simp) (by simp))
+
+/-- Indexing a tuple list from `start` pairs each entry with its position shifted by `start`. -/
+theorem zipIdx_ofFn {α : Type*} {n : ℕ} (v : Fin n → α) (start : ℕ) :
+    (ofFn v).zipIdx start = ofFn fun i ↦ (v i, start + i.val) := by
+  apply ext_getElem
+  · simp
+  · intro i hi hj
+    simp [getElem_zipIdx]
 
 /-- Erasing the entry `i` of the list of a tuple gives the list of the tuple with the entry `i`
 removed. -/
