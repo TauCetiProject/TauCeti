@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Data.Nat.Digits.Defs
 public import TauCeti.Data.Nat.Bit.Field
@@ -60,7 +59,8 @@ theorem digitsWordImage_zero (B : ℕ) (s : ℕ → ℕ → ℕ) (w n : ℕ) :
   rfl
 
 /-- One step of the evaluation: the letter of the lowest digit acts, and the remaining digits are
-read from `w / B`, until no digit is left. -/
+read from `w / B` with at most `f` letters. The evaluation stops when the remaining number is `0`
+or when no letter is left to read, whichever comes first. -/
 theorem digitsWordImage_succ (B : ℕ) (s : ℕ → ℕ → ℕ) (f w n : ℕ) :
     digitsWordImage B s (f + 1) w n =
       if w = 0 then n else digitsWordImage B s f (w / B) (s (w % B) n) := by
@@ -78,7 +78,8 @@ theorem digitsWordImage_succ (B : ℕ) (s : ℕ → ℕ → ℕ) (f w n : ℕ) :
 /-- **Evaluation of a word on numbered points.** Let `φ` number the points of a monoid action, and
 let `s t` be the action of the letter `g t` on the numbers, for the digits `t < B`. Then
 `digitsWordImage B s f w` is the action on the numbers of the product of the letters `g t` over the
-digits `t` of `w` in base `B`, if `w` has at most `f` digits. -/
+digits `t` of `w` in base `B`, if `w < B ^ f`. For `2 ≤ B` this bound says that `w` has at most
+`f` digits; for `B ≤ 1` it leaves only the empty word `w = 0`. -/
 theorem apply_prod_map_reverse_digits_smul {M α : Type*} [Monoid M] [MulAction M α] {B : ℕ}
     {g : ℕ → M} {s : ℕ → ℕ → ℕ} {φ : α → ℕ} (h : ∀ t < B, ∀ x, φ (g t • x) = s t (φ x))
     {f w : ℕ} (hw : w < B ^ f) (x : α) :
@@ -94,8 +95,8 @@ theorem apply_prod_map_reverse_digits_smul {M α : Type*} [Monoid M] [MulAction 
     · -- in base `0` or `1` only `w = 0` satisfies the bound
       have hB : 1 < B := lt_of_not_ge fun hB ↦ hw0 <| by
         simpa using hw.trans_le (Nat.pow_le_pow_left hB (f + 1))
-      rw [digits_def' hB (pos_of_ne_zero hw0), List.reverse_cons, List.map_append,
-        List.prod_append, List.map_singleton, List.prod_singleton, mul_smul,
-        ih (Nat.div_lt_of_lt_mul (by rwa [← pow_succ'])), h _ (mod_lt _ (by omega))]
+      have hdiv : w / B < B ^ f := Nat.div_lt_of_lt_mul (by rwa [← pow_succ'])
+      rw [digits_def' hB (pos_of_ne_zero hw0), ← h _ (mod_lt _ (by omega)), ← ih hdiv]
+      simp [mul_smul]
 
 end Nat
