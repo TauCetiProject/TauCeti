@@ -7,11 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Comparison
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
-public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Images
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Rees modules on the affine Rees scheme
@@ -55,44 +56,37 @@ theorem reesModuleComparison_adjunct :
       (Modules.pullbackCompIsoOfEq (reesSpecMapOfLE_toBase le_top)).hom.app M :=
   (Modules.pullbackPushforwardAdjunction q).homEquiv _ _ |>.symm_apply_apply _
 
-/-- The Rees comparison sends a section pulled back from the base to the pullback of the same
-section along the affine line projection. -/
-theorem reesModuleComparison_app_pullbackSections (U : X.Opens) (s : Γ(M, U)) :
-    (I.reesModuleComparison M).app (I.reesSpecToBase ⁻¹ᵁ U)
-        (I.reesSpecToBase.pullbackSections M U s) =
-      (⊤ : X.IdealSheafData).reesSpecToBase.pullbackSectionsLE M U
-        (q ⁻¹ᵁ (I.reesSpecToBase ⁻¹ᵁ U)) (by
-          rw [← Scheme.Hom.comp_preimage, reesSpecMapOfLE_toBase]) s := by
+/-- On an open above a base open, the Rees comparison sends a pulled-back section to the
+pullback of the same section along the affine line projection. -/
+-- Apply before simp rewrites the section type with pushforward_obj_obj.
+@[simp↓]
+theorem reesModuleComparison_app_pullbackSections {U : X.Opens} {V : I.reesSpec.Opens}
+    (hVU : V ≤ I.reesSpecToBase ⁻¹ᵁ U) (s : Γ(M, U)) :
+    (I.reesModuleComparison M).app V (I.reesSpecToBase.pullbackSectionsLE M U V hVU s) =
+      (⊤ : X.IdealSheafData).reesSpecToBase.pullbackSectionsLE M U (q ⁻¹ᵁ V) (by
+        have hw := Scheme.Hom.preimage_mono q hVU
+        rwa [← Scheme.Hom.comp_preimage, reesSpecMapOfLE_toBase] at hw) s := by
   rw [reesModuleComparison, Modules.pullbackPushforwardAdjunction_homEquiv_app_apply]
+  -- The sections of the direct image are the sections on the inverse image of V.
   have hc := Modules.pullbackCompIsoOfEq_hom_app_pullbackSectionsLE
-      (reesSpecMapOfLE_toBase (I := I) le_top) M U _ le_rfl _ le_rfl s
+    (reesSpecMapOfLE_toBase (I := I) le_top) M U V hVU _ le_rfl s
   simp only [Scheme.Hom.pullbackSectionsLE_self] at hc
-  -- The goal uses sections of the direct image, whose carrier is the sections on the preimage.
   exact hc
 
-/-- On the inverse image of an affine open, the image of the Rees comparison is the span
-over the local Rees algebra of the sections of the original module pulled back to the
+/-- On an affine chart above an affine base open, the image of the Rees comparison of a
+quasi-coherent module is the span of the sections pulled back from the base open to the
 affine line. -/
-theorem range_reesModuleComparison_app [M.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U) :
-    LinearMap.range
-      ((Modules.sectionsFunctor (I.reesSpecToBase ⁻¹ᵁ U)).map (I.reesModuleComparison M)).hom =
-      Submodule.span Γ(I.reesSpec, I.reesSpecToBase ⁻¹ᵁ U)
-        (Set.range (fun s ↦ (I.reesModuleComparison M).app (I.reesSpecToBase ⁻¹ᵁ U)
-          (I.reesSpecToBase.pullbackSections M U s))) := by
-  have hfun : (fun s ↦ I.reesSpecToBase.pullbackSectionsLE M U _ le_rfl s) =
-      (fun s ↦ I.reesSpecToBase.pullbackSections M U s) :=
-    funext (Scheme.Hom.pullbackSectionsLE_self I.reesSpecToBase M U)
-  have hs := I.reesSpecToBase.span_range_pullbackSectionsLE M hU
-    (hU.preimage I.reesSpecToBase) le_rfl
-  have hspan : Submodule.span Γ(I.reesSpec, I.reesSpecToBase ⁻¹ᵁ U)
-      (Set.range (I.reesSpecToBase.pullbackSections M U)) = ⊤ :=
-    (congrArg (fun k ↦ Submodule.span Γ(I.reesSpec, I.reesSpecToBase ⁻¹ᵁ U) (Set.range k))
-      hfun).symm.trans hs
-  rw [LinearMap.range_eq_map]
-  -- The sections functor bundles the same carrier used by the pullback section formula.
-  erw [← hspan, Submodule.map_span, ← Set.range_comp']
-  simp only [Modules.sectionsFunctor_map_hom_apply]
-  rfl
+theorem range_reesModuleComparison_app [M.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U)
+    {V : I.reesSpec.Opens} (hV : IsAffineOpen V) (hVU : V ≤ I.reesSpecToBase ⁻¹ᵁ U) :
+    LinearMap.range ((I.reesModuleComparison M).appₗ V) =
+      Submodule.span Γ(I.reesSpec, V)
+        (Set.range (fun s ↦ (I.reesModuleComparison M).app V
+          (I.reesSpecToBase.pullbackSectionsLE M U V hVU s))) := by
+  have hs := Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := Γ(I.reesSpec, V))
+    (I.reesSpecToBase.span_range_pullbackSectionsLE M hU hV hVU)
+    ((I.reesModuleComparison M).appₗ V)
+  simpa only [← LinearMap.coe_range, Submodule.span_eq, Function.comp_def, Modules.Hom.appₗ_apply]
+    using hs
 
 /-- The Rees module of `M` on the affine Rees scheme, as the image of the pullback comparison. -/
 def reesModuleSheaf : I.reesSpec.Modules :=
@@ -108,7 +102,20 @@ def reesModuleSheafι :
       ((Modules.pullback (⊤ : X.IdealSheafData).reesSpecToBase).obj M) :=
   image.ι (I.reesModuleComparison M)
 
-/-- The inclusion of the Rees sheaf into the pullback on the affine line is monic. -/
+/-- The Rees sheaf inclusion is the canonical inclusion of the image. -/
+theorem reesModuleSheafι_def :
+    I.reesModuleSheafι M =
+      eqToHom (I.reesModuleSheaf_def M) ≫ image.ι (I.reesModuleComparison M) :=
+  (rfl)
+
+/-- The canonical factorization through the Rees sheaf recovers the comparison. -/
+@[simp, reassoc]
+theorem factorThruImage_reesModuleSheafι :
+    factorThruImage (I.reesModuleComparison M) ≫ eqToHom (I.reesModuleSheaf_def M).symm ≫
+      I.reesModuleSheafι M = I.reesModuleComparison M := by
+  simp [reesModuleSheafι_def]
+
+/-- The inclusion into the direct image of the pullback to the affine line is monic. -/
 instance mono_reesModuleSheafι : Mono (I.reesModuleSheafι M) :=
   inferInstanceAs (Mono (image.ι (I.reesModuleComparison M)))
 
@@ -129,18 +136,12 @@ instance isFinitePresentation_reesModuleSheaf [IsLocallyNoetherian I.reesSpec]
     [M.IsQuasicoherent] [M.IsFiniteType] : (I.reesModuleSheaf M).IsFinitePresentation :=
   (Modules.isPseudoCoherent_of_isLocallyNoetherian (I.reesModuleSheaf M)).isFinitePresentation
 
-/-- On an affine open of the Rees scheme, sections of the Rees sheaf are exactly the image
-of the comparison on sections. -/
+/-- For a quasi-coherent module, sections of the Rees sheaf over an affine open map onto
+the range of the comparison on sections. -/
 theorem range_reesModuleSheafι_app [M.IsQuasicoherent] {V : I.reesSpec.Opens}
     (hV : IsAffineOpen V) :
-    Set.range ((I.reesModuleSheafι M).app V) = Set.range ((I.reesModuleComparison M).app V) := by
-  let a := I.reesModuleComparison M
-  have hsurj := (factorThruImage a).app_surjective_of_epi_of_isAffineOpen V hV
-  have hfac (x : Γ((Modules.pullback I.reesSpecToBase).obj M, V)) :
-      (I.reesModuleSheafι M).app V ((factorThruImage a).app V x) = a.app V x := by
-    exact congr($(image.fac a).app V x)
-  exact (hsurj.range_comp ((I.reesModuleSheafι M).app V)).symm.trans
-    (congrArg Set.range (funext hfac))
+    Set.range ((I.reesModuleSheafι M).app V) = Set.range ((I.reesModuleComparison M).app V) :=
+  (I.reesModuleComparison M).range_image_ι_app hV
 
 end
 
@@ -156,8 +157,8 @@ variable (f : X ⟶ Spec (.of R)) [IsProper f]
 local notation "I" =>
   IdealSheafData.comap (IdealSheafData.ofIdealSpec (R := CommRingCat.of R) J) f
 
-/-- The cohomology of the Rees module on the affine Rees scheme over a proper scheme is
-finite over the Rees algebra of the base ideal. -/
+/-- For a quasi-coherent module of finite type on a scheme proper over a Noetherian
+affine base, the cohomology of its Rees sheaf is finite over the Rees algebra of the base ideal. -/
 theorem finite_cohomology_reesModuleSheaf (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType]
     (n : ℕ) :
     letI : (IdealSheafData.reesSpec I).Over (Spec (.of (reesAlgebra J))) :=

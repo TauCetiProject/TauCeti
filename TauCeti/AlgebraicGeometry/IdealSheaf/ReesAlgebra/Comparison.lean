@@ -11,12 +11,14 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Spectrum
 # Comparison of Rees schemes for nested ideals
 
 An inclusion of ideal sheaves induces a degree-preserving map of Rees algebras and a
-contravariant affine morphism of their relative spectra.
+contravariant affine morphism of their relative spectra. Taking the larger ideal to be the unit
+ideal gives the comparison from the affine line over the base used to construct the Rees module
+sheaf.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory TauCeti.AlgebraicGeometry
+open CategoryTheory TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -25,63 +27,6 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 noncomputable section
 
 variable {X : Scheme.{u}} {I J : X.IdealSheafData} (h : I ≤ J)
-
-private theorem reesOne_sheafHomOfLE :
-    I.reesOne ≫ (I ^ 0).sheafHomOfLE (pow_le_pow_left₀ bot_le h 0) = J.reesOne := by
-  rw [← cancel_mono (J ^ 0).sheafιUnit, Category.assoc, sheafHomOfLE_sheafιUnit,
-    reesOne_sheafιUnit, reesOne_sheafιUnit]
-
-private theorem reesMul_sheafHomOfLE (i j : ℕ) :
-    ((I ^ i).sheafHomOfLE (pow_le_pow_left₀ bot_le h i) ⊗ₘ
-      (I ^ j).sheafHomOfLE (pow_le_pow_left₀ bot_le h j)) ≫ J.reesMul i j =
-      I.reesMul i j ≫ (I ^ (i + j)).sheafHomOfLE (pow_le_pow_left₀ bot_le h (i + j)) := by
-  simp only [← cancel_mono (J ^ (i + j)).sheafιUnit, Category.assoc,
-    sheafHomOfLE_sheafιUnit, reesMul_sheafιUnit, tensorHom_comp_tensorHom_assoc]
-
-/-- Inclusion of ideal sheaves induces a map on Rees algebras by inclusion in every degree. -/
-def reesAlgebraHomOfLE : I.reesAlgebra ⟶ J.reesAlgebra :=
-  GradedQuasicoherentAlgebra.homMkOfEq I.reesAlgebra_obj_X J.reesAlgebra_obj_X
-    I.one_reesAlgebra J.one_reesAlgebra I.mul_reesAlgebra J.mul_reesAlgebra
-    (fun n ↦ (I ^ n).sheafHomOfLE (pow_le_pow_left₀ bot_le h n))
-    (reesOne_sheafHomOfLE h) (reesMul_sheafHomOfLE h)
-
-/-- The degree-`n` component of the Rees comparison is the inclusion `Iⁿ ⊆ Jⁿ`. -/
-@[simp]
-theorem reesAlgebraHomOfLE_hom_hom_hom (n : ℕ) :
-    (reesAlgebraHomOfLE h).hom.hom.hom n =
-      eqToHom (congrFun I.reesAlgebra_obj_X n) ≫
-        (I ^ n).sheafHomOfLE (pow_le_pow_left₀ bot_le h n) ≫
-        eqToHom (congrFun J.reesAlgebra_obj_X n).symm :=
-  GradedQuasicoherentAlgebra.homMkOfEq_hom_hom_hom _ _ _ _ _ _ _ _ _ n
-
-local notation "total" => GradedQuasicoherentAlgebra.toQuasicoherentAlgebra
-
-/-- In affine polynomial coordinates the comparison keeps the underlying polynomial. -/
-@[simp]
-theorem coe_reesAlgebraTotalSectionsEquiv_homOfLE {U : X.Opens} (hU : IsAffineOpen U)
-    (x : Γ(((total).obj I.reesAlgebra).obj.X, U)) :
-    (J.reesAlgebraTotalSectionsEquiv hU
-      (((total).map (reesAlgebraHomOfLE h)).hom.hom.hom.app U x) :
-        Polynomial Γ(X, U)) =
-      (I.reesAlgebraTotalSectionsEquiv hU x : Polynomial Γ(X, U)) := by
-  erw [← CommMon.sectionsAlgHom_apply]
-  let e := GradedQuasicoherentAlgebra.gradedSectionsEquiv I.reesAlgebra U hU
-  obtain ⟨y, rfl⟩ := e.surjective x
-  induction y using DirectSum.induction_on with
-  | zero => simp only [map_zero, ZeroMemClass.coe_zero]
-  | of n s =>
-    simp only [e, GradedQuasicoherentAlgebra.gradedSectionsEquiv_apply,
-      GradedQuasicoherentAlgebra.gradedSectionsHom_of, CommMon.sectionsAlgHom_apply]
-    have hmap := congr($(GradedQuasicoherentAlgebra.ιTotal_toQuasicoherentAlgebra_map
-      (reesAlgebraHomOfLE h) n).app U s)
-    erw [hmap, coe_reesAlgebraTotalSectionsEquiv_ιTotal_app,
-      coe_reesAlgebraTotalSectionsEquiv_ιTotal_app]
-    congr 1
-    erw [reesAlgebraHomOfLE_hom_hom_hom, Scheme.Modules.Hom.comp_app_apply,
-      Scheme.Modules.Hom.comp_app_apply, Scheme.Modules.eqToHom_app_eqToHom_symm_app,
-      sheafι_app_sheafHomOfLE_app]
-    rfl
-  | add y z hy hz => simp only [map_add, Subalgebra.coe_add, hy, hz]
 
 /-- The map from the affine Rees scheme of the larger ideal to that of the smaller ideal. -/
 def reesSpecMapOfLE : J.reesSpec ⟶ I.reesSpec :=
@@ -96,6 +41,22 @@ theorem reesSpecMapOfLE_def :
         (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.map (reesAlgebraHomOfLE h)).hom ≫
         eqToHom I.reesSpec_def.symm :=
   (rfl)
+
+/-- The comparison of an affine Rees scheme with itself is the identity. -/
+@[simp]
+theorem reesSpecMapOfLE_refl : reesSpecMapOfLE (le_rfl : I ≤ I) = 𝟙 _ := by
+  rw [reesSpecMapOfLE_def, reesAlgebraHomOfLE_refl,
+    GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.map_id]
+  simp
+
+/-- Affine Rees scheme comparisons compose in the reverse direction of the ideal inclusions. -/
+@[simp, reassoc]
+theorem reesSpecMapOfLE_comp {K : X.IdealSheafData} (h' : J ≤ K) :
+    reesSpecMapOfLE h' ≫ reesSpecMapOfLE h = reesSpecMapOfLE (h.trans h') := by
+  rw [reesSpecMapOfLE_def (h.trans h'), ← reesAlgebraHomOfLE_comp h h']
+  simp only [reesSpecMapOfLE_def, Functor.map_comp, ObjectProperty.FullSubcategory.comp_hom,
+    CommMon.relativeSpecMap_comp, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp]
 
 /-- The comparison of affine Rees schemes lies over the base scheme. -/
 @[reassoc (attr := simp)]
