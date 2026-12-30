@@ -102,6 +102,21 @@ theorem symm_indexEquiv (e : Iso R S) :
 theorem symm_toLinearEquiv (e : Iso R S) :
     e.symm.toLinearEquiv = e.toLinearEquiv.symm := (rfl)
 
+/-- The inverse of an isomorphism of realizations sends simple coroots to simple coroots. -/
+@[simp]
+theorem symm_map_coroot (e : Iso R S) (j : J) :
+    e.toLinearEquiv.symm (S.coroot j) = R.coroot (e.indexEquiv.symm j) :=
+  e.symm.map_coroot j
+
+/-- Simple roots pull back to simple roots along the inverse of an isomorphism of realizations. -/
+@[simp]
+theorem symm_root_map (e : Iso R S) (j : J) (h : H') :
+    R.root (e.indexEquiv.symm j) (e.toLinearEquiv.symm h) = S.root j h :=
+  e.symm.root_map j h
+
+@[simp]
+theorem refl_symm (R : CartanRealization A H) : (refl R).symm = refl R := by ext <;> simp
+
 /-- The composition of two isomorphisms of realizations. -/
 def trans (e : Iso R S) (g : Iso S T) : Iso R T where
   indexEquiv := e.indexEquiv.trans g.indexEquiv
@@ -116,6 +131,10 @@ theorem trans_indexEquiv (e : Iso R S) (g : Iso S T) :
 @[simp]
 theorem trans_toLinearEquiv (e : Iso R S) (g : Iso S T) :
     (e.trans g).toLinearEquiv = e.toLinearEquiv.trans g.toLinearEquiv := (rfl)
+
+@[simp]
+theorem trans_symm (e : Iso R S) (g : Iso S T) :
+    (e.trans g).symm = g.symm.trans e.symm := by ext <;> simp
 
 @[simp]
 theorem symm_symm (e : Iso R S) : e.symm.symm = e := by ext <;> simp
@@ -154,9 +173,9 @@ theorem ofHom_toLinearEquiv {S : CartanRealization A H'} (f : Hom R S)
     (hf : Function.Bijective f.toLinearMap) :
     (ofHom f hf).toLinearEquiv = .ofBijective f.toLinearMap hf := (rfl)
 
-/-- An isomorphism of realizations is determined by its linear equivalence, because the simple
-roots are distinct. -/
+/-- An isomorphism of realizations is determined by its linear equivalence. -/
 theorem ext_toLinearEquiv {e g : Iso R S} (h : e.toLinearEquiv = g.toLinearEquiv) : e = g := by
+  -- The simple roots are distinct, so they determine the bijection of the nodes.
   refine Iso.ext (Equiv.ext fun i ↦ S.root_linearIndependent.injective <| LinearMap.ext fun x ↦ ?_)
     h
   obtain ⟨y, rfl⟩ := e.toLinearEquiv.surjective x

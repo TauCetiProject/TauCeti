@@ -59,6 +59,8 @@ simple coroots need not span, and to bijections of the nodes.
   the images of the root spaces of the presented algebra.
 * `TauCeti.KacMoody.IsPinning.eq_negative`: the lowering generators are determined by `φ` and the
   raising generators.
+* `TauCeti.KacMoody.IsPinning.equiv_ext`: an isomorphism out of a pinned Lie algebra is determined by
+  its values on `φ` and on the raising generators.
 * `TauCeti.KacMoody.IsPinning.existsUnique_lieEquiv`: the isomorphism theorem.
 * `TauCeti.KacMoody.IsPinning.exists_iso_of_lieEquiv`: for matrices with diagonal entries `2`, an
   isomorphism of pinned Lie algebras matching the Cartan spaces and the raising generators comes
@@ -239,6 +241,16 @@ theorem eq_negative (h : IsPinning R φ E F) {G : I → L}
     (map_ne_zero_iff φ h.injective).2 (R.coroot_linearIndependent.ne_zero i)
   rw [← hc, smul_left_injective K hne h1, one_smul]
 
+/-- Two isomorphisms out of a pinned Lie algebra that agree on the image of `φ` and on the raising
+generators are equal. The matrix need not be of finite type. -/
+theorem equiv_ext (h : IsPinning R φ E F) {θ θ' : L ≃ₗ⁅K⁆ L'} (hφ : ∀ x, θ (φ x) = θ' (φ x))
+    (hE : ∀ i, θ (E i) = θ' (E i)) : θ = θ' := by
+  have hF := (h.map θ').eq_negative (G := θ ∘ F)
+    (fun x i ↦ by simp [← hφ, ← LieEquiv.map_lie, h.lie_cartan_negative])
+    (fun i ↦ by simp [← hE, ← LieEquiv.map_lie, h.lie_positive_negative_self, hφ])
+  have heq : (θ : L →ₗ⁅K⁆ L') = θ' := h.hom_ext hφ hE (congrFun hF)
+  exact LieEquiv.ext fun x ↦ DFunLike.congr_fun heq x
+
 /-- **Every isomorphism of pinned Lie algebras comes from an isomorphism of realizations**, provided
 that both matrices have diagonal entries `2`: if `θ` matches the Cartan spaces and matches the
 raising generators along a bijection of the nodes, then the map of Cartan spaces also matches the
@@ -386,18 +398,12 @@ theorem lieEquiv_symm_negative (e : R.Iso S) (j : J) :
   simp [LieEquiv.symm_apply_eq]
 
 /-- `TauCeti.KacMoody.IsPinning.lieEquiv` is the only isomorphism extending the map of Cartan spaces
-and matching the raising generators. The lowering generators are then matched as well. -/
+and matching the raising generators. -/
 theorem eq_lieEquiv_iff (e : R.Iso S) {θ : L ≃ₗ⁅K⁆ L'} :
     θ = h.lieEquiv h' hA e ↔
-      (∀ x, θ (φ x) = φ' (e.toLinearEquiv x)) ∧ ∀ i, θ (E i) = E' (e.indexEquiv i) := by
-  refine ⟨fun hθ ↦ hθ ▸ ⟨by simp, by simp⟩, fun ⟨hφ, hE⟩ ↦ ?_⟩
-  have hF := (h'.comp_iso e).eq_negative (G := θ ∘ F)
-    (fun x i ↦ by simp [← hφ, ← LieEquiv.map_lie, h.lie_cartan_negative])
-    (fun i ↦ by simp [← hE, ← LieEquiv.map_lie, h.lie_positive_negative_self, hφ])
-  refine LieEquiv.ext fun x ↦ DFunLike.congr_fun (h.hom_ext (f := (θ : L →ₗ⁅K⁆ L'))
-    (g := (h.lieEquiv h' hA e : L →ₗ⁅K⁆ L')) (by simpa using hφ) (by simpa using hE)
-    fun i ↦ ?_) x
-  simpa using congrFun hF i
+      (∀ x, θ (φ x) = φ' (e.toLinearEquiv x)) ∧ ∀ i, θ (E i) = E' (e.indexEquiv i) :=
+  ⟨fun hθ ↦ hθ ▸ ⟨by simp, by simp⟩,
+    fun ⟨hφ, hE⟩ ↦ h.equiv_ext (by simpa using hφ) (by simpa using hE)⟩
 
 include h h' hA in
 /-- **The isomorphism theorem.** An isomorphism between the realizations of two pinned Lie algebras

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Killing
+import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
 import TauCeti.Algebra.Lie.TraceForm
 
 /-!
@@ -34,11 +35,11 @@ its Killing form is zero, and a zero form is nondegenerate only on the zero modu
   Killing form is free and finite over the base ring.
 * `TauCeti.exists_killingForm_lie_ne_zero`: on a nontrivial Killing Lie algebra the Killing form
   does not vanish on all brackets.
-* `TauCeti.killingForm_eq_sum_of_basis`: the Killing form of two elements whose adjoint actions are
-  diagonal in a common basis is the sum of the products of the eigenvalues.
 * `LieIdeal.killingForm_eq_zero_of_disjoint`: the Killing form vanishes between Lie ideals with
   trivial intersection, so it is additive over sums from pairwise disjoint ideals
   (`LieIdeal.killingForm_sum_sum`).
+* `LieIdeal.eq_bot_of_disjoint_cartan`: an ideal of a Killing Lie algebra over a field that meets a
+  Cartan subalgebra trivially is zero.
 * `LieIdeal.killingForm_apply_apply_coe`: on a Lie ideal of a finite free Lie algebra over a
   principal ideal domain, the Killing form of the ambient algebra restricts to that of the ideal.
 * `LieIdeal.forall_killingForm_neg_iff`: on a Lie ideal of a finite-dimensional Lie algebra over
@@ -113,16 +114,6 @@ theorem exists_killingForm_lie_ne_zero [Nontrivial L] [IsKilling R L] :
   have : IsLieAbelian L := ⟨fun x y ↦ (IsKilling.killingForm_nondegenerate R L).1 _ (h x y)⟩
   exact not_subsingleton L (subsingleton_of_isKilling_of_isLieAbelian R L)
 
-/-- If the adjoint actions of `x` and `y` are both diagonal in a basis `b`, with eigenvalues `β k`
-and `γ k`, then the Killing form of `x` and `y` is `∑ k, β k * γ k`. -/
-theorem killingForm_eq_sum_of_basis {κ : Type*} [Fintype κ] (b : Module.Basis κ R L) {x y : L}
-    {β γ : κ → R} (hx : ∀ k, ⁅x, b k⁆ = β k • b k) (hy : ∀ k, ⁅y, b k⁆ = γ k • b k) :
-    killingForm R L x y = ∑ k, β k * γ k := by
-  classical
-  rw [killingForm_apply_apply, LinearMap.trace_eq_matrix_trace R b, Matrix.trace]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp [LinearMap.toMatrix_apply, hx, hy, mul_comm]
-
 end TauCeti
 
 namespace LieIdeal
@@ -158,6 +149,14 @@ theorem killingForm_apply_apply_coe [Module.Free R L] [Module.Finite R L] [IsDom
     [IsPrincipalIdealRing R] (I : LieIdeal R L) (x y : I) :
     killingForm R L x y = killingForm R I x y :=
   (LinearMap.congr_fun₂ (killingForm_eq (I := I)) x y).symm
+
+/-- An ideal of a Lie algebra over a field with nondegenerate Killing form that meets a Cartan
+subalgebra trivially is zero. -/
+theorem eq_bot_of_disjoint_cartan {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    [IsKilling K L] {H : LieSubalgebra K L} [H.IsCartanSubalgebra] {J : LieIdeal K L}
+    (hJ : Disjoint J.toSubmodule H.toSubmodule) : J = ⊥ :=
+  have : FiniteDimensional K L := TauCeti.finite_of_isKilling
+  eq_bot_of_isCompl_of_disjoint_cartan J.isCompl_killingCompl hJ
 
 end LieIdeal
 

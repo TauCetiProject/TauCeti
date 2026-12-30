@@ -12,6 +12,7 @@ import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Presentation.Serre.FiniteType
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Sl2.WeightString
+import TauCeti.Algebra.Lie.TraceForm
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl
 
 /-!
@@ -106,7 +107,7 @@ private theorem killingForm_positive_negative_ne_zero [FiniteDimensional K L]
   -- The Killing square of the simple coroot is a sum of integral squares, so they all vanish.
   have hsum : ∑ k, N k i * N k i = 0 := by
     have := h.killingForm_coroot i (R.coroot i)
-    rw [killingForm_eq_sum_of_basis b (hb · _) (hb · _), h0, mul_zero] at this
+    rw [traceForm_eq_sum_of_basis b (hb · _) (hb · _), h0, mul_zero] at this
     simp only [hN] at this
     exact_mod_cast this
   have hN0 (k : κ) : N k i = 0 :=
@@ -139,7 +140,7 @@ private theorem injective_mulVec [Fintype I] (h : IsPinning R φ E F)
   have hsum : ∑ i, ((v i : K) * killingForm K L (E i) (F i)) • R.root i = 0 := by
     ext x
     have h0 : killingForm K L (φ (∑ i, (v i : K) • R.coroot i)) (φ x) = 0 := by
-      simp [killingForm_eq_sum_of_basis b (hb · _) (hb · _), hv', -map_sum, -map_smul]
+      simp [traceForm_eq_sum_of_basis b (hb · _) (hb · _), hv', -map_sum, -map_smul]
     simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
       h.killingForm_coroot, smul_eq_mul] at h0
     simpa [mul_assoc, mul_comm, mul_left_comm] using h0
@@ -149,12 +150,13 @@ private theorem injective_mulVec [Fintype I] (h : IsPinning R φ E F)
     (h.killingForm_positive_negative_ne_zero (hdiag i))
 
 /-- The off-diagonal entries of the matrix of a finite-dimensional pinned Lie algebra are
-nonpositive: `E j` is a lowest weight vector for the triple of `i ≠ j`. -/
+nonpositive. -/
 private theorem apply_nonpos [FiniteDimensional K L] (h : IsPinning R φ E F)
     {i j : I} (hi : A i i = 2) (hij : i ≠ j) : A i j ≤ 0 := by
   classical
   have hsl := h.isSerreSystem.isSl2Triple hi <|
     (map_ne_zero_iff φ h.injective).2 (R.coroot_linearIndependent.ne_zero i)
+  -- `E j` is a lowest weight vector for the `sl₂` triple of `i`.
   obtain ⟨n, hn⟩ := (hasPrimitiveVectorWith_symm_of_ne_zero_of_lie_h_eq_smul_of_lie_f_eq_zero
     (K := K) (a := A i j) hsl (h.positive_ne_zero j) (by simp [h.lie_cartan_positive])
     (by rw [← lie_skew, h.lie_positive_negative_of_ne j i hij.symm, neg_zero])).exists_nat
@@ -162,15 +164,13 @@ private theorem apply_nonpos [FiniteDimensional K L] (h : IsPinning R φ E F)
   lia
 
 /-- **The matrix of a pinning of a finite-dimensional Lie algebra is a Cartan matrix of finite
-type**, as soon as its diagonal entries are `2`. The Killing form restricts to a positive definite
-form on the integral combinations of the simple coroots, and the matrix is symmetrized by
-multiplying its columns by the Killing squares of the simple coroots. -/
+type**, as soon as its diagonal entries are `2`. -/
 theorem isFiniteCartan [Fintype I] [DecidableEq I] [FiniteDimensional K L]
     (h : IsPinning R φ E F) (hdiag : ∀ i, A i i = 2) : A.IsFiniteCartan := by
   obtain ⟨κ, _, b, β, N, hb, hN⟩ := h.exists_basis_weight
   have hgram (i j : I) : (((Nᵀ * N) i j : ℤ) : K) = A j i * killingForm K L (E i) (F i) := by
     have := h.killingForm_coroot i (R.coroot j)
-    rw [killingForm_eq_sum_of_basis b (hb · _) (hb · _)] at this
+    rw [traceForm_eq_sum_of_basis b (hb · _) (hb · _)] at this
     simpa [Matrix.mul_apply, hN] using this
   have hposDef : (Nᵀ * N).PosDef := by
     simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using
@@ -226,8 +226,7 @@ end FiniteType
 /-- **The isomorphism theorem for split reductive Lie algebras.** Let `L` be a finite-dimensional
 Lie algebra over a field of characteristic zero, pinned along a realization `R` of an integral
 matrix with diagonal entries `2`, and let `L'` be pinned along `S`. Then an isomorphism of
-realizations `R ≅ S` extends uniquely to an isomorphism `L ≅ L'` matching the raising generators.
-Both Lie algebras are then reductive, by `TauCeti.KacMoody.IsPinning.hasCentralRadical`. -/
+realizations `R ≅ S` extends uniquely to an isomorphism `L ≅ L'` matching the raising generators. -/
 theorem existsUnique_lieEquiv_of_finiteDimensional [FiniteDimensional K L]
     (h : IsPinning R φ E F) (h' : IsPinning S φ' E' F') (hdiag : ∀ i, A i i = 2) (e : R.Iso S) :
     ∃! θ : L ≃ₗ⁅K⁆ L',

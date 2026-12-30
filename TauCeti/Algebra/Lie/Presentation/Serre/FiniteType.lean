@@ -15,7 +15,6 @@ import TauCeti.Algebra.Lie.Chevalley.Existence
 import TauCeti.Algebra.Lie.Chevalley.Frame.Components
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Presentation.Serre.Injective
-import TauCeti.Algebra.Lie.Weights.Killing
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
@@ -151,9 +150,8 @@ theorem toLieAlgebraBasis_f (hCM : CM.IsFiniteCartan) :
 
 variable {K} in
 /-- For a Cartan matrix of finite type, the homomorphism out of the Lie algebra presented by Serre's
-relations induced by a Serre system `(H, E, F)` is injective, provided that the `H i` are nonzero;
-they are then linearly independent because the Cartan matrix is nonsingular. The target may be any
-Lie algebra over a field of characteristic zero. -/
+relations induced by a Serre system `(H, E, F)` is injective, provided that the `H i` are nonzero.
+The target may be any Lie algebra over a field of characteristic zero. -/
 theorem serreLift_injective (hCM : CM.IsFiniteCartan) {L : Type*} [LieRing L] [LieAlgebra K L]
     {H E F : n → L} (hs : IsSerreSystem K CM H E F) (hH : ∀ i, H i ≠ 0) :
     Function.Injective (serreLift hs) := by
@@ -167,7 +165,8 @@ theorem serreLift_injective (hCM : CM.IsFiniteCartan) {L : Type*} [LieRing L] [L
   rw [LieHom.ker_toSubmodule, b.coe_cartan_eq_span, disjoint_comm]
   refine Submodule.range_ker_disjoint ?_
   suffices LinearIndependent K H by simpa [Function.comp_def, b] using this
-  -- Bracketing a linear relation between the `H i` with `E j` gives `c ᵥ* CM = 0`.
+  -- Bracketing a linear relation between the `H i` with `E j` gives `c ᵥ* CM = 0`, and the Cartan
+  -- matrix is nonsingular.
   refine Fintype.linearIndependent_iff.2 fun c hc ↦ congrFun ?_
   refine (Matrix.isUnit_iff_isUnit_det _).1 (hCM.isUnit_map K) |>.ne_zero |>
     Matrix.eq_zero_of_vecMul_eq_zero <| funext fun j ↦ ?_

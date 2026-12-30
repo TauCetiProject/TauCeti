@@ -10,13 +10,12 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 import TauCeti.Algebra.Lie.Weights.Basic
 -- Proof-only: a Killing Lie algebra is finite over the base ring.
 import TauCeti.Algebra.Lie.Killing.Basic
-import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
 
 /-!
 # Killing pairings of root spaces
 
 This file records consequences of the non-degeneracy of the Killing form for the root spaces of a
-splitting Cartan subalgebra, and for the ideals meeting a Cartan subalgebra trivially.
+splitting Cartan subalgebra.
 
 ## Main results
 
@@ -33,18 +32,9 @@ splitting Cartan subalgebra, and for the ideals meeting a Cartan subalgebra triv
 * `TauCeti.subsingleton_of_isEmpty_root`: without roots, `L` is trivial.
 * `TauCeti.lie_coroot_eq_smul_of_mem_rootSpace_neg`: a coroot `β^∨` acts on the root space of `-α`
   as the scalar `-⟨α, β^∨⟩`.
-* `LieIdeal.eq_bot_of_disjoint_cartan`: an ideal that meets a Cartan subalgebra trivially is zero.
 -/
 
 public section
-
-/-- An ideal of a Lie algebra over a field with nondegenerate Killing form that meets a Cartan
-subalgebra trivially is zero. -/
-theorem LieIdeal.eq_bot_of_disjoint_cartan {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-    [LieAlgebra.IsKilling K L] {H : LieSubalgebra K L} [H.IsCartanSubalgebra] {J : LieIdeal K L}
-    (hJ : Disjoint J.toSubmodule H.toSubmodule) : J = ⊥ :=
-  have : FiniteDimensional K L := TauCeti.finite_of_isKilling
-  eq_bot_of_isCompl_of_disjoint_cartan J.isCompl_killingCompl hJ
 
 namespace TauCeti
 
