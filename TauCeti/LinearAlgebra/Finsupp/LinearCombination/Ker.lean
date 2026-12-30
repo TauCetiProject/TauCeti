@@ -49,6 +49,11 @@ by any base change (`IsBaseChange.span_algebraMap_eq_ker_linearCombination`). Co
 surjective ring homomorphism `ρ : R → S`, relations over `S` between vectors of an `S`-module lift
 to relations over `R`, up to the vectors with coordinates in the kernel of `ρ`
 (`Fintype.ker_linearCombination_eq_sup_of_surjective`).
+
+Let the `r j` span the relations between the `v i`, and let the `v i` and the vectors `w k` be
+combinations of each other. Then the `w k` are linearly independent exactly when finitely many
+identities between the coefficients hold
+(`Fintype.linearIndependent_iff_linearCombination_eq_of_span_eq_ker`).
 -/
 
 public section
@@ -355,6 +360,37 @@ theorem IsBaseChange.span_algebraMap_eq_ker_linearCombination {A B M N : Type*} 
     fun c ↦ by simp [Fintype.linearCombination_apply], ← hr, ← Submodule.map_coe,
     Submodule.map_span, Submodule.span_span_of_tower, ← Set.range_comp]
   exact congrArg (fun w ↦ Submodule.span B (Set.range w)) (funext₂ fun j i ↦ by simp)
+
+omit [Fintype κ] in
+/-- Let the `r j` span the relations between the `v i`, and let `v i = ∑ k, b i k • w k` and
+`w k = ∑ i, a k i • v i`. The `w k` are linearly independent if and only if `r * b = 0` and
+`a * b = 1` as matrices, that is, `∑ i, r j i • b i = 0` for all `j` and `∑ i, a k i • b i` is the
+`k`-th standard basis vector for all `k`. -/
+theorem Fintype.linearIndependent_iff_linearCombination_eq_of_span_eq_ker [DecidableEq μ]
+    {v : ι → M₂} {w : μ → M₂} {r : κ → ι → R} {a : μ → ι → R} {b : ι → μ → R}
+    (hr : Submodule.span R (Set.range r) = LinearMap.ker (Fintype.linearCombination R v))
+    (hb : ∀ i, v i = Fintype.linearCombination R w (b i))
+    (ha : ∀ k, w k = Fintype.linearCombination R v (a k)) :
+    LinearIndependent R w ↔ (∀ j, Fintype.linearCombination R b (r j) = 0) ∧
+      ∀ k, Fintype.linearCombination R b (a k) = Pi.single k 1 := by
+  have hwb (c : ι → R) : Fintype.linearCombination R w (Fintype.linearCombination R b c) =
+      Fintype.linearCombination R v c := by
+    rw [show v = Fintype.linearCombination R w ∘ b from funext hb,
+      ← LinearMap.comp_fintypeLinearCombination, LinearMap.comp_apply]
+  have hva (d : μ → R) : Fintype.linearCombination R v (Fintype.linearCombination R a d) =
+      Fintype.linearCombination R w d := by
+    rw [show w = Fintype.linearCombination R v ∘ a from funext ha,
+      ← LinearMap.comp_fintypeLinearCombination, LinearMap.comp_apply]
+  rw [linearIndependent_iff_injective_fintypeLinearCombination]
+  refine ⟨fun h ↦ ⟨fun j ↦ h ?_, fun k ↦ h ?_⟩, fun ⟨hrb, hab⟩ ↦
+    (injective_iff_map_eq_zero _).mpr fun d hd ↦ ?_⟩
+  · rw [hwb, map_zero]
+    exact hr.le (Submodule.subset_span ⟨j, rfl⟩)
+  · rw [hwb, ← ha, Fintype.linearCombination_apply_single, one_smul]
+  · have hle : Submodule.span R (Set.range r) ≤ LinearMap.ker (Fintype.linearCombination R b) :=
+      Submodule.span_le.mpr (Set.range_subset_iff.mpr hrb)
+    exact (TauCeti.leftInverse_fintypeLinearCombination hab d).symm.trans
+      (hle (hr.ge ((hva d).trans hd)))
 
 /-- Let `ρ : R → S` be a surjective ring homomorphism and `σ : M → N` an injective map from an
 `R`-module to an `S`-module, semilinear along `ρ`. If the images under `ρ` of the `r j` span the

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Malliavin.Chaos.Basic
-public import TauCeti.Probability.Malliavin.Derivative
+public import TauCeti.Probability.Malliavin.Derivative.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Distribution.TemperateGrowth

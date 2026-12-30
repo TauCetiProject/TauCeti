@@ -873,24 +873,15 @@ theorem norm_sinIntegralTail_le {z : ℂ} (hz : 0 < z.re) :
   exact (norm_sub_le _ _).trans (add_le_add (norm_expIntegralE_one_I_mul_le (.inr rfl) hz)
     (norm_expIntegralE_one_I_mul_le (.inl rfl) hz))
 
-/-- `E₁(±i(z + t)) → 0` as `t → +∞`. -/
-private theorem tendsto_expIntegralE_one_I_mul_add_atTop {c : ℂ} (hc : c = I ∨ c = -I) (z : ℂ) :
-    Tendsto (fun t : ℝ ↦ expIntegralE 1 (c * (z + t))) atTop (𝓝 0) := by
-  have hden : Tendsto (fun t : ℝ ↦ z.re + t) atTop atTop :=
-    tendsto_atTop_add_const_left _ _ tendsto_id
-  refine squeeze_zero_norm' ?_ ((tendsto_const_nhds (x := Real.exp |z.im|)).div_atTop hden)
-  filter_upwards [eventually_lt_re_add_ofReal z 0] with t hw
-  simpa using norm_expIntegralE_one_I_mul_le hc hw
-
 /-- `Ci(z + t) → 0` as `t → +∞`, along every horizontal ray. -/
 theorem tendsto_cosIntegral_add_ofReal_atTop (z : ℂ) :
     Tendsto (fun t : ℝ ↦ cosIntegral (z + t)) atTop (𝓝 0) := by
-  have h := ((tendsto_expIntegralE_one_I_mul_add_atTop (Or.inl rfl) z).add
-    (tendsto_expIntegralE_one_I_mul_add_atTop (Or.inr rfl) z)).neg.div_const 2
+  have h := ((tendsto_expIntegralE_one_mul_add I_ne_zero (by simp) z).add
+    (tendsto_expIntegralE_one_mul_add (neg_ne_zero.2 I_ne_zero) (by simp) z)).neg.div_const 2
   rw [add_zero, neg_zero, zero_div] at h
   refine h.congr' ?_
   filter_upwards [eventually_lt_re_add_ofReal z 0] with t hw
-  rw [cosIntegral_eq_expIntegralE hw]
+  rw [cosIntegral_eq_expIntegralE hw, add_comm z]
 
 /-- **DLMF 6.2.14**: `Ci(x) → 0` as `x → +∞` along the real axis. With
 `Cin(x) − ln x − γ = −Ci(x)`, this fixes the sign of `Cin` in DLMF 6.2.13. -/

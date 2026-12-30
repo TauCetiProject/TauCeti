@@ -103,6 +103,9 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.infinitePi_iInter_preimage_reindex_eq_prod_cylinder`: the product formula for the
   measure of an intersection of cylinders reindexed along injective maps onto pairwise disjoint
   blocks of coordinates.
+* `TauCeti.infinitePi_setOf_forall_exists_mem_le`: the probability that each of finitely many
+  pairwise disjoint finite blocks has a coordinate in a prescribed set is at most the product over
+  the blocks of the sums of the probabilities of these sets.
 * `TauCeti.infinitePi_inter_preimage_shift_eq_mul`: for `ℕ`-indexed coordinates, an event of the
   first `s` coordinates and the shift by `s` places of an event are independent.
 * `TauCeti.infinitePi_real_setOf_mem_and_mem`: two distinct coordinates are independent.
@@ -483,6 +486,37 @@ theorem infinitePi_iInter_preimage_reindex_eq_prod_cylinder {ι κ S : Type*} [F
   exact Finset.prod_congr rfl fun i _ ↦
     (measurePreserving_infinitePi_comp_of_injective (fun _ ↦ ν) (he i)).measure_preimage
       (MeasurableSet.cylinder _ (hs i)).nullMeasurableSet
+
+/-- **A union bound over disjoint blocks of coordinates.** Under a product of probability measures
+`P i`, for pairwise disjoint finite sets of indices `E k`, the probability that every block `E k`
+has an index `i` with `x i ∈ s i` is at most `∏ k, ∑ i ∈ E k, P i (s i)`: the blocks are
+independent, and a union bound applies within each. The sets `s i` need not be measurable, and the
+`P i` need not be probability measures: if one of them is not, the product measure is `0`. -/
+theorem infinitePi_setOf_forall_exists_mem_le {ι κ : Type*} [Fintype κ] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i))
+    {E : κ → Finset ι} (hE : Pairwise (Function.onFun Disjoint E)) (s : ∀ i, Set (X i)) :
+    Measure.infinitePi P {x | ∀ k, ∃ i ∈ E k, x i ∈ s i} ≤ ∏ k, ∑ i ∈ E k, P i (s i) := by
+  by_cases hP : ∀ i, IsProbabilityMeasure (P i)
+  swap
+  · simp [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hP]
+  -- Enlarge the sets `s i` to measurable sets of the same measure.
+  let t (i : ι) : Set (X i) := toMeasurable (P i) (s i)
+  have ht (i : ι) : MeasurableSet (t i) := measurableSet_toMeasurable _ _
+  have hsub : {x : ∀ i, X i | ∀ k, ∃ i ∈ E k, x i ∈ s i} ⊆
+      ⋂ k, ⋃ i ∈ E k, (fun x ↦ x i) ⁻¹' t i := fun x hx ↦ by
+    simp only [Set.mem_iInter, Set.mem_iUnion, exists_prop]
+    exact fun k ↦ (hx k).imp fun i hi ↦ ⟨hi.1, subset_toMeasurable _ _ hi.2⟩
+  have hind := (Probability.iIndepFun_eval_infinitePi P).iIndep_blockSigma
+    (B := fun k ↦ (E k : Set ι)) (fun _ _ _ ↦ measurable_pi_apply _)
+    fun k l hkl ↦ Finset.disjoint_coe.2 (hE hkl)
+  refine (measure_mono hsub).trans ((hind.meas_iInter fun k ↦ ?_).trans_le ?_)
+  · exact Finset.measurableSet_biUnion _ fun i hi ↦
+      Probability.measurable_blockSigma_of_mem (Z := fun i (x : ∀ i, X i) ↦ x i)
+        (Finset.mem_coe.2 hi) (ht i)
+  · refine Finset.prod_le_prod fun k _ ↦ (measure_biUnion_finset_le _ _).trans_eq ?_
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [(measurePreserving_eval_infinitePi P i).measure_preimage (ht i).nullMeasurableSet,
+      measure_toMeasurable]
 
 /-- **Prefix events and shifted events are independent.** Under the product of copies of a
 measure `ρ` indexed by `ℕ`, an event `A` that depends only on the first `s`

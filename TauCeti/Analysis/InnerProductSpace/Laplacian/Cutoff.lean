@@ -33,6 +33,12 @@ which, with its derivative, grows at most like `‖x‖ᵏ`, against every `f` w
 `Δ(χ_R h) = h Δχ_R + 2 ⟪∇χ_R, ∇h⟫` is `O(Rᵏ⁻¹)` on the annulus `R ≤ ‖x‖ ≤ 2R`. This lets
 identities tested against `χ_R h` pass to `R → ∞`, giving the moments of a distribution against
 harmonic polynomials.
+
+At the other end, cutoffs at a point `p` at scale `r → 0` have Laplacians of size `O(1/r²)`, also
+after multiplication by a fixed `C²` function (`ContDiff.exists_cutoff_norm_laplacian_mul_le`). They
+live on a ball whose volume is `O(r²)` in dimension at least two, so by
+`MeasureTheory.Measure.tendsto_integral_smul_of_norm_le_div_sq` their integrals against a
+function tending to zero at `p` tend to zero.
 -/
 
 public section
@@ -87,6 +93,59 @@ theorem exists_forall_contDiff_cutoff_ball_norm_laplacian_le :
   · rw [laplacian_comp_smul_right, norm_smul, Real.norm_eq_abs, div_eq_mul_inv, ← inv_pow,
       abs_pow, abs_inv, abs_of_pos hR, mul_comm]
     exact mul_le_mul_of_nonneg_right ((hC₂ _).trans (le_max_right _ _)) (by positivity)
+
+/-- **Cutoffs of a `C²` function at a point.** For a `C²` function `φ` and a point `p`, there are a
+constant `K` and, for every radius `0 < r ≤ 1`, a smooth `ρ` with values in `[0, 1]`, equal to `1`
+near `p` and to `0` off the ball of radius `2r` about `p`, such that `Δ (ρ φ)` is bounded by
+`K / r²` and vanishes off that ball. -/
+theorem _root_.ContDiff.exists_cutoff_norm_laplacian_mul_le {φ : E → ℝ} (hφ : ContDiff ℝ 2 φ)
+    (p : E) : ∃ K : ℝ, ∀ r : ℝ, 0 < r → r ≤ 1 → ∃ ρ : E → ℝ, ContDiff ℝ ∞ ρ ∧
+      (∀ x, 0 ≤ ρ x ∧ ρ x ≤ 1) ∧ ρ =ᶠ[𝓝 p] (fun _ ↦ 1) ∧
+      (∀ x, 2 * r < dist x p → ρ x = 0) ∧
+      (∀ x, 2 * r < dist x p → Δ (fun y ↦ ρ y * φ y) x = 0) ∧
+      ∀ x, ‖Δ (fun y ↦ ρ y * φ y) x‖ ≤ K / r ^ 2 := by
+  obtain ⟨C, hC⟩ := exists_forall_contDiff_cutoff_ball_norm_laplacian_le (E := E)
+  have hB : IsCompact (closedBall p 2) := isCompact_closedBall p 2
+  have hp : p ∈ closedBall p 2 := mem_closedBall_self zero_le_two
+  obtain ⟨M₀, hM₀⟩ := hB.exists_bound_of_continuousOn hφ.continuous.continuousOn
+  obtain ⟨M₁, hM₁⟩ := hB.exists_bound_of_continuousOn
+    (hφ.continuous_fderiv two_ne_zero).continuousOn
+  obtain ⟨M₂, hM₂⟩ := hB.exists_bound_of_continuousOn hφ.continuous_laplacian.continuousOn
+  have h₀ : 0 ≤ M₀ := (norm_nonneg _).trans (hM₀ p hp)
+  have h₁ : 0 ≤ M₁ := (norm_nonneg _).trans (hM₁ p hp)
+  have h₂ : 0 ≤ M₂ := (norm_nonneg _).trans (hM₂ p hp)
+  have hC0 : 0 ≤ C := by
+    obtain ⟨χ, -, -, -, -, hd, -⟩ := hC 1 one_pos
+    simpa using (norm_nonneg _).trans (hd 0)
+  refine ⟨M₂ + 2 * (C * M₁) + M₀ * C, fun r hr hr1 ↦ ?_⟩
+  obtain ⟨χ, hχ, -, hχ1, hχ0, hχd, hχΔ, hχI⟩ := hC r hr
+  have hzero (x : E) (hx : 2 * r < dist x p) : (fun y ↦ χ (y - p)) =ᶠ[𝓝 x] fun _ ↦ 0 :=
+    (continuous_sub_right p).continuousAt.eventually (hχ0 _ (by rwa [← dist_eq_norm]))
+  have hΔ0 (x : E) (hx : 2 * r < dist x p) : Δ (fun y ↦ χ (y - p) * φ y) x = 0 :=
+    laplacian_of_notMem_tsupport fun h ↦
+      notMem_tsupport_iff_eventuallyEq.2 (hzero x hx) (tsupport_mul_subset_left h)
+  have hρ : ContDiff ℝ ∞ fun x ↦ χ (x - p) := hχ.comp (contDiff_id.sub contDiff_const)
+  refine ⟨fun x ↦ χ (x - p), hρ, fun x ↦ hχI _,
+    (continuous_sub_right p).continuousAt.eventually (hχ1 _ (by simpa using hr)),
+    fun x hx ↦ (hzero x hx).self_of_nhds, hΔ0, fun x ↦ ?_⟩
+  rcases lt_or_ge (2 * r) (dist x p) with hx | hx
+  · exact (norm_eq_zero.2 (hΔ0 x hx)).trans_le (by positivity)
+  · have hxB : x ∈ closedBall p 2 := mem_closedBall.2 (by linarith)
+    have hΔ : Δ (fun y ↦ χ (y - p)) x = Δ χ (x - p) := by
+      simpa only [sub_eq_add_neg] using congrFun (laplacian_comp_add_right χ (-p)) x
+    have hr2 : r ^ 2 ≤ r := by nlinarith
+    have hχ1' : ‖χ (x - p)‖ ≤ 1 / r ^ 2 := by
+      rw [Real.norm_of_nonneg (hχI _).1]
+      exact (hχI _).2.trans ((one_le_div (by positivity)).2 (hr2.trans hr1))
+    have hd : ‖fderiv ℝ (fun y ↦ χ (y - p)) x‖ ≤ C / r ^ 2 := by
+      rw [fderiv_comp_sub]
+      exact (hχd _).trans (div_le_div_of_nonneg_left hC0 (by positivity) hr2)
+    refine ((hρ.of_le (by simp)).contDiffAt.norm_laplacian_fun_mul_le hφ.contDiffAt).trans ?_
+    rw [hΔ]
+    calc _ ≤ 1 / r ^ 2 * M₂ + 2 * (C / r ^ 2 * M₁) + M₀ * (C / r ^ 2) := by
+          gcongr
+          exacts [hM₂ x hxB, hM₁ x hxB, hM₀ x hxB, hχΔ _]
+      _ = (M₂ + 2 * (C * M₁) + M₀ * C) / r ^ 2 := by ring
 
 omit [FiniteDimensional ℝ E] in
 open scoped Gradient in
@@ -185,9 +244,8 @@ private theorem laplacian_mul_eq_zero_of_lt_or_lt {χ h : E → ℝ} {x : E} {r 
   rcases hx with hx | hx
   · have heq : (fun y ↦ χ y * h y) =ᶠ[𝓝 x] h := (hχ1 hx).mono fun y hy ↦ by simp only [hy, one_mul]
     rw [(laplacian_congr_nhds heq).eq_of_nhds, hΔ, Pi.zero_apply]
-  · have heq : (fun y ↦ χ y * h y) =ᶠ[𝓝 x] fun _ ↦ 0 :=
-      (hχ0 hx).mono fun y hy ↦ by simp only [hy, zero_mul]
-    rw [(laplacian_congr_nhds heq).eq_of_nhds, laplacian_const, Pi.zero_apply]
+  · exact laplacian_of_notMem_tsupport fun h' ↦
+      notMem_tsupport_iff_eventuallyEq.2 (hχ0 hx) (tsupport_mul_subset_left h')
 
 omit [MeasurableSpace E] [BorelSpace E] in
 open Gradient in
@@ -208,19 +266,17 @@ private theorem norm_laplacian_mul_smul_le {χ h : E → ℝ} {f : E → F} {x :
     calc ‖x‖ ^ k * ‖f x‖ * r ≤ ‖x‖ ^ k * ‖f x‖ * ‖x‖ := by gcongr
       _ = ‖x‖ ^ (k + 1) * ‖f x‖ := by ring
       _ ≤ ε := hfx
-  have hgrad : |⟪∇ χ x, ∇ h x⟫_ℝ| ≤ C / r * (c * ‖x‖ ^ k) := by
-    refine (abs_real_inner_le_norm _ _).trans ?_
-    rw [gradient, gradient, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map]
-    exact mul_le_mul hχD hdhx (norm_nonneg _) (by positivity)
   have hr₂ : 1 / r ^ 2 ≤ 1 / r := one_div_le_one_div_of_le hr₀ (le_self_pow₀ hr two_ne_zero)
   -- The Leibniz rule, with `Δ h = 0`.
-  rw [hχ.laplacian_fun_mul hh, hΔ, mul_zero, zero_add, norm_smul, Real.norm_eq_abs]
-  calc |2 * ⟪∇ χ x, ∇ h x⟫_ℝ + h x * Δ χ x| * ‖f x‖
+  have hleib := hχ.norm_laplacian_fun_mul_le hh
+  rw [hΔ, norm_zero, mul_zero, zero_add] at hleib
+  rw [norm_smul]
+  calc ‖Δ (fun y ↦ χ y * h y) x‖ * ‖f x‖
       ≤ (2 * (C / r * (c * ‖x‖ ^ k)) + c * ‖x‖ ^ k * (C / r ^ 2)) * ‖f x‖ := by
         gcongr
-        refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-        · rw [abs_mul, abs_two]; gcongr
-        · rw [abs_mul]; gcongr
+        refine hleib.trans ?_
+        gcongr
+        exacts [hhx, hχΔ]
     _ = c * C * (2 / r + 1 / r ^ 2) * (‖x‖ ^ k * ‖f x‖) := by ring
     _ ≤ c * C * (3 / r) * (ε / r) := by
         gcongr

@@ -534,25 +534,10 @@ theorem isHurewiczFibration_sphereProj_zero.{u} [NormalSpace (sphereBundle F E)]
 `(n - k - 1)`-connected. -/
 theorem isNConnected_sphereProj_zero {n k : ℕ} (hF : finrank ℝ F = n + 1) (hk : k ≤ n) :
     (sphereProj (E := E) F (k + 1) 0).IsNConnected (n - k) := by
-  have : FiniteDimensional ℝ F := .of_finrank_pos (by omega)
-  refine (TopCat.isNConnected_iff_of_mem_serreFibrations
-    (mem_serreFibrations_sphereProj_zero F E k) (n - k)).2 fun q ↦ ?_
-  let L := (trivializationAt F E q.val.proj).continuousLinearEquivAt ℝ q.val.proj
-    (mem_baseSet_trivializationAt F E q.val.proj)
-  have : Fact (finrank ℝ (E q.val.proj) = n + 1) := ⟨L.toLinearEquiv.finrank_eq.trans hF⟩
-  have : FiniteDimensional ℝ (E q.val.proj) := .of_fact_finrank_eq_succ n
-  have hperp : finrank ℝ (ℝ ∙ q.val.snd)ᗮ = n :=
-    Submodule.finrank_orthogonal_span_singleton
-      (ne_zero_of_mem_unit_sphere (unitSphereOfSphereBundle q))
-  refine ⟨?_, fun e m hm ↦ ?_⟩
-  · obtain ⟨x, hx⟩ := (nonempty_stiefel (E := (ℝ ∙ q.val.snd)ᗮ) (k := k)).2 (by omega)
-    exact ⟨sphereFiberHomeomorph q k ⟨x, hx⟩⟩
-  · let φ : (_root_.TopCat.ofHom (sphereProj (E := E) F (k + 1) 0) :
-        _root_.TopCat.of (StiefelBundle F E (k + 1)) ⟶ _root_.TopCat.of (sphereBundle F E)).fiber q
-        ≃ₜ stiefel (ℝ ∙ q.val.snd)ᗮ k :=
-      ((Homeomorph.refl _).subtype fun _ ↦ Iff.rfl).trans (sphereFiberHomeomorph q k).symm
-    have := subsingleton_homotopyGroup_stiefel (M := Fin m) (by simp [hperp]; omega) (φ e)
-    exact (HomotopyGroup.homeomorphEquiv φ e).subsingleton
+  have : Nonempty (stiefel (EuclideanSpace ℝ (Fin n)) k) :=
+    (nonempty_stiefel.2 (by simpa using hk)).to_subtype
+  exact isNConnected_of_exists_trivialization (exists_trivialization_sphereProj_zero hF k)
+    fun x m hm ↦ subsingleton_homotopyGroup_stiefel (M := Fin m) (by simp; omega) x
 
 end LocallyTrivialOverSphereBundle
 

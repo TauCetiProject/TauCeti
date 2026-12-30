@@ -122,16 +122,20 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_biprod_desc_if
         ((sectionsFunctor U).map ψ).hom) := by
   let F := sectionsFunctor U
   have := preservesBinaryBiproducts_of_preservesBiproducts F
-  have h : (F.mapBiprod M N).hom ≫ (ModuleCat.biprodIsoProd _ _).hom ≫
-      ModuleCat.ofHom ((F.map φ).hom.coprod (F.map ψ).hom) = F.map (biprod.desc φ ψ) := by
-    rw [ModuleCat.biprodIsoProd_hom_comp_ofHom_coprod, biprod.mapBiprod_hom_desc]
+  let e := F.mapBiprodLinearEquiv M N
+  have h : ⇑(F.map (biprod.desc φ ψ)).hom ∘ e.symm =
+      ⇑((F.map φ).hom.coprod (F.map ψ).hom) := by
+    funext x
+    simp only [Function.comp_apply, e, Functor.mapBiprodLinearEquiv_symm_apply, map_add,
+      LinearMap.coprod_apply]
+    simp only [← ModuleCat.comp_apply, ← Functor.map_comp,
+      biprod.inl_desc, biprod.inr_desc]
   have happ : ⇑(F.map (biprod.desc φ ψ)).hom = (biprod.desc φ ψ).app U :=
     funext (sectionsFunctor_map_hom_apply U _)
   rw [← happ]
-  refine (ConcreteCategory.isIso_iff_bijective (F.map (biprod.desc φ ψ))).symm.trans ?_
-  rw [← h, isIso_comp_left_iff, isIso_comp_left_iff, ConcreteCategory.isIso_iff_bijective]
-  -- The concrete coercion of ModuleCat.ofHom is definitionally the underlying function.
-  rfl
+  refine (Function.Bijective.of_comp_iff (F.map (biprod.desc φ ψ)).hom
+    e.symm.bijective).symm.trans ?_
+  rw [h]
 
 end Biproduct
 

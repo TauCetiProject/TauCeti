@@ -19,7 +19,7 @@ Let `M` be a compact smooth manifold without boundary, given by a finite bundle 
 Hausdorff manifold modelled on a real inner product space `E`, let `V₁` and `V₂` be real vector
 bundles over `M` with finite-dimensional model fibres, `V₂` smooth, and suppose that the closures
 of the chart domains of `A` lie in the base sets of the preferred trivializations of `V₂`. For
-`1 ≤ p < ∞` and every order `k`, this file proves the **Moser product estimate** for the action
+`1 ≤ p ≤ ∞` and every order `k`, this file proves the **Moser product estimate** for the action
 `x ↦ α x (ξ x)` of a section `α` of the hom bundle `x ↦ V₁ x →L[ℝ] V₂ x` on a section `ξ` of
 `V₁`, both in `W^{k,p}` and essentially bounded: there is a constant `C` such that if the readings
 of `α` and `ξ` in the charts of `A` are bounded by `R` and `S` almost everywhere, then
@@ -146,7 +146,7 @@ the chart image, each product of a coordinate of the reading of `φ` with a coor
 reading of `s` is the value of an element of `W^{k,p}(Q)` of norm at most
 `C (R ‖ξ‖ + ‖α‖ S)`, when `φ` and `s` represent `W^{k,p}` sections `α` and `ξ` whose readings in
 chart `i` are bounded by `R ≥ 0` and `S ≥ 0`. -/
-private theorem exists_value_ae_eq_mul_repr_coord_and_norm_le (hp' : p ≠ ⊤)
+private theorem exists_value_ae_eq_mul_repr_coord_and_norm_le
     (i : Fin A.n) {Q : Opens E} (hQc : IsCompact (closure (Q : Set E)))
     (hQ : closure (Q : Set E) ⊆ A.image i) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (α : SobolevSection (A.hom (𝕜 := ℝ) h) μ p k)
@@ -160,7 +160,7 @@ private theorem exists_value_ae_eq_mul_repr_coord_and_norm_le (hp' : p ≠ ⊤)
             (finBasis ℝ F₁).repr (A.coord i s y) al.2) ∧
         ‖w‖ ≤ C * (R * ‖ξ‖ + ‖α‖ * S) := by
   obtain ⟨C, hC0, hC⟩ :=
-    Wkp.exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (mu := μ) hp' k
+    Wkp.exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (mu := μ) (p := p) k
       hQc hQ
   -- The norms of the coordinate maps of the two model fibres bound the coordinates.
   set c₁ := ‖((finBasis ℝ (F₁ →L[ℝ] F₂)).equivFunL :
@@ -277,14 +277,14 @@ variable [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F₂ V₂ �
 
 variable (μ k) in
 /-- **The Moser product estimate for sections.** On a compact manifold without boundary, given by
-a finite bundle atlas of a Hausdorff manifold, let `1 ≤ p < ∞`. There is a constant `C ≥ 0` such
+a finite bundle atlas of a Hausdorff manifold, let `1 ≤ p ≤ ∞`. There is a constant `C ≥ 0` such
 that for every `W^{k,p}` section `α` of the hom bundle `x ↦ V₁ x →L[ℝ] V₂ x`, represented by `φ`,
 and every `W^{k,p}` section `ξ` of `V₁`, represented by `s`, whose readings in the charts are
 bounded almost everywhere by `R` and `S`, the section `x ↦ φ x (s x)` represents a `W^{k,p}`
 section `w` of `V₂` with
 
 `‖w‖ ≤ C (R ‖ξ‖ + ‖α‖ S)`. -/
-theorem exists_represents_apply_and_norm_le_of_ae_bound [T2Space M] (hp' : p ≠ ⊤) :
+theorem exists_represents_apply_and_norm_le_of_ae_bound [T2Space M] :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (α : SobolevSection (A.hom (𝕜 := ℝ) h) μ p k)
       (ξ : SobolevSection A μ p k) {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {s : ∀ x, V₁ x} {R S : ℝ},
       α.Represents φ → ξ.Represents s →
@@ -297,7 +297,7 @@ theorem exists_represents_apply_and_norm_le_of_ae_bound [T2Space M] (hp' : p ≠
   have hQi (i : Fin A.n) : closure (Q i : Set E) ⊆ A.image i :=
     (hQ i).trans (image_ofBaseSet_subset A h i)
   choose C hC0 hC using fun i ↦
-    exists_value_ae_eq_mul_repr_coord_and_norm_le A h (μ := μ) (k := k) hp' i (hQc i) (hQi i)
+    exists_value_ae_eq_mul_repr_coord_and_norm_le A h (μ := μ) (p := p) (k := k) i (hQc i) (hQi i)
   obtain ⟨K, hK0, hK⟩ :=
     exists_forall_value_ae_eq_repr_coord_hom_apply_and_norm_le A h μ p k
   let N : ℕ := Fintype.card (Fin (finrank ℝ (F₁ →L[ℝ] F₂)) × Fin (finrank ℝ F₁))
@@ -367,7 +367,7 @@ closure in the chart image, each product of a coordinate of the reading of `φ` 
 of the reading of each `s l` is the value of an element of `W^{k,p}(Q)` of norm at most
 `C (R ∑ₗ ‖ξ l‖ ∏_{l' ≠ l} S l' + ‖α‖ ∏ₗ S l)`, when `φ` and the `s l` represent `W^{k,p}` sections
 `α` and `ξ l` whose readings in chart `i` are bounded by `R ≥ 0` and `S l ≥ 0`. -/
-private theorem exists_value_ae_eq_mul_prod_repr_coord_and_norm_le (hp' : p ≠ ⊤)
+private theorem exists_value_ae_eq_mul_prod_repr_coord_and_norm_le
     (i : Fin A.n) {Q : Opens E} (hQc : IsCompact (closure (Q : Set E)))
     (hQ : closure (Q : Set E) ⊆ A.image i) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (α : SobolevSection (A.continuousMultilinearMap ℝ ι h) μ p k)
@@ -385,7 +385,7 @@ private theorem exists_value_ae_eq_mul_prod_repr_coord_and_norm_le (hp' : p ≠ 
             ∏ l, (finBasis ℝ F₁).repr (A.coord i (s l) y) (al.2 l)) ∧
         ‖w‖ ≤ C * (R * ∑ l, ‖ξ l‖ * ∏ l' ∈ Finset.univ.erase l, S l' + ‖α‖ * ∏ l, S l) := by
   obtain ⟨C, hC0, hC⟩ :=
-    Wkp.exists_value_ae_eq_prod_and_norm_le_of_isCompact_closure_of_ae_bound (mu := μ) hp' k
+    Wkp.exists_value_ae_eq_prod_and_norm_le_of_isCompact_closure_of_ae_bound (mu := μ) (p := p) k
       hQc hQ (Finset.univ_nonempty (α := Option ι))
   -- The norms of the coordinate maps of the two model fibres bound the coordinates.
   set c₁ := ‖((finBasis ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)).equivFunL :
@@ -424,7 +424,7 @@ private theorem exists_value_ae_eq_mul_prod_repr_coord_and_norm_le (hp' : p ≠ 
 open Module in
 variable (μ k) in
 /-- **The Moser estimate for multilinear coefficient maps.** On a compact manifold without
-boundary, given by a finite bundle atlas of a Hausdorff manifold, let `1 ≤ p < ∞` and let `ι` be a
+boundary, given by a finite bundle atlas of a Hausdorff manifold, let `1 ≤ p ≤ ∞` and let `ι` be a
 finite index type. There is a constant `C ≥ 0` such that for every `W^{k,p}` section `α` of the
 bundle `x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)`, represented by `φ`, and every
 family of `W^{k,p}` sections `ξ l` of `V₁`, represented by `s l`, whose readings in the charts are
@@ -434,7 +434,7 @@ bounded almost everywhere by `R` and `S l`, the section `x ↦ φ x (fun l ↦ s
 `‖w‖ ≤ C (R ∑ₗ ‖ξ l‖ ∏_{l' ≠ l} S l' + ‖α‖ ∏ₗ S l)`.
 
 Each term involves the Sobolev norm of only one factor. -/
-theorem exists_represents_multilinear_apply_and_norm_le_of_ae_bound [T2Space M] (hp' : p ≠ ⊤) :
+theorem exists_represents_multilinear_apply_and_norm_le_of_ae_bound [T2Space M] :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (α : SobolevSection (A.continuousMultilinearMap ℝ ι h) μ p k)
       (ξ : ι → SobolevSection A μ p k)
       {φ : ∀ x, ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)} {s : ι → ∀ x, V₁ x}
@@ -449,7 +449,7 @@ theorem exists_represents_multilinear_apply_and_norm_le_of_ae_bound [T2Space M] 
   have hQi (i : Fin A.n) : closure (Q i : Set E) ⊆ A.image i :=
     (hQ i).trans (image_ofBaseSet_subset A h i)
   choose C hC0 hC using fun i ↦ exists_value_ae_eq_mul_prod_repr_coord_and_norm_le A h (ι := ι)
-    (μ := μ) (k := k) hp' i (hQc i) (hQi i)
+    (μ := μ) (p := p) (k := k) i (hQc i) (hQi i)
   obtain ⟨K, hK0, hK⟩ :=
     exists_forall_value_ae_eq_repr_coord_multilinear_apply_and_norm_le A h μ (ι := ι) p k
   let N : ℕ := Fintype.card (Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)) ×
