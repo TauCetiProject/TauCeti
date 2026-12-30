@@ -50,7 +50,11 @@ face of the simplex is a section of such a projection, and is the closed subsche
 * `AlgebraicGeometry.AffineSpace.isPullback_simplexMap_succAbove`: a face whose vertex has only one
   preimage under a map of vertices pulls back to a face. In particular two different faces intersect
   in a common face of both
-  (`AlgebraicGeometry.AffineSpace.isPullback_simplexMap_succAbove_succAbove`).
+  (`AlgebraicGeometry.AffineSpace.isPullback_simplexMap_succAbove_succAbove`);
+* `AlgebraicGeometry.AffineSpace.simplexVertex`: the vertices, as sections of the simplex;
+* `AlgebraicGeometry.AffineSpace.exists_appTop_simplexMap_succAbove_zero_eq`: a function vanishing
+  on all faces is the restriction to the first face of a function on a simplex of one dimension
+  more, which vanishes on its other faces.
 
 ## References
 
@@ -229,6 +233,12 @@ lemma simplexMap_comp (φ : Fin (l + 1) → Fin (m + 1)) (ψ : Fin (m + 1) → F
     map_sum, Function.comp_apply]
   simp only [Finset.sum_fiberwise_eq_sum_filter, Finset.mem_filter_univ]
 
+/-- Functions pull back along composites of maps of simplices. -/
+lemma simplexMap_appTop_simplexMap_appTop (φ : Fin (l + 1) → Fin (m + 1))
+    (ψ : Fin (m + 1) → Fin (n + 1)) (f : Γ(𝔸(ULift.{u} (Fin n); S), ⊤)) :
+    (simplexMap S φ).appTop ((simplexMap S ψ).appTop f) = (simplexMap S (ψ ∘ φ)).appTop f := by
+  rw [← simplexMap_comp, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
+
 /-- For affine spaces over simplices, inverse images under the maps induced by maps of vertices
 compose. -/
 lemma preimage_map_simplexMap_comp (σ : Type u) (φ : Fin (l + 1) → Fin (m + 1))
@@ -302,6 +312,33 @@ lemma algebraicSimplex_δ_left (i : Fin (n + 2)) :
     ((algebraicSimplex S).δ i).left = simplexMap S i.succAbove :=
   -- The map of vertices underlying the coface `δ i` is `i.succAbove`, by definition.
   algebraicSimplex_map_left (SimplexCategory.δ i)
+
+/-! ### Vertices -/
+
+/-- The vertex `i` of the algebraic `n`-simplex over `S`, as a section of the simplex: the
+barycentric coordinate `t_i` is `1` on it and the others are `0`. -/
+def simplexVertex (S : Scheme.{u}) (i : Fin (n + 1)) : S ⟶ 𝔸(ULift.{u} (Fin n); S) :=
+  simplexLift (𝟙 S) (Pi.single i 1)
+
+/-- A vertex is a section of the simplex over the base. -/
+@[reassoc, simp]
+lemma simplexVertex_over (i : Fin (n + 1)) :
+    simplexVertex S i ≫ 𝔸(ULift.{u} (Fin n); S) ↘ S = 𝟙 S :=
+  simplexLift_over _ _
+
+/-- The barycentric coordinates of the vertex `i` are `1` at `i` and `0` elsewhere. -/
+@[simp]
+lemma simplexVertex_appTop_simplexCoord (i j : Fin (n + 1)) :
+    (simplexVertex S i).appTop (simplexCoord S n j) = (Pi.single i 1 : Fin (n + 1) → Γ(S, ⊤)) j :=
+  simplexLift_appTop_simplexCoord _ (by simp) j
+
+/-- The morphism of simplices induced by a map `φ` of vertices maps the vertex `i` to `φ i`. -/
+@[reassoc (attr := simp)]
+lemma simplexVertex_comp_simplexMap (i : Fin (m + 1)) (φ : Fin (m + 1) → Fin (n + 1)) :
+    simplexVertex S i ≫ simplexMap S φ = simplexVertex S (φ i) := by
+  refine simplex_hom_ext (by simp) fun j ↦ ?_
+  rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
+  simp [Pi.single_apply, eq_comm]
 
 /-! ### Codegeneracies and faces -/
 
@@ -484,5 +521,84 @@ lemma isPullback_simplexMap_succAbove_succAbove {i l : Fin (n + 2)} (h : i ≤ l
   isPullback_simplexMap_succAbove (by simp [← Fin.succAbove_succ_of_le _ _ h])
     -- The underlying maps of the cofaces are `succAbove`.
     congr(⇑($(SimplexCategory.δ_comp_δ h)).toOrderHom)
+
+/-! ### Functions vanishing on the faces -/
+
+/-- A function vanishing on all faces pulls back along a codegeneracy to a function vanishing on all
+faces except the two which are sections of the codegeneracy. -/
+private lemma simplexMap_succAbove_appTop_cubeForget_appTop_eq_zero {i : Fin (n + 2)}
+    {j : Fin (n + 3)} (h : j ≠ i.castSucc) (h' : j ≠ i.succ)
+    {f : Γ(𝔸(ULift.{u} (Fin (n + 1)); S), ⊤)}
+    (hf : ∀ i : Fin (n + 2), (simplexMap S i.succAbove).appTop f = 0) :
+    (simplexMap S j.succAbove).appTop ((cubeForget S i).appTop f) = 0 := by
+  obtain ⟨r, s, hrs⟩ : ∃ (r : Fin (n + 2)) (s : Fin (n + 1)),
+      i.predAbove ∘ j.succAbove = r.succAbove ∘ s.predAbove := by
+    rcases h.lt_or_gt with hj | hj
+    · refine ⟨⟨j, by omega⟩, ⟨i - 1, by omega⟩, funext fun l ↦ Fin.ext ?_⟩
+      simp only [Fin.lt_def, Fin.val_castSucc] at hj
+      simp only [Function.comp_apply, Fin.val_succAbove, Fin.val_predAbove]
+      split_ifs <;> omega
+    · refine ⟨⟨j - 1, by omega⟩, ⟨i, ?_⟩, funext fun l ↦ Fin.ext ?_⟩
+      all_goals simp only [Fin.lt_def, Fin.val_castSucc, ne_eq, Fin.ext_iff, Fin.val_succ] at hj h'
+      · omega
+      · simp only [Function.comp_apply, Fin.val_succAbove, Fin.val_predAbove]
+        split_ifs <;> omega
+  rw [← simplexMap_predAbove, simplexMap_appTop_simplexMap_appTop, hrs,
+    ← simplexMap_appTop_simplexMap_appTop, hf, map_zero]
+
+/-- The affine coordinates `x_{i+1}` and `x_{i+2}` have the same restriction to the face
+`t_{i+1} = 0`, since `t_{i+1} = x_{i+1} - x_{i+2}`. -/
+private lemma simplexMap_succAbove_appTop_coord_eq (i : Fin (n + 1)) :
+    (simplexMap S i.succ.castSucc.succAbove).appTop (coord S (ULift.up i.castSucc)) =
+      (simplexMap S i.succ.castSucc.succAbove).appTop (coord S (ULift.up i.succ)) := by
+  simp only [simplexMap_appTop_coord]
+  refine Finset.sum_congr (Finset.filter_congr fun l _ ↦ ?_) fun _ _ ↦ rfl
+  simp only [Fin.le_def, Fin.val_succAbove, Fin.val_succ, Fin.val_castSucc]
+  split_ifs <;> omega
+
+/-- **Functions vanishing on all faces extend.** If a function `f` on the algebraic
+`(n + 1)`-simplex over `S` vanishes on all faces, there is a function `F` on the `(n + 2)`-simplex
+with restriction `f` to the first face and `0` to all other faces. It is
+`F = ∑ i, (-1) ^ i * x_{i+1} * σ_i^* f`, for the affine coordinates `x_1, …, x_{n+2}` and the
+codegeneracies `σ_i`. -/
+theorem exists_appTop_simplexMap_succAbove_zero_eq {f : Γ(𝔸(ULift.{u} (Fin (n + 1)); S), ⊤)}
+    (hf : ∀ i : Fin (n + 2), (simplexMap S i.succAbove).appTop f = 0) :
+    ∃ F : Γ(𝔸(ULift.{u} (Fin (n + 2)); S), ⊤),
+      (simplexMap S (0 : Fin (n + 3)).succAbove).appTop F = f ∧
+        ∀ i : Fin (n + 2), (simplexMap S i.succ.succAbove).appTop F = 0 := by
+  have hσ (i : Fin (n + 2)) {j : Fin (n + 3)} (hj : j = i.castSucc ∨ j = i.succ) :
+      (simplexMap S j.succAbove).appTop ((cubeForget S i).appTop f) = f := by
+    have : i.predAbove ∘ j.succAbove = id := funext fun l ↦ by
+      obtain rfl | rfl := hj
+      exacts [Fin.predAbove_succAbove i l, Fin.predAbove_succ_succAbove i l]
+    rw [← simplexMap_predAbove, simplexMap_appTop_simplexMap_appTop, this, simplexMap_id,
+      Scheme.Hom.id_appTop, CommRingCat.id_apply]
+  refine ⟨∑ i : Fin (n + 2), (-1) ^ (i : ℕ) *
+    (coord S (ULift.up i) * (cubeForget S i).appTop f), ?_, fun j ↦ ?_⟩
+  · rw [map_sum, Fin.sum_univ_succ, Finset.sum_eq_zero fun i _ ↦ ?_]
+    · rw [map_mul, map_mul, hσ 0 (.inl Fin.castSucc_zero.symm), simplexMap_succAbove_zero,
+        cubeFace_appTop_coord_self]
+      simp
+    · rw [map_mul, map_mul, simplexMap_succAbove_appTop_cubeForget_appTop_eq_zero
+        (fun h ↦ by simpa using congrArg Fin.val h) (Fin.succ_ne_zero _).symm hf, mul_zero,
+        mul_zero]
+  · cases j using Fin.lastCases with
+    | last =>
+      rw [map_sum, Fin.sum_univ_castSucc, Finset.sum_eq_zero fun i _ ↦ ?_]
+      · rw [map_mul, map_mul, Fin.succ_last, simplexMap_succAbove_last, cubeFace_appTop_coord_self]
+        simp
+      · rw [map_mul, map_mul, simplexMap_succAbove_appTop_cubeForget_appTop_eq_zero
+          (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega) hf, mul_zero, mul_zero]
+    | cast j =>
+      rw [map_sum, Finset.sum_eq_add_of_mem j.castSucc j.succ (Finset.mem_univ _)
+        (Finset.mem_univ _) (by simp [Fin.ext_iff]) fun i _ hi ↦ ?_]
+      · simp only [map_mul, map_pow, map_neg, map_one]
+        rw [hσ _ (.inr rfl), hσ _ (.inl (Fin.succ_castSucc j)), Fin.succ_castSucc,
+          simplexMap_succAbove_appTop_coord_eq, Fin.val_castSucc, Fin.val_succ]
+        ring
+      · rw [map_mul, map_mul, simplexMap_succAbove_appTop_cubeForget_appTop_eq_zero
+          (fun h ↦ hi.2 ?_) (fun h ↦ hi.1 ?_) hf, mul_zero, mul_zero]
+        · simp [Fin.ext_iff] at h ⊢; omega
+        · simp [Fin.ext_iff] at h ⊢; omega
 
 end AlgebraicGeometry.AffineSpace
