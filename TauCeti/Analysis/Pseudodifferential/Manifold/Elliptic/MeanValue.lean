@@ -109,8 +109,8 @@ theorem IsClassicalElliptic.exists_forall_integral_mul_eq
       Pi.mul_apply, hKu] at h
     simp [integral_neg, h, hu, hx]
 
-/-- **Mean value property for an elliptic differential operator over an arbitrary model.** Let `φ` be
-a diffeomorphism from `M` onto a manifold `N` modelled on `ℝⁿ`, on which the image of the measure
+/-- **Mean value property for an elliptic differential operator over an arbitrary model.** Let `φ`
+be a diffeomorphism from `M` onto a manifold `N` modelled on `ℝⁿ`, on which the image of the measure
 `μ` has a smooth positive density, and let the principal symbol of `D` vanish at no nonzero
 covector. For every point `x` there is a compactly supported smooth function `α` with
 `∫ α u dμ = u x` for every smooth complex-valued solution `u` of `D u = 0`. -/

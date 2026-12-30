@@ -27,7 +27,7 @@ at a covector `ξ ≠ 0` is `Q(v, v) ≠ 0`, where `ξ` is `Z ↦ Q(v, Z)` for `
 ## Main results
 
 * `TauCeti.exists_elliptic_leftInvariant_complexifyLinearMap_eq_sum`: the operator `Δ`, with its
-  symbol, its left invariance and its action on complex-valued functions.
+  ellipticity, its left invariance and its action on complex-valued functions.
 
 ## References
 

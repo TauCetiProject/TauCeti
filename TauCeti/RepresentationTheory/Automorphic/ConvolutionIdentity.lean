@@ -166,10 +166,9 @@ theorem exists_elliptic_forall_complexifyLinearMap_slice_eq_zero [T2Space G]
     fun g u ↦ ?_, fun k hk t ↦ ?_⟩
   · rw [smoothPrincipalSymbol_aeval _ two_ne_zero _ le_rfl, hq.coeff_natDegree, one_mul]
     exact pow_ne_zero _ (hΔ x ξ hξ)
-  · let R : C^∞⟮I, G; ℝ⟯ →ₗ[ℝ] C^∞⟮I, G; ℝ⟯ :=
-      { toFun u := u.comp (𝑳 I g), map_add' _ _ := rfl, map_smul' _ _ := rfl }
-    exact congr($(Module.End.aeval_comp_of_comp_eq (f := R) (g := Δ.val) (g₂ := Δ.val)
-      (LinearMap.ext fun u ↦ hΔL g u) q) u)
+  · simpa using congr($(Module.End.aeval_comp_of_comp_eq
+      (f := (ContMDiffMap.compRightAlgHom ℝ ℝ (𝑳 I g)).toLinearMap) (g := Δ.val) (g₂ := Δ.val)
+      (LinearMap.ext fun u ↦ by simpa using hΔL g u) q) u)
   · rw [ContMDiffMap.complexifyLinearMap_aeval]
     have h : aeval T q = onSlices I G D (aeval (ContMDiffMap.complexifyLinearMap Δ.val) q) :=
       aeval_algHom_apply ((onSlices I G D).restrictScalars ℝ) _ q

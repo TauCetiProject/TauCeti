@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Cen
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.Algebra.Lie.CartanInvolution.DualBasis
 import TauCeti.Algebra.Lie.UniversalEnveloping.Casimir
-import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 
 /-!
@@ -42,6 +41,8 @@ public section
 
 open Finset Module Submodule
 
+open scoped TensorProduct
+
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti.UniversalEnvelopingAlgebra
@@ -70,16 +71,16 @@ private theorem representation_sum_mul_dualBasis_mem_map₂ [Algebra k K] [IsSca
     θ ((θ.twistedForm B).dualBasis hQ b i)))
   have hB : B.Nondegenerate := LieEquiv.nondegenerate_twistedForm_iff.1 hQ
   have hΩ := hinv.sum_ι_mul_ι_dualBasis_mem_center hB hj hspan b
-  have hδ : 2 • δ = 2 • ∑ i, ι K (j (b i)) * ι K (j (B.dualBasis hB b i)) + S := by
-    let _ : Algebra k (_root_.UniversalEnvelopingAlgebra K 𝔤) :=
-      Algebra.compHom _ (algebraMap k K)
-    have : IsScalarTower k K (_root_.UniversalEnvelopingAlgebra K 𝔤) := .of_algebraMap_eq' rfl
-    let l : L →ₗ[k] _root_.UniversalEnvelopingAlgebra K 𝔤 :=
-      (ι K : 𝔤 →ₗ⁅K⁆ _).toLinearMap.restrictScalars k ∘ₗ j
-    simpa only [l, LinearMap.compl₁₂_apply, LinearMap.mul_apply', LinearMap.comp_apply,
-      LinearMap.restrictScalars_apply, LieHom.coe_toLinearMap] using
-      LieEquiv.two_smul_sum_apply_dualBasis_twistedForm hθ hBθ hB
-        ((LinearMap.mul k _).compl₁₂ l l) b
+  have hδ : (2 : K) • δ = (2 : K) • ∑ i, ι K (j (b i)) * ι K (j (B.dualBasis hB b i)) + S := by
+    -- The identity holds in `𝔤 ⊗ 𝔤`, on which `k` acts, and is mapped to `U(𝔤)` by multiplication.
+    let m : 𝔤 ⊗[K] 𝔤 →ₗ[K] _root_.UniversalEnvelopingAlgebra K 𝔤 := TensorProduct.lift
+      ((LinearMap.mul K _).compl₁₂ (ι K : 𝔤 →ₗ⁅K⁆ _).toLinearMap (ι K : 𝔤 →ₗ⁅K⁆ _).toLinearMap)
+    have hm (x y : 𝔤) : m (x ⊗ₜ y) = ι K x * ι K y := by simp [m]
+    have h := congrArg m (LieEquiv.two_smul_sum_apply_dualBasis_twistedForm hθ hBθ hB
+      (((TensorProduct.mk K 𝔤 𝔤).restrictScalars₁₂ k k).compl₁₂ j j) b)
+    simpa only [m.map_add, map_nsmul, map_sum, LinearMap.compl₁₂_apply,
+      LinearMap.restrictScalars₁₂_apply_apply, TensorProduct.mk_apply, hm,
+      ofNat_smul_eq_nsmul K] using h
   have hS {w : M} (hw : w ∈ W) : representation K 𝔤 M S w ∈ W := by
     rw [map_sum, LinearMap.sum_apply]
     refine sum_mem fun i _ ↦ ?_
@@ -91,13 +92,14 @@ private theorem representation_sum_mul_dualBasis_mem_map₂ [Algebra k K] [IsSca
   refine Submodule.map₂_le.2 fun z _ w hw ↦ ?_
   -- `2 δ (z w) = z (2 Ω) w + z (S w)`, with `z` and `Ω` central and `S w ∈ W`.
   have h2 : (2 : K) • representation K 𝔤 M δ (c z w) =
-      c (z * 2 • ⟨_, hΩ⟩) w + c z (representation K 𝔤 M S w) := by
-    have hz : Commute (representation K 𝔤 M δ) (representation K 𝔤 M z) :=
-      Commute.map (Subalgebra.mem_center_iff.1 z.property δ) (representation K 𝔤 M)
-    have h1 : c z w = representation K 𝔤 M z w := by simp [c]
-    rw [h1, ← mul_apply_eq_comp, hz.eq, mul_apply_eq_comp, ← map_smul, two_smul,
-      ← two_nsmul, ← LinearMap.smul_apply, ← map_nsmul, hδ]
-    simp [c]
+      c (z * (2 : K) • ⟨_, hΩ⟩) w + c z (representation K 𝔤 M S w) := by
+    have hz : representation K 𝔤 M δ (c z w) = c z (representation K 𝔤 M δ w) := by
+      simpa [c] using congr($(Commute.map (Subalgebra.mem_center_iff.1 z.property δ)
+        (representation K 𝔤 M)) w)
+    calc (2 : K) • representation K 𝔤 M δ (c z w)
+        = c z (representation K 𝔤 M ((2 : K) • δ) w) := by simp only [hz, map_smul,
+          LinearMap.smul_apply]
+      _ = _ := by rw [hδ]; simp [c]
   refine Submodule.mem_comap.2 ((Submodule.smul_mem_iff _ (two_ne_zero (α := K))).1 ?_)
   rw [h2]
   exact add_mem (Submodule.apply_mem_map₂ c Submodule.mem_top hw)
@@ -120,7 +122,8 @@ theorem exists_finiteDimensional_forall_sum_lie_lie_mem [Algebra k K] [IsScalarT
     have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     have : FiniteDimensional k L := .of_basis b
     have : FiniteDimensional K 𝔤 := .of_surjective (j.liftBaseChange K)
-      (LinearMap.range_eq_top.1 (by rw [LinearMap.range_liftBaseChange, LinearMap.coe_range, hspan]))
+      (LinearMap.range_eq_top.1
+        (by rw [LinearMap.range_liftBaseChange, LinearMap.coe_range, hspan]))
     refine ⟨LieSubmodule.lieSpan K 𝔤 (W : Set M),
       IsCenterFinite.finiteDimensional_lieSpan_of_charP 2 hWc, LieSubmodule.subset_lieSpan,
       fun v hv ↦ sum_mem fun i _ ↦ LieSubmodule.lie_mem _ (LieSubmodule.lie_mem _ hv)⟩
