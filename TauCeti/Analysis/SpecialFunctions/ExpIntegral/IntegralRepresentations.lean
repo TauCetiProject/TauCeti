@@ -49,6 +49,10 @@ oscillatory case, it is the limit of the integrals over `[x, R]` as `R → ∞`.
   `Real.integral_exp_neg_mul_mul_one_sub_cos_mul_div`: DLMF 6.7.7–6.7.8 for real parameters,
   through `Ein(a + ib)`, with the forms `Complex.integral_cexp_neg_mul_mul_sin_mul_div` and
   `Complex.integral_cexp_neg_mul_mul_one_sub_cos_mul_div` for complex ones.
+* `Complex.integrableOn_inv_mul_exp_neg_mul_sub` and `Complex.integral_Ioi_inv_mul_exp_neg_mul_sub`:
+  Frullani's integral `∫₀^∞ s⁻¹ (e^{−as} − e^{−bs}) ds = log b − log a` for `Re a, Re b > 0`.
+  Split at `s = 1`, it is `Ein(b) − Ein(a) + E₁(a) − E₁(b)`, and `Ein(z) − E₁(z) = log z + γ`
+  (DLMF 6.2.4).
 
 ## References
 
@@ -369,5 +373,63 @@ theorem _root_.Real.integral_exp_neg_mul_mul_one_sub_cos_mul_div (a b : ℝ) :
   rw [← intervalIntegral.integral_ofReal, Complex.ofReal_sub, Complex.re_eq_add_conj,
     ← expIntegralEin_conj, ofReal_re_expIntegralEin]
   simpa [← sub_eq_add_neg] using integral_cexp_neg_mul_mul_one_sub_cos_mul_div a b
+
+/-! ### Frullani's integral for complex rates -/
+
+/-- For `Re a > 0`, `s⁻¹ e^{−as}` is integrable on `(1, ∞)`. -/
+private theorem integrableOn_inv_mul_exp_neg_mul_Ioi_one {a : ℂ} (ha : 0 < a.re) :
+    IntegrableOn (fun s : ℝ ↦ (s : ℂ)⁻¹ * cexp (-(a * s))) (Ioi 1) := by
+  have hexp : IntegrableOn (fun s : ℝ ↦ cexp (-(a * s))) (Ioi 1) := by
+    simpa only [neg_mul] using integrableOn_exp_mul_complex_Ioi (a := -a) (by simpa using ha) 1
+  refine Integrable.bdd_mul (c := 1) hexp.integrable
+    (by fun_prop : Measurable fun s : ℝ ↦ (s : ℂ)⁻¹).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+  rw [norm_inv, norm_real, Real.norm_of_nonneg (zero_le_one.trans hs.le)]
+  exact inv_le_one_of_one_le₀ hs.le
+
+/-- The Frullani integrand of the complex exponential is integrable on `(0, ∞)`: for `Re a > 0`
+and `Re b > 0`, so is `s⁻¹ (e^{−as} − e^{−bs})`. -/
+theorem _root_.Complex.integrableOn_inv_mul_exp_neg_mul_sub {a b : ℂ} (ha : 0 < a.re)
+    (hb : 0 < b.re) :
+    IntegrableOn (fun s : ℝ ↦ (s : ℂ)⁻¹ * (cexp (-(a * s)) - cexp (-(b * s)))) (Ioi 0) := by
+  rw [← Ioc_union_Ioi_eq_Ioi zero_le_one]
+  refine IntegrableOn.union ?_ ?_
+  · have h := (intervalIntegrable_one_sub_exp_neg_mul_div b).sub
+      (intervalIntegrable_one_sub_exp_neg_mul_div a)
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one] at h
+    exact h.congr_fun (fun s _ ↦ by ring) measurableSet_Ioc
+  · simp_rw [mul_sub]
+    exact (integrableOn_inv_mul_exp_neg_mul_Ioi_one ha).sub
+      (integrableOn_inv_mul_exp_neg_mul_Ioi_one hb)
+
+/-- **Frullani's integral** for the complex exponential: for `Re a > 0` and `Re b > 0`,
+`∫₀^∞ s⁻¹ (e^{−as} − e^{−bs}) ds = log b − log a`, with the principal logarithm. This extends
+`Real.integral_Ioi_inv_mul_exp_neg_mul_sub` to complex rates. -/
+theorem _root_.Complex.integral_Ioi_inv_mul_exp_neg_mul_sub {a b : ℂ} (ha : 0 < a.re)
+    (hb : 0 < b.re) :
+    ∫ s in Ioi (0 : ℝ), (s : ℂ)⁻¹ * (cexp (-(a * s)) - cexp (-(b * s))) = log b - log a := by
+  have hI := Complex.integrableOn_inv_mul_exp_neg_mul_sub ha hb
+  rw [← Ioc_union_Ioi_eq_Ioi zero_le_one] at hI ⊢
+  rw [setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
+    (hI.mono_set subset_union_left) (hI.mono_set subset_union_right)]
+  -- on `(0, 1]` the integrand is the difference of the `Ein` integrands at `b` and at `a`
+  have h₁ : ∫ s in Ioc (0 : ℝ) 1, (s : ℂ)⁻¹ * (cexp (-(a * s)) - cexp (-(b * s))) =
+      expIntegralEin b - expIntegralEin a := by
+    rw [← intervalIntegral.integral_of_le zero_le_one, expIntegralEin_def, expIntegralEin_def,
+      ← intervalIntegral.integral_sub (intervalIntegrable_one_sub_exp_neg_mul_div b)
+        (intervalIntegrable_one_sub_exp_neg_mul_div a)]
+    exact intervalIntegral.integral_congr fun s _ ↦ by ring
+  -- on `(1, ∞)` it is the difference of the `E₁` integrands at `a` and at `b`
+  have hE (c : ℂ) (hc : 0 < c.re) : expIntegralE 1 c =
+      ∫ s in Ioi (1 : ℝ), (s : ℂ)⁻¹ * cexp (-(c * s)) := by
+    rw [expIntegralE_eq_integral 1 hc]
+    exact setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ by rw [cpow_neg_one, mul_comm]
+  have h₂ : ∫ s in Ioi (1 : ℝ), (s : ℂ)⁻¹ * (cexp (-(a * s)) - cexp (-(b * s))) =
+      expIntegralE 1 a - expIntegralE 1 b := by
+    simp_rw [mul_sub]
+    rw [integral_sub (integrableOn_inv_mul_exp_neg_mul_Ioi_one ha)
+      (integrableOn_inv_mul_exp_neg_mul_Ioi_one hb), hE a ha, hE b hb]
+  rw [h₁, h₂, expIntegralE_one (Or.inl ha), expIntegralE_one (Or.inl hb)]
+  ring
 
 end TauCeti
