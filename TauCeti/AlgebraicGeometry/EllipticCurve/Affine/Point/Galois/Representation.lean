@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.Module.Torsion.Map
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.Structure
@@ -59,6 +60,8 @@ group on the points over a separable closure, as a discrete module; here `K` is 
 * `WeierstrassCurve.exists_equivFun_torsionGaloisRepresentation_eq_mulVec_of_algHom`: a matrix that
   comes from an automorphism in every basis of `E(L)[n]` does so in every basis of `E(K)[n]`, for
   `K` normal over `F`.
+* `WeierstrassCurve.torsionGaloisRepresentation_sub_one_sq_eq_zero_iff`: `(σ - 1) ^ 2 = 0` on
+  `E[n]` can be checked on the `ℤ`-linear map that `σ` induces on the `n`-torsion submodule.
 
 ## References
 
@@ -69,6 +72,7 @@ group on the points over a separable closure, as a discrete module; here `K` is 
 
 public section
 
+open TauCeti
 open scoped WeierstrassCurve
 
 namespace WeierstrassCurve
@@ -114,6 +118,20 @@ theorem torsionGaloisRepresentation_eq_one_iff {σ : K ≃ₐ[F] K} :
     rwa [coe_torsionGaloisRepresentation_apply] at this
   · rw [coe_torsionGaloisRepresentation_apply, one_apply_eq_self]
     exact h P (AddSubgroup.torsionBy.nsmul_iff.mp P.property)
+
+/-- The operator `σ - 1` squares to zero on `E(K)[n]` for the mod `n` representation exactly when it
+does for the `ℤ`-linear map induced by `σ` on the `n`-torsion submodule. -/
+theorem torsionGaloisRepresentation_sub_one_sq_eq_zero_iff {σ : K ≃ₐ[F] K} :
+    (W.torsionGaloisRepresentation K n σ - 1) ^ 2 = 0 ↔
+      (torsionByMap (n : ℤ) (Affine.Point.map (W' := W) σ.toAlgHom).toIntLinearMap -
+        LinearMap.id) ^ 2 = 0 := by
+  simp only [LinearMap.ext_iff, Subtype.ext_iff, pow_two, mul_apply_eq_comp, LinearMap.sub_apply,
+    one_apply_eq_self, LinearMap.id_apply, AddSubgroupClass.coe_sub, LinearMap.zero_apply,
+    coe_torsionGaloisRepresentation_apply, coe_torsionByMap_apply, AddMonoidHom.coe_toIntLinearMap,
+    ZeroMemClass.coe_zero]
+  -- The points range over an `AddSubgroup.torsionBy` on the left and over a `Submodule.torsionBy`
+  -- over `ℤ` on the right; these agree by definition.
+  rfl
 
 /-- **Triviality on torsion descends to a smaller field**: if an automorphism `τ` of an extension
 `L` of `K` restricts to `σ` on `K` and acts trivially on `E(L)[n]`, then `σ` acts trivially on

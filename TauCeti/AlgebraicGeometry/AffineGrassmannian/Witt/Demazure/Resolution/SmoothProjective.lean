@@ -98,7 +98,9 @@ theorem exists_smooth_isProjective_quotient_wittDemazureResolution_iso (p : ℕ)
     have hG : (p : Γ(Scheme.Modules.grassmannian E.obj #{j | m < μ j}, ⊤)) = 0 :=
       Scheme.natCast_eq_zero_of_hom (Scheme.Modules.grassmannianToBase _ _ ≫
         X.fromPerfection p hX ≫ x) hS
-    obtain ⟨Y, y, hy, hy', hY, φ, hφ⟩ :=
+    have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace x
+    have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated x
+    obtain ⟨Y, _, _, y, hy, hy', hY, φ, hφ⟩ :=
       Scheme.exists_smooth_isProjective_perfection_grassmannian_iso x (.refl _) E
         #{j | m < μ j} hG
     let φ' : Over.mk ((Scheme.Modules.grassmannian E.obj #{j | m < μ j}).fromPerfection p hG ≫

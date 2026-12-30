@@ -285,7 +285,7 @@ include h hX hbot htop hx hy
 
 /-- Times `a` and `b` past which the field in the tube is stationary, and at which its derivative at
 the origin is conjugate to the linearization of the field on the manifold. -/
-private theorem exists_isStationaryAtEnds_and_conj :
+theorem exists_isStationaryAtEnds_and_conj :
     ∃ a b : ℝ, IsStationaryAtEnds a b Θ.source (pathTubeField J Θ X) ∧
       pathTubeField J Θ X (a, 0) = 0 ∧ pathTubeField J Θ X (b, 0) = 0 ∧
       (∃ e : E ≃L[ℝ] E, (e : E →L[ℝ] E) ∘L fderiv ℝ (fun w ↦ pathTubeField J Θ X (a, w)) 0 =

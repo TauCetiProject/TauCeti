@@ -70,6 +70,22 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv
     apply_symm_apply, diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ,
     coe_diagonalSupportEquiv_symm]
 
+/-- The Iwahori–Weyl length of a permutation with zero translation is its finite Coxeter
+length. -/
+theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr (n : ℕ)
+    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    (w : Perm (Fin (n + 1))) :
+    (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inr w)) =
+      (permCoxeterSystem (n + 1)).length w := by
+  let P := diagonalRootDatum.{u} (n + 1)
+  let b := diagonalRootBase.{u} n
+  let e := diagonalSupportEquiv.{u} n
+  obtain ⟨v, rfl⟩ := (P.typeAWeylGroupEquiv b e (cartanMatrix_diagonalRootBase n)).surjective w
+  rw [diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv,
+    RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine,
+    length_typeAWeylGroupEquiv, length_weylCoxeterSystem_eq]
+
 /-- **Reduction of `a t_λ` to a Coxeter element in `ℤ ^ (n + 1) ⋊ S_(n+1)`.** Let `λ` be
 nonincreasing and not constant, and let `a` be a permutation which lies in no proper standard
 parabolic subgroup. Then there is a Coxeter element `c` of `S_(n+1)`, a product of all adjacent
