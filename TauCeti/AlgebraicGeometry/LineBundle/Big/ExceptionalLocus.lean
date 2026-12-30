@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Big.Basic
+import TauCeti.Algebra.Group.Submonoid.BigOperators
 import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
@@ -213,7 +214,7 @@ theorem notMem_exceptionalLocus_prod_pow {ι : Type*} {s : Finset ι} {d : ι �
     {v w : ι → ℕ} (hv : ∀ i ∈ s, 0 < v i) {x : X}
     (hw : x ∉ (∏ i ∈ s, d i ^ w i).exceptionalLocus) (hx : ∀ i ∈ s, d i ∈ semiampleClassesAt x) :
     x ∉ (∏ i ∈ s, d i ^ v i).exceptionalLocus := by
-  obtain ⟨n, hn, b, hb, h⟩ := exists_mem_semiampleClassesAt_prod_pow_pow_eq_mul w hv hx
+  obtain ⟨n, hn, b, hb, h⟩ := (semiampleClassesAt x).exists_mem_prod_pow_pow_eq_mul w hv hx
   rw [← exceptionalLocus_pow hn, h]
   exact notMem_exceptionalLocus_mul hw hb
 

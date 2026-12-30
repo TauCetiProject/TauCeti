@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
+import TauCeti.Algebra.Group.Submonoid.BigOperators
 import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
@@ -154,7 +155,7 @@ product of positive powers of the `d i` is big. -/
 theorem isBig_prod_pow [IrreducibleSpace X] {ι : Type*} {s : Finset ι} {d : ι → LineBundleClass X}
     {v w : ι → ℕ} (hv : ∀ i ∈ s, 0 < v i) (hw : (∏ i ∈ s, d i ^ w i).IsBig) {x : X}
     (hx : ∀ i ∈ s, d i ∈ semiampleClassesAt x) : (∏ i ∈ s, d i ^ v i).IsBig := by
-  obtain ⟨n, hn, b, hb, h⟩ := exists_mem_semiampleClassesAt_prod_pow_pow_eq_mul w hv hx
+  obtain ⟨n, hn, b, hb, h⟩ := (semiampleClassesAt x).exists_mem_prod_pow_pow_eq_mul w hv hx
   exact .of_pow hn (h ▸ hw.mul_of_mem_semiampleClassesAt hb)
 
 /-- Let `s` be a section of a line bundle of class `aⁿ`, with `n > 0`. If the preimage of its

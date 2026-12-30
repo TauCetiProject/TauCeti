@@ -297,21 +297,6 @@ theorem semiampleClasses_eq_iInf [CompactSpace X] :
   simp only [mem_semiampleClasses, Submonoid.mem_iInf, mem_semiampleClassesAt,
     isSemiample_iff_forall_exists_nonvanishingLocus]
 
-/-- Let the classes `a i`, for `i` in a finite set `s`, be semiample at `x`. Then some positive
-power of a product `∏ aᵢ ^ vᵢ` with positive exponents is the product of any other `∏ aᵢ ^ wᵢ` and a
-class semiample at `x`. -/
-theorem exists_mem_semiampleClassesAt_prod_pow_pow_eq_mul {ι : Type*} {s : Finset ι}
-    {a : ι → LineBundleClass X} {v : ι → ℕ} (w : ι → ℕ) (hv : ∀ i ∈ s, 0 < v i) {x : X}
-    (ha : ∀ i ∈ s, a i ∈ semiampleClassesAt x) :
-    ∃ n : ℕ, 0 < n ∧ ∃ b ∈ semiampleClassesAt x,
-      (∏ i ∈ s, a i ^ v i) ^ n = (∏ i ∈ s, a i ^ w i) * b := by
-  refine ⟨s.sup w + 1, Nat.succ_pos _, ∏ i ∈ s, a i ^ (v i * (s.sup w + 1) - w i),
-    prod_mem fun i hi ↦ pow_mem (ha i hi) _, ?_⟩
-  rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i hi ↦ ?_
-  rw [← pow_mul, ← pow_add, Nat.add_sub_cancel']
-  exact ((Finset.le_sup hi).trans (Nat.le_succ _)).trans (Nat.le_mul_of_pos_left _ (hv i hi))
-
 variable (X) in
 /-- Globally generated classes are semiample. -/
 theorem globallyGeneratedClasses_le_semiampleClasses :
