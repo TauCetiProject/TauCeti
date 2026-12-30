@@ -124,15 +124,18 @@ private lemma reverseX_comm (n : ℕ) :
     reverseX U P n ≫ ((cechComplexFunctor U).obj P).d n (n + 1) =
       ((cechComplexFunctor U).obj P).d n (n + 1) ≫ reverseX U P (n + 1) := by
   refine hom_ext U P fun k ↦ ?_
-  rw [Category.assoc, Category.assoc, reverseX_comp_factor, factor,
-    ← cechXIso_hom_π U P (n + 1) k, ← P.cechFaceMap_id, P.cech_d_comp_cechFaceMap,
-    Preadditive.comp_sum, Preadditive.comp_zsmul, P.cech_d_comp_cechFaceMap, Finset.smul_sum,
-    ← Equiv.sum_comp Fin.revPerm]
+  simp only [Category.assoc, reverseX_comp_factor]
+  rw [factor, ← cechXIso_hom_π U P (n + 1) k, ← P.cechFaceMap_id]
+  simp only [Preadditive.comp_sum, Preadditive.comp_zsmul, P.cech_d_comp_cechFaceMap,
+    Finset.smul_sum]
+  rw [← Equiv.sum_comp Fin.revPerm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hσ : j.rev.succAbove ∘ Fin.rev = Fin.rev ∘ j.succAbove :=
     funext fun x ↦ (Fin.rev_succAbove j x).symm
-  rw [Preadditive.comp_zsmul, reverseX_comp_cechFaceMap, Function.id_comp, Fin.revPerm_apply, hσ,
-    smul_smul, smul_smul, Fin.neg_one_pow_val_rev_mul]
+  simp only [reverseX_comp_cechFaceMap, Function.id_comp,
+    Fin.revPerm_apply, smul_smul]
+  rw [hσ]
+  rw [Fin.neg_one_pow_val_rev_mul]
 
 private lemma map_f_comp_factor {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) {n : ℕ} (k : Fin (n + 1) → ι) :
     ((cechComplexFunctor U).map α).f n ≫ factor U Q k =
@@ -143,10 +146,9 @@ private lemma reverseX_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ) :
     ((cechComplexFunctor U).map α).f n ≫ reverseX U Q n =
       reverseX U P n ≫ ((cechComplexFunctor U).map α).f n := by
   refine hom_ext U Q fun k ↦ ?_
-  rw [Category.assoc, Category.assoc, reverseX_comp_factor, Preadditive.comp_zsmul,
+  simp only [Category.assoc, reverseX_comp_factor, Preadditive.comp_zsmul,
     P.cechComplexFunctor_map_f_comp_cechFaceMap, map_f_comp_factor,
-    reassoc_of% reverseX_comp_factor,
-    Preadditive.zsmul_comp]
+    reassoc_of% reverseX_comp_factor, Preadditive.zsmul_comp]
 
 private lemma cechComplexMap_f_comp_factor {κ : Type w} {V : κ → C}
     (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) {n : ℕ} (k : Fin (n + 1) → ι) :
@@ -221,10 +223,9 @@ theorem cechComplexMap_comp_cechReverse_app {κ : Type w} {V : κ → C}
       (cechReverse A V).app P ≫ cechComplexMap P φ := by
   ext n : 1
   refine hom_ext U P fun k ↦ ?_
-  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, Category.assoc,
-    cechReverse_app_f, cechReverse_app_f, reverseX_comp_factor, Preadditive.comp_zsmul,
-    P.cechComplexMap_f_comp_cechFaceMap, cechComplexMap_f_comp_factor,
-    reassoc_of% reverseX_comp_factor, Preadditive.zsmul_comp]
+  simp only [HomologicalComplex.comp_f, Category.assoc, cechReverse_app_f,
+    reverseX_comp_factor, Preadditive.comp_zsmul, P.cechComplexMap_f_comp_cechFaceMap,
+    cechComplexMap_f_comp_factor, reassoc_of% reverseX_comp_factor, Preadditive.zsmul_comp]
 
 /-! ### Homotopy to the identity -/
 
@@ -255,21 +256,23 @@ theorem fromStrictMonoCechComplex_comp_cechReverse :
     fromStrictMonoCechComplex (A := A) U ≫ cechReverse A U = fromStrictMonoCechComplex U := by
   ext P n : 3
   refine hom_ext U P fun k ↦ ?_
-  rw [NatTrans.comp_app, HomologicalComplex.comp_f, Category.assoc, cechReverse_app_f,
-    reverseX_comp_factor, Preadditive.comp_zsmul, Functor.cechFaceMap_def, cechXIso_hom_π_assoc,
-    ← factor]
+  simp only [NatTrans.comp_app, HomologicalComplex.comp_f, Category.assoc, cechReverse_app_f,
+    reverseX_comp_factor, Preadditive.comp_zsmul, Functor.cechFaceMap_def, cechXIso_hom_π_assoc]
+  rw [← factor]
   by_cases hk : Function.Injective k
   · have hk' : Function.Injective (k ∘ Fin.rev) := hk.comp Fin.rev_injective
-    rw [reassoc_of% fromStrictMono_f_comp_factor U P hk', fromStrictMono_f_comp_factor U P hk,
-      Preadditive.zsmul_comp, smul_smul, neg_one_pow_card_univ_inversions_comp_rev hk,
-      Category.assoc, ← P.map_comp, ← op_comp]
+    simp only [reassoc_of% fromStrictMono_f_comp_factor U P hk',
+      fromStrictMono_f_comp_factor U P hk,
+      Preadditive.zsmul_comp, smul_smul, Category.assoc]
+    rw [neg_one_pow_card_univ_inversions_comp_rev hk]
+    rw [← P.map_comp, ← op_comp]
     congr 1
     exact strictMonoCechComplexπ_comp_map_eq U P
       (Subtype.ext (Tuple.comp_sort_eq_comp_sort_of_range_eq hk' (Fin.rev_surjective.range_comp k)))
       _ _
   · have hk' : ¬Function.Injective (k ∘ Fin.rev) := fun h ↦
       hk (by simpa [Function.comp_assoc] using h.comp Fin.rev_injective)
-    rw [reassoc_of% fromStrictMono_f_comp_factor_of_not_injective U P hk',
+    simp only [reassoc_of% fromStrictMono_f_comp_factor_of_not_injective U P hk',
       fromStrictMono_f_comp_factor_of_not_injective U P hk, zero_comp, smul_zero]
 
 end LinearOrder

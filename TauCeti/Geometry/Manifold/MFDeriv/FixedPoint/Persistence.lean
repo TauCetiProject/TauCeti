@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Topology.Sequences
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
@@ -848,12 +849,8 @@ theorem isNondegenerateCoversUpToPeriod_succ {g : M → M} {K : Set M} {N n : �
     by_contra hne
     exact hsmall j (Finset.mem_Icc.2 ⟨hj.1, by omega⟩) hjx
   -- The least period of `x` is `n + 1`, so `k` is a multiple of it.
-  have hmp : minimalPeriod g x = n + 1 := by
-    have hpos : 0 < minimalPeriod g x := IsPeriodicPt.minimalPeriod_pos (n := n + 1) n.succ_pos hjx
-    have hle : minimalPeriod g x ≤ n + 1 :=
-      Nat.le_of_dvd n.succ_pos (IsPeriodicPt.minimalPeriod_dvd (n := n + 1) hjx)
-    by_contra hne
-    exact hsmall _ (Finset.mem_Icc.2 ⟨hpos, by omega⟩) (isPeriodicPt_minimalPeriod g x)
+  have hmp : minimalPeriod g x = n + 1 :=
+    minimalPeriod_eq_add_one (fun i hi ↦ hsmall (i + 1) (Finset.mem_Icc.2 ⟨by omega, hi⟩)) hjx
   obtain ⟨m, rfl⟩ : n + 1 ∣ k := hmp ▸ IsPeriodicPt.minimalPeriod_dvd (n := k) hfix
   exact hcov x hxK hjx hsmall m (by rintro rfl; simp at hk) (Finset.mem_Icc.1 hk).2
 

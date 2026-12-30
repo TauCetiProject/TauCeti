@@ -13,10 +13,10 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Existence
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame.Matching
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
 # Unitary frames along a PSS plane which are orbit frames on the end
@@ -210,45 +210,37 @@ variable [T2Space M] [I.Boundaryless] {H : ℝ → M → ℝ}
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [I.Boundaryless] in
-/-- **Uniform convergence along the end.** If the end loops of `u` converge to a one-periodic curve
-`y`, then far out on the end the points `(t, u(φ(ε s, t)))` lie in any given neighbourhood of the
-graph of `y` in `S¹ × M`, for all angles `t`. -/
+/-- **Uniform convergence along the end.** If the end loops of `u` converge to a curve `y` at
+the angles in `[0, 1]`, then far out on the end the points `(t, u(φ(ε s, t)))` lie in any given
+open set of `S¹ × M` containing the graph of `y` over `[0, 1]`, for all angles `t`
+(`TauCeti.eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc`). -/
 private theorem exists_forall_mem_of_tendsto_endLoopMap (p : PSSPlane) {y : ℝ → M}
     (hux : ∀ t : 𝕀, Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (y t)))
     {W : Set (AddCircle (1 : ℝ) × M)} (hW : IsOpen W)
-    (hyW : ∀ t : ℝ, ((t : AddCircle (1 : ℝ)), y t) ∈ W) (T₀ : ℝ) :
+    (hyW : ∀ t ∈ Icc (0 : ℝ) 1, ((t : AddCircle (1 : ℝ)), y t) ∈ W) (T₀ : ℝ) :
     ∃ T, T₀ ≤ T ∧ ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 →
       ((ζ.2 : AddCircle (1 : ℝ)), u (realChart p.cylindricalEndLift ζ)) ∈ W := by
-  have hev : ∀ᶠ s : ℝ in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ((t : AddCircle (1 : ℝ)), p.endLoopMap u (s, t)) ∈ W :=
-    isCompact_Icc.eventually_forall_mem_of_tendsto_prod_nhds
-      (g := fun t : ℝ ↦ ((t : AddCircle (1 : ℝ)), y t)) hW
-      (fun t ht ↦ (((AddCircle.contMDiff_coe 1 0).continuous.tendsto t).comp
-        tendsto_snd).prodMk_nhds (hux ⟨t, ht⟩)) fun t _ ↦ hyW t
-  obtain ⟨T, hT⟩ := eventually_atTop.1 hev
+  obtain ⟨T, hT⟩ := eventually_atTop.1 <|
+    eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc one_pos (p.periodic_endLoopMap u)
+      (fun t ht ↦ (hux ⟨t, ht⟩).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) hW hyW
   refine ⟨max T₀ T, le_max_left _ _, fun ζ hζ ↦ ?_⟩
-  -- Both coordinates have period one in the angle, so the angle can be taken in `[0, 1)`.
-  have hper : Periodic (fun t : ℝ ↦ ((t : AddCircle (1 : ℝ)), p.endLoopMap u (p.endSign * ζ.1, t)))
-      1 := fun t ↦ Prod.ext (AddCircle.coe_add_period 1 t) (p.periodic_endLoopMap u _ t)
-  obtain ⟨t, ht, hζt⟩ := hper.exists_mem_Ico₀ one_pos ζ.2
-  have h := hT _ ((le_max_right _ _).trans hζ) t (Ico_subset_Icc_self ht)
   have hζu : p.endLoopMap u (p.endSign * ζ.1, ζ.2) = u (realChart p.cylindricalEndLift ζ) := by
     rw [endLoopMap_apply, ← mul_assoc, endSign_mul_endSign, one_mul, ← realChart_mk]
   rw [← hζu]
-  exact hζt ▸ h
+  exact hT _ ((le_max_right _ _).trans hζ) ζ.2
 
 omit [T2Space M] [I.Boundaryless] in
 /-- **The frame on the end read from a frame near the orbit.** Let `Θ` be a family of maps
-`F → T_y M` over an open subset `W` of `S¹ × M` which is `Cⁿ` and unitary for `Jₑ`, and suppose that
+`F → T_y M` over a subset `W` of `S¹ × M` which is `Cⁿ` and unitary for `Jₑ`, and suppose that
 `(t, u(φ(ε s, t))) ∈ W` for the points of the end of height at least `T`. Then the maps `Θ_t(u z)`,
 for the angular coordinate `t` of `z`, are a `Cⁿ` unitary frame of `u^* TM` beyond the height
-`T`. -/
+`T` (`TauCeti.exists_contMDiffOn_frame_eq_of_isInvertible`). -/
 private theorem exists_unitary_frame_of_orbitFrame (p : PSSPlane)
     (hF : finrank ℝ F = finrank ℝ E) {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
     {Jₑ : ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)} {T : ℝ}
     (hJe : ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 → J (realChart p.cylindricalEndLift ζ) =
       Jₑ ζ.2 (u (realChart p.cylindricalEndLift ζ)))
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n u) {W : Set (AddCircle (1 : ℝ) × M)} (hW : IsOpen W)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n u) {W : Set (AddCircle (1 : ℝ) × M)}
     (huW : ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 →
       ((ζ.2 : AddCircle (1 : ℝ)), u (realChart p.cylindricalEndLift ζ)) ∈ W)
     {Θ : AddCircle (1 : ℝ) → ∀ y, F →L[ℝ] TangentSpace I y}
@@ -265,7 +257,6 @@ private theorem exists_unitary_frame_of_orbitFrame (p : PSSPlane)
       (∀ z ∈ endPart T, ∀ v w, σ.eval₂ (u z) (ψ z v) (ψ z w) = (inner ℂ v w).im) ∧
       ∀ ζ : ℝ × ℝ, T < p.endSign * ζ.1 → ∀ v, ψ (realChart p.cylindricalEndLift ζ) v =
         Θ ζ.2 (u (realChart p.cylindricalEndLift ζ)) v := by
-  classical
   -- The angular coordinate of a point of the plane, read in the circle.
   let a (z : ℝ × ℝ) : AddCircle (1 : ℝ) := (p.endCoord (Complex.equivRealProdCLM.symm z)).im
   have ha (ζ : ℝ × ℝ) : a (realChart p.cylindricalEndLift ζ) = ζ.2 := by
@@ -285,26 +276,17 @@ private theorem exists_unitary_frame_of_orbitFrame (p : PSSPlane)
         ((AddCircle.contMDiff_coe 1 n).comp contMDiff_fst)
         (norm_pos_iff.1 ((Real.exp_pos _).trans (mem_endPart.1 hz))) 0)
       (Complex.equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.prodMk contMDiffAt_const)
-  let ψ (z : ℝ × ℝ) : F ≃L[ℝ] TangentSpace I (u z) :=
-    if h : (Θ (a z) (u z)).IsInvertible then h.toContinuousLinearEquiv
-    else (ContinuousLinearEquiv.ofFinrankEq hF : F ≃L[ℝ] E)
+  obtain ⟨ψ, hψs, hψa⟩ := exists_contMDiffOn_frame_eq_of_isInvertible
+    (fun _ ↦ (ContinuousLinearEquiv.ofFinrankEq hF : F ≃L[ℝ] E)) hΘ (S := endPart T)
+    (fun z hz ↦ (hacm hz).contMDiffWithinAt) hu.contMDiffOn (fun z hz ↦ haW hz) fun z hz ↦ by
+      obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hz)
+      rw [ha ζ]
+      exact (hΘW _ _ (huW ζ hζ.le)).1
   have hψ (ζ : ℝ × ℝ) (hζ : T < p.endSign * ζ.1) (v : F) :
       ψ (realChart p.cylindricalEndLift ζ) v =
         Θ ζ.2 (u (realChart p.cylindricalEndLift ζ)) v := by
-    have h := (hΘW _ _ (huW ζ hζ.le)).1
-    rw [← ha ζ] at h ⊢
-    simp [ψ, h]
-  refine ⟨ψ, ?_, fun z hz v ↦ ?_, fun z hz v w ↦ ?_, hψ⟩
-  · rintro ⟨z, v⟩ ⟨hz, -⟩
-    refine ContMDiffAt.contMDiffWithinAt ?_
-    refine ((hΘ.contMDiffAt (x := ((a z, u z), v))
-      (prod_mem_nhds (hW.mem_nhds (haW hz)) univ_mem)).comp (z, v)
-        ((((hacm hz).prodMk hu.contMDiffAt).comp (z, v) contMDiffAt_fst).prodMk
-          contMDiffAt_snd)).congr_of_eventuallyEq ?_
-    filter_upwards [prod_mem_nhds ((isOpen_endPart T).mem_nhds hz) univ_mem] with q hq
-    obtain ⟨ζ, hζ, -, hζq⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hq.1)
-    simp only [comp_apply]
-    rw [← hζq, hψ ζ hζ, ha]
+    rw [hψa _ (mem_endPart.2 (p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff.2 hζ)), ha]
+  refine ⟨ψ, hψs, fun z hz v ↦ ?_, fun z hz v w ↦ ?_, hψ⟩
   · obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hz)
     rw [hψ ζ hζ, hψ ζ hζ, hJe ζ hζ.le, (hΘW _ _ (huW ζ hζ.le)).2.1]
   · obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hz)
@@ -367,9 +349,9 @@ theorem exists_contMDiff_unitary_frame_isUnitaryOrbitFrame [CompactSpace M] (p :
       (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX) _ _)
     ((hflow 1).trans (by simpa using hper 0))
   obtain ⟨T, hT₀, hTW⟩ := p.exists_forall_mem_of_tendsto_endLoopMap hux hW
-    (fun t ↦ hflow t ▸ hxW t) T₀
+    (fun t _ ↦ hflow t ▸ hxW t) T₀
   obtain ⟨ψ, hψ, hψJ, hψσ, hψΘ⟩ := p.exists_unitary_frame_of_orbitFrame hF
-    (J := fun z ↦ J z (u z)) (fun ζ hζ ↦ hJe ζ (hT₀.trans hζ) _) hu hW hTW hΘs hΘW
+    (J := fun z ↦ J z (u z)) (fun ζ hζ ↦ hJe ζ (hT₀.trans hζ) _) hu hTW hΘs hΘW
   obtain ⟨χ, g, hχ, hχJ, hχσ, hg, hg1, hχψ⟩ := p.exists_contMDiff_unitary_frame_eq_comp_loop
     hσ.isNondegenerate (J := fun z ↦ J z (u z)) (fun z ↦ hJσ z (u z))
     (fun z ↦ (hJ z).comp z (contMDiffAt_id.prodMk hu.contMDiffAt)) (lt_add_one T)

@@ -155,7 +155,10 @@ private lemma cechFaceMap_hom_apply {m n : ℕ} (k : Fin (n + 1) → ι)
     (σ : Fin (m + 1) → Fin (n + 1)) (c : (cechAlgebraComplex U F).X m) :
     ((F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)).cechFaceMap (U := U) k σ).hom c =
       cechFace k σ c := by
-  rw [Functor.cechFaceMap_def, cechXIso_hom_π_assoc, cechFace_apply, cechComponent_apply]
+  rw [Functor.cechFaceMap_def, ← Category.assoc, ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [cechXIso_hom_π, cechFace_apply, cechComponent_apply]
+  simp only [Functor.comp_map, AlgCat.forget₂_module_map, ModuleCat.hom_ofHom,
+    AlgHom.toLinearMap_apply]
   rfl
 
 /-- Restricting along the identity of the vertices is taking the factor. -/
@@ -171,8 +174,9 @@ theorem map_cechFace {l m n : ℕ} (k : Fin (n + 1) → ι) (τ : Fin (m + 1) �
       cechFace k (τ ∘ σ) c := by
   have h := congrArg (fun g ↦ g.hom c)
     ((F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)).cechFaceMap_map (U := U) k τ σ)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, cechFaceMap_hom_apply] at h
-  exact h
+  simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, cechFaceMap_hom_apply,
+    Functor.comp_map, AlgCat.forget₂_module_map, ModuleCat.hom_ofHom,
+    AlgHom.toLinearMap_apply] using h
 
 /-- Reading a factor formula of a map of Čech complexes on cochains: if the factor indexed by `k` of
 a map `f` is the combination `∑ i ∈ s, z i • (π_(k ∘ σ i) ≫ F(σ i))` of projections followed by
@@ -245,8 +249,9 @@ theorem cechFace_cechComplexMap {κ : Type w} {V : κ → C}
       (F.map (Limits.Pi.map fun j ↦ φ.φ (k j)).op).hom (cechFace (φ.f ∘ k) σ c) := by
   have h := congrArg (fun g ↦ g.hom c)
     ((F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)).cechComplexMap_f_comp_cechFaceMap φ k σ)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, cechFaceMap_hom_apply] at h
-  exact h
+  simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, cechFaceMap_hom_apply,
+    Functor.comp_map, AlgCat.forget₂_module_map, ModuleCat.hom_ofHom,
+    AlgHom.toLinearMap_apply] using h
 
 /-- The factors of the map of Čech complexes induced by a morphism of presheaves of algebras
 `α : F ⟶ G` are the images of the factors under the components of `α`. -/
@@ -271,8 +276,9 @@ theorem cechFace_cechComplexFunctor_map {G : Cᵒᵖ ⥤ AlgCat.{w} R} (α : F �
   have h := congrArg (fun g ↦ g.hom c)
     ((F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)).cechComplexFunctor_map_f_comp_cechFaceMap
       (Functor.whiskerRight α (forget₂ (AlgCat.{w} R) (ModuleCat.{w} R))) k σ)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, cechFaceMap_hom_apply] at h
-  exact h
+  simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, cechFaceMap_hom_apply,
+    Functor.whiskerRight_app, AlgCat.forget₂_module_map, ModuleCat.hom_ofHom,
+    AlgHom.toLinearMap_apply] using h
 
 /-- The factors of the augmentation `F(T) → Č⁰(U, F)` for a terminal object `T`: the factor indexed
 by `a` of the augmentation of a section `s` over `T` is the restriction of `s`. -/

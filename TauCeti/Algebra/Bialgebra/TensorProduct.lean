@@ -25,7 +25,8 @@ passes to the image of `θ` under tensor products of morphisms (`comul_left_map`
 
 Tensor products of bialgebra maps compose factorwise. They commute with the inclusions, and compose
 to the identity exactly when both factors do, which is the input for transporting isomorphisms along
-tensor products.
+tensor products. A bialgebra map on a scalar extension of a tensor product is determined by its
+restrictions to the scalar extensions of the two factors (`baseChange_bialgHom_ext`).
 For a commutative bialgebra multiplication retracts each of the two inclusions, and the same
 identities identify the restrictions of the product of two maps.
 
@@ -128,6 +129,22 @@ theorem projectRight_comp_includeRight :
   ext y
   simp
 
+/-- The left projection is trivial on the right factor: it is the counit followed by the unit. -/
+@[simp]
+theorem projectLeft_comp_includeRight :
+    (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).comp includeRight =
+      (_root_.Bialgebra.unitBialgHom R H₁).comp (_root_.Bialgebra.counitBialgHom R H₂) := by
+  ext
+  simp [_root_.Bialgebra.unitBialgHom, Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
+
+/-- The right projection is trivial on the left factor: it is the counit followed by the unit. -/
+@[simp]
+theorem projectRight_comp_includeLeft :
+    (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).comp includeLeft =
+      (_root_.Bialgebra.unitBialgHom R H₂).comp (_root_.Bialgebra.counitBialgHom R H₁) := by
+  ext
+  simp [_root_.Bialgebra.unitBialgHom, Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
+
 /-- The left inclusion is injective, since the left projection retracts it. -/
 theorem includeLeft_injective :
     Function.Injective (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)) :=
@@ -222,6 +239,21 @@ theorem map_comp_includeRight {A B C D : Type*} [Semiring A] [Semiring B] [Semir
   apply BialgHom.coe_toAlgHom_injective
   simp only [BialgHom.comp_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom,
     includeRight_toAlgHom, Algebra.TensorProduct.map_comp_includeRight]
+
+/-- Two bialgebra maps on the scalar extension of `H₁ ⊗[R] H₂` are equal if their restrictions to
+the scalar extensions of both factors are. -/
+theorem baseChange_bialgHom_ext {S A : Type*} [CommSemiring S] [Algebra R S] [Semiring A]
+    [_root_.Bialgebra S A] {f g : S ⊗[R] (H₁ ⊗[R] H₂) →ₐc[S] A}
+    (hl : f.comp (_root_.Bialgebra.TensorProduct.map (.id S S) includeLeft) =
+      g.comp (_root_.Bialgebra.TensorProduct.map (.id S S) includeLeft))
+    (hr : f.comp (_root_.Bialgebra.TensorProduct.map (.id S S) includeRight) =
+      g.comp (_root_.Bialgebra.TensorProduct.map (.id S S) includeRight)) : f = g := by
+  let := Algebra.compHom A (algebraMap R S)
+  have : IsScalarTower R S A := .of_algebraMap_eq' rfl
+  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring
+    (Algebra.TensorProduct.ext (AlgHom.ext fun x ↦ ?_) (AlgHom.ext fun x ↦ ?_)))
+  · simpa using DFunLike.congr_fun hl (1 ⊗ₜ x)
+  · simpa using DFunLike.congr_fun hr (1 ⊗ₜ x)
 
 /-- After the exchange of the tensor factors, the left projection is the right projection. -/
 @[simp]

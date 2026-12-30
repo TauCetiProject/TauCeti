@@ -28,7 +28,9 @@ finite-energy Floer trajectory between orbits in `K` has all its values in `K`. 
 compact set `K`, a one-dimensional family of trajectories may leave `K`, and then it has ends in `K`
 which are not broken trajectories. So without the bound the numbers of once-broken trajectories
 below need not be even, and the matrix need not square to zero. No result of this file assumes the
-bound.
+bound. The matrix squares to zero
+(`TauCeti.SymplecticForm.floerMatrix_mul_self_eq_zero`) under a bound of a related form: the
+trajectories in `K` between orbits in `K` lie in a compact set `K₀` of which `K` is a neighbourhood.
 
 * **Generators.** `TauCeti.SymplecticForm.periodicOrbitsIn` is the set of one-periodic orbits in
   `K`. It is finite (`TauCeti.SymplecticForm.finite_periodicOrbitsIn`). The degree
@@ -50,9 +52,12 @@ bound.
   two more than `x`, is the number modulo two of once-broken trajectories from `x` to `z`: pairs of
   trajectories modulo translation, from `x` to `y` and from `y` to `z`, for an orbit `y` different
   from `x` and `z` (`TauCeti.SymplecticForm.floerMatrix_mul_self_apply`). So `∂² = 0` holds exactly
-  when all these numbers are even (`TauCeti.SymplecticForm.floerMatrix_mul_self_eq_zero_iff`). That
-  they are even if `K` satisfies the a priori bound above is a statement about the ends of the
-  one-dimensional moduli spaces, and is not proved here.
+  when all these numbers are even (`TauCeti.SymplecticForm.floerMatrix_mul_self_eq_zero_iff`).
+  Sorted by the intermediate orbit, these pairs are the once-broken trajectories
+  (`TauCeti.SymplecticForm.natCard_brokenModuliSpace`). That their numbers are even is a statement
+  about the ends of the one-dimensional moduli spaces. It is proved in
+  `TauCeti.Geometry.Symplectic.Floer.Gluing.Differential` when the trajectories in `K` between
+  orbits in `K` lie in a compact set `K₀` of which `K` is a neighbourhood.
 
 The matrix is read by rows, `∂x = ∑ y, floerMatrix x y • y`, as in `TauCeti.gradedMatrixComplex`:
 the differential goes from the orbit at the negative end of a trajectory to the orbit at its
@@ -138,6 +143,43 @@ theorem exists_isConnectingTrajectory_of_floerMatrix_ne_zero (h : ω.floerMatrix
   obtain ⟨⟨u⟩⟩ := (Nat.card_ne_zero.1 fun h0 ↦ h (by rw [h0, Nat.cast_zero])).1
   exact ⟨u.val, isConnectingTrajectory_val u⟩
 
+/-- Once-broken trajectories in a closed set `K` between orbits in `K`, sorted by their intermediate
+orbit, which is a one-periodic orbit in `K`. -/
+private def brokenModuliSpaceEquiv (hK : IsClosed K) (x z : ω.periodicOrbitsIn H K) :
+    ω.BrokenModuliSpace H J K x z ≃
+      Σ y : {y : ω.periodicOrbitsIn H K // y ≠ x ∧ y ≠ z},
+        ω.ConnectingModuliSpace H J K x y.val × ω.ConnectingModuliSpace H J K y.val z where
+  toFun b := ⟨⟨⟨b.1.val, by
+      obtain ⟨u, -⟩ := Quotient.exists_rep b.2.1
+      have hu := isConnectingTrajectory_val u
+      exact mem_periodicOrbitsIn.2 ⟨hu.right_periodic, b.1.property.1, hu.right_mem hK⟩⟩,
+    fun h ↦ b.1.property.2.1 (congrArg Subtype.val h).symm,
+    fun h ↦ b.1.property.2.2 (congrArg Subtype.val h)⟩, b.2⟩
+  invFun b := ⟨⟨b.1.val.val, periodicOrbitsIn.hasDerivAt b.1.val,
+    fun h ↦ b.1.property.1 (Subtype.ext h.symm), fun h ↦ b.1.property.2 (Subtype.ext h)⟩, b.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- **Counting once-broken trajectories by their intermediate orbit.** The number of once-broken
+trajectories in a closed set `K` between two one-periodic orbits `x` and `z` in `K` is the sum, over
+the other one-periodic orbits `y` in `K`, of the numbers of pairs of trajectories modulo translation
+from `x` to `y` and from `y` to `z`. -/
+theorem natCard_brokenModuliSpace (hK : IsClosed K) (x z : ω.periodicOrbitsIn H K)
+    [Fintype (ω.periodicOrbitsIn H K)] [DecidableEq (ω.periodicOrbitsIn H K)]
+    [Finite (ω.BrokenModuliSpace H J K x z)] :
+    Nat.card (ω.BrokenModuliSpace H J K x z) = ∑ y with y ≠ x ∧ y ≠ z,
+      Nat.card (ω.ConnectingModuliSpace H J K x y × ω.ConnectingModuliSpace H J K y z) := by
+  have e := brokenModuliSpaceEquiv (J := J) hK x z
+  have := Finite.of_equiv _ e
+  have (y : {y : ω.periodicOrbitsIn H K // y ≠ x ∧ y ≠ z}) :
+      Finite (ω.ConnectingModuliSpace H J K x y.val × ω.ConnectingModuliSpace H J K y.val z) :=
+    Finite.of_injective (fun p ↦ (⟨y, p⟩ : Σ y : {y : ω.periodicOrbitsIn H K // y ≠ x ∧ y ≠ z},
+      ω.ConnectingModuliSpace H J K x y.val × ω.ConnectingModuliSpace H J K y.val z))
+      fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2
+  rw [Nat.card_congr e, Nat.card_sigma]
+  exact (Finset.sum_subtype (Finset.univ.filter fun y ↦ y ≠ x ∧ y ≠ z) (by simp) fun y ↦
+    Nat.card (ω.ConnectingModuliSpace H J K x y × ω.ConnectingModuliSpace H J K y z)).symm
+
 end Defs
 
 section Action
@@ -185,7 +227,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F}
   {K : Set F} {L : ℝ≥0}
   (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-  (hHper : Periodic H 1) (hJper : Periodic J 1) (hK : IsCompact K)
+  (hHper : Periodic H 1) (hJper : Periodic J 1)
   (hJc : ∀ t x, ω.Compatible (J t x))
   (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
   (hnd : ∀ y : ℝ → F, Periodic y 1 →
@@ -196,10 +238,10 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
       (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
   {hH₂ : ContDiff ℝ 2 (uncurry H)} {x y z : ω.periodicOrbitsIn H K}
 
-include hω hHper hJper hK hJc hnd hreg
+include hω hHper hJper hJc hnd hreg
 
 /-- **The degree increases along regular trajectories.** Suppose that all one-periodic orbits in the
-compact set `K` are nondegenerate and that the linearized operator of every nonstationary connecting
+set `K` are nondegenerate and that the linearized operator of every nonstationary connecting
 trajectory in `K` is surjective. If there is a connecting trajectory in `K` from `x` to a different
 orbit `y`, the degree of `y` is at least that of `x` plus one. -/
 theorem floerDegree_add_one_le
@@ -212,19 +254,19 @@ theorem floerDegree_add_one_le
   have hndw (w : ω.periodicOrbitsIn H K) := hnd _ (periodicOrbitsIn.periodic w)
     (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w)
   have hns := hu.exists_apply_ne_apply_zero fun h ↦ hxy (Subtype.ext h)
-  have h := hu.orbitConleyZehnderIndex_add_one_le hns hω hH hHper hJ hJper hK hJc hL
+  have h := hu.orbitConleyZehnderIndex_add_one_le hns hω hH hHper hJ hJper hJc hL
     (periodicOrbitsIn.hasDerivAt x) (hndw x) (periodicOrbitsIn.hasDerivAt y) (hndw y)
     (hreg _ _ _ hu hns)
   rw [← intCast_floerDegree hH₂ hL x (hndw x), ← intCast_floerDegree hH₂ hL y (hndw y)] at h
   exact_mod_cast h
 
 /-- **Finiteness of the trajectories of index one, in terms of the degree.** For smooth regular
-data, if the degree of `y` is that of `x` plus one, the moduli space of connecting trajectories in
-`K` from `x` to `y` modulo translation is finite. This is
+data and a compact set `K`, if the degree of `y` is that of `x` plus one, the moduli space of
+connecting trajectories in `K` from `x` to `y` modulo translation is finite. This is
 `TauCeti.SymplecticForm.finite_connectingModuliSpace_of_orbitConleyZehnderIndex_eq`, with the
 Conley–Zehnder indices of the nondegenerate orbits `x` and `y` replaced by their degrees. -/
 theorem finite_connectingModuliSpace_of_floerDegree_eq_add_one
-    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
+    (hK : IsCompact K) (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
     (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (h : floerDegree hH₂ y = floerDegree hH₂ x + 1) :
     Finite (ω.ConnectingModuliSpace H J K x y) := by
@@ -243,8 +285,8 @@ theorem floerDegree_eq_add_one_of_nonempty
     (hxy : x ≠ y) (hyz : y ≠ z) (h : floerDegree hH₂ z = floerDegree hH₂ x + 2)
     [Nonempty (ω.ConnectingModuliSpace H J K x y)] [Nonempty (ω.ConnectingModuliSpace H J K y z)] :
     floerDegree hH₂ y = floerDegree hH₂ x + 1 := by
-  have h₁ := floerDegree_add_one_le (hH₂ := hH₂) hω hHper hJper hK hJc hL hnd hreg hH hJ hxy
-  have h₂ := floerDegree_add_one_le (hH₂ := hH₂) hω hHper hJper hK hJc hL hnd hreg hH hJ hyz
+  have h₁ := floerDegree_add_one_le (hH₂ := hH₂) hω hHper hJper hJc hL hnd hreg hH hJ hxy
+  have h₂ := floerDegree_add_one_le (hH₂ := hH₂) hω hHper hJper hJc hL hnd hreg hH hJ hyz
   omega
 
 /-- For regular data, the product of two entries of the Floer matrix along `x`, `y`, `z`, for `z` of
@@ -265,7 +307,7 @@ private theorem floerMatrix_mul_floerMatrix_apply
     · simp
     rcases isEmpty_or_nonempty (ω.ConnectingModuliSpace H J K y z) with _ | _
     · simp
-    exact absurd (floerDegree_eq_add_one_of_nonempty hω hHper hJper hK hJc hL hnd hreg
+    exact absurd (floerDegree_eq_add_one_of_nonempty hω hHper hJper hJc hL hnd hreg
       hH hJ hxy hyz h) hy
 
 /-- **`∂²` counts once-broken trajectories.** For regular data, if the degree of `z` is that of `x`
@@ -287,7 +329,7 @@ theorem floerMatrix_mul_self_apply
   rw [Matrix.mul_apply, Nat.cast_sum, Finset.sum_filter]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   split_ifs with hy
-  · exact floerMatrix_mul_floerMatrix_apply hω hHper hJper hK hJc hL hnd hreg hH hJ hy.1.symm hy.2 h
+  · exact floerMatrix_mul_floerMatrix_apply hω hHper hJper hJc hL hnd hreg hH hJ hy.1.symm hy.2 h
   · -- The terms with `y = x` or `y = z` vanish, since an entry on the diagonal does.
     rcases not_and_or.1 hy with hy | hy <;> simp [not_not.1 hy]
 
@@ -306,10 +348,10 @@ theorem floerMatrix_mul_self_eq_zero_iff
           Nat.card (ω.ConnectingModuliSpace H J K x y × ω.ConnectingModuliSpace H J K y z)) := by
   simp_rw [← ZMod.natCast_eq_zero_iff_even]
   refine ⟨fun h0 x z h ↦ ?_, fun h0 ↦ Matrix.ext fun x z ↦ ?_⟩
-  · rw [← floerMatrix_mul_self_apply hω hHper hJper hK hJc hL hnd hreg hH hJ h, h0,
+  · rw [← floerMatrix_mul_self_apply hω hHper hJper hJc hL hnd hreg hH hJ h, h0,
       Matrix.zero_apply]
   · by_cases h : floerDegree hH₂ z = floerDegree hH₂ x + 2
-    · rw [floerMatrix_mul_self_apply hω hHper hJper hK hJc hL hnd hreg hH hJ h, h0 x z h,
+    · rw [floerMatrix_mul_self_apply hω hHper hJper hJc hL hnd hreg hH hJ h, h0 x z h,
         Matrix.zero_apply]
     · -- A composite of two entries raises the degree by two.
       rw [Matrix.mul_apply, Matrix.zero_apply]

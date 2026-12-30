@@ -52,13 +52,14 @@ the morphism behind `TauCeti.CategoryTheory.cechFace`. -/
 def cechFaceMap {m n : ℕ} (k : Fin (n + 1) → ι) (σ : Fin (m + 1) → Fin (n + 1)) :
     ((cechComplexFunctor U).obj F).X m ⟶ F.obj (op (∏ᶜ fun j ↦ U (k j))) :=
   (cechXIso U F m).hom ≫ Pi.π _ (k ∘ σ) ≫
-    F.map (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (σ x)).op
+    F.map (((FormalCoproduct.mk _ U).mapPower σ).φ k).op
 
 /-- The definition of `cechFaceMap`. -/
 theorem cechFaceMap_def {m n : ℕ} (k : Fin (n + 1) → ι) (σ : Fin (m + 1) → Fin (n + 1)) :
     F.cechFaceMap (U := U) k σ = (cechXIso U F m).hom ≫ Pi.π _ (k ∘ σ) ≫
-      F.map (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (σ x)).op :=
-  (rfl)
+      F.map (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (σ x)).op := by
+  rw [cechFaceMap, FormalCoproduct.mapPower_φ]
+  rfl
 
 /-- Restricting along the identity of the vertices is the product-coordinate projection. -/
 @[simp]
@@ -77,7 +78,10 @@ theorem cechFaceMap_map {l m n : ℕ} (k : Fin (n + 1) → ι) (τ : Fin (m + 1)
   have h : (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (τ x)) ≫
       (Pi.lift fun x ↦ Pi.π (fun j ↦ U ((k ∘ τ) j)) (σ x)) =
       Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) ((τ ∘ σ) x) :=
-    Pi.hom_ext _ _ fun _ ↦ by simp
+    by
+      have h := ((FormalCoproduct.hom_ext_iff _ _).mp
+        (FormalCoproduct.mapPower_comp (FormalCoproduct.mk _ U) σ τ).symm).choose_spec k
+      exact (Category.comp_id _).symm.trans h
   rw [cechFaceMap_def, cechFaceMap_def, Category.assoc, Category.assoc, ← F.map_comp, ← op_comp]
   exact congrArg (fun g ↦ (cechXIso U F l).hom ≫ Pi.π _ (k ∘ τ ∘ σ) ≫ F.map g.op) h
 
@@ -111,7 +115,10 @@ theorem cechComplexMap_f_comp_cechFaceMap {κ : Type w} {V : κ → C}
       Limits.Pi.map (fun j ↦ φ.φ ((k ∘ σ) j)) =
       Limits.Pi.map (fun j ↦ φ.φ (k j)) ≫
         Pi.lift fun x ↦ Pi.π (fun j ↦ V ((φ.f ∘ k) j)) (σ x) :=
-    Pi.hom_ext _ _ fun _ ↦ by simp
+    by
+      have h := ((FormalCoproduct.hom_ext_iff _ _).mp
+        (FormalCoproduct.mapPower_powerMap φ σ)).choose_spec k
+      exact (Category.comp_id _).symm.trans h
   simp only [cechFaceMap_def, cechComplexMap_f_comp_cechXIso_hom_π_assoc,
     Category.assoc, ← F.map_comp, ← op_comp, h]
   -- the tuples φ.f ∘ k ∘ σ and (φ.f ∘ k) ∘ σ are the same function
