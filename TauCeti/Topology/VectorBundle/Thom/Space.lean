@@ -23,6 +23,15 @@ the Thom space is `D(E)` with a disjoint basepoint
 (`TauCeti.thomSpaceHomeomorphOfSubsingleton`). Over an empty base the Thom space is a single point
 (`TauCeti.subsingleton_thomSpace`).
 
+A continuous map out of the Thom space is a continuous map out of `D(E)` which is constant on `S(E)`,
+together with the image of the basepoint (`TauCeti.thomSpaceDesc`, `TauCeti.thomSpace_hom_ext`). In
+particular the Thom space is functorial: a continuous map `f : E' → E` of total spaces which
+preserves the norms of vectors, such as a bundle map which is a linear isometry on every fibre,
+carries `D(E')` to `D(E)` and `S(E')` to `S(E)` and so induces a pointed map `Th(E') → Th(E)`
+(`TauCeti.thomSpaceMap`), compatibly with identities and composition. The ranks and the bases may
+differ. A norm-preserving homeomorphism of total spaces induces a homeomorphism of Thom spaces
+(`TauCeti.thomSpaceCongr`).
+
 For a real vector bundle of finite rank `r` over a Hausdorff CW complex, with inner-product fibres
 whose norm is continuous on the total space (`TauCeti.ContinuousFiberNorm`), the Thom space is a CW
 complex with one `0`-cell, the basepoint, and one `(m + r)`-cell for each `m`-cell of the base
@@ -41,7 +50,7 @@ noncomputable section
 
 open Bundle CategoryTheory Limits Set Topology
 
-universe u
+universe u v
 
 namespace TauCeti
 
@@ -103,6 +112,153 @@ bundle. -/
 theorem exists_thomSpaceπ_or_eq_basepoint (z : thomSpace F E) :
     (∃ v, thomSpaceπ F E v = z) ∨ z = thomSpaceBasepoint F E :=
   (discSpherePair F E).exists_ordinaryPairQuotientπ_or_eq_basepoint z
+
+/-! ### Maps out of the Thom space -/
+
+/-- The disc bundle together with an added point maps onto the Thom space by a quotient map. The
+added point is needed when the sphere bundle is empty. -/
+theorem isQuotientMap_sumElim_thomSpaceπ :
+    IsQuotientMap (Sum.elim (thomSpaceπ F E) fun _ : PUnit.{u + 1} ↦ thomSpaceBasepoint F E) :=
+  (discSpherePair F E).isQuotientMap_ordinaryPairQuotient
+
+variable {F E}
+
+/-- A map out of the Thom space is continuous exactly when its composite with the collapse map
+`D(E) → Th(E)` is. -/
+theorem continuous_thomSpace_iff {Y : Type v} [TopologicalSpace Y] {f : thomSpace F E → Y} :
+    Continuous f ↔ Continuous (f ∘ thomSpaceπ F E) :=
+  (discSpherePair F E).continuous_ordinaryPairQuotient_iff f
+
+/-- Maps out of the Thom space are determined by their values on the disc bundle and at the
+basepoint. -/
+@[ext]
+theorem thomSpace_hom_ext {Y : TopCat.{u}} {f g : thomSpace F E ⟶ Y}
+    (hπ : thomSpaceπ F E ≫ f = thomSpaceπ F E ≫ g)
+    (hpoint : f (thomSpaceBasepoint F E) = g (thomSpaceBasepoint F E)) : f = g :=
+  TopPair.ordinaryPairQuotient_hom_ext hπ hpoint
+
+section Desc
+
+variable {Y : TopCat.{u}} (f : TopCat.of (discBundle F E) ⟶ Y) (y : Y)
+  (h : ∀ v : discBundle F E, (v : TotalSpace F E) ∈ sphereBundle F E → f v = y)
+
+/-- **The universal property of the Thom space.** A continuous map `f` out of the unit disc bundle
+which sends the unit sphere bundle to a point `y` descends to the Thom space, sending the basepoint
+to `y`. When the sphere bundle is empty, `y` is not determined by `f`. -/
+def thomSpaceDesc : thomSpace F E ⟶ Y :=
+  (discSpherePair F E).ordinaryPairQuotientDesc f y fun v ↦ h _ v.property
+
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem thomSpaceπ_desc : thomSpaceπ F E ≫ thomSpaceDesc f y h = f :=
+  (discSpherePair F E).ordinaryPairQuotientπ_desc _ _ _
+
+@[simp]
+theorem thomSpaceDesc_basepoint : thomSpaceDesc f y h (thomSpaceBasepoint F E) = y :=
+  (discSpherePair F E).ordinaryPairQuotientDesc_basepoint _ _ _
+
+end Desc
+
+/-! ### Functoriality -/
+
+section Map
+
+variable {B' : Type u} {F' : Type*} {E' : B' → Type u} [∀ b, NormedAddCommGroup (E' b)]
+  [TopologicalSpace (TotalSpace F' E')] {B'' : Type u} {F'' : Type*} {E'' : B'' → Type u}
+  [∀ b, NormedAddCommGroup (E'' b)] [TopologicalSpace (TotalSpace F'' E'')]
+
+/-- **The map of Thom spaces of an isometric bundle map.** A continuous map `f : E' → E` of total
+spaces with `‖f v‖ = ‖v‖` for every vector `v` induces the pointed map `Th(E') → Th(E)` sending the
+image of `v ∈ D(E')` to the image of `f v ∈ D(E)`. This applies to a bundle map, over any map of the
+bases, which is a linear isometry on every fibre. -/
+def thomSpaceMap (f : C(TotalSpace F' E', TotalSpace F E)) (hf : ∀ v, ‖(f v).snd‖ = ‖v.snd‖) :
+    thomSpace F' E' ⟶ thomSpace F E :=
+  thomSpaceDesc
+    (TopCat.ofHom ⟨fun v ↦ ⟨f v, mem_discBundle.2 ((hf v).trans_le (mem_discBundle.1 v.property))⟩,
+      (f.continuous.comp continuous_subtypeVal).subtype_mk _⟩ ≫ thomSpaceπ F E)
+    (thomSpaceBasepoint F E) fun v hv ↦
+      thomSpaceπ_apply_of_mem_sphereBundle F E _
+        (mem_sphereBundle.2 ((hf v).trans (mem_sphereBundle.1 hv)))
+
+@[simp]
+theorem thomSpaceMap_thomSpaceπ (f : C(TotalSpace F' E', TotalSpace F E))
+    (hf : ∀ v, ‖(f v).snd‖ = ‖v.snd‖) (v : discBundle F' E') :
+    thomSpaceMap f hf (thomSpaceπ F' E' v) =
+      thomSpaceπ F E ⟨f v, mem_discBundle.2 ((hf v).trans_le (mem_discBundle.1 v.property))⟩ :=
+  thomSpaceπ_desc_apply _ _ _ v
+
+@[simp]
+theorem thomSpaceMap_basepoint (f : C(TotalSpace F' E', TotalSpace F E))
+    (hf : ∀ v, ‖(f v).snd‖ = ‖v.snd‖) :
+    thomSpaceMap f hf (thomSpaceBasepoint F' E') = thomSpaceBasepoint F E :=
+  thomSpaceDesc_basepoint _ _ _
+
+@[simp]
+theorem thomSpaceMap_id :
+    thomSpaceMap (ContinuousMap.id (TotalSpace F E)) (fun v ↦ by rw [ContinuousMap.id_apply]) =
+      𝟙 (thomSpace F E) := by
+  refine thomSpace_hom_ext (TopCat.ext fun v ↦ ?_) (by simp)
+  rw [ConcreteCategory.comp_apply, thomSpaceMap_thomSpaceπ]
+  simp
+
+theorem thomSpaceMap_comp (g : C(TotalSpace F E, TotalSpace F'' E''))
+    (hg : ∀ v, ‖(g v).snd‖ = ‖v.snd‖) (f : C(TotalSpace F' E', TotalSpace F E))
+    (hf : ∀ v, ‖(f v).snd‖ = ‖v.snd‖) :
+    thomSpaceMap (g.comp f) (by simp [hf, hg]) =
+      thomSpaceMap f hf ≫ thomSpaceMap g hg := by
+  refine thomSpace_hom_ext (TopCat.ext fun v ↦ ?_) (by simp)
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    thomSpaceMap_thomSpaceπ, thomSpaceMap_thomSpaceπ, thomSpaceMap_thomSpaceπ]
+  -- Both sides are the image of `g (f v)`: the composite of continuous maps is evaluated.
+  rfl
+
+/-- **Isometric bundles have homeomorphic Thom spaces.** A homeomorphism `e : E' ≃ₜ E` of total
+spaces with `‖e v‖ = ‖v‖` for every vector `v` induces a pointed homeomorphism of Thom spaces. -/
+def thomSpaceCongr (e : TotalSpace F' E' ≃ₜ TotalSpace F E) (he : ∀ v, ‖(e v).snd‖ = ‖v.snd‖) :
+    thomSpace F' E' ≃ₜ thomSpace F E :=
+  have he' (v : TotalSpace F E) : ‖(e.symm v).snd‖ = ‖v.snd‖ := by
+    rw [← he (e.symm v), e.apply_symm_apply]
+  TopCat.homeoOfIso
+    { hom := thomSpaceMap ⟨e, e.continuous⟩ he
+      inv := thomSpaceMap ⟨e.symm, e.symm.continuous⟩ he'
+      hom_inv_id := by
+        rw [← thomSpaceMap_comp, ← thomSpaceMap_id]
+        congr 1
+        ext1 v
+        exact e.symm_apply_apply v
+      inv_hom_id := by
+        rw [← thomSpaceMap_comp, ← thomSpaceMap_id]
+        congr 1
+        ext1 v
+        exact e.apply_symm_apply v }
+
+section Congr
+
+variable (e : TotalSpace F' E' ≃ₜ TotalSpace F E) (he : ∀ v, ‖(e v).snd‖ = ‖v.snd‖)
+
+@[simp]
+theorem thomSpaceCongr_thomSpaceπ (v : discBundle F' E') :
+    thomSpaceCongr e he (thomSpaceπ F' E' v) =
+      thomSpaceπ F E ⟨e v, mem_discBundle.2 ((he v).trans_le (mem_discBundle.1 v.property))⟩ :=
+  thomSpaceMap_thomSpaceπ ⟨e, e.continuous⟩ he v
+
+@[simp]
+theorem thomSpaceCongr_basepoint :
+    thomSpaceCongr e he (thomSpaceBasepoint F' E') = thomSpaceBasepoint F E :=
+  thomSpaceMap_basepoint ⟨e, e.continuous⟩ he
+
+@[simp]
+theorem thomSpaceCongr_symm :
+    (thomSpaceCongr e he).symm =
+      thomSpaceCongr e.symm fun v ↦ by rw [← he (e.symm v), e.apply_symm_apply] :=
+  (rfl)
+
+end Congr
+
+end Map
+
+variable (F E)
+
+/-! ### Thom spaces with empty sphere bundle -/
 
 /-- **The Thom space over an empty base is a point.** -/
 instance subsingleton_thomSpace [IsEmpty B] : Subsingleton (thomSpace F E) := by
