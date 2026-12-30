@@ -230,8 +230,8 @@ private theorem exists_isOpen_forall_exists_smoothing
   refine ⟨interior (χ ⁻¹' {1}), isOpen_interior, hχT,
     fun p hp ↦ hχO (subset_tsupport _ (by simp [hχ1 p hp])), fun ε hε ↦ ?_⟩
   obtain ⟨g, hg, hgc, hgε⟩ :=
-    hvs.exists_contDiff_hasCompactSupport_norm_iteratedFDeriv_smul_sub_le hmn
-      (hχ.of_le (by exact_mod_cast le_top)) hχc hε
+    ContDiff.exists_contDiff_hasCompactSupport_norm_iteratedFDeriv_smul_sub_le
+      (hvs.of_le (by exact_mod_cast hmn)) (hχ.of_le (by exact_mod_cast le_top)) hχc hε
   obtain ⟨C, hC⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hgc hg (by simp)
   set d : ℝ × V → V := fun p ↦ χ p • (g p - v p.1 p.2)
   have hd : ContDiff ℝ n d := hχn.smul ((hg.of_le (by exact_mod_cast le_top)).sub hvs)
