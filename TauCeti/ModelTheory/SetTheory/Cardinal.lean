@@ -327,12 +327,13 @@ theorem IsTransitive.realize_isInaccessibleFormula (hC : C.IsTransitive) (v : Fi
         ((v 0 : ZFSet.{u}).IsOrdinal ∧ IsCardinalIn C (ZFSet.rank (v 0 : ZFSet.{u})))) ∧
         ∀ f : C, set.isRegularRangeBody.Realize v (Fin.snoc default f)) ∧
         ((v 0 : ZFSet.{u}).IsOrdinal ∧ IsStrongLimitIn C (ZFSet.rank (v 0 : ZFSet.{u})))) := by
+    have hsnoc (p : Fin 1 → C) (w : C) : (Fin.snoc p w : Fin 2 → C) 1 = w :=
+      Fin.snoc_last (α := fun _ ↦ C) w p
     rw [set.isInaccessibleFormula, Formula.Realize]
     simp only [BoundedFormula.realize_all, BoundedFormula.realize_inf, BoundedFormula.realize_exMem,
       Formula.boundedFormula_realize_relabel, forall_and, hcard, hsl,
       hC.realize_omegaFormula, relMap_mem, Term.realize_var, Sum.elim_inl, Sum.elim_inr,
-      Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Fin.snoc, Fin.isValue,
-      Nat.reduceAdd, lt_self_iff_false, ↓reduceDIte, Fin.val_one, cast_eq, forall_const, hωmem]
+      Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hsnoc, forall_const, hωmem]
   have hωiff (hord : (v 0 : ZFSet.{u}).IsOrdinal) :
       ZFSet.omega ∈ (v 0 : ZFSet.{u}) ↔ (ω : Ordinal.{u}) < ZFSet.rank (v 0 : ZFSet.{u}) := by
     rw [← Ordinal.toZFSet_omega0]
