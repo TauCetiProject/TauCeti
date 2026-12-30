@@ -16,9 +16,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Normed.Operator.Bilinear.SmallArgument
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.EMetricSpace.BoundedVariation
-import TauCeti.Topology.EMetricSpace.BoundedVariation.Jumps
 import TauCeti.Topology.Order.Cadlag
-import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.Order.Cadlag.PartitionSum
 import TauCeti.Topology.Order.FineGrid
 import TauCeti.Topology.Order.GridCell
@@ -49,8 +47,6 @@ set bounded away from `0` split off independently of the rest of the process.
 * `IsCadlag.tendsto_sum_leftStep_apply_sub_of_boundedVariationOn`: the same convergence on
   `[⊥, t]`, along finite sets of times which become fine and eventually contain `t`. Each increment
   is taken from the previous point of the finite set, or from `⊥` for its first point.
-* `BoundedVariationOn.summable_abs_sub_leftLim_mul_sub_leftLim`: the products of the jumps of real
-  paths on `ℝ≥0` are absolutely summable.
 * `BoundedVariationOn.tendsto_sum_sub_mul_sub_of_isCadlag`: convergence for real paths on `ℝ≥0`,
   along any family of monotone grids from `s` to `t` whose mesh tends to zero.
 * `BoundedVariationOn.tendsto_sum_mul_grid`: convergence along the uniform grids
@@ -141,19 +137,6 @@ theorem IsCadlag.tendsto_sum_leftStep_apply_sub_of_boundedVariationOn {κ X 𝕜
 namespace BoundedVariationOn
 
 variable {f g : ℝ≥0 → ℝ} {s t : ℝ≥0}
-
-/-- If `f` has bounded variation on `[s, t]` and `g` is càdlàg, the products of the jumps of `f` and
-`g` at the times of `(s, t]` are absolutely summable. -/
-theorem summable_abs_sub_leftLim_mul_sub_leftLim (hfv : BoundedVariationOn f (Icc s t))
-    (hg : IsCadlag g) :
-    Summable fun x : Ioc s t ↦ |(f x - f.leftLim x) * (g x - g.leftLim x)| := by
-  obtain ⟨C, hC⟩ := hg.exists_forall_dist_leftLim_le t
-  refine Summable.of_nonneg_of_le (fun _ ↦ abs_nonneg _) (fun x ↦ ?_)
-    (hfv.summable_dist_leftLim.mul_right C)
-  rw [abs_mul, Real.dist_eq]
-  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-  rw [abs_sub_comm, ← Real.dist_eq]
-  exact hC x x.property.2
 
 /-- **Covariation of càdlàg paths along grids.** Let `f` and `g` be càdlàg with `f` of bounded
 variation on `[s, t]`. Along any family of monotone grids `u k 0 = s ≤ ⋯ ≤ u k (n k) = t` whose
