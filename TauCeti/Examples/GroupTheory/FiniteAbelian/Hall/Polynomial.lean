@@ -30,7 +30,9 @@ corresponding subgroups of `ZMod 9 × ZMod 9`: there are `6` and `12`.
 ## References
 
 * I. G. Macdonald, *Symmetric functions and Hall polynomials*, second edition, Oxford
-  University Press, 1995, Chapter II.
+  University Press, 1995, Chapter II, §4.
+* O. Schiffmann, *Lectures on Hall algebras*, arXiv:math/0611617, Example 2.5 and
+  Proposition 2.7.
 -/
 
 public section
@@ -41,30 +43,37 @@ open FinAbPGroupClass HallSmallTypes Polynomial
 
 /-! ### Elementary abelian type or cotype -/
 
-/-- `g^{(1,1)}_{(1)(1)} = X + 1`. -/
-example : hallPolynomial (columnClass 2) (columnClass 1) (columnClass 1) = X + 1 := by
+/-- `g^{(1,1)}_{(1)(1)} = X + 1`: the lines of `𝔽_p²`. -/
+theorem hallPolynomial_oneOne_one_one :
+    hallPolynomial (columnClass 2) (columnClass 1) (columnClass 1) = X + 1 := by
   rw [hallPolynomial_columnClass_add 1 1]
   simp [gaussianBinomial_succ_succ, add_comm]
 
-/-- `g^{(2,1)}_{(2)(1)} = X`. -/
-example : hallPolynomial ⟨3, Nat.Partition.singletonSecondRow 1⟩ ⟨2, .indiscrete 2⟩
-    (columnClass 1) = X := by
+/-- `g^{(2,1)}_{(2)(1)} = X`: a subgroup of order `p` of `ZMod (p ^ 2) × ZMod p` with cyclic
+quotient is one of the `p` lines of the socle other than `p · ZMod (p ^ 2) × 0`. -/
+theorem hallPolynomial_twoOne_two_one :
+    hallPolynomial ⟨3, Nat.Partition.singletonSecondRow 1⟩ ⟨2, .indiscrete 2⟩ (columnClass 1) =
+      X := by
   rw [hallPolynomial_comm]
   exact hallPolynomial_eq_iff.2 fun p hp ↦ by simp [hallCoeff_twoOne_one_two hp]
 
-/-- `g^{(2,1)}_{(1)(1,1)} = 1`. -/
-example : hallPolynomial ⟨3, Nat.Partition.singletonSecondRow 1⟩ (columnClass 1)
-    (columnClass 2) = 1 :=
+/-- `g^{(2,1)}_{(1)(1,1)} = 1`: the socle is the only subgroup of type `(1, 1)` of
+`ZMod (p ^ 2) × ZMod p`. -/
+theorem hallPolynomial_twoOne_one_oneOne :
+    hallPolynomial ⟨3, Nat.Partition.singletonSecondRow 1⟩ (columnClass 1) (columnClass 2) = 1 :=
   hallPolynomial_eq_iff.2 fun p hp ↦ by simp [hallCoeff_twoOne_one_oneOne hp]
 
-/-- `g^{(3,1)}_{(2)(1,1)} = 1`. -/
-example : hallPolynomial ⟨4, Nat.Partition.singletonSecondRow 2⟩ ⟨2, .indiscrete 2⟩
-    (columnClass 2) = 1 :=
+/-- `g^{(3,1)}_{(2)(1,1)} = 1`: the socle is the only subgroup of type `(1, 1)` of
+`ZMod (p ^ 3) × ZMod p`. -/
+theorem hallPolynomial_threeOne_two_oneOne :
+    hallPolynomial ⟨4, Nat.Partition.singletonSecondRow 2⟩ ⟨2, .indiscrete 2⟩ (columnClass 2) =
+      1 :=
   hallPolynomial_eq_iff.2 fun p hp ↦ by simp [hallCoeff_threeOne_two_oneOne hp]
 
-/-- `g^{(2,1,1)}_{(1,1)(2)} = X²`. -/
-example : hallPolynomial ⟨4, ⟨{2, 1, 1}, by simp, rfl⟩⟩ (columnClass 2) ⟨2, .indiscrete 2⟩ =
-    X ^ 2 :=
+/-- `g^{(2,1,1)}_{(1,1)(2)} = X²`: the cyclic subgroups of order `p ^ 2` of
+`ZMod (p ^ 2) × (ZMod p)²`. -/
+theorem hallPolynomial_twoOneOne_oneOne_two :
+    hallPolynomial ⟨4, ⟨{2, 1, 1}, by simp, rfl⟩⟩ (columnClass 2) ⟨2, .indiscrete 2⟩ = X ^ 2 :=
   hallPolynomial_eq_iff.2 fun p hp ↦ by
     rw [hallCoeff_twoOneOne_oneOne_two hp]
     simp
@@ -78,7 +87,7 @@ example : hallPolynomial ⟨4, ⟨{2, 2}, by simp, rfl⟩⟩ ⟨2, .indiscrete 2
 
 /-! ### Cyclic type and cotype -/
 
-/-- `g^{(2,2)}_{(2)(2)} = X² + X`. -/
+/-- `g^{(2,2)}_{(2)(2)} = X² + X`: the cyclic subgroups of order `p ^ 2` of `(ZMod (p ^ 2))²`. -/
 theorem hallPolynomial_twoTwo_two_two :
     hallPolynomial ⟨4, ⟨{2, 2}, by simp, rfl⟩⟩ ⟨2, .indiscrete 2⟩ ⟨2, .indiscrete 2⟩ =
       X ^ 2 + X :=

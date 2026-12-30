@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.FunctionField
+public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Center.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
@@ -23,6 +24,8 @@ of `𝒪_{X,z}` corresponding to `v`.
 
 * `TauCeti.AlgebraicGeometry.Scheme.isCenteredAt_valuationSubring_stalk`: the centre of that
   valuation on `𝒪_{X,z}`.
+* `TauCeti.AlgebraicGeometry.Scheme.isCenteredAt_valuationSubring_stalk_fromSpecStalk`: the same for
+  the point of `X` given by a prime of `𝒪_{X,z}`.
 -/
 
 public section
@@ -50,5 +53,15 @@ theorem isCenteredAt_valuationSubring_stalk {v z : X} (h : v ⤳ z)
   have := isLocalization_stalkSpecializes h
   exact IsDiscreteValuationRing.isCenteredAt_valuationSubring_valuation_maximalIdeal
     X.functionField _ (X.presheaf.stalk v)
+
+/-- For a prime `q` of `𝒪_{X,z}` at whose image in `X` the local ring is a discrete valuation ring,
+the valuation of that local ring on the function field is centred at `q`. -/
+theorem isCenteredAt_valuationSubring_stalk_fromSpecStalk {z : X} (q : Spec (X.presheaf.stalk z))
+    [IsDiscreteValuationRing (X.presheaf.stalk (X.fromSpecStalk z q))] :
+    ((IsDiscreteValuationRing.maximalIdeal (X.presheaf.stalk (X.fromSpecStalk z q))).valuation
+      X.functionField).valuationSubring.IsCenteredAt q.asIdeal :=
+  isCenteredAt_valuationSubring_stalk
+    (_root_.AlgebraicGeometry.Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩)
+    (comap_stalkSpecializes_maximalIdeal_fromSpecStalk q _)
 
 end TauCeti.AlgebraicGeometry.Scheme
