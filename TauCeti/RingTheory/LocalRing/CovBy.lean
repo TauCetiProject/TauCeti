@@ -7,12 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.Length
 import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Algebra.Module.Submodule.Quotient.Ioo
 import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Order.Hom.Set
 import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.RingTheory.Length
 
 /-!
 # Submodules between `𝔪 L` and `L` over a local ring
@@ -45,6 +47,8 @@ neighbours of the class of `L` in the tree of lattice classes.
   `𝔪 L`, then `N = M + 𝔪 L`.
 * `Submodule.maximalIdeal_smul_covBy_iff_finrank_eq_one`: a submodule `N` between `𝔪 L` and `L`
   covers `𝔪 L` exactly when its subspace is a line.
+* `Submodule.length_quotient_eq_length_residue_quotient`: for `𝔪 L ≤ N ≤ L`, the length of
+  `L ⧸ N` is the colength of the corresponding residue subspace.
 * `Submodule.maximalIdeal_smul_covBy_and_covBy_iff`: if `κ ⊗[R] L` is a plane, then
   `𝔪 L ⋖ N ⋖ L` means `𝔪 L < N < L`.
 -/
@@ -116,6 +120,25 @@ theorem iccOrderIsoResidueSubmodule_left (L : Submodule R V)
 theorem iccOrderIsoResidueSubmodule_right (L : Submodule R V)
     (h : L ∈ Set.Icc (maximalIdeal R • L) L) : iccOrderIsoResidueSubmodule L ⟨L, h⟩ = ⊤ :=
   (iccOrderIsoResidueSubmodule L).map_top' (fun N ↦ N.property.2) fun _ ↦ le_top
+
+/-- For `𝔪 L ≤ N ≤ L`, the length of `L ⧸ N` over the local ring is the length of the
+quotient of the reduction of `L` by the subspace corresponding to `N` over the residue field. -/
+theorem length_quotient_eq_length_residue_quotient {L : Submodule R V}
+    (N : Set.Icc (maximalIdeal R • L) L) :
+    Module.length R (L ⧸ N.val.comap L.subtype) =
+      Module.length (ResidueField R)
+        ((ResidueField R ⊗[R] L) ⧸ iccOrderIsoResidueSubmodule L N) := by
+  let W := iccOrderIsoResidueSubmodule L N
+  let π := TensorProduct.mk R (ResidueField R) L 1
+  have hπ : Function.Surjective π :=
+    TensorProduct.mk_surjective R L (ResidueField R) residue_surjective
+  have hcomap : N.val.comap L.subtype = (W.restrictScalars R).comap π := by
+    ext x
+    simp only [mem_comap, subtype_apply, restrictScalars_mem, π, TensorProduct.mk_apply, W,
+      one_tmul_mem_iccOrderIsoResidueSubmodule_iff]
+  rw [hcomap, π.length_quotient_comap_of_surjective hπ,
+    (Submodule.Quotient.restrictScalarsEquiv R W).length_eq]
+  exact Module.length_eq_of_surjective residue_surjective
 
 /-- The submodules strictly between `𝔪 L` and `L` are the proper nonzero subspaces of the residue
 space `κ ⊗[R] L ≅ L ⧸ 𝔪 L`. -/
