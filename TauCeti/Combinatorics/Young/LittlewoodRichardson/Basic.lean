@@ -285,10 +285,8 @@ instance (inner outer μ : YoungDiagram) : Finite (LRTableau inner outer μ) := 
     (fun T c => ⟨T.val c.val.1 c.val.2, (T.entry_le _ _).trans_lt
       (YoungDiagram.lt_colLen_zero_of_mem ((YoungDiagram.mem_cells _).mp c.property))⟩) ?_
   intro T T' h
-  refine Subtype.ext (SkewSemistandardYoungTableau.ext fun i j => ?_)
-  by_cases hc : (i, j) ∈ outer
-  · exact congrArg Fin.val (congrFun h ⟨(i, j), (YoungDiagram.mem_cells _).mpr hc⟩)
-  · rw [T.val.zeros hc, T'.val.zeros hc]
+  exact Subtype.ext <| SkewSemistandardYoungTableau.ext_of_mem_sdiff fun i j hc =>
+    congrArg Fin.val (congrFun h ⟨(i, j), (Finset.mem_sdiff.mp hc).1⟩)
 
 open scoped Classical in
 /-- **The Littlewood–Richardson coefficient `c^ν_{∅ μ}`** is `1` if `ν = μ` and `0` otherwise, as
