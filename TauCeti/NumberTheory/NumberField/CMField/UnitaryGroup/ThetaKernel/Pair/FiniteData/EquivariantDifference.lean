@@ -332,47 +332,52 @@ private theorem exists_linearMap_rowCharacter_smul (h : Φ.HasWeightTamePart e �
           Λ Φ) ∧
       ∀ f : LocallyConstant.compactlySupported ℂ
           (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ,
-        (∀ x, f.val (matrixReadingHomeomorph (.refl a) σ x) ≠ 0 →
+        (∀ x, matrixReading ℂ ℂ (.refl a) σ f x ≠ 0 →
           xᵀ ∈ unimodularFrames _ (b ⊕ a) a) →
-        Λ (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x)) =
+        Λ (matrixReading ℂ ℂ (.refl a) σ f) =
           W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
             (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f := by
   obtain ⟨ΛL, hΛL⟩ := W.exists_linearMap_eq_thetaLarge h₄ h₇
     (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 hS)
     hθ μ hne hv
-  let read := matrixReading
-    (A := ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ ℂ (.refl a) σ
-  obtain ⟨L, hL⟩ := read.exists_leftInverse_of_injective
+  obtain ⟨L, hL⟩ := (matrixReading
+    (A := ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ ℂ (.refl a) σ)
+      .exists_leftInverse_of_injective
     (LinearMap.ker_eq_bot.mpr (matrixReading_injective (.refl a) σ))
   -- On row data supported on transposed frames, the left inverse recovers the theta integral.
   have hΛ (f : LocallyConstant.compactlySupported ℂ
       (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ)
-      (hf : ∀ x, f.val (matrixReadingHomeomorph (.refl a) σ x) ≠ 0 →
+      (hf : ∀ x, matrixReading ℂ ℂ (.refl a) σ f x ≠ 0 →
         xᵀ ∈ unimodularFrames _ (b ⊕ a) a) :
-      (ΛL ∘ₗ L) (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x)) =
+      (ΛL ∘ₗ L) (matrixReading ℂ ℂ (.refl a) σ f) =
         W.thetaLarge h₄ h₇
         (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
         (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f := by
-    have hread : read f = (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x)) := by
-      funext x
-      simp only [read, matrixReading_apply, matrixReadingHomeomorph_apply]
-    have hLf : L (read f) = f := by rw [← LinearMap.comp_apply, hL, LinearMap.id_apply]
-    rw [← hread, LinearMap.comp_apply, hLf]
+    have hLf : L (matrixReading ℂ ℂ (.refl a) σ f) = f := by
+      rw [← LinearMap.comp_apply, hL, LinearMap.id_apply]
+    rw [LinearMap.comp_apply, hLf]
     exact hΛL _ fun x hx ↦ mem_unimodularFrames_iff.mp
-      (transpose_mem_unimodularFrames_of_matrixReadingHomeomorph (.refl a) σ hf hx)
+      (transpose_mem_unimodularFrames_of_matrixReading (.refl a) σ hf hx)
   refine ⟨ΛL ∘ₗ L, fun g Φ hl hc hs ↦ ?_, hΛ⟩
-  obtain ⟨f, rfl⟩ := exists_eq_comp_matrixReadingHomeomorph ℂ (.refl a) σ hl hc
-  -- `x ↦ f(g x)` is the translate of `f` by `(g⁻¹, 1)`, which vanishes unless `xᵀ` has a left
-  -- inverse.
-  have hsg (x) (hx : (compactlySupportedRep ℂ
+  obtain ⟨f, rfl⟩ := exists_eq_matrixReading ℂ (.refl a) σ hl hc
+  -- `x ↦ f(g x)` is the reading of the translate of `f` by `(g⁻¹, 1)`, which vanishes unless `xᵀ`
+  -- has a left inverse.
+  have htr : (fun x : Matrix a (b ⊕ a)
+      (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ↦
+        matrixReading ℂ ℂ (.refl a) σ f (HMul.hMul g.val x)) =
+      matrixReading ℂ ℂ (.refl a) σ (compactlySupportedRep ℂ
+        (GL (a × n) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) _ ℂ
+        (kroneckerHom (g⁻¹, 1)) f) := by
+    simp only [matrixReading_compactlySupportedRep_left, Equiv.refl_symm,
+      GeneralLinearGroup.reindex_refl, MulEquiv.refl_apply, inv_inv]
+  have hsg (x) (hx : matrixReading ℂ ℂ (.refl a) σ (compactlySupportedRep ℂ
       (GL (a × n) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) _ ℂ
-        (kroneckerHom (g⁻¹, 1)) f).val (matrixReadingHomeomorph (.refl a) σ x) ≠ 0) :
-      xᵀ ∈ unimodularFrames _ (b ⊕ a) a := by
-    rw [← congrFun (comp_matrixReadingHomeomorph_mul_left σ g f) x] at hx
+        (kroneckerHom (g⁻¹, 1)) f) x ≠ 0) : xᵀ ∈ unimodularFrames _ (b ⊕ a) a := by
+    replace hx : matrixReading ℂ ℂ (.refl a) σ f (HMul.hMul g.val x) ≠ 0 := by rwa [← htr] at hx
     have := mul_units_mem_unimodularFrames (hs _ hx) (inverseTranspose g)
     rwa [coe_inverseTranspose, ← transpose_mul, ← Matrix.mul_assoc, ← Units.val_mul,
       inv_mul_cancel, Units.val_one, Matrix.one_mul] at this
-  rw [comp_matrixReadingHomeomorph_mul_left, hΛ _ hsg, hΛ f hs,
+  rw [htr, hΛ _ hsg, hΛ f hs,
     W.thetaLarge_eq_rowCharacter_smul h₄ h₇ hθ v h hν hS f g, GeneralLinearGroup.val_det_apply]
 
 /-- **Translating same-section pairs on the side of `X`.** Let `T Ψ = Λ Φ` on the same-section
@@ -396,16 +401,16 @@ private theorem apply_matrixReading_compactlySupportedRep [DecidableEq b]
       (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r' → T Ψ = Λ Φ)
     (hΛ : ∀ f : LocallyConstant.compactlySupported ℂ
         (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ,
-      (∀ x, f.val (matrixReadingHomeomorph (.refl a) σ x) ≠ 0 →
+      (∀ x, matrixReading ℂ ℂ (.refl a) σ f x ≠ 0 →
         xᵀ ∈ unimodularFrames _ (b ⊕ a) a) →
-      Λ (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x)) = W.thetaLarge h₄ h₇
+      Λ (matrixReading ℂ ℂ (.refl a) σ f) = W.thetaLarge h₄ h₇
         (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
         (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f)
     {f : LocallyConstant.compactlySupported ℂ
       (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ}
     {Ψ : LocallyConstant.compactlySupported ℂ
       (n × b → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ}
-    (hp : (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x), matrixReading ℂ ℂ σ (.refl b) Ψ) ∈
+    (hp : (matrixReading ℂ ℂ (.refl a) σ f, matrixReading ℂ ℂ σ (.refl b) Ψ) ∈
       sameSectionPairs
       (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r')
     {g : finiteAdelicUnitaryGroup E n}
@@ -423,7 +428,7 @@ private theorem apply_matrixReading_compactlySupportedRep [DecidableEq b]
   obtain ⟨-, -, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
   have hp' := sameSectionPairs.translate_mem hp (GeneralLinearGroup.reindex _ σ.symm
     (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])))
-  rw [comp_matrixReadingHomeomorph_mul_right] at hp'
+  rw [← matrixReading_compactlySupportedRep_right] at hp'
   have hdet : (GeneralLinearGroup.reindex _ σ.symm (GeneralLinearGroup.map
       (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]))).val.det = GeneralLinearGroup.det
         (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])) := by
@@ -452,9 +457,11 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
           adelicUnitaryGroup E s → ℂ),
       X.IsEquivariantLift (S : Set (HeightOneSpectrum (𝓞 E)))
           ((W.υ * normPow E 2⁻¹) ^ Fintype.card b) M 𝒟 ∧
-        ∀ f f', (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).AreMatrixPartners
+        ∀ (f : LocallyConstant.compactlySupported ℂ
+            (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ) f',
+          (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).AreMatrixPartners
             (semilocalIntegerCharacter S.finite_toSet ν)
-            (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x))
+            (matrixReading ℂ ℂ (.refl a) σ f)
             (matrixReading ℂ ℂ σ (.refl b) f') →
           f' ∈ M ∧ 𝒟 f' = W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
             S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθ μ v f := by
@@ -475,13 +482,15 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
     simp [M]
   have hpair {Φ Ψ} (hp : (Φ, Ψ) ∈ sameSectionPairs
       (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r') :
-      ∃ f, Φ = (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x)) ∧
-        (∀ x, f.val (matrixReadingHomeomorph (.refl a) σ x) ≠ 0 →
+      ∃ f : LocallyConstant.compactlySupported ℂ
+          (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ,
+        Φ = matrixReading ℂ ℂ (.refl a) σ f ∧
+        (∀ x, matrixReading ℂ ℂ (.refl a) σ f x ≠ 0 →
           xᵀ ∈ unimodularFrames _ (b ⊕ a) a) ∧
         T Ψ = W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
           S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθ μ v f := by
     obtain ⟨hl, hc, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
-    obtain ⟨f, rfl⟩ := exists_eq_comp_matrixReadingHomeomorph ℂ (.refl a) σ hl hc
+    obtain ⟨f, rfl⟩ := exists_eq_matrixReading ℂ (.refl a) σ hl hc
     exact ⟨f, rfl, hs, (hT _ _ hp).trans (hΛf f hs)⟩
   refine ⟨M, T ∘ₗ matrixReading ℂ ℂ σ (.refl b), ⟨fun hΨ y hy ↦ ?_, fun hΨ ↦ ?_, fun hΨ _ _ ↦ ?_,
     fun hΨ g hg x ↦ ?_⟩, fun f f' hm ↦ ?_⟩
@@ -493,7 +502,7 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
     rw [LinearMap.comp_apply, hf]
     exact W.isAutomorphicFunction_thetaLarge h₄ h₇ _ _ _ hθ μ h.nonempty hv fun x hx ↦
       mem_unimodularFrames_iff.mp <|
-        transpose_mem_unimodularFrames_of_matrixReadingHomeomorph (.refl a) σ hs hx
+        transpose_mem_unimodularFrames_of_matrixReading (.refl a) σ hs hx
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
     rw [hM, matrixReading_compactlySupportedRep_left]
     exact ⟨_, sameSectionPairs.translate_mem hp _⟩
@@ -606,8 +615,8 @@ theorem exists_isEquivariantLift_eq_thetaLarge_sub_smul [DecidableEq (InfinitePl
     (fun _ hΨ _ ↦ h𝒟.mem_unimodularFrames hΨ) (fun _ hΨ _ ↦ h𝒟.translate_mem hΨ)
   refine ⟨M, 𝒟 - c • Λ, h𝒟.sub (hΛ.smul c), fun f f' hff' ↦ ?_⟩
   obtain ⟨hf', heq⟩ := hm f f' (by
-    simpa only [matrixReadingHomeomorph_apply, Equiv.refl_symm, Equiv.refl_apply,
-      funext (matrixReading_apply σ (.refl b) f')] using hff')
+    simpa only [funext (matrixReading_apply (.refl a) σ f),
+      funext (matrixReading_apply σ (.refl b) f'), Equiv.refl_symm, Equiv.refl_apply] using hff')
   exact ⟨hf', by rw [LinearMap.sub_apply, LinearMap.smul_apply, heq, hΛM f' hf']⟩
 
 end WeilData

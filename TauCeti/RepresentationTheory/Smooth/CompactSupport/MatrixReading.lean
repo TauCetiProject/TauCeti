@@ -31,7 +31,14 @@ the support conditions on left invertible matrices let these operations be used 
   formulas in matrix coordinates.
 * `TauCeti.matrixReading` reads locally constant functions with compact support as functions of
   matrices, along equivalences of both index types. Its reading is injective and preserves local
-  constancy and compact support.
+  constancy and compact support, and every such function of matrices is a reading
+  (`TauCeti.exists_eq_matrixReading`).
+* `TauCeti.matrixReading_compactlySupportedRep_left` and
+  `TauCeti.matrixReading_compactlySupportedRep_right`: translating a function multiplies the
+  argument of its reading on the left or on the right.
+* `TauCeti.mem_unimodularFrames_of_matrixReading` and
+  `TauCeti.transpose_mem_unimodularFrames_of_matrixReading` transfer the support conditions on left
+  invertible matrices from a reading to the function.
 -/
 
 public section
@@ -42,43 +49,7 @@ open Matrix Matrix.GeneralLinearGroup
 
 namespace TauCeti
 
-variable {A R M m m' n n' k : Type*} [TopologicalSpace A]
-
-/-- If the reading of `f` along `e` and `e'` vanishes off the matrices whose transpose has a left
-inverse, then `f y ≠ 0` implies that the transpose of the `m' × n'` matrix with entries `y` has a
-left inverse. -/
-theorem transpose_mem_unimodularFrames_of_matrixReadingHomeomorph [Ring A] [Fintype n]
-    [Fintype n'] [DecidableEq m] [DecidableEq m'] [Zero M] (e : m ≃ m') (e' : n ≃ n')
-    {f : (m' × n' → A) → M}
-    (hf : ∀ x, f (matrixReadingHomeomorph e e' x) ≠ 0 → xᵀ ∈ unimodularFrames A n m)
-    {y : m' × n' → A} (hy : f y ≠ 0) :
-    (Matrix.of (Function.curry y))ᵀ ∈ unimodularFrames A n' m' := by
-  have h := hf ((matrixReadingHomeomorph e e').symm y) (by rwa [Homeomorph.apply_symm_apply])
-  have he : ((matrixReadingHomeomorph e e').symm y)ᵀ =
-      (Matrix.of (Function.curry y))ᵀ.submatrix e' e := by
-    ext i j
-    simp
-  rwa [he, submatrix_equiv_mem_unimodularFrames_iff] at h
-
-section CompactSupport
-
-variable [Semiring R] [AddCommMonoid M] [Module R M]
-
-variable (R) in
-/-- A locally constant function with compact support on matrices is the reading, along any
-equivalences of the row and column indices, of a locally constant function with compact support on
-the space `m' × n' → A` of functions on pairs of indices. -/
-theorem exists_eq_comp_matrixReadingHomeomorph (e : m ≃ m') (e' : n ≃ n') {Φ : Matrix m n A → M}
-    (hl : IsLocallyConstant Φ) (hc : HasCompactSupport Φ) :
-    ∃ f : LocallyConstant.compactlySupported R (m' × n' → A) M,
-      Φ = fun x ↦ f.val (matrixReadingHomeomorph e e' x) :=
-  ⟨LocallyConstant.compactlySupported.congrLeftₗ R M (matrixReadingHomeomorph e e')
-      ⟨⟨Φ, hl⟩, LocallyConstant.mem_compactlySupported.2 hc⟩,
-    funext fun x ↦ by
-      rw [LocallyConstant.compactlySupported.congrLeftₗ_apply, Homeomorph.symm_apply_apply,
-        LocallyConstant.coe_mk]⟩
-
-end CompactSupport
+variable {A R M m m' n n' : Type*} [TopologicalSpace A]
 
 section Translate
 
@@ -109,43 +80,6 @@ theorem compactlySupportedRep_apply_matrixReadingHomeomorph (e : m ≃ m') (e' :
     kroneckerHom_smul_matrixReadingHomeomorph]
 
 end Translate
-
-section RowTranslate
-
-variable [CommRing A] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Fintype k]
-  [DecidableEq k] [IsTopologicalRing A] [Semiring R] [AddCommMonoid M] [Module R M]
-
-omit [Fintype m] [DecidableEq m] in
-/-- Read along `e`, the translate of `f` by `(g⁻¹, 1)` is `x ↦ f(g x)`. -/
-theorem comp_matrixReadingHomeomorph_mul_left (e : m ≃ n) (g : GL k A)
-    (f : LocallyConstant.compactlySupported R (k × n → A) M) :
-    (fun x : Matrix k m A ↦ f.val (matrixReadingHomeomorph (.refl k) e (g.val * x))) =
-      fun x ↦ (compactlySupportedRep R (GL (k × n) A) _ M
-        (kroneckerHom (g⁻¹, 1)) f).val (matrixReadingHomeomorph (.refl k) e x) := by
-  classical
-  have := Fintype.ofEquiv n e.symm
-  funext x
-  simp only [compactlySupportedRep_apply_matrixReadingHomeomorph, Equiv.refl_symm,
-    GeneralLinearGroup.reindex_refl, MulEquiv.refl_apply, inv_inv, inv_one, map_one, Units.val_one,
-    transpose_one, Matrix.mul_one]
-
-/-- Read along `e`, the translate of `f` by `(1, h⁻ᵀ)` is `x ↦ f(x h)`, with `h` reindexed by
-`e`. -/
-theorem comp_matrixReadingHomeomorph_mul_right (e : m ≃ n) (h : GL n A)
-    (f : LocallyConstant.compactlySupported R (k × n → A) M) :
-    (fun x : Matrix k m A ↦
-        f.val (matrixReadingHomeomorph (.refl k) e
-          (x * (GeneralLinearGroup.reindex A e.symm h).val))) =
-      fun x ↦ (compactlySupportedRep R (GL (k × n) A) _ M
-        (kroneckerHom (1, inverseTranspose h)) f).val (matrixReadingHomeomorph (.refl k) e x) := by
-  have hh : (GeneralLinearGroup.reindex A e.symm (inverseTranspose h)⁻¹).valᵀ =
-      (GeneralLinearGroup.reindex A e.symm h).val := by
-    simp [← map_inv]
-  funext x
-  simp only [compactlySupportedRep_apply_matrixReadingHomeomorph, inv_one, map_one, Units.val_one,
-    Matrix.one_mul, hh]
-
-end RowTranslate
 
 section MatrixReading
 
@@ -205,19 +139,67 @@ theorem mem_unimodularFrames_of_matrixReading {A : Type*} [Ring A] [TopologicalS
     (hy : Ψ.val y ≠ 0) : Matrix.of (Function.curry y) ∈ unimodularFrames A m' n' :=
   (submatrix_equiv_mem_unimodularFrames_iff e e').mp (hΨ _ (by simpa using hy))
 
-/-- Translating `Ψ` by `(g, 1)` translates its reading by the reindexed `g` on the left. -/
-theorem matrixReading_compactlySupportedRep_left {A : Type*} [CommRing A] [TopologicalSpace A]
-    [IsTopologicalRing A] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Fintype k]
-    [DecidableEq k] (e : m ≃ n) (g : GL n A)
-    (Ψ : LocallyConstant.compactlySupported R (n × k → A) M) :
-    matrixReading R M e (.refl k)
-        (compactlySupportedRep R (GL (n × k) A) _ M (kroneckerHom (g, 1)) Ψ) =
-      fun y ↦ matrixReading R M e (.refl k) Ψ
+/-- If the reading of `f` vanishes off the matrices whose transpose has a left inverse, then `f y`
+nonzero implies that the transpose of the `m' × n'` matrix with entries `y` has a left inverse. -/
+theorem transpose_mem_unimodularFrames_of_matrixReading {A : Type*} [Ring A] [TopologicalSpace A]
+    [Fintype n] [Fintype n'] [DecidableEq m] [DecidableEq m'] (e : m ≃ m') (e' : n ≃ n')
+    {f : LocallyConstant.compactlySupported R (m' × n' → A) M}
+    (hf : ∀ x, matrixReading R M e e' f x ≠ 0 → xᵀ ∈ unimodularFrames A n m) {y : m' × n' → A}
+    (hy : f.val y ≠ 0) : (Matrix.of (Function.curry y))ᵀ ∈ unimodularFrames A n' m' := by
+  have h := hf ((Matrix.of (Function.curry y)).submatrix e e') (by simpa using hy)
+  rw [transpose_submatrix] at h
+  exact (submatrix_equiv_mem_unimodularFrames_iff e' e).mp h
+
+variable (R) in
+/-- Every locally constant function with compact support on matrices is the reading, along any
+equivalences of the row and column indices, of a locally constant function with compact support on
+the space `m' × n' → A` of functions on pairs of indices. -/
+theorem exists_eq_matrixReading (e : m ≃ m') (e' : n ≃ n') {Φ : Matrix m n A → M}
+    (hl : IsLocallyConstant Φ) (hc : HasCompactSupport Φ) :
+    ∃ f : LocallyConstant.compactlySupported R (m' × n' → A) M, Φ = matrixReading R M e e' f :=
+  ⟨LocallyConstant.compactlySupported.congrLeftₗ R M (matrixReadingHomeomorph e e')
+      ⟨⟨Φ, hl⟩, LocallyConstant.mem_compactlySupported.2 hc⟩,
+    funext fun x ↦ by
+      simp only [matrixReading_eq_coe, LocallyConstant.compactlySupported.congrLeftₗ_apply,
+        Homeomorph.symm_symm, Homeomorph.symm_apply_apply, LocallyConstant.coe_mk]⟩
+
+section Translate
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [Fintype m']
+  [DecidableEq m'] [Fintype n'] [DecidableEq n']
+
+/-- Translating `Ψ` by `(g, 1)` translates its reading by the inverse of the reindexed `g` on the
+left. -/
+theorem matrixReading_compactlySupportedRep_left [Fintype m] [DecidableEq m] (e : m ≃ m')
+    (e' : n ≃ n') (g : GL m' A) (Ψ : LocallyConstant.compactlySupported R (m' × n' → A) M) :
+    matrixReading R M e e'
+        (compactlySupportedRep R (GL (m' × n') A) _ M (kroneckerHom (g, 1)) Ψ) =
+      fun y ↦ matrixReading R M e e' Ψ
         ((GeneralLinearGroup.reindex A e.symm g)⁻¹.val * y) := by
+  classical
+  have := Fintype.ofEquiv n' e'.symm
   funext y
   simp only [matrixReading_eq_coe, LocallyConstant.compactlySupported.congrLeftₗ_apply,
     Homeomorph.symm_symm, compactlySupportedRep_apply_matrixReadingHomeomorph, inv_one, map_one,
     Units.val_one, transpose_one, Matrix.mul_one, map_inv]
+
+/-- Translating `Ψ` by `(1, h⁻ᵀ)` translates its reading by the reindexed `h` on the right. -/
+theorem matrixReading_compactlySupportedRep_right [Fintype n] [DecidableEq n] (e : m ≃ m')
+    (e' : n ≃ n') (h : GL n' A) (Ψ : LocallyConstant.compactlySupported R (m' × n' → A) M) :
+    matrixReading R M e e'
+        (compactlySupportedRep R (GL (m' × n') A) _ M (kroneckerHom (1, inverseTranspose h)) Ψ) =
+      fun x ↦ matrixReading R M e e' Ψ (x * (GeneralLinearGroup.reindex A e'.symm h).val) := by
+  classical
+  have := Fintype.ofEquiv m' e.symm
+  have hh : (GeneralLinearGroup.reindex A e'.symm (inverseTranspose h)⁻¹).valᵀ =
+      (GeneralLinearGroup.reindex A e'.symm h).val := by
+    simp [← map_inv]
+  funext x
+  simp only [matrixReading_eq_coe, LocallyConstant.compactlySupported.congrLeftₗ_apply,
+    Homeomorph.symm_symm, compactlySupportedRep_apply_matrixReadingHomeomorph, inv_one, map_one,
+    Units.val_one, Matrix.one_mul, hh]
+
+end Translate
 
 end MatrixReading
 
