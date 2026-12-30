@@ -106,7 +106,7 @@ theorem continuous_of_mem_sectionClassicalPseudodifferentialOperators
       (BundleTest.sectionPseudodifferentialCLM P hP (BundleTest.cutoff V E g hg s)),
     (BundleTest.continuous_toSection ℝ e' U' hU' hcover').comp
       ((BundleTest.sectionPseudodifferentialCLM P hP).continuous.comp
-        (BundleTest.continuous_cutoff e U hU hcover hg)), fun s ↦ ?_⟩
+        (BundleTest.continuous_cutoff hg e U hU hcover)), fun s ↦ ?_⟩
   refine Filter.mem_of_superset (isOpen_interior.mem_nhdsSet.2 hKL) fun x hx ↦ ?_
   have h := hPK s (BundleTest.toSection ℝ _ V E (BundleTest.cutoff V E g hg s))
     (fun y hy ↦ by simp [hg1.self_of_nhdsSet y hy]) x (interior_subset hx)

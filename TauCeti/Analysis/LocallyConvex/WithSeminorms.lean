@@ -92,8 +92,8 @@ theorem exists_continuous_sum_mul_le {𝕜 E X ι : Type*} [SeminormedRing 𝕜]
 such that `(x, v) ↦ T x v` is continuous for `x` in a compact set `K`. For every continuous seminorm
 `p` on `F` there is a continuous seminorm `q` on `E` with `p (T x v) ≤ q v` for all `x ∈ K` and all
 `v`: the supremum of the seminorms `v ↦ p (T x v)` over `x ∈ K`. -/
-theorem exists_continuous_forall_comp_le {𝕜 𝕜₂ E F X : Type*} [NontriviallyNormedField 𝕜]
-    [NontriviallyNormedField 𝕜₂] {σ₁₂ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ₁₂] [AddCommGroup E]
+theorem exists_continuous_forall_comp_le {𝕜 𝕜₂ E F X : Type*} [NormedField 𝕜]
+    [SeminormedRing 𝕜₂] {σ₁₂ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ₁₂] [AddCommGroup E]
     [Module 𝕜 E] [TopologicalSpace E] [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F]
     [TopologicalSpace X] {K : Set X}
     (hK : IsCompact K) {T : X → E →ₛₗ[σ₁₂] F}

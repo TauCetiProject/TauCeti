@@ -146,8 +146,8 @@ variable {𝕜₁ 𝕜₂ E F X : Type*} [NontriviallyNormedField 𝕜₁] [Nont
   {σ₁₂ : 𝕜₁ →+* 𝕜₂} [RingHomIsometric σ₁₂]
   [AddCommGroup E] [Module 𝕜₁ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul 𝕜₁ E]
-  [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
-  [PolynormableSpace 𝕜₂ F] [TopologicalSpace X]
+  [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [PolynormableSpace 𝕜₂ F]
+  [TopologicalSpace X]
 
 /-- **Pointwise continuous families of operators on barrelled spaces are jointly continuous.** Let
 `T x : E → F`, for `x` in a weakly locally compact space `X`, be continuous semilinear maps from a
@@ -159,6 +159,7 @@ theorem ContinuousLinearMap.continuous_uncurry_of_barrelledSpace [WeaklyLocallyC
     Continuous fun p : X × E ↦ T p.1 p.2 := by
   let _ : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
   have _ : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
+  have : IsTopologicalAddGroup F := (PolynormableSpace.withSeminorms 𝕜₂ F).isTopologicalAddGroup
   let _ : UniformSpace F := IsTopologicalAddGroup.rightUniformSpace F
   have _ : IsUniformAddGroup F := isUniformAddGroup_of_addCommGroup
   have : ContinuousSMul 𝕜₂ F := (PolynormableSpace.withSeminorms 𝕜₂ F).continuousSMul

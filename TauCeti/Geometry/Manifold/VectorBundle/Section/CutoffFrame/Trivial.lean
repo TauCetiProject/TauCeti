@@ -15,9 +15,7 @@ The trivialization of a trivial bundle `M × F` is global, so its frames need no
 constant cutoff `1`, the cut-off frame sections (`Bundle.Trivialization.cutoffFrameSection`) are the
 constant sections (`Bundle.Trivialization.cutoffFrameSection_one`), and for the trivial line bundle
 `M × ℂ` the cut-off frame coefficient (`Bundle.Trivialization.cutoffFrameCoeff`) of a section is the
-section, read as a function (`Bundle.Trivialization.cutoffFrameCoeff_one_id`). A function `f`, read
-as a section of the trivial line bundle, is `f` times the constant section `1`
-(`ContMDiffSection.smul_trivialConst_one`).
+section, read as a function (`Bundle.Trivialization.cutoffFrameCoeff_one_id`).
 -/
 
 public section
@@ -68,18 +66,3 @@ theorem cutoffFrameCoeff_one_id
       ContinuousLinearMap.id_apply]
 
 end Bundle.Trivialization
-
-namespace ContMDiffSection
-
-/-- A complex-valued function `f` on a real manifold, read as a section of the trivial line bundle,
-is `f` times the constant section `1`. -/
-@[simp]
-theorem smul_trivialConst_one {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*}
-    [TopologicalSpace HM] {I : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M]
-    [ChartedSpace HM M] {n : ℕ∞ω} (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    f • trivialConst I M n (1 : ℂ) = trivialEquiv.symm f := by
-  ext x
-  rw [smul_apply_of_normedAlgebra]
-  simp
-
-end ContMDiffSection

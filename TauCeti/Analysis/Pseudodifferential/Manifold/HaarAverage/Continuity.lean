@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.HaarAverage
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Diffeomorph
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Topology
+public import TauCeti.Geometry.Diffeomorphism.Group
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.JointContinuity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.TrivialLineBundle

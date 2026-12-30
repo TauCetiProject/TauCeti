@@ -27,8 +27,8 @@ sections), so cutting off by a function equal to `1` on the support of a test do
 (`TauCeti.BundleTest.cutoff_toSection_eq_self`).
 
 For the `C^∞` topology of the smooth sections and the test topology, forgetting the support
-(`TauCeti.BundleTest.continuous_toSection`) and cutting off by a real function
-(`TauCeti.BundleTest.continuous_cutoff`) are continuous.
+(`TauCeti.BundleTest.continuous_toSection`) and cutting off (`TauCeti.BundleTest.continuous_cutoff`)
+are continuous.
 
 ## References
 
@@ -135,11 +135,10 @@ theorem continuous_toSection (hcover : ∀ x, ∃ i, x ∈ U i) :
     (ofCompactlySupportedCLE e U hU hcover).symm.continuous).congr fun s ↦
       ContMDiffSection.ext fun x ↦ by simp
 
-/-- **Cutting off is continuous.** Multiplication by a compactly supported smooth real function is
-continuous from the smooth sections, with the `C^∞` topology `ContMDiffSection.frameTopology` of any
-covering family of smooth frames, to the bundle tests. -/
-theorem continuous_cutoff (hcover : ∀ x, ∃ i, x ∈ U i) {g : C^∞⟮I, M; ℝ⟯}
-    (hg : HasCompactSupport g) :
+/-- **Cutting off is continuous.** Multiplication by a compactly supported `𝕜`-valued smooth
+function is continuous from the smooth sections, with the `C^∞` topology
+`ContMDiffSection.frameTopology` of any covering family of smooth frames, to the bundle tests. -/
+theorem continuous_cutoff (hcover : ∀ x, ∃ i, x ∈ U i) :
     letI := frameTopology (I := I) (n := ∞) e U hU
     Continuous (cutoff F V g hg) := by
   let := frameTopology (I := I) (n := ∞) e U hU
@@ -147,11 +146,11 @@ theorem continuous_cutoff (hcover : ∀ x, ∃ i, x ∈ U i) {g : C^∞⟮I, M; 
   -- All sections `g • s` are supported in the support `K` of `g`.
   let K : Compacts M := ⟨tsupport g, hg⟩
   have hK (s : Cₛ^∞⟮I; F, V⟯) : g • s ∈ supportedIn I F ∞ V K :=
-    mem_supportedIn.2 ((tsupport_smul_function_subset g s).trans inter_subset_left)
+    mem_supportedIn.2 ((tsupport_smul_function_subset_of_normedAlgebra g s).trans inter_subset_left)
   exact ((ofCompactlySupportedCLE e U hU hcover).continuous.comp
     ((ContMDiffSection.continuous_ofSupportedIn e U hU K).comp
-      ((continuous_smul_function_frameTopology e U hU g).subtype_mk hK))).congr fun s ↦
-        ext fun x ↦ by simp
+      ((continuous_smul_function_frameTopology_of_normedAlgebra e U hU g).subtype_mk hK))).congr
+        fun s ↦ ext fun x ↦ by simp
 
 end Continuity
 
