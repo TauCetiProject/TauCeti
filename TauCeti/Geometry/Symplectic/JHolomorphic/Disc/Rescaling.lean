@@ -252,17 +252,17 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_contDiffAt [FiniteDimens
   rw [hDu, hDu, map_smul, ← smul_add, hveq _ hz', smul_zero]
 
 /-- **A complex frame adapted to `J` at a point.** Let `J : E → (E →L[ℝ] E)`, on a
-finite-dimensional real normed space `E`, be of class `C²` near `p` with `J(p)² = -1`. There are a
+finite-dimensional real normed space `E`, be of class `C^m` near `p` with `J(p)² = -1`. There are a
 real-linear isomorphism `Φ : ℂⁿ → E` and the endomorphism field `J'` on `ℂⁿ` read from `J` through
-the affine chart `x ↦ p + Φ x`, `Φ (J'(x) v) = J(p + Φ x) (Φ v)`, which is of class `C²` near `0`
+the affine chart `x ↦ p + Φ x`, `Φ (J'(x) v) = J(p + Φ x) (Φ v)`, which is of class `C^m` near `0`
 with `J'(0) v = i v`. The chart has derivative `Φ ∘ du` along any map `u : ℂ → ℂⁿ`, and carries
 solutions of `∂ₛu + J'(u) ∂ₜu = 0` to solutions of `∂ₛu + J(u) ∂ₜu = 0`. -/
 theorem exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {J : E → E →L[ℝ] E} {p : E}
-    (hJ : ContDiffAt ℝ 2 J p) (hJJ : ∀ v, J p (J p v) = -v) :
+    {m : WithTop ℕ∞} (hJ : ContDiffAt ℝ m J p) (hJJ : ∀ v, J p (J p v) = -v) :
     ∃ (n : ℕ) (Φ : EuclideanSpace ℂ (Fin n) ≃L[ℝ] E)
       (J' : EuclideanSpace ℂ (Fin n) → EuclideanSpace ℂ (Fin n) →L[ℝ] EuclideanSpace ℂ (Fin n)),
-      (∀ x v, Φ (J' x v) = J (p + Φ x) (Φ v)) ∧ ContDiffAt ℝ 2 J' 0 ∧ (∀ v, J' 0 v = I • v) ∧
+      (∀ x v, Φ (J' x v) = J (p + Φ x) (Φ v)) ∧ ContDiffAt ℝ m J' 0 ∧ (∀ v, J' 0 v = I • v) ∧
       ∀ (u : ℂ → EuclideanSpace ℂ (Fin n)) (z : ℂ),
         fderiv ℝ (fun w ↦ p + Φ (u w)) z = (Φ : EuclideanSpace ℂ (Fin n) →L[ℝ] E) ∘L
           fderiv ℝ u z ∧
@@ -275,8 +275,8 @@ theorem exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg {E : T
   set J' : F → F →L[ℝ] F := fun x ↦
     (Φ.symm : E →L[ℝ] F) ∘L J (p + Φ x) ∘L (Φ : F →L[ℝ] E)
   have hΦJ (x v : F) : Φ (J' x v) = J (p + Φ x) (Φ v) := by simp [J']
-  have hJ' : ContDiffAt ℝ 2 J' 0 := by
-    have hA : ContDiffAt ℝ 2 (fun x : F ↦ p + Φ x) 0 := (contDiff_const.add Φ.contDiff).contDiffAt
+  have hJ' : ContDiffAt ℝ m J' 0 := by
+    have hA : ContDiffAt ℝ m (fun x : F ↦ p + Φ x) 0 := (contDiff_const.add Φ.contDiff).contDiffAt
     refine contDiffAt_const.clm_comp (ContDiffAt.clm_comp ?_ contDiffAt_const)
     exact ContDiffAt.comp (0 : F) (by simpa using hJ) hA
   have hJ'0 (v : F) : J' 0 v = I • v :=

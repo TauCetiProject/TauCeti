@@ -35,7 +35,8 @@ themselves, and the regularity of `Φ`, are inputs.
   (`TauCeti.fderiv_apply_I_mul_mk_zero_of_cauchyRiemann`). When `V` is a complex space and
   `J(Φ p)` is multiplication by `i`, this is the formula `DΦ (ζ, w) = ζ ξ₀ + DΦ (0, w)` with
   `ξ₀ = ∂ₛΦ(p)` (`TauCeti.fderiv_apply_eq_smul_add_of_cauchyRiemann`); for centres
-  `Φ (0, x) = x` the second term is `x` itself.
+  `Φ (0, x) = x` the second term is `x` itself. For a single disc `v` this is `Dv (ζ) = ζ ∂ₛv`
+  (`TauCeti.hasFDerivAt_smulRight_of_cauchyRiemann`).
 
 When the tangent line of the central disc and the derivative of the centre map are complementary,
 `Φ` restricts to a partial homeomorphism around the base point which is `C^ℓ` with `C^ℓ` inverse
@@ -121,6 +122,22 @@ theorem fderiv_apply_eq_smul_add_of_cauchyRiemann {V : Type*} [NormedAddCommGrou
   have hζw : ((ζ, w) : ℂ × N) = (ζ, 0) + (0, w) := by simp
   rw [hζw, map_add]
   simpa [L] using congrArg (· + fderiv ℝ Φ p (0, w)) (L.map_smul_of_map_I_smul hL ζ 1)
+
+/-- A map `v : ℂ → V` into a complex space that is real differentiable at `z` and solves the
+Cauchy–Riemann equation `∂ₛv + i ∂ₜv = 0` there has derivative `ζ ↦ ζ ∂ₛv(z)`. -/
+theorem hasFDerivAt_smulRight_of_cauchyRiemann {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {v : ℂ → V} {z : ℂ} (hv : DifferentiableAt ℝ v z)
+    (hCR : fderiv ℝ v z 1 + I • fderiv ℝ v z I = 0) :
+    HasFDerivAt v ((ContinuousLinearMap.id ℝ ℂ).smulRight (fderiv ℝ v z 1)) z := by
+  -- The derivative commutes with `i`, so it is complex linear.
+  have hD : ∀ ζ, fderiv ℝ v z (I * ζ) = I • fderiv ℝ v z ζ :=
+    (LinearMap.forall_apply_I_mul_eq_iff (fderiv ℝ v z : ℂ →ₗ[ℝ] V)
+      (A := ((I • ContinuousLinearMap.id ℝ V : V →L[ℝ] V) : V →ₗ[ℝ] V))
+      (fun v ↦ by simp [smul_smul])).2 (by simpa using hCR)
+  convert hv.hasFDerivAt using 1
+  refine ContinuousLinearMap.ext fun ζ ↦ ?_
+  simpa using ((fderiv ℝ v z : ℂ →ₗ[ℝ] V).map_smul_of_map_I_smul
+    (fun z ↦ by simpa using hD z) ζ 1).symm
 
 end TauCeti
 

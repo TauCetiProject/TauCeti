@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.FamilyChart
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -124,18 +125,12 @@ private theorem hasFDerivAt_mk_zero_of_cauchyRiemann {Φ : E × ℂ → F} {ι :
     (hξ : fderiv ℝ (fun w ↦ Φ (p, w)) 0 1 = ξ₀)
     (hCR : fderiv ℝ (fun w ↦ Φ (p, w)) 0 1 + I • fderiv ℝ (fun w ↦ Φ (p, w)) 0 I = 0) :
     HasFDerivAt Φ (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀)) (p, 0) := by
-  set D := fderiv ℝ (fun w ↦ Φ (p, w)) 0
-  -- The slice derivative commutes with `i`, so it is `ζ ↦ ζ ξ₀`.
-  have hD : ∀ z, D (I * z) = I • D z :=
-    (LinearMap.forall_apply_I_mul_eq_iff (D : ℂ →ₗ[ℝ] F)
-      (A := ((I • ContinuousLinearMap.id ℝ F : F →L[ℝ] F) : F →ₗ[ℝ] F))
-      (fun v ↦ by simp [smul_smul])).2 (by simpa using hCR)
-  have hDz (z : ℂ) : D z = z • ξ₀ := by
-    simpa [hξ] using (D : ℂ →ₗ[ℝ] F).map_smul_of_map_I_smul (fun z ↦ by simpa using hD z) z 1
+  have hslice : DifferentiableAt ℝ (fun w ↦ Φ (p, w)) 0 := hΦ.comp 0 (by fun_prop)
+  have hD := (hasFDerivAt_smulRight_of_cauchyRiemann hslice hCR).fderiv
   have hfst : fderiv ℝ (fun x ↦ Φ (x, 0)) p = ι := hι.fderiv_eq.trans ι.fderiv
   convert hΦ.hasFDerivAt using 1
   refine ContinuousLinearMap.ext fun q ↦ ?_
-  rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hΦ, hfst, hDz]
+  rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hΦ, hfst, hD, hξ]
   simp
 
 variable [FiniteDimensional ℂ F]
