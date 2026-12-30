@@ -66,8 +66,8 @@ degrees `0` and `-1`.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_galoisNorm`,
   `TauCeti.MultiplicativeType.galoisNorm_pointOfCocharacter`: if `M` maps to `K`, so that `T` splits
   over `K`, the norm on points is the norm of the values of the characters, and the norm of `λ(u)`
-  is `λ(N(u))`. For a torus that does not split over `K` the second formula makes no sense, because
-  `λ` is not defined over `K`.
+  is `λ(N(u))`. If `T` does not split over `K`, a cocharacter `λ` need not be defined over `K`, and
+  `λ(N(u))` has no meaning then.
 
 ## References
 

@@ -230,7 +230,8 @@ theorem residue_eq_pow_of_algebraMap {R S : Type*} [CommRing R] [IsLocalRing R]
   have : IsLocalHom φ' := ((local_hom_tfae φ').out 5 1).1 hφ𝔪
   have : Algebra.IsIntegral R (ResidueField S) := .trans S
   have : Algebra.IsIntegral (ResidueField R) (ResidueField S) := .tower_top R
-  -- Some `q ^ n`-th power of the residue class of `s` comes from `R`, and `q ^ n`-th roots are unique.
+  -- Some `q ^ n`-th power of the residue class of `s` comes from `R`, and `q ^ n`-th roots are
+  -- unique.
   let q := ringExpChar (ResidueField R)
   have := expChar_of_injective_algebraMap (algebraMap (ResidueField R) (ResidueField S)).injective q
   obtain ⟨n, r, hr⟩ := IsPurelyInseparable.pow_mem (ResidueField R) q (residue S s)
