@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 public import TauCeti.RepresentationTheory.Continuous.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.RepresentationTheory.Compact.SchurOrthogonality
 import TauCeti.RepresentationTheory.Irreducible
 

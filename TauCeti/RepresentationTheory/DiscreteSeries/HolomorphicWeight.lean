@@ -444,14 +444,10 @@ theorem holMinors_ite_sign (ε : n → ℤˣ) (a b : ℤ) (h : Fock.unitaryGroup
 theorem holMinors_diagonal_mul (ε : n → ℤˣ) (w : n → ℤ) {d : n → ℂ} (hd : ∀ i, d i ≠ 0)
     (x : Matrix n n ℂ) :
     holMinors ε w (Matrix.diagonal d * x) = (∏ i : n, d i ^ w i) * holMinors ε w x := by
-  have hmul (v : n → ℤ) :
-      (Matrix.diagonal d * x).principalMinorProd v =
-        (∏ i : n, d i ^ v i) * x.principalMinorProd v := by
-    rw [(Matrix.blockTriangular_diagonal d).principalMinorProd_mul_left,
-      Matrix.principalMinorProd_diagonal hd]
   have hne : ∏ i : n, d i ^ (if ε i = 1 then 2 * ∑ j : n, |w j| else 0) ≠ 0 :=
     Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hd i)
-  rw [holMinors_def, holMinors_def, hmul, hmul]
+  rw [holMinors_def, holMinors_def, Matrix.principalMinorProd_diagonal_mul hd,
+    Matrix.principalMinorProd_diagonal_mul hd]
   -- Split the character of the shifted weight `w + c` as the characters of `w` and of `c`,
   -- then cancel the common nonzero factor `∏ i, d i ^ c i`.
   simp only [zpow_add₀ (hd _), Finset.prod_mul_distrib]

@@ -65,8 +65,9 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   `Matrix.principalMinorProd_diagonal`, `Matrix.BlockTriangular.principalMinorProd_eq_diagChar`:
   the value `∏_a d_a ^ w_a` on matrices whose principal minors are the products of the nonzero
   numbers `d_a`, such as diagonal and triangular matrices.
-* `Matrix.principalMinorProd_mul_diagonal`: right multiplication by the diagonal matrix of nonzero
-  numbers `d_a` multiplies `m_w` by `∏_a d_a ^ w_a`.
+* `Matrix.principalMinorProd_mul_diagonal`, `Matrix.principalMinorProd_diagonal_mul`: right and
+  left multiplication by the diagonal matrix of nonzero numbers `d_a` multiplies `m_w` by
+  `∏_a d_a ^ w_a`.
 * `Matrix.principalMinorProd_zero`, `Matrix.principalMinorProd_one`,
   `Matrix.principalMinorProd_const`, `Matrix.principalMinorProd_const_add`,
   `Matrix.principalMinorProd_natCast_eq_prod_range`, `Matrix.principalMinorProd_smul`,
@@ -310,6 +311,13 @@ theorem principalMinorProd_mul_diagonal (x : Matrix ι ι K) {d : ι → K} (hd 
     (x * diagonal d).principalMinorProd w = x.principalMinorProd w * ∏ a, d a ^ w a := by
   rw [(blockTriangular_diagonal d).principalMinorProd_mul_right, principalMinorProd_diagonal hd]
 
+/-- Left multiplication by a diagonal matrix with nonzero entries `d` multiplies the product of
+principal minors of weight `w` by `∏_a d_a ^ w_a`. -/
+theorem principalMinorProd_diagonal_mul {d : ι → K} (hd : ∀ a, d a ≠ 0) (x : Matrix ι ι K)
+    (w : ι → ℤ) :
+    (diagonal d * x).principalMinorProd w = (∏ a, d a ^ w a) * x.principalMinorProd w := by
+  rw [(blockTriangular_diagonal d).principalMinorProd_mul_left, principalMinorProd_diagonal hd]
+
 section DiagChar
 
 variable {L : Type*} [DivisionCommMonoid L]
@@ -492,8 +500,8 @@ theorem principalMinorProd_ite {g : Matrix ι ι K} (hg : g.det ≠ 0) (p : ι �
 `c ^ ∑_a w_a`. -/
 theorem principalMinorProd_smul {c : K} (hc : c ≠ 0) (g : Matrix ι ι K) (w : ι → ℤ) :
     (c • g).principalMinorProd w = c ^ (∑ a, w a) * g.principalMinorProd w := by
-  rw [smul_eq_diagonal_mul, (blockTriangular_diagonal _).principalMinorProd_mul_left,
-    principalMinorProd_diagonal fun _ ↦ hc, prod_zpow_eq_zpow_sum_of_isUnit _ hc.isUnit]
+  rw [smul_eq_diagonal_mul, principalMinorProd_diagonal_mul (fun _ ↦ hc),
+    prod_zpow_eq_zpow_sum_of_isUnit _ hc.isUnit]
 
 /-- An invertible matrix that agrees with the identity on every row `i` with `w i ≠ 0` has
 `m_w(x) = 1`: its superlevel principal minor on `{a | t ≤ w a}` is `det x` for `t ≤ 0` and `1`

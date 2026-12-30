@@ -126,16 +126,6 @@ private theorem torusChar_ne_zero (s : Circle) (o : n → ℤ) (u : Φ → n →
     Circle.coe_ne_zero (∏ τ : Φ, ∏ i : n, (s ^ o i) ^ u τ i)
 
 omit [Fintype Φ] in
-/-- Left multiplication of a matrix `M` by the circle diagonal matrix `diag (t i)` multiplies
-`M.principalMinorProd w` by `∏ i, (t i : ℂ) ^ w i`. -/
-private theorem principalMinorProd_diagonal_circle_mul (t : n → Circle) (w : n → ℤ)
-    (M : Matrix n n ℂ) :
-    (Matrix.diagonal (fun i : n ↦ (t i : ℂ)) * M).principalMinorProd w =
-      (∏ i : n, (t i : ℂ) ^ w i) * M.principalMinorProd w := by
-  rw [(Matrix.blockTriangular_diagonal _).principalMinorProd_mul_left,
-    Matrix.principalMinorProd_diagonal fun i ↦ Circle.coe_ne_zero (t i)]
-
-omit [Fintype Φ] in
 /-- The one-parameter circle subgroup `θ ↦ diagTorus ε (fun i ↦ θ.toCircle ^ o i)` is continuous
 into `U(ε)`. -/
 private theorem continuous_circle_diagTorus (ε : n → ℤˣ) (o : n → ℤ) :
@@ -509,7 +499,8 @@ private theorem circle_mean_mul_conj_principalMinorProd {ε : n → ℤˣ} {o : 
           (∏ i : n, ((θ.toCircle ^ o i : Circle) : ℂ) ^ w i)⁻¹ := by
       simpa only [Circle.coe_zpow] using
         Circle.starRingEnd_prod_coe univ fun i : n ↦ (θ.toCircle ^ o i) ^ w i
-    rw [hval, principalMinorProd_diagonal_circle_mul, map_mul, hconj_prod]
+    rw [hval, Matrix.principalMinorProd_diagonal_mul (fun i ↦ Circle.coe_ne_zero _), map_mul,
+      hconj_prod]
     simp only [Circle.coe_zpow]
   have hcoe (θ : UnitAddCircle) :
       (fun _ : Unit ↦
@@ -591,7 +582,7 @@ private theorem circle_shift_cancel {ε : n → ℤˣ} {o : n → ℤ} (u v : Φ
     have hval : ((((fun _ : Φ ↦ TauCeti.Fock.diagTorus ε fun i : n ↦ θ.toCircle ^ o i) * h) τ :
           GL n ℂ) : Matrix n n ℂ) = d * ((h τ : GL n ℂ) : Matrix n n ℂ) := by
       simp [d, TauCeti.Fock.val_diagTorus, Circle.coe_zpow]
-    rw [hval, principalMinorProd_diagonal_circle_mul]
+    rw [hval, Matrix.principalMinorProd_diagonal_mul (fun i ↦ Circle.coe_ne_zero _)]
     simp [d, Matrix.diagChar_def]
   have hadd : (∏ τ : Φ, Matrix.diagChar ((u + v) τ) d) =
       (∏ τ : Φ, Matrix.diagChar (u τ) d) * (∏ τ : Φ, Matrix.diagChar (v τ) d) := by

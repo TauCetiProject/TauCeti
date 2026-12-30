@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Splitti
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Polar
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
@@ -21,6 +22,7 @@ import TauCeti.Order.Preorder.Finite
 import TauCeti.RepresentationTheory.DiscreteSeries.CircleMean
 import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
 import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Exp
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # First properties of Flensted-Jensen's function and its `K`-type projections
@@ -256,10 +258,6 @@ private def projectionIntegrand (l ν : ι → ℤ) (x b : unitaryGroup ε) (j k
 
 /-! #### The circle mean -/
 
-private theorem conj_circle_zpow (s : Circle) (m : ℤ) : conj ((s : ℂ) ^ m) = (s : ℂ) ^ (-m) := by
-  simpa only [Circle.coe_inv, Circle.coe_zpow, _root_.zpow_neg] using
-    (Circle.coe_inv_eq_conj (s ^ m)).symm
-
 /-- Conjugating `y` by the circle element `diag(s ^ o)` in `m_μ(w · y)` replaces `y` by the curve
 `A` of its circle factorization at `s`, up to a constant. -/
 private theorem principalMinorProd_mul_circle_conj {ε' : ι → ℤˣ} {o μ : ι → ℤ}
@@ -277,7 +275,8 @@ private theorem principalMinorProd_mul_circle_conj {ε' : ι → ℤˣ} {o μ : 
   have hstar : star (diagonal fun i ↦ (s : ℂ) ^ o i) = diagonal fun i ↦ (s : ℂ) ^ (-o i) := by
     rw [star_eq_conjTranspose, diagonal_conjTranspose]
     congr 1; ext i
-    exact conj_circle_zpow s (o i)
+    simpa only [Pi.star_apply, RCLike.star_def, zpow_zero, one_mul, zero_sub] using
+      Complex.zpow_mul_conj_zpow_of_mem_sphere s.property 0 (o i)
   have hconj : w * compactConj y (diagTorusK ε fun i ↦ s ^ o i) = w * A s * M := by
     have h : diagonal (fun i ↦ (s : ℂ) ^ (-o i)) * y =
         A s * (diagonal (fun i ↦ (s : ℂ) ^ (-o i)) * (C : Matrix ι ι ℂ)) := hy.diagonal_mul_eq s
@@ -326,11 +325,14 @@ private theorem conj_principalMinorProd_mul_circle {o ν Λ : ι → ℤ} {N : �
   have hchar (v : ι → ℤ) : ∏ i, ((s : ℂ) ^ o i) ^ v i = (s : ℂ) ^ (o ⬝ᵥ v) := by
     simp only [← _root_.zpow_mul, dotProduct]
     exact Finset.prod_zpow_eq_zpow_sum_of_isUnit _ hs.isUnit _
+  have hconj : conj ((s : ℂ) ^ (o ⬝ᵥ Λ)) = (s : ℂ) ^ (-(o ⬝ᵥ Λ)) := by
+    simpa only [zpow_zero, one_mul, zero_sub] using
+      Complex.zpow_mul_conj_zpow_of_mem_sphere s.property 0 (o ⬝ᵥ Λ)
   have hexp : -(o ⬝ᵥ Λ) = -(o ⬝ᵥ ν) + N := by rw [hN, dotProduct_sub]; ring
   rw [Subgroup.coe_mul, Units.val_mul, diagTorusK_val]
   simp only [Circle.coe_zpow]
   rw [principalMinorProd_mul_diagonal _ fun i ↦ zpow_ne_zero (o i) hs, hchar, hchar, map_mul,
-    conj_circle_zpow, hexp, zpow_add₀ hs, _root_.zpow_neg, zpow_natCast]
+    hconj, hexp, zpow_add₀ hs, _root_.zpow_neg, zpow_natCast]
   ring
 
 /-- **Circle average against a circle factorization.** Averaging over the circle subgroup
