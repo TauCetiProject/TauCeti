@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Data.Fintype.BigOperators
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.Rep.DirectSum.Decomposition
 
@@ -71,11 +72,9 @@ theorem IsRationalRep.finrank_intertwiningMap_eq_of_character_diagonal_eq_sum (h
     exact ⟨hne i j, fun h ↦ h ▸ ⟨Iso.refl _⟩⟩
   -- Count the summands isomorphic to `Z i`.
   simp only [e.finrank_intertwiningMap_eq_natCard, hiff]
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
-  trans ∑ j : c.support, ∑ _x : Fin (c j), if i = j then 1 else 0
-  · exact Fintype.sum_sigma _
-  simp only [Finset.sum_ite_irrel, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    smul_eq_mul, mul_one, mul_zero]
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  refine (Fintype.card_filter_equiv_sigma (Equiv.refl _) fun j : c.support ↦ i = j).trans ?_
+  simp only [Finset.sum_filter, Fintype.card_fin]
   rw [Finset.sum_coe_sort c.support fun j ↦ if i = j then c j else 0]
   exact Finsupp.sum_ite_self_eq c i
 

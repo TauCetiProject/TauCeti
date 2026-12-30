@@ -172,17 +172,15 @@ theorem finrank_intertwiningMap_rationalWeylFDRep_eq_zero (hρ : IsPolynomialRep
     {l : DominantWeight n} (hl : ¬ l.IsPolynomial) :
     Module.finrank ℂ (IntertwiningMap (rationalWeylFDRep ℂ n l).ρ ρ) = 0 := by
   have : Representation.IsIrreducible (rationalWeylFDRep ℂ n l).ρ := FDRep.isIrreducible_of_simple _
-  have (f : IntertwiningMap (rationalWeylFDRep ℂ n l).ρ ρ) : f = 0 := by
-    refine (IsIrreducible.injective_or_eq_zero f).resolve_left fun hf ↦ hl ?_
-    -- An injective `f` would carry the weight `l` to `ρ`, whose weights are nonnegative.
-    refine (DominantWeight.isPolynomial_def l).mpr (hρ.nonneg_of_weightSpace_ne_bot fun h ↦
-      weightSpace_rationalWeylRep_self_ne_bot ℂ l ?_)
-    have hmap := f.map_weightSpace_le l.val
-    rw [h, le_bot_iff] at hmap
-    exact Submodule.map_injective_of_injective hf (hmap.trans (Submodule.map_bot _).symm)
-  have : Subsingleton (IntertwiningMap (rationalWeylFDRep ℂ n l).ρ ρ) :=
-    ⟨fun f g ↦ (this f).trans (this g).symm⟩
-  exact Module.finrank_zero_of_subsingleton
+  have := hρ.finite
+  refine finrank_zero_iff_forall_zero.mpr fun f ↦
+    (IsIrreducible.injective_or_eq_zero f).resolve_left fun hf ↦ hl ?_
+  -- An injective `f` would carry the weight `l` to `ρ`, whose weights are nonnegative.
+  refine (DominantWeight.isPolynomial_def l).mpr (hρ.nonneg_of_weightSpace_ne_bot fun h ↦
+    weightSpace_rationalWeylRep_self_ne_bot ℂ l ?_)
+  have hmap := f.map_weightSpace_le l.val
+  rw [h, le_bot_iff] at hmap
+  exact Submodule.map_injective_of_injective hf (hmap.trans (Submodule.map_bot _).symm)
 
 /-- **The torus character of a polynomial representation is, in exactly one way, a combination with
 natural coefficients of the Schur polynomials of diagrams with at most `n` rows.** The coefficients
