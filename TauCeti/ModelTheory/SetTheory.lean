@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.ModelTheory.Syntax
 import Mathlib.Data.Fin.Tuple.Reflection
 

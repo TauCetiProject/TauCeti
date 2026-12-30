@@ -30,8 +30,9 @@ system of embeddings `f i j : G i ↪ G j`, relating it to its stages:
 
 For a chain of embeddings indexed by `ℕ`, the composites
 `FirstOrder.Language.DirectedSystem.natLERec` are computed one step at a time
-(`FirstOrder.Language.DirectedSystem.natLERec_succ`), and they are elementary when every step is
-(`FirstOrder.Language.DirectedSystem.realize_natLERec`).
+(`FirstOrder.Language.DirectedSystem.natLERec_succ`), propagate compatible sequences of stage
+elements (`FirstOrder.Language.DirectedSystem.natLERec_apply_of_step`), and are elementary when
+every step is (`FirstOrder.Language.DirectedSystem.realize_natLERec`).
 
 ## Main results
 
@@ -71,6 +72,18 @@ stage. -/
 @[simp]
 theorem natLERec_self_succ (n : ℕ) (h : n ≤ n + 1) : natLERec f' n (n + 1) h = f' n := by
   rw [natLERec_succ f' le_rfl, natLERec_self, Embedding.comp_refl]
+
+/-- If a sequence of elements `x k` for `k ≥ m` is preserved by each adjacent transition embedding
+`f' k`, then the composite embedding `natLERec f' m n h` carries `x m` to `x n`. -/
+theorem natLERec_apply_of_step {m : ℕ} (x : ∀ k, m ≤ k → G' k)
+    (hx : ∀ k (h : m ≤ k), f' k (x k h) = x (k + 1) (h.trans k.le_succ))
+    {n : ℕ} (h : m ≤ n) :
+    natLERec f' m n h (x m le_rfl) = x n h := by
+  induction n, h using Nat.le_induction with
+  | base => simp
+  | succ n h ih =>
+    rw [natLERec_succ f' h, Embedding.comp_apply, ih]
+    exact hx n h
 
 /-- The composites of a chain of elementary embeddings indexed by `ℕ` are elementary. -/
 theorem realize_natLERec (e : ∀ n, G' n ↪ₑ[L] G' (n + 1)) {m n : ℕ} (h : m ≤ n) {α : Type*}
