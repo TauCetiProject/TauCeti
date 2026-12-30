@@ -44,6 +44,21 @@ theorem eval₂_polynomialTwist {O' : Type*} [CommSemiring O'] (e : O →+* O') 
     MvPolynomial.eval₂ e x (polynomialTwist h g) = ∏ j, (1 + x j) ^ (h j g).val := by
   simp [polynomialTwist, MvPolynomial.eval₂_prod]
 
+/-- At a point `x` over the coefficient semiring, the polynomial twist evaluates to
+`∏_j (1 + x_j)^(h_j(g))`. -/
+@[simp]
+theorem eval_polynomialTwist (x : σ → O) (h : σ → G → ZMod q) (g : G) :
+    MvPolynomial.eval x (polynomialTwist h g) = ∏ j, (1 + x j) ^ (h j g).val := by
+  simpa only [MvPolynomial.eval₂_id] using eval₂_polynomialTwist (RingHom.id O) x h g
+
+/-- At a point `x` over an algebra of the coefficient semiring, the polynomial twist evaluates
+with the algebra map to `∏_j (1 + x_j)^(h_j(g))`. -/
+@[simp]
+theorem aeval_polynomialTwist {O' : Type*} [CommSemiring O'] [Algebra O O'] (x : σ → O')
+    (h : σ → G → ZMod q) (g : G) :
+    MvPolynomial.aeval (R := O) x (polynomialTwist h g) = ∏ j, (1 + x j) ^ (h j g).val := by
+  rw [MvPolynomial.aeval_def, eval₂_polynomialTwist]
+
 /-- The polynomial twist is `1` at an element where all the `h_j` vanish. -/
 theorem polynomialTwist_eq_one {h : σ → G → ZMod q} {g : G} (hg : ∀ j, h j g = 0) :
     polynomialTwist (O := O) h g = 1 := by

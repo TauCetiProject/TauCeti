@@ -339,8 +339,8 @@ theorem exists_addValuation_aeval_evalMonoidAlgebra_le
     · simp only [y, Function.update_of_ne hw, Pi.zero_apply, v.map_zero, le_top]
   · have hEval := map_evalMonoidAlgebra (lift J) (MvPolynomial.aeval (R := O) y).toLinearMap
       (polynomialTwist fun w g ↦ (χ w g).toAdd) (element J)
-    simp only [AlgHom.toLinearMap_apply, MvPolynomial.aeval_def, eval₂_polynomialTwist] at hEval
-    rw [MvPolynomial.aeval_def, hEval]
+    simp only [AlgHom.toLinearMap_apply, aeval_polynomialTwist] at hEval
+    rw [hEval]
     have hProd (g : G) : ∏ w, (1 + y w) ^ (χ w g).toAdd.val =
         (1 + x) ^ (χ first g).toAdd.val := by
       rw [Finset.prod_eq_single_of_mem first (Finset.mem_univ _)]
