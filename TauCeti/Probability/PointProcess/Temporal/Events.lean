@@ -174,8 +174,8 @@ section Mark
 variable [Nonempty E]
 
 /-- The **mark** of the event with index `n`: a point `z` with positive mass at `(T n, z)`. A
-time-simple path has at most one such point when singletons are measurable. In a countably
-separated mark space, such a point exists for every finite event time of a time-simple path.
+time-simple path has at most one such point when measurable sets separate marks. In a
+countably separated mark space, every finite event of a time-simple path has such a mark.
 If there is no such point, in particular if `T n = ∞`, the value is a fixed default independent
 of the path and index. -/
 def eventMark (N : TemporalPointMeasure E) (n : ℕ) : E :=
@@ -231,18 +231,19 @@ theorem apply_eventTime_prod_univ (hN : N.IsTimeSimple) (hn : N.eventTime n ≠ 
   exact (PointMeasure.isIntegerValued _).one_le_apply_singleton_toNNReal_occurrenceTime hn
 
 /-- The mark of an event of a time-simple path is the only point with positive mass at its time. -/
-theorem eventMark_eq [MeasurableSingletonClass E] [Nonempty E] (hN : N.IsTimeSimple) {z : E}
+theorem eventMark_eq [MeasurableSpace.SeparatesPoints E] [Nonempty E] (hN : N.IsTimeSimple) {z : E}
     (hz : (N : Measure (ℝ≥0 × E)) {((N.eventTime n).toNNReal, z)} ≠ 0) : N.eventMark n = z := by
   by_contra hne
   set t := (N.eventTime n).toNNReal
-  have hd : Disjoint ({(t, N.eventMark n)} : Set (ℝ≥0 × E)) {(t, z)} := by simp [hne]
-  have h : (1 : ℝ≥0∞) + 1 ≤ 1 := calc
-    _ ≤ (N : Measure (ℝ≥0 × E)) {(t, N.eventMark n)} + (N : Measure (ℝ≥0 × E)) {(t, z)} :=
-      add_le_add (N.isIntegerValued.one_le_apply (apply_singleton_eventMark_ne_zero hz))
-        (N.isIntegerValued.one_le_apply hz)
-    _ = (N : Measure (ℝ≥0 × E)) ({(t, N.eventMark n)} ∪ {(t, z)}) :=
-      (measure_union hd (measurableSet_singleton _)).symm
-    _ ≤ 1 := (measure_mono (union_subset (by simp) (by simp))).trans (isTimeSimple_iff.1 hN t)
+  obtain ⟨B, hB, hm, hzB⟩ := MeasurableSpace.exists_measurableSet_of_ne hne
+  have hle := isTimeSimple_iff.1 hN t
+  rw [← measure_inter_add_sdiff _ (measurable_snd hB)] at hle
+  have h : (1 : ℝ≥0∞) + 1 ≤ 1 := by
+    refine le_trans (add_le_add ?_ ?_) hle
+    · exact (N.isIntegerValued.one_le_apply (apply_singleton_eventMark_ne_zero hz)).trans
+        (measure_mono (singleton_subset_iff.mpr ⟨by simp [t], hm⟩))
+    · exact (N.isIntegerValued.one_le_apply hz).trans
+        (measure_mono (singleton_subset_iff.mpr ⟨by simp, hzB⟩))
   norm_num at h
 
 variable [MeasurableSpace.CountablySeparated E] [Nonempty E]
