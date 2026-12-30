@@ -112,7 +112,8 @@ over surfaces.
 * `TauCeti.SobolevSection.coordRestrictL`: restriction of the chart expression to a compact set is a
   continuous linear map to continuous functions.
 * `TauCeti.SobolevSection.exists_norm_coord_toSection_le`: the sup bound of the chart expressions
-  on compact subsets of the chart images, `TauCeti.SobolevSection.evalL`: evaluation of the
+  on compact subsets of the chart images, `TauCeti.SobolevSection.tendsto_coord_toSection`: the
+  chart expressions tend to `0` with the element, `TauCeti.SobolevSection.evalL`: evaluation of the
   continuous representative at a point is a continuous linear map to the fibre, and
   `TauCeti.SobolevSection.toSectionL`: the continuous representative as a continuous linear map to
   sections with the topology of pointwise convergence.
@@ -512,6 +513,18 @@ theorem exists_norm_coord_toSection_le (h : HasContinuousRepresentatives A μ p 
   calc ‖A.coord i (toSection w) y‖ = ‖Ψ w ⟨y, hy⟩‖ := by rw [coordRestrictL_apply]
     _ ≤ ‖Ψ w‖ := (Ψ w).norm_coe_le_norm _
     _ ≤ ‖Ψ‖ * ‖w‖ := Ψ.le_opNorm w
+
+/-- In the chart `i`, the chart expression of the continuous representative of `w` tends to `0` as
+`w` tends to `0` in `W^{k,p}(V)` and the point tends to `y₀` in the chart image. -/
+theorem tendsto_coord_toSection (h : HasContinuousRepresentatives A μ p k) {i : Fin A.n} {y₀ : E}
+    (hy₀ : y₀ ∈ A.image i) :
+    Tendsto (fun q : SobolevSection A μ p k × E ↦ A.coord i (toSection q.1) q.2)
+      (𝓝 0 ×ˢ 𝓝 y₀) (𝓝 0) := by
+  obtain ⟨K, hK, hKi, hKc⟩ := local_compact_nhds ((A.image i).isOpen.mem_nhds hy₀)
+  obtain ⟨M, hM⟩ := exists_norm_coord_toSection_le h i hKc hKi
+  refine squeeze_zero_norm' ((tendsto_snd.eventually hK).mono fun q hq ↦ hM q.1 q.2 hq) ?_
+  simpa using ((tendsto_norm_zero (E := SobolevSection A μ p k)).comp tendsto_fst).const_mul
+    (M : ℝ)
 
 /-- Taking continuous representatives, as a continuous real-linear map from `W^{k,p}(V)` to
 sections, with the topology of pointwise convergence. -/
