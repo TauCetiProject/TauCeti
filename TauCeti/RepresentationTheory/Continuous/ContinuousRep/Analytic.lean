@@ -243,13 +243,15 @@ theorem IsAnalytic.baseChange (hρ : ρ.IsAnalytic φ h) : (ρ.baseChange B).IsA
   obtain ⟨n, b, ψ, hb⟩ := exists_sum_dual_smul_eq (R := A) (M := V)
   refine (isAnalytic_iff_of_sum_dual_smul_eq (Module.Dual.sum_baseChange_smul_one_tmul hb)).mpr
     fun i j ↦ ?_
+  -- The structure map `A → B`, as a continuous `ℤ_p`-linear map.
+  let u : A →L[ℤ_[p]] B := ⟨(Algebra.linearMap A B).restrictScalars ℤ_[p],
+    by simpa [Algebra.coe_linearMap] using continuous_algebraMap A B⟩
   have key : (fun z ↦ (ψ i).baseChange B (ρ.baseChange B (φ z) ((1 : B) ⊗ₜ[A] b j))) =
-      algebraMap A B ∘ fun z ↦ ψ i (ρ (φ z) (b j)) := by
+      u ∘ fun z ↦ ψ i (ρ (φ z) (b j)) := by
     funext z
-    simp [Algebra.smul_def]
+    simp [u, Algebra.smul_def]
   rw [key]
-  exact (hρ (ψ i) (b j)).continuousLinearMap_comp
-    ⟨(Algebra.linearMap A B).restrictScalars ℤ_[p], continuous_algebraMap A B⟩
+  exact (hρ (ψ i) (b j)).continuousLinearMap_comp u
 
 end BaseChange
 

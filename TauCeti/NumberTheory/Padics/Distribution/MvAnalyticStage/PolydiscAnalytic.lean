@@ -102,6 +102,7 @@ theorem isPolydiscAnalytic_coe_iff {f : C(ι → ℤ_[p], E)} :
   simp only [isPolydiscAnalytic_iff S, Set.mem_range, DFunLike.coe_fn_eq]
 
 /-- The evaluation of a vector of the analytic stage of level `h` is analytic at level `h`. -/
+@[simp]
 theorem MvAnalyticStage.isPolydiscAnalytic_eval (c : MvAnalyticStage p ι h E) :
     IsPolydiscAnalytic h ⇑(MvAnalyticStage.eval S c) :=
   (isPolydiscAnalytic_iff S).mpr ⟨c, rfl⟩
@@ -159,6 +160,7 @@ theorem continuousLinearMap_comp {F : Type*} [NormedAddCommGroup F] [Module ℤ_
 end IsPolydiscAnalytic
 
 /-- The zero function is analytic at every level. -/
+@[simp]
 theorem isPolydiscAnalytic_zero : IsPolydiscAnalytic h (0 : (ι → ℤ_[p]) → E) :=
   Submodule.zero_mem _
 
@@ -169,6 +171,7 @@ theorem IsPolydiscAnalytic.sum {κ : Type*} {s : Finset κ} {f : κ → (ι → 
 
 /-- **Constant functions are analytic at every level**: on each polydisc the power series is the
 constant one. -/
+@[simp]
 theorem isPolydiscAnalytic_const (e : E) :
     IsPolydiscAnalytic h fun _ : ι → ℤ_[p] ↦ e := by
   classical
