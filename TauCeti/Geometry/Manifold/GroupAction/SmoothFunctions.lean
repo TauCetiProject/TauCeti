@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
+public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 public import TauCeti.RepresentationTheory.FunLeft
@@ -31,13 +32,17 @@ The smooth functions on an orbit space are identified with its invariant vectors
   representation of `K`.
 * `TauCeti.complexSmoothFunctionRep`: for a real manifold, the same operators on the complex-valued
   `C^n` maps, as a complex representation.
+* `TauCeti.smoothLeftTranslate`, `TauCeti.smoothRightTranslate`: for a group `G` with smooth
+  multiplication, its two translation representations on `C^∞(G, ℂ)`.
+* `TauCeti.smoothLeftInvariant`: the functions with `f (δ * x) = f x` for `δ` in a subgroup `Δ`,
+  that is, the smooth functions on `Δ \ G`. They are stable under right translation.
 -/
 
 public section
 
 noncomputable section
 
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Pointwise
 
 namespace TauCeti
 
@@ -143,5 +148,77 @@ theorem complexSmoothFunctionRep_comp_subtype (K : Subgroup G) :
   MonoidHom.ext fun k ↦ LinearMap.ext fun f ↦ ContMDiffMap.ext fun x ↦ by simp [Subgroup.smul_def]
 
 end Complex
+
+/-! ### Translation on a group -/
+
+section Translation
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [ContMDiffMul I ∞ G]
+
+variable (I G) in
+/-- Left translation of complex smooth functions, `(g • f) x = f (g⁻¹ * x)`. -/
+def smoothLeftTranslate : Representation ℂ G C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  complexSmoothFunctionRep I G ∞ G
+
+@[simp]
+theorem smoothLeftTranslate_apply (g : G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G) :
+    smoothLeftTranslate I G g f x = f (g⁻¹ * x) := by
+  rw [smoothLeftTranslate, complexSmoothFunctionRep_apply_apply, smul_eq_mul]
+
+variable (I G) in
+/-- Right translation of complex smooth functions, `(g • f) x = f (x * g)`. This is the action of
+the opposite group on the right, along the isomorphism `g ↦ g⁻¹`. -/
+def smoothRightTranslate : Representation ℂ G C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  (complexSmoothFunctionRep I G ∞ Gᵐᵒᵖ).comp (MulEquiv.inv' G).toMonoidHom
+
+@[simp]
+theorem smoothRightTranslate_apply (g : G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G) :
+    smoothRightTranslate I G g f x = f (x * g) := by
+  simp [smoothRightTranslate]
+
+variable (I) in
+/-- The complex smooth functions on `G` with `f (δ * x) = f x` for all `δ ∈ Δ`. They are the smooth
+functions on `Δ \ G`. -/
+def smoothLeftInvariant (Δ : Subgroup G) : Submodule ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  (complexSmoothFunctionRep I G ∞ Δ).invariants
+
+/-- Left invariance is the pointwise condition `f (δ * x) = f x`. -/
+@[simp]
+theorem mem_smoothLeftInvariant_iff {Δ : Subgroup G} {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} :
+    f ∈ smoothLeftInvariant I Δ ↔ ∀ δ ∈ Δ, ∀ x, f (δ * x) = f x := by
+  simp [smoothLeftInvariant, Subgroup.smul_def]
+
+/-- A function is left `Δ`-invariant when left translation by `Δ` fixes it. -/
+theorem mem_smoothLeftInvariant_iff_smoothLeftTranslate_eq {Δ : Subgroup G}
+    {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} :
+    f ∈ smoothLeftInvariant I Δ ↔ ∀ δ ∈ Δ, smoothLeftTranslate I G δ f = f := by
+  simp only [mem_smoothLeftInvariant_iff, ContMDiffMap.ext_iff, smoothLeftTranslate_apply]
+  exact ⟨fun h δ hδ ↦ h δ⁻¹ (Δ.inv_mem hδ), fun h δ hδ ↦ by simpa using h δ⁻¹ (Δ.inv_mem hδ)⟩
+
+/-- A larger group has fewer invariant functions. -/
+theorem smoothLeftInvariant_antitone : Antitone (smoothLeftInvariant I (G := G)) :=
+  fun _ _ h _ hf ↦ mem_smoothLeftInvariant_iff.mpr fun δ hδ ↦
+    mem_smoothLeftInvariant_iff.mp hf δ (h hδ)
+
+/-- Right translation preserves left invariance. -/
+theorem smoothRightTranslate_mem_smoothLeftInvariant {Δ : Subgroup G}
+    {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} (hf : f ∈ smoothLeftInvariant I Δ) (g : G) :
+    smoothRightTranslate I G g f ∈ smoothLeftInvariant I Δ :=
+  mem_smoothLeftInvariant_iff.mpr fun δ hδ x ↦ by
+    simpa only [smoothRightTranslate_apply, mul_assoc] using
+      mem_smoothLeftInvariant_iff.mp hf δ hδ (x * g)
+
+/-- Left translation by `g` carries left `Δ`-invariant functions to left `g Δ g⁻¹`-invariant
+ones. -/
+theorem smoothLeftTranslate_mem_smoothLeftInvariant {Δ : Subgroup G}
+    {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} (hf : f ∈ smoothLeftInvariant I Δ) (g : G) :
+    smoothLeftTranslate I G g f ∈ smoothLeftInvariant I (MulAut.conj g • Δ) := by
+  refine mem_smoothLeftInvariant_iff.mpr fun δ hδ x ↦ ?_
+  obtain ⟨δ, hδ, rfl⟩ := hδ
+  simpa [mul_assoc] using mem_smoothLeftInvariant_iff.mp hf δ hδ (g⁻¹ * x)
+
+end Translation
 
 end TauCeti

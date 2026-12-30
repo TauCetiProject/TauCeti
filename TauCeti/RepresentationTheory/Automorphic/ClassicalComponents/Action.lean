@@ -68,10 +68,10 @@ theorem isGFinite_iff_forall_slice [Finite ι] {K : Type*} [Monoid K] (κ : K �
     (ht : ∀ d, ∃ i, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t i * u = d)
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariantLevel I Γ J) :
     Representation.IsGFinite ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ)) f ↔
-      ∀ i, Representation.IsGFinite ((Lie.smoothRightTranslate I G).comp κ)
+      ∀ i, Representation.IsGFinite ((smoothRightTranslate I G).comp κ)
         (slice I G (t i) f) := by
   let ρ := (rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ)
-  let σ := (Lie.smoothRightTranslate I G).comp κ
+  let σ := (smoothRightTranslate I G).comp κ
   have hslice (i : ι) (k : K) (g : adelicSmoothFunctions I G D) :
       slice I G (t i) (ρ k g) = σ k (slice I G (t i) g) := by simp [ρ, σ]
   let s (i : ι) : Representation.IntertwiningMap ρ σ :=
@@ -102,9 +102,9 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 open TauCeti.UniversalEnvelopingAlgebra
 
 /-- **Annihilation is a condition on the components.** An element of the enveloping algebra
-annihilates `f` exactly when it annihilates every component `x ↦ f (x, t i)`, if the family `t` meets
-every double coset. In particular an ideal of the centre annihilates `f` exactly when it annihilates
-every component. -/
+annihilates `f` exactly when it annihilates every component `x ↦ f (x, t i)`, if the family `t`
+meets every double coset. In particular an ideal of the centre annihilates `f` exactly when it
+annihilates every component. -/
 theorem representation_eq_zero_iff_forall_slice
     (ht : ∀ d, ∃ i, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t i * u = d)
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariantLevel I Γ J)

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.ComplexSmoothFunctions
+public import TauCeti.Geometry.Manifold.GroupAction.SmoothFunctions
 public import TauCeti.GroupTheory.DoubleCoset.Basic
 public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 import TauCeti.RepresentationTheory.Coinduced.Level
@@ -177,15 +177,15 @@ variable [ContMDiffMul I ∞ G]
 /-- The component at `t` is invariant under the arithmetic group of `t`. -/
 theorem slice_mem_smoothLeftInvariant {f : adelicSmoothFunctions I G D}
     (hf : f ∈ leftInvariantLevel I Γ J) (t : D) :
-    slice I G t f ∈ Lie.smoothLeftInvariant I (componentSubgroup Γ J t) := by
-  refine Lie.mem_smoothLeftInvariant_iff.mpr fun x hx y ↦ ?_
+    slice I G t f ∈ smoothLeftInvariant I (componentSubgroup Γ J t) := by
+  refine mem_smoothLeftInvariant_iff.mpr fun x hx y ↦ ?_
   obtain ⟨d, hd, hJ⟩ := mem_componentSubgroup_iff.mp hx
   simpa [mul_assoc] using apply_mul_mul_of_mem hf hd y t (J.inv_mem hJ)
 
 variable (I Γ J) in
 /-- The restrictions of a function to the slices over the representatives. -/
 private def classicalComponents (t : ι → D) : leftInvariantLevel I Γ J →ₗ[ℂ]
-    (i : ι) → Lie.smoothLeftInvariant I (componentSubgroup Γ J (t i)) where
+    (i : ι) → smoothLeftInvariant I (componentSubgroup Γ J (t i)) where
   toFun f i := ⟨slice I G (t i) f, slice_mem_smoothLeftInvariant f.property (t i)⟩
   map_add' f g := funext fun i ↦ Subtype.ext (map_add (slice I G (t i)) f.val g.val)
   map_smul' c f := funext fun i ↦ Subtype.ext (map_smul (slice I G (t i)) c f.val)
@@ -202,7 +202,7 @@ private theorem classicalComponents_surjective (hJ : IsOpen (J : Set D))
   -- to an element of level `J` in the coinduction of the left translation action of `Γ`.
   let φ : Γ →* D := (MonoidHom.snd G D).comp Γ.subtype
   let ρ : Representation ℂ Γ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    (Lie.smoothLeftTranslate I G).comp ((MonoidHom.fst G D).comp Γ.subtype)
+    (smoothLeftTranslate I G).comp ((MonoidHom.fst G D).comp Γ.subtype)
   let e := Equiv.ofBijective _ (isComponentSystem_iff_bijective.mp ht)
   have he (q) : DoubleCoset.mk φ.range J (t (e.symm q)) = q := e.apply_symm_apply q
   obtain ⟨F, hF⟩ := (Representation.mem_range_weightSpaceCoindEval_iff ρ φ (1 : J →* ℂ) he
@@ -214,7 +214,7 @@ private theorem classicalComponents_surjective (hJ : IsOpen (J : Set D))
             simpa [φ, mul_assoc, inv_mul_eq_one] using hu.symm)]
         exact inv_mem u.property
       ext x
-      simpa [ρ] using Lie.mem_smoothLeftInvariant_iff.mp (m (e.symm q)).property _ hγ x
+      simpa [ρ] using mem_smoothLeftInvariant_iff.mp (m (e.symm q)).property _ hγ x
   have hmul (γ : G × D) (hγ : γ ∈ Γ) (d : D) (u : D) (hu : u ∈ J) (x : G) :
       F.val.val (γ.2 * d * u) x = F.val.val d (γ.1⁻¹ * x) := by
     simpa [ρ, φ] using DFunLike.congr_fun
@@ -238,7 +238,7 @@ families of smooth functions on the quotients of `G` by the arithmetic groups of
 representatives. -/
 def classicalEquiv (hJ : IsOpen (J : Set D)) (ht : IsComponentSystem Γ J t) :
     leftInvariantLevel I Γ J ≃ₗ[ℂ]
-      ((i : ι) → Lie.smoothLeftInvariant I (componentSubgroup Γ J (t i))) :=
+      ((i : ι) → smoothLeftInvariant I (componentSubgroup Γ J (t i))) :=
   .ofBijective (classicalComponents I Γ J t)
     ⟨classicalComponents_injective ht, classicalComponents_surjective hJ ht⟩
 
@@ -252,14 +252,14 @@ theorem coe_classicalEquiv_apply (f : leftInvariantLevel I Γ J) (i : ι) :
 /-- The components of the function glued from `m` are the `m i`. -/
 @[simp]
 theorem slice_classicalEquiv_symm
-    (m : (i : ι) → Lie.smoothLeftInvariant I (componentSubgroup Γ J (t i))) (i : ι) :
+    (m : (i : ι) → smoothLeftInvariant I (componentSubgroup Γ J (t i))) (i : ι) :
     slice I G (t i) ((classicalEquiv I Γ J t hJ ht).symm m) = m i := by
   rw [← coe_classicalEquiv_apply hJ ht, LinearEquiv.apply_symm_apply]
 
 /-- **The inverse of `classicalEquiv`**: the function with components `m` has the value `m i x` at
 `γ * (x, t i * u)`, for `γ ∈ Γ` and `u ∈ J`. -/
 theorem classicalEquiv_symm_apply
-    (m : (i : ι) → Lie.smoothLeftInvariant I (componentSubgroup Γ J (t i))) (i : ι) {γ : G × D}
+    (m : (i : ι) → smoothLeftInvariant I (componentSubgroup Γ J (t i))) (i : ι) {γ : G × D}
     (hγ : γ ∈ Γ) (x : G) {u : D} (hu : u ∈ J) :
     ((classicalEquiv I Γ J t hJ ht).symm m).val.val (γ * (x, t i * u)) = (m i).val x := by
   rw [apply_mul_mul_of_mem (Subtype.property _) hγ x _ hu, ← slice_apply,
@@ -269,7 +269,7 @@ theorem classicalEquiv_symm_apply
 `γ.1` on the left. -/
 theorem slice_mul_mul {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariantLevel I Γ J)
     {γ : G × D} (hγ : γ ∈ Γ) (t : D) {u : D} (hu : u ∈ J) :
-    slice I G (γ.2 * t * u) f = Lie.smoothLeftTranslate I G γ.1 (slice I G t f) := by
+    slice I G (γ.2 * t * u) f = smoothLeftTranslate I G γ.1 (slice I G t f) := by
   obtain ⟨hΓ, hJ⟩ := mem_leftInvariantLevel_iff.mp hf
   rw [mul_assoc, mem_leftInvariant_iff_slice.mp hΓ γ hγ, mem_level_iff_slice_mul.mp hJ t u hu]
 
@@ -278,7 +278,7 @@ component by `(γ i).1` on the left. -/
 theorem classicalEquiv_mul_mul (f : leftInvariantLevel I Γ J) {γ : ι → G × D}
     (hγ : ∀ i, γ i ∈ Γ) {u : ι → D} (hu : ∀ i, u i ∈ J) (i : ι) :
     (classicalEquiv I Γ J _ hJ (ht.mul_mul hγ hu) f i : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) =
-      Lie.smoothLeftTranslate I G (γ i).1 (classicalEquiv I Γ J t hJ ht f i) := by
+      smoothLeftTranslate I G (γ i).1 (classicalEquiv I Γ J t hJ ht f i) := by
   simp only [coe_classicalEquiv_apply, slice_mul_mul f.property (hγ i) (t i) (hu i)]
 
 end adelicSmoothFunctions

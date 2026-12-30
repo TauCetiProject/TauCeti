@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
+public import TauCeti.Geometry.Manifold.GroupAction.SmoothFunctions
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
@@ -482,7 +482,7 @@ slice commutes with right translation by the archimedean group. -/
 @[simp]
 theorem slice_rightTranslate (d : D) (y : G × D) (f : adelicSmoothFunctions I G D) :
     slice I G d (rightTranslate I G D y f) =
-      Lie.smoothRightTranslate I G y.1 (slice I G (d * y.2) f) := by
+      smoothRightTranslate I G y.1 (slice I G (d * y.2) f) := by
   ext x
   simp
 
@@ -491,9 +491,9 @@ omit [ContinuousConstSMul (ConjAct D) D] in
 slice at `t`. -/
 theorem mem_leftInvariant_iff_slice {Γ : Subgroup (G × D)} {f : adelicSmoothFunctions I G D} :
     f ∈ leftInvariant I Γ ↔ ∀ γ ∈ Γ, ∀ t,
-      slice I G (γ.2 * t) f = Lie.smoothLeftTranslate I G γ.1 (slice I G t f) := by
+      slice I G (γ.2 * t) f = smoothLeftTranslate I G γ.1 (slice I G t f) := by
   simp only [mem_leftInvariant_iff, Prod.forall, ContMDiffMap.ext_iff, slice_apply,
-    Lie.smoothLeftTranslate_apply]
+    smoothLeftTranslate_apply]
   refine ⟨fun h a b hγ t x ↦ ?_, fun h a b hγ x t ↦ ?_⟩
   · simpa using h a b hγ (a⁻¹ * x) t
   · simpa using h a b hγ t (a * x)

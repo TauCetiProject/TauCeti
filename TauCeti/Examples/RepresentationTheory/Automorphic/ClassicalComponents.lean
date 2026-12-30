@@ -83,7 +83,7 @@ invariant under the arithmetic group of level `N`. -/
 def classicalEquivLevel0 {N : Ideal ℤ} (hN : N ≠ ⊥) :
     adelicSmoothFunctions.leftInvariantLevel 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) rationalPoints
         (level0 ℚ N) ≃ₗ[ℂ]
-      Lie.smoothLeftInvariant 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)
+      smoothLeftInvariant 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)
         (componentSubgroup rationalPoints (level0 ℚ N) 1) :=
   (adelicSmoothFunctions.classicalEquiv _ _ _ _ (isOpen_level0 ℚ hN)
     (isComponentSystem_one (isOpen_level0 ℚ hN) (map_det_level0 ℚ N).ge)).trans
@@ -100,7 +100,7 @@ theorem coe_classicalEquivLevel0_apply {N : Ideal ℤ} (hN : N ≠ ⊥)
 /-- The restriction to `x ↦ f (x, 1)` of the function that corresponds to `m` is `m`. -/
 @[simp]
 theorem slice_classicalEquivLevel0_symm {N : Ideal ℤ} (hN : N ≠ ⊥)
-    (m : Lie.smoothLeftInvariant 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)
+    (m : smoothLeftInvariant 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)
       (componentSubgroup rationalPoints (level0 ℚ N) 1)) :
     adelicSmoothFunctions.slice _ _ 1 ((classicalEquivLevel0 hN).symm m).val = m.val := by
   rw [← coe_classicalEquivLevel0_apply hN, LinearEquiv.apply_symm_apply]
