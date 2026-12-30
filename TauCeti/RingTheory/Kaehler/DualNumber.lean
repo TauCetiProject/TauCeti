@@ -26,8 +26,9 @@ In characteristic `2` this fails: `a + bε ↦ b` is a derivation of `k[ε]/(ε�
 ## Main results
 
 * `TauCeti.DualNumber.span_D_map_eps_eq_top_of_surjective`: `Ω[S⁄k]` is spanned by `d(ψ ε)`.
-* `TauCeti.DualNumber.subsingleton_exteriorPower_kaehlerDifferential`: `⋀ⁿ Ω[k[ε]⁄k] = 0` for
-  `n ≥ 2`.
+* `TauCeti.DualNumber.subsingleton_exteriorPower_kaehlerDifferential_of_surjective` and
+  `TauCeti.DualNumber.subsingleton_exteriorPower_kaehlerDifferential`: `⋀ⁿ Ω[S⁄k] = 0` for `n ≥ 2`
+  on any quotient `S` of `k[ε]/(ε²)`.
 * `TauCeti.DualNumber.map_eps_smul_kaehlerDifferential_eq_zero_of_surjective`: `ψ ε` kills
   `Ω[S⁄k]`.
 * `TauCeti.DualNumber.not_surjective_kaehlerDifferential_to_pi_of_surjective`: if `ψ ε ≠ 0`, no
@@ -68,13 +69,21 @@ theorem span_D_eps_eq_top :
     Submodule.span (DualNumber k) {D k (DualNumber k) DualNumber.eps} = ⊤ :=
   span_D_map_eps_eq_top_of_surjective (AlgHom.id k _) Function.surjective_id
 
+/-- If `ψ : k[ε]/(ε²) → S` is a surjective `k`-algebra map, then the exterior powers
+`⋀ⁿ Ω[S⁄k]` of degree `n ≥ 2` vanish, since `Ω[S⁄k]` is spanned by `d(ψ ε)`. -/
+theorem subsingleton_exteriorPower_kaehlerDifferential_of_surjective
+    (ψ : DualNumber k →ₐ[k] S) (hψ : Function.Surjective ψ) {n : ℕ} (hn : 2 ≤ n) :
+    Subsingleton (⋀[S]^n Ω[S⁄k]) :=
+  exteriorPower.subsingleton_of_span_eq_top_of_card_lt (fun _ : Unit ↦ D k S (ψ DualNumber.eps))
+    (by simpa using span_D_map_eps_eq_top_of_surjective ψ hψ) n (by rw [Nat.card_unique]; exact hn)
+
 variable (k) in
 /-- The exterior powers `⋀ⁿ Ω[k[ε]⁄k]` of degree `n ≥ 2` vanish, since `Ω[k[ε]⁄k]` is spanned
 by the single element `dε`. -/
 theorem subsingleton_exteriorPower_kaehlerDifferential {n : ℕ} (hn : 2 ≤ n) :
     Subsingleton (⋀[DualNumber k]^n Ω[DualNumber k⁄k]) :=
-  exteriorPower.subsingleton_of_span_eq_top_of_card_lt (fun _ : Unit ↦ D k _ DualNumber.eps)
-    (by simpa using span_D_eps_eq_top k) n (by rw [Nat.card_unique]; exact hn)
+  subsingleton_exteriorPower_kaehlerDifferential_of_surjective
+    (AlgHom.id k _) Function.surjective_id hn
 
 end CommRing
 
