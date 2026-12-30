@@ -55,6 +55,13 @@ theorem coe_uniqueContinuousMulEquiv_symm_apply (u : Aˣ) :
   -- coerced map is definitionally the original one, so the matrix-level lemma applies.
   exact Matrix.uniqueContinuousMulEquiv_symm_apply _
 
+/-- The determinant of the `1 × 1` matrix `u` is `u`. -/
+@[simp]
+theorem det_uniqueContinuousMulEquiv_symm_apply {m R : Type*} [Fintype m] [DecidableEq m] [Unique m]
+    [CommRing R] [TopologicalSpace R] (u : Rˣ) :
+    det ((uniqueContinuousMulEquiv m R).symm u) = u :=
+  Units.ext <| by simp
+
 end GeneralLinearGroup
 
 end Matrix
