@@ -64,10 +64,10 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
   σ-finite on the initial σ-algebra.
 * `TauCeti.HasIntegrableSup.sub_bot`, `TauCeti.HasLocallyIntegrableSup.sub_bot`: on a complete
   filtration, for an s-finite measure and a standard Borel second-countable time index, if a
-  strongly progressive process `X` has (locally) integrable supremum, so does `X - X ⊥`.
-* `MeasureTheory.IsStronglyProgressive.hasLocallyIntegrableSup_sub_bot_iff`: if moreover the measure
-  is σ-finite on the initial σ-algebra, then `X` has locally integrable supremum if and only if
-  `X - X ⊥` does, without integrability of `X ⊥`.
+  (locally) strongly progressive process `X` has (locally) integrable supremum, so does `X - X ⊥`.
+* `ProbabilityTheory.Locally.hasLocallyIntegrableSup_sub_bot_iff`: if `X` is locally strongly
+  progressive and moreover the measure is σ-finite on the initial σ-algebra, then `X` has locally
+  integrable supremum if and only if `X - X ⊥` does, without integrability of `X ⊥`.
 * `ProbabilityTheory.Locally.hasLocallyIntegrableSup_iff_locally_lintegral_iSup_lt_top`: a process
   whose running supremum is locally strongly measurable has locally integrable supremum if and only
   if, locally, its supremum over all times has finite lower integral.
@@ -513,32 +513,41 @@ theorem HasIntegrableSup.sub_bot [SFinite P] (hX : HasIntegrableSup X P)
       |>.stronglyMeasurable_uncurry_biSup_eNorm_le P)
 
 /-- On a complete filtration, for an s-finite measure and a standard Borel second-countable time
-index, if a strongly progressive process has locally integrable supremum, so does its difference
-with its initial value. -/
+index, if a process which is locally strongly progressive has locally integrable supremum, so does
+its difference with its initial value. -/
 theorem HasLocallyIntegrableSup.sub_bot [SFinite P] (hX : HasLocallyIntegrableSup X ℱ P)
-    (hX_prog : IsStronglyProgressive ℱ X) :
+    (hX_prog : Locally (IsStronglyProgressive ℱ) ℱ X P) :
     HasLocallyIntegrableSup (X - fun _ ↦ X ⊥) ℱ P := by
   have := TopologicalSpace.metrizableSpace_of_t3_secondCountable ι
-  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 (hasLocallyIntegrableSup_iff.1 hX)
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 <|
+    (ℱ.isStable_isStronglyProgressive.locally_and_iff (ℱ.isStable_hasIntegrableSup P)).2
+      ⟨hX_prog, hasLocallyIntegrableSup_iff.1 hX⟩
   refine hasLocallyIntegrableSup_iff.2 (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩)
   simpa only [stopIndicator_sub, stopIndicator_const, stopIndicator_bot] using
-    (h n).sub_bot (isStable_iff_stopIndicator.1 ℱ.isStable_isStronglyProgressive X hX_prog _
-      (hτ.isStoppingTime n))
+    (h n).2.sub_bot (h n).1
 
-/-- Let `X` be a strongly progressive process on a complete filtration, for a standard Borel
-second-countable time index and a measure which is σ-finite on the initial σ-algebra `ℱ ⊥`. Then
-`X` has locally integrable supremum if and only if `X - X ⊥` does: the initial value plays no role,
-and need not be integrable. -/
-theorem _root_.MeasureTheory.IsStronglyProgressive.hasLocallyIntegrableSup_sub_bot_iff
-    [SigmaFinite (P.trim (ℱ.le ⊥))] (hX : IsStronglyProgressive ℱ X) :
+/-- Let `X` be a process which is locally strongly progressive for a complete filtration, for a
+standard Borel second-countable time index and a measure which is σ-finite on the initial σ-algebra
+`ℱ ⊥`. Then `X` has locally integrable supremum if and only if `X - X ⊥` does: the initial value
+plays no role, and need not be integrable. -/
+theorem _root_.ProbabilityTheory.Locally.hasLocallyIntegrableSup_sub_bot_iff
+    [SigmaFinite (P.trim (ℱ.le ⊥))] (hX : Locally (IsStronglyProgressive ℱ) ℱ X P) :
     HasLocallyIntegrableSup (X - fun _ ↦ X ⊥) ℱ P ↔ HasLocallyIntegrableSup X ℱ P := by
   have : SigmaFinite P := .of_trim (ℱ.le ⊥)
-  have h0 : StronglyMeasurable[ℱ ⊥] (X ⊥) := hX.stronglyAdapted ⊥
-  have h0_prog : IsStronglyProgressive ℱ fun _ : ι ↦ X ⊥ :=
-    (isStronglyPredictable_const_bot h0).isStronglyProgressive
   refine ⟨fun h ↦ ?_, fun h ↦ h.sub_bot hX⟩
-  simpa only [sub_add_cancel] using h.add h0.hasLocallyIntegrableSup_const
-    (.of_prop (((hX.sub h0_prog).add h0_prog).stronglyMeasurable_uncurry_biSup_eNorm_le P))
+  -- The initial value is almost surely equal to an `ℱ ⊥`-strongly measurable function `ξ`.
+  obtain ⟨ξ, hξ, hXξ⟩ := hX.aestronglyMeasurable (fun _ hY ↦ hY.stronglyAdapted) ⊥
+  obtain ⟨τ, hτ, hsum⟩ := locally_iff_stopIndicator.1 <|
+    Locally.map₂ (r := fun Z ↦ ∀ t, ∫⁻ ω, ⨆ s ≤ t, ‖Z s ω‖ₑ ∂P < ∞)
+      (ℱ.isStable_hasIntegrableSup P) (ℱ.isStable_hasIntegrableSup P) h
+      hξ.hasLocallyIntegrableSup_const (· + ·) (add_zero 0)
+      fun _ _ hY hZ ↦ hY.lintegral_biSup_add_lt_top hZ
+  have hX_sup : Locally HasStronglyMeasurableSupProcess ℱ X P :=
+    hX.mono fun _ hY ↦ hY.stronglyMeasurable_uncurry_biSup_eNorm_le P
+  refine hX_sup.hasLocallyIntegrableSup_iff_locally_lintegral_biSup_lt_top.2 <|
+    locally_iff_stopIndicator.2 ⟨τ, hτ, fun n t ↦ (lintegral_congr_ae ?_).trans_lt (hsum n t)⟩
+  filter_upwards [hXξ] with ω hω
+  simp only [stopIndicator_apply, Pi.sub_apply, ← hω, sub_add_cancel]
 
 end SubBot
 
