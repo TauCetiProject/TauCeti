@@ -12,7 +12,6 @@ import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Images
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Rees modules on the affine Rees scheme
@@ -80,13 +79,13 @@ theorem range_reesModuleComparison_appₗ [M.IsQuasicoherent] {U : X.Opens} (hU 
     {V : I.reesSpec.Opens} (hV : IsAffineOpen V) (hVU : V ≤ I.reesSpecToBase ⁻¹ᵁ U) :
     LinearMap.range ((I.reesModuleComparison M).appₗ V) =
       Submodule.span Γ(I.reesSpec, V)
-        (Set.range (fun s ↦ (I.reesModuleComparison M).app V
-          (I.reesSpecToBase.pullbackSectionsLE M U V hVU s))) := by
-  have hs := Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := Γ(I.reesSpec, V))
-    (I.reesSpecToBase.span_range_pullbackSectionsLE M hU hV hVU)
-    ((I.reesModuleComparison M).appₗ V)
-  simpa only [← LinearMap.coe_range, Submodule.span_eq, Function.comp_def, Modules.Hom.appₗ_apply]
-    using hs
+        (M := Γ((Modules.pushforward q).obj
+          ((Modules.pullback (⊤ : X.IdealSheafData).reesSpecToBase).obj M), V))
+        (Set.range ((⊤ : X.IdealSheafData).reesSpecToBase.pullbackSectionsLE M U (q ⁻¹ᵁ V) (by
+          have hw := Scheme.Hom.preimage_mono q hVU
+          rwa [← Scheme.Hom.comp_preimage, reesSpecMapOfLE_toBase] at hw))) := by
+  rw [I.reesSpecToBase.range_appₗ_pullback M _ hU hV hVU]
+  simp only [reesModuleComparison_app_pullbackSectionsLE]
 
 /-- The Rees module of `M` on the affine Rees scheme, as the image of the pullback comparison. -/
 def reesModuleSheaf : I.reesSpec.Modules :=
@@ -106,7 +105,8 @@ def reesModuleSheafι :
 theorem reesModuleSheafι_def :
     I.reesModuleSheafι M =
       eqToHom (I.reesModuleSheaf_def M) ≫ image.ι (I.reesModuleComparison M) :=
-  (rfl)
+  (Category.id_comp _).symm.trans
+    (congrArg (· ≫ _) (eqToHom_refl _ (I.reesModuleSheaf_def M)).symm)
 
 /-- The canonical factorization through the Rees sheaf recovers the comparison. -/
 @[simp, reassoc (attr := simp)]
