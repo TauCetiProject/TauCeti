@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.PuncturedSpectrum
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support.Units
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.DualNumber.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Cohomology
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Support.Integral
@@ -89,8 +90,10 @@ noncomputable abbrev polynomialRestrict :
 /-- The functions on the complement of the origin are `k[t, t⁻¹]`. -/
 lemma isLocalization_polynomialRestrict :
     letI := (polynomialRestrict k f).toAlgebra
-    IsLocalization.Away (X : k[X]) Γ((overOpens (Over.mk f) (origin k).compl).left, ⊤) :=
-  fppfCohomologyWithSupport.isLocalization_away_specRestrict _ _ (compl_origin k)
+    IsLocalization.Away (X : k[X]) Γ((overOpens (Over.mk f) (origin k).compl).left, ⊤) := by
+  rw [polynomialRestrict, fppfCohomologyWithSupport.specRestrict_def]
+  -- `(overOpensι (Over.mk f) Z.compl).left` is by definition the inclusion `Z.compl.ι`
+  exact Spec.isLocalization_away_of_eq_basicOpen (compl_origin k)
 
 lemma isUnit_polynomialRestrict_X : IsUnit (polynomialRestrict k f X) :=
   letI := (polynomialRestrict k f).toAlgebra

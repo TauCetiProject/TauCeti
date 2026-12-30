@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Units on the complement and degree-one cohomology with supports
@@ -108,16 +107,6 @@ lemma specRestrict_def :
     specRestrict f Z =
       ((Scheme.ΓSpecIso (.of R)).inv ≫ (overOpensι (Over.mk f) Z.compl).left.appTop).hom :=
   (rfl)
-
-/-- If the complement of `Z` in `Spec R` is the basic open subset `D(r)`, then the functions on it
-are the localization `R[1/r]`, through `specRestrict`. -/
-lemma isLocalization_away_specRestrict {r : R} (hZ : Z.compl = PrimeSpectrum.basicOpen r) :
-    letI := (specRestrict f Z).toAlgebra
-    IsLocalization.Away r Γ((overOpens (Over.mk f) Z.compl).left, ⊤) :=
-  -- `(overOpensι (Over.mk f) Z.compl).left` is by definition the inclusion `Z.compl.ι`, so
-  -- `specRestrict f Z` is by definition `(ΓSpecIso _).inv ≫ Z.compl.ι.appTop` and the algebra
-  -- structures of the two statements agree
-  TauCeti.AlgebraicGeometry.Spec.isLocalization_away_of_eq_basicOpen hZ
 
 variable {f Z}
 
