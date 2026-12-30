@@ -33,6 +33,19 @@ universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
 
+/-- A flag with labels in `s ⊆ t` has support in `t` if each allowed factor maps
+to its labelled simple with kernel supported in `t`. The maps need not be surjective. -/
+theorem filteredBy_le_supportedOn_of_ker {W : I → ModuleCat.{v} R} {s t : Set I}
+    (hst : s ⊆ t) (h : ∀ j ∈ s, ∃ b : W j ⟶ D.L j,
+      D.supportedOn t (ModuleCat.of R (LinearMap.ker b.hom))) :
+    filteredBy W s ≤ D.supportedOn t := by
+  refine filteredBy_le_iff.mpr ?_
+  intro j hj
+  obtain ⟨b, hb⟩ := h j hj
+  apply (D.supportedOn t).prop_X₂_of_exact (ShortComplex.exact_kernel b)
+  · exact (D.supportedOn t).prop_of_iso (ModuleCat.kernelIsoKer b).symm hb
+  · exact (D.supportedOn_simple_iff t j).mpr (hst hj)
+
 /-- A finite flag by the simples labelled in `s` is equivalent to finite length
 and support on `s`. -/
 theorem filteredBy_iff_isFiniteLength_and_supportedOn (s : Set I) (M : ModuleCat.{v} R) :
