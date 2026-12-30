@@ -39,8 +39,8 @@ the `0`th are constant at a vertex is compatible on the horn `Λ[n + 2, 0]`
 (`SSet.horn.IsCompatible.of_δ_succ`). More generally, a family is compatible when the faces of
 its members are given by a symmetric function of the two omitted vertices
 (`SSet.horn.IsCompatible.of_δ_eq`), and then the faces of the remaining face of a filler are given
-by the same function (`SSet.δ_comp_δ_comp_eq_of_forall_ne`). An edge of a face of a horn is an
-edge of the horn (`SSet.horn.ι_app_edge`); in particular the initial edges of `Λ[2, 0]` and
+by the same function (`SSet.stdSimplex.δ_comp_δ_comp_eq_of_forall_ne`). An edge of a face of a horn
+is an edge of the horn (`SSet.horn.ι_app_edge`); in particular the initial edges of `Λ[2, 0]` and
 `Λ[3, 0]` are edges of their last faces (`SSet.horn.edge_two_zero_eq_ι_app`,
 `SSet.horn.edge_three_zero_eq_ι_app`).
 The two targets of the span `Λ[2, 0]` and the two sources of the cospan `Λ[2, 2]` include into
@@ -146,7 +146,7 @@ lemma horn.IsCompatible.of_δ_eq {n : ℕ} {i : Fin (n + 3)}
 `G j (j.succAbove l)`. Then the faces of the face `i` of `φ` are given by `G` as well. This
 computes the remaining face of a filler of a horn whose faces are described as in
 `SSet.horn.IsCompatible.of_δ_eq`. -/
-lemma δ_comp_δ_comp_eq_of_forall_ne {n : ℕ} (φ : Δ[n + 2] ⟶ X)
+lemma stdSimplex.δ_comp_δ_comp_eq_of_forall_ne {n : ℕ} (φ : Δ[n + 2] ⟶ X)
     (G : Fin (n + 3) → Fin (n + 3) → (Δ[n] ⟶ X)) (hG : ∀ a b, G a b = G b a) (i : Fin (n + 3))
     (hφ : ∀ j, j ≠ i → ∀ l : Fin (n + 2),
       stdSimplex.δ l ≫ stdSimplex.δ j ≫ φ = G j (j.succAbove l))

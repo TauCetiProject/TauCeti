@@ -21,9 +21,9 @@ of an `(n + 2)`-simplex whose other faces are constant. A `MulStruct p q r j` in
 `j` asks for the same with the faces `j`, `j + 1` and `j + 2`. In degree at least two there are
 two consecutive directions, and they compare as follows.
 
-* `SSet.PtSimplex.MulStruct.ofSucc`: a product in the direction `i.succ` is a product in the
+* `SSet.PtSimplex.MulStruct.toCastSucc`: a product in the direction `i.succ` is a product in the
   direction `i.castSucc`, with the same factors in the same order.
-* `SSet.PtSimplex.MulStruct.swapSucc`: a product in the direction `i.castSucc` is a product in
+* `SSet.PtSimplex.MulStruct.swapToSucc`: a product in the direction `i.castSucc` is a product in
   the direction `i.succ` with the two factors exchanged.
 
 Together they show that the product does not depend on the order of the factors, in every
@@ -31,9 +31,9 @@ direction (`SSet.PtSimplex.MulStruct.swap`). Each comparison fills one horn `Λ[
 nonconstant faces lie in the five consecutive positions `i, …, i + 4`; the faces of these faces are
 listed by a table indexed by pairs of positions, which makes the family compatible
 (`SSet.horn.IsCompatible.of_δ_eq`) and computes the remaining face of the filler
-(`SSet.δ_comp_δ_comp_eq_of_forall_ne`). The first comparison uses, as one of its faces, an
-`(n + 3)`-simplex whose faces at the positions `i, …, i + 3` are `q, q, p, p`, obtained by filling a
-horn whose other faces are degenerate.
+(`SSet.stdSimplex.δ_comp_δ_comp_eq_of_forall_ne`). The first comparison uses, as one of its faces,
+an `(n + 3)`-simplex whose faces at the positions `i, …, i + 3` are `q, q, p, p`, obtained by
+filling a horn whose other faces are degenerate.
 
 ## References
 
@@ -127,99 +127,75 @@ private lemma windowTable_succAbove {m : ℕ} (T : ℕ → ℕ → (Δ[m] ⟶ X)
     simp only [e, hj, Nat.add_sub_cancel_left, show l.val + 1 - i = l.val - i + 1 by omega]
     split_ifs <;> first | rfl | omega
 
+/-- A window which starts with a constant face is the window of the next three faces, started one
+position later. -/
+private lemma windowFaces_const_left {m : ℕ} (a b c : Δ[m] ⟶ X) (i : ℕ) (l : Fin (m + 2)) :
+    windowFaces x (faces4 (const x) a b c) i l =
+      windowFaces x (faces4 a b c (const x)) (i + 1) l := by
+  by_cases hl : i ≤ l.val ∧ l.val < i + 5
+  · obtain ⟨t, ht, ht'⟩ : ∃ t < 5, l.val = i + t := ⟨l.val - i, by omega, by omega⟩
+    simp only [windowFaces, ht']
+    interval_cases t <;> simp [faces4, Nat.add_sub_add_left, Nat.add_assoc]
+  · rw [windowFaces, windowFaces, ite_eq_right (by omega), ite_eq_right (by omega)]
+
 section
 
-variable {p q r : X.PtSimplex (n + 2) x} {i : Fin (n + 1)}
+variable {p q r : X.PtSimplex (n + 2) x}
 
-/-- The faces of a `MulStruct` in the direction `i.castSucc`. -/
-private lemma δ_map_castSucc (h : MulStruct p q r i.castSucc) (l : Fin (n + 4)) :
-    stdSimplex.δ l ≫ h.map = windowFaces x (faces4 q.map r.map p.map (const x)) i.val l := by
+/-- The faces of a `MulStruct` in the direction `j`. -/
+private lemma δ_map {j : Fin (n + 2)} (h : MulStruct p q r j) (l : Fin (n + 4)) :
+    stdSimplex.δ l ≫ h.map = windowFaces x (faces4 q.map r.map p.map (const x)) j.val l := by
   unfold windowFaces
   split_ifs with hl
-  · obtain hl | hl | hl | hl : l.val = i.val ∨ l.val = i.val + 1 ∨ l.val = i.val + 2 ∨
-        l.val = i.val + 3 := by omega
-    · rw [show l.val - i.val = 0 by omega]
-      obtain rfl : l = i.castSucc.castSucc.castSucc := Fin.ext (by simpa using hl)
+  · obtain hl | hl | hl | hl : l.val = j.val ∨ l.val = j.val + 1 ∨ l.val = j.val + 2 ∨
+        l.val = j.val + 3 := by omega
+    · rw [show l.val - j.val = 0 by omega]
+      obtain rfl : l = j.castSucc.castSucc := Fin.ext (by simpa using hl)
       exact h.δ_castSucc_castSucc_map
-    · rw [show l.val - i.val = 1 by omega]
-      obtain rfl : l = i.castSucc.castSucc.succ := Fin.ext (by simpa using hl)
+    · rw [show l.val - j.val = 1 by omega]
+      obtain rfl : l = j.castSucc.succ := Fin.ext (by simpa using hl)
       exact h.δ_succ_castSucc_map
-    · rw [show l.val - i.val = 2 by omega]
-      obtain rfl : l = i.castSucc.succ.succ := Fin.ext (by simpa using hl)
+    · rw [show l.val - j.val = 2 by omega]
+      obtain rfl : l = j.succ.succ := Fin.ext (by simpa using hl)
       exact h.δ_succ_succ_map
-    · rw [show l.val - i.val = 3 by omega]
-      exact h.δ_map_of_gt l (by simp only [Fin.lt_def, Fin.val_succ, Fin.val_castSucc]; omega)
+    · rw [show l.val - j.val = 3 by omega]
+      exact h.δ_map_of_gt l (by simp only [Fin.lt_def, Fin.val_succ]; omega)
   · rcases not_and_or.1 hl with hl | hl
     · exact h.δ_map_of_lt l (by simp only [Fin.lt_def, Fin.val_castSucc]; omega)
-    · exact h.δ_map_of_gt l (by simp only [Fin.lt_def, Fin.val_succ, Fin.val_castSucc]; omega)
-
-/-- The faces of a `MulStruct` in the direction `i.succ`. -/
-private lemma δ_map_succ (h : MulStruct p q r i.succ) (l : Fin (n + 4)) :
-    stdSimplex.δ l ≫ h.map = windowFaces x (faces4 (const x) q.map r.map p.map) i.val l := by
-  unfold windowFaces
-  split_ifs with hl
-  · obtain hl | hl | hl | hl : l.val = i.val ∨ l.val = i.val + 1 ∨ l.val = i.val + 2 ∨
-        l.val = i.val + 3 := by omega
-    · rw [show l.val - i.val = 0 by omega]
-      exact h.δ_map_of_lt l (by simp only [Fin.lt_def, Fin.val_succ, Fin.val_castSucc]; omega)
-    · rw [show l.val - i.val = 1 by omega]
-      obtain rfl : l = i.succ.castSucc.castSucc := Fin.ext (by simpa using hl)
-      exact h.δ_castSucc_castSucc_map
-    · rw [show l.val - i.val = 2 by omega]
-      obtain rfl : l = i.succ.castSucc.succ := Fin.ext (by simpa using hl)
-      exact h.δ_succ_castSucc_map
-    · rw [show l.val - i.val = 3 by omega]
-      obtain rfl : l = i.succ.succ.succ := Fin.ext (by simpa using hl)
-      exact h.δ_succ_succ_map
-  · rcases not_and_or.1 hl with hl | hl
-    · exact h.δ_map_of_lt l (by simp only [Fin.lt_def, Fin.val_succ, Fin.val_castSucc]; omega)
     · exact h.δ_map_of_gt l (by simp only [Fin.lt_def, Fin.val_succ]; omega)
 
-/-- A simplex with the faces of a `MulStruct p q r i.castSucc` is one. -/
-private def ofWindowFacesCastSucc (σ : Δ[n + 3] ⟶ X)
-    (hσ : ∀ l, stdSimplex.δ l ≫ σ = windowFaces x (faces4 q.map r.map p.map (const x)) i.val l) :
-    MulStruct p q r i.castSucc where
+/-- The faces of a `MulStruct` in the direction `i.castSucc`, in the window at `i`. -/
+private lemma δ_map_castSucc {i : Fin (n + 1)} (h : MulStruct p q r i.castSucc) (l : Fin (n + 4)) :
+    stdSimplex.δ l ≫ h.map = windowFaces x (faces4 q.map r.map p.map (const x)) i.val l := by
+  rw [δ_map h, Fin.val_castSucc]
+
+/-- The faces of a `MulStruct` in the direction `i.succ`, in the window at `i`. -/
+private lemma δ_map_succ {i : Fin (n + 1)} (h : MulStruct p q r i.succ) (l : Fin (n + 4)) :
+    stdSimplex.δ l ≫ h.map = windowFaces x (faces4 (const x) q.map r.map p.map) i.val l := by
+  rw [δ_map h, Fin.val_succ, windowFaces_const_left]
+
+/-- A simplex with the faces of a `MulStruct p q r j` is one. -/
+private def ofWindowFaces {j : Fin (n + 2)} (σ : Δ[n + 3] ⟶ X)
+    (hσ : ∀ l, stdSimplex.δ l ≫ σ = windowFaces x (faces4 q.map r.map p.map (const x)) j.val l) :
+    MulStruct p q r j where
   map := σ
   δ_castSucc_castSucc_map := by
     rw [hσ, windowFaces_eq 0 (by norm_num) (by simp only [Fin.val_castSucc]; omega)]; rfl
   δ_succ_castSucc_map := by
     rw [hσ, windowFaces_eq 1 (by norm_num) (by simp only [Fin.val_succ, Fin.val_castSucc])]; rfl
   δ_succ_succ_map := by
-    rw [hσ, windowFaces_eq 2 (by norm_num) (by simp only [Fin.val_succ, Fin.val_castSucc])]; rfl
-  δ_map_of_lt j hj := by
-    simp only [Fin.lt_def, Fin.val_castSucc] at hj
+    rw [hσ, windowFaces_eq 2 (by norm_num) (by simp only [Fin.val_succ])]; rfl
+  δ_map_of_lt l hl := by
+    simp only [Fin.lt_def, Fin.val_castSucc] at hl
     rw [hσ, windowFaces, ite_eq_right_iff]
     omega
-  δ_map_of_gt j hj := by
-    simp only [Fin.lt_def, Fin.val_succ, Fin.val_castSucc] at hj
+  δ_map_of_gt l hl := by
+    simp only [Fin.lt_def, Fin.val_succ] at hl
     rw [hσ, windowFaces]
     split_ifs with h
-    · rw [show j.val - i.val = 3 by omega]
+    · rw [show l.val - j.val = 3 by omega]
       rfl
     · rfl
-
-/-- A simplex with the faces of a `MulStruct p q r i.succ` is one. -/
-private def ofWindowFacesSucc (σ : Δ[n + 3] ⟶ X)
-    (hσ : ∀ l, stdSimplex.δ l ≫ σ = windowFaces x (faces4 (const x) q.map r.map p.map) i.val l) :
-    MulStruct p q r i.succ where
-  map := σ
-  δ_castSucc_castSucc_map := by
-    rw [hσ, windowFaces_eq 1 (by norm_num) (by simp only [Fin.val_succ, Fin.val_castSucc])]; rfl
-  δ_succ_castSucc_map := by
-    rw [hσ, windowFaces_eq 2 (by norm_num) (by simp only [Fin.val_succ, Fin.val_castSucc])]; rfl
-  δ_succ_succ_map := by
-    rw [hσ, windowFaces_eq 3 (by norm_num) (by simp only [Fin.val_succ])]; rfl
-  δ_map_of_lt j hj := by
-    simp only [Fin.lt_def, Fin.val_succ, Fin.val_castSucc] at hj
-    rw [hσ, windowFaces]
-    split_ifs with h
-    · rw [show j.val - i.val = 0 by omega]
-      rfl
-    · rfl
-  δ_map_of_gt j hj := by
-    simp only [Fin.lt_def, Fin.val_succ] at hj
-    rw [hσ, windowFaces, ite_eq_right_iff]
-    omega
 
 end
 
@@ -244,7 +220,7 @@ private lemma exists_window_filler [KanComplex X] (i : Fin (n + 1)) (T : ℕ →
       rw [ite_eq_right (by omega)]
   have hc := horn.IsCompatible.of_δ_eq _ (windowTable_symm T i.val) hα
   refine ⟨stdSimplex.δ K ≫ hc.liftOfKanComplex, fun l ↦ ?_⟩
-  rw [δ_comp_δ_comp_eq_of_forall_ne _ _ (windowTable_symm T i.val) K
+  rw [stdSimplex.δ_comp_δ_comp_eq_of_forall_ne _ _ (windowTable_symm T i.val) K
     (fun j hj l ↦ by rw [hc.δ_liftOfKanComplex j hj, hα _ hj]) l,
     windowTable_succAbove T i.val k K rfl hk]
 
@@ -282,7 +258,7 @@ variable {p q r : X.PtSimplex (n + 2) x} {i : Fin (n + 1)}
 
 /-- A product of pointed simplices in the direction `i.succ` is a product in the direction
 `i.castSucc`, with the same factors in the same order. -/
-noncomputable def ofSucc (h : MulStruct p q r i.succ) : MulStruct p q r i.castSucc :=
+noncomputable def toCastSucc (h : MulStruct p q r i.succ) : MulStruct p q r i.castSucc :=
   have hS := exists_windowFaces_aabb q p i
   have hσ := exists_window_filler (x := x) i
     (fun s t ↦ match s, t with
@@ -306,12 +282,13 @@ noncomputable def ofSucc (h : MulStruct p q r i.succ) : MulStruct p q r i.castSu
       · exact absurd rfl hsk
       · exact (δ_map_succ (oneMul p i.succ) l).trans
           (windowFaces_congr (fun t ht ↦ by interval_cases t <;> rfl) _ _))
-  ofWindowFacesCastSucc hσ.choose fun l ↦
-    (hσ.choose_spec l).trans (windowFaces_congr (fun t ht ↦ by interval_cases t <;> rfl) _ _)
+  ofWindowFaces hσ.choose fun l ↦ by
+    rw [Fin.val_castSucc]
+    exact (hσ.choose_spec l).trans (windowFaces_congr (fun t ht ↦ by interval_cases t <;> rfl) _ _)
 
 /-- A product of pointed simplices in the direction `i.castSucc` is a product in the direction
 `i.succ`, with the two factors exchanged. -/
-noncomputable def swapSucc (h : MulStruct p q r i.castSucc) : MulStruct q p r i.succ :=
+noncomputable def swapToSucc (h : MulStruct p q r i.castSucc) : MulStruct q p r i.succ :=
   have hσ := exists_window_filler (x := x) i
     (fun s t ↦ match s, t with
       | 0, 3 | 0, 4 | 1, 4 => q.map
@@ -334,16 +311,17 @@ noncomputable def swapSucc (h : MulStruct p q r i.castSucc) : MulStruct q p r i.
           (windowFaces_congr (fun t ht ↦ by interval_cases t <;> rfl) _ _)
       · exact (δ_map_castSucc (oneMul q i.castSucc) l).trans
           (windowFaces_congr (fun t ht ↦ by interval_cases t <;> rfl) _ _))
-  ofWindowFacesSucc hσ.choose fun l ↦
-    (hσ.choose_spec l).trans (windowFaces_congr (fun t ht ↦ by interval_cases t <;> rfl) _ _)
+  ofWindowFaces hσ.choose fun l ↦ by
+    rw [Fin.val_succ, ← windowFaces_const_left]
+    exact (hσ.choose_spec l).trans (windowFaces_congr (fun t ht ↦ by interval_cases t <;> rfl) _ _)
 
 /-- In a Kan complex, a product of pointed simplices of dimension at least two does not depend on
 the order of the factors: a `MulStruct p q r j` gives a `MulStruct q p r j`, in every direction
 `j`. -/
 noncomputable def swap {j : Fin (n + 2)} (h : MulStruct p q r j) : MulStruct q p r j := by
   cases j using Fin.cases with
-  | zero => exact (swapSucc (i := 0) h).ofSucc
-  | succ i => exact swapSucc h.ofSucc
+  | zero => exact (swapToSucc (i := 0) h).toCastSucc
+  | succ i => exact swapToSucc h.toCastSucc
 
 end
 
