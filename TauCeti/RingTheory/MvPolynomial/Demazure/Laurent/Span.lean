@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.LinearAlgebra.Span.GroupAction
 
 /-!
 # Laurent coefficients on the left in the Bernstein presentation
@@ -71,43 +73,26 @@ theorem demazureLusztigSubalgebra_eq_span_mulLeft (t : R) (n : ℕ) :
         Set.range fun m : Fin n →₀ ℤ ↦
           LinearMap.mulLeft R (AddMonoidAlgebra.single m 1 : LaurentRing R (Fin n)))
       {y} (hy : y ∈ S) : x * y ∈ S := by
-    induction hy using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨p, h, hh, rfl⟩ := hy
-      rcases hx with ⟨i, rfl⟩ | ⟨m, rfl⟩
-      · obtain ⟨a, b, he⟩ := adjDemazureLusztig_mul_mulLeft t i p
-        rw [← mul_assoc, he, sub_mul, mul_assoc]
-        exact S.sub_mem (product a (H.mul_mem (Algebra.subset_adjoin ⟨i, rfl⟩) hh))
-          (product b hh)
-      · rw [← mul_assoc, Module.End.mul_eq_comp (LinearMap.mulLeft R _) (LinearMap.mulLeft R p),
-          ← LinearMap.mulLeft_mul]
-        exact product _ hh
-    | zero => rw [mul_zero]; exact S.zero_mem
-    | add _ _ _ _ ha hb => rw [mul_add]; exact S.add_mem ha hb
-    | smul r _ _ ha => rw [mul_smul_comm]; exact S.smul_mem r ha
+    rw [← smul_eq_mul]
+    refine TauCeti.smul_mem_span_of_forall_smul_mem (b := x) ?_ hy
+    rintro _ ⟨p, h, hh, rfl⟩
+    rw [smul_eq_mul]
+    rcases hx with ⟨i, rfl⟩ | ⟨m, rfl⟩
+    · obtain ⟨a, b, he⟩ := adjDemazureLusztig_mul_mulLeft t i p
+      rw [← mul_assoc, he, sub_mul, mul_assoc]
+      exact S.sub_mem (product a (H.mul_mem (Algebra.subset_adjoin ⟨i, rfl⟩) hh))
+        (product b hh)
+    · rw [← mul_assoc, Module.End.mul_eq_comp (LinearMap.mulLeft R _) (LinearMap.mulLeft R p),
+        ← LinearMap.mulLeft_mul]
+      exact product _ hh
   apply le_antisymm
   · intro x hx
     rw [demazureLusztigSubalgebra_def] at hx
-    have acts : ∀ y ∈ S, x * y ∈ S := by
-      induction hx using Algebra.adjoin_induction with
-      | mem x hx => exact fun _ hy ↦ stable x hx hy
-      | algebraMap r =>
-        intro y hy
-        rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
-        exact S.smul_mem r hy
-      | add _ _ _ _ ha hb =>
-        intro y hy
-        rw [add_mul]
-        exact S.add_mem (ha y hy) (hb y hy)
-      | mul _ _ _ _ ha hb =>
-        intro y hy
-        rw [mul_assoc]
-        exact ha _ (hb y hy)
-    simpa only [mul_one] using acts 1 one
+    simpa only [smul_eq_mul, mul_one] using
+      S.smul_mem_of_mem_adjoin (fun x hx _ hy ↦ stable x hx hy) hx one
   · have hH : H ≤ demazureLusztigSubalgebra t n := by
-      apply Algebra.adjoin_le
-      rintro _ ⟨i, rfl⟩
-      exact adjDemazureLusztig_mem_demazureLusztigSubalgebra t n i
+      rw [demazureLusztigSubalgebra_def]
+      exact Algebra.adjoin_mono Set.subset_union_left
     apply Submodule.span_le.mpr
     rintro _ ⟨p, h, hh, rfl⟩
     exact (demazureLusztigSubalgebra t n).mul_mem
