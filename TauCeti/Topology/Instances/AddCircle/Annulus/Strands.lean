@@ -17,6 +17,12 @@ The standard annulus is `UnitAddCircle × I`, where `I` is the unit interval. Fo
 each mark by `(k / m) * t` at height `t`. The strand starting at mark `i` ends at mark `i + k`
 modulo `m` for any signed integer `k`. The family is a closed embedding and the individual
 strands have pairwise disjoint ranges.
+
+## References
+
+* Google DeepMind's `formal-papers` PaperLib defines `TopologicalSpace.annulusArc`, a single
+  spanning arc of signed integer winding. It is the `m = 1` case of the family above.
+  [Annulus.lean](https://github.com/google-deepmind/formal-papers/blob/e40841e338ca701766205118b02a9f4339ceef94/PaperLib/GroupTheory/HyperbolicProjectionHierarchy/SurfaceTopology/Annulus.lean).
 -/
 
 public section
