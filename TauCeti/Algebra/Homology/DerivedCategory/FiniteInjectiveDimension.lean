@@ -86,12 +86,8 @@ theorem hasFiniteInjectiveDimension_shift_iff (K : DerivedCategory C) (n : ℤ) 
 
 /-- An injective object placed in a single degree has finite injective dimension. -/
 theorem hasFiniteInjectiveDimension_singleFunctor_obj (X : C) [Injective X] (n : ℤ) :
-    ((singleFunctor C n).obj X).HasFiniteInjectiveDimension := by
-  refine ⟨(CochainComplex.singleFunctor C n).obj X, n, n, inferInstance, inferInstance,
-    fun m ↦ ?_, ⟨((singleFunctorIsoCompQ C n).app X).symm⟩⟩
-  by_cases hm : m = n
-  · subst hm
-    exact Injective.of_iso (HomologicalComplex.singleObjXSelf _ m X).symm inferInstance
-  · exact (HomologicalComplex.isZero_single_obj_X _ n X m hm).injective
+    ((singleFunctor C n).obj X).HasFiniteInjectiveDimension :=
+  ⟨(CochainComplex.singleFunctor C n).obj X, n, n, inferInstance, inferInstance,
+    fun _ ↦ inferInstance, ⟨((singleFunctorIsoCompQ C n).app X).symm⟩⟩
 
 end DerivedCategory
