@@ -97,6 +97,7 @@ symplectic map is moved into place by complex-linear automorphisms in
   preserving `Im ⟪·, ·⟫`.
 * `ContinuousLinearMap.complexLinearPartEquiv`: the complex-linear part of such a map, as a
   complex-linear automorphism in finite dimension.
+* `ContinuousLinearMap.isUnit_complexLinearPart`: in finite dimension, it is a unit.
 * `ContinuousLinearMap.det_complexLinearPart_ne_zero`: its determinant is nonzero.
 
 ## References
@@ -501,6 +502,12 @@ theorem complexLinearPartEquiv_apply (Ψ : V →L[ℝ] V)
     (hΨ : ∀ x y, (⟪Ψ x, Ψ y⟫_ℂ).im = (⟪x, y⟫_ℂ).im) (z : V) :
     Ψ.complexLinearPartEquiv hΨ z = Ψ.complexLinearPart z :=
   (rfl)
+
+/-- The complex-linear part of a real-linear endomorphism of a finite-dimensional space preserving
+`Im ⟪·, ·⟫` is a unit. -/
+theorem isUnit_complexLinearPart {Ψ : V →L[ℝ] V}
+    (hΨ : ∀ x y, (⟪Ψ x, Ψ y⟫_ℂ).im = (⟪x, y⟫_ℂ).im) : IsUnit Ψ.complexLinearPart :=
+  ⟨(Ψ.complexLinearPartEquiv hΨ).toUnit, coe_complexLinearPartEquiv Ψ hΨ⟩
 
 end Symplectic
 

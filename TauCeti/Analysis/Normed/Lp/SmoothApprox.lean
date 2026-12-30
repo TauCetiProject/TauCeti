@@ -22,7 +22,7 @@ import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Geometry.Manifold.SmoothApprox.Lp
-import TauCeti.Topology.MetricSpace.Pseudo.ClosedBall
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Smooth approximation in `Lᵖ` with control of the support

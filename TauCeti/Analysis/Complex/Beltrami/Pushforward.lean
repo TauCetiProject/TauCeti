@@ -35,8 +35,6 @@ dimension. So its coefficient has norm less than one, and the Beltrami equation 
   complex-linear maps.
 * `ContinuousLinearMap.continuousAt_pushforwardBeltramiCoeff`: on a complete space it depends
   continuously on `M` wherever `P` is a unit.
-* `ContinuousLinearMap.isUnit_complexLinearPart`: in finite dimension, the complex-linear part of
-  an endomorphism preserving `Im ⟪·, ·⟫` is a unit.
 * `ContinuousLinearMap.norm_sq_ringInverse_complexLinearPart_apply` and
   `ContinuousLinearMap.norm_pushforwardBeltramiCoeff_lt_one`: for an endomorphism preserving
   `Im ⟪·, ·⟫`, the identity `‖P⁻¹ w‖² = ‖w‖² - ‖D w‖²` when `P` is a unit, and the bound `‖D‖ < 1`.
@@ -113,12 +111,6 @@ theorem continuousAt_pushforwardBeltramiCoeff [CompleteSpace E] {M : E →L[ℝ]
       (continuous_complexLinearPart.continuousAt.ringInverse hM))
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-
-/-- The complex-linear part of a real-linear endomorphism of a finite-dimensional space preserving
-`Im ⟪·, ·⟫` is a unit. -/
-theorem isUnit_complexLinearPart [FiniteDimensional ℂ V] {Ψ : V →L[ℝ] V}
-    (hΨ : ∀ x y, (⟪Ψ x, Ψ y⟫_ℂ).im = (⟪x, y⟫_ℂ).im) : IsUnit Ψ.complexLinearPart :=
-  ⟨(Ψ.complexLinearPartEquiv hΨ).toUnit, coe_complexLinearPartEquiv Ψ hΨ⟩
 
 /-- For a real-linear endomorphism preserving `Im ⟪·, ·⟫`, whose complex-linear part `P` is a unit,
 and its pushforward Beltrami coefficient `D`, `‖P⁻¹ w‖² = ‖w‖² - ‖D w‖²`. -/

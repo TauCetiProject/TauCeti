@@ -15,7 +15,7 @@ import TauCeti.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
-import TauCeti.Topology.MetricSpace.Pseudo.ClosedBall
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The Cauchy transform of `Lᵖ` data is weakly differentiable

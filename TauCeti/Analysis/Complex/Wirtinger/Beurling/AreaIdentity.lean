@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.AreaFormula.SublinearPerturbation
-import TauCeti.Topology.MetricSpace.Pseudo.ClosedBall
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The area of curves given by Cauchy transforms
