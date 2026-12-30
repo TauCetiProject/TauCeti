@@ -52,9 +52,13 @@ step the entry with index `(i, j)` of the error is written as `π w + ρ(v) - π
 Kedlaya and Liu assume in addition that `|d i - d j| ≤ h` for all `i` and `j` and that
 `‖G Δ - 1‖ < c ^ h`. Then they can take `v` to be the part of the error with nonpositive powers of
 `π`, because `πᵉ φ(v)` is small. This can fail for `e < 0` if the error is not small compared to
-`c ^ (-e)`, and in this case one can choose `v` so that `πᵉ φ(v)` cancels the error and `ρ(v)` is
-small. So the additional assumption is not needed. The bounds by `c ^ h` in their statement follow
-from the bounds by `‖G Δ - 1‖` here.
+`c ^ (-e)`. Here the correction is chosen separately for each term of a finite sum of monomials
+`πⁱ [a]` that approximates the error. The terms with `i > 0` give `π w`. A term with `i ≤ 0` is its
+own correction if `πᵉ φ(πⁱ [a])` is small. Otherwise its correction is `-πⁱ⁻ᵉ [b]` with `b ^ q = a`:
+the Frobenius part `-πᵉ φ(-πⁱ⁻ᵉ [b])` is equal to `πⁱ [a]`, and the restriction `ρ(-πⁱ⁻ᵉ [b])` is
+small. The sum of these corrections is `v`, and both cases can occur in it. So the additional
+assumption is not needed. The bounds by `c ^ h` in their statement follow from the bounds by
+`‖G Δ - 1‖` here.
 
 The matrix `Y` is first found over the boundary circle, and it extends to the punctured disc because
 the outer circle controls integral functions
