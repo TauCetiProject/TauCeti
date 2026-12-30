@@ -12,8 +12,6 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Group.Commute.Units
-import Mathlib.Algebra.GroupWithZero.Units.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Order.SuccPred.Int
@@ -197,11 +195,10 @@ theorem prod_Icc_one_eq_prod_range {M : Type*} [CommMonoid M] (g : ℕ → M) (k
 /-- Multiply over an odd cycle of powers by pairing opposite exponents. -/
 @[to_additive (dont_translate := G) sum_range_pow_eq_add_sum_inv
   /-- Sum over an odd cycle of powers by pairing opposite exponents. -/]
-theorem prod_range_pow_eq_mul_prod_inv {G M : Type*} [GroupWithZero G] [CommMonoid M]
+theorem prod_range_pow_eq_mul_prod_inv {G M : Type*} [DivisionMonoid G] [CommMonoid M]
     {ζ : G} {m : ℕ} (hζ : ζ ^ (2 * m + 1) = 1) (f : G → M) :
     ∏ j ∈ range (2 * m + 1), f (ζ ^ j) =
       f 1 * ∏ k ∈ Icc 1 m, f (ζ ^ k) * f (ζ ^ k)⁻¹ := by
-  have h0 := (IsUnit.of_pow_eq_one hζ (by omega)).ne_zero
   calc
     _ = f 1 * ∏ i ∈ range (m + m), f (ζ ^ (i + 1)) := by
       rw [prod_range_succ', pow_zero, mul_comm, two_mul]
@@ -211,8 +208,10 @@ theorem prod_range_pow_eq_mul_prod_inv {G M : Type*} [GroupWithZero G] [CommMono
     _ = _ := by
       rw [prod_Icc_one_eq_prod_range]
       refine congrArg (f 1 * ·) (prod_congr rfl fun i hi ↦ ?_)
-      have : m + m - i = 2 * m + 1 - (i + 1) := by omega
-      rw [this, pow_sub₀ _ h0 (by simp at hi; omega), hζ, one_mul]
+      have hinv : (ζ ^ (i + 1))⁻¹ = ζ ^ (m + m - i) := by
+        apply inv_eq_of_mul_eq_one_right
+        rw [← pow_add, show i + 1 + (m + m - i) = 2 * m + 1 by simp at hi; omega, hζ]
+      rw [hinv]
 
 /-- For a sequence symmetric on `0, …, R`, the sum of its central `k` terms equals
 the sum obtained by reading from the middle outwards, using the lower index of each
