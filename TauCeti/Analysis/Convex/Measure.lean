@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Analysis.Convex.Measure
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import TauCeti.Analysis.Normed.Affine.Simplex
 
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Convex
@@ -337,6 +340,16 @@ theorem interior_ae_eq_closedInterior [NeZero n] (s : Simplex ℝ E n) :
   rw [ae_eq_set]
   exact ⟨by simp [sdiff_eq_empty.mpr s.interior_subset_closedInterior],
     s.addHaar_closedInterior_sdiff_interior μ⟩
+
+/-- A function in Lᵖ of the open cell is integrable on the closed simplex for `p ≥ 1`. -/
+theorem integrableOn_closedInterior_of_memLp {F : Type*} [NormedAddCommGroup F]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (K : Simplex ℝ E n) {f : E → F} (hf : MemLp f p (μ.restrict (K.cellOpen : Set E))) :
+    IntegrableOn f K.closedInterior μ := by
+  have : IsFiniteMeasure (μ.restrict K.closedInterior) :=
+    isFiniteMeasure_restrict.mpr K.isCompact_closedInterior.measure_lt_top.ne
+  rw [coe_cellOpen, ← K.convex_closedInterior.restrict_eq_restrict_interior μ] at hf
+  exact hf.integrable Fact.out
 
 end Affine.Simplex
 

@@ -21,6 +21,9 @@ compensation of the jump `1`, and on two processes which do not satisfy the crit
 not almost sure that they are the sum of finitely many jumps on every bounded time interval: a
 Poisson process with an additional drift, and Brownian motion.
 
+The Poisson process vanishes on `[0, t]` with probability `exp (-r t)`. The process `t ↦ t` has no
+jumps but does not stay at `0`: its drift is not the compensation of its jumps.
+
 ## References
 
 * K. Sato, *Lévy Processes and Infinitely Divisible Distributions*, Cambridge Studies in
@@ -61,6 +64,27 @@ example (hX : IsLevyProcess X P) (hT : HasLevyTriplet (P.map (X 1)) (LevyTriplet
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 hNω] with p hp
     simpa using hp
   rw [(hω t).2, integral_congr_ae (ae_restrict_of_ae hae)]
+  simp
+
+/-- **The first jump of a Poisson process** comes after time `t` with probability `exp (-r t)`: this
+is the probability that a Lévy process with the triplet `(r, 0, r δ₁)` vanishes on `[0, t]`. -/
+example (hX : IsLevyProcess X P) (hT : HasLevyTriplet (P.map (X 1)) (LevyTriplet.poisson r))
+    (t : ℝ≥0) : P {ω | ∀ s ≤ t, X s ω = 0} = ENNReal.expNeg (t * r) := by
+  rw [hX.measure_forall_eq_zero_eq_expNeg hT (by simp) (by simp [NNReal.smul_def])]
+  simp
+
+/-- **A Lévy process without jumps need not stay at `0`.** The process `t ↦ t` has the triplet
+`(1, 0, 0)`, so its Lévy measure is zero, but it vanishes on `[0, 1]` with probability `0`, not
+`exp 0`. Its drift is not the compensation `0` of its jumps. -/
+example [IsProbabilityMeasure P] :
+    IsLevyProcess (fun t (_ : Ω) ↦ (1 : ℝ) * (t : ℝ)) P ∧
+      HasLevyTriplet (P.map fun _ ↦ (1 : ℝ) * ((1 : ℝ≥0) : ℝ)) (LevyTriplet.gaussian 1 0) ∧
+      P {_ω : Ω | ∀ s ≤ (1 : ℝ≥0), (1 : ℝ) * (s : ℝ) = 0} ≠
+        ENNReal.expNeg ((1 : ℝ≥0) * (LevyTriplet.gaussian 1 0).levyMeasure univ) := by
+  refine ⟨.drift 1, by simp, ?_⟩
+  have h : {_ω : Ω | ∀ s ≤ (1 : ℝ≥0), (1 : ℝ) * (s : ℝ) = 0} = ∅ :=
+    eq_empty_of_forall_notMem fun _ h ↦ by simpa using h 1 le_rfl
+  rw [h]
   simp
 
 /-- **A drift alone.** The process `t ↦ c t` has the triplet `(c, 0, 0)`; the drift in the

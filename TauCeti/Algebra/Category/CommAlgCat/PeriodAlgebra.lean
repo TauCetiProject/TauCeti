@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.CommAlgCat.AdicCompletion.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.WittVector
+public import TauCeti.Algebra.Category.ModuleCat.AdicCompletion
+import TauCeti.Algebra.Category.CommAlgCat.AdicCompletion.Module
 
 /-!
 # Period algebras and period coefficients
@@ -21,6 +23,9 @@ a functor `CommAlgCat.periodCoeff p k Λ K` to `K`-modules.
 ## Main definitions
 
 * `CommAlgCat.periodAlg`: the functor `b ↦ P_Λ(b) = (Λ ⊗_{W(k)} W(b))^` on `k`-algebras.
+* `CommAlgCat.periodAlgModuleIso`: the underlying `Λ`-module of `P_Λ(b)` is the module-level
+  `p`-adic completion of `Λ ⊗_{W(k)} W(b)`; it sends the class of `x` to the class of `x`
+  (`CommAlgCat.periodAlgModuleIso_hom_app_of`, `CommAlgCat.periodAlgModuleIso_inv_app_of`).
 * `CommAlgCat.periodCoeff`: the functor `b ↦ K ⊗_Λ P_Λ(b)` from `k`-algebras to `K`-modules.
 
 ## References
@@ -33,6 +38,7 @@ a functor `CommAlgCat.periodCoeff p k Λ K` to `K`-modules.
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 universe u v
 
@@ -49,6 +55,47 @@ noncomputable abbrev periodAlg : CommAlgCat.{v} k ⥤ CommAlgCat.{v} Λ :=
     completedExtendScalars.{u, v, v} (WittVector p k) Λ (Ideal.span {(p : WittVector p k)})
       (Submodule.fg_span_singleton _) ⋙
     ObjectProperty.ι _
+
+/-- The underlying `Λ`-module of the period algebra `P_Λ(b)` is the module-level `p`-adic completion
+of `Λ ⊗_{W(k)} W(b)`, naturally in `b`. -/
+noncomputable def periodAlgModuleIso :
+    (wittVector p k ⋙ extendScalars.{u, v, v} (WittVector p k) Λ ⋙
+      forget₂ (CommAlgCat.{v} Λ) (AlgCat.{v} Λ) ⋙ forget₂ (AlgCat.{v} Λ) (ModuleCat.{v} Λ)) ⋙
+        ModuleCat.adicCompletion (Ideal.span {(p : Λ)}) ≅
+      periodAlg p k Λ ⋙ forget₂ (CommAlgCat.{v} Λ) (AlgCat.{v} Λ) ⋙
+        forget₂ (AlgCat.{v} Λ) (ModuleCat.{v} Λ) :=
+  -- `p` generates the same ideal of `Λ` as its image from `W(k)`.
+  Functor.isoWhiskerLeft _ (ModuleCat.adicCompletionCongr (Ideal.map_span_natCast _ p).symm) ≪≫
+    Functor.isoWhiskerLeft (wittVector p k ⋙ extendScalars.{u, v, v} (WittVector p k) Λ)
+      (adicCompletionModuleIso.{v, v} Λ
+        ((Ideal.span {(p : WittVector p k)}).map (algebraMap (WittVector p k) Λ)))
+
+/-- `periodAlgModuleIso` sends the class of `x` to the class of `x`. -/
+@[simp]
+theorem periodAlgModuleIso_hom_app_of (b : CommAlgCat.{v} k)
+    (x : Λ ⊗[WittVector p k] (wittVector p k).obj b) :
+    dsimp% only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.lift_obj_obj,
+      forget₂_algCat_obj, AlgCat.forget₂_module_obj]
+      (((periodAlgModuleIso p k Λ).hom.app b).hom (AdicCompletion.of _ _ x) =
+        AdicCompletion.of _ _ x) := by
+  simp only [periodAlgModuleIso, Iso.trans_hom, NatTrans.comp_app, ModuleCat.hom_comp,
+    LinearMap.comp_apply, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app]
+  exact (congrArg _ (ModuleCat.adicCompletionCongr_hom_app_of
+    (Ideal.map_span_natCast (algebraMap (WittVector p k) Λ) p).symm
+    (ModuleCat.of Λ (Λ ⊗[WittVector p k] (wittVector p k).obj b)) x)).trans
+      (adicCompletionModuleIso_hom_app_of Λ _
+        ((extendScalars.{u, v, v} (WittVector p k) Λ).obj ((wittVector p k).obj b)) x)
+
+/-- The inverse of `periodAlgModuleIso` sends the class of `x` to the class of `x`. -/
+@[simp]
+theorem periodAlgModuleIso_inv_app_of (b : CommAlgCat.{v} k)
+    (x : Λ ⊗[WittVector p k] (wittVector p k).obj b) :
+    dsimp% only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.lift_obj_obj,
+      forget₂_algCat_obj, AlgCat.forget₂_module_obj]
+      (((periodAlgModuleIso p k Λ).inv.app b).hom (AdicCompletion.of _ _ x) =
+        AdicCompletion.of _ _ x) :=
+  (congrArg _ (periodAlgModuleIso_hom_app_of p k Λ b x).symm).trans
+    (Iso.hom_inv_id_apply ((periodAlgModuleIso p k Λ).app b) _)
 
 variable (K : Type v) [CommRing K] [Algebra Λ K]
 

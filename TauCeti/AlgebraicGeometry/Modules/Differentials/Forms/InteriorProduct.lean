@@ -21,6 +21,8 @@ morphism `Ω_{X/k} ⟶ 𝒪_X`. Its Koszul differential is the interior product
 
 * `AlgebraicGeometry.Scheme.VectorField.interiorProduct`: the interior product `ι_D`; it satisfies
   `ι_D ∘ ι_D = 0` (`interiorProduct_comp_interiorProduct`).
+* `interiorProduct_zero`, `interiorProduct_add` and `interiorProduct_smul_globalSection`: the
+  interior product is linear in the vector field over the ring of global functions.
 * `AlgebraicGeometry.Scheme.VectorField.interiorProduct_zero_comp_differentialFormsZeroIso_hom`: on
   `1`-forms, `ι_D` is the morphism `Ω_{X/k} ⟶ 𝒪_X` corresponding to `D`.
 * `AlgebraicGeometry.Scheme.VectorField.interiorProduct_app_exteriorPowerSections`: on wedges of
@@ -64,7 +66,7 @@ theorem interiorProduct_def (D : X.VectorField k) (p : ℕ) :
 
 /-- On `1`-forms, the interior product with `D` is the morphism `Ω_{X/k} ⟶ 𝒪_X` corresponding to
 `D`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem interiorProduct_zero_comp_differentialFormsZeroIso_hom (D : X.VectorField k) :
     D.interiorProduct 0 ≫ (differentialFormsZeroIso k (X ↘ Spec (.of k))).hom =
       (differentialFormsOneIso k X).hom ≫ (X.relativeDifferentialsHomEquiv k _).symm D := by
@@ -144,5 +146,44 @@ theorem interiorProduct_app_differentialFormsSectionsEquiv (D : X.VectorField k)
       _ • (eqToHom (differentialForms_def k X p).symm).app U.val
         ((X.relativeDifferentials k).exteriorPowerSections U.val p (ModuleCat.exteriorPower.mk m)))
       (funext fun j ↦ (relativeDifferentialsSectionsEquiv_D k X U _).symm)
+
+private theorem hom_ext_forms {p : ℕ} {N : X.Modules}
+    {f g : differentialForms k (X ↘ Spec (.of k)) p ⟶ N}
+    (h : ∀ (U : X.affineOpens) (ω : DeRham.Forms k Γ(X, U) p),
+      f.app U.val (differentialFormsSectionsEquiv k X U p ω) =
+        g.app U.val (differentialFormsSectionsEquiv k X U p ω)) : f = g := by
+  refine Modules.hom_ext_of_isAffineOpen fun U hU ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_
+  obtain ⟨ω, rfl⟩ := (differentialFormsSectionsEquiv k X ⟨U, hU⟩ p).surjective x
+  exact h ⟨U, hU⟩ ω
+
+/-- Contraction with the zero vector field vanishes. -/
+@[simp]
+theorem interiorProduct_zero (p : ℕ) : (0 : X.VectorField k).interiorProduct p = 0 := by
+  refine hom_ext_forms fun U ω ↦ ?_
+  simp only [interiorProduct_app_differentialFormsSectionsEquiv, app_zero,
+    ← KaehlerDifferential.linearMapEquivDerivation_symm_apply, ← koszulDifferentialₗ_apply,
+    map_zero, LinearMap.zero_apply, Modules.Hom.zero_app, AddCommGrpCat.zero_apply]
+
+/-- Contraction is additive in the vector field. -/
+@[simp]
+theorem interiorProduct_add (D E : X.VectorField k) (p : ℕ) :
+    (D + E).interiorProduct p = D.interiorProduct p + E.interiorProduct p := by
+  refine hom_ext_forms fun U ω ↦ ?_
+  simp only [Modules.Hom.add_app, AddCommGrpCat.hom_add_apply,
+    interiorProduct_app_differentialFormsSectionsEquiv, app_add,
+    ← KaehlerDifferential.linearMapEquivDerivation_symm_apply, ← koszulDifferentialₗ_apply,
+    map_add, LinearMap.add_apply]
+
+/-- Scaling a vector field by a global function scales its contraction by the same function. -/
+@[simp]
+theorem interiorProduct_smul_globalSection (f : Γ(X, ⊤)) (D : X.VectorField k) (p : ℕ) :
+    (f • D).interiorProduct p = D.interiorProduct p ≫ Modules.globalSectionsSmul _ f := by
+  refine hom_ext_forms fun U ω ↦ ?_
+  simp only [Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    Modules.globalSectionsSmul_app_apply,
+    interiorProduct_app_differentialFormsSectionsEquiv, app_smul_globalSection,
+    ← KaehlerDifferential.linearMapEquivDerivation_symm_apply, ← koszulDifferentialₗ_apply,
+    map_smul, LinearMap.smul_apply]
+  rfl
 
 end AlgebraicGeometry.Scheme.VectorField

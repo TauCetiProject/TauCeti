@@ -145,8 +145,6 @@ theorem topologicalKrullDim_projectiveVanishingIdeal_map_algebraMap [Finite σ]
       support_projectiveVanishingIdeal, preimage_projectiveCoeffMap_projectiveZeroLocus]
   refine Eq.trans ?_ (topologicalKrullDim_eq_of_isPullback_Spec_map_of_field
     (J.isPullback_subschemeMap_comap _ (isPullback_projectiveCoeffMap σ K L)))
-  rw [← topologicalKrullDim_range_of_isPreimmersion D.subschemeι,
-    ← topologicalKrullDim_range_of_isPreimmersion (J.comap π).subschemeι,
-    Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.range_subschemeι, hs]
+  rw [D.topologicalKrullDim_subscheme, (J.comap π).topologicalKrullDim_subscheme, hs]
 
 end TauCeti.MvPolynomial
