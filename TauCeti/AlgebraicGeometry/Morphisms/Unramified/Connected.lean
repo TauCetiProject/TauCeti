@@ -18,7 +18,9 @@ Two morphisms `f, g : X ⟶ Y` over `Z` agree on an open and closed subscheme of
 equalizer (`TauCeti.AlgebraicGeometry.exists_isClopen_forall_comp_eq_iff_range_subset`). If `X` is
 connected, `f` and `g` are therefore equal as soon as they agree on one nonempty test scheme
 `W ⟶ X`, for instance at one residue field point of `X`
-(`TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified`). In particular a
+(`TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified`, and
+`CategoryTheory.Over.comp_injective_of_preconnectedSpace_of_formallyUnramified` for morphisms in the
+category of schemes over `Z`). In particular a
 connected separated unramified scheme with a section is the base
 (`AlgebraicGeometry.Scheme.Hom.isIso_of_preconnectedSpace_of_comp_eq_id`). More generally,
 uniqueness holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has no nontrivial
@@ -105,6 +107,16 @@ theorem ext_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace X] [No
     (h : f ≫ s = g ≫ s) (q : W ⟶ X) (hq : q ≫ f = q ≫ g) : f = g :=
   ext_of_comp_eq_self_of_formallyUnramified (φ := 𝟙 X) (fun _ hE _ ↦ isClopen_iff.mp hE) s h
     (Category.id_comp f) (Category.id_comp g) q hq
+
+/-- The form of `ext_of_preconnectedSpace_of_formallyUnramified` for morphisms in the category of
+schemes over `Z`: precomposition with a morphism from a nonempty to a connected scheme over `Z` is
+injective on morphisms to a separated unramified scheme `Y` over `Z`. -/
+theorem _root_.CategoryTheory.Over.comp_injective_of_preconnectedSpace_of_formallyUnramified
+    [PreconnectedSpace X] [Nonempty W] {x : X ⟶ Z} {w : W ⟶ Z} (Y : Over Z) [IsSeparated Y.hom]
+    [FormallyUnramified Y.hom] [LocallyOfFiniteType Y.hom] (q : Over.mk w ⟶ Over.mk x) :
+    Function.Injective fun f : Over.mk x ⟶ Y ↦ q ≫ f :=
+  fun f g h ↦ Over.OverMorphism.ext <| ext_of_preconnectedSpace_of_formallyUnramified (X := X)
+    (W := W) Y.hom ((Over.w f).trans (Over.w g).symm) q.left congr(($h).left)
 
 end TauCeti.AlgebraicGeometry
 

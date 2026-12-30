@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FieldPoints
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Basic
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
 public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
-public import TauCeti.CategoryTheory.Galois.ContAction
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 
 /-!
@@ -40,6 +38,8 @@ in `M`, because every element of its Galois group extends to an automorphism of 
 
 * `TauCeti.FiniteEtaleScheme.fiberEquivAlgPoints_smul`: the action of `Gal(M/K)` on the geometric
   fibre at `Spec M` is its action on `X(M)`.
+* `TauCeti.FiniteEtaleScheme.algPointsEquiv_fiberEquivAlgPoints`: the value of `algPointsEquiv` on
+  the points given by the geometric fibre.
 * `TauCeti.FiniteEtaleScheme.algPointsMap_bijective_of_isGalois`: the morphisms `X ⟶ Y` are the
   equivariant maps `X(Ω) → Y(Ω)`, for a separable closure `Ω` of `K`.
 * `TauCeti.FiniteEtaleScheme.algPointsEquiv_specOverMap_comp`: the value of `algPointsEquiv` at the
@@ -77,6 +77,7 @@ private def functorCompιIso :
 
 variable {Ω M : Type u} [Field Ω] [Algebra K Ω] [Field M] [Algebra K M]
 
+variable (X) in
 /-- The action of `Gal(M/K)` on the geometric fibre at `Spec M` is its action on points. -/
 @[simp]
 theorem fiberEquivAlgPoints_smul [IsSepClosed M] (σ : Gal(M/K))
@@ -135,7 +136,12 @@ def algPointsEquiv : AlgPoints X.obj Ω ≃
       ((ContAction.fiberFunctor Gal(Ω/K)).mapIso
         ((eqToIso (galoisEquivalence_functor K Ω).symm).app X)).toEquiv
 
-private theorem algPointsEquiv_fiberEquivAlgPoints (y : (fiber (Spec.algebraMap K Ω)).obj X) :
+/-- On the point of `X` attached to an element `y` of the geometric fibre, `algPointsEquiv` is the
+comparison `fiberIsoFiniteEtaleFiber` of the geometric fibre with the homomorphisms from the
+coordinate algebra of `X` to `Ω`, followed by the equality `galoisEquivalence_functor` of the two
+descriptions of the Galois set. Not `@[simp]`, since `simp` unfolds the abbreviation
+`ContAction.fiberFunctor`. -/
+theorem algPointsEquiv_fiberEquivAlgPoints (y : (fiber (Spec.algebraMap K Ω)).obj X) :
     algPointsEquiv X Ω (fiberEquivAlgPoints X Ω y) = (ContAction.fiberFunctor Gal(Ω/K)).map
       ((eqToHom (galoisEquivalence_functor K Ω).symm).app X)
         ((fiberIsoFiniteEtaleFiber K Ω).hom.app X y) := by

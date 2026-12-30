@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.PoleBounded.Representable
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
 public import TauCeti.CategoryTheory.Subfunctor.DirectedUnion
 
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # The ind-affine presentation of the loop group

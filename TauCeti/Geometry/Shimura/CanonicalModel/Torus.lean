@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Points
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AbelianRestriction
 public import TauCeti.Geometry.Shimura.Reciprocity.Functoriality
 
 /-!
@@ -286,6 +285,7 @@ theorem existsUnique_iso_torusModel {X : FiniteEtaleScheme (Spec (.of E))}
   simp [hi]
 
 /-- **The degree of the canonical model** over `E` is the number of points of `Sh_K(T, h)`. -/
+@[simp]
 theorem finrank_torusModel (s : Spec (.of E)) :
     ((torusModel T h).obj K).obj.hom.finrank s =
       Nat.card (AnalyticPoints (PureDatum.ofTorus T h) K.toSubgroup) := by

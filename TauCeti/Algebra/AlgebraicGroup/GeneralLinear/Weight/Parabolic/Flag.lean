@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Grassmannian.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!

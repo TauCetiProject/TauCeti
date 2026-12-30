@@ -6,20 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
-import TauCeti.AlgebraicGeometry.FiniteEtale.Limits
-import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
-import TauCeti.RingTheory.Spectrum.Prime.Topology
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
 
 /-!
 # Points of finite étale schemes with values in a separably closed field
 
 Let `X` be a finite étale scheme over `Spec K`, for a commutative ring `K`. For a separably closed
 field `M` over `K`, the set `X(M)` of `M`-valued points is finite, its cardinality is the degree of
-`X` at the image of `Spec M`, and it does not change when `M` is replaced by a larger domain. If
-`Spec K` is connected, for example if `K` is a field, then morphisms of finite étale schemes out of
-`X` are determined by their values on `X(M)`.
+`X` at the image of `Spec M`, and it does not change when `M` is replaced by an `M`-algebra with
+connected spectrum. If `Spec K` is connected, for example if `K` is a field, then morphisms of
+finite étale schemes out of `X` are determined by their values on `X(M)`.
 
 If `K` itself is a separably closed field, then by full faithfulness of the sections functor, closed
 immersions correspond to injections on rational points
@@ -35,8 +34,8 @@ immersions correspond to injections on rational points
 
 ## Main results
 
-* `TauCeti.FiniteEtaleScheme.specOverMap_comp_bijective`: for `M` separably closed, the map
-  `X(M) → X(M')` is bijective.
+* `TauCeti.FiniteEtaleScheme.specOverMap_comp_bijective`: for `M` separably closed and an
+  `M`-algebra `M'` with connected spectrum, the map `X(M) → X(M')` is bijective.
 * `TauCeti.FiniteEtaleScheme.natCard_algPoints`: the cardinality of `X(M)` is the degree of `X`.
 * `TauCeti.FiniteEtaleScheme.hom_ext_algPoints`: over a connected base, morphisms that agree on
   `X(M)` are equal.
@@ -46,7 +45,7 @@ public section
 
 open CategoryTheory AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory MonObj
 open CategoryTheory.Over (AlgPoints)
-open TauCeti.AlgebraicGeometry (specOverMap specOverMap_left)
+open TauCeti.AlgebraicGeometry (specOverMap)
 open scoped MonObj
 
 universe u
@@ -60,35 +59,24 @@ section AlgPoints
 variable {K : Type u} [CommRing K] {X Y : FiniteEtaleScheme (Spec (.of K))}
 
 variable (X) in
-/-- For an injective homomorphism `τ : M → N` of `K`-algebras, the map `X(M) → X(N)` is
-injective. -/
-theorem specOverMap_comp_injective {M N : Type u} [CommRing M] [Algebra K M] [CommRing N]
-    [Algebra K N] {τ : M →ₐ[K] N} (hτ : Function.Injective τ) :
-    Function.Injective (fun P : AlgPoints X.obj M ↦ (specOverMap τ ≫ P : AlgPoints X.obj N)) := by
-  have : IsDominant (specOverMap τ).left := by
-    rw [specOverMap_left]
-    exact ⟨RingHom.denseRange_comap_of_injective _ hτ⟩
-  exact fun P Q h ↦ Over.OverMorphism.ext <|
-    ext_of_isDominant_of_isSeparated_of_formallyUnramified X.obj.hom
-      ((Over.w P).trans (Over.w Q).symm) (specOverMap τ).left congr($(h).left)
-
-variable (X) in
 /-- **The points of a finite étale `K`-scheme do not change beyond a separably closed field.** For a
-`K`-homomorphism `τ : Ω → M` from a separably closed field `Ω` over `K` to a domain `M`, the map
-`X(Ω) → X(M)` is bijective. For a field `M` this is
+`K`-homomorphism `τ : Ω → M` from a separably closed field `Ω` over `K` to a ring `M` with connected
+spectrum, for example a domain, the map `X(Ω) → X(M)` is bijective. For a field `M` this is
 `AlgebraicGeometry.bijective_homMk_comp_of_formallyUnramified`. -/
 theorem specOverMap_comp_bijective {Ω M : Type u} [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
-    [CommRing M] [Algebra K M] [IsDomain M] (τ : Ω →ₐ[K] M) :
+    [CommRing M] [Algebra K M] [ConnectedSpace (Spec (.of M))] (τ : Ω →ₐ[K] M) :
     Function.Bijective (fun P : AlgPoints X.obj Ω ↦ (specOverMap τ ≫ P : AlgPoints X.obj M)) := by
-  -- Compare with the points in the field of fractions `F` of `M`.
-  let F := FractionRing M
+  -- Compare with the points in a residue field `F` of `M`.
+  let p : PrimeSpectrum M := Classical.arbitrary (Spec (.of M))
+  let F := p.asIdeal.ResidueField
   let j : M →ₐ[K] F := IsScalarTower.toAlgHom K M F
   have h : Function.Bijective fun P : AlgPoints X.obj Ω ↦
       (specOverMap j ≫ specOverMap τ ≫ P : AlgPoints X.obj F) := by
     simpa only [Over.homMk_eta, TauCeti.AlgebraicGeometry.specOverMap_comp, Category.assoc] using
       bijective_homMk_comp_of_formallyUnramified X.obj (specOverMap (j.comp τ)).left
         (Spec.algebraMap K Ω) (t := Spec.algebraMap K F) (Over.w (specOverMap (j.comp τ)))
-  exact h.of_comp_left (specOverMap_comp_injective X (IsFractionRing.injective M F))
+  exact h.of_comp_left
+    (X.obj.comp_injective_of_preconnectedSpace_of_formallyUnramified (specOverMap j))
 
 variable (M : Type u) [Field M] [Algebra K M] [IsSepClosed M]
 
@@ -112,18 +100,25 @@ theorem fiberEquivAlgPoints_map (f : X ⟶ Y) (y : (fiber (Spec.algebraMap K M))
       fiberEquivAlgPoints X M y ≫ f.hom := by
   rw [fiberEquivAlgPoints_apply, fiberEquivAlgPoints_apply, fiberCompInclIso_hom_app_map]
 
-/-- A finite étale `K`-scheme has finitely many points in every domain over `K`. -/
-instance {M : Type u} [CommRing M] [Algebra K M] [IsDomain M] : Finite (AlgPoints X.obj M) :=
-  -- The points in `M` are points in an algebraic closure `Ω` of the field of fractions of `M`.
-  let Ω := AlgebraicClosure (FractionRing M)
-  have : Finite (AlgPoints X.obj Ω) := .of_equiv _ (fiberEquivAlgPoints X Ω)
-  have : FaithfulSMul M Ω := .trans M (FractionRing M) Ω
-  .of_injective _ (specOverMap_comp_injective X (τ := IsScalarTower.toAlgHom K M Ω)
-    (FaithfulSMul.algebraMap_injective M Ω))
+/-- A finite étale `K`-scheme has finitely many points in every `K`-algebra with connected spectrum,
+for example in every domain over `K`. -/
+instance {M : Type u} [CommRing M] [Algebra K M] [PreconnectedSpace (Spec (.of M))] :
+    Finite (AlgPoints X.obj M) := by
+  cases isEmpty_or_nonempty (Spec (.of M))
+  · have : Subsingleton (AlgPoints X.obj M) :=
+      ⟨fun _ _ ↦ Over.OverMorphism.ext ((isInitialOfIsEmpty (X := Spec (.of M))).hom_ext _ _)⟩
+    infer_instance
+  · -- The points in `M` are points in an algebraic closure `Ω` of a residue field of `M`.
+    let p : PrimeSpectrum M := Classical.arbitrary (Spec (.of M))
+    let Ω := AlgebraicClosure p.asIdeal.ResidueField
+    have : Finite (AlgPoints X.obj Ω) := .of_equiv _ (fiberEquivAlgPoints X Ω)
+    exact .of_injective _ (X.obj.comp_injective_of_preconnectedSpace_of_formallyUnramified
+      (specOverMap (IsScalarTower.toAlgHom K M Ω)))
 
 variable (X) in
 /-- **The number of points of a finite étale `K`-scheme in a separably closed field** `M` is its
 degree at the image of `Spec M`. -/
+@[simp]
 theorem natCard_algPoints :
     Nat.card (AlgPoints X.obj M) = X.obj.hom.finrank (Spec.algebraMap K M default) := by
   rw [← natCard_fiber_obj, Nat.card_congr (fiberEquivAlgPoints X M)]

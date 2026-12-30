@@ -82,15 +82,12 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
 * `TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom`: morphisms `Spec B ⟶ Spec A` over `Spec R`
   are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.specOverMap`: the morphism `Spec B ⟶ Spec A` of schemes over
-  `Spec R` of an `R`-algebra homomorphism `A →ₐ[R] B`. It is the value of `algSpec`
-  (`TauCeti.AlgebraicGeometry.algSpec_map_ofHom_op`).
+  `Spec R` of an `R`-algebra homomorphism `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.overMapObjOverMkIsoOverMk`: for a tower `R → A → B`, the
   scheme `Spec B` over `Spec A`, viewed over `Spec R`, is `Spec B` over `Spec R`.
 * `TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset`: a morphism over
   `Spec R` with image in an affine open over `Spec R` factors through it by a unique algebra
   homomorphism.
-* `CategoryTheory.Over.AlgPoints`: the points of a scheme over `Spec K` with values in a commutative
-  `K`-algebra.
 * `CategoryTheory.Over.exists_finiteType_spec_map_comp_eq`: a point of a scheme locally
   of finite type over `Spec R` with values in a local ring factors through an affine open chart
   over `Spec R`, the spectrum of a finitely generated `R`-algebra.
@@ -628,14 +625,6 @@ theorem algSpecHomEquivAlgHom_symm_apply (φ : A →ₐ[R] B) :
     (algSpecHomEquivAlgHom A B).symm φ = (algSpec R).map (CommAlgCat.ofHom φ).op :=
   (rfl)
 
-/-- Mathlib's `algSpec` sends a homomorphism `φ : A → B` of `R`-algebras to `specOverMap φ`. The
-sources and targets agree by definition (`AlgebraicGeometry.algSpec_obj_hom`). -/
-theorem algSpec_map_ofHom_op {R A B : Type u} [CommRing R] [CommRing A] [CommRing B] [Algebra R A]
-    [Algebra R B] (φ : A →ₐ[R] B) :
-    (algSpec (.of R)).map (CommAlgCat.ofHom φ).op = specOverMap φ :=
-  Over.OverMorphism.ext <| by
-    rw [algSpec_map_left_ofAlgHom, specOverMap_left, AlgHom.toRingHom_eq_coe]
-
 /-- The structure morphism of `Spec A` is locally of finite type if `A` is a finitely generated
 algebra. -/
 -- `R` is unbundled in this instance and the next one: the search cannot find a bundled `R` from
@@ -784,12 +773,6 @@ namespace CategoryTheory.Over
 instance isAffine_overMk_spec {B : CommRingCat.{u}} {S : Scheme.{u}} (f : Spec B ⟶ S) :
     IsAffine (Over.mk f).left :=
   isAffine_Spec B
-
-/-- The `L`-valued points of a scheme `X` over `K`, for a commutative `K`-algebra `L`: the morphisms
-`Spec L ⟶ X` over `K`. -/
-abbrev AlgPoints {K : Type u} [CommRing K] (X : Over (Spec (.of K))) (L : Type u) [CommRing L]
-    [Algebra K L] : Type u :=
-  Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X
 
 variable {R L : Type u} [CommRing R] [CommRing L] [IsLocalRing L] [Algebra R L]
   (X : Over (Spec (.of R)))

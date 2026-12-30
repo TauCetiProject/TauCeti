@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.FieldTheory.KrullTopology
 import Mathlib.FieldTheory.Normal.Closure
@@ -103,14 +104,6 @@ theorem pointGaloisAction_smul_comp {Y : Over (Spec (.of K))} (σ : L ≃ₐ[K] 
   rw [pointGaloisAction_smul, pointGaloisAction_smul]
   exact Category.assoc _ _ _
 
-/-- The Galois action precomposes a point with the morphism `specOverMap σ` over `K`. -/
-theorem pointGaloisAction_smul_eq_specOverMap_comp (σ : L ≃ₐ[K] L) (x : AlgPoints X L) :
-    σ • x = TauCeti.AlgebraicGeometry.specOverMap (σ : L →ₐ[K] L) ≫ x := by
-  rw [pointGaloisAction_smul, TauCeti.AlgebraicGeometry.algSpec_map_ofHom_op]
-  -- The two sides write the source as `algSpec` of `L` and as `Spec L` over `Spec K`
-  -- (`algSpec_obj_hom`), and the algebra homomorphism as `σ.toAlgHom` and as the coercion of `σ`.
-  rfl
-
 /-- **Equivariance in the value algebra.** For a homomorphism `φ : L → M` of `K`-algebras that
 intertwines the automorphisms `σ` of `L` and `τ` of `M`, the map from the `L`-valued to the
 `M`-valued points of `X` intertwines the actions of `σ` and `τ`. -/
@@ -119,9 +112,12 @@ theorem specOverMap_comp_smul_of_comp_eq {M : Type u} [CommRing M] [Algebra K M]
     (x : AlgPoints X L) :
     TauCeti.AlgebraicGeometry.specOverMap φ ≫ (σ • x) =
       τ • (TauCeti.AlgebraicGeometry.specOverMap φ ≫ x) := by
-  rw [pointGaloisAction_smul_eq_specOverMap_comp, pointGaloisAction_smul_eq_specOverMap_comp,
-    ← Category.assoc, ← Category.assoc, ← TauCeti.AlgebraicGeometry.specOverMap_comp,
-    ← TauCeti.AlgebraicGeometry.specOverMap_comp, h]
+  have h' : (φ : L →+* M).comp (σ : L →+* L) = (τ : M →+* M).comp (φ : L →+* M) :=
+    RingHom.ext fun a ↦ DFunLike.congr_fun h a
+  refine Over.OverMorphism.ext ?_
+  rw [Over.comp_left, pointGaloisAction_smul_left, pointGaloisAction_smul_left, Over.comp_left,
+    TauCeti.AlgebraicGeometry.specOverMap_left, AlgHom.toRingHom_eq_coe, ← Spec.map_comp_assoc,
+    ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp, h']
 
 variable (L) {X} in
 /-- The equivariant map from the `L`-valued points of `X` to those of `Y` given by a morphism
@@ -137,6 +133,18 @@ variable {X} in
 theorem algPointsMap_apply {Y : Over (Spec (.of K))} (f : X ⟶ Y) (x : AlgPoints X L) :
     algPointsMap L f x = x ≫ f :=
   (rfl)
+
+/-- The identity of `X` gives the identity map of points. -/
+@[simp]
+theorem algPointsMap_id : algPointsMap L (𝟙 X) = MulActionHom.id (L ≃ₐ[K] L) :=
+  MulActionHom.ext fun x ↦ by simp
+
+variable {X} in
+/-- A composite of morphisms gives the composite of the maps of points. -/
+@[simp]
+theorem algPointsMap_comp {Y Z : Over (Spec (.of K))} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    algPointsMap L (f ≫ g) = (algPointsMap L g).comp (algPointsMap L f) :=
+  MulActionHom.ext fun x ↦ by simp
 
 open scoped MonObj in
 /-- For a monoid object over `K`, the action on `L`-valued points is by monoid
