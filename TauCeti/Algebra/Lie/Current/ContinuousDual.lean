@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.HahnSeries.TensorProduct
 public import TauCeti.RingTheory.LaurentSeries.ContinuousDual.HahnModule
 import TauCeti.Algebra.Lie.Current.ContinuousCohomology
 import TauCeti.Algebra.Lie.Current.HahnModule
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
@@ -29,8 +30,15 @@ and `R` is discrete, then every continuous functional has this form for exactly 
 dual. The topology of `R` matters here: for `V = R` the ring of `p`-adic integers with its `p`-adic
 topology, the functional `∑ aₙ tⁿ ↦ ∑_(n ≥ 0) pⁿ aₙ` is continuous and is not of this form.
 
-This is the form on currents of the duality `HahnModule.residueDualEquiv` between
-`V((t))` and `V*((t))`. The two are compared in
+The currents `A ∈ S⸨X⸩ ⊗[R] V` over a commutative `R`-algebra `S` define in the same way `S`-valued
+functionals on the currents over `R`. If the `S⸨X⸩`-bilinear extension of `Φ` identifies
+`S⸨X⸩ ⊗[R] V` with its dual, then every continuous linear map to the discrete module `S` has this
+form for exactly one `A`
+(`TauCeti.CurrentAlgebra.existsUnique_relativeResidueProductPairing_eq`). Here `V` need not be
+finitely presented and `R` needs no topology.
+
+The self-duality of the currents over `R` is the form on currents of the duality
+`HahnModule.residueDualEquiv` between `V((t))` and `V*((t))`. The two are compared in
 `TauCeti.CurrentAlgebra.residueDual_tensorProductToHahnModule_baseChange`, which needs no
 hypothesis on `Φ`.
 
@@ -52,8 +60,59 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.CurrentAlgebra
 
-variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] (Φ : LinearMap.BilinForm R V)
-  [TopologicalSpace R]
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+/-! ### Functionals with values in an algebra -/
+
+section Relative
+
+variable {S : Type*} [CommRing S] [Algebra R S] {Φ : LinearMap.BilinForm R V}
+
+/-- A current `A` over a commutative `R`-algebra `S` is determined by the values `Res Φ(A, u) dt` at
+the currents `u` over `R` if the `S⸨X⸩`-bilinear extension of `Φ` is injective as a map to the
+dual. -/
+theorem relativeResidueProductPairing_injective
+    (hΦ : Function.Injective (LinearMap.BilinForm.baseChange S⸨X⸩ Φ)) :
+    Function.Injective (relativeResidueProductPairing Φ S) := by
+  refine fun A B h ↦ hΦ (LinearMap.ext_one_tmul fun x ↦ HahnSeries.ext (funext fun j ↦ ?_))
+  -- The coefficients of `Φ(A, x)` are the values at the modes of `x`.
+  simpa [relativeResidueProductPairing_single_tmul_right] using
+    LinearMap.congr_fun h (HahnSeries.single (-1 - j) 1 ⊗ₜ x)
+
+/-- **The continuous functionals with values in an algebra.** If the `S⸨X⸩`-bilinear extension of
+`Φ` identifies `S⸨X⸩ ⊗[R] V` with its dual, then every continuous linear map from the currents over
+`R` to `S`, for the discrete topology on `S`, is `u ↦ Res Φ(A, u) dt` for exactly one current `A`
+over `S`. -/
+theorem existsUnique_relativeResidueProductPairing_eq [TopologicalSpace S] [DiscreteTopology S]
+    (hΦ : Function.Bijective (LinearMap.BilinForm.baseChange S⸨X⸩ Φ))
+    (ℓ : currentAlgebra R V →L[R] S) :
+    ∃! A, relativeResidueProductPairing Φ S A = ℓ := by
+  refine existsUnique_of_exists_of_unique ?_ fun A B hA hB ↦
+    relativeResidueProductPairing_injective hΦ.1 (hA.trans hB.symm)
+  -- The values of `ℓ` at the modes of `x` are the coefficients of a Laurent series.
+  obtain ⟨N, -, hN⟩ := (hasBasis_nhds_zero R V).mem_iff.1
+    (ℓ.continuous.continuousAt.preimage_mem_nhds (t := {0})
+      (by rw [map_zero]; exact (isOpen_discrete _).mem_nhds rfl))
+  have hg (x : V) : BddBelow (Function.support fun j : ℤ ↦
+      ℓ (HahnSeries.single (-1 - j) 1 ⊗ₜ x)) := by
+    refine ⟨-1 - N, fun j hj ↦ ?_⟩
+    by_contra! hlt
+    exact hj (hN (single_tmul_mem_orderSubmodule R V (by omega) 1 _))
+  let g : V →ₗ[R] S⸨X⸩ :=
+    { toFun x := .ofSuppBddBelow _ (hg x)
+      map_add' x y := by ext; simp only [HahnSeries.coeff_ofSuppBddBelow, HahnSeries.coeff_add,
+        TensorProduct.tmul_add, map_add]
+      map_smul' r x := by ext; simp }
+  obtain ⟨A, hA⟩ := hΦ.2 (g.liftBaseChange S⸨X⸩)
+  exact ⟨A, linearMap_ext_of_continuous Submodule.span_univ
+    (isLocallyConstant_relativeResidueProductPairing Φ A).continuous ℓ.continuous fun m x _ ↦ by
+      simp [relativeResidueProductPairing_single_tmul_right, hA, g]⟩
+
+end Relative
+
+/-! ### The continuous dual -/
+
+variable (Φ : LinearMap.BilinForm R V) [TopologicalSpace R]
 
 section Functional
 

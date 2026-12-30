@@ -139,8 +139,8 @@ theorem isLocallyConstant_relativeResidueProductPairing {R S V : Type*} [CommRin
     rintro _ ⟨g, y, hg, rfl⟩
     have h := TauCeti.LaurentSeries.residueForm_eq_zero_of_mem_lattice
       (TauCeti.LaurentSeries.mem_lattice_iff.2 fun _ ↦ HahnSeries.coeff_eq_zero_of_lt_order)
-      (TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.2
-        (hg.trans (HahnSeries.orderTop_le_orderTop_mapRingHom g (algebraMap R S))))
+      (TauCeti.LaurentSeries.mapRingHom_mem_lattice (algebraMap R S)
+        (TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.2 hg))
       (add_neg_cancel f.order).ge
     rw [TauCeti.LaurentSeries.residueForm_apply] at h
     simp [F, LaurentSeries.residueProductPairing_apply, h]

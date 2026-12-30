@@ -42,9 +42,9 @@ topology on `S` (`TauCeti.CurrentAlgebra.connectionFunctionalEquiv`). This holds
   algebra.
 * `TauCeti.CurrentAlgebra.connectionFunctional_injective`: a connection is determined by its
   functional if the extension of `κ` is injective as a map to the dual.
-* `TauCeti.CurrentAlgebra.connectionFunctional_bijective_of_bijective`: the connections over every
-  `S` are the functionals of level one if `L` is finitely generated and projective and `κ`
-  identifies it with its dual.
+* `TauCeti.CurrentAlgebra.bijective_codRestrict_connectionFunctional_of_bijective`: the
+  connections over every `S` are the functionals of level one if `L` is finitely generated and
+  projective and `κ` identifies it with its dual.
 
 ## References
 
@@ -133,52 +133,34 @@ theorem connectionFunctional_map {T : Type*} [CommRing T] [Algebra k T] [Topolog
 theorem connectionFunctional_injective
     (hκi : Function.Injective (LinearMap.BilinForm.baseChange S⸨X⸩ κ)) :
     Function.Injective (connectionFunctional (S := S) hκ hκs) := by
-  refine fun A B h ↦ hκi (LinearMap.ext_one_tmul fun x ↦ HahnSeries.ext (funext fun j ↦ ?_))
-  -- The coefficients of `κ(A, x)` are values of the functional of `A`.
-  simpa only [connectionFunctional_ofProd_single_tmul, sub_sub_cancel] using
-    DFunLike.congr_fun h (ofProd cκ (HahnSeries.single (-1 - j) 1 ⊗ₜ x, 0))
+  refine fun A B h ↦ relativeResidueProductPairing_injective hκi (LinearMap.ext fun x ↦ ?_)
+  simpa using DFunLike.congr_fun h (ofProd cκ (x, 0))
 
 /-- **Connections are the functionals of level one**, over a commutative `k`-algebra `S`. If the
 `S((t))`-bilinear extension of `κ` identifies `S((t)) ⊗ L` with its dual, then the connections
 `d + A dt` over `S` correspond to the linear maps of level one from the central extension to `S`
 which are continuous for the discrete topology on `S`. The form `κ` need not identify `L` with its
 dual, as for `κ(x, y) = 2 x y` on `L = k = ℤ` and `S = ℚ`. -/
-theorem connectionFunctional_bijective [DiscreteTopology S]
+theorem bijective_codRestrict_connectionFunctional [DiscreteTopology S]
     (hκb : Function.Bijective (LinearMap.BilinForm.baseChange S⸨X⸩ κ)) :
     Function.Bijective fun A : S⸨X⸩ ⊗[k] L ↦
       (⟨connectionFunctional hκ hκs A, connectionFunctional_centralElement hκ hκs A⟩ :
         {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1}) := by
   refine ⟨fun A B h ↦ connectionFunctional_injective hκ hκs hκb.1 (Subtype.ext_iff.1 h),
     fun ⟨ℓ, hℓ⟩ ↦ ?_⟩
-  -- The values of `ℓ` at the modes of `x` are the coefficients of a Laurent series.
-  obtain ⟨N, -, hN⟩ := (CurrentAlgebra.hasBasis_nhds_zero k L).mem_iff.1
-    ((ℓ.comp (inl cκ)).continuous.continuousAt.preimage_mem_nhds (t := {0})
-      (by rw [map_zero]; exact (isOpen_discrete _).mem_nhds rfl))
-  have hg (x : L) : BddBelow (Function.support fun j : ℤ ↦
-      ℓ.comp (inl cκ) (HahnSeries.single (-1 - j) 1 ⊗ₜ x)) := by
-    refine ⟨-1 - N, fun j hj ↦ ?_⟩
-    by_contra! hlt
-    exact hj (hN (single_tmul_mem_orderSubmodule k L (by omega) 1 _))
-  let g : L →ₗ[k] S⸨X⸩ :=
-    { toFun x := .ofSuppBddBelow _ (hg x)
-      map_add' x y := by ext; simp only [HahnSeries.coeff_ofSuppBddBelow, HahnSeries.coeff_add,
-        TensorProduct.tmul_add, map_add]
-      map_smul' r x := by ext; simp }
-  obtain ⟨A, hA⟩ := hκb.2 (g.liftBaseChange S⸨X⸩)
-  have h : (connectionFunctional hκ hκs A).comp (inl cκ) = ℓ.comp (inl cκ) :=
-    ContinuousLinearMap.coe_injective (linearMap_ext_of_continuous Submodule.span_univ
-      (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) fun m x _ ↦ by
-        simp [relativeResidueProductPairing_single_tmul_right, hA, g])
-  exact ⟨A, Subtype.ext (continuousLinearMap_ext cκ h (by simp [hℓ]))⟩
+  obtain ⟨A, hA, -⟩ := existsUnique_relativeResidueProductPairing_eq hκb (ℓ.comp (inl cκ))
+  refine ⟨A, Subtype.ext (continuousLinearMap_ext cκ (ContinuousLinearMap.ext fun x ↦ ?_)
+    (by simp [hℓ]))⟩
+  simpa using LinearMap.congr_fun hA x
 
 /-- **Connections are the functionals of level one**, over every commutative `k`-algebra `S`, if `L`
 is finitely generated and projective and `κ` identifies it with its dual. -/
-theorem connectionFunctional_bijective_of_bijective [Module.Finite k L] [Module.Projective k L]
-    [DiscreteTopology S] (hκb : Function.Bijective κ) :
+theorem bijective_codRestrict_connectionFunctional_of_bijective [Module.Finite k L]
+    [Module.Projective k L] [DiscreteTopology S] (hκb : Function.Bijective κ) :
     Function.Bijective fun A : S⸨X⸩ ⊗[k] L ↦
       (⟨connectionFunctional hκ hκs A, connectionFunctional_centralElement hκ hκs A⟩ :
         {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1}) :=
-  connectionFunctional_bijective hκ hκs <| by
+  bijective_codRestrict_connectionFunctional hκ hκs <| by
     rw [LinearMap.BilinForm.baseChange_eq_baseChangePairing]
     exact LinearMap.bijective_baseChangePairing S⸨X⸩ κ hκb
 
@@ -194,7 +176,7 @@ the connections `d + A dt` over `S` with the linear maps of level one from the c
 and `κ` identifies it with its dual, the hypothesis holds for every `S`, by
 `LinearMap.bijective_baseChangePairing`. -/
 def connectionFunctionalEquiv : S⸨X⸩ ⊗[k] L ≃ {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1} :=
-  .ofBijective _ (connectionFunctional_bijective hκ hκs hκb)
+  .ofBijective _ (bijective_codRestrict_connectionFunctional hκ hκs hκb)
 
 /-- The identification sends a connection to its functional. -/
 @[simp]

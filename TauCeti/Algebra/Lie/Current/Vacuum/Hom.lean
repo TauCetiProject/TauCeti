@@ -87,8 +87,7 @@ noncomputable section
 
 open scoped LaurentSeries VertexOperator
 open LieAlgebra LieModule.Cohomology TauCeti.UniversalEnvelopingAlgebra VertexOperator
-open LieAlgebra.ofTwoCocycle (centralElement envelopingι envelopingι_apply
-  ofProd_symm_centralElement)
+open LieAlgebra.ofTwoCocycle (centralElement envelopingι envelopingι_apply)
 open TauCeti.FormalVertexAxioms.VertexSubalgebra
 
 attribute [local instance 1100] HahnSeries.instAlgebra
@@ -443,10 +442,8 @@ private def envelopingHom : UK →ₐ[R] Module.End R (boundedSubmodule B φ) :=
   CentralQuotient.lift (extendExtensionLieHom (extensionLieHom hφ hΦ hΦs)
     (isLoopSmooth_extensionLieHom hφ hΦ hΦs)) <| by
     rw [← ofLoopExtension_centralElement Φ hΦ hΦs, ← LieHom.comp_apply,
-      extendExtensionLieHom_comp_ofLoopExtension,
-      ← (ofProd cP).apply_symm_apply (centralElement cP), ofProd_symm_centralElement,
-      ← LieHom.coe_toLinearMap, toLinearMap_extensionLieHom, extensionAction_ofProd]
-    simp
+      extendExtensionLieHom_comp_ofLoopExtension, ← LieHom.coe_toLinearMap,
+      toLinearMap_extensionLieHom, extensionAction, ofTwoCocycle.extendLinearMap_centralElement]
 
 /-- A formal current acts on the bounded subspace by the finite-truncation extension of the action
 of the polynomial currents. -/

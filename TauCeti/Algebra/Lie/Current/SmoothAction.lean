@@ -443,18 +443,13 @@ theorem eq_extendExtensionAction_iff (ρ : ofTwoCocycle cP →ₗ[R] Module.End 
   have hcur : τ ∘ₗ sC = extendAction (ρ ∘ₗ sP) hρ := by
     rw [eq_extendAction_iff _ hρ hτ, ← h]
     simp only [LinearMap.comp_assoc, ofLoopExtension_comp_section]
-  refine LinearMap.ext fun x ↦ ?_
-  obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd cC).surjective x
-  -- Central elements lie in the image of the polynomial embedding.
-  have hz : ofProd cC (0, z) = ofLoopExtension Φ hΦ hΦs (ofProd cP (0, zP z)) := by
-    simp
-  have hx : ofProd cC (u, z) = sC u + ofProd cC (0, z) := by
-    simp [coe_ofProdLinearEquiv, ← of_add]
-  have hu : τ (sC u) = extendExtensionAction ρ hρ (sC u) := by
-    rw [← LinearMap.comp_apply τ, hcur, ← LinearMap.comp_apply (extendExtensionAction ρ hρ),
-      extendExtensionAction_comp_section]
-  rw [hx, map_add, map_add, hz, hu, extendExtensionAction_ofLoopExtension]
-  simpa using congr($h (ofProd cP (0, zP z)))
+  refine ofTwoCocycle.linearMap_ext cC (fun u ↦ ?_) ?_
+  · simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inl_apply,
+      coe_ofProdLinearEquiv] using
+      LinearMap.congr_fun (hcur.trans (extendExtensionAction_comp_section ρ hρ).symm) u
+  · -- The central element is the image of the one of the polynomial extension.
+    rw [extendExtensionAction, ofTwoCocycle.extendLinearMap_centralElement, ← h,
+      LinearMap.comp_apply, LieHom.coe_toLinearMap, ofLoopExtension_centralElement]
 
 /-- Central elements of the polynomial extension act by operators commuting with the extension of
 the action on currents, when `ρ` takes brackets to commutators. -/
