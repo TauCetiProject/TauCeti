@@ -149,19 +149,28 @@ lemma singularHomologyMap_innerToTotal_comp_totalToOuter [CategoryWithHomology C
   simp [← HomologicalComplex.homologyMap_comp,
     T.singularChainComplexMap_innerToTotal_comp_totalToOuter R]
 
-/-- The map `H₀(X, B) ⟶ H₀(X, A)` at the end of the homology sequence of a triple is an
-epimorphism. -/
+/-- For a triple `(X, A, B)`, the map `Hₙ(X) ⟶ Hₙ(X, A)` factors through `Hₙ(X, B)`. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyπ_comp_singularHomologyMap_totalToOuter [CategoryWithHomology C] (n : ℕ) :
+    (totalPair.obj T).singularHomologyπ R n ≫
+        TopPair.singularHomologyMap (totalToOuter.app T) R n =
+      (outerPair.obj T).singularHomologyπ R n :=
+  (HomologicalComplex.homologyMap_comp _ _ n).symm.trans
+    (congrArg (HomologicalComplex.homologyMap · n) (T.singularChainComplexπ_comp_totalToOuter R))
+
+/-- For a triple `(X, A, B)`, the map `Hₙ(X, B) ⟶ Hₙ(X, A)` is an epimorphism when
+`Hₙ(X) ⟶ Hₙ(X, A)` is. -/
+lemma epi_singularHomologyMap_totalToOuter_of_epi [CategoryWithHomology C] (n : ℕ)
+    (h : Epi ((outerPair.obj T).singularHomologyπ R n)) :
+    Epi (TopPair.singularHomologyMap (totalToOuter.app T) R n) :=
+  -- The epimorphism is supplied explicitly: instance search does not identify the two
+  -- forms of the ambient homology.
+  @epi_of_epi_fac _ _ _ _ _ _ _ _ h (T.singularHomologyπ_comp_singularHomologyMap_totalToOuter R n)
+
+/-- The map on relative homology from the total pair to the outer pair is epi in degree zero. -/
 instance [CategoryWithHomology C] :
-    Epi (TopPair.singularHomologyMap (totalToOuter.app T) R 0) := by
-  have hπ : Epi (((outerPair.obj T).singularChainComplexπ R).f 0) :=
-    inferInstanceAs (Epi (((TopPair.toSSetPair.obj (outerPair.obj T)).chainComplexπ R).f 0))
-  -- The two quotient maps share an ambient chain complex through different pairs, so supply
-  -- the epimorphism explicitly rather than asking instance search to identify those forms.
-  have : Epi ((TopPair.singularChainComplexMap (totalToOuter.app T) R).f 0) :=
-    @epi_of_epi_fac _ _ _ _ _ _ _ _ hπ
-      ((HomologicalComplex.comp_f _ _ _).symm.trans
-        (congrArg (fun f ↦ f.f 0) (T.singularChainComplexπ_comp_totalToOuter R)))
-  exact HomologicalComplex.epi_homologyMap_of_epi_of_not_rel _ _ (by simp)
+    Epi (TopPair.singularHomologyMap (totalToOuter.app T) R 0) :=
+  T.epi_singularHomologyMap_totalToOuter_of_epi R 0 inferInstance
 
 /-- In each degree, the map `Cₙ(A, B) ⟶ Cₙ(X, B)` of relative singular chains of a triple
 `(X, A, B)` is a split monomorphism: a retraction of `Cₙ(A) ⟶ Cₙ(X)` is the identity on the chains
@@ -379,16 +388,12 @@ lemma singularHomologyδ_comp_singularHomologyMap_totalToOuter {X : TopCat.{w}}
     (ofInclusions (hss'.trans hs't) htr).singularHomologyδ R n m h ≫
         TopPair.singularHomologyMap (totalToOuter.app (ofInclusions hss' hs't)) R m =
       (ofInclusions hs't htr).singularHomologyδ R n m h := by
-  have hπ := TopPair.singularHomologyπ_naturality (R := R)
-    (f := totalToOuter.app (ofInclusions hss' hs't)) (n := m)
-  rw [totalToOuter_app_fst] at hπ
   rw [singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h,
     singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h]
   -- The homology of `t` is the target of `δ` and the source of `π` only up to unfolding, so the
   -- composite is reassociated as a term.
-  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (hπ.symm.trans ((congrArg (· ≫ _)
-    ((congrArg (SSet.homologyMap · R m) (TopCat.toSSet.map_id _)).trans
-      (SSet.homologyMap_id _ R m))).trans (Category.id_comp _))))
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+    ((ofInclusions hss' hs't).singularHomologyπ_comp_singularHomologyMap_totalToOuter R m))
 
 /-- The connecting morphisms of two triples of nested subsets of a space agree, up to the
 transports along the equalities of the pairs, when the subsets do. -/
