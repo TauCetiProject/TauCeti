@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 import TauCeti.LinearAlgebra.LinearPMap.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 import TauCeti.Topology.Closure
 
 /-!
@@ -102,6 +103,29 @@ theorem isClosed_weakExtDerivPMap : (weakExtDerivPMap μ Ω p k).IsClosed := by
   rw [weakExtDerivPMap]
   exact ContinuousLinearMap.isClosed_domainOperator_of_norm_le (C := 1) fun u ↦ by
     simpa only [one_mul] using WpForm.norm_le_norm_value_add_norm_extDeriv u
+
+open Filter in
+open scoped Topology in
+/-- The weak exterior derivative passes to simultaneous `Lᵖ` limits of representatives.
+Only the approximating forms and their derivatives need to be known to belong to `Lᵖ`. -/
+theorem hasWeakExtDerivOn_of_tendsto_eLpNorm {ι : Type*} {l : Filter ι} [l.NeBot]
+    {a : ι → V → Covector V k} {b : ι → V → Covector V (k + 1)}
+    {u : V → Covector V k} {w : V → Covector V (k + 1)}
+    (ha : ∀ i, MemLp (a i) p (μ.restrict Ω)) (hb : ∀ i, MemLp (b i) p (μ.restrict Ω))
+    (hd : ∀ᶠ i in l, HasWeakExtDerivOn μ Ω (a i) (b i))
+    (hu : Tendsto (fun i ↦ eLpNorm (a i - u) p (μ.restrict Ω)) l (𝓝 0))
+    (hw : Tendsto (fun i ↦ eLpNorm (b i - w) p (μ.restrict Ω)) l (𝓝 0)) :
+    HasWeakExtDerivOn μ Ω u w := by
+  have hp : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hU := memLp_of_tendsto_eLpNorm_sub hp (.of_forall ha) hu
+  have hW := memLp_of_tendsto_eLpNorm_sub hp (.of_forall hb) hw
+  have ht := ((Lp.tendsto_Lp_iff_tendsto_eLpNorm'' a ha u hU).mpr hu).prodMk_nhds
+    ((Lp.tendsto_Lp_iff_tendsto_eLpNorm'' b hb w hW).mpr hw)
+  have hc := isClosed_weakExtDerivPMap (μ := μ) (Ω := Ω) (p := p) (k := k)
+  rw [LinearPMap.IsClosed] at hc
+  have h := hc.mem_of_tendsto ht <| hd.mono fun i hi ↦ mem_graph_weakExtDerivPMap_iff.mpr
+    ((hi.congr_ae (ha i).coeFn_toLp.symm).congr_ae_deriv (hb i).coeFn_toLp.symm)
+  exact ((mem_graph_weakExtDerivPMap_iff.mp h).congr_ae hU.coeFn_toLp).congr_ae_deriv hW.coeFn_toLp
 
 /-- Every weak exterior derivative belongs to the next maximal domain and is closed there. -/
 theorem range_weakExtDerivPMap_le_ker :
