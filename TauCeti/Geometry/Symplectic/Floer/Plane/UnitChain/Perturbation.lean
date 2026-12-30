@@ -66,8 +66,8 @@ their finiteness for regular data and `deg x = n` are in
   spaces, and is not proved here.
 
 The differential is `∂a = M *ᵥ a`, for the matrix `M` of `TauCeti.SymplecticForm.floerMatrix`, as
-for the pair-of-pants product in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product`. It lowers
-the degree by one and lowers the action.
+for the pair-of-pants product in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic`. It
+lowers the degree by one and lowers the action.
 
 ## References
 

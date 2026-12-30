@@ -15,7 +15,7 @@ import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.JointEigenspace
 import TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
-import TauCeti.RepresentationTheory.Intertwining.EndModule
+import TauCeti.RepresentationTheory.Intertwining.EndCenter
 import TauCeti.RingTheory.Etale.EmbeddingEigenspace
 
 /-!
@@ -438,13 +438,18 @@ private theorem IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace
     (hρ : ρ.IsIrreducible) (hα : Function.Surjective α) (L' : Type*) [Field L'] [Algebra L L'] :
     (baseChange L' (ρ.baseChangeJointEigenspace α
       (IsScalarTower.toAlgHom k E L)).toRepresentation).IsIrreducible := by
-  -- `E` acts on `V` through `α`, and on `L'` through `L`.
-  let : Module E V := Module.compHom V α.toRingHom
+  -- As `α` is surjective, its values are central. So `E` acts on `V` through the centre of the
+  -- endomorphism ring, and on `L'` through `L`.
+  let β : E →ₐ[k] Subalgebra.center k (IntertwiningMap ρ ρ) :=
+    α.codRestrict _ fun e ↦ Subalgebra.mem_center_iff.2 fun f ↦ by
+      obtain ⟨e', rfl⟩ := hα f
+      rw [← map_mul, mul_comm, map_mul]
+  let : Module E V := Module.compHom V β.toRingHom
   have hsmul (e : E) (v : V) : α e v = e • v := rfl
-  have : IsScalarTower k E V := α.isScalarTower_compHom
-  have : LinearMap.CompatibleSMul V V E (IntertwiningMap ρ ρ) :=
-    .of_compHom (σ := α.toRingHom) (fun _ _ ↦ rfl) fun _ _ ↦ rfl
-  let σ : Representation E G V := ρ.overEnd.restrictScalars E
+  have : IsScalarTower k E V := β.isScalarTower_compHom
+  have : LinearMap.CompatibleSMul V V E (Subalgebra.center k (IntertwiningMap ρ ρ)) :=
+    .of_compHom (σ := β.toRingHom) (fun _ _ ↦ rfl) fun _ _ ↦ rfl
+  let σ : Representation E G V := ρ.overEndCenter.restrictScalars E
   have hσ : σ.restrictScalars k = ρ := by ext; simp [σ]
   let : Algebra E L' := ((algebraMap L L').comp (algebraMap E L)).toAlgebra
   have : IsScalarTower E L L' := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
@@ -460,15 +465,15 @@ a direct factor, for instance because `L ⊗[k] E` is a finite product of copies
 is finite and separable over `k`, then `L' ⊗[L] W` is irreducible for the joint eigenspace `W` of `L
 ⊗[k] ρ` at `φ` and every field extension `L'` of `L`. -/
 theorem IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace (hρ : ρ.IsIrreducible)
-    (hα : Function.Surjective α) (φ : E →ₐ[k] L) [φ.IsBaseChangeFactor] (L' : Type*) [Field L']
-    [Algebra L L'] :
+    (hα : Function.Surjective α) (φ : E →ₐ[k] L) [hφ : φ.IsBaseChangeFactor] (L' : Type*)
+    [Field L'] [Algebra L L'] :
     (baseChange L' (ρ.baseChangeJointEigenspace α φ).toRepresentation).IsIrreducible := by
   let : Algebra E L := φ.toRingHom.toAlgebra
   have : IsScalarTower k E L := IsScalarTower.of_algHom φ
-  have hφ : IsScalarTower.toAlgHom k E L = φ := AlgHom.ext fun _ ↦ rfl
-  have : (IsScalarTower.toAlgHom k E L).IsBaseChangeFactor := by rwa [hφ]
+  have hφ' : IsScalarTower.toAlgHom k E L = φ := AlgHom.ext fun _ ↦ rfl
+  have : (IsScalarTower.toAlgHom k E L).IsBaseChangeFactor := by rwa [hφ']
   have h := hρ.isIrreducible_baseChange_baseChangeJointEigenspace_toAlgHom (L := L) hα L'
-  rwa [hφ] at h
+  rwa [hφ'] at h
 
 /-- **The joint eigenspaces are irreducible**, if `ρ` is irreducible, `E` is the field of all its
 endomorphisms, and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct factor, for
@@ -484,7 +489,7 @@ theorem IsIrreducible.isIrreducible_baseChangeJointEigenspace (hρ : ρ.IsIrredu
 all its endomorphisms, and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct
 factor, for instance because `L ⊗[k] E` is a finite product of copies of `L`. -/
 theorem IsIrreducible.nonempty_equiv_baseChangeJointEigenspace_iff (hρ : ρ.IsIrreducible)
-    (hα : Function.Surjective α) {φ ψ : E →ₐ[k] L} [φ.IsBaseChangeFactor] :
+    (hα : Function.Surjective α) {φ ψ : E →ₐ[k] L} [hφ : φ.IsBaseChangeFactor] :
     Nonempty ((ρ.baseChangeJointEigenspace α φ).toRepresentation.Equiv
       (ρ.baseChangeJointEigenspace α ψ).toRepresentation) ↔ φ = ψ := by
   refine ⟨fun ⟨e⟩ ↦ ?_, fun h ↦ h ▸ ⟨.refl _⟩⟩

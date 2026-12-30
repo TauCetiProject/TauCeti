@@ -14,7 +14,7 @@ public import TauCeti.Topology.FiberBundle.MapFiber
 The Hopf projection `mk n` from the unit sphere of `ℂⁿ⁺¹` to `CPⁿ` is a principal
 `Circle`-bundle for the right action `v · u = u • v`. The atlas `hopfAtlas` uses the
 standard affine Hopf charts `hopfTrivialization` (Hatcher, *Algebraic Topology*, §4.2,
-Example 4.45). The construction `MapFiber.Atlas.principalBundle` equips the native fibres
+Example 4.44). The construction `MapFiber.Atlas.principalBundle` equips the native fibres
 of `mk n` with the principal-bundle structure `hopfPrincipalBundle`. Open the scope
 `TauCeti.ComplexProjectiveSpace` to use the bundle and action instances.
 

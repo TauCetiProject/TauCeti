@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.BaseChange
-public import TauCeti.RepresentationTheory.Intertwining
-public import TauCeti.RepresentationTheory.Intertwining.EndModule
 public import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.BaseChange.AsModule
 import TauCeti.RingTheory.SimpleModule.TensorMultiplicity
@@ -15,36 +13,32 @@ import TauCeti.RingTheory.SimpleModule.TensorMultiplicity
 /-!
 # Absolute simplicity of Schurian simple modules under scalar extension
 
-A simple module whose endomorphisms are the scalars of the ground field is *absolutely simple*: it
-stays simple after every extension of the ground field. This file proves that statement for
-representations of a monoid `G` on a vector space of any dimension over any field `k`
-(`Representation.IsIrreducible.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective`),
-and restates it for a simple module over the group algebra `k[G]` whose endomorphism ring has
-dimension one (`Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one`).
+A simple module whose endomorphism ring is reduced to the ground field is *absolutely simple*: it
+stays simple after every scalar extension. This file proves that statement for representations of
+a monoid over a field `k`, in any dimension. If `ρ` is an irreducible representation of a monoid
+`G` over `k` whose equivariant endomorphisms are all scalars, then for every field extension `L`
+of `k` the base change `L ⊗[k] ρ` is irreducible
+(`Representation.IsIrreducible.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective`).
 
-The dimension is arbitrary because the infinite-dimensional case is the one needed for smooth
-representations of `p`-adic groups. There the operators `ρ g` need not span the endomorphisms of
-the space, as they do for a finite-dimensional absolutely irreducible representation, but by the
-Jacobson density theorem they still span a dense subring, and this is enough. An `L[G]`-submodule of
-`L ⊗[k] V` is stable under the action of `k[G]` on `V`, and by
-`TauCeti.eq_bot_or_eq_top_of_forall_baseChange_lsmul_mem` the only such `L`-subspaces are `0` and
-`L ⊗[k] V`. No perfectness hypothesis on `k` is needed.
+The representation space may be infinite-dimensional, as for irreducible smooth representations of
+`p`-adic groups, so `k[G]` need not map onto `End_k(V)`. By the Jacobson density theorem it still
+maps onto a dense subring, and this is enough. An `L[G]`-submodule of `L ⊗[k] V` is stable under the
+action of `k[G]` on `V`, and by `TauCeti.eq_bot_or_eq_top_of_forall_baseChange_lsmul_mem` the only
+such `L`-subspaces are `0` and `L ⊗[k] V`. No perfectness hypothesis is needed: scalar extension is
+never asked to preserve semisimplicity.
 
-In this file *absolutely irreducible* means irreducible after every field extension. This is not
-the predicate `Representation.IsAbsolutelyIrreducible`, which requires the space to be
-finite-dimensional.
+In the language of simple modules: if `ρ.asModule` is a simple `k[G]`-module whose endomorphism
+ring has dimension one over `k`, then `(baseChange L ρ).asModule` is a simple `L[G]`-module
+(`Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one`).
 
 ## Main results
 
 * `Representation.IsIrreducible.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective`:
-  an irreducible representation whose intertwining endomorphisms are scalars stays irreducible under
-  every extension of the base field.
+  an irreducible representation with scalar endomorphisms stays irreducible under every
+  extension of the base field.
 * `Representation.IsIrreducible.isIrreducible_baseChange_of_restrictScalars`:
   a representation over a field `E` that is irreducible over a subfield `k`, and whose endomorphisms
   over `k` are the scalars of `E`, stays irreducible under every extension of `E`.
-* `Representation.IsIrreducible.isIrreducible_baseChange_overEnd`: an irreducible representation
-  whose endomorphism ring is a field stays irreducible under every extension of that field, when
-  regarded as a representation over it.
 * `Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one`:
   a Schurian simple representation over any field stays simple under
   scalar extension to any field extension.
@@ -55,8 +49,7 @@ finite-dimensional.
   University Press (2016), Chapter 9: splitting fields and scalar extension of
   simple modules.
 * P. Colmez, G. Dospinescu and W. Nizioł, *Factorisation de la cohomologie étale p-adique de la
-  tour de Drinfeld*, Forum of Mathematics, Pi 11 (2023), e16, Lemme 1.7, p. 12, for the case of
-  smooth representations over their endomorphism field.
+  tour de Drinfeld*, Forum of Mathematics, Pi 11 (2023), e16, Lemme 1.7 and its proof, p. 12.
 -/
 
 public section
@@ -65,16 +58,17 @@ open scoped MonoidAlgebra TensorProduct
 
 namespace Representation
 
-variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
+variable {k L G V : Type*} [Field k] [Field L] [Algebra k L] [Monoid G]
+  [AddCommGroup V] [Module k V]
 
-/-- **An irreducible representation with scalar endomorphisms is absolutely irreducible.** Let `ρ`
-be an irreducible representation of a monoid over a field `k`, on a space of any dimension, whose
-intertwining endomorphisms are the scalars of `k`. Then `L ⊗[k] ρ` is irreducible for every field
-extension `L` of `k`. -/
+/-- **Absolute irreducibility of an irreducible representation with scalar endomorphisms.** Let
+`ρ` be an irreducible representation of a monoid `G` over a field `k`, of any dimension, whose
+intertwining endomorphisms are all scalars. Then for every field extension `L` of `k`, the
+base-changed representation `L ⊗[k] ρ` is irreducible. -/
 theorem IsIrreducible.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective
     {ρ : Representation k G V} (hρ : ρ.IsIrreducible)
-    (hEnd : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)))
-    (L : Type*) [Field L] [Algebra k L] : (baseChange L ρ).IsIrreducible := by
+    (hEnd : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) :
+    (baseChange L ρ).IsIrreducible := by
   have := hρ.nontrivial
   have : IsSimpleModule k[G] ρ.asModule := (irreducible_iff_isSimpleModule_asModule ρ).1 hρ
   have hEnd' : Function.Surjective (algebraMap k (Module.End k[G] ρ.asModule)) := fun f ↦
@@ -96,7 +90,7 @@ theorem IsIrreducible.isIrreducible_baseChange_of_algebraMap_intertwiningMap_sur
       ((map_eq_top_iff (Submodule.orderIsoMapComap e).symm).1 h).trans
         Subrepresentation.toSubmodule_top.symm
 
-/-- **Absolute irreducibility over the field of endomorphisms.** Let `σ` be a representation over an
+/-- **Absolute irreducibility over a field of endomorphisms.** Let `σ` be a representation over an
 extension `E` of `k` that is irreducible over `k`, and suppose that every endomorphism of `σ` over
 `k` is multiplication by an element of `E`. Then `L ⊗[E] σ` is irreducible for every field
 extension `L` of `E`. -/
@@ -107,7 +101,7 @@ theorem IsIrreducible.isIrreducible_baseChange_of_restrictScalars {E : Type*} [F
       ∃ e : E, ∀ v, f v = e • v)
     (L : Type*) [Field L] [Algebra E L] : (baseChange L σ).IsIrreducible := by
   refine hσ.of_restrictScalars.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective
-    (fun f ↦ ?_) L
+    fun f ↦ ?_
   let f' : IntertwiningMap (σ.restrictScalars k) (σ.restrictScalars k) :=
     ⟨f.toLinearMap.restrictScalars k, fun g ↦ LinearMap.ext fun v ↦ by
       simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, restrictScalars_apply,
@@ -119,35 +113,21 @@ theorem IsIrreducible.isIrreducible_baseChange_of_restrictScalars {E : Type*} [F
     IntertwiningMap.algebraMap_apply, IntertwiningMap.coe_smul, Pi.smul_apply,
     IntertwiningMap.coe_one, id_eq, ← he, hf']
 
-/-- **Absolute irreducibility over the endomorphism field.** Let `ρ` be an irreducible
-representation of a monoid over a field `k`, on a space of any dimension, whose ring of intertwining
-endomorphisms is a field `E`. Regard `ρ` as a representation over `E`. Then `L ⊗[E] ρ` is
-irreducible for every field extension `L` of `E`. -/
-theorem IsIrreducible.isIrreducible_baseChange_overEnd {ρ : Representation k G V}
-    (hρ : ρ.IsIrreducible) (hE : IsField (IntertwiningMap ρ ρ)) :
-    letI : Field (IntertwiningMap ρ ρ) := hE.toField
-    ∀ (L : Type*) [Field L] [Algebra (IntertwiningMap ρ ρ) L],
-      (baseChange L ρ.overEnd).IsIrreducible := by
-  let _ : Field (IntertwiningMap ρ ρ) := hE.toField
-  intro L _ _
-  refine IsIrreducible.isIrreducible_baseChange_of_restrictScalars (k := k) ?_ ?_ L
-  · rwa [restrictScalars_overEnd]
-  · rw [restrictScalars_overEnd]
-    exact fun f ↦ ⟨f, fun v ↦ (IntertwiningMap.smul_def f v).symm⟩
-
-/-- **Absolute simplicity of a Schurian simple representation.** Let `ρ` be a representation of a
-monoid `G` over a field `k`, on a space of any dimension, simple as a module over the monoid algebra
-`k[G]`, and suppose its endomorphism ring over `k[G]` has dimension one over `k`. Then for every
-field extension `L` of `k`, the base-changed representation `L ⊗[k] ρ` is simple as a module over
-`L[G]`. -/
-theorem isSimpleModule_asModule_baseChange_of_finrank_end_eq_one {L : Type*} [Field L]
-    [Algebra k L] (ρ : Representation k G V) [IsSimpleModule k[G] ρ.asModule]
+/-- **Absolute simplicity of a Schurian simple representation.** Let `ρ` be a
+representation of a monoid `G` over a field `k`, of any dimension,
+simple as a module over the monoid algebra `k[G]`, and suppose its
+endomorphism ring over `k[G]` has dimension one over `k`. Then for every field
+extension `L` of `k`, the base-changed representation `L ⊗[k] ρ` is simple as
+a module over `L[G]`. -/
+theorem isSimpleModule_asModule_baseChange_of_finrank_end_eq_one
+    (ρ : Representation k G V) [IsSimpleModule k[G] ρ.asModule]
     (h : Module.finrank k (Module.End k[G] ρ.asModule) = 1) :
     IsSimpleModule L[G] (baseChange L ρ).asModule := by
-  rw [← irreducible_iff_isSimpleModule_asModule]
-  refine ((irreducible_iff_isSimpleModule_asModule ρ).2
-    inferInstance).isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective ?_ L
-  exact (Algebra.finrank_eq_one_iff_bijective_algebraMap.1
-    ((IntertwiningMap.equivAlgEnd (ρ := ρ)).toLinearEquiv.finrank_eq.trans h)).surjective
+  have hρ : ρ.IsIrreducible := (irreducible_iff_isSimpleModule_asModule ρ).mpr inferInstance
+  refine (irreducible_iff_isSimpleModule_asModule _).mp
+    (hρ.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective fun f ↦ ?_)
+  obtain ⟨c, hc⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h).2
+    (IntertwiningMap.equivAlgEnd ρ f)
+  exact ⟨c, (IntertwiningMap.equivAlgEnd ρ).injective (by rw [AlgEquiv.commutes, hc])⟩
 
 end Representation
