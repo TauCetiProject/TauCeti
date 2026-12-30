@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Taylor.Polynomial
 import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.SpecialFunctions.Choose
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Taylor approximation of asymptotically smooth kernels
@@ -100,17 +101,17 @@ theorem add (hκ : IsAsymptoticallySmooth κ X Y C γ ρ s)
     (hκ.norm_iteratedFDeriv_apply_le_of_norm_eq_one x hx y hy hxy t ht p hp)
     (hκ'.norm_iteratedFDeriv_apply_le_of_norm_eq_one x hx y hy hxy t ht p hp)).trans_eq (by ring)
 
-/-- A scalar multiple of an asymptotically smooth kernel is asymptotically smooth. -/
-theorem const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
-    (hκ : IsAsymptoticallySmooth κ X Y C γ ρ s) (c : 𝕜) :
+/-- A bounded scalar action preserves asymptotic smoothness, scaling the constant by `‖c‖`. -/
+theorem const_smul {A : Type*} [SeminormedRing A] [Module A F] [IsBoundedSMul A F]
+    (hκ : IsAsymptoticallySmooth κ X Y C γ ρ s) (c : A) :
     IsAsymptoticallySmooth (c • κ) X Y (‖c‖ * C) γ ρ s := by
-  have : SMulCommClass ℝ 𝕜 F := ⟨fun t a x ↦
-    (map_real_smul (DistribSMul.toAddMonoidHom F a) (continuous_const_smul a) t x).symm⟩
+  have : SMulCommClass ℝ A F := (ContinuousConstSMul.smulCommClass_real A F).symm
   refine ⟨hκ.contDiffOn.const_smul c, fun x hx y hy hxy t ht p hp ↦ ?_⟩
   have h := iteratedFDeriv_const_smul_apply (i := p) (a := c)
     ((hκ.contDiffAt hxy).of_le (mod_cast le_top))
   simp only [Pi.smul_apply]
-  rw [← Pi.smul_def, h, smul_apply, norm_smul]
+  rw [← Pi.smul_def, h, smul_apply]
+  apply (norm_smul_le _ _).trans
   exact (mul_le_mul_of_nonneg_left
     (hκ.norm_iteratedFDeriv_apply_le_of_norm_eq_one x hx y hy hxy t ht p hp)
     (norm_nonneg c)).trans_eq (by ring)

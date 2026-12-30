@@ -424,7 +424,7 @@ theorem exists_taylorPolynomial_kernel_eq_sum_smul [FiniteDimensional ℝ E] {G 
 
 /-- For a kernel jointly `C^n` on an open set containing `{x₀} × Y`, the separated Taylor
 expansion has continuous first factors and coefficients continuous on `Y`. -/
-theorem exists_taylorPolynomial_kernel_eq_sum_smul_of_contDiffOn [FiniteDimensional ℝ E]
+theorem _root_.ContDiffOn.exists_taylorPolynomial_kernel_eq_sum_smul [FiniteDimensional ℝ E]
     {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {κ : E → G → F}
     {x₀ : E} {n : ℕ} {W : Set (E × G)} {Y : Set G}
     (hκ : ContDiffOn ℝ n (Function.uncurry κ) W) (hW : IsOpen W)
