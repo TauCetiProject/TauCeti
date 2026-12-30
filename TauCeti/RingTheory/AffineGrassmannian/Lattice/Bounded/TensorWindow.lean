@@ -174,6 +174,22 @@ theorem piLatticeQuotientTensorEquiv_projection_symm_mk {b' : ℤ} (h : b ≤ b'
   rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_projection, LinearEquiv.apply_symm_apply,
     piLatticeQuotientEquiv_mk, piLatticeQuotientEquiv_mk]
 
+/-- The scalar extension of the map from the window to `R^ι` that reads the lowest coefficient
+(`TauCeti.HahnModule.latticeQuotientInclusionCokerSingleEquiv`) reads the lowest coefficient of the
+corresponding Laurent jet. -/
+theorem piScalarRight_baseChange_latticeQuotientInclusionCokerSingleEquiv {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {c : ℤ} (hab : a + 1 = b) (hbc : b ≤ c)
+    (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) a c) (i : ι) :
+    TensorProduct.piScalarRight R A A ι
+        (((HahnModule.latticeQuotientInclusionCokerSingleEquiv R (ι → R) hab hbc).toLinearMap ∘ₗ
+          (LinearMap.range (HahnModule.latticeQuotientInclusion R (ι → R)
+            (by omega : a ≤ b) c)).mkQ).baseChange A y) i =
+      piLatticeQuotientEquiv A ι a c (piLatticeQuotientTensorEquiv R A ι a c y) i
+        ⟨a, Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩⟩ := by
+  induction y using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, Pi.add_apply, hy, hz]
+  | tmul x w => simp
+
 variable {B : Type*} [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
 
 /-- Scalar extension along `A → B` corresponds to the coefficientwise map of Laurent windows. -/

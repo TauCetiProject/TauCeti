@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.ChartDiagram
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Quotient
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule.ShortExact
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Biproduct
 
 /-!
@@ -24,8 +23,10 @@ determinant of the quotient of the standard lattice by `Λ`, not its dual.
 The determinant line is ample
 (`TauCeti.AffineGrassmannian.isAmple_latticeChartDeterminant`), by the ampleness of the Plücker line
 bundles of the Grassmannians of the coefficient window. Raising the pole order from `N` to `N + 1`
-enlarges the quotient by the free module `X ^ (-N - 1) A⟦X⟧ⁿ / X ^ (-N) A⟦X⟧ⁿ`, which gives a short
-exact sequence `0 ⟶ Q_N ⟶ T^* Q_{N+1} ⟶ 𝒪^n ⟶ 0` for the closed transition `T` of the charts
+enlarges the quotient by the free module `X ^ (-N - 1) A⟦X⟧ⁿ / X ^ (-N) A⟦X⟧ⁿ`. For the closed
+transition `T` of the charts and a morphism `f` over `Spec R` from `Y` to the chart of pole order
+`N`, this gives a short exact sequence `0 ⟶ f^* Q_N ⟶ (f ≫ T)^* Q_{N+1} ⟶ 𝒪_Y^n ⟶ 0`, whose maps
+are the inclusion and the lowest coefficient on sections over affine opens
 (`TauCeti.AffineGrassmannian.exists_shortExact_latticeChartQuotient`). As the determinant of a free
 sheaf is trivial, the determinant lines are compatible with the transitions, so that their classes
 form a compatible system of ample classes on the diagram of charts
@@ -47,6 +48,10 @@ universe u
 
 open CategoryTheory Limits AlgebraicGeometry TensorProduct Module.Grassmannian
 open TauCeti.AlgebraicGeometry TauCeti.HahnModule
+open TauCeti.LaurentSeries (piLattice piLattice_antitone piLatticeQuotientEquiv
+  piLatticeQuotientEquiv_mk piLatticeQuotientTensorEquiv
+  piLatticeQuotientTensorEquiv_inclusion_symm_mk piLatticeQuotientTensorEquiv_projection_symm_mk
+  piScalarRight_baseChange_latticeQuotientInclusionCokerSingleEquiv)
 open scoped LaurentSeries PowerSeries
 
 namespace TauCeti.AffineGrassmannian
@@ -62,13 +67,19 @@ variable {R W W₁ W' C : Type*} [CommRing R] [AddCommGroup W] [Module R W] [Add
 `i (p⁻¹ K)` as its inverse image along `i ∘ s`. -/
 private theorem comap_map_comap_baseChange (hp : p ∘ₗ s = .id) (hi : j ∘ₗ i = .id) :
     ((K.comap (p.baseChange A)).map (i.baseChange A)).comap ((i ∘ₗ s).baseChange A) = K := by
-  have hi' : Function.Injective (i.baseChange A) :=
-    Function.LeftInverse.injective (g := j.baseChange A) fun x ↦ by
-      rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hi, LinearMap.baseChange_id,
-        LinearMap.id_apply]
-  rw [LinearMap.baseChange_comp, Submodule.comap_comp, Submodule.comap_map_eq_of_injective hi',
+  rw [LinearMap.baseChange_comp, Submodule.comap_comp,
+    Submodule.comap_map_eq_of_injective (LinearMap.baseChange_leftInverse hi).injective,
     ← Submodule.comap_comp, ← LinearMap.baseChange_comp, hp, LinearMap.baseChange_id,
     Submodule.comap_id]
+
+/-- If `s` is a section of `p`, then `i ∘ s ∘ p` and `i` agree modulo `i (p⁻¹ K)`. -/
+private theorem baseChange_sub_mem_map_comap (hp : p ∘ₗ s = .id) (x : A ⊗[R] W₁) :
+    i.baseChange A x - (i ∘ₗ s).baseChange A (p.baseChange A x) ∈
+      (K.comap (p.baseChange A)).map (i.baseChange A) := by
+  rw [LinearMap.baseChange_comp, LinearMap.comp_apply, ← map_sub]
+  refine Submodule.mem_map_of_mem ?_
+  rw [Submodule.mem_comap, map_sub, LinearMap.baseChange_leftInverse hp, sub_self]
+  exact zero_mem K
 
 /-- If `s` is a section of `p` and `W₁ → W' → C → 0` is exact, then the kernel of `W' → C` is
 `i (p⁻¹ K)` plus the image of `i ∘ s`. -/
@@ -80,27 +91,12 @@ private theorem ker_baseChange_eq_map_comap_sup_range (hp : p ∘ₗ s = .id)
     SetLike.ext (lTensor_exact A (LinearMap.exact_iff.mpr hiq) hq)
   refine hker.trans (le_antisymm ?_ (sup_le LinearMap.map_le_range ?_))
   · rintro _ ⟨x, rfl⟩
-    set y := s.baseChange A (p.baseChange A x)
-    have hy : p.baseChange A y = p.baseChange A x := by
-      rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hp, LinearMap.baseChange_id,
-        LinearMap.id_apply]
-    rw [← sub_add_cancel x y, map_add]
-    refine Submodule.add_mem_sup (Submodule.mem_map_of_mem ?_)
-      ⟨p.baseChange A x, by rw [LinearMap.baseChange_comp, LinearMap.comp_apply]⟩
-    rw [Submodule.mem_comap, map_sub, hy, sub_self]
-    exact zero_mem K
+    rw [← sub_add_cancel (i.baseChange A x) ((i ∘ₗ s).baseChange A (p.baseChange A x))]
+    exact Submodule.add_mem_sup (baseChange_sub_mem_map_comap A K hp x) ⟨_, rfl⟩
   · rw [LinearMap.baseChange_comp]
     exact LinearMap.range_comp_le_range _ _
 
 end LinearAlgebra
-
-/-- A short exact sequence transported to objects isomorphic to its terms. -/
-private theorem exists_shortExact_of_iso {C : Type*} [Category C] [Preadditive C]
-    {S : ShortComplex C} (hS : S.ShortExact) {X₁ X₂ X₃ : C} (e₁ : X₁ ≅ S.X₁) (e₂ : X₂ ≅ S.X₂)
-    (e₃ : X₃ ≅ S.X₃) :
-    ∃ (a : X₁ ⟶ X₂) (b : X₂ ⟶ X₃) (h : a ≫ b = 0), (ShortComplex.mk a b h).ShortExact :=
-  ⟨e₁.hom ≫ S.f ≫ e₂.inv, e₂.hom ≫ S.g ≫ e₃.inv, by simp,
-    ShortComplex.shortExact_of_iso (ShortComplex.isoMk e₁.symm e₂.symm e₃.symm) hS⟩
 
 variable (R : Type u) [CommRing R] (n N : ℕ)
 
@@ -108,20 +104,32 @@ variable (R : Type u) [CommRing R] (n N : ℕ)
 linear maps `φ` between the windows, namely the coefficientwise lift, and `q` from the larger window
 to `R^n`, namely the coefficient of `X ^ (-N - 1)`, such that for every submodule `K` of the scalar
 extension of the smaller window, with `K'` the inverse image of `K` under the upper projection
-followed by the image under the lower inclusion, `K` is the inverse image of `K'` along `φ` and the
-kernel of `q` is `K' + im φ`. -/
+followed by the image under the lower inclusion, `K` is the inverse image of `K'` along `φ`, the
+kernel of `q` is `K' + im φ`, and `φ` sends the class of `v ∈ X ^ (-N) A⟦X⟧ⁿ` to the class of `v`
+modulo `K'`. -/
 private theorem exists_windowMaps :
     ∃ (φ : latticeQuotient R (Fin n → R) (-(N : ℤ)) N →ₗ[R]
         latticeQuotient R (Fin n → R) (-((N + 1 : ℕ) : ℤ)) ((N + 1 : ℕ) : ℤ))
       (q : latticeQuotient R (Fin n → R) (-((N + 1 : ℕ) : ℤ)) ((N + 1 : ℕ) : ℤ) →ₗ[R] (Fin n → R)),
-      Function.Surjective q ∧ ∀ (A : Type u) [CommRing A] [Algebra R A]
-        (K : Submodule A (A ⊗[R] latticeQuotient R (Fin n → R) (-(N : ℤ)) N)),
+      Function.Surjective q ∧ ∀ (A : Type u) [CommRing A] [Algebra R A],
+        (∀ v : piLattice A (Fin n) (-((N + 1 : ℕ) : ℤ)),
+          q.baseChange A ((piLatticeQuotientTensorEquiv R A (Fin n) (-((N + 1 : ℕ) : ℤ))
+              ((N + 1 : ℕ) : ℤ)).symm (Submodule.Quotient.mk v)) =
+            (TensorProduct.piScalarRight R A A (Fin n)).symm
+              fun i ↦ (v.val i).coeff (-((N + 1 : ℕ) : ℤ))) ∧
+        ∀ K : Submodule A (A ⊗[R] latticeQuotient R (Fin n → R) (-(N : ℤ)) N),
         letI K' := (K.comap ((latticeQuotientProjection R (Fin n → R) (-(N : ℤ))
             (by omega : (N : ℤ) ≤ ((N + 1 : ℕ) : ℤ))).baseChange A)).map
           ((latticeQuotientInclusion R (Fin n → R)
             (by omega : -((N + 1 : ℕ) : ℤ) ≤ -N) ((N + 1 : ℕ) : ℤ)).baseChange A)
         K = K'.comap (φ.baseChange A) ∧
-          LinearMap.ker (q.baseChange A) = K' ⊔ LinearMap.range (φ.baseChange A) := by
+          LinearMap.ker (q.baseChange A) = K' ⊔ LinearMap.range (φ.baseChange A) ∧
+          ∀ v : piLattice A (Fin n) (-(N : ℤ)),
+            (piLatticeQuotientTensorEquiv R A (Fin n) (-((N + 1 : ℕ) : ℤ))
+                ((N + 1 : ℕ) : ℤ)).symm (Submodule.Quotient.mk
+                  ⟨v, piLattice_antitone (by omega) v.property⟩) -
+              φ.baseChange A ((piLatticeQuotientTensorEquiv R A (Fin n) (-(N : ℤ)) N).symm
+                (Submodule.Quotient.mk v)) ∈ K' := by
   have hab : -((N + 1 : ℕ) : ℤ) ≤ -(N : ℤ) := by omega
   have hbc : (N : ℤ) ≤ ((N + 1 : ℕ) : ℤ) := by omega
   let V := Fin n → R
@@ -139,10 +147,20 @@ private theorem exists_windowMaps :
   have hi : j ∘ₗ i = .id := LinearMap.ext fun x ↦ by simp [i, j]
   have hq : Function.Surjective (e.toLinearMap ∘ₗ (LinearMap.range i).mkQ) :=
     e.surjective.comp (Submodule.mkQ_surjective _)
-  exact ⟨i ∘ₗ s, e.toLinearMap ∘ₗ (LinearMap.range i).mkQ, hq, fun A _ _ K ↦
+  refine ⟨i ∘ₗ s, e.toLinearMap ∘ₗ (LinearMap.range i).mkQ, hq, fun A _ _ ↦ ⟨fun v ↦ ?_, fun K ↦
     ⟨(comap_map_comap_baseChange A K hp hi).symm,
       ker_baseChange_eq_map_comap_sup_range A K hp hq
-        (by rw [LinearEquiv.ker_comp, Submodule.ker_mkQ])⟩⟩
+        (by rw [LinearEquiv.ker_comp, Submodule.ker_mkQ]), fun v ↦ ?_⟩⟩⟩
+  · rw [LinearEquiv.eq_symm_apply]
+    funext k
+    rw [piScalarRight_baseChange_latticeQuotientInclusionCokerSingleEquiv,
+      LinearEquiv.apply_symm_apply, piLatticeQuotientEquiv_mk]
+  · -- compare both sides with the class of `v` in the window `[-N,N+1)`
+    have h := baseChange_sub_mem_map_comap (i := i) A K hp
+      ((piLatticeQuotientTensorEquiv R A (Fin n) (-(N : ℤ)) ((N + 1 : ℕ) : ℤ)).symm
+        (Submodule.Quotient.mk v))
+    rwa [(LinearEquiv.eq_symm_apply _).2 (piLatticeQuotientTensorEquiv_inclusion_symm_mk hab v),
+      (LinearEquiv.eq_symm_apply _).2 (piLatticeQuotientTensorEquiv_projection_symm_mk hbc v)] at h
 
 /-- The **universal quotient on the chart of pole order `N`**: the finite locally free sheaf whose
 restriction to the point of a lattice `Λ` is `X ^ (-N) A⟦X⟧ⁿ / Λ`. -/
@@ -170,17 +188,44 @@ def sectionsPullbackLatticeChartQuotientEquiv {U : Y.Opens} (hU : IsAffineOpen U
     let Λ := (latticeChartEquiv R n N Γ(Y, U)).symm ⟨hU.fromSpec ≫ f,
       by rw [Category.assoc, hf, π.fromSpec_toSpec hU]⟩
     Γ(((FiniteLocallyFreeSheaf.pullback f).obj (latticeChartQuotient R n N)).obj, U) ≃ₗ[Γ(Y, U)]
-      LaurentSeries.piLattice Γ(Y, U) (Fin n) (-(N : ℤ)) ⧸
-        Λ.val.toSubmodule.comap (LaurentSeries.piLattice Γ(Y, U) (Fin n) (-(N : ℤ))).subtype :=
+      piLattice Γ(Y, U) (Fin n) (-(N : ℤ)) ⧸
+        Λ.val.toSubmodule.comap (piLattice Γ(Y, U) (Fin n) (-(N : ℤ))).subtype :=
   letI := π.sectionsAlgebra U
   let Λ := (latticeChartEquiv R n N Γ(Y, U)).symm ⟨hU.fromSpec ≫ f,
     by rw [Category.assoc, hf, π.fromSpec_toSpec hU]⟩
   Scheme.Modules.sectionsLinearEquiv
       ((Scheme.Modules.isFiniteLocallyFree Y).ι.mapIso (pullbackLatticeChartQuotientIso f hf)) U ≪≫ₗ
     sectionsStableClassifiedQuotientEquiv _ _ f hf hU ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ (by
-      simp only [Λ, ← stableCoproductKernel_latticeChartEquiv, Equiv.apply_symm_apply]) ≪≫ₗ
+    Submodule.quotEquivOfEq _ _ (stableCoproductKernel_eq_latticeChartEquiv_symm _ _ _) ≪≫ₗ
     ProjectiveLattice.quotientBoundedTensorEquiv R Γ(Y, U) Λ
+
+/-- The section of the pullback of the universal quotient corresponding to the class of
+`v ∈ X ^ (-N) A⟦X⟧ⁿ` is the image of the class of `v` in the scalar-extended coefficient window. -/
+theorem sectionsPullbackLatticeChartQuotientEquiv_symm_mk {U : Y.Opens} (hU : IsAffineOpen U)
+    (v : piLattice Γ(Y, U) (Fin n) (-(N : ℤ))) :
+    letI := π.sectionsAlgebra U
+    (sectionsPullbackLatticeChartQuotientEquiv f hf hU).symm (Submodule.Quotient.mk v) =
+      (pullbackLatticeChartQuotientIso f hf).inv.hom.app U
+        ((stableClassifiedQuotientπ _ _ f hf).app U (π.pullbackTildeSectionsEquiv (.of R _) hU
+          ((piLatticeQuotientTensorEquiv R Γ(Y, U) (Fin n) (-(N : ℤ)) N).symm
+            (Submodule.Quotient.mk v)))) := by
+  let := π.sectionsAlgebra U
+  let e := (Scheme.Modules.isFiniteLocallyFree Y).ι.mapIso (pullbackLatticeChartQuotientIso f hf)
+  let s := (stableClassifiedQuotientπ _ _ f hf).app U (π.pullbackTildeSectionsEquiv (.of R _) hU
+    ((piLatticeQuotientTensorEquiv R Γ(Y, U) (Fin n) (-(N : ℤ)) N).symm (Submodule.Quotient.mk v)))
+  have he : Scheme.Modules.sectionsLinearEquiv e U (e.inv.app U s) = s := by
+    rw [← Scheme.Modules.sectionsLinearEquiv_symm_apply, LinearEquiv.apply_symm_apply]
+  have hs := sectionsStableClassifiedQuotientEquiv_π_app _ _ f hf hU
+    ((piLatticeQuotientTensorEquiv R Γ(Y, U) (Fin n) (-(N : ℤ)) N).symm (Submodule.Quotient.mk v))
+  have h₃ := Submodule.quotEquivOfEq_mk _ _
+    (stableCoproductKernel_eq_latticeChartEquiv_symm _ (hU.fromSpec ≫ f)
+      (by rw [Category.assoc, hf, π.fromSpec_toSpec hU]))
+    ((piLatticeQuotientTensorEquiv R Γ(Y, U) (Fin n) (-(N : ℤ)) N).symm (Submodule.Quotient.mk v))
+  have h₄ := ProjectiveLattice.quotientBoundedTensorEquiv_mk_symm_mk (R := R) Γ(Y, U)
+    ((latticeChartEquiv R n N Γ(Y, U)).symm ⟨hU.fromSpec ≫ f,
+      by rw [Category.assoc, hf, π.fromSpec_toSpec hU]⟩) v
+  refine (LinearEquiv.symm_apply_eq _).2 (Eq.symm ?_)
+  exact (congrArg _ ((congrArg _ ((congrArg _ he).trans hs)).trans h₃)).trans h₄
 
 end Pullback
 
@@ -196,49 +241,107 @@ theorem isAmple_latticeChartDeterminant :
   isAmple_det_stableClassifiedQuotient _ _ _ _
 
 /-- **The universal quotients of consecutive charts.** Let `T` be the transition from the chart of
-pole order `N` to the chart of pole order `N + 1`. The universal quotients `Q` of the two charts fit
-in a short exact sequence `0 ⟶ Q_N ⟶ T^* Q_{N+1} ⟶ 𝒪^n ⟶ 0`. This is the version in families of the
-sequence `0 ⟶ X ^ (-N) A⟦X⟧ⁿ / Λ ⟶ X ^ (-N - 1) A⟦X⟧ⁿ / Λ ⟶ X ^ (-N - 1) A⟦X⟧ⁿ / X ^ (-N) A⟦X⟧ⁿ ⟶ 0`
-for a lattice `Λ` of pole order at most `N`. -/
-theorem exists_shortExact_latticeChartQuotient :
-    ∃ (a : (latticeChartQuotient R n N).obj ⟶
-        ((FiniteLocallyFreeSheaf.pullback (latticeChartTransition R n N)).obj
+pole order `N` to the chart of pole order `N + 1`, and let `f` be a morphism over `Spec R` from
+`π : Y ⟶ Spec R` to the chart of pole order `N`. The pullbacks of the universal quotients of the two
+charts fit in a short exact sequence `0 ⟶ f^* Q_N ⟶ (f ≫ T)^* Q_{N+1} ⟶ π^* (R^n)~ ⟶ 0`, and
+`π^* (R^n)~` is free of rank `n`. Over an affine open with coordinate ring `A` and lattice `Λ` it is
+the sequence
+`0 ⟶ X ^ (-N) A⟦X⟧ⁿ / Λ ⟶ X ^ (-N - 1) A⟦X⟧ⁿ / Λ ⟶ X ^ (-N - 1) A⟦X⟧ⁿ / X ^ (-N) A⟦X⟧ⁿ ⟶ 0`:
+the first map is induced by the inclusion, and the second one takes the coefficient of
+`X ^ (-N - 1)`. -/
+theorem exists_shortExact_latticeChartQuotient {R : Type u} [CommRing R] {n N : ℕ} {Y : Scheme.{u}}
+    {π : Y ⟶ Spec (.of R)} (f : Y ⟶ latticeChart R n N) (hf : f ≫ latticeChartToSpec R n N = π) :
+    have hf' : (f ≫ latticeChartTransition R n N) ≫ latticeChartToSpec R n (N + 1) = π := by
+      rw [Category.assoc, latticeChartTransition_toSpec, hf]
+    ∃ (a : ((FiniteLocallyFreeSheaf.pullback f).obj (latticeChartQuotient R n N)).obj ⟶
+        ((FiniteLocallyFreeSheaf.pullback (f ≫ latticeChartTransition R n N)).obj
           (latticeChartQuotient R n (N + 1))).obj)
-      (b : ((FiniteLocallyFreeSheaf.pullback (latticeChartTransition R n N)).obj
+      (b : ((FiniteLocallyFreeSheaf.pullback (f ≫ latticeChartTransition R n N)).obj
           (latticeChartQuotient R n (N + 1))).obj ⟶
-        (FiniteLocallyFreeSheaf.free (latticeChart R n N) (ULift.{u} (Fin n))).obj)
-      (h : a ≫ b = 0), (ShortComplex.mk a b h).ShortExact := by
-  let π := latticeChartToSpec R n N
+        (Scheme.Modules.pullback π).obj (tilde (ModuleCat.of R (Fin n → R))))
+      (h : a ≫ b = 0), (ShortComplex.mk a b h).ShortExact ∧
+        ∀ (U : Y.Opens) (hU : IsAffineOpen U),
+          letI := π.sectionsAlgebra U
+          (∀ v : piLattice Γ(Y, U) (Fin n) (-(N : ℤ)),
+            a.app U ((sectionsPullbackLatticeChartQuotientEquiv f hf hU).symm
+                (Submodule.Quotient.mk v)) =
+              (sectionsPullbackLatticeChartQuotientEquiv _ hf' hU).symm
+                (Submodule.Quotient.mk ⟨v, piLattice_antitone (by omega) v.property⟩)) ∧
+          ∀ v : piLattice Γ(Y, U) (Fin n) (-((N + 1 : ℕ) : ℤ)),
+            b.app U ((sectionsPullbackLatticeChartQuotientEquiv _ hf' hU).symm
+                (Submodule.Quotient.mk v)) =
+              π.pullbackTildeSectionsEquiv (.of R (Fin n → R)) hU
+                ((TensorProduct.piScalarRight R Γ(Y, U) Γ(Y, U) (Fin n)).symm
+                  fun i ↦ (v.val i).coeff (-((N + 1 : ℕ) : ℤ))) := by
+  intro hf'
   obtain ⟨φ, q, hq, h⟩ := exists_windowMaps R n N
-  have hK (U : (latticeChart R n N).Opens) (hU : IsAffineOpen U) :=
+  have hK (U : Y.Opens) (hU : IsAffineOpen U) :=
     letI := π.sectionsAlgebra U
-    stableCoproductKernel_comp_latticeChartTransition (hU.fromSpec ≫ 𝟙 _)
-      (by rw [Category.assoc, Category.id_comp, π.fromSpec_toSpec hU])
-  simp only [Category.assoc, Category.id_comp] at hK
-  obtain ⟨_, _, _, hex⟩ := exists_shortExact_stableClassifiedQuotient _ _ _ _ (𝟙 _)
-    (Category.id_comp π) (latticeChartTransition R n N) latticeChartTransition_toSpec φ q hq
-    (fun U hU ↦ letI := π.sectionsAlgebra U; (h _ _).1.trans (by rw [hK U hU]))
-    (fun U hU ↦ letI := π.sectionsAlgebra U; (h _ _).2.trans (by rw [hK U hU]))
-  let e₂ := (Scheme.Modules.isFiniteLocallyFree _).ι.mapIso
-    (pullbackLatticeChartQuotientIso (latticeChartTransition R n N) latticeChartTransition_toSpec)
-  let e₃ : (Scheme.Modules.pullback π).obj (tilde (ModuleCat.of R (Fin n → R))) ≅
-      (FiniteLocallyFreeSheaf.free (latticeChart R n N) (ULift.{u} (Fin n))).obj :=
-    (Scheme.Modules.pullback π).mapIso (FiniteLocallyFreeSheaf.tildePiIsoFree (.of R) n) ≪≫
-      eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj _ _).symm ≪≫
-      (Scheme.Modules.isFiniteLocallyFree _).ι.mapIso
-        (FiniteLocallyFreeSheaf.pullbackFreeIso π (ULift.{u} (Fin n)))
-  exact exists_shortExact_of_iso hex (Iso.refl _) e₂ e₃.symm
+    stableCoproductKernel_comp_latticeChartTransition (hU.fromSpec ≫ f)
+      (by rw [Category.assoc, hf, π.fromSpec_toSpec hU])
+  simp only [Category.assoc] at hK
+  obtain ⟨a, b, hz, hex, ha, hb⟩ := exists_shortExact_stableClassifiedQuotient _ _ _ _ f hf
+    (f ≫ latticeChartTransition R n N) hf' φ q hq
+    (fun U hU ↦ letI := π.sectionsAlgebra U; ((h _).2 _).1.trans (by rw [hK U hU]))
+    (fun U hU ↦ letI := π.sectionsAlgebra U; ((h _).2 _).2.1.trans (by rw [hK U hU]))
+  let e₁ := (Scheme.Modules.isFiniteLocallyFree Y).ι.mapIso (pullbackLatticeChartQuotientIso f hf)
+  let e₂ := (Scheme.Modules.isFiniteLocallyFree Y).ι.mapIso
+    (pullbackLatticeChartQuotientIso (f ≫ latticeChartTransition R n N) hf')
+  have hz' : (e₁.hom ≫ a ≫ e₂.inv) ≫ e₂.hom ≫ b = 0 := by
+    rw [Category.assoc, Category.assoc, e₂.inv_hom_id_assoc, hz, comp_zero]
+  refine ⟨e₁.hom ≫ a ≫ e₂.inv, e₂.hom ≫ b, hz',
+    ShortComplex.shortExact_of_iso (ShortComplex.isoMk (S₁ := .mk a b hz)
+      (S₂ := .mk (e₁.hom ≫ a ≫ e₂.inv) (e₂.hom ≫ b) hz') e₁.symm e₂.symm (Iso.refl _)
+      (e₁.inv_hom_id_assoc _) ((e₂.inv_hom_id_assoc _).trans (Category.comp_id _).symm)) hex,
+    fun U hU ↦ ⟨fun v ↦ ?_, fun v ↦ ?_⟩⟩
+  · let := π.sectionsAlgebra U
+    have he (s) : e₁.hom.app U (e₁.inv.app U s) = s := e₁.modules_inv_hom_id_app_apply U s
+    have ha' (s) := congrArg (fun ρ ↦ Scheme.Modules.Hom.app ρ U s) ha
+    simp only [Scheme.Modules.Hom.comp_app_apply] at ha'
+    rw [sectionsPullbackLatticeChartQuotientEquiv_symm_mk,
+      sectionsPullbackLatticeChartQuotientEquiv_symm_mk, Scheme.Modules.Hom.comp_app_apply,
+      Scheme.Modules.Hom.comp_app_apply]
+    refine congrArg (e₂.inv.app U) (((congrArg (a.app U) (he _)).trans (ha' _)).trans ?_)
+    rw [π.pullbackTildeSectionsEquiv_naturality]
+    refine (sectionsStableClassifiedQuotientEquiv _ _ _ hf' hU).injective ?_
+    rw [sectionsStableClassifiedQuotientEquiv_π_app, sectionsStableClassifiedQuotientEquiv_π_app,
+      eq_comm, Submodule.Quotient.eq, hK U hU]
+    exact ((h _).2 _).2.2 v
+  · let := π.sectionsAlgebra U
+    have he (s) : e₂.hom.app U (e₂.inv.app U s) = s := e₂.modules_inv_hom_id_app_apply U s
+    have hb' (s) := congrArg (fun ρ ↦ Scheme.Modules.Hom.app ρ U s) hb
+    simp only [Scheme.Modules.Hom.comp_app_apply] at hb'
+    rw [sectionsPullbackLatticeChartQuotientEquiv_symm_mk, Scheme.Modules.Hom.comp_app_apply]
+    refine ((congrArg (b.app U) (he _)).trans (hb' _)).trans ?_
+    rw [π.pullbackTildeSectionsEquiv_naturality]
+    exact congrArg _ ((h _).1 v)
 
 /-- **The determinant line is compatible with raising the pole order.** The determinant line on the
 chart of pole order `N + 1` restricts to the determinant line on the chart of pole order `N`. -/
 theorem pullback_latticeChartTransition_mk_latticeChartDeterminant :
     LineBundleClass.pullback (latticeChartTransition R n N)
         (.mk (latticeChartDeterminant R n (N + 1))) = .mk (latticeChartDeterminant R n N) := by
-  obtain ⟨a, b, h, hex⟩ := exists_shortExact_latticeChartQuotient R n N
-  have key := LineBundleClass.mk_det_of_shortExact hex
-  rw [LineBundleClass.mk_det_free, mul_one] at key
-  rw [LineBundleClass.pullback_mk, ← key, LineBundleClass.mk_eq_mk_iff]
-  exact ⟨(SheafOfModules.isInvertible _).ι.mapIso (FiniteLocallyFreeSheaf.pullbackDetIso _ _)⟩
+  let π := latticeChartToSpec R n N
+  obtain ⟨a, b, h, hex, -⟩ := exists_shortExact_latticeChartQuotient (𝟙 _) (Category.id_comp π)
+  -- the third term is the free sheaf of rank `n`, whose determinant is trivial
+  let e : (Scheme.Modules.pullback π).obj (tilde (ModuleCat.of R (Fin n → R))) ≅
+      (FiniteLocallyFreeSheaf.free (latticeChart R n N) (ULift.{u} (Fin n))).obj :=
+    (Scheme.Modules.pullback π).mapIso (FiniteLocallyFreeSheaf.tildePiIsoFree (.of R) n) ≪≫
+      eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj _ _).symm ≪≫
+      (Scheme.Modules.isFiniteLocallyFree _).ι.mapIso
+        (FiniteLocallyFreeSheaf.pullbackFreeIso π (ULift.{u} (Fin n)))
+  have hdet {Y Z : Scheme.{u}} (g : Y ⟶ Z) (E : FiniteLocallyFreeSheaf Z) :
+      LineBundleClass.mk ((FiniteLocallyFreeSheaf.pullback g).obj E).det =
+        LineBundleClass.pullback g (.mk E.det) := by
+    rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+    exact ⟨(SheafOfModules.isInvertible _).ι.mapIso
+      (FiniteLocallyFreeSheaf.pullbackDetIso _ _).symm⟩
+  have hz : a ≫ b ≫ e.hom = 0 := by rw [reassoc_of% h, zero_comp]
+  have key := LineBundleClass.mk_det_of_shortExact (f := a) (g := b ≫ e.hom) (hz := hz) <|
+    ShortComplex.shortExact_of_iso (ShortComplex.isoMk (S₁ := .mk a b h)
+      (S₂ := .mk a (b ≫ e.hom) hz) (Iso.refl _) (Iso.refl _) e) hex
+  rwa [LineBundleClass.mk_det_free, mul_one, hdet, hdet, Category.id_comp,
+    LineBundleClass.pullback_id] at key
 
 /-- **The determinant lines on the diagram of charts.** For `N ≤ M`, the determinant line on the
 chart of pole order `M` restricts to the determinant line on the chart of pole order `N`. -/

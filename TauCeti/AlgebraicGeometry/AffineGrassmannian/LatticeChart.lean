@@ -118,6 +118,15 @@ theorem stableCoproductKernel_latticeChartEquiv
     (hM := fun p ↦ (rankAtStalk_latticeChartWindow R n N p).le)]
   exact congrArg Subtype.val ((stableQuotientEquiv A _ _ _).symm_apply_apply _)
 
+/-- The stable kernel classified by a point of the chart is the kernel of the lattice of this point
+in the scalar-extended window. -/
+theorem stableCoproductKernel_eq_latticeChartEquiv_symm (f : Spec (.of A) ⟶ latticeChart R n N)
+    (hf : f ≫ latticeChartToSpec R n N = Spec.map (CommRingCat.ofHom (algebraMap R A))) :
+    stableCoproductKernel _ _ f hf =
+      (ProjectiveLattice.boundedTensorEquiv R A (Fin n) N
+        ((latticeChartEquiv R n N A).symm ⟨f, hf⟩)).val := by
+  simp only [← stableCoproductKernel_latticeChartEquiv, Equiv.apply_symm_apply]
+
 /-- The lattice of a point of the chart consists of the vectors of `X ^ (-N) A⟦X⟧ⁿ` whose class
 corresponds to a tensor in the stable kernel classified by the point. -/
 theorem mem_latticeChartEquiv_symm_apply_iff

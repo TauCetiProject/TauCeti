@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Ample line bundles on finite coproducts
@@ -41,28 +42,10 @@ namespace TauCeti.AlgebraicGeometry
 global function which is `1` on this summand and `0` on the others. -/
 theorem exists_basicOpen_eq_opensRange_sigmaι {ι : Type v} [Small.{u} ι] (X : ι → Scheme.{u})
     (i : ι) :
-    ∃ g : Γ(∐ X, ⊤), (∐ X).basicOpen g = (Sigma.ι X i).opensRange := by
-  classical
-  let U (j : ι) : (∐ X).Opens := (Sigma.ι X j).opensRange
-  have hdisj {j k : ι} (hjk : j ≠ k) : U j ⊓ U k = ⊥ :=
-    (disjoint_opensRange_sigmaι X j k hjk).eq_bot
-  -- Glue the functions `1` on the summand `i` and `0` on the others, which are pairwise disjoint.
-  obtain ⟨g, hg, -⟩ := (∐ X).sheaf.existsUnique_gluing' U ⊤ (fun j ↦ homOfLE le_top)
-    (sigmaOpenCover X).iSup_opensRange.ge (fun j ↦ if j = i then 1 else 0) fun j k ↦ by
-      by_cases hjk : j = k
-      · subst hjk; rfl
-      · have : Subsingleton Γ(∐ X, U j ⊓ U k) := by rw [hdisj hjk]; infer_instance
-        exact Subsingleton.elim (α := Γ(∐ X, U j ⊓ U k)) _ _
-  have hb (j : ι) : U j ⊓ (∐ X).basicOpen g = if j = i then U j else ⊥ := by
-    rw [← Scheme.basicOpen_res _ g (homOfLE le_top).op]
-    refine (congrArg (∐ X).basicOpen (hg j)).trans ?_
-    split_ifs
-    · exact Scheme.basicOpen_one _
-    · exact Scheme.basicOpen_zero _ _
-  refine ⟨g, ?_⟩
-  calc (∐ X).basicOpen g = (⨆ j, U j) ⊓ (∐ X).basicOpen g := by
-        rw [show ⨆ j, U j = ⊤ from (sigmaOpenCover X).iSup_opensRange, top_inf_eq]
-    _ = U i := by rw [iSup_inf_eq, iSup_congr hb, iSup_ite, iSup_iSup_eq_left]; simp
+    ∃ g : Γ(∐ X, ⊤), (∐ X).basicOpen g = (Sigma.ι X i).opensRange :=
+  (∐ X).exists_basicOpen_eq_of_isCompl
+    (W := ⟨(Set.range (Sigma.ι X i))ᶜ, (isClopen_range_sigmaι X i).compl.isOpen⟩)
+    (IsCompl.of_eq (Opens.ext (Set.inter_compl_self _)) (Opens.ext (Set.union_compl_self _)))
 
 namespace LineBundleClass
 

@@ -36,8 +36,6 @@ statements below install them with `letI`, as for `AlgebraicGeometry.Scheme.Hom.
   map `Γ(X, U) ⊗[R] M → Γ(f^* M~, U)`.
 * `AlgebraicGeometry.Scheme.Hom.pullbackTildeSectionsEquiv f M hU`: over an affine open `U`, the
   `Γ(X, U)`-linear identification `Γ(X, U) ⊗[R] M ≃ Γ(f^* M~, U)`.
-* `AlgebraicGeometry.Scheme.Hom.pullbackTildeCompIso g M hπ`: for `g ≫ π = π'`, the canonical
-  isomorphism `g^* π^* M~ ≅ π'^* M~`.
 
 ## Main results
 
@@ -55,8 +53,8 @@ statements below install them with `letI`, as for `AlgebraicGeometry.Scheme.Hom.
   compatible with restriction between affine opens.
 * `AlgebraicGeometry.Scheme.Hom.pullbackTildeSectionsEquiv_naturality`: the identifications are
   natural in `M`.
-* `AlgebraicGeometry.Scheme.Hom.pullbackTildeCompIso_hom_app_pullbackSectionsLE`: in terms of the
-  identifications, `g^* π^* M~ ≅ π'^* M~` sends the pullback of `a ⊗ m` to `g^* a ⊗ m`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackCompIsoOfEq_hom_app_pullbackTildeSectionsEquiv`: in terms
+  of the identifications, `g^* π^* M~ ≅ π'^* M~` sends the pullback of `a ⊗ m` to `g^* a ⊗ m`.
 -/
 
 public section
@@ -278,38 +276,27 @@ section Comp
 
 variable {Y : Scheme.{u}} (g : Y ⟶ X) {π : X ⟶ Spec R} {π' : Y ⟶ Spec R} (hπ : g ≫ π = π')
 
-/-- The canonical isomorphism `g^* π^* M~ ≅ π'^* M~` for a morphism `g` over `Spec R`. -/
-def pullbackTildeCompIso :
-    (Modules.pullback g).obj ((Modules.pullback π).obj (tilde M)) ≅
-      (Modules.pullback π').obj (tilde M) :=
-  (Modules.pullbackComp g π).app _ ≪≫ (Modules.pullbackCongr hπ).app _
-
 /-- The canonical isomorphism `g^* π^* M~ ≅ π'^* M~` sends the pullback of a section `a ⊗ m` over an
 affine open `U` to the section `g^* a ⊗ m` over an affine open `V ≤ g⁻¹ U`. -/
-theorem pullbackTildeCompIso_hom_app_pullbackSectionsLE {U : X.Opens} (hU : IsAffineOpen U)
+theorem pullbackCompIsoOfEq_hom_app_pullbackTildeSectionsEquiv {U : X.Opens} (hU : IsAffineOpen U)
     {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
     (x : letI := π.sectionsAlgebra U; Γ(X, U) ⊗[R] M) :
     letI := π.sectionsAlgebra U
     letI := π'.sectionsAlgebra V
-    (g.pullbackTildeCompIso M hπ).hom.app V
+    ((Modules.pullbackCompIsoOfEq hπ).hom.app (tilde M)).app V
         (g.pullbackSectionsLE _ U V hVU (π.pullbackTildeSectionsEquiv M hU x)) =
       π'.pullbackTildeSectionsEquiv M hV
         ((Scheme.Hom.appLEₐ g hπ hVU).toLinearMap.rTensor M x) := by
-  subst hπ
   let := π.sectionsAlgebra U
-  let := (g ≫ π).sectionsAlgebra V
-  have key (m : M) : (g.pullbackTildeCompIso M rfl).hom.app V
-      (g.pullbackSectionsLE _ U V hVU (π.pullbackTildeSections M U m)) =
-        (g ≫ π).pullbackTildeSections M V m := by
-    rw [pullbackTildeSections_apply, pullbackTildeSections_apply, pullbackTildeCompIso,
-      Iso.trans_hom, Iso.app_hom, Iso.app_hom, Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-    exact (congrArg _ (π.pullbackSectionsLE_comp_hom (tilde M) ⊤ g U le_top hVU _)).trans
-      (pullbackSectionsLE_congr _ _ _ _ _ _ _)
+  let := π'.sectionsAlgebra V
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a m =>
     rw [LinearMap.rTensor_tmul, pullbackTildeSectionsEquiv_tmul, pullbackTildeSectionsEquiv_tmul,
-      map_smulₛₗ, Modules.Hom.app_smul, key, AlgHom.toLinearMap_apply, appLEₐ_apply]
+      map_smulₛₗ, Modules.Hom.app_smul, pullbackTildeSections_apply, pullbackTildeSections_apply,
+      AlgHom.toLinearMap_apply, appLEₐ_apply]
+    exact congrArg (_ • ·) (Modules.pullbackCompIsoOfEq_hom_app_pullbackSectionsLE hπ (tilde M) ⊤ U
+      le_top V hVU _)
 
 end Comp
 
