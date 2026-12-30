@@ -31,8 +31,9 @@ form `(2, 2, 2)` has residue ring `ℤ/2` but is not invertible.
   `ℤ[ω] → ℤ/N`, `ω ↦ r` (`QuadraticAlgebra.ker_lift_eq_span`), so its residue ring is `ℤ/N`
   (`QuadraticAlgebra.quotientSpanNatCastOmegaSubEquiv`), `x ∈ (N, ω - r) ↔ N ∣ x.re + x.im r`
   (`QuadraticAlgebra.mem_span_natCast_omega_sub_iff`), and the ideal depends only on `r` modulo `N`
-  (`QuadraticAlgebra.span_natCast_omega_sub_eq_iff`). For a prime `N` these are the primes above
-  `N`, studied in `TauCeti.NumberTheory.QuadraticOrder.PrimeIdeal`.
+  (`QuadraticAlgebra.span_natCast_omega_sub_eq_iff`). For a prime `N` these ideals are maximal, and
+  they are all the primes above `N` unless `f` has no root modulo `N`, when `(N)` is the only one;
+  see `TauCeti.NumberTheory.QuadraticOrder.PrimeIdeal`.
 * A ring homomorphism `ℤ[ω] → ℤ/N` is the evaluation `ω ↦ u` at a root `u ∈ ℤ/N` of `f`
   (`QuadraticAlgebra.lift`), and it is surjective. Hence the ideals with residue ring `ℤ/N` are
   exactly the ideals `(N, ω - r)` with `r` a root of `f` modulo `N`
@@ -63,6 +64,8 @@ but residue ring `𝔽₂[i]/(i + 1)²`, whose additive group is `(ℤ/2)²`.
 ## Main results
 
 * `QuadraticAlgebra.ker_lift_eq_span`: the kernel of `ω ↦ u` is `(N, ω - r)` when `r ≡ u`.
+* `QuadraticAlgebra.map_span_natCast_sup_span_omega_sub`: `(N, ω - r)` is the extension of `(N)`
+  from `ℤ` together with `ω - r`.
 * `QuadraticAlgebra.mem_span_natCast_omega_sub_iff`: `x ∈ (N, ω - r) ↔ N ∣ x.re + x.im r`.
 * `QuadraticAlgebra.card_quotient_span_natCast_omega_sub`: the norm of `(N, ω - r)` is `N`.
 * `QuadraticAlgebra.span_natCast_omega_sub_eq_iff`: `(N, ω - s) = (N, ω - r) ↔ s ≡ r (mod N)`.

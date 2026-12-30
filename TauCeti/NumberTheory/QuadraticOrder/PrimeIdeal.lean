@@ -145,8 +145,8 @@ theorem span_two_omega_sub_one_sq_eq_span_two_iff {d : ℤ} :
         rw [map_span_natCast_sup_span_omega_sub] at h
         simpa using h
       rw [htop, sq, Ideal.mul_top] at hsq
-      exact RingHom.ker_ne_top (mapRingHom (Int.castRingHom (ZMod 2)) d 0) <| by
-        rw [ker_mapRingHom_intCastRingHom, Nat.cast_ofNat, ← hsq]
+      exact absurd (by rw [ker_mapRingHom_intCastRingHom, Nat.cast_ofNat, ← hsq])
+        (RingHom.ker_ne_top (mapRingHom (Int.castRingHom (ZMod 2)) d 0))
     · intro hd4
       norm_num at hd
       omega

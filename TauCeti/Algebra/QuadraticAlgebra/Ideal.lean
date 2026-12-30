@@ -326,14 +326,14 @@ theorem span_pair_omega_sub_mul_span_pair_omega_sub {p r m : R}
   have hdiff : φ p * (ω - φ (b - r)) = (ω - φ r) * φ p + φ p * φ (2 * r - b) := by
     simp only [map_sub, map_mul, map_ofNat]
     ring
-  rw [Ideal.span_pair_mul_span_pair, Ideal.span_insert, Ideal.span_insert,
-    Ideal.span_insert (x := (ω - φ r) * φ p), hkey, Ideal.span_singleton_neg,
-    ← sup_assoc (Ideal.span {φ p * (ω - φ (b - r))}), ← Ideal.span_insert, hdiff,
-    Ideal.span_pair_right_add, Ideal.span_insert, mul_comm (ω - φ r) (φ p),
-    Ideal.map_span, Set.image_insert_eq, Set.image_insert_eq, Set.image_singleton,
-    Ideal.span_insert, Ideal.span_insert, Ideal.mul_sup, Ideal.mul_sup, Ideal.mul_sup,
-    Ideal.span_singleton_mul_span_singleton, Ideal.span_singleton_mul_span_singleton,
-    Ideal.span_singleton_mul_span_singleton, Ideal.span_singleton_mul_span_singleton]
+  have hmid : Ideal.span {φ p * (ω - φ (b - r)), (ω - φ r) * φ p} =
+      Ideal.span {φ p * φ (2 * r - b), φ p * (ω - φ r)} := by
+    rw [hdiff, Ideal.span_pair_right_add, mul_comm (ω - φ r)]
+  simp only [Ideal.span_insert] at hmid
+  rw [Ideal.span_pair_mul_span_pair, hkey, Ideal.map_span]
+  simp only [Set.image_insert_eq, Set.image_singleton, Ideal.span_insert,
+    Ideal.span_singleton_neg, Ideal.mul_sup, Ideal.span_singleton_mul_span_singleton]
+  rw [← sup_assoc (Ideal.span {φ p * (ω - φ (b - r))}), hmid]
   simp only [sup_assoc, sup_comm]
 
 /-- **Dedekind's criterion for a quadratic algebra.** For a regular element `p ∈ R` and
