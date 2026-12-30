@@ -21,10 +21,12 @@ This file provides reusable, oracle-independent combinators and helper programs 
   `0`/`1`-valued programs (`encode false = 0`, `encode true = 1`). Their semantic equations hold
   relative to every partial oracle whenever the operand programs halt with Boolean outputs on the
   given input.
-* `TauCeti.Oracle.Single.Code.exists_boolGuardCode` and
-  `TauCeti.Oracle.Single.Code.exists_listHeadCode`: existence of query-free programs for
-  checking whether an input is Boolean (`< 2`) and for extracting the head of an encoded list of
-  naturals.
+* `TauCeti.Oracle.Single.Code.exists_boolGuardCode`,
+  `TauCeti.Oracle.Single.Code.exists_listHeadCode`,
+  `TauCeti.Oracle.Single.Code.appendListCode`, and
+  `TauCeti.Oracle.Single.Code.decodeGuardCode`: query-free programs for checking whether an input
+  is Boolean (`< 2`), extracting the head of an encoded list of naturals, appending two encoded
+  lists, and returning a fixed value iff an input decodes to a given `Primcodable` type.
 * `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_inter` and
   `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_sdiff`: for a computable set `S`, one
   program computes `X ∩ S`, and one computes `X \ S`, from every set oracle `X`.
@@ -122,6 +124,38 @@ theorem exists_listHeadCode :
     Nat.Partrec.of_primrec (Primrec.nat_iff.1 (Primrec.list_headI.comp (Primrec.ofNat (List ℕ))))
   obtain ⟨c, hc⟩ := exists_forall_eval_eq_of_partrec hpart
   exact ⟨c, fun O n => by simpa using congrFun (hc O) n⟩
+
+/-- Query-free program appending two encoded lists of elements of `α`. -/
+noncomputable def appendListCode (α : Type*) [Primcodable α] : Code :=
+  (exists_code_of_computable₂ (f := fun a b : List α => a ++ b) Primrec.list_append.to_comp).choose
+
+/-- `appendListCode α` computes list concatenation on encoded pairs, relative to every oracle. -/
+@[simp]
+theorem eval_appendListCode {α : Type*} [Primcodable α] (O : ℕ →. ℕ) (a b : List α) :
+    eval O (appendListCode α) (Nat.pair (encode a) (encode b)) = Part.some (encode (a ++ b)) :=
+  (exists_code_of_computable₂
+    (f := fun a b : List α => a ++ b) Primrec.list_append.to_comp).choose_spec O a b
+
+/-- There is an oracle-independent program that halts with output `v` exactly when its input
+decodes to an element of `α`. -/
+theorem exists_decodeGuardCode (α : Type*) [Primcodable α] (v : ℕ) :
+    ∃ c : Code, ∀ (O : ℕ →. ℕ) (n : ℕ),
+      eval O c n = ((decode (α := α) n).map (fun _ => v) : Part ℕ) := by
+  have hp : Nat.Partrec fun n : ℕ => ((decode (α := α) n).map (fun _ => v) : Part ℕ) :=
+    Partrec.nat_iff.1 (Computable.ofOption
+      (Primrec.option_map (Primrec.decode (α := α)) (Primrec.const v).to₂).to_comp)
+  obtain ⟨c, hc⟩ := exists_forall_eval_eq_of_partrec hp
+  exact ⟨c, fun O n => congrFun (hc O) n⟩
+
+/-- Query-free program halting with output `v` iff its input decodes to an element of `α`. -/
+noncomputable def decodeGuardCode (α : Type*) [Primcodable α] (v : ℕ) : Code :=
+  (exists_decodeGuardCode α v).choose
+
+/-- `decodeGuardCode α v` returns `v` when `decode (α := α) n` succeeds and diverges otherwise. -/
+@[simp]
+theorem eval_decodeGuardCode (α : Type*) [Primcodable α] (v : ℕ) (O : ℕ →. ℕ) (n : ℕ) :
+    eval O (decodeGuardCode α v) n = ((decode (α := α) n).map (fun _ => v) : Part ℕ) :=
+  (exists_decodeGuardCode α v).choose_spec O n
 
 /-! ### Restricting a set oracle to a computable set -/
 

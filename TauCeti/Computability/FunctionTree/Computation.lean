@@ -8,7 +8,6 @@ module
 public import TauCeti.Computability.FunctionTree.Splitting
 import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.SingleOracle.Relative
-import TauCeti.Data.PFun.Basic
 
 /-!
 # Computability along paths of binary function trees
@@ -27,6 +26,8 @@ binary function tree:
 
 ## Main results
 
+* `TauCeti.FunctionTree.exists_mem_evaln_oracleJoinBits_of_isPath`: finite-witness completeness
+  for oracle computations along a path through a tree.
 * `TauCeti.FunctionTree.computableIn_of_noSplits`,
   `TauCeti.FunctionTree.turingReducible_of_noSplits`: Lemma 9.2.16 of Shore.
 * `TauCeti.FunctionTree.computableIn_indicator_of_isSplittingTree`,
@@ -49,32 +50,22 @@ namespace TauCeti.FunctionTree
 
 /-! ### Bounded evaluation against finite join strings -/
 
-/-- A bounded computation against `setAnswers (C.join G)` with fuel at most `ρ.length` already
-succeeds against `bitAnswers (oracleJoinBits C ρ)` whenever `G.ExtendsBits ρ`. -/
-private theorem evaln_bitAnswers_joinBits_of_le {C G : Set ℕ} {ρ : List Bool} {c : Code}
-    {x k : ℕ} {d : Code.Halt} (hG : G.ExtendsBits ρ) (hk : k ≤ ρ.length)
-    (hd : Code.evaln (Code.setAnswers (C.join G)) k c x = some d) :
-    Code.evaln (Code.bitAnswers (oracleJoinBits C ρ)) k c x = some d := by
-  refine Code.evaln_eq_some_of_eqOn hd fun z hz => ?_
-  have hlen : z < (oracleJoinBits C ρ).length := by
-    have huse := Code.evaln_use_le hd
-    rw [length_oracleJoinBits]
-    have := Set.mem_Iio.1 hz
-    omega
-  exact Code.setAnswers_eq_bitAnswers_of_extendsBits (extendsBits_join_oracleJoinBits hG) hlen
-
 /-- If `y ∈ eval (C.join G).oracle c x` and `G` is a path through `T`, some output of `T`
-extended by `G` certifies `y` via bounded evaluation against `oracleJoinBits C ρ`. -/
-private theorem exists_mem_evaln_joinBits_of_isPath {C G : Set ℕ} {c : Code}
+extended by `G` certifies `y` via bounded evaluation against `C.oracleJoinBits ρ`. -/
+theorem exists_mem_evaln_oracleJoinBits_of_isPath {C G : Set ℕ} {c : Code}
     {T : List Bool →. List Bool} (hG : IsPath T G) {x y : ℕ}
     (hy : y ∈ Code.eval (C.join G).oracle c x) :
     ∃ (σ ρ : List Bool) (k : ℕ) (d : Code.Halt),
       ρ ∈ T σ ∧ G.ExtendsBits ρ ∧
-        Code.evaln (Code.bitAnswers (oracleJoinBits C ρ)) k c x = some d ∧ d.output = y := by
-  obtain ⟨k, d, hd, rfl⟩ := Code.exists_evaln_eq_some_of_mem_eval
-    (σ := Code.setAnswers (C.join G)) (by simp) hy
-  obtain ⟨σ, ρ, hρ, he, hlen⟩ := (isPath_def T G).1 hG k
-  exact ⟨σ, ρ, k, d, hρ, he, evaln_bitAnswers_joinBits_of_le he hlen hd, rfl⟩
+        Code.evaln (Code.bitAnswers (C.oracleJoinBits ρ)) k c x = some d ∧ d.output = y := by
+  obtain ⟨δ, k, d, hδ, hd, hout⟩ :=
+    Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle (A := C.join G) (σ := [])
+      (Set.extendsBits_nil _) hy
+  rw [List.nil_append] at hδ hd
+  obtain ⟨σ, ρ, hρ, he, hlen⟩ := (isPath_def T G).1 hG δ.length
+  have hpre : δ <+: C.oracleJoinBits ρ :=
+    hδ.prefix_of_length_le he.join_oracleJoinBits (by rw [Set.length_oracleJoinBits]; omega)
+  exact ⟨σ, ρ, k, d, hρ, he, Code.evaln_bitAnswers_of_prefix hpre hd, hout⟩
 
 /-! ### Shared relative computability helpers -/
 
@@ -94,41 +85,18 @@ private theorem computableIn_evaln_tree {α : Type*} [Primcodable α] {C : Set �
     (funext (Code.setAnswers_apply C)).symm
   rw [heq]
 
-/-- Relative computability of running `evaln (bitAnswers (oracleJoinBits C ρ))` on a primitive
-recursive fuel and input. -/
-private theorem computableIn_evaln_joinBits {α : Type*} [Primcodable α] {C : Set ℕ}
-    {O : Set (ℕ →. ℕ)} (hC : ComputableIn O (C.indicator 1 : ℕ → ℕ)) (c : Code)
-    {fuel : α → ℕ} (hfuel : Primrec fuel) {inp : α → ℕ} (hinp : Primrec inp) :
-    ComputableIn₂ O fun (a : α) (ρ : List Bool) =>
-      Code.evaln (Code.bitAnswers (oracleJoinBits C ρ)) (fuel a) c (inp a) := by
-  have hjb : ComputableIn O (oracleJoinBits C) :=
-    (computableIn_oracleJoinBits C).subst fun g hg => by
-      simp only [Set.mem_singleton_iff] at hg
-      subst hg
-      exact hC.recursiveIn.of_eq fun z => by rw [Set.oracle_apply]
-  have hargs : ComputableIn O fun q : α × List Bool =>
-      (oracleJoinBits C q.2, fuel q.1, c, inp q.1) :=
-    (hjb.comp ComputableIn.snd).pair <|
-      ((hfuel.comp Primrec.fst).pair <| (Primrec.const c).pair (hinp.comp Primrec.fst)).computableIn
-  exact Code.primrec_evaln_bitAnswers.computableIn.comp hargs
-
-/-- Relative computability of decoding `h.output` as a binary string. -/
-private theorem computableIn_decode_output {α : Type*} [Primcodable α] {O : Set (ℕ →. ℕ)} :
-    ComputableIn₂ O fun (_ : α) (h : Code.Halt) => decode (α := List Bool) h.output :=
-  ((Primrec.decode (α := List Bool)).comp (Code.Halt.primrec_output.comp Primrec.snd)).computableIn
-
-/-- Relative computability of `if a ≠ b then o else none`. -/
-private theorem computableIn_ite_ne_none {α β : Type*} [Primcodable α] [Primcodable β]
-    {O : Set (ℕ →. ℕ)} {u v : α → ℕ} {o : α → Option β}
-    (hu : ComputableIn O u) (hv : ComputableIn O v) (ho : ComputableIn O o) :
-    ComputableIn O fun a => if u a ≠ v a then o a else none := by
-  have hne : Primrec fun p : ℕ × ℕ => decide (p.1 ≠ p.2) :=
-    (Primrec.not.comp (Primrec.beq.comp Primrec.fst Primrec.snd)).of_eq fun p => by
-      by_cases h : p.1 = p.2 <;> simp [h]
-  have hcond : Primrec fun x : Bool × Option β => cond x.1 x.2 none :=
-    Primrec.cond Primrec.fst Primrec.snd (Primrec.const none)
-  refine (hcond.computableIn.comp ((hne.computableIn.comp (hu.pair hv)).pair ho)).of_eq fun a => ?_
-  by_cases h : u a = v a <;> simp [h]
+/-- Relative computability of decoding `h.output` as a binary string and binding it to an
+oracle-computable continuation. -/
+private theorem computableIn_decode_output_bind {α β : Type*} [Primcodable α] [Primcodable β]
+    {O : Set (ℕ →. ℕ)} {k : α → List Bool → Option β} (hk : ComputableIn₂ O k) :
+    ComputableIn₂ O fun (a : α) (h : Code.Halt) =>
+      (decode (α := List Bool) h.output).bind (k a) := by
+  have hdec : ComputableIn O fun q : α × Code.Halt => decode (α := List Bool) q.2.output :=
+    ((Primrec.decode (α := List Bool)).comp
+      (Code.Halt.primrec_output.comp Primrec.snd)).computableIn
+  have hk' : ComputableIn₂ O fun (q : α × Code.Halt) (ρ : List Bool) => k q.1 ρ :=
+    hk.comp ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd)
+  exact hdec.option_bind hk'
 
 /-! ### No `c`-splits implies computability in `C` (Shore, Lemma 9.2.16) -/
 
@@ -137,46 +105,28 @@ private noncomputable def noSplitsTest (C : Set ℕ) (t c : Code) (x : ℕ)
     (w : List Bool × ℕ × ℕ) : Option ℕ :=
   (Code.evaln (Code.setAnswers C) w.2.1 t (encode w.1)).bind fun h =>
     (decode (α := List Bool) h.output).bind fun ρ =>
-      (Code.evaln (Code.bitAnswers (oracleJoinBits C ρ)) w.2.2 c x).map Code.Halt.output
+      (Code.evaln (Code.bitAnswers (C.oracleJoinBits ρ)) w.2.2 c x).map Code.Halt.output
 
 /-- Argument tuple for `noSplitsTest`. -/
 private abbrev NoSplitsArg := ℕ × (List Bool × ℕ × ℕ)
 
-/-- Inner step of `noSplitsTest`: run bounded evaluation of `c x` against `oracleJoinBits C ρ`
+/-- Inner step of `noSplitsTest`: run bounded evaluation of `c x` against `C.oracleJoinBits ρ`
 and extract the output. -/
 private noncomputable def noSplitsInner (C : Set ℕ) (c : Code) (p : NoSplitsArg × List Bool) :
     Option ℕ :=
-  (Code.evaln (Code.bitAnswers (oracleJoinBits C p.2)) p.1.2.2.2 c p.1.1).map Code.Halt.output
+  (Code.evaln (Code.bitAnswers (C.oracleJoinBits p.2)) p.1.2.2.2 c p.1.1).map Code.Halt.output
 
 private theorem computableIn_noSplitsInner {C : Set ℕ} {c : Code} {O : Set (ℕ →. ℕ)}
     (hC : ComputableIn O (C.indicator 1 : ℕ → ℕ)) :
     ComputableIn O (noSplitsInner C c) := by
-  have hev : ComputableIn O fun q : NoSplitsArg × List Bool =>
-      Code.evaln (Code.bitAnswers (oracleJoinBits C q.2)) q.1.2.2.2 c q.1.1 :=
-    computableIn_evaln_joinBits (α := NoSplitsArg) hC c
-      (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)) Primrec.fst
+  have hargs : Primrec fun q : NoSplitsArg × List Bool => (q.2, q.1.2.2.2, c, q.1.1) :=
+    Primrec.snd.pair <|
+      (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))).pair <|
+        (Primrec.const c).pair (Primrec.fst.comp Primrec.fst)
   have hmap : Primrec fun o : Option Code.Halt => o.map Code.Halt.output :=
     Primrec.option_map Primrec.id (Code.Halt.primrec_output.comp Primrec.snd).to₂
-  exact hmap.computableIn.comp hev
-
-/-- Middle step of `noSplitsTest`: decode a binary string from `h.output` and run
-`noSplitsInner`. -/
-private noncomputable def noSplitsMid (C : Set ℕ) (c : Code) (q : NoSplitsArg × Code.Halt) :
-    Option ℕ :=
-  (decode (α := List Bool) q.2.output).bind fun ρ => noSplitsInner C c (q.1, ρ)
-
-private theorem computableIn_noSplitsMid {C : Set ℕ} {c : Code} {O : Set (ℕ →. ℕ)}
-    (hC : ComputableIn O (C.indicator 1 : ℕ → ℕ)) :
-    ComputableIn O (noSplitsMid C c) := by
-  have hdec : ComputableIn O fun q : NoSplitsArg × Code.Halt =>
-      decode (α := List Bool) q.2.output :=
-    computableIn_decode_output (α := NoSplitsArg)
-  have hproj : Primrec fun r : (NoSplitsArg × Code.Halt) × List Bool => (r.1.1, r.2) :=
-    (Primrec.fst.comp Primrec.fst).pair Primrec.snd
-  have hinner2 : ComputableIn₂ O fun (q : NoSplitsArg × Code.Halt) (ρ : List Bool) =>
-      noSplitsInner C c (q.1, ρ) :=
-    ((computableIn_noSplitsInner (c := c) hC).comp hproj.computableIn).of_eq fun _ => rfl
-  exact (hdec.option_bind hinner2).of_eq fun _ => rfl
+  exact hmap.computableIn.comp
+    ((Code.computableIn_evaln_bitAnswers_oracleJoinBits hC).comp hargs.computableIn)
 
 private theorem computableIn₂_noSplitsTest {C : Set ℕ} {t c : Code} {O : Set (ℕ →. ℕ)}
     (hC : ComputableIn O (C.indicator 1 : ℕ → ℕ)) :
@@ -186,11 +136,10 @@ private theorem computableIn₂_noSplitsTest {C : Set ℕ} {t c : Code} {O : Set
       Code.evaln (Code.setAnswers C) p.2.2.1 t (encode p.2.1) :=
     computableIn_evaln_tree (α := NoSplitsArg) hC t
       (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)) (Primrec.fst.comp Primrec.snd)
-  have hmid : ComputableIn₂ O fun (p : NoSplitsArg) (h : Code.Halt) =>
-      noSplitsMid C c (p, h) :=
-    (computableIn_noSplitsMid (c := c) hC).of_eq fun _ => rfl
-  refine (h1.option_bind hmid).of_eq fun p => ?_
-  simp only [noSplitsTest, noSplitsMid, noSplitsInner]
+  have hmid := computableIn_decode_output_bind
+    (k := fun (p : NoSplitsArg) (ρ : List Bool) => noSplitsInner C c (p, ρ))
+    (computableIn_noSplitsInner (c := c) hC)
+  exact (h1.option_bind hmid).of_eq fun p => by simp only [noSplitsTest, noSplitsInner]
 
 /-- **No-splits lemma** (Shore, Lemma 9.2.16): if no two outputs of a `C`-recursive tree `T`
 `c`-split relative to `C`, then every total function computed by `c` from `C ⊕ G` along a path
@@ -211,7 +160,7 @@ theorem computableIn_of_noSplits {C G : Set ℕ} {c : Code} {T : List Bool →. 
   refine hrf.of_eq_tot fun x => ?_
   have hfx : f x ∈ Code.eval (C.join G).oracle c x := by
     rw [hf x]; exact Part.mem_some (f x)
-  obtain ⟨σ₀, ρ₀, k₀, d₀, hρ₀, -, hd₀, hout₀⟩ := exists_mem_evaln_joinBits_of_isPath hG hfx
+  obtain ⟨σ₀, ρ₀, k₀, d₀, hρ₀, -, hd₀, hout₀⟩ := exists_mem_evaln_oracleJoinBits_of_isPath hG hfx
   obtain ⟨s₀, h₀, hh₀, hdec₀⟩ := exists_evaln_of_mem_evalTree hρ₀
   have hy : noSplitsTest C t c x (cand (encode (σ₀, s₀, k₀))) = some d₀.output := by
     simp only [cand, Encodable.encodek, Option.getD_some, noSplitsTest, hh₀, Option.bind_some,
@@ -235,11 +184,10 @@ of a `C`-recursive tree with no `c`-splits, then `X ≤_T C`. -/
 theorem turingReducible_of_noSplits {C G X : Set ℕ} {c : Code} {T : List Bool →. List Bool}
     (hT : RecursiveIn {C.oracle} T) (hno : NoSplits C c T) (hG : IsPath T G)
     (hX : Code.eval (C.join G).oracle c = X.oracle) :
-    TuringReducible X.oracle C.oracle := by
-  have hf : ComputableIn {C.oracle} (X.indicator 1 : ℕ → ℕ) :=
+    TuringReducible X.oracle C.oracle :=
+  (Set.turingReducible_iff_computableIn_indicator X C.oracle).2 <|
     computableIn_of_noSplits hT hno hG fun x => by
       rw [hX, Set.oracle_apply]
-  exact hf.recursiveIn.of_eq fun x => by rw [Set.oracle_apply]
 
 /-! ### The Computation Lemma (Shore, Lemma 9.2.19) -/
 
@@ -273,7 +221,7 @@ private noncomputable def compStepTest (C : Set ℕ) (t c : Code) (f : ℕ → �
     (σ : List Bool) (w : Bool × ℕ × ℕ × ℕ × ℕ) : Option (List Bool × List Bool) :=
   (Code.evaln (Code.setAnswers C) w.2.1 t (encode (σ ++ [w.1]))).bind fun h₀ =>
     (decode (α := List Bool) h₀.output).bind fun ρ₀ =>
-      (Code.evaln (Code.bitAnswers (oracleJoinBits C ρ₀)) w.2.2.2.2 c w.2.2.2.1).bind fun d =>
+      (Code.evaln (Code.bitAnswers (C.oracleJoinBits ρ₀)) w.2.2.2.2 c w.2.2.2.1).bind fun d =>
         if d.output ≠ f w.2.2.2.1 then compStepBranch C t (σ, w) else none
 
 private theorem computableIn₂_compStepGuard {C : Set ℕ} {t : Code} {f : ℕ → ℕ}
@@ -284,10 +232,13 @@ private theorem computableIn₂_compStepGuard {C : Set ℕ} {t : Code} {f : ℕ 
   have hgetx : Primrec fun r : R => r.1.1.2.2.2.2.1 :=
     Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp
       (Primrec.snd.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)))))
-  exact computableIn_ite_ne_none
-    (Code.Halt.primrec_output.comp Primrec.snd).computableIn
-    (hf.comp hgetx.computableIn)
+  have hpred : ComputableIn O fun r : R => decide (r.2.output ≠ f r.1.1.2.2.2.2.1) :=
+    (Primrec.not.comp (Primrec.beq.comp Primrec.fst Primrec.snd)).computableIn.comp
+      ((Code.Halt.primrec_output.comp Primrec.snd).computableIn.pair (hf.comp hgetx.computableIn))
+      |>.of_eq fun r => by by_cases h : r.2.output = f r.1.1.2.2.2.2.1 <;> simp [h]
+  exact ComputableIn.ite hpred
     ((computableIn_compStepBranch (t := t) hC).comp (ComputableIn.fst.comp ComputableIn.fst))
+    (ComputableIn.const none)
 
 private theorem computableIn₂_compStepTest {C : Set ℕ} {t c : Code} {f : ℕ → ℕ}
     {O : Set (ℕ →. ℕ)} (hC : ComputableIn O (C.indicator 1 : ℕ → ℕ)) (hf : ComputableIn O f) :
@@ -299,34 +250,21 @@ private theorem computableIn₂_compStepTest {C : Set ℕ} {t c : Code} {f : ℕ
       Code.evaln (Code.setAnswers C) p.2.2.1 t (encode (p.1 ++ [p.2.1])) :=
     computableIn_evaln_tree (α := CompArg) hC t
       (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)) hcat₀
-  have hgetx : Primrec fun p : CompArg => p.2.2.2.2.1 :=
-    Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)))
-  have hgetk : Primrec fun p : CompArg => p.2.2.2.2.2 :=
-    Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)))
+  have hargs : Primrec fun q : CompArg × List Bool => (q.2, q.1.2.2.2.2.2, c, q.1.2.2.2.2.1) :=
+    Primrec.snd.pair <|
+      (Primrec.snd.comp (Primrec.snd.comp
+        (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))))).pair <|
+        (Primrec.const c).pair <|
+          Primrec.fst.comp (Primrec.snd.comp
+            (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))))
   have hev : ComputableIn O fun q : CompArg × List Bool =>
-      Code.evaln (Code.bitAnswers (oracleJoinBits C q.2)) q.1.2.2.2.2.2 c q.1.2.2.2.2.1 :=
-    computableIn_evaln_joinBits (α := CompArg) hC c hgetk hgetx
-  have hguard : ComputableIn₂ O fun (q : CompArg × List Bool) (d : Code.Halt) =>
-      if d.output ≠ f q.1.2.2.2.2.1 then compStepBranch C t q.1 else none :=
-    (computableIn₂_compStepGuard (t := t) hC hf).of_eq fun _ => rfl
-  have hinner : ComputableIn O fun q : CompArg × List Bool =>
-      (Code.evaln (Code.bitAnswers (oracleJoinBits C q.2)) q.1.2.2.2.2.2 c q.1.2.2.2.2.1).bind
-        fun d => if d.output ≠ f q.1.2.2.2.2.1 then compStepBranch C t q.1 else none :=
-    hev.option_bind hguard
-  have hproj : Primrec fun r : (CompArg × Code.Halt) × List Bool => (r.1.1, r.2) :=
-    (Primrec.fst.comp Primrec.fst).pair Primrec.snd
-  have hinner2 : ComputableIn₂ O fun (q : CompArg × Code.Halt) (ρ₀ : List Bool) =>
-      (Code.evaln (Code.bitAnswers (oracleJoinBits C ρ₀)) q.1.2.2.2.2.2 c q.1.2.2.2.2.1).bind
-        fun d => if d.output ≠ f q.1.2.2.2.2.1 then compStepBranch C t q.1 else none :=
-    (hinner.comp hproj.computableIn).of_eq fun _ => rfl
-  have hdec : ComputableIn O fun q : CompArg × Code.Halt => decode (α := List Bool) q.2.output :=
-    computableIn_decode_output (α := CompArg)
-  have hmid : ComputableIn₂ O fun (p : CompArg) (h₀ : Code.Halt) =>
-      (decode (α := List Bool) h₀.output).bind fun ρ₀ =>
-        (Code.evaln (Code.bitAnswers (oracleJoinBits C ρ₀)) p.2.2.2.2.2 c p.2.2.2.2.1).bind
-          fun d => if d.output ≠ f p.2.2.2.2.1 then compStepBranch C t p else none :=
-    (hdec.option_bind hinner2).of_eq fun _ => rfl
-  exact (h0.option_bind hmid).of_eq fun _ => rfl
+      Code.evaln (Code.bitAnswers (C.oracleJoinBits q.2)) q.1.2.2.2.2.2 c q.1.2.2.2.2.1 :=
+    (Code.computableIn_evaln_bitAnswers_oracleJoinBits hC).comp hargs.computableIn
+  have hinner : ComputableIn₂ O fun (p : CompArg) (ρ₀ : List Bool) =>
+      (Code.evaln (Code.bitAnswers (C.oracleJoinBits ρ₀)) p.2.2.2.2.2 c p.2.2.2.2.1).bind
+        fun d => if d.output ≠ f p.2.2.2.2.1 then compStepBranch C t p else none :=
+    hev.option_bind (computableIn₂_compStepGuard (t := t) hC hf)
+  exact h0.option_bind (computableIn_decode_output_bind hinner)
 
 /-- Completeness of one search step in the Computation Lemma: there exists a branch `b` extending
 along `G` and a witness proving `rfindOpt` converges. -/
@@ -353,8 +291,7 @@ private theorem compStep_dom {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
     · exact hsp'.2 hρ_bad hρ_good
   obtain ⟨x, k_bad, _, d_bad, d_good, hd_bad, hd_good, hne⟩ := (eSplits_def C c _ _).1 hsp
   have hgood_eq : d_good.output = f x := by
-    have hm := Code.mem_eval_oracle_of_evaln_bitAnswers
-      (extendsBits_join_oracleJoinBits he_good) hd_good
+    have hm := Code.mem_eval_oracle_of_evaln_bitAnswers he_good.join_oracleJoinBits hd_good
     rw [hf_eval x, Part.mem_some_iff] at hm
     exact hm
   have hbad_ne : d_bad.output ≠ f x := hgood_eq ▸ hne
@@ -383,9 +320,8 @@ private theorem compStep_spec {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
   obtain ⟨b, ρ_good, hρ_good, he_good, hdom⟩ := compStep_dom hS_tree hS_split hG hf_eval hρ he
   obtain ⟨⟨σ', ρ'⟩, hv⟩ := Part.dom_iff_mem.1 hdom
   obtain ⟨n, hn⟩ := Nat.rfindOpt_spec hv
-  set w : Bool × ℕ × ℕ × ℕ × ℕ := cand n
-  change (σ', ρ') ∈ compStepTest C t c f σ w at hn
   simp only [Option.mem_def, compStepTest, compStepBranch, Option.bind_eq_some_iff] at hn
+  set w : Bool × ℕ × ℕ × ℕ × ℕ := cand n
   obtain ⟨h₀, hh₀, ρ₀, hdec₀, d, hd, hif⟩ := hn
   split_ifs at hif with hne
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hif
@@ -398,72 +334,38 @@ private theorem compStep_spec {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
       intro hw1
       rw [hw1] at hρ₀
       obtain rfl : ρ₀ = ρ_good := Part.mem_unique hρ₀ hρ_good
-      have hm := Code.mem_eval_oracle_of_evaln_bitAnswers
-        (extendsBits_join_oracleJoinBits he_good) hd
+      have hm := Code.mem_eval_oracle_of_evaln_bitAnswers he_good.join_oracleJoinBits hd
       rw [hf_eval w.2.2.2.1, Part.mem_some_iff] at hm
       exact hne hm
     cases hw : w.1 <;> cases hb : b <;> first | rfl | exact absurd (hw.trans hb.symm) hw_ne
   obtain rfl : ρ₁ = ρ_good := Part.mem_unique (by rw [← hbw]; exact hρ₁) hρ_good
   exact ⟨!w.1, ρ₁, hρ₁, he_good, hv⟩
 
-/-- Iterating a partial step function on encoded pairs is `Nat.RecursiveIn` in the same oracle. -/
-private theorem recursiveIn_iter_step {O : Set (ℕ →. ℕ)}
-    {step : List Bool → Part (List Bool × List Bool)} (hstep : RecursiveIn O step)
-    (init : List Bool × List Bool) :
-    Nat.RecursiveIn O fun n =>
-      Nat.rec (motive := fun _ => Part ℕ) (Part.some (encode init))
-        (fun _ ih => ih.bind fun prev =>
-          (decode (α := List Bool × List Bool) prev : Part (List Bool × List Bool)).bind
-            fun p => (step p.1).map encode) n := by
-  have hvalid : Nat.RecursiveIn O fun q : ℕ =>
-      ((decode (α := List Bool × List Bool) q.unpair.2.unpair.2).map (fun p => encode p.1) :
-        Part ℕ) :=
-    (Partrec.nat_iff.1 (Computable.ofOption
-      (Primrec.option_map
-        ((Primrec.decode (α := List Bool × List Bool)).comp
-          (Primrec.snd.comp (Primrec.unpair.comp (Primrec.snd.comp Primrec.unpair))))
-        (Primrec.encode.comp (Primrec.fst.comp Primrec.snd)).to₂).to_comp)).recursiveIn
-  have hstep_nat : Nat.RecursiveIn O fun q : ℕ =>
-      (decode (α := List Bool × List Bool) q.unpair.2.unpair.2 : Part (List Bool × List Bool)).bind
-        fun p => (step p.1).map encode := by
-    refine (Nat.RecursiveIn.comp hstep hvalid).of_eq fun q => ?_
-    cases decode (α := List Bool × List Bool) q.unpair.2.unpair.2 with
-    | none =>
-      simp only [Option.map_none, Part.coe_none, Part.bind_eq_bind, Part.bind_none]
-    | some p =>
-      rw [Option.map_some, Part.coe_some]
-      simp only [Part.bind_eq_bind, Part.bind_some, Encodable.encodek, Part.coe_some]
-  have hrec := (Nat.RecursiveIn.prec (Nat.Primrec.const (encode init)).recursiveIn
-    hstep_nat).comp_primrec (Primrec.nat_iff.1 (Primrec₂.natPair.comp (Primrec.const 0) Primrec.id))
-  refine hrec.of_eq fun n => ?_
-  simp only [Nat.unpair_pair, id_eq]
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    exact congrArg (fun p : Part ℕ => p.bind fun prev =>
-      (decode (α := List Bool × List Bool) prev : Part (List Bool × List Bool)).bind
-        fun p => (step p.1).map encode) ih
-
 /-- Iterated step sequence used in the Computation Lemma. -/
 private noncomputable def compIter (C : Set ℕ) (t c : Code) (f : ℕ → ℕ) (ρ₀ : List Bool)
-    (n : ℕ) : Part ℕ :=
+    (n : ℕ) : Part (List Bool × List Bool) :=
   let cand (k : ℕ) : Bool × ℕ × ℕ × ℕ × ℕ := (decode k).getD (false, 0, 0, 0, 0)
   let step (σ : List Bool) : Part (List Bool × List Bool) :=
     Nat.rfindOpt fun k => compStepTest C t c f σ (cand k)
-  Nat.rec (motive := fun _ => Part ℕ) (Part.some (encode (([] : List Bool), ρ₀)))
-    (fun _ ih => ih.bind fun prev =>
-      (decode (α := List Bool × List Bool) prev : Part (List Bool × List Bool)).bind
-        fun p => (step p.1).map encode) n
+  Nat.rec (motive := fun _ => Part (List Bool × List Bool)) (Part.some ([], ρ₀))
+    (fun _ ih => ih.bind fun p => step p.1) n
 
-/-- Specification of `compIter`: step `n` converges to an encoded pair `(σ, ρ)` with
-`σ.length = n`, `ρ ∈ evalTree C t σ`, and `G.ExtendsBits ρ`. -/
+private theorem compIter_succ (C : Set ℕ) (t c : Code) (f : ℕ → ℕ) (ρ₀ : List Bool) (n : ℕ) :
+    compIter C t c f ρ₀ (n + 1) =
+      (compIter C t c f ρ₀ n).bind fun p =>
+        Nat.rfindOpt fun k =>
+          compStepTest C t c f p.1 ((decode k).getD (false, 0, 0, 0, 0)) :=
+  rfl
+
+/-- Specification of `compIter`: step `n` converges to a pair `(σ, ρ)` with `σ.length = n`,
+`ρ ∈ evalTree C t σ`, and `G.ExtendsBits ρ`. -/
 private theorem compIter_spec {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ} {ρ₀ : List Bool}
     (hS_tree : IsFunctionTree (evalTree C t)) (hS_split : IsSplittingTree C c (evalTree C t))
     (hG : IsPath (evalTree C t) G)
     (hf_eval : ∀ x, Code.eval (C.join G).oracle c x = Part.some (f x))
     (hρ₀ : ρ₀ ∈ evalTree C t []) (he₀ : G.ExtendsBits ρ₀) (n : ℕ) :
     ∃ σ ρ : List Bool,
-      compIter C t c f ρ₀ n = Part.some (encode (σ, ρ)) ∧
+      compIter C t c f ρ₀ n = Part.some (σ, ρ) ∧
         σ.length = n ∧ ρ ∈ evalTree C t σ ∧ G.ExtendsBits ρ := by
   induction n with
   | zero => exact ⟨[], ρ₀, rfl, rfl, hρ₀, he₀⟩
@@ -471,14 +373,7 @@ private theorem compIter_spec {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ} {ρ
     obtain ⟨σ, ρ, heq, hlen, hρ, he⟩ := ih
     obtain ⟨b, ρ', hρ', he', hst⟩ := compStep_spec hS_tree hS_split hG hf_eval hρ he
     refine ⟨σ ++ [b], ρ', ?_, by simp [hlen], hρ', he'⟩
-    have hst' := Part.eq_some_iff.2 hst
-    change (compIter C t c f ρ₀ n).bind (fun prev =>
-      (decode (α := List Bool × List Bool) prev : Part (List Bool × List Bool)).bind
-        fun p => (Nat.rfindOpt fun k =>
-          compStepTest C t c f p.1 ((decode k).getD (false, 0, 0, 0, 0))).map encode) =
-      Part.some (encode (σ ++ [b], ρ'))
-    rw [heq, Part.bind_some, Encodable.encodek, Part.coe_some, Part.bind_some, hst',
-      Part.map_some]
+    rw [compIter_succ, heq, Part.bind_some, Part.eq_some_iff.2 hst]
 
 /-- **The Computation Lemma** (Shore, Lemma 9.2.19): if `G` is a path through a `C`-recursive
 `c`-splitting binary function tree and `c` computes a total function `f` from `C ⊕ G`, then the
@@ -501,8 +396,8 @@ theorem computableIn_indicator_of_isSplittingTree {C G : Set ℕ} {c : Code}
         ((decode (α := Bool × ℕ × ℕ × ℕ × ℕ) k).getD (false, 0, 0, 0, 0)) :=
     RecursiveIn.rfindOpt ((computableIn₂_compStepTest hC hf).comp
       (ComputableIn.fst.pair (hcand.computableIn.comp ComputableIn.snd)))
-  have hiter_rec : Nat.RecursiveIn O (compIter C t c f ρ₀) :=
-    recursiveIn_iter_step hstep ([], ρ₀)
+  have hiter_rec : Nat.RecursiveIn O fun n => (compIter C t c f ρ₀ n).map encode :=
+    RecursiveIn.iff_nat_map_encode.1 (RecursiveIn.iterate (hstep.comp ComputableIn.fst) ([], ρ₀))
   have hread : Primrec fun p : ℕ × ℕ =>
       (((decode (α := List Bool × List Bool) p.2).getD ([], [])).2.getD p.1 false).toNat :=
     Primrec.bool_toNat.comp <| (Primrec.list_getD false).comp
@@ -519,14 +414,8 @@ theorem computableIn_indicator_of_isSplittingTree {C G : Set ℕ} {c : Code}
       have hx : x < ρ.length := by
         have := hS_tree.length_le_of_equiconvergent hS_split.equiconvergent hρ
         omega
-      have hpair_eq : (Nat.pair <$> Part.some x <*> compIter C t c f ρ₀ (x + 1)) =
-          Part.some (Nat.pair x (encode (σ, ρ))) := by
-        rw [heq]; ext z; simp [Seq.seq, Part.map_some]
-      rw [show (id : ℕ → ℕ) x = x from rfl]
-      change Part.map _ (Nat.pair <$> Part.some x <*> compIter C t c f ρ₀ (x + 1)) =
-        Part.some (G.indicator 1 x)
-      rw [hpair_eq, Part.map_some]
-      simp only [Nat.unpair_pair, Encodable.encodek, Option.getD_some, Part.some_inj,
+      simp only [id_eq, Seq.seq, heq, Part.map_eq_map, Part.coe_some, Part.map_some,
+        Part.bind_some, Nat.unpair_pair, Encodable.encodek, Option.getD_some, Part.some_inj,
         List.getD, List.getElem?_eq_getElem hx]
       exact (he.indicator_eq_toNat (List.getElem?_eq_getElem hx)).symm
   exact hcomp.of_eq fun _ => by simp
@@ -538,20 +427,14 @@ theorem turingReducible_of_isSplittingTree {C G X : Set ℕ} {c : Code}
     (hS_tree : IsFunctionTree S) (hS_comp : RecursiveIn {C.oracle} S)
     (hS_split : IsSplittingTree C c S) (hG : IsPath S G)
     (hX : Code.eval (C.join G).oracle c = X.oracle) :
-    TuringReducible G.oracle (C.join X).oracle := by
-  have hC : ComputableIn {(C.join X).oracle} (C.indicator 1 : ℕ → ℕ) :=
-    C.computableIn_indicator.subst fun g hg => by
-      simp only [Set.mem_singleton_iff] at hg
-      subst hg
-      exact Set.turingReducible_join_left
-  have hf : ComputableIn {(C.join X).oracle} (X.indicator 1 : ℕ → ℕ) :=
-    X.computableIn_indicator.subst fun g hg => by
-      simp only [Set.mem_singleton_iff] at hg
-      subst hg
-      exact Set.turingReducible_join_right
-  have hGind := computableIn_indicator_of_isSplittingTree hS_tree hS_comp hS_split hG
-    (fun x => by rw [hX, Set.oracle_apply]) hC hf
-  exact hGind.recursiveIn.of_eq fun x => by rw [Set.oracle_apply]
+    TuringReducible G.oracle (C.join X).oracle :=
+  (Set.turingReducible_iff_computableIn_indicator G (C.join X).oracle).2 <|
+    computableIn_indicator_of_isSplittingTree hS_tree hS_comp hS_split hG
+      (fun x => by rw [hX, Set.oracle_apply])
+      ((Set.turingReducible_iff_computableIn_indicator C (C.join X).oracle).1
+        Set.turingReducible_join_left)
+      ((Set.turingReducible_iff_computableIn_indicator X (C.join X).oracle).1
+        Set.turingReducible_join_right)
 
 /-- Join form of the Computation Lemma (Shore, Lemma 9.2.19): under the same hypotheses,
 `C ⊕ G ≤_T C ⊕ X`. -/
@@ -571,13 +454,11 @@ theorem turingReducible_of_isSplittingTree_empty {G : Set ℕ} {c : Code}
     (hS_tree : IsFunctionTree S) (hS_comp : RecursiveIn {(∅ : Set ℕ).oracle} S)
     (hS_split : IsSplittingTree ∅ c S) (hG : IsPath S G)
     (hf_eval : ∀ x, Code.eval ((∅ : Set ℕ).join G).oracle c x = Part.some (f x)) :
-    TuringReducible G.oracle (fun x => Part.some (f x)) := by
-  have hC : ComputableIn {(fun x => Part.some (f x) : ℕ →. ℕ)} ((∅ : Set ℕ).indicator 1 : ℕ → ℕ) :=
-    (Computable.const 0).computableIn.of_eq fun _ => by simp
-  have hf : ComputableIn {(fun x => Part.some (f x) : ℕ →. ℕ)} f :=
-    (Nat.RecursiveIn.oracle (fun x => Part.some (f x)) (Set.mem_singleton _)).of_eq fun _ => by
-      simp
-  have hGind := computableIn_indicator_of_isSplittingTree hS_tree hS_comp hS_split hG hf_eval hC hf
-  exact hGind.recursiveIn.of_eq fun x => by rw [Set.oracle_apply]
+    TuringReducible G.oracle (fun x => Part.some (f x)) :=
+  (Set.turingReducible_iff_computableIn_indicator G _).2 <|
+    computableIn_indicator_of_isSplittingTree hS_tree hS_comp hS_split hG hf_eval
+      ((Set.turingReducible_iff_computableIn_indicator ∅ _).1 (Set.empty_turingReducible _))
+      ((Nat.RecursiveIn.oracle (fun x => Part.some (f x)) (Set.mem_singleton _)).of_eq
+        fun _ => by simp)
 
 end TauCeti.FunctionTree
