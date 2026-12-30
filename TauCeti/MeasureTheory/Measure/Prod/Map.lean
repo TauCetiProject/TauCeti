@@ -78,7 +78,7 @@ theorem ae_eq_comp_prodMap_of_leftInverse {α₁ α₂ β₁ β₂ E : Type*} [M
   -- The two sides agree on a null-measurable set, so it is enough to compare them along `φ × ψ`.
   have hs : NullMeasurableSet {w | f w = (g ∘ Prod.map φ' ψ') w}
       ((μ₁.map φ).prod (μ₂.map ψ)) :=
-    (hf.prodMk hg').nullMeasurable measurableSet_diagonal
+    nullMeasurableSet_eq_fun hf hg'
   rw [Measure.map_prod_map_of_aemeasurable _ _ hφ hψ] at hs ⊢
   rw [Filter.EventuallyEq, ae_iff, ← Set.compl_ofPred, Measure.map_apply₀ (hφ.prodMap hψ) hs.compl]
   refine ae_iff.1 ?_

@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lp.AbsolutelyContinuous
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.CompletelyBounded
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.ChangeOfMeasure
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Prod.Map
 
 /-!
@@ -106,13 +107,7 @@ theorem schurMultiplierNorm_le_of_absolutelyContinuous (h₁ : ν₁ ≪ μ₁) 
     fun A ↦ SchattenClass.kernel_injective (Lp.ext ?_)
   have hker : ∀ᵐ z ∂μ₁.prod μ₂, (ν₁.prod ν₂).rnDeriv (μ₁.prod μ₂) z ≠ 0 →
       SchattenClass.kernel (schurMultiplierOperator N A) z = M z * SchattenClass.kernel A z := by
-    -- The kernels are classes for `ν₁ ⊗ ν₂`, so rewrite that measure as a density for a property
-    -- of points only.
-    have key {q : α₁ × α₂ → Prop} (hq : ∀ᵐ z ∂ν₁.prod ν₂, q z) :
-        ∀ᵐ z ∂μ₁.prod μ₂, (ν₁.prod ν₂).rnDeriv (μ₁.prod μ₂) z ≠ 0 → q z := by
-      rw [← Measure.withDensity_rnDeriv_eq _ _ (h₁.prod h₂)] at hq
-      exact (ae_withDensity_iff (Measure.measurable_rnDeriv _ _)).1 hq
-    refine key ?_
+    refine (h₁.prod h₂).ae_rnDeriv_ne_zero_imp_of_ae ?_
     filter_upwards [SchattenClass.kernel_schurMultiplierOperator_ae N A, hN] with z hz hz'
     rw [hz, hz']
   filter_upwards [SchattenClass.kernel_schurMultiplierOperator_ae M _,
