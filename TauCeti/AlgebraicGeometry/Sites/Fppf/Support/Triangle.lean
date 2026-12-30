@@ -168,6 +168,15 @@ def rightDerivedAddEquiv (n : ℕ) :
   (uliftFreeYonedaSheafSections.{u + 1}
     (fppfTopology.over S)).relativeExtAddEquivRightDerived _ F n
 
+/-- `rightDerivedAddEquiv` is the comparison of relative `Ext` with the right derived functors of
+the functor of sections vanishing along `T ∖ Z ⟶ T`, for the free abelian sheaves on `T ∖ Z` and
+`T`. -/
+lemma rightDerivedAddEquiv_def (n : ℕ) :
+    rightDerivedAddEquiv T Z F n =
+      (uliftFreeYonedaSheafSections.{u + 1}
+        (fppfTopology.over S)).relativeExtAddEquivRightDerived (overOpensι T Z.compl) F n :=
+  (rfl)
+
 /-- In degree zero, `rightDerivedAddEquiv` is the identification `H⁰_Z(T, F) = Γ_Z(T, F)` followed
 by the canonical map to the zeroth right derived functor. -/
 theorem rightDerivedAddEquiv_zero (x : fppfCohomologyWithSupport F T Z 0) :
@@ -222,6 +231,15 @@ def derivedFppfSectionsWithSupportHomologyAddEquiv (n : ℕ) :
           ((DerivedCategory.Plus.singleFunctor _ 0).obj F)) ≃+
       fppfCohomologyWithSupport F T Z n :=
   (uliftFreeYonedaSheafSections.{u + 1} (fppfTopology.over S)).homologyAddEquivRelativeExt _ F n
+
+/-- `derivedFppfSectionsWithSupportHomologyAddEquiv` is the comparison of the cohomology of the
+derived functor of sections vanishing along `T ∖ Z ⟶ T` with relative `Ext`, for the free abelian
+sheaves on `T ∖ Z` and `T`. -/
+lemma derivedFppfSectionsWithSupportHomologyAddEquiv_def (n : ℕ) :
+    derivedFppfSectionsWithSupportHomologyAddEquiv.{w₁, w₂} T Z F n =
+      (uliftFreeYonedaSheafSections.{u + 1}
+        (fppfTopology.over S)).homologyAddEquivRelativeExt (overOpensι T Z.compl) F n :=
+  (rfl)
 
 /-- `derivedFppfSectionsWithSupportHomologyAddEquiv` is the identification of the cohomology of
 `RΓ_Z(T, F)` with the classical right derived functor, followed by the inverse of

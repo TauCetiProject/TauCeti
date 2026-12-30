@@ -43,17 +43,11 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] [EnoughInjecti
   (G : C ⥤ AddCommGrpCat.{t}) [G.Additive] {P : C}
   (R : (G ⋙ forget AddCommGrpCat).CorepresentableBy P)
 
-omit [EnoughInjectives C] in
-/-- The terms of an injective resolution are acyclic for every object. -/
-private lemma subsingleton_ext_cocomplex_X {F : C} (I : InjectiveResolution F) (P : C) (j k : ℕ) :
-    Subsingleton (Ext.{w} P (I.cocomplex.X j) (k + 1)) :=
-  subsingleton_of_forall_eq 0 Ext.eq_zero_of_injective
-
 /-- `Extⁿ(P, F)` computed by `G(I)`, for an injective resolution `I` of `F`. -/
 private def extAddEquivHomology {F : C} (I : InjectiveResolution F) (n : ℕ) :
     Ext.{w} P F n ≃+ ((G.mapHomologicalComplex _).obj I.cocomplex).homology n :=
   CochainComplex.extAddEquivHomologyOfResolution (I.ι.f 0) I.ι_f_zero_comp_complex_d I.exact₀
-    I.cocomplex_exactAt_succ (subsingleton_ext_cocomplex_X I P) G R n
+    I.cocomplex_exactAt_succ (fun j k ↦ Ext.subsingleton_of_injective P (I.cocomplex.X j) k) G R n
 
 /-- **`Ext` is the right derived functor of a corepresentable functor**: if the additive functor
 `G : C ⥤ Ab` is corepresented by `P`, then `Extⁿ(P, F) ≃+ (RⁿG)(F)`. -/
@@ -94,7 +88,7 @@ theorem extAddEquivRightDerived_comp_mk₀ {F F' : C} (φ : F ⟶ F') {n : ℕ} 
     (injectiveResolution F)
   rw [extAddEquivRightDerived_apply, extAddEquivRightDerived_apply, extAddEquivHomology,
     CochainComplex.extAddEquivHomologyOfResolution_comp_mk₀ _ _ _ _ _ _ _ _ hψ
-      (subsingleton_ext_cocomplex_X _ P)]
+      (fun _ k ↦ Ext.subsingleton_of_injective P _ k)]
   exact ConcreteCategory.congr_hom
     (InjectiveResolution.isoRightDerivedObj_inv_naturality φ _ _ ψ hψ G n).symm _
 
@@ -108,7 +102,8 @@ theorem extAddEquivRightDerived_mk₀_comp {P' : C} (a : P' ⟶ P) {G' : C ⥤ A
       (τ.rightDerived n).app F (G.extAddEquivRightDerived R F n x) := by
   rw [extAddEquivRightDerived_apply, extAddEquivRightDerived_apply, extAddEquivHomology,
     CochainComplex.extAddEquivHomologyOfResolution_naturality _ _ _ _
-      (subsingleton_ext_cocomplex_X _ P) G R (subsingleton_ext_cocomplex_X _ P') a R' τ hτ,
+      (fun _ k ↦ Ext.subsingleton_of_injective P _ k) G R
+      (fun _ k ↦ Ext.subsingleton_of_injective P' _ k) a R' τ hτ,
     (injectiveResolution F).rightDerived_app_eq]
   simp [extAddEquivHomology]
 

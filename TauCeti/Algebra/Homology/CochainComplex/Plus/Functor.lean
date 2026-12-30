@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.CochainComplexPlus
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
+public import Mathlib.Algebra.Homology.ShortComplex.FunctorEquivalence
 
 /-!
 # Functors on bounded below cochain complexes
@@ -88,20 +89,15 @@ variable {C D : Type*} [Category* C] [Category* D] [Preadditive C]
 
 /-- For a complex `F₁ ⟶ F₂ ⟶ F₃` of additive functors, the complex `F₁(K) ⟶ F₂(K) ⟶ F₃(K)` of
 bounded below complexes, as a functor of the bounded below complex `K`. -/
-@[expose, simps]
+@[expose, simps! obj_X₁ obj_X₂ obj_X₃ obj_f obj_g map_τ₁ map_τ₂ map_τ₃]
 def mapCochainComplexPlus [Preadditive D] (S : ShortComplex (C ⥤ D)) [S.X₁.Additive]
     [S.X₂.Additive] [S.X₃.Additive] :
-    CochainComplex.Plus C ⥤ ShortComplex (CochainComplex.Plus D) where
-  obj K := .mk (S.f.mapCochainComplexPlus.app K) (S.g.mapCochainComplexPlus.app K) (by
-    rw [← NatTrans.comp_app, ← NatTrans.mapCochainComplexPlus_comp, S.zero]
-    ext n
-    simp)
-  map φ :=
-    { τ₁ := S.X₁.mapCochainComplexPlus.map φ
-      τ₂ := S.X₂.mapCochainComplexPlus.map φ
-      τ₃ := S.X₃.mapCochainComplexPlus.map φ
-      comm₁₂ := S.f.mapCochainComplexPlus.naturality φ
-      comm₂₃ := S.g.mapCochainComplexPlus.naturality φ }
+    CochainComplex.Plus C ⥤ ShortComplex (CochainComplex.Plus D) :=
+  (functorEquivalence _ _).functor.obj
+    (.mk (NatTrans.mapCochainComplexPlus S.f) (NatTrans.mapCochainComplexPlus S.g) (by
+      rw [← NatTrans.mapCochainComplexPlus_comp, S.zero]
+      ext K n
+      simp))
 
 /-- If `0 ⟶ F₁(Kⁿ) ⟶ F₂(Kⁿ) ⟶ F₃(Kⁿ) ⟶ 0` is exact for every term `Kⁿ` of a bounded below complex
 `K`, then `0 ⟶ F₁(K) ⟶ F₂(K) ⟶ F₃(K) ⟶ 0` is an exact sequence of complexes. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.DerivabilityStructureInjectives
+import TauCeti.CategoryTheory.Localization.DerivabilityStructure.FullyFaithful
 
 /-!
 # The bounded below derived category as a localization of complexes of injective objects
@@ -18,8 +19,6 @@ may be constructed, and compared with another, on complexes with injective terms
 
 ## Main declarations
 
-* `CochainComplex.Plus.injective_mapCochainComplexPlus_injectiveObjectι_obj_X`: the complex in `C`
-  underlying a complex of injective objects has injective terms;
 * `CochainComplex.Plus.isLocalization_mapCochainComplexPlus_injectiveObjectι_comp_Q`: `D⁺(C)` is the
   localization of the bounded below complexes of injective objects at the quasi-isomorphisms;
 * `DerivedCategory.Plus.natTrans_ext_of_injective`: natural transformations of functors on `D⁺(C)`
@@ -34,44 +33,21 @@ variable {C : Type*} [Category* C] [Abelian C]
 
 namespace CochainComplex.Plus
 
-/-- The bounded below complex in `C` underlying a complex of injective objects has injective
-terms. -/
-lemma injective_mapCochainComplexPlus_injectiveObjectι_obj_X
-    (K : CochainComplex.Plus (InjectiveObject C)) (n : ℤ) :
-    Injective (((InjectiveObject.ι C).mapCochainComplexPlus.obj K).obj.X n) :=
-  -- this term is the object of `C` underlying `K.obj.X n`, by the definitions of
-  -- `Functor.mapCochainComplexPlus` and `Functor.mapHomologicalComplex`
-  (K.obj.X n).property
-
 /-- The bounded below derived category of a category with enough injectives is the localization of
 the category of bounded below complexes of injective objects at the quasi-isomorphisms. -/
 instance isLocalization_mapCochainComplexPlus_injectiveObjectι_comp_Q [EnoughInjectives C]
     [HasDerivedCategory C] :
     ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q).IsLocalization
       ((quasiIso C).inverseImage (InjectiveObject.ι C).mapCochainComplexPlus) := by
-  let J := (InjectiveObject.ι C).mapHomotopyCategoryPlus
-  let E := J ⋙ DerivedCategory.Plus.Qh
-  have hE (K L : HomotopyCategory.Plus (InjectiveObject C)) :
-      Function.Bijective (E.map : (K ⟶ L) → _) := by
-    refine (DerivedCategory.Plus.Qh_map_bijective_of_isKInjective _ _ ?_).comp
-      ((FullyFaithful.ofFullyFaithful J).map_bijective K L)
-    obtain ⟨L, rfl⟩ := HomotopyCategory.Plus.quotient_obj_surjective L
-    -- `J` sends the class of `L` to the class of the image of `L` under
-    -- `InjectiveObject.ι C`, by the definitions of `HomotopyCategory.Plus.quotient` and
-    -- `Functor.mapHomotopyCategoryPlus`; that image is a bounded below complex of injectives
-    exact inferInstanceAs (IsKInjective
-      (((InjectiveObject.ι C).mapHomologicalComplex (.up ℤ)).obj L.obj))
-  have : E.Full := ⟨fun {K L} ↦ (hE K L).2⟩
-  have : E.Faithful := ⟨fun {K L} _ _ h ↦ (hE K L).1 h⟩
-  have : E.EssSurj := inferInstanceAs
-    (((InjectiveObject.ι C).mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).EssSurj)
-  have : E.IsEquivalence := { }
-  let e : HomotopyCategory.Plus.quotient (InjectiveObject C) ⋙ E ≅
-      (InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q :=
-    (associator _ _ _).symm ≪≫
-      isoWhiskerRight (InjectiveObject.ι C).quotientCompMapHomotopyCategoryPlusIso _ ≪≫
-        associator _ _ _ ≪≫ isoWhiskerLeft _ (DerivedCategory.Plus.quotientCompQhIso C)
-  exact Functor.IsLocalization.of_iso _ e
+  let Φ := localizerMorphism C
+  -- `Φ.functor` is `(InjectiveObject.ι C).mapCochainComplexPlus`, which is by definition a lift of
+  -- a composite of fully faithful functors to the full subcategory of bounded below complexes
+  have : Φ.functor.Full := inferInstanceAs (ObjectProperty.lift _
+    (CochainComplex.Plus.ι _ ⋙ (InjectiveObject.ι C).mapHomologicalComplex (.up ℤ)) _).Full
+  have : Φ.functor.Faithful := inferInstanceAs (ObjectProperty.lift _
+    (CochainComplex.Plus.ι _ ⋙ (InjectiveObject.ι C).mapHomologicalComplex (.up ℤ)) _).Faithful
+  have := Φ.isLocalizedEquivalence_of_isRightDerivabilityStructure_of_fullyFaithful
+  exact LocalizerMorphism.IsLocalizedEquivalence.isLocalization Φ DerivedCategory.Plus.Q
 
 end CochainComplex.Plus
 
@@ -85,6 +61,7 @@ lemma natTrans_ext_of_injective [EnoughInjectives C] [HasDerivedCategory C]
       τ.app (DerivedCategory.Plus.Q.obj K) = τ'.app (DerivedCategory.Plus.Q.obj K)) : τ = τ' :=
   Localization.natTrans_ext ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q)
     ((CochainComplex.Plus.quasiIso C).inverseImage (InjectiveObject.ι C).mapCochainComplexPlus)
-    fun K ↦ h _ (CochainComplex.Plus.injective_mapCochainComplexPlus_injectiveObjectι_obj_X K)
+    -- the terms of the underlying complex in `C` are the objects `(K.obj.X n).obj` by definition
+    fun K ↦ h _ fun n ↦ inferInstanceAs (Injective (K.obj.X n).obj)
 
 end DerivedCategory.Plus

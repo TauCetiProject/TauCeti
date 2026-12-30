@@ -129,8 +129,8 @@ private def injectiveδ :
       ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) ⋙
         S.X₁.rightDerivedFunctorPlus ⋙ shiftFunctor _ (1 : ℤ) where
   app K := inv (S.X₃.rightDerivedFunctorPlusUnit.app _) ≫
-    S.mapCochainComplexPlusδ _ (fun n ↦ hS _
-      (CochainComplex.Plus.injective_mapCochainComplexPlus_injectiveObjectι_obj_X K n)) ≫
+    -- the terms of the underlying complex in `C` are the objects `(K.obj.X n).obj` by definition
+    S.mapCochainComplexPlusδ _ (fun n ↦ hS _ (inferInstanceAs (Injective (K.obj.X n).obj))) ≫
     (S.X₁.rightDerivedFunctorPlusUnit.app _)⟦(1 : ℤ)⟧'
   naturality K L φ := by
     have h₃ := S.X₃.rightDerivedFunctorPlusUnit.naturality
@@ -140,8 +140,7 @@ private def injectiveδ :
     simp only [Functor.comp_map] at h₁ h₃ ⊢
     simp only [assoc, ← Functor.map_comp, ← h₁]
     rw [Functor.map_comp, S.mapCochainComplexPlusδ_naturality_assoc _
-      (fun n ↦ hS _
-        (CochainComplex.Plus.injective_mapCochainComplexPlus_injectiveObjectι_obj_X L n)),
+      (fun n ↦ hS _ (inferInstanceAs (Injective (L.obj.X n).obj))),
       IsIso.eq_inv_comp, ← reassoc_of% h₃, IsIso.hom_inv_id_assoc]
 
 /-- The connecting transformation `RF₃ ⟶ RF₁⟦1⟧` of bounded below right derived functors, for a
@@ -150,21 +149,13 @@ determined by its values on complexes with injective terms, given by
 `CategoryTheory.ShortComplex.rightDerivedFunctorPlusUnit_app_comp_rightDerivedFunctorPlusδ_app`. -/
 def rightDerivedFunctorPlusδ :
     S.X₃.rightDerivedFunctorPlus ⟶ S.X₁.rightDerivedFunctorPlus ⋙ shiftFunctor _ (1 : ℤ) :=
-  letI : Localization.Lifting
-      ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q)
-      ((CochainComplex.Plus.quasiIso C).inverseImage (InjectiveObject.ι C).mapCochainComplexPlus)
-      (((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) ⋙
-        S.X₃.rightDerivedFunctorPlus) S.X₃.rightDerivedFunctorPlus := ⟨Iso.refl _⟩
-  letI : Localization.Lifting
-      ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q)
-      ((CochainComplex.Plus.quasiIso C).inverseImage (InjectiveObject.ι C).mapCochainComplexPlus)
-      (((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) ⋙
-        S.X₁.rightDerivedFunctorPlus ⋙ shiftFunctor _ (1 : ℤ))
-      (S.X₁.rightDerivedFunctorPlus ⋙ shiftFunctor _ (1 : ℤ)) := ⟨Iso.refl _⟩
   Localization.liftNatTrans
     ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q)
     ((CochainComplex.Plus.quasiIso C).inverseImage (InjectiveObject.ι C).mapCochainComplexPlus)
-    _ _ _ _ (S.injectiveδ hS)
+    (((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) ⋙
+      S.X₃.rightDerivedFunctorPlus)
+    (((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) ⋙
+      S.X₁.rightDerivedFunctorPlus ⋙ shiftFunctor _ (1 : ℤ)) _ _ (S.injectiveδ hS)
 
 private lemma rightDerivedFunctorPlusδ_app_injectiveObject
     (K : CochainComplex.Plus (InjectiveObject C)) :
@@ -173,7 +164,7 @@ private lemma rightDerivedFunctorPlusδ_app_injectiveObject
   refine (Localization.liftNatTrans_app
     ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) _ _ _ _ _ _ K).trans ?_
   -- both `Localization.Lifting.iso`s are `Iso.refl _` by the definition of
-  -- `rightDerivedFunctorPlusδ`, so the two outer factors are identity morphisms
+  -- `Localization.Lifting.compLeft`, so the two outer factors are identity morphisms
   exact (id_comp _).trans (comp_id _)
 
 /-- On a bounded below complex `K` with injective terms, the connecting transformation
@@ -223,27 +214,18 @@ def rightDerivedFunctorPlusTriangle : DerivedCategory.Plus C ⥤ Triangle (Deriv
 variable {S} in
 /-- The morphism of triangles of derived functors induced by a morphism of complexes of functors
 that are short exact on injective objects. -/
-@[expose, simps]
+@[expose, simps! app_hom₁ app_hom₂ app_hom₃]
 def rightDerivedFunctorPlusTriangleMap {S' : ShortComplex (C ⥤ D)} [S'.X₁.Additive]
     [S'.X₂.Additive] [S'.X₃.Additive]
     (hS' : ∀ I : C, Injective I → (S'.map ((evaluation C D).obj I)).ShortExact) (φ : S ⟶ S') :
-    S.rightDerivedFunctorPlusTriangle hS ⟶ S'.rightDerivedFunctorPlusTriangle hS' where
-  app X :=
-    { hom₁ := (NatTrans.rightDerivedFunctorPlus φ.τ₁).app X
-      hom₂ := (NatTrans.rightDerivedFunctorPlus φ.τ₂).app X
-      hom₃ := (NatTrans.rightDerivedFunctorPlus φ.τ₃).app X
-      comm₁ := congr_app ((NatTrans.rightDerivedFunctorPlus_comp S.f φ.τ₂).symm.trans
-        ((congrArg (fun τ ↦ NatTrans.rightDerivedFunctorPlus τ) φ.comm₁₂.symm).trans
-          (NatTrans.rightDerivedFunctorPlus_comp φ.τ₁ S'.f))) X
-      comm₂ := congr_app ((NatTrans.rightDerivedFunctorPlus_comp S.g φ.τ₃).symm.trans
-        ((congrArg (fun τ ↦ NatTrans.rightDerivedFunctorPlus τ) φ.comm₂₃.symm).trans
-          (NatTrans.rightDerivedFunctorPlus_comp φ.τ₂ S'.g))) X
-      comm₃ := congr_app (rightDerivedFunctorPlusδ_naturality hS hS' φ) X }
-  naturality X Y f := by
-    ext1
-    · exact (NatTrans.rightDerivedFunctorPlus φ.τ₁).naturality f
-    · exact (NatTrans.rightDerivedFunctorPlus φ.τ₂).naturality f
-    · exact (NatTrans.rightDerivedFunctorPlus φ.τ₃).naturality f
+    S.rightDerivedFunctorPlusTriangle hS ⟶ S'.rightDerivedFunctorPlusTriangle hS' :=
+  Triangle.functorHomMk' (NatTrans.rightDerivedFunctorPlus φ.τ₁)
+    (NatTrans.rightDerivedFunctorPlus φ.τ₂) (NatTrans.rightDerivedFunctorPlus φ.τ₃)
+    (by rw [← NatTrans.rightDerivedFunctorPlus_comp, ← φ.comm₁₂,
+      NatTrans.rightDerivedFunctorPlus_comp])
+    (by rw [← NatTrans.rightDerivedFunctorPlus_comp, ← φ.comm₂₃,
+      NatTrans.rightDerivedFunctorPlus_comp])
+    (rightDerivedFunctorPlusδ_naturality hS hS' φ)
 
 /-- The identity of the complex of functors induces the identity of the triangle of derived
 functors. -/
@@ -274,12 +256,13 @@ theorem rightDerivedFunctorPlusTriangle_distinguished (X : DerivedCategory.Plus 
   have := Localization.essSurj
     ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q)
     ((CochainComplex.Plus.quasiIso C).inverseImage (InjectiveObject.ι C).mapCochainComplexPlus)
-  let K := (InjectiveObject.ι C).mapCochainComplexPlus.obj (Functor.objPreimage
-    ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) X)
+  let K' := Functor.objPreimage
+    ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) X
+  let K := (InjectiveObject.ι C).mapCochainComplexPlus.obj K'
   let e : DerivedCategory.Plus.Q.obj K ≅ X := Functor.objObjPreimageIso
     ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) X
-  have hK (n : ℤ) : Injective (K.obj.X n) :=
-    CochainComplex.Plus.injective_mapCochainComplexPlus_injectiveObjectι_obj_X _ n
+  -- the terms of `K` are the objects `(K'.obj.X n).obj` by definition
+  have hK (n : ℤ) : Injective (K.obj.X n) := inferInstanceAs (Injective (K'.obj.X n).obj)
   let u₁ := asIso (S.X₁.rightDerivedFunctorPlusUnit.app K)
   let u₂ := asIso (S.X₂.rightDerivedFunctorPlusUnit.app K)
   let u₃ := asIso (S.X₃.rightDerivedFunctorPlusUnit.app K)
