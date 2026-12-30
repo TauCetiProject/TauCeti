@@ -136,7 +136,8 @@ theorem existsUnique_hom_of_forall_isAlgClosed {H : _root_.CommHopfAlgCat.{0} �
       f ≫ D.torusCoordinateMap = τ := by
   choose φ hpos hneg hτ using h
   have : IsReduced (D.coordinateHopfAlgebra ⊗[ℤ] D.coordinateHopfAlgebra) :=
-    HopfAlgebra.isReduced_tensorProduct_self_of_flat_of_charZero ℤ D.coordinateHopfAlgebra
+    HopfAlgebra.isReduced_tensorProduct_of_flat_of_charZero ℤ D.coordinateHopfAlgebra
+      D.coordinateHopfAlgebra
   -- Every point over a local ring is liftable, because it is so on generators.
   have hlift (A : Type) [CommRing A] [Algebra ℤ A] [IsLocalRing A] :
       D.liftableSubgroup φ A = ⊤ := by

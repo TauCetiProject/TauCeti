@@ -139,6 +139,7 @@ theorem existsUnique_algHom_of_forall_isAlgClosed {R : Type v} {O : Type u} {H :
         AlgHom.ext fun x ↦ congrArg g (hfq x).symm
       _ = p.comp f := by rw [hg]
   · apply hKL
+    refine (IsScalarTower.algebraMap_apply O K L (g x)).symm.trans ?_
     exact (DFunLike.congr_fun (hg L (IsScalarTower.toAlgHom R O L)) x).symm.trans <|
       (hyL x).trans (congrArg _ (hf x).symm)
 

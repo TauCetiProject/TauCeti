@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.RingTheory.GeometricPoints
 
 /-!
@@ -76,19 +77,13 @@ theorem existsUnique_bialgHom_of_forall_isAlgClosed {R : Type v} {O : Type u} {H
       (Bialgebra.comulAlgHom R O).comp f := by
     -- The target is reduced, so it is enough to compare the two sides at every geometric point `g`.
     refine AlgHom.ext_of_forall_isAlgClosed fun k _ _ _ g ↦ ?_
-    let p : WithConv (O →ₐ[R] k) := toConv (g.comp Algebra.TensorProduct.includeLeft)
-    let q : WithConv (O →ₐ[R] k) := toConv (g.comp Algebra.TensorProduct.includeRight)
-    have hpq : (Algebra.TensorProduct.lmul' R).comp
-        (Algebra.TensorProduct.map p.ofConv q.ofConv) = g :=
-      Algebra.TensorProduct.ext' fun a b ↦ by simp [p, q, ← map_mul]
-    have hpq' : (Algebra.TensorProduct.lmul' R).comp
-        (Algebra.TensorProduct.map (p.ofConv.comp f) (q.ofConv.comp f)) =
-          g.comp (Algebra.TensorProduct.map f f) :=
-      Algebra.TensorProduct.ext' fun a b ↦ by simp [p, q, ← map_mul]
-    have h := congrArg ofConv (map_mul (φ _) p q)
-    rw [← toConv_ofConv (p * q), hf, AlgHom.convMul_def, AlgHom.convMul_def, ← toConv_ofConv p,
-      hf, ← toConv_ofConv q, hf] at h
-    simpa only [← AlgHom.comp_assoc, hpq, hpq'] using h.symm
+    have hφf (p : O →ₐ[R] k) : toConv (p.comp f) = φ k (toConv p) :=
+      ofConv_injective (hf k p).symm
+    refine toConv_injective ?_
+    rw [← AlgHom.comp_assoc, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom, hφf,
+      AlgHom.toConv_comp_comulAlgHom, map_mul, ← hφf, ← hφf, AlgHom.comp_assoc, AlgHom.comp_assoc,
+      Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
+      AlgHom.comp_assoc, AlgHom.comp_assoc]
   refine ⟨.ofAlgHom f h1 h2, fun k _ _ _ p ↦ ofConv_injective <| AlgHom.ext fun x ↦ ?_,
     fun g hg ↦ BialgHom.ext fun x ↦
       DFunLike.congr_fun (hf' g fun k _ _ _ p ↦ by rw [hg k, BialgHom.mapDomain_apply]) x⟩
