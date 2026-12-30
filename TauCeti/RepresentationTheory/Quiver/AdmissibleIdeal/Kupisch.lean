@@ -7,11 +7,10 @@ module
 
 public import Mathlib.RingTheory.Length
 public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Radical.Vertex
+public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Vertex
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Nakayama
 import TauCeti.Algebra.Module.Projective.Local
 import TauCeti.Combinatorics.Quiver.Star
-import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Vertex
-import TauCeti.RingTheory.Idempotents.Corner.Local
 import TauCeti.RingTheory.Idempotents.Projective
 import TauCeti.RingTheory.Uniserial.Radical
 
@@ -19,7 +18,8 @@ import TauCeti.RingTheory.Uniserial.Radical
 # Kupisch series of left serial bound quiver algebras
 
 Let `A = kQ/I` be a bound quiver algebra over a field. Write `c i` for the composition
-length of the left projective `A eᵢ`. The length at a vertex is one exactly when it has
+length of the left projective `A eᵢ`. A zero entry records infinite length, since a
+vertex idempotent survives any admissible quotient. A vertex has length one precisely when it has
 no outgoing arrow, even if other vertex projectives have infinite length.
 For left serial algebras all these lengths are finite and positive.
 If `A` is left serial, each path from `i` generates the radical power of `A eᵢ` indexed
@@ -67,15 +67,26 @@ theorem _root_.Ideal.natCast_kupischSeries [Ring k] (I : Ideal (pathAlgebra k Q)
       (Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)}) := by
   rw [I.kupischSeries_def, ENat.natCast_toNat (Module.length_ne_top_iff.mpr hi)]
 
+/-- A zero entry means that the vertex vanishes in the quotient or that the corresponding
+projective has infinite length. -/
+theorem _root_.Ideal.kupischSeries_eq_zero_iff [Ring k] (I : Ideal (pathAlgebra k Q))
+    [I.IsTwoSided] (i : Q) :
+    I.kupischSeries i = 0 ↔ vertexIdempotent k i ∈ I ∨
+      ¬ IsFiniteLength (pathAlgebra k Q ⧸ I)
+        (Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)}) := by
+  rw [I.kupischSeries_def, ENat.toNat_eq_zero, Module.length_eq_zero_iff,
+    Submodule.subsingleton_iff_eq_bot, Ideal.span_singleton_eq_bot, Ideal.Quotient.eq_zero_iff_mem,
+    ← Module.length_ne_top_iff, not_ne_iff]
+
 namespace IsAdmissibleIdeal
 
-private theorem isLocalRing_end_span_vertexIdempotent [CommRing k] [IsLocalRing k]
+/-- In an admissible quotient over a nontrivial commutative ring a zero Kupisch entry
+characterizes infinite length of the vertex projective. -/
+theorem kupischSeries_eq_zero_iff [CommRing k] [Nontrivial k]
     {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] (hI : IsAdmissibleIdeal I) (i : Q) :
-    IsLocalRing (Module.End (pathAlgebra k Q ⧸ I)
-      (Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)})) := by
-  have he := IsIdempotentElem.map (vertexIdempotent_mul_self (k := k) i) (Ideal.Quotient.mk I)
-  have := (hI.isLocalRing_corner_mk_vertexIdempotent_iff i).mpr inferInstance
-  exact he.isLocalRing_end_of_isLocalRing_corner
+    I.kupischSeries i = 0 ↔ ¬ IsFiniteLength (pathAlgebra k Q ⧸ I)
+      (Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)}) := by
+  rw [I.kupischSeries_eq_zero_iff, or_iff_right (hI.vertexIdempotent_notMem i)]
 
 variable [Field k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
