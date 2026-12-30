@@ -28,16 +28,16 @@ estimate for `p = ∞` hold for every measure.
 No sign condition is imposed: positive parts appear through `ENNReal.ofReal`, which agrees with
 `‖·‖ₑ` on nonnegative submartingales.
 
-On a σ-finite filtration indexed by a countable linear order, the same inequality holds for
-`1 < p < ∞` without any finiteness of the measure, and with an unbounded past before the time
-`n`. It is stated for countable families of nonnegative processes `X i`, measurable for `ℱ j` at
-each time `j ≤ n` and dominated by their values at `n` in set integrals over the `ℱ j`-measurable
-sets; nonnegative submartingales and the norms of Banach-valued martingales on a cover are the
-examples:
+On a σ-finite filtration indexed by a linear order, the same inequality holds up to a time `n` with
+countably many times `j ≤ n`, for `1 < p < ∞`, without any finiteness of the measure and with an
+unbounded past before `n`. It is stated for countable families of nonnegative processes `X i`,
+measurable for `ℱ j` at each time `j ≤ n` and dominated by their values at `n` in set integrals over
+the `ℱ j`-measurable sets; nonnegative submartingales and the norms of Banach-valued martingales on
+a cover are the examples:
 
 `‖⨆ i, ⨆ j ≤ n, X i j‖ₚ ≤ p / (p - 1) ‖⨆ i, X i n‖ₚ`,
 
-again with constant one for `p = ∞`, where the time set need only be a countable preorder.
+again with constant one for `p = ∞`, where the times need only form a preorder.
 
 ## Main results
 
@@ -267,11 +267,11 @@ private theorem withDensity_biSup_one : μ.withDensity (fun _ ↦ ⨆ j ≤ n, (
   rw [hone, withDensity_one]
 
 /-- **Doob's `L∞` inequality for a countable family of dominated processes.** On a σ-finite
-filtration indexed by a countable preorder, let `X i` be a countable family of nonnegative
-processes, each measurable for `ℱ j` at every time `j ≤ n` and dominated by its value at `n` in
-set integrals over the `ℱ j`-measurable sets. The supremum over the family of the running maxima up
-to `n` has essential bound at most that of the supremum of the values at `n`. -/
-theorem eLpNorm_top_iSup_biSup_le [Countable ι] {X : κ → ι → Ω → ℝ≥0∞}
+filtration indexed by a preorder with countably many times `j ≤ n`, let `X i` be a countable family
+of nonnegative processes, each measurable for `ℱ j` at every time `j ≤ n` and dominated by its value
+at `n` in set integrals over the `ℱ j`-measurable sets. The supremum over the family of the running
+maxima up to `n` has essential bound at most that of the supremum of the values at `n`. -/
+theorem eLpNorm_top_iSup_biSup_le [Countable (Iic n)] {X : κ → ι → Ω → ℝ≥0∞}
     (hX : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (X i j))
     (hsub : ∀ i, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
       ∫⁻ ω in s, X i j ω ∂μ ≤ ∫⁻ ω in s, X i n ω ∂μ) :
@@ -285,10 +285,10 @@ theorem eLpNorm_top_iSup_biSup_le [Countable ι] {X : κ → ι → Ω → ℝ�
   simpa only [iSup_comm (ι := κ)] using h
 
 /-- **Doob's `L∞` inequality for a countable family of submartingales on a cover.** On a σ-finite
-filtration indexed by a countable preorder, the supremum over a countable family of real
-submartingales on a cover of the running maxima of their positive parts up to `n` has essential
-bound at most that of the supremum of the positive parts at `n`. -/
-theorem eLpNorm_top_iSup_biSup_ofReal_le_of_submartingaleOnCover [Countable ι]
+filtration indexed by a preorder with countably many times `j ≤ n`, the supremum over a countable
+family of real submartingales on a cover of the running maxima of their positive parts up to `n` has
+essential bound at most that of the supremum of the positive parts at `n`. -/
+theorem eLpNorm_top_iSup_biSup_ofReal_le_of_submartingaleOnCover [Countable (Iic n)]
     (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) :
     eLpNorm (fun ω ↦ ⨆ i, ⨆ j ≤ n, ENNReal.ofReal (u i j ω)) ∞ μ ≤
       eLpNorm (fun ω ↦ ⨆ i, ENNReal.ofReal (u i n ω)) ∞ μ :=
@@ -297,10 +297,10 @@ theorem eLpNorm_top_iSup_biSup_ofReal_le_of_submartingaleOnCover [Countable ι]
     (fun i _ hj _ hs ↦ (hu i).setLIntegral_ofReal_le hj hs)
 
 /-- **Doob's `L∞` inequality for a countable family of Banach-valued martingales on a cover.** On
-a σ-finite filtration indexed by a countable preorder, the supremum over a countable family
-of martingales on a cover of the running maxima of their norms up to `n` has essential bound at
-most that of the supremum of the norms at `n`. -/
-theorem eLpNorm_top_iSup_biSup_eNorm_le [Countable ι] {E : Type*} [NormedAddCommGroup E]
+a σ-finite filtration indexed by a preorder with countably many times `j ≤ n`, the supremum over a
+countable family of martingales on a cover of the running maxima of their norms up to `n` has
+essential bound at most that of the supremum of the norms at `n`. -/
+theorem eLpNorm_top_iSup_biSup_eNorm_le [Countable (Iic n)] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {f : κ → ι → Ω → E}
     (hf : ∀ i, MartingaleOnCover (f i) ℱ μ) :
     eLpNorm (fun ω ↦ ⨆ i, ⨆ j ≤ n, ‖f i j ω‖ₑ) ∞ μ ≤ eLpNorm (fun ω ↦ ⨆ i, ‖f i n ω‖ₑ) ∞ μ :=
@@ -313,13 +313,13 @@ end Preorder
 variable [LinearOrder ι] {ℱ : Filtration ι m0} [SigmaFiniteFiltration μ ℱ]
 
 /-- **Doob's `Lᵖ` inequality for a countable family of dominated processes.** On a σ-finite
-filtration indexed by a countable linear order, let `X i` be a countable family of nonnegative
-processes, each measurable for `ℱ j` at every time `j ≤ n` and dominated by its value at `n` in
-set integrals over the `ℱ j`-measurable sets, as nonnegative submartingales are. For
-`1 < p < ∞`, the supremum over the family of the running maxima up to `n` has `Lᵖ` norm at most
-`p / (p - 1)` times that of the supremum of the values at `n`. The constant does not depend on
-the family; the measure may be infinite and the past before `n` unbounded. -/
-theorem eLpNorm_iSup_biSup_le [Countable ι] {X : κ → ι → Ω → ℝ≥0∞}
+filtration indexed by a linear order with countably many times `j ≤ n`, let `X i` be a countable
+family of nonnegative processes, each measurable for `ℱ j` at every time `j ≤ n` and dominated by
+its value at `n` in set integrals over the `ℱ j`-measurable sets, as nonnegative submartingales are.
+For `1 < p < ∞`, the supremum over the family of the running maxima up to `n` has `Lᵖ` norm at most
+`p / (p - 1)` times that of the supremum of the values at `n`. The constant does not depend on the
+family; the measure may be infinite and the past before `n` unbounded. -/
+theorem eLpNorm_iSup_biSup_le [Countable (Iic n)] {X : κ → ι → Ω → ℝ≥0∞}
     (hX : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (X i j))
     (hsub : ∀ i, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
       ∫⁻ ω in s, X i j ω ∂μ ≤ ∫⁻ ω in s, X i n ω ∂μ)
@@ -335,11 +335,11 @@ theorem eLpNorm_iSup_biSup_le [Countable ι] {X : κ → ι → Ω → ℝ≥0�
   simpa only [iSup_comm (ι := κ)] using h
 
 /-- **Doob's `Lᵖ` inequality for a countable family of submartingales on a cover.** On a σ-finite
-filtration indexed by a countable linear order, for `1 < p < ∞`, the supremum over a countable
-family of real submartingales on a cover of the running maxima of their positive parts up to `n` has
-`Lᵖ` norm at most `p / (p - 1)` times that of the supremum of the positive parts at `n`. Neither the
-measure nor the integrals of the levels need be finite. -/
-theorem eLpNorm_iSup_biSup_ofReal_le_of_submartingaleOnCover [Countable ι]
+filtration indexed by a linear order with countably many times `j ≤ n`, for `1 < p < ∞`, the
+supremum over a countable family of real submartingales on a cover of the running maxima of their
+positive parts up to `n` has `Lᵖ` norm at most `p / (p - 1)` times that of the supremum of the
+positive parts at `n`. Neither the measure nor the integrals of the levels need be finite. -/
+theorem eLpNorm_iSup_biSup_ofReal_le_of_submartingaleOnCover [Countable (Iic n)]
     (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) {p : ℝ} (hp : 1 < p) :
     eLpNorm (fun ω ↦ ⨆ i, ⨆ j ≤ n, ENNReal.ofReal (u i j ω)) (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) *
@@ -349,10 +349,10 @@ theorem eLpNorm_iSup_biSup_ofReal_le_of_submartingaleOnCover [Countable ι]
     (fun i _ hj _ hs ↦ (hu i).setLIntegral_ofReal_le hj hs) hp
 
 /-- **Doob's `Lᵖ` inequality for a countable family of Banach-valued martingales on a cover.** On
-a σ-finite filtration indexed by a countable linear order, for `1 < p < ∞`, the supremum over a
-countable family of martingales on a cover of the running maxima of their norms up to `n` has
-`Lᵖ` norm at most `p / (p - 1)` times that of the supremum of the norms at `n`. -/
-theorem eLpNorm_iSup_biSup_eNorm_le [Countable ι] {E : Type*} [NormedAddCommGroup E]
+a σ-finite filtration indexed by a linear order with countably many times `j ≤ n`, for `1 < p < ∞`,
+the supremum over a countable family of martingales on a cover of the running maxima of their norms
+up to `n` has `Lᵖ` norm at most `p / (p - 1)` times that of the supremum of the norms at `n`. -/
+theorem eLpNorm_iSup_biSup_eNorm_le [Countable (Iic n)] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {f : κ → ι → Ω → E}
     (hf : ∀ i, MartingaleOnCover (f i) ℱ μ) {p : ℝ} (hp : 1 < p) :
     eLpNorm (fun ω ↦ ⨆ i, ⨆ j ≤ n, ‖f i j ω‖ₑ) (ENNReal.ofReal p) μ ≤

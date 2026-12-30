@@ -73,7 +73,8 @@ private theorem measureReal_exists_le_abs_partialSum_le_of_measurable {X : ℕ �
     simp only [hc, Set.mem_ofPred_eq]
     refine exists_congr fun k ↦ and_congr_right fun _ ↦ ?_
     rw [← sq_abs (partialSum X k ω), pow_le_pow_iff_left₀ ha.le (abs_nonneg _) two_ne_zero]
-  have h := hsub.mul_measure_exists_le_le_le c n (ae_of_all _ fun ω ↦ sq_nonneg _)
+  have h := hsub.submartingaleOnCover.mul_measure_exists_le_le_le c n (hsub.integrable n)
+    (ae_of_all _ fun ω ↦ sq_nonneg _)
   rw [hE] at h
   have h' := ENNReal.toReal_mono ENNReal.ofReal_ne_top h
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (integral_nonneg fun ω ↦ sq_nonneg _),

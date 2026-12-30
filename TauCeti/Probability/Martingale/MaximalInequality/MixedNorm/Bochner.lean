@@ -18,17 +18,18 @@ import TauCeti.Probability.Martingale.OnCover.OperatorField
 # Doob's inequality in the Bochner spaces `Lᵖ(Ω; ℓ^q)` for finite `q`
 
 Let `f` be a process with values in `ℓ^q(T; E)`, for an arbitrary coordinate set `T`, normed
-groups `E t` and `1 < q < ∞`, on a σ-finite filtration indexed by a countable linear order.
-Suppose that up to time `n`
+groups `E t` and `1 < q < ∞`, on a σ-finite filtration indexed by a linear order, and let `n` be a
+time with countably many times `j ≤ n`. Suppose that up to time `n`
 
 * the levels `f j` are almost everywhere strongly measurable,
 * the coordinate norms `‖f j · t‖` are measurable at time `j`, and
 * each coordinate process `j ↦ ‖f j · t‖` is dominated by its value at time `n` in set integrals
   over the sets measurable at time `j`.
 
-The last two conditions hold when the coordinates are submartingales on a cover that are nonnegative
-before time `n`, and all three hold when `f` is a martingale on a cover. The coordinatewise running
-maximum `ω ↦ (t ↦ ⨆ j ≤ n, ‖f j ω t‖)` then satisfies Doob's inequality in the Bochner space
+The last two conditions hold when every `E t` is `ℝ` and the coordinates are real submartingales on
+a cover that are nonnegative before time `n`. All three hold when every `E t` is a real Banach space
+and `f` is a martingale on a cover. The coordinatewise running maximum
+`ω ↦ (t ↦ ⨆ j ≤ n, ‖f j ω t‖)` then satisfies Doob's inequality in the Bochner space
 `Lᵖ(Ω; ℓ^q(T))`:
 
 `‖(⨆ j ≤ n, ‖f j · t‖)ₜ‖_{Lᵖ(ℓ^q)} ≤ C ‖f n‖_{Lᵖ(ℓ^q)}` for `1 < p < ∞`,
@@ -67,9 +68,10 @@ bound follows from Doob's inequality in mixed norms for countable families,
   coordinate of the running maximum is the least upper bound of the norms up to time `n`.
 * `TauCeti.memLp_ofCoeffs_iSup_norm_Iic`: if `f n ∈ Lᵖ`, then the coordinatewise running maximum
   lies in `Lᵖ(Ω; ℓ^q(T))`.
-* The same three results with the suffix `_of_submartingaleOnCover` when the coordinates are
-  submartingales on a cover that are nonnegative before time `n`, and with the suffix
-  `_of_martingaleOnCover` when `f` is an `ℓ^q(T; E)`-valued martingale on a cover.
+* The same three results with the suffix `_of_submartingaleOnCover` when every `E t` is `ℝ` and the
+  coordinates are real submartingales on a cover that are nonnegative before time `n`, and with the
+  suffix `_of_martingaleOnCover` when every `E t` is a real Banach space and `f` is an
+  `ℓ^q(T; E)`-valued martingale on a cover.
 
 ## References
 
@@ -84,8 +86,8 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {Ω ι T : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι] [Countable ι]
-  {ℱ : Filtration ι m0} [SigmaFiniteFiltration μ ℱ] {n : ι} {E : T → Type*}
+variable {Ω ι T : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι]
+  {ℱ : Filtration ι m0} [SigmaFiniteFiltration μ ℱ] {n : ι} [Countable (Iic n)] {E : T → Type*}
   [∀ t, NormedAddCommGroup (E t)] {q : ℝ≥0∞} [Fact (1 ≤ q)] {f : ι → Ω → lp E q}
 
 /-- **Reduction to countably many coordinates.** The mixed norm of the running maxima of all
@@ -147,13 +149,13 @@ private theorem eLpNorm_tsum_iSup_Iic_lt_top (hq : 1 < q) (hq_top : q ≠ ∞)
 /-! ### Dominated coordinates -/
 
 /-- **Doob's inequality in `Lᵖ(Ω; ℓ^q)` for finite `q`.** On a σ-finite filtration indexed by a
-countable linear order, let `f` be a process with values in `ℓ^q(T; E)`, `1 < q < ∞`, whose levels
-up to time `n` are almost everywhere strongly measurable and whose coordinates `j ↦ ‖f j · t‖ₑ`
-are measurable at each time `j ≤ n` and dominated by their values at `n` in set integrals over the
-sets measurable at time `j`. For `1 < p < ∞`, the coordinatewise running maximum
-`ω ↦ (t ↦ ⨆ j ≤ n, ‖f j ω t‖)` has `Lᵖ(Ω; ℓ^q(T))` norm at most
-`max (p / (p - 1)) (q / (q - 1) · (p / q) ^ (1 / q))` times the `Lᵖ(Ω; ℓ^q(T; E))` norm of `f n`.
-No condition on the past is needed. -/
+linear order with countably many times `j ≤ n`, let `f` be a process with values in `ℓ^q(T; E)`,
+`1 < q < ∞`, whose levels up to time `n` are almost everywhere strongly measurable and whose
+coordinates `j ↦ ‖f j · t‖ₑ` are measurable at each time `j ≤ n` and dominated by their values at
+`n` in set integrals over the sets measurable at time `j`. For `1 < p < ∞`, the coordinatewise
+running maximum `ω ↦ (t ↦ ⨆ j ≤ n, ‖f j ω t‖)` has `Lᵖ(Ω; ℓ^q(T))` norm at most
+`max (p / (p - 1)) (q / (q - 1) · (p / q) ^ (1 / q))` times the `Lᵖ(Ω; ℓ^q(T; E))` norm of `f n`. No
+condition on the past is needed. -/
 theorem eLpNorm_ofCoeffs_iSup_norm_Iic_le (hq : 1 < q) (hq_top : q ≠ ∞)
     (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
     (hmeas : ∀ t, ∀ j ≤ n, Measurable[ℱ j] fun ω ↦ ‖f j ω t‖ₑ)
@@ -211,11 +213,12 @@ section Submartingale
 variable {f : ι → Ω → lp (fun _ : T ↦ ℝ) q}
 
 /-- **Doob's inequality in `Lᵖ(Ω; ℓ^q)` for submartingale coordinates.** On a σ-finite filtration
-indexed by a countable linear order, let `f` be a process with values in `ℓ^q(T)`, `1 < q < ∞`,
-whose levels up to time `n` are almost everywhere strongly measurable and whose coordinates are
-submartingales on a cover, almost everywhere nonnegative at every time `j < n`. For `1 < p < ∞`, the
-coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `Lᵖ(Ω; ℓ^q(T))` norm at most
-`max (p / (p - 1)) (q / (q - 1) · (p / q) ^ (1 / q))` times that of `f n`. -/
+indexed by a linear order with countably many times `j ≤ n`, let `f` be a process with values in
+`ℓ^q(T)`, `1 < q < ∞`, whose levels up to time `n` are almost everywhere strongly measurable and
+whose coordinates are submartingales on a cover, almost everywhere nonnegative at every time
+`j < n`. For `1 < p < ∞`, the coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has
+`Lᵖ(Ω; ℓ^q(T))` norm at most `max (p / (p - 1)) (q / (q - 1) · (p / q) ^ (1 / q))` times that of
+`f n`. -/
 theorem eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingaleOnCover (hq : 1 < q) (hq_top : q ≠ ∞)
     (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
     (hu : ∀ t, SubmartingaleOnCover (fun j ω ↦ f j ω t) ℱ μ)
@@ -269,17 +272,17 @@ section Martingale
 
 variable [∀ t, NormedSpace ℝ (E t)] [∀ t, CompleteSpace (E t)]
 
-omit [Countable ι] [SigmaFiniteFiltration μ ℱ] in
+omit [SigmaFiniteFiltration μ ℱ] in
 /-- The coordinates of an `ℓ^q(T; E)`-valued martingale on a cover are martingales on a cover. -/
 private theorem martingaleOnCover_apply (hf : MartingaleOnCover f ℱ μ) (t : T) :
     MartingaleOnCover (fun j ω ↦ f j ω t) ℱ μ := by
   simpa only [lp.evalCLM_apply] using hf.continuousLinearMap_comp (lp.evalCLM ℝ E q t)
 
 /-- **Doob's inequality in `Lᵖ(Ω; ℓ^q)` for martingales.** On a σ-finite filtration indexed by a
-countable linear order, let `f` be a martingale on a cover with values in `ℓ^q(T; E)`,
-`1 < q < ∞`. For `1 < p < ∞`, the coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, ‖f j ω t‖)`
-has `Lᵖ(Ω; ℓ^q(T))` norm at most `max (p / (p - 1)) (q / (q - 1) · (p / q) ^ (1 / q))` times the
-`Lᵖ(Ω; ℓ^q(T; E))` norm of `f n`. -/
+linear order with countably many times `j ≤ n`, let `f` be a martingale on a cover with values in
+`ℓ^q(T; E)`, `1 < q < ∞`. For `1 < p < ∞`, the coordinatewise running maximum
+`ω ↦ (t ↦ ⨆ j ≤ n, ‖f j ω t‖)` has `Lᵖ(Ω; ℓ^q(T))` norm at most
+`max (p / (p - 1)) (q / (q - 1) · (p / q) ^ (1 / q))` times the `Lᵖ(Ω; ℓ^q(T; E))` norm of `f n`. -/
 theorem eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_martingaleOnCover (hq : 1 < q) (hq_top : q ≠ ∞)
     (hf : MartingaleOnCover f ℱ μ) {p : ℝ} (hp : 1 < p) :
     eLpNorm (fun ω ↦ lp.ofCoeffs (E := fun _ ↦ ℝ) q fun t ↦ ⨆ j : Iic n, ‖f j ω t‖)

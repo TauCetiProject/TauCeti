@@ -12,8 +12,8 @@ public import TauCeti.Probability.Martingale.OnCover.Submartingale
 # Doob's inequalities for submartingales on a cover
 
 Let `u` be a real submartingale on a cover (`TauCeti.SubmartingaleOnCover`) for a σ-finite
-filtration indexed by a countable linear order, let `n` be a time and let `w` be a nonnegative
-weight. With `A = {t < ⨆ j ≤ n, (u j)⁺}` and `W = ⨆ j ≤ n, μ⁻[w | ℱ j]`,
+filtration indexed by a linear order, let `n` be a time with countably many times `j ≤ n` and let
+`w` be a nonnegative weight. With `A = {t < ⨆ j ≤ n, (u j)⁺}` and `W = ⨆ j ≤ n, μ⁻[w | ℱ j]`,
 
 `t ∫_A w dμ ≤ ∫_A (u n)⁺ W dμ`
 
@@ -22,8 +22,8 @@ maximum of the positive parts satisfies Doob's inequalities: with constant one f
 `Lᵖ` for `1 ≤ p < ∞`, with constant `p / (p - 1)` on `Lᵖ` and on weak `Lᵖ` for `1 < p < ∞`, and with
 constant one on `L∞`. For `w = 1` the input measure is `μ`. The levels need not be integrable, the
 measure may be infinite and the past before `n` unbounded. For a nonnegative submartingale the
-positive parts are the submartingale itself. The `L∞` inequality needs only a countable preorder of
-times.
+positive parts are the submartingale itself. For the `L∞` inequality the times need only form a
+preorder.
 
 ## Main results
 
@@ -51,15 +51,17 @@ open scoped ENNReal
 
 namespace TauCeti.SubmartingaleOnCover
 
-variable {Ω ι : Type*} [Countable ι] {m : MeasurableSpace Ω} {μ : Measure Ω} {u : ι → Ω → ℝ}
+variable {Ω ι : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {u : ι → Ω → ℝ}
   {n : ι}
 
 /-- **Weighted Doob inequality in `L∞` for submartingales.** On a σ-finite filtration indexed by a
-countable preorder, the running maximum up to `n` of the positive parts of a submartingale on a
-cover has `L∞(w dμ)` norm at most the `L∞` norm of the positive part at time `n` for the measure
-with density `⨆ j ≤ n, μ⁻[w | ℱ j]`. The weight may vanish on a set of positive measure. -/
-theorem eLpNorm_top_biSup_ofReal_withDensity_le [Preorder ι] {ℱ : Filtration ι m}
-    [SigmaFiniteFiltration μ ℱ] (hu : SubmartingaleOnCover u ℱ μ) (w : Ω → ℝ≥0∞) :
+preorder with countably many times `j ≤ n`, the running maximum up to `n` of the positive parts of a
+submartingale on a cover has `L∞(w dμ)` norm at most the `L∞` norm of the positive part at time `n`
+for the measure with density `⨆ j ≤ n, μ⁻[w | ℱ j]`. The weight may vanish on a set of positive
+measure. -/
+theorem eLpNorm_top_biSup_ofReal_withDensity_le [Preorder ι] [Countable (Set.Iic n)]
+    {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] (hu : SubmartingaleOnCover u ℱ μ)
+    (w : Ω → ℝ≥0∞) :
     eLpNorm (fun ω ↦ ⨆ j ≤ n, ENNReal.ofReal (u j ω)) ∞ (μ.withDensity w) ≤
       eLpNorm (fun ω ↦ ENNReal.ofReal (u n ω)) ∞
         (μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) :=
@@ -68,7 +70,7 @@ theorem eLpNorm_top_biSup_ofReal_withDensity_le [Preorder ι] {ℱ : Filtration 
     (fun _ hj _ hs ↦ hu.setLIntegral_ofReal_le hj hs) (fun _ _ ↦ measurable_condLExp _ _ _)
     (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge)
 
-variable [LinearOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
+variable [LinearOrder ι] [Countable (Set.Iic n)] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
 
 /-- **Weighted level-set inequality for submartingales.** On the set where the running maximum up to
 `n` of the positive parts of a submartingale on a cover exceeds `t`, the integral of the weight `w`

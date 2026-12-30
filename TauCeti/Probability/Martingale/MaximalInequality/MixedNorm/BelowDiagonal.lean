@@ -25,11 +25,11 @@ martingales on a cover), this file proves
 
 `‖(∑ₖ (uₖ★) ^ q) ^ (1 / q)‖ₚ ≤ p / (p - 1) ‖(∑ₖ (uₖ,ₙ) ^ q) ^ (1 / q)‖ₚ`,
 
-where `uₖ★ = ⨆ j ≤ n, uₖ,ⱼ` is the running maximum; the time set is countable. The constant is that
-of the scalar Doob inequality and does not depend on the family, the filtration or the measure. The
-measure may be infinite, the past before `n` unbounded, and no integrability is assumed. The range
-`1 < q ≤ p` is `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le`; together the two give a bound for all
-`1 < p, q < ∞` with a constant depending only on `p` and `q`
+where `uₖ★ = ⨆ j ≤ n, uₖ,ⱼ` is the running maximum, over countably many times `j ≤ n`. The constant
+is that of the scalar Doob inequality and does not depend on the family, the filtration or the
+measure. The measure may be infinite, the past before `n` unbounded, and no integrability is
+assumed. The range `1 < q ≤ p` is `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le`; together the two
+give a bound for all `1 < p, q < ∞` with a constant depending only on `p` and `q`
 (`TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le_max`).
 
 ## Main results
@@ -297,11 +297,11 @@ theorem eLpNorm_sum_iSup_condLExp_rpow_rpow_inv_le_of_le_exponent {t : Finset κ
 expectations.** For `1 < p ≤ q < ∞` and a countable family of nonnegative functions `g k`, the
 `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima `⨆ j ≤ n, E[g k | ℱ j]` is at most
 `p / (p - 1)` times that of the `ℓ^q` norm of the `g k`, on a σ-finite filtration indexed by a
-countable linear order. The measure may be infinite, the past before `n` unbounded, and no
-integrability is assumed. -/
-theorem eLpNorm_tsum_biSup_condLExp_rpow_rpow_inv_le_of_le_exponent [Countable ι] [Countable κ]
-    {g : κ → Ω → ℝ≥0∞} (hg : ∀ k, AEMeasurable (g k) μ) (n : ι) {p q : ℝ} (hp : 1 < p)
-    (hpq : p ≤ q) :
+linear order with countably many times `j ≤ n`. The measure may be infinite, the past before `n`
+unbounded, and no integrability is assumed. -/
+theorem eLpNorm_tsum_biSup_condLExp_rpow_rpow_inv_le_of_le_exponent [Countable κ]
+    {g : κ → Ω → ℝ≥0∞} (hg : ∀ k, AEMeasurable (g k) μ) (n : ι) [Countable (Iic n)]
+    {p q : ℝ} (hp : 1 < p) (hpq : p ≤ q) :
     eLpNorm (fun ω ↦ (∑' k, (⨆ j ≤ n, μ⁻[g k | ℱ j] ω) ^ q) ^ q⁻¹) (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) *
         eLpNorm (fun ω ↦ (∑' k, g k ω ^ q) ^ q⁻¹) (ENNReal.ofReal p) μ := by
@@ -310,13 +310,12 @@ theorem eLpNorm_tsum_biSup_condLExp_rpow_rpow_inv_le_of_le_exponent [Countable �
   have hq0 : 0 < q := hp0.trans_le hpq
   have hc : 0 ≤ p / (p - 1) := div_nonneg hp0.le (by linarith)
   -- The value on finitely many coordinates and the times of a finite set up to `n`.
-  set F : Finset κ × Finset ι → Ω → ℝ≥0∞ := fun ts ω ↦
-    ((∑ k ∈ ts.1, (⨆ i ∈ ts.2.filter (· ≤ n), μ⁻[g k | ℱ i] ω) ^ q) ^ q⁻¹) ^ p
+  set F : Finset κ × Finset (Iic n) → Ω → ℝ≥0∞ := fun ts ω ↦
+    ((∑ k ∈ ts.1, (⨆ i ∈ ts.2, μ⁻[g k | ℱ i] ω) ^ q) ^ q⁻¹) ^ p
   have hmono (k : κ) (ω : Ω) :
-      Monotone fun s : Finset ι ↦ (⨆ i ∈ s.filter (· ≤ n), μ⁻[g k | ℱ i] ω) ^ q :=
-    fun s s' h ↦ ENNReal.rpow_le_rpow (biSup_mono fun i hi ↦ Finset.filter_subset_filter _ h hi)
-      hq0.le
-  have hFm (ts : Finset κ × Finset ι) : Measurable (F ts) :=
+      Monotone fun s : Finset (Iic n) ↦ (⨆ i ∈ s, μ⁻[g k | ℱ i] ω) ^ q :=
+    fun s s' h ↦ ENNReal.rpow_le_rpow (biSup_mono fun _ ↦ Finset.mem_of_subset h) hq0.le
+  have hFm (ts : Finset κ × Finset (Iic n)) : Measurable (F ts) :=
     ((Finset.measurable_sum _ fun k _ ↦ (Measurable.biSup _ (Finset.countable_toSet _)
       fun i _ ↦ measurable_condLExp' _ _ _).pow_const q).pow_const _).pow_const _
   have hFmono : Monotone F := fun ts ts' h ω ↦ by
@@ -324,20 +323,20 @@ theorem eLpNorm_tsum_biSup_condLExp_rpow_rpow_inv_le_of_le_exponent [Countable �
     exact (Finset.sum_le_sum fun k _ ↦ hmono k ω h.2).trans
       (Finset.sum_le_sum_of_subset h.1)
   have hwin (k : κ) (ω : Ω) : ⨆ j ≤ n, μ⁻[g k | ℱ j] ω =
-      ⨆ s : Finset ι, ⨆ i ∈ s.filter (· ≤ n), μ⁻[g k | ℱ i] ω := by
-    simp only [Finset.mem_filter, iSup_and]
-    exact iSup_eq_iSup_finset fun j ↦ ⨆ _ : j ≤ n, μ⁻[g k | ℱ j] ω
+      ⨆ s : Finset (Iic n), ⨆ i ∈ s, μ⁻[g k | ℱ i] ω := by
+    rw [← iSup_eq_iSup_finset fun i : Iic n ↦ μ⁻[g k | ℱ i] ω]
+    simp only [iSup_subtype, mem_Iic]
   have hsup (ω : Ω) : ((∑' k, (⨆ j ≤ n, μ⁻[g k | ℱ j] ω) ^ q) ^ q⁻¹) ^ p = ⨆ ts, F ts ω := by
     calc ((∑' k, (⨆ j ≤ n, μ⁻[g k | ℱ j] ω) ^ q) ^ q⁻¹) ^ p
         = ((⨆ T : Finset κ, ∑ k ∈ T,
-            ⨆ s : Finset ι, (⨆ i ∈ s.filter (· ≤ n), μ⁻[g k | ℱ i] ω) ^ q) ^ q⁻¹) ^ p := by
+            ⨆ s : Finset (Iic n), (⨆ i ∈ s, μ⁻[g k | ℱ i] ω) ^ q) ^ q⁻¹) ^ p := by
           simp_rw [hwin, ENNReal.iSup_rpow_of_pos hq0]
           rw [tsum_eq_iSup_sum]
-      _ = ((⨆ T : Finset κ, ⨆ s : Finset ι, ∑ k ∈ T,
-            (⨆ i ∈ s.filter (· ≤ n), μ⁻[g k | ℱ i] ω) ^ q) ^ q⁻¹) ^ p := by
+      _ = ((⨆ T : Finset κ, ⨆ s : Finset (Iic n), ∑ k ∈ T,
+            (⨆ i ∈ s, μ⁻[g k | ℱ i] ω) ^ q) ^ q⁻¹) ^ p := by
           congr 2
           exact iSup_congr fun T ↦ ENNReal.finsetSum_iSup_of_monotone fun k ↦ hmono k ω
-      _ = ⨆ T : Finset κ, ⨆ s : Finset ι, F (T, s) ω := by
+      _ = ⨆ T : Finset κ, ⨆ s : Finset (Iic n), F (T, s) ω := by
           simp only [ENNReal.iSup_rpow_of_pos (inv_pos.2 hq0), ENNReal.iSup_rpow_of_pos hp0, F]
       _ = ⨆ ts, F ts ω := (iSup_prod (f := fun ts ↦ F ts ω)).symm
   refine eLpNorm_le_eLpNorm_of_lintegral_rpow_le hc ENNReal.ofReal_ne_top
@@ -348,21 +347,24 @@ theorem eLpNorm_tsum_biSup_condLExp_rpow_rpow_inv_le_of_le_exponent [Countable �
     fun a b ↦ ⟨(a.1 ∪ b.1, a.2 ∪ b.2), hFmono ⟨Finset.subset_union_left,
       Finset.subset_union_left⟩, hFmono ⟨Finset.subset_union_right, Finset.subset_union_right⟩⟩,
     ← ENNReal.ofReal_rpow_of_nonneg hc hp0.le]
-  refine iSup_le fun ts ↦ (lintegral_rpow_sum_iSup_condLExp_rpow_le (ℱ := ℱ)
-    (fun k _ ↦ hg k) hp hpq).trans (mul_le_mul_right (lintegral_mono fun ω ↦ ?_) _)
+  refine iSup_le fun ts ↦ ?_
+  have h := lintegral_rpow_sum_iSup_condLExp_rpow_le (ℱ := ℱ) (t := ts.1)
+    (s := ts.2.image Subtype.val) (fun k _ ↦ hg k) hp hpq
+  simp only [Finset.iSup_finset_image] at h
+  refine h.trans (mul_le_mul_right (lintegral_mono fun ω ↦ ?_) _)
   exact ENNReal.rpow_le_rpow (ENNReal.rpow_le_rpow (sum_le_tsum _)
     (inv_nonneg.2 hq0.le)) hp0.le
 
 /-- **Doob's inequality in mixed norms `Lᵖ(ℓ^q)` below the diagonal.** Let `(u i)` be a countable
 family of processes with values in `[0, ∞]`, each measurable at every time `j ≤ n` and dominated
 by its value at `n` in set integrals over the conditioning sets of time `j`, on a σ-finite
-filtration indexed by a countable linear order. For `1 < p ≤ q < ∞`, the `Lᵖ` seminorm of the
-`ℓ^q` norm of the running maxima up to `n` is at most `p / (p - 1)` times the `Lᵖ` seminorm of the
-`ℓ^q` norm of the values at `n`. The constant does not depend on the family, the measure may be
-infinite and the past before `n` unbounded. The range `q ≤ p` is
+filtration indexed by a linear order with countably many times `j ≤ n`. For `1 < p ≤ q < ∞`, the
+`Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to `n` is at most `p / (p - 1)` times the
+`Lᵖ` seminorm of the `ℓ^q` norm of the values at `n`. The constant does not depend on the family,
+the measure may be infinite and the past before `n` unbounded. The range `q ≤ p` is
 `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le`, with the same hypotheses. -/
-theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent [Countable ι] [Countable κ]
-    {u : κ → ι → Ω → ℝ≥0∞} {n : ι} (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
+theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent [Countable κ] {n : ι}
+    [Countable (Iic n)] {u : κ → ι → Ω → ℝ≥0∞} (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
     (hsub : ∀ i, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
       ∫⁻ ω in s, u i j ω ∂μ ≤ ∫⁻ ω in s, u i n ω ∂μ)
     {p q : ℝ} (hp : 1 < p) (hpq : p ≤ q) :
@@ -371,12 +373,10 @@ theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent [Countable ι] [Count
         eLpNorm (fun ω ↦ (∑' i, u i n ω ^ q) ^ q⁻¹) (ENNReal.ofReal p) μ := by
   have hq0 : 0 < q := (zero_lt_one.trans hp).trans_le hpq
   -- Each value before `n` lies below the conditional expectation of the value at `n`.
-  have hle : ∀ᵐ ω ∂μ, ∀ i, ∀ j, j ≤ n → u i j ω ≤ μ⁻[u i n | ℱ j] ω := by
-    refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ ?_
-    by_cases hj : j ≤ n
-    · filter_upwards [(MeasureTheory.ae_le_condLExp_iff_forall_setLIntegral_le (ℱ.le j)
-        (hu i j hj)).2 (hsub i j hj)] with ω hω using fun _ ↦ hω
-    · exact ae_of_all _ fun ω h ↦ absurd h hj
+  have hle : ∀ᵐ ω ∂μ, ∀ i, ∀ j : Iic n, u i j ω ≤ μ⁻[u i n | ℱ j] ω :=
+    ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
+      (MeasureTheory.ae_le_condLExp_iff_forall_setLIntegral_le (ℱ.le j)
+        (hu i j j.property)).2 (hsub i j j.property)
   refine (eLpNorm_mono_eNorm_ae ((Measurable.tsum fun i ↦ (Measurable.biSup (Iic n)
     (to_countable _) fun j hj ↦ (hu i j hj).mono (ℱ.le j) le_rfl).pow_const q).pow_const
       _).aestronglyMeasurable (hle.mono fun ω hω ↦ ?_)).trans
@@ -384,16 +384,17 @@ theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent [Countable ι] [Count
       (fun i ↦ ((hu i n le_rfl).mono (ℱ.le n) le_rfl).aemeasurable) n hp hpq)
   simp only [eNorm_eq_self]
   exact ENNReal.rpow_le_rpow (tsum_le_tsum fun i ↦ ENNReal.rpow_le_rpow
-    (iSup₂_mono fun j hj ↦ hω i j hj) hq0.le) (inv_nonneg.2 hq0.le)
+    (iSup₂_mono fun j hj ↦ hω i ⟨j, hj⟩) hq0.le) (inv_nonneg.2 hq0.le)
 
 /-- **Doob's inequality in `Lᵖ(ℓ^q)` below the diagonal for submartingales.** For a countable family
-of real submartingales on a cover over a σ-finite filtration indexed by a countable linear order and
-`1 < p ≤ q < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to `n` of the positive
-parts is at most `p / (p - 1)` times the `Lᵖ` seminorm of the `ℓ^q` norm of the positive parts at
-time `n`. The range `q ≤ p` is `TauCeti.eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le`. -/
-theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le_of_le_exponent [Countable ι] [Countable κ]
-    {u : κ → ι → Ω → ℝ} (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) (n : ι) {p q : ℝ} (hp : 1 < p)
-    (hpq : p ≤ q) :
+of real submartingales on a cover over a σ-finite filtration indexed by a linear order with
+countably many times `j ≤ n`, and `1 < p ≤ q < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the
+running maxima up to `n` of the positive parts is at most `p / (p - 1)` times the `Lᵖ` seminorm of
+the `ℓ^q` norm of the positive parts at time `n`. The range `q ≤ p` is
+`TauCeti.eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le`. -/
+theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le_of_le_exponent [Countable κ]
+    {u : κ → ι → Ω → ℝ} (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) (n : ι) [Countable (Iic n)]
+    {p q : ℝ} (hp : 1 < p) (hpq : p ≤ q) :
     eLpNorm (fun ω ↦ (∑' i, (⨆ j ≤ n, ENNReal.ofReal (u i j ω)) ^ q) ^ q⁻¹)
         (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) *
@@ -403,13 +404,15 @@ theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le_of_le_exponent [Countable ι]
     (fun i _ hj _ hs ↦ (hu i).setLIntegral_ofReal_le hj hs) hp hpq
 
 /-- **Doob's inequality in `Lᵖ(ℓ^q)` below the diagonal for Banach-valued martingales.** For a
-countable family of martingales on a cover over a σ-finite filtration indexed by a countable linear
-order and `1 < p ≤ q < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to `n` of
-their norms is at most `p / (p - 1)` times the `Lᵖ` seminorm of the `ℓ^q` norm of their norms at
-time `n`. The range `q ≤ p` is `TauCeti.eLpNorm_tsum_biSup_eNorm_rpow_rpow_inv_le`. -/
-theorem eLpNorm_tsum_biSup_eNorm_rpow_rpow_inv_le_of_le_exponent [Countable ι] [Countable κ]
+countable family of martingales on a cover over a σ-finite filtration indexed by a linear order
+with countably many times `j ≤ n`, and `1 < p ≤ q < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the
+running maxima up to `n` of their norms is at most `p / (p - 1)` times the `Lᵖ` seminorm of the
+`ℓ^q` norm of their norms at time `n`. The range `q ≤ p` is
+`TauCeti.eLpNorm_tsum_biSup_eNorm_rpow_rpow_inv_le`. -/
+theorem eLpNorm_tsum_biSup_eNorm_rpow_rpow_inv_le_of_le_exponent [Countable κ]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : κ → ι → Ω → E}
-    (hf : ∀ i, MartingaleOnCover (f i) ℱ μ) (n : ι) {p q : ℝ} (hp : 1 < p) (hpq : p ≤ q) :
+    (hf : ∀ i, MartingaleOnCover (f i) ℱ μ) (n : ι) [Countable (Iic n)] {p q : ℝ} (hp : 1 < p)
+    (hpq : p ≤ q) :
     eLpNorm (fun ω ↦ (∑' i, (⨆ j ≤ n, ‖f i j ω‖ₑ) ^ q) ^ q⁻¹) (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) *
         eLpNorm (fun ω ↦ (∑' i, ‖f i n ω‖ₑ ^ q) ^ q⁻¹) (ENNReal.ofReal p) μ :=
@@ -420,14 +423,14 @@ theorem eLpNorm_tsum_biSup_eNorm_rpow_rpow_inv_le_of_le_exponent [Countable ι] 
 /-- **Doob's inequality in mixed norms `Lᵖ(ℓ^q)` for all finite exponents.** Let `(u i)` be a
 countable family of processes with values in `[0, ∞]`, each measurable at every time `j ≤ n` and
 dominated by its value at `n` in set integrals over the conditioning sets of time `j`, on a
-σ-finite filtration indexed by a countable linear order. For `1 < p, q < ∞`, the `Lᵖ` seminorm of
-the `ℓ^q` norm of the running maxima up to `n` is at most
+σ-finite filtration indexed by a linear order with countably many times `j ≤ n`. For
+`1 < p, q < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to `n` is at most
 `max (p / (p - 1)) (q / (q - 1) · (p / q) ^ (1 / q))` times that of the `ℓ^q` norm of the values at
 `n`. The constant depends only on `p` and `q`; the two terms are the constants of
 `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent` (`p ≤ q`) and
 `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le` (`q ≤ p`). -/
-theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le_max [Countable ι] [Countable κ]
-    {u : κ → ι → Ω → ℝ≥0∞} {n : ι} (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
+theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le_max [Countable κ] {n : ι}
+    [Countable (Iic n)] {u : κ → ι → Ω → ℝ≥0∞} (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
     (hsub : ∀ i, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
       ∫⁻ ω in s, u i j ω ∂μ ≤ ∫⁻ ω in s, u i n ω ∂μ)
     {p q : ℝ} (hp : 1 < p) (hq : 1 < q) :
@@ -443,14 +446,15 @@ theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le_max [Countable ι] [Countable κ]
     exact le_max_right _ _
 
 /-- **Doob's inequality in `Lᵖ(ℓ^q)` for submartingales, for all finite exponents.** For a countable
-family of real submartingales on a cover over a σ-finite filtration indexed by a countable linear
-order and `1 < p, q < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to `n` of the
-positive parts is at most `max (p / (p - 1)) (q / (q - 1) · (p / q) ^ (1 / q))` times that of the
-`ℓ^q` norm of the positive parts at time `n`. The constant depends only on `p` and `q`. For
-nonnegative submartingales the positive parts are the submartingales themselves. -/
-theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le_max [Countable ι] [Countable κ]
-    {u : κ → ι → Ω → ℝ} (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) (n : ι) {p q : ℝ} (hp : 1 < p)
-    (hq : 1 < q) :
+family of real submartingales on a cover over a σ-finite filtration indexed by a linear order
+with countably many times `j ≤ n`, and `1 < p, q < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the
+running maxima up to `n` of the positive parts is at most
+`max (p / (p - 1)) (q / (q - 1) · (p / q) ^ (1 / q))` times that of the `ℓ^q` norm of the positive
+parts at time `n`. The constant depends only on `p` and `q`. For nonnegative submartingales the
+positive parts are the submartingales themselves. -/
+theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le_max [Countable κ]
+    {u : κ → ι → Ω → ℝ} (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) (n : ι) [Countable (Iic n)]
+    {p q : ℝ} (hp : 1 < p) (hq : 1 < q) :
     eLpNorm (fun ω ↦ (∑' i, (⨆ j ≤ n, ENNReal.ofReal (u i j ω)) ^ q) ^ q⁻¹)
         (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (max (p / (p - 1)) (q / (q - 1) * (p / q) ^ q⁻¹)) *

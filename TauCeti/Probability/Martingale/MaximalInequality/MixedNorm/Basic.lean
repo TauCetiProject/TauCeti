@@ -16,10 +16,10 @@ import TauCeti.Probability.Process.Adapted
 # Doob's inequality in mixed norms `Lᵖ(ℓ^q)`
 
 Let `(u i)` be a countable family of nonnegative processes on a σ-finite filtration indexed by a
-countable linear order, each dominated by its value at a time `n` in the sense of set integrals
-on every conditioning level: nonnegative submartingales, and the norms of Banach-valued
-martingales, are the main examples. Write `u i★ = ⨆ j ≤ n, u i j` for the running maxima. For
-`1 < q ≤ p < ∞` this file proves the vector-valued Doob inequality
+linear order, each dominated by its value at a time `n`, with countably many times `j ≤ n`, in the
+sense of set integrals on every conditioning level: nonnegative submartingales, and the norms of
+Banach-valued martingales, are the main examples. Write `u i★ = ⨆ j ≤ n, u i j` for the running
+maxima. For `1 < q ≤ p < ∞` this file proves the vector-valued Doob inequality
 
 `‖(∑ᵢ (u i★) ^ q) ^ (1 / q)‖ₚ ≤ q / (q - 1) · (p / q) ^ (1 / q) · ‖(∑ᵢ (u i n) ^ q) ^ (1 / q)‖ₚ`,
 
@@ -76,7 +76,7 @@ variable {Ω ι κ : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} [LinearO
 
 /-- The sum over a countable family of the `q`-th powers of the running maxima up to `n` is
 measurable. -/
-private theorem measurable_tsum_biSup_rpow [Countable ι] [Countable κ] {u : κ → ι → Ω → ℝ≥0∞}
+private theorem measurable_tsum_biSup_rpow [Countable (Iic n)] [Countable κ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j)) (q : ℝ) :
     Measurable fun ω ↦ ∑' i, (⨆ j ≤ n, u i j ω) ^ q :=
   Measurable.tsum fun i ↦ ((measurable_biSup_le (hu i)).mono (ℱ.le n) le_rfl).pow_const q
@@ -88,7 +88,7 @@ private theorem measurable_tsum_rpow [Countable κ] {u : κ → ι → Ω → �
   Measurable.tsum fun i ↦ ((hu i n le_rfl).mono (ℱ.le n) le_rfl).pow_const q
 
 /-- The running supremum up to `n` of the conditional expectations of a function is measurable. -/
-private theorem measurable_biSup_condLExp [Countable ι] (W : Ω → ℝ≥0∞) :
+private theorem measurable_biSup_condLExp [Countable (Iic n)] (W : Ω → ℝ≥0∞) :
     Measurable fun ω ↦ ⨆ j ≤ n, μ⁻[W | ℱ j] ω :=
   (measurable_biSup_le fun _ _ ↦ measurable_condLExp _ _ _).mono (ℱ.le n) le_rfl
 
@@ -99,7 +99,7 @@ values at `n` against `⨆ j ≤ n, v j`. Here each member `u i` of the family i
 value at `n` in set integrals over the conditioning sets of time `j ≤ n`, and each `v j` is
 measurable at time `j` and dominates `w` in set integrals over the conditioning sets of time `j`.
 -/
-theorem lintegral_tsum_biSup_rpow_withDensity_le [Countable ι] [Countable κ]
+theorem lintegral_tsum_biSup_rpow_withDensity_le [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
     (hsub : ∀ i, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
@@ -123,8 +123,8 @@ theorem lintegral_tsum_biSup_rpow_withDensity_le [Countable ι] [Countable κ]
   exact ENNReal.rpow_le_rpow (eLpNorm_biSup_withDensity_le (hu i) (hsub i) hv hw hq) hq0.le
 
 /-- Testing the weighted inequality against `g ^ (r - 1)` for a function `g ≤ ∑ᵢ (u i★) ^ q`. -/
-private theorem lintegral_rpow_le_lintegral_tsum_mul_biSup_condLExp [Countable ι] [Countable κ]
-    [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
+private theorem lintegral_rpow_le_lintegral_tsum_mul_biSup_condLExp [Countable (Iic n)]
+    [Countable κ] [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
     (hsub : ∀ i, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
       ∫⁻ ω in s, u i j ω ∂μ ≤ ∫⁻ ω in s, u i n ω ∂μ)
@@ -155,7 +155,7 @@ private theorem lintegral_rpow_le_lintegral_tsum_mul_biSup_condLExp [Countable �
 /-- The core estimate for `p > q`: a measurable function `g ≤ ∑ᵢ (u i★) ^ q` with finite `Lʳ`
 integral, `r > 1`, satisfies
 `∫ g ^ r ≤ ((q / (q - 1)) ^ q r) ^ r ∫ (∑ᵢ (u i n) ^ q) ^ r`. -/
-private theorem lintegral_rpow_le_of_le_tsum_biSup_rpow [Countable ι] [Countable κ]
+private theorem lintegral_rpow_le_of_le_tsum_biSup_rpow [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
     (hsub : ∀ i, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
@@ -199,7 +199,7 @@ private theorem lintegral_rpow_le_of_le_tsum_biSup_rpow [Countable ι] [Countabl
           ENNReal.rpow_one]
 
 /-- Doob's inequality in `Lʳ` for the sum of the `q`-th powers of the running maxima, `1 ≤ r`. -/
-private theorem eLpNorm_tsum_biSup_rpow_le [Countable ι] [Countable κ]
+private theorem eLpNorm_tsum_biSup_rpow_le [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
     (hsub : ∀ i, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
@@ -252,7 +252,7 @@ value at `n` in set integrals over the conditioning sets of time `j`, on a σ-fi
 For `1 < q ≤ p < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to `n` is at most
 `q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of the `ℓ^q` norm of the values at `n`.
 The constant does not depend on the family, and the measure may be infinite. -/
-theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le [Countable ι] [Countable κ]
+theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
     (hsub : ∀ i, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
@@ -288,7 +288,7 @@ submartingales on a cover over a σ-finite filtration and `1 < q ≤ p < ∞`, t
 `ℓ^q` norm of the running maxima up to `n` of the positive parts is at most
 `q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of the `ℓ^q` norm of the positive parts at
 time `n`. For nonnegative submartingales the positive parts are the submartingales themselves. -/
-theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le [Countable ι] [Countable κ]
+theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ}
     (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) {p q : ℝ} (hq : 1 < q) (hqp : q ≤ p) :
     eLpNorm (fun ω ↦ (∑' i, (⨆ j ≤ n, ENNReal.ofReal (u i j ω)) ^ q) ^ q⁻¹)
@@ -304,7 +304,7 @@ martingales on a cover over a σ-finite filtration and `1 < q ≤ p < ∞`, the 
 `ℓ^q` norm of the running maxima up to `n` of their norms is at most
 `q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of the `ℓ^q` norm of their norms at
 time `n`. -/
-theorem eLpNorm_tsum_biSup_eNorm_rpow_rpow_inv_le [Countable ι] [Countable κ]
+theorem eLpNorm_tsum_biSup_eNorm_rpow_rpow_inv_le [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {f : κ → ι → Ω → E} (hf : ∀ i, MartingaleOnCover (f i) ℱ μ)
     {p q : ℝ} (hq : 1 < q) (hqp : q ≤ p) :

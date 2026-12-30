@@ -16,10 +16,12 @@ import TauCeti.Probability.Independence.InfinitePi
 /-!
 # Nonnegative submartingales with a nonmeasurable maximum in `ℓ^∞`
 
-Let `f` be a process indexed by the integers with values in `ℓ^∞(ℕ)` whose coordinates are
-nonnegative submartingales. If almost every path has a totally bounded past, then the
-coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` satisfies Doob's inequality in the
-Bochner spaces `Lᵖ(Ω; ℓ^∞(ℕ))`
+Let `f` be a process with values in `ℓ^∞(ℕ)` on a σ-finite filtration indexed by the integers.
+Suppose that its levels are almost everywhere strongly measurable and that its coordinates are
+nonnegative submartingales, so that they are adapted. If almost every path has a totally bounded
+past, then the coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` is almost everywhere
+strongly measurable (`TauCeti.BoundedFn.aestronglyMeasurable_iSupAbs_of_totallyBounded`) and
+satisfies Doob's inequality in the Bochner spaces `Lᵖ(Ω; ℓ^∞(ℕ))` for `1 < p < ∞`
 (`TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le_of_submartingaleOnCover`). This file shows that the
 condition on the past cannot be omitted: the running maximum of a uniformly bounded process of this
 kind, each of whose levels takes finitely many values, can fail to be almost everywhere strongly

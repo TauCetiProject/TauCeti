@@ -23,14 +23,13 @@ import TauCeti.Probability.Process.Filtration.Comp
 /-!
 # Weighted level-set and norm inequalities for Doob's maximal function
 
-Let `ℱ` be a filtration indexed by a countable linear order, `n` a time and `u` a nonnegative
-process, measurable for `ℱ j` at each time `j ≤ n`, which is dominated by its value at `n` in
-the sense of set integrals: `∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ` for every
-`ℱ j`-measurable set `s` and `j ≤ n`. A nonnegative submartingale, and the norm of a
-Banach-valued martingale, are the main examples. Let `w` be a nonnegative weight and `v j` an
-`ℱ j`-measurable function whose integral over every `ℱ j`-measurable set dominates that of `w`,
-for instance the conditional expectation `μ⁻[w | ℱ j]`. Then for every threshold `t`, with
-`A = {t < ⨆ j ≤ n, u j}`,
+Let `ℱ` be a filtration indexed by a linear order, `n` a time with countably many times `j ≤ n` and
+`u` a nonnegative process, measurable for `ℱ j` at each time `j ≤ n`, which is dominated by its
+value at `n` in the sense of set integrals: `∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ` for every
+`ℱ j`-measurable set `s` and `j ≤ n`. A nonnegative submartingale, and the norm of a Banach-valued
+martingale, are the main examples. Let `w` be a nonnegative weight and `v j` an `ℱ j`-measurable
+function whose integral over every `ℱ j`-measurable set dominates that of `w`, for instance the
+conditional expectation `μ⁻[w | ℱ j]`. Then for every threshold `t`, with `A = {t < ⨆ j ≤ n, u j}`,
 
 `t ∫_A w dμ ≤ ∫_A u n · (⨆ j ≤ n, v j) dμ`.
 
@@ -53,12 +52,13 @@ infinite measure space with an unbounded past.
 
 The `L∞` inequality up to time `n` does not depend on first crossings. The bound at one level
 applies to the set where a single `u j` exceeds the threshold, and there are countably many times
-`j ≤ n`. So it holds on every σ-finite filtration indexed by a countable preorder, for instance a
-branching one.
+`j ≤ n`. So it holds on every σ-finite filtration indexed by a preorder with countably many times
+`j ≤ n`, for instance a branching one.
 
 Replacing `⨆ j ≤ n, v j` by the larger density `⨆ j, v j` makes the input measure independent of
-`n`. Monotone convergence in `n` then gives the same four inequalities, with the same constants, for
-the supremum of the process over all times, in terms of the supremum of the norms of its values.
+`n`. For a countable time set, monotone convergence in `n` then gives the same four inequalities,
+with the same constants, for the supremum of the process over all times, in terms of the supremum of
+the norms of its values.
 
 ## Main declarations
 
@@ -153,7 +153,7 @@ private theorem mul_setLIntegral_le_of_forall_le (hu : ∀ j ≤ n, Measurable[�
 /-- **One level in `L∞`.** The value at a time `j ≤ n` of a nonnegative process dominated by its
 value at `n` in set integrals has `L∞(w dμ)` norm at most the `L∞((⨆ i ≤ n, v i) dμ)` norm of its
 value at `n`. -/
-private theorem eLpNorm_top_withDensity_le_of_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+private theorem eLpNorm_top_withDensity_le_of_le [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hu : ∀ j ≤ n, Measurable[ℱ j] (u j))
     (hsub : ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s → ∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ)
     (hv : ∀ j ≤ n, Measurable[ℱ j] (v j))
@@ -176,11 +176,11 @@ private theorem eLpNorm_top_withDensity_le_of_le [Countable ι] [SigmaFiniteFilt
   exact h.trans <| (setLIntegral_le_lintegral _ _).trans_eq <|
     lintegral_congr fun _ ↦ mul_comm _ _
 
-/-- **Weighted Doob inequality in `L∞`.** On a σ-finite filtration indexed by a countable preorder,
-the running supremum up to `n` of a nonnegative process dominated by its value at `n` in set
-integrals has `L∞(w dμ)` norm at most the `L∞((⨆ j ≤ n, v j) dμ)` norm of its value at `n`. The
-weight may vanish on a set of positive measure. -/
-theorem eLpNorm_top_biSup_withDensity_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+/-- **Weighted Doob inequality in `L∞`.** On a σ-finite filtration indexed by a preorder with
+countably many times `j ≤ n`, the running supremum up to `n` of a nonnegative process dominated by
+its value at `n` in set integrals has `L∞(w dμ)` norm at most the `L∞((⨆ j ≤ n, v j) dμ)` norm of
+its value at `n`. The weight may vanish on a set of positive measure. -/
+theorem eLpNorm_top_biSup_withDensity_le [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hu : ∀ j ≤ n, Measurable[ℱ j] (u j))
     (hsub : ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s → ∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ)
     (hv : ∀ j ≤ n, Measurable[ℱ j] (v j))
@@ -200,6 +200,14 @@ theorem eLpNorm_top_biSup_withDensity_le [Countable ι] [SigmaFiniteFiltration �
   filter_upwards [hlevel] with ω hω
   rw [eNorm_eq_self]
   exact iSup₂_le fun j hj ↦ hω ⟨j, hj⟩
+
+/-- For the unit weight, the lifted weight `⨆ j ≤ n, μ⁻[1 | ℱ j]` is one, so that with
+`MeasureTheory.withDensity_one` the input measure is `μ` itself. -/
+@[simp]
+theorem biSup_condLExp_one [SigmaFiniteFiltration μ ℱ] (ω : Ω) :
+    ⨆ j ≤ n, μ⁻[(1 : Ω → ℝ≥0∞) | ℱ j] ω = 1 := by
+  simp_rw [condLExp_one (ℱ.le _) μ, Pi.one_apply]
+  exact le_antisymm (iSup₂_le fun _ _ ↦ le_rfl) (le_iSup₂_of_le n le_rfl le_rfl)
 
 end Preorder
 
@@ -246,7 +254,7 @@ process, measurable for `ℱ j` at each time `j ≤ n`, whose integral over ever
 set is at most that of `u n`. If the `ℱ j`-measurable function `v j` dominates the weight `w` in
 the same sense, then the `w`-measure of the set where the running supremum of `u` up to `n`
 exceeds `t` is controlled by `u n` against the supremum of the `v j`. -/
-theorem mul_setLIntegral_lt_iSup_le_setLIntegral_mul [Countable ι]
+theorem mul_setLIntegral_lt_iSup_le_setLIntegral_mul [Countable (Iic n)]
     (hu : ∀ j ≤ n, Measurable[ℱ j] (u j))
     (hsub : ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s → ∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ)
     (hv : ∀ j ≤ n, Measurable[ℱ j] (v j))
@@ -255,28 +263,26 @@ theorem mul_setLIntegral_lt_iSup_le_setLIntegral_mul [Countable ι]
     t * ∫⁻ ω in {ω | t < ⨆ j ≤ n, u j ω}, w ω ∂μ ≤
       ∫⁻ ω in {ω | t < ⨆ j ≤ n, u j ω}, u n ω * ⨆ j ≤ n, v j ω ∂μ := by
   -- Exhaust the crossing set by its traces on the finite sets of times `≤ n`.
-  set A : Finset ι → Set Ω := fun S ↦ ⋃ j ∈ S.filter (· ≤ n), {ω | t < u j ω}
+  set A : Finset (Iic n) → Set Ω := fun S ↦ ⋃ j ∈ S, {ω | t < u j ω}
   have hA : {ω | t < ⨆ j ≤ n, u j ω} = ⋃ S, A S := by
     ext ω
-    simp only [mem_ofPred_eq, lt_iSup_iff, mem_iUnion, A, Finset.mem_filter, exists_prop]
-    exact ⟨fun ⟨j, hj, h⟩ ↦ ⟨{j}, j, ⟨Finset.mem_singleton_self j, hj⟩, h⟩,
-      fun ⟨_, j, ⟨_, hj⟩, h⟩ ↦ ⟨j, hj, h⟩⟩
-  have hdir : Directed (· ⊆ ·) A := fun S T ↦ ⟨S ∪ T,
-    biUnion_subset_biUnion_left fun j hj ↦ by
-      simp only [Finset.coe_filter, mem_ofPred_eq, Finset.mem_union] at hj ⊢; tauto,
-    biUnion_subset_biUnion_left fun j hj ↦ by
-      simp only [Finset.coe_filter, mem_ofPred_eq, Finset.mem_union] at hj ⊢; tauto⟩
+    simp only [mem_ofPred_eq, lt_iSup_iff, mem_iUnion, A, exists_prop]
+    exact ⟨fun ⟨j, hj, h⟩ ↦ ⟨{⟨j, hj⟩}, ⟨j, hj⟩, Finset.mem_singleton_self _, h⟩,
+      fun ⟨_, j, _, h⟩ ↦ ⟨j, j.property, h⟩⟩
+  have hdir : Directed (· ⊆ ·) A := directed_of_isDirected_le fun _ _ h ↦
+    iUnion₂_mono' fun j hj ↦ ⟨j, Finset.mem_of_subset h hj, subset_rfl⟩
   rw [hA, setLIntegral_iUnion_of_directed _ hdir, ENNReal.mul_iSup]
   refine iSup_le fun S ↦ ?_
-  have h := mul_setLIntegral_inter_biUnion_le hu hsub hv hw t (S.filter (· ≤ n))
-    (fun j hj ↦ (Finset.mem_filter.1 hj).2) univ fun _ _ ↦ MeasurableSet.univ
-  rw [univ_inter] at h
+  have h := mul_setLIntegral_inter_biUnion_le hu hsub hv hw t (S.image Subtype.val)
+    (fun j hj ↦ by obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hj; exact i.property) univ
+    fun _ _ ↦ MeasurableSet.univ
+  rw [univ_inter, Finset.set_biUnion_finset_image] at h
   exact h.trans (lintegral_mono_set (subset_iUnion A S))
 
 /-- **Weighted level-set inequality with conditional weights.** On a σ-finite filtration the
 weight `w` may be lifted to the supremum of its conditional expectations `μ⁻[w | ℱ j]` over the
 times `j ≤ n`. -/
-theorem mul_setLIntegral_lt_iSup_le_setLIntegral_mul_condLExp [Countable ι]
+theorem mul_setLIntegral_lt_iSup_le_setLIntegral_mul_condLExp [Countable (Iic n)]
     [SigmaFiniteFiltration μ ℱ] (hu : ∀ j ≤ n, Measurable[ℱ j] (u j))
     (hsub : ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s → ∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ)
     (w : Ω → ℝ≥0∞) (t : ℝ≥0∞) :
@@ -289,7 +295,7 @@ theorem mul_setLIntegral_lt_iSup_le_setLIntegral_mul_condLExp [Countable ι]
 `n` in the sense of set integrals on each conditioning level, `t` times the measure of the set
 where its running supremum up to `n` exceeds `t` is at most the integral of `u n` over that
 set. -/
-theorem mul_measure_lt_iSup_le_setLIntegral [Countable ι]
+theorem mul_measure_lt_iSup_le_setLIntegral [Countable (Iic n)]
     (hu : ∀ j ≤ n, Measurable[ℱ j] (u j))
     (hsub : ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s → ∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ)
     (t : ℝ≥0∞) :
@@ -306,7 +312,7 @@ is σ-integrable over each `ℱ j` and `f j` is its relative conditional expecta
 Then the norms of `f` satisfy the weighted level-set inequality, with the weight lifted to the
 supremum of its conditional expectations. `f n` need not be integrable; σ-integrability over
 each `ℱ j` suffices. -/
-theorem mul_setLIntegral_lt_iSup_enorm_le_setLIntegral_mul_condLExp [Countable ι]
+theorem mul_setLIntegral_lt_iSup_enorm_le_setLIntegral_mul_condLExp [Countable (Iic n)]
     [SigmaFiniteFiltration μ ℱ] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {f : ι → Ω → E} (hf : ∀ j ≤ n, StronglyMeasurable[ℱ j] (f j))
     (hint : ∀ j ≤ n, SigmaIntegrable (ℱ j) (f n) μ)
@@ -323,7 +329,7 @@ and every shift `c` satisfy
 `(t - c) ∫_{t < ⨆ j ≤ n, u j} w dμ ≤ ∫ (u n - c) · (⨆ j ≤ n, v j) dμ`, with truncated
 subtraction. Optimizing the shift gives Doob's inequalities with the constant `p / (p - 1)` between
 the two weighted measures. -/
-theorem tsub_mul_setLIntegral_lt_iSup_le_lintegral_tsub_mul [Countable ι]
+theorem tsub_mul_setLIntegral_lt_iSup_le_lintegral_tsub_mul [Countable (Iic n)]
     [SigmaFiniteFiltration μ ℱ] (hu : ∀ j ≤ n, Measurable[ℱ j] (u j))
     (hsub : ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s → ∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ)
     (hv : ∀ j ≤ n, Measurable[ℱ j] (v j))
@@ -353,7 +359,7 @@ theorem tsub_mul_setLIntegral_lt_iSup_le_lintegral_tsub_mul [Countable ι]
 
 /-- The shifted level-set inequality between the output measure `w dμ` and the input measure
 `(⨆ j ≤ n, v j) dμ`. -/
-private theorem tsub_mul_withDensity_lt_iSup_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+private theorem tsub_mul_withDensity_lt_iSup_le [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hu : ∀ j ≤ n, Measurable[ℱ j] (u j))
     (hsub : ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s → ∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ)
     (hv : ∀ j ≤ n, Measurable[ℱ j] (v j))
@@ -373,7 +379,7 @@ private theorem tsub_mul_withDensity_lt_iSup_le [Countable ι] [SigmaFiniteFiltr
 nonnegative process dominated by its value at `n` in set integrals has `Lᵖ(w dμ)` norm at most
 `p / (p - 1)` times the `Lᵖ((⨆ j ≤ n, v j) dμ)` norm of its value at `n`, on a σ-finite
 filtration. -/
-theorem eLpNorm_biSup_withDensity_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+theorem eLpNorm_biSup_withDensity_le [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hu : ∀ j ≤ n, Measurable[ℱ j] (u j))
     (hsub : ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s → ∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ)
     (hv : ∀ j ≤ n, Measurable[ℱ j] (v j))
@@ -389,7 +395,7 @@ theorem eLpNorm_biSup_withDensity_le [Countable ι] [SigmaFiniteFiltration μ �
 /-- **Weighted weak-type Doob inequality.** For `1 ≤ p < ∞`, the running supremum up to `n` of a
 nonnegative process dominated by its value at `n` in set integrals has weak `Lᵖ(w dμ)` norm at most
 the `Lᵖ((⨆ j ≤ n, v j) dμ)` norm of its value at `n`, on a σ-finite filtration. -/
-theorem eLorentzNorm_biSup_withDensity_le_eLpNorm [Countable ι] [SigmaFiniteFiltration μ ℱ]
+theorem eLorentzNorm_biSup_withDensity_le_eLpNorm [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hu : ∀ j ≤ n, Measurable[ℱ j] (u j))
     (hsub : ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s → ∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ)
     (hv : ∀ j ≤ n, Measurable[ℱ j] (v j))
@@ -405,7 +411,7 @@ theorem eLorentzNorm_biSup_withDensity_le_eLpNorm [Countable ι] [SigmaFiniteFil
 nonnegative process dominated by its value at `n` in set integrals has weak `Lᵖ(w dμ)` norm at most
 `p / (p - 1)` times the weak `Lᵖ((⨆ j ≤ n, v j) dμ)` norm of its value at `n`, on a σ-finite
 filtration. -/
-theorem eLorentzNorm_biSup_withDensity_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+theorem eLorentzNorm_biSup_withDensity_le [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hu : ∀ j ≤ n, Measurable[ℱ j] (u j))
     (hsub : ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s → ∫⁻ ω in s, u j ω ∂μ ≤ ∫⁻ ω in s, u n ω ∂μ)
     (hv : ∀ j ≤ n, Measurable[ℱ j] (v j))
@@ -550,19 +556,11 @@ theorem tsub_mul_measure_lt_iSup_condLExp_le [Countable ι] [SigmaFiniteFiltrati
   rw [Measure.restrict_univ] at htsub
   exact hn.trans htsub
 
-/-- For the unit weight, the lifted weight `⨆ j ≤ n, μ⁻[1 | ℱ j]` is one, so that with
-`MeasureTheory.withDensity_one` the input measure is `μ` itself. -/
-@[simp]
-theorem biSup_condLExp_one [SigmaFiniteFiltration μ ℱ] (ω : Ω) :
-    ⨆ j ≤ n, μ⁻[(1 : Ω → ℝ≥0∞) | ℱ j] ω = 1 := by
-  simp_rw [condLExp_one (ℱ.le _) μ, Pi.one_apply]
-  exact le_antisymm (iSup₂_le fun _ _ ↦ le_rfl) (le_iSup₂_of_le n le_rfl le_rfl)
-
 /-- **Doob's inequality for conditional expectations of a nonnegative function.** For `1 < p < ∞`
 and an a.e. measurable function `w` with values in `[0, ∞]`, the running supremum up to `n` of its
 conditional expectations `μ⁻[w | ℱ j]` has `Lᵖ` seminorm at most `p / (p - 1)` times that of `w`,
 on a σ-finite filtration. -/
-theorem eLpNorm_biSup_condLExp_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+theorem eLpNorm_biSup_condLExp_le [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hw : AEMeasurable w μ) {p : ℝ} (hp : 1 < p) :
     eLpNorm (fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) * eLpNorm w (ENNReal.ofReal p) μ := by
@@ -600,7 +598,7 @@ theorem eLpNorm_iSup_mem_condLExp_le [SigmaFiniteFiltration μ ℱ] (s : Finset 
 running supremum up to `n` of the conditional expectations of `g ^ (r - 1)` satisfies
 `‖⨆ j ≤ n, E[g ^ (r - 1) | ℱ j]‖_{r / (r - 1)} ≤ r ‖g‖ᵣ ^ (r - 1)`, written with integrals. The
 constant `r` is Doob's constant at the exponent `r / (r - 1)`. -/
-theorem lintegral_biSup_condLExp_rpow_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+theorem lintegral_biSup_condLExp_rpow_le [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     {r : ℝ} (hr : 1 < r) {g : Ω → ℝ≥0∞} (hg : AEMeasurable g μ) :
     (∫⁻ ω, (⨆ j ≤ n, μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ j] ω) ^ (r / (r - 1)) ∂μ) ^
         ((r - 1) / r) ≤ ENNReal.ofReal r * (∫⁻ ω, g ω ^ r ∂μ) ^ ((r - 1) / r) := by
@@ -649,8 +647,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 
 /-- The shifted level-set inequality for the norms of a martingale on a cover, between the output
 measure `w dμ` and the input measure `(⨆ j ≤ n, μ⁻[w | ℱ j]) dμ`. -/
-private theorem tsub_mul_withDensity_lt_iSup_eNorm_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
-    (hf : MartingaleOnCover f ℱ μ) (w : Ω → ℝ≥0∞) (t c : ℝ≥0∞) :
+private theorem tsub_mul_withDensity_lt_iSup_eNorm_le [Countable (Iic n)]
+    [SigmaFiniteFiltration μ ℱ] (hf : MartingaleOnCover f ℱ μ) (w : Ω → ℝ≥0∞) (t c : ℝ≥0∞) :
     (t - c) * μ.withDensity w {ω | t < ⨆ j ≤ n, ‖f j ω‖ₑ} ≤
       ∫⁻ ω, (‖f n ω‖ₑ - c) ∂μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω :=
   tsub_mul_withDensity_lt_iSup_le (fun j _ ↦ (hf.stronglyAdapted j).eNorm)
@@ -661,7 +659,7 @@ private theorem tsub_mul_withDensity_lt_iSup_eNorm_le [Countable ι] [SigmaFinit
 running supremum up to `n` of the norms of a martingale on a cover over a σ-finite filtration has
 `Lᵖ(w dμ)` norm at most `p / (p - 1)` times the `Lᵖ` norm of its value at `n` for the measure with
 density `⨆ j ≤ n, μ⁻[w | ℱ j]`. -/
-theorem eLpNorm_biSup_eNorm_withDensity_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+theorem eLpNorm_biSup_eNorm_withDensity_le [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hf : MartingaleOnCover f ℱ μ) (w : Ω → ℝ≥0∞) {p : ℝ} (hp : 1 < p) :
     eLpNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) (ENNReal.ofReal p) (μ.withDensity w) ≤
       ENNReal.ofReal (p / (p - 1)) *
@@ -676,8 +674,8 @@ theorem eLpNorm_biSup_eNorm_withDensity_le [Countable ι] [SigmaFiniteFiltration
 running supremum up to `n` of the norms of a martingale on a cover over a σ-finite filtration has
 weak `Lᵖ(w dμ)` norm at most the `Lᵖ` norm of its value at `n` for the measure with density
 `⨆ j ≤ n, μ⁻[w | ℱ j]`. -/
-theorem eLorentzNorm_biSup_eNorm_withDensity_le_eLpNorm [Countable ι] [SigmaFiniteFiltration μ ℱ]
-    (hf : MartingaleOnCover f ℱ μ) (w : Ω → ℝ≥0∞) {p : ℝ} (hp : 1 ≤ p) :
+theorem eLorentzNorm_biSup_eNorm_withDensity_le_eLpNorm [Countable (Iic n)]
+    [SigmaFiniteFiltration μ ℱ] (hf : MartingaleOnCover f ℱ μ) (w : Ω → ℝ≥0∞) {p : ℝ} (hp : 1 ≤ p) :
     eLorentzNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) (ENNReal.ofReal p) ∞ (μ.withDensity w) ≤
       eLpNorm (f n) (ENNReal.ofReal p) (μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) := by
   rw [← eLpNorm_eNorm _ ((hf.stronglyAdapted n).mono (ℱ.le n)).aestronglyMeasurable]
@@ -690,7 +688,7 @@ theorem eLorentzNorm_biSup_eNorm_withDensity_le_eLpNorm [Countable ι] [SigmaFin
 running supremum up to `n` of the norms of a martingale on a cover over a σ-finite filtration has
 weak `Lᵖ(w dμ)` norm at most `p / (p - 1)` times the weak `Lᵖ` norm of its value at `n` for the
 measure with density `⨆ j ≤ n, μ⁻[w | ℱ j]`. -/
-theorem eLorentzNorm_biSup_eNorm_withDensity_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+theorem eLorentzNorm_biSup_eNorm_withDensity_le [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hf : MartingaleOnCover f ℱ μ) (w : Ω → ℝ≥0∞) {p : ℝ} (hp : 1 < p) :
     eLorentzNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) (ENNReal.ofReal p) ∞ (μ.withDensity w) ≤
       ENNReal.ofReal (p / (p - 1)) * eLorentzNorm (f n) (ENNReal.ofReal p) ∞
@@ -704,7 +702,7 @@ theorem eLorentzNorm_biSup_eNorm_withDensity_le [Countable ι] [SigmaFiniteFiltr
 /-- **Weighted Doob inequality in `L∞` for Banach-valued martingales.** The running supremum up to
 `n` of the norms of a martingale on a cover over a σ-finite filtration has `L∞(w dμ)` norm at most
 the `L∞` norm of its value at `n` for the measure with density `⨆ j ≤ n, μ⁻[w | ℱ j]`. -/
-theorem eLpNorm_top_biSup_eNorm_withDensity_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+theorem eLpNorm_top_biSup_eNorm_withDensity_le [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hf : MartingaleOnCover f ℱ μ) (w : Ω → ℝ≥0∞) :
     eLpNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) ∞ (μ.withDensity w) ≤
       eLpNorm (f n) ∞ (μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) := by
@@ -774,7 +772,7 @@ theorem eLpNorm_top_iSup_eNorm_withDensity_le [Countable ι] [SigmaFiniteFiltrat
 σ-finite filtration, the running supremum up to `n` of the norms of a martingale on a cover has
 `Lᵖ` norm at most `p / (p - 1)` times that of its value at `n`. The measure may be infinite and
 the past before `n` unbounded. -/
-theorem eLpNorm_biSup_eNorm_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+theorem eLpNorm_biSup_eNorm_le [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hf : MartingaleOnCover f ℱ μ) {p : ℝ} (hp : 1 < p) :
     eLpNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) * eLpNorm (f n) (ENNReal.ofReal p) μ := by
@@ -796,7 +794,7 @@ theorem eLpNorm_iSup_eNorm_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
 /-- **Doob's weak-type inequality for Banach-valued martingales on a cover.** For `1 ≤ p < ∞`, on a
 σ-finite filtration, the running supremum up to `n` of the norms of a martingale on a cover has
 weak `Lᵖ` norm at most the `Lᵖ` norm of its value at `n`. -/
-theorem eLorentzNorm_biSup_eNorm_le_eLpNorm [Countable ι] [SigmaFiniteFiltration μ ℱ]
+theorem eLorentzNorm_biSup_eNorm_le_eLpNorm [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hf : MartingaleOnCover f ℱ μ) {p : ℝ} (hp : 1 ≤ p) :
     eLorentzNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) (ENNReal.ofReal p) ∞ μ ≤
       eLpNorm (f n) (ENNReal.ofReal p) μ := by
@@ -806,7 +804,7 @@ theorem eLorentzNorm_biSup_eNorm_le_eLpNorm [Countable ι] [SigmaFiniteFiltratio
 /-- **Weak maximal inequality for approximation by conditional expectations.** For `1 ≤ r < ∞`,
 the `Lʳ` error of approximating `f n` by an integrable `g` controls the measure of the event that
 the conditional expectations of `g` miss `f` by more than `ε` at some time `j ≤ n`. -/
-theorem rpow_mul_measure_le_eLpNorm_sub_rpow [Countable ι] [SigmaFiniteFiltration μ ℱ]
+theorem rpow_mul_measure_le_eLpNorm_sub_rpow [Countable (Iic n)] [SigmaFiniteFiltration μ ℱ]
     (hf : MartingaleOnCover f ℱ μ) {g : Ω → E} (hg : Integrable g μ) {r : ℝ} (hr : 1 ≤ r) (ε : ℝ) :
     ENNReal.ofReal ε ^ r *
         μ {ω | ENNReal.ofReal ε < ⨆ j ≤ n, ‖f j ω - μ[g | ℱ j] ω‖ₑ} ≤

@@ -13,12 +13,18 @@ import TauCeti.Probability.Martingale.TotallyBounded
 # Doob's inequality in the Bochner spaces `Lᵖ(Ω; ℓ^∞)`
 
 Let `f` be a process with values in `ℓ^∞(T) = TauCeti.BoundedFn T`, for an arbitrary coordinate
-set `T`, on a σ-finite filtration indexed by a countable linear order. Suppose that each
-coordinate process `j ↦ |f j · t|` is dominated by its value at time `n` in set integrals over the
-sets measurable at time `j`, as it is when the coordinates are martingales or submartingales that
-are nonnegative before time `n`. The coordinatewise running maximum
-`ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` need not be strongly measurable, even for bounded nonnegative
-submartingales on a probability space
+set `T`, on a σ-finite filtration indexed by a linear order, and let `n` be a time with countably
+many times `j ≤ n`. Suppose that up to time `n`
+
+* the levels `f j` are almost everywhere strongly measurable,
+* the coordinate absolute values `|f j · t|` are measurable at time `j`, and
+* each coordinate process `j ↦ |f j · t|` is dominated by its value at time `n` in set integrals
+  over the sets measurable at time `j`.
+
+The last two conditions hold when the coordinates are martingales on a cover, or submartingales on a
+cover that are nonnegative before time `n`. The coordinatewise running maximum
+`ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` need not be almost everywhere strongly measurable, even for bounded
+nonnegative submartingales on a probability space
 (`TauCeti.BoundedFn.exists_submartingale_not_aestronglyMeasurable_iSupAbs_Iic`), but it is when
 almost every path has a totally bounded past
 (`TauCeti.BoundedFn.aestronglyMeasurable_iSupAbs_of_totallyBounded`). Under that condition it
@@ -26,11 +32,11 @@ satisfies Doob's inequality in the Bochner space `Lᵖ(Ω; ℓ^∞(T))`:
 
 `‖(⨆ j ≤ n, |f j · t|)ₜ‖_{Lᵖ(ℓ^∞)} ≤ p / (p - 1) ‖f n‖_{Lᵖ(ℓ^∞)}` for `1 < p < ∞`,
 
-with constant one for `p = ∞`, where the time set need only be a countable preorder. In particular
-the coordinatewise running maximum lies in the Bochner space `Lᵖ(Ω; ℓ^∞(T))` whenever the terminal
-value does, for `1 < p ≤ ∞`. The constants do not depend on `T`, on the filtration or on the length
-of the past before `n`. This is the `q = ∞` endpoint of Doob's inequality for sequences, in the
-Bochner form.
+with constant one for `p = ∞`, where the times need only form a preorder. In particular the
+coordinatewise running maximum lies in the Bochner space `Lᵖ(Ω; ℓ^∞(T))` whenever the terminal value
+does, for `1 < p ≤ ∞`. The constants do not depend on `T`, on the filtration or on the length of the
+past before `n`. This is the `q = ∞` endpoint of Doob's inequality for sequences, in the Bochner
+form.
 
 The `Lᵖ` seminorm of the coordinatewise running maximum is that of the scalar running maximum
 `ω ↦ ⨆ j ≤ n, ‖f j ω‖`. Countably many coordinates `T₀ ⊆ T` compute the norms of all the levels
@@ -76,12 +82,12 @@ open scoped ENNReal
 
 namespace TauCeti.BoundedFn
 
-variable {Ω ι T : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} [Countable ι]
+variable {Ω ι T : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
   {f : ι → Ω → BoundedFn T} {n : ι}
 
 section Preorder
 
-variable [Preorder ι]
+variable [Preorder ι] [Countable (Iic n)]
 
 /-- If the levels up to time `n` are almost everywhere strongly measurable and almost every path has
 a totally bounded past, then the coordinatewise running maximum has the `Lᵖ` seminorm of the scalar
@@ -120,7 +126,7 @@ private theorem exists_countable_eLpNorm_iSupAbs_Iic_eq
     filter_upwards [hnorm] with ω hωn
     exact hωn ⟨n, mem_Iic.2 le_rfl⟩
 
-omit [Countable ι] in
+omit [Countable (Iic n)] in
 /-- If the coordinatewise running maximum satisfies Doob's inequality for every real exponent
 `q > 1`, then it lies in `Lᵖ(Ω; ℓ^∞(T))` whenever `f n` does, `1 < p < ∞`. -/
 private theorem memLp_iSupAbs_Iic_of_eLpNorm_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞)
@@ -136,11 +142,12 @@ private theorem memLp_iSupAbs_Iic_of_eLpNorm_le {p : ℝ≥0∞} (hp : 1 < p) (h
 variable {ℱ : Filtration ι m0} [SigmaFiniteFiltration μ ℱ]
 
 /-- **Doob's `L^∞` inequality in `L^∞(Ω; ℓ^∞)`.** On a σ-finite filtration indexed by a
-countable preorder, let `f` be a process with values in `ℓ^∞(T)` whose levels up to time `n` are
-almost everywhere strongly measurable, whose coordinates `j ↦ ‖f j · t‖ₑ` are measurable at each
-time `j ≤ n` and dominated by their values at `n` in set integrals over the sets measurable at time
-`j`, and whose past is totally bounded on almost every path. The coordinatewise running maximum
-`ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `L^∞(Ω; ℓ^∞(T))` norm at most that of `f n`. -/
+preorder with countably many times `j ≤ n`, let `f` be a process with values in `ℓ^∞(T)` whose
+levels up to time `n` are almost everywhere strongly measurable, whose coordinates `j ↦ ‖f j · t‖ₑ`
+are measurable at each time `j ≤ n` and dominated by their values at `n` in set integrals over the
+sets measurable at time `j`, and whose past is totally bounded on almost every path. The
+coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `L^∞(Ω; ℓ^∞(T))` norm at most that
+of `f n`. -/
 theorem eLpNorm_top_iSupAbs_Iic_le (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
     (hmeas : ∀ t, ∀ j ≤ n, Measurable[ℱ j] fun ω ↦ ‖f j ω t‖ₑ)
     (hsub : ∀ t, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
@@ -154,10 +161,10 @@ theorem eLpNorm_top_iSupAbs_Iic_le (hf : ∀ j ≤ n, AEStronglyMeasurable (f j)
     (fun t ↦ hsub t)
 
 /-- **Doob's `L^∞` inequality in `L^∞(Ω; ℓ^∞)` for submartingale coordinates.** On a σ-finite
-filtration indexed by a countable preorder, let `f` be a process with values in `ℓ^∞(T)` whose
-levels up to time `n` are almost everywhere strongly measurable, whose coordinates are
-submartingales on a cover, almost everywhere nonnegative at every time `j < n`, and whose past is
-totally bounded on almost every path. The coordinatewise running maximum
+filtration indexed by a preorder with countably many times `j ≤ n`, let `f` be a process with values
+in `ℓ^∞(T)` whose levels up to time `n` are almost everywhere strongly measurable, whose coordinates
+are submartingales on a cover, almost everywhere nonnegative at every time `j < n`, and whose past
+is totally bounded on almost every path. The coordinatewise running maximum
 `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `L^∞(Ω; ℓ^∞(T))` norm at most that of `f n`. -/
 theorem eLpNorm_top_iSupAbs_Iic_le_of_submartingaleOnCover
     (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
@@ -172,15 +179,15 @@ theorem eLpNorm_top_iSupAbs_Iic_le_of_submartingaleOnCover
 
 end Preorder
 
-variable [LinearOrder ι] {ℱ : Filtration ι m0} [SigmaFiniteFiltration μ ℱ]
+variable [LinearOrder ι] [Countable (Iic n)] {ℱ : Filtration ι m0} [SigmaFiniteFiltration μ ℱ]
 
-/-- **Doob's `Lᵖ` inequality in `Lᵖ(Ω; ℓ^∞)`.** On a σ-finite filtration indexed by a countable
-linear order, let `f` be a process with values in `ℓ^∞(T)` whose levels up to time `n` are almost
-everywhere strongly measurable, whose coordinates `j ↦ ‖f j · t‖ₑ` are measurable at each time
-`j ≤ n` and dominated by their values at `n` in set integrals over the sets measurable at time
-`j`, and whose past is totally bounded on almost every path. For `1 < p < ∞`, the coordinatewise
-running maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `Lᵖ(Ω; ℓ^∞(T))` norm at most `p / (p - 1)`
-times that of `f n`. -/
+/-- **Doob's `Lᵖ` inequality in `Lᵖ(Ω; ℓ^∞)`.** On a σ-finite filtration indexed by a linear
+order with countably many times `j ≤ n`, let `f` be a process with values in `ℓ^∞(T)` whose levels
+up to time `n` are almost everywhere strongly measurable, whose coordinates `j ↦ ‖f j · t‖ₑ` are
+measurable at each time `j ≤ n` and dominated by their values at `n` in set integrals over the sets
+measurable at time `j`, and whose past is totally bounded on almost every path. For `1 < p < ∞`, the
+coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `Lᵖ(Ω; ℓ^∞(T))` norm at most
+`p / (p - 1)` times that of `f n`. -/
 theorem eLpNorm_iSupAbs_Iic_le (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
     (hmeas : ∀ t, ∀ j ≤ n, Measurable[ℱ j] fun ω ↦ ‖f j ω t‖ₑ)
     (hsub : ∀ t, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
@@ -211,11 +218,11 @@ theorem memLp_iSupAbs_Iic (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
       (fun _ ↦ eLpNorm_iSupAbs_Iic_le hf hmeas hsub htb) hfn
 
 /-- **Doob's `Lᵖ` inequality in `Lᵖ(Ω; ℓ^∞)` for submartingale coordinates.** On a σ-finite
-filtration indexed by a countable linear order, let `f` be a process with values in `ℓ^∞(T)`
-whose levels up to time `n` are almost everywhere strongly measurable, whose coordinates are
-submartingales on a cover, almost everywhere nonnegative at every time `j < n`, and whose past is
-totally bounded on almost every path. For `1 < p < ∞`, the coordinatewise running maximum
-`ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `Lᵖ(Ω; ℓ^∞(T))` norm at most `p / (p - 1)` times that of
+filtration indexed by a linear order with countably many times `j ≤ n`, let `f` be a process with
+values in `ℓ^∞(T)` whose levels up to time `n` are almost everywhere strongly measurable, whose
+coordinates are submartingales on a cover, almost everywhere nonnegative at every time `j < n`, and
+whose past is totally bounded on almost every path. For `1 < p < ∞`, the coordinatewise running
+maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `Lᵖ(Ω; ℓ^∞(T))` norm at most `p / (p - 1)` times that of
 `f n`. -/
 theorem eLpNorm_iSupAbs_Iic_le_of_submartingaleOnCover
     (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
@@ -253,12 +260,12 @@ private theorem ae_totallyBounded_range_Iic (hf : MartingaleOnCover f ℱ μ) {p
     hf.ae_totallyBounded_image hp hp_top hfn (Iic n).to_countable fun _ ↦ id
 
 /-- **Coordinatewise running maxima of martingales are strongly measurable.** On a σ-finite
-filtration indexed by a countable linear order, let `f` be a martingale on a cover with values in
-`ℓ^∞(T)` and `f n ∈ Lᵖ` for some `1 ≤ p < ∞`. Then the coordinatewise running maximum
-`ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` is almost everywhere strongly measurable. Unlike for nonnegative
-submartingales
-(`TauCeti.BoundedFn.exists_submartingale_not_aestronglyMeasurable_iSupAbs_Iic`), no condition on
-the past is needed. -/
+filtration indexed by a linear order with countably many times `j ≤ n`, let `f` be a martingale on a
+cover with values in `ℓ^∞(T)` and `f n ∈ Lᵖ` for some `1 ≤ p < ∞`. Then the coordinatewise running
+maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` is almost everywhere strongly measurable. Unlike for
+nonnegative submartingales
+(`TauCeti.BoundedFn.exists_submartingale_not_aestronglyMeasurable_iSupAbs_Iic`), no condition on the
+past is needed. -/
 theorem aestronglyMeasurable_iSupAbs_Iic_of_martingaleOnCover (hf : MartingaleOnCover f ℱ μ)
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hfn : MemLp (f n) p μ) :
     AEStronglyMeasurable (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) μ :=
@@ -267,7 +274,8 @@ theorem aestronglyMeasurable_iSupAbs_Iic_of_martingaleOnCover (hf : MartingaleOn
     (ae_totallyBounded_range_Iic hf hp hp_top hfn)
 
 /-- **Doob's `Lᵖ` inequality in `Lᵖ(Ω; ℓ^∞)` for martingales.** On a σ-finite filtration indexed by
-a countable linear order, let `f` be a martingale on a cover with values in `ℓ^∞(T)`. For
+a linear order with countably many times `j ≤ n`, let `f` be a martingale on a cover with values in
+`ℓ^∞(T)`. For
 `1 < p < ∞`, the coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has
 `Lᵖ(Ω; ℓ^∞(T))` norm at most `p / (p - 1)` times that of `f n`. -/
 theorem eLpNorm_iSupAbs_Iic_le_of_martingaleOnCover (hf : MartingaleOnCover f ℱ μ) {p : ℝ}
@@ -285,8 +293,8 @@ theorem eLpNorm_iSupAbs_Iic_le_of_martingaleOnCover (hf : MartingaleOnCover f �
     exact le_top
 
 /-- **Doob's `L^∞` inequality in `L^∞(Ω; ℓ^∞)` for martingales.** On a σ-finite filtration indexed
-by a countable linear order, let `f` be a martingale on a cover with values in `ℓ^∞(T)` and
-`f n ∈ Lᵖ` for some `1 ≤ p < ∞`. Then the coordinatewise running maximum
+by a linear order with countably many times `j ≤ n`, let `f` be a martingale on a cover with values
+in `ℓ^∞(T)` and `f n ∈ Lᵖ` for some `1 ≤ p < ∞`. Then the coordinatewise running maximum
 `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `L^∞(Ω; ℓ^∞(T))` norm at most that of `f n`. On a finite measure
 space every `f n ∈ L^∞` satisfies the hypothesis, with `p = 1`. -/
 theorem eLpNorm_top_iSupAbs_Iic_le_of_martingaleOnCover (hf : MartingaleOnCover f ℱ μ)
