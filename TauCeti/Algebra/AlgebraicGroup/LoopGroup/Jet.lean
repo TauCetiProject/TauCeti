@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Basic
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
 public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
+public import TauCeti.RingTheory.RegularFunction
 public import TauCeti.Algebra.HopfAlgebra.DirectLimit
 import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -57,12 +59,20 @@ this is the presentation of `L⁺G` as a proalgebraic group.
 * `TauCeti.HopfAlgebra.positiveLoopHopfAlgebra`: the coordinate Hopf algebra of `L⁺G`, the
   directed colimit of the jet Hopf algebras.
 * `TauCeti.HopfAlgebra.positiveLoopPointsMulEquiv`: its points are the positive loops.
+* `TauCeti.HopfAlgebra.universalPositiveLoop`: the universal positive loop, with coefficients in
+  `positiveLoopHopfAlgebra k H`.
 * `TauCeti.HopfAlgebra.positiveLoopHopfAlgebraSelfAlgEquiv`: for the trivial group it is `k`.
 * `TauCeti.HopfAlgebra.positiveLoopEvalZero` and `TauCeti.HopfAlgebra.constantPositiveLoop`:
   evaluation `L⁺G(R) → G(R)` at `X = 0` and the constant loops, a section of it.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.ofConv_universalCoefficient` and
+  `TauCeti.HopfAlgebra.ofConv_jetProjection_universalCoefficient`: the coefficients of the
+  coordinates of a jet, or of a positive loop, are the values of the universal coefficients of the
+  Weil restriction.
+* `TauCeti.HopfAlgebra.coeff_ofConv_mem_regularFunctions`: so the coefficients of index less than
+  `N` of the coordinates of a positive loop are regular functions of its `N`-jet.
 * `TauCeti.HopfAlgebra.jetPointsMulEquiv_mapDomain_jetTruncation`: on points, `jetTruncation` is
   truncation of the coefficients.
 * `TauCeti.HopfAlgebra.ker_jetProjection`: the kernel of the `N`-th projection is the congruence
@@ -73,12 +83,16 @@ this is the presentation of `L⁺G` as a proalgebraic group.
   whose successive quotients lie in the subgroups `K_N(R)` has a unique limit.
 * `TauCeti.HopfAlgebra.positiveLoopJetLimitMulEquiv_naturality`: the isomorphism with the inverse
   limit is natural in `R`.
-* `TauCeti.HopfAlgebra.positiveLoopEvalZero_naturality`: evaluation at `X = 0` is natural in `R`.
+* `TauCeti.HopfAlgebra.positiveLoopEvalZero_naturality` and
+  `TauCeti.HopfAlgebra.constantPositiveLoop_naturality`: evaluation at `X = 0` and the constant
+  loops are natural in `R`.
 * `TauCeti.HopfAlgebra.ker_positiveLoopEvalZero`: the kernel of evaluation at `X = 0` is `K_1(R)`.
 * `TauCeti.HopfAlgebra.jetProjection_positiveLoopPointsMulEquiv` and
   `TauCeti.HopfAlgebra.positiveLoopPointsMulEquiv_naturality`: the points of
   `positiveLoopHopfAlgebra k H` are compatible with the projections to the jet groups and natural
   in `R`.
+* `TauCeti.HopfAlgebra.mapValue_universalPositiveLoop`: every positive loop is a specialization of
+  the universal one.
 
 ## References
 
@@ -156,6 +170,19 @@ theorem jetPointsMulEquiv_naturality {S : Type*} [CommRing S] [Algebra k S] (φ 
   rw [← hφ] at key
   exact key
 
+/-- The universal coefficient of `1 ⊗ h` at the coefficient functional of `X ^ i` on
+`k[X]/(X ^ N)` is the function on the jet group of level `N` taking a point `g` to the `i`-th
+coefficient of `g(h)`. -/
+theorem ofConv_universalCoefficient {N : ℕ} (i : ℕ) (g : WithConv (jetHopfAlgebra k H N →ₐ[k] R))
+    (h : H) :
+    g.ofConv (Algebra.WeilRestriction.universalCoefficient
+        ((Polynomial.lcoeff k i).comp (AdjoinRoot.modByMonicHom (Polynomial.monic_X_pow N)))
+        (1 ⊗ₜ h)) =
+      (AdjoinRoot.modByMonicHom (Polynomial.monic_X_pow N)
+        ((jetPointsMulEquiv k H R N g).ofConv h)).coeff i := by
+  rw [Algebra.WeilRestriction.map_universalCoefficient, jetPointsMulEquiv_apply_apply,
+    AdjoinRoot.coeff_modByMonicHom_tensorXPowAlgEquiv]
+
 end Points
 
 section Truncation
@@ -191,7 +218,7 @@ private theorem jetPointsMulEquiv_comp_jetTruncationAlgHom
       ((AdjoinRoot.algHomOfDvd T (Polynomial.X ^ (N + 1) : T[X]) (Polynomial.X ^ N)
         (pow_dvd_pow Polynomial.X N.le_succ)).restrictScalars k).comp
         (AdjoinRoot.mapAlgHom f (Polynomial.X ^ (N + 1)) (Polynomial.X ^ (N + 1)) (by simp)) :=
-    AdjoinRoot.algHom_ext' (AlgHom.ext fun x ↦ by simp [AdjoinRoot.algHomOfDvd]) (by simp)
+    AlgHom.ext fun x ↦ (PowerSeries.algHomOfDvd_jetMap f.toRingHom N.le_succ x).symm
   rw [hf, jetPointsMulEquiv_naturality, jetTruncationAlgHom, toConv_ofConv,
     MulEquiv.apply_symm_apply, ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, hsq,
     AlgHom.mapValue_comp, MonoidHom.comp_apply, ← jetPointsMulEquiv_naturality, ← hf,
@@ -260,6 +287,27 @@ theorem jetPointsMulEquiv_jetProjection {N : ℕ} (g : WithConv (H →ₐ[k] R�
       AlgHom.mapValue ((PowerSeries.jet R N).restrictScalars k) g := by
   rw [jetProjection, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
 
+/-- For `i < N`, the universal coefficient of `1 ⊗ h` at the coefficient functional of `X ^ i` takes
+the `N`-jet of a loop `g` to the `i`-th coefficient of `g(h)`. -/
+@[simp]
+theorem ofConv_jetProjection_universalCoefficient {N i : ℕ} (hi : i < N)
+    (g : WithConv (H →ₐ[k] R⟦X⟧)) (h : H) :
+    (jetProjection k H R N g).ofConv (Algebra.WeilRestriction.universalCoefficient
+        ((Polynomial.lcoeff k i).comp (AdjoinRoot.modByMonicHom (Polynomial.monic_X_pow N)))
+        (1 ⊗ₜ h)) =
+      PowerSeries.coeff i (g.ofConv h) := by
+  rw [ofConv_universalCoefficient, jetPointsMulEquiv_jetProjection]
+  simp [PowerSeries.jet_apply, AdjoinRoot.coeff_modByMonicHom_mk_X_pow, PowerSeries.coeff_trunc, hi,
+    -AdjoinRoot.modByMonicHom_mk]
+
+/-- The coefficients of index less than `N` of the coordinates of a positive loop are regular
+functions of its `N`-jet. -/
+theorem coeff_ofConv_mem_regularFunctions {N i : ℕ} (hi : i < N) (h : H) :
+    (fun g : WithConv (H →ₐ[k] k⟦X⟧) ↦ PowerSeries.coeff i (g.ofConv h)) ∈
+      regularFunctions (fun g ↦ (jetProjection k H k N g).ofConv) (⊤ : Submodule k k) :=
+  mem_regularFunctions_top_iff.2 ⟨_, fun g ↦
+    (ofConv_jetProjection_universalCoefficient hi g h).symm⟩
+
 /-- The projections are compatible with the truncations `J_(N+1) G → J_N G`. -/
 theorem mapDomain_jetTruncation_jetProjection {N : ℕ} (g : WithConv (H →ₐ[k] R⟦X⟧)) :
     BialgHom.mapDomain (jetTruncation k H N) (jetProjection k H R (N + 1) g) =
@@ -306,7 +354,7 @@ theorem jetProjection_naturality {S : Type*} [CommRing S] [Algebra k S] (φ : R 
     ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp]
   congr 2
   refine AlgHom.ext fun f ↦ ?_
-  simpa [PowerSeries.mapAlgHom_apply] using (PowerSeries.map_jet (N := N) φ.toRingHom f).symm
+  simp [PowerSeries.mapAlgHom_apply]
 
 variable (k H R)
 
@@ -454,6 +502,15 @@ theorem positiveLoopEvalZero_naturality {S : Type*} [CommRing S] [Algebra k S]
   WithConv.ofConv_injective <| AlgHom.ext fun h ↦ by
     simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
 
+/-- **Naturality of constant loops.** The coefficientwise image under `φ : R →ₐ[k] S` of the
+constant loop of a point is the constant loop of its image. -/
+theorem constantPositiveLoop_naturality {S : Type*} [CommRing S] [Algebra k S]
+    (φ : R →ₐ[k] S) (g : WithConv (H →ₐ[k] R)) :
+    constantPositiveLoop k H S (AlgHom.mapValue φ g) =
+      AlgHom.mapValue (PowerSeries.mapAlgHom φ) (constantPositiveLoop k H R g) :=
+  WithConv.ofConv_injective <| AlgHom.ext fun h ↦ by
+    simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
+
 end EvalZero
 
 section Colimit
@@ -518,6 +575,26 @@ theorem positiveLoopPointsMulEquiv_naturality {S : Type*} [CommRing S] [Algebra 
     positiveLoopJetLimitMulEquiv_apply, jetProjection_positiveLoopPointsMulEquiv,
     jetProjection_positiveLoopPointsMulEquiv, ← DirectLimit.pointsMulEquiv_apply,
     DirectLimit.pointsMulEquiv_mapValue, DirectLimit.pointsMulEquiv_apply]
+
+variable (k H) in
+/-- **The universal positive loop**, with coefficients in the coordinate ring of `L⁺G`: the loop
+attached to the identity of `positiveLoopHopfAlgebra k H`. -/
+noncomputable def universalPositiveLoop : WithConv (H →ₐ[k] (positiveLoopHopfAlgebra k H)⟦X⟧) :=
+  positiveLoopPointsMulEquiv k H _ (toConv (AlgHom.id k _))
+
+/-- The universal positive loop is attached to the identity of the coordinate ring of `L⁺G`. -/
+@[simp]
+theorem positiveLoopPointsMulEquiv_toConv_id :
+    positiveLoopPointsMulEquiv k H _ (toConv (AlgHom.id k _)) = universalPositiveLoop k H :=
+  (rfl)
+
+/-- **Universality.** The positive loop attached to a point `g` of `positiveLoopHopfAlgebra k H` is
+the specialization of the universal positive loop along `g`. -/
+theorem mapValue_universalPositiveLoop (g : WithConv (positiveLoopHopfAlgebra k H →ₐ[k] R)) :
+    AlgHom.mapValue (PowerSeries.mapAlgHom g.ofConv) (universalPositiveLoop k H) =
+      positiveLoopPointsMulEquiv k H R g := by
+  rw [universalPositiveLoop, ← positiveLoopPointsMulEquiv_naturality, AlgHom.mapValue_apply,
+    ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
 
 end Colimit
 

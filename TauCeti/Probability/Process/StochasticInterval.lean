@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.Order.Disjointed
+import TauCeti.Order.WithBot
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.WithTop
 
@@ -30,10 +33,14 @@ rays. On a second-countable linear order the open ray is in turn a countable uni
 `(q, ∞) × {ρ ≤ q}` (`MeasureTheory.exists_countable_stochIoo_top_eq_biUnion`). The projection on
 `Ω` of the graph of `τ`, possibly intersected with a set `B ⊆ ι × Ω`, is
 the event that `τ` is finite (and that `(τ ω, ω) ∈ B`); the graph of the restriction of `τ` to an
-event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. Two processes agree
-almost surely at `τ`, on the event that `τ` is finite, if and only if the set where they differ
-meets the graph of `τ` in an evanescent set
-(`MeasureTheory.measure_snd_image_stochGraph_inter_ne_eq_zero_iff`).
+event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. The graphs of two random
+times are disjoint iff the times are equal only where they are infinite
+(`MeasureTheory.disjoint_stochGraph_iff`). The graphs of a sequence of random times can be made
+disjoint, without changing their union, by restricting each time to the event that it differs from
+the previous ones (`MeasureTheory.stochGraph_piecewise_top_eq_disjointed`,
+`MeasureTheory.exists_seq_pairwise_disjoint_stochGraph`). Two processes agree almost surely at `τ`,
+on the event that `τ` is finite, if and only if the set where they differ meets the graph of `τ` in
+an evanescent set (`MeasureTheory.measure_snd_image_stochGraph_inter_ne_eq_zero_iff`).
 
 For stopping times `σ` and `τ` on a raw filtration, the stochastic intervals `(σ,τ]`
 and `[0,τ]` are predictable. An event known at `σ` can also be imposed on `(σ,τ]`.
@@ -42,6 +49,8 @@ predictability. No right continuity or completeness of the filtration is needed.
 Stopping at a stopping time, `(t, ω) ↦ (min t (τ ω), ω)`, is measurable for the predictable
 sigma-algebra on any linearly ordered index with a bottom element, so a stopped strongly
 predictable process is strongly predictable.
+For measurable random times, without any filtration, `]]σ, τ[[` is jointly measurable
+(`MeasureTheory.measurableSet_stochIoo`).
 
 The lower integral of a nonnegative integrand cut off at `τ` is the stopped cumulative
 integral. This pathwise identity includes infinite energies and infinite stopping times;
@@ -68,7 +77,7 @@ the statements and proofs are written from the mathematics.
 public section
 
 open MeasureTheory Set TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal Function
 
 namespace MeasureTheory
 
@@ -168,6 +177,12 @@ theorem stochGraph_const (t : ι) :
   ext p
   simp
 
+/-- The graph of the infinite time is empty. -/
+@[simp]
+theorem stochGraph_top : stochGraph (fun _ : Ω ↦ (⊤ : WithTop ι)) = ∅ := by
+  ext p
+  simp
+
 /-- The graph of a random time is the closed stochastic interval from that time to itself. -/
 theorem stochGraph_eq_stochIcc [PartialOrder ι] (σ : Ω → WithTop ι) :
     stochGraph σ = stochIcc σ σ := by
@@ -218,12 +233,80 @@ theorem snd_image_stochGraph_inter_stochGraph (σ τ : Ω → WithTop ι) :
   · rintro ⟨hστ, t, ht⟩
     exact ⟨t, ht.trans hστ.symm, ht⟩
 
+/-- The graphs of two random times are disjoint iff the random times are equal only where they are
+infinite. -/
+theorem disjoint_stochGraph_iff :
+    Disjoint (stochGraph σ) (stochGraph τ) ↔ ∀ ω, σ ω = τ ω → τ ω = ⊤ := by
+  rw [disjoint_iff_inter_eq_empty, ← image_eq_empty (f := Prod.snd),
+    snd_image_stochGraph_inter_stochGraph, eq_empty_iff_forall_notMem]
+  simp
+
 /-- The graph of the restriction `τ_A` of `τ` to an event `A` (equal to `τ` on `A` and to `⊤`
 elsewhere) is the part of the graph of `τ` over `A`. -/
 theorem stochGraph_piecewise_top (τ : Ω → WithTop ι) (A : Set Ω) [DecidablePred (· ∈ A)] :
     stochGraph (A.piecewise τ fun _ ↦ ⊤) = stochGraph τ ∩ univ ×ˢ A := by
   ext p
   by_cases hp : p.2 ∈ A <;> simp [hp]
+
+/-- Restricting a random time to the event that its graph meets `B` cuts its graph down
+to its intersection with `B`. -/
+theorem stochGraph_piecewise_top_snd_image_inter (τ : Ω → WithTop ι) (B : Set (ι × Ω))
+    [DecidablePred (· ∈ Prod.snd '' (stochGraph τ ∩ B))] :
+    stochGraph ((Prod.snd '' (stochGraph τ ∩ B)).piecewise τ fun _ ↦ ⊤) = stochGraph τ ∩ B := by
+  rw [stochGraph_piecewise_top, univ_prod, inter_comm]
+  refine InjOn.preimage_image_inter ?_ inter_subset_left
+  intro p hp q hq h
+  refine Prod.ext (WithTop.coe_injective ?_) h
+  rw [mem_stochGraph.mp hp, mem_stochGraph.mp hq, h]
+
+/-- Restrict the `k`-th random time of a family to the event that it differs from the `j`-th one for
+all `j < k`. The graph of this restriction is the `k`-th graph minus the `j`-th graphs for all
+`j < k`, that is, the `k`-th term of Mathlib's `disjointed`. These graphs are pairwise disjoint if
+the index set is linearly ordered (`disjoint_disjointed`). -/
+theorem stochGraph_piecewise_top_eq_disjointed {κ : Type*} [Preorder κ] [LocallyFiniteOrderBot κ]
+    (σ : κ → Ω → WithTop ι) (k : κ) [DecidablePred (· ∈ {ω | ∀ j < k, σ j ω ≠ σ k ω})] :
+    stochGraph ({ω | ∀ j < k, σ j ω ≠ σ k ω}.piecewise (σ k) fun _ ↦ ⊤) =
+      disjointed (fun j ↦ stochGraph (σ j)) k := by
+  rw [stochGraph_piecewise_top, disjointed_eq_inter_compl]
+  ext p
+  simp only [mem_inter_iff, mem_stochGraph, mem_prod, mem_univ, true_and, mem_ofPred_eq,
+    mem_iInter, mem_compl_iff]
+  exact and_congr_right fun hp ↦ forall₂_congr fun j _ ↦ by rw [hp, ne_comm]
+
+/-- Let `p` be a property of random times which holds for the infinite time. Then countably many
+times with the property `p` can be replaced by a sequence of times with the property `p` and the
+same union of graphs. The index set may be empty, in which case all the times of the sequence are
+infinite. -/
+theorem exists_seq_forall_iUnion_stochGraph_eq {κ : Type*} [Countable κ]
+    {p : (Ω → WithTop ι) → Prop} (htop : p fun _ ↦ ⊤) {T : κ → Ω → WithTop ι} (hT : ∀ k, p (T k)) :
+    ∃ S : ℕ → Ω → WithTop ι, (∀ n, p (S n)) ∧ ⋃ n, stochGraph (S n) = ⋃ k, stochGraph (T k) := by
+  -- The infinite time is added to the family since `κ` may be empty.
+  let U : Option κ → Ω → WithTop ι := fun o ↦ o.elim (fun _ ↦ ⊤) T
+  have hU (o) : p (U o) := by
+    cases o with
+    | none => exact htop
+    | some k => exact hT k
+  obtain ⟨f, hf⟩ := exists_surjective_nat (Option κ)
+  refine ⟨fun n ↦ U (f n), fun n ↦ hU _, ?_⟩
+  rw [hf.iUnion_comp fun o ↦ stochGraph (U o), iUnion_option]
+  simp [U]
+
+/-- Let `p` be a property of random times which holds for the infinite time and is preserved when
+each time of a sequence is restricted to the event that it differs from the previous ones. Then
+countably many times with the property `p` can be replaced by a sequence of times with the property
+`p`, with pairwise disjoint graphs and the same union of graphs. -/
+theorem exists_seq_pairwise_disjoint_stochGraph [DecidableEq ι] {κ : Type*} [Countable κ]
+    {p : (Ω → WithTop ι) → Prop} (htop : p fun _ ↦ ⊤)
+    (hp : ∀ σ : ℕ → Ω → WithTop ι, (∀ n, p (σ n)) →
+      ∀ n, p ({ω | ∀ k < n, σ k ω ≠ σ n ω}.piecewise (σ n) fun _ ↦ ⊤))
+    {T : κ → Ω → WithTop ι} (hT : ∀ k, p (T k)) :
+    ∃ S : ℕ → Ω → WithTop ι, (∀ n, p (S n)) ∧ Pairwise (Disjoint on fun n ↦ stochGraph (S n)) ∧
+      ⋃ n, stochGraph (S n) = ⋃ k, stochGraph (T k) := by
+  obtain ⟨U, hU, hUT⟩ := exists_seq_forall_iUnion_stochGraph_eq htop hT
+  refine ⟨_, hp U hU, ?_, ?_⟩
+  · simp only [stochGraph_piecewise_top_eq_disjointed U]
+    exact disjoint_disjointed _
+  · simp only [stochGraph_piecewise_top_eq_disjointed U, iUnion_disjointed, hUT]
 
 end Graph
 
@@ -270,6 +353,14 @@ theorem stochIco_inter_stochIco (σ₁ τ₁ σ₂ τ₂ : Ω → WithTop ι) :
   ext p
   simp only [mem_inter_iff, mem_stochIco, Pi.sup_apply, Pi.inf_apply, sup_le_iff, lt_inf_iff]
   tauto
+
+/-- The open stochastic interval `]]σ, τ[[` between two measurable random times is jointly
+measurable. -/
+theorem measurableSet_stochIoo [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] [BorelSpace ι] {_ : MeasurableSpace Ω} {σ τ : Ω → WithTop ι}
+    (hσ : Measurable σ) (hτ : Measurable τ) : MeasurableSet (stochIoo σ τ) :=
+  (measurableSet_lt (hσ.comp measurable_snd) measurable_fst.withTop_coe).inter
+    (measurableSet_lt measurable_fst.withTop_coe (hτ.comp measurable_snd))
 
 /-- On a second-countable linear order, one countable set `S` of times writes every open ray
 `]]σ, ∞[[` as the union over `q ∈ S` of the rectangles `(q, ∞) × {σ ≤ q}`. -/
@@ -411,19 +502,15 @@ the predictable sigma-algebra to itself. The minimum is never `⊤`, so `untopA`
 theorem IsStoppingTime.measurable_predictable_stopped (hτ : IsStoppingTime ℱ τ) :
     Measurable[ℱ.predictable, ℱ.predictable]
       (fun p : ι × Ω ↦ ((min (p.1 : WithTop ι) (τ p.2)).untopA, p.2)) := by
-  have hcoe (t : ι) (ω : Ω) :
-      (((min (t : WithTop ι) (τ ω)).untopA : ι) : WithTop ι) = min (t : WithTop ι) (τ ω) := by
-    rw [WithTop.untopA_eq_untop ((min_le_left _ _).trans_lt (WithTop.coe_lt_top t)).ne,
-      WithTop.coe_untop]
   -- The stopped time is `⊥` exactly when the time is `⊥` or `τ ω = ⊥`.
   have hbot (t : ι) (ω : Ω) :
       (min (t : WithTop ι) (τ ω)).untopA = ⊥ ↔ t = ⊥ ∨ τ ω ≤ ((⊥ : ι) : WithTop ι) := by
-    rw [← WithTop.coe_inj, hcoe]
+    rw [← WithTop.coe_inj, WithTop.coe_untopA_min]
     simp
   -- The stopped time exceeds `i` exactly when both the time and `τ ω` exceed `i`.
   have hlt (i t : ι) (ω : Ω) :
       i < (min (t : WithTop ι) (τ ω)).untopA ↔ i < t ∧ (i : WithTop ι) < τ ω := by
-    rw [← WithTop.coe_lt_coe, hcoe, lt_min_iff, WithTop.coe_lt_coe]
+    rw [← WithTop.coe_lt_coe, WithTop.coe_untopA_min, lt_min_iff, WithTop.coe_lt_coe]
   rw [measurable_iff_comap_le, MeasurableSpace.comap_le_iff_le_map]
   refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) (fun i A hA ↦ ?_)
   · have he : (fun p : ι × Ω ↦ ((min (p.1 : WithTop ι) (τ p.2)).untopA, p.2)) ⁻¹' ({⊥} ×ˢ A) =

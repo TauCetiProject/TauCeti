@@ -47,12 +47,16 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
 ## Main results
 
 * `TauCeti.LaurentSeries.coeff_rescale`: rescaling multiplies coefficients by powers of `a`.
+* `LaurentSeries.rescale_eq_smul_iff`: a rescaling eigenvector has its nonzero
+  coefficients at the indices whose scaling factors equal the eigenvalue.
 * `TauCeti.LaurentSeries.zpowersRescaleAction_smul`: the action of `a : Multiplicative ℤ`
   via `zpowersRescaleAction q` is `rescale (q ^ a.toAdd)`.
 * `TauCeti.LaurentSeries.rescale_eq_self_iff_mem_range_C`: under multiplicative cancellation,
   the fixed series for an infinite-order unit are exactly the constants.
 * `TauCeti.LaurentSeries.rescale_mapRingHom_C_eq_self_iff_mem_range_C`: over any commutative
   semiring, the series fixed by the generic rescaling `X ↦ (1 + Y) X` are exactly the constants.
+* `TauCeti.LaurentSeries.exists_rescale_sub_eq_iff`: solvability of an additive difference
+  equation by divisibility at every Laurent degree.
 * `TauCeti.LaurentSeries.rescale_single`: rescaling a monomial.
 * `TauCeti.LaurentSeries.orderTop_rescale` and `TauCeti.LaurentSeries.leadingCoeff_rescale`:
   rescaling preserves the order and multiplies the leading coefficient by `a` to the power of the
@@ -104,6 +108,20 @@ theorem coeff_eq_zero_of_rescale_eq_smul [IsCancelMulZero R] {p : Rˣ} {f : R⸨
   rw [coeff_rescale, HahnSeries.coeff_smul, smul_eq_mul] at hk
   exact (mul_eq_mul_right_iff.mp hk).resolve_left hne
 
+/-- Over a commutative semiring in which nonzero elements cancel, rescaling by `p` equals
+multiplication by `u` exactly when the scaling factor at every nonzero coefficient is `u`. -/
+theorem _root_.LaurentSeries.rescale_eq_smul_iff [IsCancelMulZero R]
+    (f : R⸨X⸩) (p : Rˣ) (u : R) :
+    TauCeti.LaurentSeries.rescale p f = u • f ↔
+      ∀ n : ℤ, f.coeff n ≠ 0 → ↑(p ^ n) = u := by
+  refine ⟨fun h n hn ↦ not_ne_iff.mp fun hne ↦
+    hn (coeff_eq_zero_of_rescale_eq_smul h hne), fun h ↦ ?_⟩
+  ext n
+  rw [coeff_rescale, HahnSeries.coeff_smul, smul_eq_mul]
+  by_cases hn : f.coeff n = 0
+  · simp [hn]
+  · rw [h n hn]
+
 /-- Rescaling sends the monomial `c Xⁿ` to `a ^ n c Xⁿ`. -/
 @[simp]
 theorem rescale_single (a : Rˣ) (n : ℤ) (c : R) :
@@ -112,6 +130,10 @@ theorem rescale_single (a : Rˣ) (n : ℤ) (c : R) :
   rcases eq_or_ne m n with rfl | h
   · simp
   · simp [coeff_single_of_ne h]
+
+/-- Dilation fixes constant series. -/
+@[simp↓] theorem rescale_C (q : Rˣ) (c : R) : rescale q (C c) = C c := by
+  simp [C_apply]
 
 /-- On power series, rescaling Laurent series is `PowerSeries.rescale`. -/
 @[simp]
@@ -294,6 +316,68 @@ theorem zpowersRescaleAction_smul (q : Rˣ) (a : Multiplicative ℤ) (f : R⸨X�
     simpa only [MonoidHom.comp_apply, MulSemiringAction.toRingAut_apply,
       MulSemiringAction.toRingEquiv_algEquiv] using h.symm
   rw [hpow, AlgEquiv.coe_toRingEquiv]
+
+section
+
+variable {S : Type*} [CommRing S] {q : Sˣ}
+
+/-- A rescaling coboundary always has zero constant coefficient. -/
+theorem coeff_zero_rescale_sub_self (q : Sˣ) (y : S⸨X⸩) :
+    (rescale q y - y).coeff 0 = 0 := by
+  rw [coeff_sub, coeff_rescale]
+  simp
+
+/-- An additive rescaling equation is solvable exactly when every coefficient satisfies
+the corresponding divisibility condition. -/
+theorem exists_rescale_sub_eq_iff (q : Sˣ) (x : S⸨X⸩) :
+    (∃ y : S⸨X⸩, rescale q y - y = x) ↔
+      ∀ k : ℤ, (↑(q ^ k) : S) - 1 ∣ x.coeff k := by
+  constructor
+  · rintro ⟨y, rfl⟩ k
+    exact ⟨y.coeff k, by rw [coeff_sub, coeff_rescale, sub_one_mul]⟩
+  · intro h
+    classical
+    choose f hf using h
+    let g (k : ℤ) := if x.coeff k = 0 then 0 else f k
+    have hb : BddBelow (Function.support g) := by
+      refine ⟨x.order, fun k hk ↦ le_of_not_gt fun h ↦ hk ?_⟩
+      simp [g, coeff_eq_zero_of_lt_order h]
+    refine ⟨ofSuppBddBelow g hb, ?_⟩
+    ext k
+    rw [coeff_sub, coeff_rescale, coeff_ofSuppBddBelow, ← sub_one_mul]
+    by_cases hk : x.coeff k = 0
+    · simp [g, hk]
+    simpa only [g, ite_eq_right hk] using (hf k).symm
+
+/-- A nonresonant additive difference determines a Laurent series up to its constant term. -/
+theorem eq_of_rescale_sub_eq
+    (hq : ∀ k : ℤ, k ≠ 0 → IsLeftRegular ((↑(q ^ k) : S) - 1))
+    {f g : S⸨X⸩} (h0 : f.coeff 0 = g.coeff 0)
+    (h : rescale q f - f = rescale q g - g) : f = g := by
+  ext k
+  by_cases hk : k = 0
+  · exact hk.symm ▸ h0
+  apply hq k hk
+  simpa only [coeff_sub, coeff_rescale, sub_one_mul] using
+    congrArg (fun z : S⸨X⸩ ↦ z.coeff k) h
+
+/-- When all nonzero modes are invertible, a zero constant coefficient suffices for
+a solution with vanishing constant coefficient. -/
+theorem exists_rescale_sub_eq_of_coeff_zero_eq_zero
+    (hq : ∀ n : ℤ, n ≠ 0 → IsUnit ((↑(q ^ n) : S) - 1))
+    (x : S⸨X⸩) (hx : x.coeff 0 = 0) :
+    ∃ y : S⸨X⸩, y.coeff 0 = 0 ∧ rescale q y - y = x := by
+  have h : ∀ k : ℤ, (↑(q ^ k) : S) - 1 ∣ x.coeff k := by
+    intro k
+    by_cases hk : k = 0
+    · simp [hk, hx]
+    exact (hq k hk).dvd
+  obtain ⟨y, hy⟩ := (exists_rescale_sub_eq_iff q x).mpr h
+  refine ⟨y - C (y.coeff 0), by simp [C_apply], ?_⟩
+  rw [map_sub, rescale_C, sub_sub_sub_cancel_right]
+  exact hy
+
+end
 
 end TauCeti.LaurentSeries
 

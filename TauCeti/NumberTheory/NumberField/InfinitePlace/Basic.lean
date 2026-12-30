@@ -50,6 +50,9 @@ absolute value on `ℚ`.
 An infinite place `w` is induced by exactly `w.mult` complex embeddings, its embedding and the
 conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 
+Real ring homomorphisms `K →+* ℝ` correspond bijectively to the real complex embeddings of `K`,
+and hence count the real infinite places of a number field.
+
 ## Main results
 
 * `NumberField.IsTotallyReal.of_isUnramifiedAtInfinitePlaces`: an everywhere-unramified
@@ -59,18 +62,24 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   complex extension of a totally real field is ramified.
 * `NumberField.InfinitePlace.realEmbedding`: the real embedding at a place of a totally real
   field.
+* `NumberField.InfinitePlace.apply_eq_embedding_of_isReal_of_nonneg`: at a real place, the absolute
+  value of an element with nonnegative real embedding is that embedding.
 * `NumberField.InfinitePlace.exists_embedding_of_isReal_eq`: every ring homomorphism to `ℝ` is the
   real embedding of a real place.
 * `NumberField.InfinitePlace.isRamified_maximalRealSubfield_iff`: a place ramifies over the
   maximal real subfield exactly when it is complex.
-* `NumberField.isTotallyReal_of_adjoin_eq_top`: a field generated over `ℚ` by elements that are
-  real under every embedding is totally real.
+* `NumberField.isTotallyReal_of_adjoin_eq_top`: a field generated over a totally real field by
+  elements that are real under every embedding is totally real.
+* `NumberField.isTotallyReal_of_sq_eq_of_nonneg`: a square root of an element that is nonnegative
+  at the real places generates a totally real extension of a totally real field.
 * `NumberField.isTotallyReal_of_sq_ratCast_of_nonneg`: a nonnegative square generating the field
   forces total reality.
 * `NumberField.isTotallyComplex_of_pow_eq_of_neg`: an even root of an element negative at the real
   places forces total complexity.
 * `NumberField.isTotallyComplex_of_sq_ratCast_of_neg`: a negative square forces total
   complexity.
+* `NumberField.isTotallyComplex_of_aeval_eq_zero_of_forall_aeval_ne_zero`: a root of a rational
+  polynomial without real roots forces total complexity.
 * `NumberField.isTotallyComplex_of_isAlgClosed`: an algebraically closed field, such as an
   algebraic closure of a number field, is totally complex.
 * `NumberField.IsTotallyComplex.isUnramifiedAtInfinitePlaces`: a totally complex base is
@@ -108,6 +117,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 * `NumberField.one_le_norm_of_card_infinitePlace_eq_one`: in a field with a single infinite place,
   such as `ℚ` or an imaginary quadratic field, a nonzero algebraic integer has absolute value at
   least one under every complex embedding.
+* `NumberField.one_le_norm_of_map_eq_pow`: in such a field, a nonzero complex number whose `n`-th
+  power, `n ≠ 0`, is the image of an algebraic integer has absolute value at least one.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap`: the real embedding of a restricted real
   place.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap_mk_apply`: the real embedding of a real
@@ -124,6 +135,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   and the same unramified infinite place are equal.
 * `NumberField.InfinitePlace.setOf_mk_eq`: the complex embeddings inducing an infinite place are
   its embedding and the conjugate one.
+* `NumberField.InfinitePlace.EmbeddingAt` is the type of embeddings inducing a given place.
+  `EmbeddingAt.continuousAlgEquiv` takes the chosen embedding to the given one.
 * `NumberField.InfinitePlace.re_apply_eq_re_embedding`: a complex embedding at `w` has the real
   part of `w.embedding`.
 * `NumberField.InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply`: the norms of `τ x` over these
@@ -141,12 +154,15 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 * `NumberField.InfinitePlace.IsReal.isFormallyReal`: a field with a real place is formally real.
 * `NumberField.IsTotallyReal.isFormallyReal`: a totally real field with an infinite place, such as
   a totally real number field, is formally real.
+* `NumberField.ComplexEmbedding.realRingHomEquiv`: bijection between `K →+* ℝ` and the real
+  complex embeddings of `K`.
+* `NumberField.InfinitePlace.natCard_ringHom_real`: `Nat.card (K →+* ℝ) = nrRealPlaces K`.
 -/
 
 public section
 
 open NumberField NumberField.InfinitePlace
-open scoped ComplexOrder
+open scoped ComplexOrder Polynomial
 
 namespace NumberField
 
@@ -156,6 +172,12 @@ variable {K : Type*} [Field K]
 noncomputable abbrev InfinitePlace.realEmbedding [IsTotallyReal K] (w : InfinitePlace K) :
     K →+* ℝ :=
   embedding_of_isReal (IsTotallyReal.isReal w)
+
+/-- At a real place `w`, an element whose real embedding is nonnegative has that embedding as its
+absolute value. -/
+theorem InfinitePlace.apply_eq_embedding_of_isReal_of_nonneg {w : InfinitePlace K} (hw : w.IsReal)
+    {x : K} (hx : 0 ≤ embedding_of_isReal hw x) : w x = embedding_of_isReal hw x := by
+  rw [← norm_embedding_of_isReal hw, Real.norm_of_nonneg hx]
 
 /-- Every ring homomorphism `σ : K →+* ℝ` is the real embedding of a real infinite place: the
 place of `σ` followed by `ℝ → ℂ`. -/
@@ -231,34 +253,51 @@ theorem InfinitePlace.isRamified_maximalRealSubfield_iff (w : InfinitePlace K) :
   simp only [isRamified_iff, hreal, and_true]
 
 /-- **A field generated by totally real elements is totally real.** If `S` generates `K` as a
-field over `ℚ` (`IntermediateField.adjoin ℚ S = ⊤`) and every complex embedding of `K` sends each
-element of `S` to a real number, then every complex embedding of `K` is real. -/
-theorem isTotallyReal_of_adjoin_eq_top [Algebra ℚ K] {S : Set K}
-    (hS : IntermediateField.adjoin ℚ S = ⊤)
+field over a totally real field `k` (`IntermediateField.adjoin k S = ⊤`), for example over `ℚ`, and
+every complex embedding of `K` sends each element of `S` to a real number, then every complex
+embedding of `K` is real. -/
+theorem isTotallyReal_of_adjoin_eq_top {k : Type*} [Field k] [IsTotallyReal k] [Algebra k K]
+    {S : Set K} (hS : IntermediateField.adjoin k S = ⊤)
     (h : ∀ x ∈ S, ∀ φ : K →+* ℂ, (φ x).im = 0) : IsTotallyReal K := by
   refine ⟨fun w ↦ InfinitePlace.isReal_iff.mpr (ComplexEmbedding.isReal_iff.mpr ?_)⟩
-  have halg : (ComplexEmbedding.conjugate w.embedding).toRatAlgHom =
-      w.embedding.toRatAlgHom := by
-    refine TauCeti.IntermediateField.algHom_ext_of_adjoin_eq_top hS fun y hy ↦ ?_
-    simp only [RingHom.toRatAlgHom_apply]
-    rw [ComplexEmbedding.conjugate_coe_eq, Complex.conj_eq_iff_im]
+  refine TauCeti.IntermediateField.ringHom_ext_of_adjoin_eq_top hS ?_ fun y hy ↦ ?_
+  · rw [ComplexEmbedding.conjugate_comp]
+    exact ComplexEmbedding.isReal_iff.mp
+      (IsTotallyReal.complexEmbedding_isReal (w.embedding.comp (algebraMap k K)))
+  · rw [ComplexEmbedding.conjugate_coe_eq, Complex.conj_eq_iff_im]
     exact h y hy _
-  exact RingHom.ext (AlgHom.congr_fun halg)
 
-/-- **A field generated by a nonnegative rational square root is totally real.** If `K = ℚ(x)`,
-`x² = r`, and `r ≥ 0`, then every complex embedding of `K` is real. Each embedding sends `x` to a
-complex number whose square is the nonnegative real number `r`, so its imaginary part vanishes;
-the generator hypothesis determines the embedding on all of `K`. -/
-theorem isTotallyReal_of_sq_ratCast_of_nonneg [Algebra ℚ K] {x : K} {r : ℚ}
-    (hx2 : x ^ 2 = algebraMap ℚ K r) (hgen : Algebra.adjoin ℚ {x} = ⊤) (hr : 0 ≤ r) :
+/-- If the restriction of the place `InfinitePlace.mk φ` along `f` is real, its real embedding is
+`φ ∘ f`. Unlike `InfinitePlace.embedding_of_isReal_comap`, the place `InfinitePlace.mk φ` itself
+may be complex, as for a place of a CM field restricted to its maximal real subfield. -/
+theorem InfinitePlace.embedding_of_isReal_comap_mk_apply {k : Type*} [Field k] (f : k →+* K)
+    {φ : K →+* ℂ} (h : ((mk φ).comap f).IsReal) (x : k) :
+    (embedding_of_isReal h x : ℂ) = φ (f x) := by
+  rw [embedding_of_isReal_apply, comap_mk,
+    embedding_mk_eq_of_isReal (isReal_mk_iff.mp (comap_mk φ f ▸ h)), RingHom.comp_apply]
+
+/-- **A field generated by a square root of a nonnegative element is totally real.** If `k` is
+totally real, `K = k(x)` and `x² = a` for some `a` that is nonnegative at every real place of `k`,
+then every complex embedding of `K` is real: it sends `x` to a complex number whose square is a
+nonnegative real number. -/
+theorem isTotallyReal_of_sq_eq_of_nonneg {k : Type*} [Field k] [IsTotallyReal k] [Algebra k K]
+    {x : K} {a : k} (hx2 : x ^ 2 = algebraMap k K a) (hgen : Algebra.adjoin k {x} = ⊤)
+    (ha : ∀ (w : InfinitePlace k) (hw : w.IsReal), 0 ≤ embedding_of_isReal hw a) :
     IsTotallyReal K := by
   refine isTotallyReal_of_adjoin_eq_top (IntermediateField.adjoin_eq_top_of_algebra (hS := hgen))
     fun y hy φ ↦ ?_
   obtain rfl := hy
-  -- The image of the generator squares to `r ≥ 0`, so it is real.
   apply Complex.sq_nonneg_iff.mp
-  rw [← map_pow, hx2, eq_ratCast (algebraMap ℚ K), map_ratCast, ← Complex.ofReal_ratCast]
-  exact Complex.zero_le_real.mpr (Rat.cast_nonneg.mpr hr)
+  rw [← map_pow, hx2, ← InfinitePlace.embedding_of_isReal_comap_mk_apply (algebraMap k K)
+    (IsTotallyReal.isReal _)]
+  exact Complex.zero_le_real.mpr (ha _ _)
+
+/-- **A field generated by a nonnegative rational square root is totally real.** This is
+`NumberField.isTotallyReal_of_sq_eq_of_nonneg` over `ℚ`. -/
+theorem isTotallyReal_of_sq_ratCast_of_nonneg [Algebra ℚ K] {x : K} {r : ℚ}
+    (hx2 : x ^ 2 = algebraMap ℚ K r) (hgen : Algebra.adjoin ℚ {x} = ⊤) (hr : 0 ≤ r) :
+    IsTotallyReal K :=
+  isTotallyReal_of_sq_eq_of_nonneg hx2 hgen fun _ _ ↦ by simpa using hr
 
 /-- The real embedding of the restriction of a real place `w` along `f` is the real embedding of
 `w` composed with `f`. -/
@@ -289,6 +328,15 @@ theorem isTotallyComplex_of_sq_ratCast_of_neg [Algebra ℚ K] {x : K} {r : ℚ}
     (hx2 : x ^ 2 = algebraMap ℚ K r)
     (hr : r < 0) : IsTotallyComplex K :=
   isTotallyComplex_of_pow_eq_of_neg even_two (fun _ _ ↦ by simpa using hr) hx2
+
+/-- **A root of a rational polynomial without real roots forces total complexity.** If some `x : K`
+is a root of `P : ℚ[X]` and `P` has no real root, then every infinite place of `K` is complex: a
+real embedding would send `x` to a real root of `P`. -/
+theorem isTotallyComplex_of_aeval_eq_zero_of_forall_aeval_ne_zero [Algebra ℚ K] {P : ℚ[X]} {x : K}
+    (hx : Polynomial.aeval x P = 0) (hP : ∀ y : ℝ, Polynomial.aeval y P ≠ 0) :
+    IsTotallyComplex K := by
+  refine ⟨fun w ↦ not_isReal_iff_isComplex.1 fun hw ↦ hP (embedding_of_isReal hw x) ?_⟩
+  rw [← RingHom.toRatAlgHom_apply, Polynomial.aeval_algHom_apply, hx, map_zero]
 
 /-- **An algebraically closed field is totally complex**: a real embedding would send a square
 root of `-1` to a real number whose square is `-1`. -/
@@ -461,16 +509,21 @@ theorem one_le_norm_of_card_infinitePlace_eq_one (hK : Fintype.card (InfinitePla
   simpa only [InfinitePlace.apply] using InfinitePlace.one_le_of_lt_one (w := InfinitePlace.mk σ)
     hx fun w hw ↦ (hw (Subsingleton.elim w _)).elim
 
-end NumberField
+/-- **Powers of images of algebraic integers.** If `K` has a single infinite place, `n ≠ 0`, and
+the image of an algebraic integer of `K` under a complex embedding is `z ^ n` with `z ≠ 0`, then
+`1 ≤ ‖z‖`, since a nonzero algebraic integer of `K` has image of absolute value at least one
+(`NumberField.one_le_norm_of_card_infinitePlace_eq_one`). -/
+theorem one_le_norm_of_map_eq_pow (hK : Fintype.card (InfinitePlace K) = 1) {σ : K →+* ℂ}
+    {x : 𝓞 K} {z : ℂ} {n : ℕ} (hx : σ x = z ^ n) (hz : z ≠ 0) (hn : n ≠ 0) : 1 ≤ ‖z‖ := by
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    exact pow_ne_zero n hz (by simp [← hx])
+  have h1 := one_le_norm_of_card_infinitePlace_eq_one hK σ hx0
+  rw [hx, norm_pow] at h1
+  by_contra! hz1
+  exact h1.not_gt (pow_lt_one₀ (norm_nonneg _) hz1 hn)
 
-/-- If the restriction of the place `InfinitePlace.mk φ` along `f` is real, its real embedding is
-`φ ∘ f`. Unlike `InfinitePlace.embedding_of_isReal_comap`, the place `InfinitePlace.mk φ` itself
-may be complex, as for a place of a CM field restricted to its maximal real subfield. -/
-theorem InfinitePlace.embedding_of_isReal_comap_mk_apply {k : Type*} [Field k] (f : k →+* K)
-    {φ : K →+* ℂ} (h : ((mk φ).comap f).IsReal) (x : k) :
-    (embedding_of_isReal h x : ℂ) = φ (f x) := by
-  rw [embedding_of_isReal_apply, comap_mk,
-    embedding_mk_eq_of_isReal (isReal_mk_iff.mp (comap_mk φ f ▸ h)), RingHom.comp_apply]
+end NumberField
 
 /-- An infinite place of `K` lies over its restriction to `k`.
 
@@ -561,6 +614,103 @@ theorem InfinitePlace.subsingleton_of_isReal {v : InfinitePlace K} (hv : v.IsRea
   ⟨fun σ τ ↦ Subtype.ext <| (hv.eq_embedding σ.property).trans
     (hv.eq_embedding τ.property).symm⟩
 
+namespace InfinitePlace
+
+variable (w : InfinitePlace K)
+
+/-- The complex embeddings inducing a given infinite place. -/
+abbrev EmbeddingAt := {σ : K →+* ℂ // mk σ = w}
+
+/-- One embedding for a real place and two for a complex place. -/
+theorem natCard_embeddingAt : Nat.card w.EmbeddingAt = w.mult := by
+  refine (Nat.card_coe_set_eq {σ : K →+* ℂ | mk σ = w}).trans ?_
+  rw [setOf_mk_eq]
+  rcases w.isReal_or_isComplex with hw | hw
+  · rw [conjugate_embedding_eq_of_isReal hw, Set.pair_eq_singleton, Set.ncard_singleton,
+      hw.mult_eq_one]
+  · rw [Set.ncard_pair fun h ↦ isComplex_iff.mp hw (ComplexEmbedding.isReal_iff.mpr h.symm),
+      hw.mult_eq_two]
+
+namespace EmbeddingAt
+
+variable {w} (σ : w.EmbeddingAt)
+
+/-- The label corresponding to the conjugate embedding. -/
+noncomputable def conjugate : w.EmbeddingAt :=
+  ⟨ComplexEmbedding.conjugate σ.val, (mk_conjugate_eq _).trans σ.property⟩
+
+@[simp] theorem conjugate_val : σ.conjugate.val = ComplexEmbedding.conjugate σ.val := (rfl)
+
+@[simp] theorem conjugate_conjugate : σ.conjugate.conjugate = σ := by
+  apply Subtype.ext
+  rw [conjugate_val, conjugate_val]
+  exact star_star _
+
+@[simp] theorem conjugate_eq_self_iff : σ.conjugate = σ ↔ w.IsReal := by
+  have h := isReal_mk_iff (φ := σ.val)
+  rw [σ.property, ComplexEmbedding.isReal_iff] at h
+  rw [Subtype.ext_iff, conjugate_val, h]
+
+/-- The continuous ℝ-algebra automorphism of ℂ taking `w.embedding` to `σ`.
+It is the identity when `σ.val = w.embedding`, in particular at a real place,
+and complex conjugation otherwise. -/
+noncomputable def continuousAlgEquiv : ℂ ≃A[ℝ] ℂ := open Classical in
+  if σ.val = w.embedding then ContinuousAlgEquiv.refl ℝ ℂ else Complex.conjCAE
+
+/-- The distinguished embedding uses the identity automorphism. -/
+theorem continuousAlgEquiv_of_eq (h : σ.val = w.embedding) :
+    σ.continuousAlgEquiv = ContinuousAlgEquiv.refl ℝ ℂ := by
+  rw [continuousAlgEquiv, ite_eq_left h]
+
+/-- The other embedding uses complex conjugation. -/
+theorem continuousAlgEquiv_of_ne (h : σ.val ≠ w.embedding) :
+    σ.continuousAlgEquiv = Complex.conjCAE := by
+  rw [continuousAlgEquiv, ite_eq_right h]
+
+@[simp]
+theorem continuousAlgEquiv_embedding :
+    continuousAlgEquiv (w := w) ⟨w.embedding, mk_embedding w⟩ = ContinuousAlgEquiv.refl ℝ ℂ :=
+  continuousAlgEquiv_of_eq (w := w) ⟨w.embedding, mk_embedding w⟩ rfl
+
+/-- There is only one label at a real place, so its change of embedding is the identity. -/
+theorem continuousAlgEquiv_of_isReal (hw : w.IsReal) :
+    σ.continuousAlgEquiv = ContinuousAlgEquiv.refl ℝ ℂ :=
+  σ.continuousAlgEquiv_of_eq (hw.eq_embedding σ.property)
+
+/-- Applying the real algebra automorphism associated to a label gives its embedding. -/
+@[simp]
+theorem continuousAlgEquiv_apply_embedding (x : K) :
+    σ.continuousAlgEquiv (w.embedding x) = σ.val x := by
+  by_cases h : σ.val = w.embedding
+  · rw [σ.continuousAlgEquiv_of_eq h, ContinuousAlgEquiv.refl_apply, h]
+  · have hσ : σ.val ∈ {τ : K →+* ℂ | mk τ = w} := σ.property
+    rw [setOf_mk_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at hσ
+    rw [σ.continuousAlgEquiv_of_ne h, Complex.conjCAE_apply, hσ.resolve_left h,
+      ComplexEmbedding.conjugate_coe_eq]
+
+/-- At a complex place the automorphism for the conjugate label is
+complex conjugation composed with the automorphism for the original label. -/
+theorem continuousAlgEquiv_conjugate (hw : w.IsComplex) :
+    σ.conjugate.continuousAlgEquiv = σ.continuousAlgEquiv.trans Complex.conjCAE := by
+  by_cases h : σ.val = w.embedding
+  · have hn : σ.conjugate.val ≠ w.embedding := by
+      intro he
+      exact not_isReal_iff_isComplex.mpr hw
+        (σ.conjugate_eq_self_iff.mp (Subtype.ext (he.trans h.symm)))
+    rw [σ.conjugate.continuousAlgEquiv_of_ne hn, σ.continuousAlgEquiv_of_eq h]
+    rfl
+  · have he : σ.conjugate.val = w.embedding := by
+      ext x
+      rw [conjugate_val, ComplexEmbedding.conjugate_coe_eq, ← σ.continuousAlgEquiv_apply_embedding,
+        σ.continuousAlgEquiv_of_ne h, Complex.conjCAE_apply, starRingEnd_self_apply]
+    rw [σ.conjugate.continuousAlgEquiv_of_eq he, σ.continuousAlgEquiv_of_ne h]
+    ext z
+    simp
+
+end EmbeddingAt
+
+end InfinitePlace
+
 /-- The product of `‖τ x‖` over the complex embeddings `τ` inducing an infinite place `w` is
 `w x ^ w.mult`. -/
 theorem InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply (w : InfinitePlace K) (x : K) :
@@ -613,6 +763,30 @@ theorem InfinitePlace.apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E]
 
 end NumberField
 
+namespace NumberField.ComplexEmbedding
+
+/-- Real ring homomorphisms `K →+* ℝ` correspond bijectively to the real complex embeddings of `K`,
+by composing with the inclusion `ℝ →+* ℂ` and taking the real part as inverse. -/
+def realRingHomEquiv (K : Type*) [Field K] :
+    (K →+* ℝ) ≃ {φ : K →+* ℂ // IsReal φ} where
+  toFun σ := ⟨Complex.ofRealHom.comp σ, isReal_iff.mpr (RingHom.ext fun x ↦ by simp)⟩
+  invFun φ := φ.property.embedding
+  left_inv σ := RingHom.ext fun x ↦ by simp [IsReal.embedding]
+  right_inv φ := Subtype.ext (RingHom.ext fun x ↦ φ.property.coe_embedding_apply x)
+
+@[simp]
+theorem coe_realRingHomEquiv {K : Type*} [Field K] (σ : K →+* ℝ) :
+    (realRingHomEquiv K σ : K →+* ℂ) = Complex.ofRealHom.comp σ :=
+  (rfl)
+
+@[simp]
+theorem realRingHomEquiv_symm_apply {K : Type*} [Field K]
+    (φ : {φ : K →+* ℂ // IsReal φ}) :
+    (realRingHomEquiv K).symm φ = φ.property.embedding :=
+  (rfl)
+
+end NumberField.ComplexEmbedding
+
 namespace NumberField.InfinitePlace
 
 /-- Every complex embedding is the chosen embedding of an infinite place or its conjugate. -/
@@ -620,5 +794,13 @@ theorem exists_eq_embedding_or_conjugate {E : Type*} [Field E] (τ : E →+* ℂ
     ∃ w : InfinitePlace E, τ = w.embedding ∨ τ = ComplexEmbedding.conjugate w.embedding :=
   ⟨mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
     rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
+
+/-- The number of ring homomorphisms from a number field `K` to `ℝ` equals the number of real
+infinite places of `K`. -/
+theorem natCard_ringHom_real (K : Type*) [Field K] [NumberField K] :
+    Nat.card (K →+* ℝ) = nrRealPlaces K := by
+  classical
+  rw [← card_real_embeddings, ← Nat.card_eq_fintype_card]
+  exact Nat.card_congr (ComplexEmbedding.realRingHomEquiv K)
 
 end NumberField.InfinitePlace

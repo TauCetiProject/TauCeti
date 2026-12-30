@@ -31,8 +31,9 @@ with `0 ≤ q < 1`, then `∑ⱼ Gⱼ` is `C^k`, its derivatives through order `
 derivatives, and its `m`-th derivative is bounded by `B m / (1 - q)`.
 
 * `TauCeti.contDiff_tsum_of_norm_iteratedFDeriv_le_geometric`: the sum is `C^k`.
-* `TauCeti.iteratedFDeriv_tsum_of_norm_iteratedFDeriv_le_geometric`: its derivatives through
-  order `k` are the sums of the derivatives.
+* `TauCeti.iteratedFDeriv_tsum_of_norm_iteratedFDeriv_le_geometric`,
+  `TauCeti.iteratedDeriv_tsum_of_norm_iteratedDeriv_le_geometric`: its derivatives through order `k`
+  are the sums of the derivatives.
 * `TauCeti.norm_iteratedFDeriv_tsum_le_of_geometric`: the bound `B m / (1 - q)` on them.
 
 ## Bounds for all but finitely many terms
@@ -121,6 +122,21 @@ theorem iteratedFDeriv_tsum_of_norm_iteratedFDeriv_le_geometric (hG : ∀ j, Con
     iteratedFDeriv 𝕜 i (fun x ↦ ∑' j, G j x) = fun x ↦ ∑' j, iteratedFDeriv 𝕜 i (G j) x :=
   iteratedFDeriv_tsum hG (fun m _ ↦ (summable_geometric_of_lt_one hq0 hq1).mul_left (B m))
     (fun m j x hm ↦ hbd m (by exact_mod_cast hm) j x) (by exact_mod_cast hi)
+
+/-- For a series of `C^k` functions of one variable whose derivatives of order `m ≤ k` are bounded
+by `B m * q ^ j`, with `0 ≤ q < 1`, the derivatives of the sum through order `k` are the sums of the
+derivatives. -/
+theorem iteratedDeriv_tsum_of_norm_iteratedDeriv_le_geometric {G : ℕ → 𝕜 → F}
+    (hG : ∀ j, ContDiff 𝕜 k (G j)) (hq0 : 0 ≤ q) (hq1 : q < 1)
+    (hbd : ∀ m ≤ k, ∀ j x, ‖iteratedDeriv m (G j) x‖ ≤ B m * q ^ j) {i : ℕ} (hi : i ≤ k) :
+    iteratedDeriv i (fun x ↦ ∑' j, G j x) = fun x ↦ ∑' j, iteratedDeriv i (G j) x := by
+  simp only [← norm_iteratedFDeriv_eq_norm_iteratedDeriv] at hbd
+  ext x
+  have hsum : Summable fun j ↦ iteratedFDeriv 𝕜 i (G j) x :=
+    .of_norm_bounded ((summable_geometric_of_lt_one hq0 hq1).mul_left (B i)) fun j ↦ hbd i hi j x
+  simp only [iteratedDeriv_eq_iteratedFDeriv]
+  rw [iteratedFDeriv_tsum_of_norm_iteratedFDeriv_le_geometric hG hq0 hq1 hbd hi,
+    tsum_apply hsum]
 
 /-- For a series of `C^k` functions whose derivatives of order `m ≤ k` are bounded by
 `B m * q ^ j`, with `0 ≤ q < 1`, the `i`-th derivative of the sum, `i ≤ k`, is bounded by

@@ -11,6 +11,7 @@ import TauCeti.RingTheory.Ideal.KrullIntersection
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Equiv
+import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
 
 /-!
 # Rational power series in several variables
@@ -56,6 +57,9 @@ gives a representation with `constantCoeff Q ≠ 0`
 * `MvPolynomial.isRational_coe`, `MvPowerSeries.IsRational.add`, `MvPowerSeries.IsRational.neg`,
   `MvPowerSeries.IsRational.mul`, `MvPowerSeries.mem_rationalSubalgebra`: polynomials and ring
   operations.
+* `MvPowerSeries.isRational_of_constantCoeff_mem_nonZeroDivisors` gives a denominator criterion
+  over any commutative semiring.
+* `PowerSeries.IsRational.toMvPowerSeries` embeds rational series over any commutative ring.
 * `MvPowerSeries.IsRational.inv`: over a field, the inverse of a rational series is rational.
 * `MvPowerSeries.IsRational.exists_constantCoeff_eq_one`: over a noetherian commutative ring, a
   denominator with constant coefficient `1`.
@@ -151,6 +155,14 @@ theorem IsRational.mul (hF : IsRational F) (hG : IsRational G) : IsRational (F *
   mem_rationalSubalgebra.mp (mul_mem (mem_rationalSubalgebra.mpr hF)
     (mem_rationalSubalgebra.mpr hG))
 
+/-- Scalar multiples of rational series are rational. -/
+protected theorem IsRational.smul (hF : IsRational F) (c : R) : IsRational (c • F) :=
+  mem_rationalSubalgebra.mp ((rationalSubalgebra σ R).smul_mem (mem_rationalSubalgebra.mpr hF) c)
+
+/-- Natural powers of rational series are rational. -/
+theorem IsRational.pow (hF : IsRational F) (n : ℕ) : IsRational (F ^ n) :=
+  mem_rationalSubalgebra.mp (pow_mem (mem_rationalSubalgebra.mpr hF) n)
+
 /-- A multiplicative inverse of a rational series is rational. -/
 theorem IsRational.of_mul_eq_one (hF : IsRational F) (h : F * G = 1) : IsRational G := by
   obtain ⟨P, Q, hQ, hPQ⟩ := hF
@@ -167,6 +179,18 @@ theorem isRational_iff_exists_ne_zero [Nontrivial R] [NoZeroDivisors R] : IsRati
     ∃ P Q : MvPolynomial σ R, Q ≠ 0 ∧ (Q : MvPowerSeries σ R) * F = P := by
   simp only [isRational_def, mem_nonZeroDivisors_iff_ne_zero]
 
+/-- A polynomial denominator whose constant coefficient is a non-zero-divisor
+(in particular, a unit) suffices for rationality. -/
+theorem isRational_of_constantCoeff_mem_nonZeroDivisors {P Q : MvPolynomial σ R}
+    (hQ : MvPolynomial.constantCoeff Q ∈ nonZeroDivisors R) (h : (Q : MvPowerSeries σ R) * F = P) :
+    IsRational F := by
+  refine ⟨P, Q, ?_, h⟩
+  apply mem_nonZeroDivisors_of_injective
+    (f := MvPolynomial.coeToMvPowerSeries.ringHom) (MvPolynomial.coe_injective σ R)
+  rw [MvPolynomial.coeToMvPowerSeries.ringHom_apply]
+  apply mem_nonZeroDivisors_of_constantCoeff
+  rwa [MvPolynomial.constantCoeff_coe]
+
 end CommSemiring
 
 section CommRing
@@ -176,6 +200,23 @@ variable {σ R : Type*} [CommRing R] {F : MvPowerSeries σ R}
 /-- Negatives of rational series are rational. -/
 theorem IsRational.neg (hF : IsRational F) : IsRational (-F) :=
   mem_rationalSubalgebra.mp (neg_mem (mem_rationalSubalgebra.mpr hF))
+
+/-- Differences of rational series are rational. -/
+theorem IsRational.sub {G : MvPowerSeries σ R} (hF : IsRational F) (hG : IsRational G) :
+    IsRational (F - G) :=
+  mem_rationalSubalgebra.mp (sub_mem (mem_rationalSubalgebra.mpr hF)
+    (mem_rationalSubalgebra.mpr hG))
+
+/-- Placing a rational series in one variable preserves rationality over any commutative ring. -/
+theorem _root_.PowerSeries.IsRational.toMvPowerSeries {f : PowerSeries R}
+    (hf : PowerSeries.IsRational f) (i : σ) : IsRational (f.toMvPowerSeries i) := by
+  obtain ⟨P, Q, hQ, h⟩ := PowerSeries.isRational_def.1 hf
+  refine isRational_of_constantCoeff_mem_nonZeroDivisors
+    (P := P.toMvPolynomial i) (Q := Q.toMvPolynomial i) ?_ ?_
+  · rw [← MvPolynomial.constantCoeff_coe, Polynomial.coe_toMvPolynomial,
+      PowerSeries.constantCoeff_toMvPowerSeries, Polynomial.constantCoeff_coe]
+    exact hQ.mem_nonZeroDivisors
+  · rw [Polynomial.coe_toMvPolynomial, Polynomial.coe_toMvPolynomial, ← map_mul, mul_comm, h]
 
 end CommRing
 
@@ -213,9 +254,8 @@ private theorem IsRational.exists_constantCoeff_eq_one_of_finite [Finite σ] (hF
   rw [← MvPolynomial.ker_constantCoeff, RingHom.mem_ker] at hr
   refine ⟨a, 1 - r, by rw [map_sub, map_one, hr, sub_zero], ?_⟩
   have hreg := MvPolynomial.coe_mem_nonZeroDivisors (Q := Q) hQ
-  apply (isRegular_iff_mem_nonZeroDivisors.mpr hreg).left
+  refine (mul_cancel_left_mem_nonZeroDivisors hreg).mp ?_
   have he : (1 - r) * P = Q * a := ha.symm.trans (mul_comm a Q)
-  dsimp only
   rw [mul_left_comm, h, ← MvPolynomial.coe_mul, he, MvPolynomial.coe_mul]
 
 /-- **Denominators with constant coefficient `1`**: over a noetherian commutative ring,
@@ -236,11 +276,10 @@ theorem IsRational.exists_constantCoeff_eq_one (hF : IsRational F) :
   obtain ⟨P₁, Q₁, hQ₁, h₁⟩ := IsRational.exists_constantCoeff_eq_one_of_finite
     ⟨P', Q', hQ', hG⟩
   have hF : rename e (killCompl e F) = F := by
-    have hreg := MvPolynomial.coe_mem_nonZeroDivisors hQ
-    rw [← Function.Embedding.coe_subtype, ← rename_coe] at hreg
-    apply (isRegular_iff_mem_nonZeroDivisors.mpr hreg).left
-    change rename e (Q' : MvPowerSeries s R) * _ = rename e (Q' : MvPowerSeries s R) * F
-    rw [← map_mul, hG, h]
+    have hreg : rename e (Q' : MvPowerSeries s R) ∈ nonZeroDivisors (MvPowerSeries σ R) := by
+      simpa only [e, rename_coe, Function.Embedding.coe_subtype] using
+        MvPolynomial.coe_mem_nonZeroDivisors hQ
+    exact (mul_cancel_left_mem_nonZeroDivisors hreg).mp (by rw [← map_mul, hG, h])
   refine ⟨MvPolynomial.rename e P₁, MvPolynomial.rename e Q₁,
     by rw [MvPolynomial.constantCoeff_rename, hQ₁], ?_⟩
   rw [← MvPowerSeries.rename_coe, ← MvPowerSeries.rename_coe, ← hF, ← map_mul, h₁]
@@ -270,16 +309,7 @@ theorem isRational_toMvPowerSeries_iff (i : σ) {f : PowerSeries R} :
     rw [mul_comm, PowerSeries.coeff_mul, Polynomial.coeff_coe, hc, ← MvPolynomial.coeff_coe, ← h,
       PowerSeries.coeff_single_mul_toMvPowerSeries]
     simp only [MvPolynomial.coeff_coe, hc, Polynomial.coeff_coe]
-  · intro hf
-    obtain ⟨P, Q, hQ, h⟩ := PowerSeries.isRational_def.1 hf
-    refine ⟨P.toMvPolynomial i, Q.toMvPolynomial i, ?_, ?_⟩
-    · have hu : IsUnit (Q : PowerSeries R) :=
-        PowerSeries.isUnit_iff_constantCoeff.mpr (by rwa [Polynomial.constantCoeff_coe])
-      apply mem_nonZeroDivisors_of_injective
-        (f := MvPolynomial.coeToMvPowerSeries.ringHom) (MvPolynomial.coe_injective σ R)
-      rw [MvPolynomial.coeToMvPowerSeries.ringHom_apply, Polynomial.coe_toMvPolynomial]
-      exact (hu.map (PowerSeries.toMvPowerSeries i)).mem_nonZeroDivisors
-    · rw [Polynomial.coe_toMvPolynomial, Polynomial.coe_toMvPolynomial, ← map_mul, mul_comm, h]
+  · exact fun hf ↦ hf.toMvPowerSeries i
 
 end Noetherian
 

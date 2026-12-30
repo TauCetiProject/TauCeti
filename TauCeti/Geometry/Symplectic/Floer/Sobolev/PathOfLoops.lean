@@ -87,6 +87,8 @@ parametrix of the cylinder applies
 * `Floer.index_jetOperator_stationaryJetCoeff_sub_smul_fst_comp_subtypeL_eq_conleyZehnderIndex_sub`:
   the index of the weighted trivial cylinder on `W^{1,2}(ℝ × S¹, F)` is the Conley–Zehnder
   difference of its ends.
+* `Floer.memLp_jetCoeff_of_tendsto`: along a continuous path of loops with limits at both ends, the
+  coefficient field of the cylinder operator is essentially bounded.
 * `Floer.isFredholm_jetOperator_comp_subtypeL_of_tendsto`,
   `Floer.index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub`: along a path of loops between
   nondegenerate loops, the cylinder operator is Fredholm on `W^{1,2}(ℝ × S¹, F)`, with index the
@@ -338,7 +340,7 @@ private theorem exists_ae_eq_I_smul_loopOperator (hSc : Continuous S)
 omit [FiniteDimensional ℂ F] in
 /-- The coefficient field of `∂s + i (∂t - S(s, t))` along a continuous path of loops with limits
 at both ends is essentially bounded. -/
-private theorem memLp_of_tendsto (hSc : Continuous S) (hbot : Tendsto S atBot (𝓝 Sm))
+theorem memLp_jetCoeff_of_tendsto (hSc : Continuous S) (hbot : Tendsto S atBot (𝓝 Sm))
     (htop : Tendsto S atTop (𝓝 Sp))
     (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + I • (v.2.2 - S z.1 z.2 v.1)) :
     MemLp M ∞ stripMeasure := by
@@ -377,7 +379,7 @@ theorem isFredholm_jetOperator_comp_subtypeL_of_tendsto (hSc : Continuous S)
     ((jetOperator 2 stripMeasure M).comp (H1 F).subtypeL).IsFredholm := by
   obtain ⟨AL, hAL⟩ := exists_ae_eq_I_smul_loopOperator hSc hbot htop
   rw [isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator
-    (memLp_of_tendsto hSc hbot htop hM) hM hAL]
+    (memLp_jetCoeff_of_tendsto hSc hbot htop hM) hM hAL]
   exact WeakDerivStep.isFredholm_familyDomainTrajectoryOperator
     (CircleSobolev.isCompactOperator_inclusion zero_lt_one)
     (fun x y ↦ by simpa using CircleSobolev.real_inner_I_smul_loopOperator_comm 1 Sm hSm x y)
@@ -415,7 +417,7 @@ theorem index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub (hSc : Continu
         (imInnerSymplecticForm F).conleyZehnderIndex Ψm hΨm := by
   obtain ⟨AL, hAL⟩ := exists_ae_eq_I_smul_loopOperator hSc hbot htop
   rw [index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator
-    (memLp_of_tendsto hSc hbot htop hM) hM hAL]
+    (memLp_jetCoeff_of_tendsto hSc hbot htop hM) hM hAL]
   exact index_familyDomainTrajectoryOperator_eq_conleyZehnderIndex_sub hSc hbot htop hSm hSp hm hp
     hAL Ψm Ψp hΨm hΨp hΨmf hΨpf
 
@@ -455,7 +457,7 @@ theorem isFredholm_jetOperator_comp_subtypeL_of_tendsto_of_two_le (hSc : Continu
     rw [hz, stationaryJetCoeff_apply, AlmostComplexStructure.ofComplexModule_apply]
     simp
   refine isFredholm_jetOperator_comp_subtypeL_of_isInvertible hpt
-    (memLp_of_tendsto hSc hbot htop hM) (memLp_stationaryJetCoeff hJc hSm₁.continuous)
+    (memLp_jetCoeff_of_tendsto hSc hbot htop hM) (memLp_stationaryJetCoeff hJc hSm₁.continuous)
     (memLp_stationaryJetCoeff hJc hSp₁.continuous)
     (isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL hSm₁ hSm (hdet hm) hp2 hpt)
     (isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL hSp₁ hSp (hdet hp) hp2 hpt)

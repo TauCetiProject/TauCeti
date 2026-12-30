@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.Algebra.GroupAction.AlgHom
 import Mathlib.Algebra.Algebra.Hom.Rat
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.FieldTheory.Normal.Closure
@@ -32,7 +33,8 @@ of `ℂ` of finite degree over `ℚ` is the restriction of an automorphism of `�
 * `IntermediateField.normal_iff_forall_map_le_of_isAlgebraic`: an algebraic intermediate field of
   `Ω / F` is normal over `F` iff every `F`-automorphism of `Ω` maps it into itself.
 * `AlgHom.exists_algEquiv_comp_eq_of_isAlgebraic`: any two `F`-embeddings into `Ω` of an algebraic
-  extension of `F` differ by an `F`-automorphism of `Ω`, and
+  extension of `F` differ by an `F`-automorphism of `Ω`
+  (`AlgEquiv.isPretransitiveAlgHom_of_isAlgClosed` as an instance), and
   `RingHom.exists_ringEquiv_comp_eq_of_isAlgebraic` is the same over `ℚ` for ring homomorphisms. For
   `Ω = ℂ`, `Aut(ℂ)` acts transitively on the complex embeddings of a number field.
 -/
@@ -110,6 +112,15 @@ theorem exists_algEquiv_comp_eq_of_isAlgebraic {K : Type*} [Field K] [Algebra F 
   exact ⟨τ, AlgHom.ext fun x ↦ by simpa using hτ (φ.equivFieldRange x)⟩
 
 end AlgHom
+
+/-- The automorphisms over `F` of an algebraically closed field `Ω` act transitively on the
+`F`-embeddings into `Ω` of an algebraic extension of `F`. Unlike `AlgEquiv.isPretransitiveAlgHom`,
+`Ω` need not be algebraic over `F`. -/
+instance AlgEquiv.isPretransitiveAlgHom_of_isAlgClosed {F Ω K : Type*} [Field F] [Field Ω]
+    [IsAlgClosed Ω] [Algebra F Ω] [Field K] [Algebra F K] [Algebra.IsAlgebraic F K] :
+    MulAction.IsPretransitive (Ω ≃ₐ[F] Ω) (K →ₐ[F] Ω) where
+  exists_smul_eq φ ψ := by
+    simpa only [smul_algHom_def] using φ.exists_algEquiv_comp_eq_of_isAlgebraic ψ
 
 namespace RingHom
 

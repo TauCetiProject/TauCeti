@@ -140,8 +140,8 @@ end BrownModel
 
 open Topology Topology.RelCWComplex
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
-  [CWComplex C] {H : Type*} {R : Type} [CommRing R] {P : Type uP} {ind : P → ℤ}
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
+  [CWComplex C] {H : Type*} {R : Type u} [CommRing R] {P : Type uP} {ind : P → ℤ}
 
 /-- **Brown's theorem for every Brown model.** Let `C ⊆ B` be a CW complex containing the path
 component of `b`, with Moore paths `τ` from `b` to the centres of its cells, and `p : E → B` a map

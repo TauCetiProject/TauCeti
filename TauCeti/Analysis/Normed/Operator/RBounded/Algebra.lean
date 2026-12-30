@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.Norm.Sign
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
 # Algebra of operator-family bounds
@@ -17,16 +21,30 @@ family `S` of bounded operators, with output moment `p` and input moment `q`.
 
 * `TauCeti.RBounded.familyBound_add_le`: the pointwise sum `S + S'` has bound at most the sum of
   the two bounds, for every coefficient law and `1 ≤ p`.
+* `TauCeti.RBounded.familyBound_le_eNorm_add_familyBound_image_sub`: a family has
+  equal-moment bound at most `‖L‖ₑ` plus the bound of its translate by `-L`, for every coefficient
+  law and `1 ≤ p`.
 * `TauCeti.RBounded.familyBound_smul`: scaling a family by `c` multiplies its bound by `‖c‖ₑ`,
   for every coefficient law and pair of moments.
+* `TauCeti.RBounded.familyBound_singleton_zero`: the family consisting of the zero operator has
+  bound zero, for every coefficient law and pair of moments.
+* `TauCeti.RBounded.familyBound_image_comp_right_le`: composing every member on the right with a
+  fixed operator `L` multiplies the bound by at most `‖L‖ₑ`, for every coefficient law and pair
+  of moments.
+* `LinearIsometry.familyBound_image_postcomp`: composing every operator of a family on the left
+  with a linear isometry preserves its bound, for every coefficient law and pair of moments.
 * `TauCeti.RBounded.familyBound_union_le`: over `ℝ` or `ℂ`, a union has bound at most the sum of
   the two bounds, for a σ-finite coefficient law invariant under negation and `1 ≤ p`.
+* `TauCeti.RBounded.familyBound_insert_zero`: under the same hypotheses, adding the zero operator
+  to a family does not change its bound.
 * `TauCeti.RBounded.lawNorm_le_familyBound_mul_of_memLp`: for a probability law invariant under
   negation with a finite nonzero scalar moment of order `q`, over a field in which `2 ≠ 0`, every
   finite test holds with the optimal constant, even when that constant is infinite.
 * `TauCeti.RBounded.familyBound_comp_le`: the family of composites has bound at most the product
   of the two bounds through an intermediate moment `r`, for a probability law invariant under
-  negation with a finite nonzero scalar moment of order `r`, over a field in which `2 ≠ 0`.
+  negation with a finite nonzero scalar moment of order `r`, over a field in which `2 ≠ 0`. At
+  equal moments no assumption on the scalar moment is needed
+  (`TauCeti.RBounded.familyBound_comp_le_of_moment_eq`).
 * `TauCeti.RBounded.familyBound_finset_le_sum` and `TauCeti.RBounded.familyBound_lt_top_of_finite`:
   over `ℝ` or `ℂ`, for a σ-finite coefficient law invariant under negation and `1 ≤ p`, a finite
   family has equal-moment bound at most the sum of the operator norms, so finite families are
@@ -75,6 +93,17 @@ theorem familyBound_add_le (hp : 1 ≤ p) :
     _ = _ := ENNReal.add_div
     _ ≤ _ := add_le_add (div_le_familyBound hA x) (div_le_familyBound hB x)
 
+/-- A family of operators has equal-moment bound at most `‖L‖ₑ` plus the bound of the family of
+differences `T - L`, for every fixed operator `L`, every coefficient law and every moment
+`1 ≤ p`. -/
+theorem familyBound_le_eNorm_add_familyBound_image_sub (hp : 1 ≤ p) (L : X →L[𝕜] Y) :
+    familyBound ν p p S ≤ ‖L‖ₑ + familyBound ν p p ((· - L) '' S) :=
+  calc familyBound ν p p S ≤ familyBound ν p p ({L} + (· - L) '' S) :=
+        familyBound_mono fun T hT ↦
+          Set.mem_add.2 ⟨L, rfl, T - L, Set.mem_image_of_mem _ hT, add_sub_cancel L T⟩
+    _ ≤ ‖L‖ₑ + familyBound ν p p ((· - L) '' S) :=
+        (familyBound_add_le hp).trans (add_le_add_left (familyBound_singleton_le L) _)
+
 /-- Scaling every operator of a family by `c` multiplies its bound by at most `‖c‖ₑ`. -/
 private theorem familyBound_smul_le (c : 𝕜) :
     familyBound ν p q (c • S) ≤ ‖c‖ₑ * familyBound ν p q S := by
@@ -98,6 +127,36 @@ theorem familyBound_smul (c : 𝕜) :
   have h := familyBound_smul_le (ν := ν) (p := p) (q := q) (S := c • S) c⁻¹
   rw [smul_smul, inv_mul_cancel₀ hc, one_smul, eNorm_inv hc] at h
   exact (ENNReal.mul_le_iff_le_inv (eNorm_ne_zero.2 hc) eNorm_ne_top).2 h
+
+/-- The family consisting of the zero operator has bound zero, for every coefficient law and pair
+of moments. -/
+@[simp]
+theorem familyBound_singleton_zero : familyBound ν p q ({0} : Set (X →L[𝕜] Y)) = 0 := by
+  -- The zero family is its own multiple by zero.
+  have h := familyBound_smul (ν := ν) (p := p) (q := q) (S := {(0 : X →L[𝕜] Y)}) (0 : 𝕜)
+  rwa [Set.smul_set_singleton, smul_zero, eNorm_zero, zero_mul] at h
+
+/-- Composing every operator of a family on the right with a fixed bounded operator `L`
+multiplies its bound by at most `‖L‖ₑ`, for every coefficient law and pair of moments, including
+infinite bounds. In particular a contraction does not increase the bound. -/
+theorem familyBound_image_comp_right_le [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] (L : W →L[𝕜] X) :
+    familyBound ν p q ((fun T ↦ T ∘L L) '' S) ≤ ‖L‖ₑ * familyBound ν p q S := by
+  rw [familyBound_def]
+  refine iSup_le fun k ↦ iSup_le fun F ↦ iSup_le fun hF ↦ iSup_le fun x ↦ ?_
+  choose T hT hTF using hF
+  obtain rfl : (fun i ↦ T i ∘L L) = F := funext hTF
+  rcases eq_or_ne L 0 with rfl | hL
+  · simp [← Pi.zero_def]
+  have hL0 : ‖L‖ₑ ≠ 0 := by simp [hL]
+  have hin : lawNorm ν q (fun i ↦ L (x i)) ≤ ‖L‖ₑ * lawNorm ν q x := by
+    simpa using L.toLinearMap.lawNorm_comp_le (ν := ν) (s := q) L.le_opNorm x
+  calc
+    _ = ‖L‖ₑ * (lawNorm ν p (fun i ↦ T i (L (x i))) / (‖L‖ₑ * lawNorm ν q x)) := by
+      rw [← mul_div_assoc, ENNReal.mul_div_mul_left _ _ hL0 eNorm_ne_top]
+      simp only [ContinuousLinearMap.comp_apply]
+    _ ≤ ‖L‖ₑ * (lawNorm ν p (fun i ↦ T i (L (x i))) / lawNorm ν q fun i ↦ L (x i)) := by gcongr
+    _ ≤ _ := by gcongr; exact div_le_familyBound hT _
 
 end NontriviallyNormedField
 
@@ -140,6 +199,15 @@ theorem familyBound_union_le [SigmaFinite ν] (hp : 1 ≤ p) :
         (add_le_add (lawNorm_indicator_le hp _ _) (lawNorm_indicator_le hp _ _))) _
     _ = _ := ENNReal.add_div
     _ ≤ _ := add_le_add (div_le_familyBound hT₁ x) (div_le_familyBound hT₂ x)
+
+/-- Adding the zero operator to a family does not change its bound, for a σ-finite coefficient
+law invariant under negation, every input moment and output moment `1 ≤ p`. -/
+@[simp]
+theorem familyBound_insert_zero [SigmaFinite ν] (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
+    familyBound ν p q (insert 0 S) = familyBound ν p q S := by
+  refine le_antisymm ?_ (familyBound_mono (Set.subset_insert 0 S))
+  simpa only [Set.insert_eq, familyBound_singleton_zero, zero_add] using
+    familyBound_union_le (ν := ν) (q := q) (S := {0}) (S' := S) hp
 
 /-- A finite family has equal-moment bound at most the sum of its operator norms, for a
 σ-finite coefficient law invariant under negation and `1 ≤ p`. -/
@@ -203,6 +271,51 @@ theorem familyBound_comp_le (hν : MemLp id r ν) (h0 : eLpNorm id r ν ≠ 0)
     _ = _ := mul_div_assoc _ _ _
     _ ≤ _ := mul_le_mul_right (div_le_familyBound hB x) _
 
+/-- At equal moments, the family of composites `A ∘ B` with `A ∈ U` and `B ∈ S` has bound at most
+the product of the two bounds, for every sign-symmetric probability coefficient law over a field in
+which `2 ≠ 0`. The scalar moment may vanish or be infinite, since then every bound is zero. -/
+theorem familyBound_comp_le_of_moment_eq (U : Set (Y →L[𝕜] Z)) (S : Set (X →L[𝕜] Y)) :
+    familyBound ν p p (Set.image2 ContinuousLinearMap.comp U S) ≤
+      familyBound ν p p U * familyBound ν p p S := by
+  rcases eq_or_ne (eLpNorm id p ν) 0 with h0 | h0
+  · rw [familyBound_eq_zero_of_eLpNorm_eq_zero h0]
+    exact zero_le
+  rcases eq_or_ne (eLpNorm id p ν) ∞ with htop | htop
+  · rw [familyBound_eq_zero_of_eLpNorm_eq_top htop]
+    exact zero_le
+  exact familyBound_comp_le (memLp_iff_eLpNorm_of_isFiniteMeasure.2 htop.lt_top) h0 U S
+
 end NontriviallyNormedField
 
 end TauCeti.RBounded
+
+namespace LinearIsometry
+
+open TauCeti.RBounded
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
+  {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+  {ν : Measure 𝕜} {p q : ℝ≥0∞}
+
+/-- Composing every operator of a family on the left with a linear isometry preserves its bound,
+for every coefficient law and pair of moments. In particular, the bound does not change when the
+codomain is replaced by its completion. -/
+@[simp]
+theorem familyBound_image_postcomp (J : Y →ₗᵢ[𝕜] Z) (S : Set (X →L[𝕜] Y)) :
+    familyBound ν p q (J.postcomp '' S) = familyBound ν p q S := by
+  have hJ {k : ℕ} (T : Fin k → X →L[𝕜] Y) (x : Fin k → X) :
+      lawNorm ν p (fun i ↦ J.postcomp (T i) (x i)) = lawNorm ν p fun i ↦ T i (x i) := by
+    -- `J` commutes with the random sum. Since `J` is an embedding, `J.eLpNorm_comp` needs no
+    -- measurability, whereas `J.lawNorm_comp` assumes that `𝕜` is second countable.
+    simp only [lawNorm_def, postcomp_apply, ← J.map_smul, ← _root_.map_sum J, J.eLpNorm_comp]
+  apply le_antisymm <;> rw [familyBound_def] <;>
+    refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
+  · choose A hA hAT using hT
+    obtain rfl : (fun i ↦ J.postcomp (A i)) = T := funext hAT
+    rw [hJ]
+    exact div_le_familyBound hA x
+  · rw [← hJ]
+    exact div_le_familyBound (fun i ↦ Set.mem_image_of_mem _ (hT i)) x
+
+end LinearIsometry

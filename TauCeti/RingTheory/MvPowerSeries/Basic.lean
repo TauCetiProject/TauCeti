@@ -22,11 +22,12 @@ products use the polynomial API, for example when substituting polynomials into 
 using Mathlib's `MvPolynomial.coeff_coe`, and `MvPolynomial.isUnit_coe_prod_X_pow_iff` shows that
 a monomial `∏ X_i ^ e_i` is a unit in `R⟦X_σ⟧` only when all its exponents vanish.
 `MvPolynomial.coe_map` moves a change of coefficients along a ring homomorphism through the
-coercion. `MvPolynomial.coe_sum_smul_X` writes a finite linear
+coercion, and `MvPolynomial.coe_neg` and `MvPolynomial.coe_sub` do the same for negation and
+subtraction over a commutative ring. `MvPolynomial.coe_sum_smul_X` writes a finite linear
 combination of polynomial variables as a sum of constant multiples of power-series variables, and
 `MvPolynomial.coe_finsupp_single` reads a basis vector `single x p` of polynomial chains
 coordinatewise as the basis vector `Pi.single x p` of functions to power series.
-The coefficient semiring need only be commutative; no norm or topology is required.
+Otherwise the coefficient semiring need only be commutative; no norm or topology is required.
 
 `MvPowerSeries.isScalarTower_right` records that coefficientwise left scalar multiplication on
 `MvPowerSeries σ A` forms a scalar tower with power-series multiplication, `MvPowerSeries.X_ne_zero`
@@ -40,6 +41,7 @@ any scalar semiring;
 `MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient,
 and `MvPowerSeries.constantCoeffAlgHom A` is the constant coefficient as an `A`-algebra
 homomorphism.
+`MvPowerSeries.coeff_single_mul` computes convolution at a power of one variable.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
 multiplication by a scalar power series preserves membership of coefficients in a submodule, and
 `MvPowerSeries.coeff_mul_mem_of_lt` that the coefficient of `f * g` at `n` lies in a non-unital
@@ -108,6 +110,24 @@ theorem coe_finsupp_single {ι : Type*} [DecidableEq ι] (x : ι) (p : MvPolynom
   funext y
   rw [Finsupp.apply_single' _ coe_zero, Finsupp.coe_single]
 
+section CommRing
+
+variable {σ R : Type*} [CommRing R]
+
+/-- The coercion of polynomials to power series commutes with negation. -/
+@[simp, norm_cast]
+theorem coe_neg (p : MvPolynomial σ R) :
+    ((-p : MvPolynomial σ R) : MvPowerSeries σ R) = -(p : MvPowerSeries σ R) :=
+  map_neg (coeToMvPowerSeries.ringHom (σ := σ) (R := R)) p
+
+/-- The coercion of polynomials to power series commutes with subtraction. -/
+@[simp, norm_cast]
+theorem coe_sub (p q : MvPolynomial σ R) :
+    ((p - q : MvPolynomial σ R) : MvPowerSeries σ R) = (p : MvPowerSeries σ R) - q :=
+  map_sub (coeToMvPowerSeries.ringHom (σ := σ) (R := R)) p q
+
+end CommRing
+
 end MvPolynomial
 
 namespace MvPowerSeries
@@ -140,6 +160,16 @@ theorem X_ne_zero {σ : Type*} [Nontrivial R] (s : σ) : (X s : MvPowerSeries σ
   have h1 := congrArg (coeff (Finsupp.single s 1)) h
   rw [coeff_X, ite_eq_left rfl, map_zero] at h1
   exact one_ne_zero h1
+
+/-- At a power of one variable, convolution uses only powers of that variable. -/
+theorem coeff_single_mul {σ : Type*}
+    (G H : MvPowerSeries σ R) (i : σ) (n : ℕ) :
+    coeff (Finsupp.single i n) (G * H) =
+      ∑ p ∈ Finset.antidiagonal n,
+        coeff (Finsupp.single i p.1) G * coeff (Finsupp.single i p.2) H := by
+  classical
+  rw [coeff_mul, Finsupp.antidiagonal_single, Finset.sum_map]
+  rfl
 
 /-- The coefficient of `X^(d 0) Y^(d 1)` in `(X + Y) ^ n` is `n.choose (d 0)` if
 `d 0 + d 1 = n`, and `0` otherwise. -/

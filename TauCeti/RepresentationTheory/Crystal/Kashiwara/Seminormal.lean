@@ -33,6 +33,8 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
 ## Main definitions
 
 * `TauCeti.KashiwaraCrystal.IsSeminormal`: seminormal crystals.
+* `TauCeti.KashiwaraCrystal.IsUpperSeminormal.strictIso`: the strict isomorphism of upper seminormal
+  crystals given by a bijection that preserves the weights and commutes with the raising operators.
 
 ## Main results
 
@@ -42,8 +44,6 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
   `TauCeti.KashiwaraCrystal.not_isSeminormal_elementary`: `T_λ` and `Bᵢ` are not seminormal.
 * `TauCeti.KashiwaraCrystal.not_isSeminormal_of_f_ne_none`: neither is a nonempty crystal in which
   some lowering operator never vanishes.
-* `TauCeti.KashiwaraCrystal.tensor_e_eq_none_iff`, `TauCeti.KashiwaraCrystal.tensor_f_eq_none_iff`:
-  the vanishing of the root operators on a tensor product of seminormal crystals.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.tensor`: the tensor product of seminormal crystals is
   seminormal.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.transport`: the transport of a seminormal crystal along a
@@ -90,6 +90,27 @@ theorem isSeminormal_iff {c : KashiwaraCrystal D B} :
     exact ⟨he₁, he₂, hf₁, hf₂⟩
   · exact ⟨(h i x).1, (h i x).2.1⟩
   · exact ⟨(h i x).2.2.1, (h i x).2.2.2⟩
+
+/-- A bijection between upper seminormal crystals that preserves the weights and commutes with the
+raising operators is a **strict isomorphism**. -/
+def IsUpperSeminormal.strictIso {c₁ : KashiwaraCrystal D B₁} {c₂ : KashiwaraCrystal D B₂}
+    (hc₁ : c₁.IsUpperSeminormal) (hc₂ : c₂.IsUpperSeminormal) (σ : B₁ ≃ B₂)
+    (hwt : ∀ x, c₂.wt (σ x) = c₁.wt x) (he : ∀ i x, c₂.e i (σ x) = (c₁.e i x).map σ) :
+    StrictIso c₁ c₂ where
+  toEquiv := σ
+  wt_toFun := hwt
+  ε_toFun i x := by
+    have h : c₁.transport σ = c₂ := (hc₁.transport σ).ext hc₂
+      (funext fun y => by rw [transport_wt, ← hwt, Equiv.apply_symm_apply])
+      (funext₂ fun i y => by rw [transport_e, ← he, Equiv.apply_symm_apply])
+    simp [← h]
+  e_toFun := he
+
+@[simp]
+theorem IsUpperSeminormal.strictIso_apply {c₁ : KashiwaraCrystal D B₁} {c₂ : KashiwaraCrystal D B₂}
+    (hc₁ : c₁.IsUpperSeminormal) (hc₂ : c₂.IsUpperSeminormal) (σ : B₁ ≃ B₂)
+    (hwt : ∀ x, c₂.wt (σ x) = c₁.wt x) (he : ∀ i x, c₂.e i (σ x) = (c₁.e i x).map σ) (x : B₁) :
+    hc₁.strictIso hc₂ σ hwt he x = σ x := (rfl)
 
 namespace IsSeminormal
 
@@ -150,26 +171,7 @@ theorem not_isSeminormal_of_f_ne_none [Nonempty B] {c : KashiwaraCrystal D B} {i
 
 section Tensor
 
-variable {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂} {i : ι} {x₁ : B₁} {x₂ : B₂}
-
-/-- **Kashiwara's Lemma 4.1**: for seminormal crystals, `eᵢ (b₁ ⊗ b₂) = 0` exactly when
-`eᵢ b₁ = 0` and `εᵢ b₂ ≤ φᵢ b₁`. -/
-theorem tensor_e_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
-    (c.tensor d).e i (x₁, x₂) = none ↔ c.e i x₁ = none ∧ d.ε i x₂ ≤ c.φ i x₁ := by
-  by_cases h : d.ε i x₂ ≤ c.φ i x₁
-  · simp [tensor_e_of_le h, h]
-  · rw [tensor_e_of_lt (not_le.1 h), Option.map_eq_none_iff, hd.e_eq_none_iff]
-    have : 0 < d.ε i x₂ := (hc.zero_le_φ i x₁).trans_lt (not_le.1 h)
-    simp [h, this.ne']
-
-/-- For seminormal crystals, `fᵢ (b₁ ⊗ b₂) = 0` exactly when `fᵢ b₂ = 0` and `φᵢ b₁ ≤ εᵢ b₂`. -/
-theorem tensor_f_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
-    (c.tensor d).f i (x₁, x₂) = none ↔ d.f i x₂ = none ∧ c.φ i x₁ ≤ d.ε i x₂ := by
-  by_cases h : c.φ i x₁ ≤ d.ε i x₂
-  · simp [tensor_f_of_le h, h]
-  · rw [tensor_f_of_lt (not_le.1 h), Option.map_eq_none_iff, hc.f_eq_none_iff]
-    have : 0 < c.φ i x₁ := (hd.zero_le_ε i x₂).trans_lt (not_le.1 h)
-    simp [h, this.ne']
+variable {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂}
 
 /-- The arithmetic behind `εᵢ (b₁ ⊗ b₂) = 0`; here `a = εᵢ b₁`, `b = εᵢ b₂` and
 `m = ⟨wt b₁, hᵢ⟩`. -/
@@ -194,9 +196,10 @@ theorem IsSeminormal.tensor (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
   obtain ⟨x₁, x₂⟩ := x
   refine ⟨by rw [tensor_ε]; exact le_max_of_le_left (hc.zero_le_ε i x₁), ?_,
     by rw [tensor_φ]; exact le_max_of_le_right (hd.zero_le_φ i x₂), ?_⟩
-  · rw [tensor_e_eq_none_iff hc hd, hc.e_eq_none_iff, tensor_ε,
-      max_add_neg_eq_zero_iff _ (hc.zero_le_ε i x₁), c.φ_eq_ε_add]
-  · rw [tensor_f_eq_none_iff hc hd, hd.f_eq_none_iff, tensor_φ, d.φ_eq_ε_add,
+  · rw [tensor_e_eq_none_iff (hc.zero_le_φ i x₁) (hd.e_eq_none_iff i x₂).1, hc.e_eq_none_iff,
+      tensor_ε, max_add_neg_eq_zero_iff _ (hc.zero_le_ε i x₁), c.φ_eq_ε_add]
+  · rw [tensor_f_eq_none_iff (hc.f_eq_none_iff i x₁).1 (hd.zero_le_ε i x₂), hd.f_eq_none_iff,
+      tensor_φ, d.φ_eq_ε_add,
       max_add_eq_zero_iff _ (hc.zero_le_φ i x₁) (d.φ_eq_ε_add i x₂ ▸ hd.zero_le_φ i x₂)]
 
 end Tensor

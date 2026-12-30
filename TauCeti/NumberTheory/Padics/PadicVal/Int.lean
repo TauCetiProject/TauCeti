@@ -15,13 +15,17 @@ import TauCeti.NumberTheory.Padics.PadicVal.Nat
 The `p`-adic valuation of integers satisfies the ultrametric inequality
 `min (v_p a) (v_p b) ≤ v_p (a + b)` (`padicValInt.min_le_padicValInt_add`), and multiplying by an
 integer prime to `p` does not change the valuation at `p`. When a finite product is a perfect
-power and a prime divides only one factor, the exponent divides the valuation of that factor.
+power and a prime divides only the factors with indices in a subset, the exponent divides the
+valuation of the product of those factors; in particular, when it divides only one factor, the
+exponent divides the valuation of that factor.
 An integer `k` with `k.natAbs < p` has `p`-adic valuation zero
 (`TauCeti.padicValInt_eq_zero_of_natAbs_lt`), and for `k.natAbs ≤ H` the valuation
 `padicValInt p k` is at most the number of `i < Nat.log p H` with `p ^ (i + 1) ∣ k`
 (`TauCeti.padicValInt_le_card_filter_pow_dvd`). A nonzero integer is, in absolute value, the
 product of the powers `p ^ padicValInt p d` over its prime factors
-(`TauCeti.prod_primeFactors_pow_padicValInt`).
+(`TauCeti.prod_primeFactors_pow_padicValInt`). The valuation is `v` as soon as
+`p ^ v` divides the integer and `p ^ (v + 1)` does not
+(`TauCeti.padicValInt_eq_of_dvd_of_not_dvd`).
 
 ## Provenance
 
@@ -51,6 +55,20 @@ theorem padicValInt.mul_of_not_dvd_left {p : ℕ} [Fact p.Prime] {a b : ℤ} (ha
   · have ha0 : a ≠ 0 := by rintro rfl; exact ha (dvd_zero _)
     rw [padicValInt.mul ha0 hb, padicValInt.eq_zero_of_not_dvd ha, zero_add]
 
+/-- If the factors of a perfect-power product that a prime divides all have indices in `t`, the
+valuation at that prime of the product over `t` is divisible by the exponent. -/
+theorem Finset.dvd_padicValInt_prod_of_prod_eq_pow {ι : Type*} {s t : Finset ι}
+    {f : ι → ℤ} {y : ℤ} {ℓ q : ℕ} (ht : t ⊆ s) (hp : q.Prime)
+    (hprod : ∏ j ∈ s, f j = y ^ ℓ) (hq : ∀ j ∈ s, (q : ℤ) ∣ f j → j ∈ t) :
+    ℓ ∣ padicValInt q (∏ j ∈ t, f j) := by
+  have hp' : Prime (q : ℤ) := Nat.prime_iff_prime_int.mp hp
+  -- the factors outside `t` contribute nothing to the multiplicity of `q`
+  have hval := congrArg (emultiplicity (q : ℤ)) hprod
+  rw [Finset.emultiplicity_prod hp', ← Finset.sum_subset ht fun j hj hjt ↦
+    emultiplicity_eq_zero.mpr fun hqj ↦ hjt (hq j hj hqj), ← Finset.emultiplicity_prod hp'] at hval
+  rw [padicValInt.of_ne_one_ne_zero, multiplicity_eq_of_emultiplicity_eq hval, multiplicity_pow hp']
+  exact dvd_mul_right ..
+
 /-- If only the factor at `i` can contribute to the valuation at a prime, that factor's
 valuation is divisible by the exponent of the perfect-power product. -/
 theorem Finset.dvd_padicValInt_of_prod_eq_pow {ι : Type*} {s : Finset ι} {i : ι}
@@ -58,19 +76,18 @@ theorem Finset.dvd_padicValInt_of_prod_eq_pow {ι : Type*} {s : Finset ι} {i : 
     (hprod : ∏ j ∈ s, f j = y ^ ℓ)
     (huniq : (q : ℤ) ∣ f i → ∀ j ∈ s, (q : ℤ) ∣ f j → j = i) :
     ℓ ∣ padicValInt q (f i) := by
-  classical
   by_cases hqi : (q : ℤ) ∣ f i
-  · have hp' : Prime (q : ℤ) := Int.prime_iff_natAbs_prime.mpr (by simpa using hp)
-    have hval := congrArg (emultiplicity (q : ℤ)) hprod
-    rw [Finset.emultiplicity_prod hp', Finset.sum_eq_single_of_mem i hi] at hval
-    · have hmul := multiplicity_eq_of_emultiplicity_eq hval
-      rw [padicValInt.of_ne_one_ne_zero, hmul, multiplicity_pow hp']
-      exact dvd_mul_right ..
-    · exact fun j hj hji ↦ emultiplicity_eq_zero.mpr fun hqj ↦ hji (huniq hqi j hj hqj)
+  · simpa using Finset.dvd_padicValInt_prod_of_prod_eq_pow (Finset.singleton_subset_iff.2 hi) hp
+      hprod fun j hj hqj ↦ Finset.mem_singleton.2 (huniq hqi j hj hqj)
   · rw [padicValInt.eq_zero_of_not_dvd hqi]
     exact dvd_zero _
 
 namespace TauCeti
+
+/-- If `p ^ v` divides an integer `a` and `p ^ (v + 1)` does not, then `padicValInt p a = v`. -/
+theorem padicValInt_eq_of_dvd_of_not_dvd {p v : ℕ} {a : ℤ} (h : (p : ℤ) ^ v ∣ a)
+    (h' : ¬ (p : ℤ) ^ (v + 1) ∣ a) : padicValInt p a = v :=
+  padicValInt.of_ne_one_ne_zero.trans (multiplicity_eq_of_dvd_of_not_dvd h h')
 
 /-- If `k.natAbs < p`, then `padicValInt p k = 0`. -/
 theorem padicValInt_eq_zero_of_natAbs_lt {p : ℕ} {k : ℤ} (hk : k.natAbs < p) :

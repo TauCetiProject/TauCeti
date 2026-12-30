@@ -9,7 +9,9 @@ public import Mathlib.Data.ZMod.Defs
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import Mathlib.Data.ZMod.Basic
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 
 /-!
 # The parity of a coweight
@@ -58,6 +60,8 @@ Reducedness is needed: in the non-reduced root system `BC₁`, with positive roo
   same parity.
 * `RootPairing.coweightParity_smul`: the parity is invariant under the Weyl group, acting on
   coweights through the dual root datum.
+* `RootPairing.coweightParity_coweightMap`: the parity is invariant under all automorphisms of
+  `P`.
 * `RootPairing.sum_coweightParity_eq_of_forall_rootLE`: legwise comparable tuples of coweights have
   the same total parity.
 
@@ -135,6 +139,27 @@ of the dual root datum. -/
 theorem coweightParity_smul (w : P.flip.weylGroup) (μ : N) :
     P.coweightParity b (w • μ) = P.coweightParity b μ :=
   P.coweightParity_eq_of_sub_mem_corootSpan b (weylGroup.smul_sub_mem_rootSpan w μ)
+
+omit [P.IsReduced] in
+/-- **The parity is invariant under the automorphisms of the root datum**, also under those which do
+not preserve the base. -/
+@[simp]
+theorem coweightParity_coweightMap (g : P.Aut) (μ : N) :
+    P.coweightParity b (g.coweightMap μ) = P.coweightParity b μ := by
+  have := b.isReduced
+  -- An automorphism is the product of an element `w⁻¹` of the Weyl group and of an automorphism `δ`
+  -- which preserves the base, and so fixes `2ρ`.
+  obtain ⟨w, hw, h⟩ := b.exists_weylGroup_mul_eq_basedPart g
+  set δ : P.Aut := (b.basedPart g).val
+  have hδ (ν : N) : P.coweightParity b (δ.coweightEquiv ν) = P.coweightParity b ν := by
+    have hρ : δ.weightEquiv (twoWeylVector P b) = twoWeylVector P b := by
+      rw [← Equiv.weightHom_apply, Equiv.weightHom_apply_eq_smul]
+      exact Base.smul_twoWeylVector_of_mem_basedAut (b.basedPart g).property
+    rw [coweightParity_apply, ← Equiv.toLinearMap_weightEquiv, hρ, coweightParity_apply]
+  have hg : g.coweightEquiv μ = δ.coweightEquiv (weylGroupFlipEquiv P ⟨w, hw⟩ • μ) := by
+    rw [weylGroupFlipEquiv_smul, ← h, Equiv.mul_eq_comp, Equiv.coweightEquiv_comp_toLin,
+      LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+  rw [← Equiv.coweightEquiv_apply, hg, hδ, coweightParity_smul]
 
 /-- The parity is invariant under the reflection `μ ↦ μ - ⟨α, μ⟩ α^∨` in a coroot. -/
 @[simp]

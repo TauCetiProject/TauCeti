@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.RingTheory.Valuation.Basic
 
 /-!
@@ -23,7 +24,8 @@ commutativity, and the ultrametric inequality give
 `v (x ^ n - y ^ n) ≤ v (x - y) * c ^ (n - 1)`.
 
 This estimate controls the nonlinear terms of a power series on sufficiently deep inputs; for
-instance, it shows that the logarithm is an isometry on the deep units of a local field.
+instance, it shows that the logarithm is an isometry on the deep units of a local field. For
+elements of valuation one it extends to every integer exponent (`Valuation.map_zpow_sub_zpow_le`).
 
 The exact formulas here say that the `n`-th power of a principal unit `1 + x` with
 `v x < v n` has distance `v n * v x` from one, so that powers whose exponent has valuation one
@@ -33,6 +35,10 @@ is close enough to one. The formulas also compute differences of integer powers 
 translation by an element of smaller valuation. These give the displacement orders of explicit
 uniformizers in wildly ramified Artin--Schreier extensions. Finally, for `1 < q` the value of
 `x ^ q - x` is `v x` when `v x < 1` and `v x ^ q` when `1 < v x`.
+
+Over a commutative ring, for a prime `p` and `v (y - 1) ≤ 1`, the binomial coefficients of
+`y ^ p = (1 + (y - 1)) ^ p` give `v (y ^ p - 1 - (y - 1) ^ p) ≤ v p * v (y - 1)`
+(`Valuation.map_pow_sub_one_sub_pow_le`).
 
 Over a commutative ring, for a prime `p` with `v p < 1`, `w < p`, `v y ^ p ≤ v p ^ w`,
 `v d ≤ D`, `D ≠ 0` and `D ^ (p - 1) < v p ^ w`, `Valuation.map_add_pow_sub_pow_lt` gives the
@@ -149,25 +155,21 @@ section CommRing
 variable {R Γ₀ : Type*} [CommRing R] [LinearOrderedCommMonoidWithZero Γ₀] {v : Valuation R Γ₀}
   {p : ℕ}
 
-/-- The bound on the cross terms of `(y + d) ^ p`: if `M ^ p ≤ v p ^ w` with `w < p` (and
-`v p ^ w ≠ 0`, guaranteed by `D ^ (p - 1) < v p ^ w`), then `v p * M ^ (p - 1) < v p ^ w`. -/
-private lemma map_natCast_mul_pow_lt [hp : Fact p.Prime] (hp1 : v (p : R) < 1) {w : ℕ}
-    (hw : w < p) {M D : Γ₀} (hM : M ^ p ≤ v (p : R) ^ w) (hD : D ^ (p - 1) < v (p : R) ^ w) :
-    v (p : R) * M ^ (p - 1) < v (p : R) ^ w := by
-  rcases eq_or_ne (v (p : R)) 0 with h0 | h0
-  · rw [h0, zero_mul]
-    exact zero_le.trans_lt (h0 ▸ hD)
-  refine lt_of_pow_lt_pow_left₀ p zero_le ?_
-  calc (v (p : R) * M ^ (p - 1)) ^ p = v (p : R) ^ p * (M ^ p) ^ (p - 1) := by
-        rw [mul_pow, ← pow_mul, ← pow_mul, mul_comm (p - 1)]
-    _ ≤ v (p : R) ^ p * (v (p : R) ^ w) ^ (p - 1) := by gcongr; exact zero_le
-    _ = v (p : R) ^ (p + w * (p - 1)) := by rw [← pow_mul, ← pow_add]
-    _ < v (p : R) ^ (w * p) := by
-        refine pow_lt_pow_right_of_lt_one₀ (pos_iff_ne_zero.2 h0) hp1 ?_
-        obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by have := hp.out.one_le; omega⟩
-        rw [Nat.add_sub_cancel]
-        nlinarith
-    _ = (v (p : R) ^ w) ^ p := pow_mul _ _ _
+variable (v) in
+/-- For a prime `p` and `v (y - 1) ≤ 1`, the binomial coefficients `p.choose i`, `0 < i < p`, are
+multiples of `p`, so `y ^ p - 1` and `(y - 1) ^ p` differ by at most `v p * v (y - 1)`. -/
+theorem map_pow_sub_one_sub_pow_le (hp : p.Prime) {y : R} (hy : v (y - 1) ≤ 1) :
+    v (y ^ p - 1 - (y - 1) ^ p) ≤ v (p : R) * v (y - 1) := by
+  have h := add_pow_prime_eq hp (1 : R) (y - 1)
+  rw [add_sub_cancel] at h
+  have hy' : y ^ p - 1 - (y - 1) ^ p = p * (y - 1) *
+      ∑ k ∈ Finset.Ioo 0 p, 1 ^ (k - 1) * (y - 1) ^ (p - k - 1) * ((p.choose k / p : ℕ) : R) := by
+    rw [h]
+    ring
+  rw [hy', map_mul, map_mul]
+  refine mul_le_of_le_one_right' (v.map_sum_le fun k _ ↦ ?_)
+  rw [one_pow, one_mul, map_mul, map_pow]
+  exact mul_le_one (pow_le_one hy _) (v.map_natCast_le_one _)
 
 /-- The contraction estimate for `x ↦ x ^ p / (-p) ^ w`: if `v y ^ p ≤ v p ^ w`, `v d ≤ D` and
 `D ^ (p - 1) < v p ^ w` with `D ≠ 0` and `w < p`, then `v ((y + d) ^ p - y ^ p) < v p ^ w * D`.
@@ -187,7 +189,10 @@ theorem map_add_pow_sub_pow_lt [hp : Fact p.Prime] (hp1 : v (p : R) < 1) {w : �
   have hM : M ^ p ≤ v (p : R) ^ w := by
     rw [hMdef, max_pow_of_nonneg zero_le zero_le]
     exact max_le hy ((pow_le_pow_right_of_le_one hD1 (Nat.sub_le p 1)).trans hD.le)
-  have hcross := map_natCast_mul_pow_lt hp1 hw hM hD
+  have hcross : v (p : R) * M ^ (p - 1) < v (p : R) ^ w := by
+    apply TauCeti.mul_lt_pow_of_pow_le hp1 hw (zero_le.trans_lt hD)
+    rw [pow_right_comm]
+    exact pow_le_pow_left₀ zero_le hM _
   rw [add_pow_prime_eq' hp.out, add_assoc, add_sub_cancel_left]
   refine v.map_add_lt ?_ ?_
   · calc v (d ^ p) ≤ D ^ p := by rw [map_pow]; gcongr; exact zero_le
@@ -238,6 +243,26 @@ from one, including negative powers. -/
       v.map_one_add_pow_sub_one hx (n + 1) hn]
 
 end DivisionRing
+
+section DivisionRingGroupWithZero
+
+variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀]
+
+/-- Integer powers, including negative ones, do not increase the distance between two elements
+of valuation one. -/
+theorem map_zpow_sub_zpow_le (v : Valuation K Γ₀) {x y : K} (hx : v x = 1) (hy : v y = 1)
+    (n : ℤ) : v (x ^ n - y ^ n) ≤ v (x - y) := by
+  have hpow (m : ℕ) : v (x ^ m - y ^ m) ≤ v (x - y) := by
+    simpa using v.map_pow_sub_pow_le hx.le hy.le m
+  obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+  · simpa using hpow m
+  have hx0 : x ≠ 0 := v.ne_zero_iff.mp (by simp [hx])
+  have hy0 : y ≠ 0 := v.ne_zero_iff.mp (by simp [hy])
+  rw [zpow_neg, zpow_neg, zpow_natCast, zpow_natCast,
+    inv_sub_inv' (pow_ne_zero m hx0) (pow_ne_zero m hy0)]
+  simpa [hx, hy, v.map_sub_swap (y ^ m)] using hpow m
+
+end DivisionRingGroupWithZero
 
 section Field
 

@@ -41,6 +41,8 @@ parity `n` has.
   indiscrete.
 * `Prod.isTopologicallyNilpotent_iff` : an element of a product is topologically nilpotent exactly
   when both of its components are.
+* `TauCeti.isClosed_topologicalNilradical` : the topological nilradical is closed in a linearly
+  topologised commutative ring with continuous translations.
 * `IsTopologicallyNilpotent.mem_jacobson`, `topologicalNilradical_le_jacobson` : if an
   ideal that is a neighbourhood of `0` lies in the Jacobson radical (for instance, the ring is
   adically complete with respect to an open ideal), so does every topologically nilpotent element.
@@ -192,6 +194,24 @@ section Jacobson
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R]
 
+/-- The topological nilradical is closed in a linearly topologised commutative ring with
+continuous translations. -/
+theorem TauCeti.isClosed_topologicalNilradical [SeparatelyContinuousAdd R] [IsLinearTopology R R] :
+    IsClosed (topologicalNilradical R : Set R) := by
+  apply isClosed_of_closure_subset
+  intro x hx
+  apply IsTopologicallyNilpotent.mem_topologicalNilradical_iff.mpr
+  refine IsLinearTopology.hasBasis_ideal.tendsto_right_iff.mpr fun J hJ ↦ ?_
+  have hopen : IsOpen (J.radical : Set R) :=
+    J.radical.toAddSubgroup.isOpen_of_mem_nhds (mem_of_superset hJ Ideal.le_radical)
+  have hsub : (topologicalNilradical R : Set R) ⊆ J.radical := fun _ hy ↦
+    Ideal.mem_radical_iff.mpr
+      ((IsTopologicallyNilpotent.mem_topologicalNilradical_iff.mp hy).exists_pow_mem_of_mem_nhds hJ)
+  obtain ⟨m, hm⟩ := Ideal.mem_radical_iff.mp
+    (closure_minimal hsub (J.radical.toAddSubgroup.isClosed_of_isOpen hopen) hx)
+  filter_upwards [eventually_ge_atTop m] with n hn
+  exact J.mem_of_dvd (pow_dvd_pow x hn) hm
+
 /-- **Topologically nilpotent elements lie in the Jacobson radical** as soon as some ideal `I`
 that is a neighbourhood of `0` does, for instance when `I` is open and `R` is `I`-adically
 complete (`IsAdicComplete.le_jacobson`). -/
@@ -291,5 +311,20 @@ theorem IsTopologicallyNilpotent.prod_one_sub_sub_one {K : Type*} [CommSemiring 
     simpa only [neg_one_mul] using ih.add (((ha.mul_left _).mul_right _).mul_left (-1))
 
 end MultisetProd
+
+section Inducing
+
+variable {M N F : Type*} [MonoidWithZero M] [MonoidWithZero N] [TopologicalSpace M]
+  [TopologicalSpace N] [FunLike F M N] [MonoidWithZeroHomClass F M N]
+
+/-- Along a homomorphism which induces the topology, an element is topologically nilpotent exactly
+when its image is. -/
+theorem _root_.Topology.IsInducing.isTopologicallyNilpotent_map_iff {φ : F}
+    (hφ : Topology.IsInducing φ)
+    {a : M} : IsTopologicallyNilpotent (φ a) ↔ IsTopologicallyNilpotent a := by
+  rw [IsTopologicallyNilpotent, IsTopologicallyNilpotent, hφ.tendsto_nhds_iff, map_zero]
+  simp only [Function.comp_def, map_pow]
+
+end Inducing
 
 end

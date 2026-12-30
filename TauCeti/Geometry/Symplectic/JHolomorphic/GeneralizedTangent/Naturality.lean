@@ -26,7 +26,9 @@ then `d(g ∘ u)_z = (dg_(u z) ∘ F z) ∘ (z - a) ^ k`, and the leading value 
 
 For a finite holomorphic map `φ : T → S` of compact Riemann surfaces, the total critical order of
 the multiple cover `u ∘ φ` is `Z(d(u ∘ φ)) = R(φ) + deg φ · Z(du)`, with `R(φ)` the ramification
-degree of `φ` (`ContMDiff.totalCriticalPointOrder_comp_finiteHolomorphicMap`).
+degree of `φ` (`ContMDiff.totalCriticalPointOrder_comp_finiteHolomorphicMap`). So `u ∘ φ` is an
+immersion exactly when `u` is one and `φ` is unramified
+(`ContMDiff.forall_injective_mfderiv_comp_finiteHolomorphicMap_iff`).
 -/
 
 public section
@@ -143,5 +145,30 @@ theorem _root_.ContMDiff.totalCriticalPointOrder_comp_finiteHolomorphicMap
   rw [totalCriticalPointOrder_def, totalCriticalPointOrder_def, ramificationDegree_def, ← hsum,
     ← finsum_add_distrib φ.finite_support_localMultiplicity_sub_one hsupp]
   exact finsum_congr fun x ↦ criticalPointOrder_comp hu hJu hne (.of_forall fun y ↦ φ.holomorphic y)
+
+open RiemannSurface in
+/-- **Immersed multiple covers.** For a nonconstant smooth pseudoholomorphic curve `u` on a compact
+connected Riemann surface and a finite holomorphic map `φ` onto its domain, from a connected
+surface, the multiple cover `u ∘ φ` is an immersion exactly when `u` is an immersion and `φ` is
+unramified: both terms of `Z(d(u ∘ φ)) = R(φ) + deg φ · Z(du)` vanish. -/
+theorem _root_.ContMDiff.forall_injective_mfderiv_comp_finiteHolomorphicMap_iff
+    [T2Space S] [CompactSpace S]
+    {T : Type*} [TopologicalSpace T] [ChartedSpace ℂ T] [IsManifold 𝓘(ℂ) ∞ T] [T2Space T]
+    [CompactSpace T] [PreconnectedSpace T] (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (φ : FiniteHolomorphicMap T S) :
+    (∀ z, Injective (mfderiv 𝓘(ℝ, ℂ) I (u ∘ φ) z)) ↔
+      (∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) ∧ ramificationDegree φ = 0 := by
+  have hne' : ∃ z₁ z₂, (u ∘ φ) z₁ ≠ (u ∘ φ) z₂ := by
+    obtain ⟨x₁, x₂, h⟩ := hne
+    obtain ⟨z₁, rfl⟩ := φ.surjective x₁
+    obtain ⟨z₂, rfl⟩ := φ.surjective x₂
+    exact ⟨z₁, z₂, h⟩
+  have hφ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ φ := φ.holomorphic.contMDiff_real
+  rw [← totalCriticalPointOrder_eq_zero_iff (hu.comp hφ)
+      (hJu.comp (isPseudoholomorphic_ofComplexManifold_iff.2 φ.holomorphic)) hne',
+    ← totalCriticalPointOrder_eq_zero_iff hu hJu hne,
+    hu.totalCriticalPointOrder_comp_finiteHolomorphicMap hJu hne φ, Nat.add_eq_zero_iff,
+    mul_eq_zero, or_iff_right (degree_pos φ).ne', and_comm]
 
 end TauCeti

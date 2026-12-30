@@ -23,6 +23,9 @@ import TauCeti.Algebra.DirectSum.Exact
 along the equivalence from integer modules to abelian groups. Maps out of the coproduct
 are given by `DirectSum.toAddMonoid`, and componentwise maps by `DirectSum.map`.
 
+For a functor to abelian groups preserving zero morphisms, the coproduct projections recover
+the coordinates of the comparison map, which is therefore injective.
+
 A functor `F` to abelian groups therefore preserves the coproduct of a family `X` exactly when
 the additive map from the direct sum of the `F (X j)` to `F (∐ X)` is bijective
 (`AddCommGrpCat.preservesColimit_discreteFunctor_iff_bijective`). Through the five lemma,
@@ -77,6 +80,31 @@ section Preserves
 
 variable {S : Type*} [Category* S] {J : Type v} (X : J → S) [HasCoproduct X]
 
+/-- Applying the functor to a coproduct projection recovers the corresponding coordinate. -/
+@[simp]
+theorem map_π_toAddMonoid [HasZeroMorphisms S] [DecidableEq J]
+    (F : S ⥤ AddCommGrpCat.{w}) [F.PreservesZeroMorphisms]
+    (i : J) (z : ⨁ j, F.obj (X j)) :
+    (F.map (Sigma.π X i)).hom
+      (DirectSum.toAddMonoid (fun j ↦ (F.map (Sigma.ι X j)).hom) z) = z i := by
+  induction z using DirectSum.induction_on with
+  | zero => simp
+  | add a b ha hb => simp [ha, hb]
+  | of j a =>
+    rw [DirectSum.toAddMonoid_of, ← AddCommGrpCat.comp_apply, ← F.map_comp]
+    by_cases h : j = i
+    · subst j
+      simp
+    · simp [Sigma.ι_π_of_ne X h, DirectSum.of_apply, h]
+
+/-- The comparison is injective because its coordinates recover the original family. -/
+theorem toAddMonoid_map_sigmaι_injective [HasZeroMorphisms S] [DecidableEq J]
+    (F : S ⥤ AddCommGrpCat.{w}) [F.PreservesZeroMorphisms] :
+    Function.Injective (DirectSum.toAddMonoid fun j ↦ (F.map (Sigma.ι X j)).hom) := by
+  intro a b h
+  exact DFinsupp.ext fun i ↦ by
+    rw [← map_π_toAddMonoid X F i a, ← map_π_toAddMonoid X F i b, h]
+
 /-- A functor to abelian groups preserves the coproduct of `X` exactly when the additive map from
 the direct sum of the groups `F (X j)` to `F (∐ X)`, given on each summand by `F` of the
 coproduct inclusion, is bijective. -/
@@ -106,7 +134,7 @@ private lemma comp_toAddMonoid_map_sigmaι [DecidableEq J] {F G : S ⥤ AddCommG
         (DirectSum.map fun j ↦ (f.app (X j)).hom) := by
   refine DirectSum.addHom_ext fun j y ↦ ?_
   simp only [AddMonoidHom.comp_apply, DirectSum.map_of, DirectSum.toAddMonoid_of]
-  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, f.naturality]
+  rw [← AddCommGrpCat.comp_apply, ← AddCommGrpCat.comp_apply, f.naturality]
 
 /-- **Coproduct preservation and the five lemma.** For an exact sequence of five functors to
 abelian groups, exact at every object, if the outer four functors preserve the coproduct of `X`,

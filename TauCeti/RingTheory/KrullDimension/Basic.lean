@@ -35,6 +35,7 @@ all maximal when `R ⧸ q` has dimension at most one.
 * `TauCeti.ringKrullDim_le_of_forall_fg` extends a uniform dimension bound from finitely generated
   subalgebras to the whole algebra. It shares the contraction lemma
   `LTSeries.exists_strictMono_comap_adjoin` with `TauCeti.ringKrullDim_le_toENat_trdeg`.
+* `TauCeti.ringKrullDim_ne_bot_of_nontrivial`: a nontrivial semiring has Krull dimension `≠ ⊥`.
 * `FiniteRingKrullDim.of_ringKrullDim_eq_natCast`: a semiring of Krull dimension `n : ℕ` has
   finite Krull dimension.
 * `RingHom.injective_iff_ringKrullDim_le_of_surjective`: a surjection from a domain of finite
@@ -71,6 +72,11 @@ theorem TauCeti.ringKrullDim_le_of_forall_fg (R : Type*) {A : Type*} [CommSemiri
   obtain ⟨x, hx⟩ := l.exists_strictMono_comap_adjoin R
   exact (Order.LTSeries.length_le_krullDim (LTSeries.mk _ _ hx)).trans
     (h _ (Subalgebra.fg_def.mpr ⟨_, Set.finite_range x, rfl⟩))
+
+/-- A nontrivial semiring has Krull dimension `≠ ⊥`: it has a prime ideal. -/
+theorem TauCeti.ringKrullDim_ne_bot_of_nontrivial (R : Type*) [CommSemiring R] [Nontrivial R] :
+    ringKrullDim R ≠ ⊥ :=
+  mt ringKrullDim_eq_bot_iff_subsingleton.mp (not_subsingleton R)
 
 /-- A semiring whose Krull dimension is a natural number `n` has finite Krull dimension. -/
 theorem FiniteRingKrullDim.of_ringKrullDim_eq_natCast {R : Type*} [CommSemiring R] {n : ℕ}

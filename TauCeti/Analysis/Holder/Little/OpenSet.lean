@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.Little.Basic
+public import TauCeti.Analysis.Holder.OpenSet.Comp.Left
 public import TauCeti.Analysis.Holder.OpenSet.FDeriv
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Holder.Jet.Bounds
@@ -30,14 +31,18 @@ coefficient with bounded derivatives through order `k + 1` maps `C^{k+1,α}(Ω)`
 (`TauCeti.CkHolderSpaceOn.mem_littleHolder_of_apply_eq_clm_apply`).
 
 The little Hölder spaces are compatible with the operations on `C^{k,α}(Ω)`: restriction to a
-smaller open set preserves them (`TauCeti.CkHolderSpaceOn.restrictL_mem_littleHolder`), and the
-derivative `Df` of `f ∈ C^{k+1,α}(Ω)` lies in `h^{k,α}(Ω)` exactly when `f` lies in
-`h^{k+1,α}(Ω)` (`TauCeti.CkHolderSpaceOn.fderivL_mem_littleHolder_iff`), because the top
-derivative field of `Df` is that of `f` with its last variable separated.
+smaller open set preserves them (`TauCeti.CkHolderSpaceOn.restrictL_mem_littleHolder`), as does
+postcomposition with a continuous linear map of the values
+(`ContinuousLinearMap.compLeftL_mem_littleHolder`), and the derivative `Df` of
+`f ∈ C^{k+1,α}(Ω)` lies in `h^{k,α}(Ω)` exactly when `f` lies in `h^{k+1,α}(Ω)`
+(`TauCeti.CkHolderSpaceOn.fderivL_mem_littleHolder_iff`), because the top derivative field of `Df`
+is that of `f` with its last variable separated.
 
 ## Main declarations
 
 * `TauCeti.CkHolderSpaceOn.littleHolder k α Ω F`: the little Hölder space `h^{k,α}(Ω)`.
+* `TauCeti.CkHolderSpaceOn.mem_littleHolder_zero_iff`: `h^{0,α}(Ω)` consists of the little
+  `α`-Hölder elements of `C^{0,α}(Ω)`.
 * `TauCeti.CkHolderSpaceOn.isClosed_littleHolder`: it is closed in the `C^{k,α}(Ω)` norm.
 * `TauCeti.CkHolderSpaceOn.mem_littleHolder_of_memHolder`: a `k`-th derivative field that is
   Hölder of a larger exponent is little `α`-Hölder.
@@ -48,6 +53,8 @@ derivative field of `Df` is that of `f` with its last variable separated.
   `C^{k+1,α}(Ω)` gives an element of `h^{k,α}(Ω)`.
 * `TauCeti.CkHolderSpaceOn.restrictL_mem_littleHolder`: restriction maps `h^{k,α}(Ω)` into
   `h^{k,α}(Ω')` for `Ω' ⊆ Ω`.
+* `ContinuousLinearMap.compLeftL_mem_littleHolder`: postcomposition with a continuous linear
+  map preserves `h^{k,α}(Ω)`.
 * `TauCeti.CkHolderSpaceOn.fderivL_mem_littleHolder_iff`: `Df ∈ h^{k,α}(Ω)` if and only if
   `f ∈ h^{k+1,α}(Ω)`.
 * `TauCeti.CkHolderSpace.restrictOnL_mem_littleHolder`: restriction maps `h^{k,α}(E)` into
@@ -91,6 +98,16 @@ theorem mem_littleHolder_iff {f : CkHolderSpaceOn k α Ω F} :
       MemLittleHolder α (f.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] F) := by
   rw [littleHolder, Submodule.mem_comap, ContinuousLinearMap.coe_coe, iteratedFDerivHolderL_apply,
     HolderSpace.mem_littleHolder_iff, coe_iteratedFDerivHolder]
+
+/-- An element of `C^{0,α}(Ω)` lies in `h^{0,α}(Ω)` exactly when it is little `α`-Hölder on `Ω`. -/
+theorem mem_littleHolder_zero_iff {f : CkHolderSpaceOn 0 α Ω F} :
+    f ∈ littleHolder 0 α Ω F ↔ MemLittleHolder α (f : Ω → F) := by
+  have h (x y : Ω) : dist (f.iteratedFDeriv (Fin.last 0) x) (f.iteratedFDeriv (Fin.last 0) y) =
+      dist (f x) (f y) := by
+    rw [← f.iteratedFDeriv_extend, ← f.iteratedFDeriv_extend, ← f.extend_apply, ← f.extend_apply]
+    simp only [Fin.val_last, iteratedFDeriv_zero_eq_comp, Function.comp_apply,
+      LinearIsometryEquiv.dist_map]
+  simp only [mem_littleHolder_iff, memLittleHolder_iff, h]
 
 /-- **The little Hölder space `h^{k,α}(Ω)` is closed** in the `C^{k,α}(Ω)` norm. -/
 theorem isClosed_littleHolder :
@@ -160,6 +177,20 @@ theorem restrictL_mem_littleHolder {Ω' : Opens E} (h : Ω' ≤ Ω) {f : CkHolde
     funext fun x ↦ iteratedFDeriv_restrictL h f (Fin.last k) x
   rw [he]
   exact hf.comp_lipschitzWith ((LipschitzWith.subtypeVal _).subtype_mk _)
+
+/-- **Postcomposition preserves little Hölder continuity**: for a continuous linear map `g` of the
+values, `g ∘ f` lies in `h^{k,α}(Ω, G)` whenever `f` lies in `h^{k,α}(Ω, F)`. -/
+theorem _root_.ContinuousLinearMap.compLeftL_mem_littleHolder {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] (g : F →L[ℝ] G) {f : CkHolderSpaceOn k α Ω F}
+    (hf : f ∈ littleHolder k α Ω F) :
+    compLeftL g f ∈ littleHolder k α Ω G := by
+  rw [mem_littleHolder_iff] at hf ⊢
+  have he : ((compLeftL g f).iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] G) =
+      ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin k ↦ E) F G g ∘
+        (f.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] F) :=
+    funext fun x ↦ iteratedFDeriv_compLeftL g f (Fin.last k) x
+  rw [he]
+  exact (ContinuousLinearMap.lipschitzWith _).comp_memLittleHolder hf
 
 /-- **The derivative detects little Hölder continuity.** For `f ∈ C^{k+1,α}(Ω)`, the derivative
 `Df ∈ C^{k,α}(Ω)` lies in `h^{k,α}(Ω)` if and only if `f` lies in `h^{k+1,α}(Ω)`: the top

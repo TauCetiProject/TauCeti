@@ -330,6 +330,15 @@ theorem kroneckerSeries_eq_tsum (h : ι → ℝ) (Λ : Submodule ℤ (ι → ℂ
 
 variable {h : ι → ℝ} (Λ : Submodule ℤ (ι → ℂ)) (ν : ι → ℕ) (z w : ι → ℂ)
 
+/-- On `ℂ⁰` the only lattice vector is the singular point `-z`, so the Eisenstein–Kronecker series
+vanishes. -/
+@[simp]
+theorem kroneckerSeries_of_isEmpty [IsEmpty ι] : kroneckerSeries h Λ ν z w = 0 := by
+  funext s
+  have hl (l : Λ) : kroneckerTerm h ν z w s l = 0 := by
+    rw [Subsingleton.elim (l : ι → ℂ) (-z), kroneckerTerm_neg_self]
+  simp [kroneckerSeries_eq_tsum, hl]
+
 /-- The generalized Eisenstein–Kronecker series converges absolutely for
 `Re s > d + |ν| / 2`. -/
 theorem summable_norm_kroneckerTerm [DiscreteTopology Λ] [IsZLattice ℝ Λ] (hh : ∀ i, 0 < h i)

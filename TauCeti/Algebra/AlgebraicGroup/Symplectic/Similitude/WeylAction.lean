@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.WeylGroup
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.WeylGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Weight
 
 /-!
@@ -157,7 +157,7 @@ private theorem centralDegree_weylWeightHom (w : WreathProduct (Equiv.Perm Bool)
 /-- A weight is determined by its `Sp₂g` part, transported to the character lattice of
 `TauCeti.gspRootDatum`, and its central degree. -/
 private theorem eq_of_toGspCharacterLattice_fst_eq {a b : Weight g}
-    (h₁ : (toGspCharacterLattice g a).1 = (toGspCharacterLattice g b).1)
+    (h₁ : (toGspCharacterLattice.{0} g a).1 = (toGspCharacterLattice g b).1)
     (h₂ : centralDegree g a = centralDegree g b) : a = b := by
   refine coverPullback_injective ?_
   rw [coverPullback_apply, coverPullback_apply, h₂]

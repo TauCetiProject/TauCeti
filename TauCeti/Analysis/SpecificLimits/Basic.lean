@@ -27,14 +27,17 @@ inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with th
 limit under the correction `d / (n + 1)`, with the equality of the averaged limits `n⁻¹ b n`
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
 from above for `0 < C`, with the bound `y ≤ M` for a number that is at most `max M (r ^ n)` for
-all `n`, with the invariance of a sublevel set `u < r` under a contraction
-that holds only on it, and with the comparison, for large `s`, of a finite sum of powers
-`(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
+all `n`, with the affine bound `u n ≤ c n + C` for a sequence with `u n / n → L < c`, with the
+divergence of `A r` when `a ⌈A r⌉₊ / r` has a nonzero limit, with the invariance of a sublevel set
+`u < r` under a contraction that holds only on it, and with the comparison, for large `s`, of a
+finite sum of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
 
 ## Main results
 
 * `TauCeti.eventually_natCast_lt_two_mul`: a natural sequence asymptotic to its index is
   eventually less than twice the index.
+* `TauCeti.exists_le_mul_add_of_tendsto_div`: if `u n / n → L` and `L < c`, then
+  `u n ≤ c n + C` for some `C` and every `n`.
 
 * `TauCeti.tendsto_atTop_of_eventually_geom_le`: if `1 < c`, `c * v m ≤ v (m + 1)` eventually,
   and `0 < v m` frequently, then `v n → +∞`.
@@ -63,10 +66,18 @@ that holds only on it, and with the comparison, for large `s`, of a finite sum o
 * `TauCeti.tendsto_inv_natCast_add_one_pow_atTop_nhds_zero`: for `k ≠ 0`, `((n + 1) ^ k)⁻¹ → 0`
   in an Archimedean linearly ordered semifield with the order topology.
 * `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
+* `Filter.Tendsto.sub_div_of_abs_sub_le`: if `a → ∞` and `|u - (a z + b)|` is bounded, then
+  `(u - b) / a → z`.
+* `Filter.Tendsto.exists_int_forall_tendsto_add_mul_add_sub_div`: the lattices `c + δℤ` contain
+  points `p` with `(p + x - b) / a → z` for every fixed `x`.
+* `Filter.Tendsto.tendsto_atTop_of_natCeil_div`: if `a ⌈A r⌉₊ / r` has a nonzero limit as `r → ∞`,
+  then `A r → ∞`.
 * `TauCeti.le_of_forall_le_max_pow`: if `0 ≤ M`, `0 ≤ r < 1` and `y ≤ max M (r ^ n)` for all `n`,
   then `y ≤ M`.
 * `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
+* `TauCeti.tendsto_mul_pow_nhdsGT_zero`: a geometric sequence `c * ρ ^ k` with `0 < c` and
+  `0 < ρ < 1` tends to `0⁺`.
 * `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
   the `ℝ≥0∞`-valued form `TauCeti.tendsto_ennreal_nat_floor_mul_add_one_div_atTop`.
 * `TauCeti.forall_lt_and_tendsto_zero_of_le_mul`: a nonnegative sequence with `u 0 < r` that
@@ -90,6 +101,18 @@ theorem eventually_natCast_lt_two_mul {k : ℕ → ℕ}
     ∀ᶠ l : ℕ in atTop, (k l : ℝ) < 2 * l := by
   filter_upwards [(tendsto_order.1 hk).2 2 one_lt_two, eventually_gt_atTop 0] with l h hl
   exact (div_lt_iff₀ (Nat.cast_pos.2 hl)).1 h
+
+/-- **Affine bound from a linear rate.** If `u n / n → L`, for instance by Fekete's lemma, then for
+every `c > L` the sequence is at most `c n` up to an additive constant: `u n ≤ c n + C` for some `C`
+and every `n`. -/
+theorem exists_le_mul_add_of_tendsto_div {u : ℕ → ℝ} {L c : ℝ}
+    (h : Tendsto (fun n : ℕ ↦ u n / n) atTop (nhds L)) (hc : L < c) :
+    ∃ C, ∀ n : ℕ, u n ≤ c * n + C := by
+  have hle : ∀ᶠ n : ℕ in atTop, u n - c * n ≤ 0 := by
+    filter_upwards [h.eventually (gt_mem_nhds hc), eventually_gt_atTop 0] with n hn hn0
+    exact sub_nonpos.2 ((div_lt_iff₀ (Nat.cast_pos.2 hn0)).1 hn).le
+  obtain ⟨C, hC⟩ := (isBoundedUnder_of_eventually_le hle).bddAbove_range
+  exact ⟨C, fun n ↦ sub_le_iff_le_add'.1 (hC ⟨n, rfl⟩)⟩
 
 /-- If `1 < c`, `c * v m ≤ v (m + 1)` eventually, and `0 < v m` frequently, then `v n → +∞` as
 `n → ∞`. -/
@@ -383,6 +406,48 @@ theorem forall_lt_and_tendsto_zero_of_le_mul {u : ℕ → ℝ} {q r : ℝ} (hq :
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (le_max_right q 0)
     (max_lt hq one_pos)).mul_const (u 0)
 
+/-- If `a i → ∞` and `u i` is within a fixed distance of `a i * z + b i`, then
+`(u i - b i) / a i → z`. -/
+theorem _root_.Filter.Tendsto.sub_div_of_abs_sub_le {ι : Type*} {l : Filter ι} {a b u : ι → ℝ}
+    {z C : ℝ} (ha : Tendsto a l atTop) (h : ∀ᶠ i in l, |u i - (a i * z + b i)| ≤ C) :
+    Tendsto (fun i ↦ (u i - b i) / a i) l (nhds z) := by
+  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_
+    (ha.const_div_atTop C))
+  filter_upwards [h, ha.eventually_gt_atTop 0] with i hi hai
+  have heq : (u i - b i) / a i - z = (u i - (a i * z + b i)) / a i := by
+    field_simp
+    ring
+  rw [Real.dist_eq, heq, abs_div, abs_of_pos hai]
+  gcongr
+
+/-- If `a i → ∞` and `δ ≠ 0`, then there are points `p i` of the lattices `c i + δℤ` such that
+`(p i + x - b i) / a i → z` for every fixed `x`. -/
+theorem _root_.Filter.Tendsto.exists_int_forall_tendsto_add_mul_add_sub_div {ι : Type*}
+    {l : Filter ι} {a : ι → ℝ} (ha : Tendsto a l atTop) (b c : ι → ℝ) {δ : ℝ} (hδ : δ ≠ 0) (z : ℝ) :
+    ∃ m : ι → ℤ, ∀ x, Tendsto (fun i ↦ (c i + δ * m i + x - b i) / a i) l (nhds z) := by
+  have hex (i : ι) : ∃ m : ℤ, c i + δ * m ∈ Set.Ico (a i * z + b i) (a i * z + b i + |δ|) := by
+    obtain ⟨m, hm⟩ := (existsUnique_add_zsmul_mem_Ico (abs_pos.2 hδ) (c i) (a i * z + b i)).exists
+    rw [zsmul_eq_mul, mul_comm (m : ℝ)] at hm
+    rcases abs_choice δ with h | h
+    · exact ⟨m, by simpa only [h] using hm⟩
+    · exact ⟨-m, by simpa [h] using hm⟩
+  choose m hm using hex
+  refine ⟨m, fun x ↦ ha.sub_div_of_abs_sub_le (C := |δ| + |x|) (.of_forall fun i ↦ ?_)⟩
+  obtain ⟨h₁, h₂⟩ := hm i
+  exact abs_le.2 ⟨by linarith [neg_abs_le x, abs_nonneg δ], by linarith [le_abs_self x]⟩
+
+/-- If `a ⌈A r⌉₊ / r` has a nonzero limit, then `A r → ∞`. -/
+theorem _root_.Filter.Tendsto.tendsto_atTop_of_natCeil_div {a A : ℕ → ℝ} {c : ℝ}
+    (hA : Tendsto (fun r : ℕ ↦ a ⌈A r⌉₊ / r) atTop (nhds c)) (hc : c ≠ 0) :
+    Tendsto A atTop atTop := by
+  have h1 : Tendsto (fun r : ℕ ↦ |a ⌈A r⌉₊|) atTop atTop :=
+    tendsto_natCast_atTop_atTop.num (abs_pos.2 hc) (by simpa [abs_div] using hA.abs)
+  have h2 : Tendsto (fun r ↦ ⌈A r⌉₊) atTop atTop :=
+    (h1.mono_right atTop_le_cofinite).of_tendsto_comp (g := fun k ↦ |a k|)
+      ((comap_cofinite_le _).trans_eq Nat.cofinite_eq_atTop)
+  exact tendsto_atTop.2 fun b ↦ (h2.eventually_gt_atTop ⌈b⌉₊).mono fun r hr ↦
+    (Nat.ceil_mono.reflect_lt hr).le
+
 /-- Let `S` be a finite set and let `d j`, `c`, `n` and `N` be natural numbers. If
 `∑ j ∈ S, d j ^ n < N`, then `∑ j ∈ S, (c + d j * s + 1) ^ n < N * (s + 1) ^ n` for all
 sufficiently large natural numbers `s`. -/
@@ -403,5 +468,17 @@ theorem le_of_forall_le_max_pow {y M r : ℝ} (hM : 0 ≤ M) (hr : 0 ≤ r) (hr1
     (h : ∀ n : ℕ, y ≤ max M (r ^ n)) : y ≤ M := by
   have := ge_of_tendsto' (tendsto_const_nhds.max (tendsto_pow_atTop_nhds_zero_of_lt_one hr hr1)) h
   rwa [max_eq_left hM] at this
+
+open Topology in
+/-- A geometric sequence `c * ρ ^ k` with `0 < c` and `0 < ρ < 1` tends to `0⁺`. -/
+theorem tendsto_mul_pow_nhdsGT_zero {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [ExistsAddOfLE 𝕜] [Archimedean 𝕜] [TopologicalSpace 𝕜]
+    [OrderTopology 𝕜] {c ρ : 𝕜} (hc : 0 < c) (hρ₀ : 0 < ρ) (hρ₁ : ρ < 1) :
+    Tendsto (fun k : ℕ => c * ρ ^ k) atTop (𝓝[>] 0) := by
+  rw [(nhdsGT_basis_of_exists_gt ⟨c, hc⟩).tendsto_right_iff]
+  intro b hb
+  filter_upwards [(tendsto_pow_atTop_nhdsWithin_zero_of_lt_one hρ₀ hρ₁).eventually
+    (Ioo_mem_nhdsGT (div_pos hb hc))] with k ⟨_, hk⟩
+  exact ⟨mul_pos hc (pow_pos hρ₀ k), (lt_div_iff₀' hc).1 hk⟩
 
 end TauCeti

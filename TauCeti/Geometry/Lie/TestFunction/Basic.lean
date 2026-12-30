@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Module.FunLike
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
+import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
@@ -31,7 +33,8 @@ not an open subset of a normed space.
 ## Main definitions
 
 * `TauCeti.LieTestFunction I G`: the smooth complex functions on `G` with compact support.
-* `TauCeti.LieTestFunction.toContMDiffMap`: a test function as a bundled smooth map.
+* `TauCeti.LieTestFunction.toContMDiffMap`: a test function as a bundled smooth map, and
+  `TauCeti.LieTestFunction.toContMDiffMapₗ`, the same as a linear map.
 * `TauCeti.LieTestFunction.leftTranslate g`: the left translation `a ↦ (x ↦ a (g⁻¹ * x))`.
 * `TauCeti.LieTestFunction.rightTranslate g`: the right translation `a ↦ (x ↦ a (x * g))`.
 * `TauCeti.LieTestFunction.inversion`: `a ↦ (x ↦ a x⁻¹)`.
@@ -44,6 +47,8 @@ not an open subset of a normed space.
   `tsupport_inversion`, `tsupport_conj`, `tsupport_involution`: the support closures of the
   transformed functions, in pointwise form (`g • K`, `MulOpposite.op g⁻¹ • K`, `K⁻¹`); the same
   formulas hold for the supports.
+* `TauCeti.LieTestFunction.subsingleton_or_finiteDimensional`: there are nonzero test functions only
+  in finite dimension.
 
 ## Conventions
 
@@ -184,6 +189,16 @@ theorem toFunction_apply (a : LieTestFunction I G) : toFunction I G a = a :=
 
 theorem toFunction_injective : Injective (toFunction I G) :=
   DFunLike.coe_injective
+
+/-- The inclusion of the test functions into the smooth functions, a linear map. -/
+def toContMDiffMapₗ : LieTestFunction I G →ₗ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ where
+  toFun a := a.toContMDiffMap
+  map_add' a b := ContMDiffMap.ext fun g ↦ by simp
+  map_smul' c a := ContMDiffMap.ext fun g ↦ by simp
+
+@[simp]
+theorem toContMDiffMapₗ_apply (a : LieTestFunction I G) : toContMDiffMapₗ a = a.toContMDiffMap :=
+  (rfl)
 
 end Module
 
@@ -353,6 +368,19 @@ theorem tsupport_involution (a : LieTestFunction I G) :
     tsupport (involution a) = (tsupport a)⁻¹ := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   rw [tsupport, support_involution, ← inv_closure, tsupport]
+
+/-! ### Dimension -/
+
+variable (I G) in
+/-- In infinite dimension there are no nonzero test functions: a Lie group with a nonzero function
+of compact support is locally compact, so its model space is finite-dimensional. -/
+theorem subsingleton_or_finiteDimensional :
+    Subsingleton (LieTestFunction I G) ∨ FiniteDimensional ℝ E := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  refine or_iff_not_imp_right.2 fun hE ↦ subsingleton_of_forall_eq 0 fun a ↦ ?_
+  refine (a.hasCompactSupport.eq_zero_or_locallyCompactSpace_of_group a.contMDiff.continuous).elim
+    (fun h ↦ LieTestFunction.ext (congrFun h)) fun _ ↦ absurd ?_ hE
+  exact FiniteDimensional.of_locallyCompact_manifold G I
 
 end LieGroup
 

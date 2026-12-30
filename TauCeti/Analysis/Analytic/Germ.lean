@@ -20,7 +20,8 @@ import Mathlib.Analysis.Analytic.Uniqueness
 # Rings of analytic function germs
 
 `TauCeti.analyticGerms 𝕜 a` is the subring of function germs at `a` represented by functions
-analytic at `a`. Equality is ordinary equality of germs, so restriction to smaller neighborhoods
+analytic at `a`, the germs of the subring `TauCeti.analyticAtSubring 𝕜 a` of functions analytic at
+`a`. Equality is ordinary equality of germs, so restriction to smaller neighborhoods
 requires no additional identifications. Analytic maps induce ring homomorphisms by pullback.
 These rings allow operations on local analytic functions to be compared independently of the
 representatives and neighborhoods used to construct them. Locally inverse analytic maps give
@@ -47,6 +48,23 @@ namespace TauCeti
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜]
   {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The functions analytic at `a`, as a subring of all scalar functions. Their germs form
+`TauCeti.analyticGerms 𝕜 a`. -/
+def analyticAtSubring (a : E) : Subring (E → 𝕜) where
+  carrier := {f | AnalyticAt 𝕜 f a}
+  zero_mem' := analyticAt_const
+  one_mem' := analyticAt_const
+  add_mem' hf hg := hf.add hg
+  mul_mem' hf hg := hf.mul hg
+  neg_mem' hf := hf.neg
+
+variable {𝕜} in
+/-- Membership in the subring of functions analytic at `a` means analyticity at `a`. -/
+@[simp]
+theorem mem_analyticAtSubring {a : E} {f : E → 𝕜} :
+    f ∈ analyticAtSubring 𝕜 a ↔ AnalyticAt 𝕜 f a :=
+  Iff.rfl
 
 /-- The ring of scalar analytic germs at `a`, inside the ring of all function germs. -/
 def analyticGerms (a : E) : Subring (Germ (𝓝 a) 𝕜) where

@@ -37,6 +37,9 @@ product as a sum of products with one iterate of each factor, of orders at most 
 contributes one factor from `J` per factor of the product. No factorial is cancelled and the
 order bound `K` is unrestricted.
 
+If the first `N + 1` iterates of `D` on `y * f` lie in an ideal saturated with respect to `y`, so
+do those on `f`; this lets vanishing conditions pass to the saturation of an ideal.
+
 ## Main results
 
 * `Derivation.apply_mem_pow_smul_top_of_mem_pow_succ`: a derivation maps `I ^ (n + 1)` into
@@ -45,6 +48,8 @@ order bound `K` is unrestricted.
   to elements congruent modulo `I ^ n • M`.
 * `Derivation.apply_mem_smul_top_of_mem_sq`: a derivation maps `I ^ 2` into `I • M`.
 * `Derivation.apply_mem_of_mem_sq`: a derivation of `A` into itself maps `I ^ 2` into `I`.
+* `Derivation.apply_mem_pow_of_forall_mem`: a derivation of `A` which preserves `I` preserves
+  every power of `I`.
 * `Derivation.pow_dvd_apply`, `Derivation.apply_mem_span_pow`: if `a` divides `D a`, then `D` maps
   multiples of `a ^ n` to multiples of `a ^ n`.
 * `Derivation.list_prod_apply_mem_pow`: a product of `s` derivations of `A` into itself maps
@@ -54,6 +59,8 @@ order bound `K` is unrestricted.
 * `Derivation.iterate_mul_mem_ideal_mul`, `Derivation.iterate_mul_prod_mem_ideal_pow`: iterates
   of a derivation followed by a ring homomorphism at a product with a cofactor lie in the product
   of the ideals containing those at the factors.
+* `Derivation.iterate_mem_of_forall_iterate_mul_mem`: if the first `N + 1` iterates of `D` on
+  `y * f` lie in an ideal saturated with respect to `y`, so do those on `f`.
 -/
 
 public section
@@ -114,22 +121,33 @@ theorem apply_mem_of_mem_sq (D : Derivation R A A) {I : Ideal A} {x : A} (hx : x
     D x ∈ I := by
   simpa [smul_eq_mul] using D.apply_mem_smul_top_of_mem_sq hx
 
-/-- If `a` divides `D a`, then the derivation `D` maps multiples of `a ^ n` to multiples of
-`a ^ n`. -/
-theorem pow_dvd_apply (D : Derivation R A A) {a : A} (ha : a ∣ D a) {n : ℕ} {x : A}
-    (hx : a ^ n ∣ x) : a ^ n ∣ D x := by
-  obtain ⟨x, rfl⟩ := hx
-  rw [D.leibniz, D.leibniz_pow]
-  refine dvd_add (dvd_mul_right _ _) (Dvd.dvd.mul_left ?_ _)
-  rcases n with _ | n
-  · simp
-  · rw [Nat.add_sub_cancel, pow_succ, smul_eq_mul, nsmul_eq_mul]
-    exact (mul_dvd_mul_left _ ha).mul_left _
+/-- A derivation of `A` which maps an ideal `I` into itself maps every power of `I` into itself. -/
+theorem apply_mem_pow_of_forall_mem (D : Derivation R A A) {I : Ideal A} (hD : ∀ x ∈ I, D x ∈ I)
+    {n : ℕ} {x : A} (hx : x ∈ I ^ n) : D x ∈ I ^ n := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ] at hx ⊢
+    induction hx using Submodule.mul_induction_on' with
+    | mem_mul_mem a ha b hb =>
+      rw [leibniz, smul_eq_mul, smul_eq_mul, mul_comm b]
+      exact add_mem (Ideal.mul_mem_mul ha (hD b hb)) (Ideal.mul_mem_mul (ih ha) hb)
+    | add a _ b _ ha hb =>
+      rw [map_add]
+      exact add_mem ha hb
 
 /-- If `a` divides `D a`, then the derivation `D` maps every ideal `(a ^ n)` into itself. -/
 theorem apply_mem_span_pow (D : Derivation R A A) {a : A} (ha : a ∣ D a) {n : ℕ} {x : A}
-    (hx : x ∈ Ideal.span {a ^ n}) : D x ∈ Ideal.span {a ^ n} :=
-  Ideal.mem_span_singleton.2 (D.pow_dvd_apply ha (Ideal.mem_span_singleton.1 hx))
+    (hx : x ∈ Ideal.span {a ^ n}) : D x ∈ Ideal.span {a ^ n} := by
+  rw [← Ideal.span_singleton_pow] at hx ⊢
+  exact D.apply_mem_pow_of_forall_mem
+    (fun _ ↦ D.apply_mem_of_mem_span le_rfl (by simpa [Ideal.mem_span_singleton] using ha)) hx
+
+/-- If `a` divides `D a`, then the derivation `D` maps multiples of `a ^ n` to multiples of
+`a ^ n`. -/
+theorem pow_dvd_apply (D : Derivation R A A) {a : A} (ha : a ∣ D a) {n : ℕ} {x : A}
+    (hx : a ^ n ∣ x) : a ^ n ∣ D x :=
+  Ideal.mem_span_singleton.1 (D.apply_mem_span_pow ha (Ideal.mem_span_singleton.2 hx))
 
 /-- A product of `s` derivations of `A` into itself maps the power `J ^ (n + s)` of an ideal into
 `J ^ n`. -/
@@ -212,5 +230,40 @@ theorem iterate_mul_prod_mem_ideal_pow [Fintype ι] (D : Derivation R A A) (φ :
     (fun _ _ _ => Submodule.mem_top) (D.iterate_mul_mem_ideal_mul φ) hf g
 
 end Iterate
+
+section IterateRing
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+
+/-- **Removing a factor that is a non-zero-divisor modulo an ideal.** Let the ideal `P` be
+saturated with respect to `y`: `y * g ∈ P` implies `g ∈ P`. If the first `N + 1` iterates of `D` on
+`y * f` lie in `P`, so do those on `f`. -/
+theorem iterate_mem_of_forall_iterate_mul_mem (D : Derivation R A A) {y : A} {P : Ideal A}
+    (hP : ∀ g, y * g ∈ P → g ∈ P) {N : ℕ} {f : A} (h : ∀ k ≤ N, D^[k] (y * f) ∈ P) :
+    ∀ k ≤ N, D^[k] f ∈ P := by
+  induction N generalizing f with
+  | zero =>
+    intro k hk
+    obtain rfl := Nat.le_zero.mp hk
+    exact hP f (by simpa using h 0 le_rfl)
+  | succ N ih =>
+    have hf := ih fun k hk ↦ h k (hk.trans N.le_succ)
+    -- `y D f = D (y f) - D y · f`, and the first `N + 1` iterates of both terms lie in `P`.
+    have hDf := ih (f := D f) fun k hk ↦ by
+      have hyf : y * D f = D (y * f) - D y * f := by
+        rw [D.leibniz, smul_eq_mul, smul_eq_mul]
+        ring
+      rw [hyf, iterate_map_sub, ← Function.iterate_succ_apply]
+      have hmul := D.iterate_mul_mem_ideal_mul (RingHom.id A) (I := ⊤) (x := D y)
+        (fun _ _ ↦ Submodule.mem_top) (by simpa using hf) k hk
+      rw [Ideal.top_mul, RingHom.id_apply] at hmul
+      exact P.sub_mem (h (k + 1) (by omega)) hmul
+    intro k hk
+    rcases k with _ | k
+    · exact hf 0 (Nat.zero_le _)
+    · rw [Function.iterate_succ_apply]
+      exact hDf k (by omega)
+
+end IterateRing
 
 end Derivation

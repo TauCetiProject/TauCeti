@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
-public import TauCeti.NumericalAnalysis.FiniteElement.Cell
+public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
@@ -24,6 +25,8 @@ same penalty parameter on every mesh.
 The scalar estimate converts `TauCeti.exists_discrete_trace` to squared integrals with
 normalized surface measure. Applying it to the directional derivative in the fixed unit
 normal direction costs no factor for the number of components.
+`TauCeti.SimplicialMesh.exists_hasGradTrace` states the bound for whole meshes, in the form
+that the interior penalty estimates assume.
 
 ## References
 
@@ -72,5 +75,13 @@ theorem exists_normal_gradient_trace_bound (k : ℕ) (σ : ℝ) :
     using (InnerProductSpace.toDual ℝ _ (K.facetNormal i)).integral_norm_apply_sq_le
       (f := ∇ (polynomialEvalₗ (Fin d) p))
       ((hg.norm.pow 2).continuousOn.integrableOn_compact K.isCompact_closedInterior)
+
+/-- On all meshes with shape bound `σ`, the discrete trace inequality for gradients of polynomials
+of degree at most `k` holds with one constant. -/
+theorem SimplicialMesh.exists_hasGradTrace (k : ℕ) (σ : ℝ) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasGradTrace k c := by
+  obtain ⟨c, hc, h⟩ := exists_normal_gradient_trace_bound (d := d) k σ
+  exact ⟨c, hc, fun M hM ↦ M.hasGradTrace_iff.mpr fun i ↦ h (M.cell i) (hM i)⟩
 
 end TauCeti

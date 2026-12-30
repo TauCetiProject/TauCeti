@@ -65,7 +65,7 @@ theorem paramsCorrespond_one_one_iff_of_le {κ : InfinitePlace E → ℕ → ℕ
     omega
   have hl' : IsDoubledHCParameter κ' (c v + κ' (Fintype.card ι)) (l v) := by
     rw [h_top]
-    exact (hl v).congr fun h hh ↦ by simp [hκ', hh]
+    exact (hl v).congr fun h _ hh ↦ by simp [hκ', hh]
   exact hl'.isBlockRule_one_one_iff hlt (fun h h₁ _ ↦ by
     simp [hκ', h₁.not_gt, h₁.ne']) _
 

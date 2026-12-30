@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Algebra.Module.GradedModule.Trivial
 public import TauCeti.LinearAlgebra.Graded.LinearMap
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.DirectSum.Component
 
 /-!
@@ -51,6 +53,11 @@ The construction follows the graded-dual convention used for DG and `A∞` objec
 * `InternalGrading.homPiece_apply_eq_apply_decompose` and
   `InternalGrading.dualPiece_apply_eq_apply_decompose`: a degree-`p` map sees only the
   degree-`-p` homogeneous component of its argument.
+* `InternalGrading.finrank_dualPiece`: over a field, the degree-`p` piece of the graded dual has the
+  dimension of the original degree-`-p` piece.
+* `InternalGrading.mem_dual_map_symm_piece_iff` and `InternalGrading.finrank_dual_map_symm_piece`:
+  the pieces of the dual grading transported to a module `N` along an equivalence
+  `N ≃ₗ[R] Module.Dual R M`, and their dimensions over a field.
 * `InternalGrading.finite_homPiece_ne_bot` and `InternalGrading.finite_dualPiece_ne_bot`: the
   graded hom space has finitely many nonzero pieces as soon as the original grading does.
 * `InternalGrading.coeLinearMap_homPiece_injective`, `InternalGrading.iSupIndep_homPiece`, and
@@ -340,6 +347,13 @@ theorem dualPieceEquiv_symm_apply_coe (G : InternalGrading R M ι) (p : ι)
     ((G.dualPieceEquiv p).symm ψ : Module.Dual R M) (y : M) = ψ y :=
   G.homPieceEquiv_symm_apply_coe R p ψ y
 
+/-- Over a field, the degree-`p` piece of the graded dual has the dimension of the original
+degree-`-p` piece. -/
+theorem finrank_dualPiece {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    (G : InternalGrading K V ι) (p : ι) :
+    Module.finrank K (G.dualPiece p) = Module.finrank K (G.piece (-p)) :=
+  (G.dualPieceEquiv p).finrank_eq.trans Subspace.dual_finrank_eq
+
 /-- Dual degree `p` is zero as soon as the original degree `-p` is: a functional of dual degree `p`
 sees only that piece of its argument. -/
 theorem dualPiece_eq_bot_of_piece_eq_bot (G : InternalGrading R M ι) {p : ι}
@@ -380,6 +394,25 @@ noncomputable def dual (G : InternalGrading R M ι) (hD : {p | G.dualPiece p ≠
 theorem dual_piece (G : InternalGrading R M ι) (hD : {p | G.dualPiece p ≠ ⊥}.Finite) (p : ι) :
     (G.dual hD).piece p = G.dualPiece p :=
   (rfl)
+
+/-- Let `e` identify a module `N` with the linear dual of `M`. An element of `N` has degree `p` in
+the dual grading transported along `e` exactly when the corresponding functional vanishes on every
+original degree other than `-p`. -/
+theorem mem_dual_map_symm_piece_iff {N : Type*} [AddCommMonoid N] [Module R N]
+    (G : InternalGrading R M ι) (hD : {p | G.dualPiece p ≠ ⊥}.Finite) (e : N ≃ₗ[R] Module.Dual R M)
+    {p : ι} {y : N} :
+    y ∈ ((G.dual hD).map e.symm).piece p ↔ ∀ q, ∀ x ∈ G.piece q, q ≠ -p → e y x = 0 := by
+  rw [mem_map_piece_iff, LinearEquiv.symm_symm, dual_piece, mem_dualPiece_iff]
+
+/-- Let `e` identify a vector space `W` with the linear dual of `V`. Over a field, the degree-`p`
+piece of the dual grading transported along `e` has the dimension of the original degree-`-p`
+piece. -/
+theorem finrank_dual_map_symm_piece {K V W : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [AddCommGroup W] [Module K W] (G : InternalGrading K V ι)
+    (hD : {p | G.dualPiece p ≠ ⊥}.Finite) (e : W ≃ₗ[K] Module.Dual K V) (p : ι) :
+    Module.finrank K (((G.dual hD).map e.symm).piece p) = Module.finrank K (G.piece (-p)) := by
+  rw [map_piece, dual_piece, ← G.finrank_dualPiece]
+  exact LinearEquiv.finrank_map_eq e.symm _
 
 /-- On the degree-`q` piece a functional agrees with its own degree-`-q` homogeneous component for
 the dual grading: all the other components vanish there. -/

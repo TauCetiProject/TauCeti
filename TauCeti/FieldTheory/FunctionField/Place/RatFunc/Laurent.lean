@@ -9,16 +9,19 @@ public import TauCeti.RingTheory.LaurentSeries.RatFunc
 public import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 
+import Mathlib.Tactic.LinearCombination
+
 /-!
 # Laurent expansion of rational functions at infinity
 
 The Laurent expansion at the rational place at infinity, with uniformizer `X⁻¹`,
-carries a dilation to the reciprocal dilation.
+carries a dilation to the reciprocal dilation. The expansion of
+`(1 - X^(-d))⁻¹ (1 - X^(-e))⁻¹ (1 + c X^(-n))` is a power series in `X⁻¹`.
 -/
 
 public noncomputable section
 
-open scoped LaurentSeries RatFunc
+open scoped LaurentSeries PowerSeries RatFunc
 
 namespace TauCeti.Place
 
@@ -67,5 +70,39 @@ theorem laurentSeriesExpansion_infty_rescale (q : Kˣ) (f : RatFunc K) :
         ((infty K).laurentSeriesExpansion (degree_infty K) ord_infty_inv_X f) := by
   simp only [laurentSeriesExpansion_infty_eq_algebraMap,
     _root_.RatFunc.branchPointAut_swap_zero_two_rescale, LaurentSeries.rescale_algebraMap_ratFunc]
+
+/-- For `d, e > 0`, the expansion at infinity of `(1 - X^(-d))⁻¹ (1 - X^(-e))⁻¹ (1 + c X^(-n))` is
+the power series `P` in the uniformizer `T = X⁻¹` with
+`(1 - T^d) (1 - T^e) P = 1 + c T^n`. -/
+theorem exists_powerSeries_eq_laurentSeriesExpansion_infty (c : K) {d e : ℕ} (hd : 0 < d)
+    (he : 0 < e) (n : ℕ) :
+    ∃ P : K⟦X⟧, (P : K⸨X⸩) =
+        (infty K).laurentSeriesExpansion (degree_infty K) ord_infty_inv_X
+          ((1 - (RatFunc.X ^ d)⁻¹)⁻¹ * (1 - (RatFunc.X ^ e)⁻¹)⁻¹ *
+            (1 + algebraMap K (RatFunc K) c * (RatFunc.X ^ n)⁻¹)) ∧
+      (1 - PowerSeries.X ^ d) * (1 - PowerSeries.X ^ e) * P =
+        1 + PowerSeries.C c * PowerSeries.X ^ n := by
+  set φ := (infty K).laurentSeriesExpansion (degree_infty K) ord_infty_inv_X
+  let ψ := algebraMap K⟦X⟧ K⸨X⸩
+  have hX : φ RatFunc.X⁻¹ = ψ PowerSeries.X := by
+    rw [laurentSeriesExpansion_uniformizer, LaurentSeries.coe_algebraMap, PowerSeries.coe_X]
+  have hC : φ (algebraMap K (RatFunc K) c) = ψ (PowerSeries.C c) :=
+    (φ.commutes c).trans (HahnSeries.algebraMap_apply' ℤ c)
+  have hXpow (m : ℕ) : φ (RatFunc.X ^ m)⁻¹ = ψ PowerSeries.X ^ m := by
+    rw [← inv_pow, map_pow, hX]
+  have hunit {m : ℕ} (hm : 0 < m) :
+      (1 - PowerSeries.X ^ m : K⟦X⟧) * (1 - PowerSeries.X ^ m)⁻¹ = 1 :=
+    PowerSeries.mul_inv_cancel _ (by simp [hm.ne'])
+  have hinv {m : ℕ} (hm : 0 < m) :
+      φ (1 - (RatFunc.X ^ m)⁻¹)⁻¹ = ψ (1 - PowerSeries.X ^ m)⁻¹ := by
+    rw [map_inv₀]
+    refine inv_eq_of_mul_eq_one_right ?_
+    simpa only [map_mul, map_sub, map_one, map_pow, hXpow] using congrArg ψ (hunit hm)
+  refine ⟨(1 - PowerSeries.X ^ d)⁻¹ * (1 - PowerSeries.X ^ e)⁻¹ *
+    (1 + PowerSeries.C c * PowerSeries.X ^ n), ?_, ?_⟩
+  · rw [← LaurentSeries.coe_algebraMap]
+    simp only [map_mul, map_add, map_one, map_pow, hinv hd, hinv he, hC, hXpow, ψ]
+  · linear_combination (1 + PowerSeries.C c * PowerSeries.X ^ n) *
+      ((1 - PowerSeries.X ^ e) * (1 - PowerSeries.X ^ e)⁻¹ * hunit hd + hunit he)
 
 end TauCeti.Place

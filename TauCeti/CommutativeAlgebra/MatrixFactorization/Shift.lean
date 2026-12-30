@@ -16,9 +16,10 @@ and negates both maps, is a self-equivalence of the homotopy category `HMF(S,w)`
 `MatrixFactorization.HomotopyCategory`. This file equips `HMF(S,w)` with the shift by `ℤ` that
 it generates, so that the shift by `1` is the parity shift.
 
-This is the shift of Happel's triangulation. Finite-projective matrix factorizations with the
-componentwise split exact structure form a Frobenius exact category, and every factorization
-`X` has the relative injective presentation
+This shift corresponds to stable suspension, the shift of the triangulation of the stable category,
+under the equivalence below. Finite-projective matrix factorizations with the componentwise split
+exact structure form a Frobenius exact category, and every factorization `X` has the relative
+injective presentation
 
 `X ⟶ diskSum X ⟶ X[1]`
 

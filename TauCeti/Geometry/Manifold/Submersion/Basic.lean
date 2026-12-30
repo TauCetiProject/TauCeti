@@ -11,8 +11,8 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
-import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.Topology.Maps.LocalSections
 
 -- Access the body of `Manifold.IsSubmersionOfComplement`, which Mathlib does not expose, to supply
@@ -82,6 +82,8 @@ constant on the fibres factors through a unique `C^m` map
 * `Manifold.IsSubmersion.isOpenMap`: a submersion from a boundaryless manifold is an open map.
 * `Manifold.IsSubmersionAt.exists_isOpen_forall_isOpen_image`: a submersion at a point, from a
   boundaryless manifold, maps open subsets of a neighbourhood of that point to open sets.
+* `Manifold.IsSubmersionAt.map_nhds_eq`: a submersion at `x`, from a boundaryless manifold, maps the
+  neighbourhood filter of `x` onto that of its value.
 * `Manifold.IsSubmersion.finrank_le`: a submersion out of a nonempty manifold does not raise
   dimension.
 * `Manifold.IsSubmersionAtOfComplement.exists_isOpen_subset_isPreconnected_inter_preimage` and
@@ -246,17 +248,11 @@ derivative of `φ` followed by the projection `u ↦ (L u).1`. -/
 theorem mfderiv_extend_comp_mfderiv (hn : n ≠ 0) {y : M} (hy : y ∈ h.domChart.source) :
     (mfderiv J 𝓘(𝕜, E'') (h.codChart.extend J) (f y)).comp (mfderiv I J f y) =
       h.projection.comp (mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) y) := by
-  have hfy : f y ∈ h.codChart.source := h.source_subset_preimage_source hy
-  have hψ : MDifferentiableAt J 𝓘(𝕜, E'') (h.codChart.extend J) (f y) :=
-    (h.codChart.contMDiffAt_extend h.codChart_mem_maximalAtlas hfy).mdifferentiableAt hn
-  have hφ : MDifferentiableAt I 𝓘(𝕜, E) (h.domChart.extend I) y :=
-    (h.domChart.contMDiffAt_extend h.domChart_mem_maximalAtlas hy).mdifferentiableAt hn
-  have hf : MDifferentiableAt I J f y :=
-    ((h.contMDiffOn y hy).contMDiffAt (h.domChart.open_source.mem_nhds hy)).mdifferentiableAt hn
-  have heq : h.codChart.extend J ∘ f =ᶠ[𝓝 y] h.projection ∘ h.domChart.extend I :=
-    eventually_of_mem (h.domChart.open_source.mem_nhds hy) fun z hz ↦ h.codChart_extend_apply hz
-  exact hasMFDerivAt_unique (hψ.hasMFDerivAt.comp y hf.hasMFDerivAt)
-    ((h.projection.hasMFDerivAt.comp y hφ.hasMFDerivAt).congr_of_eventuallyEq_abuse heq)
+  have hn' : 1 ≤ n := ENat.one_le_iff_ne_zero_withTop.2 hn
+  exact TauCeti.mfderiv_extend_comp_mfderiv_of_eqOn_extend
+    (IsManifold.maximalAtlas_subset_of_le hn' h.domChart_mem_maximalAtlas)
+    (IsManifold.maximalAtlas_subset_of_le hn' h.codChart_mem_maximalAtlas)
+    h.mapsto_domChart_source_codChart_source h.writtenInCharts hy
 
 /-- The derivative of a submersion at any point of the source of its domain chart is
 surjective. -/
@@ -669,6 +665,17 @@ theorem IsSubmersionAt.exists_isOpen_forall_isOpen_image [I.Boundaryless]
       exact hs.mem_nhds hy)
   filter_upwards [hW.mem_nhds hyW, hσs] with z hzW hzs
   exact ⟨σ z, hzs, hfσ z hzW⟩
+
+omit [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
+/-- **A submersion at a point is open at that point.** If `f` is a `C^n` submersion at `x` and the
+model of `M` has no boundary, then `f` maps the neighbourhood filter of `x` onto that of `f x`. -/
+theorem IsSubmersionAt.map_nhds_eq [I.Boundaryless] (h : IsSubmersionAt I J n f x) :
+    map f (𝓝 x) = 𝓝 (f x) := by
+  obtain ⟨V, hV, hxV, himage⟩ := h.exists_isOpen_forall_isOpen_image
+  refine le_antisymm h.contMDiffAt.continuousAt fun s hs ↦ ?_
+  obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.1 (mem_map.1 hs)
+  exact mem_of_superset ((himage _ inter_subset_right (ht.inter hV)).mem_nhds
+    ⟨x, ⟨hxt, hxV⟩, rfl⟩) (image_subset_iff.2 fun y hy ↦ hts hy.1)
 
 section Descent
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
 
@@ -28,6 +29,8 @@ surjectivity of `P` (`PeriodPair.weierstrassPoint_surjective`), it gives the gro
 ## Main results
 
 * `PeriodPair.hasDerivAt_derivWeierstrassP`: `℘'' = 6 ℘² - g₂ / 2` off the lattice.
+* `PeriodPair.hasDerivAt_eval_weierstrassP`: the chain rule `(F(℘))' = F'(℘) ℘'` for a
+  polynomial `F`.
 * `PeriodPair.weierstrassP_add`, `PeriodPair.derivWeierstrassP_add`: the addition theorems for `℘`
   and `℘'`.
 * `PeriodPair.weierstrassPoint_add`: `P(z + w) = P(z) + P(w)`.
@@ -122,6 +125,18 @@ theorem deriv_derivWeierstrassP_eq_two (hz : z ∉ L.lattice)
     (hg₂ : L.g₂ = 12 * ℘[L] z ^ 2 - 4) : deriv ℘'[L] z = 2 := by
   rw [L.deriv_derivWeierstrassP hz, hg₂]
   ring
+
+/-- **Chain rule for polynomials in `℘`.** Off the lattice, `F(℘)` has derivative `F′(℘) ℘′`. -/
+theorem hasDerivAt_eval_weierstrassP (F : Polynomial ℂ) (hz : z ∉ L.lattice) :
+    HasDerivAt (fun v ↦ F.eval (℘[L] v)) ((Polynomial.derivative F).eval (℘[L] z) * ℘'[L] z) z :=
+  (F.hasDerivAt _).comp z (L.hasDerivAt_weierstrassP hz)
+
+/-- Near a point off the lattice, the derivative of `F(℘)` is `F′(℘) ℘′`. -/
+theorem deriv_eval_weierstrassP_eventuallyEq (F : Polynomial ℂ) (hz : z ∉ L.lattice) :
+    deriv (fun v ↦ F.eval (℘[L] v)) =ᶠ[𝓝 z]
+      fun v ↦ (Polynomial.derivative F).eval (℘[L] v) * ℘'[L] v := by
+  filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz] with v hv
+  exact (L.hasDerivAt_eval_weierstrassP F hv).deriv
 
 /-! ### The addition theorem for `℘` and `℘'` -/
 

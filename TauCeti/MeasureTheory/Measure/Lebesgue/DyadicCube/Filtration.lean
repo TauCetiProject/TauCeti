@@ -66,6 +66,8 @@ The filtration is the `ℝⁿ` counterpart of the dyadic filtration of the unit 
   `TauCeti.condExp_shiftedDyadicFiltration_ae_eq`,
   `TauCeti.isRelativeCondExp_shiftedDyadicFiltration`: conditional expectations are cube
   averages.
+* `TauCeti.eLpNorm_setAverage_shiftedDyadicCube_of_nonneg`: the cube averages of a nonnegative
+  locally integrable function keep its `L¹` norm at every level.
 * `TauCeti.iSup_shiftedDyadicFiltration`: the levels generate the Borel σ-algebra.
 * `TauCeti.biUnion_shiftedDyadicCube_image_shiftedDyadicIndex`: a set measurable at time `n` is
   the union of the cubes of level `-n` that it meets.
@@ -297,6 +299,32 @@ theorem condLExp_shiftedDyadicFiltration_ae_eq (a : ι → Fin 3) (g : (ι → �
   rw [shiftedDyadicFiltration_eq_comap]
   simpa only [preimage_shiftedDyadicIndex_singleton] using
     condLExp_comap_ae_eq_setLAverage (comap_shiftedDyadicIndex_le a (-n)) (fun m => by simp) g
+
+/-- **Dyadic averages of a nonnegative function keep its `L¹` norm.** For a measure finite on
+compact sets and a nonnegative locally integrable `f`, the averages of `f` over the cubes of side
+`2⁻ⁿ` of a shifted dyadic grid have the same `L¹` norm as `f` at every time `n`, finite or not.
+For instance, for Lebesgue measure and the indicator of the unit cube `[0, 1)ᵈ` of the unshifted
+grid (`a = 0`), the averages at time `n ≤ 0` are `2ⁿᵈ` on the cube `[0, 2⁻ⁿ)ᵈ` and `0` elsewhere:
+as these cubes grow the averages tend to `0` almost everywhere, while keeping `L¹` norm one. -/
+theorem eLpNorm_setAverage_shiftedDyadicCube_of_nonneg (a : ι → Fin 3) {f : (ι → ℝ) → ℝ}
+    (hf : LocallyIntegrable f μ) (hf₀ : 0 ≤ᵐ[μ] f) (n : ℤ) :
+    eLpNorm (fun x => ⨍ y in shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) x), f y ∂μ) 1 μ =
+      eLpNorm f 1 μ := by
+  have hQ (x : ι → ℝ) : ‖⨍ y in shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) x), f y ∂μ‖ₑ =
+      ⨍⁻ y in shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) x), ENNReal.ofReal (f y) ∂μ := by
+    have h₀ := ae_restrict_of_ae (s := shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) x)) hf₀
+    have havg : 0 ≤ ⨍ y in shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) x), f y ∂μ := by
+      rw [setAverage_eq]
+      exact smul_nonneg (inv_nonneg.2 measureReal_nonneg) (integral_nonneg_of_ae h₀)
+    rw [Real.eNorm_of_nonneg havg,
+      ofReal_setAverage (hf.integrableOn_shiftedDyadicCube a (-n) _) h₀, setLAverage_eq]
+  rw [eLpNorm_one_eq_lintegral_eNorm (((stronglyMeasurable_comp_shiftedDyadicIndex a n
+      fun m => ⨍ y in shiftedDyadicCube a (-n) m, f y ∂μ).mono
+      ((shiftedDyadicFiltration a).le n)).aestronglyMeasurable),
+    eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable, lintegral_congr hQ,
+    ← lintegral_congr_ae (condLExp_shiftedDyadicFiltration_ae_eq a _ n),
+    lintegral_condLExp]
+  exact lintegral_congr_ae (hf₀.mono fun x hx => (Real.eNorm_of_nonneg hx).symm)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 

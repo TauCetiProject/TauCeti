@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.TiltedLaw.Critical
 import TauCeti.Analysis.PSeries
-import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.GaltonWatson.GeometricOffspring
 
 /-!
 # Examples: tilted laws of weight sequences and their critical tilts
@@ -65,21 +65,6 @@ example : (poissonMeasure 0).sizeConditionedLaw 3 = 0 :=
 
 /-! ### Constant weights -/
 
-/-- The constant weights tilted at `t` have mass `t^k (1 - t)` at `k`. For `t ≥ 1` both sides are
-zero. -/
-private theorem tiltedLaw_one_singleton (t : ℝ≥0∞) (k : ℕ) :
-    tiltedLaw (fun _ ↦ 1) t {k} = t ^ k * (1 - t) := by
-  simp [tiltedLaw_singleton, ENNReal.tsum_geometric, div_eq_mul_inv]
-
-/-- The constant weights tilted at `1 - p` give the geometric law of parameter `p`. -/
-theorem tiltedLaw_one_eq_geometricMeasure {p : unitInterval} (hp : p ≠ 0) :
-    tiltedLaw (fun _ ↦ 1) (ENNReal.ofReal (1 - p)) = geometricMeasure p := by
-  have hp1 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 (unitInterval.le_one p)
-  refine Measure.ext_of_singleton fun k ↦ ?_
-  rw [tiltedLaw_one_singleton, geometricMeasure_singleton hp, ← ENNReal.ofReal_one,
-    ← ENNReal.ofReal_sub _ hp1, sub_sub_cancel, ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_pow hp1]
-
 /-- The constant weights tilted at `½` have mass `2^(-k-1)` at `k`. -/
 theorem tiltedLaw_one_half_singleton (k : ℕ) :
     tiltedLaw (fun _ ↦ 1) 2⁻¹ {k} = 2⁻¹ ^ (k + 1) := by
@@ -94,8 +79,7 @@ theorem offspringMean_tiltedLaw_one_eq_one_iff {t : ℝ≥0∞} :
     have h2 : ENNReal.ofReal (1 - p) = 2⁻¹ := by
       rw [show (1 - p : ℝ) = 2⁻¹ by norm_num [p], ENNReal.ofReal_inv_of_pos two_pos,
         ENNReal.ofReal_ofNat]
-    rw [← h2, tiltedLaw_one_eq_geometricMeasure hp, Measure.offspringMean_def,
-      lintegral_cast_geometricMeasure]
+    rw [← h2, tiltedLaw_one_eq_geometricMeasure hp, Measure.offspringMean_geometricMeasure]
     norm_num [p]
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ h1⟩
   exact eq_of_offspringMean_tiltedLaw_eq zero_ne_one (by simp) (by simp) (h.trans h1.symm)

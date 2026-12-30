@@ -54,6 +54,8 @@ comparison to generators on both sides.
   commutators with each joined subgroup lie in that join.
 * `TauCeti.commutator_le_iff_map_mk'_eq_bot`: `⁅A, B⁆ ≤ N` for a normal `N` says that the images
   of `A` and `B` in `G ⧸ N` commute.
+* `Subgroup.map_mk'_le_center_iff`: the image of `H` in `G ⧸ N` is central exactly when
+  `⁅G, H⁆ ≤ N`.
 * `Subgroup.commutator_sup_sup_le`: `⁅A ⊔ N, B ⊔ N⁆ ≤ ⁅A, B⁆ ⊔ N` for a normal `N`.
 * `TauCeti.commutator_commutator_le_of_rotate`: the Three Subgroups Lemma relative to a normal
   subgroup `N`.
@@ -72,7 +74,9 @@ comparison to generators on both sides.
 * `QuotientGroup.commute_mk_iff`: two classes in `G ⧸ N` commute exactly when the commutator of
   representatives lies in `N`.
 * `MonoidHom.commutatorElement_mem_ker_iff`: the images of two elements under a homomorphism
-  into a monoid commute exactly when their commutator lies in the kernel.
+  into a monoid commute exactly when their commutator lies in the kernel; in particular a
+  homomorphism into a commutative monoid is trivial at commutators
+  (`MonoidHom.map_commutatorElement_eq_one`).
 * `MonoidHom.commutator_top_ker_comp_le_ker`: if `p` has central kernel, then `φ` kills the
   commutators of arbitrary elements with the kernel of `p ∘ φ`.
 * `MonoidHom.commutatorElement_eq_of_ker_le_center`,
@@ -90,6 +94,8 @@ comparison to generators on both sides.
   factors, which do not change the commutator.
 * `TauCeti.commutatorElement_mul_left_of_commute`: `⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆` when `a`
   commutes with `⁅b, c⁆`.
+* `Commute.commutatorElement_commutatorElement_eq`: `⁅⁅f, a⁆, g⁆ = ⁅f, g⁆` when `a * f⁻¹ * a⁻¹`
+  commutes with `g`.
 * `TauCeti.commutatorElement_mul_left_eq_mul_of_mem_zpowers`: `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`
   when `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`.
 * `TauCeti.isConj_commutatorElement_inv_inv`: `⁅a⁻¹, b⁻¹⁆` is conjugate to `⁅a, b⁆`, by `a * b`.
@@ -106,6 +112,8 @@ comparison to generators on both sides.
   the collection formulas `⁅a ^ n, b⁆ = ⁅a, b⁆ ^ n * ⁅a, ⁅a, b⁆⁆ ^ (n choose 2)` and
   `⁅a, b ^ n⁆ = ⁅a, b⁆ ^ n * ⁅b, ⁅a, b⁆⁆ ^ (n choose 2)` when the iterated commutator commutes
   with `⁅a, b⁆` and with the powered input, for instance when it is central.
+* `Commute.of_commute_commutatorElement_of_coprime`: elements `a` and `b` commute if `a` commutes
+  with `⁅a, b⁆` and the orders of `a` and `⁅a, b⁆` are coprime.
 * `TauCeti.commute_commutatorElement_of_inv_mul_mul_mem_zpowers`: two elements conjugating `g`
   into `⟨g⟩` have a commutator that centralizes `g`.
 * `Subgroup.mem_of_adjacent_of_commutator`: a structure-constant-one family indexed by ordered
@@ -136,6 +144,16 @@ open scoped commutatorElement Pointwise
 
 variable {G : Type*} [Group G] {X Y : Set G} {N : Subgroup G}
 
+/-- If `a` commutes with `⁅a, b⁆` and the orders of `a` and `⁅a, b⁆` are coprime, then `a` commutes
+with `b`. -/
+theorem _root_.Commute.of_commute_commutatorElement_of_coprime {a b : G} (h : Commute a ⁅a, b⁆)
+    (hcop : (orderOf a).Coprime (orderOf ⁅a, b⁆)) : Commute a b := by
+  -- The powers of `⁅a, b⁆` are the commutators `⁅a ^ n, b⁆`, so its order divides that of `a`.
+  have hpow : ⁅a, b⁆ ^ orderOf a = 1 := by
+    rw [h.commutatorElement_pow_left, pow_orderOf_eq_one, commutatorElement_one_left]
+  have hone := Nat.eq_one_of_dvd_coprimes hcop (orderOf_dvd_of_pow_eq_one hpow) dvd_rfl
+  exact commutatorElement_eq_one_iff_commute.mp (orderOf_eq_one_iff.mp hone)
+
 /-- The commutator of two paired products splits into the product of the same-position
 commutators when the cross terms commute and `c * a` commutes with `⁅b, d⁆`. -/
 theorem commutatorElement_mul_mul_eq_mul_of_commute {a b c d : G}
@@ -151,6 +169,13 @@ theorem commutatorElement_mul_mul_eq_mul_of_commute {a b c d : G}
 theorem commutatorElement_mul_left_of_commute {a b c : G} (h : Commute a ⁅b, c⁆) :
     ⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆ := by
   rw [commutatorElement_mul_left_eq_conj_mul, h.eq, mul_inv_cancel_right]
+
+/-- If the conjugate `a * f⁻¹ * a⁻¹` commutes with `g`, then `⁅⁅f, a⁆, g⁆ = ⁅f, g⁆`. -/
+theorem _root_.Commute.commutatorElement_commutatorElement_eq {f g a : G}
+    (h : Commute (a * f⁻¹ * a⁻¹) g) : ⁅⁅f, a⁆, g⁆ = ⁅f, g⁆ := by
+  rw [show ⁅f, a⁆ = f * (a * f⁻¹ * a⁻¹) by rw [commutatorElement_def]; group,
+    commutatorElement_def, commutatorElement_def, mul_assoc f, h.eq]
+  group
 
 /-- If `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`, then
 `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`. So `a ↦ ⁅a, h⁆` is multiplicative on the elements that commute
@@ -412,6 +437,13 @@ theorem commutator_le_iff_map_mk'_eq_bot {A B : Subgroup G} [N.Normal] :
     ⁅A, B⁆ ≤ N ↔ ⁅A.map (QuotientGroup.mk' N), B.map (QuotientGroup.mk' N)⁆ = ⊥ := by
   rw [← map_commutator, Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk']
 
+/-- For a normal subgroup `N`, the image of `H` in the quotient `G ⧸ N` is central exactly when the
+commutator `⁅G, H⁆` lies in `N`. -/
+theorem _root_.Subgroup.map_mk'_le_center_iff {H : Subgroup G} [N.Normal] :
+    H.map (QuotientGroup.mk' N) ≤ center (G ⧸ N) ↔ ⁅(⊤ : Subgroup G), H⁆ ≤ N := by
+  rw [commutator_le_iff_map_mk'_eq_bot, map_top_of_surjective _ (QuotientGroup.mk'_surjective N),
+    commutator_top_left_eq_bot_iff_le_center]
+
 /-- Enlarging both factors of a commutator by a normal subgroup `N` enlarges the commutator only
 by `N`: `⁅A ⊔ N, B ⊔ N⁆ ≤ ⁅A, B⁆ ⊔ N`, since modulo `N` the factors `A ⊔ N` and `B ⊔ N` have the
 same images as `A` and `B`. -/
@@ -480,6 +512,14 @@ theorem _root_.MonoidHom.commutatorElement_mem_ker_iff {M : Type*} [Monoid M] (f
   rw [← MonoidHom.ker_toHomUnits, MonoidHom.mem_ker, map_commutatorElement,
     commutatorElement_eq_one_iff_commute, ← Commute.units_val_iff, MonoidHom.coe_toHomUnits,
     MonoidHom.coe_toHomUnits]
+
+-- `high`, as for a target group Mathlib's simp lemma `map_commutatorElement` applies as well, and
+-- leaves `⁅f a, f b⁆`, which `simp` does not reduce to `1`
+/-- A homomorphism into a commutative monoid is trivial at commutators. -/
+@[simp high]
+theorem _root_.MonoidHom.map_commutatorElement_eq_one {M : Type*} [CommMonoid M] (f : G →* M)
+    (a b : G) : f ⁅a, b⁆ = 1 :=
+  MonoidHom.mem_ker.mp (f.commutatorElement_mem_ker_iff.mpr (Commute.all _ _))
 
 /-- **A subdirect product with a commutative factor contains the commutators.** If a subgroup
 `I` of `G × A`, with `A` commutative, projects onto `G`, then `(c, 1) ∈ I` for every `c` in the
@@ -564,11 +604,7 @@ theorem _root_.Set.commutator_top_normalClosure_eq_closure (s : Set G) :
     intro x
     obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective N x
     exact (QuotientGroup.commute_mk_iff (N := N)).mpr (hmem g ht)
-  have hle : ⁅(⊤ : Subgroup G), normalClosure s⁆ ≤ N := by
-    rwa [commutator_le_iff_map_mk'_eq_bot,
-      map_top_of_surjective _ (QuotientGroup.mk'_surjective N),
-      commutator_top_left_eq_bot_iff_le_center]
-  refine le_antisymm hle ((closure_le _).mpr ?_)
+  refine le_antisymm (map_mk'_le_center_iff.mp hcent) ((closure_le _).mpr ?_)
   rintro _ ⟨g, t, ht, rfl⟩
   exact commutator_mem_commutator (mem_top g) (subset_normalClosure ht)
 
@@ -639,7 +675,7 @@ theorem isMulCommutative_of_forall_exists_monoidHom_apply_ne_one {A : Type*} [Co
   refine IsMulCommutative.of_comm fun a b ↦ commutatorElement_eq_one_iff_mul_comm.mp ?_
   by_contra hne
   obtain ⟨φ, hφ⟩ := h _ hne
-  exact hφ (φ.commutatorElement_mem_ker_iff.mpr (Commute.all _ _))
+  exact hφ (φ.map_commutatorElement_eq_one a b)
 
 /-- A product of `n` commutators lies in the commutator subgroup. -/
 theorem commutatorSet_pow_subset_commutator (n : ℕ) : commutatorSet G ^ n ⊆ commutator G :=

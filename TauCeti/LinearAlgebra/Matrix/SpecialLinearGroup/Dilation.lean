@@ -30,6 +30,11 @@ by hyperbolic distance `|s|`, upward for `s > 0` and downward for `s < 0`.
 * `Matrix.SpecialLinearGroup.dilation_add`, `dilation_inv`, `dilation_zpow`: the family is a
   one-parameter subgroup.
 * `Matrix.SpecialLinearGroup.commute_dilation`: any two dilations commute.
+* `Matrix.ProjectiveSpecialLinearGroup.dilationHom` sends a real parameter to its projective
+  dilation. It is injective (`dilationHom_injective`), and its integer powers are given by
+  `mk_dilation_zpow`.
+* `Matrix.ProjectiveSpecialLinearGroup.conj_dilation_injective`: conjugating projective
+  dilations by a fixed element preserves injectivity in the real parameter.
 * `Matrix.ProjectiveSpecialLinearGroup.conj_mul_dilation_dilation`: shifting the frame by a
   dilation preserves the conjugate of a dilation.
 * `Matrix.SpecialLinearGroup.eq_dilation_two_mul_log`: every diagonal matrix of `SL(2, ℝ)` with
@@ -318,7 +323,45 @@ end Matrix.SpecialLinearGroup
 
 namespace Matrix.ProjectiveSpecialLinearGroup
 
-open Matrix.SpecialLinearGroup (commute_dilation dilation)
+open Matrix.SpecialLinearGroup (commute_dilation dilation dilation_add)
+
+/-- The projective dilations form a one-parameter subgroup with signed arclength as parameter. -/
+def dilationHom : Multiplicative ℝ →* PSL(2, ℝ) where
+  toFun s := ↑(dilation s.toAdd)
+  map_one' := by simp
+  map_mul' s t := by rw [toAdd_mul, dilation_add, QuotientGroup.mk_mul]
+
+/-- The projective dilation homomorphism sends each parameter to the class of its dilation. -/
+@[simp]
+theorem dilationHom_apply (s : Multiplicative ℝ) :
+    dilationHom s = (dilation s.toAdd : PSL(2, ℝ)) :=
+  (rfl)
+
+/-- A projective dilation determines its signed real parameter. -/
+theorem dilationHom_injective : Function.Injective dilationHom := by
+  intro s t h
+  simp only [dilationHom_apply, mk_eq_mk_iff] at h
+  rcases h with h | h
+  · have h₀₀ := congrArg (fun A : SL(2, ℝ) ↦ (A : Matrix (Fin 2) (Fin 2) ℝ) 0 0) h
+    simp [SpecialLinearGroup.coe_dilation] at h₀₀
+    exact h₀₀.symm
+  · have h₀₀ := congrArg (fun A : SL(2, ℝ) ↦ (A : Matrix (Fin 2) (Fin 2) ℝ) 0 0) h
+    simp only [SpecialLinearGroup.coe_neg, SpecialLinearGroup.coe_dilation, Matrix.neg_apply,
+      Matrix.of_apply, Matrix.cons_val_zero] at h₀₀
+    exact False.elim <| ((neg_lt_zero.mpr (Real.exp_pos _)).trans (Real.exp_pos _)).ne' h₀₀
+
+/-- An integer power of a projective dilation multiplies its signed parameter by the exponent. -/
+@[simp]
+theorem mk_dilation_zpow (s : ℝ) (n : ℤ) :
+    (dilation s : PSL(2, ℝ)) ^ n = ↑(dilation (n * s)) := by
+  simpa only [dilationHom_apply, toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul] using
+    (dilationHom.map_zpow (Multiplicative.ofAdd s) n).symm
+
+/-- For a fixed `p`, the conjugated projective dilation determines its real parameter. -/
+theorem conj_dilation_injective (p : PSL(2, ℝ)) :
+    Function.Injective fun s : ℝ ↦ p * ↑(dilation s) * p⁻¹ := by
+  simpa only [Function.comp_def, MulAut.conj_apply, dilationHom_apply, toAdd_ofAdd] using
+    (MulAut.conj p).injective.comp (dilationHom_injective.comp Multiplicative.ofAdd.injective)
 
 /-- Right multiplication of the frame by a dilation leaves the conjugate of any dilation
 unchanged. -/

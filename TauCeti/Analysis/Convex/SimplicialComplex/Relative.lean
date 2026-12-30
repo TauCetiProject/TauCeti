@@ -21,7 +21,9 @@ This is the relative subdivision theorem used to make triangulations agree on ov
 The restriction of a subdivision to any original simplex triangulates that simplex.
 More generally, a subdivision induces a subdivision of every original subcomplex by retaining
 its whole closed simplices (`IsSubdivision.restrictConvexHull`). This restriction is available over
-an arbitrary ordered field, without topological or finite-dimensional assumptions.
+an arbitrary ordered field, without topological or finite-dimensional assumptions. It rests on the
+fact that a simplex which lies in a simplex of a complex and is covered by some simplices of that
+complex lies in one of them (`exists_mem_convexHull_subset_of_subset_biUnion`).
 
 Consequently the prescribed triangulation meets each remaining simplex in a subcomplex
 of its boundary, and the cell-extension theorem applies to the remaining simplices.
@@ -99,18 +101,8 @@ theorem IsSubdivision.restrictConvexHull (h : L.IsSubdivision K) (hAK : A ≤ K)
   refine ⟨hspace, ?_⟩
   intro s hs
   obtain ⟨hsL, hsA⟩ := mem_restrictConvexHull_faces.mp hs
-  have hsne := L.nonempty_of_mem_faces hsL
-  let x := s.centerMass (fun _ ↦ (1 : 𝕜)) id
-  have hxs : x ∈ convexHull 𝕜 (s : Set E) :=
-    s.centerMass_id_mem_convexHull (fun _ _ ↦ zero_le_one)
-      (Finset.sum_pos (fun _ _ ↦ one_pos) hsne)
-  obtain ⟨u, hu, hxu⟩ := mem_space_iff.mp (hsA hxs)
   obtain ⟨t, ht, hst⟩ := h.exists_convexHull_subset hsL
-  have hext := (K.indep ht).isExtreme_convexHull_inter (u : Set E)
-  have hxcommon := K.inter_subset_convexHull ht (hAK hu) ⟨hst hxs, hxu⟩
-  refine ⟨u, hu, convexHull_min ?_ (convex_convexHull 𝕜 _)⟩
-  exact (hext.subset_of_centerMass_mem (fun _ _ ↦ one_pos) hst hxcommon).trans
-    (convexHull_mono inter_subset_right)
+  exact exists_mem_convexHull_subset_of_subset_biUnion hAK ht (L.nonempty_of_mem_faces hsL) hst hsA
 
 end LinearOrderedField
 

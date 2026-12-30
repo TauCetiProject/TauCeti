@@ -526,6 +526,17 @@ theorem LocallyOfWeaklyFiniteType.comp {f : X ⟶ Y} {g : Y ⟶ Z}
     ((locallyOfWeaklyFiniteType_iff_chartLocally f).mp hf)
     ((locallyOfWeaklyFiniteType_iff_chartLocally g).mp hg)
 
+/-- **Right-cancellation of morphisms locally of weakly finite type**: if `f ≫ g` is locally of
+weakly finite type, then so is `f`. -/
+theorem LocallyOfWeaklyFiniteType.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hfg : LocallyOfWeaklyFiniteType (f ≫ g)) : LocallyOfWeaklyFiniteType f :=
+  (locallyOfWeaklyFiniteType_iff_chartLocally f).mpr <| chartLocally_of_comp
+    (fun hα hβ ↦ by rw [Pair.Hom.toRingHom_comp]; exact hβ.comp hα)
+    (fun C T s hT ↦ (isTopologicallyFiniteType_toRationalLocalizationHom
+      C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT).isTopologicallyFiniteType_toRingHom)
+    (fun h ↦ Pair.Hom.isTopologicallyFiniteType_toRingHom_of_comp h)
+    ((locallyOfWeaklyFiniteType_iff_chartLocally (f ≫ g)).mp hfg)
+
 /-- `LocallyOfWeaklyFiniteType` is stable under composition. -/
 instance LocallyOfWeaklyFiniteType.isStableUnderComposition :
     LocallyOfWeaklyFiniteType.{u}.IsStableUnderComposition where

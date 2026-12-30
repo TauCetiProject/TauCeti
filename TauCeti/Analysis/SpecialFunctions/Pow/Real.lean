@@ -174,6 +174,7 @@ with the corresponding integral of `q`-th powers.
 * `Real.sqrt_pow_eq_rpow`: `√(x ^ n) = x ^ (n / 2)` for `0 ≤ x`.
 * `Real.pow_sqrt_eq_rpow`: `√x ^ n = x ^ (n / 2)` for `0 ≤ x`.
 * `Real.sq_rpow_div_two`: `(x ^ 2) ^ (s / 2) = x ^ s` for `0 ≤ x`.
+* `Real.abs_pow_rpow_div_natCast`: `|x ^ n| ^ (s / n) = |x| ^ s` for every real `x` and `n ≠ 0`.
 * `Real.rpow_div_two_sq`: `(x ^ (s / 2)) ^ 2 = x ^ s` for `0 ≤ x`.
 * `Real.sqrt_rpow_sq`: `(√x ^ y) ^ 2 = x ^ y` for `0 ≤ x`.
 * `Real.rpow_one_div_natCast_sub_le_iff`: `x ^ (1 / (d - i)) ≤ y ↔ x ≤ y ^ (d - i)` for `i < d`
@@ -245,6 +246,8 @@ with the corresponding integral of `q`-th powers.
   `M * R' ^ p < ε`.
 * `Real.exists_pos_mul_rpow_lt`: for `0 < ε` and a nonzero exponent `δ`, some `r > 0` satisfies
   `K * r ^ δ < ε`.
+* `ENNReal.eq_zero_of_forall_le_ofReal_mul_rpow`: `x = 0` in `ℝ≥0∞` when `x ≤ K * r ^ s` for all
+  `r > 0`, for a nonzero exponent `s`.
 * `Real.rpow_sub_mul_mul_rpow_mul`: `x ^ ((s - a) t) x ^ (a t) = x ^ (s t)` for `0 < x`.
 * `Real.rpow_sub_pow_mul_rpow_mul_natCast`: `(x ^ (s - a)) ^ n x ^ (a n) = x ^ (s n)` for
   `0 < x`.
@@ -416,6 +419,11 @@ theorem rpow_three_div_two_eq_mul_sqrt (x : ℝ) : x ^ (3 / 2 : ℝ) = x * √x 
 @[simp]
 theorem sq_rpow_div_two {a : ℝ} (ha : 0 ≤ a) (s : ℝ) : (a ^ 2) ^ (s / 2) = a ^ s := by
   rw [rpow_div_two_eq_sqrt s (sq_nonneg a), sqrt_sq ha]
+
+/-- For `n ≠ 0` and every real `x`, taking the real power `s / n` of `|x ^ n|` gives `|x| ^ s`. -/
+theorem abs_pow_rpow_div_natCast (x : ℝ) {n : ℕ} (hn : n ≠ 0) (s : ℝ) :
+    |x ^ n| ^ (s / n) = |x| ^ s := by
+  rw [abs_pow, ← rpow_natCast_mul (abs_nonneg x), mul_div_cancel₀ s (Nat.cast_ne_zero.mpr hn)]
 
 /-- For a nonnegative real number `a`, squaring the real power `a ^ (s / 2)` gives `a ^ s`. -/
 @[simp]
@@ -842,6 +850,18 @@ theorem exists_pos_mul_rpow_lt (K : ℝ) {ε δ : ℝ} (hε : 0 < ε) (hδ : δ 
   rw [rpow_inv_rpow (by positivity) hδ]
   field_simp
   linarith
+
+open scoped ENNReal in
+/-- An extended nonnegative real bounded by `K * r ^ s` for every `r > 0`, with `s ≠ 0`, is zero:
+let `r` tend to `0` when `s > 0` and to `∞` when `s < 0`. -/
+theorem _root_.ENNReal.eq_zero_of_forall_le_ofReal_mul_rpow {x : ℝ≥0∞} {K s : ℝ} (hs : s ≠ 0)
+    (h : ∀ r : ℝ, 0 < r → x ≤ ENNReal.ofReal (K * r ^ s)) : x = 0 := by
+  by_contra hx
+  have hx' : x ≠ ∞ := ((h 1 one_pos).trans_lt ENNReal.ofReal_lt_top).ne
+  have hpos : 0 < x.toReal := ENNReal.toReal_pos hx hx'
+  obtain ⟨r, hr, hlt⟩ := exists_pos_mul_rpow_lt K hpos hs
+  rw [← ENNReal.ofReal_lt_ofReal_iff hpos, ENNReal.ofReal_toReal hx'] at hlt
+  exact hlt.not_ge (h r hr)
 
 /-- If `0 < R' ≤ T`, `x ≤ T` and `S + 1 ≤ 0`, then `T ^ S * x ≤ R' ^ (S + 1)`: the bound
 `T ^ S * x ≤ T ^ (S + 1)` followed by antitonicity of `r ↦ r ^ (S + 1)` for a nonpositive

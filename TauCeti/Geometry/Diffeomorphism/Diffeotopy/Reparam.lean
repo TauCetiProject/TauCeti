@@ -22,6 +22,8 @@ This file constructs the *temporal* operations, which act on the time variable i
 * **Time reversal.** `Φ.reverse` is the reparametrization by `t ↦ 1 - t`, with time slices
   `φ_{1 - t} ∘ φ₁⁻¹`. It runs from the identity to `φ₁⁻¹` backwards along the motion of `Φ`, and
   `Φ.reverse.reverse = Φ`.
+* **Initial parts.** `Φ.initialPart t` is the reparametrization by `s ↦ t s`, with time slices
+  `φ_{t s}`: it runs through `Φ` over the times `[0, t]` and ends at `φ_t`.
 * **Concatenation.** `Φ.concat Ψ hn` first runs through `Φ` and then through `Ψ` after `φ₁`: its
   time slices are `φ_{a t}` for `t ≤ 1 / 2` and `ψ_{b t} ∘ φ₁` for `1 / 2 ≤ t`, where `a` and `b`
   are smooth transitions which are constant near the ends and the middle of the interval. It is the
@@ -46,6 +48,7 @@ respect homotopy.
 
 * `TauCeti.Diffeotopy.reparam`: the time reparametrization `t ↦ φ_{ρ t} ∘ φ_{ρ 0}⁻¹`.
 * `TauCeti.Diffeotopy.reverse`: the time reversal `t ↦ φ_{1 - t} ∘ φ₁⁻¹`.
+* `TauCeti.Diffeotopy.initialPart`: the initial part `s ↦ φ_{t s}` up to the time `t`.
 * `TauCeti.Diffeotopy.concat`: the smooth concatenation of two diffeotopies.
 * `TauCeti.Diffeotopy.IsCollared`: stationarity near both time ends.
 
@@ -54,6 +57,8 @@ respect homotopy.
 * `TauCeti.Diffeotopy.reparam_reparam`, `reparam_id`: reparametrizations compose.
 * `TauCeti.Diffeotopy.final_reverse`, `reverse_reverse`: reversal ends at `φ₁⁻¹` and is
   involutive.
+* `TauCeti.Diffeotopy.initialPart_initialPart`, `initialPart_trans`, `initialPart_symm`: initial
+  parts of initial parts, and compatibility with the pointwise operations.
 * `TauCeti.Diffeotopy.concat_apply_of_le`, `concat_apply_of_ge`: the two halves of a
   concatenation.
 * `TauCeti.Diffeotopy.final_concat`: a concatenation ends at `ψ₁ ∘ φ₁`.
@@ -222,6 +227,81 @@ theorem reverse_refl : (refl J n M).reverse = refl J n M :=
   ext fun p ↦ by
     simp only [reverse_apply, refl_apply, ← symm_timeSlice_apply, timeSlice_refl,
       _root_.Diffeomorph.symm_refl, _root_.Diffeomorph.coe_refl, id_eq]
+
+/-! ### Initial parts -/
+
+/-- The **initial part** of a diffeotopy up to the time `t`: `Φ` run over the times `[0, t]`, with
+time-`s` slice `φ_{t s}`. It is the reparametrization by `s ↦ t s`, and it ends at `φ_t`. -/
+def initialPart (t : I) : Diffeotopy J n M :=
+  Φ.reparam ⟨(t * ·), contMDiff_mul_left⟩
+
+/-- The initial part up to the time `t` is the reparametrization by `s ↦ t s`. -/
+theorem initialPart_def (t : I) : Φ.initialPart t = Φ.reparam ⟨(t * ·), contMDiff_mul_left⟩ :=
+  (rfl)
+
+/-- The initial part up to the time `t` at `(s, x)` is `φ_{t s} x`. -/
+@[simp]
+theorem initialPart_apply (t : I) (p : I × M) : Φ.initialPart t p = Φ (t * p.1, p.2) :=
+  Φ.reparam_apply_of_map_zero (mul_zero t) p
+
+/-- The inverse of the initial part up to the time `t` at `(s, x)` is `φ_{t s}⁻¹ x`. -/
+theorem symm_initialPart_apply (t : I) (p : I × M) :
+    (Φ.initialPart t).symm p = Φ.symm (t * p.1, p.2) := by
+  refine (Φ.symm_reparam_apply _ p).trans ?_
+  simp
+
+/-- The inverse total diffeomorphism of the initial part up to the time `t` sends `(s, x)` to
+`(s, φ_{t s}⁻¹ x)`. This is the simp normal form of `symm_initialPart_apply`. -/
+@[simp]
+theorem initialPart_toDiffeomorph_symm_apply (t : I) (p : I × M) :
+    (Φ.initialPart t).toDiffeomorph.symm p = (p.1, (Φ.toDiffeomorph.symm (t * p.1, p.2)).2) :=
+  Prod.ext ((Φ.initialPart t).fst_symm_apply p)
+    (by rw [← symm_apply, ← symm_apply, symm_initialPart_apply])
+
+/-- The time slices of the initial part up to the time `t` are `φ_{t s}`. -/
+@[simp]
+theorem timeSlice_initialPart (t s : I) : (Φ.initialPart t).timeSlice s = Φ.timeSlice (t * s) :=
+  _root_.Diffeomorph.ext fun x ↦ by simp
+
+/-- The initial part up to the time `t` ends at `φ_t`. -/
+@[simp]
+theorem final_initialPart (t : I) : (Φ.initialPart t).final = Φ.timeSlice t := by
+  rw [final_def, timeSlice_initialPart, mul_one]
+
+/-- The initial part up to the time `0` is the constant diffeotopy. -/
+@[simp]
+theorem initialPart_zero : Φ.initialPart 0 = refl J n M := by
+  rw [initialPart_def, show (⟨(0 * ·), contMDiff_mul_left⟩ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) =
+    ContMDiffMap.const 0 from ContMDiffMap.ext zero_mul, reparam_const]
+
+/-- The initial part up to the time `1` is the whole diffeotopy. -/
+@[simp]
+theorem initialPart_one : Φ.initialPart 1 = Φ := by
+  rw [initialPart_def, show (⟨(1 * ·), contMDiff_mul_left⟩ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) =
+    ContMDiffMap.id from ContMDiffMap.ext one_mul, reparam_id]
+
+/-- The initial part up to the time `s` of the initial part up to the time `t` is the initial part
+up to the time `t s`. -/
+@[simp]
+theorem initialPart_initialPart (t s : I) :
+    (Φ.initialPart t).initialPart s = Φ.initialPart (t * s) :=
+  ext fun p ↦ by simp only [initialPart_apply, mul_assoc]
+
+/-- Taking initial parts commutes with pointwise composition. -/
+@[simp]
+theorem initialPart_trans (t : I) :
+    (Φ.trans Ψ).initialPart t = (Φ.initialPart t).trans (Ψ.initialPart t) :=
+  Φ.reparam_trans Ψ (mul_zero t)
+
+/-- Taking initial parts commutes with pointwise inversion. -/
+@[simp]
+theorem initialPart_symm (t : I) : Φ.symm.initialPart t = (Φ.initialPart t).symm :=
+  Φ.reparam_symm (mul_zero t)
+
+/-- The initial parts of the constant diffeotopy are constant. -/
+@[simp]
+theorem initialPart_refl (t : I) : (refl J n M).initialPart t = refl J n M :=
+  ext fun p ↦ by simp only [initialPart_apply, refl_apply]
 
 /-! ### Concatenation -/
 

@@ -31,6 +31,10 @@ needs nothing beyond the definition of `gaussianReal`.
 ## Main statements
 
 * `TauCeti.Probability.gaussianPDFReal_zero_one` — `gaussianPDFReal 0 1 x = (√(2π))⁻¹ · e^{-x²/2}`.
+* `TauCeti.Probability.gaussianPDFReal_toNNReal_inv` — the density in terms of the precision `t`:
+  `gaussianPDFReal m (t⁻¹).toNNReal y = (√(2π))⁻¹ · √t · e^{-t (y - m)² / 2}`, for every real `t`.
+* `TauCeti.Probability.gaussianReal_zero_inv_two_pi_eq_withDensity` — the centred law of variance
+  `1 / (2π)` has the density `e^{-πx²}`.
 * `TauCeti.Probability.exp_neg_sq_div_two_eq_mul_gaussianPDFReal` — the same closed form solved
   for the weight: `e^{-x²/2} = √(2π) · gaussianPDFReal 0 1 x`.
 * `TauCeti.Probability.exp_neg_sq_mul_one_add_sq_div_two_eq_mul_gaussianPDFReal` — the
@@ -52,9 +56,13 @@ needs nothing beyond the definition of `gaussianReal`.
   mean; `TauCeti.Probability.gaussianPDFReal_le_of_sq_le` — it decreases in the squared distance
   to the mean.
 * `TauCeti.Probability.gaussianPDFReal_self`, `TauCeti.Probability.gaussianPDFReal_le_self`,
-  `TauCeti.Probability.gaussianPDFReal_le`, and `TauCeti.Probability.gaussianPDF_le` — the density
+  `TauCeti.Probability.gaussianPDFReal_le`, `TauCeti.Probability.iSup_gaussianPDFReal`, and
+  `TauCeti.Probability.gaussianPDF_le` — the density
   attains its global maximum `(√(2 * π * v))⁻¹` at the mean (with both sides vanishing when
   `v = 0`).
+* `TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_le_one` — the density has mass at most `1`
+  for every variance; `TauCeti.Probability.integrable_gaussianPDFReal_const_sub` — its reflected
+  translates are integrable against every finite measure.
 * `TauCeti.Probability.two_mul_gaussianPDFReal_self` — for unit variance, twice that maximum is
   `√(2 / π)`, the mean absolute deviation of the standard Gaussian law.
 * `TauCeti.Probability.tendsto_rpow_abs_sub_mul_gaussianPDFReal_cocompact` — every Gaussian
@@ -89,7 +97,7 @@ public section
 
 namespace TauCeti.Probability
 
-open Filter ProbabilityTheory Real
+open Filter MeasureTheory ProbabilityTheory Real
 open scoped Topology NNReal
 
 /-- The probability-density form of the standard Gaussian weight:
@@ -97,6 +105,32 @@ open scoped Topology NNReal
 theorem gaussianPDFReal_zero_one (x : ℝ) :
     gaussianPDFReal 0 1 x = (Real.sqrt (2 * π))⁻¹ * Real.exp (-(x ^ 2 / 2)) := by
   simp [gaussianPDFReal, neg_div]
+
+/-- The Gaussian density of mean `m` and precision `t`: at the variance parameter `t⁻¹`, truncated
+at `0`, its value at `y` is `(√(2π))⁻¹ · √t · e^{-t (y - m)² / 2}`. For `t ≤ 0` both sides are
+`0`. -/
+theorem gaussianPDFReal_toNNReal_inv (m t y : ℝ) :
+    gaussianPDFReal m (t⁻¹).toNNReal y =
+      (√(2 * π))⁻¹ * √t * Real.exp (-(t * (y - m) ^ 2) / 2) := by
+  rcases le_or_gt t 0 with ht | ht
+  · simp [Real.toNNReal_of_nonpos (inv_nonpos.2 ht), Real.sqrt_eq_zero_of_nonpos ht]
+  rw [gaussianPDFReal_def, Real.coe_toNNReal _ (inv_nonneg.2 ht.le),
+    Real.sqrt_mul (by positivity) t⁻¹, Real.sqrt_inv, mul_inv, inv_inv]
+  field_simp
+
+/-- The centred Gaussian law of variance `1 / (2π)` has the density `exp (-πξ²)`. -/
+theorem gaussianReal_zero_inv_two_pi_eq_withDensity :
+    gaussianReal 0 (2 * NNReal.pi)⁻¹ =
+      volume.withDensity fun ξ ↦ ENNReal.ofReal (Real.exp (-(π * ξ ^ 2))) := by
+  rw [gaussianReal_of_var_ne_zero 0 (inv_ne_zero (mul_ne_zero two_ne_zero NNReal.pi_ne_zero))]
+  congr 1 with ξ
+  have hv : (2 * NNReal.pi)⁻¹ = ((2 * π)⁻¹).toNNReal := by
+    rw [Real.toNNReal_inv, Real.toNNReal_mul zero_le_two, Real.toNNReal_ofNat, ← NNReal.coe_real_pi,
+      Real.toNNReal_coe]
+  rw [gaussianPDF, hv, gaussianPDFReal_toNNReal_inv 0 (2 * π) ξ,
+    inv_mul_cancel₀ (Real.sqrt_ne_zero'.2 Real.two_pi_pos), one_mul, sub_zero]
+  congr 2
+  ring
 
 /-- The standard Gaussian weight `e^{-x²/2}` is `√(2π)` times the standard normal density. -/
 theorem exp_neg_sq_div_two_eq_mul_gaussianPDFReal (x : ℝ) :
@@ -231,11 +265,35 @@ theorem gaussianPDFReal_le (μ : ℝ) (v : ℝ≥0) (x : ℝ) :
     gaussianPDFReal μ v x ≤ (√(2 * π * (v : ℝ)))⁻¹ :=
   gaussianPDFReal_self μ v ▸ gaussianPDFReal_le_self μ v x
 
+/-- The supremum of the density of `N(μ, v)` is `(√(2 * π * v))⁻¹`, for every variance `v`,
+including `v = 0`, where both sides vanish. -/
+theorem iSup_gaussianPDFReal (μ : ℝ) (v : ℝ≥0) :
+    ⨆ x, gaussianPDFReal μ v x = (√(2 * π * (v : ℝ)))⁻¹ := by
+  have h : IsGreatest (Set.range (gaussianPDFReal μ v)) (√(2 * π * (v : ℝ)))⁻¹ :=
+    ⟨⟨μ, gaussianPDFReal_self μ v⟩, Set.forall_mem_range.2 (gaussianPDFReal_le μ v)⟩
+  exact h.isLUB.iSup_eq
+
 /-- Uniform upper bound on the `ℝ≥0∞`-valued Gaussian density `gaussianPDF`, valid at every
 variance `v` (including `v = 0`, where both sides vanish). -/
 theorem gaussianPDF_le (μ : ℝ) (v : ℝ≥0) (x : ℝ) :
     gaussianPDF μ v x ≤ ENNReal.ofReal (√(2 * π * (v : ℝ)))⁻¹ :=
   ENNReal.ofReal_le_ofReal (gaussianPDFReal_le μ v x)
+
+/-- A Gaussian density has mass at most `1`; it has mass `0` when the variance is `0`. -/
+theorem lintegral_eNorm_gaussianPDFReal_le_one (μ : ℝ) (v : ℝ≥0) :
+    ∫⁻ x, ‖gaussianPDFReal μ v x‖ₑ ≤ 1 := by
+  simp only [Real.eNorm_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
+  rcases eq_or_ne v 0 with rfl | h
+  · simp
+  · exact (lintegral_gaussianPDFReal_eq_one μ h).le
+
+/-- Against a finite measure the reflected translates of a Gaussian density are integrable. -/
+theorem integrable_gaussianPDFReal_const_sub (ς : Measure ℝ) [IsFiniteMeasure ς] (μ : ℝ) (v : ℝ≥0)
+    (x : ℝ) : Integrable (fun y ↦ gaussianPDFReal μ v (x - y)) ς := by
+  refine .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (√(2 * π * v))⁻¹
+    (.of_forall fun y ↦ ?_)
+  rw [norm_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
+  exact gaussianPDFReal_le _ _ _
 
 /-- Every Gaussian density decays faster than any power of the distance to its mean:
 `|x - μ| ^ s * gaussianPDFReal μ v x → 0` as `|x| → ∞`, for every real exponent `s` (at zero

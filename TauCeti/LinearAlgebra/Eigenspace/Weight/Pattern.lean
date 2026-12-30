@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Basic
+import Mathlib.Algebra.DirectSum.LinearMap
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.Prod
@@ -58,6 +60,9 @@ inverses, so the laws below can be chained.
   `(√q) ^ i`.
 * `Module.End.finsum_weightPattern`: for `0 < q ≠ 1`, the pattern of a `q`-geometric semisimple
   endomorphism sums to `dim V`.
+* `Module.End.trace_eq_finsum_weightPattern_mul`: for `0 < q ≠ 1`, an endomorphism acting on the
+  norm eigenspace of `(√q) ^ i` of a `q`-geometric semisimple `A` by a scalar `c i` has trace
+  `∑ᶠ i, n_A(i) c(i)`.
 * `Module.End.weightPattern_prodMap`: patterns add under direct sums.
 * `Module.End.weightPattern_one`: for `q ≠ 1` the identity has its whole dimension in degree `0`.
 * `Module.End.weightPattern_tensorProduct`: for `0 < q ≠ 1` and `q`-geometric semisimple `A` and
@@ -130,8 +135,7 @@ theorem finrank_normEigenspace [FiniteDimensional K V] (A : End K V) (r : ℝ) :
     finrank K (A.normEigenspace r) = ∑ᶠ (μ : K) (_ : ‖μ‖ = r), finrank K (A.eigenspace μ) := by
   have hind : iSupIndep fun μ : K ↦ ⨆ (_ : ‖μ‖ = r), A.eigenspace μ :=
     A.eigenspaces_iSupIndep.mono fun _ ↦ iSup_le fun _ ↦ le_rfl
-  rw [normEigenspace_def, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind
-    (Submodule.finite_ne_bot_of_iSupIndep hind)]
+  rw [normEigenspace_def, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind]
   classical
   refine finsum_congr fun μ ↦ ?_
   rw [finsum_eq_if]
@@ -244,10 +248,9 @@ theorem iSup_normEigenspace_zpow_dualMap_eq_top [FiniteDimensional K V] {q : ℝ
     ⟨Submodule.eq_top_of_finrank_eq ?_, fun μ hμ ↦ hgeom μ ((hasEigenvalue_dualMap_iff A μ).1 hμ)⟩
   have hD := eigenspaces_iSupIndep A.dualMap
   have hV := A.eigenspaces_iSupIndep
-  rw [TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hD
-      (Submodule.finite_ne_bot_of_iSupIndep hD), Subspace.dual_finrank_eq,
-    ← finrank_top K V, ← hdiag, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hV
-      (Submodule.finite_ne_bot_of_iSupIndep hV)]
+  rw [TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hD,
+    Subspace.dual_finrank_eq,
+    ← finrank_top K V, ← hdiag, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hV]
   exact finsum_congr fun μ ↦ finrank_eigenspace_dualMap A μ
 
 /-! ### Weight patterns -/
@@ -284,7 +287,29 @@ theorem finsum_weightPattern [FiniteDimensional K V] {q : ℝ} (hq₀ : 0 < q) (
     ∑ᶠ i, A.weightPattern q i = finrank K V := by
   have h := isInternal_normEigenspace_zpow hq₀ hq₁ hA
   exact TauCeti.finsum_finrank_eq_finrank_of_isInternal h
-    (Submodule.finite_ne_bot_of_iSupIndep h.submodule_iSupIndep)
+
+/-- **The trace of an endomorphism that is scalar on the norm eigenspaces.** For `0 < q ≠ 1` and
+a `q`-geometric semisimple endomorphism `A` of a finite-dimensional space, an endomorphism `B`
+acting on each norm eigenspace `A.normEigenspace ((√q) ^ i)` by a scalar `c i` has trace
+`∑ᶠ i, n_A(i) c(i)`, where `n_A` is the weight pattern of `A`. For `B = 1` and `c = 1`
+this is the image in `K` of `Module.End.finsum_weightPattern`. -/
+theorem trace_eq_finsum_weightPattern_mul [FiniteDimensional K V] {q : ℝ} (hq₀ : 0 < q)
+    (hq₁ : q ≠ 1) {A : End K V} (hA : ⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤) {B : End K V}
+    (c : ℤ → K) (hB : ∀ i, ∀ v ∈ A.normEigenspace (√q ^ i), B v = c i • v) :
+    LinearMap.trace K V B = ∑ᶠ i, (A.weightPattern q i : K) * c i := by
+  have h := isInternal_normEigenspace_zpow hq₀ hq₁ hA
+  have hmaps (i : ℤ) : Set.MapsTo B (A.normEigenspace (√q ^ i)) (A.normEigenspace (√q ^ i)) :=
+    fun v hv ↦ (hB i v hv).symm ▸ Submodule.smul_mem _ _ hv
+  have hfin := WellFoundedGT.finite_ne_bot_of_iSupIndep h.submodule_iSupIndep
+  have hres (i : ℤ) : B.restrict (hmaps i) = c i • LinearMap.id :=
+    LinearMap.ext fun v ↦ Subtype.ext (hB i v v.property)
+  rw [LinearMap.trace_eq_sum_trace_restrict' h hfin hmaps,
+    finsum_eq_sum_of_support_subset _ (s := hfin.toFinset) fun i hi ↦ ?_]
+  · simp only [hres, map_smul, LinearMap.trace_id, smul_eq_mul, weightPattern_def, mul_comm]
+  · rw [Set.Finite.coe_toFinset]
+    refine fun hbot ↦ hi ?_
+    dsimp only
+    rw [weightPattern_def, Submodule.finrank_eq_zero.2 hbot, Nat.cast_zero, zero_mul]
 
 /-- **Weight patterns add under direct sums.** -/
 @[simp]
@@ -336,8 +361,7 @@ theorem weightPattern_tensorProduct [FiniteDimensional K V] [FiniteDimensional K
   have hind : iSupIndep fun j ↦ C (j, i - j) :=
     hC.submodule_iSupIndep.comp fun _ _ h ↦ (Prod.ext_iff.1 h).1
   rw [weightPattern, show normEigenspace (TensorProduct.map A B) (√q ^ i) = ⨆ j, C (j, i - j) from
-    (congrFun heq i).symm, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind
-    (Submodule.finite_ne_bot_of_iSupIndep hind)]
+    (congrFun heq i).symm, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind]
   exact finsum_congr fun j ↦ Submodule.finrank_map₂_tensorProductMk _ _
 
 /-- **Intertwined endomorphisms have equal weight patterns.** In particular this holds for similar

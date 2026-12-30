@@ -76,6 +76,8 @@ the spaces of two partitions gives the same duality for arbitrary square chart p
   dense subspace of `H^{s,p}`.
 * `TauCeti.SquareChartPartition.exists_denseRange_bundleTestToBesselPotentialSpace`: the same
   density for arbitrary square chart partitions.
+* `TauCeti.SquareChartPartition.memBesselPotential_ofSection`: smooth sections are `H^{s,p}` with
+  respect to arbitrary square chart partitions.
 * `TauCeti.FiniteBundleAtlas.besselPotentialDualPairing`: the density pairing, with
   `TauCeti.FiniteBundleAtlas.besselPotentialDualPairing_bundleTestToBesselPotentialSpace`.
 * `TauCeti.FiniteBundleAtlas.besselPotentialDualEquiv`: the density duality
@@ -134,6 +136,16 @@ fixed basis of `E` and `volume`. -/
 def ofSectionLocalization (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) :
     BundleTest 𝓘(ℝ, E) F V →L[ℝ] 𝓢(E, ℂ) :=
   ∑ l, (haarFactor E * finBasis ℝ (F →L[ℝ] ℝ) j (finBasis ℝ F l)) • (𝒬).testLocalization i l
+
+/-- `A.ofSectionLocalization ρ hρ i j` is the combination
+`∑ₗ c b'ⱼ(eₗ) • (A.squareChartPartition ρ hρ).testLocalization i l` of the test localizations, where
+`(eₗ)` and `(b'ⱼ)` are the fixed bases of `F` and `F →L[ℝ] ℝ` and `c` is the factor between the
+Haar measure of the fixed basis of `E` and `volume`. -/
+theorem ofSectionLocalization_def (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) :
+    A.ofSectionLocalization ρ hρ i j =
+      ∑ l, ((Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ) *
+        finBasis ℝ (F →L[ℝ] ℝ) j (finBasis ℝ F l)) • (𝒬).testLocalization i l :=
+  (rfl)
 
 /-- Off the target of the `i`-th chart, `A.ofSectionLocalization ρ hρ i j φ` vanishes. -/
 theorem ofSectionLocalization_apply_of_notMem (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ)))
@@ -634,5 +646,19 @@ theorem exists_denseRange_bundleTestToBesselPotentialSpace
     exact e.surjective.denseRange.comp
       (A.denseRange_bundleTestToBesselPotentialSpace ρ hρ s p hp hp_top) e.continuous
   · simp [e]
+
+/-- **Smooth sections are `H^{s,p}`.** Let `M` be compact and `1 < p < ∞`. The distributional
+section of a smooth section of `V` is `H^{s,p}` of every real order `s`, with respect to every
+square chart partition of the dual-density bundle `V →L |Λ|`. -/
+theorem memBesselPotential_ofSection
+    (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)) (s : ℝ) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) :
+    B.MemBesselPotential s p (BundleDistribution.ofSection 𝓘(ℝ, E) F u) := by
+  obtain ⟨ι, -, hι⟩ := B.exists_denseRange_bundleTestToBesselPotentialSpace s hp hp_top
+  have h := hι (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V u)
+  rw [show (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V u : ∀ x, V x) = u from
+    funext (BundleTest.ofCompactSpace_apply u)] at h
+  exact h ▸ B.memBesselPotential_besselPotentialToDistribution _
 
 end TauCeti.SquareChartPartition

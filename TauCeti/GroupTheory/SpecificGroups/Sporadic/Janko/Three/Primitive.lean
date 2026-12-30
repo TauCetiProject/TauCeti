@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Transversal
 import all TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Transversal
 import TauCeti.Data.Nat.Bit.Field
+import TauCeti.Data.Nat.Bit.Word
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 
 /-!
@@ -32,11 +33,11 @@ here.
 None of the seven sets is an interval in the numbering of the model, so the set of each point is
 recorded in a table. For each point `x` other than `0` there is an explicit word in the elements
 `J3.a * J3.b` and `J3.a * J3.b⁻¹` that fixes `0` and sends the representative of the set of `x` to
-`x`. The `6155` words were found by a breadth-first search on ordered pairs of points, and are
-read with the private evaluation of words of the module
-`TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Transversal`. They are private
-computation data: only their kernel-checked evaluations at two points enter the proofs. Neither
-the order of the model nor its simplicity is asserted here.
+`x`. The `6155` words were found by a breadth-first search on ordered pairs of points. They are
+encoded as in the module `TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Transversal` and
+evaluated on the numbers of the points by `Nat.binaryWordImage`. They are private computation
+data: only their kernel-checked evaluations at two points enter the proofs. Neither the order of
+the model nor its simplicity is asserted here.
 
 The formalization follows the proof of primitivity of the model of the Held group in the module
 `TauCeti.GroupTheory.SpecificGroups.Sporadic.Held.Primitive`, whose construction it adapts to the
@@ -623,14 +624,34 @@ private noncomputable def suborbit (x : Fin 6156) : Fin 7 :=
 /-- The representatives of the seven sets. -/
 private def suborbitRep (i : Fin 7) : Fin 6156 := ![1, 2, 3, 10, 12, 15, 43] i
 
-/-- The finite check: the word of a point `x` other than `0` fixes `0` and sends the representative
-of the set of `x` to `x`. The points are run through as pairs, which keeps the recursion of the
-check shallow. -/
-private theorem word_stabilizerWords_apply : ∀ x : Fin 6156, x ≠ 0 →
+/-- The check of the point of number `x`: its word fixes `0` and sends the representative of the
+set of `x` to `x`. -/
+private noncomputable def wordCheck (x : ℕ) : Bool :=
+  Nat.force (Nat.readField 28 stabilizerWords x) fun w ↦
+    Nat.beq (Nat.binaryWordImage letterImage 27 w 0) 0 &&
+      Nat.beq (Nat.binaryWordImage letterImage 27 w
+        (suborbitRep (Fin.ofNat 7 (Nat.readField 3 suborbitTable x)))) x
+
+/-- The finite check: `wordCheck` holds at every point other than `0`. The words are evaluated on
+the numbers of the points and not as permutations, which takes the kernel much less time and
+memory. -/
+private theorem all_wordCheck : ((List.range 6155).all fun x ↦ wordCheck (x + 1)) = true := by
+  decide +kernel
+
+/-- The word of a point `x` other than `0` fixes `0` and sends the representative of the set of
+`x` to `x`. -/
+private theorem word_stabilizerWords_apply (x : Fin 6156) (hx : x ≠ 0) :
     word (Nat.bitField 28 stabilizerWords x) 0 = 0 ∧
-      word (Nat.bitField 28 stabilizerWords x) (suborbitRep (suborbit x)) = x :=
-  (finProdFinEquiv (m := 76) (n := 81)).forall_congr_right.mp <|
-    Prod.forall.mpr (by decide +kernel)
+      word (Nat.bitField 28 stabilizerWords x) (suborbitRep (suborbit x)) = x := by
+  have hx' : (x : ℕ) ≠ 0 := Fin.val_ne_zero_iff.mpr hx
+  have h := List.all_eq_true.mp all_wordCheck (x - 1) (List.mem_range.mpr (by omega))
+  rw [Nat.sub_add_cancel (by omega), wordCheck, Nat.force_eq, Nat.readField_eq_bitField,
+    Nat.readField_eq_bitField, Bool.and_eq_true, Nat.beq_eq, Nat.beq_eq] at h
+  refine ⟨Fin.ext ?_, Fin.ext ?_⟩
+  · rw [word_apply_val (Nat.bitField_lt 28 _ _), Fin.val_zero]
+    exact h.1
+  · rw [suborbit, word_apply_val (Nat.bitField_lt 28 _ _)]
+    exact h.2
 
 /-- The seven sets have `510`, `1360`, `1360`, `680`, `2040`, `85` and `120` points. -/
 private theorem ncard_suborbit_eq (i : Fin 7) :
