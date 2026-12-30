@@ -243,6 +243,18 @@ theorem centralCoverEquiv_ofHom
         ((IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff _).mpr hh) :=
   adjointCongr_ofHom _ h hh
 
+/-- The inverse of the bijection of a central cover on the datum of a homomorphism. -/
+@[simp]
+theorem centralCoverEquiv_symm_ofHom
+    (h : CommHopfAlgCat.baseChange (K := ℝ) G'.obj.centerQuotient.obj ⟶ S₀)
+    (hh : IsAdjointShimuraHom h) :
+    (centralCoverEquiv f hf hker).symm (ofHom h hh) =
+      ofHom (CommHopfAlgCat.baseChangeMap
+        (G.property.reductive.centerQuotientIsoOfIsCentral f hf hker).inv ≫ h)
+        ((IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff
+          (G.property.reductive.centerQuotientIsoOfIsCentral f hf hker).symm).mpr hh) := by
+  rw [centralCoverEquiv_eq_adjointCongr, adjointCongr_symm, adjointCongr_ofHom]
+
 /-- When a member of the class of a datum on `G` does lift to a homomorphism `h : S → G_ℝ`, the
 corresponding datum on `G'` is given by the composite `S → G_ℝ → G'_ℝ`. -/
 theorem centralCoverEquiv_X_eq_ofHom {D : ConnectedDatum G}
