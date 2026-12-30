@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.Algebra.Module.AddSMul
 
@@ -112,10 +113,9 @@ theorem mdifferentiableAt_and_mvfderiv_parallelVectorField_of_eventuallyEq {f : 
     have h₃ := (((hasFDerivAt_id (𝕜 := ℝ) (chartAt E y y)).const_add c).hasMFDerivAt).comp y h₁
     exact (h₃.congr_mfderiv (ContinuousLinearMap.id_comp _)).congr_of_eventuallyEq h
   refine ⟨h₂.mdifferentiableAt, ?_⟩
-  rw [mvfderiv, h₂.mfderiv, parallelVectorField_def]
-  -- What remains is the identification `NormedSpace.fromTangentSpace` of the tangent space of `E`
-  -- with `E`, applied to the identity at `w`.
-  rfl
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, h₂.mfderiv, parallelVectorField_def,
+    NormedSpace.fromTangentSpace_apply]
+  exact ContinuousLinearMap.id_apply w
 
 /-- Let `f` be a function that, near each point of an integral curve `γ` of the parallel vector
 field of `w`, differs from the preferred chart by a constant. Then `f ∘ γ` is a straight line of
@@ -175,6 +175,8 @@ private theorem exists_partialDiffeomorph_mfderiv_parallelVectorField_eq
   refine ⟨Φ, hsource, e.toPartialDiffeomorphOfMemMaximalAtlas_target _, hΦ,
     e.toPartialDiffeomorphOfMemMaximalAtlas_symm_apply _, fun y hy ↦ ?_⟩
   obtain ⟨c, hc⟩ := mem_maximalAtlas_translationGroupoid_iff.1 he y (hsource ▸ hy)
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply]
   exact (mdifferentiableAt_and_mvfderiv_parallelVectorField_of_eventuallyEq
     ((EventuallyEq.of_eq (funext hΦ)).trans hc) w).2
 

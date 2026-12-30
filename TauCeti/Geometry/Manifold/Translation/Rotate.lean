@@ -34,6 +34,7 @@ be unfolded elsewhere.
 * `TauCeti.IsConeChart.transHomeomorph_rotation`: `ζ * φ` is a cone chart for the rotated atlas.
 * `TauCeti.TranslationSurface.rotate_one`, `TauCeti.TranslationSurface.rotate_rotate`: rotations
   act on translation surfaces.
+* `TauCeti.TranslationSurface.translationAtlas_rotate`: the translation atlas of the rotated surface.
 * `TauCeti.TranslationSurface.chartAt_rotate`: the preferred charts of the rotated surface.
 * `TauCeti.TranslationSurface.transHomeomorph_rotation_mem_maximalAtlas_rotate`: the charts of the
   maximal translation atlas of the rotated surface.
@@ -106,14 +107,31 @@ theorem conePoints_rotate : (T.rotate η).conePoints = T.conePoints := (rfl)
 theorem multiplicity_rotate (p : (T.rotate η).conePoints) :
     (T.rotate η).multiplicity p = T.multiplicity ⟨p, T.conePoints_rotate η ▸ p.property⟩ := (rfl)
 
+/-- The translation atlas of the rotated surface consists of the charts of the surface followed by
+the multiplication by `η`. The two sides are compared by `HEq` because they are atlases on the
+complements of two sets whose equality is `conePoints_rotate`. -/
+theorem translationAtlas_rotate : (T.rotate η).translationAtlas ≍
+    (rotation η).toContinuousLinearEquiv.toHomeomorph.chartedSpaceComp ↥T.conePointsᶜ :=
+  HEq.rfl
+
+/-- Following the charts of equal atlases on the complements of equal sets with the same
+homeomorphism gives equal atlases. -/
+private theorem chartedSpaceComp_heq {S S' : Set X} (hS : S = S') {a : ChartedSpace ℂ ↥Sᶜ}
+    {a' : ChartedSpace ℂ ↥S'ᶜ} (ha : a ≍ a') (Φ : ℂ ≃ₜ ℂ) :
+    Φ.chartedSpaceComp ↥Sᶜ ≍ Φ.chartedSpaceComp ↥S'ᶜ := by
+  subst hS
+  cases ha
+  rfl
+
 /-- Rotating a translation surface by `1` does not change it. -/
 @[simp]
 theorem rotate_one : T.rotate 1 = T := by
   have h : (rotation 1).toContinuousLinearEquiv.toHomeomorph = Homeomorph.refl ℂ :=
     Homeomorph.ext fun z ↦ (rotation_apply 1 z).trans (by simp)
-  refine TranslationSurface.ext rfl (heq_of_eq ?_) fun _ _ _ ↦ rfl
-  exact (congrArg (·.chartedSpaceComp ↥T.conePointsᶜ) h).trans
-    (Homeomorph.chartedSpaceComp_refl ↥T.conePointsᶜ)
+  refine TranslationSurface.ext (T.conePoints_rotate 1) ?_ fun p hp _ ↦
+    T.multiplicity_rotate 1 ⟨p, hp⟩
+  refine (T.translationAtlas_rotate 1).trans (heq_of_eq ?_)
+  rw [h, Homeomorph.chartedSpaceComp_refl]
 
 /-- Rotating a translation surface by `η` and then by `ζ` is rotating it by `ζ * η`. -/
 @[simp]
@@ -122,9 +140,11 @@ theorem rotate_rotate (ζ : Circle) : (T.rotate η).rotate ζ = T.rotate (ζ * �
       (rotation ζ).toContinuousLinearEquiv.toHomeomorph =
         (rotation (ζ * η)).toContinuousLinearEquiv.toHomeomorph :=
     Homeomorph.ext fun z ↦ DFunLike.congr_fun (rotation_trans η ζ) z
-  refine TranslationSurface.ext rfl (heq_of_eq ?_) fun _ _ _ ↦ rfl
-  exact (Homeomorph.chartedSpaceComp_chartedSpaceComp _ _ ↥T.conePointsᶜ).trans
-    (congrArg (·.chartedSpaceComp ↥T.conePointsᶜ) h)
+  refine TranslationSurface.ext (by simp) ?_ fun _ _ _ ↦ by simp
+  refine ((T.rotate η).translationAtlas_rotate ζ).trans
+    ((chartedSpaceComp_heq (T.conePoints_rotate η) (T.translationAtlas_rotate η) _).trans ?_)
+  refine HEq.trans (heq_of_eq ?_) (T.translationAtlas_rotate (ζ * η)).symm
+  rw [Homeomorph.chartedSpaceComp_chartedSpaceComp, h]
 
 /-! ### The translation charts of the rotated surface -/
 
