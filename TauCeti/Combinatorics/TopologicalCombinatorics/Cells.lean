@@ -70,6 +70,15 @@ def kuhnCellVertices {n : ℕ} (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n))
     (kuhnCellVertices c).card = n + 1 := by
   simp [kuhnCellVertices, card_image_of_injective _ (kuhnVertex_injective c.1 c.2)]
 
+/-- The image of the vertex set of a staircase chain, listed from its last vertex to its first. -/
+theorem image_kuhnCellVertices_eq_image_rev {n : ℕ} {β : Type*} [DecidableEq β]
+    (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)) (f : (Fin (n + 1) → ℤ) → β) :
+    (kuhnCellVertices c).image f =
+      univ.image fun t : Fin (n + 1) ↦ f (kuhnVertex c.1 c.2 t.rev) := by
+  ext x
+  simp only [mem_image, mem_kuhnCellVertices, exists_exists_eq_and, mem_univ, true_and]
+  exact Fin.rev_surjective.exists
+
 /-- The cells are exactly the pairs whose vertex sets are contained in the grid. -/
 theorem mem_kuhnCells_iff_kuhnCellVertices_subset {n N : ℕ}
     {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :
