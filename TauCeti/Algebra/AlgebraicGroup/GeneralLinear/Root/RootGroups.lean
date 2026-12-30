@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Differential
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Differential
-import TauCeti.LinearAlgebra.Matrix.Transvection.Opposite
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Opposite
 
 /-!
 # The root groups of the general linear group
@@ -57,12 +57,9 @@ theorem rootSubgroupPoints_mul_opposite {A : Type v} [CommRing A] [Algebra R A]
   apply (pointsMulEquiv (R := R) (A := A) n).injective
   simp only [map_mul, pointsMulEquiv_diagonalPoint, pointsMulEquiv_rootSubgroupPoints hij,
     pointsMulEquiv_rootSubgroupPoints hij.symm, MulEquiv.apply_symm_apply, toAdd_ofAdd]
-  ext1
-  simp only [Units.val_mul, coe_transvectionUnit, Matrix.GeneralLinearGroup.coe_diagonal_apply]
   have hi : c ^ diagonalCoroot.{u} i j (ULift.up i) = c := by simp [hij]
   have hj : c ^ diagonalCoroot.{u} i j (ULift.up j) = c⁻¹ := by simp [hij.symm]
-  exact Matrix.transvection_mul_transvection_eq_mul_diagonal_mul hij a b c ↑c⁻¹ hc c.mul_inv _
-    (congrArg Units.val hi) (congrArg Units.val hj) fun k hki hkj ↦ by simp [hki, hkj]
+  exact transvectionUnit_mul_opposite hij a b c hc _ hi hj fun k hki hkj ↦ by simp [hki, hkj]
 
 variable (R)
 

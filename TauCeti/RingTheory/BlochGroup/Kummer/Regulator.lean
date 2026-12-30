@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.BlochGroup.Kummer.Descent
 import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.FieldTheory.Kummer.Embedding
 import TauCeti.LinearAlgebra.FreeModule.ModN
+import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -35,6 +36,13 @@ the hypothesis on `F` this fails: if `ζ ∈ F`, all classes of elements of `Fˣ
 The field `L` may be any abelian extension of `F` containing `ζ`. For `L = F(ζ)` the instance
 `IsAbelianGalois F L` is `IsCyclotomicExtension.isAbelianGalois {n} F L`.
 
+For `m ∣ n`, the finite regulator of order `n` at `ζ` reduces modulo `m`-th powers to the one of
+order `m` at `ζ ^ (n / m)`. This is not read off in the Kummer extension of exponent `m`, where the
+finite regulator of order `m` is characterized, but in the one of exponent `n`, where the finite
+regulator of order `n` is. The two classes modulo `m`-th powers become equal there, and this is
+enough because `Gal(L/F)` still acts trivially on the classes modulo `m`-th powers that become
+trivial (`TauCeti.eq_of_mem_charEigenspace_of_powerClassMap_eq`).
+
 ## Main definitions
 
 * `TauCeti.finiteRegulator`: the finite regulator on symbols with boundary divisible by `n`, with
@@ -51,12 +59,21 @@ The field `L` may be any abelian extension of `F` containing `ζ`. For `L = F(ζ
 * `TauCeti.finiteRegulator_pow_eq_nsmul_of_mul_modEq_one`: replacing `ζ` by `ζ ^ a` multiplies the
   finite regulator, written additively, by the inverse of `a` modulo `n`.
 * `TauCeti.powerClassMap_finiteRegulator_eq_finiteRegulator_map`: naturality in the field.
+* `TauCeti.powerClassReduce_finiteRegulator`,
+  `TauCeti.powerClassReduce_finiteRegulator_eq_powerClassMap`,
+  `TauCeti.projExteriorBlochGroup.powerClassReduce_coe_finiteRegulator_mkQ`: for `m ∣ n`, the finite
+  regulator of order `n` at `ζ` reduces modulo `m`-th powers to the one of order `m` at
+  `ζ ^ (n / m)`; on `L`, for a tower `F ⊆ M ⊆ L` with `ζ ^ (n / m) ∈ M`, and on the Bloch group.
+* `TauCeti.eq_finiteRegulator_iff_powerClassReduce_eq`,
+  `TauCeti.powerClassMulEquivProd_finiteRegulator`: the finite regulator of order `lcm(r, s)` is
+  determined by those of orders `r` and `s`, and for coprime `r` and `s` it corresponds to the pair
+  of them under the Chinese remainder theorem.
 
 ## References
 
 * F. Calegari, S. Garoufalidis and D. Zagier, *Bloch groups, algebraic K-theory, units, and Nahm's
   conjecture*, Ann. Sci. Éc. Norm. Supér. 56 (2023), Theorem 1.2; arXiv:1712.04887v3, Lemma 2.3,
-  Proposition 2.5 and Theorem 2.11.
+  Proposition 2.5 and Theorem 2.11, and Lemmas 2.7 and 2.8 for the change of order.
 -/
 
 public section
@@ -284,6 +301,111 @@ theorem powerClassMap_finiteRegulator_eq_finiteRegulator_map {F' L' : Type*} [Fi
     rw [← h₁, hcomp, powerClassMap_comp] at h₂
     simpa [K, IsScalarTower.algebraMap_apply L L' K, RingHom.algebraMap_toAlgebra] using h₂
 
+section Order
+
+variable {m : ℕ}
+
+omit [NeZero n] in
+/-- **Reducing the order of the finite regulator.** For `m ∣ n`, the finite regulator of order `n`
+at `ζ` reduces modulo `m`-th powers to the finite regulator of order `m` at `ζ ^ (n / m)`. Both
+classes live in `L`, which contains `ζ`; for the class formed in a smaller field containing
+`ζ ^ (n / m)` see `TauCeti.powerClassReduce_finiteRegulator_eq_powerClassMap`. -/
+theorem powerClassReduce_finiteRegulator (h : m ∣ n) (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
+    (hF : ∀ a : F, a ^ n = 1 → a = 1) (z : projExteriorBoundaryDvd F n) :
+    (powerClassReduce h).toAdditive (finiteRegulator hn hζ hF z) =
+      finiteRegulator (hn.of_dvd_nat h) (hζ.pow hn.pos (Nat.div_mul_cancel h).symm)
+        (fun a ha ↦ hF a (by rw [← Nat.mul_div_cancel' h, pow_mul, ha, one_pow]))
+        ⟨z, projExteriorBoundaryDvd_le_of_dvd h z.property⟩ := by
+  have : NeZero n := ⟨hn.pos.ne'⟩
+  have : NeZero m := ⟨(hn.of_dvd_nat h).pos.ne'⟩
+  have : HasEnoughRootsOfUnity L n := ⟨⟨ζ, hζ⟩, inferInstance⟩
+  have hζm : IsPrimitiveRoot (ζ ^ (n / m)) m := hζ.pow hn.pos (Nat.div_mul_cancel h).symm
+  have htop := kummerField_universalKummerField (F := F) (L := L) (n := n)
+  rw [MonoidHom.range_eq_map] at htop
+  refine eq_of_mem_charEigenspace_of_powerClassMap_eq (E := universalKummerField F L n) h hζm
+    (fun a ha ↦ hF a (by rw [← Nat.mul_div_cancel' h, pow_mul, ha, one_pow])) htop ?_
+    (finiteRegulator_mem_charEigenspace _ _ _ _) ?_
+  · have hχ : (hζm.autToPow F)⁻¹ = (ZMod.unitsMap h).comp (hζ.autToPow F)⁻¹ :=
+      MonoidHom.ext fun σ ↦ by simp [hζ.autToPow_eq_unitsMap_autToPow h hζm σ]
+    exact hχ ▸ powerClassReduce_mem_charEigenspace h (finiteRegulator_mem_charEigenspace hn hζ hF z)
+  · -- In the Kummer extension of exponent `n`, both classes are values of Kummer homomorphisms.
+    rw [powerClassMap_finiteRegulator (hn.of_dvd_nat h) hζm _ fun a ha ↦
+      (exists_pow_eq_universalKummerField a ha).imp' (· ^ (n / m)) fun x hx ↦ by
+        rw [← pow_mul, Nat.div_mul_cancel h, hx]]
+    have hE := powerClassReduce_kummerHom hn h
+      (hζ.map_of_injective (algebraMap L (universalKummerField F L n)).injective)
+      exists_pow_eq_universalKummerField (z : extendedPreBloch F)
+    rw [← powerClassMap_finiteRegulator hn hζ hF] at hE
+    simpa using hE
+
+omit [NeZero n] in
+/-- **Reducing the order of the finite regulator, in a tower.** Let `F ⊆ M ⊆ L` with `ζ ∈ L` and
+`ξ ∈ M` primitive roots of unity of orders `n` and `m`, for `m ∣ n`, such that `ξ = ζ ^ (n / m)` in
+`L`; for instance `M = F(ξ)` and `L = F(ζ)`. The finite regulator of order `n` at `ζ` reduces modulo
+`m`-th powers to the image in `Lˣ ⧸ (Lˣ)ᵐ` of the finite regulator of order `m` at `ξ`, which is a
+class in `Mˣ ⧸ (Mˣ)ᵐ`. -/
+theorem powerClassReduce_finiteRegulator_eq_powerClassMap {M : Type*} [Field M] [Algebra F M]
+    [Algebra M L] [IsScalarTower F M L] [IsAbelianGalois F M] (h : m ∣ n) (hn : Odd n)
+    (hζ : IsPrimitiveRoot ζ n) {ξ : M} (hξ : IsPrimitiveRoot ξ m)
+    (hξζ : algebraMap M L ξ = ζ ^ (n / m)) (hF : ∀ a : F, a ^ n = 1 → a = 1)
+    (z : projExteriorBoundaryDvd F n) :
+    (powerClassReduce h).toAdditive (finiteRegulator hn hζ hF z) =
+      (powerClassMap m (Units.map (algebraMap M L : M →* L))).toAdditive
+        (finiteRegulator (hn.of_dvd_nat h) hξ
+          (fun a ha ↦ hF a (by rw [← Nat.mul_div_cancel' h, pow_mul, ha, one_pow]))
+          ⟨z, projExteriorBoundaryDvd_le_of_dvd h z.property⟩) := by
+  have hF' (a : F) (ha : a ^ m = 1) : a = 1 :=
+    hF a (by rw [← Nat.mul_div_cancel' h, pow_mul, ha, one_pow])
+  rw [powerClassReduce_finiteRegulator, powerClassMap_finiteRegulator_eq_finiteRegulator_map
+    (hn.of_dvd_nat h) hξ hF' hF' (f := RingHom.id F) (g := algebraMap M L)
+    (by rw [RingHom.comp_id, ← IsScalarTower.algebraMap_eq])]
+  simp only [hξζ, extendedPreBloch.map_id, AddMonoidHom.id_apply]
+
+omit [NeZero n] in
+/-- **The Chinese remainder theorem for the finite regulator.** If `n` is the least common multiple
+of `r` and `s`, the finite regulator of order `n` at `ζ` is the only class in `Lˣ ⧸ (Lˣ)ⁿ` that
+reduces to the finite regulators of order `r` at `ζ ^ (n / r)` and of order `s` at `ζ ^ (n / s)`. -/
+theorem eq_finiteRegulator_iff_powerClassReduce_eq {r s : ℕ} (h : r.lcm s = n) (hr : r ∣ n)
+    (hs : s ∣ n) (hn : Odd n) (hζ : IsPrimitiveRoot ζ n) (hF : ∀ a : F, a ^ n = 1 → a = 1)
+    {z : projExteriorBoundaryDvd F n} {y : Additive (powerClassQuotient Lˣ n)} :
+    y = finiteRegulator hn hζ hF z ↔
+      (powerClassReduce hr).toAdditive y =
+          finiteRegulator (hn.of_dvd_nat hr) (hζ.pow hn.pos (Nat.div_mul_cancel hr).symm)
+            (fun a ha ↦ hF a (by rw [← Nat.mul_div_cancel' hr, pow_mul, ha, one_pow]))
+            ⟨z, projExteriorBoundaryDvd_le_of_dvd hr z.property⟩ ∧
+        (powerClassReduce hs).toAdditive y =
+          finiteRegulator (hn.of_dvd_nat hs) (hζ.pow hn.pos (Nat.div_mul_cancel hs).symm)
+            (fun a ha ↦ hF a (by rw [← Nat.mul_div_cancel' hs, pow_mul, ha, one_pow]))
+            ⟨z, projExteriorBoundaryDvd_le_of_dvd hs z.property⟩ := by
+  rw [← powerClassReduce_finiteRegulator hr hn hζ hF,
+    ← powerClassReduce_finiteRegulator hs hn hζ hF]
+  simpa only [MonoidHom.toAdditive_apply_apply, ofMul.injective.eq_iff, toMul.injective.eq_iff]
+    using (powerClassReduce_eq_and_powerClassReduce_eq_iff h hr hs (x := y.toMul)
+      (y := (finiteRegulator hn hζ hF z).toMul)).symm
+
+/-- **The Chinese remainder theorem for the finite regulator, for coprime orders.** For coprime `r`
+and `s`, the isomorphism `Lˣ ⧸ (Lˣ)ʳˢ ≃ (Lˣ ⧸ (Lˣ)ʳ) × (Lˣ ⧸ (Lˣ)ˢ)` carries the finite regulator of
+order `r * s` at `ζ` to the pair of the finite regulators of order `r` at `ζ ^ s` and of order `s`
+at `ζ ^ r`. -/
+theorem powerClassMulEquivProd_finiteRegulator {r s : ℕ} (h : r.Coprime s) (hn : Odd (r * s))
+    (hζ : IsPrimitiveRoot ζ (r * s)) (hF : ∀ a : F, a ^ (r * s) = 1 → a = 1)
+    (z : projExteriorBoundaryDvd F (r * s)) :
+    powerClassMulEquivProd h (finiteRegulator hn hζ hF z).toMul =
+      ((finiteRegulator (Nat.Odd.of_mul_left hn) (hζ.pow hn.pos (mul_comm r s))
+          (fun a ha ↦ hF a (by rw [pow_mul, ha, one_pow]))
+          ⟨z, projExteriorBoundaryDvd_le_of_dvd (Nat.dvd_mul_right r s) z.property⟩).toMul,
+        (finiteRegulator (Nat.Odd.of_mul_right hn) (hζ.pow hn.pos rfl)
+          (fun a ha ↦ hF a (by rw [pow_mul', ha, one_pow]))
+          ⟨z, projExteriorBoundaryDvd_le_of_dvd (Nat.dvd_mul_left s r) z.property⟩).toMul) := by
+  have hr := powerClassReduce_finiteRegulator (Nat.dvd_mul_right r s) hn hζ hF z
+  have hs := powerClassReduce_finiteRegulator (Nat.dvd_mul_left s r) hn hζ hF z
+  simp only [Nat.mul_div_cancel_left s (Nat.Odd.of_mul_left hn).pos] at hr
+  simp only [Nat.mul_div_cancel r (Nat.Odd.of_mul_right hn).pos] at hs
+  rw [powerClassMulEquivProd_apply, ← hr, ← hs]
+  simp
+
+end Order
+
 namespace projExteriorBlochGroup
 
 variable (F L) in
@@ -311,6 +433,17 @@ theorem coe_finiteRegulator_mkQ (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
       ⟨z, projExteriorBlochGroup_le_projExteriorBoundaryDvd F n z.property⟩ :=
     Subtype.ext (AddSubgroup.coe_inclusion _ z)
   simp [finiteRegulator, h]
+
+/-- **Reducing the order of the finite regulator on the Bloch group.** For `m ∣ n` and
+`z ∈ B_old(F)`, the finite regulator at `ζ` of the class of `z` modulo `n` reduces modulo `m`-th
+powers to the finite regulator at `ζ ^ (n / m)` of the class of `z` modulo `m`. -/
+theorem powerClassReduce_coe_finiteRegulator_mkQ {m : ℕ} [NeZero m] (h : m ∣ n) (hn : Odd n)
+    (hζ : IsPrimitiveRoot ζ n) (hF : ∀ a : F, a ^ n = 1 → a = 1) (z : projExteriorBlochGroup F) :
+    (powerClassReduce h).toAdditive (finiteRegulator F L hn hζ hF (ModN.mkQ n z)) =
+      (finiteRegulator F L (hn.of_dvd_nat h) (hζ.pow hn.pos (Nat.div_mul_cancel h).symm)
+        (fun a ha ↦ hF a (by rw [← Nat.mul_div_cancel' h, pow_mul, ha, one_pow]))
+        (ModN.mkQ m z) : Additive (powerClassQuotient Lˣ m)) := by
+  rw [coe_finiteRegulator_mkQ, coe_finiteRegulator_mkQ, powerClassReduce_finiteRegulator h]
 
 end projExteriorBlochGroup
 

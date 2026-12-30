@@ -35,6 +35,8 @@ become trivial in `E` are invariant under `Gal(L/F)`.
   `τ ∘ s = s ∘ τ ^ m`.
 * `TauCeti.exists_apply_eq_pow_mul_of_kummerField_map_eq_top`: if `v ∈ L` is an `n`-th power in
   `E`, then `σ v` is the product of `v` and an `n`-th power in `L` for every `σ ∈ Gal(L/F)`.
+* `TauCeti.exists_apply_eq_pow_mul_of_dvd_of_kummerField_map_eq_top`: the same for the `m`-th powers
+  in `E = L(Δ^{1/n})`, for `m ∣ n`.
 
 ## References
 
@@ -131,8 +133,7 @@ omit [NeZero n] in
 `n`-th roots of unity and let `E = L(Δ^{1/n})` for a subgroup `Δ` of `Fˣ`. If `v ∈ L` is an `n`-th
 power in `E`, every automorphism `σ` of `L/F` changes `v` by the `n`-th power of a nonzero element
 of `L`. -/
-theorem exists_apply_eq_pow_mul_of_kummerField_map_eq_top [Algebra F E] [IsScalarTower F L E]
-    {Δ : Subgroup Fˣ}
+theorem exists_apply_eq_pow_mul_of_kummerField_map_eq_top {Δ : Subgroup Fˣ}
     (htop : kummerField E n (Δ.map (Units.map (algebraMap F L : F →* L))) = ⊤) {v : L} {x : E}
     (hx : x ^ n = algebraMap L E v) (σ : L ≃ₐ[F] L) : ∃ c : L, c ≠ 0 ∧ σ v = c ^ n * v := by
   rcases eq_or_ne n 0 with rfl | hn
@@ -144,6 +145,8 @@ theorem exists_apply_eq_pow_mul_of_kummerField_map_eq_top [Algebra F E] [IsScala
   · have hv : v = 0 := (algebraMap L E).injective <| by
       rw [← hx, zero_pow (NeZero.ne n), map_zero]
     exact ⟨1, one_ne_zero, by simp [hv]⟩
+  let := ((algebraMap L E).comp (algebraMap F L)).toAlgebra
+  have : IsScalarTower F L E := .of_algebraMap_eq' rfl
   have : IsGalois L E := isGalois_iff_isGalois_top.1 (htop ▸ inferInstance)
   obtain ⟨s, hs⟩ := exists_algHom_apply_algebraMap_of_kummerField_map_eq_top
     (hζ.map_of_injective (algebraMap L E).injective) htop σ
@@ -165,5 +168,29 @@ theorem exists_apply_eq_pow_mul_of_kummerField_map_eq_top [Algebra F E] [IsScala
   refine ⟨c, (_root_.map_ne_zero (algebraMap L E)).1
     (hc ▸ div_ne_zero ((_root_.map_ne_zero _).2 hx0) hx0), (algebraMap L E).injective ?_⟩
   rw [map_mul, map_pow, hc, ← hx, div_pow, div_mul_cancel₀ _ (pow_ne_zero n hx0), ← map_pow, hx, hs]
+
+/-- **Invariance of the `m`-th power classes that become trivial in a Kummer extension of exponent
+`n`**, for `m ∣ n`. Let `L` contain the `n`-th roots of unity and let `E = L(Δ^{1/n})` for a
+subgroup `Δ` of `Fˣ`. If `v ∈ L` is an `m`-th power in `E`, every automorphism `σ` of `L/F` changes
+`v` by the `m`-th power of a nonzero element of `L`. -/
+theorem exists_apply_eq_pow_mul_of_dvd_of_kummerField_map_eq_top {m : ℕ} (h : m ∣ n)
+    {Δ : Subgroup Fˣ}
+    (htop : kummerField E n (Δ.map (Units.map (algebraMap F L : F →* L))) = ⊤) {v : L} {x : E}
+    (hx : x ^ m = algebraMap L E v) (σ : L ≃ₐ[F] L) : ∃ c : L, c ≠ 0 ∧ σ v = c ^ m * v := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · exact ⟨1, one_ne_zero, by simp⟩
+  obtain ⟨k, rfl⟩ := h
+  obtain ⟨c, hc0, hc⟩ := exists_apply_eq_pow_mul_of_kummerField_map_eq_top htop
+    (v := v ^ k) (x := x) (by rw [pow_mul, hx, map_pow]) σ
+  -- `σ v / (cᵐ v)` is a `k`-th root of unity, so it is the `m`-th power of an `m * k`-th one.
+  have hcv : c ^ m * v ≠ 0 := mul_ne_zero (pow_ne_zero m hc0) hv
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (m * k)
+  have : NeZero k := ⟨right_ne_zero_of_mul (NeZero.ne (m * k))⟩
+  obtain ⟨i, -, hi⟩ := (hζ.pow (NeZero.pos _) rfl).eq_pow_of_pow_eq_one
+    (ξ := σ v / (c ^ m * v)) (by
+      rw [div_pow, mul_pow, ← pow_mul, ← map_pow, hc,
+        div_self (mul_ne_zero (pow_ne_zero _ hc0) (pow_ne_zero k hv))])
+  refine ⟨ζ ^ i * c, mul_ne_zero (pow_ne_zero i (hζ.ne_zero (NeZero.ne _))) hc0, ?_⟩
+  rw [mul_pow, mul_assoc, pow_right_comm, hi, div_mul_cancel₀ _ hcv]
 
 end TauCeti
