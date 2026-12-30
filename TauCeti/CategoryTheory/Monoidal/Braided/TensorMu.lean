@@ -24,6 +24,15 @@ in which they compare composites of such morphisms. These are the identities beh
 componentwise tensor product of morphisms of the form `t ⊗ p ⟶ q`, as in Quillen's category
 `S⁻¹S`.
 
+Inserting units by inverse unitors before `tensorμ` is again an insertion of units
+(`TauCeti.rightUnitor_inv_tensorHom_rightUnitor_inv_comp_tensorμ`,
+`TauCeti.leftUnitor_inv_tensorHom_leftUnitor_inv_comp_tensorμ`, the inverse forms of
+`CategoryTheory.MonoidalCategory.rightUnitor_monoidal` and
+`CategoryTheory.MonoidalCategory.leftUnitor_monoidal`). When `tensorμ` interchanges the two
+inserted units it changes nothing (`TauCeti.rightUnitor_inv_tensorHom_leftUnitor_inv_comp_tensorμ`),
+and when it interchanges the two objects it braids them
+(`TauCeti.leftUnitor_inv_tensorHom_rightUnitor_inv_comp_tensorμ`).
+
 For a lax braided functor `F`, the tensorators of `F` move past `tensorμ` followed by such
 morphisms (`TauCeti.whiskerRight_μ_comp_whiskerLeft_μ_comp_μ_comp_map_tensorμ`), extending
 Mathlib's `CategoryTheory.MonoidalCategory.tensorμ_comp_μ_tensorHom_μ_comp_μ`.
@@ -143,6 +152,46 @@ theorem rightUnitor_whiskerRight_comp_whiskerLeft_rightUnitor_comp {t p q : C}
       tensorμ t (𝟙_ C) p (𝟙_ C) ≫ (φ ⊗ₘ (λ_ (𝟙_ C)).hom) ≫ (ρ_ q).hom := by
   rw [← tensorHom_def_assoc, rightUnitor_monoidal_assoc, tensorHom_def'_assoc,
     rightUnitor_naturality]
+
+/-- The inverse of `CategoryTheory.MonoidalCategory.rightUnitor_monoidal`: inserting a right unit
+in each factor and interchanging is inserting a right unit on `X₁ ⊗ X₂` and splitting it. -/
+@[reassoc]
+theorem rightUnitor_inv_tensorHom_rightUnitor_inv_comp_tensorμ (X₁ X₂ : C) :
+    ((ρ_ X₁).inv ⊗ₘ (ρ_ X₂).inv) ≫ tensorμ X₁ (𝟙_ C) X₂ (𝟙_ C) =
+      (ρ_ (X₁ ⊗ X₂)).inv ≫ (X₁ ⊗ X₂) ◁ (λ_ (𝟙_ C)).inv := by
+  rw [← cancel_mono ((X₁ ⊗ X₂) ◁ (λ_ (𝟙_ C)).hom ≫ (ρ_ (X₁ ⊗ X₂)).hom), Category.assoc,
+    ← rightUnitor_monoidal, tensorHom_comp_tensorHom]
+  simp
+
+/-- The inverse of `CategoryTheory.MonoidalCategory.leftUnitor_monoidal`: inserting a left unit in
+each factor and interchanging is inserting a left unit on `X₁ ⊗ X₂` and splitting it. -/
+@[reassoc]
+theorem leftUnitor_inv_tensorHom_leftUnitor_inv_comp_tensorμ (X₁ X₂ : C) :
+    ((λ_ X₁).inv ⊗ₘ (λ_ X₂).inv) ≫ tensorμ (𝟙_ C) X₁ (𝟙_ C) X₂ =
+      (λ_ (X₁ ⊗ X₂)).inv ≫ (λ_ (𝟙_ C)).inv ▷ (X₁ ⊗ X₂) := by
+  rw [← cancel_mono ((λ_ (𝟙_ C)).hom ▷ (X₁ ⊗ X₂) ≫ (λ_ (X₁ ⊗ X₂)).hom), Category.assoc,
+    ← leftUnitor_monoidal, tensorHom_comp_tensorHom]
+  simp
+
+/-- Inserting a right unit after `X₁` and a left unit before `X₂`, then interchanging the two
+units, changes nothing. -/
+@[reassoc]
+theorem rightUnitor_inv_tensorHom_leftUnitor_inv_comp_tensorμ (X₁ X₂ : C) :
+    ((ρ_ X₁).inv ⊗ₘ (λ_ X₂).inv) ≫ tensorμ X₁ (𝟙_ C) (𝟙_ C) X₂ =
+      (ρ_ X₁).inv ⊗ₘ (λ_ X₂).inv := by
+  simp only [tensorμ, braiding_tensorUnit_left, tensorHom_def, Category.assoc]
+  monoidal
+
+/-- Inserting a left unit before `X₁` and a right unit after `X₂`, then interchanging `X₁` with
+`X₂`, is braiding `X₁` past `X₂` and inserting the units on the other sides. -/
+@[reassoc]
+theorem leftUnitor_inv_tensorHom_rightUnitor_inv_comp_tensorμ (X₁ X₂ : C) :
+    ((λ_ X₁).inv ⊗ₘ (ρ_ X₂).inv) ≫ tensorμ (𝟙_ C) X₁ X₂ (𝟙_ C) =
+      (β_ X₁ X₂).hom ≫ ((λ_ X₂).inv ⊗ₘ (ρ_ X₁).inv) := by
+  simp only [tensorHom_def, leftUnitor_inv_whiskerRight, whiskerLeft_rightUnitor_inv,
+    Category.assoc, tensorμ, id_whiskerLeft, whiskerRight_id, whiskerLeft_comp,
+    whiskerLeft_rightUnitor]
+  monoidal
 
 end Braided
 
