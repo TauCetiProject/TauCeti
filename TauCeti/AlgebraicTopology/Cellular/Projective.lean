@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.DirectSum.Basis
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.AlgebraicTopology.Cellular.Coproduct
 import TauCeti.AlgebraicTopology.Cellular.Homology
-import TauCeti.Algebra.Homology.PrincipalIdealRing
 
 /-!
 # Freeness and projectivity of cellular chains over a ring
@@ -40,7 +39,7 @@ noncomputable section
 
 open CategoryTheory Limits Module Topology Topology.RelCWComplex
 
-universe w u
+universe w v u
 
 namespace TauCeti
 
@@ -75,12 +74,13 @@ instance moduleProjective_cellularChainComplex_X [Module.Projective k M] (n : �
   rw [cellularChainComplex_X]
   infer_instance
 
-/-- The map from homology relative to the base to the cellular chains splits
-for projective coefficients over a principal ideal ring without zero divisors. -/
-lemma _root_.ModuleCat.isSplitMono_singularHomologyMap_skeletonBasePairToSkeletonPair
-    {X : Type w} [TopologicalSpace X] [T2Space X]
-    {D C : Set X} [RelCWComplex C D] {k : Type u} [CommRing k] [NoZeroDivisors k]
-    [IsPrincipalIdealRing k] (M : ModuleCat.{w} k) [Module.Projective k M] (n : ℕ) :
+variable {C} in
+/-- The map from homology relative to the base to the cellular chains splits whenever
+the inclusion of cellular cycles splits. -/
+lemma isSplitMono_singularHomologyMap_skeletonBasePairToSkeletonPair
+    {A : Type u} [Category.{v} A] [HasCoproducts.{w} A]
+    [Abelian A] [∀ m, HasExactColimitsOfShape (Discrete (cell C m)) A] (M : A) (n : ℕ)
+    [IsSplitMono ((cellularChainComplex C M).iCycles n)] :
     IsSplitMono ((skeletonBasePair C n).singularHomologyMap (skeletonBasePairToSkeletonPair C n)
       M n) := by
   have e := congrArg (fun f ↦ f ≫ eqToHom (cellularChainComplex_X C M n))

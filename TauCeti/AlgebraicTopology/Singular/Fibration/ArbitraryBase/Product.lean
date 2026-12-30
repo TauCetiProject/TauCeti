@@ -137,7 +137,7 @@ lemma cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso_hom (k
 
 /-- The Serre filtration gives the Künneth rank formula for any two spaces over a field,
 without any finiteness assumptions on their homology. -/
-theorem rank_singularHomology_tensor_of_serreSpectralSequence (K : Type u) [Field K] (n : ℕ) :
+theorem rank_singularHomology_tensor_of_field (K : Type u) [Field K] (n : ℕ) :
     Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
       (B ⊗ F)) =
       ∑ x ∈ Finset.antidiagonal n,

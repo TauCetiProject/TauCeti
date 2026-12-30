@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.Homology
+public import TauCeti.AlgebraicTopology.Singular.Fibration.Cells
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Relative
 
 /-!
@@ -31,11 +32,6 @@ namespace TopCat
 
 variable {B : _root_.TopCat.{u}} [T2Space B] (F : _root_.TopCat.{u})
   {C D : Set B} [RelCWComplex C D]
-
-/-- A point of `B × F` lies over the `b`-skeleton exactly when its first coordinate does. -/
-lemma mem_preimageSkeleton_fst_iff (b : ℤ) (x : ↑(B ⊗ F)) :
-    x ∈ preimageSkeleton C (fst B F) b ↔ fst B F x ∈ preimageSkeleton C (𝟙 B) b :=
-  (mem_preimageSkeleton_iff _ _ _).trans (mem_preimageSkeleton_iff (C := C) (𝟙 B) b _).symm
 
 section CommRing
 
@@ -84,5 +80,84 @@ theorem isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton
     (preimageSkeleton_add_one_eq_preimage_skeletonLT (fst B F) m a ha) _ _ _ _
 
 end CommRing
+
+variable (R : Type u) [CommRing R]
+
+variable (C) in
+/-- **The cross product on the first page of the Serre spectral sequence of a product.** For the
+first projection `p : B × F ⟶ B` and a relative CW complex `C ⊆ B` with skeleta `Xᵏ`, the relative
+cross product `H_k(Xᵏ, Xᵏ⁻¹; R) ⊗ H_q(F; R) ⟶ Hₙ(p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹); R)`, for `k + q = n`: the
+relative cross product `TopCat.singularHomologyCrossRel` of the pair `(Xᵏ, Xᵏ⁻¹)` with `F`, read on
+`p⁻¹(Xᵏ) = Xᵏ × F`, followed by the unitor `R ⊗ R ≅ R` of the coefficients. Its source is the
+first page of the Serre spectral sequence of the identity of `B` at the classical position `(k, 0)`,
+tensored with `H_q(F; R)`, and its target that of `p` at `(k, q)`. -/
+def singularHomologyCrossPreimageSkeletonPair (k q n : ℕ) (h : k + q = n) :
+    (preimageSkeletonPair (𝟙 B) C k).singularHomology (ModuleCat.of R R) k ⊗
+        ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F ⟶
+      (preimageSkeletonPair (fst B F) C k).singularHomology (ModuleCat.of R R) n :=
+  _root_.TopCat.singularHomologyCrossRelOfInclusion (ModuleCat.of R R) (ModuleCat.of R R)
+      (preimage_mono (f := 𝟙 B) (skeletonLT_subset_skeletonLT_succ C k))
+      (preimage_mono (f := fst B F) (skeletonLT_subset_skeletonLT_succ C k)) (fun _ ↦ Iff.rfl)
+      (fun _ ↦ Iff.rfl) k q n h ≫
+    (preimageSkeletonPair (fst B F) C k).singularHomologyCoefficientMap
+      (λ_ (ModuleCat.of R R)).hom n
+
+variable (C) in
+/-- The skeletal cross product is the relative cross product followed by the coefficient unitor. -/
+lemma singularHomologyCrossPreimageSkeletonPair_def (k q n : ℕ) (h : k + q = n) :
+    singularHomologyCrossPreimageSkeletonPair F C R k q n h =
+      _root_.TopCat.singularHomologyCrossRelOfInclusion (ModuleCat.of R R) (ModuleCat.of R R)
+          (preimage_mono (f := 𝟙 B) (skeletonLT_subset_skeletonLT_succ C k))
+          (preimage_mono (f := fst B F) (skeletonLT_subset_skeletonLT_succ C k)) (fun _ ↦ Iff.rfl)
+          (fun _ ↦ Iff.rfl) k q n h ≫
+        (preimageSkeletonPair (fst B F) C k).singularHomologyCoefficientMap
+          (λ_ (ModuleCat.of R R)).hom n :=
+  (rfl)
+
+/-- **The cross product on the first page is an isomorphism.** The relative cross product
+`H_k(Xᵏ, Xᵏ⁻¹; R) ⊗ H_q(F; R) ⟶ H_{k+q}(p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹); R)` is an isomorphism, for every
+commutative ring `R` and every space `F`: it is a summand of the relative Künneth isomorphism, whose
+other summands vanish since `H_a(Xᵏ, Xᵏ⁻¹; R) = 0` for `a ≠ k`. -/
+instance isIso_singularHomologyCrossPreimageSkeletonPair (k q n : ℕ) (h : k + q = n) :
+    IsIso (singularHomologyCrossPreimageSkeletonPair F C R k q n h) := by
+  have := isIso_singularHomologyCrossRelOfInclusion_skeletonPair F C (ModuleCat.of R R)
+    (ModuleCat.of R R) k q n h
+  rw [singularHomologyCrossPreimageSkeletonPair, TopPair.singularHomologyCoefficientMap_def]
+  infer_instance
+
+/-- **The cross product on the first page of an absolute class.** The relative cross product
+`H_k(Xᵏ, Xᵏ⁻¹; R) ⊗ H_q(F; R) ⟶ Hₙ(p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹); R)` of the image of a class of `H_k(Xᵏ; R)`
+is the absolute cross product, carried to `p⁻¹(Xᵏ)` by `Xᵏ × F ≅ p⁻¹(Xᵏ)`, mapped to relative
+homology, and followed by the unitor `R ⊗ R ≅ R` of the coefficients. -/
+@[reassoc]
+lemma whiskerRight_singularHomologyπ_comp_singularHomologyCrossPreimageSkeletonPair (k q n : ℕ)
+    (h : k + q = n) :
+    ((preimageSkeletonPair (𝟙 B) C k).singularHomologyπ (ModuleCat.of R R) k ▷
+        ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F) ≫
+      singularHomologyCrossPreimageSkeletonPair F C R k q n h =
+    _root_.TopCat.singularHomologyCross (preimageSkeletonPair (𝟙 B) C k).fst F (ModuleCat.of R R)
+        (ModuleCat.of R R) k q n h ≫
+      ((singularHomologyFunctor _ n).obj _).map
+        (_root_.TopCat.prodPreimageFstIso B F (skeletonLT C ((k + 1 : ℕ) : ℕ∞))).hom ≫
+        (preimageSkeletonPair (fst B F) C k).singularHomologyπ _ n ≫
+          (preimageSkeletonPair (fst B F) C k).singularHomologyCoefficientMap
+            (λ_ (ModuleCat.of R R)).hom n := by
+  -- `TopCat.singularHomologyCrossRelOfInclusion` carries `Xᵏ × F` to `p⁻¹(Xᵏ)` by
+  -- `(x, y) ↦ (x, y)`, which is `prodPreimageFstIso` as both have the same coordinates.
+  have he : _root_.TopCat.prodSubspaceMap F (t := skeletonLT C ((k + 1 : ℕ) : ℕ∞))
+      (t' := fst B F ⁻¹' skeletonLT C ((k + 1 : ℕ) : ℕ∞)) (fun _ ↦ Iff.rfl) =
+        (_root_.TopCat.prodPreimageFstIso B F (skeletonLT C ((k + 1 : ℕ) : ℕ∞))).hom := by
+    ext x
+    rw [_root_.TopCat.prodSubspaceMap_apply]
+    exact (ConcreteCategory.congr_hom
+      (_root_.TopCat.prodPreimageFstIso_hom_comp_map B F (skeletonLT C ((k + 1 : ℕ) : ℕ∞))) x).symm
+  rw [← he]
+  -- The proofs of membership carried by the subspaces have types that differ up to unfolding of
+  -- `𝟙 B`, so the lemma for the cross product is applied with `exact` rather than `rw`.
+  exact (_root_.TopCat.whiskerRight_singularHomologyπ_comp_singularHomologyCrossRelOfInclusion_assoc
+    (ModuleCat.of R R) (ModuleCat.of R R)
+    (preimage_mono (f := 𝟙 B) (skeletonLT_subset_skeletonLT_succ C k))
+    (preimage_mono (f := fst B F) (skeletonLT_subset_skeletonLT_succ C k)) (fun _ ↦ Iff.rfl)
+    (fun _ ↦ Iff.rfl) k q n h _)
 
 end TopCat

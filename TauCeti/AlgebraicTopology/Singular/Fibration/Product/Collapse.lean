@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Convergence
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Skeleton
+import TauCeti.Algebra.Homology.PrincipalIdealRing
 import TauCeti.AlgebraicTopology.Cellular.Projective
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.ModuleCoefficients
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.PermanentCycle
@@ -132,7 +133,7 @@ private lemma singularHomologyMap_comp_inv_comp_whiskerRight_singularHomologyδ_
         show (q - 1 + 1).toNat = c + 1 by lia, show (q + 1).toNat = c + 1 + 1 by lia,
         show ((-1 : ℤ) + 1).toNat = 0 by decide]
     rw [ht, ← skeletonBasePairToSkeletonPair_succ]
-    have := ModuleCat.isSplitMono_singularHomologyMap_skeletonBasePairToSkeletonPair (C := C)
+    have := TauCeti.isSplitMono_singularHomologyMap_skeletonBasePairToSkeletonPair (C := C)
       (ModuleCat.of k k) (c + 1)
     let M := ((singularHomologyFunctor (ModuleCat.{u} k) b).obj S).obj F
     exact IsSplitMono.mono ((tensorRight M).map ((skeletonBasePair C (c + 1)).singularHomologyMap

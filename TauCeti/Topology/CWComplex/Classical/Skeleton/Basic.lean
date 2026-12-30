@@ -415,6 +415,11 @@ lemma preimageSkeleton_def (f : E → X) (q : ℤ) :
 lemma mem_preimageSkeleton_iff (f : E → X) (q : ℤ) (x : E) :
     x ∈ preimageSkeleton C f q ↔ f x ∈ skeletonLT C ((q + 1).toNat : ℕ∞) := Iff.rfl
 
+/-- A point of a product lies over a skeleton precisely when its first coordinate does. -/
+lemma mem_preimageSkeleton_fst_iff (F : Type*) (b : ℤ) (x : X × F) :
+    x ∈ preimageSkeleton C Prod.fst b ↔ x.1 ∈ preimageSkeleton C id b :=
+  (mem_preimageSkeleton_iff _ _ _).trans (mem_preimageSkeleton_iff (C := C) id b _).symm
+
 /-- For `q = k - 1`, the stage `q` of the skeletal filtration is the preimage of
 `skeletonLT C k`. -/
 lemma preimageSkeleton_eq_preimage_skeletonLT (f : E → X) (k : ℕ) (q : ℤ) (hq : q = k - 1) :
