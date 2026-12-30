@@ -21,8 +21,8 @@ inequalities for the `P`-dimension along a conflation `X' ↪ X ↠ X''`:
 
 So the objects with a finite `P`-resolution are closed under extensions.
 
-The refinement hypothesis holds if `P` consists of relative projectives, as deflations onto them
-have sections, and if `P` is preresolving. The two cases are
+The refinement hypothesis holds if `P` consists of relative projectives and contains a zero object,
+as deflations onto relative projectives have sections, and if `P` is preresolving. The two cases are
 `TauCeti.ExactStructure.exists_prop_conflation_comp_of_le_isProjective` and
 `TauCeti.ExactStructure.IsPreresolving.exists_prop_conflation_comp`.
 
@@ -31,8 +31,9 @@ have sections, and if `P` is preresolving. The two cases are
 * `TauCeti.ExactStructure.exists_finiteResolution_X₂_length_le_of_refinement` and
   `TauCeti.ExactStructure.exists_finiteResolution_X₃_length_le_succ_of_refinement`: the two
   inequalities.
-* `TauCeti.ExactStructure.isExtensionClosed_admitsFiniteResolution_of_refinement`: the objects with
-  a finite `P`-resolution are closed under extensions.
+* `TauCeti.ExactStructure.isExtensionClosed_admitsFiniteResolutionOfLengthLE_of_refinement` and
+  `TauCeti.ExactStructure.isExtensionClosed_admitsFiniteResolution_of_refinement`: the objects of
+  `P`-dimension at most `n`, and those with a finite `P`-resolution, are closed under extensions.
 
 ## References
 
@@ -144,6 +145,15 @@ theorem exists_finiteResolution_X₃_length_le_succ_of_refinement {n : ℕ} {S :
   exists_finiteResolution_X₃_of_extension hS
     (fun hT h h₁' ↦ exists_finiteResolution_X₂_length_le_of_refinement hP href hT h₁'
       (by rwa [h])) h₁ h₂
+
+/-- The objects of `P`-dimension at most `n` are extension closed, if `P` is extension closed and
+every deflation onto an object of `P` is refined by a deflation from an object of `P` with kernel in
+`P`. -/
+theorem isExtensionClosed_admitsFiniteResolutionOfLengthLE_of_refinement (n : ℕ) :
+    E.IsExtensionClosed (E.admitsFiniteResolutionOfLengthLE P n) where
+  prop_X₂ hS h₁ h₃ := by
+    rw [admitsFiniteResolutionOfLengthLE_iff] at h₁ h₃ ⊢
+    exact exists_finiteResolution_X₂_length_le_of_refinement hP href hS h₁ h₃
 
 /-- **The objects of finite `P`-dimension are extension closed**, if `P` is extension closed and
 every deflation onto an object of `P` is refined by a deflation from an object of `P` with kernel in

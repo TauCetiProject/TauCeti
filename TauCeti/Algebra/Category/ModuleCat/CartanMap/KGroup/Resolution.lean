@@ -94,21 +94,19 @@ def resolutionEquiv :
   have := isResolving_essImage_ιOfLE
     (isExtensionClosed_admitsFiniteResolution (finiteProjectiveModules_le_isProjective R)) rfl
     (le_admitsFiniteResolution _ _) (finiteProjectiveResolutionExactStructure_conflation_iff R)
-  .ofBijective (SmallKGroup.map.{u} (isConflationExact_ιOfLE_finiteProjectiveResolution R) n) <|
-    SmallKGroup.map_bijective_of_isResolving.{u}
-      (isConflationExact_ιOfLE_finiteProjectiveResolution R)
-      -- An inclusion of full subcategories does not change the underlying short complex of modules,
-      -- by definition.
-      ⟨fun hS ↦ (finiteProjectiveModulesExactStructure_conflation_iff R _).2
-        ((finiteProjectiveResolutionExactStructure_conflation_iff R _).1 hS)⟩ n
+  SmallKGroup.resolutionEquiv.{u} (isConflationExact_ιOfLE_finiteProjectiveResolution R)
+    -- An inclusion of full subcategories does not change the underlying short complex of modules,
+    -- by definition.
+    ⟨fun hS ↦ (finiteProjectiveModulesExactStructure_conflation_iff R _).2
+      ((finiteProjectiveResolutionExactStructure_conflation_iff R _).1 hS)⟩ n
 
 /-- The isomorphism `resolutionEquiv` is induced by the inclusion of the finitely generated
 projective modules. -/
 @[simp]
 theorem resolutionEquiv_apply (x : AlgebraicKGroup R n) :
     resolutionEquiv R n x =
-      SmallKGroup.map.{u} (isConflationExact_ιOfLE_finiteProjectiveResolution R) n x :=
-  (rfl)
+      SmallKGroup.map.{u} (isConflationExact_ιOfLE_finiteProjectiveResolution R) n x := by
+  simp [resolutionEquiv]
 
 /-- In degree zero, the isomorphism `resolutionEquiv` is the isomorphism
 `TauCeti.moduleResolutionEquiv` of Grothendieck groups, whose inverse is given by Euler classes. -/

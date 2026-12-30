@@ -82,7 +82,7 @@ by the projectives themselves.
   `P`-resolution is closed under extensions, when `P` consists of projectives, contains a zero
   object and is closed under binary biproducts.
 * `TauCeti.ExactStructure.exists_prop_conflation_comp_of_le_isProjective`: deflations onto objects
-  of a class of projectives satisfy the refinement hypothesis of
+  of a class of projectives containing a zero object satisfy the refinement hypothesis of
   `TauCeti/CategoryTheory/Exact/Resolution/Extension.lean`, whose bounds on the lengths of
   resolutions therefore apply to them.
 * `TauCeti.ExactStructure.isExtensionClosed_of_le_isProjective` and

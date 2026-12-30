@@ -760,13 +760,19 @@ instance [P.ContainsZero] (n : ℕ) : (E.admitsFiniteResolutionOfLengthLE P n).C
   have ⟨X, hX, h⟩ := P.exists_prop_of_containsZero
   ⟨X, hX, E.le_admitsFiniteResolutionOfLengthLE P n X h⟩
 
-/-- The objects of `P`-dimension at most `n` are closed under binary products. Closure of `P` under
-isomorphisms is not assumed, as it follows from the other two hypotheses. -/
+/-- The objects of `P`-dimension at most `n` are closed under binary products if `P` is, and is
+closed under isomorphisms. -/
+instance [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderBinaryProducts] (n : ℕ) :
+    (E.admitsFiniteResolutionOfLengthLE P n).IsClosedUnderBinaryProducts :=
+  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _
+    fun _ _ ⟨r, hr⟩ ⟨s, hs⟩ ↦ ⟨r.biprod s, by simpa using ⟨hr, hs⟩⟩
+
+/-- The objects of `P`-dimension at most `n` are closed under binary products if `P` is and contains
+a zero object. Closure of `P` under isomorphisms follows from these two hypotheses. -/
 instance [P.ContainsZero] [P.IsClosedUnderBinaryProducts] (n : ℕ) :
     (E.admitsFiniteResolutionOfLengthLE P n).IsClosedUnderBinaryProducts :=
   have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
-  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _
-    fun _ _ ⟨r, hr⟩ ⟨s, hs⟩ ↦ ⟨r.biprod s, by simpa using ⟨hr, hs⟩⟩
+  inferInstance
 
 end ExactStructure
 

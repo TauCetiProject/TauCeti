@@ -406,7 +406,8 @@ private theorem weakEquivalence_nerveMap_map_stage_succ (n : ℕ) :
     hess ▸ IsPreresolving.isResolving_admitsFiniteResolutionOfLengthLE E P n
   exact weakEquivalence_nerveMap_map_of_length_le_one.{v, u} _
     (E.reflectsConflations_ιOfLE _ _ _)
-    (hess ▸ IsPreresolving.exists_finiteResolution_length_le_one E P n)
+    (hess ▸
+      IsPreresolving.exists_finiteResolution_admitsFiniteResolutionOfLengthLE_length_le_one E P n)
 
 /-- The inclusion of the objects of `P`-dimension at most `m` in those of `P`-dimension at most `n`
 induces a weak equivalence of nerves of Q-constructions. -/
@@ -414,7 +415,7 @@ private theorem weakEquivalence_nerveMap_map_stage {m n : ℕ} (h : m ≤ n) :
     WeakEquivalence (nerveMap (map (isConflationExact_stage E P h))) := by
   induction n, h using Nat.le_induction with
   | base =>
-    rw [map_ιOfLE_refl, nerveMap_id]
+    simp only [map_id, nerveMap_id]
     infer_instance
   | succ n h ih =>
     have := weakEquivalence_nerveMap_map_stage_succ E P n

@@ -34,8 +34,7 @@ equivalences on Q-constructions, then so does its inclusion in `E`.
 
 ## Main results
 
-* `TauCeti.ExactStructure.QConstruction.map_ιOfLE_refl`,
-  `TauCeti.ExactStructure.QConstruction.map_ιOfLE_comp_map_ιOfLE` and
+* `TauCeti.ExactStructure.QConstruction.map_ιOfLE_comp_map_ιOfLE` and
   `TauCeti.ExactStructure.QConstruction.map_ιOfLE_comp_map_ι`: the functors induced by inclusions of
   extension-closed subcategories compose.
 * `TauCeti.ExactStructure.QConstruction.nonempty_isColimit_directedCocone`: `Q(E)` is the colimit.
@@ -66,13 +65,8 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
   [R.ContainsZero] [R.IsClosedUnderBinaryProducts] (hP : E.IsExtensionClosed P)
   (hQ : E.IsExtensionClosed Q) (hR : E.IsExtensionClosed R)
 
-/-! In the next three lemmas, the equalities of inclusion functors hold by definition: `ιOfLE h` and
+/-! In the next two lemmas, the equalities of inclusion functors hold by definition: `ιOfLE h` and
 `ι` keep the underlying object and the underlying morphism. -/
-
-/-- The inclusion of an extension-closed subcategory in itself induces the identity of its
-Q-construction. This is not a simp lemma, because simp proves it by `map_id`. -/
-theorem map_ιOfLE_refl : map (E.isConflationExact_ιOfLE hP hP le_rfl) = 𝟭 _ :=
-  map_id _
 
 /-- The functors on Q-constructions induced by inclusions of extension-closed subcategories
 compose. -/
@@ -103,7 +97,8 @@ extension-closed properties. -/
 noncomputable def directedDiagram : ι ⥤ Cat.{max u v, max u v} where
   obj i := Cat.of (E.fullSubcategory (P i) (hP i)).QConstruction
   map {i j} f := (map (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono f.le))).toCatHom
-  map_id i := Cat.ext (map_ιOfLE_refl (hP i))
+  -- The inclusion of a full subcategory in itself is the identity functor by definition.
+  map_id _ := Cat.ext (map_id _)
   map_comp {i j k} f g := Cat.ext
     (map_ιOfLE_comp_map_ιOfLE (hP i) (hP j) (hP k) (hmono f.le) (hmono g.le)).symm
 

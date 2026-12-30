@@ -31,9 +31,10 @@ increasing unions, holds in general. This is how Quillen proves his resolution t
 * `TauCeti.ExactStructure.IsPreresolving.isExtensionClosed_admitsFiniteResolutionOfLengthLE` and
   `TauCeti.ExactStructure.IsPreresolving.isExtensionClosed_admitsFiniteResolution`: the terms of the
   sequence and their union are extension closed.
-* `TauCeti.ExactStructure.IsPreresolving.isResolving_admitsFiniteResolutionOfLengthLE` and
-  `TauCeti.ExactStructure.IsPreresolving.exists_finiteResolution_length_le_one`: each term is
-  resolving in the next one, with resolutions of length at most one.
+* `TauCeti.ExactStructure.IsPreresolving.isResolving_admitsFiniteResolutionOfLengthLE`: each term
+  is resolving in the next one.
+* `IsPreresolving.exists_finiteResolution_admitsFiniteResolutionOfLengthLE_length_le_one`:
+  the resolutions of the objects of the next term have length at most one.
 * `TauCeti.ExactStructure.IsPreresolving.isResolving_inverseImage_ι` and
   `TauCeti.ExactStructure.IsPreresolving.isResolving_essImage_ιOfLE`: a preresolving property is
   resolving in the full subcategory of the objects with finite resolutions.
@@ -64,9 +65,8 @@ variable [E.IsPreresolving P]
 extensions. -/
 theorem isExtensionClosed_admitsFiniteResolutionOfLengthLE (n : ℕ) :
     E.IsExtensionClosed (E.admitsFiniteResolutionOfLengthLE P n) :=
-  ⟨fun hS h₁ h₃ ↦ (E.admitsFiniteResolutionOfLengthLE_iff P).2 <|
-    exists_finiteResolution_X₂_length_le hS ((E.admitsFiniteResolutionOfLengthLE_iff P).1 h₁)
-      ((E.admitsFiniteResolutionOfLengthLE_iff P).1 h₃)⟩
+  isExtensionClosed_admitsFiniteResolutionOfLengthLE_of_refinement IsPreresolving.isExtensionClosed
+    IsPreresolving.exists_prop_conflation_comp n
 
 /-- For a preresolving property `P`, the objects with a finite `P`-resolution are closed under
 extensions. -/
@@ -78,7 +78,7 @@ theorem isExtensionClosed_admitsFiniteResolution :
 /-- Let `P` be a preresolving property. In the exact category of the objects of `P`-dimension at
 most `n + 1`, every object has a resolution of length at most one by objects of `P`-dimension at
 most `n`. -/
-theorem exists_finiteResolution_length_le_one (n : ℕ)
+theorem exists_finiteResolution_admitsFiniteResolutionOfLengthLE_length_le_one (n : ℕ)
     (X : (E.admitsFiniteResolutionOfLengthLE P (n + 1)).FullSubcategory) :
     ∃ r : (E.fullSubcategory (E.admitsFiniteResolutionOfLengthLE P (n + 1))
       (isExtensionClosed_admitsFiniteResolutionOfLengthLE E P (n + 1))).FiniteResolution
@@ -112,7 +112,7 @@ theorem isResolving_admitsFiniteResolutionOfLengthLE (n : ℕ) :
         ((E.admitsFiniteResolutionOfLengthLE_iff P).1
           (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ _ h₃)))
     (eq_top_iff.2 fun X _ ↦
-      have ⟨r, _⟩ := exists_finiteResolution_length_le_one E P n X
+      have ⟨r, _⟩ := exists_finiteResolution_admitsFiniteResolutionOfLengthLE_length_le_one E P n X
       (admitsFiniteResolution_iff _ _).2 ⟨r⟩)
 
 /-- **A preresolving property is resolving in the exact category of the objects with finite
