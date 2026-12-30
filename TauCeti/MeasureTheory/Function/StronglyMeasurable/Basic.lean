@@ -50,6 +50,8 @@ each of them, if the codomain is pseudo-metrizable.
   rectangles `T ×ˢ A` are `mProd`-measurable.
 * `MeasureTheory.FinStronglyMeasurable.of_tendsto_const_zero`: transfer finite-support
   approximation using convergence of constant zero sequences.
+* `MeasureTheory.StronglyMeasurable.of_countable_support`: a function with countable support is
+  strongly measurable when singletons are measurable.
 * `MeasureTheory.StronglyMeasurable.finite_range_of_finite_measurableSet`: a function that is
   strongly measurable for a finite σ-algebra has finite range.
 * `MeasureTheory.stronglyMeasurable_eval_of_countable`: `ω ↦ h (Y ω) ω` is strongly measurable for
@@ -170,6 +172,16 @@ theorem FinStronglyMeasurable.of_tendsto_const_zero {α X G : Type*} [Measurable
         exact hts (Set.mem_iUnion.2 ⟨n, hn⟩)
       have ht := hzero t (by simpa only [hut] using hu.tendsto_approx t)
       simpa [SimpleFunc.restrict_apply _ hs, hts] using ht
+
+/-- On a space with measurable singletons, every function with countable support is strongly
+measurable. -/
+theorem StronglyMeasurable.of_countable_support {α β : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] [TopologicalSpace β] [Zero β] {f : α → β}
+    (hf : (Function.support f).Countable) : StronglyMeasurable f := by
+  have := hf.to_subtype
+  refine stronglyMeasurable_of_restrict_of_restrict_compl hf.measurableSet .of_discrete ?_
+  exact stronglyMeasurable_const' fun x y ↦
+    (Function.notMem_support.mp x.property).trans (Function.notMem_support.mp y.property).symm
 
 /-- A function that is strongly measurable for a σ-algebra with finitely many measurable sets has
 finite range, since its fibres are pairwise distinct measurable sets. -/

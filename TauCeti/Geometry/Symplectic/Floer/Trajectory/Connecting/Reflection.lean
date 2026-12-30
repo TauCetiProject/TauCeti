@@ -71,12 +71,9 @@ theorem IsActionIncreasingConnection.comp_neg (h : ω.IsActionIncreasingConnecti
     ω.IsActionIncreasingConnection (fun t y ↦ -H (-t) y) (fun t ↦ J (-t)) K
       (fun t ↦ x₁ (-t)) fun t ↦ x₀ (-t) := by
   obtain ⟨h₀, h₁, hA, w, hw⟩ := h
-  have hneg {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (t : ℝ) :
-      HasDerivAt (fun s ↦ x (-s))
-        (ω.hamiltonianVectorField (fun y ↦ -H (-t) y) (x (-t))) t :=
-    ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
-      (H := fun t y ↦ -H (-t) y) (by simpa using hx) t
-  refine (hw.comp_neg hH).isActionIncreasingConnection (hneg h₁) (hneg h₀) ?_
+  refine (hw.comp_neg hH).isActionIncreasingConnection
+    (ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField h₁)
+    (ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField h₀) ?_
   rw [ω.hamiltonianAction_comp_neg hH hw.right_periodic,
     ω.hamiltonianAction_comp_neg hH hw.left_periodic]
   exact neg_lt_neg hA
