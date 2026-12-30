@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Algebra.Notation.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -204,37 +205,36 @@ namespace MeasureTheory
 
 section Indicator
 
-variable {𝕜 G : Type*} [NontriviallyNormedField 𝕜] [AddGroup G]
-  {Ω : Set G} {f g : G → 𝕜}
+variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜] [Sub G]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {L : E →L[𝕜] E' →L[𝕜] F}
+  {s t : Set G} {f : G → E} {g : G → E'}
 
-private theorem flip_mul_indicator_eq_indicator (x y : G) :
-    (ContinuousLinearMap.mul 𝕜 𝕜).flip (Ω.indicator g y) (Ω.indicator f (x - y)) =
-      Set.indicator {y | y ∈ Ω ∧ x - y ∈ Ω} (fun y ↦ f (x - y) * g y) y := by
-  rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply',
-    ← Set.indicator_comp_right (fun z ↦ x - z), ← Set.inter_indicator_mul, Set.inter_comm]
+private theorem convolution_indicator_integrand (x y : G) :
+    L (s.indicator f y) (t.indicator g (x - y)) =
+      (s ∩ (fun z ↦ x - z) ⁻¹' t).indicator (fun z ↦ L (f z) (g (x - z))) y := by
+  rw [← Set.indicator_comp_right (fun z ↦ x - z),
+    Set.inter_indicator_map₂ (op := fun a b ↦ L a b) (by simp) (by simp)]
   rfl
 
-variable [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G] {μ : Measure G}
+variable [MeasurableSpace G] {μ : Measure G} {x : G}
 
-/-- Convolution of two zero extensions exists at `x` exactly when the product is integrable
-over the points `y` for which both `y` and `x - y` belong to the measurable set `Ω`. -/
-theorem convolutionExistsAt_indicator_iff (hΩ : MeasurableSet Ω) (x : G) :
-    ConvolutionExistsAt (Ω.indicator g) (Ω.indicator f) x (ContinuousLinearMap.mul 𝕜 𝕜).flip μ ↔
-      IntegrableOn (fun y ↦ f (x - y) * g y) {y | y ∈ Ω ∧ x - y ∈ Ω} μ := by
-  have hm : MeasurableSet {y | y ∈ Ω ∧ x - y ∈ Ω} :=
-    hΩ.inter (hΩ.preimage (measurable_const_sub x))
+/-- Convolution of two zero extensions exists at `x` exactly when the bilinear integrand
+is integrable on the measurable domain where both inputs lie in their respective sets. -/
+theorem convolutionExistsAt_indicator_iff (hm : MeasurableSet (s ∩ (fun y ↦ x - y) ⁻¹' t)) :
+    ConvolutionExistsAt (s.indicator f) (t.indicator g) x L μ ↔
+      IntegrableOn (fun y ↦ L (f y) (g (x - y))) (s ∩ (fun y ↦ x - y) ⁻¹' t) μ := by
   rw [ConvolutionExistsAt, ← integrable_indicator_iff hm]
-  simp_rw [flip_mul_indicator_eq_indicator]
+  simp_rw [convolution_indicator_integrand]
 
-/-- For any measure, the convolution of two zero extensions off a measurable set `Ω` is
-the integral over the points `y` for which both `y` and `x - y` belong to `Ω`. -/
-theorem convolution_indicator [NormedSpace ℝ 𝕜] (hΩ : MeasurableSet Ω) (x : G) :
-    (Ω.indicator g ⋆[(ContinuousLinearMap.mul 𝕜 𝕜).flip, μ] Ω.indicator f) x =
-      ∫ y in {y | y ∈ Ω ∧ x - y ∈ Ω}, f (x - y) * g y ∂μ := by
-  have hm : MeasurableSet {y | y ∈ Ω ∧ x - y ∈ Ω} :=
-    hΩ.inter (hΩ.preimage (measurable_const_sub x))
+/-- For any measure, convolution of two zero extensions integrates the bilinear integrand
+over the measurable set of `y ∈ s` with `x - y ∈ t`. -/
+theorem convolution_indicator [NormedSpace ℝ F]
+    (hm : MeasurableSet (s ∩ (fun y ↦ x - y) ⁻¹' t)) :
+    (s.indicator f ⋆[L, μ] t.indicator g) x =
+      ∫ y in s ∩ (fun y ↦ x - y) ⁻¹' t, L (f y) (g (x - y)) ∂μ := by
   rw [convolution_def, ← integral_indicator hm]
-  exact integral_congr_ae (.of_forall (flip_mul_indicator_eq_indicator x))
+  exact integral_congr_ae (.of_forall (convolution_indicator_integrand x))
 
 end Indicator
 

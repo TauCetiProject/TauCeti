@@ -48,6 +48,15 @@ theorem IntegrableOn.id_compl_Icc_of_sq {μ : Measure ℝ} {a : ℝ} (ha : 0 < a
   rw [id, Real.norm_eq_abs, le_inv_mul_iff₀ ha, ← sq_abs, sq]
   exact mul_le_mul_of_nonneg_right hx.le (abs_nonneg x)
 
+/-- Weighting a zero extension is integrable exactly when the weighted function is
+integrable on the measurable set. The weight need not be measurable. -/
+theorem integrable_smul_indicator_iff {α R E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [SMulZeroClass R E] {μ : Measure α} {s : Set α}
+    {w : α → R} {f : α → E} (hs : MeasurableSet s) :
+    Integrable (fun x ↦ w x • s.indicator f x) μ ↔ IntegrableOn (fun x ↦ w x • f x) s μ := by
+  simp_rw [← Set.indicator_smul_apply]
+  exact integrable_indicator_iff hs
+
 variable {G R E : Type*} [MeasurableSpace G] {μ : Measure G} [NormedAddCommGroup E]
   [TopologicalSpace G] [OpensMeasurableSpace G]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convolution.Basic
 
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Convolution against a multiplicative weight
@@ -18,15 +19,14 @@ multiplies the convolution by `w`: `(w • f) ⋆ (w • g) = w • (f ⋆ g)`.
 This identity holds for any measure.
 
 For the analytic conclusions, let `ν` be an s-finite convolution measure and `μ` a right-invariant
-s-finite outer measure. If `w • f`
-and `w • g` are integrable against `ν` and `μ` respectively,
-then `w • (f ⋆ g)` is integrable against `μ` and its integral is
-`L (∫ w • f) (∫ w • g)`; and if `w` does not vanish, the convolution `f ⋆ g` exists almost
-everywhere. With `w x = exp (-⟪z, x⟫)` this is the convolution theorem for Laplace transforms.
+s-finite measure for the outer integral. If `w • f` and `w • g` are integrable against `ν` and
+`μ` respectively, then `w • (f ⋆ g)` is integrable against `μ`. If `w` never vanishes, the
+convolution exists almost everywhere. For `RCLike` scalars and complete input and output spaces,
+the integral is `L (∫ w • f) (∫ w • g)`.
 
-For scalar functions and a set `Ω` closed under addition, such as a convex cone, applying this to
-the extensions of `f` and `g` by zero off `Ω` gives the convolution theorem for the convolution
-`x ↦ ∫ f (x - y) g y dy` over the `y` with `y ∈ Ω` and `x - y ∈ Ω`, with all integrals over `Ω`.
+For scalar functions supported on measurable sets `s` and `t`, the integral identity holds
+over any set containing `s + t`. In particular, one may take all three sets to be the same
+measurable set closed under addition, such as an open convex cone.
 
 ## Main statements
 
@@ -34,16 +34,17 @@ the extensions of `f` and `g` by zero off `Ω` gives the convolution theorem for
 * `MeasureTheory.integrable_smul_convolution`: `w • (f ⋆ g)` is integrable.
 * `MeasureTheory.integral_smul_convolution`: `∫ w • (f ⋆ g) = L (∫ w • f) (∫ w • g)`.
 * `MeasureTheory.ae_convolutionExistsAt_of_integrable_smul`: `f ⋆ g` exists almost everywhere.
-* `MeasureTheory.ae_integrableOn_sub_mul_of_integrableOn_mul`,
-  `MeasureTheory.integrable_mul_setIntegral_sub_mul`,
-  `MeasureTheory.integral_mul_setIntegral_sub_mul`: the same three facts for the convolution over
-  a set `Ω`; the last one, the convolution theorem, asks `Ω` to be measurable and closed under
-  addition.
+* `MeasureTheory.ae_integrableOn_sub_mul_of_integrableOn_mul`: almost everywhere convergence
+  for arbitrary sets `s` and `t`.
+* `MeasureTheory.integrable_mul_setIntegral_sub_mul`: weighted integrability for measurable
+  `s` and `t`.
+* `MeasureTheory.integral_mul_setIntegral_sub_mul`: the integral identity for `RCLike` scalars,
+  measurable `s` and `t`, and an integration set containing `s + t`.
 -/
 
 public section
 
-open scoped Convolution
+open scoped Convolution Pointwise
 
 namespace MeasureTheory
 
@@ -56,14 +57,26 @@ variable {𝕜 E E' F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] (L : E →L[𝕜] E' →L[𝕜] F)
   {w : G → 𝕜} {f : G → E} {g : G → E'}
 
+omit [MeasurableSpace G] in
+private theorem weighted_convolution_integrand (hw : ∀ x y, w (x + y) = w x * w y) (x t : G) :
+    L (w t • f t) (w (x - t) • g (x - t)) = w x • L (f t) (g (x - t)) := by
+  simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_smul, ← hw, sub_add_cancel]
+
+/-- At a point where the multiplicative weight is nonzero, weighting both factors
+preserves and reflects absolute convergence of the convolution. -/
+theorem convolutionExistsAt_smul_iff (hw : ∀ x y, w (x + y) = w x * w y) {x : G}
+    (hx : w x ≠ 0) :
+    ConvolutionExistsAt (fun t ↦ w t • f t) (fun t ↦ w t • g t) x L μ ↔
+      ConvolutionExistsAt f g x L μ := by
+  simp only [ConvolutionExistsAt, weighted_convolution_integrand L hw]
+  exact integrable_fun_smul_iff hx _
+
 /-- Multiplying both factors of a convolution by a multiplicative weight multiplies the
 convolution by the weight: `(w • f) ⋆ (w • g) = w • (f ⋆ g)` at every point for any measure. -/
 theorem smul_convolution_smul [NormedSpace ℝ F] [SMulCommClass ℝ 𝕜 F]
     (hw : ∀ x y, w (x + y) = w x * w y) (x : G) :
     ((fun t ↦ w t • f t) ⋆[L, μ] fun t ↦ w t • g t) x = w x • (f ⋆[L, μ] g) x := by
-  simp only [convolution_def, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_smul]
-  -- `w t * w (x - t) = w (x - t + t) = w x`.
-  simp only [← hw, sub_add_cancel]
+  simp only [convolution_def, weighted_convolution_integrand L hw]
   exact integral_smul (w x) _
 
 variable [MeasurableAdd₂ G] [MeasurableNeg G] [SFinite μ] [SFinite ν] [μ.IsAddRightInvariant]
@@ -86,70 +99,58 @@ theorem ae_convolutionExistsAt_of_integrable_smul (hw : ∀ x y, w (x + y) = w x
     (hg : Integrable (fun t ↦ w t • g t) μ) :
     ∀ᵐ x ∂μ, ConvolutionExistsAt f g x L ν := by
   filter_upwards [hf.ae_convolution_exists L hg] with x hx
-  -- The weighted integrand is `w x` times the unweighted one.
-  have h (t : G) : L (w t • f t) (w (x - t) • g (x - t)) = w x • L (f t) (g (x - t)) := by
-    simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_smul, ← hw, sub_add_cancel]
-  unfold ConvolutionExistsAt at hx ⊢
-  simp only [h] at hx
-  exact (integrable_fun_smul_iff (hw₀ x) _).mp hx
+  exact (convolutionExistsAt_smul_iff L hw (hw₀ x)).mp hx
 
-/-! ### Convolution over a subsemigroup -/
+/-! ### Convolution of zero extensions -/
 
-section Subsemigroup
+section Restricted
 
-variable {Ω : Set G} {f g : G → 𝕜}
+variable {s t : Set G} {f g : G → 𝕜}
 
-omit [AddGroup G] [MeasurableAdd₂ G] [MeasurableNeg G] [SFinite μ] [SFinite ν]
-  [μ.IsAddRightInvariant] in
--- Integrability of `w f` on `Ω` is integrability of `w` times the extension of `f` by zero.
-private theorem integrable_smul_indicator (hΩ : MeasurableSet Ω)
-    (hf : IntegrableOn (fun x ↦ w x * f x) Ω μ) :
-    Integrable (fun x ↦ w x • Ω.indicator f x) μ := by
-  simp_rw [smul_eq_mul, ← Set.indicator_mul_right]
-  exact (integrable_indicator_iff hΩ).2 hf
-
--- The case of a measurable set `Ω`.
-private theorem ae_integrableOn_sub_mul_of_measurableSet (hΩ : MeasurableSet Ω)
+private theorem ae_integrableOn_sub_mul_of_measurableSet
+    (hs : MeasurableSet s) (ht : MeasurableSet t)
     (hw : ∀ x y, w (x + y) = w x * w y) (hw₀ : ∀ x, w x ≠ 0)
-    (hf : IntegrableOn (fun x ↦ w x * f x) Ω μ) (hg : IntegrableOn (fun x ↦ w x * g x) Ω ν) :
-    ∀ᵐ x ∂μ, IntegrableOn (fun y ↦ f (x - y) * g y) {y | y ∈ Ω ∧ x - y ∈ Ω} ν := by
+    (hf : IntegrableOn (fun x ↦ w x * f x) s μ) (hg : IntegrableOn (fun x ↦ w x * g x) t ν) :
+    ∀ᵐ x ∂μ, IntegrableOn (fun y ↦ f (x - y) * g y) {y | y ∈ t ∧ x - y ∈ s} ν := by
   filter_upwards [ae_convolutionExistsAt_of_integrable_smul (ContinuousLinearMap.mul 𝕜 𝕜).flip
-    hw hw₀ (integrable_smul_indicator hΩ hg) (integrable_smul_indicator hΩ hf)] with x hx
-  exact (convolutionExistsAt_indicator_iff hΩ x).mp hx
+    hw hw₀
+    ((integrable_smul_indicator_iff (w := w) ht).2 hg)
+    ((integrable_smul_indicator_iff (w := w) hs).2 hf)] with x hx
+  exact (convolutionExistsAt_indicator_iff (ht.inter (hs.preimage (measurable_const_sub x)))).mp hx
 
 /-- For right-invariant s-finite `μ` and s-finite `ν`, let `w` be multiplicative and nonvanishing.
-If `w f` and `w g` are integrable on `Ω` against `μ` and `ν` respectively, then for `μ`-almost
-every `x`, the function `y ↦ f (x - y) g y` is `ν`-integrable on the set of
-`y` with `y ∈ Ω` and `x - y ∈ Ω`. -/
+If `w f` and `w g` are integrable on `s` and `t` against `μ` and `ν` respectively, then for
+`μ`-almost every `x`, the function `y ↦ f (x - y) g y` is `ν`-integrable on the set of
+`y` with `y ∈ t` and `x - y ∈ s`. -/
 theorem ae_integrableOn_sub_mul_of_integrableOn_mul (hw : ∀ x y, w (x + y) = w x * w y)
-    (hw₀ : ∀ x, w x ≠ 0) (hf : IntegrableOn (fun x ↦ w x * f x) Ω μ)
-    (hg : IntegrableOn (fun x ↦ w x * g x) Ω ν) :
-    ∀ᵐ x ∂μ, IntegrableOn (fun y ↦ f (x - y) * g y) {y | y ∈ Ω ∧ x - y ∈ Ω} ν := by
-  -- Intersect the two measurable hulls so both weighted factors remain integrable.
-  have hf' : IntegrableOn (fun x ↦ w x * f x) (toMeasurable μ Ω) μ := by
+    (hw₀ : ∀ x, w x ≠ 0) (hf : IntegrableOn (fun x ↦ w x * f x) s μ)
+    (hg : IntegrableOn (fun x ↦ w x * g x) t ν) :
+    ∀ᵐ x ∂μ, IntegrableOn (fun y ↦ f (x - y) * g y) {y | y ∈ t ∧ x - y ∈ s} ν := by
+  have hf' : IntegrableOn (fun x ↦ w x * f x) (toMeasurable μ s) μ := by
     rwa [IntegrableOn, Measure.restrict_toMeasurable_of_sfinite]
-  have hg' : IntegrableOn (fun x ↦ w x * g x) (toMeasurable ν Ω) ν := by
+  have hg' : IntegrableOn (fun x ↦ w x * g x) (toMeasurable ν t) ν := by
     rwa [IntegrableOn, Measure.restrict_toMeasurable_of_sfinite]
-  have hΩ := (measurableSet_toMeasurable μ Ω).inter (measurableSet_toMeasurable ν Ω)
-  have hsub := Set.subset_inter (subset_toMeasurable μ Ω) (subset_toMeasurable ν Ω)
-  filter_upwards [ae_integrableOn_sub_mul_of_measurableSet hΩ hw hw₀
-    (hf'.mono_set Set.inter_subset_left) (hg'.mono_set Set.inter_subset_right)] with x hx
-  exact hx.mono_set fun _ hy ↦ ⟨hsub hy.1, hsub hy.2⟩
+  filter_upwards [ae_integrableOn_sub_mul_of_measurableSet (measurableSet_toMeasurable μ s)
+    (measurableSet_toMeasurable ν t) hw hw₀ hf' hg'] with x hx
+  exact hx.mono_set fun _ hy ↦ ⟨subset_toMeasurable ν t hy.1, subset_toMeasurable μ s hy.2⟩
 
 /-- For right-invariant s-finite `μ` and s-finite `ν`, let `w` be multiplicative and `w f`, `w g`
-integrable on a measurable set `Ω` against `μ`, `ν` respectively. Then
-`x ↦ w x ∫ f (x - y) g y dy`, the integral over the `y` with `y ∈ Ω` and `x - y ∈ Ω`,
+integrable on measurable sets `s` and `t` against `μ`, `ν` respectively. Then
+`x ↦ w x ∫ f (x - y) g y dy`, the integral over the `y` with `y ∈ t` and `x - y ∈ s`,
 is `μ`-integrable with inner measure `ν`. -/
 theorem integrable_mul_setIntegral_sub_mul [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
-    (hΩ : MeasurableSet Ω)
-    (hw : ∀ x y, w (x + y) = w x * w y) (hf : IntegrableOn (fun x ↦ w x * f x) Ω μ)
-    (hg : IntegrableOn (fun x ↦ w x * g x) Ω ν) :
-    Integrable (fun x ↦ w x * ∫ y in {y | y ∈ Ω ∧ x - y ∈ Ω}, f (x - y) * g y ∂ν) μ :=
+    (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (hw : ∀ x y, w (x + y) = w x * w y) (hf : IntegrableOn (fun x ↦ w x * f x) s μ)
+    (hg : IntegrableOn (fun x ↦ w x * g x) t ν) :
+    Integrable (fun x ↦ w x * ∫ y in {y | y ∈ t ∧ x - y ∈ s}, f (x - y) * g y ∂ν) μ :=
   (integrable_smul_convolution (ContinuousLinearMap.mul 𝕜 𝕜).flip hw
-    (integrable_smul_indicator hΩ hg) (integrable_smul_indicator hΩ hf)).congr
-    (.of_forall fun x ↦ by simp only [smul_eq_mul, convolution_indicator hΩ])
+    ((integrable_smul_indicator_iff (w := w) ht).2 hg)
+    ((integrable_smul_indicator_iff (w := w) hs).2 hf)).congr
+    (.of_forall fun x ↦ congrArg (w x * ·)
+      (convolution_indicator (L := (ContinuousLinearMap.mul 𝕜 𝕜).flip)
+        (f := g) (g := f) (μ := ν) (ht.inter (hs.preimage (measurable_const_sub x)))))
 
-end Subsemigroup
+end Restricted
 
 end Field
 
@@ -163,7 +164,8 @@ variable {E E' F : Type*}
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] (L : E →L[𝕜] E' →L[𝕜] F)
   {f : G → E} {g : G → E'}
 
-/-- **The convolution theorem for a multiplicative weight.** For s-finite `ν` and
+/-- **The convolution theorem for a multiplicative weight.** For `RCLike` scalars, complete
+input and output spaces, s-finite `ν` and
 right-invariant s-finite `μ`, if `w` is multiplicative and `w • f`, `w • g` are integrable against
 `ν`, `μ` respectively, then `∫ w • (f ⋆ g) = L (∫ w • f) (∫ w • g)`. -/
 theorem integral_smul_convolution [NormedSpace ℝ E] [NormedSpace ℝ E'] [NormedSpace ℝ F]
@@ -175,30 +177,36 @@ theorem integral_smul_convolution [NormedSpace ℝ E] [NormedSpace ℝ E'] [Norm
 
 end Integral
 
-section Subsemigroup
+section Restricted
 
-variable {Ω : Set G} {f g : G → 𝕜}
+variable {s t u : Set G} {f g : G → 𝕜}
 
-/-- **The convolution theorem over a subsemigroup.** For right-invariant s-finite `μ` and s-finite
-`ν`, let `Ω` be measurable and closed under addition, `w` multiplicative, and `w f`, `w g`
-integrable on `Ω` against `μ`, `ν` respectively. Then
-`∫_Ω w x ∫_{y ∈ Ω, x - y ∈ Ω} f (x - y) g y dy dx = (∫_Ω w f) (∫_Ω w g)`. -/
-theorem integral_mul_setIntegral_sub_mul (hΩ : MeasurableSet Ω)
-    (hΩ' : ∀ x ∈ Ω, ∀ y ∈ Ω, x + y ∈ Ω) (hw : ∀ x y, w (x + y) = w x * w y)
-    (hf : IntegrableOn (fun x ↦ w x * f x) Ω μ) (hg : IntegrableOn (fun x ↦ w x * g x) Ω ν) :
-    ∫ x in Ω, w x * ∫ y in {y | y ∈ Ω ∧ x - y ∈ Ω}, f (x - y) * g y ∂ν ∂μ =
-      (∫ x in Ω, w x * f x ∂μ) * ∫ x in Ω, w x * g x ∂ν := by
+/-- **The convolution theorem for zero extensions.** For `RCLike` scalars, right-invariant
+s-finite `μ` and s-finite `ν`, let `w` be multiplicative and `w f`, `w g` integrable on measurable
+sets `s`, `t` against `μ`, `ν` respectively. The weighted convolution integrates over any set
+containing `s + t` to the product of the two weighted integrals. -/
+theorem integral_mul_setIntegral_sub_mul (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (hu : s + t ⊆ u) (hw : ∀ x y, w (x + y) = w x * w y)
+    (hf : IntegrableOn (fun x ↦ w x * f x) s μ) (hg : IntegrableOn (fun x ↦ w x * g x) t ν) :
+    ∫ x in u, w x * ∫ y in {y | y ∈ t ∧ x - y ∈ s}, f (x - y) * g y ∂ν ∂μ =
+      (∫ x in s, w x * f x ∂μ) * ∫ x in t, w x * g x ∂ν := by
+  let L := (ContinuousLinearMap.mul 𝕜 𝕜).flip
+  have heq (x : G) : (t.indicator g ⋆[L, ν] s.indicator f) x =
+      ∫ y in {y | y ∈ t ∧ x - y ∈ s}, f (x - y) * g y ∂ν :=
+    convolution_indicator (ht.inter (hs.preimage (measurable_const_sub x)))
+  simp_rw [← heq]
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_]
-  · have h := integral_smul_convolution (ContinuousLinearMap.mul 𝕜 𝕜).flip hw
-      (integrable_smul_indicator hΩ hg) (integrable_smul_indicator hΩ hf)
-    simp only [convolution_indicator hΩ, smul_eq_mul, ← Set.indicator_mul_right,
-      integral_indicator hΩ, ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply'] at h
+  · have h := integral_smul_convolution L hw
+      ((integrable_smul_indicator_iff (w := w) ht).2 hg)
+      ((integrable_smul_indicator_iff (w := w) hs).2 hf)
+    simp only [smul_eq_mul, ← Set.indicator_mul_right, integral_indicator hs,
+      integral_indicator ht] at h
     exact h
-  -- Off `Ω` the domain of the inner integral is empty, since `(x - y) + y = x`.
-  have hempty : {y | y ∈ Ω ∧ x - y ∈ Ω} = ∅ :=
-    Set.eq_empty_of_forall_notMem fun y hy ↦ hx (sub_add_cancel x y ▸ hΩ' _ hy.2 _ hy.1)
-  rw [hempty, Measure.restrict_empty, integral_zero_measure, mul_zero]
+  have hsub : Function.support (t.indicator g ⋆[L, ν] s.indicator f) ⊆ u :=
+    (support_convolution_subset_swap L).trans <|
+      (Set.add_subset_add Set.support_indicator_subset Set.support_indicator_subset).trans hu
+  rw [Function.notMem_support.mp (mt (@hsub x) hx), mul_zero]
 
-end Subsemigroup
+end Restricted
 
 end MeasureTheory

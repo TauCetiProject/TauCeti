@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.LogDet.Tube
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
 import TauCeti.Analysis.Convolution.MultiplicativeWeight
 import TauCeti.Analysis.Matrix.PosDef
@@ -41,11 +42,98 @@ public section
 noncomputable section
 
 open MeasureTheory Complex
-open scoped ComplexOrder Convolution TauCeti.SelfAdjointMatrix
+open scoped ComplexOrder Pointwise TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.SelfAdjointMatrix
 
-variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {m : ℕ}
+variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
+  (S T X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))
+
+/-- The open cone of positive definite self-adjoint matrices. -/
+def posCone (𝕜 : Type*) [RCLike 𝕜] (m : ℕ) :
+    Set (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :=
+  {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef}
+
+/-- Membership in the cone is positive definiteness of the underlying matrix. -/
+theorem mem_posCone : X ∈ posCone 𝕜 m ↔ (X : Matrix (Fin m) (Fin m) 𝕜).PosDef := Iff.rfl
+
+/-- The open matrix interval `0 < Y < X`. -/
+def coneInterval := {Y | Y ∈ posCone 𝕜 m ∧ X - Y ∈ posCone 𝕜 m}
+
+/-- Both summands in a decomposition of `X` through the interval are positive definite. -/
+theorem mem_coneInterval {Y : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)} :
+    Y ∈ coneInterval X ↔ Y ∈ posCone 𝕜 m ∧ X - Y ∈ posCone 𝕜 m := Iff.rfl
+
+/-- The trace pairing at a tube point splits into two real Frobenius pairings. -/
+theorem trace_tubePoint_mul_toComplex :
+    (tubePoint S T * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace =
+      (inner ℝ X S : ℂ) + (inner ℝ X T : ℂ) * I := by
+  have h (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+      ((A : Matrix (Fin m) (Fin m) 𝕜).toComplex *
+        (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace = (inner ℝ X A : ℂ) := by
+    have him : RCLike.im ((A : Matrix (Fin m) (Fin m) 𝕜) * X).trace = 0 := by
+      rw [RCLike.im_eq_zero_iff_isSelfAdjoint, IsSelfAdjoint, ← Matrix.trace_conjTranspose,
+        Matrix.conjTranspose_mul, X.property.isHermitian.eq, A.property.isHermitian.eq,
+        Matrix.trace_mul_comm]
+    rw [← Matrix.toComplex_mul, Matrix.toComplex_def, ← AddMonoidHom.map_trace,
+      toComplexStarAlgHom_apply, him, ofReal_zero, zero_mul, add_zero]
+    exact congrArg Complex.ofReal (selfAdjoint.inner_eq_rclike_re_trace_mul X A).symm
+  rw [tubePoint_def, Matrix.add_mul, Matrix.smul_mul, Matrix.trace_add, Matrix.trace_smul,
+    h, h, smul_eq_mul, mul_comm I]
+
+variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+  (f g : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℂ)
+
+/-- The Laplace integral on the positive definite cone for the coordinate measure. -/
+def laplace (Z : Matrix (Fin m) (Fin m) ℂ) : ℂ :=
+  ∫ X in posCone 𝕜 m,
+    exp (-(Z * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace) * f X ∂coordVolume 𝕜 m
+
+/-- The defining integral for the cone Laplace transform. -/
+theorem laplace_def (Z : Matrix (Fin m) (Fin m) ℂ) :
+    laplace f Z = ∫ X in posCone 𝕜 m,
+      exp (-(Z * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace) * f X ∂coordVolume 𝕜 m := (rfl)
+
+/-- Absolute convergence of the Laplace integral at a real point. -/
+def Damped (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℂ)
+    (S : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : Prop :=
+  IntegrableOn (fun X ↦ (Real.exp (-inner ℝ X S) : ℂ) * f X) (posCone 𝕜 m) (coordVolume 𝕜 m)
+
+/-- Real exponential damping written using the Frobenius pairing. -/
+theorem damped_iff : Damped f S ↔
+    IntegrableOn (fun X ↦ (Real.exp (-inner ℝ X S) : ℂ) * f X) (posCone 𝕜 m)
+      (coordVolume 𝕜 m) := Iff.rfl
+
+/-- Convolution on the cone, integrating over the open matrix interval. -/
+def coneConv (f g : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℂ)
+    (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℂ :=
+  ∫ Y in coneInterval X, f (X - Y) * g Y ∂coordVolume 𝕜 m
+
+/-- The defining integral for cone convolution. -/
+theorem coneConv_apply :
+    coneConv f g X = ∫ Y in coneInterval X, f (X - Y) * g Y ∂coordVolume 𝕜 m := (rfl)
+
+/-- Absolute convergence at a tube point depends only on the real part `S`. -/
+theorem integrableOn_tubePoint_iff :
+    IntegrableOn (fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
+      exp (-(tubePoint S T * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace) * f X)
+      (posCone 𝕜 m) (coordVolume 𝕜 m) ↔ Damped f S := by
+  simp_rw [trace_tubePoint_mul_toComplex, damped_iff, ofReal_exp, ofReal_neg]
+  have phase (U : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))
+      {h : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℂ}
+      (hh : IntegrableOn h (posCone 𝕜 m) (coordVolume 𝕜 m)) :
+      IntegrableOn (fun X ↦ exp ((inner ℝ X U : ℂ) * I) * h X) (posCone 𝕜 m)
+        (coordVolume 𝕜 m) :=
+    hh.bdd_mul (c := 1) (by fun_prop) (.of_forall fun _ ↦ (norm_exp_ofReal_mul_I _).le)
+  constructor
+  · intro h
+    refine (phase T h).congr (.of_forall fun X ↦ ?_)
+    simp only [← mul_assoc, ← exp_add, neg_add_rev, add_neg_cancel_left]
+  · intro h
+    refine (phase (-T) h).congr (.of_forall fun X ↦ ?_)
+    simp only [← mul_assoc, ← exp_add, inner_neg_right, ofReal_neg, neg_mul, neg_add_rev]
+
+variable {f g S}
 
 /-- **The convolution theorem for Laplace integrals on the positive definite cone.** Let `S` be
 self-adjoint and let the Laplace integrals of `f` and `g` converge absolutely at `S`, that is, let
@@ -55,84 +143,30 @@ converges absolutely for almost every `X ∈ Ω`, the Laplace integral of the co
 `f * g` converges absolutely at `S`, and for every self-adjoint `T` the Laplace integral of
 `f * g` at `S + i T` is the product of those of `f` and `g`, where the Laplace integral of `h` at
 `S + i T` is `∫_Ω exp (-(Re tr (S X) + i Re tr (T X))) h X dX` (Gupta–Nagar, (1.4.4)). -/
-theorem laplace_coneConv {f g : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℂ}
-    {S : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
-    (hf : IntegrableOn (fun X ↦
-        (Real.exp (-RCLike.re ((S : Matrix (Fin m) (Fin m) 𝕜) * X).trace) : ℂ) * f X)
-      {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} (coordVolume 𝕜 m))
-    (hg : IntegrableOn (fun X ↦
-        (Real.exp (-RCLike.re ((S : Matrix (Fin m) (Fin m) 𝕜) * X).trace) : ℂ) * g X)
-      {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} (coordVolume 𝕜 m))
+theorem laplace_coneConv (hf : Damped f S) (hg : Damped g S)
     (T : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    (∀ᵐ X ∂(coordVolume 𝕜 m).restrict {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef},
-        IntegrableOn (fun Y ↦ f (X - Y) * g Y)
-          {Y : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-            (Y : Matrix (Fin m) (Fin m) 𝕜).PosDef ∧
-            ((X - Y : selfAdjoint.submodule ℝ _) : Matrix (Fin m) (Fin m) 𝕜).PosDef}
-          (coordVolume 𝕜 m)) ∧
-      IntegrableOn (fun X ↦
-          (Real.exp (-RCLike.re ((S : Matrix (Fin m) (Fin m) 𝕜) * X).trace) : ℂ) *
-            ∫ Y in {Y : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-              (Y : Matrix (Fin m) (Fin m) 𝕜).PosDef ∧
-              ((X - Y : selfAdjoint.submodule ℝ _) : Matrix (Fin m) (Fin m) 𝕜).PosDef},
-                f (X - Y) * g Y ∂coordVolume 𝕜 m)
-        {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} (coordVolume 𝕜 m) ∧
-      ∫ X in {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef},
-          exp (-((RCLike.re ((S : Matrix (Fin m) (Fin m) 𝕜) * X).trace : ℂ) +
-            (RCLike.re ((T : Matrix (Fin m) (Fin m) 𝕜) * X).trace : ℂ) * I)) *
-          (∫ Y in {Y : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-            (Y : Matrix (Fin m) (Fin m) 𝕜).PosDef ∧
-            ((X - Y : selfAdjoint.submodule ℝ _) : Matrix (Fin m) (Fin m) 𝕜).PosDef},
-              f (X - Y) * g Y ∂coordVolume 𝕜 m) ∂coordVolume 𝕜 m =
-        (∫ X in {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef},
-          exp (-((RCLike.re ((S : Matrix (Fin m) (Fin m) 𝕜) * X).trace : ℂ) +
-            (RCLike.re ((T : Matrix (Fin m) (Fin m) 𝕜) * X).trace : ℂ) * I)) * f X
-          ∂coordVolume 𝕜 m) *
-        ∫ X in {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef},
-          exp (-((RCLike.re ((S : Matrix (Fin m) (Fin m) 𝕜) * X).trace : ℂ) +
-            (RCLike.re ((T : Matrix (Fin m) (Fin m) 𝕜) * X).trace : ℂ) * I)) * g X
-          ∂coordVolume 𝕜 m := by
-  set P := {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-    (X : Matrix (Fin m) (Fin m) 𝕜).PosDef}
-  set w : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) →
-      selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℂ := fun T X ↦
-    exp (-((RCLike.re ((S : Matrix (Fin m) (Fin m) 𝕜) * X).trace : ℂ) +
-      (RCLike.re ((T : Matrix (Fin m) (Fin m) 𝕜) * X).trace : ℂ) * I))
-  have hPm : MeasurableSet P :=
+    (∀ᵐ X ∂(coordVolume 𝕜 m).restrict (posCone 𝕜 m),
+      IntegrableOn (fun Y ↦ f (X - Y) * g Y) (coneInterval X) (coordVolume 𝕜 m)) ∧
+    Damped (coneConv f g) S ∧
+    laplace (coneConv f g) (tubePoint S T) =
+      laplace f (tubePoint S T) * laplace g (tubePoint S T) := by
+  have hm : MeasurableSet (posCone 𝕜 m) :=
     (Matrix.isOpen_setOfPred_posDef_selfAdjoint (n := Fin m) (𝕜 := 𝕜)).measurableSet
-  have hP : ∀ X ∈ P, ∀ Y ∈ P, X + Y ∈ P := fun X hX Y hY ↦ by
-    simpa only [P, Set.mem_ofPred_eq, Submodule.coe_add] using hX.add hY
-  have hw (T X Y : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-      w T (X + Y) = w T X * w T Y := by
-    simp only [w, Submodule.coe_add, Matrix.mul_add, Matrix.trace_add, map_add, ofReal_add,
-      ← exp_add]
+  have hsum : posCone 𝕜 m + posCone 𝕜 m ⊆ posCone 𝕜 m := by
+    rintro _ ⟨X, hX, Y, hY, rfl⟩
+    exact (mem_posCone _).mpr (((mem_posCone X).mp hX).add ((mem_posCone Y).mp hY))
+  let w := fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
+    exp (-(tubePoint S T * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace)
+  have hw : ∀ X Y, w (X + Y) = w X * w Y := by
+    intro X Y
+    simp only [w, trace_tubePoint_mul_toComplex, inner_add_left, ofReal_add, ← exp_add]
     congr 1
     ring
-  -- `w T X` is `exp (-Re tr (S X))` times a factor of modulus one.
-  have hwf (T : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))
-      {h : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℂ}
-      (hh : IntegrableOn (fun X ↦
-        (Real.exp (-RCLike.re ((S : Matrix (Fin m) (Fin m) 𝕜) * X).trace) : ℂ) * h X) P
-        (coordVolume 𝕜 m)) :
-      IntegrableOn (fun X ↦ w T X * h X) P (coordVolume 𝕜 m) := by
-    have hu : Continuous fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
-        exp (-((RCLike.re ((T : Matrix (Fin m) (Fin m) 𝕜) * X).trace : ℂ) * I)) := by
-      fun_prop
-    refine (hh.bdd_mul (c := 1) hu.aestronglyMeasurable (.of_forall fun X ↦ by
-      rw [← neg_mul, ← ofReal_neg, norm_exp_ofReal_mul_I])).congr (.of_forall fun X ↦ ?_)
-    simp only [w]
-    rw [← mul_assoc, ofReal_exp, ← exp_add, ofReal_neg]
-    congr 2
-    ring
-  refine ⟨ae_restrict_of_ae ?_, ?_, ?_⟩
-  · simpa only [P, Set.mem_ofPred_eq] using ae_integrableOn_sub_mul_of_integrableOn_mul
-      (hw T) (fun _ ↦ exp_ne_zero _) (hwf T hf) (hwf T hg)
-  · refine ((integrable_mul_setIntegral_sub_mul hPm (hw 0) (hwf 0 hf) (hwf 0 hg)).congr
-      (.of_forall fun X ↦ ?_)).integrableOn
-    -- At `T = 0` the weight is real.
-    simp only [w, P, Set.mem_ofPred_eq, ZeroMemClass.coe_zero, zero_mul, Matrix.trace_zero,
-      map_zero, ofReal_zero, add_zero, ofReal_exp, ofReal_neg]
-  · simpa only [w, P, Set.mem_ofPred_eq] using
-      integral_mul_setIntegral_sub_mul hPm hP (hw T) (hwf T hf) (hwf T hg)
+  have hf' := (integrableOn_tubePoint_iff S T f).mpr hf
+  have hg' := (integrableOn_tubePoint_iff S T g).mpr hg
+  refine ⟨ae_restrict_of_ae ?_, (integrableOn_tubePoint_iff S T _).mp ?_, ?_⟩
+  · exact ae_integrableOn_sub_mul_of_integrableOn_mul hw (fun _ ↦ exp_ne_zero _) hf' hg'
+  · exact (integrable_mul_setIntegral_sub_mul hm hm hw hf' hg').integrableOn
+  · exact integral_mul_setIntegral_sub_mul hm hm hsum hw hf' hg'
 
 end TauCeti.SelfAdjointMatrix
