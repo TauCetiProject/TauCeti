@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.CanonicalOrientation
 import TauCeti.Analysis.Fredholm.DeterminantLine.Regularity
+import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.BundleMap
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Equiv
 
@@ -194,14 +195,11 @@ private theorem detLineSign_sobolevCanonicalDetLineOrientation_eq_of_conj
       he₁ u
   · exact A.sobolevDifferentialOperatorCLM_sobolevSpaceMapEquiv A' e B B' e' hD hD' h.le h.le he u
 
-omit [CompactSpace M] [FiniteDimensional ℝ G]
-  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ F']
-  [ContMDiffVectorBundle ∞ F' V' 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ G']
-  [ContMDiffVectorBundle ∞ G' W' 𝓘(ℝ, CoordinateSpace n)] in
-include hD₁e hD hsub hk hD₁'K hsub' hk' in
+omit [CompactSpace M] in
+include hD₁'e hD₁'K hsub' in
 /-- If `e` and `e'` intertwine the almost complex structures and conjugate `D` to `D'`, then the
 operator `D₂` which they conjugate to `D₁'` is a complex-linear reference operator for `D`. It is
-elliptic because it differs from `D₁` in lower order. -/
+elliptic because `D₁'` is (`TauCeti.isSectionElliptic_iff_of_eq_comp_comp`). -/
 private theorem exists_isSectionElliptic_conj
     (e : Cₛ^∞⟮I₀; F, V⟯ ≃ₗ[C^∞⟮I₀, M; ℝ⟯] Cₛ^∞⟮I₀; F', V'⟯)
     (e' : Cₛ^∞⟮I₀; G, W⟯ ≃ₗ[C^∞⟮I₀, M; ℝ⟯] Cₛ^∞⟮I₀; G', W'⟯)
@@ -231,19 +229,16 @@ private theorem exists_isSectionElliptic_conj
       (comp_mem_differentialOperators hsub'
         e.toLinearMap.restrictScalars_mem_differentialOperators_zero)
     rwa [← hconj, zero_add, add_zero] at h
-  have hsub₁ : D₂ - D₁ ∈
-      differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ (max k k') := by
-    rw [← sub_sub_sub_cancel_left D₁ D₂ D]
-    exact sub_mem (differentialOperators_mono (le_max_left ..) hsub)
-      (differentialOperators_mono (le_max_right ..) hsub₂)
   have hD₂m : D₂ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m := by
-    rw [← sub_sub_cancel D D₂]
-    exact sub_mem hD (differentialOperators_mono hk'.le hsub₂)
-  refine ⟨D₂, hD₂m, ?_, (isComplexLinearMap_iff_apply _ _ _).2 fun u ↦ e'.injective ?_, hsub₂, he₂⟩
-  · obtain ⟨_, h₂⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hsub₁ (max_lt hk hk') 1
-    convert h₂ using 2
-    rw [one_smul, add_sub_cancel]
-  · rw [← he₂, heJ, (isComplexLinearMap_iff_apply _ _ _).1 hD₁'K, he₂, heJ']
+    have h := comp_mem_differentialOperators
+      e'.symm.toLinearMap.restrictScalars_mem_differentialOperators_zero
+      (comp_mem_differentialOperators hD₁'
+        e.toLinearMap.restrictScalars_mem_differentialOperators_zero)
+    rwa [← hD₂, zero_add, add_zero] at h
+  refine ⟨D₂, hD₂m, (isSectionElliptic_iff_of_eq_comp_comp e e'.symm
+    fun u ↦ e'.eq_symm_apply.2 (he₂ u).symm).2 hD₁'e,
+    (isComplexLinearMap_iff_apply _ _ _).2 fun u ↦ e'.injective ?_, hsub₂, he₂⟩
+  rw [← he₂, heJ, (isComplexLinearMap_iff_apply _ _ _).1 hD₁'K, he₂, heJ']
 
 /-- **Naturality of the canonical sign.** If isomorphisms of bundles `e : Γ(V) ≃ Γ(V')` and
 `e' : Γ(W) ≃ Γ(W')` intertwine the almost complex structures and conjugate `D` to `D'`, then `D` and
@@ -257,7 +252,7 @@ theorem canonicalSign_eq_of_conj
     hD₁'e.canonicalSign hK hK' hD₁'K hD' hsub' hk' =
       hD₁e.canonicalSign hJ hJ' hD₁J hD hsub hk := by
   obtain ⟨D₂, hD₂, hD₂e, hD₂J, hsub₂, he₂⟩ :=
-    hD₁e.exists_isSectionElliptic_conj hD hsub hk hD₁'K hsub' hk' e e' heJ heJ' he
+    hD₁'e.exists_isSectionElliptic_conj hD₁'K hsub' e e' heJ heJ' he
   rw [canonicalSign, canonicalSign]
   exact (hD₂e.detLineSign_sobolevCanonicalDetLineOrientation_eq_of_conj _ _ hJ hJ' hD₂J hD hsub₂ hk'
     _ _ _ hD₁'e hK hK' hD₁'K hD' hsub' hk' e e' heJ heJ' he₂ he).trans
