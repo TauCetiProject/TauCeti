@@ -129,6 +129,8 @@ itself.
   `N 1 = x.comapMkQ`.
 * `Ideal.DemazureFiltration.subsingleton_of_forall_eq_zero`: a filtration of type zero forces
   `M = 0`.
+* `Ideal.DemazureFiltration.N_eq_pow_smul_top_of_forall_le_one`: a one-column filtration is the
+  `I`-adic filtration.
 * `Ideal.DemazureFiltration.nonempty_iff_of_forall_le_one`: a one-column filtration exists exactly
   when `I • M = 0` and `M` is finite locally free over `A ⧸ I` of the column rank.
 * `Ideal.DemazureFiltration.nonempty_iff_of_forall_eq_zero`: a filtration of type zero exists
@@ -261,6 +263,14 @@ theorem finite_projective_rankAtStalk_gradedPiece (S : Type*) [CommRing S] [Alge
   let e := AlgebraTensorModule.cancelBaseChange A (A ⧸ I) S S (F.GradedPiece i)
   refine ⟨.equiv e, .of_equiv' e, fun q ↦ ?_⟩
   rw [← rankAtStalk_eq_of_equiv e, rankAtStalk_baseChange, F.rankAtStalk_gr]
+
+/-- **One-column filtrations are adic.** If all parts of `μ` are at most one, every Demazure
+filtration of type `μ` is the `I`-adic filtration. -/
+theorem N_eq_pow_smul_top_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) (i : ℕ) : F.N i = I ^ i • ⊤ := by
+  rcases Nat.eq_zero_or_pos i with rfl | hi
+  · simp
+  · have h := F.N_eq_bot_of_forall_le i fun j ↦ (hμ j).trans hi
+    exact h.trans (eq_bot_iff.2 (h ▸ F.pow_smul_top_le i)).symm
 
 /-- A Demazure filtration of type zero exists only on the zero module. -/
 theorem subsingleton_of_forall_eq_zero (F : I.DemazureFiltration μ M) (hμ : ∀ j, μ j = 0) :

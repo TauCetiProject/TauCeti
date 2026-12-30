@@ -14,6 +14,7 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Analysis.Complex.ContinuousLog.DistLog
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.MeasureTheory.Constructions.Pi.Append
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Translation
@@ -145,6 +146,22 @@ theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [I
     (n : ℕ) : iidSumLaw μ n = μ.convolutionPower n := by
   simpa only [iidSumLaw_def, Fintype.card_fin] using
     Measure.map_sum_pi_eq_convolutionPower (ι := Fin n) μ
+
+/-- For a σ-finite measure `μ`, the law of the sum of `n + 1` draws is the convolution of the law of
+the sum of `n` draws with `μ`. -/
+theorem _root_.MeasureTheory.Measure.iidSumLaw_succ [MeasurableAdd₂ α] (μ : Measure α)
+    [SigmaFinite μ] (n : ℕ) :
+    iidSumLaw μ (n + 1) = iidSumLaw μ n ∗ μ := by
+  have hsum : Measurable fun x : Fin n → α ↦ ∑ i, x i := by fun_prop
+  have hprod : (iidSumLaw μ n).prod μ =
+      ((Measure.pi fun _ : Fin n ↦ μ).prod μ).map (Prod.map (fun x ↦ ∑ i, x i) id) := by
+    rw [iidSumLaw_def, ← Measure.map_prod_map _ _ hsum measurable_id, Measure.map_id]
+  have hsnoc := measurePreserving_finSnoc fun _ : Fin (n + 1) ↦ μ
+  rw [Measure.conv, hprod, Measure.map_map (by fun_prop) (hsum.prodMap measurable_id),
+    iidSumLaw_def, ← hsnoc.map_eq, Measure.map_map (by fun_prop) hsnoc.measurable]
+  congr 1
+  ext z
+  simp [Fin.sum_snoc]
 
 /-- The sum law of finitely many draws from a finite measure is finite. -/
 instance isFiniteMeasure_iidSumLaw (μ : Measure α) [IsFiniteMeasure μ] (n : ℕ) :

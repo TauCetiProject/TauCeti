@@ -87,12 +87,18 @@ noncomputable def characterMap (φ : H →ₐc[k] H') :
     GroupLike L (L ⊗[k] H) →* GroupLike L (L ⊗[k] H') :=
   (Bialgebra.TensorProduct.map (BialgHom.id L L) φ).mapGroupLike
 
+/-- The character map is the map on group-like elements after scalar extension.
+This formula expands the map, so it is not a simplification rule. -/
+theorem characterMap_def (φ : H →ₐc[k] H') :
+    characterMap L φ = (Bialgebra.TensorProduct.map (BialgHom.id L L) φ).mapGroupLike :=
+  (rfl)
+
 /-- The image of a character `χ` under the map induced by `φ` is the image of the group-like element
 `χ` under the scalar extension of `φ`. -/
 @[simp]
 theorem val_characterMap_apply (φ : H →ₐc[k] H') (χ : GroupLike L (L ⊗[k] H)) :
     (characterMap L φ χ).val = Bialgebra.TensorProduct.map (BialgHom.id L L) φ χ.val := by
-  rw [characterMap, BialgHom.val_mapGroupLike]
+  rw [characterMap_def, BialgHom.val_mapGroupLike]
 
 variable (k H) in
 /-- The identity of the coordinate ring induces the identity on characters. -/

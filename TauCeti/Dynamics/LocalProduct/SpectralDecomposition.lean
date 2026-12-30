@@ -15,7 +15,7 @@ import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Dynamics.LocalProduct.Shadowing
 import TauCeti.Dynamics.PeriodicPts.Basic
-import TauCeti.Dynamics.PseudoOrbit.Chain
+import TauCeti.Dynamics.PseudoOrbit.Chain.Basic
 import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!

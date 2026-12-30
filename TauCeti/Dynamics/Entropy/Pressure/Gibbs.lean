@@ -39,6 +39,8 @@ specification of conditional probabilities are in `TauCeti/Probability/Gibbs`.
   pressure is finite.
 * `TauCeti.IsGibbsMeasure.isOpenPosMeasure`: a Gibbs measure gives positive mass to every nonempty
   open set.
+* `TauCeti.IsGibbsMeasure.isFiniteMeasure`, `TauCeti.IsGibbsMeasure.isBounded_range`: on a compact
+  space, a Gibbs measure is finite and its potential is bounded.
 * `TauCeti.IsGibbsMeasure.hasBowenProperty`: a potential that has a Gibbs measure has the Bowen
   property.
 * `TauCeti.IsGibbsMeasure.isGibbsMeasure_iff_exists_abs_sub_le`: a Gibbs measure for `φ` is one for
@@ -192,6 +194,43 @@ theorem isOpenPosMeasure (h : IsGibbsMeasure T φ μ) : μ.IsOpenPosMeasure wher
     rw [dynEntourage_one, SetRel.mem_ball, mem_ofPred_eq] at hy
     exact hy.trans_le (min_le_left _ _)
 
+/-- On a compact space, a Gibbs measure is finite. -/
+theorem isFiniteMeasure [CompactSpace X] (h : IsGibbsMeasure T φ μ) : IsFiniteMeasure μ := by
+  obtain ⟨ε, hε, h⟩ := isGibbsMeasure_iff_le.1 h
+  obtain ⟨K, hK, h⟩ := h ε hε le_rfl
+  have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨_, Metric.ball_mem_nhds x hε, by
+    have hpos := (mul_pos (inv_pos.2 (one_pos.trans_le hK)) (Real.exp_pos _)).trans_le
+      (h x 1 le_rfl).1
+    rw [dynEntourage_one, Metric.ball_eq_ball', measureReal_def] at hpos
+    exact (ENNReal.toReal_pos_iff.1 hpos).2⟩⟩
+  infer_instance
+
+/-- For a finite measure, the bounds for the mass of the Bowen balls of a Gibbs measure hold for all
+lengths `n`, including `n = 0`. -/
+theorem exists_forall_inv_mul_exp_le_and_le_mul_exp [IsFiniteMeasure μ]
+    (h : IsGibbsMeasure T φ μ) :
+    ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ K ≥ 1, ∀ x, ∀ n : ℕ,
+      K⁻¹ * Real.exp (-(n * (topologicalPressure T φ).toReal) + birkhoffSum T φ n x) ≤
+          μ.real ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) ∧
+        μ.real ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) ≤
+          K * Real.exp (-(n * (topologicalPressure T φ).toReal) + birkhoffSum T φ n x) := by
+  obtain ⟨ε₀, hε₀, h⟩ := isGibbsMeasure_iff_le.1 h
+  refine ⟨ε₀, hε₀, fun ε hε hle ↦ ?_⟩
+  obtain ⟨K, hK, h⟩ := h ε hε hle
+  have hK₀ : 0 < K := one_pos.trans_le hK
+  set m := μ.real univ
+  refine ⟨max K (max m m⁻¹), hK.trans (le_max_left _ _), fun x n ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have hm : 0 < m := (mul_pos (inv_pos.2 hK₀) (Real.exp_pos _)).trans_le
+      ((h x 1 le_rfl).1.trans (measureReal_mono (subset_univ _)))
+    have huniv : (dynEntourage T {p | dist p.1 p.2 < ε} 0).ball x = univ := by
+      simp [SetRel.ball]
+    simp only [huniv, Nat.cast_zero, zero_mul, neg_zero, birkhoffSum_zero, Pi.zero_apply, add_zero,
+      Real.exp_zero, mul_one]
+    exact ⟨inv_le_of_inv_le₀ hm ((le_max_right _ _).trans (le_max_right _ _)),
+      (le_max_left _ _).trans (le_max_right _ _)⟩
+  · refine ⟨le_trans ?_ (h x n hn).1, (h x n hn).2.trans ?_⟩ <;> gcongr <;> exact le_max_left _ _
+
 /-- **A potential with a Gibbs measure has the Bowen property**: its Birkhoff sums along orbit
 segments that stay close differ by a uniformly bounded amount. -/
 theorem hasBowenProperty (h : IsGibbsMeasure T φ μ) : HasBowenProperty T φ := by
@@ -221,6 +260,12 @@ theorem hasBowenProperty (h : IsGibbsMeasure T φ μ) : HasBowenProperty T φ :=
     linarith
   exact hasBowenProperty_iff.2 ⟨ε / 2, half_pos hε, _, hC, fun n x y hxy ↦
     abs_sub_le_iff.2 ⟨key n x y hxy, key n y x fun j hj ↦ dist_comm (T^[j] x) _ ▸ hxy j hj⟩⟩
+
+/-- **A potential with a Gibbs measure is bounded**, on a compact space. No continuity of `φ` is
+assumed. -/
+theorem isBounded_range [CompactSpace X] (h : IsGibbsMeasure T φ μ) :
+    Bornology.IsBounded (range φ) := by
+  simpa using h.hasBowenProperty.isBounded_image isCompact_univ.totallyBounded
 
 /-- Two Gibbs measures for the same potential give comparable masses to Bowen balls. -/
 theorem exists_measureReal_dynEntourage_ball_le_mul (hμ : IsGibbsMeasure T φ μ)

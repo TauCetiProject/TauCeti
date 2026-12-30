@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Defs
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Sobolev.Path.Chart
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
@@ -31,11 +33,15 @@ of these assumptions.
 
 * `TauCeti.SobolevPathSpace.chartedSpaceCore`: the atlas of the charts of tubes, which defines the
   topology of `P^{1,p}(x, y)` and its charted space structure over `W^{1,p}(ℝ, E)`.
+* `TauCeti.SobolevPathSpace.pathTubeAt`: the tube whose chart is the preferred chart at a path.
 
 ## Main results
 
 * `TauCeti.SobolevPathSpace.instIsManifold`: `P^{1,p}(x, y)` is a smooth Banach manifold.
 * `TauCeti.SobolevPathSpace.contMDiff_eval`: the evaluation at a time is smooth.
+* `TauCeti.IsPathTube.toZeroAtInfty_mvfderiv_sobolevChart_apply`: the chart of a tube reads a
+  tangent vector of the path space through the derivatives of the evaluations, in the coordinates
+  of the tube.
 * `TauCeti.SobolevPathSpace.continuous`, `TauCeti.SobolevPathSpace.tendsto_atBot`,
   `TauCeti.SobolevPathSpace.tendsto_atTop`: the elements of `P^{1,p}(x, y)` are continuous paths
   from `x` to `y`.
@@ -78,12 +84,18 @@ private theorem exists_mem_sobolevChart_source (β : SobolevPathSpace J hp x y) 
   rw [← (hξ s).2]
   exact Θ.map_source (hξ s).1
 
-/-- The chart of a tube whose image contains the graph of a given path. -/
-private def chartOf (β : SobolevPathSpace J hp x y) :
-    PartialEquiv (SobolevPathSpace J hp x y) (SobolevPath p E) :=
-  β.exists_mem_sobolevChart_source.choose_spec.choose.sobolevChart hp
+/-- A tube whose image contains the graph of the path `β`. Its chart is the preferred chart of the
+path space at `β` (`TauCeti.SobolevPathSpace.toPartialEquiv_chartAt`). -/
+def pathTubeAt (β : SobolevPathSpace J hp x y) : OpenPartialHomeomorph (ℝ × E) (ℝ × N) :=
+  β.exists_mem_sobolevChart_source.choose
 
-private theorem mem_chartOf_source (β : SobolevPathSpace J hp x y) : β ∈ β.chartOf.source :=
+/-- The preferred tube around a path is a tube. -/
+theorem isPathTube_pathTubeAt (β : SobolevPathSpace J hp x y) : IsPathTube J x y β.pathTubeAt :=
+  β.exists_mem_sobolevChart_source.choose_spec.choose
+
+/-- A path lies in the domain of the chart of its preferred tube. -/
+theorem mem_sobolevChart_pathTubeAt_source (β : SobolevPathSpace J hp x y) :
+    β ∈ (β.isPathTube_pathTubeAt.sobolevChart hp).source :=
   β.exists_mem_sobolevChart_source.choose_spec.choose_spec
 
 variable (J hp x y) in
@@ -91,9 +103,9 @@ variable (J hp x y) in
 def chartedSpaceCore : ChartedSpaceCore (SobolevPath p E) (SobolevPathSpace J hp x y) where
   atlas := {e | ∃ (Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)) (h : IsPathTube J x y Θ),
     e = h.sobolevChart hp}
-  chartAt := chartOf
-  mem_chart_source := mem_chartOf_source
-  chart_mem_atlas β := ⟨_, β.exists_mem_sobolevChart_source.choose_spec.choose, rfl⟩
+  chartAt β := β.isPathTube_pathTubeAt.sobolevChart hp
+  mem_chart_source := mem_sobolevChart_pathTubeAt_source
+  chart_mem_atlas β := ⟨_, β.isPathTube_pathTubeAt, rfl⟩
   open_source := by
     rintro _ _ ⟨Θ, h, rfl⟩ ⟨Θ', h', rfl⟩
     exact h.isOpen_sobolevChart_symm_trans_source h'
@@ -124,6 +136,11 @@ theorem mem_atlas_iff
   · rintro ⟨Θ, h, he⟩
     exact ⟨_, ⟨Θ, h, rfl⟩, OpenPartialHomeomorph.toPartialEquiv_injective he⟩
 
+/-- The preferred chart at a path is the chart of its preferred tube. -/
+theorem toPartialEquiv_chartAt (β : SobolevPathSpace J hp x y) :
+    (chartAt (SobolevPath p E) β).toPartialEquiv = β.isPathTube_pathTubeAt.sobolevChart hp :=
+  (rfl)
+
 /-- The chart of every tube from `x` to `y` belongs to the atlas of the path space. -/
 theorem _root_.TauCeti.IsPathTube.exists_mem_atlas_toPartialEquiv_eq
     {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} (h : IsPathTube J x y Θ) :
@@ -131,6 +148,14 @@ theorem _root_.TauCeti.IsPathTube.exists_mem_atlas_toPartialEquiv_eq
       e.toPartialEquiv = h.sobolevChart hp :=
   ⟨(chartedSpaceCore J hp x y).openPartialHomeomorph _ ⟨Θ, h, rfl⟩,
     mem_atlas_iff.2 ⟨Θ, h, rfl⟩, rfl⟩
+
+/-- The domain of the chart of every tube from `x` to `y` is open. -/
+theorem _root_.TauCeti.IsPathTube.isOpen_sobolevChart_source
+    {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} (h : IsPathTube J x y Θ) :
+    IsOpen (h.sobolevChart hp).source := by
+  obtain ⟨e, -, he⟩ := h.exists_mem_atlas_toPartialEquiv_eq (hp := hp)
+  rw [← he]
+  exact e.open_source
 
 /-- **The space of Sobolev paths from `x` to `y` is a smooth Banach manifold.** -/
 instance instIsManifold :
@@ -141,6 +166,15 @@ instance instIsManifold :
   have := h.contDiffOn_sobolevChart_symm_trans (hp := hp) h'
   rw [← hΘ, ← hΘ'] at this
   simpa only [mfld_simps] using this
+
+/-- The chart of every tube is smooth on its domain. -/
+theorem _root_.TauCeti.IsPathTube.contMDiffOn_sobolevChart
+    {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} (h : IsPathTube J x y Θ) :
+    ContMDiffOn 𝓘(ℝ, SobolevPath p E) 𝓘(ℝ, SobolevPath p E) ∞ (h.sobolevChart hp)
+      (h.sobolevChart hp).source := by
+  obtain ⟨e, he, hΘ⟩ := h.exists_mem_atlas_toPartialEquiv_eq (hp := hp)
+  rw [← hΘ]
+  exact contMDiffOn_of_mem_maximalAtlas (IsManifold.subset_maximalAtlas he)
 
 /-- **The evaluation at a time is smooth.** -/
 theorem contMDiff_eval (s : ℝ) :
@@ -170,6 +204,34 @@ theorem contMDiff_eval (s : ℝ) :
   rw [Function.comp_apply, ← he, hcoe,
     ← h.sobolevChart_symm_apply ((h.sobolevChart hp).map_source hγ'),
     (h.sobolevChart hp).left_inv hγ']
+
+/-- The derivative of the chart of a tube reads a tangent vector of the path space in the
+coordinates of the tube: its value at `s` consists of the coordinates of the image of the tangent
+vector under the derivative of the evaluation at `s`. -/
+theorem _root_.TauCeti.IsPathTube.toZeroAtInfty_mvfderiv_sobolevChart_apply
+    {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} (h : IsPathTube J x y Θ)
+    {β : SobolevPathSpace J hp x y} (hβ : β ∈ (h.sobolevChart hp).source)
+    (v : TangentSpace 𝓘(ℝ, SobolevPath p E) β) (s : ℝ) :
+    toZeroAtInfty hp (mvfderiv 𝓘(ℝ, SobolevPath p E) (h.sobolevChart hp) β v) s =
+      pathTubeTangentCoord J Θ s (β s)
+        (mfderiv 𝓘(ℝ, SobolevPath p E) J (fun γ : SobolevPathSpace J hp x y ↦ γ s) β v) := by
+  have hnhds : (h.sobolevChart hp).source ∈ 𝓝 β := h.isOpen_sobolevChart_source.mem_nhds hβ
+  have hchart := ((h.contMDiffOn_sobolevChart (hp := hp)).contMDiffAt hnhds).mdifferentiableAt
+    (by simp)
+  have hev := (contMDiff_eval (J := J) (hp := hp) (x := x) (y := y) s β).mdifferentiableAt
+    (by simp)
+  set A : SobolevPath p E →L[ℝ] E := (ZeroAtInftyContinuousMap.evalCLM ℝ s).comp (toZeroAtInfty hp)
+  have hA' (ξ : SobolevPath p E) : A ξ = toZeroAtInfty hp ξ s :=
+    ZeroAtInftyContinuousMap.evalCLM_apply ℝ s _
+  have heq : A ∘ h.sobolevChart hp =ᶠ[𝓝 β]
+      (fun m ↦ (Θ.symm (s, m)).2) ∘ fun γ : SobolevPathSpace J hp x y ↦ γ s := by
+    filter_upwards [hnhds] with γ hγ
+    rw [Function.comp_apply, hA', h.toZeroAtInfty_sobolevChart_apply hγ, Function.comp_apply]
+  have key := DFunLike.congr_fun (heq.mvfderiv_eq (I := 𝓘(ℝ, SobolevPath p E))) v
+  rw [A.mvfderiv_comp_apply hchart, mvfderiv_comp_apply β
+    (h.mdifferentiableAt_symm_mk (h.mem_sobolevChart_source.1 hβ s)) hev] at key
+  rw [← hA', pathTubeTangentCoord_def]
+  exact key
 
 /-- The path space of a Hausdorff manifold is Hausdorff: two paths are separated by an
 evaluation. -/

@@ -8,13 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import TauCeti.Analysis.Calculus.Hardy.Radial.LogProfile
+import TauCeti.Analysis.Calculus.Hardy.Radial.Integral
+import TauCeti.Analysis.Calculus.IteratedDeriv.SlowDilation
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Normed.Group.CompactSupport
-import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Radial.LogPolar
-import TauCeti.MeasureTheory.Measure.ContinuousFamily
 
 /-!
 # The best constant in Hardy's inequality with power weights
@@ -60,72 +58,26 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Metric Module Set
-open scoped ContDiff ENNReal Topology
+open MeasureTheory Metric Module
+open scoped ContDiff ENNReal
 
 namespace TauCeti
 
-/-- For `ψ` smooth of compact support, `∫ |ε ψ' - a ψ|^p` tends to `|a|^p ∫ |ψ|^p` as
-`ε → 0`. -/
-private theorem tendsto_lintegral_mul_deriv_sub_mul {p : ℝ} (hp : 0 < p) (a : ℝ) {ψ : ℝ → ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) :
-    Tendsto (fun ε : ℝ ↦ ∫⁻ t, ‖ε * deriv ψ t - a * ψ t‖ₑ ^ p) (𝓝 0)
-      (𝓝 (‖a‖ₑ ^ p * ∫⁻ t, ‖ψ t‖ₑ ^ p)) := by
-  have hψ' : Continuous (deriv ψ) := hψ.continuous_deriv (by simp)
-  have hJ : Continuous fun ε : ℝ ↦ ∫⁻ t, ‖ε * deriv ψ t - a * ψ t‖ₑ ^ p := by
-    refine continuous_lintegral_of_forall_notMem_eq_zero
-      (Φ := fun q : ℝ × ℝ ↦ ‖q.1 * deriv ψ q.2 - a * ψ q.2‖ₑ ^ p) ?_
-      (fun q ↦ ENNReal.rpow_ne_top_of_nonneg hp.le eNorm_ne_top) hψc.isCompact fun ε t ht ↦ ?_
-    · exact ENNReal.continuous_rpow_const.comp
-        ((continuous_fst.mul (hψ'.comp continuous_snd)).sub
-          (continuous_const.mul (hψ.continuous.comp continuous_snd))).eNorm
-    · simp [image_eq_zero_of_notMem_tsupport ht, hp,
-        image_eq_zero_of_notMem_tsupport fun h' ↦ ht (tsupport_deriv_subset h')]
-  refine hJ.tendsto' 0 _ ?_
-  simp only [zero_mul, zero_sub, eNorm_neg, eNorm_mul, ENNReal.mul_rpow_of_nonneg _ _ hp.le]
-  exact lintegral_const_mul _ (hψ.continuous.eNorm.measurable.pow_const p)
-
 /-- The one-dimensional inequality behind the best constant: if `c |a|^p < 1`, then
-`c ∫ |φ' - a φ|^p < ∫ |φ|^p` for some smooth `φ` of compact support, namely a slow dilate of a
-bump function. -/
+`c ∫ |φ' - a φ|^p < ∫ |φ|^p` for some smooth `φ` of compact support, namely a slowly
+varying one. -/
 private theorem exists_mul_lintegral_deriv_sub_mul_lt {p a : ℝ} (hp : 0 < p) {c : ℝ≥0∞}
     (hc : c ≠ ⊤) (h : c * ‖a‖ₑ ^ p < 1) :
     ∃ φ : ℝ → ℝ, ContDiff ℝ ∞ φ ∧ HasCompactSupport φ ∧
       c * ∫⁻ t, ‖deriv φ t - a * φ t‖ₑ ^ p < ∫⁻ t, ‖φ t‖ₑ ^ p := by
-  obtain ⟨ψ, hψ, hψc, hψ0⟩ :
-      ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧ ψ 0 = 1 :=
-    let ψ : ContDiffBump (0 : ℝ) := ⟨1, 2, one_pos, one_lt_two⟩
-    ⟨ψ, ψ.contDiff, ψ.hasCompactSupport,
-      ψ.one_of_mem_closedBall (mem_closedBall_self ψ.rIn_pos.le)⟩
-  have hmass : Continuous fun t ↦ ‖ψ t‖ₑ ^ p :=
-    ENNReal.continuous_rpow_const.comp hψ.continuous.eNorm
-  have hpos : 0 < ∫⁻ t, ‖ψ t‖ₑ ^ p := by
-    refine (lintegral_pos_iff_support hmass.measurable).2
-      (hmass.isOpen_support.measure_pos volume ⟨0, ?_⟩)
-    simp [hψ0]
-  have hfin : ∫⁻ t, ‖ψ t‖ₑ ^ p < ⊤ :=
-    lintegral_lt_top_of_forall_notMem_eq_zero hmass
-      (fun t ↦ ENNReal.rpow_ne_top_of_nonneg hp.le eNorm_ne_top) hψc.isCompact
-      fun t ht ↦ by simp [image_eq_zero_of_notMem_tsupport ht, hp]
-  have hlt : c * (‖a‖ₑ ^ p * ∫⁻ t, ‖ψ t‖ₑ ^ p) < ∫⁻ t, ‖ψ t‖ₑ ^ p := by
-    rw [← mul_assoc]
-    simpa using ENNReal.mul_lt_mul_left hpos.ne' hfin.ne h
-  -- The inequality holds in the limit `ε → 0`, hence for some `ε > 0`.
-  obtain ⟨ε, hε, hεpos⟩ := ((((ENNReal.Tendsto.const_mul
-    (tendsto_lintegral_mul_deriv_sub_mul hp a hψ hψc) (.inr hc)).eventually
-      (gt_mem_nhds hlt)).filter_mono nhdsWithin_le_nhds).and
-        (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
-  have hε0 : ε ≠ 0 := (mem_Ioi.1 hεpos).ne'
-  refine ⟨fun t ↦ ψ (ε * t), hψ.comp (contDiff_const.mul contDiff_id),
-    by simpa only [smul_eq_mul] using hψc.comp_smul hε0, ?_⟩
-  have hderiv (t : ℝ) : deriv (fun t ↦ ψ (ε * t)) t = ε * deriv ψ (ε * t) := by
-    simpa using deriv_comp_mul_left ε ψ t
-  have hscale (g : ℝ → ℝ≥0∞) :
-      ∫⁻ t, g (ε * t) = ENNReal.ofReal |ε⁻¹| * ∫⁻ t, g t := by
-    simpa only [add_zero] using volume.lintegral_comp_mul_add g hε0 0
-  simp only [hderiv]
-  rw [hscale fun t ↦ ‖ε * deriv ψ t - a * ψ t‖ₑ ^ p, hscale fun t ↦ ‖ψ t‖ₑ ^ p, mul_left_comm]
-  exact ENNReal.mul_lt_mul_right (by simpa using hε0) ENNReal.ofReal_ne_top hε
+  have ha : ‖a‖ₑ ^ p < 1 / c :=
+    (ENNReal.lt_div_iff_mul_lt (.inr (ENNReal.rpow_ne_top_of_nonneg hp.le eNorm_ne_top))
+      (.inl hc)).2 (by rwa [mul_comm])
+  obtain ⟨φ, hφ, hφc, hlt⟩ :=
+    exists_lintegral_sum_mul_iteratedDeriv_lt hp ![-a, 1] (c := 1 / c) (by simpa using ha)
+  refine ⟨φ, hφ, hφc, ENNReal.mul_lt_of_lt_div' ?_⟩
+  rw [ENNReal.div_eq_inv_mul, ← one_div]
+  simpa [Fin.sum_univ_two, neg_add_eq_sub] using hlt
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -158,18 +110,8 @@ private theorem exists_mul_lintegral_fderiv_rpow_weight_lt {p s : ℝ} (hp : 0 <
   set a : ℝ := (finrank ℝ E + s - p) / p
   have hap : a * p = finrank ℝ E + s - p := div_mul_cancel₀ _ hp.ne'
   obtain ⟨φ, hφ, hφc, hlt⟩ := exists_mul_lintegral_deriv_sub_mul_lt hp hc h
-  have h0 := hφc.zero_notMem_tsupport_radialLogProfile a
-  refine ⟨fun x ↦ radialLogProfile a φ ‖x‖, (hφ.radialLogProfile hφc a).comp_norm h0,
-    (hφc.radialLogProfile a).comp_norm, fun h' ↦ h0 ?_, ?_⟩
-  · simpa using tsupport_comp_subset_preimage (radialLogProfile a φ) continuous_norm h'
-  have hu : ∫⁻ x, ‖radialLogProfile a φ ‖x‖‖ₑ ^ p * ENNReal.ofReal (‖x‖ ^ (s - p)) ∂μ =
-      finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖φ t‖ₑ ^ p := by
-    rw [← lintegral_rpow_mul_comp_log_norm_rpow_mul μ hφ.continuous.eNorm.measurable (b := -a)
-      (w := s - p) (by linarith)]
-    refine lintegral_congr_ae ?_
-    filter_upwards [μ.ae_ne 0] with x hx
-    rw [radialLogProfile_of_pos a φ (norm_pos_iff.2 hx), eNorm_mul,
-      Real.eNorm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
+  refine ⟨fun x ↦ radialLogProfile a φ ‖x‖, hφ.radialLogProfile_norm hφc a,
+    (hφc.radialLogProfile a).comp_norm, hφc.zero_notMem_tsupport_radialLogProfile_norm a, ?_⟩
   have hDu : ∫⁻ x, ‖fderiv ℝ (fun y : E ↦ radialLogProfile a φ ‖y‖) x‖ₑ ^ p *
       ENNReal.ofReal (‖x‖ ^ s) ∂μ =
         finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖deriv φ t - a * φ t‖ₑ ^ p := by
@@ -180,10 +122,9 @@ private theorem exists_mul_lintegral_fderiv_rpow_weight_lt {p s : ℝ} (hp : 0 <
     refine lintegral_congr_ae ?_
     filter_upwards [μ.ae_ne 0] with x hx
     rw [eNorm_fderiv_radialLogProfile_norm hφ hφc hx]
-  rw [hu, hDu, mul_left_comm]
-  refine ENNReal.mul_lt_mul_right (mul_ne_zero ?_ (measure_ball_pos μ 0 one_pos).ne')
-    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) measure_ball_lt_top.ne) hlt
-  exact_mod_cast (finrank_pos (R := ℝ) (M := E)).ne'
+  rw [lintegral_radialLogProfile_norm_rpow_mul μ hφ.continuous.measurable (by linarith), hDu,
+    mul_left_comm]
+  exact (finrank_mul_measure_ball_mul_lt_mul_iff μ).2 hlt
 
 /-- **The constant in Hardy's inequality with power weights is best possible.** Let `E` be a
 nontrivial real inner product space of finite dimension `n` with an additive Haar measure, `p > 0`
