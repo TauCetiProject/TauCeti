@@ -24,6 +24,8 @@ functors along an enriched functor that is an isomorphism on every hom object.
 
 * `CategoryTheory.eId_comp_eqToHom`, `CategoryTheory.tensorHom_eqToHom_comp_eComp`: compatibility of
   enriched identities and composition with `eqToHom` transports on hom objects.
+* `CategoryTheory.eId_tensorHom_eId_comp_eComp`: the enriched composite of two identities is the
+  identity.
 * `CategoryTheory.EnrichedFunctor.map_comp_eqToHom`: compatibility of `F.map` with `eqToHom`
   transports on hom objects.
 * `CategoryTheory.EnrichedFunctor.forget_map_homOf`: the forgetful functor maps an underlying
@@ -66,6 +68,20 @@ lemma tensorHom_eqToHom_comp_eComp {a a' b b' c c' : C}
   simp
 
 end Transport
+
+section Identity
+
+variable {V : Type v} [Category.{w} V] [MonoidalCategory V] {C : Type u₁} [EnrichedCategory V C]
+
+/-- The enriched composite of the identity of `x` with itself is the identity of `x`, after
+removing one of the two tensor units. -/
+@[reassoc (attr := simp)]
+lemma eId_tensorHom_eId_comp_eComp (x : C) :
+    (eId V x ⊗ₘ eId V x) ≫ eComp V x x x = (λ_ (𝟙_ V)).hom ≫ eId V x := by
+  rw [← cancel_epi (λ_ (𝟙_ V)).inv, Iso.inv_hom_id_assoc, leftUnitor_inv_comp_tensorHom_assoc,
+    e_id_comp, Category.comp_id]
+
+end Identity
 
 namespace EnrichedFunctor
 
