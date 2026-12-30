@@ -24,7 +24,8 @@ functorial in `f`. No local hypothesis on `H` or `G` is needed.
 
 ## Main results
 
-* `TauCeti.UniversalCover.mapHom_mk`: its value on the class of a path.
+* `TauCeti.UniversalCover.mapHom_mk`, `TauCeti.UniversalCover.mapHom_mk_mk`: its value on a homotopy
+  class of paths, and on the class of a given path.
 * `TauCeti.UniversalCover.proj_mapHom`: it lies over the given homomorphism.
 * `TauCeti.UniversalCover.mapHom_id`, `TauCeti.UniversalCover.mapHom_comp_mapHom`: functoriality.
 -/
@@ -68,11 +69,22 @@ induced by `f`. -/
 theorem coe_mapHom (f : H →ₜ* G) : ⇑(mapHom f) = map f.toContinuousMap (map_one f) :=
   (rfl)
 
+/-- The homomorphism induced by `f` sends a homotopy class of paths from `1` to `x` to its image
+under `f`, read as a class of paths from `1` to `f x`. -/
+@[simp]
+theorem mapHom_mk (f : H →ₜ* G) (x : H) (q : Path.Homotopic.Quotient 1 x) :
+    mapHom f (mk x q) = mk (f x) ((q.map f.toContinuousMap).cast (map_one f).symm rfl) := by
+  rw [coe_mapHom, map_mk]
+  -- The continuous map underlying `f` has the values of `f` by definition.
+  rfl
+
 /-- The homomorphism induced by `f` sends the class of a path to the class of its image. -/
-theorem mapHom_mk (f : H →ₜ* G) {x : H} (p : Path 1 x) :
+theorem mapHom_mk_mk (f : H →ₜ* G) {x : H} (p : Path 1 x) :
     mapHom f (mk x (.mk p)) =
       mk (f x) (.mk ((p.map f.continuous).cast (map_one f).symm rfl)) := by
-  rw [coe_mapHom, map_toContinuousMap_mk]
+  rw [mapHom_mk, Path.Homotopic.Quotient.mk_cast]
+  -- The class of `f ∘ p` is the image of the class of `p` by definition.
+  rfl
 
 /-- The homomorphism of universal covering groups induced by `f` lies over `f`. -/
 @[simp]

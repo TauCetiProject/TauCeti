@@ -6,19 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
-public import TauCeti.Geometry.Diffeomorphism.Composition
 public import TauCeti.Geometry.Symplectic.Flux.PathClass
-public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.AlgebraicTopology.UniversalCover.Map.Embedding
 import TauCeti.AlgebraicTopology.UniversalCover.ShortPath
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass.UniversalCover
 import TauCeti.Geometry.Manifold.DeRham.FiniteDimensional.Continuous
 import TauCeti.Geometry.Symplectic.Flux.DiagonalChart.HomotopySmoothing
 import TauCeti.Geometry.Symplectic.Flux.DiagonalChart.PathSmoothing
-import TauCeti.Geometry.Symplectic.Flux.DiagonalChart.WeakWhitney
 import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart.LocallyContractible
-import TauCeti.Topology.PathComponent
 
 /-!
 # The flux homomorphism on the universal cover of `Symp₀(M, σ)`
@@ -122,7 +117,7 @@ private theorem bijective_toUniversalCover (hσ : σ.IsSymplectic) :
     Function.Bijective (PathClass.toUniversalCover (diffeomorphStabilizer σ) le_rfl
       (ι := (diffeomorphStabilizer σ).subtype)
       (Diffeomorph.isEmbedding_toContMDiffMap.comp .subtypeVal) (by simp)) :=
-  ⟨PathClass.toUniversalCover_injective _ _ fun hp hq ↦
+  ⟨PathClass.toUniversalCover_injective _ _ fun _ _ _ _ hp hq ↦
       (hσ.path_homotopic_iff_homotopicWith hp hq).1,
     PathClass.toUniversalCover_surjective _ _ fun γ ↦ by
       obtain ⟨Φ, p, -, hp, h⟩ := hσ.exists_diffeotopy_path_homotopic γ
@@ -203,7 +198,7 @@ theorem pathClassEquivUniversalCover_mk (hσ : σ.IsSymplectic)
     hσ.pathClassEquivUniversalCover (PathClass.mk _ le_rfl Φ) = .mk g (.mk p) := by
   apply hσ.universalCoverEquivStabilizer.injective
   rw [universalCoverEquivStabilizer_pathClassEquivUniversalCover, universalCoverEquivStabilizer,
-    UniversalCover.equivOfIsEmbedding_mk]
+    UniversalCover.equivOfIsEmbedding_mk_mk]
   refine hσ.pathClassEquivStabilizer_mk Φ fun t ↦ ?_
   rw [Path.cast_coe, Path.map_coe, Function.comp_apply, Subgroup.coe_inclusion, hp]
 

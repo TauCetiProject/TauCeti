@@ -7,31 +7,31 @@ module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Path
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass.Continuous
 
 /-!
 # From path classes of diffeotopies to the universal covering group
 
-Let `S` be a group of diffeomorphisms of a manifold `M`. The path classes through `S`
-(`TauCeti.Diffeotopy.PathClass S`) are the *smooth* isotopies of the identity through `S`, modulo
-*smooth* homotopies through `S` which fix both ends. Let `G` be a topological group of
+Let `S` be a group of `C^n` diffeomorphisms of a manifold `M`, for some `n ≤ ∞`. The path classes
+through `S` (`TauCeti.Diffeotopy.PathClass S`) are the `C^n` isotopies of the identity through `S`,
+modulo `C^n` homotopies through `S` which fix both ends. Let `G` be a topological group of `C^n`
 diffeomorphisms containing `S`, given as a homomorphism `ι : G → Diff(M)` which is an embedding for
 the weak Whitney topology on the maps `M → M`. A point of the universal covering group
 `UniversalCover (1 : G)` is a *continuous* path from `1`, modulo *continuous* homotopies which fix
 both ends.
 
-A smooth isotopy through `S` traces a continuous path in `G`, and smoothly homotopic isotopies trace
-homotopic paths, so there is a comparison homomorphism
+A `C^n` isotopy through `S` traces a continuous path in `G`, and isotopies which are `C^n` homotopic
+through `S` trace homotopic paths, so there is a comparison homomorphism
 
 `TauCeti.Diffeotopy.PathClass.toUniversalCover : PathClass S → UniversalCover (1 : G)`
 
 over the diffeomorphisms: the endpoint of the image is the final diffeomorphism of the class. It is
-injective when continuously homotopic isotopies are smoothly homotopic, and surjective when every
-continuous path is homotopic to a smooth isotopy. These two smoothing statements depend on `S`; for
-the symplectomorphisms of a compact symplectic manifold they come from the Weinstein chart of the
-diagonal.
+injective when isotopies through `S` which trace homotopic paths in `G` are `C^n` homotopic through
+`S`, and surjective when every continuous path from `1` in `G` is homotopic to the path of a `C^n`
+isotopy through `S`. These two smoothing statements depend on `S`; for the smooth symplectomorphisms
+of a compact symplectic manifold they come from the Weinstein chart of the diagonal.
 
 ## Main definitions
 
@@ -109,9 +109,9 @@ private theorem sliceToUniversalCover_eq (hι : IsEmbedding fun g ↦ (ι g).toC
 
 variable (S hn) in
 /-- **The comparison of path classes with the universal covering group.** Let `G` be a topological
-group of diffeomorphisms which contains `S` and carries the weak Whitney topology. The class of a
-smooth isotopy through `S`, modulo smooth homotopy through `S`, is sent to the class of the path it
-traces in `G`, modulo homotopy. -/
+group of `C^n` diffeomorphisms, `n ≤ ∞`, which contains `S` and carries the weak Whitney topology.
+The class of a `C^n` isotopy through `S`, modulo `C^n` homotopy through `S`, is sent to the class of
+the path it traces in `G`, modulo homotopy. -/
 def toUniversalCover (hι : IsEmbedding fun g ↦ (ι g).toContMDiffMap) (hS : S ≤ ι.range) :
     PathClass S hn →* UniversalCover (1 : G) :=
   (homotopicWithCon S hn).lift (sliceToUniversalCover hι hS) fun Φ Ψ h ↦ (Con.ker_rel _).2 <| by
@@ -142,8 +142,9 @@ theorem apply_proj_toUniversalCover (γ : PathClass S hn) :
 /-- If isotopies through `S` which trace homotopic paths in `G` are homotopic through `S`, then the
 comparison homomorphism is injective. -/
 theorem toUniversalCover_injective
-    (h : ∀ {g : G} {p q : Path 1 g} {Φ Ψ : Diffeotopy J n M}, (∀ t, ι (p t) = Φ.timeSlice t) →
-      (∀ t, ι (q t) = Ψ.timeSlice t) → p.Homotopic q → HomotopicWith S Φ Ψ) :
+    (h : ∀ {g : G} {p q : Path 1 g}, ∀ Φ ∈ sliceSubgroup S, ∀ Ψ ∈ sliceSubgroup S,
+      (∀ t, ι (p t) = Φ.timeSlice t) → (∀ t, ι (q t) = Ψ.timeSlice t) → p.Homotopic q →
+        HomotopicWith S Φ Ψ) :
     Function.Injective (toUniversalCover S hn hι hS) := by
   intro γ γ' hγ
   obtain ⟨Φ, rfl⟩ := mk_surjective γ
@@ -152,7 +153,8 @@ theorem toUniversalCover_injective
   obtain ⟨g', q, hq⟩ := exists_path_forall_eq_timeSlice hι hS Ψ.property
   rw [toUniversalCover_mk hι hS Φ hp, toUniversalCover_mk hι hS Ψ hq] at hγ
   obtain ⟨rfl, hpq⟩ := UniversalCover.mk.inj hγ
-  exact mk_eq_mk_iff.2 (h hp hq (Path.Homotopic.Quotient.eq.1 (eq_of_heq hpq)))
+  exact mk_eq_mk_iff.2 (h Φ Φ.property Ψ Ψ.property hp hq
+    (Path.Homotopic.Quotient.eq.1 (eq_of_heq hpq)))
 
 /-- If every path from `1` in `G` is homotopic to the path traced by an isotopy through `S`, then
 the comparison homomorphism is surjective. -/

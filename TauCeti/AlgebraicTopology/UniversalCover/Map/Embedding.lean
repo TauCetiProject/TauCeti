@@ -42,7 +42,9 @@ contains the identity path component, such as an open subgroup.
   `TauCeti.UniversalCover.equivOfIsEmbedding_apply`: they are the map, respectively the
   homomorphism, induced by the embedding.
 * `TauCeti.UniversalCover.homeomorphOfIsEmbedding_mk`,
-  `TauCeti.UniversalCover.equivOfIsEmbedding_mk`: their values on the class of a path.
+  `TauCeti.UniversalCover.equivOfIsEmbedding_mk`: their values on a homotopy class of paths.
+* `TauCeti.UniversalCover.homeomorphOfIsEmbedding_mk_mk`,
+  `TauCeti.UniversalCover.equivOfIsEmbedding_mk_mk`: their values on the class of a given path.
 * `TauCeti.UniversalCover.proj_homeomorphOfIsEmbedding`,
   `TauCeti.UniversalCover.apply_proj_homeomorphOfIsEmbedding_symm`,
   `TauCeti.UniversalCover.proj_equivOfIsEmbedding`,
@@ -161,15 +163,25 @@ theorem apply_proj_homeomorphOfIsEmbedding_symm (he : IsEmbedding e) (h₀ : e x
     e ((homeomorphOfIsEmbedding he h₀ hS).symm v).proj = v.proj := by
   rw [← proj_homeomorphOfIsEmbedding he h₀ hS, Homeomorph.apply_symm_apply]
 
+/-- The homeomorphism of universal covers induced by an embedding `e` sends a homotopy class of
+paths in `X` from `x₀` to `x` to its image under `e`, read as a class of paths from `y₀`. -/
+@[simp]
+theorem homeomorphOfIsEmbedding_mk (he : IsEmbedding e) (h₀ : e x₀ = y₀)
+    (hS : pathComponent y₀ ⊆ range e) (x : X) (q : Path.Homotopic.Quotient x₀ x) :
+    homeomorphOfIsEmbedding he h₀ hS (mk x q) =
+      mk (e x) ((q.map ⟨e, he.continuous⟩).cast h₀.symm rfl) := by
+  rw [homeomorphOfIsEmbedding_apply, map_mk]
+  -- The bundled continuous map has the values of `e` by definition.
+  rfl
+
 /-- The homeomorphism of universal covers induced by an embedding `e` sends the class of a path in
 `X` to the class of its image in `Y`. -/
-theorem homeomorphOfIsEmbedding_mk (he : IsEmbedding e) (h₀ : e x₀ = y₀)
+theorem homeomorphOfIsEmbedding_mk_mk (he : IsEmbedding e) (h₀ : e x₀ = y₀)
     (hS : pathComponent y₀ ⊆ range e) {x : X} (p : Path x₀ x) :
     homeomorphOfIsEmbedding he h₀ hS (mk x (.mk p)) =
       mk (e x) (.mk ((p.map he.continuous).cast h₀.symm rfl)) := by
-  rw [homeomorphOfIsEmbedding_apply, map_mk, ← Path.Homotopic.Quotient.mk_map,
-    ← Path.Homotopic.Quotient.mk_cast]
-  -- The bundled continuous map has the values of `e` by definition.
+  rw [homeomorphOfIsEmbedding_mk, Path.Homotopic.Quotient.mk_cast]
+  -- The class of `e ∘ p` is the image of the class of `p` by definition.
   rfl
 
 end Space
@@ -222,14 +234,25 @@ theorem apply_proj_equivOfIsEmbedding_symm (hi : IsEmbedding i)
     i ((equivOfIsEmbedding hi hS).symm v).proj = v.proj := by
   rw [← proj_equivOfIsEmbedding hi hS, ContinuousMulEquiv.apply_symm_apply]
 
+/-- The isomorphism of universal covering groups induced by an embedding `i` sends a homotopy class
+of paths in `H` from `1` to `x` to its image under `i`, read as a class of paths from `1`. -/
+@[simp]
+theorem equivOfIsEmbedding_mk (hi : IsEmbedding i) (hS : pathComponent (1 : G) ⊆ range i) (x : H)
+    (q : Path.Homotopic.Quotient 1 x) :
+    equivOfIsEmbedding hi hS (mk x q) =
+      mk (i x) ((q.map ⟨i, hi.continuous⟩).cast (map_one i).symm rfl) := by
+  rw [equivOfIsEmbedding_apply, mapHom_mk]
+  -- The bundled continuous homomorphism has the values of `i` by definition.
+  rfl
+
 /-- The isomorphism of universal covering groups induced by an embedding `i` sends the class of a
 path in `H` to the class of its image in `G`. -/
-theorem equivOfIsEmbedding_mk (hi : IsEmbedding i) (hS : pathComponent (1 : G) ⊆ range i) {x : H}
+theorem equivOfIsEmbedding_mk_mk (hi : IsEmbedding i) (hS : pathComponent (1 : G) ⊆ range i) {x : H}
     (p : Path 1 x) :
     equivOfIsEmbedding hi hS (mk x (.mk p)) =
       mk (i x) (.mk ((p.map hi.continuous).cast (map_one i).symm rfl)) := by
-  rw [equivOfIsEmbedding_apply, mapHom_mk]
-  -- The bundled continuous homomorphism has the values of `i` by definition.
+  rw [equivOfIsEmbedding_mk, Path.Homotopic.Quotient.mk_cast]
+  -- The class of `i ∘ p` is the image of the class of `p` by definition.
   rfl
 
 end Group
