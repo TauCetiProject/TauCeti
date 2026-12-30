@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Twist
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Completion
 public import TauCeti.Algebra.Lie.Current.AdjointLift.SpecialLinear
+public import TauCeti.Algebra.Lie.Derivation.InnerCorrection
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.Central.TensorProduct
 import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Center
@@ -50,6 +51,8 @@ and the results hold at every level.
   `S ⊗ Z` pointwise.
 * `baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center`: every loop of `SLₙ`
   with coefficients in `S` fixes `S ⊗ Z` pointwise.
+* `TauCeti.CurrentAlgebra.isInnerCorrection_specialLinear_unique`: a derivation of `S ⊗[K] Û` has at
+  most one inner correction for the loops of `SLₙ` with coefficients in `S`.
 * `TauCeti.CurrentAlgebra.map_specialLinearBaseChangeLoopAut`: the action is natural in `S`.
 * `TauCeti.CurrentAlgebra.isStableUnderLeftAction_relativeCentralCharacterModules_specialLinear`:
   the twists preserve the modules with a given `S`-valued central character.
@@ -171,6 +174,26 @@ theorem baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_cente
   exact baseChangeLoopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
     (Subalgebra.mem_center_iff.2 <| Subalgebra.mem_center_iff.1 <|
       Algebra.TensorProduct.tmul_mem_center (Subalgebra.mem_center_iff.2 (mul_comm · s)) hz)
+
+omit [Algebra ℚ S] in
+variable {hΦ hΦs a} in
+/-- **Inner corrections for the loops of `SLₙ` with coefficients in `S` are unique**, if `K` has
+characteristic zero: a derivation of `S ⊗[K] Û` has at most one inner correction for all these
+loops. They form a perfect group, which fixes the centre of `S ⊗[K] Û`. -/
+theorem isInnerCorrection_specialLinear_unique [CharZero K]
+    {δ : derivationLieAlgebra S (S ⊗[K] Û)}
+    {b b' : Derivation.adjointFormStabilizer S⸨X⸩ Φ → S ⊗[K] Û}
+    (hb : derivationLieAlgebra.IsInnerCorrection
+      (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a) δ b)
+    (hb' : derivationLieAlgebra.IsInnerCorrection
+      (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a) δ b') : b = b' := by
+  let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
+  have := isPerfect_adjointFormStabilizer_specialLinear hΦ S
+  exact funext fun g ↦ hb.apply_eq_of_mem_commutator hb'
+    (fun g z hz ↦ by
+      rw [baseChangeLoopCompletedEnvelopingRingAut_apply,
+        baseChangeLoopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
+          hz]) Group.IsPerfect.mem_commutator
 
 /-- **`SLₙ(S⸨t⸩)` fixes the centre of `S ⊗[K] Û` pointwise.** -/
 theorem specialLinearBaseChangeLoopAut_apply_eq_self_of_mem_center

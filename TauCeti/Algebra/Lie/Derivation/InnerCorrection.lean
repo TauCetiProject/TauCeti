@@ -25,7 +25,9 @@ condition on the actual elements, and not only on the inner derivations `ad (b h
 comparisons of modules twisted by `H` and deformed along `δ` compose coherently.
 
 The pairs `(δ, b)` are closed under sums and under multiplication by the central elements which `H`
-fixes. Replacing `δ` by `δ + ad c` replaces `b h` by `b h + (a h c - c)`
+fixes. Two such pairs `(δ, b)` and `(δ', c)` have the bracket `⁅δ, δ'⁆` with the correction
+`h ↦ δ (c h) - δ' (b h) + ⁅b h, c h⁆` (`IsInnerCorrection.lie`). Replacing `δ` by
+`δ + ad c` replaces `b h` by `b h + (a h c - c)`
 (`IsInnerCorrection.add_innerDerivation`), and a central cocycle can be added to `b`
 (`IsInnerCorrection.add_center`). Conversely two corrections of `δ` differ by a central cocycle
 (`IsInnerCorrection.sub_mem_center`). If `H` is a group which fixes the center, this cocycle is a
@@ -143,6 +145,21 @@ theorem center_smul (hb : IsInnerCorrection a δ b) (z : Subalgebra.center R A)
   refine .of_apply_mul (fun h x ↦ ?_) fun g h ↦ by simp [hb.apply_mul, hz, mul_add]
   simp only [center_smul_apply, map_mul, hz, hb.conj_apply, mul_add, Ring.lie_def, mul_sub,
     ← mul_assoc, Subalgebra.mem_center_iff.mp z.property (a h x)]
+
+/-- **The correction of a bracket.** If `b` and `c` are corrections of `δ` and `δ'`, then
+`δ (c h) - δ' (b h) + ⁅b h, c h⁆` is a correction of `⁅δ, δ'⁆`. -/
+theorem lie {c : H → A} (hb : IsInnerCorrection a δ b) (hc : IsInnerCorrection a δ' c) :
+    IsInnerCorrection a ⁅δ, δ'⁆ fun h ↦
+      (δ : Module.End R A) (c h) - (δ' : Module.End R A) (b h) + ⁅b h, c h⁆ := by
+  refine .of_apply_mul (fun h x ↦ ?_) fun g h ↦ ?_
+  · simp only [LieSubalgebra.coe_bracket, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
+      map_sub, map_add, hb.conj_apply, hc.conj_apply, derivationLieAlgebra.leibniz]
+    noncomm_ring
+  · have hlie : a g ⁅b h, c h⁆ = ⁅a g (b h), a g (c h)⁆ := by simp [Ring.lie_def]
+    simp only [hb.apply_mul, hc.apply_mul, map_add, map_sub, hb.conj_apply, hc.conj_apply, hlie,
+      add_lie, lie_add]
+    rw [← lie_skew (a g (b h)) (c g)]
+    abel
 
 /-- For an action by automorphisms which fix the scalars, a scalar multiplies a derivation and its
 correction. -/

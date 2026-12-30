@@ -21,13 +21,16 @@ If `D` does not commute with the action, `F_D` does not commute with the twists 
 that `b` is an inner correction of `D` (`TauCeti.derivationLieAlgebra.IsInnerCorrection`):
 `a h ∘ D ∘ (a h)⁻¹ = D + ad (b h)` and `b (g * h) = b g + a g (b h)`. Then multiplication by
 `1 - e • (a h)⁻¹ (b h)` is an isomorphism `T_h F_D M ≅ F_D T_h M`, and these isomorphisms make `F_D`
-an `H`-equivariant functor. The structure depends on `b`, and not only on the derivations
-`ad (b h)`.
+an `H`-equivariant functor. In the same way multiplication by `1 + e • (a h)⁻¹ (b h)` makes
+restriction along the inverse `(1 + e • D)⁻¹ = 1 - e • D` equivariant. The structures depend
+on `b`, and not only on the derivations `ad (b h)`.
 
 ## Main definitions
 
 * `TauCeti.derivationLieAlgebra.leftLinearRestrictScalarsFirstOrder`: the equivariant structure on
   restriction of scalars along `1 + e • D` given by an inner correction of `D`.
+* `TauCeti.derivationLieAlgebra.leftLinearInverseRestrictScalarsFirstOrder`: the same for
+  restriction of scalars along `(1 + e • D)⁻¹`.
 
 ## Main results
 
@@ -35,6 +38,9 @@ an `H`-equivariant functor. The structure depends on `b`, and not only on the de
   `leftLinearRestrictScalarsFirstOrder_δₗ_twistElem`, in the namespace
   `TauCeti.derivationLieAlgebra`: the lineators are multiplication by `1 - e • (a h)⁻¹ (b h)` and
   by `1 + e • (a h)⁻¹ (b h)`.
+* `leftLinearInverseRestrictScalarsFirstOrder_μₗ_twistElem` and
+  `leftLinearInverseRestrictScalarsFirstOrder_δₗ_twistElem`, in the same namespace: for the inverse
+  the two factors are exchanged.
 * `TauCeti.derivationLieAlgebra.isLeftLinear_firstOrderRestrictionInnerIso_hom`: replacing `D` by
   `D + ad c` and `b h` by `b h + (a h c - c)` gives an isomorphic equivariant functor.
 
@@ -88,6 +94,22 @@ noncomputable def leftLinearRestrictScalarsFirstOrder :
   (firstOrderAlgEquiv e he D).toRingHom.leftLinearRestrictScalarsOfUnits
     (oneAddSmulUnit_mul_apply he ha hb) (val_oneAddSmulUnit_mul he ha hb)
 
+/-- **Inverse first-order restrictions are equivariant.** For a scalar `e` of square zero and an
+inner correction `b` of `D`, restriction of scalars along `(1 + e • D)⁻¹ = 1 - e • D` commutes
+coherently with the twists by the automorphisms `a h`. -/
+@[instance_reducible]
+noncomputable def leftLinearInverseRestrictScalarsFirstOrder :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    (ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv e he D).symm.toRingHom).LeftLinear
+      (Discrete H) :=
+  have hneg : (firstOrderAlgEquiv e he (-D)).toRingHom =
+      (firstOrderAlgEquiv e he D).symm.toRingHom := by
+    rw [firstOrderAlgEquiv_neg, AlgEquiv.aut_inv]
+  (firstOrderAlgEquiv e he D).symm.toRingHom.leftLinearRestrictScalarsOfUnits
+    (u := fun h ↦ oneAddSmulUnit he (b h))
+    (fun h x ↦ by simpa [hneg] using oneAddSmulUnit_mul_apply he ha hb.neg h x)
+    (fun g h ↦ by simpa using val_oneAddSmulUnit_mul he ha hb.neg g h)
+
 /-- The lax lineator `T_h F_D M ⟶ F_D T_h M` multiplies the elements of `M` by
 `1 - e • (a h)⁻¹ (b h)`. -/
 @[simp↓]
@@ -103,6 +125,40 @@ theorem leftLinearRestrictScalarsFirstOrder_μₗ_twistElem (c : Discrete H) (M 
   refine (RingHom.restrictScalarsTwistIso_hom_app_twistElem _
     (oneAddSmulUnit_mul_apply he ha hb c.as) M x).trans ?_
   rw [map_val_oneAddSmulUnit he _ fun r ↦ (RingEquiv.symm_apply_eq _).2 (ha c.as r).symm,
+    val_oneAddSmulUnit, map_neg, smul_neg, ← sub_eq_add_neg]
+
+/-- The lax lineator `T_h F M ⟶ F T_h M`, for the restriction of scalars `F` along `1 - e • D`,
+multiplies the elements of `M` by `1 + e • (a h)⁻¹ (b h)`. -/
+@[simp↓]
+theorem leftLinearInverseRestrictScalarsFirstOrder_μₗ_twistElem (c : Discrete H)
+    (M : ModuleCat.{v} B) (x : M) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := leftLinearInverseRestrictScalarsFirstOrder.{v} he ha hb
+    (μₗ (ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv e he D).symm.toRingHom) c M).hom
+        (a.twistElem c (X := (ModuleCat.restrictScalars _).obj M) x) =
+      a.twistElem c ((1 + e • (a c.as).symm (b c.as)) • x) := by
+  let := a.restrictScalarsMonoidalLeftAction.{v}
+  rw [leftLinearInverseRestrictScalarsFirstOrder, RingHom.leftLinearRestrictScalarsOfUnits_μₗ]
+  refine (RingHom.restrictScalarsTwistIso_hom_app_twistElem _ _ M x).trans ?_
+  rw [map_val_oneAddSmulUnit he _ fun r ↦ (RingEquiv.symm_apply_eq _).2 (ha c.as r).symm,
+    val_oneAddSmulUnit]
+
+/-- The oplax lineator `F T_h M ⟶ T_h F M`, for the restriction of scalars `F` along `1 - e • D`,
+multiplies the elements of `M` by `1 - e • (a h)⁻¹ (b h)`. -/
+@[simp↓]
+theorem leftLinearInverseRestrictScalarsFirstOrder_δₗ_twistElem (c : Discrete H)
+    (M : ModuleCat.{v} B) (x : M) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := leftLinearInverseRestrictScalarsFirstOrder.{v} he ha hb
+    (δₗ (ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv e he D).symm.toRingHom) c M).hom
+        (a.twistElem c x) =
+      a.twistElem c (X := (ModuleCat.restrictScalars _).obj M)
+        ((1 - e • (a c.as).symm (b c.as)) • x) := by
+  let := a.restrictScalarsMonoidalLeftAction.{v}
+  rw [leftLinearInverseRestrictScalarsFirstOrder, RingHom.leftLinearRestrictScalarsOfUnits_δₗ]
+  refine (RingHom.restrictScalarsTwistIso_inv_app_twistElem _ _ M x).trans ?_
+  rw [← oneAddSmulUnit_neg,
+    map_val_oneAddSmulUnit he _ fun r ↦ (RingEquiv.symm_apply_eq _).2 (ha c.as r).symm,
     val_oneAddSmulUnit, map_neg, smul_neg, ← sub_eq_add_neg]
 
 /-- The oplax lineator `F_D T_h M ⟶ T_h F_D M` multiplies the elements of `M` by

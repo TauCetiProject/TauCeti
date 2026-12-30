@@ -40,9 +40,10 @@ sense of Mathlib's `MonoidalLeftAction`, that is, a coherent categorical action 
 * The action functors are additive equivalences, and they are `R`-linear for an `R`-algebra `A`
   when `H` acts by `R`-algebra automorphisms.
 * `MonoidHom.twistElem`: an element of `M` viewed in its twist, with the twisting action of `A`
-  (`MonoidHom.smul_twistElem`) and the unitor and associator computed on such elements. When `H`
-  acts by `R`-algebra automorphisms, `MonoidHom.twistLinearEquiv` identifies `M` with its twists
-  as `R`-modules.
+  (`MonoidHom.smul_twistElem`) and the unitor and associator computed on such elements.
+  Equivariance of a natural transformation can be checked on them
+  (`MonoidHom.isLeftLinear_of_twistElem`). When `H` acts by `R`-algebra automorphisms,
+  `MonoidHom.twistLinearEquiv` identifies `M` with its twists as `R`-modules.
 * `MonoidHom.twistIso`: an additive equivalence `e : X ≃ Y` with `e (t x) = (a h t) (e x)` is an
   isomorphism from the twist of `X` by `h` to `Y`.
 * A property of modules is stable under the action when it is preserved by each twist. This is the
@@ -297,6 +298,24 @@ lemma actionHomRight_hom_twistElem (c : Discrete H) {X Y : ModuleCat.{v} A} (g :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (c ⊴ₗ g).hom (a.twistElem c x) = a.twistElem c (g.hom x) :=
   (rfl)
+
+/-- **Equivariance can be checked on twisted elements.** Let `F` and `G` be functors between
+categories of modules which are lax equivariant for the twisting actions. A natural transformation
+from `F` to `G` is equivariant if it commutes with the lineators on the elements
+`a.twistElem c x`. -/
+lemma isLeftLinear_of_twistElem {B : Type*} [Ring B] {b : H →* RingAut B} :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := b.restrictScalarsMonoidalLeftAction.{v}
+    ∀ {F G : ModuleCat.{v} B ⥤ ModuleCat.{v} A} [F.LaxLeftLinear (Discrete H)]
+      [G.LaxLeftLinear (Discrete H)] (τ : F ⟶ G),
+      (∀ (c : Discrete H) (M : ModuleCat.{v} B) (x : F.obj M),
+        (τ.app (c ⊙ₗ M)).hom ((Functor.LaxLeftLinear.μₗ F c M).hom (a.twistElem c x)) =
+          (Functor.LaxLeftLinear.μₗ G c M).hom (a.twistElem c ((τ.app M).hom x))) →
+      NatTrans.IsLeftLinear τ (Discrete H) := by
+  let := a.restrictScalarsMonoidalLeftAction.{v}
+  let := b.restrictScalarsMonoidalLeftAction.{v}
+  intro F G _ _ τ h
+  exact ⟨fun c M ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ h c M x⟩
 
 /-- The associator of the twisting action is the identity on twisted elements. -/
 @[simp]
@@ -754,9 +773,8 @@ lemma isLeftLinear_restrictScalarsIsoOfUnit_hom {g : A →+* B} {u' : H → Bˣ}
   let := b.restrictScalarsMonoidalLeftAction.{v}
   let := f.leftLinearRestrictScalarsOfUnits.{v} hu hmul
   let := g.leftLinearRestrictScalarsOfUnits.{v} hu' hmul'
-  refine ⟨fun c M ↦ ?_⟩
+  refine a.isLeftLinear_of_twistElem _ fun c M (x : M) ↦ ?_
   rw [leftLinearRestrictScalarsOfUnits_μₗ, leftLinearRestrictScalarsOfUnits_μₗ]
-  refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
   have key : (b c.as).symm (w : B) * (b c.as).symm (u c.as : B) =
       (b c.as).symm (u' c.as : B) * w := by
     rw [← map_mul, ← hwu, map_mul, RingEquiv.symm_apply_apply]

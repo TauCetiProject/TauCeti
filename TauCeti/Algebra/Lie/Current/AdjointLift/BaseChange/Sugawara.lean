@@ -370,6 +370,17 @@ def leftLinearRestrictScalarsOperSpecialLinear {e : S} (he : e * e = 0)
     (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
       h ξ)
 
+/-- The equivariant structure for `D_ξ` is the one given by its inner correction `b (g, ξ)`. -/
+theorem leftLinearRestrictScalarsOperSpecialLinear_eq {e : S} (he : e * e = 0)
+    (ξ : CompletedDifferential Unit K) :
+    leftLinearRestrictScalarsOperSpecialLinear.{v} (hΦ := hΦ) (hΦs := hΦs) h he ξ =
+      derivationLieAlgebra.leftLinearRestrictScalarsFirstOrder.{v} he
+        (a := baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a)
+        baseChangeLoopCompletedEnvelopingRingAut_algebraMap
+        (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
+          h ξ) :=
+  (rfl)
+
 -- The next two lemmas are not tagged `simp`: `simp` proves them from the general lemmas for
 -- `leftLinearRestrictScalarsFirstOrder`, so the `simpNF` linter rejects the attribute.
 /-- The lax lineator `T_g F_ξ M ⟶ F_ξ T_g M`, for the twists `T_g` and the restriction of scalars
