@@ -60,8 +60,8 @@ Over `𝔽₂` the signs disappear, and `ψᵢ = fᵢ₊₂ ∘ hᵢ + hᵢ₊�
 
 All of them assume chain maps with null-homotopic consecutive composites, as above.
 
-* `LinearMap.exists_mem_ker_sub_mem_range_of_triangle`: exactness at `H(M₁)`, expressed elementwise in
-  cycles and boundaries, when `ψ₀` is surjective and `ψ₁` is injective on homology.
+* `LinearMap.exists_mem_ker_sub_mem_range_of_triangle`: exactness at `H(M₁)`, expressed
+  elementwise in cycles and boundaries, when `ψ₀` is surjective and `ψ₁` is injective on homology.
 * `LinearMap.exact_homologyMap_of_triangle`: under the same hypotheses, the induced maps on homology
   are exact at `H(M₁)`.
 * `LinearMap.homologyMap_coprod_bijective_of_triangle`: the chain map `(a, b) ↦ h₀ a + f₁ b` from
