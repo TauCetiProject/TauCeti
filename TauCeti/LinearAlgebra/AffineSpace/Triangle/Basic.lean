@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 public import Mathlib.LinearAlgebra.Alternating.Basic
 import Mathlib.Tactic.Module
@@ -15,7 +16,8 @@ import Mathlib.Tactic.LinearCombination
 
 Two independent vectors together with the negative of their sum form an affine triangle.
 If an alternating map is nonzero on the edge vectors, the vertices can be ordered to make
-its value positive.
+its value positive. The centroid of a face opposite a vertex is the midpoint of the other
+two vertices (`Affine.Triangle.faceOppositeCentroid_eq_midpoint`).
 
 Adapted from `Mei/Geometry/Affine/Triangle/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -74,5 +76,18 @@ theorem exists_reindex_alternatingMap_apply_pos (s : Triangle R P) (f : V [⋀^F
     fin_cases j <;> simp [Simplex.reindex_points, Equiv.swap_apply_def]
   rw [hedge, f.map_swap _ (by decide : (0 : Fin 2) ≠ 1)]
   exact neg_pos.mpr (lt_of_le_of_ne (le_of_not_gt hpos) hf)
+
+/-- The centroid of the opposite face of a triangle is the midpoint of the base. -/
+lemma faceOppositeCentroid_eq_midpoint {K V P : Type*} [DivisionRing K] [Invertible (2 : K)]
+    [AddCommGroup V] [Module K V] [AffineSpace V P] {t : Triangle K P} {i j k : Fin 3}
+    (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
+    t.faceOppositeCentroid i = midpoint K (t.points j) (t.points k) := by
+  unfold Simplex.faceOppositeCentroid Simplex.faceOpposite Simplex.centroid
+  have hc : ({i}ᶜ : Finset (Fin 3)) = {j, k} := by
+    ext x
+    simp only [Finset.mem_compl, Finset.mem_singleton, Finset.mem_insert]
+    omega
+  rw [Simplex.face_centroid_eq_centroid, hc, Finset.centroid_pair]
+  rw [midpoint, AffineMap.lineMap_apply, invOf_eq_inv]
 
 end Affine.Triangle
