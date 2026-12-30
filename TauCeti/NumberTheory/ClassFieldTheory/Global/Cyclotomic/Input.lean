@@ -9,9 +9,9 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Module.CharacterModule
 public import TauCeti.Data.ZMod.Units
-import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.Frobenius
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
@@ -129,9 +129,8 @@ theorem exists_character_cyclotomicField_apply_eq_one_div (n : ℕ) :
   obtain ⟨χ, hχ⟩ := hζ.exists_character_autToPow_apply (K := K) hq
   obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (𝓞 L) (𝓞 M) v
   have : w.asIdeal.LiesOver v.asIdeal := hw ▸ inferInstance
-  have : Finite (𝓞 M ⧸ w.asIdeal) := Ideal.finiteQuotientOfFreeOfNeBot _ w.ne_bot
   -- An arithmetic Frobenius at `w` raises the root of unity to its `q`-th power.
-  obtain ⟨σ, hσ⟩ := IsArithFrobAt.exists_of_isInvariant (𝓞 L) Gal(M/L) w.asIdeal
+  obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt L w.asIdeal w.ne_bot
   refine ⟨q ^ n - 1, ‹_›, χ, σ.restrictScalars K, hχ _ ?_⟩
   refine ((hσ.apply_eq_pow_absNorm_of_pow_eq_one hζ.pow_eq_one v (fun h ↦ v.isPrime.ne_top ?_)
     w.asIdeal).trans (congrArg _ hqv.symm)).symm

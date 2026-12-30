@@ -182,8 +182,7 @@ theorem InducesAction.transfer_apply_eq_prod_smul {E₁ G₁ : Type*} [Group E�
   let τ := S.surjInvRightHom
   choose m hm using fun g ↦ S₁.exists_eq_inl_mul_of_rightHom_eq
     (e := σ g * e) (e' := σ (g * S₁.rightHom e)) (by simp)
-  have hσ (g : G₁) : S.rightHom (ρ (σ g)) = p g := by
-    rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, σ.rightHom_section]
+  have hσ := σ.rightHom_map_section ρ p hright
   rw [σ.transfer_eq_prod hm]
   simp only [Finset.smul_prod', ← Fintype.prod_prod_type']
   refine transfer_eq_prod_of_bijective (fun x : ι × G₁ ↦ τ (f x.1) * ρ (σ x.2))
