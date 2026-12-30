@@ -119,6 +119,13 @@ lemma injective_hom_hom_hom_app (A : TorsorWithMap X U) (T : (Over U)ᵒᵖ)
     (X := A.left.sheaf.obj.obj T) (Y := X.sheaf.obj.obj (op T.unop.left))
     (fun g ↦ g) (A.hom.hom.hom.app T) (fun _ _ h ↦ h) (A.hom.map_smul T)
 
+/-- A torsor map to an action free on sections is monic on underlying presheaves. -/
+lemma mono_hom_hom_hom (A : TorsorWithMap X U)
+    [∀ T, IsCancelSMul (G.obj.obj T) (X.sheaf.obj.obj T)] :
+    Mono A.hom.hom.hom :=
+  (NatTrans.mono_iff_mono_app _).2 fun T ↦
+    (mono_iff_injective _).2 (injective_hom_hom_hom_app A T)
+
 variable {A B : TorsorWithMap X U}
 
 /-- A morphism of torsors with a map to `X` commutes with the underlying morphisms of sheaves. -/

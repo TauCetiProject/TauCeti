@@ -109,17 +109,17 @@ theorem _root_.IsCancelSMul.of_smul_eq {M N X : Type*} [SMul M X] [SMul N X] [Is
 
 /-- A map from a pretransitive action to a free action is injective if it intertwines the
 actions along an injective function on scalars. -/
-theorem injective_of_map_smul {M N X Y : Type*} [Monoid M] [MulAction M X]
+theorem injective_of_map_smul {M N X Y : Type*} [SMul M X]
     [MulAction.IsPretransitive M X] [SMul N Y] [IsCancelSMul N Y]
     (φ : M → N) (f : X → Y) (hφ : Function.Injective φ)
     (hf : ∀ (g : M) (x : X), f (g • x) = φ g • f x) : Function.Injective f := by
   intro x y h
-  obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq M x y
-  have h1 := hf 1 x
-  rw [one_smul] at h1
-  obtain rfl : g = 1 :=
-    hφ (IsCancelSMul.right_cancel _ _ (f x) ((hf g x).symm.trans (h.symm.trans h1)))
-  exact (one_smul _ _).symm
+  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq M x x
+  obtain ⟨k, hk⟩ := MulAction.exists_smul_eq M x y
+  have he : φ g • f x = φ k • f x := by
+    rw [← hf, ← hf, hg, hk, h]
+  obtain rfl := hφ (IsCancelSMul.right_cancel _ _ (f x) he)
+  exact hg.symm.trans hk
 
 section Monoid
 

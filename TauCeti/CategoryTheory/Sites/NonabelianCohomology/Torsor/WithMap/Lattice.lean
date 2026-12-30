@@ -18,16 +18,17 @@ import TauCeti.CategoryTheory.Sites.Subsheaf
 /-!
 # Lattices from torsors with an equivariant map
 
-Let `i : K ⟶ G` be a morphism of sheaves of groups on a site. Let `G` act on a sheaf `X` so
-that the restricted action of `K` on sections is free. A torsor under `K` on the slice over
-`U`, with an equivariant map to `X` restricted along `i`, determines a lattice in `X` over `U`.
+Let `i : K ⟶ G` be a morphism of sheaves of groups on a site. Let `G` act on a sheaf `X`.
+A torsor under `K` on the slice over `U`, with an equivariant map to `X` restricted along `i`
+that is monic on underlying presheaves, determines a lattice in `X` over `U`.
 The sections of the lattice are precisely the images of sections of the torsor, even when the
 torsor has no section over `U`.
 
 ## Main declarations
 
-* `imageLattice` and `imageLatticeFunctor` give the lattice and the functor to the discrete
-  category of lattices under these hypotheses.
+* `imageLatticeOfMono` gives the lattice of a single monic map.
+* For a restricted action free on sections, `imageLattice` applies this construction to
+  every torsor map. This gives `imageLatticeFunctor` to the discrete category of lattices.
 * `imageLattice_overMapPullback_obj` gives compatibility with restriction to a smaller slice.
 * `latticeMap_hom_app_imageLattice` gives compatibility with a map equivariant for the
   restricted actions. Here the group maps are monic, the ambient actions are free and the
@@ -66,22 +67,20 @@ private lemma map_obj_hom_hom_hom_app {K : Sheaf J GrpCat.{w}} {Z Z' : MulAction
 
 /-- The sectionwise range of this torsor map is already a sheaf on the slice. -/
 private lemma isSheaf_range_hom {K : Sheaf J GrpCat.{w}} {Z : MulActionSheaf K}
-    (A : TorsorWithMap Z U) [∀ T, IsCancelSMul (K.obj.obj T) (Z.sheaf.obj.obj T)] :
-    Presieve.IsSheaf (J.over U) (Subfunctor.range A.hom.hom.hom).toFunctor := by
-  have : Mono A.hom.hom.hom := (NatTrans.mono_iff_mono_app _).2 fun T ↦
-    (mono_iff_injective _).2 (injective_hom_hom_hom_app A T)
-  exact Presieve.isSheaf_iso _ (asIso (Subfunctor.toRange A.hom.hom.hom))
+    (A : TorsorWithMap Z U) [Mono A.hom.hom.hom] :
+    Presieve.IsSheaf (J.over U) (Subfunctor.range A.hom.hom.hom).toFunctor :=
+  Presieve.isSheaf_iso _ (asIso (Subfunctor.toRange A.hom.hom.hom))
     ((isSheaf_iff_isSheaf_of_type _ _).1 A.left.sheaf.property)
 
 section Image
 
 variable {K G : Sheaf J GrpCat.{w}} {i : K ⟶ G} {X : MulActionSheaf G}
   (A : TorsorWithMap ((compHomFunctor i).obj X) U)
-  [∀ T, IsCancelSMul (K.obj.obj T) (((compHomFunctor i).obj X).sheaf.obj.obj T)]
+  [hA : Mono A.hom.hom.hom]
 
-/-- When the restricted action of `K` is free on sections, the lattice of images of sections
-of the `K`-torsor `A.left` under the equivariant map `A.hom` over `U`. -/
-def imageLattice : Lattice i X U where
+/-- The lattice of images of sections of the `K`-torsor `A.left` under an equivariant map
+`A.hom` that is monic on underlying presheaves. -/
+def imageLatticeOfMono : Lattice i X U where
   carrier _ f := Set.range (A.hom.hom.hom.app (op (Over.mk f)))
   map_mem _ _ f g _ hp :=
     (Subfunctor.range A.hom.hom.hom).map
@@ -110,16 +109,42 @@ def imageLattice : Lattice i X U where
 
 /-- Sections over `f` form the range of the map on sections over the corresponding slice object. -/
 @[simp]
-lemma imageLattice_carrier (f : V ⟶ U) :
-    (imageLattice A).carrier f = Set.range (A.hom.hom.hom.app (op (Over.mk f))) :=
+lemma imageLatticeOfMono_carrier (f : V ⟶ U) :
+    (imageLatticeOfMono A).carrier f = Set.range (A.hom.hom.hom.app (op (Over.mk f))) :=
   (rfl)
 
 /-- A morphism over the same target identifies the two image lattices. -/
-lemma imageLattice_eq_of_hom {A B : TorsorWithMap ((compHomFunctor i).obj X) U} (a : A ⟶ B) :
-    imageLattice A = imageLattice B := by
+lemma imageLatticeOfMono_eq_of_hom {A B : TorsorWithMap ((compHomFunctor i).obj X) U}
+    [hA : Mono A.hom.hom.hom] [hB : Mono B.hom.hom.hom] (a : A ⟶ B) :
+    imageLatticeOfMono A = imageLatticeOfMono B := by
   refine Lattice.eq_of_forall_carrier_subset fun V f ↦ ?_
-  rw [imageLattice_carrier, imageLattice_carrier, ← left_hom_comp_hom_hom a]
+  rw [imageLatticeOfMono_carrier, imageLatticeOfMono_carrier, ← left_hom_comp_hom_hom a]
   exact Subfunctor.range_comp_le a.left.hom.hom B.hom.hom.hom (op (Over.mk f))
+
+end Image
+
+section Functor
+
+variable {K G : Sheaf J GrpCat.{w}} {i : K ⟶ G} {X : MulActionSheaf G}
+  (A : TorsorWithMap ((compHomFunctor i).obj X) U)
+  [∀ T, IsCancelSMul (K.obj.obj T) (((compHomFunctor i).obj X).sheaf.obj.obj T)]
+
+/-- The image lattice for a restricted action free on sections. Freeness makes the map
+monic, so the construction applies to every object of the category of torsors with a map. -/
+def imageLattice : Lattice i X U :=
+  imageLatticeOfMono A
+    (hA := mono_hom_hom_hom (G := K) (X := (compHomFunctor i).obj X) (U := U) A)
+
+/-- Sections of the image lattice are exactly the images of torsor sections. -/
+@[simp]
+lemma imageLattice_carrier (f : V ⟶ U) :
+    (imageLattice A).carrier f = Set.range (A.hom.hom.hom.app (op (Over.mk f))) :=
+  imageLatticeOfMono_carrier A (hA := mono_hom_hom_hom A) f
+
+/-- A morphism over a free restricted action identifies the two image lattices. -/
+lemma imageLattice_eq_of_hom {A B : TorsorWithMap ((compHomFunctor i).obj X) U} (a : A ⟶ B) :
+    imageLattice A = imageLattice B :=
+  imageLatticeOfMono_eq_of_hom (hA := mono_hom_hom_hom A) (hB := mono_hom_hom_hom B) a
 
 variable (U i X) in
 /-- The functor from `K`-torsors over `U` with an equivariant map to `X` to the discrete
@@ -147,7 +172,7 @@ lemma imageLattice_overMapPullback_obj (a : V ⟶ U) :
   -- The slice pullback evaluates at the composite arrow by definition.
   exact Set.Subset.rfl
 
-end Image
+end Functor
 
 section Trivial
 

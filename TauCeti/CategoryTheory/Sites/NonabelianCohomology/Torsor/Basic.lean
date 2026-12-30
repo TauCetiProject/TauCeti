@@ -240,6 +240,20 @@ lemma _root_.CategoryTheory.Iso.torsor_hom_inv_id_apply (e : P ≅ Q) {U : Cᵒ�
     (p : P.sheaf.obj.obj U) : e.inv.hom.hom.app U (e.hom.hom.hom.app U p) = p :=
   congrArg (fun f ↦ f.hom.hom.app U p) e.hom_inv_id
 
+variable (G) in
+/-- The functor from `G`-torsors to sheaves of sets with an action of `G`. It is implicitly
+reducible so that `rw` and `simp` can identify the action of `G` on its values with that on the
+torsor. -/
+@[expose, implicit_reducible, simps]
+def toMulActionSheaf : Torsor G ⥤ MulActionSheaf G where
+  obj P := { sheaf := P.sheaf, mulAction := P.mulAction, map_smul := P.map_smul }
+  map φ := ⟨φ.hom, φ.map_smul⟩
+
+/-- The action on the sheaf of sets underlying a torsor is free. -/
+instance (P : Torsor G) (U : Cᵒᵖ) :
+    IsCancelSMul (G.obj.obj U) (((toMulActionSheaf G).obj P).sheaf.obj.obj U) where
+  right_cancel' _ _ p h := P.smul_left_injective p h
+
 /-- A morphism of sheaves of sets from a `G`-torsor to an `H`-torsor which is equivariant along
 `φ : G ⟶ H` is injective on the sections over `U` as soon as `φ` is. -/
 lemma injective_app_of_map_smul {H : Sheaf J GrpCat.{w}} {Q : Torsor H} (φ : G ⟶ H)
@@ -248,7 +262,7 @@ lemma injective_app_of_map_smul {H : Sheaf J GrpCat.{w}} {Q : Torsor H} (φ : G 
       f.hom.app U (g • p) = φ.hom.app U g • f.hom.app U p) :
     Function.Injective (f.hom.app U) := by
   have : IsCancelSMul (H.obj.obj U) (Q.sheaf.obj.obj U) :=
-    { right_cancel' := fun _ _ q h ↦ Q.smul_left_injective q h }
+    inferInstanceAs (IsCancelSMul (H.obj.obj U) (((toMulActionSheaf H).obj Q).sheaf.obj.obj U))
   exact MulAction.injective_of_map_smul (φ.hom.app U) (f.hom.app U) hφ hf
 
 /-- A morphism of torsors is injective on sections. -/
@@ -293,20 +307,6 @@ def toSheaf : Torsor G ⥤ Sheaf J (Type w) where
 determined by their underlying morphisms of sheaves. -/
 instance : (toSheaf G).Faithful where
   map_injective h := hom_ext h
-
-variable (G) in
-/-- The functor from `G`-torsors to sheaves of sets with an action of `G`. It is implicitly
-reducible so that `rw` and `simp` can identify the action of `G` on its values with that on the
-torsor. -/
-@[expose, implicit_reducible, simps]
-def toMulActionSheaf : Torsor G ⥤ MulActionSheaf G where
-  obj P := { sheaf := P.sheaf, mulAction := P.mulAction, map_smul := P.map_smul }
-  map φ := ⟨φ.hom, φ.map_smul⟩
-
-/-- The action on the sheaf of sets underlying a torsor is free. -/
-instance (P : Torsor G) (U : Cᵒᵖ) :
-    IsCancelSMul (G.obj.obj U) (((toMulActionSheaf G).obj P).sheaf.obj.obj U) where
-  right_cancel' _ _ p h := P.smul_left_injective p h
 
 variable (G) in
 /-- The functor `toMulActionSheaf` is fully faithful: a morphism of torsors is an equivariant

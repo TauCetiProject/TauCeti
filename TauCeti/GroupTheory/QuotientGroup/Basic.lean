@@ -85,6 +85,8 @@ For a finite group, a sum can also be split over the left or right cosets of a s
 * `QuotientAddGroup.image_mk_eq_univ_iff`: the additive form, `K + Γ = G`.
 * `QuotientGroup.mk'_bot_injective` and `QuotientAddGroup.mk'_bot_injective`: the quotient map by
   the trivial subgroup is injective.
+* `QuotientGroup.map_mk'_le_comap_map` and `QuotientAddGroup.map_mk'_le_comap_map`: a homomorphism
+  of pairs `(G, H) → (G', H')` with `f(N) ≤ N'` is a homomorphism of the quotient pairs.
 * `QuotientGroup.rightRel_conj_smul_mul_mul_iff`: multiplying by `c` on the left and by `d` on the
   right carries the right coset relation of `K` to that of its conjugate `c K c⁻¹`.
 * `QuotientGroup.quotientBot_mk` and `QuotientAddGroup.quotientBot_mk`: the identification
@@ -434,6 +436,15 @@ theorem image_mk_eq_univ_iff {K : Set G} :
 @[to_additive /-- The quotient map of an additive group by its trivial subgroup is injective. -/]
 theorem mk'_bot_injective : Function.Injective (mk' (⊥ : Subgroup G)) :=
   (mk' ⊥).ker_eq_bot_iff.mp (ker_mk' ⊥)
+
+/-- A homomorphism of pairs `(G, H) → (G', H')` with `f(N) ≤ N'` induces a homomorphism of the
+quotient pairs `(G ⧸ N, HN ⧸ N) → (G' ⧸ N', H'N' ⧸ N')`. -/
+@[to_additive /-- A homomorphism of pairs `(G, H) → (G', H')` with `f(N) ≤ N'` induces a
+homomorphism of the quotient pairs `(G ⧸ N, (H + N) ⧸ N) → (G' ⧸ N', (H' + N') ⧸ N')`. -/]
+theorem map_mk'_le_comap_map {G' : Type*} [Group G'] {H N : Subgroup G} {H' N' : Subgroup G'}
+    [N.Normal] [N'.Normal] (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f) :
+    H.map (mk' N) ≤ (H'.map (mk' N')).comap (map N N' f hN) :=
+  Subgroup.map_le_iff_le_comap.2 fun h hh ↦ ⟨f h, hH hh, rfl⟩
 
 /-- Multiplying by `c` on the left and by `d` on the right carries the right coset relation of a
 subgroup `K` to that of its conjugate `c K c⁻¹`. -/

@@ -44,6 +44,15 @@ open Module TensorProduct
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N]
 
+/-- Evaluating the bidual leg of a tensor at a functional contracts its first factor. -/
+theorem TensorProduct.dualTensorHom_map_eval_apply (t : M ⊗[R] N) (φ : Module.Dual R M) :
+    dualTensorHom R (Module.Dual R M) N
+      (TensorProduct.map (Module.Dual.eval R M) LinearMap.id t) φ =
+        TensorProduct.lid R N (TensorProduct.map φ LinearMap.id t) := by
+  induction t with
+  | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
+  | tmul m n => simp
+
 /-- `dualTensorHom` sends the pure tensor `φ ⊗ n` to the rank-one map `x ↦ φ x • n`.
 This is not a simp lemma: rewriting `dualTensorHom` of a pure tensor would block Mathlib's simp
 lemmas stated for `dualTensorHom`, such as `dualTensorHomEquiv_symm_dualTensorHom`. -/
