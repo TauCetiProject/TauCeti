@@ -420,18 +420,12 @@ def diagonalTerms (e : ∀ j k : ℕ, WeakParameterSymbol n R V W d (μ - j - k)
     WeakParameterSymbol n R V W d (μ - l) :=
   ∑ j : Fin (l + 1), inclusion (le_of_eq (by rw [Nat.cast_sub j.is_le]; ring)) le_rfl (e j (l - j))
 
+@[simp]
 theorem coefficient_diagonalTerms (e : ∀ j k : ℕ, WeakParameterSymbol n R V W d (μ - j - k))
     (l : ℕ) : (diagonalTerms e l).coefficient =
       ∑ j ∈ range (l + 1), (e j (l - j)).coefficient := by
   simp only [diagonalTerms, coefficient_sum, coefficient_inclusion,
     Finset.sum_range fun j ↦ (e j (l - j)).coefficient]
-
-/-- The leading diagonal sum is the leading term of the leading expansion. -/
-@[simp]
-theorem coefficient_diagonalTerms_zero
-    (e : ∀ j k : ℕ, WeakParameterSymbol n R V W d (μ - j - k)) :
-    (diagonalTerms e 0).coefficient = (e 0 0).coefficient := by
-  simp [coefficient_diagonalTerms]
 
 /-- **Expanding the terms of an asymptotic sum.** If `b ∼ ∑ⱼ cⱼ` with `cⱼ` of order `μ - j`, and
 every term has an expansion `cⱼ ∼ ∑ₖ e j k` with `e j k` of order `μ - j - k`, then `b` is an
