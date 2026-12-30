@@ -40,10 +40,11 @@ does not ask for `A` to be Noetherian.
 Condition 3 has a concrete form (`TauCeti.isIso_derivedHomothety_iff`): it holds exactly when
 `ω ⟶ ω⟦n⟧` vanishes for every `n ≠ 0` and `a ↦ a • 𝟙 ω` is a bijection from `A` onto
 `ω ⟶ ω`. With it, being a dualizing complex is invariant under isomorphism
-(`TauCeti.DualizingComplex.of_iso`) and under shifts (`TauCeti.dualizingComplex_shift_iff`), and
-a ring which is injective as a module over itself is a dualizing complex for itself, placed in
-degree `0` (`TauCeti.dualizingComplex_singleFunctor_obj_self`). In particular a field `k`
-placed in degree `0` is a dualizing complex for `k`.
+(`TauCeti.DualizingComplex.of_iso`) and under shifts (`TauCeti.dualizingComplex_shift_iff`), as
+recorded by `ObjectProperty.IsClosedUnderIsomorphisms` and `ObjectProperty.IsStableUnderShift`
+instances, and a ring which is injective as a module over itself is a dualizing complex for
+itself, placed in degree `0` (`TauCeti.dualizingComplex_singleFunctor_obj_self`). In particular a
+field `k` placed in degree `0` is a dualizing complex for `k`.
 
 ## References
 
@@ -105,10 +106,8 @@ private theorem isIso_homologyFunctor_zero_map_derivedHomothety_iff
     funext a
     have := derivedHomHomologyLinearEquiv_derivedHomothety ω a
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at this
-    simp only [e₁, e₂, Function.comp_apply, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply,
-      Iso.symm_hom, Iso.app_inv, this, Linear.homCongr_apply, Iso.refl_inv, Category.id_comp,
-      Linear.smul_comp, Iso.app_hom, Iso.inv_hom_id_app]
-    simp
+    simp only [e₁, e₂, Function.comp_apply, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply]
+    simp [this, Linear.homCongr_apply]
   rw [ConcreteCategory.isIso_iff_bijective, h, EquivLike.comp_bijective, EquivLike.bijective_comp]
 
 /-- The homothety map `A ⟶ RHom_A(ω, ω)` is an isomorphism in `D(A)` exactly when `ω` has no nonzero
@@ -202,10 +201,10 @@ theorem of_iso (h : DualizingComplex A ω) {ω' : DerivedCategory (ModuleCat.{u}
 theorem shift (h : DualizingComplex A ω) (k : ℤ) : DualizingComplex A (ω⟦k⟧) := by
   refine (dualizingComplex_iff _).2 ⟨h.hasFiniteInjectiveDimension.shift k,
     fun n ↦ ?_, fun n hn ↦ ?_, ?_⟩
-  · have : Module.Finite A (((homologyFunctor (ModuleCat.{u} A) 0).shift (k + n)).obj ω) :=
-      h.cohomology_finite (k + n)
-    exact Module.Finite.equiv
-      (((homologyFunctor (ModuleCat.{u} A) 0).shiftIso k n (k + n) rfl).app ω).toLinearEquiv.symm
+  · have := h.cohomology_finite (k + n)
+    have e := ((homologyFunctor (ModuleCat.{u} A) 0).shiftIso k n (k + n) rfl).app ω
+    rw [shift_homologyFunctor, shift_homologyFunctor] at e
+    exact Module.Finite.equiv e.toLinearEquiv.symm
   · have := h.subsingleton_hom_shift hn
     exact ((Functor.FullyFaithful.ofFullyFaithful (shiftFunctor _ k)).homEquiv.trans
       (Iso.homCongr (Iso.refl _) ((shiftFunctorComm _ n k).app ω))).subsingleton_congr.1
@@ -219,12 +218,17 @@ theorem shift (h : DualizingComplex A ω) (k : ℤ) : DualizingComplex A (ω⟦k
 
 end DualizingComplex
 
+instance : ObjectProperty.IsClosedUnderIsomorphisms (DualizingComplex A) where
+  of_iso e h := h.of_iso e
+
+instance : ObjectProperty.IsStableUnderShift (DualizingComplex A) ℤ where
+  isStableUnderShiftBy k := ⟨fun _ h ↦ h.shift k⟩
+
 /-- A complex is a dualizing complex exactly when any one of its shifts is. -/
 @[simp]
 theorem dualizingComplex_shift_iff (ω : DerivedCategory (ModuleCat.{u} A)) (k : ℤ) :
     DualizingComplex A (ω⟦k⟧) ↔ DualizingComplex A ω :=
-  ⟨fun h ↦ (h.shift (-k)).of_iso ((shiftFunctorCompIsoId _ k (-k) (add_neg_cancel k)).app ω),
-    fun h ↦ h.shift k⟩
+  ObjectProperty.prop_shift_iff_of_isStableUnderShift (DualizingComplex A) ω k
 
 variable (A) in
 /-- A commutative ring which is injective as a module over itself is a dualizing complex for

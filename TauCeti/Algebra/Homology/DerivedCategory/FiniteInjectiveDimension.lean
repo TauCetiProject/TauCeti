@@ -19,9 +19,11 @@ dimension* when it is represented by a bounded complex of injective objects: a c
 
 This is the first condition in the definition of a dualizing complex over a Noetherian ring. The
 property is invariant under isomorphism (`DerivedCategory.HasFiniteInjectiveDimension.of_iso`)
-and under shifts (`DerivedCategory.hasFiniteInjectiveDimension_shift_iff`), and an injective
-object placed in a single degree has finite injective dimension
-(`DerivedCategory.hasFiniteInjectiveDimension_singleFunctor_obj`).
+and under shifts (`DerivedCategory.hasFiniteInjectiveDimension_shift_iff`), as recorded by the
+`ObjectProperty.IsClosedUnderIsomorphisms` and `ObjectProperty.IsStableUnderShift` instances,
+and an injective object placed in a single degree has finite injective dimension
+(`DerivedCategory.hasFiniteInjectiveDimension_singleFunctor_obj`). The defining condition is
+unfolded by `DerivedCategory.hasFiniteInjectiveDimension_def`.
 
 ## References
 
@@ -45,16 +47,18 @@ def HasFiniteInjectiveDimension (K : DerivedCategory C) : Prop :=
   ∃ (I : CochainComplex C ℤ) (a b : ℤ), I.IsStrictlyGE a ∧ I.IsStrictlyLE b ∧
     (∀ n, Injective (I.X n)) ∧ Nonempty (Q.obj I ≅ K)
 
+/-- Unfolding `DerivedCategory.HasFiniteInjectiveDimension`: `K` is isomorphic to the image of a
+cochain complex strictly concentrated in degrees `[a, b]` whose terms are all injective. -/
+theorem hasFiniteInjectiveDimension_def (K : DerivedCategory C) :
+    K.HasFiniteInjectiveDimension ↔ ∃ (I : CochainComplex C ℤ) (a b : ℤ), I.IsStrictlyGE a ∧
+      I.IsStrictlyLE b ∧ (∀ n, Injective (I.X n)) ∧ Nonempty (Q.obj I ≅ K) :=
+  Iff.rfl
+
 /-- Finite injective dimension is invariant under isomorphism in the derived category. -/
 theorem HasFiniteInjectiveDimension.of_iso {K L : DerivedCategory C}
     (hK : K.HasFiniteInjectiveDimension) (e : K ≅ L) : L.HasFiniteInjectiveDimension := by
   obtain ⟨I, a, b, ha, hb, hI, ⟨e'⟩⟩ := hK
   exact ⟨I, a, b, ha, hb, hI, ⟨e' ≪≫ e⟩⟩
-
-/-- Isomorphic objects of the derived category have finite injective dimension together. -/
-theorem hasFiniteInjectiveDimension_iff_of_iso {K L : DerivedCategory C} (e : K ≅ L) :
-    K.HasFiniteInjectiveDimension ↔ L.HasFiniteInjectiveDimension :=
-  ⟨fun h ↦ h.of_iso e, fun h ↦ h.of_iso e.symm⟩
 
 /-- A shift of an object of finite injective dimension has finite injective dimension: shifting
 a bounded complex of injectives gives a bounded complex of injectives. -/
@@ -66,13 +70,19 @@ theorem HasFiniteInjectiveDimension.shift {K : DerivedCategory C}
     fun m ↦ Injective.of_iso (I.shiftFunctorObjXIso n m _ rfl).symm (hI _),
     ⟨(Q.commShiftIso n).app I ≪≫ (shiftFunctor _ n).mapIso e⟩⟩
 
+instance : ObjectProperty.IsClosedUnderIsomorphisms
+    (HasFiniteInjectiveDimension (C := C)) where
+  of_iso e h := h.of_iso e
+
+instance : ObjectProperty.IsStableUnderShift (HasFiniteInjectiveDimension (C := C)) ℤ where
+  isStableUnderShiftBy n := ⟨fun _ h ↦ h.shift n⟩
+
 /-- An object of the derived category has finite injective dimension exactly when any one of
 its shifts does. -/
 @[simp]
 theorem hasFiniteInjectiveDimension_shift_iff (K : DerivedCategory C) (n : ℤ) :
     (K⟦n⟧).HasFiniteInjectiveDimension ↔ K.HasFiniteInjectiveDimension :=
-  ⟨fun h ↦ (h.shift (-n)).of_iso ((shiftFunctorCompIsoId _ n (-n) (add_neg_cancel n)).app K),
-    fun h ↦ h.shift n⟩
+  ObjectProperty.prop_shift_iff_of_isStableUnderShift HasFiniteInjectiveDimension K n
 
 /-- An injective object placed in a single degree has finite injective dimension. -/
 theorem hasFiniteInjectiveDimension_singleFunctor_obj (X : C) [Injective X] (n : ℤ) :
