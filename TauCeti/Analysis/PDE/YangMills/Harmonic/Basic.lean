@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Translation
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
@@ -112,7 +113,7 @@ theorem isHarmonicYangMills_iff_of_finrank_eq_four (hE : finrank ℝ E = 4)
       ∀ φ : 𝓓(Ω, E →L[ℝ] S.NormedLieAlgebra),
         ∫ x in Ω, (F x).bilinearHilbertSchmidtInner (S.covariantDerivOfFDeriv (A x) (φ x)
           (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x)) ∂μ = 0 := by
-  rw [isHarmonicYangMills_iff hF, isRoughPotential_iff, finrank_div_two_eq_two hE]
+  rw [isHarmonicYangMills_iff hF, isRoughPotential_iff, ENNReal.natCast_div_two_eq_two_iff.2 hE]
 
 /-- **Flat potentials are harmonic**: a rough potential with zero curvature is harmonic
 Yang–Mills. -/
@@ -232,43 +233,7 @@ theorem isHarmonicYangMills_iSup_iff (hd : 3 ≤ finrank ℝ E) {ι : Type*} (V 
 
 /-! ### The equation in components -/
 
-omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-/-- For `A` in `Lᵖ_loc` and `F` in `L^q_loc` with `1/p + 1/q ≤ 1`, and finitely many vectors `v l`,
-the field `∑_l [A(v l), F(v l, w)]` is locally integrable. If the `v l` form an orthonormal basis,
-it is the nonlinear term of the Yang–Mills equation. -/
-theorem locallyIntegrableOn_sum_lie [LocallyCompactSpace E] [IsFiniteMeasureOnCompacts μ]
-    {ι : Type*} [Fintype ι] {p q : ℝ≥0∞} (v : ι → E) (hA : MemLpLoc p Ω A μ)
-    (hF : MemLpLoc q Ω F μ) (hpq : p⁻¹ + q⁻¹ ≤ 1) (w : E) :
-    LocallyIntegrableOn (fun x => ∑ l, ⁅A x (v l), F x (v l) w⁆) Ω μ := by
-  rw [← memLpLoc_one_iff_locallyIntegrableOn Ω.isOpen.isLocallyClosed]
-  refine memLpLoc_iff.2 fun K hKΩ hK => memLp_finsetSum _ fun l _ => ?_
-  simpa using memLpLoc_iff.1 (((hA.clm_comp (ContinuousLinearMap.apply ℝ S.NormedLieAlgebra
-    (v l))).clm_comp (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)).memLpLoc_one_clm_apply
-      ((hF.clm_comp (ContinuousLinearMap.apply ℝ (E →L[ℝ] S.NormedLieAlgebra) (v l))).clm_comp
-        (ContinuousLinearMap.apply ℝ S.NormedLieAlgebra w)) hpq) K hKΩ hK
-
 variable {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ E)
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-/-- **The integrated pairing of `F` with `D_A B` in an orthonormal basis.** -/
-theorem setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_eq_sum
-    [FiniteDimensional ℝ E] {B : E → E →L[ℝ] S.NormedLieAlgebra}
-    {D : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
-    (h₁ : ∀ k l, IntegrableOn (fun x => ⟪D x (e l) (e k), F x (e l) (e k)⟫_ℝ) Ω μ)
-    (h₂ : ∀ k, IntegrableOn (fun x => ⟪B x (e k), ∑ l, ⁅A x (e l), F x (e l) (e k)⁆⟫_ℝ) Ω μ) :
-    ∫ x in Ω, (F x).bilinearHilbertSchmidtInner
-        (S.covariantDerivOfFDeriv (A x) (B x) (D x)) ∂μ =
-      ∑ k, (∑ l, ∫ x in Ω, ⟪D x (e l) (e k), F x (e l) (e k)⟫_ℝ ∂μ -
-        ∫ x in Ω, ⟪B x (e k), ∑ l, ⁅A x (e l), F x (e l) (e k)⁆⟫_ℝ ∂μ) := by
-  simp only [S.bilinearHilbertSchmidtInner_covariantDerivOfFDeriv e]
-  have h₃ (k : ι) : IntegrableOn (fun x => ∑ l, ⟪D x (e l) (e k), F x (e l) (e k)⟫_ℝ) Ω μ :=
-    integrable_finsetSum _ fun l _ => h₁ k l
-  have h₄ (k : ι) : IntegrableOn (fun x => ∑ l, ⟪D x (e l) (e k), F x (e l) (e k)⟫_ℝ -
-      ⟪B x (e k), ∑ l, ⁅A x (e l), F x (e l) (e k)⁆⟫_ℝ) Ω μ := (h₃ k).sub (h₂ k)
-  rw [integral_finsetSum _ fun k _ => h₄ k]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [integral_sub (h₃ k) (h₂ k),
-    integral_finsetSum _ fun l _ => h₁ k l]
 
 /-- The terms of the Yang–Mills equation in components converge. -/
 private theorem integrableOn_inner_component (hd : 3 ≤ finrank ℝ E)

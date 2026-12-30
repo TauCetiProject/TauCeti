@@ -69,9 +69,9 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   function, `1 ≤ n`, is its Fréchet derivative in that direction.
 * `TestFunction.lineDerivCLM_postcompCLM`: directional derivatives commute with postcomposition
   by a continuous linear map.
+* `TestFunction.iteratedLineDerivOp_postcompCLM`: so do iterated directional derivatives.
 * `TestFunction.fderiv_postcompCLM_apply`: the Fréchet derivative of the composition of a `C^n` test
   function, `1 ≤ n`, with a continuous linear map.
-* `TestFunction.iteratedLineDerivOp_postcompCLM`: so do iterated directional derivatives.
 * `TestFunction.lineDerivCLM_lineDerivCLM_apply`: `∂_{v} (∂_{w} φ) x = D²φ(x) v w`, for a `C^n`
   test function `φ` differentiated through `C^k` and `C^l` test functions with `k + 1 ≤ n` and
   `l + 1 ≤ k`.

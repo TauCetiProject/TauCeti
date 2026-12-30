@@ -21,6 +21,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Flip
@@ -517,20 +518,6 @@ theorem _root_.ContDiffOn.hasCurvatureOn [FiniteDimensional ℝ E] [BorelSpace E
 
 /-! ### Potentials of class `W^{1,d/2}_loc` -/
 
-omit [MeasurableSpace E] in
-/-- In dimension four the critical exponent `d/2` is `2`. -/
-theorem finrank_div_two_eq_two (hE : finrank ℝ E = 4) :
-    ((finrank ℝ E : ℕ) / 2 : ℝ≥0∞) = 2 := by
-  rw [hE, eq_comm, ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top]
-  norm_num
-
-omit [MeasurableSpace E] in
-/-- In dimension `d ≥ 4` the critical exponent `d/2` is at least `2`. -/
-theorem two_le_finrank_div_two (hd : 4 ≤ finrank ℝ E) :
-    (2 : ℝ≥0∞) ≤ (finrank ℝ E : ℕ) / 2 := by
-  rw [ENNReal.le_div_iff_mul_le (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top)]
-  exact_mod_cast (by omega : 2 * 2 ≤ finrank ℝ E)
-
 variable (S) in
 /-- `S.IsRoughPotential Ω A μ` says that the one-form `A` with values in the Lie algebra of `S` is
 the potential on `Ω` of a **rough connection** on the trivial bundle: `A` is of the critical class
@@ -629,6 +616,6 @@ theorem HasCurvatureOn.memLpLoc [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsA
 theorem HasCurvatureOn.memLpLoc_two [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
     (h : S.HasCurvatureOn Ω A F μ) (hA : S.IsRoughPotential Ω A μ)
     (hd : 4 ≤ finrank ℝ E) : MemLpLoc 2 Ω F μ :=
-  (h.memLpLoc hA).mono_exponent (two_le_finrank_div_two hd)
+  (h.memLpLoc hA).mono_exponent (ENNReal.two_le_natCast_div_two_iff.2 hd)
 
 end TauCeti.CompactMatrixStructureGroup

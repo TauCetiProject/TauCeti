@@ -38,12 +38,17 @@ In the namespace `TauCeti.CompactMatrixStructureGroup`:
 * `curvatureOfFDeriv_add`: the expansion of the curvature.
 * `bilinearHilbertSchmidtInner_covariantDerivOfFDeriv`: the pairing of a bilinear form `F` with
   `D_A B` in an orthonormal basis, with the bracket moved to `F`.
+* `setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_eq_sum`: its integrated form.
+* `locallyIntegrableOn_sum_lie`: the field `∑_l [A(v l), F(v l, w)]` is locally integrable for
+  `A ∈ Lᵖ_loc` and `F ∈ L^q_loc`, if `1/p + 1/q ≤ 1`.
 * `memLp_covariantDerivOfFDeriv_testFunction`: for a test one-form `φ`, `D_A φ` is as integrable as
   `A` is locally.
 * `integrable_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction`: the pairing of
   `F ∈ L^q_loc` with `D_A φ` is integrable for `A ∈ Lᵖ_loc`, if `1/p + 1/q ≤ 1`.
-* `HasCurvatureOn.add_testFunction`: the curvature `F + d_A φ + [φ, φ]` of `A + φ`, for a test
-  one-form `φ`; it is as integrable as `F` by `memLp_curvature_add_testFunction`.
+* `HasCurvatureOn.add`: the curvature `F + d_A B + [B, B]` of `A + B`, for a one-form `B` with a
+  weak derivative.
+* `HasCurvatureOn.add_testFunction`: the case `B = φ` of a test one-form. This curvature is in `Lᵖ`
+  if `F` is and `A` is locally `Lᵖ`, by `memLp_curvature_add_testFunction`.
 
 ## References
 
@@ -128,6 +133,50 @@ theorem bilinearHilbertSchmidtInner_covariantDerivOfFDeriv [FiniteDimensional �
   have h := S.inner_ad_left (a (e l)) (b (e k)) (F (e l) (e k))
   simp only [LieAlgebra.ad_apply] at h
   rw [covariantDerivOfFDeriv_apply, inner_add_left, h, sub_eq_add_neg]
+
+/-! ### Integrated pairings -/
+
+section IntegratedPairings
+
+variable {S} {Ω : Opens E} {A : E → E →L[ℝ] S.NormedLieAlgebra}
+  {F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} [MeasurableSpace E] {μ : Measure E}
+
+/-- **The integrated pairing of `F` with `D_A B` in an orthonormal basis.** -/
+theorem setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_eq_sum
+    [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ E)
+    {B : E → E →L[ℝ] S.NormedLieAlgebra}
+    {D : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
+    (h₁ : ∀ k l, IntegrableOn (fun x => ⟪D x (e l) (e k), F x (e l) (e k)⟫_ℝ) Ω μ)
+    (h₂ : ∀ k, IntegrableOn (fun x => ⟪B x (e k), ∑ l, ⁅A x (e l), F x (e l) (e k)⁆⟫_ℝ) Ω μ) :
+    ∫ x in Ω, (F x).bilinearHilbertSchmidtInner
+        (S.covariantDerivOfFDeriv (A x) (B x) (D x)) ∂μ =
+      ∑ k, (∑ l, ∫ x in Ω, ⟪D x (e l) (e k), F x (e l) (e k)⟫_ℝ ∂μ -
+        ∫ x in Ω, ⟪B x (e k), ∑ l, ⁅A x (e l), F x (e l) (e k)⁆⟫_ℝ ∂μ) := by
+  simp only [S.bilinearHilbertSchmidtInner_covariantDerivOfFDeriv e]
+  have h₃ (k : ι) : IntegrableOn (fun x => ∑ l, ⟪D x (e l) (e k), F x (e l) (e k)⟫_ℝ) Ω μ :=
+    integrable_finsetSum _ fun l _ => h₁ k l
+  have h₄ (k : ι) : IntegrableOn (fun x => ∑ l, ⟪D x (e l) (e k), F x (e l) (e k)⟫_ℝ -
+      ⟪B x (e k), ∑ l, ⁅A x (e l), F x (e l) (e k)⁆⟫_ℝ) Ω μ := (h₃ k).sub (h₂ k)
+  rw [integral_finsetSum _ fun k _ => h₄ k]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [integral_sub (h₃ k) (h₂ k),
+    integral_finsetSum _ fun l _ => h₁ k l]
+
+/-- For `A` in `Lᵖ_loc` and `F` in `L^q_loc` with `1/p + 1/q ≤ 1`, and finitely many vectors `v l`,
+the field `∑_l [A(v l), F(v l, w)]` is locally integrable. If the `v l` form an orthonormal basis,
+it is the nonlinear term of the Yang–Mills equation. -/
+theorem locallyIntegrableOn_sum_lie [LocallyCompactSpace E] [IsFiniteMeasureOnCompacts μ]
+    {ι : Type*} [Fintype ι] {p q : ℝ≥0∞} (v : ι → E) (hA : MemLpLoc p Ω A μ)
+    (hF : MemLpLoc q Ω F μ) (hpq : p⁻¹ + q⁻¹ ≤ 1) (w : E) :
+    LocallyIntegrableOn (fun x => ∑ l, ⁅A x (v l), F x (v l) w⁆) Ω μ := by
+  rw [← memLpLoc_one_iff_locallyIntegrableOn Ω.isOpen.isLocallyClosed]
+  refine memLpLoc_iff.2 fun K hKΩ hK => memLp_finsetSum _ fun l _ => ?_
+  simpa using memLpLoc_iff.1 (((hA.clm_comp (ContinuousLinearMap.apply ℝ S.NormedLieAlgebra
+    (v l))).clm_comp (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)).memLpLoc_one_clm_apply
+      ((hF.clm_comp (ContinuousLinearMap.apply ℝ (E →L[ℝ] S.NormedLieAlgebra) (v l))).clm_comp
+        (ContinuousLinearMap.apply ℝ S.NormedLieAlgebra w)) hpq) K hKΩ hK
+
+end IntegratedPairings
 
 /-! ### The covariant derivative of a test one-form -/
 
@@ -237,6 +286,22 @@ theorem memLp_lie_testFunction (p : ℝ≥0∞) (φ : 𝓓(Ω, E →L[ℝ] S.Nor
 
 /-! ### The curvature of a perturbed potential -/
 
+omit [FiniteDimensional ℝ E] [IsFiniteMeasureOnCompacts μ] in
+/-- **The curvature of `A + B`** is `F + d_A B + [B, B]`, for a potential `A` with curvature `F` and
+a one-form `B` with a weak derivative. -/
+theorem HasCurvatureOn.add {B : E → E →L[ℝ] S.NormedLieAlgebra}
+    {DB : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (hF : S.HasCurvatureOn Ω A F μ)
+    (hB : HasWeakFDerivOn μ Ω B DB) :
+    S.HasCurvatureOn Ω (fun x => A x + B x) (fun x => F x +
+      (S.covariantDerivOfFDeriv (A x) (B x) (DB x) -
+        (S.covariantDerivOfFDeriv (A x) (B x) (DB x)).flip) +
+      (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp (B x) (B x)) μ := by
+  obtain ⟨D, hD, hFD⟩ := hasCurvatureOn_iff.1 hF
+  refine hasCurvatureOn_iff.2 ⟨_, hD.add hB, ?_⟩
+  filter_upwards [hFD] with x hx
+  rw [hx]
+  exact S.curvatureOfFDeriv_add.symm
+
 omit [IsFiniteMeasureOnCompacts μ] in
 /-- **The curvature of `A + φ`** for a test one-form `φ` is `F + d_A φ + [φ, φ]`. -/
 theorem HasCurvatureOn.add_testFunction [μ.IsAddHaarMeasure] (hF : S.HasCurvatureOn Ω A F μ)
@@ -245,13 +310,8 @@ theorem HasCurvatureOn.add_testFunction [μ.IsAddHaarMeasure] (hF : S.HasCurvatu
       (S.covariantDerivOfFDeriv (A x) (φ x) (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x) -
         (S.covariantDerivOfFDeriv (A x) (φ x)
           (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x)).flip) +
-      (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp (φ x) (φ x)) μ := by
-  obtain ⟨D, hD, hFD⟩ := hasCurvatureOn_iff.1 hF
-  refine hasCurvatureOn_iff.2 ⟨_,
-    hD.add (φ.contDiff.of_le (by simp)).contDiffOn.hasWeakFDerivOn_fderiv, ?_⟩
-  filter_upwards [hFD] with x hx
-  rw [hx]
-  exact S.curvatureOfFDeriv_add.symm
+      (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp (φ x) (φ x)) μ :=
+  hF.add (φ.contDiff.of_le (by simp)).contDiffOn.hasWeakFDerivOn_fderiv
 
 omit [FiniteDimensional ℝ E] in
 /-- The curvature of `A + φ` is as integrable as that of `A`, for a test one-form `φ` and a
@@ -264,8 +324,10 @@ theorem memLp_curvature_add_testFunction {p : ℝ≥0∞} (hA : MemLpLoc p Ω A 
           (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x)).flip) +
       (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp (φ x) (φ x)) p
       (μ.restrict Ω) := by
-  let _ : SeminormedAddCommGroup (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :=
-    NormedAddCommGroup.toSeminormedAddCommGroup
+  -- `MemLp.add` needs `ESeminormedAddMonoid (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)`. Instance search
+  -- fails to find it through the two levels of operator norms, although it finds the seminormed
+  -- group from which it is derived, so that group is made available as a local instance.
+  let _ : SeminormedAddCommGroup (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) := inferInstance
   exact (hF.add ((memLp_covariantDerivOfFDeriv_testFunction_sub_flip hA φ).restrict _)).add
     ((memLp_lie_testFunction p φ).restrict _)
 

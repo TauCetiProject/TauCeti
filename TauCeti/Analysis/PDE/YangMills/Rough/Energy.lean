@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
 public import TauCeti.Analysis.Sobolev.VectorD1p.Membership
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Dilation
@@ -392,7 +393,7 @@ square integrable curvature. -/
 theorem isFiniteEnergyPotential_iff_of_finrank_eq_four
     (hE : finrank ℝ E = 4) : S.IsFiniteEnergyPotential Ω A μ ↔
       MemW1pLoc 2 Ω A μ ∧ ∃ F, S.HasCurvatureOn Ω A F μ ∧ MemLp F 2 (μ.restrict Ω) := by
-  rw [isFiniteEnergyPotential_iff, isRoughPotential_iff, finrank_div_two_eq_two hE]
+  rw [isFiniteEnergyPotential_iff, isRoughPotential_iff, ENNReal.natCast_div_two_eq_two_iff.2 hE]
 
 /-- **Potentials in `\dot H¹` have finite energy in dimension four**: if `A ∈ L⁴(Ω)` has a weak
 derivative in `L²(Ω)`, then `A` is a rough potential with square integrable curvature. -/

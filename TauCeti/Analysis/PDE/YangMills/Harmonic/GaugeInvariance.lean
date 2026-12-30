@@ -9,8 +9,9 @@ public import TauCeti.Analysis.PDE.YangMills.Harmonic.Basic
 public import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAction
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Group
-import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.Analysis.Sobolev.Mollification.DivergenceForm
+import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
@@ -46,23 +47,26 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGr
   {A A' B ψ : E → E →L[ℝ] S.NormedLieAlgebra} {F F' : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
   {O : E → Matrix n n ℂ}
 
-/-- **Rough test one-forms.** In dimension `d ≥ 4`, the weak Yang–Mills equation holds for bounded
-one-forms `ψ` with compact support in `Ω` and a weak derivative in `L²_loc(Ω)`. -/
+/-- **Rough test one-forms.** In dimension `d ≥ 3`, the weak Yang–Mills equation holds for bounded
+one-forms `ψ` with compact support in `Ω` and a weak derivative in `Lˢ_loc(Ω)`, if
+`1/s + 1/(d/2) ≤ 1`. For `d ≥ 4` this includes `s = 2` and `s = d/2`, and for `d = 3` it is
+`s ≥ 3`. -/
 theorem IsHarmonicYangMills.setIntegral_eq_zero_of_hasWeakFDerivOn
-    (h : S.IsHarmonicYangMills Ω A μ) (hF : S.HasCurvatureOn Ω A F μ) (hd : 4 ≤ finrank ℝ E)
+    (h : S.IsHarmonicYangMills Ω A μ) (hF : S.HasCurvatureOn Ω A F μ) (hd : 3 ≤ finrank ℝ E)
+    {s : ℝ≥0∞} (hs : s⁻¹ + ((finrank ℝ E : ℝ≥0∞) / 2)⁻¹ ≤ 1)
     {Dψ : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (hψ : HasWeakFDerivOn μ Ω ψ Dψ)
     (hψc : HasCompactSupport ψ) (hψΩ : tsupport ψ ⊆ Ω) (hψb : MemLp ψ ∞ μ)
-    (hDψ : MemLpLoc 2 Ω Dψ μ) :
+    (hDψ : MemLpLoc s Ω Dψ μ) :
     ∫ x in Ω, (F x).bilinearHilbertSchmidtInner
       (S.covariantDerivOfFDeriv (A x) (ψ x) (Dψ x)) ∂μ = 0 := by
   have hA := h.isRoughPotential
-  have hF2 := hF.memLpLoc_two hA hd
+  have hF' := hF.memLpLoc hA
   let e := stdOrthonormalBasis ℝ E
-  have h22 : (2 : ℝ≥0∞)⁻¹ + 2⁻¹ ≤ 1 := ENNReal.inv_two_add_inv_two.le
-  have hJ (k) := locallyIntegrableOn_sum_lie e (hA.memLpLoc_two (by omega)) hF2 h22 (e k)
-  have hD2 := hψ.memLp_restrict_of_memLpLoc hψc hψΩ hDψ
-  have hG (l k) : MemLpLoc 2 Ω (fun x => F x (e l) (e k)) μ :=
-    (hF2.clm_comp (ContinuousLinearMap.apply ℝ (E →L[ℝ] S.NormedLieAlgebra) (e l))).clm_comp
+  have hJ (k) := locallyIntegrableOn_sum_lie e hA.memLpLoc_finrank hF'
+    (ENNReal.inv_add_inv_div_two_le_one (by exact_mod_cast hd)) (e k)
+  have hDs := hψ.memLp_restrict_of_memLpLoc hψc hψΩ hDψ
+  have hG (l k) : MemLpLoc (finrank ℝ E / 2) Ω (fun x => F x (e l) (e k)) μ :=
+    (hF'.clm_comp (ContinuousLinearMap.apply ℝ (E →L[ℝ] S.NormedLieAlgebra) (e l))).clm_comp
       (ContinuousLinearMap.apply ℝ S.NormedLieAlgebra (e k))
   -- The components of `ψ`.
   let L (k) : (E →L[ℝ] S.NormedLieAlgebra) →L[ℝ] S.NormedLieAlgebra :=
@@ -70,19 +74,19 @@ theorem IsHarmonicYangMills.setIntegral_eq_zero_of_hasWeakFDerivOn
   have hψk (k) : HasWeakFDerivOn μ Ω (fun x => ψ x (e k)) fun x => L k ∘L Dψ x :=
     hψ.clm_comp (L k)
   have hc (k) : HasCompactSupport fun x => ψ x (e k) := hψc.comp_left (g := L k) (map_zero _)
-  have hs (k) : tsupport (fun x => ψ x (e k)) ⊆ Ω :=
+  have hsupp (k) : tsupport (fun x => ψ x (e k)) ⊆ Ω :=
     (tsupport_comp_subset (g := L k) (map_zero _) ψ).trans hψΩ
   have hb (k) : MemLp (fun x => ψ x (e k)) ∞ μ := hψb.continuousLinearMap_comp (L k)
-  have hD2k (k) : MemLp (fun x => L k ∘L Dψ x) 2 (μ.restrict Ω) := by
-    have h := (ContinuousLinearMap.compL ℝ E _ _ (L k)).comp_memLp' hD2
+  have hDk (k) : MemLp (fun x => L k ∘L Dψ x) s (μ.restrict Ω) := by
+    have h := (ContinuousLinearMap.compL ℝ E _ _ (L k)).comp_memLp' hDs
     simpa only [Function.comp_def, ContinuousLinearMap.compL_apply] using h
   rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_eq_sum e
-    (fun k l => (hψk k).integrableOn_inner_apply (hc k) (hs k) (hD2k k) (hG l k) h22 (e l))
-    (fun k => ((hJ k).integrable_inner_left_of_memLp_top (hb k) (hc k) (hs k)).integrableOn)]
+    (fun k l => (hψk k).integrableOn_inner_apply (hc k) (hsupp k) (hDk k) (hG l k) hs (e l))
+    (fun k => ((hJ k).integrable_inner_left_of_memLp_top (hb k) (hc k) (hsupp k)).integrableOn)]
   refine Finset.sum_eq_zero fun k _ => sub_eq_zero.2 ?_
-  exact (hψk k).sum_setIntegral_inner_eq_of_forall_testFunction (fun l => hG l k) h22 (hJ k)
-    ((isHarmonicYangMills_iff_forall_sum_setIntegral e (by omega) hA hF).1 h k) (hc k) (hs k) (hb k)
-    (hD2k k)
+  exact (hψk k).sum_setIntegral_inner_eq_of_forall_testFunction (fun l => hG l k) hs (hJ k)
+    ((isHarmonicYangMills_iff_forall_sum_setIntegral e hd hA hF).1 h k) (hc k) (hsupp k) (hb k)
+    (hDk k)
 
 namespace IsGaugeTransformOn
 
@@ -112,8 +116,10 @@ private theorem bilinearHilbertSchmidtInner_eq_of_eq_Ad [FiniteDimensional ℝ E
       (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp b b) v w =
         S.Ad g ((F' + (T' - T'.flip) +
           (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp b' b') v w))
-    (hskew : ∀ v w, F w v = -F v w) (hskew' : ∀ v w, F' w v = -F' v w) :
+    (hskew : ∀ v w, F w v = -F v w) :
     F'.bilinearHilbertSchmidtInner T' = F.bilinearHilbertSchmidtInner T := by
+  have hskew' (v w : E) : F' w v = -F' v w :=
+    (S.Ad g).injective (by rw [map_neg, ← hF, ← hF, hskew])
   have hT (v w : E) : (T - T.flip) v w = S.Ad g ((T' - T'.flip) v w) := by
     have h := h v w
     simp only [_root_.add_apply, ContinuousLinearMap.bilinearComp_apply, lieL_apply, map_add, hF,
@@ -183,21 +189,21 @@ theorem isHarmonicYangMills (hg : S.IsGaugeTransformOn Ω O A A' μ)
   have hF := hDA.hasCurvatureOn (S := S)
   have hψK : tsupport ψ ⊆ K := closure_minimal support_indicator_subset (isClosed_tsupport _)
   have hψb : MemLp ψ ∞ μ := memLp_top_indicator_sub φ hBr hA hAd
-  have hDψ : MemLpLoc 2 Ω (fun x => DB x - DA x) μ := (hDB2.sub hDA2).mono_exponent
-    (two_le_finrank_div_two hd)
-  rw [← h.setIntegral_eq_zero_of_hasWeakFDerivOn hF hd hψ
+  have h2 := ENNReal.inv_le_inv.2 (ENNReal.two_le_natCast_div_two_iff.2 hd)
+  rw [← h.setIntegral_eq_zero_of_hasWeakFDerivOn hF hd3
+    ((add_le_add h2 h2).trans ENNReal.inv_two_add_inv_two.le) hψ
     (φ.hasCompactSupport.isCompact.of_isClosed_subset (isClosed_tsupport ψ) hψK)
-    (hψK.trans φ.tsupport_subset) hψb hDψ]
+    (hψK.trans φ.tsupport_subset) hψb (hDB2.sub hDA2)]
   refine integral_congr_ae ?_
-  filter_upwards [hAd, hψB, hF.ae_apply_swap, hF'.ae_apply_swap,
+  filter_upwards [hAd, hψB, hF.ae_apply_swap,
     hinv.ae_exists_curvature_eq_Ad hO' hd3 hA' hF' hF,
     hB.ae_exists_curvature_eq_Ad hO' hd3 hA'φ (hF'.add_testFunction φ)
       (hDB.hasCurvatureOn (S := S))]
-    with x ⟨g, hgx, hx⟩ hψx hskew hskew' ⟨g₁, hg₁, hF₁⟩ ⟨g₂, hg₂, hF₂⟩
+    with x ⟨g, hgx, hx⟩ hψx hskew ⟨g₁, hg₁, hF₁⟩ ⟨g₂, hg₂, hF₂⟩
   obtain rfl : g₁ = g := Subtype.ext (Subtype.ext (hg₁.trans hgx.symm))
   obtain rfl : g₂ = g₁ := Subtype.ext (Subtype.ext (hg₂.trans hgx.symm))
   refine bilinearHilbertSchmidtInner_eq_of_eq_Ad (b := ψ x) (b' := φ x) g₂ hF₁
-    (fun v => by rw [← hψx, _root_.sub_apply, hx]) (fun v w => ?_) hskew hskew'
+    (fun v => by rw [← hψx, _root_.sub_apply, hx]) (fun v w => ?_) hskew
   rw [← hF₂, ← S.curvatureOfFDeriv_add, ← hψx, add_sub_cancel, add_sub_cancel]
 
 /-- **Gauge invariance of the Yang–Mills equation**, as an equivalence: in dimension `d ≥ 4`, a

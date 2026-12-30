@@ -16,8 +16,8 @@ import TauCeti.Topology.Sets.Opens
 /-!
 # Harmonic Yang–Mills connections as critical points of the energy
 
-Let `A` be a potential with curvature `F` and finite energy on an open set `V`, and let `φ` be a
-smooth `𝔤`-valued one-form with compact support in `V`. The energy of `A + t φ` on `V` is a
+Let `A ∈ L²_loc(V)` be a potential with curvature `F` and finite energy on an open set `V`, and let
+`φ` be a smooth `𝔤`-valued one-form with compact support in `V`. The energy of `A + t φ` on `V` is a
 polynomial in `t`, and its derivative at `t = 0` is
 
 `d/dt ∫_V |F[A + t φ]|² = 2 ∫_V ∑_{l,k} ⟪F_{lk}, D_l φ_k⟫`,

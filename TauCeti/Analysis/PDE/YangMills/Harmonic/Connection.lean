@@ -17,8 +17,8 @@ cover, is **harmonic Yang–Mills** if every `A i` is a harmonic potential on `U
 (`TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsHarmonicYangMills`). In dimension `d ≥ 4` the
 equation is local and gauge invariant, so this does not depend on the cover or on the local
 trivializations: it is invariant under refinements of the cover and under equivalence of rough
-connections. It is also invariant under the pullbacks along `x ↦ c x + b`, and flat connections are
-harmonic.
+connections. In every dimension it is invariant under the pullbacks along `x ↦ c x + b`, and in
+dimension `d ≥ 3` flat connections are harmonic.
 
 ## Main declarations
 
@@ -31,7 +31,8 @@ In the namespace `TauCeti.CompactMatrixStructureGroup`:
 * `RoughConnection.isHarmonicYangMills_ofPotential_iff`: agreement with the equation for global
   potentials.
 * `ConnectionOn.IsHarmonicYangMills.compSmulAdd`: translations and dilations.
-* `ConnectionOn.isHarmonicYangMills_of_ae_curvatureNorm_eq_zero`: flat connections are harmonic.
+* `ConnectionOn.isHarmonicYangMills_of_ae_curvatureNorm_eq_zero`: flat connections are harmonic, for
+  `d ≥ 3`.
 
 ## References
 
@@ -126,8 +127,8 @@ theorem IsHarmonicYangMills.compSmulAdd (h : D.IsHarmonicYangMills) {c : ℝ} (h
   fun i => ((h i).comp_add_right (mapsTo_add_right_comap_smulAddMap_one ℝ _ b)).dilate
     (mapsTo_smul_comap_smulAddMap_one fun _ => (P.mem_cover_compSmulAdd hc b).1)
 
-/-- **Flat connections are harmonic**: a rough connection whose curvature vanishes almost everywhere
-on `X` is harmonic Yang–Mills. -/
+/-- **Flat connections are harmonic**: in dimension `d ≥ 3`, a rough connection whose curvature
+vanishes almost everywhere on `X` is harmonic Yang–Mills. -/
 theorem isHarmonicYangMills_of_ae_curvatureNorm_eq_zero (hd : 3 ≤ finrank ℝ E)
     (h : ∀ᵐ x ∂μ, x ∈ X → D.curvatureNorm hd x = 0) : D.IsHarmonicYangMills := by
   intro i

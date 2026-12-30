@@ -11,6 +11,7 @@ import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.PDE.YangMills.Rough.CharacteristicNumber.Vanishing
 import TauCeti.Analysis.PDE.YangMills.Rough.CovariantDeriv
 import TauCeti.Analysis.Sobolev.VectorD1p.Cutoff
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
@@ -97,13 +98,12 @@ private theorem exists_memD1p_ae_eq (hE : finrank ℝ E = 2 * k)
     (hKΩ : K ⊆ Ω) [FiniteDimensional ℝ E] :
     ∃ B G, MemD1p (2 * k) k ⊤ B μ ∧ S.HasCurvatureOn ⊤ B G μ ∧
       MemLp G k (μ.restrict (⊤ : Opens E)) ∧ ∀ᵐ x ∂μ.restrict K, G x = F x ∧ B x = A x := by
-  have hexp : (2 * k : ℝ≥0∞)⁻¹ + (2 * k : ℝ≥0∞)⁻¹ = (k : ℝ≥0∞)⁻¹ := by
-    rw [← two_mul, ENNReal.mul_inv (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top), ← mul_assoc,
-      ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
-  have : ENNReal.HolderTriple (2 * k) (2 * k) k := ⟨hexp⟩
+  have h2k : (2 * k : ℝ≥0∞) / 2 = k := by
+    rw [mul_comm, ENNReal.mul_div_cancel_right two_ne_zero ENNReal.ofNat_ne_top]
+  have : ENNReal.HolderTriple (2 * k) (2 * k) k := by
+    simpa only [h2k] using ENNReal.HolderTriple.div_two (2 * k)
   have hd2 : ((finrank ℝ E : ℕ) / 2 : ℝ≥0∞) = k := by
-    rw [hE, Nat.cast_mul, Nat.cast_ofNat, mul_comm,
-      ENNReal.mul_div_cancel_right two_ne_zero ENNReal.ofNat_ne_top]
+    rw [hE, Nat.cast_mul, Nat.cast_ofNat, h2k]
   have hA2 := hA.memLpLoc_finrank
   rw [hE, Nat.cast_mul, Nat.cast_ofNat] at hA2
   -- Cut off `A` outside a neighbourhood of `K`.
