@@ -133,17 +133,18 @@ theorem lintegral_le_of_mem_effectiveSet (hμ : μ ∈ effectiveSet S) {c : ℝ�
     ((isEVar_div_const_iff hg c).2 fun ν hν ↦ (lintegral_mono hgf).trans (h ν hν))) μ hμ
 
 /-- A bound on the measure of a set which holds for all the measures of `S` holds for the measures
-of its effective null. In particular a measurable set which is null for all the measures of `S` is
-null for those of the effective null. -/
-theorem measure_le_of_mem_effectiveSet (hμ : μ ∈ effectiveSet S) {A : Set 𝓧} (hA : MeasurableSet A)
-    {c : ℝ≥0∞} (h : ∀ ν ∈ S, ν A ≤ c) : μ A ≤ c := by
-  simpa [hA] using lintegral_le_of_mem_effectiveSet (f := A.indicator 1) hμ
-    (by simpa [hA] using h)
+of its effective null for which the set is null-measurable. In particular a measurable set which is
+null for all the measures of `S` is null for those of the effective null. -/
+theorem measure_le_of_mem_effectiveSet (hμ : μ ∈ effectiveSet S) {A : Set 𝓧}
+    (hA : NullMeasurableSet A μ) {c : ℝ≥0∞} (h : ∀ ν ∈ S, ν A ≤ c) : μ A ≤ c := by
+  rw [← lintegral_indicator_one₀ hA]
+  exact lintegral_le_of_mem_effectiveSet hμ fun ν hν ↦
+    (lintegral_indicator_one_le A).trans (h ν hν)
 
 /-- If the measures of `S` have mass at most `1`, those of its effective null too. -/
 theorem measure_univ_le_one_of_mem_effectiveSet (hS : ∀ ν ∈ S, ν univ ≤ 1)
     (hμ : μ ∈ effectiveSet S) : μ univ ≤ 1 :=
-  measure_le_of_mem_effectiveSet hμ .univ hS
+  measure_le_of_mem_effectiveSet hμ nullMeasurableSet_univ hS
 
 /-- A measure `μ` is in the effective null of `S` if and only if the integral for `μ` of every
 measurable function with values in `[0, ∞]` is at most the supremum of its integrals for the
@@ -238,13 +239,14 @@ theorem map_mem_effectiveSet (hμ : μ ∈ effectiveSet S) {φ : 𝓧 → 𝓨} 
 theorem effectiveSet_singleton (ν : Measure 𝓧) : effectiveSet {ν} = Iic ν := by
   refine Subset.antisymm (fun μ hμ ↦ ?_) ((isLowerSet_effectiveSet _).Iic_subset
     (subset_effectiveSet rfl))
-  exact Measure.le_iff.2 fun A hA ↦ measure_le_of_mem_effectiveSet hμ hA (by simp)
+  exact Measure.le_iff.2 fun A hA ↦ measure_le_of_mem_effectiveSet hμ hA.nullMeasurableSet
+    (by simp)
 
 /-- The effective null of the empty null contains only the zero measure. -/
 @[simp]
 theorem effectiveSet_empty : effectiveSet (∅ : Set (Measure 𝓧)) = {0} := by
   refine Subset.antisymm (fun μ hμ ↦ ?_) (by simp)
-  simpa using measure_le_of_mem_effectiveSet (c := 0) hμ .univ (by simp)
+  simpa using measure_le_of_mem_effectiveSet (c := 0) hμ nullMeasurableSet_univ (by simp)
 
 /-- For a set of measures of mass at most `1` which contains the Dirac masses, the effective null is
 the set of all measures of mass at most `1`. -/
