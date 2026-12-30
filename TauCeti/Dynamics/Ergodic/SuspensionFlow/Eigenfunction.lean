@@ -27,10 +27,14 @@ eigenfunctions of frequency `a` are, up to null sets, the functions `(x, s) ↦ 
 the solutions `g` (`TauCeti.suspensionEigenfunction`,
 `TauCeti.exists_ae_eq_suspensionEigenfunction`).
 
-Hence, for an integrable roof, the suspension flow is weakly mixing for its normalised measure if
-and only if `T` is ergodic and the equation has no such solution for `a ≠ 0`
-(`TauCeti.weakMixingVAdd_suspensionProbability_iff`). The same statements hold for the suspension
-flow under a roof that is only almost everywhere positive, built over the carrier.
+Hence, for an integrable roof and `μ ≠ 0`, the suspension flow is weakly mixing for its normalised
+measure if and only if `T` is ergodic and the equation has no such solution for `a ≠ 0`
+(`TauCeti.weakMixingVAdd_suspensionProbability_iff`).
+
+For a finite measure and a measurable integrable roof that is only almost everywhere positive, the
+frequency criterion and, if `μ ≠ 0`, the weak mixing criterion also hold for the normalised measure
+`TauCeti.carrierSuspensionProbability` of the suspension flow over the carrier. For an s-finite
+measure they hold if the measurable integrable roof has conull carrier.
 
 The converse half of the first equivalence is Fubini's theorem on `X × ℝ`: if `f` is an
 eigenfunction of frequency `a`, then `(x, s) ↦ exp(-2πias) f (proj (x, s))` is almost invariant
