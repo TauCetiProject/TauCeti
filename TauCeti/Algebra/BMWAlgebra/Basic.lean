@@ -464,23 +464,31 @@ theorem IsLiftable.map {B : Type*} [Ring B] [Algebra S B] {g : Fin (n - 1) → A
     simpa only [Units.coe_map, AlgHom.coe_toMonoidHom, map_mul,
       map_smul] using congrArg φ (hge.e_mul_g_mul_e h)
 
-/-- Reindexing a family satisfying the relations along a translation of indices
-`i ↦ i + c` preserves the relations, since it preserves adjacency and distance. -/
+/-- Reindexing a family satisfying the relations along a map of indices preserving the distance
+between indices preserves the relations, since they only see adjacency and distance. This covers
+the translations `i ↦ i + c` and the reversal `i ↦ i.rev`. -/
 theorem IsLiftable.comp {m : ℕ} {g : Fin (n - 1) → Aˣ} {e : Fin (n - 1) → A}
-    (hge : IsLiftable S g e) (f : Fin (m - 1) → Fin (n - 1)) (c : ℕ)
-    (hf : ∀ i, (f i : ℕ) = i + c) : IsLiftable S (g ∘ f) (e ∘ f) where
+    (hge : IsLiftable S g e) (f : Fin (m - 1) → Fin (n - 1))
+    (hf : ∀ i j, ((f i : ℤ) - f j).natAbs = ((i : ℤ) - j).natAbs) :
+    IsLiftable S (g ∘ f) (e ∘ f) where
   sub_inv i := hge.sub_inv (f i)
   e_mul_self i := hge.e_mul_self (f i)
-  braid h := hge.braid (by rw [hf, hf]; omega)
-  g_mul_g h := hge.g_mul_g (by rw [hf, hf]; omega)
-  g_mul_e h := hge.g_mul_e (by rw [hf, hf]; omega)
-  e_mul_e h := hge.e_mul_e (by rw [hf, hf]; omega)
-  e_mul_e_mul_e h := hge.e_mul_e_mul_e (by rw [hf, hf]; omega)
-  g_mul_g_mul_e h := hge.g_mul_g_mul_e (by rw [hf, hf]; omega)
-  e_mul_g_mul_g h := hge.e_mul_g_mul_g (by rw [hf, hf]; omega)
+  braid {i j} h := by
+    obtain h' | h' : (f i : ℕ) + 1 = f j ∨ (f j : ℕ) + 1 = f i := by have := hf i j; omega
+    exacts [hge.braid h', (hge.braid h').symm]
+  g_mul_g {i j} h := by
+    obtain h' | h' : (f i : ℕ) + 2 ≤ f j ∨ (f j : ℕ) + 2 ≤ f i := by have := hf i j; omega
+    exacts [hge.g_mul_g h', (hge.g_mul_g h').symm]
+  g_mul_e {i j} h := hge.g_mul_e (by have := hf i j; omega)
+  e_mul_e {i j} h := by
+    obtain h' | h' : (f i : ℕ) + 2 ≤ f j ∨ (f j : ℕ) + 2 ≤ f i := by have := hf i j; omega
+    exacts [hge.e_mul_e h', (hge.e_mul_e h').symm]
+  e_mul_e_mul_e {i j} h := hge.e_mul_e_mul_e (by have := hf i j; omega)
+  g_mul_g_mul_e {i j} h := hge.g_mul_g_mul_e (by have := hf i j; omega)
+  e_mul_g_mul_g {i j} h := hge.e_mul_g_mul_g (by have := hf i j; omega)
   g_mul_e_self i := hge.g_mul_e_self (f i)
   e_mul_g_self i := hge.e_mul_g_self (f i)
-  e_mul_g_mul_e h := hge.e_mul_g_mul_e (by rw [hf, hf]; omega)
+  e_mul_g_mul_e {i j} h := hge.e_mul_g_mul_e (by have := hf i j; omega)
 
 /-- The values of a family of units and elements on the generators of the free algebra: `g i` and
 `e i` go to the prescribed elements and `gInv i` to the inverse of the unit `g i`. -/
@@ -608,7 +616,7 @@ variable (S n) in
 crossing `g i` and the cap-cup `e i` on `n` strands go to `g i` and `e i` on `n + 1` strands. -/
 def strandIncl : BMWAlgebra S n →ₐ[S] BMWAlgebra S (n + 1) :=
   lift (fun i ↦ unitG (Fin.castLE (by omega) i)) (fun i ↦ e (Fin.castLE (by omega) i))
-    (isLiftable_unitG_e.comp _ 0 fun _ ↦ rfl)
+    (isLiftable_unitG_e.comp _ fun _ _ ↦ rfl)
 
 /-- The tower map sends each crossing to the crossing with the same index. -/
 @[simp]
@@ -622,12 +630,20 @@ theorem strandIncl_e (i : Fin (n - 1)) :
     strandIncl S n (e i) = e (Fin.castLE (by omega) i) := by
   rw [strandIncl, lift_e]
 
+/-- The tower map sends the inverse of each crossing to the inverse of the crossing with the same
+index. -/
+@[simp]
+theorem strandIncl_inv_unitG (i : Fin (n - 1)) :
+    strandIncl S n ↑(unitG (S := S) i)⁻¹ =
+      ↑(unitG (S := S) (n := n + 1) (Fin.castLE (by omega) i))⁻¹ := by
+  rw [strandIncl, lift_inv_unitG]
+
 variable (S n) in
 /-- The tower map adding an uncrossed first strand: the crossing `g i` and the cap-cup `e i` on
 `n` strands go to `g (i + 1)` and `e (i + 1)` on `n + 1` strands. -/
 def tailIncl : BMWAlgebra S n →ₐ[S] BMWAlgebra S (n + 1) :=
   lift (fun i ↦ unitG ⟨i + 1, by omega⟩) (fun i ↦ e ⟨i + 1, by omega⟩)
-    (isLiftable_unitG_e.comp (fun i ↦ ⟨i + 1, by omega⟩) 1 fun _ ↦ rfl)
+    (isLiftable_unitG_e.comp (fun i ↦ ⟨i + 1, by omega⟩) fun i j ↦ by push_cast; ring_nf)
 
 /-- The first-strand tower map sends each crossing to its successor. -/
 @[simp]
@@ -639,6 +655,13 @@ theorem tailIncl_g (i : Fin (n - 1)) : tailIncl S n (g i) = g ⟨i + 1, by omega
 theorem tailIncl_e (i : Fin (n - 1)) : tailIncl S n (e i) = e ⟨i + 1, by omega⟩ := by
   rw [tailIncl, lift_e]
 
+/-- The first-strand tower map sends the inverse of each crossing to the inverse of its
+successor. -/
+@[simp]
+theorem tailIncl_inv_unitG (i : Fin (n - 1)) :
+    tailIncl S n ↑(unitG (S := S) i)⁻¹ =
+      ↑(unitG (S := S) (n := n + 1) ⟨i + 1, by omega⟩)⁻¹ := by
+  rw [tailIncl, lift_inv_unitG]
 
 /-! ### The anti-involution -/
 
@@ -734,11 +757,23 @@ theorem reverse_g (i : Fin (n - 1)) : reverse S n (g i) = g i :=
 theorem reverse_e (i : Fin (n - 1)) : reverse S n (e i) = e i :=
   op_injective (by rw [op_reverse, reverseOpEquiv_e])
 
+/-- The anti-involution fixes the scalars. -/
+@[simp]
+theorem reverse_algebraMap (r : S) :
+    reverse S n (algebraMap S (BMWAlgebra S n) r) = algebraMap S (BMWAlgebra S n) r :=
+  op_injective (by rw [op_reverse, AlgEquiv.commutes, MulOpposite.algebraMap_apply])
+
 /-- The anti-involution fixes the inverse of every crossing. -/
 @[simp]
 theorem reverse_inv_unitG (i : Fin (n - 1)) :
     reverse S n ↑(unitG (S := S) i)⁻¹ = ↑(unitG (S := S) i)⁻¹ := by
   rw [val_inv_unitG, map_sub, map_smul, map_sub, reverse_g, reverse_e, reverse_one]
+
+/-- The anti-involution fixes the inverse of every crossing. -/
+@[simp]
+theorem reverseOpEquiv_inv_unitG (i : Fin (n - 1)) :
+    reverseOpEquiv S n ↑(unitG (S := S) i)⁻¹ = op ↑(unitG (S := S) i)⁻¹ := by
+  rw [← op_reverse, reverse_inv_unitG]
 
 /-- The anti-involution is an involution. -/
 @[simp]
@@ -749,6 +784,13 @@ theorem reverse_reverse (x : BMWAlgebra S n) : reverse S n (reverse S n x) = x :
 theorem reverse_involutive : Function.Involutive (reverse S n) :=
   reverse_reverse
 
+/-- The inverse of `TauCeti.BMWAlgebra.reverseOpEquiv` is the anti-involution read from the opposite
+algebra. -/
+@[simp]
+theorem reverseOpEquiv_symm_apply (x : (BMWAlgebra S n)ᵐᵒᵖ) :
+    (reverseOpEquiv S n).symm x = reverse S n (unop x) :=
+  (reverseOpEquiv S n).symm_apply_eq.2 (by rw [← op_reverse, reverse_reverse, op_unop])
+
 end Reverse
 
 /-! ### Turning the strands over -/
@@ -758,19 +800,8 @@ section StrandRev
 /-- The crossings and cap-cups with reversed indices satisfy the relations: reversing the order of
 the strands preserves adjacency and distance. -/
 private theorem isLiftable_rev :
-    IsLiftable S (fun i : Fin (n - 1) ↦ unitG (S := S) i.rev) (fun i ↦ e i.rev) where
-  sub_inv i := g_sub_inv i.rev
-  e_mul_self i := e_mul_self i.rev
-  braid h := g_braid (.inr (by simp only [Fin.val_rev]; omega))
-  g_mul_g h := (commute_g_g (.inr (by simp only [Fin.val_rev]; omega))).eq
-  g_mul_e h := (commute_g_e (by simp only [Fin.val_rev]; omega)).eq
-  e_mul_e h := (commute_e_e (.inr (by simp only [Fin.val_rev]; omega))).eq
-  e_mul_e_mul_e h := e_mul_e_mul_e (by simp only [Fin.val_rev]; omega)
-  g_mul_g_mul_e h := g_mul_g_mul_e (by simp only [Fin.val_rev]; omega)
-  e_mul_g_mul_g h := e_mul_g_mul_g (by simp only [Fin.val_rev]; omega)
-  g_mul_e_self i := g_mul_e_self i.rev
-  e_mul_g_self i := e_mul_g_self i.rev
-  e_mul_g_mul_e h := e_mul_g_mul_e (by simp only [Fin.val_rev]; omega)
+    IsLiftable S (fun i : Fin (n - 1) ↦ unitG (S := S) i.rev) (fun i ↦ e i.rev) :=
+  isLiftable_unitG_e.comp Fin.rev fun i j ↦ by simp only [Fin.val_rev]; omega
 
 /-- The algebra endomorphism reversing the order of the strands. -/
 private def strandRevHom : BMWAlgebra S n →ₐ[S] BMWAlgebra S n :=
@@ -802,6 +833,12 @@ theorem strandRevEquiv_g (i : Fin (n - 1)) : strandRevEquiv S n (g i) = g i.rev 
 @[simp]
 theorem strandRevEquiv_e (i : Fin (n - 1)) : strandRevEquiv S n (e i) = e i.rev :=
   strandRevHom_e i
+
+/-- The flip sends the inverse of the crossing `g i` to the inverse of `g i.rev`. -/
+@[simp]
+theorem strandRevEquiv_inv_unitG (i : Fin (n - 1)) :
+    strandRevEquiv S n ↑(unitG (S := S) i)⁻¹ = ↑(unitG (S := S) i.rev)⁻¹ :=
+  lift_inv_unitG _ _ isLiftable_rev i
 
 /-- The flip is its own inverse. -/
 @[simp]
