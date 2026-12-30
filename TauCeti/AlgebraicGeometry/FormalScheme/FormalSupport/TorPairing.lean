@@ -152,8 +152,7 @@ theorem torPairing_of_of (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
     fun n hn ↦ ?_, Finset.sum_map]
   · refine Finset.sum_congr rfl fun n _ ↦ ?_
     have hsign : ((-(n : ℤ)).negOnePow : ℤ) = (-1) ^ n := by
-      rw [Int.negOnePow_neg]
-      simp [Int.negOnePow_def]
+      rw [Int.negOnePow_neg, Int.coe_negOnePow_natCast]
     exact congrArg₂ (· • AbelianK0.of ·) hsign
       (ObjectProperty.FullSubcategory.ext (derivedTor_obj_obj n F.obj G.obj).symm)
   · obtain h₀ | h₀ := lt_or_ge 0 n

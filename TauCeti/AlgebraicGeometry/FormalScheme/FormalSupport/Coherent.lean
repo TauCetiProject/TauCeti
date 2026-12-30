@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport
-public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
 

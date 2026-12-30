@@ -10,6 +10,8 @@ public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.Functor
 public import TauCeti.CategoryTheory.GrothendieckGroup.Exact
 public import TauCeti.CategoryTheory.ObjectProperty.AdditiveFunction
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Abelian `K₀` of an essentially small abelian category
@@ -265,17 +267,10 @@ theorem exists_isAdditiveOn_of {A : Type*} [Category* A] [Abelian A] (P : Object
     [P.IsClosedUnderFiniteProducts] [EssentiallySmall.{w} P.FullSubcategory] :
     ∃ v : A → AbelianK0 P.FullSubcategory,
       P.IsAdditiveOn v ∧ ∀ (X : A) (h : P X), v X = of ⟨X, h⟩ := by
-  classical
-  refine ⟨fun X ↦ if h : P X then of ⟨X, h⟩ else 0, (P.isAdditiveOn_iff _).2 fun S hS h₁ h₂ h₃ ↦ ?_,
-    fun X h ↦ dite_eq_left h⟩
-  simp only [dite_eq_left h₁, dite_eq_left h₂, dite_eq_left h₃]
-  let S' : ShortComplex P.FullSubcategory := ShortComplex.mk
-    (ObjectProperty.homMk S.f : (⟨S.X₁, h₁⟩ : P.FullSubcategory) ⟶ ⟨S.X₂, h₂⟩)
-    (ObjectProperty.homMk S.g : (⟨S.X₂, h₂⟩ : P.FullSubcategory) ⟶ ⟨S.X₃, h₃⟩)
-    (by ext; simp)
-  -- the inclusion of the full subcategory is faithful and preserves zero morphisms, and
-  -- `S'.map P.ι` is `S` by definition
-  exact of_shortExact (S := S') (ShortExact.reflects_shortExact_of_faithful P.ι hS)
+  obtain ⟨v, hv, hvP⟩ := P.ι.exists_isAdditiveOn_essImage (of : _ → AbelianK0 P.FullSubcategory)
+    of_congr fun _ hS ↦ of_shortExact (ShortExact.reflects_shortExact_of_faithful P.ι hS)
+  rw [P.essImage_ι, P.isoClosure_eq_self] at hv
+  exact ⟨v, hv, fun X h ↦ hvP ⟨X, h⟩⟩
 
 omit [EssentiallySmall.{w} C] in
 /-- An additive invariant for abelian `K₀` vanishes on zero objects. -/
@@ -334,6 +329,16 @@ variable (C) in
 @[simp]
 theorem map_id : map (𝟭 C) = AddMonoidHom.id (AbelianK0 C) :=
   hom_ext fun X => by rw [map_of, AddMonoidHom.id_apply, Functor.id_obj]
+
+/-- The inclusion of a full subcategory in itself induces the identity of abelian `K₀`. -/
+@[simp]
+theorem map_ιOfLE_refl {A : Type*} [Category* A] [Abelian A] {P : ObjectProperty A}
+    [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
+    [P.IsClosedUnderFiniteProducts] [EssentiallySmall.{w} P.FullSubcategory] (h : P ≤ P) :
+    map (ObjectProperty.ιOfLE h) = AddMonoidHom.id (AbelianK0 P.FullSubcategory) :=
+  hom_ext fun X ↦ by
+    rw [map_of, AddMonoidHom.id_apply,
+      ObjectProperty.FullSubcategory.ext (ObjectProperty.ιOfLE_obj_obj h X)]
 
 attribute [local instance] comp_preservesFiniteLimits comp_preservesFiniteColimits in
 /-- The induced maps of a composite of exact functors compose. -/

@@ -484,74 +484,48 @@ namespace AdditiveInvariant
 variable {G : Type*} [AddCommGroup G]
   (v : AdditiveInvariant ((ExactStructure.abelian A).fullSubcategory P hP) G)
 
-open Classical in
-/-- The values of an additive invariant of the subcategory, extended by zero to the objects of
-`A` outside `P`. Only its values on objects of `P` are ever used. -/
-private noncomputable def extend (X : A) : G :=
-  if h : P X then v.obj ⟨X, h⟩ else 0
-
-private lemma extend_of {X : A} (h : P X) : extend v X = v.obj ⟨X, h⟩ := by
-  simp [extend, h]
-
-private lemma extend_eq_zero_of_isZero {X : A} (hX : IsZero X) : extend v X = 0 := by
-  by_cases h : P X
-  · rw [extend_of v h]
-    exact v.obj_eq_zero_of_isZero (IsZero.of_full_of_faithful_of_isZero P.ι ⟨X, h⟩ hX)
-  · simp [extend, h]
-
-private lemma extend_congr {X Y : A} (e : X ≅ Y) (h : P X) : extend v X = extend v Y := by
+/-- The values of an additive invariant of the subcategory extend to a function on `A` which is
+additive on the short exact sequences with terms in `P`. -/
+private lemma exists_isAdditiveOn :
+    ∃ u : A → G, P.IsAdditiveOn u ∧ ∀ Y : P.FullSubcategory, u Y.obj = v.obj Y := by
   have := hP.isClosedUnderIsomorphisms
-  rw [extend_of v h, extend_of v (P.prop_of_iso e h)]
-  exact v.map_iso (P.isoMk e)
-
-/-- The extended invariant is additive on the short exact sequences of `A` whose outer terms lie
-in `P`; the middle term then lies in `P` by extension closure. -/
-private lemma extend_X₂ {S : ShortComplex A} (hS : S.ShortExact) (h₁ : P S.X₁) (h₃ : P S.X₃) :
-    extend v S.X₂ = extend v S.X₁ + extend v S.X₃ := by
-  have h₂ := hP.prop_X₂ ((ExactStructure.abelian_conflation S).mpr hS) h₁ h₃
-  rw [extend_of v h₁, extend_of v h₂, extend_of v h₃]
-  let S' : ShortComplex P.FullSubcategory := ShortComplex.mk
-    (ObjectProperty.homMk S.f : (⟨S.X₁, h₁⟩ : P.FullSubcategory) ⟶ ⟨S.X₂, h₂⟩)
-    (ObjectProperty.homMk S.g : (⟨S.X₂, h₂⟩ : P.FullSubcategory) ⟶ ⟨S.X₃, h₃⟩)
-    (by ext; exact S.zero)
-  have hS' : ((ExactStructure.abelian A).fullSubcategory P hP).Conflation S' := by
-    rw [ExactStructure.fullSubcategory_conflation_iff, ExactStructure.abelian_conflation]
-    exact hS
-  exact v.map_conflation hS'
+  obtain ⟨u, hu, huv⟩ := P.ι.exists_isAdditiveOn_essImage v.obj (v.map_iso ·) fun S hS ↦
+    v.map_conflation <| (ExactStructure.fullSubcategory_conflation_iff ..).2 <|
+      (ExactStructure.abelian_conflation _).2 hS
+  rw [P.essImage_ι, P.isoClosure_eq_self] at hu
+  exact ⟨u, hu, huv⟩
 
 variable {K : CochainComplex A ℤ}
 
-/-- The homology relation `[ker dʲ] + [ker dⁱ] = [Hʲ K] + [Kⁱ]` for an invariant of the
-subcategory, from the two short exact sequences `ker dⁱ ↪ Kⁱ ↠ im dⁱ` and
+omit [P.IsClosedUnderBinaryProducts] in
+include hP in
+/-- The homology relation `[ker dʲ] + [ker dⁱ] = [Hʲ K] + [Kⁱ]` for a function `u` additive on the
+short exact sequences in `P`, from the two short exact sequences `ker dⁱ ↪ Kⁱ ↠ im dⁱ` and
 `im dⁱ ↪ ker dʲ ↠ Hʲ K`, whose terms all lie in `P`. -/
-private lemma extend_kernel_d_add_extend_kernel_d (hB : ∀ n, P (Abelian.image (K.d n (n + 1))))
-    (hH : ∀ n, P (K.homology n)) (i j k : ℤ) (hij : i + 1 = j) (hjk : j + 1 = k) :
-    extend v (kernel (K.d j k)) + extend v (kernel (K.d i j))
-      = extend v (K.homology j) + extend v (K.X i) := by
+private lemma apply_kernel_d_add_apply_kernel_d {u : A → G} (hu : P.IsAdditiveOn u)
+    (hB : ∀ n, P (Abelian.image (K.d n (n + 1)))) (hH : ∀ n, P (K.homology n))
+    (i j k : ℤ) (hij : i + 1 = j) (hjk : j + 1 = k) :
+    u (kernel (K.d j k)) + u (kernel (K.d i j)) = u (K.homology j) + u (K.X i) := by
   subst hij hjk
   have := hP.isClosedUnderIsomorphisms
   let e : cokernel (K.sc' i (i + 1) (i + 1 + 1)).abelianImageToKernel ≅ K.homology (i + 1) :=
     (K.sc' i (i + 1) (i + 1 + 1)).cokernelAbelianImageToKernelIsoHomology ≪≫
       (K.homologyIsoSc' i (i + 1) (i + 1 + 1)
         ((ComplexShape.up ℤ).prev_eq' rfl) ((ComplexShape.up ℤ).next_eq' rfl)).symm
+  let e' := Abelian.kernelFactorThruImage (K.d i (i + 1))
   have hZ := hP.prop_kernel_d hB hH i
   have hC := P.prop_of_iso e.symm (hH (i + 1))
   -- `ker dʲ` is an extension of the cohomology by the boundaries
-  have h₁ : extend v (kernel (K.d (i + 1) (i + 1 + 1))) =
-      extend v (Abelian.image (K.d i (i + 1))) +
-        extend v (cokernel (K.sc' i (i + 1) (i + 1 + 1)).abelianImageToKernel) :=
-    extend_X₂ v
-      (TauCeti.cokernelSequence_shortExact (K.sc' i (i + 1) (i + 1 + 1)).abelianImageToKernel)
-      (hB i) hC
+  have h₁ : u (kernel (K.d (i + 1) (i + 1 + 1))) = u (Abelian.image (K.d i (i + 1))) +
+      u (cokernel (K.sc' i (i + 1) (i + 1 + 1)).abelianImageToKernel) := hu.map_shortExact
+    (TauCeti.cokernelSequence_shortExact (K.sc' i (i + 1) (i + 1 + 1)).abelianImageToKernel)
+    (hB i) (hP.prop_kernel_d hB hH (i + 1)) hC
   -- `Kⁱ` is an extension of the boundaries by `ker dⁱ`
-  have h₂ : extend v (K.X i) =
-      extend v (kernel (Abelian.factorThruImage (K.d i (i + 1)))) +
-        extend v (Abelian.image (K.d i (i + 1))) :=
-    extend_X₂ v
-      (TauCeti.kernelSequence_shortExact (Abelian.factorThruImage (K.d i (i + 1))))
-      (P.prop_of_iso ((Abelian.kernelFactorThruImage (K.d i (i + 1))).symm) hZ) (hB i)
-  rw [h₁, h₂, extend_congr v e hC,
-    ← extend_congr v ((Abelian.kernelFactorThruImage (K.d i (i + 1))).symm) hZ]
+  have h₂ : u (K.X i) = u (kernel (Abelian.factorThruImage (K.d i (i + 1)))) +
+      u (Abelian.image (K.d i (i + 1))) := hu.map_shortExact
+    (TauCeti.kernelSequence_shortExact (Abelian.factorThruImage (K.d i (i + 1))))
+    (P.prop_of_iso e'.symm hZ) (hP.prop_X hB hH i) (hB i)
+  rw [h₁, h₂, hu.eq_of_iso e hC, ← hu.eq_of_iso e'.symm hZ]
   abel
 
 /-- **The Euler–Poincaré theorem in an extension-closed subcategory.** Let `P` be an
@@ -567,9 +541,11 @@ theorem sum_negOnePow_obj_X_eq_sum_negOnePow_obj_homology
     (a b : ℤ) [K.IsStrictlyGE a] [K.IsStrictlyLE b] {s : Finset ℤ} (hs : Finset.Icc a b ⊆ s) :
     ∑ n ∈ s, ((n.negOnePow : ℤ)) • v.obj ⟨K.X n, hP.prop_X hB hH n⟩
       = ∑ n ∈ s, ((n.negOnePow : ℤ)) • v.obj ⟨K.homology n, hH n⟩ := by
-  simp only [← extend_of v]
-  exact K.sum_negOnePow_X_eq_sum_negOnePow_homology (fun _ => extend_eq_zero_of_isZero v)
-    (extend_kernel_d_add_extend_kernel_d v hB hH) a b hs
+  have := hP.isClosedUnderIsomorphisms
+  obtain ⟨u, hu, huv⟩ := v.exists_isAdditiveOn
+  simp only [← huv]
+  exact K.sum_negOnePow_X_eq_sum_negOnePow_homology (fun _ => hu.eq_zero_of_isZero)
+    (apply_kernel_d_add_apply_kernel_d (hP := hP) hu hB hH) a b hs
 
 end AdditiveInvariant
 

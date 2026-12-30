@@ -49,6 +49,9 @@ the pairing above.
   map `K₀^Y(X) → K′₀(Y)` carries the cup product to the pairing.
 * `TauCeti.FormalScheme.derivedIntersectionClass_eq_sum`: the class of the derived intersection is
   `∑ n, (-1)ⁿ [Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)]`.
+* `TauCeti.FormalScheme.cohK0EquivCohSupported_derivedIntersectionClass`,
+  `TauCeti.FormalScheme.cohK0Pushforward_derivedIntersectionClass`: the class of the derived
+  intersection in `K₀(Coh_W(X))`, and its direct images.
 
 ## References
 
@@ -245,6 +248,30 @@ theorem derivedIntersectionClass_comm (h : ker k ≤ ker i ⊔ ker j) :
       derivedIntersectionClass hX j i k (h.trans_eq (sup_comm _ _)) := by
   rw [derivedIntersectionClass, cohK0TorPairing_comm, derivedIntersectionClass]
 
+/-- Under the dévissage isomorphism, the class of the derived intersection is the Tor pairing of the
+classes of `i_* 𝒪_Y` and `j_* 𝒪_Z`. -/
+@[simp]
+theorem cohK0EquivCohSupported_derivedIntersectionClass (h : ker k ≤ ker i ⊔ ker j) :
+    (cohK0EquivCohSupported k rfl (derivedIntersectionClass hX i j k h : CohK0 W) :
+        AbelianK0.{u + 1} (ker k).cohSupported.FullSubcategory) =
+      torPairing.{w, u + 1, u + 1, u + 1} hX h
+        (.of ⟨(Modules.pushforward i).obj (𝟙_ Y.Coh).obj,
+          cohSupported_pushforward i le_rfl (𝟙_ Y.Coh).obj⟩)
+        (.of ⟨(Modules.pushforward j).obj (𝟙_ Z.Coh).obj,
+          cohSupported_pushforward j le_rfl (𝟙_ Z.Coh).obj⟩) := by
+  rw [derivedIntersectionClass, cohK0EquivCohSupported_cohK0TorPairing, cohK0EquivCohSupported_of,
+    cohK0EquivCohSupported_of]
+
+/-- The class of the derived intersection in a larger closed formal subscheme `W'` is the direct
+image of the one in `W`. -/
+@[simp]
+theorem cohK0Pushforward_derivedIntersectionClass [W'.IsLocallyNoetherian] [CompactSpace W']
+    [EssentiallySmall.{w₄} W'.Coh] (m : W ⟶ W') (k' : W' ⟶ X) [IsClosedImmersion m]
+    [IsClosedImmersion k'] (h : ker (m ≫ k') ≤ ker i ⊔ ker j) :
+    cohK0Pushforward m (derivedIntersectionClass hX i j (m ≫ k') h : CohK0 W) =
+      (derivedIntersectionClass hX i j k' ((ker_le_ker_comp m k').trans h) : CohK0 W') := by
+  rw [derivedIntersectionClass, cohK0Pushforward_cohK0TorPairing, derivedIntersectionClass]
+
 end Coherent
 
 /-! ### Products with the class of the whole formal scheme -/
@@ -273,11 +300,7 @@ theorem cohK0TorPairing_tensorUnit_left [EssentiallySmall.{w₁} X.Coh] [Essenti
     rw [cohK0EquivCohSupported_of, AbelianK0.map_of]
     exact AbelianK0.of_congr (ObjectProperty.isoMk _ ((Modules.pushforwardId X).app _))
   rw [cohK0EquivCohSupported_cohK0TorPairing, hunit, torPairing_map_ιOfLE_left _ _ hker,
-    torPairing_unit_left]
-  -- the inclusion of a full subcategory in itself does not change the classes of objects
-  exact (DFunLike.congr_fun (AbelianK0.map_unique _ (.id _) fun F ↦
-    (AddMonoidHom.id_apply _ _).trans (congrArg AbelianK0.of
-      (ObjectProperty.FullSubcategory.ext (ObjectProperty.ιOfLE_obj_obj _ F).symm))) _).symm
+    torPairing_unit_left, AbelianK0.map_ιOfLE_refl, AddMonoidHom.id_apply]
 
 /-- The class of the structure sheaf of `X` is a right unit. -/
 @[simp]
