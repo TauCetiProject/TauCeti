@@ -27,7 +27,8 @@ coefficients to the local ones.
 
 ## Main results
 
-* `TauCeti.resH1CoeffMap_explicitH1AddEquiv`: the map on explicit classes.
+* `TauCeti.resH1CoeffMap_explicitH1AddEquivContinuousCohomologyOfDiscrete`: the map on explicit
+  classes.
 * `TauCeti.resH1CoeffMap_resMap`: composed with restriction from `G_K` it is the pullback of
   explicit classes along `ψ` and `f`.
 * `TauCeti.resH1CoeffMap_coeffMap`: the map is natural in the pair `(M, N)`.
@@ -141,7 +142,7 @@ private theorem resH1CoeffMap_explicit (z : H1 (Field.absoluteGaloisGroup L) (re
 /-- **The change of coefficients on explicit classes.** On the explicit `H¹` of the restricted
 module, `resH1CoeffMap` is the pullback along the isomorphism `G_L ≃ Gal(Lˢ/L)` and the map `q` that
 `f` defines on the underlying group. -/
-theorem resH1CoeffMap_explicitH1AddEquiv
+theorem resH1CoeffMap_explicitH1AddEquivContinuousCohomologyOfDiscrete
     (q : (TopRep.res (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K)
       (galRepOfModule R K M)).V →+ N) (hq : ∀ m, q (galRepOfModuleEquiv R K M m) = f m)
     (hq_smul : ∀ (g : AbsoluteGaloisGroup L) y,
