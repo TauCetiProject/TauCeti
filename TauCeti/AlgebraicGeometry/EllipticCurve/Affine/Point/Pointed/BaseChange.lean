@@ -19,7 +19,7 @@ A homomorphism of fields `φ : F → K` sends an elliptic curve `(E, P)` over `F
 order `N` to `(E_K, φ(P))`, which is of the same kind
 (`TauCeti.PointedWeierstrassCurve.mk_mapAlong_mem_exactOrder_iff`). This file defines the resulting
 map `TauCeti.PointedWeierstrassCurve.mapExactOrder`. It is functorial in `φ`, injective, and
-commutes with the action of the units modulo `N` on the marked point.
+commutes with changes of variables and with the action of the units modulo `N` on the marked point.
 
 An elliptic curve with a point is given by finitely many elements of the field. So over an
 algebraically closed field it comes from a countable algebraically closed subfield
@@ -44,8 +44,8 @@ of subgroups of the base change depend on its curve, which has to be recognized 
 abbrev map (X : PointedWeierstrassCurve R) : PointedWeierstrassCurve S :=
   ⟨X.curve.map f, X.point.mapAlong f hf⟩
 
-/-- The base change of the pair `(W, P)`. -/
-@[simp]
+/-- The base change of the pair `(W, P)`. This is not a `simp` lemma, because every pointed curve is
+such a pair by definition, and it would unfold every base change. -/
 theorem map_mk (W : WeierstrassCurve R) (P : W.toAffine.Point) :
     map f hf ⟨W, P⟩ = ⟨W.map f, P.mapAlong f hf⟩ :=
   (rfl)
@@ -83,6 +83,22 @@ theorem map_injective : Function.Injective (map f hf) := by
   obtain rfl : W = W' := WeierstrassCurve.map_injective hf (congrArg curve h)
   exact mk_inj.mpr (Point.mapAlong_injective f hf (mk_inj.mp h))
 
+/-- Base change of pointed curves commutes with changes of variables. -/
+theorem map_variableChange (C : VariableChange R) (X : PointedWeierstrassCurve R) :
+    (C • X).map f hf = C.map f • X.map f hf := by
+  obtain ⟨W, P⟩ := X
+  obtain ⟨Q, rfl⟩ := (Point.equivVariableChange W C).surjective P
+  rw [smul_mk, Equiv.symm_apply_apply, map_mk, map_mk]
+  symm
+  rcases Q with _ | ⟨x, y, h⟩
+  · rw [← Point.zero_def, Point.equivVariableChange_zero, Point.mapAlong_zero,
+      Point.mapAlong_zero, smul_mk, (Equiv.symm_apply_eq _).mpr
+        (Point.equivVariableChange_zero (W.map f) (C.map f)).symm]
+    exact ext_cast (W.map_variableChange C f) (Point.cast_zero (W.map_variableChange C f))
+  · simp only [Point.equivVariableChange_some, Point.mapAlong_some]
+    exact (smul_mk_some_eq_mk_some_iff _ _ _).mpr
+      ⟨W.map_variableChange C f, by simp, by simp⟩
+
 end CommRing
 
 variable {F K : Type*} [Field F] [Field K] [DecidableEq F] [DecidableEq K] (φ : F →+* K) {N : ℕ}
@@ -115,6 +131,13 @@ theorem mapExactOrder_mapExactOrder {L : Type*} [Field L] [DecidableEq L] (ψ : 
 /-- Base change along a homomorphism of fields is injective. -/
 theorem mapExactOrder_injective : Function.Injective (mapExactOrder (N := N) φ) := fun _ _ h ↦
   Subtype.ext (map_injective φ φ.injective (congrArg Subtype.val h))
+
+/-- Base change commutes with changes of variables. -/
+theorem mapExactOrder_variableChange (C : VariableChange F) (X : exactOrder F N) :
+    mapExactOrder φ (C • X) = C.map φ • mapExactOrder φ X :=
+  Subtype.ext <| by
+    rw [val_mapExactOrder, SubMulAction.val_smul, SubMulAction.val_smul, val_mapExactOrder,
+      map_variableChange]
 
 /-- Base change commutes with multiplying the marked point by a unit modulo `N`. -/
 @[simp]

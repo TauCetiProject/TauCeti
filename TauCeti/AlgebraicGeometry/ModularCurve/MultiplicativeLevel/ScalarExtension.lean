@@ -47,8 +47,8 @@ The last four assume that `N` is invertible in `K`.
 * `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.mem_range_eval_iff`: forms as functions on the
   universal marked curve.
 * `TauCeti.weakArithmeticForms.extendScalars`: extension of scalars, as a semilinear map.
-* `TauCeti.weakArithmeticForms.extendScalars_weakArithmeticDiamond`: extension of scalars commutes
-  with the diamond operators.
+* `TauCeti.weakArithmeticForms.weakArithmeticDiamond_extendScalars`: the diamond operators commute
+  with extension of scalars.
 * `TauCeti.weakArithmeticForms.baseChangeEquiv`: the isomorphism `K' ⊗ M(N, K) ≃ M(N, K')`, if `K'`
   is flat over `K`.
 * `TauCeti.weakArithmeticForms.extendScalars_injective`: `M(N, K) → M(N, K')` is injective if
@@ -260,11 +260,11 @@ theorem extendScalars_extendScalars (K'' : Type u) [CommRing K''] [Algebra K K''
     rw [coe_extendScalars, coe_extendScalars, coe_extendScalars,
       (mem_weakArithmeticForms.mp f.property).extendScalarsRule_extendScalarsRule K' K'']
 
-/-- Extension of scalars commutes with the diamond operators. -/
+/-- The diamond operators commute with extension of scalars. -/
 @[simp]
-theorem extendScalars_weakArithmeticDiamond (d : (ZMod N)ˣ) (f : weakArithmeticForms K N k) :
-    extendScalars K' k (weakArithmeticDiamond K N k d f) =
-      weakArithmeticDiamond K' N k d (extendScalars K' k f) := by
+theorem weakArithmeticDiamond_extendScalars (d : (ZMod N)ˣ) (f : weakArithmeticForms K N k) :
+    weakArithmeticDiamond K' N k d (extendScalars K' k f) =
+      extendScalars K' k (weakArithmeticDiamond K N k d f) := by
   ext A X
   simp
 

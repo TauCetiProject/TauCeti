@@ -155,7 +155,7 @@ private theorem heckeCoeff_extendScalars (K' : Type) [Field K'] [CharZero K'] [A
     (n : ℤ) (f : weakArithmeticForms K N k) :
     heckeCoeff p n (weakArithmeticForms.extendScalars K' k f) =
       algebraMap K K' (heckeCoeff p n f) := by
-  simp only [heckeCoeff, ← weakArithmeticForms.extendScalars_weakArithmeticDiamond,
+  simp only [heckeCoeff, weakArithmeticForms.weakArithmeticDiamond_extendScalars,
     canonicalTateExpansion_extendScalars, HahnSeries.coeff_mapRingHom]
   split_ifs <;> simp
 
