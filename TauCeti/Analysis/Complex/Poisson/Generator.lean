@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.AddCircle.RealPart
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
@@ -22,7 +23,8 @@ For coefficients with summable `(1 + |n|) * ‖a n‖`, the quotients
 series with coefficients `|n| * a n`. The limit can therefore be taken inside a
 pairing with any integrable function, including real-valued pairings. For the real part of a
 Fourier series, the limit is the pairing with the real part of the series
-with coefficients `|n| * a n`. This identifies the generator in the energy inequalities for
+with coefficients `|n| * a n`. Pairing a real function with itself gives its Fourier energy with
+weight `|n|`. This identifies the generator in the energy inequalities for
 Poisson dilation, including at the boundary time zero.
 
 ## References
@@ -230,6 +232,29 @@ theorem tendsto_integral_sub_poissonDilation_div_mul_real
   filter_upwards [self_mem_nhdsWithin] with t ht
   simp only [Function.comp_apply, hcomm t ht, Complex.real_smul,
     ← Complex.ofReal_sub, ← Complex.ofReal_mul, integral_complex_ofReal, Complex.ofReal_re]
+
+/-- Pairing the Poisson difference quotients of a real continuous function with the function
+itself converges to its Fourier energy with weight `|n|`, when its Fourier coefficients are
+absolutely summable with weight `1 + |n|`. -/
+theorem tendsto_integral_sub_poissonDilation_div_mul_self
+    (f : C(UnitAddCircle, ℝ))
+    (hf : Summable (fun n : ℤ ↦ (1 + (n.natAbs : ℝ)) *
+      ‖AddCircle.fourierCoeff (fun x ↦ (f x : ℂ)) n‖)) :
+    Tendsto (fun t : ℝ ↦ ∫ x, (t⁻¹ * (f x - TauCeti.poissonDilation (Real.exp (-t)) f x)) *
+      f x ∂AddCircle.haarAddCircle) (𝓝[>] 0)
+      (𝓝 (∑' n : ℤ, (n.natAbs : ℝ) *
+        ‖AddCircle.fourierCoeff (fun x ↦ (f x : ℂ)) n‖ ^ 2)) := by
+  have henergy : (∑' n : ℤ, (n.natAbs : ℂ) *
+      AddCircle.fourierCoeff (fun x ↦ (f x : ℂ)) n *
+      AddCircle.fourierCoeff (fun x ↦ (f x : ℂ)) (-n)).re =
+      ∑' n : ℤ, (n.natAbs : ℝ) * ‖AddCircle.fourierCoeff (fun x ↦ (f x : ℂ)) n‖ ^ 2 := by
+    rw [← Complex.ofReal_re (∑' n : ℤ, _), Complex.ofReal_tsum]
+    congr 1
+    refine tsum_congr fun n ↦ ?_
+    rw [TauCeti.fourierCoeff_ofReal_neg, mul_assoc, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    norm_cast
+  rw [← henergy]
+  exact f.tendsto_integral_sub_poissonDilation_div_mul_real hf (f.integrable _)
 
 end ContinuousMap
 

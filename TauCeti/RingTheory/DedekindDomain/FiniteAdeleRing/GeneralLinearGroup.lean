@@ -102,6 +102,8 @@ trivial at complementary sets of places
   the indicator of `S` has the components of `x` at `S` and `1` away from `S`.
 * `IsDedekindDomain.FiniteAdeleRing.cutGL_indicatorOne_eq_extendByOneGL`: the cut of `x` along the
   indicator of a finite set `S` is `extendByOneGL` of the restriction of `x` to `S`.
+* `IsDedekindDomain.FiniteAdeleRing.det_cutGL_indicatorOne`: its determinant is `extendByOneUnits`
+  of the determinant of that restriction.
 * `IsDedekindDomain.FiniteAdeleRing.map_restrictAt_eq_one`: an element with component `1` at every
   place of `S` restricts to `1` at `S`.
 
@@ -557,6 +559,14 @@ theorem cutGL_indicatorOne_eq_extendByOneGL (hS : S.Finite) (x : GL ι (FiniteAd
   · rw [map_proj_cutGL_indicatorOne_of_mem _ hv, map_proj_extendByOneGL_of_mem hS _ hv]
     exact GeneralLinearGroup.ext fun i j ↦ by simp [GeneralLinearGroup.map_apply, restrictAt_apply]
   · rw [map_proj_cutGL_indicatorOne_of_notMem _ hv, map_proj_extendByOneGL_of_notMem hS _ hv]
+
+/-- The determinant of the cut of `x ∈ GL_n(𝔸_f)` along the indicator of a finite set `S` is the
+finite idele with the components of `det x` at `S` and `1` elsewhere. -/
+theorem det_cutGL_indicatorOne (hS : S.Finite) (x : GL ι (FiniteAdeleRing R K)) :
+    GeneralLinearGroup.det ((isIdempotentElem_indicatorOne S).cutGL x) =
+      extendByOneUnits hS
+        (GeneralLinearGroup.det (GeneralLinearGroup.map (restrictAt K S) x)) := by
+  rw [cutGL_indicatorOne_eq_extendByOneGL hS, det_extendByOneGL]
 
 end Cut
 

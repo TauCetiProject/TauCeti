@@ -172,8 +172,7 @@ theorem demazureProd_eq_wordProd_of_isReduced {ω : List B} (hω : cs.IsReduced 
   | nil => simp
   | cons i ω ih =>
     have hω' : cs.IsReduced ω := by simpa using hω.drop 1
-    have h : ¬cs.IsLeftDescent (cs.demazureProd ω) i := by
-      rw [ih hω', cs.not_isLeftDescent_iff, ← cs.wordProd_cons, hω.eq, hω'.eq, List.length_cons]
+    have h : ¬cs.IsLeftDescent (cs.demazureProd ω) i := ih hω' ▸ hω.not_isLeftDescent_wordProd
     rw [cs.demazureProd_cons_of_not_isLeftDescent h, ih hω', cs.wordProd_cons]
 
 /-- Reading a word `ω` letter by letter on the left of `δ(ω')` multiplies `δ(ω')` on the left by
@@ -510,6 +509,12 @@ theorem bruhatLE_demazureMul_iff {u v w : W} :
 theorem mul_bruhatLE_demazureMul {u v x y : W} (hx : cs.BruhatLE x u) (hy : cs.BruhatLE y v) :
     cs.BruhatLE (x * y) (cs.demazureMul u v) :=
   cs.bruhatLE_demazureMul_iff.mpr ⟨x, y, hx, hy, rfl⟩
+
+/-- **Where lengths add, the product is monotone for the Bruhat order**: if `x ≤ u`, `y ≤ v` and
+`ℓ(u v) = ℓ(u) + ℓ(v)`, then `x y ≤ u v`. -/
+theorem mul_bruhatLE_mul_of_length_mul {u v x y : W} (hx : cs.BruhatLE x u) (hy : cs.BruhatLE y v)
+    (h : ℓ (u * v) = ℓ u + ℓ v) : cs.BruhatLE (x * y) (u * v) :=
+  cs.demazureMul_eq_mul_of_length_mul h ▸ cs.mul_bruhatLE_demazureMul hx hy
 
 /-- The Demazure product is itself a product `x y` with `x ≤ u` and `y ≤ v`. -/
 theorem exists_bruhatLE_mul_eq_demazureMul (u v : W) :
