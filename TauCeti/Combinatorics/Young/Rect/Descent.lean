@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.Rect.DyckWord
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MajorIndex
+import TauCeti.Combinatorics.Young.StandardTableau.Skew.Descent
 
 /-!
 # Descents of standard Young tableaux with two rows of equal length
