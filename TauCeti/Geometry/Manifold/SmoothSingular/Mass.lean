@@ -133,14 +133,8 @@ theorem ofReal_mass_eq_parametricAreaOn :
 theorem mass_zero_dim (σ : SmoothSimplex I M 0)
     (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _)) : σ.mass g = 1 := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  rw [mass_eq_integral_normDet]
-  refine (setIntegral_congr_fun (isClosed_fullSimplex 0).measurableSet
-    (g := fun _ ↦ 1) ?_).trans ?_
-  · intro x _
-    let D : EuclideanSpace ℝ (Fin 0) →L[ℝ] TangentSpace I (σ.extension x) :=
-      mfderivWithin 𝓘(ℝ, EuclideanSpace ℝ (Fin 0)) I σ.extension (fullSimplex 0) x
-    exact D.toLinearMap.normDet_of_subsingleton
-  · simp only [setIntegral_const, volume_real_fullSimplex_zero, one_smul]
+  rw [mass_eq_integral_normDet, ← volume_real_fullSimplex_zero, ← setIntegral_one_eq_measureReal]
+  exact integral_congr_ae (ae_of_all _ fun _ ↦ LinearMap.normDet_of_subsingleton _)
 
 /-- A simplex with rank-deficient differential throughout the standard simplex has mass zero. -/
 theorem mass_eq_zero_of_not_injective_mfderivWithin
@@ -149,8 +143,7 @@ theorem mass_eq_zero_of_not_injective_mfderivWithin
     σ.mass g = 0 := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   rw [mass_eq_integral_normDet]
-  refine (setIntegral_congr_fun (isClosed_fullSimplex p).measurableSet
-    (g := fun _ ↦ 0) fun x hx ↦ ?_).trans (MeasureTheory.integral_zero _ _)
+  refine setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ ?_
   exact ((LinearMap.normDet_eq_zero_tfae _).out 1 6).mpr (h x hx)
 
 /-- A constant simplex in positive degree has mass zero. -/
@@ -184,12 +177,9 @@ theorem norm_integral_le_mass_of_opNorm_le_one
   have hbound : ‖φ (σ.extension x)‖ ≤ 1 := by
     rw [σ.extension_coe ⟨x, hx⟩]
     exact hφ ⟨x, hx⟩
-  have hnorm : ‖restrictedForm‖ ≤ 1 := calc
-    _ ≤ ‖form‖ * ‖L.range.subtypeL‖ ^ Fintype.card (Fin p) :=
-      form.norm_compContinuousLinearMap_le _
-    _ ≤ ‖form‖ := mul_le_of_le_one_right (norm_nonneg form)
-      (pow_le_one₀ (norm_nonneg L.range.subtypeL) L.range.norm_subtypeL_le)
-    _ ≤ 1 := hbound
+  have hnorm : ‖restrictedForm‖ ≤ 1 :=
+    (form.toContinuousMultilinearMap.norm_compContinuous_linearIsometry_le
+      (fun _ ↦ L.range.subtypeₗᵢ)).trans hbound
   calc
     _ = ‖restrictedForm (L.rangeRestrict ∘ EuclideanSpace.basisFun (Fin p) ℝ)‖ := by
       simp only [heval, restrictedForm, form,

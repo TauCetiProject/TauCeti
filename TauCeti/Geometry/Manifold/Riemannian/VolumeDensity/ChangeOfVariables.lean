@@ -20,6 +20,7 @@ import TauCeti.Analysis.Matrix.Determinant.Sqrt
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Polish
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.ChangeOfVariables
@@ -460,11 +461,10 @@ theorem _root_.ContMDiffOn.continuousOn_normDet_mfderivWithin
   have hsection (v : V) :
       ContinuousOn (fun x : V ↦ TotalSpace.mk' E (f x)
         (mfderivWithin 𝓘(ℝ, V) I f s x v)) s := by
-    have hc := (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, V)).symm.continuous.comp
-      (continuous_id.prodMk (continuous_const (y := v)))
-    exact (hf.continuousOn_tangentMapWithin (by simp)
-      (fun x hx ↦ uniqueMDiffWithinAt_iff_uniqueDiffWithinAt.mpr (hs x hx))).comp
-        hc.continuousOn (fun _ hx ↦ hx)
+    have hc :=
+      (contMDiff_tangentBundleModelSpaceHomeomorph_symm_prodMk_const 𝓘(ℝ, V) v 0).continuous
+    exact (hf.continuousOn_tangentMapWithin (by simp) hs.uniqueMDiffOn).comp
+      hc.continuousOn (fun _ hx ↦ hx)
   have hgram : ContinuousOn
       (fun x : V ↦ Matrix.gram ℝ (fun i ↦ mfderivWithin 𝓘(ℝ, V) I f s x (b i))) s :=
     continuousOn_pi.mpr fun i ↦ continuousOn_pi.mpr fun j ↦ by
