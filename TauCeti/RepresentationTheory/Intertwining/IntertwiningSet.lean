@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.RepresentationTheory.Coinduced.Mackey
 
 /-!
@@ -60,6 +59,11 @@ def intertwiningSet (σ : Representation A H V) : Set G :=
 
 variable {σ : Representation A H V} {τ : Representation A H W} {g : G}
 
+variable (σ) in
+theorem intertwiningSet_def : σ.intertwiningSet =
+    {g | ∃ f : V →ₗ[A] V, f ≠ 0 ∧ ∀ h h' : H, (h' : G) * g = g * h → ∀ v, f (σ h v) = σ h' (f v)} :=
+  (rfl)
+
 theorem mem_intertwiningSet_iff : g ∈ σ.intertwiningSet ↔
     ∃ f : V →ₗ[A] V, f ≠ 0 ∧ ∀ h h' : H, (h' : G) * g = g * h → ∀ v, f (σ h v) = σ h' (f v) :=
   Iff.rfl
@@ -86,29 +90,26 @@ theorem mem_intertwiningSet_iff_exists_intertwiningMap : g ∈ σ.intertwiningSe
 variable (σ) in
 /-- The elements of `H` intertwine every nonzero representation of `H`. -/
 theorem coe_subset_intertwiningSet [Nontrivial V] : (H : Set G) ⊆ σ.intertwiningSet := fun g hg ↦ by
-  refine ⟨σ ⟨g, hg⟩, fun h0 ↦ ?_, fun h h' hh v ↦ ?_⟩
-  · obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    exact hv ((σ.apply_bijective ⟨g, hg⟩).injective (by rw [h0, LinearMap.zero_apply, map_zero]))
-  · rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul,
-      show h' * ⟨g, hg⟩ = ⟨g, hg⟩ * h from Subtype.ext hh]
+  refine ⟨σ ⟨g, hg⟩, LinearMap.ne_zero_of_injective (σ.apply_bijective ⟨g, hg⟩).injective,
+    fun h h' hh v ↦ ?_⟩
+  rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul,
+    show h' * ⟨g, hg⟩ = ⟨g, hg⟩ * h from Subtype.ext hh]
 
 variable (σ) in
 /-- The elements of `G` commuting with `H` intertwine every nonzero representation of `H`. -/
 theorem centralizer_subset_intertwiningSet [Nontrivial V] :
     (Subgroup.centralizer (H : Set G) : Set G) ⊆ σ.intertwiningSet := fun g hg ↦ by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  refine ⟨LinearMap.id, fun h0 ↦ hv (LinearMap.congr_fun h0 v), fun h h' hh v ↦ ?_⟩
+  refine ⟨LinearMap.id, LinearMap.ne_zero_of_injective Function.injective_id, fun h h' hh v ↦ ?_⟩
   rw [← Subgroup.mem_centralizer_iff.1 hg h h.property] at hh
-  rw [Subtype.ext (mul_right_cancel hh)]
-  rfl
+  rw [Subtype.ext (mul_right_cancel hh), LinearMap.id_apply, LinearMap.id_apply]
 
 /-- **Every element intertwines a nonzero trivial representation.** -/
+@[simp]
 theorem intertwiningSet_eq_univ_of_isTrivial [Nontrivial V] [σ.IsTrivial] :
     σ.intertwiningSet = Set.univ := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  refine Set.eq_univ_of_forall fun g ↦
-    ⟨LinearMap.id, fun h0 ↦ hv (LinearMap.congr_fun h0 v), fun h h' _ v ↦ ?_⟩
-  rw [IsTrivial.out (ρ := σ) h, IsTrivial.out (ρ := σ) h']
+  refine Set.eq_univ_of_forall fun g ↦ ⟨LinearMap.id,
+    LinearMap.ne_zero_of_injective Function.injective_id, fun h h' _ v ↦ ?_⟩
+  rw [isTrivial_apply σ, isTrivial_apply σ]
 
 variable (σ) in
 /-- No element intertwines the zero representation. -/

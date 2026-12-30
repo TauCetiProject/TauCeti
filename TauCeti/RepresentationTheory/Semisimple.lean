@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Character
-public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.Character.Basic
@@ -57,8 +56,6 @@ dimension.
 * `Representation.isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom` and
   `Representation.isSemisimpleRing_range_asAlgebraHom`: a representation is semisimple when the
   image of `k[G]` is a semisimple ring, and conversely in finite dimension.
-* `Representation.IntertwiningMap.exists_comp_eq_id_of_surjective`: a surjective intertwining map
-  out of a semisimple representation has a section.
 * `Representation.isSemisimpleRepresentation_of_isMaximal`: a representation of a commutative monoid
   `C` killed by a maximal ideal of `k[C]` is semisimple.
 * `Representation.IsIrreducible.exists_isMaximal_forall_asAlgebraHom_eq_zero`: such an ideal exists
@@ -161,16 +158,6 @@ theorem isSemisimpleRing_range_asAlgebraHom_iff (ρ : Representation k G V)
     IsSemisimpleRing ρ.asAlgebraHom.range ↔ ρ.IsSemisimpleRepresentation :=
   ⟨fun _ ↦ isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom ρ,
     fun _ ↦ isSemisimpleRing_range_asAlgebraHom ρ⟩
-
-/-- **A surjective intertwining map out of a semisimple representation splits.** -/
-theorem IntertwiningMap.exists_comp_eq_id_of_surjective {ρ : Representation k G V}
-    {σ : Representation k G W} [ρ.IsSemisimpleRepresentation] (f : ρ.IntertwiningMap σ)
-    (hf : Function.Surjective f) : ∃ s : σ.IntertwiningMap ρ, f.comp s = IntertwiningMap.id σ := by
-  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).1 ‹_›
-  obtain ⟨s, hs⟩ := IsSemisimpleModule.lifting_property (equivLinearMapAsModule ρ σ f) hf
-    LinearMap.id
-  refine ⟨(equivLinearMapAsModule σ ρ).symm s, IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)⟩
-  exact LinearMap.congr_fun hs w
 
 section CommMonoid
 

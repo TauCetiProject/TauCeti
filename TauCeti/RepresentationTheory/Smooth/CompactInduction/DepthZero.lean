@@ -5,21 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RepresentationTheory.Intertwining.IntertwiningSet
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import Mathlib.Topology.Algebra.Ring.Compact
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Irreducible
+import TauCeti.RepresentationTheory.Smooth.ResidueInflation
 import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Depth-zero representations of `GL₂` by compact induction
@@ -36,8 +32,9 @@ Then `n(x) g = g n(t x)` for `x` in `O`, and `n(t x)` acts trivially. So the val
 intertwining `σ` at `g` are fixed by all the `n(x)`, and vanish.
 
 For a nonarchimedean local field `F` and `H = Z GL₂(O)`, the irreducibility criterion for compact
-induction applies: if `σ` is irreducible, over a field of characteristic zero, then
-`c-Ind_H^G σ` is irreducible (`Representation.IsIrreducible.compactInduction_of_residue`).
+induction applies: if `σ` is irreducible, over a field in which the pro-order of `H ⧸ Z` is
+invertible, for instance of characteristic zero, then `c-Ind_H^G σ` is irreducible
+(`Representation.IsIrreducible.compactInduction_of_residue`).
 
 ## References
 
@@ -54,7 +51,7 @@ namespace Representation
 section Intertwining
 
 variable {A F V : Type*} [Semiring A] [Field F] [AddCommMonoid V] [Module A V]
-  (O : ValuationSubring F) {H : Subgroup (GL (Fin 2) F)} {σ : Representation A H V}
+  {O : ValuationSubring F} {H : Subgroup (GL (Fin 2) F)} {σ : Representation A H V}
   {τ : Representation A (GL (Fin 2) (IsLocalRing.ResidueField O)) V}
   (hZ : Subgroup.center (GL (Fin 2) F) ≤ H)
   (hH : (GeneralLinearGroup.map O.subtype).range ≤ H)
@@ -73,18 +70,21 @@ private theorem diagonal_notMem_intertwiningSet (d : Fin 2 → Fˣ) {t : O}
   refine hf (LinearMap.ext fun v ↦ hτ _ fun x ↦ ?_)
   obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
   -- `n(x) diag(a, d) = diag(a, d) n(t x)`, and `n(t x)` acts trivially.
-  have h1 := h ⟨_, hH ⟨upperRightHom (t * x), rfl⟩⟩ ⟨_, hH ⟨upperRightHom x, rfl⟩⟩ (by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [← htd, mul_comm, mul_assoc, mul_left_comm]) v
+  have h1 : GeneralLinearGroup.diagonal d *
+      GeneralLinearGroup.map O.subtype (upperRightHom (t * x)) * (GeneralLinearGroup.diagonal d)⁻¹ =
+        GeneralLinearGroup.map O.subtype (upperRightHom x) := by
+    rw [map_upperRightHom, map_upperRightHom, upperRightHom_conj_of_upperTriangular (by simp)]
+    have hx : (d 0 / d 1 : F) * (t * x) = x := by
+      rw [div_mul_eq_mul_div, ← mul_assoc, mul_comm (d 0 : F), htd,
+        mul_div_cancel_left₀ _ (d 1).ne_zero]
+    exact congrArg _ (by simpa using hx)
   have h2 : GeneralLinearGroup.map (IsLocalRing.residue O) (upperRightHom (t * x)) = 1 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [(IsLocalRing.residue_eq_zero_iff t).2 ht]
-  have h3 : GeneralLinearGroup.map (IsLocalRing.residue O) (upperRightHom x) =
-      upperRightHom (IsLocalRing.residue O x) := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  rw [hσ, hσ, h2, h3, map_one, one_apply_eq_self] at h1
-  exact h1.symm
+    rw [map_upperRightHom, map_mul, (IsLocalRing.residue_eq_zero_iff t).2 ht, zero_mul,
+      AddChar.map_zero_eq_one]
+  have h3 := h ⟨_, hH ⟨upperRightHom (t * x), rfl⟩⟩ ⟨_, hH ⟨upperRightHom x, rfl⟩⟩
+    (mul_inv_eq_iff_eq_mul.1 h1).symm v
+  rw [hσ, hσ, h2, map_upperRightHom, map_one, one_apply_eq_self] at h3
+  exact h3.symm
 
 include hZ
 
@@ -97,15 +97,16 @@ private theorem diagonal_mem_of_mem_intertwiningSet {d : Fin 2 → Fˣ}
     obtain ⟨u, hu⟩ := hu
     have : GeneralLinearGroup.diagonal d = GeneralLinearGroup.scalar (Fin 2) (d 0) *
         GeneralLinearGroup.map O.subtype (GeneralLinearGroup.diagonal ![1, u]) := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [hu, mul_div_cancel₀]
+      rw [map_diagGL, ← diagGL_const_mul]
+      congr 1
+      ext i
+      fin_cases i <;> simp [hu, mul_div_cancel₀]
     rw [this]
-    exact H.mul_mem (hZ (by
-      rw [Matrix.GeneralLinearGroup.mem_center_iff_val_mem_range_scalar]
-      exact ⟨_, rfl⟩)) (hH ⟨_, rfl⟩)
-  · exact absurd hd (diagonal_notMem_intertwiningSet O hH hσ hτ d
+    exact H.mul_mem (hZ (scalar_mem_center _)) (hH ⟨_, rfl⟩)
+  · exact absurd hd (diagonal_notMem_intertwiningSet hH hσ hτ d
       ((IsLocalRing.mem_maximalIdeal _).2 hu) (div_mul_cancel₀ _ (d 0).ne_zero))
 
+variable (σ) in
 /-- **The intertwining condition in depth zero.** Let `O` be a valuation ring of `F` with residue
 field `k`, let `H` be a subgroup of `GL₂(F)` containing the centre and `GL₂(O)`, and let `σ` be a
 representation of `H` whose restriction to `GL₂(O)` is inflated from a representation `τ` of
@@ -130,24 +131,19 @@ theorem intertwiningSet_subset_of_residue : σ.intertwiningSet ⊆ H := by
       simp [hD, mul_assoc]
     rw [this]
     exact H.mul_mem (H.mul_mem hk hDH) hk'
-  have hdet : d 0 * d 1 ≠ 0 := by
-    have := D.det_ne_zero
-    rwa [hDd, Matrix.det_diagonal, Fin.prod_univ_two] at this
-  obtain ⟨e, rfl⟩ : ∃ e : Fin 2 → Fˣ, d = fun i ↦ (e i : F) :=
-    ⟨![Units.mk0 _ (left_ne_zero_of_mul hdet), Units.mk0 _ (right_ne_zero_of_mul hdet)],
-      funext fun i ↦ by fin_cases i <;> rfl⟩
-  rw [show D = GeneralLinearGroup.diagonal e from Units.ext hDd] at hDσ ⊢
+  obtain ⟨e, he⟩ := mem_range_diagGL_iff.2 (hDd ▸ Matrix.isDiag_diagonal d)
+  obtain ⟨a, b, rfl⟩ : ∃ a b, e = ![a, b] :=
+    ⟨e 0, e 1, funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩)⟩
+  rw [← he] at hDσ ⊢
   -- One of the quotients of the two entries lies in `O`; exchange them if necessary.
-  rcases O.mem_or_inv_mem (e 1 / e 0 : F) with hO | hO
-  · exact diagonal_mem_of_mem_intertwiningSet O hZ hH hσ hτ hDσ hO
-  · let w : GL (Fin 2) O := ⟨!![0, 1; 1, 0], !![0, 1; 1, 0], by simp [one_fin_two],
-      by simp [one_fin_two]⟩
-    let W : H := ⟨GeneralLinearGroup.map O.subtype w, hH ⟨w, rfl⟩⟩
-    have hW : (W : GL (Fin 2) F) * GeneralLinearGroup.diagonal e * W =
-        GeneralLinearGroup.diagonal ![e 1, e 0] := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [W, w, Matrix.mul_apply]
-    have := diagonal_mem_of_mem_intertwiningSet O hZ hH hσ hτ (d := ![e 1, e 0])
+  rcases O.mem_or_inv_mem (b / a : F) with hO | hO
+  · exact diagonal_mem_of_mem_intertwiningSet hZ hH hσ hτ hDσ hO
+  · let W : H := ⟨GeneralLinearGroup.map O.subtype (permutationGL (Equiv.swap (0 : Fin 2) 1)),
+      hH ⟨_, rfl⟩⟩
+    have hW : (W : GL (Fin 2) F) * GeneralLinearGroup.diagonal ![a, b] * W =
+        GeneralLinearGroup.diagonal ![b, a] := by
+      simp only [W, map_permutationGL, permutationGL_swap_mul_diagGL_mul_permutationGL_swap]
+    have := diagonal_mem_of_mem_intertwiningSet hZ hH hσ hτ (d := ![b, a])
       (hW ▸ (mul_coe_mem_intertwiningSet_iff W).2 ((coe_mul_mem_intertwiningSet_iff W).2 hDσ))
       (by simpa using hO)
     rw [← hW] at this
@@ -159,32 +155,6 @@ section LocalField
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {k V : Type*} [Field k] [AddCommGroup V] [Module k V] {H : Subgroup (GL (Fin 2) F)}
-
-/-- A representation of a subgroup `H` whose restriction to `H ∩ GL₂(𝒪)` is inflated from `GL₂(𝓀)`
-is smooth, as the principal congruence subgroup acts trivially. -/
-private theorem isSmooth_of_residue {σ : Representation k H V}
-    {τ : Representation k (GL (Fin 2) (IsLocalRing.ResidueField (valuation F).valuationSubring)) V}
-    (hσ : ∀ (g : GL (Fin 2) (valuation F).valuationSubring)
-      (hg : GeneralLinearGroup.map (valuation F).valuationSubring.subtype g ∈ H),
-      σ ⟨GeneralLinearGroup.map (valuation F).valuationSubring.subtype g, hg⟩ =
-        τ (GeneralLinearGroup.map (IsLocalRing.residue (valuation F).valuationSubring) g)) :
-    IsSmooth σ := by
-  let N : Subgroup (GL (Fin 2) F) := (GeneralLinearGroup.map (n := Fin 2)
-    (IsLocalRing.residue (valuation F).valuationSubring)).ker.map
-      (GeneralLinearGroup.map (valuation F).valuationSubring.subtype)
-  have hN : IsOpen (N : Set (GL (Fin 2) F)) := by
-    -- `𝒪[F]` is by definition the ring underlying the valuation subring, and
-    -- `IsLocalRing.residue` is by definition the quotient map by the maximal ideal.
-    have h1 : IsOpen (IsLocalRing.maximalIdeal 𝒪[F] : Set 𝒪[F]) := IsLocalRing.isOpen_maximalIdeal _
-    have h2 : Topology.IsOpenEmbedding (algebraMap 𝒪[F] F) :=
-      (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal
-    exact h2.generalLinearGroup_map.isOpenMap _
-      (IsOpen.generalLinearGroup_ker_map_quotientMk (n := Fin 2) h1)
-  refine ⟨fun v ↦ Subgroup.isOpen_mono (H₁ := N.subgroupOf H) ?_
-    (hN.preimage continuous_subtypeVal)⟩
-  rintro ⟨_, hg⟩ ⟨g, hgN, rfl⟩
-  have hg1 : σ ⟨_, hg⟩ = 1 := by rw [hσ g hg, MonoidHom.mem_ker.1 hgN, map_one]
-  exact mem_stabilizer.2 (LinearMap.congr_fun hg1 v)
 
 /-- **Depth-zero irreducible representations of `GL₂(F)`.** Let `F` be a nonarchimedean local field
 with ring of integers `𝒪` and residue field `𝓀`, and let `σ` be an irreducible representation
@@ -214,10 +184,10 @@ theorem IsIrreducible.compactInduction_of_residue {σ : Representation k H V} [�
     HeckeRing.GLn.compactSpace_integralGL_integer F (Fin 2)
   have : CompactSpace (H ⧸ (Subgroup.center (GL (Fin 2) F)).subgroupOf H) := by
     subst hH
-    exact Subgroup.compactSpace_quotient_subgroupOf_sup _ _
+    exact Subgroup.compactSpace_quotient_subgroupOf_sup Subgroup.le_normalizer_of_normal
   have := isSmooth_of_residue hσ
   exact .compactInduction_of_intertwiningSet_subset (Subgroup.isOpen_mono hO hopen)
-    hU (intertwiningSet_subset_of_residue _ hZ hO hσ hτ)
+    hU (σ.intertwiningSet_subset_of_residue hZ hO hσ hτ)
 
 end LocalField
 

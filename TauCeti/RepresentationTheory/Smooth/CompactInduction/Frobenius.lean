@@ -49,6 +49,8 @@ is in general not left adjoint to restriction.
 * `TauCeti.SmoothRep.cIndResAdjunction_homEquiv_symm_apply_hom_hom`: an `H`-map `σ → π|_H`
   corresponds to its extension `Representation.IntertwiningMap.compactInductionLift`.
 * `TauCeti.SmoothRep.cIndResAdjunction_unit_app`: the unit is the identity-coset embedding.
+* `Representation.compactInductionUnit_bijective_of_eq_top`: for `H = G` the identity-coset
+  embedding is bijective.
 * `Representation.span_range_compactInduction_compactInductionUnit_eq_top`: the `G`-translates of
   the identity-coset vectors of a spanning set of `σ` span `c-Ind_H^G σ`.
 
@@ -136,6 +138,17 @@ theorem compactInductionEvalOne_compactInductionUnit (hH : IsOpen (H : Set G)) (
   classical
   rw [compactInductionEvalOne_apply, compactInductionUnit_apply_val_val, dite_eq_left H.one_mem]
   exact congrArg (fun f ↦ f w) (map_one τ)
+
+/-- **Compact induction from the whole group.** For `H = G` the identity-coset embedding is
+bijective, so `c-Ind_G^G τ` is `τ`. -/
+theorem compactInductionUnit_bijective_of_eq_top (hH : IsOpen (H : Set G)) (h : H = ⊤) :
+    Function.Bijective (compactInductionUnit (τ := τ) hH) := by
+  classical
+  refine ⟨Function.LeftInverse.injective (compactInductionEvalOne_compactInductionUnit hH),
+    fun f ↦ ⟨τ.compactInductionEvalOne f, Subtype.ext (Subtype.ext (funext fun g ↦ ?_))⟩⟩
+  have hg : g ∈ H := h ▸ Subgroup.mem_top g
+  rw [compactInductionUnit_apply_val_val, dite_eq_left hg, compactInductionEvalOne_apply]
+  simpa using (mem_coindV.1 f.val.property ⟨g, hg⟩ 1).symm
 
 /-- The extension of an `H`-map `f : τ → ρ|_H` to compact induction restricts to `f` along the
 identity-coset embedding. -/

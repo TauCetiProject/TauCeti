@@ -19,8 +19,8 @@ is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G
 
 * `Subgroup.isClosedEmbedding_quotientSubgroupOfToQuotient`: it is a closed embedding if `K ≤ H` and
   `H` is closed.
-* `Subgroup.compactSpace_quotient_subgroupOf_sup`: `N ⊔ K` is compact modulo `N` if `N` is normal
-  and `K` is compact.
+* `Subgroup.compactSpace_quotient_subgroupOf_sup`: `N ⊔ K` is compact modulo `N` if `K` is
+  compact and normalizes `N`.
 -/
 
 public section
@@ -61,18 +61,15 @@ theorem isClosedEmbedding_quotientSubgroupOfToQuotient {K H : Subgroup G} (hKH :
   · rintro ⟨h, hh, rfl⟩
     exact ⟨_, hh, quotientSubgroupOfToQuotient_apply_mk K H h⟩
 
-/-- The product `N ⊔ K` of a normal subgroup `N` and a compact subgroup `K` is compact modulo `N`,
-as a continuous image of `K`. -/
-theorem compactSpace_quotient_subgroupOf_sup (N K : Subgroup G) [N.Normal] [CompactSpace K] :
-    CompactSpace (↥(N ⊔ K) ⧸ N.subgroupOf (N ⊔ K)) := by
-  let f (x : K) : ↥(N ⊔ K) ⧸ N.subgroupOf (N ⊔ K) :=
-    QuotientGroup.mk (⟨x, mem_sup_right x.property⟩ : ↥(N ⊔ K))
-  have hf : Continuous f :=
-    QuotientGroup.continuous_mk.comp (continuous_subtypeVal.subtype_mk _)
-  refine Function.Surjective.compactSpace (f := f) hf fun q ↦ ?_
+/-- The product `N ⊔ K` of a subgroup `N` and a compact subgroup `K` that normalizes it is compact
+modulo `N`, as a continuous image of `K`. -/
+theorem compactSpace_quotient_subgroupOf_sup {N K : Subgroup G} [CompactSpace K]
+    (hKN : K ≤ normalizer (N : Set G)) : CompactSpace (↥(N ⊔ K) ⧸ N.subgroupOf (N ⊔ K)) := by
+  refine Function.Surjective.compactSpace
+    (QuotientGroup.continuous_mk.comp (continuous_inclusion (le_sup_right : K ≤ N ⊔ K))) fun q ↦ ?_
   obtain ⟨⟨h, hh⟩, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [sup_comm] at hh
-  obtain ⟨x, hx, n, hn, rfl⟩ := mem_sup_of_normal_right.1 hh
+  rw [sup_comm, ← SetLike.mem_coe, coe_mul_of_left_le_normalizer_right K N hKN] at hh
+  obtain ⟨x, hx, n, hn, rfl⟩ := hh
   exact ⟨⟨x, hx⟩, QuotientGroup.eq.2 (mem_subgroupOf.2 (by simpa using hn))⟩
 
 end Subgroup

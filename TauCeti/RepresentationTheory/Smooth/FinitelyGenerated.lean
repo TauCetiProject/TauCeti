@@ -14,6 +14,7 @@ import Mathlib.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.RingTheory.Length
+import TauCeti.Topology.Algebra.Group.FiniteType
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -53,6 +54,10 @@ generation passes to finite direct sums and quotients.
   supply finite-length inducing data for finiteness and presentation arguments.
 * `Representation.finite_asModule_comp_subtype_of_isCompact`: if `G = P C` with `C` compact, a
   finitely generated smooth representation of `G` is finitely generated over the subgroup `P`.
+* `Representation.exists_finite_forall_exists_apply_eq`: if `G ⧸ P` is compact, each orbit of a
+  smooth representation of `G` is covered by finitely many `P`-orbits, and
+  `Representation.finite_asModule_comp_subtype_of_compactSpace_quotient`: a finitely generated
+  smooth representation of `G` is finitely generated over `P`.
 * `Representation.finite_asModule_compactInduction`: compact induction from an open subgroup of a
   smooth finitely generated module is finitely generated.
 * `Representation.finite_asModule_iff_exists_compactInduction_surjective`: when the group has a
@@ -131,6 +136,31 @@ theorem finite_asModule_comp_subtype_of_isCompact [ContinuousConstSMul G G] [IsS
     (ρ.isLocallyConstant_orbit v).finite_image_of_isCompact hC
   obtain ⟨p, hp, c, hc, h⟩ := Set.mem_mul.1 (hPC ▸ Set.mem_univ g)
   exact ⟨⟨p, hp⟩, c, hc, h⟩
+
+/-- **Orbits are finite modulo a cocompact subgroup.** Let `P` be a subgroup of `G` with `G ⧸ P`
+compact. The orbit of a vector of a smooth representation of `G` is contained in the union of the
+`P`-orbits of finitely many vectors. -/
+theorem exists_finite_forall_exists_apply_eq [SeparatelyContinuousMul G] [IsSmooth ρ]
+    (P : Subgroup G) [CompactSpace (G ⧸ P)] (v : V) :
+    ∃ T : Set V, T.Finite ∧ ∀ g, ∃ p : P, ∃ w ∈ T, ρ g v = ρ p w := by
+  have := P.finite_doubleCoset_of_compactSpace_quotient _ (IsSmooth.isOpen_stabilizer (ρ := ρ) v)
+  refine ⟨_, Set.finite_range fun q : DoubleCoset.Quotient (P : Set G) (ρ.stabilizer v) ↦
+    ρ q.out v, fun g ↦ ?_⟩
+  obtain ⟨p, hp, u, hu, h⟩ := DoubleCoset.mk_out_eq_mul P (ρ.stabilizer v) g
+  refine ⟨⟨p, hp⟩⁻¹, _, ⟨DoubleCoset.mk P (ρ.stabilizer v) g, congrArg (ρ · v) h⟩, ?_⟩
+  rw [map_mul, mul_apply_eq_comp, mem_stabilizer.1 hu, ← mul_apply_eq_comp, ← map_mul]
+  simp
+
+variable (ρ) in
+/-- **Restriction to a cocompact subgroup keeps finite generation**, without a compact set of
+representatives as in `Representation.finite_asModule_comp_subtype_of_isCompact`. If `G ⧸ P` is
+compact, a smooth representation that is finitely generated over `A[G]` is finitely generated over
+`A[P]`. -/
+theorem finite_asModule_comp_subtype_of_compactSpace_quotient [SeparatelyContinuousMul G]
+    [IsSmooth ρ] (P : Subgroup G) [CompactSpace (G ⧸ P)] [Module.Finite A[G] ρ.asModule] :
+    Module.Finite A[P] (asModule (ρ.comp P.subtype)) :=
+  ρ.finite_asModule_comp_of_forall_exists_finite P.subtype
+    (exists_finite_forall_exists_apply_eq P)
 
 /-- **Compact induction of a finitely generated module is finitely generated.** For an open
 subgroup `H` and a smooth representation `τ` of `H` on a finitely generated `A`-module, the compact

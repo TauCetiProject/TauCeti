@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
@@ -17,6 +18,11 @@ import TauCeti.Topology.Compactness.LocallyCompact
 The open-map lifting lemmas give `QuotientGroup.exists_isCompact_subset_image_mk` for compact
 subsets of coset spaces, and `QuotientGroup.exists_isCompact_image_mk_eq` gives exact compact
 lifts when the coset space is Hausdorff. Both results have additive versions.
+
+For subgroups `M ≤ H` with `H ⧸ M` compact, the projection `G ⧸ M → G ⧸ H` is proper
+(`Subgroup.isProperMap_quotientMapOfLE`). So if `H` is compact modulo `H ⊓ N`, the preimage in `G`
+of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`
+(`Subgroup.isCompact_image_mk_preimage_mk`).
 
 In a compact group the projection to the quotient by a closed normal subgroup is a closed map, so
 the image of a closed subgroup is closed (`QuotientGroup.isClosed_map_mk'`).
@@ -97,6 +103,59 @@ end QuotientTopGroup
 namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+
+/-- **The projection between coset spaces with compact fibres is proper.** If `M ≤ H` and `H ⧸ M` is
+compact, then `G ⧸ M → G ⧸ H` is proper. -/
+theorem isProperMap_quotientMapOfLE {M H : Subgroup G} (h : M ≤ H)
+    [CompactSpace (H ⧸ M.subgroupOf H)] : IsProperMap (quotientMapOfLE h) := by
+  have hι := continuous_quotientSubgroupOfToQuotient M H
+  have hmem (g k : G) : quotientMapOfLE h g = k ↔
+      ∃ q : H ⧸ M.subgroupOf H, k • quotientSubgroupOfToQuotient M H q = g := by
+    rw [quotientMapOfLE_apply_mk, eq_comm, QuotientGroup.eq]
+    refine ⟨fun hk ↦ ⟨((⟨_, hk⟩ : H) : H ⧸ M.subgroupOf H), ?_⟩, fun ⟨q, hq⟩ ↦ ?_⟩
+    · rw [quotientSubgroupOfToQuotient_apply_mk, MulAction.Quotient.smul_coe, smul_eq_mul,
+        mul_inv_cancel_left]
+    · obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
+      rw [quotientSubgroupOfToQuotient_apply_mk, MulAction.Quotient.smul_coe, smul_eq_mul,
+        QuotientGroup.eq] at hq
+      simpa [mul_assoc] using H.mul_mem x.property (h hq)
+  refine isProperMap_iff_isClosedMap_and_compact_fibers.2 ⟨continuous_quotientMapOfLE h,
+    fun C hC ↦ ?_, QuotientGroup.mk_surjective.forall.2 fun k ↦ ?_⟩
+  · -- The preimage in `G` of the image of `C` is a projection along the compact space `H ⧸ M`.
+    have hC' : IsClosed {p : G × (H ⧸ M.subgroupOf H) |
+        p.1 • quotientSubgroupOfToQuotient M H p.2 ∈ C} :=
+      hC.preimage (continuous_fst.smul (hι.comp continuous_snd))
+    rw [← (QuotientGroup.isQuotientMap_mk H).isClosed_preimage]
+    convert isClosedMap_fst_of_compactSpace _ hC'
+    ext k
+    constructor
+    · rintro ⟨c, hc, hk⟩
+      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
+      obtain ⟨q, hq⟩ := (hmem g k).1 hk
+      exact ⟨(k, q), by rwa [mem_ofPred_eq, hq], rfl⟩
+    · rintro ⟨⟨k, q⟩, hq, rfl⟩
+      obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (k • quotientSubgroupOfToQuotient M H q)
+      exact ⟨_, hq, hg ▸ (hmem g k).2 ⟨q, hg.symm⟩⟩
+  · convert isCompact_range (hι.const_smul k)
+    ext c
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
+    exact hmem g k
+
+/-- Let `H` be a subgroup of `G` that is compact modulo its intersection with a subgroup `N`. The
+preimage in `G` of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`. -/
+theorem isCompact_image_mk_preimage_mk (N : Subgroup G) {H : Subgroup G}
+    [CompactSpace (H ⧸ N.subgroupOf H)] {S : Set (G ⧸ H)} (hS : IsCompact S) :
+    IsCompact ((QuotientGroup.mk : G → G ⧸ N) '' ((QuotientGroup.mk : G → G ⧸ H) ⁻¹' S)) := by
+  have : CompactSpace (H ⧸ (N ⊓ H).subgroupOf H) := by rwa [inf_subgroupOf_right]
+  convert ((isProperMap_quotientMapOfLE (inf_le_right : N ⊓ H ≤ H)).isCompact_preimage hS).image
+    (continuous_quotientMapOfLE (inf_le_left : N ⊓ H ≤ N))
+  ext q
+  constructor
+  · rintro ⟨g, hg, rfl⟩
+    exact ⟨(g : G ⧸ N ⊓ H), hg, quotientMapOfLE_apply_mk _ g⟩
+  · rintro ⟨c, hc, rfl⟩
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
+    exact ⟨g, hc, (quotientMapOfLE_apply_mk _ g).symm⟩
 
 /-- For a closed normal subgroup `V` and a compact subgroup `W` of a topological group `G`, the
 quotient `W ⧸ V.subgroupOf W` is isomorphic, as a topological group, to the image `W.map (mk' V)`

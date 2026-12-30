@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Semisimple
+import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
@@ -55,50 +55,30 @@ variable {k K V : Type*} [Field k] [Group K] [TopologicalSpace K] [SeparatelyCon
   [AddCommGroup V] [Module k V] {ρ : Representation k K V} {Z : Subgroup K}
   [CompactSpace (K ⧸ Z)]
 
-/-- The orbit of a vector of a smooth representation is finite modulo a cocompact normal
-subgroup. -/
-private theorem exists_finite_forall_apply_eq [IsSmooth ρ] [Z.Normal] (v : V) :
-    ∃ F : Set K, F.Finite ∧ ∀ g, ∃ f ∈ F, ∃ z ∈ Z, ρ g v = ρ z (ρ f v) := by
-  let T : Subgroup (K ⧸ Z) := (ρ.stabilizer v).map (QuotientGroup.mk' Z)
-  have hT : IsOpen (T : Set (K ⧸ Z)) :=
-    QuotientGroup.isOpenMap_coe _ (IsSmooth.isOpen_stabilizer v)
-  have : Finite ((K ⧸ Z) ⧸ T) := T.quotient_finite_of_isOpen hT
-  refine ⟨Set.range fun q : (K ⧸ Z) ⧸ T ↦ q.out.out, Set.finite_range _, fun g ↦
-    ⟨_, ⟨((g : K ⧸ Z) : (K ⧸ Z) ⧸ T), rfl⟩, ?_⟩⟩
-  set f : K := (((g : K ⧸ Z) : (K ⧸ Z) ⧸ T)).out.out
-  -- `f⁻¹ g = s z` with `s` fixing `v` and `z` in `Z`.
-  have hf : ((f : K ⧸ Z) : (K ⧸ Z) ⧸ T) = ((g : K ⧸ Z) : (K ⧸ Z) ⧸ T) := by simp [f]
-  obtain ⟨s, hs, hsg⟩ := QuotientGroup.eq.1 hf
-  have hz : s⁻¹ * (f⁻¹ * g) ∈ Z := QuotientGroup.eq.1 hsg
-  refine ⟨_, ‹Z.Normal›.conj_mem _ hz (f * s), ?_⟩
-  have hg : g = f * s * (s⁻¹ * (f⁻¹ * g)) * (f * s)⁻¹ * (f * s) := by group
-  conv_lhs => rw [hg]
-  rw [map_mul, map_mul ρ f s, mul_apply_eq_comp, mul_apply_eq_comp, mem_stabilizer.1 hs]
-
 /-- A linear map from a cyclic smooth representation to a smooth representation that is equivariant
 for a cocompact normal subgroup `Z` is equivariant for an open subgroup containing `Z`. -/
 private theorem exists_isOpen_forall_apply_eq [IsSmooth ρ] [Z.Normal] {v : V}
     (hv : Submodule.span k (Set.range fun g ↦ ρ g v) = ⊤) (p : V →ₗ[k] V)
     (hp : ∀ z ∈ Z, ∀ w, p (ρ z w) = ρ z (p w)) :
     ∃ H : Subgroup K, IsOpen (H : Set K) ∧ Z ≤ H ∧ ∀ h ∈ H, ∀ w, p (ρ h w) = ρ h (p w) := by
-  obtain ⟨F, hF, hFv⟩ := exists_finite_forall_apply_eq (ρ := ρ) (Z := Z) v
+  obtain ⟨T, hT, hTv⟩ := exists_finite_forall_exists_apply_eq (ρ := ρ) Z v
   -- `S` fixes representatives of the orbit of `v` modulo `Z`, and their images under `p`.
-  let S : Subgroup K := ⨅ f ∈ F, ρ.stabilizer (ρ f v) ⊓ ρ.stabilizer (p (ρ f v))
+  let S : Subgroup K := ⨅ w ∈ T, ρ.stabilizer w ⊓ ρ.stabilizer (p w)
   have hSo : IsOpen (S : Set K) := by
     simp only [S, Subgroup.coe_iInf]
-    exact hF.isOpen_biInter fun f _ ↦
+    exact hT.isOpen_biInter fun w _ ↦
       (IsSmooth.isOpen_stabilizer _).inter (IsSmooth.isOpen_stabilizer _)
   have hS (s : K) (hs : s ∈ S) : p ∘ₗ ρ s = ρ s ∘ₗ p := by
     refine LinearMap.ext_on hv ?_
     rintro _ ⟨g, rfl⟩
-    obtain ⟨f, hf, z, hz, hg⟩ := hFv g
-    have hsf := Subgroup.mem_iInf.1 (Subgroup.mem_iInf.1 hs f) hf
+    obtain ⟨⟨z, hz⟩, w, hw, hg⟩ := hTv g
+    have hsw := Subgroup.mem_iInf.1 (Subgroup.mem_iInf.1 hs w) hw
     have hsx (y : V) (hy : ρ s y = y) : ρ s (ρ z y) = ρ (s * z * s⁻¹) y := by
       conv_rhs => rw [← hy]
       rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel_right]
     beta_reduce
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, hg, hsx _ (mem_stabilizer.1 hsf.1),
-      hp _ (‹Z.Normal›.conj_mem z hz s), hp z hz, hsx _ (mem_stabilizer.1 hsf.2)]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, hg, hsx _ (mem_stabilizer.1 hsw.1),
+      hp _ (‹Z.Normal›.conj_mem z hz s), hp z hz, hsx _ (mem_stabilizer.1 hsw.2)]
   refine ⟨S ⊔ Z, Subgroup.isOpen_mono le_sup_left hSo, le_sup_right, fun h hh w ↦ ?_⟩
   obtain ⟨s, hs, z, hz, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 hh
   rw [map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← hp z hz]
@@ -133,29 +113,6 @@ theorem isSemisimpleRepresentation_of_comp_subtype_of_hasUnitProOrder [IsSmooth 
     exact ⟨(hU.isUnit_index (QuotientGroup.isOpenMap_coe _ hHo)).ne_zero⟩
   exact Y.exists_equivariant_projection_of_neZero_index H π hπ hH
 
-/-- An irreducible smooth representation of a group `K` is finitely generated over the group algebra
-of a cocompact normal subgroup. -/
-private theorem finite_asModule_comp_subtype [ρ.IsIrreducible] [IsSmooth ρ] [Z.Normal] :
-    Module.Finite k[Z] (asModule (ρ.comp Z.subtype)) := by
-  have := ‹ρ.IsIrreducible›.nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨F, hF, hFv⟩ := exists_finite_forall_apply_eq (ρ := ρ) (Z := Z) v
-  have := hF.to_subtype
-  have htop : ⨆ f : F, (cyclicSubrepresentation (ρ.comp Z.subtype) (ρ f v)).asSubmodule = ⊤ := by
-    refine Submodule.eq_top_iff'.2 fun x ↦ Subrepresentation.mem_iSup_asSubmodule_iff.2 ?_
-    refine mem_of_mem_cyclicSubrepresentation (ρ := ρ) (v := v) (fun g ↦ ?_) ?_
-    · obtain ⟨f, hf, z, hz, hg⟩ := hFv g
-      rw [hg]
-      exact Submodule.mem_iSup_of_mem ⟨f, hf⟩
-        ((cyclicSubrepresentation (ρ.comp Z.subtype) (ρ f v)).apply_mem_toSubmodule ⟨z, hz⟩
-          (mem_cyclicSubrepresentation_self _))
-    · rw [(eq_bot_or_eq_top (cyclicSubrepresentation ρ v)).resolve_left fun h ↦
-        hv (Subrepresentation.mem_bot.1 (h ▸ mem_cyclicSubrepresentation_self v))]
-      exact Subrepresentation.mem_top
-  refine ⟨htop ▸ Submodule.fg_iSup _ fun f ↦ ?_⟩
-  rw [asSubmodule_cyclicSubrepresentation]
-  exact Submodule.fg_span_singleton _
-
 /-- **The centre acts semisimply wherever it acts as on an irreducible.** Let `Z` be a central
 subgroup of `K` with `K ⧸ Z` compact and `ρ` an irreducible smooth representation of `K`. A
 representation `τ` of `Z` killed by every element of `k[Z]` that kills `ρ` is semisimple. -/
@@ -167,7 +124,8 @@ theorem IsIrreducible.isSemisimpleRepresentation_of_forall_asAlgebraHom_eq_zero
   let : CommGroup Z :=
     { mul_comm a b := Subtype.ext (Subgroup.mem_center_iff.1 (hZ b.property) a) }
   have := Subgroup.normal_of_le_center hZ
-  have := finite_asModule_comp_subtype (ρ := ρ) (Z := Z)
+  have := (irreducible_iff_isSimpleModule_asModule ρ).1 ‹_›
+  have := ρ.finite_asModule_comp_subtype_of_compactSpace_quotient Z
   obtain ⟨m, hm, hmρ⟩ := exists_isMaximal_forall_asAlgebraHom_eq_zero (ρ := ρ)
     (ρ.comp Z.subtype) fun g z ↦ by
       rw [commute_iff_eq, MonoidHom.comp_apply, ← map_mul, ← map_mul]
