@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
 public import TauCeti.Analysis.Matrix.Eigenvalues.CommonKernel
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
+import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.CStarAlgebra.QuantumSpin.GibbsState
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.LinearAlgebra.Matrix.Idempotent.RightRange
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
@@ -55,7 +57,7 @@ public section
 noncomputable section
 
 open Function Matrix
-open scoped ComplexOrder Kronecker MatrixOrder
+open scoped ComplexOrder MatrixOrder
 
 namespace TauCeti.QuantumSpin
 
@@ -68,9 +70,8 @@ theorem cfc_inclusion {𝕜 : Type*} [RCLike 𝕜] (h : Λ ⊆ Λ') (f : ℝ →
     (x : Matrix (Λ → S) (Λ → S) 𝕜) :
     cfc f (inclusion h x) = inclusion h (cfc f x) := by
   by_cases hS : Nonempty S
-  · have hSA_iff : IsSelfAdjoint (inclusion h x) ↔ IsSelfAdjoint x := by
-      rw [IsSelfAdjoint, IsSelfAdjoint, ← map_star (inclusion h)]
-      exact (inclusion_injective h).eq_iff
+  · have hSA_iff : IsSelfAdjoint (inclusion h x) ↔ IsSelfAdjoint x :=
+      (inclusion_injective h).isSelfAdjoint_apply_iff (inclusion h)
     by_cases hx : IsSelfAdjoint x
     · exact (StarAlgHom.map_cfc (inclusion h) f x
         (x.finite_real_spectrum.continuousOn f) (continuous_inclusion h) hx
@@ -96,39 +97,29 @@ theorem cfc_inclusion {𝕜 : Type*} [RCLike 𝕜] (h : Λ ⊆ Λ') (f : ℝ →
 /-- The inclusion of a positive semidefinite local observable is positive semidefinite. -/
 theorem posSemidef_inclusion {𝕜 : Type*} [RCLike 𝕜] (h : Λ ⊆ Λ')
     {x : Matrix (Λ → S) (Λ → S) 𝕜} (hx : x.PosSemidef) :
-    (inclusion h x).PosSemidef := by
-  have heq : inclusion h x =
-      (x ⊗ₖ (1 : Matrix ({i : Λ' // (i : L) ∉ Λ} → S) _ 𝕜)).submatrix
-        (configurationEquiv h) (configurationEquiv h) := by
-    ext σ τ
-    rw [submatrix_apply, ← submatrix_inclusion h x, submatrix_apply, Equiv.symm_apply_apply,
-      Equiv.symm_apply_apply]
-  rw [heq]
-  exact (hx.kronecker PosSemidef.one).submatrix _
+    (inclusion h x).PosSemidef :=
+  nonneg_iff_posSemidef.mp (map_nonneg (inclusion h) hx.nonneg)
 
 /-- When there is at least one basis state, the inclusion reflects positive semidefiniteness. -/
 @[simp]
 theorem posSemidef_inclusion_iff {𝕜 : Type*} [RCLike 𝕜] [Nonempty S] (h : Λ ⊆ Λ')
     {x : Matrix (Λ → S) (Λ → S) 𝕜} :
-    (inclusion h x).PosSemidef ↔ x.PosSemidef := by
-  refine ⟨fun hx => ?_, posSemidef_inclusion h⟩
-  have hE := hx.quantumSpinPartialTrace h
-  rw [partialTrace_inclusion] at hE
-  have hc : (0 : ℝ) < (Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : ℝ) :=
-    Nat.cast_pos.2 Fintype.card_pos
-  have : x = ((Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : ℝ)⁻¹ : ℝ) •
-      ((Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : 𝕜) • x) := by
-    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), smul_smul]
-    simp
-  rw [this]
-  exact hE.smul (inv_nonneg.2 hc.le)
+    (inclusion h x).PosSemidef ↔ x.PosSemidef :=
+  ⟨fun hx => by simpa only [expectation_inclusion] using hx.quantumSpinExpectation h,
+    posSemidef_inclusion h⟩
+
+private theorem commute_of_unique {m R : Type*} [Unique m] [inst : Fintype m]
+    [CommSemiring R] (a b : Matrix m m R) : Commute a b := by
+  obtain rfl : inst = Unique.fintype := Subsingleton.elim _ _
+  exact Commute.of_map (f := Matrix.uniqueRingEquiv (m := m) (A := R))
+    Matrix.uniqueRingEquiv.injective (Commute.all _ _)
 
 /-- The inclusion of local algebras reflects commutation. -/
 theorem commute_of_commute_inclusion [CommSemiring R] [StarRing R] (h : Λ ⊆ Λ')
     {x y : Matrix (Λ → S) (Λ → S) R} (hc : Commute (inclusion h x) (inclusion h y)) :
     Commute x y := by
   by_cases hS : Nonempty S
-  · exact inclusion_injective h (by simpa [Commute, SemiconjBy] using hc.eq)
+  · exact hc.of_map (inclusion_injective h)
   · have : IsEmpty S := not_nonempty_iff.1 hS
     by_cases hΛ : Λ.Nonempty
     · obtain ⟨a, ha⟩ := hΛ
@@ -136,12 +127,7 @@ theorem commute_of_commute_inclusion [CommSemiring R] [StarRing R] (h : Λ ⊆ �
       exact Subsingleton.elim _ _
     · rw [Finset.not_nonempty_iff_eq_empty] at hΛ
       subst hΛ
-      have : Unique (({} : Finset L) → S) := inferInstance
-      ext σ τ
-      rw [Matrix.mul_apply, Matrix.mul_apply,
-        Fintype.sum_eq_single σ (fun a ha => absurd (Subsingleton.elim a σ) ha),
-        Fintype.sum_eq_single σ (fun a ha => absurd (Subsingleton.elim a σ) ha)]
-      simp [Subsingleton.elim τ σ, mul_comm]
+      exact commute_of_unique x y
 
 end InclusionCompat
 
@@ -347,21 +333,35 @@ theorem fullRegionHamiltonian_posSemidef (B : Finset L) :
 theorem hamiltonian_posSemidef : F.hamiltonian.PosSemidef :=
   posSemidef_sum _ fun i _ => F.fullTerm_posSemidef i
 
+private theorem pairwise_commute_inclusion_term {B : Finset L} (hB : B ⊆ Λ) :
+    ((termsIn supp B).attach : Set _).Pairwise
+      (Commute on fun i : {i // i ∈ termsIn supp B} =>
+        inclusion (mem_termsIn.1 i.property) (F.term i.val)) :=
+  fun i _ j _ _ => commute_of_commute_inclusion hB (by
+    rw [inclusion_inclusion, inclusion_inclusion]
+    exact F.fullTerm_commute i.val j.val)
+
+/-- Local kernel projectors of terms supported inside `B ⊆ Λ` pairwise commute after
+inclusion into `B`. -/
+theorem pairwise_commute_inclusion_localKernelProj {B : Finset L} (hB : B ⊆ Λ) :
+    ((termsIn supp B).attach : Set _).Pairwise
+      (Commute on fun i : {i // i ∈ termsIn supp B} =>
+        inclusion (mem_termsIn.1 i.property) (F.localKernelProj i.val)) := by
+  simpa only [localKernelProj_def, ← cfc_inclusion] using
+    pairwise_commute_cfc_indicator_zero (termsIn supp B).attach
+      (F.pairwise_commute_inclusion_term hB)
+
 /-- The local ground-space projector `P_B = ∏_{supp i ⊆ B} ι(P_i)` defined inside `B`. -/
 def regionGroundProj (B : Finset L) (hB : B ⊆ Λ) : Matrix (B → S) (B → S) 𝕜 :=
   (termsIn supp B).attach.noncommProd
     (fun i => inclusion (mem_termsIn.1 i.property) (F.localKernelProj i.val))
-    (fun i _ j _ _ => commute_of_commute_inclusion hB (by
-      rw [inclusion_inclusion, inclusion_inclusion]
-      exact F.fullKernelProj_commute i.val j.val))
+    (F.pairwise_commute_inclusion_localKernelProj hB)
 
 theorem regionGroundProj_def (B : Finset L) (hB : B ⊆ Λ) :
     F.regionGroundProj B hB =
       (termsIn supp B).attach.noncommProd
         (fun i => inclusion (mem_termsIn.1 i.property) (F.localKernelProj i.val))
-        (fun i _ j _ _ => commute_of_commute_inclusion hB (by
-          rw [inclusion_inclusion, inclusion_inclusion]
-          exact F.fullKernelProj_commute i.val j.val)) :=
+        (F.pairwise_commute_inclusion_localKernelProj hB) :=
   (rfl)
 
 /-- The local ground-space projector `P_B` included into the full region `Λ`. -/
@@ -383,28 +383,33 @@ theorem groundProj_def :
       Finset.univ.noncommProd F.fullKernelProj (fun i _ j _ _ => F.fullKernelProj_commute i j) :=
   (rfl)
 
+/-- The local ground-space projector `P_B` is the zero-eigenspace projector of `H_B`. -/
+theorem fullRegionGroundProj_eq_cfc (B : Finset L) :
+    F.fullRegionGroundProj B =
+      cfc (Set.indicator {0} (1 : ℝ → ℝ)) (F.fullRegionHamiltonian B) := by
+  rw [fullRegionHamiltonian_def,
+    cfc_indicator_zero_sum_eq_noncommProd (termsIn supp B)
+      (fun i _ => F.fullTerm_posSemidef i) (fun i _ j _ _ => F.fullTerm_commute i j),
+    fullRegionGroundProj_def]
+  exact Finset.noncommProd_congr rfl (fun i _ => F.fullKernelProj_eq_cfc i) _
+
+/-- The region ground-space projector on `B` is the zero-eigenspace projector of `H_B`. -/
+theorem regionGroundProj_eq_cfc {B : Finset L} (hB : B ⊆ Λ) :
+    F.regionGroundProj B hB =
+      cfc (Set.indicator {0} (1 : ℝ → ℝ)) (F.regionHamiltonian B) := by
+  rw [regionHamiltonian_def,
+    cfc_indicator_zero_sum_eq_noncommProd (termsIn supp B).attach
+      (fun i _ => posSemidef_inclusion _ (F.posSemidef i.val))
+      (F.pairwise_commute_inclusion_term hB),
+    regionGroundProj_def]
+  refine Finset.noncommProd_congr rfl (fun (i : {i // i ∈ termsIn supp B}) _ => ?_) _
+  rw [localKernelProj_def, cfc_inclusion]
+
 @[simp]
 theorem inclusion_regionGroundProj {B : Finset L} (hB : B ⊆ Λ) :
     inclusion hB (F.regionGroundProj B hB) = F.fullRegionGroundProj B := by
-  rw [regionGroundProj_def, fullRegionGroundProj_def]
-  rw [Finset.map_noncommProd (termsIn supp B).attach
-    (fun i : {i // i ∈ termsIn supp B} =>
-      inclusion (mem_termsIn.1 i.property) (F.localKernelProj i.val))
-    (fun i _ j _ _ => commute_of_commute_inclusion hB (by
-      rw [inclusion_inclusion, inclusion_inclusion]
-      exact F.fullKernelProj_commute i.val j.val))
-    (inclusion hB)]
-  refine (Finset.noncommProd_congr (g := fun i => F.fullKernelProj i.val) rfl (fun i _ => ?_)
-    (fun i _ j _ _ => by
-      rw [onFun, inclusion_inclusion, inclusion_inclusion]
-      exact F.fullKernelProj_commute i.val j.val)).trans ?_
-  · rw [inclusion_inclusion, fullKernelProj_def]
-  · simp only [Finset.noncommProd]
-    congr 1
-    rw [Finset.attach_val]
-    conv_rhs => rw [← Multiset.attach_map_val (termsIn supp B).val]
-    rw [Multiset.map_map]
-    rfl
+  rw [F.regionGroundProj_eq_cfc hB, F.fullRegionGroundProj_eq_cfc, ← cfc_inclusion,
+    F.inclusion_regionHamiltonian hB]
 
 @[simp]
 theorem fullRegionGroundProj_self : F.fullRegionGroundProj Λ = F.groundProj := by
@@ -430,33 +435,6 @@ theorem commute_fullRegionGroundProj_inclusion_of_disjoint {B C : Finset L}
   rw [← F.inclusion_regionGroundProj hB]
   exact commute_inclusion_inclusion hB hC hd _ O
 
-/-- The local ground-space projector `P_B` is the zero-eigenspace projector of `H_B`. -/
-theorem fullRegionGroundProj_eq_cfc (B : Finset L) :
-    F.fullRegionGroundProj B =
-      cfc (Set.indicator {0} (1 : ℝ → ℝ)) (F.fullRegionHamiltonian B) := by
-  rw [fullRegionHamiltonian_def,
-    cfc_indicator_zero_sum_eq_noncommProd (termsIn supp B)
-      (fun i _ => F.fullTerm_posSemidef i) (fun i _ j _ _ => F.fullTerm_commute i j),
-    fullRegionGroundProj_def]
-  exact Finset.noncommProd_congr rfl (fun i _ => F.fullKernelProj_eq_cfc i) _
-
-/-- The region ground-space projector on `B` is the zero-eigenspace projector of `H_B`. -/
-theorem regionGroundProj_eq_cfc {B : Finset L} (hB : B ⊆ Λ) :
-    F.regionGroundProj B hB =
-      cfc (Set.indicator {0} (1 : ℝ → ℝ)) (F.regionHamiltonian B) := by
-  have hcomm_in : ((termsIn supp B).attach : Set _).Pairwise
-      (Commute on fun i : {i // i ∈ termsIn supp B} =>
-        inclusion (mem_termsIn.1 i.property) (F.term i.val)) :=
-    fun i _ j _ _ => commute_of_commute_inclusion hB (by
-      rw [inclusion_inclusion, inclusion_inclusion]
-      exact F.fullTerm_commute i.val j.val)
-  rw [regionHamiltonian_def,
-    cfc_indicator_zero_sum_eq_noncommProd (termsIn supp B).attach
-      (fun i _ => posSemidef_inclusion _ (F.posSemidef i.val)) hcomm_in,
-    regionGroundProj_def]
-  refine Finset.noncommProd_congr rfl (fun (i : {i // i ∈ termsIn supp B}) _ => ?_) _
-  rw [localKernelProj_def, cfc_inclusion]
-
 /-- The global ground-space projector `P` is the zero-eigenspace projector of `H`. -/
 theorem groundProj_eq_cfc :
     F.groundProj = cfc (Set.indicator {0} (1 : ℝ → ℝ)) F.hamiltonian := by
@@ -478,8 +456,10 @@ theorem fullRegionGroundProj_mulVec_eq_self_iff (B : Finset L) (v : (Λ → S) �
 /-- The range of `P_B` is the common kernel of all terms inside `B`. -/
 theorem exists_fullRegionGroundProj_mulVec_eq_iff (B : Finset L) (v : (Λ → S) → 𝕜) :
     (∃ w, F.fullRegionGroundProj B *ᵥ w = v) ↔ ∀ i, supp i ⊆ B → F.fullTerm i *ᵥ v = 0 := by
-  rw [← (F.isStarProjection_fullRegionGroundProj B).isIdempotentElem
-    |>.mulVec_eq_self_iff_exists_mulVec, F.fullRegionGroundProj_mulVec_eq_self_iff]
+  have h := (F.isStarProjection_fullRegionGroundProj B).isIdempotentElem
+    |>.mem_range_mulVecBilin_iff (v := v)
+  simp only [LinearMap.mem_range, mulVecBilin_apply] at h
+  exact h.trans (F.fullRegionGroundProj_mulVec_eq_self_iff B v)
 
 /-- Uniqueness of `P_B` as the Hermitian idempotent onto the common kernel of terms inside `B`. -/
 theorem eq_fullRegionGroundProj_of_isHermitian_of_mul_self (B : Finset L)
@@ -489,8 +469,9 @@ theorem eq_fullRegionGroundProj_of_isHermitian_of_mul_self (B : Finset L)
   have hQ : IsStarProjection Q := ⟨hidem, hH.isSelfAdjoint⟩
   refine eq_of_isStarProjection_of_forall_mulVec_eq_self_iff hQ
     (F.isStarProjection_fullRegionGroundProj B) fun v => ?_
-  rw [hQ.isIdempotentElem.mulVec_eq_self_iff_exists_mulVec, hrange,
-    ← F.fullRegionGroundProj_mulVec_eq_self_iff]
+  have h := hQ.isIdempotentElem.mem_range_mulVecBilin_iff (v := v)
+  simp only [LinearMap.mem_range, mulVecBilin_apply] at h
+  rw [← h, hrange, ← F.fullRegionGroundProj_mulVec_eq_self_iff]
 
 /-- A vector is fixed by `P` iff it lies in the common kernel of all terms. -/
 theorem groundProj_mulVec_eq_self_iff (v : (Λ → S) → 𝕜) :
@@ -501,8 +482,9 @@ theorem groundProj_mulVec_eq_self_iff (v : (Λ → S) → 𝕜) :
 /-- The range of `P` is the common kernel of all terms. -/
 theorem exists_groundProj_mulVec_eq_iff (v : (Λ → S) → 𝕜) :
     (∃ w, F.groundProj *ᵥ w = v) ↔ ∀ i, F.fullTerm i *ᵥ v = 0 := by
-  rw [← F.isStarProjection_groundProj.isIdempotentElem.mulVec_eq_self_iff_exists_mulVec,
-    F.groundProj_mulVec_eq_self_iff]
+  have h := F.isStarProjection_groundProj.isIdempotentElem.mem_range_mulVecBilin_iff (v := v)
+  simp only [LinearMap.mem_range, mulVecBilin_apply] at h
+  exact h.trans (F.groundProj_mulVec_eq_self_iff v)
 
 theorem fullRegionGroundProj_mul_of_subset {B B' : Finset L} (h : B ⊆ B') :
     F.fullRegionGroundProj B' * F.fullRegionGroundProj B = F.fullRegionGroundProj B' :=
@@ -570,10 +552,7 @@ theorem groundProj_ne_zero_iff_exists_ne_zero_mulVec_eq_zero :
   · obtain ⟨w, hw⟩ : ∃ w, F.groundProj *ᵥ w ≠ 0 := by
       by_contra h
       push Not at h
-      apply hne
-      ext a b
-      have := congrFun (h (Pi.single b 1)) a
-      simpa [mulVec_single] using this
+      exact hne (ext_iff_mulVec.mpr fun w => by rw [h w, zero_mulVec])
     refine ⟨F.groundProj *ᵥ w, hw, ?_⟩
     exact (F.groundProj_mulVec_eq_self_iff _).1
       (by rw [mulVec_mulVec, F.isStarProjection_groundProj.isIdempotentElem.eq])
@@ -628,14 +607,9 @@ theorem spectrum_fullRegionHamiltonian_subset (B : Finset L) :
 /-- Spectral gap of the local Hamiltonian `H_B` in the local algebra of `B`. -/
 theorem spectrum_regionHamiltonian_subset {B : Finset L} (hB : B ⊆ Λ) :
     spectrum ℝ (F.regionHamiltonian B) ⊆ {0} ∪ Set.Ici γ := by
-  have hcomm_in : ((termsIn supp B).attach : Set _).Pairwise
-      (Commute on fun i : {i // i ∈ termsIn supp B} =>
-        inclusion (mem_termsIn.1 i.property) (F.term i.val)) :=
-    fun i _ j _ _ => commute_of_commute_inclusion hB (by
-      rw [inclusion_inclusion, inclusion_inclusion]
-      exact F.fullTerm_commute i.val j.val)
   refine spectrum_sum_subset_zero_union_Ici (termsIn supp B).attach
-    (fun i _ => posSemidef_inclusion _ (F.posSemidef i.val)) hcomm_in fun i _ => ?_
+    (fun i _ => posSemidef_inclusion _ (F.posSemidef i.val))
+    (F.pairwise_commute_inclusion_term hB) fun i _ => ?_
   rw [← map_mul, ← map_real_smul _ (continuous_inclusion _), ← map_sub]
   exact posSemidef_inclusion _ (hgap i.val)
 
@@ -715,30 +689,12 @@ theorem card_coarseRegion (site : M × F ↪ L) (B : Finset M) :
 /-- Configurations on the coarse-grained region `coarseRegion site B` identify with
 configurations on the super-sites `B` with local basis `F → S`. -/
 def coarseConfigEquiv (site : M × F ↪ L) (B : Finset M) :
-    (coarseRegion site B → S) ≃ (B → (F → S)) where
-  toFun σ m f := σ ⟨site (m.val, f), by simp [coarseRegion, m.property]⟩
-  invFun τ x :=
-    let p := (Finset.mem_map.1 x.property).choose
-    have hp : p ∈ B ×ˢ Finset.univ ∧ site p = x.val := (Finset.mem_map.1 x.property).choose_spec
-    τ ⟨p.1, (Finset.mem_product.1 hp.1).1⟩ p.2
-  left_inv σ := by
-    ext x
-    have hp := (Finset.mem_map.1 x.property).choose_spec
-    dsimp only
-    congr 1
-    exact Subtype.ext hp.2
-  right_inv τ := by
-    ext m f
-    have hmem : site (m.val, f) ∈ coarseRegion site B := by simp [coarseRegion, m.property]
-    let p := (Finset.mem_map.1 hmem).choose
-    have hp : p ∈ B ×ˢ Finset.univ ∧ site p = site (m.val, f) :=
-      (Finset.mem_map.1 hmem).choose_spec
-    have heq : p = (m.val, f) := site.injective hp.2
-    have h1 : p.1 = m.val := congrArg Prod.fst heq
-    have h2 : p.2 = f := congrArg Prod.snd heq
-    change τ ⟨p.1, (Finset.mem_product.1 hp.1).1⟩ p.2 = τ m f
-    have hm : (⟨p.1, (Finset.mem_product.1 hp.1).1⟩ : B) = m := Subtype.ext h1
-    exact congrArg₂ (fun a b => τ a b) hm h2
+    (coarseRegion site B → S) ≃ (B → (F → S)) :=
+  (Equiv.arrowCongr
+    (((Finset.equivMap site (B ×ˢ (Finset.univ : Finset F))).symm.trans
+      (Equiv.Finset.prod B Finset.univ)).trans
+      (Equiv.prodCongr (Equiv.refl _) (Equiv.subtypeUnivEquiv Finset.mem_univ)))
+    (Equiv.refl S)).trans (Equiv.curry _ _ _)
 
 @[simp]
 theorem coarseConfigEquiv_apply (site : M × F ↪ L) (B : Finset M)
@@ -838,11 +794,7 @@ theorem CommutingLocalFamily.coarseGrain_groundProj {𝕜 : Type*} [RCLike 𝕜]
       (fun i => coarseRegion_mono site (hcoarse i))) :
     (G.coarseGrain site hcoarse).groundProj =
       coarseGrainStarAlgEquiv site Λ G.groundProj := by
-  rw [groundProj_def, groundProj_def,
-    Finset.map_noncommProd Finset.univ G.fullKernelProj
-      (fun i _ j _ _ => G.fullKernelProj_commute i j) (coarseGrainStarAlgEquiv site Λ)]
-  refine Finset.noncommProd_congr rfl (fun (i : ι) _ => ?_) _
-  rw [fullKernelProj_eq_cfc, fullKernelProj_eq_cfc, coarseGrain_fullTerm,
+  rw [groundProj_eq_cfc, groundProj_eq_cfc, coarseGrain_hamiltonian,
     coarseGrainStarAlgEquiv, coe_reindexStarAlgEquiv, cfc_reindex]
 
 theorem CommutingLocalFamily.spectrum_coarseGrain_hamiltonian {𝕜 : Type*} [RCLike 𝕜] [Fintype S]
@@ -895,20 +847,12 @@ private theorem witnessTerm_posSemidef (i : Fin 2) {c : ℝ} (hc : 0 ≤ c) :
 
 private theorem witnessTerm_gap (i : Fin 2) {c : ℝ} (hc : 1 ≤ c) :
     (witnessTerm i c * witnessTerm i c - (1 : ℝ) • witnessTerm i c).PosSemidef := by
-  have heq : witnessTerm i c * witnessTerm i c - (1 : ℝ) • witnessTerm i c =
-      Matrix.diagonal (fun σ : (({i} : Finset (Fin 2)) → Fin 2) =>
-        if σ ⟨i, Finset.mem_singleton_self i⟩ = 0 then (0 : ℂ) else ((c * c - c : ℝ) : ℂ)) := by
-    rw [witnessTerm, diagonal_mul_diagonal, one_smul]
-    ext σ τ
-    by_cases hστ : σ = τ
-    · subst hστ
-      by_cases h : σ ⟨i, Finset.mem_singleton_self i⟩ = 0 <;> simp [h]
-    · simp [hστ]
-  rw [heq]
+  rw [witnessTerm, diagonal_mul_diagonal, one_smul, diagonal_sub]
   refine Matrix.posSemidef_diagonal_iff.2 fun σ => ?_
   by_cases h : σ ⟨i, Finset.mem_singleton_self i⟩ = 0
   · simp [h]
   · simp only [h, ↓reduceIte]
+    rw [← Complex.ofReal_mul, ← Complex.ofReal_sub]
     exact RCLike.ofReal_nonneg.2 (show (0 : ℝ) ≤ c * c - c by nlinarith)
 
 /-- Concrete two-site family with non-idempotent commuting positive terms (`2 P` and `3 Q`),

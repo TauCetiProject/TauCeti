@@ -14,7 +14,8 @@ import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
 import TauCeti.Analysis.Matrix.FunctionalCalculus
-import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Idempotent.RightRange
 
 /-!
 # Common kernels and spectral gaps of commuting positive semidefinite matrices
@@ -67,25 +68,15 @@ section StarProjection
 
 variable {n R : Type*} [Fintype n]
 
-/-- A vector is fixed by an idempotent matrix iff it lies in the range of `mulVecLin`. -/
-theorem _root_.IsIdempotentElem.mulVec_eq_self_iff_exists_mulVec [Semiring R]
-    {P : Matrix n n R} (hP : IsIdempotentElem P) (v : n → R) :
-    P *ᵥ v = v ↔ ∃ w, P *ᵥ w = v :=
-  ⟨fun h => ⟨v, h⟩, fun ⟨w, hw⟩ => by rw [← hw, mulVec_mulVec, hP.eq]⟩
-
 /-- Two star projection matrices with the same fixed-point vectors are equal. -/
 theorem eq_of_isStarProjection_of_forall_mulVec_eq_self_iff [Semiring R] [StarRing R]
     {P Q : Matrix n n R} (hP : IsStarProjection P) (hQ : IsStarProjection Q)
     (h : ∀ v, P *ᵥ v = v ↔ Q *ᵥ v = v) : P = Q := by
   have hmul : ∀ {A B : Matrix n n R}, IsStarProjection B →
-      (∀ v, B *ᵥ v = v → A *ᵥ v = v) → A * B = B := fun {A B} hB hBA => by
-    ext i j
-    have hv := hBA (fun k => B k j) (by
-      ext k
-      have := congrFun (congrFun hB.isIdempotentElem.eq k) j
-      simpa only [Matrix.mul_apply, mulVec, dotProduct] using this)
-    have := congrFun hv i
-    simpa only [Matrix.mul_apply, mulVec, dotProduct] using this
+      (∀ v, B *ᵥ v = v → A *ᵥ v = v) → A * B = B := fun {A B} hB hBA =>
+    ext_iff_mulVec.mpr fun v => by
+      rw [← mulVec_mulVec]
+      exact hBA (B *ᵥ v) (by rw [mulVec_mulVec, hB.isIdempotentElem.eq])
   have hPQ : P * Q = Q := hmul hQ fun v hv => (h v).2 hv
   have hQP : Q * P = P := hmul hP fun v hv => (h v).1 hv
   have hstar := congrArg conjTranspose hPQ
@@ -98,9 +89,9 @@ theorem eq_of_isStarProjection_of_range_mulVecLin_eq [CommSemiring R] [StarRing 
     {P Q : Matrix n n R} (hP : IsStarProjection P) (hQ : IsStarProjection Q)
     (h : LinearMap.range P.mulVecLin = LinearMap.range Q.mulVecLin) : P = Q :=
   eq_of_isStarProjection_of_forall_mulVec_eq_self_iff hP hQ fun v => by
-    rw [hP.isIdempotentElem.mulVec_eq_self_iff_exists_mulVec,
-      hQ.isIdempotentElem.mulVec_eq_self_iff_exists_mulVec]
-    simpa [LinearMap.mem_range] using SetLike.ext_iff.1 h v
+    rw [← hP.isIdempotentElem.mem_range_mulVecBilin_iff,
+      ← hQ.isIdempotentElem.mem_range_mulVecBilin_iff]
+    simpa [LinearMap.mem_range, mulVecBilin_apply] using SetLike.ext_iff.1 h v
 
 end StarProjection
 
@@ -143,8 +134,9 @@ theorem IsHermitian.range_mulVecLin_cfc_indicator_zero (hA : A.IsHermitian) :
   ext v
   have hP := TauCeti.isStarProjection_cfc_indicator A ({0} : Set ℝ)
   simp only [LinearMap.mem_range, mulVecLin_apply, LinearMap.mem_ker]
-  rw [← hP.isIdempotentElem.mulVec_eq_self_iff_exists_mulVec,
-    hA.mulVec_cfc_indicator_zero_eq_self_iff]
+  rw [← hA.mulVec_cfc_indicator_zero_eq_self_iff,
+    ← hP.isIdempotentElem.mem_range_mulVecBilin_iff]
+  simp [mulVecBilin_apply]
 
 /-- For a star projection `P`, the zero-eigenspace projector is `1 - P`. -/
 theorem _root_.IsStarProjection.cfc_indicator_zero_eq_one_sub {P : Matrix n n 𝕜}
@@ -159,67 +151,42 @@ theorem _root_.IsStarProjection.cfc_indicator_zero_eq_one_sub {P : Matrix n n �
 spectrum. -/
 theorem IsHermitian.cfc_indicator_zero_ne_zero_iff_zero_mem_spectrum (hA : A.IsHermitian) :
     cfc (Set.indicator {0} (1 : ℝ → ℝ)) A ≠ 0 ↔ (0 : ℝ) ∈ spectrum ℝ A := by
-  refine ⟨fun hne => ?_, fun h0 hzero => ?_⟩
-  · by_contra h0
-    apply hne
-    rw [← hA.eigenspaceProjection_eq_cfc_indicator 0,
-      hA.eigenspaceProjection_eq_zero_of_notMem_spectrum h0]
-  · rw [hA.spectrum_real_eq_range_eigenvalues] at h0
-    obtain ⟨i, hi⟩ := h0
-    have hv : hA.eigenvectorBasis i ≠ 0 := hA.eigenvectorBasis.toBasis.ne_zero i
-    apply hv
-    have hmul : cfc (Set.indicator {0} (1 : ℝ → ℝ)) A *ᵥ ⇑(hA.eigenvectorBasis i) =
-        ⇑(hA.eigenvectorBasis i) :=
-      (hA.mulVec_cfc_indicator_zero_eq_self_iff _).2 (by
-        rw [hA.mulVec_eigenvectorBasis, hi, zero_smul])
-    rw [hzero, zero_mulVec] at hmul
-    exact WithLp.ofLp_injective 2 (by simpa using hmul.symm)
-
-/-- A Hermitian matrix is positive semidefinite iff its real spectrum lies in `[0, ∞)`. -/
-private theorem IsHermitian.posSemidef_iff_spectrum_real_subset_Ici (hH : A.IsHermitian) :
-    A.PosSemidef ↔ spectrum ℝ A ⊆ Set.Ici 0 := by
-  rw [posSemidef_iff_isHermitian_and_spectrum_nonneg (𝕜 := 𝕜), and_iff_right hH]
-  refine ⟨fun h x hx => ?_, fun h z hz => ?_⟩
-  · have : (x : 𝕜) ∈ spectrum 𝕜 A := by
-      rwa [← RCLike.algebraMap_eq_ofReal, spectrum.algebraMap_mem_iff]
-    exact RCLike.ofReal_nonneg.1 (h this)
-  · rw [hH.spectrum_eq_image_range] at hz
-    obtain ⟨_, ⟨i, rfl⟩, rfl⟩ := hz
-    exact RCLike.ofReal_nonneg.2 (h (hH.eigenvalues_mem_spectrum_real i))
+  rw [ne_eq, ← cfc_zero ℝ A,
+    cfc_eq_cfc_iff_eqOn (g := (0 : ℝ → ℝ)) (hf := A.finite_real_spectrum.continuousOn _)
+      (hg := continuousOn_const) (ha := hA.isSelfAdjoint)]
+  simp [Set.EqOn]
 
 /-- A positive semidefinite matrix satisfies `A² ≥ γ A` iff its real spectrum lies in
 `{0} ∪ [γ, ∞)`. -/
 theorem PosSemidef.posSemidef_mul_self_sub_smul_iff_spectrum_subset (hA : A.PosSemidef) (γ : ℝ) :
     (A * A - γ • A).PosSemidef ↔ spectrum ℝ A ⊆ {0} ∪ Set.Ici γ := by
+  have := Matrix.instNonnegSpectrumClass (n := n) (𝕜 := 𝕜)
   have hcont : ContinuousOn (fun x : ℝ => x) (spectrum ℝ A) := continuousOn_id
   have hc : cfc (fun x : ℝ => x * x - γ * x) A = A * A - γ • A := by
     rw [cfc_sub (fun x => x * x) (fun x => γ * x) A (hcont.mul hcont)
         (continuousOn_const.mul hcont),
       cfc_mul (fun x => x) (fun x => x) A hcont hcont,
       cfc_const_mul γ (fun x => x) A hcont, cfc_id' ℝ A hA.1.isSelfAdjoint]
-  have hspec : spectrum ℝ (A * A - γ • A) = (fun x : ℝ => x * x - γ * x) '' spectrum ℝ A := by
-    rw [← hc, cfc_map_spectrum (fun x : ℝ => x * x - γ * x) A hA.1.isSelfAdjoint
-      (A.finite_real_spectrum.continuousOn _)]
-  have hH : (A * A - γ • A).IsHermitian := by
-    rw [← hc]
-    exact (cfc_predicate (fun x : ℝ => x * x - γ * x) A).isHermitian
-  rw [hH.posSemidef_iff_spectrum_real_subset_Ici, hspec, Set.image_subset_iff]
+  rw [← nonneg_iff_posSemidef, ← hc,
+    cfc_nonneg_iff (fun x : ℝ => x * x - γ * x) A (A.finite_real_spectrum.continuousOn _)
+      hA.1.isSelfAdjoint]
   refine ⟨fun h x hx => ?_, fun h x hx => ?_⟩
-  · have hnn : 0 ≤ x * x - γ * x := h hx
-    have hx0 : 0 ≤ x := hA.1.posSemidef_iff_spectrum_real_subset_Ici.1 hA hx
+  · have hnn : 0 ≤ x * x - γ * x := h x hx
+    have hx0 : 0 ≤ x := spectrum_nonneg_of_nonneg hA.nonneg hx
     rcases eq_or_lt_of_le hx0 with rfl | hxpos
     · exact Or.inl rfl
     · exact Or.inr (Set.mem_Ici.2 (by nlinarith))
   · rcases h hx with rfl | hγ
-    · simp [Set.mem_Ici]
-    · have hx0 : 0 ≤ x := hA.1.posSemidef_iff_spectrum_real_subset_Ici.1 hA hx
-      exact Set.mem_Ici.2 (by nlinarith [Set.mem_Ici.1 hγ])
+    · simp
+    · have hx0 : 0 ≤ x := spectrum_nonneg_of_nonneg hA.nonneg hx
+      nlinarith [Set.mem_Ici.1 hγ]
 
 /-- A positive semidefinite matrix satisfies `A² ≥ γ A` iff `γ (1 - P_A) ≤ A`, where `P_A` is
 the zero-eigenspace projector of `A`. -/
 theorem PosSemidef.posSemidef_mul_self_sub_smul_iff_smul_one_sub_le (hA : A.PosSemidef) (γ : ℝ) :
     (A * A - γ • A).PosSemidef ↔
       γ • (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) A) ≤ A := by
+  have := Matrix.instNonnegSpectrumClass (n := n) (𝕜 := 𝕜)
   have hcont (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ A) := A.finite_real_spectrum.continuousOn f
   have hc : cfc (fun x : ℝ => x - γ * (1 - Set.indicator {0} (1 : ℝ → ℝ) x)) A =
       A - γ • (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) A) := by
@@ -228,17 +195,10 @@ theorem PosSemidef.posSemidef_mul_self_sub_smul_iff_smul_one_sub_le (hA : A.PosS
       cfc_const_mul γ (fun x => 1 - Set.indicator {0} (1 : ℝ → ℝ) x) A (hcont _),
       cfc_sub (fun _ => (1 : ℝ)) (Set.indicator {0} (1 : ℝ → ℝ)) A (hcont _) (hcont _),
       cfc_const_one ℝ A hA.1.isSelfAdjoint, cfc_id' ℝ A hA.1.isSelfAdjoint]
-  have hspec : spectrum ℝ (A - γ • (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) A)) =
-      (fun x : ℝ => x - γ * (1 - Set.indicator {0} (1 : ℝ → ℝ) x)) '' spectrum ℝ A := by
-    rw [← hc, cfc_map_spectrum _ A hA.1.isSelfAdjoint (hcont _)]
-  have hH : (A - γ • (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) A)).IsHermitian := by
-    rw [← hc]
-    exact (cfc_predicate (fun x : ℝ => x - γ * (1 - Set.indicator {0} (1 : ℝ → ℝ) x))
-      A).isHermitian
-  rw [hA.posSemidef_mul_self_sub_smul_iff_spectrum_subset, le_iff,
-    hH.posSemidef_iff_spectrum_real_subset_Ici, hspec, Set.image_subset_iff]
+  rw [hA.posSemidef_mul_self_sub_smul_iff_spectrum_subset, le_iff, ← nonneg_iff_posSemidef, ← hc,
+    cfc_nonneg_iff _ A (hcont _) hA.1.isSelfAdjoint]
   refine forall₂_congr fun x _ => ?_
-  by_cases hx : x = 0 <;> simp [hx, Set.mem_Ici]
+  by_cases hx : x = 0 <;> simp [hx, Set.mem_Ici, sub_nonneg]
 
 end KernelProjector
 
@@ -275,12 +235,8 @@ theorem noncommProd_mul_of_mem (s : Finset ι) (P : ι → Matrix n n 𝕜)
     (hP : ∀ i ∈ s, IsStarProjection (P i))
     (hC : (s : Set ι).Pairwise (Commute on P)) {i : ι} (hi : i ∈ s) :
     s.noncommProd P hC * P i = s.noncommProd P hC := by
-  have hcomm : Commute (P i) (s.noncommProd P hC) :=
-    Finset.noncommProd_commute s P hC (P i) fun j hj => by
-      by_cases hij : i = j
-      · subst hij; exact Commute.refl _
-      · exact hC hi hj hij
-  rw [← hcomm.eq, mul_noncommProd_of_mem s P hP hC hi]
+  classical
+  rw [← Finset.noncommProd_erase_mul s hi P hC, mul_assoc, (hP i hi).isIdempotentElem.eq]
 
 /-- Multiplying a product of commuting star projections by a subproduct leaves the larger product
 unchanged. -/
@@ -288,14 +244,11 @@ theorem noncommProd_mul_noncommProd_of_subset {s t : Finset ι} (ht : t ⊆ s)
     (P : ι → Matrix n n 𝕜) (hP : ∀ i ∈ s, IsStarProjection (P i))
     (hC : (s : Set ι).Pairwise (Commute on P)) :
     s.noncommProd P hC * t.noncommProd P (hC.mono (Finset.coe_subset.2 ht)) =
-      s.noncommProd P hC := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simp
-  | insert a t ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, ← mul_assoc,
-      noncommProd_mul_of_mem s P hP hC (ht (Finset.mem_insert_self a t)),
-      ih ((Finset.subset_insert a t).trans ht)]
+      s.noncommProd P hC :=
+  Finset.noncommProd_induction t P _ (fun X => s.noncommProd P hC * X = s.noncommProd P hC)
+    (fun _ _ ha hb => by rw [← mul_assoc, ha, hb])
+    (mul_one _)
+    (fun i hi => noncommProd_mul_of_mem s P hP hC (ht hi))
 
 /-- A product of commuting star projections over a larger index set is smaller in the Loewner
 order than the product over a subset. -/
@@ -314,18 +267,10 @@ factor. -/
 theorem noncommProd_mulVec_eq_self_iff (s : Finset ι) (P : ι → Matrix n n 𝕜)
     (hP : ∀ i ∈ s, IsStarProjection (P i))
     (hC : (s : Set ι).Pairwise (Commute on P)) (v : n → 𝕜) :
-    s.noncommProd P hC *ᵥ v = v ↔ ∀ i ∈ s, P i *ᵥ v = v := by
-  refine ⟨fun hv i hi => ?_, fun hv => ?_⟩
-  · rw [← hv, mulVec_mulVec, mul_noncommProd_of_mem s P hP hC hi]
-  · classical
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, ← mulVec_mulVec,
-        ih (fun i hi => hP i (Finset.mem_insert_of_mem hi))
-          (hC.mono (by simp [Set.subset_insert]))
-          (fun i hi => hv i (Finset.mem_insert_of_mem hi)),
-        hv a (Finset.mem_insert_self a s)]
+    s.noncommProd P hC *ᵥ v = v ↔ ∀ i ∈ s, P i *ᵥ v = v :=
+  ⟨fun hv i hi => by rw [← hv, mulVec_mulVec, mul_noncommProd_of_mem s P hP hC hi],
+   fun hv => Finset.noncommProd_induction s P hC (fun X => X *ᵥ v = v)
+     (fun _ _ ha hb => by rw [← mulVec_mulVec, hb, ha]) (one_mulVec v) hv⟩
 
 /-- The range of a product of pairwise commuting star projections is the intersection of the
 ranges of the factors. -/
@@ -336,9 +281,14 @@ theorem range_mulVecLin_noncommProd (s : Finset ι) (P : ι → Matrix n n 𝕜)
       ⨅ i ∈ s, LinearMap.range (P i).mulVecLin := by
   ext v
   simp only [LinearMap.mem_range, mulVecLin_apply, Submodule.mem_iInf]
-  rw [← (isStarProjection_noncommProd s P hP hC).isIdempotentElem.mulVec_eq_self_iff_exists_mulVec,
+  rw [← (by simp [mulVecBilin_apply] :
+      v ∈ LinearMap.range ((s.noncommProd P hC).mulVecBilin 𝕜 𝕜ᵐᵒᵖ) ↔
+        ∃ w, s.noncommProd P hC *ᵥ w = v),
+    (isStarProjection_noncommProd s P hP hC).isIdempotentElem.mem_range_mulVecBilin_iff,
     noncommProd_mulVec_eq_self_iff s P hP hC]
-  exact forall₂_congr fun i hi => (hP i hi).isIdempotentElem.mulVec_eq_self_iff_exists_mulVec v
+  refine forall₂_congr fun i hi => ?_
+  rw [← (hP i hi).isIdempotentElem.mem_range_mulVecBilin_iff]
+  simp [mulVecBilin_apply]
 
 /-- Union bound for complementary projections: for pairwise commuting star projections `P i`,
 `1 - ∏ i ∈ s, P i ≤ ∑ i ∈ s, (1 - P i)` in the Loewner order. -/
@@ -397,29 +347,6 @@ theorem IsHermitian.exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_pair
         ⟨Module.End.mem_eigenspace_iff.mpr (he i j), e.toBasis.ne_zero j⟩
   exact ⟨e, fun i j => RCLike.re (d i j), fun i j => by rw [hre]; exact he i j⟩
 
-/-- If a Hermitian matrix is diagonalized by an orthonormal basis with real eigenvalues `d j`,
-then its real spectrum is contained in the range of `d`. -/
-theorem IsHermitian.spectrum_real_subset_range_of_orthonormalBasis {A : Matrix n n 𝕜}
-    (hA : A.IsHermitian) (e : OrthonormalBasis n 𝕜 (EuclideanSpace 𝕜 n)) (d : n → ℝ)
-    (he : ∀ j, toEuclideanLin A (e j) = (d j : 𝕜) • e j) :
-    spectrum ℝ A ⊆ Set.range d := by
-  intro lam hlam
-  rw [hA.spectrum_real_eq_range_eigenvalues] at hlam
-  obtain ⟨idx, rfl⟩ := hlam
-  have hex : ∃ j : n, inner 𝕜 (e j) (hA.eigenvectorBasis idx) ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    exact hA.eigenvectorBasis.toBasis.ne_zero idx <|
-      (e.sum_repr' (hA.eigenvectorBasis idx)).symm.trans
-        (Finset.sum_eq_zero fun j _ => by simp [hall j])
-  obtain ⟨j, hj⟩ := hex
-  refine ⟨j, ?_⟩
-  have hsym := isSymmetric_toEuclideanLin_iff.mpr hA (e j) (hA.eigenvectorBasis idx)
-  rw [he j, inner_smul_left, hA.toEuclideanLin_eigenvectorBasis,
-    inner_smul_right, RCLike.conj_ofReal] at hsym
-  have : (d j : 𝕜) = (hA.eigenvalues idx : 𝕜) := mul_right_cancel₀ hj hsym
-  exact_mod_cast this
-
 omit [DecidableEq n] in
 /-- A vector lies in the kernel of a sum of positive semidefinite matrices iff it lies in the
 kernel of each summand. -/
@@ -427,22 +354,12 @@ theorem sum_mulVec_eq_zero_iff_of_posSemidef (s : Finset ι) {G : ι → Matrix 
     (hG : ∀ i ∈ s, (G i).PosSemidef) (v : n → 𝕜) :
     (∑ i ∈ s, G i) *ᵥ v = 0 ↔ ∀ i ∈ s, G i *ᵥ v = 0 := by
   classical
-  refine ⟨fun h => ?_, fun h => by
-    rw [sum_mulVec]
-    exact Finset.sum_eq_zero h⟩
-  have hsum : ∑ i ∈ s, RCLike.re (star v ⬝ᵥ G i *ᵥ v) = 0 := by
-    have h0 : RCLike.re (star v ⬝ᵥ (∑ i ∈ s, G i) *ᵥ v) = 0 := by
-      simp [h]
-    simpa [sum_mulVec, dotProduct_sum, map_sum] using h0
-  have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun i hi =>
-    (hG i hi).re_dotProduct_nonneg v).1 hsum
-  intro i hi
-  have hre0 : RCLike.re (star v ⬝ᵥ G i *ᵥ v) = 0 := hzero i hi
-  have him0 : RCLike.im (star v ⬝ᵥ G i *ᵥ v) = 0 :=
-    (RCLike.nonneg_iff.1 ((hG i hi).dotProduct_mulVec_nonneg v)).2
-  have hdot : star v ⬝ᵥ G i *ᵥ v = 0 :=
-    RCLike.ext (by simpa using hre0) (by simpa using him0)
-  exact (hG i hi).dotProduct_mulVec_zero_iff.1 hdot
+  refine ⟨fun h i hi => ?_, fun h => by rw [sum_mulVec]; exact Finset.sum_eq_zero h⟩
+  have hsum : ∑ j ∈ s, star v ⬝ᵥ G j *ᵥ v = 0 := by
+    rw [← dotProduct_sum, ← sum_mulVec, h, dotProduct_zero]
+  exact (hG i hi).dotProduct_mulVec_zero_iff.1 <|
+    (Finset.sum_eq_zero_iff_of_nonneg fun j hj => (hG j hj).dotProduct_mulVec_nonneg v).1
+      hsum i hi
 
 omit [DecidableEq n] in
 /-- The kernel of a sum of positive semidefinite matrices is the intersection of the kernels of
@@ -556,16 +473,24 @@ theorem spectrum_sum_subset_natCast_of_isStarProjection (s : Finset ι) {P : ι 
     rw [toLpLin_mul_same, LinearMap.comp_apply, he i j, map_smul, he i j, smul_smul] at hsq
     have hr : d i j * d i j = d i j := by
       exact_mod_cast smul_left_injective 𝕜 (e.toBasis.ne_zero j) hsq
-    exact (mul_eq_zero.1 (show d i j * (d i j - 1) = 0 by linarith)).imp id sub_eq_zero.1
-  have hS : (∑ i ∈ s, P i).IsHermitian :=
-    (isSelfAdjoint_sum s fun i hi => (hP i hi).isSelfAdjoint).isHermitian
+    exact IsIdempotentElem.iff_eq_zero_or_one.mp hr
   have hsum_apply (j : n) :
       toEuclideanLin (∑ i ∈ s, P i) (e j) =
         ((∑ i : {i // i ∈ s}, d i j : ℝ) : 𝕜) • e j := by
     rw [← Finset.sum_attach s P, map_sum, LinearMap.sum_apply, RCLike.ofReal_sum, Finset.sum_smul]
     exact Finset.sum_congr rfl fun i _ => he i j
+  have hdiag : LinearMap.toMatrix e.toBasis e.toBasis (toEuclideanLin (∑ i ∈ s, P i)) =
+      diagonal (fun j => ((∑ i : {i // i ∈ s}, d i j : ℝ) : 𝕜)) :=
+    (e.toBasis.toMatrix_eq_diagonal_iff _ _ _).2 fun j => by simpa using hsum_apply j
+  have hspec : spectrum ℝ (∑ i ∈ s, P i) =
+      Set.range fun j => ∑ i : {i // i ∈ s}, d i j := by
+    ext lam
+    rw [← spectrum.algebraMap_mem_iff 𝕜, ← Matrix.spectrum_toLpLin 2,
+      ← LinearMap.spectrum_toMatrix (toEuclideanLin _) e.toBasis, hdiag, spectrum_diagonal]
+    simp only [Set.mem_range, RCLike.algebraMap_eq_ofReal, RCLike.ofReal_inj]
   intro lam hlam
-  obtain ⟨j, rfl⟩ := hS.spectrum_real_subset_range_of_orthonormalBasis e _ hsum_apply hlam
+  rw [hspec] at hlam
+  obtain ⟨j, rfl⟩ := hlam
   classical
   refine ⟨(Finset.univ.filter fun i : {i // i ∈ s} => d i j = 1).card,
     (Finset.card_filter_le _ _).trans_eq (by simp), ?_⟩
