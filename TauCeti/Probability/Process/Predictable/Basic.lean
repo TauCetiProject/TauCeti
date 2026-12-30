@@ -186,6 +186,13 @@ theorem MeasureTheory.isStronglyPredictable_const (ℱ : Filtration ι m) (c : E
     IsStronglyPredictable ℱ (fun _ _ ↦ c : ι → Ω → E) :=
   stronglyMeasurable_const
 
+/-- A finite sum of strongly predictable processes is strongly predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.finsetSum [AddCommMonoid E] [ContinuousAdd E]
+    {κ : Type*} {s : Finset κ} {X : κ → ι → Ω → E} (hX : ∀ k ∈ s, IsStronglyPredictable ℱ (X k)) :
+    IsStronglyPredictable ℱ (∑ k ∈ s, X k) :=
+  Finset.sum_induction _ (IsStronglyPredictable ℱ) (fun _ _ ↦ .add)
+    (isStronglyPredictable_const ℱ 0) hX
+
 /-- The pointwise inverse of a strongly predictable process is strongly predictable. -/
 @[to_additive /-- The pointwise negation of a strongly predictable process is strongly
 predictable. -/]
@@ -398,10 +405,8 @@ variable {ι Ω E : Type*} {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι]
 and setting it to zero elsewhere, preserves strong predictability. -/
 theorem MeasureTheory.IsStronglyPredictable.ite_norm_le (hV : IsStronglyPredictable ℱ V)
     (c : ℝ) : IsStronglyPredictable ℱ (fun t ω ↦ if ‖V t ω‖ ≤ c then V t ω else 0) := by
-  have hle : MeasurableSet[ℱ.predictable] {p : ι × Ω | ‖Function.uncurry V p‖ ≤ c} :=
-    measurableSet_le (StronglyMeasurable.measurable hV.norm) measurable_const
   unfold IsStronglyPredictable at *
-  exact StronglyMeasurable.ite hle hV stronglyMeasurable_const
+  exact hV.ite_norm_le c
 
 /-- Truncating a real strongly predictable process to the points where its absolute value is at
 most `c`, and setting it to zero elsewhere, preserves strong predictability. -/
@@ -419,15 +424,10 @@ theorem MeasureTheory.IsStronglyPredictable.exists_seq_tendsto_norm_le
       (∀ n t ω, W n t ω = V t ω ∨ W n t ω = 0) ∧ (∀ n t ω, ‖W n t ω‖ ≤ n) ∧
       (∀ n t ω, ‖W n t ω‖ ≤ ‖V t ω‖) ∧
       ∀ t ω, Tendsto (fun n ↦ W n t ω) atTop (𝓝 (V t ω)) := by
-  refine ⟨fun n t ω ↦ if ‖V t ω‖ ≤ n then V t ω else 0, fun n ↦ hV.ite_norm_le n,
-    fun n t ω ↦ ite_eq_or_eq _ _ _, fun n t ω ↦ ?_, fun n t ω ↦ ?_, fun t ω ↦ ?_⟩
-  · simpa only [Set.indicator_apply, mem_ofPred_eq] using
-      TauCeti.norm_indicator_setOf_norm_le_le (V t) n.cast_nonneg ω
-  · simpa only [Set.indicator_apply, mem_ofPred_eq] using
-      norm_indicator_le_norm_self (s := {ω | ‖V t ω‖ ≤ n}) (V t) ω
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖V t ω‖] with n hn
-    exact (ite_eq_left hn).symm
+  unfold IsStronglyPredictable at *
+  obtain ⟨W, hW, hWV, hWn, hWle, hlim⟩ := hV.exists_seq_tendsto_norm_le
+  exact ⟨fun n ↦ Function.curry (W n), hW, fun n t ω ↦ hWV n (t, ω), fun n t ω ↦ hWn n (t, ω),
+    fun n t ω ↦ hWle n (t, ω), fun t ω ↦ hlim (t, ω)⟩
 
 end Truncation
 
@@ -441,6 +441,12 @@ theorem predictable_mono {ι Ω : Type*} [Preorder ι] [OrderBot ι]
   rintro s (⟨A, hA, rfl⟩ | ⟨t, A, hA, rfl⟩)
   · exact Or.inl ⟨A, h _ _ hA, rfl⟩
   · exact Or.inr ⟨t, A, h _ _ hA, rfl⟩
+
+/-- A process which is predictable for a filtration is predictable for every larger filtration. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.mono_filtration {ι Ω E : Type*} [Preorder ι]
+    [OrderBot ι] [TopologicalSpace E] {m : MeasurableSpace Ω} {ℱ 𝒢 : Filtration ι m}
+    {V : ι → Ω → E} (hV : IsStronglyPredictable ℱ V) (h : ℱ ≤ 𝒢) : IsStronglyPredictable 𝒢 V :=
+  StronglyMeasurable.mono hV (predictable_mono h)
 
 variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {m : MeasurableSpace Ω}
     (ℱ : Filtration ι m)

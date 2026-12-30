@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Borel
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicCohomology
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
-import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+import TauCeti.Topology.Maps.Proper.DualBasis
 
 /-!
 # The Duistermaat–Heckman variation of orbifold reduced spaces through first Chern classes
@@ -23,12 +24,12 @@ them, and `T [i₁^* σ] - [i₀^* σ]` is the class of `⟨c₁ - c₀, dA⟩` 
 level (`TauCeti.SmoothTwoForm.IsMomentMap.gaussManinTransport_basicClass_of_connection`).
 
 This file expresses that difference through first Chern classes, without assuming the action on the
-level free. The principal bundle `P₀ → P₀ ⧸ G` exists only in the orbifold sense. To give its Chern
-classes a meaning in integral cohomology, let `N` be a Hausdorff manifold on which `G` acts freely,
-and so properly, with `(N × P₀) ⧸ G` compact. Then `N × P₀ → (N × P₀) ⧸ G` is an honest principal
-bundle over a compact manifold, a finite-dimensional model of the Borel construction of `P₀`, and a
-basic class on `P₀` has integrals over the classes `z ∈ H₂((N × P₀) ⧸ G; ℤ)`
-(`TauCeti.basicCohomology.borelAreaHom`). If
+level free. The principal bundle `P₀ → P₀ ⧸ G` exists only in the orbifold sense, and its Chern
+classes live in the rational cohomology of `P₀ ⧸ G`. To work with integral cohomology, let `N` be a
+Hausdorff manifold on which `G` acts freely, and so properly, with `(N × P₀) ⧸ G` compact. Then
+`N × P₀ → (N × P₀) ⧸ G` is an honest principal bundle over a compact manifold, a finite-dimensional
+model of the Borel construction of `P₀`, and a basic class on `P₀` has integrals over the classes
+`z ∈ H₂((N × P₀) ⧸ G; ℤ)` (`TauCeti.basicCohomology.borelAreaHom`). If
 `c₁ - c₀ = ∑ᵢ tᵢ L_{χᵢ}` is a real combination of the real weights `L_χ = Im (dχ)` of characters
 `χᵢ : G → U(1)`, as every covector is for a torus, then
 
@@ -38,7 +39,12 @@ basic class on `P₀` has integrals over the classes `z ∈ H₂((N × P₀) ⧸
 nonempty and `H¹(N) = 0` these equations determine the class `T [i₁^* σ]`
 (`TauCeti.SmoothTwoForm.IsMomentMap.eq_gaussManinTransport_basicClass_iff`), so no information is
 lost by reading it on the Borel model. For the circle one may take for `N` an odd-dimensional sphere
-of dimension at least three.
+of dimension at least three. The rational images of the Chern classes on the Borel model are
+pulled back from rational first Chern classes of the reduced orbifold `P₀ ⧸ G`. The formula in terms
+of those is `borelAreaHom_gaussManinTransport_basicClass_eq_sub_rationalFirstChernClass`, in the
+namespace `TauCeti.SmoothTwoForm.IsMomentMap`. It is in the module
+`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Orbifold.RationalChernClass`, together with
+its versions over connected sets of values and contractible chambers.
 
 The connection form does not appear in the statements. It exists because the action on a level of
 regular values is locally free
@@ -152,17 +158,16 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
   have := properSMul_of_compactSpace G N
   have hcG := Lie.coadjointRepresentation_eq_self_of_eq_sum_groupLieAlgebraWeight hc
   -- The level over `c₀` is compact, because the moment map is proper.
-  have : CompactSpace P₀ := hμp.compactSpace_of_isInducing_of_range_eq
-    hi₀.isEmbedding.isInducing (hi₀μ.trans (b.preimage_singleton_eq_preimage_apply μ c₀))
+  have : CompactSpace P₀ :=
+    b.compactSpace_of_isInducing_of_range_eq hμp hi₀.isEmbedding.isInducing hi₀μ
   -- The action on the level over the regular value `c₀` is locally free, so it has a connection.
   obtain ⟨A, hAinv, hA⟩ :=
-    exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I) (G := G)
-      (I' := I') (M := P₀) fun p ↦ le_bot_iff.1 <|
-        (isotropy_fundamental_le_of_map_smul
-          ((hi₀.contMDiff p).mdifferentiableAt (by simp)) (hi₀G · p)).trans
-            (h.isotropy_eq_bot_of_differential_surjective (hreg _ (by
-              rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
-              exact left_mem_segment ℝ c₀ c₁))).le
+    TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I)
+      (G := G) (I' := I') (M := P₀) fun p ↦
+        h.isotropy_fundamental_eq_bot_of_differential_surjective
+          (hi₀.contMDiff.mdifferentiableAt (by simp)) (hi₀G · p) <| hreg _ <| by
+            rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
+            exact left_mem_segment ℝ c₀ c₁
   rw [h.gaussManinTransport_basicClass_of_connection hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ
     hσinv hcG hAinv hA, map_add, add_apply,
     basicCohomology.borelAreaHom_curvaturePairing J' N hAinv hA s χ t hc z, sub_eq_add_neg]

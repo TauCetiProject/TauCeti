@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 
 /-!
 # Tangent vectors at the counit of a monoid algebra
@@ -35,24 +36,6 @@ variable {X : Type*} [CommMonoid X] [CommSemiring R] [Semiring B] [Algebra R B]
 local notation "A" => MonoidAlgebra R X
 local notation "C" => CounitAlgebra R A B
 
-private def monomialDerivative (d : Derivation R A C) : Additive X →+ C where
-  toFun m := d (MonoidAlgebra.single m.toMul 1)
-  map_zero' := by
-    simpa only [toMul_zero, ← MonoidAlgebra.one_def] using d.map_one_eq_zero
-  map_add' m n := by
-    rw [toMul_add, ← mul_one (1 : R), ← MonoidAlgebra.single_mul_single,
-      Derivation.leibniz]
-    simp only [Algebra.smul_def, CounitAlgebra.algebraMap_apply,
-      MonoidAlgebra.counit_single, _root_.Bialgebra.counit_one, map_one]
-    -- The counit calculation leaves `1 : B`, while derivation values lie in the synonym `C`.
-    -- Display its identical multiplication on `C` so that `one_mul` applies.
-    change (1 : C) * d _ + (1 : C) * d _ = d _ + d _
-    simp only [one_mul, add_comm]
-
-private theorem monomialDerivative_apply (d : Derivation R A C) (m : Additive X) :
-    monomialDerivative d m = d (MonoidAlgebra.single m.toMul 1) :=
-  rfl
-
 variable (R B) in
 /-- Differentiation at the identity takes a monomial to a linear functional on the tangent space.
 Multiplication of monomials becomes addition of functionals. -/
@@ -65,13 +48,12 @@ def characterToTangentDual : Additive X →+ Module.Dual B (Derivation R A C) wh
     apply LinearMap.ext
     intro d
     simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.zero_apply]
-    rw [← monomialDerivative_apply, map_zero, map_zero]
+    rw [toMul_zero, ← MonoidAlgebra.one_def, d.map_one_eq_zero, map_zero]
   map_add' m n := by
     apply LinearMap.ext
     intro d
     simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply]
-    rw [← monomialDerivative_apply, map_add, map_add, monomialDerivative_apply,
-      monomialDerivative_apply]
+    rw [toMul_add, d.algEquivSelf_apply_single_mul]
 
 @[simp]
 theorem characterToTangentDual_apply (m : Additive X) (d : Derivation R A C) :

@@ -102,11 +102,7 @@ theorem eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod
       floerConformalJetCoeff_jet ω (J p) (Ks p) (Kt p) u _ (hρ.pos z hz)]
     exact hk z hz)
   refine ⟨sub_eq_zero.1 hq, fun z hz ↦ sub_eq_zero.1 ?_⟩
-  refine eqOn_zero_of_ae_orthonormalJet_eq_zero hρ hd.continuousOn
-    (areaMeasure_absolutelyContinuous.ae_le ?_) hz
   rw [hx] at hxz
-  filter_upwards [hxz.symm.trans (Lp.coeFn_zero (V × V × V) 2 (volume.restrict U)),
-    ae_restrict_mem hU] with z hz hzU
-  rw [orthonormalJet_eq_inv_sqrt_smul_jet (hρ.pos z hzU), hz, Pi.zero_apply, smul_zero]
+  exact eqOn_zero_of_ae_jet_eq_zero hρ hd.continuousOn (hxz.symm.trans (Lp.coeFn_zero _ _ _)) hz
 
 end TauCeti.SymplecticForm
