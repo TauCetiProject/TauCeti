@@ -140,9 +140,8 @@ theorem exists_unit_le_gaussian (hu : IsUnitLaw u) (hg : IsStandardGaussianLaw g
     exact one_ne_zero (hg.eLpNorm_id_two.symm.trans
       ((eLpNorm_eq_zero_iff two_ne_zero).2 ((eLpNorm_eq_zero_iff one_ne_zero).1 h)))
   refine ⟨(eLpNorm id 1 g)⁻¹, ENNReal.inv_lt_top.mpr (pos_iff_ne_zero.mpr h₀), fun _ x ↦ ?_⟩
-  rw [← ENNReal.mul_le_mul_iff_right h₀ (hg.memLp_id ENNReal.one_ne_top).eLpNorm_ne_top,
-    ← mul_assoc, ENNReal.mul_inv_cancel h₀ (hg.memLp_id ENNReal.one_ne_top).eLpNorm_ne_top, one_mul]
-  exact eLpNorm_one_mul_lawNorm_le hu hg.symmetricLaw hs x
+  exact (ENNReal.mul_le_iff_le_inv h₀ (hg.memLp_id ENNReal.one_ne_top).eLpNorm_ne_top).mp
+    (eLpNorm_one_mul_lawNorm_le hu hg.symmetricLaw hs x)
 
 /-- At finite unit cotype `q ≥ 1`, a moment multiplier from `s ≤ q` to `q` suffices to
 compare Gaussian and unit sums at moment `s`, uniformly in the length. -/

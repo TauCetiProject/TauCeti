@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.Schatten
 import TauCeti.Analysis.Normed.Module.TypeCotype.Schatten
 import TauCeti.Analysis.Normed.Module.TypeCotype.Sum
 import TauCeti.Analysis.Normed.Module.TypeCotype.Universality
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.InfiniteDimensional
 import TauCeti.Probability.RandomSums.MomentBound.Complex
 import TauCeti.Probability.RandomSums.Norm.Comparison
@@ -94,8 +95,6 @@ private theorem gaussian_products_of_comparison (hu : IsUnitLaw u) (hg : IsStand
       _ = _ := by simp only [mul_assoc]
 
 section TestSpace
-
-local instance : Fact (1 ≤ (4 : ℝ≥0∞)) := ⟨by norm_num⟩
 
 private abbrev TestSpace (𝕜 : Type*) [RCLike 𝕜] :=
   SchattenClass 𝕜 4 (Lp 𝕜 2 (volume : Measure ℝ)) (Lp 𝕜 2 (volume : Measure ℝ))
