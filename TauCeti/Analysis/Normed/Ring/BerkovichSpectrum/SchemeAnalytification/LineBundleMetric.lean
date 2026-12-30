@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.SchemeAnalytification
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Iso
 
 /-!
 # Continuous metrics on line bundles over the Berkovich analytification
@@ -47,11 +49,19 @@ topology of `(X / k)^an`.
   continuous metric, the metrics on `L` form a torsor under `C((X / k)^an, ℝ)`
   (`TauCeti.SchemeAnalytification.LineBundleMetric.instAddTorsor`). For a global frame `e`,
   `‖·‖ -ᵥ ofFrame e` is the Green function `-log ‖e‖` of the frame
-  (`TauCeti.SchemeAnalytification.LineBundleMetric.vsub_ofFrame_apply`), so through
-  `Equiv.vsubConst (ofFrame e he)` the metrics on a line bundle with a global frame are exactly
-  the continuous functions on `(X / k)^an`.
+  (`TauCeti.SchemeAnalytification.LineBundleMetric.vsub_ofFrame_apply`). So once the instance
+  `Nonempty (LineBundleMetric X L)` is provided by `⟨ofFrame e he⟩`, the equivalence
+  `(Equiv.vaddConst (ofFrame e he)).symm`, that is `ρ ↦ ρ -ᵥ ofFrame e he`, identifies the metrics
+  on a line bundle with a global frame with the continuous functions on `(X / k)^an`.
+* `TauCeti.SchemeAnalytification.LineBundleMetric.ext_of_span_eq_top`: two metrics agreeing on
+  one generator of the stalk at every point are equal.
 * `TauCeti.SchemeAnalytification.LineBundleMetric.transport`: an isomorphism of line bundles
-  carries metrics to metrics, compatibly with the action of continuous functions.
+  carries metrics to metrics, compatibly with the action of continuous functions and with
+  differences of metrics.
+* `TauCeti.SchemeAnalytification.LineBundleMetric.transport_eq_iff` and
+  `TauCeti.SchemeAnalytification.LineBundleMetric.transport_eq_iff_forall_exists`: an isomorphism
+  `φ : L ≅ L'` is an isometry from `ρ` to `ρ'` exactly when it preserves the norms of all germs,
+  or equivalently of one generator of the stalk at every analytic point.
 
 ## References
 
@@ -99,24 +109,6 @@ attribute [simp] norm_smul
 
 variable {L : InvertibleSheaf X.left}
 
-/-- Every stalk of a line bundle has a generator over the local ring. -/
-private theorem exists_span_eq_top (L : InvertibleSheaf X.left) (x : X.left) :
-    ∃ g : L.obj.presheaf.stalk x, Submodule.span (X.left.presheaf.stalk x) {g} = ⊤ := by
-  obtain ⟨V, t, hx⟩ := Scheme.Modules.exists_mem_trivialization L.obj x
-  exact ⟨_, Scheme.Modules.span_germ_trivializationGenerator L.obj x t hx⟩
-
-/-- The image of `1` under an isomorphism `R ≃ M` of `R`-modules generates `M`. -/
-private theorem span_linearEquiv_one_eq_top {R M : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] (f : R ≃ₗ[R] M) : Submodule.span R {f 1} = ⊤ :=
-  (Submodule.span_singleton_eq_top_iff _ _).mpr fun v ↦
-    ⟨f.symm v, by rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply]⟩
-
-/-- Every germ is a multiple of a given generator of the stalk. -/
-private theorem exists_smul_eq {x : X.left} {g : L.obj.presheaf.stalk x}
-    (hg : Submodule.span (X.left.presheaf.stalk x) {g} = ⊤) (m : L.obj.presheaf.stalk x) :
-    ∃ a : X.left.presheaf.stalk x, a • g = m :=
-  Submodule.mem_span_singleton.mp (hg ▸ Submodule.mem_top)
-
 variable (ρ : LineBundleMetric X L) (y : SchemeAnalytification X)
 
 /-- The zero germ has norm zero. -/
@@ -126,8 +118,8 @@ theorem norm_zero : ρ.norm y 0 = 0 := by
 
 /-- Norms are nonnegative. -/
 theorem norm_nonneg (m : L.obj.presheaf.stalk y.point) : 0 ≤ ρ.norm y m := by
-  obtain ⟨g, hg⟩ := exists_span_eq_top L y.point
-  obtain ⟨a, rfl⟩ := exists_smul_eq hg m
+  obtain ⟨g, hg⟩ := Scheme.Modules.exists_span_singleton_eq_top L.obj y.point
+  obtain ⟨a, rfl⟩ := (Submodule.span_singleton_eq_top_iff _ _).mp hg m
   rw [ρ.norm_smul]
   exact mul_nonneg (apply_nonneg _ _) (ρ.norm_pos y g hg).le
 
@@ -135,8 +127,8 @@ theorem norm_nonneg (m : L.obj.presheaf.stalk y.point) : 0 ≤ ρ.norm y m := by
 theorem norm_pos_iff {m : L.obj.presheaf.stalk y.point} :
     0 < ρ.norm y m ↔ Submodule.span (X.left.presheaf.stalk y.point) {m} = ⊤ := by
   refine ⟨fun h ↦ ?_, ρ.norm_pos y m⟩
-  obtain ⟨g, hg⟩ := exists_span_eq_top L y.point
-  obtain ⟨a, rfl⟩ := exists_smul_eq hg m
+  obtain ⟨g, hg⟩ := Scheme.Modules.exists_span_singleton_eq_top L.obj y.point
+  obtain ⟨a, rfl⟩ := (Submodule.span_singleton_eq_top_iff _ _).mp hg m
   rw [Scheme.Modules.span_smul_eq_top_iff]
   refine ⟨?_, hg⟩
   by_contra ha
@@ -162,11 +154,21 @@ theorem norm_div_norm_eq (ρ' : LineBundleMetric X L) {m m' : L.obj.presheaf.sta
     (hm : Submodule.span (X.left.presheaf.stalk y.point) {m} = ⊤)
     (hm' : Submodule.span (X.left.presheaf.stalk y.point) {m'} = ⊤) :
     ρ.norm y m / ρ'.norm y m = ρ.norm y m' / ρ'.norm y m' := by
-  obtain ⟨a, rfl⟩ := exists_smul_eq hm' m
+  obtain ⟨a, rfl⟩ := (Submodule.span_singleton_eq_top_iff _ _).mp hm' m
   have ha : y.seminorm (X.left.residue y.point a) ≠ 0 :=
     (seminorm_residue_eq_zero_iff y a).not_left.mpr
       ((Scheme.Modules.span_smul_eq_top_iff L.obj y.point).mp hm).1
   rw [ρ.norm_smul, ρ'.norm_smul, mul_div_mul_left _ _ ha]
+
+/-- Two metrics that agree on one generator of the stalk at every point are equal. -/
+theorem ext_of_span_eq_top {ρ' : LineBundleMetric X L}
+    (h : ∀ y : SchemeAnalytification X, ∃ m : L.obj.presheaf.stalk y.point,
+      Submodule.span (X.left.presheaf.stalk y.point) {m} = ⊤ ∧ ρ.norm y m = ρ'.norm y m) :
+    ρ = ρ' := by
+  ext y n
+  obtain ⟨m, hm, hρ⟩ := h y
+  obtain ⟨a, rfl⟩ := (Submodule.span_singleton_eq_top_iff _ _).mp hm n
+  rw [ρ.norm_smul, ρ'.norm_smul, hρ]
 
 /-! ### Continuity on local frames -/
 
@@ -188,7 +190,8 @@ theorem continuous_norm_germ_of_forall_exists
       norm y.val (L.obj.presheaf.germ U y.val.point y.property s) := by
   refine continuous_of_forall_exists_le fun y ↦ ?_
   obtain ⟨V, hx, e, he, hcont⟩ := h y.val.point
-  obtain ⟨a, ha⟩ := exists_smul_eq he (L.obj.presheaf.germ U y.val.point y.property s)
+  obtain ⟨a, ha⟩ := (Submodule.span_singleton_eq_top_iff _ _).mp he
+    (L.obj.presheaf.germ U y.val.point y.property s)
   -- Near `y`, the section `s` is a regular multiple `r • e` of the frame.
   obtain ⟨W, hWV, hWU, hyW, r, hr⟩ := Scheme.Modules.exists_smul_map_eq_map_of_smul_germ_eq
     L.obj hx y.property ha
@@ -317,21 +320,22 @@ noncomputable instance instVSub : VSub C(SchemeAnalytification X, ℝ) (LineBund
           (ρ''.norm_pos _ _ (hgen _ z.property)).ne'
         refine ((ρ'.continuous_norm_germ V e).div (ρ.continuous_norm_germ V e) (hpos ρ)).log
           (fun z ↦ div_ne_zero (hpos ρ' z) (hpos ρ z)) |>.congr fun z ↦ ?_
-        exact congrArg Real.log
-          (ρ'.norm_div_norm_eq z.val ρ (hgen _ z.property) (span_linearEquiv_one_eq_top _)) }
+        exact congrArg Real.log (ρ'.norm_div_norm_eq z.val ρ (hgen _ z.property)
+          ((LinearEquiv.span_singleton_apply_eq_top_iff _).mpr Ideal.span_singleton_one)) }
 
 /-- The difference of two metrics at `y`, computed on any generator `m` of the stalk. -/
 theorem vsub_apply (ρ' : LineBundleMetric X L) {m : L.obj.presheaf.stalk y.point}
     (hm : Submodule.span (X.left.presheaf.stalk y.point) {m} = ⊤) :
     (ρ -ᵥ ρ') y = Real.log (ρ'.norm y m / ρ.norm y m) :=
-  congrArg Real.log (ρ'.norm_div_norm_eq y ρ (span_linearEquiv_one_eq_top _) hm)
+  congrArg Real.log (ρ'.norm_div_norm_eq y ρ
+    ((LinearEquiv.span_singleton_apply_eq_top_iff _).mpr Ideal.span_singleton_one) hm)
 
 /-- Adding the difference of two metrics to the second one gives back the first. -/
 @[simp]
 theorem vsub_vadd (ρ' : LineBundleMetric X L) : (ρ -ᵥ ρ') +ᵥ ρ' = ρ := by
   ext y m
-  obtain ⟨g, hg⟩ := exists_span_eq_top L y.point
-  obtain ⟨a, rfl⟩ := exists_smul_eq hg m
+  obtain ⟨g, hg⟩ := Scheme.Modules.exists_span_singleton_eq_top L.obj y.point
+  obtain ⟨a, rfl⟩ := (Submodule.span_singleton_eq_top_iff _ _).mp hg m
   have h := ρ.norm_pos y g hg
   have h' := ρ'.norm_pos y g hg
   rw [vadd_norm, ρ.vsub_apply y ρ' hg, ρ.norm_smul, ρ'.norm_smul, Real.exp_neg,
@@ -342,7 +346,7 @@ theorem vsub_vadd (ρ' : LineBundleMetric X L) : (ρ -ᵥ ρ') +ᵥ ρ' = ρ := 
 @[simp]
 theorem vadd_vsub (g : C(SchemeAnalytification X, ℝ)) : (g +ᵥ ρ) -ᵥ ρ = g := by
   ext y
-  obtain ⟨m, hm⟩ := exists_span_eq_top L y.point
+  obtain ⟨m, hm⟩ := Scheme.Modules.exists_span_singleton_eq_top L.obj y.point
   have h := ρ.norm_pos y m hm
   rw [vsub_apply _ y _ hm, vadd_norm, div_mul_cancel_right₀ h.ne', Real.log_inv, Real.log_exp,
     neg_neg]
@@ -368,12 +372,6 @@ section Transport
 
 variable {L' L'' : InvertibleSheaf X.left}
 
-private theorem stalkₗ_inv_stalkₗ_hom (φ : L.obj ≅ L'.obj) (x : X.left)
-    (m : L.obj.presheaf.stalk x) :
-    Scheme.Modules.Hom.stalkₗ φ.inv x (Scheme.Modules.Hom.stalkₗ φ.hom x m) = m := by
-  rw [← LinearMap.comp_apply, ← Scheme.Modules.Hom.stalkₗ_comp, φ.hom_inv_id,
-    Scheme.Modules.Hom.stalkₗ_id, LinearMap.id_apply]
-
 /-- An isomorphism `φ : L ≅ L'` of line bundles carries a metric on `L` to the metric on `L'` for
 which `φ` preserves norms: `‖m‖'_y = ‖φ⁻¹ m‖_y`. -/
 noncomputable def transport (φ : L.obj ≅ L'.obj) (ρ : LineBundleMetric X L) :
@@ -382,9 +380,10 @@ noncomputable def transport (φ : L.obj ≅ L'.obj) (ρ : LineBundleMetric X L) 
   norm_smul y a m := by rw [map_smul, ρ.norm_smul]
   norm_pos y m hm := by
     refine ρ.norm_pos y _ (eq_top_iff.mpr fun n _ ↦ ?_)
-    obtain ⟨a, ha⟩ := exists_smul_eq hm (Scheme.Modules.Hom.stalkₗ φ.hom y.point n)
+    obtain ⟨a, ha⟩ :=
+      (Submodule.span_singleton_eq_top_iff _ _).mp hm (Scheme.Modules.Hom.stalkₗ φ.hom y.point n)
     refine Submodule.mem_span_singleton.mpr ⟨a, ?_⟩
-    rw [← map_smul, ha, stalkₗ_inv_stalkₗ_hom]
+    rw [← map_smul, ha, Scheme.Modules.stalkₗ_inv_stalkₗ_hom]
   continuous_norm_germ U s := by
     simp_rw [Scheme.Modules.Hom.stalkₗ_germ]
     exact ρ.continuous_norm_germ U _
@@ -398,7 +397,31 @@ theorem transport_norm (φ : L.obj ≅ L'.obj) (m : L'.obj.presheaf.stalk y.poin
 /-- The isomorphism `φ` preserves norms between `ρ` and its transport. -/
 theorem transport_norm_stalkₗ_hom (φ : L.obj ≅ L'.obj) (m : L.obj.presheaf.stalk y.point) :
     (ρ.transport φ).norm y (Scheme.Modules.Hom.stalkₗ φ.hom y.point m) = ρ.norm y m := by
-  rw [transport_norm, stalkₗ_inv_stalkₗ_hom]
+  rw [transport_norm, Scheme.Modules.stalkₗ_inv_stalkₗ_hom]
+
+/-- `φ` is an isometry from `ρ` to `ρ'`, that is `ρ'` is the transport of `ρ`, exactly when `φ`
+preserves the norms of all germs. -/
+theorem transport_eq_iff (φ : L.obj ≅ L'.obj) (ρ' : LineBundleMetric X L') :
+    ρ.transport φ = ρ' ↔ ∀ (y : SchemeAnalytification X) (m : L.obj.presheaf.stalk y.point),
+      ρ'.norm y (Scheme.Modules.Hom.stalkₗ φ.hom y.point m) = ρ.norm y m := by
+  refine ⟨fun h y m ↦ h ▸ ρ.transport_norm_stalkₗ_hom y φ m, fun h ↦ ?_⟩
+  ext y n
+  rw [transport_norm, ← h, Scheme.Modules.stalkₗ_hom_stalkₗ_inv]
+
+/-- **Isometries are detected on local frames.** `φ` is an isometry from `ρ` to `ρ'` exactly when
+at every analytic point it preserves the norm of one generator of the stalk. -/
+theorem transport_eq_iff_forall_exists (φ : L.obj ≅ L'.obj) (ρ' : LineBundleMetric X L') :
+    ρ.transport φ = ρ' ↔ ∀ y : SchemeAnalytification X, ∃ m : L.obj.presheaf.stalk y.point,
+      Submodule.span (X.left.presheaf.stalk y.point) {m} = ⊤ ∧
+        ρ'.norm y (Scheme.Modules.Hom.stalkₗ φ.hom y.point m) = ρ.norm y m := by
+  refine ⟨fun h y ↦ ?_, fun h ↦ ext_of_span_eq_top _ fun y ↦ ?_⟩
+  · obtain ⟨m, hm⟩ := Scheme.Modules.exists_span_singleton_eq_top L.obj y.point
+    exact ⟨m, hm, (ρ.transport_eq_iff φ ρ').mp h y m⟩
+  · obtain ⟨m, hm, hρ⟩ := h y
+    -- The image of a generator has positive norm in the transported metric, so it generates.
+    refine ⟨_, ((ρ.transport φ).norm_pos_iff y).mp ?_, by rw [transport_norm_stalkₗ_hom, hρ]⟩
+    rw [transport_norm_stalkₗ_hom]
+    exact ρ.norm_pos y m hm
 
 /-- Transport along the identity does not change the metric. -/
 @[simp]
@@ -418,6 +441,18 @@ theorem transport_trans (φ : L.obj ≅ L'.obj) (ψ : L'.obj ≅ L''.obj) :
 theorem transport_vadd (φ : L.obj ≅ L'.obj) (g : C(SchemeAnalytification X, ℝ)) :
     (g +ᵥ ρ).transport φ = g +ᵥ ρ.transport φ :=
   (rfl)
+
+/-- Transport preserves differences of metrics. -/
+@[simp]
+theorem transport_vsub (φ : L.obj ≅ L'.obj) (ρ' : LineBundleMetric X L) :
+    ρ.transport φ -ᵥ ρ'.transport φ = ρ -ᵥ ρ' := by
+  ext y
+  obtain ⟨m, hm⟩ := Scheme.Modules.exists_span_singleton_eq_top L.obj y.point
+  -- The image of a generator has positive norm in the transported metric, so it generates.
+  have hm' := ((ρ.transport φ).norm_pos_iff y).mp
+    ((ρ.transport_norm_stalkₗ_hom y φ m).symm ▸ ρ.norm_pos y m hm)
+  rw [vsub_apply _ y _ hm', vsub_apply _ y _ hm,
+    transport_norm_stalkₗ_hom, transport_norm_stalkₗ_hom]
 
 /-- Transport along `φ` is an equivalence between the metrics on `L` and on `L'`, with inverse
 the transport along `φ.symm`. -/

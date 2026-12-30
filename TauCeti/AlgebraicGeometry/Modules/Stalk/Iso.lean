@@ -14,8 +14,9 @@ import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 # Isomorphisms of sheaves of modules on stalks
 
 A morphism of `𝒪_X`-modules on a scheme is an isomorphism exactly when all its linear stalk maps
-`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ` are bijective. Isomorphic modules have stalks of the
-same length over the local rings of the scheme.
+`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ` are bijective. The stalk maps of an isomorphism
+and of its inverse are mutually inverse, and isomorphic modules have stalks of the same length over
+the local rings of the scheme.
 -/
 
 public section
@@ -32,6 +33,18 @@ theorem Hom.isIso_iff_forall_bijective_stalkₗ {X : Scheme.{u}} {M N : X.Module
   simp only [Hom.coe_stalkₗ]
   -- `φ.mapPresheaf` is by definition the morphism of presheaves of abelian groups under `φ.val`.
   exact SheafOfModules.isIso_iff_forall_bijective_stalkMap φ
+
+/-- The stalk map of the inverse of an isomorphism undoes the stalk map of the isomorphism. -/
+@[simp]
+theorem stalkₗ_inv_stalkₗ_hom {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ N) (x : X)
+    (m : M.presheaf.stalk x) : e.inv.stalkₗ x (e.hom.stalkₗ x m) = m := by
+  rw [← LinearMap.comp_apply, ← Hom.stalkₗ_comp, e.hom_inv_id, Hom.stalkₗ_id, LinearMap.id_apply]
+
+/-- The stalk map of an isomorphism undoes the stalk map of its inverse. -/
+@[simp]
+theorem stalkₗ_hom_stalkₗ_inv {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ N) (x : X)
+    (m : N.presheaf.stalk x) : e.hom.stalkₗ x (e.inv.stalkₗ x m) = m :=
+  stalkₗ_inv_stalkₗ_hom e.symm x m
 
 /-- Isomorphic `𝒪_X`-modules have stalks of the same length over the local ring at every point. -/
 theorem length_stalk_congr {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ N) (x : X) :
