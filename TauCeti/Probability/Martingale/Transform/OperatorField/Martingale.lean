@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.Transform.OperatorField.Basic
-public import TauCeti.Probability.Martingale.OnCover
+public import TauCeti.Probability.Martingale.Transform.OperatorField.Path
 import TauCeti.Probability.Martingale.OnCover.OperatorField
-import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
 /-!
@@ -20,14 +18,16 @@ and boundedness only for the coefficients used in the window. This puts the tran
 and the input on the same filtration for differential subordination.
 
 The difference part uses `TauCeti.MartingaleOnCover.sum_Ioc_clm_apply_sub`. The initial
-value can be treated separately even when its coefficient is unbounded.
+value can be treated separately even when its coefficient is unbounded. For integer
+time, the same interval sums give a martingale version of the transformed path
+on a σ-finite filtration.
 -/
 
 public section
 
 open MeasureTheory Finset
 
-namespace TauCeti.MartingaleOnCover
+namespace TauCeti
 
 variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
@@ -39,7 +39,7 @@ variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 the filtration `n ↦ ℱ (max a n)`. The initial field has measurable orbits at `a`.
 The difference fields have predictable orbits with a common essential bound on
 `(a, b]`, allowing the null set to depend on the vector. -/
-theorem martingaleTransform_min [SigmaFinite (μ.trim (ℱ.le a))]
+theorem MartingaleOnCover.martingaleTransform_min
     (hf : MartingaleOnCover f ℱ μ) (hz : ∀ x, StronglyMeasurable[ℱ a] fun ω ↦ z ω x)
     (hv : ∀ j ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
     {L : ℝ} (hL : ∀ j ∈ Ioc a b, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ L * ‖x‖) :
@@ -47,13 +47,19 @@ theorem martingaleTransform_min [SigmaFinite (μ.trim (ℱ.le a))]
       (ℱ.comp (τ := fun n ↦ max a n) (monotone_const.max monotone_id)) μ := by
   let τ : ℤ → ℤ := fun n ↦ max a n
   have hτ : Monotone τ := monotone_const.max monotone_id
-  have hm (n : ℤ) : StronglyMeasurable[ℱ.comp hτ n] (fun ω ↦ z ω (f a ω)) := by
+  have hfa := (hf.sigmaIntegrable (i := a) le_rfl).finStronglyMeasurable_trim
+    (ℱ.le a) (hf.stronglyAdapted a)
+  have hzfa :=
+    letI := ℱ a
+    hfa.clm_apply_of_forall hz
+  have hσ := sigmaIntegrable_of_aefinStronglyMeasurable_trim (ℱ.le a)
+    hzfa.aefinStronglyMeasurable
+  have hle (n : ℤ) : ℱ a ≤ ℱ.comp hτ n := by
     rw [Filtration.comp_apply]
-    exact ((hf.stronglyAdapted a).clm_apply_of_forall hz).mono (ℱ.mono (le_max_left a n))
-  have : SigmaFiniteFiltration μ (ℱ.comp hτ) :=
-    Filtration.sigmaFiniteFiltration_comp_of_le hτ (le_max_left a)
-  have hinit := martingaleOnCover_const_fun (μ := μ) hm
-    (fun n ↦ (hm n).aestronglyMeasurable.sigmaIntegrable ((ℱ.comp hτ).le n))
+    exact ℱ.mono (le_max_left a n)
+  have hinit := martingaleOnCover_const_fun (ℱ := ℱ.comp hτ)
+    (fun n ↦ hzfa.stronglyMeasurable.mono (hle n))
+    (fun n ↦ hσ.mono_measurableSpace (hle n))
   -- Continuous additive maps between real normed spaces are real-linear.
   let w (j : ℤ) (ω : Ω) : E →L[ℝ] Y :=
     if j ≤ b then (v j ω : E →+ Y).toRealLinearMap (v j ω).continuous else 0
@@ -84,4 +90,35 @@ theorem martingaleTransform_min [SigmaFinite (μ.trim (ℱ.le a))]
   rw [heq]
   exact hinit.add ((hw.min_const b).comp hτ)
 
-end TauCeti.MartingaleOnCover
+/-- A transformed path of a martingale on a cover has a martingale version on a
+σ-finite filtration. The initial field has tail-measurable orbits, and the difference
+fields have predictable orbits with a common essential bound on each vector. -/
+theorem IsTransformPath.exists_martingaleOnCover [SigmaFiniteFiltration μ ℱ]
+    {g : ℤ → Ω → Y} {t : Ω → Y} (h : IsTransformPath μ z v f g t)
+    (hf : MartingaleOnCover f ℱ μ) (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
+    (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    {L : ℝ} (hL : ∀ j x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ L * ‖x‖) :
+    ∃ g', MartingaleOnCover g' ℱ μ ∧ IsTransformPath μ z v f g' t := by
+  choose g' hg' hgg' using h.aestronglyMeasurable_filtration
+    (fun j ↦ (hf.stronglyAdapted j).aestronglyMeasurable) hz
+    (fun j x ↦ (hv j x).mono (ℱ.mono (Order.sub_one_le j)))
+  have ht := h.congr (fun _ ↦ .rfl) hgg' .rfl
+  refine ⟨g', ?_, ht⟩
+  have hpair (i j : ℤ) (hij : i ≤ j) :
+      SigmaIntegrable (ℱ i) (g' j) μ ∧ IsRelativeCondExp (ℱ.le i) μ (g' j) (g' i) := by
+    have hi := (hg' i).aestronglyMeasurable.sigmaIntegrable (μ := μ) (ℱ.le i)
+    have hs := hf.sum_Ioc_clm_apply_sub i
+      (v := fun k ω ↦ (v k ω : E →+ Y).toRealLinearMap (v k ω).continuous)
+      (fun k _ ↦ hv k) (L := L) (fun k _ ↦ hL k)
+    have heq : (fun ω ↦ ∑ k ∈ Ioc i j, v k ω (f k ω - f (k - 1) ω)) =ᵐ[μ] g' j - g' i :=
+      ht.ae_sub_eq_sum_Ioc.mono fun _ hω ↦ (hω hij).symm
+    have hσ := (hs.sigmaIntegrable hij).congr heq
+    have hzero : IsRelativeCondExp (ℱ.le i) μ (g' j - g' i) 0 := by
+      simpa only [Ioc_self, sum_empty, Pi.zero_def] using
+        (hs.isRelativeCondExp hij).congr_left heq
+    simpa only [sub_add_cancel, zero_add] using
+      And.intro (hσ.add hi) (hzero.add (hi.isRelativeCondExp_self
+        (hg' i).aestronglyMeasurable) hσ hi)
+  exact ⟨hg', fun i j hij ↦ (hpair i j hij).1, fun i j hij ↦ (hpair i j hij).2⟩
+
+end TauCeti

@@ -132,7 +132,7 @@ can exceed any number strictly below `max p p' - 1`. Even deterministic phase
 multiples of one norm-one rank-one map on uniform finite cubes suffice. -/
 theorem exists_lt_norm_Lp_extension_isTransformPath
     (𝕜 : Type*) [RCLike 𝕜] [NormedSpace 𝕜 H] [NormedSpace 𝕜 K]
-    [IsScalarTower ℝ 𝕜 H] [IsScalarTower ℝ 𝕜 K] [Nontrivial H] [Nontrivial K]
+    [Nontrivial H] [Nontrivial K]
     (hp : 1 < p) {C : ℝ≥0} (hC : (C : ℝ) < max p (Real.conjExponent p) - 1) :
     letI : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp.le⟩
     ∃ (n : ℕ) (φ : StrongDual 𝕜 H) (y : K) (d : ℤ → 𝕜)
@@ -167,10 +167,6 @@ theorem exists_lt_norm_Lp_extension_isTransformPath
     (fun j hj ↦ .of_eq ((ha j hj).trans (ha 0 le_rfl).symm)) (fun j hj ↦ .of_eq (hb j hj))
   have hnorm := T.le_opENorm (hu.toLp (f n))
   rw [Lp.eNorm_toLp, Lp.eNorm_def, eLpNorm_congr_ae (heq.mono fun _ h ↦ h.2)] at hnorm
-  by_contra! h
-  have hle : ‖T‖ₑ ≤ C := by
-    rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
-    exact h
-  exact hlt.not_ge (hnorm.trans (mul_le_mul_left hle _))
+  exact (coe_lt_eNorm (x := T)).mp (lt_of_mul_lt_mul_right' (hlt.trans_le hnorm))
 
 end TauCeti
