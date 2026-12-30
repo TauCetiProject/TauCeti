@@ -194,23 +194,32 @@ def continuousMulEquivCongr {N' G' : Type*} [Group N'] [Group G']
   continuous_invFun := (fn.symm.continuous.comp continuous_left).semidirectProduct_mk
     (fg.symm.continuous.comp continuous_right)
 
-/-- The isomorphism of semidirect products acts by the given isomorphisms on the coordinates. -/
+/-- The underlying group isomorphism of `continuousMulEquivCongr` is `SemidirectProduct.congr`. -/
+@[simp]
+theorem coe_continuousMulEquivCongr {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g))) :
+    (continuousMulEquivCongr fn fg h : N ⋊[φ] G ≃* N' ⋊[φ'] G') = congr fn fg h :=
+  (rfl)
+
+/-- The forward map of `continuousMulEquivCongr` is `SemidirectProduct.congr`. -/
 @[simp]
 theorem continuousMulEquivCongr_apply {N' G' : Type*} [Group N'] [Group G']
     [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
     (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
     (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g)))
-    (x : N ⋊[φ] G) : continuousMulEquivCongr fn fg h x = ⟨fn x.left, fg x.right⟩ :=
+    (x : N ⋊[φ] G) : continuousMulEquivCongr fn fg h x = congr (fn : N ≃* N') fg h x :=
   (rfl)
 
-/-- The inverse isomorphism of semidirect products acts by the inverses on the coordinates. -/
+/-- The inverse map of `continuousMulEquivCongr` is the inverse of `SemidirectProduct.congr`. -/
 @[simp]
 theorem continuousMulEquivCongr_symm_apply {N' G' : Type*} [Group N'] [Group G']
     [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
     (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
     (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g)))
     (x : N' ⋊[φ'] G') :
-    (continuousMulEquivCongr fn fg h).symm x = ⟨fn.symm x.left, fg.symm x.right⟩ :=
+    (continuousMulEquivCongr fn fg h).symm x = (congr (fn : N ≃* N') fg h).symm x :=
   (rfl)
 
 /-- Compatible open quotient homomorphisms induce an open quotient map on semidirect products. -/

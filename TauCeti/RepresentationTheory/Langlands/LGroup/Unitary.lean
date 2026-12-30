@@ -150,8 +150,8 @@ theorem not_commute_inr_inl_scalar {w : W} (hw : ε w = -1) {u : Aˣ} (hu : u ^ 
         (Matrix.GeneralLinearGroup.scalar (Fin (n + 1)) u))) := by
   intro h
   have hl := congrArg (GeneralLinear.pointsMulEquiv (n + 1)) (commute_inr_iff.mp h.symm).1
-  rw [left_inl, GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction_comp, hw, typeAGraphMulAut_neg_one,
-    MulEquiv.apply_symm_apply, typeAGraphAutomorphism_scalar] at hl
+  rw [left_inl, GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction_comp, hw,
+    typeAGraphMulAut_neg_one, MulEquiv.apply_symm_apply, typeAGraphAutomorphism_scalar] at hl
   have hu' := Matrix.GeneralLinearGroup.scalar_injective hl
   exact hu (by rw [sq, ← inv_eq_iff_mul_eq_one, hu'])
 

@@ -158,11 +158,9 @@ def PinnedAction.map {a : Q →* b.basedAut} (L : M.PinnedAction a) (e : P.Equiv
     have hx : ((a' q)⁻¹ : P'.Aut) • e.weightEquiv x =
         e.weightEquiv (((a q)⁻¹ : P.Aut) • x) := by
       rw [ha, ← map_inv, RootPairing.Equiv.autCongr_smul]
-    simp only [MonoidHom.comp_apply, MonoidHom.dualAction_apply,
-      AddMonoidHom.toMultiplicative_apply_apply, Representation.toMulAut_symm_apply, toAdd_ofAdd,
-      RootPairing.weightRepresentation_apply, Subgroup.subtype_apply, InvMemClass.coe_inv,
-      LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap]
-    rw [hx]
+    simp only [MonoidHom.comp_apply, RootPairing.dualAction_weightRepresentation_apply,
+      AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, Subgroup.subtype_apply,
+      LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap, hx]
   coordinate_mem_borel_iff := L.coordinate_mem_borel_iff
   dualCotangentMap_simpleRootVector q j := by
     subst hN

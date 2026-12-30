@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.GraphAutomorphism
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.RootModel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Opposition
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Action
+import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 
 /-!
 # The quasi-split unitary action on the pinned general linear group
@@ -91,16 +92,16 @@ def unitaryPinnedAction :
     rcases Int.units_eq_one_or (ε q) with h | h
     · simp [pointsAction_comp, h]
     · -- The inverse of the based automorphism of `q` is the opposition automorphism.
-      have hq : ((diagonalRootBase.{u} n).oppositionAction.comp ε q)⁻¹ =
-          ⟨oppositionAut _ _, oppositionAut_mem_basedAut _ _⟩ := by
-        rw [MonoidHom.comp_apply, h, ← map_inv, Int.units_inv_eq_self,
-          Base.oppositionAction_neg_one]
+      have hq : ((diagonalRootBase.{u} n).basedAut.subtype
+          ((diagonalRootBase.{u} n).oppositionAction.comp ε q))⁻¹ =
+            oppositionAut _ (diagonalRootBase n) := by
+        rw [MonoidHom.comp_apply, h, ← map_inv, ← map_inv, Int.units_inv_eq_self,
+          Base.oppositionAction_neg_one, Subgroup.subtype_apply]
       rw [pointsMulEquiv_pointsAction_typeAGraphAction_comp, h, typeAGraphMulAut_neg_one,
         pointsMulEquiv_rootModel_torusPoints, pointsMulEquiv_rootModel_torusPoints,
         typeAGraphAutomorphism_diagGL]
       refine congrArg _ (funext fun i ↦ ?_)
-      simp only [MonoidHom.dualAction_apply, Representation.toMulAut_symm_apply, toAdd_ofAdd,
-        weightRepresentation_apply, hq, Subgroup.subtype_apply, oppositionAut_smul_single,
+      rw [dualAction_weightRepresentation_apply, hq, toAdd_ofAdd, oppositionAut_smul_single,
         ofAdd_neg, map_inv]
   coordinate_mem_borel_iff q f := by
     rw [MonoidHom.comp_apply, standardPinning_borel]

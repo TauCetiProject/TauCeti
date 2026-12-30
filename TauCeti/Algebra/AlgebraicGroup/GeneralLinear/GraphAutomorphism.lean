@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Subgroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
 public import TauCeti.GroupTheory.GroupAction.Involution
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GraphAutomorphism
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # The type-A graph automorphism on the general linear group scheme
@@ -64,9 +65,7 @@ variable (R : Type u) [CommRing R] (r : ℕ)
 `Q` is the signed reversal matrix `TauCeti.typeAGraphConjugator`. -/
 noncomputable def typeAGraphCoordinateIso :
     coordinateHopfAlgebra R (r + 1) ≅ coordinateHopfAlgebra R (r + 1) :=
-  CommHopfAlgCat.innerConjugationIso _
-      ((pointsMulEquiv (r + 1)).symm (typeAGraphConjugator r R)) ≪≫
-    inverseTransposeCoordinateIso R (r + 1)
+  conjCoordinateIso (typeAGraphConjugator r R) ≪≫ inverseTransposeCoordinateIso R (r + 1)
 
 /-- **On points with values in any algebra, the coordinate automorphism is the graph automorphism
 of matrices.** -/
@@ -75,19 +74,11 @@ theorem pointsMulEquiv_comp_typeAGraphCoordinateIso (A : Type v) [CommRing A] [A
     pointsMulEquiv (r + 1) (toConv (f.ofConv.comp ((typeAGraphCoordinateIso R r).hom.hom :
         coordinateHopfAlgebra R (r + 1) →ₐ[R] coordinateHopfAlgebra R (r + 1)))) =
       typeAGraphAutomorphism r A (pointsMulEquiv (r + 1) f) := by
-  let H := coordinateHopfAlgebra R (r + 1)
-  let c := (pointsMulEquiv (R := R) (A := R) (r + 1)).symm (typeAGraphConjugator r R)
-  let x := toConv (f.ofConv.comp ((inverseTransposeCoordinateIso R (r + 1)).hom.hom : H →ₐ[R] H))
-  have hcomp : toConv (f.ofConv.comp ((typeAGraphCoordinateIso R r).hom.hom : H →ₐ[R] H)) =
-      toConv (x.ofConv.comp (HopfAlgebra.pointConjugationAlgHom c)) := by
-    rw [← CommHopfAlgCat.innerConjugationIso_hom_toAlgHom, typeAGraphCoordinateIso, Iso.trans_hom,
-      CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ofConv_toConv, AlgHom.comp_assoc]
-  have hc : pointsMulEquiv (r + 1) (AlgHom.mapValue (Algebra.ofId R A) c) =
-      typeAGraphConjugator r A := by
-    rw [pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
-    exact map_typeAGraphConjugator (algebraMap R A) r
-  rw [hcomp, HopfAlgebra.comp_pointConjugationAlgHom, map_mul, map_mul, map_inv, hc,
+  rw [typeAGraphCoordinateIso, Iso.trans_hom, CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom,
+    ← AlgHom.comp_assoc, ← ofConv_toConv (f.ofConv.comp _),
+    pointsMulEquiv_toConv_comp_conjCoordinateIso,
     pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso, typeAGraphAutomorphism_apply]
+  simp only [Matrix.GeneralLinearGroup.map, RingHom.toMonoidHom_eq_coe, map_typeAGraphConjugator]
 
 variable {R r}
 
@@ -150,20 +141,6 @@ theorem typeAGraphCoordinateIso_hom_comp_rootSubgroupCoordinateMap_lower (i : Fi
   typeAGraphCoordinateIso_hom_comp_rootSubgroupCoordinateMap_of_transvectionUnit _ _
     fun _ _ ↦ typeAGraphAutomorphism_transvectionUnit_lower r i
 
-private theorem typeAGraphCoordinateIso_hom_mem_definingHopfIdeal
-    {x : coordinateHopfAlgebra R (r + 1)} (hx : x ∈ UpperTriangular.definingHopfIdeal R (r + 1)) :
-    (typeAGraphCoordinateIso R r).hom.hom x ∈ UpperTriangular.definingHopfIdeal R (r + 1) := by
-  -- Test on the universal point of the upper triangular subgroup.
-  have hq := CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup _
-    (UpperTriangular.definingHopfIdeal R (r + 1))
-  rw [UpperTriangular.mem_definingPointsSubgroup_iff,
-    ← typeAGraphAutomorphism_mem_upperTriangularGroup_iff,
-    ← pointsMulEquiv_comp_typeAGraphCoordinateIso,
-    ← UpperTriangular.mem_definingPointsSubgroup_iff] at hq
-  have h := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp hq x hx
-  rwa [ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-    CommHopfAlgCat.universalPoint_apply_eq_zero_iff] at h
-
 /-- **The graph automorphism preserves the upper triangular subgroup** as a subgroup scheme, over
 every commutative ring. -/
 @[simp]
@@ -171,9 +148,13 @@ theorem typeAGraphCoordinateIso_hom_mem_definingHopfIdeal_iff
     {x : coordinateHopfAlgebra R (r + 1)} :
     (typeAGraphCoordinateIso R r).hom.hom x ∈ UpperTriangular.definingHopfIdeal R (r + 1) ↔
       x ∈ UpperTriangular.definingHopfIdeal R (r + 1) := by
-  refine ⟨fun h ↦ ?_, typeAGraphCoordinateIso_hom_mem_definingHopfIdeal⟩
-  have hx := typeAGraphCoordinateIso_hom_mem_definingHopfIdeal h
-  rwa [← CommHopfAlgCat.comp_apply, typeAGraphCoordinateIso_hom_comp_self] at hx
+  have h := (HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup
+    (typeAGraphCoordinateIso R r) (UpperTriangular.definingHopfIdeal R (r + 1))
+    (UpperTriangular.definingHopfIdeal R (r + 1))).mpr fun A y ↦ by
+      rw [UpperTriangular.mem_definingPointsSubgroup_iff,
+        UpperTriangular.mem_definingPointsSubgroup_iff, pointsMulEquiv_comp_typeAGraphCoordinateIso,
+        typeAGraphAutomorphism_mem_upperTriangularGroup_iff]
+  exact HopfIdeal.mem_comapOfSurjective.symm.trans (by rw [h])
 
 section Action
 
