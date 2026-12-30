@@ -71,7 +71,6 @@ Young diagram occur in it.
 public section
 
 open CategoryTheory Matrix Representation
-open scoped MonoidAlgebra
 
 namespace TauCeti
 
@@ -88,8 +87,6 @@ theorem exists_nonempty_equiv_directSum_rationalWeylRep (hρ : IsRationalRep ρ)
       Nonempty (ρ.Equiv (Representation.directSum fun i ↦ rationalWeylRep ℂ n (l i))) := by
   have := hρ.finite
   have := hρ.isSemisimpleRepresentation
-  have : Module.Finite ℂ[GL (Fin n) ℂ] ρ.asModule :=
-    .of_restrictScalars_finite ℂ ℂ[GL (Fin n) ℂ] ρ.asModule
   obtain ⟨m, S, hS, ⟨e⟩⟩ := ρ.exists_nonempty_equiv_directSum_isIrreducible
   -- Each summand is a quotient of `ρ`, by an equivariant projection, so it is rational.
   have hrat (i : Fin m) : IsRationalRep (S i).toRepresentation := by
