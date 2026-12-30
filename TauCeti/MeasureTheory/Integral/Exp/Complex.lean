@@ -11,13 +11,9 @@ public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.ExpDecay
-import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
-import TauCeti.Basic.Complex.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Exp.Decay
-import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # Integrability, interval and half-line integrals with a complex exponential kernel
@@ -48,8 +44,6 @@ functions weighted by the complex exponential kernel `t ↦ Complex.exp (-s * t)
   `∫ r in a..b, s * exp (-s * r) = exp (-s * a) - exp (-s * b)` for all `s : ℂ`, including `s = 0`.
 * `TauCeti.intervalIntegral_ofReal_cpow_neg_sub_one`: substitution `x = exp t` identifying
   `∫ x in u..v, x ^ (-z - 1)` with `∫ t in log u..log v, exp (-z * t)` for `0 < u, v`.
-* `TauCeti.re_integral_weighted_exp_pos`: positivity of the real part of a weighted Laplace
-  integral with denominator `t² + 1`.
 * `TauCeti.inv_ofReal_sub_ofReal_mul_I_eq_integral`:
   `1 / (x - iε) = 2πi ∫_{ξ < 0} e^{2π (ε + i x) ξ} dξ` for `ε > 0` and real `x`.
 
@@ -221,49 +215,6 @@ section HalfLine
 
 open Complex
 open scoped Real
-
-/-- The Laplace kernel with weight `1/(t² + 1)` is dominated by that weight for `Re z ≥ 0`. -/
-theorem norm_exp_neg_mul_div_sq_add_one_le {z : ℂ} (hz : 0 ≤ z.re) {t : ℝ} (ht : 0 ≤ t) :
-    ‖cexp (-(z * t)) / (t ^ 2 + 1)‖ ≤ (1 + t ^ 2)⁻¹ := by
-  rw [norm_div, norm_ofReal_sq_add_one, div_eq_mul_inv]
-  exact mul_le_of_le_one_left (by positivity)
-    (by simpa only [neg_mul] using Complex.norm_exp_neg_mul_ofReal_le_one hz ht)
-
-/-- The Laplace kernel with weight `1/(t² + 1)` is continuous on the real line. -/
-theorem continuous_exp_neg_mul_div_sq_add_one (z : ℂ) :
-    Continuous fun t : ℝ ↦ cexp (-(z * t)) / (t ^ 2 + 1) :=
-  Continuous.div (by fun_prop) (by fun_prop)
-    fun t ↦ (add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t)
-
-/-- `t ↦ e^{−zt}/(t² + 1)` is integrable on `(0, ∞)` for `Re z ≥ 0`. -/
-theorem integrableOn_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 ≤ z.re) :
-    IntegrableOn (fun t : ℝ ↦ cexp (-(z * t)) / (t ^ 2 + 1)) (Ioi 0) :=
-  integrable_inv_one_add_sq.integrableOn.mono'
-    (continuous_exp_neg_mul_div_sq_add_one z).aestronglyMeasurable
-    ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht ↦
-      norm_exp_neg_mul_div_sq_add_one_le hz (le_of_lt ht))
-
-/-- `t ↦ t e^{−zt}/(t² + 1)` is integrable on `(0, ∞)` for `Re z > 0`. -/
-theorem integrableOn_mul_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 < z.re) :
-    IntegrableOn (fun t : ℝ ↦ t * cexp (-(z * t)) / (t ^ 2 + 1)) (Ioi 0) := by
-  have h := integrableOn_exp_mul_complex_Ioi (a := -z) (by simpa using hz) 0
-  simpa only [IntegrableOn, div_mul_eq_mul_div, neg_mul, add_comm (1 : ℂ)] using
-    integrable_div_one_add_sq_mul h.integrable
-
-/-- For real `x` and a weight `a` positive on `(0, ∞)`, the integral of
-`a(t) exp(-xt) / (t² + 1)` over that half-line has positive real part whenever integrable. -/
-theorem re_integral_weighted_exp_pos {x : ℝ} (a : ℝ → ℝ)
-    (ha : ∀ t, 0 < t → 0 < a t)
-    (hint : IntegrableOn (fun t : ℝ ↦ a t * cexp (-(x * t)) / (t ^ 2 + 1)) (Ioi 0)) :
-    0 < (∫ t in Ioi (0 : ℝ), a t * cexp (-(x * t)) / (t ^ 2 + 1)).re := by
-  rw [← reCLM_apply, ← reCLM.integral_comp_comm hint]
-  refine setIntegral_pos_of_ae_pos (by simp) (reCLM.integrable_comp hint) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have h : 0 < a t * Real.exp (-(x * t)) / (t ^ 2 + 1) :=
-    div_pos (mul_pos (ha t ht) (Real.exp_pos _)) (by positivity)
-  rw [← Complex.ofReal_re (a t * Real.exp (-(x * t)) / (t ^ 2 + 1))] at h
-  push_cast at h
-  exact h
 
 /-- **`1 / (x - iε)` as a half-line exponential integral.** For `ε > 0` and real `x`,
 `1 / (x - iε) = 2πi ∫_{ξ < 0} e^{2π (ε + i x) ξ} dξ`. -/

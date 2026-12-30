@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
 import TauCeti.Analysis.Complex.ClosedHalfPlane
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.LaplaceTransform.Basic
-import TauCeti.Analysis.LaplaceTransform.RationalKernel
+import TauCeti.Analysis.LaplaceTransform.OneAddSqKernel
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.SlitPlane
 
 /-!

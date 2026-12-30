@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.SineIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.HalfPlane.Unbounded
 import TauCeti.Analysis.Complex.Inner
+import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
@@ -800,10 +801,8 @@ private theorem tendsto_cosIntegral_neg_of_eventually_eq {x : ℝ} (hx : 0 < x) 
 /-- `Ci(−x + iy) → Ci(x) + πi` as `y → 0+`. -/
 theorem tendsto_cosIntegral_neg_add_mul_I {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ cosIntegral (-x + y * I)) (𝓝[>] 0) (𝓝 (cosIntegral x + π * I)) := by
-  have hu : Tendsto (fun y : ℝ ↦ (x - y * I : ℂ)) (𝓝[>] 0) (𝓝 x) :=
-    ((by fun_prop : Continuous fun y : ℝ ↦ (x - y * I : ℂ)).tendsto' 0 _ (by simp)).mono_left
-      nhdsWithin_le_nhds
-  have h := tendsto_cosIntegral_neg_of_eventually_eq hx (c := π * I) hu <| by
+  have h := tendsto_cosIntegral_neg_of_eventually_eq hx (c := π * I)
+      ((Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg x).mono_right nhdsWithin_le_nhds) <| by
     filter_upwards [self_mem_nhdsWithin] with y hy
     exact cosIntegral_neg_eq_add_pi_mul_I (Or.inl (by simpa using (mem_Ioi.1 hy)))
   simpa only [neg_sub', sub_neg_eq_add] using h
@@ -811,10 +810,8 @@ theorem tendsto_cosIntegral_neg_add_mul_I {x : ℝ} (hx : 0 < x) :
 /-- `Ci(−x − iy) → Ci(x) − πi` as `y → 0+`. -/
 theorem tendsto_cosIntegral_neg_sub_mul_I {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ cosIntegral (-x - y * I)) (𝓝[>] 0) (𝓝 (cosIntegral x - π * I)) := by
-  have hu : Tendsto (fun y : ℝ ↦ (x + y * I : ℂ)) (𝓝[>] 0) (𝓝 x) :=
-    ((by fun_prop : Continuous fun y : ℝ ↦ (x + y * I : ℂ)).tendsto' 0 _ (by simp)).mono_left
-      nhdsWithin_le_nhds
-  have h := tendsto_cosIntegral_neg_of_eventually_eq hx (c := -(π * I)) hu <| by
+  have h := tendsto_cosIntegral_neg_of_eventually_eq hx (c := -(π * I))
+      ((Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos x).mono_right nhdsWithin_le_nhds) <| by
     filter_upwards [self_mem_nhdsWithin] with y hy
     rw [← sub_eq_add_neg]
     exact cosIntegral_neg_eq_sub_pi_mul_I (Or.inl (by simpa using (mem_Ioi.1 hy)))
