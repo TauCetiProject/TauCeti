@@ -41,6 +41,8 @@ ordinals of a ground model with those of an extension.
 * `ZFClass.IsTransitive.realize_subsetFormula`, `ZFClass.IsTransitive.realize_isTransitiveFormula`,
   `ZFClass.IsTransitive.realize_isOrdinalFormula`: absoluteness of the three formulas for a
   transitive class.
+* `ZFClass.IsTransitive.isOrdinal_apply_iff`: a map between transitive classes preserving and
+  reflecting `isOrdinalFormula` preserves and reflects being a von Neumann ordinal.
 
 ## References
 
@@ -188,5 +190,17 @@ theorem IsTransitive.realize_isOrdinalFormula (hC : C.IsTransitive) (v : Fin 1 �
     set.isOrdinalFormula.Realize v ↔ (v 0 : ZFSet.{u}).IsOrdinal := by
   rw [← hC.formula_realize_val_comp set.isDeltaZero_isOrdinalFormula,
     ZFSet.realize_isOrdinalFormula, Function.comp_apply]
+
+/-- A map between transitive classes that preserves and reflects `isOrdinalFormula` preserves
+and reflects being a von Neumann ordinal. -/
+theorem IsTransitive.isOrdinal_apply_iff (hC : C.IsTransitive) {D : ZFClass.{u}}
+    (hD : D.IsTransitive) {g : C → D}
+    (hg : ∀ x : C, set.isOrdinalFormula.Realize (g ∘ ![x]) ↔ set.isOrdinalFormula.Realize ![x])
+    (x : C) : (g x : ZFSet.{u}).IsOrdinal ↔ (x : ZFSet.{u}).IsOrdinal := by
+  have hcomp : g ∘ ![x] = ![g x] := (FinVec.map_eq g ![x]).symm
+  have h : set.isOrdinalFormula.Realize ![g x] ↔ set.isOrdinalFormula.Realize ![x] :=
+    hcomp ▸ hg x
+  simpa only [Matrix.cons_val_zero] using
+    (hD.realize_isOrdinalFormula ![g x]).symm.trans (h.trans (hC.realize_isOrdinalFormula ![x]))
 
 end ZFClass

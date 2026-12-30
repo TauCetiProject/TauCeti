@@ -37,6 +37,8 @@ hierarchy `V_ α`.
 * `ZFSet.rank_omega`: the rank of `ZFSet.omega` is `ω`.
 * `Ordinal.iioToZFSetOrderIso`: the elements of a von Neumann ordinal, ordered by inclusion, are
   order-isomorphic to the ordinals below it.
+* `ZFSet.IsOrdinal.toZFSet_mem_iff_lt_rank`: a von Neumann ordinal belongs to a von Neumann
+  ordinal exactly when its ordinal is strictly below the rank.
 -/
 
 public section
@@ -142,5 +144,12 @@ theorem mem_prod_toZFSet_omega0_iff {p : ZFSet.{u}} :
 @[simp]
 theorem rank_omega : rank omega.{u} = ω := by
   rw [← toZFSet_omega0, rank_toZFSet]
+
+/-- A von Neumann ordinal `γ.toZFSet` belongs to a von Neumann ordinal `x` exactly when
+`γ < x.rank`. -/
+theorem IsOrdinal.toZFSet_mem_iff_lt_rank {x : ZFSet.{u}} (hx : x.IsOrdinal)
+    {γ : Ordinal.{u}} : γ.toZFSet ∈ x ↔ γ < x.rank := by
+  conv_lhs => rw [← hx.toZFSet_rank_eq]
+  exact Ordinal.toZFSet_mem_toZFSet_iff
 
 end ZFSet
