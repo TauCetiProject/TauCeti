@@ -156,14 +156,6 @@ theorem ofIndicator_eqn (i : ι) :
 
 end OfIndicator
 
-/-- Two continuous factors which agree after multiplication by an equation are equal. -/
-private theorem eq_of_mul_eqn_eq {i : ι} {V : Set B} (hV : IsOpen V) (hVi : V ⊆ d.baseSet i)
-    {u v : B → 𝕜} (hu : ContinuousOn u V) (hv : ContinuousOn v V)
-    (h : ∀ b ∈ V, u b * d.eqn i b = v b * d.eqn i b) {b : B} (hb : b ∈ V) : u b = v b := by
-  have hE : EqOn u v (V ∩ {b | d.eqn i b ≠ 0}) := fun y hy ↦ mul_right_cancel₀ hy.2 (h y hy.1)
-  exact hE.of_subset_closure hu hv inter_subset_left
-    (fun y hy ↦ hV.inter_closure ⟨hy, d.baseSet_subset_closure i (hVi hy)⟩) hb
-
 /-- The ratio of the equations at `i` and `j`: on the common base set, the continuous function
 vanishing nowhere which is `d.eqn j / d.eqn i` off the zeros. -/
 def ratio (i j : ι) : B → 𝕜 :=
@@ -189,25 +181,34 @@ theorem ratio_eq_div {i j : ι} {b : B} (hj : b ∈ d.baseSet j) (hb : d.eqn i b
   have hi : b ∈ d.baseSet i := by_contra fun hi ↦ hb (d.eqn_eq_zero_of_notMem_baseSet i b hi)
   rw [← d.ratio_mul_eqn hi hj, mul_div_cancel_right₀ _ hb]
 
+/-- The ratio of the equations at `i` and `j` is the only continuous factor carrying `d.eqn i` to
+`d.eqn j`: on an open subset `V` of the common base set, any such factor agrees with it, also at the
+zeros of the equations. -/
+theorem ratio_eq_of_eqn_eq_mul {i j : ι} {V : Set B} (hV : IsOpen V)
+    (hVij : V ⊆ d.baseSet i ∩ d.baseSet j) {u : B → 𝕜} (hu : ContinuousOn u V)
+    (h : ∀ b ∈ V, d.eqn j b = u b * d.eqn i b) {b : B} (hb : b ∈ V) : d.ratio i j b = u b := by
+  have hE : EqOn (d.ratio i j) u (V ∩ {b | d.eqn i b ≠ 0}) := fun y hy ↦
+    mul_right_cancel₀ hy.2 <|
+      (d.ratio_mul_eqn (hVij hy.1).1 (hVij hy.1).2).trans (h y hy.1)
+  exact hE.of_subset_closure ((d.continuousOn_ratio i j).mono hVij) hu inter_subset_left
+    (fun y hy ↦ hV.inter_closure ⟨hy, d.baseSet_subset_closure i (hVij hy).1⟩) hb
+
 /-- The ratio of an equation to itself is `1`. -/
 theorem ratio_self {i : ι} {b : B} (hi : b ∈ d.baseSet i) : d.ratio i i b = 1 :=
-  d.eq_of_mul_eqn_eq (d.isOpen_baseSet i) subset_rfl
-    ((d.continuousOn_ratio i i).mono (subset_inter subset_rfl subset_rfl))
-    continuousOn_const (fun y hy ↦ by rw [d.ratio_mul_eqn hy hy, one_mul]) hi
+  d.ratio_eq_of_eqn_eq_mul (u := fun _ ↦ 1) (d.isOpen_baseSet i)
+    (subset_inter subset_rfl subset_rfl) continuousOn_const (fun _ _ ↦ (one_mul _).symm) hi
 
 /-- **The cocycle condition** for the ratios of the equations. -/
 theorem ratio_mul_ratio {i j k : ι} {b : B}
     (hb : b ∈ d.baseSet i ∩ d.baseSet j ∩ d.baseSet k) :
     d.ratio j k b * d.ratio i j b = d.ratio i k b :=
-  d.eq_of_mul_eqn_eq (u := fun b ↦ d.ratio j k b * d.ratio i j b)
+  (d.ratio_eq_of_eqn_eq_mul (u := fun b ↦ d.ratio j k b * d.ratio i j b)
     (((d.isOpen_baseSet i).inter (d.isOpen_baseSet j)).inter (d.isOpen_baseSet k))
-    (fun _ hy ↦ hy.1.1)
+    (inter_subset_inter_left _ inter_subset_left)
     (((d.continuousOn_ratio j k).mono (inter_subset_inter_left _ inter_subset_right)).mul
       ((d.continuousOn_ratio i j).mono inter_subset_left))
-    ((d.continuousOn_ratio i k).mono (inter_subset_inter_left _ inter_subset_left))
     (fun y hy ↦ by
-      rw [mul_assoc, d.ratio_mul_eqn hy.1.1 hy.1.2, d.ratio_mul_eqn hy.1.2 hy.2,
-        d.ratio_mul_eqn hy.1.1 hy.2]) hb
+      rw [mul_assoc, d.ratio_mul_eqn hy.1.1 hy.1.2, d.ratio_mul_eqn hy.1.2 hy.2]) hb).symm
 
 /-- **The line bundle of a system of local equations**, as a coordinate core: it has a chart over
 each `d.baseSet i`, and the transition from the chart `i` to the chart `j` is multiplication by the

@@ -101,10 +101,9 @@ theorem exists_continuousRiemannianMetric_inner_smul_I :
 end Metric
 
 variable (F L) in
-/-- **Continuous Hermitian fibre norms.** The fibres of a complex vector bundle of finite rank over
-a normal paracompact space have complex norms, here positive definite seminorms, that are continuous
-on the total space. The proof takes the norms of the Hermitian metric of
-`TauCeti.exists_continuousRiemannianMetric_inner_smul_I`. -/
+/-- **Continuous complex fibre norms.** The fibres of a complex vector bundle of finite rank over a
+normal paracompact space have complex norms, here positive definite seminorms, that are continuous
+on the total space. -/
 theorem exists_seminorm_continuous_totalSpace_and_pos :
     ∃ ν : ∀ b, Seminorm ℂ (L b), Continuous (fun v : TotalSpace F L ↦ ν v.proj v.snd) ∧
       ∀ b (v : L b), v ≠ 0 → 0 < ν b v := by

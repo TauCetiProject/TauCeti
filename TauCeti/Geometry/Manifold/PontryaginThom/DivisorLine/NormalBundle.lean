@@ -233,8 +233,8 @@ private theorem exists_tubeEquation_eq_mul (hΦ : ∀ i, IsOpenEmbedding (Φ i))
       ∀ b ∈ tubeEquationSet f Φ p ∩ tubeEquationSet f Φ q,
         u b ≠ 0 ∧ tubeEquation Φ m q b = u b * tubeEquation Φ m p b := by
   by_cases h : ∀ b ∈ tubeEquationSet f Φ p ∩ tubeEquationSet f Φ q, ∀ i, b ∉ range (f i)
-  · exact exists_continuousOn_eq_mul_of_ne_zero
-      ((continuousOn_tubeEquation hΦ m p).mono inter_subset_left)
+  · exact ((continuousOn_tubeEquation hΦ m p).mono
+      inter_subset_left).exists_continuousOn_eq_mul_of_ne_zero
       ((continuousOn_tubeEquation hΦ m q).mono inter_subset_right)
       (fun b hb ↦ tubeEquation_ne_zero hΦ hΦf m hb.1 (h b hb))
       (fun b hb ↦ tubeEquation_ne_zero hΦ hΦf m hb.2 (h b hb))

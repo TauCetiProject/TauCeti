@@ -244,8 +244,8 @@ private theorem exists_tubeDivisorSectionCoord_eq_mul (h : ∀ i, IsFramedTube (
     refine tubeDivisorSectionCoord_ne_zero h m ?_ (notMem_iUnion_of_ne hd hjk hb.1 hb.2)
     rcases hl with rfl | rfl
     exacts [hb.1, hb.2]
-  exact exists_continuousOn_eq_mul_of_ne_zero
-    ((continuousOn_tubeDivisorSectionCoord h m j).mono inter_subset_left)
+  exact ((continuousOn_tubeDivisorSectionCoord h m j).mono
+    inter_subset_left).exists_continuousOn_eq_mul_of_ne_zero
     ((continuousOn_tubeDivisorSectionCoord h m k).mono inter_subset_right)
     (fun b hb ↦ hne (.inl rfl) hb) (fun b hb ↦ hne (.inr rfl) hb)
 

@@ -24,16 +24,16 @@ the power `mᵢ` of a complex normal coordinate
 `𝒪(Σ mᵢ C i)` has a canonical section, which vanishes exactly on the curves with `mᵢ ≠ 0`. When
 `X` is closed, the first Chern class of `𝒪(Σ mᵢ C i)` is Poincaré dual to `∑ i, mᵢ [C i]`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.secondPoincareDualEquiv_firstChernClass_divisorEquations`).
-Complex line bundles over `X` are classified by `c₁`, so a line bundle `L` is isomorphic to
-`𝒪(Σ mᵢ C i)` exactly when `PD(c₁(L)) = ∑ i, mᵢ [C i]` in `H₂(X; ℤ)`, torsion included
+Complex line bundles over a closed `X` are classified by `c₁`, so a line bundle `L` is isomorphic
+to `𝒪(Σ mᵢ C i)` exactly when `PD(c₁(L)) = ∑ i, mᵢ [C i]` in `H₂(X; ℤ)`, torsion included
 (`TauCeti.EmbeddedPseudoholomorphicCurve.`
 `secondPoincareDualEquiv_firstChernClass_eq_iff_exists_continuousLinearEquiv`).
 
-**The line of a limit.** Let sections of `L` form a section zero-charge limit with closed support
-`Z` in the union of the `C i`, with positive charges on the nonconstant `J`-holomorphic discs
-meeting `Z` in a compact set. Then `L ≃ 𝒪(Σ mᵢ C i)`, where the `mᵢ` are the multiplicities of the
-limit cycle, which express the limit charge of a disc `σ` as `∑ i, mᵢ (σ · C i)`, and `Z` is the
-union of the curves with `mᵢ ≠ 0`
+**The line of a limit.** Let `X` be closed, and let sections of `L` form a section zero-charge limit
+with closed support `Z` in the union of the `C i`, with positive charges on the nonconstant
+`J`-holomorphic discs meeting `Z` in a compact set. Then `L ≃ 𝒪(Σ mᵢ C i)`, where the `mᵢ` are the
+multiplicities of the limit cycle, which express the limit charge of a disc `σ` as
+`∑ i, mᵢ (σ · C i)`, and `Z` is the union of the curves with `mᵢ ≠ 0`
 (`TauCeti.IsSectionZeroChargeLimit.exists_continuousLinearEquiv_divisorEquations`). So `L` has a
 continuous section vanishing exactly on `Z`. In Taubes's proof of *SW ⇒ Gr*, `L` is the line `E` of
 a `Spinᶜ` structure and the sections are the components `α` of solutions of the Seiberg-Witten
