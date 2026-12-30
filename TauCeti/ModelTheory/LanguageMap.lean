@@ -473,7 +473,9 @@ theorem Equiv.liftWithConstants_apply {L : Language} {M N ι : Type*} [L.Structu
     (e : M ≃[L] N) (a : ι → M) (x : M) : e.liftWithConstants a x = e x := by rfl
 
 /-- An `L`-embedding between `L[[γ]]`-expansions that preserves the interpretations of the added
-constants lifts to an `L[[γ]]`-embedding. -/
+constants lifts to an `L[[γ]]`-embedding. Generalizes Mathlib's
+`FirstOrder.Language.Embedding.liftWithConstants` from `Embedding.withConstants` to arbitrary
+compatible `L[[γ]]`-expansions. -/
 def Embedding.toWithConstants {L : Language} {M N γ : Type*} [L.Structure M] [L.Structure N]
     [L[[γ]].Structure M] [L[[γ]].Structure N]
     [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
@@ -517,6 +519,15 @@ theorem Embedding.toWithConstants_apply {L : Language} {M N γ : Type*} [L.Struc
     [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
     (f : M ↪[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) (x : M) :
     f.toWithConstants hf x = f x :=
+  (rfl)
+
+/-- Lifting `f` to a language with added constants preserves its underlying function embedding. -/
+@[simp]
+theorem Embedding.toWithConstants_toEmbedding {L : Language} {M N γ : Type*} [L.Structure M]
+    [L.Structure N] [L[[γ]].Structure M] [L[[γ]].Structure N]
+    [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
+    (f : M ↪[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) :
+    (f.toWithConstants hf).toEmbedding = f.toEmbedding :=
   (rfl)
 
 end FirstOrder.Language

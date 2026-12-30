@@ -7,8 +7,8 @@ module
 
 public import Mathlib.ModelTheory.Complexity
 public import Mathlib.ModelTheory.ElementaryMaps
-public import TauCeti.ModelTheory.LanguageMap
 import TauCeti.ModelTheory.Complexity
+import TauCeti.ModelTheory.LanguageMap
 import TauCeti.ModelTheory.Term.Constants
 
 /-!
@@ -30,9 +30,6 @@ naming itself. It is the quantifier-free counterpart of Mathlib's
   `FirstOrder.Language.model_atomicDiagram_iff_isQF_realize`: modeling the atomic diagram is
   equivalent to preserving and reflecting (or simply preserving) all quantifier-free sentences
   of `L[[M]]`.
-* `FirstOrder.Language.ElementaryEmbedding.toWithConstants`: an elementary `L`-embedding between
-  `L[[γ]]`-expansions preserving the interpretations of the added constants is elementary in
-  `L[[γ]]`.
 
 ## References
 
@@ -88,18 +85,13 @@ theorem atomicDiagram_subset_elementaryDiagram : L.atomicDiagram M ⊆ L.element
 instance model_atomicDiagram_self : M ⊨ L.atomicDiagram M :=
   Theory.model_iff _ |>.2 fun _ hφ => hφ.2
 
-/-- The atomic diagram of a nonempty structure is satisfiable. -/
-theorem isSatisfiable_atomicDiagram [Nonempty M] : (L.atomicDiagram M).IsSatisfiable :=
-  Theory.Model.isSatisfiable M
-
 /-- An `L[[M]]`-expansion `N` models the atomic diagram of `M` if and only if `N` and `M` satisfy
 the same quantifier-free sentences of `L[[M]]`. -/
 theorem model_atomicDiagram_iff_isQF_realize_iff {N : Type w'} [L[[M]].Structure N] :
     N ⊨ L.atomicDiagram M ↔ ∀ φ : L[[M]].Sentence, φ.IsQF → (N ⊨ φ ↔ M ⊨ φ) := by
   refine ⟨fun hN φ hφ => ?_, fun h => Theory.model_iff _ |>.2 fun φ hφ =>
     (h φ (isQF_of_mem_atomicDiagram L M hφ)).2 hφ.2⟩
-  change BoundedFormula.Realize φ (default : Empty → N) default ↔
-    BoundedFormula.Realize φ (default : Empty → M) default
+  unfold Sentence.Realize Formula.Realize
   induction hφ with
   | falsum => exact Iff.rfl
   | of_isAtomic h =>
@@ -122,15 +114,12 @@ private theorem exists_embedding_ofModelsAtomicDiagram {N : Type w'} [L.Structur
     [L[[M]].Structure N] [(L.lhomWithConstants M).IsExpansionOn N] [hN : N ⊨ L.atomicDiagram M] :
     ∃ g : M ↪[L] N, ⇑g = fun m => (L.con m : N) := by
   refine exists_embedding_eq_of_isQF_realize fun ψ hψ hM => ?_
-  have hqf : (Formula.equivSentence ψ).IsQF := by
-    dsimp [Formula.equivSentence, BoundedFormula.relabelEquiv]
-    rw [BoundedFormula.isQF_constantsVarsEquiv_symm_iff]
-    exact hψ.mapTermRel
   have hM' : M ⊨ Formula.equivSentence ψ := by
     rw [Formula.realize_equivSentence]
     simpa only [coe_con_constantsOn_structure (L := L) id] using hM
   exact (Formula.realize_equivSentence N ψ).1
-    (((model_atomicDiagram_iff_isQF_realize_iff L M).1 hN _ hqf).2 hM')
+    (((model_atomicDiagram_iff_isQF_realize_iff L M).1 hN _
+      (Formula.isQF_equivSentence_iff.2 hψ)).2 hM')
 
 /-- The canonical `L`-embedding of `M` into any model of its atomic diagram, sending each element
 `m : M` to the interpretation of the constant `L.con m` in `N`. -/
@@ -190,7 +179,8 @@ theorem Embedding.model_atomicDiagram {L : Language.{u, v}} {M : Type w} {N : Ty
     letI : (constantsOn M).Structure N := constantsOn.structure f
     N ⊨ L.atomicDiagram M := by
   let : (constantsOn M).Structure N := constantsOn.structure f
-  exact model_atomicDiagram_of_embedding L M f fun _ => rfl
+  exact model_atomicDiagram_of_embedding L M f fun m =>
+    (coe_con_constantsOn_structure (L := L) f m).symm
 
 /-- **Diagram Lemma.** An `L[[M]]`-expansion `N` of an `L`-structure models the atomic diagram of
 `M` if and only if there is an `L`-embedding `M ↪[L] N` interpreting every constant `L.con m`. -/
@@ -201,54 +191,22 @@ theorem model_atomicDiagram_iff_exists_embedding :
 
 end DiagramLemma
 
-/-- An elementary `L`-embedding between `L[[γ]]`-expansions that preserves the interpretations of
-the added constants is elementary in `L[[γ]]`. -/
-def ElementaryEmbedding.toWithConstants {L : Language} {M N γ : Type*} [L.Structure M]
-    [L.Structure N] [L[[γ]].Structure M] [L[[γ]].Structure N]
-    [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
-    (f : M ↪ₑ[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) :
-    M ↪ₑ[L[[γ]]] N where
-  toFun := f
-  map_formula' _ φ x := by
-    have hcomp : f ∘ Sum.elim (fun c : γ => (L.con c : M)) x =
-        Sum.elim (fun c : γ => (L.con c : N)) (f ∘ x) := by
-      rw [Sum.comp_elim]
-      congr 1
-      exact funext hf
-    simpa only [Formula.Realize, ← BoundedFormula.realize_constantsVarsEquiv, hcomp] using
-      f.map_formula (BoundedFormula.constantsVarsEquiv φ)
-        (Sum.elim (fun c : γ => (L.con c : M)) x)
-
-/-- Lifting an elementary embedding to a language with added constants does not change its
-underlying function. -/
-@[simp]
-theorem ElementaryEmbedding.coe_toWithConstants {L : Language} {M N γ : Type*} [L.Structure M]
-    [L.Structure N] [L[[γ]].Structure M] [L[[γ]].Structure N]
-    [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
-    (f : M ↪ₑ[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) :
-    ⇑(f.toWithConstants hf) = f :=
-  (rfl)
-
-/-- Lifting an elementary embedding to a language with added constants does not change its
-values. -/
-@[simp]
-theorem ElementaryEmbedding.toWithConstants_apply {L : Language} {M N γ : Type*} [L.Structure M]
-    [L.Structure N] [L[[γ]].Structure M] [L[[γ]].Structure N]
-    [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
-    (f : M ↪ₑ[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) (x : M) :
-    f.toWithConstants hf x = f x :=
-  (rfl)
-
-/-- The underlying embedding of `ElementaryEmbedding.toWithConstants` is
-`Embedding.toWithConstants`. -/
-@[simp]
-theorem ElementaryEmbedding.toWithConstants_toEmbedding {L : Language} {M N γ : Type*}
-    [L.Structure M] [L.Structure N] [L[[γ]].Structure M] [L[[γ]].Structure N]
-    [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
-    (f : M ↪ₑ[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) :
-    (f.toWithConstants hf).toEmbedding = f.toEmbedding.toWithConstants hf :=
-  Embedding.ext fun x =>
-    (ElementaryEmbedding.toWithConstants_apply f hf x).trans
-      (Embedding.toWithConstants_apply f.toEmbedding hf x).symm
+/-- The atomic diagram of any structure is satisfiable. -/
+theorem isSatisfiable_atomicDiagram : (L.atomicDiagram M).IsSatisfiable := by
+  by_cases hM : Nonempty M
+  · exact Theory.Model.isSatisfiable M
+  · have : IsEmpty M := not_nonempty_iff.1 hM
+    let : L.Structure Unit :=
+      { funMap := fun _ _ => ()
+        RelMap := fun R _ => ∃ y : Fin _ → M, Structure.RelMap R y }
+    let f : M ↪[L] Unit :=
+      { toFun := isEmptyElim
+        inj' := fun a => isEmptyElim a
+        map_fun' := fun g x => isEmptyElim (Structure.funMap g x)
+        map_rel' := fun R x =>
+          ⟨fun ⟨y, hy⟩ => Subsingleton.elim y x ▸ hy, fun hx => ⟨x, hx⟩⟩ }
+    let : (constantsOn M).Structure Unit := constantsOn.structure f
+    have : Unit ⊨ L.atomicDiagram M := f.model_atomicDiagram
+    exact Theory.Model.isSatisfiable Unit
 
 end FirstOrder.Language

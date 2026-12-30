@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.AtomicDiagram
 public import TauCeti.ModelTheory.ModelCompleteness
+import TauCeti.ModelTheory.ElementaryMaps
 import TauCeti.ModelTheory.Term.Constants
 
 /-!
@@ -19,16 +20,17 @@ is read in `L[[M]]` along `L.lhomWithConstants M`.
 ## Main results
 
 * `FirstOrder.Language.Theory.IsModelComplete.elementarilyEquivalent_withConstants`: over a model
-  complete theory, every model of `T ∪ diag(M)` is elementarily equivalent to `M` in `L[[M]]`.
-* `FirstOrder.Language.Theory.IsModelComplete.model_elementaryDiagram`: every model of `T ∪ diag(M)`
-  models the elementary diagram of `M`.
-* `FirstOrder.Language.Theory.IsModelComplete.models_sentence_union_atomicDiagram_iff`: the
-  sentences entailed by `T ∪ diag(M)` are exactly those true in `M`.
+  complete theory, for every nonempty model `M` of `T`, every model of `T ∪ diag(M)` is
+  elementarily equivalent to `M` in `L[[M]]`.
+* `FirstOrder.Language.Theory.IsModelComplete.model_elementaryDiagram`: for every nonempty model
+  `M` of `T`, every model of `T ∪ diag(M)` models the elementary diagram of `M`.
 * `FirstOrder.Language.Theory.IsModelComplete.isComplete_union_atomicDiagram`: `T ∪ diag(M)` is
   complete for every nonempty model `M` of `T`, in any universe.
-* `FirstOrder.Language.Theory.realize_embedding_of_isComplete_union_atomicDiagram`: if
-  `T ∪ diag(M)` is complete, every embedding from `M` into a model of `T` preserves and reflects
-  every formula.
+* `FirstOrder.Language.Theory.IsModelComplete.models_sentence_union_atomicDiagram_iff`: for every
+  nonempty model `M` of `T`, the sentences entailed by `T ∪ diag(M)` are exactly those true in `M`.
+* `FirstOrder.Language.Theory.IsComplete.realize_embedding_of_union_atomicDiagram`: for a nonempty
+  model `M` of `T`, if `T ∪ diag(M)` is complete, then every embedding from `M` into a model of `T`
+  preserves and reflects every formula.
 * `FirstOrder.Language.Theory.isModelComplete_iff_forall_isComplete_union_atomicDiagram`: `T` is
   model complete if and only if `T ∪ diag(M)` is complete for every nonempty model `M` of `T`.
 
@@ -70,17 +72,6 @@ theorem IsModelComplete.model_elementaryDiagram (h : T.IsModelComplete)
     N ⊨ L.elementaryDiagram M :=
   (h.elementarilyEquivalent_withConstants (M := M) (N := N)).theory_model
 
-/-- Over a model complete theory, a sentence of `L[[M]]` is entailed by `T ∪ diag(M)` if and only
-if it holds in `M`, for every nonempty model `M` of `T` in any universe. -/
-theorem IsModelComplete.models_sentence_union_atomicDiagram_iff (h : T.IsModelComplete)
-    {M : Type w} [L.Structure M] [M ⊨ T] [Nonempty M] {φ : L[[M]].Sentence} :
-    ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M) ⊨ᵇ φ ↔ M ⊨ φ := by
-  refine ⟨fun hφ => ?_, fun hM => models_sentence_iff.2 fun N => ?_⟩
-  · have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
-      model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, inferInstance⟩
-    exact hφ.realize_sentence M
-  · exact ((h.elementarilyEquivalent_withConstants (M := M) (N := N)).realize_sentence φ).1 hM
-
 /-- If `T` is model complete, then `T ∪ diag(M)` is complete for every nonempty model `M` of `T`,
 in any universe. -/
 theorem IsModelComplete.isComplete_union_atomicDiagram (h : T.IsModelComplete)
@@ -88,14 +79,23 @@ theorem IsModelComplete.isComplete_union_atomicDiagram (h : T.IsModelComplete)
     ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M).IsComplete := by
   have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
     model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, inferInstance⟩
-  refine ⟨Model.isSatisfiable M, fun φ => ?_⟩
-  by_cases hφ : M ⊨ φ
-  · exact Or.inl (h.models_sentence_union_atomicDiagram_iff.2 hφ)
-  · exact Or.inr (h.models_sentence_union_atomicDiagram_iff.2 ((Sentence.realize_not M).2 hφ))
+  refine IsComplete.isComplete_iff_models_elementarily_equivalent.2
+    ⟨Model.isSatisfiable M, fun N₁ N₂ => ?_⟩
+  exact (h.elementarilyEquivalent_withConstants (M := M) (N := N₁)).symm.trans
+    (h.elementarilyEquivalent_withConstants (M := M) (N := N₂))
 
-/-- If `T ∪ diag(M)` is complete, then every `L`-embedding from `M` into a model of `T`
-preserves and reflects every formula. -/
-theorem realize_embedding_of_isComplete_union_atomicDiagram
+/-- Over a model complete theory, a sentence of `L[[M]]` is entailed by `T ∪ diag(M)` if and only
+if it holds in `M`, for every nonempty model `M` of `T` in any universe. -/
+theorem IsModelComplete.models_sentence_union_atomicDiagram_iff (h : T.IsModelComplete)
+    {M : Type w} [L.Structure M] [M ⊨ T] [Nonempty M] {φ : L[[M]].Sentence} :
+    ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M) ⊨ᵇ φ ↔ M ⊨ φ := by
+  have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
+    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, inferInstance⟩
+  exact ((h.isComplete_union_atomicDiagram M).realize_sentence_iff φ M).symm
+
+/-- If `M` is a nonempty model of `T` and `T ∪ diag(M)` is complete, then every `L`-embedding
+from `M` into a model of `T` preserves and reflects every formula. -/
+theorem IsComplete.realize_embedding_of_union_atomicDiagram
     {M : Type w} {N : Type w'} [L.Structure M] [L.Structure N] [M ⊨ T] [N ⊨ T] [Nonempty M]
     (h : ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M).IsComplete)
     (f : M ↪[L] N) {α : Type*} (φ : L.Formula α) (x : α → M) :
@@ -108,7 +108,9 @@ theorem realize_embedding_of_isComplete_union_atomicDiagram
     model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, f.model_atomicDiagram⟩
   have hMN : M ≅[L[[M]]] N := h.models_elementarily_equivalent M N
   have hφ := (hMN.realize_sentence (Formula.equivSentence (φ.relabel x))).symm
-  simp only [Formula.realize_equivSentence, Formula.realize_relabel] at hφ
+  simp only [Formula.realize_equivSentence, Formula.realize_relabel,
+    coe_con_constantsOn_structure (L := L) f, coe_con_constantsOn_structure (L := L) id,
+    Function.id_comp] at hφ
   exact hφ
 
 /-- **The atomic diagram criterion for model completeness.** A theory `T` is model complete if and
@@ -120,6 +122,6 @@ theorem isModelComplete_iff_forall_isComplete_union_atomicDiagram :
   refine ⟨fun h M _ _ _ => h.isComplete_union_atomicDiagram M, fun h => ?_⟩
   rw [isModelComplete_iff]
   intro M N _ _ _ _ _ _ f n φ x
-  exact realize_embedding_of_isComplete_union_atomicDiagram (h M) f φ x
+  exact (h M).realize_embedding_of_union_atomicDiagram f φ x
 
 end FirstOrder.Language.Theory

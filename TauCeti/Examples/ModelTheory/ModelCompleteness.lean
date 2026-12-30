@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Order
 public import TauCeti.ModelTheory.Algebra.OrderedGroup.Theory
 public import TauCeti.ModelTheory.ModelCompleteness.Diagram
 import TauCeti.ModelTheory.Algebra.OrderedGroup.Divisible
-import TauCeti.ModelTheory.Order
 import TauCeti.ModelTheory.RelationalConfiguration.UnaryPredicate
 
 /-!
@@ -25,7 +23,7 @@ and recording the boundary cases of model completeness:
   preserving the least element greater than `1`. Correspondingly, `Theory.zGroup ∪ diag(ℤ)` is not
   complete.
 * The empty order models `FirstOrder.Language.order.dlo`, and its unique embedding into `ℚ` fails
-  to preserve `∃ x, ⊤`; this is why `FirstOrder.Language.Theory.IsModelComplete` quantifies over
+  to reflect `∃ x, ⊤`; this is why `FirstOrder.Language.Theory.IsModelComplete` quantifies over
   nonempty models.
 * A model complete theory can have `PEmpty` as a model for which `T ∪ diag(PEmpty)` is not
   complete, showing that `[Nonempty M]` cannot be dropped in
@@ -83,23 +81,14 @@ private theorem realize_isLeastOneLt {Γ : Type*} [CommGroup Γ] [LinearOrder Γ
     OrderedGroup.realize_isLeastOneLtFormula]
   rfl
 
-private theorem mulIntSqEmbedding_not_preserve_isLeastOneLt :
-    isLeastOneLt.Realize ![Multiplicative.ofAdd (1 : ℤ)] ∧
-      ¬ isLeastOneLt.Realize (mulIntSqEmbedding ∘ ![Multiplicative.ofAdd (1 : ℤ)]) := by
-  rw [realize_isLeastOneLt, realize_isLeastOneLt]
-  refine ⟨⟨?_, fun y hy => ?_⟩, fun h => ?_⟩
-  · simp only [Set.mem_ofPred_eq, Matrix.cons_val_zero, ← Multiplicative.toAdd_lt, toAdd_one,
-      toAdd_ofAdd]
-    omega
-  · simp only [Matrix.cons_val_zero, ← Multiplicative.toAdd_le, toAdd_ofAdd]
-    rw [Set.mem_ofPred_eq, ← Multiplicative.toAdd_lt, toAdd_one] at hy
-    omega
-  · have h1 : (1 : Multiplicative ℤ) < Multiplicative.ofAdd (1 : ℤ) := by
-      rw [← Multiplicative.toAdd_lt, toAdd_one, toAdd_ofAdd]
-      omega
-    have hle : (Multiplicative.ofAdd (1 : ℤ) ^ 2) ≤ Multiplicative.ofAdd (1 : ℤ) := h.2 h1
-    rw [← Multiplicative.toAdd_le, toAdd_pow, toAdd_ofAdd, nsmul_eq_mul] at hle
-    omega
+private theorem exists_mulIntSqEmbedding_not_preserve_isLeastOneLt :
+    ∃ a : Multiplicative ℤ,
+      isLeastOneLt.Realize ![a] ∧ ¬ isLeastOneLt.Realize (mulIntSqEmbedding ∘ ![a]) := by
+  obtain ⟨a, ha⟩ := isPresburgerGroup_multiplicative_int.exists_isLeast
+  refine ⟨a, (realize_isLeastOneLt ![a]).2 ha, fun h => ?_⟩
+  have hsq : IsLeast {γ : Multiplicative ℤ | 1 < γ} (a ^ 2) := (realize_isLeastOneLt _).1 h
+  exact not_le_of_gt (by simpa only [pow_one] using pow_lt_pow_right ha.1 (by decide : 1 < 2))
+    (hsq.2 ha.1)
 
 /-- The complete theory of `Multiplicative ℤ` in the language of ordered groups is not model
 complete: squaring embeds `Multiplicative ℤ` into itself without preserving the least element
@@ -107,9 +96,8 @@ greater than `1`. -/
 theorem not_isModelComplete_completeTheory_multiplicative_int :
     ¬ (orderedGroup.completeTheory (Multiplicative ℤ)).IsModelComplete := by
   intro h
-  obtain ⟨h₁, h₂⟩ := mulIntSqEmbedding_not_preserve_isLeastOneLt
-  exact h₂ ((h.realize_embedding mulIntSqEmbedding isLeastOneLt
-    ![Multiplicative.ofAdd (1 : ℤ)]).2 h₁)
+  obtain ⟨a, h₁, h₂⟩ := exists_mulIntSqEmbedding_not_preserve_isLeastOneLt
+  exact h₂ ((h.realize_embedding mulIntSqEmbedding isLeastOneLt ![a]).2 h₁)
 
 /-- The theory of `ℤ`-groups in the language of ordered groups is not model complete. -/
 theorem not_isModelComplete_zGroup : ¬ Theory.zGroup.IsModelComplete := by
@@ -126,9 +114,9 @@ theorem not_isComplete_union_atomicDiagram_multiplicative_int :
       orderedGroup.atomicDiagram (Multiplicative ℤ)).IsComplete := by
   intro hcomp
   have := OrderedGroup.model_zGroup_multiplicative_int
-  obtain ⟨h₁, h₂⟩ := mulIntSqEmbedding_not_preserve_isLeastOneLt
-  exact h₂ ((Theory.realize_embedding_of_isComplete_union_atomicDiagram hcomp
-    mulIntSqEmbedding isLeastOneLt ![Multiplicative.ofAdd (1 : ℤ)]).2 h₁)
+  obtain ⟨a, h₁, h₂⟩ := exists_mulIntSqEmbedding_not_preserve_isLeastOneLt
+  exact h₂ ((hcomp.realize_embedding_of_union_atomicDiagram mulIntSqEmbedding isLeastOneLt
+    ![a]).2 h₁)
 
 end IntOrderedGroup
 
@@ -156,16 +144,14 @@ theorem exists_embedding_pempty_rat_not_realize_ex_top :
   let := orderStructure ℚ
   let f : PEmpty.{1} ↪[Language.order] ℚ :=
     StrongHomClass.toEmbedding (OrderEmbedding.ofIsEmpty : PEmpty.{1} ↪o ℚ)
-  refine ⟨f, ?_, ?_, ?_⟩
-  · simp [Sentence.Realize, Formula.Realize]
-  · simp [Sentence.Realize, Formula.Realize]
-  · intro h
-    have hq : Formula.Realize (M := ℚ) (∃' ⊤ : Language.order.Sentence) (f ∘ Empty.elim) := by
-      rw [Formula.Realize, BoundedFormula.realize_ex]
-      exact ⟨0, by simp⟩
-    have hp := h.1 hq
-    rw [Formula.Realize, BoundedFormula.realize_ex] at hp
-    exact PEmpty.elim hp.choose
+  have hq : ℚ ⊨ (∃' ⊤ : Language.order.Sentence) := by
+    simp [Sentence.Realize, Formula.Realize]
+  have hp : ¬ PEmpty.{1} ⊨ (∃' ⊤ : Language.order.Sentence) := by
+    simp [Sentence.Realize, Formula.Realize]
+  refine ⟨f, hq, hp, fun h => ?_⟩
+  unfold Sentence.Realize at hq hp
+  rw [Subsingleton.elim (f ∘ Empty.elim) default, Subsingleton.elim Empty.elim default] at h
+  exact hp (h.1 hq)
 
 end EmptyOrder
 
