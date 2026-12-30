@@ -31,8 +31,8 @@ functor, which exists over every commutative ring of coefficients. For a represe
 
 * `TauCeti.SmoothRep.jacquetMk_surjective`, `TauCeti.SmoothRep.jacquetMk_eq_zero_iff`: the
   projection is surjective with kernel `V(N)`.
-* `TauCeti.SmoothRep.isZero_jacquetFunctor_obj_iff`: the Jacquet module is zero exactly when the
-  coinvariants are.
+* `Subgroup.isZero_jacquetFunctor_obj_iff`: the Jacquet module is zero exactly when the coinvariants
+  are.
 * `TauCeti.SmoothRep.preservesColimitsOfSize_jacquetFunctor`,
   `TauCeti.SmoothRep.preservesFiniteColimits_jacquetFunctor`: the Jacquet functor preserves
   colimits. In particular it is right exact and commutes with direct sums.
@@ -119,7 +119,7 @@ theorem jacquetMk_eq_zero_iff (V : SmoothRep.{w} A P) (v : V.obj) :
 
 /-- The Jacquet module of `V` is the zero representation if and only if the module of
 `N`-coinvariants of `V` is zero. This does not depend on `φ`. -/
-theorem isZero_jacquetFunctor_obj_iff (V : SmoothRep.{w} A P) :
+theorem _root_.Subgroup.isZero_jacquetFunctor_obj_iff (V : SmoothRep.{w} A P) :
     IsZero ((jacquetFunctor A N φ).obj V) ↔
       Subsingleton (Coinvariants (V.obj.ρ.comp N.subtype)) := by
   rw [← (ObjectProperty.ι _).isZero_obj_iff, ObjectProperty.ι_obj]

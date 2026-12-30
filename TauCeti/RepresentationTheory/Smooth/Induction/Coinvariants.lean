@@ -52,8 +52,8 @@ a parabolic subgroup `B = M N`), inflating `Z` along the continuous quotient hom
 * `TauCeti.SmoothRep.quotientToCoinvariantsIndHomEquiv_comp`,
   `TauCeti.SmoothRep.quotientToCoinvariantsIndHomEquiv_symm_comp`: naturality of
   `quotientToCoinvariantsIndHomEquiv` in `Z` and `X`.
-* `TauCeti.SmoothRep.subsingleton_coinvariants_iff_forall_hom_ind_eq_zero`: the `N`-coinvariants of
-  `X` vanish if and only if every map from `X` to a representation induced from `B ⧸ N` is zero.
+* `Subgroup.subsingleton_coinvariants_iff_forall_hom_ind_eq_zero`: the `N`-coinvariants of `X` vanish
+  if and only if every map from `X` to a representation induced from `B ⧸ N` is zero.
 
 ## References
 
@@ -205,8 +205,8 @@ theorem quotientToCoinvariantsIndHomEquiv_symm_comp (N : Subgroup B) [N.Normal]
 normal subgroup `N ◁ B`, the `N`-coinvariants of a smooth representation `X` of `G` are zero if and
 only if, for every smooth representation `Z` of `B ⧸ N`, every `G`-equivariant map from `X` to
 `Ind_B^G (Inf_{B ⧸ N}^B Z)` is zero. -/
-theorem subsingleton_coinvariants_iff_forall_hom_ind_eq_zero (N : Subgroup B) [N.Normal]
-    (X : SmoothRep.{max v w} A G) :
+theorem _root_.Subgroup.subsingleton_coinvariants_iff_forall_hom_ind_eq_zero (N : Subgroup B)
+    [N.Normal] (X : SmoothRep.{max v w} A G) :
     Subsingleton (Coinvariants ((X.obj.ρ.comp B.subtype).comp N.subtype)) ↔
       ∀ (Z : SmoothRep.{max v w} A (B ⧸ N)) (F : X ⟶ (indFunctor A B).obj
         ((resFunctor A (QuotientTopGroup.mk N)).obj Z)), F = 0 := by
