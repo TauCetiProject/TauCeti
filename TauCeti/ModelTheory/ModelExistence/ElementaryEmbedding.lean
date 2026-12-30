@@ -8,7 +8,8 @@ module
 public import TauCeti.ModelTheory.ModelExistence.AElementary
 public import TauCeti.ModelTheory.ModelExistence.DirectLimit
 public import TauCeti.ModelTheory.Infinitary.FirstOrderImage
-public import Mathlib.ModelTheory.ElementaryMaps
+public import Mathlib.ModelTheory.ElementarySubstructures
+import TauCeti.ModelTheory.ModelExistence.DirectedUnion
 
 /-!
 # Elementary embeddings and the first-order image fragment
@@ -36,6 +37,8 @@ Mathlib's elementary embeddings enter arguments phrased with fragments.
 * `FirstOrder.Language.DirectLimit.elementaryOf`: **Tarski's elementary chain lemma** for
   Mathlib's direct limits. When the transition embeddings of a directed system are elementary, so
   is the canonical embedding of each stage into the direct limit.
+* `FirstOrder.Language.Substructure.isElementary_iSup`: the supremum of a nonempty directed
+  family of elementary substructures is elementary.
 
 ## References
 
@@ -137,6 +140,17 @@ theorem elementaryOf_toEmbedding
   (rfl)
 
 end DirectLimit
+
+namespace Substructure
+
+/-- The supremum of a nonempty directed family of elementary substructures is elementary. -/
+theorem isElementary_iSup {ι : Type*} [Nonempty ι] {S : ι → L.Substructure M}
+    (hdir : Directed (· ≤ ·) S) (hS : ∀ i, (S i).IsElementary) :
+    (⨆ i, S i).IsElementary :=
+  aElementary_firstOrder_iff.1 <|
+    aElementary_iSup hdir fun i ↦ aElementary_firstOrder_iff.2 (hS i)
+
+end Substructure
 
 end Language
 

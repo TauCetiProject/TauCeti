@@ -10,7 +10,6 @@ public import Mathlib.SetTheory.ZFC.VonNeumann
 public import TauCeti.ModelTheory.SetTheory.Class
 public import TauCeti.ModelTheory.Substructures.Reflection
 import Mathlib.Order.Interval.Set.InitialSeg
-import TauCeti.ModelTheory.SetTheory.Rank
 import TauCeti.SetTheory.ZFC.VonNeumann
 
 /-!
@@ -25,14 +24,9 @@ hierarchies below any regular uncountable cardinal `κ` when every `W a` has car
 (`ZFSet.isClub_setOf_elementary_Iio`).
 
 Applied to the cumulative hierarchy `V_ β`, this shows that the levels `V_ β` elementarily
-embedded in the universe form a club class (`ZFSet.isClub_setOf_vonNeumann_elementary`), that
-every level `V_ β` modeling ZF—and in particular every level elementarily equivalent to `ZFSet`—has
-`β` a limit ordinal above `ω` (`ZFSet.omega0_lt_of_vonNeumann_model_zf`,
-`ZFSet.isSuccLimit_of_vonNeumann_model_zf`,
-`ZFSet.omega0_lt_of_vonNeumann_elementarilyEquivalent`,
-`ZFSet.isSuccLimit_of_vonNeumann_elementarilyEquivalent`), and that for an inaccessible cardinal
-`κ`, the levels `V_ β` elementarily embedded in `V_ κ.ord` form a club subset of `Set.Iio κ.ord`
-(`ZFSet.isClub_setOf_vonNeumann_elementary_Iio`).
+embedded in the universe form a club class (`ZFSet.isClub_setOf_vonNeumann_elementary`), and that
+for an inaccessible cardinal `κ`, the levels `V_ β` elementarily embedded in `V_ κ.ord` form a
+club subset of `Set.Iio κ.ord` (`ZFSet.isClub_setOf_vonNeumann_elementary_Iio`).
 
 ## Main declarations
 
@@ -43,11 +37,6 @@ every level `V_ β` modeling ZF—and in particular every level elementarily equ
 * `ZFSet.isClub_setOf_elementary_Iio`: bounded reflection below a regular uncountable cardinal `κ`.
 * `ZFSet.isClub_setOf_vonNeumann_elementary`: the levels `V_ β` elementary in `ZFSet` form a
   club class.
-* `ZFSet.omega0_lt_of_vonNeumann_model_zf`, `ZFSet.isSuccLimit_of_vonNeumann_model_zf`: every
-  level `V_ β` modeling ZF has `β` a limit ordinal above `ω`.
-* `ZFSet.omega0_lt_of_vonNeumann_elementarilyEquivalent`,
-  `ZFSet.isSuccLimit_of_vonNeumann_elementarilyEquivalent`: every level `V_ β` elementarily
-  equivalent to `ZFSet` has `β` a limit ordinal above `ω`.
 * `ZFSet.isClub_setOf_vonNeumann_elementary_Iio`: for inaccessible `κ`, the levels `V_ β`
   elementary in `V_ κ.ord` form a club subset of `Set.Iio κ.ord`.
 
@@ -98,15 +87,17 @@ private theorem isElementary_substructureOfUnion_iff {ι : Type v} (W : ι → Z
   · intro h
     let E : Language.set.ElementarySubstructure (⋃ i, (W i : Set ZFSet.{u}) : ZFClass.{u}) :=
       ⟨substructureOfUnion W β, h⟩
-    exact ⟨E.subtype.comp e.toElementaryEmbedding, he⟩
+    refine ⟨E.subtype.comp e.toElementaryEmbedding, fun x ↦ ?_⟩
+    rw [ElementaryEmbedding.comp_apply, ElementarySubstructure.coe_subtype,
+      Equiv.coe_toElementaryEmbedding]
+    exact he x
   · rintro ⟨f, hf⟩ n φ x
     have hcomp : ((↑) : substructureOfUnion W β → _) ∘ x = f ∘ (e.symm ∘ x) := by
       funext i
       have h := he (e.symm (x i))
       rw [e.apply_symm_apply] at h
       exact Subtype.ext (h.trans (hf (e.symm (x i))).symm)
-    rw [hcomp, f.map_formula, ← e.symm.toElementaryEmbedding.map_formula]
-    rfl
+    rw [hcomp, f.map_formula, StrongHomClass.realize_formula e.symm]
 
 /-! ### Reflection for cumulative hierarchies -/
 
@@ -184,17 +175,11 @@ theorem isClub_setOf_elementary_Iio {κ : Cardinal.{u}} (hκ : κ.IsRegular) (h�
   refine isClub_setOf_elementary_of_lt_cof W hmono (fun o ho ↦ hcont o (ho.subtypeVal (.Iio _)))
     ?_ fun a ↦ ?_
   · rw [hcof]
-    simpa only [Cardinal.lift_aleph0] using Cardinal.lift_lt.2 hκ'
+    exact Cardinal.aleph0_lt_lift.2 hκ'
   · rw [hcof]
     simpa only [Cardinal.lift_lift] using Cardinal.lift_lt.{u, u + 1}.2 (hcard a)
 
 /-! ### Elementary levels of the cumulative hierarchy `V_ α` -/
-
-/-- At a successor-prelimit ordinal `o`, the carrier of `V_ o` is the union of the carriers of
-`V_ a` for `a < o`. -/
-private theorem coe_vonNeumann_of_isSuccPrelimit {o : Ordinal.{u}} (ho : IsSuccPrelimit o) :
-    (V_ o : Set ZFSet.{u}) = ⋃ a < o, (V_ a : Set ZFSet.{u}) := by
-  simp only [vonNeumann_of_isSuccPrelimit ho, ZFSet.coe_iUnion, Set.iUnion_coe_set, Set.mem_Iio]
 
 /-- Existence of an underlying-set-preserving elementary embedding transports across an isomorphism
 of structures that preserves underlying sets. -/
@@ -206,9 +191,12 @@ private theorem exists_elementaryEmbedding_iff_of_equiv {A B C : Type*}
       ∃ f : A ↪ₑ[Language.set] C, ∀ x, vC (f x) = vA x := by
   constructor
   · rintro ⟨f, hf⟩
-    exact ⟨e.toElementaryEmbedding.comp f, fun x ↦ (he (f x)).trans (hf x)⟩
+    refine ⟨e.toElementaryEmbedding.comp f, fun x ↦ ?_⟩
+    rw [ElementaryEmbedding.comp_apply, Equiv.coe_toElementaryEmbedding]
+    exact (he (f x)).trans (hf x)
   · rintro ⟨f, hf⟩
     refine ⟨e.symm.toElementaryEmbedding.comp f, fun x ↦ ?_⟩
+    rw [ElementaryEmbedding.comp_apply, Equiv.coe_toElementaryEmbedding]
     have h := he (e.symm (f x))
     rw [e.apply_symm_apply] at h
     exact h.symm.trans (hf x)
@@ -230,33 +218,9 @@ theorem isClub_setOf_vonNeumann_elementary :
     rw [hU]
     exact exists_elementaryEmbedding_iff_of_equiv
       (vA := Subtype.val) (vB := Subtype.val) (vC := id)
-      (Substructure.topEquiv : (Set.univ : ZFClass.{u}) ≃[Language.set] ZFSet.{u})
-      (fun _ ↦ rfl)
+      (Substructure.topEquiv : (⊤ : Language.set.Substructure ZFSet.{u}) ≃[Language.set] ZFSet.{u})
+      (fun x ↦ congrFun (Substructure.coe_topEquiv (L := Language.set) (M := ZFSet.{u})) x)
   rwa [hset] at hclub
-
-/-- If a level `V_ β` is a model of ZF, then `ω < β`. -/
-theorem omega0_lt_of_vonNeumann_model_zf {β : Ordinal.{u}} [(V_ β) ⊨ Theory.zf] : ω < β :=
-  omega_mem_vonNeumann_iff.1 (isTransitive_vonNeumann β).omega_mem
-
-/-- If a level `V_ β` is a model of ZF, then `β` is a limit ordinal. -/
-theorem isSuccLimit_of_vonNeumann_model_zf {β : Ordinal.{u}} [(V_ β) ⊨ Theory.zf] :
-    IsSuccLimit β :=
-  ⟨not_isMin_iff.2 ⟨0, Ordinal.omega0_pos.trans omega0_lt_of_vonNeumann_model_zf⟩,
-    isSuccPrelimit_iff_forall_singleton_mem_vonNeumann.2 fun _ hx ↦
-      (isTransitive_vonNeumann β).singleton_mem hx⟩
-
-/-- If a level `V_ β` is elementarily equivalent to the universe `ZFSet`, then `ω < β`. -/
-theorem omega0_lt_of_vonNeumann_elementarilyEquivalent {β : Ordinal.{u}}
-    (h : (V_ β) ≅[Language.set] ZFSet.{u}) : ω < β := by
-  have : (V_ β) ⊨ Theory.zf := h.symm.theory_model
-  exact omega0_lt_of_vonNeumann_model_zf
-
-/-- If a level `V_ β` is elementarily equivalent to the universe `ZFSet`, then `β` is a limit
-ordinal. -/
-theorem isSuccLimit_of_vonNeumann_elementarilyEquivalent {β : Ordinal.{u}}
-    (h : (V_ β) ≅[Language.set] ZFSet.{u}) : IsSuccLimit β := by
-  have : (V_ β) ⊨ Theory.zf := h.symm.theory_model
-  exact isSuccLimit_of_vonNeumann_model_zf
 
 /-- For an inaccessible cardinal `κ`, the ordinals `β < κ.ord` such that the inclusion of `V_ β`
 into `V_ κ.ord` is an elementary embedding form a club subset of `Set.Iio κ.ord`. -/

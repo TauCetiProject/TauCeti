@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.Substructures
-public import Mathlib.Order.SuccPred.Limit
 import Mathlib.Data.Fintype.Order
 
 /-!
@@ -18,8 +17,8 @@ Additions to Mathlib's `Mathlib.ModelTheory.Substructures`.
 
 * `FirstOrder.Language.Substructure.exists_forall_mem_of_directed`: a finitely indexed family of
   elements of a directed union of substructures lies in one of them.
-* `FirstOrder.Language.Substructure.iSup_eq_of_isLUB_of_notMem`: at a supremum not in the index
-  set, a monotone continuous chain of substructures equals the supremum over that set.
+* `FirstOrder.Language.Substructure.iSup_eq_of_isLUB`: at a supremum of a nonempty index set, a
+  monotone continuous chain of substructures equals the supremum over that set.
 * `FirstOrder.Language.Substructure.mem_closure_range_iff_exists_term`: the substructure generated
   by the range of a family `v` consists of the values at `v` of terms in the indices of `v`.
 * `FirstOrder.Language.Embedding.exists_equiv_comp_eq_of_range_eq`: two embeddings with the same
@@ -48,13 +47,16 @@ theorem exists_forall_mem_of_directed {ι κ : Type*} [Nonempty ι] [Finite κ]
   obtain ⟨k, hk⟩ := hdir.finite_le ks
   exact ⟨k, fun j => hk j (hks j)⟩
 
-/-- At a supremum `b` of a nonempty set `t` not containing `b`, a monotone continuous chain of
-substructures indexed by a linear order satisfies `W b = ⨆ a : t, W a.val`. -/
-theorem iSup_eq_of_isLUB_of_notMem {ι : Type*} [LinearOrder ι] {W : ι → L.Substructure M}
+/-- At a supremum `b` of a nonempty set `t`, a monotone continuous chain of substructures indexed
+by a linear order satisfies `W b = ⨆ a : t, W a.val`. -/
+theorem iSup_eq_of_isLUB {ι : Type*} [LinearOrder ι] {W : ι → L.Substructure M}
     (hmono : Monotone W)
     (hcont : ∀ b : ι, Order.IsSuccLimit b → (W b : Set M) = ⋃ a < b, (W a : Set M))
-    {t : Set ι} (ht₀ : t.Nonempty) {b : ι} (hb : IsLUB t b) (hbt : b ∉ t) :
+    {t : Set ι} (ht₀ : t.Nonempty) {b : ι} (hb : IsLUB t b) :
     W b = ⨆ a : t, W a.val := by
+  by_cases hbt : b ∈ t
+  · exact le_antisymm (le_iSup (fun a : t ↦ W a.val) ⟨b, hbt⟩)
+      (iSup_le fun a ↦ hmono (hb.1 a.prop))
   have : Nonempty t := ht₀.to_subtype
   have hdir : Directed (· ≤ ·) fun a : t ↦ W a.val :=
     (hmono.comp (Set.subtypeVal_monotone t)).directed_le

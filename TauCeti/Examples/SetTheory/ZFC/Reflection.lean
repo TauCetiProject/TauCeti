@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.ZFC.Reflection
+import TauCeti.ModelTheory.SetTheory.VonNeumann
 
 /-!
 # Examples: reflection for cumulative hierarchies
@@ -38,13 +39,13 @@ private theorem realize_hasMaxMemSentence {M : Type*} [Language.set.Structure M]
 
 /-- Sentence asserting the existence of an element containing every element of every element. -/
 private def hasTopSubsetSentence : Language.set.Sentence :=
-  ∃' ∀' ∀' (Language.mem.boundedFormula₂ &2 &1 ⟹ Language.mem.boundedFormula₂ &2 &0)
+  ∃' ∀' ((Language.mem.boundedFormula₂ &2 &0).allMem &1)
 
 private theorem realize_hasTopSubsetSentence {M : Type*} [Language.set.Structure M] :
     M ⊨ hasTopSubsetSentence ↔
       ∃ x : M, ∀ y z : M, RelMap Language.mem ![z, y] → RelMap Language.mem ![z, x] := by
   simp [hasTopSubsetSentence, Sentence.Realize, Formula.Realize,
-    Matrix.empty_eq (default : Fin 0 → M)]
+    BoundedFormula.realize_allMem, Matrix.empty_eq (default : Fin 0 → M)]
 
 /-- `0.toZFSet` is not an elementary substructure of the class of all ordinals: it is empty while
 the class contains `0.toZFSet`. -/
@@ -118,9 +119,8 @@ theorem setOf_elementary_vonNeumann_add_one_eq_empty :
 /-- Every level `V_ β` admitting an elementary embedding into `ZFSet` has `β` a limit ordinal
 above `ω` and satisfies ZFC. -/
 example {β : Ordinal.{u}} (f : (V_ β) ↪ₑ[Language.set] ZFSet.{u}) :
-    Order.IsSuccLimit β ∧ ω < β ∧ (V_ β) ⊨ Theory.zfc :=
-  ⟨isSuccLimit_of_vonNeumann_elementarilyEquivalent f.elementarilyEquivalent,
-    omega0_lt_of_vonNeumann_elementarilyEquivalent f.elementarilyEquivalent,
-    f.elementarilyEquivalent.symm.theory_model⟩
+    Order.IsSuccLimit β ∧ ω < β ∧ (V_ β) ⊨ Theory.zfc := by
+  have h : (V_ β) ⊨ Theory.zfc := f.elementarilyEquivalent.symm.theory_model
+  exact ⟨isSuccLimit_of_vonNeumann_model_zf, omega0_lt_of_vonNeumann_model_zf, h⟩
 
 end TauCeti.Examples.Reflection
