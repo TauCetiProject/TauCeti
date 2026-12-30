@@ -88,6 +88,68 @@ lemma cup_eq (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
     x.cup y h = x.derivedCup y h ≫ (derivedTensorSingle A B)⟦n⟧' :=
   (rfl)
 
+/-- The cup product with values in `A ⊗ B` is additive in the first class. -/
+@[simp]
+theorem add_cup
+    (x x' : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
+    (y : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j) (h : i + j = n) :
+    cup (x + x') y h = x.cup y h + x'.cup y h := by
+  simp only [cup_eq, add_derivedCup, Preadditive.add_comp]
+
+/-- The cup product with values in `A ⊗ B` is additive in the second class. -/
+@[simp]
+theorem cup_add
+    (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
+    (y y' : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j) (h : i + j = n) :
+    x.cup (y + y') h = x.cup y h + x.cup y' h := by
+  simp only [cup_eq, derivedCup_add, Preadditive.add_comp]
+
+/-- The cup product with the zero class on the left is zero. -/
+@[simp]
+theorem zero_cup
+    (y : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j) (h : i + j = n) :
+    cup (0 : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i) y h = 0 := by
+  simp only [cup_eq, zero_derivedCup, Limits.zero_comp]
+
+/-- The cup product with the zero class on the right is zero. -/
+@[simp]
+theorem cup_zero
+    (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i) (h : i + j = n) :
+    x.cup (0 : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j) h = 0 := by
+  simp only [cup_eq, derivedCup_zero, Limits.zero_comp]
+
+/-- The cup product with values in `A ⊗ B` commutes with negation of the first class. -/
+@[simp]
+theorem neg_cup
+    (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
+    (y : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j) (h : i + j = n) :
+    cup (-x) y h = -x.cup y h := by
+  simp only [cup_eq, neg_derivedCup, Preadditive.neg_comp]
+
+/-- The cup product with values in `A ⊗ B` commutes with negation of the second class. -/
+@[simp]
+theorem cup_neg
+    (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
+    (y : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j) (h : i + j = n) :
+    x.cup (-y) h = -x.cup y h := by
+  simp only [cup_eq, derivedCup_neg, Preadditive.neg_comp]
+
+/-- The cup product with values in `A ⊗ B` is linear in the first class. -/
+@[simp]
+theorem smul_cup {R : Type*} [Ring R] [Linear R C] [MonoidalLinear R C] (r : R)
+    (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
+    (y : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j) (h : i + j = n) :
+    cup (r • x) y h = r • x.cup y h := by
+  simp only [cup_eq, smul_derivedCup, Linear.smul_comp]
+
+/-- The cup product with values in `A ⊗ B` is linear in the second class. -/
+@[simp]
+theorem cup_smul {R : Type*} [Ring R] [Linear R C] (r : R)
+    (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
+    (y : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j) (h : i + j = n) :
+    x.cup (r • y) h = r • x.cup y h := by
+  simp only [cup_eq, derivedCup_smul, Linear.smul_comp]
+
 /-- Naturality of the cup product with values in `A ⊗ B` in both coefficients. -/
 theorem cup_naturality (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
     (y : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j) (f : A ⟶ A') (g : B ⟶ B')
@@ -334,7 +396,7 @@ theorem add_cup (x x' : Ext.{w} (𝟙_ C) A i) (y : Ext.{w} (𝟙_ C) B j) (h : 
     (x + x').cup y h = x.cup y h + x'.cup y h := by
   let := HasDerivedCategory.standard C
   ext
-  simp only [cup_hom, add_hom, ShiftedHom.cup_eq, ShiftedHom.add_derivedCup, Preadditive.add_comp]
+  simp only [cup_hom, add_hom, ShiftedHom.add_cup]
 
 /-- The cup product is additive in the second class. -/
 @[simp]
@@ -342,7 +404,7 @@ theorem cup_add (x : Ext.{w} (𝟙_ C) A i) (y y' : Ext.{w} (𝟙_ C) B j) (h : 
     x.cup (y + y') h = x.cup y h + x.cup y' h := by
   let := HasDerivedCategory.standard C
   ext
-  simp only [cup_hom, add_hom, ShiftedHom.cup_eq, ShiftedHom.derivedCup_add, Preadditive.add_comp]
+  simp only [cup_hom, add_hom, ShiftedHom.cup_add]
 
 variable (A B) in
 /-- The cup product, as a biadditive map. -/
@@ -389,7 +451,7 @@ theorem smul_cup {R : Type*} [Ring R] [Linear R C] [MonoidalLinear R C] (r : R)
     (r • x).cup y h = r • x.cup y h := by
   let := HasDerivedCategory.standard C
   ext
-  simp only [cup_hom, smul_hom, ShiftedHom.cup_eq, ShiftedHom.smul_derivedCup, Linear.smul_comp]
+  simp only [cup_hom, smul_hom, ShiftedHom.smul_cup]
 
 /-- The cup product is linear in the second class. -/
 @[simp]
@@ -398,7 +460,7 @@ theorem cup_smul {R : Type*} [Ring R] [Linear R C] (r : R)
     x.cup (r • y) h = r • x.cup y h := by
   let := HasDerivedCategory.standard C
   ext
-  simp only [cup_hom, smul_hom, ShiftedHom.cup_eq, ShiftedHom.derivedCup_smul, Linear.smul_comp]
+  simp only [cup_hom, smul_hom, ShiftedHom.cup_smul]
 
 variable (A B) in
 /-- The cup product, as a bilinear map over a commutative ring `R` over which `C` is linear. -/
