@@ -12,9 +12,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.GrassmannBundle.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Manifold
 import TauCeti.MeasureTheory.Covering.DisjointCover
-import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
-import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
 
 /-!
 # Measurable tangent plane fields of rectifiable subsets of a Riemannian manifold
@@ -64,13 +63,10 @@ private theorem exists_measurable_section_chart {V : Type*} [NormedAddCommGroup 
             Manifold.IsTangentPlaneField I k (S ∩ C) T := by
   have hd : e.MDifferentiable I 𝓘(ℝ, V) :=
     ⟨he.mdifferentiableOn one_ne_zero, he'.mdifferentiableOn one_ne_zero⟩
-  have hl := he.locallyLipschitzOn_of_isOpen e.open_source
-  have hsub : S ∩ e.source ⊆ e.source := inter_subset_right
   -- A measurable tangent plane field of the image of `S` in the chart.
-  obtain ⟨P, hPm, hP⟩ := ((hS.mono inter_subset_left).image_of_locallyLipschitzOn
-    (hl.mono hsub)).exists_measurable_isTangentPlaneField (e.nullMeasurableSet_image
-      (hl.hasLusinN_euclideanHausdorffMeasure k)
-      (hSm.inter e.open_source.measurableSet.nullMeasurableSet) hsub) P₀
+  obtain ⟨P, hPm, hP⟩ :=
+    (Manifold.countablyRectifiable_image_chart he hS).exists_measurable_isTangentPlaneField
+      (Manifold.nullMeasurableSet_image_chart he hSm) P₀
   let W : Opens V := ⟨e.target, e.open_target⟩
   let g : W → M := fun y ↦ e.symm y
   have hg : ContMDiff 𝓘(ℝ, V) I 1 g := he'.comp_contMDiff contMDiff_subtypeVal fun y ↦ y.property

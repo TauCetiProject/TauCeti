@@ -320,7 +320,7 @@ theorem isTangentPlaneField_iff_chart {T : ∀ x : M, Submodule ℝ (TangentSpac
     IsTangentPlaneField I k S T ↔ TauCeti.IsTangentPlaneField k (e '' S) T' :=
   (isTangentPlaneField_image_iff (J := 𝓘(ℝ, V)) he he' hSe h).symm.trans
     (isTangentPlaneField_iff_euclidean
-      (hS.image_of_locallyLipschitzOn ((he.locallyLipschitzOn_of_isOpen e.open_source).mono hSe)))
+      (inter_eq_left.2 hSe ▸ countablyRectifiable_image_chart he hS))
 
 end Euclidean
 

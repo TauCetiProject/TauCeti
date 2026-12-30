@@ -21,8 +21,9 @@ part of `TauCeti.grassmannBundle.rectifiableVarifold`, the varifold `v(S, θ)` o
 over an open set `W` to the varifold `Euclidean.rectifiableVarifold k W S θ` on `W`
 (`TauCeti.grassmannBundle.map_vectorSpaceHomeomorph_restrict_rectifiableVarifold`). So the
 predicates `IsRectifiable` and `IsIntegerRectifiable` for varifolds on a Riemannian manifold agree
-with the Euclidean ones (`TauCeti.grassmannBundle.isRectifiable_map_symm_iff` and
-`TauCeti.grassmannBundle.isIntegerRectifiable_map_symm_iff`).
+with the Euclidean ones
+(`TauCeti.grassmannBundle.isRectifiable_map_vectorSpaceHomeomorph_symm_iff` and
+`TauCeti.grassmannBundle.isIntegerRectifiable_map_vectorSpaceHomeomorph_symm_iff`).
 
 ## References
 
@@ -123,7 +124,8 @@ private theorem eq_rectifiableVarifold_of_map_symm {V : Measure (W × Euclidean.
 /-- **Agreement of the notions of rectifiable varifold.** A varifold on an open subset `W` of a
 Euclidean space `E` is rectifiable exactly when it is rectifiable as a varifold on the Riemannian
 manifold `E`. -/
-theorem isRectifiable_map_symm_iff {V : Measure (W × Euclidean.grassmannian ℝ E k)} :
+theorem isRectifiable_map_vectorSpaceHomeomorph_symm_iff
+    {V : Measure (W × Euclidean.grassmannian ℝ E k)} :
     IsRectifiable (V.map ((vectorSpaceHomeomorph E k).symm ∘ Prod.map Subtype.val id)) ↔
       Euclidean.IsRectifiable V := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
@@ -137,7 +139,8 @@ theorem isRectifiable_map_symm_iff {V : Measure (W × Euclidean.grassmannian ℝ
 /-- **Agreement of the notions of integral varifold.** A varifold on an open subset `W` of a
 Euclidean space `E` is integral exactly when it is integral as a varifold on the Riemannian manifold
 `E`. -/
-theorem isIntegerRectifiable_map_symm_iff {V : Measure (W × Euclidean.grassmannian ℝ E k)} :
+theorem isIntegerRectifiable_map_vectorSpaceHomeomorph_symm_iff
+    {V : Measure (W × Euclidean.grassmannian ℝ E k)} :
     IsIntegerRectifiable (V.map ((vectorSpaceHomeomorph E k).symm ∘ Prod.map Subtype.val id)) ↔
       Euclidean.IsIntegerRectifiable V := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩

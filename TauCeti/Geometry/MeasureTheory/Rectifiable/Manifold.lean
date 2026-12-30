@@ -22,7 +22,12 @@ import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
 /-!
 # Rectifiable subsets of a Riemannian manifold
 
-Let `M` be a second countable Riemannian manifold without boundary, with its Riemannian distance.
+Let `M` be a Riemannian manifold, with its Riemannian distance. A `C¹` chart of `M` with values in a
+Euclidean space maps the part in its domain of a countably `k`-rectifiable set to a countably
+`k`-rectifiable set (`TauCeti.Manifold.countablyRectifiable_image_chart`), and of a null-measurable
+set to a null-measurable set (`TauCeti.Manifold.nullMeasurableSet_image_chart`).
+
+Now let `M` be second countable and without boundary.
 
 * A countably `k`-rectifiable null-measurable subset of `M` is covered, up to a null set, by
   countably many immersed measurable pieces of `ℝ^k` contained in it
@@ -46,6 +51,34 @@ open scoped Manifold
 
 namespace TauCeti.Manifold
 
+section Chart
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  [MeasurableSpace M] [BorelSpace M]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V] [BorelSpace V]
+  {k : ℕ} {S : Set M} {e : OpenPartialHomeomorph M V}
+
+/-- A `C¹` chart with values in an inner product space maps the part in its domain of a countably
+`k`-rectifiable subset of a Riemannian manifold to a countably `k`-rectifiable set. -/
+theorem countablyRectifiable_image_chart (he : ContMDiffOn I 𝓘(ℝ, V) 1 e e.source)
+    (hS : CountablyRectifiable k S) : CountablyRectifiable k (e '' (S ∩ e.source)) :=
+  (hS.mono inter_subset_left).image_of_locallyLipschitzOn
+    ((he.locallyLipschitzOn_of_isOpen e.open_source).mono inter_subset_right)
+
+/-- A `C¹` chart with values in an inner product space maps the part in its domain of a
+`μHE[k]`-null-measurable subset of a Riemannian manifold to a `μHE[k]`-null-measurable set. -/
+theorem nullMeasurableSet_image_chart (he : ContMDiffOn I 𝓘(ℝ, V) 1 e e.source)
+    (hSm : NullMeasurableSet S μHE[k]) : NullMeasurableSet (e '' (S ∩ e.source)) μHE[k] :=
+  e.nullMeasurableSet_image
+    ((he.locallyLipschitzOn_of_isOpen e.open_source).hasLusinN_euclideanHausdorffMeasure k)
+    (hSm.inter e.open_source.measurableSet.nullMeasurableSet) inter_subset_right
+
+end Chart
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
@@ -68,15 +101,11 @@ theorem exists_immersed_cover (hS : CountablyRectifiable k S) (hSm : NullMeasura
   have := ht.to_subtype
   have hd (i) : (e i).MDifferentiable I 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) :=
     ⟨(he i).mdifferentiableOn one_ne_zero, (he' i).mdifferentiableOn one_ne_zero⟩
-  have hl (i) := (he i).locallyLipschitzOn_of_isOpen (e i).open_source
   have hl' (i) := (he' i).locallyLipschitzOn_of_isOpen (e i).open_target
-  have hsub (i) : S ∩ (e i).source ⊆ (e i).source := inter_subset_right
   -- Take pieces of the images of `S` in the charts, and move them back to `M`.
   choose U f hU hf hfU hnull using fun i ↦
-    ((hS.mono inter_subset_left).image_of_locallyLipschitzOn
-      ((hl i).mono (hsub i))).exists_immersed_cover ((e i).nullMeasurableSet_image
-        ((hl i).hasLusinN_euclideanHausdorffMeasure k)
-        (hSm.inter (e i).open_source.measurableSet.nullMeasurableSet) (hsub i))
+    (countablyRectifiable_image_chart (he i) hS).exists_immersed_cover
+      (nullMeasurableSet_image_chart (he i) hSm)
   have hUt (i n u) (hu : u ∈ U i n) : f i n u ∈ (e i).target ∧ (e i).symm (f i n u) ∈ S := by
     obtain ⟨x, hx, hxu⟩ := hfU i n (mem_image_of_mem _ hu)
     rw [← hxu, (e i).left_inv hx.2]
