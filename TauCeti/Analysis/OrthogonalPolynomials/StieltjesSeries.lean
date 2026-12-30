@@ -13,7 +13,6 @@ import TauCeti.Analysis.CompletelyMonotone.Stieltjes.Holomorphic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic
-import TauCeti.RingTheory.PowerSeries.MomentSeries
 import TauCeti.RingTheory.PowerSeries.Pade.Baker
 
 /-!
@@ -200,7 +199,22 @@ determinant of the moments `∫ u^(L + 1 - M + k) dμ(u)`. -/
 theorem det_padeHankel_stieltjesSeries (μ : Measure ℝ) {L M : ℕ} (hLM : M ≤ L + 1) :
     (PowerSeries.padeHankel (stieltjesSeries μ) L M).det =
       (-1) ^ ((L + 1 - M) * M) * hankelDet (fun k ↦ ∫ u, u ^ (L + 1 - M + k) ∂μ) M := by
-  exact PowerSeries.det_padeHankel_mk_neg_one_pow_mul (fun j ↦ ∫ u, u ^ j ∂μ) hLM
+  let a := fun j : ℕ ↦ ∫ u, u ^ j ∂μ
+  have hmat : PowerSeries.padeHankel (PowerSeries.mk a) L M =
+      hankelMatrix (fun k ↦ a (L + 1 - M + k)) M := by
+    ext i j
+    have hk : (L : ℤ) - M + i + j + 1 = ((L + 1 - M + (i + j) : ℕ) : ℤ) := by omega
+    rw [PowerSeries.padeHankel_apply, hk, PowerSeries.coeffZ_natCast, PowerSeries.coeff_mk,
+      hankelMatrix_apply]
+  have hexp : L * M = (L + 1 - M) * M + M * (M - 1) := by
+    cases M with
+    | zero => simp
+    | succ M =>
+      rw [mul_comm (M + 1), ← add_mul]
+      congr 1
+      omega
+  rw [stieltjesSeries, ← PowerSeries.rescale_mk, PowerSeries.det_padeHankel_rescale,
+    hmat, det_hankelMatrix, hexp, pow_add, (Nat.even_mul_pred_self M).neg_one_pow, mul_one]
 
 variable {μ : Measure ℝ}
 
@@ -209,37 +223,16 @@ variable {μ : Measure ℝ}
 theorem exists_isBakerPade_of_stieltjes_of_ae_mem_finset [IsFiniteMeasure μ] {T : Finset ℝ}
     (hT : ∀ᵐ u ∂μ, u ∈ T) {L M : ℕ} (hL : (T.erase 0).card ≤ L) (hM : (T.erase 0).card ≤ M) :
     ∃ A B : ℝ[X], PowerSeries.IsBakerPade (stieltjesSeries μ) L M A B := by
-  let β : T → ℝ := fun t ↦ -t.val
-  let c : T → ℝ := fun t ↦ μ.real {t.val}
-  have hdeg : (momentDenominator β).natDegree ≤ M := by
-    have h0 : ∏ t ∈ T.erase 0, (1 + C t * X : ℝ[X]) = ∏ t ∈ T, (1 + C t * X) :=
-      Finset.prod_erase _ (by simp)
-    simp only [momentDenominator_def, β, map_neg, neg_mul, sub_neg_eq_add,
-      Finset.prod_coe_sort T (fun t ↦ 1 + C t * X), ← h0]
-    refine le_trans ?_ hM
-    rw [← mul_one (T.erase 0).card]
-    refine (natDegree_prod_le _ _).trans (Finset.sum_le_card_nsmul _ _ 1 fun t _ ↦ ?_)
-    rw [add_comm, ← C_1]
-    exact natDegree_linear_le
-  have hf (j : ℕ) : PowerSeries.coeff j (stieltjesSeries μ) = ∑ t, c t * β t ^ j := by
-    simp only [c, β, Finset.sum_coe_sort T (fun t ↦ μ.real {t} * (-t) ^ j), coeff_stieltjesSeries]
-    rw [← Measure.restrict_eq_self_of_ae_mem hT, setIntegral_finset _ IntegrableOn.finset,
-      Finset.mul_sum, Measure.restrict_eq_self_of_ae_mem hT]
-    refine Finset.sum_congr rfl fun t _ ↦ ?_
-    rw [smul_eq_mul, neg_pow]
-    ring
-  have hp : PowerSeries.IsPadePair (stieltjesSeries μ) L M
-      (PowerSeries.trunc (L + 1) (stieltjesSeries μ * (momentDenominator β : PowerSeries ℝ)))
-      (momentDenominator β) := by
-    refine PowerSeries.isPadePair_iff_eq_trunc.2
-      ⟨hdeg, momentDenominator_ne_zero β, rfl, fun k hk _ ↦ ?_⟩
-    rw [mul_comm, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    simp only [Polynomial.coeff_coe, hf]
-    apply sum_coeff_momentDenominator_mul_sum_mul_pow_eq_zero
-    rw [Fintype.card_coe]
-    have := Finset.card_sub_one_le_card_erase (s := T) (a := 0)
-    omega
-  exact ⟨_, _, hp.isBakerPade_C_mul (by simp)⟩
+  refine PowerSeries.exists_isBakerPade_of_coeff_eq_sum_mul_pow
+    (fun t : T.erase 0 ↦ -t.val) (fun t ↦ μ.real {t.val}) ?_ (by simpa) (by simpa)
+  intro j hj _
+  rw [Finset.sum_coe_sort (T.erase 0) (fun t ↦ μ.real {t} * (-t) ^ j),
+    Finset.sum_erase _ (by simp [zero_pow hj.ne']), coeff_stieltjesSeries]
+  rw [← Measure.restrict_eq_self_of_ae_mem hT, setIntegral_finset _ IntegrableOn.finset,
+    Finset.mul_sum, Measure.restrict_eq_self_of_ae_mem hT]
+  refine Finset.sum_congr rfl fun t _ ↦ ?_
+  rw [smul_eq_mul, neg_pow]
+  ring
 
 end MeasureTheory.Measure
 

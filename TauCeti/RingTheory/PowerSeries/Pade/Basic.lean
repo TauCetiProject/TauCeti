@@ -89,29 +89,27 @@ section CommRing
 
 variable {R : Type*} [CommRing R] {f : PowerSeries R} {m n : ℕ} {p q P Q A B : R[X]}
 
-/-- Alternating the signs of the coefficients scales the Padé Hankel determinant by
-`(-1)^((L + 1 - M) M)` when the matrix uses only nonnegative indices. -/
-theorem det_padeHankel_mk_neg_one_pow_mul (a : ℕ → R) {L M : ℕ} (hLM : M ≤ L + 1) :
-    (padeHankel (mk fun j ↦ (-1) ^ j * a j) L M).det =
-      (-1) ^ ((L + 1 - M) * M) * TauCeti.hankelDet (fun k ↦ a (L + 1 - M + k)) M := by
-  let d := L + 1 - M
-  let H := TauCeti.hankelMatrix (fun k ↦ a (d + k)) M
-  have h : padeHankel (mk fun j ↦ (-1) ^ j * a j) L M =
-      Matrix.of fun i j : Fin M ↦ (-1 : R) ^ (((d + i : ℕ) : ℤ) + j).toNat * H i j := by
+/-- Substituting `uX` for `X` scales the Padé Hankel determinant of type `(m, n)` by
+`u^(m * n)`, including when the matrix has negative coefficient indices. -/
+theorem det_padeHankel_rescale (u : R) (f : PowerSeries R) (m n : ℕ) :
+    (padeHankel (rescale u f) m n).det = u ^ (m * n) * (padeHankel f m n).det := by
+  let p : Fin n → ℤ := fun i ↦ m - (i.rev.val : ℤ)
+  let q : Fin n → ℤ := fun j ↦ j.val
+  have hoff (i j : Fin n) : (m : ℤ) - n + i + j + 1 = p i + q j := by
+    simp only [p, q, Fin.val_rev]
+    omega
+  have hz (i j : Fin n) (h : p i + q j < 0) : padeHankel f m n i j = 0 := by
+    rw [padeHankel_apply, hoff, coeffZ_of_neg _ h]
+  have hmat : padeHankel (rescale u f) m n =
+      Matrix.of fun i j ↦ u ^ (p i + q j).toNat * padeHankel f m n i j := by
     ext i j
-    have hk : (L : ℤ) - M + i + j + 1 = ((d + i + j : ℕ) : ℤ) := by
-      unfold d
-      omega
-    rw [padeHankel_apply, hk, coeffZ_natCast, coeff_mk, Matrix.of_apply, ← Nat.cast_add,
-      Int.toNat_natCast]
-    simp [H, add_assoc]
-  rw [h, H.det_pow_toNat_mul (fun i ↦ (d + i : ℕ)) (fun j ↦ j) (by intros; omega)]
-  simp only [← Nat.cast_sum, ← Nat.cast_add, Int.toNat_natCast,
-    Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    smul_eq_mul]
-  -- The row and column index sums coincide, so their signs cancel, leaving (-1)^(d * M).
-  rw [mul_comm M, add_assoc, pow_add, pow_add, ← mul_pow]
-  simp [H, d]
+    simp only [Matrix.of_apply, padeHankel_apply, hoff, coeffZ_def, coeff_rescale]
+    split <;> simp
+  -- Pair each row with the reversed column to get constant total offset m.
+  have hsum : (∑ i, p i + ∑ j, q j) = ((m * n : ℕ) : ℤ) := by
+    rw [← Equiv.sum_comp Fin.revPerm q, ← Finset.sum_add_distrib]
+    simp [p, q, mul_comm]
+  rw [hmat, Matrix.det_pow_toNat_mul _ p q hz, hsum, Int.toNat_natCast]
 
 /-- `(p, q)` is a Padé pair of type `(m, n)` for the power series `f`: `deg p ≤ m`,
 `deg q ≤ n`, `q ≠ 0` and `p − f q = O(X^{m+n+1})`. -/
