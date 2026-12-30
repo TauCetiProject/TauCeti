@@ -37,7 +37,7 @@ are also their own tests at every exponent
 (`MeasureTheory.Measure.IsUnitLaw.biorthogonalAt_prod_apply`).
 
 For `1 ≤ p` and a Banach target, the finite coordinate operator
-`TauCeti.finiteBiorthogonalProjection` with such unit probability law coordinates as their own
+`TauCeti.finiteCoordinateOperator` with such unit probability law coordinates as their own
 tests is a bounded projection onto the finite coefficient sums, the Rademacher projection over
 the reals; `TauCeti.BiorthogonalAt.integral_toLp_mul_conj` supplies its biorthogonality
 hypothesis.

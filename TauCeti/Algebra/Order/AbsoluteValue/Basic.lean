@@ -10,14 +10,13 @@ public import Mathlib.Algebra.Order.AbsoluteValue.Basic
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Fintype.Lattice
 import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # Sums under a weakened triangle inequality
@@ -57,22 +56,12 @@ theorem apply_natCast_mul_le {R S : Type*} [Semiring R] [Semiring S] [PartialOrd
 variable {R S : Type*} [Semiring R] [Semiring S] [LinearOrder S] [IsOrderedRing S]
 
 /-- A sum of `card s` terms of size at most `T` has size at most `c ^ card s * T`, for an
-absolute value satisfying `v (a + b) ≤ c * max (v a) (v b)` with `1 ≤ c`. -/
-theorem apply_sum_le_pow_mul {v : AbsoluteValue R S} {c : S} (hc : 1 ≤ c)
+absolute value satisfying `v (a + b) ≤ c * max (v a) (v b)` with `0 ≤ c`. -/
+theorem apply_sum_le_pow_mul {v : AbsoluteValue R S} {c : S} (hc : 0 ≤ c)
     (hv : ∀ a b, v (a + b) ≤ c * max (v a) (v b)) {ι : Type*} (s : Finset ι) (f : ι → R)
-    {T : S} (hT : 0 ≤ T) (hf : ∀ i ∈ s, v (f i) ≤ T) : v (∑ i ∈ s, f i) ≤ c ^ s.card * T := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using hT
-  | insert a s ha ih =>
-    rw [sum_insert ha, card_insert_of_notMem ha, pow_succ', mul_assoc]
-    have hs := ih fun i hi ↦ hf i (mem_insert_of_mem hi)
-    have hTs : T ≤ c ^ s.card * T := le_mul_of_one_le_left hT (one_le_pow₀ hc)
-    calc v (f a + ∑ i ∈ s, f i) ≤ c * max (v (f a)) (v (∑ i ∈ s, f i)) := hv _ _
-      _ ≤ c * (c ^ s.card * T) := by
-        have : 0 ≤ c := zero_le_one.trans hc
-        gcongr
-        exact max_le ((hf a (mem_insert_self a s)).trans hTs) hs
+    {T : S} (hT : 0 ≤ T) (hf : ∀ i ∈ s, v (f i) ≤ T) : v (∑ i ∈ s, f i) ≤ c ^ s.card * T :=
+  TauCeti.map_sum_le_pow_mul_of_card_le_two_pow hc hv (by simpa using hT)
+    Nat.lt_two_pow_self.le hf
 
 /-- One elimination step: if the pivot `q` maximizes `v (·) / s` in its column, then subtracting
 `p / q` times that column from a column bounded by `M` (in units of the row weights `s`, `t`)
