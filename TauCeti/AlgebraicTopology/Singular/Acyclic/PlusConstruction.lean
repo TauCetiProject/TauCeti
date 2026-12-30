@@ -246,13 +246,16 @@ theorem lift_comp_homotopic (h : f.IsPlusConstruction x P) :
 
 /-- **Uniqueness of the induced map.** Every map `k : Y → Z` with `k ∘ f ≃ g` is homotopic to the
 map induced by `g`. -/
-theorem homotopic_lift (h : f.IsPlusConstruction x P) {k : C(Y, Z)}
-    (hk : (k.comp f).Homotopic g) : k.Homotopic (h.lift g hg) :=
+theorem homotopic_lift (h : f.IsPlusConstruction x P)
+    (hg : P ≤ (FundamentalGroup.map g x).ker) {k : C(Y, Z)} (hk : (k.comp f).Homotopic g) :
+    k.Homotopic (h.lift g hg) :=
   h.isAcyclicMap.homotopic_of_comp_homotopic (hk.trans (h.lift_comp_homotopic g hg).symm)
 
+variable (g hg) in
 /-- Two induced maps are homotopic exactly when the maps that induce them are. -/
-theorem lift_homotopic_lift_iff (h : f.IsPlusConstruction x P) {g' : C(X, Z)}
-    {hg' : P ≤ (FundamentalGroup.map g' x).ker} :
+@[simp]
+theorem lift_homotopic_lift_iff (h : f.IsPlusConstruction x P) (g' : C(X, Z))
+    (hg' : P ≤ (FundamentalGroup.map g' x).ker) :
     (h.lift g hg).Homotopic (h.lift g' hg') ↔ g.Homotopic g' := by
   rw [← h.isAcyclicMap.comp_homotopic_comp_iff]
   have e := h.lift_comp_homotopic g hg
@@ -262,14 +265,17 @@ theorem lift_homotopic_lift_iff (h : f.IsPlusConstruction x P) {g' : C(X, Z)}
 /-- The map induced by the plus construction itself is homotopic to the identity. -/
 theorem lift_self_homotopic (h : f.IsPlusConstruction x P) :
     (h.lift f h.ker_eq.ge).Homotopic (.id Y) :=
-  (h.homotopic_lift (by rw [id_comp])).symm
+  (h.homotopic_lift _ (by rw [id_comp])).symm
 
 /-- Induced maps are natural in the target: `k ∘ lift g` is homotopic to the map induced by
 `k ∘ g`. -/
-theorem comp_lift_homotopic (h : f.IsPlusConstruction x P) (k : C(Z, W))
-    {hkg : P ≤ (FundamentalGroup.map (k.comp g) x).ker} :
+theorem comp_lift_homotopic (h : f.IsPlusConstruction x P)
+    (hg : P ≤ (FundamentalGroup.map g x).ker) (k : C(Z, W))
+    (hkg : P ≤ (FundamentalGroup.map (k.comp g) x).ker) :
     (k.comp (h.lift g hg)).Homotopic (h.lift (k.comp g) hkg) :=
-  h.homotopic_lift (by rw [comp_assoc]; exact (Homotopic.refl k).comp (h.lift_comp_homotopic g hg))
+  h.homotopic_lift hkg <| by
+    rw [comp_assoc]
+    exact (Homotopic.refl k).comp (h.lift_comp_homotopic g hg)
 
 /-- The map induced by `g` is acyclic exactly when `g` is. -/
 @[simp]
@@ -359,7 +365,7 @@ theorem map_comp_homotopic (h : f.IsPlusConstruction x P) (h' : f'.IsPlusConstru
 theorem homotopic_map (h : f.IsPlusConstruction x P) (h' : f'.IsPlusConstruction (φ x) P')
     (hφ : P ≤ P'.comap (FundamentalGroup.map φ x)) {k : C(Y, Y')}
     (hk : (k.comp f).Homotopic (f'.comp φ)) : k.Homotopic (h.map h' hφ) :=
-  h.homotopic_lift hk
+  h.homotopic_lift _ hk
 
 /-- Homotopic maps induce homotopic maps of plus constructions. -/
 theorem map_homotopic_map (h : f.IsPlusConstruction x P) {φ' : C(X, X')}

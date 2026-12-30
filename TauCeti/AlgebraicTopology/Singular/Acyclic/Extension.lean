@@ -87,6 +87,7 @@ theorem homotopic_of_comp_homotopic (hf : f.IsAcyclicMap) {h₀ h₁ : C(Y, Z)}
 
 /-- Two maps out of the target of an acyclic map are homotopic exactly when their composites with
 the acyclic map are. -/
+@[simp]
 theorem comp_homotopic_comp_iff (hf : f.IsAcyclicMap) {h₀ h₁ : C(Y, Z)} :
     (h₀.comp f).Homotopic (h₁.comp f) ↔ h₀.Homotopic h₁ :=
   ⟨hf.homotopic_of_comp_homotopic, fun h ↦ h.comp (.refl f)⟩
