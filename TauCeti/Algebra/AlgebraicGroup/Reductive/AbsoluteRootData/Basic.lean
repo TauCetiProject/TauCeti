@@ -51,7 +51,9 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
 * `TauCeti.AbsoluteRootData`: an absolute root datum of a reductive group.
 * `TauCeti.AbsoluteRootData.torusGaloisAction`: the Galois action on the absolute root datum of the
   torus.
-* `TauCeti.AbsoluteRootData.galoisAction`: the Galois action on the based root datum.
+* `TauCeti.AbsoluteRootData.galoisAction`: the Galois action on the based root datum, and
+  `TauCeti.AbsoluteRootData.basedGaloisAction`: the same action with values in the based
+  automorphisms.
 * `TauCeti.AbsoluteRootData.splittingAction`: the action of the Galois group of the splitting field
   on the based root datum.
 * `TauCeti.AbsoluteRootData.cocharacterEquiv`: the coweights are the cocharacters of the torus.
@@ -450,6 +452,15 @@ theorem galoisAction_mem_basedAut (σ : Field.absoluteGaloisGroup k) :
   have := D.finite_index
   rw [galoisAction_apply]
   exact SetLike.coe_mem _
+
+/-- The Galois action on the based root datum, with values in the based automorphisms. -/
+noncomputable def basedGaloisAction : Field.absoluteGaloisGroup k →* D.base.basedAut :=
+  D.galoisAction.codRestrict D.base.basedAut D.galoisAction_mem_basedAut
+
+@[simp]
+theorem coe_basedGaloisAction_apply (σ : Field.absoluteGaloisGroup k) :
+    (D.basedGaloisAction σ : D.rootDatum.Aut) = D.galoisAction σ :=
+  (rfl)
 
 /-- **The based action of `σ` is the only automorphism preserving the base which agrees with the
 action on the characters of the torus up to the Weyl group.** -/
