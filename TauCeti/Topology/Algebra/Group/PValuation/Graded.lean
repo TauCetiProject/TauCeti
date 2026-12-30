@@ -114,16 +114,16 @@ theorem gradedMk_conj (a : v.filtration r) (g : G)
 
 section Lift
 
-variable {A : Type*} [AddMonoid A]
+variable {A : Type*}
 
 /-- Additive maps from a graded piece are determined by their values on symbols. -/
-theorem gradedPiece_ext {φ ψ : v.gradedPiece r →+ A}
+theorem gradedPiece_ext [AddZero A] {φ ψ : v.gradedPiece r →+ A}
     (h : ∀ a, φ (v.gradedMk r a) = ψ (v.gradedMk r a)) : φ = ψ := by
   refine AddMonoidHom.ext fun z => ?_
   obtain ⟨a, rfl⟩ := v.gradedMk_surjective r z
   exact h a
 
-variable (f : v.filtration r → A)
+variable [AddMonoid A] (f : v.filtration r → A)
   (hm : ∀ a b, f (a * b) = f a + f b)
   (hz : ∀ a, ↑r < v a.val → f a = 0)
 
@@ -224,7 +224,7 @@ abbrev Graded := ⨁ r, v.gradedPiece r
 
 /-- The biadditive extension of the homogeneous bracket to the direct sum. -/
 def gradedLieBracket : v.Graded →+ v.Graded →+ v.Graded :=
-  DirectSum.bracketOfGraded (· + ·) v.gradedBracket
+  TauCeti.DirectSum.bracketOfGraded (· + ·) v.gradedBracket
 
 /-- The bracket on the direct sum extends the commutator pairing. -/
 instance : Bracket v.Graded v.Graded where

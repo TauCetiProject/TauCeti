@@ -78,7 +78,7 @@ extension of the graded brackets, which on homogeneous elements of degrees `j` a
 bracket of the graded Lie ring (`TauCeti.gradedLieBracket_apply`). -/
 def gradedLieBracket :
     (⨁ k, gradedPiece p G k) →+ (⨁ k, gradedPiece p G k) →+ ⨁ k, gradedPiece p G k :=
-  DirectSum.bracketOfGraded (fun j k => j + k + 1) (gradedBracket p G)
+  TauCeti.DirectSum.bracketOfGraded (fun j k => j + k + 1) (gradedBracket p G)
 
 /-- The bracket of the graded Lie ring `⨁ k, gr_k(G)`, given by `TauCeti.gradedLieBracket`. -/
 instance : Bracket (⨁ k, gradedPiece p G k) (⨁ k, gradedPiece p G k) where

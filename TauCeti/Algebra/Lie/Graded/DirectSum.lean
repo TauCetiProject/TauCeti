@@ -21,7 +21,9 @@ public section
 
 variable {ι : Type*} [DecidableEq ι] {M : ι → Type*}
 
-namespace DirectSum
+open DirectSum
+
+namespace TauCeti.DirectSum
 
 variable [∀ i, AddCommMonoid (M i)]
 
@@ -36,9 +38,7 @@ theorem bracketOfGraded_of_of (d : ι → ι → ι) (b : ∀ i j, M i →+ M j 
     bracketOfGraded d b (of M i x) (of M j y) = of M (d i j) (b i j x y) := by
   simp [bracketOfGraded]
 
-end DirectSum
-
-open DirectSum
+end TauCeti.DirectSum
 
 namespace AddMonoidHom
 
