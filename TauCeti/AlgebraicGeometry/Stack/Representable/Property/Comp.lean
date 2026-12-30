@@ -30,6 +30,8 @@ algebraic spaces.
 * `StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace`:
   for a morphism of algebraic spaces, the representable property `P` is `P`;
   `StackInGroupoids.representableProperty_ofSheafMap_yoneda_map_iff` is the case of schemes.
+* `StackInGroupoids.representableProperty_locallyOfFiniteTypeSpace_ofSheafMap_yoneda_map_iff`:
+  a morphism of schemes is locally of finite type exactly when it is so as a morphism of stacks.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.comp`: stability under composition.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.prop_of_isEtaleSpace`: the property passes to
   étale charts of base changes to schemes.
@@ -100,6 +102,16 @@ theorem StackInGroupoids.representableProperty_ofSheafMap_yoneda_map_iff {W T : 
       (StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map h)) ↔ P (yoneda.map h) :=
   -- The presheaf map underlying `Scheme.fppfTopology.yoneda.map h` is `yoneda.map h` by definition.
   representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj W) (.yoneda_obj T) _
+
+/-- A morphism of schemes is locally of finite type exactly when the morphism of stacks it induces
+is. -/
+@[simp]
+theorem StackInGroupoids.representableProperty_locallyOfFiniteTypeSpace_ofSheafMap_yoneda_map_iff
+    {U V : Scheme.{u}} (g : V ⟶ U) :
+    RepresentableProperty Spaces.LocallyOfFiniteTypeSpace
+      (ofSheafMap (Scheme.fppfTopology.yoneda.map g)) ↔ LocallyOfFiniteType g :=
+  (representableProperty_ofSheafMap_yoneda_map_iff g).trans
+    Spaces.LocallyOfFiniteTypeSpace.yoneda_map_iff
 
 variable [P.IsStableUnderComposition]
 

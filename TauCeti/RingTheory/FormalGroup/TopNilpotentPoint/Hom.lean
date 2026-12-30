@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Basic
 
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Evaluation
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # Homomorphisms on topologically nilpotent points
@@ -20,7 +21,9 @@ series `∑ fₙ xⁿ`. Zero constant term ensures that this value is again topo
 These maps preserve identities and composition and commute with continuous algebra maps.
 Consequently, a formal group isomorphism induces a natural additive equivalence on points.
 A homomorphism whose series becomes `X ^ q` over `A` raises coordinates to the `q`-th power
-(`TauCeti.FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow`).
+(`TauCeti.FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow`). If taking the `q`-th power
+is bijective and `q ≠ 0`, the induced map is bijective
+(`TauCeti.FormalGroupHom.bijective_toTopNilpotentPointHom_of_map_eq_X_pow`).
 On power-series points, applying a homomorphism also commutes with substitution
 (`TauCeti.FormalGroupHom.applyPoint_substPointHom`).
 
@@ -97,6 +100,22 @@ theorem val_toTopNilpotentPointHom_of_map_eq_X_pow (f : FormalGroupHom F G) {q :
   rw [val_toTopNilpotentPointHom, ← RingHom.id_comp (algebraMap R A),
     ← PowerSeries.eval₂_map continuous_id continuous_of_discreteTopology x.hasEval, h,
     ← Polynomial.coe_X, ← Polynomial.coe_pow, PowerSeries.eval₂_coe, Polynomial.eval₂_X_pow]
+
+/-- If the series of `f` becomes `X ^ q` over `A`, with `q` positive, and every element of `A` has
+exactly one `q`-th root, then `f` acts bijectively on the points over `A`. -/
+theorem bijective_toTopNilpotentPointHom_of_map_eq_X_pow (f : FormalGroupHom F G)
+    {q : ℕ} (hq : q ≠ 0)
+    (h : f.toPowerSeries.map (algebraMap R A) = PowerSeries.X ^ q)
+    (hA : Function.Bijective fun t : A ↦ t ^ q) :
+    Function.Bijective (f.toTopNilpotentPointHom A) := by
+  refine ⟨fun x y hxy ↦ FormalGroup.TopNilpotentPoint.ext (hA.injective ?_), fun x ↦ ?_⟩
+  · simpa only [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ h] using
+      congrArg FormalGroup.TopNilpotentPoint.val hxy
+  · obtain ⟨t, ht : t ^ q = x.val⟩ := hA.surjective x.val
+    refine ⟨⟨t, (isTopologicallyNilpotent_pow_iff hq).1 (ht ▸ x.hasEval)⟩,
+      FormalGroup.TopNilpotentPoint.ext ?_⟩
+    rw [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ h]
+    exact ht
 
 @[simp]
 theorem toTopNilpotentPointHom_id :
