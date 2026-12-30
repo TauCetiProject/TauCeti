@@ -34,62 +34,13 @@ normalizing factor `n! M(n)` in the exponential formula is `n! ^ r`.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, Example 5.5.2(d).
 * R. P. Stanley, *Exponential structures*, Studies in Applied Mathematics 59 (1978),
   Example 2.5.
+* The proof of `TauCeti.isExponentialStructure_rPartition` follows
+  `TauCeti.isExponentialStructure_finpartition`, using slice sizes in place of part sizes.
 -/
 
 public section
 
-open Finset
-
-namespace TauCeti.RPartition
-
-variable {r : ℕ} {α : Type*} [Fintype α] [DecidableEq α] {ρ π σ : RPartition r α}
-
-/-- For two coarsenings of the same `r`-partition, refinement can be tested on any one slice. -/
-theorem slicePartition_le_slicePartition_iff (hπ : ρ ≤ π) (hσ : ρ ≤ σ) (j : Fin r) :
-    π.slicePartition j ≤ σ.slicePartition j ↔ π ≤ σ := by
-  refine ⟨fun h => ?_, fun h => slicePartition_mono h j⟩
-  have hs : π.val.prodSlice j ≤ σ.val.prodSlice j := by
-    simpa only [Finpartition.le_def, parts_slicePartition, π.property.parts_prodSlice,
-      σ.property.parts_prodSlice] using h
-  -- The common refinement makes the meet balanced, so slicing preserves its part count.
-  have hb := ρ.property.mono (le_inf (Subtype.coe_le_coe.2 hπ) (Subtype.coe_le_coe.2 hσ))
-  apply Subtype.coe_le_coe.1
-  apply inf_eq_left.mp
-  refine Finpartition.eq_of_le_of_card_parts_le inf_le_left ?_
-  rw [← hb.card_parts_prodSlice j, Finpartition.prodSlice_inf, inf_eq_left.mpr hs,
-    π.property.card_parts_prodSlice]
-
-/-- Above a minimal `r`-partition, taking the `j`-th slice partition is an order isomorphism
-onto the lattice of partitions of `α`. -/
-noncomputable def slicePartitionOrderIso (hρ : IsMin ρ) (j : Fin r) :
-    Set.Ici ρ ≃o Finpartition (univ : Finset α) := by
-  let f : Set.Ici ρ ↪o Finpartition (univ : Finset α) :=
-    .ofMapLEIff (fun π => π.val.slicePartition j) fun π σ =>
-      slicePartition_le_slicePartition_iff π.property σ.property j
-  -- The interval and the target have the same size by relabelling the parts of ρ.
-  have hc : #(univ : Finset ρ.val.parts) = #(univ : Finset α) := by
-    have := j.neZero
-    rw [card_univ, Fintype.card_coe, isMin_iff_card_parts_eq.1 hρ, card_univ]
-  let e := (ρ.iciOrderIso.trans ρ.val.iciOrderIso).trans
-    (Finpartition.congr (equivOfCardEq hc))
-  exact RelIso.ofSurjective f (f.injective.surjective_of_finite e.toEquiv)
-
-@[simp]
-theorem slicePartitionOrderIso_apply (hρ : IsMin ρ) (j : Fin r) (π : Set.Ici ρ) :
-    slicePartitionOrderIso hρ j π = π.val.slicePartition j :=
-  (rfl)
-
-/-- The unique coarsening of a minimal `r`-partition with prescribed slice partition `P`
-has `P` as its `j`-th slice partition. -/
-@[simp]
-theorem slicePartition_slicePartitionOrderIso_symm (hρ : IsMin ρ) (j : Fin r)
-    (P : Finpartition (univ : Finset α)) :
-    ((slicePartitionOrderIso hρ j).symm P).val.slicePartition j = P := by
-  rw [← slicePartitionOrderIso_apply hρ, OrderIso.apply_symm_apply]
-
-end TauCeti.RPartition
-
-open TauCeti
+open Finset TauCeti
 
 /-- Every maximal chain of `r`-partitions of a nonempty finite set has as many elements as
 the set, provided `r` is positive. -/

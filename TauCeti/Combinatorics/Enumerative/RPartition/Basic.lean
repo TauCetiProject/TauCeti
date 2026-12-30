@@ -135,6 +135,14 @@ theorem slicePartition_mono {π σ : RPartition r α} (h : π ≤ σ) (j : Fin r
   simpa only [slicePartition, Finpartition.le_def, Finpartition.copy_parts] using
     Finpartition.prodSlice_mono (Subtype.coe_le_coe.2 h) j
 
+/-- For two coarsenings of the same `r`-partition, refinement can be tested on any one slice. -/
+theorem slicePartition_le_slicePartition_iff {ρ π σ : RPartition r α} (hπ : ρ ≤ π) (hσ : ρ ≤ σ)
+    (j : Fin r) : π.slicePartition j ≤ σ.slicePartition j ↔ π ≤ σ := by
+  have h := ρ.property.mono (le_inf (Subtype.coe_le_coe.2 hπ) (Subtype.coe_le_coe.2 hσ))
+  rw [← Subtype.coe_le_coe]
+  simpa only [slicePartition, Finpartition.le_def, Finpartition.copy_parts] using
+    h.prodSlice_le_prodSlice_iff j
+
 /-- The slice partitions of the greatest `r`-partition are the coarsest partitions of `α`. -/
 @[simp]
 theorem slicePartition_top (j : Fin r) : (⊤ : RPartition r α).slicePartition j = ⊤ := by
