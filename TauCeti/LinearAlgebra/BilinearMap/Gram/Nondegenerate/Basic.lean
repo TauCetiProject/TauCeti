@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
-import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 
 /-!
@@ -27,6 +28,8 @@ are two linearly independent vectors.
 
 * `LinearMap.BilinForm.gramDet_ne_zero_iff`: the meaning of a nonzero Gram determinant.
 * `LinearMap.BilinForm.gramDet_pair_ne_zero_iff`: the same for a pair and the plane it spans.
+* `LinearMap.BilinForm.gramDet_ne_zero_of_anisotropic`: for an anisotropic form, such as a positive
+  definite one, linearly independent families have nonzero Gram determinants.
 * `LinearMap.BilinForm.exists_gramDet_pair_ne_zero`: existence of nondegenerate planes.
 
 ## References
@@ -59,6 +62,13 @@ theorem gramDet_ne_zero_iff {v : ι → M} :
   refine ⟨fun h ↦ ?_, fun h ↦ (key h.1).1 h.2⟩
   have hli : LinearIndependent R v := B.linearIndependent_of_det_ne_zero (by rwa [← gramDet_def])
   exact ⟨hli, (key hli).2 h⟩
+
+/-- **Gram determinants for an anisotropic form**: if `B x x ≠ 0` for all `x ≠ 0`, for instance if
+`B` is positive definite, then the Gram determinant of a linearly independent family is nonzero. -/
+theorem gramDet_ne_zero_of_anisotropic (hB : B.toQuadraticMap.Anisotropic) {v : ι → M}
+    (hv : LinearIndependent R v) : B.gramDet v ≠ 0 :=
+  gramDet_ne_zero_iff.2 ⟨hv, nondegenerate_of_anisotropic _
+    (B.anisotropic_toQuadraticMap_restrict hB _)⟩
 
 end Family
 
