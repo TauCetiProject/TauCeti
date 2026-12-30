@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 public import TauCeti.Algebra.Homology.LinearYoneda
 import TauCeti.Algebra.Homology.Ext.Projective.Resolution
+import TauCeti.RepresentationTheory.Homological.Resolution
 
 /-!
 # Group cohomology from a projective resolution, through a comparison map
@@ -35,6 +36,10 @@ sequence of `Hom(P, -)`: the identification respects the long exact sequences.
 
 ## Main results
 
+* `Rep.linearYonedaObjToInhomogeneousCochains_f_zero_apply`: for a projective resolution
+  of the trivial representation and a morphism from the trivial representation to `A`, the
+  comparison sends the composite of the augmentation and the morphism to the constant cochain
+  whose value is the image of one.
 * `TauCeti.Rep.groupCohomologyIso_inv_eq_homologyMap`: the inverse of `groupCohomologyIso A n P` is
   the map on cohomology induced by a comparison map from the bar resolution to `P`.
 * `Rep.groupCohomologyIso_barResolution_inv`: for the bar resolution, the inverse is induced
@@ -152,6 +157,37 @@ theorem _root_.Rep.linearYonedaObjToInhomogeneousCochains_def
           (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution k G) P).op ≫
         (groupCohomology.inhomogeneousCochainsIso A).inv :=
   (rfl)
+
+/-- For any projective resolution of the trivial representation, the degree-zero comparison
+sends an augmented morphism to the constant cochain with value at one. -/
+theorem _root_.Rep.linearYonedaObjToInhomogeneousCochains_f_zero_apply
+    {R H : Type u} [CommRing R] [Group H] (B : Rep.{u} R H)
+    (Q : ProjectiveResolution (Rep.trivial R H R)) (f : Rep.trivial R H R ⟶ B) (x : Fin 0 → H) :
+    (Rep.linearYonedaObjToInhomogeneousCochains B Q).f 0 (Q.π.f 0 ≫ f) x = f.hom 1 := by
+  have hcomp : (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution R H) Q).f 0 ≫
+      (Q.π.f 0 ≫ f) = (Rep.barResolution R H).π.f 0 ≫ f := by
+    rw [← Category.assoc, ProjectiveResolution.lift_commutes_zero]
+    exact congrArg (fun a ↦ a ≫ f) (Category.comp_id ((Rep.barResolution R H).π.f 0))
+  -- The Yoneda terms and the underlying modules agree definitionally. Term-mode
+  -- congruences keep these identifications fixed when rewriting under evaluation.
+  let d := Rep.linearYonedaObjToInhomogeneousCochains B Q
+  let l := (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution R H) Q).op
+  let i := (groupCohomology.inhomogeneousCochainsIso B).inv
+  have hd : d.f 0 = ((TauCeti.ChainComplex.linearYonedaFunctor R B).map l).f 0 ≫ i.f 0 := by
+    exact (congrArg (fun m ↦ m.f 0) (Rep.linearYonedaObjToInhomogeneousCochains_def B Q)).trans
+      (HomologicalComplex.comp_f ((TauCeti.ChainComplex.linearYonedaFunctor R B).map l) i 0)
+  refine (congrArg (fun a ↦ a (Q.π.f 0 ≫ f) x) hd).trans ?_
+  refine (congrArg (fun a ↦ a x) (ModuleCat.comp_apply
+    (((TauCeti.ChainComplex.linearYonedaFunctor R B).map l).f 0) (i.f 0) (Q.π.f 0 ≫ f))).trans ?_
+  have hmap := (TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply (k := R) B
+    (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution R H) Q).op 0 (Q.π.f 0 ≫ f)).trans hcomp
+  refine (congrArg (fun a ↦ (groupCohomology.inhomogeneousCochainsIso B).inv.f 0 a x)
+    hmap).trans ?_
+  -- The inverse of the inhomogeneous cochains isomorphism evaluates on the free generator.
+  change ((Rep.barResolution R H).π.f 0 ≫ f).hom
+    (Finsupp.single x (MonoidAlgebra.single 1 1)) = f.hom 1
+  refine (Rep.comp_apply ((Rep.barResolution R H).π.f 0) f _).trans ?_
+  rw [TauCeti.Rep.barResolution_π_f_zero_single]
 
 /-- The inverse of `groupCohomologyIso A n P` is the map on cohomology induced by the comparison
 `Hom(P, A) ⟶ Fun(G^•, A)`. -/
