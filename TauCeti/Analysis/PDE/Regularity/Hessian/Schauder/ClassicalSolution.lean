@@ -7,18 +7,20 @@ module
 
 public import TauCeti.Analysis.Holder.C2HolderBoundary.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Operator
-import Mathlib.Analysis.Calculus.BumpFunction.SmoothApprox
 import Mathlib.Analysis.Complex.Tietze
-import Mathlib.Topology.Algebra.Indicator
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.C2HolderBoundary.Extension
 import TauCeti.Analysis.Holder.Coefficient
+import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.Holder.LipschitzApproximation
 import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.VanishingMeanOscillation.Regularity
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Solvability
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Topology.UrysohnsLemma
 
 /-!
 # Regularity up to the boundary of classical solutions of the Dirichlet problem
@@ -86,20 +88,6 @@ variable {n : ℕ} {α : ℝ≥0} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- A continuous function on a compact set `K` with values in a finite-dimensional space agrees on
-`K` with a continuous function of compact support on the whole space, by Tietze's extension theorem
-and a cutoff. -/
-private theorem exists_continuous_hasCompactSupport_eqOn {X F : Type*} [TopologicalSpace X]
-    [LocallyCompactSpace X] [NormalSpace X] [T2Space X] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [FiniteDimensional ℝ F] {K : Set X} (hK : IsCompact K) {g : X → F} (hg : ContinuousOn g K) :
-    ∃ G : X → F, Continuous G ∧ HasCompactSupport G ∧ EqOn G g K := by
-  obtain ⟨g₀, hg₀⟩ := ContinuousMap.exists_restrict_eq hK.isClosed ⟨_, hg.domRestrict⟩
-  obtain ⟨χ, hχ, -, hχc, -⟩ :=
-    exists_continuous_one_zero_of_isCompact hK isClosed_empty (disjoint_empty _)
-  refine ⟨fun x ↦ χ x • g₀ x, χ.continuous.smul g₀.continuous, hχc.smul_right, fun x hx ↦ ?_⟩
-  have h : g₀ x = g x := DFunLike.congr_fun hg₀ ⟨x, hx⟩
-  simp only [hχ hx, Pi.one_apply, one_smul, h]
-
 /-- The coefficient matrix of an operator with coefficients in `C^{0,α}(Ω)` is, on a bounded `Ω`,
 the restriction of a bounded field of endomorphisms of vanishing mean oscillation on the whole
 space: the entries extend continuously to the compact set `closure Ω`, hence to continuous functions
@@ -112,11 +100,10 @@ private theorem exists_memVMO_apply_eq_toEuclideanCLM (hα : 0 < α)
   have hcont : ContinuousOn
       (fun x ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.of fun i j ↦ g i j x))
       (closure (Ω : Set E)) :=
-    (LinearMap.continuous_of_finiteDimensional
-      (Matrix.toEuclideanCLM (n := Fin (n + 1)) (𝕜 := ℝ)).toAlgEquiv.toLinearMap).comp_continuousOn
+    Matrix.continuous_toEuclideanCLM.comp_continuousOn
       (continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦ (hgH i j).continuousOn hα)
   obtain ⟨A, hA, hAc, hAeq⟩ :=
-    exists_continuous_hasCompactSupport_eqOn hb.isCompact_closure hcont
+    hcont.exists_continuous_hasCompactSupport_eqOn hb.isCompact_closure
   obtain ⟨Λ, hΛ⟩ := hAc.exists_bound_of_continuous hA
   refine ⟨A, Λ.toNNReal, hA.memVMO_of_hasCompactSupport hAc,
     fun x ↦ (hΛ x).trans (Real.le_coe_toNNReal Λ), fun x ↦ ?_⟩
@@ -127,8 +114,8 @@ private theorem exists_memVMO_apply_eq_toEuclideanCLM (hα : 0 < α)
 -- that file does, so that no statement mixes it with `PiLp.normedSpace`.
 attribute [local instance high] InnerProductSpace.toNormedSpace
 
-/-- A function `w` that is `C²` on the whole space and agrees on `Ω` with an element `u` of
-`C^{2,α}(Ω)` represents a strong solution of the equation `L u = f`, read in trace form. -/
+/-- A function `w` that agrees on `Ω` with an element `u` of `C^{2,α}(Ω)` represents a strong
+solution of the equation `L u = f`, read in trace form. -/
 private theorem ae_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq {q : ℝ≥0∞} [Fact (1 ≤ q)]
     {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : Bornology.IsBounded (Ω : Set E)) (hα : α ≤ 1)
@@ -137,17 +124,19 @@ private theorem ae_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq {q : ℝ�
     (hA : ∀ x : Ω, A x = Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.of fun i j ↦ a i j x))
     (hB : ∀ i (x : Ω), B i x = b i x) (hc₀ : ∀ x : Ω, c₀ x = c x) {u : CkHolderSpaceOn 2 α Ω ℝ}
     (hf : ∀ x : Ω, f x = nonDivergenceOperatorL hΩ hb hα a b c u x) {w : E → ℝ}
-    (hw : ContDiff ℝ 2 w) (hwu : ∀ x : Ω, w x = u x) {U : Wkp volume Ω q 2}
+    (hwu : ∀ x : Ω, w x = u x) {U : Wkp volume Ω q 2}
     (hU : Wkp.value 2 U =ᵐ[volume.restrict (Ω : Set E)] w) :
     ∀ᵐ x ∂volume.restrict (Ω : Set E), traceCLM ℝ E (A x ∘L Wkp.iteratedGradient 1 U x) +
       ⟪∑ i, B i x • EuclideanSpace.single i (1 : ℝ),
         Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 U) x⟫_ℝ + c₀ x * Wkp.value 2 U x = f x := by
-  filter_upwards [hU, Wkp.iteratedGradient_one_single_apply_ae_eq_of_contDiffOn U hw.contDiffOn hU,
+  have hw : ContDiffOn ℝ 2 w Ω := u.contDiffOn hwu
+  filter_upwards [hU, Wkp.iteratedGradient_one_single_apply_ae_eq_of_contDiffOn U hw hU,
     Wkp.iteratedGradient_ae_eq_of_contDiffOn 0 (Wkp.lowerOrder 1 U)
-      (hw.of_le (by norm_num)).contDiffOn (by simpa only [Wkp.value_succ] using hU),
+      (hw.of_le (by norm_num)) (by simpa only [Wkp.value_succ] using hU),
     ae_restrict_mem Ω.isOpen.measurableSet] with x hx hH hG hxΩ
   lift x to Ω using hxΩ
-  have hsymm : IsSymmSndFDerivAt ℝ w x := hw.contDiffAt.isSymmSndFDerivAt (by simp)
+  have hsymm : IsSymmSndFDerivAt ℝ w x :=
+    (hw.contDiffAt (Ω.isOpen.mem_nhds x.property)).isSymmSndFDerivAt (by simp)
   rw [hf, nonDivergenceOperatorL_apply hΩ hb hα u hwu, hx, hc₀, hG, hA,
     ← Matrix.contraction_apply_eq_traceCLM, Matrix.contraction_apply]
   simp only [iteratedGradientChain_zero, sum_inner, real_inner_smul_left, hB, Matrix.of_apply]
@@ -218,17 +207,15 @@ private theorem exists_holderWith_of_memLp_nonDivergenceOperatorL {E' : Type*}
     (hc₀.aestronglyMeasurable hΩm) (ae_restrict_of_forall_mem hΩm fun x hx ↦ by
       simpa only [hceq ⟨x, hx⟩] using HolderSpace.abs_apply_le_norm c _) U hf.toLp hU0 (by
       filter_upwards [ae_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq hΩ hb hα₁.le hAeq
-        hBeq hceq hfeq hw hwu hU, hf.coeFn_toLp] with x hx hx'
+        hBeq hceq hfeq hwu hU, hf.coeFn_toLp] with x hx hx'
       rw [hx, hx'])
   -- The continuous representative of `U` is `u`.
   have hgw : EqOn g w Ω := Measure.eqOn_open_of_ae_eq (hUg.symm.trans hU) Ω.isOpen
     hg.continuousOn hw.continuous.continuousOn
   refine ⟨U, hU.trans (ae_restrict_of_forall_mem hΩm fun x hx ↦ ?_), fun x y ↦ ?_⟩
   · rw [hwu ⟨x, hx⟩, u.extend_apply_of_mem hx]
-  · have h := (hgi 0 zero_le_one).2 x x.property y y.property
-    rwa [hqα, edist_dist, dist_eq_norm, iteratedFDeriv_zero_eq_comp, Function.comp_apply,
-      Function.comp_apply, ← map_sub, LinearIsometryEquiv.norm_map, ← dist_eq_norm, ← edist_dist,
-      hgw x.property, hgw y.property, hwu, hwu] at h
+  · have h := holderOnWith_iteratedFDeriv_zero_iff.1 (hgi 0 zero_le_one).2 x x.property y y.property
+    rwa [hqα, hgw x.property, hgw y.property, hwu, hwu] at h
 
 /-- **Hölder bound by the supremum of the data.** On a bounded domain with `C^{2,α}` boundary, an
 element `u` of `C^{2,α}(Ω)` vanishing on `∂Ω` is `α`-Hölder on `Ω` with a constant controlled by
@@ -271,6 +258,30 @@ private theorem exists_holderWith_of_abs_nonDivergenceOperatorL_le {E' : Type*}
     exact hM ⟨x, hxΩ⟩)
   exact hUH.mono ((mul_le_mul_right (add_le_add hn1 hn2) C).trans_eq (by ring))
 
+/-- The value of `L (v - w)` at a point of `Ω`, for `v` that is `C²` on `Ω` and `w ∈ C^{2,α}(Ω)`, is
+`L v - L w`. Here `L v` is written in coordinates, as `v` need not represent an element of
+`C^{2,α}(Ω)`. -/
+private theorem sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_sub_extend {E' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : Bornology.IsBounded (Ω : Set E)) (hα : α ≤ 1)
+    (a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ) (b : Fin (n + 1) → HolderSpace α Ω ℝ)
+    (c : HolderSpace α Ω ℝ) {v : E → ℝ} (hv : ContDiffOn ℝ 2 v Ω) (w : CkHolderSpaceOn 2 α Ω ℝ)
+    (x : Ω) :
+    ∑ i, ∑ j, a i j x * fderiv ℝ (fderiv ℝ (v - w.extend)) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) +
+      ∑ i, b i x * fderiv ℝ (v - w.extend) x (EuclideanSpace.single i 1) +
+        c x * (v - w.extend) x =
+      ∑ i, ∑ j, a i j x * fderiv ℝ (fderiv ℝ v) x (EuclideanSpace.single i 1)
+          (EuclideanSpace.single j 1) + ∑ i, b i x * fderiv ℝ v x (EuclideanSpace.single i 1) +
+        c x * v x - nonDivergenceOperatorL hΩ hb hα a b c w x := by
+  have hx := Ω.isOpen.mem_nhds x.property
+  rw [nonDivergenceOperatorL_apply hΩ hb hα w w.extend_apply,
+    fderiv_fderiv_sub (hv.contDiffAt hx) (w.contDiffOn_extend.contDiffAt hx),
+    fderiv_sub ((hv.contDiffAt hx).differentiableAt (by norm_num))
+      (w.differentiableAt_extend x.property)]
+  simp only [_root_.sub_apply, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
+  ring
+
 /-- **Comparison of a classical solution with an element of `C^{2,α}(Ω)`.** For an operator without
 zeroth-order term, a function `v` that is `C²` in `Ω` and tends to `0` at `∂Ω` differs from an
 element `w` of `C^{2,α}(Ω)` vanishing on `∂Ω` by at most a multiple of `sup |L v - L w|`, by the
@@ -295,55 +306,14 @@ private theorem exists_forall_abs_sub_le {E' : Type*} [NormedAddCommGroup E'] [N
   · rwa [Pi.sub_apply, extend_apply] at h
   · have h := (hv0 z hz).sub (mem_vanishingOnFrontierSubmodule_iff.1 hw z hz)
     rwa [sub_zero] at h
-  · have hy := Ω.isOpen.mem_nhds y.property
-    refine (congrArg abs ?_).trans_le (hF y)
-    rw [nonDivergenceOperatorL_apply hΩ hb hα w w.extend_apply y,
-      fderiv_fderiv_sub (hv.contDiffAt hy) (w.contDiffOn_extend.contDiffAt hy),
-      fderiv_sub ((hv.contDiffAt hy).differentiableAt (by norm_num))
-        (w.differentiableAt_extend y.property)]
-    simp only [_root_.sub_apply, mul_sub, Finset.sum_sub_distrib, HolderSpace.zero_apply, zero_mul,
-      add_zero]
-    ring
-
-/-- A function continuous on the open set `Ω` that tends to `0` at `∂Ω` becomes continuous on the
-whole space when it is replaced by `0` outside `Ω`. -/
-private theorem continuous_indicator_of_tendsto {v : E → ℝ} (hv : ContinuousOn v Ω)
-    (hv0 : ∀ z ∈ frontier (Ω : Set E), Tendsto v (𝓝[Ω] z) (𝓝 0)) :
-    Continuous ((Ω : Set E).indicator v) := by
-  refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  by_cases hx : x ∈ frontier (Ω : Set E)
-  · have hxΩ : x ∉ (Ω : Set E) := (Ω.isOpen.frontier_eq ▸ hx).2
-    rw [ContinuousAt, indicator_of_notMem hxΩ, ← nhdsWithin_univ, ← union_compl_self (Ω : Set E),
-      nhdsWithin_union]
-    exact ((hv0 x hx).congr' <| eventually_nhdsWithin_of_forall
-      fun y hy ↦ (indicator_of_mem hy v).symm).sup <| tendsto_const_nhds.congr' <|
-        eventually_nhdsWithin_of_forall fun y hy ↦ (indicator_of_notMem hy v).symm
-  · exact (hv.mono interior_subset).continuousAt_indicator hx
-
-/-- **Uniform approximation by Hölder functions.** On a bounded open set `Ω`, a continuous function
-that tends to `0` at `∂Ω` is a uniform limit of bounded `α`-Hölder functions, for `0 < α ≤ 1`: its
-extension by zero is uniformly continuous, so it is a uniform limit of smooth functions. -/
-private theorem exists_holderSpace_forall_abs_sub_le (hb : Bornology.IsBounded (Ω : Set E))
-    (hα₀ : 0 < α) (hα₁ : α ≤ 1) {v : E → ℝ} (hv : ContinuousOn v Ω)
-    (hv0 : ∀ z ∈ frontier (Ω : Set E), Tendsto v (𝓝[Ω] z) (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ g : HolderSpace α Ω ℝ, ∀ x : Ω, |g x - v x| ≤ ε := by
-  have hds : HasCompactSupport ((Ω : Set E).indicator v) :=
-    HasCompactSupport.of_support_subset_isCompact hb.isCompact_closure
-      (support_indicator_subset.trans subset_closure)
-  obtain ⟨g, hg, hgd⟩ := (hds.uniformContinuous_of_continuous
-    (continuous_indicator_of_tendsto hv hv0)).exists_contDiff_dist_le hε
-  obtain ⟨K, hK⟩ := (hg.of_le (by simp)).locallyLipschitz.locallyLipschitzOn (s := univ)
-    |>.exists_holderOnWith_of_isCompact hα₁ hb.isCompact_closure (subset_univ _)
-  refine ⟨HolderSpace.ofHolderOnWith hα₀ hb (hK.mono subset_closure), fun x ↦ ?_⟩
-  refine (congrArg (|· - v x|) (HolderSpace.ofHolderOnWith_apply hα₀ hb _ x)).trans_le ?_
-  simpa only [indicator_of_mem x.property, Real.dist_eq] using (hgd x).le
+  · rw [sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_sub_extend hΩ hb hα a b 0 hv w]
+    simpa only [HolderSpace.zero_apply, zero_mul, add_zero] using hF y
 
 /-- **Approximate solutions.** Let `v` be a classical solution of `L v = f` vanishing on `∂Ω`. The
 equation reads `L₀ v = f - c v`, where `L₀` is the operator without its zeroth-order term. For a
 Hölder function `g` within `ε ≤ 1` of `v`, the solution `w` of `L₀ w = f - c g` is within a multiple
 of `ε` of `v`, and it is `α`-Hölder with a constant that does not depend on `ε`. -/
-private theorem exists_forall_exists_holderWith_and_abs_sub_le {E' : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] (hΩ : (Ω : Set E).IsLipschitzDomain E')
+private theorem exists_forall_exists_holderWith_and_abs_sub_le
     (hb : Bornology.IsBounded (Ω : Set E)) (hα₀ : 0 < α) (hα₁ : α < 1)
     (hbdry : (Ω : Set E).HasC2HolderBoundary α)
     {a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ} {b : Fin (n + 1) → HolderSpace α Ω ℝ}
@@ -356,9 +326,12 @@ private theorem exists_forall_exists_holderWith_and_abs_sub_le {E' : Type*} [Nor
           c x * v x = f x) :
     ∃ (K : ℝ≥0) (D : ℝ), ∀ ε : ℝ, 0 < ε → ε ≤ 1 → ∃ w : Ω → ℝ, HolderWith K α w ∧
       ∀ x : Ω, |v x - w x| ≤ D * ε := by
+  have hΩ := hbdry.hasLipschitzGraphBoundary.isLipschitzDomain (finrank_euclideanSpace_fin (𝕜 := ℝ))
+  have happrox {ε : ℝ} (hε : 0 < ε) : ∃ g : HolderSpace α Ω ℝ, ∀ x : Ω, |g x - v x| ≤ ε :=
+    HolderSpace.exists_forall_norm_sub_le_of_tendsto_frontier Ω.isOpen hb hα₀ hα₁.le
+      hv.continuousOn hv0 hε
   -- `v` is bounded.
-  obtain ⟨g₁, hg₁⟩ :=
-    exists_holderSpace_forall_abs_sub_le hb hα₀ hα₁.le hv.continuousOn hv0 one_pos
+  obtain ⟨g₁, hg₁⟩ := happrox one_pos
   set N : ℝ≥0 := ‖g₁‖₊ + 1
   have hN (x : Ω) : |v x| ≤ N := by
     push_cast [N]
@@ -368,7 +341,7 @@ private theorem exists_forall_exists_holderWith_and_abs_sub_le {E' : Type*} [Nor
   obtain ⟨C, hC⟩ :=
     exists_holderWith_of_abs_nonDivergenceOperatorL_le hΩ hb hα₀ hα₁ hbdry (b := b) (c := 0) hlam ha
   refine ⟨C * (‖f‖₊ + ‖c‖₊ * (N + 1) + (N + ‖D‖₊ * ‖c‖₊)), D * ‖c‖, fun ε hε hε1 ↦ ?_⟩
-  obtain ⟨g, hg⟩ := exists_holderSpace_forall_abs_sub_le hb hα₀ hα₁.le hv.continuousOn hv0 hε
+  obtain ⟨g, hg⟩ := happrox hε
   obtain ⟨w, ⟨hw, hLw⟩, -⟩ :=
     existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq hΩ hb hα₁ hα₀
       hbdry (b := b) (c := 0) hlam ha (fun _ ↦ le_rfl)
@@ -400,8 +373,7 @@ private theorem exists_forall_exists_holderWith_and_abs_sub_le {E' : Type*} [Nor
 
 /-- **Classical solutions vanishing on `∂Ω` are `α`-Hölder**, as uniform limits of functions that
 are `α`-Hölder with a common constant. -/
-private theorem exists_holderOnWith_of_classicalSolution {E' : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] (hΩ : (Ω : Set E).IsLipschitzDomain E')
+private theorem exists_holderOnWith_of_classicalSolution
     (hb : Bornology.IsBounded (Ω : Set E)) (hα₀ : 0 < α) (hα₁ : α < 1)
     (hbdry : (Ω : Set E).HasC2HolderBoundary α)
     {a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ} {b : Fin (n + 1) → HolderSpace α Ω ℝ}
@@ -413,7 +385,7 @@ private theorem exists_holderOnWith_of_classicalSolution {E' : Type*} [NormedAdd
         (EuclideanSpace.single j 1) + ∑ i, b i x * fderiv ℝ v x (EuclideanSpace.single i 1) +
           c x * v x = f x) :
     ∃ K, HolderOnWith K α v Ω := by
-  obtain ⟨K, D, h⟩ := exists_forall_exists_holderWith_and_abs_sub_le hΩ hb hα₀ hα₁ hbdry hlam ha
+  obtain ⟨K, D, h⟩ := exists_forall_exists_holderWith_and_abs_sub_le hb hα₀ hα₁ hbdry hlam ha
     hv hv0 hLv
   have hk (k : ℕ) : 1 / ((k : ℝ) + 1) ≤ 1 := (div_le_one (by positivity)).2 (by simp)
   choose w hwK hwv using fun k : ℕ ↦ h (1 / ((k : ℝ) + 1)) Nat.one_div_pos_of_nat (hk k)
@@ -456,16 +428,11 @@ theorem exists_apply_eq_of_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_eq (
   have hLv (x : Ω) : ∑ i, ∑ j, a i j x * fderiv ℝ (fderiv ℝ v) x (EuclideanSpace.single i 1)
       (EuclideanSpace.single j 1) + ∑ i, b i x * fderiv ℝ v x (EuclideanSpace.single i 1) +
         c x * v x = (f - nonDivergenceOperatorL hΩ hb hα₁.le a b c φ) x := by
-    have hx := Ω.isOpen.mem_nhds x.property
-    rw [HolderSpace.sub_apply, nonDivergenceOperatorL_apply hΩ hb hα₁.le φ φ.extend_apply, ← hLu,
-      fderiv_fderiv_sub (hu.contDiffAt hx) (φ.contDiffOn_extend.contDiffAt hx),
-      fderiv_sub ((hu.contDiffAt hx).differentiableAt (by norm_num))
-        (φ.differentiableAt_extend x.property)]
-    simp only [v, _root_.sub_apply, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
-    ring
+    rw [HolderSpace.sub_apply, ← hLu]
+    exact sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_sub_extend hΩ hb hα₁.le a b c hu φ x
   -- So `c v` is `α`-Hölder, and the operator `L₀` without zeroth-order term has a solution `w` in
   -- `C^{2,α}(Ω)` of `L₀ w = f - L φ - c v`.
-  obtain ⟨K, hK⟩ := exists_holderOnWith_of_classicalSolution hΩ hb hα₀ hα₁ hbdry hlam ha hv huφ hLv
+  obtain ⟨K, hK⟩ := exists_holderOnWith_of_classicalSolution hb hα₀ hα₁ hbdry hlam ha hv huφ hLv
   set V := HolderSpace.ofHolderOnWith hα₀ hb hK
   have hV (x : Ω) : V x = v x := HolderSpace.ofHolderOnWith_apply hα₀ hb _ x
   obtain ⟨w, ⟨hw, hLw⟩, -⟩ :=

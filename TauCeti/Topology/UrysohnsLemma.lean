@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.RCLike.ContinuousMap
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.Separation.CompletelyRegular
+public import Mathlib.Topology.TietzeExtension
 public import Mathlib.Topology.UrysohnsLemma
 public import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Topology.Compactification.OnePoint.Basic
 
 /-!
 # Urysohn cutoffs of continuous maps, and bump functions
@@ -18,6 +20,10 @@ In a normal space, a map into a topological real module that is continuous on an
 agrees on each closed subset `K ⊆ Ω` with a map continuous everywhere
 (`ContinuousOn.exists_continuous_eqOn_of_isClosed`): multiply it by a Urysohn cutoff equal to `1`
 on `K` and to `0` off an open `W ⊇ K` with `closure W ⊆ Ω`.
+
+In a locally compact Hausdorff space, a map continuous on a compact set `K`, with values in a
+topological real module that has the Tietze extension property, agrees on `K` with a continuous map
+of compact support (`ContinuousOn.exists_continuous_hasCompactSupport_eqOn`).
 
 In a locally compact regular space, a continuous map `ψ` into a real normed space tending to `0`
 at infinity is uniformly approximated by continuous compactly supported maps `χ • ψ` of no larger
@@ -44,6 +50,8 @@ public section
 open Set Filter Topology
 open scoped CompactlySupported
 
+universe u v
+
 /-- A map continuous on an open set `Ω` of a normal space agrees on each closed subset `K ⊆ Ω` with
 a map continuous everywhere, namely its product with a Urysohn cutoff equal to `1` on `K` and to `0`
 near `Ωᶜ`. -/
@@ -60,6 +68,27 @@ theorem ContinuousOn.exists_continuous_eqOn_of_isClosed {X E : Type*} [Topologic
   exact ⟨fun x ↦ χ x • u x, (χ.continuous.continuousOn.smul hu).continuous_of_tsupport_subset hΩ
     (((tsupport_smul_subset_left _ _).trans (closure_mono hχ)).trans hWΩ),
     fun x hx ↦ by simp [hχK hx]⟩
+
+/-- **Compactly supported extension.** In a locally compact Hausdorff space, a map continuous on a
+compact set `K`, with values in a topological real module that has the Tietze extension property,
+agrees on `K` with a continuous map of compact support: extend it to the one-point compactification,
+which is normal, and multiply by a compactly supported Urysohn cutoff equal to `1` on `K`. -/
+theorem ContinuousOn.exists_continuous_hasCompactSupport_eqOn {X : Type u} {E : Type v}
+    [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [TopologicalSpace E] [AddCommMonoid E]
+    [Module ℝ E] [ContinuousSMul ℝ E] [TietzeExtension.{u, v} E] {u : X → E} {K : Set X}
+    (hu : ContinuousOn u K) (hK : IsCompact K) :
+    ∃ g : X → E, Continuous g ∧ HasCompactSupport g ∧ EqOn g u K := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have he : IsClosedEmbedding fun x : K ↦ ((x : X) : OnePoint X) :=
+    (OnePoint.continuous_coe.comp continuous_subtypeVal).isClosedEmbedding
+      (OnePoint.coe_injective.comp Subtype.val_injective)
+  obtain ⟨g, hg⟩ := ContinuousMap.exists_extension' he ⟨_, hu.domRestrict⟩
+  obtain ⟨χ, hχ, -, hχc, -⟩ :=
+    exists_continuous_one_zero_of_isCompact hK isClosed_empty (disjoint_empty _)
+  refine ⟨fun x ↦ χ x • g x, χ.continuous.smul (g.continuous.comp OnePoint.continuous_coe),
+    hχc.smul_right, fun x hx ↦ ?_⟩
+  have h : g x = u x := congrFun hg ⟨x, hx⟩
+  simp only [hχ hx, Pi.one_apply, one_smul, h]
 
 /-- **Compactly supported approximation of maps vanishing at infinity.** In a locally compact
 regular space, a continuous map `ψ` into a real normed space tending to `0` at infinity is
