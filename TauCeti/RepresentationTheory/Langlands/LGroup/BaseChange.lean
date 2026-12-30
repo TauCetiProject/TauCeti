@@ -29,6 +29,11 @@ group over `E`.
 * `TauCeti.Langlands.LGroup.baseChangeMulEquiv_map`, `TauCeti.Langlands.LGroup.baseChange_map` and
   `TauCeti.Langlands.LGroup.baseChangeMulEquiv_mapValue`: naturality in the affine group, in `W` and
   in the coefficients.
+* `TauCeti.Langlands.LGroup.baseChange_bijective`: base change along an isomorphism `k → K` is an
+  isomorphism of L-groups over `W`. The isomorphism `k → K` need not be continuous, for example for
+  an isomorphism of fields from `ℂ` to an algebraic closure of `ℚ_ℓ`.
+* `TauCeti.Langlands.LGroup.exists_conj_inl_baseChange_iff`: base change along an isomorphism
+  `k → K` preserves and detects conjugacy under the points of the affine group.
 
 Let `k` and `K` be fields, `K` perfect, and `G` of finite type.
 
@@ -36,6 +41,8 @@ Let `k` and `K` be fields, `K` perfect, and `G` of finite type.
   not depend on whether it is considered in the L-group of `G` or of `G_K`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.baseChange`: base change preserves semisimple elements, if
   `k` is perfect too.
+* `TauCeti.Langlands.LGroup.isSemisimple_baseChange_iff`: base change along an isomorphism of fields
+  preserves and detects semisimple elements.
 -/
 
 public section
@@ -172,6 +179,37 @@ theorem baseChange_inl (g : WithConv (H →ₐ[k] k)) :
 theorem baseChange_inr (w : W) : baseChange σ K (inr w) = inr w :=
   SemidirectProduct.ext (by simp) (by simp)
 
+/-- Base change of the L-group along an injective map `k → K` is injective. -/
+theorem baseChange_injective [FaithfulSMul k K] : Function.Injective (baseChange σ K) := fun x y h ↦
+  SemidirectProduct.ext
+    (AlgHom.pointsBaseChange_injective K <| by simpa using congrArg SemidirectProduct.left h)
+    (by simpa using congrArg SemidirectProduct.right h)
+
+/-- **Base change of the L-group along an isomorphism `k → K` is an isomorphism** from `G(k) ⋊ W` to
+`G_K(K) ⋊ W`. It lies over `W` by `baseChange_right`. No continuity is assumed. -/
+theorem baseChange_bijective (hK : Function.Bijective (algebraMap k K)) :
+    Function.Bijective (baseChange σ K) := by
+  have : FaithfulSMul k K := (faithfulSMul_iff_algebraMap_injective k K).mpr hK.1
+  refine ⟨baseChange_injective σ K, fun y ↦ ?_⟩
+  let e : k ≃ₐ[k] K := AlgEquiv.ofBijective (Algebra.ofId k K) hK
+  refine ⟨mapValue σ (e.symm : K →ₐ[k] k) ((baseChangeMulEquiv σ K K).symm y), ?_⟩
+  have he : (Algebra.ofId k K).comp (e.symm : K →ₐ[k] k) = AlgHom.id k K := e.comp_symm
+  rw [baseChange_apply, ← MonoidHom.comp_apply, ← mapValue_comp, he, mapValue_id,
+    MonoidHom.id_apply, MulEquiv.apply_symm_apply]
+
+/-- **Conjugacy under `G(k)` can be tested after base change along an isomorphism `k → K`.** By
+`baseChange_bijective` and `baseChange_right`, the classes of elements over `w` under conjugation by
+`G(k)` therefore correspond to the classes over `w` under conjugation by `G_K(K)`. -/
+theorem exists_conj_inl_baseChange_iff (hK : Function.Bijective (algebraMap k K))
+    {x y : LGroup σ k} :
+    (∃ g, inl g * baseChange σ K x * (inl g)⁻¹ = baseChange σ K y) ↔
+      ∃ g, inl g * x * (inl g)⁻¹ = y := by
+  refine ⟨fun ⟨g', hg'⟩ ↦ ?_, fun ⟨g, hg⟩ ↦ ⟨AlgHom.pointsBaseChange K g, by simp [← hg]⟩⟩
+  obtain ⟨z, hz⟩ := (baseChange_bijective σ K hK).2 (inl g')
+  have hg : AlgHom.pointsBaseChange K z.left = g' := by
+    simpa using congrArg SemidirectProduct.left hz
+  exact ⟨z.left, (baseChange_bijective σ K hK).1 (by simpa [hg] using hg')⟩
+
 /-- Base change of the L-group is natural in the affine group and in `W`. -/
 theorem baseChange_map {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
     {σ' : W' →* Aut H'} (φ : H' ⟶ H) (f : W →* W')
@@ -220,6 +258,18 @@ fields `k` and `K` are perfect. -/
 theorem IsSemisimple.baseChange [PerfectField k] {x : LGroup σ k} (hx : IsSemisimple x) :
     IsSemisimple (LGroup.baseChange σ K x) :=
   isSemisimple_baseChangeMulEquiv_iff.mpr (hx.mapValue (Algebra.ofId k K))
+
+omit [PerfectField K] in
+/-- **Base change along an isomorphism of fields `k → K` preserves and detects semisimple elements**
+of the L-group, if `G` is of finite type and `k` is perfect. -/
+theorem isSemisimple_baseChange_iff [PerfectField k] (hK : Function.Bijective (algebraMap k K))
+    {x : LGroup σ k} : IsSemisimple (LGroup.baseChange σ K x) ↔ IsSemisimple x := by
+  let e : k ≃ₐ[k] K := AlgEquiv.ofBijective (Algebra.ofId k K) hK
+  have : PerfectField K := .of_ringEquiv e.toRingEquiv
+  refine ⟨fun hx ↦ ?_, .baseChange⟩
+  have h := (isSemisimple_baseChangeMulEquiv_iff.mp hx).mapValue (e.symm : K →ₐ[k] k)
+  have he : (e.symm : K →ₐ[k] k).comp (Algebra.ofId k K) = AlgHom.id k k := e.symm_comp
+  rwa [← MonoidHom.comp_apply, ← mapValue_comp, he, mapValue_id, MonoidHom.id_apply] at h
 
 end Field
 
