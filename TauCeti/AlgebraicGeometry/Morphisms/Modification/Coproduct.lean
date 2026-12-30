@@ -76,11 +76,9 @@ theorem sigmaDesc_of_isClosedImmersion [∀ i, IsModification (r i)]
       rw [← Scheme.Hom.comp_apply, he, Scheme.Hom.comp_apply]
       exact mem_isoLocus_sigmaDesc r j hlf hc i _ ((r i).mem_isoLocus_iff_notMem_centre.mp hx₁)
         fun k hk hmem ↦ hx₂ (Set.mem_iUnion.mpr ⟨⟨k, hk⟩, hmem⟩)
-    exact (sigmaOpenCover X).dense_of_forall_dense_subset
-      (s := fun i : ι ↦ (Sigma.ι X i) ⁻¹' (f ⁻¹ᵁ f.isoLocus : Set ↑(∐ X))) hdense
-      (fun i ↦ by
-        rw [sigmaOpenCover_f X i]
-        exact fun _ hx ↦ hx)
+    exact (sigmaOpenCover X).dense_of_forall_dense_preimage fun i ↦ by
+      rw [sigmaOpenCover_f X i]
+      exact hdense i
   exact ⟨f.isoLocus, f.surjective.denseRange.dense_of_mapsTo f.continuous hd
     (fun _ hx ↦ f.mem_preimage.mp hx), hd, inferInstance⟩
 
