@@ -398,11 +398,8 @@ theorem RenormEvent.crossesAnnulus [LocallyConnectedSpace E] (h : μ.RenormEvent
   obtain ⟨q, hqP, hq⟩ := not_subset.1 hP8
   rw [mem_ball_zero_iff, not_lt] at hq
   rw [mem_sphere_zero_iff_norm] at hp
-  -- The norm is continuous on the preconnected set `P`, so it takes the value `2 * α` there.
-  obtain ⟨z, hzP, hz⟩ := hP.intermediate_value hpP hqP continuous_norm.continuousOn
-    (show 2 * α ∈ Icc ‖p‖ ‖q‖ from ⟨by linarith, by linarith⟩)
-  exact crossesAnnulus_iff.2 ⟨p, z, hp, hz, hP.subset_connectedComponentIn hpP
-    (hPW.trans (ballUnion_mono restrict_le_self)) hzP⟩
+  exact crossesAnnulus_of_isPreconnected hP (hPW.trans (ballUnion_mono restrict_le_self)) hpP hqP
+    hp.le (by linarith)
 
 /-- **An annulus crossing forces a renormalisation event or a far ball.** Suppose that a point of
 norm `10 * α` and a point of norm `20 * α` lie in one connected component of the ball union of `μ`,

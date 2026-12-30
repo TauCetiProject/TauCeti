@@ -33,6 +33,8 @@ at which `π` tends to `0`, which is the form in which the renormalisation inequ
 * `TauCeti.Probability.IsPoissonRandomMeasure.renormProb_le_measure_crossesAnnulus`: the lower
   bound on the crossing probability.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_crossesAnnulus_le`: the upper bound.
+* `TauCeti.booleanLaw_setOf_crossesAnnulus_le`: the upper bound for the model on `ℝ^d`, at the scale
+  of the crossing.
 * `TauCeti.tendsto_renormProb_of_mem_annulusSubcriticalSet`: at an annulus-subcritical intensity
   the renormalisation probability tends to `0`.
 * `TauCeti.mem_annulusSubcriticalSet_iff_tendsto_renormProb`: when the tail moment tends to `0`, a
@@ -107,6 +109,17 @@ namespace TauCeti
 
 variable {d : ℕ} {γ : ℝ≥0} {ν : Measure ℝ} [SigmaFinite ν]
 
+variable (d γ ν) in
+/-- **The upper bound at the scale of the crossing**, for the Boolean model on `ℝ^d`: the
+probability of crossing the annulus between the spheres of radii `α` and `2 * α` is at most
+`21 ^ d (π(α / 10) + γ λ_d(B(0, 10)) ε(α / 10))`. -/
+theorem booleanLaw_setOf_crossesAnnulus_le (α : ℝ) :
+    booleanLaw d γ ν {μ | μ.CrossesAnnulus α} ≤
+      21 ^ d * ((volume : Measure (EuclideanSpace ℝ (Fin d))).renormProb γ ν (α / 10) +
+        γ * volume (ball (0 : EuclideanSpace ℝ (Fin d)) 10) * ν.radiusTail d (α / 10)) := by
+  have := (isPoissonRandomMeasure_booleanLaw d γ ν).measure_crossesAnnulus_le (α / 10)
+  rwa [mul_div_cancel₀ _ (by norm_num : (10 : ℝ) ≠ 0), finrank_euclideanSpace_fin] at this
+
 /-- At an annulus-subcritical intensity the renormalisation probability tends to `0` at large
 scales. -/
 theorem tendsto_renormProb_of_mem_annulusSubcriticalSet (hγ : γ ∈ annulusSubcriticalSet d ν) :
@@ -137,9 +150,7 @@ theorem mem_annulusSubcriticalSet_iff_tendsto_renormProb
     simpa using ENNReal.Tendsto.const_mul
       ((hπ.comp hdiv).add (ENNReal.Tendsto.const_mul (hε.comp hdiv) (.inr hfin)))
       (.inr (ENNReal.pow_ne_top ENNReal.ofNat_ne_top))
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound (fun _ ↦ zero_le)
-    fun r ↦ ?_
-  have := (isPoissonRandomMeasure_booleanLaw d γ ν).measure_crossesAnnulus_le (r / 10)
-  rwa [mul_div_cancel₀ _ (by norm_num : (10 : ℝ) ≠ 0), finrank_euclideanSpace_fin] at this
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound (fun _ ↦ zero_le)
+    (booleanLaw_setOf_crossesAnnulus_le d γ ν)
 
 end TauCeti

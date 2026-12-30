@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Percolation.BallUnion.Renormalisation.Crossing
+public import TauCeti.Probability.Percolation.BallUnion.Cluster
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 
 /-!
@@ -18,25 +18,28 @@ origin is at least `4 α` is not contained in the crossing event.
 
 * `TauCeti.clusterDiam_dirac_zero_two_mul`: the diameter is `4 α` in a nontrivial space.
 * `TauCeti.not_crossesAnnulus_dirac_zero_two_mul`: there is no crossing.
-* `TauCeti.crossesAnnulus_of_lt_clusterDiam`: with the strict inequality there is one. When the
-  diameter of the cluster of the origin is larger than `4 α`, the annulus is crossed.
+
+With the strict inequality there is a crossing: when the diameter of the cluster of the origin is
+larger than `4 α`, the annulus is crossed, by
+`MeasureTheory.Measure.crossesAnnulus_of_lt_clusterDiam`.
 -/
 
 public section
 
 open MeasureTheory Measure Metric Set
-open scoped ENNReal NNReal
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E] [SecondCountableTopology E]
+  [BorelSpace E]
 
-omit [SecondCountableTopology E] in
-/-- The cluster of the origin for the single ball `ball 0 (2 * α)` has diameter `4 * α`. The space
-must be nontrivial: on a point the diameter is `0`. -/
-theorem clusterDiam_dirac_zero_two_mul [Nontrivial E] {α : ℝ} (hα : 0 < α) :
+/-- The cluster of the origin for the single ball `ball 0 (2 * α)` has diameter `4 * α`, which
+is `0` when `α ≤ 0`. The space must be nontrivial: on a point the diameter is `0`. -/
+theorem clusterDiam_dirac_zero_two_mul [Nontrivial E] (α : ℝ) :
     (dirac ((0 : E), 2 * α)).clusterDiam = ENNReal.ofReal (4 * α) := by
+  rcases le_or_gt α 0 with hα | hα
+  · simp [clusterDiam_def, originCluster_def, ball_eq_empty.2 (show 2 * α ≤ 0 by linarith),
+      connectedComponentIn_eq_empty, ENNReal.ofReal_of_nonpos (show 4 * α ≤ 0 by linarith)]
   have h2 : 0 < 2 * α := by positivity
   rw [clusterDiam_def, originCluster_def, ballUnion_dirac,
     (convex_ball _ _).isPreconnected.connectedComponentIn (mem_ball_self h2)]
@@ -47,25 +50,7 @@ theorem clusterDiam_dirac_zero_two_mul [Nontrivial E] {α : ℝ} (hα : 0 < α) 
   · refine le_of_eq (Eq.trans ?_ (diam_ball_eq (0 : E) h2.le).symm)
     ring
 
-omit [NormedSpace ℝ E] [BorelSpace E] [SecondCountableTopology E] in
-/-- When the diameter of the cluster of the origin is larger than `4 * α`, the annulus between the
-spheres of radii `α` and `2 * α` is crossed. -/
-theorem crossesAnnulus_of_lt_clusterDiam {μ : Measure (E × ℝ)} {α : ℝ} (hα : 0 ≤ α)
-    (h : ENNReal.ofReal (4 * α) < μ.clusterDiam) : μ.CrossesAnnulus α := by
-  rw [clusterDiam_def, originCluster_def] at h
-  obtain ⟨y, hy, hyr⟩ :
-      ∃ y ∈ connectedComponentIn μ.ballUnion 0, y ∉ closedBall (0 : E) (2 * α) := by
-    refine not_subset.1 fun hs ↦ ((ediam_mono hs).trans ?_).not_gt h
-    refine ediam_closedBall_le.trans_eq ?_
-    rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul zero_le_two]
-    congr 1
-    ring
-  exact crossesAnnulus_of_isPreconnected isPreconnected_connectedComponentIn
-    (connectedComponentIn_subset _ _)
-    (mem_connectedComponentIn (connectedComponentIn_nonempty_iff.1 ⟨y, hy⟩)) hy
-    (by simpa using hα) (by simpa using (not_le.1 (mem_closedBall_zero_iff.not.1 hyr)).le)
-
-omit [NormedSpace ℝ E] [SecondCountableTopology E] in
+omit [NormedSpace ℝ E] in
 /-- The single ball `ball 0 (2 * α)` does not cross the annulus between the spheres of radii `α` and
 `2 * α`. -/
 theorem not_crossesAnnulus_dirac_zero_two_mul (α : ℝ) :

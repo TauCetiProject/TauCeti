@@ -9,6 +9,7 @@ public import TauCeti.Probability.Percolation.BallUnion.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.MeasureTheory.MeasurableSpace.Relation
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Measurability
@@ -59,6 +60,14 @@ configurations.
   `MeasureTheory.Measure.clusterVolume_le_clusterDiam_pow_mul`: a cluster of finite diameter `D`
   lies in the closed ball of radius `D` about the origin, and in dimension `d` the volume of the
   cluster is at most `D ^ d` times that of the unit ball.
+* `MeasureTheory.Measure.crossesAnnulus_of_isPreconnected`: a preconnected part of the ball union
+  with a point of norm at most `r` and a point of norm at least `2 * r` crosses the annulus;
+  `MeasureTheory.Measure.crossesAnnulus_of_mem_originCluster`,
+  `MeasureTheory.Measure.crossesAnnulus_of_lt_clusterDiam`: so does a cluster of the origin with a
+  point of norm at least `2 * r`, in particular one of diameter larger than `4 * r`.
+* `MeasureTheory.Measure.Percolates.crossesAnnulus`: a configuration which percolates crosses every
+  annulus; `MeasureTheory.Measure.measure_percolates_eq_zero_of_tendsto_crossesAnnulus`: if the
+  probability of crossing tends to `0` at large scales, percolation has probability `0`.
 
 ## References
 
@@ -72,9 +81,9 @@ public section
 
 universe u
 
-open Set Metric Relation TopologicalSpace
+open Filter Set Metric Relation TopologicalSpace
 
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace MeasureTheory.Measure
 
@@ -385,6 +394,57 @@ theorem clusterBallCount_mono (h : μ ≤ ν) : μ.clusterBallCount ≤ ν.clust
 theorem CrossesAnnulus.mono {r : ℝ} (hμ : μ.CrossesAnnulus r) (h : μ ≤ ν) : ν.CrossesAnnulus r :=
   let ⟨x, y, hx, hy, hxy⟩ := hμ
   ⟨x, y, hx, hy, connectedComponentIn_ballUnion_mono h x hxy⟩
+
+/-- A preconnected part of the ball union with a point of norm at most `r` and a point of norm at
+least `2 * r` crosses the annulus at the scale `r`. -/
+theorem crossesAnnulus_of_isPreconnected {r : ℝ} {S : Set E} (hS : IsPreconnected S)
+    (hSμ : S ⊆ μ.ballUnion) {x y : E} (hx : x ∈ S) (hy : y ∈ S) (hxr : ‖x‖ ≤ r)
+    (hyr : 2 * r ≤ ‖y‖) : μ.CrossesAnnulus r := by
+  have hr : 0 ≤ r := (norm_nonneg x).trans hxr
+  have h := hS.intermediate_value hx hy continuous_norm.continuousOn
+  obtain ⟨a, ha, har⟩ := h ⟨hxr, by linarith⟩
+  obtain ⟨b, hb, hbr⟩ := h ⟨by linarith, hyr⟩
+  exact ⟨a, b, har, hbr, hS.subset_connectedComponentIn ha hSμ hb⟩
+
+/-- If the cluster of the origin has a point of norm at least `2 * r`, the annulus at the scale `r`
+is crossed. -/
+theorem crossesAnnulus_of_mem_originCluster {r : ℝ} (hr : 0 ≤ r) {y : E}
+    (hy : y ∈ μ.originCluster) (hyr : 2 * r ≤ ‖y‖) : μ.CrossesAnnulus r := by
+  rw [originCluster_def] at hy
+  exact crossesAnnulus_of_isPreconnected isPreconnected_connectedComponentIn
+    (connectedComponentIn_subset _ _)
+    (mem_connectedComponentIn (connectedComponentIn_nonempty_iff.1 ⟨y, hy⟩)) hy (by simpa using hr)
+    hyr
+
+/-- When the diameter of the cluster of the origin is larger than `4 * r`, the annulus at the
+scale `r` is crossed. Equality does not suffice: the ball `ball 0 (2 * r)` has diameter `4 * r` in a
+nontrivial real normed space, and it does not meet the sphere of radius `2 * r`. -/
+theorem crossesAnnulus_of_lt_clusterDiam {r : ℝ} (hr : 0 ≤ r)
+    (h : ENNReal.ofReal (4 * r) < μ.clusterDiam) : μ.CrossesAnnulus r := by
+  obtain ⟨y, hy, hyr⟩ : ∃ y ∈ μ.originCluster, y ∉ closedBall 0 (2 * r) := by
+    refine not_subset.1 fun hs ↦ ((ediam_mono hs).trans ?_).not_gt h
+    refine ediam_closedBall_le.trans_eq ?_
+    rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul zero_le_two]
+    congr 1
+    ring
+  exact crossesAnnulus_of_mem_originCluster hr hy
+    (not_le.1 (mem_closedBall_zero_iff.not.1 hyr)).le
+
+/-- **Percolation crosses every annulus.** -/
+theorem Percolates.crossesAnnulus {r : ℝ} (h : μ.Percolates) (hr : 0 ≤ r) : μ.CrossesAnnulus r :=
+  crossesAnnulus_of_lt_clusterDiam hr <| by
+    rw [percolates_iff_clusterDiam_eq_top.1 h]
+    exact ENNReal.ofReal_lt_top
+
+/-- **No percolation when crossings become unlikely.** For any law `P` on configurations, if the
+probability of crossing the annulus at the scale `r` tends to `0` as `r → ∞`, percolation has
+probability `0`. -/
+theorem measure_percolates_eq_zero_of_tendsto_crossesAnnulus {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {N : Ω → Measure (E × ℝ)}
+    (h : Tendsto (fun r : ℝ ↦ P {ω | (N ω).CrossesAnnulus r}) atTop (𝓝 0)) :
+    P {ω | (N ω).Percolates} = 0 :=
+  nonpos_iff_eq_zero.1 <| ge_of_tendsto h <| (eventually_ge_atTop 0).mono fun _ hr ↦
+    measure_mono fun _ hω ↦ Percolates.crossesAnnulus hω hr
 
 /-- Percolation is an upper set of configurations: it persists when balls are added. -/
 theorem isUpperSet_setOf_percolates : IsUpperSet {μ : Measure (E × ℝ) | μ.Percolates} :=
