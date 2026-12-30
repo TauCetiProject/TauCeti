@@ -37,9 +37,10 @@ on which `c` converges at `x`: every such extension must agree with `d` running 
 extension of `σC n`, hence with `X x`.
 
 Combined with the exact-pair obstructions in `TauCeti.Computability.SetDegree`, Spector's theorem
-implies that no strictly increasing sequence (and no directed sequence without a greatest term) has
-a least upper bound in `SetDegree`, and that an exact pair for the iterated jumps of `⊥` has no
-greatest lower bound, so `SetDegree` is not a lattice.
+implies that no nonempty upward directed family without a greatest term (and in particular no
+strictly increasing family indexed by a nonempty directed preorder without a maximum) has a least
+upper bound in `SetDegree`, and that an exact pair for the iterated jumps of `⊥` has no greatest
+lower bound, so `SetDegree` is not a lattice.
 
 ## Main results
 
@@ -50,8 +51,9 @@ greatest lower bound, so `SetDegree` is not a lattice.
 * `TauCeti.SetDegree.exists_lowerBounds_eq_iff_countable`: an order ideal of set degrees is the set
   of common lower bounds of two degrees if and only if it is countable.
 * `Directed.not_isLUB_range`,
-  `StrictMono.not_isLUB_range`: no directed sequence without a greatest term,
-  and in particular no strictly increasing sequence, has a least upper bound in `SetDegree`.
+  `StrictMono.not_isLUB_range`: no nonempty upward directed family without a greatest term,
+  and in particular no strictly increasing family indexed by a nonempty directed preorder without a
+  maximum, has a least upper bound in `SetDegree`.
 * `TauCeti.SetDegree.exists_not_isGLB`, `TauCeti.SetDegree.not_exists_inf`: some pair of set
   degrees has no greatest lower bound, so `SetDegree` is not a lattice.
 
@@ -403,18 +405,26 @@ theorem exists_lowerBounds_eq_iff_countable {I : Order.Ideal SetDegree} :
     refine ⟨b, c, (isExactPair_iff_lowerBounds.1 hbc).trans ?_⟩
     simpa only [coe_lowerClosure, hf, Set.biUnion_range] using I.lower.lowerClosure
 
-/-- No upward directed sequence of set degrees without a greatest term has a least upper bound. -/
-theorem _root_.Directed.not_isLUB_range {a : ℕ → SetDegree} (ha : Directed (· ≤ ·) a)
-    (hng : ∀ d, ¬IsGreatest (Set.range a) d) (u : SetDegree) :
-    ¬IsLUB (Set.range a) u := by
-  obtain ⟨b, c, hbc⟩ := exists_isExactPair_iff_directed.2 ha
-  exact hbc.not_isLUB hng u
+/-- No nonempty upward directed family of set degrees without a greatest term has a least upper
+bound. -/
+theorem _root_.Directed.not_isLUB_range {ι : Sort*} [Nonempty ι] {a : ι → SetDegree}
+    (ha : Directed (· ≤ ·) a) (hng : ∀ d, ¬IsGreatest (Set.range a) d) (u : SetDegree) :
+    ¬IsLUB (Set.range a) u := fun hu => by
+  obtain ⟨f, hf⟩ := ((countable_Iic u).mono hu.1).exists_eq_range (Set.range_nonempty a)
+  have hdir : Directed (· ≤ ·) f := directedOn_range.1 (hf ▸ ha.directedOn_range)
+  obtain ⟨b, c, hbc⟩ := exists_isExactPair_iff_directed.2 hdir
+  exact hbc.not_isLUB (hf ▸ hng) u (hf ▸ hu)
 
-/-- No strictly increasing sequence of set degrees has a least upper bound. -/
-theorem _root_.StrictMono.not_isLUB_range {a : ℕ → SetDegree} (ha : StrictMono a) (u : SetDegree) :
+/-- No strictly increasing family of set degrees indexed by a nonempty directed preorder without a
+maximum has a least upper bound. -/
+theorem _root_.StrictMono.not_isLUB_range {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [NoMaxOrder ι] [Nonempty ι] {a : ι → SetDegree} (ha : StrictMono a) (u : SetDegree) :
     ¬IsLUB (Set.range a) u :=
-  ha.monotone.directed_le.not_isLUB_range
-    (fun _ h => ha.notMem_range_of_mem_upperBounds h.2 h.1) u
+  have hdir : Directed (· ≤ ·) a := fun i j =>
+    let ⟨k, hik, hjk⟩ := exists_ge_ge i j
+    let ⟨l, hkl⟩ := exists_gt k
+    ⟨l, (ha (hik.trans_lt hkl)).le, (ha (hjk.trans_lt hkl)).le⟩
+  hdir.not_isLUB_range (fun _ h => ha.notMem_range_of_mem_upperBounds h.2 h.1) u
 
 /-- Some pair of set degrees (an exact pair for the iterated jumps of `⊥`) has no greatest lower
 bound in `SetDegree`. -/
