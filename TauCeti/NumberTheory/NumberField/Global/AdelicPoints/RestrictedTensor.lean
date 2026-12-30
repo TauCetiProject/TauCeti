@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct.Independence
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Tensor.Restricted
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel

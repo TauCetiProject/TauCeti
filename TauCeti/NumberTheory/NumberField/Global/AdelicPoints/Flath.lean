@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedTensor
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct.Independence
 import TauCeti.RepresentationTheory.Tensor.Restricted.Flath
 
 /-!

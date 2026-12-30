@@ -198,12 +198,9 @@ theorem mem_isotypicComponent_iff [σ.IsIrreducible] {v : V} :
     · rintro ⟨m, ⟨e⟩⟩ x hx
       let f := (IntertwiningMap.equivLinearMapAsModule σ ρ).symm (m.subtype ∘ₗ e.symm.toLinearMap)
       have : ρ.asModuleEquiv x = f (σ.asModuleEquiv (e ⟨x, hx⟩)) := by
-        -- Mathlib has no apply lemmas for `IntertwiningMap.equivLinearMapAsModule`, whose maps
-        -- have the same underlying functions on the type synonyms `asModule`, nor for
-        -- `Representation.asModuleEquiv`, which is the identity; so `f` is unfolded by `change`.
-        change _ = ρ.asModuleEquiv (m.subtype (e.symm (e ⟨x, hx⟩)))
-        rw [LinearEquiv.symm_apply_apply]
-        rfl
+        rw [IntertwiningMap.equivLinearMapAsModule_symm_apply, LinearEquiv.symm_apply_apply,
+          LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+          Submodule.subtype_apply]
       rw [this]
       exact apply_mem_isotypicComponent f _
     · rw [map_zero]
@@ -252,9 +249,9 @@ theorem exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top [σ.IsI
     (e.map_ne_zero_iff.2 (ρ.asModuleEquiv.symm.map_ne_zero_iff.2 hv))
   let p : (ι →₀ σ.asModule) →ₗ[k[G]] σ.asModule :=
     FunLike.evalLinearMap k[G] (ι →₀ σ.asModule) i
-  -- As in the proof of `mem_isotypicComponent_iff`, Mathlib has no apply lemmas for this
-  -- equivalence, which keeps the underlying function; so `hi` is the claim by unfolding.
-  exact ⟨(IntertwiningMap.equivLinearMapAsModule ρ σ).symm (p ∘ₗ e.toLinearMap), hi⟩
+  refine ⟨(IntertwiningMap.equivLinearMapAsModule ρ σ).symm (p ∘ₗ e.toLinearMap), ?_⟩
+  rwa [IntertwiningMap.equivLinearMapAsModule_symm_apply, σ.asModuleEquiv.map_ne_zero_iff,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply]
 
 /-- **The restriction of an irreducible representation to a factor is isotypic.** Let `τ` be an
 irreducible representation of a group `G'` which is the product of the image of `φ : G →* G'` and
