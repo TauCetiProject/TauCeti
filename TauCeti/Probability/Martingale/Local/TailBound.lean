@@ -100,10 +100,7 @@ private theorem exists_compensated_bound {L C : ι → Ω → ℝ}
     ProbabilityTheory.isStable_iff_stopIndicator.1 (𝓕.isStable_ae_isRightContinuous P) L hLc _
       (hσ.isStoppingTime k)
   set N := stoppedProcess (stopIndicator σ L) ρ T
-  have hNint : Integrable N P := by
-    simp only [N, stoppedProcess_eq_stoppedValue]
-    exact hZ.integrable_stoppedValue hZc ((isStoppingTime_const 𝓕 T).min hρ)
-      fun _ ↦ min_le_left _ _
+  have hNint : Integrable N P := hZ.integrable_stoppedProcess hZc hρ T
   have hN0 : 0 ≤ ∫ ω, N ω ∂P := by
     rw [hZ.integral_stoppedProcess_eq hZc hρ T, stopIndicator_bot]
     exact integral_nonneg_of_ae (hL0.mono fun ω h ↦ indicator_nonneg (fun _ _ ↦ h) ω)

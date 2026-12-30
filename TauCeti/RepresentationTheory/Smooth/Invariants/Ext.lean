@@ -43,6 +43,9 @@ generated `A`-module (`TauCeti.SmoothRep.moduleFinite_ext_coset`).
 The effect of a change of `U` is the subject of
 `TauCeti.RepresentationTheory.Smooth.Invariants.Ext.Level`.
 
+For compact open `U` and discrete `A`, the comparison with continuous cohomology
+`Hⁿ(U, V)` is in `TauCeti.RepresentationTheory.Smooth.Invariants.Ext.ContinuousCohomology`.
+
 ## Main definitions
 
 * `TauCeti.SmoothRep.cosetInvariant`: the identity coset, as an invariant vector.

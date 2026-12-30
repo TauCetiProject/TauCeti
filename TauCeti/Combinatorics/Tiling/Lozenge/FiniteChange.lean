@@ -25,6 +25,10 @@ other two directions by applying the rotation `ρ`, which permutes the direction
 
 ## Main statements
 
+* `TauCeti.IsTiling.tilingHeight_sub_add_zsmul_latticeDir_eq`: if two plane tilings agree on a line
+  of edges of one direction, the difference of their height functions is constant along the line;
+  `TauCeti.IsTiling.tilingHeight_sub_eq_of_forall_notMem_symmDiff`: if they agree on some rows and
+  on some columns, it is constant on the union of these rows and columns.
 * `TauCeti.IsTiling.exists_finite_setOf_tilingHeight_sub_ne`: if two plane tilings differ on
   finitely many edges, the difference of their height functions is constant off a finite set.
 * `TauCeti.IsTiling.ncard_sdiff_inter_eq`: if two plane tilings differ on finitely many edges,
@@ -80,6 +84,39 @@ theorem tilingHeight_sub_target_eq {e : TriEdge} (he : e ∉ symmDiff M M') :
     by_cases hM : e ∈ M <;> by_cases hM' : e ∈ M' <;> simp_all [Set.mem_symmDiff]
   omega
 
+/-- Along a line of edges of one direction on which two plane tilings agree, the difference of their
+height functions is constant. -/
+theorem tilingHeight_sub_add_zsmul_latticeDir_eq {v : ℤ × ℤ} {k : Fin 3}
+    (hk : ∀ n : ℤ, ⟨v + n • latticeDir k, k⟩ ∉ symmDiff M M') (n : ℤ) :
+    tilingHeight M (v + n • latticeDir k) - tilingHeight M' (v + n • latticeDir k) =
+      tilingHeight M v - tilingHeight M' v := by
+  have hp : Function.Periodic (fun n : ℤ => tilingHeight M (v + n • latticeDir k) -
+      tilingHeight M' (v + n • latticeDir k)) 1 := fun n => by
+    simpa [add_mul, add_assoc] using tilingHeight_sub_target_eq h h' (hk n)
+  simpa using hp.int_mul_eq n
+
+/-- Suppose that two plane tilings agree on the edges of direction `e₂` between points with first
+coordinate in `X` and on the edges of direction `e₁` between points with second coordinate in `Y`,
+and that `X` and `Y` are nonempty. Then the difference of their height functions is constant on the
+points with first coordinate in `X` or second coordinate in `Y`. -/
+theorem tilingHeight_sub_eq_of_forall_notMem_symmDiff {X Y : Set ℤ}
+    (hX : ∀ x ∈ X, ∀ y, ⟨(x, y), 1⟩ ∉ symmDiff M M')
+    (hY : ∀ y ∈ Y, ∀ x, ⟨(x, y), 0⟩ ∉ symmDiff M M')
+    {x₀ y₀ x y : ℤ} (hx₀ : x₀ ∈ X) (hy₀ : y₀ ∈ Y) (hxy : x ∈ X ∨ y ∈ Y) :
+    tilingHeight M (x, y) - tilingHeight M' (x, y) =
+      tilingHeight M (x₀, y₀) - tilingHeight M' (x₀, y₀) := by
+  have hrow {y : ℤ} (hy : y ∈ Y) (x x' : ℤ) : tilingHeight M (x, y) - tilingHeight M' (x, y) =
+      tilingHeight M (x', y) - tilingHeight M' (x', y) := by
+    simpa using tilingHeight_sub_add_zsmul_latticeDir_eq h h' (v := (x', y)) (k := 0)
+      (fun n => by simpa using hY y hy (x' + n)) (x - x')
+  have hcol {x : ℤ} (hx : x ∈ X) (y y' : ℤ) : tilingHeight M (x, y) - tilingHeight M' (x, y) =
+      tilingHeight M (x, y') - tilingHeight M' (x, y') := by
+    simpa using tilingHeight_sub_add_zsmul_latticeDir_eq h h' (v := (x, y')) (k := 1)
+      (fun n => by simpa using hX x hx (y' + n)) (y - y')
+  rcases hxy with hx | hy
+  · rw [hcol hx y y₀, hrow hy₀ x x₀]
+  · rw [hrow hy x x₀, hcol hx₀ y y₀]
+
 /-- Along an edge `e` of direction `e₁` the increment of `H_M − H_{M'}` is
 `[e ∈ M ∖ M'] − [e ∈ M' ∖ M]`. -/
 theorem tilingHeight_sub_add_one_zero_sub (p : ℤ × ℤ) :
@@ -100,40 +137,17 @@ theorem exists_tilingHeight_sub_eq (hS : (symmDiff M M').Finite) :
     ∃ K : ℕ, (∀ e ∈ symmDiff M M', |e.v.1| < K ∧ |e.v.2| < K) ∧ ∃ c : ℤ,
       ∀ p : ℤ × ℤ, ((K : ℤ) ≤ |p.1| ∨ (K : ℤ) ≤ |p.2|) →
         tilingHeight M p - tilingHeight M' p = c := by
-  set D : ℤ × ℤ → ℤ := fun p => tilingHeight M p - tilingHeight M' p
-  -- A bound `R` on the coordinates of the initial vertices of the edges where `M`, `M'` differ.
-  obtain ⟨R, hR⟩ : ∃ R : ℕ, ∀ e ∈ symmDiff M M', |e.v.1| < R ∧ |e.v.2| < R := by
+  -- A bound `K` on the coordinates of the initial vertices of the edges where `M`, `M'` differ.
+  obtain ⟨K, hK⟩ : ∃ K : ℕ, ∀ e ∈ symmDiff M M', |e.v.1| < K ∧ |e.v.2| < K := by
     refine ⟨hS.toFinset.sup (fun e => e.v.1.natAbs + e.v.2.natAbs) + 1, fun e he => ?_⟩
     have := Finset.le_sup (f := fun e => e.v.1.natAbs + e.v.2.natAbs) (hS.mem_toFinset.2 he)
     rw [Int.abs_eq_natAbs, Int.abs_eq_natAbs]
     constructor <;> omega
-  have hstep : ∀ e : TriEdge, (((R + 1 : ℕ) : ℤ) ≤ |e.v.1| ∨ ((R + 1 : ℕ) : ℤ) ≤ |e.v.2|) →
-      D e.target = D e.v := fun e he =>
-    tilingHeight_sub_target_eq h h' fun hS' => by
-      have := hR e hS'
-      push_cast at he
-      omega
-  set K : ℕ := R + 1
-  -- `D` is constant along the rows and columns with a coordinate of absolute value at least `K`.
-  have hrow : ∀ y : ℤ, (K : ℤ) ≤ |y| → ∀ x x', D (x, y) = D (x', y) := fun y hy x x' => by
-    have hp : Function.Periodic (fun x => D (x, y)) 1 := fun x => by
-      simpa using hstep ⟨(x, y), 0⟩ (Or.inr hy)
-    simpa using (hp.int_mul_eq x).trans (hp.int_mul_eq x').symm
-  have hcol : ∀ x : ℤ, (K : ℤ) ≤ |x| → ∀ y y', D (x, y) = D (x, y') := fun x hx y y' => by
-    have hp : Function.Periodic (fun y => D (x, y)) 1 := fun y => by
-      simpa using hstep ⟨(x, y), 1⟩ (Or.inl hx)
-    simpa using (hp.int_mul_eq y).trans (hp.int_mul_eq y').symm
-  have hK : (K : ℤ) ≤ |(K : ℤ)| := le_abs_self _
-  refine ⟨K, fun e he => ?_, D (K, K), fun ⟨x, y⟩ hp => ?_⟩
-  · have := hR e he
-    push_cast [K]
-    omega
-  -- The goal is `D (x, y) = D (K, K)` with `D` unfolded; restate it in terms of `D` so that `hrow`
-  -- and `hcol` rewrite it.
-  change D (x, y) = D (K, K)
-  rcases hp with hx | hy
-  · rw [hcol x hx y K, hrow K hK x K]
-  · rw [hrow y hy x K, hcol K hK y K]
+  -- `M` and `M'` agree on the rows and columns with a coordinate of absolute value at least `K`.
+  exact ⟨K, hK, _, fun p hp => tilingHeight_sub_eq_of_forall_notMem_symmDiff h h'
+    (X := {x | (K : ℤ) ≤ |x|}) (Y := {y | (K : ℤ) ≤ |y|})
+    (fun x hx y he => (hK _ he).1.not_ge hx) (fun y hy x he => (hK _ he).2.not_ge hy)
+    (le_abs_self (K : ℤ)) (le_abs_self (K : ℤ)) hp⟩
 
 /-- **Heights of finitely different tilings.** If two plane tilings differ on finitely many edges,
 the difference `H_M − H_{M'}` of their height functions is constant off a finite set. -/
