@@ -15,13 +15,13 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
 /-!
 # Projective orbits represent homogeneous quotients
 
-Let `G` be a reduced affine group of finite type over an algebraically closed field `k`,
-let `N` be a closed subgroup, and let `m` be a vector in a finite-dimensional representation
-whose matrix coefficients detect the left cosets of `N`, as Chevalley's coset criterion
-provides. Then the fppf homogeneous quotient `G/N` is represented by the projective orbit
-scheme of the line through `m`: its fppf sheaf of points is isomorphic to `G/N`, compatibly
-with the projections from `G`. Every closed subgroup admits such a vector, so `G/N` is
-represented by a scheme, locally closed in a projective space.
+Let `G` be a geometrically reduced affine group of finite type over a field `k`, for instance a
+smooth group, let `N` be a closed subgroup, and let `m` be a vector in a finite-dimensional
+representation whose matrix coefficients detect the left cosets of `N`, as Chevalley's coset
+criterion provides. Then the fppf homogeneous quotient `G/N` is represented by the projective orbit
+scheme of the line through `m`: its fppf sheaf of points is isomorphic to `G/N`, compatibly with the
+projections from `G`. Every closed subgroup admits such a vector, so `G/N` is represented by a
+scheme, locally closed in a projective space.
 
 The orbit scheme defines an fppf sheaf on affine `k`-schemes, `CommAlgCat.pointsSheaf`, because
 the fppf topology is subcanonical. The orbit map from `G` is invariant under `N` and descends to
@@ -60,7 +60,7 @@ namespace TauCeti.Comodule
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k}
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H]
   {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
 
@@ -150,9 +150,9 @@ theorem toProjectiveOrbitPoints_app_eq_iff (m : M) (hm : Module.IsUnimodular k m
   exact ⟨fun h ↦ congrArg (fun x ↦ (ULift.down x).left) h,
     fun h ↦ congrArg ULift.up (Over.OverMorphism.ext h)⟩
 
-/-- **Points of the orbit lift fppf locally to the group.** For a reduced group, the orbit map
-on points is locally surjective for the fppf topology. -/
-instance isLocallySurjective_toProjectiveOrbitPoints [_root_.IsReduced H] (m : M)
+/-- **Points of the orbit lift fppf locally to the group.** For a geometrically reduced group, the
+orbit map on points is locally surjective for the fppf topology. -/
+instance isLocallySurjective_toProjectiveOrbitPoints [Algebra.IsGeometricallyReduced k H] (m : M)
     (hm : Module.IsUnimodular k m) :
     Presheaf.IsLocallySurjective (CommAlgCat.fppfTopology k)
       (toProjectiveOrbitPoints (H := H) m hm) where
@@ -206,39 +206,40 @@ theorem fppfHomogeneousQuotientProjection_comp_toProjectiveOrbitPoints :
       toProjectiveOrbitPoints m hm :=
   CommHopfAlgCat.fppfHomogeneousQuotientHomEquiv_symm_apply H I _ _ _
 
-/-- **Projective orbits represent homogeneous quotients.** For a reduced finite-type group over
-an algebraically closed field and a vector whose matrix coefficients detect the left cosets of a
+/-- **Projective orbits represent homogeneous quotients.** For a geometrically reduced finite-type
+group over a field and a vector whose matrix coefficients detect the left cosets of a
 closed subgroup `N`, the descended orbit map `G/N ⟶ X` is an isomorphism of fppf sheaves. -/
-instance isIso_fppfHomogeneousQuotientToProjectiveOrbitPoints [_root_.IsReduced H] :
+instance isIso_fppfHomogeneousQuotientToProjectiveOrbitPoints [Algebra.IsGeometricallyReduced k H] :
     IsIso (fppfHomogeneousQuotientToProjectiveOrbitPoints I m hm hcoset) :=
   -- The fibers of the orbit map are exactly the cosets.
   CommHopfAlgCat.isIso_fppfHomogeneousQuotientHomEquiv_symm H I _ _ _ fun A g g' h ↦
     QuotientGroup.eq.mp ((hcoset A.unop.unop g g').mpr
       ((toProjectiveOrbitPoints_app_eq_iff m hm A g g').mp h))
 
-/-- **The homogeneous quotient `G/N` is represented by a projective orbit.** For a reduced
-finite-type group over an algebraically closed field and a vector `m` whose matrix coefficients
+/-- **The homogeneous quotient `G/N` is represented by a projective orbit.** For a geometrically
+reduced finite-type group over a field and a vector `m` whose matrix coefficients
 detect the left cosets of the closed subgroup `N`, the fppf quotient `G/N` is isomorphic to the
 sheaf of points of the projective orbit scheme of the line through `m`. -/
-noncomputable def fppfHomogeneousQuotientIsoProjectiveOrbitPoints [_root_.IsReduced H] :
+noncomputable def fppfHomogeneousQuotientIsoProjectiveOrbitPoints
+    [Algebra.IsGeometricallyReduced k H] :
     CommHopfAlgCat.fppfHomogeneousQuotient H I ≅ projectiveOrbitPointsSheaf (H := H) m hm :=
   asIso (fppfHomogeneousQuotientToProjectiveOrbitPoints I m hm hcoset)
 
 /-- The forward map of the representing isomorphism is the descended orbit map. -/
 @[simp]
-theorem fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom [_root_.IsReduced H] :
+theorem fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom [Algebra.IsGeometricallyReduced k H] :
     (fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset).hom =
       fppfHomogeneousQuotientToProjectiveOrbitPoints I m hm hcoset :=
   (rfl)
 
 end Descent
 
-/-- **The orbit of a line is the homogeneous space of its stabilizer.** For a reduced affine group
-`G` of finite type over an algebraically closed field and a unimodular vector `m`, the fppf
+/-- **The orbit of a line is the homogeneous space of its stabilizer.** For a geometrically reduced
+affine group `G` of finite type over a field and a unimodular vector `m`, the fppf
 homogeneous quotient `G / Stab_G(k ∙ m)` is isomorphic to the sheaf of points of the projective
 orbit scheme of `[m]`. -/
-noncomputable def fppfHomogeneousQuotientIsoLineOrbitPoints [_root_.IsReduced H] (m : M)
-    (hm : Module.IsUnimodular k m) :
+noncomputable def fppfHomogeneousQuotientIsoLineOrbitPoints
+    [Algebra.IsGeometricallyReduced k H] (m : M) (hm : Module.IsUnimodular k m) :
     CommHopfAlgCat.fppfHomogeneousQuotient H ((k ∙ m).stabilizerHopfIdeal H) ≅
       projectiveOrbitPointsSheaf (H := H) m hm :=
   fppfHomogeneousQuotientIsoProjectiveOrbitPoints _ m hm
@@ -248,14 +249,14 @@ noncomputable def fppfHomogeneousQuotientIsoLineOrbitPoints [_root_.IsReduced H]
 the projection `G ⟶ G / Stab_G(k ∙ m)`. -/
 @[reassoc (attr := simp)]
 theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoLineOrbitPoints_hom
-    [_root_.IsReduced H] (m : M) (hm : Module.IsUnimodular k m) :
+    [Algebra.IsGeometricallyReduced k H] (m : M) (hm : Module.IsUnimodular k m) :
     CommHopfAlgCat.fppfHomogeneousQuotientProjection H ((k ∙ m).stabilizerHopfIdeal H) ≫
         (fppfHomogeneousQuotientIsoLineOrbitPoints m hm).hom.hom =
       toProjectiveOrbitPoints m hm :=
   fppfHomogeneousQuotientProjection_comp_toProjectiveOrbitPoints _ m hm
     (coset_stabilizerHopfIdeal_span_singleton_eq_iff_exists_units_matrixCoefficient m hm)
 
-omit [IsAlgClosed k] [Algebra.FiniteType k H] in
+omit [Algebra.FiniteType k H] in
 /-- If the matrix coefficients at `m` detect the left cosets of the rational points of the closed
 subgroup `N`, then the rational points of `N` are exactly the stabilizer of the base point `[m]`
 of the projective orbit. -/
@@ -281,16 +282,16 @@ namespace TauCeti.HopfIdeal
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] [_root_.IsReduced H]
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.IsGeometricallyReduced k H]
 
 attribute [local instance] Comodule.exteriorPower
 
-/-- **Homogeneous quotients are representable by an orbit with stabilizer `N`.** For every
-closed subgroup `N` of a reduced affine group `G` of finite type over an algebraically closed
-field, there are a finite-dimensional representation of `G` and a line in it whose projective
-orbit scheme represents the fppf homogeneous quotient `G/N`, and whose stabilizer on rational
-points is exactly the group of rational points of `N`. -/
+/-- **Homogeneous quotients are representable by an orbit with stabilizer `N`.** For every closed
+subgroup `N` of a geometrically reduced affine group `G` of finite type over a field, there are a
+finite-dimensional representation of `G` and a line in it whose projective orbit scheme represents
+the fppf homogeneous quotient `G/N`, and whose stabilizer on rational points is exactly the group of
+rational points of `N`. -/
 theorem exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints_and_mem_iff
     (I : HopfIdeal k H) :
     ∃ (M : Type u) (_ : AddCommGroup M) (_ : Module k M) (_ : Comodule k H M)
@@ -313,10 +314,10 @@ theorem exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints_and_mem_iff
     Comodule.mem_quotientPointsSubgroup_iff_projectiveOrbitMap_kernelPoint_eq hm
       (hcoset (CommAlgCat.of k k))⟩
 
-/-- **Homogeneous quotients are representable.** For every closed subgroup `N` of a reduced
-affine group `G` of finite type over an algebraically closed field, there are a
-finite-dimensional representation of `G` and a line in it whose projective orbit scheme
-represents the fppf homogeneous quotient `G/N`. -/
+/-- **Homogeneous quotients are representable.** For every closed subgroup `N` of a geometrically
+reduced affine group `G` of finite type over a field, there are a finite-dimensional representation
+of `G` and a line in it whose projective orbit scheme represents the fppf homogeneous quotient
+`G/N`. -/
 theorem exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints (I : HopfIdeal k H) :
     ∃ (M : Type u) (_ : AddCommGroup M) (_ : Module k M) (_ : Comodule k H M)
       (_ : Module.Finite k M) (m : M) (hm : Module.IsUnimodular k m),
