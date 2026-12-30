@@ -181,7 +181,7 @@ instance (M N : StableNormalSubgroup Γ G) :
 @[simp]
 theorem smul_mk {M N : StableNormalSubgroup Γ G} (γ : Γ) (x : (N : Subgroup G)) :
     γ • (x : M.Factor N) = ((γ • x : (N : Subgroup G)) : M.Factor N) :=
-  rfl
+  MulAction.Quotient.smul_mk _ γ x
 
 /-- The factor `N ⧸ M` is nontrivial when `M < N`. -/
 theorem nontrivial_factor_of_lt {M N : StableNormalSubgroup Γ G} (h : M < N) :
