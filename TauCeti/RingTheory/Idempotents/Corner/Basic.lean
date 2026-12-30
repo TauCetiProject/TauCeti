@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.Algebra.Algebra.NonUnitalHom
 import TauCeti.Algebra.Exact.Basic
 import TauCeti.LinearAlgebra.LinearMap.Range
 
@@ -207,19 +208,7 @@ namespace NonUnitalAlgHom
 open TauCeti
 
 variable {k A B : Type*} [Semiring k]
-
-variable [NonUnitalNonAssocSemiring A] [Module k A] [SMulCommClass k A A] [IsScalarTower k A A]
-  [NonUnitalNonAssocSemiring B] [Module k B] [SMulCommClass k B B] [IsScalarTower k B B]
-  (φ : A →ₙₐ[k] B) (e f : A) in
-/-- A nonunital algebra homomorphism intertwines multiplication on the left and right with
-multiplication by the images. -/
-theorem mulLeftRight_comp_toLinearMap :
-    LinearMap.mulLeftRight k (φ e, φ f) ∘ₗ φ.toLinearMap =
-      φ.toLinearMap ∘ₗ LinearMap.mulLeftRight k (e, f) :=
-  LinearMap.ext fun x ↦ by simp only [LinearMap.comp_apply, LinearMap.mulLeftRight_apply,
-    NonUnitalAlgHom.coe_toLinearMap, map_mul]
-
-variable [NonUnitalSemiring A] [Module k A] [SMulCommClass k A A] [IsScalarTower k A A]
+  [NonUnitalSemiring A] [Module k A] [SMulCommClass k A A] [IsScalarTower k A A]
   [NonUnitalSemiring B] [Module k B] [SMulCommClass k B B] [IsScalarTower k B B]
   (φ : A →ₙₐ[k] B) (e f : A)
 
