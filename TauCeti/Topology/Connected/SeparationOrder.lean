@@ -21,13 +21,11 @@ The subspace topology can be strictly finer than the order topology. In the clos
 `sin (1 / t)`, `0 < t ≤ 1`, the points that separate `(0, 0)` from `(1, sin 1)` are those of the
 graph other than its end, and in the order those of height `1` tend to `(0, 0)`. But if the space is
 T₁ and compact and every point other than `p` and `q` separates `p` from `q`, then the two
-topologies agree, because an order topology is Hausdorff. This is how arcs are recognised among
-compact connected spaces.
+topologies agree, because an order topology is Hausdorff. If moreover the space is separable and
+`p ≠ q`, then it is homeomorphic to the unit interval.
 
 ## Main results
 
-* `Set.Separates.separates_or_separates`: if a set separates `p` from `q`, it separates every point
-  outside it from `p` or from `q`.
 * `Set.Separates.trans`: in a preconnected space, if a preconnected set `s` separates `p` from `y`
   and `{y}` separates `p` from `z`, then `s` separates `p` from `z`.
 * `Set.Separates.separates_singleton_iff`: if a preconnected set `s` and a point `y` outside it both
@@ -52,15 +50,6 @@ open Set Topology
 variable {X : Type*} [TopologicalSpace X] {s : Set X} {p q x y z : X}
 
 namespace Set.Separates
-
-/-- If a set separates `p` from `q`, then it separates every point outside it from `p` or from
-`q`. -/
-theorem separates_or_separates (h : s.Separates p q) (hx : x ∉ s) :
-    s.Separates p x ∨ s.Separates x q := by
-  obtain ⟨u, v, hp, hq, huv, hu, hv⟩ := separates_def.1 h
-  rcases huv.ge hx with hxu | hxv
-  · exact .inr (separates_def.2 ⟨u, v, hxu, hq, huv, hu, hv⟩)
-  · exact .inl (separates_def.2 ⟨u, v, hp, hxv, huv, hu, hv⟩)
 
 /-- In a preconnected space, if a preconnected set `s` separates `p` from `y`, and `{y}` separates
 `p` from `z`, then `s` separates `p` from `z`. -/
@@ -95,13 +84,6 @@ theorem separates_singleton_iff [PreconnectedSpace X] (h : s.Separates p q) (hs 
       hyq.symm.not_separates_singleton hs hx hxq.symm⟩
 
 end Set.Separates
-
-/-- The points that a closed set separates from a given point form an open set. -/
-theorem IsClosed.isOpen_setOf_separates (hs : IsClosed s) (p : X) :
-    IsOpen {y | s.Separates p y} := by
-  refine isOpen_iff_forall_mem_open.2 fun y hy ↦ ?_
-  obtain ⟨u, v, hu, hv, huv, h, hp, hy⟩ := hs.separates_iff_exists_isOpen.1 hy
-  exact ⟨v, fun z hz ↦ hs.separates_iff_exists_isOpen.2 ⟨u, v, hu, hv, huv, h, hp, hz⟩, hv, hy⟩
 
 namespace TauCeti
 
