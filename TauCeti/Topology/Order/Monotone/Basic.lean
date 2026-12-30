@@ -20,6 +20,8 @@ discontinuities on each closed bounded interval (without assuming right- or left
 A function `f` into a dense order that is strictly increasing on a set `s` is continuous at each
 interior point of `s` whose value is an interior point of `f '' s`. So `f` has only finitely many
 discontinuities on `s` if all but finitely many points of `s` and of `f '' s` are interior points.
+If `s` is order-connected and `f (u i)` converges to `f a`, with `u i` and `a` in `s`, then `u i`
+converges to `a` (`StrictMonoOn.tendsto_of_tendsto_apply`); `f` need not be continuous.
 
 On a dense order, a monotone function is strictly increasing as soon as it is so on a dense set
 (`Dense.strictMono_of_monotone`). For a countable dense set this makes strict monotonicity a
@@ -31,7 +33,7 @@ continuous function is monotone, or antitone, as soon as it is so on a dense set
 
 public section
 
-open Filter Set
+open Filter Set Topology
 
 /-- On a dense order, a monotone function that is strictly increasing on a dense set is strictly
 increasing. No continuity is required. -/
@@ -151,3 +153,24 @@ theorem StrictMonoOn.finite_setOf_not_continuousAt {α β : Type*} [LinearOrder 
   simp only [mem_union, Set.mem_sdiff, mem_inter_iff, mem_preimage, not_or, not_and, not_not] at h
   exact hcont <| hf.continuousAt_of_image_mem_nhds (mem_interior_iff_mem_nhds.1 (h.1 hx))
     (mem_interior_iff_mem_nhds.1 (h.2 hx (mem_image_of_mem f hx)))
+
+/-- If `f` is strictly increasing on an order-connected set `s`, and `f (u i)` tends to `f a` for
+points `u i` and `a` of `s`, then `u i` tends to `a`. The function `f` need not be continuous. -/
+theorem StrictMonoOn.tendsto_of_tendsto_apply {α β ι : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [Preorder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β}
+    {s : Set α} (hf : StrictMonoOn f s) (hs : s.OrdConnected) {l : Filter ι} {u : ι → α} {a : α}
+    (ha : a ∈ s) (hu : ∀ᶠ i in l, u i ∈ s) (h : Tendsto (fun i ↦ f (u i)) l (𝓝 (f a))) :
+    Tendsto u l (𝓝 a) := by
+  refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩ <;> by_contra hfreq
+  · have hle : ∃ᶠ i in l, u i ∈ s ∧ u i ≤ b :=
+      hu.and_frequently ((not_eventually.1 hfreq).mono fun _ ↦ not_lt.1)
+    obtain ⟨i, hi, hib⟩ := hle.exists
+    have hbs : b ∈ s := hs.out hi ha ⟨hib, hb.le⟩
+    exact (hf hbs ha hb).not_ge
+      (le_of_tendsto_of_frequently h (hle.mono fun j hj ↦ hf.monotoneOn hj.1 hbs hj.2))
+  · have hle : ∃ᶠ i in l, u i ∈ s ∧ b ≤ u i :=
+      hu.and_frequently ((not_eventually.1 hfreq).mono fun _ ↦ not_lt.1)
+    obtain ⟨i, hi, hib⟩ := hle.exists
+    have hbs : b ∈ s := hs.out ha hi ⟨hb.le, hib⟩
+    exact (hf ha hbs hb).not_ge
+      (ge_of_tendsto_of_frequently h (hle.mono fun j hj ↦ hf.monotoneOn hbs hj.1 hj.2))

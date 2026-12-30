@@ -5,18 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.Topology.UniformSpace.UniformConvergence
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Topology.ContinuousMap.Compact
-import Mathlib.Topology.UniformSpace.HeineCantor
-import Mathlib.Topology.UnitInterval
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Topology.ContinuousMap.Minimizers
+import TauCeti.Analysis.SpecialFunctions.Pow.Perturbation
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Minimum contrast estimation of summary functions
@@ -45,6 +40,13 @@ functions and a power `c`, the contrast on `[t₀, t₁]` is
 * `TauCeti.Probability.SummaryStatistics.contrast_pos`: for `t₀ < t₁` and `0 < c`, the contrast of
   `S(θ₀, ·)` is positive at each `θ` with `S(θ, ·)` different from `S(θ₀, ·)` on `[t₀, t₁]`, when
   both are continuous and nonnegative there.
+* `TauCeti.Probability.SummaryStatistics.contrast_le_two_mul_add`: the contrast of `S(θ₀, ·)` at `θ`
+  is at most twice the sum of the contrasts of an estimate at `θ₀` and at `θ`.
+* `TauCeti.Probability.SummaryStatistics.tendsto_minimumContrast_of_tendsto_contrast`,
+  `TauCeti.Probability.SummaryStatistics.tendsto_minimumContrast_of_tendstoUniformlyOn`: consistency
+  over a set of parameters that need not be compact, for a nonnegative family in which convergence
+  of `S(u n, ·)` to `S(θ₀, ·)` almost everywhere on `[t₀, t₁]` forces `u n` to converge to `θ₀`. The
+  estimates converge to `S(θ₀, ·)` in the mean square sense of the contrast, or uniformly.
 * `TauCeti.Probability.SummaryStatistics.tendsto_minimumContrast`: on a compact
   parameter space, for an identifiable nonnegative jointly continuous family, `t₀ < t₁` and
   `0 < c`, along every filter the minimisers of the contrasts of estimates that converge
@@ -218,6 +220,144 @@ theorem contrast_pos {S : Θ → ℝ → ℝ} {c t₀ t₁ : ℝ} (ht : t₀ < t
       ((Real.continuous_rpow_const hc.le).comp_continuousOn hθ)).pow 2)
     (fun _ _ ↦ sq_nonneg _) ⟨r, hr, lt_of_le_of_ne (sq_nonneg _) (pow_ne_zero 2 hpow).symm⟩
 
+/-- The contrast is the integral of the squared difference of the powers over `Icc t₀ t₁`. -/
+private theorem contrast_eq_setIntegral (Shat : ℝ → ℝ) (S : Θ → ℝ → ℝ) (c : ℝ) {t₀ t₁ : ℝ}
+    (ht : t₀ ≤ t₁) (θ : Θ) :
+    contrast Shat S c t₀ t₁ θ = ∫ r in Icc t₀ t₁, (Shat r ^ c - S θ r ^ c) ^ 2 := by
+  rw [contrast_def, intervalIntegral.integral_of_le ht, integral_Icc_eq_integral_Ioc]
+
+/-- For `t₀ ≤ t₁` and summary functions whose powers are square integrable on `[t₀, t₁]`, the
+contrast of `S(θ₀, ·)` at `θ` is at most twice the sum of the contrasts of `Shat` at `θ₀` and at
+`θ`. -/
+theorem contrast_le_two_mul_add {S : Θ → ℝ → ℝ} {c t₀ t₁ : ℝ} (ht : t₀ ≤ t₁) {Shat : ℝ → ℝ}
+    {θ₀ θ : Θ} (hShat : MemLp (fun r ↦ Shat r ^ c) 2 (volume.restrict (Icc t₀ t₁)))
+    (hθ₀ : MemLp (fun r ↦ S θ₀ r ^ c) 2 (volume.restrict (Icc t₀ t₁)))
+    (hθ : MemLp (fun r ↦ S θ r ^ c) 2 (volume.restrict (Icc t₀ t₁))) :
+    contrast (S θ₀) S c t₀ t₁ θ ≤
+      2 * (contrast Shat S c t₀ t₁ θ₀ + contrast Shat S c t₀ t₁ θ) := by
+  have hint : ∀ {f g : ℝ → ℝ}, MemLp f 2 (volume.restrict (Icc t₀ t₁)) →
+      MemLp g 2 (volume.restrict (Icc t₀ t₁)) →
+      IntegrableOn (fun r ↦ (f r - g r) ^ 2) (Icc t₀ t₁) := fun hf hg ↦ (hf.sub hg).integrable_sq
+  have h₀ := hint hShat hθ₀
+  have h₁ := hint hShat hθ
+  simp only [contrast_eq_setIntegral _ _ _ ht]
+  rw [← integral_add h₀ h₁, ← integral_const_mul]
+  refine integral_mono (hint hθ₀ hθ) ((h₀.fun_add h₁).const_mul 2) fun r ↦ ?_
+  nlinarith [sq_nonneg (Shat r ^ c - S θ₀ r ^ c + (Shat r ^ c - S θ r ^ c))]
+
+/-- If `t₁ < t₀` and every sequence in `T` that satisfies a condition almost everywhere on the empty
+interval `[t₀, t₁]` converges to `θ₀`, then every family in `T` converges to `θ₀`. -/
+private theorem tendsto_of_forall_seq_of_lt [TopologicalSpace Θ] {ι : Type*} {l : Filter ι}
+    {S : Θ → ℝ → ℝ} {T : Set Θ} {t₀ t₁ : ℝ} (ht : t₁ < t₀) {θ₀ : Θ}
+    (hsep : ∀ u : ℕ → Θ, (∀ n, u n ∈ T) →
+      (∀ᵐ r ∂volume.restrict (Icc t₀ t₁), Tendsto (fun n ↦ S (u n) r) atTop (𝓝 (S θ₀ r))) →
+      Tendsto u atTop (𝓝 θ₀)) {θhat : ι → Θ} (hθhat : ∀ n, θhat n ∈ T) :
+    Tendsto θhat l (𝓝 θ₀) := by
+  refine tendsto_iff_forall_eventually_mem.2 fun U hU ↦ .of_forall fun n ↦ ?_
+  have h := hsep (fun _ ↦ θhat n) (fun _ ↦ hθhat n) (by simp [Icc_eq_empty_of_lt ht])
+  exact (h.eventually hU).exists.choose_spec
+
+/-- **Consistency of minimum contrast estimates for mean square convergence**, over a set `T` of
+parameters that need not be compact. For `0 < c`, let `S(θ, ·)`, `θ ∈ T`, be nonnegative on
+`[t₀, t₁]` with `S(θ, ·)^c` square integrable there, and let `θ₀ ∈ T` be such that every sequence
+`u` in `T` for which `S(u n, r)` tends to `S(θ₀, r)` at almost every `r ∈ [t₀, t₁]` converges to
+`θ₀`. Let `Shat n ^ c` be eventually square integrable on `[t₀, t₁]`, with contrast at `θ₀` tending
+to `0`. Then the minimisers over `T` of the contrasts of `Shat n` converge to `θ₀`. -/
+theorem tendsto_minimumContrast_of_tendsto_contrast [TopologicalSpace Θ] {ι : Type*} {l : Filter ι}
+    {S : Θ → ℝ → ℝ} {T : Set Θ} {c t₀ t₁ : ℝ} (hc : 0 < c)
+    (hS : ∀ θ ∈ T, MemLp (fun r ↦ S θ r ^ c) 2 (volume.restrict (Icc t₀ t₁)))
+    (hS0 : ∀ θ ∈ T, ∀ r ∈ Icc t₀ t₁, 0 ≤ S θ r) {θ₀ : Θ} (hθ₀ : θ₀ ∈ T)
+    (hsep : ∀ u : ℕ → Θ, (∀ n, u n ∈ T) →
+      (∀ᵐ r ∂volume.restrict (Icc t₀ t₁), Tendsto (fun n ↦ S (u n) r) atTop (𝓝 (S θ₀ r))) →
+      Tendsto u atTop (𝓝 θ₀))
+    {Shat : ι → ℝ → ℝ}
+    (hShat : ∀ᶠ n in l, MemLp (fun r ↦ Shat n r ^ c) 2 (volume.restrict (Icc t₀ t₁)))
+    (hlim : Tendsto (fun n ↦ contrast (Shat n) S c t₀ t₁ θ₀) l (𝓝 0)) {θhat : ι → Θ}
+    (hθhat : ∀ n, θhat n ∈ T)
+    (hmin : ∀ n, IsMinOn (contrast (Shat n) S c t₀ t₁) T (θhat n)) :
+    Tendsto θhat l (𝓝 θ₀) := by
+  rcases lt_or_ge t₁ t₀ with ht | ht
+  · exact tendsto_of_forall_seq_of_lt ht hsep hθhat
+  let D : T → ℝ := fun θ ↦ contrast (S θ₀) S c t₀ t₁ θ
+  have hD : Tendsto (D ∘ fun n ↦ ⟨θhat n, hθhat n⟩) l (𝓝 0) := by
+    refine squeeze_zero' (.of_forall fun n ↦ contrast_nonneg _ _ _ ht _) ?_
+      (by simpa using hlim.const_mul 4)
+    filter_upwards [hShat] with n hn
+    have h := contrast_le_two_mul_add ht hn (hS θ₀ hθ₀) (hS _ (hθhat n))
+    dsimp only [D, comp_apply]
+    linarith [isMinOn_iff.1 (hmin n) θ₀ hθ₀]
+  -- it suffices that parameters in `T` with small contrast to `S(θ₀, ·)` are close to `θ₀`
+  suffices h : Tendsto ((↑) : T → Θ) (comap D (𝓝 0)) (𝓝 θ₀) from h.comp (tendsto_comap_iff.2 hD)
+  refine tendsto_of_seq_tendsto fun u hu ↦ tendsto_of_subseq_tendsto fun ns hns ↦ ?_
+  have hDu : Tendsto (fun k ↦ D (u (ns k))) atTop (𝓝 0) := (tendsto_comap_iff.1 hu).comp hns
+  -- along a subsequence, `S(u n, ·)^c` converges to `S(θ₀, ·)^c` almost everywhere on `[t₀, t₁]`
+  obtain ⟨ms, -, hms⟩ := exists_subseq_ae_tendsto_of_tendsto_integral_norm_sub_sq
+    (μ := volume.restrict (Icc t₀ t₁)) (f := fun k r ↦ S (u (ns k)) r ^ c)
+    (g := fun r ↦ S θ₀ r ^ c)
+    (.of_forall fun k ↦ ((hS _ (u (ns k)).property).sub (hS θ₀ hθ₀)).integrable_norm_pow
+      two_ne_zero) (hDu.congr fun k ↦ by
+      simp only [D, contrast_eq_setIntegral _ _ _ ht, norm_sub_rev (S (u (ns k)) _ ^ c),
+        Real.norm_eq_abs, sq_abs])
+  refine ⟨ms, hsep _ (fun k ↦ (u (ns (ms k))).property) ?_⟩
+  filter_upwards [hms, ae_restrict_mem measurableSet_Icc] with r hr hrI
+  have h := ((Real.continuous_rpow_const (inv_nonneg.2 hc.le)).tendsto _).comp hr
+  simpa only [comp_def, Real.rpow_rpow_inv (hS0 _ hθ₀ r hrI) hc.ne',
+    Real.rpow_rpow_inv (hS0 _ (Subtype.property _) r hrI) hc.ne'] using h
+
+/-- **Consistency of minimum contrast estimates for uniform convergence**, over a set `T` of
+parameters that need not be compact. For `0 < c`, let `S(θ, ·)`, `θ ∈ T`, be nonnegative on
+`[t₀, t₁]` with `S(θ, ·)^c` square integrable there, and let `θ₀ ∈ T` be such that every sequence
+`u` in `T` for which `S(u n, r)` tends to `S(θ₀, r)` at almost every `r ∈ [t₀, t₁]` converges to
+`θ₀`. Then along every filter the minimisers over `T` of the contrasts of almost everywhere strongly
+measurable estimates converging uniformly on `[t₀, t₁]` to `S(θ₀, ·)` converge to `θ₀`. -/
+theorem tendsto_minimumContrast_of_tendstoUniformlyOn [TopologicalSpace Θ] {ι : Type*}
+    {l : Filter ι} {S : Θ → ℝ → ℝ} {T : Set Θ} {c t₀ t₁ : ℝ} (hc : 0 < c)
+    (hS : ∀ θ ∈ T, MemLp (fun r ↦ S θ r ^ c) 2 (volume.restrict (Icc t₀ t₁)))
+    (hS0 : ∀ θ ∈ T, ∀ r ∈ Icc t₀ t₁, 0 ≤ S θ r) {θ₀ : Θ} (hθ₀ : θ₀ ∈ T)
+    (hsep : ∀ u : ℕ → Θ, (∀ n, u n ∈ T) →
+      (∀ᵐ r ∂volume.restrict (Icc t₀ t₁), Tendsto (fun n ↦ S (u n) r) atTop (𝓝 (S θ₀ r))) →
+      Tendsto u atTop (𝓝 θ₀))
+    {Shat : ι → ℝ → ℝ} (hShatm : ∀ n, AEStronglyMeasurable (Shat n) (volume.restrict (Icc t₀ t₁)))
+    (hunif : TendstoUniformlyOn Shat (S θ₀) l (Icc t₀ t₁)) {θhat : ι → Θ}
+    (hθhat : ∀ n, θhat n ∈ T)
+    (hmin : ∀ n, IsMinOn (contrast (Shat n) S c t₀ t₁) T (θhat n)) :
+    Tendsto θhat l (𝓝 θ₀) := by
+  rcases lt_or_ge t₁ t₀ with ht | ht
+  · exact tendsto_of_forall_seq_of_lt ht hsep hθhat
+  -- `|Shat n ^ c - S(θ₀, ·) ^ c| ≤ η G` eventually, where `G = 1 + S(θ₀, ·) ^ c` is
+  -- square integrable
+  have hG : MemLp (fun r ↦ 1 + S θ₀ r ^ c) 2 (volume.restrict (Icc t₀ t₁)) :=
+    (memLp_const 1).add (hS θ₀ hθ₀)
+  have hbound : ∀ η > 0, ∀ᶠ n in l, ∀ r ∈ Icc t₀ t₁,
+      |Shat n r ^ c - S θ₀ r ^ c| ≤ η * (1 + S θ₀ r ^ c) := fun η hη ↦ by
+    obtain ⟨ε, hε, h⟩ := Real.exists_pos_forall_abs_rpow_sub_rpow_le hc.le hη
+    filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif ε hε] with n hn r hr
+    refine h _ _ (hS0 θ₀ hθ₀ r hr) ?_
+    rw [← Real.dist_eq, dist_comm]
+    exact (hn r hr).le
+  have hdiff : ∀ᶠ n in l, MemLp (fun r ↦ Shat n r ^ c - S θ₀ r ^ c) 2
+      (volume.restrict (Icc t₀ t₁)) := by
+    filter_upwards [hbound 1 one_pos] with n hn
+    refine (hG.const_mul 1).mono' (((hShatm n).aemeasurable.pow_const c).aestronglyMeasurable.sub
+      (hS θ₀ hθ₀).aestronglyMeasurable) (ae_restrict_of_forall_mem measurableSet_Icc hn)
+  refine tendsto_minimumContrast_of_tendsto_contrast hc hS hS0 hθ₀ hsep ?_ ?_ hθhat hmin
+  · filter_upwards [hdiff] with n hn
+    exact (hn.add (hS θ₀ hθ₀)).ae_eq (.of_forall fun r ↦ sub_add_cancel _ _)
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  set J := ∫ r in Icc t₀ t₁, (1 + S θ₀ r ^ c) ^ 2
+  have : 0 ≤ J := integral_nonneg fun _ ↦ sq_nonneg _
+  filter_upwards [hdiff, hbound √(ε / (J + 1)) (by positivity)] with n hn hn'
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (contrast_nonneg _ _ _ ht _),
+    contrast_eq_setIntegral _ _ _ ht]
+  calc ∫ r in Icc t₀ t₁, (Shat n r ^ c - S θ₀ r ^ c) ^ 2
+      ≤ ∫ r in Icc t₀ t₁, ε / (J + 1) * (1 + S θ₀ r ^ c) ^ 2 := by
+        refine setIntegral_mono_on hn.integrable_sq (hG.integrable_sq.const_mul _)
+          measurableSet_Icc fun r hr ↦ ?_
+        rw [← Real.sq_sqrt (by positivity : 0 ≤ ε / (J + 1)), ← mul_pow]
+        exact sq_le_sq' (abs_le.1 (hn' r hr)).1 (abs_le.1 (hn' r hr)).2
+    _ = ε * J / (J + 1) := by rw [integral_const_mul, div_mul_eq_mul_div]
+    _ < ε := (div_lt_iff₀ (by positivity)).2 (by linarith)
+
 /-- **Consistency of minimum contrast estimates**: on a compact parameter space,
 for `t₀ < t₁`, `0 < c` and a family that is jointly continuous and nonnegative on
 `Θ × [t₀, t₁]` and identifiable on `[t₀, t₁]`, along every filter the minimisers of the contrasts
@@ -231,34 +371,19 @@ theorem tendsto_minimumContrast [TopologicalSpace Θ] [CompactSpace Θ] {ι : Ty
     (hunif : TendstoUniformlyOn Shat (S θ₀) l (Icc t₀ t₁)) {θhat : ι → Θ}
     (hmin : ∀ n θ, contrast (Shat n) S c t₀ t₁ (θhat n) ≤ contrast (Shat n) S c t₀ t₁ θ) :
     Tendsto θhat l (𝓝 θ₀) := by
-  set K := contrast (S θ₀) S c t₀ t₁
-  have hθ₀ := hS.uncurry_left θ₀ (mem_univ _)
-  have hU := tendstoUniformly_contrast ht.le hc.le hS hShatm hunif
-  have hθ₀c := (Real.continuous_rpow_const hc.le).comp_continuousOn hθ₀
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hθ₀c
-  have hKc : Continuous K :=
-    continuous_contrast ht.le hc.le hS <| MemLp.of_bound
-      (hθ₀c.aestronglyMeasurable measurableSet_Icc) C
-      ((ae_restrict_mem measurableSet_Icc).mono hC)
-  -- `K (θhat n)` tends to the minimum value `K θ₀ = 0`
-  have hK : Tendsto (fun n ↦ K (θhat n)) l (𝓝 0) := by
-    refine Metric.tendsto_nhds.2 fun η hη ↦ ?_
-    filter_upwards [Metric.tendstoUniformly_iff.1 hU (η / 2) (half_pos hη)] with n hn
-    have h1 := (abs_sub_lt_iff.1 (Real.dist_eq _ _ ▸ hn (θhat n))).1
-    have h2 := (abs_sub_lt_iff.1 (Real.dist_eq _ _ ▸ hn θ₀)).2
-    rw [contrast_self] at h2
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (contrast_nonneg _ _ _ ht.le _)]
-    linarith [hmin n θ₀]
-  -- `θ₀` is the only minimiser of `K`
-  have hset : {θ | ∀ t, K θ ≤ K t} = {θ₀} := by
-    refine Subset.antisymm (fun θ hθ ↦ hident θ ?_) (singleton_subset_iff.2 fun t ↦
-      (contrast_self S c t₀ t₁ θ₀).trans_le (contrast_nonneg _ _ _ ht.le t))
-    by_contra! h
-    exact ((hθ θ₀).trans_eq (contrast_self S c t₀ t₁ θ₀)).not_gt
-      (contrast_pos ht hc hθ₀ (hS.uncurry_left θ (mem_univ _)) (hS0 θ₀) (hS0 θ) h)
-  rw [← nhdsSet_singleton, ← hset]
-  exact (tendsto_const_nhds (x := (⟨K, hKc⟩ : C(Θ, ℝ)))).nhdsSet_setOf_forall_le hK
-    fun n t ↦ le_add_of_nonneg_left (contrast_nonneg _ _ _ ht.le t)
+  have hθ : ∀ θ, ContinuousOn (S θ) (Icc t₀ t₁) := fun θ ↦ hS.uncurry_left θ (mem_univ _)
+  refine tendsto_minimumContrast_of_tendstoUniformlyOn (T := univ) hc (fun θ _ ↦
+    ((Real.continuous_rpow_const hc.le).comp_continuousOn (hθ θ)).memLp_restrict_Icc 2)
+    (fun θ _ ↦ hS0 θ) (mem_univ θ₀) (fun u _ hu ↦ ?_)
+    hShatm hunif (fun _ ↦ mem_univ _) fun n θ _ ↦ hmin n θ
+  -- a cluster point of `u` gives the same summary function as `θ₀`
+  refine tendsto_nhds_of_unique_mapClusterPt fun θ hcl ↦ hident θ ?_
+  refine Measure.eqOn_Icc_of_ae_eq volume ht.ne ?_ (hθ θ) (hθ θ₀)
+  filter_upwards [hu, ae_restrict_mem measurableSet_Icc] with r hr hrI
+  have hcont : Continuous fun θ ↦ S θ r :=
+    continuousOn_univ.1 (hS.uncurry_right r hrI)
+  exact eq_of_nhds_neBot
+    ((hcl.continuousAt_comp hcont.continuousAt).neBot.mono (inf_le_inf_left _ hr))
 
 /-- The check `Shat ≡ 1`, `S(θ, r) = θ`, `c = 1` on `[0, 1]` with `Θ = [0, 1]`: a minimum contrast
 estimate exists. -/

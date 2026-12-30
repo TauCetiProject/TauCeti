@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
+import TauCeti.Topology.Order.Monotone.Basic
 
 /-!
 # The K-function of the planar Thomas process
@@ -21,7 +22,8 @@ deviation `σ`. In the plane its pair correlation function is
 `[0, r]`, is `K(r) = π r² + (1 - exp(-r²/(4σ²)))/κ`.
 
 This file defines the function `K` by this formula, proves that it is the integral above, and shows
-that for `κ, σ ≠ 0` its values on any interval with more than one point determine `κ` and `σ²`.
+that for `κ, σ ≠ 0` its values at two distances `r₁, r₂ ≠ 0` with `r₁² ≠ r₂²` determine `κ` and
+`σ²`; moreover, convergence of these two values implies convergence of `κ` and `σ²`.
 The connection of the formula with a point process is not treated here.
 
 ## Main definitions
@@ -33,6 +35,12 @@ The connection of the formula with a point process is not treated here.
 * `TauCeti.hasDerivAt_thomasK`, `TauCeti.integral_eq_thomasK`: `thomasK κ σ r` is the integral of
   `2πt (1 + exp(-t²/(4σ²)) / (κ 4πσ²))` over `[0, r]`.
 * `TauCeti.tendsto_thomasK_sub_atTop`: for `σ ≠ 0`, `K(r) - π r²` tends to `1/κ` as `r → ∞`.
+* `TauCeti.thomasK_nonneg`: `thomasK κ σ r` is nonnegative for `0 ≤ κ`.
+* `TauCeti.tendsto_and_tendsto_sq_of_tendsto_thomasK`: for `κ₀, σ₀ ≠ 0`, convergence of the values
+  of `thomasK (κ i) (σ i)` at two distances `r₁, r₂ ≠ 0` with `r₁² ≠ r₂²` to those of
+  `thomasK κ₀ σ₀` implies that `κ i → κ₀` and `(σ i)² → σ₀²`.
+* `TauCeti.eq_and_sq_eq_of_thomasK_eq`: for `κ, σ ≠ 0`, the values of `thomasK κ σ` at two such
+  distances determine `κ` and `σ²`.
 * `TauCeti.eq_and_sq_eq_of_frequently_thomasK_eq`: for `κ, σ ≠ 0`, the values of `thomasK κ σ` on a
   set with an accumulation point determine `κ` and `σ²`.
 * `TauCeti.thomasK_injOn`: for `κ, σ ≠ 0` and `t₀ < t₁`, the values on `[t₀, t₁]` determine `κ` and
@@ -72,6 +80,13 @@ theorem thomasK_zero_left (σ r : ℝ) : thomasK 0 σ r = π * r ^ 2 := by simp 
 /-- For `σ = 0` the formula gives the Poisson value, by the convention `x / 0 = 0`. -/
 @[simp]
 theorem thomasK_zero_middle (κ r : ℝ) : thomasK κ 0 r = π * r ^ 2 := by simp [thomasK_def]
+
+/-- The K-function is nonnegative for `0 ≤ κ`. -/
+theorem thomasK_nonneg {κ : ℝ} (hκ : 0 ≤ κ) (σ r : ℝ) : 0 ≤ thomasK κ σ r := by
+  have h : exp (-r ^ 2 / (4 * σ ^ 2)) ≤ 1 :=
+    exp_le_one_iff.2 (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg r)) (by positivity))
+  rw [thomasK_def]
+  exact add_nonneg (by positivity) (div_nonneg (sub_nonneg.2 h) hκ)
 
 /-- The derivative of the K-function at `r` is `2πr` times the pair correlation function
 `1 + exp(-r²/(4σ²)) / (κ 4πσ²)`. -/
@@ -119,32 +134,88 @@ theorem analyticOnNhd_thomasK (κ σ : ℝ) : AnalyticOnNhd ℝ (thomasK κ σ) 
   simp only [funext (thomasK_def κ σ), div_eq_mul_inv]
   fun_prop
 
+/-- **Two values of the K-function determine the parameters continuously**: for `κ₀, σ₀ ≠ 0`
+and two distances `r₁, r₂ ≠ 0` with `r₁² ≠ r₂²`, if the values of `thomasK (κ i) (σ i)` at `r₁` and
+`r₂` tend to those of `thomasK κ₀ σ₀`, then `κ i` tends to `κ₀` and `(σ i)²` tends to `σ₀²`. -/
+theorem tendsto_and_tendsto_sq_of_tendsto_thomasK {ι : Type*} {l : Filter ι} {κ σ : ι → ℝ}
+    {κ₀ σ₀ r₁ r₂ : ℝ} (hκ₀ : κ₀ ≠ 0) (hσ₀ : σ₀ ≠ 0) (hr₁ : r₁ ≠ 0) (hr₂ : r₂ ≠ 0)
+    (hr : r₁ ^ 2 ≠ r₂ ^ 2)
+    (h₁ : Tendsto (fun i ↦ thomasK (κ i) (σ i) r₁) l (𝓝 (thomasK κ₀ σ₀ r₁)))
+    (h₂ : Tendsto (fun i ↦ thomasK (κ i) (σ i) r₂) l (𝓝 (thomasK κ₀ σ₀ r₂))) :
+    Tendsto κ l (𝓝 κ₀) ∧ Tendsto (fun i ↦ σ i ^ 2) l (𝓝 (σ₀ ^ 2)) := by
+  wlog hlt : r₁ ^ 2 < r₂ ^ 2 generalizing r₁ r₂
+  · exact this hr₂ hr₁ hr.symm h₂ h₁ (lt_of_le_of_ne (not_lt.1 hlt) hr.symm)
+  -- in terms of `x s = exp(-r₁²/(4s²))` the excesses over the Poisson value are `(1 - x)/κ` and
+  -- `(1 - x ^ p)/κ` with `p = r₂²/r₁² > 1`
+  set p := r₂ ^ 2 / r₁ ^ 2
+  have hp : 1 < p := (one_lt_div (by positivity)).2 hlt
+  set x : ℝ → ℝ := fun s ↦ exp (-r₁ ^ 2 / (4 * s ^ 2)) with hx
+  have hxp : ∀ s, exp (-r₂ ^ 2 / (4 * s ^ 2)) = x s ^ p := fun s ↦ by
+    rw [hx, ← exp_mul]
+    congr 1
+    simp only [p]
+    field_simp
+  have hK : ∀ k s r, (1 - exp (-r ^ 2 / (4 * s ^ 2))) / k = thomasK k s r - π * r ^ 2 :=
+    fun k s r ↦ by rw [thomasK_def, add_sub_cancel_left]
+  have hx1 : ∀ {s}, s ≠ 0 → x s ∈ Ico 0 1 := fun {s} hs ↦
+    ⟨(exp_pos _).le, exp_lt_one_iff.2
+      (div_neg_of_neg_of_pos (neg_lt_zero.2 (by positivity)) (by positivity))⟩
+  have he₁ : Tendsto (fun i ↦ (1 - x (σ i)) / κ i) l (𝓝 ((1 - x σ₀) / κ₀)) := by
+    simp only [hx, hK]
+    exact h₁.sub_const _
+  have he₂ : Tendsto (fun i ↦ (1 - x (σ i) ^ p) / κ i) l (𝓝 ((1 - x σ₀ ^ p) / κ₀)) := by
+    simp only [← hxp, hK]
+    exact h₂.sub_const _
+  have h0 : (1 - x σ₀) / κ₀ ≠ 0 := div_ne_zero (sub_pos.2 (hx1 hσ₀).2).ne' hκ₀
+  have hev : ∀ᶠ i in l, 1 - x (σ i) ≠ 0 ∧ κ i ≠ 0 :=
+    (he₁.eventually_ne h0).mono fun i hi ↦ div_ne_zero_iff.1 hi
+  -- the quotient of the excesses is a strictly increasing function of `x ∈ [0, 1)`
+  have hmono := (strictMonoOn_one_sub_rpow_div_one_sub hp).mono fun y (hy : y ∈ Ico 0 1) ↦
+    ⟨hy.1, hy.2.ne⟩
+  have hxlim : Tendsto (fun i ↦ x (σ i)) l (𝓝 (x σ₀)) := by
+    refine hmono.tendsto_of_tendsto_apply ordConnected_Ico (hx1 hσ₀) ?_ ?_
+    · exact hev.mono fun i hi ↦ hx1 fun h ↦ hi.1 (by simp [hx, h])
+    · rw [← div_div_div_cancel_right₀ hκ₀]
+      exact (he₂.div he₁ h0).congr' (hev.mono fun i hi ↦ div_div_div_cancel_right₀ hi.2 _ _)
+  constructor
+  · have hlim := (hxlim.const_sub 1).div he₁ h0
+    rw [div_div_cancel₀ (sub_pos.2 (hx1 hσ₀).2).ne'] at hlim
+    exact hlim.congr' (hev.mono fun i hi ↦ div_div_cancel₀ hi.1)
+  · have hσ : ∀ s, -r₁ ^ 2 / (4 * log (x s)) = s ^ 2 := fun s ↦ by
+      rw [hx, log_exp]
+      field_simp
+    have hlog : 4 * log (x σ₀) ≠ 0 :=
+      mul_ne_zero four_ne_zero (log_neg (exp_pos _) (hx1 hσ₀).2).ne
+    have hlim := (tendsto_const_nhds (x := -r₁ ^ 2)).div
+      ((hxlim.log (exp_pos _).ne').const_mul 4) hlog
+    rw [hσ] at hlim
+    exact hlim.congr fun i ↦ hσ (σ i)
+
+/-- **Identifiability of the Thomas K-function at two distances**: for `κ, σ ≠ 0` and two distances
+`r₁, r₂ ≠ 0` with `r₁² ≠ r₂²`, if `thomasK κ σ` and `thomasK κ' σ'` agree at `r₁` and `r₂`, then
+`κ = κ'` and `σ² = σ'²`. -/
+theorem eq_and_sq_eq_of_thomasK_eq {κ κ' σ σ' r₁ r₂ : ℝ} (hκ : κ ≠ 0) (hσ : σ ≠ 0) (hr₁ : r₁ ≠ 0)
+    (hr₂ : r₂ ≠ 0) (hr : r₁ ^ 2 ≠ r₂ ^ 2) (h₁ : thomasK κ σ r₁ = thomasK κ' σ' r₁)
+    (h₂ : thomasK κ σ r₂ = thomasK κ' σ' r₂) : κ = κ' ∧ σ ^ 2 = σ' ^ 2 := by
+  obtain ⟨h, h'⟩ := tendsto_and_tendsto_sq_of_tendsto_thomasK (l := (atTop : Filter ℕ))
+    (κ := fun _ ↦ κ') (σ := fun _ ↦ σ') hκ hσ hr₁ hr₂ hr (h₁ ▸ tendsto_const_nhds)
+    (h₂ ▸ tendsto_const_nhds)
+  exact ⟨tendsto_nhds_unique h tendsto_const_nhds, tendsto_nhds_unique h' tendsto_const_nhds⟩
+
 /-- **Identifiability of the Thomas K-function**: for `κ, σ ≠ 0`, if `thomasK κ σ` and
 `thomasK κ' σ'` agree at points `r ≠ r₀` arbitrarily close to some `r₀`, then `κ = κ'` and
 `σ² = σ'²`. -/
 theorem eq_and_sq_eq_of_frequently_thomasK_eq {κ κ' σ σ' r₀ : ℝ} (hκ : κ ≠ 0) (hσ : σ ≠ 0)
     (h : ∃ᶠ r in 𝓝[≠] r₀, thomasK κ σ r = thomasK κ' σ' r) : κ = κ' ∧ σ ^ 2 = σ' ^ 2 := by
-  have heq : ∀ r, thomasK κ σ r = thomasK κ' σ' r := congrFun
-    ((analyticOnNhd_thomasK κ σ).eq_of_frequently_eq (analyticOnNhd_thomasK κ' σ') h)
-  -- `thomasK κ σ` is not the Poisson value at distance `1`, so `κ'` and `σ'` are not `0` either
-  have hexp : exp (-1 ^ 2 / (4 * σ ^ 2)) < 1 :=
-    exp_lt_one_iff.2 (div_neg_of_neg_of_pos (by norm_num) (by positivity))
-  have hne : thomasK κ σ 1 ≠ π * 1 ^ 2 := by
-    rw [thomasK_def, Ne, add_eq_left]
-    exact div_ne_zero (sub_pos.2 hexp).ne' hκ
-  have hκ' : κ' ≠ 0 := fun h0 ↦ hne (by rw [heq, h0, thomasK_zero_left])
-  have hσ' : σ' ≠ 0 := fun h0 ↦ hne (by rw [heq, h0, thomasK_zero_middle])
-  -- the limits at `∞` give `κ = κ'`, and then the values at `1` give `σ² = σ'²`
-  have hlim := tendsto_thomasK_sub_atTop κ hσ
-  simp only [heq] at hlim
-  obtain rfl : κ = κ' := by
-    simpa using tendsto_nhds_unique hlim (tendsto_thomasK_sub_atTop κ' hσ')
-  have h1 := heq 1
-  simp only [thomasK_def, add_right_inj, div_left_inj₀ hκ, sub_right_inj] at h1
-  refine ⟨rfl, ?_⟩
-  simpa only [one_pow, neg_div, one_div, neg_inj, inv_inj,
-    mul_right_inj' (four_ne_zero : (4 : ℝ) ≠ 0)]
-    using exp_eq_exp.mp h1
+  have hne : ∀ a, ∀ᶠ r in 𝓝[≠] r₀, r ≠ a := fun a ↦ by
+    rcases eq_or_ne r₀ a with rfl | ha
+    · exact self_mem_nhdsWithin
+    · exact eventually_ne_nhdsWithin ha
+  obtain ⟨r₁, h₁, hr₁⟩ := (h.and_eventually (hne 0)).exists
+  obtain ⟨r₂, h₂, hr₂, h21, h21'⟩ :=
+    (h.and_eventually ((hne 0).and ((hne r₁).and (hne (-r₁))))).exists
+  exact eq_and_sq_eq_of_thomasK_eq hκ hσ hr₁ hr₂
+    (fun h ↦ (sq_eq_sq_iff_eq_or_eq_neg.1 h.symm).elim h21 h21') h₁ h₂
 
 /-- **Identifiability of the Thomas K-function on an interval**: for `κ, σ ≠ 0` and `t₀ < t₁`, the
 values of `thomasK κ σ` on `[t₀, t₁]` determine `κ` and `σ²`. -/

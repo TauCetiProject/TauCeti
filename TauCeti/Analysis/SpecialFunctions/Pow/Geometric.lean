@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
 # Geometric factors in real powers
@@ -18,6 +19,9 @@ Conversely, discrete geometric decay `aⁿ` with `0 < a ≤ 1` gives continuous 
 `aⁿ ≤ a⁻¹ e^(s log a)` for every real `s ≤ n + 1`. In particular, decay by a factor `a < 1` every
 `p` steps is geometric decay: `a ^ (n / p) ≤ a⁻¹ ρⁿ` for some `ρ < 1`, where `n / p` is the integer
 quotient.
+
+The quotient `(1 - x ^ p) / (1 - x)`, for a natural number `p` the geometric sum
+`1 + x + ⋯ + x ^ (p - 1)`, is strictly increasing in `x ≥ 0`, `x ≠ 1`, for every real `p > 1`.
 -/
 
 public section
@@ -46,6 +50,14 @@ theorem mul_natCast_div_rpow {c k : ℝ} (hc : 0 ≤ c) (hk : 0 ≤ k) (n : ℕ)
   · rw [← rpow_natCast, ← rpow_mul (Nat.cast_nonneg n)]
     congr 1
     ring
+
+/-- For `p > 1` the quotient `(1 - x ^ p) / (1 - x)` is strictly increasing on `[0, ∞)` without the
+point `1`. -/
+theorem strictMonoOn_one_sub_rpow_div_one_sub {p : ℝ} (hp : 1 < p) :
+    StrictMonoOn (fun x : ℝ ↦ (1 - x ^ p) / (1 - x)) (Set.Ici 0 \ {1}) := fun x hx y hy hxy ↦ by
+  have h := (strictConvexOn_rpow hp).secant_strict_mono (Set.mem_Ici.2 zero_le_one) hx.1 hy.1
+    hx.2 hy.2 hxy
+  simpa only [one_rpow, ← neg_sub (1 : ℝ), neg_div_neg_eq] using h
 
 /-- Discrete decay gives continuous decay: `aⁿ ≤ a⁻¹ e^(s log a)` for `0 < a ≤ 1` and a real
 `s ≤ n + 1`. -/
