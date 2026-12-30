@@ -99,8 +99,7 @@ private theorem mem_range_wittMapGL_of_twistedConjugate_eq_of_perfectRing [Perfe
   · have h := TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible
       (Localization.Away (p : 𝕎 K)) hp
     rw [map_natCast] at h
-    rw [map_natCast, h]
-    decide
+    simp [h]
 
 /-- **Conjugating matrices are defined over the small field.** Let `K` be an extension field of the
 algebraically closed field `k` of characteristic `p`, and let `σ` be the `r`-th power of the

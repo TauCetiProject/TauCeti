@@ -25,9 +25,15 @@ same over `L` and over `L'` (`MonoidHom.map_stabilizer_twistedConjAction`).
 
 The example to have in mind is an extension `k ⊆ k'` of algebraically closed fields of
 characteristic `p` and the fraction fields `L` and `L'` of their Witt vectors. The condition on the
-slope spaces is then the theorem of Dieudonné and Manin. It cannot be dropped: for a field `k` that
-is not algebraically closed, a unit of `W(k)` need not be of the form `σ(g) / g` over `L`, although
-it is so over the Witt vectors of the algebraic closure of `k`.
+slope spaces is then the theorem of Dieudonné and Manin.
+
+The condition on the slope spaces cannot be dropped. Let `F` be an algebraic closure of `𝔽_p`, let
+`k` be the perfect closure of `F(t)`, and let `k'` be an algebraic closure of `k`. Let `σ` and `τ`
+be the `r`-th powers of the Frobenius on `L` and `L'`, where `q = p ^ r > 2`, and let `π = p`. The
+elements of `L'` which are periodic under `τ` lie in the fraction field of the Witt vectors of `F`,
+so in `L`. For a root `s ∈ k'` of `s ^ (q - 1) = t`, the Teichmüller representative `g = [s]`
+satisfies `g⁻¹ τ(g) = [t]`, but `s ∉ k`, so `g ∉ L`. Here `n = 1`, `b = 1` and `b' = [t]`, and the
+slope spaces of `x ↦ [t] σ(x)` are zero.
 
 ## Main results
 
@@ -82,8 +88,10 @@ theorem mem_range_map_of_twistedConjugate_eq (hf : ∀ x, f (σ x) = τ (f x)) (
     hgg (Pi.single i 1)
   refine mem_range_map_iff.2 fun l i ↦ ?_
   obtain ⟨x, hx⟩ := key i
-  use x l
-  simpa [j, RingHom.algebraMap_toAlgebra, mulVec, dotProduct, Pi.single_apply, apply_ite f] using
-    congrFun hx l
+  have hj1 : j (Pi.single i 1) = Pi.single i 1 := by
+    ext l
+    simp [j, RingHom.algebraMap_toAlgebra, Pi.single_apply, apply_ite f]
+  rw [hj1, mulVecLin_apply, mulVec_single_one] at hx
+  exact ⟨x l, congrFun hx l⟩
 
 end Matrix.GeneralLinearGroup
