@@ -25,8 +25,9 @@ The solutions are `TauCeti.IsRecurrenceSolution`. The continuants `n ↦ Aₙ₋
 `contFrac a b` are the solutions with initial values `(1, 0)`, `(0, 1)`, and the Casoratian
 identity is `TauCeti.casoratian_of_recurrence`; summing it gives, when `f` is nonzero throughout
 `[N, n]`, `u(n)/f(n) - u(N)/f(N) = W ∑_{m = N}^{n - 1} (-1)^m a₁ ⋯ aₘ/(f(m) f(m + 1))` with
-`W = f(0) u(1) - f(1) u(0)` (`TauCeti.IsRecurrenceSolution.div_sub_div_eq_mul_sum`), from which
-every result here follows. No hypothesis `aₙ ≠ 0` is needed, except in the ratio criterion
+`W = f(0) u(1) - f(1) u(0)` (`TauCeti.IsRecurrenceSolution.div_sub_div_eq_mul_sum`).
+This sum gives the reduction-of-order criterion for minimality.
+No hypothesis `aₙ ≠ 0` is needed, except in the ratio criterion
 `TauCeti.IsRecurrenceSolution.isMinimalSolution_of_tendsto_div`. The convergence statements hold
 over any topological field with continuous inversion away from `0` and `T1` topology; the
 reduction-of-order criterion is stated over a normed field.
@@ -40,10 +41,8 @@ reduction-of-order criterion is stated over a normed field.
 * `TauCeti.IsRecurrenceSolution.exists_eq_smul_of_casoratian_eq_zero`,
   `TauCeti.not_exists_eq_smul_of_casoratian_ne_zero`: a solution `u` is a scalar multiple of a
   solution `f ≠ 0` exactly when their Casoratian vanishes.
-* `TauCeti.IsRecurrenceSolution.frequently_ne_zero`: if `aₙ ≠ 0` for `n ≥ 1`, a solution `f ≠ 0`
-  does not terminate.
-* `TauCeti.IsRecurrenceSolution.mul_left_of_rescaling`, `TauCeti.isMinimalSolution_mul_left_iff`:
-  solutions and minimal solutions under multiplication by a sequence.
+* `TauCeti.isMinimalSolution_mul_left_iff`: rescaling by a nowhere-zero sequence preserves
+  minimality in both directions.
 * `TauCeti.IsMinimalSolution.eventually_ne_zero`,
   `TauCeti.IsMinimalSolution.eventually_dens_ne_zero`: if a minimal solution is eventually nonzero,
   so are all nonzero solutions and the denominators of the continued fraction.
@@ -77,37 +76,6 @@ namespace TauCeti
 section Recurrence
 
 variable {K : Type*}
-
-/-- If the coefficients `aₙ` (`n ≥ 1`) are nonzero, a solution `f ≠ 0` has nonzero terms of
-arbitrarily large index: no solution terminates. -/
-theorem IsRecurrenceSolution.frequently_ne_zero [NonUnitalNonAssocSemiring K] [NoZeroDivisors K]
-    {a b f : ℕ → K} (hf : IsRecurrenceSolution a b f) (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a n ≠ 0)
-    (hf0 : f ≠ 0) : ∃ᶠ n in atTop, f n ≠ 0 := by
-  classical
-  intro h
-  simp only [not_not] at h
-  have hN := eventually_atTop.1 h
-  -- the least index from which on `f` vanishes is `0`
-  rcases hk : Nat.find hN with _ | k
-  · exact hf0 (funext fun n => Nat.find_spec hN n (hk ▸ n.zero_le))
-  · have hz (n : ℕ) (hn : k + 1 ≤ n) : f n = 0 := Nat.find_spec hN n (hk ▸ hn)
-    have h1 := hf.eq (Nat.le_add_left 1 k)
-    rw [hz _ (by omega), hz _ le_rfl, mul_zero, zero_add, Nat.add_sub_cancel] at h1
-    have hfk : f k = 0 := (mul_eq_zero.1 h1.symm).resolve_left (ha (Nat.le_add_left 1 k))
-    refine Nat.find_min hN (m := k) (by omega) fun n hn => ?_
-    rcases hn.eq_or_lt with rfl | hn
-    exacts [hfk, hz n hn]
-
-/-- **Rescaling a solution.** If `a'ₙ s(n - 1) = s(n + 1) aₙ` and `b'ₙ s(n) = s(n + 1) bₙ` for
-`n ≥ 1`, then multiplication by `s` turns the solutions for `a, b` into solutions for `a', b'`. -/
-theorem IsRecurrenceSolution.mul_left_of_rescaling [CommSemiring K] {a b a' b' s f : ℕ → K}
-    (hf : IsRecurrenceSolution a b f)
-    (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a' n * s (n - 1) = s (n + 1) * a n)
-    (hb : ∀ ⦃n : ℕ⦄, 1 ≤ n → b' n * s n = s (n + 1) * b n) :
-    IsRecurrenceSolution a' b' (s * f) := by
-  refine isRecurrenceSolution_iff.2 fun n hn => ?_
-  simp only [Pi.mul_apply]
-  rw [hf.eq hn, mul_add, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc, ha hn, hb hn]
 
 section DivisionRing
 
