@@ -281,15 +281,8 @@ theorem quotientEquivQuotient_mk_eq_mk_iff
     I₁.quotientEquivQuotient I₂ (Quotient.mk I₁.setoid x) = Quotient.mk I₂.setoid y ↔
       I₁.toFun x = I₂.toFun y := by
   let : L_B.Structure (Quotient I₂.setoid) := I₂.quotientStructure
-  constructor
-  · intro h
-    have h' := congrArg I₂.quotientEquiv h
-    rw [quotientEquiv_quotientEquivQuotient] at h'
-    simpa only [quotientEquiv_apply, equiv_mk] using h'
-  · intro h
-    apply I₂.quotientEquiv.injective
-    rw [quotientEquiv_quotientEquivQuotient]
-    simpa only [quotientEquiv_apply, equiv_mk] using h
+  rw [← I₂.quotientEquiv.injective.eq_iff, quotientEquiv_quotientEquivQuotient]
+  simp only [quotientEquiv_apply, equiv_mk]
 
 end QuotientEquivQuotient
 

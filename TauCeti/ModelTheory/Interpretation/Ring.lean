@@ -16,7 +16,7 @@ Given an interpretation `I : TauCeti.ModelTheory.Interpretation L_A Language.rin
 non-associative ring `B` equipped with a compatible `FirstOrder.Language.ring` structure, this file
 provides the canonical ring isomorphism `Quotient I.setoid ≃+* B` and establishes compatibility of
 `I.quotientStructure` with the transported ring operations `I.equiv.nonAssocRing`. When `B` is a
-`Ring` or `CommRing`, it also transports the `Ring` or `CommRing` instance to `Quotient I.setoid`.
+`CommRing`, it also transports the `CommRing` instance to `Quotient I.setoid`.
 
 ## Main definitions
 
@@ -24,8 +24,6 @@ provides the canonical ring isomorphism `Quotient I.setoid ≃+* B` and establis
   `Quotient I.setoid ≃+* B`.
 * `TauCeti.ModelTheory.Interpretation.quotientCompatibleRing`: compatibility of
   `I.quotientStructure` with the transported ring structure `I.equiv.nonAssocRing`.
-* `TauCeti.ModelTheory.Interpretation.quotientRing`: the `Ring` structure on `Quotient I.setoid`
-  transported from a ring `B` along `I.equiv`.
 * `TauCeti.ModelTheory.Interpretation.quotientCommRing`: the `CommRing` structure on
   `Quotient I.setoid` transported from a commutative ring `B` along `I.equiv`.
 
@@ -115,19 +113,6 @@ theorem toStructure_quotientCompatibleRing :
 
 end NonAssocRing
 
-section Ring
-
-variable {L_A : Language.{u₁, v₁}} {A : Type w₁} {B : Type w₂}
-  [L_A.Structure A] [Ring B] [CompatibleRing B]
-  {m : ℕ} (I : Interpretation L_A Language.ring A B m)
-
-/-- The ring structure on the interpretation quotient, transported from `B` along `I.equiv`. -/
-@[expose, instance_reducible]
-noncomputable def quotientRing : Ring (Quotient I.setoid) :=
-  I.equiv.ring
-
-end Ring
-
 section CommRing
 
 variable {L_A : Language.{u₁, v₁}} {A : Type w₁} {B : Type w₂}
@@ -135,7 +120,7 @@ variable {L_A : Language.{u₁, v₁}} {A : Type w₁} {B : Type w₂}
   {m : ℕ} (I : Interpretation L_A Language.ring A B m)
 
 /-- The commutative ring structure on the interpretation quotient, transported from `B` along
-`I.equiv`. Its underlying `Ring` structure is definitionally `I.quotientRing`. -/
+`I.equiv`. Its underlying `Ring` structure is definitionally `I.equiv.ring`. -/
 @[expose, instance_reducible]
 noncomputable def quotientCommRing : CommRing (Quotient I.setoid) :=
   I.equiv.commRing
