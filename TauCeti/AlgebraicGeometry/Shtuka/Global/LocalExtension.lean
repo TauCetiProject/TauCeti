@@ -144,6 +144,12 @@ protected def baseChange : LocalExtension (baseChange (ha := ha) (n := n) φ h) 
   map_trans _ _ := IsoOver.pullback_trans ..
   map_mono e hU := e.pullback_mono _ _ _ _ hU hU _
 
+/-- Base change along `φ` acts on isomorphisms over `U` by `IsoOver.pullback` along `φ × id_X`. -/
+-- Not a `simp` lemma: `simp` computes the components by the two lemmas below.
+theorem baseChange_map (e : IsoOver U E F) : (LocalExtension.baseChange φ h).map e =
+    e.pullback (baseChangeMap f φ) (partialFrobenius_comp_baseChangeMap ha φ) h
+      (baseChangeMap_preimage_curveOpen f φ U).ge := (rfl)
+
 @[simp] theorem baseChange_map_app_hom (e : IsoOver U E F) (j : Fin (m + 1)) :
     (((LocalExtension.baseChange φ h).map e).app j).hom =
       Scheme.Hom.pullbackOpenHom _ (baseChangeMap_preimage_curveOpen f φ U).ge (e.app j).hom :=
@@ -169,7 +175,7 @@ theorem baseChangeId_naturality_isoOver (e : IsoOver U E F) :
         (.ofIso ((baseChangeId (fun _ ↦ le_rfl) ≪≫ restrictRefl).app F) U) =
       (IsoOver.ofIso ((baseChangeId (fun _ ↦ le_rfl) ≪≫ restrictRefl).app E) U).trans
         ((LocalExtension.id ha n c x).map e) := by
-  rw [baseChangeId_def]
+  rw [baseChangeId_def, LocalExtension.baseChange_map, LocalExtension.id_map]
   -- base change along `φ` is by definition pullback along `φ × id_X`, here and in the next proof
   exact pullbackIsoRestrictOfEq_naturality_isoOver (baseChangeMap_id f S) e
 
@@ -186,7 +192,8 @@ theorem baseChangeComp_naturality_isoOver (e : IsoOver U E F) :
         ((LocalExtension.baseChange (ψ ≫ φ) fun j ↦
           ((h' j).trans ((baseChangeMap f ψ).preimage_mono (h j))).trans_eq
             (by rw [baseChangeMap_comp, Scheme.Hom.comp_preimage])).map e) := by
-  rw [baseChangeComp_def]
+  rw [baseChangeComp_def, LocalExtension.comp_map, LocalExtension.baseChange_map,
+    LocalExtension.baseChange_map, LocalExtension.baseChange_map]
   exact pullbackCompIsoOfEq_naturality_isoOver (baseChangeMap_comp f ψ φ).symm h h' _ _ e
 
 end BaseChange

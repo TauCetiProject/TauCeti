@@ -35,7 +35,10 @@ smaller open, and with the identity modifications, by the general results of
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.HeckeCorrespondence.partialFrobeniusCompBaseChange`: they
   commute;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.HeckeCorrespondence.iteratePartialFrobenius`: the iterated
-  partial Frobenius;
+  partial Frobenius, with
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.HeckeCorrespondence.iteratePartialFrobeniusZeroIso` and
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.HeckeCorrespondence.iteratePartialFrobeniusSuccIso` for
+  its recursion;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.HeckeCorrespondence.iteratePartialFrobeniusIsoBaseChange`:
   the composite over all blocks is the base change along the Frobenius of `S`.
 
@@ -247,37 +250,124 @@ abbrev iteratePartialFrobenius {r : ℕ}
     HeckeCorrespondence ha (c 0) n (x 0) U ⥤ HeckeCorrespondence ha (c r) n (x r) U :=
   map (.iteratePartialFrobenius h) U
 
+/-! In this section the functor `GlobalShtuka.iteratePartialFrobenius` is compared with the identity
+for `r = 0` and with a composite for `r + 1`. These agree by definition, so the comparisons are
+given by identities of shtukas, and the components are composed as terms. -/
+
+private theorem trans_ofIso_refl {I : Type*} [Fintype I] {c : I → Fin (m + 1)}
+    {x : I → (S ⟶ Over.mk f)} {U : X.Opens} {E F : GlobalShtuka ha c n x} (e : IsoOver U E F) :
+    e.trans (.ofIso (Iso.refl F) U) = (IsoOver.ofIso (Iso.refl E) U).trans e :=
+  IsoOver.ext_of_app fun j ↦ by simp
+
+section Zero
+
+variable (h : ∀ i < 0, IsPartialFrobeniusAdmissible ha (c i) (x i) (c (i + 1)) (x (i + 1)))
+
+private theorem iteratePartialFrobenius_zero_naturality {U : X.Opens}
+    {E F : GlobalShtuka ha (c 0) n (x 0)} (e : IsoOver U E F) :
+    ((LocalExtension.iteratePartialFrobenius h).map e).trans (.ofIso ((Iso.refl _).app F) U) =
+      (IsoOver.ofIso ((Iso.refl _).app E) U).trans
+        ((LocalExtension.id ha n (c 0) (x 0)).map e) := by
+  rw [LocalExtension.iteratePartialFrobenius_zero_map, LocalExtension.id_map]
+  exact trans_ofIso_refl e
+
+variable (n) (U : X.Opens)
+
+/-- The `0`-fold partial Frobenius is the identity functor. -/
+def iteratePartialFrobeniusZeroIso :
+    iteratePartialFrobenius (n := n) h U ≅ 𝟭 (HeckeCorrespondence ha (c 0) n (x 0) U) :=
+  mapIso (Ψ := 𝟭 _) (Iso.refl _) (iteratePartialFrobenius_zero_naturality h) ≪≫
+    mapId ha n (c 0) (x 0) U
+
+variable {n U} (E : HeckeCorrespondence ha (c 0) n (x 0) U)
+
+@[simp] theorem iteratePartialFrobeniusZeroIso_hom_app_left :
+    ((iteratePartialFrobeniusZeroIso n h U).hom.app E).left = 𝟙 _ := by
+  simp only [iteratePartialFrobeniusZeroIso, Iso.trans_hom, NatTrans.comp_app, Comma.comp_left,
+    mapId_hom_app_left]
+  exact (Category.comp_id (obj := Core _) _).trans
+    (mapIso_hom_app_left (Iso.refl _) (iteratePartialFrobenius_zero_naturality h) E)
+
+@[simp] theorem iteratePartialFrobeniusZeroIso_hom_app_right :
+    ((iteratePartialFrobeniusZeroIso n h U).hom.app E).right = 𝟙 _ := by
+  simp only [iteratePartialFrobeniusZeroIso, Iso.trans_hom, NatTrans.comp_app, Comma.comp_right,
+    mapId_hom_app_right]
+  exact (Category.comp_id (obj := Core _) _).trans
+    (mapIso_hom_app_right (Iso.refl _) (iteratePartialFrobenius_zero_naturality h) E)
+
+@[simp] theorem iteratePartialFrobeniusZeroIso_inv_app_left :
+    ((iteratePartialFrobeniusZeroIso n h U).inv.app E).left = 𝟙 _ := by
+  simp only [iteratePartialFrobeniusZeroIso, Iso.trans_inv, NatTrans.comp_app, Comma.comp_left,
+    mapId_inv_app_left]
+  exact (Category.id_comp (obj := Core _) _).trans
+    (mapIso_inv_app_left (Iso.refl _) (iteratePartialFrobenius_zero_naturality h) E)
+
+@[simp] theorem iteratePartialFrobeniusZeroIso_inv_app_right :
+    ((iteratePartialFrobeniusZeroIso n h U).inv.app E).right = 𝟙 _ := by
+  simp only [iteratePartialFrobeniusZeroIso, Iso.trans_inv, NatTrans.comp_app, Comma.comp_right,
+    mapId_inv_app_right]
+  exact (Category.id_comp (obj := Core _) _).trans
+    (mapIso_inv_app_right (Iso.refl _) (iteratePartialFrobenius_zero_naturality h) E)
+
+end Zero
+
 section Succ
 
-variable (n) {r : ℕ}
+variable {r : ℕ}
   (h : ∀ i < r + 1, IsPartialFrobeniusAdmissible ha (c i) (x i) (c (i + 1)) (x (i + 1)))
-  (U : X.Opens)
+
+private theorem iteratePartialFrobenius_succ_naturality {U : X.Opens}
+    {E F : GlobalShtuka ha (c 0) n (x 0)} (e : IsoOver U E F) :
+    ((LocalExtension.iteratePartialFrobenius h).map e).trans (.ofIso ((Iso.refl _).app F) U) =
+      (IsoOver.ofIso ((Iso.refl _).app E) U).trans
+        (((LocalExtension.partialFrobenius (h 0 r.succ_pos)).comp
+          (.iteratePartialFrobenius (I := fun i ↦ I (i + 1)) fun i hi ↦
+            h (i + 1) (Nat.succ_lt_succ hi))).map e) := by
+  rw [LocalExtension.iteratePartialFrobenius_succ_map, LocalExtension.comp_map,
+    LocalExtension.partialFrobenius_map]
+  exact trans_ofIso_refl _
+
+variable (n) (U : X.Opens)
 
 /-- The `(r + 1)`-fold partial Frobenius is the partial Frobenius followed by the `r`-fold one. -/
 def iteratePartialFrobeniusSuccIso :
     iteratePartialFrobenius (n := n) h U ≅ partialFrobenius (h 0 r.succ_pos) U ⋙
       iteratePartialFrobenius (I := fun i ↦ I (i + 1))
         (fun i hi ↦ h (i + 1) (Nat.succ_lt_succ hi)) U :=
-  -- by definition the `(r + 1)`-fold local extension is a composite, so `mapComp` applies
-  mapComp _ _ U
+  mapIso (θ := (LocalExtension.partialFrobenius (h 0 r.succ_pos)).comp
+    (.iteratePartialFrobenius (I := fun i ↦ I (i + 1)) fun i hi ↦
+      h (i + 1) (Nat.succ_lt_succ hi)))
+    (Iso.refl _) (iteratePartialFrobenius_succ_naturality h) ≪≫ mapComp _ _ U
 
 variable {n U} (E : HeckeCorrespondence ha (c 0) n (x 0) U)
 
 @[simp] theorem iteratePartialFrobeniusSuccIso_hom_app_left :
-    ((iteratePartialFrobeniusSuccIso n h U).hom.app E).left = 𝟙 _ :=
-  mapComp_hom_app_left ..
+    ((iteratePartialFrobeniusSuccIso n h U).hom.app E).left = 𝟙 _ := by
+  simp only [iteratePartialFrobeniusSuccIso, Iso.trans_hom, NatTrans.comp_app, Comma.comp_left,
+    mapComp_hom_app_left]
+  exact (Category.comp_id (obj := Core _) _).trans
+    (mapIso_hom_app_left (Iso.refl _) (iteratePartialFrobenius_succ_naturality h) E)
 
 @[simp] theorem iteratePartialFrobeniusSuccIso_hom_app_right :
-    ((iteratePartialFrobeniusSuccIso n h U).hom.app E).right = 𝟙 _ :=
-  mapComp_hom_app_right ..
+    ((iteratePartialFrobeniusSuccIso n h U).hom.app E).right = 𝟙 _ := by
+  simp only [iteratePartialFrobeniusSuccIso, Iso.trans_hom, NatTrans.comp_app, Comma.comp_right,
+    mapComp_hom_app_right]
+  exact (Category.comp_id (obj := Core _) _).trans
+    (mapIso_hom_app_right (Iso.refl _) (iteratePartialFrobenius_succ_naturality h) E)
 
 @[simp] theorem iteratePartialFrobeniusSuccIso_inv_app_left :
-    ((iteratePartialFrobeniusSuccIso n h U).inv.app E).left = 𝟙 _ :=
-  mapComp_inv_app_left ..
+    ((iteratePartialFrobeniusSuccIso n h U).inv.app E).left = 𝟙 _ := by
+  simp only [iteratePartialFrobeniusSuccIso, Iso.trans_inv, NatTrans.comp_app, Comma.comp_left,
+    mapComp_inv_app_left]
+  exact (Category.id_comp (obj := Core _) _).trans
+    (mapIso_inv_app_left (Iso.refl _) (iteratePartialFrobenius_succ_naturality h) E)
 
 @[simp] theorem iteratePartialFrobeniusSuccIso_inv_app_right :
-    ((iteratePartialFrobeniusSuccIso n h U).inv.app E).right = 𝟙 _ :=
-  mapComp_inv_app_right ..
+    ((iteratePartialFrobeniusSuccIso n h U).inv.app E).right = 𝟙 _ := by
+  simp only [iteratePartialFrobeniusSuccIso, Iso.trans_inv, NatTrans.comp_app, Comma.comp_right,
+    mapComp_inv_app_right]
+  exact (Category.id_comp (obj := Core _) _).trans
+    (mapIso_inv_app_right (Iso.refl _) (iteratePartialFrobenius_succ_naturality h) E)
 
 end Succ
 

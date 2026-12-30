@@ -302,16 +302,6 @@ is defined as an isomorphism of pulled-back chains, and in this section the equa
 composed as terms from those for isomorphisms of chains over an open, for `pullback` and for
 `mono`. -/
 
-private theorem mono_pullback_app_hom {C D : ModificationChain n (legsCompl c x)}
-    (e : ModificationChain.IsoOver (curveOpen f S U) C D)
-    (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom f)
-    (h : ∀ j, legsCompl c' x' j ≤ Φ ⁻¹ᵁ legsCompl c x j)
-    (hV : curveOpen f' S' V ≤ Φ ⁻¹ᵁ curveOpen f S U) (j : Fin (m + 1)) :
-    (((e.pullback Φ h h).mono hV).app j).hom = pullbackOpenHom Φ hV (e.app j).hom :=
-  (congrArg Iso.hom (ModificationChain.IsoOver.mono_app _ hV j)).trans <|
-    (congrArg (restrictOpenHom hV) (e.pullback_app_hom Φ h h j)).trans
-      (Scheme.Hom.restrictOpenHom_pullbackOpenHom Φ hV le_rfl _)
-
 /-- **Pullback of isomorphisms over an open.** Let `Φ : S' × X' ⟶ S × X` be a morphism which
 commutes with the partial Frobenius maps and sends `S' × V` into `S × U`. The pullback along `Φ` of
 an isomorphism of shtukas over `U` is an isomorphism over `V` of the pulled-back shtukas. -/
@@ -332,8 +322,9 @@ protected def pullback (e : IsoOver U E F)
     have h₃ := (Iso.eq_comp_inv ((FiniteLocallyFreeSheaf.pullback _).mapIso
       ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hΦ⟩).app (F.chain.bundle 0).obj))).1
         (h₂.trans (Category.assoc _ _ _).symm)
-    rw [pullback_obj_frobeniusIso, pullback_obj_frobeniusIso, mono_pullback_app_hom,
-      mono_pullback_app_hom]
+    rw [pullback_obj_frobeniusIso, pullback_obj_frobeniusIso,
+      ModificationChain.IsoOver.mono_pullback_app_hom,
+      ModificationChain.IsoOver.mono_pullback_app_hom]
     exact (CommSq.vert_comp_w_of_eq h₃ h₁.symm (Functor.map_comp _ _ _).symm
       (Functor.map_comp _ _ _).symm).symm
 
@@ -348,15 +339,11 @@ theorem pullback_toIsoOver (e : IsoOver U E F) : (e.pullback Φ hΦ h hV).toIsoO
 
 @[simp] theorem pullback_app_hom (e : IsoOver U E F) (j : Fin (m + 1)) :
     ((e.pullback Φ hΦ h hV).app j).hom = pullbackOpenHom Φ hV (e.app j).hom :=
-  mono_pullback_app_hom e.toIsoOver Φ h hV j
+  e.toIsoOver.mono_pullback_app_hom Φ h h hV j
 
 @[simp] theorem pullback_app_inv (e : IsoOver U E F) (j : Fin (m + 1)) :
     ((e.pullback Φ hΦ h hV).app j).inv = pullbackOpenHom Φ hV (e.app j).inv :=
-  (congrArg Iso.inv (ModificationChain.IsoOver.mono_app _ hV j)).trans <|
-    (FiniteLocallyFreeSheaf.restrictOpenHom_inv hV _).symm.trans <|
-      (congrArg (restrictOpenHom hV) ((IsIso.Iso.inv_hom _).trans
-        (e.toIsoOver.pullback_app_inv Φ h h j))).trans
-          (Scheme.Hom.restrictOpenHom_pullbackOpenHom Φ hV le_rfl _)
+  e.toIsoOver.mono_pullback_app_inv Φ h h hV j
 
 @[simp] theorem pullback_ofIso (e : E ≅ F) : (ofIso e U).pullback Φ hΦ h hV =
     ofIso ((GlobalShtuka.pullback Φ hΦ h).mapIso e) V :=

@@ -258,8 +258,9 @@ variable (z : Composable ha c n x U U')
 @[simp] theorem composableMap_obj_snd :
     ((composableMap η U U').obj z).snd = (map η U').obj z.snd := rfl
 
-@[simp] theorem composableMap_obj_iso_hom :
-    ((composableMap η U U').obj z).iso.hom = Φ.core.map z.iso.hom := by
+@[simp] theorem composableMap_obj_iso :
+    ((composableMap η U U').obj z).iso = Φ.core.mapIso z.iso := by
+  refine Iso.ext ?_
   simp only [composableMap, CategoricalPullback.map_obj_iso_hom]
   -- the two squares of the transformation commute on the nose, so their components are identities
   exact (Category.id_comp _).trans (Category.comp_id _)

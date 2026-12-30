@@ -294,9 +294,6 @@ section Iterate
 
 /-- The `r`-fold partial Frobenius acts on isomorphisms over `U` by the `r`-fold composite of
 `IsoOver.partialFrobenius`. -/
--- The body is exposed because the statements of the isomorphisms relating the iterated partial
--- Frobenius of Hecke correspondences to the partial Frobenius typecheck only by unfolding it.
-@[expose]
 protected def LocalExtension.iteratePartialFrobenius {I : ℕ → Type*} [∀ i, Fintype (I i)]
     {c : ∀ i, I i → Fin (m + 1)} {x : ∀ i, I i → (S ⟶ Over.mk f)} : ∀ {r : ℕ}
     (h : ∀ i < r, IsPartialFrobeniusAdmissible ha (c i) (x i) (c (i + 1)) (x (i + 1))),
