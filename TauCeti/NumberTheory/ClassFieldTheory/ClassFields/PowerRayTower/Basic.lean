@@ -313,12 +313,8 @@ theorem rayTowerArtinEquiv_symm_apply (σ : Gal(rayTowerField p 𝔣/K)) (n : �
 variable {p 𝔣} in
 /-- The projections `lim_n Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` are surjective. -/
 theorem proj_rayTowerClassGroupTower_surjective (m : ℕ) :
-    Function.Surjective ((rayTowerClassGroupTower p 𝔣).proj m) := by
-  intro c
-  obtain ⟨σ, hσ⟩ := AlgHom.restrictNormalHom_surjective
-    (inclusion (rayClassField_le_rayTowerField p 𝔣 m)) (rayClassArtinEquiv _ c)
-  refine ⟨(rayTowerArtinEquiv p 𝔣).symm σ, ?_⟩
-  rw [GroupTower.proj_apply, rayTowerArtinEquiv_symm_apply, hσ, MulEquiv.symm_apply_apply]
+    Function.Surjective ((rayTowerClassGroupTower p 𝔣).proj m) :=
+  GroupTower.proj_surjective _ (fun _ ↦ classMap_surjective _) m
 
 /-- **The map `lim_n Cl_{pⁿ 𝔣} →* Cl_𝔣`**: the class of the coordinate at level `0`, read in
 `Cl_𝔣`. By `classMap_val_rayTowerClassGroupTower_lim` it is the image of the coordinate at any
