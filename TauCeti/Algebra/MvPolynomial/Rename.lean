@@ -12,8 +12,8 @@ public import Mathlib.Algebra.Polynomial.Eval.Coeff
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Algebra.Ring.SumsOfSquares
 public import Mathlib.Data.Finsupp.Fin
+public import TauCeti.Data.Finsupp.Fin
 import TauCeti.Algebra.Ring.Semireal
-import TauCeti.Data.Finsupp.Fin
 
 /-!
 # Renaming variables, and discarding the ones outside the range
@@ -55,6 +55,10 @@ discarding `X a` and renaming back.
   `killCompl` along `Fin.castSucc`.
 * `MvPolynomial.killCompl_castSucc_rename_rev`: discarding the last variable after reversing the
   order of the variables `Fin (n + 1)` is discarding the first variable and then reversing.
+* `MvPolynomial.aeval_snoc_zero_monomial`: restriction drops the last exponent if it is
+  zero and annihilates the monomial otherwise.
+* `MvPolynomial.killCompl_castLE_refl` and `MvPolynomial.killCompl_castLE_succ`: restriction
+  to the same alphabet is the identity, and a larger alphabet can be reduced one step at a time.
 * `MvPolynomial.killCompl_castLE_eq_of_aeval_snoc_zero`: a family compatible under setting the
   last variable to zero is compatible under discarding all but the first `d` variables.
 * `MvPolynomial.eq_of_aeval_snoc_zero_of_eq`: two such families that agree in one alphabet, and
@@ -207,6 +211,35 @@ theorem killCompl_castSucc_rename_rev (n : ℕ) (p : MvPolynomial (Fin (n + 1)) 
           killCompl_X, rename_X]
   exact AlgHom.congr_fun h p
 
+/-- Setting the last variable to zero drops its exponent if zero and kills the monomial
+otherwise. -/
+theorem aeval_snoc_zero_monomial {n : ℕ} (a : Fin (n + 1) →₀ ℕ) (r : R) :
+    aeval (Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0) (monomial a r) =
+      (0 : R) ^ a (Fin.last n) • monomial a.init r := by
+  rw [aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+    Fin.prod_univ_castSucc, monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
+  simp only [Fin.snoc_last, Fin.snoc_castSucc, Finsupp.init_apply, smul_eq_C_mul, map_pow,
+    map_zero, algebraMap_eq]
+  ac_rfl
+
+/-- Restricting to the same alphabet leaves a polynomial unchanged. -/
+@[simp]
+theorem killCompl_castLE_refl {n : ℕ} (p : MvPolynomial (Fin n) R) :
+    killCompl (Fin.castLE_injective (le_refl n)) p = p := by
+  ext s
+  rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
+
+/-- Restriction to the first `d` variables factors through setting the last variable to zero. -/
+theorem killCompl_castLE_succ {d e : ℕ} (h : d ≤ e) (p : MvPolynomial (Fin (e + 1)) R) :
+    killCompl (Fin.castLE_injective (Nat.le_succ_of_le h)) p =
+      killCompl (Fin.castLE_injective h)
+        (aeval (Fin.snoc (X : Fin e → MvPolynomial (Fin e) R) 0) p) := by
+  rw [aeval_snoc_X_zero_eq_killCompl]
+  have hcomp : Fin.castSucc ∘ Fin.castLE h = Fin.castLE (Nat.le_succ_of_le h) :=
+    funext fun i ↦ Fin.ext (by simp)
+  ext s
+  rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
+
 /-- **Compatible families along the inclusions of alphabets**: if a family of polynomials `p d` in
 the alphabets `Fin d` is compatible under setting the last variable to zero, then discarding all
 but the first `d` of `e ≥ d` variables turns `p e` into `p d`. -/
@@ -214,15 +247,8 @@ theorem killCompl_castLE_eq_of_aeval_snoc_zero {p : ∀ d : ℕ, MvPolynomial (F
     (hp : ∀ d, aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (p (d + 1)) = p d)
     {d e : ℕ} (h : d ≤ e) : killCompl (Fin.castLE_injective h) (p e) = p d := by
   induction e, h using Nat.le_induction with
-  | base =>
-    ext s
-    rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
-  | succ e hde ih =>
-    rw [← ih, ← hp e, aeval_snoc_X_zero_eq_killCompl]
-    have hcomp : Fin.castSucc ∘ Fin.castLE hde = Fin.castLE (hde.trans e.le_succ) :=
-      funext fun i => Fin.ext (by simp)
-    ext s
-    rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
+  | base => exact killCompl_castLE_refl _
+  | succ e hde ih => rw [killCompl_castLE_succ hde, hp, ih]
 
 /-- **Compatible families agreeing in one alphabet agree everywhere**, as soon as agreement
 propagates upwards: if two families of polynomials in the alphabets `Fin e` are compatible under

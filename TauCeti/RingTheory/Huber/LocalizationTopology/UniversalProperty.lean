@@ -27,6 +27,10 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 
 ## Main results
 
+* `continuous_of_forall_exists_pow_mul_locSubring_mem`: a criterion for an additive map out of `Aₛ`
+  to be continuous.
+* `map_mul_algebraMap_mem_of_mem_locSubring`: the reduction of the hypothesis of this criterion to
+  products of the fractions `t/s`.
 * `continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure`: a sufficient criterion for
   a ring homomorphism out of `Aₛ` to be continuous, for an arbitrary numerator set. The converse
   is not proved here.
@@ -45,9 +49,10 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 ## Provenance
 
 The declarations here other than `locTopology_congr_pairOfDefinition`,
-`isInducing_locTopology_of_preimage_subset` and the two `…_of_isBounded_submonoidClosure` forms
-for an arbitrary numerator set are relocated from the AINTLIB port recorded in
-`LocalizationTopology.Basic`; see that module's Provenance section for the source file and commit.
+`isInducing_locTopology_of_preimage_subset`, `map_mul_algebraMap_mem_of_mem_locSubring` and the two
+`…_of_isBounded_submonoidClosure` forms for an arbitrary numerator set are relocated from the
+AINTLIB port recorded in `LocalizationTopology.Basic`; see that module's Provenance section for the
+source file and commit.
 
 ## References
 
@@ -91,11 +96,43 @@ private theorem exists_pow_mul_algebraMap_mem {B : Type*} [Ring B] [TopologicalS
   exact hm ⟨(a₀ : A) * (b : A), P.ringOfDefinition.mul_mem ha₀ b.property⟩
     (Ideal.mul_mem_left _ ⟨a₀, ha₀⟩ hb)
 
-/-- The same statement with `A₀` replaced by all of `D = A₀[T/s]`, for an arbitrary numerator
-set `T` whose fractions `f (t/s)` generate a bounded submonoid `M` of `B`. Every element of `D` is
-an `A₀`-linear combination of products of fractions, so `x · b` with `b ∈ Iᵐ` is a sum of terms
-`(a · b) · μ` with `a ∈ A₀` and `μ` a product of fractions, and `f` sends each to a product of an
-element close to zero with an element of `M`. -/
+/-- **Reduction to monomials.** The ring `D = A₀[T/s]` is spanned over `A₀` by the products `μ` of
+fractions `t/s`. So if an additive map `f` sends all `μ · b` with `b ∈ Iᵐ` into an additive subgroup
+`W`, then it sends all `x · b` with `x ∈ D` and `b ∈ Iᵐ` into `W`. -/
+theorem map_mul_algebraMap_mem_of_mem_locSubring {B : Type*} [AddGroup B] (P : PairOfDefinition A)
+    (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (f : S →+ B) (W : AddSubgroup B) {m : ℕ}
+    (hf : ∀ μ ∈ Submonoid.closure (Set.range fun t : T ↦ (divBy (t : A) s : S)),
+      ∀ b ∈ P.idealOfDefinition ^ m, f (μ * algebraMap A S (b : A)) ∈ W)
+    {x : S} (hx : x ∈ locSubring P T s S) :
+    ∀ b ∈ P.idealOfDefinition ^ m, f (x * algebraMap A S (b : A)) ∈ W := by
+  have hx' : x ∈ Submodule.span P.ringOfDefinition
+      (Submonoid.closure (Set.range fun t : T ↦ (divBy (t : A) s : S)) : Set S) := by
+    rw [← Algebra.adjoin_eq_span]
+    rwa [locSubring_eq_adjoin] at hx
+  clear hx
+  induction hx' using Submodule.span_induction with
+  | mem μ hμ => exact hf μ hμ
+  | zero => simp
+  | add x y _ _ hx hy =>
+    intro b hb
+    rw [add_mul, map_add]
+    exact W.add_mem (hx b hb) (hy b hb)
+  | smul a x _ hx =>
+    intro b hb
+    have e : a • x * algebraMap A S (b : A) =
+        x * algebraMap A S ((a * b : P.ringOfDefinition) : A) := by
+      simp [Algebra.smul_def, IsScalarTower.algebraMap_apply P.ringOfDefinition A S,
+        Algebra.algebraMap_ofSubsemiring_apply]
+      ring
+    rw [e]
+    exact hx (a * b) (Ideal.mul_mem_left _ a hb)
+
+/-- The statement of `exists_pow_mul_algebraMap_mem` with `A₀` replaced by all of `D = A₀[T/s]`, for
+an arbitrary numerator set `T` whose fractions `f (t/s)` generate a bounded submonoid `M` of `B`.
+Every element of `D` is an `A₀`-linear combination of products of fractions, so `x · b` with
+`b ∈ Iᵐ` is a sum of terms `(a · b) · μ` with `a ∈ A₀` and `μ` a product of fractions, and `f` sends
+each to a product of an element close to zero with an element of `M`. -/
 private theorem exists_pow_mul_locSubring_mem_of_isBounded {B : Type*} [Ring B]
     [TopologicalSpace B] [NonarchimedeanRing B] (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S] (f : S →+* B)
@@ -113,34 +150,12 @@ private theorem exists_pow_mul_locSubring_mem_of_isBounded {B : Type*} [Ring B]
     refine (Submonoid.closure_le (S := (Submonoid.closure _).comap (f : S →* B))).mpr ?_ hμ
     rintro _ ⟨t, rfl⟩
     exact Submonoid.subset_closure ⟨t, t.property, rfl⟩
-  refine ⟨m, fun x hx ↦ ?_⟩
-  -- `D` is the `A₀`-span of the products of fractions
-  have hx' : x ∈ Submodule.span P.ringOfDefinition
-      (Submonoid.closure (Set.range fun t : T ↦ (divBy (t : A) s : S)) : Set S) := by
-    rw [← Algebra.adjoin_eq_span]
-    rwa [locSubring_eq_adjoin] at hx
-  clear hx
-  induction hx' using Submodule.span_induction with
-  | mem μ hμmem =>
-    intro b hb
-    rw [mul_comm, map_mul]
-    have hb' := hm 1 (Subring.one_mem _) b hb
-    rw [one_mul] at hb'
-    exact hVM (Set.mul_mem_mul (hWV hb') (hμ hμmem))
-  | zero => simp
-  | add x y _ _ hx hy =>
-    intro b hb
-    rw [add_mul, map_add]
-    exact G.add_mem (hx b hb) (hy b hb)
-  | smul a x _ hx =>
-    intro b hb
-    have e : a • x * algebraMap A S (b : A) =
-        x * algebraMap A S ((a * b : P.ringOfDefinition) : A) := by
-      simp [Algebra.smul_def, IsScalarTower.algebraMap_apply P.ringOfDefinition A S,
-        Algebra.algebraMap_ofSubsemiring_apply]
-      ring
-    rw [e]
-    exact hx (a * b) (Ideal.mul_mem_left _ a hb)
+  refine ⟨m, fun x hx ↦ map_mul_algebraMap_mem_of_mem_locSubring P T s S (f : S →+ B)
+    G.toAddSubgroup (fun μ hμmem b hb ↦ ?_) hx⟩
+  have hb' := hm 1 (Subring.one_mem _) b hb
+  rw [one_mul] at hb'
+  rw [mul_comm, AddMonoidHom.coe_ofClass, map_mul]
+  exact hVM (Set.mul_mem_mul (hWV hb') (hμ hμmem))
 
 /-- The same statement for a finite numerator set `U`, asking only that each fraction be sent to a
 power-bounded element: the induction adjoins one `t/s` at a time and writes an element of the
@@ -185,13 +200,13 @@ private theorem exists_pow_mul_locSubring_mem {B : Type*} [Ring B] [TopologicalS
       map_mul, map_pow]
     exact hzV (Set.mul_mem_mul (hWV (hm _ (p.coeff i).property b hb)) ⟨i, rfl⟩)
 
-/-- If `f` sends every `x · b` with `x ∈ D` and `b ∈ Iᵐ` into `W`, then it sends `r · d` into `W`
-for every `r ∈ D` and every `d` in the `D`-span of the image of `Iᵐ`. `W` is an arbitrary additive
-subgroup. -/
-private theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [Ring B]
+/-- If an additive map `f` sends every `x · b` with `x ∈ D` and `b ∈ Iᵐ` into `W`, then it sends
+`r · d` into `W` for every `r ∈ D` and every `d` in the `D`-span of the image of `Iᵐ`. `W` is an
+arbitrary additive subgroup. -/
+private theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [AddGroup B]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (f : S →+* B) (W : AddSubgroup B) {m : ℕ}
+    (f : S →+ B) (W : AddSubgroup B) {m : ℕ}
     (hm : ∀ x ∈ locSubring P T s S, ∀ b ∈ P.idealOfDefinition ^ m,
       f (x * algebraMap A S (b : A)) ∈ (W : Set B))
     {d : locSubring P T s S}
@@ -212,14 +227,14 @@ private theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [Ring B]
     rw [smul_eq_mul, ← mul_assoc]
     exact hd (r * c)
 
-/-- If `f` sends `x · b` into any prescribed open subgroup for `x ∈ D` and `b` in a high enough
-power of `I`, then `f` is continuous for the localisation topology: the basic neighbourhoods are
-spanned by such products. -/
-private theorem continuous_of_forall_exists_pow_mul_locSubring_mem {B : Type*}
-    [Ring B] [TopologicalSpace B] [NonarchimedeanRing B] [IsTopologicalRing A]
+/-- **A continuity criterion for additive maps out of `Aₛ`.** If the additive map `f` sends `x · b`
+into any prescribed open subgroup for `x ∈ D` and `b` in a high enough power of `I`, then `f` is
+continuous for the localisation topology: the basic neighbourhoods are spanned by such products. -/
+theorem continuous_of_forall_exists_pow_mul_locSubring_mem {B : Type*}
+    [AddGroup B] [TopologicalSpace B] [NonarchimedeanAddGroup B] [SeparatelyContinuousMul A]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (hden : HasDenominatorPower P T s S) (f : S →+* B)
+    (hden : HasDenominatorPower P T s S) (f : S →+ B)
     (hfull : ∀ G : OpenAddSubgroup B, ∃ m : ℕ, ∀ x ∈ locSubring P T s S,
       ∀ b ∈ P.idealOfDefinition ^ m, f (x * algebraMap A S (b : A)) ∈ (G : Set B)) :
     @Continuous _ _ (locTopology P T s S hden) _ f := by
@@ -248,14 +263,14 @@ The second hypothesis does real work rather than following from the first: `D` i
 `A₀` by exactly those fractions, so continuity of `f ∘ algebraMap` alone says nothing about the
 image of `D`. -/
 theorem continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure {B : Type*}
-    [Ring B] [TopologicalSpace B] [NonarchimedeanRing B] [IsTopologicalRing A]
+    [Ring B] [TopologicalSpace B] [NonarchimedeanRing B] [SeparatelyContinuousMul A]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hden : HasDenominatorPower P T s S) (f : S →+* B)
     (hf : Continuous (f.comp (algebraMap A S)))
     (hpow : IsBounded (Submonoid.closure ((fun t ↦ f (divBy t s)) '' T) : Set B)) :
     @Continuous _ _ (locTopology P T s S hden) _ f :=
-  continuous_of_forall_exists_pow_mul_locSubring_mem P T s S hden f
+  continuous_of_forall_exists_pow_mul_locSubring_mem P T s S hden (f : S →+ B)
     (exists_pow_mul_locSubring_mem_of_isBounded P T s S f hf hpow)
 
 /-- A ring homomorphism out of `Aₛ`, for a finite numerator set `T`, is continuous for the
@@ -268,7 +283,7 @@ The second hypothesis does real work rather than following from the first: `D` i
 `A₀` by exactly those fractions, so continuity of `f ∘ algebraMap` alone says nothing about the
 image of `D`. -/
 theorem continuous_of_continuous_algebraMap_of_isPowerBounded {B : Type*}
-    [Ring B] [TopologicalSpace B] [NonarchimedeanRing B] [IsTopologicalRing A]
+    [Ring B] [TopologicalSpace B] [NonarchimedeanRing B] [SeparatelyContinuousMul A]
     (P : PairOfDefinition A) (T : Finset A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hden : HasDenominatorPower P T s S)
@@ -276,7 +291,7 @@ theorem continuous_of_continuous_algebraMap_of_isPowerBounded {B : Type*}
     (hf : Continuous (f.comp (algebraMap A S)))
     (hpow : ∀ t ∈ T, IsPowerBounded (f (divBy t s))) :
     @Continuous _ _ (locTopology P T s S hden) _ f :=
-  continuous_of_forall_exists_pow_mul_locSubring_mem P T s S hden f
+  continuous_of_forall_exists_pow_mul_locSubring_mem P T s S hden (f : S →+ B)
     (exists_pow_mul_locSubring_mem P s S f hf T hpow)
 
 /-- **The localisation topology does not depend on the pair of definition.** Two pairs of

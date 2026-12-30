@@ -83,6 +83,9 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   summed over a finite set containing the variables of `q`.
 * `Derivation.map_aeval_eq_zero`: a derivation that vanishes on a family of elements vanishes on the
   polynomials in them.
+* `Derivation.sum_smul_map_aeval_eq`, `Derivation.sum_smul_map_aeval_congr`: the chain rule for
+  polynomial one-forms `∑ᵢ aᵢ(x) • D (bᵢ(x))`, which depend only on the partial derivatives
+  `∑ᵢ aᵢ ∂ᵥbᵢ`.
 * `MvPolynomial.vars_pderiv_subset`: partial differentiation introduces no new variables.
 * `MvPolynomial.hasFiniteSupport_pderiv`: only finitely many partial derivatives of a polynomial
   are nonzero.
@@ -200,6 +203,29 @@ theorem map_aeval_eq_sum_of_vars_subset (D : Derivation R A M) (x : σ → A) {q
 theorem map_aeval_eq_zero (D : Derivation R A M) {x : σ → A} (hx : ∀ i, D (x i) = 0)
     (q : MvPolynomial σ k) : D (aeval x q) = 0 := by
   simp [D.map_aeval_eq_sum_of_vars_subset x subset_rfl, hx]
+
+/-- **The chain rule for polynomial one-forms**: a sum `∑ᵢ aᵢ(x) • D (bᵢ(x))` is expanded in the
+differentials `D xᵥ`, over any finite set `s` containing the variables of every `bᵢ`. -/
+theorem sum_smul_map_aeval_eq {ι : Type*} (D : Derivation R A M) (x : σ → A) {s : Finset σ}
+    (I : Finset ι) (a b : ι → MvPolynomial σ k) (hb : ∀ i ∈ I, (b i).vars ⊆ s) :
+    ∑ i ∈ I, aeval x (a i) • D (aeval x (b i)) =
+      ∑ v ∈ s, aeval x (∑ i ∈ I, a i * pderiv v (b i)) • D (x v) := by
+  simp_rw [map_sum, map_mul, Finset.sum_smul, mul_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  rw [D.map_aeval_eq_sum_of_vars_subset x (hb i hi), Finset.smul_sum]
+
+/-- Two families of polynomial one-forms `∑ᵢ aᵢ • d bᵢ` and `∑ⱼ a'ⱼ • d b'ⱼ` with the same
+partial derivatives `∑ᵢ aᵢ ∂ᵥbᵢ = ∑ⱼ a'ⱼ ∂ᵥb'ⱼ` give the same one-form after evaluation along any
+derivation. -/
+theorem sum_smul_map_aeval_congr {ι κ : Type*} (D : Derivation R A M) (x : σ → A)
+    (s : Finset σ) (I : Finset ι) (J : Finset κ) (a b : ι → MvPolynomial σ k)
+    (a' b' : κ → MvPolynomial σ k) (hb : ∀ i ∈ I, (b i).vars ⊆ s)
+    (hb' : ∀ j ∈ J, (b' j).vars ⊆ s)
+    (h : ∀ v ∈ s, ∑ i ∈ I, a i * pderiv v (b i) = ∑ j ∈ J, a' j * pderiv v (b' j)) :
+    ∑ i ∈ I, aeval x (a i) • D (aeval x (b i)) = ∑ j ∈ J, aeval x (a' j) • D (aeval x (b' j)) := by
+  rw [D.sum_smul_map_aeval_eq x I a b hb, D.sum_smul_map_aeval_eq x J a' b' hb']
+  exact Finset.sum_congr rfl fun v hv => by rw [h v hv]
 
 end Derivation
 

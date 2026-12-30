@@ -63,6 +63,9 @@ to the category of perfect `k`-algebras of characteristic `p`.
   `g⁻¹ b σ(g) ∈ K p^μ K`, comparing with `TauCeti.ADLV.affineDeligneLusztigPoints`.
 * `TauCeti.ADLV.smul_mem_wittSphericalLocus_twistedConj_iff`: changing `b` within its
   `σ`-conjugacy class translates the loci.
+* `TauCeti.ADLV.wittSphericalLocus_scalar_mul` and
+  `TauCeti.ADLV.wittBoundedSphericalLocus_scalar_mul`: replacing `b` by `p ^ c b` and `μ` by
+  `μ + (c, …, c)` does not change the loci.
 * `TauCeti.ADLV.wittFrobeniusTwist_wittFrobeniusTwist`: the composition of two Frobenius twists.
 * `TauCeti.ADLV.wittFrobeniusTwist_bijective`: over a perfect ring with `p = 0`, the Frobenius
   twist is a bijection on lattices, so `TauCeti.ADLV.wittFrobeniusTwistHom` is an isomorphism.
@@ -165,6 +168,13 @@ theorem wittFrobeniusTwist_smul (r : ℕ) (b g : GL ι (Localization.Away (p : �
     wittFrobeniusTwist r b (g • Λ) = (b * wittFrobeniusGL p ι r A g) •
       Λ.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r) := by
   rw [wittFrobeniusTwist, awayNatCastBaseChange_GL_smul, mul_smul, wittFrobeniusGL]
+
+/-- The Frobenius twist for a product: `(a b)σ(Λ) = a (bσ(Λ))`. -/
+theorem wittFrobeniusTwist_mul (r : ℕ) (a b : GL ι (Localization.Away (p : 𝕎 A)))
+    (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (ι → Localization.Away (p : 𝕎 A))) :
+    wittFrobeniusTwist r (a * b) Λ = a • wittFrobeniusTwist r b Λ := by
+  rw [wittFrobeniusTwist, mul_smul, wittFrobeniusTwist]
 
 /-- On the lattice `g Λ₀` the Frobenius twist is `bσ(g Λ₀) = b σ(g) Λ₀`. -/
 theorem wittFrobeniusTwist_smul_standard (r : ℕ)
@@ -439,6 +449,28 @@ theorem wittSphericalLocus_comp_perm (σ : Equiv.Perm (Fin n)) :
     wittSphericalLocus.{w, u} r b (μ ∘ σ) = wittSphericalLocus r b μ := by
   ext S Λ
   rw [mem_wittSphericalLocus, mem_wittSphericalLocus, hasWittRelativePosition_comp_perm_iff]
+
+/-- **Central shift** for the bounded spherical locus: replacing `b` by `p ^ c b` and `μ` by
+`μ + (c, …, c)` does not change `X_{≤μ}(b)`. -/
+theorem wittBoundedSphericalLocus_scalar_mul (c : ℤ) :
+    wittBoundedSphericalLocus.{w, u} r (GeneralLinearGroup.scalar (Fin n)
+      ((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 k))
+        (p : 𝕎 k)).unit ^ c) * b) (fun i ↦ μ i + c) = wittBoundedSphericalLocus r b μ := by
+  ext S Λ
+  rw [mem_wittBoundedSphericalLocus, mem_wittBoundedSphericalLocus,
+    map_mul, wittMapGL_scalar_zpow, wittFrobeniusTwist_mul,
+    hasWittRelativePositionLE_scalar_smul_iff]
+
+/-- **Central shift** for the exact spherical locus: replacing `b` by `p ^ c b` and `μ` by
+`μ + (c, …, c)` does not change `X_μ(b)`. -/
+theorem wittSphericalLocus_scalar_mul (c : ℤ) :
+    wittSphericalLocus.{w, u} r (GeneralLinearGroup.scalar (Fin n)
+      ((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 k))
+        (p : 𝕎 k)).unit ^ c) * b) (fun i ↦ μ i + c) = wittSphericalLocus r b μ := by
+  ext S Λ
+  rw [mem_wittSphericalLocus, mem_wittSphericalLocus,
+    map_mul, wittMapGL_scalar_zpow, wittFrobeniusTwist_mul,
+    hasWittRelativePosition_scalar_smul_iff]
 
 /-- Over a nonzero ring, a lattice lies in `X_μ(b)` and in `X_ν(b)` only if `μ` is a permutation of
 `ν`: the exact spherical loci for different dominant cocharacters are disjoint. -/

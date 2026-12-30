@@ -177,13 +177,12 @@ theorem eqOn_add_continuousValue_of_ae_eq_orthonormalJet (hρ : HasBoundedGeomet
           ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ x z) = 0) →
       x = ξ) :
     EqOn u' (fun z ↦ w z + continuousValue p hρ ξ z) U := by
-  have h : EqOn (continuousValue p hρ η) (u' - w) U := eqOn_continuousValue_of_ae_eq hρ hp hpt
-    (fun z hz ↦ ((hu' z hz).sub (hw z hz)).continuousAt.continuousWithinAt)
-    (hη.mono fun z hz ↦ by rw [hz, orthonormalJet_apply])
-  have hηξ := hξ η (by rw [h ha, Pi.sub_apply, map_sub, hl, sub_self]) hηr
+  have h (z : ℝ × ℝ) (hz : z ∈ U) : w z + continuousValue p hρ η z = u' z :=
+    eqOn_add_continuousValue hρ hp hpt
+      (fun z hz ↦ ((hu' z hz).sub (hw z hz)).continuousAt.continuousWithinAt) hη hz
+  have hηξ := hξ η (by rw [eq_sub_of_add_eq' (h a ha), map_sub, hl, sub_self]) hηr
     (ω.ae_floerConformal_add_of_floerOperator_eq_zero hρ hp hpt hw hu' hF hη)
-  intro z hz
-  simp only [← hηξ, h hz, Pi.sub_apply, add_sub_cancel]
+  exact fun z hz ↦ hηξ ▸ (h z hz).symm
 
 /-- **Solutions in the orthonormal frame are as regular as the data.** Let `2 < p < ∞`, let `ρ`
 have bounded geometry on `U` and `ℓ ≤ ∞`. Let `w` be `C¹` on `U`, `J` of class `C^ℓ` and `K_s`,

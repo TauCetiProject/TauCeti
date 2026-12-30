@@ -39,6 +39,7 @@ where `sf(n) = 1! 2! ⋯ n!` is the superfactorial.
 
 ## Main results
 
+* `TauCeti.Probability.hasDerivAt_deriv_hermiteEnsembleFunction`: the Hermite equation of `φₖ`.
 * `TauCeti.Probability.integral_hermiteEnsembleFunction_mul_hermiteEnsembleFunction`: for `n ≠ 0`
   the functions `hermiteEnsembleFunction n k` are orthonormal in `L²(ℝ)`.
 * `TauCeti.Probability.integral_hermiteKernel_mul_hermiteKernel` and
@@ -119,6 +120,15 @@ theorem hermiteEnsembleFunction_eq (n k : ℕ) (x : ℝ) :
 theorem continuous_hermiteEnsembleFunction (n k : ℕ) :
     Continuous (hermiteEnsembleFunction n k) :=
   continuous_dilatedHermiteFunction _ k
+
+/-- **The Hermite equation at the scale of the ensembles**:
+`φₖ''(x) = (n / 2) ((n / 2) x² - (2k + 1)) φₖ(x)` for the functions `φₖ` of the ensemble of
+size `n`. -/
+theorem hasDerivAt_deriv_hermiteEnsembleFunction (n k : ℕ) (x : ℝ) :
+    HasDerivAt (deriv (hermiteEnsembleFunction n k))
+      (n / 2 * (n / 2 * x ^ 2 - (2 * k + 1)) * hermiteEnsembleFunction n k x) x := by
+  have h := hasDerivAt_deriv_dilatedHermiteFunction √(n / 2) k x
+  rwa [mul_pow, sq_sqrt (by positivity), ← hermiteEnsembleFunction_eq_dilatedHermiteFunction] at h
 
 /-- The dilated Hermite functions are square integrable. -/
 theorem memLp_two_hermiteEnsembleFunction (n k : ℕ) :
