@@ -104,25 +104,8 @@ is not countably complete is `ℵ₁`-saturated. -/
 theorem isSaturated_aleph_one_product [Countable L.Symbols] {ι : Type w'} (U : Ultrafilter ι)
     (hU : ¬CountableInterFilter (U : Filter ι)) (M : ι → Type w) [∀ i, L.Structure (M i)] :
     L.IsSaturated (aleph.{max w' w} 1) ((U : Filter ι).Product M) := by
-  refine ⟨fun {γ} a ha => ?_⟩
-  have : Countable γ := mk_le_aleph0_iff.1 (lt_aleph_one_iff.1 ha)
-  let P := (U : Filter ι).Product M
-  let : (constantsOn γ).Structure P := constantsOn.structure a
-  intro p
-  let T := L[[γ]].completeTheory P
-  -- The type is realized in a model of `T`, which makes `P` nonempty.
-  obtain ⟨N, -⟩ := Theory.exists_modelType_is_realized_in T p
-  have hP : Nonempty P := by
-    by_contra h
-    have hσ : (Sentence.cardGe L[[γ]] 1).not ∈ T := by
-      rw [mem_completeTheory, Sentence.realize_not, Sentence.realize_cardGe]
-      simpa [Cardinal.one_le_iff_ne_zero, mk_ne_zero_iff] using h
-    have hN : N ⊨ (Sentence.cardGe L[[γ]] 1).not := Theory.realize_sentence_of_mem T hσ
-    rw [Sentence.realize_not, Sentence.realize_cardGe] at hN
-    exact hN (by simp [Cardinal.one_le_iff_ne_zero])
-  -- Countable saturation realizes the countable partial types, hence the complete types.
-  refine (IsSaturated.of_forall_exists_realize fun {ι} b hι Φ hΦ => ?_).realize a ha p
-  have : Countable ι := mk_le_aleph0_iff.1 (lt_aleph_one_iff.1 hι)
+  refine IsSaturated.of_forall_exists_realize fun {γ} b hγ Φ hΦ => ?_
+  have : Countable γ := mk_le_aleph0_iff.1 (lt_aleph_one_iff.1 hγ)
   obtain ⟨x, hx⟩ := exists_realize_of_countable hU b Φ (Set.to_countable Φ) fun s hs => by
     obtain ⟨y, hy⟩ := hΦ s hs
     exact ⟨fun _ => y, hy⟩

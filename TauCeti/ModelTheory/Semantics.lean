@@ -35,6 +35,9 @@ trailing bound variables under `Sum.elim` and `Fin.snoc`.
 `FirstOrder.Language.Term.realize_liftSubst` express the valuation of substituted and
 lifted-substitution terms under `Sum.elim`.
 
+`FirstOrder.Language.BoundedFormula.realize_constantsVarsEquiv_symm` expresses realization of a
+formula whose free parameters are turned into constants via `constantsVarsEquiv.symm`.
+
 `FirstOrder.Language.Formula.realize_all` characterizes realization of a formula `∀'φ`, with `φ`
 in one bound variable, as realization of `φ` at every value of the bound variable.
 
@@ -191,6 +194,16 @@ theorem _root_.FirstOrder.Language.Formula.realize_restrictFreeVarLeft
   BoundedFormula.realize_restrictFreeVarLeft φ v w default
 
 end RestrictFreeVarLeft
+
+/-- Realization of a bounded formula obtained from `constantsVarsEquiv.symm`. -/
+theorem realize_constantsVarsEquiv_symm {β : Type*} [L[[α]].Structure M]
+    [(L.lhomWithConstants α).IsExpansionOn M] {n : ℕ} {φ : L.BoundedFormula (α ⊕ β) n}
+    {v : β → M} {xs : Fin n → M} :
+    (constantsVarsEquiv.symm φ).Realize v xs ↔
+      φ.Realize (Sum.elim (fun a => (L.con a : M)) v) xs := by
+  have h := (realize_constantsVarsEquiv (L := L) (α := α) (M := M)
+    (φ := constantsVarsEquiv.symm φ) (v := v) (xs := xs)).symm
+  rwa [_root_.Equiv.apply_symm_apply] at h
 
 end BoundedFormula
 

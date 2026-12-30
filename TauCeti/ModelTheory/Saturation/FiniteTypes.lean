@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Saturation.Basic
 import TauCeti.ModelTheory.Satisfiability
+import TauCeti.ModelTheory.Semantics
 
 /-!
 # Finite types in saturated structures
@@ -19,8 +20,12 @@ finitely many variables over that family.
 In one variable, saturation is the same as realizing partial types, with formulas of `L` over
 the parameters and one further variable: a `κ`-saturated structure realizes every finitely
 satisfiable set of such formulas over fewer than `κ` parameters
-(`FirstOrder.Language.IsSaturated.exists_realize`), and conversely a nonempty structure that does
+(`FirstOrder.Language.IsSaturated.exists_realize`), and conversely any structure that does
 so is `κ`-saturated (`FirstOrder.Language.IsSaturated.of_forall_exists_realize`).
+Over a finite structure every finitely satisfiable partial type in finitely many variables is
+already realized in the structure itself (`FirstOrder.Language.exists_realize_of_finite`), and in
+any structure a finitely satisfiable partial type extends to a complete type over the same
+parameters (`FirstOrder.Language.exists_completeType_of_forall_finset`).
 
 The one-element extension is the type-realization argument used in Marker,
 *Model Theory: An Introduction*, Lemma 4.3.17.
@@ -30,9 +35,53 @@ public section
 
 open scoped Cardinal
 
-namespace FirstOrder.Language.IsSaturated
+namespace FirstOrder.Language
 
 universe w
+
+/-- Over a finite structure, every finitely satisfiable set of formulas in finitely many variables
+over an arbitrary parameter family is realized in the structure itself. -/
+theorem exists_realize_of_finite {L : Language} {M : Type*} [L.Structure M] [Finite M]
+    {ι γ : Type*} [Finite γ] (a : ι → M) (Φ : Set (L.Formula (ι ⊕ γ)))
+    (hΦ : ∀ s : Finset (L.Formula (ι ⊕ γ)), ↑s ⊆ Φ →
+      ∃ x : γ → M, ∀ φ ∈ s, φ.Realize (Sum.elim a x)) :
+    ∃ y : γ → M, ∀ φ ∈ Φ, φ.Realize (Sum.elim a y) := by
+  classical
+  by_contra! h
+  choose φ hφ hfail using h
+  have : Fintype (γ → M) := Fintype.ofFinite (γ → M)
+  obtain ⟨x, hx⟩ := hΦ (Finset.univ.image φ) fun ψ hψ => by
+    obtain ⟨m, -, rfl⟩ := Finset.mem_image.1 hψ
+    exact hφ m
+  exact hfail x (hx (φ x) (Finset.mem_image_of_mem _ (Finset.mem_univ x)))
+
+/-- Every finitely satisfiable set of formulas in a nonempty family of variables over parameters
+`a : ι → M` extends to a complete type over the complete theory of `M` expanded by constants for
+the parameters. -/
+theorem exists_completeType_of_forall_finset {L : Language} {M : Type*} [L.Structure M]
+    {ι γ : Type*} [Nonempty γ] (a : ι → M) (Φ : Set (L.Formula (ι ⊕ γ)))
+    (hΦ : ∀ s : Finset (L.Formula (ι ⊕ γ)), ↑s ⊆ Φ →
+      ∃ x : γ → M, ∀ φ ∈ s, φ.Realize (Sum.elim a x)) :
+    letI : (constantsOn ι).Structure M := constantsOn.structure a
+    ∃ p : (L[[ι]].completeTheory M).CompleteType γ,
+      ∀ φ ∈ Φ, Formula.equivSentence
+        (BoundedFormula.constantsVarsEquiv.symm φ : L[[ι]].Formula γ) ∈ p := by
+  classical
+  let : (constantsOn ι).Structure M := constantsOn.structure a
+  obtain ⟨x₀, -⟩ := hΦ ∅ (by simp)
+  let : Nonempty M := ⟨x₀ (Classical.arbitrary γ)⟩
+  let T := L[[ι]].completeTheory M
+  let toF : L.Formula (ι ⊕ γ) → L[[ι]].Formula γ := BoundedFormula.constantsVarsEquiv.symm
+  obtain ⟨N, z, hz⟩ := Theory.exists_modelType_forall_realize_of_finset (T := T) (toF '' Φ)
+    fun s hs => by
+      obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
+      obtain ⟨x, hx⟩ := hΦ t ht
+      refine ⟨Theory.ModelType.of T M, x, fun ψ hψ => ?_⟩
+      obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hψ
+      exact (BoundedFormula.realize_constantsVarsEquiv_symm (L := L) (α := ι) (M := M)).2 (hx φ hφ)
+  exact ⟨T.typeOf z, fun φ hφ => Theory.CompleteType.formula_mem_typeOf.2 (hz _ ⟨φ, hφ, rfl⟩)⟩
+
+namespace IsSaturated
 
 variable {L : Language} {κ : Cardinal.{w}} {M N : Type*}
   [L.Structure M] [L.Structure N]
@@ -160,47 +209,39 @@ theorem exists_realize (h : L.IsSaturated κ M) {ι : Type w} (a : ι → M)
     (hΦ : ∀ s : Finset (L.Formula (ι ⊕ Unit)), ↑s ⊆ Φ →
       ∃ x : M, ∀ φ ∈ s, φ.Realize (Sum.elim a fun _ => x)) :
     ∃ y : M, ∀ φ ∈ Φ, φ.Realize (Sum.elim a fun _ => y) := by
-  classical
   let : (constantsOn ι).Structure M := constantsOn.structure a
-  obtain ⟨x₀, -⟩ := hΦ ∅ (by simp)
-  let : Nonempty M := ⟨x₀⟩
-  let T := L[[ι]].completeTheory M
-  let E : L[[ι]][[Unit]].Sentence ≃ L.Formula (ι ⊕ Unit) :=
-    Formula.equivSentence.symm.trans BoundedFormula.constantsVarsEquiv
-  -- By compactness the sentences corresponding to `Φ` lie in a complete type, which is realized.
-  obtain ⟨N, z, hz⟩ := Theory.exists_modelType_forall_realize_of_finset (T := T)
-    (Formula.equivSentence.symm '' (E.symm '' Φ)) fun s hs => by
-      obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
-      obtain ⟨t', ht', rfl⟩ := Finset.subset_set_image_iff.1 ht
-      obtain ⟨x, hx⟩ := hΦ t' ht'
-      refine ⟨Theory.ModelType.of T M, fun _ => x, fun ψ hψ => ?_⟩
-      obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.1 hψ
-      obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hσ
-      have hM : Formula.Realize (M := M) (Formula.equivSentence.symm (E.symm φ)) fun _ => x :=
-        Theory.CompleteType.mem_typeOf.1
-          ((Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a _ _).2
-            (by simpa [E] using hx φ hφ))
-      -- The carrier of `Theory.ModelType.of T M` is `M` by definition, with the same structure.
-      exact hM
-  obtain ⟨_, v, hv⟩ := h.realize a hι (T.typeOf z)
+  obtain ⟨p, hp⟩ := exists_completeType_of_forall_finset (γ := Unit) a Φ fun s hs =>
+    let ⟨x, hx⟩ := hΦ s hs; ⟨fun _ => x, hx⟩
+  obtain ⟨hM, v, hv⟩ := h.realize a hι p
+  let : Nonempty M := hM
   refine ⟨v (), fun φ hφ => ?_⟩
-  have hmem : E.symm φ ∈ T.typeOf v :=
-    hv ▸ Theory.CompleteType.mem_typeOf.2 (hz _ ⟨_, ⟨φ, hφ, rfl⟩, rfl⟩)
-  simpa [E] using
-    (Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a (E.symm φ) v).1 hmem
+  have hmem :
+      Formula.equivSentence (BoundedFormula.constantsVarsEquiv.symm φ : L[[ι]].Formula Unit) ∈
+        (L[[ι]].completeTheory M).typeOf v :=
+    hv ▸ hp φ hφ
+  have hv' : (fun _ : Unit => v ()) = v := funext fun u => congrArg v (Subsingleton.elim () u)
+  rw [hv']
+  exact (BoundedFormula.realize_constantsVarsEquiv_symm (L := L) (α := ι) (M := M)).1
+    (Theory.CompleteType.formula_mem_typeOf.1 hmem)
 
-/-- **Saturation from realization of partial types.** A nonempty structure is `κ`-saturated if
-every set of formulas in one variable with fewer than `κ` parameters that is finitely satisfiable
-in it is realized in it. -/
-theorem of_forall_exists_realize [Nonempty M]
+/-- **Saturation from realization of partial types.** A structure is `κ`-saturated if every set of
+formulas in one variable with fewer than `κ` parameters that is finitely satisfiable in it is
+realized in it. -/
+theorem of_forall_exists_realize
     (h : ∀ {ι : Type w} (a : ι → M), Cardinal.mk ι < κ → ∀ Φ : Set (L.Formula (ι ⊕ Unit)),
       (∀ s : Finset (L.Formula (ι ⊕ Unit)), ↑s ⊆ Φ →
         ∃ x : M, ∀ φ ∈ s, φ.Realize (Sum.elim a fun _ => x)) →
       ∃ y : M, ∀ φ ∈ Φ, φ.Realize (Sum.elim a fun _ => y)) :
     L.IsSaturated κ M := by
   classical
-  refine ⟨fun {ι} a hι p => ⟨inferInstance, ?_⟩⟩
+  refine ⟨fun {ι} a hι p => ?_⟩
   let : (constantsOn ι).Structure M := constantsOn.structure a
+  obtain ⟨K⟩ := Theory.CompleteType.nonempty_iff.mp ⟨p⟩
+  have hM : Nonempty M :=
+    (elementarilyEquivalent_iff.2
+      (realize_iff_of_model_completeTheory (L := L[[ι]]) M K)).nonempty
+  let : Nonempty M := hM
+  refine ⟨hM, ?_⟩
   let E : L[[ι]][[Unit]].Sentence ≃ L.Formula (ι ⊕ Unit) :=
     Formula.equivSentence.symm.trans BoundedFormula.constantsVarsEquiv
   -- The formulas of the type are finitely satisfiable, so they are realized; a complete type
@@ -220,32 +261,26 @@ theorem mono_lift.{w'} {κ' : Cardinal.{w'}} (h : L.IsSaturated κ M)
     (hκ : Cardinal.lift.{w} κ' ≤ Cardinal.lift.{w'} κ) :
     L.IsSaturated κ' M := by
   classical
-  rcases isEmpty_or_nonempty M with hM | hM
-  · refine ⟨fun {ι} a _ p => ?_⟩
-    let : (constantsOn ι).Structure M := constantsOn.structure a
-    obtain ⟨K⟩ := Theory.CompleteType.nonempty_iff.mp ⟨p⟩
-    have hKM : K ≅[L[[ι]]] M :=
-      elementarilyEquivalent_iff.2 (realize_iff_of_model_completeTheory M K)
-    exact absurd hKM.nonempty (not_nonempty_iff.2 hM)
-  · refine of_forall_exists_realize fun {ι} a hι Φ hΦ => ?_
-    have hlt : Cardinal.lift.{w} #ι < Cardinal.lift.{w'} κ :=
-      (Cardinal.lift_strictMono hι).trans_le hκ
-    obtain ⟨c, hc, hceq⟩ := Cardinal.lt_lift_iff.1 hlt
-    induction c using Cardinal.inductionOn with | _ ι₀
-    obtain ⟨e⟩ := Cardinal.lift_mk_eq'.1 hceq
-    obtain ⟨y, hy⟩ := h.exists_realize (a ∘ e) hc (Formula.relabel (Sum.map e.symm id) '' Φ)
-      fun s hs => by
-        obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
-        obtain ⟨x, hx⟩ := hΦ t ht
-        refine ⟨x, fun ψ hψ => ?_⟩
-        obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hψ
-        rw [Formula.realize_relabel]
-        convert hx φ hφ using 2
-        ext (_ | _) <;> simp
-    refine ⟨y, fun φ hφ => ?_⟩
-    have hφ' := hy _ ⟨φ, hφ, rfl⟩
-    rw [Formula.realize_relabel] at hφ'
-    convert hφ' using 2
-    ext (_ | _) <;> simp
+  refine of_forall_exists_realize fun {ι} a hι Φ hΦ => ?_
+  have hlt : Cardinal.lift.{w} #ι < Cardinal.lift.{w'} κ :=
+    (Cardinal.lift_strictMono hι).trans_le hκ
+  have : Small.{w} ι := Cardinal.small_of_lift_mk_le_lift hlt.le
+  let e : Shrink.{w} ι ≃ ι := (equivShrink ι).symm
+  have he : #(Shrink.{w} ι) < κ := Cardinal.lift_lt.1 (by rwa [Cardinal.lift_mk_shrink' ι])
+  obtain ⟨y, hy⟩ := h.exists_realize (a ∘ e) he (Formula.relabel (Sum.map e.symm id) '' Φ)
+    fun s hs => by
+      obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
+      obtain ⟨x, hx⟩ := hΦ t ht
+      refine ⟨x, fun ψ hψ => ?_⟩
+      obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hψ
+      rw [Formula.realize_relabel, Sum.elim_comp_map, Function.comp_assoc, e.self_comp_symm,
+        Function.comp_id]
+      exact hx φ hφ
+  refine ⟨y, fun φ hφ => ?_⟩
+  have hφ' := hy _ ⟨φ, hφ, rfl⟩
+  rwa [Formula.realize_relabel, Sum.elim_comp_map, Function.comp_assoc, e.self_comp_symm,
+    Function.comp_id] at hφ'
 
-end FirstOrder.Language.IsSaturated
+end IsSaturated
+
+end FirstOrder.Language

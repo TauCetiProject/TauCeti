@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Basic
+public import Mathlib.ModelTheory.ElementaryMaps
+public import Mathlib.SetTheory.Cardinal.Aleph
+public import TauCeti.ModelTheory.Saturation.Basic
+import Mathlib.ModelTheory.Order
 import Mathlib.Order.Filter.Ultrafilter.Cardinality
-import TauCeti.ModelTheory.Order
 import TauCeti.ModelTheory.Saturation.Existence
 import TauCeti.ModelTheory.Saturation.FiniteTypes
 
@@ -31,51 +33,68 @@ public section
 open FirstOrder FirstOrder.Language
 open scoped Cardinal
 
+namespace TauCeti.Examples
+
 /-- Relation symbols for the language with a unary predicate for every subset of `ℕ`. -/
-inductive TauCeti.Examples.PowersetNatRel : ℕ → Type
+inductive PowersetNatRel : ℕ → Type
   | mem (s : Set ℕ) : PowersetNatRel 1
 
 /-- The language with no function symbols and one unary predicate symbol for every subset of `ℕ`. -/
-abbrev TauCeti.Examples.powersetNatLang : Language.{0, 0} where
+abbrev powersetNatLang : Language.{0, 0} where
   Functions _ := Empty
-  Relations := TauCeti.Examples.PowersetNatRel
+  Relations := PowersetNatRel
 
 /-- The standard structure on `ℕ` in `powersetNatLang`, interpreting each subset predicate by
 membership. -/
 @[instance_reducible]
-def TauCeti.Examples.powersetNatStructure : TauCeti.Examples.powersetNatLang.Structure ℕ where
+def powersetNatStructure : powersetNatLang.Structure ℕ where
   funMap f := f.elim
   RelMap r x :=
     match r with
     | .mem s => x 0 ∈ s
 
-attribute [local instance] TauCeti.Examples.powersetNatStructure
+attribute [local instance] powersetNatStructure
+
+/-- In `powersetNatStructure`, the unary predicate for `s ⊆ ℕ` holds iff its argument lies in
+`s`. -/
+@[simp]
+theorem powersetNatStructure_relMap (s : Set ℕ) (x : Fin 1 → ℕ) :
+    powersetNatStructure.RelMap (.mem s) x ↔ x 0 ∈ s :=
+  Iff.rfl
 
 /-- The unary predicate formula corresponding to a subset `s ⊆ ℕ`. -/
-private def memPred (s : Set ℕ) : TauCeti.Examples.powersetNatLang.Formula (Empty ⊕ Unit) :=
+private def memPred (s : Set ℕ) : powersetNatLang.Formula (Empty ⊕ Unit) :=
   BoundedFormula.rel (.mem s) fun _ => Term.var (Sum.inl (Sum.inr ()))
 
 /-- In any elementary extension of `(ℕ, 𝒫(ℕ))`, no element satisfies both `s` and `sᶜ`. -/
-private theorem not_realize_memPred_and_compl {N : Type}
-    [TauCeti.Examples.powersetNatLang.Structure N]
-    (e : ℕ ↪ₑ[TauCeti.Examples.powersetNatLang] N) (s : Set ℕ) (z : N)
+private theorem not_realize_memPred_and_compl {N : Type} [powersetNatLang.Structure N]
+    (e : ℕ ↪ₑ[powersetNatLang] N) (s : Set ℕ) (z : N)
     (hs : (memPred s).Realize (Sum.elim Empty.elim fun _ => z))
     (hsc : (memPred sᶜ).Realize (Sum.elim Empty.elim fun _ => z)) : False := by
-  let ψ : TauCeti.Examples.powersetNatLang.BoundedFormula Empty 1 :=
-    (BoundedFormula.rel (TauCeti.Examples.PowersetNatRel.mem s) fun _ => Term.var (Sum.inr 0)).imp
-      (BoundedFormula.rel (TauCeti.Examples.PowersetNatRel.mem sᶜ)
-        fun _ => Term.var (Sum.inr 0)).not
-  have hN : N ⊨ ψ.all := (e.map_sentence ψ.all).1 fun n => by
-    simp only [ψ, BoundedFormula.realize_imp, BoundedFormula.realize_not]
+  let ψ : powersetNatLang.Formula Empty := ((memPred s).imp (memPred sᶜ).not).iAlls Unit
+  have hnat : ψ.Realize (M := ℕ) Empty.elim := by
+    rw [Formula.realize_iAlls]
+    intro x
+    simp only [memPred, Formula.Realize, BoundedFormula.Realize, Term.realize_var,
+      Sum.elim_inl, Sum.elim_inr, powersetNatStructure_relMap]
     exact fun hn hnc => hnc hn
-  have hz : ψ.Realize Empty.elim ![z] := hN z
+  have hN : ψ.Realize (e ∘ Empty.elim) := (e.map_formula ψ Empty.elim).2 hnat
+  rw [Formula.realize_iAlls] at hN
+  have hz := hN fun _ => z
+  rw [Formula.realize_imp, Formula.realize_not] at hz
+  have harg : (Sum.elim (⇑e ∘ Empty.elim) fun _ : Unit => z) =
+      Sum.elim Empty.elim fun _ : Unit => z := by
+    funext x; rcases x with x | _
+    · exact x.elim
+    · rfl
+  rw [harg] at hz
   exact hz hs hsc
 
 /-- An `ℵ₁`-saturated elementary extension of `ℕ` in the language with a unary predicate for every
 subset of `ℕ` has cardinality at least `2 ^ (2 ^ ℵ₀)`, strictly larger than `#ℕ ^ ℵ₀`. -/
-example (N : Type) [TauCeti.Examples.powersetNatLang.Structure N]
-    (e : ℕ ↪ₑ[TauCeti.Examples.powersetNatLang] N)
-    (hN : TauCeti.Examples.powersetNatLang.IsSaturated (Cardinal.aleph.{0} 1) N) :
+theorem two_power_two_power_aleph0_le_mk_of_isSaturated (N : Type) [powersetNatLang.Structure N]
+    (e : ℕ ↪ₑ[powersetNatLang] N)
+    (hN : powersetNatLang.IsSaturated (Cardinal.aleph.{0} 1) N) :
     2 ^ (2 ^ ℵ₀ : Cardinal.{0}) ≤ #N ∧ #ℕ ^ ℵ₀ < #N := by
   classical
   have hreal (U : Ultrafilter ℕ) :
@@ -91,7 +110,8 @@ example (N : Type) [TauCeti.Examples.powersetNatLang.Structure N]
         refine ⟨e n, fun φ hφ => ?_⟩
         obtain ⟨s, hs, rfl⟩ := Finset.mem_image.1 hφ
         have h := (e.map_formula (memPred s) (Sum.elim Empty.elim fun _ => n)).2 (by
-          simp only [memPred, Formula.Realize]
+          simp only [memPred, Formula.Realize, BoundedFormula.Realize, Term.realize_var,
+            Sum.elim_inl, Sum.elim_inr, powersetNatStructure_relMap]
           exact Set.mem_iInter₂.1 hn s hs)
         have harg : (⇑e ∘ Sum.elim Empty.elim fun _ : Unit => n) =
             Sum.elim Empty.elim fun _ : Unit => e n := by
@@ -102,12 +122,9 @@ example (N : Type) [TauCeti.Examples.powersetNatLang.Structure N]
     exact ⟨y, fun s hs => hy _ ⟨s, hs, rfl⟩⟩
   choose y hy using hreal
   have hy_inj : Function.Injective y := fun U V hUV => by
-    ext s
-    refine ⟨fun hsU => by_contra fun hsV => ?_, fun hsV => by_contra fun hsU => ?_⟩
-    · exact not_realize_memPred_and_compl e s (y V) (hUV ▸ hy U s hsU)
-        (hy V sᶜ (V.compl_mem_iff_notMem.2 hsV))
-    · exact not_realize_memPred_and_compl e s (y U) (hUV.symm ▸ hy V s hsV)
-        (hy U sᶜ (U.compl_mem_iff_notMem.2 hsU))
+    refine Ultrafilter.eq_of_le (Filter.le_def.2 fun s hsV => by_contra fun hsU => ?_)
+    exact not_realize_memPred_and_compl e s (y V) (hy V s hsV)
+      (hUV ▸ hy U sᶜ (U.compl_mem_iff_notMem.2 hsU))
   have hUcard : (2 : Cardinal.{0}) ^ (2 ^ ℵ₀ : Cardinal.{0}) = #(Ultrafilter ℕ) := by
     simpa only [Cardinal.mk_nat] using (Cardinal.mk_ultrafilter_of_infinite (α := ℕ)).symm
   have hbound : 2 ^ (2 ^ ℵ₀ : Cardinal.{0}) ≤ #N :=
@@ -145,3 +162,5 @@ example :
       Cardinal.mk_le_aleph0 (α := Language.order.Symbols)
   · rw [Cardinal.mk_nat]
     exact (Cardinal.cantor ℵ₀).le
+
+end TauCeti.Examples

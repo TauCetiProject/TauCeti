@@ -7,6 +7,7 @@ module
 
 public import Mathlib.ModelTheory.Equivalence
 public import TauCeti.ModelTheory.LanguageMap
+import Mathlib.ModelTheory.Skolem
 import Mathlib.ModelTheory.Types
 import TauCeti.ModelTheory.Syntax
 
@@ -51,6 +52,9 @@ a failed implication modulo `T`.
   formulas with free variables.
 * `FirstOrder.Language.Theory.exists_realize_and_not_realize_of_not_imp`: a failed implication
   modulo `T` has a countermodel.
+* `FirstOrder.Language.ElementaryEmbedding.exists_shrink_card_le` and
+  `FirstOrder.Language.exists_elementaryEmbedding_card_le_of_subset`: universe-shrinking and
+  range-preserving downward Löwenheim–Skolem embeddings.
 -/
 
 public section
@@ -205,5 +209,49 @@ theorem exists_countable_elementaryEmbedding (L : Language.{u, v}) [Countable L.
         lift_le.{w'}.mpr (mk_le_aleph0_iff.mpr (inferInstance : Countable L.Symbols)))
       (by rw [lift_aleph0, aleph0_le_lift]; exact aleph0_le_mk _)
     exact ⟨A, inferInstance, mk_le_aleph0_iff.mp ha.le, e⟩
+
+/-- Shrink the domain of an elementary embedding `f : K ↪ₑ[L] N` to universe `w` when its lifted
+cardinality is bounded by a cardinal `θ : Cardinal.{w}`. -/
+theorem ElementaryEmbedding.exists_shrink_card_le.{u₁, v₁, w₀, w₁, w₂}
+    {L : Language.{u₁, v₁}} {K : Type w₁} {N : Type w₂} [L.Structure K] [L.Structure N]
+    (f : K ↪ₑ[L] N) {θ : Cardinal.{w₀}}
+    (hK : Cardinal.lift.{w₀} (Cardinal.mk K) ≤ Cardinal.lift.{w₁} θ) :
+    ∃ (A : Type w₀) (_ : L.Structure A) (g : A ↪ₑ[L] N),
+      Cardinal.mk A ≤ θ ∧ Set.range g = Set.range f := by
+  have : Small.{w₀} K := Cardinal.small_of_lift_mk_le_lift hK
+  let e : K ≃ Shrink.{w₀} K := equivShrink K
+  let := e.inducedStructure (L := L)
+  let g : Shrink.{w₀} K ↪ₑ[L] N :=
+    f.comp (e.inducedStructureEquiv (L := L)).symm.toElementaryEmbedding
+  refine ⟨Shrink.{w₀} K, inferInstance, g, ?_, ?_⟩
+  · rw [← Cardinal.lift_le.{w₁}, Cardinal.lift_mk_shrink' K]
+    exact hK
+  · ext y
+    constructor
+    · rintro ⟨a, rfl⟩
+      exact ⟨e.symm a, rfl⟩
+    · rintro ⟨k, rfl⟩
+      exact ⟨e k, by simp [g]⟩
+
+/-- **Downward Löwenheim–Skolem with prescribed subset.** Given a subset `S` of `N` and an
+infinite cardinal `θ : Cardinal.{w₀}` at least `Cardinal.mk S` and `L.card`, there is an elementary
+embedding into `N` from a structure in universe `w₀` of cardinality at most `θ` whose range
+contains `S`. -/
+theorem exists_elementaryEmbedding_card_le_of_subset.{u₁, v₁, w₀, w₁}
+    (L : Language.{u₁, v₁}) {N : Type w₁} [L.Structure N] (S : Set N) (θ : Cardinal.{w₀})
+    (hθ : Cardinal.aleph0 ≤ θ)
+    (hS : Cardinal.lift.{w₀} (Cardinal.mk S) ≤ Cardinal.lift.{w₁} θ)
+    (hL : Cardinal.lift.{w₀} L.card ≤ Cardinal.lift.{max u₁ v₁} θ) :
+    ∃ (A : Type w₀) (_ : L.Structure A) (g : A ↪ₑ[L] N),
+      Cardinal.mk A ≤ θ ∧ S ⊆ Set.range g := by
+  cases le_or_gt (Cardinal.lift.{w₁} θ) (Cardinal.lift.{w₀} (Cardinal.mk N)) with
+  | inl hle =>
+    obtain ⟨K, hSK, hKcard⟩ := exists_elementarySubstructure_card_eq L S θ hθ hS hL hle
+    obtain ⟨A, _, g, hAcard, hrange⟩ := K.subtype.exists_shrink_card_le hKcard.le
+    exact ⟨A, inferInstance, g, hAcard, fun z hz => hrange ▸ ⟨⟨z, hSK hz⟩, rfl⟩⟩
+  | inr hgt =>
+    obtain ⟨A, _, g, hAcard, hrange⟩ :=
+      (ElementaryEmbedding.refl L N).exists_shrink_card_le hgt.le
+    exact ⟨A, inferInstance, g, hAcard, fun z _ => hrange ▸ ⟨z, rfl⟩⟩
 
 end FirstOrder.Language
