@@ -62,15 +62,15 @@ def curryLeftEquivOfFiniteDimensional :
     -- Expanding the first variable in a basis `b` of `M 0` writes the map as a finite sum of
     -- continuous functions.
     let b := Module.finBasis 𝕜 (M 0)
-    have h (u : ∀ i, M i) :
-        θ (u 0) (Fin.tail u) = ∑ k, b.repr (u 0) k • θ (b k) (Fin.tail u) := by
+    have h (u : ∀ i, M i) : LinearMap.uncurryLeft (toMultilinearMapLinear ∘ₗ θ.toLinearMap) u =
+        ∑ k, b.repr (u 0) k • θ (b k) (Fin.tail u) := by
+      rw [LinearMap.uncurryLeft_apply, LinearMap.comp_apply, toMultilinearMapLinear_apply,
+        ContinuousLinearMap.coe_coe, coe_coe]
       conv_lhs => rw [← b.sum_repr (u 0)]
       simp only [_root_.map_sum, _root_.map_smul, sum_apply, smul_apply]
-    change Continuous fun u : ∀ i, M i ↦ θ (u 0) (Fin.tail u)
-    simp only [h]
-    exact continuous_finsetSum _ fun k _ ↦
-      ((b.coord k).continuous_of_finiteDimensional.comp (continuous_apply 0)).smul
-        ((θ (b k)).cont.comp (continuous_pi fun i ↦ continuous_apply i.succ))⟩
+    refine (continuous_finsetSum _ fun k _ ↦ ?_).congr fun u ↦ (h u).symm
+    exact ((b.coord k).continuous_of_finiteDimensional.comp (continuous_apply 0)).smul
+      ((θ (b k)).cont.comp (continuous_pi fun i ↦ continuous_apply i.succ))⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv f := toMultilinearMap_injective f.toMultilinearMap.uncurry_curryLeft
