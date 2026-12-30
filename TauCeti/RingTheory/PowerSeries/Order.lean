@@ -55,6 +55,10 @@ least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of th
   under `φ` does not lower the order of images under `map φ`.
 * `PowerSeries.coeff_pow_mul_of_le_order`: the coefficient of `X ^ (n * k)` in `f ^ k` is
   `(coeff n f) ^ k` when `f` has order at least `n`.
+* `PowerSeries.coeff_mul_eq_constantCoeff_mul_coeff_of_le_order`: the coefficient of `X ^ n` in
+  `g * f` is `constantCoeff g * coeff n f` when `f` has order at least `n`.
+* `PowerSeries.order_mul_of_constantCoeff_mem_nonZeroDivisorsLeft`: `g * f` and `f` have the same
+  order when `constantCoeff g` is not a left zero divisor.
 * `PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero`: `f` has order `0` exactly when its
   constant coefficient is nonzero.
 * `PowerSeries.order_eq_one_iff`: `f` has order `1` exactly when `coeff 1 f ≠ 0` and
@@ -200,6 +204,29 @@ theorem coeff_pow_mul_of_le_order {f : R⟦X⟧} {n : ℕ} (hn : n ≤ f.order) 
     coeff_of_lt_order m ((Nat.cast_lt.mpr hm).trans_le hn)
   rw [(commute_X_pow u n).symm.mul_pow k, ← pow_mul]
   simp [coeff_X_pow_mul', coeff_zero_eq_constantCoeff_apply]
+
+/-- If `f` has order at least `n`, then multiplying `f` on the left by `g` scales the coefficient of
+`X ^ n` by the constant coefficient of `g`. -/
+theorem coeff_mul_eq_constantCoeff_mul_coeff_of_le_order {f : R⟦X⟧} {n : ℕ} (hf : n ≤ f.order)
+    (g : R⟦X⟧) : coeff n (g * f) = constantCoeff g * coeff n f := by
+  obtain ⟨u, rfl⟩ := X_pow_dvd_iff.mpr fun m hm ↦
+    coeff_of_lt_order m ((Nat.cast_lt.mpr hm).trans_le hf)
+  rw [(commute_X_pow g n).left_comm]
+  simp [coeff_X_pow_mul', coeff_zero_eq_constantCoeff_apply]
+
+/-- Multiplication on the left by a power series whose constant coefficient is not a left zero
+divisor preserves the order. -/
+theorem order_mul_of_constantCoeff_mem_nonZeroDivisorsLeft {f g : R⟦X⟧}
+    (hg : constantCoeff g ∈ nonZeroDivisorsLeft R) : (g * f).order = f.order := by
+  refine le_antisymm ?_ (le_add_self.trans (le_order_mul g f))
+  obtain rfl | hf := eq_or_ne f 0
+  · simp
+  have hn := coe_toNat_order hf
+  rw [← hn]
+  refine order_le _ ?_
+  rw [coeff_mul_eq_constantCoeff_mul_coeff_of_le_order hn.le, Ne,
+    mul_left_mem_nonZeroDivisorsLeft_eq_zero_iff hg]
+  exact coeff_order hf
 
 /-- A power series has order `0` if and only if its constant coefficient is nonzero. -/
 theorem order_eq_zero_iff_constantCoeff_ne_zero {f : R⟦X⟧} :
