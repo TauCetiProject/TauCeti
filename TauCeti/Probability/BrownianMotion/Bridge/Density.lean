@@ -264,20 +264,33 @@ theorem map_bridgePath_eval_eq_withDensity_pointToPointDensity (hθ : 0 < θ) (h
     obtain ⟨r, g, har, hrt, hτr, hg, hlast, hgr⟩ := exists_vertices_last_castSucc (b := b) θ x y
       (y, b) ht.1 hτ'.monotone fun i ↦ ⟨(hmem' i).1, hlt i⟩
     have hS := measurePreserving_finSnoc fun _ : Fin (n + 1) ↦ (volume : Measure ℝ)
-    have hsplit : (fun (X : C(I, ℝ)) i ↦
-        bridgePath a b θ x y X ((Fin.snoc τ t : Fin (n + 1) → ℝ) i)) =
-          (fun z : (Fin n → ℝ) × ℝ ↦ (Fin.snoc z.1 z.2 : Fin (n + 1) → ℝ)) ∘
-            fun X ↦ (fun i ↦ bridgePath a b θ x y X (τ i), bridgePath a b θ x y X t) :=
-      funext fun X ↦ Fin.comp_snoc (bridgePath a b θ x y X) τ t
-    rw [hsplit, ← Measure.map_map hS.measurable (by fun_prop),
-      map_bridgePath_prodMk hθ har hrt ht.2 hτr hg hgr, ih hτ' hmem',
-      prod_withDensity_left (ν := volume) (by fun_prop),
-      ← withDensity_mul _ (by fun_prop) (by fun_prop), volume_pi, volume_pi,
-      ← (hS.withDensity_comp (by fun_prop)).map_eq]
-    refine congrArg (Measure.map _) (congrArg _ (funext fun z ↦ ?_))
-    rw [Pi.mul_apply, Function.comp_apply,
-      pointToPointDensity_gaussianPDFReal_snoc θ (hlast z.1), ENNReal.coe_mul,
-      ENNReal.ofNNReal_toNNReal]
+    let D (u : Fin (n + 1) → ℝ) : ℝ≥0∞ := pointToPointDensity (fun q : ForwardPair ℝ ↦
+      gaussianPDFReal 0 (θ * (q.val.2.2 - q.val.1.2)).toNNReal (q.val.2.1 - q.val.1.1))
+        (x, a) (y, b) (Fin.snoc τ t : Fin (n + 1) → ℝ) u
+    have hD : Measurable D := by fun_prop
+    let S (z : (Fin n → ℝ) × ℝ) : Fin (n + 1) → ℝ := Fin.snoc z.1 z.2
+    -- The joint law of the earlier positions and the last one: the induction hypothesis gives the
+    -- density of the former, and the transition law multiplies it by a Gaussian density.
+    have hjoint : standardBrownianBridgeMeasure.map (fun X ↦
+        (fun i ↦ bridgePath a b θ x y X (τ i), bridgePath a b θ x y X t)) =
+          ((Measure.pi fun _ : Fin n ↦ volume).prod volume).withDensity (D ∘ S) := by
+      rw [map_bridgePath_prodMk hθ har hrt ht.2 hτr hg hgr, ih hτ' hmem',
+        prod_withDensity_left (ν := volume) (by fun_prop),
+        ← withDensity_mul _ (by fun_prop) (by fun_prop), volume_pi]
+      refine congrArg _ (funext fun z ↦ ?_)
+      simp only [Pi.mul_apply, Function.comp_apply, D, S,
+        pointToPointDensity_gaussianPDFReal_snoc θ (hlast z.1), ENNReal.coe_mul,
+        ENNReal.ofNNReal_toNNReal]
+    calc standardBrownianBridgeMeasure.map (fun X i ↦
+          bridgePath a b θ x y X ((Fin.snoc τ t : Fin (n + 1) → ℝ) i))
+        = (standardBrownianBridgeMeasure.map fun X ↦
+            (fun i ↦ bridgePath a b θ x y X (τ i), bridgePath a b θ x y X t)).map S := by
+          rw [Measure.map_map hS.measurable (by fun_prop)]
+          exact congrArg (Measure.map · _)
+            (funext fun X ↦ Fin.comp_snoc (bridgePath a b θ x y X) τ t)
+      _ = (((Measure.pi fun _ : Fin n ↦ volume).prod volume).withDensity (D ∘ S)).map S := by
+          rw [hjoint]
+      _ = volume.withDensity D := (hS.withDensity_comp hD.aemeasurable).map_eq
 
 /-- **The finite-dimensional densities of the Brownian bridge.** Let `θ > 0`. At the times
 `a < τ₁ < ⋯ < τₙ < b` the Brownian bridge of rate `θ` from `(a, x)` to `(b, y)` has the density
