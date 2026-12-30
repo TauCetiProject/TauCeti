@@ -27,7 +27,9 @@ character of `P`, the adjoint determinant (`Derivation.adjointDeterminant`). So 
 continuous, and it is trivial on the norm-one subgroup `P(𝔸_K)^1`; in particular it is trivial on
 the rational points, by the product formula, and on every compact subgroup. Its logarithm is the
 pairing of the Harish-Chandra map with `det Ad`. It is identically `1` for a commutative group and
-for a group without rational characters, such as a connected semisimple group.
+for a group without rational characters, such as a connected semisimple group. It is also the
+modular character of the locally compact group `P(𝔸_K)`, as is proved in
+`TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.ModularCharacter`.
 
 ## Main definitions
 

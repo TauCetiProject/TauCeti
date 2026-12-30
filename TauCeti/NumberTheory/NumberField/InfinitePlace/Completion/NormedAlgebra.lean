@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+import Mathlib.Algebra.Order.Archimedean.Real.Hom
 
 /-!
 # Archimedean completions as real normed algebras
@@ -24,6 +25,7 @@ a scoped instance in the namespace `NumberField.InfinitePlace.Completion`.
 
 * `NumberField.InfinitePlace.Completion.instNormedAlgebraReal`: `K_w` is a real normed algebra.
 * `NumberField.InfinitePlace.Completion.instFiniteDimensionalReal`: it is finite-dimensional.
+* `NumberField.InfinitePlace.Completion.finrank_real`: its dimension is `w.mult`.
 -/
 
 public section
@@ -55,5 +57,19 @@ theorem extensionEmbedding_real_smul (r : ℝ) (x : w.Completion) :
 scoped instance instFiniteDimensionalReal : FiniteDimensional ℝ w.Completion :=
   .of_injective (LinearMap.mk (extensionEmbedding w).toAddMonoidHom.toAddHom
     (extensionEmbedding_real_smul w)) (extensionEmbedding w).injective
+
+/-- The dimension over `ℝ` of the completion at an infinite place `w` is `w.mult`: it is `1` at a
+real place and `2` at a complex place. -/
+@[simp]
+theorem finrank_real : Module.finrank ℝ w.Completion = w.mult := by
+  rcases w.isReal_or_isComplex with hw | hw
+  · -- The composite `ℝ → K_w ≃ ℝ` is the identity, the only ring endomorphism of `ℝ`.
+    let e : w.Completion ≃ₐ[ℝ] ℝ := .ofCommutes (ringEquivRealOfIsReal hw) fun r ↦
+      RingHom.congr_fun (Subsingleton.elim ((ringEquivRealOfIsReal hw : w.Completion →+* ℝ).comp
+        (algebraMap ℝ w.Completion)) (.id ℝ)) r
+    rw [e.toLinearEquiv.finrank_eq, Module.finrank_self, hw.mult_eq_one]
+  · let e : w.Completion ≃ₗ[ℝ] ℂ :=
+      { ringEquivComplexOfIsComplex hw with map_smul' := extensionEmbedding_real_smul w }
+    rw [e.finrank_eq, Complex.finrank_real_complex, hw.mult_eq_two]
 
 end NumberField.InfinitePlace.Completion
