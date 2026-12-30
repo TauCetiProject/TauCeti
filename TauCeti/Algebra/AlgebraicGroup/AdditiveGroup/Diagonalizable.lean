@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Primitive
+public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
+public import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
-import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
+import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
 import TauCeti.RingTheory.LocalProperties.Fiber
 
 /-!
