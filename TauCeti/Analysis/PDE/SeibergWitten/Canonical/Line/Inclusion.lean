@@ -16,7 +16,6 @@ import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Manifold
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.UnitFrame
-import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
 
 /-!
@@ -297,7 +296,8 @@ private theorem proj_apply_eq_apply_inner_smul_add_inner_smul {y : M} {e : L y} 
   conv_lhs => rw [← Complex.re_add_im ⟪_, _⟫_ℂ]
   rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
 
-variable [IsContMDiffRiemannianBundle I ∞ F V] [IsContMDiffRiemannianBundle I ∞ F' L]
+variable [FiniteDimensional ℝ E] [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V]
+  [IsContMDiffRiemannianBundle I ∞ F' L]
 
 include hQ hρ h₂ hΩ hκJ hPκ hν in
 /-- **A smooth positive spinor defines a smooth section of the line.** If `ν` includes the
@@ -308,25 +308,22 @@ theorem IsCanonicalLineInclusion.exists_contMDiff_apply_eq (hL : covL.IsHermitia
     {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ))
     (hχP : ∀ y, κ y (χ y) ∈ positiveHalfSpinors o ρ) :
     ∃ α : Π y : M, L y, CMDiff ∞ (T% α) ∧ ∀ y, ν y (α y) = P y (χ y) := by
-  have hF' : 0 < finrank ℝ F' := by rw [hL.finrank_eq_two]; norm_num
-  -- A local orthonormal frame of the line near every point gives a local unit section.
-  have hloc (x : M) : ∃ N : Set M, IsOpen N ∧ x ∈ N ∧ ∃ e : Π y : M, L y,
-      CMDiffAt ∞ (T% e) x ∧ ∀ y ∈ N, ‖e y‖ = 1 := by
-    obtain ⟨N, hN, hxN, u, hu, huo⟩ :=
-      TauCeti.exists_isLocalFrameOn_orthonormal (I := I) (n := ∞) (F := F') (V := L) x
-    exact ⟨N, hN, hxN, u ⟨0, hF'⟩, hu.contMDiffAt hN hxN _, fun y hy ↦ (huo y hy).1 _⟩
+  -- Near every point the line has a smooth section of unit length.
+  have hloc := VectorBundle.exists_contMDiff_section_norm_eq_one I F' L
+    (by rw [hL.finrank_eq_two]; norm_num)
   have hex (y : M) : ∃ a, ν y a = P y (χ y) := by
-    obtain ⟨N, -, hyN, e, -, he₁⟩ := hloc y
+    obtain ⟨e, -, N, -, hyN, he₁⟩ := hloc y
     exact ⟨_, (proj_apply_eq_apply_inner_smul_add_inner_smul hQ hρ h₂ hkl hΩ hκJ hPκ hν
       (he₁ y hyN) (hχP y)).symm⟩
   choose α hα using hex
   refine ⟨α, fun x ↦ ?_, hα⟩
   -- Near `x`, `α` is given by the formula in a local unit section `e`.
-  obtain ⟨N, hN, hxN, e, he, he₁⟩ := hloc x
-  have hJe : CMDiffAt ∞ (T% fun y ↦ JL y (e y)) x := (hL.contMDiff x).clm_bundle_apply he
+  obtain ⟨e, he, N, hN, hxN, he₁⟩ := hloc x
+  have hJe : CMDiffAt ∞ (T% fun y ↦ JL y (e y)) x := (hL.contMDiff x).clm_bundle_apply (he x)
   have hg : CMDiffAt ∞ (T% ((fun y ↦ ⟪ν y (e y), χ y⟫_ℝ) • e +
       (fun y ↦ ⟪ν y (JL y (e y)), χ y⟫_ℝ) • fun y ↦ JL y (e y))) x :=
-    ((((hν.contMDiff x).clm_bundle_apply he).inner_bundle (hχ x)).smul_section he).add_section
+    ((((hν.contMDiff x).clm_bundle_apply (he x)).inner_bundle (hχ x)).smul_section
+      (he x)).add_section
       ((((hν.contMDiff x).clm_bundle_apply hJe).inner_bundle (hχ x)).smul_section hJe)
   refine hg.congr_of_eventuallyEq ?_
   filter_upwards [hN.mem_nhds hxN] with y hy
