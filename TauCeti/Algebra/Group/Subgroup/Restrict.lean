@@ -18,16 +18,16 @@ collects consequences of this equation.
 ## Main results
 
 * `Subgroup.le_comap_of_subtype_comp_eq`: if `g` has a restriction `A →* B`, it maps `A` into `B`.
-* `Subgroup.inclusion_comp_eq_comp_inclusion`: the restrictions of `g` to smaller and to larger
-  subgroups are compatible with the inclusions.
+* `Subgroup.comp_eq_comp_of_subtype_comp_eq`: the restrictions of the homomorphisms in a commutative
+  square form a commutative square.
 -/
 
 public section
 
 namespace Subgroup
 
-variable {G H : Type*} [Group G] [Group H] {g : G →* H} {A A' : Subgroup G} {B B' : Subgroup H}
-  {f : A →* B} {f' : A' →* B'}
+variable {G H : Type*} [Group G] [Group H] {g : G →* H} {A : Subgroup G} {B : Subgroup H}
+  {f : A →* B}
 
 /-- If a homomorphism `A →* B` is the restriction of `g`, then `g` maps `A` into `B`. -/
 @[to_additive /-- If a homomorphism `A →+ B` is the restriction of `g`, then `g` maps `A` into
@@ -36,15 +36,18 @@ theorem le_comap_of_subtype_comp_eq (hf : B.subtype.comp f = g.comp A.subtype) :
     A ≤ B.comap g := by
   simpa only [range_subtype] using MonoidHom.range_le_comap_range_of_comp_eq hf.symm
 
-/-- For `A ≤ A'` and `B ≤ B'`, the restrictions `A →* B` and `A' →* B'` of one homomorphism commute
-with the inclusions. -/
-@[to_additive /-- For `A ≤ A'` and `B ≤ B'`, the restrictions `A →+ B` and `A' →+ B'` of one
-homomorphism commute with the inclusions. -/]
-theorem inclusion_comp_eq_comp_inclusion (hf : B.subtype.comp f = g.comp A.subtype)
-    (hf' : B'.subtype.comp f' = g.comp A'.subtype) (hA : A ≤ A') (hB : B ≤ B') :
-    (inclusion hB).comp f = f'.comp (inclusion hA) := by
-  rw [← MonoidHom.cancel_left B'.subtype_injective, ← MonoidHom.comp_assoc,
-    ← MonoidHom.comp_assoc, subtype_comp_inclusion, hf', hf, MonoidHom.comp_assoc,
-    subtype_comp_inclusion]
+/-- The restrictions of the four homomorphisms in a commutative square to subgroups form a
+commutative square. -/
+@[to_additive /-- The restrictions of the four homomorphisms in a commutative square to subgroups
+form a commutative square. -/]
+theorem comp_eq_comp_of_subtype_comp_eq {G' H' : Type*} [Group G'] [Group H'] {g' : G' →* H'}
+    {u : G →* G'} {v : H →* H'} {A' : Subgroup G'} {B' : Subgroup H'} {f' : A' →* B'}
+    {u' : A →* A'} {v' : B →* B'} (h : v.comp g = g'.comp u)
+    (hf : B.subtype.comp f = g.comp A.subtype) (hf' : B'.subtype.comp f' = g'.comp A'.subtype)
+    (hu : A'.subtype.comp u' = u.comp A.subtype) (hv : B'.subtype.comp v' = v.comp B.subtype) :
+    v'.comp f = f'.comp u' := by
+  rw [← MonoidHom.cancel_left B'.subtype_injective, ← MonoidHom.comp_assoc, hv,
+    MonoidHom.comp_assoc, hf, ← MonoidHom.comp_assoc, h, MonoidHom.comp_assoc, ← hu,
+    ← MonoidHom.comp_assoc, ← hf', MonoidHom.comp_assoc]
 
 end Subgroup
