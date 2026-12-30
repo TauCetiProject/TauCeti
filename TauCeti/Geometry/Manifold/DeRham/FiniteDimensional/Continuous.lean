@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 public import TauCeti.Geometry.Manifold.DeRham.FiniteDimensional
 public import TauCeti.Geometry.Manifold.DifferentialForm.ParametricIntegral
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.ContMDiffMap
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -52,6 +53,8 @@ symplectomorphism near the identity with the class of its one-form in the diagon
   parameter.
 * `TauCeti.deRhamCohomology.continuous_mk_of_continuous_manifoldWeakWhitney`: the de Rham class of
   a closed one-form depends continuously on its section in the weak Whitney topology.
+* `TauCeti.deRhamCohomology.exists_mem_nhds_forall_mk_mem`: the closed one-forms whose sections are
+  close to the zero section in the weak Whitney topology have de Rham classes close to `0`.
 
 ## References
 
@@ -65,7 +68,7 @@ symplectomorphism near the identity with the class of its one-form in the diagon
 public section
 
 open Bundle Module
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -114,6 +117,26 @@ theorem continuous_mk_of_continuous_manifoldWeakWhitney
   continuous_mk_of_continuous_degreeOneEquiv <|
     (ContMDiffMap.continuous_eval_manifoldWeakWhitney.comp
       (hf.prodMap continuous_id)).congr fun q ↦ by simpa using hfθ q.1 q.2
+
+open scoped TauCeti.ManifoldWeakWhitney in
+/-- **Closed one-forms near zero have de Rham classes near zero.** On a manifold with
+finite-dimensional `H¹_dR(M)`, for every neighbourhood `W` of `0` in `H¹_dR(M)` there is a
+neighbourhood `N` of the zero section, for the weak Whitney topology on the smooth maps `M → T*M`,
+such that every closed one-form with section in `N` has its class in `W`. -/
+theorem exists_mem_nhds_forall_mk_mem {W : Set (deRhamCohomology I M 1)} (hW : W ∈ 𝓝 0) :
+    ∃ N ∈ 𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞
+        fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap,
+      ∀ θ : closedForms I M 1, (SmoothForm.degreeOneEquiv θ.val).toContMDiffMap ∈ N →
+        mk I 1 θ ∈ W := by
+  let sec : closedForms I M 1 → C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ :=
+    fun θ ↦ (SmoothForm.degreeOneEquiv θ.val).toContMDiffMap
+  let : TopologicalSpace (closedForms I M 1) := .induced sec inferInstance
+  have hc : Continuous fun θ : closedForms I M 1 ↦ mk I 1 θ :=
+    continuous_mk_of_continuous_manifoldWeakWhitney continuous_induced_dom (θ := id) fun θ x ↦
+      ContMDiffSection.toContMDiffMap_apply (SmoothForm.degreeOneEquiv θ.val) x
+  obtain ⟨N, hN, hNW⟩ := Filter.mem_comap.1 (nhds_induced sec (0 : closedForms I M 1) ▸
+    hc.continuousAt (x := 0) (by simpa using hW))
+  exact ⟨N, by simpa [sec] using hN, fun θ hθ ↦ hNW hθ⟩
 
 end deRhamCohomology
 
