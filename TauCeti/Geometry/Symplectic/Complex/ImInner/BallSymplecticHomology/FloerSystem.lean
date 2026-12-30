@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.BallSymplecticHomology.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix
 public import TauCeti.Geometry.Symplectic.Floer.OrbitDegree.Quadratic
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex.Basic
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Monotone
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
@@ -29,7 +29,8 @@ vanishes.
 * **Generators.** For `a ∉ π ℤ` the only one-periodic orbit is the constant orbit at the origin
   (`TauCeti.periodicOrbitsIn_mul_norm_sq`), of Floer degree `-n (2 ⌊a / π⌋ + 1)`
   (`TauCeti.floerDegree_mul_norm_sq`). So the Floer differential vanishes
-  (`TauCeti.floerMatrix_mul_norm_sq`).
+  (`TauCeti.floerMatrix_mul_norm_sq`), and the Floer cohomology is one-dimensional
+  (`TauCeti.finrank_homology_floerComplex_mul_norm_sq`).
 * **Continuation cylinders.** For slopes `a ≤ b` the continuation homotopy from `a ‖z‖²` to
   `b ‖z‖²` is monotone, and the origin is an orbit of action zero of each of its Hamiltonians. By
   the rigidity of monotone continuation cylinders between orbits of equal action, the only
@@ -103,6 +104,26 @@ theorem floerMatrix_mul_norm_sq (ha : ∀ k : ℤ, a ≠ k * Real.pi)
   have := subsingleton_periodicOrbitsIn_mul_norm_sq (G := G) (B := B) ha
   ext x y
   rw [Subsingleton.elim y x, floerMatrix_apply_self, Matrix.zero_apply]
+
+/-- **The Floer cohomology of `a ‖z‖²`.** For a slope `a ∉ π ℤ` and a set `B` containing the
+origin, the mod-two Floer cohomology of `a ‖z‖²` is one-dimensional, in degree
+`-n (2 ⌊a / π⌋ + 1)`, for `n` the complex dimension. -/
+theorem finrank_homology_floerComplex_mul_norm_sq (ha : ∀ k : ℤ, a ≠ k * Real.pi) (hB : 0 ∈ B)
+    (J : ℝ → G → AlmostComplexStructure G)
+    (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : G) ↦ a * ‖y‖ ^ 2))
+    [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B)]
+    (hsq : (imInnerSymplecticForm G).floerMatrix J B hH *
+      (imInnerSymplecticForm G).floerMatrix J B hH = 0) (n : ℤ) :
+    finrank (ZMod 2) (((imInnerSymplecticForm G).floerComplex J B hH hsq).homology n) =
+      if n = -(finrank ℂ G * (2 * ⌊a / Real.pi⌋ + 1)) then 1 else 0 := by
+  rw [finrank_homology_floerComplex_of_floerMatrix_eq_zero _ _ _ _ _
+    (floerMatrix_mul_norm_sq ha J hH), Fintype.card_subtype]
+  simp only [floerDegree_mul_norm_sq ha, eq_comm (a := n)]
+  split_ifs with hn
+  · rw [Finset.filter_true_of_mem fun _ _ ↦ hn, Finset.card_univ, Fintype.card_eq_one_iff]
+    have := subsingleton_periodicOrbitsIn_mul_norm_sq (G := G) (B := B) ha
+    exact ⟨⟨0, (periodicOrbitsIn_mul_norm_sq ha hB).superset rfl⟩, fun x ↦ Subsingleton.elim x _⟩
+  · rw [Finset.filter_false_of_mem fun _ _ ↦ hn, Finset.card_empty]
 
 end Generators
 
@@ -190,33 +211,32 @@ section Cocycles
 variable {A : Type uA} [Ring A] [Algebra (ZMod 2) A] {𝒜 : ℤ → Submodule (ZMod 2) A}
   [GradedAlgebra 𝒜] {d : A →ₗ[ZMod 2] A}
 
+variable (h : IsDGAlgebra 𝒜 d)
+
 /-- **The twisting cocycle of the Floer differential of `a ‖z‖²`**, for a slope `a ∉ π ℤ` and
-almost complex structures `J_t`. The generators are the one-periodic orbits, the index is minus the
-Floer degree, `-CZ`, and the entries are the mod-two counts of
-`TauCeti.SymplecticForm.floerMatrix`, for trajectories with values in all of `G`. They all vanish
+almost complex structures `J_t`: the Floer twisting cocycle
+`TauCeti.SymplecticForm.floerTwistingCocycle` for trajectories with values in all of `G`. The
+generators are the one-periodic orbits, the index is minus the Floer degree, `-CZ`, and the entries
+are the mod-two counts of `TauCeti.SymplecticForm.floerMatrix`. They all vanish
 (`TauCeti.floerMatrix_mul_norm_sq`). -/
 noncomputable def mulNormSqTwistingCocycle {a : ℝ} (ha : ∀ k : ℤ, a ≠ k * Real.pi)
     (J : ℝ → G → AlmostComplexStructure G)
     [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) univ)] :
     TwistingCocycle 𝒜 d ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) univ)
-      fun x ↦ -floerDegree (contDiff_uncurry_mul_norm_sq ℂ a) x where
-  m x y := algebraMap (ZMod 2) A
-    ((imInnerSymplecticForm G).floerMatrix J univ (contDiff_uncurry_mul_norm_sq ℂ a) x y)
-  mem_graded := by simp [floerMatrix_mul_norm_sq ha]
-  twisting := by simp [floerMatrix_mul_norm_sq ha]
-  one_sided := by simp [floerMatrix_mul_norm_sq ha]
+      fun x ↦ -floerDegree (contDiff_uncurry_mul_norm_sq ℂ a) x :=
+  floerTwistingCocycle J univ (contDiff_uncurry_mul_norm_sq ℂ a) h
+    (by rw [floerMatrix_mul_norm_sq ha, mul_zero])
 
-omit [GradedAlgebra 𝒜] in
 /-- The entries of the twisting cocycle of `a ‖z‖²` are the entries of the Floer matrix. -/
 @[simp]
 theorem mulNormSqTwistingCocycle_m {a : ℝ} (ha : ∀ k : ℤ, a ≠ k * Real.pi)
     (J : ℝ → G → AlmostComplexStructure G)
     [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) univ)] (x y) :
-    (mulNormSqTwistingCocycle (𝒜 := 𝒜) (d := d) ha J).m x y = algebraMap (ZMod 2) A
+    (mulNormSqTwistingCocycle h ha J).m x y = algebraMap (ZMod 2) A
       ((imInnerSymplecticForm G).floerMatrix J univ (contDiff_uncurry_mul_norm_sq ℂ a) x y) :=
-  (rfl)
+  floerTwistingCocycle_m ..
 
-variable (h : IsDGAlgebra 𝒜 d) {a b : ℝ}
+variable {a b : ℝ}
   (ha : ∀ k : ℤ, a ≠ k * Real.pi) (hb : ∀ k : ℤ, b ≠ k * Real.pi)
   {Jm Jp : ℝ → G → AlmostComplexStructure G}
   (hJmt : ∀ t x, (imInnerSymplecticForm G).Tames (Jm t x))
@@ -249,8 +269,8 @@ variable [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * �
 `TauCeti.SymplecticForm.continuationMatrix` for the continuation homotopies from `(J₋, a ‖z‖²)` to
 `(J₊, b ‖z‖²)` and solutions with values in all of `G`. -/
 noncomputable def mulNormSqContinuationCocycle :
-    ContinuationCocycle (mulNormSqTwistingCocycle (𝒜 := 𝒜) (d := d) ha Jm)
-      (mulNormSqTwistingCocycle hb Jp) where
+    ContinuationCocycle (mulNormSqTwistingCocycle h ha Jm)
+      (mulNormSqTwistingCocycle h hb Jp) where
   ν x y := algebraMap (ZMod 2) A ((imInnerSymplecticForm G).continuationMatrix
     (continuationAlmostComplex imInnerSymplecticForm_compatible Jm Jp hJmt hJpt) (fun _ _ ↦ 0)
     (continuationHomotopy (fun _ y ↦ a * ‖y‖ ^ 2) fun _ y ↦ b * ‖y‖ ^ 2)
@@ -301,7 +321,7 @@ constant cylinder at the origin is counted. -/
 theorem mulNormSqContinuationCocycle_self [DecidableEq
       ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) univ)] :
     mulNormSqContinuationCocycle h ha ha hJmt hJmt =
-      .refl h.map_one_eq_zero (mulNormSqTwistingCocycle (𝒜 := 𝒜) ha Jm) := by
+      .refl h.map_one_eq_zero (mulNormSqTwistingCocycle h ha Jm) := by
   have := subsingleton_periodicOrbitsIn_mul_norm_sq (G := G) (B := univ) ha
   ext x y
   rw [mulNormSqContinuationCocycle_ν_eq_ite h ha ha hJmt hJmt le_rfl hJm hJm,
@@ -362,7 +382,7 @@ noncomputable def mulNormSq : ContinuationSystem.{w, 0, uA, uG} 𝒜 d h ι :=
   letI (i : ι) := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha i)
   { P := fun i ↦ (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a i * ‖y‖ ^ 2) univ
     ind := fun i x ↦ -floerDegree (contDiff_uncurry_mul_norm_sq ℂ (a i)) x
-    m := fun i ↦ mulNormSqTwistingCocycle (ha i) (J i)
+    m := fun i ↦ mulNormSqTwistingCocycle h (ha i) (J i)
     ν := fun i j _ ↦ mulNormSqContinuationCocycle h (ha i) (ha j) (hJt i) (hJt j)
     nonempty_refl := fun i ↦
       ⟨.ofEq (mulNormSqContinuationCocycle_self h (ha i) (hJt i) (hJ i)).symm⟩
@@ -384,7 +404,7 @@ theorem mulNormSq_ind (i : ι)
 @[simp]
 theorem mulNormSq_m (i : ι) :
     letI := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha i)
-    (mulNormSq h hmono ha hJ hJt).m i = mulNormSqTwistingCocycle (ha i) (J i) :=
+    (mulNormSq h hmono ha hJ hJt).m i = mulNormSqTwistingCocycle h (ha i) (J i) :=
   (rfl)
 
 @[simp]
