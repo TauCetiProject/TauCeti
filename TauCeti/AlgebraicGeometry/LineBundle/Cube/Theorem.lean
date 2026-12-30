@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Basic
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.UnionOfSlices
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Geometrically.Integral.Over
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
@@ -26,6 +27,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 
@@ -36,9 +38,11 @@ Let `X` and `Y` be proper, flat and geometrically integral over a locally Noethe
 with sections `x₀` and `y₀`, and let `T` be any scheme over `S`. A line bundle on `X × Y × T` whose
 restrictions to `{x₀} × Y × T`, to `X × {y₀} × T` and, for every connected component of `T`, to the
 fibre over one of its points are trivial is trivial
-(`TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_isPullback_of_slices`, and
-`TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_pullback_slices_eq_one` for products in
-`Over S`).
+(`TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_isPullback_of_slices`, for arbitrary cartesian
+squares). If `T` has a section `t₀` over `S` that meets every connected component of `T`, it is
+enough that the restrictions to the three faces `{x₀} × Y × T`, `X × {y₀} × T` and `X × Y × {t₀}`
+are trivial (`TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_pullback_slices_eq_one`, for
+products in `Over S`).
 
 On a proper, flat and geometrically integral monoid scheme `G` over `S`, for instance on an abelian
 scheme, every line bundle therefore has trivial cube class
@@ -58,10 +62,12 @@ extend, so the bundle is trivial on their union `V(I)`. The ideal `I` is the inv
 ideal of the union of the two slices of `X × Y`. The slices and their intersection, which is a copy
 of `S`, are flat over `S`, so the union of the slices is flat over `S` as well, and restricting `I`
 to a fibre of `X × Y × T ⟶ T` gives the ideal of the union of the two slices of the fibre. The first
-cohomology of that ideal vanishes. The trivialization on `V(I)` therefore lifts to a section over
-the whole scheme, which vanishes nowhere on the closed fibres. A local base is reduced to this case
-by descending the bundle to a scheme of finite type over a local ring of `S`, and a general base to
-its local schemes, because triviality on fibres is then an open and closed condition.
+cohomology of that ideal vanishes. If the bundle `L` is trivial on every closed fibre, then the
+restriction of `L ⊗ I` to each closed fibre has no first cohomology either. The trivialization on
+`V(I)` therefore lifts to a section over the whole scheme, which vanishes nowhere on the closed
+fibres. A local base is reduced to this case by descending the bundle to a scheme of finite type
+over a local ring of `S`, and a general base to its local schemes, because triviality on fibres is
+then an open and closed condition.
 
 Lifting the trivialization from `V(I)` in one step replaces the usual argument over Artinian bases,
 where a trivialization of the closed fibre is extended along successive small thickenings.
@@ -122,26 +128,6 @@ private theorem pullback_subschemeι_comap_ker_inf_ker_eq_one [IsClosedImmersion
   · rw [pullback_comp, Scheme.IdealSheafData.inclusion_subschemeι, hface sX hcX, pullback_one]
   · rw [pullback_comp, Scheme.IdealSheafData.inclusion_subschemeι, hface sB hcB, pullback_one]
 
-include hsX hx₀ in
-/-- The section `(x₀, b₀)` gives a point of the union of the two faces on every fibre. -/
-private theorem exists_mem_support_comap_ker_inf_ker {L : Type u} [Field L]
-    {l : Spec (.of L) ⟶ S} {Q Z : Scheme.{u}} {q : Q ⟶ P} {g : Z ⟶ Q}
-    {z : Z ⟶ Spec (.of L)} (HZ : IsPullback (g ≫ q) z (pX ≫ f) l) :
-    ∃ y, g y ∈ ((sX.ker ⊓ sB.ker).comap q).support := by
-  let e : Spec (.of L) ⟶ Z := HZ.lift (l ≫ x₀ ≫ sX) (𝟙 _)
-    (by simp only [Category.assoc, reassoc_of% hsX, hx₀, Category.comp_id, Category.id_comp])
-  have he : (e ≫ g) ≫ q = l ≫ x₀ ≫ sX := by
-    rw [Category.assoc]
-    exact HZ.lift_fst _ _ _
-  refine ⟨e (IsLocalRing.closedPoint L), ?_⟩
-  have hle : sX.ker ⊓ sB.ker ≤ (l ≫ x₀ ≫ sX).ker := by
-    rw [← Category.assoc]
-    exact inf_le_left.trans (Scheme.Hom.le_ker_comp _ _)
-  rw [← SetLike.mem_coe, Scheme.IdealSheafData.support_comap]
-  have := Scheme.IdealSheafData.support_antitone hle (Scheme.Hom.range_subset_ker_support _
-    ⟨IsLocalRing.closedPoint L, rfl⟩)
-  rwa [← he] at this
-
 include H hsX hsXb hsB hsBx hx₀ in
 /-- **The theorem of the cube over a Noetherian affine base.** Here `P = X ×_S B` and
 `Q = P ×_S Spec R`. A class on `Q` that is trivial on the faces `X ×_S {b₀} ×_S Spec R` and
@@ -177,8 +163,7 @@ private theorem eq_one_of_slices_of_isNoetherianRing [IsProper f] [Flat f]
     (IsPullback.of_hasPullback r (φ m)).paste_horiz HQ
   refine L.mk_eq_one_of_forall_fiber (R := R) ((sX.ker ⊓ sB.ker).comap q)
     (pullback_subschemeι_comap_ker_inf_ker_eq_one H hsX hsXb hsB hsBx hx₀ HQ _ hcX hcB)
-    (fun m _ ↦ ?_) (fun m _ ↦ ?_) (fun m _ ↦ ?_)
-    (fun m _ ↦ exists_mem_support_comap_ker_inf_ker hsX hx₀ (Hm m))
+    (fun m _ ↦ ?_) (fun m _ ↦ ?_) (fun m _ ↦ ?_) (fun m _ ↦ ?_)
   · refine ((mk L).pullback_eq_one_iff_pullback_fiberι_eq_one r
       (IsPullback.of_hasPullback r (φ m))).2 (hc _ ?_)
     have : φ m (IsLocalRing.closedPoint m.ResidueField) = (⟨m, inferInstance⟩ : PrimeSpectrum R) :=
@@ -197,23 +182,17 @@ private theorem eq_one_of_slices_of_isNoetherianRing [IsProper f] [Flat f]
     -- `Q ↘ Spec R` is `r` by the local `Over` instance above.
     change IsField Γ(Limits.pullback r (φ m), ⊤)
     exact isField_of_universallyClosed m.ResidueField (Limits.pullback.snd r (φ m))
+  · -- The section `(x₀, b₀)` gives a point of the union of the two faces on every fibre.
+    obtain ⟨y, -, hy⟩ := (Hm m).exists_apply_eq_and_mem_support_of_le_ker (σ := x₀ ≫ sX)
+      (by rw [Category.assoc, reassoc_of% hsX, hx₀])
+      (inf_le_left.trans (Scheme.Hom.le_ker_comp _ _)) (IsLocalRing.closedPoint m.ResidueField)
+    exact ⟨y, by rwa [Scheme.IdealSheafData.support_comap]⟩
 
 /-! ### Correcting a class along the faces -/
 
 section Correction
 
-variable {T Q : Scheme.{u}} {p : P ⟶ S} {q : Q ⟶ P} {r : Q ⟶ T} {t : T ⟶ S} {e : P ⟶ P}
-
-/-- The endomorphism of `Q = P ×_S T` given by an endomorphism `e` of `P` over `S`. -/
-private noncomputable def slide (HQ : IsPullback q r p t) (he : e ≫ p = p) : Q ⟶ Q :=
-  HQ.lift (q ≫ e) r (by rw [Category.assoc, he, HQ.w])
-
-private theorem comp_slide (HQ : IsPullback q r p t) (he : e ≫ p = p) {Z : Scheme.{u}}
-    {z z' : Z ⟶ Q} (h₁ : z ≫ q ≫ e = z' ≫ q) (h₂ : z ≫ r = z' ≫ r) :
-    z ≫ slide HQ he = z' := by
-  refine HQ.hom_ext ?_ ?_
-  · rw [Category.assoc, slide, HQ.lift_fst, h₁]
-  · rw [Category.assoc, slide, HQ.lift_snd, h₂]
+variable {T Q : Scheme.{u}} {r : Q ⟶ T} {t : T ⟶ S}
 
 include H hsX hsXb hsB hsBx hx₀ in
 /-- If the pullback of a class `a` along `P ×_S T ⟶ P ×_S T'` is trivial on both faces, then it is
@@ -232,38 +211,39 @@ private theorem exists_pullback_eq_and_slices {T' Q' : Scheme.{u}} {q : Q ⟶ P}
   have e₂ : (π ≫ sB) ≫ pX ≫ f = pX ≫ f := by simp only [Category.assoc, H.w, reassoc_of% hsB]
   have e₀ : (pX ≫ f ≫ x₀ ≫ sX) ≫ pX ≫ f = pX ≫ f := by
     simp only [Category.assoc, reassoc_of% hsX, hx₀, Category.comp_id]
-  refine ⟨a / (pullback (slide HQ' e₁) a * pullback (slide HQ' e₂) a) * pullback (slide HQ' e₀) a,
-    ?_, ?_, ?_⟩
+  refine ⟨a / (pullback (HQ'.baseChangeMap HQ' _ e₁) a * pullback (HQ'.baseChangeMap HQ' _ e₂) a) *
+    pullback (HQ'.baseChangeMap HQ' _ e₀) a, ?_, ?_, ?_⟩
   · -- Upstairs, each of the three correction terms factors through a face.
     have key {Y : Scheme.{u}} {s : Y ⟶ P} {v : P ⟶ Y} {e : P ⟶ P} (he : e ≫ pX ≫ f = pX ≫ f)
         (hev : v ≫ s = e) (h : pullback (Limits.pullback.fst q s) (pullback g a) = 1) :
-        pullback g (pullback (slide HQ' he) a) = 1 := by
-      have : g ≫ slide HQ' he = slide HQ he ≫ g := comp_slide HQ' he
-        (by rw [reassoc_of% hg, Category.assoc, hg, slide, HQ.lift_fst])
-        (by rw [Category.assoc, hι, slide, HQ.lift_snd_assoc])
+        pullback g (pullback (HQ'.baseChangeMap HQ' _ he) a) = 1 := by
+      have : g ≫ HQ'.baseChangeMap HQ' _ he = HQ.baseChangeMap HQ _ he ≫ g :=
+        HQ'.comp_baseChangeMap HQ' he
+          (by rw [reassoc_of% hg, Category.assoc, hg, HQ.baseChangeMap_fst])
+          (by rw [Category.assoc, hι, HQ.baseChangeMap_snd_assoc])
       rw [pullback_comp, this, ← pullback_comp]
       refine pullback_eq_one_of_comp_eq h (x := q ≫ v) ?_
-      rw [slide, HQ.lift_fst, Category.assoc, hev]
+      rw [HQ.baseChangeMap_fst, Category.assoc, hev]
     rw [pullback_mul, pullback_div, pullback_mul, key e₁ rfl haX, key e₂ rfl haB,
       key e₀ (v := pX ≫ f ≫ x₀) (by simp only [Category.assoc]) haX, mul_one, mul_one, div_one]
   · have w := Limits.pullback.condition (f := q') (g := sX)
-    have h₁ := comp_slide HQ' e₁ (z := Limits.pullback.fst _ sX)
+    have h₁ := HQ'.comp_baseChangeMap HQ' e₁ (z := Limits.pullback.fst _ sX)
       (z' := Limits.pullback.fst _ sX) (by rw [reassoc_of% w, reassoc_of% hsX, w]) rfl
-    have h₂ := comp_slide HQ' e₂ (z := Limits.pullback.fst _ sX)
-      (z' := Limits.pullback.fst _ sX ≫ slide HQ' e₀)
-      (by rw [Category.assoc, slide, HQ'.lift_fst, reassoc_of% w, reassoc_of% w,
+    have h₂ := HQ'.comp_baseChangeMap HQ' e₂ (z := Limits.pullback.fst _ sX)
+      (z' := Limits.pullback.fst _ sX ≫ HQ'.baseChangeMap HQ' _ e₀)
+      (by rw [Category.assoc, HQ'.baseChangeMap_fst, reassoc_of% w, reassoc_of% w,
         reassoc_of% hsX, reassoc_of% hsXb, hc])
-      (by rw [Category.assoc, slide, HQ'.lift_snd])
+      (by rw [Category.assoc, HQ'.baseChangeMap_snd])
     rw [pullback_mul, pullback_div, pullback_mul, pullback_comp, pullback_comp, pullback_comp, h₁,
       h₂, div_mul_eq_mul_div, div_self']
   · have w := Limits.pullback.condition (f := q') (g := sB)
-    have h₂ := comp_slide HQ' e₂ (z := Limits.pullback.fst _ sB)
+    have h₂ := HQ'.comp_baseChangeMap HQ' e₂ (z := Limits.pullback.fst _ sB)
       (z' := Limits.pullback.fst _ sB) (by rw [reassoc_of% w, reassoc_of% hsB, w]) rfl
-    have h₁ := comp_slide HQ' e₁ (z := Limits.pullback.fst _ sB)
-      (z' := Limits.pullback.fst _ sB ≫ slide HQ' e₀)
-      (by rw [Category.assoc, slide, HQ'.lift_fst, reassoc_of% w, reassoc_of% w,
+    have h₁ := HQ'.comp_baseChangeMap HQ' e₁ (z := Limits.pullback.fst _ sB)
+      (z' := Limits.pullback.fst _ sB ≫ HQ'.baseChangeMap HQ' _ e₀)
+      (by rw [Category.assoc, HQ'.baseChangeMap_fst, reassoc_of% w, reassoc_of% w,
         reassoc_of% hsBx, reassoc_of% hsBx, reassoc_of% hx₀])
-      (by rw [Category.assoc, slide, HQ'.lift_snd])
+      (by rw [Category.assoc, HQ'.baseChangeMap_snd])
     rw [pullback_mul, pullback_div, pullback_mul, pullback_comp, pullback_comp, pullback_comp, h₁,
       h₂, div_mul_eq_mul_div, div_eq_one]
     exact mul_comm _ _
@@ -272,15 +252,12 @@ end Correction
 
 /-! ### Local and connected bases -/
 
-variable [IsProper f] [Flat f] [GeometricallyIntegral f] [IsProper b] [Flat b]
-  [GeometricallyIntegral b] {Q : Scheme.{u}} {q : Q ⟶ P}
+variable {Q : Scheme.{u}} {q : Q ⟶ P}
 
-omit [Flat f] [Flat b] in
-include H in
 /-- To pass from both faces and the fibre over a point `s` to the local scheme of `T` at `s`, it is
 enough to treat that local scheme and the fibre over its closed point. -/
-private theorem pullback_fromSpecStalk_eq_one_of_forall {T : Scheme.{u}} {t : T ⟶ S} {r : Q ⟶ T}
-    (HQ : IsPullback q r (pX ≫ f) t) (c : LineBundleClass Q)
+private theorem pullback_fromSpecStalk_eq_one_of_forall {T : Scheme.{u}} {r : Q ⟶ T}
+    (c : LineBundleClass Q)
     (hcX : pullback (Limits.pullback.fst q sX) c = 1)
     (hcB : pullback (Limits.pullback.fst q sB) c = 1) (s : T)
     (hc : pullback (r.fiberι s) c = 1)
@@ -290,15 +267,22 @@ private theorem pullback_fromSpecStalk_eq_one_of_forall {T : Scheme.{u}} {t : T 
       pullback ((Limits.pullback.snd r (T.fromSpecStalk s)).fiberι
         (IsLocalRing.closedPoint (T.presheaf.stalk s))) c' = 1 → c' = 1) :
     pullback (Limits.pullback.fst r (T.fromSpecStalk s)) c = 1 := by
-  have : IsProper pX := MorphismProperty.of_isPullback H.flip inferInstance
-  have := GeometricallyIntegral.comp_of_isPullback H
-  have : IsProper r := MorphismProperty.of_isPullback HQ inferInstance
-  have : GeometricallyIntegral r := MorphismProperty.of_isPullback HQ inferInstance
+  -- The fibres over the local scheme map to the fibres of `r`.
+  have hfib (s' : Spec (T.presheaf.stalk s))
+      (h : pullback (r.fiberι (T.fromSpecStalk s s')) c = 1) :
+      pullback ((Limits.pullback.snd r (T.fromSpecStalk s)).fiberι s')
+        (pullback (Limits.pullback.fst r (T.fromSpecStalk s)) c) = 1 := by
+    rw [pullback_comp, ← (IsPullback.of_hasPullback r
+      (T.fromSpecStalk s)).toCommSq.fiberBaseChangeMap_comp_fiberι, ← pullback_comp, h,
+      pullback_one]
   refine hloc _ (pullback_fst_comp_pullback_eq_one hcX _) (pullback_fst_comp_pullback_eq_one hcB _)
-    ((pullback_fiberι_pullback_eq_one_iff c r (IsPullback.of_hasPullback _ _) _).2 ?_)
+    (hfib _ ?_)
   have : T.fromSpecStalk s (IsLocalRing.closedPoint (T.presheaf.stalk s)) = s :=
     Scheme.fromSpecStalk_closedPoint
   rwa [this]
+
+variable [IsProper f] [Flat f] [GeometricallyIntegral f] [IsProper b] [Flat b]
+  [GeometricallyIntegral b]
 
 include H hsX hsXb hsB hsBx hx₀ in
 /-- Over a locally Noetherian scheme `T`, triviality on both faces and on the fibre over a point `s`
@@ -309,7 +293,7 @@ private theorem pullback_fromSpecStalk_eq_one_of_isLocallyNoetherian {T : Scheme
     (hcB : pullback (Limits.pullback.fst q sB) c = 1) (s : T)
     (hc : pullback (r.fiberι s) c = 1) :
     pullback (Limits.pullback.fst r (T.fromSpecStalk s)) c = 1 := by
-  refine pullback_fromSpecStalk_eq_one_of_forall H HQ c hcX hcB s hc fun c' h₁ h₂ h₃ ↦
+  refine pullback_fromSpecStalk_eq_one_of_forall c hcX hcB s hc fun c' h₁ h₂ h₃ ↦
     eq_one_of_slices_of_isNoetherianRing H hsX hsXb hsB hsBx hx₀ (R := T.presheaf.stalk s)
       ((IsPullback.of_hasPullback r (T.fromSpecStalk s)).paste_horiz HQ) c' h₁ h₂ fun s' hs' ↦ ?_
   obtain rfl : s' = IsLocalRing.closedPoint (T.presheaf.stalk s) :=
@@ -375,7 +359,7 @@ private theorem pullback_fromSpecStalk_eq_one_of_slices {T : Scheme.{u}} {t : T 
     (hcB : pullback (Limits.pullback.fst q sB) c = 1) (s : T)
     (hc : pullback (r.fiberι s) c = 1) :
     pullback (Limits.pullback.fst r (T.fromSpecStalk s)) c = 1 :=
-  pullback_fromSpecStalk_eq_one_of_forall H HQ c hcX hcB s hc fun c' h₁ h₂ h₃ ↦
+  pullback_fromSpecStalk_eq_one_of_forall c hcX hcB s hc fun c' h₁ h₂ h₃ ↦
     eq_one_of_slices_of_isLocalRing H hsX hsXb hsB hsBx hx₀ (R := T.presheaf.stalk s)
       ((IsPullback.of_hasPullback r (T.fromSpecStalk s)).paste_horiz HQ) c' h₁ h₂ h₃
 
@@ -396,7 +380,7 @@ theorem eq_one_of_isPullback_of_slices {T : Scheme.{u}} {t : T ⟶ S} {r : Q ⟶
   have := GeometricallyIntegral.comp_of_isPullback H
   -- `b` is flat and surjective, hence an epimorphism, so `x₀` is a section of `f`.
   have : Epi b := Flat.epi_of_flat_of_surjective b
-  have hx₀ : x₀ ≫ f = 𝟙 _ := H.flip.section_comp_eq_id_of_slice hsB hsBx
+  have hx₀ : x₀ ≫ f = 𝟙 _ := H.flip.toCommSq.section_comp_eq_id_of_slice hsB hsBx
   let e := HQ.lift (t ≫ x₀ ≫ sX) (𝟙 T)
     (by simp only [Category.assoc, reassoc_of% hsX, hx₀, Category.comp_id, Category.id_comp])
   refine eq_one_of_pullback_fiberι_eq_one HQ (e := e) (HQ.lift_snd _ _ _) c

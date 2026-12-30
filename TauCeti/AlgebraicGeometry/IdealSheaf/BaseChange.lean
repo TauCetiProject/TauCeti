@@ -24,9 +24,9 @@ This file identifies the closed subscheme of an ideal sheaf pulled back along a 
 projection with the corresponding base change. It also records the resulting preservation of
 flatness and fibre rank for the closed subscheme, and the affine-local form of that flatness: over
 affine opens `W ⊆ S` and `U ⊆ f⁻¹ W`, the quotient `Γ(X, U) ⧸ I(U)` is flat over `Γ(S, W)`
-(`flat_appLE_comp_ofHom_quotient_mk`, and `flat_quotient_ideal` for the module structure given by
-`f.appLE W U`). Conversely, flatness of that quotient is exactly flatness of
-the restricted subscheme morphism (`TauCeti.flat_resLE_subschemeι_iff`).
+(`AlgebraicGeometry.Scheme.IdealSheafData.flat_quotient_ideal`). Conversely, flatness of that
+quotient is exactly flatness of the restricted subscheme morphism
+(`TauCeti.flat_resLE_subschemeι_iff`).
 
 The ideal sheaf of a closed immersion pulled back along any pullback square is the inverse image
 of its ideal sheaf (`AlgebraicGeometry.Scheme.IdealSheafData.ker_eq_comap_of_isPullback`). Pulling
@@ -303,18 +303,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.comap_ker_comm_of_comp_eq_id
   rw [← ker_eq_comap_of_isPullback x₀ (IsPullback.of_hasPullback δ x₀),
     ← ker_eq_comap_of_isPullback δ (IsPullback.of_hasPullback δ x₀).flip, hp]
 
-/-- If the closed subscheme of `I` is flat over `S`, then over an affine open `W` of `S`, the
-quotient `Γ(X, U) ⧸ I(U)` is flat over `Γ(S, W)` for every affine open `U ⊆ f⁻¹ W`. -/
-theorem flat_appLE_comp_ofHom_quotient_mk (I : X.IdealSheafData) (f : X ⟶ S)
-    [Flat (I.subschemeι ≫ f)] {W : S.Opens} (hW : IsAffineOpen W) (U : X.affineOpens)
-    (hUW : U.val ≤ f ⁻¹ᵁ W) :
-    (f.appLE W U hUW ≫ CommRingCat.ofHom (Ideal.Quotient.mk (I.ideal U))).hom.Flat := by
-  have h := (I.subschemeι ≫ f).flat_appLE hW (U.property.preimage I.subschemeι)
-    ((Scheme.Hom.preimage_mono _ hUW).trans_eq rfl)
-  rw [← Scheme.Hom.appLE_comp_appLE I.subschemeι f W U.val _ hUW le_rfl,
-    ← Scheme.Hom.app_eq_appLE, subschemeι_app, ← Category.assoc] at h
-  exact (RingHom.Flat.respectsIso.cancel_right_isIso _ _).mp h
-
 /-- **Inverse images of finite closed subschemes are finite.** If the closed subscheme of `I` is
 finite over `S` through `f : X ⟶ S` and `g : X' ⟶ X` is finite, then the closed subscheme of the
 inverse image `I.comap g`, which is `X' ×_X I.subscheme`, is finite over `S`. -/
@@ -462,7 +450,7 @@ theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.flat_quotient_ideal (I : 
     let _ : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U hUW).hom.toAlgebra
     Module.Flat Γ(S, W) (Γ(X, U) ⧸ I.ideal U) :=
   (f.flat_appLE_comp_ofHom_quotient_mk_iff W U hUW _).mp
-    (I.flat_appLE_comp_ofHom_quotient_mk f hW U hUW)
+    ((flat_resLE_subschemeι_iff hW U hUW).mp inferInstance)
 
 /-- Flatness of a closed subscheme can be checked on affine quotient neighbourhoods of its
 points over each affine base open. No neighbourhoods of points outside the subscheme are needed. -/

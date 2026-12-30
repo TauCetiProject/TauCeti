@@ -35,8 +35,9 @@ This is the injectivity half of the Künneth decomposition
 `H¹(X ×_K B, 𝒪) ≅ H¹(X, 𝒪) ⊕ H¹(B, 𝒪)`. It is an input of the theorem of the cube: it implies
 that the ideal sheaf of the union of the slices through two base points has no first cohomology
 (`CategoryTheory.IsPullback.subsingleton_cohomology_one_ker_inf_ker` in
-`TauCeti.AlgebraicGeometry.Cohomology.Pullback.UnionOfSlices`), so that a trivialization of a line
-bundle on the two slices extends to the product.
+`TauCeti.AlgebraicGeometry.Cohomology.Pullback.UnionOfSlices`). For a line bundle on a family of
+such products over a local base that is trivial on the closed fibre, this vanishing allows one to
+lift a trivialization on the union of the two slices to a section over the whole family.
 
 The proof combines two facts. By flat base change, a class which is trivial on the slice `sX`
 restricts to zero over `π⁻¹ V` for every affine open `V` of `B`

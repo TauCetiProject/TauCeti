@@ -11,8 +11,8 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 import TauCeti.RingTheory.Flat.Ideal
-import TauCeti.RingTheory.Flat.QuotientInf
-import TauCeti.RingTheory.Flat.QuotientRegular
+import TauCeti.RingTheory.Flat.Quotient.Inf
+import TauCeti.RingTheory.Flat.Quotient.Regular
 
 /-!
 # Ideal sheaves and flatness

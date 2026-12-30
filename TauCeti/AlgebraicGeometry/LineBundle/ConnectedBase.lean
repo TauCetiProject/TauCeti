@@ -29,10 +29,12 @@ The second set is contained in the first, since the fibre lies over the local sc
 (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_eq_one_of_pullback_fromSpecStalk`). When
 they coincide, that is when every fibre on which `c` is trivial has a trivialization of `c` over
 its local scheme, the set is open and closed. Over a connected base it is then empty or all of
-`S`. In the second case `c` is trivial over the preimages of an open cover of `S`. Since
-`π_* 𝒪_X = 𝒪_S`, these trivializations glue if `π` has a section `e`, and `c` is pulled back
-from `S`, namely `c = π^* e^* c`. Over an arbitrary base it is enough that `c` is trivial on one
-fibre over each connected component.
+`S`. In the second case `c` is trivial over the preimages of an open cover of `S`. Suppose that `π`
+has a section `e`. The normalized class `c / π^* e^* c` is trivial over the preimages of an open
+cover as well, and also along `e`. Since `π_* 𝒪_X = 𝒪_S`, its local trivializations can be chosen
+to agree along `e`, hence to agree on overlaps, and they glue. So `c = π^* e^* c`, but `c` itself is
+trivial only if `e^* c` is. Over an arbitrary base it is enough that `c` is trivial on one fibre
+over each connected component.
 
 This is the connectedness argument in the proof of the theorem of the cube (Stacks, Tag 0BF4;
 Mumford, *Abelian Varieties*, §10): for a line bundle on `U ×_K V ×_K W` with `W` connected, the

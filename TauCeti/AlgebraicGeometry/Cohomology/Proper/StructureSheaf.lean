@@ -40,9 +40,10 @@ which only needs `X` to be universally closed over `R`). By cohomology and base 
 zero
 (`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_forall_surjective`,
 `TauCeti.AlgebraicGeometry.projective_cohomology_zero_of_forall_surjective`), the base change map
-is then bijective along every ring map `R → R'`, and `Γ(X, 𝒪_X)` is a finite projective
-`R`-module whose rank at `p` is `dim_{κ(p)} H⁰(X_p, 𝒪) = 1`. A finite flat `R`-algebra of
-constant rank one is `R` itself (`Module.algebraMap_bijective_of_rankAtStalk`).
+is then bijective along every ring map `R → R'`
+(`bijective_cohomologyBaseChange_zero_trivial_of_isPullback`), and `Γ(X, 𝒪_X)` is a finite
+projective `R`-module whose rank at `p` is `dim_{κ(p)} H⁰(X_p, 𝒪) = 1`. A finite flat `R`-algebra
+of constant rank one is `R` itself (`Module.algebraMap_bijective_of_rankAtStalk`).
 
 The same holds after every base change, with no hypothesis on the new base. For an `R`-algebra
 `R'`, Noetherian or not, and `Y = X ×_R R'`, cohomology and base change identifies `Γ(Y, 𝒪_Y)` with
@@ -177,6 +178,20 @@ private lemma cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometr
   exact ⟨hfin 0, projective_cohomology_zero_of_forall_surjective L.obj hflat hfin hsurj,
     fun H ↦ bijective_cohomologyBaseChange_zero_of_forall_surjective L.obj hflat hfin hsurj H⟩
 
+variable {X} in
+/-- **Cohomology and base change in degree zero for the structure sheaf.** Let `R` be a Noetherian
+ring and `X` a proper flat scheme over `R` with geometrically reduced and geometrically connected
+fibres. For every `R`-algebra `R'`, Noetherian or not, and every base change `g : Y ⟶ X` of `X` to
+`R'`, the base change map `R' ⊗_R H⁰(X, 𝒪_X) ⟶ H⁰(Y, g^* 𝒪_X)` is bijective. -/
+theorem bijective_cohomologyBaseChange_zero_trivial_of_isPullback
+    [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))]
+    [GeometricallyReduced (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))]
+    {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+    {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
+    Function.Bijective (cohomologyBaseChange H.toCommSq (InvertibleSheaf.trivial X).obj 0) :=
+  (cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometricallyConnected R X).2.2 H
+
 /-- **Global functions on a proper flat family over a Noetherian ring.** Let `R` be a Noetherian
 ring and `X` a proper flat scheme over `R` with geometrically reduced and geometrically connected
 fibres. Then `R ⟶ Γ(X, 𝒪_X)` is bijective. -/
@@ -185,7 +200,7 @@ theorem
     [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))]
     [GeometricallyReduced (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))] :
     Function.Bijective (baseRingToGlobalSections R X) := by
-  obtain ⟨_, _, hbc⟩ :=
+  obtain ⟨_, _, -⟩ :=
     cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometricallyConnected R X
   -- Transport finiteness, flatness and the rank from `H⁰(X, 𝒪_X)` to the `R`-algebra `Γ(X, ⊤)`.
   let _ : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
@@ -194,8 +209,8 @@ theorem
   have : Module.Flat R Γ(X, ⊤) := Module.Flat.of_linearEquiv e.symm
   have hr : rankAtStalk (R := R) Γ(X, ⊤) = 1 := by
     ext p
-    let eₚ := LinearEquiv.ofBijective _ (hbc (R' := p.asIdeal.ResidueField)
-      (IsPullback.of_hasPullback (X ↘ Spec (.of R))
+    let eₚ := LinearEquiv.ofBijective _ (bijective_cohomologyBaseChange_zero_trivial_of_isPullback R
+      (R' := p.asIdeal.ResidueField) (IsPullback.of_hasPullback (X ↘ Spec (.of R))
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))))
     rw [← rankAtStalk_eq_of_equiv e, rankAtStalk_eq, Pi.one_apply]
     exact eₚ.finrank_eq.trans (finrank_cohomology_zero_trivial_fiber R X p)
@@ -217,8 +232,6 @@ theorem baseRingToGlobalSections_bijective_of_isPullback
     Function.Bijective (baseRingToGlobalSections R' Y) := by
   let _ : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
   let _ : Algebra R' Γ(Y, ⊤) := ((Y.baseRingToStructurePresheaf R').app (op ⊤)).hom.toAlgebra
-  obtain ⟨-, -, hbc⟩ :=
-    cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometricallyConnected R X
   -- `Γ(X, 𝒪_X) = R`, and `H⁰` of the structure sheaf commutes with the base change to `R'`.
   have hX : Function.Bijective (Algebra.linearMap R Γ(X, ⊤)) := by
     rw [Algebra.coe_linearMap, RingHom.algebraMap_toAlgebra,
@@ -231,7 +244,8 @@ theorem baseRingToGlobalSections_bijective_of_isPullback
   let e : R' ≃ₗ[R'] Γ(Y, ⊤) :=
     (TensorProduct.AlgebraTensorModule.rid R R' R').symm.trans <|
       (LinearEquiv.baseChange R R' _ _ eX).trans <|
-        (LinearEquiv.ofBijective _ (hbc H)).trans <|
+        (LinearEquiv.ofBijective _
+          (bijective_cohomologyBaseChange_zero_trivial_of_isPullback R H)).trans <|
           (cohomologyBaseLinearEquivOfIso R' (InvertibleSheaf.pullbackTrivialObjIso g) 0).trans
             (trivialCohomologyZeroBaseLinearEquiv R' Y)
   -- So the `R'`-algebra `Γ(Y, 𝒪_Y)` is free of rank one as a module.

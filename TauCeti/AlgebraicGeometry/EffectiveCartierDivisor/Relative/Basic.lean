@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-public import TauCeti.RingTheory.Flat.QuotientRegular
+public import TauCeti.RingTheory.Flat.Quotient.Regular
 import TauCeti.Algebra.Regular.SMul
 
 /-!

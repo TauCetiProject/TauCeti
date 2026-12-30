@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.TensorProduct.Quotient.BaseChange
 import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.Flat.Pi
 
@@ -72,8 +73,12 @@ theorem baseChange_inf_of_flat_quotient_sup [Module.Flat R (M ⧸ (M₁ ⊔ M₂
     (M₁ ⊓ M₂).baseChange A = M₁.baseChange A ⊓ M₂.baseChange A := by
   -- `M₁ ⊓ M₂` is the kernel of `M → M ⧸ M₁ × M ⧸ M₂`, whose cokernel is `M ⧸ (M₁ ⊔ M₂)`.
   have h := shortExact_quotientInfSupShortComplex M₁ M₂
-  have hex : Function.Exact (M₁.mkQ.prod M₂.mkQ) (quotientInfSupShortComplex M₁ M₂).g.hom :=
-    (M₁ ⊓ M₂).mkQ_surjective.comp_exact_iff_exact.mpr
+  have hcomp : (quotientInfSupShortComplex M₁ M₂).f.hom ∘ₗ (M₁ ⊓ M₂).mkQ =
+      M₁.mkQ.prod M₂.mkQ := by
+    rw [quotientInfSupShortComplex_f_hom, LinearMap.prod_comp, factor_comp_mk, factor_comp_mk]
+  have hex : Function.Exact (M₁.mkQ.prod M₂.mkQ) (quotientInfSupShortComplex M₁ M₂).g.hom := by
+    rw [← hcomp, LinearMap.coe_comp]
+    exact (M₁ ⊓ M₂).mkQ_surjective.comp_exact_iff_exact.mpr
       ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp h.exact)
   have : Module.Flat R (((M ⧸ M₁) × (M ⧸ M₂)) ⧸ LinearMap.range (M₁.mkQ.prod M₂.mkQ)) :=
     .of_linearEquiv (hex.linearEquivOfSurjective h.moduleCat_surjective_g)
@@ -95,12 +100,14 @@ theorem Ideal.map_algebraMap_inf_of_isPushout (R R' : Type*) {A A' : Type*} [Com
   have he : (e : R' ⊗[R] A →+* A').comp Algebra.TensorProduct.includeRightRingHom =
       algebraMap A A' := RingHom.ext fun a ↦ by simp [e, Algebra.IsPushout.equiv_tmul]
   have key (K : Ideal A) : ((K.restrictScalars R).baseChange R').map
-      (e.toLinearEquiv : R' ⊗[R] A →ₗ[R'] A') = (K.map (algebraMap A A')).restrictScalars R' :=
-    map_range_lTensor_eq K e (by rw [he])
+      (e.toLinearEquiv : R' ⊗[R] A →ₗ[R'] A') = (K.map (algebraMap A A')).restrictScalars R' := by
+    rw [← Submodule.range_lTensor_subtype_restrictScalars]
+    exact map_range_lTensor_eq K e (by rw [he])
   have : Module.Flat R (A ⧸ (I.restrictScalars R ⊔ J.restrictScalars R)) := by
     rw [← Submodule.restrictScalars_sup]
     exact .of_linearEquiv (Submodule.Quotient.restrictScalarsEquiv R (I ⊔ J))
   have h := congrArg (Submodule.map (e.toLinearEquiv : R' ⊗[R] A →ₗ[R'] A'))
     (Submodule.baseChange_inf_of_flat_quotient_sup R' (I.restrictScalars R) (J.restrictScalars R))
-  rw [Submodule.map_inf _ e.toLinearEquiv.injective, key, key] at h
-  exact Submodule.restrictScalars_injective R' _ _ ((key (I ⊓ J)).symm.trans h)
+  rw [Submodule.map_inf _ e.toLinearEquiv.injective, ← Submodule.restrictScalars_inf, key, key, key,
+    ← Submodule.restrictScalars_inf] at h
+  exact Submodule.restrictScalars_injective R' _ _ h
