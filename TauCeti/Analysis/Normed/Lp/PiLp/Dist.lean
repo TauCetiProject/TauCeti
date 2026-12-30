@@ -20,7 +20,7 @@ type acts on the `Lᵖ` product by isometries.
 ## Main results
 
 * `PiLp.dist_sq_eq_sum_dist_sq`: `dist x y ^ 2 = ∑ i, dist (x i) (y i) ^ 2` in the `L²` product.
-* `PiLp.edist_toLp_comp_equiv`: invariance of the extended distance under reindexing.
+* `Equiv.edist_toLp_comp`: invariance of the extended distance under reindexing.
 * `PiLp.instIsIsometricSMulDomMulAct`: the action permuting the coordinates is isometric.
 -/
 
@@ -41,7 +41,7 @@ theorem dist_sq_eq_sum_dist_sq {β : ι → Type*} [∀ i, Dist (β i)] (x y : P
 
 /-- Reindexing two finite families along the same equivalence preserves their `Lᵖ` extended
 distance, for every exponent. The proof follows `PiLp.norm_toLp_comp_equiv`. -/
-theorem edist_toLp_comp_equiv {α κ : Type*} [EDist α] [Fintype κ] (e : κ ≃ ι) (x y : ι → α) :
+theorem _root_.Equiv.edist_toLp_comp {α κ : Type*} [EDist α] [Fintype κ] (e : κ ≃ ι) (x y : ι → α) :
     edist (WithLp.toLp p (x ∘ e)) (WithLp.toLp p (y ∘ e)) =
       edist (WithLp.toLp p x) (WithLp.toLp p y) := by
   rcases p.trichotomy with rfl | rfl | hp
@@ -58,6 +58,6 @@ instance instIsIsometricSMulDomMulAct {G α : Type*} [Group G] [MulAction G ι]
     [PseudoEMetricSpace α] [Fact (1 ≤ p)] : IsIsometricSMul Gᵈᵐᵃ (PiLp p fun _ : ι ↦ α) where
   isometry_smul c x y :=
     -- By definition, `c • x` is `x` reindexed along the permutation `i ↦ mk.symm c • i`.
-    edist_toLp_comp_equiv (MulAction.toPerm (DomMulAct.mk.symm c)) x.ofLp y.ofLp
+    (MulAction.toPerm (DomMulAct.mk.symm c)).edist_toLp_comp x.ofLp y.ofLp
 
 end PiLp
