@@ -28,6 +28,9 @@ projectivization `Matrix.GLPos.toPSL` to `PSL(n, ℝ)` lifts the projection of `
 ## Main results
 
 * `Matrix.GLPos.toSL_coe_matrix`: the matrix of `toSL g` is `((det g) ^ (1 / n))⁻¹ • g`.
+* `Matrix.GeneralLinearGroup.det_pos_of_apply_one_zero_eq_zero_of_div_pos`: an upper-triangular
+  real `2 × 2`
+  matrix with positive diagonal ratio has positive determinant.
 * `Matrix.SpecialLinearGroup.coe_toGLPos`: the embeddings of `SL(n, R)` in `GL(n, R)` through
   `GLPos n R` and by `mapGL` agree.
 * `Matrix.GLPos.scalar_mem`: in even size, invertible scalar matrices have positive determinant.
@@ -47,6 +50,17 @@ noncomputable section
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+namespace GeneralLinearGroup
+
+/-- An upper-triangular real matrix with positive diagonal ratio has positive determinant. -/
+theorem det_pos_of_apply_one_zero_eq_zero_of_div_pos {g : GL (Fin 2) ℝ}
+    (hg : g 1 0 = 0) (hpos : 0 < g 0 0 / g 1 1) :
+    0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det := by
+  rw [Matrix.det_fin_two, hg, mul_zero, sub_zero]
+  exact mul_pos_iff.mpr (div_pos_iff.mp hpos)
+
+end GeneralLinearGroup
 
 namespace GLPos
 
