@@ -152,9 +152,14 @@ theorem grassmannMatrix_pow_eq_zero_iff (x : Fin m → Matrix n n C) (k : ℕ) :
     have hli : LinearIndependent C fun s : {s : Finset (Fin m) // s.card = k} =>
         ExteriorAlgebra.ιMulti C k
           fun j => (Pi.single (s.val.orderEmbOfFin s.prop j) 1 : Fin m → C) := by
-      simp_rw [← Pi.basisFun_apply C (Fin m)]
-      exact (exteriorPower.ιMulti_family_linearIndependent_ofBasis C k (Pi.basisFun C _)).map'
-        (Submodule.subtype _) (Submodule.ker_subtype _)
+      have hb := ((exteriorPower.ιMulti_family_linearIndependent_ofBasis C k
+        (Pi.basisFun C (Fin m))).map' (Submodule.subtype _) (Submodule.ker_subtype _)).comp
+          (fun s : {s : Finset (Fin m) // s.card = k} =>
+            (⟨s.val, Set.powersetCard.mem_iff.2 s.prop⟩ : Set.powersetCard (Fin m) k))
+          fun _ _ h => Subtype.ext (congrArg Subtype.val h)
+      simpa only [Function.comp_def, Submodule.subtype_apply, exteriorPower.ιMulti_family,
+        exteriorPower.ιMulti_apply_coe, Set.powersetCard.ofFinEmbEquiv_symm_apply,
+        Pi.basisFun_apply] using hb
     ext a b
     have hs := Fintype.linearIndependent_iff.1 hli
       (fun s => lift C (x ∘ s.val.orderEmbOfFin s.prop) (standardPolynomial C k) a b)

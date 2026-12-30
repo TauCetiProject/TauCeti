@@ -70,8 +70,10 @@ example : trace (grassmannMatrix x ^ 3) =
     revert i
     decide +kernel
   rw [trace_grassmannMatrix_pow, ← e.sum_comp]
-  have he (i : Fin 4) : ⇑((e i).val.orderEmbOfFin (e i).prop) = i.succAbove :=
-    congrArg DFunLike.coe (Finset.orderEmbOfFin_compl_singleton_eq_succAboveOrderEmb i)
+  have he (i : Fin 4) : ⇑((e i).val.orderEmbOfFin (e i).prop) = i.succAbove := by
+    ext1 j
+    simp only [e, Equiv.ofBijective_apply, Finset.orderEmbOfFin_compl_singleton_apply,
+      Fin.cast_eq_self]
   have hε (i : Fin 4) : (ExteriorAlgebra.ιMulti ℤ 3 fun j => Pi.single (i.succAbove j) 1) =
       ![ε 1 * ε 2 * ε 3, ε 0 * ε 2 * ε 3, ε 0 * ε 1 * ε 3, ε 0 * ε 1 * ε 2] i := by
     fin_cases i <;> simp [ExteriorAlgebra.ιMulti_apply, Fin.succAbove, vecTail, mul_assoc]
