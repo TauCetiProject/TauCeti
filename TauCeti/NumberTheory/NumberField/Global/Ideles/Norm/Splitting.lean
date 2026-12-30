@@ -9,6 +9,9 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # The norm quotient of the idele class group
@@ -25,7 +28,9 @@ and the topological first isomorphism theorem identifies the **norm quotient**
 `C_K / C_K¹` with `ℝ>0` as a topological group. This refines the non-compactness of the full
 idele class group (`TauCeti.GlobalNumberFields.IdeleClassGroup.noncompactSpace`), in contrast to
 the compact norm-one idele class group `C_K¹`. The section also splits the idele class group as a
-topological group: `C_K ≃ C_K¹ × ℝ>0`.
+topological group: `C_K ≃ C_K¹ × ℝ>0`. As `C_K¹` is compact, the idele class norm is proper, and
+every idele is the product of a power of `2_∞`, an idele of a fixed compact set and a principal
+idele.
 
 ## Main definitions
 
@@ -45,6 +50,9 @@ topological group: `C_K ≃ C_K¹ × ℝ>0`.
   `TauCeti.GlobalNumberFields.isOpenQuotientMap_ideleClassNorm`: the norms are open quotient maps.
 * `TauCeti.GlobalNumberFields.quotientNormOneEquiv_mk`: the norm quotient
   isomorphism is induced by the idele class norm.
+* `TauCeti.GlobalNumberFields.isCompact_preimage_ideleClassNorm`: the idele class norm is proper.
+* `TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_twoInf_zpow_mul_eq`: modulo `K^×` and
+  the powers of `2_∞`, the ideles are represented by a compact set.
 
 ## References
 
@@ -56,7 +64,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain NumberField NumberField.InfinitePlace
-open scoped NNReal
+open scoped NNReal NumberField.AdeleRing
 
 namespace TauCeti.GlobalNumberFields
 
@@ -177,5 +185,51 @@ theorem coe_normOneProdEquiv_fst_mul_ideleClassNormSection (w : InfinitePlace K)
     ContinuousMulEquiv.symm_apply_apply]
 
 end NormQuotient
+
+/-! ### Properness of the norm -/
+
+/-- **The idele class norm is proper**: the idele classes with norm in a compact subset of `ℝ>0`
+form a compact set, because the norm-one group is compact. -/
+theorem isCompact_preimage_ideleClassNorm {S : Set ℝ≥0ˣ} (hS : IsCompact S) :
+    IsCompact (ideleClassNorm (K := K) ⁻¹' S) := by
+  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
+  convert (normOneProdEquiv w).toHomeomorph.isCompact_preimage.2 (isCompact_univ.prod hS) using 1
+  ext c
+  simp [normOneProdEquiv_snd w c]
+
+/-- The idele classes with norm in a closed interval `[x, y]`, for `x > 0`, form a compact set. -/
+theorem isCompact_setOf_ideleClassNorm_mem_Icc {x : ℝ} (hx : 0 < x) (y : ℝ) :
+    IsCompact {c : IdeleClassGroup (𝓞 K) K | ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Icc x y} := by
+  have h : Topology.IsEmbedding fun t : ℝ≥0ˣ ↦ ((t : ℝ≥0) : ℝ) :=
+    NNReal.isEmbedding_coe.comp Units.isEmbedding_val₀
+  have hS : IsCompact ((fun t : ℝ≥0ˣ ↦ ((t : ℝ≥0) : ℝ)) ⁻¹' Set.Icc x y) := by
+    rw [h.isCompact_iff, Set.image_preimage_eq_of_subset fun t ht ↦ ?_]
+    · exact isCompact_Icc
+    · have ht0 := hx.trans_le ht.1
+      exact ⟨Units.mk0 ⟨t, ht0.le⟩ (NNReal.coe_ne_zero.1 ht0.ne'), rfl⟩
+  exact isCompact_preimage_ideleClassNorm hS
+
+/-- **Compact representatives of ideles modulo `K^×` and dyadic scaling.** There is a compact set
+`E` of ideles such that every idele is `2_∞ ^ k e γ` with `k ∈ ℤ`, `e ∈ E` and `γ ∈ K^×`. -/
+theorem exists_isCompact_forall_exists_twoInf_zpow_mul_eq :
+    ∃ E : Set (IdeleGroup (𝓞 K) K), IsCompact E ∧ ∀ a : IdeleGroup (𝓞 K) K,
+      ∃ (k : ℤ) (e : IdeleGroup (𝓞 K) K) (γ : Kˣ), e ∈ E ∧
+        twoInf K ^ k * e * IdeleGroup.unitEmbedding (𝓞 K) K γ = a := by
+  set q : ℝ := 2 ^ Module.finrank ℚ K
+  have hq : 1 < q := one_lt_pow₀ one_lt_two Module.finrank_pos.ne'
+  obtain ⟨E, hE, hSE⟩ := QuotientGroup.exists_isCompact_subset_image_mk
+    (isCompact_setOf_ideleClassNorm_mem_Icc (K := K) one_pos q)
+  refine ⟨E, hE, fun a ↦ ?_⟩
+  obtain ⟨k, hk, hk'⟩ := exists_mem_Ico_zpow (coe_ideleNorm_pos a) hq
+  have hpos : 0 < q ^ k := by positivity
+  obtain ⟨e, he, hea⟩ := hSE (show (((twoInf K ^ k)⁻¹ * a : IdeleGroup (𝓞 K) K) :
+      IdeleClassGroup (𝓞 K) K) ∈ _ by
+    rw [Set.mem_ofPred_eq, ideleClassNorm_mk, map_mul, map_inv, Units.val_mul,
+      Units.val_inv_eq_inv_val, NNReal.coe_mul, NNReal.coe_inv, coe_ideleNorm_twoInf_zpow,
+      Set.mem_Icc, ← div_eq_inv_mul, one_le_div hpos, div_le_iff₀ hpos, mul_comm,
+      ← zpow_add_one₀ (by positivity)]
+    exact ⟨hk, hk'.le⟩)
+  obtain ⟨γ, hγ⟩ := QuotientGroup.eq.1 hea
+  exact ⟨k, e, γ, he, by rw [hγ]; group⟩
 
 end TauCeti.GlobalNumberFields

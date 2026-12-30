@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.LinearAlgebra.Projectivization.Cardinality
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.LinearAlgebra.Matrix.Eigenvectors
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PrescribedRowColumn
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
@@ -50,6 +51,8 @@ For `n = 2` both subgroups are line stabilizers and they are conjugate.
 
 * `TauCeti.lineStabilizer K i`: the stabilizer of the coordinate line `K ∙ eᵢ`.
 * `TauCeti.hyperplaneStabilizer K i`: the stabilizer of the coordinate hyperplane `{v | v i = 0}`.
+* `TauCeti.hyperplaneStabilizerQuotientProdUnitsEquiv i`: the nonzero vectors of `n → K` as pairs of
+  a right coset of the hyperplane stabilizer and a scalar.
 
 ## Main results
 
@@ -65,6 +68,8 @@ For `n = 2` both subgroups are line stabilizers and they are conjugate.
   of an element of the hyperplane stabilizer is `gᵢᵢ eᵢ`;
   `TauCeti.mul_apply_self_ne_zero_of_mem_hyperplaneStabilizer`: a product of an element of the
   hyperplane stabilizer and one of the line stabilizer has nonzero entry `(i, i)`.
+* `TauCeti.mul_inv_mem_hyperplaneStabilizer_iff`: two matrices lie in the same right coset of the
+  hyperplane stabilizer exactly when their `i`th rows are proportional.
 * `TauCeti.exists_mem_hyperplaneStabilizer_inv_mul_mem`: an invertible matrix with nonzero entry
   `(i, i)` is the product of an element of the hyperplane stabilizer and one of the line
   stabilizer.
@@ -234,6 +239,55 @@ theorem apply_self_ne_zero_of_mem_hyperplaneStabilizer {g : GL n K} {i : n}
     GeneralLinearGroup.inverseTranspose_symm] at hg
   have h := apply_self_ne_zero_of_mem_lineStabilizer (inv_mem hg)
   rwa [← map_inv, GeneralLinearGroup.coe_inverseTranspose, inv_inv, transpose_apply] at h
+
+/-- Two elements of `GL n K` lie in the same right coset of the stabilizer of the hyperplane
+`{v | v i = 0}` exactly when their `i`th rows are proportional. -/
+theorem mul_inv_mem_hyperplaneStabilizer_iff {g h : GL n K} {i : n} :
+    h * g⁻¹ ∈ hyperplaneStabilizer K i ↔
+      ∃ u : Kˣ, (h : Matrix n n K).row i = u • (g : Matrix n n K).row i := by
+  refine ⟨fun hp ↦ ⟨Units.mk0 _ (apply_self_ne_zero_of_mem_hyperplaneStabilizer hp), ?_⟩,
+    fun ⟨u, hu⟩ ↦ mem_hyperplaneStabilizer_iff.2 fun j hj ↦ ?_⟩
+  · rw [Units.smul_def, Units.val_mk0, ← single_one_vecMul i (g : Matrix n n K), ← smul_vecMul,
+      ← single_vecMul_eq_of_mem_hyperplaneStabilizer hp, vecMul_vecMul, ← Units.val_mul,
+      inv_mul_cancel_right, single_one_vecMul]
+  · have hrow : ((h * g⁻¹ : GL n K) : Matrix n n K).row i = u • Pi.single i 1 := by
+      rw [← single_one_vecMul, Units.val_mul, ← vecMul_vecMul, single_one_vecMul, hu,
+        Units.smul_def, Units.smul_def, smul_vecMul, ← single_one_vecMul, vecMul_vecMul,
+        Units.mul_inv, vecMul_one]
+    simpa [hj] using congrFun hrow j
+
+/-- **Nonzero row vectors fibre over `P \ GLₙ`.** For the stabilizer `P` of the hyperplane
+`{v | v i = 0}`, every nonzero vector of `n → K` is `u • g.row i` for a unique right coset `P g`,
+with chosen representative `g`, and a unique scalar `u ∈ Kˣ`. -/
+noncomputable def hyperplaneStabilizerQuotientProdUnitsEquiv (i : n) :
+    Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i)) × Kˣ ≃ {v : n → K // v ≠ 0} :=
+  Equiv.ofBijective
+    (fun p ↦ ⟨p.2 • (p.1.out : Matrix n n K).row i,
+      (smul_ne_zero_iff_ne p.2).2 (GeneralLinearGroup.row_ne_zero _ i)⟩) <| by
+    refine ⟨fun ⟨q, u⟩ ⟨q', u'⟩ h ↦ ?_, fun ⟨v, hv⟩ ↦ ?_⟩
+    · replace h : u • (q.out : Matrix n n K).row i = u' • (q'.out : Matrix n n K).row i :=
+        congrArg Subtype.val h
+      have hq : q = q' := by
+        rw [← q.out_eq, ← q'.out_eq]
+        refine Quotient.sound (QuotientGroup.rightRel_apply.2
+          (mul_inv_mem_hyperplaneStabilizer_iff.2 ⟨u'⁻¹ * u, ?_⟩))
+        rw [mul_smul, h, inv_smul_smul]
+      subst hq
+      exact Prod.ext rfl
+        (Units.ext (smul_left_injective K (GeneralLinearGroup.row_ne_zero q.out i) h))
+    · obtain ⟨g, rfl⟩ := exists_row_eq_of_ne_zero hv i
+      obtain ⟨u, hu⟩ := mul_inv_mem_hyperplaneStabilizer_iff.1 (QuotientGroup.rightRel_apply.1
+        (Quotient.mk_out (s := QuotientGroup.rightRel (hyperplaneStabilizer K i)) g))
+      exact ⟨(Quotient.mk'' g, u), Subtype.ext hu.symm⟩
+
+/-- The vector attached to a coset `q` and a scalar `u` is `u` times the `i`th row of the chosen
+representative of `q`. -/
+@[simp]
+theorem coe_hyperplaneStabilizerQuotientProdUnitsEquiv_apply (i : n)
+    (p : Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i)) × Kˣ) :
+    (hyperplaneStabilizerQuotientProdUnitsEquiv i p : n → K) =
+      p.2 • (p.1.out : Matrix n n K).row i :=
+  (rfl)
 
 /-- A product `p' p` of a matrix stabilizing the hyperplane `{v | v i = 0}` and one stabilizing
 the line `K ∙ eᵢ` has nonzero `(i, i)` entry `p'ᵢᵢ pᵢᵢ`. -/

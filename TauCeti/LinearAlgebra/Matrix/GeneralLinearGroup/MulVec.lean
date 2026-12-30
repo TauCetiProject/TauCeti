@@ -21,7 +21,8 @@ multiplication by the matrix `g` (`Matrix.GeneralLinearGroup.toLin_smul_eq_mulVe
 linear equivalence (`Matrix.GeneralLinearGroup.toLinearEquiv_toLin_apply`).
 
 An element of `GL n R` sends nonzero row vectors to nonzero row vectors
-(`Matrix.GeneralLinearGroup.vecMul_ne_zero`).
+(`Matrix.GeneralLinearGroup.vecMul_ne_zero`); in particular its rows are nonzero
+(`Matrix.GeneralLinearGroup.row_ne_zero`).
 -/
 
 public section
@@ -57,5 +58,10 @@ since multiplication by an invertible matrix is injective
 (`Matrix.vecMul_injective_of_isUnit`). -/
 theorem vecMul_ne_zero (g : GL n R) {v : n → R} (hv : v ≠ 0) : v ᵥ* (g : Matrix n n R) ≠ 0 := by
   simpa only [zero_vecMul] using (vecMul_injective_of_isUnit g.isUnit).ne hv
+
+/-- The rows of an invertible matrix over a nontrivial semiring are nonzero. -/
+theorem row_ne_zero [Nontrivial R] (g : GL n R) (i : n) : (g : Matrix n n R).row i ≠ 0 := by
+  rw [← single_one_vecMul]
+  exact vecMul_ne_zero g (Pi.single_ne_zero_iff.2 one_ne_zero)
 
 end Matrix.GeneralLinearGroup

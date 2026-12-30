@@ -38,6 +38,8 @@ moved inside the integral using absolute summability, which is the integrability
 
 * `MeasureTheory.IsFundamentalDomain.measurePreserving_smul_prod_count`: the action map sends the
   restricted measure times counting measure to the original measure.
+* `MeasureTheory.IsFundamentalDomain.integrable_iff_integrable_tsum_norm`: a function is integrable
+  exactly when the orbit sums of its norm are finite and integrable on a fundamental domain.
 * `MeasureTheory.IsFundamentalDomain.integral_quotient_eq_of_ae_eq_tsum`: Weil's integration
   formula on the measured orbit quotient.
 * `MeasureTheory.IsFundamentalDomain.integral_eq_setIntegral_tsum`: the integral of an integrable
@@ -99,6 +101,24 @@ theorem measurePreserving_smul_prod_count (hD : IsFundamentalDomain Γ D μ) :
         (measurable_const.indicator hs).comp (measurable_const_smul g)
       rw [lintegral_tsum (fun g ↦ (hsm g).aemeasurable), ← hD.lintegral_eq_tsum'',
         lintegral_indicator_one hs]
+
+/-- **Integrability read on a fundamental domain.** A strongly measurable function `f` is integrable
+exactly when its orbit sums `∑' g, ‖f (g • x)‖` converge for almost every `x` in a fundamental
+domain and are integrable there. -/
+@[to_additive /-- **Integrability read on an additive fundamental domain.** A strongly measurable
+function `f` is integrable exactly when its orbit sums `∑' g, ‖f (g +ᵥ x)‖` converge for almost
+every `x` in a fundamental domain and are integrable there. -/]
+theorem integrable_iff_integrable_tsum_norm {E : Type*} [NormedAddCommGroup E]
+    (hD : IsFundamentalDomain Γ D μ) {f : X → E} (hf : AEStronglyMeasurable f μ) :
+    Integrable f μ ↔ (∀ᵐ x ∂μ.restrict D, Summable fun g : Γ ↦ ‖f (g • x)‖) ∧
+      Integrable (fun x ↦ ∑' g : Γ, ‖f (g • x)‖) (μ.restrict D) := by
+  have hπ := hD.measurePreserving_smul_prod_count
+  rw [← hπ.integrable_comp hf, integrable_prod_iff (hf.comp_measurePreserving hπ)]
+  simp only [Function.comp_apply, integrable_count_iff]
+  refine and_congr_right fun h ↦ integrable_congr ?_
+  filter_upwards [h] with x hx
+  rw [integral_countable (integrable_count_iff.2 hx.norm)]
+  simp
 
 /-- An orbit sum descended to a quotient with the fundamental-domain normalization is integrable
 there and integrates to the integral of the original function. The descended function is only

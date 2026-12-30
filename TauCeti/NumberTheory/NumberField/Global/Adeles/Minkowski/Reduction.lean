@@ -51,6 +51,7 @@ power `2_∞ ^ N` makes `a 2_∞ ^ N b` a nonzero element `ξ ∈ K` for some `b
   adelic matrices and the idele norm of the determinant.
 * `TauCeti.GlobalNumberFields.exists_ideleNorm_le_of_isCompact`: the idele norm is bounded above on
   ideles lying in a compact set of adeles.
+* `Matrix.GeneralLinearGroup.ideleNorm_det_map`: `|det Y|_𝔸 = 1` for `Y ∈ GL_ι(K)`.
 * `Matrix.GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow`:
   `|det D(x)|_𝔸 = (2 ^ d) ^ ∑ i, x i`.
 * `Matrix.GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow`: `D(x)⁻¹` is the diagonal matrix with
@@ -227,6 +228,14 @@ theorem isCompact_setOf_mem_and_le_ideleNorm_det {M : Set (Matrix ι ι 𝔸[K])
   refine mem_image_of_mem _ (mk_mem_prod hA ?_)
   exact ⟨hdetA, hcA⟩
 
+/-- **The product formula for `GL_ι(K)`**: the determinant of a rational matrix has idele norm
+`1`. -/
+@[simp]
+theorem ideleNorm_det_map (Y : GL ι K) :
+    ideleNorm (det (map (algebraMap K 𝔸[K]) Y)) = 1 := by
+  rw [GeneralLinearGroup.map_det]
+  exact ideleNorm_unitEmbedding (det Y)
+
 /-- The dyadic diagonal matrix `D(x) = diag(2_∞ ^ x i)` has determinant of idele norm
 `|det D(x)|_𝔸 = (2 ^ [K : ℚ]) ^ ∑ i, x i`. -/
 theorem coe_ideleNorm_det_diagGL_twoInf_zpow (x : ι → ℤ) :
@@ -311,14 +320,12 @@ theorem exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem :
     · rw [snd_twoInf_zpow_mul]
       exact (mem_frameLattice_map_snd_iff y).1 (hcol j) i
   · -- by the product formula, `|det (y⁻¹ Y D(x)⁻¹)|_𝔸 = (|det y|_𝔸 · (2 ^ d) ^ ∑ j, x j)⁻¹`
-    have hY : ideleNorm (det (map (algebraMap K 𝔸[K]) Y)) = 1 := by
-      rw [GeneralLinearGroup.map_det]
-      exact ideleNorm_unitEmbedding (det Y)
     have hdet : ((ideleNorm (det (y⁻¹ * map (algebraMap K 𝔸[K]) Y *
         (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹)) : ℝ≥0) : ℝ) =
         (((ideleNorm (det y) : ℝ≥0) : ℝ) * ((2 : ℝ) ^ d) ^ ∑ j, x j)⁻¹ := by
-      simp only [d, map_mul, map_inv, hY, mul_one, Units.val_mul, Units.val_inv_eq_inv_val,
-        NNReal.coe_mul, NNReal.coe_inv, coe_ideleNorm_det_diagGL_twoInf_zpow, mul_inv]
+      simp only [d, map_mul, map_inv, ideleNorm_det_map, mul_one, Units.val_mul,
+        Units.val_inv_eq_inv_val, NNReal.coe_mul, NNReal.coe_inv,
+        coe_ideleNorm_det_diagGL_twoInf_zpow, mul_inv]
     rw [hdet]
     exact inv_anti₀ (by positivity) hvol
   · have h2 : ((2 ^ d : ℕ) : ℝ) ^ ∑ j, x j ≤ C := by
