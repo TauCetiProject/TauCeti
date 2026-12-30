@@ -439,7 +439,8 @@ noncomputable def coreFunctor : Core C ⥤ E.QConstruction :=
 
 @[simp] theorem coreFunctor_map {X Y : Core C} (f : X ⟶ Y) :
     (coreFunctor E).map f = (ofIso f.iso).hom := by
-  rw [ofIso_hom]
+  simp [coreFunctor, ofInflation]
+  -- The source and target of Core.inclusion C are definitionally X.of and Y.of.
   rfl
 
 /-- Distinct isomorphisms of `C` give distinct Q-morphisms. -/

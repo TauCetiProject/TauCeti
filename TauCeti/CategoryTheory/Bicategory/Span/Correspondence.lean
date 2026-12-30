@@ -526,7 +526,7 @@ theorem isIso_homMk_iff {l : M ⟶ X} {hl : Wₗ l} {r : M ⟶ Y}
     have h : homMk l hl r hr =
         (ofIso (asIso l) : mk Wₗ Wᵣ M ≅ mk Wₗ Wᵣ X).inv ≫ (ofIso (asIso r)).hom := by
       rw [← ofHomRev_hom, ofIso_hom, ofHomRev_comp_ofHom]
-      rfl
+      simp only [asIso_hom]
     rw [h]
     infer_instance
 
