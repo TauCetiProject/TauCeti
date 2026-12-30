@@ -35,11 +35,12 @@ character `χ ∘ Nrd` and the twist `St ⊗ χ(det)`.
 
 * `QuaternionAlgebra.HasMatchingCharacter.projectiveTrace_eq`: `π` determines the traces of `ρ` at
   the regular elliptic elements.
+* `QuaternionAlgebra.HasMatchingCharacter.congr`: invariance under equivalence.
 * `QuaternionAlgebra.HasMatchingCharacter.charTwist`: compatibility with twists.
 * `QuaternionAlgebra.hasMatchingCharacter_trivial_steinberg`: the trivial representation and the
   Steinberg representation.
-* `QuaternionAlgebra.hasMatchingCharacter_ofLinearCharacter_steinberg`: the characters `χ ∘ Nrd` and
-  the twists of the Steinberg representation.
+* `QuaternionAlgebra.hasMatchingCharacter_ofLinearCharacter_charTwist_steinberg`: the characters
+  `χ ∘ Nrd` and the twists of the Steinberg representation.
 
 ## References
 
@@ -98,6 +99,16 @@ theorem projectiveTrace_eq {W' : Type*} [AddCommGroup W'] [Module A W'] [Module.
   rw [← hM.charpoly_eq] at hu hs
   exact neg_injective ((h u g hM hu hs).unique (h' u g hM hu hs))
 
+/-- The character identity only depends on the equivalence classes of `ρ` and `π`. -/
+theorem congr {W' V' : Type*} [AddCommGroup W'] [Module A W'] [Module.Finite A W']
+    [Module.Projective A W'] [AddCommGroup V'] [Module A V']
+    {ρ' : Representation A ℍ[F,c₁,c₂,c₃]ˣ W'} {π' : Representation A (GL (Fin 2) F) V'}
+    [π'.IsSmooth] [π'.HasFiniteProjectiveInvariants] (h : HasMatchingCharacter ρ π hG)
+    (e : ρ.Equiv ρ') (e' : π.Equiv π') : HasMatchingCharacter ρ' π' hG := by
+  intro u g hug hg hs
+  rw [← e.conj_apply_self u, LinearMap.projectiveTrace_conj]
+  exact (h u g hug hg hs).congr e'
+
 /-- **The character identity is compatible with twists**: if it holds for `ρ` and `π`, then it holds
 for `ρ ⊗ χ(Nrd)` and `π ⊗ χ(det)`. -/
 theorem charTwist {χ : Fˣ →* Aˣ} (h : HasMatchingCharacter ρ π hG)
@@ -134,7 +145,7 @@ theorem hasMatchingCharacter_trivial_steinberg (hG : HasCofinalUnitProOrder A (G
 
 /-- **The character `χ ∘ Nrd` of `Dˣ` and the twist `St ⊗ χ(det)` satisfy the character
 identity.** -/
-theorem hasMatchingCharacter_ofLinearCharacter_steinberg
+theorem hasMatchingCharacter_ofLinearCharacter_charTwist_steinberg
     (hG : HasCofinalUnitProOrder A (GL (Fin 2) K)) {χ : Kˣ →* Aˣ}
     (hχ : IsSmoothCharacter χ) :
     haveI hdet := hχ.comp (GeneralLinearGroup.continuous_det (n := Fin 2) (R := K))

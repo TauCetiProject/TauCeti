@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.LocallyConstant
 
 /-!
-# The character of a Steinberg representation at an elliptic element
+# A character value of a generalized Steinberg representation
 
 Let `T` be a Tits system in `G` with `G ⧸ B` compact, let `s` be a simple reflection and let `P` be
 the maximal standard parabolic subgroup which misses `s`. The generalized Steinberg representation
@@ -41,34 +41,14 @@ open Function Representation
 
 namespace TauCeti.TitsSystem
 
-variable {A G : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  (T : TitsSystem G) [CompactSpace (G ⧸ T.subgroupB)] (s : T.simple)
+variable {A G : Type*} [CommRing A] [Group G] [TopologicalSpace G] (T : TitsSystem G)
+  [CompactSpace (G ⧸ T.subgroupB)] (s : T.simple)
 
-variable (A) in
-/-- The projection `LC(G ⧸ P, A) → Sp` onto the generalized Steinberg representation. -/
-private noncomputable def steinbergMk :
-    (locallyConstantRep A G (G ⧸ T.standardParabolic {s}ᶜ) A).IntertwiningMap
-      (T.generalizedSteinberg A A {s}ᶜ) where
-  toLinearMap := (T.steinbergRelations A A {s}ᶜ).mkQ
-  isIntertwining' g := LinearMap.ext fun f ↦ (generalizedSteinberg_apply_mk _ g f).symm
-
-omit [CompactSpace (G ⧸ T.subgroupB)] in
-private theorem steinbergMk_apply (f : LocallyConstant (G ⧸ T.standardParabolic {s}ᶜ) A) :
-    steinbergMk A T s f = Submodule.Quotient.mk f :=
-  rfl
-
-variable (A) in
-/-- The inclusion of the constant functions in `LC(G ⧸ P, A)`. -/
-private noncomputable def constMap :
-    (trivial A G A).IntertwiningMap
-      (locallyConstantRep A G (G ⧸ T.standardParabolic {s}ᶜ) A) where
-  toLinearMap := LocallyConstant.constₗ A
-  isIntertwining' g := LinearMap.ext fun a ↦ (locallyConstantRep_apply_const g a).symm
-
-/-- The Steinberg representation of a maximal parabolic subgroup has finite projective invariants
-under compact open subgroups of invertible pro-order: subtracting the value at the base point splits
-the projection from the locally constant functions on `G ⧸ P`. -/
-instance hasFiniteProjectiveInvariants_generalizedSteinberg_compl_singleton :
+/-- The generalized Steinberg representation attached to the maximal standard parabolic subgroup `P`
+which misses the simple reflection `s` has finite projective invariants under compact open subgroups
+of invertible pro-order: subtracting the value at the base point splits the projection from the
+locally constant functions on `G ⧸ P`. -/
+instance hasFiniteProjectiveInvariants_generalizedSteinberg_compl_singleton [ContinuousMul G] :
     (T.generalizedSteinberg A A {s}ᶜ).HasFiniteProjectiveInvariants := by
   have := Subgroup.compactSpace_quotient_of_le (T.subgroupB_le_standardParabolic {s}ᶜ)
   let ev : LocallyConstant (G ⧸ T.standardParabolic {s}ᶜ) A →ₗ[A] A :=
@@ -80,16 +60,18 @@ instance hasFiniteProjectiveInvariants_generalizedSteinberg_compl_singleton :
     rintro _ ⟨a, rfl⟩
     ext x
     simp [r, ev]
-  refine .of_rightInverse (steinbergMk A T s) (s := Submodule.liftQ _ r hr) fun x ↦ ?_
+  refine .of_rightInverse (T.generalizedSteinbergMk A A {s}ᶜ) (s := Submodule.liftQ _ r hr)
+    fun x ↦ ?_
   induction x using Submodule.Quotient.induction_on with
   | H f =>
-    refine (Submodule.Quotient.eq _).2 ((steinbergRelations_compl_singleton s).ge ?_)
+    rw [Submodule.liftQ_apply, generalizedSteinbergMk_apply, Submodule.Quotient.eq,
+      steinbergRelations_compl_singleton]
     exact ⟨-f (1 : G), LocallyConstant.ext fun x ↦ by simp [r, ev]⟩
 
-/-- **The character of the Steinberg representation is `-1` at elliptic elements.** Let `P` be the
-maximal standard parabolic subgroup missing the simple reflection `s`. If `g` has no fixed point on
-`G ⧸ P`, the character of `Sp = LC(G ⧸ P, A) / A` has the value `-1` at `g`. -/
-theorem hasCharacterValueAt_generalizedSteinberg_compl_singleton [T2Space G]
+/-- **The character of `Sp = LC(G ⧸ P, A) / A` is `-1` at the elements without fixed points on
+`G ⧸ P`.** Here `P` is the maximal standard parabolic subgroup which misses the simple reflection
+`s`, and `Sp` is the generalized Steinberg representation attached to it. -/
+theorem hasCharacterValueAt_generalizedSteinberg_compl_singleton [IsTopologicalGroup G] [T2Space G]
     [IsClosed (T.standardParabolic {s}ᶜ : Set G)] (hG : HasCofinalUnitProOrder A G) {g : G}
     (hg : ∀ x : G ⧸ T.standardParabolic {s}ᶜ, g • x ≠ x) :
     (T.generalizedSteinberg A A {s}ᶜ).HasCharacterValueAt hG g (-1) := by
@@ -97,10 +79,9 @@ theorem hasCharacterValueAt_generalizedSteinberg_compl_singleton [T2Space G]
   have h₁ : (trivial A G A).HasCharacterValueAt hG g 1 := by
     simpa using hasCharacterValueAt_projectiveTrace (ρ := trivial A G A) hG g
   rw [← zero_sub (1 : A)]
-  refine (hasCharacterValueAt_locallyConstantRep_zero hG hg).sub_of_exact h₁ (constMap A T s)
-    (steinbergMk A T s) (fun a b h ↦ congr($h (1 : G)))
-    (Submodule.Quotient.mk_surjective _) fun f ↦ ?_
-  rw [steinbergMk_apply, Submodule.Quotient.mk_eq_zero, steinbergRelations_compl_singleton]
-  rfl
+  exact (hasCharacterValueAt_locallyConstantRep_zero hG hg).sub_of_exact h₁
+    (locallyConstantRepConst A G _ A) (T.generalizedSteinbergMk A A {s}ᶜ)
+    locallyConstantRepConst_injective (generalizedSteinbergMk_surjective _)
+    (exact_locallyConstantRepConst_generalizedSteinbergMk s)
 
 end TauCeti.TitsSystem

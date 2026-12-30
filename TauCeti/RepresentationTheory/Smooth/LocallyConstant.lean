@@ -10,6 +10,7 @@ public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Topology.Algebra.GroupAction.Transitive
 
 /-!
 # The translation representation on locally constant functions
@@ -34,11 +35,16 @@ functions is `TauCeti.compactlySupportedRep`.
 
 * `TauCeti.locallyConstantRep R G X M`: the translation representation of `G` on
   `LocallyConstant X M`.
+* `TauCeti.locallyConstantRepConst R G X M`: the inclusion of the constant functions, as an
+  intertwining map from the trivial representation on `M`.
 * `TauCeti.locallyConstantRepComap R M φ hφ`: pullback along a continuous equivariant map, as an
   intertwining map.
 * `TauCeti.locallyConstantRepQuotientComap R M h`: pullback along `G ⧸ H → G ⧸ K` for `H ≤ K`.
 * `TauCeti.locallyConstantRepMap R G X φ`: composition with a linear map `φ : M → N` of
   coefficients, as an intertwining map.
+
+* `TauCeti.locallyConstantRepInvariantsEquiv R M H K`: the invariants of an open subgroup `K` in
+  `LocallyConstant (G ⧸ H) M` are the functions on the set of `K`-orbits in `G ⧸ H`.
 
 ## Main results
 
@@ -47,6 +53,8 @@ functions is `TauCeti.compactlySupportedRep`.
   change the value at the basepoint.
 * `TauCeti.isTrivial_locallyConstantRep`: on a subsingleton space such as `G ⧸ G`, the translation
   representation is trivial.
+* `TauCeti.locallyConstantRepConst_injective`: on a nonempty space the inclusion of the constant
+  functions is injective.
 * `TauCeti.locallyConstantRepComap_injective`: pullback along a surjection is injective.
 * `TauCeti.locallyConstantRepMap_locallyConstantRepComap`: change of coefficients commutes with
   pullback.
@@ -93,6 +101,24 @@ theorem locallyConstantRep_apply_smul (g : G) (f : LocallyConstant X M) (x : X) 
 theorem locallyConstantRep_apply_const (g : G) (m : M) :
     locallyConstantRep R G X M g (LocallyConstant.const X m) = LocallyConstant.const X m :=
   LocallyConstant.ext fun _ ↦ (rfl)
+
+variable (R G X M) in
+/-- The inclusion of the constant functions intertwines the trivial representation on `M` with the
+translation representation on `LocallyConstant X M`. -/
+def locallyConstantRepConst :
+    (Representation.trivial R G M).IntertwiningMap (locallyConstantRep R G X M) where
+  toLinearMap := LocallyConstant.constₗ R
+  isIntertwining' g := LinearMap.ext fun m ↦ (locallyConstantRep_apply_const (R := R) g m).symm
+
+@[simp]
+theorem locallyConstantRepConst_apply (m : M) :
+    locallyConstantRepConst R G X M m = LocallyConstant.const X m :=
+  (rfl)
+
+/-- On a nonempty space the inclusion of the constant functions is injective. -/
+theorem locallyConstantRepConst_injective [Nonempty X] :
+    Injective (locallyConstantRepConst R G X M) := fun a b h ↦ by
+  simpa using congr($h (Classical.arbitrary X))
 
 /-- On a subsingleton space, for instance `G ⧸ G`, translation is the identity. -/
 @[simp]
@@ -233,6 +259,54 @@ theorem locallyConstantRepMap_locallyConstantRepQuotientComap {N : Type*} [AddCo
   locallyConstantRepMap_locallyConstantRepComap _ _ _ f
 
 end Quotient
+
+section Invariants
+
+variable {R M G : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G]
+
+variable (R M) in
+/-- **The invariants of an open subgroup.** The locally constant functions on `G ⧸ H` which are
+fixed by an open subgroup `K` are the functions on the set of `K`-orbits in `G ⧸ H`. -/
+def locallyConstantRepInvariantsEquiv (H : Subgroup G) (K : OpenSubgroup G) :
+    Representation.invariants
+        ((locallyConstantRep R G (G ⧸ H) M).comp (K : Subgroup G).subtype) ≃ₗ[R]
+      (MulAction.orbitRel.Quotient (K : Subgroup G) (G ⧸ H) → M) where
+  toFun f := Quotient.lift (f : LocallyConstant (G ⧸ H) M) fun x y ⟨k, hk⟩ ↦ by
+    simpa [← hk, Subgroup.smul_def] using congr($(f.property k⁻¹) y)
+  map_add' _ _ := funext fun q ↦ q.inductionOn fun _ ↦ rfl
+  map_smul' _ _ := funext fun q ↦ q.inductionOn fun _ ↦ rfl
+  invFun c := ⟨⟨c ∘ Quotient.mk'', (QuotientGroup.isLocallyConstant_orbitRel_mk H K).comp c⟩,
+    fun k ↦ LocallyConstant.ext fun x ↦ by
+      rw [MonoidHom.comp_apply, locallyConstantRep_apply]
+      exact congrArg c (Quotient.sound' ⟨k⁻¹, rfl⟩)⟩
+  left_inv _ := rfl
+  right_inv _ := funext fun q ↦ q.inductionOn fun _ ↦ rfl
+
+@[simp]
+theorem locallyConstantRepInvariantsEquiv_apply_mk {H : Subgroup G} {K : OpenSubgroup G}
+    (f : Representation.invariants
+      ((locallyConstantRep R G (G ⧸ H) M).comp (K : Subgroup G).subtype))
+    (x : G ⧸ H) :
+    locallyConstantRepInvariantsEquiv R M H K f (Quotient.mk'' x) =
+      (f : LocallyConstant (G ⧸ H) M) x :=
+  (rfl)
+
+theorem locallyConstantRepInvariantsEquiv_apply {H : Subgroup G} {K : OpenSubgroup G}
+    (f : Representation.invariants
+      ((locallyConstantRep R G (G ⧸ H) M).comp (K : Subgroup G).subtype))
+    (q : MulAction.orbitRel.Quotient (K : Subgroup G) (G ⧸ H)) :
+    locallyConstantRepInvariantsEquiv R M H K f q = (f : LocallyConstant (G ⧸ H) M) q.out := by
+  rw [← locallyConstantRepInvariantsEquiv_apply_mk, Quotient.out_eq']
+
+@[simp]
+theorem coe_locallyConstantRepInvariantsEquiv_symm_apply {H : Subgroup G} {K : OpenSubgroup G}
+    (c : MulAction.orbitRel.Quotient (K : Subgroup G) (G ⧸ H) → M) (x : G ⧸ H) :
+    ((locallyConstantRepInvariantsEquiv R M H K).symm c : LocallyConstant (G ⧸ H) M) x =
+      c (Quotient.mk'' x) :=
+  (rfl)
+
+end Invariants
 
 section Smooth
 

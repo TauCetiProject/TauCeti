@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.CharacterValue
 import Mathlib.LinearAlgebra.Trace
+import TauCeti.Topology.Algebra.Group.FiniteType
 
 /-!
 # The character of the locally constant functions on a compact homogeneous space
@@ -45,74 +46,18 @@ open Function Filter Topology MulAction Representation LocallyConstant TauCeti.H
 
 namespace TauCeti
 
-variable {A G : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  {H : Subgroup G}
-
-omit [CommRing A] in
-/-- The orbits of an open subgroup on `G ⧸ H` are open, so the orbit map is locally constant. -/
-private theorem isLocallyConstant_orbitMk (K : OpenSubgroup G) :
-    IsLocallyConstant
-      (Quotient.mk'' : G ⧸ H → orbitRel.Quotient (K : Subgroup G) (G ⧸ H)) := by
-  refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
-  have h : ∀ᶠ y in 𝓝 x, y ∈ orbit (K : Subgroup G) x := by
-    induction x using QuotientGroup.induction_on with
-    | H g =>
-      filter_upwards [(QuotientGroup.isOpenMap_coe (N := H)).image_mem_nhds
-        ((K.isOpen.preimage (continuous_mul_const g⁻¹)).mem_nhds
-          (Set.mem_preimage.2 (by simp : g * g⁻¹ ∈ (K : Set G))))]
-      rintro _ ⟨y, hy, rfl⟩
-      exact ⟨⟨y * g⁻¹, hy⟩, by simp [Subgroup.smul_def]⟩
-  filter_upwards [h] with y hy using Quotient.sound' hy
-
-/-- The invariants of an open subgroup `K` in `LC(G ⧸ H, A)` are the functions on the set of
-`K`-orbits. -/
-private noncomputable def invariantsEquiv (K : OpenSubgroup G) :
-    invariants ((locallyConstantRep A G (G ⧸ H) A).comp (K : Subgroup G).subtype) ≃ₗ[A]
-      (orbitRel.Quotient (K : Subgroup G) (G ⧸ H) → A) where
-  toFun f q := (f : LocallyConstant (G ⧸ H) A) q.out
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  invFun c := ⟨⟨c ∘ Quotient.mk'', (isLocallyConstant_orbitMk K).comp c⟩, fun k ↦
-    LocallyConstant.ext fun x ↦ by
-      rw [MonoidHom.comp_apply, locallyConstantRep_apply]
-      exact congrArg c (Quotient.sound' ⟨k⁻¹, rfl⟩)⟩
-  left_inv f := Subtype.ext <| LocallyConstant.ext fun x ↦ by
-    obtain ⟨k, hk⟩ := Quotient.mk_out (s := orbitRel (K : Subgroup G) (G ⧸ H)) x
-    have := congr($(f.property k⁻¹) x)
-    simpa [← hk, Subgroup.smul_def] using this
-  right_inv c := funext fun q ↦ congrArg c q.out_eq'
-
-private theorem invariantsEquiv_apply (K : OpenSubgroup G)
-    (f : invariants ((locallyConstantRep A G (G ⧸ H) A).comp (K : Subgroup G).subtype))
-    (q : orbitRel.Quotient (K : Subgroup G) (G ⧸ H)) :
-    invariantsEquiv K f q = (f : LocallyConstant (G ⧸ H) A) q.out :=
-  rfl
-
-private theorem coe_invariantsEquiv_symm_apply (K : OpenSubgroup G)
-    (c : orbitRel.Quotient (K : Subgroup G) (G ⧸ H) → A) (x : G ⧸ H) :
-    ((invariantsEquiv K).symm c : LocallyConstant (G ⧸ H) A) x = c (Quotient.mk'' x) :=
-  rfl
-
-private theorem finite_orbitRel [CompactSpace (G ⧸ H)] (K : OpenSubgroup G) :
-    Finite (orbitRel.Quotient (K : Subgroup G) (G ⧸ H)) :=
-  have := (isLocallyConstant_orbitMk (H := H) K).range_finite.to_subtype
-  .of_surjective (fun q : Set.range (Quotient.mk'' : G ⧸ H →
-    orbitRel.Quotient (K : Subgroup G) (G ⧸ H)) ↦ q.val) fun q ↦
-      ⟨⟨q, Quotient.mk''_surjective q⟩, rfl⟩
+variable {A G : Type*} [CommRing A] [Group G] [TopologicalSpace G] {H : Subgroup G}
 
 variable (A H) in
 /-- The locally constant functions on a compact homogeneous space have finite projective
 invariants under compact open subgroups: they are functions on the finite set of orbits. -/
-instance hasFiniteProjectiveInvariants_locallyConstantRep [CompactSpace (G ⧸ H)] :
+instance hasFiniteProjectiveInvariants_locallyConstantRep [SeparatelyContinuousMul G]
+    [CompactSpace (G ⧸ H)] :
     (locallyConstantRep A G (G ⧸ H) A).HasFiniteProjectiveInvariants where
-  finite_invariants K _ _ :=
-    have := finite_orbitRel (H := H) K
-    .equiv (invariantsEquiv K).symm
-  projective_invariants K _ _ :=
-    have := finite_orbitRel (H := H) K
-    .of_equiv (invariantsEquiv K).symm
+  finite_invariants K _ _ := .equiv (locallyConstantRepInvariantsEquiv A A H K).symm
+  projective_invariants K _ _ := .of_equiv (locallyConstantRepInvariantsEquiv A A H K).symm
 
-variable [T2Space G]
+variable [IsTopologicalGroup G] [T2Space G]
 
 /-- **The trace distribution of `LC(G ⧸ H, A)` vanishes away from the elements with fixed points.**
 If no element of the support of `f` fixes a point of `G ⧸ H`, then `tr.dist(f, μ) = 0`. -/
@@ -123,24 +68,25 @@ theorem traceDistribution_locallyConstantRep_eq_zero [CompactSpace (G ⧸ H)]
   classical
   obtain ⟨K, hKc, hKu, -, hfK⟩ :=
     (compactlySupportedRep A G G A).exists_le_mem_invariants hG ⊤ f
-  have := HasFiniteProjectiveInvariants.finite_invariants
-    (ρ := locallyConstantRep A G (G ⧸ H) A) K hKc hKu
-  have := HasFiniteProjectiveInvariants.projective_invariants
-    (ρ := locallyConstantRep A G (G ⧸ H) A) K hKc hKu
-  have := finite_orbitRel (H := H) K
+  obtain ⟨_, _, htr⟩ := (locallyConstantRep A G (G ⧸ H) A)
+    |>.traceDistribution_eq_projectiveTrace_of_isCompact hG hKc hKu hfK μ
   have := Fintype.ofFinite (orbitRel.Quotient (K : Subgroup G) (G ⧸ H))
-  rw [traceDistribution_eq_projectiveTrace _ hG K hfK,
-    ← LinearMap.projectiveTrace_conj _ (invariantsEquiv K), LinearMap.projectiveTrace_eq_trace,
-    LinearMap.trace_eq_matrix_trace A (Pi.basisFun A _), Matrix.trace]
+  rw [htr, ← LinearMap.projectiveTrace_conj _ (locallyConstantRepInvariantsEquiv A A H K),
+    LinearMap.projectiveTrace_eq_trace, LinearMap.trace_eq_matrix_trace A (Pi.basisFun A _),
+    Matrix.trace]
   refine Finset.sum_eq_zero fun q _ ↦ ?_
   -- The diagonal entry at the orbit `q` of `x` is `∫ f(h) φ(h⁻¹ x) dμ(h)`, for `φ` the indicator
   -- function of `q`.
-  set φ := (invariantsEquiv (A := A) (H := H) K).symm (Pi.single q 1) with hφ
+  set φ := (locallyConstantRepInvariantsEquiv A A H K).symm (Pi.single q 1) with hφ
   let ev := FunLike.evalLinearMap A (LocallyConstant (G ⧸ H) A) q.out
-  suffices h : ev (μ.integratedAction (locallyConstantRep A G (G ⧸ H) A) f φ) = 0 by
-    simpa [LinearMap.toMatrix_apply, LinearEquiv.conj_apply, ← hφ, invariantsEquiv_apply, ev]
-      using h
-  rw [integratedAction_apply, ← CompactOpensAddContent.integral_comp_comm]
+  have hdiag : LinearMap.toMatrix (Pi.basisFun A _) (Pi.basisFun A _)
+      ((locallyConstantRepInvariantsEquiv A A H K).conj
+        ((locallyConstantRep A G (G ⧸ H) A).integratedActionInvariants K ⟨f, hfK⟩ μ)) q q =
+      ev (μ.integratedAction (locallyConstantRep A G (G ⧸ H) A) f φ) := by
+    rw [LinearMap.toMatrix_apply, Pi.basisFun_repr, Pi.basisFun_apply,
+      LinearEquiv.conj_apply_apply, locallyConstantRepInvariantsEquiv_apply,
+      coe_integratedActionInvariants_apply, FunLike.evalLinearMap_apply]
+  rw [Matrix.diag_apply, hdiag, integratedAction_apply, ← CompactOpensAddContent.integral_comp_comm]
   refine (congrArg μ.integral (Subtype.ext <| LocallyConstant.ext fun h ↦ ?_)).trans (map_zero _)
   by_contra hne
   have hfh : f.val h ≠ 0 := fun h0 ↦ hne (by simp [orbitIntegrand_apply, h0])
@@ -149,10 +95,10 @@ theorem traceDistribution_locallyConstantRep_eq_zero [CompactSpace (G ⧸ H)]
   -- So `h⁻¹ x = k x` for some `k ∈ K`. Then `k h` fixes `k x`, and `f (k h) = f h ≠ 0`.
   have hq : (Quotient.mk'' (h⁻¹ • q.out) : orbitRel.Quotient (K : Subgroup G) (G ⧸ H)) = q := by
     by_contra hq
-    exact hφh (by rw [hφ, coe_invariantsEquiv_symm_apply, Pi.single_eq_of_ne hq])
+    exact hφh (by rw [hφ, coe_locallyConstantRepInvariantsEquiv_symm_apply, Pi.single_eq_of_ne hq])
   obtain ⟨k, hk⟩ : h⁻¹ • q.out ∈ orbit (K : Subgroup G) q.out :=
     Quotient.exact' (hq.trans q.out_eq'.symm)
-  have hk' : (k : G) • q.out = h⁻¹ • q.out := hk
+  have hk' : (k : G) • q.out = h⁻¹ • q.out := by simpa [Subgroup.smul_def] using hk
   refine hf (k * h) ?_ ((k : G) • q.out) ?_
   · have : f.val (k * h) = f.val h := by simpa using congr(($(hfK k⁻¹)).val h)
     rwa [mem_support, this]

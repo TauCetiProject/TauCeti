@@ -8,9 +8,9 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
+public import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Steinberg
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Elliptic
-import TauCeti.NumberTheory.LocalField.ParabolicQuotient
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Charpoly
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
@@ -41,24 +41,8 @@ open Matrix Representation
 
 namespace TauCeti
 
-/-- The set of simple reflections of `GL₂` has one element. -/
-private theorem compl_singleton_glTitsSystemSimple (F : Type*) [Field F] :
-    ({glTitsSystemSimple F 1 0}ᶜ : Set (glTitsSystem F 1).simple) = ∅ := by
-  rw [Set.compl_empty_iff, Set.eq_univ_iff_forall]
-  rintro ⟨w, hw⟩
-  rw [glTitsSystem_simple] at hw
-  obtain ⟨i, rfl⟩ := hw
-  exact Subtype.ext (by simp [Subsingleton.elim i 0])
-
 variable {A K : Type*} [CommRing A] [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
-
-/-- The full flag variety `GLₙ₊₁(K) ⧸ B`, in its description by the Tits system, is compact. -/
-instance compactSpace_quotient_glTitsSystem_subgroupB (n : ℕ) :
-    CompactSpace (GL (Fin (n + 1)) K ⧸ (glTitsSystem K n).subgroupB) := by
-  rw [glTitsSystem_subgroupB, ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono
-    strictMono_id]
-  infer_instance
 
 /-- The Steinberg representation of `GL₂(K)` has finite projective invariants under compact open
 subgroups of invertible pro-order. -/
@@ -72,6 +56,8 @@ theorem hasCharacterValueAt_steinberg_of_irreducible_charpoly
     (hG : HasCofinalUnitProOrder A (GL (Fin 2) K)) {g : GL (Fin 2) K}
     (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) K).charpoly) :
     ((glTitsSystem K 1).generalizedSteinberg A A ∅).HasCharacterValueAt hG g (-1) := by
+  -- The instance argument of `HasCharacterValueAt` depends on `∅`, so `∅` cannot be rewritten to
+  -- `{s}ᶜ` in the goal. Instead, prove the claim for every `J = {s}ᶜ` and every instance.
   have key : ∀ J, J = {glTitsSystemSimple K 1 0}ᶜ →
       ∀ [((glTitsSystem K 1).generalizedSteinberg A A J).HasFiniteProjectiveInvariants],
         ((glTitsSystem K 1).generalizedSteinberg A A J).HasCharacterValueAt hG g (-1) := by

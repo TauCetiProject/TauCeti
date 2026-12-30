@@ -8,10 +8,8 @@ module
 public import Mathlib.Algebra.Group.Conj
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 
 /-!
 # The elliptic conjugacy classes of `GL₂` over a field
@@ -37,8 +35,6 @@ division algebra.
 
 * `TauCeti.mk_mem_ellipticConjClasses_iff`: the class of `g` is elliptic exactly when the
   characteristic polynomial of `g` is irreducible.
-* `TauCeti.smul_ne_of_irreducible_charpoly`: an invertible matrix with irreducible characteristic
-  polynomial fixes no point of a quotient by a proper standard parabolic subgroup.
 -/
 
 public section
@@ -70,25 +66,5 @@ theorem mk_mem_ellipticConjClasses_iff {g : GL (Fin 2) F} :
   have hgk : IsConj k g :=
     ConjClasses.mk_eq_mk_iff_isConj.1 (ConjClasses.mem_carrier_iff_mk_eq.1 hk)
   rwa [← charpoly_eq_of_isConj (IsConj.units_val_iff.2 hgk)]
-
-/-- **Elliptic elements have no fixed point on a partial flag variety.** If the characteristic
-polynomial of `g ∈ GL(m, R)` is irreducible, then `g` fixes no point of `GL(m, R) ⧸ P`, for every
-standard parabolic subgroup `P` with at least two blocks. -/
-theorem smul_ne_of_irreducible_charpoly {R m α : Type*} [CommRing R] [Fintype m] [DecidableEq m]
-    [LinearOrder α] {b : m → α} {i j : m} (hij : b i < b j) {g : GL m R}
-    (hg : Irreducible (g : Matrix m m R).charpoly) (x : GL m R ⧸ blockTriangularGroup R b) :
-    g • x ≠ x := by
-  induction x using QuotientGroup.induction_on with
-  | H h =>
-    intro hx
-    -- If `g` fixes `h P`, then `h⁻¹ g h` is block triangular with the same charpoly.
-    have hP : h⁻¹ * g * h ∈ blockTriangularGroup R b := by
-      simpa [mul_assoc] using QuotientGroup.eq.1 hx.symm
-    have hconj : IsConj (g : Matrix m m R) (h⁻¹ * g * h : GL m R) :=
-      IsConj.units_val_iff.2 (isConj_iff.2 ⟨h⁻¹, by simp⟩)
-    rw [← Matrix.charpoly_eq_of_isConj hconj] at hg
-    obtain ⟨k, l, hk, hl, hkl⟩ := exists_ne_zero_of_irreducible_charpoly hg (p := (b i < b ·))
-      ⟨j, hij⟩ ⟨i, lt_irrefl _⟩
-    exact hkl (mem_blockTriangularGroup_iff.1 hP ((not_lt.1 hl).trans_lt hk))
 
 end TauCeti

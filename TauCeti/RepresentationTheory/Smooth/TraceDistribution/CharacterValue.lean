@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Exact
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
 
@@ -14,9 +13,10 @@ import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
 
 The character of an infinite-dimensional smooth representation `ρ` of a group `G` is a
 distribution, `f ↦ tr (∫ f(h) ρ(h) dμ(h))`. For the group of points of a reductive group over a
-nonarchimedean local field, Harish-Chandra proved that on the regular semisimple elements this
-distribution is given by a locally constant function `Θ_ρ`. This file defines the value of `Θ_ρ` at
-one element, without assuming that theorem: `ρ` **has character value `c` at `g`** when
+nonarchimedean local field of characteristic zero and an admissible complex representation `ρ`,
+Harish-Chandra proved that on the regular semisimple elements this distribution is given by a
+locally constant function `Θ_ρ`. This file defines the value of `Θ_ρ` at one element, for general
+coefficients and without assuming that theorem: `ρ` **has character value `c` at `g`** when
 
 `tr.dist(ρ)(f, μ) = c · ∫ f dμ`
 
@@ -177,21 +177,6 @@ section Twist
 
 variable {χ : G →* Aˣ}
 
-omit [T2Space G] [ρ.IsSmooth] in
-/-- The twist by a smooth character has finite projective invariants: it has the same invariants
-under every subgroup of the kernel of the character. -/
-theorem HasFiniteProjectiveInvariants.charTwist (hχ : IsSmoothCharacter χ) :
-    (charTwist χ ρ).HasFiniteProjectiveInvariants := by
-  refine .of_forall_exists_le fun K hK hKA ↦ ?_
-  let K' : OpenSubgroup G := K ⊓ ⟨χ.ker, isSmoothCharacter_iff.1 hχ⟩
-  have hK'χ : (K' : Subgroup G) ≤ χ.ker := fun _ h ↦ h.2
-  have hK' : IsCompact (K' : Set G) := hK.inter_right (OpenSubgroup.isClosed _)
-  have hKA' : HasUnitProOrder A K' := hKA.mono_openSubgroup hK inf_le_left
-  refine ⟨K', inf_le_left, ?_⟩
-  rw [charTwist_comp_subtype_of_le_ker χ ρ hK'χ]
-  exact ⟨HasFiniteProjectiveInvariants.finite_invariants K' hK' hKA',
-    HasFiniteProjectiveInvariants.projective_invariants K' hK' hKA'⟩
-
 /-- **Character of a twist.** If the character of `ρ` has the value `c` at `g`, then the character
 of the twist `χ ⊗ ρ` has the value `χ g * c` there. -/
 theorem HasCharacterValueAt.charTwist (h : ρ.HasCharacterValueAt hG g c)
@@ -217,18 +202,13 @@ theorem HasCharacterValueAt.charTwist (h : ρ.HasCharacterValueAt hG g c)
       simp [orbitIntegrand_apply, this, smul_smul, mul_comm]
   obtain ⟨K, hKc, hKu, hK, hfK⟩ := (compactlySupportedRep A G G A).exists_le_mem_invariants hG
     ⟨χ.ker, isSmoothCharacter_iff.1 hχ⟩ f
-  have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) K hKc hKu
-  have := HasFiniteProjectiveInvariants.projective_invariants (ρ := ρ) K hKc hKu
-  have := HasFiniteProjectiveInvariants.finite_invariants (ρ := Representation.charTwist χ ρ)
-    K hKc hKu
-  have := HasFiniteProjectiveInvariants.projective_invariants (ρ := Representation.charTwist χ ρ)
-    K hKc hKu
+  obtain ⟨_, _, htr⟩ := ρ.traceDistribution_eq_projectiveTrace_of_isCompact hG hKc hKu hfK μ
+  obtain ⟨_, _, htr'⟩ := (Representation.charTwist χ ρ)
+    |>.traceDistribution_eq_projectiveTrace_of_isCompact hG hKc hKu hfK μ
   let e := LinearEquiv.ofEq (invariants ((Representation.charTwist χ ρ).comp
     (K : Subgroup G).subtype)) (invariants (ρ.comp (K : Subgroup G).subtype))
     (by rw [charTwist_comp_subtype_of_le_ker χ ρ hK])
-  rw [mul_assoc, ← h f (hf.trans Set.inter_subset_left) μ,
-    traceDistribution_eq_projectiveTrace ρ hG K hfK,
-    traceDistribution_eq_projectiveTrace _ hG K hfK,
+  rw [mul_assoc, ← h f (hf.trans Set.inter_subset_left) μ, htr, htr',
     ← LinearMap.projectiveTrace_conj _ e, ← smul_eq_mul, ← map_smul]
   congr 1
   ext v
