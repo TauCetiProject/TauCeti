@@ -221,20 +221,16 @@ theorem splitBase_isPos_iff (root : RootSubgroupIndex m) :
 /-- **The numbering of the simple roots of `GSp₂ₘ`**: the numbers `0, …, m - 1` go to the indices
 `TauCeti.Symplectic.diagonalSimpleRootIndex` of the simple roots `eᵢ - eᵢ₊₁` and `2eₘ - e_t`. -/
 noncomputable def splitBaseSupportEquiv : Fin m ≃ (splitBase.{u} m).support :=
-  Equiv.ofBijective
-    (fun i ↦ ⟨Symplectic.diagonalSimpleRootIndex m i, by
-      rw [splitBase_support, mem_gspBase_support]; exact ⟨i, rfl⟩⟩)
-    ⟨fun _ _ h ↦ Symplectic.diagonalSimpleRootIndex_injective m (congrArg Subtype.val h),
-      fun ⟨root, h⟩ ↦ by
-        rw [splitBase_support, mem_gspBase_support] at h
-        exact h.imp fun _ hi ↦ Subtype.ext hi⟩
+  (Equiv.Set.univ (Fin m)).symm.trans <|
+    ((bijOn_diagonalSimpleRootIndex_gspBase.{u} m).equiv _).trans <|
+      Equiv.subtypeEquivRight fun p ↦ by rw [splitBase_support, Finset.mem_coe]
 
 /-- The simple root with number `i` has index `TauCeti.Symplectic.diagonalSimpleRootIndex m i`. -/
 @[simp]
 theorem coe_splitBaseSupportEquiv_apply (i : Fin m) :
     (splitBaseSupportEquiv.{u} m i : RootSubgroupIndex m) =
-      Symplectic.diagonalSimpleRootIndex m i :=
-  (rfl)
+      Symplectic.diagonalSimpleRootIndex m i := by
+  simp [splitBaseSupportEquiv, Set.BijOn.equiv]
 
 end RootDatum
 

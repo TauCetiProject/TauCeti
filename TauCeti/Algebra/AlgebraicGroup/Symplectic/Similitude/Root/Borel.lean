@@ -10,20 +10,25 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Root.Groups
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.Tangent
 
 /-!
-# The root subgroups in the Borel subgroup of `GSp₂ₘ`
+# The maximal torus and the root subgroups in the Borel subgroup of `GSp₂ₘ`
+
+The Borel subgroup of `GSp₂ₘ` contains the split maximal torus, over every commutative ring.
 
 A root subgroup of `GSp₂ₘ` lies in the Borel subgroup `TauCeti.SymplecticSimilitude.borelHopfIdeal`
 exactly when its root is positive for the base `TauCeti.SymplecticSimilitude.splitBase`, and
 exactly then its root vector lies in the Lie algebra of the Borel subgroup. This holds over every
 nonzero commutative ring, in characteristic two as well.
 
-Both statements reduce to `Sp₂ₘ`. The root subgroups of `GSp₂ₘ` factor through `Sp₂ₘ`, where the
-Borel subgroup restricts to the stabilizer of the standard complete isotropic flag.
+The two criteria for root subgroups reduce to `Sp₂ₘ`. The root subgroups of `GSp₂ₘ` factor through
+`Sp₂ₘ`, where the Borel subgroup restricts to the stabilizer of the standard complete isotropic
+flag.
 
 ## Main declarations
 
 In the namespace `TauCeti.SymplecticSimilitude`:
 
+* `borelHopfIdeal_le_splitMaximalTorus_definingIdeal`: the split maximal torus lies in the Borel
+  subgroup.
 * `rootSubgroupCoordinateMap_eq_zero_of_mem_borelHopfIdeal`: the root subgroups of the positive
   roots lie in the Borel subgroup.
 * `rootGroups_rootVector_mem_lieSubalgebra_borelHopfIdeal_iff`: the root vectors in the Lie algebra
@@ -45,6 +50,14 @@ open TauCeti.GLSymplecticFin (RootSubgroupIndex)
 namespace TauCeti.SymplecticSimilitude
 
 universe u
+
+/-- **The Borel subgroup of `GSp₂ₘ` contains the split maximal torus**, as an inclusion of defining
+ideals. -/
+theorem borelHopfIdeal_le_splitMaximalTorus_definingIdeal (R : Type u) [CommRing R] (m : ℕ) :
+    borelHopfIdeal R m ≤ (splitMaximalTorus R m).definingIdeal := fun x hx ↦ by
+  rw [SplitMaximalTorus.mem_definingIdeal, splitMaximalTorus_coordinateMap,
+    splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+    diagonalTorusCoordinateMap_apply_eq_zero_of_mem_borelHopfIdeal R m hx, map_zero]
 
 variable {R : Type u} [CommRing R] {m : ℕ} (root : RootSubgroupIndex m)
 

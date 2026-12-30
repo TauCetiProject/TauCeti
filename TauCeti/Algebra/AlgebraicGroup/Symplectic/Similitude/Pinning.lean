@@ -36,8 +36,8 @@ In the namespace `TauCeti.SymplecticSimilitude`:
 * `standardPinningSimpleRootEquiv`: the numbering of the simple roots, with the values
   `standardPinningSimpleRootEquiv_apply_of_lt` and `standardPinningSimpleRootEquiv_apply_of_not_lt`.
 * `standardPinning_rootVector`: the root vectors are the differentials of the root subgroups.
-* `dualCotangentMap_standardPinning_rootVector`: the root vectors are the images of those of the
-  standard pinning of `Sp₂ₘ`.
+* `dualCotangentMap_symplecticStandardPinning_rootVector`: the root vectors are the images of those
+  of the standard pinning of `Sp₂ₘ`.
 
 ## References
 
@@ -63,14 +63,6 @@ private theorem reductive_of :
       (FiniteTypeCommHopfAlgCat.of R (coordinateHopfAlgebra R m)) :=
   finiteTypeCoordinateHopfAlgebra_eq_of R m ▸
     reductiveCommHopfAlgPropertyOver_finiteTypeCoordinateHopfAlgebra R m
-
-/-- **The Borel subgroup of `GSp₂ₘ` contains the split maximal torus**, as an inclusion of defining
-ideals. -/
-theorem borelHopfIdeal_le_splitMaximalTorus_definingIdeal :
-    borelHopfIdeal R m ≤ (splitMaximalTorus R m).definingIdeal := fun x hx ↦ by
-  rw [SplitMaximalTorus.mem_definingIdeal, splitMaximalTorus_coordinateMap,
-    splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
-    diagonalTorusCoordinateMap_apply_eq_zero_of_mem_borelHopfIdeal R m hx, map_zero]
 
 variable [ConnectedSpace (PrimeSpectrum R)]
 
@@ -151,7 +143,7 @@ theorem standardPinning_rootVector (i : Fin m) :
 
 /-- **The inclusion `Sp₂ₘ → GSp₂ₘ` sends the root vectors of the standard pinning of `Sp₂ₘ` to those
 of the standard pinning of `GSp₂ₘ`.** -/
-theorem dualCotangentMap_standardPinning_rootVector [Nontrivial R] (i : Fin m) :
+theorem dualCotangentMap_symplecticStandardPinning_rootVector [Nontrivial R] (i : Fin m) :
     Derivation.dualCotangentMap (kernelInclusionCoordinateMap R (m + m) (JFin m R)).hom
         ((Symplectic.standardPinning R m).rootVector
           (Symplectic.standardPinningSimpleRootEquiv i)) =
