@@ -57,6 +57,8 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   projection are nonnegative.
 * `Matrix.mul_conjTranspose_mul_self_eq_of_isStarProjection`: over a star-ordered proper star
   ring, a matrix `v` with `vᴴ * v` a projection is a partial isometry.
+* `IsStarProjection.mul_mul_eq_smul_iff`: for a star projection `P`, `P * E * P = c • P` holds if
+  and only if `star ψ ⬝ᵥ (E *ᵥ φ) = c * (star ψ ⬝ᵥ φ)` for all `ψ, φ` in the range of `P`.
 -/
 
 public section
@@ -206,5 +208,32 @@ theorem mul_conjTranspose_mul_self_eq_of_isStarProjection {v : Matrix n m R}
   rwa [Matrix.mul_assoc]
 
 end StarOrderedRing
+
+/-- For a matrix star projection `P`, the compression `P * E * P` equals `c • P` if and only if
+`E` has scalar matrix elements `c * (star ψ ⬝ᵥ φ)` on the range of `P`. -/
+theorem _root_.IsStarProjection.mul_mul_eq_smul_iff [CommSemiring R] [StarRing R]
+    {P : Matrix m m R} (hP : IsStarProjection P) (E : Matrix m m R) (c : R) :
+    P * E * P = c • P ↔
+      ∀ ψ ∈ LinearMap.range P.mulVecLin, ∀ φ ∈ LinearMap.range P.mulVecLin,
+        star ψ ⬝ᵥ (E *ᵥ φ) = c * (star ψ ⬝ᵥ φ) := by
+  have hHP : Pᴴ = P := by simpa [star_eq_conjTranspose] using hP.isSelfAdjoint.star_eq
+  have hPP : P * P = P := hP.isIdempotentElem.eq
+  have hform (u v : m → R) :
+      star (P *ᵥ u) ⬝ᵥ (E *ᵥ (P *ᵥ v)) = star u ⬝ᵥ ((P * E * P) *ᵥ v) := by
+    rw [star_mulVec, hHP, dotProduct_mulVec, vecMul_vecMul, ← dotProduct_mulVec,
+      mulVec_mulVec, Matrix.mul_assoc]
+  have hgram (u v : m → R) :
+      star (P *ᵥ u) ⬝ᵥ (P *ᵥ v) = star u ⬝ᵥ (P *ᵥ v) := by
+    rw [star_mulVec, hHP, ← dotProduct_mulVec, mulVec_mulVec, hPP]
+  constructor
+  · rintro h _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
+    simp only [mulVecLin_apply, hform, hgram, h, smul_mulVec, dotProduct_smul, smul_eq_mul]
+  · intro h
+    classical
+    ext i j
+    have hij := h (P *ᵥ Pi.single i 1) ⟨Pi.single i 1, rfl⟩
+      (P *ᵥ Pi.single j 1) ⟨Pi.single j 1, rfl⟩
+    rw [hform, hgram, mulVec_single_one, mulVec_single_one] at hij
+    simpa [dotProduct, Pi.single_apply, Matrix.smul_apply, smul_eq_mul] using hij
 
 end Matrix
