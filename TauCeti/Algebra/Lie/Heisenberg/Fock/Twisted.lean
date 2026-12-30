@@ -549,8 +549,11 @@ noncomputable def thetaT (r : ℕ) : FockT r ≃ₐ[ℂ] FockT r :=
 @[simp] theorem thetaT_apply (r : ℕ) (p : FockT r) : thetaT r p = thetaHom r p := by
   simp [thetaT]
 
-/-- `θ h_i(-n-½) 1 = -h_i(-n-½) 1`. -/
-@[simp] theorem thetaT_X (r : ℕ) (v : ℕ × Fin r) : thetaT r (X v) = -X v := thetaHom_X r v
+/-- `θ h_i(-n-½) 1 = -h_i(-n-½) 1`.
+
+Not a `simp` lemma: `thetaT_apply` and `thetaHom_X` are both `simp`, so `simp` already closes
+this goal and `simpNF` rejects the attribute. It is kept as a named `rw` target. -/
+theorem thetaT_X (r : ℕ) (v : ℕ × Fin r) : thetaT r (X v) = -X v := thetaHom_X r v
 
 /-- `θ` is an involution. -/
 theorem thetaT_thetaT (r : ℕ) (p : FockT r) : thetaT r (thetaT r p) = p :=
