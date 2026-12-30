@@ -211,22 +211,14 @@ private theorem vector_mem_add (hs : (specialLinearAut (R := R)).range ≤ H)
     (hv : upperAut v ∈ H ∧ lowerAut v ∈ H)
     (hc : upperAut (u ⨯₃ v) ∈ H ∧ lowerAut (u ⨯₃ v) ∈ H) :
     upperAut (u + v) ∈ H ∧ lowerAut (u + v) ∈ H := by
-  have transfer {g k : automorphismGroup R (Octonion R)} (hg : g ∈ H)
-      (he : (g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩ =
-        (k : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩) : k ∈ H := by
-    apply (H.mul_mem_cancel_left (H.inv_mem hg)).mp
-    apply hs
-    rw [range_specialLinearAut_eq_stabilizer_diagIdempotent, MulAction.mem_stabilizer_iff,
-      mul_smul, inv_smul_eq_iff]
-    simpa only [Subgroup.smul_def, LinearEquiv.smul_def] using he.symm
   have hd : (u ⨯₃ v) ⬝ᵥ (u + v) = 0 := by
     rw [dotProduct_comm, add_dotProduct, dot_self_cross, dot_cross_self, add_zero]
   constructor
   · apply (H.mul_mem_cancel_left hc.2).mp
-    apply transfer (H.mul_mem hu.1 hv.1)
+    apply mem_of_map_diagIdempotent_eq hs (H.mul_mem hu.1 hv.1)
     refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [hd, add_comm]
   · apply (H.mul_mem_cancel_left hc.1).mp
-    apply transfer (H.mul_mem hu.2 hv.2)
+    apply mem_of_map_diagIdempotent_eq hs (H.mul_mem hu.2 hv.2)
     refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [hd, add_comm]
 
 private theorem vector_mem_of_single (hs : (specialLinearAut (R := R)).range ≤ H)

@@ -201,6 +201,19 @@ theorem orbit_diagIdempotent [IsLocalRing R] :
   refine ⟨congrArg _ ?_, by simp [trace_map_of_mem_automorphismGroup g.property]⟩
   ext <;> simp
 
+/-- In a subgroup containing the long-root SL₃, membership of an automorphism depends only
+on the image of the first diagonal idempotent. -/
+theorem mem_of_map_diagIdempotent_eq {H : Subgroup (automorphismGroup R (Octonion R))}
+    (hs : (specialLinearAut (R := R)).range ≤ H)
+    {g k : automorphismGroup R (Octonion R)} (hg : g ∈ H)
+    (he : (g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩ =
+      (k : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩) : k ∈ H := by
+  apply (H.mul_mem_cancel_left (H.inv_mem hg)).mp
+  apply hs
+  rw [mem_range_specialLinearAut_iff, Subgroup.coe_mul, Subgroup.coe_inv, mul_apply_eq_comp,
+    LinearEquiv.coe_inv, LinearEquiv.symm_apply_eq]
+  exact he.symm
+
 /-- Over a local ring the long-root SL₃ and the upper and lower vector automorphisms
 generate the full automorphism group of the split octonions. -/
 theorem eq_top_of_specialLinearAut_of_forall_upperAut_of_forall_lowerAut [IsLocalRing R]
@@ -214,11 +227,8 @@ theorem eq_top_of_specialLinearAut_of_forall_upperAut_of_forall_lowerAut [IsLoca
     MulAction.mem_orbit _ _
   rw [orbit_diagIdempotent] at horb
   obtain ⟨k, hk, hke⟩ := exists_mem_map_diagIdempotent_eq hu hl horb.1 horb.2
-  apply (H.mul_mem_cancel_left (H.inv_mem hk)).mp
-  apply hs
-  rw [range_specialLinearAut_eq_stabilizer_diagIdempotent, MulAction.mem_stabilizer_iff,
-    mul_smul, inv_smul_eq_iff, Subgroup.smul_def k, LinearEquiv.smul_def]
-  exact hke.symm
+  apply mem_of_map_diagIdempotent_eq hs hk
+  simpa only [Subgroup.smul_def, LinearEquiv.smul_def] using hke
 
 /-- **The stabilizer of an idempotent of trace one is a conjugate of the long-root `SL₃`**, over a
 local ring: it is the conjugate of `TauCeti.Octonion.specialLinearAut`'s range by some
