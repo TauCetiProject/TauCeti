@@ -18,18 +18,20 @@ coefficients of one series.
 
 ## Main definitions
 
-* `PowerSeries.HasCoeffwiseBoundedDenominators`: coefficientwise bounded denominators.
+* `TauCeti.HasCoeffwiseBoundedDenominators`: coefficientwise bounded denominators.
 
 ## Main results
 
-* `PowerSeries.HasCoeffwiseBoundedDenominators.exists_forall_lt`: finitely many coefficients have a
+* `TauCeti.HasCoeffwiseBoundedDenominators.exists_forall_lt`: finitely many coefficients have a
   common bound.
-* `PowerSeries.hasCoeffwiseBoundedDenominators_map`: series over `D` have no denominators.
+* `TauCeti.hasCoeffwiseBoundedDenominators_map`: series over `D` have no denominators.
 -/
 
 public section
 
-namespace PowerSeries
+open PowerSeries
+
+namespace TauCeti
 
 variable {Q D K : Type*} [CommRing D] [CommRing K] [Algebra D K]
 
@@ -59,7 +61,7 @@ theorem HasCoeffwiseBoundedDenominators.exists_forall_lt {r : D} {c : Q → K⟦
 
 /-- The trivial deformation `D⟦X⟧` has no denominators. -/
 theorem hasCoeffwiseBoundedDenominators_map (r : D) :
-    HasCoeffwiseBoundedDenominators r (map (algebraMap D K)) :=
+    HasCoeffwiseBoundedDenominators r (PowerSeries.map (algebraMap D K)) :=
   fun _ ↦ ⟨0, fun _ ↦ by simp⟩
 
-end PowerSeries
+end TauCeti

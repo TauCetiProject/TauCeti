@@ -46,7 +46,7 @@ elements that lift to the naive filtration, in the same degrees, then these lift
 in degree one generate the naive filtration.
 
 Suppose that `c` has coefficientwise bounded denominators for some `r ∈ D`
-(`PowerSeries.HasCoeffwiseBoundedDenominators`): for each `k`, one power of `r` carries the
+(`TauCeti.HasCoeffwiseBoundedDenominators`): for each `k`, one power of `r` carries the
 coefficients of `X ^ k` in all series `c x` into the image of `D`. If `r` lifts to an element
 of `Q` that `c` sends to a constant, then every power series over `D` is approximated, up to a
 bounded power of `r`, by the image of an element of `Q`.
