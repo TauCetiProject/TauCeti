@@ -328,6 +328,21 @@ theorem add_one_mul_choose_add_one {R : Type*}
   simpa [nsmul_eq_mul] using
     (_root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega))
 
+/-- Multiplying a successor binomial coefficient by its index removes one factor. -/
+theorem succ_mul_choose_succ {R : Type*}
+    [NonAssocRing R] [Pow R ℕ] [NatPowAssoc R] [BinomialRing R]
+    (x : R) (d : ℕ) :
+    ((d : R) + 1) * _root_.Ring.choose x (d + 1) = (x - d) * _root_.Ring.choose x d := by
+  have h :
+      ((d : R) + 1) * _root_.Ring.choose x (d + 1) +
+        ((d : R) + 1) * _root_.Ring.choose x d = (x + 1) * _root_.Ring.choose x d := by
+    rw [add_comm (((d : R) + 1) * _root_.Ring.choose x (d + 1))]
+    simpa only [add_sub_cancel_right, _root_.Ring.choose_succ_succ, mul_add] using
+      add_one_mul_choose_add_one (x + 1) d
+  have hdiff : (x + 1) - ((d : R) + 1) = x - d := by abel
+  simpa only [add_sub_cancel_right, ← sub_mul, hdiff] using
+    congrArg (· - ((d : R) + 1) * _root_.Ring.choose x d) h
+
 variable [Ring R] [BinomialRing R]
 
 /-- **The second binomial coefficient of a sum**: for commuting `r` and `s`,
@@ -578,12 +593,6 @@ theorem choose_mul_add_one_eq (r : R) (k : ℕ) :
     Polynomial.smeval_X, Polynomial.smeval_one, npow_one, npow_zero, ← Polynomial.C_eq_natCast,
     Polynomial.smeval_C] at h
   simpa using h.symm
-
-/-- Multiplying a successor binomial coefficient by its index removes one factor. -/
-theorem succ_mul_choose_succ {S : Type*} [CommRing S] [BinomialRing S] (x : S) (d : ℕ) :
-    ((d : S) + 1) * _root_.Ring.choose x (d + 1) = (x - d) * _root_.Ring.choose x d := by
-  rw [add_one_mul_choose_add_one, mul_comm x, mul_comm (x - d)]
-  simpa only [sub_add_cancel] using choose_mul_add_one_eq (x - 1) d
 
 end WeightedPascal
 

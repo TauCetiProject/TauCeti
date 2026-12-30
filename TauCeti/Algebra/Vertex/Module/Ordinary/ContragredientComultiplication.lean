@@ -6,7 +6,7 @@ Authors: Fedor K. Popov, Jin-Cheng Guu
 module
 
 public import TauCeti.Algebra.Vertex.Module.Ordinary.Virasoro
-public import TauCeti.RingTheory.Binomial
+import TauCeti.Algebra.BigOperators.Finset.Range
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -165,21 +165,19 @@ theorem ad_L_one_pow_ncoeff_field {p : ℤ} {u : V} (hu : u ∈ A.grading p) (s 
       have h₃ : 2 * (p - (a : ℤ)) - (s + b - a) - 2 = c a := by dsimp [c]; ring
       rw [h₁, h₃, Int.cast_mul, mul_comm (c a : K), add_comm]
       simp only [F, ← h₂, pow_succ', mul_apply_eq_comp]
-    simp_rw [hstep, Finset.sum_add_distrib]
-    have hpad :
-        (∑ a ∈ Finset.range (b + 1), ((c a * lOneCoefficient p s b a : ℤ) : K) • F a) =
-          ∑ a ∈ Finset.range (b + 1 + 1), ((c a * lOneCoefficient p s b a : ℤ) : K) • F a := by
-      rw [Finset.sum_range_succ _ (b + 1)]
-      simp [lOneCoefficient_eq_zero_of_lt p s (Nat.lt_succ_self b)]
-    have hshift :
-        (∑ a ∈ Finset.range (b + 1), (lOneCoefficient p s b a : K) • F (a + 1)) =
-          ∑ a ∈ Finset.range (b + 1 + 1),
-            ((if a = 0 then 0 else lOneCoefficient p s b (a - 1) : ℤ) : K) • F a := by
-      conv_rhs => rw [Finset.sum_range_succ']
-      simp
-    rw [hpad, hshift, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [← add_smul, ← Int.cast_add, lOneCoefficient_succ]
+    let f (a : ℕ) := (lOneCoefficient p s (b + 1) a : K) • F a
+    let g (a : ℕ) := ((c a * lOneCoefficient p s b a : ℤ) : K) • F a
+    let h (a : ℕ) := (lOneCoefficient p s b a : K) • F (a + 1)
+    have hzero : f 0 = g 0 := by
+      simp [f, g, c, lOneCoefficient_succ]
+    have hsucc (a : ℕ) (_ha : a < b + 1) : f (a + 1) = g (a + 1) + h a := by
+      simp [f, g, h, c, lOneCoefficient_succ, Int.cast_add, add_smul]
+    have hlast : g (b + 1) = 0 := by
+      simp [g, lOneCoefficient_eq_zero_of_lt p s (Nat.lt_succ_self b)]
+    have hsum := Finset.sum_range_succ_eq_sum_range_add (n := b + 1) hzero hsucc
+    rw [hlast, add_zero] at hsum
+    simp_rw [hstep]
+    exact hsum.symm
 
 /-- The finite Hadamard expansion of L(1) acting on a mode product in a weak module. -/
 theorem L_one_pow_ncoeff_field_apply {p : ℤ} {u : V} (hu : u ∈ A.grading p) (s : ℤ)

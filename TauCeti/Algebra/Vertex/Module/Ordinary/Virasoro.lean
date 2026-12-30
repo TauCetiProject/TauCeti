@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Vertex.Module.Ordinary.Basic
 public import TauCeti.Algebra.Vertex.Conformal.SelfProduct
 import TauCeti.Algebra.BigOperators.Finprod
-import Mathlib.Tactic.Module
 
 /-!
 # Virasoro relations on weak modules of a vertex operator algebra
@@ -81,7 +80,7 @@ theorem lie_L_one_ncoeff_field {p : ℤ} {u : V} (B : A.WeakModule M)
   rw [B.ncoeff_field_comp_apply_sub_eq_finsum,
     TauCeti.finsum_eq_sum_range_of_forall_eq_zero (K := 3) (fun i hi ↦ by
       have hchoose : Ring.choose (2 : ℤ) i = (Nat.choose 2 i : ℤ) := Ring.choose_natCast 2 i
-      rw [hchoose, Nat.choose_eq_zero_of_lt (show 2 < i from hi)]
+      rw [hchoose, Nat.choose_eq_zero_of_lt (Nat.lt_of_succ_le hi)]
       simp)]
   have hL (i : ℤ) : (A.field A.conformalVector)[[i]] = A.L (i - 1) := by
     rw [A.L_def, sub_add_cancel]
