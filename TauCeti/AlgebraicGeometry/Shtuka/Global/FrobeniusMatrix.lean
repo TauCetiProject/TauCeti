@@ -109,7 +109,8 @@ private theorem frobenius_comm_iff {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)}
   have h₁ := FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom
     (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)
     (g.val.submatrix ULift.down.{u} ULift.down.{u})
-  rw [Units.ext_iff, ← hinj.eq_iff, ofMatrix_frobeniusIso_hom, ofMatrix_frobeniusIso_hom]
+  rw [partialFrobeniusAppTop_def, Units.ext_iff, ← hinj.eq_iff, ofMatrix_frobeniusIso_hom,
+    ofMatrix_frobeniusIso_hom]
   refine Iff.trans ?_ (cancel_epi (pullbackFreeIso
     (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha) (ULift.{u} (Fin n))).hom)
   -- The composites are reassociated by `Eq.trans` and not by `rw`, since the bundles of the trivial
@@ -117,7 +118,8 @@ private theorem frobenius_comm_iff {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)}
   refine Eq.congr ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (hmul _ _))) ?_
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h₁).trans
     ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
-      (hmul A'.val (g.val.map (partialFrobeniusAppTop f S ha))))))
+      (hmul A'.val (g.val.map
+        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha).appTop.hom)))))
 
 /-- A matrix `g` with `g * A = A' * φ(g)` defines an isomorphism from the shtuka with Frobenius
 matrix `A` to that with Frobenius matrix `A'`. -/

@@ -33,7 +33,8 @@ module. In general, the coordinates in `b` of a fixed vector form a fixed vector
 so that the resulting algebra is still finite over `R`.
 
 This algebra trivializes shtukas without legs on `Spec B` over `Spec R`, see
-`TauCeti/AlgebraicGeometry/Shtuka/Global/EtaleTriviality.lean`.
+`TauCeti/AlgebraicGeometry/Shtuka/Global/EtaleTriviality.lean`. There it is also shown to be
+faithfully flat over `R`, for `A` invertible.
 
 ## Main declarations
 
@@ -58,7 +59,7 @@ public section
 
 open Matrix
 open scoped TensorProduct
-open Algebra.TensorProduct (rTensor basis)
+open Algebra.TensorProduct (rTensor lTensor basis)
 open FiniteField (frobeniusAlgHom)
 
 noncomputable section
@@ -95,6 +96,15 @@ theorem frobeniusMul_map (A : Matrix ι ι (R ⊗[k] B)) (f : S →ₐ[R] T)
       (rTensor B (f.restrictScalars k)).comp (rTensor B (frobeniusAlgHom k S)) := by
     ext <;> simp
   simp only [frobeniusMul_def, h₁, Matrix.map_map, Matrix.map_mul, ← AlgHom.coe_comp, h₂]
+
+/-- The semilinear map `h ↦ A * φ(h)` commutes with a change of the `k`-algebra `B`. -/
+@[simp]
+theorem frobeniusMul_map_lTensor {C : Type*} [CommRing C] [Algebra k C]
+    (A : Matrix ι ι (R ⊗[k] B)) (g : B →ₐ[k] C) (h : Matrix ι ι' (S ⊗[k] B)) :
+    frobeniusMul (A.map (lTensor (S := k) R g)) (h.map (lTensor (S := k) S g)) =
+      (frobeniusMul A h).map (lTensor (S := k) S g) := by
+  simp only [frobeniusMul_def, Matrix.map_mul, Matrix.map_map, ← AlgHom.coe_comp,
+    ← Algebra.TensorProduct.map_comp, AlgHom.id_comp, AlgHom.comp_id]
 
 section Norm
 

@@ -248,6 +248,7 @@ variable {k S T B : Type*} [CommSemiring k] [CommSemiring S] [Algebra k S] [Comm
   [Algebra k T] [Semiring B] [Algebra k B]
 
 /-- The coordinates of the entries of a matrix over `S ⊗[k] B` are natural in `S`. -/
+@[simp, grind =]
 theorem basisCoord_map_rTensor (A : Matrix m n (S ⊗[k] B)) (b : Basis ι k B) (f : S →ₐ[k] T) :
     (A.map (Algebra.TensorProduct.rTensor B f)).basisCoord (Algebra.TensorProduct.basis T b) =
       (A.basisCoord (Algebra.TensorProduct.basis S b)).map f := by
@@ -255,7 +256,7 @@ theorem basisCoord_map_rTensor (A : Matrix m n (S ⊗[k] B)) (b : Basis ι k B) 
   simp only [Matrix.map_apply, basisCoord_apply, Algebra.TensorProduct.basis_repr_map]
 
 /-- The block matrix of the left multiplications by the entries of a matrix over `S ⊗[k] B` is
-natural in `S`. -/
+natural in `S`. This is not a `simp` lemma, since `Matrix.map_map` rewrites its left-hand side. -/
 theorem comp_map_leftMulMatrix_map_rTensor [Fintype ι] [DecidableEq ι]
     (A : Matrix m n (S ⊗[k] B)) (b : Basis ι k B) (f : S →ₐ[k] T) :
     Matrix.comp m n ι ι T ((A.map (Algebra.TensorProduct.rTensor B f)).map

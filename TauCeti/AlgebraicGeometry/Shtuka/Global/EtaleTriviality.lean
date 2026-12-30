@@ -7,10 +7,10 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Level
+public import TauCeti.RingTheory.Etale.PartialFrobenius.FixedFrame
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.GlobalSections
 import TauCeti.AlgebraicGeometry.Shtuka.Global.FrobeniusMatrix
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
-import TauCeti.RingTheory.Etale.PartialFrobenius.FixedFrame
 import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
@@ -33,11 +33,15 @@ the shtuka is given by its Frobenius matrix `A`, an invertible matrix over
 `Γ(Spec R × N, 𝒪) = R ⊗[k] Γ(N, 𝒪_N)`, and a trivialization over an `R`-algebra `R'` is an
 invertible matrix `h` over `R' ⊗[k] Γ(N, 𝒪_N)` with `A * φ(h) = h`, for `φ` the partial Frobenius.
 These matrices are represented by the finite étale `R`-algebra
-`TauCeti.PartialFrobenius.FixedFrameAlgebra`. Its spectrum maps onto `Spec R`, because over
-geometric points trivializations exist.
+`TauCeti.PartialFrobenius.FixedFrameAlgebra`. It is faithfully flat, because over geometric points
+trivializations exist, so that its spectrum maps onto `Spec R`.
 
 ## Main results
 
+* `TauCeti.PartialFrobenius.exists_isUnit_frobeniusMul_eq_self`: Lang's theorem for the partial
+  Frobenius of `K ⊗[k] B`, for `K` separably closed;
+* `TauCeti.PartialFrobenius.FixedFrameAlgebra.faithfullyFlat`: the algebra of fixed frames of an
+  invertible matrix is faithfully flat;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.exists_mem_finite_etale_iso_trivial`: shtukas without
   legs on a finite `k`-scheme are étale locally trivial;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.exists_mem_finite_etale`: level structures
@@ -62,8 +66,111 @@ universe w w' u
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
+open Matrix.GeneralLinearGroup (mapEquiv)
+open TauCeti.PartialFrobenius (frobeniusMul)
+
+namespace GlobalShtuka
+
+/-- Let `X` be finite over `k` and `K` separably closed. Over `K`, every shtuka on `X` without legs
+is trivial, by Lang's theorem. So for every invertible matrix `A` over `R ⊗[k] Γ(X, 𝒪_X)` there is
+an invertible `h` over `K ⊗[k] Γ(X, 𝒪_X)` with `A * φ(h) = h`. -/
+private theorem exists_frobeniusMul_eq_self_of_isFinite {k R : Type u} [Field k] [Fintype k]
+    [CommRing R] [Algebra k R] {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} [IsFinite f] {n : ℕ}
+    [Algebra k Γ(X, ⊤)] (hf : algebraMap k Γ(X, ⊤) = ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom)
+    (K : Type u) [Field K] [IsSepClosed K] [Algebra k K] [Algebra R K] [IsScalarTower k R K]
+    (A : GL (Fin n) (R ⊗[k] Γ(X, ⊤))) :
+    ∃ h : GL (Fin n) (K ⊗[k] Γ(X, ⊤)), frobeniusMul A.val h.val = h.val := by
+  have : IsAffine X := isAffine_of_isAffineHom f
+  obtain ⟨p, _⟩ := CharP.exists k
+  obtain ⟨a, hp, ha⟩ := FiniteField.card k p
+  have : Fact p.Prime := ⟨hp⟩
+  rw [← Nat.card_eq_fintype_card] at ha
+  have hU (j : Fin 0) : legsCompl (PEmpty.elim : PEmpty.{1} → Fin 0)
+      (PEmpty.elim : PEmpty.{1} → (Over.mk (Spec.algebraMap k K) ⟶ Over.mk f)) j = ⊤ :=
+    legsCompl_eq_top _ isEmptyElim
+  obtain ⟨g, hg⟩ := (nonempty_ofMatrix_iso_trivial_iff fun j ↦
+    have := FiniteLocallyFreeSheaf.isEquivalence_pullback_ι_of_eq_top (hU j)
+    inferInstance).mp <| nonempty_iso_trivial hU <|
+    ofMatrix ha _ _ <| (mapEquiv _ (tensorGlobalSectionsEquiv hf R) A).map
+      (baseChangeMap f (specOverMap (IsScalarTower.toAlgHom k R K))).appTop.hom
+  obtain ⟨h, hh⟩ := (mapEquiv (Fin n) (tensorGlobalSectionsEquiv hf K)).surjective g⁻¹
+  obtain rfl := inv_eq_iff_eq_inv.mp hh.symm
+  exact ⟨h, (frobeniusMul_eq_self_iff_inv_mul_eq hf A h).mpr hg⟩
+
+end GlobalShtuka
+
+end TauCeti.AlgebraicGeometry
+
+namespace TauCeti.PartialFrobenius
+
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme TauCeti.AlgebraicGeometry
+open Algebra.TensorProduct (lTensor)
+
+variable {k R B : Type u} [Field k] [Fintype k] [CommRing R] [Algebra k R] [CommRing B]
+  [Algebra k B] {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι (R ⊗[k] B)}
+
+/-- **Lang's theorem for a partial Frobenius.** Let `B` be a finite algebra over the finite field
+`k`, let `R` be a `k`-algebra and let `K` be a separably closed field over `R`. For every invertible
+matrix `A` over `R ⊗[k] B` there is an invertible matrix `h` over `K ⊗[k] B` with `A * φ(h) = h`,
+where `φ` is the partial Frobenius `c ⊗ x ↦ c ^ q ⊗ x`. -/
+theorem exists_isUnit_frobeniusMul_eq_self [Module.Finite k B] (hA : IsUnit A) (K : Type u)
+    [Field K] [IsSepClosed K] [Algebra k K] [Algebra R K] [IsScalarTower k R K] :
+    ∃ h : Matrix ι ι (K ⊗[k] B), IsUnit h ∧ frobeniusMul A h = h := by
+  let f : Spec (.of B) ⟶ Spec (.of k) := Spec.map (CommRingCat.ofHom (algebraMap k B))
+  have : IsFinite f := (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
+  -- With this algebra structure, `B` is `Γ(Spec B, 𝒪)` as a `k`-algebra.
+  let : Algebra k Γ(Spec (.of B), ⊤) := ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom.toAlgebra
+  let e : B ≃ₐ[k] Γ(Spec (.of B), ⊤) :=
+    AlgEquiv.ofCommutes (ΓSpecIso (.of B)).symm.commRingCatIsoToRingEquiv fun c ↦
+      congr($(ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap k B))) c)
+  let σ := Fintype.equivFin ι
+  let A₁ := A.submatrix σ.symm σ.symm
+  have hσ : A₁.submatrix σ σ = A := by simp [A₁]
+  obtain ⟨A₂, hA₂⟩ := ((isUnit_submatrix_equiv σ.symm σ.symm).mpr hA).map
+    (lTensor (S := k) R e.toAlgHom).mapMatrix
+  obtain ⟨h, hh⟩ := GlobalShtuka.exists_frobeniusMul_eq_self_of_isFinite (f := f) rfl K A₂
+  have hA₁ : A₂.val.map (lTensor (S := k) R e.symm.toAlgHom) = A₁ := by
+    rw [hA₂, AlgHom.mapMatrix_apply, Matrix.map_map, ← AlgHom.coe_comp,
+      ← Algebra.TensorProduct.map_comp]
+    simp [A₁]
+  have h₁ := frobeniusMul_map_lTensor A₂.val e.symm.toAlgHom h.val
+  rw [hh, hA₁] at h₁
+  refine ⟨(h.val.map (lTensor (S := k) K e.symm.toAlgHom)).submatrix σ σ, ?_, ?_⟩
+  · rw [isUnit_submatrix_equiv, ← AlgHom.mapMatrix_apply]
+    exact h.isUnit.map _
+  · conv_rhs => rw [← h₁]
+    rw [TauCeti.PartialFrobenius.frobeniusMul_def, TauCeti.PartialFrobenius.frobeniusMul_def,
+      ← submatrix_mul_equiv _ _ σ σ σ]
+    simp only [submatrix_map, hσ]
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] (b : Module.Basis κ k B)
+
+/-- If `A` is invertible, the algebra of fixed frames has a point with values in every separably
+closed field `K` over `R`. -/
+theorem FixedFrameAlgebra.nonempty_algHom_of_isSepClosed (hA : IsUnit A) (K : Type u) [Field K]
+    [IsSepClosed K] [Algebra k K] [Algebra R K] [IsScalarTower k R K] :
+    Nonempty (FixedFrameAlgebra b A →ₐ[R] K) := by
+  have := Module.Finite.of_basis b
+  obtain ⟨h, hu, hh⟩ := exists_isUnit_frobeniusMul_eq_self hA K
+  exact ⟨FixedFrameAlgebra.lift h hh hu⟩
+
+/-- If `A` is invertible, the algebra of fixed frames is faithfully flat over `R`. -/
+theorem FixedFrameAlgebra.faithfullyFlat (hA : IsUnit A) :
+    Module.FaithfullyFlat R (FixedFrameAlgebra b A) := by
+  refine .of_comap_surjective fun P ↦ ?_
+  let K := AlgebraicClosure P.asIdeal.ResidueField
+  obtain ⟨φ⟩ := FixedFrameAlgebra.nonempty_algHom_of_isSepClosed b hA K
+  have := RingHom.ker_isPrime (φ : FixedFrameAlgebra b A →+* K)
+  exact ⟨⟨_, this⟩, PrimeSpectrum.ext φ.comap_ker_eq_of_residueField⟩
+
+end TauCeti.PartialFrobenius
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 open FiniteLocallyFreeSheaf (FixedRank)
 open Matrix.GeneralLinearGroup (mapEquiv)
+open TauCeti.PartialFrobenius (FixedFrameAlgebra)
 
 namespace GlobalShtuka
 
@@ -72,14 +179,10 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {I : Type w} {I' : Type w'} [Fintype I] [Fintype I'] {m : ℕ}
   {ha : Nat.card k = p ^ a} {c : I → Fin m} {n : ℕ} {x : I → (S ⟶ Over.mk f)}
 
-section Affine
-
-variable {R : Type u} [CommRing R] [Algebra k R]
-
 variable (ha) in
 /-- Let `X` be finite over `k`. Every invertible matrix `A` of functions on `Spec R × X` is of the
 form `g⁻¹ * φ(g)` over a finite étale `R`-algebra `R'` whose spectrum maps onto that of `R`. -/
-private theorem exists_finite_etale_mul_eq [IsFinite f]
+private theorem exists_finite_etale_mul_eq {R : Type u} [CommRing R] [Algebra k R] [IsFinite f]
     (A : GL (Fin n) Γ(pullback (Over.mk (Spec.algebraMap k R)).hom f, ⊤)) :
     ∃ (R' : Type u) (_ : CommRing R') (_ : Algebra k R') (ψ : R →ₐ[k] R'),
       ψ.toRingHom.Finite ∧ ψ.toRingHom.Etale ∧
@@ -95,34 +198,18 @@ private theorem exists_finite_etale_mul_eq [IsFinite f]
   have : Module.Finite k Γ(X, ⊤) := f.moduleFinite_appTop rfl
   let b := Module.finBasis k Γ(X, ⊤)
   obtain ⟨A₀, rfl⟩ := (mapEquiv (Fin n) (tensorGlobalSectionsEquiv rfl R)).surjective A
-  let F := TauCeti.PartialFrobenius.FixedFrameAlgebra b A₀.val
+  let F := FixedFrameAlgebra b A₀.val
   refine ⟨F, inferInstance, inferInstance, IsScalarTower.toAlgHom k R F, ?_, ?_, ?_, ?_⟩
-  · exact RingHom.finite_algebraMap.mpr
-      (TauCeti.PartialFrobenius.FixedFrameAlgebra.finite b A₀.isUnit)
+  · exact RingHom.finite_algebraMap.mpr (FixedFrameAlgebra.finite b A₀.isUnit)
   · exact RingHom.etale_algebraMap.mpr inferInstance
-  · intro P
-    let K := AlgebraicClosure P.asIdeal.ResidueField
-    -- Over the geometric point `K` every shtuka without legs is trivial, by Lang's theorem.
-    have hU (j : Fin 0) : legsCompl (PEmpty.elim : PEmpty.{1} → Fin 0)
-        (PEmpty.elim : PEmpty.{1} → (Over.mk (Spec.algebraMap k K) ⟶ Over.mk f)) j = ⊤ :=
-      legsCompl_eq_top _ isEmptyElim
-    obtain ⟨g, hg⟩ := (nonempty_ofMatrix_iso_trivial_iff fun j ↦
-      have := FiniteLocallyFreeSheaf.isEquivalence_pullback_ι_of_eq_top (hU j)
-      inferInstance).mp <| nonempty_iso_trivial hU <|
-      ofMatrix ha _ _ <| (mapEquiv _ (tensorGlobalSectionsEquiv rfl R) A₀).map
-        (baseChangeMap f (specOverMap (IsScalarTower.toAlgHom k R K))).appTop.hom
-    obtain ⟨h, hh⟩ := (mapEquiv (Fin n) (tensorGlobalSectionsEquiv rfl K)).surjective g⁻¹
-    obtain rfl := inv_eq_iff_eq_inv.mp hh.symm
-    let φ : F →ₐ[R] K := TauCeti.PartialFrobenius.FixedFrameAlgebra.lift h.val
-      ((frobeniusMul_eq_self_iff_inv_mul_eq rfl A₀ h).mpr hg) h.isUnit
-    have := RingHom.ker_isPrime (φ : F →+* K)
-    exact ⟨⟨_, this⟩, PrimeSpectrum.ext φ.comap_ker_eq_of_residueField⟩
-  · obtain ⟨u, hu⟩ := TauCeti.PartialFrobenius.FixedFrameAlgebra.isUnit_universalFrame b A₀.val
+  · have := FixedFrameAlgebra.faithfullyFlat b A₀.isUnit
+    -- The ring homomorphism underlying `IsScalarTower.toAlgHom k R F` is `algebraMap R F`, by
+    -- definition.
+    exact PrimeSpectrum.comap_surjective_of_faithfullyFlat (A := R) (B := F)
+  · obtain ⟨u, hu⟩ := FixedFrameAlgebra.isUnit_universalFrame b A₀.val
     refine ⟨_, (frobeniusMul_eq_self_iff_inv_mul_eq rfl A₀ u).mp ?_⟩
     rw [hu]
-    exact TauCeti.PartialFrobenius.FixedFrameAlgebra.frobeniusMul_universalFrame b A₀.val
-
-end Affine
+    exact FixedFrameAlgebra.frobeniusMul_universalFrame b A₀.val
 
 /-- **Shtukas without legs on a finite scheme are étale locally trivial.** Let `X` be finite over
 the finite field `k`, and let `E` be a global shtuka on `X` over a `k`-scheme `S` whose

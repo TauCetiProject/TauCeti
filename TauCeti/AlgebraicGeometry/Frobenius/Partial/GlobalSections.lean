@@ -49,8 +49,8 @@ theorem partialFrobeniusAppTop_tensorGlobalSections (x : R ⊗[k] Γ(X, ⊤)) :
     partialFrobeniusAppTop f (Over.mk (Spec.algebraMap k R)) ha (tensorGlobalSections hf R x) =
       tensorGlobalSections hf R
         (Algebra.TensorProduct.rTensor _ (FiniteField.frobeniusAlgHom k R) x) := by
-  rw [partialFrobeniusAppTop, partialFrobenius_eq_baseChangeMap, qPowerFrobeniusOver_eq_specOverMap,
-    baseChangeMap_appTop_tensorGlobalSections]
+  rw [partialFrobeniusAppTop_def, partialFrobenius_eq_baseChangeMap,
+    qPowerFrobeniusOver_eq_specOverMap, baseChangeMap_appTop_tensorGlobalSections]
 
 end AlgebraicGeometry.Scheme
 

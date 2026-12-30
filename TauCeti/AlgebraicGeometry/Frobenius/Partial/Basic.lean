@@ -77,9 +77,14 @@ noncomputable def partialFrobenius : P ⟶ P :=
 
 /-- The endomorphism `φ` of `Γ(S × X, 𝒪)` given by pullback along the partial Frobenius
 `Frob_S × id_X`. -/
-noncomputable abbrev partialFrobeniusAppTop (f : X ⟶ Spec (.of k)) (S : Over (Spec (.of k)))
+noncomputable def partialFrobeniusAppTop (f : X ⟶ Spec (.of k)) (S : Over (Spec (.of k)))
     (ha : Nat.card k = p ^ a) : Γ(Limits.pullback S.hom f, ⊤) →+* Γ(Limits.pullback S.hom f, ⊤) :=
   (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha).appTop.hom
+
+theorem partialFrobeniusAppTop_def (f : X ⟶ Spec (.of k)) (S : Over (Spec (.of k)))
+    (ha : Nat.card k = p ^ a) : partialFrobeniusAppTop f S ha =
+      (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha).appTop.hom :=
+  (rfl)
 
 /-- The partial Frobenius in the second factor lies over the first factor. -/
 @[reassoc (attr := simp)]
