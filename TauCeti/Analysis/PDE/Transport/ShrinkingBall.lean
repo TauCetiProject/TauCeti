@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.ODE.Gronwall.Integrable
+import TauCeti.MeasureTheory.Integral.BallRadius
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Topology.Algebra.Module.Trace
@@ -109,7 +110,7 @@ theorem _root_.ContDiff.deriv_setIntegral_ball_shrinking_le {w : ℝ → E → �
       K * ∫ x in ball c (R * (T - t)), w t x ∂μ +
         ∫ x in ball c (R * (T - t)), |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)| ∂μ := by
   set r := R * (T - t)
-  have hwt : ContDiff ℝ 1 (w t) := hw.comp (contDiff_const.prodMk contDiff_id)
+  have hwt : ContDiff ℝ 1 (w t) := hw.uncurry_left t
   have hρ : HasDerivAt (fun s ↦ R * (T - s)) (-R) t := by
     simpa using ((hasDerivAt_id t).const_sub T).const_mul R
   rw [(hw.hasDerivAt_setIntegral_ball_comp c hρ hr).deriv]
@@ -154,57 +155,57 @@ theorem _root_.ContDiff.deriv_setIntegral_ball_shrinking_le {w : ℝ → E → �
 
 /-- **Grönwall's inequality on a shrinking ball.** Let `w : ℝ → E → ℝ` be `C¹` jointly in `(s, x)`,
 and let `b : ℝ → E → E` be jointly continuous and `C¹` in space at each `s ∈ [a, d]`. For
-`s ∈ [a, d]` let the ball `B(c, R (T - s))` have positive radius at most `L`, with `w s ≥ 0` on
-its closure, `‖b s‖ ≤ R` on its boundary and `div (b s) ≤ K` on it, `K ≥ 0`. Then for `t ∈ [a, d]`,
+`s ∈ [a, d]` let the ball `B(c, R (T - s))` have positive radius, with `w s ≥ 0` on its closure,
+`‖b s‖ ≤ R` on its boundary and `div (b s) ≤ K` on it, `K ≥ 0`. Then for `t ∈ [a, d]`,
 `∫_{B(c, R (T - t))} w t` is at most
-`(∫_{B(c, R (T - a))} w a + ∫_a^d ∫_{closedBall c L} |∂ₜw + Dw (b)|) e ^ (K (t - a))`. -/
+`(∫_{B(c, R (T - a))} w a + ∫_a^d ∫_{B(c, R (T - s))} |∂ₜw + Dw (b)| ds) e ^ (K (t - a))`. -/
 theorem _root_.ContDiff.setIntegral_ball_shrinking_le_mul_exp {w : ℝ → E → ℝ}
     (hw : ContDiff ℝ 1 (uncurry w)) {b : ℝ → E → E} (hb : Continuous (uncurry b))
-    (c : E) {R T a d L K : ℝ} (hK : 0 ≤ K)
+    (c : E) {R T a d K : ℝ} (hK : 0 ≤ K)
     (hb₁ : ∀ s ∈ Icc a d, ContDiff ℝ 1 (b s))
-    (hr : ∀ s ∈ Icc a d, 0 < R * (T - s)) (hrL : ∀ s ∈ Icc a d, R * (T - s) ≤ L)
+    (hr : ∀ s ∈ Icc a d, 0 < R * (T - s))
     (hw0 : ∀ s ∈ Icc a d, ∀ x ∈ closedBall c (R * (T - s)), 0 ≤ w s x)
     (hbR : ∀ s ∈ Icc a d, ∀ x ∈ sphere c (R * (T - s)), ‖b s x‖ ≤ R)
     (hbK : ∀ s ∈ Icc a d, ∀ x ∈ ball c (R * (T - s)),
       LinearMap.trace ℝ E (fderiv ℝ (b s) x : E →ₗ[ℝ] E) ≤ K) {t : ℝ} (ht : t ∈ Icc a d) :
     ∫ x in ball c (R * (T - t)), w t x ∂μ ≤
-      (∫ x in ball c (R * (T - a)), w a x ∂μ + ∫ s in a..d, ∫ x in closedBall c L,
+      (∫ x in ball c (R * (T - a)), w a x ∂μ + ∫ s in a..d, ∫ x in ball c (R * (T - s)),
         |deriv (fun σ ↦ w σ x) s + fderiv ℝ (w s) x (b s x)| ∂μ) * Real.exp (K * (t - a)) := by
   set e : ℝ → ℝ := fun s ↦ ∫ x in ball c (R * (T - s)), w s x ∂μ
-  set g : ℝ → ℝ := fun s ↦ ∫ x in closedBall c L,
+  set g : ℝ → ℝ := fun s ↦ ∫ x in ball c (R * (T - s)),
     |deriv (fun σ ↦ w σ x) s + fderiv ℝ (w s) x (b s x)| ∂μ
   have hgc : Continuous fun p : ℝ × E ↦
       |deriv (fun σ ↦ w σ p.2) p.1 + fderiv ℝ (w p.1) p.2 (b p.1 p.2)| :=
     ((continuous_iff_continuousAt.2 fun _ ↦
       (hw.contDiffAt.contDiffAt_deriv_fst (m := 0) (by simp)).continuousAt).add
       ((continuous_fderiv_slice_right hw).clm_apply hb)).abs
-  have hg : Continuous g :=
-    continuous_parametric_integral_of_continuous (f := fun s x ↦
-      |deriv (fun σ ↦ w σ x) s + fderiv ℝ (w s) x (b s x)|) hgc (isCompact_closedBall c L)
+  have hg : ContinuousOn g (Icc a d) := fun s hs ↦
+    (hgc.continuousAt_setIntegral_ball (g := fun s x ↦
+      |deriv (fun σ ↦ w σ x) s + fderiv ℝ (w s) x (b s x)|) (c := fun _ ↦ c)
+      (r := fun s ↦ R * (T - s)) continuousAt_const (by fun_prop)
+      (Measure.addHaar_sphere_of_ne_zero μ c (hr s hs).ne')).continuousWithinAt
   have hρ (s : ℝ) : HasDerivAt (fun s ↦ R * (T - s)) (-R) s := by
     simpa using ((hasDerivAt_id s).const_sub T).const_mul R
   have hdiff (s : ℝ) (hs : s ∈ Icc a d) : DifferentiableAt ℝ e s :=
     (hw.hasDerivAt_setIntegral_ball_comp c (hρ s) (hr s hs)).differentiableAt
   have he : ContinuousOn e (Icc a d) := fun s hs ↦ (hdiff s hs).continuousAt.continuousWithinAt
-  have hderiv (s : ℝ) (hs : s ∈ Icc a d) : deriv e s ≤ K * e s + g s := by
-    refine (hw.deriv_setIntegral_ball_shrinking_le (hb₁ s hs)
-      c (hr s hs) (hw0 s hs) (hbR s hs) (hbK s hs)).trans (add_le_add le_rfl ?_)
-    refine setIntegral_mono_set ((hgc.comp (continuous_const.prodMk continuous_id)).continuousOn
-      |>.integrableOn_compact (isCompact_closedBall c L)) (.of_forall fun _ ↦ abs_nonneg _) ?_
-    exact .of_forall fun x hx ↦ closedBall_subset_closedBall (hrL s hs) (ball_subset_closedBall hx)
+  have hderiv (s : ℝ) (hs : s ∈ Icc a d) : deriv e s ≤ K * e s + g s :=
+    hw.deriv_setIntegral_ball_shrinking_le (hb₁ s hs) c (hr s hs) (hw0 s hs) (hbR s hs) (hbK s hs)
   -- Integrate the differential inequality and apply Grönwall's inequality.
   have hint (τ : ℝ) (hτ : τ ∈ Icc a d) : e τ ≤ (e a + ∫ s in a..d, g s) + K * ∫ s in a..τ, e s := by
     have hsub : Icc a τ ⊆ Icc a d := Icc_subset_Icc_right hτ.2
     have hFTC : e τ - e a ≤ ∫ s in a..τ, (K * e s + g s) :=
       intervalIntegral.sub_le_integral_of_hasDeriv_right_of_le hτ.1 (he.mono hsub)
       (fun s hs ↦ (hdiff s (hsub (Ioo_subset_Icc_self hs))).hasDerivAt.hasDerivWithinAt)
-      (((he.mono hsub).const_mul K).add hg.continuousOn).integrableOn_Icc
+      (((he.mono hsub).const_mul K).add (hg.mono hsub)).integrableOn_Icc
       (fun s hs ↦ hderiv s (hsub (Ioo_subset_Icc_self hs)))
     rw [intervalIntegral.integral_add
-      (((he.mono hsub).intervalIntegrable_of_Icc hτ.1).const_mul K) (hg.intervalIntegrable a τ),
+      (((he.mono hsub).intervalIntegrable_of_Icc hτ.1).const_mul K)
+      ((hg.mono hsub).intervalIntegrable_of_Icc hτ.1),
       intervalIntegral.integral_const_mul] at hFTC
     have hprefix := intervalIntegral.integral_mono_interval (μ := volume) le_rfl hτ.1 hτ.2
-      (.of_forall fun s ↦ integral_nonneg fun _ ↦ abs_nonneg _) (hg.intervalIntegrable a d)
+      (.of_forall fun s ↦ integral_nonneg fun _ ↦ abs_nonneg _)
+      (hg.intervalIntegrable_of_Icc (hτ.1.trans hτ.2))
     linarith
   exact le_mul_exp_of_le_add_mul_integral he.integrableOn_Icc hK
     ((ae_restrict_mem measurableSet_Icc).mono hint) ht (hint t ht)

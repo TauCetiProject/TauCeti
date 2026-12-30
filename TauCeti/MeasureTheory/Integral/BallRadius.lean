@@ -100,11 +100,11 @@ theorem _root_.Continuous.continuousAt_setIntegral_ball {T G : Type*}
       mem_closedBall.2 <| by linarith [dist_triangle y (c p) (c p₀), mem_ball.1 hy, hp.2.1, hp.2.2]
     rw [inter_eq_left.2 hsub]
   refine (continuousAt_setIntegral_ball_inter_of_dominated hμ hc hr
-    (.of_forall fun p ↦ (hg.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable)
+    (.of_forall fun p ↦ (hg.uncurry_left p).aestronglyMeasurable)
     (hnear.mono fun p hp ↦ (ae_restrict_mem measurableSet_closedBall).mono fun y hy ↦
       hM (p, y) ⟨hp.1, hy⟩)
     (integrableOn_const hKc.measure_lt_top.ne)
-    (.of_forall fun y ↦ (hg.comp (continuous_id.prodMk continuous_const)).continuousAt)).congr heq
+    (.of_forall fun y ↦ (hg.uncurry_right y).continuousAt)).congr heq
 
 /-- **Integrals over moving balls.** If the spheres of `X` are `μ`-null, as the spheres of an
 additive Haar measure on a nontrivial finite-dimensional normed space are

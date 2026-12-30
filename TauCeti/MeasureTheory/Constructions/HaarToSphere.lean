@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Partial
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.BallRadius
@@ -952,10 +952,8 @@ theorem _root_.ContDiff.hasDerivAt_setIntegral_ball_comp {F : Type*} [NormedAddC
   swap
   · simp [integral_of_not_completeSpace hF, hasDerivAt_const]
   have hft : Continuous fun p : ℝ × E ↦ fderiv ℝ (fun τ ↦ f τ p.2) p.1 :=
-    ((ContinuousLinearMap.toSpanSingletonLIE ℝ F).continuous.comp
-      (continuous_iff_continuousAt.2 fun _ ↦
-        (hf.contDiffAt.contDiffAt_deriv_fst (m := 0) (by simp)).continuousAt)).congr
-      fun _ ↦ toSpanSingleton_deriv
+    (continuous_fderiv_slice_right (f := fun x τ ↦ f τ x)
+      (hf.comp (contDiff_snd.prodMk contDiff_fst))).comp continuous_swap
   let Φ : ℝ → ℝ → F := fun s r ↦ ∫ x in ball c r, f s x ∂μ
   let L₁ : ℝ → ℝ → ℝ →L[ℝ] F := fun s r ↦ ∫ x in ball c r, fderiv ℝ (fun τ ↦ f τ x) s ∂μ
   let L₂ : ℝ → ℝ → ℝ →L[ℝ] F := fun s r ↦ ContinuousLinearMap.toSpanSingleton ℝ
@@ -967,7 +965,7 @@ theorem _root_.ContDiff.hasDerivAt_setIntegral_ball_comp {F : Type*} [NormedAddC
       (hf.contDiffOn (s := univ ×ˢ closedBall c q.2))
   have h₂ : ∀ᶠ q in 𝓝 (t, ρ t), HasFDerivAt (Φ q.1 ·) (Function.uncurry L₂ q) q.2 := by
     filter_upwards [continuous_snd.continuousAt.eventually (lt_mem_nhds hρt)] with q hq
-    have hq1 : Continuous (f q.1) := hf.continuous.comp (continuous_const.prodMk continuous_id)
+    have hq1 : Continuous (f q.1) := hf.continuous.uncurry_left q.1
     exact ((hq1.continuousOn (s := closedBall c (q.2 + 1))).hasDerivAt_setIntegral_ball (μ := μ)
       ⟨hq, by linarith⟩).hasFDerivAt
   have hc₁ : ContinuousAt (Function.uncurry L₁) (t, ρ t) :=
