@@ -23,8 +23,8 @@ These examples illustrate the staircase (Kuhn) subdivision `kuhnCells n N` of th
   `(0, …, 0, N)`, whose step order is the reversal of `Fin n`
   (`fullyLabelledCells_leastPositiveLabel`). So the odd number in Sperner's lemma can be `1`, in
   every dimension and at every scale. In that cell the vertex owned by `p` carries the label
-  `n - p` (`leastPositiveLabel_kuhnVertexByOwner_single_last`): agents who all use this labelling
-  choose different labels at the vertices they own, as in Sperner's lemma with owners.
+  `n - p` (`leastPositiveLabel_kuhnVertexByOwner_single_last_revPerm`): agents who all use this
+  labelling choose different labels at the vertices they own, as in Sperner's lemma with owners.
 * The corner cell is the only cell with that base point (`single_last_mem_kuhnCells_iff`).
 * For `n = 1` the cells are the `N` unit segments, with the base points `(a, N - a)` for
   `0 ≤ a < N` (`kuhnCells_one`).
@@ -124,7 +124,7 @@ theorem single_last_mem_kuhnCells_iff (hN : 0 < N) {σ : Equiv.Perm (Fin n)} :
 
 /-- The partial sums of the vertex `t` of the corner cell: `x₀ + ⋯ + xⱼ` is `1` once the step
 `e_j - e_(j+1)` has been taken, and `0` before. -/
-theorem prefixSum_kuhnVertex_single_last (t : Fin (n + 1)) (j : Fin n) :
+theorem prefixSum_kuhnVertex_single_last_revPerm (t : Fin (n + 1)) (j : Fin n) :
     prefixSum (j.val + 1) (kuhnVertex (Pi.single (Fin.last n) (N : ℤ)) Fin.revPerm t) =
       if j.rev.castSucc < t then 1 else 0 := by
   rw [prefixSum_kuhnVertex, prefixSum_single, Fin.val_last, ite_eq_right_iff.2 (by omega), zero_add,
@@ -133,19 +133,19 @@ theorem prefixSum_kuhnVertex_single_last (t : Fin (n + 1)) (j : Fin n) :
 /-- The vertex `t` of the corner cell is `e_(n-t) + (N - 1) e_n`: the base point `(0, …, 0, N)` for
 `t = 0`, and otherwise the base point with one unit moved from the last coordinate to the
 coordinate `n - t`. -/
-theorem kuhnVertex_single_last (t : Fin (n + 1)) :
+theorem kuhnVertex_single_last_revPerm (t : Fin (n + 1)) :
     kuhnVertex (Pi.single (Fin.last n) (N : ℤ)) Fin.revPerm t =
       Pi.single t.rev 1 + Pi.single (Fin.last n) ((N : ℤ) - 1) := by
   refine eq_of_sum_eq_of_forall_prefixSum_eq ?_ fun j ↦ ?_
   · simp only [sum_kuhnVertex, Pi.add_apply, sum_add_distrib, sum_pi_single', mem_univ, ite_true]
     omega
-  · rw [prefixSum_kuhnVertex_single_last, prefixSum_add, prefixSum_single, prefixSum_single,
+  · rw [prefixSum_kuhnVertex_single_last_revPerm, prefixSum_add, prefixSum_single, prefixSum_single,
       Fin.val_last, ite_eq_right_iff.2 (by omega : n < j.val + 1 → (N : ℤ) - 1 = 0), add_zero]
     simp only [Fin.lt_def, Fin.val_castSucc, Fin.val_rev]
     split_ifs <;> omega
 
 /-- The vertex `t` of the corner cell carries the label `n - t`. -/
-theorem leastPositiveLabel_kuhnVertex_single_last (t : Fin (n + 1)) :
+theorem leastPositiveLabel_kuhnVertex_single_last_revPerm (t : Fin (n + 1)) :
     leastPositiveLabel (kuhnVertex (Pi.single (Fin.last n) (N : ℤ)) Fin.revPerm t) = t.rev := by
   refine eq_of_forall_ge_iff fun i ↦ ?_
   induction i using Fin.lastCases with
@@ -154,7 +154,7 @@ theorem leastPositiveLabel_kuhnVertex_single_last (t : Fin (n + 1)) :
     -- the coordinates before the last one are those of `e_(n-t)`
     have hne {i : Fin (n + 1)} (hi : i ≤ j.castSucc) : i ≠ Fin.last n :=
       (hi.trans_lt (Fin.castSucc_lt_last j)).ne
-    rw [leastPositiveLabel_le_castSucc_iff, kuhnVertex_single_last]
+    rw [leastPositiveLabel_le_castSucc_iff, kuhnVertex_single_last_revPerm]
     constructor
     · rintro ⟨i, hi, hpos⟩
       obtain rfl : i = t.rev := by
@@ -166,7 +166,8 @@ theorem leastPositiveLabel_kuhnVertex_single_last (t : Fin (n + 1)) :
 /-- A cell fully labelled by `leastPositiveLabel` has the base point `(0, …, 0, N)`: some vertex
 carries the label `n`, so all its partial sums `x₀ + ⋯ + xⱼ`, `j < n`, vanish, and those of the
 base point are no larger. -/
-theorem eq_single_last_of_mem_fullyLabelledCells {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)}
+theorem fst_eq_single_last_of_mem_fullyLabelledCells_leastPositiveLabel
+    {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)}
     (hc : c ∈ fullyLabelledCells n N leastPositiveLabel) :
     c.1 = Pi.single (Fin.last n) (N : ℤ) := by
   obtain ⟨v, σ⟩ := c
@@ -194,12 +195,12 @@ theorem fullyLabelledCells_leastPositiveLabel (hN : 0 < N) :
   rw [mem_singleton, Prod.mk.injEq]
   constructor
   · intro hc
-    have hv := eq_single_last_of_mem_fullyLabelledCells hc
+    have hv := fst_eq_single_last_of_mem_fullyLabelledCells_leastPositiveLabel hc
     subst hv
     exact ⟨rfl, (single_last_mem_kuhnCells_iff hN).1 (mem_fullyLabelledCells.1 hc).1⟩
   · rintro ⟨rfl, rfl⟩
     refine mem_fullyLabelledCells.2 ⟨(single_last_mem_kuhnCells_iff hN).2 rfl, ?_⟩
-    simpa only [leastPositiveLabel_kuhnVertex_single_last] using Fin.rev_injective
+    simpa only [leastPositiveLabel_kuhnVertex_single_last_revPerm] using Fin.rev_injective
 
 /-- The number of fully labelled cells in Sperner's lemma can be `1`, at every dimension and every
 positive scale. -/
@@ -216,11 +217,11 @@ theorem card_fullyLabelledCells_leastPositiveLabel (hN : 0 < N) :
 /-- **Owners in the fully labelled corner cell**: if every agent labels by the least positive
 coordinate, then at the vertex of the corner cell owned by `p` the label is `n - p`, so the agents
 choose `n + 1` different labels. -/
-theorem leastPositiveLabel_kuhnVertexByOwner_single_last (p : Fin (n + 1)) :
+theorem leastPositiveLabel_kuhnVertexByOwner_single_last_revPerm (p : Fin (n + 1)) :
     leastPositiveLabel (kuhnVertexByOwner (Pi.single (Fin.last n) (N : ℤ)) Fin.revPerm p) =
       p.rev := by
   rw [kuhnVertexByOwner_eq, kuhnOwner_single_last, sub_zero,
-    leastPositiveLabel_kuhnVertex_single_last]
+    leastPositiveLabel_kuhnVertex_single_last_revPerm]
 
 /-! ### Dimension one -/
 
@@ -293,7 +294,7 @@ private theorem swap_zero_one_eq_revPerm : Equiv.swap (0 : Fin 2) 1 = Fin.revPer
 example : (fun t ↦ kuhnVertex ![0, 0, 2] (Equiv.swap 0 1) t) =
     ![![0, 0, 2], ![0, 1, 1], ![1, 0, 1]] := by
   funext t
-  rw [vec_zero_zero_two, swap_zero_one_eq_revPerm, kuhnVertex_single_last]
+  rw [vec_zero_zero_two, swap_zero_one_eq_revPerm, kuhnVertex_single_last_revPerm]
   fin_cases t <;> decide
 
 -- Their owners `2 x₀ + x₁` modulo `3` are `0, 1, 2`.
@@ -304,7 +305,8 @@ example (t : Fin 3) : kuhnOwner (kuhnVertex ![0, 0, 2] (Equiv.swap 0 1) t) = t :
 -- Their labels by the least positive coordinate are `2, 1, 0`: it is the fully labelled cell.
 example : (fun t ↦ leastPositiveLabel (kuhnVertex ![0, 0, 2] (Equiv.swap 0 1) t)) = ![2, 1, 0] := by
   funext t
-  rw [vec_zero_zero_two, swap_zero_one_eq_revPerm, leastPositiveLabel_kuhnVertex_single_last]
+  rw [vec_zero_zero_two, swap_zero_one_eq_revPerm,
+    leastPositiveLabel_kuhnVertex_single_last_revPerm]
   fin_cases t <;> rfl
 
 example : fullyLabelledCells 2 2 leastPositiveLabel = {(![0, 0, 2], Equiv.swap 0 1)} := by
