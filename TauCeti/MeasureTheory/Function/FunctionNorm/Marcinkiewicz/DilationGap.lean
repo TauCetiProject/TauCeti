@@ -30,25 +30,28 @@ dilation gap.
 
 Without a uniform lower gap, `M_ψ(0, ∞)` contains a bounded disjoint sequence of positive elements
 whose convex combinations are bounded away from zero, so by Mazur's lemma it is not weakly null. If
-`ψ(0⁺) > 0`, normalised indicators of dyadic intervals in `(0, 1]` span a copy of `ℓ¹`. If
-`ψ(0⁺) = 0`, the sequence consists of disjoint copies of a dyadic profile of `ψ`. Let `pₖ` be the
-slope of `ψ` on `[2ᵏ, 2ᵏ⁺¹]`, `k ∈ ℤ`. By concavity `pₖ` is nonnegative and nonincreasing in `k`,
-and `∑_{j ≤ k < m} pₖ 2ᵏ = ψ(2ᵐ) - ψ(2ʲ)`. The `n`-th copy `h` takes the value `pₖ` on an
-interval of length `2ᵏ` for every `k`, and the intervals of all copies are pairwise disjoint. With
-`2ᵐ ≤ t < 2ᵐ⁺¹`, the truncation formula at the level `pₘ` gives `∫₀ᵗ h* ≤ 3 ψ(t)`, and the
-integral of `h` over its blocks with `j ≤ k < m`, for `ψ(2ʲ)` small, gives `ψ(t) / 4 ≤ ∫₀ᵗ h*`.
+`ψ(0⁺) > 0`, normalised indicators of disjoint intervals in a bounded interval `(0, r]` span a copy
+of `ℓ¹`. If `ψ(0⁺) = 0`, the sequence consists of disjoint copies of a dyadic profile of `ψ`. Let
+`pₖ` be the slope of `ψ` on `[2ᵏ, 2ᵏ⁺¹]`, `k ∈ ℤ`. By concavity `pₖ` is nonnegative and
+nonincreasing in `k`, and `∑_{j ≤ k < m} pₖ 2ᵏ = ψ(2ᵐ) - ψ(2ʲ)`. The `n`-th copy `h` takes the value
+`pₖ` on an interval of length `2ᵏ` for every `k`, and the intervals of all copies are pairwise
+disjoint. With `2ᵐ ≤ t < 2ᵐ⁺¹`, the truncation formula at the level `pₘ` gives `∫₀ᵗ h* ≤ 3 ψ(t)`,
+and the integral of `h` over its blocks with `j ≤ k < m`, for `ψ(2ʲ)` small, gives
+`ψ(t) / 4 ≤ ∫₀ᵗ h*`.
 
-The lower bound for convex combinations holds on any measure space. Without a uniform lower gap,
-for every `N` there is `τ > 0` with `ψ(N τ) ≤ 2 ψ(τ)`. If `x` is a convex combination of `N`
-positive functions `u i` with `b ψ(τ) ≤ ∫₀^τ (u i)*`, the superadditivity
+The lower bound for convex combinations holds on any measure space and along any filter `l` of
+positive arguments. Without a lower gap along `l`, for every `N` there are `l`-frequently `τ` with
+`ψ(N τ) ≤ 2 ψ(τ)`. If `x` is a convex combination of `N` positive functions `u i` with
+`b ψ(τ) ≤ ∫₀^τ (u i)*` for `l`-eventually all `τ`, the superadditivity
 `∑ᵢ ∫₀^τ (u i)* ≤ ∫₀^{N τ} (∑ᵢ u i)*` gives `b ψ(τ) ≤ ‖x‖ ψ(N τ) ≤ 2 ‖x‖ ψ(τ)`, so
 `‖x‖ ≥ b / 2`.
 
 ## Main results
 
 * `TauCeti.FunctionNorm.div_two_le_norm_of_mem_convexHull_of_not_hasLowerDilationGap`: without a
-  uniform lower gap, convex combinations of positive elements of `M_ψ(μ)` whose integrated
-  rearrangements dominate `b ψ` have norm at least `b / 2`, on any measure space.
+  lower gap along a filter `l` of positive arguments, convex combinations of positive elements of
+  `M_ψ(μ)` whose integrated rearrangements dominate `b ψ` eventually along `l` have norm at least
+  `b / 2`, on any measure space.
 * `TauCeti.FunctionNorm.exists_disjoint_le_norm_of_mem_convexHull_of_not_hasLowerDilationGap_Ioi`:
   without a uniform lower gap, `M_ψ(0, ∞)` contains a disjoint sequence of positive elements in the
   unit ball that is not weakly null and whose convex combinations are bounded away from zero.
@@ -79,33 +82,32 @@ universe v
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {ψ : ℝ → ℝ}
 
-/-! ### Convex combinations without a uniform gap -/
+/-! ### Convex combinations without a gap -/
 
-/-- Let `ψ` be positive on `(0, ∞)` without a uniform lower dilation gap, and let `f i`, `i ∈ s`,
-be classes with `b ψ(τ) ≤ ∫₀^τ (f i)*` for every `τ > 0`. Then every weighted sum `∑ᵢ aᵢ f i` with
-weights summing to one has Marcinkiewicz norm at least `b / 2`. -/
+/-- Let `ψ` be positive on `(0, ∞)` without a lower dilation gap along a filter `l` of positive
+arguments, and let `f i`, `i ∈ s`, be classes with `b ψ(τ) ≤ ∫₀^τ (f i)*` for `l`-eventually all
+`τ`. Then every weighted sum `∑ᵢ aᵢ f i` with weights summing to one has Marcinkiewicz norm at
+least `b / 2`. -/
 theorem ofReal_div_two_le_marcinkiewicz_sum_smul_of_not_hasLowerDilationGap
-    (hψ₀ : ∀ t, 0 < t → 0 < ψ t) (hgap : ¬HasLowerDilationGap ψ (𝓟 (Ioi 0))) {ι : Type*}
-    {s : Finset ι} {a : ι → ℝ≥0} (ha : ∑ i ∈ s, a i = 1) {f : ι → α →ₘ[μ] ℝ≥0∞} {b : ℝ}
-    (hb : ∀ i ∈ s, ∀ τ, 0 < τ →
+    (hψ₀ : ∀ t, 0 < t → 0 < ψ t) {l : Filter ℝ} (hl : ∀ᶠ t in l, 0 < t)
+    (hgap : ¬HasLowerDilationGap ψ l) {ι : Type*} {s : Finset ι} {a : ι → ℝ≥0}
+    (ha : ∑ i ∈ s, a i = 1) {f : ι → α →ₘ[μ] ℝ≥0∞} {b : ℝ}
+    (hb : ∀ i ∈ s, ∀ᶠ τ in l,
       ENNReal.ofReal (b * ψ τ) ≤ μ.integratedDecreasingRearrangement (f i) τ) :
     ENNReal.ofReal (b / 2) ≤ marcinkiewicz μ ψ (∑ i ∈ s, a i • f i) := by
   have hs : s.Nonempty := Finset.nonempty_of_sum_ne_zero (by rw [ha]; exact one_ne_zero)
-  -- A scale `τ` at which dilation by the number of terms raises `ψ` by at most a factor two.
-  obtain ⟨τ, hτ, hτN⟩ : ∃ τ > 0, ψ (s.card * τ) ≤ 2 * ψ τ := by
+  -- Scales `τ` at which dilation by the number of terms raises `ψ` by at most a factor two.
+  have hfreq : ∃ᶠ τ in l, ψ (s.card * τ) ≤ 2 * ψ τ := by
     rcases (Nat.one_le_iff_ne_zero.2 hs.card_pos.ne').eq_or_lt with hN | hN
-    · refine ⟨1, one_pos, ?_⟩
+    · refine ((not_hasLowerDilationGap_iff.1 hgap 2 one_lt_two 2 one_lt_two).and_eventually
+        hl).mono fun τ ⟨_, hτ⟩ ↦ ?_
       rw [← hN, Nat.cast_one, one_mul]
-      linarith [hψ₀ 1 one_pos]
-    · obtain ⟨τ, hτ, h⟩ := not_hasLowerDilationGap_principal_iff.1 hgap s.card
-        (by exact_mod_cast hN) 2 one_lt_two
-      exact ⟨τ, hτ, h.le⟩
+      linarith [hψ₀ τ hτ]
+    · exact (not_hasLowerDilationGap_iff.1 hgap s.card (by exact_mod_cast hN) 2
+        one_lt_two).mono fun _ h ↦ h.le
+  obtain ⟨τ, hτN, hτ, hbτ⟩ :=
+    (hfreq.and_eventually (hl.and ((eventually_all_finset s).2 hb))).exists
   have hψτ := hψ₀ τ hτ
-  have hsmul (i : ι) : μ.integratedDecreasingRearrangement ⇑(a i • f i) τ =
-      a i * μ.integratedDecreasingRearrangement (f i) τ := by
-    rw [μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_smul (a i) (f i)),
-      ← μ.integratedDecreasingRearrangement_const_mul]
-    simp [Pi.smul_def, ENNReal.smul_def]
   have key : ENNReal.ofReal (b / 2) * ENNReal.ofReal (2 * ψ τ) ≤
       marcinkiewicz μ ψ (∑ i ∈ s, a i • f i) * ENNReal.ofReal (2 * ψ τ) :=
     calc ENNReal.ofReal (b / 2) * ENNReal.ofReal (2 * ψ τ)
@@ -114,7 +116,9 @@ theorem ofReal_div_two_le_marcinkiewicz_sum_smul_of_not_hasLowerDilationGap
           rw [← Finset.sum_mul, ha', one_mul, ← ENNReal.ofReal_mul' (by linarith)]
           exact ENNReal.ofReal_le_ofReal (le_of_eq (by ring))
       _ ≤ ∑ i ∈ s, μ.integratedDecreasingRearrangement ⇑(a i • f i) τ :=
-          Finset.sum_le_sum fun i hi ↦ (hsmul i).symm ▸ mul_le_mul_right (hb i hi τ hτ) _
+          Finset.sum_le_sum fun i hi ↦ by
+            rw [μ.integratedDecreasingRearrangement_coeFn_smul]
+            exact mul_le_mul_right (hbτ i hi) _
       _ ≤ marcinkiewicz μ ψ (∑ i ∈ s, a i • f i) * ENNReal.ofReal (ψ (s.card * τ)) :=
           sum_integratedDecreasingRearrangement_le_marcinkiewicz_sum_mul _
             (hψ₀ _ (mul_pos (by exact_mod_cast hs.card_pos) hτ))
@@ -122,13 +126,14 @@ theorem ofReal_div_two_le_marcinkiewicz_sum_smul_of_not_hasLowerDilationGap
           mul_le_mul_right (ENNReal.ofReal_le_ofReal hτN) _
   exact (ENNReal.mul_le_mul_iff_left (by simpa using hψτ) ENNReal.ofReal_ne_top).1 key
 
-/-- Let `ψ` be positive on `(0, ∞)` without a uniform lower dilation gap, and let `u i` be
-positive elements of `M_ψ(μ)` with `b ψ(τ) ≤ ∫₀^τ (u i)*` for every `τ > 0`. Then every convex
-combination of the `u i` has norm at least `b / 2`. -/
+/-- Let `ψ` be positive on `(0, ∞)` without a lower dilation gap along a filter `l` of positive
+arguments, and let `u i` be positive elements of `M_ψ(μ)` with `b ψ(τ) ≤ ∫₀^τ (u i)*` for
+`l`-eventually all `τ`. Then every convex combination of the `u i` has norm at least `b / 2`. -/
 theorem div_two_le_norm_of_mem_convexHull_of_not_hasLowerDilationGap
-    (hψ₀ : ∀ t, 0 < t → 0 < ψ t) (hgap : ¬HasLowerDilationGap ψ (𝓟 (Ioi 0))) {ι : Type*}
-    {u : ι → (marcinkiewicz μ ψ).space} (hu₀ : ∀ i, 0 ≤ u i) {b : ℝ}
-    (hb : ∀ i τ, 0 < τ → ENNReal.ofReal (b * ψ τ) ≤
+    (hψ₀ : ∀ t, 0 < t → 0 < ψ t) {l : Filter ℝ} (hl : ∀ᶠ t in l, 0 < t)
+    (hgap : ¬HasLowerDilationGap ψ l) {ι : Type*} {u : ι → (marcinkiewicz μ ψ).space}
+    (hu₀ : ∀ i, 0 ≤ u i) {b : ℝ}
+    (hb : ∀ i, ∀ᶠ τ in l, ENNReal.ofReal (b * ψ τ) ≤
       μ.integratedDecreasingRearrangement (fun x ↦ ‖(u i : α → ℝ) x‖ₑ) τ)
     {x : (marcinkiewicz μ ψ).space} (hx : x ∈ convexHull ℝ (range u)) :
     b / 2 ≤ ‖x‖ := by
@@ -159,13 +164,13 @@ theorem div_two_le_norm_of_mem_convexHull_of_not_hasLowerDilationGap
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [hsmul' i hi, Pi.smul_apply, hU i hi, Function.comp_apply,
       Real.eNorm_eq_ofReal (hnn i hi), ENNReal.smul_def, smul_eq_mul,
-      ENNReal.ofReal_mul (hw₀ i hi)]
-    rfl
-  have hU (i : ι) (τ : ℝ) (hτ : 0 < τ) :
+      ENNReal.ofReal_mul (hw₀ i hi), ENNReal.ofNNReal_toNNReal]
+  have hU (i : ι) : ∀ᶠ τ in l,
       ENNReal.ofReal (b * ψ τ) ≤ μ.integratedDecreasingRearrangement (U i) τ := by
+    filter_upwards [hb i] with τ hτ
     rw [μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_comp _ continuous_eNorm _)]
-    exact hb i τ hτ
-  have h := ofReal_div_two_le_marcinkiewicz_sum_smul_of_not_hasLowerDilationGap hψ₀ hgap
+    exact hτ
+  have h := ofReal_div_two_le_marcinkiewicz_sum_smul_of_not_hasLowerDilationGap hψ₀ hl hgap
     (by rw [← Real.toNNReal_sum_of_nonneg hw₀, hw₁, Real.toNNReal_one]) fun i _ ↦ hU i
   rw [← hy, ← eNormOf_def, ← ofReal_norm_eq_eNormOf] at h
   exact (ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)).1 h
@@ -191,14 +196,12 @@ private theorem dyadicSlope_nonneg (hmono : MonotoneOn ψ (Ioi 0)) (k : ℤ) :
 
 private theorem antitone_dyadicSlope (hψ : ConcaveOn ℝ (Ioi 0) ψ) : Antitone (dyadicSlope ψ) := by
   refine antitone_int_of_succ_le fun k ↦ ?_
-  have h := hψ.slope_anti_adjacent (x := 2 ^ k) (y := 2 ^ (k + 1)) (z := 2 ^ (k + 1 + 1))
-    (zpow_pos two_pos _) (zpow_pos two_pos _) (zpow_lt_zpow_right₀ one_lt_two (by omega))
-    (zpow_lt_zpow_right₀ one_lt_two (by omega))
-  have e₁ : (2 : ℝ) ^ (k + 1 + 1) - 2 ^ (k + 1) = 2 ^ (k + 1) := by
-    rw [zpow_add_one₀ two_ne_zero (k + 1)]; ring
-  have e₂ : (2 : ℝ) ^ (k + 1) - 2 ^ k = 2 ^ k := by
-    rw [zpow_add_one₀ two_ne_zero k]; ring
-  rwa [e₁, e₂] at h
+  have h := hψ.mul_sub_le_mul_sub one_le_two (zpow_pos two_pos k)
+    (zpow_le_zpow_right₀ one_le_two (by omega : k ≤ k + 1))
+  rw [mul_comm 2 ((2 : ℝ) ^ (k + 1)), mul_comm 2 ((2 : ℝ) ^ k), ← zpow_add_one₀ two_ne_zero,
+    ← zpow_add_one₀ two_ne_zero] at h
+  rw [dyadicSlope, dyadicSlope, div_le_div_iff₀ (zpow_pos two_pos _) (zpow_pos two_pos _)]
+  linarith
 
 /-- The `k`-th block of the `n`-th copy of the profile: an interval of length `2 ^ k` inside the
 dyadic shell `(2 ^ (k + n + 1), 2 ^ (k + n + 2)]`. -/
@@ -387,8 +390,8 @@ private theorem integratedDecreasingRearrangement_profileCopy_le (hψ : ConcaveO
           ← ENNReal.ofReal_mul (by norm_num)]
         exact ENNReal.ofReal_le_ofReal (by linarith)
 
-/-- The blocks `j ≤ k < m` of a copy have total measure `2ᵐ - 2ʲ`. -/
-private theorem restrict_biUnion_block (n : ℕ) {j m : ℤ} (hjm : j ≤ m) :
+/-- The blocks `j ≤ k < m` of a copy have total measure at most `2ᵐ - 2ʲ`. -/
+private theorem restrict_biUnion_block_le (n : ℕ) {j m : ℤ} (hjm : j ≤ m) :
     volume.restrict (Ioi (0 : ℝ)) (⋃ k ∈ Finset.Ico j m, block n k) ≤
       ENNReal.ofReal (2 ^ m - 2 ^ j) :=
   calc volume.restrict (Ioi (0 : ℝ)) (⋃ k ∈ Finset.Ico j m, block n k)
@@ -447,7 +450,7 @@ private theorem le_integratedDecreasingRearrangement_profileCopy (hψ : ConcaveO
     _ = ∫⁻ x in ⋃ k ∈ Finset.Ico j m, block n k, profileCopy ψ n x ∂volume.restrict (Ioi 0) :=
         (setLIntegral_biUnion_block hmono n hjm).symm
     _ ≤ _ := Measure.setLIntegral_le_integratedDecreasingRearrangement _ _
-        ((restrict_biUnion_block n hjm).trans
+        ((restrict_biUnion_block_le n hjm).trans
           (ENNReal.ofReal_le_ofReal (by linarith [hpow j])))
 
 /-! ### The half-line -/
@@ -491,24 +494,17 @@ private theorem exists_disjoint_le_norm_of_mem_convexHull_of_tendsto (hψ : Conc
   refine ⟨u, hnonneg, fun n ↦ ?_, fun i j hij ↦ ?_, 1 / 24, by norm_num, fun x hx ↦ ?_⟩
   · rw [norm_def, hun n]
     exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hF1 n)
-  · refine le_antisymm ?_ (le_inf (hnonneg i) (hnonneg j))
-    rw [← coeFn_le]
-    filter_upwards [coeFn_inf (u i) (u j), hue' i, hue' j,
-      AEEqFun.coeFn_zero (μ := μ) (β := ℝ)] with x hinf hi hj h0
-    rw [hinf, Submodule.coe_zero, h0, Pi.inf_apply, Pi.zero_apply]
-    rcases profileCopy_eq_zero_or (ψ := ψ) hij x with hx | hx
-    · have : ‖(u i : ℝ → ℝ) x‖ₑ = 0 := by rw [hi]; simp [h, hx]
-      rw [eNorm_eq_zero] at this
-      exact inf_le_left.trans this.le
-    · have : ‖(u j : ℝ → ℝ) x‖ₑ = 0 := by rw [hj]; simp [h, hx]
-      rw [eNorm_eq_zero] at this
-      exact inf_le_right.trans this.le
-  · have := div_two_le_norm_of_mem_convexHull_of_not_hasLowerDilationGap hψ₀ hgap hnonneg hlow hx
+  · refine inf_eq_zero_of_ae_eq_zero_or_eq_zero (hnonneg i) (hnonneg j) ?_
+    filter_upwards [hue' i, hue' j] with x hi hj
+    rw [← eNorm_eq_zero, hi, ← eNorm_eq_zero (a := (u j : ℝ → ℝ) x), hj]
+    exact (profileCopy_eq_zero_or (ψ := ψ) hij x).imp (by simp [h, ·]) (by simp [h, ·])
+  · have := div_two_le_norm_of_mem_convexHull_of_not_hasLowerDilationGap hψ₀
+      (eventually_mem_principal _) hgap hnonneg (fun n ↦ eventually_principal.2 (hlow n)) hx
     norm_num at this ⊢
     linarith
 
-/-- The case `ψ(0⁺) > 0`: the normalised indicators of dyadic intervals in `(0, 1]` span a copy
-of `ℓ¹`, so their convex combinations are bounded away from zero. -/
+/-- The case `ψ(0⁺) > 0`: normalised indicators of disjoint intervals in a bounded interval
+`(0, r]` span a copy of `ℓ¹`, so their convex combinations are bounded away from zero. -/
 private theorem exists_disjoint_le_norm_of_mem_convexHull_of_not_tendsto
     (hψ : ConcaveOn ℝ (Ioi 0) ψ) (hψ₀ : ∀ t, 0 < t → 0 ≤ ψ t) (h0 : ¬Tendsto ψ (𝓝[>] 0) (𝓝 0)) :
     ∃ u : ℕ → (marcinkiewicz (volume.restrict (Ioi (0 : ℝ))) ψ).space,
@@ -546,7 +542,8 @@ theorem exists_disjoint_le_norm_of_mem_convexHull_of_not_hasLowerDilationGap_Ioi
       Pairwise (fun i j ↦ u i ⊓ u j = 0) ∧ ∃ c > 0, ∀ x ∈ convexHull ℝ (range u), c ≤ ‖x‖ := by
     by_cases h0 : Tendsto ψ (𝓝[>] 0) (𝓝 0)
     · exact exists_disjoint_le_norm_of_mem_convexHull_of_tendsto hψ
-        (fun _ ht ↦ apply_pos_of_not_hasLowerDilationGap hψ hψ₀ hgap ht) h0 hgap
+        (fun _ ht ↦ apply_pos_of_not_hasLowerDilationGap hψ hψ₀
+          (eventually_mem_principal _) hgap ht) h0 hgap
     · exact exists_disjoint_le_norm_of_mem_convexHull_of_not_tendsto hψ hψ₀ h0
   refine ⟨u, hu₀, hu₁, hud, ?_, c, hc, hconv⟩
   -- By Mazur's lemma a weakly null sequence has `0` in the closure of its convex hull.

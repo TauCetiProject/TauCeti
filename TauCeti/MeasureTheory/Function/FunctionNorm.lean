@@ -53,7 +53,8 @@ The order instances on `ρ.space` follow `Mathlib/MeasureTheory/Function/LpOrder
   its `NormedAddCommGroup`, `NormedSpace ℝ`, `Lattice`, `IsOrderedAddMonoid`,
   `IsOrderedModule ℝ` and `HasSolidNorm` instances.
 * `TauCeti.FunctionNorm.ae_eq_zero_or_eq_zero_of_abs_inf_abs_eq_zero`: lattice-disjoint
-  elements of `ρ.space` have almost everywhere disjoint supports.
+  elements of `ρ.space` have almost everywhere disjoint supports. For nonnegative elements,
+  `TauCeti.FunctionNorm.inf_eq_zero_of_ae_eq_zero_or_eq_zero` is the converse.
 * `TauCeti.FunctionNorm.completeSpace_space`: completeness under the Fatou property.
 * `TauCeti.FunctionNorm.exists_between_of_forall_le`: countable interpolation.
 
@@ -411,6 +412,16 @@ theorem ae_eq_zero_or_eq_zero_of_abs_inf_abs_eq_zero {f g : ρ.space} (hfg : |f|
   rcases le_total |(f : α → ℝ) x| |(g : α → ℝ) x| with hle | hle
   · exact Or.inl (abs_eq_zero.1 ((inf_eq_left.2 hle).symm.trans h0))
   · exact Or.inr (abs_eq_zero.1 ((inf_eq_right.2 hle).symm.trans h0))
+
+/-- Nonnegative elements of `ρ.space` with almost everywhere disjoint supports have infimum
+zero. -/
+theorem inf_eq_zero_of_ae_eq_zero_or_eq_zero {f g : ρ.space} (hf : 0 ≤ f) (hg : 0 ≤ g)
+    (h : ∀ᵐ x ∂μ, (f : α → ℝ) x = 0 ∨ (g : α → ℝ) x = 0) : f ⊓ g = 0 := by
+  refine le_antisymm ?_ (le_inf hf hg)
+  rw [← coeFn_le, Submodule.coe_zero]
+  filter_upwards [coeFn_inf f g, AEEqFun.coeFn_zero (μ := μ) (β := ℝ), h] with x hinf h0 hx
+  rw [hinf, h0, Pi.inf_apply, Pi.zero_apply]
+  exact hx.elim (fun hx ↦ inf_le_left.trans hx.le) fun hx ↦ inf_le_right.trans hx.le
 
 instance : IsOrderedAddMonoid ρ.space where
   add_le_add_left f g hfg h := by

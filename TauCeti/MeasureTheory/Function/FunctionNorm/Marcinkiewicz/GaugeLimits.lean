@@ -210,16 +210,12 @@ private theorem exists_disjoint_of_setLIntegral_le (hψ : ConcaveOn ℝ (Ioi 0) 
   refine ⟨u, hnonneg, hu1, fun i j hij ↦ ?_,
     ⟨φ, fun h0 ↦ ha.not_ge (ge_of_tendsto' h0 hφa)⟩, a / C, div_pos ha (ha.trans_le haC),
     fun F b ↦ ?_⟩
-  · refine le_antisymm ?_ (le_inf (hnonneg i) (hnonneg j))
-    rw [← coeFn_le]
-    filter_upwards [coeFn_inf (u i) (u j), hu i, hu j,
-      AEEqFun.coeFn_zero (μ := μ) (β := ℝ)] with x hinf hi hj h0
-    rw [hinf, Submodule.coe_zero, h0, Pi.inf_apply, hi, hj, Pi.zero_apply]
+  · refine inf_eq_zero_of_ae_eq_zero_or_eq_zero (hnonneg i) (hnonneg j) ?_
+    filter_upwards [hu i, hu j] with x hi hj
+    rw [hi, hj]
     by_cases hxi : x ∈ A i
-    · rw [indicator_of_notMem (disjoint_left.1 (hdisj hij) hxi)]
-      exact inf_le_right
-    · rw [indicator_of_notMem hxi]
-      exact inf_le_left
+    · exact Or.inr (indicator_of_notMem (disjoint_left.1 (hdisj hij) hxi) _)
+    · exact Or.inl (indicator_of_notMem hxi _)
   · rw [div_mul_eq_mul_div, div_le_iff₀ (ha.trans_le haC), mul_comm _ (C : ℝ)]
     exact mul_sum_abs_le_mul_norm_sum hψ₀ hA hdisj hA0 hAfin hAs hC hψa hu F b
 
