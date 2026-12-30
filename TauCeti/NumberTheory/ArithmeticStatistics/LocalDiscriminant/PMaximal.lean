@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.Data.ZMod.AddMulEquiv
+import TauCeti.Data.ZMod.Basic
 import TauCeti.RingTheory.Polynomial.Monic.Coprime
 import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree
@@ -235,13 +236,6 @@ theorem pMaximalProportion_def (n : ℕ) (p : ℕ+) :
         (p : ℝ) ^ (2 * n) :=
   (rfl)
 
-/-- There are `p ^ (2 * n)` tuples of `n` residues modulo `p ^ 2`. -/
-private theorem natCard_fin_zmod_sq (n : ℕ) (p : ℕ+) :
-    (Nat.card (Fin n → ZMod ((p : ℕ) ^ 2)) : ℝ) = (p : ℝ) ^ (2 * n) := by
-  rw [Nat.card_fun, Nat.card_zmod, Nat.card_fin]
-  push_cast
-  ring
-
 /-- The `p`-maximal proportion is nonnegative. -/
 theorem pMaximalProportion_nonneg (n : ℕ) (p : ℕ+) : 0 ≤ pMaximalProportion n p := by
   rw [pMaximalProportion_def]
@@ -249,7 +243,7 @@ theorem pMaximalProportion_nonneg (n : ℕ) (p : ℕ+) : 0 ≤ pMaximalProportio
 
 /-- The `p`-maximal proportion is at most one. -/
 theorem pMaximalProportion_le_one (n : ℕ) (p : ℕ+) : pMaximalProportion n p ≤ 1 := by
-  rw [pMaximalProportion_def, ← natCard_fin_zmod_sq]
+  rw [pMaximalProportion_def, ← ZMod.natCard_fun_fin_pow]
   exact div_le_one_of_le₀ (by exact_mod_cast Finite.card_subtype_le _) (Nat.cast_nonneg _)
 
 /-- In degrees `0` and `1` every monic polynomial is `p`-maximal, so the proportion is `1`. -/
@@ -260,8 +254,8 @@ theorem pMaximalProportion_eq_one_of_le_one {n : ℕ} (hn : n ≤ 1) {p : ℕ+} 
       Polynomial.IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ)) :=
     Polynomial.isPMaximal_of_natDegree_le_one (Polynomial.monic_monicOfCoeff _)
       ((Polynomial.natDegree_monicOfCoeff _).trans_le hn)
-  rw [pMaximalProportion_def, Nat.card_congr (Equiv.subtypeUnivEquiv hall), natCard_fin_zmod_sq,
-    div_self (by positivity)]
+  rw [pMaximalProportion_def, Nat.card_congr (Equiv.subtypeUnivEquiv hall),
+    ZMod.natCard_fun_fin_pow, div_self (by positivity)]
 
 section Count
 

@@ -24,7 +24,11 @@ values and jump sizes of constant paths. Two paths in a Hausdorff space that agr
 times are equal (`Dense.cadlag_eq`).
 
 `TauCeti.Cadlag.ofFun` turns an arbitrary function into a path, returning the function itself when
-it is càdlàg and the constant path at its initial value otherwise.
+it is càdlàg and the constant path at its initial value otherwise. It returns the pointwise products
+and sums of paths unchanged when multiplication or addition, respectively, is continuous
+(`TauCeti.Cadlag.coe_ofFun_mul`, `TauCeti.Cadlag.coe_ofFun_add`).
+
+`TauCeti.Cadlag.prodMk x y` is the path `t ↦ (x t, y t)` in the product of the state spaces.
 
 Before a fixed time, a càdlàg path has only finitely many jumps larger than any `ε > 0`, and its
 values have compact closure (`TauCeti.Cadlag.finite_setOf_jumpSize_gt`). A path with a limit at
@@ -113,6 +117,29 @@ def const [TopologicalSpace E] (e : E) : Cadlag E :=
 @[simp] theorem continuousAt_zero [TopologicalSpace E] (x : Cadlag E) : ContinuousAt x 0 :=
   (x.isCadlag.isRightContinuous 0).continuousAt_of_isBot isBot_zero
 
+section ProdMk
+
+variable {F : Type*} [TopologicalSpace E] [TopologicalSpace F]
+
+/-- The path `t ↦ (x t, y t)` in `E × F`. -/
+def prodMk (x : Cadlag E) (y : Cadlag F) : Cadlag (E × F) :=
+  ⟨fun t ↦ (x t, y t), x.isCadlag.prodMk y.isCadlag⟩
+
+/-- The function underlying `prodMk x y` is `t ↦ (x t, y t)`. -/
+@[simp] theorem coe_prodMk (x : Cadlag E) (y : Cadlag F) : ⇑(prodMk x y) = fun t ↦ (x t, y t) := by
+  rfl
+
+/-- The value of `prodMk x y` at `t` is `(x t, y t)`. -/
+@[simp] theorem prodMk_apply (x : Cadlag E) (y : Cadlag F) (t : ℝ≥0) :
+    prodMk x y t = (x t, y t) := by
+  rfl
+
+/-- A pair of constant paths is constant. -/
+@[simp] theorem prodMk_const (e : E) (f : F) : prodMk (const e) (const f) = const (e, f) :=
+  ext fun t ↦ by simp only [prodMk_apply, const_apply]
+
+end ProdMk
+
 section OfFun
 
 variable [TopologicalSpace E] {f : ℝ≥0 → E}
@@ -141,6 +168,14 @@ theorem ofFun_of_not_isCadlag (hf : ¬IsCadlag f) : ofFun f = const (f 0) := by
   by_cases hf : IsCadlag f
   · rw [coe_ofFun hf]
   · rw [ofFun_of_not_isCadlag hf, const_apply]
+
+/-- The underlying function of the pointwise product of two paths, for a continuous
+multiplication. -/
+@[to_additive (attr := simp) /-- The underlying function of the pointwise sum of two paths, for a
+continuous addition. -/]
+theorem coe_ofFun_mul {M : Type*} [TopologicalSpace M] [Mul M] [ContinuousMul M] (x y : Cadlag M) :
+    ⇑(ofFun (⇑x * ⇑y)) = ⇑x * ⇑y :=
+  coe_ofFun (x.isCadlag.mul y.isCadlag)
 
 end OfFun
 

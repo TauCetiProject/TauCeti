@@ -85,9 +85,7 @@ theorem exists_floerConformal_eq_of_finite_compl (hρ : HasBoundedGeometry U ρ)
       exact (hwB z hz).trans (le_max_left _ _)
     · rw [hw'0 z hz, zero_apply, smul_zero, norm_zero]
       exact le_max_right _ _
-  · rw [floerConformalW1pOperator_def, floerConformalW1pOperator_def, jetOperator_congr_ae]
-    filter_upwards [ae_areaMeasure_mem hUm] with z hz
-    exact ω.floerConformalJetCoeff_congr_of_eventuallyEq ρ J Ks Kt (hgerm z hz)
+  · exact ω.floerConformalW1pOperator_congr_of_eqOn hρ.isWeight.isOpen J Ks Kt hw'U
   · exact floerConformalSection_congr_ae ω _ _ J Ks Kt (hae.mono fun z hz ↦ hz.1)
       (hae.mono fun z hz ↦ by rw [hz.2])
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Restriction
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Subcomplex
 
 /-!
 # The part of a complex over a coordinate chart
@@ -33,6 +34,10 @@ over the chart, read in the chart. This file supplies that part.
 * `TauCeti.chartVertices I f x₀`: the vertices of `K` which `f` maps into the chart source.
 * `TauCeti.chartComplex I f x₀`: the faces of `K` whose closed simplices `f` maps into the chart
   source, as a complex on `chartVertices I f x₀`.
+* `TauCeti.chartMap I f x₀`: on a linearly ordered vertex type, the relabelling of
+  `chartComplex I f x₀` into `K` along the order embedding of its vertices.
+* `TauCeti.edgewiseChartMap I f x₀ k`: the induced relabelling of the `k`-th edgewise subdivision
+  of `chartComplex I f x₀` into that of `K`.
 
 ## Main results
 
@@ -42,6 +47,15 @@ over the chart, read in the chart. This file supplies that part.
   vertices.
 * `TauCeti.apply_realizationMap_chartComplex_mem_extChartAt_source`: `f` maps the realization of
   `chartComplex I f x₀` into the chart source.
+* `TauCeti.chartMap_eq_ofMapLE`, `TauCeti.edgewiseChartMap_eq_ofMapLE`: the relabellings
+  `chartMap I f x₀` and `edgewiseChartMap I f x₀ k` as relabellings `ofMapLE`.
+* `TauCeti.chartMap_injective`, `TauCeti.realizationMap_chartMap_injective`: the relabelling
+  `chartMap I f x₀` is injective on vertices and on realizations.
+* `TauCeti.realizationMap_edgewiseChartMap_injective`,
+  `TauCeti.mem_range_realizationMap_edgewiseChartMap_iff`,
+  `TauCeti.edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap`: the relabelling
+  `edgewiseChartMap I f x₀ k` is injective on realizations, its image is described by supports,
+  and it lies over `chartMap I f x₀`.
 -/
 
 public section
@@ -146,5 +160,104 @@ theorem apply_realizationMap_chartComplex_mem_extChartAt_source [DecidableEq ι]
   refine (mem_chartComplex.mp (support_mem _ y)).2 _ ?_
   rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap,
     PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE]
+
+variable (I f x₀) in
+/-- The relabelling of `chartComplex I f x₀` into `K`, on a linearly ordered vertex type, along the
+order embedding of its vertices: the form in which edgewise subdivisions relabel. -/
+def chartMap [LinearOrder ι] :
+    PreAbstractSimplicialComplex.SimplicialMap
+      (chartComplex I f x₀).toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex :=
+  PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
+    (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))
+
+/-- The relabelling `chartMap I f x₀` is the relabelling `ofMapLE` along the order embedding of
+the vertices of `chartComplex I f x₀`. -/
+theorem chartMap_eq_ofMapLE [LinearOrder ι] :
+    chartMap I f x₀ = PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
+      (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀))) :=
+  (rfl)
+
+/-- On vertices, the relabelling `chartMap I f x₀` is the inclusion. -/
+@[simp]
+theorem coe_chartMap [LinearOrder ι] : ⇑(chartMap I f x₀) = Subtype.val := by
+  rw [chartMap, PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE, OrderEmbedding.coe_subtype]
+
+/-- The relabelling `chartMap I f x₀` of `chartComplex I f x₀` into `K` is injective on
+vertices. -/
+theorem chartMap_injective [LinearOrder ι] : Injective (chartMap I f x₀) := by
+  rw [coe_chartMap]
+  exact Subtype.val_injective
+
+/-- The relabelling `chartMap I f x₀` is injective on realizations. -/
+theorem realizationMap_chartMap_injective [LinearOrder ι] :
+    Injective (chartMap I f x₀).realizationMap :=
+  (_root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_injective_iff _).mpr
+    chartMap_injective
+
+/-- `f` maps the realization of `chartComplex I f x₀`, relabelled into `K` by `chartMap I f x₀`,
+into the chart source. -/
+theorem apply_realizationMap_chartMap_mem_extChartAt_source [LinearOrder ι]
+    (y : Realization (chartComplex I f x₀)) :
+    f ((chartMap I f x₀).realizationMap y) ∈ (extChartAt I x₀).source :=
+  apply_realizationMap_chartComplex_mem_extChartAt_source (OrderEmbedding.coe_subtype _) y
+
+variable (I f x₀) in
+/-- The relabelling of the `k`-th edgewise subdivision of `chartComplex I f x₀` into that of `K`,
+on a linearly ordered vertex type, induced by the order embedding of the vertices of
+`chartComplex I f x₀`. -/
+def edgewiseChartMap [LinearOrder ι] (k : ℕ) [DecidableEq (K.EdgewiseVertex k)] :
+    PreAbstractSimplicialComplex.SimplicialMap
+      ((chartComplex I f x₀).edgewiseSubdivision k).toPreAbstractSimplicialComplex
+      (K.edgewiseSubdivision k).toPreAbstractSimplicialComplex :=
+  PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
+    (PreAbstractSimplicialComplex.map_edgewiseSubdivision_le
+      (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀))))
+
+section edgewiseChartMap
+
+variable [LinearOrder ι] {k : ℕ} [DecidableEq (K.EdgewiseVertex k)]
+
+/-- The relabelling `edgewiseChartMap I f x₀ k` is the relabelling `ofMapLE` along the map of
+edgewise vertices induced by the order embedding of the vertices of `chartComplex I f x₀`. -/
+theorem edgewiseChartMap_eq_ofMapLE :
+    edgewiseChartMap I f x₀ k = PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
+      (PreAbstractSimplicialComplex.map_edgewiseSubdivision_le
+        (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))) :=
+  (rfl)
+
+/-- On vertices, the relabelling `edgewiseChartMap I f x₀ k` relabels the entries of a vertex of
+the edgewise subdivision along the inclusion of the vertices of `chartComplex I f x₀`. -/
+@[simp]
+theorem coe_edgewiseChartMap :
+    ⇑(edgewiseChartMap I f x₀ k) = PreAbstractSimplicialComplex.EdgewiseVertex.map
+      (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀))) := by
+  rw [edgewiseChartMap, PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE]
+
+/-- The relabelling `edgewiseChartMap I f x₀ k` is injective on realizations. -/
+theorem realizationMap_edgewiseChartMap_injective :
+    Injective (edgewiseChartMap I f x₀ k).realizationMap :=
+  TauCeti.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_ofMapLE_injective
+    (PreAbstractSimplicialComplex.EdgewiseVertex.map _).injective _
+
+/-- A point of the `k`-th edgewise subdivision of `K` lies over that of `chartComplex I f x₀`
+exactly when its support is the image of a face there. -/
+theorem mem_range_realizationMap_edgewiseChartMap_iff
+    {y : Realization (K.edgewiseSubdivision k)} :
+    y ∈ range (edgewiseChartMap I f x₀ k).realizationMap ↔
+      y.val.support ∈
+        ((chartComplex I f x₀).edgewiseSubdivision k).toPreAbstractSimplicialComplex.map
+          (PreAbstractSimplicialComplex.EdgewiseVertex.map
+            (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))) :=
+  TauCeti.PreAbstractSimplicialComplex.SimplicialMap.mem_range_realizationMap_ofMapLE_iff _
+
+/-- The relabelling `edgewiseChartMap I f x₀ k` commutes with the canonical maps of the edgewise
+subdivisions onto the realizations: read in `|K|`, it is `chartMap I f x₀`. -/
+theorem edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap
+    (y : Realization ((chartComplex I f x₀).edgewiseSubdivision k)) :
+    edgewiseSubdivisionRealizationMap K k ((edgewiseChartMap I f x₀ k).realizationMap y) =
+      (chartMap I f x₀).realizationMap (edgewiseSubdivisionRealizationMap _ k y) :=
+  edgewiseSubdivisionRealizationMap_realizationMap_ofMapLE _ y
+
+end edgewiseChartMap
 
 end TauCeti

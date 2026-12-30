@@ -134,7 +134,7 @@ theorem exists_martingale_of_cauchySeq_Lp [IsFiniteMeasure μ] {p : ℝ≥0∞} 
     rw [heq]
     exact hg t
   exact ⟨Y, martingale_of_tendsto_eLpNorm_one hX hY (fun t =>
-    TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp.out (hlim t)),
+    MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp.out (hlim t)),
     fun t => ⟨hYm t, hlim t⟩⟩
 
 end MeasureTheory

@@ -34,9 +34,10 @@ of rank twelve over the polynomial ring `R[u]`. Since `R[u]` is then the polynom
 the `j`-line, the level-three line is a finite free cover of degree twelve of the `j`-line. If
 moreover `R` contains a root `ζ` of `T² + T + 1`, the substitutions `μ ↦ ζ μ` and
 `μ ↦ (μ + 2) / (μ - 1)` generate a finite group of automorphisms over `R[u]`, the tetrahedral
-group, whose ring of invariants is exactly `R[u]`. This is the ring-theoretic input for
-identifying the coarse `j`-line away from `3` through the universal curve with a basis of its
-`3`-torsion (Katz–Mazur 2.2.11 and 8.2.1).
+group, whose ring of invariants is exactly `R[u]`. This is the ring-theoretic part of the classical
+identification of the coarse `j`-line away from `3` through the universal curve with a basis of its
+`3`-torsion (Katz–Mazur 2.2.11 and 8.2.1). The proof of the latter in
+`TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.JLine` does not use it.
 
 ## The presentation over `R[u]`
 
@@ -88,6 +89,7 @@ coefficients in the basis `1, μ, …, μ¹¹` shows that `a ∈ R[u]`. (Using t
 * `TauCeti.LevelThreeRing`: the quotient `R[u][μ] / (μ³ (μ³ + 8)³ - u (μ³ - 1)³)`, which is the
   coordinate ring of the level-three line when `3` is invertible in `R`.
 * `TauCeti.finrank_levelThreeRing`: it is free of rank twelve over `R[u]`.
+* `TauCeti.LevelThreeRing.powerBasis` gives the basis of powers of `μ`.
 * `TauCeti.LevelThreeRing.isUnit_mu_pow_three_sub_one`: `μ³ - 1`, hence the discriminant, is a unit
   when `3` is invertible.
 * `TauCeti.LevelThreeRing.lift`, `TauCeti.LevelThreeRing.algHom_ext`: its universal property; when
@@ -168,6 +170,18 @@ namespace LevelThreeRing
 /-- The coordinate `μ` of the level-three line. -/
 noncomputable def mu : LevelThreeRing R :=
   AdjoinRoot.root _
+
+/-- The power basis in the coordinate `μ` over the invariant line. -/
+noncomputable def powerBasis : PowerBasis R[X] (LevelThreeRing R) :=
+  AdjoinRoot.powerBasis' (monic_levelThreeRelation R)
+
+@[simp]
+theorem powerBasis_gen : (powerBasis R).gen = mu R :=
+  AdjoinRoot.powerBasis'_gen _
+
+@[simp]
+theorem powerBasis_dim [Nontrivial R] : (powerBasis R).dim = 12 :=
+  (AdjoinRoot.powerBasis'_dim _).trans (natDegree_levelThreeRelation R)
 
 /-- The defining identity `μ³ (μ³ + 8)³ = u (μ³ - 1)³` of the coordinate `u` of the `u`-line,
 pulled back to the level-three line. -/
@@ -460,6 +474,12 @@ noncomputable def tetrahedralGroup (ζ : R) (hζ : ζ ^ 2 + ζ + 1 = 0) (h3 : Is
     Subgroup (LevelThreeRing R ≃ₐ[R[X]] LevelThreeRing R) :=
   Subgroup.closure
     {rotationAut ζ (pow_three_eq_one_of_sq_add_add_one_eq_zero hζ), addTwoDivSubOneAut h3}
+
+/-- The rotation and involution generate the tetrahedral group. -/
+theorem tetrahedralGroup_eq_closure {ζ : R} (hζ : ζ ^ 2 + ζ + 1 = 0) (h3 : IsUnit (3 : R)) :
+    tetrahedralGroup ζ hζ h3 = Subgroup.closure
+      {rotationAut ζ (pow_three_eq_one_of_sq_add_add_one_eq_zero hζ), addTwoDivSubOneAut h3} :=
+  (rfl)
 
 theorem rotationAut_mem_tetrahedralGroup {ζ : R} (hζ : ζ ^ 2 + ζ + 1 = 0) (h3 : IsUnit (3 : R)) :
     rotationAut ζ (pow_three_eq_one_of_sq_add_add_one_eq_zero hζ) ∈ tetrahedralGroup ζ hζ h3 :=
@@ -775,11 +795,9 @@ theorem isInvariant_tetrahedralGroup {ζ : R} (hζ : ζ ^ 2 + ζ + 1 = 0) (h3 : 
   rcases subsingleton_or_nontrivial R with hR | hR
   · have := Module.subsingleton R (LevelThreeRing R)
     exact ⟨0, Subsingleton.elim _ _⟩
-  let pb : PowerBasis R[X] (LevelThreeRing R) :=
-    AdjoinRoot.powerBasis' (monic_levelThreeRelation R)
-  have hdim : pb.dim = 12 :=
-    (AdjoinRoot.powerBasis'_dim _).trans (natDegree_levelThreeRelation R)
-  have hgen : pb.gen = mu R := AdjoinRoot.powerBasis'_gen _
+  let pb := powerBasis R
+  have hdim : pb.dim = 12 := powerBasis_dim R
+  have hgen : pb.gen = mu R := powerBasis_gen R
   -- The orbit sum of `μ³ a` is `a` times the orbit sum `3 (u - 24)` of `μ³`, and it lies in
   -- `R[u]`. Using `μ³ a` rather than `a`, whose orbit sum is `12 a`, avoids dividing by `2`.
   obtain ⟨c, hc⟩ : ∃ c, algebraMap R[X] (LevelThreeRing R) c = (3 * (X - 24) : R[X]) • a := by

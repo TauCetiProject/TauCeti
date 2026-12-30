@@ -65,10 +65,13 @@ target point, and a Lipschitz constant `N` of the derivative `G'` of the zeroth-
   (`TauCeti.SymplecticForm.exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq`). Near an
   approximate solution the solutions in jet form thus form a Lipschitz graph over a ball in
   `ker D_w`.
+* **Moving the base map.** If `δ ∈ W^{1,p}_0(U, V)` represents the difference `w - w'` of two maps,
+  then `w' + (ξ + δ)` is a solution in jet form when `w + ξ` is
+  (`TauCeti.SymplecticForm.ae_floerConformal_add_of_ae_eq_orthonormalJet_sub`).
 
-Each statement is the corresponding statement for the quasilinear section of
-`TauCeti.Analysis.Sobolev.QuasilinearSection.Newton` for the coefficients of the conformal Floer
-section, whose linearization at `0` is `D_w`
+Each of the statements about solutions near one map is the corresponding statement for the
+quasilinear section of `TauCeti.Analysis.Sobolev.QuasilinearSection.Newton` for the coefficients of
+the conformal Floer section, whose linearization at `0` is `D_w`
 (`TauCeti.SymplecticForm.quasilinearLinearization_zero_eq_floerConformalW1pOperator`). For the flat
 cylinder, the three results on the zeros of the section and their regularity are those of
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Section`
@@ -78,7 +81,8 @@ cylinder, the three results on the zeros of the section and their regularity are
 results on solutions in jet form are those of `TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton`
 (`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add`,
 `TauCeti.SymplecticForm.one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add`,
-`TauCeti.SymplecticForm.exists_norm_sub_le_ae_floer_add_and_sub_apply_eq`).
+`TauCeti.SymplecticForm.exists_norm_sub_le_ae_floer_add_and_sub_apply_eq`), and the change of the
+base map is that of `TauCeti.SymplecticForm.ae_floer_add_of_ae_eq_jet_sub`.
 
 ## References
 
@@ -383,5 +387,39 @@ theorem exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq (hρ : HasBoun
     (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc
     hGc hρ.isWeight.aemeasurable hw hwB hJC hJL hGL hF.coeFn_toLp ξ).1
       (by rwa [floerConformalSection_def]), hξ⟩
+
+/-- **Moving the base map of a solution, for a conformal metric.** If `δ ∈ W^{1,p}_0(U, V)`,
+`2 < p < ∞`, represents the orthonormal jet of the difference `w - w'` of two maps that are
+differentiable at the points of `U`, then `w' + (ξ + δ)` solves the Floer equation in jet form in
+the orthonormal frame when `w + ξ` does. -/
+theorem ae_floerConformal_add_of_ae_eq_orthonormalJet_sub (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p) (hpt : p ≠ ∞) {w' : ℝ × ℝ → V} (hw : ∀ z ∈ U, DifferentiableAt ℝ w z)
+    (hw' : ∀ z ∈ U, DifferentiableAt ℝ w' z) {δ ξ : W1p V U ρ p}
+    (hδ : (δ : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ]
+      orthonormalJet ρ (w - w'))
+    (hξF : ∀ᵐ z ∂(areaMeasure U ρ),
+      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+          J z (w z + continuousValue p hρ ξ z)
+            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) +
+              ((ξ : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+        ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ ξ z) = 0) :
+    ∀ᵐ z ∂(areaMeasure U ρ),
+      (√(ρ z))⁻¹ • fderiv ℝ w' z (1, 0) +
+            (((ξ + δ : W1p V U ρ p) : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+          J z (w' z + continuousValue p hρ (ξ + δ) z)
+            ((√(ρ z))⁻¹ • fderiv ℝ w' z (0, 1) +
+              (((ξ + δ : W1p V U ρ p) : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+        ω.floerConformalZerothOrder ρ J Ks Kt z (w' z + continuousValue p hρ (ξ + δ) z) = 0 := by
+  filter_upwards [hξF, hδ, fst_ae_eq_continuousValue hρ hp hpt δ,
+    Lp.coeFn_add (ξ : Lp (V × V × V) p (areaMeasure U ρ)) δ,
+    ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet] with z hz hδz heδ hadd hzU
+  have h0 : w' z + continuousValue p hρ (ξ + δ) z = w z + continuousValue p hρ ξ z := by
+    rw [map_add, add_apply, ← heδ, hδz, orthonormalJet_apply]
+    dsimp only [Pi.sub_apply]
+    abel
+  rw [h0, Submodule.coe_add, hadd, Pi.add_apply, hδz, orthonormalJet_apply]
+  simp only [fderiv_sub (hw z hzU) (hw' z hzU), sub_apply, Prod.snd_add, Prod.fst_add, smul_sub]
+  have hadd' (a b c : V) : a + (b + (c - a)) = c + b := by abel
+  rw [hadd', hadd', hz]
 
 end TauCeti.SymplecticForm

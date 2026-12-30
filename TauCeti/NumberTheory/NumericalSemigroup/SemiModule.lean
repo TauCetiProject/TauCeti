@@ -83,7 +83,8 @@ strata.
   containing a half-line (for instance when `m` is coprime to `h`) has a unique normalized
   translate, and the shift is given explicitly.
 * `TauCeti.IsSemiModule.bijOn_semiModuleCycle`: for `m` coprime to `h`, the first `h` values of
-  the cycle run once through the residue basis; and
+  the cycle run once through the residue basis, so
+  `TauCeti.IsSemiModule.image_residueBasis_eq_range` lists the values of a function on it; and
   `TauCeti.IsSemiModule.bijOn_semiModuleCycle_add_mul`: `(i, n) ↦ bᵢ + n h` is a bijection from
   `Fin h × ℕ` onto `A`.
 * `TauCeti.isLeast_semiModuleCycle` and `TauCeti.semiModuleCycle_periodic`: for `A` nonempty,
@@ -499,6 +500,13 @@ theorem bijOn_semiModuleCycle (hmh : m.Coprime h) :
     Int.exists_lt_add_mul_modEq m hh (by rwa [Int.gcd_natCast_natCast]) (sInf A) b
   exact ⟨i, hi, eq_of_mem_residueBasis_of_modEq hA.add_h_mem
     (hmem i) hb ((semiModuleCycle_modEq i).trans hmod)⟩
+
+/-- For `m` coprime to `h`, the values of a function on the residue basis are its values on the
+first `h` elements of the cycle. -/
+theorem image_residueBasis_eq_range (hmh : m.Coprime h) {β : Type*} (F : ℤ → β) :
+    F '' residueBasis h A = Set.range fun i : Fin h => F (semiModuleCycle m h A i) := by
+  simp only [← (hA.bijOn_semiModuleCycle hmh).image_eq, ← Fin.range_val, ← Set.range_comp,
+    Function.comp_def]
 
 /-- For `m` coprime to `0 < h`, every element of a semi-module is `bᵢ + n h` for exactly one
 `i : Fin h` and `n : ℕ`, where `bᵢ` is the cycle. -/

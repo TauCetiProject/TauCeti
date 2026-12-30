@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Exp.DiscreteMoments
+import Mathlib.Algebra.Order.Field.GeomSum
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Tails of exponentially weighted series
@@ -15,6 +17,9 @@ an arbitrary cutoff. The remaining half controls the total mass by a discrete ex
 moment (`TauCeti.exists_summable_and_tsum_rpow_mul_exp_neg_le`). A cutoff larger than the
 smoothing scale by a squared logarithm makes the discarded tail small even when the scale
 grows polynomially.
+
+For a geometric series of ratio at most `exp (-1)`, `TauCeti.sum_range_filter_lt_pow_le` bounds
+the terms past a real cutoff `t` by `2 exp (-t)`.
 -/
 
 public section
@@ -22,6 +27,28 @@ public section
 open Filter Real
 
 namespace TauCeti
+
+/-- The geometric tail `∑_{t < n < N} a ^ n` with `0 ≤ a ≤ exp (-1)` is at most `2 exp (-t)`,
+for every real cutoff `t`. -/
+theorem sum_range_filter_lt_pow_le {a : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ exp (-1)) (t : ℝ) (N : ℕ) :
+    ∑ n ∈ Finset.range N with t < (n : ℕ), a ^ n ≤ 2 * exp (-t) := by
+  set n₀ := (⌊t⌋ + 1).toNat
+  have hIco : {n ∈ Finset.range N | t < (n : ℕ)} = Finset.Ico n₀ N := by
+    ext n
+    have h : t < n ↔ ⌊t⌋ < n := by rw [Int.floor_lt, Int.cast_natCast]
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico, h]
+    omega
+  have htn₀ : t ≤ n₀ := (Int.lt_floor_add_one t).le.trans (by exact_mod_cast Int.self_le_toNat _)
+  have ha2 : a ≤ 1 / 2 := ha.trans exp_neg_one_lt_half.le
+  rw [hIco]
+  calc ∑ n ∈ Finset.Ico n₀ N, a ^ n ≤ a ^ n₀ / (1 - a) :=
+        geom_sum_Ico_le_of_lt_one ha0 (by linarith)
+    _ ≤ 2 * a ^ n₀ := by
+        rw [div_le_iff₀ (by linarith)]
+        nlinarith [pow_nonneg ha0 n₀]
+    _ ≤ 2 * exp (-1) ^ n₀ := by gcongr
+    _ = 2 * exp (-n₀) := by rw [← exp_natCast_mul]; ring_nf
+    _ ≤ 2 * exp (-t) := by gcongr
 
 /-- Beyond `M`, coefficients bounded by `n^d` give a summable exponential tail,
 with a bound uniform in `M`, the coefficients and the positive scale `Y`. -/

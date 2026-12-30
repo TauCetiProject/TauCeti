@@ -23,6 +23,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Polynomial.Degree.Map
+import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 
 /-!
 # The nilpotent cone of an affine group
@@ -77,9 +78,12 @@ the `ad`-nilpotent elements of `𝔤` form the larger set `Z(𝔤) × 𝒩(⁅�
 central element and a point of the cone
 (`TauCeti.isNilpotent_ad_iff_exists_mem_center_add_nilpotentConeIdeal_le_ker_lift_eval`).
 
-The cone is not reduced in general, so the statement about `k`-points does not by itself say
-anything about points with values in a nonreduced ring. For a connected affine group of finite
-type over an algebraically closed field of characteristic zero, the trace-power polynomials
+For a connected group whose Lie algebra has nondegenerate Killing form, over an algebraically
+closed field of characteristic zero, the ideal of the cone is prime, so the cone is reduced
+(`TauCeti.isPrime_nilpotentConeIdeal`, after Kostant). Without these hypotheses reducedness is not
+established here, and the statement about `k`-points does not by itself say anything about points
+with values in a nonreduced ring. For a connected affine group of finite type over an
+algebraically closed field of characteristic zero, the trace-power polynomials
 `x ↦ tr (ρ_M(x) ^ m)` of positive degree of a `d`-dimensional module `M` over `𝔤` lie in the ideal
 of the cone. Over the coordinate ring of the cone, which is a `ℚ`-algebra, Newton's identities
 then make the characteristic polynomial of the matrix `A` of the universal element acting on `M`
@@ -127,6 +131,11 @@ matrix of the point acting on `M` has characteristic polynomial `T ^ d`.
   polynomials and stability of the nilpotent cone along the adjoint orbit closure order.
 * `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_basePointsRepresentation_iff`: the `k`-points of
   the nilpotent cone are stable under the adjoint action of rational points.
+* `TauCeti.isNilpotent_ad_of_basePointsRepresentation_eq_smul`: an element scaled by the adjoint
+  action of a rational point, by a factor that is not a root of unity, is nilpotent.
+* `TauCeti.Comodule.VectorOrbit.charpoly_ad_eq_of_mk_le_mk` and
+  `TauCeti.Comodule.VectorOrbit.isNilpotentAd_iff_of_le`: the characteristic polynomial of `ad`, and
+  so nilpotency, is constant on adjoint orbit closures.
 * `TauCeti.Comodule.VectorOrbit.IsNilpotentAd`, `TauCeti.Comodule.VectorOrbit.IsNilpotentAd.of_le`,
   and `TauCeti.Comodule.VectorOrbit.setOf_mk_le_eq_union_biUnion_of_isNilpotentAd`: nilpotent
   rational adjoint orbits, downward closure in the closure order, and decomposition of the
@@ -158,6 +167,9 @@ matrix of the point acting on `M` has characteristic polynomial `T ^ d`.
 * `TauCeti.isPrime_radical_nilpotentConeIdeal`: for a connected group whose Lie algebra has
   nondegenerate Killing form, the cone is irreducible, the radical of its ideal being prime
   (`TauCeti.isPrime_radical_symmetricAlgebraHilbertIdeal_lieInvariants`).
+* `TauCeti.isPrime_nilpotentConeIdeal`: for such a group the ideal of the cone is itself prime, so
+  the cone is reduced as well as irreducible
+  (`TauCeti.isPrime_symmetricAlgebraHilbertIdeal_lieInvariants`).
 * `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_iff_mem_derivedSeries_and_isNilpotent_ad`: for a
   connected group with reductive Lie algebra, the `k`-points of the cone are the `ad`-nilpotent
   elements of the derived ideal. In the coordinates `𝔤 = Z(𝔤) ⊕ ⁅𝔤, 𝔤⁆` the point `z + y` lies on
@@ -635,6 +647,15 @@ theorem isPrime_radical_nilpotentConeIdeal [LieAlgebra.IsKilling k 𝔤] :
   rw [nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal_lieInvariants]
   exact isPrime_radical_symmetricAlgebraHilbertIdeal_lieInvariants
 
+/-- **Kostant: the nilpotent cone is reduced and irreducible.** For a connected affine group of
+finite type over an algebraically closed field of characteristic zero whose Lie algebra `𝔤` has
+nondegenerate Killing form, the ideal of the nilpotent cone is prime. In particular it is radical:
+the nilpotent cone is a reduced and irreducible closed subscheme of `𝔤`. -/
+theorem isPrime_nilpotentConeIdeal [LieAlgebra.IsKilling k 𝔤] :
+    (nilpotentConeIdeal k H).IsPrime := by
+  rw [nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal_lieInvariants]
+  exact isPrime_symmetricAlgebraHilbertIdeal_lieInvariants k 𝔤
+
 /-- **The nilpotent cone lies in the derived ideal.** For a connected affine group over an
 algebraically closed field of characteristic zero, a linear function on the Lie algebra vanishing on
 all brackets, that is on the derived ideal `⁅𝔤, 𝔤⁆`, lies in the ideal of the nilpotent cone. So the
@@ -831,6 +852,25 @@ theorem lift_eval_basePointsRepresentation_of_mem_lieInvariants
 
 end ConnectedUnbundled
 
+section Scaled
+
+variable {k : Type u} {H : Type v} [Field k] [CommRing H] [HopfAlgebra k H]
+  [Module.Finite k (Bialgebra.CotangentSpace k H)]
+
+/-- **An element scaled by the adjoint action is nilpotent.** If `Ad(g) x = c x` for a rational
+point `g` and a scalar `c` that is not a root of unity, then `ad x` is nilpotent. The field may have
+any characteristic. -/
+theorem isNilpotent_ad_of_basePointsRepresentation_eq_smul {g : WithConv (H →ₐ[k] k)}
+    {x : Module.Dual k (Bialgebra.CotangentSpace k H)} {c : k} (hc : ¬IsOfFinOrder c)
+    (h : Comodule.basePointsRepresentation _ g x = c • x) :
+    IsNilpotent (LieAlgebra.ad k _ x) := by
+  refine (Algebra.IsIntegral.isIntegral (R := k) _).isNilpotent_of_mul_eq_smul_mul
+    ((Group.isUnit g).map (Comodule.basePointsRepresentation (H := H) _)) hc ?_
+  ext y
+  simp [h]
+
+end Scaled
+
 namespace Comodule.VectorOrbit
 
 section Predicate
@@ -865,40 +905,44 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
 
 local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
 
+/-- **The characteristic polynomial of `ad` is constant on adjoint orbit closures.** The base field
+is algebraically closed, of any characteristic, and the group is of finite type. -/
+theorem charpoly_ad_eq_of_mk_le_mk {x y : 𝔤} (hle : (mk y : VectorOrbit k H 𝔤) ≤ mk x) :
+    (LieAlgebra.ad k 𝔤 y).charpoly = (LieAlgebra.ad k 𝔤 x).charpoly := by
+  classical
+  let c := Module.Free.chooseBasis k 𝔤
+  -- The coefficients of `charpoly (ad z)` are polynomial functions of `z`.
+  have hcoeff (z : 𝔤) (i : ℕ) : (LieAlgebra.ad k 𝔤 z).charpoly.coeff i =
+      SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 z)
+        ((genericActionMatrix k 𝔤 c).charpoly.coeff i) := by
+    rw [← LinearMap.charpoly_toMatrix _ c, LieAlgebra.ad, ← map_lift_eval_genericActionMatrix,
+      ← RingHom.coe_coe (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 z)), Matrix.charpoly_map,
+      Polynomial.coeff_map]
+  ext i
+  rw [← sub_eq_zero]
+  have key := lift_eval_eq_zero_of_mk_le_mk_of_forall_lift_eval_basePointsRepresentation_eq_zero hle
+    (p := (genericActionMatrix k 𝔤 c).charpoly.coeff i -
+      algebraMap k _ ((LieAlgebra.ad k 𝔤 x).charpoly.coeff i)) fun g ↦ by
+    rw [map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply, ← hcoeff,
+      ← Derivation.basePointsAdjointLieEquiv_apply, ← LieAlgebra.conj_ad_apply,
+      LinearEquiv.charpoly_conj, sub_self]
+  rwa [map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply, ← hcoeff] at key
+
+/-- Two adjoint orbits that are comparable in the closure order are both nilpotent or both not
+nilpotent. -/
+theorem isNilpotentAd_iff_of_le {O O' : VectorOrbit k H 𝔤} (hle : O' ≤ O) :
+    O'.IsNilpotentAd ↔ O.IsNilpotentAd := by
+  induction O using VectorOrbit.ind with | h x =>
+  induction O' using VectorOrbit.ind with | h y =>
+  rw [isNilpotentAd_mk_iff, isNilpotentAd_mk_iff, LinearMap.isNilpotent_iff_charpoly,
+    LinearMap.isNilpotent_iff_charpoly, charpoly_ad_eq_of_mk_le_mk hle]
+
 /-- **Nilpotent orbits are downward closed in the closure order.** For any finite-type affine group
 over an algebraically closed field, any rational adjoint orbit in the closure of a nilpotent orbit
 is again nilpotent. -/
 theorem IsNilpotentAd.of_le {O O' : VectorOrbit k H 𝔤} (hle : O' ≤ O)
-    (hO : O.IsNilpotentAd) : O'.IsNilpotentAd := by
-  classical
-  induction O using VectorOrbit.ind with | h x =>
-  induction O' using VectorOrbit.ind with | h y =>
-  rw [isNilpotentAd_mk_iff] at hO ⊢
-  obtain ⟨n, hn⟩ := hO
-  refine ⟨n, ?_⟩
-  let c := Module.Free.chooseBasis k 𝔤
-  have hmat (z : 𝔤) :
-      LinearMap.toMatrix c c (LieAlgebra.ad k 𝔤 z ^ n) =
-        (genericActionMatrix k 𝔤 c ^ n).map (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 z)) := by
-    rw [← LinearMap.toMatrix_pow, ← AlgHom.mapMatrix_apply, map_pow, AlgHom.mapMatrix_apply,
-      map_lift_eval_genericActionMatrix]
-    rfl
-  apply (LinearMap.toMatrix c c).injective
-  rw [map_zero, hmat y]
-  ext p q
-  rw [Matrix.map_apply, Matrix.zero_apply]
-  refine lift_eval_eq_zero_of_mk_le_mk_of_forall_lift_eval_basePointsRepresentation_eq_zero hle
-    fun g ↦ ?_
-  have hgn : (LieAlgebra.ad k 𝔤 (basePointsRepresentation 𝔤 g x)) ^ n = 0 := by
-    ext z
-    rw [LinearMap.zero_apply, ← Derivation.basePointsAdjointLieEquiv_apply]
-    have hmap := LieHom.map_ad_pow (Derivation.basePointsAdjointLieEquiv g).toLieHom x n
-      ((Derivation.basePointsAdjointLieEquiv g).symm z)
-    rw [LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply] at hmap
-    rw [← hmap, hn, LinearMap.zero_apply, map_zero]
-  have h0 := congrArg (fun M ↦ M p q) (hmat (basePointsRepresentation 𝔤 g x))
-  rw [hgn, map_zero, Matrix.zero_apply, Matrix.map_apply] at h0
-  exact h0.symm
+    (hO : O.IsNilpotentAd) : O'.IsNilpotentAd :=
+  (isNilpotentAd_iff_of_le hle).mpr hO
 
 /-- **Decomposition of the `k`-rational vectors below a nilpotent orbit.** The `k`-rational vectors
 `{y : 𝔤 | mk y ≤ O}` whose orbit lies in the closure of a nilpotent orbit `O` decompose into `O`

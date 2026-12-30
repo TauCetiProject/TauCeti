@@ -38,7 +38,13 @@ then most of any set `Y`, in measure, lies in `G n` for all `n` beyond some `N`,
 almost every path of a family `f t` is bounded above, the set where the whole path lies below `n`
 has measure tending to the total mass. Finally, a bound on the measure of an event which increases
 with a countable set of indices, and which is the union of its values on the finite subsets, follows
-from the same bound for these finite subsets.
+from the same bound for these finite subsets. Continuity from below also holds along a countably
+generated filter: the measure of the complement of the intersection of its members is the supremum
+of the measures of their complements.
+
+By continuity from above, if countably many sets cover a set `A` of finite measure up to a set of
+measure less than `ε`, then so do finitely many of them. The sets only need to be null measurable
+for the restriction of the measure to `A`, and `A` need not be measurable.
 
 In a densely ordered target, a uniform bound on the distribution function over a set of levels
 also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
@@ -54,6 +60,8 @@ also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
 * `MeasureTheory.Measure.tendsto_measure_inter_setOf_lt_nhdsGT`: if `t < f` on a set `s` of
   finite measure, the measure of `s ∩ {y | f y < r}` tends to `0` as `r` decreases to `t`, when
   these sets are null measurable.
+* `MeasureTheory.exists_finset_measure_sdiff_biUnion_lt`: if countably many sets cover a set of
+  finite measure up to measure less than `ε`, then so do finitely many of them.
 * `TauCeti.tendsto_measure_symmDiff_iUnion_of_monotone`: the sets of an increasing family whose
   union has finite measure converge in measure to the union.
 * `TauCeti.exists_lt_measure_inter_setOf_forall_ge`: if almost every point is eventually in `G n`,
@@ -61,12 +69,15 @@ also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
 * `TauCeti.measure_le_of_eventually_mem_of_frequently_measure_le`: a set whose points lie in
   eventually every `G i` has measure at most every bound that the measures of the `G i` satisfy
   frequently.
+* `TauCeti.le_measure_setOf_frequently_mem`: for a finite measure, if frequently many `G i` have
+  measure at least `δ`, then so has the set of points which lie in frequently many `G i`.
 * `TauCeti.tendsto_measure_of_ae_eventually_mem`: if almost every point is eventually in `G i`,
   along a countably generated filter, then `μ (G i)` tends to `μ univ`.
 * `TauCeti.mul_measure_le_of_forall_finset`: a bound on the measure of an event depending
   monotonically on a countable set of indices follows from the same bound for its finite subsets.
 * `TauCeti.tendsto_measure_setOf_forall_le_natCast`: if almost every path `t ↦ f t x` is bounded
   above, the measure of `{x | ∀ t, f t x ≤ n}` tends to `μ univ` as `n → ∞`.
+* `TauCeti.measure_compl_ker`: `μ l.kerᶜ = ⨆ s ∈ l, μ sᶜ` for a countably generated filter `l`.
 -/
 
 @[expose] public section
@@ -179,6 +190,37 @@ end BoolIndicator
 
 end MeasureTheory.Measure
 
+namespace MeasureTheory
+
+/-- If countably many sets `f i`, `i ∈ s`, cover a set `A` of finite measure up to a set of measure
+less than `ε`, then so do finitely many of them. The sets `f i` only need to be null measurable for
+the restriction of `μ` to `A`; neither disjointness of the family nor measurability of `A` is
+needed. -/
+theorem exists_finset_measure_sdiff_biUnion_lt {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : ι → Set α} {s : Set ι} {A : Set α} {ε : ℝ≥0∞} (hs : s.Countable)
+    (hf : ∀ i ∈ s, NullMeasurableSet (f i) (μ.restrict A)) (hA : μ A ≠ ∞)
+    (h : μ (A \ ⋃ i ∈ s, f i) < ε) :
+    ∃ F : Finset ι, ↑F ⊆ s ∧ μ (A \ ⋃ i ∈ F, f i) < ε := by
+  have := hs.to_subtype
+  have hrestrict {B : Set α} (hB : NullMeasurableSet B (μ.restrict A)) :
+      μ.restrict A Bᶜ = μ (A \ B) := by
+    rw [Measure.restrict_apply₀ hB.compl, inter_comm, Set.sdiff_eq]
+  have hmeas (F : Finset s) : NullMeasurableSet (⋃ i ∈ F, f i) (μ.restrict A) :=
+    F.nullMeasurableSet_biUnion fun i _ ↦ hf i i.property
+  have hunion : ⋃ F : Finset s, ⋃ i ∈ F, f i = ⋃ i ∈ s, f i := by
+    rw [← iUnion_eq_iUnion_finset, biUnion_eq_iUnion]
+  -- Continuity from above of `μ.restrict A` along the complements of the finite unions.
+  have hlim := tendsto_measure_iInter_atTop (μ := μ.restrict A)
+    (s := fun F : Finset s ↦ (⋃ i ∈ F, f i)ᶜ) (fun F ↦ (hmeas F).compl)
+    (fun F G hFG ↦ compl_subset_compl.2 (biUnion_subset_biUnion_left hFG))
+    ⟨∅, by rw [hrestrict (hmeas ∅)]; exact measure_ne_top_of_subset sdiff_subset hA⟩
+  rw [← compl_iUnion, hunion, hrestrict (B := ⋃ i ∈ s, f i) (.biUnion hs hf)] at hlim
+  obtain ⟨F, hF⟩ := (hlim.eventually_lt_const h).exists
+  rw [Function.comp_apply, hrestrict (hmeas F)] at hF
+  exact ⟨F.map (Function.Embedding.subtype (· ∈ s)), by simp, by simpa using hF⟩
+
+end MeasureTheory
+
 namespace TauCeti
 
 open MeasureTheory
@@ -231,6 +273,24 @@ theorem measure_le_of_eventually_mem_of_frequently_measure_le {ι : Type*} {l : 
   refine (hN.trans_le (measure_mono fun x hx ↦ ?_)).not_ge (huc N)
   exact (hx.2 N le_rfl).resolve_right (notMem_compl_iff.2 hx.1)
 
+/-- For a finite measure and null measurable sets `G i`, if `G i` has measure at least `δ` for
+frequently many `i`, along a countably generated filter, then the set of points which lie in `G i`
+for frequently many `i` has measure at least `δ`. -/
+theorem le_measure_setOf_frequently_mem [IsFiniteMeasure μ] {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {G : ι → Set X} (hG : ∀ i, NullMeasurableSet (G i) μ) {δ : ℝ≥0∞}
+    (h : ∃ᶠ i in l, δ ≤ μ (G i)) : δ ≤ μ {x | ∃ᶠ i in l, x ∈ G i} := by
+  obtain ⟨i, hi⟩ := h.exists
+  have hδ : δ ≤ μ univ := hi.trans (measure_mono (subset_univ _))
+  have hcompl : μ {x | ∃ᶠ i in l, x ∈ G i}ᶜ ≤ μ univ - δ :=
+    measure_le_of_eventually_mem_of_frequently_measure_le (G := fun i ↦ (G i)ᶜ)
+      (.of_forall fun x hx ↦ not_frequently.1 hx) (h.mono fun i hi ↦ by
+        rw [measure_compl₀ (hG i) (measure_ne_top _ _)]
+        exact tsub_le_tsub_left hi _)
+  have hadd : δ + (μ univ - δ) ≤ μ {x | ∃ᶠ i in l, x ∈ G i} + (μ univ - δ) := by
+    rw [add_tsub_cancel_of_le hδ]
+    exact (measure_univ_le_add_compl _).trans (by gcongr)
+  exact (ENNReal.add_le_add_iff_right (by finiteness)).1 hadd
+
 /-- If almost every point lies in `G i` eventually along a countably generated filter, then the
 measure of `G i` tends to the total mass `μ univ`. The sets `G i` need not be measurable, nor `μ`
 finite. -/
@@ -272,5 +332,17 @@ theorem tendsto_measure_setOf_forall_le_natCast {T R : Type*} [Semiring R] [Part
   obtain ⟨N, hN⟩ := exists_nat_ge b
   filter_upwards [eventually_ge_atTop N] with n hn t
   exact (hb ⟨t, rfl⟩).trans (hN.trans (Nat.mono_cast hn))
+
+/-- **Continuity from below along a filter.** For a countably generated filter `l`, the complement
+of the intersection `l.ker` of the members of `l` has measure the supremum of the measures of the
+complements of the members of `l`. No measurability is needed. -/
+theorem measure_compl_ker {l : Filter X} [l.IsCountablyGenerated] :
+    μ l.kerᶜ = ⨆ s ∈ l, μ sᶜ := by
+  refine le_antisymm ?_
+    (iSup₂_le fun s hs ↦ measure_mono (compl_subset_compl.2 (sInter_subset_of_mem hs)))
+  obtain ⟨s, hs⟩ := l.exists_antitone_basis
+  have hker : l.kerᶜ = ⋃ n, (s n)ᶜ := by simp [hs.toHasBasis.ker]
+  rw [hker, Monotone.measure_iUnion fun m n hmn ↦ compl_subset_compl.2 (hs.antitone hmn)]
+  exact iSup_le fun n ↦ le_iSup₂_of_le (s n) (hs.mem n) le_rfl
 
 end TauCeti

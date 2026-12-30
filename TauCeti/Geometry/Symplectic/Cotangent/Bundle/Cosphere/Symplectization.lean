@@ -111,7 +111,7 @@ variable (I M) in
 (`TauCeti.zeroSectionCompl`). It does not depend on a metric. -/
 def punctured : Opens (CotangentBundle I M) :=
   ⟨zeroSectionCompl (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ),
-    isOpen_zeroSectionCompl _ _⟩
+    isOpen_zeroSectionCompl ℝ _ _⟩
 
 @[simp]
 theorem mem_punctured {z : CotangentBundle I M} : z ∈ punctured I M ↔ z.snd ≠ 0 :=

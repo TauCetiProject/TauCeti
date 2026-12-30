@@ -29,6 +29,7 @@ tends to infinity, `log √(x log x) ∼ log x / 2`.
 * `TauCeti.Real.isLittleO_rpow_mul_log_pow_rpow_atTop` — for `a < b` and `k : ℕ`,
   `x ^ a * log x ^ k = o(x ^ b)` as `x → +∞`.
 * `TauCeti.Real.isLittleO_sqrt_mul_log_sq` — `√x * log x ^ 2 = o(x)` as `x → +∞`.
+* `TauCeti.Real.isLittleO_log_div_log_sq_div` — `log x / x = o(log x ^ 2 / x)` as `x → +∞`.
 * `TauCeti.Real.tendsto_const_mul_abs_rpow_div_log_abs_atTop` — a positive multiple of a
   positive power of `|x|` dominates `log |x|` as `|x| → ∞`.
 * `TauCeti.Real.eventually_const_mul_log_pow_le` — a fixed multiple of a power of a scaled
@@ -41,6 +42,8 @@ tends to infinity, `log √(x log x) ∼ log x / 2`.
 * `TauCeti.Real.tendsto_div_log_atTop` — `x / log x → ∞` as `x → ∞`.
 * `TauCeti.Real.tendsto_sqrt_mul_log_atTop`, `TauCeti.Real.tendsto_log_sqrt_mul_log_div_log` — as
   `x → ∞`, `√(x * log x) → ∞` and `log √(x * log x) / log x → 1 / 2`.
+* `TauCeti.Real.tendsto_sub_mul_log_mul` — if `f → ∞` and `f * g → c`, then
+  `(f - a * log f) * g → c` for every real `a`.
 * `TauCeti.Real.eventually_log_bounds_of_log_mul_log_add_log_le_log` — the scale separation
   `log Y * (log m + log Y) ≤ log U` eventually bounds `log m` by `δ * log U` and
   `max 1 D * log Y` by `log U`.
@@ -91,6 +94,13 @@ theorem isLittleO_sqrt_mul_log_sq :
     (fun x : ℝ ↦ Real.sqrt x * Real.log x ^ 2) =o[atTop] fun x : ℝ ↦ x := by
   simpa [Real.sqrt_eq_rpow] using
     isLittleO_rpow_mul_log_pow_rpow_atTop (show (1 / 2 : ℝ) < 1 by norm_num) 2
+
+/-- As `x → ∞`, `log x / x` is of lower order than `log x ^ 2 / x`. -/
+theorem isLittleO_log_div_log_sq_div :
+    (fun x : ℝ ↦ Real.log x / x) =o[atTop] fun x ↦ Real.log x ^ 2 / x := by
+  refine ((Real.isLittleO_const_log_atTop (c := 1)).mul_isBigO
+    (isBigO_refl (fun x : ℝ ↦ Real.log x / x) atTop)).congr (fun x ↦ one_mul _) fun x ↦ ?_
+  ring
 
 /-- Every positive multiple of a positive power of `|x|` dominates `log |x|` at infinity. -/
 theorem tendsto_const_mul_abs_rpow_div_log_abs_atTop {c r : ℝ} (hc : 0 < c) (hr : 0 < r) :
@@ -234,6 +244,19 @@ theorem tendsto_div_log_log_div_div_log_log_of_tendsto_div {α : Type*} {l : Fil
   have h := hfg.div (tendsto_log_log_div_log_log_of_tendsto_div hc hfg hg) one_ne_zero
   rw [div_one] at h
   exact h.congr fun x ↦ div_div_div_comm ..
+
+/-- A logarithmic shift of a factor that tends to infinity does not change the limit of a product:
+if `f → ∞` and `f * g → c`, then `(f - a * log f) * g → c` for every real `a`. -/
+theorem tendsto_sub_mul_log_mul {α : Type*} {l : Filter α} {f g : α → ℝ} {c : ℝ}
+    (hf : Tendsto f l atTop) (hfg : Tendsto (fun x ↦ f x * g x) l (𝓝 c)) (a : ℝ) :
+    Tendsto (fun x ↦ (f x - a * Real.log (f x)) * g x) l (𝓝 c) := by
+  have hlog : Tendsto (fun x ↦ Real.log (f x) / f x) l (𝓝 0) :=
+    Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hf
+  have h := hfg.sub ((hlog.mul hfg).const_mul a)
+  rw [zero_mul, mul_zero, sub_zero] at h
+  refine h.congr' ?_
+  filter_upwards [hf.eventually_ne_atTop 0] with x hx
+  field_simp
 
 end TauCeti.Real
 

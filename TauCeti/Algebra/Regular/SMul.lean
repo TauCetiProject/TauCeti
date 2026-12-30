@@ -31,7 +31,8 @@ supplied directly, `IsSMulRegular.eq_zero_of_add_self` and `IsSMulRegular.eq_zer
 `a = 0` from `a + a = 0` or `a = -a`.
 
 Two companion notions for scalar actions live here as well: `c`-divisibility of a type
-(`TauCeti.IsSMulDivisible`), surjectivity of multiplication by `c`, and reductions modulo
+(`TauCeti.IsSMulDivisible`), surjectivity of multiplication by `c`, which passes to images under
+equivariant surjections (`TauCeti.IsSMulDivisible.of_surjective`), and reductions modulo
 a scalar (`TauCeti.IsSMulReductionMod`), the quotients by the multiples of a scalar that
 appear in mod-`a` exact sequences for coefficient functors.
 -/
@@ -63,6 +64,15 @@ from other modules. -/
 theorem isSMulDivisible_iff {R : Type*} (c : R) (M : Type*) [SMul R M] :
     IsSMulDivisible c M ↔ Function.Surjective (c • · : M → M) :=
   Iff.rfl
+
+/-- The image of a `c`-divisible type under a surjection commuting with multiplication by `c` is
+`c`-divisible. -/
+theorem IsSMulDivisible.of_surjective {R M N : Type*} [SMul R M] [SMul R N] {c : R} {f : M → N}
+    (hf : Function.Surjective f) (hc : ∀ x, f (c • x) = c • f x) (h : IsSMulDivisible c M) :
+    IsSMulDivisible c N := fun y ↦ by
+  obtain ⟨x, rfl⟩ := hf y
+  obtain ⟨x, rfl⟩ := h x
+  exact ⟨f x, (hc x).symm⟩
 
 /-- A function `f : A → B`, where `A` carries an action of `R`, is a *reduction modulo `m`*
 if it is surjective and `f x = 0` exactly when `x` is a multiple of `m`. This is the notion

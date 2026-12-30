@@ -25,8 +25,8 @@ not be coprime.
 
 The hypothesis on the field fixed by `σ ^ r`, namely that it is an unramified extension `F` of `K`
 of degree `r` on which `σ` is arithmetic Frobenius, is an input. It holds when `L = F` and `σ` is
-arithmetic Frobenius. The case where `L` is the completion of the maximal unramified extension of
-`K` is not proved here.
+arithmetic Frobenius. It also holds when `L` is the completion of the maximal unramified extension
+of `K`; that case is in `TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.LocalField`.
 
 ## Main results
 

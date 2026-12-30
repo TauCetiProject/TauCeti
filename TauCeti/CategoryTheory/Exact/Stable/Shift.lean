@@ -12,11 +12,12 @@ public import TauCeti.CategoryTheory.Shift.Intertwining
 # The shift on the stable category of a Frobenius exact category
 
 Let `E` be a Frobenius exact structure. Stable suspension is an additive autoequivalence of the
-projective stable category, with quasi-inverse the stable loop functor. This file equips the
-stable category with the shift by `ℤ` that this autoequivalence generates: its shift by `1` is
-stable suspension `Σ`, its shift by `-1` is the stable loop functor `Ω`, and all its shift
-functors are additive. This is the translation functor with respect to which the stable category
-is triangulated by Happel's standard triangles `X ⟶ Y ⟶ Z ⟶ X⟦1⟧`.
+projective stable category, with quasi-inverse the stable loop functor. This file equips the stable
+category with the shift by `ℤ` that this autoequivalence generates: its shift by `1` is stable
+suspension `Σ`, its shift by `-1` is the stable loop functor `Ω`, and all its shift functors are
+additive. This is the translation functor with respect to which the stable category is triangulated
+by the standard triangles `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` of conflations
+(`TauCeti.ExactStructure.IsFrobenius.stableConflationTriangle`).
 
 The shift depends on the Frobenius hypothesis `hE`, which is a proposition rather than a class, so
 it is a definition and not an instance; statements about it install it with

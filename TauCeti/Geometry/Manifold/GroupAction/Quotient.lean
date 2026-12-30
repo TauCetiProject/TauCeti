@@ -15,7 +15,7 @@ public import TauCeti.Geometry.Manifold.Algebra.TypeTags
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
-import TauCeti.Geometry.Manifold.GroupAction.Orbit
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.Slice.Chart
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
@@ -64,8 +64,8 @@ Neither Hausdorffness nor second-countability needs to be assumed, and `M` may b
 `T2Space G` follows from the Lie group structure (`ModelWithCorners.t2Space_of_lieGroup`),
 `T2Space M` and `T2Space (MulAction.orbitRel.Quotient G M)` follow from properness
 (`t2Space_of_properSMul_of_t1Group`, `t2Space_quotient_mulAction_of_properSMul`), and when `M` is
-nonempty `dim G ≤ dim M` (`TauCeti.finrank_le_of_properSMul_of_isCancelSMul`,
-`TauCeti.finrank_le_of_properVAdd_of_isCancelVAdd`).
+nonempty `dim G ≤ dim M` (`ModelWithCorners.finrank_le_of_isCancelSMul`,
+`ModelWithCorners.finrank_le_of_isCancelVAdd`).
 
 ## Main definitions
 
@@ -136,33 +136,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
-  [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] [IsCancelSMul G M]
+  [ContMDiffSMul I I' ∞ G M]
 
 section Slice
 
-omit [I'.Boundaryless] [ProperSMul G M] [IsCancelSMul G M] in
 variable (I G I') in
 /-- The complement of the orbit tangent space along which the slice through `x` runs. -/
 private def sliceComplement (x : M) : Submodule ℝ E' :=
   (Submodule.exists_isCompl
     ((InfinitesimalAction.fundamental I G I' M).orbitTangent x)).choose
 
-omit [I'.Boundaryless] [ProperSMul G M] [IsCancelSMul G M] in
 private theorem isCompl_sliceComplement (x : M) :
     IsCompl ((InfinitesimalAction.fundamental I G I' M).orbitTangent x)
       (sliceComplement I G I' x : Submodule ℝ E') :=
   (Submodule.exists_isCompl
     ((InfinitesimalAction.fundamental I G I' M).orbitTangent x)).choose_spec
 
-omit [IsCancelSMul G M] in
 private theorem finrank_sliceComplement {x : M} (hx : _root_.MulAction.stabilizer G x = ⊥) :
     finrank ℝ (QuotientModelSpace E E') = finrank ℝ (sliceComplement I G I' x) := by
   have h1 : finrank ℝ ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) +
       finrank ℝ (sliceComplement I G I' x) = finrank ℝ E' :=
     Submodule.finrank_add_eq_of_isCompl (isCompl_sliceComplement x)
-  have hiso := isotropy_fundamental_eq_bot_of_properSMul_of_stabilizer_eq_bot
+  have hiso := Lie.isotropy_eq_bot_of_stabilizer_eq_bot
     (I := I) (I' := I') hx
   -- The Lie algebra `GroupLieAlgebra I G` is the model space `E` of `G`.
   have h2 : finrank ℝ ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) =
@@ -171,32 +168,30 @@ private theorem finrank_sliceComplement {x : M} (hx : _root_.MulAction.stabilize
   rw [finrank_euclideanSpace_fin]
   omega
 
-omit [IsCancelSMul G M] in
 variable (I G I') in
 /-- Linear coordinates `ℝ^(dim M - dim G) ≃ W` on the complement along the slice through `x`. -/
 private def sliceEquiv {x : M} (hx : _root_.MulAction.stabilizer G x = ⊥) :
     QuotientModelSpace E E' ≃L[ℝ] sliceComplement I G I' x :=
   ContinuousLinearEquiv.ofFinrankEq (finrank_sliceComplement hx)
 
-omit [IsCancelSMul G M] in
 variable (I G I') in
 /-- The slice through `x`, `v ↦ φ⁻¹ (φ x + e v)`, for the extended chart `φ` at `x`. -/
 private def slice {x : M} (hx : _root_.MulAction.stabilizer G x = ⊥)
     (v : QuotientModelSpace E E') : M :=
   (extChartAt I' x).symm (extChartAt I' x x + sliceEquiv I G I' hx v)
 
-omit [IsCancelSMul G M] in
 private theorem slice_zero {x : M} (hx : _root_.MulAction.stabilizer G x = ⊥) :
     slice I G I' hx 0 = x := by
   simp [slice]
 
-omit [IsCancelSMul G M] in
+variable [I'.Boundaryless]
+
 /-- The slice map of the slice through a free point `x` is a local diffeomorphism at `(1, 0)`. -/
 private theorem isLocalDiffeomorphAt_smul_slice {x : M}
     (hx : _root_.MulAction.stabilizer G x = ⊥) :
     IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, QuotientModelSpace E E')) I' ∞
       (fun p : G × QuotientModelSpace E E' ↦ p.1 • slice I G I' hx p.2) (1, 0) := by
-  have hiso := isotropy_fundamental_eq_bot_of_properSMul_of_stabilizer_eq_bot
+  have hiso := Lie.isotropy_eq_bot_of_stabilizer_eq_bot
     (I := I) (I' := I') hx
   have h := isLocalDiffeomorphAt_smul_extChartAt_symm (I := I) (G := G)
     hiso (isCompl_sliceComplement x)
@@ -206,7 +201,8 @@ private theorem isLocalDiffeomorphAt_smul_slice {x : M}
   exact IsLocalDiffeomorphAt.comp (hg := h) (hf :=
     ((Diffeomorph.refl I G ∞).isLocalDiffeomorph 1).prodMap (e.toDiffeomorph.isLocalDiffeomorph 0))
 
-omit [IsCancelSMul G M] in
+variable [ProperSMul G M]
+
 /-- Properness and trivial stabilizer at `x` give an open neighbourhood `U` of `0` on which the
 slice through `x` is smooth and over which the slice map is injective and a local diffeomorphism on
 all of `G × U`. -/
@@ -229,7 +225,6 @@ private theorem exists_sliceDomain {x : M} (hx : _root_.MulAction.stabilizer G x
     hinj.mono (prod_mono_right inter_subset_left),
     fun ⟨⟨g, v⟩, _, hv⟩ ↦ hlocOn ⟨(g, v), mem_univ _, hv.1⟩⟩
 
-omit [IsCancelSMul G M] in
 /-- Near a point `x : M` with trivial stabilizer, the transverse-slice coordinate
 `t : M → QuotientModelSpace E E'` is smooth at `x`, identifies points on the same `G`-orbit near
 `(x, x)`, and has vertical tangent kernel `(mfderiv I' _ t x).ker = 𝔤 · x`. -/
@@ -253,7 +248,7 @@ private theorem exists_contMDiffAt_ker_mfderiv_eq_orbitTangent {x : M}
         t yz.1 = t yz.2 := by
     filter_upwards [prod_mem_nhds ht_ev ht_ev] with ⟨y, z⟩ ⟨⟨hty, hy⟩, ⟨_, hz⟩⟩ hyz
     exact (hz (t y) hty).1 (hyz ▸ (hy (t y) hty).2 rfl)
-  have hx_iso := isotropy_fundamental_eq_bot_of_properSMul_of_stabilizer_eq_bot
+  have hx_iso := Lie.isotropy_eq_bot_of_stabilizer_eq_bot
     (I := I) (I' := I') hx
   have ht_inv : ∀ᶠ g in 𝓝 (1 : G), t (g • x) = t x := by
     have hsmul : Tendsto (fun g : G ↦ (g • x, x)) (𝓝 1) (𝓝 (x, x)) := by
@@ -278,11 +273,13 @@ private theorem exists_contMDiffAt_ker_mfderiv_eq_orbitTangent {x : M}
     rw [mfderiv_comp 0 ht_diff_τ0 (hτ_diff.mdifferentiableAt (by simp)), slice_zero hx] at hid
     exact Function.RightInverse.surjective (DFunLike.congr_fun hid)
   have hle : finrank ℝ E ≤ finrank ℝ E' :=
-    finrank_le_of_properSMul_of_stabilizer_eq_bot I I' hx
+    I.finrank_le_of_stabilizer_eq_bot I' hx
   refine ⟨t, ht_diff, ht_orb,
     ker_mfderiv_eq_orbitTangent_fundamental hx_iso ht_inv ht_surj ?_⟩
   rw [finrank_euclideanSpace_fin]
   omega
+
+variable [IsCancelSMul G M]
 
 variable (I G I') in
 /-- The domain of the slice chart at `x`. -/
@@ -359,6 +356,8 @@ private theorem contMDiffAt_sliceChart_comp {F : Type*} [NormedAddCommGroup F]
   rw [← h1, c.right_inv htU]
 
 end Slice
+
+variable [I'.Boundaryless] [ProperSMul G M] [IsCancelSMul G M]
 
 variable (I G I' M) in
 /-- **The charts of the quotient manifold.** For a free proper smooth action of a
@@ -480,7 +479,7 @@ theorem isSubmersionOfComplement_quotientMk :
   let _ := orbitRelQuotientChartedSpace I G I' M
   by_cases hM : Nonempty M
   · have hle : finrank ℝ E ≤ finrank ℝ E' :=
-      finrank_le_of_properSMul_of_isCancelSMul I G I' M
+      I.finrank_le_of_isCancelSMul G I' M
     have hsub := (contMDiff_quotientMk (I := I) (G := G) (I' := I')
       (M := M)).isSubmersionOfComplement_of_surjective_mfderiv (by simp)
       (surjective_mfderiv_quotientMk (I := I) (G := G) (I' := I') (M := M))
@@ -606,7 +605,7 @@ theorem isLocalDiffeomorphAt_smul_section {U : Set (_root_.MulAction.orbitRel.Qu
     exact bijective_id
   obtain ⟨hinj, hcompl, -⟩ := LinearMap.bijective_comp_iff.1 hbij
   have hslice := (isLocalDiffeomorphAt_smul_slice_iff (I := I) (G := G) hs hU hq).2
-    ⟨isotropy_fundamental_eq_bot_of_properSMul_of_stabilizer_eq_bot
+    ⟨Lie.isotropy_eq_bot_of_stabilizer_eq_bot
       (IsCancelSMul.stabilizer_eq_bot (s q)), hinj, by
         rw [← ker_mfderiv_quotientMk (I := I) (G := G) (s q)]
         exact hcompl.symm⟩

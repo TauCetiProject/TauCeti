@@ -68,11 +68,17 @@ compactness of `M` is used.
   `pairOfPantsContinuationAlmostComplex_of_nonpos`, `pairOfPantsContinuationAlmostComplex_self`
   (in `TauCeti.SmoothTwoForm.Compatible`): comparison with the pair-of-pants structures of the
   inner and outer families.
+* `pairOfPantsContinuationAlmostComplex_max_min_of_forall_le`, in the same namespace: where every
+  `σ_q ≤ T`, the structure only depends on the neck positions clamped to `[0, T]`.
 * `pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex`,
   `pairOfPantsContinuationAlmostComplex_cylindricalEndLift`,
   `pairOfPantsContinuationAlmostComplex_positiveEndChart`,
   `pairOfPantsContinuationAlmostComplex_eq_innerEndStructure`,
   `pairOfPantsContinuationAlmostComplex_eq_endStructure`: the structure far out on the ends.
+* `contDiffOn_almostComplexInChartAt_and_tames_continuationAlmostComplex_endSign_mul`, in the
+  namespace `TauCeti.SmoothTwoForm.Compatible`: the continuation homotopies of the necks, read in
+  the positive end charts, are regular in the charts of `M`, tame, periodic and constant beyond
+  `[0, 1]`.
 * `TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex_endShift`: translating
   along the end `q` by `L q - c` moves its neck to the position `c`: beyond the collar, the
   structure at the translated point is the structure with every neck at `c`.
@@ -194,6 +200,19 @@ theorem pairOfPantsContinuationAlmostComplex_of_nonpos {L : Puncture → ℝ} (h
     rw [almostComplexStructureAt_pairOfPantsContinuationAlmostComplex,
       almostComplexStructureAt_pairOfPantsAlmostComplex,
       Floer.pairOfPantsContinuationAlmostComplex_of_nonpos _ hL]
+
+/-- **On a truncation only the neck positions in `[0, T]` matter.** At a point where the signed
+longitudinal coordinate of every end is at most `T`, the structure does not change when every neck
+position is clamped to `[0, T]`. -/
+theorem pairOfPantsContinuationAlmostComplex_max_min_of_forall_le {T : ℝ}
+    {w : ThricePuncturedSphere} (h : ∀ q : Puncture, q.endSign * (q.endCoord w).re ≤ T)
+    (L : Puncture → ℝ) :
+    h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun q ↦ max 0 (min (L q) T)) w =
+      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L w :=
+  SmoothAlmostComplexStructure.ext_almostComplexStructureAt fun x => by
+    rw [almostComplexStructureAt_pairOfPantsContinuationAlmostComplex,
+      almostComplexStructureAt_pairOfPantsContinuationAlmostComplex,
+      Floer.pairOfPantsContinuationAlmostComplex_max_min_of_forall_le _ h]
 
 /-- If the inner and outer families agree, the structure is the pair-of-pants structure for every
 choice of neck positions. -/
@@ -324,6 +343,45 @@ theorem pairOfPantsContinuationAlmostComplex_positiveEndChart (hJ₁p : Periodic
   · simp only [Floer.positiveEndChart_mk, Floer.equivRealProdCLM_symm_endChart]
   · simpa [Complex.equivRealProdCLM_symm_apply, ← mul_assoc] using hζ
   · simp [Complex.equivRealProdCLM_symm_apply, ← mul_assoc]
+
+/-- **The structures of a neck.** If `J₁ q` and `J₂ q` have period one in `t` and are jointly `Cⁿ`
+on `ℝ × M`, the continuation homotopies `J^c_q(s, ±t)` from `J₁ q` to `J₂ q`, which the structure
+is on the end `q` read in its positive end chart at the neck position
+(`pairOfPantsContinuationAlmostComplex_positiveEndChart`), read `Cⁿ` in the charts of `M`. They are
+tamed by `σ`, of period one in `t`, and independent of `s` for `s ≤ 0` and for `s ≥ 1`. -/
+theorem contDiffOn_almostComplexInChartAt_and_tames_continuationAlmostComplex_endSign_mul
+    (hJ₁p : Periodic (J₁ q) 1) (hJ₂p : Periodic (J₂ q) 1) {n : ℕ∞}
+    (hJ₁s : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₁ q p.1).toEndomorphism p.2)))
+    (hJ₂s : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₂ q p.1).toEndomorphism p.2)))
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : J = fun z => (h₀.continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q)
+      (z.1, q.endSign * z.2)).almostComplexStructureAt) :
+    (∀ α, ContDiffOn ℝ n (Floer.almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target)) ∧
+    (∀ z x, (h₀.isNondegenerate.symplecticFormAt x).Tames (J z x)) ∧
+    (∀ s t, J (s, t + 1) = J (s, t)) ∧ (∀ s t, s ≤ 0 → J (s, t) = J (0, t)) ∧
+    ∀ s t, 1 ≤ s → J (s, t) = J (1, t) := by
+  subst hJ
+  have hJn₀ (s t : ℝ) (hs : s ≤ 0) := h₀.continuationAlmostComplex_of_nonpos (J₁ q) (J₂ q) (hJ₁ q)
+    (hJ₂ q) (z := (s, q.endSign * t)) hs
+  have hJn₁ (s t : ℝ) (hs : 1 ≤ s) := h₀.continuationAlmostComplex_of_one_le (J₁ q) (J₂ q) (hJ₁ q)
+    (hJ₂ q) (z := (s, q.endSign * t)) hs
+  exact ⟨fun α => Floer.contDiffOn_almostComplexInChartAt_comp
+      (f := fun z : ℝ × ℝ => (z.1, q.endSign * z.2))
+      (h₀.contDiffOn_almostComplexInChartAt_continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q)
+        hJ₁s hJ₂s α) (contDiff_fst.prodMk (contDiff_const.mul contDiff_snd))
+      fun _ hp => ⟨mem_univ _, hp.2⟩,
+    fun z y => h₀.isNondegenerate.tames_iff.mp (h₀.tames_continuationAlmostComplex _ _ _ _ _) y,
+    fun s t => congrArg SmoothAlmostComplexStructure.almostComplexStructureAt
+      (Floer.periodic_comp_endSign_mul (q := q)
+        (h₀.periodic_continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q) hJ₁p hJ₂p s) t),
+    fun s t hs => by simp only [hJn₀ s t hs, hJn₀ 0 t le_rfl],
+    fun s t hs => by simp only [hJn₁ s t hs, hJn₁ 1 t le_rfl]⟩
 
 /-! ### Smoothness -/
 

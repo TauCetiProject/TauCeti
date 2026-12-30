@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.SpecialFunctions.Bessel.Generating
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.RepresentationTheory.T3.Bessel
@@ -140,7 +141,7 @@ theorem hasSum_neg_one_zpow_mul_besselJ_mul_besselJ_sub (x y : ℂ) (n : ℤ) :
     HasSum (fun k : ℤ => (-1) ^ k * besselJ (n - k : ℤ) x * besselJ k y)
       (besselJ n (x - y)) := by
   rw [sub_eq_add_neg]
-  refine (hasSum_besselJ_intCast_add x (-y) n).congr_fun fun k => ?_
+  refine (hasSum_besselJ_addition x (-y) n).congr_fun fun k => ?_
   rw [besselJ_int_neg]
   ring
 

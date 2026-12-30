@@ -27,6 +27,8 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
 
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus`: the ideal
   `span {D.auxiliaryLevelFactor} ^ c * ξ.modulusIdeal`.
+* `TauCeti.OneSidedBound.AdmissibleData.gridRayModulus`: the grid modulus `ϖ ^ b · Q(ξ)` as a ray
+  class modulus with empty infinite part.
 * `TauCeti.OneSidedBound.AdmissibleData.liftChar`: the twisted lift character `μ_j⁰ ξ`, the
   untwisted lift character times the character of `ξ`.
 
@@ -35,11 +37,14 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_def`, `twistModulus_zero`,
   `twistModulus_one`, `twistModulus_ne_top`: defining formula, boundary values, and properness
   for `c ≠ 0`.
+* `TauCeti.OneSidedBound.AdmissibleData.gridRayModulus_finitePart`, `gridRayModulus_infinitePart`,
+  `isConjFree_gridRayModulus`: finite and infinite parts and conjugation-freeness of
+  `gridRayModulus`.
 * `TauCeti.OneSidedBound.AdmissibleData.disjoint_auxiliaryPrimePlaces_modulus`: the auxiliary
   places of `D` are disjoint from the modulus of `ξ`.
 * `TauCeti.OneSidedBound.AdmissibleData.disjoint_union_complexConj_auxiliaryPrimePlaces`: the
   auxiliary places together with the places of `ξ` contain no conjugate pair and no place fixed
-  by conjugation.
+  by conjugation; `conjPlace_ne_of_mem_union` is the same for two given places.
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_le_asIdeal_iff`: for `c ≠ 0`, the primes
   dividing `D.twistModulus ξ c` are precisely `D.auxiliaryPrimePlaces ∪ ξ.modulus`.
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_ne_bot`,
@@ -140,6 +145,16 @@ theorem disjoint_union_complexConj_auxiliaryPrimePlaces {m : ℕ}
   · obtain ⟨v, hv, rfl⟩ := Set.mem_smul_set.mp hconj
     exact D.conjPlace_notMem_auxiliaryPrimePlaces hv (by rwa [HeightOneSpectrum.conjPlace_eq_smul])
 
+/-- No auxiliary place of `D` or place of a twist at level `p₀ p₁ N` is conjugate to an auxiliary
+place of `D` or a place of the twist. -/
+theorem conjPlace_ne_of_mem_union {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    {v w : HeightOneSpectrum (𝓞 E)}
+    (hv : v ∈ (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _))
+    (hw : w ∈ (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _)) :
+    v.conjPlace ≠ w := fun h ↦
+  HeightOneSpectrum.conjPlace_notMem_of_disjoint
+    (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) hv (h.symm ▸ hw)
+
 /-- For `c ≠ 0`, the prime ideals dividing `D.twistModulus ξ c` are precisely the auxiliary
 places of `D` together with the places in `ξ.modulus`. -/
 @[simp] theorem twistModulus_le_asIdeal_iff [DecidableEq (HeightOneSpectrum (𝓞 E))]
@@ -149,6 +164,31 @@ places of `D` together with the places in `ξ.modulus`. -/
   rw [twistModulus_def, ξ.modulusIdeal_eq_prod, w.isPrime.mul_le, w.isPrime.pow_le_iff hc,
     span_singleton_le_iff_mem, ← D.mem_auxiliaryPrimePlaces_iff,
     HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff, Finset.mem_union]
+
+/-- `D.twistModulus ξ 1` is the squarefree product of the auxiliary places and the modulus of `ξ`.
+-/
+theorem twistModulus_one_eq_prod [DecidableEq (HeightOneSpectrum (𝓞 E))] {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    D.twistModulus ξ 1 = ∏ w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus, w.asIdeal := by
+  rw [Finset.prod_union (D.disjoint_auxiliaryPrimePlaces_modulus ξ),
+    D.prod_asIdeal_eq_span_auxiliaryLevelFactor (fun _ ↦ D.mem_auxiliaryPrimePlaces_iff),
+    ← ξ.modulusIdeal_eq_prod, twistModulus_def, pow_one]
+
+/-- Two matrices over `Ô ⧸ (D.twistModulus ξ 1) Ô` agree if their reductions at every
+`w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus` agree. -/
+theorem matrix_eq_of_forall_quotientCompletedIdealResidue_eq
+    [DecidableEq (HeightOneSpectrum (𝓞 E))] {m : ℕ}
+    {ι κ : Type*} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    {A B : Matrix ι κ (FiniteAdeleRing.integralAdeles (𝓞 E) E ⧸
+      FiniteAdeleRing.completedIdeal E (D.twistModulus ξ 1))}
+    (h : ∀ w (hw : w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus),
+      A.map (w.quotientCompletedIdealResidue E
+        ((D.twistModulus_le_asIdeal_iff ξ one_ne_zero w).mpr hw)) =
+      B.map (w.quotientCompletedIdealResidue E
+        ((D.twistModulus_le_asIdeal_iff ξ one_ne_zero w).mpr hw))) : A = B := by
+  ext i j
+  exact FiniteAdeleRing.eq_of_forall_quotientCompletedIdealResidue_eq
+    (D.twistModulus_one_eq_prod ξ) fun w hw ↦ congrFun (congrFun (h w hw) i) j
 
 /-- For `c ≠ 0`, the twist modulus is a proper ideal of `𝓞 E`. -/
 @[simp] theorem twistModulus_ne_top {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) {c : ℕ}
@@ -210,6 +250,26 @@ theorem isConjFree_ofIdeal_twistModulus {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D
     exact Finset.mem_coe.mpr ((D.twistModulus_le_asIdeal_iff ξ c.succ_ne_zero w).mp (hle.trans hw))
   exact Modulus.isConjFree_iff.mpr fun w hw hw' ↦ HeightOneSpectrum.conjPlace_notMem_of_disjoint
     (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) (hsub w hw) (hsub _ hw')
+
+/-- The grid modulus `ϖ ^ b · Q(ξ)` as a ray class modulus with empty infinite part. -/
+def gridRayModulus {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) : Modulus E :=
+  Modulus.ofIdeal (D.twistModulus ξ D.b) (D.twistModulus_ne_bot ξ D.b)
+
+/-- The finite part of `gridRayModulus ξ` is `twistModulus ξ D.b`. -/
+@[simp]
+theorem gridRayModulus_finitePart {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    (D.gridRayModulus ξ).finitePart = D.twistModulus ξ D.b :=
+  (rfl)
+
+/-- The infinite part of `gridRayModulus ξ` is empty. -/
+theorem gridRayModulus_infinitePart {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    (D.gridRayModulus ξ).infinitePart = ∅ :=
+  Modulus.ofIdeal_infinitePart _ _
+
+/-- The grid ray modulus is conjugation-free. -/
+theorem isConjFree_gridRayModulus {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    (D.gridRayModulus ξ).IsConjFree :=
+  D.isConjFree_ofIdeal_twistModulus ξ D.b
 
 /-- If `1 ≤ m`, `c ≠ 0`, and `ν` has weight `γ` and tame part
 `ψ * ξ.toTameCharacter.residueCharacterAt` on `D.auxiliaryPrimePlaces ∪ ξ.modulus` with `ψ`

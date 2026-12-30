@@ -58,6 +58,8 @@ ring.
 * `ENat.card_bool`: the extended cardinality of `Bool` is two.
 * `ENat.card_subtype_natCast_lt`: the naturals strictly below `k : ℕ∞` have extended
   cardinality `k`.
+* `ENat.natCast_le_card_iff`: a lower bound on the extended cardinality of a `Fintype` is one on
+  its `Fintype.card`.
 * `ENat.subsingleton_subtype_of_card_le_two`: excluding one of at most two elements leaves
   at most one element.
 * `ENat.three_le_card_of_ne`: a type with three distinct elements has extended cardinality at
@@ -82,6 +84,8 @@ ring.
   type is `0`.
 * `Nat.card_subtype_of_forall_eq`: on a type with a single member `a`, a subtype `{b // P b}` has
   cardinality `1` or `0` according as `P a` holds.
+* `Nat.card_subtype_val_eq`: the elements of a subtype `{x // r x}` with value `a` number `1` or `0`
+  according as `r a` holds.
 * `Nat.card_range_eq_card_range_of_comp_eq`: `Nat.card (Set.range f) = Nat.card (Set.range f')`
   when `e' ∘ f = f' ∘ e` with `e` surjective and `e'` injective on the range of `f`.
 * `TauCeti.nonempty_pi_equiv_of_infinite`: for infinite `ι` and finite nonempty `κ`, the type
@@ -92,6 +96,8 @@ ring.
   additive monoid with one is finite, since `Nat.card` vanishes on infinite types.
 * `TauCeti.isUnit_natCard_pi_iff`: the cardinality of a product `∀ i, X i` over a finite index
   type is a unit of a commutative semiring exactly when the cardinality of every factor is.
+* `TauCeti.isUnit_one_sub_inv_natCard_pow`: `1 - (Nat.card α)⁻¹ ^ d` is a unit of a division ring
+  of characteristic zero, for a nontrivial type `α` and `d ≠ 0`.
 * `TauCeti.finite_of_natCard_eq_pow` and `TauCeti.one_lt_of_natCard_eq_pow`: a type `α` with
   `Nat.card α = q ^ k` for some `q ≠ 0` is finite, and if it is nontrivial then `1 < q`. Neither
   assumes `[Finite α]`.
@@ -113,6 +119,12 @@ public section
 
 theorem ENat.card_bool : ENat.card Bool = 2 := by
   simp [ENat.card_eq_coe_fintype_card]
+
+/-- A natural number is at most the extended cardinality of a `Fintype` exactly when it is at most
+its `Fintype.card`. -/
+theorem ENat.natCast_le_card_iff {α : Type*} [Fintype α] {n : ℕ} :
+    (n : ℕ∞) ≤ ENat.card α ↔ n ≤ Fintype.card α := by
+  rw [ENat.card_eq_coe_fintype_card, ENat.natCast_le_natCast]
 
 /-- A bound on extended cardinalities gives an embedding into a finite type. -/
 theorem Function.Embedding.nonempty_of_enatCard_le {α β : Type*} [Finite β]
@@ -227,6 +239,16 @@ theorem card_subtype_of_forall_eq {α : Type*} {a : α} (ha : ∀ b, b = a) (P :
   split_ifs with h
   · exact Nat.card_eq_one_iff_exists.mpr ⟨⟨a, h⟩, fun b ↦ Subtype.ext (ha b)⟩
   · have : IsEmpty {b // P b} := ⟨fun b ↦ h (ha b.val ▸ b.property)⟩
+    exact Nat.card_of_isEmpty
+
+/-- The elements of a subtype whose value is a fixed `a` are counted by whether `a` lies in the
+subtype. -/
+theorem card_subtype_val_eq {α : Type*} {r : α → Prop} (a : α) [Decidable (r a)] :
+    Nat.card {x : {x // r x} // x.val = a} = if r a then 1 else 0 := by
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter r (· = a))]
+  split_ifs with h
+  · exact Nat.card_eq_one_iff_exists.2 ⟨⟨a, h, rfl⟩, fun ⟨_, _, hx⟩ ↦ Subtype.ext hx⟩
+  · have : IsEmpty {x // r x ∧ x = a} := ⟨fun ⟨_, hx, hxa⟩ ↦ h (hxa ▸ hx)⟩
     exact Nat.card_of_isEmpty
 
 end Nat
@@ -350,6 +372,16 @@ theorem isUnit_natCard_pi_iff {ι : Type*} [Finite ι] {X : ι → Type*} {R : T
     [CommSemiring R] : IsUnit (Nat.card (∀ i, X i) : R) ↔ ∀ i, IsUnit (Nat.card (X i) : R) := by
   let := Fintype.ofFinite ι
   rw [Nat.card_pi, Nat.cast_prod, IsUnit.prod_univ_iff]
+
+/-- In a division ring of characteristic zero, `1 - q⁻¹ ^ d` is a unit for `q = Nat.card α` the
+cardinality of a nontrivial type and `d ≠ 0`. If `α` is infinite, then `q⁻¹ = 0`. -/
+theorem isUnit_one_sub_inv_natCard_pow (α : Type*) [Nontrivial α] {K : Type*} [DivisionRing K]
+    [CharZero K] {d : ℕ} (hd : d ≠ 0) : IsUnit (1 - (Nat.card α : K)⁻¹ ^ d) := by
+  have hα : Nat.card α ≠ 1 := fun h ↦ not_subsingleton α (Nat.card_eq_one_iff_unique.1 h).1
+  have hpow : Nat.card α ^ d ≠ 1 := by simp [hd, hα]
+  refine (sub_ne_zero.mpr ?_).isUnit
+  rw [inv_pow, ne_comm, inv_ne_one]
+  exact_mod_cast hpow
 
 end TauCeti
 

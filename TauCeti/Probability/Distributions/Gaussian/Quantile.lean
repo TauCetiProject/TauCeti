@@ -40,6 +40,8 @@ to `⊥` at level zero and to `⊤` at level one, while the zero-variance law ha
 * `TauCeti.Probability.quantile_gaussianReal` — the quantile of `gaussianReal m v`;
 * `TauCeti.Probability.quantile_gaussianReal_zero_one` — the standard Gaussian quantile;
 * `TauCeti.Probability.quantile_gaussianReal_eq_add_mul` — the affine form `m + √v * z(u)`;
+* `TauCeti.Probability.continuous_quantile_gaussianReal` — joint continuity in the mean and the
+  variance at a fixed level;
 * `TauCeti.Probability.quantile_gaussianReal_one_sub` — the reflection `q(1 - u) = 2 m - q(u)`;
 * `TauCeti.Probability.cdf_quantile_gaussianReal`,
   `TauCeti.Probability.quantile_cdf_gaussianReal` — the two inverse laws;
@@ -103,6 +105,13 @@ theorem quantile_gaussianReal_eq_add_mul (m : ℝ) (v : ℝ≥0) (hu : u ∈ Ioo
     (gaussianReal m v).quantile u = m + √(v : ℝ) * (gaussianReal 0 1).quantile u := by
   rw [quantile_gaussianReal m v hu, quantile_gaussianReal_zero_one hu, Real.sqrt_mul zero_le_two]
   ring
+
+/-- At a fixed level `0 < u < 1`, the Gaussian quantile is jointly continuous in the mean and the
+variance, including at the Dirac boundary `v = 0`. -/
+theorem continuous_quantile_gaussianReal (hu : u ∈ Ioo 0 1) :
+    Continuous fun p : ℝ × ℝ≥0 ↦ (gaussianReal p.1 p.2).quantile u := by
+  simp only [quantile_gaussianReal _ _ hu]
+  fun_prop
 
 /-- Gaussian quantiles at complementary levels are reflections of each other through the mean,
 including at the Dirac boundary `v = 0`. -/

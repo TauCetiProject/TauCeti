@@ -148,6 +148,24 @@ theorem IsComplexLinearMap.isComplexPositiveDetLine_iff_detLineCongrOfEq
   exact iff_of_eq
     (congrArg _ (LinearEquiv.congr_fun (LinearMap.detLineCongrOfEq_rfl (f := F)) z).symm)
 
+/-- The complex orientation of the determinant line of a continuous map `F`, read through the
+identification `LinearMap.detLineCongrOfEq` of the determinant lines of `F` and of the real map
+underlying the continuous complex-linear map `F`
+(`TauCeti.IsComplexLinearMap.toComplexContinuousLinearMap`). -/
+theorem IsComplexLinearMap.isComplexPositiveDetLine_iff_toComplexContinuousLinearMap
+    [TopologicalSpace V] [TopologicalSpace W] {F : V →L[ℝ] W}
+    (hF : IsComplexLinearMap J J' (F : V →ₗ[ℝ] W)) (z : (F : V →ₗ[ℝ] W).detLine) :
+    letI := J.complexModule
+    letI := J'.complexModule
+    letI := J.complexModule_isScalarTower
+    letI := J'.complexModule_isScalarTower
+    ∀ h : (F : V →ₗ[ℝ] W) = (hF.toComplexContinuousLinearMap : V →ₗ[ℂ] W).restrictScalars ℝ,
+      hF.IsComplexPositiveDetLine z ↔
+        (hF.toComplexContinuousLinearMap : V →ₗ[ℂ] W).IsComplexPositiveDetLine
+          (LinearMap.detLineCongrOfEq h z) := by
+  rw [hF.coe_toComplexContinuousLinearMap]
+  exact fun _ ↦ hF.isComplexPositiveDetLine_iff_detLineCongrOfEq z
+
 /-- Complex positivity in the determinant line of `F` depends only on the almost complex
 structures, not on the proof that `F` intertwines them. -/
 theorem IsComplexLinearMap.isComplexPositiveDetLine_congr {J₁ J₂ : AlmostComplexStructure V}

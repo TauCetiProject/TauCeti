@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Completion
 import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 
 /-!
 # Complete splitting in number fields
@@ -312,5 +313,5 @@ theorem AlgEquiv.ncard_primesOver_eq_finrank_iff {L M : Type*} [Field L] [Field 
     [CharZero L] [CharZero M] (e : L ≃ₐ[ℚ] M) (q : Ideal ℤ) :
     (q.primesOver (𝓞 M)).ncard = finrank ℚ M ↔
       (q.primesOver (𝓞 L)).ncard = finrank ℚ L := by
-  rw [Ideal.ncard_primesOver_congr (RingOfIntegers.mapRingEquiv e.toRingEquiv).toIntAlgEquiv,
+  rw [q.ncard_primesOver_congr (RingOfIntegers.mapRingEquiv e.toRingEquiv).toIntAlgEquiv,
     ← e.toLinearEquiv.finrank_eq]

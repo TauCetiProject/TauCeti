@@ -144,12 +144,11 @@ theorem exists_isCadlag_martingale_ae_tendsto_gridPredictablePart (hD : IsClassD
       refine (ae_ball_iff hDT).2 fun t ht ↦ hconv t ?_
       rcases ht with rfl | ht
       exacts [.of_forall fun m ↦ ⟨N m, le_rfl, hgN m⟩, hgD t ht]
-    filter_upwards [hXc, hconvD, ae_all_iff.2 fun m ↦ hX.monotone_gridPredictablePart (hg m) (N m)]
-      with ω hXω hω hmono
+    filter_upwards [hXc, hconvD, ae_all_iff.2 fun n ↦
+      hX.monotone_sum_smul_gridPredictablePart hg N (η n).nonneg] with ω hXω hω hmono
     refine hDd.monotoneOn_Icc_of_continuousWithinAt_Ioi hDi
       (fun t _ ↦ (hXω t).sub ((hMc ω).isRightContinuous t)) fun s hs t ht hst ↦ ?_
-    exact le_of_tendsto_of_tendsto' (hω s hs) (hω t ht) fun n ↦ Finset.sum_le_sum fun m _ ↦
-      smul_le_smul_of_nonneg_left (hmono m hst) ((η n).nonneg m)
+    exact le_of_tendsto_of_tendsto' (hω s hs) (hω t ht) fun n ↦ hmono n hst
 
 /-- **Càdlàg martingale plus nondecreasing process.** Under the usual conditions, let `X` be a
 submartingale of class DL with almost surely right-continuous paths, and let `r ≤ T`. There is a
