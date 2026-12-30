@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Connected.Separates
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Connected.Clopen
-import TauCeti.Topology.Connected.Complement
 
 /-!
 # Existence of non-cut points
@@ -69,14 +68,11 @@ private theorem _root_.IsPreconnected.exists_compl_singleton_eq_union [Preconnec
   replace hb := hb.symm
   have hab : {y}ᶜ = a ∪ b := union_comm b a ▸ hba
   refine H ⟨a, b, hab, ha, hb, han, hcb, ?_⟩
-  -- `insert y a` contains `closure a`; it is preconnected and misses `c`, so it lies in `u`.
-  have hcl : closure a ⊆ insert y a := fun w hw ↦ or_iff_not_imp_left.2 fun hwy ↦
+  -- `{y} ∪ a` contains `closure a`, and it lies in `u` by comparison of sides.
+  have hcl : closure a ⊆ {y} ∪ a := fun w hw ↦ or_iff_not_imp_left.2 fun hwy ↦
     (hab.le hwy).resolve_right (ha.notMem_of_mem_left hw)
-  have hya : IsPreconnected (insert y a) := singleton_union ▸
-    isPreconnected_singleton.union_of_compl_eq_union hba hb.symm ha.symm
-  refine hcl.trans <| hya.subset_left_of_subset_union_of_disjoint_closure huv hvu ?_
-    ⟨y, mem_insert y a, hy⟩
-  exact h ▸ insert_subset hyc fun z hz hzc ↦ ha.notMem_of_mem_left (subset_closure hz) (hcb hzc)
+  exact hcl.trans <| isPreconnected_singleton.union_subset_of_compl_eq_union hba hb.symm ha.symm
+    (h.trans (union_comm u v)) hvu.symm huv.symm hcb ⟨y, .inl rfl, hy⟩
 
 /-- In a preconnected space let `{y}ᶜ` be the union of two separated sets `a` and `b`, and let
 `{z}ᶜ` be the union of two separated sets `a'` and `b'`, such that `b` meets `b'`. If `z ∈ a`, then
