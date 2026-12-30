@@ -74,28 +74,24 @@ theorem IsComplement'.exists_mem_inf_conj_smul_eq_of_le [N.Normal]
     (hcop : Nat.Coprime (Nat.card N) N.index) (hK₁ : N.IsComplement' K₁)
     (hK₂ : N.IsComplement' K₂) (h₁ : K₁ ≤ M) (h₂ : K₂ ≤ M) :
     ∃ n ∈ N ⊓ M, MulAut.conj n • K₁ = K₂ := by
-  have h₁' := hK₁.subgroupOf_of_le h₁
-  have h₂' := hK₂.subgroupOf_of_le h₂
-  -- Inside `M`, the index of `N ⊓ M` is `|K₁| = [G : N]`, coprime to `|N ⊓ M|`.
-  have hcop' := hK₁.coprime_card_subgroupOf_of_le hcop h₁
-  obtain ⟨n, hn, hconj⟩ : ∃ n ∈ N.subgroupOf M,
-      MulAut.conj n • K₁.subgroupOf M = K₂.subgroupOf M := by
+  have : ((N ⊓ M).subgroupOf M).Normal := by
+    rw [inf_subgroupOf_right]
+    infer_instance
+  have hK₁' : (N ⊓ M).IsLocalComplement K₁ M :=
+    (isLocalComplement_iff_isComplement'_subgroupOf inf_le_right h₁).2 (by
+      simpa only [inf_subgroupOf_right] using hK₁.subgroupOf_of_le h₁)
+  have hK₂' : (N ⊓ M).IsLocalComplement K₂ M :=
+    (isLocalComplement_iff_isComplement'_subgroupOf inf_le_right h₂).2 (by
+      simpa only [inf_subgroupOf_right] using hK₂.subgroupOf_of_le h₂)
+  have hcop' : Nat.Coprime (Nat.card (N ⊓ M : Subgroup G)) (Nat.card K₁) := by
+    rw [← hK₁.symm.index_eq_card]
+    exact hcop.coprime_dvd_left (card_dvd_of_le (inf_le_left : N ⊓ M ≤ N))
+  have hsolv' : Group.IsSolvable (N ⊓ M : Subgroup G) ∨ Group.IsSolvable K₁ := by
     rcases hsolv with hN | hQ
-    · -- `N ⊓ M` embeds into `N`.
-      have hle : (N.subgroupOf M).map M.subtype ≤ N := by
-        rw [subgroupOf_map_subtype]
-        exact inf_le_left
-      have : Group.IsSolvable (N.subgroupOf M) :=
-        Group.isSolvable_of_isSolvable_injective (f := (inclusion hle).comp
-            ((N.subgroupOf M).equivMapOfInjective M.subtype M.subtype_injective).toMonoidHom)
-          ((inclusion_injective hle).comp (MulEquiv.injective _))
-      exact h₁'.exists_mem_conj_smul_eq_of_isSolvable hcop' h₂'
-    · -- `M ⧸ (N ⊓ M)` is isomorphic to `K₁`, hence to `G ⧸ N`.
-      have : Group.IsSolvable (M ⧸ N.subgroupOf M) :=
-        Group.isSolvable_of_surjective (f := (h₁'.symm.QuotientMulEquiv.trans
-          ((subgroupOfEquivOfLe h₁).trans hK₁.symm.QuotientMulEquiv.symm)).symm.toMonoidHom)
-          (MulEquiv.surjective _)
-      exact h₁'.exists_mem_conj_smul_eq_of_isSolvable_quotient hcop' h₂'
-  exact ⟨n, ⟨hn, n.property⟩, conj_smul_eq_of_conj_smul_subgroupOf_eq h₁ h₂ n hconj⟩
+    · exact Or.inl (Group.isSolvable_of_isSolvable_injective
+        (inclusion_injective (inf_le_left : N ⊓ M ≤ N)))
+    · exact Or.inr (Group.isSolvable_of_surjective
+        (f := hK₁.symm.QuotientMulEquiv.toMonoidHom) hK₁.symm.QuotientMulEquiv.surjective)
+  exact hK₁'.exists_mem_conj_smul_eq_of_coprime hcop' hsolv' hK₂'
 
 end Subgroup
