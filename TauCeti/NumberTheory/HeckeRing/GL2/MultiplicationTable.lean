@@ -262,7 +262,7 @@ private lemma multiplicity_degree_sum_eq (D₁ D₂ Dout₁ Dout₂ : HeckeCoset
     rw [Finset.mem_insert, Finset.mem_singleton]
     by_contra! h
     exact (HeckeCoset.mem_image_mulMap_iff D₁.rep D₂.rep A).mp hA (hzero A h.1 h.2)
-  rw [← HeckeCosetModule.multiplicity_degree_sum D₁ D₂, Finset.sum_subset hsub ?_,
+  rw [← HeckeCosetModule.sum_degree_mul_multiplicity D₁ D₂, Finset.sum_subset hsub ?_,
     Finset.sum_pair hne, Nat.mul_comm Dout₁.degree, Nat.mul_comm Dout₂.degree]
   intro A _ hA
   rw [HeckeCoset.mem_image_mulMap_iff, not_not] at hA

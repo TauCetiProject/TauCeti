@@ -74,8 +74,7 @@ noncomputable def structureConstants (H₁ H₂ H₃ : Subgroup G) [IsHeckeTripl
 
 /-- **The structure constants collapse to one basis element when the multiplicity does.** Given
 that the multiplicity at `D` is one and vanishes at every other coset, `g₁ * g₂` has `D`'s basis
-element for its structure constants. Every "a product of basis elements is again a basis
-element" result in this development reduces to supplying these two facts. -/
+element for its structure constants. -/
 lemma structureConstants_eq_single [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
     {g₁ g₂ : Δ} {D : HeckeCoset Δ H₁ H₃}
     (hone : multiplicity H₁ H₂ H₃ (g₁ : G) (g₂ : G) (D.rep : G) = 1)
@@ -202,10 +201,8 @@ lemma mul_single_single_eq_single_of_mulMap_eq [IsHeckeTriple Δ H₁ H₂] [IsH
 `D₁ · D₂` multiplies into the single double coset `D₃`, and `D₃` occurs there with multiplicity
 at most one, then the product of the two basis elements is the third basis element.
 
-Stated at the natural level of the convolution: three subgroups and `mul R`, so it applies to
-the whole `HeckeCosetModule` bimodule API and not only to the ring case `H₁ = H₂ = H₃`. This is
-the structure-constant computation shared by every "a product of basis elements is again a
-basis element" result; only the two hypotheses vary between them. -/
+This criterion applies to three subgroups and uses `mul R`. The coefficient formula is
+`mul_single_single_eq_single_of_mulMap_eq`. -/
 lemma mul_single_single_of_mulMap_eq [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
     (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃) (D₃ : HeckeCoset Δ H₁ H₃)
     (hmulMap : ∀ p, HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep p = D₃)
