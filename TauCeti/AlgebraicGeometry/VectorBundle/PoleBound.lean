@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.PoleBound
+public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Restriction
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 
 /-!
 # Morphisms of vector bundles with bounded poles
@@ -28,6 +31,11 @@ an open subscheme `U`. This file applies the bounds on poles of
 * `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.restrictOpenHom`,
   `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.pullbackOpenHom`: restriction and
   pullback;
+* `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.toModuleHom_comp`,
+  `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.tensorOpenHom`: bounds multiply under
+  composition, and are kept by tensoring with a vector bundle on `X`;
+* `FiniteLocallyFreeSheaf.ExtendsToElementaryModification.hasPolesBoundedBy_inv`: the inverse of an
+  elementary modification along `γ` has poles bounded by the ideal sheaf of `γ`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.eventually_hasPolesBoundedBy_pow`: if `X` is
   quasi-compact, `I` is locally finitely generated and `U` is a quasi-compactly embedded,
   scheme-theoretically dense open containing the complement of `V(I)`, then every morphism over `U`
@@ -64,6 +72,21 @@ theorem HasPolesBoundedBy.pullbackOpenHom (h : (toModuleHom φ).HasPolesBoundedB
   simpa only [Category.assoc] using
     ((h.pullback ⟨Scheme.Hom.resLE_comp_ι g hW⟩).comp_map _).map_comp _
 
+/-- Tensoring with a vector bundle `K` on `X` keeps a bound on the poles. -/
+theorem HasPolesBoundedBy.tensorOpenHom (h : (toModuleHom φ).HasPolesBoundedBy I)
+    (K : FiniteLocallyFreeSheaf X) :
+    (toModuleHom (FiniteLocallyFreeSheaf.tensorOpenHom K φ)).HasPolesBoundedBy I := by
+  rw [toModuleHom_tensorOpenHom]
+  exact h.tensorLeft K.obj
+
+/-- **Bounds on poles multiply under composition** of morphisms of vector bundles over `U`. -/
+theorem HasPolesBoundedBy.toModuleHom_comp {G : FiniteLocallyFreeSheaf X} {J : X.IdealSheafData}
+    {ψ : (FiniteLocallyFreeSheaf.pullback U.ι).obj F ⟶ (FiniteLocallyFreeSheaf.pullback U.ι).obj G}
+    (hφ : (toModuleHom φ).HasPolesBoundedBy I) (hψ : (toModuleHom ψ).HasPolesBoundedBy J) :
+    (toModuleHom (φ ≫ ψ)).HasPolesBoundedBy (I * J) := by
+  rw [FiniteLocallyFreeSheaf.toModuleHom_comp]
+  exact hφ.comp_of_mono hψ
+
 end AlgebraicGeometry.Scheme.Modules.Hom
 
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
@@ -95,6 +118,33 @@ theorem hasPolesBoundedBy_toModuleHom_map (I : X.IdealSheafData) (g : E ⟶ F) :
   rw [toModuleHom_map]
   exact hasPolesBoundedBy_map I g.hom
 
+/-- Bounds on poles are invariant under isomorphisms of the two vector bundles: if the isomorphisms
+`a : E ≅ E'` and `b : F ≅ F'` on `X` identify `φ : E|_U ⟶ F|_U` with `ψ : E'|_U ⟶ F'|_U`, then `φ`
+and `ψ` have the same bounds. -/
+theorem hasPolesBoundedBy_toModuleHom_iff_of_iso {E' F' : FiniteLocallyFreeSheaf X}
+    {ψ : (pullback U.ι).obj E' ⟶ (pullback U.ι).obj F'} (a : E ≅ E') (b : F ≅ F')
+    (w : φ ≫ (pullback U.ι).map b.hom = (pullback U.ι).map a.hom ≫ ψ) :
+    (toModuleHom φ).HasPolesBoundedBy I ↔ (toModuleHom ψ).HasPolesBoundedBy I := by
+  have h₁ : φ = (pullback U.ι).map a.hom ≫ ψ ≫ (pullback U.ι).map b.inv := by simp [← reassoc_of% w]
+  have h₂ : ψ = (pullback U.ι).map a.inv ≫ φ ≫ (pullback U.ι).map b.hom := by simp [w]
+  constructor <;> intro h
+  · rw [h₂, toModuleHom_comp, toModuleHom_comp, toModuleHom_map, toModuleHom_map]
+    exact (h.comp_map _).map_comp _
+  · rw [h₁, toModuleHom_comp, toModuleHom_comp, toModuleHom_map, toModuleHom_map]
+    exact (h.comp_map _).map_comp _
+
+/-- `hasPolesBoundedBy_toModuleHom_iff_of_iso` for an isomorphism `φ : E|_U ≅ F|_U` and its inverse:
+if isomorphisms `a : E ≅ E'` and `b : F ≅ F'` on `X` identify `φ` with `ψ : E'|_U ≅ F'|_U`, then `φ`
+and `ψ` have the same bounds, and so do their inverses. -/
+theorem hasPolesBoundedBy_hom_inv_iff_of_iso {E' F' : FiniteLocallyFreeSheaf X}
+    {J : X.IdealSheafData} {φ : (pullback U.ι).obj E ≅ (pullback U.ι).obj F}
+    {ψ : (pullback U.ι).obj E' ≅ (pullback U.ι).obj F'} (a : E ≅ E') (b : F ≅ F')
+    (w : φ.hom ≫ (pullback U.ι).map b.hom = (pullback U.ι).map a.hom ≫ ψ.hom) :
+    (toModuleHom φ.hom).HasPolesBoundedBy I ∧ (toModuleHom φ.inv).HasPolesBoundedBy J ↔
+      (toModuleHom ψ.hom).HasPolesBoundedBy I ∧ (toModuleHom ψ.inv).HasPolesBoundedBy J :=
+  and_congr (hasPolesBoundedBy_toModuleHom_iff_of_iso a b w)
+    (hasPolesBoundedBy_toModuleHom_iff_of_iso b a (CommSq.mk w).horiz_inv.w)
+
 /-- If restriction to `U` is faithful, an isomorphism `E|_U ≅ F|_U` such that neither it nor its
 inverse has poles is the restriction of an isomorphism `E ≅ F`. -/
 theorem exists_iso_of_hasPolesBoundedBy_top [(pullback U.ι).Faithful]
@@ -105,6 +155,32 @@ theorem exists_iso_of_hasPolesBoundedBy_top [(pullback U.ι).Faithful]
   obtain ⟨g', hg'⟩ := hasPolesBoundedBy_top_toModuleHom_iff.mp h'
   exact ⟨⟨g, g', (pullback U.ι).map_injective (by simp [hg, hg']),
     (pullback U.ι).map_injective (by simp [hg, hg'])⟩, Iso.ext hg⟩
+
+/-- A morphism on `U` which extends to an elementary modification has no poles, so that it satisfies
+every bound on the poles. -/
+theorem ExtendsToElementaryModification.hasPolesBoundedBy {S : Scheme.{u}} {γ : S ⟶ X}
+    (h : ExtendsToElementaryModification γ φ) (I : X.IdealSheafData) :
+    (toModuleHom φ).HasPolesBoundedBy I := by
+  obtain ⟨g, -, rfl⟩ := extendsToElementaryModification_iff.mp h
+  exact hasPolesBoundedBy_toModuleHom_map I g
+
+/-- **The inverse of an elementary modification has simple poles.** If a morphism `φ : E|_U ⟶ F|_U`
+extends to an elementary modification `E ⟶ F` along `γ` and is an isomorphism, then `φ⁻¹` has poles
+bounded by the ideal sheaf of `γ`, because this ideal kills the cokernel of `E ⟶ F`. -/
+theorem ExtendsToElementaryModification.hasPolesBoundedBy_inv {S : Scheme.{u}} {γ : S ⟶ X}
+    (h : ExtendsToElementaryModification γ φ) [IsIso φ] :
+    (toModuleHom (inv φ)).HasPolesBoundedBy γ.ker := by
+  obtain ⟨g, hg, rfl⟩ := extendsToElementaryModification_iff.mp h
+  obtain ⟨L, -, q, w, hS⟩ := isElementaryModification_iff_exists_shortExact.mp hg
+  have := hS.mono_f
+  have hq : γ.ker.tensorSheafι F.obj ≫ q = 0 := by
+    rw [← Scheme.IdealSheafData.tensorSheafι_naturality, γ.tensorSheafι_pushforward_eq_zero,
+      Limits.comp_zero]
+  have : IsIso ((Scheme.Modules.pullback U.ι).map g.hom) := by
+    rw [← toModuleHom_map]
+    infer_instance
+  simpa only [toModuleHom_inv, toModuleHom_map] using
+    hasPolesBoundedBy_inv_map (hS.exact.lift _ hq) (hS.exact.lift_f _ hq)
 
 /-- **Poles of morphisms of vector bundles are bounded by powers.** Let `X` be quasi-compact, `I` a
 locally finitely generated ideal sheaf and `U` a quasi-compactly embedded, scheme-theoretically

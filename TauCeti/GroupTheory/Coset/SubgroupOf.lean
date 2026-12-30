@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Notation.Support
-public import Mathlib.Basic.Finite.Defs
-public import Mathlib.GroupTheory.Coset.Basic
+public import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.Coset.Basic
 
@@ -20,6 +19,9 @@ For subgroups `H` and `K` of a group `G`, the inclusion of `H` induces a map
 (`Subgroup.quotientSubgroupOfToQuotient_injective`). The subgroup `K` need not be contained in `H`.
 Mathlib's `Subgroup.quotientSubgroupOfEmbeddingOfLE` and `Subgroup.quotientSubgroupOfMapOfLE`
 compare the coset spaces of two subgroups, not of a subgroup and the group.
+
+For `M ≤ H` the fibre of the projection `G ⧸ M → G ⧸ H` over the coset of `k` is the translate by
+`k` of the image of `H ⧸ M` (`Subgroup.quotientMapOfLE_eq_mk_iff`).
 
 For right cosets, that is orbits of the left multiplication action, `Subgroup.quotientMk_out_mul`
 says that the coset `K (h * g)` depends on `h : H` only through its coset in the orbit space of
@@ -61,6 +63,30 @@ theorem quotientSubgroupOfToQuotient_injective (K H : Subgroup G) :
   induction a using QuotientGroup.induction_on with | _ a
   induction b using QuotientGroup.induction_on with | _ b
   simp [QuotientGroup.eq, mem_subgroupOf]
+
+/-- **The fibres of the projection `G ⧸ M → G ⧸ H`** for `M ≤ H`: the fibre over the coset of `k` is
+the translate by `k` of the image of `H ⧸ M`. -/
+theorem quotientMapOfLE_eq_mk_iff {M H : Subgroup G} (h : M ≤ H) {c : G ⧸ M} {k : G} :
+    quotientMapOfLE h c = k ↔
+      ∃ q : H ⧸ M.subgroupOf H, k • quotientSubgroupOfToQuotient M H q = c := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
+  rw [quotientMapOfLE_apply_mk, eq_comm, QuotientGroup.eq]
+  refine ⟨fun hk ↦ ⟨((⟨_, hk⟩ : H) : H ⧸ M.subgroupOf H), ?_⟩, fun ⟨q, hq⟩ ↦ ?_⟩
+  · rw [quotientSubgroupOfToQuotient_apply_mk, MulAction.Quotient.smul_coe, smul_eq_mul,
+      mul_inv_cancel_left]
+  · obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
+    rw [quotientSubgroupOfToQuotient_apply_mk, MulAction.Quotient.smul_coe, smul_eq_mul,
+      QuotientGroup.eq] at hq
+    simpa [mul_assoc] using H.mul_mem x.property (h hq)
+
+/-- For `M ≤ H`, the preimage in `G` of the image in `G ⧸ H` of a subset `C` of `G ⧸ M` is the union
+over `H ⧸ M` of the preimages of `C` under the orbit maps. -/
+theorem preimage_mk_image_quotientMapOfLE {M H : Subgroup G} (h : M ≤ H) (C : Set (G ⧸ M)) :
+    (QuotientGroup.mk : G → G ⧸ H) ⁻¹' (quotientMapOfLE h '' C) =
+      ⋃ q : H ⧸ M.subgroupOf H, (fun k : G ↦ k • quotientSubgroupOfToQuotient M H q) ⁻¹' C := by
+  ext k
+  simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion, quotientMapOfLE_eq_mk_iff h]
+  exact ⟨fun ⟨_, hc, q, hq⟩ ↦ ⟨q, hq ▸ hc⟩, fun ⟨q, hq⟩ ↦ ⟨_, hq, q, rfl⟩⟩
 
 /-- The right coset `K (h * g)` depends on `h : H` only through the right coset of `h` for
 `K.subgroupOf H`: the chosen representative of that coset gives the same coset. -/
