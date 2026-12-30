@@ -221,11 +221,13 @@ private theorem slide_apply_lt_below (hb : inner.IsCorner b) (hc : c ∈ T.slide
   exact h ▸ T.slideHole_mem_slidePath b
 
 /-- When the hole moves down from `c`, the slide vacates no cell of the row of `c`. -/
-private theorem rowLen_erase_slideHole (hb : inner.IsCorner b) (hc : c ∈ T.slidePath b)
+private theorem rowLen_erase_slideHole (hc : c ∈ T.slidePath b)
     (hn : T.slideNext c = (c.1 + 1, c.2)) :
     (outer.erase (T.slideHole b)).rowLen c.1 = outer.rowLen c.1 := by
-  have hle := le_slideHole_of_mem_slidePath (hn ▸ slideNext_mem_slidePath hc)
-  rw [(T.isCorner_slideHole (T.le hb.mem)).rowLen_erase,
+  have hd : (c.1 + 1, c.2) ∈ T.slidePath b := hn ▸ slideNext_mem_slidePath hc
+  have hle := le_slideHole_of_mem_slidePath hd
+  have hb := outer.isLowerSet (le_of_mem_slidePath hd) (T.slideNext_eq_below_iff.mp hn).1
+  rw [(T.isCorner_slideHole hb).rowLen_erase,
     ite_eq_right (Nat.lt_of_succ_le (Prod.le_def.mp hle).1).ne']
 
 /-- When the hole moves down from `c`, consider the columns in which the slid tableau has a cell in
@@ -244,7 +246,7 @@ private theorem knuthEquiv_common_columns_down (hb : inner.IsCorner b) (hc : c �
   have hj := mem_iff_lt_rowLen.mp hd
   have hlower := T.sortedLE_rowSegment (i := c.1 + 1) (m := (inner.erase b).rowLen c.1) le_rfl
   have hupper := (T.slide hb).sortedLE_rowSegment (i := c.1) (m := (inner.erase b).rowLen c.1)
-    ((outer.rowLen_anti c.1 (c.1 + 1) c.1.le_succ).trans (rowLen_erase_slideHole hb hc hn).ge)
+    ((outer.rowLen_anti c.1 (c.1 + 1) c.1.le_succ).trans (rowLen_erase_slideHole hc hn).ge)
   rw [T.rowSegment_eq_append_cons (rowLen_erase_le hc) hj] at hlower ⊢
   rw [rowSegment_slide_down hb hc hn hj] at hupper ⊢
   refine knuthEquiv_two_row_exchange hlower hupper
@@ -282,7 +284,7 @@ private theorem knuthEquiv_rows_down (hb : inner.IsCorner b) (hc : c ∈ T.slide
   have hupper : (T.slide hb).rowWord c.1 =
       (T.slide hb).rowSegment c.1 ((inner.erase b).rowLen c.1) (outer.rowLen (c.1 + 1)) ++
         T.rowSegment c.1 (outer.rowLen (c.1 + 1)) (outer.rowLen c.1) := by
-    rw [rowWord, rowLen_erase_slideHole hb hc hn, ← rowSegment_append _ (hs.trans hj.le) he,
+    rw [rowWord, rowLen_erase_slideHole hc hn, ← rowSegment_append _ (hs.trans hj.le) he,
       T.rowSegment_slide hb fun l hl _ => notMem_slidePath_right hc hn (hj.trans_le hl)]
   rw [hlower, hupper, T.rowSegment_slide hb fun l _ hl => notMem_slidePath_left_below hc hl,
     ← T.rowSegment_append hs' hs, ← T.rowSegment_append (Nat.succ_le_of_lt hj) he]
