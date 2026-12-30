@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.QuasilinearSection
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
@@ -60,7 +61,9 @@ coefficients that are moreover `C¹` in `y`, so that `D_x` is the derivative of 
 So a defect of size `‖c‖` is corrected by a section of size at most `2 ‖Q‖ ‖c‖`. For a family of
 approximate solutions, such as pre-glued Floer cylinders with the Floer section
 `TauCeti.SymplecticForm.floerSection`, whose coefficient bounds and right inverses are uniform in
-the gluing parameter, the correction therefore tends to zero with the defect. The normalization
+the gluing parameter, the correction therefore tends to zero with the defect. When the defect is
+bounded by `c e^{-κ R}`, both smallness conditions hold for all large `R` with one radius `r`
+(`TauCeti.exists_pos_mul_lt_one_and_eventually_mul_exp_neg_lt_one_and_le`). The normalization
 `x ∈ range Q` singles out one zero near `w` among the zeros of a section whose linearization has a
 kernel.
 
@@ -394,5 +397,27 @@ theorem exists_norm_sub_le_add_quasilinearSection_eq_zero_and_sub_apply_eq [Comp
     (fun x _ ↦ (hf x).hasFDerivWithinAt) (fun x _ ↦ by simpa [hΛ] using hf' x)
     (fun y ↦ by simpa using DFunLike.congr_fun hQ y) Q.le_opNorm hk hkκ le_rfl
     (by simpa only [coe_nnNorm, hΛ] using hκρ) (by simpa [hΛ] using hρ)
+
+/-- **The Newton conditions for an exponentially small defect.** For `0 ≤ a`, `0 ≤ Λ`, `0 < κ` and
+any `c`, there is a radius `r > 0` with `a Λ r < 1` such that for every large `R` the defect bound
+`δ = c e^{-κ R}` satisfies `2 a² Λ δ < 1` and `2 a δ ≤ r`. These are the conditions of
+`TauCeti.exists_mem_range_norm_le_add_quasilinearSection_eq_zero` and
+`TauCeti.eq_of_add_quasilinearSection_eq_zero` for a right inverse of norm at most `a`, so a family
+of approximate solutions with exponentially small defects, such as pre-glued maps, is corrected
+with one radius of uniqueness for all large `R`. -/
+theorem exists_pos_mul_lt_one_and_eventually_mul_exp_neg_lt_one_and_le {a Λ κ : ℝ} (ha : 0 ≤ a)
+    (hΛ : 0 ≤ Λ) (hκ : 0 < κ) (c : ℝ) :
+    ∃ r : ℝ, 0 < r ∧ a * Λ * r < 1 ∧ ∀ᶠ R in Filter.atTop,
+      2 * a ^ 2 * Λ * (c * Real.exp (-(κ * R))) < 1 ∧ 2 * a * (c * Real.exp (-(κ * R))) ≤ r := by
+  set r := 1 / (a * Λ + 1) with hr
+  have hr₁ : a * Λ * r < 1 := by
+    rw [hr, mul_one_div, div_lt_one (by positivity)]
+    linarith
+  have h₁ := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * a ^ 2 * Λ * c) hκ
+  have h₂ := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * a * c) hκ
+  refine ⟨r, by positivity, hr₁, ?_⟩
+  filter_upwards [h₁.eventually (gt_mem_nhds one_pos),
+    h₂.eventually (gt_mem_nhds (by positivity : 0 < r))] with R hR₁ hR₂
+  exact ⟨by simpa only [mul_assoc] using hR₁, by simpa only [mul_assoc] using hR₂.le⟩
 
 end TauCeti
