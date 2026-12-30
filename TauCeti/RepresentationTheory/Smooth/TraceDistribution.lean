@@ -56,6 +56,8 @@ projective module `V`, the trace distribution is `∫ f dμ` times the rank func
 
 ## Main results
 
+* `Representation.exists_le_mem_invariants`: every vector of a smooth representation is fixed by an
+  arbitrarily small compact open subgroup of invertible pro-order.
 * `Representation.projectiveTrace_integratedActionInvariants_of_le`: the trace of `I_{f,μ}` on
   `V^K` does not depend on `K`.
 * `Representation.traceDistribution_eq_projectiveTrace`: the trace distribution is computed on
@@ -84,6 +86,16 @@ namespace Representation
 
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module A V]
   (ρ : Representation A G V)
+
+/-- **Every vector of a smooth representation has a level.** If the compact open subgroups of
+invertible pro-order form a basis at `1`, then each vector of a smooth representation is fixed by
+one of them, and this subgroup can be taken inside a given open subgroup `U`. -/
+theorem exists_le_mem_invariants [ρ.IsSmooth] (hG : HasCofinalUnitProOrder A G)
+    (U : OpenSubgroup G) (v : V) :
+    ∃ K : OpenSubgroup G, IsCompact (K : Set G) ∧ HasUnitProOrder A K ∧ K ≤ U ∧
+      v ∈ invariants (ρ.comp (K : Subgroup G).subtype) := by
+  obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le (U ⊓ ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩)
+  exact ⟨K, hKc, hKu, hK.trans inf_le_left, fun k ↦ mem_stabilizer.1 (hK k.property).2⟩
 
 /-! ### Finite projective invariants -/
 
@@ -173,10 +185,9 @@ include hG in
 invertible pro-order. -/
 private theorem exists_level (f : compactlySupported A G A) :
     ∃ K : OpenSubgroup G, IsCompact (K : Set G) ∧ HasUnitProOrder A K ∧
-      f ∈ invariants ((compactlySupportedRep A G G A).comp (K : Subgroup G).subtype) := by
-  obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le
-    ⟨(compactlySupportedRep A G G A).stabilizer f, IsSmooth.isOpen_stabilizer f⟩
-  exact ⟨K, hKc, hKu, fun k ↦ mem_stabilizer.1 (hK k.property)⟩
+      f ∈ invariants ((compactlySupportedRep A G G A).comp (K : Subgroup G).subtype) :=
+  let ⟨K, hKc, hKu, _, hK⟩ := (compactlySupportedRep A G G A).exists_le_mem_invariants hG ⊤ f
+  ⟨K, hKc, hKu, hK⟩
 
 /-- A chosen compact open subgroup of invertible pro-order leaving `f` invariant. -/
 private def level (f : compactlySupported A G A) : OpenSubgroup G :=
