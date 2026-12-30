@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -28,6 +29,8 @@ see `TauCeti.LinearAlgebra.Matrix.IdealEntries`.
 
 * `Matrix.mul_apply_mem`, `Matrix.mulVec_apply_mem`: products of matrices and vectors with
   entries in a subsemiring have entries in it.
+* `Matrix.det_mem`, `Matrix.adjugate_apply_mem`: the determinant and adjugate entries of a square
+  matrix with entries in a subring (or subalgebra) lie in it.
 * `Matrix.exists_map_subtype_val_eq`, `Subalgebra.exists_map_algebraMap_eq`: a matrix with entries
   in a set or a subalgebra `S` comes from a matrix over `S`.
 * `Matrix.exists_map_eq_iff_exists_map_eq_mul_mul`: a matrix comes from a matrix over a
@@ -55,6 +58,30 @@ theorem mulVec_apply_mem [NonUnitalNonAssocSemiring R] [AddSubmonoidClass S R] [
     {M : Matrix p q R} {v : q → R} (hM : ∀ i j, M i j ∈ s) (hv : ∀ i, v i ∈ s) (i : p) :
     (M *ᵥ v) i ∈ s :=
   TauCeti.dotProduct_mem (hM i) hv
+
+/-- The determinant of a square matrix with entries in a subring (or any `SubringClass` member,
+such as a subalgebra) lies in it. -/
+theorem det_mem [Fintype p] [DecidableEq p] [CommRing R] [SubringClass S R]
+    {M : Matrix p p R} (hM : ∀ i j, M i j ∈ s) : M.det ∈ s := by
+  rw [Matrix.det_apply]
+  refine sum_mem fun σ _ ↦ ?_
+  have h : ∏ i, M (σ i) i ∈ s := prod_mem fun i _ ↦ hM (σ i) i
+  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with hσ | hσ
+  · rwa [hσ, one_smul]
+  · rw [hσ, Units.neg_smul, one_smul]
+    exact neg_mem h
+
+/-- Every entry of the adjugate of a square matrix with entries in a subring (or any `SubringClass`
+member, such as a subalgebra) lies in it. -/
+theorem adjugate_apply_mem [Fintype p] [DecidableEq p] [CommRing R] [SubringClass S R]
+    {M : Matrix p p R} (hM : ∀ i j, M i j ∈ s) (i j : p) : M.adjugate i j ∈ s := by
+  rw [Matrix.adjugate_apply]
+  refine det_mem fun k l ↦ ?_
+  rw [Matrix.updateRow_apply]
+  split_ifs
+  · rw [Pi.single_apply]
+    split_ifs <;> [exact one_mem s; exact zero_mem s]
+  · exact hM k l
 
 /-- A matrix over `A` with entries in a set `s` is the image of a matrix over `s` under the
 inclusion `Subtype.val`. -/

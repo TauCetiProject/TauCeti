@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # The determinant morphism of the general linear group
@@ -141,11 +142,8 @@ theorem adjoin_genericMatrix_union_antipode_determinant :
   have hentry (i j : Fin n) : genericMatrix R n i j ∈ S :=
     Algebra.subset_adjoin (Or.inl ⟨(i, j), rfl⟩)
   -- The adjugate is a polynomial in the entries, so its entries lie in `S`.
-  have hadj (i j : Fin n) : (genericMatrix R n).adjugate i j ∈ S := by
-    let M : Matrix (Fin n) (Fin n) S := fun i j => ⟨genericMatrix R n i j, hentry i j⟩
-    have hM : (S.val : S →+* coordinateHopfAlgebra R n).mapMatrix M = genericMatrix R n := rfl
-    rw [← hM, ← RingHom.map_adjugate]
-    exact ((M.adjugate) i j).property
+  have hadj (i j : Fin n) : (genericMatrix R n).adjugate i j ∈ S :=
+    Matrix.adjugate_apply_mem hentry i j
   rw [eq_top_iff, ← adjoin_coordinateHopfAlgebra_X_union_antipode_X R n, Algebra.adjoin_le_iff]
   rintro _ (⟨⟨i, j⟩, rfl⟩ | ⟨⟨i, j⟩, rfl⟩) <;> beta_reduce <;>
     rw [SetLike.mem_coe, ← genericMatrix_apply]

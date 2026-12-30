@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors.Basic
 public import TauCeti.LinearAlgebra.Matrix.RowPad
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -30,7 +31,9 @@ any commutative ring.
 ## Main definitions and results
 
 * `TauCeti.besselSharedVectors`: the coordinates along `e₀, …, e_{ϱ-1}` of the columns `k ≥ j` of
-  `γ f · adj Y`, and `0` in the columns `k < j`.
+  `γ f · adj Y`, and `0` in the columns `k < j`; `TauCeti.besselSharedVectors_apply_mem`: its
+  entries lie in any subring containing the entries of `frameGram T γ` and the isotropic
+  coordinates `γ (.inl a) (besselFrame b)`.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_mulVec_col_adjugate_rowPad`: for `k ≥ j`,
   column `k` of `γ f · adj Y` is `f w`, where `w` has the entries of column `k` of
   `besselSharedVectors` as its coordinates along `e₀, …, e_{ϱ-1}`.
@@ -107,6 +110,26 @@ theorem besselSharedVectors_apply_of_lt {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (a : Fin ϱ) {k : Fin (ϱ + 1)}
     (hk : k.val < j.val) : besselSharedVectors T j γ a k = 0 := by
   simp only [besselSharedVectors_apply, not_le.2 hk, ↓reduceIte]
+
+/-- The entries of `TauCeti.besselSharedVectors` lie in any subring (or subalgebra) containing the
+entries of the frame Gram matrix `frameGram T γ` and the isotropic coordinates
+`γ (.inl a) (besselFrame b)`. -/
+theorem besselSharedVectors_apply_mem {S : Type*} [SetLike S K] [SubringClass S K] {O : S}
+    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K} {j : Fin (ϱ + 2)}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    (hZ : ∀ a b, frameGram T γ a b ∈ O)
+    (hγ : ∀ a b, γ (.inl a) (besselFrame b) ∈ O) (a : Fin ϱ) (b : Fin (ϱ + 1)) :
+    besselSharedVectors T j γ a b ∈ O := by
+  rw [besselSharedVectors_apply]
+  split_ifs
+  · rw [Matrix.mul_apply]
+    refine sum_mem fun k _ ↦ mul_mem (hγ a k) (Matrix.adjugate_apply_mem (fun p q ↦ ?_) k b)
+    rw [rowPad_apply]
+    split_ifs
+    · exact hZ p q
+    · rw [Matrix.one_apply]
+      split_ifs <;> [exact one_mem O; exact zero_mem O]
+  · exact zero_mem O
 
 /-- If `γ` and `γ'` have the same frame Gram matrix and the same shared vectors of rank `j`, then
 the columns `k ≥ j` of `ξ adj Y` vanish, where `ξ` is the first block of rows (the rows `.inl i`)

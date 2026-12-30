@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -43,7 +44,8 @@ can be reduced modulo a prime dividing `N`.
   `TauCeti.det_latticeMiddleGram`: it is invertible, with determinant `-1`.
 * `TauCeti.isHermitian_latticeMiddleGram`: the Gram matrix in the lattice basis is hermitian when
   `star N = N`; `TauCeti.map_latticeMiddleGram`: an additive map `f` preserving `1` carries it to
-  the Gram matrix for `f N`.
+  the Gram matrix for `f N`; `TauCeti.latticeMiddleGram_mem_matrix`: its entries lie in any subring
+  containing `N`.
 * `TauCeti.besselLatticeBasis_mem_blockTriangularGroup`,
   `TauCeti.besselLatticeBasis_mem_columnRowFixingSubgroup`: the change of basis is block
   triangular for the levels and fixes the basis vectors outside `X₀`.
@@ -122,6 +124,13 @@ theorem isHermitian_latticeMiddleGram [NonAssocRing R] [StarRing R] {N : R} (hN 
   ext (i | u) (j | v) <;> simp [apply_ite star, hN]
   -- the entries at `i, j : κ`, where the two conditions differ by `i = j`
   grind
+
+/-- The Gram matrix in the lattice basis has entries in any subring containing `N`. -/
+theorem latticeMiddleGram_mem_matrix [Fintype κ] [Ring R] {𝒪 : Subring R} {N : R} (hN : N ∈ 𝒪) :
+    latticeMiddleGram κ k₀ N ∈ 𝒪.matrix := by
+  refine Subring.mem_matrix.2 ?_
+  rintro (i | ⟨⟩) (j | ⟨⟩) <;>
+    simp [apply_ite (· ∈ 𝒪), 𝒪.zero_mem, 𝒪.one_mem, 𝒪.neg_mem, hN]
 
 /-- The middle Gram matrix in the lattice basis is invertible: on `x'_{k₀}, z`, where
 `x'_{k₀} = x_{k₀}/(star π) + z/N`, it is `!![0, -1; -1, -N]`, with inverse `!![N, -1; -1, 0]`,
