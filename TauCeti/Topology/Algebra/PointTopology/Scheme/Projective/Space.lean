@@ -9,9 +9,11 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.HomogeneousCoordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Field
+import TauCeti.Topology.Algebra.PointTopology.Scheme.ClosedImmersion
 
 /-!
 # Points of projective space in homogeneous coordinates
@@ -31,7 +33,8 @@ the points, `v ↦ projPoint v` is continuous on the nonzero vectors: on the sta
 
 Over a nonarchimedean local field `K` every point has homogeneous coordinates in the valuation
 ring with one coordinate equal to `1`: divide by a coordinate of largest valuation. These
-coordinate vectors form a compact set, so `ℙ(K^ι)(K)` is compact. This is the projective case
+coordinate vectors form a compact set, so `ℙ(K^ι)(K)` is compact. A choice of basis gives the same
+for `Proj (Sym_K V)`, where `V` is any finite-dimensional vector space. This is the projective case
 of the compactness of the points of a proper scheme over a local field.
 
 ## Main declarations
@@ -44,8 +47,8 @@ of the compactness of the points of a proper scheme over a local field.
 * `TauCeti.SchemePointTopology.continuous_projPoint`: over a topological field, the point
   depends continuously on its nonzero coordinate vector.
 * `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isNonarchimedeanLocalField`:
-  over a nonarchimedean local field `K`, the `K`-points of `Proj (Sym_K (ι → K))` form a compact
-  space.
+  over a nonarchimedean local field `K`, the `K`-points of `Proj (Sym_K V)` form a compact space,
+  for every finite-dimensional vector space `V`.
 
 ## References
 
@@ -277,10 +280,8 @@ open ValuativeRel
 
 variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
-/-- **Projective space over a nonarchimedean local field is compact.** For a nonarchimedean local
-field `K`, the `K`-points of `ℙ(K^ι) = Proj (Sym_K (ι → K))` form a compact space for the chart
-topology. -/
-instance compactSpace_points_projToSpec_of_isNonarchimedeanLocalField [Finite ι] :
+/-- The coordinate case of `compactSpace_points_projToSpec_of_isNonarchimedeanLocalField`. -/
+private theorem compactSpace_points_projToSpec_pi [Finite ι] :
     CompactSpace (Points (R := K) (projToSpec K (ι → K))) := by
   classical
   have := Fintype.ofFinite ι
@@ -314,6 +315,17 @@ instance compactSpace_points_projToSpec_of_isNonarchimedeanLocalField [Finite ι
   · simp only [Set.mem_ofPred_eq, Pi.smul_apply, smul_eq_mul, inv_mul_eq_div]
     exact (Valuation.mem_valuationSubring_iff _ _).1 (hdiv i (Finset.mem_univ _))
   · simp [hvk]
+
+/-- **Projective space over a nonarchimedean local field is compact.** For a finite-dimensional
+vector space `V` over a nonarchimedean local field `K`, the `K`-points of `Proj (Sym_K V)` form a
+compact space for the chart topology. -/
+instance compactSpace_points_projToSpec_of_isNonarchimedeanLocalField {V : Type u}
+    [AddCommGroup V] [Module K V] [Module.Finite K V] :
+    CompactSpace (Points (R := K) (projToSpec K V)) := by
+  let b := (Module.Free.chooseBasis K V).equivFun
+  have := compactSpace_points_projToSpec_pi (K := K) (ι := Module.Free.ChooseBasisIndex K V)
+  exact (isClosedEmbedding_of_isClosedImmersion (Proj.symmetricAlgebraMapIso K b.symm).hom
+    (Proj.symmetricAlgebraMapIso_hom_projToSpec K b.symm)).compactSpace
 
 end LocalField
 

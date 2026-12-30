@@ -27,7 +27,7 @@ compact space. Then the structure morphism `X ⟶ Spec A` induces a proper map
 
 The compactness of `ℙⁿ(K)` holds for `K = ℂ`
 (`TauCeti.Toric.compactSpace_points_projToSpec`, through toric geometry) and for every
-nonarchimedean local field `K : Type`
+nonarchimedean local field `K`
 (`TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isNonarchimedeanLocalField`, by
 normalizing homogeneous coordinates), so both cases are covered.
 
@@ -52,7 +52,7 @@ All three assume that the `K`-points of every `ℙⁿ_K` are compact.
 * `TauCeti.SchemePointTopology.compactSpace_of_isProjectiveOver`: the `K`-points of a
   projective `K`-scheme are compact; in particular the complex points of a projective
   `ℂ`-scheme and the `K`-points of a projective scheme over a nonarchimedean local field
-  `K : Type`.
+  `K`.
 
 ## References
 
@@ -152,7 +152,7 @@ theorem isProperMap_map_of_isProjectiveOver {X : Scheme.{u}} [X.Over (Spec (.of 
 
 /-- **The `K`-points of a projective `K`-scheme are compact.** When the `K`-points of every `ℙⁿ_K`
 are compact, the `K`-points of a projective `K`-scheme are compact. This applies to `K = ℂ` and to
-every nonarchimedean local field `K : Type`. -/
+every nonarchimedean local field `K`. -/
 instance compactSpace_of_isProjectiveOver {X : Scheme.{u}} [X.Over (Spec (.of K))]
     [X.IsProjectiveOver K] : CompactSpace (Points (R := K) (X ↘ Spec (.of K))) := by
   have hid : Spec.algebraMap K K = 𝟙 _ := by simp
