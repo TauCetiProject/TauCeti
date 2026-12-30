@@ -18,6 +18,7 @@ import Mathlib.RingTheory.KrullDimension.Basic
 import TauCeti.Algebra.CharP.OrderOf
 import TauCeti.Algebra.Group.Units.PowEq
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Eigenspace.RootProjection
 import TauCeti.LinearAlgebra.Matrix.Charpoly.RootLifting
@@ -429,27 +430,17 @@ theorem exists_pow_quotient_pow {Γ 𝒪 : Type*} [Monoid Γ] [CommRing 𝒪] [I
   have hfq : f.comp q = IsLocalRing.residue 𝒪 := Ideal.Quotient.factor_comp_mk _
   have hf : RingHom.ker f ≤ nilradical (𝒪 ⧸ IsLocalRing.maximalIdeal 𝒪 ^ m) :=
     (Ideal.Quotient.factor_ker (Ideal.pow_le_self hm)).trans_le (Ideal.map_mk_pow_le_nilradical _ m)
-  have hG₀ (x : CHTGroup n₀ 𝒪) :
-      CHTGroup.map (IsLocalRing.residue 𝒪) x = CHTGroup.map f (CHTGroup.map q x) := by
-    rw [← hfq, CHTGroup.map_comp, MonoidHom.comp_apply]
-  have hG₁ (x : CHTGroup n₁ 𝒪) :
-      CHTGroup.map (IsLocalRing.residue 𝒪) x = CHTGroup.map f (CHTGroup.map q x) := by
-    rw [← hfq, CHTGroup.map_comp, MonoidHom.comp_apply]
-  have hU (u : 𝒪ˣ) : Units.map (IsLocalRing.residue 𝒪 : 𝒪 →* IsLocalRing.ResidueField 𝒪) u =
-      Units.map (f : 𝒪 ⧸ IsLocalRing.maximalIdeal 𝒪 ^ m →* IsLocalRing.ResidueField 𝒪)
-        (Units.map (q : 𝒪 →* 𝒪 ⧸ IsLocalRing.maximalIdeal 𝒪 ^ m) u) := by
-    ext
-    simp [← hfq]
-  rw [hG₀, hG₁, hU] at h
-  rw [hU] at hχ
+  simp only [← hfq, CHTGroup.map_comp, ← RingHom.toMonoidHom_eq_coe, RingHom.toMonoidHom_comp,
+    Units.map_comp, MonoidHom.comp_apply] at h hχ ⊢
   have : IsLocalHom f := (RingHom.isLocalHom_iff_ker_le_jacobson
     (Ideal.Quotient.factor_surjective (Ideal.pow_le_self hm))).2
       (hf.trans (nilradical_le_jacobson _))
   have hℓ : IsNilpotent (ℓ : 𝒪 ⧸ IsLocalRing.maximalIdeal 𝒪 ^ m) :=
     mem_nilradical.1 (hf (by rw [RingHom.mem_ker, map_natCast, CharP.cast_eq_zero]))
   obtain ⟨N, hN, e₀, e₁, eχ⟩ := h.exists_pow_of_map_of_coprime_orderOf f hf hℓ hχ
-  exact ⟨N, by simpa only [map_pow] using hN, by simpa only [hG₀, map_pow] using e₀,
-    by simpa only [hG₁, map_pow] using e₁, by simpa only [hU, map_pow] using eχ⟩
+  exact ⟨N, by simpa only [map_pow] using hN, by simpa only [map_pow] using e₀,
+    by simpa only [map_pow] using e₁,
+    by simpa only [map_pow, ← RingHom.toMonoidHom_eq_coe] using eχ⟩
 
 end IsRankinSelbergWitness
 

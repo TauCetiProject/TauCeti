@@ -9,7 +9,7 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.Torsion
 import TauCeti.Algebra.CharP.Unipotent
-import TauCeti.Algebra.Group.Units.PowEq
+import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 
 /-!
 # Multiplicative orders in characteristic `p`
@@ -41,6 +41,5 @@ theorem CharP.prime_of_isMulTorsion_units {k : Type*} [DivisionRing k] {p : ℕ}
   refine (CharP.char_is_prime_or_zero k p).resolve_right ?_
   rintro rfl
   have := CharP.charP_to_charZero k
-  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 (ht (Units.mk0 (2 : k) two_ne_zero))
-  have h2 : (2 : k) ^ n = 1 := Units.val_pow_eq_one.2 h
-  exact (Nat.one_lt_two_pow hn.ne').ne' (by exact_mod_cast h2)
+  exact TauCeti.not_isOfFinOrder_ofNat (R := k) (n := 2)
+    (Units.isOfFinOrder_val.2 (ht (Units.mk0 (2 : k) two_ne_zero)))
