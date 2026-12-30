@@ -32,6 +32,8 @@ computable pieces:
 * `Partrec.rePred_mem_graph`, `Partrec.rePred_mem_ran`, `Partrec.rePred_mem_image`,
   `Partrec.rePred_mem_preimage`, `Computable.rePred_mem_range`, `Computable.rePred_mem_image`:
   graphs, ranges, partial images, and partial preimages of c.e. sets are c.e.;
+* `TauCeti.partrec_iff_rePred_mem_graph`: a partial function between primitive-codable types is
+  partial computable if and only if its graph is c.e.;
 * `Computable.partrec_res_iff`: the restriction of a computable function to a set is partial
   computable exactly when the set is c.e.;
 * `Set.Finite.computablePred`, `Set.Infinite.of_not_computablePred`: membership in a finite set is
@@ -268,3 +270,17 @@ end Set
 /-- Membership in a fixed column `e.pairColumn` is computable. -/
 theorem Nat.computablePred_mem_pairColumn (e : ℕ) : ComputablePred (· ∈ e.pairColumn) :=
   (Primrec.mem_pairColumn.comp (.const e) .id).computablePred
+
+namespace TauCeti
+
+/-- **Graph theorem for partial computable functions.** A partial function between
+primitive-codable types is partial computable if and only if its graph is c.e. -/
+theorem partrec_iff_rePred_mem_graph {α β : Type*} [Primcodable α] [Primcodable β]
+    {f : α →. β} : Partrec f ↔ REPred (· ∈ f.graph) := by
+  refine ⟨Partrec.rePred_mem_graph, fun hgr => ?_⟩
+  obtain ⟨g, hg, hdom, hspec⟩ := hgr.exists_partrec_choice
+  refine hg.of_eq fun x => Part.ext'
+    ((hdom x).trans (by simpa only [PFun.graph, Set.mem_ofPred_eq] using Part.dom_iff_mem.symm))
+    fun hgx hfx => (Part.eq_get_iff_mem hfx).2 (hspec x _ (Part.get_mem hgx))
+
+end TauCeti

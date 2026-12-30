@@ -391,6 +391,21 @@ theorem finOneSumEquivFinSucc_symm_succ {n : ℕ} (i : Fin n) :
     (finOneSumEquivFinSucc n).symm i.succ = .inr i := by
   rw [Equiv.symm_apply_eq, finOneSumEquivFinSucc_inr]
 
+/-- Prepending `a` to `x` read along `finOneSumEquivFinSucc n` agrees with
+`Sum.elim (fun _ => a) x`. -/
+@[simp]
+theorem finCons_comp_finOneSumEquivFinSucc {α : Type*} {n : ℕ} (a : α) (x : Fin n → α) :
+    Fin.cons a x ∘ finOneSumEquivFinSucc n = Sum.elim (fun _ => a) x := by
+  ext (i | j) <;> simp
+
+/-- `Sum.elim f x` read along `(finOneSumEquivFinSucc n).symm` prepends `f 0` to `x`. -/
+@[simp]
+theorem sumElim_comp_finOneSumEquivFinSucc_symm {α : Type*} {n : ℕ} (f : Fin 1 → α)
+    (x : Fin n → α) :
+    Sum.elim f x ∘ (finOneSumEquivFinSucc n).symm = Fin.cons (f 0) x := by
+  ext k
+  refine Fin.cases ?_ ?_ k <;> simp
+
 /-- An upper-block and a lower-block index have distinct images under `finSumFinEquiv`. -/
 theorem _root_.Fin.finSumFinEquiv_inl_ne_inr {m n : ℕ} (i : Fin m) (j : Fin n) :
     finSumFinEquiv (Sum.inl i) ≠ finSumFinEquiv (Sum.inr j) :=

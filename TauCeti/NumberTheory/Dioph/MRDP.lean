@@ -8,13 +8,15 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Computability.RE
 public import Mathlib.NumberTheory.Dioph
-public import TauCeti.NumberTheory.Dioph.Coding
+public import TauCeti.ModelTheory.Algebra.Ring.Encoding
 import Mathlib.Computability.Halting
+import Mathlib.Computability.Reduce
 import Mathlib.NumberTheory.SumFourSquares
 import TauCeti.Computability.Primrec.Int
 import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 import TauCeti.Data.Fin.Sum
+import TauCeti.ModelTheory.Algebra.Ring.MvPolynomial
 import TauCeti.NumberTheory.Dioph.NormalForm
 import TauCeti.NumberTheory.Dioph.Partrec
 import TauCeti.NumberTheory.Dioph.RE
@@ -31,13 +33,14 @@ only if it is Diophantine. The same equivalence holds for partial functions
 
 Replacing each natural witness variable by a sum of four integer squares
 (`MvPolynomial.fourSquaresSubst`, using Lagrange's four-squares theorem `Nat.sum_four_squares`)
-transfers existential solvability from `ℕ` to `ℤ` without changing the free parameters. Applied
-to a Diophantine representation of the halting problem, this produces an explicit fixed integer
-polynomial family `p(a, x₁, …, xₙ)` whose solvability in `ℤⁿ` is noncomputable as a predicate of
-`a ∈ ℤ` (`TauCeti.hilbert_tenth_integers`) and already noncomputable when `a` is restricted to `ℕ`
-(`TauCeti.exists_mvPolynomial_not_computablePred_nat_int`). Consequently, integer solvability is
-not computable as a predicate on polynomial codes
-(`TauCeti.not_computablePred_intPolyCode_solvable`).
+transfers existential solvability from `ℕ` to `ℤ` without changing the free parameters
+(`Dioph.exists_fin_mvPolynomial_int`). Applied to a Diophantine representation of the halting
+problem, this shows that there is a fixed integer polynomial `p(a, x₁, …, xₙ)` whose solvability
+in `ℤⁿ` is noncomputable as a predicate of `a ∈ ℤ` (`TauCeti.hilbert_tenth_integers`) and already
+noncomputable when `a` is restricted to `ℕ`
+(`TauCeti.exists_mvPolynomial_not_computablePred_nat_int`). Consequently, existential integer
+solvability (`∃ y : ℕ → ℤ, t.realize y = 0`) is not computable as a predicate on ring-language
+terms (`TauCeti.not_computablePred_ringTerm_solvable`).
 
 ## References
 
@@ -51,34 +54,45 @@ public section
 
 namespace MvPolynomial
 
-/-- Replaces each witness variable `inr j` of an integer polynomial `p` on `α ⊕ Fin m` by a sum
-of four squared integer variables indexed by `Fin 4 × Fin m ≃ Fin (4 * m)`, leaving all free
-variables `inl a` unchanged. -/
-noncomputable def fourSquaresSubst {α : Type*} {m : ℕ}
-    (p : MvPolynomial (α ⊕ Fin m) ℤ) : MvPolynomial (α ⊕ Fin (4 * m)) ℤ :=
-  eval₂Hom C (Sum.elim (fun a => X (.inl a))
-    (fun j => ∑ k : Fin 4, X (.inr (finProdFinEquiv (k, j))) ^ 2)) p
+/-- Replaces each witness variable `inr j` of a polynomial `p` on `α ⊕ β` by a sum of four
+squared variables indexed by `Fin 4 × β`, leaving all free variables `inl a` unchanged. -/
+noncomputable def fourSquaresSubst {α β R : Type*} [CommSemiring R] :
+    MvPolynomial (α ⊕ β) R →ₐ[R] MvPolynomial (α ⊕ (Fin 4 × β)) R :=
+  aeval (Sum.elim (fun a => X (.inl a)) fun j => ∑ k : Fin 4, X (.inr (k, j)) ^ 2)
+
+theorem fourSquaresSubst_C {α β R : Type*} [CommSemiring R] (c : R) :
+    fourSquaresSubst (α := α) (β := β) (C c) = C c := by
+  simp [fourSquaresSubst]
+
+@[simp]
+theorem fourSquaresSubst_X_inl {α β R : Type*} [CommSemiring R] (a : α) :
+    fourSquaresSubst (β := β) (R := R) (X (.inl a)) = X (.inl a) := by
+  simp [fourSquaresSubst]
+
+@[simp]
+theorem fourSquaresSubst_X_inr {α β R : Type*} [CommSemiring R] (j : β) :
+    fourSquaresSubst (α := α) (R := R) (X (.inr j)) = ∑ k : Fin 4, X (.inr (k, j)) ^ 2 := by
+  simp [fourSquaresSubst]
 
 /-- Evaluating `fourSquaresSubst p` at `(x, z)` evaluates `p` at `x` and the sums of four
 squares of `z`. -/
 @[simp]
-theorem eval_fourSquaresSubst {α : Type*} {m : ℕ}
-    (p : MvPolynomial (α ⊕ Fin m) ℤ) (x : α → ℤ) (z : Fin (4 * m) → ℤ) :
+theorem eval_fourSquaresSubst {α β R : Type*} [CommSemiring R]
+    (p : MvPolynomial (α ⊕ β) R) (x : α → R) (z : Fin 4 × β → R) :
     eval (Sum.elim x z) (fourSquaresSubst p) =
-      eval (Sum.elim x fun j => ∑ k : Fin 4, z (finProdFinEquiv (k, j)) ^ 2) p := by
-  unfold fourSquaresSubst
-  rw [coe_eval₂Hom, ← eval_assoc]
+      eval (Sum.elim x fun j => ∑ k : Fin 4, z (k, j) ^ 2) p := by
+  rw [fourSquaresSubst, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval]
   exact congrArg (fun f => eval f p) (by ext (a | j) <;> simp)
 
 /-- An integer polynomial after `fourSquaresSubst` has an integer witness tuple `z` if and only if
 the original polynomial has a natural-number witness tuple `y`. -/
-theorem exists_eval_fourSquaresSubst_eq_zero_iff {α : Type*} {m : ℕ}
-    (p : MvPolynomial (α ⊕ Fin m) ℤ) (x : α → ℤ) :
-    (∃ z : Fin (4 * m) → ℤ, eval (Sum.elim x z) (fourSquaresSubst p) = 0) ↔
-      ∃ y : Fin m → ℕ, eval (Sum.elim x (Nat.cast ∘ y)) p = 0 := by
+theorem exists_eval_fourSquaresSubst_eq_zero_iff {α β : Type*}
+    (p : MvPolynomial (α ⊕ β) ℤ) (x : α → ℤ) :
+    (∃ z : Fin 4 × β → ℤ, eval (Sum.elim x z) (fourSquaresSubst p) = 0) ↔
+      ∃ y : β → ℕ, eval (Sum.elim x (Nat.cast ∘ y)) p = 0 := by
   constructor
   · rintro ⟨z, hz⟩
-    let y : Fin m → ℕ := fun j => (∑ k : Fin 4, z (finProdFinEquiv (k, j)) ^ 2).toNat
+    let y : β → ℕ := fun j => (∑ k : Fin 4, z (k, j) ^ 2).toNat
     refine ⟨y, ?_⟩
     rw [eval_fourSquaresSubst] at hz
     rw [← hz]
@@ -88,20 +102,51 @@ theorem exists_eval_fourSquaresSubst_eq_zero_iff {α : Type*} {m : ℕ}
       · simp only [Sum.elim_inr, Function.comp_apply, y]
         exact Int.toNat_of_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _))
   · rintro ⟨y, hy⟩
-    choose a b c d habcd using fun j : Fin m => Nat.sum_four_squares (y j)
-    let f : Fin m → Fin 4 → ℤ := fun j => ![a j, b j, c j, d j]
-    let z : Fin (4 * m) → ℤ := fun idx =>
-      f (finProdFinEquiv.symm idx).2 (finProdFinEquiv.symm idx).1
+    choose a b c d habcd using fun j : β => Nat.sum_four_squares (y j)
+    let f : β → Fin 4 → ℤ := fun j => ![a j, b j, c j, d j]
+    let z : Fin 4 × β → ℤ := fun ⟨k, j⟩ => f j k
     refine ⟨z, ?_⟩
     rw [eval_fourSquaresSubst, ← hy]
     exact congrArg (fun g => eval g p) (by
       ext (u | j)
       · rfl
-      · simp only [Sum.elim_inr, Function.comp_apply, z, Equiv.symm_apply_apply,
-          Fin.sum_univ_four, f, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+      · simp only [Sum.elim_inr, Function.comp_apply, z, Fin.sum_univ_four, f,
+          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         exact_mod_cast habcd j)
 
 end MvPolynomial
+
+namespace Dioph
+
+/-- Every Diophantine set is cut out by an integer polynomial with finitely many integer witness
+variables (using Lagrange's four-squares theorem to convert natural witnesses to integers). -/
+theorem exists_fin_mvPolynomial_int.{u} {α : Type u} {S : Set (α → ℕ)} (d : Dioph S) :
+    ∃ (m : ℕ) (p : MvPolynomial (α ⊕ Fin m) ℤ),
+      ∀ x, x ∈ S ↔ ∃ z : Fin m → ℤ, MvPolynomial.eval (Sum.elim (Nat.cast ∘ x) z) p = 0 := by
+  obtain ⟨m, q, hq⟩ := d.exists_fin_mvPolynomial
+  let e : α ⊕ (Fin 4 × Fin m) ≃ α ⊕ Fin (4 * m) :=
+    Equiv.sumCongr (Equiv.refl α) finProdFinEquiv
+  refine ⟨4 * m, MvPolynomial.rename e (MvPolynomial.fourSquaresSubst q), fun x => ?_⟩
+  rw [hq x]
+  simp only [Sum.comp_elim]
+  rw [← MvPolynomial.exists_eval_fourSquaresSubst_eq_zero_iff]
+  constructor
+  · rintro ⟨z, hz⟩
+    refine ⟨z ∘ finProdFinEquiv.symm, ?_⟩
+    rw [MvPolynomial.eval_rename]
+    have hcomp : Sum.elim (Nat.cast ∘ x) (z ∘ finProdFinEquiv.symm) ∘ e =
+        Sum.elim (Nat.cast ∘ x) z := by
+      ext (a | ⟨k, j⟩) <;> simp [e]
+    rwa [hcomp]
+  · rintro ⟨z, hz⟩
+    refine ⟨z ∘ finProdFinEquiv, ?_⟩
+    rw [MvPolynomial.eval_rename] at hz
+    have hcomp : Sum.elim (Nat.cast ∘ x) z ∘ e =
+        Sum.elim (Nat.cast ∘ x) (z ∘ finProdFinEquiv) := by
+      ext (a | ⟨k, j⟩) <;> simp [e]
+    rwa [hcomp] at hz
+
+end Dioph
 
 namespace TauCeti
 
@@ -134,19 +179,8 @@ theorem partrec_iff_diophPFun {n : ℕ} (f : (Fin n → ℕ) →. ℕ) :
       cases o with
       | none => simp [e]
       | some j => simp [e]
-    rw [hcomp]
-    rfl
-  obtain ⟨g, hg, hdom, hspec⟩ := hgr.exists_partrec_choice
-  refine hg.of_eq fun x => Part.ext'
-    ((hdom x).trans (by simpa only [PFun.graph, Set.mem_ofPred_eq] using Part.dom_iff_mem.symm))
-    fun hgx hfx => (Part.eq_get_iff_mem hfx).2 (hspec x _ (Part.get_mem hgx))
-
-private theorem eval_rename_finOneSumEquivFinSucc {n : ℕ} (a : ℤ) (x : Fin n → ℤ)
-    (r : MvPolynomial (Fin 1 ⊕ Fin n) ℤ) :
-    MvPolynomial.eval (Fin.cons a x) (MvPolynomial.rename (finOneSumEquivFinSucc n) r) =
-      MvPolynomial.eval (Sum.elim (fun _ => a) x) r := by
-  rw [MvPolynomial.eval_rename]
-  exact congrArg (fun f => MvPolynomial.eval f r) (by ext (i | j) <;> simp)
+    simp only [hcomp, Function.comp_def, Option.elim'_some, Option.elim'_none]
+  exact partrec_iff_rePred_mem_graph.2 hgr
 
 /-- **Undecidability of Hilbert's tenth problem over `ℤ`, with natural parameter.** There is a
 fixed integer polynomial `p(a, x₁, …, xₙ)` such that the predicate on `a : ℕ` asserting that
@@ -155,23 +189,17 @@ theorem exists_mvPolynomial_not_computablePred_nat_int :
     ∃ (n : ℕ) (p : MvPolynomial (Fin (n + 1)) ℤ),
       ¬ ComputablePred (fun a : ℕ =>
         ∃ x : Fin n → ℤ, MvPolynomial.eval (Fin.cons (a : ℤ) x) p = 0) := by
-  obtain ⟨m, q, hq⟩ := (ComputablePred.halting_problem_re 0).dioph_encoded.exists_fin_mvPolynomial
-  let p : MvPolynomial (Fin (4 * m + 1)) ℤ :=
-    MvPolynomial.rename (finOneSumEquivFinSucc (4 * m)) (MvPolynomial.fourSquaresSubst q)
-  refine ⟨4 * m, p, fun hcomp => ComputablePred.halting_problem 0 ?_⟩
-  classical
-  have hdec : ComputablePred fun c : Nat.Partrec.Code =>
-      ∃ x : Fin (4 * m) → ℤ, MvPolynomial.eval (Fin.cons (Encodable.encode c : ℤ) x) p = 0 :=
-    Computable.computablePred (hcomp.decide.comp Primrec.encode.to_comp)
-  refine hdec.of_eq fun c => ?_
+  obtain ⟨m, q, hq⟩ :=
+    (ComputablePred.halting_problem_re 0).dioph_encoded.exists_fin_mvPolynomial_int
+  let p : MvPolynomial (Fin (m + 1)) ℤ := MvPolynomial.rename (finOneSumEquivFinSucc m) q
+  refine ⟨m, p, fun hcomp => ComputablePred.halting_problem 0 ?_⟩
+  refine ComputablePred.computable_of_manyOneReducible
+    ⟨Encodable.encode, Primrec.encode.to_comp, fun c => ?_⟩ hcomp
   have hqc := hq (fun _ => Encodable.encode c)
   simp only [Set.mem_ofPred_eq, Encodable.encode_inj, exists_eq_left] at hqc
-  rw [hqc]
-  simp only [p, eval_rename_finOneSumEquivFinSucc,
-    MvPolynomial.exists_eval_fourSquaresSubst_eq_zero_iff]
-  exact exists_congr fun y => by
-    rw [show (fun _ : Fin 1 => ((Encodable.encode c : ℕ) : ℤ)) =
-        Nat.cast ∘ fun _ => Encodable.encode c from rfl, ← Sum.comp_elim]
+  refine hqc.trans (exists_congr fun x => ?_)
+  rw [MvPolynomial.eval_rename, finCons_comp_finOneSumEquivFinSucc]
+  simp only [Function.comp_def]
 
 /-- **Undecidability of Hilbert's tenth problem over `ℤ`.** There is a fixed integer polynomial
 `p(a, x₁, …, xₙ)` such that the predicate on `a : ℤ` asserting that `p(a, x) = 0` has an integer
@@ -181,30 +209,47 @@ theorem hilbert_tenth_integers :
       ¬ ComputablePred (fun a : ℤ =>
         ∃ x : Fin n → ℤ, MvPolynomial.eval (Fin.cons a x) p = 0) := by
   obtain ⟨n, p, hp⟩ := exists_mvPolynomial_not_computablePred_nat_int
-  refine ⟨n, p, fun h => hp ?_⟩
-  classical
-  exact Computable.computablePred (h.decide.comp Primrec.int_natCast.to_comp)
+  exact ⟨n, p, fun h => hp <|
+    ComputablePred.computable_of_manyOneReducible
+      ⟨Nat.cast, Primrec.int_natCast.to_comp, fun _ => Iff.rfl⟩ h⟩
 
-/-- No computable predicate on `IntPolyCode` decides whether a coded integer polynomial equation
-has an integer solution. -/
-theorem not_computablePred_intPolyCode_solvable :
-    ¬ ComputablePred (fun c : IntPolyCode => ∃ y : List ℤ, c.eval [] y = 0) := by
+/-- No computable predicate on `FirstOrder.Language.ring.Term ℕ` decides whether a ring term has
+an integer root `y : ℕ → ℤ`. -/
+theorem not_computablePred_ringTerm_solvable :
+    letI := FirstOrder.Ring.compatibleRingOfRing ℤ
+    ¬ ComputablePred (fun t : FirstOrder.Language.ring.Term ℕ =>
+      ∃ y : ℕ → ℤ, t.realize y = 0) := by
+  let := FirstOrder.Ring.compatibleRingOfRing ℤ
   intro hcomp
   obtain ⟨n, p, hp⟩ := hilbert_tenth_integers
-  let q : MvPolynomial (Fin 1 ⊕ Fin n) ℤ := MvPolynomial.rename (finOneSumEquivFinSucc n).symm p
-  obtain ⟨c, hc⟩ := IntPolyCode.exists_eval_eq_fin q
-  apply hp
-  classical
-  have hdec : ComputablePred fun a : ℤ => ∃ y : List ℤ, (c.substFreeZero a).eval [] y = 0 :=
-    Computable.computablePred (hcomp.decide.comp (IntPolyCode.primrec_substFreeZero c).to_comp)
-  refine hdec.of_eq fun a => ?_
-  have hcons (y : Fin n → ℤ) :
-      Sum.elim (fun i : Fin 1 => [a].getD i.val 0) y ∘ (finOneSumEquivFinSucc n).symm =
-        Fin.cons a y := by
+  obtain ⟨t, ht⟩ := MvPolynomial.exists_ringTerm_realize_eq_aeval (MvPolynomial.rename Fin.val p)
+  let sub : ℤ → ℕ → FirstOrder.Language.ring.Term ℕ := fun a k =>
+    if k = 0 then FirstOrder.Ring.intTerm a else FirstOrder.Language.Term.var (k - 1)
+  have hsub : Primrec₂ sub :=
+    Primrec.ite (Primrec.eq.comp .snd (.const 0))
+      (FirstOrder.Ring.primrec_intTerm.comp .fst)
+      (FirstOrder.Language.Term.primrec_var.comp (Primrec.nat_sub.comp .snd (.const 1)))
+  have hsubst : Computable fun a : ℤ => t.subst (sub a) :=
+    ((FirstOrder.Language.Term.primrec₂_subst hsub).comp .id (.const t)).to_comp
+  refine hp (ComputablePred.computable_of_manyOneReducible ⟨fun a => t.subst (sub a), hsubst,
+    fun a => ?_⟩ hcomp)
+  have heval (y : ℕ → ℤ) :
+      (t.subst (sub a)).realize y = MvPolynomial.eval (Fin.cons a (y ∘ Fin.val)) p := by
+    rw [FirstOrder.Language.Term.realize_subst, ht, MvPolynomial.aeval_eq_eval,
+      MvPolynomial.eval_rename]
+    refine congrArg (fun g => MvPolynomial.eval g p) ?_
     ext k
-    refine Fin.cases ?_ ?_ k <;> simp
-  simpa only [IntPolyCode.eval_substFreeZero, hc, q, MvPolynomial.eval_rename, hcons] using
-    ((surjective_list_getD_fin n (0 : ℤ)).exists
-      (p := fun x : Fin n → ℤ => MvPolynomial.eval (Fin.cons a x) p = 0)).symm
+    refine Fin.cases ?_ ?_ k <;> simp [sub]
+  constructor
+  · rintro ⟨x, hx⟩
+    refine ⟨fun j => if hj : j < n then x ⟨j, hj⟩ else 0, ?_⟩
+    rw [heval]
+    have hcomp' : ((fun j => if hj : j < n then x ⟨j, hj⟩ else 0) ∘ Fin.val) = x := by
+      ext i
+      simp [i.isLt]
+    rwa [hcomp']
+  · rintro ⟨y, hy⟩
+    rw [heval] at hy
+    exact ⟨y ∘ Fin.val, hy⟩
 
 end TauCeti

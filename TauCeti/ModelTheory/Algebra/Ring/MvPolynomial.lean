@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.ModelTheory.Algebra.Ring.Basic
+import Mathlib.ModelTheory.Algebra.Ring.FreeCommRing
 import TauCeti.Algebra.MvPolynomial.IntegerModel
 
 /-!
@@ -27,7 +28,9 @@ for variables and the ring operations, and proves:
 * `FirstOrder.Language.Term.toMvPolynomial_surjective`: every integer polynomial comes from a term;
 * `MvPolynomial.exists_term_realize_eq_eval`: a polynomial with coefficients in `R` is realized by
   a term whose extra variables are assigned the coefficients, that is, by a term with parameters
-  from `R`.
+  from `R`;
+* `MvPolynomial.exists_ringTerm_realize_eq_aeval`: an integer polynomial is realized by a term of
+  `Language.ring` in every compatible commutative ring.
 
 For ordered rings, these are the term-level translation laws between formulas and polynomial
 sign conditions, used to identify semialgebraic sets with quantifier-free definable sets.
@@ -173,5 +176,25 @@ theorem exists_term_realize_eq_eval (p : MvPolynomial σ R) :
     ← map_id (aeval (Sum.elim X C) p₀), eval_map_aeval_X_C]
   congr 1
   ext (i | r) <;> simp
+
+/-- Every integer multivariate polynomial is realized by a term of `Language.ring` in every
+compatible commutative ring. -/
+theorem exists_ringTerm_realize_eq_aeval.{u} {α : Type*} (p : MvPolynomial α ℤ) :
+    ∃ t : Language.ring.Term α,
+      ∀ {R : Type u} [CommRing R] [Ring.CompatibleRing R] (v : α → R),
+        t.realize v = aeval v p := by
+  refine ⟨Ring.termOfFreeCommRing ((_root_.freeCommRingEquivMvPolynomialInt α).symm p),
+    fun {R} _ _ v => ?_⟩
+  rw [Ring.realize_termOfFreeCommRing]
+  have hhom :
+      (FreeCommRing.lift v).comp (_root_.freeCommRingEquivMvPolynomialInt α).symm.toRingHom =
+        (aeval v : MvPolynomial α ℤ →ₐ[ℤ] R).toRingHom := by
+    refine ringHom_ext (fun n => ?_) fun a => ?_
+    · simp [eq_intCast]
+    · have h : (_root_.freeCommRingEquivMvPolynomialInt α).symm (X a) = FreeCommRing.of a :=
+        (_root_.freeCommRingEquivMvPolynomialInt α).symm_apply_eq.2
+          (by simp [_root_.freeCommRingEquivMvPolynomialInt])
+      simp [h]
+  simpa [RingHom.comp_apply] using DFunLike.congr_fun hhom p
 
 end MvPolynomial
