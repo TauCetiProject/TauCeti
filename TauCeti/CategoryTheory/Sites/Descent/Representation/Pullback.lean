@@ -102,6 +102,16 @@ lemma pullback_obj_obj (V : F.Representation G) :
 lemma pullback_map_hom {V W : F.Representation G} (ψ : V ⟶ W) :
     ((pullback p φ).map ψ).hom = (F.map p.op.toLoc).toFunctor.map ψ.hom := (rfl)
 
+/-- Pullback along a base map and a compatible group map preserves zero morphisms when the
+fibres have zero morphisms and the transition functors preserve them. -/
+instance [∀ X, Limits.HasZeroMorphisms (F.obj X)]
+    [∀ ⦃X Y : LocallyDiscrete Cᵒᵖ⦄ (f : X ⟶ Y), (F.map f).toFunctor.PreservesZeroMorphisms] :
+    (pullback (F := F) p φ).PreservesZeroMorphisms where
+  map_zero _ _ := hom_ext <| by
+    simp only [pullback_map_hom, zero_hom]
+    -- The underlying objects agree by definition (`pullback_obj_obj`).
+    exact (F.map p.op.toLoc).toFunctor.map_zero _ _
+
 /-- A section `g` of `G'` over `q : Y ⟶ S'` acts on `q^* p^* V` as the section `φ g` of `G` acts on
 `(q ≫ p)^* V`. -/
 @[simp]
