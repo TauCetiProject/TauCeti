@@ -101,7 +101,7 @@ private theorem apply_mem_range_of_mulEquiv_eq {A : Type*} [CommRing A] [Algebra
     · rw [← D.coe_mul_torusPoints_apply_self A degree (fun _ h ↦ h) hu, ← hg]
       exact (GeneralLinear.IntegralPointsPresentation.coe_map_apply (D.pointsPresentation _)
         (D.pointsPresentation A) p.range.val.toRingHom g a a).symm
-    · rw [← D.coe_inv_mul_torusPoints_apply_self A degree (fun _ h ↦ h) hu, ← hg, ← hg']
+    · rw [← D.coe_mul_torusPoints_inv_apply_self A degree (fun _ h ↦ h) hu, ← hg, ← hg']
       exact (GeneralLinear.IntegralPointsPresentation.coe_map_apply (D.pointsPresentation _)
         (D.pointsPresentation A) p.range.val.toRingHom g⁻¹ a a).symm
   -- So the torus point `s` is defined over the range of `p`.
