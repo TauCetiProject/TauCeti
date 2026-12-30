@@ -61,7 +61,9 @@ the walls of the apartment locally finite.
 
 ## Main results
 
+* `TauCeti.BruhatTits.Valuation.ext_filtration`: a valuation is determined by its filtrations.
 * `TauCeti.BruhatTits.Valuation.filtration_antitone`: `U (a, l) ≤ U (a, k)` for `k ≤ l`.
+* `TauCeti.BruhatTits.Valuation.filtration_two_mul_eq_inf`: the axiom (V4) for subgroups.
 * `TauCeti.BruhatTits.Valuation.commutator_filtration_le`: the axiom (V3) for subgroups.
 * `TauCeti.BruhatTits.Valuation.apply_reflectionPerm_right_eq_neg_of_mul_mul_mem_reflectionCoset`:
   the value form of (V5) for the right factor.
@@ -158,6 +160,12 @@ variable (φ : Valuation D) {i : ι}
 
 /-! ### Values -/
 
+/-- The value `φ a u` depends only on the root `a` and on `u` as an element of the group. -/
+theorem apply_congr {i j : ι} (hij : i = j) {u : D.U i} {v : D.U j} (huv : (u : G) = v) :
+    φ i u = φ j v := by
+  subst hij
+  rw [Subtype.ext huv]
+
 attribute [simp] apply_eq_top_iff
 
 @[simp]
@@ -199,12 +207,35 @@ theorem coe_mem_filtration_iff {k : ℝ} (u : D.U i) :
     (u : G) ∈ φ.filtration i k ↔ (k : WithTop ℝ) ≤ φ i u :=
   ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨u.property, h⟩⟩
 
+/-- Two valuations with the same filtration subgroups are equal. -/
+theorem ext_filtration {φ ψ : Valuation D} (h : ∀ i k, φ.filtration i k = ψ.filtration i k) :
+    φ = ψ :=
+  ext fun i u ↦ WithTop.eq_of_forall_coe_le_iff fun k ↦ by
+    rw [← coe_mem_filtration_iff, ← coe_mem_filtration_iff, h]
+
 theorem filtration_le_U (i : ι) (k : ℝ) : φ.filtration i k ≤ D.U i :=
   fun _ ⟨h, _⟩ ↦ h
 
 /-- The filtration is decreasing: `U (a, l) ≤ U (a, k)` for `k ≤ l`. -/
 theorem filtration_antitone (i : ι) : Antitone (φ.filtration i) :=
   fun _ _ hkl _ ⟨h, hl⟩ ↦ ⟨h, (WithTop.coe_le_coe.mpr hkl).trans hl⟩
+
+/-- If `2 a` is a root, then `U (2 a, 2 k) = U (a, k) ∩ U (2 a)`: the axiom (V4) for the
+filtration subgroups. -/
+theorem filtration_two_mul_eq_inf {j : ι} (h : P.root j = (2 : R) • P.root i) (k : ℝ) :
+    φ.filtration j (2 * k) = φ.filtration i k ⊓ D.U j := by
+  ext g
+  by_cases hg : g ∈ D.U j
+  · have hgi := D.le_of_root_eq_two_smul i j h hg
+    have key : ((2 * k : ℝ) : WithTop ℝ) ≤ φ j ⟨g, hg⟩ ↔ (k : WithTop ℝ) ≤ φ i ⟨g, hgi⟩ := by
+      rw [φ.apply_eq_two_smul i j h]
+      generalize φ.toFun i ⟨g, hgi⟩ = x
+      cases x with
+      | top => simp [two_nsmul]
+      | coe x => rw [two_nsmul]; norm_cast; constructor <;> intro <;> linarith
+    rw [Subgroup.mem_inf, φ.coe_mem_filtration_iff ⟨g, hg⟩, φ.coe_mem_filtration_iff ⟨g, hgi⟩, key]
+    exact (and_iff_left hg).symm
+  · simp [hg]
 
 /-- The strict filtration subgroup `U (a, k+)` is the union of `U (a, l)` over `k < l`. -/
 def filtrationGT (i : ι) (k : ℝ) : Subgroup G :=
