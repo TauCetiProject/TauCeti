@@ -40,8 +40,9 @@ a finite flat morphism is invariant under base change, so it is `n²` everywhere
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.flat_torsion_hom` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.finrank_torsion_hom`: for `n ≠ 0`, the `n`-torsion
   is finite locally free of rank `n²` over `S`; so is the closed subscheme of its ideal sheaf
-  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.isFinite_ker_torsionι_left` and
-  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.flat_ker_torsionι_left`).
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.isFinite_ker_torsionι_left`,
+  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.flat_ker_torsionι_left` and
+  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.finrank_ker_torsionι_left`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.surjective_mulBy_left`: multiplication by a nonzero
   integer is surjective.
 
@@ -180,6 +181,15 @@ theorem finrank_torsion_hom {n : ℤ} (hn : n ≠ 0) (s : S) :
   have := E.isFinite_mulBy_left hn
   have := E.flat_mulBy_left hn
   rw [Scheme.Hom.finrank_of_isPullback _ _ _ _ (E.isPullback_torsion n), E.finrank_mulBy_left hn]
+
+/-- The closed subscheme of the ideal sheaf of `E[n]` has rank `n²` over `S` for `n ≠ 0`. -/
+@[simp]
+theorem finrank_ker_torsionι_left {n : ℤ} (hn : n ≠ 0) (s : S) :
+    ((E.torsionι n).left.ker.subschemeι ≫ E.structureMap).finrank s = n.natAbs ^ 2 := by
+  have := E.isFinite_torsion_hom hn
+  have := E.flat_torsion_hom hn
+  rw [subschemeι_ker_torsionι_left_structureMap, Scheme.Hom.finrank_comp_left_of_isIso,
+    E.finrank_torsion_hom hn]
 
 /-- **Multiplication by a nonzero integer is surjective** (Katz–Mazur 2.3.1), over any base `S`:
 it is finite and flat of rank `n² ≥ 1` at every point. -/

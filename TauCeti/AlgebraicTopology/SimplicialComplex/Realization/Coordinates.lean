@@ -21,6 +21,11 @@ moves which add or remove vertices, including stellar subdivision and elementary
 The construction reuses Mathlib's `Geometry.SimplicialComplex.onFinsupp` and the standard
 simplex coordinate API in `Realization.Basic`.
 
+A point of the realization lies, in the coordinate space `ι → ℝ`, in the closed simplex spanned by
+its support (`AbstractSimplicialComplex.coe_mem_convexHull_support`); conversely, every point of
+the closed simplex of a face comes from the realization
+(`AbstractSimplicialComplex.exists_support_subset_coe_eq_of_mem_convexHull`).
+
 On a finite vertex type, the coordinate vectors of a closed simplex form a convex set described by
 `AbstractSimplicialComplex.mem_range_standardSimplex_coe_iff`. Two nearby points of two closed
 simplices have a common nearby point of both simplices
@@ -142,6 +147,47 @@ theorem mem_range_realization_coe_iff {K : AbstractSimplicialComplex ι} {z : ι
     refine ⟨⟨Finsupp.equivFunOnFinite.symm z, TauCeti.mem_standardGeometricComplex_space_iff.mpr
       ⟨hnn, ?_, hsupp⟩⟩, by simp⟩
     rwa [Finsupp.sum_fintype _ _ (fun _ => rfl)]
+
+omit [Fintype ι] in
+/-- A point of the realization lies, in the coordinate space, in the closed simplex spanned by
+its support. -/
+theorem coe_mem_convexHull_support [DecidableEq ι] {K : AbstractSimplicialComplex ι}
+    (x : Realization K) :
+    (x.val : ι → ℝ) ∈
+      convexHull ℝ ((fun w => (Pi.single w 1 : ι → ℝ)) '' (x.val.support : Set ι)) := by
+  have hx := Realization.mem_convexHull_of_support_subset K x subset_rfl
+  have hmem := mem_image_of_mem (Finsupp.lcoeFun : (ι →₀ ℝ) →ₗ[ℝ] ι → ℝ) hx
+  rw [LinearMap.image_convexHull] at hmem
+  convert hmem using 2
+  · ext y
+    simp [Finsupp.coe_single]
+  · exact (Finsupp.lcoeFun_apply _).symm
+
+omit [Fintype ι] in
+/-- A point of the coordinate space in the closed simplex spanned by a face `σ` is the coordinate
+vector of a point of the realization with support in `σ`. -/
+theorem exists_support_subset_coe_eq_of_mem_convexHull [DecidableEq ι]
+    {K : AbstractSimplicialComplex ι} {σ : Finset ι} (hσ : σ ∈ K) {y : ι → ℝ}
+    (hy : y ∈ convexHull ℝ ((fun w => (Pi.single w 1 : ι → ℝ)) '' (σ : Set ι))) :
+    ∃ x : Realization K, x.val.support ⊆ σ ∧ (x.val : ι → ℝ) = y := by
+  -- The closed simplex in `ι → ℝ` is the image of the one in `ι →₀ ℝ`.
+  have himage : (fun w => (Pi.single w 1 : ι → ℝ)) '' (σ : Set ι) =
+      (Finsupp.lcoeFun : (ι →₀ ℝ) →ₗ[ℝ] ι → ℝ) ''
+        ((fun w => Finsupp.single w (1 : ℝ)) '' (σ : Set ι)) := by
+    rw [image_image]
+    refine image_congr fun w _ => ?_
+    ext
+    simp [Finsupp.coe_single]
+  rw [himage, ← LinearMap.image_convexHull] at hy
+  obtain ⟨z, hz, rfl⟩ := hy
+  obtain ⟨hnn, hsum, hsupp⟩ := mem_standardSimplex_iff.mp hz
+  have hne : z.support.Nonempty := by
+    rw [← Finset.ne_empty_iff_nonempty]
+    intro h
+    rw [Finsupp.support_eq_empty.mp h] at hsum
+    simp at hsum
+  exact ⟨⟨z, TauCeti.mem_standardGeometricComplex_space_iff.mpr
+    ⟨hnn, hsum, (K.isRelLowerSet_faces hσ).2 hsupp hne⟩⟩, hsupp, by simp⟩
 
 /-- On a finite vertex type, a coordinate vector is the coordinate vector of a point of the closed
 simplex on `σ` exactly when it is nonnegative, vanishes off `σ`, and sums to one. -/

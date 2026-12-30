@@ -443,9 +443,7 @@ theorem abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq [T2Space M]
   let _ := o.fact_finrank_tangentSpace x
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   rw [hJo.roughLaplacian_apply_self_eq_of_add_hodgeStar_eq hω f hF hFη x b v]
-  have hJv : ‖J x v‖ = ‖v‖ := by
-    simpa only [almostComplexStructureAt_apply] using AlmostComplexStructure.norm_apply
-      (inner_almostComplexStructureAt_almostComplexStructureAt hJo.inner_apply_apply x) v
+  have hJv : ‖J x v‖ = ‖v‖ := J.norm_apply hJo.inner_apply_apply x v
   -- The Weitzenböck curvature term, over the four vectors of `b`.
   have hS := SmoothForm.abs_sum_apply_curvatureTensor_le F x b hR hFC v (J x v)
   have hcard : Fintype.card (Fin (finrank ℝ (TangentSpace I x))) = 4 := by

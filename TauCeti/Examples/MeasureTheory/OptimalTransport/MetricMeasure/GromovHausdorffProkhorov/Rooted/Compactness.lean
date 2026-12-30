@@ -5,19 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Compactness
 import Mathlib.MeasureTheory.Measure.Prokhorov
-import TauCeti.Examples.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
-import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Compactness
+import TauCeti.MeasureTheory.Measure.Tight.Basic
 
 /-!
-# Examples: limits of roots
+# Examples: limits of roots, and tight laws of rooted spaces
 
 Checks of the comparison between the rooted and the unrooted Gromov–Hausdorff–Prokhorov distances:
 the factor `2` lost when a root is chosen in the second space is attained, and roots may converge
 only along a subsequence. The rooted probability spaces with one compact carrier are sequentially
 compact, and spaces of more and more points at mutual distances `1` have no convergent subsequence,
 whatever their roots.
+
+In the space of rooted classes, those with one unrooted class form a compact set. The compactness
+criterion applies to any set of rooted classes, and its covering hypothesis is needed.
+
+For laws on this space, tightness depends on the carriers only: the Dirac masses at all rooted
+classes with one carrier are tight, and those at the spaces of `n + 1` points at mutual distances
+`1` are not, whatever the roots and the measures. Laws whose carriers have tight laws have compact
+closure for weak convergence.
 -/
+
+public section
 
 open MeasureTheory Filter Set TauCeti TauCeti.Examples.GromovHausdorffProkhorov
 open scoped ENNReal Topology unitInterval
@@ -96,20 +107,113 @@ example {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelS
   exact ⟨y, ν, φ ∘ ψ, hφ.comp hψ, hy⟩
 
 /-- For the rooted distance, the spaces of `n + 1` points at mutual distances `1` have no
-subsequence converging to a space with measurable open sets, whatever their roots and measures. -/
-example (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, Measure (Vertices (n + 1))) {φ : ℕ → ℕ}
-    (hφ : StrictMono φ) {Y : Type*} [PseudoEMetricSpace Y] [MeasurableSpace Y]
-    [OpensMeasurableSpace Y] (ν : Measure Y) (y : Y) :
-    ¬ Tendsto (fun n ↦ rootedGHPEDist (μ (φ n)) ν (x (φ n)) y) atTop (𝓝 0) := by
+subsequence converging to a measured space, whatever their roots and measures. The open sets of the
+limit need not be measurable, as only the Hausdorff distances of the carriers are used. -/
+theorem TauCeti.Examples.GromovHausdorffProkhorov.not_tendsto_rootedGHPEDist_vertices
+    (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, Measure (Vertices (n + 1))) {φ : ℕ → ℕ}
+    (hφ : StrictMono φ) {Y : Type*} [PseudoEMetricSpace Y] [MeasurableSpace Y] (ν : Measure Y)
+    (y : Y) : ¬ Tendsto (fun n ↦ rootedGHPEDist (μ (φ n)) ν (x (φ n)) y) atTop (𝓝 0) := by
   intro h
   obtain ⟨N, hN⟩ := eventually_atTop.1 (h.eventually_lt_const (u := 1 / 2 / 2) (by simp))
-  have hlt : ghpEDist (μ (φ (N + 1))) (μ (φ N)) < 1 / 2 :=
-    calc ghpEDist (μ (φ (N + 1))) (μ (φ N))
-        ≤ rootedGHPEDist (μ (φ (N + 1))) (μ (φ N)) (x _) (x _) := ghpEDist_le_rootedGHPEDist _ _ _ _
-      _ ≤ rootedGHPEDist (μ (φ (N + 1))) ν (x _) y + rootedGHPEDist ν (μ (φ N)) y (x _) :=
-          rootedGHPEDist_triangle _ _ _ _ _ _
-      _ < 1 / 2 / 2 + 1 / 2 / 2 := by
-          rw [rootedGHPEDist_comm ν]
-          exact ENNReal.add_lt_add (hN _ N.le_succ) (hN _ le_rfl)
-      _ = 1 / 2 := ENNReal.add_halves _
+  -- Glue couplings of two consecutive spaces with `Y`, and compare the carriers with zero measures.
+  obtain ⟨f, hf, hfN⟩ := rootedGHPEDist_lt_iff.1 (hN _ N.le_succ)
+  obtain ⟨g, hg, hgN⟩ := rootedGHPEDist_lt_iff.1
+    ((rootedGHPEDist_comm _ _ _ _).trans_lt (hN _ le_rfl))
+  rw [ghpCost_def] at hfN hgN
+  have hlt : ghpEDist (0 : Measure (Vertices (φ (N + 1) + 1)))
+      (0 : Measure (Vertices (φ N + 1))) < 1 / 2 := by
+    let := (hf.comp hg).pseudoEMetricSpace
+    refine (ghpEDist_le_ghpCost (hf.comp hg) _ _).trans_lt ?_
+    rw [ghpCost_def, Measure.map_zero, Measure.map_zero, levyProkhorovEDist_self, add_zero]
+    refine (hf.hausdorffEDist_comp_le hg).trans_lt ?_
+    exact (ENNReal.add_lt_add ((le_self_add.trans le_add_self).trans_lt hfN)
+      ((le_self_add.trans le_add_self).trans_lt hgN)).trans_eq (ENNReal.add_halves _)
   exact (half_le_ghpEDist_vertices (Nat.succ_lt_succ (hφ N.lt_succ_self)) _ _).not_gt hlt
+
+section Classes
+
+/-- No subsequence of the rooted classes of `n + 1` points at mutual distances `1` converges,
+whatever the roots and the probability measures. -/
+theorem TauCeti.Examples.GromovHausdorffProkhorov.not_tendsto_toRootedGHPSpace_vertices
+    (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) {φ : ℕ → ℕ}
+    (hφ : StrictMono φ) (p : RootedGHPSpace) :
+    ¬ Tendsto (fun n ↦ toRootedGHPSpace (Vertices (φ n + 1)) (x (φ n)) (μ (φ n))) atTop (𝓝 p) :=
+  fun hlim ↦ not_tendsto_rootedGHPEDist_vertices x (fun n ↦ (μ n : Measure (Vertices (n + 1)))) hφ
+    (p.measure : Measure p.Rep) p.root <| by
+      simpa only [← edist_toRootedGHPSpace, RootedGHPSpace.toRootedGHPSpace_rep] using
+        tendsto_iff_edist_tendsto_0.1 hlim
+
+/-- The rooted classes that give one unrooted class form a compact set. -/
+example (q : GHPSpace) : IsCompact {p : RootedGHPSpace | p.forgetRoot = q} :=
+  isCompact_singleton.preimage_forgetRoot
+
+/-- The compactness criterion for a set `t` of rooted classes, with the bounds on the chosen spaces
+of the classes. -/
+example {t : Set RootedGHPSpace} {D : ℝ} {r : ℕ → ℝ} {N : ℕ → ℕ} (hr : Tendsto r atTop (𝓝 0))
+    (hdiam : ∀ p ∈ t, Metric.diam (univ : Set p.Rep) ≤ D)
+    (hcover : ∀ p ∈ t, ∀ n, ∃ C : Finset p.Rep,
+      C.card ≤ N n ∧ univ ⊆ ⋃ z ∈ C, Metric.ball z (r n)) :
+    IsCompact (closure t) := by
+  simpa using isCompact_closure_range_toRootedGHPSpace_of_uniform_finite_cover
+    (fun p : t ↦ p.val.root) (fun p ↦ p.val.measure) hr (fun p ↦ hdiam p p.property)
+    fun p ↦ hcover p p.property
+
+/-- The closure of the set of rooted classes of `n + 1` points at mutual distances `1`, for all `n`,
+is not compact, whatever the roots and the probability measures. -/
+theorem TauCeti.Examples.GromovHausdorffProkhorov.not_isCompact_closure_toRootedGHPSpace_vertices
+    (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) :
+    ¬ IsCompact (closure (range fun n ↦ toRootedGHPSpace (Vertices (n + 1)) (x n) (μ n))) := by
+  intro h
+  obtain ⟨p, -, φ, hφ, hlim⟩ := h.tendsto_subseq fun n ↦ subset_closure (mem_range_self n)
+  exact not_tendsto_toRootedGHPSpace_vertices x μ hφ p hlim
+
+/-- The covering hypothesis is needed: the rooted classes of `n + 1` points at mutual distances `1`
+have diameters at most `1`, but their closure is not compact, whatever the roots and the
+probability measures. -/
+example (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) :
+    (∀ n, Metric.diam (univ : Set (Vertices (n + 1))) ≤ 1) ∧
+      ¬ IsCompact (closure (range fun n ↦ toRootedGHPSpace (Vertices (n + 1)) (x n) (μ n))) := by
+  refine ⟨fun n ↦ Metric.diam_le_of_forall_dist_le zero_le_one fun u _ v _ ↦ ?_,
+    not_isCompact_closure_toRootedGHPSpace_vertices x μ⟩
+  obtain rfl | hne := eq_or_ne u v
+  · simp
+  · exact (pairwise_dist_vertices hne).le
+
+/-- The Dirac masses at the classes of `X`, with all roots and all probability measures, are tight:
+the images of all of them on the Gromov–Hausdorff space are one Dirac mass. If `X` is empty, there
+are none. -/
+example {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X] :
+    IsTightMeasureSet
+      (range fun z : X × ProbabilityMeasure X ↦ Measure.dirac (toRootedGHPSpace X z.1 z.2)) := by
+  borelize GromovHausdorff.GHSpace
+  rw [RootedGHPSpace.isTightMeasureSet_iff, ← range_comp]
+  obtain _ | _ := isEmpty_or_nonempty X
+  · rw [range_eq_empty]
+    exact (isTightMeasureSet_singleton (μ := 0)).subset (empty_subset _)
+  refine (isTightMeasureSet_singleton (μ := Measure.dirac (GromovHausdorff.toGHSpace X))).subset ?_
+  rintro _ ⟨z, rfl⟩
+  simp [Measure.map_dirac' RootedGHPSpace.isProperMap_toGHSpace_forgetRoot.continuous.measurable]
+
+/-- The Dirac masses at the spaces of `n + 1` points at mutual distances `1` are not tight, whatever
+the roots and the probability measures: the classes do not lie in a compact set. -/
+example (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) :
+    ¬ IsTightMeasureSet
+      (range fun n ↦ Measure.dirac (toRootedGHPSpace (Vertices (n + 1)) (x n) (μ n))) := by
+  intro h
+  obtain ⟨K, hK, hxK⟩ := h.exists_isCompact_forall_mem_of_dirac
+  exact not_isCompact_closure_toRootedGHPSpace_vertices x μ
+    (hK.closure_of_subset (range_subset_iff.2 hxK))
+
+/-- If the laws of the carriers of random rooted compact metric probability spaces are tight, then
+the laws of these rooted spaces have compact closure for weak convergence. -/
+example {_ : MeasurableSpace GromovHausdorff.GHSpace} [BorelSpace GromovHausdorff.GHSpace]
+    {ι : Type*} {P : ι → ProbabilityMeasure RootedGHPSpace}
+    (h : IsTightMeasureSet
+      (range fun i ↦ (P i : Measure RootedGHPSpace).map fun p ↦ p.forgetRoot.toGHSpace)) :
+    IsCompact (closure (range P)) := by
+  refine isCompact_closure_of_isTightMeasureSet
+    (RootedGHPSpace.isTightMeasureSet_iff.2 (h.subset ?_))
+  rintro _ ⟨_, ⟨_, ⟨i, rfl⟩, rfl⟩, rfl⟩
+  exact mem_range_self i
+
+end Classes

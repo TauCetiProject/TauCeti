@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Malliavin.Chaos.Basic
-public import TauCeti.Probability.Malliavin.Derivative
+public import TauCeti.Probability.Malliavin.Derivative.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Distribution.TemperateGrowth
@@ -43,6 +43,8 @@ on the pairs `(X, DX)` with `X` in the chaos of order `n` the first projection i
   `E‖DX‖² = n E[X²]` for `X` in the chaos of order `n`.
 * `TauCeti.IsIsonormal.mem_sobolev12_iff`: the chaos description of `𝔻^{1,2}` and
   `E‖DF‖² = ∑ₙ n ‖Jₙ F‖²`.
+* `TauCeti.IsIsonormal.hasSum_inner_malliavinDeriv`: its polarized form,
+  `⟪DF, DG⟫ = ∑ₙ n ⟪Jₙ F, Jₙ G⟫` for `F, G ∈ 𝔻^{1,2}`.
 * `TauCeti.IsIsonormal.variance_le`: the Gaussian Poincaré inequality `Var F ≤ E‖DF‖²`.
 
 ## References
@@ -319,6 +321,25 @@ theorem mem_sobolev12_iff (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
   · obtain ⟨G, hG, hnorm⟩ := hW.exists_mem_malliavinGraph_of_summable
       (hW.sobolev12_le_gaussianL2 hF) (hW.summable_natCast_mul_norm_sq_chaosProj hF)
     rwa [hW.malliavinDeriv_eq_of_mem_malliavinGraph hG]
+
+/-- **The polarized chaos description of `𝔻^{1,2}`.** For an isonormal process on a complete
+`H` and `F, G ∈ 𝔻^{1,2}`, `⟪DF, DG⟫ = ∑ₙ n ⟪Jₙ F, Jₙ G⟫`. -/
+theorem hasSum_inner_malliavinDeriv (hW : IsIsonormal W P) {F G : Lp ℝ 2 P}
+    (hF : F ∈ sobolev12 W P) (hG : G ∈ sobolev12 W P) :
+    HasSum (fun n : ℕ ↦ (n : ℝ) * ⟪chaosProj W P n F, chaosProj W P n G⟫)
+      ⟪malliavinDeriv W P F, malliavinDeriv W P G⟫ := by
+  have h {X : Lp ℝ 2 P} (hX : X ∈ sobolev12 W P) :
+      HasSum (fun n : ℕ ↦ (n : ℝ) * ‖chaosProj W P n X‖ ^ 2) (‖malliavinDeriv W P X‖ ^ 2) := by
+    rw [(hW.mem_sobolev12_iff X).2 hX]
+    exact (hW.summable_natCast_mul_norm_sq_chaosProj hX).hasSum
+  -- Expand `‖D(F + G)‖² = ‖DF‖² + 2 ⟪DF, DG⟫ + ‖DG‖²` on both sides.
+  have key := ((h (add_mem hF hG)).sub ((h hF).add (h hG))).div_const 2
+  rw [hW.malliavinDeriv_add hF hG, norm_add_sq_real] at key
+  convert key using 1
+  · ext n
+    rw [map_add, norm_add_sq_real]
+    ring
+  · ring
 
 /-- **The Gaussian Poincaré inequality on Wiener space.** For an isonormal process on a complete
 `H` and `F ∈ 𝔻^{1,2}`, `Var F ≤ E‖DF‖²`: in chaos coordinates,

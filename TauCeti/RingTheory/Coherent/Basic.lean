@@ -64,6 +64,9 @@ finite presentation over non-discrete rank-one valuation rings.
 * `Module.isCoherent_iff_of_surjective`, `Ideal.Quotient.isCoherent_iff`,
   `TauCeti.IsCoherentRing.quotient`: scalar restriction along a surjective finitely presented
   algebra and coherence of quotients by finitely generated ideals.
+* `Module.IsCoherent.of_restrictScalars_isCoherent`, `TauCeti.IsCoherentRing.of_finitePresentation`:
+  along a module-finite algebra, coherence over the base implies coherence over the algebra; so an
+  algebra finitely presented as a module over a coherent ring is a coherent ring.
 * `Module.IsCoherent.quotient_span_singleton_pow`: if `f` is a nonzerodivisor and `R ⧸ (f)` is a
   coherent `R`-module, then so is `R ⧸ (f ^ n)` for every `n`;
   `TauCeti.IsCoherentRing.quotient_span_singleton_pow` is the same statement for coherent rings.
@@ -78,6 +81,10 @@ finite presentation over non-discrete rank-one valuation rings.
 * A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique I*, Ch. 0, 5.3.1–5.3.4.
 * S. Bosch and W. Lütkebohmert, *Formal and rigid geometry. I. Rigid spaces*,
   Math. Ann. 295 (1993), §1, p. 294.
+* H. Lombardi, *Platitude, localisation et anneaux de Prüfer : une approche constructive*,
+  Annexe I, Fait I.6, <https://pmb.centre-mersenne.org/item/10.5802/pmb.a-94.pdf>.
+* R. G. Swan, *K-Theory of Coherent Rings*, Lemma 3.1,
+  <https://math.uchicago.edu/~swan/coherent.pdf>.
 * [The Stacks Project, Section 10.90, Tags 05CU and 05CV](https://stacks.math.columbia.edu/tag/05CU).
 -/
 
@@ -94,8 +101,8 @@ namespace Module
 variable (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- An `R`-module `M` is *coherent* if it is finitely generated and every finitely generated
-submodule of `M` is finitely presented (Stacks, Definition 10.90.1, Tag 05CU). -/
-@[stacks 05CU]
+submodule of `M` is finitely presented (Stacks, Definition 10.90.1, Tag 05CV). -/
+@[stacks 05CV]
 class IsCoherent : Prop extends Module.Finite R M where
   /-- Every finitely generated submodule of a coherent module is finitely presented. -/
   finitePresentation_of_fg : ∀ ⦃N : Submodule R M⦄, N.FG → Module.FinitePresentation R N
@@ -110,8 +117,8 @@ end Module
 namespace TauCeti
 
 /-- A (left) *coherent ring* is a semiring that is coherent as a left module over itself, i.e.
-every finitely generated left ideal is finitely presented (Stacks, Definition 10.90.1, Tag 05CU). -/
-@[stacks 05CU]
+every finitely generated left ideal is finitely presented (Stacks, Definition 10.90.1, Tag 05CV). -/
+@[stacks 05CV]
 abbrev IsCoherentRing (R : Type*) [Semiring R] : Prop :=
   Module.IsCoherent R R
 
@@ -535,9 +542,30 @@ theorem TauCeti.IsCoherentRing.annihilator [TauCeti.IsCoherentRing R] [Module.Is
   rw [hker]
   infer_instance
 
-section SurjectiveAlgebra
+section RestrictScalars
 
 variable {P : Type*} [AddCommGroup P] [Module R P] [Module S P] [IsScalarTower R S P]
+
+variable (R) in
+/-- If `S` is an `R`-algebra that is finite as an `R`-module, then an `S`-module that is coherent
+over `R` is coherent over `S`. -/
+theorem Module.IsCoherent.of_restrictScalars_isCoherent [Module.Finite R S]
+    [hR : Module.IsCoherent R P] : Module.IsCoherent S P := by
+  have : Module.Finite S P := Module.Finite.of_restrictScalars_finite R S P
+  refine ⟨fun K hK ↦ ?_⟩
+  have : Module.FinitePresentation R (K.restrictScalars R) :=
+    hR.finitePresentation_of_fg (hK.restrictScalars (R := R))
+  have : Module.FinitePresentation R K :=
+    .of_equiv ((K.restrictScalarsEquiv R).restrictScalars R)
+  exact .of_restrictScalars_finitePresentation R S K
+
+variable (R S) in
+/-- A commutative algebra that is finitely presented as a module over a coherent ring is a
+coherent ring; for instance `ι → R` for a finite type `ι`. -/
+theorem TauCeti.IsCoherentRing.of_finitePresentation [TauCeti.IsCoherentRing R]
+    [Module.FinitePresentation R S] : TauCeti.IsCoherentRing S :=
+  have : Module.IsCoherent R S := TauCeti.IsCoherentRing.isCoherent_of_finitePresentation
+  Module.IsCoherent.of_restrictScalars_isCoherent R
 
 /-- Along a surjective `R`-algebra `S` that is finitely presented as an `R`-module, an `S`-module
 `P` is coherent over `S` if and only if it is coherent over `R`
@@ -562,17 +590,10 @@ theorem Module.isCoherent_iff_of_surjective
     have hKS_fg : KS.FG := Submodule.FG.of_restrictScalars R hK
     have : Module.FinitePresentation S KS := hS.finitePresentation_of_fg hKS_fg
     exact .trans R KS S
-  · intro hR
-    have : Module.Finite S P := Module.Finite.of_restrictScalars_finite R S P
-    refine ⟨fun K hK ↦ ?_⟩
-    have hKR_fg : (K.restrictScalars R).FG := hK.restrictScalars_of_surjective hsurj
-    have : Module.FinitePresentation R (K.restrictScalars R) :=
-      hR.finitePresentation_of_fg hKR_fg
-    have : Module.FinitePresentation R K :=
-      .of_equiv ((K.restrictScalarsEquiv R).restrictScalars R)
-    exact .of_restrictScalars_finitePresentation R S K
+  · intro _
+    exact Module.IsCoherent.of_restrictScalars_isCoherent R
 
-end SurjectiveAlgebra
+end RestrictScalars
 
 /-- For a finitely generated ideal `I` of `R`, an `(R ⧸ I)`-module `P` is coherent over `R ⧸ I` if
 and only if it is coherent over `R` (Stacks, Lemma 10.90.6, Tag 05CU). -/
@@ -654,8 +675,7 @@ section Localization
 variable (T : Submonoid R) {Rₜ Mₜ : Type*} [CommRing Rₜ] [Algebra R Rₜ]
   [AddCommGroup Mₜ] [Module R Mₜ] [Module Rₜ Mₜ] [IsScalarTower R Rₜ Mₜ]
 
-/-- Localization preserves coherent modules (Stacks, Lemma 10.90.7, Tag 05CV). -/
-@[stacks 05CV]
+/-- Localization preserves coherent modules (Lombardi, Annexe I, Fait I.6). -/
 theorem Module.IsCoherent.of_isLocalizedModule [IsLocalization T Rₜ] [hM : Module.IsCoherent R M]
     (f : M →ₗ[R] Mₜ) [IsLocalizedModule T f] : Module.IsCoherent Rₜ Mₜ := by
   have hbc : IsBaseChange Rₜ f := (isLocalizedModule_iff_isBaseChange T Rₜ f).mp inferInstance
@@ -690,8 +710,7 @@ instance Module.IsCoherent.localizedModule [Module.IsCoherent R M] :
   .of_isLocalizedModule T (LocalizedModule.mkLinearMap T M)
 
 /-- Localization of a coherent commutative ring is a coherent ring
-(Stacks, Lemma 10.90.7, Tag 05CV). -/
-@[stacks 05CV]
+(Swan, Lemma 3.1). -/
 theorem TauCeti.IsCoherentRing.of_isLocalization [IsLocalization T Rₜ]
     [TauCeti.IsCoherentRing R] : TauCeti.IsCoherentRing Rₜ :=
   Module.IsCoherent.of_isLocalizedModule T (Algebra.linearMap R Rₜ)

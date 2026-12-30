@@ -187,7 +187,7 @@ theorem apply_toEnd_f_pow_apply_eq_zero (t : IsSl2TripleOrZero h e f) (hB : B.li
     rw [← LinearMap.flip_apply B, apply_toEnd_pow_apply_of_lieInvariant (lieInvariant_flip hB),
       LinearMap.flip_apply, hfu, map_zero, LinearMap.zero_apply, mul_zero]
   · -- Otherwise the weights `m` and `n - 2j` do not add up to zero.
-    refine (hB.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace (Ne.isUnit ?_)
+    refine (hB.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace (.of_ne_zero ?_)
       (Submodule.mem_inf.mp hu).2 (t.toEnd_f_pow_apply_mem_eigenspace hv j)
     rw [← add_sub_assoc, sub_ne_zero]
     exact_mod_cast (by omega : m + n ≠ 2 * j)
@@ -220,7 +220,7 @@ theorem separatingLeft_primitiveForm (t : IsSl2TripleOrZero h e f) (hB : B.lieIn
       exact (mul_eq_zero.mp this).resolve_left (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
     · -- `B` pairs `M_n` with `M_j` trivially.
       exact (hB.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace
-        (Ne.isUnit (by exact_mod_cast hj)) hun hz
+        (.of_ne_zero (by exact_mod_cast hj)) hun hz
   -- These eigenspaces span `M`, so `B u = 0` and `u = 0`.
   have htop := iSup_le key
   rw [t.iSup_eigenspace_toEnd_intCast_eq_top] at htop

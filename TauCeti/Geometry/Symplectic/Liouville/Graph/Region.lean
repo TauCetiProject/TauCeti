@@ -164,7 +164,7 @@ variable (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z ω.val = α.
   (hc : IsCompleteVectorField Z)
 include h hZ hc
 
-omit [TopologicalSpace S] [FiniteDimensional ℝ E] in
+omit [TopologicalSpace S] [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **The region outside the domain is swept by the flow-out at positive times.** A point of the
 region bounded by a Liouville graph over the boundary of `W` that is not in `W` is `φ_t(ι s)` for a
 time `0 < t < log f(s)`. -/
@@ -176,7 +176,7 @@ theorem exists_flowOf_eq_of_mem_liouvilleGraphRegion (hιW : ∀ s, ι s ∈ fro
   · exact ⟨t, s, not_le.1 fun h0 ↦ hxW ((h.flowOf_mem_iff_of_mem_frontier hZ hc (hιW s)).2 h0),
       ht, rfl⟩
 
-omit [TopologicalSpace S] [FiniteDimensional ℝ E] in
+omit [TopologicalSpace S] [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **The Liouville graph lies outside the region it bounds.** If `ι` is injective into the
 boundary of `W` and `f s > 1`, then `j_f(s)` is not in the region bounded by the Liouville graph of
 `f`: it is outside `W`, and it lies on the trajectory through `ι s` at the time `log f(s)` itself.
@@ -215,7 +215,7 @@ theorem isOpen_liouvilleGraphRegion [IsManifold J (⊤ : ℕ∞) S] [Boundaryles
 
 /-! ### Closure and compactness -/
 
-omit [TopologicalSpace S] [FiniteDimensional ℝ E] in
+omit [TopologicalSpace S] [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- The region bounded by a Liouville graph lies in `W` together with the flow-out of the times
 between the boundary and the graph: the flow-out at negative times stays in `W`. -/
 private theorem liouvilleGraphRegion_subset_union (hιW : ∀ s, ι s ∈ frontier W) :

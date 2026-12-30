@@ -52,6 +52,9 @@ Frobenius `TauCeti.AlgebraicGeometry.Scheme.stalkFrobenius` (Stacks, Definition 
 * `TauCeti.FiniteEtaleScheme.exists_isGeometricFrobenius_pow_eq`: the geometric Frobenius of a
   finite field `k` mapped along a `k`-point `Spec k ⟶ X` over `z` is the `[k : κ(z)]`-th power of
   a geometric Frobenius at `z`.
+* `TauCeti.FiniteEtaleScheme.IsGeometricFrobenius.mapAutFiber_eq_geometricFrobenius_pow`: for `X`
+  over a finite field `k`, a geometric Frobenius at `z` maps to the `[κ(z) : k]`-th power of the
+  geometric Frobenius of `k`.
 
 ## References
 
@@ -213,6 +216,18 @@ theorem isGeometricFrobenius_spec_iff {k : Type u} [Field k] [Finite k] [Algebra
   conv_rhs => rw [← conjAut_geometricFrobenius σ.asIso]
   ext1
   simp [Iso.conjAut_apply, -conjAut_geometricFrobenius]
+
+/-- **Degrees of geometric Frobenii over a finite field.** Let `f : X ⟶ Spec k` be a scheme over a
+finite field `k`. The induced homomorphism of fundamental groups sends a geometric Frobenius at `z`
+to the `[κ(z) : k]`-th power of the geometric Frobenius of `k`. -/
+theorem IsGeometricFrobenius.mapAutFiber_eq_geometricFrobenius_pow {k : Type u} [Field k] [Finite k]
+    [Algebra k Ω] [Algebra.IsAlgebraic k Ω] (f : X ⟶ Spec (.of k)) (h : x ≫ f = Spec.algebraMap k Ω)
+    (hg : IsGeometricFrobenius z g) :
+    mapAutFiber f h g = geometricFrobenius k Ω ^ f.residueDegree z := by
+  have : Finite ((Spec (.of k)).residueField (f z)) :=
+    .of_injective _ (f.residueFieldMap z).hom.injective
+  obtain ⟨g', hg', h'⟩ := hg.exists_mapAutFiber_eq_pow f h
+  rw [h', (isGeometricFrobenius_spec_iff _).1 hg']
 
 /-- **The Frobenius class at a point with finite residue field.** The set of geometric Frobenii at
 `z` in `π₁(X, x)`. It is the conjugacy class of any of its elements

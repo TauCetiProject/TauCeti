@@ -38,6 +38,8 @@ notions agree.
   differentiable iterated derivatives of order `m < n` there.
 * `ContDiffOn.continuousOn_fderivWithin_of_inter`: the derivative within a set of unique
   differentiability `s` of a `C¹` map on `s ∩ O`, for `O` open, is continuous on `s ∩ O`.
+* `ContDiffOn.exists_ball_norm_fderivWithin_sub_lt`: a `C^n` map on `s ∩ O`, with `n ≠ 0`, is
+  differentiable within `s` near a point, with derivative close to the one at the point.
 * `ContDiffOn.exists_eventually_norm_fderiv_le`: a `C¹` map on a set of unique differentiability
   `s` has a locally bounded derivative at the interior points of `s`.
 * `HasStrictFDerivAt.continuousAt_of_eventually_hasFDerivAt`: a derivative field that is the
@@ -93,6 +95,27 @@ theorem ContDiffOn.continuousOn_fderivWithin_of_inter {O : Set E} (hf : ContDiff
     ContinuousOn (fderivWithin 𝕜 f s) (s ∩ O) :=
   (hf.continuousOn_fderivWithin (hs.inter hO) hn).congr
     fun _ hz ↦ (fderivWithin_inter (hO.mem_nhds hz.2)).symm
+
+/-- If `f` is `C^n`, `n ≠ 0`, on `s ∩ O` with `O` open, and has derivative `A` within `s` at `x`,
+then on the part of `s` in a small ball around `x` it is differentiable within `s` with derivative
+close to `A`. -/
+theorem ContDiffOn.exists_ball_norm_fderivWithin_sub_lt {O : Set E} {A : E →L[𝕜] F} {c : ℝ}
+    (hf : ContDiffOn 𝕜 n f (s ∩ O)) (hn : n ≠ 0) (hO : IsOpen O) (hxO : x ∈ O)
+    (hs : UniqueDiffOn 𝕜 s) (hx : x ∈ s) (hA : HasFDerivWithinAt f A s x) (hc : 0 < c) :
+    ∃ δ > 0, Metric.ball x δ ⊆ O ∧ ∀ y ∈ s ∩ Metric.ball x δ,
+      ‖fderivWithin 𝕜 f s y - A‖ < c ∧ DifferentiableWithinAt 𝕜 f s y := by
+  have hmem {y : E} (hy : y ∈ O) : s ∩ O ∈ 𝓝[s] y := inter_mem_nhdsWithin s (hO.mem_nhds hy)
+  have hcont : ContinuousWithinAt (fderivWithin 𝕜 f s) s x :=
+    (hf.continuousOn_fderivWithin_of_inter hs hO (ENat.one_le_iff_ne_zero_withTop.2 hn)
+      x ⟨hx, hxO⟩).mono_of_mem_nhdsWithin (hmem hxO)
+  rw [ContinuousWithinAt, hA.fderivWithin (hs x hx)] at hcont
+  obtain ⟨δ₁, hδ₁, hball₁⟩ := Metric.mem_nhdsWithin_iff.1
+    (hcont.eventually (Metric.ball_mem_nhds _ hc))
+  obtain ⟨δ₂, hδ₂, hballO⟩ := Metric.isOpen_iff.1 hO x hxO
+  have hle := (Metric.ball_subset_ball (min_le_right δ₁ δ₂)).trans hballO
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, hle, fun y hy ↦ ⟨?_, ?_⟩⟩
+  · simpa [dist_eq_norm] using hball₁ ⟨Metric.ball_subset_ball (min_le_left _ _) hy.2, hy.1⟩
+  · exact (hf.differentiableOn hn y ⟨hy.1, hle hy.2⟩).mono_of_mem_nhdsWithin (hmem (hle hy.2))
 
 /-- A map `C^n` (`1 ≤ n`) on a set of unique differentiability `s` is, near each point of `s`,
 differentiable with a uniformly bounded derivative at the interior points of `s`. -/

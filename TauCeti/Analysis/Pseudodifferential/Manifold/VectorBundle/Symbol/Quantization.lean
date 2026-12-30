@@ -80,7 +80,7 @@ any scalar operators `Aᵢⱼₖ` with these principal symbols).
 
 On a σ-compact manifold the partition of unity `ρᵢ` is infinite but locally finite, and the cutoffs
 `θᵢ` have compact supports forming a locally finite family
-(`TauCeti.exists_smoothPartitionOfUnity_cutoff_eq_one_on_tsupport`). With `Aᵢⱼₖ = Q₀(sᵢⱼₖ)` for a
+(`TauCeti.exists_smoothPartitionOfUnity_cutoff_eq_one_nhds_tsupport`). With `Aᵢⱼₖ = Q₀(sᵢⱼₖ)` for a
 linear quantization `Q₀` of the scalar readings `sᵢⱼₖ`, the operator over the `i`-th base sets
 (`TauCeti.frameSymbolQuantization`) has its outputs in the support of `θᵢ` and kills the sections
 vanishing there, so the locally finite sum `TauCeti.patchedSectionSymbolQuantization` is a classical
@@ -103,6 +103,8 @@ Neumann series.
 * `TauCeti.frameSymbolQuantization`, `TauCeti.patchedSectionSymbolQuantization`: the linear
   quantization of `Hom(E, F)`-valued symbols over one common base set, and its locally finite
   patching, for a linear quantization of scalar symbols.
+* `TauCeti.sectionSymbolInverse s`: the fibrewise inverse of a family `s(x, ξ) : E_x → F_x` at the
+  nonzero covectors where it is bijective.
 
 ## Main results
 
@@ -135,7 +137,8 @@ Neumann series.
   homogeneous symbols of degrees `m` and `m'` is one of degree `m + m'`.
 * `TauCeti.exists_contDiffOn_frameMatrix`: in a chart, a smooth homogeneous symbol is read in a
   pair of frames by a smooth family of matrices.
-* `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`: the fibrewise inverse of a
+* `TauCeti.sectionSymbolInverse_mem_sectionHomogeneousCotangentSymbols`,
+  `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`: the fibrewise inverse of a
   smooth homogeneous symbol bijective at nonzero covectors is a smooth homogeneous symbol.
 * `TauCeti.sectionClassicalPrincipalSymbol_toSpanSingleton_comp_comp_cutoffFrameCoeff`: the
   principal symbol of a scalar operator tensored with cut-off frames.
@@ -456,7 +459,7 @@ variable {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ]
 
 /-- The fibrewise inverse `s(x, ξ)⁻¹ : F_x → E_x` of a family of linear maps
 `s(x, ξ) : E_x → F_x`, at the nonzero covectors where it is bijective, and `0` elsewhere. -/
-private def inverseSymbol
+def sectionSymbolInverse
     (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) : F x →ₗ[ℂ] E x :=
   open Classical in
@@ -465,42 +468,79 @@ private def inverseSymbol
   else 0
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
-private theorem apply_inverseSymbol_apply {x : M}
+/-- The fibrewise inverse of `s` at the zero covector is `0`. -/
+@[simp]
+theorem sectionSymbolInverse_zero_covector (x : M) : sectionSymbolInverse s x 0 = 0 := by
+  simp [sectionSymbolInverse]
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
+/-- At a covector where `s(x, ξ)` is not bijective, the fibrewise inverse of `s` is `0`. -/
+@[simp]
+theorem sectionSymbolInverse_of_not_bijective {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (h : ¬ Function.Bijective (s x ξ)) :
+    sectionSymbolInverse s x ξ = 0 := by
+  simp [sectionSymbolInverse, h]
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
+/-- At a nonzero covector where `s(x, ξ)` is bijective, its fibrewise inverse is a right inverse. -/
+@[simp]
+theorem apply_sectionSymbolInverse_apply {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
-    (h : Function.Bijective (s x ξ)) (y : F x) : s x ξ (inverseSymbol s x ξ y) = y := by
-  simp only [inverseSymbol, hξ, h, ne_eq, not_false_eq_true, and_self, ↓reduceDIte,
+    (h : Function.Bijective (s x ξ)) (y : F x) : s x ξ (sectionSymbolInverse s x ξ y) = y := by
+  simp only [sectionSymbolInverse, hξ, h, ne_eq, not_false_eq_true, and_self, ↓reduceDIte,
     LinearEquiv.coe_toLinearMap, LinearEquiv.apply_ofBijective_symm_apply]
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
-private theorem inverseSymbol_apply_apply {x : M}
+/-- At a nonzero covector where `s(x, ξ)` is bijective, its fibrewise inverse is a left inverse. -/
+@[simp]
+theorem sectionSymbolInverse_apply_apply {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
-    (h : Function.Bijective (s x ξ)) (u : E x) : inverseSymbol s x ξ (s x ξ u) = u := by
-  simp only [inverseSymbol, hξ, h, ne_eq, not_false_eq_true, and_self, ↓reduceDIte,
+    (h : Function.Bijective (s x ξ)) (u : E x) : sectionSymbolInverse s x ξ (s x ξ u) = u := by
+  simp only [sectionSymbolInverse, hξ, h, ne_eq, not_false_eq_true, and_self, ↓reduceDIte,
     LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_symm_apply_apply]
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
+/-- At a nonzero covector where `s(x, ξ)` is bijective, its fibrewise inverse composed with
+`s(x, ξ)` is the identity of `E_x`. -/
+@[simp]
+theorem sectionSymbolInverse_comp_self {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (h : Function.Bijective (s x ξ)) : sectionSymbolInverse s x ξ ∘ₗ s x ξ = LinearMap.id :=
+  LinearMap.ext (sectionSymbolInverse_apply_apply hξ h)
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
+/-- At a nonzero covector where `s(x, ξ)` is bijective, `s(x, ξ)` composed with its fibrewise
+inverse is the identity of `F_x`. -/
+@[simp]
+theorem self_comp_sectionSymbolInverse {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (h : Function.Bijective (s x ξ)) : s x ξ ∘ₗ sectionSymbolInverse s x ξ = LinearMap.id :=
+  LinearMap.ext (apply_sectionSymbolInverse_apply hξ h)
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
 /-- Where `s` is positively homogeneous of degree `m` at `ξ`, its fibrewise inverse is positively
 homogeneous of degree `-m` at `ξ`. -/
-private theorem inverseSymbol_smul_covector {x : M}
+theorem sectionSymbolInverse_smul_covector {x : M}
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c)
     (hsc : s x (c • ξ) = ((c ^ m : ℝ) : ℂ) • s x ξ) :
-    inverseSymbol s x (c • ξ) = (((c ^ m : ℝ) : ℂ))⁻¹ • inverseSymbol s x ξ := by
+    sectionSymbolInverse s x (c • ξ) = (((c ^ m : ℝ) : ℂ))⁻¹ • sectionSymbolInverse s x ξ := by
   have hcm : ((c ^ m : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos hc m).ne'
   by_cases hξ : ξ = 0
-  · simp [inverseSymbol, hξ]
+  · simp [hξ]
   have hcξ : c • ξ ≠ 0 := smul_ne_zero hc.ne' hξ
   by_cases h : Function.Bijective (s x ξ)
   · have h' : Function.Bijective (s x (c • ξ)) := by
       rw [hsc, LinearMap.coe_smul]
       exact (MulAction.bijective (Units.mk0 _ hcm)).comp h
     refine LinearMap.ext fun y ↦ h'.1 ?_
-    rw [apply_inverseSymbol_apply hcξ h', LinearMap.smul_apply, map_smul, hsc,
-      LinearMap.smul_apply, apply_inverseSymbol_apply hξ h, smul_smul, inv_mul_cancel₀ hcm,
+    rw [apply_sectionSymbolInverse_apply hcξ h', LinearMap.smul_apply, map_smul, hsc,
+      LinearMap.smul_apply, apply_sectionSymbolInverse_apply hξ h, smul_smul, inv_mul_cancel₀ hcm,
       one_smul]
   · have h' : ¬ Function.Bijective (s x (c • ξ)) := by
       rw [hsc, LinearMap.coe_smul]
       exact fun h' ↦ h ((MulAction.bijective (Units.mk0 _ hcm)).of_comp_iff' _ |>.1 h')
-    simp only [inverseSymbol, h, h', and_false, ↓reduceDIte, smul_zero]
+    rw [sectionSymbolInverse_of_not_bijective h, sectionSymbolInverse_of_not_bijective h',
+      smul_zero]
 
 variable [FiniteDimensional ℂ W]
 
@@ -627,7 +667,7 @@ private theorem exists_contDiffOn_inverse_frameMatrix
       ContDiffOn ℝ ∞ A (e.target ×ˢ {η | η ≠ 0}) ∧
       ∀ q ∈ e.target ×ˢ {η | η ≠ 0}, φ (e.symm q.1) = 1 → (A q).IsInvertible ∧ ∀ w,
         (A q).inverse w = t'.continuousLinearMapAt ℂ (e.symm q.1)
-          (inverseSymbol s (e.symm q.1) ((innerSL ℝ q.2).comp
+          (sectionSymbolInverse s (e.symm q.1) ((innerSL ℝ q.2).comp
             (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) w)) := by
   obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he hφU
   refine ⟨A, hA, fun q hq hφq ↦ ?_⟩
@@ -637,7 +677,7 @@ private theorem exists_contDiffOn_inverse_frameMatrix
     (IsManifold.maximalAtlas_subset_of_le (by simp) he) (e.map_target hq.1)).not.2 hq.2
   have hbq := hb _ _ hξ
   exact ⟨t'.isInvertible_of_bijective_conj hqU.1 hqU.2 hbq (hAs q hφq),
-    t'.inverse_apply_of_bijective_conj hqU.1 hqU.2 hbq (apply_inverseSymbol_apply hξ hbq)
+    t'.inverse_apply_of_bijective_conj hqU.1 hqU.2 hbq (apply_sectionSymbolInverse_apply hξ hbq)
       (hAs q hφq)⟩
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
@@ -676,7 +716,7 @@ of `F`. The reading `(y, η) ↦ g(x) ℓ(t'ₓ (s(x, ξ)⁻¹ (tₓ⁻¹ w)))`,
 `ξ = ⟪η, ·⟫ ∘ de_x`, is smooth near every point of `e.target × {η ≠ 0}` over the support of `g`:
 near such a point it is read from the inverse of the matrix of `s`, and inversion is smooth on the
 invertible maps `V → W`. -/
-private theorem contDiffWithinAt_inverseSymbol_reading
+private theorem contDiffWithinAt_sectionSymbolInverse_reading
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
     (hb : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ))
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -689,7 +729,7 @@ private theorem contDiffWithinAt_inverseSymbol_reading
     (hpg : e.symm p.1 ∈ tsupport g) :
     ContDiffWithinAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
       (g (e.symm q.1) : ℂ) * ℓ (t'.continuousLinearMapAt ℂ (e.symm q.1)
-        (inverseSymbol s (e.symm q.1) ((innerSL ℝ q.2).comp
+        (sectionSymbolInverse s (e.symm q.1) ((innerSL ℝ q.2).comp
           (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) w))))
       (e.target ×ˢ {η | η ≠ 0}) p := by
   -- A cutoff `φ` equal to `1` near `e⁻¹ p.1`, and the matrix `A` of `s` read through it.
@@ -704,18 +744,22 @@ private theorem contDiffWithinAt_inverseSymbol_reading
       |>.comp_contDiffWithinAt p ((hA p hp).clm_inverse (hAinv p hp hp1).1))
     (fun q hq hqφ ↦ by simp [(hAinv q hq hqφ).2 w]) hg ℓ
 
-/-- **The inverse of a bijective symbol is a smooth homogeneous symbol.** -/
-private theorem inverseSymbol_mem_sectionHomogeneousCotangentSymbols
+/-- **The inverse of a bijective symbol is a smooth homogeneous symbol.** If a smooth positively
+homogeneous symbol `s(x, ξ) : E_x → F_x` of degree `m` is bijective at every nonzero covector, its
+fibrewise inverse `TauCeti.sectionSymbolInverse s` is a smooth positively homogeneous symbol of
+degree `-m`. -/
+theorem sectionSymbolInverse_mem_sectionHomogeneousCotangentSymbols
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
     (hb : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ)) :
-    inverseSymbol s ∈ sectionHomogeneousCotangentSymbols n W F V E (-m) :=
-  mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt (fun x ↦ by simp [inverseSymbol])
+    sectionSymbolInverse s ∈ sectionHomogeneousCotangentSymbols n W F V E (-m) :=
+  mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt
+    (fun x ↦ sectionSymbolInverse_zero_covector x)
     (fun x ξ c hc ↦ by
-      rw [inverseSymbol_smul_covector ξ hc
+      rw [sectionSymbolInverse_smul_covector ξ hc
           (apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc),
         Real.rpow_neg hc.le, Complex.ofReal_inv])
     fun _ _ _ _ _ hg hgt w ℓ _ he _ hp hpg ↦
-      contDiffWithinAt_inverseSymbol_reading hs hb he hg hgt w ℓ hp hpg
+      contDiffWithinAt_sectionSymbolInverse_reading hs hb he hg hgt w ℓ hp hpg
 
 /-- **The inverse of a bijective symbol.** If a smooth positively homogeneous `Hom(E, F)`-valued
 symbol `s` of degree `m` is bijective at every nonzero covector, its fibrewise inverses
@@ -728,9 +772,9 @@ theorem exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id
     (hb : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ)) :
     ∃ s' ∈ sectionHomogeneousCotangentSymbols n W F V E (-m), ∀ x ξ, ξ ≠ 0 →
       s' x ξ ∘ₗ s x ξ = LinearMap.id ∧ s x ξ ∘ₗ s' x ξ = LinearMap.id :=
-  ⟨inverseSymbol s, inverseSymbol_mem_sectionHomogeneousCotangentSymbols hs hb,
-    fun x ξ hξ ↦ ⟨LinearMap.ext (inverseSymbol_apply_apply hξ (hb x ξ hξ)),
-      LinearMap.ext (apply_inverseSymbol_apply hξ (hb x ξ hξ))⟩⟩
+  ⟨sectionSymbolInverse s, sectionSymbolInverse_mem_sectionHomogeneousCotangentSymbols hs hb,
+    fun x ξ hξ ↦ ⟨sectionSymbolInverse_comp_self hξ (hb x ξ hξ),
+      self_comp_sectionSymbolInverse hξ (hb x ξ hξ)⟩⟩
 
 end Inverse
 
@@ -943,8 +987,8 @@ def sectionClassicalPrincipalSymbolLinearMap :
     sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols⟩
   map_add' P Q := Subtype.ext <| funext fun x ↦ funext fun ξ ↦
     sectionClassicalPrincipalSymbol_add P.property Q.property x ξ
-  map_smul' c P := Subtype.ext <| funext fun x ↦ funext fun ξ ↦
-    sectionClassicalPrincipalSymbol_smul P.property c x ξ
+  map_smul' c _ := Subtype.ext <| funext fun x ↦ funext fun ξ ↦
+    sectionClassicalPrincipalSymbol_smul c x ξ
 
 @[simp]
 theorem coe_sectionClassicalPrincipalSymbolLinearMap_apply
@@ -1361,7 +1405,7 @@ theorem exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet [SigmaComp
         (∀ x, tsupport (θ x) ⊆ (trivializationAt W F x).baseSet) ∧
         (∀ x, HasCompactSupport (θ x)) ∧ (LocallyFinite fun x ↦ tsupport (θ x)) ∧
         (∀ x, ∀ y ∈ tsupport (ρ x), θ x y = 1) ∧ ∀ y, ∑ᶠ x, ρ x y = 1 := by
-  obtain ⟨ρ, θ, hθρ, hθc, hθt, hθf⟩ := exists_smoothPartitionOfUnity_cutoff_eq_one_on_tsupport
+  obtain ⟨ρ, θ, hθρ, hθc, hθt, hθf⟩ := exists_smoothPartitionOfUnity_cutoff_eq_one_nhds_tsupport
     𝓘(ℝ, CoordinateSpace n) (M := M)
     (U := fun x ↦ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet)
     fun x ↦ Filter.inter_mem ((trivializationAt V E x).open_baseSet.mem_nhds
@@ -1370,8 +1414,8 @@ theorem exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet [SigmaComp
         (FiberBundle.mem_baseSet_trivializationAt W F x))
   refine ⟨fun x ↦ ρ x, θ, fun x y hy ↦ (hθt x (subset_tsupport _ ?_)).2,
     fun x ↦ (hθt x).trans inter_subset_left, fun x ↦ (hθt x).trans inter_subset_right, hθc, hθf,
-    hθρ, fun y ↦ ρ.sum_eq_one (mem_univ y)⟩
-  simp [hθρ x y hy]
+    fun x y hy ↦ (hθρ x).self_of_nhdsSet y hy, fun y ↦ ρ.sum_eq_one (mem_univ y)⟩
+  simp [(hθρ x).self_of_nhdsSet y hy]
 
 /-- **The principal symbol map is surjective on a σ-compact manifold**: every smooth positively
 homogeneous `Hom(E, F)`-valued symbol of degree `m` on the cotangent bundle is the principal

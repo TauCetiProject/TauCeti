@@ -153,9 +153,9 @@ theorem isBoundedAtImInfty_apply_mul_discriminant_pow [NeZero n]
   have hper : Periodic (((fun τ ↦ (F : ℍ → ι → ℂ) τ j) * ModularForm.discriminant ^ m) ∘
       ofComplex) ((n : ℝ) : ℂ) := by
     simpa only [Pi.mul_comp] using hfper.mul hΔper
-  refine (tendsto_laurentQExpansion_coeff_zero (Nat.cast_pos.mpr (NeZero.pos n)) hper
-    ((hf.mul hΔm).meromorphicAt_cuspFunction hper) ?_).isBigO_one ℝ
-  rw [laurentQExpansion_mul (hf.meromorphicAt_cuspFunction hfper)
+  rw [isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg (Nat.cast_pos.mpr (NeZero.pos n))
+    hper ((hf.mul hΔm).meromorphicAt_cuspFunction hper),
+    laurentQExpansion_mul (hf.meromorphicAt_cuspFunction hfper)
     (hΔm.meromorphicAt_cuspFunction hΔper), HahnSeries.orderTop_mul,
     ModularForm.orderTop_laurentQExpansion_discriminant_pow]
   calc (0 : WithTop ℤ) = ((-(m * n : ℤ) : ℤ) : WithTop ℤ) + (m * n : WithTop ℤ) := by

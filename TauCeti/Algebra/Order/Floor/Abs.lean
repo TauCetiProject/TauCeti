@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Floor.Ring
-import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Floor.Lattice
 
 /-!
 # Floors and absolute values
@@ -110,12 +110,8 @@ theorem abs_floor_mul_natCast_le {w : R} (hw : w ∈ Set.Icc (-1 : R) 1) (n : �
 theorem abs_floor_mul_natCast_div_natCast_sub_le {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] [FloorRing K] (w : K) {n : ℕ} (hn : 0 < n) :
     |(⌊w * n⌋ : K) / n - w| ≤ 1 / n := by
-  have hP : (0 : K) < n := by exact_mod_cast hn
-  have hfl := floor_le (w * n)
-  have hlt := lt_floor_add_one (w * n)
-  have heq : (⌊w * n⌋ : K) / n - w = ((⌊w * n⌋ : K) - w * n) / n := by
-    rw [sub_div, mul_div_cancel_right₀ _ hP.ne']
-  rw [heq, abs_div, abs_of_pos hP, div_le_div_iff_of_pos_right hP, abs_le]
-  constructor <;> linarith
+  simpa only [zero_add, sub_zero, one_div, div_inv_eq_mul, inv_mul_eq_div, abs_inv, Nat.abs_cast]
+    using TauCeti.abs_add_mul_floor_sub_div_sub_le 0
+      (one_div_ne_zero (Nat.cast_ne_zero.2 hn.ne')) w
 
 end Int

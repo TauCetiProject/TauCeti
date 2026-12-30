@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Varying
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
 
 /-!
@@ -41,8 +45,14 @@ model vector space, so the naming records a difference of setting, not of mathem
 * `TauCeti.IsPseudoholomorphicAt.mfderiv_apply_commute` and
   `TauCeti.IsPseudoholomorphicAt.mfderiv_isComplexLinear`: the manifold derivative of a
   pseudoholomorphic map intertwines the two structures, and their within-set analogues.
+* `TauCeti.IsPseudoholomorphicAt.mapsTo_range_mfderiv`: the tangent planes of a pseudoholomorphic
+  map are invariant under the target structure.
+* `TauCeti.SmoothAlmostComplexStructure.mapsTo_range_mfderiv_comp_iff`: this invariance does not
+  change under a local diffeomorphism of the source.
 * `TauCeti.IsPseudoholomorphicAt.comp`: pseudoholomorphic maps compose;
   `TauCeti.IsPseudoholomorphic.contMDiffMap_comp` is the global statement for bundled maps.
+* `TauCeti.IsPseudoholomorphicOn.comp_add_mul`: a map pseudoholomorphic on a round disc of `ℂ`, read
+  in the affine coordinate of the disc, is pseudoholomorphic on the unit disc.
 * `TauCeti.IsPseudoholomorphicAt.of_comp`: a map whose composite with a pseudoholomorphic
   immersion is pseudoholomorphic is pseudoholomorphic.
 * `OpenPartialHomeomorph.MDifferentiable.isPseudoholomorphicAt_symm`: the inverse of a
@@ -253,6 +263,27 @@ theorem IsPseudoholomorphicAt.mfderiv_apply_commute (hu : IsPseudoholomorphicAt 
   obtain ⟨u', hu', hlin⟩ := hu
   rw [hu'.mfderiv]
   exact hlin w
+
+/-- The tangent plane at `x` of a map pseudoholomorphic at `x`, the range of its manifold
+derivative, is invariant under the almost complex structure of the target. -/
+theorem IsPseudoholomorphicAt.mapsTo_range_mfderiv (hu : IsPseudoholomorphicAt j J u x) :
+    Set.MapsTo (J (u x)) (Set.range (mfderiv I I' u x)) (Set.range (mfderiv I I' u x)) := by
+  rintro _ ⟨w, rfl⟩
+  exact ⟨j x w, hu.mfderiv_apply_commute w⟩
+
+omit [IsManifold I'' ∞ M''] [IsManifold I ∞ M] in
+/-- Reparametrizing a map by a local diffeomorphism of the source does not change the invariance of
+its tangent planes under an almost complex structure of the target. -/
+theorem SmoothAlmostComplexStructure.mapsTo_range_mfderiv_comp_iff
+    (J : SmoothAlmostComplexStructure I' M') {n : ℕ∞ω} (hn : n ≠ 0) {w : M'' → M'} {φ : M → M''}
+    {y : M} (hφ : IsLocalDiffeomorphAt I I'' n φ y) :
+    Set.MapsTo (J ((w ∘ φ) y)) (Set.range (mfderiv I I' (w ∘ φ) y))
+        (Set.range (mfderiv I I' (w ∘ φ) y)) ↔
+      Set.MapsTo (J (w (φ y))) (Set.range (mfderiv I'' I' w (φ y)))
+        (Set.range (mfderiv I'' I' w (φ y))) := by
+  have h : Set.range (mfderiv I I' (w ∘ φ) y) = Set.range (mfderiv I'' I' w (φ y)) :=
+    congrArg SetLike.coe (hφ.range_mfderiv_comp (I' := I') (g := w) hn)
+  rw [h, Function.comp_apply]
 
 /-- The manifold derivative of a map pseudoholomorphic at a point is complex-linear. -/
 theorem IsPseudoholomorphicAt.mfderiv_isComplexLinear (hu : IsPseudoholomorphicAt j J u x) :
@@ -670,6 +701,20 @@ theorem isPseudoholomorphicOn_constSmooth_iff (Jv : AlmostComplexStructure V)
   refine forall₂_congr fun x _ ↦
     Iff.trans (isPseudoholomorphicWithinAt_constSmooth_iff Jv Jw u s x) ?_
   exact isConstStructureJHolomorphicWithinAt_iff Jv Jw u s x
+
+/-- The restriction to a round disc `B(c, r)` of a map `u` pseudoholomorphic on a set containing it,
+for multiplication by `i` on the source, read in the coordinate `w ↦ c + r w`, is pseudoholomorphic
+on the unit disc. -/
+theorem IsPseudoholomorphicOn.comp_add_mul {u : ℂ → M'} {s : Set ℂ}
+    (hu : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u s)
+    {c : ℂ} {r : ℝ} (hr : 0 < r) (hs : Metric.ball c r ⊆ s) :
+    IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
+      (fun w : ℂ ↦ u (c + r * w)) (Metric.ball 0 1) := by
+  refine hu.comp ((isPseudoholomorphicOn_constSmooth_iff _ _ _ _).2
+    (DifferentiableOn.isConstStructureJHolomorphicOn_ofComplexModule (by fun_prop)))
+    fun w hw ↦ hs ?_
+  rw [mem_ball_zero_iff] at hw
+  simpa [abs_of_pos hr] using mul_lt_mul_of_pos_left hw hr
 
 /-- For the constant smooth structures of two pointwise almost complex structures on model vector
 spaces, global pseudoholomorphicity is the flat, constant-structure predicate. -/

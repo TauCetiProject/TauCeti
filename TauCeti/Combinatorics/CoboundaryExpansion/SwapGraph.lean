@@ -494,21 +494,6 @@ theorem eight_mul_half_lt_three_mul_choose_two_kozlov {q t : ℕ} (hq : 1 ≤ q)
     Nat.mul_pos (by omega) (Nat.sub_pos_of_lt hlt)
   omega
 
-/-- On a vertex set of size `q * (2 * t + 1)` (`1 ≤ q`, `1 ≤ t`), every unequal-degree gauge
-`β : V → Perm (Fin m)` (`m ≠ 3`) has cross-degree cost strictly exceeding
-`q ^ 2 * t * (t + 1) / 3` against any degree-`3` edge assignment `α`. -/
-theorem lt_sum_filter_lt_distErr_three_of_kozlov_of_ne {V : Type*} [Fintype V] [LinearOrder V]
-    {q t m : ℕ} (α : V → V → Perm (Fin 3)) (hq : 1 ≤ q) (ht : 1 ≤ t)
-    (hV : Fintype.card V = q * (2 * t + 1)) (β : V → Perm (Fin m)) (hm : m ≠ 3) :
-    (q : ℝ) ^ 2 * t * (t + 1) / 3 <
-      ∑ e ∈ ({p : V × V | p.1 < p.2} : Finset (V × V)),
-        distErr (α e.1 e.2) (β e.1 * (β e.2)⁻¹) := by
-  have hdens : 8 * (q ^ 2 * t * (t + 1) / 2) < 3 * (Fintype.card V).choose 2 := by
-    rw [hV]
-    exact eight_mul_half_lt_three_mul_choose_two_kozlov hq ht
-  have hlt := two_mul_div_three_lt_sum_filter_lt_distErr_three_of_ne α hdens β hm
-  rwa [two_mul_cast_half_kozlov] at hlt
-
 end TauCeti
 
 namespace SimpleGraph

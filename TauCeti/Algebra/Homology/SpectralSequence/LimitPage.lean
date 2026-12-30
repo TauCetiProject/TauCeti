@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Countable.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.CategoryTheory.Limits.Shapes.Countable
 public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 public import TauCeti.Algebra.Homology.SpectralSequence.NextPage
@@ -30,7 +31,8 @@ tower `{B_r(pq) | r ≥ r₀}` has a least upper bound `B_∞(pq)` in `Subobject
   invariance (`hasLimitPageAt_fromPage_iff`, `limitPageIsoFromPage`, and for the edge maps
   `limitPageToPageX_eq_limitPageIsoFromPage_hom_limitPageToPageX`,
   `pageXToLimitPage_eq_pageXToLimitPage_limitPageIsoFromPage_inv`), and vanishing propagation
-  (`isZero_limitPage_of_isZero_page_X`).
+  (`isZero_limitPage_of_isZero_page_X`). Properties closed under subobjects and quotients
+  pass from any page to the limit page (`prop_limitPage_of_prop_page_X`).
 * Edge maps: if no differential leaves `pq`, `Z_∞(pq)` is everything and
   `E_{r₀}(pq) ↠ E_∞(pq)` (`pageXToLimitPage`); if no differential enters `pq`, `B_∞(pq) = 0` and
   `E_∞(pq) ↪ E_{r₀}(pq)` (`limitPageToPageX`). When `E` stabilises at `pq` from the page `r₀` or
@@ -880,6 +882,17 @@ noncomputable def limitPageIsoFromPage (s : ℤ) (hs : r₀ ≤ s)
     ((E.pagePresentation pq s hs).trans ((E.fromPage s hs).limitPagePresentation pq))
     (E.limitPagePresentation_B_eq_trans_fromPage pq s hs)
     (E.limitPagePresentation_Z_eq_trans_fromPage pq s hs)
+
+/-- A property closed under subobjects and quotients passes from any page to the limit
+page. Rebase at that page to exhibit the limit as a quotient of a subobject. -/
+theorem prop_limitPage_of_prop_page_X [E.HasLimitPageAt pq] (P : ObjectProperty C)
+    [P.IsClosedUnderSubobjects] [P.IsClosedUnderQuotients] {r : ℤ} (hr : r₀ ≤ r)
+    (h : P ((E.page r hr).X pq)) : P (E.limitPage pq) := by
+  let := (E.hasLimitPageAt_fromPage_iff pq r hr).mpr inferInstance
+  apply P.prop_of_epi (E.limitPageIsoFromPage pq r hr).inv
+  apply P.prop_of_epi ((E.fromPage r hr).limitPagePresentation pq).π
+  apply P.prop_of_mono ((E.fromPage r hr).limitPagePresentation pq).Z.arrow
+  simpa only [fromPage_page] using h
 
 @[simp]
 theorem limitPageIsoFromPage_self [E.HasInfiniteCyclesAt pq] [E.HasInfiniteBoundariesAt pq] :

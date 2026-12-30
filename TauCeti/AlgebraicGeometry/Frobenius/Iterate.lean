@@ -25,6 +25,8 @@ Frobenius twists and finite-field Frobenius morphisms.
 * `AlgebraicGeometry.Scheme.iterateFrobenius_zero`, `_succ`, and `_add`: the iteration laws.
 * `AlgebraicGeometry.Scheme.iterateFrobenius_naturality`: every morphism of characteristic-`p`
   schemes commutes with every iterate.
+* `CategoryTheory.IsPullback.exists_comp_eq_iterateFrobenius`: two-sided factorizations of
+  iterated Frobenius are stable under base change.
 * `AlgebraicGeometry.Scheme.iterateFrobenius_appTop_apply`: the iterate raises global sections to
   their `p ^ n`-th powers.
 * `AlgebraicGeometry.Scheme.frobenius_spec_zmod`: the absolute Frobenius of `Spec 𝔽_p` is the
@@ -109,14 +111,6 @@ theorem iterateFrobenius_appTop_apply (hX : (p : Γ(X, ⊤)) = 0) (n : ℕ)
   | succ n ih =>
     rw [iterateFrobenius_succ, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
       frobenius_appTop_apply, ih, Nat.pow_succ', pow_mul]
-
-omit [Fact p.Prime] in
-/-- The prime `p` vanishes on the global sections of the spectrum of a ring of
-characteristic `p`. -/
-theorem natCast_spec_eq_zero (R : CommRingCat.{u}) [CharP R p] :
-    (p : Γ(Spec R, ⊤)) = 0 := by
-  have hR : (p : R) = 0 := CharP.cast_eq_zero R p
-  simpa only [map_natCast, map_zero] using congr((ΓSpecIso R).inv $hR)
 
 /-- On an affine scheme, iterated absolute Frobenius is induced by the corresponding iterated
 Frobenius of the coordinate ring. -/
@@ -249,3 +243,30 @@ theorem Spec_map_comp_iterateFrobenius_comp {A B C : CommRingCat.{u}} (p : ℕ)
   simp only [CommRingCat.ofHom_comp, Spec.map_comp, Spec_map_comp_iterateFrobenius_assoc]
 
 end AlgebraicGeometry.Scheme
+
+namespace CategoryTheory.IsPullback
+
+open AlgebraicGeometry Scheme
+
+/-- If two morphisms compose in both orders to the respective `n`-fold absolute Frobenii,
+the base change of the first morphism also admits such a reverse morphism. -/
+theorem exists_comp_eq_iterateFrobenius {X Y X' Y' : Scheme.{u}} {p : ℕ} [Fact p.Prime]
+    {f : X ⟶ Y} {g : Y ⟶ X} {f' : X' ⟶ Y'} {i₁ : X' ⟶ X} {i₂ : Y' ⟶ Y}
+    (h : IsPullback f' i₁ i₂ f) {hY : (p : Γ(Y, ⊤)) = 0} {n : ℕ}
+    (hfg : f ≫ g = X.iterateFrobenius p (natCast_eq_zero_of_hom f hY) n)
+    (hgf : g ≫ f = Y.iterateFrobenius p hY n) :
+    let hY' := natCast_eq_zero_of_hom i₂ hY
+    ∃ s : Y' ⟶ X', f' ≫ s = X'.iterateFrobenius p (natCast_eq_zero_of_hom f' hY') n ∧
+      s ≫ f' = Y'.iterateFrobenius p hY' n := by
+  dsimp only
+  have hY' := natCast_eq_zero_of_hom i₂ hY
+  have hX' := natCast_eq_zero_of_hom f' hY'
+  let s := h.lift (Y'.iterateFrobenius p hY' n) (i₂ ≫ g)
+    (by rw [Category.assoc, hgf, iterateFrobenius_naturality hY' hY])
+  refine ⟨s, ?_, h.lift_fst _ _ _⟩
+  apply h.hom_ext
+  · rw [Category.assoc, h.lift_fst, iterateFrobenius_naturality hX' hY']
+  · rw [Category.assoc, h.lift_snd, ← Category.assoc, h.w, Category.assoc, hfg,
+      iterateFrobenius_naturality hX' (natCast_eq_zero_of_hom f hY)]
+
+end CategoryTheory.IsPullback

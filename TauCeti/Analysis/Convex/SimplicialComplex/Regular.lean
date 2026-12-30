@@ -125,8 +125,7 @@ theorem vertices_ofHeights_subset : (ofHeights hA ω hω).vertices ⊆ A := fun 
 /-- The complex `ofHeights` has finitely many faces. -/
 @[simp]
 theorem finite_faces_ofHeights : (ofHeights hA ω hω).faces.Finite :=
-  hA.toFinset.powerset.finite_toSet.subset fun _ hs => Finset.mem_coe.2 <|
-    Finset.mem_powerset.2 fun _ hx => hA.mem_toFinset.2 ((mem_faces_ofHeights.1 hs).2.subset hx)
+  finite_faces_of_finite_vertices (hA.subset vertices_ofHeights_subset)
 
 /-- The underlying space of `ofHeights` is the convex hull of the given set. -/
 @[simp]

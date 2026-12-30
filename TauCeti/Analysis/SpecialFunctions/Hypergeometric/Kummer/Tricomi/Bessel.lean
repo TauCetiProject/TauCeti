@@ -60,9 +60,8 @@ private theorem cpow_mul_exp_neg_mul_bracket_eq (ν z : ℂ) :
       (regularizedHGFun {ν + 1 / 2} {2 * ν + 1} (2 * z) / Gamma (-ν + 1 / 2) -
         (2 * z) ^ (1 - (2 * ν + 1)) * regularizedHGFun {-ν + 1 / 2} {2 * -ν + 1} (2 * z) /
           Gamma (ν + 1 / 2)) = √π * (besselI ν z - besselI (-ν) z) * (cos (ν * π) / π) := by
-  have hrefl := inv_Gamma_mul_inv_Gamma_one_sub (ν + 1 / 2)
-  rw [show (1 : ℂ) - (ν + 1 / 2) = -ν + 1 / 2 by ring,
-    show (π : ℂ) * (ν + 1 / 2) = ν * π + π / 2 by ring, sin_add_pi_div_two] at hrefl
+  have hrefl := inv_Gamma_one_half_add_mul_inv_Gamma_one_half_sub ν
+  rw [add_comm _ ν, sub_eq_neg_add, mul_comm _ ν] at hrefl
   have h₁ := cpow_mul_exp_neg_mul_regularizedHGFun_eq_besselI ν z
   have h₂ := cpow_mul_exp_neg_mul_regularizedHGFun_eq_besselI (-ν) z
   have hpow : (2 * z) ^ ν * (2 * z) ^ (1 - (2 * ν + 1)) = (2 * z) ^ (-ν) := by

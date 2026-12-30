@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Localization
-public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
-public import TauCeti.RingTheory.DeRham.Pullback
+public import TauCeti.RingTheory.DeRham.KoszulFiltration
 public import TauCeti.RingTheory.Kaehler.Pushout
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -53,6 +52,9 @@ base changes from `B` and from `C` is the tensor product over `A`
   `b ⊗ c ↦ b c`.
 * `TauCeti.DeRham.kunnethEquiv_lof`: the Künneth equivalence restricts to the Künneth map on each
   summand.
+
+The constant-family calculation `TauCeti.DeRham.koszulGradedMap_d_kunnethMap`
+computes the boundary of a tensor cycle by differentiating the base factor.
 
 ## References
 
@@ -129,6 +131,42 @@ theorem coe_d_kunnethMap (p q n : ℕ) (h : p + q = n) (t : Forms A B p ⊗[A] F
       Subtype.ext (by simp)
     rw [hαβ, d_leibniz]
     simp [pullback_d]
+
+variable (A B C D) in
+/-- For a tensor killed by the fibre differential, the absolute differential
+of its Künneth image is represented in the Koszul graded piece by differentiating
+the base factor and projecting the pulled-back fibre factor to relative forms.
+This works for any common target algebra, including the constant family. -/
+theorem koszulGradedMap_d_kunnethMap {p q : ℕ} (t : Forms A B p ⊗[A] Forms A C q)
+    (ht : (d A C q).lTensor (Forms A B p) t = 0) :
+    let g := (exteriorPower.map q (KaehlerDifferential.map A B D D)).restrictScalars A ∘ₗ
+      pullbackLinear (IsScalarTower.toAlgHom A C D) q
+    let F := TensorProduct.mapOfCompatibleSMul B A A (Forms A B (p + 1)) (Forms B D q) ∘ₗ
+      TensorProduct.map (d A B p) g
+    let ω := d A D (p + q) (kunnethMap A B C D p q (p + q) rfl t)
+    koszulGradedMap A B D (p + 1) q (F t) =
+      Submodule.Quotient.mk (⟨ω.val, by rw [Nat.add_right_comm]; exact ω.property⟩ :
+        Forms A D (p + 1 + q)) := by
+  intro g F ω
+  have he : (⟨ω.val, by rw [Nat.add_right_comm]; exact ω.property⟩ : Forms A D (p + 1 + q)) =
+      kunnethMap A B C D (p + 1) q (p + 1 + q) rfl ((d A B p).rTensor _ t) := by
+    apply Subtype.ext
+    dsimp only [ω]
+    rw [coe_d_kunnethMap, ht, map_zero, Submodule.coe_zero, smul_zero, add_zero]
+    simp only [kunnethMap, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply]
+  rw [he]
+  clear he ht ω
+  induction t using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add, Submodule.Quotient.mk_add]
+  | tmul a b =>
+    simp only [F, g, LinearMap.comp_apply, TensorProduct.map_tmul,
+      TensorProduct.mapOfCompatibleSMul_tmul,
+      LinearMap.coe_restrictScalars, pullbackLinear_apply, LinearMap.rTensor_tmul,
+      koszulGradedMap_tmul_map]
+    apply congrArg Submodule.Quotient.mk
+    apply Subtype.ext
+    rw [exteriorPower.coe_wedge, coe_kunnethMap_tmul]
 
 section Pushout
 
