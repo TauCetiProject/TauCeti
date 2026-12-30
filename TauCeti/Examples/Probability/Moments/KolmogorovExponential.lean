@@ -9,7 +9,9 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Moments.KolmogorovExponential
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.NormNum.NatFactorial
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Bernoulli.Support
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Sign
 import TauCeti.Probability.RandomWalk.Endpoints
 
@@ -129,10 +131,8 @@ theorem exp_lt_measureReal_sum_centered_bernoulli {X : Fin 2500000000000 → Ω 
   have hY : iIndepFun Y P := hindep.comp (fun _ x ↦ x - 1 / 10) (fun _ ↦ by fun_prop)
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   have hmean (i) : ∫ ω, Y i ω ∂P = 0 := by
-    have hi := (hX i).integrable (integrable_bernoulliMeasure _ _ _ id)
-    simp only [Y]
-    rw [integral_sub hi (integrable_const _), integral_of_hasLaw_bernoulliMeasure (hX i)]
-    norm_num
+    simpa only [Y, average_eq_integral, integral_of_hasLaw_bernoulliMeasure (hX i)] using
+      integral_sub_average P (X i)
   have hbound (i) : ∀ᵐ ω ∂P, |Y i ω| ≤ 9 / 10 := by
     filter_upwards [(hX i).ae_eq_or_eq_of_bernoulliMeasure] with ω hω
     rcases hω with h | h <;> norm_num [Y, h]
@@ -200,13 +200,11 @@ private theorem hundred_signs_pos {X : Fin 100 → Ω → ℝ}
       ((Measure.measurePreserving_neg rademacherMeasure).comp_hasLaw (hX i)).identDistrib (hX i)
   have hsplit : (P.map S).real (Set.Iio 0) + (P.map S).real (Set.Ioi 0) =
       1 - (P.map S).real {0} := by
-    rw [← measureReal_union (Set.disjoint_left.2 fun _ h h' ↦ lt_asymm h h')
-      measurableSet_Ioi, Set.Iio_union_Ioi, probReal_compl_eq_one_sub (measurableSet_singleton _)]
+    rw [← measureReal_union Set.Ioi_disjoint_Iio_same.symm measurableSet_Ioi,
+      Set.Iio_union_Ioi, probReal_compl_eq_one_sub (measurableSet_singleton _)]
   have hneg : (P.map S).real (Set.Iio 0) = (P.map S).real (Set.Ioi 0) := by
-    conv_rhs => rw [← hsymm.map_eq]
-    rw [map_measureReal_apply_of_aemeasurable hsymm.aemeasurable_snd measurableSet_Iio,
-      map_measureReal_apply_of_aemeasurable hsymm.aemeasurable_fst measurableSet_Ioi]
-    simp [Set.preimage]
+    have := hsymm.isNegInvariant_map
+    simpa only [neg_zero] using (P.map S).measureReal_Iio_neg_eq_measureReal_Ioi 0
   rw [hneg] at hsplit
   have hzero := hindep.measureReal_rademacher_sum_eq_zero_eq_centralBinom_div (k := 50) hX
   rw [Nat.centralBinom_eq_two_mul_choose,
