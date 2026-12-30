@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.Analysis.InnerProductSpace.DiffusionTerm
 public import TauCeti.Probability.SDE.Jump.Lipschitz
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.TaylorRemainder
@@ -86,30 +87,40 @@ variable {ι κ E : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [Measurabl
 /-- The **generator of a stochastic differential equation with jumps**, with drift `b`, diffusion
 matrix `σ` and compensated jumps `F`, applied to `f` at `x`:
 `Df(x) b(x) + ½ ∑ᵢₖ (σσᵀ)ᵢₖ(x) ∂ᵢₖ f(x) + ∫ (f(x + F(x, z)) - f(x) - Df(x) F(x, z)) ν(dz)`.
-As usual, a derivative that does not exist and an integral that does not converge are read as `0`.
-The integral converges if `f` is differentiable with a Lipschitz derivative and `F(x, ·)` is square
-integrable (`MeasureTheory.MemLp.integrable_add_sub_sub_fderiv`). -/
+The second-order part is `TauCeti.diffusionTerm` for the operator of the matrix `σσᵀ`. The formula
+in coordinates is `jumpGenerator_apply`. As usual, a derivative that does not exist and an integral
+that does not converge are read as `0`. The integral converges if `f` is differentiable with a
+Lipschitz derivative and `F(x, ·)` is square integrable
+(`MeasureTheory.MemLp.integrable_add_sub_sub_fderiv`). -/
 noncomputable def jumpGenerator (ν : Measure E) (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
     (σ : EuclideanSpace ℝ ι → Matrix ι κ ℝ) (F : EuclideanSpace ℝ ι → E → EuclideanSpace ℝ ι)
     (f : EuclideanSpace ℝ ι → ℝ) (x : EuclideanSpace ℝ ι) : ℝ :=
   fderiv ℝ f x (b x) +
-    (1 / 2 : ℝ) * ∑ i, ∑ k, (σ x * (σ x)ᵀ) i k *
-      fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1) (EuclideanSpace.single k 1) +
+    (1 / 2 : ℝ) * diffusionTerm (Matrix.toEuclideanCLM (𝕜 := ℝ) (σ x * (σ x)ᵀ)) f x +
     ∫ z, (f (x + F x z) - f x - fderiv ℝ f x (F x z)) ∂ν
 
 variable {ν : Measure E} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
   {σ : EuclideanSpace ℝ ι → Matrix ι κ ℝ} {F : EuclideanSpace ℝ ι → E → EuclideanSpace ℝ ι}
   {f g : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι}
 
-/-- Unfolding `jumpGenerator`. -/
+/-- Unfolding `jumpGenerator`, with the second-order part as a `TauCeti.diffusionTerm`. -/
+theorem jumpGenerator_def (ν : Measure E) (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (σ : EuclideanSpace ℝ ι → Matrix ι κ ℝ) (F : EuclideanSpace ℝ ι → E → EuclideanSpace ℝ ι)
+    (f : EuclideanSpace ℝ ι → ℝ) (x : EuclideanSpace ℝ ι) :
+    jumpGenerator ν b σ F f x = fderiv ℝ f x (b x) +
+      (1 / 2 : ℝ) * diffusionTerm (Matrix.toEuclideanCLM (𝕜 := ℝ) (σ x * (σ x)ᵀ)) f x +
+      ∫ z, (f (x + F x z) - f x - fderiv ℝ f x (F x z)) ∂ν :=
+  (rfl)
+
+/-- The generator in coordinates. -/
 theorem jumpGenerator_apply (ν : Measure E) (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
     (σ : EuclideanSpace ℝ ι → Matrix ι κ ℝ) (F : EuclideanSpace ℝ ι → E → EuclideanSpace ℝ ι)
     (f : EuclideanSpace ℝ ι → ℝ) (x : EuclideanSpace ℝ ι) :
     jumpGenerator ν b σ F f x = fderiv ℝ f x (b x) +
       (1 / 2 : ℝ) * ∑ i, ∑ k, (σ x * (σ x)ᵀ) i k *
         fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1) (EuclideanSpace.single k 1) +
-      ∫ z, (f (x + F x z) - f x - fderiv ℝ f x (F x z)) ∂ν :=
-  (rfl)
+      ∫ z, (f (x + F x z) - f x - fderiv ℝ f x (F x z)) ∂ν := by
+  rw [jumpGenerator_def, diffusionTerm_toEuclideanCLM]
 
 /-! ### Linearity -/
 
@@ -129,8 +140,11 @@ theorem jumpGenerator_zero : jumpGenerator ν b σ F 0 = 0 :=
 theorem jumpGenerator_const_smul (c : ℝ) (f : EuclideanSpace ℝ ι → ℝ) :
     jumpGenerator ν b σ F (c • f) = c • jumpGenerator ν b σ F f := by
   ext x
-  simp only [jumpGenerator_apply, fderiv_const_smul_field, Pi.smul_apply, FunLike.coe_smul,
-    smul_eq_mul, ← mul_sub, integral_const_mul, mul_left_comm _ c, ← Finset.mul_sum, mul_add]
+  have h : diffusionTerm (Matrix.toEuclideanCLM (𝕜 := ℝ) (σ x * (σ x)ᵀ)) (c • f) x =
+      c * diffusionTerm (Matrix.toEuclideanCLM (𝕜 := ℝ) (σ x * (σ x)ᵀ)) f x :=
+    diffusionTerm_const_smul_right _ c f x
+  simp only [jumpGenerator_def, h, fderiv_const_smul_field, Pi.smul_apply, FunLike.coe_smul,
+    smul_eq_mul, ← mul_sub, integral_const_mul, mul_left_comm _ c, mul_add]
 
 /-- The generator is additive on functions that are twice continuously differentiable at the
 point and have an integrable jump integrand there. -/
@@ -140,16 +154,16 @@ theorem jumpGenerator_add (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x
     jumpGenerator ν b σ F (f + g) x = jumpGenerator ν b σ F f x + jumpGenerator ν b σ F g x := by
   have h1 : fderiv ℝ (f + g) x = fderiv ℝ f x + fderiv ℝ g x :=
     fderiv_add (hf.differentiableAt two_ne_zero) (hg.differentiableAt two_ne_zero)
-  have h2 : fderiv ℝ (fderiv ℝ (f + g)) x = fderiv ℝ (fderiv ℝ f) x + fderiv ℝ (fderiv ℝ g) x :=
-    fderiv_fderiv_add hf hg
+  have h2 (A : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) :
+      diffusionTerm A (f + g) x = diffusionTerm A f x + diffusionTerm A g x :=
+    diffusionTerm_fun_add_right A hf hg
   have h3 (z : E) : (f + g) (x + F x z) - (f + g) x - (fderiv ℝ f x + fderiv ℝ g x) (F x z) =
       (f (x + F x z) - f x - fderiv ℝ f x (F x z)) +
         (g (x + F x z) - g x - fderiv ℝ g x (F x z)) := by
     simp only [Pi.add_apply, FunLike.coe_add]
     ring
-  simp only [jumpGenerator_apply, h1, h2, h3]
-  rw [integral_add hfi hgi]
-  simp only [FunLike.coe_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+  simp only [jumpGenerator_def, h1, h2, h3]
+  rw [integral_add hfi hgi, add_apply]
   ring
 
 /-! ### The jump integrand -/
@@ -246,6 +260,7 @@ theorem measurable_jumpGenerator [SFinite ν] (hb : Measurable b)
       f (p.1 + F p.1 p.2) - f p.1 - fderiv ℝ f p.1 (F p.1 p.2) :=
     ((hf.comp (measurable_fst.add hF)).sub (hf.comp measurable_fst)).sub
       (hD.comp (measurable_fst.prodMk hF))
+  rw [funext (jumpGenerator_apply ν b σ F f)]
   exact ((hD.comp (measurable_id.prodMk hb)).add ((Finset.measurable_fun_sum _ fun i _ ↦
     Finset.measurable_fun_sum _ fun k _ ↦ hdiff i k).const_mul _)).add
       hjump.stronglyMeasurable.integral_prod_right.measurable
