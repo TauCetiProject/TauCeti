@@ -22,8 +22,8 @@ algebra maps does.
   points with values in the identity `R`-algebra.
 * `TauCeti.comp_algSpec_map_eq_of_comp_eq`: if `p` is the composite of `t` with `p'`, then `Spec t`
   maps the rational point of `p'` to the rational point of `p`.
-* `TauCeti.exists_toUnit_comp_eq_algSpec_map` and `TauCeti.existsUnique_toUnit_comp_eq_algSpec_map`:
-  the rational points of `Spec A` over `Spec R` correspond to the algebra maps `A → R`.
+* `AlgHom.toSection`, `AlgHom.toUnit_comp_toSection` and `AlgHom.toSection_bijective` identify
+  the sections of `Spec A` over `Spec R` with the algebra maps `A → R`.
 -/
 
 public section
@@ -123,15 +123,6 @@ open _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry
 
 variable (R : Type u) [CommRing R]
 
-/-- Each algebra map `p : A ⟶ R` corresponds to exactly one rational point of `Spec A`. -/
-lemma existsUnique_toUnit_comp_eq_algSpec_map {A : CommAlgCat.{u} R} (p : A ⟶ .of R R) :
-    ∃! x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ (algSpec (CommRingCat.of R)).obj (op A),
-      toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x =
-        (algSpec (CommRingCat.of R)).map p.op := by
-  refine ⟨p.hom.toSection, p.hom.toUnit_comp_toSection, fun y hy ↦ ?_⟩
-  exact (cancel_epi (toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))))).1
-    (hy.trans p.hom.toUnit_comp_toSection.symm)
-
 /-- Let the rational points `x` and `x'` of `Spec A` and `Spec A'` correspond to the algebra maps
 `p` and `p'`. If `p` is the composite of `t : A ⟶ A'` with `p'`, then `Spec t` maps `x'` to `x`. -/
 lemma comp_algSpec_map_eq_of_comp_eq {A A' : CommAlgCat.{u} R} {t : A ⟶ A'} {p : A ⟶ .of R R}
@@ -143,18 +134,11 @@ lemma comp_algSpec_map_eq_of_comp_eq {A A' : CommAlgCat.{u} R} {t : A ⟶ A'} {p
     (hx' : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x' =
       (algSpec (CommRingCat.of R)).map p'.op) :
     x' ≫ (algSpec (CommRingCat.of R)).map t.op = x := by
-  refine (existsUnique_toUnit_comp_eq_algSpec_map R p).unique ?_ hx
+  refine (cancel_epi (toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))))).1
+    (Eq.trans ?_ hx.symm)
   rw [← Category.assoc, hx']
   exact ((algSpec (CommRingCat.of R)).map_comp _ _).symm.trans
     (congrArg (fun q : A ⟶ .of R R ↦ (algSpec (CommRingCat.of R)).map q.op) h)
-
-/-- Each rational point of `Spec A` corresponds to an algebra map `A → R`. -/
-lemma exists_toUnit_comp_eq_algSpec_map {A : CommAlgCat.{u} R}
-    (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ (algSpec (CommRingCat.of R)).obj (op A)) :
-    ∃ p : A →ₐ[R] R, toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x =
-      (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op := by
-  obtain ⟨p, rfl⟩ := (AlgHom.toSection_bijective (R := R) (A := A)).2 x
-  exact ⟨p, p.toUnit_comp_toSection⟩
 
 end TauCeti
 
