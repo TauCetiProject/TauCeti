@@ -44,6 +44,8 @@ the time quadrature of a one-dimensional motion between two simple turning point
 
 * `TauCeti.integral_one_div_sqrt_mul_sub_mul_sub`, and
   `TauCeti.lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub` for the Lebesgue integral
+* `TauCeti.lintegral_ofReal_inv_sqrt_sub_sq`: the same quadrature for the quadratic
+  `s - (x - b) ^ 2`, `s > 0`, over the whole line
 * `TauCeti.integral_div_sqrt_mul_sub_mul_sub`
 * `TauCeti.integral_one_div_mul_sqrt_mul_sub_mul_sub`
 * `TauCeti.integral_sqrt_mul_sub_mul_sub_div`
@@ -289,6 +291,23 @@ theorem lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub (hab : a < b) :
       intervalIntegrable_one_div_sqrt_mul_sub_mul_sub) (.of_forall fun _ ↦ by positivity),
     ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab.le,
     integral_one_div_sqrt_mul_sub_mul_sub hab]
+
+/-- `∫⁻ x, (√(s - (x - b) ^ 2))⁻¹ = π`, whatever `s > 0` is. Outside the interval on which
+`(x - b) ^ 2 < s` the integrand vanishes. -/
+theorem lintegral_ofReal_inv_sqrt_sub_sq (b : ℝ) {s : ℝ} (hs : 0 < s) :
+    ∫⁻ x, ENNReal.ofReal (√(s - (x - b) ^ 2))⁻¹ = ENNReal.ofReal π := by
+  have hR : 0 < √s := sqrt_pos.2 hs
+  rw [← lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub (show b - √s < b + √s by linarith),
+    ← lintegral_indicator measurableSet_Ioo]
+  refine lintegral_congr fun x => ?_
+  have hx : (x - (b - √s)) * (b + √s - x) = s - (x - b) ^ 2 := by
+    linear_combination sq_sqrt hs.le
+  by_cases h : x ∈ Ioo (b - √s) (b + √s)
+  · rw [indicator_of_mem h, hx, one_div]
+  · have h0 : s - (x - b) ^ 2 ≤ 0 := by
+      rw [sub_nonpos, ← sqrt_le_sqrt_iff (sq_nonneg _), sqrt_sq_eq_abs]
+      exact not_lt.1 fun hlt => h ⟨by linarith [(abs_lt.1 hlt).1], by linarith [(abs_lt.1 hlt).2]⟩
+    rw [indicator_of_notMem h, sqrt_eq_zero_of_nonpos h0, inv_zero, ENNReal.ofReal_zero]
 
 /-- `∫ x in a..b, x / √((x - a) (b - x)) = π (a + b) / 2` for `a < b`. -/
 theorem integral_div_sqrt_mul_sub_mul_sub (hab : a < b) :
