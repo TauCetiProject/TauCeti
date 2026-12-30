@@ -121,9 +121,12 @@ theorem coroot'_apply_eq_of_dominantChamber {f : M →ₗ[R] M₂}
     Q.coroot' j (f x) = P.coroot' i x := by
   have := b.isCrystallographic
   have := b.isReduced
+  have hj' : Q.coroot j ∈ posRootCone Q.flip c.flip := by
+    rw [posRootCone_def]
+    exact AddSubmonoid.subset_closure ⟨j, hj, rfl⟩
   have key {x : M} (hx : x ∈ dominantChamber P b) : Q.coroot' j (f x) = P.coroot' i x := by
     refine le_antisymm ?_
-      (coroot'_le_coroot'_apply_of_mem_dominantChamber (fun x ↦ (hdom x).mpr) hi hj hij hx)
+      (coroot'_le_coroot'_apply_of_mem_dominantChamber (fun x ↦ (hdom x).mpr) hi hj' hij hx)
     -- `f x + sⱼ (f x)` is dominant and is the image of `2x - ⟨f x, βⱼ^∨⟩ αᵢ`
     have h := (hdom (x + (x - Q.coroot' j (f x) • P.root i))).mp <| by
       simpa [reflection_apply, hij] using add_reflection_mem_dominantChamber ((hdom x).mpr hx) hj

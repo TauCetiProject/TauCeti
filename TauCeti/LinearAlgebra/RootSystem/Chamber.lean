@@ -61,7 +61,8 @@ Weyl-invariant.
 * `RootPairing.add_reflection_mem_dominantChamber`: the sum of a dominant weight and its image under
   a simple reflection is dominant.
 * `RootPairing.coroot'_le_coroot'_apply_of_mem_dominantChamber`: a linear map preserving dominance
-  and matching two simple roots does not decrease the corresponding coroot on dominant weights.
+  and carrying a simple root to a root with positive coroot does not decrease the corresponding
+  coroot on dominant weights.
 * `RootPairing.convex_dominantChamber`: the closed dominant chamber is convex.
 * `RootPairing.mem_openDominantChamber_of_isRegularWeight` and
   `RootPairing.isRegularWeight_of_mem_openDominantChamber`: strict dominance is equivalent to
@@ -462,15 +463,19 @@ theorem toLinearMap_sum_smul_coroot_nonneg_iff [IsStrictOrderedRing R] {x : M}
 end PartialOrder
 
 variable {P b} in
-/-- If a linear map carries dominant weights to dominant weights and a simple root to a simple root,
-then the coroot of the first is at most that of the second on dominant weights. -/
+/-- If a linear map carries dominant weights to dominant weights and a simple root to a root whose
+coroot is a sum of simple coroots, then the coroot of the first is at most that of the second on
+dominant weights. The second root need not be simple: the generator of the root lattice of `A₁` may
+map to the highest root of `A₂`. -/
 theorem coroot'_le_coroot'_apply_of_mem_dominantChamber [LinearOrder R] [IsOrderedRing R]
     {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
     {Q : RootPairing ι₂ R M₂ N₂} {c : Q.Base} {f : M →ₗ[R] M₂}
     (hdom : ∀ x ∈ dominantChamber P b, f x ∈ dominantChamber Q c) {i : ι} (hi : i ∈ b.support)
-    {j : ι₂} (hj : j ∈ c.support) (hij : f (P.root i) = Q.root j) {x : M}
+    {j : ι₂} (hj : Q.coroot j ∈ posRootCone Q.flip c.flip) (hij : f (P.root i) = Q.root j) {x : M}
     (hx : x ∈ dominantChamber P b) : P.coroot' i x ≤ Q.coroot' j (f x) := by
-  have h := (mem_dominantChamber Q c _).mp (hdom _ (add_reflection_mem_dominantChamber hx hi)) j hj
+  have h : 0 ≤ Q.coroot' j (f (x + P.reflection i x)) :=
+    Q.flip.toLinearMap_apply_nonneg_of_mem_posRootCone (b := c.flip)
+      ((mem_dominantChamber Q c _).mp (hdom _ (add_reflection_mem_dominantChamber hx hi))) hj
   simp only [reflection_apply, map_add, map_sub, map_smul, hij, root_coroot'_eq_pairing,
     pairing_same, smul_eq_mul] at h
   rw [← add_sub_assoc, sub_nonneg, mul_two, ← two_nsmul, ← two_nsmul] at h
