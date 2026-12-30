@@ -75,7 +75,9 @@ The symbol at the spectral parameter `λ` is `a(x, ξ, λ⁻¹)`. This is the cl
   rule in `r` (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_comp`, from
   `ContinuousLinearMap.iteratedDeriv_of_bilinear` applied to `ContinuousLinearMap.compL`), each
   term `∂_r^i b ∘ ∂_r^(j - i) a` having order `m' + d i + m + d (j - i) = m' + m + d j`.
-  Composition is bilinear, commutes with the order inclusions and is associative.
+  Composition is bilinear, commutes with the order inclusions and is associative, and the
+  pointwise power `b ^ k`, `k ≠ 0`, has order `k m`
+  (`TauCeti.WeakParameterSymbol.exists_forall_coefficient_eq_pow`).
 * `TauCeti.WeakParameterSymbol.shiftedLaplacianNormalizedResolvent`: on a sector
   `Re r ≤ c ‖r‖`, `c < 1`, of reciprocal parameters, the normalized resolvent symbol
   `(1 - r (1 + ‖ξ‖²))⁻¹` of `1 - Δ` has frequency order `0` and anisotropy `2`. Its `j`-th
@@ -917,6 +919,18 @@ theorem comp_assoc {U' : Type*} [NormedAddCommGroup U'] [NormedSpace ℂ U']
     (c.comp b).comp a = inclusion (add_assoc m'' m' m).ge le_rfl (c.comp (b.comp a)) := by
   ext p r
   simp [ContinuousLinearMap.comp_assoc]
+
+/-- The pointwise power `b ^ k`, for `k ≠ 0`, of a weakly parameter-dependent symbol of order `m`
+is one of order `k m`. -/
+theorem exists_forall_coefficient_eq_pow (b : WeakParameterSymbol n R V V d m) {k : ℕ}
+    (hk : k ≠ 0) : ∃ c : WeakParameterSymbol n R V V d (k * m),
+      ∀ p r, c.coefficient p r = b.coefficient p r ^ k := by
+  induction k, Nat.one_le_iff_ne_zero.2 hk using Nat.le_induction with
+  | base => exact ⟨b.inclusion (by simp) le_rfl, by simp⟩
+  | succ k hk' ih =>
+    obtain ⟨c, hc⟩ := ih (Nat.one_le_iff_ne_zero.1 hk')
+    refine ⟨(c.comp b).inclusion (by push_cast; linarith) le_rfl, fun p r ↦ ?_⟩
+    rw [coefficient_inclusion, coefficient_comp, hc, pow_succ, ContinuousLinearMap.mul_def]
 
 /-- A weakly parameter-dependent symbol `ψ(x) B(r, x, ξ)`, cut off on the output by `ψ`, vanishes
 at the positions outside the support of `ψ`, at every `r ∈ ℂ`. -/
