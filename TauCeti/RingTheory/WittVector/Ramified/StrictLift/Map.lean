@@ -11,7 +11,7 @@ import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.RingHom
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.LocalRing.RingHom.Basic

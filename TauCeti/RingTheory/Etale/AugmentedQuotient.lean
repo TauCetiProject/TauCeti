@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.RingTheory.Ideal.IsAugmentation
 import TauCeti.RingTheory.Etale.Lifting
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Jets of augmented algebras along formally étale maps
@@ -37,17 +38,16 @@ theorem quotientKerPowMap_bijective (f : A →ₐ[R] B) (ε : B →ₐ[R] R) (n 
   have hI : RingHom.ker (ε.comp f : A →+* R) ≤ (RingHom.ker (ε : B →+* R)).comap (algebraMap A B) :=
     fun a ha ↦ ha
   have hF : ⇑(f.quotientKerPowMap ε n) = Ideal.quotientMap (RingHom.ker (ε : B →+* R) ^ (n + 1))
-      (algebraMap A B) ((Ideal.pow_right_mono hI _).trans (Ideal.le_comap_pow _ _)) :=
+      (algebraMap A B) (Ideal.pow_le_comap_pow_of_le_comap (algebraMap A B) hI _) :=
     funext fun x ↦ by
       obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
       exact f.quotientKerPowMap_mk ε n a
   -- Modulo the augmentation ideals themselves, both quotients are `R`.
   have h : Function.Bijective (Ideal.quotientMap _ (algebraMap A B) hI) := by
     refine ⟨Ideal.quotientMap_injective' fun a ha ↦ ha, fun y ↦ ?_⟩
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
-    refine ⟨Ideal.Quotient.mk _ (algebraMap R A (ε b)), ?_⟩
-    rw [Ideal.quotientMap_mk, Ideal.Quotient.eq, RingHom.mem_ker, map_sub, sub_eq_zero]
-    exact (congrArg ε (f.commutes _)).trans (ε.commutes _)
+    obtain ⟨r, rfl⟩ := ε.mk_ker_comp_algebraMap_bijective.2 y
+    exact ⟨Ideal.Quotient.mk _ (algebraMap R A r),
+      Ideal.quotientMap_mk.trans (congrArg _ (f.commutes r))⟩
   exact hF ▸ TauCeti.Algebra.FormallyEtale.quotientMap_pow_bijective hI h (n + 1)
 
 /-- The jet isomorphism at compatible augmentations along a formally étale morphism. -/

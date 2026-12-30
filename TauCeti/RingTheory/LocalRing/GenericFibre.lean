@@ -23,6 +23,7 @@ import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Artinian.Finite
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Away.Basic

@@ -83,8 +83,8 @@ their restrictions to the module.
   is precomplete at its own maximal ideal, without a Noetherian hypothesis.
 * `IsAdicComplete.of_finite_of_isLocalRing`: a finite local algebra over a complete Noetherian
   local ring is complete at its own maximal ideal.
-* `IsAdicComplete.of_finite_of_isLocalRing_of_fg`: over a complete local ring it suffices that the
-  maximal ideal is finitely generated, since the ring is then Noetherian.
+* `TauCeti.IsAdicComplete.of_finite_of_isLocalRing_of_fg`: over a complete local ring it suffices
+  that the maximal ideal is finitely generated, since the ring is then Noetherian.
 * `AdicCompletion.ofTensorProduct_bijective_of_finite_projective`: completion of a finite
   projective module agrees with scalar extension to the completed ring.
 * `AdicCompletion.linearMap_ext_of_finite`: a linear map over the completion out of the completion
@@ -345,9 +345,10 @@ theorem IsAdicComplete.of_finite_of_isLocalRing (R S : Type*) [CommRing R] [IsLo
 
 /-- A finite local algebra over a complete local ring with finitely generated maximal ideal is
 complete for its own maximal ideal. The base ring is automatically Noetherian. -/
-theorem IsAdicComplete.of_finite_of_isLocalRing_of_fg (R S : Type*) [CommRing R] [IsLocalRing R]
-    [IsAdicComplete (IsLocalRing.maximalIdeal R) R] (h : (IsLocalRing.maximalIdeal R).FG)
-    [CommRing S] [IsLocalRing S] [Algebra R S] [Module.Finite R S] :
+theorem TauCeti.IsAdicComplete.of_finite_of_isLocalRing_of_fg (R S : Type*) [CommRing R]
+    [IsLocalRing R] [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
+    (h : (IsLocalRing.maximalIdeal R).FG) [CommRing S] [IsLocalRing S] [Algebra R S]
+    [Module.Finite R S] :
     IsAdicComplete (IsLocalRing.maximalIdeal S) S := by
   let := Ideal.Quotient.field (IsLocalRing.maximalIdeal R)
   have := Ideal.isNoetherianRing_of_isAdicComplete (IsLocalRing.maximalIdeal R) h

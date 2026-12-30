@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RingHom.Etale
-public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
+public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 public import TauCeti.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.FontaineTheta
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Quotient
+public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Map
 
 import Mathlib.FieldTheory.Finiteness
-import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Etale
 
 /-!
@@ -38,11 +38,17 @@ compare the completed period rings over `O` and `O'` in
 
 ## Main definitions
 
+* `TauCeti.TwistedPreTilt.changeIdealAlgEquiv`: the change of ideal as an isomorphism of
+  `O`-algebras.
 * `TauCeti.RamifiedWittVector.coefficientMap`: the map `W_π(R^(♭,Q)) → W_π'(R^(♭,Q'))`.
 
 ## Main results
 
 * `TauCeti.TwistedPreTilt.changeIdeal_algebraMap`: the change of ideal extends `O → O'`.
+* `TauCeti.RamifiedWittVector.coefficientMap_eq_map`: `coefficientMap` is a map of strict lifts.
+* `TauCeti.RamifiedWittVector.coefficientMap_teichmuller`,
+  `TauCeti.RamifiedWittVector.coefficientMap_frobenius_pow`: its values on Teichmüller
+  representatives, and its compatibility with Frobenius.
 * `TauCeti.RamifiedWittVector.fontaineTheta_coefficientMap`: compatibility with Fontaine's maps.
 * `TauCeti.RamifiedWittVector.coefficientMap_map_mapOfResidueField`,
   `TauCeti.RamifiedWittVector.coefficientMap_self`,
@@ -114,6 +120,25 @@ theorem changeIdeal_algebraMap (a : O) :
   rw [mk_coeff_changeIdeal _ hm, mk_coeff_algebraMap_of_residueField, h₁,
     ← Ideal.Quotient.mk_algebraMap, ← IsScalarTower.algebraMap_apply]
 
+section AlgEquiv
+
+variable [Algebra O (TwistedPreTilt (Ideal.span {algebraMap O' R π'}) p f' P')]
+  [IsScalarTower O O' (TwistedPreTilt (Ideal.span {algebraMap O' R π'}) p f' P')]
+
+/-- The isomorphism `changeIdeal` between the twisted pretilts of `R` for `(π)` and for `(π')`, as
+an isomorphism of `O`-algebras. -/
+noncomputable def changeIdealAlgEquiv : TwistedPreTilt 𝔭 p f P ≃ₐ[O] TwistedPreTilt 𝔭' p f' P' :=
+  .ofCommutes (changeIdeal 𝔭_le) fun a ↦ (changeIdeal_algebraMap a).trans
+    (IsScalarTower.algebraMap_apply O O' (TwistedPreTilt 𝔭' p f' P') a).symm
+
+/-- The isomorphism `changeIdealAlgEquiv` is `changeIdeal`. -/
+@[simp]
+theorem changeIdealAlgEquiv_apply (x : TwistedPreTilt 𝔭 p f P) :
+    (changeIdealAlgEquiv x : TwistedPreTilt 𝔭' p f' P') = changeIdeal 𝔭_le x :=
+  (rfl)
+
+end AlgEquiv
+
 end TwistedPreTilt
 
 namespace RamifiedWittVector
@@ -132,26 +157,19 @@ local notation "W" => RamifiedWittVector π
 local notation "W'" => RamifiedWittVector π'
   (TwistedPreTilt (Ideal.span {algebraMap O' R π'}) p f' (Q'.map (algebraMap O' R)))
 
-/-- The map `coefficientMap` as an `O`-algebra map, for the `O`-algebra structures on `T'` and `W'`
-that come from `O → O'`. -/
-private noncomputable def coefficientAlgHom [Algebra O T'] [IsScalarTower O O' T'] [Algebra O W']
-    [IsScalarTower O O' W'] : W →ₐ[O] W' :=
-  (isStrictLift_ghostComponent_zero (π := π) (A := T) algebraMap_uniformizer_eq_zero).map
-    (isStrictLift_ghostComponent_zero (π := π') (A := T') algebraMap_uniformizer_eq_zero)
-    { (changeIdeal 𝔭_le : T ≃+* T').toRingHom with
-      commutes' a := (changeIdeal_algebraMap a).trans
-        (IsScalarTower.algebraMap_apply O O' T' a).symm }
-
 /-- **Extension of coefficients** `W_π(R^(♭,Q)) → W_π'(R^(♭,Q'))`: the ring map over `O → O'` that
 lifts the identification `TauCeti.TwistedPreTilt.changeIdeal` of the two twisted pretilts. It is
 characterized by `coefficientMap_algebraMap` and `coeff_zero_coefficientMap`, see
-`ringHom_ext_coeff_zero`. -/
+`ringHom_ext_coeff_zero`. For the `O`-algebra structures that come from `O → O'`, it is the map
+`TauCeti.IsStrictLift.map` of strict lifts (`coefficientMap_eq_map`). -/
 noncomputable def coefficientMap : W →+* W' :=
   letI : Algebra O T' := .compHom T' (algebraMap O O')
   letI : Algebra O W' := .compHom W' (algebraMap O O')
   haveI : IsScalarTower O O' T' := .of_algebraMap_eq fun _ ↦ rfl
   haveI : IsScalarTower O O' W' := .of_algebraMap_eq fun _ ↦ rfl
-  (coefficientAlgHom : W →ₐ[O] W').toRingHom
+  ((isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero).map
+    (isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero)
+      (changeIdealAlgEquiv : T ≃ₐ[O] T').toAlgHom : W →ₐ[O] W').toRingHom
 
 /-- `coefficientMap` extends `O → O'`. -/
 @[simp]
@@ -173,10 +191,61 @@ theorem coeff_zero_coefficientMap (x : W) :
   have : IsScalarTower O O' T' := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower O O' W' := .of_algebraMap_eq fun _ ↦ rfl
   rw [← ghostComponent_zero, ← ghostComponent_zero, coefficientMap, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, coefficientAlgHom]
+    RingHom.coe_coe, IsStrictLift.apply_map]
+  exact changeIdealAlgEquiv_apply _
+
+/-- **`coefficientMap` is the map of strict lifts** of the change of ideal, for any `O`-algebra
+structures on `R^(♭,Q')` and `W_π'(R^(♭,Q'))` that are compatible with `O → O'`. -/
+theorem coefficientMap_eq_map [Algebra O T'] [IsScalarTower O O' T'] [Algebra O W']
+    [IsScalarTower O O' W'] :
+    (coefficientMap : W →+* W') =
+      ((isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero).map
+        (isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero)
+          (changeIdealAlgEquiv : T ≃ₐ[O] T').toAlgHom : W →ₐ[O] W') :=
+  ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero algebraMap_uniformizer_eq_zero
+    (by simp) (fun a ↦ by simp [← IsScalarTower.algebraMap_apply O O' W']) fun x ↦ by
+      rw [coeff_zero_coefficientMap, RingHom.coe_coe, ← ghostComponent_zero (π := π'),
+        IsStrictLift.apply_map, ghostComponent_zero]
+      exact (changeIdealAlgEquiv_apply _).symm
+
+/-- `coefficientMap` sends the Teichmüller representative of `a` to that of its image under the
+change of ideal. -/
+@[simp]
+theorem coefficientMap_teichmuller (a : T) :
+    (coefficientMap (teichmuller a : W) : W') = teichmuller (changeIdeal 𝔭_le a) := by
+  let : Algebra O T' := .compHom T' (algebraMap O O')
+  let : Algebra O W' := .compHom W' (algebraMap O O')
+  have : IsScalarTower O O' T' := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower O O' W' := .of_algebraMap_eq fun _ ↦ rfl
+  have h := (isStrictLift_ghostComponent_zero (π := π) (A := T)
+    algebraMap_uniformizer_eq_zero).map_wittEquiv_teichmuller (isStrictLift_ghostComponent_zero
+      (π := π') (A := T') algebraMap_uniformizer_eq_zero)
+      (changeIdealAlgEquiv : T ≃ₐ[O] T').toAlgHom a
+  rw [IsStrictLift.wittEquiv_teichmuller _ teichmuller (by simp),
+    IsStrictLift.wittEquiv_teichmuller _ teichmuller (by simp)] at h
+  rw [coefficientMap_eq_map]
+  exact h.trans (congrArg _ (changeIdealAlgEquiv_apply a))
+
+/-- **Frobenius.** If the residue fields of `O` and `O'` have `p ^ f` and `p ^ (m * f)` elements,
+then `coefficientMap` intertwines the `m`-th power of the Frobenius of `W_π(R^(♭,Q))` and the
+Frobenius of `W_π'(R^(♭,Q'))`. -/
+theorem coefficientMap_frobenius_pow {m : ℕ} (hm : f' = m * f) (x : W) :
+    (coefficientMap ((frobenius ^ m) x) : W') = frobenius (coefficientMap x) := by
+  let : Algebra O T' := .compHom T' (algebraMap O O')
+  let : Algebra O W' := .compHom W' (algebraMap O O')
+  have : IsScalarTower O O' T' := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower O O' W' := .of_algebraMap_eq fun _ ↦ rfl
+  have hcard : Nat.card (ResidueField O') = Nat.card (ResidueField O) ^ m := by
+    rw [(Fact.out : Nat.card (ResidueField O) = p ^ f),
+      (Fact.out : Nat.card (ResidueField O') = p ^ f'), hm, mul_comm, pow_mul]
+  rw [coefficientMap_eq_map, AlgHom.coe_pow]
   exact (isStrictLift_ghostComponent_zero (π := π) (A := T)
-    algebraMap_uniformizer_eq_zero).apply_map (isStrictLift_ghostComponent_zero (π := π') (A := T')
-      algebraMap_uniformizer_eq_zero) _ x
+    algebraMap_uniformizer_eq_zero).map_frobenius (isStrictLift_ghostComponent_zero (π := π')
+      (A := T') algebraMap_uniformizer_eq_zero) _
+      (fun y ↦ by rw [ghostComponent_zero, ghostComponent_zero,
+        coeff_frobenius_of_algebraMap_eq_zero algebraMap_uniformizer_eq_zero])
+      (fun y ↦ by rw [ghostComponent_zero, ghostComponent_zero,
+        coeff_frobenius_of_algebraMap_eq_zero algebraMap_uniformizer_eq_zero]) hcard x
 
 /-- Without a change of the coefficients, the uniformizer or the polynomial, `coefficientMap` is the
 identity. -/
@@ -230,11 +299,8 @@ theorem coefficientMap_map_mapOfResidueField {S : Type*} [CommRing S] [Algebra O
     (g := coefficientMap.comp (map (mapOfResidueField (g.restrictScalars O))).toRingHom)
     (h := (map (mapOfResidueField g)).toRingHom.comp coefficientMap) (by simp) (by simp)
       fun y ↦ ?_) x)
-  have hg := Ideal.span_singleton_le_comap_span_singleton (g : R →+* S) (algebraMap O R π)
-  have hg' := Ideal.span_singleton_le_comap_span_singleton (g : R →+* S) (algebraMap O' R π')
-  rw [RingHom.coe_coe, AlgHom.commutes] at hg'
-  rw [RingHom.coe_coe, IsScalarTower.algebraMap_apply O O' R, AlgHom.commutes,
-    ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply] at hg
+  have hg := TwistedPreTilt.le_comap_span (π := π) (g.restrictScalars O)
+  have hg' := TwistedPreTilt.le_comap_span (π := π') g
   simpa [mapOfResidueField_apply _ hg'] using (congrArg _ (mapOfResidueField_apply
     (g.restrictScalars O) hg (y.coeff 0))).trans
       (changeIdeal_map 𝔭_le 𝔭_le (g : R →+* S) hg hg' (y.coeff 0))
@@ -271,10 +337,11 @@ theorem formallyEtale_algebraMap_comp_coefficientMap [Module.Finite O O']
   let : Algebra O W' := .compHom W' (algebraMap O O')
   have : IsScalarTower O O' T' := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower O O' W' := .of_algebraMap_eq fun _ ↦ rfl
-  exact (isStrictLift_ghostComponent_zero (π := π) (A := T)
-    algebraMap_uniformizer_eq_zero).formallyEtale_map
-      (isStrictLift_ghostComponent_zero (π := π') (A := T') algebraMap_uniformizer_eq_zero)
-      (changeIdeal 𝔭_le).bijective E' L'
+  rw [coefficientMap_eq_map]
+  exact (isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero)
+    |>.formallyEtale_algebraMap_comp_map
+      (isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero)
+      (changeIdealAlgEquiv : T ≃ₐ[O] T').bijective E' L'
 
 end RamifiedWittVector
 

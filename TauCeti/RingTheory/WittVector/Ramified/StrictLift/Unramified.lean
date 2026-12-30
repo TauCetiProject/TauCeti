@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Map
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.RingTheory.AdicCompletion.LocalRing
 import Mathlib.RingTheory.Unramified.LocalRing
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 
@@ -145,18 +146,22 @@ theorem natCard_residueField (hρ : IsStrictLift π ρ) :
   (natCard_eq_natCard_residueField_of_surjective (f := (ρ : U →+* K)) hρ.surjective).symm
 
 omit [IsLocalRing U] in
-/-- Over a precomplete `O` with finite residue field, a strict lift of a finite extension of the
-residue field is formally unramified. -/
-theorem formallyUnramified [IsPrecomplete (Ideal.span {π}) O] [Finite (ResidueField O)]
-    [Fact (maximalIdeal O = Ideal.span {π})] [Module.Finite O K] (hρ : IsStrictLift π ρ) :
-    Algebra.FormallyUnramified O U := by
+/-- Over a `π`-adically precomplete `O`, a strict lift along `π` of a field that is finite over `O`
+is formally unramified. The element `π` need not generate the maximal ideal of `O`, and the residue
+field of `O` is automatically finite. -/
+theorem formallyUnramified [IsPrecomplete (Ideal.span {π}) O] [Module.Finite O K]
+    (hρ : IsStrictLift π ρ) : Algebra.FormallyUnramified O U := by
   have := hρ.moduleFinite
   have := hρ.isLocalRing
-  have h : (maximalIdeal O).map (algebraMap O U) = maximalIdeal U := by
-    rw [hρ.maximalIdeal_eq, (Fact.out : maximalIdeal O = Ideal.span {π}), Ideal.map_span,
-      Set.image_singleton]
-  have : IsLocalHom (algebraMap O U) := ((local_hom_tfae (algebraMap O U)).out 1 3).2 h.le
-  exact .of_map_maximalIdeal h
+  have : IsLocalHom (algebraMap O U) := IsLocalRing.isLocalHom_algebraMap_of_isIntegral O U
+  -- If the residue field were infinite, `a ↦ a ^ 0` would be injective on `K`.
+  have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero fun h ↦ zero_ne_one <|
+    hρ.perfectRing.bijective_frobenius.injective (a₁ := (0 : K)) (a₂ := 1) (by simp [h])
+  refine .of_map_maximalIdeal (le_antisymm (IsLocalRing.map_maximalIdeal_le_of_isMaximal
+    (maximalIdeal.isMaximal U)) ?_)
+  rw [hρ.maximalIdeal_eq, Ideal.span_singleton_le_iff_mem]
+  refine Ideal.mem_map_of_mem _ ((mem_maximalIdeal π).2 fun h ↦ ?_)
+  simpa [hρ.algebraMap_eq_zero] using h.map (algebraMap O K)
 
 end Field
 

@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RingHom.Etale
+public import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.Quotient.Frobenius
-import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 
@@ -174,42 +175,40 @@ theorem TauCeti.Algebra.FormallyEtale.quotientMap_pow_bijective {L L' : Type*} [
     (hI : I ≤ I'.comap (algebraMap L L'))
     (h : Function.Bijective (Ideal.quotientMap I' (algebraMap L L') hI)) (n : ℕ) :
     Function.Bijective (Ideal.quotientMap (I' ^ n) (algebraMap L L')
-      ((Ideal.pow_right_mono hI n).trans (Ideal.le_comap_pow _ n))) := by
+      (Ideal.pow_le_comap_pow_of_le_comap (algebraMap L L') hI n)) := by
   obtain rfl | hn := eq_or_ne n 0
   · have h₁ : Subsingleton (L ⧸ I ^ 0) := Ideal.Quotient.subsingleton_iff.2 (by simp)
     have h₂ : Subsingleton (L' ⧸ I' ^ 0) := Ideal.Quotient.subsingleton_iff.2 (by simp)
     exact ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
   -- The reductions `p` and `q` have nilpotent kernels.
-  have hle : ∀ a ∈ I ^ n, Ideal.Quotient.mkₐ L I a = 0 := fun a ha ↦
-    Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.pow_le_self hn ha)
-  have hle' : ∀ a ∈ I' ^ n, Ideal.Quotient.mkₐ L I' a = 0 := fun a ha ↦
-    Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.pow_le_self hn ha)
-  let p : L ⧸ I ^ n →ₐ[L] L ⧸ I := Ideal.Quotient.liftₐ _ _ hle
-  let q : L' ⧸ I' ^ n →ₐ[L] L' ⧸ I' := Ideal.Quotient.liftₐ _ _ hle'
-  have hp : RingHom.ker (p : L ⧸ I ^ n →+* L ⧸ I) ^ n = ⊥ :=
-    Ideal.ker_liftₐ_pow_eq_bot hle (by rw [Ideal.Quotient.mkₐ_ker])
-  have hq : RingHom.ker (q : L' ⧸ I' ^ n →+* L' ⧸ I') ^ n = ⊥ :=
-    Ideal.ker_liftₐ_pow_eq_bot hle' (by rw [Ideal.Quotient.mkₐ_ker])
+  let p : L ⧸ I ^ n →ₐ[L] L ⧸ I := Ideal.Quotient.factorₐ L (Ideal.pow_le_self hn)
+  let q : L' ⧸ I' ^ n →ₐ[L] L' ⧸ I' := Ideal.Quotient.factorₐ L (Ideal.pow_le_self hn)
+  have hp : RingHom.ker (p : L ⧸ I ^ n →+* L ⧸ I) ^ n = ⊥ := by
+    rw [Ideal.Quotient.coe_factorₐ, Ideal.Quotient.factor_ker, ← Ideal.map_pow,
+      Ideal.map_quotient_self]
+  have hq : RingHom.ker (q : L' ⧸ I' ^ n →+* L' ⧸ I') ^ n = ⊥ := by
+    rw [Ideal.Quotient.coe_factorₐ, Ideal.Quotient.factor_ker, ← Ideal.map_pow,
+      Ideal.map_quotient_self]
   let e : (L ⧸ I) ≃ₐ[L] L' ⧸ I' := .ofBijective (Ideal.quotientMapₐ I' (Algebra.ofId L L') hI) h
   let φ := Ideal.quotientMapₐ (I' ^ n) (Algebra.ofId L L')
-    ((Ideal.pow_right_mono hI n).trans (Ideal.le_comap_pow _ n))
+    (Ideal.pow_le_comap_pow_of_le_comap _ hI n)
   -- The inverse `g` lifts the reduction `L' → L' ⧸ I' ≃ L ⧸ I` to `L ⧸ I ^ n`.
   obtain ⟨g, hg, -⟩ := Algebra.FormallyEtale.existsUnique_lift_of_surjective p
-    (Ideal.Quotient.lift_surjective_of_surjective _ hle Ideal.Quotient.mk_surjective) ⟨n, hp⟩
+    (Ideal.Quotient.factor_surjective (Ideal.pow_le_self hn)) ⟨n, hp⟩
     ((e.symm : (L' ⧸ I') →ₐ[L] L ⧸ I).comp (Ideal.Quotient.mkₐ L I'))
   have hφg : φ.comp g = Ideal.Quotient.mkₐ L (I' ^ n) := by
     refine Algebra.FormallyUnramified.lift_unique' q ⟨n, hq⟩ _ _ ?_
     have hφ : q.comp φ = (e : (L ⧸ I) →ₐ[L] L' ⧸ I').comp p :=
       Ideal.Quotient.algHom_ext _ (Subsingleton.elim _ _)
     rw [← AlgHom.comp_assoc, hφ, AlgHom.comp_assoc, hg, ← AlgHom.comp_assoc, e.comp_symm,
-      AlgHom.id_comp, Ideal.Quotient.liftₐ_comp]
+      AlgHom.id_comp, Ideal.Quotient.factorₐ_comp_mk]
   have hker : ∀ x ∈ I' ^ n, g x = 0 := by
     have hle₁ : I' ≤ (RingHom.ker (p : L ⧸ I ^ n →+* L ⧸ I)).comap (g : L' →+* L ⧸ I ^ n) :=
       fun x hx ↦ congr($hg x).trans <| by
         rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.2 hx,
           map_zero]
     intro x hx
-    have := (Ideal.pow_right_mono hle₁ n).trans (Ideal.le_comap_pow _ n) hx
+    have := Ideal.map_mem_pow_of_le_comap _ hle₁ hx
     rwa [hp] at this
   have hgφ : (Ideal.Quotient.liftₐ (I' ^ n) g hker).comp φ = .id L _ :=
     Ideal.Quotient.algHom_ext _ (Subsingleton.elim _ _)

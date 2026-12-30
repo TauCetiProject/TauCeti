@@ -56,10 +56,8 @@ theorem TauCeti.Algebra.FormallyEtale.of_isPushout_of_isLocalization (O U : Type
     Algebra.FormallyEtale S L' := by
   let : Algebra O' L' := ((algebraMap S' L').comp (algebraMap O' S')).toAlgebra
   have : IsScalarTower O' S' L' := .of_algebraMap_eq fun _ ↦ rfl
-  let : Algebra E' L' := (IsLocalization.lift (M := M) (S := E') (g := algebraMap O' L') fun m ↦
-    IsLocalization.map_units L' (⟨_, Algebra.mem_algebraMapSubmonoid_of_mem m⟩ :
-      Algebra.algebraMapSubmonoid S' M)).toAlgebra
-  have : IsScalarTower O' E' L' := .of_algebraMap_eq fun x ↦ (IsLocalization.lift_eq _ x).symm
+  let : Algebra E' L' := localizationAlgebra M S'
+  have : IsScalarTower O' E' L' := isScalarTower_localizationAlgebra M S'
   have h : Algebra.IsPushout O' E' S' L' := (Algebra.isPushout_of_isLocalization M E' S' L').symm
   let : Algebra U E' := ((algebraMap O' E').comp (algebraMap U O')).toAlgebra
   have : IsScalarTower U O' E' := .of_algebraMap_eq fun _ ↦ rfl

@@ -25,7 +25,8 @@ Let `O → O'` be a finite extension of local rings with maximal ideals `(π)` a
 complete with finite residue field and `π` is a nonzerodivisor. Let `S` be a strict lift over
 `O` of a perfect algebra `A`, and `S'` a strict lift over `O'` of an algebra `A'`. An isomorphism
 `A ≃ A'` over `O` lifts to an `O`-algebra map `S → S'`. If `O'[1/π']` is formally étale over `O`,
-then `S'[1/π']` is formally étale over `S` (`TauCeti.IsStrictLift.formallyEtale_map`).
+then `S'[1/π']` is formally étale over `S`
+(`TauCeti.IsStrictLift.formallyEtale_algebraMap_comp_map`).
 
 For the ring of integers `O` of a local field and that of a finite extension, the hypothesis says
 that the extension of fields is separable. It may be arbitrarily ramified, and no finiteness is
@@ -41,8 +42,8 @@ nilpotent, and `S'[1/π']` is zero.
 
 ## Main results
 
-* `TauCeti.IsStrictLift.formallyEtale_map`: the map of strict lifts over `O → O'` is formally étale
-  after inverting `π'`.
+* `TauCeti.IsStrictLift.formallyEtale_algebraMap_comp_map`: the map of strict lifts over `O → O'` is
+  formally étale after inverting `π'`.
 
 ## References
 
@@ -63,9 +64,9 @@ variable {O O' : Type*} [CommRing O] [IsLocalRing O] [CommRing O'] [IsLocalRing 
   {S S' A : Type*} [CommRing S] [Algebra O S] [CommRing S'] [Algebra O' S'] [Algebra O S']
   [IsScalarTower O O' S'] [CommRing A] [Algebra O A] {ρ : S →ₐ[O] A}
 
-/-- The case of `TauCeti.IsStrictLift.formallyEtale_map` in which `S` and `S'` are strict lifts of
-the same algebra and `π'` is a nonzerodivisor. -/
-private theorem formallyEtale_map_id (hπ' : π' ∈ nonZeroDivisors O')
+/-- The case of `TauCeti.IsStrictLift.formallyEtale_algebraMap_comp_map` in which `S` and `S'` are
+strict lifts of the same algebra and `π'` is a nonzerodivisor. -/
+private theorem formallyEtale_algebraMap_comp_map_id (hπ' : π' ∈ nonZeroDivisors O')
     [IsAdicComplete (Ideal.span {π'}) O'] [Algebra O' A] [IsScalarTower O O' A]
     {ρ' : S' →ₐ[O'] A} (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π' ρ')
     (E' : Type*) [CommRing E'] [Algebra O' E'] [Algebra O E'] [IsScalarTower O O' E']
@@ -122,9 +123,9 @@ coefficients is.** Let `O` be complete and `O → O'` a finite extension with `E
 étale over `O`. Let `S` and `S'` be strict lifts of `A` over `O` and of `A'` over `O'`, and let
 `ψ : A → A'` be an isomorphism over `O`. Then `L' = S'[1/π']` is formally étale over `S`, along the
 map `S → S'` that lifts `ψ`. -/
-theorem formallyEtale_map {A' : Type*} [CommRing A'] [Algebra O A'] [Algebra O' A']
-    [IsScalarTower O O' A'] {ρ' : S' →ₐ[O'] A'} (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π' ρ')
-    {ψ : A →ₐ[O] A'} (hψ : Function.Bijective ψ)
+theorem formallyEtale_algebraMap_comp_map {A' : Type*} [CommRing A'] [Algebra O A']
+    [Algebra O' A'] [IsScalarTower O O' A'] {ρ' : S' →ₐ[O'] A'} (hρ : IsStrictLift π ρ)
+    (hρ' : IsStrictLift π' ρ') {ψ : A →ₐ[O] A'} (hψ : Function.Bijective ψ)
     (E' : Type*) [CommRing E'] [Algebra O' E'] [Algebra O E'] [IsScalarTower O O' E']
     [IsLocalization.Away π' E'] [Algebra.FormallyEtale O E']
     (L' : Type*) [CommRing L'] [Algebra S' L'] [IsLocalization.Away (algebraMap O' S' π') L'] :
@@ -137,7 +138,7 @@ theorem formallyEtale_map {A' : Type*} [CommRing A'] [Algebra O A'] [Algebra O' 
   have : IsAdicComplete (Ideal.span {π'}) O' := hO' ▸
     IsAdicComplete.of_finite_of_isLocalRing_of_fg O O' (hO ▸ Submodule.fg_span_singleton π)
   by_cases hπ' : π' ∈ nonZeroDivisors O'
-  · exact hψρ.formallyEtale_map_id hπ' hρ' E' L'
+  · exact hψρ.formallyEtale_algebraMap_comp_map_id hπ' hρ' E' L'
   · -- Otherwise `π'` is nilpotent, and `L'` is zero.
     have := IsLocalization.subsingleton (S := L') (M := .powers (algebraMap O' S' π'))
       ((IsLocalRing.isNilpotent_of_notMem_nonZeroDivisors hO' hπ').map (algebraMap O' S'))

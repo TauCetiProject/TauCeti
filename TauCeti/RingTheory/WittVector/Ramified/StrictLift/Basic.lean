@@ -141,16 +141,14 @@ element `π` vanishes in `K` and `K` is perfect automatically. -/
 theorem isStrictLift_ghostComponent_zero_of_finite :
     IsStrictLift π (ghostComponent 0 : W K →ₐ[O] K) := by
   have := IsLocalRing.isLocalHom_algebraMap_of_isIntegral O K
-  have hK : maximalIdeal O ≤ RingHom.ker (algebraMap O K) := fun x hx ↦ by_contra fun h ↦
-    (mem_maximalIdeal x).1 hx (isUnit_of_map_unit (algebraMap O K) x (Ne.isUnit h))
-  let := (residueFieldLift (algebraMap O K) hK).toAlgebra
+  let := (ResidueField.lift (algebraMap O K)).toAlgebra
   have : PerfectRing K (Nat.card (ResidueField O)) := by
     have := Fintype.ofFinite (ResidueField O)
     rw [Nat.card_eq_fintype_card]
-    exact ⟨Finite.injective_iff_bijective.1
-      (FiniteField.frobeniusAlgHom (ResidueField O) K).injective⟩
-  exact isStrictLift_ghostComponent_zero
-    (hK ((Fact.out : maximalIdeal O = _).ge (Ideal.mem_span_singleton_self π)))
+    exact ⟨(FiniteField.frobeniusAlgEquivOfAlgebraic (ResidueField O) K).bijective⟩
+  refine isStrictLift_ghostComponent_zero ?_
+  rw [← ResidueField.lift_residue_apply, (residue_eq_zero_iff π).2
+    ((Fact.out : maximalIdeal O = _).ge (Ideal.mem_span_singleton_self π)), map_zero]
 
 end RamifiedWittVector
 
