@@ -127,9 +127,7 @@ example (E : Type u) [Field E] [Finite E] [TopologicalSpace E] [IsTopologicalSem
   · refine (unitsContinuousMulEquiv E E).injective (Units.ext ?_)
     rw [unitsContinuousMulEquiv_pointHom_left, Equiv.apply_symm_apply, zpow_natCast]
     simp [FiniteField.pow_card]
-  · have h₁ : φ.hom = (LHom.id 1).hom :=
-      baseChangeMap_injective_hom (K := E') (algebraMap E E').injective <| by
-        rw [← baseChange_hom, h, baseChange_hom]
+  · have h₁ : φ.hom = (LHom.id 1).hom := congrArg LHom.hom ((baseChange_inj E').1 h)
     have h₂ := ofAdd_multiplicativeGroupEquiv_fst φ
     rw [h₁, Equiv.apply_symm_apply] at h₂
     have h₃ : (Nat.card E : ℤ) = 1 := by simpa using h₂
