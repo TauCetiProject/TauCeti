@@ -140,11 +140,17 @@ theorem analyticAt_continuousLeftContraction
   exact h.neg.congr
     (.of_forall fun Y ↦ (continuousLeftContraction_eq_neg_compAdjointBilin H₁ H₂ hσ Y).symm)
 
+omit [NormedSpace F V₁] [IsScalarTower F K V₁] [NormedSpace F V₂] [IsScalarTower F K V₂] in
 /-- The contraction `r₁` is continuous. -/
 theorem continuous_continuousLeftContraction
     (hσ : ∀ c : F, σ (algebraMap F K c) = algebraMap F K c) :
-    Continuous (continuousLeftContraction H₁ H₂) :=
-  continuous_iff_continuousAt.2 fun X ↦
+    Continuous (continuousLeftContraction H₁ H₂) := by
+  -- the `F`-structures on `W₁` and `W₂` are only used to see `r₁` as analytic over `F`
+  let _ : NormedSpace F V₁ := NormedSpace.restrictScalars F K V₁
+  let _ : NormedSpace F V₂ := NormedSpace.restrictScalars F K V₂
+  have : IsScalarTower F K V₁ := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower F K V₂ := .of_algebraMap_smul fun _ _ ↦ rfl
+  exact continuous_iff_continuousAt.2 fun X ↦
     (analyticAt_continuousLeftContraction H₁ H₂ hσ X).continuousAt
 
 /-- The derivative of the contraction: `d r₁(X) (Y) = -(Y X^τ + X Y^τ)`. -/

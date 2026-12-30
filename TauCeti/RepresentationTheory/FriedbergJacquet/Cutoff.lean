@@ -32,10 +32,10 @@ maps.
 * **The cutoff.** For every invertible `X₀`, in particular every `X₀` whose off-diagonal block
   `δ(X₀)` has a separable characteristic polynomial
   (`TauCeti.FriedbergJacquet.bijective_of_separable_charpoly_offDiagonalBlock`), and every
-  compactly supported locally constant `f`, there is an open set `U` containing the
-  `U(W₁) × U(W₂)`-orbit of `X₀` such that the restriction of `f` to `U`, extended by zero, is
-  again compactly supported and locally constant and has support inside the invertible maps
-  (`TauCeti.FriedbergJacquet.exists_isOpen_indicator_cutoff`). It agrees with `f` on `U`.
+  compactly supported locally constant `f`, such a preimage `U = r₁⁻¹(B)` with `r₁(X₀) ∈ B`
+  contains the `U(W₁) × U(W₂)`-orbit of `X₀`, and the restriction of `f` to `U`, extended by zero,
+  is again compactly supported and locally constant and has support inside the invertible maps
+  (`TauCeti.FriedbergJacquet.exists_isClopen_indicator_cutoff`). It agrees with `f` on `U`.
 
 The neighbourhood is `B = {y | ‖det y‖ = ‖det y₀‖}`: for an ultrametric norm this sphere is open
 as well as closed, and it omits every `y` with `det y = 0`. Since `det r₁(X)` is invariant under
@@ -62,8 +62,7 @@ namespace TauCeti.FriedbergJacquet
 
 variable {F K V₁ V₂ : Type*} [NontriviallyNormedField F] [CompleteSpace F]
   [NontriviallyNormedField K] [CompleteSpace K] [NormedAlgebra F K] [FiniteDimensional F K]
-  [NormedAddCommGroup V₁] [NormedSpace K V₁] [NormedSpace F V₁] [IsScalarTower F K V₁]
-  [NormedAddCommGroup V₂] [NormedSpace K V₂] [NormedSpace F V₂] [IsScalarTower F K V₂]
+  [NormedAddCommGroup V₁] [NormedSpace K V₁] [NormedAddCommGroup V₂] [NormedSpace K V₂]
   [FiniteDimensional K V₁] [FiniteDimensional K V₂]
   {σ : K →+* K} {ε : ℤˣ} (H₁ : SignedHermitianSpace K V₁ σ ε) (H₂ : SignedHermitianSpace K V₂ σ ε)
 
@@ -97,25 +96,32 @@ theorem exists_isClopen_preimage_continuousLeftContraction
       LinearMap.coe_toContinuousLinearMap, det_leftContraction_homRepresentation]
 
 /-- **Invariant cutoff to the invertible Hom maps.** Over an ultrametric field, let `X₀` be an
-invertible map between hermitian spaces of the same dimension and `f` a compactly supported
-locally constant function on `Hom(W₂, W₁)`. There is an open set `U` containing the
-`U(W₁) × U(W₂)`-orbit of `X₀` such that the restriction `U.indicator f` of `f` to `U`, which agrees
-with `f` on `U`, is again compactly supported and locally constant, with support inside the
-invertible maps. -/
-theorem exists_isOpen_indicator_cutoff
+invertible map between hermitian spaces and `f` a compactly supported locally constant function
+on `Hom(W₂, W₁)`. There is an open and closed neighbourhood `B` of `r₁(X₀)` whose preimage
+`U = r₁⁻¹(B)` is open and closed and stable under `U(W₁) × U(W₂)`, so that `U` contains the
+orbit of `X₀` and is a union of fibres of `r₁`, such that the restriction `U.indicator f` of `f`
+to `U`, which agrees with `f` on `U`, is again compactly supported and locally constant, with
+support inside the invertible maps. -/
+theorem exists_isClopen_indicator_cutoff
     (hσ : ∀ c : F, σ (algebraMap F K c) = algebraMap F K c) [IsUltrametricDist K]
-    (h : finrank K V₁ = finrank K V₂) {X₀ : V₂ →L[K] V₁} (hX₀ : Function.Bijective X₀)
+    {X₀ : V₂ →L[K] V₁} (hX₀ : Function.Bijective X₀)
     {M : Type*} [Zero M] {f : (V₂ →L[K] V₁) → M} (hf : IsLocallyConstant f)
     (hfc : HasCompactSupport f) :
-    ∃ U : Set (V₂ →L[K] V₁), IsOpen U ∧
-      (∀ g : H₁.form.isometryGroup × H₂.form.isometryGroup,
-        LinearMap.toContinuousLinearMap (homRepresentation H₁ H₂ g X₀) ∈ U) ∧
-      IsLocallyConstant (U.indicator f) ∧ HasCompactSupport (U.indicator f) ∧
-      tsupport (U.indicator f) ⊆ {X | Function.Bijective X} := by
-  obtain ⟨B, -, hX₀B, hU, hbij, hinv⟩ := exists_isClopen_preimage_continuousLeftContraction H₁ H₂
+    ∃ B : Set (V₁ →L[K] V₁), IsClopen B ∧ continuousLeftContraction H₁ H₂ X₀ ∈ B ∧
+      IsClopen (continuousLeftContraction H₁ H₂ ⁻¹' B) ∧
+      (∀ (g : H₁.form.isometryGroup × H₂.form.isometryGroup) (X : V₂ →L[K] V₁),
+        continuousLeftContraction H₁ H₂
+            (LinearMap.toContinuousLinearMap (homRepresentation H₁ H₂ g X)) ∈ B ↔
+          continuousLeftContraction H₁ H₂ X ∈ B) ∧
+      IsLocallyConstant ((continuousLeftContraction H₁ H₂ ⁻¹' B).indicator f) ∧
+      HasCompactSupport ((continuousLeftContraction H₁ H₂ ⁻¹' B).indicator f) ∧
+      tsupport ((continuousLeftContraction H₁ H₂ ⁻¹' B).indicator f) ⊆
+        {X | Function.Bijective X} := by
+  have h : finrank K V₁ = finrank K V₂ :=
+    (LinearEquiv.ofBijective (X₀ : V₂ →ₗ[K] V₁) hX₀).finrank_eq.symm
+  obtain ⟨B, hB, hX₀B, hU, hbij, hinv⟩ := exists_isClopen_preimage_continuousLeftContraction H₁ H₂
     hσ h ((isUnit_continuousLeftContraction_iff H₁ H₂ h).2 hX₀)
-  refine ⟨_, hU.isOpen, fun g ↦ (hinv g X₀).2 hX₀B,
-    (LocallyConstant.indicator ⟨f, hf⟩ hU).isLocallyConstant,
+  refine ⟨B, hB, hX₀B, hU, hinv, (LocallyConstant.indicator ⟨f, hf⟩ hU).isLocallyConstant,
     hfc.mono (by rw [Set.support_indicator]; exact Set.inter_subset_right),
     (closure_minimal Set.support_indicator_subset hU.isClosed).trans fun X hX ↦ hbij X hX⟩
 
