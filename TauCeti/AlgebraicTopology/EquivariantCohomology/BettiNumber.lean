@@ -35,8 +35,11 @@ import TauCeti.Topology.VectorBundle.Associated.Circle.Cover
 
 Let the torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M` whose homology over a
 field `k` of characteristic zero is finite-dimensional, and suppose that an invariant open
-neighbourhood `V` of the fixed locus retracts equivariantly onto a space `A` with trivial action,
-such as `A = M^T`. This file proves Borel's inequality
+neighbourhood `V` of the fixed locus is equivariantly homotopy equivalent to a space `A` with
+trivial action, in the following sense: there are continuous equivariant maps `i : A → V` and
+`r : V → A` with `r ∘ i = id`, and `i ∘ r` is joined to the identity of `V` by an equivariant
+homotopy. An equivariant deformation retraction of `V` onto `A = M^T` is an example. This file
+proves Borel's inequality
 
 `∑ dim H_q(A; k) ≤ ∑ dim H_q(M; k)`
 
@@ -52,9 +55,9 @@ rational Betti number `4`, while that of `ℝP³` is `2`.
 ## The proof
 
 * **Reduction to a circle.** Finitely many functions `Fⱼ : M → ℂ` of nontrivial weights `χⱼ` have
-  no common zero outside `V`, and some circle in `T` has all `χⱼ` nontrivial on it
-  (`TauCeti.exists_continuousMonoidHom_forall_comp_ne_one`). So this circle has no fixed points
-  outside `V`, and `T` may be replaced by it.
+  no common zero outside `V`, and all `χⱼ` stay nontrivial after composition with some continuous
+  homomorphism `S¹ → T` (`TauCeti.exists_continuousMonoidHom_forall_comp_ne_one`). The circle acts
+  through this homomorphism without fixed points outside `V`, and `T` may be replaced by it.
 * **The upper bound.** Let `Xₙ = S²ⁿ⁺¹ ×_{S¹} M → CPⁿ`. Since `CPⁿ` has one cell in each even
   dimension up to `2n`, `dim Hᵐ(Xₙ) ≤ ∑ dim H^q(M)`, over the `q ≤ m` with `q ≡ m` modulo `2`
   (`TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations`).
@@ -140,13 +143,6 @@ private theorem finite_and_finrank_borel_le (n m : ℕ)
     nat_card_cell_cwComplex, smul_eq_mul]
   split_ifs with h₁ h₂ h₂ <;> simp_all
 
-variable (n : ℕ) in
-/-- The first Chern class of the Hopf line, in the cohomology of `CPⁿ` with coefficients in `k`. -/
-private def hopfClass : Hk[2, TopCat.of (ComplexProjectiveSpace n)] :=
-  (TopCat.of (ComplexProjectiveSpace n)).singularCohomologyRingCoefficientMap (Int.castRingHom k) 2
-    ((TopCat.of (ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
-      (hopfLineFirstChernClass n))
-
 /-- In characteristic zero, the class of a nontrivial character of the circle is a nonzero multiple
 of the class of the Hopf line. -/
 private theorem exists_ne_zero_forall_characterFirstChernClass_eq [CharZero k]
@@ -155,7 +151,7 @@ private theorem exists_ne_zero_forall_characterFirstChernClass_eq [CharZero k]
       (TopCat.of (ComplexProjectiveSpace n)).singularCohomologyRingCoefficientMap
         (Int.castRingHom k) 2 ((TopCat.of (ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
         (PrincipalBundle.characterFirstChernClass (MapFiber (ComplexProjectiveSpace.mk n)) χ)) =
-      a • hopfClass k n := by
+      a • hopfLineClass k n := by
   obtain ⟨a, ha, -⟩ := χ.existsUnique_circle_eq_zpow
   have hχa : χ = ContinuousMonoidHom.id Circle ^ a :=
     ContinuousMonoidHom.ext fun z ↦ (ha z).trans (by simp)
@@ -164,7 +160,7 @@ private theorem exists_ne_zero_forall_characterFirstChernClass_eq [CharZero k]
     exact hχ (hχa.trans (zpow_zero _))
   refine ⟨a, Int.cast_ne_zero.2 ha₀, fun n ↦ ?_⟩
   rw [hχa, PrincipalBundle.characterFirstChernClass_zpow, characterFirstChernClass_hopf_id,
-    map_zsmul, map_zsmul, hopfClass, Int.cast_smul_eq_zsmul]
+    map_zsmul, map_zsmul, hopfLineClass_def, Int.cast_smul_eq_zsmul]
 
 variable {A : Type} [TopologicalSpace A] [MulAction Circle A] [ContinuousSMul Circle A]
 
@@ -218,7 +214,7 @@ private theorem exists_forall_exists_hom_forall_exists_eq_pow_mul [CharZero k] [
       ∀ z, ∃ y, TopCat.singularCohomologyAlgHom (k := k) γ y =
         TopCat.singularCohomologyAlgHom
           (snd (TopCat.of A) (TopCat.of (ComplexProjectiveSpace n)))
-          (DirectSum.of (fun n ↦ (Hk[n, _] : Type)) 2 (hopfClass k n)) ^ L * z := by
+          (DirectSum.of (fun n ↦ (Hk[n, _] : Type)) 2 (hopfLineClass k n)) ^ L * z := by
   -- On the compact complement of `V`, finitely many functions of nonzero weights have no common
   -- zero.
   obtain ⟨s, χ, F, hχ, hFχ, hcover⟩ :=
@@ -237,7 +233,8 @@ private theorem exists_forall_exists_hom_forall_exists_eq_pow_mul [CharZero k] [
   refine ⟨β ≫ TopCat.ofHom ⟨totalSpaceMap (P := P) V.subtype,
     continuous_totalSpaceMap _ continuous_subtypeVal⟩, fun z ↦ ?_⟩
   set c : ⨁ m, (Hk[m, TopCat.of (ComplexProjectiveSpace n)] : Type) :=
-    DirectSum.of (fun m ↦ (Hk[m, TopCat.of (ComplexProjectiveSpace n)] : Type)) 2 (hopfClass k n)
+    DirectSum.of (fun m ↦ (Hk[m, TopCat.of (ComplexProjectiveSpace n)] : Type)) 2
+      (hopfLineClass k n)
   -- The product of the weights is a nonzero multiple of a power of the class of the Hopf line.
   have hprod : (s.toList.map a).prod ≠ 0 := List.prod_ne_zero fun h ↦ by
     obtain ⟨x, hx, hx₀⟩ := List.mem_map.1 h
@@ -308,11 +305,11 @@ private theorem singularCup_mem_range_of_forall_exists_eq_pow_mul {X Y W : TopCa
 
 /-- The bound on the cohomology of `X` in distinct degrees `q i` given by a map `X × CPⁿ → W` whose
 image on cohomology contains the multiples of a power of the class of the Hopf line. -/
-private theorem finite_and_sum_finrank_le_of_forall_exists_eq_pow_mul [CharZero k]
+private theorem finite_and_sum_finrank_le_of_forall_exists_eq_pow_mul
     {X W : TopCat.{0}} {n : ℕ} (γ : X ⊗ TopCat.of (ComplexProjectiveSpace n) ⟶ W) {L : ℕ}
     (hγ : ∀ z, ∃ y, TopCat.singularCohomologyAlgHom (k := k) γ y =
       TopCat.singularCohomologyAlgHom (snd X (TopCat.of (ComplexProjectiveSpace n)))
-        (DirectSum.of (fun n ↦ (Hk[n, _] : Type)) 2 (hopfClass k n)) ^ L * z)
+        (DirectSum.of (fun n ↦ (Hk[n, _] : Type)) 2 (hopfLineClass k n)) ^ L * z)
     {ι : Type*} [Fintype ι] {d q : ι → ℕ} {m : ℕ} (hd : Function.Injective d)
     (hdn : ∀ i, d i ≤ n) (hdL : ∀ i, L ≤ d i) (hq : ∀ i, q i + 2 * d i = m)
     [Module.Finite k Hk[m, W]] :
@@ -321,12 +318,12 @@ private theorem finite_and_sum_finrank_le_of_forall_exists_eq_pow_mul [CharZero 
   let g (i : ι) : Hk[q i, X] →ₗ[k] Hk[m, X ⊗ Y] :=
     ((X ⊗ Y).singularCup k (λ_ _).inv (λ_ _).hom (q i) (2 * d i) m (hq i)).flip
       (_root_.TopCat.singularCohomologyMap (snd X Y) (2 * d i)
-        (TopCat.singularCohomologyPow (hopfClass k n) (d i) (mul_comm _ _))) ∘ₗ
+        (TopCat.singularCohomologyPow (hopfLineClass k n) (d i) (mul_comm _ _))) ∘ₗ
       (_root_.TopCat.singularCohomologyMap (fst X Y) (q i)).hom
   exact finite_and_sum_finrank_le_of_injective g (_root_.TopCat.singularCohomologyMap γ m).hom
     (fun i a ↦ singularCup_mem_range_of_forall_exists_eq_pow_mul k γ hγ (hq i) (hdL i) a)
     (injective_sum_singularCup_fst_singularCohomologyPow X
-      (span_singularCohomologyRingCoefficientMap_hopfLineFirstChernClass_eq_top k) hd hdn hq)
+      (span_hopfLineClass_eq_top k) hd hdn hq)
 
 /-- The dimensions of the cohomology of `A` in the degrees `J, J - 2, …` are bounded by those of the
 cohomology of `M` in the degrees `J + 2L, J + 2L - 2, …`, with `L` independent of `J`. -/
@@ -464,11 +461,12 @@ theorem finite_singularHomology_of_torus_homotopy (q : ℕ) :
 
 /-- **The Betti numbers of the fixed locus of a torus action, in degrees of one parity.** Let the
 torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M` with finite-dimensional
-homology over a field `k` of characteristic zero, and let an invariant open neighbourhood `V` of the
-fixed locus retract equivariantly onto a space `A` with trivial action, such as `A = M^T`, as in
-`TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside the
-finite set `D`, then the sum of the Betti numbers of `A` in finitely many degrees congruent to `p`
-modulo `2` is at most the sum of those of `M` in the degrees of `D` congruent to `p`. -/
+homology over a field `k` of characteristic zero. Let `V` be an invariant open neighbourhood of the
+fixed locus and `A` a space with trivial action, with continuous equivariant maps `i : A → V` and
+`r : V → A` such that `r ∘ i = id` and `i ∘ r` is equivariantly homotopic to the identity of `V`, as
+in `TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside
+the finite set `D`, then the sum of the Betti numbers of `A` in finitely many degrees congruent to
+`p` modulo `2` is at most the sum of those of `M` in the degrees of `D` congruent to `p`. -/
 theorem sum_bettiNumber_filter_modEq_le_of_torus_homotopy {D : Finset ℕ}
     (hD : ∀ q ∉ D, bettiNumber k M q = 0) (s : Finset ℕ) (p : ℕ) :
     ∑ q ∈ s with q ≡ p [MOD 2], bettiNumber k A q ≤
@@ -477,11 +475,12 @@ theorem sum_bettiNumber_filter_modEq_le_of_torus_homotopy {D : Finset ℕ}
 
 /-- **The total Betti number of the fixed locus of a torus action is at most that of the space.**
 Let the torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M` with finite-dimensional
-homology over a field `k` of characteristic zero, and let an invariant open neighbourhood `V` of the
-fixed locus retract equivariantly onto a space `A` with trivial action, such as `A = M^T`, as in
-`TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside the
-finite set `D`, then the sum of finitely many Betti numbers of `A` is at most the sum of the Betti
-numbers of `M` in the degrees of `D`. -/
+homology over a field `k` of characteristic zero. Let `V` be an invariant open neighbourhood of the
+fixed locus and `A` a space with trivial action, with continuous equivariant maps `i : A → V` and
+`r : V → A` such that `r ∘ i = id` and `i ∘ r` is equivariantly homotopic to the identity of `V`, as
+in `TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside
+the finite set `D`, then the sum of finitely many Betti numbers of `A` is at most the sum of the
+Betti numbers of `M` in the degrees of `D`. -/
 theorem sum_bettiNumber_le_of_torus_homotopy {D : Finset ℕ}
     (hD : ∀ q ∉ D, bettiNumber k M q = 0) (s : Finset ℕ) :
     ∑ q ∈ s, bettiNumber k A q ≤ ∑ q ∈ D, bettiNumber k M q := by

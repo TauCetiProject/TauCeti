@@ -58,6 +58,9 @@ distribution function of the rescaled largest eigenvalue `c (λ_max - a)`, which
   the distribution function of the rescaled largest eigenvalue for the GUE measure, and
   `ProbabilityTheory.HasLaw.measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_eq_fredholmDet`
   for GUE matrices in Gaussian coordinates.
+* `TauCeti.Probability.measureReal_gueMeasure_forall_orderedEigenvalues_le_eq_det_one_sub_gram`:
+  the distribution function of the largest eigenvalue as `det(I - G)`, for the Gram matrix `G` of
+  the translates in `L²(0, ∞)` of the first `n` Hermite functions, dilated by any `c > 0`.
 
 ## References
 
@@ -306,6 +309,21 @@ theorem measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmD
   congr 1
   ext H
   simp only [mem_ofPred_eq, particleCount_eq_zero_iff, mem_Ioi, not_lt]
+
+/-- **The distribution function of the largest GUE eigenvalue as a Gram determinant.** For the GUE
+of size `n`, `c > 0` and `√(n / 2) t = c τ`, the probability that all eigenvalues are at most `t` is
+`det(I - G)`, where `G = [∫_τ^∞ φᵢ φⱼ]` is the Gram matrix in `L²(0, ∞)` of the translates by `τ` of
+the first `n` Hermite functions `φₖ`, dilated by `c`. -/
+theorem measureReal_gueMeasure_forall_orderedEigenvalues_le_eq_det_one_sub_gram {c t τ : ℝ}
+    (hc : 0 < c) (h : √(n / 2) * t = c * τ) :
+    (gueMeasure n).real {H | ∀ i, orderedEigenvalues H i ≤ t} =
+      (1 - gram ℝ fun i : Fin n ↦ tailTranslate (dilatedHermiteFunction c i) τ).det := by
+  have hle (x : Fin n → ℝ) : (∀ i, x i ≤ t) ↔ particleCount x (Ioi t) = 0 := by
+    simp only [particleCount_eq_zero_iff, mem_Ioi, not_lt]
+  rw [← measureReal_hermiteBetaEnsemble_two_forall_le n hc h]
+  simp only [hle]
+  rw [measureReal_gueMeasure_particleCount_orderedEigenvalues_eq_zero measurableSet_Ioi,
+    measureReal_hermiteBetaEnsemble_two_particleCount_eq_zero n measurableSet_Ioi.nullMeasurableSet]
 
 end TauCeti.Probability
 

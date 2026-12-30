@@ -63,9 +63,12 @@ the right unit homotopy (`TauCeti.Floer.RawCap.pantsCapRight`,
 as a plane of the PSS maps, glued into an input of a pair of pants.
 
 The equivariance descends to the cap classes of `TauCeti.Floer.SphericalCapClass`, the raw caps
-modulo spheres of zero area and zero first Chern number. On a path-connected space,
-`TauCeti.Floer.SphericalCapClass.pantsGlue P` is equivariant in each input under the spherical
-period group `Γ`. So it is a gluing map of the kind that the cap-class API of
+modulo spheres of zero area and zero first Chern number. Changing an input cap class changes the
+glued cap class by the same class of the spherical period group `Γ`
+(`TauCeti.Floer.SphericalCapClass.pantsGlue_vsub_pantsGlue_left`,
+`TauCeti.Floer.SphericalCapClass.pantsGlue_vsub_pantsGlue_right`). On a path-connected space,
+`TauCeti.Floer.SphericalCapClass.pantsGlue P` is equivariant in each input under `Γ`. So
+it is a gluing map of the kind that the cap-class API of
 `TauCeti.Geometry.Symplectic.Floer.Cap.Basic` takes as input. In particular the class
 `A = D₀ - u - D₁ - D₂ ∈ Γ` of the pair of pants `u = P` relative to caps `D₁`, `D₂`, `D₀` oriented
 from the loop to the centre, which is
@@ -485,6 +488,31 @@ theorem pantsGlue_mk_right (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶
     pantsGlue P q₁ (mk ω c D₂) = glue (RawCap.pantsCapRight P D₂) q₁ := by
   induction q₁ using induction_on with
   | h D₁ => rw [pantsGlue_mk, glue_mk, RawCap.pantsGlue_eq_pantsCapRight_comp]
+
+/-- Changing the first input cap class changes the glued cap class by the same class of the period
+group. This needs no path-connectedness. -/
+@[simp]
+theorem pantsGlue_vsub_pantsGlue_left
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (q₁' q₁ : SphericalCapClass ω c γ₁)
+    (q₂ : SphericalCapClass ω c γ₂) : pantsGlue P q₁' q₂ -ᵥ pantsGlue P q₁ q₂ = q₁' -ᵥ q₁ := by
+  induction q₁' using induction_on with | h D₁' =>
+  induction q₁ using induction_on with | h D₁ =>
+  induction q₂ using induction_on with
+  | h D₂ => rw [pantsGlue_mk, pantsGlue_mk, mk_vsub_mk, mk_vsub_mk,
+      RawCap.pantsGlue_vsub_pantsGlue_left]
+
+/-- Changing the second input cap class changes the glued cap class by the same class of the period
+group. This needs no path-connectedness. -/
+@[simp]
+theorem pantsGlue_vsub_pantsGlue_right
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (q₁ : SphericalCapClass ω c γ₁)
+    (q₂' q₂ : SphericalCapClass ω c γ₂) :
+    pantsGlue P q₁ q₂' -ᵥ pantsGlue P q₁ q₂ = q₂' -ᵥ q₂ := by
+  induction q₁ using induction_on with | h D₁ =>
+  induction q₂' using induction_on with | h D₂' =>
+  induction q₂ using induction_on with
+  | h D₂ => rw [pantsGlue_mk, pantsGlue_mk, mk_vsub_mk, mk_vsub_mk,
+      RawCap.pantsGlue_vsub_pantsGlue_right]
 
 variable [PathConnectedSpace X]
 

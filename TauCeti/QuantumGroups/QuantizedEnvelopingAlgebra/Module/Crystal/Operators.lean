@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
 
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -52,7 +53,8 @@ two pairs differ by powers of `qᵢ`:
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.isOperatorString_kashiwara`: for a weight
   vector `u` with `eᵢ u = 0`, the vectors `Fᵢ^(n) u`, respectively `fᵢ^(n) u`, are a string.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraF_mem_weightSpace` and its three analogues: the
-  operators shift weights by `αᵢ`.
+  operators shift weights by `αᵢ`. `TauCeti.QuantizedEnvelopingAlgebra.isHomogeneous_kashiwaraF` and
+  its three analogues state this as homogeneity of the linear maps.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_kashiwaraF` and its three analogues: the operators
   commute with `U`-linear maps.
 
@@ -402,6 +404,34 @@ theorem kashiwaraE_mem_weightSpace :
   exact Submodule.smul_mem _ _ (lusztigE_mem_weightSpace hM hgen hu)
 
 end Weight
+
+/-- On a module integrable along `i`, for generic `qᵢ`, `lusztigF` is a homogeneous linear map of
+degree `-αᵢ` for the family of weight spaces. -/
+theorem isHomogeneous_lusztigF : (lusztigF D q M i hM hgen).IsHomogeneous
+    (weightSpace D q M) (weightSpace D q M) (-D.root i) :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hu => by
+    rw [← sub_eq_add_neg]
+    exact lusztigF_mem_weightSpace hM hgen hu
+
+/-- On a module integrable along `i`, for generic `qᵢ`, `lusztigE` is a homogeneous linear map of
+degree `αᵢ` for the family of weight spaces. -/
+theorem isHomogeneous_lusztigE : (lusztigE D q M i hM hgen).IsHomogeneous
+    (weightSpace D q M) (weightSpace D q M) (D.root i) :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hu => lusztigE_mem_weightSpace hM hgen hu
+
+/-- On a module integrable along `i`, for generic `qᵢ`, `kashiwaraF` is a homogeneous linear map of
+degree `-αᵢ` for the family of weight spaces. -/
+theorem isHomogeneous_kashiwaraF : (kashiwaraF D q M i hM hgen).IsHomogeneous
+    (weightSpace D q M) (weightSpace D q M) (-D.root i) :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hu => by
+    rw [← sub_eq_add_neg]
+    exact kashiwaraF_mem_weightSpace hM hgen hu
+
+/-- On a module integrable along `i`, for generic `qᵢ`, `kashiwaraE` is a homogeneous linear map of
+degree `αᵢ` for the family of weight spaces. -/
+theorem isHomogeneous_kashiwaraE : (kashiwaraE D q M i hM hgen).IsHomogeneous
+    (weightSpace D q M) (weightSpace D q M) (D.root i) :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hu => kashiwaraE_mem_weightSpace hM hgen hu
 
 /-! ### Uniqueness -/
 

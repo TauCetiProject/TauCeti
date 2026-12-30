@@ -38,6 +38,8 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.scalarConj_refl_hom_of_conjIso_eq_refl`,
   `TauCeti.GaloisPoints.scalarConj_refl_hom_of_isCentralPoint`: the identity satisfies this relation
   if `Ad(g)` is trivial, in particular for a central point `g`.
+* `TauCeti.GaloisPoints.scalarConj_eq_self_of_comp_eq`: a homomorphism `F` over `L` with
+  `F ∘ ψ₁ = ψ₂ ∘ Ad(g)` is fixed by `σ` if `σ(ψᵢ) = ψᵢ ∘ Ad(zᵢ)` and `z₂ = g z₁ σ(g)⁻¹`.
 * `TauCeti.GaloisPoints.conjIso_ofRational`: conjugation by a rational point.
 -/
 
@@ -111,6 +113,16 @@ theorem scalarConj_conjIso (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
   rw [Category.comp_id, toPointsAut_standard_baseChangeEquiv, hid,
     _root_.CommHopfAlgCat.ofHom_hom, Category.comp_id] at h
   rw [conjIso, conjIso, h]
+
+open _root_.CommHopfAlgCat (ofHom hom_ofHom) in
+/-- For an isomorphism in coordinates, the automorphism at `σ` is conjugation by `g` exactly
+when the splitting isomorphism has Galois conjugate `ψ ∘ Ad(g)`. -/
+-- Both directions are used in the composition proof, with no preferred normal form.
+theorem inv_comp_scalarConj_eq_conjIso_iff {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L} :
+    e.inv ≫ ofHom (e.hom.hom.scalarConj σ) = (conjIso g).hom ↔
+      e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom := by
+  rw [Iso.inv_comp_eq, _root_.CommHopfAlgCat.hom_ext_iff, hom_ofHom]
 
 /-- In a commutative affine group, conjugation is trivial. -/
 theorem conjIso_of_isCocomm [Coalgebra.IsCocomm k H] (g : GaloisPoints k H L) :
@@ -314,5 +326,27 @@ theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :
   rw [_root_.CommHopfAlgCat.smul_hom_def, Category.comp_id, ← baseChangeFunctor_map (𝟙 H),
     CategoryTheory.Functor.map_id, Category.comp_id] at h
   rw [h, conjIso, baseChangeEquiv_ofRational]
+
+/-- Let `ψ₁ : G_L ≅ G'₁_L` and `ψ₂ : G_L ≅ G'₂_L` satisfy `σ(ψ₁) = ψ₁ ∘ Ad(z₁)` and
+`σ(ψ₂) = ψ₂ ∘ Ad(z₂)`. If `z₂ = g z₁ σ(g)⁻¹`, then a homomorphism `F` over `L` with
+`F ∘ ψ₁ = ψ₂ ∘ Ad(g)` is fixed by `σ`. -/
+theorem scalarConj_eq_self_of_comp_eq {H₁ H₂ : _root_.CommHopfAlgCat.{u} k} {σ : L ≃ₐ[k] L}
+    {ψ₁ : baseChange (K := L) H₁ ≅ baseChange (K := L) H}
+    {ψ₂ : baseChange (K := L) H₂ ≅ baseChange (K := L) H} {z₁ z₂ g : GaloisPoints k H L}
+    (h₁ : ψ₁.hom.hom.scalarConj σ = (ψ₁.hom ≫ (conjIso z₁).hom).hom)
+    (h₂ : ψ₂.hom.hom.scalarConj σ = (ψ₂.hom ≫ (conjIso z₂).hom).hom)
+    (hg : z₂ = g * z₁ * (σ • g)⁻¹) {F : baseChange (K := L) H₂ ⟶ baseChange (K := L) H₁}
+    (hF : F ≫ ψ₁.hom = ψ₂.hom ≫ (conjIso g).hom) : F.hom.scalarConj σ = F.hom := by
+  have hσ := scalarConj_trans_conjIso h₂ g
+  have hz : g⁻¹ * z₂ * σ • g = z₁ := by
+    rw [hg, mul_assoc g⁻¹ _ (σ • g), inv_mul_cancel_right, inv_mul_cancel_left]
+  rw [Iso.trans_hom, ← hF, hz] at hσ
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, h₁] at hσ
+  have h : _root_.CommHopfAlgCat.ofHom (F.hom.scalarConj σ) ≫ ψ₁.hom ≫ (conjIso z₁).hom =
+      F ≫ ψ₁.hom ≫ (conjIso z₁).hom := by
+    apply _root_.CommHopfAlgCat.hom_ext
+    simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+      BialgHom.comp_assoc] using hσ
+  rw [← _root_.CommHopfAlgCat.hom_ofHom (F.hom.scalarConj σ), (cancel_mono _).mp h]
 
 end TauCeti.GaloisPoints

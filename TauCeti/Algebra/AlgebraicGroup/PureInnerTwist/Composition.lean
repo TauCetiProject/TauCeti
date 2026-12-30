@@ -20,9 +20,11 @@ This identity does not require either automorphism to be inner. For pure inner t
 the splitting relation for the composite. The transported point cocycle is the image under
 `TauCeti.PureInnerTwist.cocycleEquiv`. The inverse uses the inverse cocycle equivalence.
 
+The geometric identity is `CategoryTheory.Iso.inv_comp_scalarConj_trans`. The criterion
+`TauCeti.GaloisPoints.inv_comp_scalarConj_eq_conjIso_iff` gives its pure specialization.
+
 ## Main results
 
-* `CategoryTheory.Iso.inv_comp_scalarConj_trans`: transport of the automorphism of a composite.
 * `TauCeti.PureInnerTwist.trans`, `TauCeti.PureInnerTwist.symm`: composition and inversion.
 * `TauCeti.PureInnerTwist.trans_cocycle_apply`, `TauCeti.PureInnerTwist.symm_cocycle_apply`:
   the point cocycles of the composite and inverse.
@@ -30,6 +32,8 @@ the splitting relation for the composite. The transported point cocycle is the i
   `TauCeti.PureInnerTwist.trans_trivial`: associativity and the two identity laws.
 * `TauCeti.PureInnerTwist.trans_symm`, `TauCeti.PureInnerTwist.symm_trans`,
   `TauCeti.PureInnerTwist.symm_symm`: cancellation and involutivity.
+* `TauCeti.PureInnerTwist.trivial_symm`, `TauCeti.PureInnerTwist.trans_symm_eq`: inversion
+  fixes the trivial twist and reverses the order of composition.
 -/
 
 public section
@@ -38,69 +42,14 @@ open CategoryTheory
 
 namespace TauCeti
 
-universe u v w
+universe u
 
 open TauCeti.CommHopfAlgCat GaloisPoints
-
-open _root_.CommHopfAlgCat (ofHom hom_ofHom)
-
-section Geometric
-
-variable {k : Type u} {L : Type w} [CommRing k] [CommRing L] [Algebra k L]
-  {H H' H'' : _root_.CommHopfAlgCat.{v} k}
-
-/-- **Composition of geometric isomorphisms.** If `e` and `f` represent `ψ` and `η` in coordinates,
-the automorphism of `η ∘ ψ` is the composite of the transport of the automorphism of `η`
-through `ψ` with that of `ψ`. Coordinate maps reverse the order of composition. -/
--- The transport formula expands the expression, so it is used explicitly.
-theorem _root_.CategoryTheory.Iso.inv_comp_scalarConj_trans
-    (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
-    (f : baseChange (K := L) H'' ≅ baseChange (K := L) H') (σ : L ≃ₐ[k] L) :
-    (f ≪≫ e).inv ≫ ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
-      (e.inv ≫ (f.inv ≫ ofHom (f.hom.hom.scalarConj σ)) ≫ e.hom) ≫
-        (e.inv ≫ ofHom (e.hom.hom.scalarConj σ)) := by
-  have h : ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
-      ofHom (f.hom.hom.scalarConj σ) ≫ ofHom (e.hom.hom.scalarConj σ) := by
-    apply _root_.CommHopfAlgCat.hom_ext
-    simp only [Iso.trans_hom, hom_ofHom, _root_.CommHopfAlgCat.hom_comp,
-      BialgHom.scalarConj_comp]
-  rw [h, Iso.trans_inv]
-  simp only [Category.assoc, Iso.hom_inv_id_assoc]
-
-end Geometric
-
-section Conjugation
-
--- The point action in `conjIso` uses a single universe for the rings and coordinate algebras.
-variable {k : Type u} {L : Type u} [CommRing k] [CommRing L] [Algebra k L]
-  {H H' : _root_.CommHopfAlgCat.{u} k}
-
-/-- For an isomorphism in coordinates, the automorphism at `σ` is conjugation by `g` exactly
-when the splitting isomorphism has Galois conjugate `ψ ∘ Ad(g)`. -/
--- Both directions are used in the composition proof, with no preferred normal form.
-theorem GaloisPoints.inv_comp_scalarConj_eq_conjIso_iff {σ : L ≃ₐ[k] L}
-    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L} :
-    e.inv ≫ ofHom (e.hom.hom.scalarConj σ) = (conjIso g).hom ↔
-      e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom := by
-  rw [Iso.inv_comp_eq, _root_.CommHopfAlgCat.hom_ext_iff, hom_ofHom]
-
-end Conjugation
 
 namespace PureInnerTwist
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [Field L]
   [Algebra k L] (P : PureInnerTwist H L)
-
-/-- Equality of the three components suffices, even though the isomorphism depends on the form. -/
-@[ext]
-theorem ext {P Q : PureInnerTwist H L} (h : P.form = Q.form)
-    (hi : HEq P.iso Q.iso) (hc : P.cocycle = Q.cocycle) : P = Q := by
-  cases P
-  cases Q
-  cases h
-  cases eq_of_heq hi
-  cases hc
-  rfl
 
 /-- The composite of a pure inner twist `(G', ψ, z)` of `G` and a pure inner twist `(G'', χ, w)`
 of `G'`: the pure inner twist `(G'', χ ∘ ψ, σ ↦ ψ⁻¹(w σ) z σ)` of `G`. -/
@@ -232,6 +181,28 @@ theorem symm_symm : P.symm.symm = P := by
   · -- The cocycle of `P.symm.trans P` reduces to `P.symm.cocycleEquiv P.cocycle`.
     exact P.symm.cocycleEquiv.symm_apply_eq.mpr
       (congrArg (fun T : PureInnerTwist P.form L ↦ T.cocycle) P.symm_trans).symm
+
+/-- The trivial pure inner twist is its own inverse. -/
+@[simp]
+theorem trivial_symm (H : _root_.CommHopfAlgCat.{u} k) (L : Type u) [Field L] [Algebra k L] :
+    (trivial H L).symm = trivial H L :=
+  (trivial_trans (trivial H L).symm).symm.trans (trans_symm (trivial H L))
+
+/-- The inverse of a composite is the composite of the inverses in reverse order. -/
+@[simp]
+theorem trans_symm_eq (Q : PureInnerTwist P.form L) :
+    (P.trans Q).symm = Q.symm.trans P.symm := by
+  refine PureInnerTwist.ext (P := (P.trans Q).symm) (Q := Q.symm.trans P.symm) rfl ?_ ?_
+  · -- Both isomorphisms have forward map `P.iso.inv ≫ Q.iso.inv`.
+    exact heq_of_eq (Iso.ext rfl)
+  · ext σ : 1
+    refine Eq.trans ((P.trans Q).symm_cocycle_apply σ) ?_
+    refine Eq.trans ?_ (Q.symm.trans_cocycle_apply P.symm σ).symm
+    -- Both sides are points of `Q.form`, since `(P.trans Q).form` reduces to `Q.form`.
+    change (mapOver (Q.iso.hom ≫ P.iso.hom) ((P.trans Q).cocycle σ))⁻¹ =
+      mapOver Q.iso.hom (P.symm.cocycle σ) * Q.symm.cocycle σ
+    rw [mapOver_comp, trans_cocycle_apply, map_mul, mapOver_hom_mapOver_inv,
+      map_mul, mul_inv_rev, symm_cocycle_apply, symm_cocycle_apply, map_inv]
 
 end PureInnerTwist
 

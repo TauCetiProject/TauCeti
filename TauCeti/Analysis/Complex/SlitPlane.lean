@@ -66,6 +66,12 @@ particular about `0`), and preconnected, and is preserved under scaling by `[0, 
 every `m`, the pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open, star-convex about `0`, and
 connected for `0 < m`. By the identity theorem, two functions analytic on the principal cut plane
 that agree on the open unit disc agree on all of it, and likewise on each such pullback.
+Functions on the principal cut plane are studied near the tip `z = 1` of the cut through
+`w = 1 - z`, which maps the cut-plane neighbourhood of `1` to the slit-plane neighbourhood of `0`
+(`Complex.tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane`). The real limit `x → 1⁻` takes
+place inside that cut-plane neighbourhood
+(`Complex.tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane`), so limits along it
+specialise to real ones.
 The plane `slitPlane ∩ {z | 1 - z ∈ slitPlane}`, cut along both `(-∞, 0]` and `[1, ∞)`, is
 star-convex about `1/2`, hence preconnected, and two functions analytic on it that agree on
 `ball 0 1 ∩ ball 1 1` agree on all of it.
@@ -121,6 +127,9 @@ star-convex about every negative real, hence connected.
   `Complex.starConvex_ofReal_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_mem_slitPlane`,
   `Complex.isPreconnected_setOf_one_sub_mem_slitPlane`
+* `Complex.tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane`,
+  `Complex.tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane`: limits at `1` in the
+  cut plane
 * `Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball`: the identity theorem on the cut plane
 * `Complex.isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane`,
   `Complex.eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball`: the plane cut
@@ -860,6 +869,26 @@ theorem isPreconnected_setOf_one_sub_mem_slitPlane :
     IsPreconnected {z : ℂ | 1 - z ∈ slitPlane} :=
   (starConvex_zero_setOf_one_sub_mem_slitPlane.isPathConnected (by simp)).isConnected.isPreconnected
 
+open Filter Topology in
+/-- The map `z ↦ 1 - z` sends the neighbourhood of `1` in the cut plane `1 - z ∈ slitPlane` to the
+neighbourhood of `0` in the slit plane. -/
+theorem tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane :
+    Tendsto (fun z : ℂ => 1 - z) (𝓝[{z | 1 - z ∈ slitPlane}] 1) (𝓝[slitPlane] 0) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, self_mem_nhdsWithin⟩
+  have h₁ : Tendsto (fun z : ℂ => 1 - z) (𝓝 1) (𝓝 (1 - 1)) := (continuous_sub_left 1).tendsto 1
+  rw [sub_self] at h₁
+  exact h₁.mono_left nhdsWithin_le_nhds
+
+open Filter Topology in
+/-- The real limit `x → 1⁻` takes place in the cut plane `1 - z ∈ slitPlane`. -/
+theorem tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane :
+    Tendsto (fun x : ℝ => (x : ℂ)) (𝓝[<] 1) (𝓝[{z | 1 - z ∈ slitPlane}] 1) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · simpa using (continuous_ofReal.tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
+  · filter_upwards [self_mem_nhdsWithin] with x hx
+    rw [← ofReal_one, ← ofReal_sub, ofReal_mem_slitPlane]
+    exact sub_pos.mpr (Set.mem_Iio.mp hx)
+
 /-- The plane minus `0` and the ray `[1, ∞)`, `{z | z ≠ 0 ∧ 1 - z ∈ slitPlane}`, is
 path-connected: removing the point `0` from the open preconnected principal cut plane
 `{z | 1 - z ∈ slitPlane}` leaves it preconnected. -/
@@ -1046,6 +1075,29 @@ theorem one_add_div_one_sub_mem_slitPlane_iff {z : ℂ} :
     right
     intro h
     exact hy (by linarith)
+
+/-- The map `z ↦ (z/(2 − z))²` sends the cut plane `1 − z ∈ slitPlane` into itself. -/
+theorem one_sub_div_two_sub_sq_mem_slitPlane {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+    1 - (z / (2 - z)) ^ 2 ∈ slitPlane := by
+  have h₂ : 2 - z ≠ 0 := by
+    have h := TauCeti.natCast_add_ne_zero_of_mem_slitPlane hz 1
+    rw [Nat.cast_one, ← add_sub_assoc, one_add_one_eq_two] at h
+    exact h
+  rw [← neg_sq (z / (2 - z)), one_sub_sq_mem_slitPlane_iff,
+    ← one_add_div_one_sub_mem_slitPlane_iff, sub_neg_eq_add,
+    show 1 + z / (2 - z) = 2 / (2 - z) by field_simp; ring,
+    show (1 + -(z / (2 - z))) / (2 / (2 - z)) = 1 - z by field_simp; ring]
+  exact hz
+
+/-- The map `z ↦ 4z(1 − z)` sends the half-plane `Re z < 1/2` into the cut plane, since
+`1 − 4z(1 − z) = (1 − 2z)²` with `Re(1 − 2z) > 0`. -/
+theorem one_sub_four_mul_mul_one_sub_mem_slitPlane {z : ℂ} (hz : z.re < 1 / 2) :
+    1 - 4 * z * (1 - z) ∈ slitPlane := by
+  have h : 0 < (1 - 2 * z).re := by
+    simp only [sub_re, one_re, mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]
+    linarith
+  rw [show 1 - 4 * z * (1 - z) = (1 - 2 * z) * (1 - 2 * z) by ring]
+  exact TauCeti.mul_mem_slitPlane_of_re_pos h h
 
 /-- The Möbius map `z ↦ (1 + z) / (1 - z)` is a bijection from the doubly cut plane
 `ℂ \ ((-∞, -1] ∪ [1, ∞))` onto the slit plane. -/

@@ -152,7 +152,7 @@ theorem finsum_tameDivisor_apply_eq_zero [IsNormalScheme X] (z : X) :
   let v (q) : Valuation X.functionField ℤᵐ⁰ :=
     (IsDiscreteValuationRing.maximalIdeal (X.presheaf.stalk (p q))).valuation X.functionField
   have hv (q) : (v q).valuationSubring.IsCenteredAt q.val.asIdeal :=
-    Scheme.isCenteredAt_valuationSubring_stalk (hp q) (hq q)
+    Scheme.isCenteredAt_valuationSubring_stalk_fromSpecStalk q.val
   have hsurj (q) : Function.Surjective (v q) :=
     IsDedekindDomain.HeightOneSpectrum.valuation_surjective _ _
   have H (q) := exists_tameUnit_eq_div x y κ (hp q) (hp1 q) hz (hq q)
