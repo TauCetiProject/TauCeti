@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.AutomaticSmoothness
 public import TauCeti.Geometry.Lie.Functor
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # The tangent Lie algebra of an isomorphism of topological groups
@@ -67,14 +68,10 @@ def groupLieAlgebraLieEquiv (e : G ≃ₜ* G') : GroupLieAlgebra I G ≃ₗ⁅�
 
 @[simp]
 theorem groupLieAlgebraLieEquiv_apply (e : G ≃ₜ* G') (ξ : GroupLieAlgebra I G) :
-    e.groupLieAlgebraLieEquiv I I' ξ =
-      ((e : G ≃* G') : G →* G').groupLieAlgebraMap I I' ξ := by
+    e.groupLieAlgebraLieEquiv I I' ξ = (e : G →* G').groupLieAlgebraMap I I' ξ := by
   have h : (((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism I I' :
-      ContMDiffMonoidMorphism I I' ∞ G G').toMonoidHom) = ((e : G ≃* G') : G →* G') :=
-    MonoidHom.ext fun g ↦ by
-      simp only [ContMDiffMonoidMorphism.coe_toMonoidHom,
-        ContinuousMonoidHom.coe_toContMDiffMonoidMorphism, ContinuousMonoidHom.coe_ofClass,
-        MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv]
+      ContMDiffMonoidMorphism I I' ∞ G G').toMonoidHom) = (e : G →* G') :=
+    MonoidHom.ext fun _ ↦ by simp
   rw [← h]
   exact DFunLike.congr_fun (MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _) ξ
 
@@ -82,18 +79,15 @@ theorem groupLieAlgebraLieEquiv_apply (e : G ≃ₜ* G') (ξ : GroupLieAlgebra I
 @[simp]
 theorem groupLieAlgebraLieEquiv_refl :
     (ContinuousMulEquiv.refl G).groupLieAlgebraLieEquiv I I = LieEquiv.refl := by
-  have h : ((ContinuousMulEquiv.refl G : G ≃* G) : G →* G) = MonoidHom.id G :=
-    MonoidHom.ext fun g ↦ by
-      rw [MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv, coe_refl, id_eq, MonoidHom.id_apply]
   ext ξ
-  rw [groupLieAlgebraLieEquiv_apply, LieEquiv.refl_apply, h, MonoidHom.groupLieAlgebraMap_id,
-    ContinuousLinearMap.id_apply]
+  rw [groupLieAlgebraLieEquiv_apply, LieEquiv.refl_apply, toMonoidHom_refl,
+    MonoidHom.groupLieAlgebraMap_id, ContinuousLinearMap.id_apply]
 
 /-- The homomorphism underlying an isomorphism of topological groups is differentiable at the
 identity, by automatic smoothness. -/
 private theorem mdifferentiableAt_toMonoidHom (e : G ≃ₜ* G') :
-    MDifferentiableAt I I' ((e : G ≃* G') : G →* G') 1 := by
-  rw [MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv]
+    MDifferentiableAt I I' (e : G →* G') 1 := by
+  rw [MonoidHom.coe_ofClass]
   exact (TauCeti.Lie.contMDiff_of_continuous_monoidHom e e.continuous 1).mdifferentiableAt
     (by simp)
 
@@ -102,11 +96,8 @@ isomorphisms. -/
 theorem groupLieAlgebraLieEquiv_trans (e : G ≃ₜ* G') (e' : G' ≃ₜ* G'') :
     (e.trans e').groupLieAlgebraLieEquiv I I'' =
       (e.groupLieAlgebraLieEquiv I I').trans (e'.groupLieAlgebraLieEquiv I' I'') := by
-  have h : ((e.trans e' : G ≃* G'') : G →* G'') =
-      ((e' : G' ≃* G'') : G' →* G'').comp ((e : G ≃* G') : G →* G') :=
-    MonoidHom.ext fun g ↦ by
-      simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv, coe_trans,
-        Function.comp_apply]
+  have h : (e.trans e' : G →* G'') = (e' : G' →* G'').comp (e : G →* G') :=
+    MonoidHom.ext fun _ ↦ by simp
   ext ξ
   rw [LieEquiv.trans_apply, groupLieAlgebraLieEquiv_apply, groupLieAlgebraLieEquiv_apply,
     groupLieAlgebraLieEquiv_apply, h, MonoidHom.groupLieAlgebraMap_comp (J := I') _ _

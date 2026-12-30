@@ -11,6 +11,7 @@ import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Algebra.Lie.Unitary.Killing
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
 import TauCeti.Geometry.Lie.Tangent.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # The centre of the Lie algebra of the unitary group `U(n)`
@@ -176,14 +177,8 @@ theorem centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap
   have he : (detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap
       (Unitary.model (Matrix n n ℂ)) (𝓡 1) (e ξ) =
         (detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap IU (𝓡 1) ξ := by
-    have hid : ((ContinuousMulEquiv.refl (unitaryGroup n ℂ) :
-        unitaryGroup n ℂ ≃* unitaryGroup n ℂ) : unitaryGroup n ℂ →* unitaryGroup n ℂ) =
-          MonoidHom.id _ :=
-      MonoidHom.ext fun g ↦ by
-        rw [MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv, ContinuousMulEquiv.coe_refl, id_eq,
-          MonoidHom.id_apply]
-    rw [ContinuousMulEquiv.groupLieAlgebraLieEquiv_apply, hid, ← ContinuousLinearMap.comp_apply,
-      ← MonoidHom.groupLieAlgebraMap_comp _ _
+    rw [ContinuousMulEquiv.groupLieAlgebraLieEquiv_apply, ContinuousMulEquiv.toMonoidHom_refl,
+      ← ContinuousLinearMap.comp_apply, ← MonoidHom.groupLieAlgebraMap_comp _ _
         ((Matrix.UnitaryGroup.contMDiff_detCircle 1).mdifferentiableAt (by simp))
         ((Lie.contMDiff_of_continuous_monoidHom (MonoidHom.id _) continuous_id 1).mdifferentiableAt
           (by simp)), MonoidHom.comp_id]
