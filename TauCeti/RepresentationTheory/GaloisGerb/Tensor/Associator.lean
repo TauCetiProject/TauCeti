@@ -20,7 +20,8 @@ on pure tensors for use in the monoidal coherence laws.
 
 * R. Kottwitz, *B(G) for all local and global fields*, §2.
 * `TauCeti.SemilinearTensor.assoc` and `GroupExtension.GerbRep.tensorProduct_induction_on`.
-* `Function.Semiconj.inverse_left` and `LinearMap.IsHomogeneous.linearEquiv_symm`.
+* `EquivariantModuleCat.isoMk` and `LinearMap.IsHomogeneous.linearEquiv_symm`.
+* For the underlying inverse equivariance principle, see `Function.Semiconj.inverse_left`.
 -/
 
 public section
@@ -45,8 +46,10 @@ noncomputable def associator :
   let a : ((U.tensorProduct V).tensorProduct W).toEquivariant ≃ₗ[K]
       (U.tensorProduct (V.tensorProduct W)).toEquivariant :=
     SemilinearTensor.assoc K U.toEquivariant V.toEquivariant W.toEquivariant
-  have he (g : E) : Function.Semiconj a (g • ·) (g • ·) :=
-    fun z ↦ SemilinearTensor.assoc_smul (L := K) g z
+  let i := EquivariantModuleCat.isoMk
+    (X := ((U.tensorProduct V).tensorProduct W).toEquivariant)
+    (Y := (U.tensorProduct (V.tensorProduct W)).toEquivariant)
+    a (fun g z ↦ SemilinearTensor.assoc_smul (L := K) g z)
   -- One degree-zero proof supplies both directions of the same linear equivalence.
   have h : LinearMap.IsHomogeneous a.toLinearMap
       ((U.tensorProduct V).tensorProduct W).grading.piece
@@ -71,16 +74,18 @@ noncomputable def associator :
         exact (Q _).add_mem hb hc
     · exact (Q n).zero_mem
     · exact fun _ _ ↦ (Q n).add_mem
-  -- Keep the underlying linear maps explicit so both pure tensor formulas compute.
-  refine ⟨⟨⟨a.toLinearMap, he⟩, ?_⟩,
-    ⟨⟨a.symm.toLinearMap, fun g ↦ (he g).inverse_left a.symm_apply_apply a.apply_symm_apply⟩, ?_⟩,
-    hom_ext (EquivariantModuleCat.hom_ext (LinearMap.ext a.symm_apply_apply)),
-    hom_ext (EquivariantModuleCat.hom_ext (LinearMap.ext a.apply_symm_apply))⟩
+  refine ⟨⟨i.hom, ?_⟩, ⟨i.inv, ?_⟩, hom_ext i.hom_inv_id, hom_ext i.inv_hom_id⟩
   · intro n z hz
+    dsimp only [i]
+    -- The argument of assoc_smul is a bundled tensor, definitionally a semilinear tensor.
+    erw [EquivariantModuleCat.isoMk_hom_hom]
     have hm := h.map_mem hz
     rw [add_zero] at hm
     exact hm
   · intro n z hz
+    dsimp only [i]
+    -- The inverse projection also needs the carrier conversion in assoc_smul.
+    erw [EquivariantModuleCat.isoMk_inv_hom]
     have hm := h.linearEquiv_symm.map_mem hz
     rw [add_zero] at hm
     exact hm
@@ -91,6 +96,9 @@ noncomputable def associator :
     letI := MulSemiringAction.compHom K S.rightHom
     (associator U V W).hom.hom.hom (tmul K (tmul K u v) w) = tmul K u (tmul K v w) := by
   let := MulSemiringAction.compHom K S.rightHom
+  dsimp only [associator]
+  -- Unfold the bundled tensor carrier in the equivariance proof for isoMk.
+  erw [EquivariantModuleCat.isoMk_hom_hom]
   exact SemilinearTensor.assoc_tmul (L := K) u v w
 
 /-- The inverse associator moves the parentheses to the left. -/
@@ -99,6 +107,9 @@ noncomputable def associator :
     letI := MulSemiringAction.compHom K S.rightHom
     (associator U V W).inv.hom.hom (tmul K u (tmul K v w)) = tmul K (tmul K u v) w := by
   let := MulSemiringAction.compHom K S.rightHom
+  dsimp only [associator]
+  -- Unfold the bundled tensor carrier in the equivariance proof for isoMk.
+  erw [EquivariantModuleCat.isoMk_inv_hom]
   exact SemilinearTensor.assoc_symm_tmul (L := K) u v w
 
 end GroupExtension.GerbRep
