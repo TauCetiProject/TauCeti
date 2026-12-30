@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.MatlisDuality.PrincipalIdealRing
 public import TauCeti.RingTheory.WittVector.Dieudonne.Module
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
+import TauCeti.Algebra.Module.Dual.Bidual
 import TauCeti.Algebra.Module.Injective.PrincipalIdealRing
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
