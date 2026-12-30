@@ -358,6 +358,30 @@ theorem extendCoefficients_apply_comp (hjc : Continuous j) (f : C(X, O)) :
   simpa only [Function.comp_apply, hjφ] using
     extendCoefficients_apply_locallyConstant j μ hj φ
 
+/-- A continuous coefficient homomorphism commutes with integration of transported tests. Only
+the two maps out of the original coefficient ring must be uniformly bounded. -/
+theorem map_extendCoefficients_apply {L : Type*} [NormedCommRing L] [CompleteSpace L]
+    [IsUltrametricDist L] (k : K →+* L) (hkc : Continuous k) {B' : ℝ}
+    (hkj : ∀ a, ‖k (j a)‖ ≤ B') (f : C(X, K)) :
+    k (extendCoefficients j hj μ f) =
+      extendCoefficients (k.comp j) hkj μ ((⟨k, hkc⟩ : C(K, L)).comp f) := by
+  refine congrFun (LocallyConstant.denseRange_toContinuousMap.equalizer
+    (hkc.comp (map_continuous (extendCoefficients j hj μ)))
+    ((map_continuous (extendCoefficients (k.comp j) hkj μ)).comp (continuous_postcomp _))
+    (funext fun φ ↦ ?_)) f
+  classical
+  let q := φ.discreteQuotient.projContinuousMap
+  let := Fintype.ofFinite φ.discreteQuotient
+  have hφ : (φ : C(X, K)) = (equivFnOfDiscrete.symm φ.lift).comp q := by
+    ext x
+    simp [q]
+  have hkφ : (⟨k, hkc⟩ : C(K, L)).comp φ = (equivFnOfDiscrete.symm (k ∘ φ.lift)).comp q := by
+    ext x
+    simp [q]
+  simp only [Function.comp_apply]
+  rw [hkφ, hφ, extendCoefficients_apply_comp_eq_sum, extendCoefficients_apply_comp_eq_sum]
+  simp only [map_sum, map_mul, Function.comp_apply, RingHom.comp_apply]
+
 /-- A `K`-valued measure taking the value `j (μ f)` on every test function `j ∘ f` is the extension
 of coefficients of `μ`. -/
 theorem eq_extendCoefficients_of_apply_comp (hjc : Continuous j) {ν : D(X, K)}

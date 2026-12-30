@@ -1,0 +1,153 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.NumberTheory.DirichletCharacter.Basic
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
+public import TauCeti.NumberTheory.Padics.RingHoms
+
+/-!
+# Continuous lifts of Dirichlet characters of p-power level
+
+A Dirichlet character modulo `p ^ n` gives a continuous test function on `ℤ_[p]` by reduction.
+At positive level the principal character lifts to the indicator of the units, whereas at
+level `p ^ 0 = 1` it lifts to the constant function `1`. On the unit group the lift can be
+multiplied by a coordinate power to give a continuous multiplicative test for arithmetic
+specialization of a measure. The evaluation formulas simplify on natural-number inputs, and the
+arithmetic formula also simplifies at weight zero and at `-1`.
+
+## References
+
+* J. Rodrigues Jacinto and C. Williams, *An introduction to p-adic L-functions*,
+  Essential Number Theory **4** (2025), §5.1, pp. 139–140.
+-/
+
+public noncomputable section
+
+open PadicInt
+
+namespace DirichletCharacter
+
+variable {p n : ℕ} [Fact p.Prime] {R : Type*} [CommMonoidWithZero R] [TopologicalSpace R]
+
+/-- Pull back a Dirichlet character along reduction modulo `p ^ n`. -/
+def primePowerCharacter (χ : DirichletCharacter R (p ^ n)) : C(ℤ_[p], R) :=
+  ⟨fun x ↦ χ (toZModPow n x), (continuous_of_discreteTopology (f := χ)).comp
+    (continuous_toZModPow n)⟩
+
+@[simp]
+theorem primePowerCharacter_apply (χ : DirichletCharacter R (p ^ n)) (x : ℤ_[p]) :
+    χ.primePowerCharacter x = χ (toZModPow n x) := (rfl)
+
+theorem primePowerCharacter_apply_mul (χ : DirichletCharacter R (p ^ n)) (x y : ℤ_[p]) :
+    χ.primePowerCharacter (x * y) = χ.primePowerCharacter x * χ.primePowerCharacter y := by
+  simp only [primePowerCharacter_apply, map_mul]
+
+/-- At modulus one the lift is constant, including at the additive origin. -/
+@[simp]
+theorem primePowerCharacter_zeroLevel (χ : DirichletCharacter R (p ^ 0)) :
+    χ.primePowerCharacter = 1 := by
+  ext x
+  rw [primePowerCharacter_apply, one_apply]
+  have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
+  rw [Subsingleton.elim (toZModPow 0 x) 1, map_one]
+
+/-- At positive level the lift vanishes off the units. -/
+theorem primePowerCharacter_eq_zero_of_not_isUnit [NeZero n]
+    (χ : DirichletCharacter R (p ^ n)) {x : ℤ_[p]} (hx : ¬IsUnit x) :
+    χ.primePowerCharacter x = 0 := by
+  rw [primePowerCharacter_apply]
+  exact χ.map_nonunit ((isUnit_map_iff (toZModPow n) x).not.mpr hx)
+
+theorem primePowerCharacter_one_of_isUnit {x : ℤ_[p]} (hx : IsUnit x) :
+    (1 : DirichletCharacter R (p ^ n)).primePowerCharacter x = 1 := by
+  rw [primePowerCharacter_apply]
+  exact MulChar.one_apply (hx.map (toZModPow n))
+
+/-- Raising one positive `p`-power level to another leaves the lifted function unchanged. -/
+theorem primePowerCharacter_changeLevel {m : ℕ} [NeZero m] (h : m ≤ n)
+    (χ : DirichletCharacter R (p ^ m)) :
+    (χ.changeLevel (pow_dvd_pow p h)).primePowerCharacter = χ.primePowerCharacter := by
+  have hm : 0 < m := Nat.pos_of_ne_zero (NeZero.ne m)
+  have : NeZero n := ⟨(hm.trans_le h).ne'⟩
+  ext x
+  by_cases hx : IsUnit x
+  · obtain ⟨u, rfl⟩ := hx
+    rw [primePowerCharacter_apply, primePowerCharacter_apply, ← coe_unitsToZModPow_apply,
+      changeLevel_apply_unitsMap, unitsMap_unitsToZModPow, coe_unitsToZModPow_apply]
+  · rw [primePowerCharacter_eq_zero_of_not_isUnit _ hx,
+      primePowerCharacter_eq_zero_of_not_isUnit _ hx]
+
+@[simp]
+theorem primePowerCharacter_mul [ContinuousMul R] (χ ψ : DirichletCharacter R (p ^ n)) :
+    (χ * ψ).primePowerCharacter = χ.primePowerCharacter * ψ.primePowerCharacter := by
+  ext x
+  simp only [primePowerCharacter_apply, mul_apply, MulChar.mul_apply]
+
+/-- A continuous coefficient map commutes with the lift to the p-adic integers. -/
+theorem primePowerCharacter_ringHomComp {A S : Type*} [CommRing A] [CommRing S]
+    [TopologicalSpace A] [TopologicalSpace S] (χ : DirichletCharacter A (p ^ n))
+    (j : A →+* S) (hj : Continuous j) :
+    primePowerCharacter (χ.ringHomComp j) =
+      (⟨j, hj⟩ : C(A, S)).comp χ.primePowerCharacter := by
+  ext x
+  rfl
+
+section Arithmetic
+
+variable {S : Type*} [CommSemiring S] [TopologicalSpace S] [ContinuousMul S]
+  [Algebra ℤ_[p] S] [ContinuousSMul ℤ_[p] S]
+
+/-- On `ℤ_[p]ˣ`, multiply the lifted character by the `k`th power of the unit coordinate. -/
+def primePowerArithmeticCharacter (χ : DirichletCharacter S (p ^ n)) (k : ℕ) :
+    ℤ_[p]ˣ →ₜ* S :=
+  let finite : (ZMod (p ^ n))ˣ →ₜ* S :=
+    ⟨(Units.coeHom S).comp χ.toUnitHom, continuous_of_discreteTopology⟩
+  let scalar : ℤ_[p] →ₜ* S :=
+    ⟨(algebraMap ℤ_[p] S).toMonoidHom, continuous_algebraMap ℤ_[p] S⟩
+  finite.comp (unitsToZModPow n) * scalar.comp (unitsPowCharacter p k)
+
+@[simp]
+theorem primePowerArithmeticCharacter_apply (χ : DirichletCharacter S (p ^ n)) (k : ℕ)
+    (u : ℤ_[p]ˣ) :
+    χ.primePowerArithmeticCharacter k u =
+      χ (toZModPow n (u : ℤ_[p])) * algebraMap ℤ_[p] S (u : ℤ_[p]) ^ k := by
+  calc
+    _ = (χ.toUnitHom (unitsToZModPow n u) : S) *
+        algebraMap ℤ_[p] S (unitsPowCharacter p k u) := rfl
+    _ = _ := by
+      rw [MulChar.coe_toUnitHom, coe_unitsToZModPow_apply, unitsPowCharacter_apply, map_pow]
+
+/-- On units the lift is compatible with every change of level, including from modulus one. -/
+@[simp]
+theorem primePowerArithmeticCharacter_changeLevel {m : ℕ} (h : m ≤ n)
+    (χ : DirichletCharacter S (p ^ m)) (k : ℕ) :
+    (χ.changeLevel (pow_dvd_pow p h)).primePowerArithmeticCharacter k =
+      χ.primePowerArithmeticCharacter k := by
+  ext u
+  rw [primePowerArithmeticCharacter_apply, primePowerArithmeticCharacter_apply,
+    ← coe_unitsToZModPow_apply, changeLevel_apply_unitsMap, unitsMap_unitsToZModPow,
+    coe_unitsToZModPow_apply]
+
+/-- Multiplication of arithmetic characters multiplies the finite parts and adds the weights. -/
+theorem primePowerArithmeticCharacter_mul (χ ψ : DirichletCharacter S (p ^ n)) (k l : ℕ) :
+    (χ * ψ).primePowerArithmeticCharacter (k + l) =
+      χ.primePowerArithmeticCharacter k * ψ.primePowerArithmeticCharacter l := by
+  ext u
+  simp only [mul_apply, primePowerArithmeticCharacter_apply, MulChar.mul_apply, pow_add]
+  ac_rfl
+
+/-- At modulus one the arithmetic character is just the coordinate power. -/
+theorem primePowerArithmeticCharacter_zeroLevel_apply (χ : DirichletCharacter S (p ^ 0))
+    (k : ℕ) (u : ℤ_[p]ˣ) :
+    χ.primePowerArithmeticCharacter k u = algebraMap ℤ_[p] S (u : ℤ_[p]) ^ k := by
+  rw [primePowerArithmeticCharacter_apply, ← primePowerCharacter_apply,
+    primePowerCharacter_zeroLevel, one_apply, one_mul]
+
+end Arithmetic
+
+end DirichletCharacter
