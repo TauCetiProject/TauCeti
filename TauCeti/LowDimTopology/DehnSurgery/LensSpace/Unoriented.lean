@@ -28,6 +28,7 @@ namespace TauCeti.DehnFilling
 variable {p : ℕ} [NeZero p] {ℓ : Fin 2 → (ZMod p)ˣ} {q : ℤ}
 variable {Y : Type*} [TopologicalSpace Y]
 
+omit [NeZero p] in
 /-- The canonical unit encoding the surgery denominator has residue q. -/
 theorem unknot_slopeValue_unit_eq (hℓ : (ℓ 1 : ZMod p) = -q * ℓ 0) :
     ((-(ℓ 1 * (ℓ 0)⁻¹) : (ZMod p)ˣ) : ZMod p) = q := by

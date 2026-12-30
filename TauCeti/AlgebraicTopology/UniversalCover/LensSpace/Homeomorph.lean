@@ -104,28 +104,25 @@ noncomputable def homeomorphConj (i : Fin (k + 1)) :
       mk m (Function.update ℓ i (-ℓ i)) (coordinateConj i • x) := by
   exact homeomorphOfIntertwining_mk m ℓ _ _ _ x
 
-/-- Permute coordinates so the new coordinate j is the old coordinate σ j. -/
-noncomputable def coordinatePerm (σ : Equiv.Perm (Fin (k + 1))) :
-    EuclideanSpace ℂ (Fin (k + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℂ (Fin (k + 1)) :=
-  LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℂ σ.symm
-
 /-- Permuting coordinates intertwines rotations with the permuted weights. -/
-theorem coordinatePerm_lensRotation (σ : Equiv.Perm (Fin (k + 1)))
+theorem piLpCongrLeft_lensRotation (σ : Equiv.Perm (Fin (k + 1)))
     (a : Multiplicative (ZMod m)) (x : EuclideanSpace ℂ (Fin (k + 1))) :
-    coordinatePerm σ (lensRotation m ℓ a x) =
-      lensRotation m (ℓ ∘ σ) a (coordinatePerm σ x) := by
+    (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℂ σ.symm) (lensRotation m ℓ a x) =
+      lensRotation m (ℓ ∘ σ) a ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℂ σ.symm) x) := by
   ext j
-  simp [coordinatePerm, lensRotation_apply, Equiv.piCongrLeft', Function.comp_def]
+  simp [lensRotation_apply, Equiv.piCongrLeft', Function.comp_def]
 
 /-- Permuting coordinates descends to a homeomorphism with the permuted weights. -/
 noncomputable def homeomorphPerm (σ : Equiv.Perm (Fin (k + 1))) :
     LensSpace m ℓ ≃ₜ LensSpace m (ℓ ∘ σ) :=
-  homeomorphOfIntertwining m ℓ _ (coordinatePerm σ) (coordinatePerm_lensRotation m ℓ σ)
+  homeomorphOfIntertwining m ℓ _ (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℂ σ.symm)
+    (piLpCongrLeft_lensRotation m ℓ σ)
 
 /-- On representatives, the descended permutation is the ambient permutation. -/
 @[simp] theorem homeomorphPerm_mk (σ : Equiv.Perm (Fin (k + 1)))
     (x : sphere (0 : EuclideanSpace ℂ (Fin (k + 1))) 1) :
-    homeomorphPerm m ℓ σ (mk m ℓ x) = mk m (ℓ ∘ σ) (coordinatePerm σ • x) := by
+    homeomorphPerm m ℓ σ (mk m ℓ x) =
+      mk m (ℓ ∘ σ) ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℂ σ.symm) • x) := by
   exact homeomorphOfIntertwining_mk m ℓ _ _ _ x
 
 /-- Multiplying all weights by a unit reparametrizes the rotations. -/
