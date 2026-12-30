@@ -112,6 +112,21 @@ theorem rectifiableVarifold_smul_of_aemeasurable (hθ : AEMeasurable θ (μHE[k]
       withDensity_congr_ae hθ.ae_eq_mk.symm, Measure.map_smul _ h.choose_spec.1.aemeasurable]
   · rw [smul_zero]
 
+/-! ### Bound for the weight -/
+
+/-- The weight of `v(S, θ)` is at most `θ μHE[k]⌞S`, for every set `S`. For a countably
+`k`-rectifiable null-measurable `S` in a second countable manifold without boundary the two are
+equal (`TauCeti.grassmannBundle.weight_rectifiableVarifold`). -/
+theorem weight_rectifiableVarifold_le :
+    weight (rectifiableVarifold I k S θ) ≤ (μHE[k].restrict S).withDensity θ := by
+  rw [rectifiableVarifold]
+  split_ifs with h
+  · rw [weight_def, Measure.map_map measurable_proj h.choose_spec.1]
+    simp only [Function.comp_def, proj_fiberIncl]
+    exact Measure.map_id.le
+  · rw [weight_zero]
+    exact Measure.zero_le _
+
 /-! ### Independence of the tangent plane field, and the weight
 
 From here on `M` is second countable and without boundary, and the sets `S` are countably

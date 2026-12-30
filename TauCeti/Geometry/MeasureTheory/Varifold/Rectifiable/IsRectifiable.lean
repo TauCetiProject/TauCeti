@@ -221,7 +221,7 @@ theorem IsIntegerRectifiable.add (h₁ : IsIntegerRectifiable V₁) (h₂ : IsIn
 theorem IsRectifiable.smul (c : ℝ≥0∞) (h : IsRectifiable V) : IsRectifiable (c • V) := by
   obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
   exact ⟨S, c • θ, hS, hSm, hθ.const_smul c,
-    (rectifiableVarifold_smul_of_aemeasurable hS hSm hθ c).symm⟩
+    (rectifiableVarifold_smul_of_aemeasurable hθ c).symm⟩
 
 /-- An integer multiple of an integral varifold is integral. -/
 theorem IsIntegerRectifiable.smul (n : ℕ) (h : IsIntegerRectifiable V) :
@@ -229,7 +229,7 @@ theorem IsIntegerRectifiable.smul (n : ℕ) (h : IsIntegerRectifiable V) :
   obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
   refine ⟨S, fun x ↦ n * θ x, hS, hSm,
     (measurable_from_nat (f := fun m : ℕ ↦ n * m)).comp_aemeasurable hθ, ?_⟩
-  rw [← rectifiableVarifold_smul hS hSm (ENNReal.natCast_ne_top n)]
+  rw [← rectifiableVarifold_smul (ENNReal.natCast_ne_top n)]
   congr 1
   ext x
   simp

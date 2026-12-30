@@ -20,14 +20,16 @@ A `k`-varifold `V` on a Riemannian manifold `M`, a measure on the Grassmann bund
 `k`-rectifiable null-measurable set `S ⊆ M` and an almost everywhere measurable multiplicity `θ`,
 and *integral* (`TauCeti.grassmannBundle.IsIntegerRectifiable`) when `θ` can be taken with values in
 `ℕ`. As for every varifold in this library, finiteness on compact sets is the separate hypothesis
-`IsFiniteMeasureOnCompacts V`; it says that `θ` is locally integrable on `S`
-(`TauCeti.grassmannBundle.isFiniteMeasureOnCompacts_rectifiableVarifold_iff`). The names agree with
-those of the Euclidean predicates `Euclidean.IsRectifiable` and `Euclidean.IsIntegerRectifiable`.
+`IsFiniteMeasureOnCompacts V`. The names agree with those of the Euclidean predicates
+`Euclidean.IsRectifiable` and `Euclidean.IsIntegerRectifiable`.
 
-When `V` is finite on compact sets the data can be normalised: `S` can be taken Borel, and `θ`
-Borel, and positive and finite on `S` (`TauCeti.grassmannBundle.IsRectifiable.exists_normalized`).
+From here on let `M` be second countable and without boundary. Then `v(S, θ)` is finite on compact
+sets exactly when `θ` is locally integrable on `S`
+(`TauCeti.grassmannBundle.isFiniteMeasureOnCompacts_rectifiableVarifold_iff`). When `V` is finite on
+compact sets the data can be normalised: `S` can be taken Borel, and `θ` Borel, and positive and
+finite on `S` (`TauCeti.grassmannBundle.IsRectifiable.exists_normalized`).
 
-Let `M` be second countable and without boundary. An almost everywhere measurable multiplicity is
+An almost everywhere measurable multiplicity is
 unique almost everywhere, so for such a `θ` the varifold `v(S, θ)` is integral exactly when `θ` is
 integer-valued almost everywhere on `S`
 (`TauCeti.grassmannBundle.isIntegerRectifiable_rectifiableVarifold_iff`), and a rectifiable varifold
@@ -40,7 +42,8 @@ that are differentiable with injective differential at the points of measurable 
 (`TauCeti.grassmannBundle.isRectifiable_iff_exists_immersions`, and
 `TauCeti.grassmannBundle.isIntegerRectifiable_iff_exists_immersions` for integral varifolds). The
 pieces need not be injective, nor their images disjoint. The varifolds given by immersed pieces of
-any second countable `k`-dimensional manifold, in place of `ℝ^k`, are rectifiable too
+any second countable `k`-dimensional manifold without boundary, in place of `ℝ^k`, are rectifiable
+too, and the maps `f j` only need an injective differential within `U j`
 (`TauCeti.grassmannBundle.IsRectifiable.of_immersions`). Both classes are closed under sums, under
 multiples (by integers for integral varifolds) and under restriction to a measurable set.
 
@@ -127,6 +130,30 @@ theorem IsIntegerRectifiable.smul (n : ℕ) (h : IsIntegerRectifiable V) :
   ext x
   simp
 
+/-! ### Weights -/
+
+/-- The weight of a rectifiable `k`-varifold is absolutely continuous with respect to `μHE[k]`. -/
+theorem IsRectifiable.weight_absolutelyContinuous (hV : IsRectifiable V) :
+    weight V ≪ μHE[k] := by
+  obtain ⟨S, θ, -, -, -, rfl⟩ := hV
+  exact (weight_rectifiableVarifold_le.absolutelyContinuous.trans
+    (withDensity_absolutelyContinuous _ _)).trans Measure.restrict_le_self.absolutelyContinuous
+
+/-- The weight of a rectifiable `k`-varifold is carried by a measurable countably `k`-rectifiable
+set. -/
+theorem IsRectifiable.exists_weight_compl_eq_zero (hV : IsRectifiable V) :
+    ∃ S : Set M, CountablyRectifiable k S ∧ MeasurableSet S ∧ weight V Sᶜ = 0 := by
+  obtain ⟨S, θ, hS, hSm, -, rfl⟩ := hV
+  obtain ⟨S₀, hS₀, hS₀m, hS₀ae⟩ := hSm.exists_measurable_subset_ae_eq
+  refine ⟨S₀, hS.mono hS₀, hS₀m, (weight_rectifiableVarifold_le.absolutelyContinuous.trans
+    (withDensity_absolutelyContinuous _ _)) ?_⟩
+  rw [← Measure.restrict_congr_set hS₀ae, Measure.restrict_apply hS₀m.compl, compl_inter_self,
+    measure_empty]
+
+/-! ### Uniqueness of the multiplicity and of the varifold
+
+From here on `M` is second countable and without boundary. -/
+
 variable [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [SecondCountableTopology M] [I.Boundaryless]
 
@@ -156,27 +183,6 @@ theorem isIntegerRectifiable_rectifiableVarifold_iff (hS : CountablyRectifiable 
     obtain ⟨n, hn⟩ := hx hxS.1
     rw [hn]
     simp
-
-/-! ### Weights -/
-
-/-- The weight of a rectifiable `k`-varifold is absolutely continuous with respect to `μHE[k]`. -/
-theorem IsRectifiable.weight_absolutelyContinuous (hV : IsRectifiable V) :
-    weight V ≪ μHE[k] := by
-  obtain ⟨S, θ, hS, hSm, -, rfl⟩ := hV
-  rw [weight_rectifiableVarifold hS hSm]
-  exact (withDensity_absolutelyContinuous _ _).trans
-    Measure.restrict_le_self.absolutelyContinuous
-
-/-- The weight of a rectifiable `k`-varifold is carried by a measurable countably `k`-rectifiable
-set. -/
-theorem IsRectifiable.exists_weight_compl_eq_zero (hV : IsRectifiable V) :
-    ∃ S : Set M, CountablyRectifiable k S ∧ MeasurableSet S ∧ weight V Sᶜ = 0 := by
-  obtain ⟨S, θ, hS, hSm, -, rfl⟩ := hV
-  obtain ⟨S₀, hS₀, hS₀m, hS₀ae⟩ := hSm.exists_measurable_subset_ae_eq
-  refine ⟨S₀, hS.mono hS₀, hS₀m, ?_⟩
-  rw [weight_rectifiableVarifold hS hSm, ← Measure.restrict_congr_set hS₀ae]
-  exact withDensity_absolutelyContinuous _ _ (by
-    rw [Measure.restrict_apply hS₀m.compl, compl_inter_self, measure_empty])
 
 /-- **A rectifiable varifold is determined by its weight.** -/
 theorem IsRectifiable.eq_of_weight_eq (h₁ : IsRectifiable V₁) (h₂ : IsRectifiable V₂)
@@ -262,25 +268,27 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
   [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N]
-  {ι : Type*} [Countable ι] {f : ι → N → M} {U : ι → Set N} (hk : finrank ℝ F = k)
-  (hU : ∀ j, MeasurableSet (U j)) (hd : ∀ j, ∀ y ∈ U j, MDifferentiableAt J I (f j) y)
-  (hi : ∀ j, ∀ y ∈ U j, Injective (mfderiv J I (f j) y))
+  {ι : Type*} [Countable ι] {f : ι → N → M} {U : ι → Set N}
+  {f' : ∀ j y, TangentSpace J y →L[ℝ] TangentSpace I (f j y)} (hk : finrank ℝ F = k)
+  (hU : ∀ j, MeasurableSet (U j))
+  (hd : ∀ j, ∀ y ∈ U j, HasMFDerivWithinAt J I (f j) (U j) y (f' j y))
+  (hi : ∀ j, ∀ y ∈ U j, Injective (f' j y))
 include hk hU hd hi
 
-/-- **Rectifiable varifolds from immersed pieces.** Let `N` be a second countable manifold of
-dimension `k`, let `f j : N → M` be countably many maps that are differentiable with injective
-differential at the points of measurable sets `U j ⊆ N`, and let `S` be the union of the images
-`f j (U j)`. If the weight of `V` is `θ μHE[k]⌞S` and the plane of `V`-almost every point is the
-range of the differential of some `f j` at a point of `U j` over the base point, then
+/-- **Rectifiable varifolds from immersed pieces.** Let `N` be a second countable manifold
+without boundary, of dimension `k`, let `f j : N → M` be countably many maps with an injective
+differential `f' j y` within a measurable set `U j ⊆ N` at every point `y ∈ U j`, and let `S` be the
+union of the images `f j (U j)`. If the weight of `V` is `θ μHE[k]⌞S` and the plane of `V`-almost
+every point is the range of some `f' j y` at a point `y ∈ U j` over the base point, then
 `V = v(S, θ)`. No choice of the piece `j` enters the conclusion, because the tangent planes of two
 pieces agree at almost every common point. -/
 theorem eq_rectifiableVarifold_of_immersions
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ)
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ y ∈ U j, f j y = p.val.proj ∧
-      (p.val.snd.range : Submodule ℝ E) = (mfderiv J I (f j) y).range) :
+      (p.val.snd.range : Submodule ℝ E) = (f' j y).range) :
     V = rectifiableVarifold I k (⋃ j, f j '' U j) θ := by
   have hS : CountablyRectifiable k (⋃ j, f j '' U j) := .iUnion fun j ↦
-    Manifold.countablyRectifiable_image_of_mdifferentiableAt hk (hU j) (hd j)
+    Manifold.countablyRectifiable_image_of_hasMFDerivWithinAt hk (hd j)
   have hSm := MeasurableSet.iUnion fun j ↦
     Manifold.measurableSet_image_of_injective_mfderiv (hU j) (hd j) (hi j)
   obtain ⟨T, hT⟩ := Manifold.exists_isTangentPlaneField I hS hSm.nullMeasurableSet
@@ -295,17 +303,18 @@ theorem eq_rectifiableVarifold_of_immersions
   -- The tangent spaces at `f j y` and at the base point of `p` are the model space.
   exact congrArg (β := Submodule ℝ E) (fun x : M ↦ T x) hyp
 
-/-- **Rectifiable varifolds from immersed pieces.** Let `N` be a second countable manifold of
-dimension `k`, and let `f j : N → M` be countably many maps that are differentiable with injective
-differential at the points of measurable sets `U j ⊆ N`. If the weight of `V` is `θ μHE[k]` on the
-union of the images `f j (U j)`, for a multiplicity `θ` that is almost everywhere measurable there,
-and almost every plane of `V` is the tangent plane of some piece, then `V` is rectifiable. -/
+/-- **Rectifiable varifolds from immersed pieces.** Let `N` be a second countable manifold
+without boundary, of dimension `k`, and let `f j : N → M` be countably many maps with an injective
+differential within a measurable set `U j ⊆ N` at every point of `U j`. If the weight of `V` is
+`θ μHE[k]` on the union of the images `f j (U j)`, for a multiplicity `θ` that is almost everywhere
+measurable there, and almost every plane of `V` is the tangent plane of some piece, then `V` is
+rectifiable. -/
 theorem IsRectifiable.of_immersions (hθ : AEMeasurable θ (μHE[k].restrict (⋃ j, f j '' U j)))
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ)
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ y ∈ U j, f j y = p.val.proj ∧
-      (p.val.snd.range : Submodule ℝ E) = (mfderiv J I (f j) y).range) :
+      (p.val.snd.range : Submodule ℝ E) = (f' j y).range) :
     IsRectifiable V :=
-  ⟨_, θ, .iUnion fun j ↦ Manifold.countablyRectifiable_image_of_mdifferentiableAt hk (hU j) (hd j),
+  ⟨_, θ, .iUnion fun j ↦ Manifold.countablyRectifiable_image_of_hasMFDerivWithinAt hk (hd j),
     (MeasurableSet.iUnion fun j ↦
       Manifold.measurableSet_image_of_injective_mfderiv (hU j) (hd j) (hi j)).nullMeasurableSet, hθ,
     eq_rectifiableVarifold_of_immersions hk hU hd hi hw hV⟩
@@ -317,9 +326,9 @@ theorem IsIntegerRectifiable.of_immersions {n : M → ℕ}
     (hn : AEMeasurable n (μHE[k].restrict (⋃ j, f j '' U j)))
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity fun x ↦ (n x : ℝ≥0∞))
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ y ∈ U j, f j y = p.val.proj ∧
-      (p.val.snd.range : Submodule ℝ E) = (mfderiv J I (f j) y).range) :
+      (p.val.snd.range : Submodule ℝ E) = (f' j y).range) :
     IsIntegerRectifiable V :=
-  ⟨_, n, .iUnion fun j ↦ Manifold.countablyRectifiable_image_of_mdifferentiableAt hk (hU j) (hd j),
+  ⟨_, n, .iUnion fun j ↦ Manifold.countablyRectifiable_image_of_hasMFDerivWithinAt hk (hd j),
     (MeasurableSet.iUnion fun j ↦
       Manifold.measurableSet_image_of_injective_mfderiv (hU j) (hd j) (hi j)).nullMeasurableSet, hn,
     eq_rectifiableVarifold_of_immersions hk hU hd hi hw hV⟩
@@ -344,7 +353,8 @@ private theorem exists_immersions (hS : CountablyRectifiable k S)
   have hd (j u) (hu : u ∈ U j) := (hf j u hu).1
   have hi (j u) (hu : u ∈ U j) := (hf j u hu).2
   have hm := MeasurableSet.iUnion fun j ↦
-    Manifold.measurableSet_image_of_injective_mfderiv (hU j) (hd j) (hi j)
+    Manifold.measurableSet_image_of_injective_mfderiv (hU j)
+      (fun u hu ↦ (hd j u hu).hasMFDerivAt.hasMFDerivWithinAt) (hi j)
   have hw : weight (rectifiableVarifold I k S θ) =
       (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ := by
     rw [weight_rectifiableVarifold hS hSm, Measure.restrict_congr_set (ae_eq_set.2
@@ -375,7 +385,8 @@ theorem isRectifiable_iff_exists_immersions : IsRectifiable V ↔
       ∀ᵐ p ∂V, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧ (p.val.snd.range : Submodule ℝ E) =
         (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range := by
   refine ⟨?_, fun ⟨_, _, _, _, _, hU, hd, hi, hθ, hw, hV⟩ ↦
-    .of_immersions finrank_euclideanSpace_fin hU hd hi hθ hw hV⟩
+    .of_immersions finrank_euclideanSpace_fin hU
+      (fun j u hu ↦ (hd j u hu).hasMFDerivAt.hasMFDerivWithinAt) hi hθ hw hV⟩
   rintro ⟨S, θ, hS, hSm, hθ, rfl⟩
   obtain ⟨ι, _, U, f, hU, hd, hi, hsub, hw, hV⟩ := exists_immersions (I := I) (θ := θ) hS hSm
   exact ⟨ι, ‹_›, U, f, θ, hU, hd, hi, hθ.mono_measure (Measure.restrict_mono_set _ hsub), hw, hV⟩
@@ -394,7 +405,8 @@ theorem isIntegerRectifiable_iff_exists_immersions : IsIntegerRectifiable V ↔
       ∀ᵐ p ∂V, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧ (p.val.snd.range : Submodule ℝ E) =
         (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range := by
   refine ⟨?_, fun ⟨_, _, _, _, _, hU, hd, hi, hθ, hw, hV⟩ ↦
-    .of_immersions finrank_euclideanSpace_fin hU hd hi hθ hw hV⟩
+    .of_immersions finrank_euclideanSpace_fin hU
+      (fun j u hu ↦ (hd j u hu).hasMFDerivAt.hasMFDerivWithinAt) hi hθ hw hV⟩
   rintro ⟨S, θ, hS, hSm, hθ, rfl⟩
   obtain ⟨ι, _, U, f, hU, hd, hi, hsub, hw, hV⟩ :=
     exists_immersions (I := I) (θ := fun x ↦ (θ x : ℝ≥0∞)) hS hSm

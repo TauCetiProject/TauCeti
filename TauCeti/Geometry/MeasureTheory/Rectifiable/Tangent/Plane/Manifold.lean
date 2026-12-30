@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 public import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Field
 import TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Cover
+import TauCeti.Geometry.Manifold.Measure.Image
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -160,50 +161,6 @@ theorem isTangentPlaneField_iUnion_iff {ι : Type*} [Countable ι] {S : ι → S
   exact hx i u ⟨by rw [mem_preimage, hux, hxA i, ← hux]; exact hi, hu⟩ hux
 
 end Definition
-
-/-! ### Immersed manifolds -/
-
-section Immersion
-
-variable [MeasurableSpace M] [BorelSpace M] {T : ∀ x : M, Submodule ℝ (TangentSpace I x)}
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
-  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
-  [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] {f : N → M} {A : Set N}
-
-/-- **Tangent planes of an immersed manifold.** Let `N` be a second countable manifold of dimension
-`k`, and let `f : N → M` be differentiable with injective differential at the points of a measurable
-set `A` with `f(A) ⊆ S`. Then at almost every `x`, the plane of a tangent plane field of `S` is the
-range of `df_y` for every `y ∈ A` over `x`. In particular two sheets of `f` through `x` have the
-same tangent plane there, for almost every `x`. -/
-theorem IsTangentPlaneField.ae_eq_range_mfderiv (hT : IsTangentPlaneField I (finrank ℝ F) S T)
-    (hA : MeasurableSet A) (hf : ∀ y ∈ A, MDifferentiableAt J I f y)
-    (hi : ∀ y ∈ A, Injective (mfderiv J I f y)) (hS : f '' A ⊆ S) :
-    ∀ᵐ x ∂μHE[finrank ℝ F], ∀ y ∈ A, f y = x → T (f y) = (mfderiv J I f y).range := by
-  obtain ⟨t, e, ht, he, he', hcov⟩ := exists_countable_euclidean_charts J 1 N
-  have := ht.to_subtype
-  have hd (i) : (e i).MDifferentiable J 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ F))) :=
-    ⟨(he i).mdifferentiableOn one_ne_zero, (he' i).mdifferentiableOn one_ne_zero⟩
-  have hder (i u) (hu : u ∈ (e i).symm ⁻¹' A ∩ (e i).target) :=
-    (hf _ hu.1).hasMFDerivAt.comp u ((hd i).mdifferentiableAt_symm hu.2).hasMFDerivAt
-  have hae (i) := hT (f ∘ (e i).symm) ((e i).symm ⁻¹' A ∩ (e i).target)
-    (ContinuousOn.measurableSet_preimage_inter (e i).continuousOn_symm
-      (e i).open_target.measurableSet hA)
-    (fun u hu ↦ ⟨(hder i u hu).mdifferentiableAt,
-      injective_mfderiv_comp (hi _ hu.1) ((hd i).symm.mfderiv_injective hu.2)⟩) (by
-    rintro _ ⟨u, hu, rfl⟩
-    exact hS (mem_image_of_mem f hu.1))
-  filter_upwards [ae_all_iff.2 hae] with x hx y hy hyx
-  obtain ⟨i, hyi⟩ := mem_iUnion.1 (hcov ▸ mem_univ y)
-  obtain ⟨u, hu, rfl⟩ : ∃ u ∈ (e i).target, (e i).symm u = y :=
-    ⟨e i y, (e i).map_source hyi, (e i).left_inv hyi⟩
-  have h := hx i u ⟨hy, hu⟩ hyx
-  rw [(hder i u ⟨hy, hu⟩).mfderiv] at h
-  refine h.trans ?_
-  exact LinearMap.range_comp_of_range_eq_top _
-    (LinearMap.range_eq_top.2 ((hd i).symm.mfderiv_surjective hu))
-
-end Immersion
 
 /-! ### Change of charts -/
 
@@ -410,6 +367,74 @@ theorem ae_finrank_eq (hT : IsTangentPlaneField I k S T) (hS : CountablyRectifia
   exact finrank_euclideanSpace_fin
 
 end IsTangentPlaneField
+
+/-! ### Immersed manifolds -/
+
+section Immersion
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+  [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] {f : N → M} {A : Set N}
+  {f' : ∀ y, TangentSpace J y →L[ℝ] TangentSpace I (f y)}
+
+/-- **Tangent planes of an immersed manifold.** Let `N` be a second countable manifold without
+boundary, of dimension `k`, and let `f : N → M` have an injective differential `f' y` within `A` at
+every point `y` of a measurable set `A` with `f(A) ⊆ S`. Then at almost every `x`, the plane of a
+tangent plane field of `S` is the range of `f' y` for every `y ∈ A` over `x`. In particular two
+sheets of `f` through `x` have the same tangent plane there, for almost every `x`. -/
+theorem IsTangentPlaneField.ae_eq_range_mfderiv (hT : IsTangentPlaneField I (finrank ℝ F) S T)
+    (hA : MeasurableSet A) (hf : ∀ y ∈ A, HasMFDerivWithinAt J I f A y (f' y))
+    (hi : ∀ y ∈ A, Injective (f' y)) (hS : f '' A ⊆ S) :
+    ∀ᵐ x ∂μHE[finrank ℝ F], ∀ y ∈ A, f y = x → T (f y) = (f' y).range := by
+  obtain ⟨s, a, hs, ha, ha', hacov⟩ := exists_countable_euclidean_charts J 1 N
+  obtain ⟨t, e, ht, he, he', hecov⟩ := exists_countable_euclidean_charts I 1 M
+  have := hs.to_subtype
+  have := ht.to_subtype
+  have hda (i) : (a i).MDifferentiable J 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ F))) :=
+    ⟨(ha i).mdifferentiableOn one_ne_zero, (ha' i).mdifferentiableOn one_ne_zero⟩
+  have hde (j) : (e j).MDifferentiable I 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) :=
+    ⟨(he j).mdifferentiableOn one_ne_zero, (he' j).mdifferentiableOn one_ne_zero⟩
+  have hfc : ContinuousOn f A := fun y hy ↦ (hf y hy).continuousWithinAt
+  -- The image of `T` under the differential of the chart `e j`.
+  let T' (j) (z : EuclideanSpace ℝ (Fin (finrank ℝ E))) :
+      Submodule ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E))) :=
+    (T ((e j).symm z)).map (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E)))
+      (e j) ((e j).symm z)).toLinearMap
+  have hTe (j x) (hx : x ∈ (e j).source) : T' j (e j x) = (T x).map (mfderiv I
+      𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) (e j) x).toLinearMap :=
+    congrArg (β := Submodule ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E))))
+      (fun x' : M ↦ (T x').map (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E)))
+        (e j) x').toLinearMap) ((e j).left_inv hx)
+  -- In the charts `a i` and `e j` the statement is the one for Euclidean spaces.
+  have hae (i j) := ((isTangentPlaneField_iff_chart (he j) (he' j)
+    ((countablyRectifiable_image_of_hasMFDerivWithinAt rfl hf).mono
+      (inter_subset_left (t := (e j).source))) inter_subset_right
+      fun x hx ↦ hTe j x hx.2).1 (hT.mono (inter_subset_left.trans hS))).ae_eq_range_fderiv
+    ((a i).continuousOn_symm.measurableSet_preimage_inter (a i).open_target.measurableSet
+      (hfc.measurableSet_preimage_inter hA (e j).open_source.measurableSet))
+    (fun u hu ↦ hasFDerivWithinAt_comp_charts (hda i) (hde j) hu (hf _ hu.1.2))
+    (fun u hu ↦ ((hde j).mfderiv_injective hu.1.1).comp
+      ((hi _ hu.1.2).comp ((hda i).symm.mfderiv_injective hu.2))) (by
+    rintro _ ⟨u, hu, rfl⟩
+    exact mem_image_of_mem _ ⟨mem_image_of_mem f hu.1.2, hu.1.1⟩)
+  have hae' (i j) := (((he' j).locallyLipschitzOn_of_isOpen
+    (e j).open_target).hasLusinN_euclideanHausdorffMeasure (finrank ℝ F)).ae_comp_of_leftInvOn
+      (e j).mapsTo (e j).leftInvOn ((hae i j).mono fun z hz _ ↦ hz)
+  filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 (hae' i)] with x hx y hy hyx
+  subst hyx
+  obtain ⟨i, hyi⟩ := mem_iUnion.1 (hacov ▸ mem_univ y)
+  obtain ⟨j, hj⟩ := mem_iUnion.1 (hecov ▸ mem_univ (f y))
+  obtain ⟨u, hu, rfl⟩ : ∃ u ∈ (a i).target, (a i).symm u = y :=
+    ⟨a i y, (a i).map_source hyi, (a i).left_inv hyi⟩
+  have h := hx i j hj u ⟨⟨hj, hy⟩, hu⟩ rfl
+  rw [hTe j _ hj] at h
+  refine Submodule.map_injective_of_injective ((hde j).mfderiv_injective hj) (h.trans ?_)
+  refine (LinearMap.range_comp _ _).trans (congrArg (Submodule.map _) ?_)
+  exact LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.2 ((hda i).symm.mfderiv_surjective hu))
+
+end Immersion
 
 end Rectifiable
 

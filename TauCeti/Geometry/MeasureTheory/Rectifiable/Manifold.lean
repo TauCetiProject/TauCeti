@@ -28,9 +28,10 @@ Let `M` be a second countable Riemannian manifold without boundary, with its Rie
   countably many immersed measurable pieces of `ℝ^k` contained in it
   (`TauCeti.Manifold.exists_immersed_cover`). For subsets of a Euclidean space this is
   `TauCeti.CountablyRectifiable.exists_immersed_cover`, and the general case follows in charts.
-* Conversely the image in `M` of a measurable subset of a `k`-dimensional manifold, under a map that
-  is differentiable at its points, is countably `k`-rectifiable
-  (`TauCeti.Manifold.countablyRectifiable_image_of_mdifferentiableAt`).
+* Conversely, let `A` be a subset of a second countable `k`-dimensional manifold without boundary.
+  The image of `A` under a map to `M` that has a differential within `A` at every point of `A` is
+  countably `k`-rectifiable
+  (`TauCeti.Manifold.countablyRectifiable_image_of_hasMFDerivWithinAt`).
 
 ## References
 
@@ -108,19 +109,21 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
   [SecondCountableTopology N]
 
-/-- Let `N` be a second countable manifold of dimension `k`. The image of a measurable subset of `N`
-under a map to `M` that is differentiable at its points is countably `k`-rectifiable. -/
-theorem countablyRectifiable_image_of_mdifferentiableAt [MeasurableSpace N] [BorelSpace N]
-    {f : N → M} {A : Set N} (hk : finrank ℝ F = k) (hA : MeasurableSet A)
-    (hf : ∀ y ∈ A, MDifferentiableAt J I f y) : CountablyRectifiable k (f '' A) := by
+/-- Let `N` be a second countable manifold without boundary, of dimension `k`. The image of a set
+`A ⊆ N` under a map to `M` that has a differential within `A` at every point of `A` is countably
+`k`-rectifiable. The set `A` need not be measurable. -/
+theorem countablyRectifiable_image_of_hasMFDerivWithinAt {f : N → M} {A : Set N}
+    {f' : ∀ y, TangentSpace J y →L[ℝ] TangentSpace I (f y)} (hk : finrank ℝ F = k)
+    (hf : ∀ y ∈ A, HasMFDerivWithinAt J I f A y (f' y)) : CountablyRectifiable k (f '' A) := by
   subst hk
-  obtain ⟨s, t, e, U, h, hs, ht, he, -, hsub, hd, -, heq⟩ :=
-    exists_image_eq_iUnion_symm_image hA hf
+  borelize N
+  obtain ⟨s, t, e, U, h, h', hs, ht, he, -, hsub, hd, -, heq⟩ :=
+    exists_image_eq_iUnion_symm_image hf
   have := hs.to_subtype
   have := ht.to_subtype
   rw [heq]
-  exact .iUnion fun i ↦ .iUnion fun j ↦ (CountablyRectifiable.of_hasFDerivWithinAt
-    fun u hu ↦ (hd i j u hu).hasFDerivAt.hasFDerivWithinAt).image_of_locallyLipschitzOn
+  exact .iUnion fun i ↦ .iUnion fun j ↦
+    (CountablyRectifiable.of_hasFDerivWithinAt (hd i j)).image_of_locallyLipschitzOn
       (((he j).locallyLipschitzOn_of_isOpen (e j).open_target).mono (hsub i j))
 
 end TauCeti.Manifold

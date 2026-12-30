@@ -34,9 +34,6 @@ theorem rectifiableVarifold_eq_zero_of_countable (hk : k ≠ 0) (hS : S.Countabl
     rectifiableVarifold I k S θ = 0 :=
   rectifiableVarifold_eq_zero_of_null (hS.euclideanHausdorffMeasure_eq_zero hk)
 
-variable [I.Boundaryless] [IsRiemannianManifold I M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [SecondCountableTopology M]
-
 /-- **Dirac varifolds are not rectifiable** in positive dimension. -/
 theorem not_isRectifiable_dirac (hk : k ≠ 0)
     (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
@@ -45,6 +42,9 @@ theorem not_isRectifiable_dirac (hk : k ≠ 0)
   have h0 := h.weight_absolutelyContinuous
     ((countable_singleton (proj p)).euclideanHausdorffMeasure_eq_zero hk)
   simp [weight_dirac] at h0
+
+variable [I.Boundaryless] [IsRiemannianManifold I M]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [SecondCountableTopology M]
 
 /-- **The varifold `v(S, 1/2)` is rectifiable and not integral**, for a countably `k`-rectifiable
 null-measurable `S` that is not a null set. -/

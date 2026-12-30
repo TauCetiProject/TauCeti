@@ -127,7 +127,7 @@ theorem not_isIntegerRectifiable_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (h
   have hL := countablyRectifiable_line a u
   have hLm : NullMeasurableSet (range fun t : ℝ ↦ a + t • u) μHE[1] :=
     (isClosedEmbedding_add_smul_left a hu₀).isClosed_range.measurableSet.nullMeasurableSet
-  rw [lineVarifold_eq_rectifiableVarifold hu hu₀, ← rectifiableVarifold_smul hL hLm (by simp),
+  rw [lineVarifold_eq_rectifiableVarifold hu hu₀, ← rectifiableVarifold_smul (by simp),
     isIntegerRectifiable_rectifiableVarifold_iff hL hLm (measurable_one.aemeasurable.const_smul _)]
   intro h
   have hnull : μHE[1] (range fun t : ℝ ↦ a + t • u) = 0 := by
