@@ -187,8 +187,8 @@ theorem _root_.BialgHom.affineContinuousMulEquiv_mapDomain {H H' : Type u} [Comm
   refine Subtype.ext ?_
   rw [map_val, affineContinuousMulEquiv_apply_val, affineContinuousMulEquiv_apply_val, hg, hx,
     CommRingCat.ofHom_comp]
-  -- A term, not `rw`: the composite passes through the scheme underlying `(Spec H').asOver (Spec k)`,
-  -- which is `Spec H'` by definition only.
+  -- A term, not `rw`: the composite passes through the scheme underlying
+  -- `(Spec H').asOver (Spec k)`, which is `Spec H'` by definition only.
   exact Spec.map_comp _ _
 
 end Affine

@@ -20,9 +20,9 @@ algebra `Derivation R A (TauCeti.Bialgebra.CounitAlgebra R A B)`. `Derivation.ad
 is this action for points with values in the counit algebra `CounitAlgebra R A B`, a copy of `B`;
 here it is read on points with values in `B` itself.
 
-No finiteness or smoothness of `A` is assumed. When the cotangent space at the identity is finite
-projective, `Derivation.adjointPointRepresentation` is the same action on the scalar extension of
-the Lie algebra over `R`.
+No finiteness or smoothness of `A` is needed for the action. When the cotangent space at the
+identity is finite projective, `Derivation.adjointPointRepresentation` is the same action on the
+scalar extension of the Lie algebra over `R`, and unipotent points act by unipotent operators.
 
 ## Main declarations
 
@@ -36,7 +36,8 @@ the Lie algebra over `R`.
 * `Derivation.mapValue_adjointRepresentation`: it is natural in the coefficient algebra `B`.
 * `Derivation.derivationComp_adjointRepresentation`: it is natural in the affine group.
 * `TauCeti.HopfAlgebra.IsUnipotentPoint.isNilpotent_adjointRepresentation_sub_one`:
-  `Ad(u) - 1` is nilpotent for a unipotent point `u`.
+  `Ad(u) - 1` is nilpotent for a unipotent point `u`, if the cotangent space at the identity is
+  finite projective.
 -/
 
 public section

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
-public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.Separation
@@ -26,9 +25,9 @@ zero sets of the continuous evaluations at the elements of `I`.
   coordinate algebra agrees with the subspace topology on its image.
 * `TauCeti.PointTopology.quotientPointsContinuousMulEquiv`: the points of the quotient coordinate
   algebra are the points of the closed subgroup, by a multiplicative homeomorphism.
-* `TauCeti.PointTopology.quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv`:
+* `TauCeti.PointTopology.coe_quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv`:
   under this identification, conjugation on the quotient coordinate algebra by a rational point
-  normalizing the closed subgroup is conjugation on the points.
+  normalizing the closed subgroup is conjugation on the points with values in any algebra.
 * `TauCeti.PointTopology.isClosed_quotientPointsSubgroup`: over a T1 ring the points of a closed
   subgroup are closed.
 * `TauCeti.PointTopology.locallyCompactSpace_quotientPointsSubgroup`: over a locally compact T1
@@ -86,26 +85,22 @@ theorem quotientPointsContinuousMulEquiv_symm_apply_mk (H : _root_.CommHopfAlgCa
 
 /-- **Conjugation on the points of a closed subgroup.** For a rational point `g` normalizing the
 closed subgroup cut out by `I`, precomposition with the automorphism of `H ⧸ I` given by conjugation
-by `g` is conjugation by `g` on the points of the closed subgroup. -/
-theorem quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv {H : Type*}
-    [CommRing H] [HopfAlgebra R H] [TopologicalSpace R] (I : HopfIdeal R H)
-    {g : WithConv (H →ₐ[R] R)} (hg : I.conjugate g = I) (x : WithConv (H ⧸ I.toIdeal →ₐ[R] R)) :
-    quotientPointsContinuousMulEquiv R (.of R H) I
-        (BialgHom.mapDomain (I.quotientConjugationEquiv I g hg.symm).toBialgHom x) =
-      Subgroup.normalizerConj _
-        ⟨g, I.mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self (K := .of R H) g hg⟩
-        (quotientPointsContinuousMulEquiv R (.of R H) I x) := by
-  have h : quotientPointsHom (.of R H) I (.of R R)
-      (BialgHom.mapDomain (I.quotientConjugationEquiv I g hg.symm).toBialgHom x) =
-        BialgHom.mapDomain (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom
-          (quotientPointsHom (.of R H) I (.of R R) x) := by
-    rw [coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient, ← MonoidHom.comp_apply,
-      ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← BialgHom.mapDomain_comp,
-      I.quotientConjugationEquiv_toBialgHom_comp_mkBialgHom]
-  refine Subtype.ext ?_
-  rw [Subgroup.coe_normalizerConj_apply, coe_quotientPointsContinuousMulEquiv_apply,
-    coe_quotientPointsContinuousMulEquiv_apply]
-  exact h.trans (HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self g _)
+by `g` is conjugation by `g` on the points of the closed subgroup, with values in any algebra `A`.
+-/
+theorem coe_quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv {H : Type*}
+    [CommRing H] [HopfAlgebra R H] (I : HopfIdeal R H) {g : WithConv (H →ₐ[R] R)}
+    (hg : I.conjugate g = I) (x : WithConv (H ⧸ I.toIdeal →ₐ[R] A)) :
+    (quotientPointsContinuousMulEquiv A (.of R H) I
+        (BialgHom.mapDomain (I.quotientConjugationEquiv I g hg.symm).toBialgHom x) :
+          WithConv (H →ₐ[R] A)) =
+      AlgHom.mapValue (Algebra.ofId R A) g *
+        (quotientPointsContinuousMulEquiv A (.of R H) I x : WithConv (H →ₐ[R] A)) *
+          (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
+  rw [coe_quotientPointsContinuousMulEquiv_apply, coe_quotientPointsContinuousMulEquiv_apply,
+    ← HopfAlgebra.mapDomain_pointConjugationBialgEquiv, coe_quotientPointsHom,
+    CommHopfAlgCat.hom_mkQuotient, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
+    ← BialgHom.mapDomain_comp, ← BialgHom.mapDomain_comp,
+    I.quotientConjugationEquiv_toBialgHom_comp_mkBialgHom]
 
 variable [T1Space A]
 

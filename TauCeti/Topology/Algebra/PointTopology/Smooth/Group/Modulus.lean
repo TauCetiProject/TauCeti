@@ -140,6 +140,9 @@ theorem conjModulus_eq_normalizedAbsoluteValue_stabilizerAdjointDet [Field K]
   refine ((quotientPointsContinuousMulEquiv K (.of K H) I).modulus_eq_modulus_of_forall_apply_eq
     fun x ↦ ?_).symm
   rw [BialgEquiv.mapDomainContinuousMulEquiv_apply]
-  exact quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv I hI x
+  refine Subtype.ext ?_
+  rw [Subgroup.coe_normalizerConj_apply, InvMemClass.coe_inv]
+  simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] using
+    coe_quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv K I hI x
 
 end TauCeti.HopfIdeal

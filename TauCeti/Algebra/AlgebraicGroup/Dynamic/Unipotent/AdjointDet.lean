@@ -62,7 +62,6 @@ noncomputable def unipotentAdjointDet : parabolic R l →* Rˣ :=
 
 /-- `unipotentAdjointDet` is the character `TauCeti.HopfIdeal.stabilizerAdjointDet` of the closed
 subgroup `U(λ)`, at the rational points of `P(λ)`. -/
-@[simp]
 theorem unipotentAdjointDet_apply (p : parabolic R l) :
     l.unipotentAdjointDet p = l.unipotentDefiningHopfIdeal.stabilizerAdjointDet
       ⟨p, l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p.property⟩ :=
@@ -80,12 +79,9 @@ variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] (l : H →ₐc[
 cotangent space of `U(λ)` at the identity is finite-dimensional. -/
 theorem unipotentAdjointDet_eq_one_of_mem_unipotent {p : parabolic k l}
     (hp : (p : WithConv (H →ₐ[k] k)) ∈ unipotent k l) : l.unipotentAdjointDet p = 1 := by
-  rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal] at hp
-  obtain ⟨x, hx⟩ := hp
-  have hxp : BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom _) x =
-      (p : WithConv (H →ₐ[k] k)) := by
-    rw [← hx, ← CommHopfAlgCat.hom_mkQuotient (.of k H)]
-    exact (congrFun (CommHopfAlgCat.coe_quotientPointsHom (.of k H) _ (.of k k)) x).symm
+  rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hp
+  obtain ⟨x, hxp⟩ := (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).2 hp
   -- The points of `U(λ)` over an algebraic closure are unipotent, and this descends to `k`.
   have hxu : HopfAlgebra.IsUnipotentPoint x :=
     (HopfAlgebra.isUnipotentPoint_mapValue_iff_of_injective x
