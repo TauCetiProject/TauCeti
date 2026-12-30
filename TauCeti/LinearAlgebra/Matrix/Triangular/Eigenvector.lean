@@ -110,31 +110,6 @@ section Ring
 
 variable [Ring R] {X : ι → Matrix T T R}
 
-/-- Two vectors supported on the indices `s ≥ t`, agreeing at `t`, and both joint eigenvectors of
-`X` with the eigenvalues `X i t t`, are equal, provided `X` is lower triangular and its diagonal
-entries separate `t` from the larger indices by left regular elements. -/
-private theorem eq_of_joint_eigenvector (hX : ∀ i s r, ¬ r ≤ s → X i s r = 0) {t : T}
-    (hsep : ∀ u, t < u → ∃ i, IsLeftRegular (X i t t - X i u u)) {v w : T → R}
-    (hvw : v t = w t) (hv : ∀ s, ¬ t ≤ s → v s = 0) (hw : ∀ s, ¬ t ≤ s → w s = 0)
-    (hve : ∀ i, X i *ᵥ v = X i t t • v) (hwe : ∀ i, X i *ᵥ w = X i t t • w) : v = w := by
-  classical
-  by_contra hne
-  obtain ⟨s, hs⟩ := Function.ne_iff.1 (sub_ne_zero.2 hne)
-  have hz : (univ.filter fun s ↦ (v - w) s ≠ 0).Nonempty := ⟨s, by simpa using hs⟩
-  obtain ⟨m, hm⟩ := (univ.filter fun s ↦ (v - w) s ≠ 0).exists_minimal hz
-  have hm0 : (v - w) m ≠ 0 := by simpa using hm.1
-  have htm : t < m := by
-    refine lt_of_le_of_ne (by_contra fun h ↦ hm0 (by simp [hv m h, hw m h])) ?_
-    rintro rfl
-    exact hm0 (by simp [hvw])
-  obtain ⟨i, hi⟩ := hsep m htm
-  have hmin : ∀ r ∈ {s | (v - w) s ≠ 0}, r ≤ m → r = m := fun r hr hrm ↦
-    le_antisymm hrm (hm.2 (by simpa using hr) hrm)
-  have key := mulVec_apply_of_minimal (hX i) (U := {s | (v - w) s ≠ 0}) (v := v - w)
-    (fun s hs ↦ by simpa using hs) hmin
-  rw [mulVec_sub, hve i, hwe i, ← smul_sub, Pi.smul_apply, smul_eq_mul] at key
-  exact hm0 (hi.mul_left_eq_zero_iff.1 (by rw [sub_mul, key, sub_self]))
-
 /-- **Uniqueness of the unitriangular joint eigenvector**: a vector with coordinate `1` at `t`,
 supported on the indices `s ≥ t`, and an eigenvector of each `X i` for the diagonal entry
 `X i t t`, is `triangularEigenvector X t`, provided `X` is lower triangular and its diagonal
@@ -145,7 +120,10 @@ theorem eq_triangularEigenvector (hX : ∀ i s r, ¬ r ≤ s → X i s r = 0) {t
     (hv : ∀ s, ¬ t ≤ s → v s = 0) (hve : ∀ i, X i *ᵥ v = X i t t • v) :
     v = triangularEigenvector X t := by
   obtain ⟨h1, h2, h3⟩ := triangularEigenvector_spec ⟨v, hvt, hv, hve⟩
-  exact eq_of_joint_eigenvector hX hsep (hvt.trans h1.symm) hv h2 hve h3
+  refine eq_of_forall_mulVec_eq_smul hX (fun u hu ↦ hsep u (lt_of_le_of_ne ?_ ?_)) hve h3
+  · exact by_contra fun h ↦ hu ((hv u h).trans (h2 u h).symm)
+  · rintro rfl
+    exact hu (hvt.trans h1.symm)
 
 end Ring
 
