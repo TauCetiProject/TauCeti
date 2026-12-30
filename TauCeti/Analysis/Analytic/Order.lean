@@ -14,15 +14,14 @@ public import TauCeti.Topology.Algebra.Module.LocalFactorization
 # The analytic order of products, power maps and derivatives
 
 Extensions of Mathlib's analytic-order calculus: `analyticOrderNatAt` respects eventual equality,
-the order is additive over finite products of analytic
-functions, a product of linear factors with distinct roots has
-order `1` at each root, composing with `q ↦ q ^ N` at `0` for `N > 0` multiplies the order of a
-function analytic at `0` by `N`, the power
-map `w ↦ w ^ m` recentred at `0` has order `m` there for `m ≠ 0`, the recentred function
-`f · - f x` has order `1` at `x` exactly when `deriv f x ≠ 0`, and the order is
-monotone under domination (`=O`), hence invariant under equivalence up to constant factors (`=Θ`)
-and characterized by comparison with the powers `(z - z₀) ^ n`, and at a zero the divided
-difference `dslope f a` has order one less than `f`. The order is finite at a point with a
+the order is additive over finite products of analytic functions, a product of linear factors with
+distinct roots has order `1` at each root, composing with `q ↦ q ^ N` at `0` for `N > 0` multiplies
+the order of a function analytic at `0` by `N`, and the power map `w ↦ w ^ m` recentred at `0` has
+order `m` there for `m ≠ 0`. For `f` analytic at `x`, the recentred function `f · - f x` has order
+`1` at `x` exactly when `deriv f x ≠ 0`. Among functions analytic at `z₀`, the order is monotone
+under domination (`=O`), hence invariant under equivalence up to constant factors (`=Θ`) and
+characterized by comparison with the powers `(z - z₀) ^ n`. For `f` analytic at a zero `a`, the
+divided difference `dslope f a` has order one less than `f`. The order is finite at a point with a
 punctured neighbourhood free of zeros, in particular wherever the zeros nearby are confined to a
 finite set, and, over a connected, locally connected field, at every point of an open set on
 which the function is analytic with compact zero set. If `σ` is analytic at `z` of finite
@@ -56,16 +55,16 @@ cannot decrease the analytic order.
   `q ↦ f (q ^ N)` at `0` is `N` times the order of `f` at `0`.
 * `TauCeti.analyticOrderAt_pow_sub_zero_pow`: the order of `w ↦ w ^ m - 0 ^ m` at `0` is `m`
   for `m ≠ 0`.
-* `AnalyticAt.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero`: `f · - f x` has order `1` at `x`
-  exactly when `deriv f x ≠ 0`, the `iff` form of Mathlib's
+* `AnalyticAt.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero`: for `f` analytic at `x`,
+  `f · - f x` has order `1` at `x` exactly when `deriv f x ≠ 0`, the `iff` form of Mathlib's
   `AnalyticAt.analyticOrderAt_sub_eq_one_of_deriv_ne_zero`.
 * `TauCeti.analyticOrderAt_eq_one_iff`: a simple zero is a zero at which the function is
   analytic and its derivative is nonzero.
 * `AnalyticAt.analyticOrderAt_le_of_isBigO` and `AnalyticAt.analyticOrderAt_eq_of_isTheta`: an
   analytic function dominated by `f` vanishes to at least the order of `f`, so analytic functions
   equivalent up to constant factors have the same order.
-* `AnalyticAt.natCast_le_analyticOrderAt_of_eventually_eq_pow_smul`: a factorization
-  `(z - z₀) ^ n • u z` with `u` continuous at `z₀` forces order at least `n`.
+* `AnalyticAt.natCast_le_analyticOrderAt_of_eventually_eq_pow_smul`: for `g` analytic at `z₀`,
+  a factorization `g z = (z - z₀) ^ n • u z` with `u` continuous at `z₀` forces order at least `n`.
 * `AnalyticAt.natCast_le_analyticOrderAt_iff_isBigO`,
   `AnalyticAt.analyticOrderAt_eq_natCast_iff_isTheta`, and
   `AnalyticAt.analyticOrderAt_eq_top_iff_forall_isBigO`: an analytic function has order at least `n`
@@ -78,8 +77,8 @@ cannot decrease the analytic order.
 * `AnalyticAt.analyticOrderAt_fun_smul_of_ne_zero` and
   `AnalyticAt.analyticOrderAt_fun_mul_of_ne_zero`: scaling or multiplying by an analytic unit
   preserves extended analytic order.
-* `AnalyticAt.analyticOrderAt_dslope_add_one`: at a zero `a` of `f`, the divided difference
-  `dslope f a` has order one less than `f` at `a`.
+* `AnalyticAt.analyticOrderAt_dslope_add_one`: for `f` analytic at a zero `a`, the divided
+  difference `dslope f a` has order one less than `f` at `a`.
 * `TauCeti.analyticOrderAt_ne_top_of_forall_ne_zero`: a function with no zero in a punctured
   ball has finite order at its centre.
 * `TauCeti.analyticOrderAt_ne_top_of_zeros_subset`: if the zeros in an open set `U` lie in a
