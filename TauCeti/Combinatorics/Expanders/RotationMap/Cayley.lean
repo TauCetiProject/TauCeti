@@ -37,7 +37,30 @@ open scoped BigOperators
 
 namespace TauCeti
 
-variable {A P : Type*} [AddCommGroup A] [Fintype P] {R : A × P → A × P} {s : P → A}
+variable {A P : Type*} [Fintype P] {R : A × P → A × P} {s : P → A}
+
+section AddMonoid
+
+variable [AddMonoid A] [Fintype A] [DecidableEq A]
+
+/-- **Characters are eigenvectors of a Cayley graph.** If the `i`-th edge at `a` leads to `a + s i`,
+then every character `ψ` of `A` is an eigenvector of the complexified normalized adjacency matrix,
+for the average `𝔼 i, ψ (s i)` of `ψ` over the steps. No involutivity is needed. -/
+theorem normAdj_map_mulVec_addChar (hs : ∀ a i, (R (a, i)).1 = a + s i) (ψ : AddChar A ℂ) :
+    (normAdj R).map ((↑) : ℝ → ℂ) *ᵥ ⇑ψ = (𝔼 i, ψ (s i)) • ⇑ψ := by
+  have h : (normAdj R).map ((↑) : ℝ → ℂ) =
+      (Fintype.card P : ℂ)⁻¹ • (adjCount R).map (Nat.cast : ℕ → ℂ) := by
+    ext v w
+    simp [div_eq_inv_mul]
+  funext a
+  rw [h, smul_mulVec, adjCount_mulVec]
+  simp only [Pi.smul_apply, smul_eq_mul, hs, AddChar.map_add_eq_mul, ← mul_sum,
+    Fintype.expect_eq_sum_div_card]
+  ring
+
+end AddMonoid
+
+variable [AddCommGroup A]
 
 /-- The family of steps of an involutive rotation map of a Cayley graph is symmetric, so a character
 has the same sum over the family and over its negative. -/
@@ -55,41 +78,19 @@ private theorem sum_addChar_neg_eq [Finite A] (hR : Function.Involutive R)
 
 variable [Fintype A] [DecidableEq A]
 
-/-- The normalized adjacency matrix of a Cayley graph averages over the translates by the steps. -/
-private theorem normAdj_mulVec_of_fst_eq_add (hs : ∀ a i, (R (a, i)).1 = a + s i) (x : A → ℝ)
-    (a : A) : (normAdj R *ᵥ x) a = (∑ i, x (a + s i)) / Fintype.card P := by
-  simp only [normAdj_mulVec_apply, hs]
-
-/-- **Characters are eigenvectors of a Cayley graph.** If the `i`-th edge at `a` leads to `a + s i`,
-then every character `ψ` of `A` is an eigenvector of the complexified normalized adjacency matrix,
-for the average `𝔼 i, ψ (s i)` of `ψ` over the steps. No involutivity is needed. -/
-theorem normAdj_map_mulVec_addChar (hs : ∀ a i, (R (a, i)).1 = a + s i) (ψ : AddChar A ℂ) :
-    (normAdj R).map ((↑) : ℝ → ℂ) *ᵥ ⇑ψ = (𝔼 i, ψ (s i)) • ⇑ψ := by
-  have h : (normAdj R).map ((↑) : ℝ → ℂ) =
-      (Fintype.card P : ℂ)⁻¹ • (adjCount R).map (Nat.cast : ℕ → ℂ) := by
-    ext v w
-    simp [div_eq_inv_mul]
-  funext a
-  rw [h, smul_mulVec, adjCount_mulVec]
-  simp only [Pi.smul_apply, smul_eq_mul, hs, AddChar.map_add_eq_mul, ← mul_sum,
-    Fintype.expect_eq_sum_div_card]
-  ring
-
 /-- Pairing with a character `ψ` turns the normalized adjacency matrix of a Cayley graph into
 multiplication by the average of `ψ` over the steps. -/
 private theorem sum_addChar_mul_normAdj_mulVec (hR : Function.Involutive R)
     (hs : ∀ a i, (R (a, i)).1 = a + s i) (ψ : AddChar A ℂ) (x : A → ℝ) :
     ∑ a, ψ a * ((normAdj R *ᵥ x) a : ℂ) = (𝔼 i, ψ (s i)) * ∑ a, ψ a * (x a : ℂ) := by
-  have hi (i : P) : ∑ a, ψ a * (x (a + s i) : ℂ) = ψ (-s i) * ∑ a, ψ a * (x a : ℂ) := by
-    rw [← Equiv.sum_comp (Equiv.addRight (s i)) fun a ↦ ψ a * (x a : ℂ), mul_sum]
-    refine sum_congr rfl fun a _ ↦ ?_
-    rw [Equiv.coe_addRight, ← mul_assoc, ← AddChar.map_add_eq_mul, neg_add_cancel_comm_assoc]
-  simp only [normAdj_mulVec_of_fst_eq_add hs, Complex.ofReal_div, Complex.ofReal_sum,
-    Complex.ofReal_natCast, ← mul_div_assoc, mul_sum]
-  rw [← sum_div, sum_comm]
-  simp only [← mul_sum, hi]
-  rw [← sum_mul, sum_addChar_neg_eq hR hs, Fintype.expect_eq_sum_div_card]
-  ring
+  -- Move the eigenvector equation of `ψ` across the symmetric matrix `normAdj R`.
+  have h := ((isSymm_normAdj hR).map ((↑) : ℝ → ℂ)).dotProduct_mulVec_comm (x := ⇑ψ)
+    (y := fun a ↦ (x a : ℂ))
+  rw [normAdj_map_mulVec_addChar hs, dotProduct_smul, smul_eq_mul, dotProduct_comm _ ⇑ψ] at h
+  have hx (a : A) : ((normAdj R *ᵥ x) a : ℂ) =
+      ((normAdj R).map ((↑) : ℝ → ℂ) *ᵥ fun b ↦ (x b : ℂ)) a :=
+    RingHom.map_mulVec Complex.ofRealHom _ _ a
+  simpa only [hx, dotProduct] using h
 
 /-- **The spectral parameter of a Cayley graph of a finite commutative group.** Let `R` be an
 involutive rotation map on a nontrivial finite commutative group `A` whose `i`-th edge at `a` leads

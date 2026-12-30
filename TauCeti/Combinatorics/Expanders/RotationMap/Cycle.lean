@@ -96,6 +96,11 @@ theorem adjCount_cycleRotation (hn : 3 ≤ n) :
 
 variable {n}
 
+/-- The element `1` generates `Fin n`. -/
+private theorem mem_zmultiples_one_fin (a : Fin n) : a ∈ AddSubgroup.zmultiples (1 : Fin n) := by
+  open Fin.CommRing in
+  simpa using AddSubgroup.intCast_mem_zmultiples_one (R := Fin n) a.val
+
 /-- For `n ≥ 2`, the spectral parameter of the cycle is the largest `|cos (2πk/n)|` over the
 integers `k` not divisible by `n`. -/
 private theorem isGreatest_secondEigenvalue_cycleRotation (hn : 2 ≤ n) :
@@ -108,7 +113,9 @@ private theorem isGreatest_secondEigenvalue_cycleRotation (hn : 2 ≤ n) :
       (fun z ↦ ‖z / 2‖) ∘ fun ψ ↦ ψ 1 + ψ (-1) := by
     funext ψ
     simp [Fintype.expect_eq_sum_div_card]
-  rw [hf, Set.image_comp, AddChar.image_apply_one_add_apply_neg_one_fin, ← Set.image_comp] at h
+  rw [hf, Set.image_comp,
+    AddChar.image_apply_add_apply_neg_of_forall_mem_zmultiples mem_zmultiples_one_fin, Nat.card_fin,
+    ← Set.image_comp] at h
   convert h using 3 with k
   rw [Function.comp_apply, ← Complex.ofReal_ofNat, ← Complex.ofReal_div, Complex.norm_real,
     mul_div_cancel_left₀ _ two_ne_zero, Real.norm_eq_abs]
@@ -127,7 +134,9 @@ private theorem isGreatest_secondEigenvalue_addHalfLoops_cycleRotation (hn : 2 �
       (fun z ↦ ‖(1 + z) / 3‖) ∘ fun ψ ↦ ψ 1 + ψ (-1) := by
     funext ψ
     norm_num [Fintype.expect_eq_sum_div_card, Fintype.sum_option]
-  rw [hf, Set.image_comp, AddChar.image_apply_one_add_apply_neg_one_fin, ← Set.image_comp] at h
+  rw [hf, Set.image_comp,
+    AddChar.image_apply_add_apply_neg_of_forall_mem_zmultiples mem_zmultiples_one_fin, Nat.card_fin,
+    ← Set.image_comp] at h
   convert h using 3 with k
   rw [Function.comp_apply, ← Complex.ofReal_ofNat, ← Complex.ofReal_one, ← Complex.ofReal_add,
     ← Complex.ofReal_div, Complex.norm_real, Real.norm_eq_abs]
