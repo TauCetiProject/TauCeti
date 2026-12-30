@@ -8,12 +8,14 @@ module
 public import TauCeti.Computability.Problem.Ramsey.Basic
 public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
+import Mathlib.Algebra.BigOperators.Group.List.Lemmas
 import Mathlib.Data.List.GetD
 import Mathlib.Data.Nat.Count
 import Mathlib.Data.Nat.Nth
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Primrec.List
+import TauCeti.Data.Set.Infinite
 
 /-!
 # Block-avoidance binary trees for singleton Ramsey separations
@@ -69,7 +71,7 @@ namespace TauCeti.ReverseMathematics
 
 open TauCeti.ArithmeticalHierarchy TauCeti.Oracle.Single TauCeti.SecondOrderArithmetic
 
-/-! ### One-hot block encodings and rank functions -/
+/-! ### One-hot block encodings -/
 
 private def oneHot (j d : ℕ) : List Bool :=
   (List.range j).map fun t => decide (t = d)
@@ -95,10 +97,6 @@ private theorem idxOf_true_oneHot {j d : ℕ} (hd : d < j) :
   rw [getElem_oneHot hlt, decide_eq_true_eq] at hget
   exact hget
 
-private theorem primrec₂_oneHot : Primrec₂ oneHot :=
-  Primrec.list_map (Primrec.list_range.comp Primrec.fst)
-    ((Primrec.eq.comp Primrec.snd (Primrec.snd.comp Primrec.fst)).decide).to₂
-
 private def blockAt (j : ℕ) (w : List Bool) (i : ℕ) : List Bool :=
   (w.drop (i * j)).take j
 
@@ -115,29 +113,19 @@ private theorem blockAt_eq_of_prefix {j : ℕ} {u v : List Bool} (huv : u <+: v)
 
 private theorem length_flatMap_oneHot (j : ℕ) (g : ℕ → ℕ) (L : ℕ) :
     ((List.range L).flatMap fun i => oneHot j (g i)).length = L * j := by
-  induction L with
-  | zero => simp
-  | succ L ih =>
-    rw [List.range_succ, List.flatMap_append, List.length_append, ih, List.flatMap_singleton,
-      length_oneHot, Nat.succ_mul]
+  simp [List.length_flatMap, List.map_const']
 
 private theorem blockAt_flatMap_oneHot {j : ℕ} {g : ℕ → ℕ} {L i : ℕ} (hi : i < L) :
     blockAt j ((List.range L).flatMap fun r => oneHot j (g r)) i = oneHot j (g i) := by
-  have hsplit : List.range L =
-      List.range i ++ [i] ++ (List.range (L - i - 1)).map (· + (i + 1)) := by
-    have heq : L = i + 1 + (L - i - 1) := by omega
-    conv_lhs => rw [heq, List.range_add, List.range_succ]
-    simp [Nat.add_comm]
-  rw [hsplit, List.flatMap_append, List.flatMap_append, List.flatMap_singleton]
-  have hlen1 : (List.flatMap (fun r => oneHot j (g r)) (List.range i)).length = i * j :=
-    length_flatMap_oneHot j g i
-  have hle1 :
-      i * j ≤ (List.flatMap (fun r => oneHot j (g r)) (List.range i) ++ oneHot j (g i)).length := by
-    rw [List.length_append, hlen1]; omega
-  rw [blockAt, List.drop_append_of_le_length hle1, List.drop_append_of_le_length (by rw [hlen1]),
-    List.drop_eq_nil_of_le (by rw [hlen1]), List.nil_append,
-    List.take_append_of_le_length (by simp)]
-  simp
+  let M := (List.range L).map fun r => oneHot j (g r)
+  have hMlen : M.map List.length = List.replicate L j := by
+    simp [M, Function.comp_def]
+  have h := List.drop_take_succ_flatten_eq_getElem M i (by simpa [M] using hi)
+  rw [hMlen, List.take_replicate, List.take_replicate,
+    Nat.min_eq_left hi.le, Nat.min_eq_left (Nat.succ_le_of_lt hi),
+    List.sum_replicate, List.sum_replicate, smul_eq_mul, smul_eq_mul,
+    List.drop_take, Nat.succ_mul, Nat.add_sub_cancel_left] at h
+  simpa [blockAt, List.flatMap_def, M, hi] using h
 
 private theorem blockAt_initialSegment {j L i : ℕ} {f : ℕ → Bool} (hi : i < L) :
     blockAt j (Descriptive.Tree.initialSegment f (L * j)) i =
@@ -151,47 +139,27 @@ private theorem blockAt_initialSegment {j L i : ℕ} {f : ℕ → Bool} (hi : i 
   · intro t ht1 ht2
     simp [blockAt, Descriptive.Tree.initialSegment_def]
 
-private noncomputable def rankIn (X : Set ℕ) (y : ℕ) : ℕ :=
-  ((List.range y).map (X.indicator 1)).sum
-
-private theorem rankIn_eq_count (X : Set ℕ) [DecidablePred (· ∈ X)] (y : ℕ) :
-    rankIn X y = Nat.count (· ∈ X) y := by
-  induction y with
-  | zero => simp [rankIn]
-  | succ y ih =>
-    rw [rankIn, List.range_succ, List.map_append, List.sum_append, List.map_singleton,
-      List.sum_singleton, Nat.count_succ, ← rankIn, ih]
-    by_cases h : y ∈ X <;> simp [h]
-
-private theorem rankIn_le (X : Set ℕ) (y : ℕ) : rankIn X y ≤ y := by
-  classical
-  rw [rankIn_eq_count]
-  exact Nat.count_le _
-
-private theorem nth_rankIn {X : Set ℕ} {y : ℕ} (hy : y ∈ X) :
-    Nat.nth (· ∈ X) (rankIn X y) = y := by
-  classical
-  rw [rankIn_eq_count]
-  exact Nat.nth_count hy
-
-private theorem computableIn_rankIn_of {X Z : Set ℕ} (hXZ : TuringReducible X.oracle Z.oracle) :
-    ComputableIn {Z.oracle} (rankIn X) := by
-  have hind : ComputableIn₂ {Z.oracle} (fun (_ : Unit) (t : ℕ) => X.indicator (1 : ℕ → ℕ) t) := by
-    obtain ⟨b, hb, hbeq⟩ := isSigma_zero_iff.1 (isSigma_zero_mem_iff_turingReducible.2 hXZ)
-    refine ((Primrec.cond Primrec.fst (Primrec.const (1 : ℕ))
-      (Primrec.const (0 : ℕ))).computableIn.comp
-      ((hb.comp ComputableIn.snd).pair (ComputableIn.const ()))).of_eq fun p => ?_
-    change Part.some (cond (b p.2) 1 0) = Part.some (X.indicator (1 : ℕ → ℕ) p.2)
-    congr 1
-    by_cases h : p.2 ∈ X
-    · simp [h, (hbeq p.2).2 h]
-    · simp [h, Bool.eq_false_iff.2 fun ht => h ((hbeq p.2).1 ht)]
+private theorem computableIn_count_of {X Z : Set ℕ} [DecidablePred (· ∈ X)]
+    (hXZ : TuringReducible X.oracle Z.oracle) :
+    ComputableIn {Z.oracle} (Nat.count (· ∈ X)) := by
+  have hind : ComputableIn₂ {Z.oracle}
+      (fun (_ : Unit) (t : ℕ) => X.indicator (1 : ℕ → ℕ) t) :=
+    ((X.turingReducible_iff_computableIn_indicator Z.oracle).1 hXZ).comp ComputableIn.snd
   have hmap : ComputableIn {Z.oracle} fun y : ℕ => (List.range y).map (X.indicator 1) :=
     hind.list_range_map.comp ((ComputableIn.const ()).pair ComputableIn.id)
-  exact (Primrec.list_sum Primrec.id).computableIn.comp hmap
+  refine ((Primrec.list_sum Primrec.id).computableIn.comp hmap).of_eq fun y => ?_
+  congr 1
+  induction y with
+  | zero => simp
+  | succ y ih =>
+    dsimp only [id_eq] at ih ⊢
+    rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton,
+      List.sum_singleton, Nat.count_succ, ih]
+    by_cases h : y ∈ X <;> simp [h]
 
 /-! ### The block-avoidance binary tree -/
 
+open scoped Classical in
 /-- The binary tree of one-hot `j`-bit block encodings of colorings `X → S` that forbid every
 program `Ψ d` (`d ∈ S`) from outputting `1` at any `x ∈ [M, L)` from a valid one-bit-monotonic
 extension `τ'` of `τ d` of length `≤ L = w.length / j`. -/
@@ -201,10 +169,11 @@ def avoidBlockTree (j : ℕ) (X : Set ℕ) (S : Finset (Fin j))
        (∃ d ∈ S, w.drop ((w.length / j) * j) <+: oneHot j d.val) ∧
        ∀ d ∈ S, ∀ τ' : List Bool, τ'.length ≤ w.length / j →
          (τ d <+: τ' ∧ ∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true →
-           y ∈ X ∧ (blockAt j w (rankIn X y)).idxOf true = d.val) →
+           y ∈ X ∧ (blockAt j w (Nat.count (· ∈ X) y)).idxOf true = d.val) →
          ∀ x < w.length / j, M ≤ x →
            ¬ Code.AgreesAt (Code.bitAnswers τ') (w.length / j) (Ψ d) (fun _ => 1) x}
 
+open scoped Classical in
 /-- `avoidBlockTree` is downward closed under prefixes whenever `1 ≤ j`. -/
 theorem isTree_avoidBlockTree {j : ℕ} (hj : 1 ≤ j) (X : Set ℕ) (S : Finset (Fin j))
     (τ : Fin j → List Bool) (Ψ : Fin j → Code) (M : ℕ) :
@@ -234,7 +203,7 @@ theorem isTree_avoidBlockTree {j : ℕ} (hj : 1 ≤ j) (X : Set ℕ) (S : Finset
   · refine havoid d hd τ' (hlen.trans hleL) ⟨hp, fun y hy1 hy2 hy3 => ?_⟩ x
       (hx.trans_le hleL) hMx (Code.agreesAt_bitAnswers_of_prefix_of_le List.prefix_rfl hleL hag)
     obtain ⟨hyX, hblk⟩ := hnew y hy1 hy2 hy3
-    have hr : rankIn X y < w.length / j := (rankIn_le X y).trans_lt (hy1.trans_le hlen)
+    have hr : Nat.count (· ∈ X) y < w.length / j := (Nat.count_le _).trans_lt (hy1.trans_le hlen)
     exact ⟨hyX, by rw [← blockAt_eq_of_prefix (List.prefix_append w [b]) hr]; exact hblk⟩
 
 /-! ### Relative computability of `avoidBlockTree` -/
@@ -251,15 +220,11 @@ private theorem isSigma_zero_blockValid {j : ℕ} (X : Set ℕ) (S : Finset (Fin
   have hblk : Primrec fun p : List Bool × ℕ => blockAt j p.1 p.2 :=
     Primrec.list_take.comp (Primrec.const j)
       (Primrec.list_drop.comp (Primrec.nat_mul.comp Primrec.snd (Primrec.const j)) Primrec.fst)
-  have hd : PrimrecRel fun (m : ℕ) (q : List Bool) => q = oneHot j m :=
-    Primrec.eq.comp Primrec.snd (primrec₂_oneHot.comp (Primrec.const j) Primrec.fst)
-  have hinner : PrimrecPred fun p : List Bool × ℕ =>
-      ∃ m ∈ S.toList.map Fin.val, blockAt j p.1 p.2 = oneHot j m :=
-    hd.exists_mem_list.comp (Primrec.const (S.toList.map Fin.val)) hblk
   have hsig : IsSigma X 0 fun p : List Bool × ℕ =>
       ∃ d ∈ S, blockAt j p.1 p.2 = oneHot j d.val :=
-    (isSigma_zero_iff.2 ⟨_, hinner.decide.computableIn,
-      fun _ => decide_eq_true_iff⟩).of_eq fun p => by simp
+    IsSigma.exists_mem_finset fun d _ =>
+      isSigma_zero_iff.2 ⟨_, (Primrec.eq.comp hblk
+        (Primrec.const (oneHot j d.val))).decide.computableIn, fun _ => decide_eq_true_iff⟩
   exact hsig.forall_lt
     ((Primrec.nat_div.comp Primrec.list_length (Primrec.const j)).computableIn)
 
@@ -269,31 +234,28 @@ private theorem isSigma_zero_trailValid {j : ℕ} (X : Set ℕ) (S : Finset (Fin
     Primrec.list_drop.comp
       (Primrec.nat_mul.comp (Primrec.nat_div.comp Primrec.list_length (Primrec.const j))
         (Primrec.const j)) Primrec.id
-  have hrel : PrimrecRel fun (m : ℕ) (w : List Bool) =>
-      w.drop ((w.length / j) * j) <+: oneHot j m :=
-    List.primrecRel_isPrefix.comp (htr.comp Primrec.snd)
-      (primrec₂_oneHot.comp (Primrec.const j) Primrec.fst)
-  have hpred : PrimrecPred fun w : List Bool =>
-      ∃ m ∈ S.toList.map Fin.val, w.drop ((w.length / j) * j) <+: oneHot j m :=
-    hrel.exists_mem_list.comp (Primrec.const (S.toList.map Fin.val)) Primrec.id
-  exact (isSigma_zero_iff.2 ⟨_, hpred.decide.computableIn,
-    fun _ => decide_eq_true_iff⟩).of_eq fun w => by simp
+  exact IsSigma.exists_mem_finset fun d _ =>
+    isSigma_zero_iff.2 ⟨_, (List.primrecRel_isPrefix.comp htr
+      (Primrec.const (oneHot j d.val))).decide.computableIn, fun _ => decide_eq_true_iff⟩
 
+open scoped Classical in
 private theorem isSigma_zero_blockIdxEq {j : ℕ} (X : Set ℕ) (d : ℕ) :
-    IsSigma X 0 fun q : List Bool × ℕ => (blockAt j q.1 (rankIn X q.2)).idxOf true = d := by
+    IsSigma X 0 fun q : List Bool × ℕ =>
+      (blockAt j q.1 (Nat.count (· ∈ X) q.2)).idxOf true = d := by
   have hbase : IsSigma X 0 fun r : List Bool × ℕ => (blockAt j r.1 r.2).idxOf true = d :=
     isSigma_zero_iff.2 ⟨fun r => (blockAt j r.1 r.2).idxOf true == d,
       (Primrec.beq.comp (primrec_idxOf_blockAt j) (Primrec.const d)).computableIn,
       fun _ => beq_iff_eq⟩
   have hfst : ComputableIn {X.oracle} (Prod.fst : List Bool × ℕ → List Bool) := ComputableIn.fst
-  have hrank : ComputableIn {X.oracle} fun q : List Bool × ℕ => rankIn X q.2 :=
-    (computableIn_rankIn_of (TuringReducible.refl X.oracle)).comp ComputableIn.snd
+  have hrank : ComputableIn {X.oracle} fun q : List Bool × ℕ => Nat.count (· ∈ X) q.2 :=
+    (computableIn_count_of (TuringReducible.refl X.oracle)).comp ComputableIn.snd
   exact hbase.preimage (hfst.pair hrank)
 
+open scoped Classical in
 private theorem isSigma_zero_isValidExt {j : ℕ} (X : Set ℕ) (τ₀ : List Bool) (d : ℕ) :
     IsSigma X 0 fun p : List Bool × List Bool =>
       τ₀ <+: p.2 ∧ ∀ y < p.2.length, τ₀.length ≤ y → p.2.getD y false = true →
-        y ∈ X ∧ (blockAt j p.1 (rankIn X y)).idxOf true = d := by
+        y ∈ X ∧ (blockAt j p.1 (Nat.count (· ∈ X) y)).idxOf true = d := by
   have hge : IsSigma X 0 fun p : (List Bool × List Bool) × ℕ => τ₀.length ≤ p.2 :=
     (isSigma_zero_iff.2 ⟨fun n : ℕ => decide (τ₀.length ≤ n),
       (Primrec.nat_le.comp (Primrec.const τ₀.length) Primrec.id).decide.computableIn,
@@ -306,15 +268,13 @@ private theorem isSigma_zero_isValidExt {j : ℕ} (X : Set ℕ) (τ₀ : List Bo
     (isSigma_zero_mem_iff_turingReducible.2 (TuringReducible.refl X.oracle)).preimage
       Primrec.snd.computableIn
   have hdeq : IsSigma X 0 fun p : (List Bool × List Bool) × ℕ =>
-      (blockAt j p.1.1 (rankIn X p.2)).idxOf true = d :=
+      (blockAt j p.1.1 (Nat.count (· ∈ X) p.2)).idxOf true = d :=
     (isSigma_zero_blockIdxEq (j := j) X d).preimage
       ((Primrec.fst.comp Primrec.fst).pair Primrec.snd).computableIn
   have hbit : IsSigma X 0 fun p : (List Bool × List Bool) × ℕ =>
       τ₀.length ≤ p.2 → p.1.2.getD p.2 false = true →
-        p.2 ∈ X ∧ (blockAt j p.1.1 (rankIn X p.2)).idxOf true = d :=
-    ((isPi_zero_iff.1 (isPi_not_iff.2 hge)).or
-      ((isPi_zero_iff.1 (isPi_not_iff.2 hget)).or (hmemX.and hdeq))).of_eq
-      fun _ => by simp only [imp_iff_not_or]
+        p.2 ∈ X ∧ (blockAt j p.1.1 (Nat.count (· ∈ X) p.2)).idxOf true = d :=
+    IsSigma.imp (isPi_zero_iff.2 hge) (IsSigma.imp (isPi_zero_iff.2 hget) (hmemX.and hdeq))
   have hpref : IsSigma X 0 fun p : List Bool × List Bool => τ₀ <+: p.2 :=
     isSigma_zero_iff.2 ⟨fun p => decide (τ₀ <+: p.2),
       (List.primrecRel_isPrefix.comp (Primrec.const τ₀) Primrec.snd).decide.computableIn,
@@ -339,23 +299,24 @@ private theorem isSigma_zero_noAgrees {j : ℕ} (X : Set ℕ) (ψ : Code) (M : �
     hag.not.decide.computableIn, fun _ => decide_eq_true_iff⟩).forall_lt
     (hL.comp ComputableIn.fst)).of_eq fun _ => by simp only [not_and]
 
+open scoped Classical in
 private theorem isSigma_zero_avoidOne {j : ℕ} (X : Set ℕ) (τ₀ : List Bool) (ψ : Code)
     (d M : ℕ) :
     IsSigma X 0 fun w : List Bool =>
       ∀ τ' : List Bool, τ'.length ≤ w.length / j →
         (τ₀ <+: τ' ∧ ∀ y < τ'.length, τ₀.length ≤ y → τ'.getD y false = true →
-          y ∈ X ∧ (blockAt j w (rankIn X y)).idxOf true = d) →
+          y ∈ X ∧ (blockAt j w (Nat.count (· ∈ X) y)).idxOf true = d) →
         ∀ x < w.length / j, M ≤ x →
           ¬ Code.AgreesAt (Code.bitAnswers τ') (w.length / j) ψ (fun _ => 1) x := by
   have hL : ComputableIn {X.oracle} fun w : List Bool => w.length / j :=
     (Primrec.nat_div.comp Primrec.list_length (Primrec.const j)).computableIn
   have hbody : IsSigma X 0 fun p : List Bool × List Bool =>
       (τ₀ <+: p.2 ∧ ∀ y < p.2.length, τ₀.length ≤ y → p.2.getD y false = true →
-        y ∈ X ∧ (blockAt j p.1 (rankIn X y)).idxOf true = d) →
+        y ∈ X ∧ (blockAt j p.1 (Nat.count (· ∈ X) y)).idxOf true = d) →
       ∀ x < p.1.length / j, M ≤ x →
         ¬ Code.AgreesAt (Code.bitAnswers p.2) (p.1.length / j) ψ (fun _ => 1) x :=
-    ((isPi_zero_iff.1 (isPi_not_iff.2 (isSigma_zero_isValidExt (j := j) X τ₀ d))).or
-      (isSigma_zero_noAgrees (j := j) X ψ M)).of_eq fun _ => by simp only [imp_iff_not_or]
+    IsSigma.imp (isPi_zero_iff.2 (isSigma_zero_isValidExt (j := j) X τ₀ d))
+      (isSigma_zero_noAgrees (j := j) X ψ M)
   have hlen_lists : Primrec fun p : List Bool × ℕ => List.allBoolLists p.2 :=
     Primrec.list_allBoolLists.comp Primrec.snd
   have hstep := (hbody.preimage ((ComputableIn.fst.comp ComputableIn.fst).pair
@@ -380,21 +341,12 @@ private theorem isSigma_zero_avoidOne {j : ℕ} (X : Set ℕ) (τ₀ : List Bool
 /-- `avoidBlockTree` is Turing reducible to its reservoir `X`. -/
 theorem turingReducible_encodeTree_avoidBlockTree {j : ℕ} (X : Set ℕ)
     (S : Finset (Fin j)) (τ : Fin j → List Bool) (Ψ : Fin j → Code) (M : ℕ) :
-    TuringReducible (encodeTree (avoidBlockTree j X S τ Ψ M)).oracle X.oracle := by
-  have havoid : ∀ s : Finset (Fin j), IsSigma X 0 fun w : List Bool => ∀ d ∈ s, ∀ τ' : List Bool,
-      τ'.length ≤ w.length / j →
-        (τ d <+: τ' ∧ ∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true →
-          y ∈ X ∧ (blockAt j w (rankIn X y)).idxOf true = d.val) →
-      ∀ x < w.length / j, M ≤ x →
-        ¬ Code.AgreesAt (Code.bitAnswers τ') (w.length / j) (Ψ d) (fun _ => 1) x := by
-    classical
-    intro s
-    induction s using Finset.induction with
-    | empty => exact isSigma_zero_iff.2 ⟨fun _ => true, ComputableIn.const true, by simp⟩
-    | insert a s _ ih =>
-      exact ((isSigma_zero_avoidOne (j := j) X (τ a) (Ψ a) a.val M).and ih).of_eq fun _ => by simp
-  exact turingReducible_encodeTree_iff.2
-    ((isSigma_zero_blockValid X S).and ((isSigma_zero_trailValid X S).and (havoid S)))
+    TuringReducible (encodeTree (avoidBlockTree j X S τ Ψ M)).oracle X.oracle :=
+  turingReducible_encodeTree_iff.2
+    ((isSigma_zero_blockValid X S).and
+      ((isSigma_zero_trailValid X S).and
+        (IsSigma.forall_mem_finset fun d _ =>
+          isSigma_zero_avoidOne (j := j) X (τ d) (Ψ d) d.val M)))
 
 /-! ### Finite-tree witnesses and infinite-tree refinement -/
 
@@ -409,6 +361,7 @@ theorem exists_no_len_of_finite_avoidBlockTree {j : ℕ} (hj : 1 ≤ j)
   have : B + 1 ≤ (B + 1) * j := Nat.le_mul_of_pos_right _ (by omega)
   omega
 
+open scoped Classical in
 /-- If no word of length `L * j` lies in `avoidBlockTree`, then every coloring `D : ℕ → Fin j`
 mapping `X` into `S` admits a valid extension `τ'` forcing some `Ψ d` to accept some `x ∈ [M, L)`
 within fuel `L`. -/
@@ -431,22 +384,24 @@ theorem witness_of_no_len_avoidBlockTree {j L : ℕ} (hj : 1 ≤ j)
       rw [hdiv, ← hwlen, List.drop_length]; exact List.nil_prefix⟩
   have hfail : ¬ ∀ d ∈ S, ∀ τ' : List Bool, τ'.length ≤ L →
       (τ d <+: τ' ∧ ∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true →
-        y ∈ X ∧ (blockAt j w (rankIn X y)).idxOf true = d.val) →
+        y ∈ X ∧ (blockAt j w (Nat.count (· ∈ X) y)).idxOf true = d.val) →
       ∀ x < L, M ≤ x → ¬ Code.AgreesAt (Code.bitAnswers τ') L (Ψ d) (fun _ => 1) x :=
     fun hall => hno w hwlen ⟨hblk, htrail, by simpa [hdiv] using hall⟩
   push Not at hfail
   obtain ⟨d, hdS, τ', hlen, ⟨hpref, hnew⟩, x, hxL, hMx, hag⟩ := hfail
   refine ⟨d, hdS, τ', hpref, fun y hy1 hy2 hy3 => ?_, x, hxL, hMx, hag⟩
   obtain ⟨hyX, hidx⟩ := hnew y hy1 hy2 hy3
-  have hrL : rankIn X y < L := (rankIn_le X y).trans_lt (hy1.trans_le hlen)
+  have hrL : Nat.count (· ∈ X) y < L := (Nat.count_le _).trans_lt (hy1.trans_le hlen)
   rw [blockAt_flatMap_oneHot hrL] at hidx
-  have hgy : g (rankIn X y) = (D y).val := by simp [g, nth_rankIn hyX]
+  have hgy : g (Nat.count (· ∈ X) y) = (D y).val := by simp [g, Nat.nth_count hyX]
   rw [hgy, idxOf_true_oneHot (D y).isLt] at hidx
   exact ⟨hyX, Fin.ext hidx⟩
 
+open scoped Classical in
 private theorem mem_scottSet_blockFiber {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 : IsScottSet 𝒮)
     {X : Set ℕ} (hX𝒮 : X ∈ 𝒮) {f : ℕ → Bool} (hf𝒮 : pathSet f ∈ 𝒮) (r : Fin j) :
-    {y ∈ X | (List.ofFn fun t : Fin j => f (rankIn X y * j + t.val)).idxOf true = r.val} ∈ 𝒮 := by
+    {y ∈ X | (List.ofFn fun t : Fin j => f (Nat.count (· ∈ X) y * j + t.val)).idxOf true = r.val}
+      ∈ 𝒮 := by
   let Z := (pathSet f).join X
   let δ : ℕ → ℕ := fun i => (List.ofFn fun t : Fin j => f (i * j + t.val)).idxOf true
   have hmap_f : ComputableIn {Z.oracle} f :=
@@ -461,14 +416,15 @@ private theorem mem_scottSet_blockFiber {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 
     have hidx := (Primrec.list_idxOf.comp (Primrec.const true) Primrec.id).computableIn.comp hlist
     exact hidx.of_eq fun i => congrArg Part.some <| congrArg (List.idxOf true) <|
       List.ext_getElem (by simp) (fun _ _ _ => by simp)
-  have hsig : IsSigma Z 0 fun y => y ∈ X ∧ δ (rankIn X y) = r.val :=
+  have hsig : IsSigma Z 0 fun y => y ∈ X ∧ δ (Nat.count (· ∈ X) y) = r.val :=
     (isSigma_zero_mem_iff_turingReducible.2 Set.turingReducible_join_right).and
       (isSigma_zero_iff.2 ⟨_, Primrec.beq.computableIn.comp
-        ((hδ_comp.comp (computableIn_rankIn_of Set.turingReducible_join_right)).pair
+        ((hδ_comp.comp (computableIn_count_of Set.turingReducible_join_right)).pair
           (ComputableIn.const r.val)), fun _ => by simp⟩)
   exact h𝒮.mem_of_turingReducible (h𝒮.join_mem hf𝒮 hX𝒮)
     (isSigma_zero_mem_iff_turingReducible.1 hsig)
 
+open scoped Classical in
 /-- An infinite `avoidBlockTree` over `X ∈ 𝒮` (for a Scott set `𝒮`) yields a color `r ∈ S` and
 an infinite subset `X' ⊆ X` in `𝒮` on which no valid extension of `τ r` makes `Ψ r` accept any
 `x ≥ M`. -/
@@ -490,14 +446,14 @@ theorem exists_partition_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ} (hj :
     obtain ⟨d, hdS, hblk⟩ := hw.1 i (by omega)
     exact ⟨d, hdS, by simp only [δ, ← blockAt_initialSegment (Nat.lt_succ_self i), hblk,
       idxOf_true_oneHot d.isLt]⟩
-  let part : Fin j → Set ℕ := fun r => {y ∈ X | δ (rankIn X y) = r.val}
-  obtain ⟨r, hrS, hrinf⟩ : ∃ r ∈ S, (part r).Infinite := by
-    by_contra hall
-    push Not at hall
-    exact hX ((S.finite_toSet.biUnion fun r hr => hall r hr).subset fun y hy => by
-      obtain ⟨d, hdS, hdeq⟩ := hδ_mem (rankIn X y)
-      exact Set.mem_biUnion hdS ⟨hy, hdeq⟩)
-  refine ⟨r, hrS, part r, fun _ h => h.1, mem_scottSet_blockFiber h𝒮 hX𝒮 hf𝒮 r, hrinf,
+  obtain ⟨_, ⟨r, hrS, rfl⟩, hrinf⟩ := hX.exists_infinite_fiber_of_mapsTo
+    (f := fun y => δ (Nat.count (· ∈ X) y)) (T := Fin.val '' (S : Set (Fin j)))
+    (fun y _ => by
+      obtain ⟨d, hdS, hdeq⟩ := hδ_mem (Nat.count (· ∈ X) y)
+      exact ⟨d, hdS, hdeq.symm⟩)
+    (S.finite_toSet.image Fin.val)
+  let part := {y ∈ X | δ (Nat.count (· ∈ X) y) = r.val}
+  refine ⟨r, hrS, part, fun _ h => h.1, mem_scottSet_blockFiber h𝒮 hX𝒮 hf𝒮 r, hrinf,
     fun τ' hpref hnew fuel x hMx hag => ?_⟩
   let L := max (max τ'.length fuel) (x + 1)
   have hw := isPath_iff.1 hf (L * j)
@@ -507,7 +463,7 @@ theorem exists_partition_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ} (hj :
     x (by rw [hwdiv]; omega) hMx
     (Code.agreesAt_bitAnswers_of_prefix_of_le List.prefix_rfl (by rw [hwdiv]; omega) hag)
   obtain ⟨hyX, hδy⟩ := hnew y hy1 hy2 hy3
-  have hrL : rankIn X y < L := (rankIn_le X y).trans_lt (by omega)
+  have hrL : Nat.count (· ∈ X) y < L := (Nat.count_le _).trans_lt (by omega)
   exact ⟨hyX, by rw [blockAt_initialSegment hrL]; exact hδy⟩
 
 end TauCeti.ReverseMathematics

@@ -10,6 +10,8 @@ import Mathlib.Data.List.GetD
 import Mathlib.Data.Set.Finite.List
 import TauCeti.Computability.Problem.Ramsey.AvoidTree
 import TauCeti.Computability.SingleOracle.BitString
+import TauCeti.Data.List.Infix
+import TauCeti.Data.Set.Infinite
 import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
 
 /-!
@@ -52,34 +54,6 @@ namespace TauCeti.ReverseMathematics
 
 open TauCeti.Oracle.Single TauCeti.SecondOrderArithmetic
 
-private theorem getElem_of_isPrefix {α : Type*} {u v : List α} (h : u <+: v) {i : ℕ}
-    (hi : i < u.length) : v[i]'(hi.trans_le h.length_le) = u[i]'hi := by
-  obtain ⟨t, rfl⟩ := h
-  exact List.getElem_append_left hi
-
-private theorem setAnswers_spec (A : Set ℕ) :
-    ∀ z y, Code.setAnswers A z = some y ↔ y ∈ A.oracle z := fun z y => by
-  rw [Code.setAnswers_apply, Set.oracle_apply, Option.some.injEq, Part.mem_some_iff, eq_comm]
-
-private theorem evaln_one_of_mem {A : Set ℕ} {c : Code} {X : Set ℕ} {n : ℕ}
-    (hcomp : ComputesCharFun A.oracle c X) (hmem : n ∈ X) :
-    ∃ fuel hd, Code.evaln (Code.setAnswers A) fuel c n = some hd ∧ hd.output = 1 := by
-  have hval : 1 ∈ Code.eval A.oracle c n := by
-    rw [computesCharFun_iff.1 hcomp, Set.oracle_apply, Part.mem_some_iff]
-    simp [hmem]
-  obtain ⟨fuel, hd, heval, hout⟩ := (Code.mem_eval_iff_exists_evaln (setAnswers_spec A)).1 hval
-  exact ⟨fuel, hd, heval, hout⟩
-
-private theorem mem_of_evaln_one {A : Set ℕ} {c : Code} {X : Set ℕ} {n fuel : ℕ} {hd : Code.Halt}
-    (hcomp : ComputesCharFun A.oracle c X)
-    (heval : Code.evaln (Code.setAnswers A) fuel c n = some hd) (hout : hd.output = 1) :
-    n ∈ X := by
-  have hval : 1 ∈ Code.eval A.oracle c n :=
-    hout ▸ (Code.mem_eval_iff_exists_evaln (setAnswers_spec A)).2 ⟨fuel, hd, heval, rfl⟩
-  rw [computesCharFun_iff.1 hcomp, Set.oracle_apply, Part.mem_some_iff] at hval
-  by_contra hnot
-  simp [hnot] at hval
-
 /-! ### Diagonal coloring construction -/
 
 private structure Query (j k : ℕ) (𝒮 : Set (Set ℕ)) where
@@ -109,14 +83,11 @@ private theorem nonempty_query {j k : ℕ} (hk : 1 ≤ k) {𝒮 : Set (Set ℕ)}
 
 private theorem exists_avoiding_color {j k : ℕ} (hjk : j < k) (col : Fin j → Fin k) :
     ∃ cstar : ℕ, cstar < k ∧ ∀ d : Fin j, cstar ≠ (col d).val := by
-  have hcard : (Finset.univ.image fun d : Fin j => (col d).val).card < k :=
-    (Finset.card_image_le.trans (Finset.card_le_univ _)).trans_lt (by simpa using hjk)
-  by_contra hall
-  push Not at hall
-  have hsub : Finset.range k ⊆ Finset.univ.image fun d : Fin j => (col d).val := fun m hm => by
-    obtain ⟨d, hd⟩ := hall m (Finset.mem_range.1 hm)
-    exact Finset.mem_image.2 ⟨d, Finset.mem_univ d, hd.symm⟩
-  exact hcard.not_ge (by simpa using Finset.card_le_card hsub)
+  obtain ⟨cstar, hmem, hnot⟩ := Finset.exists_mem_notMem_of_card_lt_card
+    (s := Finset.univ.image fun d : Fin j => (col d).val) (t := Finset.range k)
+    (by simpa using Finset.card_image_le.trans_lt (by simpa using hjk))
+  exact ⟨cstar, Finset.mem_range.1 hmem, fun d heq =>
+    hnot (Finset.mem_image.2 ⟨d, Finset.mem_univ d, heq.symm⟩)⟩
 
 private noncomputable def diagStage {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
     {𝒮 : Set (Set ℕ)} (enum : ℕ → Query j k 𝒮) : ℕ → List ℕ
@@ -137,13 +108,6 @@ private theorem diagStage_prefix_succ {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
     diagStage hj hjk enum n <+: diagStage hj hjk enum (n + 1) := by
   rw [diagStage]; exact List.prefix_append _ _
 
-private theorem diagStage_prefix_of_le {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
-    {𝒮 : Set (Set ℕ)} (enum : ℕ → Query j k 𝒮) {m n : ℕ} (hmn : m ≤ n) :
-    diagStage hj hjk enum m <+: diagStage hj hjk enum n := by
-  induction hmn with
-  | refl => exact List.prefix_rfl
-  | step _ ih => exact ih.trans (diagStage_prefix_succ hj hjk enum _)
-
 private theorem le_length_diagStage {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
     {𝒮 : Set (Set ℕ)} (enum : ℕ → Query j k 𝒮) (n : ℕ) :
     n ≤ (diagStage hj hjk enum n).length := by
@@ -162,7 +126,7 @@ private theorem diagStage_getElem_lt {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
   | n + 1, i, hi => by
     have hih := diagStage_getElem_lt hj hjk enum n
     by_cases h : i < (diagStage hj hjk enum n).length
-    · rw [getElem_of_isPrefix (diagStage_prefix_succ hj hjk enum n) h]
+    · rw [← (diagStage_prefix_succ hj hjk enum n).getElem h]
       exact hih i h
     · simp only [diagStage, List.getElem_append_right (Nat.le_of_not_lt h), List.getElem_replicate]
       exact (exists_avoiding_color hjk (enum n).col).choose_spec.1
@@ -178,9 +142,9 @@ private theorem diagColor_eq_getElem {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
   have hx1 : x < (diagStage hj hjk enum (x + 1)).length :=
     Nat.lt_of_lt_of_le (Nat.lt_succ_self x) (le_length_diagStage hj hjk enum (x + 1))
   rw [diagColor, List.getD_eq_getElem _ _ hx1]
-  rcases le_total (x + 1) n with h | h
-  · exact (getElem_of_isPrefix (diagStage_prefix_of_le hj hjk enum h) hx1).symm
-  · exact getElem_of_isPrefix (diagStage_prefix_of_le hj hjk enum h) hx
+  exact List.eq_of_forall_prefix_succ_of_getElem?_eq_some
+    (diagStage_prefix_succ hj hjk enum)
+    (List.getElem?_eq_getElem hx1) (List.getElem?_eq_getElem hx)
 
 private theorem diagColor_lt {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
     {𝒮 : Set (Set ℕ)} (enum : ℕ → Query j k 𝒮) (x : ℕ) :
@@ -238,7 +202,7 @@ private theorem ForcingCond.Extends.trans {j : ℕ} {𝒮 : Set (Set ℕ)} {X₀
     fun d hd y hy1 hy2 hy3 => ?_⟩
   by_cases hlt : y < (c₂.τ d).length
   · have hgd : (c₂.τ d).getD y false = true := by
-      rw [List.getD_eq_getElem _ _ hlt, ← getElem_of_isPrefix (h23.2.1 d hd) hlt,
+      rw [List.getD_eq_getElem _ _ hlt, (h23.2.1 d hd).getElem hlt,
         ← List.getD_eq_getElem _ _ hy1]; exact hy3
     exact h12.2.2 d hd y hlt hy2 hgd
   · obtain ⟨hyX₂, hDy⟩ := h23.2.2 d hd y hy1 (Nat.le_of_not_lt hlt) hy3
@@ -263,7 +227,7 @@ private noncomputable def forcingCond_shrink {j : ℕ} {𝒮 : Set (Set ℕ)} (h
       simp only [Function.update_self] at hy htrue
       by_cases hlt : y < (cond.τ d').length
       · have hgd : (cond.τ d').getD y false = true := by
-          rw [List.getD_eq_getElem _ _ hlt, ← getElem_of_isPrefix hpref hlt,
+          rw [List.getD_eq_getElem _ _ hlt, hpref.getElem hlt,
             ← List.getD_eq_getElem _ _ hy]; exact htrue
         exact cond.one_mem d' hd' y hlt hgd
       · exact (hnew y hy (Nat.le_of_not_lt hlt) htrue).2
@@ -357,7 +321,7 @@ private theorem exists_extend_all {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 : IsSc
       · obtain ⟨y', hy', hyl', hyt'⟩ := hdone d' hd's
         have hp := h2.2.1 d' (hsub (Finset.mem_insert_of_mem hd's))
         exact ⟨y', hy', hyl'.trans_le hp.length_le, by
-          rw [List.getD_eq_getElem _ _ (hyl'.trans_le hp.length_le), getElem_of_isPrefix hp hyl',
+          rw [List.getD_eq_getElem _ _ (hyl'.trans_le hp.length_le), ← hp.getElem hyl',
             ← List.getD_eq_getElem _ _ hyl']; exact hyt'⟩
   exact hfold S Finset.Subset.rfl
 
@@ -371,10 +335,6 @@ private def DiagOutcome {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
     {𝒮 : Set (Set ℕ)} (enum : ℕ → Query j k 𝒮)
     {X₀ : Set ℕ} {S : Finset (Fin j)} {D : ℕ → Fin j}
     (cond' : ForcingCond 𝒮 X₀ S D) (Ψ : Fin j → Code) (d : Fin j) : Prop :=
-  (∀ τ' : List Bool, cond'.τ d <+: τ' →
-    (∀ y < τ'.length, (cond'.τ d).length ≤ y → τ'.getD y false = true →
-      y ∈ cond'.X ∧ D y = d) →
-    ∀ fuel x, ¬ Code.AgreesAt (Code.bitAnswers τ') fuel (Ψ d) (fun _ => 1) x) ∨
   (∃ M : ℕ, ∀ τ' : List Bool, cond'.τ d <+: τ' →
     (∀ y < τ'.length, (cond'.τ d).length ≤ y → τ'.getD y false = true →
       y ∈ cond'.X ∧ D y = d) →
@@ -463,7 +423,7 @@ private theorem exists_diag_step {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
       ∃ d ∈ S, DiagOutcome hj hjk enum cond' Ψ d := by
   classical
   rcases exists_force_all_one h𝒮 cond Ψ with ⟨c₁, h1, d, hdS, hno⟩ | ⟨c₁, h1, hok⟩
-  · exact ⟨c₁, h1, d, hdS, Or.inl hno⟩
+  · exact ⟨c₁, h1, d, hdS, Or.inl ⟨0, fun τ' hpref hnew fuel x _ => hno τ' hpref hnew fuel x⟩⟩
   · let col : Fin j → Fin k := fun d =>
       if hd : d ∈ S then ⟨diagColor hj hjk enum (hok d hd).choose_spec.choose,
         diagColor_lt hj hjk enum _⟩
@@ -473,12 +433,12 @@ private theorem exists_diag_step {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
     · obtain ⟨d, hdS, τ', hpref, hnew, fuel₂, x₂, hne, hag₂⟩ := hdis
       let c₂ := forcingCond_shrink h𝒮 c₁ d hdS τ' hpref hnew
       have h12 := forcingCond_shrink_extends h𝒮 c₁ d hdS τ' hpref hnew
-      refine ⟨c₂, h1.trans h12, d, hdS, Or.inr (Or.inr
+      refine ⟨c₂, h1.trans h12, d, hdS, Or.inr
         ⟨(hok d hdS).choose_spec.choose, x₂, (hok d hdS).choose, fuel₂,
           by simpa [col, hdS, eq_comm] using hne,
           Code.agreesAt_bitAnswers_of_prefix_of_le (h12.2.1 d hdS) le_rfl
             (hok d hdS).choose_spec.choose_spec,
-          by simpa [c₂, forcingCond_shrink] using hag₂⟩)⟩
+          by simpa [c₂, forcingCond_shrink] using hag₂⟩⟩
     · obtain ⟨n, hn⟩ := henum ⟨⟨c₁.X, c₁.X_mem, c₁.X_inf⟩, S, c₁.τ, Ψ, col⟩
       have hinf := isInfiniteBinaryTree_avoidBlockTree_of_not_disagree hj hjk enum hX₀S hn hdis
       obtain ⟨r, hrS, X', hX'sub, hX'𝒮, hX'inf, havoid⟩ :=
@@ -488,8 +448,8 @@ private theorem exists_diag_step {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
           fun d hd y hy => c₁.len_le d hd y (hX'sub hy)⟩
       exact ⟨c₂, h1.trans ⟨hX'sub, fun _ _ => List.prefix_rfl,
         fun _ _ _ hy1 hy2 => by simp only [c₂] at hy1; omega⟩,
-        r, hrS, Or.inr (Or.inl ⟨(diagStage hj hjk enum n).length, fun τ' hpref hnew fuel x hMx =>
-          havoid τ' hpref (fun y hy1 hy2 hy3 => (hnew y hy1 hy2 hy3).1) fuel x hMx⟩)⟩
+        r, hrS, Or.inl ⟨(diagStage hj hjk enum n).length, fun τ' hpref hnew fuel x hMx =>
+          havoid τ' hpref (fun y hy1 hy2 hy3 => (hnew y hy1 hy2 hy3).1) fuel x hMx⟩⟩
 
 private theorem exists_minimal_reservoir {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 : IsScottSet 𝒮)
     (D : ℕ → Fin j) :
@@ -506,13 +466,9 @@ private theorem exists_minimal_reservoir {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮
   obtain ⟨X₁, hX₁𝒮, hX₁inf, hcard₁⟩ := Nat.find_spec hex
   let S : Finset (Fin j) := Finset.univ.filter fun d : Fin j => (X₁ ∩ {y | D y = d}).Infinite
   have hS_ne : S.Nonempty := by
-    by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty] at hemp
-    have hall : ∀ d : Fin j, (X₁ ∩ {y | D y = d}).Finite := fun d => by
-      by_contra h
-      have : d ∈ S := Finset.mem_filter.2 ⟨Finset.mem_univ d, h⟩
-      simp [hemp] at this
-    exact hX₁inf ((Set.finite_iUnion hall).subset fun y hy => Set.mem_iUnion.2 ⟨D y, hy, rfl⟩)
+    obtain ⟨d, -, hdinf⟩ :=
+      hX₁inf.exists_infinite_fiber_of_mapsTo (Set.mapsTo_univ D X₁) Set.finite_univ
+    exact ⟨d, Finset.mem_filter.2 ⟨Finset.mem_univ d, hdinf⟩⟩
   let bad : Set ℕ := ⋃ d ∈ Sᶜ, X₁ ∩ {y | D y = d}
   have hbad_fin : bad.Finite := Sᶜ.finite_toSet.biUnion fun d hd => by
     simpa [S, Set.not_infinite] using Finset.mem_compl.1 hd
@@ -550,7 +506,7 @@ private theorem new_bits_of_bitLimit {j : ℕ} {𝒮 : Set (Set ℕ)} {X₀ : Se
   have hp := (hpref_le (le_max_left t s)).2.1 d hdS
   have hylt : y < ((conds (max t s)).τ d).length := hlt.trans_le hp.length_le
   have hgd : ((conds (max t s)).τ d).getD y false = true := by
-    rw [List.getD_eq_getElem _ _ hylt, getElem_of_isPrefix hp hlt, hget]
+    rw [List.getD_eq_getElem _ _ hylt, ← hp.getElem hlt, hget]
   exact (hpref_le (le_max_right t s)).2.2 d hdS y hylt hy2 hgd
 
 private theorem forcingChain_contradiction {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
@@ -564,33 +520,22 @@ private theorem forcingChain_contradiction {j k : ℕ} (hj : 1 ≤ j) (hjk : j <
     (hHhom : IsHomogeneousFor 1 H (encodeColoring 1 fun t => diagColor hj hjk enum (t.headD 0)))
     (hcase : DiagOutcome hj hjk enum (conds (s + 1)) Ψ d) : False := by
   let Hd := TauCeti.bitLimit fun t => (conds t).τ d
-  have hhom := isHomogeneousFor_one_iff.1 hHhom
-  rcases hcase with hnever | ⟨M, hbound⟩ | ⟨x₁, x₂, f₁, f₂, hne, hag₁, hag₂⟩
-  · obtain ⟨x, hx⟩ := hhom.1.nonempty
-    obtain ⟨fuel, hd, heval, hout⟩ := evaln_one_of_mem hcomp hx
+  have hmem : ∀ x, x ∈ H ↔ 1 ∈ Code.eval Hd.oracle (Ψ d) x := fun x => by
+    rw [computesCharFun_iff.1 hcomp, Set.oracle_apply, Part.mem_some_iff]
+    by_cases h : x ∈ H <;> simp [h]
+  obtain ⟨hHinf, col, hcol⟩ := isHomogeneousFor_one_encodeColoring_iff.1 hHhom
+  rcases hcase with ⟨M, hbound⟩ | ⟨x₁, x₂, f₁, f₂, hne, hag₁, hag₂⟩
+  · obtain ⟨x, hxH, hxM⟩ := (hHinf.sdiff (Set.finite_lt_nat M)).nonempty
     obtain ⟨δ, f', d', hδ, hd', hout'⟩ :=
-      Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle hH_ext
-        (hout ▸ (Code.mem_eval_iff_exists_evaln (setAnswers_spec Hd)).2 ⟨fuel, hd, heval, rfl⟩)
-    exact hnever _ (List.prefix_append _ _)
-      (new_bits_of_bitLimit (conds := conds) (fun {a b} h => hpref_le h) hdS hδ)
-      f' x (Code.agreesAt_iff.2 ⟨d', hd', hout'⟩)
-  · obtain ⟨x, hxH, hxM⟩ := (hhom.1.sdiff (Set.finite_lt_nat M)).nonempty
-    obtain ⟨fuel, hd, heval, hout⟩ := evaln_one_of_mem hcomp hxH
-    obtain ⟨δ, f', d', hδ, hd', hout'⟩ :=
-      Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle hH_ext
-        (hout ▸ (Code.mem_eval_iff_exists_evaln (setAnswers_spec Hd)).2 ⟨fuel, hd, heval, rfl⟩)
+      Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle hH_ext ((hmem x).1 hxH)
     exact hbound _ (List.prefix_append _ _)
       (new_bits_of_bitLimit (conds := conds) (fun {a b} h => hpref_le h) hdS hδ)
       f' x (Nat.le_of_not_lt hxM) (Code.agreesAt_iff.2 ⟨d', hd', hout'⟩)
   · obtain ⟨d₁, hd₁, ho₁⟩ := Code.agreesAt_iff.1 hag₁
     obtain ⟨d₂, hd₂, ho₂⟩ := Code.agreesAt_iff.1 hag₂
-    have hx₁ := mem_of_evaln_one hcomp (Code.evaln_setAnswers_of_evaln_bitAnswers hH_ext hd₁) ho₁
-    have hx₂ := mem_of_evaln_one hcomp (Code.evaln_setAnswers_of_evaln_bitAnswers hH_ext hd₂) ho₂
-    obtain ⟨col, hcol⟩ := hhom.2
-    have h1 := hcol x₁ hx₁
-    have h2 := hcol x₂ hx₂
-    rw [pair_encode_mem_encodeColoring_iff (isIncreasingTuple_singleton _)] at h1 h2
-    exact hne (by simp only [List.headD_cons] at h1 h2; exact h1.symm.trans h2)
+    have hx₁ := (hmem x₁).2 (ho₁ ▸ Code.mem_eval_oracle_of_evaln_bitAnswers hH_ext hd₁)
+    have hx₂ := (hmem x₂).2 (ho₂ ▸ Code.mem_eval_oracle_of_evaln_bitAnswers hH_ext hd₂)
+    exact hne ((hcol x₁ hx₁).trans (hcol x₂ hx₂).symm)
 
 private theorem bitLimit_mem_solutions_rt1 {j : ℕ} {𝒮 : Set (Set ℕ)}
     {X₀ : Set ℕ} {S : Finset (Fin j)} {g : List ℕ → ℕ}
@@ -689,7 +634,7 @@ private theorem forcingChain_defeats {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
     have hp := (exists_diag_step hj hjk h𝒮 enum henum hX₀S
       (exists_extend_all h𝒮 hmiracle (conds m) m).choose (enumPsi m)).choose_spec.1.2.1 d hd
     exact ⟨y, hy, hyl.trans_le hp.length_le, by
-      rw [List.getD_eq_getElem _ _ (hyl.trans_le hp.length_le), getElem_of_isPrefix hp hyl,
+      rw [List.getD_eq_getElem _ _ (hyl.trans_le hp.length_le), ← hp.getElem hyl,
         ← List.getD_eq_getElem _ _ hyl]; exact hyt⟩
   have hH'_ext : ∀ d ∈ S, ∀ s,
       (TauCeti.bitLimit fun t => (conds t).τ d).ExtendsBits ((conds s).τ d) := fun d hd s =>

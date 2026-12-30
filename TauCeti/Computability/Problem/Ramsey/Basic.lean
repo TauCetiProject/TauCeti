@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Computability.Problem.Reducibility
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
-import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Data.List.Sort
 import TauCeti.Combinatorics.Ramsey.Infinite
-import TauCeti.Computability.Hierarchy.Closure
-import TauCeti.Computability.Hierarchy.One
+import TauCeti.Data.Set.Infinite
 
 /-!
 # Ramsey and pigeonhole problems
@@ -34,9 +32,9 @@ computable and strong Weihrauch reductions.
 For `n = 0` or `k = 0`, `IsColoringSet n k` is empty, so `Problem.rt n k` and `Problem.srt2 k`
 are vacuously total. For all `n, k`, totality follows from the infinite Ramsey theorem
 (`Set.Infinite.exists_infinite_monochromatic_subset_list`) and the infinite pigeonhole principle
-(`Finite.exists_infinite_fiber`). All three singleton problems (`Problem.rt 1 k`, `Problem.iphp`,
-`Problem.rt1`) admit computable solutions and are computably equivalent to `Problem.id` (for
-`k ≥ 1`).
+(`Set.Infinite.exists_infinite_fiber_of_mapsTo`). All three singleton problems (`Problem.rt 1 k`,
+`Problem.iphp`, `Problem.rt1`) admit computable solutions and are computably equivalent to
+`Problem.id` (for `k ≥ 1`).
 
 ## Main definitions
 
@@ -83,7 +81,7 @@ public section
 
 namespace TauCeti.ReverseMathematics
 
-open TauCeti.ArithmeticalHierarchy TauCeti.Oracle.Single TauCeti.SecondOrderArithmetic
+open TauCeti.Oracle.Single TauCeti.SecondOrderArithmetic
 
 /-! ### Increasing tuples and coded colorings -/
 
@@ -232,6 +230,22 @@ theorem IsColoringSet.exists_eq_encodeColoring {n k : ℕ} {C : Set ℕ} (hC : I
     · rintro ⟨s, hs, rfl⟩
       simpa [f, hs] using (hcol s hs).choose_spec.2
 
+/-- Every coded singleton `k`-coloring has an infinite monochromatic fiber of some color
+`c < k`. -/
+theorem IsColoringSet.exists_infinite_fiber {k : ℕ} {C : Set ℕ} (hC : IsColoringSet 1 k C) :
+    ∃ c < k, {x : ℕ | Nat.pair (Encodable.encode [x]) c ∈ C}.Infinite := by
+  obtain ⟨f, hf, rfl⟩ := hC.exists_eq_encodeColoring
+  obtain ⟨c, hc, hinf⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo
+    (f := fun x : ℕ => f [x]) (T := Set.Iio k)
+    (fun x _ => hf [x] (isIncreasingTuple_singleton x)) (Set.finite_lt_nat k)
+  refine ⟨c, hc, ?_⟩
+  have heq : {x : ℕ | Nat.pair (Encodable.encode [x]) c ∈ encodeColoring 1 f} =
+      {x ∈ Set.univ | f [x] = c} :=
+    Set.ext fun x => by
+      simp only [Set.mem_ofPred_eq, Set.mem_univ, true_and,
+        pair_encode_mem_encodeColoring_iff (isIncreasingTuple_singleton x), eq_comm]
+  exact heq ▸ hinf
+
 /-- `H` is an **infinite homogeneous set** for the coded `n`-tuple coloring `C` when `H` is infinite
 and some color `c` is assigned by `C` to every strictly increasing `n`-tuple with entries in `H`. -/
 def IsHomogeneousFor (n : ℕ) (H C : Set ℕ) : Prop :=
@@ -378,11 +392,9 @@ theorem singleton_mem_solutions_iphp {f : ℕ → ℕ} {i : ℕ} :
 theorem iphp_isTotal : iphp.IsTotal := by
   refine isTotal_iff.2 fun X hX => ?_
   obtain ⟨f, ⟨k, hf⟩, rfl⟩ := mem_instances_iphp.1 hX
-  obtain ⟨c, hc⟩ := Finite.exists_infinite_fiber fun n => (⟨f n, hf n⟩ : Fin k)
-  refine ⟨{c.val}, singleton_mem_solutions_iphp.2 ⟨⟨k, hf⟩, ?_⟩⟩
-  have heq : (fun n => (⟨f n, hf n⟩ : Fin k)) ⁻¹' {c} = {n | f n = c.val} :=
-    Set.ext fun _ => by simp [Fin.ext_iff]
-  exact heq ▸ Set.infinite_coe_iff.1 hc
+  obtain ⟨c, -, hinf⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo
+    (f := f) (T := Set.Iio k) (fun n _ => hf n) (Set.finite_lt_nat k)
+  exact ⟨{c}, singleton_mem_solutions_iphp.2 ⟨⟨k, hf⟩, by simpa using hinf⟩⟩
 
 /-- **Unbounded-color singleton Ramsey's theorem** `RT¹` as an instance–solution problem: instances
 are graphs `encodeNatPath f` of bounded-range functions `f : ℕ → ℕ` (without fixing the bound as
@@ -416,12 +428,10 @@ theorem mem_solutions_rt1_encodeNatPath {f : ℕ → ℕ} {H : Set ℕ} :
 theorem rt1_isTotal : rt1.IsTotal := by
   refine isTotal_iff.2 fun X hX => ?_
   obtain ⟨f, ⟨k, hf⟩, rfl⟩ := mem_instances_rt1.1 hX
-  obtain ⟨c, hc⟩ := Finite.exists_infinite_fiber fun n => (⟨f n, hf n⟩ : Fin k)
-  have heq : (fun n => (⟨f n, hf n⟩ : Fin k)) ⁻¹' {c} = {n | f n = c.val} :=
-    Set.ext fun _ => by simp [Fin.ext_iff]
-  exact ⟨{n | f n = c.val},
-    mem_solutions_rt1_encodeNatPath.2 ⟨⟨k, hf⟩, heq ▸ Set.infinite_coe_iff.1 hc, c.val,
-      fun _ h => h⟩⟩
+  obtain ⟨c, -, hinf⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo
+    (f := f) (T := Set.Iio k) (fun n _ => hf n) (Set.finite_lt_nat k)
+  exact ⟨{n | f n = c},
+    mem_solutions_rt1_encodeNatPath.2 ⟨⟨k, hf⟩, by simpa using hinf, c, fun _ h => h⟩⟩
 
 /-! ### Computable solutions for singleton problems -/
 
@@ -429,53 +439,38 @@ theorem rt1_isTotal : rt1.IsTotal := by
 theorem rt1_admitsComputableSolutions (k : ℕ) : (rt 1 k).AdmitsComputableSolutions := by
   refine admitsComputableSolutions_iff.2 fun C hC => ?_
   rw [mem_instances_rt] at hC
-  obtain ⟨f, hf, rfl⟩ := hC.exists_eq_encodeColoring
-  obtain ⟨c, hc⟩ := Finite.exists_infinite_fiber fun x : ℕ =>
-    (⟨f [x], hf [x] (isIncreasingTuple_singleton x)⟩ : Fin k)
-  let H : Set ℕ := {x | Nat.pair (Encodable.encode [x]) c.val ∈ encodeColoring 1 f}
-  have hHeq : (fun x : ℕ => (⟨f [x], hf [x] (isIncreasingTuple_singleton x)⟩ : Fin k)) ⁻¹' {c} =
-      H := Set.ext fun x => by
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Fin.ext_iff, H, Set.mem_ofPred_eq,
-      pair_encode_mem_encodeColoring_iff (isIncreasingTuple_singleton x), eq_comm]
-  have hHinf : H.Infinite := hHeq ▸ Set.infinite_coe_iff.1 hc
-  have hhom : IsHomogeneousFor 1 H (encodeColoring 1 f) :=
-    isHomogeneousFor_one_iff.2 ⟨hHinf, c.val, fun _ hx => hx⟩
-  have hmap : Primrec fun x : ℕ => Nat.pair (Encodable.encode [x]) c.val :=
+  obtain ⟨c, -, hHinf⟩ := hC.exists_infinite_fiber
+  let H : Set ℕ := {x | Nat.pair (Encodable.encode [x]) c ∈ C}
+  have hhom : IsHomogeneousFor 1 H C := isHomogeneousFor_one_iff.2 ⟨hHinf, c, fun _ hx => hx⟩
+  have hmap : Primrec fun x : ℕ => Nat.pair (Encodable.encode [x]) c :=
     Primrec₂.natPair.comp (Primrec.encode.comp (Primrec.list_cons.comp Primrec.id
-      (Primrec.const []))) (Primrec.const c.val)
-  have hred : TuringReducible H.oracle (encodeColoring 1 f).oracle :=
-    isSigma_zero_mem_iff_turingReducible.1
-      ((isSigma_zero_mem_iff_turingReducible.2 (TuringReducible.refl _)).preimage hmap.computableIn)
-  exact ⟨H, mem_solutions_rt.2 ⟨hC, hhom⟩, hred⟩
+      (Primrec.const []))) (Primrec.const c)
+  exact ⟨H, mem_solutions_rt.2 ⟨hC, hhom⟩, C.oracle_preimage_turingReducible hmap.to_comp⟩
 
 /-- `IPHP` admits computable solutions, because every solution is a singleton. -/
 theorem iphp_admitsComputableSolutions : iphp.AdmitsComputableSolutions := by
   refine admitsComputableSolutions_iff.2 fun X hX => ?_
   obtain ⟨f, hf, rfl⟩ := mem_instances_iphp.1 hX
-  obtain ⟨c, hc⟩ := Finite.exists_infinite_fiber fun n => (⟨f n, hf.choose_spec n⟩ : Fin hf.choose)
-  have heq : (fun n => (⟨f n, hf.choose_spec n⟩ : Fin hf.choose)) ⁻¹' {c} = {n | f n = c.val} :=
-    Set.ext fun _ => by simp [Fin.ext_iff]
-  have hinf : {n | f n = c.val}.Infinite := heq ▸ Set.infinite_coe_iff.1 hc
-  have hcomp : ComputablePred (· ∈ ({c.val} : Set ℕ)) :=
-    (Primrec.eq.comp Primrec.id (Primrec.const c.val)).computablePred
-  exact ⟨{c.val}, singleton_mem_solutions_iphp.2 ⟨hf, hinf⟩, hcomp.oracle_turingReducible _⟩
+  obtain ⟨c, -, hinf⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo
+    (f := f) (T := Set.Iio hf.choose) (fun n _ => hf.choose_spec n) (Set.finite_lt_nat hf.choose)
+  have hcomp : ComputablePred (· ∈ ({c} : Set ℕ)) :=
+    (Primrec.eq.comp Primrec.id (Primrec.const c)).computablePred
+  exact ⟨{c}, singleton_mem_solutions_iphp.2 ⟨hf, by simpa using hinf⟩,
+    hcomp.oracle_turingReducible _⟩
 
 /-- `RT¹` admits computable solutions. -/
 theorem rt1_unbounded_admitsComputableSolutions : rt1.AdmitsComputableSolutions := by
   refine admitsComputableSolutions_iff.2 fun X hX => ?_
   obtain ⟨f, hf, rfl⟩ := mem_instances_rt1.1 hX
-  obtain ⟨c, hc⟩ := Finite.exists_infinite_fiber fun n => (⟨f n, hf.choose_spec n⟩ : Fin hf.choose)
-  have heq : (fun n => (⟨f n, hf.choose_spec n⟩ : Fin hf.choose)) ⁻¹' {c} = {n | f n = c.val} :=
-    Set.ext fun _ => by simp [Fin.ext_iff]
-  have hinf : {n | f n = c.val}.Infinite := heq ▸ Set.infinite_coe_iff.1 hc
-  let H : Set ℕ := {n | f n = c.val}
-  have hmap : Primrec fun n : ℕ => Nat.pair n c.val :=
-    Primrec₂.natPair.comp Primrec.id (Primrec.const c.val)
-  have hred : TuringReducible H.oracle (encodeNatPath f).oracle :=
-    isSigma_zero_mem_iff_turingReducible.1
-      (((isSigma_zero_mem_iff_turingReducible.2 (TuringReducible.refl _)).preimage
-        hmap.computableIn).of_eq fun n => by simp [H, pair_mem_encodeNatPath_iff])
-  exact ⟨H, mem_solutions_rt1_encodeNatPath.2 ⟨hf, hinf, c.val, fun _ h => h⟩, hred⟩
+  obtain ⟨c, -, hinf⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo
+    (f := f) (T := Set.Iio hf.choose) (fun n _ => hf.choose_spec n) (Set.finite_lt_nat hf.choose)
+  let H : Set ℕ := {n | f n = c}
+  have hmap : Primrec fun n : ℕ => Nat.pair n c :=
+    Primrec₂.natPair.comp Primrec.id (Primrec.const c)
+  have hpre : (fun n : ℕ => Nat.pair n c) ⁻¹' encodeNatPath f = H :=
+    Set.ext fun n => by simp [H, pair_mem_encodeNatPath_iff]
+  exact ⟨H, mem_solutions_rt1_encodeNatPath.2 ⟨hf, by simpa using hinf, c, fun _ h => h⟩,
+    hpre ▸ (encodeNatPath f).oracle_preimage_turingReducible hmap.to_comp⟩
 
 end Problem
 
