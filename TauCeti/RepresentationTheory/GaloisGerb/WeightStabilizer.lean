@@ -81,11 +81,11 @@ variable (S rho)
       intro a w
       exact Subtype.ext (f.hom.comm a.val w.val) }
 
-/-- The underlying type is the chosen piece. -/
--- A simp rule here would rewrite the types in `pieceFunctor_map_hom_apply` first.
+/-- The functor sends a gerb representation to its weight space with the restricted action. -/
+@[simp]
 theorem pieceFunctor_obj :
     letI := MulSemiringAction.compHom K S.rightHom
-    ((pieceFunctor S rho i).obj V : Type v) = V.grading.piece i := (rfl)
+    (pieceFunctor S rho i).obj V = EquivariantModuleCat.of K H (V.grading.piece i) := (rfl)
 
 /-- The map on a weight space agrees with the original morphism on vectors. -/
 @[simp]
