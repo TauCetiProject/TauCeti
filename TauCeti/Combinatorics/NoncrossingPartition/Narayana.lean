@@ -12,9 +12,9 @@ import TauCeti.Algebra.BigOperators.Finset.Range
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
+import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 
 /-!
 # Narayana numbers: noncrossing partitions counted by their number of parts
@@ -76,48 +76,7 @@ local notation "τ" => (Polynomial.X : Polynomial ℚ)
 
 /-- The binomial coefficient `C(n, r)` as a rational number, for an integer `r`; it is `0` for
 negative `r`. -/
-private def bin (n : ℕ) (r : ℤ) : ℚ :=
-  if 0 ≤ r then (n.choose r.toNat : ℚ) else 0
-
-private theorem bin_natCast (n m : ℕ) : bin n (m : ℤ) = n.choose m := by
-  simp [bin]
-
-private theorem bin_of_neg (n : ℕ) {r : ℤ} (hr : r < 0) : bin n r = 0 := by
-  simp [bin, not_le.2 hr]
-
-/-- The Pascal rule for `bin`. -/
-private theorem bin_succ (n : ℕ) (r : ℤ) : bin (n + 1) r = bin n r + bin n (r - 1) := by
-  rcases lt_or_ge r 0 with h | h
-  · rw [bin_of_neg _ h, bin_of_neg _ h, bin_of_neg _ (by omega)]
-    simp
-  · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le h
-    cases m with
-    | zero => simp [bin]
-    | succ m =>
-      have : ((m + 1 : ℕ) : ℤ) - 1 = m := by push_cast; ring
-      rw [this, bin_natCast, bin_natCast, bin_natCast, Nat.choose_succ_succ', add_comm]
-      push_cast
-      ring
-
-/-- The identity `(r + 1) C(n, r + 1) = (n - r) C(n, r)` for `bin`. -/
-private theorem bin_ratio (n : ℕ) (r : ℤ) :
-    ((r : ℚ) + 1) * bin n (r + 1) = ((n : ℚ) - r) * bin n r := by
-  rcases lt_or_ge r (-1) with h | h
-  · rw [bin_of_neg _ (by omega), bin_of_neg _ (by omega)]
-    simp
-  · rcases eq_or_lt_of_le h with rfl | h
-    · rw [bin_of_neg n (by omega : (-1 : ℤ) < 0)]
-      simp
-    · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ r)
-      have : ((m : ℤ) + 1) = ((m + 1 : ℕ) : ℤ) := by push_cast; ring
-      rw [this, bin_natCast, bin_natCast]
-      rcases le_or_gt m n with hmn | hmn
-      · have h := congrArg (Nat.cast (R := ℚ)) (Nat.choose_succ_right_eq n m)
-        push_cast [Nat.cast_sub hmn] at h
-        push_cast
-        linarith
-      · rw [Nat.choose_eq_zero_of_lt hmn, Nat.choose_eq_zero_of_lt (by omega)]
-        simp
+local notation "bin" => gaussianBinomialInt (1 : ℚ)
 
 /-- The algebraic identity behind the recurrence for the coefficients of the powers of the
 generating series. -/
@@ -127,12 +86,10 @@ private theorem key_identity (n : ℕ) (hn : 1 ≤ n) (K : ℕ) (M : ℤ) :
         K / n * bin n (M - 1) * bin n (M - K - 1) + (K + 1) / n * bin n M * bin n (M - K - 1) := by
   have hn0 : (n : ℚ) ≠ 0 := by positivity
   have hn1 : (n : ℚ) + 1 ≠ 0 := by positivity
-  have R1 := bin_ratio n (M - 1)
-  have R2 := bin_ratio n (M - K - 1)
-  rw [sub_add_cancel] at R1
-  rw [sub_add_cancel] at R2
-  push_cast at R1 R2
-  rw [bin_succ n M, bin_succ n (M - K)]
+  have R1 := mul_gaussianBinomialInt_one (R := ℚ) n M
+  have R2 := mul_gaussianBinomialInt_one (R := ℚ) n (M - K)
+  push_cast at R2
+  simp only [gaussianBinomialInt_succ, one_pow, one_mul]
   have hD : (n : ℚ) * K * (bin n M + bin n (M - 1)) * (bin n (M - K) + bin n (M - K - 1)) =
       (n + 1) * ((K - 1) * bin n (M - 1) * bin n (M - K) + K * bin n M * bin n (M - K) +
         K * bin n (M - 1) * bin n (M - K - 1) + (K + 1) * bin n M * bin n (M - K - 1)) := by
@@ -307,16 +264,16 @@ private theorem coeff_coeff_pow {n : ℕ} (hn : 1 ≤ n) (k m : ℕ) :
       cases k with
       | zero =>
         rcases m with _ | _ | m
-        · simp [bin_of_neg]
-        · simp [bin]
-        · simp [Polynomial.coeff_X, bin, Nat.choose_eq_zero_of_lt]
+        · simp
+        · simp
+        · simp [Polynomial.coeff_X]
       | succ k =>
         have hR : ((k + 1 + 1 : ℕ) : ℚ) / ((1 : ℕ) : ℚ) * bin 1 m *
             bin 1 ((m : ℤ) - ((k + 1 + 1 : ℕ) : ℤ)) = 0 := by
           rcases lt_or_ge m 2 with hm | hm
-          · rw [bin_of_neg 1 (by omega : (m : ℤ) - ((k + 1 + 1 : ℕ) : ℤ) < 0)]
+          · rw [gaussianBinomialInt_of_neg _ 1 (by omega : (m : ℤ) - ((k + 1 + 1 : ℕ) : ℤ) < 0)]
             simp
-          · rw [bin_natCast, Nat.choose_eq_zero_of_lt (by omega)]
+          · rw [gaussianBinomialInt_eq_zero_of_lt _ (by omega : (1 : ℤ) < m)]
             simp
         refine Eq.trans ?_ hR.symm
         simp
@@ -327,7 +284,7 @@ private theorem coeff_coeff_pow {n : ℕ} (hn : 1 ≤ n) (k m : ℕ) :
       rw [coeff_succ_pow, Polynomial.coeff_add, Polynomial.coeff_add, Polynomial.coeff_add]
       rcases m with _ | m
       · have h0 : ∀ (j i : ℕ), bin j (((0 : ℕ) : ℤ) - ((i + 1 : ℕ) : ℤ)) = 0 := fun j i =>
-          bin_of_neg _ (by omega)
+          gaussianBinomialInt_of_neg _ _ (by omega)
         rw [Polynomial.coeff_X_mul_zero, Polynomial.coeff_X_mul_zero, ih (k + 1) 0, ih (k + 2) 0,
           h0, h0, h0]
         simp
@@ -367,7 +324,7 @@ theorem card_mul_card_parts_eq (s : Finset α) (j : ℕ) :
     rw [pow_one, coeff_narayanaSeries, ite_eq_right hn.ne', ← blockPoly_eq_narayanaPoly,
       coeff_blockPoly] at h
     have e : ((j + 1 : ℕ) : ℤ) - ((1 : ℕ) : ℤ) = (j : ℕ) := by push_cast; ring
-    rw [e, bin_natCast, bin_natCast] at h
+    simp only [e, gaussianBinomialInt_natCast, gaussianBinomial_one] at h
     have hn' : (#s : ℚ) ≠ 0 := by positivity
     have h' : ((#s * #{P : NoncrossingPartition s | #P.val.parts = j + 1} : ℕ) : ℚ) =
         (((#s).choose (j + 1) * (#s).choose j : ℕ) : ℚ) := by
