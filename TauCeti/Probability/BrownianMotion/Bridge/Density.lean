@@ -16,6 +16,7 @@ import TauCeti.Probability.Distributions.Gaussian.PDF
 import TauCeti.Probability.Kernel.Composition.WithDensity
 import TauCeti.Probability.Kernel.Randomization
 import TauCeti.Topology.UnitInterval.NNReal
+import TauCeti.Topology.UnitInterval.Ratio
 
 /-!
 # The finite-dimensional densities of Brownian bridges
@@ -61,47 +62,25 @@ open DirectedPolymer
 
 variable {a b θ x y : ℝ}
 
-/-- The time of `[0, 1]` that corresponds to the time `s` of `[a, b]`. -/
-private noncomputable def unitTime (a b s : ℝ) : I :=
-  projIcc 0 1 zero_le_one ((s - a) / (b - a))
-
-private theorem monotone_unitTime (hab : a < b) : Monotone (unitTime a b) := fun _ _ h ↦
-  monotone_projIcc _ (div_le_div_of_nonneg_right (sub_le_sub_right h a) (sub_pos.2 hab).le)
-
-private theorem one_sub_unitTime (hab : a < b) {s : ℝ} (hs : s ∈ Icc a b) :
-    1 - (unitTime a b s : ℝ) = (b - s) / (b - a) := by
-  have hba := sub_pos.2 hab
-  rw [unitTime, projIcc_of_mem zero_le_one ⟨div_nonneg (sub_nonneg.2 hs.1) hba.le,
-    div_le_one_of_le₀ (sub_le_sub_right hs.2 a) hba.le⟩, one_sub_div hba.ne',
-    sub_sub_sub_cancel_right]
-
-private theorem one_sub_unitTime_div (hab : a < b) {r t : ℝ} (hr : r ∈ Icc a b)
-    (ht : t ∈ Icc a b) :
-    (1 - (unitTime a b t : ℝ)) / (1 - unitTime a b r) = (b - t) / (b - r) := by
-  rw [one_sub_unitTime hab hr, one_sub_unitTime hab ht,
-    div_div_div_cancel_right₀ (sub_pos.2 hab).ne']
-
-/-- The conditional variance of the standard bridge at the time that corresponds to `t`, given the
-path up to the time that corresponds to `r`, scaled to the bridge on `[a, b]`. -/
-private theorem mul_unitTime_variance (hθ : 0 < θ) {r t : ℝ} (har : a ≤ r) (hrt : r < t)
-    (htb : t < b) :
+/-- The conditional variance of the standard bridge at the time `v` of `[0, 1]`, given the path up
+to the time `u`, scaled to the bridge on `[a, b]`. Here `u` and `v` correspond to the times `r` and
+`t` of `[a, b]`. -/
+private theorem mul_variance_scaled_bridge (hθ : 0 < θ) {r t : ℝ} (har : a ≤ r) (hrt : r < t)
+    (htb : t < b) {u v : I} (huv : u ≤ v) (hr : 1 - (u : ℝ) = (b - r) / (b - a))
+    (ht : 1 - (v : ℝ) = (b - t) / (b - a)) :
     NNReal.mk (√(θ * (b - a)) ^ 2) (sq_nonneg _) *
-        ((toNNReal (unitTime a b t) - toNNReal (unitTime a b r)) *
-          toNNReal (σ (unitTime a b t)) / toNNReal (σ (unitTime a b r))) =
+        ((toNNReal v - toNNReal u) * toNNReal (σ v) / toNNReal (σ u)) =
       (θ * ((t - r) * (b - t) / (b - r))).toNNReal := by
   have := sub_pos.2 hrt
   have := sub_pos.2 htb
   have h3 := sub_pos.2 (hrt.trans htb)
-  have hab : a < b := by linarith
-  have := sub_pos.2 hab
-  have hr := one_sub_unitTime hab ⟨har, (hrt.trans htb).le⟩
-  have ht := one_sub_unitTime hab ⟨har.trans hrt.le, htb.le⟩
-  have hd : (unitTime a b t : ℝ) - unitTime a b r = (t - r) / (b - a) := by
+  have : 0 < b - a := by linarith
+  have hd : (v : ℝ) - u = (t - r) / (b - a) := by
     rw [← sub_sub_sub_cancel_left _ _ (1 : ℝ), hr, ht, ← sub_div, sub_sub_sub_cancel_left]
   ext
   rw [Real.coe_toNNReal _ (by positivity)]
   simp only [NNReal.coe_mul, NNReal.coe_mk, NNReal.coe_div, coe_toNNReal, coe_symm_eq,
-    NNReal.coe_sub (toNNReal_le_toNNReal.2 (monotone_unitTime hab hrt.le))]
+    NNReal.coe_sub (toNNReal_le_toNNReal.2 huv)]
   rw [Real.sq_sqrt (by positivity), hd, hr, ht]
   field_simp
 
@@ -126,15 +105,19 @@ private theorem map_bridgePath_prodMk (hθ : 0 < θ) {r t : ℝ} (har : a ≤ r)
   have h3 := sub_pos.2 (hrt.trans htb)
   have hab : a < b := by linarith
   have := sub_pos.2 hab
-  have hmono := monotone_unitTime hab
+  -- The time of `[0, 1]` that corresponds to the time `s` of `[a, b]`.
+  let T (s : ℝ) : I := projIcc 0 1 zero_le_one ((s - a) / (b - a))
+  have hmono : Monotone T := fun _ _ h ↦ monotone_projIcc _ (by gcongr)
+  have hTr : 1 - (T r : ℝ) = _ := one_sub_projIcc_div hab ⟨har, (hrt.trans htb).le⟩
+  have hTt : 1 - (T t : ℝ) = _ := one_sub_projIcc_div hab ⟨har.trans hrt.le, htb.le⟩
   have hval (X : C(I, ℝ)) (s : ℝ) : bridgePath a b θ x y X s =
-      x + (s - a) / (b - a) * (y - x) + √(θ * (b - a)) * X (unitTime a b s) := bridgePath_apply ..
+      x + (s - a) / (b - a) * (y - x) + √(θ * (b - a)) * X (T s) := bridgePath_apply ..
   have hX : IsBrownianBridge (fun X : C(I, ℝ) ↦ X) standardBrownianBridgeMeasure :=
     isBrownianBridge_iff_hasLaw.2 .id
   -- The residual at the time `t` is independent of the past, and so of the values at the times `τ`.
-  have hpast : Measurable fun (p : Iic (unitTime a b r) → ℝ) (i : Fin n) ↦
+  have hpast : Measurable fun (p : Iic (T r) → ℝ) (i : Fin n) ↦
       x + (τ i - a) / (b - a) * (y - x) +
-        √(θ * (b - a)) * p ⟨unitTime a b (τ i), hmono (hτ i).2⟩ := by
+        √(θ * (b - a)) * p ⟨T (τ i), hmono (hτ i).2⟩ := by
     fun_prop
   have hindep := ((hX.indepFun_sub_mul_past (hmono hrt.le)).comp measurable_id hpast).symm
   simp only [Function.comp_def, id_eq, ← hval] at hindep
@@ -150,15 +133,14 @@ private theorem map_bridgePath_prodMk (hθ : 0 < θ) {r t : ℝ} (har : a ≤ r)
   have hkey := hindep.map_prodMk_eq_compProd_of_map (by fun_prop) (hX.hasLaw_sub_mul (hmono hrt.le))
     κ (fun w z ↦ m w + √(θ * (b - a)) * z) (by unfold Function.uncurry; fun_prop) fun w ↦ by
       rw [Probability.gaussianReal_map_const_add_const_mul, mul_zero, add_zero,
-        mul_unitTime_variance hθ har hrt htb, hκ]
+        mul_variance_scaled_bridge hθ har hrt htb (hmono hrt.le) hTr hTt, hκ]
   rw [Measure.compProd_eq_withDensity_prod (ν := volume)
     (f := fun w z ↦ ENNReal.ofReal (gaussianPDFReal (m w) V z)) (by fun_prop)
     (.of_forall fun w ↦ (hκ w).trans (gaussianReal_of_var_ne_zero _ hV))] at hkey
   refine (Measure.map_congr ?_).trans hkey
   filter_upwards [hgr] with X hX
   refine Prod.ext rfl ?_
-  simp only [m, hX, hval X r, hval X t, one_sub_unitTime_div hab ⟨har, (hrt.trans htb).le⟩
-    ⟨har.trans hrt.le, htb.le⟩]
+  simp only [m, hX, hval X r, hval X t, hTr, hTt]
   field_simp
   ring
 

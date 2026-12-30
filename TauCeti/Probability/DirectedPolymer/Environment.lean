@@ -188,24 +188,41 @@ section Measurability
 
 variable [MeasurableSpace X] [MeasurableSpace Ω]
 
+/-- The vertices of a path are measurable in the intermediate positions. -/
+@[fun_prop]
+theorem measurable_vertices (p q : X × ℝ) (τ : Fin k → ℝ) : Measurable (vertices p q τ) := by
+  refine .of_eval fun j ↦ ?_
+  cases j using Fin.cases with
+  | zero => simp
+  | succ j =>
+    cases j using Fin.lastCases with
+    | last => simp [vertices]
+    | cast j =>
+      simp only [vertices_castSucc_succ]
+      fun_prop
+
+/-- The weights of a jointly measurable random environment are jointly measurable. -/
+theorem measurable_forwardWeight_uncurry {Z : ForwardPair X → Ω → ℝ}
+    (hZ : Measurable (uncurry Z)) :
+    Measurable fun x : ((X × ℝ) × (X × ℝ)) × Ω ↦ forwardWeight (Z · x.2) x.1.1 x.1.2 :=
+  Measurable.dite (s := {x : ((X × ℝ) × (X × ℝ)) × Ω | x.1.1.2 < x.1.2.2})
+    (f := fun x ↦ (Z ⟨x.val.1, x.property⟩ x.val.2).toNNReal)
+    (hZ.comp ((Measurable.subtype_mk (by fun_prop)).prodMk (by fun_prop))).real_toNNReal
+    measurable_const (measurableSet_lt (by fun_prop) (by fun_prop))
+
+/-- The weights of a measurable environment are jointly measurable in the two space-time points. -/
+@[fun_prop]
+theorem measurable_forwardWeight (hz : Measurable z) : Measurable (uncurry (forwardWeight z)) :=
+  (measurable_forwardWeight_uncurry (Ω := Unit) (Z := fun q _ ↦ z q)
+    (hz.comp measurable_fst)).comp (measurable_id.prodMk (measurable_const (a := ())))
+
 /-- The densities of a jointly measurable random environment are jointly measurable. -/
 theorem measurable_pointToPointDensity_uncurry {Z : ForwardPair X → Ω → ℝ}
     (hZ : Measurable (uncurry Z)) (p q : X × ℝ) (τ : Fin k → ℝ) :
     Measurable fun x : Ω × (Fin k → X) ↦ pointToPointDensity (Z · x.1) p q τ x.2 := by
-  have hw : Measurable fun x : ((X × ℝ) × (X × ℝ)) × Ω ↦ forwardWeight (Z · x.2) x.1.1 x.1.2 :=
-    Measurable.dite (s := {x : ((X × ℝ) × (X × ℝ)) × Ω | x.1.1.2 < x.1.2.2})
-      (f := fun x ↦ (Z ⟨x.val.1, x.property⟩ x.val.2).toNNReal)
-      (hZ.comp ((Measurable.subtype_mk (by fun_prop)).prodMk (by fun_prop))).real_toNNReal
-      measurable_const (measurableSet_lt (by fun_prop) (by fun_prop))
+  have hw := measurable_forwardWeight_uncurry hZ
   have hv (j : Fin (k + 2)) : Measurable fun x : Ω × (Fin k → X) ↦ vertices p q τ x.2 j := by
-    cases j using Fin.cases with
-    | zero => simp
-    | succ j =>
-      cases j using Fin.lastCases with
-      | last => simp [vertices]
-      | cast j =>
-        simp only [vertices_castSucc_succ]
-        fun_prop
+    fun_prop
   simp only [pointToPointDensity, density_def]
   exact (Finset.measurable_prod _ fun j _ ↦
     hw.comp (((hv _).prodMk (hv _)).prodMk measurable_fst)).div

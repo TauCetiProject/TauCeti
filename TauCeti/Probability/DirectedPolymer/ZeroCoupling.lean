@@ -54,24 +54,14 @@ private theorem heatKernel_time_pos (hκ : 0 < κ) (q : ForwardPair ℝ) :
     0 < κ * (q.val.2.2 - q.val.1.2) / 2 :=
   half_pos (mul_pos hκ (sub_pos.2 q.property))
 
-/-- The heat kernel between two space-time points is continuous in the points. -/
-private theorem continuous_heatKernel_forwardPair (hκ : 0 < κ) :
-    Continuous fun q : ForwardPair ℝ ↦
-      heatKernel (κ * (q.val.2.2 - q.val.1.2) / 2) (q.val.2.1 - q.val.1.1) :=
-  continuous_iff_continuousAt.2 fun q ↦
-    (contDiffAt_heatKernel_uncurry (E := ℝ)
-      (p := (κ * (q.val.2.2 - q.val.1.2) / 2, q.val.2.1 - q.val.1.1))
-      (heatKernel_time_pos hκ q) (k := 0)).continuousAt.comp
-        (f := fun q : ForwardPair ℝ ↦ (κ * (q.val.2.2 - q.val.1.2) / 2, q.val.2.1 - q.val.1.1))
-        (by fun_prop)
-
 /-- **The environment at zero coupling.** For `κ > 0` the heat kernel is an environment with the
 coupling `β = 0`. -/
 theorem isPolymerEnvironment_heatKernel (hW : IsIsonormal W P) (hκ : 0 < κ) :
     IsPolymerEnvironment κ 0 W P
       fun q _ ↦ heatKernel (κ * (q.val.2.2 - q.val.1.2) / 2) (q.val.2.1 - q.val.1.1) where
   __ := isLineFourParameterField_heatKernel hW κ
-  ae_continuous := .of_forall fun _ ↦ continuous_heatKernel_forwardPair hκ
+  ae_continuous := .of_forall fun _ ↦
+    .heatKernel (by fun_prop) (by fun_prop) (heatKernel_time_pos hκ)
   ae_pos := .of_forall fun _ q ↦ heatKernel_pos (heatKernel_time_pos hκ q) _
 
 /-- The heat kernel satisfies the Chapman–Kolmogorov identity. For `κ ≤ 0` it is zero by
@@ -101,7 +91,8 @@ theorem ae_eq_heatKernel (hZ : IsPolymerEnvironment κ 0 W P Z) :
     ∀ᵐ ω ∂P, ∀ q : ForwardPair ℝ,
       Z q ω = heatKernel (κ * (q.val.2.2 - q.val.1.2) / 2) (q.val.2.1 - q.val.1.1) :=
   indist_of_ae_continuous hZ.ae_continuous
-    (.of_forall fun _ ↦ continuous_heatKernel_forwardPair hZ.pos_of_zero_coupling)
+    (.of_forall fun _ ↦
+      .heatKernel (by fun_prop) (by fun_prop) (heatKernel_time_pos hZ.pos_of_zero_coupling))
     fun q ↦ hZ.ae_eq_kernel q (mem_univ _) (mem_univ _)
 
 /-- **The polymer at zero coupling.** The law of the Brownian bridge of rate `κ` from `(x, s)` to

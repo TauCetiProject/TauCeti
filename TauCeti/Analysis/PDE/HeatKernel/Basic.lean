@@ -54,6 +54,8 @@ hold in the degenerate cases only through those conventions.
 * `TauCeti.continuous_heatKernel_sub`: `y ↦ K_t(x - y)` is continuous.
 * `Measurable.heatKernel_sub`: `(t, x, y) ↦ K_t(x - y)` is measurable, stated for measurable
   functions `t`, `x`, `y` of a parameter.
+* `Continuous.heatKernel`: `K_(t a)(x a)` is continuous in a parameter `a` if `t a > 0` and `x a`
+  are.
 * `TauCeti.contDiffAt_heatKernel_uncurry`, `TauCeti.differentiableAt_heatKernel_uncurry`: joint
   smoothness and differentiability in time and space for `t > 0`.
 * `TauCeti.hasGradientAt_heatKernel`: the gradient of `K_t` at `x` is `-(2t)⁻¹ K_t(x) x`.
@@ -219,6 +221,15 @@ theorem contDiffAt_heatKernel_uncurry {p : ℝ × E} (hp : 0 < p.1) {k : WithTop
   have hradial : ContDiffAt ℝ k (fun q : ℝ × E ↦ -‖q.2‖ ^ 2 / (4 * q.1)) p :=
     ((contDiff_norm_sq ℝ).contDiffAt.comp p contDiffAt_snd).neg.div htime (by positivity)
   exact ((contDiffAt_const.mul contDiffAt_fst).rpow_const_of_ne (by positivity)).mul hradial.exp
+
+/-- If the positive time `t a` and the point `x a` depend continuously on a parameter `a`, then so
+does `K_(t a)(x a)`. -/
+theorem _root_.Continuous.heatKernel {α : Type*} [TopologicalSpace α] {t : α → ℝ} {x : α → E}
+    (ht : Continuous t) (hx : Continuous x) (hpos : ∀ a, 0 < t a) :
+    Continuous fun a ↦ heatKernel (t a) (x a) :=
+  continuous_iff_continuousAt.2 fun a ↦
+    (contDiffAt_heatKernel_uncurry (p := (t a, x a)) (hpos a) (k := 0)).continuousAt.comp
+      (f := fun a ↦ (t a, x a)) (by fun_prop)
 
 /-- The heat kernel is jointly differentiable in time and space at every positive time. -/
 theorem differentiableAt_heatKernel_uncurry {p : ℝ × E} (hp : 0 < p.1) :
