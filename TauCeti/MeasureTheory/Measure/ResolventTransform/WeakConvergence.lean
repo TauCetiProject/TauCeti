@@ -194,8 +194,9 @@ theorem FiniteMeasure.tendsto_resolventTransform_of_tendsto {μs : ι → Finite
     (hzs : Tendsto zs l (𝓝 z)) (hz : z.im ≠ 0) :
     Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) (zs i)) l
       (𝓝 (resolventTransform (μ : Measure ℝ) z)) := by
-  have hmass : Tendsto (fun i ↦ (μs i : Measure ℝ).real univ) l (𝓝 (μ.mass : ℝ)) :=
-    NNReal.tendsto_coe.2 h.mass
+  have hmass : Tendsto (fun i ↦ (μs i : Measure ℝ).real univ) l (𝓝 (μ.mass : ℝ)) := by
+    simpa only [FiniteMeasure.measureReal_eq_coe_coeFn, FiniteMeasure.mass] using
+      NNReal.tendsto_coe.2 h.mass
   have hdiff : Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) (zs i) -
       resolventTransform (μs i : Measure ℝ) z) l (𝓝 0) := by
     have him := (continuous_im.tendsto z).comp hzs

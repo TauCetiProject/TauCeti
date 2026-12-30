@@ -63,8 +63,8 @@ theorem IsBurgersFlow.of_isPasturSolution {ν : Measure ℝ} [IsFiniteMeasure ν
   have hderiv {z : ℂ} (hz : 0 < z.im) (t : ℝ≥0) := (IsPasturSolution.hasDerivAt hz
     (((isOpen_im_gt 0).eventually_mem hz).mono fun w hw ↦ h t w hw)).deriv
   have hc (z : ℂ) (hz : 0 < z.im) : Continuous fun t : ℝ≥0 ↦ resolventTransform (μ t) z :=
-    continuous_iff_continuousAt.2 fun t ↦ (h t z hz).tendsto hz (.of_forall fun s ↦ h s z hz)
-      tendsto_id tendsto_const_nhds
+    continuous_iff_continuousAt.2 fun t ↦ (h t z hz).tendsto (ν := ⟨ν, inferInstance⟩) hz
+      tendsto_const_nhds tendsto_id tendsto_const_nhds (.of_forall fun s ↦ h s z hz)
   have hd (z : ℂ) (hz : 0 < z.im) :
       Continuous fun t : ℝ≥0 ↦ deriv (resolventTransform (μ t)) z := by
     have hw : Continuous fun t : ℝ≥0 ↦
