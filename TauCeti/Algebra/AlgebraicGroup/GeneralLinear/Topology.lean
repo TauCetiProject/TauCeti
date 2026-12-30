@@ -5,16 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CongruenceSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Instances.Matrix
 
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.ProP
-import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Topology
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -42,8 +39,6 @@ subspace of `M_n(R)` (`TauCeti.GeneralLinear.isOpenEmbedding_coe_pointsMulEquiv`
 * `TauCeti.GeneralLinear.hasBasis_nhds_one_ker_map_quotientMk`: when ideals form a basis of
   neighbourhoods of `0`, the kernels of reduction modulo them form a basis of neighbourhoods of
   the identity of `GL_m`, for every finite index type `m`.
-* `TauCeti.GeneralLinear.exists_openSubgroup_isCompact_isProP`: over a nonarchimedean local field of
-  residue characteristic `p`, the group `GL_m` has a compact open pro-`p` subgroup.
 
 ## References
 
@@ -180,23 +175,6 @@ theorem hasBasis_nhds_one_ker_map_quotientMk (m : Type*) [Fintype m] [DecidableE
     (Matrix.GeneralLinearGroup.reindex _ (Fintype.equivFin m)).injective.eq_iff]
 
 end PointTopology
-
-open scoped ValuativeRel in
-/-- Over a nonarchimedean local field `E` of residue characteristic `p`, the group `GL_m(E)` has a
-compact open pro-`p` subgroup, for every finite index type `m`. -/
-theorem exists_openSubgroup_isCompact_isProP (E : Type*) [Field E] [ValuativeRel E]
-    [TopologicalSpace E] [IsNonarchimedeanLocalField E] (m : Type*) [Fintype m] [DecidableEq m]
-    (p : ℕ) [CharP 𝓀[E] p] :
-    ∃ U : OpenSubgroup (Matrix.GeneralLinearGroup m E),
-      IsCompact (U : Set (Matrix.GeneralLinearGroup m E)) ∧ IsProP p U := by
-  obtain ⟨U, hUc, hU⟩ := HopfAlgebra.exists_openSubgroup_isCompact_isProP (E := E)
-    (coordinateHopfAlgebra 𝒪[E] (Fintype.card m)) p
-  let e := (pointsContinuousMulEquiv (k := 𝒪[E]) (R := E) (Fintype.card m)).trans
-    (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv E (Fintype.equivFin m).symm)
-  -- The image of `U` under `e`.
-  refine ⟨⟨_, ?_⟩, ?_, hU.of_equiv (e.subgroupMap U.toSubgroup)⟩
-  · exact e.toHomeomorph.isOpenMap _ U.isOpen
-  · exact hUc.image e.continuous
 
 end GeneralLinear
 
