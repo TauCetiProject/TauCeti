@@ -253,14 +253,13 @@ private theorem mul_add_mul_add_add_le {κ C KG Kh F U : ℝ} (hκ : 0 ≤ κ) (
 frontier point of a bounded open set `Ω ⊆ ℝ^{n+1}`, near which `Ω` is, in rigid coordinates centred
 at `x`, the region above the graph of a `C¹` function with `α`-Hölder derivative, `0 < α < 1`. Let
 `0 < β ≤ α`, `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`. Then there is a ball `B(x, ρ)` and a constant
-`κ`, depending on the chart, `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, and in dimension one with `q < 2`
-also on the diameter of `Ω`, with the following property. Let `a` be uniformly elliptic on
-`closure Ω` with constants `λ, Λ` and `α`-Hölder there with constant `K_a ≤ M`, let `G` be
-`α`-Hölder on `closure Ω` with constant `K_G`, let `f ∈ L^q(Ω)`, and let `h` be a.e.-strongly
-measurable on `Ω` with Morrey norm `‖h‖_{L^{1, n + α}(Ω)} ≤ K_h`. Then for every weak solution
-`u ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` in `Ω` the gradient `∇u` agrees almost everywhere on
-`Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant `κ Q` and bounded by `κ Q` on
-`B(x, ρ) ∩ closure Ω`, where `Q = K_G + ‖f‖_{L^q(Ω)} + K_h + ‖u‖_{H¹(Ω)}`.
+`κ`, depending on the chart, `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, with the following property. Let
+`a` be uniformly elliptic on `closure Ω` with constants `λ, Λ` and `α`-Hölder there with constant
+`K_a ≤ M`, let `G` be `α`-Hölder on `closure Ω` with constant `K_G`, let `f ∈ L^q(Ω)`, and let `h`
+be a.e.-strongly measurable on `Ω` with Morrey norm `‖h‖_{L^{1, n + α}(Ω)} ≤ K_h`. Then for every
+weak solution `u ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` in `Ω` the gradient `∇u` agrees almost
+everywhere on `Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant `κ Q` and bounded by
+`κ Q` on `B(x, ρ) ∩ closure Ω`, where `Q = K_G + ‖f‖_{L^q(Ω)} + K_h + ‖u‖_{H¹(Ω)}`.
 
 For `h = 0` this is `exists_holderOnWith_gradient_ball_inter_closure_of_graph`. The Morrey datum
 reaches the full exponent `β = α`, which an `L^q` datum reaches only for
@@ -300,7 +299,7 @@ theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPo
   have hα : 0 < α := hβ.trans_le hβα
   obtain ⟨C, hC⟩ := exists_holderWith_and_setIntegral_inner_add_gradient_eq (n := n) hα hα1
   obtain ⟨ρ, hρ, κ, H⟩ := exists_holderOnWith_gradient_ball_inter_closure_of_graph hβ
-    (hβα.trans_lt hα1) hβα hq hβq hΩ hex hh₀ hr₀ hγ0 hγ hγK hgraph lam Lam M
+    (hβα.trans_lt hα1) hβα hq hβq hex hh₀ hr₀ hγ0 hγ hγK hgraph lam Lam M
   refine ⟨ρ, hρ, κ * (1 + C), fun {u a G f h Ka KG Kh} hell hKa hKaM hKG hf hh hhM hu => ?_⟩
   obtain ⟨Hf, hHf, hHeq⟩ := hC hΩ hh hhM
   -- `u` solves the equation with the field `G + H_f` and the scalar datum `f` alone.
@@ -496,13 +495,12 @@ ellipticity constant.** Let `x` be a frontier point of a bounded open set `Ω �
 `Ω` is, in rigid coordinates centred at `x`, the region above the graph of a `C¹` function with
 `α`-Hölder derivative, `0 < α < 1`. Let `0 < β ≤ α`, `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, and fix
 `ratio` and `M`. Then there is a ball `B(x, ρ)` and a constant `κ`, depending only on the chart,
-`n`, `α`, `β`, `q`, `ratio` and `M`, and in dimension one with `q < 2` also on the diameter of `Ω`,
-with the following property. Let `a` be uniformly elliptic on `closure Ω` with constants
-`λ ≤ Λ ≤ ratio · λ` and `α`-Hölder there with constant `K_a ≤ M λ`, let `G` be `α`-Hölder on
-`closure Ω` with constant `K_G`, let `f ∈ L^q(Ω)`, and let `h` be a.e.-strongly measurable on `Ω`
-with Morrey norm `‖h‖_{L^{1, n + α}(Ω)} ≤ K_h`. Then for every weak solution `u ∈ H¹₀(Ω)` of
-`-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` in `Ω` the gradient `∇u` agrees almost everywhere on `Ω ∩ B(x, ρ)`
-with a function that is `β`-Hölder with constant `κ Q` and bounded by `κ Q` on
+`n`, `α`, `β`, `q`, `ratio` and `M`, with the following property. Let `a` be uniformly elliptic on
+`closure Ω` with constants `λ ≤ Λ ≤ ratio · λ` and `α`-Hölder there with constant `K_a ≤ M λ`, let
+`G` be `α`-Hölder on `closure Ω` with constant `K_G`, let `f ∈ L^q(Ω)`, and let `h` be a.e.-strongly
+measurable on `Ω` with Morrey norm `‖h‖_{L^{1, n + α}(Ω)} ≤ K_h`. Then for every weak solution
+`u ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` in `Ω` the gradient `∇u` agrees almost everywhere on
+`Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant `κ Q` and bounded by `κ Q` on
 `B(x, ρ) ∩ closure Ω`, where `Q = (K_G + ‖f‖_{L^q(Ω)} + K_h) / λ + ‖u‖_{H¹(Ω)}`.
 
 Compare `exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPow_le`, whose

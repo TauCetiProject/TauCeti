@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Biproduct
+import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Complement
 
 /-!
 # The topological `K⁰` group of a space
@@ -43,6 +44,8 @@ completion of the monoid of isomorphism classes of bundles
 * `TauCeti.TopologicalKZero.of_eq_of_iff`: `[E] = [F]` exactly when `E ⊕ G ≅ F ⊕ G` for some
   bundle `G`, and `TauCeti.TopologicalKZero.of_sub_of_eq_of_sub_of_iff`: the pair relation,
   `[E] - [F] = [E'] - [F']` exactly when `E ⊕ F' ⊕ G ≅ E' ⊕ F ⊕ G` for some bundle `G`.
+* `TauCeti.TopologicalKZero.of_eq_of_iff_exists_trivial`: over a compact normal base, the bundle
+  `G` in the criterion for `[E] = [F]` can be chosen trivial of constant rank.
 * `TauCeti.TopologicalKZero.rankHom_trivialHom`: `trivialHom` is a section of `rankHom`, so the
   rank homomorphism is surjective, with no bounded-rank hypothesis.
 * `TauCeti.TopologicalKZero.instSubsingletonOfIsEmpty`: over the empty space `K⁰` is trivial.
@@ -93,6 +96,22 @@ theorem of_eq_of_iff {A D : FiniteRankAtlas 𝕜 X} :
   rw [SplitK0.of_eq_of_iff]
   exact exists_congr fun G =>
     ((biprodIsoWhitneySum A G).isoCongr (biprodIsoWhitneySum D G)).nonempty_congr
+
+/-- Over a compact normal base, in particular a compact Hausdorff base, two real or complex bundles
+have the same class in `K⁰` exactly when they become isomorphic after adding a common trivial bundle
+of constant rank. -/
+theorem of_eq_of_iff_exists_trivial {𝕜 : Type v} [RCLike 𝕜] [CompactSpace X] [NormalSpace X]
+    {A D : FiniteRankAtlas 𝕜 X} :
+    (SplitK0.of A : TopologicalKZero 𝕜 X) = SplitK0.of D ↔
+      ∃ N : ℕ, Nonempty (whitneySum A (trivial 𝕜 X (.const X N)) ≅
+        whitneySum D (trivial 𝕜 X (.const X N))) := by
+  refine ⟨fun h ↦ ?_, fun ⟨N, h⟩ ↦ of_eq_of_iff.2 ⟨_, h⟩⟩
+  -- Every bundle has a complement in a trivial bundle.
+  obtain ⟨G, ⟨N, ⟨f⟩⟩, ⟨e⟩⟩ := (SplitK0.of_eq_of_iff_of_forall_exists_biprod
+    (fun B ↦ ∃ N : ℕ, Nonempty (B ≅ trivial 𝕜 X (.const X N)))
+    fun W ↦ let ⟨N, G', f⟩ := W.exists_biprod_iso_trivial; ⟨G', N, f⟩).1 h
+  exact ⟨N, ⟨whitneyMapIso (.refl A) f.symm ≪≫ (biprodIsoWhitneySum A G).symm ≪≫ e ≪≫
+    biprodIsoWhitneySum D G ≪≫ whitneyMapIso (.refl D) f⟩⟩
 
 /-- The pair relation: two formal differences of bundles agree in `K⁰`,
 `[E] - [F] = [E'] - [F']`, exactly when `E ⊕ F' ⊕ G ≅ E' ⊕ F ⊕ G` for some bundle `G`. -/

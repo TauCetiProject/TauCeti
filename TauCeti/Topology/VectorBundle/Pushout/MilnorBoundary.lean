@@ -27,8 +27,9 @@ The same holds on any space `M` with a homeomorphism `pushout i j ≃ₜ M`, for
 pullback to `pushout i j` is clutched along `u`
 (`TauCeti.ClutchingFrames.map_milnorBoundary_mk_of_homeomorph`).
 
-Here `[Γ(E)]` is a class in the algebraic `K₀` of the ring `C(M, 𝕜)`; no comparison with the
-topological K-theory of `M` is made.
+Here `[Γ(E)]` is a class in the algebraic `K₀` of the ring `C(M, 𝕜)`. For real and complex scalars
+`TauCeti.TopologicalKZero.kZeroEquiv_ofBundle_sub_trivial` identifies `[Γ(E)] - n [C(M, 𝕜)]` with
+the class `[E] - n` in the topological `K⁰` of `M`.
 
 ## Main results
 

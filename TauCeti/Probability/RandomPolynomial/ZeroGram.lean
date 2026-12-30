@@ -9,8 +9,13 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
+import TauCeti.LinearAlgebra.QuadraticForm.Real
 
 /-!
 # The Gram determinant and zero intensity for random linear combinations
@@ -39,6 +44,8 @@ vector is centred Gaussian with covariance `S`, it is the expected number of zer
   when `TauCeti.valueDerivMatrix φ t` has injective `mulVec`.
 * `Matrix.IsHermitian.zeroIntensity_mul` shows that multiplying all functions by a common
   differentiable function without zeros does not change the zero intensity.
+* `Matrix.IsHermitian.zeroIntensity_eq_sqrt_deriv_normalized_div_pi` is the geometric form of the
+  zero intensity: it is `1/π` times the speed of the curve `v / |v|` on the unit sphere of `q`.
 * `Matrix.zeroIntensity_le` bounds the zero intensity by `π⁻¹ (q(w,w) / q(v,v))^{1/2}`, the ratio
   of the lengths in the form `q` of the derivative and value vectors, divided by `π`.
 
@@ -202,6 +209,47 @@ theorem IsHermitian.zeroIntensity_mul (hS : S.IsHermitian) {φ : ι → ℝ → 
     Real.sqrt_sq (sq_nonneg _), mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul,
     smul_eq_mul]
   field_simp
+
+/-- If the variance is `1` near `t`, the value and derivative vectors at `t` are orthogonal in the
+form `q`, so the zero intensity is `π⁻¹` times the length of the derivative vector. -/
+private theorem IsHermitian.zeroIntensity_eq_of_eventuallyEq_one (hS : S.IsHermitian)
+    {ψ : ι → ℝ → ℝ} {t : ℝ} (hψ : ∀ i, DifferentiableAt ℝ (ψ i) t)
+    (h1 : (fun s ↦ (ψ · s) ⬝ᵥ S *ᵥ (ψ · s)) =ᶠ[𝓝 t] fun _ ↦ 1) :
+    S.zeroIntensity ψ t =
+      √((fun i ↦ deriv (ψ i) t) ⬝ᵥ S *ᵥ (fun i ↦ deriv (ψ i) t)) / Real.pi := by
+  have horth : (ψ · t) ⬝ᵥ S *ᵥ (fun i ↦ deriv (ψ i) t) = 0 := by
+    simpa using (hS.isSymm.hasDerivAt_dotProduct_mulVec_self
+      (hasDerivAt_pi.2 fun i ↦ (hψ i).hasDerivAt)).unique
+      ((hasDerivAt_const t (1 : ℝ)).congr_of_eventuallyEq h1)
+  rw [zeroIntensity_def, zeroGram_def, horth, h1.eq_of_nhds]
+  simp
+
+/-- **The zero intensity is `1/π` times the speed of the normalized curve.** Let `S` be a symmetric
+matrix, `q(x, y) = x ⬝ᵥ S *ᵥ y` and `|x| = √(q(x, x))`, and let `v(s) = (φ i s)ᵢ` be the curve of
+the vectors of values. Where `q(v, v)` is positive, the zero intensity is `π⁻¹ |u'|` for the curve
+`u = v / |v|`, which satisfies `q(u, u) = 1`. If `S` is positive definite, `q` is an inner product,
+`u` is a curve on its unit sphere and `|u'|` is the speed of `u`.
+
+The positivity hypothesis cannot be dropped: for `S = 1` and the functions `t²` and `t³`, which both
+vanish at `0`, the zero intensity at `0` is `0`. However, `u(s) = (1, s) / √(1 + s²)` for `s ≠ 0`,
+and the derivative at `0` of its second component is `1`. -/
+theorem IsHermitian.zeroIntensity_eq_sqrt_deriv_normalized_div_pi (hS : S.IsHermitian)
+    {φ : ι → ℝ → ℝ} {t : ℝ} (hφ : ∀ i, DifferentiableAt ℝ (φ i) t)
+    (hq : 0 < (φ · t) ⬝ᵥ S *ᵥ (φ · t)) :
+    S.zeroIntensity φ t =
+      √((fun i ↦ deriv (fun s ↦ (√((φ · s) ⬝ᵥ S *ᵥ (φ · s)))⁻¹ * φ i s) t) ⬝ᵥ
+        S *ᵥ (fun i ↦ deriv (fun s ↦ (√((φ · s) ⬝ᵥ S *ᵥ (φ · s)))⁻¹ * φ i s) t)) / Real.pi := by
+  have hd := (hS.isSymm.hasDerivAt_dotProduct_mulVec_self
+    (hasDerivAt_pi.2 fun i ↦ (hφ i).hasDerivAt)).differentiableAt
+  have hc : DifferentiableAt ℝ (fun s ↦ (√((φ · s) ⬝ᵥ S *ᵥ (φ · s)))⁻¹) t :=
+    (hd.sqrt hq.ne').inv (Real.sqrt_pos.2 hq).ne'
+  rw [← hS.zeroIntensity_mul hc (inv_pos.2 (Real.sqrt_pos.2 hq)).ne' hφ]
+  refine hS.zeroIntensity_eq_of_eventuallyEq_one (fun i ↦ hc.mul (hφ i)) ?_
+  filter_upwards [hd.continuousAt.eventually (lt_mem_nhds hq)] with s hs
+  classical
+  rw [← toQuadraticForm'_apply] at hs
+  simpa only [toQuadraticForm'_apply, Pi.smul_def, smul_eq_mul] using
+    QuadraticMap.map_inv_sqrt_smul_eq_one hs
 
 /-- The zero intensity is at most `π⁻¹ (q(w,w) / q(v,v))^{1/2}`, where `v` and `w` are the value
 and derivative vectors: dropping the projection term `q(v,w)²` of the Gram expression can only

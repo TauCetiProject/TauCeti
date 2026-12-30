@@ -12,10 +12,10 @@ public import TauCeti.AlgebraicTopology.Singular.IntervalGenerator
 # Incidence numbers of `1`-cells
 
 The boundary sphere of a `1`-cell `j` is `S⁰ = {-e₀, e₀}`, and the standard generator of its reduced
-homology is `[-e₀] - [e₀]` (`TauCeti.reducedSingularHomologyTopCatSphereIso_zero_inv_ι`). Hence
+homology is `[e₀] - [-e₀]` (`TauCeti.reducedSingularHomologyTopCatSphereIso_zero_inv_ι`). Hence
 the cellular boundary of `j` is the difference of the `0`-cells at the two endpoints of its
-attaching map: the incidence coefficient of a `0`-cell `i` is `1` if the endpoint `-e₀` is the
-point of `i`, minus `1` if the endpoint `e₀` is (`TauCeti.cellularIncidence_zero`).
+attaching map: the incidence coefficient of a `0`-cell `i` is `1` if the endpoint `e₀` is the
+point of `i`, minus `1` if the endpoint `-e₀` is (`TauCeti.cellularIncidence_zero`).
 
 If the attaching map of `j` is injective, its two endpoints are distinct, so every `0`-cell in the
 frontier of `j` has incidence number `1` or `-1`
@@ -57,12 +57,12 @@ variable (R : Type w) [Ring R]
 
 open scoped Classical in
 /-- **The incidence numbers of a `1`-cell.** The incidence coefficient of a `0`-cell `i` in the
-cellular boundary of a `1`-cell `j` counts the endpoint `-e₀` of the attaching map of `j` with
-sign `+1` and the endpoint `e₀` with sign `-1`, whenever it is the point of `i`. -/
+cellular boundary of a `1`-cell `j` counts the endpoint `e₀` of the attaching map of `j` with
+sign `+1` and the endpoint `-e₀` with sign `-1`, whenever it is the point of `i`. -/
 theorem cellularIncidence_zero (i : cell C 0) (j : cell C 1) :
     cellularIncidence C R 0 i j =
-      (if ((cellAttachingMap j sphereMinus : skeletonObj C 1) : X) ∈ openCell 0 i then 1 else 0) -
-        if ((cellAttachingMap j spherePlus : skeletonObj C 1) : X) ∈ openCell 0 i then 1
+      (if ((cellAttachingMap j spherePlus : skeletonObj C 1) : X) ∈ openCell 0 i then 1 else 0) -
+        if ((cellAttachingMap j sphereMinus : skeletonObj C 1) : X) ∈ openCell 0 i then 1
         else 0 := by
   -- Read the incidence coefficient as a local degree at a point `x` of `i`. In the local
   -- homology `H₀(X⁰, X⁰ ∖ {x})`, the class of `x` is the local class of `i`, and the class of any
@@ -72,8 +72,8 @@ theorem cellularIncidence_zero (i : cell C 0) (j : cell C 1) :
   have hx : (x : X) ∈ openCell 0 i := hx₀
   have hgen : (reducedSingularHomologyι (ModuleCat.of R R) 0).app (TopCat.diskBoundary.{w} 1)
       ((reducedSingularHomologyTopCatSphereIso (ModuleCat.of R R) 0).inv 1) =
-        singularHomology₀Section (ModuleCat.of R R) sphereMinus 1 -
-          singularHomology₀Section (ModuleCat.of R R) spherePlus 1 :=
+        singularHomology₀Section (ModuleCat.of R R) spherePlus 1 -
+          singularHomology₀Section (ModuleCat.of R R) sphereMinus 1 :=
     ConcreteCategory.congr_hom
       (reducedSingularHomologyTopCatSphereIso_zero_inv_ι (ModuleCat.of R R)) 1
   have hmap (p : TopCat.diskBoundary.{w} 1) := ConcreteCategory.congr_hom
@@ -84,9 +84,9 @@ theorem cellularIncidence_zero (i : cell C 0) (j : cell C 1) :
         (ModuleCat.of R R) 0 ((reducedSingularHomologyι (ModuleCat.of R R) 0).app
           (TopCat.diskBoundary.{w} 1)
             ((reducedSingularHomologyTopCatSphereIso (ModuleCat.of R R) 0).inv 1))) =
-      (if ((cellAttachingMap j sphereMinus : skeletonObj C 1) : X) ∈ openCell 0 i then
+      (if ((cellAttachingMap j spherePlus : skeletonObj C 1) : X) ∈ openCell 0 i then
         cellLocalClass C (ModuleCat.of R R) x hx 1 else 0) -
-      if ((cellAttachingMap j spherePlus : skeletonObj C 1) : X) ∈ openCell 0 i then
+      if ((cellAttachingMap j sphereMinus : skeletonObj C 1) : X) ∈ openCell 0 i then
         cellLocalClass C (ModuleCat.of R R) x hx 1 else 0 := by
     rw [hgen]
     -- The singular homology of the boundary sphere and of the skeleton appear both through

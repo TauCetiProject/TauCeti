@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.MetricSpace.CodedTree
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Basic.Real.Pointwise
+import Mathlib.Topology.Maps.Proper.Basic
 import TauCeti.Topology.ContinuousMap.Compact
 import TauCeti.Topology.MetricSpace.Pseudo.TriangleBound
 
@@ -42,6 +43,7 @@ the fibres of `d_e`, the pseudometric `D*_{e, Z}` is the distance of the Brownia
 * `TauCeti.chainCosts g z s t k`: the costs of the chains from `s` to `t` with `k + 1` paid
   segments.
 * `TauCeti.chainDist g z s t`: the chain distance `D*_{g, z}(s, t)`.
+* `TauCeti.chainDistMap g z`: the chain distance as a continuous function of the two times.
 
 ## Main statements
 
@@ -57,6 +59,12 @@ the fibres of `d_e`, the pseudometric `D*_{e, Z}` is the distance of the Brownia
   or a paid segment followed by a free join and a shorter chain.
 * `TauCeti.le_chainDist_iff`, `TauCeti.chainDist_lt_iff`: `D*_{g, z}(s, t)` is the infimum of
   the chain costs.
+* `TauCeti.isCompact_chainCosts`, `TauCeti.exists_isLeast_chainCosts`: the costs of the chains
+  with a fixed number of segments form a compact set, so some such chain has the least cost.
+* `TauCeti.isClosed_setOf_exists_mem_chainCosts_le`: for a fixed number of segments, the set of
+  `(g, z, s, t)` for which some chain from `s` to `t` costs at most `r` is closed. This is the step
+  towards the measurability of `D*_{g, z}` in `g` and `z`, in
+  `TauCeti.Probability.BrownianMap.Measurable`.
 * `TauCeti.isGreatest_chainDist`: `D*_{g, z}` is the greatest function `B` with
   `B s u ≤ B s t + B t u`, `B ≤ A_z` and `B s t = 0` whenever `d_g(s, t) = 0`. In particular
   `D*_{g, z}` is a pseudometric (`TauCeti.chainDist_self`, `TauCeti.chainDist_comm`,
@@ -301,7 +309,7 @@ theorem nonneg_of_mem_chainCosts (hc : c ∈ chainCosts g z s t k) : 0 ≤ c :=
   le_of_mem_chainCosts (B := fun _ _ ↦ 0) (fun _ _ _ ↦ by simp) (fun _ _ ↦ arcCost_nonneg z _ _)
     (fun _ _ _ ↦ le_rfl) hc
 
-private theorem nonempty_chainCosts : (⋃ k, chainCosts g z s t k).Nonempty :=
+private theorem nonempty_iUnion_chainCosts : (⋃ k, chainCosts g z s t k).Nonempty :=
   ⟨_, mem_iUnion.2 ⟨0, mem_chainCosts_zero.2 rfl⟩⟩
 
 private theorem bddBelow_chainCosts : BddBelow (⋃ k, chainCosts g z s t k) :=
@@ -319,7 +327,7 @@ theorem chainDist_le_of_mem_chainCosts (hc : c ∈ chainCosts g z s t k) : chain
 /-- `a ≤ D*_{g, z}(s, t)` exactly when `a` is at most the cost of every chain from `s` to `t`. -/
 theorem le_chainDist_iff {a : ℝ} :
     a ≤ chainDist g z s t ↔ ∀ k, ∀ c ∈ chainCosts g z s t k, a ≤ c := by
-  rw [chainDist_def, le_csInf_iff bddBelow_chainCosts nonempty_chainCosts]
+  rw [chainDist_def, le_csInf_iff bddBelow_chainCosts nonempty_iUnion_chainCosts]
   simp only [mem_iUnion, forall_exists_index]
   exact forall_comm
 
@@ -329,6 +337,69 @@ theorem chainDist_lt_iff {a : ℝ} :
   simp only [← not_le, le_chainDist_iff, not_forall, exists_prop]
 
 end Chains
+
+/-! ### Chains with a fixed number of segments -/
+
+/-- Some chain from `s` to `t` has `k + 1` paid segments: pay `A_z(s, t)` along the first segment,
+then pay nothing along `k` segments of length zero. -/
+theorem nonempty_chainCosts (g z : C(I, ℝ)) (s t : I) (k : ℕ) :
+    (chainCosts g z s t k).Nonempty :=
+  ⟨_, fun i ↦ if i = 0 then s else t, fun _ ↦ t, by simp, rfl,
+    fun i ↦ by simp [Fin.succ_ne_zero], rfl⟩
+
+/-- The pairs of a parameter `x` and the ends `(u, v)` of `k + 1` segments forming a chain from
+`s x` to `t x`, with joins in the fibres of `d_{g x}`, form a closed set. -/
+private theorem isClosed_setOf_chain {X : Type*} [TopologicalSpace X] {g : X → C(I, ℝ)}
+    {s t : X → I} (hg : Continuous g) (hs : Continuous s) (ht : Continuous t) (k : ℕ) :
+    IsClosed {p : X × (Fin (k + 1) → I) × (Fin (k + 1) → I) |
+      p.2.1 0 = s p.1 ∧ p.2.2 (Fin.last k) = t p.1 ∧
+      ∀ i : Fin k, codingDist (g p.1) (p.2.2 i.castSucc) (p.2.1 i.succ) = 0} := by
+  simp only [ofPred_and, ofPred_forall]
+  exact (isClosed_eq (by fun_prop) (by fun_prop)).inter <|
+    (isClosed_eq (by fun_prop) (by fun_prop)).inter <|
+    isClosed_iInter fun i ↦ isClosed_eq (by fun_prop) continuous_const
+
+/-- The costs of the chains from `s` to `t` with `k + 1` paid segments form a compact set. -/
+theorem isCompact_chainCosts (g z : C(I, ℝ)) (s t : I) (k : ℕ) :
+    IsCompact (chainCosts g z s t k) := by
+  -- the image of the closed set of chains in the compact cube of ends of segments
+  convert ((isClosed_setOf_chain (X := Unit) (g := fun _ ↦ g) (s := fun _ ↦ s) (t := fun _ ↦ t)
+    continuous_const continuous_const continuous_const k).isCompact).image
+    (f := fun p ↦ ∑ i, arcCost z (p.2.1 i) (p.2.2 i)) (by fun_prop) using 1
+  ext c
+  simp only [mem_chainCosts, mem_image, mem_ofPred_eq, Prod.exists, exists_const]
+  constructor
+  · rintro ⟨u, v, hu, hv, hj, rfl⟩
+    exact ⟨u, v, ⟨hu, hv, hj⟩, rfl⟩
+  · rintro ⟨u, v, ⟨hu, hv, hj⟩, rfl⟩
+    exact ⟨u, v, hu, hv, hj, rfl⟩
+
+/-- **Chains with a fixed number of segments attain their least cost**: among the chains from `s`
+to `t` with `k + 1` paid segments, some chain has the least cost. -/
+theorem exists_isLeast_chainCosts (g z : C(I, ℝ)) (s t : I) (k : ℕ) :
+    ∃ c, IsLeast (chainCosts g z s t k) c :=
+  (isCompact_chainCosts g z s t k).exists_isLeast (nonempty_chainCosts g z s t k)
+
+/-- **Closed sublevel sets of the chains with a fixed number of segments.** If `g`, `z`, `s` and
+`t` depend continuously on a parameter `x`, then the set of parameters for which some chain from
+`s x` to `t x` with `k + 1` paid segments costs at most `r` is closed. -/
+theorem isClosed_setOf_exists_mem_chainCosts_le {X : Type*} [TopologicalSpace X]
+    {g z : X → C(I, ℝ)} {s t : X → I} (hg : Continuous g) (hz : Continuous z)
+    (hs : Continuous s) (ht : Continuous t) (k : ℕ) (r : ℝ) :
+    IsClosed {x | ∃ c ∈ chainCosts (g x) (z x) (s x) (t x) k, c ≤ r} := by
+  -- the projection of the closed set of pairs `(x, chain)` along the compact cube of chains
+  have hS := (isClosed_setOf_chain hg hs ht k).inter
+    (isClosed_le (f := fun p : X × (Fin (k + 1) → I) × (Fin (k + 1) → I) ↦
+      ∑ i, arcCost (z p.1) (p.2.1 i) (p.2.2 i)) (by fun_prop) (continuous_const (y := r)))
+  convert isClosedMap_fst_of_compactSpace _ hS using 1
+  ext x
+  simp only [mem_chainCosts, mem_image, mem_inter_iff, mem_ofPred_eq, Prod.exists,
+    exists_and_right, exists_eq_right]
+  constructor
+  · rintro ⟨_, ⟨u, v, hu, hv, hj, rfl⟩, hc⟩
+    exact ⟨u, v, ⟨hu, hv, hj⟩, hc⟩
+  · rintro ⟨u, v, ⟨hu, hv, hj⟩, hc⟩
+    exact ⟨_, ⟨u, v, hu, hv, hj, rfl⟩, hc⟩
 
 /-- **Translation invariance of the chain costs**: adding a constant to the labels does not change
 the cost of any chain. -/
@@ -452,6 +523,15 @@ theorem _root_.Continuous.chainDist {X : Type*} [TopologicalSpace X] (g z : C(I,
     {s t : X → I} (hs : Continuous s) (ht : Continuous t) :
     Continuous fun x ↦ TauCeti.chainDist g z (s x) (t x) :=
   (continuous_chainDist g z).comp (hs.prodMk ht)
+
+/-- The chain distance `D*_{g, z}` as a continuous function of the two times. -/
+def chainDistMap (g z : C(I, ℝ)) : C(I × I, ℝ) :=
+  ⟨fun p ↦ chainDist g z p.1 p.2, continuous_chainDist g z⟩
+
+@[simp]
+theorem chainDistMap_apply (g z : C(I, ℝ)) (p : I × I) :
+    chainDistMap g z p = chainDist g z p.1 p.2 :=
+  (rfl)
 
 /-- **The radial lower bound.** If the labels `z` are constant on the fibres of `d_g`, then
 `|z s - z t| ≤ D*_{g, z}(s, t)`. -/

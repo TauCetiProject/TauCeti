@@ -78,6 +78,8 @@ first projection relates `y` to its translates by points of `X`.
   translation along `c` on points with values in an object; it sends `(y, x)` to `y * c x`.
 * `TauCeti.rightTranslationAlong_comp_of_comp_eq_one`: a homomorphism that kills `c` is constant
   along translations by `c`.
+* `CategoryTheory.Functor.map_rightTranslationAlong`: compatibility of translation along `c` with
+  monoidal functors.
 
 ## References
 
@@ -451,3 +453,19 @@ theorem map_universalShift_comp_prodComparison {D : Type u'} [Category.{v'} D]
   ext <;> simp [Functor.map_mul]
 
 end TauCeti.GrpObj
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+open scoped Obj in
+/-- A monoidal functor carries right translation along `c` to right translation along `F.map c`,
+through the product comparison map, where `F.obj G` carries the image monoid structure. -/
+@[reassoc]
+theorem map_rightTranslationAlong {C D : Type*} [Category C] [CartesianMonoidalCategory C]
+    [Category D] [CartesianMonoidalCategory D] (F : C ⥤ D) [F.Monoidal] {X G : C} [MonObj G]
+    (c : X ⟶ G) :
+    F.map (rightTranslationAlong c) = prodComparison F G X ≫ rightTranslationAlong (F.map c) := by
+  simp [rightTranslationAlong_def, Functor.map_mul, MonObj.comp_mul]
+
+end CategoryTheory.Functor

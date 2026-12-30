@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.Graph
+public import TauCeti.Combinatorics.CombinatorialMap.Component
+public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 public import TauCeti.Dynamics.Ergodic.InducedMap.PeriodicPts
 import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.Dynamics.Ergodic.InducedMap.Perm
+import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.Logic.Equiv.Set
 
@@ -59,8 +61,14 @@ of `M` that meet `S`, and a boundary walk of `M` that stays in `S` is a boundary
 * `TauCeti.CombinatorialMap.IsSubmapOn.vertexOf_eq_iff`,
   `TauCeti.CombinatorialMap.IsSubmapOn.edgeOf_eq_iff`: two darts of a submap start at the same
   vertex, or lie on the same edge, iff they do in the map.
+* `TauCeti.CombinatorialMap.IsSubmapOn.componentOf_eq`: a submap never joins distinct components.
 * `TauCeti.CombinatorialMap.IsSubmapOn.vertexCount_eq`: a submap that meets every vertex has as many
   vertices as the map.
+* `TauCeti.CombinatorialMap.IsSubmapOn.eq_of_apply_eq`: a presentation of a connected submap is
+  determined by its value at one dart.
+* `TauCeti.CombinatorialMap.isSubmapOn_transport_iff`,
+  `TauCeti.CombinatorialMap.isSubmapOn_transport_right_iff`: the submaps of a transported map, and
+  the presentations of a submap by a transported map.
 
 ## References
 
@@ -175,6 +183,16 @@ theorem edgeOf_eq_iff (h : M.IsSubmapOn S N e) {x y : E} :
   rw [edgeOf_eq_edgeOf_iff, edgeOf_eq_edgeOf_iff, ← h.apply_α, h.injective.eq_iff,
     h.injective.eq_iff]
 
+/-- Darts in the same component of a submap lie in the same component of the original map. -/
+theorem componentOf_eq (h : M.IsSubmapOn S N e) {x y : E}
+    (hxy : N.componentOf x = N.componentOf y) : M.componentOf (e x) = M.componentOf (e y) := by
+  obtain ⟨⟨g, hg⟩, rfl⟩ := N.componentOf_eq_componentOf_iff.mp hxy
+  rw [← closure_pair_eq_cartographicGroup] at hg
+  refine apply_eq_of_mem_closure (f := fun z ↦ M.componentOf (e z)) ?_ hg y
+  rintro _ (rfl | rfl) z
+  · exact M.componentOf_eq_of_vertexOf_eq (h.vertexOf_eq_iff.mp (N.vertexOf_σ z))
+  · simp only [Perm.smul_def, h.apply_α, componentOf_α]
+
 /-- If `S` contains a dart of every vertex of the map, then a submap on `S` has as many vertices as
 the map. When the map has infinitely many vertices, both numbers are `0`. -/
 theorem vertexCount_eq (h : M.IsSubmapOn S N e)
@@ -206,7 +224,44 @@ theorem comp_equiv {N' : CombinatorialMap E'} (h : M.IsSubmapOn S N e) (g : E' �
   ⟨h.injective.comp g.injective, by rw [range_comp, g.range_eq_univ, image_univ, h.range_eq],
     fun x ↦ ⟨by simp [hα, h.apply_α], by simp [hσ, h.apply_σ]⟩⟩
 
+/-- **A presentation of a connected submap is determined by one dart.** Two presentations of the
+submap on `S` by the same connected map that agree at one dart are equal. -/
+theorem eq_of_apply_eq {e' : E → D} (h : M.IsSubmapOn S N e) (h' : M.IsSubmapOn S N e')
+    (hN : N.IsConnected) {x : E} (hx : e x = e' x) : e = e' := by
+  obtain ⟨g, hg, hgN⟩ := h.exists_equiv h'
+  have hfix : g • N = N := by
+    rwa [smul_eq_transport, transport_eq_iff]
+  have hg1 : g = 1 := hN.eq_one_of_smul_eq_of_apply_eq hfix (h'.injective ((hg x).trans hx))
+  exact funext fun y ↦ by rw [← hg y, hg1, Perm.one_apply]
+
 end IsSubmapOn
+
+variable (M) in
+/-- The submap on the set of all darts is the map itself. -/
+theorem isSubmapOn_univ : M.IsSubmapOn univ M id :=
+  isSubmapOn_iff.2 ⟨injective_id, range_id, fun x ↦ by simp [inducedMap_of_apply_mem]⟩
+
+/-- A submap of a transported map is a submap of the original map, on the preimage of the set of
+darts. -/
+@[simp]
+theorem isSubmapOn_transport_iff {D' : Type*} (g : D ≃ D') {S : Set D'} {e : E → D'} :
+    (M.transport g).IsSubmapOn S N e ↔ M.IsSubmapOn (g ⁻¹' S) N (g.symm ∘ e) := by
+  have hσ : Function.Semiconj g M.σ (g.permCongr M.σ) := g.semiconj_conj M.σ
+  have hind (x : E) : inducedMap (g.permCongr M.σ) S (e x) =
+      g (inducedMap M.σ (g ⁻¹' S) (g.symm (e x))) := by
+    rw [(hσ.semiconj_inducedMap S).eq, g.apply_symm_apply]
+  simp only [isSubmapOn_iff, transport_σ, transport_α, permCongr_apply, comp_apply, hind,
+    g.symm_apply_eq, g.symm.injective.of_comp_iff, range_comp, g.symm.image_eq_preimage_symm,
+    symm_symm, g.surjective.preimage_injective.eq_iff]
+
+/-- The presentations of a submap by a transported map are those by the original map, composed with
+the bijection of the darts. -/
+@[simp]
+theorem isSubmapOn_transport_right_iff (g : E ≃ E') {e : E' → D} :
+    M.IsSubmapOn S (N.transport g) e ↔ M.IsSubmapOn S N (e ∘ g) := by
+  refine ⟨fun h ↦ h.comp_equiv g (by simp) (by simp), fun h ↦ ?_⟩
+  simpa [comp_assoc] using
+    h.comp_equiv (N' := N.transport g) g.symm (by simp) (by simp)
 
 end CombinatorialMap
 

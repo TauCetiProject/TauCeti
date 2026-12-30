@@ -37,6 +37,10 @@ gauge of a symmetric convex set.
 The interior of a sum of two convex sets with nonempty interiors is the sum of their
 interiors. In particular, this describes the interior of the sum of two interval supports.
 
+The interior of a convex set together with one point of its closure is convex
+(`Convex.insert_interior`); in particular, in a real normed space an open ball together with one
+point of the closed ball is convex (`TauCeti.convex_insert_ball`).
+
 A closed segment `segment 𝕜 x y` is compact, being the continuous image of `Icc 0 1`
 (`TauCeti.isCompact_segment`). More generally, for maps `f` and `g` continuous on a compact set `K`,
 the union `⋃ x ∈ K, segment 𝕜 (f x) (g x)` is compact
@@ -178,6 +182,23 @@ theorem Convex.mem_closure_interior_inter_linearMap_lt
       lineMap_mem_openSegment ℝ (ν p) (ν a) ht
   simpa only [mem_ofPred_eq, LinearMap.coe_toAffineMap] using hval.1
 
+/-- The interior of a convex set together with one point of its closure is convex. -/
+theorem Convex.insert_interior {𝕜 E : Type*} [Field 𝕜] [PartialOrder 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
+    {s : Set E} (hs : Convex 𝕜 s) {x : E} (hx : x ∈ closure s) :
+    Convex 𝕜 (insert x (interior s)) := by
+  have hseg (a : E) (ha : a ∈ insert x (interior s)) (b : E) (hb : b ∈ interior s) :
+      openSegment 𝕜 a b ⊆ interior s := by
+    refine hs.openSegment_closure_interior_subset_interior ?_ hb
+    rcases ha with rfl | ha
+    exacts [hx, interior_subset_closure ha]
+  refine convex_iff_pairwise_pos.mpr fun a ha b hb hab t u ht hu htu ↦ ?_
+  have hmem : t • a + u • b ∈ openSegment 𝕜 a b := ⟨t, u, ht, hu, htu, rfl⟩
+  rcases hb with rfl | hb
+  · rw [openSegment_symm] at hmem
+    exact Or.inr (hseg _ (mem_insert _ _) a (mem_of_mem_insert_of_ne ha hab) hmem)
+  · exact Or.inr (hseg a ha b hb hmem)
+
 namespace Affine.Simplex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ}
@@ -203,6 +224,16 @@ theorem isCompact_segment (𝕜 : Type*) {E : Type*} [Ring 𝕜] [PartialOrder �
     IsCompact (segment 𝕜 x y) := by
   rw [segment_eq_image']
   exact isCompact_Icc.image (by fun_prop)
+
+/-- In a real normed space, an open ball together with one point of the closed ball of the same
+center and radius is convex. -/
+theorem convex_insert_ball {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x c : E}
+    {r : ℝ} (hx : x ∈ Metric.closedBall c r) : Convex ℝ (insert x (Metric.ball c r)) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · rw [Metric.ball_zero, insert_empty_eq]
+    exact convex_singleton x
+  · simpa only [Metric.isOpen_ball.interior_eq] using
+      (convex_ball c r).insert_interior (by rwa [closure_ball c hr])
 
 end TauCeti
 

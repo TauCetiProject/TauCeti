@@ -1081,10 +1081,8 @@ private theorem exists_norm_le_mul_norm_hessianTraceL (hp : 1 < p) (hp_top : p �
     have : ProperSpace (WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)) := by
       simpa +instances using
         FiniteDimensional.proper ℝ (WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E))
-    refine (isCompact_closedBall 0 Λ).inter_left ?_
-    simp only [ofPred_forall]
-    exact isClosed_iInter fun ξ => isClosed_le continuous_const
-      ((continuous_id.clm_apply continuous_const).inner continuous_const)
+    exact (isCompact_closedBall 0 Λ).inter_left
+      (PDE.isClosed_setOf_forall_mul_norm_sq_le_inner _ lam)
   -- The Banach space `M = W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and the family `A ↦ tr (A ∘ D²·)` on it.
   set M := firstOrderW1p0Submodule (volume : Measure (WithLp 2 (ℝ × E))) Omega p 1
   have hLc : Continuous fun A : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E) =>
