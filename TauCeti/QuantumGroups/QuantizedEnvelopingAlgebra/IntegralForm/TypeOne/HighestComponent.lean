@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.GradedModule.LineCoord
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.NegativeBaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Primitive
+import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Maximal
 
 /-!
@@ -134,15 +135,19 @@ theorem contractFst_negativeToForm_smul {ξ : Module.Dual R M}
     (hξ : ∀ j r m, ξ (specializedDividedF D R j (r + 1) • m) = 0) (u : NegativeBaseChange D R)
     (x : Tensor R 𝒰 M N) :
     contractFst 𝒰 ξ (negativeToForm D R R u • x) = negativeToForm D R R u • contractFst 𝒰 ξ x := by
-  have hu : u ∈ Algebra.adjoin R (Set.range fun p : ι × ℕ => negativeDividedF D R p.1 p.2) :=
-    adjoin_range_negativeDividedF D R ▸ Algebra.mem_top
-  induction hu using Algebra.adjoin_induction generalizing x with
-  | mem _ h =>
-    obtain ⟨p, rfl⟩ := h
-    simpa using contractFst_specializedDividedF_smul (hξ p.1) p.2 x
-  | algebraMap r => simp only [AlgHom.commutes, algebraMap_smul, map_smul]
-  | add u v _ _ hu hv => simp only [map_add, add_smul, hu, hv]
-  | mul u v _ _ hu hv => simp only [map_mul, mul_smul, hu, hv]
+  -- The negative half acts through `negativeToForm`, by definition of the two actions.
+  let := Module.compHom (Tensor R 𝒰 M N) (negativeToForm D R R).toRingHom
+  let := Module.compHom N (negativeToForm D R R).toRingHom
+  refine (contractFst 𝒰 ξ).toAddMonoidHom.map_smul_of_adjoin_eq_top
+    (adjoin_range_negativeDividedF D R) (fun r y => ?_) ?_ u x
+  · change contractFst 𝒰 ξ (negativeToForm D R R (algebraMap R _ r) • y) =
+      negativeToForm D R R (algebraMap R _ r) • contractFst 𝒰 ξ y
+    simp only [AlgHom.commutes, algebraMap_smul, map_smul]
+  · rintro _ ⟨p, rfl⟩ y
+    change contractFst 𝒰 ξ (negativeToForm D R R (negativeDividedF D R p.1 p.2) • y) =
+      negativeToForm D R R (negativeDividedF D R p.1 p.2) • contractFst 𝒰 ξ y
+    simpa only [negativeToForm_negativeDividedF] using
+      contractFst_specializedDividedF_smul (hξ p.1) p.2 y
 
 /-- **Two steps, for a morphism** `φ : B → M ⊗ V`: if `ξ` vanishes on the images of the `Fⱼ^(r)`,
 `r > 0`, and the `uᵢ` are elements of the negative half, the `V ⊗ N`-valued contraction of

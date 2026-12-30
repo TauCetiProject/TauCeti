@@ -55,6 +55,8 @@ In the namespace `TauCeti.QuantizedEnvelopingAlgebra`:
 * `IsHighestWeightVector.quotient_mk_jacobson`: the image of `m` in that quotient is a
   highest-weight vector of weight `λ`.
 * `IsHighestWeightVector.weight_unique`: its highest weight is unique.
+* `IsHighestWeightVector.primitiveVectors_le_span`: every primitive vector of a simple type-1 module
+  with a highest-weight vector `m` is a multiple of `m`.
 * `IsHighestWeightVector.existsUnique_linearEquiv`: between simple type-1 modules with highest-
   weight vectors of the same weight there is exactly one isomorphism that matches the vectors.
 * `SatisfiesWeightLaws.exists_isHighestWeightVector`: a nonzero type-1 module with finitely many
@@ -393,6 +395,19 @@ theorem IsHighestWeightVector.weight_unique {mu : X} {n : M}
   have h1 := hm.sub_mem_closure h hgen ((Submodule.ne_bot_iff _).mpr ⟨n, hn.mem, hn.ne_zero⟩)
   have h2 := hn.sub_mem_closure h hgen' ((Submodule.ne_bot_iff _).mpr ⟨m, hm.mem, hm.ne_zero⟩)
   exact sub_eq_zero.mp (D.eq_zero_of_mem_closure_of_neg_mem h1 (by rwa [neg_sub]))
+
+/-- **Every primitive vector of a simple type-1 module** with a highest-weight vector `m` is a
+multiple of `m`. -/
+theorem IsHighestWeightVector.primitiveVectors_le_span
+    [IsSimpleModule (IntegralFormBaseChange D k) M] (hm : IsHighestWeightVector D G.piece lam m)
+    (h : SatisfiesWeightLaws D M G.piece) (mu : X) : primitiveVectors D G mu ≤ k ∙ m := by
+  intro n hn
+  obtain rfl | hn0 := eq_or_ne n 0
+  · exact zero_mem _
+  have hn' : IsHighestWeightVector D G.piece mu n :=
+    ⟨(mem_primitiveVectors.1 hn).1, (mem_primitiveVectors.1 hn).2, hn0⟩
+  rwa [← hm.primitiveVectors_eq_span h hm.span_eq_top,
+    hm.weight_unique hn' h hm.span_eq_top hn'.span_eq_top]
 
 /-! ### Existence -/
 
