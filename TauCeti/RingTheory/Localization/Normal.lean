@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Localization.TensorProduct
 import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.Regular.RegularSequence
@@ -83,16 +84,14 @@ theorem IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral {R K : Type*}
   rcases eq_or_ne x 0 with rfl | hx
   · exact ⟨1, 0, by simp⟩
   have := (IsFractionRing.injective R K).isDomain (algebraMap R K)
-  have hle : Submonoid.powers x ≤ nonZeroDivisors R :=
-    powers_le_nonZeroDivisors_of_noZeroDivisors hx
-  let := localizationAlgebraOfSubmonoidLe S K _ _ hle
-  have := localization_isScalarTower_of_submonoid_le S K _ _ hle
-  have := IsFractionRing.isFractionRing_of_isDomain_of_isLocalization (.powers x) S K
-  obtain ⟨g, rfl⟩ := (isIntegrallyClosed_iff K).mp ‹_› (hf.tower_top (A := S))
-  obtain ⟨n, c, hc⟩ := IsLocalization.Away.surj x g
-  refine ⟨n, c, ?_⟩
-  rw [IsScalarTower.algebraMap_apply R S K, ← hc, map_mul, mul_comm, ← map_pow,
-    ← IsScalarTower.algebraMap_apply]
+  have : IsIntegrallyClosed (Localization (.powers x)) :=
+    .of_equiv (IsLocalization.algEquiv (.powers x) S (Localization (.powers x))).toRingEquiv
+  obtain ⟨r, t, rfl⟩ := IsLocalization.exists_mk'_eq (nonZeroDivisors R) f
+  obtain ⟨b, _, _, ⟨n, rfl⟩, ⟨m, rfl⟩, h⟩ :=
+    TauCeti.IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' le_rfl r t hf (.powers x)
+  refine ⟨n, b, ?_⟩
+  rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.eq_mk'_iff_mul_eq, ← map_mul,
+    mul_left_cancel₀ (pow_ne_zero m hx) h]
 
 /-- **Normality from two localizations.** Let `x ≠ 0` and `y` be elements of a domain `R` such that
 `y` is a nonzerodivisor modulo `x`. If the localizations of `R` away from `x` and away from `y` are

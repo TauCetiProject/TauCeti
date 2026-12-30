@@ -38,8 +38,8 @@ function restricts to a prime element that does not divide the restriction of an
 * `TauCeti.AlgebraicGeometry.IsQFactorial.of_uniqueFactorizationMonoid_stalk`: a scheme with
   factorial local rings is ℚ-factorial.
 * `TauCeti.AlgebraicGeometry.IsQFactorial.of_isRegular`: a regular scheme is ℚ-factorial.
-* `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.not_isQCartier_ofPoint_of_prime_of_not_dvd`: a criterion for a prime
-  divisor through a normal point not to be ℚ-Cartier.
+* `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.not_isQCartier_ofPoint_of_prime_of_not_dvd`: a
+  criterion for a prime divisor through a normal point not to be ℚ-Cartier.
 
 ## References
 
@@ -107,11 +107,12 @@ lemma isQCartier_principalDivisor (g : Additive X.functionFieldˣ) :
   rw [← Scheme.CartierDivisor.toWeilDivisor_principalCartierDivisor]
   exact Scheme.CartierDivisor.isQCartier_toWeilDivisor _
 
-/-- A Weil divisor with a ℚ-Cartier positive multiple is ℚ-Cartier. -/
-lemma IsQCartier.of_nsmul {D : SchemeWeilDivisor X} {n : ℕ} (hn : 0 < n)
-    (h : IsQCartier (n • D)) : IsQCartier D := by
-  obtain ⟨m, hm, hD⟩ := h
-  exact ⟨m * n, Nat.mul_pos hm hn, by rwa [mul_nsmul']⟩
+/-- A positive multiple of a Weil divisor is ℚ-Cartier if and only if the divisor is. -/
+@[simp]
+lemma isQCartier_nsmul_iff {D : SchemeWeilDivisor X} {n : ℕ} (hn : 0 < n) :
+    IsQCartier (n • D) ↔ IsQCartier D := by
+  refine ⟨fun ⟨m, hm, hD⟩ ↦ ⟨m * n, Nat.mul_pos hm hn, by rwa [mul_nsmul']⟩, fun h ↦ ?_⟩
+  exact mem_qCartierSubgroup_iff.mp (nsmul_mem (mem_qCartierSubgroup_iff.mpr h) n)
 
 /-- If `m P` is a Cartier divisor, for a prime divisor `P` through a point `x` with normal local
 ring and `m > 0`, then its local equation at `x` is a nonunit of `𝒪_{X,x}` dividing the `m`-th power

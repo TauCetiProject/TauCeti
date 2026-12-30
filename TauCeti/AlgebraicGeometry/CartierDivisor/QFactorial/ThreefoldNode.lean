@@ -28,11 +28,11 @@ each.
 
 ## Main definitions
 
-* `TauCeti.nodeRing.plane k hj`: the plane `V(x, z)` or `V(x, w)`, as a prime divisor.
+* `TauCeti.NodeRing.plane k hj`: the plane `V(x, z)` or `V(x, w)`, as a prime divisor.
 
 ## Main results
 
-* `TauCeti.nodeRing.not_isQCartier_plane`: no positive multiple of either plane is Cartier.
+* `TauCeti.NodeRing.not_isQCartier_plane`: no positive multiple of either plane is Cartier.
 * `TauCeti.AlgebraicGeometry.not_isQFactorial_node`: the threefold node is not ℚ-factorial.
 
 ## References
@@ -49,27 +49,27 @@ universe u
 
 namespace TauCeti
 
-namespace nodeRing
+namespace NodeRing
 
 variable (k : Type u) [CommRing k] {j : Fin 4}
 
 /-- The plane `V(x, z)` (for `j = 2`) or `V(x, w)` (for `j = 3`) in the threefold node over a
 domain, as a prime divisor. -/
 noncomputable def plane [IsDomain k] (hj : j = 2 ∨ j = 3) :
-    CodimensionOnePoint (Spec (.of (nodeRing k))) :=
+    CodimensionOnePoint (Spec (.of (NodeRing k))) :=
   ⟨⟨planeIdeal k j, isPrime_planeIdeal hj⟩,
-    (idealHeight_eq_coheight (.of (nodeRing k)) _).symm.trans (height_planeIdeal hj)⟩
+    (idealHeight_eq_coheight (.of (NodeRing k)) _).symm.trans (height_planeIdeal hj)⟩
 
 /-- The prime ideal of a plane in the threefold node. -/
 @[simp]
 theorem asIdeal_plane [IsDomain k] (hj : j = 2 ∨ j = 3) :
-    (plane k hj : Spec (.of (nodeRing k))).asIdeal = planeIdeal k j :=
+    (plane k hj : Spec (.of (NodeRing k))).asIdeal = planeIdeal k j :=
   (rfl)
 
 /-- Restriction of functions on the threefold node to the plane on which `x` and the coordinate `j`
 are free coordinates, and the two other coordinates vanish. -/
 private theorem exists_restriction (hj : j = 2 ∨ j = 3) :
-    ∃ r : nodeRing k →ₐ[k] MvPolynomial (Fin 2) k, r (coord k 0) = X 0 ∧ r (coord k j) = X 1 := by
+    ∃ r : NodeRing k →ₐ[k] MvPolynomial (Fin 2) k, r (coord k 0) = X 0 ∧ r (coord k j) = X 1 := by
   rcases hj with rfl | rfl
   · exact ⟨lift (X 0) 0 (X 1) 0 (by simp), by simp, by simp⟩
   · exact ⟨lift (X 0) 0 0 (X 1) (by simp), by simp, by simp⟩
@@ -79,7 +79,7 @@ positive multiple of the plane `V(x, z)` or `V(x, w)` is a Cartier divisor. -/
 theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j = 3) :
     ¬SchemeWeilDivisor.IsQCartier (WeilDivisor.ofPoint (plane k hj)) := by
   obtain ⟨r, hr₀, hrj⟩ := exists_restriction k hj
-  let R : CommRingCat := .of (nodeRing k)
+  let R : CommRingCat := .of (NodeRing k)
   let B : CommRingCat := .of (MvPolynomial (Fin 2) k)
   let r' : R ⟶ B := CommRingCat.ofHom r.toRingHom
   -- the origin of the plane on which we restrict; its image is the vertex of the node
@@ -99,11 +99,14 @@ theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j
         ((Spec R).presheaf.stalkSpecializes h).hom := by
     have hs' := (StructureSheaf.toStalk_mem_maximalIdeal_iff (plane k hj : Spec R) s).mpr
       (by rwa [asIdeal_plane])
-    rwa [← StructureSheaf.toStalk_stalkSpecializes h] at hs'
+    -- `(Spec R).presheaf` is the structure presheaf by definition
+    refine Ideal.mem_comap.mpr ?_
+    exact Set.mem_of_eq_of_mem (StructureSheaf.toStalk_stalkSpecializes_apply h s) hs'
   have hφ (s : R) : ((Spec.map r').stalkMap o).hom (StructureSheaf.toStalk R (Spec.map r' o) s) =
       algebraMap B ((Spec B).presheaf.stalk o) (r s) := by
     rw [StructureSheaf.algebraMap_stalk_Spec_apply]
-    exact congr($(AlgebraicGeometry.stalkMap_toStalk r' o) s)
+    -- by definition, `Spec.map r'` is `Spec.sheafedSpaceMap r'` on stalks, and `r'` is `r`
+    exact AlgebraicGeometry.stalkMap_toStalk_apply r' o s
   have : IsLocalization.AtPrime ((Spec B).presheaf.stalk o) (idealOfVars (Fin 2) k) :=
     StructureSheaf.isLocalization_atPrime_stalk_Spec B o
   -- the vertex lies over the generic point of `Spec k`, so its local ring is normal
@@ -113,25 +116,25 @@ theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j
     isIntegrallyClosed_of_isLocalization_atPrime k (Spec.map r' o).asIdeal (fun c hc ↦ by
       rw [ho', Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes, MvPolynomial.algebraMap_eq] at hc
       simpa using (C_mem_pow_idealOfVars_iff 1 c).mp (by simpa using hc)) _
-  refine SchemeWeilDivisor.not_isQCartier_ofPoint_of_prime_of_not_dvd h ((Spec.map r').stalkMap o).hom
-    (hmem (coord_mem_planeIdeal_iff.mpr (.inl rfl)))
+  refine SchemeWeilDivisor.not_isQCartier_ofPoint_of_prime_of_not_dvd h
+    ((Spec.map r').stalkMap o).hom (hmem (coord_mem_planeIdeal_iff.mpr (.inl rfl)))
     (hmem (coord_mem_planeIdeal_iff.mpr (.inr rfl))) ?_ ?_
   · rw [hφ, hr₀]
     exact prime_algebraMap_X _ 0
   · rw [hφ, hφ, hr₀, hrj]
     exact (algebraMap_X_dvd_algebraMap_X _).not.mpr zero_ne_one
 
-end nodeRing
+end NodeRing
 
 namespace AlgebraicGeometry
 
 /-- **The threefold node is not ℚ-factorial**: the scheme `xy = zw` over a Noetherian domain, for
 instance over a field, has a Weil divisor no positive multiple of which is
 Cartier. The planes `V(x, z)` and `V(x, w)` are such divisors
-(`TauCeti.nodeRing.not_isQCartier_plane`). -/
+(`TauCeti.NodeRing.not_isQCartier_plane`). -/
 theorem not_isQFactorial_node (k : Type u) [CommRing k] [IsDomain k] [IsNoetherianRing k] :
-    ¬IsQFactorial (Spec (.of (nodeRing k))) :=
-  fun h ↦ nodeRing.not_isQCartier_plane k (.inl rfl) (isQFactorial_iff_forall_isQCartier.mp h _)
+    ¬IsQFactorial (Spec (.of (NodeRing k))) :=
+  fun h ↦ NodeRing.not_isQCartier_plane k (.inl rfl) (isQFactorial_iff_forall_isQCartier.mp h _)
 
 end AlgebraicGeometry
 
