@@ -194,9 +194,7 @@ theorem eventually_exists_detCircle_eq_one_and_smul_eq_and_smoothFormalAdjoint_e
     (inv_smul_eq_mpullback _ _).trans h⟩
   rw [Subgroup.coe_inv, Pi.inv_apply, map_inv, inv_eq_one]
   exact detCircle_mulInvariantExp_eq_one_of_centerProjection_eq_zero <|
-    (adCenterProjection_val_apply ξ x 0).symm.trans (by
-      rw [hξ, Submodule.coe_zero]
-      exact SmoothBundleForm.val_zero_apply x 0)
+    Lie.centerProjection_apply_eq_zero_iff.2 (adCenterProjection_eq_zero_iff.1 hξ x 0)
 
 /-- **The local model of a unitary bundle at the central level.** Let `Θ` be a connection form with
 central curvature on a principal `U(n)`-bundle `P` over a closed oriented Riemannian surface, with

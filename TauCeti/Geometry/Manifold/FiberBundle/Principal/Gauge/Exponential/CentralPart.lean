@@ -72,6 +72,9 @@ theorem adCenterProjection_eq_adCovariantDeriv_of_mpullback_gaugeMap_eq (hA : Is
     adCenterProjection G P IB IG 1 η =
       adCovariantDeriv hβ hA (adCenterProjection G P IB IG 0 ξ) := by
   have := FiniteDimensional.completeSpace ℝ EG
+  -- `p` is `p_𝔷` read on the model space `EG`, of which `GroupLieAlgebra IG G` is a synonym: the
+  -- forms and `β` have values in `EG`. `hp` and the last step are terms, as rewriting does not see
+  -- through this identification.
   let p : EG →L[ℝ] EG := Lie.centerProjection IG G
   have hp (a b : EG) : p (β a b) = 0 := (congrArg p (hβ a b)).trans (Lie.centerProjection_lie a b)
   rw [← adCenterProjection_adCovariantDeriv]
@@ -85,9 +88,16 @@ theorem adCenterProjection_eq_adCovariantDeriv_of_mpullback_gaugeMap_eq (hA : Is
     (mem_adTensorialForms.1 ξ.property)] at h'
   have hadd : (A + η.val).val x ![v] = A.val x ![v] + η.val.val x ![v] := by
     simp only [Submodule.coe_add, Pi.add_apply, _root_.add_apply]
-  rw [ContinuousLinearMap.map_affineExp p (T' := 0) (fun y ↦ hp y _),
-    ContinuousLinearMap.affineExp_zero, hadd, map_add] at h'
-  exact (add_left_cancel h').symm.trans ((map_add p _ _).trans (by rw [hp, add_zero])).symm
+  have hflip (y : EG) : p (β.flip (ξ.val.val x 0) y) = (0 : EG →L[ℝ] EG) (p y) := by
+    rw [ContinuousLinearMap.flip_apply, hp, _root_.zero_apply]
+  rw [ContinuousLinearMap.map_affineExp p hflip, ContinuousLinearMap.affineExp_zero, hadd,
+    map_add] at h'
+  -- The flow gives `p_𝔷 η = p_𝔷 (dξ)`, and `p_𝔷` kills the bracket term of `d_A ξ = dξ + [A, ξ]`.
+  have hη : p (η.val.val x ![v]) =
+      p (mextDeriv ξ.val.val x ![v] + β (A.val x ![v]) (ξ.val.val x 0)) := by
+    rw [map_add, hp, add_zero]
+    exact (add_left_cancel h').symm
+  exact hη
 
 /-- **Removing a parallel central part.** If the central part of `ξ` is parallel, then `exp ξ` and
 `exp(ξ - p_𝔷 ξ)` transform the connection form `A` in the same way: the flow which computes the
@@ -118,7 +128,8 @@ theorem IsConnectionForm.mpullback_gaugeMap_mulInvariantExp_sub_adCenterProjecti
     simp only [evalAdTensorialForms_apply] at hsub
     have hz : β.flip ((adCenterProjection G P IB IG 0 ξ).val.val x 0) = 0 := by
       ext y
-      rw [adCenterProjection_val_apply]
+      rw [ContinuousLinearMap.flip_apply, _root_.zero_apply, adCenterProjection_val_apply]
+      -- A term, as `hβ` is stated on the synonym `GroupLieAlgebra IG G` of `EG`.
       exact (hβ _ _).trans (Lie.lie_centerProjection y _)
     rw [hsub, map_sub, hz, sub_zero]
   rw [hd', hb]
