@@ -242,8 +242,9 @@ theorem projFibrationComparisonCochainMap_eq_comp_endpoint (M : BrownModel B b H
 /-- **Brown's theorem in homology**, the fibration theorem of Barraud, Damian, Humilière and
 Oancea for a Brown model. Let `p : E → B` be a map and `M` a Brown model at `b` whose fibration
 comparison followed by the projection `E' → E` is a quasi-isomorphism, as it is when a CW complex
-`C ⊆ B` contains the path component of `b` and the end points of the Moore-path replacement of `p`
-(`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`) and when `B` is path connected
+`C ⊆ B` contains the path component of `b` and the end points of the Moore-path replacement of `p`,
+and `b` is joined by paths to the centres of all the cells of `C`
+(`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`), and when `B` is path connected
 and the spaces and the ring lie in `Type`
 (`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap_of_pathConnectedSpace`). The
 homology in degree `-n` of the twisted complex of `M` with coefficients in the DG local system

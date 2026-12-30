@@ -14,10 +14,10 @@ public import TauCeti.Algebra.Homology.DG.Twisted.TwoGenerators
 # The semi-free module of a cell attached along a cycle of the loops
 
 Brown's twisted tensor product resolves the ground ring `R` over the chains `C_*(Ω_b B; R)` on the
-Moore loops of a CW complex `B` by a semi-free module with one free generator for each cell,
-attached along a cycle representing the attaching map of the cell. For a complex with one `0`-cell
-`e₀` at the base point and one `(n + 1)`-cell `e₁` attached along an `n`-cycle `x` of the Moore
-loops, this module is
+Moore loops of a path-connected CW complex `B` by a semi-free module with one free generator for
+each cell, attached along a cycle representing the attaching map of the cell. For a complex with one
+`0`-cell `e₀` at the base point and one `(n + 1)`-cell `e₁` attached along an `n`-cycle `x` of the
+Moore loops, this module is
 
 `K = C_*(Ω_b B; R) e₀ ⊕ C_*(Ω_b B; R) e₁`,  `D e₀ = 0`,  `D e₁ = x e₀`.
 
