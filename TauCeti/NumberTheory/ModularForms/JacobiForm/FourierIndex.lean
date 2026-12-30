@@ -11,16 +11,19 @@ import Mathlib.Algebra.Divisibility.Prod
 /-!
 # Shifts of Fourier indices of Jacobi forms
 
-The Fourier coefficients of a Jacobi form in the elliptic variable `W ∈ ℂⁿ` are indexed by pairs
-`p = (Q, r)` of an integral quadratic form `Q` on `ℤⁿ` and a vector `r ∈ ℤⁿ`. The elliptic
-transformation law, for translations of `W` by lattice vectors `ℓ`, makes the coefficient at `p`
-equal to the coefficient at its *Fourier-index shift*
+The Fourier coefficients of a Jacobi form in the modular variable `Z` and the elliptic variable
+`W ∈ ℂⁿ` are indexed by pairs `p = (Q, r)`: an integral quadratic form `Q` on `ℤⁿ` indexes the
+expansion in `Z`, and a vector `r ∈ ℤⁿ` indexes the expansion in `W`. Translations of `W` by
+lattice vectors only make `r` integral. The elliptic transformation law for the translations
+`W ↦ W + Zλ`, with `λ` in the period lattice, makes the coefficient at `p` equal to the
+coefficient at its *Fourier-index shift*
 `S_{a,c,ℓ}(Q, r) = (Q + c (a (ℓ ⬝ᵥ ·)² - (r ⬝ᵥ ·) (ℓ ⬝ᵥ ·)), r - 2aℓ)`,
-where the index parameter `a` and the lattice parameter `c` are determined by the index of the
-form and by the lattice. Bump, Friedberg and Hoffstein, who write `R` for the vector `r`, use it
-with `n = 2` for the Fourier coefficients of their genus-two Jacobi–Eisenstein series of index
-`m`: there `a = m / N`, with `c = N` at one of their two cusps and `c = 1` at the other, so `a` is
-not the index when `N > 1`.
+where `ℓ ∈ ℤⁿ` is `λ` up to sign and rescaling of the lattice, and the index parameter `a` and
+the lattice parameter `c` are determined by the index of the form and by the lattice.
+Bump, Friedberg and Hoffstein, who write `R` for the vector `r`, use it with `n = 2` for the
+Fourier coefficients of their genus-two Jacobi–Eisenstein series of index `m`: there `a = m / N`,
+with `c = N` at one of their two cusps and `c = 1` at the other, so `a` is not the index when
+`N > 1`.
 With `n = 1`, `a = m` and `c = 1` it is the index shift of Eichler and Zagier for forms of
 index `m`.
 
