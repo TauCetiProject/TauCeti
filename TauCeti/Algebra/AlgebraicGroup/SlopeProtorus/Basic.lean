@@ -21,10 +21,11 @@ import TauCeti.Algebra.Group.TypeTags.Hom
 
 The slope protorus over a commutative semiring `R` is the diagonalizable group `D = D(ℚ)` attached
 to the additive group of rational numbers. Its coordinate ring is the group algebra `R[ℚ]`, for the
-multiplicative presentation `Multiplicative ℚ` of `ℚ`. Over a base with connected spectrum its
-characters are the rational numbers; over a disconnected base there are more. Over a nonzero base it
-is not of finite type: it is the limit of copies of the multiplicative group `𝔾ₘ` under the power
-maps, so a point of `D` is a unit together with a compatible system of roots of it.
+multiplicative presentation `Multiplicative ℚ` of `ℚ`. Over a commutative ring with connected
+spectrum its characters are the rational numbers; over a nonzero commutative ring with disconnected
+spectrum there are more. Over a nonzero base it is not of finite type: it is the limit of copies of
+the multiplicative group `𝔾ₘ` under the power maps, so a point of `D` is a unit together with a
+compatible system of roots of it.
 
 A homomorphism `D → G` to an affine group with coordinate ring `H` is a morphism of bialgebras
 `H →ₐc[R] R[ℚ]`. The statements below only ask that `H` be a bialgebra, so `G` may be a monoid, and
@@ -43,8 +44,8 @@ homomorphisms `D → 𝔾ₘ`, which are the slopes.
   homomorphism `ν : D → G` precomposed with it is `r ν`.
 * `TauCeti.SlopeProtorus.character R q`: the character `D → 𝔾ₘ` of slope `q`, given by
   `Tⁿ ↦ [n q]`.
-* `TauCeti.SlopeProtorus.characterAddEquiv R`: over a base with connected spectrum, the characters
-  of `D` are the rational numbers.
+* `TauCeti.SlopeProtorus.characterAddEquiv R`: over a commutative ring with connected spectrum,
+  the characters of `D` are the rational numbers.
 * `TauCeti.SlopeProtorus.pointsMulEquiv R A`: the `A`-points of `D` are the compatible systems of
   roots in `Aˣ`.
 
@@ -368,23 +369,23 @@ noncomputable def characterAddEquiv :
     ((MultiplicativeGroup.groupLikeMulEquivBialgHom (R := R) (H := CoordinateRing R)).symm.trans
       (TauCeti.MonoidAlgebra.groupLikeEquiv R))).symm
 
-/-- Over a base with connected spectrum, the rational number `q` corresponds to the character of
-slope `q`. -/
+/-- Over a commutative ring with connected spectrum, the rational number `q` corresponds to the
+character of slope `q`. -/
 @[simp]
 theorem characterAddEquiv_apply (q : ℚ) :
     characterAddEquiv R q = Additive.ofMul (toConv (character R q)) := by
   rw [characterAddEquiv, AddEquiv.symm_apply_eq, toConv_character]
   simp
 
-/-- Over a base with connected spectrum, the rational number corresponding to the character of slope
-`q` is `q`. -/
+/-- Over a commutative ring with connected spectrum, the rational number corresponding to the
+character of slope `q` is `q`. -/
 @[simp]
 theorem characterAddEquiv_symm_character (q : ℚ) :
     (characterAddEquiv R).symm (.ofMul (toConv (character R q))) = q := by
   rw [AddEquiv.symm_apply_eq, characterAddEquiv_apply]
 
-/-- Over a base with connected spectrum, a homomorphism `D → 𝔾ₘ` is the character whose slope is the
-rational number corresponding to it. -/
+/-- Over a commutative ring with connected spectrum, a homomorphism `D → 𝔾ₘ` is the character whose
+slope is the rational number corresponding to it. -/
 @[simp]
 theorem character_characterAddEquiv_symm
     (F : Additive (WithConv (R[T;T⁻¹] →ₐc[R] CoordinateRing R))) :
@@ -392,8 +393,8 @@ theorem character_characterAddEquiv_symm
   rw [← ofConv_toConv (character R _), ← toMul_ofMul (toConv (character R _)),
     ← characterAddEquiv_apply, AddEquiv.apply_symm_apply]
 
-/-- Over a base with connected spectrum, every homomorphism `D → 𝔾ₘ` is a character of rational
-slope. -/
+/-- Over a commutative ring with connected spectrum, every homomorphism `D → 𝔾ₘ` is a character of
+rational slope. -/
 theorem character_surjective : Function.Surjective (character R) := fun f ↦
   ⟨_, character_characterAddEquiv_symm R (.ofMul (toConv f))⟩
 
