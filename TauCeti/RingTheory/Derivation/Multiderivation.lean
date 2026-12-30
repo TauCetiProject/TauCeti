@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.LinearAlgebra.Alternating.RestrictScalars
+import TauCeti.LinearAlgebra.Alternating.Basic
 
 /-!
 # Alternating multiderivations
@@ -32,6 +33,8 @@ for the derivations built by `Derivation.mk'`, the Leibniz rule implies the vani
   (`AlternatingMap.mem_multiderivations_of_curryLeft_mem`).
 * `AlternatingMap.mem_multiderivations_one_of_eq_derivation`: an alternating map in one argument
   that is a derivation is a multiderivation.
+* `AlternatingMap.map_update_mul_of_leibniz`: the Leibniz rule in one argument of an alternating map
+  implies it in every argument.
 * `AlternatingMap.mem_multiderivations_of_leibniz`: for an alternating map to a cancellative
   module, the Leibniz rule in one argument implies that it is a multiderivation.
 * `AlternatingMap.restrictScalars_compLinearMap_mem_multiderivations`: an `A`-alternating map
@@ -116,26 +119,16 @@ section Leibniz
 variable {R A N ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [AddCommMonoid N] [Module A N] [Module R N]
 
-omit [Module A N] in
-/-- Moving the argument `i` to `i₀` by a transposition gives a value of `D` that adds up to zero
-with the original one. -/
-private theorem map_update_comp_swap_add [DecidableEq ι] (D : A [⋀^ι]→ₗ[R] N) (v : ι → A)
-    {i i₀ : ι} (hi : i ≠ i₀) (c : A) :
-    D (update (v ∘ Equiv.swap i i₀) i₀ c) + D (update v i c) = 0 := by
-  have hcomp : update (v ∘ Equiv.swap i i₀) i₀ c = update v i c ∘ Equiv.swap i i₀ := by
-    rw [update_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_left]
-  rw [hcomp, D.map_swap_add _ hi]
-
-/-- The Leibniz rule in the argument `i₀` implies it in every argument `i`. No cancellativity is
-needed: for `i ≠ i₀` the values of `D` have additive inverses. -/
-private theorem map_update_mul_of_leibniz [DecidableEq ι] {D : A [⋀^ι]→ₗ[R] N} (i₀ : ι)
+/-- An alternating map that satisfies the Leibniz rule in the argument `i₀` satisfies it in every
+argument `i`. No cancellativity is needed: for `i ≠ i₀` the values of `D` have additive inverses. -/
+theorem map_update_mul_of_leibniz [DecidableEq ι] {D : A [⋀^ι]→ₗ[R] N} (i₀ : ι)
     (h : ∀ (v : ι → A) (a b : A),
       D (update v i₀ (a * b)) = a • D (update v i₀ b) + b • D (update v i₀ a))
     (v : ι → A) (i : ι) (a b : A) :
     D (update v i (a * b)) = a • D (update v i b) + b • D (update v i a) := by
   obtain rfl | hi := eq_or_ne i i₀
   · exact h v a b
-  have hswap := map_update_comp_swap_add D v hi
+  have hswap := D.map_update_comp_swap_add v hi
   refine (IsAddUnit.of_add_eq_zero _ (hswap (a * b))).add_left_cancel ?_
   rw [hswap, h, add_add_add_comm, ← smul_add, ← smul_add, hswap, hswap, smul_zero, smul_zero,
     add_zero]
@@ -159,7 +152,7 @@ theorem mem_multiderivations_of_curryLeft_mem [IsScalarTower R A N] {n : ℕ}
   refine ⟨?_, map_update_mul_of_leibniz 1 (fun v a b ↦ ?_) v i⟩
   · obtain rfl | hi := eq_or_ne i 1
     · exact hone v
-    · simpa only [hone, zero_add] using map_update_comp_swap_add D v hi 1
+    · simpa only [hone, zero_add] using D.map_update_comp_swap_add v hi 1
   · rw [hv, hv, hv]
     exact (mem_multiderivations.1 (h (v 0)) (Fin.tail v) 0).2 a b
 

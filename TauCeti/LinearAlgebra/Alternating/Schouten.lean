@@ -67,26 +67,6 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
 
 local notation "Alt[" n "]" => A [⋀^Fin n]→ₗ[R] A
 
-/-! ### Insertion of a first argument in every degree -/
-
-/-- Insertion of `a` as first argument, `P ↦ P(a, …)`, in every degree; zero in degree zero. -/
-private def ins : (p : ℕ) → A →ₗ[R] Alt[p] →ₗ[R] Alt[p - 1]
-  | 0 => 0
-  | _ + 1 => curryLeftLinearMap.flip
-
-private theorem ins_zero (a : A) (P : Alt[0]) : ins 0 a P = 0 := (rfl)
-
-private theorem ins_succ {p : ℕ} (a : A) (P : Alt[p + 1]) : ins (p + 1) a P = P.curryLeft a :=
-  (rfl)
-
-private theorem ins_ins (p : ℕ) (a : A) (P : Alt[p]) : ins (p - 1) a (ins p a P) = 0 := by
-  rcases p with _ | _ | p
-  · rfl
-  · rfl
-  · rw [ins_succ]
-    simp only [Nat.add_one_sub_one]
-    rw [ins_succ, curryLeft_same]
-
 /-! ### The bracket with values in multilinear maps -/
 
 /-- The bracket `[P, f] = P(f)` of `P` in one argument and `f` in none, as a multilinear map in no
@@ -110,13 +90,14 @@ family `a ↦ S₁ (ι_a P) Q + (-1)^(p + 1) S₂ P (ι_a Q)`. -/
 private def schoutenStep {N : Type*} [AddCommGroup N] [Module R N] {p q : ℕ}
     (S₁ : Alt[p - 1] →ₗ[R] Alt[q] →ₗ[R] N) (S₂ : Alt[p] →ₗ[R] Alt[q - 1] →ₗ[R] N) :
     Alt[p] →ₗ[R] Alt[q] →ₗ[R] A →ₗ[R] N :=
-  ((LinearMap.llcomp R A _ _).compl₁₂ S₁.flip (ins p).flip).flip +
-    (-1 : R) ^ (p + 1) • (LinearMap.llcomp R A _ _).compl₁₂ S₂ (ins q).flip
+  ((LinearMap.llcomp R A _ _).compl₁₂ S₁.flip interiorProductLinearMap).flip +
+    (-1 : R) ^ (p + 1) • (LinearMap.llcomp R A _ _).compl₁₂ S₂ interiorProductLinearMap
 
 private theorem schoutenStep_apply {N : Type*} [AddCommGroup N] [Module R N] {p q : ℕ}
     (S₁ : Alt[p - 1] →ₗ[R] Alt[q] →ₗ[R] N) (S₂ : Alt[p] →ₗ[R] Alt[q - 1] →ₗ[R] N) (P : Alt[p])
     (Q : Alt[q]) (a : A) :
-    schoutenStep S₁ S₂ P Q a = S₁ (ins p a P) Q + (-1 : R) ^ (p + 1) • S₂ P (ins q a Q) := by
+    schoutenStep S₁ S₂ P Q a =
+      S₁ (P.interiorProduct a) Q + (-1 : R) ^ (p + 1) • S₂ P (Q.interiorProduct a) := by
   simp [schoutenStep]
 
 /-- The bracket in `n` arguments with values in multilinear maps, through the insertion rule
@@ -130,25 +111,26 @@ private def schoutenAux :
 private theorem schoutenAux_succ_apply (n p q : ℕ) (P : Alt[p]) (Q : Alt[q])
     (v : Fin (n + 1) → A) :
     schoutenAux (n + 1) p q P Q v =
-      schoutenAux n (p - 1) q (ins p (v 0) P) Q (tail v) +
-        (-1 : R) ^ (p + 1) • schoutenAux n p (q - 1) P (ins q (v 0) Q) (tail v) := by
+      schoutenAux n (p - 1) q (P.interiorProduct (v 0)) Q (tail v) +
+        (-1 : R) ^ (p + 1) • schoutenAux n p (q - 1) P (Q.interiorProduct (v 0)) (tail v) := by
   simp [schoutenAux, schoutenStep_apply]
 
 /-- Inserting the first argument of the bracket a second time gives zero. -/
-private theorem schoutenAux_cons_ins (m p q : ℕ) (P : Alt[p]) (Q : Alt[q]) (a : A)
+private theorem schoutenAux_cons_interiorProduct (m p q : ℕ) (P : Alt[p]) (Q : Alt[q]) (a : A)
     (w : Fin m → A) :
-    schoutenAux (m + 1) (p - 1) q (ins p a P) Q (Matrix.vecCons a w) +
-      (-1 : R) ^ (p + 1) • schoutenAux (m + 1) p (q - 1) P (ins q a Q) (Matrix.vecCons a w) =
-        0 := by
-  have h₁ : schoutenAux m (p - 1 - 1) q (ins (p - 1) a (ins p a P)) Q = 0 := by
-    rw [ins_ins, LinearMap.map_zero₂]
-  have h₂ : schoutenAux m p (q - 1 - 1) P (ins (q - 1) a (ins q a Q)) = 0 := by
-    rw [ins_ins]
+    schoutenAux (m + 1) (p - 1) q (P.interiorProduct a) Q (Matrix.vecCons a w) +
+      (-1 : R) ^ (p + 1) •
+        schoutenAux (m + 1) p (q - 1) P (Q.interiorProduct a) (Matrix.vecCons a w) = 0 := by
+  have h₁ : schoutenAux m (p - 1 - 1) q ((P.interiorProduct a).interiorProduct a) Q = 0 := by
+    rw [interiorProduct_same, LinearMap.map_zero₂]
+  have h₂ : schoutenAux m p (q - 1 - 1) P ((Q.interiorProduct a).interiorProduct a) = 0 := by
+    rw [interiorProduct_same]
     exact (schoutenAux m p (q - 1 - 1) P).map_zero
   rw [schoutenAux_succ_apply, schoutenAux_succ_apply]
   simp only [Matrix.cons_val_zero, h₁, h₂, _root_.zero_apply, zero_add, smul_zero, add_zero]
   rcases p with _ | p
-  · simp only [ins_zero, LinearMap.map_zero₂, _root_.zero_apply, smul_zero, add_zero]
+  · simp only [interiorProduct_fin_zero, LinearMap.map_zero₂, _root_.zero_apply, smul_zero,
+      add_zero]
   · have h : (-1 : R) ^ (p + 1 - 1 + 1) = -((-1 : R) ^ (p + 1 + 1)) := by
       rw [Nat.add_sub_cancel, pow_succ _ (p + 1)]
       ring
@@ -176,7 +158,7 @@ private theorem schoutenAux_map_eq_zero_of_eq :
     let g : A →ₗ[R] Alt[m + 1] := schoutenStep (D (p - 1) q) (D p (q - 1)) P Q
     have hg : ∀ a, (g a).curryLeft a = 0 := fun a ↦ by
       ext w
-      simpa [g, hD, schoutenStep_apply] using schoutenAux_cons_ins m p q P Q a w
+      simpa [g, hD, schoutenStep_apply] using schoutenAux_cons_interiorProduct m p q P Q a w
     have h := (uncurryLeft g hg).map_eq_zero_of_eq v hv hij
     rw [uncurryLeft_apply] at h
     rw [schoutenAux_succ_apply]
@@ -201,8 +183,8 @@ private theorem schoutenBracket_apply_eq (n p q : ℕ) (P : Alt[p]) (Q : Alt[q])
 private theorem schoutenBracket_succ_apply (n p q : ℕ) (P : Alt[p]) (Q : Alt[q])
     (v : Fin (n + 1) → A) :
     schoutenBracket (n + 1) p q P Q v =
-      schoutenBracket n (p - 1) q (ins p (v 0) P) Q (tail v) +
-        (-1 : R) ^ (p + 1) • schoutenBracket n p (q - 1) P (ins q (v 0) Q) (tail v) := by
+      schoutenBracket n (p - 1) q (P.interiorProduct (v 0)) Q (tail v) +
+        (-1 : R) ^ (p + 1) • schoutenBracket n p (q - 1) P (Q.interiorProduct (v 0)) (tail v) := by
   simp only [schoutenBracket_apply_eq, schoutenAux_succ_apply]
 
 /-- In degree zero, `[P, f] = P(f)` for `P` in one argument and `f` in none. -/
@@ -220,7 +202,7 @@ theorem schoutenBracket_succ_succ_apply (n p q : ℕ) (P : Alt[p + 1]) (Q : Alt[
     schoutenBracket (n + 1) (p + 1) (q + 1) P Q v =
       schoutenBracket n p (q + 1) (P.curryLeft (v 0)) Q (tail v) +
         (-1 : R) ^ p • schoutenBracket n (p + 1) q P (Q.curryLeft (v 0)) (tail v) := by
-  rw [schoutenBracket_succ_apply, ins_succ, ins_succ,
+  rw [schoutenBracket_succ_apply, interiorProduct_succ, interiorProduct_succ,
     show (-1 : R) ^ (p + 1 + 1) = (-1) ^ p by ring]
   simp only [Nat.add_one_sub_one]
 
@@ -228,16 +210,16 @@ theorem schoutenBracket_zero_succ_apply (n q : ℕ) (P : Alt[0]) (Q : Alt[q + 1]
     (v : Fin (n + 1) → A) :
     schoutenBracket (n + 1) 0 (q + 1) P Q v =
       -schoutenBracket n 0 q P (Q.curryLeft (v 0)) (tail v) := by
-  rw [schoutenBracket_succ_apply, ins_zero, LinearMap.map_zero₂, zero_apply, zero_add, zero_add,
-    pow_one, neg_one_smul, ins_succ]
+  rw [schoutenBracket_succ_apply, interiorProduct_fin_zero, LinearMap.map_zero₂, zero_apply,
+    zero_add, zero_add, pow_one, neg_one_smul, interiorProduct_succ]
   simp only [Nat.add_one_sub_one]
 
 theorem schoutenBracket_succ_zero_apply (n p : ℕ) (P : Alt[p + 1]) (Q : Alt[0])
     (v : Fin (n + 1) → A) :
     schoutenBracket (n + 1) (p + 1) 0 P Q v =
       schoutenBracket n p 0 (P.curryLeft (v 0)) Q (tail v) := by
-  rw [schoutenBracket_succ_apply, ins_zero, LinearMap.map_zero, zero_apply, smul_zero, add_zero,
-    ins_succ]
+  rw [schoutenBracket_succ_apply, interiorProduct_fin_zero, LinearMap.map_zero, zero_apply,
+    smul_zero, add_zero, interiorProduct_succ]
   simp only [Nat.add_one_sub_one]
 
 /-- The bracket of two alternating maps in no argument vanishes. -/
@@ -247,7 +229,8 @@ theorem schoutenBracket_zero_zero (n : ℕ) : schoutenBracket n 0 0 = (0 : Alt[0
   cases n with
   | zero => rfl
   | succ n =>
-    rw [schoutenBracket_succ_apply, ins_zero, ins_zero, LinearMap.map_zero₂, LinearMap.map_zero]
+    rw [schoutenBracket_succ_apply, interiorProduct_fin_zero, interiorProduct_fin_zero,
+      LinearMap.map_zero₂, LinearMap.map_zero]
     simp
 
 /-- **The insertion rule** `ι_a [P, Q] = [ι_a P, Q] + (-1)^p [P, ι_a Q]` for `P` in `p + 1`
