@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Manifold
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Velocity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Topology.Homotopy.AddCircle
 
@@ -148,20 +149,6 @@ variable {H : ℝ → M → ℝ} {T₀ : ℝ}
   (hJe : ∀ ζ : ℝ × ℝ, T₀ ≤ p.endSign * ζ.1 → ∀ y,
     J (realChart p.cylindricalEndLift ζ) y = Jₑ ζ.2 y)
 
-omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- The end structures of a plane, read with the time of the end of the positive plane: they are
-the structures of `J` along a circle far out on the end. -/
-private theorem apply_realChart_positive
-    (hJe : ∀ ζ : ℝ × ℝ, T₀ ≤ p.endSign * ζ.1 → ∀ y,
-      J (realChart p.cylindricalEndLift ζ) y = Jₑ ζ.2 y) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
-    J (realChart positive.cylindricalEndLift ζ) = Jₑ (p.endSign * ζ.2) := by
-  have h : realChart positive.cylindricalEndLift ζ =
-      realChart p.cylindricalEndLift (p.endSign * ζ.1, p.endSign * ζ.2) :=
-    (p.realChart_positive_cylindricalEndLift_eq ζ.1 ζ.2).trans (realChart_mk _ _ _).symm
-  rw [h]
-  exact funext <| hJe (p.endSign * ζ.1, p.endSign * ζ.2)
-    (by rwa [← mul_assoc, endSign_mul_endSign, one_mul])
-
 include hω hK hKH hH hHs hJ hJt hJe
 
 omit hJt hJe in
@@ -229,7 +216,7 @@ private theorem exists_halfCylinder (hu : IsFloerPlane ω p K J x u) :
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w y ↦ p.endSign * H (p.endSign * w.2) y)
           (u ∘ realChart positive.cylindricalEndLift) z).toLinearMap := by
     have h := h₃ z hza
-    rwa [apply_realChart_positive hJe hzT] at h
+    rwa [p.apply_realChart_positive_cylindricalEndLift_eq (fun ζ hζ ↦ funext (hJe ζ hζ)) hzT] at h
   refine ⟨a, max a T₀ + 1, h₁, fun z hz ↦ hfl z
     ((le_max_left _ _).trans_lt ((lt_add_one _).trans_le hz))
     ((le_max_right _ _).trans ((lt_add_one _).le.trans hz)), ?_⟩
@@ -250,7 +237,7 @@ private theorem exists_halfCylinder (hu : IsFloerPlane ω p K J x u) :
       (Ici_prod_Ico_ae_le_Ioi_prod_Ioo (lt_add_one _) 0 1)
   have hz₁ := max_lt_iff.1 (mem_Ioi.1 hz.1)
   refine SmoothTwoForm.floerEnergyDensity_nonneg hω ?_ (hfl z hz₁.1 hz₁.2.le)
-  rw [← apply_realChart_positive hJe hz₁.2.le]
+  rw [← p.apply_realChart_positive_cylindricalEndLift_eq (fun ζ hζ ↦ funext (hJe ζ hζ)) hz₁.2.le]
   exact hJt _ _
 
 variable [T2Space M] [CompactSpace M]
@@ -268,13 +255,15 @@ private theorem asymptotics_aux (hu : IsFloerPlane ω p K J x u) :
           (fun y ↦ p.endSign * H (p.endSign * t) y) (x (p.endSign * t))⟩) := by
   obtain ⟨a, b, h₁, h₂, h₃⟩ := hu.exists_halfCylinder hω hK hKH hH hHs hJ hJt hJe
   have hHs' := (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs).of_le (m := 3) (by simp)
+  have hJ' {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) := p.apply_realChart_positive_cylindricalEndLift_eq
+    (fun ζ hζ ↦ funext (hJe ζ hζ)) hζ
   have hJₑ : (fun t ↦ Jₑ (p.endSign * t)) =
       fun t ↦ J (realChart positive.cylindricalEndLift (T₀, t)) :=
-    funext fun t ↦ (apply_realChart_positive hJe (ζ := (T₀, t)) le_rfl).symm
+    funext fun t ↦ (hJ' (ζ := (T₀, t)) le_rfl).symm
   have hJₑs (α : M) : ContDiffOn ℝ 2 (almostComplexInChartAt I α fun t ↦ Jₑ (p.endSign * t))
       (univ ×ˢ (extChartAt I α).target) :=
     contDiffOn_almostComplexInChartAt_end ((hJ α).of_le (by simp)) fun s t y hs ↦
-      congrFun (apply_realChart_positive hJe (ζ := (s, t)) hs) y
+      congrFun (hJ' (ζ := (s, t)) hs) y
   have hJₑt (t : ℝ) (y : M) : (hω.symplecticFormAt y).Tames (Jₑ (p.endSign * t) y) := by
     rw [congrFun hJₑ t]
     exact hJt _ _
