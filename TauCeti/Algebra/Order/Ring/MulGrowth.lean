@@ -21,6 +21,9 @@ fixed factor is seen to be positive and monotone.
 A finite sequence `f` indexed by `Fin n` with `f i ≤ r * f j` for successive `i` and `j`, where
 `0 ≤ r`, satisfies `f i ≤ r ^ (j - i) * f j` for all `i ≤ j`
 (`TauCeti.le_pow_sub_mul_of_forall_covBy`).
+
+A finite sequence `w 0, …, w m` with `C w (i + 1) ≤ w i` for some `C ≥ 0` decreases geometrically:
+`C ^ (m - i) w m ≤ w i` (`TauCeti.pow_sub_mul_le_of_mul_succ_le`).
 -/
 
 public section
@@ -56,5 +59,16 @@ theorem le_pow_sub_mul_of_forall_covBy {α : Type*} [MonoidWithZero α] [Preorde
       _ ≤ r * (r ^ m * f j) := mul_le_mul_of_nonneg_left
           (ih (Fin.le_def.2 (by simp only [k]; omega)) (by simp only [k]; omega)) hr
       _ = r ^ (m + 1) * f j := by rw [pow_succ', mul_assoc]
+
+/-- If `C * w (i + 1) ≤ w i` for `i < m`, with `C ≥ 0`, then `C ^ (m - i) * w m ≤ w i` for
+`i ≤ m`. -/
+theorem pow_sub_mul_le_of_mul_succ_le {R : Type*} [MonoidWithZero R] [Preorder R] [PosMulMono R]
+    {w : ℕ → R} {C : R} {m : ℕ} (hC : 0 ≤ C) (hw : ∀ i < m, C * w (i + 1) ≤ w i) {i : ℕ}
+    (hi : i ≤ m) : C ^ (m - i) * w m ≤ w i := by
+  induction hi using Nat.decreasingInduction with
+  | self => simp
+  | of_succ i hi ih =>
+    rw [← Nat.succ_sub_succ m i, Nat.succ_sub hi, pow_succ', mul_assoc]
+    exact (mul_le_mul_of_nonneg_left ih hC).trans (hw i hi)
 
 end TauCeti
