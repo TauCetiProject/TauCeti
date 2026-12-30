@@ -180,6 +180,19 @@ theorem continuous_map {N' G' : Type*} [Group N'] [Group G']
     (hfn : Continuous fn) (hfg : Continuous fg) : Continuous (map fn fg h) :=
   (continuous_map_iff fn fg h).mpr ⟨hfn, hfg⟩
 
+/-- Compatible homomorphisms that are embeddings induce an embedding of semidirect products. -/
+theorem isEmbedding_map {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    {fn : N →* N'} {fg : G →* G'}
+    {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
+    (hfn : IsEmbedding fn) (hfg : IsEmbedding fg) : IsEmbedding (map fn fg h) := by
+  rw [← homeomorphProd.isEmbedding.of_comp_iff]
+  have he : homeomorphProd ∘ map fn fg h = Prod.map fn fg ∘ homeomorphProd := by
+    funext x
+    simp
+  rw [he]
+  exact (hfn.prodMap hfg).comp homeomorphProd.isEmbedding
+
 /-- Compatible isomorphisms of topological groups between the factors give an isomorphism of
 topological groups between the semidirect products. The underlying group isomorphism is
 `SemidirectProduct.congr`. -/
