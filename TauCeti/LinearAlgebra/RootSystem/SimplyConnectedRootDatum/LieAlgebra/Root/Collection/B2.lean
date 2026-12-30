@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Commutator.DoublyLaced
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Positive
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Rational
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Transport
 import TauCeti.Algebra.Group.Subgroup.OrderedProduct
 
@@ -146,14 +147,9 @@ theorem mem_biSup_posRoots_b2_iff_exists_list_prod_map (A : CommAlgCat ℤ)
       exact le_iSup_of_le ⟨k.val, hk⟩ le_rfl
     · exact iSup_le fun i => le_iSup₂_of_le _
         ((b2Index_mem_posRoots_iff _).mpr i.isLt) le_rfl
-  have hpos : posRoots ((B 2).rationalRootSystem ht) ((B 2).rationalBase ht) =
-      posRoots (typeBSimplyConnectedRootDatum 2) (typeBSimplyConnectedBase 2) := by
-    rw [posRoots_rationalRootSystem]
-    congr 1
-    · exact simplyConnectedRootDatum_B 2 ht
-    · exact eqRec_heq_iff.mp (heq_of_eq (simplyConnectedBase_B 2 ht))
   have hjoin' := (congrArg (fun S : Set (Fin (B 2).numRoots) =>
-    ⨆ γ ∈ S, (chevalleyRootSubgroup ρ M hM hnil γ A).range) hpos).trans hjoin
+    ⨆ γ ∈ S, (chevalleyRootSubgroup ρ M hM hnil γ A).range)
+      (posRoots_rationalRootSystem_B_two ht)).trans hjoin
   rw [hjoin']
   let X := fun i : Fin 4 =>
     chevalleyRootSubgroup ρ M hM hnil (b2Index (Fin.castAdd 4 i)) A

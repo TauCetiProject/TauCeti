@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.SpecialMap
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Positive
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Rational
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Transport
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
 public import TauCeti.LinearAlgebra.RootSystem.SpecialNodePermutations
 import Mathlib.Algebra.CharP.Two
 
@@ -105,17 +105,12 @@ theorem b2SpecialRootPerm_mem_posRoots_iff (ht : (B 2).Valid) {γ : Fin (B 2).nu
       γ ∈ posRoots ((B 2).rationalRootSystem ht) ((B 2).rationalBase ht) := by
   -- Read positivity off the coordinate table of the uniform `B₂` datum, where the positive roots
   -- are its first four entries.
-  have hpos : posRoots ((B 2).rationalRootSystem ht) ((B 2).rationalBase ht) =
-      posRoots (typeBSimplyConnectedRootDatum 2) (typeBSimplyConnectedBase 2) := by
-    rw [posRoots_rationalRootSystem]
-    congr 1
-    · exact simplyConnectedRootDatum_B 2 ht
-    · exact eqRec_heq_iff.mp (heq_of_eq (simplyConnectedBase_B 2 ht))
   have htable : ∀ a : Fin 8, ((b2SpecialIsogenyTableIndex a : ℕ) < 4 ↔ (a : ℕ) < 4) := by
     rw [b2SpecialIsogenyTableIndex_def]
     decide
   obtain ⟨a, rfl⟩ := b2RootIndex_surjective γ
-  rw [hpos, b2SpecialRootPerm_b2RootIndex, b2RootIndex_def, b2RootIndex_def]
+  rw [posRoots_rationalRootSystem_B_two, b2SpecialRootPerm_b2RootIndex, b2RootIndex_def,
+    b2RootIndex_def]
   exact (b2Index_mem_posRoots_iff _).trans ((htable a).trans (b2Index_mem_posRoots_iff a).symm)
 
 /-- Every exponent of the special isogeny is `1` or `2`. -/

@@ -40,8 +40,9 @@ theorem f4SpecialRootPerm_apply (γ : Fin F4.numRoots) :
 
 /-- **The length-exchanging permutation of the F₄ roots preserves positivity**: a root is
 positive for the pinned base exactly when its image is. So the exceptional isogeny carries positive
-root subgroups to positive root subgroups. -/
-theorem f4SpecialRootPerm_mem_posRoots_iff (ht : F4.Valid) {γ : Fin F4.numRoots} :
+root subgroups to positive root subgroups. It is tagged `simp↓ high` so that it fires before
+`TauCeti.DynkinType.mem_posRoots_rationalRootSystem_F4_iff` turns positivity into an index bound. -/
+@[simp↓ high] theorem f4SpecialRootPerm_mem_posRoots_iff (ht : F4.Valid) {γ : Fin F4.numRoots} :
     f4SpecialRootPerm γ ∈ posRoots (F4.rationalRootSystem ht) (F4.rationalBase ht) ↔
       γ ∈ posRoots (F4.rationalRootSystem ht) (F4.rationalBase ht) := by
   rw [mem_posRoots_rationalRootSystem_F4_iff, mem_posRoots_rationalRootSystem_F4_iff,
