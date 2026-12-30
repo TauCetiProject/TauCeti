@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 public import TauCeti.RingTheory.Finiteness.Cofinite
+import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 import Mathlib.Algebra.Module.LinearMap.FiniteRange
 import Mathlib.Algebra.Module.Torsion.Basic
 
@@ -142,6 +143,28 @@ theorem map_of_intertwining (hm : IsCenterFinite R L m) (f : M →ₗ[R] N)
   funext z
   simp only [Function.comp_apply, LinearMap.flip_apply, AlgHom.toLinearMap_apply]
   exact (hf z).symm
+
+/-- A linear map intertwining the Lie actions along an automorphism `e` of the Lie algebra preserves
+finiteness under the centre. For a group acting on a Lie module, `e` is the adjoint action. -/
+theorem map_of_map_lie (hm : IsCenterFinite R L m) (e : L ≃ₗ⁅R⁆ L) (f : M →ₗ[R] N)
+    (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) : IsCenterFinite R L (f m) :=
+  hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective fun z ↦ by
+    have h : (Subalgebra.centerCongr (mapEquiv R e) z : _) = mapEquiv R e z :=
+      Subalgebra.centerCongr_apply_coe _ z
+    rw [centralAction_apply, centralAction_apply, h,
+      _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie e.toLieHom f hf,
+      ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+
+/-- If a finitely generated submodule `W` consists of vectors finite under the centre `Z`, then the
+submodule `Z W` is finitely generated. -/
+theorem fg_map₂_centralAction {W : Submodule R M} (hW : W.FG)
+    (hWc : ∀ w ∈ W, IsCenterFinite R L w) :
+    (Submodule.map₂ (centralAction R L M).toLinearMap ⊤ W).FG := by
+  obtain ⟨s, rfl⟩ := hW
+  simp only [Submodule.span_eq_iSup_of_singleton_spans (s : Set M), Submodule.map₂_iSup_right]
+  refine Submodule.fg_biSup s _ fun m hm ↦ ?_
+  rw [Submodule.map₂_span_singleton_eq_map_flip, Submodule.map_top]
+  exact isCenterFinite_iff_fg_range.1 (hWc m (Submodule.subset_span hm))
 
 theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ :=
   hm.map_of_intertwining (LieModule.toEnd R L M x) Function.surjective_id

@@ -12,7 +12,10 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Tactic.Ring
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
 # Polynomials in intertwined endomorphisms
@@ -37,7 +40,9 @@ submodule `N` if and only if `N` lies in the kernel of `p(f)`
 (`Module.End.aeval_restrict_eq_zero_iff`), and in particular `p` kills the restriction to its own
 kernel (`Module.End.aeval_restrict_ker_aeval`). Dually, a polynomial in the endomorphism induced
 on the quotient by an invariant submodule is induced by the same polynomial in `f`
-(`Module.End.aeval_mapQ_mk`).
+(`Module.End.aeval_mapQ_mk`). An endomorphism over a finite extension of `k` is killed on every
+finite-dimensional invariant subspace by a monic polynomial over `k`
+(`Module.End.exists_monic_forall_aeval_apply_eq_zero`).
 
 Over any commutative semiring, if `(A * B)(f) = 0` with `u * A + v * B = 1`, the idempotent
 `(v * B)(f)` has range the kernel of `A(f)` (`Module.End.range_aeval_mul_eq_ker_aeval`), and the
@@ -332,5 +337,26 @@ theorem iSupIndep_ker_aeval (f : End R M) {ι : Type*} {p : ι → R[X]}
     (IsCoprime.prod_right fun j hj ↦ hp (Finset.ne_of_mem_erase hj).symm)
 
 end CommRing
+
+/-- An endomorphism of a vector space over a finite extension `K` of `k` is killed, on every
+finite-dimensional invariant subspace, by a monic polynomial with coefficients in `k`. -/
+theorem exists_monic_forall_aeval_apply_eq_zero {k K M : Type*} [Field k] [Field K] [Algebra k K]
+    [Module.Finite k K] [AddCommGroup M] [Module K M] [Module k M] [IsScalarTower k K M]
+    {T : End K M} {V : Submodule K M}
+    [Module.Finite K V] (hV : ∀ v ∈ V, T v ∈ V) :
+    ∃ q : k[X], q.Monic ∧ ∀ v ∈ V, aeval T q v = 0 := by
+  have hp (q : k[X]) : ∀ v ∈ V, aeval T q v ∈ V := fun v hv ↦ by
+    rw [aeval_eq_sum_range, LinearMap.sum_apply]
+    refine sum_mem fun i _ ↦ V.smul_of_tower_mem _ ?_
+    rw [FunLike.coe_pow_eq_iterate]
+    exact Set.MapsTo.iterate hV i hv
+  let φ := (aeval (R := k) T).restrictEnd V hp
+  have : Module.Finite k V := .trans K V
+  have : Module.Finite k (End K V) :=
+    .of_injective (LinearMap.restrictScalarsₗ k K V V k) (LinearMap.restrictScalars_injective k)
+  refine ⟨minpoly k (φ X), minpoly.monic (.of_finite k _), fun v hv ↦ ?_⟩
+  have h : φ (minpoly k (φ X)) = 0 := by
+    conv_lhs => rw [← aeval_X_left_apply (minpoly k (φ X)), ← aeval_algHom_apply, minpoly.aeval]
+  simpa [φ] using congr(($h ⟨v, hv⟩ : M))
 
 end Module.End

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
 import TauCeti.RingTheory.Derivation.Leibniz
@@ -42,7 +43,8 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
   `differentialOperators R A M N m`.
 * `differentialOperators_mono` and `comp_mem_differentialOperators`: the orders are increasing
   and add under composition, so the operators on `M` form a filtered ring
-  (`SetLike.GradedMonoid`).
+  (`SetLike.GradedMonoid`). A polynomial of degree at most `d` in an operator of order at most `m`
+  has order at most `d * m` (`aeval_mem_differentialOperators`).
 * `lie_mem_differentialOperators_add`: the commutator `⁅P, Q⁆` of operators on `N` of orders at
   most `m` and `k` has order at most `m + k`, since commutators with multiplication act on it as
   derivations (`smulCommutator_lie`). For operators on `A` itself it has order at most
@@ -490,6 +492,23 @@ variable (R A N) in
 instance : SetLike.GradedMonoid (differentialOperators R A N N) where
   one_mem := LinearMap.restrictScalars_mem_differentialOperators_zero (LinearMap.id : N →ₗ[A] N)
   mul_mem _ _ _ _ hP hQ := comp_mem_differentialOperators hP hQ
+
+/-- The `d`-th power of an operator of order at most `m` has order at most `d * m`. -/
+theorem pow_mem_differentialOperators {D : N →ₗ[R] N} {m : ℕ}
+    (hD : D ∈ differentialOperators R A N N m) (d : ℕ) :
+    D ^ d ∈ differentialOperators R A N N (d * m) := by
+  simpa using SetLike.pow_mem_graded d hD
+
+open Polynomial in
+/-- A polynomial of degree at most `d` in an operator of order at most `m` has order at most
+`d * m`. -/
+theorem aeval_mem_differentialOperators {D : N →ₗ[R] N} {m d : ℕ}
+    (hD : D ∈ differentialOperators R A N N m) {q : R[X]} (hq : q.natDegree ≤ d) :
+    aeval D q ∈ differentialOperators R A N N (d * m) := by
+  rw [aeval_eq_sum_range]
+  exact sum_mem fun i hi ↦ Submodule.smul_mem _ _ (differentialOperators_mono
+    (Nat.mul_le_mul_right m ((Finset.mem_range_succ_iff.1 hi).trans hq))
+    (pow_mem_differentialOperators hD i))
 
 /-- The commutator with multiplication by `a` is a derivation of the commutator bracket of
 endomorphisms: `[⁅P, Q⁆, a] = ⁅[P, a], Q⁆ + ⁅P, [Q, a]⁆`. -/

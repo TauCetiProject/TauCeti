@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.LieMap
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -182,6 +183,10 @@ theorem posDef_innerForm : D.innerForm.toQuadraticMap.PosDef :=
   LieEquiv.posDef_twistedForm D.involutive_differential D.form_differential
     (fun _ ↦ D.form_apply_self_neg_of_mem_fixedSubalgebra)
     fun _ ↦ D.form_apply_self_pos_of_mem_cartanP
+
+/-- `B_θ` is nondegenerate. -/
+theorem nondegenerate_innerForm : D.innerForm.Nondegenerate :=
+  LinearMap.BilinForm.nondegenerate_of_anisotropic _ D.posDef_innerForm.anisotropic
 
 /-- **`B` is nondegenerate.** -/
 theorem nondegenerate_form : D.form.Nondegenerate :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CenterFinite
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
@@ -26,7 +27,10 @@ The action is the Lie module structure on `adelicSmoothFunctions`. Use
 `TauCeti.UniversalEnvelopingAlgebra.representation` for its extension to the enveloping
 algebra. The formula `representation_eq_onSlices` identifies this extension with the
 archimedean differential operator applied to each slice. The submodule
-`leftInvariantLieSubmodule` is stable under every such operator.
+`leftInvariantLieSubmodule` is stable under every such operator. A finite-dimensional space of
+functions stable under right translation by a subgroup of the archimedean group is stable under the
+derivatives in the directions tangent to it
+(`derivedAction_mem_of_forall_mulInvariantExp_mem`).
 
 ## References
 
@@ -239,6 +243,39 @@ theorem rightTranslate_representation (y : G × D)
     (fun X a ↦ by
       rw [lie_eq_derivedAction, lie_eq_derivedAction]
       exact rightTranslate_derivedAction y X a) u f
+
+/-- Right translation preserves finiteness under the centre of the enveloping algebra. The
+translation may act nontrivially on the centre, if the group is not connected. -/
+theorem isCenterFinite_rightTranslate
+    {f : adelicSmoothFunctions I G D}
+    (hf : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f) (y : G × D) :
+    IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (rightTranslate I G D y f) :=
+  hf.map_of_map_lie ((Lie.tangentAd (I := I) y.1).baseChange ℂ) (rightTranslate I G D y)
+    fun X v ↦ by
+    rw [lie_eq_derivedAction, lie_eq_derivedAction, rightTranslate_derivedAction]
+
+/-- **A finite-dimensional space of functions stable under right translation by a subgroup `K` is
+stable under the Lie algebra of `K`.** The derivative in the direction `X` is a pointwise limit of
+difference quotients in the space, and a finite-dimensional space of functions is closed for
+pointwise convergence. -/
+theorem derivedAction_mem_of_forall_mulInvariantExp_mem [T2Space G] {K : Subgroup G}
+    {W : Submodule ℂ (adelicSmoothFunctions I G D)} [FiniteDimensional ℂ W]
+    (hW : ∀ k ∈ K, ∀ w ∈ W, rightTranslate I G D (k, 1) w ∈ W) {X : GroupLieAlgebra I G}
+    (hX : ∀ s : ℝ, mulInvariantExp (I := I) (G := G) (s • X) ∈ K)
+    {w : adelicSmoothFunctions I G D} (hw : w ∈ W) :
+    derivedAction I G D (1 ⊗ₜ[ℝ] X) w ∈ W := by
+  -- `W`, as a finite-dimensional space of functions, is closed for pointwise convergence.
+  let W' := W.map (adelicSmoothFunctions I G D).val.toLinearMap
+  have hW' : IsClosed (W' : Set (G × D → ℂ)) := W'.isClosed_of_finiteDimensional
+  suffices h : (derivedAction I G D (1 ⊗ₜ[ℝ] X) w).val ∈ W' by
+    obtain ⟨v, hv, hvw⟩ := h
+    rwa [← Subtype.ext hvw]
+  refine hW'.mem_of_tendsto (b := nhdsWithin (0 : ℝ) {0}ᶜ) (tendsto_pi_nhds.2 fun p ↦
+    hasDerivAt_iff_tendsto_slope.1 (hasDerivAt_apply_mul_mulInvariantExp_smul_zero X w p.1 p.2))
+    (.of_forall fun s ↦ ?_)
+  refine ⟨((s : ℂ)⁻¹) • (rightTranslate I G D (mulInvariantExp (I := I) (G := G) (s • X), 1) w - w),
+    W.smul_mem _ (W.sub_mem (hW _ (hX s) _ hw) hw), funext fun p ↦ ?_⟩
+  simp [slope_def_module]
 
 end Translation
 

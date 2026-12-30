@@ -75,6 +75,9 @@ conjugation with the pullback of functions, pulls its principal symbol back by t
 * `TauCeti.smoothPrincipalSymbol_comp`: principal symbols multiply under composition.
 * `TauCeti.smoothPrincipalSymbol_list_prod`: the principal symbol of an ordered product of
   operators is the product of their principal symbols.
+* `TauCeti.smoothPrincipalSymbol_aeval`: if `D` has positive order `m`, then `q(D)`, for a
+  polynomial `q` of degree at most `d`, has principal symbol `q_d σ(D) ^ d` in order `d * m`. In
+  particular `q(D)` is elliptic when `D` is elliptic and `q` is monic of degree `d`.
 * `TauCeti.smoothPrincipalSymbol_derivation_mvfderiv`: a derivation `δ` has principal symbol
   `df_x ↦ (δ f)(x)`.
 * `TauCeti.smoothPrincipalSymbol_vectorFieldDerivation`, `TauCeti.smoothPrincipalSymbol_derivation`:
@@ -92,6 +95,7 @@ conjugation with the pullback of functions, pulls its principal symbol back by t
   most `m`.
 * `TauCeti.smoothCommutatorSymbol_conjDifferentialOperators`,
   `TauCeti.smoothPrincipalSymbol_conjDifferentialOperators`: naturality under diffeomorphisms.
+  Ellipticity is preserved (`TauCeti.smoothPrincipalSymbol_conjDifferentialOperators_ne_zero`).
 
 ## References
 
@@ -475,6 +479,52 @@ theorem smoothPrincipalSymbol_list_prod (hx : I.IsInteriorPoint x) {κ : Type*} 
           ⟨_, SetLike.list_prod_map_mem_graded L k F fun b _ ↦ hF b⟩, ih, List.map_cons,
           List.prod_cons]
 
+/-- The principal symbol of `D ^ d` is the `d`-th power of the principal symbol of `D`. -/
+theorem smoothPrincipalSymbol_pow (hx : I.IsInteriorPoint x) {m : ℕ}
+    (D : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m) (d : ℕ)
+    (ξ : TangentSpace I x →L[ℝ] ℝ) :
+    smoothPrincipalSymbol I hx ⟨D.val ^ d, pow_mem_differentialOperators D.property d⟩ ξ =
+      smoothPrincipalSymbol I hx D ξ ^ d := by
+  have h := smoothPrincipalSymbol_list_prod hx (List.replicate d ()) (F := fun _ ↦ D.val)
+    (k := fun _ ↦ m) (fun _ ↦ D.property) ξ
+  simp only [List.map_replicate, List.prod_replicate] at h
+  rw [← h]
+  exact smoothPrincipalSymbol_congr hx (by simp) (by simp) ξ
+
+open Polynomial in
+/-- **Principal symbols of polynomials in an operator.** Let `D` have order at most `m`, with
+`m ≠ 0`, and let `q` have degree at most `d`. Only the term of degree `d` contributes to the
+principal symbol of `q(D)` in order `d * m`. For `m = 0` all terms have order zero, and the formula
+fails. -/
+theorem smoothPrincipalSymbol_aeval (hx : I.IsInteriorPoint x) {m d : ℕ} (hm : m ≠ 0)
+    (D : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m)
+    {q : ℝ[X]} (hq : q.natDegree ≤ d) (ξ : TangentSpace I x →L[ℝ] ℝ) :
+    smoothPrincipalSymbol I hx ⟨aeval D.val q, aeval_mem_differentialOperators D.property hq⟩ ξ =
+      q.coeff d * smoothPrincipalSymbol I hx D ξ ^ d := by
+  -- Below the top degree, `D ^ i` has order less than `d * m`, so its symbol vanishes.
+  have h0 (i : ℕ) (hi : i < d) : smoothPrincipalSymbol I hx ⟨D.val ^ i, differentialOperators_mono
+      (Nat.mul_le_mul_right m hi.le) (pow_mem_differentialOperators D.property i)⟩ ξ = 0 := by
+    obtain ⟨k, hk⟩ : ∃ k, d * m = k + 1 :=
+      Nat.exists_eq_succ_of_ne_zero (Nat.mul_ne_zero (Nat.ne_zero_of_lt hi) hm)
+    have hik : i * m ≤ k := Nat.le_of_lt_succ
+      ((Nat.mul_lt_mul_of_pos_right hi (by lia)).trans_eq hk)
+    have hD := differentialOperators_mono hik (pow_mem_differentialOperators D.property i)
+    rw [smoothPrincipalSymbol_congr hx hk
+      (D' := ⟨D.val ^ i, differentialOperators_mono k.le_succ hD⟩) rfl]
+    exact smoothPrincipalSymbol_eq_zero_of_mem_differentialOperators hx _ hD ξ
+  have hle (i : Fin (d + 1)) : i * m ≤ d * m := Nat.mul_le_mul_right m i.is_le
+  have hsum : (⟨aeval D.val q, aeval_mem_differentialOperators D.property hq⟩ :
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ (d * m)) =
+      ∑ i : Fin (d + 1), q.coeff i • ⟨D.val ^ (i : ℕ), differentialOperators_mono (hle i)
+        (pow_mem_differentialOperators D.property i)⟩ := by
+    ext1
+    simp [aeval_eq_sum_range' (Nat.lt_succ_of_le hq), Finset.sum_range]
+  rw [hsum, smoothPrincipalSymbol_sum, Fin.sum_univ_castSucc]
+  simp only [smoothPrincipalSymbol_smul]
+  rw [Finset.sum_eq_zero fun i _ ↦ by rw [h0 _ (by simp), mul_zero], zero_add]
+  simp only [Fin.val_last]
+  rw [smoothPrincipalSymbol_pow]
+
 /-! ### Naturality under diffeomorphisms -/
 
 section Diffeomorph
@@ -518,6 +568,22 @@ theorem smoothPrincipalSymbol_conjDifferentialOperators (φ : N ≃ₘ⟮J, I⟯
       smoothPrincipalSymbol I hx D η := by
   rw [smoothPrincipalSymbol_def, smoothPrincipalSymbol_def,
     smoothCommutatorSymbol_conjDifferentialOperators φ hy hx D fun _ ↦ η]
+
+/-- Transport along a diffeomorphism preserves ellipticity: if the principal symbol of `D` at `φ y`
+vanishes at no nonzero covector, then neither does that of the transported operator at `y`. -/
+theorem smoothPrincipalSymbol_conjDifferentialOperators_ne_zero (φ : N ≃ₘ⟮J, I⟯ M) {y : N}
+    (hy : J.IsInteriorPoint y) (hx : I.IsInteriorPoint (φ y)) {m : ℕ}
+    (D : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m)
+    (hD : ∀ ξ : TangentSpace I (φ y) →L[ℝ] ℝ, ξ ≠ 0 → smoothPrincipalSymbol I hx D ξ ≠ 0)
+    {ξ : TangentSpace J y →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    smoothPrincipalSymbol J hy ((φ.compRightAlgEquiv ℝ ℝ).conjDifferentialOperators m D) ξ ≠ 0 := by
+  let L := φ.mfderivToContinuousLinearEquiv (by simp) y
+  have hL : (ξ.comp (L.symm : TangentSpace I (φ y) →L[ℝ] _)).comp (mfderiv J I φ y) = ξ :=
+    ContinuousLinearMap.ext fun v ↦ congrArg ξ <| by
+      rw [← φ.mfderivToContinuousLinearEquiv_coe (by simp)]
+      exact L.symm_apply_apply v
+  rw [← hL, smoothPrincipalSymbol_conjDifferentialOperators φ hy hx D]
+  exact hD _ fun h ↦ hξ (by rw [← hL, h, ContinuousLinearMap.zero_comp])
 
 end Diffeomorph
 

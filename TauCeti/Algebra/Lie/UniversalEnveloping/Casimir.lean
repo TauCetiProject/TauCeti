@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 
 -- Non-public: the enveloping-algebra dictionary appears only inside proofs.
 import TauCeti.Algebra.Lie.UniversalEnveloping.Module
+import TauCeti.Algebra.Lie.InvariantForm.DualBasis
 
 /-!
 # The Casimir element of a universal enveloping algebra
@@ -37,17 +38,16 @@ applied here.
   bases, because expanding one basis in the other exchanges the two dual bases.  The Casimir
   element is the instance `f x y = x * y` in `U(L)`, so `TauCeti.casimirElement_eq_sum` computes
   it from any basis at all, and the chosen basis in the definition is immaterial.
-* `Ω` is central (`TauCeti.casimirElement_mem_center`).  The same bilinear mechanism gives
-  `TauCeti.sum_apply_lie_killingDualBasis_add_eq_zero`, the statement that the element
-  `∑ᵢ xᵢ ⊗ yᵢ` is annihilated by the adjoint action of `L`; this is exactly the invariance
-  `κ ⁅z, x⁆ y = -κ x ⁅z, y⁆` of the Killing form, summed.  Feeding it the commutator identity
-  `ι z * ι x - ι x * ι z = ι ⁅z, x⁆` turns it into `ι z * Ω = Ω * ι z`, and the canonical Lie
-  generators generate `U(L)` (`TauCeti.UniversalEnvelopingAlgebra.adjoin_range_ι`), so `Ω`
+* `Ω` is central (`TauCeti.casimirElement_mem_center`).  The same bilinear mechanism shows that
+  the element `∑ᵢ xᵢ ⊗ yᵢ` is annihilated by the adjoint action of `L`; this is exactly the
+  invariance `κ ⁅z, x⁆ y = -κ x ⁅z, y⁆` of the Killing form, summed.  Feeding it the commutator
+  identity `ι z * ι x - ι x * ι z = ι ⁅z, x⁆` turns it into `ι z * Ω = Ω * ι z`, and the canonical
+  Lie generators generate `U(L)` (`TauCeti.UniversalEnvelopingAlgebra.adjoin_range_ι`), so `Ω`
   commutes with everything.
 
-Only nondegeneracy and invariance of the Killing form are used, so the argument below would go
-through for any invariant nondegenerate form once the definitions and lemmas are parameterised by
-such a form; as written they are stated for the Killing form.
+Only nondegeneracy and invariance of the Killing form are used: `ι z * Ω = Ω * ι z` is the case of
+the Killing form of `LinearMap.BilinForm.lieInvariant.commute_sum_map_mul_map_dualBasis`, which
+holds for every nondegenerate invariant form.
 
 ## Main definitions
 
@@ -152,22 +152,8 @@ of `ι z` with each summand `xᵢ yᵢ` by the Leibniz rule replaces the bracket
 on `∑ᵢ xᵢ ⊗ yᵢ`, which vanishes. -/
 theorem ι_mul_casimirElement (z : L) :
     ι K z * casimirElement K L = casimirElement K L * ι K z := by
-  classical
-  set b := Module.finBasis K L
-  rw [← sub_eq_zero, casimirElement_eq_sum b, Finset.mul_sum, Finset.sum_mul,
-    ← Finset.sum_sub_distrib]
-  have hcomm : ∀ x y : L, ι K x * ι K y - ι K y * ι K x = ι K (⁅x, y⁆ : L) := fun x y ↦ by
-    simpa using TauCeti.UniversalEnvelopingAlgebra.mul_sub_mul_eq_map_ι_lie
-      (AlgHom.id K (UniversalEnvelopingAlgebra K L)) x y
-  have step : ∀ i, ι K z * (ι K (b i) * ι K (killingDualBasis b i))
-      - ι K (b i) * ι K (killingDualBasis b i) * ι K z
-      = genMul K L ⁅z, b i⁆ (killingDualBasis b i)
-        + genMul K L (b i) ⁅z, killingDualBasis b i⁆ := by
-    intro i
-    rw [genMul_apply, genMul_apply, ← hcomm z (b i), ← hcomm z (killingDualBasis b i)]
-    noncomm_ring
-  rw [sum_congr rfl fun i _ ↦ step i, Finset.sum_add_distrib]
-  exact sum_apply_lie_killingDualBasis_add_eq_zero (genMul K L) b z
+  rw [casimirElement]
+  exact ((traceForm_lieInvariant K L L).commute_sum_map_mul_map_dualBasis _ (ι K) _ z).eq
 
 variable (K L) in
 /-- **The Casimir element is central in `U(L)`.**  It commutes with the canonical Lie generators,
