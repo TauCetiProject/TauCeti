@@ -112,10 +112,10 @@ theorem IsUpperHessenberg.isUnreducedHessenberg_iff_det_krylovMatrix_ne_zero
     H.IsUnreducedHessenberg ↔ (krylovMatrix H (Pi.single 0 1)).det ≠ 0 := by
   rw [hH.isUpperTriangular_krylovMatrix.det_ne_zero_iff]
   simp only [Matrix.diag_apply, hH.krylovMatrix_apply_self, Finset.prod_ne_zero_iff,
-    Finset.mem_filter, Finset.mem_univ, true_and]
+    Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_fin_lt]
   constructor
   · intro h j i hij
-    have hi : i ≠ Fin.last n := (lt_of_lt_of_le (show i < j from hij) (Fin.le_last j)).ne
+    have hi : i ≠ Fin.last n := Fin.ne_last_of_lt hij
     simpa only [Fin.succ_castPred_eq_add_one, Fin.castSucc_castPred] using
       h.apply_succ_castSucc_ne_zero (i.castPred hi)
   · intro h
